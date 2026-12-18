@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Dřevařská dráha – prototyp</title>
+<meta name="claude:search" content="Prototyp izometrické strategie ve stylu OpenTTD s pixel art vzhledem. Mapa z dlaždic s trávou, lesem a rybníkem; posun a přiblížení prstem. Hráč staví pilu na trávu, ta těží dřevo z okolního lesa, dřevo se prodává za peníze.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#1d2b2a;--hud:rgba(20,28,27,.82);--tx:#eef2e6;--mut:#a9b8a6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font-family:Georgia,"Times New Roman",serif;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;image-rendering:pixelated}
+.hud{position:fixed;left:12px;right:12px;background:var(--hud);border-radius:6px;padding:8px 12px;font-size:15px;line-height:1.35;pointer-events:none}
+#t{top:calc(env(safe-area-inset-top,0px) + 10px)}
+#i{bottom:calc(env(safe-area-inset-bottom,0px) + 68px);color:var(--mut)}
+#bar{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;gap:8px}
+button{flex:1;font:inherit;font-size:15px;padding:12px 6px;border:0;border-radius:6px;background:#3b5d3a;color:var(--tx)}
+button.on{background:#b8892b}
+b{color:var(--tx)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud" id="t"></div>
+<div class="hud" id="i">Táhni prstem pro posun, dva prsty pro přiblížení. Klepnutím vybereš dlaždici.</div>
+<div id="bar"><button id="bS">Pila (300 Kč)</button><button id="bK">Prodat dřevo (10 Kč/ks)</button></div>
+<script>
+(function(){
+var N=40,TW=32,TH=16;
+var cv=document.getElementById('c'),ctx=cv.getContext('2d'),info=document.getElementById('i');
+function hash(x,y){var h=Math.sin(x*127.1+y*311.7)*43758.5453;return h-Math.floor(h);}
+function noise(x,y){var xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;
+ var u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+ var a=hash(xi,yi),b=hash(xi+1,yi),c=hash(xi,yi+1),d=hash(xi+1,yi+1);
+ return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
+var map=[];
+for(var y=0;y<N;y++){map[y]=[];for(var x=0;x<N;x++){
+ var w=noise(x/7+50,y/7+50),f=noise(x/5,y/5);
+ map[y][x]=w<0.3?2:(f>0.58?1:0);}}
+// 0 tráva, 1 les, 2 voda
+var names=['Tráva','Les','Voda'];
+var stock=[],bld=[],mills=[],money=1000,wood=0,mode=null;
+for(var y=0;y<N;y++){stock[y]=[];bld[y]=[];for(var x=0;x<N;x++){stock[y][x]=map[y][x]===1?20:0;bld[y][x]=0;}}
+var grass=['#6aa84f','#62a048','#74b058'],forest=['#4f8a3c','#488236'],water=['#3f7fb5','#4a8ac0'];
+var cam={x:0,y:0,z:1.5},sel=null,dpr=window.devicePixelRatio||1;
+function resize(){cv.width=cv.clientWidth*dpr;cv.height=cv.clientHeight*dpr;draw();}
+function diamond(sx,sy,col){ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+TW/2,sy+TH/2);ctx.lineTo(sx,sy+TH);ctx.lineTo(sx-TW/2,sy+TH/2);ctx.closePath();ctx.fill();}
+function tree(cx,by){ctx.fillStyle='#5a3b22';ctx.fillRect(cx-1,by-4,2,5);
+ ctx.fillStyle='#2f6b2c';ctx.fillRect(cx-5,by-9,10,6);ctx.fillRect(cx-3,by-13,6,5);ctx.fillRect(cx-1,by-16,2,3);
+ ctx.fillStyle='#3d8a38';ctx.fillRect(cx-5,by-9,3,3);ctx.fillRect(cx-3,by-13,2,2);}
+function mill(sx,sy){ctx.fillStyle='#8b5a2b';ctx.fillRect(sx-9,sy+2,18,10);ctx.fillStyle='#6b4220';ctx.fillRect(sx-9,sy+9,18,3);ctx.fillStyle='#b5412f';ctx.fillRect(sx-11,sy-2,22,4);ctx.fillRect(sx-8,sy-5,16,3);ctx.fillStyle='#e8d6a0';ctx.fillRect(sx-3,sy+5,6,7);}
+function draw(){
+ ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#1d2b2a';ctx.fillRect(0,0,cv.width,cv.height);
+ var s=cam.z*dpr;ctx.setTransform(s,0,0,s,cam.x*dpr,cam.y*dpr);ctx.imageSmoothingEnabled=false;
+ for(var y=0;y<N;y++)for(var x=0;x<N;x++){
+  var sx=(x-y)*TW/2,sy=(x+y)*TH/2,t=map[y][x],h=hash(x,y),col;
+  if(t===0)col=grass[(h*3)|0];else if(t===1)col=forest[(h*2)|0];else col=water[(h*2)|0];
+  diamond(sx,sy,col);
+  if(t===1){tree(sx-6,sy+9);tree(sx+5,sy+11);if(h>0.5)tree(sx,sy+6);}
+  if(bld[y][x])mill(sx,sy+2);
+ }
+ if(sel){var sx2=(sel.x-sel.y)*TW/2,sy2=(sel.x+sel.y)*TH/2;
+  ctx.strokeStyle='#ffe27a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(sx2,sy2);ctx.lineTo(sx2+TW/2,sy2+TH/2);ctx.lineTo(sx2,sy2+TH);ctx.lineTo(sx2-TW/2,sy2+TH/2);ctx.closePath();ctx.stroke();}
+}
+function toTile(px,py){var wx=(px-cam.x)/cam.z,wy=(py-cam.y)/cam.z;
+ return {x:Math.floor((wy/8+wx/16)/2),y:Math.floor((wy/8-wx/16)/2)};}
+function zoomAt(px,py,nz){nz=Math.max(0.6,Math.min(5,nz));
+ cam.x=px-(px-cam.x)*nz/cam.z;cam.y=py-(py-cam.y)*nz/cam.z;cam.z=nz;}
+var ptrs={},moved=0,lastD=0;
+cv.addEventListener('pointerdown',function(e){cv.setPointerCapture(e.pointerId);ptrs[e.pointerId]={x:e.clientX,y:e.clientY};moved=0;lastD=0;});
+cv.addEventListener('pointermove',function(e){var p=ptrs[e.pointerId];if(!p)return;
+ var ids=Object.keys(ptrs);
+ if(ids.length===1){var dx=e.clientX-p.x,dy=e.clientY-p.y;cam.x+=dx;cam.y+=dy;moved+=Math.abs(dx)+Math.abs(dy);}
+ else if(ids.length===2){var q=ptrs[ids[0]==e.pointerId?ids[1]:ids[0]];
+  var nx=e.clientX,ny=e.clientY,d=Math.hypot(nx-q.x,ny-q.y);
+  if(lastD)zoomAt((nx+q.x)/2,(ny+q.y)/2,cam.z*d/lastD);lastD=d;moved+=10;}
+ p.x=e.clientX;p.y=e.clientY;draw();});
+function up(e){if(ptrs[e.pointerId]&&Object.keys(ptrs).length===1&&moved<6){
+  var r=cv.getBoundingClientRect(),t=toTile(e.clientX-r.left,e.clientY-r.top);
+  if(t.x>=0&&t.y>=0&&t.x<N&&t.y<N){sel=t;tap(t);}else sel=null;draw();}
+ delete ptrs[e.pointerId];lastD=0;}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',function(e){e.preventDefault();zoomAt(e.clientX,e.clientY,cam.z*(e.deltaY<0?1.1:0.9));draw();},{passive:false});
+var bS=document.getElementById('bS'),bK=document.getElementById('bK');
+function hud(){document.getElementById('t').innerHTML='<b>'+money+' Kč</b> · Dřevo: <b>'+wood+'</b>';}
+function tap(t){var ty=map[t.y][t.x];
+ if(mode==='saw'){
+  if(ty!==0||bld[t.y][t.x]){info.innerHTML='Pilu lze postavit jen na <b>volnou trávu</b>.';return;}
+  if(money<300){info.innerHTML='Nemáš dost peněz (pila stojí 300 Kč).';return;}
+  money-=300;bld[t.y][t.x]=1;mills.push(t);mode=null;bS.className='';hud();
+  info.innerHTML='Pila je postavená. Těží dřevo z lesa v okolí 5 dlaždic.';return;}
+ var s=bld[t.y][t.x]?'Pila':names[ty];
+ if(ty===1)s+=' – zbývá '+stock[t.y][t.x]+' dřeva';
+ info.innerHTML='<b>'+s+'</b> – dlaždice '+t.x+', '+t.y;}
+bS.addEventListener('click',function(){mode=mode==='saw'?null:'saw';bS.className=mode?'on':'';
+ info.innerHTML=mode?'Klepni na <b>trávu</b>, kam chceš pilu postavit.':'Táhni prstem pro posun, dva prsty pro přiblížení.';});
+bK.addEventListener('click',function(){var g=wood*10;money+=g;info.innerHTML=wood?'Prodáno '+wood+' dřeva za <b>'+g+' Kč</b>.':'Zatím nemáš co prodat. Postav pilu u lesa.';wood=0;hud();});
+setInterval(function(){var ch=0;mills.forEach(function(m){var best=null,bd=99;
+ for(var dy=-5;dy<=5;dy++)for(var dx=-5;dx<=5;dx++){var x=m.x+dx,y=m.y+dy;
+  if(x<0||y<0||x>=N||y>=N||stock[y][x]<=0)continue;var d=Math.abs(dx)+Math.abs(dy);if(d<bd){bd=d;best={x:x,y:y};}}
+ if(best){stock[best.y][best.x]--;wood++;ch=1;if(stock[best.y][best.x]<=0)map[best.y][best.x]=0;}});
+ if(ch){hud();draw();}},1500);
+hud();
+window.addEventListener('resize',resize);
+cam.x=window.innerWidth/2;cam.y=window.innerHeight/2-N*8*cam.z;
+resize();
+})();
+</script>
+</body>
+</html>
