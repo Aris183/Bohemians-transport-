@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Dřevařská dráha – prototyp</title>
+<meta name="claude:search" content="Prototyp izometrické strategie ve stylu OpenTTD s pixel art vzhledem. Hráč staví pily u lesa, silnice, depo, nákladní stanice a kupuje nákladní auta, která vozí dřevo a vydělávají peníze. Les se po vykácení obnovuje.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#1d2b2a;--hud:rgba(20,28,27,.85);--tx:#eef2e6;--mut:#a9b8a6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font-family:Georgia,"Times New Roman",serif;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;image-rendering:pixelated}
+#t{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);background:var(--hud);border-radius:6px;padding:6px 12px;font-size:15px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#m{cursor:pointer}
+#t button{flex:none;padding:6px 10px;font-size:14px}
+#lp{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 58px);background:var(--hud);border-radius:6px;padding:10px 12px;font-size:14px;display:none;flex-wrap:wrap;gap:6px}
+#ui{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;flex-direction:column;gap:8px}
+#i{background:var(--hud);border-radius:6px;padding:8px 12px;font-size:14px;line-height:1.35;color:var(--mut)}
+#bar{display:flex;flex-wrap:wrap;gap:6px}
+button{flex:1 1 30%;font:inherit;font-size:14px;padding:11px 4px;border:0;border-radius:6px;background:#3b5d3a;color:var(--tx)}
+button.on{background:#b8892b}
+b{color:var(--tx)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="t"><span id="m"></span><span id="d"></span><button id="sp">▶ ×1</button></div>
+<div id="lp"></div>
+<div id="ui"><div id="i">Táhni prstem pro posun, dva prsty pro přiblížení. Postav pilu u lesa.</div><div id="bar"></div></div>
+<script>
+(function(){
+var N=40,TW=32,TH=16;
+var cv=document.getElementById('c'),ctx=cv.getContext('2d'),info=document.getElementById('i'),bar=document.getElementById('bar');
+function hash(x,y){var h=Math.sin(x*127.1+y*311.7)*43758.5453;return h-Math.floor(h);}
+function noise(x,y){var xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;
+ var u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+ var a=hash(xi,yi),b=hash(xi+1,yi),c=hash(xi,yi+1),d=hash(xi+1,yi+1);
+ return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
+var map=[],stock=[],bld=[],bw=[],road=[],org=[];
+for(var y=0;y<N;y++){map[y]=[];stock[y]=[];bld[y]=[];bw[y]=[];road[y]=[];org[y]=[];for(var x=0;x<N;x++){
+ var w=noise(x/7+50,y/7+50),f=noise(x/5,y/5);
+ map[y][x]=w<0.3?2:(f>0.58?1:0);stock[y][x]=map[y][x]===1?20:0;bld[y][x]=0;bw[y][x]=0;road[y][x]=0;}}
+// map: 0 tráva, 1 les, 2 voda. bld: 1 pila, 2 depo, 3 nakládka, 4 vykládka
+var names=['Tráva','Les','Voda'],bn=['','Pila','Depo','Nakládka','Vykládka','Truhlárna'];
+var grass=['#6aa84f','#62a048','#74b058'],forest=['#4f8a3c','#488236'],water=['#3f7fb5','#4a8ac0'];
+var pops=[],money=5000,loan=0,day=0,speed=1,acc=0,mode=null,mills=[],depots=[],trucks=[],regrow=[],factories=[],stType=3;
+var cam={x:0,y:0,z:1.5},sel=null,dpr=window.devicePixelRatio||1;
+function resize(){cv.width=cv.clientWidth*dpr;cv.height=cv.clientHeight*dpr;draw();}
+function diamond(sx,sy,col){ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+TW/2,sy+TH/2);ctx.lineTo(sx,sy+TH);ctx.lineTo(sx-TW/2,sy+TH/2);ctx.closePath();ctx.fill();}
+function tree(cx,by){ctx.fillStyle='#5a3b22';ctx.fillRect(cx-1,by-4,2,5);
+ ctx.fillStyle='#2f6b2c';ctx.fillRect(cx-5,by-9,10,6);ctx.fillRect(cx-3,by-13,6,5);ctx.fillRect(cx-1,by-16,2,3);
+ ctx.fillStyle='#3d8a38';ctx.fillRect(cx-5,by-9,3,3);ctx.fillRect(cx-3,by-13,2,2);}
+function box(sx,sy,wall,roof){ctx.fillStyle=wall;ctx.fillRect(sx-8,sy+6,16,8);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-8,sy+11,16,3);ctx.fillStyle=roof;ctx.fillRect(sx-10,sy+2,20,4);ctx.fillRect(sx-7,sy-1,14,3);}
+function big(cx,cy,wall,roof){ctx.fillStyle=wall;ctx.fillRect(cx-14,cy-6,28,14);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(cx-14,cy+3,28,5);ctx.fillStyle=roof;ctx.fillRect(cx-18,cy-12,36,7);ctx.fillRect(cx-12,cy-17,24,6);ctx.fillStyle='#3a2a1a';ctx.fillRect(cx-3,cy+1,6,7);}
+var styles={1:['#8b5a2b','#b5412f'],5:['#c9a66b','#5a3b22'],2:['#8a8a8a','#4a4a4a'],3:['#d8d0b8','#3b6fb5'],4:['#d8d0b8','#d98a2b']};
+function draw(){
+ ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#1d2b2a';ctx.fillRect(0,0,cv.width,cv.height);
+ var s=cam.z*dpr;ctx.setTransform(s,0,0,s,cam.x*dpr,cam.y*dpr);ctx.imageSmoothingEnabled=false;
+ for(var y=0;y<N;y++)for(var x=0;x<N;x++){
+  var sx=(x-y)*TW/2,sy=(x+y)*TH/2,t=map[y][x],h=hash(x,y),col;
+  if(road[y][x]||bld[y][x])col='#9b8f78';else if(t===0)col=grass[(h*3)|0];else if(t===1)col=forest[(h*2)|0];else col=water[(h*2)|0];
+  diamond(sx,sy,col);
+  if(t===1){tree(sx-6,sy+9);tree(sx+5,sy+11);if(h>0.5)tree(sx,sy+6);}
+  var b=bld[y][x],o=org[y][x];if(b&&o.x+1===x&&o.y+1===y)big((o.x-o.y)*TW/2,(o.x+o.y)*TH/2+TH,styles[b][0],styles[b][1]);
+ }
+ trucks.forEach(function(k){var sx=(k.x-k.y)*TW/2,sy=(k.x+k.y)*TH/2+TH/2;
+  ctx.fillStyle='#c0392b';ctx.fillRect(sx-4,sy-5,8,5);ctx.fillStyle='#7a1f16';ctx.fillRect(sx+2,sy-5,2,5);
+  if(k.load>0){ctx.fillStyle='#8b5a2b';ctx.fillRect(sx-3,sy-7,5,2);}});
+ ctx.font='bold 9px Georgia';ctx.textAlign='center';ctx.lineWidth=2.5;
+ mills.forEach(function(m){var sx=(m.x-m.y)*TW/2,sy=(m.x+m.y)*TH/2-6,tx=''+bw[m.y][m.x];
+  ctx.strokeStyle='#1d2b2a';ctx.strokeText(tx,sx,sy);ctx.fillStyle='#ffe27a';ctx.fillText(tx,sx,sy);});
+ factories.forEach(function(f){var sx=(f.x-f.y)*TW/2,sy=(f.x+f.y)*TH/2-6,tx=''+f.n;
+  ctx.strokeStyle='#1d2b2a';ctx.strokeText(tx,sx,sy);ctx.fillStyle='#f4f0e0';ctx.fillText(tx,sx,sy);});
+ pops.forEach(function(p){var sx=(p.x-p.y)*TW/2,sy=(p.x+p.y)*TH/2-8-p.t*0.4;ctx.strokeStyle='#1d2b2a';ctx.strokeText(p.tx,sx,sy);ctx.fillStyle='#8dff8d';ctx.fillText(p.tx,sx,sy);});
+ if(sel){var a=(sel.x-sel.y)*TW/2,c=(sel.x+sel.y)*TH/2;
+  ctx.strokeStyle='#ffe27a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a,c);ctx.lineTo(a+TW/2,c+TH/2);ctx.lineTo(a,c+TH);ctx.lineTo(a-TW/2,c+TH/2);ctx.closePath();ctx.stroke();}
+}
+function toTile(px,py){var wx=(px-cam.x)/cam.z,wy=(py-cam.y)/cam.z;
+ return {x:Math.floor((wy/8+wx/16)/2),y:Math.floor((wy/8-wx/16)/2)};}
+function zoomAt(px,py,nz){nz=Math.max(0.6,Math.min(5,nz));
+ cam.x=px-(px-cam.x)*nz/cam.z;cam.y=py-(py-cam.y)*nz/cam.z;cam.z=nz;}
+// --- hra ---
+function hud(){document.getElementById('m').innerHTML='<b>'+money+' Kč</b>'+(loan?' · dluh '+loan:'')+' ▾';
+ var yr=1900+Math.floor(day/360),mo=Math.floor(day%360/30)+1,dd=day%30+1;document.getElementById('d').textContent=dd+'. '+mo+'. '+yr;}
+function say(h){info.innerHTML=h;}
+function free2(x,y){for(var i=0;i<2;i++)for(var j=0;j<2;j++){var a=x+i,b=y+j;if(a>=N||b>=N||map[b][a]!==0||bld[b][a]||road[b][a])return false;}return true;}
+function setB(x,y,c){for(var i=0;i<2;i++)for(var j=0;j<2;j++){bld[y+j][x+i]=c;org[y+j][x+i]={x:x,y:y};}}
+function placeRoad(t){if(t.x<0||t.y<0||t.x>=N||t.y>=N)return false;if(map[t.y][t.x]!==0||bld[t.y][t.x]||road[t.y][t.x]||money<10)return false;money-=10;road[t.y][t.x]=1;hud();return true;}
+var lp=document.getElementById('lp'),sp=document.getElementById('sp'),spd=[1,2,4,0],spl=['▶ ×1','▶▶ ×2','▶▶▶ ×4','⏸'],si=0;
+sp.addEventListener('click',function(){si=(si+1)%4;speed=spd[si];sp.textContent=spl[si];});
+function showLoan(){lp.innerHTML='<div style="width:100%;margin-bottom:6px">Dluh: <b>'+loan+' Kč</b> · úrok 1 % měsíčně'+(loan?' (≈ '+Math.round(loan*0.01)+' Kč)':'')+'<br>Limit půjčky: 50 000 Kč</div><button id="lb">Půjčit 5 000</button><button id="lr">Splatit 5 000</button><button id="lc">Zavřít</button>';
+ document.getElementById('lb').onclick=function(){if(loan+5000>50000){say('Víc než 50 000 Kč ti banka nepůjčí.');return;}loan+=5000;money+=5000;hud();showLoan();};
+ document.getElementById('lr').onclick=function(){var a=Math.min(5000,loan,money);if(a<=0)return;loan-=a;money-=a;hud();showLoan();};
+ document.getElementById('lc').onclick=function(){lp.style.display='none';};}
+document.getElementById('m').addEventListener('click',function(){if(lp.style.display==='flex'){lp.style.display='none';}else{lp.style.display='flex';showLoan();}});
+function pass(x,y){var b=bld[y][x];return road[y][x]||(b>=2&&b<=4);}
+function near(a,x,y){return a.some(function(m){return Math.max(Math.abs(m.x-x),Math.abs(m.y-y))<=3;});}
+function bfs(sx,sy,gt){var q=[[sx,sy]],prev={},seen={},s0=sx+','+sy;seen[s0]=1;
+ for(var i=0;i<q.length;i++){var c=q[i];
+  if(!(c[0]===sx&&c[1]===sy)&&bld[c[1]][c[0]]===gt){var p=[],k=c[0]+','+c[1];while(k!==s0){var a=k.split(',');p.unshift({x:+a[0],y:+a[1]});k=prev[k];}return p;}
+  [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(d){var x=c[0]+d[0],y=c[1]+d[1];if(x<0||y<0||x>=N||y>=N)return;var k=x+','+y;if(seen[k]||!pass(x,y))return;seen[k]=1;prev[k]=c[0]+','+c[1];q.push([x,y]);});}
+ return null;}
+function loadAt(k,x,y){var best=null,mx=0;mills.forEach(function(m){if(Math.max(Math.abs(m.x-x),Math.abs(m.y-y))<=3&&bw[m.y][m.x]>mx){mx=bw[m.y][m.x];best=m;}});
+ if(best){var n=Math.min(20,mx);bw[best.y][best.x]-=n;k.load=n;k.st='u';hud();}}
+function stepTruck(k){
+ if(k.path.length){var g=k.path[0],dx=g.x-k.x,dy=g.y-k.y,d=Math.hypot(dx,dy);if(d<=.07){k.x=g.x;k.y=g.y;k.path.shift();}else{k.x+=dx/d*.07;k.y+=dy/d*.07;}return;}
+ if(k.wt>0){k.wt--;return;}
+ var rx=Math.round(k.x),ry=Math.round(k.y),gt=k.st==='l'?3:4;
+ if(bld[ry][rx]===gt){if(gt===3){loadAt(k,rx,ry);if(k.st==='l')k.wt=20;}else{var gain=k.load*10;if(gain)pops.push({x:k.x,y:k.y,t:0,tx:'+'+gain+' Kč'});money+=gain;factories.forEach(function(f){if(Math.max(Math.abs(f.x-rx),Math.abs(f.y-ry))<=3){f.n+=k.load;}});k.load=0;k.st='l';hud();}return;}
+ var p=bfs(rx,ry,gt);if(p)k.path=p;else k.wt=20;}
+var cost={saw:300,factory:400,road:10,depot:200,station:100},code={saw:1,depot:2,factory:5};
+var btns={};
+[['saw','Pila (300)'],['factory','Truhlárna (400)'],['road','Silnice (10)'],['depot','Depo (200)'],['station','Stanice (100)'],['truck','Auto (150)']].forEach(function(d){
+ var b=document.createElement('button');b.textContent=d[1];btns[d[0]]=b;bar.appendChild(b);
+ b.addEventListener('click',function(){
+  if(d[0]==='truck'){
+   if(!depots.length){say('Nejdřív postav <b>depo</b> a napoj ho silnicí.');return;}
+   if(money<150){say('Auto stojí 150 Kč, nemáš dost peněz.');return;}
+   money-=150;var p=depots[0];trucks.push({x:p.x,y:p.y,path:[],st:'l',load:0,wt:0});hud();say('Auto koupeno. Pojede mezi nakládkou a vykládkou, když je spojíš silnicí.');return;}
+  mode=mode===d[0]?null:d[0];refreshBtns();
+  say(mode?'Klepni na <b>volnou trávu</b> pro stavbu ('+cost[mode]+' Kč).':'Táhni prstem pro posun, dva prsty pro přiblížení.');});});
+function refreshBtns(){for(var k in btns)btns[k].className=k===mode?'on':'';}
+function tap(t){var ty=map[t.y][t.x],b=bld[t.y][t.x],o=org[t.y][t.x]||t;
+ if(mode==='road'){say(placeRoad(t)?'Silnice postavena.':'Silnici lze stavět jen na volnou trávu (10 Kč).');return;}
+ if(mode){
+  if(!free2(t.x,t.y)){say('Budova potřebuje volné <b>2×2 dlaždice</b> trávy (klepni na levý horní roh).');return;}
+  if(money<cost[mode]){say('Nemáš dost peněz ('+cost[mode]+' Kč).');return;}
+  if(mode==='station'){var nm=near(mills,t.x,t.y);if(!nm&&!near(factories,t.x,t.y)){say('Stanice musí stát nejdál <b>3 dlaždice</b> od pily (nakládka) nebo od truhlárny (vykládka).');return;}stType=nm?3:4;}
+  money-=cost[mode];var c=mode==='station'?stType:code[mode];setB(t.x,t.y,c);
+  if(mode==='saw')mills.push({x:t.x,y:t.y});if(mode==='depot')depots.push({x:t.x,y:t.y});if(mode==='factory')factories.push({x:t.x,y:t.y,n:0});
+  mode=null;refreshBtns();hud();say(c===3?'Postavena <b>nakládka</b> u pily.':c===4?'Postavena <b>vykládka</b> u truhlárny.':'Postaveno.');return;}
+ var s=b?bn[b]:(road[t.y][t.x]?'Silnice':names[ty]);
+ if(b===1)s+=' – dřevo: '+bw[o.y][o.x];
+ if(b===5)factories.forEach(function(f){if(f.x===o.x&&f.y===o.y)s+=' – dodáno dřeva: '+f.n;});
+ if(ty===1)s+=' – zbývá '+stock[t.y][t.x]+' dřeva';
+ say('<b>'+s+'</b> – dlaždice '+t.x+', '+t.y);}
+function dayTick(){var ch=0;day++;if(day%30===0&&loan){money-=Math.round(loan*0.01);ch=1;}
+ mills.forEach(function(m){var best=null,bd=99;
+  for(var dy=-5;dy<=5;dy++)for(var dx=-5;dx<=5;dx++){var x=m.x+dx,y=m.y+dy;
+   if(x<0||y<0||x>=N||y>=N||stock[y][x]<=0)continue;var d=Math.abs(dx)+Math.abs(dy);if(d<bd){bd=d;best={x:x,y:y};}}
+  if(best){stock[best.y][best.x]--;bw[m.y][m.x]++;ch=1;
+   if(stock[best.y][best.x]<=0){map[best.y][best.x]=0;regrow.push({x:best.x,y:best.y,t:90});}}});
+ regrow=regrow.filter(function(r){if(--r.t>0)return true;
+  if(map[r.y][r.x]===0&&!bld[r.y][r.x]&&!road[r.y][r.x]){map[r.y][r.x]=1;stock[r.y][r.x]=12;ch=1;}return false;});
+ hud();if(ch)draw();}
+setInterval(function(){if(speed){acc+=speed*0.05;while(acc>=1){acc-=1;dayTick();}for(var i=0;i<speed;i++)trucks.forEach(stepTruck);}
+ pops.forEach(function(p){p.t++;});pops=pops.filter(function(p){return p.t<45;});
+ if(trucks.length||pops.length)draw();},50);
+// --- ovládání ---
+var ptrs={},moved=0,lastD=0;
+cv.addEventListener('pointerdown',function(e){cv.setPointerCapture(e.pointerId);ptrs[e.pointerId]={x:e.clientX,y:e.clientY};moved=0;lastD=0;});
+cv.addEventListener('pointermove',function(e){var p=ptrs[e.pointerId];if(!p)return;
+ var ids=Object.keys(ptrs);
+ if(ids.length===1&&mode==='road'){var r0=cv.getBoundingClientRect(),t0=toTile(e.clientX-r0.left,e.clientY-r0.top);if(placeRoad(t0))moved=99;}
+ else if(ids.length===1){var dx=e.clientX-p.x,dy=e.clientY-p.y;cam.x+=dx;cam.y+=dy;moved+=Math.abs(dx)+Math.abs(dy);}
+ else if(ids.length===2){var q=ptrs[ids[0]==e.pointerId?ids[1]:ids[0]];
+  var nx=e.clientX,ny=e.clientY,d=Math.hypot(nx-q.x,ny-q.y);
+  if(lastD)zoomAt((nx+q.x)/2,(ny+q.y)/2,cam.z*d/lastD);lastD=d;moved+=10;}
+ p.x=e.clientX;p.y=e.clientY;draw();});
+function up(e){if(ptrs[e.pointerId]&&Object.keys(ptrs).length===1&&moved<6){
+  var r=cv.getBoundingClientRect(),t=toTile(e.clientX-r.left,e.clientY-r.top);
+  if(t.x>=0&&t.y>=0&&t.x<N&&t.y<N){sel=t;tap(t);}else sel=null;draw();}
+ delete ptrs[e.pointerId];lastD=0;}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',function(e){e.preventDefault();zoomAt(e.clientX,e.clientY,cam.z*(e.deltaY<0?1.1:0.9));draw();},{passive:false});
+window.addEventListener('resize',resize);
+cam.x=window.innerWidth/2;cam.y=window.innerHeight/2-N*8*cam.z;
+hud();resize();
+})();
+</script>
+</body>
+</html>
