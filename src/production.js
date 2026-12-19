@@ -1,14 +1,27 @@
-// Denní výroba: lesní těžby kácejí les, vykácený les znovu roste.
-import { N, T, LUMBER_RADIUS, REGROW_DAYS, REGROW_STOCK } from './config.js';
+// Denní výroba: lesní těžby kácejí les, pily dřevo zpracují na prkna, vykácený les znovu roste.
+import { N, T, B, SIZE, LUMBER_RADIUS as R, REGROW_DAYS, REGROW_STOCK, PLANK_RATE } from './config.js';
 import { state } from './state.js';
 
+// Vzdálenost pole (x, y) od lesní těžby (součet vodorovné a svislé vzdálenosti od jejího okraje).
+function distTo(m, x, y) {
+  const s = SIZE[B.LUMBER];
+  return Math.max(m.x - x, 0, x - (m.x + s - 1)) + Math.max(m.y - y, 0, y - (m.y + s - 1));
+}
+// Kolik polí lesa a kolik dřeva je v dosahu lesní těžby m.
+export function forestNear(m) {
+  const s = SIZE[B.LUMBER]; let tiles = 0, wood = 0;
+  for (let y = m.y - R; y < m.y + s + R; y++) for (let x = m.x - R; x < m.x + s + R; x++)
+    if (x >= 0 && y >= 0 && x < N && y < N && state.stock[y][x] > 0) { tiles++; wood += state.stock[y][x]; }
+  return { tiles, wood };
+}
+
 export function dailyProduction() {
+  const s = SIZE[B.LUMBER];
   state.lumbers.forEach(m => {
     let best = null, bd = 99;
-    for (let dy = -LUMBER_RADIUS; dy <= LUMBER_RADIUS; dy++) for (let dx = -LUMBER_RADIUS; dx <= LUMBER_RADIUS; dx++) {
-      const x = m.x + dx, y = m.y + dy;
+    for (let y = m.y - R; y < m.y + s + R; y++) for (let x = m.x - R; x < m.x + s + R; x++) {
       if (x < 0 || y < 0 || x >= N || y >= N || state.stock[y][x] <= 0) continue;
-      const d = Math.abs(dx) + Math.abs(dy);
+      const d = distTo(m, x, y);
       if (d < bd) { bd = d; best = { x, y }; }
     }
     if (best) {
@@ -16,6 +29,10 @@ export function dailyProduction() {
       state.hudDirty = true; state.redraw = true;
       if (state.stock[best.y][best.x] <= 0) { state.map[best.y][best.x] = T.GRASS; state.regrow.push({ x: best.x, y: best.y, t: REGROW_DAYS }); }
     }
+  });
+  state.sawmills.forEach(p => {
+    const k = Math.min(PLANK_RATE, p.wood);
+    if (k > 0) { p.wood -= k; p.planks += k; state.hudDirty = true; }
   });
   state.regrow = state.regrow.filter(r => {
     if (--r.t > 0) return true;

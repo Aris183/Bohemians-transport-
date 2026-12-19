@@ -1,33 +1,41 @@
 // Pomocné funkce pro práci s mapou (bez kreslení).
-import { N, T, B, NEAR } from './config.js';
+import { N, T, B, NEAR, SIZE } from './config.js';
 import { state } from './state.js';
 
 export const inMap = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
 
-// Je volná tráva pro budovu 2×2 s levým horním rohem v (x, y)?
-export function free2(x, y) {
-  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+// Je oblast s x s polí s levým horním rohem v (x, y) volná tráva?
+export function freeArea(x, y, s) {
+  for (let i = 0; i < s; i++) for (let j = 0; j < s; j++) {
     const a = x + i, b = y + j;
-    if (a >= N || b >= N || state.map[b][a] !== T.GRASS || state.bld[b][a] || state.road[b][a]) return false;
+    if (!inMap(a, b) || state.map[b][a] !== T.GRASS || state.bld[b][a] || state.road[b][a] || state.bridge[b][a]) return false;
   }
   return true;
 }
 
-// Zapíše budovu do všech 4 polí a zapamatuje její levý horní roh.
+// Zapíše budovu do všech jejích polí a zapamatuje její levý horní roh.
 export function setBuilding(x, y, code) {
-  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { state.bld[y + j][x + i] = code; state.org[y + j][x + i] = { x, y }; }
+  const s = SIZE[code];
+  for (let i = 0; i < s; i++) for (let j = 0; j < s; j++) { state.bld[y + j][x + i] = code; state.org[y + j][x + i] = { x, y }; }
 }
 export function clearBuilding(x, y) {
-  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { state.bld[y + j][x + i] = 0; state.org[y + j][x + i] = null; }
+  const s = SIZE[state.bld[y][x]];
+  for (let i = 0; i < s; i++) for (let j = 0; j < s; j++) { state.bld[y + j][x + i] = 0; state.org[y + j][x + i] = null; }
 }
 
-// Po čem mohou jezdit auta: silnice, depo a zastávky.
+// Po čem mohou jezdit auta: silnice, mosty, depo a zastávky.
 export function isPassable(x, y) {
   const b = state.bld[y][x];
-  return state.road[y][x] || (b >= B.DEPOT && b <= B.UNLOAD);
+  return state.road[y][x] || state.bridge[y][x] || (b >= B.DEPOT && b <= B.UNLOAD);
 }
 
-// Stojí nějaký podnik ze seznamu do NEAR polí od bodu?
-export function isNear(list, x, y) {
-  return list.some(m => Math.max(Math.abs(m.x - x), Math.abs(m.y - y)) <= NEAR);
+// Vzdálenost dvou čtverců (strany aw a bw) v polích: 1 = těsně vedle sebe.
+export function rectDist(ax, ay, aw, bx, by, bw) {
+  const dx = Math.max(0, ax - (bx + bw - 1), bx - (ax + aw - 1));
+  const dy = Math.max(0, ay - (by + bw - 1), by - (ay + aw - 1));
+  return Math.max(dx, dy);
+}
+// Stojí nějaký podnik ze seznamu (druh budovy code) do NEAR polí od čtverce w×w v (x, y)?
+export function isNear(list, code, x, y, w = 2) {
+  return list.some(m => rectDist(x, y, w, m.x, m.y, SIZE[code]) <= NEAR);
 }

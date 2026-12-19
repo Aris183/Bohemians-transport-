@@ -1,13 +1,13 @@
-// Náhodné vytvoření podniků při vzniku mapy: lesní těžba (zdroj dřeva) a pila (cíl dopravy).
-import { N, T, B, IND_PAIRS, IND_MIN_DIST, IND_MAX_DIST, IND_SPACING, FOREST_STOCK } from './config.js';
+// Náhodné vytvoření podniků při vzniku mapy: lesní těžba (3×3, zdroj dřeva) a pila (4×4, cíl dopravy).
+import { N, T, B, SIZE, IND_PAIRS, IND_MIN_DIST, IND_MAX_DIST, IND_SPACING } from './config.js';
 import { state } from './state.js';
 import { setBuilding } from './world.js';
 
 const dist = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
-// Dá se na pole 2×2 postavit (bez vody a jiných budov)?
-function tilesOk(x, y, allowForest) {
-  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+// Dá se na čtverec s×s postavit (bez vody a jiných budov)?
+function tilesOk(x, y, s, allowForest) {
+  for (let i = 0; i < s; i++) for (let j = 0; j < s; j++) {
     const a = x + i, b = y + j;
     if (a >= N || b >= N || state.bld[b][a]) return false;
     const t = state.map[b][a];
@@ -15,43 +15,57 @@ function tilesOk(x, y, allowForest) {
   }
   return true;
 }
-// Kolik polí daného terénu je v okolí (poloměr r)?
-function count(x, y, type, r) {
+// Kolik polí daného terénu je v okolí čtverce s×s (do vzdálenosti r)?
+function count(x, y, s, type, r) {
   let c = 0;
-  for (let b = y - r; b <= y + r + 1; b++) for (let a = x - r; a <= x + r + 1; a++)
+  for (let b = y - r; b < y + s + r; b++) for (let a = x - r; a < x + s + r; a++)
     if (a >= 0 && b >= 0 && a < N && b < N && state.map[b][a] === type && !state.bld[b][a]) c++;
   return c;
 }
+// Postaví podnik a vyčistí kolem něj pás lesa o šířce 1 pole (místo na zastávky).
 function place(x, y, code) {
-  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { state.map[y + j][x + i] = T.GRASS; state.stock[y + j][x + i] = 0; }
+  const s = SIZE[code];
+  for (let b = y - 1; b <= y + s; b++) for (let a = x - 1; a <= x + s; a++)
+    if (a >= 0 && b >= 0 && a < N && b < N && state.map[b][a] === T.FOREST) { state.map[b][a] = T.GRASS; state.stock[b][a] = 0; }
+  for (let b = y; b < y + s; b++) for (let a = x; a < x + s; a++) { state.map[b][a] = T.GRASS; state.stock[b][a] = 0; }
   setBuilding(x, y, code);
 }
 
 export function generateIndustries(rng) {
-  const all = [], rnd = () => ({ x: Math.floor(rng() * (N - 1)), y: Math.floor(rng() * (N - 1)) });
-  const spaced = p => all.every(o => dist(o, p) >= IND_SPACING);
+  const all = [], rnd = s => ({ x: Math.floor(rng() * (N - s + 1)), y: Math.floor(rng() * (N - s + 1)) });
+  const spaced = (p, others) => others.every(o => dist(o, p) >= IND_SPACING);
+  const LS = SIZE[B.LUMBER], SS = SIZE[B.SAWMILL];
+
+  // lesní těžba: uprostřed lesa, s trochou trávy na zastávky
+  const findLumber = minForest => {
+    for (let k = 0; k < 400; k++) {
+      const p = rnd(LS);
+      if (tilesOk(p.x, p.y, LS, true) && spaced(p, all) && count(p.x, p.y, LS, T.FOREST, 5) >= minForest && count(p.x, p.y, LS, T.GRASS, 3) >= 6) return p;
+    }
+    return null;
+  };
+  // pila: na trávě, daleko od lesní těžby; požadavky se postupně uvolňují (vzdálenost, množství volné trávy)
+  const findSawmill = lum => {
+    for (const [minD, grass] of [[IND_MIN_DIST, 45], [10, 30], [8, 16], [5, 10]]) {
+      for (let k = 0; k < 600; k++) {
+        const p = rnd(SS), d = dist(p, lum);
+        if (d >= minD && d <= IND_MAX_DIST && tilesOk(p.x, p.y, SS, false) && spaced(p, all) && d >= IND_SPACING && count(p.x, p.y, SS, T.GRASS, 3) >= grass) return p;
+      }
+    }
+    return null;
+  };
 
   for (let pair = 0; pair < IND_PAIRS; pair++) {
-    // 1) lesní těžba: uprostřed lesa, s trochou trávy na zastávky
-    let lum = null;
-    for (const minForest of [14, 8, 3]) {
-      for (let k = 0; k < 1500 && !lum; k++) {
-        const p = rnd();
-        if (tilesOk(p.x, p.y, true) && spaced(p) && count(p.x, p.y, T.FOREST, 5) >= minForest && count(p.x, p.y, T.GRASS, 3) >= 6) lum = p;
+    let done = false;
+    for (const minForest of [20, 12, 4]) {
+      for (let attempt = 0; attempt < 60 && !done; attempt++) {
+        const lum = findLumber(minForest); if (!lum) break;
+        const saw = findSawmill(lum); if (!saw) continue;   // pro tuto těžbu se pila nenašla, zkus jiné místo
+        place(lum.x, lum.y, B.LUMBER); state.lumbers.push({ x: lum.x, y: lum.y }); all.push(lum);
+        place(saw.x, saw.y, B.SAWMILL); state.sawmills.push({ x: saw.x, y: saw.y, n: 0, wood: 0, planks: 0 }); all.push(saw);
+        done = true;
       }
+      if (done) break;
     }
-    if (!lum) continue;
-    place(lum.x, lum.y, B.LUMBER); state.lumbers.push({ x: lum.x, y: lum.y }); all.push(lum);
-
-    // 2) pila: na trávě, daleko od lesní těžby
-    let saw = null;
-    for (const minD of [IND_MIN_DIST, 8, 5]) {
-      for (let k = 0; k < 1500 && !saw; k++) {
-        const p = rnd(), d = dist(p, lum);
-        if (d >= minD && d <= IND_MAX_DIST && tilesOk(p.x, p.y, false) && spaced(p) && count(p.x, p.y, T.GRASS, 3) >= 14) saw = p;
-      }
-    }
-    if (!saw) continue;
-    place(saw.x, saw.y, B.SAWMILL); state.sawmills.push({ x: saw.x, y: saw.y, n: 0 }); all.push(saw);
   }
 }

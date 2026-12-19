@@ -1,9 +1,12 @@
-// Dotykové ovládání: posun jedním prstem, zoom dvěma, klepnutí na pole nebo auto, tažení silnice.
+// Dotykové ovládání: posun jedním prstem, zoom dvěma, klepnutí na pole nebo auto, tažení silnice, mostu a buldozeru.
 import { TW, TH } from './config.js';
 import { state } from './state.js';
 import { cam, zoomAt, screenToTile } from './camera.js';
 import { inMap } from './world.js';
-import { placeRoad } from './buildings.js';
+import { placeRoad, placeBridge, demolishDrag } from './buildings.js';
+
+// Nástroje, které se dají „malovat“ tažením prstu: co se stane s polem pod prstem.
+const DRAG = { road: placeRoad, bridge: placeBridge, bulldoze: demolishDrag };
 
 export function initControls(canvas, { onTap, onTruck, redraw }) {
   const ptrs = {}; let moved = 0, lastD = 0;
@@ -26,9 +29,13 @@ export function initControls(canvas, { onTap, onTruck, redraw }) {
   canvas.addEventListener('pointermove', e => {
     const p = ptrs[e.pointerId]; if (!p) return;
     const ids = Object.keys(ptrs);
-    if (ids.length === 1 && state.mode === 'road') {
-      const t = tileAt(e.clientX, e.clientY);
-      if (inMap(t.x, t.y) && placeRoad(t.x, t.y)) moved = 99;
+    if (ids.length === 1 && DRAG[state.mode]) {
+      // projdi všechna pole mezi minulou a novou polohou prstu, aby při rychlém tahu nevznikly mezery
+      const n = Math.max(1, Math.ceil(Math.hypot(e.clientX - p.x, e.clientY - p.y) / 8));
+      for (let i = 1; i <= n; i++) {
+        const t = tileAt(p.x + (e.clientX - p.x) * i / n, p.y + (e.clientY - p.y) * i / n);
+        if (inMap(t.x, t.y) && DRAG[state.mode](t.x, t.y)) moved = 99;
+      }
     } else if (ids.length === 1) {
       const dx = e.clientX - p.x, dy = e.clientY - p.y; cam.x += dx; cam.y += dy; moved += Math.abs(dx) + Math.abs(dy);
     } else if (ids.length === 2) {

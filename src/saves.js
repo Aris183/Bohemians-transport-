@@ -1,0 +1,34 @@
+// Ukládání a načítání hry do prohlížeče (localStorage), 3 pozice.
+// Uloží se celý stav hry, ne jen semínko mapy. Číslo verze umožní později poznat staré uložení.
+import { state } from './state.js';
+
+export const SLOTS = 3;
+const VERSION = 2, KEY = 'bohemian-transport-save-';
+const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'bridge', 'lumbers', 'sawmills', 'depots', 'stations', 'trucks', 'regrow',
+  'seed', 'nextStationId', 'nextTruckId', 'money', 'loan', 'day', 'speedIndex', 'acc'];
+
+function read(slot) { try { return JSON.parse(localStorage.getItem(KEY + slot)); } catch (e) { return null; } }
+
+// Vrací true, když se uložení povedlo.
+export function saveGame(slot) {
+  const data = { version: VERSION, time: Date.now() };
+  FIELDS.forEach(f => { data[f] = state[f]; });
+  try { localStorage.setItem(KEY + slot, JSON.stringify(data)); return true; } catch (e) { return false; }
+}
+
+// Vrací text chyby, nebo null při úspěchu.
+export function loadGame(slot) {
+  const d = read(slot);
+  if (!d) return 'Tato pozice je prázdná.';
+  if (d.version !== VERSION || !Array.isArray(d.map) || !FIELDS.every(f => f in d)) return 'Uložená hra je poškozená nebo ze starší verze.';
+  FIELDS.forEach(f => { state[f] = d[f]; });
+  Object.assign(state, { mode: null, sel: null, ghost: null, truckSel: null, infoSel: null, pops: [], hudDirty: true, redraw: true });
+  return null;
+}
+
+// Krátké informace o pozici pro menu.
+export function slotInfo(slot) {
+  const d = read(slot);
+  if (!d || d.version !== VERSION) return { empty: true };
+  return { empty: false, day: d.day, money: d.money };
+}

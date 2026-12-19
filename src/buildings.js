@@ -1,12 +1,13 @@
 // Stavění, bourání a popis budov.
 // BUILDING_TYPES je připravená na budoucí výrobní řetězce: inputs = co budova spotřebuje, outputs = co vyrobí.
-import { B, T, N, COST, DEMOLISH_COST } from './config.js';
+import { B, T, COST, DEMOLISH_COST, LUMBER_RADIUS, N } from './config.js';
 import { state } from './state.js';
-import { free2, setBuilding, clearBuilding, isNear } from './world.js';
+import { inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist } from './world.js';
+import { forestNear } from './production.js';
 
 export const BUILDING_TYPES = {
   lumber:  { code: B.LUMBER,  name: 'Lesní těžba', inputs: [],        outputs: ['dřevo'] },
-  sawmill: { code: B.SAWMILL, name: 'Pila',        inputs: ['dřevo'], outputs: [] },
+  sawmill: { code: B.SAWMILL, name: 'Pila',        inputs: ['dřevo'], outputs: ['prkna'] },
   depot:   { code: B.DEPOT,   name: 'Depo',        inputs: [],        outputs: [] },
   station: { code: null,      name: 'Zastávka',    inputs: [],        outputs: [] }, // nakládka nebo vykládka podle polohy
 };
@@ -20,22 +21,35 @@ export function spend(amount, x, y) {
   state.hudDirty = true; state.redraw = true;
 }
 
-// ---- silnice (stavějí se hned, po jedné dlaždici) ----
+// ---- silnice a mosty (stavějí se hned, po jedné dlaždici, tahem prstu) ----
 export function placeRoad(x, y) {
-  if (state.map[y][x] !== T.GRASS || state.bld[y][x] || state.road[y][x] || state.money < COST.road) return false;
+  if (!inMap(x, y) || state.map[y][x] !== T.GRASS || state.bld[y][x] || state.road[y][x] || state.money < COST.road) return false;
   state.road[y][x] = 1; spend(COST.road, x, y);
   return true;
 }
 export const tryRoad = t => placeRoad(t.x, t.y) ? 'Silnice postavena.' : 'Silnici lze stavět jen na volnou trávu (10 Kč).';
 
-// ---- budovy s náhledem: zastávka a depo ----
+// Most jde jen přes vodu a musí navazovat na břeh (souš) nebo na jiný most.
+export function placeBridge(x, y) {
+  if (!inMap(x, y) || state.map[y][x] !== T.WATER || state.bridge[y][x] || state.money < COST.bridge) return false;
+  const linked = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
+    const a = x + dx, b = y + dy;
+    return inMap(a, b) && (state.map[b][a] !== T.WATER || state.bridge[b][a]);
+  });
+  if (!linked) return false;
+  state.bridge[y][x] = 1; spend(COST.bridge, x, y);
+  return true;
+}
+export const tryBridge = t => placeBridge(t.x, t.y) ? 'Most postaven.' : 'Most lze stavět jen přes vodu a musí navazovat na břeh nebo jiný most (50 Kč za pole).';
+
+// ---- budovy s náhledem: zastávka a depo (2×2) ----
 // Dá se budova postavit na (x, y)? Vrací { ok, msg, code }.
 export function canPlace(mode, x, y) {
-  if (x < 0 || y < 0 || !free2(x, y)) return { ok: false, msg: 'Tady to nejde: budova potřebuje volné <b>2×2 dlaždice</b> trávy.' };
+  if (!freeArea(x, y, 2)) return { ok: false, msg: 'Tady to nejde: budova potřebuje volné <b>2×2 dlaždice</b> trávy.' };
   if (state.money < COST[mode]) return { ok: false, msg: 'Nemáš dost peněz (' + COST[mode] + ' Kč).' };
   if (mode === 'station') {
-    const nearLumber = isNear(state.lumbers, x, y);
-    if (!nearLumber && !isNear(state.sawmills, x, y)) return { ok: false, msg: 'Zastávka musí stát nejdál <b>3 dlaždice</b> od lesní těžby (nakládka) nebo pily (vykládka).' };
+    const nearLumber = isNear(state.lumbers, B.LUMBER, x, y);
+    if (!nearLumber && !isNear(state.sawmills, B.SAWMILL, x, y)) return { ok: false, msg: 'Zastávka musí stát nejdál <b>3 dlaždice</b> od lesní těžby (nakládka) nebo pily (vykládka).' };
     return { ok: true, code: nearLumber ? B.LOAD : B.UNLOAD };
   }
   return { ok: true, code: B.DEPOT };
@@ -67,35 +81,80 @@ export function confirmGhost() {
   return msg;
 }
 
-// ---- buldozer ----
-export function demolish(t) {
+// ---- buldozer: budovy, silnice, mosty a les ----
+// fromDrag = true: bourání tahem prstu, budovy se přeskakují (aby se nezbouraly omylem).
+function doDemolish(t, fromDrag) {
+  if (!inMap(t.x, t.y)) return { ok: false, msg: '' };
   const b = state.bld[t.y][t.x], o = state.org[t.y][t.x];
-  if (b === B.LUMBER || b === B.SAWMILL) return 'Lesní těžbu ani pilu zbourat nejde.';
-  if (!b && !state.road[t.y][t.x]) return 'Tady není co bourat.';
-  const kind = b ? (b === B.DEPOT ? 'depot' : 'station') : 'road', cost = DEMOLISH_COST[kind];
-  if (state.money < cost) return 'Bourání stojí ' + cost + ' Kč, nemáš dost peněz.';
-  const x0 = b ? o.x : t.x, y0 = b ? o.y : t.y, w = b ? 1 : 0;   // oblast, kterou bouráme
+  let kind;
+  if (b) {
+    if (fromDrag) return { ok: false, msg: '' };
+    if (b === B.LUMBER || b === B.SAWMILL) return { ok: false, msg: 'Lesní těžbu ani pilu zbourat nejde.' };
+    kind = b === B.DEPOT ? 'depot' : 'station';
+  } else if (state.road[t.y][t.x]) kind = 'road';
+  else if (state.bridge[t.y][t.x]) kind = 'bridge';
+  else if (state.map[t.y][t.x] === T.FOREST) kind = 'forest';
+  else return { ok: false, msg: 'Tady není co bourat.' };
+
+  const cost = DEMOLISH_COST[kind];
+  if (state.money < cost) return { ok: false, msg: 'Bourání stojí ' + cost + ' Kč, nemáš dost peněz.' };
+  const x0 = b ? o.x : t.x, y0 = b ? o.y : t.y, w = b ? 1 : 0;   // oblast, kterou bouráme (budovy 2×2)
   const truckThere = state.trucks.some(k => { const rx = Math.round(k.x), ry = Math.round(k.y); return rx >= x0 && rx <= x0 + w && ry >= y0 && ry <= y0 + w; });
-  if (truckThere) return 'Na tomto místě stojí auto. Počkej, až odjede.';
+  if (truckThere) return { ok: false, msg: 'Na tomto místě stojí auto. Počkej, až odjede.' };
+
   spend(cost, t.x, t.y);
   if (b) {
     clearBuilding(o.x, o.y);
     if (kind === 'depot') state.depots = state.depots.filter(d => !(d.x === o.x && d.y === o.y));
     else state.stations = state.stations.filter(s => !(s.x === o.x && s.y === o.y));
-  } else state.road[t.y][t.x] = 0;
+  } else if (kind === 'road') state.road[t.y][t.x] = 0;
+  else if (kind === 'bridge') state.bridge[t.y][t.x] = 0;
+  else { state.map[t.y][t.x] = T.GRASS; state.stock[t.y][t.x] = 0; }   // zbouraný les už nenaroste
   state.trucks.forEach(k => { k.path = []; });   // auta si najdou cestu znovu
-  return 'Zbouráno (' + cost + ' Kč).';
+  state.redraw = true;
+  return { ok: true, msg: (kind === 'forest' ? 'Les vykácen' : 'Zbouráno') + ' (' + cost + ' Kč).' };
+}
+export const demolish = t => doDemolish(t, false).msg;
+export const demolishDrag = (x, y) => doDemolish({ x, y }, true).ok;
+
+// ---- informace o poli a o budově ----
+export function describeTile(t) {
+  const b = state.bld[t.y][t.x];
+  let s = b ? 'Budova' : state.road[t.y][t.x] ? 'Silnice' : state.bridge[t.y][t.x] ? 'Most' : TERRAIN_NAMES[state.map[t.y][t.x]];
+  if (!b && state.map[t.y][t.x] === T.FOREST) s += ' – zbývá ' + state.stock[t.y][t.x] + ' dřeva (zbourání ' + DEMOLISH_COST.forest + ' Kč)';
+  return '<b>' + s + '</b> – dlaždice ' + t.x + ', ' + t.y;
 }
 
-// Text o poli, na které hráč klepl.
-export function describeTile(t) {
-  const b = state.bld[t.y][t.x], o = state.org[t.y][t.x] || t;
-  let s;
-  if (b === B.LUMBER) s = 'Lesní těžba – dřevo: ' + state.bw[o.y][o.x];
-  else if (b === B.SAWMILL) s = 'Pila – dodáno dřeva: ' + state.sawmills.find(p => p.x === o.x && p.y === o.y).n;
-  else if (b === B.DEPOT) s = 'Depo';
-  else if (b) { const st = stationAt(o); s = st.name + ' (' + (st.kind === 'load' ? 'nakládka' : 'vykládka') + ')'; }
-  else s = state.road[t.y][t.x] ? 'Silnice' : TERRAIN_NAMES[state.map[t.y][t.x]];
-  if (state.map[t.y][t.x] === T.FOREST) s += ' – zbývá ' + state.stock[t.y][t.x] + ' dřeva';
-  return '<b>' + s + '</b> – dlaždice ' + t.x + ', ' + t.y;
+// Údaje pro panel budovy: { title, lines } nebo null, když budova už neexistuje.
+export function buildingInfo(o) {
+  const b = state.bld[o.y][o.x], org = state.org[o.y][o.x];
+  if (!b || !org || org.x !== o.x || org.y !== o.y) return null;
+  if (b === B.LUMBER) {
+    const m = state.lumbers.find(l => l.x === o.x && l.y === o.y), f = forestNear(m);
+    return { title: 'Lesní těžba', lines: [
+      '<b>Vyrábí:</b> dřevo, 1 ks za den',
+      '<b>Sklad dřeva:</b> ' + state.bw[o.y][o.x] + ' ks',
+      '<b>Les v okolí:</b> ' + f.wood + ' ks dřeva na ' + f.tiles + ' polích' + (f.wood === 0 ? '<br><b>Les je vyčerpaný, těžba stojí.</b>' : ''),
+    ] };
+  }
+  if (b === B.SAWMILL) {
+    const p = state.sawmills.find(s => s.x === o.x && s.y === o.y);
+    return { title: 'Pila', lines: [
+      '<b>Zpracovává:</b> dřevo na prkna, 1 ks za den',
+      '<b>Dřevo čeká:</b> ' + p.wood + ' ks',
+      '<b>Sklad prken:</b> ' + p.planks + ' ks',
+      '<b>Dodáno dřeva celkem:</b> ' + p.n + ' ks',
+    ] };
+  }
+  if (b === B.DEPOT) return { title: 'Depo', lines: ['<b>Aut ve hře:</b> ' + state.trucks.length, 'Tady se kupují nová auta.'] };
+  const st = stationAt(o), using = state.trucks.filter(k => k.from === st.id || k.to === st.id).length;
+  const lines = ['<b>Role:</b> ' + (st.kind === 'load' ? 'nakládka dřeva' : 'vykládka dřeva'), '<b>Aut s touto zastávkou v trase:</b> ' + using];
+  if (st.kind === 'load') {
+    let w = 0; state.lumbers.forEach(m => { if (rectDist(st.x, st.y, 2, m.x, m.y, 3) <= 3) w += state.bw[m.y][m.x]; });
+    lines.push('<b>Dřevo k nabrání:</b> ' + w + ' ks');
+  } else {
+    const p = state.sawmills.find(s => rectDist(st.x, st.y, 2, s.x, s.y, 4) <= 3);
+    if (p) lines.push('<b>Pila poblíž:</b> dodáno ' + p.n + ' ks, prken ' + p.planks + ' ks');
+  }
+  return { title: st.name, lines };
 }
