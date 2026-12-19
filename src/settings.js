@@ -1,0 +1,12 @@
+// Nastavení hráče (ukládá se do prohlížeče, nezávisle na uložených hrách).
+const KEY = 'bohemian-transport-settings';
+
+export const settings = { hints: true, bigButtons: false, fullscreen: true };
+
+export function loadSettings() {
+  try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* použije se výchozí */ }
+}
+export function saveSettings() {
+  try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) { /* prohlížeč úložiště zakázal */ }
+}
+export function applySettings() { document.body.classList.toggle('big', settings.bigButtons); }

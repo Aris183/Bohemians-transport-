@@ -1,0 +1,61 @@
+// Hlavní menu, pauza (☰), výběr pozice pro ukládání a načítání, Nastavení.
+import { state } from './state.js';
+import { settings, saveSettings, applySettings } from './settings.js';
+import { saveGame, slotInfo, SLOTS } from './saves.js';
+import { formatDate } from './interface.js';
+
+const el = id => document.getElementById(id);
+const h = (tag, html, cls) => { const e = document.createElement(tag); if (html !== undefined) e.innerHTML = html; if (cls) e.className = cls; return e; };
+let handlers, context = 'main';   // context: 'main' (hlavní menu) nebo 'pause' (☰ ve hře)
+
+// Vykreslí obrazovku menu: nadpis, volitelný text a tlačítka [text, funkce, vypnuto?].
+function show(title, items, note) {
+  const menu = el('menu'), panel = h('div', '', 'panel');
+  menu.replaceChildren();
+  panel.appendChild(h('h1', title));
+  if (note) panel.appendChild(h('div', note, 'note'));
+  items.forEach(([text, fn, disabled]) => {
+    const b = h('button', text); if (disabled) b.disabled = true;
+    b.addEventListener('click', fn); panel.appendChild(b);
+  });
+  menu.appendChild(panel); menu.style.display = 'flex';
+}
+
+export function hideMenu() { el('menu').style.display = 'none'; }
+export function initMenu(h2) { handlers = h2; showMain(); }
+
+export function showMain() {
+  context = 'main';
+  show('Bohemian Transport', [['Nová hra', () => handlers.onNew()], ['Nahrát hru', () => showLoad()], ['Nastavení', showSettings]]);
+}
+export function showPause() {
+  context = 'pause';
+  show('Pozastaveno', [['Pokračovat', () => { hideMenu(); state.paused = false; }], ['Uložit hru', () => showSave()], ['Nahrát hru', () => showLoad()], ['Hlavní menu', showMain]]);
+}
+const back = () => (context === 'pause' ? showPause() : showMain());
+
+function slotText(i) {
+  const s = slotInfo(i);
+  return 'Pozice ' + i + ' – ' + (s.empty ? 'prázdná' : formatDate(s.day) + ' · ' + s.money + ' Kč');
+}
+function showLoad(note) {
+  const items = [];
+  for (let i = 1; i <= SLOTS; i++) items.push([slotText(i), () => { const msg = handlers.onLoad(i); if (msg) showLoad(msg); }, slotInfo(i).empty]);
+  items.push(['Zpět', back]);
+  show('Nahrát hru', items, note);
+}
+function showSave(note) {
+  const items = [];
+  for (let i = 1; i <= SLOTS; i++) items.push([slotText(i), () => showSave(saveGame(i) ? 'Uloženo do pozice ' + i + '.' : 'Uložení se nepodařilo (prohlížeč zakázal úložiště).')]);
+  items.push(['Zpět', back]);
+  show('Uložit hru', items, note);
+}
+function showSettings() {
+  const toggle = key => () => { settings[key] = !settings[key]; saveSettings(); applySettings(); showSettings(); };
+  show('Nastavení', [
+    ['Nápověda: ' + (settings.hints ? 'zapnuta' : 'vypnuta'), toggle('hints')],
+    ['Tlačítka: ' + (settings.bigButtons ? 'velká' : 'normální'), toggle('bigButtons')],
+    ['Celá obrazovka: ' + (settings.fullscreen ? 'zapnuta' : 'vypnuta'), toggle('fullscreen')],
+    ['Zpět', back],
+  ]);
+}
