@@ -1,5 +1,5 @@
 // Denní výroba: lesní těžby kácejí les, pily dřevo zpracují na prkna, vykácený les znovu roste.
-import { N, T, B, SIZE, LUMBER_RADIUS as R, REGROW_DAYS, REGROW_STOCK, PLANK_RATE } from './config.js';
+import { N, T, B, SIZE, levelOf, REGROW_DAYS, REGROW_STOCK } from './config.js';
 import { state } from './state.js';
 
 // Vzdálenost pole (x, y) od lesní těžby (součet vodorovné a svislé vzdálenosti od jejího okraje).
@@ -9,7 +9,7 @@ function distTo(m, x, y) {
 }
 // Kolik polí lesa a kolik dřeva je v dosahu lesní těžby m.
 export function forestNear(m) {
-  const s = SIZE[B.LUMBER]; let tiles = 0, wood = 0;
+  const s = SIZE[B.LUMBER], R = levelOf(m).radius; let tiles = 0, wood = 0;
   for (let y = m.y - R; y < m.y + s + R; y++) for (let x = m.x - R; x < m.x + s + R; x++)
     if (x >= 0 && y >= 0 && x < N && y < N && state.stock[y][x] > 0) { tiles++; wood += state.stock[y][x]; }
   return { tiles, wood };
@@ -18,6 +18,8 @@ export function forestNear(m) {
 export function dailyProduction() {
   const s = SIZE[B.LUMBER];
   state.lumbers.forEach(m => {
+    const R = levelOf(m).radius;
+    for (let n = levelOf(m).out; n > 0; n--) {   // úroveň určuje, kolik kusů dřeva se vytěží za den
     let best = null, bd = 99;
     for (let y = m.y - R; y < m.y + s + R; y++) for (let x = m.x - R; x < m.x + s + R; x++) {
       if (x < 0 || y < 0 || x >= N || y >= N || state.stock[y][x] <= 0) continue;
@@ -28,10 +30,11 @@ export function dailyProduction() {
       state.stock[best.y][best.x]--; state.bw[m.y][m.x]++;
       state.hudDirty = true; state.redraw = true;
       if (state.stock[best.y][best.x] <= 0) { state.map[best.y][best.x] = T.GRASS; state.regrow.push({ x: best.x, y: best.y, t: REGROW_DAYS }); }
+    } else break;
     }
   });
   state.sawmills.forEach(p => {
-    const k = Math.min(PLANK_RATE, p.wood);
+    const k = Math.min(levelOf(p).out, p.wood);
     if (k > 0) { p.wood -= k; p.planks += k; state.hudDirty = true; }
   });
   state.regrow = state.regrow.filter(r => {

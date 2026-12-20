@@ -62,8 +62,8 @@ export function generateIndustries(rng) {
       for (let attempt = 0; attempt < 60 && !done; attempt++) {
         const lum = findLumber(minForest); if (!lum) break;
         const saw = findSawmill(lum); if (!saw) continue;   // pro tuto těžbu se pila nenašla, zkus jiné místo
-        place(lum.x, lum.y, B.LUMBER); state.lumbers.push({ x: lum.x, y: lum.y }); all.push(lum);
-        place(saw.x, saw.y, B.SAWMILL); state.sawmills.push({ x: saw.x, y: saw.y, n: 0, wood: 0, planks: 0 }); all.push(saw);
+        place(lum.x, lum.y, B.LUMBER); state.lumbers.push({ x: lum.x, y: lum.y, lv: 1 }); all.push(lum);
+        place(saw.x, saw.y, B.SAWMILL); state.sawmills.push({ x: saw.x, y: saw.y, lv: 1, n: 0, wood: 0, planks: 0 }); all.push(saw);
         done = true;
       }
       if (done) break;
