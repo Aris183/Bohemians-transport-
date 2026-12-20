@@ -40,13 +40,15 @@ html.portrait-ok #rotate{display:none !important}
 @media (orientation:landscape){
   #t{left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 6px);padding:4px 10px;font-size:14px}
   #t button{padding:4px 10px}
-  #lp,#tp,#bp{left:8px;right:auto;width:min(420px,55vw);top:calc(env(safe-area-inset-top,0px) + 46px)}
+  #lp,#tp,#bp{left:8px;right:auto;width:min(340px,46vw);top:calc(env(safe-area-inset-top,0px) + 46px)}
   #ui{left:8px;right:8px;top:46px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);flex-direction:row;align-items:flex-end;justify-content:space-between;pointer-events:none}
   #ui>*{pointer-events:auto}
   #i{max-width:46%;font-size:13px;padding:6px 10px}
-  #bar{flex-direction:column;flex-wrap:nowrap;width:132px;gap:5px}
+  #bar{flex-direction:column;flex-wrap:nowrap;width:132px;gap:5px;margin-left:auto}
   #bar button{flex:none;width:100%;padding:9px 4px;font-size:13px}
-  #gp{width:150px}
+  #gp{width:150px;margin-left:auto}
+  #lp button,#tp button,#bp button{flex:none;padding:7px 18px}
+  #lp,#tp,#bp{font-size:13px;padding:8px 12px}
   #gp .arrow{flex:1 1 40%;padding:8px 4px}
   #gp .wide{flex:1 1 100%;padding:9px 4px;font-size:13px}
   #menu button{padding:10px 6px}
