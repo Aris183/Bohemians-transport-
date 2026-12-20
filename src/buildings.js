@@ -179,7 +179,7 @@ function buildStation(tiles, mode) {
 
 // ---- budovy s náhledem: zastávky a depo ----
 // Zastávky: velká 2×2 (na trávu) nebo průjezdná 1 pole (na rovnou silnici); nákladní nebo osobní (viz STATION_TYPES).
-const ghostSize = mode => STATION_TYPES[mode] ? STATION_TYPES[mode].size : 2;
+const ghostSize = mode => STATION_TYPES[mode] ? STATION_TYPES[mode].size : 1;
 const KIND_NAMES = { load: 'nakládka', unload: 'vykládka', pax: 'osobní' };
 // Krátká poznámka k osobní zastávce: kolik obyvatel je v dosahu a z jakého města.
 function paxNote(x, y, s, h = s) {
@@ -197,18 +197,19 @@ function straightAxis(x, y) {
 export function canPlace(mode, x, y) {
   const st = STATION_TYPES[mode];
   let axis;
-  if (st && st.size === 1) {   // průjezdná zastávka
+  if (st && st.size === 1 && !st.bay) {   // průjezdná zastávka
     if (!inMap(x, y) || !state.road[y][x] || state.bld[y][x]) return { ok: false, msg: 'Průjezdná zastávka se staví na <b>silnici</b> (1 pole).' };
     if (!isFlat(x, y)) return { ok: false, msg: 'Průjezdná zastávka musí stát na <b>rovině</b>, ne na svahu.' };
     axis = straightAxis(x, y);
     if (!axis) return { ok: false, msg: 'Průjezdná zastávka musí stát na <b>rovné silnici</b>, ne na křižovatce ani v zatáčce.' };
-  } else if (!freeArea(x, y, 2)) return { ok: false, msg: 'Tady to nejde: budova potřebuje volné <b>2×2 dlaždice</b> trávy na <b>rovině</b>.' };
+  } else if (!freeArea(x, y, 1)) return { ok: false, msg: 'Tady to nejde: budova potřebuje volné pole <b>trávy na rovině</b>.' };
+  else if (st && st.bay && ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => inMap(x + dx, y + dy) && state.road[y + dy][x + dx])) return { ok: false, msg: 'Zastávka u cesty musí stát <b>vedle silnice</b>, ze které do ní auto zajede.' };
   if (state.money < COST[mode]) return { ok: false, msg: 'Nemáš dost peněz (' + COST[mode] + ' Kč).' };
   if (!st) return { ok: true, code: mode === 'railDepot' ? B.RDEPOT : B.DEPOT };
-  if (st.pax) return { ok: true, code: st.rail ? B.RSTOP : st.size === 1 ? B.STOP : B.PAX, kind: 'pax', axis };
+  if (st.pax) return { ok: true, code: st.bay ? B.PAX : B.STOP, kind: 'pax', axis };
   const nearLumber = isNear(state.lumbers, B.LUMBER, x, y, st.size);
   if (!nearLumber && !isNear(state.sawmills, B.SAWMILL, x, y, st.size) && !catchment(x, y, st.size).houses) return { ok: false, msg: 'Nákladní zastávka musí stát nejdál <b>3 dlaždice</b> (u vylepšené těžby či pily až 5) od lesní těžby (nakládka dřeva), pily (vykládka dřeva, nakládka prken) nebo domů města (vykládka prken).' };
-  return { ok: true, code: st.rail ? B.RSTOP : st.size === 1 ? B.STOP : nearLumber ? B.LOAD : B.UNLOAD, kind: nearLumber ? 'load' : 'unload', axis };
+  return { ok: true, code: st.bay ? (nearLumber ? B.LOAD : B.UNLOAD) : B.STOP, kind: nearLumber ? 'load' : 'unload', axis };
 }
 
 function ghostMessage() {

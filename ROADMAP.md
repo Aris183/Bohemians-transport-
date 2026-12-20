@@ -112,7 +112,8 @@ Seřazeno od nejdůležitějších.
 
 ---
 
-- **Nádraží s volitelnou délkou** (hotovo): táhne se po rovné koleji (aspoň 2 pole, 200 Kč za pole), počet vagónů vlaku omezí kratší nádraží na trase (délka − 1), vlak dojede až na konec nástupiště; uložení VERSION 20. Zbývá: zastávky aut 1×1 vedle cesty s vjezdem a depo 1×1 (nový krok), větší nádraží s více kolejemi.
+- **Nádraží s volitelnou délkou** (hotovo): táhne se po rovné koleji (aspoň 2 pole, 200 Kč za pole), počet vagónů vlaku omezí kratší nádraží na trase (délka − 1), vlak dojede až na konec nástupiště; uložení VERSION 20. Zbývá: větší nádraží s více kolejemi.
+- **Zastávky u cesty a depa 1×1** (hotovo): všechna depa a zastávky aut mají 1×1, zastávka vedle cesty (auto zajede a otočí se) i průjezdná; uložení VERSION 21 (starší uložené hry se nenačtou, depa měla 2×2).
 
 ## 3. Plány (zatím neimplementovat bez schválení)
 
