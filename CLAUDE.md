@@ -1,0 +1,26 @@
+# Bohemian Transport – pokyny pro Claude Code
+
+Hra inspirovaná OpenTTD, běží v prohlížeči (HTML + JavaScript moduly + Canvas, bez knihoven a obrázků).
+Hostuje se na GitHub Pages, hlavní větev je `main`. Autor je začátečník, hraje a testuje z Androidu.
+
+## Jak se mnou pracovat
+- Piš česky. Postupuj po malých krocích a vysvětluj důležitá rozhodnutí.
+- Nevytvářej zbytečně složitou architekturu. Zachovej funkční části.
+- U větší změny řekni: co se změnilo, proč, které soubory jsou nové a upravené, jak to ověřit.
+- Velké změny nejdřív popiš a nech schválit. U důležitých rozhodnutí nabídni varianty a doporuč jednu.
+- Chyby v původním kódu nejdřív popiš.
+- Jasně rozliš, co bylo skutečně otestováno (spuštěno) a co jen zkontrolováno v kódu.
+- Změny dávej do samostatné větve a otevři pull request, nikdy nepřepisuj `main` přímo.
+
+## Struktura (vše v `src/`, jedna plochá složka)
+- `state.js` – celý stav hry na jednom místě. `config.js` – čísla a ceny.
+- Simulace (`gameLoop.js`, `trucks.js`, `production.js`, `economy.js`) nezná obrazovku.
+- `renderer.js` jen čte stav a kreslí. `controls.js` + `interface.js` + `main.js` – ovládání a rozhraní.
+- `saves.js` – ukládání; při změně struktury stavu zvyš `VERSION`.
+
+## Testování
+- `node --check src/*.js` ověří syntaxi. Hru lze spustit `python3 -m http.server` v kořeni a otevřít v prohlížeči.
+- Při změnách kreslení a ovládání zkus skutečný prohlížeč (Playwright) a ověř snímky obrazovky.
+
+## Plány do budoucna (zatím neimplementovat bez schválení)
+Historická období, další dopravní prostředky, výrobní řetězce (vstupy/výstupy budov), reálné mapy, grafika z obrázků.
