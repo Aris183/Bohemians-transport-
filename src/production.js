@@ -1,5 +1,5 @@
 // Denní výroba: lesní těžby kácejí les, pily dřevo zpracují na prkna, vykácený les znovu roste.
-import { N, T, B, SIZE, levelOf, MWH_PER_COAL, REGROW_DAYS, REGROW_STOCK } from './config.js';
+import { N, T, B, SIZE, levelOf, MWH_PER_COAL, COAL_STOCK_MAX, REGROW_DAYS, REGROW_STOCK } from './config.js';
 import { state } from './state.js';
 
 // Vzdálenost pole (x, y) od lesní těžby (součet vodorovné a svislé vzdálenosti od jejího okraje).
@@ -38,7 +38,7 @@ export function dailyProduction() {
     if (k > 0) { p.wood -= k; p.planks += k; state.hudDirty = true; }
   });
   state.inds.coal.forEach(m => {   // uhelný důl těží ze zásoby (ložisko); vyčerpaný důl stojí, dokud hráč nehloubí novou šachtu
-    const k = Math.min(levelOf(m).out, m.reserve);
+    const k = Math.min(levelOf(m).out, m.reserve, COAL_STOCK_MAX - m.coal);   // plný sklad = důl netěží, zásoba v ložisku se neplýtvá
     if (k > 0) { m.reserve -= k; m.coal += k; m.mined = (m.mined || 0) + k; state.hudDirty = true; }
   });
   state.inds.power.forEach(p => {   // elektrárna spaluje uhlí; proud se zatím nedistribuuje, jen se počítá vyrobená energie (MWh)

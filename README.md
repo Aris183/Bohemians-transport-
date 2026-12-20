@@ -292,6 +292,7 @@ Nástroj **Tunel** (Cesty) a **Žel. tunel** (Železnice): táhni rovnou čáru 
 - Důl těží 2 / 3 / 5 ks uhlí za den (podle úrovně) ze zásoby v ložisku (na začátku 2 500 ks). Když je ložisko prázdné, důl stojí; tlačítko **⛏ Hloubit novou šachtu** v panelu dolu přidá 2 000 ks zásoby (15 000 Kč v cenách 1900).
 - Nákladní zastávka/nádraží do 3 polí od dolu = nakládka uhlí, u elektrárny = vykládka. Uhlí vyplácí 16 Kč za kus × koeficient vzdálenosti. Elektrárna spálí až 2 / 3 / 5 ks za den a přičte 8 MWh za kus.
 - Technicky: `state.inds = { lumber, sawmill, coal, power }` (obecný seznam podniků, `INDUSTRY_TYPES` v `config.js`), tabulka zboží `CARGO` (odkud → kam, barva), nové zboží se přidává tam a do `WAGONS`. Ukládání VERSION 23 (starší uložené hry se zahodí).
+- Sklad dolu pojme nejvýš 300 ks (důl při plném skladu netěží a ložisko se neplýtvá). Nová šachta přidá 2 000 ks × úroveň dolu.
 - Ceny už nejsou na tlačítkách (ušetří místo); cena je drobným písmem nad nimi.
 
 ### Vylepšování továren (lesní těžba, pila, důl, elektrárna)

@@ -482,7 +482,7 @@ export function digShaft(o) {
   const m = state.inds.coal.find(l => l.x === o.x && l.y === o.y); if (!m) return 'Šachtu lze hloubit u uhelného dolu.';
   const c = shaftCost();
   if (state.money < c) return 'Na novou šachtu chybí peníze (' + c + ' Kč).';
-  spend(c, m.x, m.y); m.reserve += SHAFT_RESERVE; state.hudDirty = true;
+  spend(c, m.x, m.y); m.reserve += SHAFT_RESERVE * (m.lv || 1);   // hlubší (vylepšený) důl má bohatší šachtu state.hudDirty = true;
   return null;
 }
 // Vysadí až PLANT_BATCH nových stromků na volné trávě nejblíž lesní těžbě v jejím dosahu; dospějí za REGROW_DAYS dní.
