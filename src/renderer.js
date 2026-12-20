@@ -640,6 +640,10 @@ export function draw() {
   state.stations.forEach(st => { const h = (st.size || 2) / 2, p = PZ(st.x + h, st.y + h); label('Z' + st.id, p[0], p[1] - 22, ROOF[st.kind] ? LABEL[st.kind] : '#ffd9a0'); });
   state.pops.forEach(p => { const q = PZ(p.x + 0.5, p.y + 0.5); label(p.text, q[0], q[1] - 8 - p.t * 0.4, p.color || '#8dff8d'); });
   if (state.sel) footprint(state.sel.x, state.sel.y, 1, '#ffe27a', 1.5);
+  if (state.sel && state.sel.corner !== undefined && (state.mode === 'raise' || state.mode === 'lower')) {   // Krajina: roh, který se naposledy měnil
+    const o = [[0, 0], [1, 0], [1, 1], [0, 1]][state.sel.corner], p = PZ(state.sel.x + o[0], state.sel.y + o[1]);
+    ctx.beginPath(); ctx.arc(p[0], p[1], 3.5, 0, Math.PI * 2); ctx.fillStyle = '#ffe27a'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#3a2a00'; ctx.stroke();
+  }
 
   // jemné ztmavení okrajů obrazovky (v nízké kvalitě se vynechává)
   if (q.vignette) drawVignette();

@@ -42,4 +42,14 @@ export function screenToTile(px, py) {
   return best || flatTile(wx, wy);
 }
 
+// Ke kterému rohu pole t je bod na obrazovce nejblíž? Vrací číslo rohu 0–3 (0 horní, 1 pravý, 2 dolní, 3 levý).
+export function nearestCorner(t, px, py) {
+  const wx = (px - cam.x) / cam.z, wy = (py - cam.y) / cam.z, c = tileCorners(t.x, t.y);
+  const sx = (t.x - t.y) * TW / 2, sy = (t.x + t.y) * TH / 2;
+  const pts = [[sx, sy], [sx + TW / 2, sy + TH / 2], [sx, sy + TH], [sx - TW / 2, sy + TH / 2]];
+  let best = 0, bd = Infinity;
+  pts.forEach(([x, y], i) => { const d = Math.hypot(wx - x, wy - (y - c[i] * HSTEP)); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+
 export function centerCamera(w, h) { cam.x = w / 2; cam.y = h / 2 - N * (TH / 2) * cam.z; }

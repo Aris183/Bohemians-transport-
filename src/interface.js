@@ -14,15 +14,18 @@ const IDLE_TEXT = 'Táhni prstem pro posun, dva prsty pro přiblížení.';
 // Nástroje (klíč = state.mode) a nabídky dolní lišty. Položka 'menu:xxx' přepne na jinou nabídku.
 const TOOLS = {
   road: ['🛣️', 'Silnice'], bridge: ['🌉', 'Most'], depot: ['🏠', 'Depo'], bulldoze: ['🚜', 'Buldozer'],
+  raise: ['⬆️', 'Zvednout'], lower: ['⬇️', 'Snížit'], level: ['▬', 'Srovnat'],
   stop: ['🚚', 'Nákl. průjezdná'], station: ['🚚', 'Nákl. velká'], paxStop: ['🚌', 'Osob. průjezdná'], paxStation: ['🚌', 'Osob. velká'],
 };
 const MENUS = {
-  main: [['menu:roads', '🛣️', 'Cesty'], 'bulldoze'],
+  main: [['menu:roads', '🛣️', 'Cesty'], ['menu:land', '⛰️', 'Krajina'], 'bulldoze'],
+  land: ['raise', 'lower', 'level', ['menu:main', '◀', 'Zpět']],
   roads: ['road', 'bridge', ['menu:stations', '🚏', 'Zastávky'], 'depot', ['menu:main', '◀', 'Zpět']],
   stations: ['stop', 'station', 'paxStop', 'paxStation', ['menu:roads', '◀', 'Zpět']],
 };
 const MENU_HELP = {
   main: IDLE_TEXT, roads: 'Vyber, co chceš stavět. Klepnutím na zapnutý nástroj ho zase vypneš.',
+  land: 'Úprava terénu, ' + COST.terra + ' Kč za každý změněný roh. Nejde pod budovami, silnicemi, mosty ani u vody.',
   stations: '<b>Průjezdná</b> zastávka stojí na rovné silnici (1 pole), <b>velká</b> na trávě (2×2). Nákladní u lesní těžby nebo pily, osobní kdekoli.',
 };
 const MODE_HELP = {
@@ -33,6 +36,9 @@ const MODE_HELP = {
   depot: 'Klepni na <b>trávu</b>, kde má stát depo. Náhled pak šipkami doladíš.',
   road: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> silnice (' + COST.road + ' Kč za pole), postaví se po puštění prstu. Mapu posouváš <b>dvěma prsty</b>.',
   bridge: 'Táhni jedním prstem od <b>trávy</b> přes vodu na <b>trávu</b> na druhém břehu. Po puštění vybereš typ mostu. Mapu posouváš <b>dvěma prsty</b>.',
+  raise: 'Klepni na pole blízko <b>rohu</b>, který chceš zvednout (' + COST.terra + ' Kč za roh; okolí se dorovná). Mapu posouváš <b>dvěma prsty</b>.',
+  lower: 'Klepni na pole blízko <b>rohu</b>, který chceš snížit (' + COST.terra + ' Kč za roh; okolí se dorovná). Mapu posouváš <b>dvěma prsty</b>.',
+  level: 'Táhni jedním prstem: vytyčíš <b>obdélník</b>, který se srovná na výšku pole, kde jsi začal (' + COST.terra + ' Kč za roh). Mapu posouváš <b>dvěma prsty</b>.',
   bulldoze: 'Klepni na zastávku nebo depo, nebo táhni rovnou čáru přes les (' + DEMOLISH_COST.forest + ' Kč), silnici a most. Mapu posouváš <b>dvěma prsty</b>.',
 };
 let menu = 'main';
