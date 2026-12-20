@@ -12,14 +12,24 @@ const h = (tag, html, cls) => { const e = document.createElement(tag); if (html 
 const btn = (text, fn, cls) => { const b = h('button', text, cls); b.addEventListener('click', fn); return b; };
 const IDLE_TEXT = 'Táhni prstem pro posun, dva prsty pro přiblížení.';
 // Nástroje (klíč = state.mode) a nabídky dolní lišty. Položka 'menu:xxx' přepne na jinou nabídku.
-const TOOLS = { road: ['🛣️', 'Silnice'], bridge: ['🌉', 'Most'], station: ['🚏', 'Zastávka'], depot: ['🏠', 'Depo'], bulldoze: ['🚜', 'Buldozer'] };
+const TOOLS = {
+  road: ['🛣️', 'Silnice'], bridge: ['🌉', 'Most'], depot: ['🏠', 'Depo'], bulldoze: ['🚜', 'Buldozer'],
+  stop: ['🚚', 'Nákl. průjezdná'], station: ['🚚', 'Nákl. velká'], paxStop: ['🚌', 'Osob. průjezdná'], paxStation: ['🚌', 'Osob. velká'],
+};
 const MENUS = {
   main: [['menu:roads', '🛣️', 'Cesty'], 'bulldoze'],
-  roads: ['road', 'bridge', 'station', 'depot', ['menu:main', '◀', 'Zpět']],
+  roads: ['road', 'bridge', ['menu:stations', '🚏', 'Zastávky'], 'depot', ['menu:main', '◀', 'Zpět']],
+  stations: ['stop', 'station', 'paxStop', 'paxStation', ['menu:roads', '◀', 'Zpět']],
 };
-const MENU_HELP = { main: IDLE_TEXT, roads: 'Vyber, co chceš stavět. Klepnutím na zapnutý nástroj ho zase vypneš.' };
+const MENU_HELP = {
+  main: IDLE_TEXT, roads: 'Vyber, co chceš stavět. Klepnutím na zapnutý nástroj ho zase vypneš.',
+  stations: '<b>Průjezdná</b> zastávka stojí na rovné silnici (1 pole), <b>velká</b> na trávě (2×2). Nákladní u lesní těžby nebo pily, osobní kdekoli.',
+};
 const MODE_HELP = {
-  station: 'Klepni na <b>trávu</b> u lesní těžby nebo pily. Náhled pak šipkami doladíš.',
+  stop: 'Klepni na <b>rovnou silnici</b> nejdál 3 pole od lesní těžby nebo pily. Náhled pak šipkami doladíš.',
+  station: 'Klepni na <b>trávu</b> u lesní těžby nebo pily (zastávka 2×2). Náhled pak šipkami doladíš.',
+  paxStop: 'Klepni na <b>rovnou silnici</b>, kde má stát osobní zastávka. Náhled pak šipkami doladíš.',
+  paxStation: 'Klepni na <b>trávu</b>, kde má stát velká osobní zastávka (2×2). Náhled pak šipkami doladíš.',
   depot: 'Klepni na <b>trávu</b>, kde má stát depo. Náhled pak šipkami doladíš.',
   road: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> silnice (' + COST.road + ' Kč za pole), postaví se po puštění prstu. Mapu posouváš <b>dvěma prsty</b>.',
   bridge: 'Táhni jedním prstem od <b>trávy</b> přes vodu na <b>trávu</b> na druhém břehu. Po puštění vybereš typ mostu. Mapu posouváš <b>dvěma prsty</b>.',

@@ -59,10 +59,20 @@ Hlavní lišta má dvě tlačítka: **🛣️ Cesty** a **🚜 Buldozer**. Cesty
 |---|---|---|
 | 🛣️ **Silnice** | 10 Kč/pole | **Táhni jedním prstem.** Vytyčí se rovná čára: zelená pole se postaví, červená ne. Silnice se postaví, když prst pustíš. Staví se jen na volnou trávu. |
 | 🌉 **Most** | podle typu | **Táhni od trávy přes vodu na trávu.** Oba konce musí být na trávě (nebo silnici) a mezi nimi jen voda. Po puštění prstu vyskočí **výběr mostu** s cenou (v ceně jsou i kusy silnice na obou koncích). |
-| 🚏 **Zastávka** | 100 Kč | Klepni na trávu nejdál 3 pole od lesní těžby (vznikne **nakládka**, modrá střecha) nebo od pily (**vykládka**, oranžová střecha). Objeví se náhled 2×2. Šipkami ho doladíš a stiskneš **Potvrdit**. |
+| 🚏 **Zastávky** | 60 / 100 Kč | Otevře další podnabídku se čtyřmi druhy zastávek (viz níže). |
 | 🏠 **Depo** | 200 Kč | Stejně jako zastávka: klepnutí, náhled, šipky, Potvrdit. |
 | ◀ **Zpět** | – | Návrat do hlavní lišty. |
 | 🚜 **Buldozer** | 5–80 Kč | Klepnutím zboříš zastávku nebo depo. Tahem bouráš silnice, mosty a les (pokácení 15 Kč). Lesní těžbu ani pilu zbourat nejde. |
+
+**Zastávky** (podnabídka Cesty → Zastávky):
+| Tlačítko | Cena | Kde stojí |
+|---|---|---|
+| 🚚 **Nákl. průjezdná** | 60 Kč | 1 pole na **rovné silnici** (ne na křižovatce ani v zatáčce), nejdál 3 pole od lesní těžby nebo pily. Auto jí projede ve svém pruhu a zastaví na ní. Z boku se na ni vjet nedá. |
+| 🚚 **Nákl. velká** | 100 Kč | 2×2 na trávě, nejdál 3 pole od lesní těžby nebo pily. Uvnitř je asfaltová plocha, silnice do ní vjíždějí. |
+| 🚌 **Osob. průjezdná** | 60 Kč | 1 pole na rovné silnici, kdekoli. |
+| 🚌 **Osob. velká** | 100 Kč | 2×2 na trávě, kdekoli. |
+
+Nákladní zastávka u lesní těžby je **nakládka** (modrá střecha), u pily **vykládka** (oranžová). Osobní zastávky (zelená střecha) zatím nic nevyužívá, počítá se s nimi pro budoucí město. Po klepnutí se ukáže náhled, šipkami ho doladíš a stiskneš **Potvrdit**. Zbouráním průjezdné zastávky silnice pod ní zůstane.
 
 **Opětovné klepnutí na zvolený nástroj ho vypne** (zvýraznění zmizí a stavba skončí).
 
@@ -79,7 +89,7 @@ Silnice má dva pruhy, auta jezdí vpravo. Na most se najíždí plynule po ramp
 Vlevo nahoře je vždy otevřený jen jeden panel (budova, auto, banka, nebo výběr mostu). Otevření jednoho ostatní zavře.
 
 ### Depo a auta
-1. Postav **nakládku** u lesní těžby, **vykládku** u pily a **depo**. Všechno spoj silnicí.
+1. Postav nákladní zastávku u lesní těžby (**nakládka**), druhou u pily (**vykládka**) a **depo**. Všechno spoj silnicí.
 2. Klepni na **depo**. V panelu stiskni **Koupit** (nákladní auto 150 Kč, uveze 20 ks dřeva). Auto zůstane stát v depu.
 3. U auta stiskni **Nastavit**. V panelu auta šipkami ◀ ▶ vybereš, **odkud** (nakládka) a **kam** (vykládka) jezdí.
 4. **🟢 Poslat na cestu:** auto vyjede a samo jezdí tam a zpět.
@@ -151,6 +161,7 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 | **Kolik je vody a lesa** | `generation.js` → `generateWorld()`: řádek `w < 0.3 ? T.WATER : (f > 0.58 ? T.FOREST : T.GRASS)`. Větší číslo u `w` znamená víc vody, menší číslo u `f` víc lesa. |
 | **Kolik a jak daleko jsou podniky** | `config.js` → `IND_PAIRS`, `IND_MIN_DIST`, `IND_MAX_DIST`, `IND_SPACING`; logika rozmístění v `industries.js` |
 | **Ceny staveb a bourání** | `config.js` → `COST`, `DEMOLISH_COST` |
+| **Druhy zastávek a jejich ceny** | `config.js` → `STATION_TYPES`, `COST` (`stop`, `station`, `paxStop`, `paxStation`); kreslení `renderer.js` → `drawStation()`, `drawStop()`, `stationYard()` |
 | **Druhy mostů (cena, délka, rychlost, bourání)** | `config.js` → `BRIDGES`; kreslení v `renderer.js` → `bridgeLayer()`, výška a nájezdy `DECK_H`, `RAMP` |
 | **Kdy přijde bankrot** | `config.js` → `BANKRUPT_MONTHS`; logika v `economy.js` → `checkBankruptcy()` |
 | **Startovní peníze a rok** | `config.js` → `START_MONEY`, `START_YEAR` |

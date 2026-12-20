@@ -14,7 +14,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - Les má zásobu dřeva (20 ks na pole). Vytěžené pole se změní na trávu a za 90 dní doroste (12 ks). Les vykácený buldozerem už nedoroste.
 
 ### Stavění
-- **Zastávka** (2×2, 100 Kč): podle polohy sama pozná, jestli je nakládka (u lesní těžby) nebo vykládka (u pily). Smí stát nejdál 3 pole od podniku.
+- **Čtyři druhy zastávek** (podnabídka Cesty → Zastávky): nákladní a osobní, každá **průjezdná** (1 pole na rovné silnici, 60 Kč, auto jí projede a z boku na ni nevjede) nebo **velká** (2×2 na trávě, 100 Kč, uvnitř asfaltová plocha, silnice do ní vjíždějí, nástupiště jen na okrajích bez vjezdu). Nákladní podle polohy sama pozná nakládku (u lesní těžby) nebo vykládku (u pily), smí stát nejdál 3 pole od podniku. Osobní stojí kdekoli a zatím ji nic nevyužívá (pro budoucí město).
 - **Depo** (2×2, 200 Kč).
 - Zastávka i depo se staví přes **náhled**: zelený nebo červený, posun šipkami, Potvrdit nebo Zrušit.
 - Nástroje jsou v nabídce jako v OpenTTD: hlavní lišta **Cesty** a **Buldozer**, v Cestách **Silnice, Most, Zastávka, Depo, Zpět**. Druhé klepnutí na zvolený nástroj ho vypne.
@@ -40,7 +40,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ### Rozhraní a ovládání
 - Ovládání pro dotyk: jeden prst posouvá mapu nebo staví, dva prsty vždy posouvají a přibližují, klepnutí otevírá pole, budovu nebo auto. Na počítači myš a kolečko.
 - Panely: budova (sklad, výroba, les v okolí), depo (nákup aut, seznam aut), auto (trasa, stav, vlaječky, prodej), banka, výběr mostu. Vlevo nahoře je vždy jen jeden panel.
-- Hlavní menu, pauza, 3 pozice pro uložení (localStorage, verze formátu 4; hry uložené ve verzi 3 se převedou), Nastavení (nápověda, velká tlačítka, kvalita grafiky, celá obrazovka).
+- Hlavní menu, pauza, 3 pozice pro uložení (localStorage, verze formátu 5; hry uložené ve verzi 3 a 4 se převedou), Nastavení (nápověda, velká tlačítka, kvalita grafiky, celá obrazovka).
 - Rozložení na šířku s výzvou k otočení telefonu. Pokus o celou obrazovku a zamčení orientace (Android).
 
 ### Grafika
@@ -80,7 +80,8 @@ Seřazeno od nejdůležitějších.
 7. **Auto v zatáčce přeskočí do nového pruhu.** Pruh se mění najednou ve středu pole, ne obloukem. Na pohled drobnost.
 8. **Auta jezdí skrz sebe.** Nemají kolize ani fronty na zastávce. U prototypu je to záměr, jen zatím chybí.
 9. **Uložená hra nepamatuje kameru.** Po nahrání se mapa vycentruje.
-10. **Zbytky v repozitáři:** `src/Ttt.txt` (prázdný soubor) a tři kopie starého prototypu `hra-prototyp.html`, `hra-prototyp (1).html`, `hra-prototyp (2).html`. Hra je nepoužívá. Doporučuji je smazat (zatím se nemazaly).
+10. **Do velké zastávky vjíždí silnice ze všech stran,** i když by v OpenTTD vedla jen jedním směrem. Auto v ní zastaví na prvním poli, na které dojede.
+11. **Zbytky v repozitáři:** `src/Ttt.txt` (prázdný soubor) a tři kopie starého prototypu `hra-prototyp.html`, `hra-prototyp (1).html`, `hra-prototyp (2).html`. Hra je nepoužívá. Doporučuji je smazat (zatím se nemazaly).
 
 ---
 
@@ -90,7 +91,7 @@ Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
 
 ### Schválené pořadí dalších kroků (každý jako samostatný pull request)
 1. ~~Menší auto v pravém pruhu, širší silnice, víc detailů na autě~~ (hotovo).
-2. **Nákladní a osobní zastávka** 2×2 se silnicí uvnitř, auto jí projede. Osobní zatím pro budoucí město.
+2. ~~Nákladní a osobní zastávka, průjezdná i velká~~ (hotovo).
 3. **Údaje o autě:** rychlost, stáří, stav; omezená životnost; provozní náklady (10 Kč měsíčně + 1 Kč za ujeté pole), údržba silnic (1 Kč za 10 polí měsíčně). Výši nákladů půjde měnit v **Nastavení** (nízké / střední / vysoké, výchozí střední).
 4. **Stav auta, poruchy a servis v depu; výmoly** na starých silnicích, které poškozují auta a opravují se klepnutím (Opravit za peníze).
 5. Kopce a úprava krajiny (viz níže).

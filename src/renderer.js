@@ -1,11 +1,11 @@
 // Kreslení na canvas. Jen čte stav hry, nic nepočítá. Vše je kreslené kódem (žádné obrázky).
 // Kvůli rychlosti na telefonu se nepohyblivé věci kreslí jednou do mezipaměti (viz část "mezipaměť").
-import { N, TW, TH, T, B, SIZE } from './config.js';
+import { N, TW, TH, T, B, SIZE, isRoadBld } from './config.js';
 import { state } from './state.js';
 import { cam } from './camera.js';
 import { hash } from './generation.js';
 import { canPlace } from './buildings.js';
-import { bridgeAxis } from './world.js';
+import { bridgeAxis, stopAxis } from './world.js';
 import { settings } from './settings.js';
 
 const HW = TW / 2, HH = TH / 2;
@@ -113,7 +113,7 @@ function groundTile(x, y, sx, sy, lod, baked) {
     return;
   }
   let col;
-  if (b) col = b >= B.DEPOT && b <= B.UNLOAD ? '#9b9686' : DIRT[(h * 2) | 0];
+  if (b && b !== B.STOP) col = isRoadBld(b) ? '#9b9686' : DIRT[(h * 2) | 0];   // průjezdná zastávka stojí na silnici v trávě
   else if (t === T.FOREST) col = FOREST[(h * 2) | 0];
   else col = GRASS[(h * 3) | 0];
   diamond(sx, sy, col);
@@ -151,12 +151,33 @@ function band(x, y, arms, w, col) {
 function roadLink(x, y, dx) {
   if (!inM(x, y)) return false;
   const b = state.bld[y][x];
-  return state.road[y][x] || (b >= B.DEPOT && b <= B.UNLOAD) || (state.bridge[y][x] && bridgeAxis(x, y) === (dx ? 'x' : 'y'));
+  const ax = dx ? 'x' : 'y';
+  if (b === B.STOP) return stopAxis(x, y) === ax;   // na průjezdnou zastávku jen po její délce
+  return state.road[y][x] || isRoadBld(b) || (state.bridge[y][x] && bridgeAxis(x, y) === ax);
+}
+// Má pole silnici nakreslenou v podkladu? (silnice a vnitřek velkých zastávek)
+const hasRoadLayer = (x, y) => { const b = state.bld[y][x]; return state.road[y][x] || b === B.LOAD || b === B.UNLOAD || b === B.PAX; };
+// Vnitřek velké zastávky: asfaltová plocha přes celé pole, po okrajích zastávky obrubník (kromě vjezdů).
+function stationYard(x, y) {
+  const o = state.org[y][x];
+  poly(lifted([[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]], 0), '#8d897a');
+  DIRS.forEach(([dx, dy]) => {
+    const nx = x + dx, ny = y + dy, no = inM(nx, ny) && state.org[ny][nx];
+    if ((no && no.x === o.x && no.y === o.y) || roadLink(nx, ny, dx)) return;   // uvnitř zastávky nebo vjezd
+    const ex = x + 0.5 + dx * 0.5, ey = y + 0.5 + dy * 0.5;
+    line(P(ex - dy * 0.5, ey - dx * 0.5), P(ex + dy * 0.5, ey + dx * 0.5), '#5f5c52', 1.6);
+  });
 }
 function roadLayer(x, y) {
-  const arms = DIRS.filter(([dx, dy]) => roadLink(x + dx, y + dy, dx));
+  if (!state.road[y][x]) { stationYard(x, y); return; }
+  const sa = stopAxis(x, y);
+  const arms = DIRS.filter(([dx, dy]) => roadLink(x + dx, y + dy, dx) && (!sa || sa === (dx ? 'x' : 'y')));
   band(x, y, arms, 0.36, '#5f5c52');     // krajnice
   band(x, y, arms, 0.3, '#8d897a');    // vozovka
+  arms.forEach(([dx, dy]) => {   // vjezd do velké zastávky přes celou šířku pole, aby mezi vjezdy nezůstala tráva
+    const b = inM(x + dx, y + dy) && state.bld[y + dy][x + dx];
+    if (b === B.LOAD || b === B.UNLOAD || b === B.PAX) poly(lifted(armPts(x, y, dx, dy, 0.5).map(([a, c], i) => i === 0 || i === 3 ? [a + dx * 0.5, c + dy * 0.5] : [a, c]), 0), '#8d897a');
+  });
   ctx.setLineDash([3, 3]);
   arms.forEach(([dx, dy]) => line(P(x + 0.5, y + 0.5), P(x + 0.5 + dx * 0.5, y + 0.5 + dy * 0.5), '#e6dfae', 0.9));
   ctx.setLineDash([]);
@@ -277,22 +298,54 @@ function drawDepot(ox, oy) {
   for (let i = 1; i < 4; i++) { wallL(ox + 0.2, oy + 0.3, 1.6, 1.4, 0.08, 0.46, i * 2, i * 2 + 0.5, '#5c636b'); wallL(ox + 0.2, oy + 0.3, 1.6, 1.4, 0.54, 0.92, i * 2, i * 2 + 0.5, '#5c636b'); }
   wallL(ox + 0.2, oy + 0.3, 1.6, 1.4, 0.0, 1.0, 9, 10.2, '#e0b030');          // žlutý pruh
 }
-function drawStation(ox, oy, load) {
-  const roof = load ? '#3b6fb5' : '#d98a2b';
-  box(ox + 0.1, oy + 0.1, 1.8, 1.8, 0, 1.5, '#cfc8b0');                       // nástupiště
-  const [a, b] = P(ox + 1.0, oy + 1.9); line([a - 14, b - 1], [a + 14, b - 1], 'rgba(235,200,60,.9)', 1.2);
-  [[0.25, 0.25], [1.55, 0.25], [0.25, 1.0], [1.55, 1.0]].forEach(([u, v]) => box(ox + u, oy + v, 0.1, 0.1, 1.5, 8, '#6b6b6b'));
-  const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.55;                      // průhledná střecha, aby bylo vidět auto pod ní
-  box(ox + 0.1, oy + 0.15, 1.8, 1.1, 9.5, 2.2, shade(roof, 0.8), roof);       // přístřešek
-  ctx.globalAlpha = ga;
-  box(ox + 1.7, oy + 1.55, 0.07, 0.07, 1.5, 12, '#555');                      // sloupek s cedulí
-  box(ox + 1.55, oy + 1.5, 0.37, 0.07, 10, 5, roof, shade(roof, 1.2));
+// Zastávky: barva střechy podle druhu (nakládka modrá, vykládka oranžová, osobní zelená).
+const ROOF = { load: '#3b6fb5', unload: '#d98a2b', pax: '#3f9a52' }, LABEL = { load: '#a8d4ff', unload: '#ffd9a0', pax: '#b6f0b0' };
+const stationOf = (ox, oy) => state.stations.find(s => s.x === ox && s.y === oy) || { kind: 'load', axis: 'x' };
+// Velká zastávka 2×2: uvnitř je silnice (kreslí se v podkladu). Na zadních okrajích, kudy do ní nevede silnice,
+// stojí nástupiště s průhlednou střechou; vjezdy zůstanou volné.
+function drawStation(ox, oy) {
+  const st = stationOf(ox, oy), roof = ROOF[st.kind] || ROOF.load;
+  const open = (x, y) => inM(x, y) && (state.road[y][x] || state.bridge[y][x] || isRoadBld(state.bld[y][x]));
+  const segs = [];   // úseky nástupiště: [x, y, w, d]
+  for (let i = 0; i < 2; i++) if (!open(ox + i, oy - 1)) segs.push([ox + i + 0.02, oy + 0.02, 0.96, 0.14]);   // vzadu vpravo
+  for (let j = 0; j < 2; j++) if (!open(ox - 1, oy + j)) segs.push([ox + 0.02, oy + j + 0.02, 0.14, 0.96]);   // vzadu vlevo
+  segs.forEach(([x, y, w, d]) => {
+    box(x, y, w, d, 0, 1.5, '#cfc8b0');
+    const along = w > d;
+    if (st.kind === 'pax') box(x + (along ? 0.33 : 0.02), y + (along ? 0.02 : 0.33), along ? 0.3 : 0.06, along ? 0.06 : 0.3, 1.5, 1.5, '#7a5230');   // lavička
+    box(x + (along ? 0.06 : 0.03), y + (along ? 0.03 : 0.06), 0.07, 0.07, 1.5, 8, '#6b6b6b');                                   // sloupy
+    box(x + (along ? w - 0.13 : 0.03), y + (along ? 0.03 : d - 0.13), 0.07, 0.07, 1.5, 8, '#6b6b6b');
+    const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.6;                     // průhledná střecha, aby bylo vidět auto pod ní
+    box(x, y, along ? w : 0.3, along ? 0.3 : d, 9.5, 1.4, shade(roof, 0.8), roof);
+    ctx.globalAlpha = ga;
+  });
+  box(ox + 1.88, oy + 1.88, 0.06, 0.06, 0, 12, '#555');                        // sloupek s cedulí
+  box(ox + 1.7, oy + 1.86, 0.3, 0.07, 10, 5, roof, shade(roof, 1.2));
+}
+// Průjezdná zastávka (1 pole na silnici): nástupiště po obou stranách silnice.
+// front = false: zadní nástupiště s přístřeškem (kreslí se před autem), true: přední nástupiště a cedule (po autě).
+function drawStop(ox, oy, front) {
+  const st = stationOf(ox, oy), roof = ROOF[st.kind] || ROOF.load, ax = st.axis !== 'y';
+  // obdélník podél silnice: u = poloha podél (0 až 1), v = poloha napříč (0 až 1)
+  const b2 = (u, v, lu, lv, z0, hh, col, top) => ax ? box(ox + u, oy + v, lu, lv, z0, hh, col, top) : box(ox + v, oy + u, lv, lu, z0, hh, col, top);
+  if (!front) {
+    b2(0.02, 0, 0.96, 0.12, 0, 1.2, '#cfc8b0');                                 // zadní nástupiště
+    b2(0.3, 0.01, 0.05, 0.05, 1.2, 7, '#6b6b6b'); b2(0.65, 0.01, 0.05, 0.05, 1.2, 7, '#6b6b6b');
+    b2(0.36, 0.02, 0.28, 0.04, 1.2, 1.4, '#7a5230');                            // lavička
+    const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.75;
+    b2(0.25, 0, 0.5, 0.16, 8.2, 1.2, shade(roof, 0.8), roof);                   // stříška
+    ctx.globalAlpha = ga;
+  } else {
+    b2(0.02, 0.88, 0.96, 0.12, 0, 1.2, '#cfc8b0');                              // přední nástupiště
+    b2(0.82, 0.92, 0.04, 0.04, 1.2, 9, '#555'); b2(0.7, 0.92, 0.28, 0.04, 7, 3.5, roof, shade(roof, 1.2));   // cedule
+  }
 }
 function drawBuilding(code, ox, oy) {
   if (code === B.LUMBER) drawLumber(ox, oy);
   else if (code === B.SAWMILL) drawSawmill(ox, oy, state.sawmills.find(s => s.x === ox && s.y === oy));
   else if (code === B.DEPOT) drawDepot(ox, oy);
-  else drawStation(ox, oy, code === B.LOAD);
+  else if (code === B.STOP) drawStop(ox, oy, true);
+  else drawStation(ox, oy);
 }
 
 // ---------- nákladní auto ----------
@@ -375,7 +428,7 @@ function renderChunk(c, S, lod, q) {
   const g = c.cv.getContext('2d'); g.setTransform(S, 0, 0, S, -(c.ix * RW - M) * S, -(c.iy * RH - M) * S);
   const main = ctx; ctx = g;   // kreslicí funkce kreslí do ctx, proto ho na chvíli vyměníme
   rectTiles(c.ix, c.iy, 0, (x, y) => groundTile(x, y, (x - y) * HW, (x + y) * HH, lod, true));
-  rectTiles(c.ix, c.iy, 0, (x, y) => { if (state.road[y][x]) roadLayer(x, y); });   // silnice až nad celým terénem (mosty se kreslí každý snímek)
+  rectTiles(c.ix, c.iy, 0, (x, y) => { if (hasRoadLayer(x, y)) roadLayer(x, y); });   // silnice až nad celým terénem (mosty se kreslí každý snímek)
   rectTiles(c.ix, c.iy, 0, (x, y) => {   // stromy až nad celým podkladem
     if (state.map[y][x] === T.FOREST && !state.bld[y][x]) forestPaint(x, y, lod, q).paint((x - y) * HW, (x + y) * HH + HH);
   });
@@ -469,7 +522,7 @@ function treesInFront() {
   };
   state.trucks.forEach(k => { if (k.out) mark(Math.round(k.x), Math.round(k.y)); });
   [[state.lumbers, B.LUMBER], [state.sawmills, B.SAWMILL], [state.depots, B.DEPOT], [state.stations, B.LOAD]].forEach(([list, code]) =>
-    list.forEach(o => { for (let j = 0; j < SIZE[code]; j++) for (let i = 0; i < SIZE[code]; i++) mark(o.x + i, o.y + j); }));
+    list.forEach(o => { const s = o.size || SIZE[code]; for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) mark(o.x + i, o.y + j); }));
   return set;
 }
 
@@ -520,7 +573,7 @@ export function draw() {
     for (let i = 0; i < vis.length; i += 2) { const x = vis[i], y = vis[i + 1]; groundTile(x, y, (x - y) * HW, (x + y) * HH, lod); }
     for (let i = 0; i < vis.length; i += 2) {
       const x = vis[i], y = vis[i + 1];
-      if (state.road[y][x]) roadLayer(x, y);
+      if (hasRoadLayer(x, y)) roadLayer(x, y);
       if (state.bridge[y][x]) bridgeLayer(x, y);
     }
   }
@@ -532,20 +585,21 @@ export function draw() {
   for (let i = 0; i < vis.length; i += 2) {
     const x = vis[i], y = vis[i + 1], sx = (x - y) * HW, sy = (x + y) * HH, b = state.bld[y][x], t = state.map[y][x];
     if (t === T.FOREST && !b && (!S || front.has(y * N + x))) forestTile(x, y, sx, sy, lod, q, S);
+    if (b === B.STOP) drawStop(x, y, false);                     // zadní nástupiště průjezdné zastávky je za autem
     if (byTile[y * N + x]) byTile[y * N + x].forEach(truck);   // auto stojí před budovami za sebou a pod střechami před sebou
     if (b) { const o = state.org[y][x], sz = SIZE[b]; if (o.x + sz - 1 === x && o.y + sz - 1 === y) drawBuilding(b, o.x, o.y); }
   }
   // náhled stavby (zelený = lze postavit, červený = nelze)
   if (state.ghost) {
     const g = state.ghost, c = canPlace(g.mode, g.x, g.y);
-    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const p = P(g.x + i, g.y + j); diamond(p[0], p[1], c.ok ? 'rgba(80,230,80,.55)' : 'rgba(235,70,60,.55)'); }
+    for (let i = 0; i < g.size; i++) for (let j = 0; j < g.size; j++) { const p = P(g.x + i, g.y + j); diamond(p[0], p[1], c.ok ? 'rgba(80,230,80,.55)' : 'rgba(235,70,60,.55)'); }
     if (c.ok) { ctx.globalAlpha = 0.65; drawBuilding(c.code, g.x, g.y); ctx.globalAlpha = 1; }
   }
   if (state.infoSel) { const o = state.infoSel, b = state.bld[o.y][o.x]; if (b) footprint(o.x, o.y, SIZE[b], '#ffe27a', 1.6); }
   ctx.font = 'bold 9px Georgia'; ctx.textAlign = 'center';
   state.lumbers.forEach(m => { const p = P(m.x + 1.5, m.y + 1.5); label('' + state.bw[m.y][m.x], p[0], p[1] - 34, '#ffe27a'); });
   state.sawmills.forEach(f => { const p = P(f.x + 2, f.y + 2); label('' + f.planks, p[0], p[1] - 52, '#f4f0e0'); });
-  state.stations.forEach(st => { const p = P(st.x + 1, st.y + 1); label('Z' + st.id, p[0], p[1] - 22, st.kind === 'load' ? '#a8d4ff' : '#ffd9a0'); });
+  state.stations.forEach(st => { const h = (st.size || 2) / 2, p = P(st.x + h, st.y + h); label('Z' + st.id, p[0], p[1] - 22, ROOF[st.kind] ? LABEL[st.kind] : '#ffd9a0'); });
   state.pops.forEach(p => { const q = P(p.x + 0.5, p.y + 0.5); label(p.text, q[0], q[1] - 8 - p.t * 0.4, p.color || '#8dff8d'); });
   if (state.sel) footprint(state.sel.x, state.sel.y, 1, '#ffe27a', 1.5);
 

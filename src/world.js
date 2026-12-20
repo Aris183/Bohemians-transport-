@@ -1,5 +1,5 @@
 // Pomocné funkce pro práci s mapou (bez kreslení).
-import { N, T, B, NEAR, SIZE } from './config.js';
+import { N, T, B, NEAR, SIZE, isRoadBld } from './config.js';
 import { state } from './state.js';
 
 export const inMap = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
@@ -37,7 +37,17 @@ export function bridgeAxis(x, y) {
 // Po čem mohou jezdit auta: silnice, mosty, depo a zastávky.
 export function isPassable(x, y) {
   const b = state.bld[y][x];
-  return state.road[y][x] || state.bridge[y][x] || (b >= B.DEPOT && b <= B.UNLOAD);
+  return state.road[y][x] || state.bridge[y][x] || isRoadBld(b);
+}
+// Průjezdná zastávka na poli (x, y): směr silnice 'x' nebo 'y'; jinde null.
+export function stopAxis(x, y) {
+  if (state.bld[y][x] !== B.STOP) return null;
+  const s = state.stations.find(s => s.x === x && s.y === y);
+  return s ? s.axis : 'x';
+}
+// Směr, kterým se smí vjet na pole (x, y) a z něj (most a průjezdná zastávka jen po své délce), jinak null.
+export function laneAxis(x, y) {
+  return state.bridge[y][x] ? bridgeAxis(x, y) : stopAxis(x, y);
 }
 
 // Vzdálenost dvou čtverců (strany aw a bw) v polích: 1 = těsně vedle sebe.
