@@ -9,7 +9,8 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 ## O co ve hře jde
 
 - Začínáš v roce 1900 s 5 000 Kč na náhodně vytvořené mapě (tráva, les, voda).
-- Při **Nové hře** si klepáním na volby vybereš **velikost mapy** (64 × 64, 128 × 128 nebo 256 × 256 polí, výchozí 128) a **krajinu**, pak stiskneš **▶ Začít**. Na větší mapě je víc lesních těžeb a pil (jedna dvojice na každých 64 × 64 polí).
+- Při **Nové hře** si klepáním na volby vybereš **velikost mapy** (64 × 64, 128 × 128 nebo 256 × 256 polí, výchozí 128) **krajinu** a **počet měst** (Žádná / Málo / Středně / Hodně), pak stiskneš **▶ Začít**. Na větší mapě je víc lesních těžeb, pil a měst (na každých 64 × 64 polí jedna dvojice podniků a 1 / 2 / 4 města).
+- **Města** mají skutečná česká jména a různou velikost: od vesnice s pár domky po velké město s činžovními domy a kostelem. Nad městem je jméno a počet obyvatel. Silnice měst můžeš používat (napojit na ně svou silnici, jezdit po nich), ale nemůžeš je zbourat a neplatíš za ně údržbu; výmoly na nich nevznikají. Domy zatím zbourat nejde. Města zatím nerostou a nikdo v nich necestuje (pravidla se stanoví později).
 - Krajina: **Rovina**, **Mírné kopce** (nejvýš 4 výšky) nebo **Hory** (nejvýš 8). Voda je vždy dole v údolí.
 - **Na kopcích:** budovy (zastávky, depo) stojí jen na **rovině**. Silnice vede po rovině nebo po **rovném svahu ve směru svahu** (ne napříč a ne po šikmém svahu). Zatáčky, křižovatky a průjezdné zastávky jen na rovině. Konec mostu musí být na rovině nebo na svahu ve směru mostu. Do kopce jede auto pomaleji (70 % rychlosti).
 - Na mapě stojí **lesní těžba** (kácí okolní les a hromadí dřevo) a **pila** (dřevo zpracuje na prkna).
@@ -49,7 +50,7 @@ Hra počítá s telefonem otočeným **na šířku**. Na výšku se ukáže výz
 |---|---|
 | **Jeden prst – tah** (bez zvoleného nástroje) | posun mapy |
 | **Jeden prst – klepnutí** na pole | popis pole (tráva, les a kolik zbývá dřeva, voda, silnice…) |
-| **Klepnutí na budovu** | panel s údaji o budově (sklad, výroba, auta v depu) |
+| **Klepnutí na budovu** | panel s údaji o budově (sklad, výroba, auta v depu; u domu počet obyvatel a město) |
 | **Klepnutí na výmol** | panel s opravou výmolu |
 | **Klepnutí na auto** | panel auta (trasa, poslat na cestu nebo do depa, prodat) |
 | **Dva prsty** | posun a přiblížení mapy. Funguje vždy, i se zvoleným nástrojem. |
@@ -89,7 +90,7 @@ Terén nejde měnit pod budovou, silnicí, mostem ani u vody (ani na rozích, kt
 | 🚌 **Osob. průjezdná** | 60 Kč | 1 pole na rovné silnici, kdekoli. |
 | 🚌 **Osob. velká** | 100 Kč | 2×2 na trávě, kdekoli. |
 
-Nákladní zastávka u lesní těžby je **nakládka** (modrá střecha), u pily **vykládka** (oranžová). Osobní zastávky (zelená střecha) zatím nic nevyužívá, počítá se s nimi pro budoucí město. Po klepnutí se ukáže náhled, šipkami ho doladíš a stiskneš **Potvrdit**. Zbouráním průjezdné zastávky silnice pod ní zůstane.
+Nákladní zastávka u lesní těžby je **nakládka** (modrá střecha), u pily **vykládka** (oranžová). Osobní zastávky (zelená střecha) zatím nic nevyužívá, počítá se s nimi pro cestující z měst. Po klepnutí se ukáže náhled, šipkami ho doladíš a stiskneš **Potvrdit**. Zbouráním průjezdné zastávky silnice pod ní zůstane.
 
 **Opětovné klepnutí na zvolený nástroj ho vypne** (zvýraznění zmizí a stavba skončí).
 
@@ -153,6 +154,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `world.js` | Pomocné funkce mapy: je pole v mapě, je místo volné, zápis a smazání budovy, po čem se dá jezdit, vzdálenosti. |
 | `generation.js` | Vytvoření náhodné mapy (šum → voda, les, tráva) podle semínka (`seed`) a generátor náhodných čísel. |
 | `industries.js` | Rozmístění lesní těžby (3×3) a pily (4×4) na nové mapě. |
+| `towns.js` | Města: seznam jmen, výběr místa, ulice (silnice města = hodnota 2 v `state.road`), domy (`state.house` = číslo města × 8 + typ domu), obyvatelé (`housePop`). |
 | `terraform.js` | Nástroj **Krajina**: zvednutí a snížení rohu terénu, srovnání obdélníku, dorovnání okolních rohů a cena (`planTerra`, `raiseCorner`, `planLevel`, `commitLevel`). |
 | `buildings.js` | Stavění a bourání: zastávky a depa s náhledem, silnice a buldozer v rovné čáře, plánování a stavba mostu (`planBridge`, `buildBridge`), ceny, texty do panelů budov. |
 
@@ -182,6 +184,7 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 | **Kolik je vody a lesa** | `generation.js` → `generateWorld()`: řádek `w < 0.3 ? T.WATER : (f > 0.58 ? T.FOREST : T.GRASS)`. Větší číslo u `w` znamená víc vody, menší číslo u `f` víc lesa. |
 | **Kopce (výška, strmost, rychlost do kopce)** | `config.js` → `TERRAINS` (nejvyšší výška pro Rovinu / Mírné kopce / Hory), `HSTEP` (kolik bodů obrazu je jedna výška), `UPHILL_SPEED`; tvar kopců v `generation.js` → `generateWorld()`; pomocné funkce (`tileCorners`, `isFlat`, `slopeAxis`, `groundAt`, `smoothHeights`, `flattenArea`) ve `world.js` |
 | **Nástroj Krajina** | `config.js` → `COST.terra` (cena za roh), `TERRA_MAX` (nejvyšší výška); logika v `terraform.js`, výběr rohu v `camera.js` → `nearestCorner()` |
+| **Města (počet, velikosti, domy, obyvatelé, jména)** | `config.js` → `TOWN_COUNTS`, `TOWN_SIZES` (poloměr, hustota, jak často), `HOUSE_NAMES`, `HOUSE_POP`; jména a rozmístění v `towns.js` (`TOWN_NAMES`, `findSite`, `buildTown`); kreslení domů `renderer.js` → `drawHouse()`, popisky `townLabels()` |
 | **Kolik a jak daleko jsou podniky** | `config.js` → `IND_PAIRS`, `IND_MIN_DIST`, `IND_MAX_DIST`, `IND_SPACING`; logika rozmístění v `industries.js` |
 | **Ceny staveb a bourání** | `config.js` → `COST`, `DEMOLISH_COST` |
 | **Druhy zastávek a jejich ceny** | `config.js` → `STATION_TYPES`, `COST` (`stop`, `station`, `paxStop`, `paxStation`); kreslení `renderer.js` → `drawStation()`, `drawStop()`, `stationYard()` |
@@ -209,10 +212,10 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 
 Kreslit celou mapu tvar po tvaru každý snímek je na telefonu pomalé. Proto `renderer.js` kreslí ve vrstvách:
 
-1. **Podklad a stromy z mezipaměti.** Mapa je rozdělená na obdélníky (256 × 128 bodů mapy). Každý se nakreslí jednou do skrytého plátna (terén, silnice, stromy) a pak se jen kopíruje. Obdélník se překreslí sám, když se v něm změní terén, silnice, most, budova nebo počet stromů. Pozná to podle „otisku“ (`chunkSig`). Po větší změně přiblížení se obdélníky překreslují postupně, aby se hra nezasekla.
+1. **Podklad a stromy z mezipaměti.** Mapa je rozdělená na obdélníky (256 × 128 bodů mapy). Každý se nakreslí jednou do skrytého plátna (terén, silnice, stromy a **domy měst**) a pak se jen kopíruje. Obdélník se překreslí sám, když se v něm změní terén, silnice, most, budova, dům nebo počet stromů. Pozná to podle „otisku“ (`chunkSig`). Po větší změně přiblížení se obdélníky překreslují postupně, aby se hra nezasekla.
 2. **Vlnící se voda** se kreslí každý snímek, ale hromadně (pole se sdruží podle jasu). Voda těsně vedle lesa a pod mosty se nevlní, protože je v mezipaměti.
 3. **Mosty** se kreslí každý snímek nad vlnící se vodou (je jich málo a jejich nosníky a lana by vlny jinak přebarvily).
-4. **Stromy před auty a budovami** se kreslí znovu přes ně (z malých hotových obrázků), aby je správně zakryly.
+4. **Stromy a domy před auty a budovami** se kreslí znovu přes ně (z malých hotových obrázků), aby je správně zakryly.
 5. **Auta, budovy, náhledy a popisky** se kreslí každý snímek jako dřív.
 
 **Kopce:** každý roh pole má výšku (`state.hgt`, mřížka (N+1) × (N+1)). Pole se kreslí jako čtyřúhelník s rohy zvednutými o `výška × HSTEP` a se stínováním podle sklonu, okraj mapy má „bok“ hlíny. Silnice, auta, stromy a budovy se kreslí ve výšce terénu (`GZ`, `PZ`, `onGround` v `renderer.js`). Výšky rohů jsou v otisku `chunkSig()`, takže úprava terénu obdélník překreslí. Klepnutí na kopci najde správné pole v `camera.js` → `screenToTile()` (zkouší všechny výšky a vybere pole, které je vepředu). Mosty jsou zatím jen nad vodou ve výšce 0.

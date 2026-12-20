@@ -38,7 +38,7 @@ export function planTerra(start) {
   if (!changes.length) return fail('Tady už je terén v požadované výšce.');
   if (changes.some(c => c.h > TERRA_MAX)) return fail('Výš už terén zvednout nejde (nejvýš ' + TERRA_MAX + ').');
   if (changes.some(c => c.h < 0)) return fail('Níž už terén snížit nejde.');
-  if (changes.some(c => !cornerFree(c.x, c.y))) return fail('Terén nejde měnit pod <b>budovou, silnicí, mostem ani u vody</b> (změnilo by se ' + corners(changes.length) + ').');
+  if (changes.some(c => !cornerFree(c.x, c.y))) return fail('Terén nejde měnit pod <b>budovou, silnicí, mostem ani u vody</b> (ke změně: ' + corners(changes.length) + ').');
   if (cost > state.money) return fail('Nemáš dost peněz (' + cost + ' Kč za ' + corners(changes.length) + ').');
   return { ok: true, changes, cost };
 }

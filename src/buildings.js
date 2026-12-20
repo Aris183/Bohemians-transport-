@@ -1,9 +1,10 @@
 // Stavění, bourání a popis budov.
 // BUILDING_TYPES je připravená na budoucí výrobní řetězce: inputs = co budova spotřebuje, outputs = co vyrobí.
-import { B, T, COST, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, STATION_TYPES, HOLE_CHANCE, HOLE_REPAIR } from './config.js';
+import { B, T, COST, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, STATION_TYPES, HOLE_CHANCE, HOLE_REPAIR, HOUSE_NAMES, TOWN_SIZES } from './config.js';
 import { state } from './state.js';
 import { inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, isFlat, slopeAxis, roadSlopeOk } from './world.js';
 import { forestNear } from './production.js';
+import { townOfHouse, houseType, housePop } from './towns.js';
 
 export const BUILDING_TYPES = {
   lumber:  { code: B.LUMBER,  name: 'Lesní těžba', inputs: [],        outputs: ['dřevo'] },
@@ -132,8 +133,10 @@ function inspectDemolish(t, fromDrag) {
   if (b) {
     if (fromDrag) return { ok: false, msg: '' };
     if (b === B.LUMBER || b === B.SAWMILL) return { ok: false, msg: 'Lesní těžbu ani pilu zbourat nejde.' };
+    if (b === B.HOUSE) return { ok: false, msg: 'Domy města zatím zbourat nejde.' };
     kind = b === B.DEPOT ? 'depot' : 'station';
-  } else if (state.road[t.y][t.x]) kind = 'road';
+  } else if (state.road[t.y][t.x] === 2) return { ok: false, msg: fromDrag ? '' : 'Silnici města zbourat nejde.' };
+  else if (state.road[t.y][t.x]) kind = 'road';
   else if (state.bridge[t.y][t.x]) kind = 'bridge';
   else if (state.map[t.y][t.x] === T.FOREST) kind = 'forest';
   else return { ok: false, msg: 'Tady není co bourat.' };
@@ -171,7 +174,7 @@ export const demolish = t => doDemolish(t, false).msg;
 export function monthlyHoles() {
   let n = 0;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++)
-    if (state.road[y][x] && !state.bld[y][x] && !state.hole[y][x] && Math.random() < HOLE_CHANCE) { state.hole[y][x] = 1; n++; }
+    if (state.road[y][x] === 1 && !state.bld[y][x] && !state.hole[y][x] && Math.random() < HOLE_CHANCE)   // silnice města se o sebe stará samo { state.hole[y][x] = 1; n++; }
   if (n) state.redraw = true;
   return n;
 }
@@ -186,7 +189,8 @@ export function repairHole(t) {
 // ---- informace o poli a o budově ----
 export function describeTile(t) {
   const b = state.bld[t.y][t.x];
-  let s = b === B.STOP ? 'Průjezdná zastávka na silnici' : b ? 'Budova' : state.road[t.y][t.x] ? 'Silnice' : state.bridge[t.y][t.x] ? 'Most' : TERRAIN_NAMES[state.map[t.y][t.x]];
+  const town = b === B.HOUSE ? townOfHouse(t.x, t.y) : null;
+  let s = b === B.STOP ? 'Průjezdná zastávka na silnici' : town ? HOUSE_NAMES[houseType(t.x, t.y)] + ' (' + town.name + ')' : b ? 'Budova' : state.road[t.y][t.x] === 2 ? 'Silnice města' : state.road[t.y][t.x] ? 'Silnice' : state.bridge[t.y][t.x] ? 'Most' : TERRAIN_NAMES[state.map[t.y][t.x]];
   if (state.hole[t.y][t.x]) s += ' s <b>výmolem</b>';
   const sl = slopeAxis(t.x, t.y), hgt = Math.min(...[0, 1].flatMap(i => [0, 1].map(j => state.hgt[t.y + j][t.x + i])));
   if (state.map[t.y][t.x] !== T.WATER) s += ' · výška ' + hgt + (sl ? ' · <i>svah</i>' : '');
@@ -214,6 +218,13 @@ export function buildingInfo(o) {
       '<b>Sklad prken:</b> ' + p.planks + ' ks',
       '<b>Dodáno dřeva celkem:</b> ' + p.n + ' ks',
     ] };
+  }
+  if (b === B.HOUSE) {
+    const type = houseType(o.x, o.y), town = townOfHouse(o.x, o.y), lines = [];
+    if (type !== 5) lines.push('<b>Obyvatel:</b> ' + housePop(o.x, o.y, type));
+    if (town) lines.push('<b>Město:</b> ' + town.name + ' (' + TOWN_SIZES[town.kind].name + ')', '<b>Obyvatel města:</b> ' + town.pop.toLocaleString('cs-CZ') + ' v ' + town.houses + ' budovách');
+    lines.push('Cestující a růst měst přijdou později.');
+    return { title: HOUSE_NAMES[type], lines };
   }
   if (b === B.DEPOT) {
     const mine = state.trucks.filter(k => k.home && k.home.x === o.x && k.home.y === o.y), inside = mine.filter(k => !k.out).length;

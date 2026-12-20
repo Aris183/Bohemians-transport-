@@ -2,7 +2,7 @@
 import { state } from './state.js';
 import { settings, saveSettings, applySettings } from './settings.js';
 import { resize } from './renderer.js';
-import { RUNNING, TERRAINS, MAP_SIZES, DEFAULT_SIZE } from './config.js';
+import { RUNNING, TERRAINS, MAP_SIZES, DEFAULT_SIZE, TOWN_COUNTS } from './config.js';
 import { saveGame, slotInfo, SLOTS } from './saves.js';
 import { formatDate } from './interface.js';
 
@@ -31,16 +31,17 @@ export function showMain() {
   show('Bohemian Transport', [['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()], ['Nastavení', showSettings]]);
 }
 // Nová hra: volby se přepínají klepnutím (jako v Nastavení), pak Začít.
-const newGame = { size: DEFAULT_SIZE, terrain: 'hills' };
+const newGame = { size: DEFAULT_SIZE, terrain: 'hills', towns: 'mid' };
 const next = (list, v) => list[(list.indexOf(v) + 1) % list.length];
 function showNewGame() {
   const terrains = Object.keys(TERRAINS);
   show('Nová hra', [
     ['Velikost mapy: ' + newGame.size + ' × ' + newGame.size, () => { newGame.size = next(MAP_SIZES, newGame.size); showNewGame(); }],
     ['Krajina: ' + TERRAINS[newGame.terrain].name, () => { newGame.terrain = next(terrains, newGame.terrain); showNewGame(); }],
+    ['Města: ' + TOWN_COUNTS[newGame.towns].name + (newGame.towns === 'none' ? '' : ' (asi ' + Math.round(TOWN_COUNTS[newGame.towns].n * newGame.size * newGame.size / 4096) + ')'), () => { newGame.towns = next(Object.keys(TOWN_COUNTS), newGame.towns); showNewGame(); }],
     ['▶ Začít', () => handlers.onNew({ ...newGame })],
     ['Zpět', state.bankrupt ? showBankrupt : showMain],
-  ], 'Klepnutím na volbu ji přepneš. Větší mapa má víc lesních těžeb a pil (jedna dvojice na každých 64 × 64 polí). Na kopcích se silnice musí víc vyhýbat svahům.');
+  ], 'Klepnutím na volbu ji přepneš. Větší mapa má víc lesních těžeb, pil a měst.');
 }
 // Konec hry po bankrotu: jen nová hra nebo nahrání uložené.
 export function showBankrupt() {
