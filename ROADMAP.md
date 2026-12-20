@@ -112,6 +112,8 @@ Seřazeno od nejdůležitějších.
 
 ---
 
+- **Přání (rozpracováno, krok 2):** nádraží s volitelnou délkou (2–6 polí a víc, táhne se po koleji; počet vagónů vlaku omezí délka nádraží, aby se ze začátku zvažovalo, jestli se z lesa vyplatí vozit). Krok 1 (nová nabídka Silnice/Železnice, jen zastávky 1×1, spodní stavová lišta) je hotový.
+
 ## 3. Plány (zatím neimplementovat bez schválení)
 
 Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.

@@ -64,21 +64,22 @@ Hra počítá s telefonem otočeným **na šířku**. Na výšku se ukáže výz
 | **Klepnutí na auto** | panel auta (trasa, poslat na cestu nebo do depa, prodat) |
 | **Dva prsty** | posun a přiblížení mapy. Funguje vždy, i se zvoleným nástrojem. |
 
-### Horní lišta
+### Spodní stavová lišta (jako v OpenTTD)
+- Tenký pruh úplně dole: vlevo peníze, uprostřed datum, vpravo rychlost a menu.
 - **Peníze ▾:** klepnutím otevřeš banku (půjčit nebo splatit 10 000 Kč, limit 100 000 Kč; částky rostou s cenami). Banka ukazuje i provozní náklady za tento a minulý měsíc. Záporné peníze jsou červeně.
 - **Datum:** rok má 12 měsíců po 30 dnech.
 - **▶ ×1:** rychlost času. Klepáním přepínáš ×1 → ×2 → ×4 → pauza.
 - **☰:** pauza a menu (Pokračovat, Uložit hru, Nahrát hru, Nastavení, Hlavní menu).
 
 ### Nástroje (tlačítka vpravo)
-Hlavní lišta má tři tlačítka: **🛣️ Cesty**, **⛰️ Krajina** a **🚜 Buldozer**. Cesty a Krajina otevřou podnabídku (jako v OpenTTD):
+Hlavní lišta má čtyři tlačítka: **🛣️ Silnice** (vše k silnicím: silnice, most, tunel, zastávky, depo), **🚆 Železnice** (vše ke kolejím: koleje, žel. tunel, nádraží, žel. depo), **⛰️ Krajina** a **🚜 Buldozer**. Silnice, Železnice a Krajina otevřou podnabídku (jako v OpenTTD). Seznam nástrojů:
 
 | Nástroj | Cena | Jak se používá |
 |---|---|---|
 | 🛣️ **Silnice** | 40 Kč/pole | **Táhni jedním prstem.** Vytyčí se rovná čára: zelená pole se postaví, červená ne. Silnice se postaví, když prst pustíš. Staví se na volnou trávu a **na les**: stromy se pokácejí za příplatek **15 Kč za pole** (jako u buldozeru), náhled ukazuje celkovou cenu i s kácením a hláška počet vykácených polí. Pokácený les už nenaroste. |
 | 🚆 **Železnice** | 60 Kč/pole koleje | Podnabídka: **Koleje**, **Žel. depo** (1 200 Kč), **Nákl. nádraží** a **Osob. nádraží** (400 Kč). Koleje: stejně jako silnice: táhni rovnou čáru, postaví se po puštění prstu. Staví se na trávu a les (les +60 Kč), na svah jen po jeho směru. **Železniční přejezd:** koleje smí protnout rovnou silnici kolmo (táhni aspoň 2 pole), stejně i silnice kolej; ne na křižovatce ani na svahu. Po kolejích zatím nic nejezdí (přijdou depo a vlak). Údržba kolejí se počítá jako u silnic. Buldozer je boří za 30 Kč. |
 | 🌉 **Most** | podle typu | **Táhni od trávy přes vodu na trávu.** Oba konce musí být na trávě (nebo silnici) a mezi nimi jen voda. Po puštění prstu vyskočí **výběr mostu** s cenou (v ceně jsou i kusy silnice na obou koncích). |
-| 🚏 **Zastávky** | 240 / 400 Kč | Otevře další podnabídku se čtyřmi druhy zastávek (viz níže). |
+| 🚚🚌 **Nákl. / Osob. zastávka** | 240 Kč | 1×1 na rovné silnici (viz níže). |
 | 🏠 **Depo** | 800 Kč | Stejně jako zastávka: klepnutí, náhled, šipky, Potvrdit. |
 | ◀ **Zpět** | – | Návrat do hlavní lišty. |
 | 🚜 **Buldozer** | 20–320 Kč | Klepnutím zboříš zastávku nebo depo. Tahem bouráš silnice, mosty a les (pokácení 60 Kč). Lesní těžbu ani pilu zbourat nejde. |
@@ -92,13 +93,11 @@ Hlavní lišta má tři tlačítka: **🛣️ Cesty**, **⛰️ Krajina** a **�
 
 Terén nejde měnit pod budovou, silnicí, mostem ani u vody (ani na rozích, které s nimi sousedí). Nejvyšší výška je 10.
 
-**Zastávky** (podnabídka Cesty → Zastávky):
+**Zastávky** (podnabídka Silnice; všechny jsou 1×1, velké 2×2 zastávky už se nestaví):
 | Tlačítko | Cena | Kde stojí |
 |---|---|---|
-| 🚚 **Nákl. průjezdná** | 240 Kč | 1 pole na **rovné silnici** (ne na křižovatce ani v zatáčce), nejdál 3 pole od lesní těžby nebo pily. Auto jí projede ve svém pruhu a zastaví na ní. Z boku se na ni vjet nedá. |
-| 🚚 **Nákl. velká** | 400 Kč | 2×2 na trávě, nejdál 3 pole od lesní těžby nebo pily. Uvnitř je asfaltová plocha, silnice do ní vjíždějí. |
-| 🚌 **Osob. průjezdná** | 240 Kč | 1 pole na rovné silnici, kdekoli. |
-| 🚌 **Osob. velká** | 400 Kč | 2×2 na trávě, kdekoli. |
+| 🚚 **Nákl. zastávka** | 240 Kč | 1 pole na **rovné silnici** (ne na křižovatce ani v zatáčce), nejdál 3 pole od lesní těžby nebo pily. Auto jí projede ve svém pruhu a zastaví na ní. Z boku se na ni vjet nedá. |
+| 🚌 **Osob. zastávka** | 240 Kč | 1 pole na rovné silnici, kdekoli. |
 
 Nákladní zastávka u lesní těžby je **nakládka** (modrá střecha), u pily **vykládka** (oranžová); ta samá zastávka u pily slouží i jako nakládka prken. Nákladní zastávku lze postavit i do 3 polí od domů města: tam se **vykládají prkna** pro město. Osobní zastávky (zelená střecha) sbírají cestující z domů do 3 polí; nad zastávkou je počet čekajících. Po klepnutí se ukáže náhled, šipkami ho doladíš a stiskneš **Potvrdit**. Zbouráním průjezdné zastávky silnice pod ní zůstane.
 
@@ -295,7 +294,7 @@ Cena je záměrně vysoká („třešnička na dortu“); vlak se vyplatí už n
 
 ## Vlaky (železniční depo, nádraží, lokomotiva a vagóny)
 
-Postup: **Cesty → Železnice**. Postav koleje (🚆), na rovné koleji **nádraží** (nákladní nebo osobní, 400 Kč, 1 pole, nejdál 3 pole od lesní těžby / pily, osobní u domů) a vedle koleje **železniční depo** (🏭 1 200 Kč, 2×2 na trávě). Depo napoj kolejí.
+Postup: **Železnice**. Postav koleje (🚆), na rovné koleji **nádraží** (nákladní nebo osobní, 400 Kč, 1 pole, nejdál 3 pole od lesní těžby / pily, osobní u domů) a vedle koleje **železniční depo** (🏭 1 200 Kč, 2×2 na trávě). Depo napoj kolejí.
 1. Klepni na depo. V panelu stiskni **🚂 Dřevo / Prkna / Osobní** (lokomotiva 6 500 Kč). Lokomotiva stojí v depu bez vagónů.
 2. V panelu vlaku nastav **Odkud / Kam** (nádraží) a stiskni **➕ Přidat** (koupí a připojí vagón: nákladní 1 600 Kč / 20 ks, osobní 1 900 Kč / 30 míst, nejvýš 6). **➖ Odebrat** prodá poslední vagón za polovinu. Vagóny jdou měnit jen ve vlaku stojícím v depu.
 3. **🟢 Poslat na cestu.** Vlak jezdí jen po kolejích (rychlost až 57 km/h, do kopce zpomalí tím víc, čím víc vagónů táhne), vagóny jedou za lokomotivou po její stopě. Nakládání, jízdné, růst měst, opotřebení, poruchy a servis v depu fungují stejně jako u aut a autobusu (vlak má `type: 'train'` v `state.trucks`).
