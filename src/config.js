@@ -46,15 +46,15 @@ export const INFLATION = {   // rate = roční růst všech cen (vozidla, stavby
 };
 export const priceFactor = (day, level) => Math.pow(1 + (INFLATION[level] || INFLATION.mid).rate, Math.floor(day / 30) / 12);   // roste po měsících
 export const COST = scaled({ road: 40, rail: 60, depot: 800, station: 400, stop: 240, paxStation: 400, paxStop: 240, truck: 4000, bus: 4500, terra: 60,
-  railDepot: 1200, railStop: 400, railPax: 400, loco: 10000, wagon: 2500, wagonPax: 3000,   // vlak: lokomotiva, nákladní a osobní vagón
+  railDepot: 1200, railStop: 400, railPax: 400, loco: 6500, wagon: 1600, wagonPax: 1900,   // vlak: lokomotiva, nákladní a osobní vagón
   service: 100, holeRepair: 100 });   // ceny staveb a vozidel (terra = 1 roh terénu; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
 export const DEMOLISH_COST = scaled({ road: 20, rail: 30, station: 120, depot: 240, forest: 60 });   // ceny bourání (mosty viz BRIDGES)
 // Dřevo a prkna se platí za kus × FREIGHT_DIST(vzdálenost): krátká trasa vydělá málo, dlouhá víc (aby se nevyplatilo vozit přes cestu).
 export const FREIGHT_DIST = d => 0.2 + d / 30;
 // Výdělky: dřevo a prkna za kus, jízdné = (paxBase + paxTile × vzdálenost v polích) × rychlost (viz autobus níže)
 export const RATE = {
-  get wood() { return priceOf(7); }, get plank() { return priceOf(10); },
-  get paxBase() { return 3 * econ.factor; }, get paxTile() { return 0.4 * econ.factor; },
+  get wood() { return priceOf(14); }, get plank() { return priceOf(20); },
+  get paxBase() { return 6 * econ.factor; }, get paxTile() { return 0.8 * econ.factor; },
 };
 
 // Druhy mostů (číslo id se ukládá do mapy): cena za pole vody, nejdelší most (polí vody), rychlost aut na mostě (1 = plná), cena zbourání za pole
@@ -105,6 +105,7 @@ export const NEEDS = [
   { id: 'power',  name: 'Elektřina',  icon: '⚡', w: 2, step: 1,  on: false },
 ];
 // Autobus: veze cestující mezi dvěma osobními zastávkami (jezdí stejně rychle jako nákladní auto).
+export const LOAD_WAIT_DAYS = 12;   // nákladní vozidlo na nakládce čeká na plný náklad nejvýš tolik dní, pak odjede aspoň s tím, co má
 export const BUS_CAP = 30;   // míst k sezení
 // Vlak: parní lokomotiva (jede nejvýš TRAIN_SPEED), za ní až TRAIN_MAX_WAGONS vagónů jednoho druhu nákladu (dřevo, prkna, cestující).
 // Do kopce zpomalí tím víc, čím víc vagónů táhne. Vlaky se v první verzi nesrážejí (projedou sebou).

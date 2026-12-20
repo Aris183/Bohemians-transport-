@@ -1,7 +1,7 @@
 // Vozidla: nákladní auto (dřevo) a autobus (cestující). Obě žijí v state.trucks, autobus má type = 'bus'.
 // Nákup, trasa (odkud/kam) a chování. Vozidlo má vlastní stav (poloha, náklad, trasa, úkol).
 import { B, SIZE, COST, TRUCK_CAP, TRUCK_SPEED, TRAIN_SPEED, TRAIN_MAX_WAGONS, TRAIN_UPHILL_PER_WAGON, WAGON_CAP, RATE, FREIGHT_DIST, SELL_SHARE, NEAR, TRUCK_KMH, TRUCK_LIFE, bridgeType,
-  UPHILL_SPEED, BUS_CAP, BUS_DWELL, PAX_MIN_FACTOR, PAX_ONTIME_SPEED, PAX_ONTIME_DAYS, WEAR_PER_DAY, OLD_FACTOR, BREAKDOWN_CHANCE, BREAKDOWN_DAYS, SERVICE_AT, HOLE_DAMAGE } from './config.js';
+  UPHILL_SPEED, LOAD_WAIT_DAYS, BUS_CAP, BUS_DWELL, PAX_MIN_FACTOR, PAX_ONTIME_SPEED, PAX_ONTIME_DAYS, WEAR_PER_DAY, OLD_FACTOR, BREAKDOWN_CHANCE, BREAKDOWN_DAYS, SERVICE_AT, HOLE_DAMAGE } from './config.js';
 import { state } from './state.js';
 import { bfs } from './pathfinding.js';
 import { spend } from './buildings.js';
@@ -155,8 +155,8 @@ export function truckStatus(k) {
   if (k.noRoute) return isTrain(k) ? '<b>nenašel cestu</b> – spoj nádraží kolejemi' : '<b>nenašlo cestu</b> – spoj zastávky silnicí (a mostem přes vodu)';
   if (isPax(k)) return busStatus(k);
   if (isTrain(k) && !k.wag) return 'lokomotiva bez vagónů';
-  if (isPlanks(k)) { const dst = stationById(k.to), town = dst && townOfStop(dst); return k.task === 'toLoad' ? 'jede pro prkna' : 'veze prkna (' + k.load + ' ks)' + (town ? ' do města ' + town.name : ''); }
-  return k.task === 'toLoad' ? 'jede pro dřevo' : 'veze dřevo (' + k.load + ' ks)';
+  if (isPlanks(k)) { const dst = stationById(k.to), town = dst && townOfStop(dst); return k.task === 'toLoad' ? (k.load > 0 ? 'nakládá prkna (' + k.load + '/' + capOf(k) + ')' : 'jede pro prkna') : 'veze prkna (' + k.load + ' ks)' + (town ? ' do města ' + town.name : ''); }
+  return k.task === 'toLoad' ? (k.load > 0 ? 'nakládá dřevo (' + k.load + '/' + capOf(k) + ')' : 'jede pro dřevo') : 'veze dřevo (' + k.load + ' ks)';
 }
 
 // Varování k trase autobusu (null = trasa je v pořádku).
@@ -194,14 +194,14 @@ const isNearOf = (m, code, st) => rectDist(st.x, st.y, st.size || 2, m.x, m.y, S
 function loadAt(k, st) {
   if (isPlanks(k)) {   // prkna z pily u zastávky
     const saw = state.sawmills.filter(s => isNearOf(s, B.SAWMILL, st)).sort((a, b) => b.planks - a.planks)[0];
-    if (saw && saw.planks > 0) { const n = Math.min(capOf(k), saw.planks); saw.planks -= n; k.load = n; k.task = 'toUnload'; state.hudDirty = true; }
+    if (saw && saw.planks > 0) { const n = Math.min(capOf(k) - k.load, saw.planks); saw.planks -= n; k.load += n; state.hudDirty = true; }
     return;
   }
   let best = null, most = 0;
   state.lumbers.forEach(m => { if (isNearOf(m, B.LUMBER, st) && state.bw[m.y][m.x] > most) { most = state.bw[m.y][m.x]; best = m; } });
   if (best) {
-    const n = Math.min(capOf(k), most);
-    state.bw[best.y][best.x] -= n; k.load = n; k.task = 'toUnload'; state.hudDirty = true;
+    const n = Math.min(capOf(k) - k.load, most);
+    state.bw[best.y][best.x] -= n; k.load += n; state.hudDirty = true;
   }
 }
 // Koeficient výdělku podle vzdálenosti mezi nakládací a vykládací zastávkou (viz FREIGHT_DIST).
@@ -302,7 +302,11 @@ export function stepTruck(k) {
   if (o && o.x === st.x && o.y === st.y) {   // auto je v cílové zastávce
     k.noRoute = false;
     if (isPax(k)) busAtStop(k, st, stationById(k.task === 'toLoad' ? k.to : k.from) || st);
-    else if (k.task === 'toLoad') { loadAt(k, st); if (k.task === 'toLoad') k.wait = 20; }
+    else if (k.task === 'toLoad') {   // nakládka: doplňuje se, dokud není plno; po LOAD_WAIT_DAYS dnech odjede aspoň s tím, co má
+      loadAt(k, st);
+      if (k.load >= capOf(k) || (k.load > 0 && (k.ldw || 0) >= LOAD_WAIT_DAYS)) { k.task = 'toUnload'; k.ldw = 0; state.hudDirty = true; }
+      else { if (k.load > 0) k.ldw = (k.ldw || 0) + 1; k.wait = 20; }
+    }
     else unload(k, st);
     return;
   }

@@ -17,14 +17,14 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
   - Krok růstu buď postaví **nový dům** u ulice města nebo u hráčovy silnice v poloměru města (u středu spíš větší), nebo **přestaví** menší dům na větší (chalupa → domek → patrový dům → činžák).
   - Město nekácí les a nestaví na vodě, mostech ani u podniků. Když přeroste do větší kategorie, hra to ohlásí. Od velikosti „město“ dostane kostel.
   - **Poloměr města roste s ním:** když skoro není kam stavět, město prodlouží konec některé ulice o 2–4 pole od středu, nebo z rovného úseku ulice odbočí **novou boční ulicí** (3–5 polí, od sousedních ulic odstup aspoň 3 pole, takže vznikají bloky domů). Poloměr se zvětší (nejvýš na 16). Při přerostení do větší kategorie se poloměr zvětší hned. Ulice se nespojí s jiným městem a nejdou do vody.
-  - **Potřeby:** 🚌 cestující a 🪵 **prkna**. Prkna dováží auto z pily do nákladní zastávky u města (základ 10 Kč za kus, víc za delší trasu). Obojí růst zrychlí a rychlosti se sčítají. Do tabulky `NEEDS` v `config.js` se později přidají jídlo, voda a elektřina.
+  - **Potřeby:** 🚌 cestující a 🪵 **prkna**. Prkna dováží auto z pily do nákladní zastávky u města (základ 20 Kč za kus, víc za delší trasu). Obojí růst zrychlí a rychlosti se sčítají. Do tabulky `NEEDS` v `config.js` se později přidají jídlo, voda a elektřina.
   - Panel domu ukazuje potřeby města (✅ / ❌) a odhad do dalšího kroku.
 - **Cestující:** domy do **3 polí** od osobní zastávky posílají na zastávku lidi, kteří chtějí do **jiného města** (víc do velkých a blízkých). Měsíčně přijde asi 1 cestující na každých 8 obyvatel v dosahu, na zastávce jich čeká nejvýš 100. Při stavbě osobní zastávky ukáže náhled modrou plochou dosah a v hlášce počet obyvatel. Panel zastávky ukazuje, kolik lidí čeká a kam chtějí. Odvezou je **autobusy** (viz Autobus níže).
 - Krajina: **Rovina**, **Mírné kopce** (nejvýš 4 výšky) nebo **Hory** (nejvýš 8). Voda je vždy dole v údolí.
 - **Na kopcích:** budovy (zastávky, depo) stojí jen na **rovině**. Silnice vede po rovině nebo po **rovném svahu ve směru svahu** (ne napříč a ne po šikmém svahu). Zatáčky, křižovatky a průjezdné zastávky jen na rovině. Konec mostu musí být na rovině nebo na svahu ve směru mostu. Do kopce jede auto pomaleji (70 % rychlosti).
 - Na mapě stojí **lesní těžba** (kácí okolní les a hromadí dřevo) a **pila** (dřevo zpracuje na prkna).
 - Postavíš **zastávku** u lesní těžby (nakládka) a u pily (vykládka), spojíš je **silnicí** (přes vodu **mostem**), postavíš **depo** a koupíš **nákladní auto**.
-- Auto vozí dřevo a za každý kus dodaný do pily dostaneš základ 7 Kč × koeficient vzdálenosti (viz Ekonomika a inflace).
+- Auto vozí dřevo a za každý kus dodaný do pily dostaneš základ 14 Kč × koeficient vzdálenosti (viz Ekonomika a inflace).
 - Když dojdou peníze, můžeš si půjčit v bance. Úrok je 1 % měsíčně.
 - **Provoz stojí peníze** (jednou za měsíc): každé auto má pevný měsíční poplatek a platí se i za každé ujeté pole; silnice a mosty mají údržbu. Výši nákladů (nízké / střední / vysoké) zvolíš v **Nastavení**.
 - Auto má **životnost 15 let**. Starší auto je dosloužilé a hra na to upozorní.
@@ -129,14 +129,14 @@ Vlevo nahoře je vždy otevřený jen jeden panel (budova, auto, banka, nebo vý
 ### Prkna do měst
 1. Postav **zastávku u pily** (nákladní, do 3 polí od pily), **zastávku u města** (nákladní, do 3 polí od domů) a **depo**. Všechno spoj silnicí.
 2. V depu kup **Nákladní auto na prkna** (4 000 Kč, veze 20 ks). V panelu auta šipkami vyber **Odkud** (zastávka u pily) a **Kam** (zastávka u města, vedle ní je jméno města).
-3. Auto naloží prkna, která pila vyrobila z dřeva (jedno za den; dřevo do pily musíš dovézt nákladním autem na dřevo), a vyloží je ve městě. Dostaneš základ 10 Kč za kus × koeficient vzdálenosti a město se díky nim rychleji rozroste. Světlý náklad na korbě jsou prkna.
+3. Auto naloží prkna, která pila vyrobila z dřeva (jedno za den; dřevo do pily musíš dovézt nákladním autem na dřevo), a vyloží je ve městě. Dostaneš základ 20 Kč za kus × koeficient vzdálenosti a město se díky nim rychleji rozroste. Světlý náklad na korbě jsou prkna.
 
 ### Autobus
 1. Postav dvě **osobní zastávky**, každou v **jiném městě** (domy do 3 polí), a **depo**. Všechno spoj silnicí.
 2. V panelu depa stiskni tlačítko **Autobus** (4 500 Kč, 30 míst). Jezdí stejně rychle jako nákladní auto a má stejné opotřebení, poruchy, servis, životnost i provozní náklady. V depu ho prodáš za 125 Kč.
 3. V panelu autobusu vyber šipkami **Odkud** a **Kam** (u zastávky je vidět její město). Když je trasa špatně (stejná zastávka, stejné město, zastávka bez domů), panel to napíše.
 4. Autobus jezdí tam a zpět. Na zastávce nastoupí jen lidé, kteří chtějí do města **druhé** zastávky (bez přestupů). Když není plný, počká nejvýš 2 dny na další.
-5. **Jízdné** za člověka = (3 Kč + 0,4 Kč × vzdálenost zastávek v polích) × rychlost. Když cesta od nástupu trvá nejvýš 2 dny + 1 den na každé pole vzdálenosti, platí se plná cena; pomalejší cesta (poruchy, objížďky, kopce) dostane poměrně méně, nejméně 30 %. Částka vyskočí nad autobusem (žlutě, když nebyla plná).
+5. **Jízdné** za člověka = (6 Kč + 0,8 Kč × vzdálenost zastávek v polích) × rychlost. Když cesta od nástupu trvá nejvýš 2 dny + 1 den na každé pole vzdálenosti, platí se plná cena; pomalejší cesta (poruchy, objížďky, kopce) dostane poměrně méně, nejméně 30 %. Částka vyskočí nad autobusem (žlutě, když nebyla plná).
 6. Panel autobusu ukazuje obsazenost (cestujících n/30), kolik lidí převezl a poslední jízdu (lidí, dní, Kč, % ceny).
 
 Když auto nenajde cestu, napíše to v panelu („nenašlo cestu – spoj zastávky silnicí“). Auta jezdí po silnicích, mostech, zastávkách a depech.
@@ -274,13 +274,16 @@ Při velkém přiblížení (`S_MAX`) je vidět málo polí, takže se kreslí p
 - **Inflace** zvedá ceny každý měsíc (nízká 2 %, střední 3 %, vysoká 5 % ročně, nebo vypnuto – Nastavení). Zdražuje se vše: vozidla, stavby, bourání, mosty, provoz, servis, půjčka i **výdělky** (dřevo, prkna, jízdné). Počáteční peníze se nemění. Banka ukazuje „Ceny: +X % oproti roku 1900“.
 - **Dřevo a prkna** se platí za kus × (0,2 + vzdálenost zastávek v polích / 30): krátká trasa vydělá málo, delší víc. Dřív platila každá trasa stejně a krátká vyšla neúměrně dobře.
 - **Prodej vozidla** vrací polovinu ceny, za kterou se koupilo (vozidlo si cenu pamatuje).
-- **Návratnost (změřeno simulací, 1 rok, střední náklady):** nákladní auto na prkna na trase 16–50 polí vydělá čistě 1 600–3 500 Kč ročně, tedy splatí se za zhruba 14–20 měsíců (bez silnic a zastávek). Autobus mezi malými městy (~20 polí) vydělal čistě ~2 600 Kč ročně, mezi většími městy víc.
+- **Nakládka:** nákladní vozidlo na nakládce počká na plný náklad (nejvýš 12 dní, `LOAD_WAIT_DAYS`) a pak odjede aspoň s tím, co má. Dřív odjíždělo s čímkoli a platilo zbytečné jízdy.
+- **Výdělky (základ pro rok 1900):** dřevo 14 Kč, prkna 20 Kč za kus, jízdné 6 Kč + 0,8 Kč za pole (dvojnásobek oproti první verzi: měření ukázalo, že tehdy bylo příliš málo).
+- **Návratnost (změřeno simulací 20 kroků za den, 1 rok, s reálnou výrobou 1 prkno za den):** auto na prkna na trase 25–40 polí vydělá čistě 2 600–3 200 Kč ročně (splatí se za 15–18 měsíců bez silnic a zastávek); autobus mezi malými městy ~1 300 Kč ročně (až 3,5 roku), mezi většími ~8 000 Kč ročně (7 měsíců). Vlak (výroba 1 ks/den): 2 vagóny ~21 měsíců, víc vagónů se nevyplatí, protože podnik víc neprodukuje; při větší výrobě (2–4 ks/den, později vylepšení továren) 10–15 měsíců.
+- **Pozor, zlepšení měření:** první kalibrace (PR 17) simulovala auta dvakrát rychleji než ve hře a s neomezenou výrobou prken, proto vycházela příliš příznivě.
 
 ## Vlaky (železniční depo, nádraží, lokomotiva a vagóny)
 
 Postup: **Cesty → Železnice**. Postav koleje (🚆), na rovné koleji **nádraží** (nákladní nebo osobní, 400 Kč, 1 pole, nejdál 3 pole od lesní těžby / pily, osobní u domů) a vedle koleje **železniční depo** (🏭 1 200 Kč, 2×2 na trávě). Depo napoj kolejí.
-1. Klepni na depo. V panelu stiskni **🚂 Dřevo / Prkna / Osobní** (lokomotiva 10 000 Kč). Lokomotiva stojí v depu bez vagónů.
-2. V panelu vlaku nastav **Odkud / Kam** (nádraží) a stiskni **➕ Přidat** (koupí a připojí vagón: nákladní 2 500 Kč / 20 ks, osobní 3 000 Kč / 30 míst, nejvýš 6). **➖ Odebrat** prodá poslední vagón za polovinu. Vagóny jdou měnit jen ve vlaku stojícím v depu.
+1. Klepni na depo. V panelu stiskni **🚂 Dřevo / Prkna / Osobní** (lokomotiva 6 500 Kč). Lokomotiva stojí v depu bez vagónů.
+2. V panelu vlaku nastav **Odkud / Kam** (nádraží) a stiskni **➕ Přidat** (koupí a připojí vagón: nákladní 1 600 Kč / 20 ks, osobní 1 900 Kč / 30 míst, nejvýš 6). **➖ Odebrat** prodá poslední vagón za polovinu. Vagóny jdou měnit jen ve vlaku stojícím v depu.
 3. **🟢 Poslat na cestu.** Vlak jezdí jen po kolejích (rychlost až 57 km/h, do kopce zpomalí tím víc, čím víc vagónů táhne), vagóny jedou za lokomotivou po její stopě. Nakládání, jízdné, růst měst, opotřebení, poruchy a servis v depu fungují stejně jako u aut a autobusu (vlak má `type: 'train'` v `state.trucks`).
 4. Provoz: lokomotiva 2× auto + 0,5× za každý vagón, za ujetá pole o 15 % víc za vagón. Prodej vlaku vrací polovinu všeho zaplaceného (lokomotiva i vagóny).
 5. V první verzi se **vlaky nesrážejí** (projíždějí sebou), na přejezdu auta i vlaky jedou bez zastavení. Vlak se obrací na místě (cesta zpět vede po stejných kolejích).
