@@ -62,8 +62,15 @@ function handleTruck(k) {
 initControls(canvas, { onTap: handleTap, onTruck: handleTruck, redraw: draw });
 
 // Hlavní smyčka: simulace (jen když není menu) -> rozhraní -> kreslení.
+// Kreslení se na pomalém zařízení samo zřídí (přeskakuje snímky), aby simulace neběžela pomalu.
+let skip = 0;
 setInterval(() => {
   if (!state.paused) update();
   if (state.hudDirty) { refreshHud(); state.hudDirty = false; }
-  if (state.redraw || state.trucks.length || state.pops.length) { draw(); state.redraw = false; }
+  if (skip > 0) { skip--; return; }
+  // za běhu se kreslí pořád (animace vody a kouře), v pauze jen při změně
+  if (!state.paused || state.redraw) {
+    const t0 = performance.now(); draw(); state.redraw = false;
+    const cost = performance.now() - t0; skip = cost > 40 ? 2 : cost > 25 ? 1 : 0;
+  }
 }, 50);

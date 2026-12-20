@@ -1,5 +1,6 @@
 // Ukládání a načítání hry do prohlížeče (localStorage), 3 pozice.
 // Uloží se celý stav hry, ne jen semínko mapy. Číslo verze umožní později poznat staré uložení.
+import { N } from './config.js';
 import { state } from './state.js';
 
 export const SLOTS = 3;
@@ -21,6 +22,7 @@ export function loadGame(slot) {
   const d = read(slot);
   if (!d) return 'Tato pozice je prázdná.';
   if (d.version !== VERSION || !Array.isArray(d.map) || !FIELDS.every(f => f in d)) return 'Uložená hra je poškozená nebo ze starší verze.';
+  if (d.map.length !== N) return 'Uložená hra má jinou velikost mapy a nejde načíst.';
   FIELDS.forEach(f => { state[f] = d[f]; });
   Object.assign(state, { mode: null, sel: null, ghost: null, truckSel: null, infoSel: null, pops: [], hudDirty: true, redraw: true });
   return null;

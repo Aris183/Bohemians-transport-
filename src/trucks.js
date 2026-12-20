@@ -32,6 +32,7 @@ export function cycleOrder(k, field, dir) {
 }
 export function truckStatus(k) {
   if (!state.stations.length) return 'čeká na zastávky';
+  if (k.noRoute) return '<b>nenašlo cestu</b> – spoj zastávky silnicí (a mostem přes vodu)';
   return k.task === 'toLoad' ? 'jede pro dřevo' : 'veze dřevo (' + k.load + ' ks)';
 }
 
@@ -69,13 +70,14 @@ export function stepTruck(k) {
   if (k.wait > 0) { k.wait--; return; }
   resolveOrders(k);
   const st = stationById(k.task === 'toLoad' ? k.from : k.to);
-  if (!st) { k.wait = 20; return; }
+  if (!st) { k.wait = 20; k.noRoute = false; return; }
   const rx = Math.round(k.x), ry = Math.round(k.y), o = state.org[ry][rx];
   if (o && o.x === st.x && o.y === st.y) {   // auto je v cílové zastávce
+    k.noRoute = false;
     if (k.task === 'toLoad') { loadAt(k, st); if (k.task === 'toLoad') k.wait = 20; }
     else unload(k, st);
     return;
   }
   const p = bfs(rx, ry, (x, y) => { const q = state.org[y][x]; return q && q.x === st.x && q.y === st.y; });
-  if (p) k.path = p; else k.wait = 20;
+  if (p) { k.path = p; k.noRoute = false; } else { k.wait = 20; k.noRoute = true; }   // noRoute: do zastávky nevede souvislá cesta
 }

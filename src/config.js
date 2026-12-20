@@ -1,5 +1,5 @@
 // Základní nastavení hry. Tady se mění čísla: ceny, velikost mapy, rychlosti.
-export const N = 40;            // mapa má N × N polí
+export const N = 56;            // mapa má N × N polí
 export const TW = 32, TH = 16;  // šířka a výška jedné izometrické dlaždice (pixely)
 
 export const T = { GRASS: 0, FOREST: 1, WATER: 2 };                                   // druhy terénu
@@ -20,7 +20,7 @@ export const NEAR = 3;            // jak daleko (v polích) od podniku smí stá
 export const SPEEDS = [1, 2, 4, 0]; // rychlosti času (0 = pauza)
 
 // Náhodně vygenerované podniky (lesní těžba + pila tvoří dvojici)
-export const IND_PAIRS = 2;       // kolik dvojic se vytvoří
+export const IND_PAIRS = 3;       // kolik dvojic se vytvoří
 export const IND_MIN_DIST = 12;   // nejmenší vzdálenost pily od její lesní těžby (v polích)
-export const IND_MAX_DIST = 24;   // největší vzdálenost
+export const IND_MAX_DIST = 30;   // největší vzdálenost
 export const IND_SPACING = 8;     // nejmenší odstup mezi různými podniky
