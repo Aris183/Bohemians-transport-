@@ -1,6 +1,6 @@
 // Stavění, bourání a popis budov.
 // BUILDING_TYPES je připravená na budoucí výrobní řetězce: inputs = co budova spotřebuje, outputs = co vyrobí.
-import { B, T, COST, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, STATION_TYPES, HOLE_CHANCE, HOLE_REPAIR, HOUSE_NAMES, TOWN_SIZES } from './config.js';
+import { B, T, COST, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, STATION_TYPES, HOLE_CHANCE, HOLE_REPAIR, HOUSE_NAMES, TOWN_SIZES, PLANK_PRICE } from './config.js';
 import { state } from './state.js';
 import { inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, isFlat, slopeAxis, roadSlopeOk } from './world.js';
 import { forestNear } from './production.js';
@@ -100,7 +100,7 @@ export function canPlace(mode, x, y) {
   if (!st) return { ok: true, code: B.DEPOT };
   if (st.pax) return { ok: true, code: st.size === 1 ? B.STOP : B.PAX, kind: 'pax', axis };
   const nearLumber = isNear(state.lumbers, B.LUMBER, x, y, st.size);
-  if (!nearLumber && !isNear(state.sawmills, B.SAWMILL, x, y, st.size)) return { ok: false, msg: 'Nákladní zastávka musí stát nejdál <b>3 dlaždice</b> od lesní těžby (nakládka) nebo pily (vykládka).' };
+  if (!nearLumber && !isNear(state.sawmills, B.SAWMILL, x, y, st.size) && !catchment(x, y, st.size).houses) return { ok: false, msg: 'Nákladní zastávka musí stát nejdál <b>3 dlaždice</b> od lesní těžby (nakládka dřeva), pily (vykládka dřeva, nakládka prken) nebo domů města (vykládka prken).' };
   return { ok: true, code: st.size === 1 ? B.STOP : nearLumber ? B.LOAD : B.UNLOAD, kind: nearLumber ? 'load' : 'unload', axis };
 }
 
@@ -248,13 +248,14 @@ export function buildingInfo(o) {
     lines.push('<b>Čeká:</b> ' + waitingText(st), 'Odvezou je autobusy (koupíš v depu) – každý jen ty, kdo chtějí do města druhé zastávky jeho trasy.');
     return { title: st.name, lines };
   }
-  lines.push('<b>Role:</b> ' + (st.kind === 'load' ? 'nakládka dřeva' : 'vykládka dřeva'), '<b>Aut s touto zastávkou v trase:</b> ' + using);
   if (st.kind === 'load') {
     let w = 0; state.lumbers.forEach(m => { if (rectDist(st.x, st.y, sz, m.x, m.y, 3) <= 3) w += state.bw[m.y][m.x]; });
-    lines.push('<b>Dřevo k nabrání:</b> ' + w + ' ks');
+    lines.push('<b>Role:</b> nakládka dřeva', '<b>Aut s touto zastávkou v trase:</b> ' + using, '<b>Dřevo k nabrání:</b> ' + w + ' ks');
   } else {
-    const p = state.sawmills.find(s => rectDist(st.x, st.y, sz, s.x, s.y, 4) <= 3);
-    if (p) lines.push('<b>Pila poblíž:</b> dodáno ' + p.n + ' ks, prken ' + p.planks + ' ks');
+    const p = state.sawmills.find(s => rectDist(st.x, st.y, sz, s.x, s.y, 4) <= 3), c = catchment(st.x, st.y, sz), t = townById(c.town);
+    lines.push('<b>Role:</b> ' + [p ? 'vykládka dřeva, nakládka prken' : '', t ? 'vykládka prken pro město' : ''].filter(Boolean).join('; '), '<b>Aut s touto zastávkou v trase:</b> ' + using);
+    if (p) lines.push('<b>Pila poblíž:</b> dodáno ' + p.n + ' ks, <b>prken k nabrání ' + p.planks + ' ks</b>');
+    if (t) lines.push('<b>Město:</b> ' + t.name + ' (prkna mu zrychlí růst, platí se ' + PLANK_PRICE + ' Kč za kus)');
   }
   return { title: st.name, lines };
 }

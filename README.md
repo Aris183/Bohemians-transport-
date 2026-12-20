@@ -3,7 +3,7 @@
 Dopravní strategie inspirovaná hrou OpenTTD. Běží přímo v prohlížeči a je určená hlavně pro hraní na telefonu (Android) na šířku.
 Celá hra je napsaná v čistém HTML, CSS a JavaScriptu. Nepoužívá žádné knihovny ani obrázky: vše se kreslí kódem na `<canvas>`.
 
-**V jaké fázi hra je:** raný prototyp. Hraje se s jednou surovinou (dřevo), dvěma druhy vozidel (nákladní auto na dřevo a autobus) a jednou dvojicí podniků (lesní těžba a pila). Mezi městy jezdí autobusy s cestujícími.
+**V jaké fázi hra je:** raný prototyp. Hraje se se dřevem a prkny, třemi druhy vozidel (nákladní auto na dřevo, nákladní auto na prkna a autobus) a jednou dvojicí podniků (lesní těžba a pila). Prkna se vozí do měst a pomáhají jim růst, mezi městy jezdí autobusy s cestujícími.
 Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, známé chyby a plány.
 
 ## O co ve hře jde
@@ -15,7 +15,9 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
   - Bez obsluhy přibude krok růstu asi za 180 dní. S autobusem asi za 60 dní, a čím víc lidí autobusy vozí, tím rychleji (nejrychleji asi za 14 dní).
   - Krok růstu buď postaví **nový dům** u ulice města nebo u hráčovy silnice v poloměru města (u středu spíš větší), nebo **přestaví** menší dům na větší (chalupa → domek → patrový dům → činžák).
   - Město nekácí les a nestaví na vodě, mostech ani u podniků. Když přeroste do větší kategorie, hra to ohlásí. Od velikosti „město“ dostane kostel.
-  - Panel domu ukazuje potřeby města (✅ / ❌) a odhad do dalšího kroku. Do tabulky `NEEDS` v `config.js` se později přidají prkna, jídlo, voda a elektřina.
+  - **Poloměr města roste s ním:** když skoro není kam stavět, město prodlouží konec některé ulice o 2–4 pole od středu (poloměr se zvětší, nejvýš na 16). Při přerostení do větší kategorie se poloměr zvětší hned. Ulice se nespojí s jiným městem a nejdou do vody.
+  - **Potřeby:** 🚌 cestující a 🪵 **prkna**. Prkna dováží auto z pily do nákladní zastávky u města (15 Kč za kus). Obojí růst zrychlí a rychlosti se sčítají. Do tabulky `NEEDS` v `config.js` se později přidají jídlo, voda a elektřina.
+  - Panel domu ukazuje potřeby města (✅ / ❌) a odhad do dalšího kroku.
 - **Cestující:** domy do **3 polí** od osobní zastávky posílají na zastávku lidi, kteří chtějí do **jiného města** (víc do velkých a blízkých). Měsíčně přijde asi 1 cestující na každých 8 obyvatel v dosahu, na zastávce jich čeká nejvýš 100. Při stavbě osobní zastávky ukáže náhled modrou plochou dosah a v hlášce počet obyvatel. Panel zastávky ukazuje, kolik lidí čeká a kam chtějí. Odvezou je **autobusy** (viz Autobus níže).
 - Krajina: **Rovina**, **Mírné kopce** (nejvýš 4 výšky) nebo **Hory** (nejvýš 8). Voda je vždy dole v údolí.
 - **Na kopcích:** budovy (zastávky, depo) stojí jen na **rovině**. Silnice vede po rovině nebo po **rovném svahu ve směru svahu** (ne napříč a ne po šikmém svahu). Zatáčky, křižovatky a průjezdné zastávky jen na rovině. Konec mostu musí být na rovině nebo na svahu ve směru mostu. Do kopce jede auto pomaleji (70 % rychlosti).
@@ -96,7 +98,7 @@ Terén nejde měnit pod budovou, silnicí, mostem ani u vody (ani na rozích, kt
 | 🚌 **Osob. průjezdná** | 60 Kč | 1 pole na rovné silnici, kdekoli. |
 | 🚌 **Osob. velká** | 100 Kč | 2×2 na trávě, kdekoli. |
 
-Nákladní zastávka u lesní těžby je **nakládka** (modrá střecha), u pily **vykládka** (oranžová). Osobní zastávky (zelená střecha) sbírají cestující z domů do 3 polí; nad zastávkou je počet čekajících. Po klepnutí se ukáže náhled, šipkami ho doladíš a stiskneš **Potvrdit**. Zbouráním průjezdné zastávky silnice pod ní zůstane.
+Nákladní zastávka u lesní těžby je **nakládka** (modrá střecha), u pily **vykládka** (oranžová); ta samá zastávka u pily slouží i jako nakládka prken. Nákladní zastávku lze postavit i do 3 polí od domů města: tam se **vykládají prkna** pro město. Osobní zastávky (zelená střecha) sbírají cestující z domů do 3 polí; nad zastávkou je počet čekajících. Po klepnutí se ukáže náhled, šipkami ho doladíš a stiskneš **Potvrdit**. Zbouráním průjezdné zastávky silnice pod ní zůstane.
 
 **Opětovné klepnutí na zvolený nástroj ho vypne** (zvýraznění zmizí a stavba skončí).
 
@@ -121,6 +123,11 @@ Vlevo nahoře je vždy otevřený jen jeden panel (budova, auto, banka, nebo vý
 6. **🔧 Do servisu:** auto zajede do depa, opraví se na 100 % a pokračuje v trase.
 
 **Panel auta** ukazuje rychlost (km/h), náklad, stav v procentech (barevný proužek), počet poruch, stáří a životnost, ujetou vzdálenost, provozní náklady (měsíční poplatek, cena za pole a kolik auto stálo tento měsíc), výdělek a provoz celkem.
+
+### Prkna do měst
+1. Postav **zastávku u pily** (nákladní, do 3 polí od pily), **zastávku u města** (nákladní, do 3 polí od domů) a **depo**. Všechno spoj silnicí.
+2. V depu kup **Nákladní auto na prkna** (150 Kč, veze 20 ks). V panelu auta šipkami vyber **Odkud** (zastávka u pily) a **Kam** (zastávka u města, vedle ní je jméno města).
+3. Auto naloží prkna, která pila vyrobila z dřeva (jedno za den; dřevo do pily musíš dovézt nákladním autem na dřevo), a vyloží je ve městě. Dostaneš 15 Kč za kus a město se díky nim rychleji rozroste. Světlý náklad na korbě jsou prkna.
 
 ### Autobus
 1. Postav dvě **osobní zastávky**, každou v **jiném městě** (domy do 3 polí), a **depo**. Všechno spoj silnicí.
@@ -162,14 +169,14 @@ src/           veškerý kód hry (jedna plochá složka)
 |---|---|
 | `gameLoop.js` | Herní čas: 1 den = 1 vteřina při ×1, přepínání rychlosti, denní výroba, měsíční úrok, kroky aut. |
 | `production.js` | Denní výroba: lesní těžba kácí nejbližší les, pila mění dřevo na prkna, vykácený les po 90 dnech doroste. |
-| `trucks.js` | Vozidla (nákladní auta i autobusy, oba v `state.trucks`, autobus má `type: 'bus'`): nákup, prodej, trasa odkud/kam, vyslání a návrat do depa, nakládka, vykládka a výdělek, cestující v autobusu a jízdné (`busAtStop`), jízda. |
+| `trucks.js` | Vozidla (nákladní auta na dřevo a na prkna i autobusy, oba v `state.trucks`, autobus má `type: 'bus'`): nákup, prodej, trasa odkud/kam, vyslání a návrat do depa, nakládka, vykládka a výdělek, cestující v autobusu a jízdné (`busAtStop`), jízda. |
 | `economy.js` | Půjčka, splátka, měsíční úrok, provozní náklady aut a silnic a hlídání bankrotu. |
 | `pathfinding.js` | Hledání nejkratší cesty po silnicích (prohledávání do šířky). Na most se nesmí vjet z boku. |
 | `world.js` | Pomocné funkce mapy: je pole v mapě, je místo volné, zápis a smazání budovy, po čem se dá jezdit, vzdálenosti. |
 | `generation.js` | Vytvoření náhodné mapy (šum → voda, les, tráva) podle semínka (`seed`) a generátor náhodných čísel. |
 | `industries.js` | Rozmístění lesní těžby (3×3) a pily (4×4) na nové mapě. |
 | `passengers.js` | Cestující: dosah osobní zastávky (`catchment`), denní příchod cestujících podle cílových měst (`dailyPassengers`), text čekajících pro panel. |
-| `growth.js` | Růst měst: obsluha (`noteTown`), rychlost růstu (`growthInterval`), denní postup a krok růstu (`dailyGrowth`, `growTown`), texty pro panel (`growthLines`). |
+| `growth.js` | Růst měst: obsluha (`noteTown`), rychlost růstu (`growthInterval`), denní postup a krok růstu (`dailyGrowth`, `growTown`), prodlužování ulic a poloměr města (`extendStreet`), texty pro panel (`growthLines`). |
 | `towns.js` | Města: seznam jmen, výběr místa, ulice (silnice města = hodnota 2 v `state.road`), domy (`state.house` = číslo města × 8 + typ domu), obyvatelé (`housePop`). |
 | `terraform.js` | Nástroj **Krajina**: zvednutí a snížení rohu terénu, srovnání obdélníku, dorovnání okolních rohů a cena (`planTerra`, `raiseCorner`, `planLevel`, `commitLevel`). |
 | `buildings.js` | Stavění a bourání: zastávky a depa s náhledem, silnice a buldozer v rovné čáře, plánování a stavba mostu (`planBridge`, `buildBridge`), ceny, texty do panelů budov. |
@@ -214,6 +221,7 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 | **Půjčky a úrok** | `config.js` → `LOAN_STEP`, `LOAN_MAX`, `INTEREST`; výpočet v `economy.js` |
 | **Les a výroba** | `config.js` → `FOREST_STOCK`, `REGROW_DAYS`, `REGROW_STOCK`, `LUMBER_RADIUS`, `PLANK_RATE`; logika v `production.js` |
 | **Auta (kapacita, rychlost, cena, prodej)** | `config.js` → `TRUCK_CAP`, `TRUCK_SPEED`, `COST.truck`, `TRUCK_SELL`; chování v `trucks.js` |
+| **Prkna (cena, auto na prkna)** | `config.js` → `PLANK_PRICE`, `NEEDS` (potřeba `planks`), `TOWN_R_MAX`; chování v `trucks.js` → `loadAt()`, `unload()`, `orderList()` (auto má `cargo: 'planks'`) |
 | **Růst měst a potřeby** | `config.js` → `NEEDS` (potřeby, váha `w`, `step`, `on`), `GROWTH_BASE_DAYS`, `GROWTH_MIN_DAYS`, `GROWTH_AMOUNT_CAP`, `GROWTH_DECAY`, `GROWTH_NEW_HOUSE`; logika v `growth.js` |
 | **Autobus a jízdné** | `config.js` → `COST.bus`, `BUS_CAP`, `BUS_SELL`, `BUS_DWELL` (čekání na zastávce), `PAX_BASE`, `PAX_PER_TILE`, `PAX_MIN_FACTOR`, `PAX_ONTIME_SPEED`, `PAX_ONTIME_DAYS`; logika v `trucks.js` → `busAtStop()` |
 | **Jak daleko smí stát zastávka od podniku** | `config.js` → `NEAR` |

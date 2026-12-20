@@ -34,6 +34,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - Auto samo hledá nejkratší cestu po silnicích, mostech, zastávkách a depech. Když cesta není, hlásí to.
 - Na nakládce nabere dřevo (čeká, dokud nějaké není). Na vykládce ho vyloží, hráč dostane 10 Kč za kus a dřevo jde do pily.
 - Auto v depu lze prodat za 75 Kč.
+- **Prkna do města:** pila prkna vyrábí, **nákladní auto na prkna** (150 Kč, 20 ks, `cargo: 'planks'`) je vozí z nákladní zastávky u pily do nákladní zastávky u města. Platí se 15 Kč za kus a prkna zrychlí růst města (potřeba `planks`). Nákladní zastávka může stát i do 3 polí od domů města. Uložení verze 14.
 - **Autobus** (250 Kč, 30 míst) jezdí mezi dvěma osobními zastávkami v různých městech. Berou ho jen lidé, kteří chtějí do města druhé zastávky. Jízdné podle vzdálenosti a rychlosti cesty (nejméně 30 %). Panel ukazuje obsazenost, převezené lidi a poslední jízdu. Autobus žije v `state.trucks` s `type: 'bus'` (uložení verze 12).
 - Po zboření silnice si jedoucí auta najdou novou cestu. Po zboření zastávky dostanou jinou.
 
@@ -51,7 +52,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ### Rozhraní a ovládání
 - Ovládání pro dotyk: jeden prst posouvá mapu nebo staví, dva prsty vždy posouvají a přibližují, klepnutí otevírá pole, budovu nebo auto. Na počítači myš a kolečko.
 - Panely: budova (sklad, výroba, les v okolí), depo (nákup aut, seznam aut), auto (trasa, stav, vlaječky, prodej), banka, výběr mostu. Vlevo nahoře je vždy jen jeden panel.
-- Hlavní menu, pauza, 3 pozice pro uložení (localStorage, verze formátu 13, mapy se ukládají zkráceně; hry uložené ve verzi 3 až 12 se převedou (starší hry bez výšek jsou rovina, staré hry mají mapu 56 × 56, hry starší než verze 10 nemají města, starší než 11 mají prázdné osobní zastávky, ve starších než 12 jsou všechna vozidla nákladní auta, ve starších než 13 jsou města bez obsluhy)), Nastavení (nápověda, velká tlačítka, kvalita grafiky, celá obrazovka).
+- Hlavní menu, pauza, 3 pozice pro uložení (localStorage, verze formátu 14, mapy se ukládají zkráceně; hry uložené ve verzi 3 až 13 se převedou (starší hry bez výšek jsou rovina, staré hry mají mapu 56 × 56, hry starší než verze 10 nemají města, starší než 11 mají prázdné osobní zastávky, ve starších než 12 jsou všechna vozidla nákladní auta, ve starších než 13 jsou města bez obsluhy, v nákladních autech ze starších než 14 se vozí dřevo)), Nastavení (nápověda, velká tlačítka, kvalita grafiky, celá obrazovka).
 - Rozložení na šířku s výzvou k otočení telefonu. Pokus o celou obrazovku a zamčení orientace (Android).
 
 ### Grafika
@@ -71,7 +72,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ## 2. Rozpracováno a známé chyby
 
 ### Rozpracováno (začaté, ale nedokončené)
-- **Prkna nemají využití.** Pila vyrábí prkna a hromadí je (popisek nad pilou roste), ale nedají se odvézt ani prodat. Tady má navázat výrobní řetězec.
+- **Prkna jdou jen do měst.** Pila prkna vyrábí a auto je vozí do měst, jinam se nedají využít. Další zboží a podniky navážou na tabulku `NEEDS`.
 - **`BUILDING_TYPES`** v `buildings.js` má připravené `inputs` a `outputs` pro výrobní řetězce, ale zatím ho žádná část hry nepoužívá.
 - **`src/iso.js`** (funkce `tileTop`, `blockCenter`) se nikde neimportuje. `renderer.js` má vlastní přepočet `P()`. Soubor zůstal z dřívější verze. Lze ho smazat, nebo začít používat.
 - **Dva druhy vozidel** (nákladní auto na dřevo a autobus). Údaje o nich jsou zatím v samostatných konstantách v `config.js`, ne v jednom seznamu vozidel.
@@ -102,7 +103,7 @@ Seřazeno od nejdůležitějších.
 16. **Města:** domy ani silnice města nejdou zbourat a zatím pod nimi nejde upravovat terén. Popisek města může zakrýt domy u středu. Dům na svahu stojí na podezdívce; klepnutí na zvednutý dům občas vybere pole za ním. V horách vznikají spíš menší města (ulice musí dodržet pravidla svahů).
 17. **Cestující:** jména měst se v textech neskloňují (proto „Tábor 20“ místo „20 do Tábora“). Na plnou zastávku další cestující nepřijdou. Zastávka patří k městu s nejvíc obyvateli v dosahu.
 18. **Autobus:** vzdálenost pro jízdné se počítá vzdušně po osách (|dx| + |dy| mezi zastávkami), ne po skutečné silnici – dlouhá objížďka se zaplatí jen přes nižší rychlost. Když se trasa změní, když autobus veze lidi, vystoupí na nové zastávce bez placení. Poslaný do depa je vysadí v depu (také bez placení). Autobus nezná jízdní řád ani čekání na plné obsazení. Víc autobusů na jedné trase si lidi rozdělí podle toho, kdo přijede dřív.
-19. **Růst měst:** poloměr města se nemění (domy přibývají jen uvnitř a těsně u jeho okraje), takže velké město se časem zaplní a pak roste už jen přestavbou. Město nekácí les ani nestaví u podniků (stavět tam nejde, takže les zůstane lesníkovi). Dům může vyrůst i u hráčovy silnice (hráč se tomu nevyhne a dům nejde zbourat). Obsluha se počítá klouzavě (část dřívějších dodávek se přenáší), takže autobus s dlouhým intervalem město pořád obsluhuje.
+19. **Růst měst:** poloměr roste jen prodlužováním existujících ulic (nové boční ulice zatím ne), nejvýš na 16 polí. Když není kam ulici prodloužit (voda, podnik, jiné město), město se zaplní a roste jen přestavbou. Město nekácí les ani nestaví u podniků (stavět tam nejde, takže les zůstane lesníkovi). Dům může vyrůst i u hráčovy silnice (hráč se tomu nevyhne a dům nejde zbourat). Obsluha se počítá klouzavě (část dřívějších dodávek se přenáší), takže autobus s dlouhým intervalem město pořád obsluhuje.
 
 ---
 
@@ -128,8 +129,9 @@ Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
 
 10. **Růst měst (schváleno, tři kroky):**
     - ~~Krok 1: potřeby města, obsluha cestujícími, nové domy a přestavby, panel, zprávy~~ (hotovo).
-    - Krok 2: **prkna do měst.** Auto naloží prkna v pile a vyloží je v nákladní zastávce u města; zapne se potřeba `planks`. První výrobní řetězec.
-    - Krok 3: nové ulice a zvětšování poloměru města (poloměr teď zůstává stejný, domy se plní jen uvnitř).
+    - ~~Krok 2: prkna do měst (auto na prkna z pily do nákladní zastávky u města, potřeba `planks`)~~ (hotovo). První výrobní řetězec.
+    - ~~Zvětšování poloměru města (prodlužování ulic) spolu s růstem~~ (hotovo, předsunuto z kroku 3).
+    - Krok 3: nové boční ulice a nové čtvrti (zatím se jen prodlužují existující ulice).
     - Pravidla: bez obsluhy roste město pomalu (~6 měsíců), s obsluhou středně (~2 měsíce, nejvýš ~10 dní podle množství); domy i podél hráčových silnic v poloměru města.
 
 ### Města a zboží – dlouhodobé nápady (neschváleno, rozepsat před začátkem)
@@ -145,12 +147,12 @@ Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
 
 ### Výrobní řetězce (vstupy a výstupy budov)
 - Využít `BUILDING_TYPES.inputs` / `outputs`: pila přijímá dřevo a vydává prkna.
-- Nová budova, která prkna odebírá (např. truhlárna nebo město), a zastávka, která na pile prkna nakládá.
+- Nová budova, která prkna odebírá (např. truhlárna); město je už odebírá.
 - Zastávka by měla vědět, jaké zboží nakládá a vykládá (dnes jen „dřevo“). Auto by mělo vědět, co veze.
 - Výdělek podle druhu zboží a vzdálenosti.
 
 ### Další dopravní prostředky
-- Další druhy aut (na prkna, větší, rychlejší), pak železnice (koleje, nádraží, vlak), případně lodě.
+- Další druhy aut (větší, rychlejší; auto na prkna už je), pak železnice (koleje, nádraží, vlak), případně lodě.
 - Panel depa už má „nabídku vozidel“. Bude potřeba seznam vozidel v `config.js` (cena, rychlost, kapacita, náklad).
 
 ### Historická období

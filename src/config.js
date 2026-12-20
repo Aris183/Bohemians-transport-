@@ -42,6 +42,8 @@ export const START_MONEY = 5000, START_YEAR = 1900;
 export const LOAN_STEP = 5000, LOAN_MAX = 50000, INTEREST = 0.01; // úrok za měsíc
 export const BANKRUPT_MONTHS = 3;   // po kolika měsících v mínusu po sobě firma zkrachuje
 export const WOOD_PRICE = 10;     // Kč za kus dřeva dodaného do pily
+export const PLANK_PRICE = 15;    // Kč za prkno dovezené do města
+export const TOWN_R_MAX = 16;     // nejvyšší poloměr, na který město vyroste (ulice se prodlužují, dokud je kde)
 export const PLANK_RATE = 1;      // kolik dřeva pila denně promění na prkna
 export const TRUCK_CAP = 20, TRUCK_SPEED = 0.07;
 export const FOREST_STOCK = 20, REGROW_DAYS = 90, REGROW_STOCK = 12;
@@ -72,7 +74,7 @@ export const GROWTH_DECAY = 0.5;   // z dřívějších dodávek se do dalšího
 export const GROWTH_BASE_DAYS = 180, GROWTH_MIN_DAYS = 10, GROWTH_AMOUNT_CAP = 5, GROWTH_NEW_HOUSE = 0.6;   // poslední: šance, že krok růstu postaví nový dům (jinak přestavba)
 export const NEEDS = [
   { id: 'pax',    name: 'Cestující',  icon: '🚌', w: 2, step: 20, on: true },    // step: kolik za měsíc zrychlí růst o další „w“
-  { id: 'planks', name: 'Prkna',      icon: '🪵', w: 1, step: 20, on: false },
+  { id: 'planks', name: 'Prkna',      icon: '🪵', w: 1, step: 20, on: true },
   { id: 'food',   name: 'Jídlo',      icon: '🌾', w: 1, step: 20, on: false },
   { id: 'water',  name: 'Voda',       icon: '💧', w: 1, step: 20, on: false },
   { id: 'power',  name: 'Elektřina',  icon: '⚡', w: 2, step: 1,  on: false },

@@ -40,7 +40,7 @@ export const usable = (x, y) => inMap(x, y) && state.map[y][x] !== T.WATER && !s
 const clearForest = (x, y) => { if (state.map[y][x] === T.FOREST) { state.map[y][x] = T.GRASS; state.stock[y][x] = 0; } };
 
 // Ulice z pole (x, y) ve směru (dx, dy), nejvýš len polí. Končí u překážky; křížit jinou ulici smí jen na rovině.
-function street(x, y, dx, dy, len, tiles) {
+export function street(x, y, dx, dy, len, tiles) {
   const axis = dx ? 'x' : 'y';
   for (let i = 1; i <= len; i++) {
     const a = x + dx * i, b = y + dy * i;

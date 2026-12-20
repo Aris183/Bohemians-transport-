@@ -2,7 +2,7 @@
 import { COST, DEMOLISH_COST, START_YEAR, LOAN_MAX, TRUCK_CAP, TRUCK_LIFE, BUS_CAP, PAX_BASE, PAX_PER_TILE, SERVICE_AT, SERVICE_COST, HOLE_REPAIR, HOLE_DAMAGE, B, bridgeType } from './config.js';
 import { state } from './state.js';
 import { settings } from './settings.js';
-import { buyTruck, buyBus, isBus, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
+import { buyTruck, buyBus, buyPlankTruck, isBus, isPlanks, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
 import { moveGhost, confirmGhost, cancelGhost, buildingInfo, buildBridge, fields, repairHole } from './buildings.js';
 import { borrow, repay, monthlyInterest, running, truckMonthCost, roadMonthCost } from './economy.js';
 import { cycleSpeed } from './gameLoop.js';
@@ -96,7 +96,8 @@ function showInfo() {
     const mine = trucksOf(depot); depotSig = mine.map(sigOf).join();
     // nabídka vozidel: nákladní auto na dřevo a autobus
     const runText = ' · provoz ' + running().truck + ' Kč/měsíc' + (running().perTile ? ' + ' + running().perTile + ' Kč/pole' : '') + ' · životnost ' + years(TRUCK_LIFE);
-    [['🚚 <b>Nákladní auto na dřevo</b><br>' + COST.truck + ' Kč · veze ' + TRUCK_CAP + ' ks', buyTruck],
+    [['🚚 <b>Nákladní auto na dřevo</b><br>' + COST.truck + ' Kč · veze ' + TRUCK_CAP + ' ks (z lesa do pily)', buyTruck],
+     ['🚛 <b>Nákladní auto na prkna</b><br>' + COST.truck + ' Kč · veze ' + TRUCK_CAP + ' ks (z pily do města)', buyPlankTruck],
      ['🚌 <b>Autobus</b><br>' + COST.bus + ' Kč · ' + BUS_CAP + ' míst', buyBus]].forEach(([text, buy]) => {
       const offer = h('div', '', 'orow');
       offer.appendChild(h('span', text + runText));
@@ -105,7 +106,7 @@ function showInfo() {
     });
     mine.forEach(k => {
       const row = h('div', '', 'orow');
-      row.appendChild(h('span', (isBus(k) ? '🚌 Autobus <b>' : '🚚 Auto <b>') + k.id + '</b> ' + (k.out ? '🟢 jede' : '🔴 v depu')));
+      row.appendChild(h('span', (isBus(k) ? '🚌 Autobus <b>' : isPlanks(k) ? '🚛 Auto (prkna) <b>' : '🚚 Auto <b>') + k.id + '</b> ' + (k.out ? '🟢 jede' : '🔴 v depu')));
       row.appendChild(btn('Nastavit', () => openPanel('truck', k)));
       row.appendChild(btn(k.out ? '🔴 Do depa' : '🟢 Vyslat', () => { say(k.out ? recallTruck(k) : dispatchTruck(k)); refreshHud(); showInfo(); }));
       bp.appendChild(row);
@@ -206,7 +207,7 @@ function condBar(c) {
 function truckDetails(k) {
   const r = running(), age = truckAge(k), old = isOld(k);
   return [
-    (isBus(k) ? '🚌 <b>' + truckKmh(k) + ' km/h</b> · cestujících ' + (k.load || 0) + '/' + BUS_CAP : '🚚 <b>' + truckKmh(k) + ' km/h</b> · náklad ' + (k.load || 0) + '/' + TRUCK_CAP) + ' · stav ' + condBar(k.cond ?? 100),
+    (isBus(k) ? '🚌 <b>' + truckKmh(k) + ' km/h</b> · cestujících ' + (k.load || 0) + '/' + BUS_CAP : (isPlanks(k) ? '🚛' : '🚚') + ' <b>' + truckKmh(k) + ' km/h</b> · náklad ' + (isPlanks(k) ? 'prken ' : '') + (k.load || 0) + '/' + TRUCK_CAP) + ' · stav ' + condBar(k.cond ?? 100),
     (old ? '⚠️ <b class="neg">' : '') + 'Stáří ' + years(age) + ' z ' + TRUCK_LIFE + (old ? ' – dosloužilé</b>' : '') + ' · poruch ' + (k.breaks || 0) +
       ' · <small>servis sám pod ' + SERVICE_AT + ' % (' + SERVICE_COST + ' Kč)</small>',
     'Ujeto ' + (k.odo || 0) + ' polí · provoz ' + r.truck + ' Kč/měs.' + (r.perTile ? ' + ' + r.perTile + ' Kč/pole' : '') + ' (tento měsíc ' + truckMonthCost(k) + ' Kč)',
@@ -220,7 +221,7 @@ function showTruck(k) {
   tp.appendChild(h('div', '<b>' + vehName(k) + '</b> · <span id="ts"></span>', 'full'));
   const det = h('div', truckDetails(k), 'full'); det.id = 'td'; tp.appendChild(det);
   [['from', 'Odkud'], ['to', 'Kam']].forEach(([field, label]) => {
-    const st = stationById(k[field]), row = h('div', '', 'orow'), t = st && isBus(k) ? townById(stationTown(st)) : null;
+    const st = stationById(k[field]), row = h('div', '', 'orow'), t = st && isBus(k) ? townById(stationTown(st)) : st && isPlanks(k) && field === 'to' ? townOfStop(st) : null;
     row.appendChild(h('span', label + ': <b>' + (st ? st.name : 'žádná zastávka') + '</b>' + (t ? ' (' + t.name + ')' : '')));
     row.appendChild(btn('◀', () => { cycleOrder(k, field, -1); showTruck(k); }));
     row.appendChild(btn('▶', () => { cycleOrder(k, field, 1); showTruck(k); }));

@@ -4,7 +4,7 @@ import { N, setMapSize } from './config.js';
 import { state } from './state.js';
 
 export const SLOTS = 3;
-const VERSION = 13, KEY = 'bohemian-transport-save-';
+const VERSION = 14, KEY = 'bohemian-transport-save-';
 // Starší verze, které jde ještě nahrát: chybějící údaje se doplní výchozí hodnotou.
 // Každý krok převede o jednu verzi výš (3 -> 4 -> 5).
 // 3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné.
@@ -24,6 +24,7 @@ const UPGRADE = {
   8: d => { d.size = d.map.length; },   // mřížky zůstanou jako pole, unpack je nechá být
   9: d => { d.towns = []; d.house = '0*' + d.size * d.size; },
   10: d => { (d.stations || []).forEach(s => { if (s.kind === 'pax') { s.pax = {}; s.paxAcc = 0; } }); },
+  13: d => { (d.trucks || []).forEach(k => { if (k.type !== 'bus') k.cargo = k.cargo || 'wood'; }); },   // nákladní auta dostala druh nákladu (dřevo / prkna)
   12: d => { (d.towns || []).forEach(t => { t.got = {}; t.last = {}; t.gp = 0; }); },   // města dostala čítače obsluhy a postup růstu
   11: d => { (d.trucks || []).forEach(k => { k.type = k.type || 'truck'; }); },   // vozidla dostala druh (auto / autobus)
 };
