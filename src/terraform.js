@@ -11,7 +11,7 @@ const CORNER_OFS = [[0, 0], [1, 0], [1, 1], [0, 1]];   // roh pole podle čísla
 export const cornerOf = (t, i) => ({ x: t.x + CORNER_OFS[i][0], y: t.y + CORNER_OFS[i][1] });
 
 // Smí se pole (x, y) změnit? (tráva nebo les bez budovy, silnice a mostu)
-const tileFree = (x, y) => !inMap(x, y) || (state.map[y][x] !== T.WATER && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x]);
+const tileFree = (x, y) => !inMap(x, y) || (state.map[y][x] !== T.WATER && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x] && !state.tunnel[y][x]);
 // Počet rohů česky: 1 roh, 2–4 rohy, 5 rohů.
 export const corners = n => n + (n === 1 ? ' roh' : n < 5 ? ' rohy' : ' rohů');
 const cornerFree = (x, y) => tileFree(x - 1, y - 1) && tileFree(x, y - 1) && tileFree(x - 1, y) && tileFree(x, y);

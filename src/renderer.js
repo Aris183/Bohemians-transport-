@@ -6,7 +6,7 @@ import { state } from './state.js';
 import { cam } from './camera.js';
 import { hash } from './generation.js';
 import { canPlace } from './buildings.js';
-import { bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, maxHeight } from './world.js';
+import { bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, maxHeight, inTunnel } from './world.js';
 import { settings } from './settings.js';
 
 const HW = TW / 2, HH = TH / 2;
@@ -404,6 +404,18 @@ function trainSegs(k) {
     segs.push({ seg: true, k, i, x: cur.x, y: cur.y, face: last });
   }
   return segs;
+}
+// Vjezd tunelu: kamenný portál s tmavým otvorem, kreslí se jen na straně otočené k divákovi (+x nebo +y); odvrácený vjezd zakrývá kopec.
+function drawPortal(x, y) {
+  if (inTunnel(x, y)) return;
+  const v = state.tunnel[y][x], dx = v % 2 ? 1 : 0, dy = v % 2 ? 0 : 1;
+  const inside = (a, b) => inM(a, b) && state.tunnel[b][a] === v && inTunnel(a, b);
+  const toFront = inside(x - dx, y - dy);   // vnitřek je na straně -x/-y, takže otvor je otočený k divákovi
+  if (!toFront) return;
+  onGround(x, y, () => {
+    if (dx) { box(x + 0.15, y + 0.02, 0.32, 0.96, 0, 11, '#8b8578'); wallR(x + 0.15, y + 0.02, 0.32, 0.96, 0.2, 0.8, 0, 8, '#17120f'); }
+    else { box(x + 0.02, y + 0.15, 0.96, 0.32, 0, 11, '#8b8578'); wallL(x + 0.02, y + 0.15, 0.96, 0.32, 0.2, 0.8, 0, 8, '#17120f'); }
+  });
 }
 function drawDepot(ox, oy) {
   box(ox + 0.2, oy + 0.3, 1.6, 1.4, 0, 11, '#8f949b');
@@ -856,7 +868,7 @@ export function draw() {
   const lod = z < q.lod;   // při oddálení se kreslí jednodušeji
   const S = cacheScale(s);  // měřítko mezipaměti (0 = velké přiblížení, kreslí se přímo)
   const byTile = {};     // auta podle pole, aby se kreslila ve správném pořadí s budovami
-  const put = v => { const key = Math.round(v.y) * N + Math.round(v.x); (byTile[key] = byTile[key] || []).push(v); };
+  const put = v => { if (inTunnel(Math.round(v.x), Math.round(v.y))) return; const key = Math.round(v.y) * N + Math.round(v.x); (byTile[key] = byTile[key] || []).push(v); };
   state.trucks.forEach(k => { if (!k.out) return; if (k.type === 'train') trainSegs(k).forEach(put); else put(k); });
   // seznam viditelných polí v pořadí zezadu dopředu (x, y po dvojicích)
   const vis = [];
@@ -891,6 +903,7 @@ export function draw() {
   for (let i = 0; i < vis.length; i += 2) {
     const x = vis[i], y = vis[i + 1], sx = (x - y) * HW, sy = (x + y) * HH, b = state.bld[y][x], t = state.map[y][x];
     if (t === T.FOREST && !b && (!S || front.has(y * N + x))) forestTile(x, y, sx, sy - GZ(x + 0.5, y + 0.5), lod, q, S);
+    if (state.tunnel[y][x]) drawPortal(x, y);
     if (b === B.STOP || b === B.RSTOP) drawStop(x, y, false);                     // zadní nástupiště průjezdné zastávky je za autem
     if (byTile[y * N + x]) byTile[y * N + x].forEach(v => v.seg ? trainCar(v) : truck(v));   // auto stojí před budovami za sebou a pod střechami před sebou
     if (b === B.HOUSE) { if (!S || front.has(y * N + x)) houseOnGround(x, y, lod); }   // dům je v mezipaměti; znovu jen před autem

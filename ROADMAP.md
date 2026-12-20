@@ -141,7 +141,7 @@ Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
 
 11. ~~Ceny a inflace~~ (hotovo): nové vyšší ceny, start 25 000 Kč, roční inflace, volba v Nastavení, ceny vozidel v uložené hře (VERSION 15).
 12. **Vlak (schváleno, 4 kroky; kroky 1–4 hotovy):** (1) ~~koleje~~ (hotovo: nástroj Koleje, přejezdy se silnicí, bourání, údržba, uložení VERSION 16), (2) ~~železniční depo, nádraží, lokomotiva a vagóny~~ (hotovo) (Přidat vagón = koupit a připojit, Odebrat = prodat poslední za polovinu), (3) ~~nákladní i osobní vlak, bez srážek v první verzi, s přejezdy~~ (hotovo), (4) ~~vyvážení cen~~ (hotovo, viz README Ekonomika). Lokomotiva a vagóny zvlášť. Ceny po vyvážení: lokomotiva 6 500, vagón 1 600 / 1 900 (pro rok 1900).
-13. Nápad (neschváleno): **tunely** do kopců (návrh s variantami po vlaku).
+13. ~~Tunely~~ (hotovo): silniční i železniční, cena 300/450 Kč za pole, bez limitu délky, portály, uložení VERSION 19. Zbývá: tunel pod vodou, povrchová silnice nad tunelem, rozpoznání spojených tunelů (dva tunely těsně za sebou se boří jako jeden).
 14. Nápad (neschváleno): **pošta** jako další náklad měst (nejdřív návrh po vlaku).
 15. ~~Vylepšování továren do 3 úrovní~~ (hotovo): lesní těžba a pila mají 3 úrovně (výroba 2/3/5 ks za den, dosah lesa 5/8/11, dosah zastávky 3/4/5, cena 60 000 a 180 000 Kč), tlačítko Vysadit les, vizuální změny a popisek Ú2/Ú3, uložení VERSION 18. Obecná tabulka `INDUSTRY_LEVELS` se použije i u vrtů a dalších podniků. Zbývá: další těžební místa, provozní náklady (zatím žádné), vylepšení měst.
 
