@@ -22,5 +22,10 @@ Hostuje se na GitHub Pages, hlavní větev je `main`. Autor je začátečník, h
 - `node --check src/*.js` ověří syntaxi. Hru lze spustit `python3 -m http.server` v kořeni a otevřít v prohlížeči.
 - Při změnách kreslení a ovládání zkus skutečný prohlížeč (Playwright) a ověř snímky obrazovky.
 
+## Pravidla pro každou změnu
+- Po každé větší změně aktualizuj `README.md` (popis, ovládání, soubory) a `ROADMAP.md` (hotovo, rozpracováno a známé chyby, plány).
+- Na konci práce vždy napiš, co bylo skutečně otestováno (spuštěno) a co jen zkontrolováno v kódu.
+- Změny dávej do samostatné větve a otevři pull request.
+
 ## Plány do budoucna (zatím neimplementovat bez schválení)
 Historická období, další dopravní prostředky, výrobní řetězce (vstupy/výstupy budov), reálné mapy, grafika z obrázků.
