@@ -14,14 +14,14 @@ const btn = (text, fn, cls) => { const b = h('button', text, cls); b.addEventLis
 const IDLE_TEXT = 'Táhni prstem pro posun, dva prsty pro přiblížení.';
 // Nástroje (klíč = state.mode) a nabídky dolní lišty. Položka 'menu:xxx' přepne na jinou nabídku.
 const TOOLS = {
-  road: ['🛣️', 'Silnice'], bridge: ['🌉', 'Most'], depot: ['🏠', 'Depo'], bulldoze: ['🚜', 'Buldozer'],
+  road: ['🛣️', 'Silnice'], rail: ['🚆', 'Koleje'], bridge: ['🌉', 'Most'], depot: ['🏠', 'Depo'], bulldoze: ['🚜', 'Buldozer'],
   raise: ['⬆️', 'Zvednout'], lower: ['⬇️', 'Snížit'], level: ['▬', 'Srovnat'],
   stop: ['🚚', 'Nákl. průjezdná'], station: ['🚚', 'Nákl. velká'], paxStop: ['🚌', 'Osob. průjezdná'], paxStation: ['🚌', 'Osob. velká'],
 };
 const MENUS = {
   main: [['menu:roads', '🛣️', 'Cesty'], ['menu:land', '⛰️', 'Krajina'], 'bulldoze'],
   land: ['raise', 'lower', 'level', ['menu:main', '◀', 'Zpět']],
-  roads: ['road', 'bridge', ['menu:stations', '🚏', 'Zastávky'], 'depot', ['menu:main', '◀', 'Zpět']],
+  roads: ['road', 'rail', 'bridge', ['menu:stations', '🚏', 'Zastávky'], 'depot', ['menu:main', '◀', 'Zpět']],
   stations: ['stop', 'station', 'paxStop', 'paxStation', ['menu:roads', '◀', 'Zpět']],
 };
 const menuHelp = () => ({
@@ -36,6 +36,7 @@ const modeHelp = () => ({
   paxStation: 'Klepni na <b>trávu</b> u města (zastávka 2×2). Cestující chodí z domů do 3 polí (modrá plocha v náhledu). Náhled pak šipkami doladíš.',
   depot: 'Klepni na <b>trávu</b>, kde má stát depo. Náhled pak šipkami doladíš.',
   road: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> silnice (' + COST.road + ' Kč za pole), postaví se po puštění prstu. Mapu posouváš <b>dvěma prsty</b>.',
+  rail: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> kolejí (' + COST.rail + ' Kč za pole, les +' + DEMOLISH_COST.forest + ' Kč). Přes <b>rovnou silnici</b> vznikne přejezd (táhni kolmo na silnici). Zatím po nich nic nejezdí, přijdou depo a vlak.',
   bridge: 'Táhni jedním prstem od <b>trávy</b> přes vodu na <b>trávu</b> na druhém břehu. Po puštění vybereš typ mostu. Mapu posouváš <b>dvěma prsty</b>.',
   raise: 'Klepni na pole blízko <b>rohu</b>, který chceš zvednout (' + COST.terra + ' Kč za roh; okolí se dorovná). Mapu posouváš <b>dvěma prsty</b>.',
   lower: 'Klepni na pole blízko <b>rohu</b>, který chceš snížit (' + COST.terra + ' Kč za roh; okolí se dorovná). Mapu posouváš <b>dvěma prsty</b>.',

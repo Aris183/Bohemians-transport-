@@ -36,7 +36,7 @@ export function dailyProduction() {
   });
   state.regrow = state.regrow.filter(r => {
     if (--r.t > 0) return true;
-    if (state.map[r.y][r.x] === T.GRASS && !state.bld[r.y][r.x] && !state.road[r.y][r.x]) {
+    if (state.map[r.y][r.x] === T.GRASS && !state.bld[r.y][r.x] && !state.road[r.y][r.x] && !state.rail[r.y][r.x]) {
       state.map[r.y][r.x] = T.FOREST; state.stock[r.y][r.x] = REGROW_STOCK; state.redraw = true;
     }
     return false;

@@ -6,7 +6,7 @@ import { state } from './state.js';
 import { cam } from './camera.js';
 import { hash } from './generation.js';
 import { canPlace } from './buildings.js';
-import { bridgeAxis, stopAxis, laneAxis, tileCorners, tileBase, groundAt, maxHeight } from './world.js';
+import { bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, maxHeight } from './world.js';
 import { settings } from './settings.js';
 
 const HW = TW / 2, HH = TH / 2;
@@ -182,6 +182,23 @@ function roadLink(x, y, dx) {
 }
 // Má pole silnici nakreslenou v podkladu? (silnice a vnitřek velkých zastávek)
 const hasRoadLayer = (x, y) => { const b = state.bld[y][x]; return state.road[y][x] || b === B.LOAD || b === B.UNLOAD || b === B.PAX; };
+// ---- koleje: štěrkové lože, pražce a dvě kolejnice; ke každému sousednímu poli s kolejí vede rameno, na svahu jen po jeho směru ----
+const RAIL_ARM = [0, 0.17, 0.34];   // kde (od středu k okraji pole) leží pražce
+function railLayer(x, y) {
+  const sa = slopeAxis(x, y), cross = !!state.road[y][x];
+  let arms = DIRS.filter(([dx, dy]) => inM(x + dx, y + dy) && state.rail[y + dy][x + dx] && (!sa || sa === 'bad' || sa === (dx ? 'x' : 'y')));
+  if (!arms.length) arms = sa === 'y' ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]];   // osamělé pole: krátký kus kolejí
+  if (!cross) band(x, y, arms, 0.2, '#6b6558');
+  arms.forEach(([dx, dy]) => {
+    const px = -dy, py = dx;
+    RAIL_ARM.forEach(s => { const cx = x + 0.5 + dx * s, cy = y + 0.5 + dy * s; line(PZ(cx - px * 0.17, cy - py * 0.17), PZ(cx + px * 0.17, cy + py * 0.17), '#4f3d2b', 1.5); });
+    [-0.09, 0.09].forEach(o => line(PZ(x + 0.5 + px * o, y + 0.5 + py * o), PZ(x + 0.5 + dx * 0.54 + px * o, y + 0.5 + dy * 0.54 + py * o), '#c4c7cc', 0.9));
+  });
+  if (cross) {   // přejezd: žluté zábrany po obou stranách kolejí (podél silnice)
+    const [rx, ry] = arms[0][0] ? [0, 1] : [1, 0], [tx, ty] = arms[0][0] ? [1, 0] : [0, 1];
+    [-1, 1].forEach(k => line(PZ(x + 0.5 + rx * 0.3 * k - tx * 0.14, y + 0.5 + ry * 0.3 * k - ty * 0.14), PZ(x + 0.5 + rx * 0.3 * k + tx * 0.14, y + 0.5 + ry * 0.3 * k + ty * 0.14), '#e8c53a', 1.6));
+  }
+}
 // Vnitřek velké zastávky: asfaltová plocha přes celé pole, po okrajích zastávky obrubník (kromě vjezdů).
 function stationYard(x, y) {
   const o = state.org[y][x];
@@ -627,7 +644,7 @@ function chunkSig(ix, iy) {
   let h = 0;
   rectTiles(ix, iy, 2, (x, y) => {
     const c = tileCorners(x, y);
-    const v = state.map[y][x] + 3 * (state.road[y][x] + 2 * (state.bridge[y][x] + 4 * (state.bld[y][x] + 8 * Math.min(4, Math.ceil(state.stock[y][x] / 5))))) + 997 * state.hole[y][x] + 104729 * (state.house[y][x] % 8)
+    const v = state.map[y][x] + 1299709 * state.rail[y][x] + 3 * (state.road[y][x] + 2 * (state.bridge[y][x] + 4 * (state.bld[y][x] + 8 * Math.min(4, Math.ceil(state.stock[y][x] / 5))))) + 997 * state.hole[y][x] + 104729 * (state.house[y][x] % 8)
       + 7919 * (c[0] + 9 * c[1] + 81 * c[2] + 729 * c[3]);   // výšky rohů
     h = (Math.imul(h, 31) + v) | 0;
   });
@@ -640,7 +657,8 @@ function renderChunk(c, S, lod, q) {
   const g = c.cv.getContext('2d'); g.setTransform(S, 0, 0, S, -(c.ix * RW - M) * S, -(c.iy * RH - M) * S);
   const main = ctx; ctx = g;   // kreslicí funkce kreslí do ctx, proto ho na chvíli vyměníme
   rectTiles(c.ix, c.iy, 0, (x, y) => groundTile(x, y, (x - y) * HW, (x + y) * HH, lod, true));
-  rectTiles(c.ix, c.iy, 0, (x, y) => { if (hasRoadLayer(x, y)) roadLayer(x, y); });   // silnice až nad celým terénem (mosty se kreslí každý snímek)
+  rectTiles(c.ix, c.iy, 0, (x, y) => { if (hasRoadLayer(x, y)) roadLayer(x, y); });
+  rectTiles(c.ix, c.iy, 0, (x, y) => { if (state.rail[y][x]) railLayer(x, y); });   // koleje nad silnicemi (přejezd); silnice až nad celým terénem (mosty se kreslí každý snímek)
   rectTiles(c.ix, c.iy, 0, (x, y) => {   // stromy a domy měst až nad celým podkladem (domy se nehýbou, proto jsou v mezipaměti)
     if (state.map[y][x] === T.FOREST && !state.bld[y][x]) forestPaint(x, y, lod, q).paint((x - y) * HW, (x + y) * HH + HH - GZ(x + 0.5, y + 0.5));
     else if (state.bld[y][x] === B.HOUSE) houseOnGround(x, y, lod);
@@ -792,6 +810,7 @@ export function draw() {
     for (let i = 0; i < vis.length; i += 2) {
       const x = vis[i], y = vis[i + 1];
       if (hasRoadLayer(x, y)) roadLayer(x, y);
+      if (state.rail[y][x]) railLayer(x, y);
       if (state.bridge[y][x]) bridgeLayer(x, y);
     }
   }

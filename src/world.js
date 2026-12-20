@@ -55,7 +55,7 @@ export function flattenArea(x, y, s) {
 export function freeArea(x, y, s) {
   for (let i = 0; i < s; i++) for (let j = 0; j < s; j++) {
     const a = x + i, b = y + j;
-    if (!inMap(a, b) || state.map[b][a] !== T.GRASS || state.bld[b][a] || state.road[b][a] || state.bridge[b][a]) return false;
+    if (!inMap(a, b) || state.map[b][a] !== T.GRASS || state.bld[b][a] || state.road[b][a] || state.rail[b][a] || state.bridge[b][a]) return false;
     if (!isFlat(a, b) || tileBase(a, b) !== tileBase(x, y)) return false;   // budova stojí na rovině
   }
   return true;

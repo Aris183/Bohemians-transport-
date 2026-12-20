@@ -29,15 +29,15 @@ export function generateWorld(seed = Math.floor(Math.random() * 1e9), terrain = 
   state.lumbers = []; state.sawmills = []; state.depots = []; state.stations = []; state.trucks = []; state.regrow = []; state.pops = [];
   state.nextStationId = 1; state.nextTruckId = 1;
   // nová pole (mapa mohla mít předtím jinou velikost)
-  state.map = []; state.stock = []; state.bld = []; state.bw = []; state.road = []; state.bridge = []; state.org = []; state.hole = []; state.house = [];
+  state.map = []; state.stock = []; state.bld = []; state.bw = []; state.road = []; state.rail = []; state.bridge = []; state.org = []; state.hole = []; state.house = [];
   for (let y = 0; y < N; y++) {
-    state.map[y] = []; state.stock[y] = []; state.bld[y] = []; state.bw[y] = []; state.road[y] = []; state.bridge[y] = []; state.org[y] = []; state.hole[y] = []; state.house[y] = [];
+    state.map[y] = []; state.stock[y] = []; state.bld[y] = []; state.bw[y] = []; state.road[y] = []; state.rail[y] = []; state.bridge[y] = []; state.org[y] = []; state.hole[y] = []; state.house[y] = [];
     for (let x = 0; x < N; x++) {
       const w = noise(x / 7 + wx, y / 7 + wy), f = noise(x / 5 + fx, y / 5 + fy);
       const t = w < 0.3 ? T.WATER : (f > 0.58 ? T.FOREST : T.GRASS);
       state.map[y][x] = t;
       state.stock[y][x] = t === T.FOREST ? FOREST_STOCK : 0;
-      state.bld[y][x] = 0; state.bw[y][x] = 0; state.road[y][x] = 0; state.bridge[y][x] = 0; state.org[y][x] = null; state.hole[y][x] = 0; state.house[y][x] = 0;
+      state.bld[y][x] = 0; state.bw[y][x] = 0; state.road[y][x] = 0; state.rail[y][x] = 0; state.bridge[y][x] = 0; state.org[y][x] = null; state.hole[y][x] = 0; state.house[y][x] = 0;
     }
   }
   // výšky rohů: čím dál od vody (šum vody), tím výš; druhý, větší šum dělá kopce a roviny

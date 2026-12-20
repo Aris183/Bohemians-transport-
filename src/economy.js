@@ -8,7 +8,7 @@ export function syncPrices() { econ.factor = priceFactor(state.day, settings.inf
 // Aktuální výše provozních nákladů podle Nastavení.
 export const running = () => RUNNING[settings.costs] || RUNNING.medium;
 // Kolik polí silnice má hráč (do údržby se počítá i most). Silnice města (hodnota 2) se neplatí.
-export const roadTiles = () => { let n = 0; state.road.forEach(r => r.forEach(v => { n += v === 1 ? 1 : 0; })); state.bridge.forEach(r => r.forEach(v => { n += v ? 1 : 0; })); return n; };
+export const roadTiles = () => { let n = 0; state.road.forEach(r => r.forEach(v => { n += v === 1 ? 1 : 0; })); state.bridge.forEach(r => r.forEach(v => { n += v ? 1 : 0; })); state.rail.forEach(r => r.forEach(v => { n += v ? 1 : 0; })); return n; };
 // Měsíční náklad jednoho auta: pevná částka + ujetá pole za tento měsíc.
 export const truckMonthCost = k => priceOf(running().truck + (k.driven || 0) * running().perTile);
 export const roadMonthCost = () => priceOf(Math.round(roadTiles() / 10 * running().road));
