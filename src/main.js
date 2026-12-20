@@ -34,8 +34,8 @@ function enterGame() {
   centerCamera(window.innerWidth, window.innerHeight);
   syncUI(); hideMenu(); state.paused = false; state.redraw = true; tryFullscreen();
 }
-// opts = { size, terrain } z obrazovky Nová hra
-function startNew(opts) { setMapSize(opts.size); resetGame(); generateWorld(undefined, opts.terrain); enterGame(); }
+// opts = { size, terrain, towns } z obrazovky Nová hra
+function startNew(opts) { setMapSize(opts.size); resetGame(); generateWorld(undefined, opts.terrain, opts.towns); enterGame(); }
 function startLoad(slot) { const msg = loadGame(slot); if (msg) return msg; enterGame(); return null; }
 
 initMenu({ onNew: startNew, onLoad: startLoad });

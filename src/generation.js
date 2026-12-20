@@ -1,5 +1,6 @@
 // Vytvoření mapy (šum -> voda, les, tráva) a podniků. Každá mapa má své "semínko" (seed), podle něj se dá znovu vytvořit.
 import { N, T, FOREST_STOCK, TERRAINS } from './config.js';
+import { generateTowns } from './towns.js';
 import { state } from './state.js';
 import { generateIndustries } from './industries.js';
 import { smoothHeights } from './world.js';
@@ -20,22 +21,23 @@ function noise(x, y) {
 }
 
 // terrain = 'flat' (rovina), 'hills' (mírné kopce) nebo 'mountains' (hory), viz TERRAINS v config.js
-export function generateWorld(seed = Math.floor(Math.random() * 1e9), terrain = 'hills') {
+// towns = počet měst: 'none', 'few', 'mid' nebo 'many' (viz TOWN_COUNTS)
+export function generateWorld(seed = Math.floor(Math.random() * 1e9), terrain = 'hills', towns = 'mid') {
   state.seed = seed;
   const rng = makeRng(seed), wx = rng() * 1000, wy = rng() * 1000, fx = rng() * 1000, fy = rng() * 1000, hx = rng() * 1000, hy = rng() * 1000;
   const maxH = (TERRAINS[terrain] || TERRAINS.hills).max;
   state.lumbers = []; state.sawmills = []; state.depots = []; state.stations = []; state.trucks = []; state.regrow = []; state.pops = [];
   state.nextStationId = 1; state.nextTruckId = 1;
   // nová pole (mapa mohla mít předtím jinou velikost)
-  state.map = []; state.stock = []; state.bld = []; state.bw = []; state.road = []; state.bridge = []; state.org = []; state.hole = [];
+  state.map = []; state.stock = []; state.bld = []; state.bw = []; state.road = []; state.bridge = []; state.org = []; state.hole = []; state.house = [];
   for (let y = 0; y < N; y++) {
-    state.map[y] = []; state.stock[y] = []; state.bld[y] = []; state.bw[y] = []; state.road[y] = []; state.bridge[y] = []; state.org[y] = []; state.hole[y] = [];
+    state.map[y] = []; state.stock[y] = []; state.bld[y] = []; state.bw[y] = []; state.road[y] = []; state.bridge[y] = []; state.org[y] = []; state.hole[y] = []; state.house[y] = [];
     for (let x = 0; x < N; x++) {
       const w = noise(x / 7 + wx, y / 7 + wy), f = noise(x / 5 + fx, y / 5 + fy);
       const t = w < 0.3 ? T.WATER : (f > 0.58 ? T.FOREST : T.GRASS);
       state.map[y][x] = t;
       state.stock[y][x] = t === T.FOREST ? FOREST_STOCK : 0;
-      state.bld[y][x] = 0; state.bw[y][x] = 0; state.road[y][x] = 0; state.bridge[y][x] = 0; state.org[y][x] = null; state.hole[y][x] = 0;
+      state.bld[y][x] = 0; state.bw[y][x] = 0; state.road[y][x] = 0; state.bridge[y][x] = 0; state.org[y][x] = null; state.hole[y][x] = 0; state.house[y][x] = 0;
     }
   }
   // výšky rohů: čím dál od vody (šum vody), tím výš; druhý, větší šum dělá kopce a roviny
@@ -52,4 +54,5 @@ export function generateWorld(seed = Math.floor(Math.random() * 1e9), terrain = 
     if (state.map[y][x] === T.WATER) { state.hgt[y][x] = 0; state.hgt[y][x + 1] = 0; state.hgt[y + 1][x] = 0; state.hgt[y + 1][x + 1] = 0; }
   smoothHeights();
   generateIndustries(rng);
+  generateTowns(rng, towns);
 }

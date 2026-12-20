@@ -14,9 +14,9 @@ export const TERRA_MAX = 10;     // nejvyšší výška, kam jde terén nástroj
 export const T = { GRASS: 0, FOREST: 1, WATER: 2 };                                   // druhy terénu
 // Druhy budov. LOAD a UNLOAD = velká nákladní zastávka (nakládka / vykládka), PAX = velká osobní zastávka,
 // STOP = průjezdná zastávka na silnici (1 pole; nákladní nebo osobní, druh je u zastávky v state.stations).
-export const B = { LUMBER: 1, DEPOT: 2, LOAD: 3, UNLOAD: 4, SAWMILL: 5, PAX: 6, STOP: 7 };
+export const B = { LUMBER: 1, DEPOT: 2, LOAD: 3, UNLOAD: 4, SAWMILL: 5, PAX: 6, STOP: 7, HOUSE: 8 };
 // Velikost budov (strana čtverce v polích)
-export const SIZE = { [B.LUMBER]: 3, [B.SAWMILL]: 4, [B.DEPOT]: 2, [B.LOAD]: 2, [B.UNLOAD]: 2, [B.PAX]: 2, [B.STOP]: 1 };
+export const SIZE = { [B.LUMBER]: 3, [B.SAWMILL]: 4, [B.DEPOT]: 2, [B.LOAD]: 2, [B.UNLOAD]: 2, [B.PAX]: 2, [B.STOP]: 1, [B.HOUSE]: 1 };
 export const isStationBld = b => b === B.LOAD || b === B.UNLOAD || b === B.PAX || b === B.STOP;   // je to zastávka?
 export const isRoadBld = b => b === B.DEPOT || isStationBld(b);                                   // dá se tou budovou projet?
 
@@ -48,6 +48,19 @@ export const FOREST_STOCK = 20, REGROW_DAYS = 90, REGROW_STOCK = 12;
 export const LUMBER_RADIUS = 5;   // jak daleko od lesní těžby se těží dřevo
 export const NEAR = 3;            // jak daleko (v polích) od podniku smí stát jeho zastávka
 export const SPEEDS = [1, 2, 4, 0]; // rychlosti času (0 = pauza)
+
+// Města: počet na každých 64 × 64 polí podle volby v Nové hře
+export const TOWN_COUNTS = { none: { name: 'Žádná', n: 0 }, few: { name: 'Málo', n: 1 }, mid: { name: 'Středně', n: 2 }, many: { name: 'Hodně', n: 4 } };
+// Velikosti měst: r = poloměr (pole), dens = jak hustě stojí domy, w = jak často se tato velikost vylosuje
+export const TOWN_SIZES = [
+  { name: 'vesnice', r: 3, dens: 0.55, w: 0.4 },
+  { name: 'městys', r: 5, dens: 0.6, w: 0.3 },
+  { name: 'město', r: 7, dens: 0.7, w: 0.2 },
+  { name: 'velké město', r: 10, dens: 0.8, w: 0.1 },
+];
+// Domy: typ 1 chalupa, 2 domek, 3 patrový dům, 4 činžák, 5 kostel. Kolik v nich bydlí lidí (± 20 %).
+export const HOUSE_NAMES = ['', 'Chalupa', 'Domek', 'Patrový dům', 'Činžovní dům', 'Kostel'];
+export const HOUSE_POP = [0, 4, 10, 24, 60, 0];
 
 // Náhodně vygenerované podniky (lesní těžba + pila tvoří dvojici)
 export const IND_PAIRS = 1;       // kolik dvojic se vytvoří na každých 64 × 64 polí (větší mapa jich má víc)

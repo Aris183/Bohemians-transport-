@@ -4,7 +4,7 @@ import { N, setMapSize } from './config.js';
 import { state } from './state.js';
 
 export const SLOTS = 3;
-const VERSION = 9, KEY = 'bohemian-transport-save-';
+const VERSION = 10, KEY = 'bohemian-transport-save-';
 // Starší verze, které jde ještě nahrát: chybějící údaje se doplní výchozí hodnotou.
 // Každý krok převede o jednu verzi výš (3 -> 4 -> 5).
 // 3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné.
@@ -13,6 +13,7 @@ const VERSION = 9, KEY = 'bohemian-transport-save-';
 // 6 -> 7: auta mají stav, poruchy a servis; přibyla mapa výmolů.
 // 7 -> 8: přibyly výšky terénu (starší hry jsou rovina).
 // 8 -> 9: mapa může mít různou velikost (size); mřížky se ukládají zkráceně jako text (viz pack).
+// 9 -> 10: přibyla města (towns) a mřížka domů (house); starší hry jsou bez měst.
 const UPGRADE = {
   3: d => { d.redMonths = 0; },
   4: d => { (d.stations || []).forEach(s => { s.size = 2; s.axis = null; }); },
@@ -20,11 +21,12 @@ const UPGRADE = {
   6: d => { (d.trucks || []).forEach(k => Object.assign(k, { cond: 100, broken: 0, breaks: 0, service: false })); d.hole = d.map.map(r => r.map(() => 0)); },
   7: d => { d.hgt = []; for (let y = 0; y <= d.map.length; y++) d.hgt.push(new Array(d.map.length + 1).fill(0)); },
   8: d => { d.size = d.map.length; },   // mřížky zůstanou jako pole, unpack je nechá být
+  9: d => { d.towns = []; d.house = '0*' + d.size * d.size; },
 };
-const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'bridge', 'hole', 'hgt', 'lumbers', 'sawmills', 'depots', 'stations', 'trucks', 'regrow',
+const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'bridge', 'hole', 'hgt', 'house', 'towns', 'lumbers', 'sawmills', 'depots', 'stations', 'trucks', 'regrow',
   'seed', 'nextStationId', 'nextTruckId', 'money', 'loan', 'day', 'speedIndex', 'acc', 'redMonths', 'lastCosts'];
 
-const GRIDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'bridge', 'hole', 'hgt'];   // mřížky [y][x], ukládají se zkráceně
+const GRIDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'bridge', 'hole', 'hgt', 'house'];   // mřížky [y][x], ukládají se zkráceně
 
 // Zkrácený zápis mřížky: hodnoty po řádcích za sebou, opakování se zapíše jako „hodnota*počet“ (např. 0*50,2,2,0*7).
 // Mapa je hlavně tráva a nuly, takže je uložení mnohonásobně menší a vejde se i velká mapa.

@@ -5,9 +5,11 @@ export const state = {
   // mapa (pole [y][x]); bld = kód budovy, org = levý horní roh budovy, bw = dřevo v lesní těžbě
   map: [], stock: [], bld: [], org: [], bw: [], road: [], bridge: [],
   hole: [],   // výmoly na silnici (1 = výmol)
+  house: [],  // domy měst: číslo města * 8 + typ domu (0 = žádný dům)
   hgt: [],    // výšky ROHŮ polí, mřížka (N+1) × (N+1): roh [y][x] je horní roh pole (x, y)
   // objekty ve hře
   lumbers: [], sawmills: [], depots: [], stations: [], trucks: [], regrow: [], pops: [],
+  towns: [],   // města { id, name, x, y, r, kind, pop, houses }
   seed: 0, nextStationId: 1, nextTruckId: 1,
   // peníze a čas
   money: START_MONEY, loan: 0, day: 0, speedIndex: 0, acc: 0,
