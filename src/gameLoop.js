@@ -2,7 +2,8 @@
 import { SPEEDS } from './config.js';
 import { state } from './state.js';
 import { chargeInterest, chargeRunningCosts, checkBankruptcy } from './economy.js';
-import { checkTruckAges } from './trucks.js';
+import { checkTruckAges, dailyTrucks } from './trucks.js';
+import { monthlyHoles } from './buildings.js';
 import { dailyProduction } from './production.js';
 import { stepTruck } from './trucks.js';
 
@@ -14,6 +15,8 @@ function dayTick() {
   if (state.day % 30 === 0) { chargeInterest(); chargeRunningCosts(); checkBankruptcy(); }   // jednou za měsíc úrok, provoz a kontrola bankrotu
   if (state.day % 360 === 0) checkTruckAges();   // jednou za rok: upozornění na dosloužilá auta
   dailyProduction();
+  dailyTrucks();                                 // opotřebení a poruchy aut
+  if (state.day % 30 === 0) monthlyHoles();     // nové výmoly
   state.hudDirty = true;
 }
 

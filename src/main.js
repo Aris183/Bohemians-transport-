@@ -48,7 +48,8 @@ function handleTap(t) {
   const m = state.mode;
   if (m) say(startGhost(m, t));
   else if (state.bld[t.y][t.x]) openInfo(state.org[t.y][t.x]);   // klepnutí na budovu otevře panel s údaji
-  else { state.infoSel = null; say(describeTile(t)); }
+  else if (state.hole[t.y][t.x]) { openPanel('hole', t); say(describeTile(t)); }   // výmol: panel s opravou
+  else { state.infoSel = null; state.holeSel = null; say(describeTile(t)); }
   refreshButtons(); refreshPanels();
 }
 // Klepnutí na auto otevře panel s trasou.

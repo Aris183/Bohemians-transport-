@@ -1,6 +1,6 @@
 // Stavění, bourání a popis budov.
 // BUILDING_TYPES je připravená na budoucí výrobní řetězce: inputs = co budova spotřebuje, outputs = co vyrobí.
-import { B, T, COST, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, STATION_TYPES } from './config.js';
+import { B, T, COST, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, STATION_TYPES, HOLE_CHANCE, HOLE_REPAIR } from './config.js';
 import { state } from './state.js';
 import { inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable } from './world.js';
 import { forestNear } from './production.js';
@@ -151,7 +151,7 @@ function doDemolish(t, fromDrag, quiet) {
     clearBuilding(o.x, o.y);   // u průjezdné zastávky zůstane silnice
     if (kind === 'depot') state.depots = state.depots.filter(d => !(d.x === o.x && d.y === o.y));
     else state.stations = state.stations.filter(s => !(s.x === o.x && s.y === o.y));
-  } else if (kind === 'road') state.road[t.y][t.x] = 0;
+  } else if (kind === 'road') { state.road[t.y][t.x] = 0; state.hole[t.y][t.x] = 0; }
   else if (kind === 'bridge') state.bridge[t.y][t.x] = 0;
   else { state.map[t.y][t.x] = T.GRASS; state.stock[t.y][t.x] = 0; }   // zbouraný les už nenaroste
   state.trucks.forEach(k => { if (k.out) k.path = []; });   // jedoucí auta si najdou cestu znovu
@@ -160,10 +160,28 @@ function doDemolish(t, fromDrag, quiet) {
 }
 export const demolish = t => doDemolish(t, false).msg;
 
+// ---- výmoly na silnici ----
+// Jednou za měsíc: na náhodných polích silnice (ne pod zastávkou) vznikne výmol.
+export function monthlyHoles() {
+  let n = 0;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++)
+    if (state.road[y][x] && !state.bld[y][x] && !state.hole[y][x] && Math.random() < HOLE_CHANCE) { state.hole[y][x] = 1; n++; }
+  if (n) state.redraw = true;
+  return n;
+}
+// Oprava výmolu (klepnutí na výmol → Opravit).
+export function repairHole(t) {
+  if (!state.hole[t.y][t.x]) return 'Tady žádný výmol není.';
+  if (state.money < HOLE_REPAIR) return 'Oprava stojí ' + HOLE_REPAIR + ' Kč, nemáš dost peněz.';
+  spend(HOLE_REPAIR, t.x, t.y); state.hole[t.y][t.x] = 0; state.redraw = true;
+  return 'Výmol opraven (' + HOLE_REPAIR + ' Kč).';
+}
+
 // ---- informace o poli a o budově ----
 export function describeTile(t) {
   const b = state.bld[t.y][t.x];
   let s = b === B.STOP ? 'Průjezdná zastávka na silnici' : b ? 'Budova' : state.road[t.y][t.x] ? 'Silnice' : state.bridge[t.y][t.x] ? 'Most' : TERRAIN_NAMES[state.map[t.y][t.x]];
+  if (state.hole[t.y][t.x]) s += ' s <b>výmolem</b>';
   if (!b && state.map[t.y][t.x] === T.FOREST) s += ' – zbývá ' + state.stock[t.y][t.x] + ' dřeva (zbourání ' + DEMOLISH_COST.forest + ' Kč)';
   return '<b>' + s + '</b> – dlaždice ' + t.x + ', ' + t.y;
 }

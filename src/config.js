@@ -48,7 +48,18 @@ export const IND_SPACING = 8;     // nejmenší odstup mezi různými podniky
 
 export const TRUCK_SELL = 75;      // za prodané auto (z depa) se vrátí pevná částka (dnes polovina ceny)
 export const TRUCK_KMH = 40;       // nejvyšší rychlost nákladního auta (km/h), jen pro panel auta
-export const TRUCK_LIFE = 15;      // životnost auta v letech; starší auto je dosloužilé (poruchy přijdou v dalším kroku)
+export const TRUCK_LIFE = 15;      // životnost auta v letech; dosloužilé auto se rychleji opotřebuje a častěji porouchá
+// Stav auta (0–100 %), poruchy a servis
+export const WEAR_PER_DAY = 0.12;  // o kolik % se auto denně opotřebuje (dosloužilé OLD_FACTOR× víc)
+export const OLD_FACTOR = 2;       // kolikrát rychleji se opotřebuje a častěji porouchá dosloužilé auto
+export const BREAKDOWN_CHANCE = 0.04;   // denní šance na poruchu při stavu 0 % (při 50 % čtvrtina, při 100 % nula)
+export const BREAKDOWN_DAYS = 3;   // kolik dní porouchané auto stojí
+export const SERVICE_AT = 50;      // pod tímto stavem (%) zajede auto samo do svého depa do servisu
+export const SERVICE_COST = 20;    // cena servisu (oprava na 100 %)
+// Výmoly na silnicích
+export const HOLE_CHANCE = 0.004;  // měsíční šance, že se na poli silnice udělá výmol
+export const HOLE_DAMAGE = 8;      // o kolik % zhorší stav auta přejetí výmolu
+export const HOLE_REPAIR = 25;     // cena opravy výmolu
 
 // Provozní náklady (strhávají se jednou za měsíc). Výši volí hráč v Nastavení.
 // truck = Kč měsíčně za každé auto, perTile = Kč za každé ujeté pole, road = Kč měsíčně za 10 polí silnice

@@ -1,9 +1,9 @@
 // Horní lišta, tlačítka dole (hlavní nabídka a podnabídka Cesty), panel náhledu stavby, panely nahoře (budova, auto, banka, výběr mostu).
-import { COST, DEMOLISH_COST, START_YEAR, LOAN_MAX, TRUCK_SELL, TRUCK_CAP, TRUCK_LIFE, B, bridgeType } from './config.js';
+import { COST, DEMOLISH_COST, START_YEAR, LOAN_MAX, TRUCK_SELL, TRUCK_CAP, TRUCK_LIFE, SERVICE_AT, SERVICE_COST, HOLE_REPAIR, HOLE_DAMAGE, B, bridgeType } from './config.js';
 import { state } from './state.js';
 import { settings } from './settings.js';
-import { buyTruck, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, truckStatus, stationById, truckAge, truckKmh, isOld } from './trucks.js';
-import { moveGhost, confirmGhost, cancelGhost, buildingInfo, buildBridge, fields } from './buildings.js';
+import { buyTruck, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
+import { moveGhost, confirmGhost, cancelGhost, buildingInfo, buildBridge, fields, repairHole } from './buildings.js';
 import { borrow, repay, monthlyInterest, running, truckMonthCost, roadMonthCost } from './economy.js';
 import { cycleSpeed } from './gameLoop.js';
 
@@ -38,8 +38,8 @@ const MODE_HELP = {
 let menu = 'main';
 const SPEED_LABELS = ['▶ ×1', '▶▶ ×2', '▶▶▶ ×4', '⏸'];
 const btns = {};
-let confirmBtn, shownTruck = null, shownInfo = null, shownBridge = null, truckSig = '', depotSig = '';
-const sigOf = k => k.id + ':' + k.out + ':' + k.returning;
+let confirmBtn, shownTruck = null, shownInfo = null, shownBridge = null, shownHole = null, truckSig = '', depotSig = '';
+const sigOf = k => k.id + ':' + k.out + ':' + k.returning + ':' + !!k.service;
 
 // Datum z čísla dne (rok má 12 měsíců po 30 dnech).
 export function formatDate(day) {
@@ -72,6 +72,7 @@ export function openPanel(kind, o) {
   state.infoSel = kind === 'info' ? { x: o.x, y: o.y } : null;
   state.truckSel = kind === 'truck' ? o : null;
   state.bridgePlan = kind === 'bridge' ? o : null;
+  state.holeSel = kind === 'hole' ? { x: o.x, y: o.y } : null;
   if (kind !== 'loan') el('lp').style.display = 'none';
   state.redraw = true; refreshPanels();
 }
@@ -141,9 +142,22 @@ export function refreshPanels() {
   }
   const ik = state.infoSel ? state.infoSel.x + ',' + state.infoSel.y : null;
   if (ik !== shownInfo) { shownInfo = ik; if (ik) showInfo(); else el('bp').style.display = 'none'; }
+  const hk = state.holeSel ? state.holeSel.x + ',' + state.holeSel.y : null;
+  if (hk !== shownHole) { shownHole = hk; if (hk) showHole(); else el('hp').style.display = 'none'; }
   if (state.bridgePlan !== shownBridge) { shownBridge = state.bridgePlan; if (shownBridge) showBridge(); else el('brp').style.display = 'none'; }
 }
 
+// Panel výmolu: oprava za peníze.
+function showHole() {
+  const p = el('hp'), t = state.holeSel;
+  p.replaceChildren();
+  p.appendChild(h('div', '🕳️ <b>Výmol na silnici</b><br><small>Každé auto, které přes něj přejede, se poškodí o ' + HOLE_DAMAGE + ' %.</small>', 'full'));
+  const b = btn('Opravit (' + HOLE_REPAIR + ' Kč)', () => { say(repairHole(t)); openPanel(null); refreshHud(); }, 'ok');
+  b.disabled = state.money < HOLE_REPAIR;
+  p.appendChild(b);
+  p.appendChild(btn('Zavřít', () => openPanel(null)));
+  p.style.display = 'flex';
+}
 // Výběr typu mostu po natažení přes vodu: každý typ s cenou; příliš dlouhý nebo drahý nejde vybrat.
 function showBridge() {
   const p = el('brp'), bp = state.bridgePlan;
@@ -171,14 +185,21 @@ export function syncUI() {
 }
 
 const years = n => n + (n === 1 ? ' rok' : n >= 2 && n <= 4 ? ' roky' : ' let');
+// Stav auta jako barevný proužek a procenta (zelená, žlutá, červená).
+function condBar(c) {
+  const col = c >= 70 ? '#7ddc6f' : c >= SERVICE_AT ? '#f0d35a' : '#ff8d8d', w = Math.round(c * 0.6);
+  return '<span style="display:inline-block;width:60px;height:8px;background:rgba(255,255,255,.15);border-radius:4px;vertical-align:middle">' +
+    '<span style="display:block;width:' + w + 'px;height:8px;background:' + col + ';border-radius:4px"></span></span> <b>' + Math.round(c) + ' %</b>';
+}
 // Údaje o autě: rychlost, náklad, stáří, ujeto, provoz a výdělek (obnovuje se každou chvíli).
 function truckDetails(k) {
-  const r = running(), age = truckAge(k);
+  const r = running(), age = truckAge(k), old = isOld(k);
   return [
-    '🚚 <b>' + truckKmh(k) + ' km/h</b> · náklad ' + (k.load || 0) + ' / ' + TRUCK_CAP + ' ks dřeva',
-    (isOld(k) ? '⚠️ <b class="neg">' : '') + 'Stáří: ' + years(age) + ' (životnost ' + years(TRUCK_LIFE) + ')' + (isOld(k) ? ' – dosloužilé</b>' : ''),
-    'Ujeto: ' + (k.odo || 0) + ' polí · provoz ' + r.truck + ' Kč/měsíc' + (r.perTile ? ' + ' + r.perTile + ' Kč za pole' : '') + ' (tento měsíc ' + truckMonthCost(k) + ' Kč)',
-    'Vydělalo celkem: <b>' + (k.earned || 0) + ' Kč</b> · provoz celkem ' + (k.costs || 0) + ' Kč',
+    '🚚 <b>' + truckKmh(k) + ' km/h</b> · náklad ' + (k.load || 0) + '/' + TRUCK_CAP + ' · stav ' + condBar(k.cond ?? 100),
+    (old ? '⚠️ <b class="neg">' : '') + 'Stáří ' + years(age) + ' z ' + TRUCK_LIFE + (old ? ' – dosloužilé</b>' : '') + ' · poruch ' + (k.breaks || 0) +
+      ' · <small>servis sám pod ' + SERVICE_AT + ' % (' + SERVICE_COST + ' Kč)</small>',
+    'Ujeto ' + (k.odo || 0) + ' polí · provoz ' + r.truck + ' Kč/měs.' + (r.perTile ? ' + ' + r.perTile + ' Kč/pole' : '') + ' (tento měsíc ' + truckMonthCost(k) + ' Kč)',
+    'Vydělalo <b>' + (k.earned || 0) + ' Kč</b> · provoz a servis celkem ' + (k.costs || 0) + ' Kč',
   ].join('<br>');
 }
 function showTruck(k) {
@@ -194,7 +215,10 @@ function showTruck(k) {
     tp.appendChild(row);
   });
   // vlaječka: zelená = jede podle trasy, červená = stojí v depu (jedoucí auto se pošle zpět)
-  if (k.out) tp.appendChild(btn(k.returning ? '🔴 Vrací se do depa' : '🔴 Poslat do depa', () => { say(recallTruck(k)); showTruck(k); }, 'wide'));
+  if (k.out) {
+    tp.appendChild(btn(k.returning ? '🔴 Vrací se do depa' : '🔴 Poslat do depa', () => { say(recallTruck(k)); showTruck(k); }, 'wide'));
+    if (!k.returning && !k.service && (k.cond ?? 100) < 100) tp.appendChild(btn('🔧 Do servisu (' + SERVICE_COST + ' Kč)', () => { say(sendToService(k)); showTruck(k); }, 'wide'));
+  }
   else {
     tp.appendChild(btn('🟢 Poslat na cestu', () => { say(dispatchTruck(k)); showTruck(k); }, 'wide ok'));
     tp.appendChild(btn('Prodat auto (+' + TRUCK_SELL + ' Kč)', () => { say(sellTruck(k)); state.truckSel = null; refreshHud(); refreshPanels(); }, 'wide'));
