@@ -1,25 +1,27 @@
 // Peníze: půjčky a úroky.
-import { LOAN_STEP, LOAN_MAX, INTEREST, BANKRUPT_MONTHS, RUNNING } from './config.js';
+import { LOAN, INTEREST, BANKRUPT_MONTHS, RUNNING, econ, priceFactor, priceOf } from './config.js';
 import { state } from './state.js';
 import { settings } from './settings.js';
 
+// Inflace: přepočítá cenovou hladinu podle dne hry a volby v Nastavení. Volá se každý měsíc, při nové hře, načtení a změně volby.
+export function syncPrices() { econ.factor = priceFactor(state.day, settings.inflation); }
 // Aktuální výše provozních nákladů podle Nastavení.
 export const running = () => RUNNING[settings.costs] || RUNNING.medium;
 // Kolik polí silnice má hráč (do údržby se počítá i most). Silnice města (hodnota 2) se neplatí.
 export const roadTiles = () => { let n = 0; state.road.forEach(r => r.forEach(v => { n += v === 1 ? 1 : 0; })); state.bridge.forEach(r => r.forEach(v => { n += v ? 1 : 0; })); return n; };
 // Měsíční náklad jednoho auta: pevná částka + ujetá pole za tento měsíc.
-export const truckMonthCost = k => running().truck + (k.driven || 0) * running().perTile;
-export const roadMonthCost = () => Math.round(roadTiles() / 10 * running().road);
+export const truckMonthCost = k => priceOf(running().truck + (k.driven || 0) * running().perTile);
+export const roadMonthCost = () => priceOf(Math.round(roadTiles() / 10 * running().road));
 
 // Vrací zprávu při neúspěchu, jinak null.
 export function borrow() {
-  if (state.loan + LOAN_STEP > LOAN_MAX) return 'Víc než ' + LOAN_MAX + ' Kč ti banka nepůjčí.';
-  state.loan += LOAN_STEP; state.money += LOAN_STEP; state.hudDirty = true;
+  if (state.loan + LOAN.step > LOAN.max) return 'Víc než ' + LOAN.max + ' Kč ti banka nepůjčí.';
+  state.loan += LOAN.step; state.money += LOAN.step; state.hudDirty = true;
   return null;
 }
 
 export function repay() {
-  const a = Math.min(LOAN_STEP, state.loan, state.money);
+  const a = Math.min(LOAN.step, state.loan, state.money);
   if (a <= 0) return;
   state.loan -= a; state.money -= a; state.hudDirty = true;
 }

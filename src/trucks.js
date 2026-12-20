@@ -1,7 +1,7 @@
 // Vozidla: nákladní auto (dřevo) a autobus (cestující). Obě žijí v state.trucks, autobus má type = 'bus'.
 // Nákup, trasa (odkud/kam) a chování. Vozidlo má vlastní stav (poloha, náklad, trasa, úkol).
-import { B, SIZE, COST, TRUCK_CAP, TRUCK_SPEED, WOOD_PRICE, PLANK_PRICE, NEAR, TRUCK_SELL, TRUCK_KMH, TRUCK_LIFE, bridgeType,
-  UPHILL_SPEED, BUS_CAP, BUS_SELL, BUS_DWELL, PAX_BASE, PAX_PER_TILE, PAX_MIN_FACTOR, PAX_ONTIME_SPEED, PAX_ONTIME_DAYS, WEAR_PER_DAY, OLD_FACTOR, BREAKDOWN_CHANCE, BREAKDOWN_DAYS, SERVICE_AT, SERVICE_COST, HOLE_DAMAGE } from './config.js';
+import { B, SIZE, COST, TRUCK_CAP, TRUCK_SPEED, RATE, FREIGHT_DIST, SELL_SHARE, NEAR, TRUCK_KMH, TRUCK_LIFE, bridgeType,
+  UPHILL_SPEED, BUS_CAP, BUS_DWELL, PAX_MIN_FACTOR, PAX_ONTIME_SPEED, PAX_ONTIME_DAYS, WEAR_PER_DAY, OLD_FACTOR, BREAKDOWN_CHANCE, BREAKDOWN_DAYS, SERVICE_AT, HOLE_DAMAGE } from './config.js';
 import { state } from './state.js';
 import { bfs } from './pathfinding.js';
 import { spend } from './buildings.js';
@@ -15,7 +15,7 @@ export const isBus = k => k.type === 'bus';
 export const isPlanks = k => !isBus(k) && k.cargo === 'planks';   // nákladní auto na prkna (z pily do města)
 export const vehName = k => (isBus(k) ? 'Autobus ' : 'Auto ') + k.id + (isPlanks(k) ? ' (prkna)' : '');
 export const capOf = k => isBus(k) ? BUS_CAP : TRUCK_CAP;
-export const sellPrice = k => isBus(k) ? BUS_SELL : TRUCK_SELL;
+export const sellPrice = k => Math.round((k.price || (isBus(k) ? 250 : 150)) * SELL_SHARE);   // polovina ceny, za kterou se koupilo
 // Město osobní zastávky (to, které má v dosahu nejvíc obyvatel), null = v dosahu nejsou domy.
 export const townOfStop = st => townById(catchment(st.x, st.y, st.size || 2).town);   // město, jehož domy jsou u zastávky
 export const stationTown = st => st.town !== undefined ? st.town : catchment(st.x, st.y, st.size || 2).town;
@@ -37,7 +37,7 @@ function buyVehicle(d, type, cargo = 'wood') {
   spend(price, d.x, d.y);
   const k = { id: state.nextTruckId++, type, cargo: type === 'bus' ? null : cargo, x: d.x, y: d.y, path: [], task: 'toLoad', load: 0, wait: 0, from: null, to: null, face: 0,
     out: false, returning: false, home: { x: d.x, y: d.y },
-    built: state.day, v: 0, odo: 0, driven: 0, earned: 0, costs: 0,   // den nákupu, rychlost, ujeto celkem / tento měsíc, výdělek a náklady celkem
+    built: state.day, price, v: 0, odo: 0, driven: 0, earned: 0, costs: 0,   // den nákupu, rychlost, ujeto celkem / tento měsíc, výdělek a náklady celkem
     cond: 100, broken: 0, breaks: 0, service: false };                 // stav (%), kroků do konce poruchy, počet poruch, jede do servisu
   resolveOrders(k); state.trucks.push(k);
   return (bus ? 'Autobus <b>' + k.id + '</b> koupen' : 'Auto <b>' + k.id + (isPlanks(k) ? ' (prkna)' : '') + '</b> koupeno') + ' a stojí v depu. Nastav mu trasu a pošli ho na cestu zelenou vlaječkou.';
@@ -69,12 +69,12 @@ export function recallTruck(k) {
 export function sendToService(k) {
   if (!k.out || k.returning) return '';
   k.service = true; k.path = k.path.slice(0, 1); k.wait = 0; k.noRoute = false; state.hudDirty = true;
-  return vehName(k) + ' jede do servisu (' + SERVICE_COST + ' Kč).';
+  return vehName(k) + ' jede do servisu (' + COST.service + ' Kč).';
 }
 // Servis v depu: oprava na 100 %.
 function repairTruck(k) {
   if ((k.cond ?? 100) >= 100) return;
-  spend(SERVICE_COST, k.home.x, k.home.y); k.costs = (k.costs || 0) + SERVICE_COST; k.cond = 100; state.hudDirty = true;
+  spend(COST.service, k.home.x, k.home.y); k.costs = (k.costs || 0) + COST.service; k.cond = 100; state.hudDirty = true;
 }
 const pop = (k, text, color) => state.pops.push({ x: k.x, y: k.y, t: 0, text, color });
 // Jednou za den: opotřebení a náhodné poruchy jedoucích aut. Dosloužilé auto se opotřebí i porouchá OLD_FACTOR× víc.
@@ -167,16 +167,18 @@ function loadAt(k, st) {
     state.bw[best.y][best.x] -= n; k.load = n; k.task = 'toUnload'; state.hudDirty = true;
   }
 }
+// Koeficient výdělku podle vzdálenosti mezi nakládací a vykládací zastávkou (viz FREIGHT_DIST).
+const freightFactor = (k, st) => { const a = stationById(k.from); return FREIGHT_DIST(a ? stDist(a, st) : 30); };
 // Vyloží dřevo v pile, připíše peníze a ukáže zelenou částku.
 function unload(k, st) {
   if (isPlanks(k)) {   // prkna do města: zaplatí se a město (jeho růst) je dostane
-    const town = townOfStop(st), gain = town ? k.load * PLANK_PRICE : 0;
+    const town = townOfStop(st), gain = town ? Math.round(k.load * RATE.plank * freightFactor(k, st)) : 0;
     if (town) noteTown(town.id, 'planks', k.load);
     if (gain) state.pops.push({ x: k.x, y: k.y, t: 0, text: '+' + gain + ' Kč' });
     state.money += gain; k.earned = (k.earned || 0) + gain; k.load = 0; k.task = 'toLoad'; state.hudDirty = true;
     return;
   }
-  const gain = k.load * WOOD_PRICE;
+  const gain = Math.round(k.load * RATE.wood * freightFactor(k, st));
   if (gain) state.pops.push({ x: k.x, y: k.y, t: 0, text: '+' + gain + ' Kč' });
   state.money += gain; k.earned = (k.earned || 0) + gain;
   const saw = state.sawmills.find(s => isNearOf(s, B.SAWMILL, st));
@@ -193,7 +195,7 @@ function busAtStop(k, st, other) {
       if (k.dest === stationTown(st)) {
         const dist = stDist(st, k.board || st), days = (k.trip || 0) / 20, ontime = PAX_ONTIME_DAYS + dist / PAX_ONTIME_SPEED;
         const f = Math.max(PAX_MIN_FACTOR, Math.min(1, ontime / Math.max(days, 0.01)));
-        const gain = Math.round(k.load * (PAX_BASE + PAX_PER_TILE * dist) * f);
+        const gain = Math.round(k.load * (RATE.paxBase + RATE.paxTile * dist) * f);
         if (gain) pop(k, '+' + gain + ' Kč', f < 1 ? '#f0d35a' : undefined);
         state.money += gain; k.earned = (k.earned || 0) + gain;
         k.lastTrip = { n: k.load, gain, days: Math.round(days * 10) / 10, pct: Math.round(f * 100) };

@@ -2,7 +2,8 @@
 import { state } from './state.js';
 import { settings, saveSettings, applySettings } from './settings.js';
 import { resize } from './renderer.js';
-import { RUNNING, TERRAINS, MAP_SIZES, DEFAULT_SIZE, TOWN_COUNTS } from './config.js';
+import { INFLATION, RUNNING, TERRAINS, MAP_SIZES, DEFAULT_SIZE, TOWN_COUNTS } from './config.js';
+import { syncPrices } from './economy.js';
 import { saveGame, slotInfo, SLOTS } from './saves.js';
 import { formatDate } from './interface.js';
 
@@ -71,6 +72,7 @@ function showSave(note) {
   items.push(['Zpět', back]);
   show('Uložit hru', items, note);
 }
+const INFL_NEXT = { off: 'low', low: 'mid', mid: 'high', high: 'off' };   // přepínání inflace
 const COSTS_NEXT = { low: 'medium', medium: 'high', high: 'low' };   // přepínání výše provozních nákladů
 const QUALITY_NAME = { low: 'nízká (nejrychlejší)', medium: 'střední', high: 'vysoká' }, QUALITY_NEXT = { low: 'medium', medium: 'high', high: 'low' };
 function showSettings() {
@@ -82,6 +84,7 @@ function showSettings() {
     ['Celá obrazovka: ' + (settings.fullscreen ? 'zapnuta' : 'vypnuta'), toggle('fullscreen')],
     ['Ukazatel FPS: ' + (settings.fps ? 'zapnut' : 'vypnut'), toggle('fps')],
     ['Provozní náklady: ' + (RUNNING[settings.costs] || RUNNING.medium).name, () => { settings.costs = COSTS_NEXT[settings.costs] || 'high'; saveSettings(); showSettings(); }],
+    ['Inflace cen: ' + (INFLATION[settings.inflation] || INFLATION.mid).name, () => { settings.inflation = INFL_NEXT[settings.inflation] || 'high'; saveSettings(); syncPrices(); showSettings(); }],
     ['Zpět', back],
   ], costsNote());
 }
@@ -89,5 +92,5 @@ function showSettings() {
 function costsNote() {
   const r = RUNNING[settings.costs] || RUNNING.medium;
   return 'Provozní náklady (měsíčně): auto ' + r.truck + ' Kč' + (r.perTile ? ' + ' + r.perTile + ' Kč za ujeté pole' : '') +
-    ', silnice ' + (r.road ? r.road + ' Kč za 10 polí' : 'zdarma') + '.';
+    ', silnice ' + (r.road ? r.road + ' Kč za 10 polí' : 'zdarma') + '. Ceny provozu platí pro rok 1900; inflace zvedá ceny, provoz i výdělky o ' + Math.round((INFLATION[settings.inflation] || INFLATION.mid).rate * 100) + ' % ročně.';
 }

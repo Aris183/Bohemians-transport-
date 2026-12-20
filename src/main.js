@@ -10,6 +10,7 @@ import { update } from './gameLoop.js';
 import { settings, loadSettings, applySettings } from './settings.js';
 import { initMenu, showPause, hideMenu, showBankrupt } from './menu.js';
 import { loadGame } from './saves.js';
+import { syncPrices } from './economy.js';
 import { setMapSize } from './config.js';
 import { raiseCorner, commitLevel, corners } from './terraform.js';
 
@@ -31,7 +32,7 @@ function tryFullscreen() {
   } catch (e) { /* nevadí, hra běží i bez toho */ }
 }
 function enterGame() {
-  centerCamera(window.innerWidth, window.innerHeight);
+  syncPrices(); centerCamera(window.innerWidth, window.innerHeight);
   syncUI(); hideMenu(); state.paused = false; state.redraw = true; tryFullscreen();
 }
 // opts = { size, terrain, towns } z obrazovky Nová hra

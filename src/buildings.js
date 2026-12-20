@@ -1,6 +1,6 @@
 // Stavění, bourání a popis budov.
 // BUILDING_TYPES je připravená na budoucí výrobní řetězce: inputs = co budova spotřebuje, outputs = co vyrobí.
-import { B, T, COST, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, STATION_TYPES, HOLE_CHANCE, HOLE_REPAIR, HOUSE_NAMES, TOWN_SIZES, PLANK_PRICE } from './config.js';
+import { B, T, COST, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, STATION_TYPES, HOLE_CHANCE, HOUSE_NAMES, TOWN_SIZES, RATE } from './config.js';
 import { state } from './state.js';
 import { inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, isFlat, slopeAxis, roadSlopeOk } from './world.js';
 import { forestNear } from './production.js';
@@ -195,9 +195,9 @@ export function monthlyHoles() {
 // Oprava výmolu (klepnutí na výmol → Opravit).
 export function repairHole(t) {
   if (!state.hole[t.y][t.x]) return 'Tady žádný výmol není.';
-  if (state.money < HOLE_REPAIR) return 'Oprava stojí ' + HOLE_REPAIR + ' Kč, nemáš dost peněz.';
-  spend(HOLE_REPAIR, t.x, t.y); state.hole[t.y][t.x] = 0; state.redraw = true;
-  return 'Výmol opraven (' + HOLE_REPAIR + ' Kč).';
+  if (state.money < COST.holeRepair) return 'Oprava stojí ' + COST.holeRepair + ' Kč, nemáš dost peněz.';
+  spend(COST.holeRepair, t.x, t.y); state.hole[t.y][t.x] = 0; state.redraw = true;
+  return 'Výmol opraven (' + COST.holeRepair + ' Kč).';
 }
 
 // ---- informace o poli a o budově ----
@@ -263,7 +263,7 @@ export function buildingInfo(o) {
     const p = state.sawmills.find(s => rectDist(st.x, st.y, sz, s.x, s.y, 4) <= 3), c = catchment(st.x, st.y, sz), t = townById(c.town);
     lines.push('<b>Role:</b> ' + [p ? 'vykládka dřeva, nakládka prken' : '', t ? 'vykládka prken pro město' : ''].filter(Boolean).join('; '), '<b>Aut s touto zastávkou v trase:</b> ' + using);
     if (p) lines.push('<b>Pila poblíž:</b> dodáno ' + p.n + ' ks, <b>prken k nabrání ' + p.planks + ' ks</b>');
-    if (t) lines.push('<b>Město:</b> ' + t.name + ' (prkna mu zrychlí růst, platí se ' + PLANK_PRICE + ' Kč za kus)');
+    if (t) lines.push('<b>Město:</b> ' + t.name + ' (prkna mu zrychlí růst, základ ' + RATE.plank + ' Kč za kus, víc za delší trasu)');
   }
   return { title: st.name, lines };
 }

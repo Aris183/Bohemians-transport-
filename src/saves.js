@@ -4,7 +4,7 @@ import { N, setMapSize } from './config.js';
 import { state } from './state.js';
 
 export const SLOTS = 3;
-const VERSION = 14, KEY = 'bohemian-transport-save-';
+const VERSION = 15, KEY = 'bohemian-transport-save-';
 // Starší verze, které jde ještě nahrát: chybějící údaje se doplní výchozí hodnotou.
 // Každý krok převede o jednu verzi výš (3 -> 4 -> 5).
 // 3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné.
@@ -14,8 +14,10 @@ const VERSION = 14, KEY = 'bohemian-transport-save-';
 // 7 -> 8: přibyly výšky terénu (starší hry jsou rovina).
 // 8 -> 9: mapa může mít různou velikost (size); mřížky se ukládají zkráceně jako text (viz pack).
 // 9 -> 10: přibyla města (towns) a mřížka domů (house); starší hry jsou bez měst.
+// 14 -> 15: vozidla mají price (cena nákupu); ceny a inflace viz config.js.
 // 10 -> 11: osobní zastávky mají čekající cestující (pax = { město: počet }), zatím prázdné.
 const UPGRADE = {
+  14: d => { (d.trucks || []).forEach(k => { k.price = k.type === 'bus' ? 250 : 150; }); },   // vozidla si pamatují cenu nákupu (prodej = polovina)
   3: d => { d.redMonths = 0; },
   4: d => { (d.stations || []).forEach(s => { s.size = 2; s.axis = null; }); },
   5: d => { (d.trucks || []).forEach(k => Object.assign(k, { built: d.day, v: 0, odo: 0, driven: 0, earned: 0, costs: 0 })); d.lastCosts = null; },
