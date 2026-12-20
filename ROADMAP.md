@@ -2,7 +2,7 @@
 
 Tento soubor říká, **v jaké fázi hra je**. Aktualizuje se po každé větší změně.
 
-Poslední kontrola: prosinec 2026, projití celého kódu (`index.html`, `main.css`, `src/`).
+Poslední aktualizace: prosinec 2026 (zrychlení kreslení pro telefony, ukazatel FPS).
 
 ---
 
@@ -45,6 +45,11 @@ Poslední kontrola: prosinec 2026, projití celého kódu (`index.html`, `main.c
 - Popisky: sklad dřeva u lesní těžby, prkna u pily, čísla zastávek (Z1, Z2…), plovoucí částky (+/− Kč).
 - Tři úrovně kvality. Při oddálení se kreslí jednodušeji. Na pomalém zařízení se snímky přeskakují.
 
+### Výkon (technické zázemí)
+- **Mezipaměť kreslení:** podklad mapy a stromy se kreslí jednou do skrytých obrázků a pak se jen kopírují. Každý snímek se kreslí jen vlnící se voda, auta, budovy, stromy před nimi a popisky. Popis je v README, část „Jak funguje kreslení“.
+- **Ukazatel FPS** v Nastavení (snímky za vteřinu a ms na snímek) pro kontrolu na skutečném telefonu.
+- Měření v prohlížeči s procesorem zpomaleným 4× (zhruba běžný telefon), posouvání mapy, střední kvalita: **9 → 30 FPS** při výchozím přiblížení, **13 → 22 FPS** při úplném oddálení, vysoká kvalita **8 → 13 FPS**. Čas JavaScriptu na snímek klesl z ~19 ms na ~2 ms. Na skutečném telefonu zatím neověřeno.
+
 ---
 
 ## 2. Rozpracováno a známé chyby
@@ -65,9 +70,11 @@ Seřazeno od nejdůležitějších. Zatím nic z toho není opravené.
    - `buildings.js`: „Silnici lze stavět jen na volnou trávu (10 Kč)“, „(50 Kč za pole)“, „nejdál 3 dlaždice“, „1 ks za den“ u těžby a pily (místo `PLANK_RATE`), v `buildingInfo` pevné `<= 3` místo `NEAR`;
    - `config.js`: komentář u `TRUCK_SELL` říká „polovina ceny“, ale je to pevné číslo 75. Při změně ceny auta se nepřepočítá.
 4. **Sklad lesní těžby nemá limit.** Dřevo se hromadí bez omezení. Jedno auto odveze méně, než se vytěží (v testu za ~3 roky 381 ks odvezeno, 800 ks zůstalo ve skladu). Není to chyba programu, ale nevyvážená hratelnost.
-5. **Auta jezdí skrz sebe.** Nemají kolize ani fronty na zastávce. U prototypu je to záměr, jen zatím chybí.
-6. **Uložená hra nepamatuje kameru.** Po nahrání se mapa vycentruje.
-7. **Zbytky v repozitáři:** `src/Ttt.txt` (prázdný soubor) a tři kopie starého prototypu `hra-prototyp.html`, `hra-prototyp (1).html`, `hra-prototyp (2).html`. Hra je nepoužívá. Doporučuji je smazat (zatím se nemazaly).
+5. **Voda vedle lesa a pod mosty se nevlní** (od zrychlení kreslení). Je uložená v mezipaměti, aby vlny nepřekreslovaly koruny stromů. Záměrné zjednodušení, na pohled drobnost.
+6. **Při oddálení nebo přiblížení** se mapa může na pár snímků ukázat lehce rozmazaně nebo ve zjednodušené podobě, než se mezipaměť dokreslí. Záměr, aby se hra při zoomu nezasekla.
+7. **Auta jezdí skrz sebe.** Nemají kolize ani fronty na zastávce. U prototypu je to záměr, jen zatím chybí.
+8. **Uložená hra nepamatuje kameru.** Po nahrání se mapa vycentruje.
+9. **Zbytky v repozitáři:** `src/Ttt.txt` (prázdný soubor) a tři kopie starého prototypu `hra-prototyp.html`, `hra-prototyp (1).html`, `hra-prototyp (2).html`. Hra je nepoužívá. Doporučuji je smazat (zatím se nemazaly).
 
 ---
 
@@ -95,4 +102,6 @@ Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
 
 ### Grafika z obrázků
 - Dnes je vše kreslené kódem v `renderer.js`. Plán: volitelně kreslit dlaždice a budovy z obrázků (sprity).
+- Mezipaměť už pracuje s hotovými obrázky (obdélníky mapy, obrázky stromů), takže obrázky ze souborů do ní půjdou zapojit.
+- Až to bude potřeba (velké mapy, hodně vozidel), zvážit kreslení přes grafickou kartu (PixiJS nebo Phaser). Rozhodnout podle měření ukazatelem FPS na telefonu.
 - Hodí se ponechat kreslení kódem jako zálohu, když se obrázky nenačtou.

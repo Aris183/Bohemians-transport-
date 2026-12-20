@@ -68,10 +68,21 @@ function handlePreview(plan, mode) {
 }
 // Kreslení: žádost o překreslení se sloučí na jedno kreslení na snímek obrazovky (tah prstem posílá víc událostí než snímků).
 let queued = false, skip = 0;
+// Ukazatel FPS (zapíná se v Nastavení): kolik snímků za vteřinu se nakreslilo a kolik ms průměrně trvalo jedno kreslení.
+let fpsFrames = 0, fpsMs = 0, fpsStart = performance.now();
+function countFrame(cost) {
+  fpsFrames++; fpsMs += cost;
+  const t = performance.now();
+  if (t - fpsStart < 1000) return;
+  if (settings.fps) document.getElementById('fps').textContent = Math.round(fpsFrames * 1000 / (t - fpsStart)) + ' FPS · ' + (fpsMs / fpsFrames).toFixed(1) + ' ms';
+  fpsFrames = 0; fpsMs = 0; fpsStart = t;
+}
 function doDraw() {
   queued = false; state.redraw = false;
-  const t0 = performance.now(); draw();
+  const t0 = performance.now(); const more = draw();
   const cost = performance.now() - t0; skip = cost > 40 ? 2 : cost > 25 ? 1 : 0;
+  countFrame(cost);
+  if (more) requestDraw();   // mezipaměť se po změně přiblížení ještě dokresluje
 }
 function requestDraw() { if (!queued) { queued = true; requestAnimationFrame(doDraw); } }
 initControls(canvas, { onTap: handleTap, onTruck: handleTruck, onLine: handleLine, onPreview: handlePreview, redraw: requestDraw });

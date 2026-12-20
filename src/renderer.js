@@ -1,4 +1,5 @@
 // Kreslení na canvas. Jen čte stav hry, nic nepočítá. Vše je kreslené kódem (žádné obrázky).
+// Kvůli rychlosti na telefonu se nepohyblivé věci kreslí jednou do mezipaměti (viz část "mezipaměť").
 import { N, TW, TH, T, B, SIZE } from './config.js';
 import { state } from './state.js';
 import { cam } from './camera.js';
@@ -22,7 +23,8 @@ export function initRenderer(c) { canvas = c; ctx = c.getContext('2d'); resize()
 // Přepočítá rozlišení plátna (volá se i po změně kvality v Nastavení).
 export function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, Q().dpr);
-  canvas.width = Math.round(canvas.clientWidth * dpr); canvas.height = Math.round(canvas.clientHeight * dpr); draw();
+  canvas.width = Math.round(canvas.clientWidth * dpr); canvas.height = Math.round(canvas.clientHeight * dpr);
+  clearCache(); draw();
 }
 
 // ---------- pomocné kreslení ----------
@@ -75,8 +77,8 @@ function edge(sx, sy, k) {
   return [[Tt, L], [Tt, R], [R, Bm], [L, Bm]][k];
 }
 
-function tree(cx, by, kind) {
-  ellipse(cx, by, 5, 1.8, 'rgba(0,0,0,.22)');                 // stín
+function tree(cx, by, kind, noShadow) {
+  if (!noShadow) ellipse(cx, by, 5, 1.8, 'rgba(0,0,0,.22)');  // stín
   ctx.fillStyle = '#5a3b22'; ctx.fillRect(cx - 1, by - 4, 2, 4);
   if (kind === 0) {   // smrk
     poly([[cx, by - 17], [cx + 5.5, by - 7], [cx - 5.5, by - 7]], '#2b6a38');
@@ -89,12 +91,20 @@ function tree(cx, by, kind) {
 }
 const TREE_SPOTS = [[2, -4], [-7, -1], [7, 0], [-1, 4]];
 
-function groundTile(x, y, sx, sy, lod) {
+// Vlní se tahle voda? Ne pod mostem a ne vedle lesa (stromy z mezipaměti by animace vody překryla).
+function animWater(x, y) {
+  if (!isWater(x, y) || state.bridge[y][x]) return false;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inM(x + dx, y + dy) && state.map[y + dy][x + dx] === T.FOREST) return false;
+  return true;
+}
+// baked = kreslí se do mezipaměti (bez času): vlnící se voda jen v základní barvě, vlnky a její břehy přidá každý snímek waterLayer
+function groundTile(x, y, sx, sy, lod, baked) {
   const t = state.map[y][x], h = hash(x, y), b = state.bld[y][x];
+  if (t === T.WATER && baked && animWater(x, y)) { diamond(sx, sy, shade('#3a86c2', 0.88)); return; }
   if (t === T.WATER) {
-    const wv = Math.sin(now * 1.4 + x * 0.9 + y * 0.6) * 0.5 + 0.5;
+    const wv = Math.sin((baked ? 0 : now) * 1.4 + x * 0.9 + y * 0.6) * 0.5 + 0.5;
     diamond(sx, sy, shade('#3a86c2', 0.88 + 0.2 * wv));
-    if (!lod && h > 0.5) {   // třpyt
+    if (!lod && !baked && h > 0.5) {   // třpyt
       const ph = (now * 0.5 + h * 7) % 1, a = Math.sin(ph * 3.14);
       line([sx - 5 + ph * 8, sy + HH - 2 + h * 3], [sx - 1 + ph * 8, sy + HH - 2 + h * 3], 'rgba(255,255,255,' + (0.5 * a).toFixed(2) + ')', 1);
     }
@@ -116,7 +126,8 @@ function groundTile(x, y, sx, sy, lod) {
     if (h > 0.45) { ctx.fillStyle = '#58933f'; const gx = sx + (h2 - 0.5) * 16, gy = sy + HH + (h3 - 0.5) * 7; ctx.fillRect(gx, gy, 1, 2); ctx.fillRect(gx + 2, gy + 1, 1, 2); }
     if (h3 > 0.92) circle(sx + (h2 - 0.5) * 14, sy + HH + (h - 0.5) * 6, 1.1, h2 > 0.5 ? '#f3e86a' : '#f4f4f0');
   }
-  NB.forEach(([dx, dy], k) => { if (isWater(x + dx, y + dy)) { const e = edge(sx, sy, k); line(e[0], e[1], '#d6c68f', 2.4); } });   // písčitý břeh
+  // písčitý břeh (v mezipaměti jen k vodě, která se nevlní; břehy vlnící se vody kreslí waterLayer)
+  NB.forEach(([dx, dy], k) => { if (isWater(x + dx, y + dy) && (!baked || !animWater(x + dx, y + dy))) { const e = edge(sx, sy, k); line(e[0], e[1], '#d6c68f', 2.4); } });
 }
 
 // Cesta a most: ramena od středu pole ke spojeným sousedům.
@@ -217,6 +228,162 @@ function truck(k) {
   if (state.truckSel === k) { ctx.beginPath(); ctx.ellipse(sp[0], sp[1] - 3, 17, 9, 0, 0, 6.2832); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 1.5; ctx.stroke(); }
 }
 
+// ---------- mezipaměť (cache): co se nehýbe, nakreslí se jednou ----------
+// Podklad mapy (terén, silnice, mosty a stromy) je rozdělený na obdélníky RW × RH (v pixelech mapy, zarovnané s obrazovkou).
+// Každý obdélník se nakreslí jednou do skrytého plátna a pak se každý snímek jen zkopíruje. Překreslí se, když se v něm
+// (nebo hned vedle) něco změní, což se pozná podle "otisku" polí, nebo když se hodně změní přiblížení. Simulace o tom nic neví.
+const RW = 256, RH = 128, M = 2;  // velikost obdélníku; M = malý přesah, aby mezi obdélníky nebyly vidět švy
+const S_MAX = 4 * Math.SQRT2;    // při větším zvětšení se kreslí přímo postaru (je vidět málo polí)
+const MAX_PIXELS = 8e6;          // kolik bodů smí mezipaměť zabrat (asi 32 MB); nejdéle nepoužité obdélníky se zahodí
+const REBUILD_MS = 8;            // kolik ms za snímek smí trvat překreslování obdélníků po změně přiblížení
+const chunks = new Map(), treeSprites = new Map();
+let usedPixels = 0, frameNo = 0, treeScale = 0, vignette = null, pending = false;   // pending = některé obdélníky jsou ještě ze starého přiblížení
+
+function clearCache() {
+  chunks.forEach(c => { if (c.cv) c.cv.width = 0; });
+  chunks.clear(); treeSprites.clear(); usedPixels = 0; vignette = null;
+}
+// Měřítko, ve kterém se kreslí do mezipaměti: zvětšení zaokrouhlené nahoru na stupně po √2 (0 = kreslit přímo).
+function cacheScale(s) { return s > S_MAX ? 0 : Math.pow(2, Math.ceil(Math.log2(s) * 2 - 1e-9) / 2); }
+
+// Projde pole, která mohou zasahovat do obdélníku (ix, iy), v pořadí zezadu dopředu. extra = kolik polí navíc kolem.
+function rectTiles(ix, iy, extra, fn) {
+  const rx = ix * RW, ry = iy * RH, pad = M + 20;   // 20 px: stromy, čáry a stíny mostů přečnívají přes okraj pole
+  const v0 = Math.floor((ry - pad - TH) / HH) - extra, v1 = Math.ceil((ry + RH + pad) / HH) + extra;
+  const u0 = Math.floor((rx - pad) / HW) - 1 - extra, u1 = Math.ceil((rx + RW + pad) / HW) + 1 + extra;
+  for (let v = Math.max(0, v0); v <= Math.min(2 * N - 2, v1); v++) for (let u = u0; u <= u1; u++) {
+    if ((u + v) & 1) continue;   // u = x - y a v = x + y mají vždy stejnou paritu
+    const x = (u + v) / 2, y = (v - u) / 2;
+    if (inM(x, y)) fn(x, y);
+  }
+}
+// Otisk obdélníku: číslo spočítané z terénu, silnic, mostů, budov a počtu stromů jeho polí i polí kolem.
+// Když podklad začne záviset na dalším údaji ze state, musí se přidat i sem.
+function chunkSig(ix, iy) {
+  let h = 0;
+  rectTiles(ix, iy, 2, (x, y) => { h = (Math.imul(h, 31) + (state.map[y][x] | state.road[y][x] << 2 | state.bridge[y][x] << 3 | state.bld[y][x] << 4 | Math.min(4, Math.ceil(state.stock[y][x] / 5)) << 7)) | 0; });
+  return h;
+}
+function renderChunk(c, S, lod, q) {
+  const W = Math.ceil((RW + 2 * M) * S), H = Math.ceil((RH + 2 * M) * S);
+  if (!c.cv) { c.cv = document.createElement('canvas'); c.cv.width = 0; }
+  usedPixels -= c.cv.width * c.cv.height; c.cv.width = W; c.cv.height = H; usedPixels += W * H;   // nastavení velikosti plátno i vymaže
+  const g = c.cv.getContext('2d'); g.setTransform(S, 0, 0, S, -(c.ix * RW - M) * S, -(c.iy * RH - M) * S);
+  const main = ctx; ctx = g;   // kreslicí funkce kreslí do ctx, proto ho na chvíli vyměníme
+  rectTiles(c.ix, c.iy, 0, (x, y) => {
+    const sx = (x - y) * HW, sy = (x + y) * HH;
+    groundTile(x, y, sx, sy, lod, true);
+    if (state.road[y][x]) roadLayer(x, y, sx, sy, false);
+    if (state.bridge[y][x]) roadLayer(x, y, sx, sy, true);
+  });
+  rectTiles(c.ix, c.iy, 0, (x, y) => {   // stromy až nad celým podkladem
+    if (state.map[y][x] === T.FOREST && !state.bld[y][x]) forestPaint(x, y, lod, q).paint((x - y) * HW, (x + y) * HH + HH);
+  });
+  ctx = main; c.S = S; c.lod = lod;
+}
+// Nakreslí podklad viditelné části mapy z mezipaměti (chybějící a změněné obdélníky hned, po změně přiblížení postupně).
+function drawGround(S, lod, q) {
+  frameNo++; pending = false;
+  const z = cam.z, t0 = performance.now();
+  const wx0 = Math.max(-cam.x / z, -N * HW), wx1 = Math.min((vw - cam.x) / z, N * HW);   // viditelná část mapy (v pixelech mapy)
+  const wy0 = Math.max(-cam.y / z, -24), wy1 = Math.min((vh - cam.y) / z, N * TH + 24);   // 24 px: stromy a stíny u okraje mapy
+  for (let iy = Math.floor(wy0 / RH); iy <= Math.floor(wy1 / RH); iy++) for (let ix = Math.floor(wx0 / RW); ix <= Math.floor(wx1 / RW); ix++) {
+    const k = iy * 100 + ix + 50;
+    let c = chunks.get(k);
+    if (!c) { c = { ix, iy }; chunks.set(k, c); }
+    const sig = chunkSig(ix, iy);
+    if (!c.cv || !c.cv.width || c.sig !== sig || ((c.S !== S || c.lod !== lod) && performance.now() - t0 < REBUILD_MS)) { renderChunk(c, S, lod, q); c.sig = sig; }
+    else if (c.S !== S || c.lod !== lod) pending = true;
+    c.used = frameNo;
+    ctx.drawImage(c.cv, ix * RW - M, iy * RH - M, c.cv.width / c.S, c.cv.height / c.S);
+  }
+  if (usedPixels > MAX_PIXELS) {   // málo paměti: zahodit nejdéle nepoužité obdélníky
+    const old = [...chunks.values()].filter(c => c.cv && c.cv.width && c.used !== frameNo).sort((a, b) => a.used - b.used);
+    for (const c of old) { if (usedPixels <= MAX_PIXELS) break; usedPixels -= c.cv.width * c.cv.height; c.cv.width = 0; }
+  }
+}
+
+// Voda nad mezipamětí: vlnění, třpyt a břehy. Pole se sdruží podle jasu do několika skupin a každá se nakreslí najednou.
+const WL = 6;   // počet stupňů jasu vlnění
+function waterLayer(vis, lod) {
+  const tint = [], spark = [], white = [], sand = new Path2D();
+  for (let i = 0; i < WL; i++) { tint.push(new Path2D()); spark.push(new Path2D()); white.push(new Path2D()); }
+  const seg = (p, e) => { p.moveTo(e[0][0], e[0][1]); p.lineTo(e[1][0], e[1][1]); };
+  for (let i = 0; i < vis.length; i += 2) {
+    const x = vis[i], y = vis[i + 1];
+    if (!animWater(x, y)) continue;   // ostatní voda je celá v mezipaměti
+    const sx = (x - y) * HW, sy = (x + y) * HH;
+    const wv = Math.sin(now * 1.4 + x * 0.9 + y * 0.6) * 0.5 + 0.5, lv = Math.round(wv * (WL - 1));
+    const p = tint[lv]; p.moveTo(sx, sy); p.lineTo(sx + HW, sy + HH); p.lineTo(sx, sy + TH); p.lineTo(sx - HW, sy + HH); p.closePath();
+    const h = hash(x, y);
+    if (!lod && h > 0.5) {   // třpyt
+      const ph = (now * 0.5 + h * 7) % 1, a = Math.sin(ph * 3.14), yy = sy + HH - 2 + h * 3;
+      const sp = spark[Math.min(WL - 1, Math.round(a * (WL - 1)))]; sp.moveTo(sx - 5 + ph * 8, yy); sp.lineTo(sx - 1 + ph * 8, yy);
+    }
+    NB.forEach(([dx, dy], k) => {
+      if (!inM(x + dx, y + dy) || isWater(x + dx, y + dy)) return;
+      const e = edge(sx, sy, k);
+      seg(sand, e);                     // písek
+      if (k < 2) seg(white[lv], e);     // bílá čára na zadních březích (přední zakryje písek)
+    });
+  }
+  const top = shade('#3a86c2', 1.08);
+  for (let i = 1; i < WL; i++) { ctx.globalAlpha = i / (WL - 1); ctx.fillStyle = top; ctx.fill(tint[i]); }
+  ctx.globalAlpha = 1; ctx.lineWidth = 1;
+  for (let i = 1; i < WL; i++) { ctx.strokeStyle = 'rgba(255,255,255,' + (0.5 * i / (WL - 1)).toFixed(2) + ')'; ctx.stroke(spark[i]); }
+  ctx.strokeStyle = '#d6c68f'; ctx.lineWidth = 2.4; ctx.stroke(sand);
+  ctx.lineWidth = 1.6;
+  for (let i = 0; i < WL; i++) { ctx.strokeStyle = 'rgba(255,255,255,' + (0.35 + 0.2 * i / (WL - 1)).toFixed(2) + ')'; ctx.stroke(white[i]); }
+}
+
+// Stromy na jednom poli lesa: klíč varianty a funkce, která je nakreslí (cx, cy = střed pole).
+function forestPaint(x, y, lod, q) {
+  if (lod) { const col = hash(x * 7, y * 3) < 0.55 ? '#2b6a38' : '#4a9338'; return { key: 'L' + col, paint: (cx, cy) => circle(cx, cy - 3, 6.5, col) }; }
+  const n = Math.max(1, Math.min(q.trees, Math.ceil(state.stock[y][x] / 5))), kinds = [];   // čím méně dřeva, tím méně stromů
+  for (let j = 0; j < n; j++) kinds.push(hash(x * 7 + j, y * 3 + j) < 0.55 ? 0 : 1);
+  return { key: kinds.join(''), paint: (cx, cy, noShadow) => kinds.forEach((kind, j) => { const sp = TREE_SPOTS[j]; tree(cx + sp[0], cy + sp[1] + 5, kind, noShadow); }) };
+}
+// Nakreslí stromy pole přímo (S = 0), nebo z hotového obrázku (S > 0, bez stínu: ten už je v mezipaměti pod nimi).
+const TREE_BOX = { x: -16, y: -19, w: 32, h: 33 };   // kam až stromy na poli sahají (od středu pole)
+function forestTile(x, y, sx, sy, lod, q, S) {
+  const f = forestPaint(x, y, lod, q);
+  if (!S) { f.paint(sx, sy + HH); return; }
+  if (treeScale !== S) { treeSprites.clear(); treeScale = S; }
+  let cv = treeSprites.get(f.key);
+  if (!cv) {
+    cv = document.createElement('canvas'); cv.width = Math.ceil(TREE_BOX.w * S); cv.height = Math.ceil(TREE_BOX.h * S);
+    const g = cv.getContext('2d'); g.setTransform(S, 0, 0, S, -TREE_BOX.x * S, -TREE_BOX.y * S);
+    const main = ctx; ctx = g; f.paint(0, 0, true); ctx = main;
+    treeSprites.set(f.key, cv);
+  }
+  ctx.drawImage(cv, sx + TREE_BOX.x, sy + HH + TREE_BOX.y, cv.width / S, cv.height / S);
+}
+// Pole lesa, jejichž stromy stojí před autem nebo budovou a musí se nakreslit znovu přes ně (stromy jsou jinak v mezipaměti).
+function treesInFront() {
+  const set = new Set();
+  const mark = (ox, oy) => {
+    for (let dy = -1; dy <= 2; dy++) for (let dx = -1; dx <= 2; dx++) {
+      const x = ox + dx, y = oy + dy;
+      if (dx + dy >= 1 && inM(x, y) && state.map[y][x] === T.FOREST && !state.bld[y][x]) set.add(y * N + x);
+    }
+  };
+  state.trucks.forEach(k => { if (k.out) mark(Math.round(k.x), Math.round(k.y)); });
+  [[state.lumbers, B.LUMBER], [state.sawmills, B.SAWMILL], [state.depots, B.DEPOT], [state.stations, B.LOAD]].forEach(([list, code]) =>
+    list.forEach(o => { for (let j = 0; j < SIZE[code]; j++) for (let i = 0; i < SIZE[code]; i++) mark(o.x + i, o.y + j); }));
+  return set;
+}
+
+// Jemné ztmavení okrajů obrazovky, připravené jednou pro danou velikost plátna.
+function drawVignette() {
+  const cw = canvas.width, ch = canvas.height;
+  if (!vignette || vignette.width !== cw || vignette.height !== ch) {
+    vignette = document.createElement('canvas'); vignette.width = cw; vignette.height = ch;
+    const g = vignette.getContext('2d'), gr = g.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.35, cw / 2, ch / 2, Math.max(cw, ch) * 0.75);
+    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.38)'); g.fillStyle = gr; g.fillRect(0, 0, cw, ch);
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(vignette, 0, 0);
+}
+
 // ---------- hlavní kreslení ----------
 function footprint(ox, oy, s, col, w) {
   const a = P(ox, oy), b = P(ox + s, oy), c = P(ox + s, oy + s), d = P(ox, oy + s);
@@ -224,13 +391,16 @@ function footprint(ox, oy, s, col, w) {
   ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke();
 }
 
+// Vrací true, když ještě není vše dokreslené (po změně přiblížení) a je potřeba další snímek.
 export function draw() {
+  pending = false;
   const q = Q();
   now = q.anim ? Date.now() / 1000 : 0; vw = canvas.clientWidth; vh = canvas.clientHeight;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1d2b2a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const z = cam.z, s = z * dpr; ctx.setTransform(s, 0, 0, s, cam.x * dpr, cam.y * dpr); ctx.imageSmoothingEnabled = false;
+  const z = cam.z, s = z * dpr; ctx.setTransform(s, 0, 0, s, cam.x * dpr, cam.y * dpr); ctx.imageSmoothingEnabled = true;
 
   const lod = z < q.lod;   // při oddálení se kreslí jednodušeji
+  const S = cacheScale(s);  // měřítko mezipaměti (0 = velké přiblížení, kreslí se přímo)
   const byTile = {};     // auta podle pole, aby se kreslila ve správném pořadí s budovami
   state.trucks.forEach(k => { if (!k.out) return; const key = Math.round(k.y) * N + Math.round(k.x); (byTile[key] = byTile[key] || []).push(k); });
   // seznam viditelných polí v pořadí zezadu dopředu (x, y po dvojicích)
@@ -241,7 +411,8 @@ export function draw() {
     vis.push(x, y);
   }
   // 1. průchod: celý podklad (terén, silnice, mosty), aby nic plochého nepřekrylo auto ani budovu
-  for (let i = 0; i < vis.length; i += 2) {
+  if (S) { drawGround(S, lod, q); waterLayer(vis, lod); }
+  else for (let i = 0; i < vis.length; i += 2) {
     const x = vis[i], y = vis[i + 1], sx = (x - y) * HW, sy = (x + y) * HH;
     groundTile(x, y, sx, sy, lod);
     if (state.road[y][x]) roadLayer(x, y, sx, sy, false);
@@ -249,14 +420,11 @@ export function draw() {
   }
   // náhled čáry (silnice, most, buldozer): zelená pole se postaví, červená ne
   if (state.line) state.line.tiles.forEach(t => { const p = P(t.x, t.y); diamond(p[0], p[1], t.ok ? 'rgba(80,230,80,.5)' : 'rgba(235,70,60,.5)'); });
-  // 2. průchod: stromy, auta a budovy v pořadí zezadu dopředu
+  // 2. průchod: stromy, auta a budovy v pořadí zezadu dopředu (s mezipamětí jen stromy před auty a budovami)
+  const front = S ? treesInFront() : null;
   for (let i = 0; i < vis.length; i += 2) {
     const x = vis[i], y = vis[i + 1], sx = (x - y) * HW, sy = (x + y) * HH, b = state.bld[y][x], t = state.map[y][x];
-    if (t === T.FOREST && !b) {   // stromy: čím méně dřeva, tím méně stromů
-      const n = lod ? 1 : Math.max(1, Math.min(q.trees, Math.ceil(state.stock[y][x] / 5)));
-      if (lod) circle(sx, sy + HH - 3, 6.5, hash(x * 7, y * 3) < 0.55 ? '#2b6a38' : '#4a9338');
-      else for (let j = 0; j < n; j++) { const sp = TREE_SPOTS[j], kind = hash(x * 7 + j, y * 3 + j) < 0.55 ? 0 : 1; tree(sx + sp[0], sy + HH + sp[1] + 5, kind); }
-    }
+    if (t === T.FOREST && !b && (!S || front.has(y * N + x))) forestTile(x, y, sx, sy, lod, q, S);
     if (byTile[y * N + x]) byTile[y * N + x].forEach(truck);   // auto stojí před budovami za sebou a pod střechami před sebou
     if (b) { const o = state.org[y][x], sz = SIZE[b]; if (o.x + sz - 1 === x && o.y + sz - 1 === y) drawBuilding(b, o.x, o.y); }
   }
@@ -275,8 +443,6 @@ export function draw() {
   if (state.sel) footprint(state.sel.x, state.sel.y, 1, '#ffe27a', 1.5);
 
   // jemné ztmavení okrajů obrazovky (v nízké kvalitě se vynechává)
-  if (!q.vignette) return;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const cw = canvas.width, ch = canvas.height, g2 = ctx.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.35, cw / 2, ch / 2, Math.max(cw, ch) * 0.75);
-  g2.addColorStop(0, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(0,0,0,.38)'); ctx.fillStyle = g2; ctx.fillRect(0, 0, cw, ch);
+  if (q.vignette) drawVignette();
+  return pending;
 }

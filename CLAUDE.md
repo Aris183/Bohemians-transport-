@@ -15,7 +15,7 @@ Hostuje se na GitHub Pages, hlavní větev je `main`. Autor je začátečník, h
 ## Struktura (vše v `src/`, jedna plochá složka)
 - `state.js` – celý stav hry na jednom místě. `config.js` – čísla a ceny.
 - Simulace (`gameLoop.js`, `trucks.js`, `production.js`, `economy.js`) nezná obrazovku.
-- `renderer.js` jen čte stav a kreslí. `controls.js` + `interface.js` + `main.js` – ovládání a rozhraní.
+- `renderer.js` jen čte stav a kreslí. Podklad a stromy kreslí do mezipaměti; nový údaj, na kterém podklad závisí, přidej do `chunkSig()` (popis v README). `controls.js` + `interface.js` + `main.js` – ovládání a rozhraní.
 - `saves.js` – ukládání; při změně struktury stavu zvyš `VERSION`.
 
 ## Testování

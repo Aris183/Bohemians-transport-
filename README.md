@@ -73,7 +73,8 @@ Když auto nenajde cestu, napíše to v panelu („nenašlo cestu – spoj zast�
 
 ### Ukládání a nastavení
 - **Uložit hru / Nahrát hru:** 3 pozice v úložišti prohlížeče (localStorage). Uložená hra zůstává jen v tom prohlížeči a na tom zařízení.
-- **Nastavení:** nápověda zapnuto/vypnuto, velká tlačítka, kvalita grafiky (nízká / střední / vysoká), celá obrazovka.
+- **Nastavení:** nápověda zapnuto/vypnuto, velká tlačítka, kvalita grafiky (nízká / střední / vysoká), celá obrazovka, **ukazatel FPS**.
+- **Ukazatel FPS:** v horní liště ukazuje, kolik snímků za vteřinu se kreslí a kolik ms trvá jeden snímek. Hodí se ke kontrole plynulosti na telefonu. Když hra běží, kreslí se nejvýš 20 snímků za vteřinu (to stačí na animace). Při posouvání mapy prstem až tolik, kolik zvládne obrazovka.
 
 ## Soubory projektu
 
@@ -111,7 +112,7 @@ src/           veškerý kód hry (jedna plochá složka)
 **Grafika** (jen čte stav a kreslí)
 | Soubor | K čemu slouží |
 |---|---|
-| `renderer.js` | Kreslení celé mapy: terén, voda, stromy, silnice, mosty, budovy, auta, náhledy, popisky, úrovně kvality. |
+| `renderer.js` | Kreslení celé mapy: terén, voda, stromy, silnice, mosty, budovy, auta, náhledy, popisky, úrovně kvality. Kvůli rychlosti kreslí nepohyblivé věci jednou do **mezipaměti** (viz níže). |
 | `camera.js` | Kamera: posun, přiblížení, přepočet bodu na obrazovce na pole mapy. |
 | `iso.js` | Přepočet pole na izometrický bod. Zatím ho nic nepoužívá (viz ROADMAP). |
 
@@ -143,10 +144,24 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 | **Rychlosti času** | `config.js` → `SPEEDS`; popisky tlačítka v `interface.js` → `SPEED_LABELS` |
 | **Grafika terénu, budov a aut** | `renderer.js`: barvy nahoře (`GRASS`, `FOREST`, `DIRT`), `groundTile()` (terén), `roadLayer()` (silnice a mosty), `drawLumber()`, `drawSawmill()`, `drawDepot()`, `drawStation()`, `truck()` |
 | **Úrovně kvality grafiky** | `renderer.js` → `QUALITY` |
+| **Mezipaměť kreslení (výkon, paměť)** | `renderer.js`, část „mezipaměť“: `RW`, `RH` (velikost obdélníku), `S_MAX` (od jakého přiblížení se kreslí přímo), `MAX_PIXELS` (kolik paměti smí zabrat), `REBUILD_MS` |
 | **Vzhled tlačítek a panelů** | `main.css` |
 | **Texty nápověd** | `interface.js` → `MODE_HELP`, `IDLE_TEXT` |
 
 **Pozor:** některé texty mají čísla napsaná přímo, například „10 Kč za pole“ v `MODE_HELP`, „veze 20 ks“ a „Půjčit 5 000“ v `interface.js` nebo „1 ks za den“ v `buildings.js`. Když změníš číslo v `config.js`, uprav i tyto texty (seznam je v ROADMAP.md).
+
+## Jak funguje kreslení (mezipaměť)
+
+Kreslit celou mapu tvar po tvaru každý snímek je na telefonu pomalé. Proto `renderer.js` kreslí ve vrstvách:
+
+1. **Podklad a stromy z mezipaměti.** Mapa je rozdělená na obdélníky (256 × 128 bodů mapy). Každý se nakreslí jednou do skrytého plátna (terén, silnice, mosty, stromy) a pak se jen kopíruje. Obdélník se překreslí sám, když se v něm změní terén, silnice, most, budova nebo počet stromů. Pozná to podle „otisku“ (`chunkSig`). Po větší změně přiblížení se obdélníky překreslují postupně, aby se hra nezasekla.
+2. **Vlnící se voda** se kreslí každý snímek, ale hromadně (pole se sdruží podle jasu). Voda těsně vedle lesa a pod mosty se nevlní, protože je v mezipaměti.
+3. **Stromy před auty a budovami** se kreslí znovu přes ně (z malých hotových obrázků), aby je správně zakryly.
+4. **Auta, budovy, náhledy a popisky** se kreslí každý snímek jako dřív.
+
+Při velkém přiblížení (`S_MAX`) je vidět málo polí, takže se kreslí přímo postaru, bez mezipaměti.
+
+**Důležité:** když přidáš do podkladu něco, co závisí na novém údaji ve `state` (např. koleje nebo nový druh terénu), přidej ho i do otisku v `chunkSig()`. Jinak se změna na mapě neukáže, dokud se obdélník nepřekreslí z jiného důvodu.
 
 ## Jak přidávat nové funkce
 
@@ -154,9 +169,9 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 2. **Nová čísla** (ceny, rychlosti, velikosti) dej do `config.js`, ne přímo do kódu.
 3. **Nová data hry** přidej do `state.js`. Když se mají ukládat, přidej je i do seznamu `FIELDS` v `saves.js` a **zvyš `VERSION`**. Staré uložené hry se pak slušně odmítnou místo toho, aby hru rozbily.
 4. **Logiku** (co se děje každý den nebo krok) piš do souborů simulace (`gameLoop.js`, `production.js`, `trucks.js`, `economy.js`). Ty nesmějí sahat na obrazovku. Když chtějí překreslit, nastaví `state.redraw = true`, případně `state.hudDirty = true` pro horní lištu.
-5. **Kreslení** patří jen do `renderer.js`, **tlačítka a panely** do `interface.js` (+ `index.html`, `main.css`), **gesta** do `controls.js`.
+5. **Kreslení** patří jen do `renderer.js` (u věcí v podkladu nezapomeň na `chunkSig`, viz výše), **tlačítka a panely** do `interface.js` (+ `index.html`, `main.css`), **gesta** do `controls.js`.
 6. **Nová budova:** kód v `config.js` (`B`, `SIZE`), záznam v `BUILDING_TYPES` v `buildings.js` (už má připravené `inputs` a `outputs` pro výrobní řetězce), kreslicí funkce v `renderer.js` → `drawBuilding()`.
 7. **Ověř změnu:**
    - `node --check src/*.js` (kontrola syntaxe),
-   - spusť hru (`python3 -m http.server`) a vyzkoušej ji, ideálně i na telefonu.
+   - spusť hru (`python3 -m http.server`) a vyzkoušej ji, ideálně i na telefonu se zapnutým ukazatelem FPS.
 8. **Aktualizuj README.md a ROADMAP.md.** Změny dávej do samostatné větve a přes pull request do `main`.
