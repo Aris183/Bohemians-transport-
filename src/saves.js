@@ -4,7 +4,7 @@ import { N, setMapSize } from './config.js';
 import { state } from './state.js';
 
 export const SLOTS = 3;
-const VERSION = 10, KEY = 'bohemian-transport-save-';
+const VERSION = 11, KEY = 'bohemian-transport-save-';
 // Starší verze, které jde ještě nahrát: chybějící údaje se doplní výchozí hodnotou.
 // Každý krok převede o jednu verzi výš (3 -> 4 -> 5).
 // 3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné.
@@ -14,6 +14,7 @@ const VERSION = 10, KEY = 'bohemian-transport-save-';
 // 7 -> 8: přibyly výšky terénu (starší hry jsou rovina).
 // 8 -> 9: mapa může mít různou velikost (size); mřížky se ukládají zkráceně jako text (viz pack).
 // 9 -> 10: přibyla města (towns) a mřížka domů (house); starší hry jsou bez měst.
+// 10 -> 11: osobní zastávky mají čekající cestující (pax = { město: počet }), zatím prázdné.
 const UPGRADE = {
   3: d => { d.redMonths = 0; },
   4: d => { (d.stations || []).forEach(s => { s.size = 2; s.axis = null; }); },
@@ -22,6 +23,7 @@ const UPGRADE = {
   7: d => { d.hgt = []; for (let y = 0; y <= d.map.length; y++) d.hgt.push(new Array(d.map.length + 1).fill(0)); },
   8: d => { d.size = d.map.length; },   // mřížky zůstanou jako pole, unpack je nechá být
   9: d => { d.towns = []; d.house = '0*' + d.size * d.size; },
+  10: d => { (d.stations || []).forEach(s => { if (s.kind === 'pax') { s.pax = {}; s.paxAcc = 0; } }); },
 };
 const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'bridge', 'hole', 'hgt', 'house', 'towns', 'lumbers', 'sawmills', 'depots', 'stations', 'trucks', 'regrow',
   'seed', 'nextStationId', 'nextTruckId', 'money', 'loan', 'day', 'speedIndex', 'acc', 'redMonths', 'lastCosts'];

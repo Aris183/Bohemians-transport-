@@ -5,6 +5,7 @@ import { chargeInterest, chargeRunningCosts, checkBankruptcy } from './economy.j
 import { checkTruckAges, dailyTrucks } from './trucks.js';
 import { monthlyHoles } from './buildings.js';
 import { dailyProduction } from './production.js';
+import { dailyPassengers } from './passengers.js';
 import { stepTruck } from './trucks.js';
 
 export const currentSpeed = () => SPEEDS[state.speedIndex];
@@ -15,6 +16,7 @@ function dayTick() {
   if (state.day % 30 === 0) { chargeInterest(); chargeRunningCosts(); checkBankruptcy(); }   // jednou za měsíc úrok, provoz a kontrola bankrotu
   if (state.day % 360 === 0) checkTruckAges();   // jednou za rok: upozornění na dosloužilá auta
   dailyProduction();
+  dailyPassengers();                             // noví cestující na osobních zastávkách
   dailyTrucks();                                 // opotřebení a poruchy aut
   if (state.day % 30 === 0) monthlyHoles();     // nové výmoly
   state.hudDirty = true;
