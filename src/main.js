@@ -32,7 +32,7 @@ function enterGame() {
   centerCamera(window.innerWidth, window.innerHeight);
   syncUI(); hideMenu(); state.paused = false; state.redraw = true; tryFullscreen();
 }
-function startNew() { resetGame(); generateWorld(); enterGame(); }
+function startNew(terrain) { resetGame(); generateWorld(undefined, terrain); enterGame(); }
 function startLoad(slot) { const msg = loadGame(slot); if (msg) return msg; enterGame(); return null; }
 
 initMenu({ onNew: startNew, onLoad: startLoad });

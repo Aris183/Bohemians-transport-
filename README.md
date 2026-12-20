@@ -9,6 +9,8 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 ## O co ve hře jde
 
 - Začínáš v roce 1900 s 5 000 Kč na náhodně vytvořené mapě 56 × 56 polí (tráva, les, voda).
+- Při **Nové hře** si vybereš krajinu: **Rovina**, **Mírné kopce** (nejvýš 4 výšky) nebo **Hory** (nejvýš 8). Voda je vždy dole v údolí.
+- **Na kopcích:** budovy (zastávky, depo) stojí jen na **rovině**. Silnice vede po rovině nebo po **rovném svahu ve směru svahu** (ne napříč a ne po šikmém svahu). Zatáčky, křižovatky a průjezdné zastávky jen na rovině. Konec mostu musí být na rovině nebo na svahu ve směru mostu. Do kopce jede auto pomaleji (70 % rychlosti).
 - Na mapě stojí **lesní těžba** (kácí okolní les a hromadí dřevo) a **pila** (dřevo zpracuje na prkna).
 - Postavíš **zastávku** u lesní těžby (nakládka) a u pily (vykládka), spojíš je **silnicí** (přes vodu **mostem**), postavíš **depo** a koupíš **nákladní auto**.
 - Auto vozí dřevo a za každý kus dodaný do pily dostaneš 10 Kč.
@@ -167,6 +169,7 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 |---|---|
 | **Velikost mapy** | `config.js` → `N` (pozor, staré uložené hry s jinou velikostí nepůjdou nahrát) |
 | **Kolik je vody a lesa** | `generation.js` → `generateWorld()`: řádek `w < 0.3 ? T.WATER : (f > 0.58 ? T.FOREST : T.GRASS)`. Větší číslo u `w` znamená víc vody, menší číslo u `f` víc lesa. |
+| **Kopce (výška, strmost, rychlost do kopce)** | `config.js` → `TERRAINS` (nejvyšší výška pro Rovinu / Mírné kopce / Hory), `HSTEP` (kolik bodů obrazu je jedna výška), `UPHILL_SPEED`; tvar kopců v `generation.js` → `generateWorld()`; pomocné funkce (`tileCorners`, `isFlat`, `slopeAxis`, `groundAt`, `smoothHeights`, `flattenArea`) ve `world.js` |
 | **Kolik a jak daleko jsou podniky** | `config.js` → `IND_PAIRS`, `IND_MIN_DIST`, `IND_MAX_DIST`, `IND_SPACING`; logika rozmístění v `industries.js` |
 | **Ceny staveb a bourání** | `config.js` → `COST`, `DEMOLISH_COST` |
 | **Druhy zastávek a jejich ceny** | `config.js` → `STATION_TYPES`, `COST` (`stop`, `station`, `paxStop`, `paxStation`); kreslení `renderer.js` → `drawStation()`, `drawStop()`, `stationYard()` |
@@ -199,6 +202,8 @@ Kreslit celou mapu tvar po tvaru každý snímek je na telefonu pomalé. Proto `
 3. **Mosty** se kreslí každý snímek nad vlnící se vodou (je jich málo a jejich nosníky a lana by vlny jinak přebarvily).
 4. **Stromy před auty a budovami** se kreslí znovu přes ně (z malých hotových obrázků), aby je správně zakryly.
 5. **Auta, budovy, náhledy a popisky** se kreslí každý snímek jako dřív.
+
+**Kopce:** každý roh pole má výšku (`state.hgt`, mřížka (N+1) × (N+1)). Pole se kreslí jako čtyřúhelník s rohy zvednutými o `výška × HSTEP` a se stínováním podle sklonu, okraj mapy má „bok“ hlíny. Silnice, auta, stromy a budovy se kreslí ve výšce terénu (`GZ`, `PZ`, `onGround` v `renderer.js`). Výšky rohů jsou v otisku `chunkSig()`, takže úprava terénu obdélník překreslí. Klepnutí na kopci najde správné pole v `camera.js` → `screenToTile()` (zkouší všechny výšky a vybere pole, které je vepředu). Mosty jsou zatím jen nad vodou ve výšce 0.
 
 Při velkém přiblížení (`S_MAX`) je vidět málo polí, takže se kreslí přímo postaru, bez mezipaměti.
 

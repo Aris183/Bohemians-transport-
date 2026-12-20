@@ -1,6 +1,10 @@
 // Základní nastavení hry. Tady se mění čísla: ceny, velikost mapy, rychlosti.
 export const N = 56;            // mapa má N × N polí
 export const TW = 32, TH = 16;  // šířka a výška jedné izometrické dlaždice (pixely)
+export const HSTEP = 8;         // o kolik pixelů je výš jedna hladina terénu
+// Krajina nové hry: max = nejvyšší hladina terénu (0 = rovina)
+export const TERRAINS = { flat: { name: 'Rovina', max: 0 }, hills: { name: 'Mírné kopce', max: 4 }, mountains: { name: 'Hory', max: 8 } };
+export const UPHILL_SPEED = 0.7;  // rychlost auta do kopce (1 = stejně jako po rovině)
 
 export const T = { GRASS: 0, FOREST: 1, WATER: 2 };                                   // druhy terénu
 // Druhy budov. LOAD a UNLOAD = velká nákladní zastávka (nakládka / vykládka), PAX = velká osobní zastávka,

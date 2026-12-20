@@ -10,6 +10,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 
 ### Mapa a svět
 - Náhodná mapa 56 × 56 polí ze šumu: tráva, les, voda. Každá mapa má semínko (`seed`).
+- **Kopce:** výška v každém rohu pole, volba krajiny v Nové hře (Rovina / Mírné kopce / Hory). Svahy nejsou nikdy strmější než 1 výška na pole, voda je jen ve výšce 0, okolí podniků je srovnané. Budovy jen na rovině, silnice po rovině nebo po rovném svahu ve svém směru, auto do kopce na 70 % rychlosti.
 - Na každé mapě se vytvoří jedna dvojice podniků: **lesní těžba** (3×3, uprostřed lesa) a **pila** (4×4, na trávě, 12–30 polí od těžby). Kolem podniků je vykácený pás na zastávky.
 - Les má zásobu dřeva (20 ks na pole). Vytěžené pole se změní na trávu a za 90 dní doroste (12 ks). Les vykácený buldozerem už nedoroste.
 
@@ -44,7 +45,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ### Rozhraní a ovládání
 - Ovládání pro dotyk: jeden prst posouvá mapu nebo staví, dva prsty vždy posouvají a přibližují, klepnutí otevírá pole, budovu nebo auto. Na počítači myš a kolečko.
 - Panely: budova (sklad, výroba, les v okolí), depo (nákup aut, seznam aut), auto (trasa, stav, vlaječky, prodej), banka, výběr mostu. Vlevo nahoře je vždy jen jeden panel.
-- Hlavní menu, pauza, 3 pozice pro uložení (localStorage, verze formátu 7; hry uložené ve verzi 3 až 6 se převedou), Nastavení (nápověda, velká tlačítka, kvalita grafiky, celá obrazovka).
+- Hlavní menu, pauza, 3 pozice pro uložení (localStorage, verze formátu 8; hry uložené ve verzi 3 až 7 se převedou, starší hry bez výšek jsou rovina), Nastavení (nápověda, velká tlačítka, kvalita grafiky, celá obrazovka).
 - Rozložení na šířku s výzvou k otočení telefonu. Pokus o celou obrazovku a zamčení orientace (Android).
 
 ### Grafika
@@ -56,6 +57,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Mezipaměť kreslení:** podklad mapy a stromy se kreslí jednou do skrytých obrázků a pak se jen kopírují. Každý snímek se kreslí jen vlnící se voda, auta, budovy, stromy před nimi a popisky. Popis je v README, část „Jak funguje kreslení“.
 - **Ukazatel FPS** v Nastavení (snímky za vteřinu a ms na snímek) pro kontrolu na skutečném telefonu.
 - Měření v prohlížeči s procesorem zpomaleným 4× (zhruba běžný telefon), posouvání mapy, střední kvalita: **9 → 30 FPS** při výchozím přiblížení, **13 → 22 FPS** při úplném oddálení, vysoká kvalita **8 → 13 FPS**. Čas JavaScriptu na snímek klesl z ~19 ms na ~2 ms. Na skutečném telefonu zatím neověřeno.
+- Po přidání kopců (prosinec 2026) je výkon srovnatelný: při 4× zpomaleném procesoru Rovina 34 / 35 / 25 FPS a Hory 51 / 31 / 22 FPS (výchozí přiblížení / oddálení / vysoká kvalita). Měření kolísá o několik FPS.
 
 ---
 
@@ -88,6 +90,7 @@ Seřazeno od nejdůležitějších.
 11. **Výmoly vznikají všude stejně často,** bez ohledu na stáří silnice a provoz (stáří silnice se neukládá). Nový výmol hra neohlásí, je vidět jen na mapě.
 12. **Auto zastaví v servisu jen ve svém depu.** Když k němu nevede cesta, zkusí to za měsíc.
 13. **Zbytky v repozitáři:** `src/Ttt.txt` (prázdný soubor) a tři kopie starého prototypu `hra-prototyp.html`, `hra-prototyp (1).html`, `hra-prototyp (2).html`. Hra je nepoužívá. Doporučuji je smazat (zatím se nemazaly).
+14. **Kopce – zatím chybí:** mosty jen přes vodu (ne přes suché údolí), auto se na svahu nenaklání (kreslí se rovně, jen ve správné výšce), terén zatím nejde upravovat (krok B). Stromy na kopci mohou výjimečně lehce překrýt vlnící se vodu před sebou.
 
 ---
 
@@ -100,12 +103,12 @@ Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
 2. ~~Nákladní a osobní zastávka, průjezdná i velká~~ (hotovo).
 3. ~~Údaje o autě (rychlost, stáří, životnost), provozní náklady a údržba silnic, volba v Nastavení~~ (hotovo). Stav auta v procentech přijde s poruchami v kroku 4.
 4. ~~Stav auta, poruchy a servis v depu; výmoly~~ (hotovo).
-5. Kopce a úprava krajiny (viz níže).
+5. Kopce a úprava krajiny: ~~krok A – kopce, volba krajiny, pravidla stavby~~ (hotovo); **krok B – nástroj ⛰️ Krajina** (viz níže).
 
-### Kopce a úprava krajiny (až po krocích 1–4)
-- Výšková mapa: každý roh pole má výšku, pole mohou být svahy. Generátor vytvoří kopce.
-- Nástroj na úpravu krajiny jako v OpenTTD: zvednout a snížit terén, srovnat plochu.
-- Silnice po svazích, mosty a budovy jen na vhodném terénu, auta do kopce pomaleji.
+### Úprava krajiny (krok B, schváleno)
+- Nástroj **⛰️ Krajina** jako v OpenTTD: zvednout a snížit **jednotlivé rohy** polí, tahem srovnat plochu.
+- Cena **15 Kč za každý změněný roh**. Nejde měnit terén pod budovami, silnicemi, mosty ani vodou.
+- Okolní rohy se dorovnají, aby svah nebyl strmější než 1 výška na pole.
 
 ### Výrobní řetězce (vstupy a výstupy budov)
 - Využít `BUILDING_TYPES.inputs` / `outputs`: pila přijímá dřevo a vydává prkna.
