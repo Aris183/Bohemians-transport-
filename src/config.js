@@ -16,9 +16,23 @@ export const T = { GRASS: 0, FOREST: 1, WATER: 2 };                             
 // Druhy budov (všechny dopravní budovy mají 1×1). LOAD a UNLOAD = nákladní zastávka vedle cesty (nakládka / vykládka), PAX = osobní zastávka vedle cesty,
 // STOP = průjezdná zastávka na silnici (1 pole; nákladní nebo osobní, druh je u zastávky v state.stations).
 // RDEPOT = železniční depo (1×1), RSTOP = nádraží (1 pole na rovné koleji; nákladní nebo osobní, druh je u zastávky v state.stations).
-export const B = { LUMBER: 1, DEPOT: 2, LOAD: 3, UNLOAD: 4, SAWMILL: 5, PAX: 6, STOP: 7, HOUSE: 8, RDEPOT: 9, RSTOP: 10 };
+export const B = { LUMBER: 1, DEPOT: 2, LOAD: 3, UNLOAD: 4, SAWMILL: 5, PAX: 6, STOP: 7, HOUSE: 8, RDEPOT: 9, RSTOP: 10, COAL: 11, POWER: 12 };
 // Velikost budov (strana čtverce v polích)
-export const SIZE = { [B.LUMBER]: 3, [B.SAWMILL]: 4, [B.DEPOT]: 1, [B.LOAD]: 1, [B.UNLOAD]: 1, [B.PAX]: 1, [B.STOP]: 1, [B.HOUSE]: 1, [B.RDEPOT]: 1, [B.RSTOP]: 1 };
+export const SIZE = { [B.LUMBER]: 3, [B.SAWMILL]: 4, [B.COAL]: 3, [B.POWER]: 4, [B.DEPOT]: 1, [B.LOAD]: 1, [B.UNLOAD]: 1, [B.PAX]: 1, [B.STOP]: 1, [B.HOUSE]: 1, [B.RDEPOT]: 1, [B.RSTOP]: 1 };
+// Podniky: klíč = druh v state.inds, code = druh budovy, name = jméno. Další podniky přibudou jako další řádek (viz též CARGO, INDUSTRY_LEVELS).
+export const INDUSTRY_TYPES = {
+  lumber:  { code: B.LUMBER,  name: 'Lesní těžba' },
+  sawmill: { code: B.SAWMILL, name: 'Pila' },
+  coal:    { code: B.COAL,    name: 'Uhelný důl' },
+  power:   { code: B.POWER,   name: 'Elektrárna' },
+};
+export const industryOfCode = code => Object.keys(INDUSTRY_TYPES).find(t => INDUSTRY_TYPES[t].code === code);   // B.COAL -> 'coal'
+// Druhy nákladu: from / to = kde se nakládá a vykládá (druh podniku, nebo 'town' = domy města), name = jméno, color = barva nákladu na vozidle.
+export const CARGO = {
+  wood:   { name: 'dřevo',  from: 'lumber',  to: 'sawmill', color: '#8b5a2b', top: '#a47443' },
+  planks: { name: 'prkna',  from: 'sawmill', to: 'town',    color: '#d9b27a', top: '#ecd09a' },
+  coal:   { name: 'uhlí',   from: 'coal',    to: 'power',   color: '#2b2b2e', top: '#45454a' },
+};
 export const isStationBld = b => b === B.LOAD || b === B.UNLOAD || b === B.PAX || b === B.STOP;   // je to zastávka?
 export const isRoadBld = b => b === B.DEPOT || isStationBld(b);                                   // dá se tou budovou projet autem?
 export const isRailBld = b => b === B.RDEPOT || b === B.RSTOP;                                    // dá se tou budovou projet vlakem?
@@ -54,7 +68,7 @@ export const DEMOLISH_COST = scaled({ road: 20, rail: 30, station: 120, depot: 2
 export const FREIGHT_DIST = d => 0.2 + d / 30;
 // Výdělky: dřevo a prkna za kus, jízdné = (paxBase + paxTile × vzdálenost v polích) × rychlost (viz autobus níže)
 export const RATE = {
-  get wood() { return priceOf(14); }, get plank() { return priceOf(20); },
+  get wood() { return priceOf(14); }, get plank() { return priceOf(20); }, get coal() { return priceOf(16); },
   get paxBase() { return 6 * econ.factor; }, get paxTile() { return 0.8 * econ.factor; },
 };
 
@@ -130,6 +144,7 @@ export const LOCOS = [
 export const WAGONS = [
   { id: 'wood',   name: 'Vagón na dřevo',  cargo: 'wood',   cap: 20, cost: 1600, icon: '🪵' },
   { id: 'planks', name: 'Vagón na prkna',  cargo: 'planks', cap: 20, cost: 1600, icon: '📦' },
+  { id: 'coal',   name: 'Vagón na uhlí',   cargo: 'coal',   cap: 20, cost: 1700, icon: '⚫' },
   { id: 'pax',    name: 'Osobní vagón',    cargo: 'pax',    cap: 30, cost: 1900, icon: '🧍' },
 ].map(w => { const c = w.cost; return Object.defineProperty(w, 'cost', { get: () => priceOf(c), enumerable: true }); });
 export const TRAIN_RUN = { base: 2, perWagon: 0.5, tileWagon: 0.15 };   // pevný provoz vlaku = provoz auta × (base + perWagon × vagóny); za ujeté pole × (1 + tileWagon × vagóny)
@@ -140,6 +155,9 @@ export const PAX_MIN_FACTOR = 0.3, PAX_ONTIME_SPEED = 1, PAX_ONTIME_DAYS = 2;
 export const BUS_DWELL = 40;   // jak dlouho (kroků auta, 20 = 1 den) nejvýš čeká nedoplněný autobus na zastávce
 
 // Náhodně vygenerované podniky (lesní těžba + pila tvoří dvojici)
+export const COAL_PAIRS = 1;       // kolik dvojic důl + elektrárna se vytvoří na každých 64 × 64 polí
+export const COAL_RESERVE = 2500, SHAFT_RESERVE = 2000, SHAFT_COST = 15000;   // zásoba uhlí v novém dole; nová šachta přidá SHAFT_RESERVE za SHAFT_COST (cena roku 1900)
+export const MWH_PER_COAL = 8;   // kolik MWh vyrobí 1 ks uhlí (zatím jen údaj)
 export const IND_PAIRS = 1;       // kolik dvojic se vytvoří na každých 64 × 64 polí (větší mapa jich má víc)
 export const IND_MIN_DIST = 12;   // nejmenší vzdálenost pily od její lesní těžby (v polích)
 export const IND_MAX_DIST = 30;   // největší vzdálenost
@@ -165,3 +183,5 @@ export const RUNNING = {
   medium: { name: 'střední', truck: 30, perTile: 1, road: 2 },
   high:   { name: 'vysoké',  truck: 75, perTile: 3, road: 5 },
 };
+
+export const shaftCost = () => priceOf(SHAFT_COST);   // cena nové šachty dnes

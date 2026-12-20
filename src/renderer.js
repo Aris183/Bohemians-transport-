@@ -1,6 +1,6 @@
 // Kreslení na canvas. Jen čte stav hry, nic nepočítá. Vše je kreslené kódem (žádné obrázky).
 // Kvůli rychlosti na telefonu se nepohyblivé věci kreslí jednou do mezipaměti (viz část "mezipaměť").
-import { N, TW, TH, T, B, SIZE, HSTEP, NEAR, isRoadBld, WAGONS, WAGON_GAP } from './config.js';
+import { N, TW, TH, T, B, SIZE, HSTEP, NEAR, isRoadBld, WAGONS, WAGON_GAP, CARGO } from './config.js';
 import { waitingTotal } from './passengers.js';
 import { state } from './state.js';
 import { cam } from './camera.js';
@@ -343,6 +343,37 @@ function drawSawmill(ox, oy, p) {
   box(ox + 2.95, oy + 1.6, 0.85, 1.9, 0, ph2, '#d9bd82', '#ecd29a');
   for (let i = 0; i < 3; i++) wallR(ox + 2.95, oy + 1.6, 0.85, 1.9, 0.04, 0.96, ph2 * (i + 0.5) / 3.2, ph2 * (i + 0.5) / 3.2 + 0.7, '#b99c62');
 }
+// Uhelný důl 3×3: těžní věž s kolem, budova, hromada uhlí (roste se zásobou ve skladu), úroveň 2/3 = další přístavky.
+function drawCoalMine(ox, oy, m) {
+  const lv = m ? m.lv || 1 : 1, coal = m ? m.coal : 0, empty = m && m.reserve <= 0;
+  box(ox + 0.1, oy + 0.1, 2.8, 2.8, 0, 0.6, '#4a463f', '#5a554c');          // podklad
+  box(ox + 0.3, oy + 0.4, 1.4, 1.2, 0.6, 9, '#5d6168');                      // budova
+  box(ox + 0.2, oy + 0.3, 1.6, 1.4, 9.6, 2, '#33363b', '#4a4e55');
+  wallL(ox + 0.3, oy + 0.4, 1.4, 1.2, 0.2, 0.5, 2, 7, '#1d1f22');
+  box(ox + 1.9, oy + 0.5, 0.2, 0.2, 0.6, 20, '#6b4b2a'); box(ox + 2.5, oy + 0.5, 0.2, 0.2, 0.6, 20, '#6b4b2a');   // těžní věž
+  box(ox + 1.85, oy + 0.45, 1.0, 0.3, 20, 1.5, '#3b2a18', '#6b4b2a');
+  const [wx, wy] = P(ox + 2.3, oy + 0.6), a = now * (empty ? 0 : 2.5);        // těžní kolo se točí, když se těží
+  circle(wx, wy - 24, 4.5, '#2b2b2e'); ctx.strokeStyle = '#9a9aa2'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(wx - Math.cos(a) * 4, wy - 24 - Math.sin(a) * 4); ctx.lineTo(wx + Math.cos(a) * 4, wy - 24 + Math.sin(a) * 4); ctx.stroke();
+  const hh = 1.5 + Math.min(9, coal / 4);                                    // hromada uhlí
+  box(ox + 0.5, oy + 1.9, 1.8, 0.9, 0.6, hh, '#232326', '#3a3a3f');
+  if (lv >= 2) box(ox + 2.2, oy + 1.5, 0.6, 1.2, 0.6, 6, '#6b6f77', '#848890');
+  if (lv >= 3) { box(ox + 0.3, oy + 1.65, 0.45, 0.2, 0.6, 5, '#7d7266'); box(ox + 2.3, oy + 2.5, 0.3, 0.3, 0.6, 10, '#7d7266'); }
+}
+// Elektrárna 4×4: hala, dvě chladicí věže a komín; kouří, když má co spalovat.
+function drawPower(ox, oy, p) {
+  const lv = p ? p.lv || 1 : 1, fire = p && p.coal > 0 ? 1 : 0.3;
+  box(ox + 0.1, oy + 0.1, 3.8, 3.8, 0, 0.6, '#555a52', '#6a6f66');
+  box(ox + 0.3, oy + 0.4, 2.4, 1.6, 0.6, 12, '#a9a9a2');
+  box(ox + 0.2, oy + 0.3, 2.6, 1.8, 12.6, 1.8, '#5d6168', '#7a7e86');
+  for (let i = 0; i < 4; i++) wallL(ox + 0.3, oy + 0.4, 2.4, 1.6, 0.08 + i * 0.22, 0.2 + i * 0.22, 4, 9, '#f1dc9a');
+  const tw = (x, y, h) => { box(ox + x, oy + y, 0.9, 0.9, 0.6, h, '#bdbdb6', '#d6d6cf'); box(ox + x + 0.1, oy + y + 0.1, 0.7, 0.7, h, 1, '#8c8c86', '#9a9a94'); };
+  tw(0.4, 2.5, 14); if (lv >= 2) tw(1.6, 2.7, 14); if (lv >= 3) tw(2.8, 2.5, 14);
+  box(ox + 3.0, oy + 0.6, 0.5, 0.5, 0.6, 26, '#8a4b3a'); box(ox + 2.95, oy + 0.55, 0.6, 0.6, 26.6, 2, '#2e2e30');   // komín
+  const [sx, sy] = P(ox + 3.25, oy + 0.85);
+  for (let i = 0; i < 5; i++) { const ph = (now * 0.4 + i / 5) % 1; circle(sx + ph * 8 + Math.sin(now + i) * 1.5, sy - 46 - ph * 26, 3 + ph * 5, 'rgba(235,235,235,' + (0.55 * (1 - ph) * fire).toFixed(2) + ')'); }
+  const hh = 1 + Math.min(7, p ? p.coal / 6 : 0);                            // hromada uhlí k pálení
+  box(ox + 2.8, oy + 2.3, 1.0, 1.4, 0.6, hh, '#232326', '#3a3a3f');
+}
 // Železniční depo: cihlová hala s obloukovým vjezdem a komínem.
 function drawRailDepot(ox, oy) {
   box(ox + 0.075, oy + 0.125, 0.85, 0.75, 0, 10, '#9a4b36');
@@ -382,7 +413,7 @@ function trainCar(it) {
       part(0, L, 5.5, 0.9, '#d8d2b4', '#ece6cc');
     } else {   // nákladní vagón: nízké bočnice a hromada dřeva (hnědé) nebo prken (světlé)
       part(0, L, 2.5, 2, '#5a4636', '#6d5846');
-      if (full > 0) part(0.04, L - 0.08, 3.5, 1 + 2.5 * full, k.cargo === 'planks' ? '#d9b27a' : '#8b5a2b', k.cargo === 'planks' ? '#ecd09a' : '#a47443', 0.03);
+      if (full > 0) part(0.04, L - 0.08, 3.5, 1 + 2.5 * full, (CARGO[k.cargo] || CARGO.wood).color, (CARGO[k.cargo] || CARGO.wood).top, 0.03);
     }
   }
   if (k.broken > 0 && loco) { poly([[sp[0] + 10, sp[1] - 2], [sp[0] + 14, sp[1] + 5], [sp[0] + 6, sp[1] + 5]], '#e23b2e'); }
@@ -471,8 +502,10 @@ function drawStop0(ox, oy, front) {
 function onGround(ox, oy, fn) { const z = tileBase(ox, oy) * HSTEP; if (!z) { fn(); return; } ctx.save(); ctx.translate(0, -z); fn(); ctx.restore(); }
 function drawBuilding(code, ox, oy) { onGround(ox, oy, () => drawBuilding0(code, ox, oy)); }
 function drawBuilding0(code, ox, oy) {
-  if (code === B.LUMBER) drawLumber(ox, oy, (state.lumbers.find(m => m.x === ox && m.y === oy) || {}).lv || 1);
-  else if (code === B.SAWMILL) drawSawmill(ox, oy, state.sawmills.find(s => s.x === ox && s.y === oy));
+  if (code === B.LUMBER) drawLumber(ox, oy, (state.inds.lumber.find(m => m.x === ox && m.y === oy) || {}).lv || 1);
+  else if (code === B.SAWMILL) drawSawmill(ox, oy, state.inds.sawmill.find(s => s.x === ox && s.y === oy));
+  else if (code === B.COAL) drawCoalMine(ox, oy, state.inds.coal.find(m => m.x === ox && m.y === oy));
+  else if (code === B.POWER) drawPower(ox, oy, state.inds.power.find(p => p.x === ox && p.y === oy));
   else if (code === B.DEPOT) drawDepot(ox, oy);
   else if (code === B.RDEPOT) drawRailDepot(ox, oy);
   else if (code === B.STOP || code === B.RSTOP) drawStop0(ox, oy, true);
@@ -676,7 +709,7 @@ function truck(k) {
   if (sg < 0) cab();                                                          // kabina vzadu (když jede od diváka)
   part(0, L, 1, 1, '#2a2a2a');                                                // podvozek
   part(bedAt, L - CL - 0.02, 2, 1, '#6a6f76');                                // ložná plocha
-  if (k.load > 0) part(bedAt + 0.03, L - CL - 0.08, 3, 2 + 2.5 * Math.min(1, k.load / 20), k.cargo === 'planks' ? '#d9b27a' : '#8b5a2b', k.cargo === 'planks' ? '#ecd09a' : '#a47443', 0.02);   // dřevo (hnědé) nebo prkna (světlá), výška podle nákladu
+  if (k.load > 0) part(bedAt + 0.03, L - CL - 0.08, 3, 2 + 2.5 * Math.min(1, k.load / 20), (CARGO[k.cargo] || CARGO.wood).color, (CARGO[k.cargo] || CARGO.wood).top, 0.02);   // dřevo (hnědé) nebo prkna (světlá), výška podle nákladu
   else { part(bedAt, L - CL - 0.02, 3, 1.5, '#7b8088', null, 0); part(bedAt + 0.02, L - CL - 0.06, 3, 1.6, '#4c5056', '#4c5056', 0.02); }   // prázdná korba
   if (sg > 0) cab();
   }
@@ -832,7 +865,7 @@ function treesInFront() {
     }
   };
   state.trucks.forEach(k => { if (k.out) mark(Math.round(k.x), Math.round(k.y)); });
-  [[state.lumbers, B.LUMBER], [state.sawmills, B.SAWMILL], [state.depots, B.DEPOT], [state.stations, B.LOAD]].forEach(([list, code]) =>
+  [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER], [state.depots, B.DEPOT], [state.stations, B.LOAD]].forEach(([list, code]) =>
     list.forEach(o => { const s = o.size || SIZE[code]; for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) mark(o.x + i, o.y + j); }));
   return set;
 }
@@ -919,8 +952,10 @@ export function draw() {
   if (state.infoSel) { const o = state.infoSel, b = state.bld[o.y][o.x]; if (b) footprint(o.x, o.y, SIZE[b], '#ffe27a', 1.6); const st = b && state.stations.find(s => s.x === o.x && s.y === o.y); if (st && st.rail) for (let i = 0; i < stW(st); i++) for (let j = 0; j < stH(st); j++) footprint(st.x + i, st.y + j, 1, '#ffe27a', 1.6); if (st && st.kind === 'pax') reach(st.x, st.y, stW(st), stH(st)); }
   if (state.holeSel) footprint(state.holeSel.x, state.holeSel.y, 1, '#ffe27a', 1.6);
   ctx.font = 'bold 9px Georgia'; ctx.textAlign = 'center';
-  state.lumbers.forEach(m => { const p = PZ(m.x + 1.5, m.y + 1.5); label((m.lv > 1 ? 'Ú' + m.lv + ' ' : '') + state.bw[m.y][m.x], p[0], p[1] - 34, '#ffe27a'); });
-  state.sawmills.forEach(f => { const p = PZ(f.x + 2, f.y + 2); label((f.lv > 1 ? 'Ú' + f.lv + ' ' : '') + f.planks, p[0], p[1] - 52, '#f4f0e0'); });
+  state.inds.lumber.forEach(m => { const p = PZ(m.x + 1.5, m.y + 1.5); label((m.lv > 1 ? 'Ú' + m.lv + ' ' : '') + state.bw[m.y][m.x], p[0], p[1] - 34, '#ffe27a'); });
+  state.inds.coal.forEach(m => { const p = PZ(m.x + 1.5, m.y + 1.5); label((m.lv > 1 ? 'Ú' + m.lv + ' ' : '') + m.coal + (m.reserve <= 0 ? ' ✖' : ''), p[0], p[1] - 40, '#cfd3da'); });
+  state.inds.power.forEach(f => { const p = PZ(f.x + 2, f.y + 2); label((f.lv > 1 ? 'Ú' + f.lv + ' ' : '') + f.coal, p[0], p[1] - 56, '#ffe27a'); });
+  state.inds.sawmill.forEach(f => { const p = PZ(f.x + 2, f.y + 2); label((f.lv > 1 ? 'Ú' + f.lv + ' ' : '') + f.planks, p[0], p[1] - 52, '#f4f0e0'); });
   state.stations.forEach(st => { const p = PZ(st.x + stW(st) / 2, st.y + stH(st) / 2); label('Z' + st.id + (st.kind === 'pax' && waitingTotal(st) ? ' · ' + waitingTotal(st) + ' 🧍' : ''), p[0], p[1] - 22, ROOF[st.kind] ? LABEL[st.kind] : '#ffd9a0'); });
   state.pops.forEach(p => { const q = PZ(p.x + 0.5, p.y + 0.5); label(p.text, q[0], q[1] - 8 - p.t * 0.4, p.color || '#8dff8d'); });
   if (state.sel) footprint(state.sel.x, state.sel.y, 1, '#ffe27a', 1.5);

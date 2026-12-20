@@ -1,5 +1,5 @@
 // Náhodné vytvoření podniků při vzniku mapy: lesní těžba (3×3, zdroj dřeva) a pila (4×4, cíl dopravy).
-import { N, T, B, SIZE, IND_PAIRS, IND_MIN_DIST, IND_MAX_DIST, IND_SPACING } from './config.js';
+import { N, T, B, SIZE, IND_PAIRS, IND_MIN_DIST, IND_MAX_DIST, IND_SPACING, COAL_PAIRS, COAL_RESERVE, INDUSTRY_TYPES } from './config.js';
 import { state } from './state.js';
 import { setBuilding, flattenArea, smoothHeights } from './world.js';
 
@@ -45,15 +45,16 @@ export function generateIndustries(rng) {
     return null;
   };
   // pila: na trávě, daleko od lesní těžby; požadavky se postupně uvolňují (vzdálenost, množství volné trávy)
-  const findSawmill = lum => {
+  const findPartner = (anchor, s) => {
     for (const [minD, grass] of [[IND_MIN_DIST, 45], [10, 30], [8, 16], [5, 10]]) {
       for (let k = 0; k < 600; k++) {
-        const p = rnd(SS), d = dist(p, lum);
-        if (d >= minD && d <= IND_MAX_DIST && tilesOk(p.x, p.y, SS, false) && spaced(p, all) && d >= IND_SPACING && count(p.x, p.y, SS, T.GRASS, 3) >= grass) return p;
+        const p = rnd(s), d = dist(p, anchor);
+        if (d >= minD && d <= IND_MAX_DIST && tilesOk(p.x, p.y, s, false) && spaced(p, all) && d >= IND_SPACING && count(p.x, p.y, s, T.GRASS, 3) >= grass) return p;
       }
     }
     return null;
   };
+  const findSawmill = lum => findPartner(lum, SS);
 
   const pairs = Math.max(1, Math.round(IND_PAIRS * N * N / (64 * 64)));   // počet dvojic podle plochy mapy
   for (let pair = 0; pair < pairs; pair++) {
@@ -62,15 +63,30 @@ export function generateIndustries(rng) {
       for (let attempt = 0; attempt < 60 && !done; attempt++) {
         const lum = findLumber(minForest); if (!lum) break;
         const saw = findSawmill(lum); if (!saw) continue;   // pro tuto těžbu se pila nenašla, zkus jiné místo
-        place(lum.x, lum.y, B.LUMBER); state.lumbers.push({ x: lum.x, y: lum.y, lv: 1 }); all.push(lum);
-        place(saw.x, saw.y, B.SAWMILL); state.sawmills.push({ x: saw.x, y: saw.y, lv: 1, n: 0, wood: 0, planks: 0 }); all.push(saw);
+        place(lum.x, lum.y, B.LUMBER); state.inds.lumber.push({ x: lum.x, y: lum.y, lv: 1 }); all.push(lum);
+        place(saw.x, saw.y, B.SAWMILL); state.inds.sawmill.push({ x: saw.x, y: saw.y, lv: 1, n: 0, wood: 0, planks: 0 }); all.push(saw);
         done = true;
       }
       if (done) break;
     }
   }
+  // uhelný důl (na trávě) a elektrárna daleko od něj
+  const CS = SIZE[B.COAL], PS = SIZE[B.POWER], coalPairs = Math.max(1, Math.round(COAL_PAIRS * N * N / (64 * 64)));
+  for (let pair = 0; pair < coalPairs; pair++) {
+    let done = false;
+    for (let attempt = 0; attempt < 300 && !done; attempt++) {
+      const mine = rnd(CS);
+      if (!tilesOk(mine.x, mine.y, CS, false) || !spaced(mine, all) || count(mine.x, mine.y, CS, T.GRASS, 3) < 20) continue;
+      all.push(mine);   // zatím jen rezervuje místo, aby se elektrárna nepostavila na důl
+      const pw = findPartner(mine, PS);
+      if (!pw) { all.pop(); continue; }
+      place(mine.x, mine.y, B.COAL); state.inds.coal.push({ x: mine.x, y: mine.y, lv: 1, coal: 0, reserve: COAL_RESERVE, mined: 0 });
+      place(pw.x, pw.y, B.POWER); state.inds.power.push({ x: pw.x, y: pw.y, lv: 1, coal: 0, n: 0, mwh: 0 }); all.push(pw);
+      done = true;
+    }
+  }
   // podniky i pás kolem nich (místo na zastávky) stojí na rovině; opakuje se, protože srovnání okolí může snížit sousední podnik
-  const list = [...state.lumbers.map(m => [m, SIZE[B.LUMBER]]), ...state.sawmills.map(m => [m, SIZE[B.SAWMILL]])];
+  const list = [].concat(...Object.keys(state.inds).map(t => state.inds[t].map(m => [m, SIZE[INDUSTRY_TYPES[t].code]])));
   for (let round = 0; round < 4; round++) {
     list.forEach(([m, s]) => flattenArea(Math.max(0, m.x - 1), Math.max(0, m.y - 1), s + 2));
     smoothHeights();

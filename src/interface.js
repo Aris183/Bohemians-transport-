@@ -1,9 +1,9 @@
 // Horní lišta, tlačítka dole (hlavní nabídka a podnabídka Cesty), panel náhledu stavby, panely nahoře (budova, auto, banka, výběr mostu).
-import { econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_CAP, TRUCK_LIFE, BUS_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS } from './config.js';
+import { econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_CAP, TRUCK_LIFE, BUS_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode } from './config.js';
 import { state } from './state.js';
 import { settings } from './settings.js';
-import { buyTruck, buyBus, buyPlankTruck, buyTrain, addWagon, removeWagon, maxWagons, currentYear, locoOf, wagonOf, wagonPrice, isTrain, isPax, capOf, isBus, isPlanks, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
-import { moveGhost, confirmGhost, cancelGhost, upgradeIndustry, plantForest, buildingInfo, buildBridge, fields, repairHole } from './buildings.js';
+import { buyTruck, buyBus, buyPlankTruck, buyCoalTruck, buyTrain, addWagon, removeWagon, maxWagons, currentYear, locoOf, wagonOf, wagonPrice, isTrain, isPax, capOf, isBus, isPlanks, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
+import { moveGhost, confirmGhost, cancelGhost, upgradeIndustry, plantForest, digShaft, buildingInfo, buildBridge, fields, repairHole } from './buildings.js';
 import { borrow, repay, monthlyInterest, running, truckMonthCost, roadMonthCost } from './economy.js';
 import { cycleSpeed } from './gameLoop.js';
 import { townById } from './passengers.js';
@@ -106,19 +106,20 @@ function trainShop(depot) {
   box.appendChild(h('div', '<b>Nový vlak</b> <small>(lokomotiva + vagóny jednoho druhu)</small>', 'full'));
   LOCOS.forEach(l => {
     const b = btn('', () => { compose.loco = l.id; showInfo(); }, l.id === compose.loco ? 'on' : '');
-    b.innerHTML = '🚂 <b>' + l.name + '</b> · ' + (year < l.year ? 'od roku ' + l.year : kmhOf(l.speed) + ' km/h · až ' + l.power + ' vag.') + ' · ' + l.cost + ' Kč';
+    b.innerHTML = '🚂 <b>' + l.name + '</b> · ' + (year < l.year ? 'od roku ' + l.year : kmhOf(l.speed) + ' km/h · až ' + l.power + ' vag.') ;
     b.disabled = year < l.year; box.appendChild(b);
   });
   WAGONS.forEach(w => {
     const b = btn('', () => { compose.wagon = w.id; showInfo(); }, w.id === compose.wagon ? 'on' : '');
-    b.innerHTML = w.icon + ' <b>' + w.name + '</b> · ' + w.cap + (w.cargo === 'pax' ? ' míst' : ' ks') + ' · ' + w.cost + ' Kč'; box.appendChild(b);
+    b.innerHTML = w.icon + ' <b>' + w.name + '</b> · ' + w.cap + (w.cargo === 'pax' ? ' míst' : ' ks'); box.appendChild(b);
   });
   const row = h('div', '', 'orow');
   row.appendChild(h('span', 'Vagónů: <b>' + compose.n + '</b> z ' + loco.power + ' <small>· provoz ' + Math.round(run.truck * (TRAIN_RUN.base * loco.run + TRAIN_RUN.perWagon * compose.n)) + ' Kč/měs.</small>'));
   const minus = btn('➖', () => { compose.n--; showInfo(); }), plus = btn('➕', () => { compose.n++; showInfo(); });
   minus.disabled = compose.n <= 1; plus.disabled = compose.n >= loco.power; row.appendChild(minus); row.appendChild(plus); box.appendChild(row);
   const total = loco.cost + compose.n * wag.cost;
-  const go = btn('Postavit vlak (' + total + ' Kč) · kapacita ' + compose.n * wag.cap, () => { say(buyTrain(depot, loco.id, wag.id, compose.n)); redo(); }, 'ok');
+  box.appendChild(h('div', '<small>Cena: lokomotiva ' + loco.cost + ' + vagóny ' + compose.n * wag.cost + ' = <b>' + total + ' Kč</b></small>', 'full'));
+  const go = btn('Postavit vlak · kapacita ' + compose.n * wag.cap, () => { say(buyTrain(depot, loco.id, wag.id, compose.n)); redo(); }, 'ok');
   go.classList.add('wide'); go.disabled = state.money < total; box.appendChild(go);
   return box;
 }
@@ -131,11 +132,15 @@ function showInfo() {
   const depot = isDepotBld(state.bld[state.infoSel.y][state.infoSel.x]) ? depotAt(state.infoSel) : null;
   const l = h('div', info.lines.join('<br>'), 'full'); l.id = 'bl'; if (!depot) bp.appendChild(l);   // u depa stačí seznam vozidel níže
   const ib = state.bld[state.infoSel.y][state.infoSel.x];
-  if (ib === B.LUMBER || ib === B.SAWMILL) {   // vylepšení továrny a výsadba lesa
-    const m = (ib === B.LUMBER ? state.lumbers : state.sawmills).find(q => q.x === state.infoSel.x && q.y === state.infoSel.y), row = h('div', '', 'full');
-    if (m && (m.lv || 1) < INDUSTRY_LEVELS.length) row.appendChild(btn('⬆ Vylepšit na úroveň ' + ((m.lv || 1) + 1) + ' (' + upgradeCost(m) + ' Kč)', () => { say(upgradeIndustry(state.infoSel) || 'Vylepšeno!'); refreshHud(); showInfo(); }, 'ok'));
-    if (ib === B.LUMBER) row.appendChild(btn('🌲 Vysadit les (' + COST.plant + ' Kč/pole)', () => { say(plantForest(state.infoSel) || 'Vysazeno, stromky dospějí za ' + REGROW_DAYS + ' dní.'); refreshHud(); showInfo(); }));
+  const ik = industryOfCode(ib);
+  if (ik) {   // vylepšení podniku, výsadba lesa, nová šachta
+    const m = state.inds[ik].find(q => q.x === state.infoSel.x && q.y === state.infoSel.y), row = h('div', '', 'full');
+    if (m && (m.lv || 1) < INDUSTRY_LEVELS.length) row.appendChild(btn('⬆ Vylepšit na úroveň ' + ((m.lv || 1) + 1), () => { say(upgradeIndustry(state.infoSel) || 'Vylepšeno!'); refreshHud(); showInfo(); }, 'ok'));
+    if (ib === B.LUMBER) row.appendChild(btn('🌲 Vysadit les', () => { say(plantForest(state.infoSel) || 'Vysazeno, stromky dospějí za ' + REGROW_DAYS + ' dní.'); refreshHud(); showInfo(); }));
+    if (ib === B.COAL) row.appendChild(btn('⛏ Hloubit novou šachtu (+' + SHAFT_RESERVE + ' uhlí)', () => { say(digShaft(state.infoSel) || 'Nová šachta hotová, zásoba se doplnila.'); refreshHud(); showInfo(); }));
     bp.appendChild(row);
+    const costs = [m && (m.lv || 1) < INDUSTRY_LEVELS.length ? 'vylepšení ' + upgradeCost(m) + ' Kč' : '', ib === B.LUMBER ? 'sázení ' + COST.plant + ' Kč/pole' : '', ib === B.COAL ? 'šachta ' + shaftCost() + ' Kč' : ''].filter(Boolean);
+    if (costs.length) bp.appendChild(h('div', '<small>Ceny: ' + costs.join(' · ') + '</small>', 'full'));
   }
   if (depot) {
     const mine = trucksOf(depot); depotSig = mine.map(sigOf).join();
@@ -144,13 +149,14 @@ function showInfo() {
     const shop = h('div', '', 'shop');
     if (depot.rail) bp.appendChild(trainShop(depot));
     else [['🚚 Dřevo', COST.truck, buyTruck, TRUCK_CAP + ' ks', 'Nákladní auto na dřevo (z lesa do pily)'],
+     ['⚫ Uhlí', COST.truck, buyCoalTruck, TRUCK_CAP + ' ks', 'Nákladní auto na uhlí (z dolu do elektrárny)'],
      ['🚛 Prkna', COST.truck, buyPlankTruck, TRUCK_CAP + ' ks', 'Nákladní auto na prkna (z pily do města)'],
      ['🚌 Autobus', COST.bus, buyBus, BUS_CAP + ' míst', 'Autobus mezi městy']].forEach(([name, price, buy, cap, tip]) => {
       const b = btn('', () => { say(buy(depot)); refreshHud(); showInfo(); }, 'ok');
-      b.innerHTML = name + '<br><small>' + price + ' Kč · ' + cap + '</small>'; b.title = tip; b.disabled = state.money < price; shop.appendChild(b);
+      b.innerHTML = name + '<br><small>' + cap + '</small>'; b.title = tip; b.disabled = state.money < price; shop.appendChild(b);
     });
     if (!depot.rail) bp.appendChild(shop);
-    bp.appendChild(h('div', '<small>Provoz ' + (depot.rail ? 'podle lokomotivy (v seznamu), každý vagón +' + r.truck * TRAIN_RUN.perWagon + ' Kč' : r.truck + ' Kč/měs.') + (r.perTile ? ' + ' + r.perTile + ' Kč/pole' : '') + ' · životnost ' + years(TRUCK_LIFE) + '</small>', 'full'));
+    bp.appendChild(h('div', '<small>Cena ' + (depot.rail ? 'viz sestava' : 'auta ' + COST.truck + ' Kč, autobusu ' + COST.bus + ' Kč') + ' · provoz ' + (depot.rail ? 'podle lokomotivy (v seznamu), každý vagón +' + r.truck * TRAIN_RUN.perWagon + ' Kč' : r.truck + ' Kč/měs.') + (r.perTile ? ' + ' + r.perTile + ' Kč/pole' : '') + ' · životnost ' + years(TRUCK_LIFE) + '</small>', 'full'));
     if (mine.length) {   // seznam vozidel (posuvný, aby při mnoha autech panel nerostl)
       const inside = mine.filter(k => !k.out).length, head = h('div', '', 'orow small');
       head.appendChild(h('span', '<b>Vozidla ' + mine.length + '</b> <small>(v depu ' + inside + ')</small>'));
@@ -220,7 +226,7 @@ function showHole() {
   const p = el('hp'), t = state.holeSel;
   p.replaceChildren();
   p.appendChild(h('div', '🕳️ <b>Výmol na silnici</b><br><small>Každé auto, které přes něj přejede, se poškodí o ' + HOLE_DAMAGE + ' %.</small>', 'full'));
-  const b = btn('Opravit (' + COST.holeRepair + ' Kč)', () => { say(repairHole(t)); openPanel(null); refreshHud(); }, 'ok');
+  const b = btn('Opravit', () => { say(repairHole(t)); openPanel(null); refreshHud(); }, 'ok');
   b.disabled = state.money < COST.holeRepair;
   p.appendChild(b);
   p.appendChild(btn('Zavřít', () => openPanel(null)));
@@ -302,7 +308,7 @@ function showTruck(k) {
   // vlaječka: zelená = jede podle trasy, červená = stojí v depu (jedoucí auto se pošle zpět)
   if (k.out) {
     tp.appendChild(btn(k.returning ? '🔴 Vrací se do depa' : '🔴 Poslat do depa', () => { say(recallTruck(k)); showTruck(k); }, 'wide'));
-    if (!k.returning && !k.service && (k.cond ?? 100) < 100) tp.appendChild(btn('🔧 Do servisu (' + COST.service + ' Kč)', () => { say(sendToService(k)); showTruck(k); }, 'wide'));
+    if (!k.returning && !k.service && (k.cond ?? 100) < 100) tp.appendChild(btn('🔧 Do servisu', () => { say(sendToService(k)); showTruck(k); }, 'wide'));
   }
   else {
     tp.appendChild(btn('🟢 Poslat na cestu', () => { say(dispatchTruck(k)); showTruck(k); }, 'wide ok'));
