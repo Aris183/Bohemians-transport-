@@ -38,6 +38,8 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Autobus** (250 Kč, 30 míst) jezdí mezi dvěma osobními zastávkami v různých městech. Berou ho jen lidé, kteří chtějí do města druhé zastávky. Jízdné podle vzdálenosti a rychlosti cesty (nejméně 30 %). Panel ukazuje obsazenost, převezené lidi a poslední jízdu. Autobus žije v `state.trucks` s `type: 'bus'` (uložení verze 12).
 - Po zboření silnice si jedoucí auta najdou novou cestu. Po zboření zastávky dostanou jinou.
 
+- **Vlak:** železniční depo a nádraží (nákladní i osobní), parní lokomotiva (10 000 Kč, 57 km/h) a až 6 vagónů (Přidat = koupit a připojit, Odebrat = prodat za polovinu); vlak jezdí po kolejích, do kopce zpomalí podle počtu vagónů, vagóny se kreslí za lokomotivou. Nákladní (dřevo, prkna) i osobní vlaky, jinak stejné jako auta.
+
 ### Výroba a ekonomika
 - Lesní těžba vytěží 1 ks dřeva denně z nejbližšího lesa (dosah 5 polí) a hromadí ho ve skladu.
 - Pila zpracuje 1 ks dřeva denně na 1 prkno.
@@ -79,6 +81,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Dva druhy vozidel** (nákladní auto na dřevo a autobus). Údaje o nich jsou zatím v samostatných konstantách v `config.js`, ne v jednom seznamu vozidel.
 
 ### Známé chyby a nedostatky
+- Vlak: zatáčky kolejí jsou přímá ramena, vlak se na místě otáčí (nemá výhybky ani smyčky), vagóny se při obratu překrývají s lokomotivou; vlaky se nesrážejí; koleje zatím nepřejdou přes vodu (chybí železniční mosty) ani kopec (tunely).
 Seřazeno od nejdůležitějších.
 
 *Opraveno v prosinci 2026: překrývání panelů, peníze do mínusu bez následků, trojúhelníčky trávy na silnicích a mostech, druhé klepnutí na nástroj ho nevypnulo.*
@@ -136,7 +139,7 @@ Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
     - Pravidla: bez obsluhy roste město pomalu (~6 měsíců), s obsluhou středně (~2 měsíce, nejvýš ~10 dní podle množství); domy i podél hráčových silnic v poloměru města.
 
 11. ~~Ceny a inflace~~ (hotovo): nové vyšší ceny, start 25 000 Kč, roční inflace, volba v Nastavení, ceny vozidel v uložené hře (VERSION 15).
-12. **Vlak (schváleno, 4 kroky; krok 1 koleje hotov):** (1) ~~koleje~~ (hotovo: nástroj Koleje, přejezdy se silnicí, bourání, údržba, uložení VERSION 16), (2) železniční depo, nádraží, lokomotiva a vagóny (Přidat vagón = koupit a připojit, Odebrat = prodat poslední za polovinu), (3) nákladní i osobní vlak, bez srážek v první verzi, s přejezdy, (4) vyvážení cen. Lokomotiva a vagóny zvlášť. Cena lokomotivy ~10 000, vagónu ~2 000 (pro rok 1900, doladit měřením).
+12. **Vlak (schváleno, 4 kroky; krok 1 koleje hotov):** (1) ~~koleje~~ (hotovo: nástroj Koleje, přejezdy se silnicí, bourání, údržba, uložení VERSION 16), (2) ~~železniční depo, nádraží, lokomotiva a vagóny~~ (hotovo) (Přidat vagón = koupit a připojit, Odebrat = prodat poslední za polovinu), (3) nákladní i osobní vlak, bez srážek v první verzi, s přejezdy, (4) vyvážení cen. Lokomotiva a vagóny zvlášť. Cena lokomotivy ~10 000, vagónu ~2 000 (pro rok 1900, doladit měřením).
 13. Nápad (neschváleno): **tunely** do kopců (návrh s variantami po vlaku).
 14. Nápad (neschváleno): **pošta** jako další náklad měst (nejdřív návrh po vlaku).
 15. Nápad (neschváleno): **vylepšování továren a podniků do 3 úrovní** – např. lesní těžba: výsadba stromů okolo (les dorůstá rychleji) a další těžební místa; později u vrtů nový vrt, u pily větší výkon. Každá úroveň něco stojí, zvedá výrobu a případně i provozní náklady. Nejdřív návrh s variantami.

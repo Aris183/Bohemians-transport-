@@ -14,11 +14,13 @@ export const TERRA_MAX = 10;     // nejvyšší výška, kam jde terén nástroj
 export const T = { GRASS: 0, FOREST: 1, WATER: 2 };                                   // druhy terénu
 // Druhy budov. LOAD a UNLOAD = velká nákladní zastávka (nakládka / vykládka), PAX = velká osobní zastávka,
 // STOP = průjezdná zastávka na silnici (1 pole; nákladní nebo osobní, druh je u zastávky v state.stations).
-export const B = { LUMBER: 1, DEPOT: 2, LOAD: 3, UNLOAD: 4, SAWMILL: 5, PAX: 6, STOP: 7, HOUSE: 8 };
+// RDEPOT = železniční depo (2×2), RSTOP = nádraží (1 pole na rovné koleji; nákladní nebo osobní, druh je u zastávky v state.stations).
+export const B = { LUMBER: 1, DEPOT: 2, LOAD: 3, UNLOAD: 4, SAWMILL: 5, PAX: 6, STOP: 7, HOUSE: 8, RDEPOT: 9, RSTOP: 10 };
 // Velikost budov (strana čtverce v polích)
-export const SIZE = { [B.LUMBER]: 3, [B.SAWMILL]: 4, [B.DEPOT]: 2, [B.LOAD]: 2, [B.UNLOAD]: 2, [B.PAX]: 2, [B.STOP]: 1, [B.HOUSE]: 1 };
+export const SIZE = { [B.LUMBER]: 3, [B.SAWMILL]: 4, [B.DEPOT]: 2, [B.LOAD]: 2, [B.UNLOAD]: 2, [B.PAX]: 2, [B.STOP]: 1, [B.HOUSE]: 1, [B.RDEPOT]: 2, [B.RSTOP]: 1 };
 export const isStationBld = b => b === B.LOAD || b === B.UNLOAD || b === B.PAX || b === B.STOP;   // je to zastávka?
-export const isRoadBld = b => b === B.DEPOT || isStationBld(b);                                   // dá se tou budovou projet?
+export const isRoadBld = b => b === B.DEPOT || isStationBld(b);                                   // dá se tou budovou projet autem?
+export const isRailBld = b => b === B.RDEPOT || b === B.RSTOP;                                    // dá se tou budovou projet vlakem?
 
 // Čtyři druhy zastávek (klíč = nástroj): velikost (2 = velká 2×2, 1 = průjezdná na silnici) a jestli je osobní.
 export const STATION_TYPES = {
@@ -26,6 +28,8 @@ export const STATION_TYPES = {
   station:    { size: 2, pax: false, name: 'Nákladní velká' },
   paxStop:    { size: 1, pax: true,  name: 'Osobní průjezdná' },
   paxStation: { size: 2, pax: true,  name: 'Osobní velká' },
+  railStop:   { size: 1, pax: false, rail: true, name: 'Nákladní nádraží' },   // nádraží: 1 pole na rovné koleji
+  railPax:    { size: 1, pax: true,  rail: true, name: 'Osobní nádraží' },
 };
 
 // ---- Ceny a inflace ----
@@ -42,6 +46,7 @@ export const INFLATION = {   // rate = roční růst všech cen (vozidla, stavby
 };
 export const priceFactor = (day, level) => Math.pow(1 + (INFLATION[level] || INFLATION.mid).rate, Math.floor(day / 30) / 12);   // roste po měsících
 export const COST = scaled({ road: 40, rail: 60, depot: 800, station: 400, stop: 240, paxStation: 400, paxStop: 240, truck: 4000, bus: 4500, terra: 60,
+  railDepot: 1200, railStop: 400, railPax: 400, loco: 10000, wagon: 2500, wagonPax: 3000,   // vlak: lokomotiva, nákladní a osobní vagón
   service: 100, holeRepair: 100 });   // ceny staveb a vozidel (terra = 1 roh terénu; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
 export const DEMOLISH_COST = scaled({ road: 20, rail: 30, station: 120, depot: 240, forest: 60 });   // ceny bourání (mosty viz BRIDGES)
 // Dřevo a prkna se platí za kus × FREIGHT_DIST(vzdálenost): krátká trasa vydělá málo, dlouhá víc (aby se nevyplatilo vozit přes cestu).
@@ -101,6 +106,10 @@ export const NEEDS = [
 ];
 // Autobus: veze cestující mezi dvěma osobními zastávkami (jezdí stejně rychle jako nákladní auto).
 export const BUS_CAP = 30;   // míst k sezení
+// Vlak: parní lokomotiva (jede nejvýš TRAIN_SPEED), za ní až TRAIN_MAX_WAGONS vagónů jednoho druhu nákladu (dřevo, prkna, cestující).
+// Do kopce zpomalí tím víc, čím víc vagónů táhne. Vlaky se v první verzi nesrážejí (projedou sebou).
+export const TRAIN_SPEED = 0.1, TRAIN_MAX_WAGONS = 6, TRAIN_UPHILL_PER_WAGON = 0.06, WAGON_CAP = { freight: 20, pax: 30 }, WAGON_GAP = 0.8;   // GAP = rozestup vagónů (pole)
+export const TRAIN_RUN = { base: 2, perWagon: 0.5, tileWagon: 0.15 };   // pevný provoz vlaku = provoz auta × (base + perWagon × vagóny); za ujeté pole × (1 + tileWagon × vagóny)
 // Jízdné za 1 cestujícího = (RATE.paxBase + RATE.paxTile × vzdálenost v polích) × rychlost.
 // Rychlost: dojede-li autobus včas (do PAX_ONTIME_DAYS + vzdálenost / PAX_ONTIME_SPEED dní od nástupu), dostane plnou cenu;
 // když jede déle, platí se poměrně méně, ale nejméně PAX_MIN_FACTOR (30 %).

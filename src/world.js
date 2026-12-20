@@ -1,5 +1,5 @@
 // Pomocné funkce pro práci s mapou (bez kreslení).
-import { N, T, B, NEAR, SIZE, isRoadBld } from './config.js';
+import { N, T, B, NEAR, SIZE, isRoadBld, isRailBld } from './config.js';
 import { state } from './state.js';
 
 export const inMap = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
@@ -89,11 +89,18 @@ export function isPassable(x, y) {
 }
 // Průjezdná zastávka na poli (x, y): směr silnice 'x' nebo 'y'; jinde null.
 export function stopAxis(x, y) {
-  if (state.bld[y][x] !== B.STOP) return null;
+  if (state.bld[y][x] !== B.STOP && state.bld[y][x] !== B.RSTOP) return null;
   const s = state.stations.find(s => s.x === x && s.y === y);
   return s ? s.axis : 'x';
 }
 // Směr, kterým se smí vjet na pole (x, y) a z něj (most a průjezdná zastávka jen po své délce), jinak null.
+// Po čem mohou jezdit vlaky: koleje, železniční depo a nádraží.
+export const isRailPassable = (x, y) => state.rail[y][x] || isRailBld(state.bld[y][x]);
+// Směr, kterým smí vlak na poli jet: na nádraží po jeho délce, na svahu po jeho směru, jinde null (všemi směry).
+export function railLaneAxis(x, y) {
+  const s = stopAxis(x, y); if (s) return s;
+  const sl = slopeAxis(x, y); return sl === 'x' || sl === 'y' ? sl : null;
+}
 // Na svahu vede silnice jen po směru svahu.
 export function laneAxis(x, y) {
   if (state.bridge[y][x]) return bridgeAxis(x, y);
