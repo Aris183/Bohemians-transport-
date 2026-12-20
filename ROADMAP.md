@@ -136,7 +136,7 @@ Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
     - Pravidla: bez obsluhy roste město pomalu (~6 měsíců), s obsluhou středně (~2 měsíce, nejvýš ~10 dní podle množství); domy i podél hráčových silnic v poloměru města.
 
 11. ~~Ceny a inflace~~ (hotovo): nové vyšší ceny, start 25 000 Kč, roční inflace, volba v Nastavení, ceny vozidel v uložené hře (VERSION 15).
-12. **Vlak (schváleno, 4 kroky):** (1) koleje, (2) železniční depo, nádraží, lokomotiva a vagóny (Přidat vagón = koupit a připojit, Odebrat = prodat poslední za polovinu), (3) nákladní i osobní vlak, bez srážek v první verzi, s přejezdy, (4) vyvážení cen. Lokomotiva a vagóny zvlášť. Cena lokomotivy ~10 000, vagónu ~2 000 (pro rok 1900, doladit měřením).
+12. **Vlak (schváleno, 4 kroky; krok 1 koleje hotov):** (1) ~~koleje~~ (hotovo: nástroj Koleje, přejezdy se silnicí, bourání, údržba, uložení VERSION 16), (2) železniční depo, nádraží, lokomotiva a vagóny (Přidat vagón = koupit a připojit, Odebrat = prodat poslední za polovinu), (3) nákladní i osobní vlak, bez srážek v první verzi, s přejezdy, (4) vyvážení cen. Lokomotiva a vagóny zvlášť. Cena lokomotivy ~10 000, vagónu ~2 000 (pro rok 1900, doladit měřením).
 13. Nápad (neschváleno): **tunely** do kopců (návrh s variantami po vlaku).
 14. Nápad (neschváleno): **pošta** jako další náklad měst (nejdřív návrh po vlaku).
 15. Nápad (neschváleno): **vylepšování továren a podniků do 3 úrovní** – např. lesní těžba: výsadba stromů okolo (les dorůstá rychleji) a další těžební místa; později u vrtů nový vrt, u pily větší výkon. Každá úroveň něco stojí, zvedá výrobu a případně i provozní náklady. Nejdřív návrh s variantami.

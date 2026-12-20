@@ -10,7 +10,7 @@ import { inMap } from './world.js';
 import { lineTiles, planLine } from './buildings.js';
 import { planLevel } from './terraform.js';
 
-const LINE_TOOLS = { road: 1, bridge: 1, bulldoze: 1, level: 1 };   // level = srovnání obdélníku (Krajina)
+const LINE_TOOLS = { road: 1, rail: 1, bridge: 1, bulldoze: 1, level: 1 };   // level = srovnání obdélníku (Krajina)
 const CORNER_TOOLS = { raise: 1, lower: 1 };   // klepnutí zvedne / sníží nejbližší roh pole
 
 export function initControls(canvas, { onTap, onTruck, onLine, onPreview, redraw }) {

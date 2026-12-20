@@ -4,7 +4,7 @@ import { N, setMapSize } from './config.js';
 import { state } from './state.js';
 
 export const SLOTS = 3;
-const VERSION = 15, KEY = 'bohemian-transport-save-';
+const VERSION = 16, KEY = 'bohemian-transport-save-';
 // Starší verze, které jde ještě nahrát: chybějící údaje se doplní výchozí hodnotou.
 // Každý krok převede o jednu verzi výš (3 -> 4 -> 5).
 // 3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné.
@@ -14,9 +14,11 @@ const VERSION = 15, KEY = 'bohemian-transport-save-';
 // 7 -> 8: přibyly výšky terénu (starší hry jsou rovina).
 // 8 -> 9: mapa může mít různou velikost (size); mřížky se ukládají zkráceně jako text (viz pack).
 // 9 -> 10: přibyla města (towns) a mřížka domů (house); starší hry jsou bez měst.
+// 15 -> 16: přibyla mřížka rail (koleje: 1 = kolej).
 // 14 -> 15: vozidla mají price (cena nákupu); ceny a inflace viz config.js.
 // 10 -> 11: osobní zastávky mají čekající cestující (pax = { město: počet }), zatím prázdné.
 const UPGRADE = {
+  15: d => { d.rail = '0*' + d.size * d.size; },   // přibyly koleje (mřížka rail), starší hry je nemají
   14: d => { (d.trucks || []).forEach(k => { k.price = k.type === 'bus' ? 250 : 150; }); },   // vozidla si pamatují cenu nákupu (prodej = polovina)
   3: d => { d.redMonths = 0; },
   4: d => { (d.stations || []).forEach(s => { s.size = 2; s.axis = null; }); },
@@ -30,10 +32,10 @@ const UPGRADE = {
   12: d => { (d.towns || []).forEach(t => { t.got = {}; t.last = {}; t.gp = 0; }); },   // města dostala čítače obsluhy a postup růstu
   11: d => { (d.trucks || []).forEach(k => { k.type = k.type || 'truck'; }); },   // vozidla dostala druh (auto / autobus)
 };
-const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'bridge', 'hole', 'hgt', 'house', 'towns', 'lumbers', 'sawmills', 'depots', 'stations', 'trucks', 'regrow',
+const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'bridge', 'hole', 'hgt', 'house', 'towns', 'lumbers', 'sawmills', 'depots', 'stations', 'trucks', 'regrow',
   'seed', 'nextStationId', 'nextTruckId', 'money', 'loan', 'day', 'speedIndex', 'acc', 'redMonths', 'lastCosts'];
 
-const GRIDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'bridge', 'hole', 'hgt', 'house'];   // mřížky [y][x], ukládají se zkráceně
+const GRIDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'bridge', 'hole', 'hgt', 'house'];   // mřížky [y][x], ukládají se zkráceně
 
 // Zkrácený zápis mřížky: hodnoty po řádcích za sebou, opakování se zapíše jako „hodnota*počet“ (např. 0*50,2,2,0*7).
 // Mapa je hlavně tráva a nuly, takže je uložení mnohonásobně menší a vejde se i velká mapa.
