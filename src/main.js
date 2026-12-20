@@ -10,6 +10,7 @@ import { update } from './gameLoop.js';
 import { settings, loadSettings, applySettings } from './settings.js';
 import { initMenu, showPause, hideMenu, showBankrupt } from './menu.js';
 import { loadGame } from './saves.js';
+import { setMapSize } from './config.js';
 import { raiseCorner, commitLevel, corners } from './terraform.js';
 
 loadSettings(); applySettings();
@@ -33,7 +34,8 @@ function enterGame() {
   centerCamera(window.innerWidth, window.innerHeight);
   syncUI(); hideMenu(); state.paused = false; state.redraw = true; tryFullscreen();
 }
-function startNew(terrain) { resetGame(); generateWorld(undefined, terrain); enterGame(); }
+// opts = { size, terrain } z obrazovky Nová hra
+function startNew(opts) { setMapSize(opts.size); resetGame(); generateWorld(undefined, opts.terrain); enterGame(); }
 function startLoad(slot) { const msg = loadGame(slot); if (msg) return msg; enterGame(); return null; }
 
 initMenu({ onNew: startNew, onLoad: startLoad });

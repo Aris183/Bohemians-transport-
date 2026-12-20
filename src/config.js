@@ -1,5 +1,9 @@
 // Základní nastavení hry. Tady se mění čísla: ceny, velikost mapy, rychlosti.
-export const N = 56;            // mapa má N × N polí
+// Velikost mapy (N × N polí) se volí při Nové hře; ostatní soubory čtou N a vidí vždy aktuální hodnotu.
+export const MAP_SIZES = [64, 128, 256];   // nabídka v Nové hře
+export const DEFAULT_SIZE = 128;
+export let N = DEFAULT_SIZE;
+export function setMapSize(n) { N = n; }
 export const TW = 32, TH = 16;  // šířka a výška jedné izometrické dlaždice (pixely)
 export const HSTEP = 8;         // o kolik pixelů je výš jedna hladina terénu
 // Krajina nové hry: max = nejvyšší hladina terénu (0 = rovina)
@@ -46,7 +50,7 @@ export const NEAR = 3;            // jak daleko (v polích) od podniku smí stá
 export const SPEEDS = [1, 2, 4, 0]; // rychlosti času (0 = pauza)
 
 // Náhodně vygenerované podniky (lesní těžba + pila tvoří dvojici)
-export const IND_PAIRS = 1;       // kolik dvojic se vytvoří
+export const IND_PAIRS = 1;       // kolik dvojic se vytvoří na každých 64 × 64 polí (větší mapa jich má víc)
 export const IND_MIN_DIST = 12;   // nejmenší vzdálenost pily od její lesní těžby (v polích)
 export const IND_MAX_DIST = 30;   // největší vzdálenost
 export const IND_SPACING = 8;     // nejmenší odstup mezi různými podniky

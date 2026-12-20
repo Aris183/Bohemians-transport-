@@ -2,7 +2,7 @@
 import { state } from './state.js';
 import { settings, saveSettings, applySettings } from './settings.js';
 import { resize } from './renderer.js';
-import { RUNNING, TERRAINS } from './config.js';
+import { RUNNING, TERRAINS, MAP_SIZES, DEFAULT_SIZE } from './config.js';
 import { saveGame, slotInfo, SLOTS } from './saves.js';
 import { formatDate } from './interface.js';
 
@@ -30,11 +30,17 @@ export function showMain() {
   context = 'main';
   show('Bohemian Transport', [['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()], ['Nastavení', showSettings]]);
 }
-// Nová hra: výběr krajiny (rovina, mírné kopce, hory).
+// Nová hra: volby se přepínají klepnutím (jako v Nastavení), pak Začít.
+const newGame = { size: DEFAULT_SIZE, terrain: 'hills' };
+const next = (list, v) => list[(list.indexOf(v) + 1) % list.length];
 function showNewGame() {
-  const items = Object.keys(TERRAINS).map(k => [TERRAINS[k].name, () => handlers.onNew(k)]);
-  items.push(['Zpět', state.bankrupt ? showBankrupt : showMain]);
-  show('Nová hra', items, 'Vyber krajinu. Na kopcích se silnice musí víc vyhýbat svahům.');
+  const terrains = Object.keys(TERRAINS);
+  show('Nová hra', [
+    ['Velikost mapy: ' + newGame.size + ' × ' + newGame.size, () => { newGame.size = next(MAP_SIZES, newGame.size); showNewGame(); }],
+    ['Krajina: ' + TERRAINS[newGame.terrain].name, () => { newGame.terrain = next(terrains, newGame.terrain); showNewGame(); }],
+    ['▶ Začít', () => handlers.onNew({ ...newGame })],
+    ['Zpět', state.bankrupt ? showBankrupt : showMain],
+  ], 'Klepnutím na volbu ji přepneš. Větší mapa má víc lesních těžeb a pil (jedna dvojice na každých 64 × 64 polí). Na kopcích se silnice musí víc vyhýbat svahům.');
 }
 // Konec hry po bankrotu: jen nová hra nebo nahrání uložené.
 export function showBankrupt() {
@@ -50,7 +56,7 @@ const back = () => (context === 'pause' ? showPause() : showMain());
 
 function slotText(i) {
   const s = slotInfo(i);
-  return 'Pozice ' + i + ' – ' + (s.empty ? 'prázdná' : formatDate(s.day) + ' · ' + s.money + ' Kč');
+  return 'Pozice ' + i + ' – ' + (s.empty ? 'prázdná' : formatDate(s.day) + ' · ' + s.money + ' Kč' + (s.size ? ' · ' + s.size + '×' + s.size : ''));
 }
 function showLoad(note) {
   const items = [];

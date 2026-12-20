@@ -27,6 +27,13 @@ export function groundAt(fx, fy) {
   return a * (1 - u) * (1 - v) + b * u * (1 - v) + c * u * v + d * (1 - u) * v;
 }
 // Srovná terén tak, aby se sousední rohy (i úhlopříčně) lišily nejvýš o 1. Jen snižuje, takže voda (0) zůstane.
+// Nejvyšší výška na mapě. Počítá se znovu jen po nové mapě, nahrání hry nebo po heightsChanged() (úprava terénu).
+let mhRef = null, mhVal = 0;
+export function maxHeight() {
+  if (mhRef !== state.hgt) { mhRef = state.hgt; mhVal = 0; for (const r of state.hgt) for (const v of r) if (v > mhVal) mhVal = v; }
+  return mhVal;
+}
+export const heightsChanged = () => { mhRef = null; };
 export function smoothHeights() {
   for (let changed = true, pass = 0; changed && pass < 40; pass++) {
     changed = false;
