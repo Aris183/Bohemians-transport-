@@ -1,5 +1,5 @@
 // Cestující: domy v dosahu osobní zastávky posílají na zastávku lidi, kteří chtějí do jiného města.
-// Na zastávce čekají podle cíle (st.pax = { číslo města: počet }). Odveze je autobus (další krok).
+// Na zastávce čekají podle cíle (st.pax = { číslo města: počet }). Odvezou je autobusy (trucks.js).
 // Kam chtějí: do ostatních měst, víc do velkých a blízkých (váha = obyvatelé / vzdálenost²).
 import { NEAR, B, PAX_PER_POP, PAX_WAIT_MAX } from './config.js';
 import { state } from './state.js';

@@ -1,56 +1,71 @@
-// Nákladní auto: nákup, trasa (odkud/kam) a chování. Auto má vlastní stav (poloha, náklad, trasa, úkol).
+// Vozidla: nákladní auto (dřevo) a autobus (cestující). Obě žijí v state.trucks, autobus má type = 'bus'.
+// Nákup, trasa (odkud/kam) a chování. Vozidlo má vlastní stav (poloha, náklad, trasa, úkol).
 import { B, SIZE, COST, TRUCK_CAP, TRUCK_SPEED, WOOD_PRICE, NEAR, TRUCK_SELL, TRUCK_KMH, TRUCK_LIFE, bridgeType,
-  UPHILL_SPEED, WEAR_PER_DAY, OLD_FACTOR, BREAKDOWN_CHANCE, BREAKDOWN_DAYS, SERVICE_AT, SERVICE_COST, HOLE_DAMAGE } from './config.js';
+  UPHILL_SPEED, BUS_CAP, BUS_SELL, BUS_DWELL, PAX_BASE, PAX_PER_TILE, PAX_MIN_FACTOR, PAX_ONTIME_SPEED, PAX_ONTIME_DAYS, WEAR_PER_DAY, OLD_FACTOR, BREAKDOWN_CHANCE, BREAKDOWN_DAYS, SERVICE_AT, SERVICE_COST, HOLE_DAMAGE } from './config.js';
 import { state } from './state.js';
 import { bfs } from './pathfinding.js';
 import { spend } from './buildings.js';
 import { rectDist, groundAt } from './world.js';
+import { catchment, townById } from './passengers.js';
 
 export const stationById = id => state.stations.find(s => s.id === id);
 export const stationsOf = kind => state.stations.filter(s => s.kind === kind);
+export const isBus = k => k.type === 'bus';
+export const vehName = k => (isBus(k) ? 'Autobus ' : 'Auto ') + k.id;
+export const capOf = k => isBus(k) ? BUS_CAP : TRUCK_CAP;
+export const sellPrice = k => isBus(k) ? BUS_SELL : TRUCK_SELL;
+// Město osobní zastávky (to, které má v dosahu nejvíc obyvatel), null = v dosahu nejsou domy.
+export const stationTown = st => st.town !== undefined ? st.town : catchment(st.x, st.y, st.size || 2).town;
+// Vzdálenost dvou zastávek v polích (po osách, jako po silnici bez objížďek).
+const stDist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
 // Auta patří do depa, kde byla koupena (home). Auto v depu (out = false) se nekreslí a nejezdí.
 export const trucksOf = d => state.trucks.filter(k => k.home && k.home.x === d.x && k.home.y === d.y);
 export const depotAt = o => state.depots.find(d => d.x === o.x && d.y === o.y);
 
 // Koupí auto v daném depu. Zůstane stát v depu, dokud ho hráč nepošle na cestu.
-export function buyTruck(d) {
+export const buyTruck = d => buyVehicle(d, 'truck');
+export const buyBus = d => buyVehicle(d, 'bus');
+function buyVehicle(d, type) {
+  const bus = type === 'bus', price = bus ? COST.bus : COST.truck;
   if (!d) return 'Nejdřív postav <b>depo</b> a napoj ho silnicí.';
-  if (state.money < COST.truck) return 'Auto stojí ' + COST.truck + ' Kč, nemáš dost peněz.';
-  spend(COST.truck, d.x, d.y);
-  const k = { id: state.nextTruckId++, x: d.x, y: d.y, path: [], task: 'toLoad', load: 0, wait: 0, from: null, to: null, face: 0,
+  if (state.money < price) return (bus ? 'Autobus' : 'Auto') + ' stojí ' + price + ' Kč, nemáš dost peněz.';
+  spend(price, d.x, d.y);
+  const k = { id: state.nextTruckId++, type, x: d.x, y: d.y, path: [], task: 'toLoad', load: 0, wait: 0, from: null, to: null, face: 0,
     out: false, returning: false, home: { x: d.x, y: d.y },
     built: state.day, v: 0, odo: 0, driven: 0, earned: 0, costs: 0,   // den nákupu, rychlost, ujeto celkem / tento měsíc, výdělek a náklady celkem
     cond: 100, broken: 0, breaks: 0, service: false };                 // stav (%), kroků do konce poruchy, počet poruch, jede do servisu
   resolveOrders(k); state.trucks.push(k);
-  return 'Auto <b>' + k.id + '</b> koupeno a stojí v depu. Nastav mu trasu a pošli ho na cestu zelenou vlaječkou.';
+  return (bus ? 'Autobus <b>' + k.id + '</b> koupen' : 'Auto <b>' + k.id + '</b> koupeno') + ' a stojí v depu. Nastav mu trasu a pošli ho na cestu zelenou vlaječkou.';
 }
 // Prodá auto, které stojí v depu (vrátí polovinu ceny).
 export function sellTruck(k) {
-  if (k.out) return 'Auto je na cestě. Nejdřív ho pošli do depa.';
+  if (k.out) return vehName(k) + ' je na cestě. Nejdřív ho pošli do depa.';
+  const p = sellPrice(k);
   state.trucks = state.trucks.filter(t => t !== k);
-  state.money += TRUCK_SELL; state.hudDirty = true; state.redraw = true;
-  state.pops.push({ x: k.home.x, y: k.home.y, t: 0, text: '+' + TRUCK_SELL + ' Kč' });
-  return 'Auto prodáno za ' + TRUCK_SELL + ' Kč.';
+  state.money += p; state.hudDirty = true; state.redraw = true;
+  state.pops.push({ x: k.home.x, y: k.home.y, t: 0, text: '+' + p + ' Kč' });
+  return vehName(k) + ' prodán' + (isBus(k) ? '' : 'o') + ' za ' + p + ' Kč.';
 }
 // Zelená vlaječka: auto vyjede z depa podle své trasy.
 export function dispatchTruck(k) {
   resolveOrders(k);
-  if (!k.from || !k.to) return 'Nejdřív postav nakládku a vykládku a nastav trasu.';
-  k.out = true; k.returning = false; k.path = []; k.wait = 0; k.noRoute = false; state.hudDirty = true; state.redraw = true;
-  return 'Auto ' + k.id + ' vyjíždí z depa.';
+  if (!k.from || !k.to) return isBus(k) ? 'Nejdřív postav dvě osobní zastávky (v různých městech) a nastav trasu.' : 'Nejdřív postav nakládku a vykládku a nastav trasu.';
+  if (isBus(k) && k.from === k.to) return 'Autobus potřebuje dvě různé zastávky – změň Odkud nebo Kam.';
+  k.out = true; k.returning = false; k.path = []; k.wait = 0; k.noRoute = false; k.at = null; state.hudDirty = true; state.redraw = true;
+  return vehName(k) + ' vyjíždí z depa.';
 }
 // Červená vlaječka: auto dojede aktuální dlaždici a pak se vrátí do svého depa.
 export function recallTruck(k) {
   if (!k.out) return '';
   k.returning = true; k.service = false; k.path = k.path.slice(0, 1); k.wait = 0; k.noRoute = false; state.hudDirty = true;
-  return 'Auto ' + k.id + ' se vrací do depa.';
+  return vehName(k) + ' se vrací do depa.';
 }
 // Pošle auto do servisu v jeho depu; po opravě pokračuje v trase.
 export function sendToService(k) {
   if (!k.out || k.returning) return '';
   k.service = true; k.path = k.path.slice(0, 1); k.wait = 0; k.noRoute = false; state.hudDirty = true;
-  return 'Auto ' + k.id + ' jede do servisu (' + SERVICE_COST + ' Kč).';
+  return vehName(k) + ' jede do servisu (' + SERVICE_COST + ' Kč).';
 }
 // Servis v depu: oprava na 100 %.
 function repairTruck(k) {
@@ -73,13 +88,15 @@ export function dailyTrucks() {
 }
 
 // Pokud auto nemá (nebo ztratilo) zastávku, dostane první vhodnou.
+// Autobus jezdí mezi osobními zastávkami: dostane první dvě různé (pokud jsou).
+const orderList = (k, field) => isBus(k) ? stationsOf('pax') : stationsOf(field === 'from' ? 'load' : 'unload');
 export function resolveOrders(k) {
-  if (!stationById(k.from)) { const s = stationsOf('load')[0]; k.from = s ? s.id : null; }
-  if (!stationById(k.to)) { const s = stationsOf('unload')[0]; k.to = s ? s.id : null; }
+  if (!stationById(k.from)) { const s = orderList(k, 'from')[0]; k.from = s ? s.id : null; }
+  if (!stationById(k.to)) { const l = orderList(k, 'to'), s = l.find(t => t.id !== k.from) || l[0]; k.to = s ? s.id : null; }
 }
 // Přepne trasu auta na další/předchozí zastávku (field = 'from' nebo 'to', dir = 1 nebo -1).
 export function cycleOrder(k, field, dir) {
-  const list = stationsOf(field === 'from' ? 'load' : 'unload');
+  const list = orderList(k, field);
   if (!list.length) return;
   const i = list.findIndex(s => s.id === k[field]);
   k[field] = list[(i + dir + list.length) % list.length].id;
@@ -92,8 +109,27 @@ export function truckStatus(k) {
   if (k.returning) return k.noRoute ? '<b>nenašlo cestu do depa</b> – napoj depo silnicí' : '🔴 vrací se do depa';
   if (!state.stations.length) return 'čeká na zastávky';
   if (k.noRoute) return '<b>nenašlo cestu</b> – spoj zastávky silnicí (a mostem přes vodu)';
+  if (isBus(k)) return busStatus(k);
   return k.task === 'toLoad' ? 'jede pro dřevo' : 'veze dřevo (' + k.load + ' ks)';
 }
+
+// Varování k trase autobusu (null = trasa je v pořádku).
+export function busRouteProblem(k) {
+  const a = stationById(k.from), b = stationById(k.to);
+  if (!a || !b) return 'Postav dvě osobní zastávky, každou v jiném městě.';
+  if (a === b) return 'Odkud i Kam je stejná zastávka.';
+  const ta = stationTown(a), tb = stationTown(b);
+  if (ta === null || tb === null) return 'Zastávka ' + (ta === null ? a.id : b.id) + ' nemá v dosahu žádné domy.';
+  if (ta === tb) return 'Obě zastávky jsou ve stejném městě – lidé chtějí jen do jiných měst.';
+  return null;
+}
+function busStatus(k) {
+  const st = stationById(k.task === 'toLoad' ? k.from : k.to);
+  if (k.at && k.path.length === 0) return 'na zastávce ' + k.at + ': nastupují lidé (' + k.load + '/' + BUS_CAP + ')';
+  const t = townById(k.dest);
+  return k.load ? 'veze ' + k.load + ' ' + people(k.load) + (t ? ' do města ' + t.name : '') : 'jede prázdný na zastávku ' + (st ? st.id : '?');
+}
+const people = n => n === 1 ? 'cestujícího' : 'cestujících';
 
 // Údaje o autě pro panel: stáří v letech, rychlost v km/h, dosloužilé.
 export const truckAge = k => Math.floor((state.day - (k.built || 0)) / 360);
@@ -102,7 +138,7 @@ export const isOld = k => truckAge(k) >= TRUCK_LIFE;
 // Jednou za rok: auto, kterému právě skončila životnost, ohlásí.
 export function checkTruckAges() {
   const old = state.trucks.filter(k => truckAge(k) === TRUCK_LIFE);
-  if (old.length) state.notice = 'Dosloužilá auta (' + TRUCK_LIFE + ' let): <b>' + old.map(k => 'Auto ' + k.id).join(', ') + '</b>. Brzy se začnou častěji porouchávat, zvaž jejich výměnu.';
+  if (old.length) state.notice = 'Dosloužilá vozidla (' + TRUCK_LIFE + ' let): <b>' + old.map(vehName).join(', ') + '</b>. Brzy se začnou častěji porouchávat, zvaž jejich výměnu.';
 }
 
 // Je podnik m (druh budovy code) dost blízko zastávky st?
@@ -127,9 +163,39 @@ function unload(k, st) {
   k.load = 0; k.task = 'toLoad'; state.hudDirty = true;
 }
 
+// Autobus na zastávce st (druhý konec trasy je other). Při příjezdu vystoupí cestující, kteří jedou sem,
+// a zaplatí jízdné. Pak nastoupí lidé, kteří chtějí do města druhé zastávky. Nedoplněný autobus chvíli počká.
+function busAtStop(k, st, other) {
+  if (k.at !== st.id) {   // právě přijel
+    k.at = st.id; k.dwell = BUS_DWELL;
+    if (k.load > 0) {
+      if (k.dest === stationTown(st)) {
+        const dist = stDist(st, k.board || st), days = (k.trip || 0) / 20, ontime = PAX_ONTIME_DAYS + dist / PAX_ONTIME_SPEED;
+        const f = Math.max(PAX_MIN_FACTOR, Math.min(1, ontime / Math.max(days, 0.01)));
+        const gain = Math.round(k.load * (PAX_BASE + PAX_PER_TILE * dist) * f);
+        if (gain) pop(k, '+' + gain + ' Kč', f < 1 ? '#f0d35a' : undefined);
+        state.money += gain; k.earned = (k.earned || 0) + gain;
+        k.lastTrip = { n: k.load, gain, days: Math.round(days * 10) / 10, pct: Math.round(f * 100) };
+        k.carried = (k.carried || 0) + k.load;
+      }
+      k.load = 0; state.hudDirty = true;   // kdo nejel sem (změněná trasa), vystoupí bez placení
+    }
+  }
+  const dest = stationTown(other);
+  if (dest !== null && dest !== stationTown(st) && st.pax && st.pax[dest] && k.load < BUS_CAP) {
+    if (!k.load) { k.trip = 0; k.board = { x: st.x, y: st.y }; k.dest = dest; }
+    const n = Math.min(BUS_CAP - k.load, st.pax[dest]);
+    st.pax[dest] -= n; if (!st.pax[dest]) delete st.pax[dest];
+    k.load += n; state.hudDirty = true;
+  }
+  if (k.load < BUS_CAP && k.dwell > 0) { k.dwell -= 20; k.wait = 20; return; }   // počká den, jestli nepřijdou další
+  k.at = null; k.task = k.task === 'toLoad' ? 'toUnload' : 'toLoad';
+}
+
 // Jeden krok auta (volá se opakovaně z herní smyčky).
 export function stepTruck(k) {
   if (!k.out) return;   // auto stojí v depu
+  if (k.load > 0 && isBus(k)) k.trip = (k.trip || 0) + 1;   // jak dlouho už cestující jedou (20 kroků = 1 den)
   if (k.broken > 0) { k.broken--; k.v = 0; return; }   // porucha: auto stojí
   if (k.path.length) {
     const g = k.path[0], dx = g.x - k.x, dy = g.y - k.y, d = Math.hypot(dx, dy);
@@ -152,6 +218,7 @@ export function stepTruck(k) {
     if (o && o.x === h.x && o.y === h.y) {
       repairTruck(k); k.noRoute = false;
       if (k.service) { k.service = false; k.wait = 20; return; }   // po servisu pokračuje v trase
+      if (isBus(k)) { k.load = 0; k.at = null; }   // v depu cestující vystoupí (bez placení)
       k.out = false; k.returning = false; k.path = []; k.x = h.x; k.y = h.y; state.hudDirty = true; state.redraw = true; return;
     }
     const p = bfs(rx, ry, (x, y) => { const q = state.org[y][x]; return q && q.x === h.x && q.y === h.y; });
@@ -166,7 +233,8 @@ export function stepTruck(k) {
   const rx = Math.round(k.x), ry = Math.round(k.y), o = state.org[ry][rx];
   if (o && o.x === st.x && o.y === st.y) {   // auto je v cílové zastávce
     k.noRoute = false;
-    if (k.task === 'toLoad') { loadAt(k, st); if (k.task === 'toLoad') k.wait = 20; }
+    if (isBus(k)) busAtStop(k, st, stationById(k.task === 'toLoad' ? k.to : k.from) || st);
+    else if (k.task === 'toLoad') { loadAt(k, st); if (k.task === 'toLoad') k.wait = 20; }
     else unload(k, st);
     return;
   }
