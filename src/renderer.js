@@ -181,6 +181,11 @@ function roadLayer(x, y) {
   ctx.setLineDash([3, 3]);
   arms.forEach(([dx, dy]) => line(P(x + 0.5, y + 0.5), P(x + 0.5 + dx * 0.5, y + 0.5 + dy * 0.5), '#e6dfae', 0.9));
   ctx.setLineDash([]);
+  if (state.hole[y][x]) {   // výmol: tmavá díra s rozbitým okrajem a menší dírka vedle
+    const a = P(x + 0.62, y + 0.38), b = P(x + 0.4, y + 0.66);
+    ellipse(a[0], a[1], 5.5, 2.8, '#6e6a5d'); ellipse(a[0], a[1] + 0.4, 4.2, 2, '#2f2c25');
+    ellipse(b[0], b[1], 2.8, 1.4, '#6e6a5d'); ellipse(b[0], b[1] + 0.2, 2, 1, '#2f2c25');
+  }
 }
 
 // Kolik polí má most přes pole (x, y) a kolikáté pole to je od začátku (kvůli lanům a nájezdům).
@@ -378,6 +383,11 @@ function truck(k) {
   if (k.load > 0) part(bedAt + 0.03, L - CL - 0.08, 3, 2 + 2.5 * Math.min(1, k.load / 20), '#8b5a2b', '#a47443', 0.02);   // dřevo (výška podle nákladu)
   else { part(bedAt, L - CL - 0.02, 3, 1.5, '#7b8088', null, 0); part(bedAt + 0.02, L - CL - 0.06, 3, 1.6, '#4c5056', '#4c5056', 0.02); }   // prázdná korba
   if (sg > 0) cab();
+  if (k.broken > 0) {   // porucha: kouř z kapoty a výstražný trojúhelník
+    for (let i = 0; i < 3; i++) { const ph = (now * 0.8 + i / 3) % 1; ctx.globalAlpha = 0.7 * (1 - ph); circle(sp[0] + ph * 6 - 2, sp[1] - 9 - ph * 14, 2 + ph * 4, '#9a9a9a'); }
+    ctx.globalAlpha = 1;
+    poly([[sp[0] + 10, sp[1] - 2], [sp[0] + 14, sp[1] + 5], [sp[0] + 6, sp[1] + 5]], '#e23b2e'); poly([[sp[0] + 10, sp[1]], [sp[0] + 12.3, sp[1] + 4], [sp[0] + 7.7, sp[1] + 4]], '#f4f0e0');
+  }
   ctx.restore();
   if (state.truckSel === k) { ctx.beginPath(); ctx.ellipse(sp[0], sp[1] - 3 - lift, 12, 6.5, 0, 0, 6.2832); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 1.5; ctx.stroke(); }
 }
@@ -416,7 +426,7 @@ function rectTiles(ix, iy, extra, fn) {
 function chunkSig(ix, iy) {
   let h = 0;
   rectTiles(ix, iy, 2, (x, y) => {
-    const v = state.map[y][x] + 3 * (state.road[y][x] + 2 * (state.bridge[y][x] + 4 * (state.bld[y][x] + 8 * Math.min(4, Math.ceil(state.stock[y][x] / 5)))));
+    const v = state.map[y][x] + 3 * (state.road[y][x] + 2 * (state.bridge[y][x] + 4 * (state.bld[y][x] + 8 * Math.min(4, Math.ceil(state.stock[y][x] / 5))))) + 997 * state.hole[y][x];
     h = (Math.imul(h, 31) + v) | 0;
   });
   return h;
@@ -596,6 +606,7 @@ export function draw() {
     if (c.ok) { ctx.globalAlpha = 0.65; drawBuilding(c.code, g.x, g.y); ctx.globalAlpha = 1; }
   }
   if (state.infoSel) { const o = state.infoSel, b = state.bld[o.y][o.x]; if (b) footprint(o.x, o.y, SIZE[b], '#ffe27a', 1.6); }
+  if (state.holeSel) footprint(state.holeSel.x, state.holeSel.y, 1, '#ffe27a', 1.6);
   ctx.font = 'bold 9px Georgia'; ctx.textAlign = 'center';
   state.lumbers.forEach(m => { const p = P(m.x + 1.5, m.y + 1.5); label('' + state.bw[m.y][m.x], p[0], p[1] - 34, '#ffe27a'); });
   state.sawmills.forEach(f => { const p = P(f.x + 2, f.y + 2); label('' + f.planks, p[0], p[1] - 52, '#f4f0e0'); });

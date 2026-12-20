@@ -1,5 +1,6 @@
 // Nákladní auto: nákup, trasa (odkud/kam) a chování. Auto má vlastní stav (poloha, náklad, trasa, úkol).
-import { B, SIZE, COST, TRUCK_CAP, TRUCK_SPEED, WOOD_PRICE, NEAR, TRUCK_SELL, TRUCK_KMH, TRUCK_LIFE, bridgeType } from './config.js';
+import { B, SIZE, COST, TRUCK_CAP, TRUCK_SPEED, WOOD_PRICE, NEAR, TRUCK_SELL, TRUCK_KMH, TRUCK_LIFE, bridgeType,
+  WEAR_PER_DAY, OLD_FACTOR, BREAKDOWN_CHANCE, BREAKDOWN_DAYS, SERVICE_AT, SERVICE_COST, HOLE_DAMAGE } from './config.js';
 import { state } from './state.js';
 import { bfs } from './pathfinding.js';
 import { spend } from './buildings.js';
@@ -19,7 +20,8 @@ export function buyTruck(d) {
   spend(COST.truck, d.x, d.y);
   const k = { id: state.nextTruckId++, x: d.x, y: d.y, path: [], task: 'toLoad', load: 0, wait: 0, from: null, to: null, face: 0,
     out: false, returning: false, home: { x: d.x, y: d.y },
-    built: state.day, v: 0, odo: 0, driven: 0, earned: 0, costs: 0 };   // den nákupu, rychlost, ujeto celkem / tento měsíc, výdělek a náklady celkem
+    built: state.day, v: 0, odo: 0, driven: 0, earned: 0, costs: 0,   // den nákupu, rychlost, ujeto celkem / tento měsíc, výdělek a náklady celkem
+    cond: 100, broken: 0, breaks: 0, service: false };                 // stav (%), kroků do konce poruchy, počet poruch, jede do servisu
   resolveOrders(k); state.trucks.push(k);
   return 'Auto <b>' + k.id + '</b> koupeno a stojí v depu. Nastav mu trasu a pošli ho na cestu zelenou vlaječkou.';
 }
@@ -41,8 +43,33 @@ export function dispatchTruck(k) {
 // Červená vlaječka: auto dojede aktuální dlaždici a pak se vrátí do svého depa.
 export function recallTruck(k) {
   if (!k.out) return '';
-  k.returning = true; k.path = k.path.slice(0, 1); k.wait = 0; k.noRoute = false; state.hudDirty = true;
+  k.returning = true; k.service = false; k.path = k.path.slice(0, 1); k.wait = 0; k.noRoute = false; state.hudDirty = true;
   return 'Auto ' + k.id + ' se vrací do depa.';
+}
+// Pošle auto do servisu v jeho depu; po opravě pokračuje v trase.
+export function sendToService(k) {
+  if (!k.out || k.returning) return '';
+  k.service = true; k.path = k.path.slice(0, 1); k.wait = 0; k.noRoute = false; state.hudDirty = true;
+  return 'Auto ' + k.id + ' jede do servisu (' + SERVICE_COST + ' Kč).';
+}
+// Servis v depu: oprava na 100 %.
+function repairTruck(k) {
+  if ((k.cond ?? 100) >= 100) return;
+  spend(SERVICE_COST, k.home.x, k.home.y); k.costs = (k.costs || 0) + SERVICE_COST; k.cond = 100; state.hudDirty = true;
+}
+const pop = (k, text, color) => state.pops.push({ x: k.x, y: k.y, t: 0, text, color });
+// Jednou za den: opotřebení a náhodné poruchy jedoucích aut. Dosloužilé auto se opotřebí i porouchá OLD_FACTOR× víc.
+export function dailyTrucks() {
+  state.trucks.forEach(k => {
+    if (!k.out) return;
+    const f = isOld(k) ? OLD_FACTOR : 1;
+    k.cond = Math.max(0, (k.cond ?? 100) - WEAR_PER_DAY * f);
+    const bad = 1 - k.cond / 100;
+    if (!k.broken && k.v > 0 && Math.random() < BREAKDOWN_CHANCE * bad * bad * f) {
+      k.broken = BREAKDOWN_DAYS * 20; k.breaks = (k.breaks || 0) + 1;   // 20 kroků auta = 1 den při ×1
+      pop(k, '🔧 porucha!', '#ffb35c'); state.hudDirty = true;
+    }
+  });
 }
 
 // Pokud auto nemá (nebo ztratilo) zastávku, dostane první vhodnou.
@@ -60,6 +87,8 @@ export function cycleOrder(k, field, dir) {
 }
 export function truckStatus(k) {
   if (!k.out) return '🔴 stojí v depu';
+  if (k.broken > 0) return '🔧 <b class="neg">porucha</b>, stojí ještě ' + Math.ceil(k.broken / 20) + ' d.';
+  if (k.service) return k.noRoute ? '<b>nenašlo cestu do servisu</b> – napoj depo silnicí' : '🔧 jede do servisu';
   if (k.returning) return k.noRoute ? '<b>nenašlo cestu do depa</b> – napoj depo silnicí' : '🔴 vrací se do depa';
   if (!state.stations.length) return 'čeká na zastávky';
   if (k.noRoute) return '<b>nenašlo cestu</b> – spoj zastávky silnicí (a mostem přes vodu)';
@@ -101,22 +130,33 @@ function unload(k, st) {
 // Jeden krok auta (volá se opakovaně z herní smyčky).
 export function stepTruck(k) {
   if (!k.out) return;   // auto stojí v depu
+  if (k.broken > 0) { k.broken--; k.v = 0; return; }   // porucha: auto stojí
   if (k.path.length) {
     const g = k.path[0], dx = g.x - k.x, dy = g.y - k.y, d = Math.hypot(dx, dy);
     k.face = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);   // směr jízdy pro kreslení
     const br = state.bridge[Math.round(k.y)][Math.round(k.x)], sp = TRUCK_SPEED * (br ? bridgeType(br).speed : 1);   // na dřevěném mostě pomaleji
-    if (d <= sp) { k.x = g.x; k.y = g.y; k.path.shift(); k.odo = (k.odo || 0) + 1; k.driven = (k.driven || 0) + 1; }   // ujeté pole (platí se v provozu)
+    if (d <= sp) {
+      k.x = g.x; k.y = g.y; k.path.shift(); k.odo = (k.odo || 0) + 1; k.driven = (k.driven || 0) + 1;   // ujeté pole (platí se v provozu)
+      if (state.hole[g.y][g.x]) { k.cond = Math.max(0, (k.cond ?? 100) - HOLE_DAMAGE); pop(k, '−' + HOLE_DAMAGE + ' % výmol', '#ffb35c'); }
+    }
     else { k.x += dx / d * sp; k.y += dy / d * sp; }
     k.v = sp;
     return;
   }
   k.v = 0;   // auto stojí (nakládá, čeká, nebo nemá cestu)
   if (k.wait > 0) { k.wait--; return; }
-  if (k.returning) {   // cesta zpět do depa
+  if (!k.returning && !k.service && (k.cond ?? 100) < SERVICE_AT && !(k.skipService > state.day)) k.service = true;   // opotřebené auto samo zajede do servisu
+  if (k.returning || k.service) {   // cesta zpět do depa (na parkování nebo do servisu)
     const rx = Math.round(k.x), ry = Math.round(k.y), o = state.org[ry][rx], h = k.home;
-    if (o && o.x === h.x && o.y === h.y) { k.out = false; k.returning = false; k.path = []; k.x = h.x; k.y = h.y; k.noRoute = false; state.hudDirty = true; state.redraw = true; return; }
+    if (o && o.x === h.x && o.y === h.y) {
+      repairTruck(k); k.noRoute = false;
+      if (k.service) { k.service = false; k.wait = 20; return; }   // po servisu pokračuje v trase
+      k.out = false; k.returning = false; k.path = []; k.x = h.x; k.y = h.y; state.hudDirty = true; state.redraw = true; return;
+    }
     const p = bfs(rx, ry, (x, y) => { const q = state.org[y][x]; return q && q.x === h.x && q.y === h.y; });
-    if (p) { k.path = p; k.noRoute = false; } else { k.wait = 20; k.noRoute = true; }
+    if (p) { k.path = p; k.noRoute = false; }
+    else if (k.service && !k.returning) { k.service = false; k.skipService = state.day + 30; }   // do servisu nevede cesta: zkusí to za měsíc, zatím jezdí dál
+    else { k.wait = 20; k.noRoute = true; }
     return;
   }
   resolveOrders(k);

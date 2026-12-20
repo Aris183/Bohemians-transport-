@@ -36,13 +36,15 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - Start 5 000 Kč, rok 1900. Banka půjčuje po 5 000 Kč, limit 50 000 Kč, úrok 1 % měsíčně.
 - **Provozní náklady:** každý měsíc se platí za auta (pevná částka + za každé ujeté pole) a údržba silnic a mostů. Výše nízká / střední / vysoká v Nastavení (i v menu pauzy). Banka ukazuje náklady tohoto a minulého měsíce.
 - **Auta mají údaje a životnost:** panel auta ukazuje rychlost v km/h, náklad, stáří (životnost 15 let, pak „dosloužilé“ a hlášení), ujeto, provoz a výdělek.
+- **Stav auta, poruchy a servis:** stav 0–100 % klesá opotřebením (dosloužilé auto 2× rychleji) a přejetím výmolu (−8 %). Čím horší stav, tím častější porucha (auto 3 dny stojí, kouří a má výstražný trojúhelník). Pod 50 % zajede auto samo do svého depa do servisu (20 Kč, oprava na 100 %) a pokračuje; ručně tlačítkem Do servisu.
+- **Výmoly:** náhodně vznikají na silnicích (ne pod zastávkou), kreslí se na silnici, klepnutím se otevře panel s opravou (25 Kč). Zbouráním silnice výmol zmizí.
 - **Bankrot jako v OpenTTD:** do mínusu se jde jen úrokem a provozními náklady, v mínusu nic nepostavíš ani nekoupíš, hra každý měsíc varuje. Po 3 měsících v mínusu po sobě je bankrot a konec hry.
 - Kalendář: 12 měsíců po 30 dnech. Rychlost ×1, ×2, ×4 a pauza.
 
 ### Rozhraní a ovládání
 - Ovládání pro dotyk: jeden prst posouvá mapu nebo staví, dva prsty vždy posouvají a přibližují, klepnutí otevírá pole, budovu nebo auto. Na počítači myš a kolečko.
 - Panely: budova (sklad, výroba, les v okolí), depo (nákup aut, seznam aut), auto (trasa, stav, vlaječky, prodej), banka, výběr mostu. Vlevo nahoře je vždy jen jeden panel.
-- Hlavní menu, pauza, 3 pozice pro uložení (localStorage, verze formátu 6; hry uložené ve verzi 3 až 5 se převedou), Nastavení (nápověda, velká tlačítka, kvalita grafiky, celá obrazovka).
+- Hlavní menu, pauza, 3 pozice pro uložení (localStorage, verze formátu 7; hry uložené ve verzi 3 až 6 se převedou), Nastavení (nápověda, velká tlačítka, kvalita grafiky, celá obrazovka).
 - Rozložení na šířku s výzvou k otočení telefonu. Pokus o celou obrazovku a zamčení orientace (Android).
 
 ### Grafika
@@ -83,8 +85,9 @@ Seřazeno od nejdůležitějších.
 8. **Auta jezdí skrz sebe.** Nemají kolize ani fronty na zastávce. U prototypu je to záměr, jen zatím chybí.
 9. **Uložená hra nepamatuje kameru.** Po nahrání se mapa vycentruje.
 10. **Do velké zastávky vjíždí silnice ze všech stran,** i když by v OpenTTD vedla jen jedním směrem. Auto v ní zastaví na prvním poli, na které dojede.
-11. **Dosloužilé auto se zatím jen hlásí.** Poruchy a horší stav přijdou v kroku 4.
-12. **Zbytky v repozitáři:** `src/Ttt.txt` (prázdný soubor) a tři kopie starého prototypu `hra-prototyp.html`, `hra-prototyp (1).html`, `hra-prototyp (2).html`. Hra je nepoužívá. Doporučuji je smazat (zatím se nemazaly).
+11. **Výmoly vznikají všude stejně často,** bez ohledu na stáří silnice a provoz (stáří silnice se neukládá). Nový výmol hra neohlásí, je vidět jen na mapě.
+12. **Auto zastaví v servisu jen ve svém depu.** Když k němu nevede cesta, zkusí to za měsíc.
+13. **Zbytky v repozitáři:** `src/Ttt.txt` (prázdný soubor) a tři kopie starého prototypu `hra-prototyp.html`, `hra-prototyp (1).html`, `hra-prototyp (2).html`. Hra je nepoužívá. Doporučuji je smazat (zatím se nemazaly).
 
 ---
 
@@ -96,7 +99,7 @@ Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
 1. ~~Menší auto v pravém pruhu, širší silnice, víc detailů na autě~~ (hotovo).
 2. ~~Nákladní a osobní zastávka, průjezdná i velká~~ (hotovo).
 3. ~~Údaje o autě (rychlost, stáří, životnost), provozní náklady a údržba silnic, volba v Nastavení~~ (hotovo). Stav auta v procentech přijde s poruchami v kroku 4.
-4. **Stav auta, poruchy a servis v depu; výmoly** na starých silnicích, které poškozují auta a opravují se klepnutím (Opravit za peníze).
+4. ~~Stav auta, poruchy a servis v depu; výmoly~~ (hotovo).
 5. Kopce a úprava krajiny (viz níže).
 
 ### Kopce a úprava krajiny (až po krocích 1–4)

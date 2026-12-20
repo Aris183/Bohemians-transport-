@@ -15,6 +15,8 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 - Když dojdou peníze, můžeš si půjčit v bance. Úrok je 1 % měsíčně.
 - **Provoz stojí peníze** (jednou za měsíc): každé auto má pevný měsíční poplatek a platí se i za každé ujeté pole; silnice a mosty mají údržbu. Výši nákladů (nízké / střední / vysoké) zvolíš v **Nastavení**.
 - Auto má **životnost 15 let**. Starší auto je dosloužilé a hra na to upozorní.
+- Auto má **stav 0–100 %**. Časem se opotřebuje a hlavně ho poškodí **výmoly** na silnici. Čím je stav horší, tím častěji se auto **porouchá** a pár dní stojí. Pod 50 % samo zajede do svého depa do **servisu** (20 Kč) a pak pokračuje v trase.
+- **Výmoly** se na silnicích objevují náhodně. Klepni na výmol a stiskni **Opravit** (25 Kč).
 - Do mínusu se dostaneš jen úrokem a provozními náklady. Pak nejde nic stavět ani kupovat a hra varuje. Když jsi v mínusu **3 měsíce po sobě**, přijde **bankrot** a hra končí (Nová hra / Nahrát hru).
 
 ## Jak hru spustit
@@ -45,6 +47,7 @@ Hra počítá s telefonem otočeným **na šířku**. Na výšku se ukáže výz
 | **Jeden prst – tah** (bez zvoleného nástroje) | posun mapy |
 | **Jeden prst – klepnutí** na pole | popis pole (tráva, les a kolik zbývá dřeva, voda, silnice…) |
 | **Klepnutí na budovu** | panel s údaji o budově (sklad, výroba, auta v depu) |
+| **Klepnutí na výmol** | panel s opravou výmolu |
 | **Klepnutí na auto** | panel auta (trasa, poslat na cestu nebo do depa, prodat) |
 | **Dva prsty** | posun a přiblížení mapy. Funguje vždy, i se zvoleným nástrojem. |
 
@@ -95,9 +98,10 @@ Vlevo nahoře je vždy otevřený jen jeden panel (budova, auto, banka, nebo vý
 2. Klepni na **depo**. V panelu stiskni **Koupit** (nákladní auto 150 Kč, uveze 20 ks dřeva). Auto zůstane stát v depu.
 3. U auta stiskni **Nastavit**. V panelu auta šipkami ◀ ▶ vybereš, **odkud** (nakládka) a **kam** (vykládka) jezdí.
 4. **🟢 Poslat na cestu:** auto vyjede a samo jezdí tam a zpět.
-5. **🔴 Poslat do depa:** auto se vrátí. V depu ho můžeš **prodat** za 75 Kč.
+5. **🔴 Poslat do depa:** auto se vrátí (v depu se zároveň opraví). V depu ho můžeš **prodat** za 75 Kč.
+6. **🔧 Do servisu:** auto zajede do depa, opraví se na 100 % a pokračuje v trase.
 
-**Panel auta** ukazuje rychlost (km/h), náklad, stáří a životnost, ujetou vzdálenost, provozní náklady (měsíční poplatek, cena za pole a kolik auto stálo tento měsíc), výdělek a provoz celkem.
+**Panel auta** ukazuje rychlost (km/h), náklad, stav v procentech (barevný proužek), počet poruch, stáří a životnost, ujetou vzdálenost, provozní náklady (měsíční poplatek, cena za pole a kolik auto stálo tento měsíc), výdělek a provoz celkem.
 
 Když auto nenajde cestu, napíše to v panelu („nenašlo cestu – spoj zastávky silnicí“). Auta jezdí po silnicích, mostech, zastávkách a depech.
 
@@ -168,6 +172,7 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 | **Druhy zastávek a jejich ceny** | `config.js` → `STATION_TYPES`, `COST` (`stop`, `station`, `paxStop`, `paxStation`); kreslení `renderer.js` → `drawStation()`, `drawStop()`, `stationYard()` |
 | **Druhy mostů (cena, délka, rychlost, bourání)** | `config.js` → `BRIDGES`; kreslení v `renderer.js` → `bridgeLayer()`, výška a nájezdy `DECK_H`, `RAMP` |
 | **Provozní náklady a životnost aut** | `config.js` → `RUNNING` (nízké / střední / vysoké), `TRUCK_LIFE`, `TRUCK_KMH` (rychlost v panelu); výpočet v `economy.js` → `chargeRunningCosts()` |
+| **Opotřebení, poruchy, servis a výmoly** | `config.js` → `WEAR_PER_DAY`, `OLD_FACTOR`, `BREAKDOWN_CHANCE`, `BREAKDOWN_DAYS`, `SERVICE_AT`, `SERVICE_COST`, `HOLE_CHANCE`, `HOLE_DAMAGE`, `HOLE_REPAIR`; logika v `trucks.js` → `dailyTrucks()`, `stepTruck()` a `buildings.js` → `monthlyHoles()`, `repairHole()` |
 | **Kdy přijde bankrot** | `config.js` → `BANKRUPT_MONTHS`; logika v `economy.js` → `checkBankruptcy()` |
 | **Startovní peníze a rok** | `config.js` → `START_MONEY`, `START_YEAR` |
 | **Výdělek za dřevo** | `config.js` → `WOOD_PRICE` |

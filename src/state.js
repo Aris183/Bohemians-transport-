@@ -4,6 +4,7 @@ import { START_MONEY } from './config.js';
 export const state = {
   // mapa (pole [y][x]); bld = kód budovy, org = levý horní roh budovy, bw = dřevo v lesní těžbě
   map: [], stock: [], bld: [], org: [], bw: [], road: [], bridge: [],
+  hole: [],   // výmoly na silnici (1 = výmol)
   // objekty ve hře
   lumbers: [], sawmills: [], depots: [], stations: [], trucks: [], regrow: [], pops: [],
   seed: 0, nextStationId: 1, nextTruckId: 1,
@@ -15,6 +16,7 @@ export const state = {
   notice: null,     // důležitá zpráva ze simulace pro hráče (rozhraní ji ukáže a smaže)
   // ovládání: mode = zvolený nástroj, ghost = náhled stavby, truckSel = vybrané auto, infoSel = budova s otevřeným panelem
   mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null,
+  holeSel: null,      // výmol s otevřeným panelem opravy
   bridgePlan: null,   // naplánovaný most, pro který je otevřený výběr typu
   paused: true,   // true, dokud je otevřené menu
   // příznaky: simulace jimi říká rozhraní a grafice, že se něco změnilo
@@ -25,6 +27,6 @@ export const state = {
 export function resetGame() {
   Object.assign(state, {
     money: START_MONEY, loan: 0, day: 0, speedIndex: 0, acc: 0, redMonths: 0, lastCosts: null, bankrupt: false, notice: null,
-    mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, bridgePlan: null, pops: [], hudDirty: true, redraw: true,
+    mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, holeSel: null, bridgePlan: null, pops: [], hudDirty: true, redraw: true,
   });
 }
