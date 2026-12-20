@@ -1,5 +1,5 @@
 // Města: vznikají s novou mapou. Každé má jméno, střed, ulice (silnice města) a domy.
-// Zatím nerostou; pravidla růstu přijdou později.
+// Roste je growth.js (potřeby města); pravidla růstu viz config.js → NEEDS.
 // Silnice města mají v mapě silnic hodnotu 2 (hráčova silnice = 1): hráč je nezbourá a neplatí za ně údržbu.
 // Dům: bld = B.HOUSE, v mřížce house je číslo města * 8 + typ domu (typy viz HOUSE_NAMES v config.js).
 import { N, T, B, TOWN_COUNTS, TOWN_SIZES, HOUSE_POP } from './config.js';
@@ -36,7 +36,7 @@ function nearIndustry(x, y, d) {
   return false;
 }
 // Smí město na poli (x, y) postavit cokoli? (ne voda, budova, most a ne těsně u podniku)
-const usable = (x, y) => inMap(x, y) && state.map[y][x] !== T.WATER && !state.bld[y][x] && !state.bridge[y][x] && !nearIndustry(x, y, 2);
+export const usable = (x, y) => inMap(x, y) && state.map[y][x] !== T.WATER && !state.bld[y][x] && !state.bridge[y][x] && !nearIndustry(x, y, 2);
 const clearForest = (x, y) => { if (state.map[y][x] === T.FOREST) { state.map[y][x] = T.GRASS; state.stock[y][x] = 0; } };
 
 // Ulice z pole (x, y) ve směru (dx, dy), nejvýš len polí. Končí u překážky; křížit jinou ulici smí jen na rovině.
@@ -52,7 +52,7 @@ function street(x, y, dx, dy, len, tiles) {
 }
 
 // Typ domu podle velikosti města (kind 0–3) a vzdálenosti od středu (t = 0 střed až 1 okraj).
-function pickType(kind, t, rng) {
+export function pickType(kind, t, rng) {
   const r = rng();
   if (kind === 3) return t < 0.35 ? (r < 0.7 ? 4 : 3) : t < 0.7 ? (r < 0.6 ? 3 : 2) : (r < 0.7 ? 2 : 1);
   if (kind === 2) return t < 0.35 ? (r < 0.4 ? 4 : 3) : t < 0.75 ? (r < 0.5 ? 3 : 2) : (r < 0.6 ? 2 : 1);
@@ -99,7 +99,7 @@ function buildTown(id, name, kind, cx, cy, rng) {
   // druh města podle toho, kolik domů opravdu vzniklo (v horách bývá menší, než se vylosovalo)
   const real = houses < 6 ? 0 : houses < 14 ? 1 : houses < 28 ? 2 : 3;
   if (church && real < 2) { state.house[church.y][church.x] = id * 8 + 3; pop += housePop(church.x, church.y, 3); }   // kostel jen ve městě
-  return { id, name, x: cx, y: cy, r, kind: real, pop, houses };
+  return { id, name, x: cx, y: cy, r, kind: real, pop, houses, got: {}, last: {}, gp: 0 };
 }
 
 // Vytvoří města na nové mapě (po podnicích). level = klíč z TOWN_COUNTS.

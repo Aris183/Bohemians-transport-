@@ -10,7 +10,12 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 
 - Začínáš v roce 1900 s 5 000 Kč na náhodně vytvořené mapě (tráva, les, voda).
 - Při **Nové hře** si klepáním na volby vybereš **velikost mapy** (64 × 64, 128 × 128 nebo 256 × 256 polí, výchozí 128) **krajinu** a **počet měst** (Žádná / Málo / Středně / Hodně), pak stiskneš **▶ Začít**. Na větší mapě je víc lesních těžeb, pil a měst (na každých 64 × 64 polí jedna dvojice podniků a 1 / 2 / 4 města).
-- **Města** mají skutečná česká jména a různou velikost: od vesnice s pár domky po velké město s činžovními domy a kostelem. Nad městem je jméno a počet obyvatel. Silnice měst můžeš používat (napojit na ně svou silnici, jezdit po nich), ale nemůžeš je zbourat a neplatíš za ně údržbu; výmoly na nich nevznikají. Domy zatím zbourat nejde. Města zatím nerostou (pravidla se stanoví později).
+- **Města** mají skutečná česká jména a různou velikost: od vesnice s pár domky po velké město s činžovními domy a kostelem. Nad městem je jméno a počet obyvatel. Silnice měst můžeš používat (napojit na ně svou silnici, jezdit po nich), ale nemůžeš je zbourat a neplatíš za ně údržbu; výmoly na nich nevznikají. Domy zatím zbourat nejde. **Města rostou** (viz níže).
+- **Růst měst:** město má „potřeby“. Dnes se počítají **cestující**: když autobus z města nebo do města vozí lidi, město je obsluhované a roste rychleji.
+  - Bez obsluhy přibude krok růstu asi za 180 dní. S autobusem asi za 60 dní, a čím víc lidí autobusy vozí, tím rychleji (nejrychleji asi za 14 dní).
+  - Krok růstu buď postaví **nový dům** u ulice města nebo u hráčovy silnice v poloměru města (u středu spíš větší), nebo **přestaví** menší dům na větší (chalupa → domek → patrový dům → činžák).
+  - Město nekácí les a nestaví na vodě, mostech ani u podniků. Když přeroste do větší kategorie, hra to ohlásí. Od velikosti „město“ dostane kostel.
+  - Panel domu ukazuje potřeby města (✅ / ❌) a odhad do dalšího kroku. Do tabulky `NEEDS` v `config.js` se později přidají prkna, jídlo, voda a elektřina.
 - **Cestující:** domy do **3 polí** od osobní zastávky posílají na zastávku lidi, kteří chtějí do **jiného města** (víc do velkých a blízkých). Měsíčně přijde asi 1 cestující na každých 8 obyvatel v dosahu, na zastávce jich čeká nejvýš 100. Při stavbě osobní zastávky ukáže náhled modrou plochou dosah a v hlášce počet obyvatel. Panel zastávky ukazuje, kolik lidí čeká a kam chtějí. Odvezou je **autobusy** (viz Autobus níže).
 - Krajina: **Rovina**, **Mírné kopce** (nejvýš 4 výšky) nebo **Hory** (nejvýš 8). Voda je vždy dole v údolí.
 - **Na kopcích:** budovy (zastávky, depo) stojí jen na **rovině**. Silnice vede po rovině nebo po **rovném svahu ve směru svahu** (ne napříč a ne po šikmém svahu). Zatáčky, křižovatky a průjezdné zastávky jen na rovině. Konec mostu musí být na rovině nebo na svahu ve směru mostu. Do kopce jede auto pomaleji (70 % rychlosti).
@@ -164,6 +169,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `generation.js` | Vytvoření náhodné mapy (šum → voda, les, tráva) podle semínka (`seed`) a generátor náhodných čísel. |
 | `industries.js` | Rozmístění lesní těžby (3×3) a pily (4×4) na nové mapě. |
 | `passengers.js` | Cestující: dosah osobní zastávky (`catchment`), denní příchod cestujících podle cílových měst (`dailyPassengers`), text čekajících pro panel. |
+| `growth.js` | Růst měst: obsluha (`noteTown`), rychlost růstu (`growthInterval`), denní postup a krok růstu (`dailyGrowth`, `growTown`), texty pro panel (`growthLines`). |
 | `towns.js` | Města: seznam jmen, výběr místa, ulice (silnice města = hodnota 2 v `state.road`), domy (`state.house` = číslo města × 8 + typ domu), obyvatelé (`housePop`). |
 | `terraform.js` | Nástroj **Krajina**: zvednutí a snížení rohu terénu, srovnání obdélníku, dorovnání okolních rohů a cena (`planTerra`, `raiseCorner`, `planLevel`, `commitLevel`). |
 | `buildings.js` | Stavění a bourání: zastávky a depa s náhledem, silnice a buldozer v rovné čáře, plánování a stavba mostu (`planBridge`, `buildBridge`), ceny, texty do panelů budov. |
@@ -208,6 +214,7 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 | **Půjčky a úrok** | `config.js` → `LOAN_STEP`, `LOAN_MAX`, `INTEREST`; výpočet v `economy.js` |
 | **Les a výroba** | `config.js` → `FOREST_STOCK`, `REGROW_DAYS`, `REGROW_STOCK`, `LUMBER_RADIUS`, `PLANK_RATE`; logika v `production.js` |
 | **Auta (kapacita, rychlost, cena, prodej)** | `config.js` → `TRUCK_CAP`, `TRUCK_SPEED`, `COST.truck`, `TRUCK_SELL`; chování v `trucks.js` |
+| **Růst měst a potřeby** | `config.js` → `NEEDS` (potřeby, váha `w`, `step`, `on`), `GROWTH_BASE_DAYS`, `GROWTH_MIN_DAYS`, `GROWTH_AMOUNT_CAP`, `GROWTH_DECAY`, `GROWTH_NEW_HOUSE`; logika v `growth.js` |
 | **Autobus a jízdné** | `config.js` → `COST.bus`, `BUS_CAP`, `BUS_SELL`, `BUS_DWELL` (čekání na zastávce), `PAX_BASE`, `PAX_PER_TILE`, `PAX_MIN_FACTOR`, `PAX_ONTIME_SPEED`, `PAX_ONTIME_DAYS`; logika v `trucks.js` → `busAtStop()` |
 | **Jak daleko smí stát zastávka od podniku** | `config.js` → `NEAR` |
 | **Rychlosti času** | `config.js` → `SPEEDS`; popisky tlačítka v `interface.js` → `SPEED_LABELS` |

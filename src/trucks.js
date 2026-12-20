@@ -7,6 +7,7 @@ import { bfs } from './pathfinding.js';
 import { spend } from './buildings.js';
 import { rectDist, groundAt } from './world.js';
 import { catchment, townById } from './passengers.js';
+import { noteTown } from './growth.js';
 
 export const stationById = id => state.stations.find(s => s.id === id);
 export const stationsOf = kind => state.stations.filter(s => s.kind === kind);
@@ -176,7 +177,7 @@ function busAtStop(k, st, other) {
         if (gain) pop(k, '+' + gain + ' Kč', f < 1 ? '#f0d35a' : undefined);
         state.money += gain; k.earned = (k.earned || 0) + gain;
         k.lastTrip = { n: k.load, gain, days: Math.round(days * 10) / 10, pct: Math.round(f * 100) };
-        k.carried = (k.carried || 0) + k.load;
+        k.carried = (k.carried || 0) + k.load; noteTown(stationTown(st), 'pax', k.load);   // město dostalo návštěvníky (obsluha → růst)
       }
       k.load = 0; state.hudDirty = true;   // kdo nejel sem (změněná trasa), vystoupí bez placení
     }
@@ -186,7 +187,7 @@ function busAtStop(k, st, other) {
     if (!k.load) { k.trip = 0; k.board = { x: st.x, y: st.y }; k.dest = dest; }
     const n = Math.min(BUS_CAP - k.load, st.pax[dest]);
     st.pax[dest] -= n; if (!st.pax[dest]) delete st.pax[dest];
-    k.load += n; state.hudDirty = true;
+    k.load += n; noteTown(stationTown(st), 'pax', n); state.hudDirty = true;   // město poslalo cestující (obsluha → růst)
   }
   if (k.load < BUS_CAP && k.dwell > 0) { k.dwell -= 20; k.wait = 20; return; }   // počká den, jestli nepřijdou další
   k.at = null; k.task = k.task === 'toLoad' ? 'toUnload' : 'toLoad';
