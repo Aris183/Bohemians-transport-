@@ -283,6 +283,11 @@ Při velkém přiblížení (`S_MAX`) je vidět málo polí, takže se kreslí p
 ### Tunely
 Nástroj **Tunel** (Cesty) a **Žel. tunel** (Železnice): táhni rovnou čáru od úpatí kopce přes kopec na druhou stranu. Cena 300 Kč (silniční) / 450 Kč (železniční) za pole v cenách 1900, délka bez omezení. Pravidla: vjezd a výjezd na trávě nebo v lese, na rovině nebo na svahu ve směru tunelu; pod kopcem žádná voda, budova, silnice, kolej, most ani jiný tunel; aspoň jedno pole nad tunelem musí být vyšší než vjezd i výjezd. Nad tunelem nejde stavět ani upravovat terén. Buldozer zboří celý tunel najednou (100 / 150 Kč za pole). Vozidla uvnitř se nekreslí. Technicky: mřížka `state.tunnel` (1 = silniční po x, 2 = silniční po y, 3 = železniční po x, 4 = železniční po y; vjezdy mají navíc `road`/`rail` = 1), pravidla `planTunnel`/`tunnelRun` v `buildings.js`, portál `drawPortal` v `renderer.js`, uložení VERSION 19.
 
+### Pošta
+- Každý dům u **osobní zastávky/nádraží** posílá kromě cestujících i poštu (1 ks měsíčně na 20 obyvatel, na zastávce čeká nejvýš 60 ks). Jako cestující si i pošta „vybírá“ cílové město.
+- Poštu vozí **✉️ Pošta** (poštovní auto, 20 ks, koupíš v depu) nebo **poštovní vagón** (25 ks, ve vlaku). Jezdí mezi dvěma osobními zastávkami různých měst jako autobus, naloží jen poštu do města druhé zastávky a platí se podle vzdálenosti a rychlosti (9 Kč + 1,1 Kč/pole za kus, víc než cestující).
+- Doručená pošta zrychluje růst města (potřeba „Pošta“). Panel osobní zastávky ukazuje „Pošta čeká“. Uložení VERSION 24.
+
 ### Uhelný důl a elektrárna
 - Důl těží 2 / 3 / 5 ks uhlí za den (podle úrovně) ze zásoby v ložisku (na začátku 2 500 ks). Když je ložisko prázdné, důl stojí; tlačítko **⛏ Hloubit novou šachtu** v panelu dolu přidá 2 000 ks zásoby (15 000 Kč v cenách 1900).
 - Nákladní zastávka/nádraží do 3 polí od dolu = nakládka uhlí, u elektrárny = vykládka. Uhlí vyplácí 16 Kč za kus × koeficient vzdálenosti. Elektrárna spálí až 2 / 3 / 5 ks za den a přičte 8 MWh za kus.

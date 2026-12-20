@@ -70,6 +70,7 @@ export const FREIGHT_DIST = d => 0.2 + d / 30;
 export const RATE = {
   get wood() { return priceOf(14); }, get plank() { return priceOf(20); }, get coal() { return priceOf(16); },
   get paxBase() { return 6 * econ.factor; }, get paxTile() { return 0.8 * econ.factor; },
+  get mailBase() { return 9 * econ.factor; }, get mailTile() { return 1.1 * econ.factor; },   // pošta: za kus víc než za cestujícího
 };
 
 // Druhy mostů (číslo id se ukládá do mapy): cena za pole vody, nejdelší most (polí vody), rychlost aut na mostě (1 = plná), cena zbourání za pole
@@ -115,6 +116,7 @@ export const HOUSE_POP = [0, 4, 10, 24, 60, 0];
 // Cestující: kolik obyvatel v dosahu osobní zastávky (NEAR polí) dá 1 cestujícího měsíčně; kolik jich nejvýš čeká na zastávce
 export const PAX_PER_POP = 8;
 export const PAX_WAIT_MAX = 100;
+export const MAIL_PER_POP = 20, MAIL_WAIT_MAX = 60, MAIL_CAP = 20;   // obyvatel na 1 kus pošty měsíčně; nejvíc čeká na zastávce; kapacita poštovního auta
 // Růst měst. Město má „potřeby“ (NEEDS). Potřeba je splněná, když se v ní v poslední době něco dodalo (množství = tento měsíc + GROWTH_DECAY × dřívější).
 // Rychlost růstu: počet dní mezi dvěma kroky růstu = GROWTH_BASE_DAYS / (1 + součet přínosů splněných potřeb).
 // Přínos potřeby = w × (1 + min(množství za měsíc / step, GROWTH_AMOUNT_CAP)); nejméně GROWTH_MIN_DAYS dní.
@@ -123,6 +125,7 @@ export const GROWTH_DECAY = 0.5;   // z dřívějších dodávek se do dalšího
 export const GROWTH_BASE_DAYS = 180, GROWTH_MIN_DAYS = 10, GROWTH_AMOUNT_CAP = 5, GROWTH_NEW_HOUSE = 0.6;   // poslední: šance, že krok růstu postaví nový dům (jinak přestavba)
 export const NEEDS = [
   { id: 'pax',    name: 'Cestující',  icon: '🚌', w: 2, step: 20, on: true },    // step: kolik za měsíc zrychlí růst o další „w“
+  { id: 'mail',   name: 'Pošta',      icon: '✉️', w: 1, step: 15, on: true },
   { id: 'planks', name: 'Prkna',      icon: '🪵', w: 1, step: 20, on: true },
   { id: 'food',   name: 'Jídlo',      icon: '🌾', w: 1, step: 20, on: false },
   { id: 'water',  name: 'Voda',       icon: '💧', w: 1, step: 20, on: false },
@@ -145,6 +148,7 @@ export const WAGONS = [
   { id: 'wood',   name: 'Vagón na dřevo',  cargo: 'wood',   cap: 20, cost: 1600, icon: '🪵' },
   { id: 'planks', name: 'Vagón na prkna',  cargo: 'planks', cap: 20, cost: 1600, icon: '📦' },
   { id: 'coal',   name: 'Vagón na uhlí',   cargo: 'coal',   cap: 20, cost: 1700, icon: '⚫' },
+  { id: 'mail',   name: 'Poštovní vagón',  cargo: 'mail',   cap: 25, cost: 1800, icon: '✉️' },
   { id: 'pax',    name: 'Osobní vagón',    cargo: 'pax',    cap: 30, cost: 1900, icon: '🧍' },
 ].map(w => { const c = w.cost; return Object.defineProperty(w, 'cost', { get: () => priceOf(c), enumerable: true }); });
 export const TRAIN_RUN = { base: 2, perWagon: 0.5, tileWagon: 0.15 };   // pevný provoz vlaku = provoz auta × (base + perWagon × vagóny); za ujeté pole × (1 + tileWagon × vagóny)

@@ -390,7 +390,7 @@ export function buildingInfo(o) {
       lines.push('<b>Město:</b> ' + t.name, '<b>V dosahu:</b> ' + c.houses + ' domů, ' + c.pop + ' obyvatel (asi ' + paxPerMonth(c) + ' cestujících měsíčně)');
       if (state.towns.length < 2) lines.push('Na mapě není jiné město, kam by se jezdilo.');
     }
-    lines.push('<b>Čeká:</b> ' + waitingText(st), st.rail ? 'Odvezou je osobní vlaky (koupíš v železničním depu) – každý jen ty, kdo chtějí do města druhého nádraží jeho trasy.' : 'Odvezou je autobusy (koupíš v depu) – každý jen ty, kdo chtějí do města druhé zastávky jeho trasy.');
+    lines.push('<b>Čeká:</b> ' + waitingText(st), '<b>Pošta čeká:</b> ' + waitingText(st, 'mail') + ' <small>(odveze ji poštovní auto nebo vagón)</small>', st.rail ? 'Odvezou je osobní vlaky (koupíš v železničním depu) – každý jen ty, kdo chtějí do města druhého nádraží jeho trasy.' : 'Odvezou je autobusy (koupíš v depu) – každý jen ty, kdo chtějí do města druhé zastávky jeho trasy.');
     return { title: st.name, lines };
   }
   const near = (type, code) => state.inds[type].filter(m => rectDist(st.x, st.y, stW(st), m.x, m.y, SIZE[code], stH(st)) <= nearOf(m));
