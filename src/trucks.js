@@ -1,6 +1,6 @@
 // Vozidla: nákladní auto (dřevo) a autobus (cestující). Obě žijí v state.trucks, autobus má type = 'bus'.
 // Nákup, trasa (odkud/kam) a chování. Vozidlo má vlastní stav (poloha, náklad, trasa, úkol).
-import { B, SIZE, COST, TRUCK_CAP, TRUCK_SPEED, TRAIN_SPEED, TRAIN_MAX_WAGONS, TRAIN_UPHILL_PER_WAGON, WAGON_CAP, RATE, FREIGHT_DIST, SELL_SHARE, nearOf, TRUCK_KMH, TRUCK_LIFE, bridgeType,
+import { B, SIZE, COST, TRUCK_CAP, TRUCK_SPEED, TRAIN_UPHILL_FULL, WAGON_CAP, LOCOS, WAGONS, START_YEAR, RATE, FREIGHT_DIST, SELL_SHARE, nearOf, TRUCK_KMH, TRUCK_LIFE, bridgeType,
   UPHILL_SPEED, LOAD_WAIT_DAYS, BUS_CAP, BUS_DWELL, PAX_MIN_FACTOR, PAX_ONTIME_SPEED, PAX_ONTIME_DAYS, WEAR_PER_DAY, OLD_FACTOR, BREAKDOWN_CHANCE, BREAKDOWN_DAYS, SERVICE_AT, HOLE_DAMAGE } from './config.js';
 import { state } from './state.js';
 import { bfs } from './pathfinding.js';
@@ -16,12 +16,15 @@ export const isTrain = k => k.type === 'train';   // lokomotiva s vagóny (k.wag
 export const isPax = k => isBus(k) || (isTrain(k) && k.cargo === 'pax');   // veze cestující (autobus nebo osobní vlak)
 export const isPlanks = k => !isPax(k) && k.cargo === 'planks';   // vozidlo na prkna (z pily do města)
 const CARGO_NAME = { wood: 'dřevo', planks: 'prkna', pax: 'osobní' };
-export const vehName = k => isTrain(k) ? 'Vlak ' + k.id + ' (' + CARGO_NAME[k.cargo] + ')' : (isBus(k) ? 'Autobus ' : 'Auto ') + k.id + (isPlanks(k) ? ' (prkna)' : '');
+export const vehName = k => isTrain(k) ? 'Vlak ' + k.id + ' (' + (CARGO_NAME[k.cargo] || k.cargo) + ')' : (isBus(k) ? 'Autobus ' : 'Auto ') + k.id + (isPlanks(k) ? ' (prkna)' : '');
 // Kolik vagónů se vejde na nádraží vlaku: lokomotiva + vagóny musí stát na nástupišti (nádraží o délce n pojme n − 1 vagónů).
 // Stará jednopolová nádraží limit nemají.
-const platformLimit = st => st && st.rail && st.len > 1 ? st.len - 1 : TRAIN_MAX_WAGONS;
-export const maxWagons = k => Math.min(TRAIN_MAX_WAGONS, platformLimit(stationById(k.from)), platformLimit(stationById(k.to)));
-export const capOf = k => isTrain(k) ? Math.min(k.wag || 0, maxWagons(k)) * (k.cargo === 'pax' ? WAGON_CAP.pax : WAGON_CAP.freight) : isBus(k) ? BUS_CAP : TRUCK_CAP;
+export const currentYear = () => START_YEAR + Math.floor(state.day / 360);
+export const locoOf = k => LOCOS.find(l => l.id === k.loco) || LOCOS[0];
+export const wagonOf = cargo => WAGONS.find(w => w.cargo === cargo) || WAGONS[0];
+const platformLimit = st => st && st.rail && st.len > 1 ? st.len - 1 : 99;
+export const maxWagons = k => Math.min(locoOf(k).power, platformLimit(stationById(k.from)), platformLimit(stationById(k.to)));
+export const capOf = k => isTrain(k) ? Math.min(k.wag || 0, maxWagons(k)) * wagonOf(k.cargo).cap : isBus(k) ? BUS_CAP : TRUCK_CAP;
 export const sellPrice = k => Math.round((k.price || (isBus(k) ? 250 : 150)) * SELL_SHARE);   // polovina ceny, za kterou se koupilo
 // Město osobní zastávky (to, které má v dosahu nejvíc obyvatel), null = v dosahu nejsou domy.
 export const townOfStop = st => townById(catchment(st.x, st.y, stW(st), stH(st)).town);   // město, jehož domy jsou u zastávky
@@ -37,28 +40,33 @@ export const depotAt = o => state.depots.find(d => d.x === o.x && d.y === o.y);
 export const buyTruck = d => buyVehicle(d, 'truck');
 export const buyPlankTruck = d => buyVehicle(d, 'truck', 'planks');
 export const buyBus = d => buyVehicle(d, 'bus');
-// Lokomotiva se koupí bez vagónů; vagóny se přidávají v depu tlačítkem Přidat vagón (koupí a připojí).
-export function buyTrain(d, cargo) {
-  if (!d || !d.rail) return 'Lokomotivu koupíš v <b>železničním depu</b> (postav ho a napoj kolejí).';
-  const price = COST.loco;
-  if (state.money < price) return 'Lokomotiva stojí ' + price + ' Kč, nemáš dost peněz.';
+// Koupí vlak v železničním depu: lokomotiva typu locoId a n vagónů druhu wagonId (jeden druh nákladu na vlak).
+export function buyTrain(d, locoId, wagonId, n) {
+  if (!d || !d.rail) return 'Vlak koupíš v <b>železničním depu</b> (postav ho a napoj kolejí).';
+  const loco = LOCOS.find(l => l.id === locoId), wag = WAGONS.find(w => w.id === wagonId);
+  if (!loco || !wag) return 'Vyber lokomotivu a druh vagónu.';
+  if (currentYear() < loco.year) return 'Lokomotiva ' + loco.name + ' se prodává až od roku ' + loco.year + '.';
+  if (n < 1) return 'Vlak potřebuje aspoň 1 vagón.';
+  if (n > loco.power) return 'Lokomotiva ' + loco.name + ' utáhne nejvýš ' + loco.power + ' vagónů.';
+  const wp = Array(n).fill(wag.cost), price = loco.cost + wp.reduce((a, b) => a + b, 0);
+  if (state.money < price) return 'Vlak stojí ' + price + ' Kč, nemáš dost peněz.';
   spend(price, d.x, d.y);
-  const k = { id: state.nextTruckId++, type: 'train', cargo, wag: 0, wp: [], x: d.x, y: d.y, path: [], task: 'toLoad', load: 0, wait: 0, from: null, to: null, face: 0,
+  const k = { id: state.nextTruckId++, type: 'train', loco: loco.id, cargo: wag.cargo, wag: n, wp, x: d.x, y: d.y, path: [], task: 'toLoad', load: 0, wait: 0, from: null, to: null, face: 0,
     out: false, returning: false, home: { x: d.x, y: d.y }, built: state.day, price, v: 0, odo: 0, driven: 0, earned: 0, costs: 0, cond: 100, broken: 0, breaks: 0, service: false };
-  resolveOrders(k); state.trucks.push(k);
-  return 'Lokomotiva <b>' + vehName(k) + '</b> koupena. Přidej vagóny (až ' + TRAIN_MAX_WAGONS + ') a pošli vlak na cestu.';
+  resolveOrders(k); state.trucks.push(k); state.hudDirty = true;
+  return 'Vlak <b>' + vehName(k) + '</b> (' + loco.name + ', ' + n + ' vagónů) koupen za ' + price + ' Kč. Nastav mu trasu a pošli ho na cestu.';
 }
-const wagonPrice = k => k.cargo === 'pax' ? COST.wagonPax : COST.wagon;
+export const wagonPrice = k => wagonOf(k.cargo).cost;
 // Přidat vagón = koupit a připojit (jen když vlak stojí v depu).
 export function addWagon(k) {
   if (k.out) return 'Vagóny se připojují jen v depu. Pošli vlak do depa.';
-  if ((k.wag || 0) >= TRAIN_MAX_WAGONS) return 'Parní lokomotiva utáhne nejvýš ' + TRAIN_MAX_WAGONS + ' vagónů.';
+  if ((k.wag || 0) >= locoOf(k).power) return 'Lokomotiva ' + locoOf(k).name + ' utáhne nejvýš ' + locoOf(k).power + ' vagónů.';
   if ((k.wag || 0) >= maxWagons(k)) return 'Nástupiště na trase vlaku je krátké: vejde se jen <b>' + maxWagons(k) + '</b> vagónů. Prodluž (postav delší) nádraží.';
   const price = wagonPrice(k);
   if (state.money < price) return 'Vagón stojí ' + price + ' Kč, nemáš dost peněz.';
   spend(price, k.home.x, k.home.y);
   k.wag = (k.wag || 0) + 1; (k.wp = k.wp || []).push(price); k.price = (k.price || 0) + price; state.hudDirty = true; state.redraw = true;
-  return 'Vagón připojen (' + k.wag + '/' + TRAIN_MAX_WAGONS + '), kapacita ' + capOf(k) + '.';
+  return 'Vagón připojen (' + k.wag + '/' + locoOf(k).power + '), kapacita ' + capOf(k) + '.';
 }
 // Odebrat vagón = prodat poslední za polovinu zaplacené ceny.
 export function removeWagon(k) {
@@ -272,8 +280,8 @@ export function stepTruck(k) {
     const g = k.path[0], dx = g.x - k.x, dy = g.y - k.y, d = Math.hypot(dx, dy);
     k.face = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);   // směr jízdy pro kreslení
     const br = state.bridge[Math.round(k.y)][Math.round(k.x)], up = !state.tunnel[Math.round(k.y)][Math.round(k.x)] && groundAt(g.x + 0.5, g.y + 0.5) > groundAt(k.x + 0.5, k.y + 0.5) + 0.01;   // v tunelu se do kopce nezpomaluje
-    const upF = isTrain(k) ? Math.max(0.25, UPHILL_SPEED - TRAIN_UPHILL_PER_WAGON * (k.wag || 0)) : UPHILL_SPEED;   // vlak do kopce zpomalí tím víc, čím víc vagónů táhne
-    const sp = (isTrain(k) ? TRAIN_SPEED : TRUCK_SPEED) * (br ? bridgeType(br).speed : 1) * (up ? upF : 1);   // na dřevěném mostě a do kopce pomaleji
+    const upF = isTrain(k) ? Math.max(0.25, UPHILL_SPEED - TRAIN_UPHILL_FULL * (k.wag || 0) / locoOf(k).power) : UPHILL_SPEED;   // vlak do kopce zpomalí tím víc, čím víc vagónů táhne
+    const sp = (isTrain(k) ? locoOf(k).speed : TRUCK_SPEED) * (br ? bridgeType(br).speed : 1) * (up ? upF : 1);   // na dřevěném mostě a do kopce pomaleji
     if (d <= sp) {
       k.x = g.x; k.y = g.y; k.path.shift(); k.odo = (k.odo || 0) + 1; k.driven = (k.driven || 0) + 1;   // ujeté pole (platí se v provozu)
       if (isTrain(k)) trail(k);
