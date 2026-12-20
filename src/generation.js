@@ -1,7 +1,8 @@
 // Vytvoření mapy (šum -> voda, les, tráva) a podniků. Každá mapa má své "semínko" (seed), podle něj se dá znovu vytvořit.
-import { N, T, FOREST_STOCK } from './config.js';
+import { N, T, FOREST_STOCK, TERRAINS } from './config.js';
 import { state } from './state.js';
 import { generateIndustries } from './industries.js';
+import { smoothHeights } from './world.js';
 
 export function hash(x, y) { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); }
 
@@ -18,9 +19,11 @@ function noise(x, y) {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 
-export function generateWorld(seed = Math.floor(Math.random() * 1e9)) {
+// terrain = 'flat' (rovina), 'hills' (mírné kopce) nebo 'mountains' (hory), viz TERRAINS v config.js
+export function generateWorld(seed = Math.floor(Math.random() * 1e9), terrain = 'hills') {
   state.seed = seed;
-  const rng = makeRng(seed), wx = rng() * 1000, wy = rng() * 1000, fx = rng() * 1000, fy = rng() * 1000;
+  const rng = makeRng(seed), wx = rng() * 1000, wy = rng() * 1000, fx = rng() * 1000, fy = rng() * 1000, hx = rng() * 1000, hy = rng() * 1000;
+  const maxH = (TERRAINS[terrain] || TERRAINS.hills).max;
   state.lumbers = []; state.sawmills = []; state.depots = []; state.stations = []; state.trucks = []; state.regrow = []; state.pops = [];
   state.nextStationId = 1; state.nextTruckId = 1;
   for (let y = 0; y < N; y++) {
@@ -33,5 +36,18 @@ export function generateWorld(seed = Math.floor(Math.random() * 1e9)) {
       state.bld[y][x] = 0; state.bw[y][x] = 0; state.road[y][x] = 0; state.bridge[y][x] = 0; state.org[y][x] = null; state.hole[y][x] = 0;
     }
   }
+  // výšky rohů: čím dál od vody (šum vody), tím výš; druhý, větší šum dělá kopce a roviny
+  state.hgt = [];
+  for (let y = 0; y <= N; y++) {
+    state.hgt[y] = [];
+    for (let x = 0; x <= N; x++) {
+      const w = noise((x - 0.5) / 7 + wx, (y - 0.5) / 7 + wy), k = noise(x / 11 + hx, y / 11 + hy);
+      const far = Math.max(0, Math.min(1, (w - 0.3) / 0.45));
+      state.hgt[y][x] = Math.max(0, Math.min(maxH, Math.round(far * (0.3 + 1.1 * k) * maxH)));
+    }
+  }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++)   // voda je vždy na hladině 0
+    if (state.map[y][x] === T.WATER) { state.hgt[y][x] = 0; state.hgt[y][x + 1] = 0; state.hgt[y + 1][x] = 0; state.hgt[y + 1][x + 1] = 0; }
+  smoothHeights();
   generateIndustries(rng);
 }

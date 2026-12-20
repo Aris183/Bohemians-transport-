@@ -2,7 +2,7 @@
 import { state } from './state.js';
 import { settings, saveSettings, applySettings } from './settings.js';
 import { resize } from './renderer.js';
-import { RUNNING } from './config.js';
+import { RUNNING, TERRAINS } from './config.js';
 import { saveGame, slotInfo, SLOTS } from './saves.js';
 import { formatDate } from './interface.js';
 
@@ -28,12 +28,18 @@ export function initMenu(h2) { handlers = h2; showMain(); }
 
 export function showMain() {
   context = 'main';
-  show('Bohemian Transport', [['Nová hra', () => handlers.onNew()], ['Nahrát hru', () => showLoad()], ['Nastavení', showSettings]]);
+  show('Bohemian Transport', [['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()], ['Nastavení', showSettings]]);
+}
+// Nová hra: výběr krajiny (rovina, mírné kopce, hory).
+function showNewGame() {
+  const items = Object.keys(TERRAINS).map(k => [TERRAINS[k].name, () => handlers.onNew(k)]);
+  items.push(['Zpět', state.bankrupt ? showBankrupt : showMain]);
+  show('Nová hra', items, 'Vyber krajinu. Na kopcích se silnice musí víc vyhýbat svahům.');
 }
 // Konec hry po bankrotu: jen nová hra nebo nahrání uložené.
 export function showBankrupt() {
   context = 'main';
-  show('Bankrot', [['Nová hra', () => handlers.onNew()], ['Nahrát hru', () => showLoad()]],
+  show('Bankrot', [['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()]],
     'Firma byla příliš dlouho v mínusu a zkrachovala.<br>Datum: ' + formatDate(state.day));
 }
 export function showPause() {

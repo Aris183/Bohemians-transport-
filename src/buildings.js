@@ -2,7 +2,7 @@
 // BUILDING_TYPES je připravená na budoucí výrobní řetězce: inputs = co budova spotřebuje, outputs = co vyrobí.
 import { B, T, COST, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, STATION_TYPES, HOLE_CHANCE, HOLE_REPAIR } from './config.js';
 import { state } from './state.js';
-import { inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable } from './world.js';
+import { inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, isFlat, slopeAxis, roadSlopeOk } from './world.js';
 import { forestNear } from './production.js';
 
 export const BUILDING_TYPES = {
@@ -22,13 +22,16 @@ export function spend(amount, x, y, quiet) {
 }
 
 // ---- silnice (staví se hned, po jedné dlaždici, tahem prstu) ----
-const roadOk = (x, y) => inMap(x, y) && state.map[y][x] === T.GRASS && !state.bld[y][x] && !state.road[y][x];
-export function placeRoad(x, y, quiet) {
-  if (!roadOk(x, y) || state.money < COST.road) return false;
+// Silnice jen na volnou trávu; na svahu jen ve směru svahu (axis = směr čáry; u jednoho pole stačí rovný svah).
+const slopeFits = (x, y, axis) => axis ? roadSlopeOk(x, y, axis) : slopeAxis(x, y) !== 'bad';
+const roadOk = (x, y, axis) => inMap(x, y) && state.map[y][x] === T.GRASS && !state.bld[y][x] && !state.road[y][x] && slopeFits(x, y, axis);
+const lineAxis = tiles => tiles.length > 1 ? (tiles[1].x !== tiles[0].x ? 'x' : 'y') : null;
+export function placeRoad(x, y, quiet, axis) {
+  if (!roadOk(x, y, axis) || state.money < COST.road) return false;
   state.road[y][x] = 1; spend(COST.road, x, y, quiet);
   return true;
 }
-export const tryRoad = t => placeRoad(t.x, t.y) ? 'Silnice postavena.' : 'Silnici lze stavět jen na volnou trávu (' + COST.road + ' Kč).';
+export const tryRoad = t => placeRoad(t.x, t.y) ? 'Silnice postavena.' : 'Silnici lze stavět jen na volnou trávu (' + COST.road + ' Kč), na kopci jen na rovný svah.';
 
 // Číslo s počtem polí česky: 1 pole, 2–4 pole, 5 polí.
 export const fields = n => n + (n < 5 ? ' pole' : ' polí');
@@ -41,6 +44,8 @@ export function planBridge(tiles) {
   const a = tiles[0], b = tiles[tiles.length - 1], water = tiles.slice(1, -1);
   const land = t => state.map[t.y][t.x] === T.GRASS && !state.bld[t.y][t.x];   // tráva, klidně se silnicí
   if (!land(a) || !land(b)) return fail('Most musí začínat i končit na <b>trávě</b> nebo silnici (ne na vodě, v lese ani na budově).');
+  const ax = lineAxis(tiles);
+  if (!roadSlopeOk(a.x, a.y, ax) || !roadSlopeOk(b.x, b.y, ax)) return fail('Konec mostu musí být na rovině nebo na svahu, který stoupá <b>ve směru mostu</b>.');
   if (!water.every(t => state.map[t.y][t.x] === T.WATER)) return fail('Mezi začátkem a koncem mostu smí být jen <b>voda</b>.');
   if (water.some(t => state.bridge[t.y][t.x])) return fail('Přes tuto vodu už most vede.');
   const ends = [a, b].filter(t => !state.road[t.y][t.x]);   // na koncích mostu se postaví silnice
@@ -79,9 +84,10 @@ export function canPlace(mode, x, y) {
   let axis;
   if (st && st.size === 1) {   // průjezdná zastávka
     if (!inMap(x, y) || !state.road[y][x] || state.bld[y][x]) return { ok: false, msg: 'Průjezdná zastávka se staví na <b>silnici</b> (1 pole).' };
+    if (!isFlat(x, y)) return { ok: false, msg: 'Průjezdná zastávka musí stát na <b>rovině</b>, ne na svahu.' };
     axis = straightAxis(x, y);
     if (!axis) return { ok: false, msg: 'Průjezdná zastávka musí stát na <b>rovné silnici</b>, ne na křižovatce ani v zatáčce.' };
-  } else if (!freeArea(x, y, 2)) return { ok: false, msg: 'Tady to nejde: budova potřebuje volné <b>2×2 dlaždice</b> trávy.' };
+  } else if (!freeArea(x, y, 2)) return { ok: false, msg: 'Tady to nejde: budova potřebuje volné <b>2×2 dlaždice</b> trávy na <b>rovině</b>.' };
   if (state.money < COST[mode]) return { ok: false, msg: 'Nemáš dost peněz (' + COST[mode] + ' Kč).' };
   if (!st) return { ok: true, code: B.DEPOT };
   if (st.pax) return { ok: true, code: st.size === 1 ? B.STOP : B.PAX, kind: 'pax', axis };
@@ -182,6 +188,8 @@ export function describeTile(t) {
   const b = state.bld[t.y][t.x];
   let s = b === B.STOP ? 'Průjezdná zastávka na silnici' : b ? 'Budova' : state.road[t.y][t.x] ? 'Silnice' : state.bridge[t.y][t.x] ? 'Most' : TERRAIN_NAMES[state.map[t.y][t.x]];
   if (state.hole[t.y][t.x]) s += ' s <b>výmolem</b>';
+  const sl = slopeAxis(t.x, t.y), hgt = Math.min(...[0, 1].flatMap(i => [0, 1].map(j => state.hgt[t.y + j][t.x + i])));
+  if (state.map[t.y][t.x] !== T.WATER) s += ' · výška ' + hgt + (sl ? ' · <i>svah</i>' : '');
   if (!b && state.map[t.y][t.x] === T.FOREST) s += ' – zbývá ' + state.stock[t.y][t.x] + ' dřeva (zbourání ' + DEMOLISH_COST.forest + ' Kč)';
   return '<b>' + s + '</b> – dlaždice ' + t.x + ', ' + t.y;
 }
@@ -239,10 +247,10 @@ export function planLine(mode, tiles) {
     const bp = planBridge(tiles);
     return { mode, tiles: tiles.map(t => ({ x: t.x, y: t.y, ok: bp.ok })), cost: 0, ok: bp.ok ? tiles.length : 0, bridge: bp };
   }
-  let money = state.money, cost = 0, okCount = 0; const single = tiles.length === 1;
+  let money = state.money, cost = 0, okCount = 0; const single = tiles.length === 1, axis = lineAxis(tiles);
   const res = tiles.map(t => {
     let good, c;
-    if (mode === 'road') { good = roadOk(t.x, t.y); c = COST.road; }
+    if (mode === 'road') { good = roadOk(t.x, t.y, axis); c = COST.road; }
     else { const i = inspectDemolish(t, !single); good = i.ok; c = i.cost || 0; }
     if (good && c > money) good = false;
     if (good) { money -= c; cost += c; okCount++; }
@@ -254,14 +262,14 @@ export function planLine(mode, tiles) {
 export function commitLine(mode, a, b) {
   const tiles = lineTiles(a, b);
   if (tiles.length === 1) return mode === 'road' ? tryRoad(tiles[0]) : demolish(tiles[0]);
-  const plan = planLine(mode, tiles), before = state.money; let last = null;
+  const plan = planLine(mode, tiles), before = state.money, axis = lineAxis(tiles); let last = null;
   plan.tiles.forEach(t => {
     if (!t.ok) return;
-    const done = mode === 'road' ? placeRoad(t.x, t.y, true) : doDemolish(t, true, true).ok;
+    const done = mode === 'road' ? placeRoad(t.x, t.y, true, axis) : doDemolish(t, true, true).ok;
     if (done) last = t;
   });
   const spent = before - state.money;
-  if (!last) return mode === 'road' ? 'Tady silnici postavit nejde (jen na volnou trávu).' : 'Tady není co bourat.';
+  if (!last) return mode === 'road' ? 'Tady silnici postavit nejde (jen na volnou trávu, na kopci jen do směru svahu).' : 'Tady není co bourat.';
   state.pops.push({ x: last.x, y: last.y, t: 0, text: '-' + spent + ' Kč', color: '#ff8d8d' });
   state.hudDirty = true; state.redraw = true;
   const word = mode === 'road' ? 'Silnice' : 'Zbouráno';

@@ -1,7 +1,7 @@
 // Náhodné vytvoření podniků při vzniku mapy: lesní těžba (3×3, zdroj dřeva) a pila (4×4, cíl dopravy).
 import { N, T, B, SIZE, IND_PAIRS, IND_MIN_DIST, IND_MAX_DIST, IND_SPACING } from './config.js';
 import { state } from './state.js';
-import { setBuilding } from './world.js';
+import { setBuilding, flattenArea, smoothHeights } from './world.js';
 
 const dist = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
@@ -67,5 +67,11 @@ export function generateIndustries(rng) {
       }
       if (done) break;
     }
+  }
+  // podniky i pás kolem nich (místo na zastávky) stojí na rovině; opakuje se, protože srovnání okolí může snížit sousední podnik
+  const list = [...state.lumbers.map(m => [m, SIZE[B.LUMBER]]), ...state.sawmills.map(m => [m, SIZE[B.SAWMILL]])];
+  for (let round = 0; round < 4; round++) {
+    list.forEach(([m, s]) => flattenArea(Math.max(0, m.x - 1), Math.max(0, m.y - 1), s + 2));
+    smoothHeights();
   }
 }

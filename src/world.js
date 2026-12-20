@@ -4,11 +4,52 @@ import { state } from './state.js';
 
 export const inMap = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
 
+// ---- výšky terénu ----
+// Každý roh pole má výšku (hladinu). Rohy pole (x, y): 0 = horní (x, y), 1 = pravý (x+1, y), 2 = dolní (x+1, y+1), 3 = levý (x, y+1).
+const hg = (x, y) => (state.hgt[y] && state.hgt[y][x]) || 0;
+export const tileCorners = (x, y) => [hg(x, y), hg(x + 1, y), hg(x + 1, y + 1), hg(x, y + 1)];
+export const isFlat = (x, y) => { const c = tileCorners(x, y); return c[0] === c[1] && c[1] === c[2] && c[2] === c[3]; };
+export const tileBase = (x, y) => Math.min(...tileCorners(x, y));   // nejnižší roh pole
+// Svah pole: null = rovina, 'x' = stoupá/klesá ve směru osy x (rovný svah), 'y' = ve směru y, 'bad' = jiný (šikmý) svah.
+export function slopeAxis(x, y) {
+  const [a, b, c, d] = tileCorners(x, y);
+  if (a === b && b === c && c === d) return null;
+  if (a === d && b === c) return 'x';
+  if (a === b && d === c) return 'y';
+  return 'bad';
+}
+// Smí na poli (x, y) vést silnice ve směru axis? Na rovině ano, na svahu jen po jeho směru.
+export const roadSlopeOk = (x, y, axis) => { const s = slopeAxis(x, y); return s === null || s === axis; };
+// Výška terénu (v hladinách) v libovolném bodě mapy (fx, fy v polích), plynule mezi rohy.
+export function groundAt(fx, fy) {
+  const x = Math.max(0, Math.min(N - 1, Math.floor(fx))), y = Math.max(0, Math.min(N - 1, Math.floor(fy)));
+  const u = Math.max(0, Math.min(1, fx - x)), v = Math.max(0, Math.min(1, fy - y)), [a, b, c, d] = tileCorners(x, y);
+  return a * (1 - u) * (1 - v) + b * u * (1 - v) + c * u * v + d * (1 - u) * v;
+}
+// Srovná terén tak, aby se sousední rohy (i úhlopříčně) lišily nejvýš o 1. Jen snižuje, takže voda (0) zůstane.
+export function smoothHeights() {
+  for (let changed = true, pass = 0; changed && pass < 40; pass++) {
+    changed = false;
+    for (let y = 0; y <= N; y++) for (let x = 0; x <= N; x++) {
+      let m = Infinity;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && y + dy >= 0 && x + dx >= 0 && y + dy <= N && x + dx <= N) m = Math.min(m, state.hgt[y + dy][x + dx]);
+      if (state.hgt[y][x] > m + 1) { state.hgt[y][x] = m + 1; changed = true; }
+    }
+  }
+}
+// Srovná čtverec s×s polí od (x, y) na výšku jeho nejnižšího rohu.
+export function flattenArea(x, y, s) {
+  let h = Infinity;
+  for (let j = 0; j <= s; j++) for (let i = 0; i <= s; i++) if (y + j <= N && x + i <= N) h = Math.min(h, state.hgt[y + j][x + i]);
+  for (let j = 0; j <= s; j++) for (let i = 0; i <= s; i++) if (y + j <= N && x + i <= N) state.hgt[y + j][x + i] = h;
+}
+
 // Je oblast s x s polí s levým horním rohem v (x, y) volná tráva?
 export function freeArea(x, y, s) {
   for (let i = 0; i < s; i++) for (let j = 0; j < s; j++) {
     const a = x + i, b = y + j;
     if (!inMap(a, b) || state.map[b][a] !== T.GRASS || state.bld[b][a] || state.road[b][a] || state.bridge[b][a]) return false;
+    if (!isFlat(a, b) || tileBase(a, b) !== tileBase(x, y)) return false;   // budova stojí na rovině
   }
   return true;
 }
@@ -46,8 +87,11 @@ export function stopAxis(x, y) {
   return s ? s.axis : 'x';
 }
 // Směr, kterým se smí vjet na pole (x, y) a z něj (most a průjezdná zastávka jen po své délce), jinak null.
+// Na svahu vede silnice jen po směru svahu.
 export function laneAxis(x, y) {
-  return state.bridge[y][x] ? bridgeAxis(x, y) : stopAxis(x, y);
+  if (state.bridge[y][x]) return bridgeAxis(x, y);
+  const s = stopAxis(x, y); if (s) return s;
+  const sl = slopeAxis(x, y); return sl === 'x' || sl === 'y' ? sl : null;
 }
 
 // Vzdálenost dvou čtverců (strany aw a bw) v polích: 1 = těsně vedle sebe.
