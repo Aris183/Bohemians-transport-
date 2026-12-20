@@ -1,0 +1,87 @@
+// Růst měst: město dostává nové domy a větší domy podle toho, jak splňuje své potřeby (NEEDS v config.js).
+// Dnes se počítají cestující (autobusy). Zboží (prkna, jídlo, voda, elektřina) se přidá zapnutím potřeby a voláním noteTown.
+import { B, T, TOWN_SIZES, NEEDS, GROWTH_DECAY, GROWTH_BASE_DAYS, GROWTH_MIN_DAYS, GROWTH_AMOUNT_CAP, GROWTH_NEW_HOUSE } from './config.js';
+import { state } from './state.js';
+import { inMap, setBuilding, tileCorners } from './world.js';
+import { housePop, pickType, usable } from './towns.js';
+
+const needs = () => NEEDS.filter(n => n.on);
+// Dodávky: do města id se dovezlo / z něj odvezlo n kusů potřeby need (ukládá se za měsíc).
+export function noteTown(id, need, n) {
+  const t = state.towns.find(x => x.id === id); if (!t || !(n > 0)) return;
+  t.got = t.got || {}; t.got[need] = (t.got[need] || 0) + n;
+}
+// Kolik se potřeby dodalo v poslední době: tento měsíc + díl dřívějších měsíců (t.last se každý měsíc zmenšuje, takže stav neblikne).
+export const amountOf = (t, need) => ((t.got || {})[need] || 0) + GROWTH_DECAY * ((t.last || {})[need] || 0);
+export const served = (t, need) => amountOf(t, need) >= 1;
+
+// Za kolik dní město udělá další krok růstu.
+export function growthInterval(t) {
+  let f = 1;
+  needs().forEach(n => { const a = amountOf(t, n.id); if (a > 0) f += n.w * (1 + Math.min(a / n.step, GROWTH_AMOUNT_CAP)); });
+  return Math.max(GROWTH_MIN_DAYS, Math.round(GROWTH_BASE_DAYS / f));
+}
+// Jednou za měsíc: tento měsíc se přičte k dřívějším (ty se zmenší) a počítá se znovu.
+export function rollGrowthMonth() {
+  state.towns.forEach(t => {
+    const last = {}; NEEDS.forEach(n => { const v = amountOf(t, n.id); if (v >= 0.5) last[n.id] = v; });
+    t.last = last; t.got = {};
+  });
+}
+// Jednou za den: postup růstu každého města; při dosažení 1 přibude dům nebo se něco přestaví.
+export function dailyGrowth() {
+  state.towns.forEach(t => {
+    t.gp = (t.gp || 0) + 1 / growthInterval(t);
+    if (t.gp < 1) return;
+    t.gp = growTown(t) ? 0 : 0.8;   // nebylo kam růst: zkusí to za pětinu času
+  });
+}
+
+const maxType = kind => kind === 0 ? 2 : kind === 1 ? 3 : 4;   // největší dům, který město té velikosti přestavuje
+const pick = (list, weight) => {
+  const w = list.map(weight), sum = w.reduce((s, v) => s + v, 0); let r = Math.random() * sum;
+  for (let i = 0; i < list.length; i++) { r -= w[i]; if (r <= 0) return list[i]; }
+  return list[list.length - 1];
+};
+// Jeden krok růstu města t. Vrací true, když se něco změnilo.
+function growTown(t) {
+  const R = t.r + 1.5, houses = [], spots = [];
+  for (let b = t.y - t.r - 2; b <= t.y + t.r + 2; b++) for (let a = t.x - t.r - 2; a <= t.x + t.r + 2; a++) {
+    if (!inMap(a, b)) continue;
+    const d = Math.hypot(a - t.x, b - t.y);
+    if (state.bld[b][a] === B.HOUSE) { const v = state.house[b][a]; if (Math.floor(v / 8) === t.id) houses.push({ x: a, y: b, type: v % 8, d }); continue; }
+    if (d > R || !usable(a, b) || state.road[b][a] || state.map[b][a] === T.FOREST) continue;   // les město nekácí (zůstane lesníkovi)
+    const c = tileCorners(a, b); if (Math.max(...c) - Math.min(...c) > 1) continue;
+    if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => inMap(a + dx, b + dy) && state.road[b + dy][a + dx])) continue;   // u ulice města nebo hráčovy silnice
+    spots.push({ x: a, y: b, d });
+  }
+  const ups = houses.filter(h => h.type >= 1 && h.type < maxType(t.kind));
+  if (!spots.length && !ups.length) return false;
+  if (spots.length && (!ups.length || Math.random() < GROWTH_NEW_HOUSE)) {
+    const s = pick(spots, p => 1.3 - p.d / R), type = pickType(t.kind, Math.min(1, s.d / t.r), Math.random);
+    setBuilding(s.x, s.y, B.HOUSE); state.house[s.y][s.x] = t.id * 8 + type; houses.push({ x: s.x, y: s.y, type, d: s.d });
+  } else {
+    const h = pick(ups, p => 1.3 - p.d / R); h.type++; state.house[h.y][h.x] = t.id * 8 + h.type;
+  }
+  t.houses = houses.length; t.pop = houses.reduce((s, h) => s + housePop(h.x, h.y, h.type), 0);
+  const real = t.houses < 6 ? 0 : t.houses < 14 ? 1 : t.houses < 28 ? 2 : 3;
+  if (real > t.kind) {
+    t.kind = real;
+    if (real >= 2 && !houses.some(h => h.type === 5)) {   // větší město má kostel u středu
+      const c = houses.filter(h => h.type >= 1 && h.type <= 3).sort((p, q) => p.d - q.d)[0];
+      if (c) { c.type = 5; state.house[c.y][c.x] = t.id * 8 + 5; t.pop = houses.reduce((s, h) => s + housePop(h.x, h.y, h.type), 0); }
+    }
+    state.notice = '🏘️ <b>' + t.name + '</b> vyrostlo: je z něj ' + TOWN_SIZES[real].name + '.';
+  }
+  state.redraw = true; state.hudDirty = true;
+  return true;
+}
+
+// Texty pro panel města: potřeby (✅ / ❌) a odhad dalšího růstu.
+export function growthLines(t) {
+  const lines = needs().map(n => (served(t, n.id) ? '✅ ' : '❌ ') + n.icon + ' ' + n.name + (served(t, n.id) ? ' (v poslední době ≈ ' + Math.round(amountOf(t, n.id)) + ')' : ' – nikdo nevozí'));
+  const iv = growthInterval(t), left = Math.max(1, Math.ceil((1 - (t.gp || 0)) * iv));
+  const any = needs().some(n => served(t, n.id));
+  lines.unshift('<b>Růst:</b> ' + (any ? 'obsluhováno' : 'bez obsluhy, roste jen pomalu') + ' · další krok asi za ' + left + ' d.');
+  return lines;
+}

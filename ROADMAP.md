@@ -13,6 +13,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Velikost mapy** se volí v Nové hře: 64 × 64, 128 × 128 (výchozí) nebo 256 × 256. Počet dvojic lesní těžba + pila roste s plochou (1 / 4 / 16).
 - **Kopce:** výška v každém rohu pole, volba krajiny v Nové hře (Rovina / Mírné kopce / Hory). Svahy nejsou nikdy strmější než 1 výška na pole, voda je jen ve výšce 0, okolí podniků je srovnané. Budovy jen na rovině, silnice po rovině nebo po rovném svahu ve svém směru, auto do kopce na 70 % rychlosti.
 - **Města:** volba v Nové hře (Žádná / Málo / Středně / Hodně = 0 / 1 / 2 / 4 na každých 64 × 64 polí). Skutečná česká jména, velikost od vesnice po velké město (druh podle počtu domů), ulice do kříže s bočními ulicemi každá 3 pole, domy pěti typů (chalupa, domek, patrový dům, činžovní dům, kostel), na mírném svahu na podezdívce. Popisek se jménem a počtem obyvatel, panel domu po klepnutí. Silnice měst nejdou zbourat a neplatí se za ně údržba. Města stojí aspoň 7 polí od lesních těžeb a pil.
+- **Růst měst (krok 1):** města mají „potřeby“ (tabulka `NEEDS` v `config.js`). Zatím se počítají cestující: autobus, který do města nebo z něj vozí lidi, město zrychlí. Bez obsluhy 1 krok za ~180 dní, s obsluhou ~60 až ~14 dní. Krok = nový dům (u ulice nebo hráčovy silnice v poloměru města) nebo přestavba domu na větší. Město nekácí les. Zpráva o přerostení do větší kategorie, kostel od druhé kategorie. Panel domu ukazuje potřeby (✅/❌) a čas do dalšího kroku. Uložení verze 13.
 - **Cestující (krok 1):** osobní zastávka sbírá cestující z domů do 3 polí. Každý chce do konkrétního jiného města (víc do velkých a blízkých). Čekají na zastávce podle cíle (nejvýš 100). Náhled stavby ukazuje dosah a počet obyvatel, panel zastávky čekající podle cílů.
 - **Nástroj ⛰️ Krajina:** zvednout a snížit jednotlivý roh (klepnutím blízko rohu), tahem srovnat obdélník. 15 Kč za každý změněný roh, okolí se samo dorovná. Ne pod budovami, silnicemi, mosty a u vody.
 - Na každé mapě se vytvoří jedna dvojice podniků: **lesní těžba** (3×3, uprostřed lesa) a **pila** (4×4, na trávě, 12–30 polí od těžby). Kolem podniků je vykácený pás na zastávky.
@@ -50,7 +51,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ### Rozhraní a ovládání
 - Ovládání pro dotyk: jeden prst posouvá mapu nebo staví, dva prsty vždy posouvají a přibližují, klepnutí otevírá pole, budovu nebo auto. Na počítači myš a kolečko.
 - Panely: budova (sklad, výroba, les v okolí), depo (nákup aut, seznam aut), auto (trasa, stav, vlaječky, prodej), banka, výběr mostu. Vlevo nahoře je vždy jen jeden panel.
-- Hlavní menu, pauza, 3 pozice pro uložení (localStorage, verze formátu 12, mapy se ukládají zkráceně; hry uložené ve verzi 3 až 11 se převedou (starší hry bez výšek jsou rovina, staré hry mají mapu 56 × 56, hry starší než verze 10 nemají města, starší než 11 mají prázdné osobní zastávky, ve starších než 12 jsou všechna vozidla nákladní auta)), Nastavení (nápověda, velká tlačítka, kvalita grafiky, celá obrazovka).
+- Hlavní menu, pauza, 3 pozice pro uložení (localStorage, verze formátu 13, mapy se ukládají zkráceně; hry uložené ve verzi 3 až 12 se převedou (starší hry bez výšek jsou rovina, staré hry mají mapu 56 × 56, hry starší než verze 10 nemají města, starší než 11 mají prázdné osobní zastávky, ve starších než 12 jsou všechna vozidla nákladní auta, ve starších než 13 jsou města bez obsluhy)), Nastavení (nápověda, velká tlačítka, kvalita grafiky, celá obrazovka).
 - Rozložení na šířku s výzvou k otočení telefonu. Pokus o celou obrazovku a zamčení orientace (Android).
 
 ### Grafika
@@ -101,6 +102,7 @@ Seřazeno od nejdůležitějších.
 16. **Města:** domy ani silnice města nejdou zbourat a zatím pod nimi nejde upravovat terén. Popisek města může zakrýt domy u středu. Dům na svahu stojí na podezdívce; klepnutí na zvednutý dům občas vybere pole za ním. V horách vznikají spíš menší města (ulice musí dodržet pravidla svahů).
 17. **Cestující:** jména měst se v textech neskloňují (proto „Tábor 20“ místo „20 do Tábora“). Na plnou zastávku další cestující nepřijdou. Zastávka patří k městu s nejvíc obyvateli v dosahu.
 18. **Autobus:** vzdálenost pro jízdné se počítá vzdušně po osách (|dx| + |dy| mezi zastávkami), ne po skutečné silnici – dlouhá objížďka se zaplatí jen přes nižší rychlost. Když se trasa změní, když autobus veze lidi, vystoupí na nové zastávce bez placení. Poslaný do depa je vysadí v depu (také bez placení). Autobus nezná jízdní řád ani čekání na plné obsazení. Víc autobusů na jedné trase si lidi rozdělí podle toho, kdo přijede dřív.
+19. **Růst měst:** poloměr města se nemění (domy přibývají jen uvnitř a těsně u jeho okraje), takže velké město se časem zaplní a pak roste už jen přestavbou. Město nekácí les ani nestaví u podniků (stavět tam nejde, takže les zůstane lesníkovi). Dům může vyrůst i u hráčovy silnice (hráč se tomu nevyhne a dům nejde zbourat). Obsluha se počítá klouzavě (část dřívějších dodávek se přenáší), takže autobus s dlouhým intervalem město pořád obsluhuje.
 
 ---
 
@@ -124,8 +126,17 @@ Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
    - Cena za cestujícího: (3 Kč + 0,4 Kč × vzdálenost v polích) × koeficient rychlosti. Cesta v očekávaném čase = plná cena, pomalejší méně (nejméně 30 %).
    - Panel autobusu s obsazeností, vzhled autobusu (delší, světlý, okna). Autobus bude v seznamu `state.trucks` s údajem o druhu vozidla.
 
-### Města – další nápady (neschváleno, rozepsat před začátkem)
-- **Růst měst:** pravidla růstu a počtu obyvatel se stanoví postupně (např. město roste, když má obsluhu zastávkou).
+10. **Růst měst (schváleno, tři kroky):**
+    - ~~Krok 1: potřeby města, obsluha cestujícími, nové domy a přestavby, panel, zprávy~~ (hotovo).
+    - Krok 2: **prkna do měst.** Auto naloží prkna v pile a vyloží je v nákladní zastávce u města; zapne se potřeba `planks`. První výrobní řetězec.
+    - Krok 3: nové ulice a zvětšování poloměru města (poloměr teď zůstává stejný, domy se plní jen uvnitř).
+    - Pravidla: bez obsluhy roste město pomalu (~6 měsíců), s obsluhou středně (~2 měsíce, nejvýš ~10 dní podle množství); domy i podél hráčových silnic v poloměru města.
+
+### Města a zboží – dlouhodobé nápady (neschváleno, rozepsat před začátkem)
+- **Potřeby měst:** přidat do `NEEDS` jídlo (farmy), vodu (vodárna), elektřinu a zboží z prken; každá splněná potřeba zrychlí růst, případně podmíní větší domy (činžák jen s vodou nebo elektřinou).
+- **Elektřina a elektrárny:** dráty a stožáry (síť, ne zboží ve vozidle) vedou z elektrárny do měst a podniků a zrychlí růst i výrobu. Elektrárny na uhlí, dřevo/prkna, plyn a později jaderné (uran). Bez paliva výpadek. Hodí se s historickými obdobími (elektřina až kolem 1900–1920).
+- **Další podniky jako v OpenTTD:** farmy, ropná pole, železná ruda, uhlí (a uran), vše v jedné datové tabulce zboží a podniků.
+- **Další nápady:** pošta jako zboží měst, kažení potravin při pomalé dopravě (jako jízdné podle rychlosti), spokojenost a pověst města (podmínka pro bourání domů), ekologická zátěž elektráren, dobře zásobované podniky produkují víc, vlaky a nádraží na dlouhé trasy.
 - Bourání domů a silnic města (v OpenTTD za cenu horší pověsti u města).
 
 ### Nápady ke krajině (neschváleno)

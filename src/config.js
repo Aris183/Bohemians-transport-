@@ -64,6 +64,19 @@ export const HOUSE_POP = [0, 4, 10, 24, 60, 0];
 // Cestující: kolik obyvatel v dosahu osobní zastávky (NEAR polí) dá 1 cestujícího měsíčně; kolik jich nejvýš čeká na zastávce
 export const PAX_PER_POP = 8;
 export const PAX_WAIT_MAX = 100;
+// Růst měst. Město má „potřeby“ (NEEDS). Potřeba je splněná, když se v ní v poslední době něco dodalo (množství = tento měsíc + GROWTH_DECAY × dřívější).
+// Rychlost růstu: počet dní mezi dvěma kroky růstu = GROWTH_BASE_DAYS / (1 + součet přínosů splněných potřeb).
+// Přínos potřeby = w × (1 + min(množství za měsíc / step, GROWTH_AMOUNT_CAP)); nejméně GROWTH_MIN_DAYS dní.
+// on: false = potřeba je jen připravená pro budoucí zboží (zatím se nepočítá ani neukazuje).
+export const GROWTH_DECAY = 0.5;   // z dřívějších dodávek se do dalšího měsíce počítá tento díl (autobus přijede třeba jen jednou za 40 dní)
+export const GROWTH_BASE_DAYS = 180, GROWTH_MIN_DAYS = 10, GROWTH_AMOUNT_CAP = 5, GROWTH_NEW_HOUSE = 0.6;   // poslední: šance, že krok růstu postaví nový dům (jinak přestavba)
+export const NEEDS = [
+  { id: 'pax',    name: 'Cestující',  icon: '🚌', w: 2, step: 20, on: true },    // step: kolik za měsíc zrychlí růst o další „w“
+  { id: 'planks', name: 'Prkna',      icon: '🪵', w: 1, step: 20, on: false },
+  { id: 'food',   name: 'Jídlo',      icon: '🌾', w: 1, step: 20, on: false },
+  { id: 'water',  name: 'Voda',       icon: '💧', w: 1, step: 20, on: false },
+  { id: 'power',  name: 'Elektřina',  icon: '⚡', w: 2, step: 1,  on: false },
+];
 // Autobus: veze cestující mezi dvěma osobními zastávkami (jezdí stejně rychle jako nákladní auto).
 export const BUS_CAP = 30, BUS_SELL = 125;   // míst k sezení; za prodaný autobus se vrátí polovina ceny
 // Jízdné za 1 cestujícího = (PAX_BASE + PAX_PER_TILE × vzdálenost v polích) × rychlost.

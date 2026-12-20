@@ -5,6 +5,7 @@ import { state } from './state.js';
 import { inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, isFlat, slopeAxis, roadSlopeOk } from './world.js';
 import { forestNear } from './production.js';
 import { townOfHouse, houseType, housePop } from './towns.js';
+import { growthLines } from './growth.js';
 import { catchment, paxPerMonth, townById, waitingText } from './passengers.js';
 
 export const BUILDING_TYPES = {
@@ -228,7 +229,7 @@ export function buildingInfo(o) {
     const type = houseType(o.x, o.y), town = townOfHouse(o.x, o.y), lines = [];
     if (type !== 5) lines.push('<b>Obyvatel:</b> ' + housePop(o.x, o.y, type));
     if (town) lines.push('<b>Město:</b> ' + town.name + ' (' + TOWN_SIZES[town.kind].name + ')', '<b>Obyvatel města:</b> ' + town.pop.toLocaleString('cs-CZ') + ' v ' + town.houses + ' budovách');
-    lines.push('Růst měst přijde později.');
+    if (town) lines.push(...growthLines(town));
     return { title: HOUSE_NAMES[type], lines };
   }
   if (b === B.DEPOT) {
