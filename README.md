@@ -20,7 +20,7 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
   - **Potřeby:** 🚌 cestující a 🪵 **prkna**. Prkna dováží auto z pily do nákladní zastávky u města (základ 20 Kč za kus, víc za delší trasu). Obojí růst zrychlí a rychlosti se sčítají. Do tabulky `NEEDS` v `config.js` se později přidají jídlo, voda a elektřina.
   - Panel domu ukazuje potřeby města (✅ / ❌) a odhad do dalšího kroku.
 - **Cestující:** domy do **3 polí** od osobní zastávky posílají na zastávku lidi, kteří chtějí do **jiného města** (víc do velkých a blízkých). Měsíčně přijde asi 1 cestující na každých 8 obyvatel v dosahu, na zastávce jich čeká nejvýš 100. Při stavbě osobní zastávky ukáže náhled modrou plochou dosah a v hlášce počet obyvatel. Panel zastávky ukazuje, kolik lidí čeká a kam chtějí. Odvezou je **autobusy** (viz Autobus níže).
-- Krajina: **Rovina**, **Mírné kopce** (nejvýš 4 výšky) nebo **Hory** (nejvýš 8). Voda je vždy dole v údolí.
+- Krajina: **Rovina** (mírné vlny, nejvýš 2 výšky), **Mírné kopce** (nejvýš 4 výšky) nebo **Hory** (nejvýš 8). Voda je vždy dole v údolí a zabírá asi 10 % mapy (`WATER_LEVEL` v `config.js`).
 - **Na kopcích:** budovy (zastávky, depo) stojí jen na **rovině**. Silnice vede po rovině nebo po **rovném svahu ve směru svahu** (ne napříč a ne po šikmém svahu). Zatáčky, křižovatky a průjezdné zastávky jen na rovině. Konec mostu musí být na rovině nebo na svahu ve směru mostu. Do kopce jede auto pomaleji (70 % rychlosti).
 - Na mapě stojí **lesní těžba** (kácí okolní les a hromadí dřevo) a **pila** (dřevo zpracuje na prkna).
 - Postavíš **zastávku** u lesní těžby (nakládka) a u pily (vykládka), spojíš je **silnicí** (přes vodu **mostem**), postavíš **depo** a koupíš **nákladní auto**.
@@ -278,6 +278,9 @@ Při velkém přiblížení (`S_MAX`) je vidět málo polí, takže se kreslí p
 - **Výdělky (základ pro rok 1900):** dřevo 14 Kč, prkna 20 Kč za kus, jízdné 6 Kč + 0,8 Kč za pole (dvojnásobek oproti první verzi: měření ukázalo, že tehdy bylo příliš málo).
 - **Návratnost (změřeno simulací 20 kroků za den, 1 rok, s reálnou výrobou 1 prkno za den):** auto na prkna na trase 25–40 polí vydělá čistě 2 600–3 200 Kč ročně (splatí se za 15–18 měsíců bez silnic a zastávek); autobus mezi malými městy ~1 300 Kč ročně (až 3,5 roku), mezi většími ~8 000 Kč ročně (7 měsíců). Vlak (výroba 1 ks/den): 2 vagóny ~21 měsíců, víc vagónů se nevyplatí, protože podnik víc neprodukuje; při větší výrobě (2–4 ks/den, později vylepšení továren) 10–15 měsíců.
 - **Pozor, zlepšení měření:** první kalibrace (PR 17) simulovala auta dvakrát rychleji než ve hře a s neomezenou výrobou prken, proto vycházela příliš příznivě.
+
+### Tunely
+Nástroj **Tunel** (Cesty) a **Žel. tunel** (Železnice): táhni rovnou čáru od úpatí kopce přes kopec na druhou stranu. Cena 300 Kč (silniční) / 450 Kč (železniční) za pole v cenách 1900, délka bez omezení. Pravidla: vjezd a výjezd na trávě nebo v lese, na rovině nebo na svahu ve směru tunelu; pod kopcem žádná voda, budova, silnice, kolej, most ani jiný tunel; aspoň jedno pole nad tunelem musí být vyšší než vjezd i výjezd. Nad tunelem nejde stavět ani upravovat terén. Buldozer zboří celý tunel najednou (100 / 150 Kč za pole). Vozidla uvnitř se nekreslí. Technicky: mřížka `state.tunnel` (1 = silniční po x, 2 = silniční po y, 3 = železniční po x, 4 = železniční po y; vjezdy mají navíc `road`/`rail` = 1), pravidla `planTunnel`/`tunnelRun` v `buildings.js`, portál `drawPortal` v `renderer.js`, uložení VERSION 19.
 
 ### Vylepšování továren (lesní těžba a pila)
 Klepni na lesní těžbu nebo pilu: v panelu je tlačítko **Vylepšit na úroveň 2/3** a u těžby **Vysadit les**. Vylepšení je okamžité, bez měsíčních nákladů.

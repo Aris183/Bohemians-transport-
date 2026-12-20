@@ -7,10 +7,11 @@ export function setMapSize(n) { N = n; }
 export const TW = 32, TH = 16;  // šířka a výška jedné izometrické dlaždice (pixely)
 export const HSTEP = 8;         // o kolik pixelů je výš jedna hladina terénu
 // Krajina nové hry: max = nejvyšší hladina terénu (0 = rovina)
-export const TERRAINS = { flat: { name: 'Rovina', max: 0 }, hills: { name: 'Mírné kopce', max: 4 }, mountains: { name: 'Hory', max: 8 } };
+export const TERRAINS = { flat: { name: 'Rovina', max: 2 }, hills: { name: 'Mírné kopce', max: 4 }, mountains: { name: 'Hory', max: 8 } };
 export const UPHILL_SPEED = 0.7;  // rychlost auta do kopce (1 = stejně jako po rovině)
 export const TERRA_MAX = 10;     // nejvyšší výška, kam jde terén nástrojem Krajina zvednout (cena za roh je COST.terra)
 
+export const WATER_LEVEL = 0.22;   // šum pod touto hodnotou je voda (0,3 dávalo ~20 % mapy, 0,22 asi 10 %)
 export const T = { GRASS: 0, FOREST: 1, WATER: 2 };                                   // druhy terénu
 // Druhy budov. LOAD a UNLOAD = velká nákladní zastávka (nakládka / vykládka), PAX = velká osobní zastávka,
 // STOP = průjezdná zastávka na silnici (1 pole; nákladní nebo osobní, druh je u zastávky v state.stations).
@@ -47,8 +48,8 @@ export const INFLATION = {   // rate = roční růst všech cen (vozidla, stavby
 export const priceFactor = (day, level) => Math.pow(1 + (INFLATION[level] || INFLATION.mid).rate, Math.floor(day / 30) / 12);   // roste po měsících
 export const COST = scaled({ road: 40, rail: 60, depot: 800, station: 400, stop: 240, paxStation: 400, paxStop: 240, truck: 4000, bus: 4500, terra: 60, plant: 40,
   railDepot: 1200, railStop: 400, railPax: 400, loco: 6500, wagon: 1600, wagonPax: 1900,   // vlak: lokomotiva, nákladní a osobní vagón
-  service: 100, holeRepair: 100 });   // ceny staveb a vozidel (terra = 1 roh terénu; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
-export const DEMOLISH_COST = scaled({ road: 20, rail: 30, station: 120, depot: 240, forest: 60 });   // ceny bourání (mosty viz BRIDGES)
+  service: 100, holeRepair: 100, tunnel: 300, railTunnel: 450 });   // ceny staveb a vozidel (terra = 1 roh terénu; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
+export const DEMOLISH_COST = scaled({ road: 20, rail: 30, station: 120, depot: 240, forest: 60, tunnel: 100, railTunnel: 150 });   // ceny bourání (mosty viz BRIDGES)
 // Dřevo a prkna se platí za kus × FREIGHT_DIST(vzdálenost): krátká trasa vydělá málo, dlouhá víc (aby se nevyplatilo vozit přes cestu).
 export const FREIGHT_DIST = d => 0.2 + d / 30;
 // Výdělky: dřevo a prkna za kus, jízdné = (paxBase + paxTile × vzdálenost v polích) × rychlost (viz autobus níže)

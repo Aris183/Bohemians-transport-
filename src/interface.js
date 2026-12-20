@@ -14,15 +14,15 @@ const btn = (text, fn, cls) => { const b = h('button', text, cls); b.addEventLis
 const IDLE_TEXT = 'Táhni prstem pro posun, dva prsty pro přiblížení.';
 // Nástroje (klíč = state.mode) a nabídky dolní lišty. Položka 'menu:xxx' přepne na jinou nabídku.
 const TOOLS = {
-  road: ['🛣️', 'Silnice'], rail: ['🚆', 'Koleje'], railDepot: ['🏭', 'Žel. depo'], railStop: ['🚉', 'Nákl. nádraží'], railPax: ['🚉', 'Osob. nádraží'], bridge: ['🌉', 'Most'], depot: ['🏠', 'Depo'], bulldoze: ['🚜', 'Buldozer'],
+  road: ['🛣️', 'Silnice'], rail: ['🚆', 'Koleje'], railDepot: ['🏭', 'Žel. depo'], railStop: ['🚉', 'Nákl. nádraží'], railPax: ['🚉', 'Osob. nádraží'], bridge: ['🌉', 'Most'], tunnel: ['⛰️', 'Tunel'], railTunnel: ['⛰️', 'Žel. tunel'], depot: ['🏠', 'Depo'], bulldoze: ['🚜', 'Buldozer'],
   raise: ['⬆️', 'Zvednout'], lower: ['⬇️', 'Snížit'], level: ['▬', 'Srovnat'],
   stop: ['🚚', 'Nákl. průjezdná'], station: ['🚚', 'Nákl. velká'], paxStop: ['🚌', 'Osob. průjezdná'], paxStation: ['🚌', 'Osob. velká'],
 };
 const MENUS = {
   main: [['menu:roads', '🛣️', 'Cesty'], ['menu:land', '⛰️', 'Krajina'], 'bulldoze'],
   land: ['raise', 'lower', 'level', ['menu:main', '◀', 'Zpět']],
-  roads: ['road', ['menu:rails', '🚆', 'Železnice'], 'bridge', ['menu:stations', '🚏', 'Zastávky'], 'depot', ['menu:main', '◀', 'Zpět']],
-  rails: ['rail', 'railDepot', 'railStop', 'railPax', ['menu:roads', '◀', 'Zpět']],
+  roads: ['road', ['menu:rails', '🚆', 'Železnice'], 'bridge', 'tunnel', ['menu:stations', '🚏', 'Zastávky'], 'depot', ['menu:main', '◀', 'Zpět']],
+  rails: ['rail', 'railTunnel', 'railDepot', 'railStop', 'railPax', ['menu:roads', '◀', 'Zpět']],
   stations: ['stop', 'station', 'paxStop', 'paxStation', ['menu:roads', '◀', 'Zpět']],
 };
 const menuHelp = () => ({
@@ -43,6 +43,8 @@ const modeHelp = () => ({
   road: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> silnice (' + COST.road + ' Kč za pole), postaví se po puštění prstu. Mapu posouváš <b>dvěma prsty</b>.',
   rail: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> kolejí (' + COST.rail + ' Kč za pole, les +' + DEMOLISH_COST.forest + ' Kč). Přes <b>rovnou silnici</b> vznikne přejezd (táhni kolmo na silnici). Zatím po nich nic nejezdí, přijdou depo a vlak.',
   bridge: 'Táhni jedním prstem od <b>trávy</b> přes vodu na <b>trávu</b> na druhém břehu. Po puštění vybereš typ mostu. Mapu posouváš <b>dvěma prsty</b>.',
+  tunnel: 'Táhni jedním prstem <b>rovnou čáru</b> od úpatí kopce přes kopec na druhou stranu (' + COST.tunnel + ' Kč za pole, délka bez omezení). Nad tunelem pak nejde stavět ani upravovat terén. Mapu posouváš <b>dvěma prsty</b>.',
+  railTunnel: 'Táhni jedním prstem <b>rovnou čáru</b> od úpatí kopce přes kopec na druhou stranu (' + COST.railTunnel + ' Kč za pole, délka bez omezení). Mapu posouváš <b>dvěma prsty</b>.',
   raise: 'Klepni na pole blízko <b>rohu</b>, který chceš zvednout (' + COST.terra + ' Kč za roh; okolí se dorovná). Mapu posouváš <b>dvěma prsty</b>.',
   lower: 'Klepni na pole blízko <b>rohu</b>, který chceš snížit (' + COST.terra + ' Kč za roh; okolí se dorovná). Mapu posouváš <b>dvěma prsty</b>.',
   level: 'Táhni jedním prstem: vytyčíš <b>obdélník</b>, který se srovná na výšku pole, kde jsi začal (' + COST.terra + ' Kč za roh). Mapu posouváš <b>dvěma prsty</b>.',

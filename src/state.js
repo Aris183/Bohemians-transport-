@@ -3,7 +3,7 @@ import { START_MONEY } from './config.js';
 
 export const state = {
   // mapa (pole [y][x]); bld = kód budovy, org = levý horní roh budovy, bw = dřevo v lesní těžbě
-  map: [], stock: [], bld: [], org: [], bw: [], road: [], rail: [], bridge: [],
+  map: [], stock: [], bld: [], org: [], bw: [], road: [], rail: [], bridge: [], tunnel: [],
   hole: [],   // výmoly na silnici (1 = výmol)
   house: [],  // domy měst: číslo města * 8 + typ domu (0 = žádný dům)
   hgt: [],    // výšky ROHŮ polí, mřížka (N+1) × (N+1): roh [y][x] je horní roh pole (x, y)
