@@ -1,6 +1,6 @@
 // Kreslení na canvas. Jen čte stav hry, nic nepočítá. Vše je kreslené kódem (žádné obrázky).
 // Kvůli rychlosti na telefonu se nepohyblivé věci kreslí jednou do mezipaměti (viz část "mezipaměť").
-import { N, TW, TH, T, B, SIZE, HSTEP, NEAR, isRoadBld } from './config.js';
+import { N, TW, TH, T, B, SIZE, HSTEP, NEAR, isRoadBld, WAGON_CAP, WAGON_GAP } from './config.js';
 import { waitingTotal } from './passengers.js';
 import { state } from './state.js';
 import { cam } from './camera.js';
@@ -131,7 +131,7 @@ function groundTile(x, y, sx, sy, lod, baked) {
     return;
   }
   let col;
-  if (b && b !== B.STOP) col = isRoadBld(b) ? '#9b9686' : DIRT[(h * 2) | 0];   // průjezdná zastávka stojí na silnici v trávě
+  if (b && b !== B.STOP && b !== B.RSTOP) col = isRoadBld(b) ? '#9b9686' : DIRT[(h * 2) | 0];   // průjezdná zastávka stojí na silnici v trávě
   else if (t === T.FOREST) col = FOREST[(h * 2) | 0];
   else col = GRASS[(h * 3) | 0];
   const q4 = tileQuad(x, y), c = tileCorners(x, y);
@@ -338,6 +338,68 @@ function drawSawmill(ox, oy, p) {
   box(ox + 2.95, oy + 1.6, 0.85, 1.9, 0, ph2, '#d9bd82', '#ecd29a');
   for (let i = 0; i < 3; i++) wallR(ox + 2.95, oy + 1.6, 0.85, 1.9, 0.04, 0.96, ph2 * (i + 0.5) / 3.2, ph2 * (i + 0.5) / 3.2 + 0.7, '#b99c62');
 }
+// Železniční depo: cihlová hala s obloukovým vjezdem a komínem.
+function drawRailDepot(ox, oy) {
+  box(ox + 0.15, oy + 0.25, 1.7, 1.5, 0, 10, '#9a4b36');
+  box(ox + 0.05, oy + 0.15, 1.9, 1.7, 10, 2.5, '#4a3b36', '#6a554e');
+  for (let i = 0; i < 2; i++) { wallL(ox + 0.15, oy + 0.25, 1.7, 1.5, 0.1 + i * 0.45, 0.4 + i * 0.45, 0, 8, '#2a2220'); wallL(ox + 0.15, oy + 0.25, 1.7, 1.5, 0.15 + i * 0.45, 0.35 + i * 0.45, 7.2, 8.8, '#2a2220'); }
+  wallL(ox + 0.15, oy + 0.25, 1.7, 1.5, 0.0, 1.0, 8.6, 9.8, '#c9b9a0');
+  box(ox + 1.5, oy + 0.4, 0.25, 0.25, 12.5, 6, '#7d7266'); box(ox + 1.47, oy + 0.37, 0.31, 0.31, 18.5, 1.5, '#4a4540');
+}
+// Vagón nebo lokomotiva (it = { seg, k, i, x, y, face }); i = 0 lokomotiva, jinak číslo vagónu. Jede po středu koleje.
+function trainCar(it) {
+  const k = it.k, f = it.face || 0, alongX = f % 2 === 0, sg = (f === 0 || f === 1) ? 1 : -1, loco = it.i === 0, L = loco ? 0.72 : 0.62, W = 0.3;
+  const cx = it.x + 0.5, cy = it.y + 0.5, gz = GZ(cx, cy), sp = P(cx, cy);
+  ellipse(sp[0], sp[1] + 1 - gz, 9, 3.5, 'rgba(0,0,0,.25)');
+  ctx.save(); ctx.translate(0, -gz);
+  const x0 = alongX ? cx - L / 2 : cx - W / 2, y0 = alongX ? cy - W / 2 : cy - L / 2, w = alongX ? L : W, d = alongX ? W : L;
+  const part = (at, len, z0, h, col, top, inset = 0) => alongX ? box(x0 + at, y0 + inset, len, d - 2 * inset, z0, h, col, top) : box(x0 + inset, y0 + at, w - 2 * inset, len, z0, h, col, top);
+  part(0.04, L - 0.08, 1, 1.5, '#262626');                                     // podvozek
+  [0.14, L - 0.26].forEach(t => part(t, 0.12, 0, 1.6, '#151515', '#151515', -0.01));   // kola
+  if (loco) {   // parní lokomotiva: černý kotel, červená kabina vzadu, komín a světlo vpředu
+    const cab = sg > 0 ? 0 : L - 0.24, boiler = sg > 0 ? 0.24 : 0, chim = sg > 0 ? L - 0.15 : 0.06;
+    part(boiler, L - 0.24, 2.5, 3.4, '#2b2b30', '#3d3d44', 0.04);
+    part(cab, 0.24, 2.5, 5.4, '#8a3a2a', '#5a2418');
+    part(cab + 0.02, 0.2, 4.6, 1.6, '#e8d9a0', '#e8d9a0', -0.004);
+    part(chim, 0.1, 5.9, 2.6, '#1d1d1d', '#1d1d1d', 0.1);
+    const nose = sg > 0 ? L - 0.01 : -0.005;
+    alongX ? box(x0 + nose, y0 + W / 2 - 0.02, 0.02, 0.04, 3.2, 1.4, '#ffe9a0') : box(x0 + W / 2 - 0.02, y0 + nose, 0.04, 0.02, 3.2, 1.4, '#ffe9a0');
+    if (k.v > 0 || k.broken > 0) {   // dým z komína
+      const c = alongX ? P(x0 + chim + 0.05, cy) : P(cx, y0 + chim + 0.05);
+      for (let j = 0; j < 4; j++) { const ph = (now * 0.7 + j / 4) % 1; ctx.globalAlpha = 0.55 * (1 - ph); circle(c[0] + ph * 4, c[1] - 9 - ph * 18, 2 + ph * 4, '#c8c8c8'); }
+      ctx.globalAlpha = 1;
+    }
+  } else {
+    const cap = (k.wag || 0) * (k.cargo === 'pax' ? WAGON_CAP.pax : WAGON_CAP.freight), full = cap ? Math.min(1, (k.load || 0) / cap) : 0;
+    if (k.cargo === 'pax') {   // osobní vagón: zelený s pruhem oken a světlou střechou
+      part(0, L, 2.5, 3.2, '#3f7a5a');
+      part(0.02, L - 0.04, 3.7, 1.8, '#9cc4de', '#3f7a5a', -0.004);
+      part(0, L, 5.5, 0.9, '#d8d2b4', '#ece6cc');
+    } else {   // nákladní vagón: nízké bočnice a hromada dřeva (hnědé) nebo prken (světlé)
+      part(0, L, 2.5, 2, '#5a4636', '#6d5846');
+      if (full > 0) part(0.04, L - 0.08, 3.5, 1 + 2.5 * full, k.cargo === 'planks' ? '#d9b27a' : '#8b5a2b', k.cargo === 'planks' ? '#ecd09a' : '#a47443', 0.03);
+    }
+  }
+  if (k.broken > 0 && loco) { poly([[sp[0] + 10, sp[1] - 2], [sp[0] + 14, sp[1] + 5], [sp[0] + 6, sp[1] + 5]], '#e23b2e'); }
+  ctx.restore();
+  if (loco && state.truckSel === k) { ctx.beginPath(); ctx.ellipse(sp[0], sp[1] - 3 - gz, 13, 7, 0, 0, 6.2832); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 1.5; ctx.stroke(); }
+}
+const faceOf = (dx, dy, def) => Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6 ? def : Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);
+// Polohy lokomotivy a vagónů: vagón i je o i × WAGON_GAP polí za lokomotivou po její stopě (k.hist).
+function trainSegs(k) {
+  const segs = [{ seg: true, k, i: 0, x: k.x, y: k.y, face: k.face || 0 }], h = k.hist || [];
+  let cur = { x: k.x, y: k.y }, j = h.length - 1, last = k.face || 0;
+  for (let i = 1; i <= (k.wag || 0); i++) {
+    let need = WAGON_GAP;
+    while (j >= 0) {
+      const p = h[j], dd = Math.hypot(p.x - cur.x, p.y - cur.y);
+      if (dd >= need) { const t = need / dd; last = faceOf(cur.x - p.x, cur.y - p.y, last); cur = { x: cur.x + (p.x - cur.x) * t, y: cur.y + (p.y - cur.y) * t }; need = 0; break; }
+      need -= dd; last = faceOf(cur.x - p.x, cur.y - p.y, last); cur = { x: p.x, y: p.y }; j--;
+    }
+    segs.push({ seg: true, k, i, x: cur.x, y: cur.y, face: last });
+  }
+  return segs;
+}
 function drawDepot(ox, oy) {
   box(ox + 0.2, oy + 0.3, 1.6, 1.4, 0, 11, '#8f949b');
   box(ox + 0.1, oy + 0.2, 1.8, 1.6, 11, 2, '#3d424a', '#565c66');
@@ -395,7 +457,8 @@ function drawBuilding0(code, ox, oy) {
   if (code === B.LUMBER) drawLumber(ox, oy);
   else if (code === B.SAWMILL) drawSawmill(ox, oy, state.sawmills.find(s => s.x === ox && s.y === oy));
   else if (code === B.DEPOT) drawDepot(ox, oy);
-  else if (code === B.STOP) drawStop0(ox, oy, true);
+  else if (code === B.RDEPOT) drawRailDepot(ox, oy);
+  else if (code === B.STOP || code === B.RSTOP) drawStop0(ox, oy, true);
   else drawStation(ox, oy);
 }
 
@@ -788,7 +851,8 @@ export function draw() {
   const lod = z < q.lod;   // při oddálení se kreslí jednodušeji
   const S = cacheScale(s);  // měřítko mezipaměti (0 = velké přiblížení, kreslí se přímo)
   const byTile = {};     // auta podle pole, aby se kreslila ve správném pořadí s budovami
-  state.trucks.forEach(k => { if (!k.out) return; const key = Math.round(k.y) * N + Math.round(k.x); (byTile[key] = byTile[key] || []).push(k); });
+  const put = v => { const key = Math.round(v.y) * N + Math.round(v.x); (byTile[key] = byTile[key] || []).push(v); };
+  state.trucks.forEach(k => { if (!k.out) return; if (k.type === 'train') trainSegs(k).forEach(put); else put(k); });
   // seznam viditelných polí v pořadí zezadu dopředu (x, y po dvojicích)
   const vis = [];
   // jen úhlopříčky d = x + y a sloupce u = x - y, které mohou být na obrazovce (na velké mapě se neprochází celá)
@@ -822,8 +886,8 @@ export function draw() {
   for (let i = 0; i < vis.length; i += 2) {
     const x = vis[i], y = vis[i + 1], sx = (x - y) * HW, sy = (x + y) * HH, b = state.bld[y][x], t = state.map[y][x];
     if (t === T.FOREST && !b && (!S || front.has(y * N + x))) forestTile(x, y, sx, sy - GZ(x + 0.5, y + 0.5), lod, q, S);
-    if (b === B.STOP) drawStop(x, y, false);                     // zadní nástupiště průjezdné zastávky je za autem
-    if (byTile[y * N + x]) byTile[y * N + x].forEach(truck);   // auto stojí před budovami za sebou a pod střechami před sebou
+    if (b === B.STOP || b === B.RSTOP) drawStop(x, y, false);                     // zadní nástupiště průjezdné zastávky je za autem
+    if (byTile[y * N + x]) byTile[y * N + x].forEach(v => v.seg ? trainCar(v) : truck(v));   // auto stojí před budovami za sebou a pod střechami před sebou
     if (b === B.HOUSE) { if (!S || front.has(y * N + x)) houseOnGround(x, y, lod); }   // dům je v mezipaměti; znovu jen před autem
     else if (b) { const o = state.org[y][x], sz = SIZE[b]; if (o.x + sz - 1 === x && o.y + sz - 1 === y) drawBuilding(b, o.x, o.y); }
   }

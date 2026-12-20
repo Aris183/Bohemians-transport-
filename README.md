@@ -76,7 +76,7 @@ Hlavní lišta má tři tlačítka: **🛣️ Cesty**, **⛰️ Krajina** a **�
 | Nástroj | Cena | Jak se používá |
 |---|---|---|
 | 🛣️ **Silnice** | 40 Kč/pole | **Táhni jedním prstem.** Vytyčí se rovná čára: zelená pole se postaví, červená ne. Silnice se postaví, když prst pustíš. Staví se na volnou trávu a **na les**: stromy se pokácejí za příplatek **15 Kč za pole** (jako u buldozeru), náhled ukazuje celkovou cenu i s kácením a hláška počet vykácených polí. Pokácený les už nenaroste. |
-| 🚆 **Koleje** | 60 Kč/pole | Stejně jako silnice: táhni rovnou čáru, postaví se po puštění prstu. Staví se na trávu a les (les +60 Kč), na svah jen po jeho směru. **Železniční přejezd:** koleje smí protnout rovnou silnici kolmo (táhni aspoň 2 pole), stejně i silnice kolej; ne na křižovatce ani na svahu. Po kolejích zatím nic nejezdí (přijdou depo a vlak). Údržba kolejí se počítá jako u silnic. Buldozer je boří za 30 Kč. |
+| 🚆 **Železnice** | 60 Kč/pole koleje | Podnabídka: **Koleje**, **Žel. depo** (1 200 Kč), **Nákl. nádraží** a **Osob. nádraží** (400 Kč). Koleje: stejně jako silnice: táhni rovnou čáru, postaví se po puštění prstu. Staví se na trávu a les (les +60 Kč), na svah jen po jeho směru. **Železniční přejezd:** koleje smí protnout rovnou silnici kolmo (táhni aspoň 2 pole), stejně i silnice kolej; ne na křižovatce ani na svahu. Po kolejích zatím nic nejezdí (přijdou depo a vlak). Údržba kolejí se počítá jako u silnic. Buldozer je boří za 30 Kč. |
 | 🌉 **Most** | podle typu | **Táhni od trávy přes vodu na trávu.** Oba konce musí být na trávě (nebo silnici) a mezi nimi jen voda. Po puštění prstu vyskočí **výběr mostu** s cenou (v ceně jsou i kusy silnice na obou koncích). |
 | 🚏 **Zastávky** | 240 / 400 Kč | Otevře další podnabídku se čtyřmi druhy zastávek (viz níže). |
 | 🏠 **Depo** | 800 Kč | Stejně jako zastávka: klepnutí, náhled, šipky, Potvrdit. |
@@ -275,5 +275,16 @@ Při velkém přiblížení (`S_MAX`) je vidět málo polí, takže se kreslí p
 - **Dřevo a prkna** se platí za kus × (0,2 + vzdálenost zastávek v polích / 30): krátká trasa vydělá málo, delší víc. Dřív platila každá trasa stejně a krátká vyšla neúměrně dobře.
 - **Prodej vozidla** vrací polovinu ceny, za kterou se koupilo (vozidlo si cenu pamatuje).
 - **Návratnost (změřeno simulací, 1 rok, střední náklady):** nákladní auto na prkna na trase 16–50 polí vydělá čistě 1 600–3 500 Kč ročně, tedy splatí se za zhruba 14–20 měsíců (bez silnic a zastávek). Autobus mezi malými městy (~20 polí) vydělal čistě ~2 600 Kč ročně, mezi většími městy víc.
+
+## Vlaky (železniční depo, nádraží, lokomotiva a vagóny)
+
+Postup: **Cesty → Železnice**. Postav koleje (🚆), na rovné koleji **nádraží** (nákladní nebo osobní, 400 Kč, 1 pole, nejdál 3 pole od lesní těžby / pily, osobní u domů) a vedle koleje **železniční depo** (🏭 1 200 Kč, 2×2 na trávě). Depo napoj kolejí.
+1. Klepni na depo. V panelu stiskni **🚂 Dřevo / Prkna / Osobní** (lokomotiva 10 000 Kč). Lokomotiva stojí v depu bez vagónů.
+2. V panelu vlaku nastav **Odkud / Kam** (nádraží) a stiskni **➕ Přidat** (koupí a připojí vagón: nákladní 2 500 Kč / 20 ks, osobní 3 000 Kč / 30 míst, nejvýš 6). **➖ Odebrat** prodá poslední vagón za polovinu. Vagóny jdou měnit jen ve vlaku stojícím v depu.
+3. **🟢 Poslat na cestu.** Vlak jezdí jen po kolejích (rychlost až 57 km/h, do kopce zpomalí tím víc, čím víc vagónů táhne), vagóny jedou za lokomotivou po její stopě. Nakládání, jízdné, růst měst, opotřebení, poruchy a servis v depu fungují stejně jako u aut a autobusu (vlak má `type: 'train'` v `state.trucks`).
+4. Provoz: lokomotiva 2× auto + 0,5× za každý vagón, za ujetá pole o 15 % víc za vagón. Prodej vlaku vrací polovinu všeho zaplaceného (lokomotiva i vagóny).
+5. V první verzi se **vlaky nesrážejí** (projíždějí sebou), na přejezdu auta i vlaky jedou bez zastavení. Vlak se obrací na místě (cesta zpět vede po stejných kolejích).
+
+**Vlaky (technicky):** `trucks.js` (`buyTrain`, `addWagon`, `removeWagon`, `isTrain`, `isPax`, `capOf`, `trail`), hledání cesty po kolejích `pathfinding.js` (`bfs(…, rail = true)`) a `world.js` (`isRailPassable`, `railLaneAxis`), budovy `B.RDEPOT` a `B.RSTOP` v `config.js`, nástroje v `buildings.js` (`canPlace`), kreslení `renderer.js` (`drawRailDepot`, `trainCar`, `trainSegs`). Ceny `COST.loco`, `COST.wagon`, `COST.wagonPax`, `COST.railDepot`, `COST.railStop`, `COST.railPax`, parametry `TRAIN_*`, `WAGON_CAP` v `config.js`. Uložená hra VERSION 17.
 
 **Koleje (technicky):** mřížka `state.rail` (1 = kolej, stejná pole jako `road`; pole se silnicí i kolejí je přejezd). Stavba a pravidla v `buildings.js` (`railOk`, `crossOk`, `placeRail`), kreslení `renderer.js` → `railLayer()` (podklad, součást `chunkSig`), uložení `saves.js` (VERSION 16).

@@ -1,9 +1,11 @@
 // Hledání nejkratší cesty po silnici (prohledávání do šířky).
 import { N } from './config.js';
-import { isPassable, laneAxis } from './world.js';
+import { isPassable, laneAxis, isRailPassable, railLaneAxis } from './world.js';
 
 // Vrací seznam polí od startu k nejbližšímu poli, pro které isGoal(x, y) platí, nebo null.
-export function bfs(sx, sy, isGoal) {
+// rail = true: hledá po kolejích (vlak), jinak po silnicích.
+export function bfs(sx, sy, isGoal, rail) {
+  const pass = rail ? isRailPassable : isPassable, lane = rail ? railLaneAxis : laneAxis;
   const s0 = sx + ',' + sy, q = [[sx, sy]], prev = {}, seen = { [s0]: 1 };
   for (let i = 0; i < q.length; i++) {
     const c = q[i];
@@ -16,9 +18,9 @@ export function bfs(sx, sy, isGoal) {
       const x = c[0] + d[0], y = c[1] + d[1];
       if (x < 0 || y < 0 || x >= N || y >= N) continue;
       const k = x + ',' + y;
-      if (seen[k] || !isPassable(x, y)) continue;
+      if (seen[k] || !pass(x, y)) continue;
       const ax = d[0] ? 'x' : 'y';   // na most a průjezdnou zastávku se jezdí jen po jejich délce, ne ze strany
-      const a1 = laneAxis(x, y), a0 = laneAxis(c[0], c[1]);
+      const a1 = lane(x, y), a0 = lane(c[0], c[1]);
       if ((a1 && a1 !== ax) || (a0 && a0 !== ax)) continue;
       seen[k] = 1; prev[k] = c[0] + ',' + c[1]; q.push([x, y]);
     }
