@@ -1,7 +1,7 @@
 // Herní čas a hlavní krok simulace. Nezná nic o kreslení ani o stránce.
 import { SPEEDS } from './config.js';
 import { state } from './state.js';
-import { chargeInterest, chargeRunningCosts, checkBankruptcy } from './economy.js';
+import { syncPrices, chargeInterest, chargeRunningCosts, checkBankruptcy } from './economy.js';
 import { checkTruckAges, dailyTrucks } from './trucks.js';
 import { monthlyHoles } from './buildings.js';
 import { dailyProduction } from './production.js';
@@ -14,7 +14,7 @@ export function cycleSpeed() { state.speedIndex = (state.speedIndex + 1) % SPEED
 
 function dayTick() {
   state.day++;
-  if (state.day % 30 === 0) { chargeInterest(); chargeRunningCosts(); checkBankruptcy(); }   // jednou za měsíc úrok, provoz a kontrola bankrotu
+  if (state.day % 30 === 0) { syncPrices(); chargeInterest(); chargeRunningCosts(); checkBankruptcy(); }   // jednou za měsíc úrok, provoz a kontrola bankrotu
   if (state.day % 360 === 0) checkTruckAges();   // jednou za rok: upozornění na dosloužilá auta
   dailyProduction();
   dailyPassengers();                             // noví cestující na osobních zastávkách

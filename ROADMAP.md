@@ -41,11 +41,12 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ### Výroba a ekonomika
 - Lesní těžba vytěží 1 ks dřeva denně z nejbližšího lesa (dosah 5 polí) a hromadí ho ve skladu.
 - Pila zpracuje 1 ks dřeva denně na 1 prkno.
-- Start 5 000 Kč, rok 1900. Banka půjčuje po 5 000 Kč, limit 50 000 Kč, úrok 1 % měsíčně.
+- Start 25 000 Kč, rok 1900. Banka půjčuje po 10 000 Kč, limit 100 000 Kč (s inflací víc), úrok 1 % měsíčně.
+- **Ceny a inflace:** všechny ceny a výdělky platí pro rok 1900 a rostou o 0 / 2 / 3 / 5 % ročně (volba v Nastavení). Vozidlo si pamatuje cenu nákupu, prodej = polovina. Dřevo a prkna se platí podle vzdálenosti. Návratnost vozidla vyladěna měřením na ~1–2 roky.
 - **Provozní náklady:** každý měsíc se platí za auta (pevná částka + za každé ujeté pole) a údržba silnic a mostů. Výše nízká / střední / vysoká v Nastavení (i v menu pauzy). Banka ukazuje náklady tohoto a minulého měsíce.
 - **Auta mají údaje a životnost:** panel auta ukazuje rychlost v km/h, náklad, stáří (životnost 15 let, pak „dosloužilé“ a hlášení), ujeto, provoz a výdělek.
 - **Stav auta, poruchy a servis:** stav 0–100 % klesá opotřebením (dosloužilé auto 2× rychleji) a přejetím výmolu (−8 %). Čím horší stav, tím častější porucha (auto 3 dny stojí, kouří a má výstražný trojúhelník). Pod 50 % zajede auto samo do svého depa do servisu (20 Kč, oprava na 100 %) a pokračuje; ručně tlačítkem Do servisu.
-- **Výmoly:** náhodně vznikají na silnicích (ne pod zastávkou), kreslí se na silnici, klepnutím se otevře panel s opravou (25 Kč). Zbouráním silnice výmol zmizí.
+- **Výmoly:** náhodně vznikají na silnicích (ne pod zastávkou), kreslí se na silnici, klepnutím se otevře panel s opravou (100 Kč). Zbouráním silnice výmol zmizí.
 - **Bankrot jako v OpenTTD:** do mínusu se jde jen úrokem a provozními náklady, v mínusu nic nepostavíš ani nekoupíš, hra každý měsíc varuje. Po 3 měsících v mínusu po sobě je bankrot a konec hry.
 - Kalendář: 12 měsíců po 30 dnech. Rychlost ×1, ×2, ×4 a pauza.
 
@@ -133,6 +134,11 @@ Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
     - ~~Zvětšování poloměru města (prodlužování ulic) spolu s růstem~~ (hotovo, předsunuto z kroku 3).
     - ~~Krok 3: nové boční ulice~~ (hotovo): město odbočuje novými bočními ulicemi (3–5 polí, odstup aspoň 3 pole od rovnoběžných ulic) nebo prodlužuje stávající.
     - Pravidla: bez obsluhy roste město pomalu (~6 měsíců), s obsluhou středně (~2 měsíce, nejvýš ~10 dní podle množství); domy i podél hráčových silnic v poloměru města.
+
+11. ~~Ceny a inflace~~ (hotovo): nové vyšší ceny, start 25 000 Kč, roční inflace, volba v Nastavení, ceny vozidel v uložené hře (VERSION 15).
+12. **Vlak (schváleno, 4 kroky):** (1) koleje, (2) železniční depo, nádraží, lokomotiva a vagóny (Přidat vagón = koupit a připojit, Odebrat = prodat poslední za polovinu), (3) nákladní i osobní vlak, bez srážek v první verzi, s přejezdy, (4) vyvážení cen. Lokomotiva a vagóny zvlášť. Cena lokomotivy ~10 000, vagónu ~2 000 (pro rok 1900, doladit měřením).
+13. Nápad (neschváleno): **tunely** do kopců (návrh s variantami po vlaku).
+14. Nápad (neschváleno): **pošta** jako další náklad měst (nejdřív návrh po vlaku).
 
 ### Města a zboží – dlouhodobé nápady (neschváleno, rozepsat před začátkem)
 - **Potřeby měst:** přidat do `NEEDS` jídlo (farmy), vodu (vodárna), elektřinu a zboží z prken; každá splněná potřeba zrychlí růst, případně podmíní větší domy (činžák jen s vodou nebo elektřinou).

@@ -1,5 +1,5 @@
 // Horní lišta, tlačítka dole (hlavní nabídka a podnabídka Cesty), panel náhledu stavby, panely nahoře (budova, auto, banka, výběr mostu).
-import { COST, DEMOLISH_COST, START_YEAR, LOAN_MAX, TRUCK_CAP, TRUCK_LIFE, BUS_CAP, PAX_BASE, PAX_PER_TILE, SERVICE_AT, SERVICE_COST, HOLE_REPAIR, HOLE_DAMAGE, B, bridgeType } from './config.js';
+import { econ, COST, DEMOLISH_COST, START_YEAR, TRUCK_CAP, TRUCK_LIFE, BUS_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType } from './config.js';
 import { state } from './state.js';
 import { settings } from './settings.js';
 import { buyTruck, buyBus, buyPlankTruck, isBus, isPlanks, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
@@ -24,12 +24,12 @@ const MENUS = {
   roads: ['road', 'bridge', ['menu:stations', '🚏', 'Zastávky'], 'depot', ['menu:main', '◀', 'Zpět']],
   stations: ['stop', 'station', 'paxStop', 'paxStation', ['menu:roads', '◀', 'Zpět']],
 };
-const MENU_HELP = {
+const menuHelp = () => ({
   main: IDLE_TEXT, roads: 'Vyber, co chceš stavět. Klepnutím na zapnutý nástroj ho zase vypneš.',
   land: 'Úprava terénu, ' + COST.terra + ' Kč za každý změněný roh. Nejde pod budovami, silnicemi, mosty ani u vody.',
   stations: '<b>Průjezdná</b> zastávka stojí na rovné silnici (1 pole), <b>velká</b> na trávě (2×2). Nákladní u lesní těžby nebo pily, osobní ve městě (cestující chodí z domů do 3 polí).',
-};
-const MODE_HELP = {
+});
+const modeHelp = () => ({
   stop: 'Klepni na <b>rovnou silnici</b> nejdál 3 pole od lesní těžby nebo pily. Náhled pak šipkami doladíš.',
   station: 'Klepni na <b>trávu</b> u lesní těžby nebo pily (zastávka 2×2). Náhled pak šipkami doladíš.',
   paxStop: 'Klepni na <b>rovnou silnici</b> ve městě. Cestující chodí z domů do 3 polí (modrá plocha v náhledu). Náhled pak šipkami doladíš.',
@@ -41,7 +41,7 @@ const MODE_HELP = {
   lower: 'Klepni na pole blízko <b>rohu</b>, který chceš snížit (' + COST.terra + ' Kč za roh; okolí se dorovná). Mapu posouváš <b>dvěma prsty</b>.',
   level: 'Táhni jedním prstem: vytyčíš <b>obdélník</b>, který se srovná na výšku pole, kde jsi začal (' + COST.terra + ' Kč za roh). Mapu posouváš <b>dvěma prsty</b>.',
   bulldoze: 'Klepni na zastávku nebo depo, nebo táhni rovnou čáru přes les (' + DEMOLISH_COST.forest + ' Kč), silnici a most. Mapu posouváš <b>dvěma prsty</b>.',
-};
+});
 let menu = 'main';
 const SPEED_LABELS = ['▶ ×1', '▶▶ ×2', '▶▶▶ ×4', '⏸'];
 const btns = {};
@@ -58,7 +58,9 @@ export const say = html => { el('i').innerHTML = html; };
 // Nápověda se zobrazí jen když je zapnutá v Nastavení. Důležité hlášky (chyby, výsledky) jdou přes say().
 export const sayHint = html => say(settings.hints ? html : '');
 
+let shownFactor = 1;
 export function refreshHud() {
+  if (econ.factor !== shownFactor) { shownFactor = econ.factor; buildBar(); }   // ceny na tlačítkách se po zdražení přepíšou
   el('m').innerHTML = '<b' + (state.money < 0 ? ' class="neg"' : '') + '>' + state.money + ' Kč</b>' + (state.loan ? ' · dluh ' + state.loan : '') + ' ▾';   // v mínusu červeně
   el('d').textContent = formatDate(state.day);
   if (state.truckSel) {
@@ -133,7 +135,7 @@ function selectTool(key) {
   cancelGhost();   // zruší i náhled stavby a nastaví mode = null
   state.mode = key; state.sel = null; state.infoSel = null; state.bridgePlan = null; state.redraw = true;
   refreshButtons(); refreshPanels();
-  sayHint(key ? MODE_HELP[key] : MENU_HELP[menu]);
+  sayHint(key ? modeHelp()[key] : menuHelp()[menu]);
 }
 // Postaví dolní lištu podle aktuální nabídky (hlavní nebo Cesty).
 function buildBar() {
@@ -174,8 +176,8 @@ function showHole() {
   const p = el('hp'), t = state.holeSel;
   p.replaceChildren();
   p.appendChild(h('div', '🕳️ <b>Výmol na silnici</b><br><small>Každé auto, které přes něj přejede, se poškodí o ' + HOLE_DAMAGE + ' %.</small>', 'full'));
-  const b = btn('Opravit (' + HOLE_REPAIR + ' Kč)', () => { say(repairHole(t)); openPanel(null); refreshHud(); }, 'ok');
-  b.disabled = state.money < HOLE_REPAIR;
+  const b = btn('Opravit (' + COST.holeRepair + ' Kč)', () => { say(repairHole(t)); openPanel(null); refreshHud(); }, 'ok');
+  b.disabled = state.money < COST.holeRepair;
   p.appendChild(b);
   p.appendChild(btn('Zavřít', () => openPanel(null)));
   p.style.display = 'flex';
@@ -194,7 +196,7 @@ function showBridge() {
     b.disabled = !o.fits || state.money < o.total;
     row.appendChild(b); p.appendChild(row);
   });
-  p.appendChild(btn('Zrušit', () => { openPanel(null); sayHint(MODE_HELP.bridge); }));
+  p.appendChild(btn('Zrušit', () => { openPanel(null); sayHint(modeHelp().bridge); }));
   p.style.display = 'flex';
 }
 
@@ -219,7 +221,7 @@ function truckDetails(k) {
   return [
     (isBus(k) ? '🚌 <b>' + truckKmh(k) + ' km/h</b> · cestujících ' + (k.load || 0) + '/' + BUS_CAP : (isPlanks(k) ? '🚛' : '🚚') + ' <b>' + truckKmh(k) + ' km/h</b> · náklad ' + (isPlanks(k) ? 'prken ' : '') + (k.load || 0) + '/' + TRUCK_CAP) + ' · stav ' + condBar(k.cond ?? 100),
     (old ? '⚠️ <b class="neg">' : '') + 'Stáří ' + years(age) + ' z ' + TRUCK_LIFE + (old ? ' – dosloužilé</b>' : '') + ' · poruch ' + (k.breaks || 0) +
-      ' · <small>servis sám pod ' + SERVICE_AT + ' % (' + SERVICE_COST + ' Kč)</small>',
+      ' · <small>servis sám pod ' + SERVICE_AT + ' % (' + COST.service + ' Kč)</small>',
     'Ujeto ' + (k.odo || 0) + ' polí · provoz ' + r.truck + ' Kč/měs.' + (r.perTile ? ' + ' + r.perTile + ' Kč/pole' : '') + ' (tento měsíc ' + truckMonthCost(k) + ' Kč)',
     (isBus(k) ? 'Vydělal' : 'Vydělalo') + ' <b>' + (k.earned || 0) + ' Kč</b> · provoz a servis celkem ' + (k.costs || 0) + ' Kč' +
       (isBus(k) ? '<br>Převezl ' + (k.carried || 0) + ' lidí' + (k.lastTrip ? ' · poslední jízda: ' + k.lastTrip.n + ' lidí, ' + k.lastTrip.days + ' d., ' + k.lastTrip.gain + ' Kč (' + k.lastTrip.pct + ' % ceny)' : '') : ''),
@@ -241,12 +243,12 @@ function showTruck(k) {
     const bad = busRouteProblem(k), a = stationById(k.from), b = stationById(k.to);
     const dist = a && b ? Math.abs(a.x - b.x) + Math.abs(a.y - b.y) : 0;
     tp.appendChild(h('div', bad ? '⚠️ <b class="neg">' + bad + '</b>' :
-      '<small>Vzdálenost ' + dist + ' polí · jízdné až ' + Math.round(PAX_BASE + PAX_PER_TILE * dist) + ' Kč za člověka (při pomalé jízdě méně)</small>', 'full'));
+      '<small>Vzdálenost ' + dist + ' polí · jízdné až ' + Math.round(RATE.paxBase + RATE.paxTile * dist) + ' Kč za člověka (při pomalé jízdě méně)</small>', 'full'));
   }
   // vlaječka: zelená = jede podle trasy, červená = stojí v depu (jedoucí auto se pošle zpět)
   if (k.out) {
     tp.appendChild(btn(k.returning ? '🔴 Vrací se do depa' : '🔴 Poslat do depa', () => { say(recallTruck(k)); showTruck(k); }, 'wide'));
-    if (!k.returning && !k.service && (k.cond ?? 100) < 100) tp.appendChild(btn('🔧 Do servisu (' + SERVICE_COST + ' Kč)', () => { say(sendToService(k)); showTruck(k); }, 'wide'));
+    if (!k.returning && !k.service && (k.cond ?? 100) < 100) tp.appendChild(btn('🔧 Do servisu (' + COST.service + ' Kč)', () => { say(sendToService(k)); showTruck(k); }, 'wide'));
   }
   else {
     tp.appendChild(btn('🟢 Poslat na cestu', () => { say(dispatchTruck(k)); showTruck(k); }, 'wide ok'));
@@ -259,10 +261,10 @@ function showTruck(k) {
 function showLoan() {
   const lp = el('lp');
   lp.innerHTML = '<div style="width:100%;margin-bottom:6px">Dluh: <b>' + state.loan + ' Kč</b> · úrok 1 % měsíčně' +
-    (state.loan ? ' (≈ ' + monthlyInterest() + ' Kč)' : '') + '<br>Limit půjčky: ' + LOAN_MAX + ' Kč' +
+    (state.loan ? ' (≈ ' + monthlyInterest() + ' Kč)' : '') + '<br>Limit půjčky: ' + LOAN.max + ' Kč' +
     '<br><small>Provoz (' + running().name + ', změníš v Nastavení): auta ' + state.trucks.reduce((a, k) => a + truckMonthCost(k), 0) + ' Kč a silnice ' + roadMonthCost() + ' Kč tento měsíc' +
-    (state.lastCosts ? '; minulý měsíc auta ' + state.lastCosts.trucks + ' Kč, silnice ' + state.lastCosts.roads + ' Kč' : '') + '</small></div>' +
-    '<button id="lb">Půjčit 5 000</button><button id="lr">Splatit 5 000</button><button id="lc">Zavřít</button>';
+    (state.lastCosts ? '; minulý měsíc auta ' + state.lastCosts.trucks + ' Kč, silnice ' + state.lastCosts.roads + ' Kč' : '') + '<br>Ceny: ' + (econ.factor >= 1.005 ? '+' + Math.round((econ.factor - 1) * 100) + ' % oproti roku ' + START_YEAR : 'jako v roce ' + START_YEAR) + ' (inflaci změníš v Nastavení)</small></div>' +
+    '<button id="lb">Půjčit ' + LOAN.step + '</button><button id="lr">Splatit ' + LOAN.step + '</button><button id="lc">Zavřít</button>';
   el('lb').onclick = () => { const msg = borrow(); if (msg) say(msg); refreshHud(); showLoan(); };
   el('lr').onclick = () => { repay(); refreshHud(); showLoan(); };
   el('lc').onclick = () => { lp.style.display = 'none'; };

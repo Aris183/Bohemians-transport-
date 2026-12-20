@@ -28,21 +28,41 @@ export const STATION_TYPES = {
   paxStation: { size: 2, pax: true,  name: 'Osobní velká' },
 };
 
-export const COST = { road: 10, depot: 200, station: 100, stop: 60, paxStation: 100, paxStop: 60, truck: 150, bus: 250, terra: 15 };  // ceny staveb (terra = 1 roh terénu; mosty viz BRIDGES)
-export const DEMOLISH_COST = { road: 5, station: 30, depot: 60, forest: 15 };              // ceny bourání (mosty viz BRIDGES)
+// ---- Ceny a inflace ----
+// Ceny v tomto souboru platí pro rok START_YEAR. Skutečná cena = základ × econ.factor. Faktor nastavuje syncPrices() (economy.js)
+// podle uplynulých let a volby Inflace v Nastavení. Objekty COST, DEMOLISH_COST, RATE, LOAN a mosty (BRIDGES) proto vrací vždy aktuální cenu.
+export const econ = { factor: 1 };
+export const priceOf = v => v ? Math.max(1, Math.round(v * econ.factor)) : 0;
+const scaled = base => { const o = {}; for (const k in base) Object.defineProperty(o, k, { get: () => priceOf(base[k]), enumerable: true }); return o; };
+export const INFLATION = {   // rate = roční růst všech cen (vozidla, stavby, provoz, výdělky, půjčka)
+  off:  { name: 'vypnutá', rate: 0 },
+  low:  { name: 'nízká',   rate: 0.02 },
+  mid:  { name: 'střední', rate: 0.03 },
+  high: { name: 'vysoká',  rate: 0.05 },
+};
+export const priceFactor = (day, level) => Math.pow(1 + (INFLATION[level] || INFLATION.mid).rate, Math.floor(day / 30) / 12);   // roste po měsících
+export const COST = scaled({ road: 40, depot: 800, station: 400, stop: 240, paxStation: 400, paxStop: 240, truck: 4000, bus: 4500, terra: 60,
+  service: 100, holeRepair: 100 });   // ceny staveb a vozidel (terra = 1 roh terénu; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
+export const DEMOLISH_COST = scaled({ road: 20, station: 120, depot: 240, forest: 60 });   // ceny bourání (mosty viz BRIDGES)
+// Dřevo a prkna se platí za kus × FREIGHT_DIST(vzdálenost): krátká trasa vydělá málo, dlouhá víc (aby se nevyplatilo vozit přes cestu).
+export const FREIGHT_DIST = d => 0.2 + d / 30;
+// Výdělky: dřevo a prkna za kus, jízdné = (paxBase + paxTile × vzdálenost v polích) × rychlost (viz autobus níže)
+export const RATE = {
+  get wood() { return priceOf(7); }, get plank() { return priceOf(10); },
+  get paxBase() { return 3 * econ.factor; }, get paxTile() { return 0.4 * econ.factor; },
+};
 
 // Druhy mostů (číslo id se ukládá do mapy): cena za pole vody, nejdelší most (polí vody), rychlost aut na mostě (1 = plná), cena zbourání za pole
 export const BRIDGES = [
-  { id: 1, name: 'Dřevěný', icon: '🪵', cost: 50,  max: 4,  speed: 0.5, demolish: 20 },
-  { id: 2, name: 'Ocelový', icon: '🔩', cost: 120, max: 8,  speed: 1,   demolish: 40 },
-  { id: 3, name: 'Lanový',  icon: '🌉', cost: 250, max: 99, speed: 1,   demolish: 80 },
-];
+  { id: 1, name: 'Dřevěný', icon: '🪵', cost: 200, max: 4,  speed: 0.5, demolish: 80 },
+  { id: 2, name: 'Ocelový', icon: '🔩', cost: 480, max: 8,  speed: 1,   demolish: 160 },
+  { id: 3, name: 'Lanový',  icon: '🌉', cost: 1000, max: 99, speed: 1,   demolish: 320 },
+].map(b => { const c = b.cost, d = b.demolish; return Object.defineProperties(b, { cost: { get: () => priceOf(c), enumerable: true }, demolish: { get: () => priceOf(d), enumerable: true } }); });
 export const bridgeType = id => BRIDGES[id - 1] || BRIDGES[0];
-export const START_MONEY = 5000, START_YEAR = 1900;
-export const LOAN_STEP = 5000, LOAN_MAX = 50000, INTEREST = 0.01; // úrok za měsíc
+export const START_MONEY = 25000, START_YEAR = 1900;   // počáteční peníze se s inflací neměnní
+export const LOAN = { get step() { return priceOf(10000); }, get max() { return priceOf(100000); } };   // půjčka po krocích a nejvýš (roste s cenami)
+export const INTEREST = 0.01;   // úrok za měsíc
 export const BANKRUPT_MONTHS = 3;   // po kolika měsících v mínusu po sobě firma zkrachuje
-export const WOOD_PRICE = 10;     // Kč za kus dřeva dodaného do pily
-export const PLANK_PRICE = 15;    // Kč za prkno dovezené do města
 export const TOWN_R_MAX = 16;     // nejvyšší poloměr, na který město vyroste (ulice se prodlužují, dokud je kde)
 export const PLANK_RATE = 1;      // kolik dřeva pila denně promění na prkna
 export const TRUCK_CAP = 20, TRUCK_SPEED = 0.07;
@@ -80,11 +100,11 @@ export const NEEDS = [
   { id: 'power',  name: 'Elektřina',  icon: '⚡', w: 2, step: 1,  on: false },
 ];
 // Autobus: veze cestující mezi dvěma osobními zastávkami (jezdí stejně rychle jako nákladní auto).
-export const BUS_CAP = 30, BUS_SELL = 125;   // míst k sezení; za prodaný autobus se vrátí polovina ceny
-// Jízdné za 1 cestujícího = (PAX_BASE + PAX_PER_TILE × vzdálenost v polích) × rychlost.
+export const BUS_CAP = 30;   // míst k sezení
+// Jízdné za 1 cestujícího = (RATE.paxBase + RATE.paxTile × vzdálenost v polích) × rychlost.
 // Rychlost: dojede-li autobus včas (do PAX_ONTIME_DAYS + vzdálenost / PAX_ONTIME_SPEED dní od nástupu), dostane plnou cenu;
 // když jede déle, platí se poměrně méně, ale nejméně PAX_MIN_FACTOR (30 %).
-export const PAX_BASE = 3, PAX_PER_TILE = 0.4, PAX_MIN_FACTOR = 0.3, PAX_ONTIME_SPEED = 1, PAX_ONTIME_DAYS = 2;
+export const PAX_MIN_FACTOR = 0.3, PAX_ONTIME_SPEED = 1, PAX_ONTIME_DAYS = 2;
 export const BUS_DWELL = 40;   // jak dlouho (kroků auta, 20 = 1 den) nejvýš čeká nedoplněný autobus na zastávce
 
 // Náhodně vygenerované podniky (lesní těžba + pila tvoří dvojici)
@@ -93,7 +113,7 @@ export const IND_MIN_DIST = 12;   // nejmenší vzdálenost pily od její lesní
 export const IND_MAX_DIST = 30;   // největší vzdálenost
 export const IND_SPACING = 8;     // nejmenší odstup mezi různými podniky
 
-export const TRUCK_SELL = 75;      // za prodané auto (z depa) se vrátí pevná částka (dnes polovina ceny)
+export const SELL_SHARE = 0.5;     // za prodané vozidlo (z depa) se vrátí tento díl ceny, za kterou se koupilo
 export const TRUCK_KMH = 40;       // nejvyšší rychlost nákladního auta (km/h), jen pro panel auta
 export const TRUCK_LIFE = 15;      // životnost auta v letech; dosloužilé auto se rychleji opotřebuje a častěji porouchá
 // Stav auta (0–100 %), poruchy a servis
@@ -102,16 +122,14 @@ export const OLD_FACTOR = 2;       // kolikrát rychleji se opotřebuje a čast�
 export const BREAKDOWN_CHANCE = 0.04;   // denní šance na poruchu při stavu 0 % (při 50 % čtvrtina, při 100 % nula)
 export const BREAKDOWN_DAYS = 3;   // kolik dní porouchané auto stojí
 export const SERVICE_AT = 50;      // pod tímto stavem (%) zajede auto samo do svého depa do servisu
-export const SERVICE_COST = 20;    // cena servisu (oprava na 100 %)
 // Výmoly na silnicích
 export const HOLE_CHANCE = 0.004;  // měsíční šance, že se na poli silnice udělá výmol
 export const HOLE_DAMAGE = 8;      // o kolik % zhorší stav auta přejetí výmolu
-export const HOLE_REPAIR = 25;     // cena opravy výmolu
 
 // Provozní náklady (strhávají se jednou za měsíc). Výši volí hráč v Nastavení.
 // truck = Kč měsíčně za každé auto, perTile = Kč za každé ujeté pole, road = Kč měsíčně za 10 polí silnice
 export const RUNNING = {
-  low:    { name: 'nízké',   truck: 5,  perTile: 0, road: 0 },
-  medium: { name: 'střední', truck: 10, perTile: 1, road: 1 },
-  high:   { name: 'vysoké',  truck: 25, perTile: 2, road: 2 },
+  low:    { name: 'nízké',   truck: 15, perTile: 0, road: 0 },
+  medium: { name: 'střední', truck: 30, perTile: 1, road: 2 },
+  high:   { name: 'vysoké',  truck: 75, perTile: 3, road: 5 },
 };

@@ -8,7 +8,7 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 
 ## O co ve hře jde
 
-- Začínáš v roce 1900 s 5 000 Kč na náhodně vytvořené mapě (tráva, les, voda).
+- Začínáš v roce 1900 s 25 000 Kč na náhodně vytvořené mapě (tráva, les, voda).
 - Při **Nové hře** si klepáním na volby vybereš **velikost mapy** (64 × 64, 128 × 128 nebo 256 × 256 polí, výchozí 128) **krajinu** a **počet měst** (Žádná / Málo / Středně / Hodně), pak stiskneš **▶ Začít**. Na větší mapě je víc lesních těžeb, pil a měst (na každých 64 × 64 polí jedna dvojice podniků a 1 / 2 / 4 města).
 - **Domy** mají víc detailů: komíny, dveře s rámem a schůdkem, okna s rámy a okenicemi, květiny, ploty, keře, markýzy obchodů, balkony, nárožní kameny, římsy a střešní nástavby činžáků, hodiny a hřbitůvek u kostela. Detaily se při oddálení nekreslí.
 - **Města** mají skutečná česká jména a různou velikost: od vesnice s pár domky po velké město s činžovními domy a kostelem. Nad městem je jméno a počet obyvatel. Silnice měst můžeš používat (napojit na ně svou silnici, jezdit po nich), ale nemůžeš je zbourat a neplatíš za ně údržbu; výmoly na nich nevznikají. Domy zatím zbourat nejde. **Města rostou** (viz níže).
@@ -17,19 +17,19 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
   - Krok růstu buď postaví **nový dům** u ulice města nebo u hráčovy silnice v poloměru města (u středu spíš větší), nebo **přestaví** menší dům na větší (chalupa → domek → patrový dům → činžák).
   - Město nekácí les a nestaví na vodě, mostech ani u podniků. Když přeroste do větší kategorie, hra to ohlásí. Od velikosti „město“ dostane kostel.
   - **Poloměr města roste s ním:** když skoro není kam stavět, město prodlouží konec některé ulice o 2–4 pole od středu, nebo z rovného úseku ulice odbočí **novou boční ulicí** (3–5 polí, od sousedních ulic odstup aspoň 3 pole, takže vznikají bloky domů). Poloměr se zvětší (nejvýš na 16). Při přerostení do větší kategorie se poloměr zvětší hned. Ulice se nespojí s jiným městem a nejdou do vody.
-  - **Potřeby:** 🚌 cestující a 🪵 **prkna**. Prkna dováží auto z pily do nákladní zastávky u města (15 Kč za kus). Obojí růst zrychlí a rychlosti se sčítají. Do tabulky `NEEDS` v `config.js` se později přidají jídlo, voda a elektřina.
+  - **Potřeby:** 🚌 cestující a 🪵 **prkna**. Prkna dováží auto z pily do nákladní zastávky u města (základ 10 Kč za kus, víc za delší trasu). Obojí růst zrychlí a rychlosti se sčítají. Do tabulky `NEEDS` v `config.js` se později přidají jídlo, voda a elektřina.
   - Panel domu ukazuje potřeby města (✅ / ❌) a odhad do dalšího kroku.
 - **Cestující:** domy do **3 polí** od osobní zastávky posílají na zastávku lidi, kteří chtějí do **jiného města** (víc do velkých a blízkých). Měsíčně přijde asi 1 cestující na každých 8 obyvatel v dosahu, na zastávce jich čeká nejvýš 100. Při stavbě osobní zastávky ukáže náhled modrou plochou dosah a v hlášce počet obyvatel. Panel zastávky ukazuje, kolik lidí čeká a kam chtějí. Odvezou je **autobusy** (viz Autobus níže).
 - Krajina: **Rovina**, **Mírné kopce** (nejvýš 4 výšky) nebo **Hory** (nejvýš 8). Voda je vždy dole v údolí.
 - **Na kopcích:** budovy (zastávky, depo) stojí jen na **rovině**. Silnice vede po rovině nebo po **rovném svahu ve směru svahu** (ne napříč a ne po šikmém svahu). Zatáčky, křižovatky a průjezdné zastávky jen na rovině. Konec mostu musí být na rovině nebo na svahu ve směru mostu. Do kopce jede auto pomaleji (70 % rychlosti).
 - Na mapě stojí **lesní těžba** (kácí okolní les a hromadí dřevo) a **pila** (dřevo zpracuje na prkna).
 - Postavíš **zastávku** u lesní těžby (nakládka) a u pily (vykládka), spojíš je **silnicí** (přes vodu **mostem**), postavíš **depo** a koupíš **nákladní auto**.
-- Auto vozí dřevo a za každý kus dodaný do pily dostaneš 10 Kč.
+- Auto vozí dřevo a za každý kus dodaný do pily dostaneš základ 7 Kč × koeficient vzdálenosti (viz Ekonomika a inflace).
 - Když dojdou peníze, můžeš si půjčit v bance. Úrok je 1 % měsíčně.
 - **Provoz stojí peníze** (jednou za měsíc): každé auto má pevný měsíční poplatek a platí se i za každé ujeté pole; silnice a mosty mají údržbu. Výši nákladů (nízké / střední / vysoké) zvolíš v **Nastavení**.
 - Auto má **životnost 15 let**. Starší auto je dosloužilé a hra na to upozorní.
 - Auto má **stav 0–100 %**. Časem se opotřebuje a hlavně ho poškodí **výmoly** na silnici. Čím je stav horší, tím častěji se auto **porouchá** a pár dní stojí. Pod 50 % samo zajede do svého depa do **servisu** (20 Kč) a pak pokračuje v trase.
-- **Výmoly** se na silnicích objevují náhodně. Klepni na výmol a stiskni **Opravit** (25 Kč).
+- **Výmoly** se na silnicích objevují náhodně. Klepni na výmol a stiskni **Opravit** (100 Kč).
 - Do mínusu se dostaneš jen úrokem a provozními náklady. Pak nejde nic stavět ani kupovat a hra varuje. Když jsi v mínusu **3 měsíce po sobě**, přijde **bankrot** a hra končí (Nová hra / Nahrát hru).
 
 ## Jak hru spustit
@@ -65,7 +65,7 @@ Hra počítá s telefonem otočeným **na šířku**. Na výšku se ukáže výz
 | **Dva prsty** | posun a přiblížení mapy. Funguje vždy, i se zvoleným nástrojem. |
 
 ### Horní lišta
-- **Peníze ▾:** klepnutím otevřeš banku (půjčit nebo splatit 5 000 Kč, limit 50 000 Kč). Banka ukazuje i provozní náklady za tento a minulý měsíc. Záporné peníze jsou červeně.
+- **Peníze ▾:** klepnutím otevřeš banku (půjčit nebo splatit 10 000 Kč, limit 100 000 Kč; částky rostou s cenami). Banka ukazuje i provozní náklady za tento a minulý měsíc. Záporné peníze jsou červeně.
 - **Datum:** rok má 12 měsíců po 30 dnech.
 - **▶ ×1:** rychlost času. Klepáním přepínáš ×1 → ×2 → ×4 → pauza.
 - **☰:** pauza a menu (Pokračovat, Uložit hru, Nahrát hru, Nastavení, Hlavní menu).
@@ -75,14 +75,14 @@ Hlavní lišta má tři tlačítka: **🛣️ Cesty**, **⛰️ Krajina** a **�
 
 | Nástroj | Cena | Jak se používá |
 |---|---|---|
-| 🛣️ **Silnice** | 10 Kč/pole | **Táhni jedním prstem.** Vytyčí se rovná čára: zelená pole se postaví, červená ne. Silnice se postaví, když prst pustíš. Staví se na volnou trávu a **na les**: stromy se pokácejí za příplatek **15 Kč za pole** (jako u buldozeru), náhled ukazuje celkovou cenu i s kácením a hláška počet vykácených polí. Pokácený les už nenaroste. |
+| 🛣️ **Silnice** | 40 Kč/pole | **Táhni jedním prstem.** Vytyčí se rovná čára: zelená pole se postaví, červená ne. Silnice se postaví, když prst pustíš. Staví se na volnou trávu a **na les**: stromy se pokácejí za příplatek **15 Kč za pole** (jako u buldozeru), náhled ukazuje celkovou cenu i s kácením a hláška počet vykácených polí. Pokácený les už nenaroste. |
 | 🌉 **Most** | podle typu | **Táhni od trávy přes vodu na trávu.** Oba konce musí být na trávě (nebo silnici) a mezi nimi jen voda. Po puštění prstu vyskočí **výběr mostu** s cenou (v ceně jsou i kusy silnice na obou koncích). |
-| 🚏 **Zastávky** | 60 / 100 Kč | Otevře další podnabídku se čtyřmi druhy zastávek (viz níže). |
-| 🏠 **Depo** | 200 Kč | Stejně jako zastávka: klepnutí, náhled, šipky, Potvrdit. |
+| 🚏 **Zastávky** | 240 / 400 Kč | Otevře další podnabídku se čtyřmi druhy zastávek (viz níže). |
+| 🏠 **Depo** | 800 Kč | Stejně jako zastávka: klepnutí, náhled, šipky, Potvrdit. |
 | ◀ **Zpět** | – | Návrat do hlavní lišty. |
-| 🚜 **Buldozer** | 5–80 Kč | Klepnutím zboříš zastávku nebo depo. Tahem bouráš silnice, mosty a les (pokácení 15 Kč). Lesní těžbu ani pilu zbourat nejde. |
+| 🚜 **Buldozer** | 20–320 Kč | Klepnutím zboříš zastávku nebo depo. Tahem bouráš silnice, mosty a les (pokácení 60 Kč). Lesní těžbu ani pilu zbourat nejde. |
 
-**Krajina** (podnabídka ⛰️ Krajina), 15 Kč za každý změněný roh terénu:
+**Krajina** (podnabídka ⛰️ Krajina), 60 Kč za každý změněný roh terénu:
 | Nástroj | Jak se používá |
 |---|---|
 | ⬆️ **Zvednout** | **Klepni na pole blízko rohu**, který chceš zvednout o 1. Roh se označí žlutou tečkou. Okolní rohy se samy dorovnají (svah je nejvýš 1 výška na pole) a platí se i za ně. |
@@ -94,10 +94,10 @@ Terén nejde měnit pod budovou, silnicí, mostem ani u vody (ani na rozích, kt
 **Zastávky** (podnabídka Cesty → Zastávky):
 | Tlačítko | Cena | Kde stojí |
 |---|---|---|
-| 🚚 **Nákl. průjezdná** | 60 Kč | 1 pole na **rovné silnici** (ne na křižovatce ani v zatáčce), nejdál 3 pole od lesní těžby nebo pily. Auto jí projede ve svém pruhu a zastaví na ní. Z boku se na ni vjet nedá. |
-| 🚚 **Nákl. velká** | 100 Kč | 2×2 na trávě, nejdál 3 pole od lesní těžby nebo pily. Uvnitř je asfaltová plocha, silnice do ní vjíždějí. |
-| 🚌 **Osob. průjezdná** | 60 Kč | 1 pole na rovné silnici, kdekoli. |
-| 🚌 **Osob. velká** | 100 Kč | 2×2 na trávě, kdekoli. |
+| 🚚 **Nákl. průjezdná** | 240 Kč | 1 pole na **rovné silnici** (ne na křižovatce ani v zatáčce), nejdál 3 pole od lesní těžby nebo pily. Auto jí projede ve svém pruhu a zastaví na ní. Z boku se na ni vjet nedá. |
+| 🚚 **Nákl. velká** | 400 Kč | 2×2 na trávě, nejdál 3 pole od lesní těžby nebo pily. Uvnitř je asfaltová plocha, silnice do ní vjíždějí. |
+| 🚌 **Osob. průjezdná** | 240 Kč | 1 pole na rovné silnici, kdekoli. |
+| 🚌 **Osob. velká** | 400 Kč | 2×2 na trávě, kdekoli. |
 
 Nákladní zastávka u lesní těžby je **nakládka** (modrá střecha), u pily **vykládka** (oranžová); ta samá zastávka u pily slouží i jako nakládka prken. Nákladní zastávku lze postavit i do 3 polí od domů města: tam se **vykládají prkna** pro město. Osobní zastávky (zelená střecha) sbírají cestující z domů do 3 polí; nad zastávkou je počet čekajících. Po klepnutí se ukáže náhled, šipkami ho doladíš a stiskneš **Potvrdit**. Zbouráním průjezdné zastávky silnice pod ní zůstane.
 
@@ -106,9 +106,9 @@ Nákladní zastávka u lesní těžby je **nakládka** (modrá střecha), u pily
 **Druhy mostů** (nastavení v `config.js` → `BRIDGES`):
 | Most | Cena za pole | Nejdelší | Poznámka |
 |---|---|---|---|
-| 🪵 Dřevěný | 50 Kč | 4 pole | auta po něm jedou poloviční rychlostí |
-| 🔩 Ocelový | 120 Kč | 8 polí | |
-| 🌉 Lanový | 250 Kč | bez omezení | |
+| 🪵 Dřevěný | 200 Kč | 4 pole | auta po něm jedou poloviční rychlostí |
+| 🔩 Ocelový | 480 Kč | 8 polí | |
+| 🌉 Lanový | 1 000 Kč | bez omezení | |
 
 Silnice má dva pruhy, auta jezdí vpravo. Na most se najíždí plynule po rampě. Auto smí na most jen ve směru mostu (ne z boku).
 
@@ -117,22 +117,22 @@ Vlevo nahoře je vždy otevřený jen jeden panel (budova, auto, banka, nebo vý
 
 ### Depo a auta
 1. Postav nákladní zastávku u lesní těžby (**nakládka**), druhou u pily (**vykládka**) a **depo**. Všechno spoj silnicí.
-2. Klepni na **depo**. V panelu je řádek tří tlačítek **Dřevo / Prkna / Autobus** s cenou a kapacitou; stiskni **Dřevo** (nákladní auto 150 Kč, uveze 20 ks dřeva). Auto zůstane stát v depu. Pod nabídkou je seznam vozidel depa (posuvný, u každého **Nastavit** a **Vyslat / Do depa**) a tlačítka **Vyslat vše** a **Vše do depa**.
+2. Klepni na **depo**. V panelu je řádek tří tlačítek **Dřevo / Prkna / Autobus** s cenou a kapacitou; stiskni **Dřevo** (nákladní auto 4 000 Kč, uveze 20 ks dřeva). Auto zůstane stát v depu. Pod nabídkou je seznam vozidel depa (posuvný, u každého **Nastavit** a **Vyslat / Do depa**) a tlačítka **Vyslat vše** a **Vše do depa**.
 3. U auta stiskni **Nastavit**. V panelu auta šipkami ◀ ▶ vybereš, **odkud** (nakládka) a **kam** (vykládka) jezdí.
 4. **🟢 Poslat na cestu:** auto vyjede a samo jezdí tam a zpět.
-5. **🔴 Poslat do depa:** auto se vrátí (v depu se zároveň opraví). V depu ho můžeš **prodat** za 75 Kč.
+5. **🔴 Poslat do depa:** auto se vrátí (v depu se zároveň opraví). V depu ho můžeš **prodat** za polovinu ceny, za kterou jsi ho koupil.
 6. **🔧 Do servisu:** auto zajede do depa, opraví se na 100 % a pokračuje v trase.
 
 **Panel auta** ukazuje rychlost (km/h), náklad, stav v procentech (barevný proužek), počet poruch, stáří a životnost, ujetou vzdálenost, provozní náklady (měsíční poplatek, cena za pole a kolik auto stálo tento měsíc), výdělek a provoz celkem.
 
 ### Prkna do měst
 1. Postav **zastávku u pily** (nákladní, do 3 polí od pily), **zastávku u města** (nákladní, do 3 polí od domů) a **depo**. Všechno spoj silnicí.
-2. V depu kup **Nákladní auto na prkna** (150 Kč, veze 20 ks). V panelu auta šipkami vyber **Odkud** (zastávka u pily) a **Kam** (zastávka u města, vedle ní je jméno města).
-3. Auto naloží prkna, která pila vyrobila z dřeva (jedno za den; dřevo do pily musíš dovézt nákladním autem na dřevo), a vyloží je ve městě. Dostaneš 15 Kč za kus a město se díky nim rychleji rozroste. Světlý náklad na korbě jsou prkna.
+2. V depu kup **Nákladní auto na prkna** (4 000 Kč, veze 20 ks). V panelu auta šipkami vyber **Odkud** (zastávka u pily) a **Kam** (zastávka u města, vedle ní je jméno města).
+3. Auto naloží prkna, která pila vyrobila z dřeva (jedno za den; dřevo do pily musíš dovézt nákladním autem na dřevo), a vyloží je ve městě. Dostaneš základ 10 Kč za kus × koeficient vzdálenosti a město se díky nim rychleji rozroste. Světlý náklad na korbě jsou prkna.
 
 ### Autobus
 1. Postav dvě **osobní zastávky**, každou v **jiném městě** (domy do 3 polí), a **depo**. Všechno spoj silnicí.
-2. V panelu depa stiskni tlačítko **Autobus** (250 Kč, 30 míst). Jezdí stejně rychle jako nákladní auto a má stejné opotřebení, poruchy, servis, životnost i provozní náklady. V depu ho prodáš za 125 Kč.
+2. V panelu depa stiskni tlačítko **Autobus** (4 500 Kč, 30 míst). Jezdí stejně rychle jako nákladní auto a má stejné opotřebení, poruchy, servis, životnost i provozní náklady. V depu ho prodáš za 125 Kč.
 3. V panelu autobusu vyber šipkami **Odkud** a **Kam** (u zastávky je vidět její město). Když je trasa špatně (stejná zastávka, stejné město, zastávka bez domů), panel to napíše.
 4. Autobus jezdí tam a zpět. Na zastávce nastoupí jen lidé, kteří chtějí do města **druhé** zastávky (bez přestupů). Když není plný, počká nejvýš 2 dny na další.
 5. **Jízdné** za člověka = (3 Kč + 0,4 Kč × vzdálenost zastávek v polích) × rychlost. Když cesta od nástupu trvá nejvýš 2 dny + 1 den na každé pole vzdálenosti, platí se plná cena; pomalejší cesta (poruchy, objížďky, kopce) dostane poměrně méně, nejméně 30 %. Částka vyskočí nad autobusem (žlutě, když nebyla plná).
@@ -142,7 +142,7 @@ Když auto nenajde cestu, napíše to v panelu („nenašlo cestu – spoj zast�
 
 ### Ukládání a nastavení
 - **Uložit hru / Nahrát hru:** 3 pozice v úložišti prohlížeče (localStorage). Uložená hra zůstává jen v tom prohlížeči a na tom zařízení. V seznamu pozic je vidět i velikost mapy; hra se nahraje ve své velikosti.
-- **Nastavení:** nápověda zapnuto/vypnuto, velká tlačítka, kvalita grafiky (nízká / střední / vysoká), celá obrazovka, **ukazatel FPS**, **provozní náklady** (nízké: auto 5 Kč/měsíc, silnice zdarma; střední: auto 10 Kč/měsíc + 1 Kč za pole, silnice 1 Kč za 10 polí; vysoké: auto 25 Kč + 2 Kč za pole, silnice 2 Kč za 10 polí). Nastavení je v hlavním menu i v menu pauzy.
+- **Nastavení:** nápověda zapnuto/vypnuto, velká tlačítka, kvalita grafiky (nízká / střední / vysoká), celá obrazovka, **ukazatel FPS**, **inflace cen** (vypnutá / nízká / střední / vysoká), **provozní náklady** (ceny pro rok 1900; nízké: auto 15 Kč/měsíc, silnice zdarma; střední: auto 30 Kč/měsíc + 1 Kč za pole, silnice 2 Kč za 10 polí; vysoké: auto 75 Kč + 3 Kč za pole, silnice 5 Kč za 10 polí). Nastavení je v hlavním menu i v menu pauzy.
 - **Ukazatel FPS:** v horní liště ukazuje, kolik snímků za vteřinu se kreslí a kolik ms trvá jeden snímek. Hodí se ke kontrole plynulosti na telefonu. Když hra běží, kreslí se nejvýš 20 snímků za vteřinu (to stačí na animace). Při posouvání mapy prstem až tolik, kolik zvládne obrazovka.
 
 ## Soubory projektu
@@ -211,20 +211,21 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 | **Města (počet, velikosti, domy, obyvatelé, jména)** | `config.js` → `TOWN_COUNTS`, `TOWN_SIZES` (poloměr, hustota, jak často), `HOUSE_NAMES`, `HOUSE_POP`; jména a rozmístění v `towns.js` (`TOWN_NAMES`, `findSite`, `buildTown`); kreslení domů `renderer.js` → `drawHouse()`, popisky `townLabels()` |
 | **Cestující** | `config.js` → `PAX_PER_POP` (kolik obyvatel dá 1 cestujícího měsíčně), `PAX_WAIT_MAX` (kolik jich čeká), dosah `NEAR`; logika v `passengers.js` |
 | **Kolik a jak daleko jsou podniky** | `config.js` → `IND_PAIRS`, `IND_MIN_DIST`, `IND_MAX_DIST`, `IND_SPACING`; logika rozmístění v `industries.js` |
-| **Ceny staveb a bourání** | `config.js` → `COST`, `DEMOLISH_COST` |
+| **Ceny staveb a bourání** | `config.js` → `COST`, `DEMOLISH_COST` (ceny pro rok 1900; skutečná cena = základ × `econ.factor`) |
 | **Druhy zastávek a jejich ceny** | `config.js` → `STATION_TYPES`, `COST` (`stop`, `station`, `paxStop`, `paxStation`); kreslení `renderer.js` → `drawStation()`, `drawStop()`, `stationYard()` |
 | **Druhy mostů (cena, délka, rychlost, bourání)** | `config.js` → `BRIDGES`; kreslení v `renderer.js` → `bridgeLayer()`, výška a nájezdy `DECK_H`, `RAMP` |
 | **Provozní náklady a životnost aut** | `config.js` → `RUNNING` (nízké / střední / vysoké), `TRUCK_LIFE`, `TRUCK_KMH` (rychlost v panelu); výpočet v `economy.js` → `chargeRunningCosts()` |
-| **Opotřebení, poruchy, servis a výmoly** | `config.js` → `WEAR_PER_DAY`, `OLD_FACTOR`, `BREAKDOWN_CHANCE`, `BREAKDOWN_DAYS`, `SERVICE_AT`, `SERVICE_COST`, `HOLE_CHANCE`, `HOLE_DAMAGE`, `HOLE_REPAIR`; logika v `trucks.js` → `dailyTrucks()`, `stepTruck()` a `buildings.js` → `monthlyHoles()`, `repairHole()` |
+| **Opotřebení, poruchy, servis a výmoly** | `config.js` → `WEAR_PER_DAY`, `OLD_FACTOR`, `BREAKDOWN_CHANCE`, `BREAKDOWN_DAYS`, `SERVICE_AT`, `COST.service`, `HOLE_CHANCE`, `HOLE_DAMAGE`, `COST.holeRepair`; logika v `trucks.js` → `dailyTrucks()`, `stepTruck()` a `buildings.js` → `monthlyHoles()`, `repairHole()` |
 | **Kdy přijde bankrot** | `config.js` → `BANKRUPT_MONTHS`; logika v `economy.js` → `checkBankruptcy()` |
 | **Startovní peníze a rok** | `config.js` → `START_MONEY`, `START_YEAR` |
-| **Výdělek za dřevo** | `config.js` → `WOOD_PRICE` |
-| **Půjčky a úrok** | `config.js` → `LOAN_STEP`, `LOAN_MAX`, `INTEREST`; výpočet v `economy.js` |
+| **Inflace** | `config.js` → `INFLATION` (vypnutá / nízká 2 % / střední 3 % / vysoká 5 % ročně), `priceFactor()`, `econ.factor`, `priceOf()`; přepočet `economy.js` → `syncPrices()` (každý měsíc, při nové hře a načtení); volba v Nastavení (`settings.inflation`) |
+| **Výdělek za dřevo** | `config.js` → `RATE.wood`, `RATE.plank` (základ pro rok 1900, s inflací rostou), `FREIGHT_DIST` (koeficient vzdálenosti) |
+| **Půjčky a úrok** | `config.js` → `LOAN.step`, `LOAN.max`, `INTEREST`; výpočet v `economy.js` |
 | **Les a výroba** | `config.js` → `FOREST_STOCK`, `REGROW_DAYS`, `REGROW_STOCK`, `LUMBER_RADIUS`, `PLANK_RATE`; logika v `production.js` |
-| **Auta (kapacita, rychlost, cena, prodej)** | `config.js` → `TRUCK_CAP`, `TRUCK_SPEED`, `COST.truck`, `TRUCK_SELL`; chování v `trucks.js` |
-| **Prkna (cena, auto na prkna)** | `config.js` → `PLANK_PRICE`, `NEEDS` (potřeba `planks`), `TOWN_R_MAX`; chování v `trucks.js` → `loadAt()`, `unload()`, `orderList()` (auto má `cargo: 'planks'`) |
+| **Auta (kapacita, rychlost, cena, prodej)** | `config.js` → `TRUCK_CAP`, `TRUCK_SPEED`, `COST.truck`, `SELL_SHARE` (cena nákupu se ukládá do `k.price`); chování v `trucks.js` |
+| **Prkna (cena, auto na prkna)** | `config.js` → `RATE.plank`, `NEEDS` (potřeba `planks`), `TOWN_R_MAX`; chování v `trucks.js` → `loadAt()`, `unload()`, `orderList()` (auto má `cargo: 'planks'`) |
 | **Růst měst a potřeby** | `config.js` → `NEEDS` (potřeby, váha `w`, `step`, `on`), `GROWTH_BASE_DAYS`, `GROWTH_MIN_DAYS`, `GROWTH_AMOUNT_CAP`, `GROWTH_DECAY`, `GROWTH_NEW_HOUSE`; logika v `growth.js` |
-| **Autobus a jízdné** | `config.js` → `COST.bus`, `BUS_CAP`, `BUS_SELL`, `BUS_DWELL` (čekání na zastávce), `PAX_BASE`, `PAX_PER_TILE`, `PAX_MIN_FACTOR`, `PAX_ONTIME_SPEED`, `PAX_ONTIME_DAYS`; logika v `trucks.js` → `busAtStop()` |
+| **Autobus a jízdné** | `config.js` → `COST.bus`, `BUS_CAP`, `BUS_DWELL` (čekání na zastávce), `RATE.paxBase`, `RATE.paxTile`, `PAX_MIN_FACTOR`, `PAX_ONTIME_SPEED`, `PAX_ONTIME_DAYS`; logika v `trucks.js` → `busAtStop()` |
 | **Jak daleko smí stát zastávka od podniku** | `config.js` → `NEAR` |
 | **Rychlosti času** | `config.js` → `SPEEDS`; popisky tlačítka v `interface.js` → `SPEED_LABELS` |
 | **Velikost auta a pruh** | `renderer.js` → `truck()` (`L`, `W` = délka a šířka v polích; autobus je delší a má vlastní vzhled), `LANE` (posun do pravého pruhu); šířka silnice v `roadLayer()` |
@@ -232,9 +233,9 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 | **Úrovně kvality grafiky** | `renderer.js` → `QUALITY` |
 | **Mezipaměť kreslení (výkon, paměť)** | `renderer.js`, část „mezipaměť“: `RW`, `RH` (velikost obdélníku), `S_MAX` (od jakého přiblížení se kreslí přímo), `MAX_PIXELS` (kolik paměti smí zabrat), `REBUILD_MS` |
 | **Vzhled tlačítek a panelů** | `main.css` |
-| **Texty nápověd** | `interface.js` → `MODE_HELP`, `IDLE_TEXT` |
+| **Texty nápověd** | `interface.js` → `modeHelp()`, `menuHelp()`, `IDLE_TEXT` |
 
-**Pozor:** některé texty mají čísla napsaná přímo, například „10 Kč za pole“ v `MODE_HELP`, „veze 20 ks“ a „Půjčit 5 000“ v `interface.js` nebo „1 ks za den“ v `buildings.js`. Když změníš číslo v `config.js`, uprav i tyto texty (seznam je v ROADMAP.md).
+**Pozor:** některé texty mají čísla napsaná přímo, například „10 Kč za pole“ v `modeHelp()`, „veze 20 ks“ v `interface.js` nebo „1 ks za den“ v `buildings.js`. Když změníš číslo v `config.js`, uprav i tyto texty (seznam je v ROADMAP.md).
 
 ## Jak funguje kreslení (mezipaměť)
 
@@ -264,3 +265,12 @@ Při velkém přiblížení (`S_MAX`) je vidět málo polí, takže se kreslí p
    - `node --check src/*.js` (kontrola syntaxe),
    - spusť hru (`python3 -m http.server`) a vyzkoušej ji, ideálně i na telefonu se zapnutým ukazatelem FPS.
 8. **Aktualizuj README.md a ROADMAP.md.** Změny dávej do samostatné větve a přes pull request do `main`.
+
+
+## Ekonomika a inflace (od verze 15 uložené hry)
+
+- Hra je záměrně těžší: start **25 000 Kč**, auto 4 000 Kč, autobus 4 500 Kč, silnice 40 Kč/pole, depo 800 Kč. Ceny v `config.js` platí pro rok 1900.
+- **Inflace** zvedá ceny každý měsíc (nízká 2 %, střední 3 %, vysoká 5 % ročně, nebo vypnuto – Nastavení). Zdražuje se vše: vozidla, stavby, bourání, mosty, provoz, servis, půjčka i **výdělky** (dřevo, prkna, jízdné). Počáteční peníze se nemění. Banka ukazuje „Ceny: +X % oproti roku 1900“.
+- **Dřevo a prkna** se platí za kus × (0,2 + vzdálenost zastávek v polích / 30): krátká trasa vydělá málo, delší víc. Dřív platila každá trasa stejně a krátká vyšla neúměrně dobře.
+- **Prodej vozidla** vrací polovinu ceny, za kterou se koupilo (vozidlo si cenu pamatuje).
+- **Návratnost (změřeno simulací, 1 rok, střední náklady):** nákladní auto na prkna na trase 16–50 polí vydělá čistě 1 600–3 500 Kč ročně, tedy splatí se za zhruba 14–20 měsíců (bez silnic a zastávek). Autobus mezi malými městy (~20 polí) vydělal čistě ~2 600 Kč ročně, mezi většími městy víc.
