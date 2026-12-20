@@ -55,7 +55,8 @@ export function generateIndustries(rng) {
     return null;
   };
 
-  for (let pair = 0; pair < IND_PAIRS; pair++) {
+  const pairs = Math.max(1, Math.round(IND_PAIRS * N * N / (64 * 64)));   // počet dvojic podle plochy mapy
+  for (let pair = 0; pair < pairs; pair++) {
     let done = false;
     for (const minForest of [20, 12, 4]) {
       for (let attempt = 0; attempt < 60 && !done; attempt++) {

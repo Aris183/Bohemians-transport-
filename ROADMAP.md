@@ -9,7 +9,8 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ## 1. Hotovo (co hra dnes umí)
 
 ### Mapa a svět
-- Náhodná mapa 56 × 56 polí ze šumu: tráva, les, voda. Každá mapa má semínko (`seed`).
+- Náhodná mapa ze šumu: tráva, les, voda. Každá mapa má semínko (`seed`).
+- **Velikost mapy** se volí v Nové hře: 64 × 64, 128 × 128 (výchozí) nebo 256 × 256. Počet dvojic lesní těžba + pila roste s plochou (1 / 4 / 16).
 - **Kopce:** výška v každém rohu pole, volba krajiny v Nové hře (Rovina / Mírné kopce / Hory). Svahy nejsou nikdy strmější než 1 výška na pole, voda je jen ve výšce 0, okolí podniků je srovnané. Budovy jen na rovině, silnice po rovině nebo po rovném svahu ve svém směru, auto do kopce na 70 % rychlosti.
 - **Nástroj ⛰️ Krajina:** zvednout a snížit jednotlivý roh (klepnutím blízko rohu), tahem srovnat obdélník. 15 Kč za každý změněný roh, okolí se samo dorovná. Ne pod budovami, silnicemi, mosty a u vody.
 - Na každé mapě se vytvoří jedna dvojice podniků: **lesní těžba** (3×3, uprostřed lesa) a **pila** (4×4, na trávě, 12–30 polí od těžby). Kolem podniků je vykácený pás na zastávky.
@@ -46,7 +47,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ### Rozhraní a ovládání
 - Ovládání pro dotyk: jeden prst posouvá mapu nebo staví, dva prsty vždy posouvají a přibližují, klepnutí otevírá pole, budovu nebo auto. Na počítači myš a kolečko.
 - Panely: budova (sklad, výroba, les v okolí), depo (nákup aut, seznam aut), auto (trasa, stav, vlaječky, prodej), banka, výběr mostu. Vlevo nahoře je vždy jen jeden panel.
-- Hlavní menu, pauza, 3 pozice pro uložení (localStorage, verze formátu 8; hry uložené ve verzi 3 až 7 se převedou, starší hry bez výšek jsou rovina), Nastavení (nápověda, velká tlačítka, kvalita grafiky, celá obrazovka).
+- Hlavní menu, pauza, 3 pozice pro uložení (localStorage, verze formátu 9, mapy se ukládají zkráceně; hry uložené ve verzi 3 až 8 se převedou (starší hry bez výšek jsou rovina, staré hry mají mapu 56 × 56)), Nastavení (nápověda, velká tlačítka, kvalita grafiky, celá obrazovka).
 - Rozložení na šířku s výzvou k otočení telefonu. Pokus o celou obrazovku a zamčení orientace (Android).
 
 ### Grafika
@@ -59,6 +60,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Ukazatel FPS** v Nastavení (snímky za vteřinu a ms na snímek) pro kontrolu na skutečném telefonu.
 - Měření v prohlížeči s procesorem zpomaleným 4× (zhruba běžný telefon), posouvání mapy, střední kvalita: **9 → 30 FPS** při výchozím přiblížení, **13 → 22 FPS** při úplném oddálení, vysoká kvalita **8 → 13 FPS**. Čas JavaScriptu na snímek klesl z ~19 ms na ~2 ms. Na skutečném telefonu zatím neověřeno.
 - Po přidání kopců (prosinec 2026) je výkon srovnatelný: při 4× zpomaleném procesoru Rovina 34 / 35 / 25 FPS a Hory 51 / 31 / 22 FPS (výchozí přiblížení / oddálení / vysoká kvalita). Měření kolísá o několik FPS.
+- Velikost mapy rychlost kreslení neovlivní: každý snímek se prochází jen viditelná část mapy a nejvyšší kopec se nepočítá znovu každý snímek. Čas jednoho kreslení je 2–4 ms u 56 × 56 i 256 × 256 (bez zpomalení procesoru). FPS se liší hlavně podle toho, kolik je na obrazovce vlnící se vody.
 
 ---
 
@@ -92,6 +94,7 @@ Seřazeno od nejdůležitějších.
 12. **Auto zastaví v servisu jen ve svém depu.** Když k němu nevede cesta, zkusí to za měsíc.
 13. **Zbytky v repozitáři:** `src/Ttt.txt` (prázdný soubor) a tři kopie starého prototypu `hra-prototyp.html`, `hra-prototyp (1).html`, `hra-prototyp (2).html`. Hra je nepoužívá. Doporučuji je smazat (zatím se nemazaly).
 14. **Kopce – zatím chybí:** mosty jen přes vodu (ne přes suché údolí), auto se na svahu nenaklání (kreslí se rovně, jen ve správné výšce), Stromy na kopci mohou výjimečně lehce překrýt vlnící se vodu před sebou. Zvednout/Snížit nemá náhled: cenu (i dorovnaných okolních rohů) hráč uvidí až po klepnutí, velký kopec může jedním klepnutím stát i stovky Kč.
+15. **Velká mapa:** nejvíc oddálený pohled (přiblížení 0,6) ukáže jen část mapy 256 × 256. Mapa 512 × 512 zatím není v nabídce (plynulost se ověří později; uložení by se po zkrácení už vešlo). Hledání cesty aut používá textové klíče a na velké síti silnic může být pomalejší (zatím nezměřeno).
 
 ---
 
@@ -105,6 +108,12 @@ Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
 3. ~~Údaje o autě (rychlost, stáří, životnost), provozní náklady a údržba silnic, volba v Nastavení~~ (hotovo). Stav auta v procentech přijde s poruchami v kroku 4.
 4. ~~Stav auta, poruchy a servis v depu; výmoly~~ (hotovo).
 5. ~~Kopce a úprava krajiny: krok A – kopce, volba krajiny, pravidla stavby; krok B – nástroj ⛰️ Krajina~~ (hotovo).
+6. ~~Velikost mapy v Nové hře (64 / 128 / 256), zkrácené ukládání~~ (hotovo).
+7. **Města (schváleno, další krok):**
+   - Volba v Nové hře **Města: Žádná / Málo / Středně / Hodně**. Počet podle plochy, na každých 64 × 64 polí 1 / 2 / 4 (tj. 64 × 64: 1 / 2 / 4, 128 × 128: 4 / 8 / 16, 256 × 256: 16 / 32 / 64).
+   - Každé město má **skutečné české jméno** (náhodně ze seznamu), střed, silnice a domy 1×1. Popisek se jménem a počtem obyvatel.
+   - Velikost měst je různá: od **malé vesnice s pár obyvateli** po **velké město**.
+   - Zatím bez cestujících, autobusů a růstu. Pravidla růstu a počtu obyvatel se stanoví postupně (autobus = nový dopravní prostředek, schválit zvlášť).
 
 ### Nápady ke krajině (neschváleno)
 - Zvednout nebo snížit celé pole najednou (všechny 4 rohy), náhled změny před klepnutím u Zvednout/Snížit.

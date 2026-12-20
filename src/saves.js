@@ -1,10 +1,10 @@
 // Ukládání a načítání hry do prohlížeče (localStorage), 3 pozice.
 // Uloží se celý stav hry, ne jen semínko mapy. Číslo verze umožní později poznat staré uložení.
-import { N } from './config.js';
+import { N, setMapSize } from './config.js';
 import { state } from './state.js';
 
 export const SLOTS = 3;
-const VERSION = 8, KEY = 'bohemian-transport-save-';
+const VERSION = 9, KEY = 'bohemian-transport-save-';
 // Starší verze, které jde ještě nahrát: chybějící údaje se doplní výchozí hodnotou.
 // Každý krok převede o jednu verzi výš (3 -> 4 -> 5).
 // 3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné.
@@ -12,22 +12,46 @@ const VERSION = 8, KEY = 'bohemian-transport-save-';
 // 5 -> 6: auta mají den nákupu, ujeté km a výdělek; přibyly náklady za minulý měsíc.
 // 6 -> 7: auta mají stav, poruchy a servis; přibyla mapa výmolů.
 // 7 -> 8: přibyly výšky terénu (starší hry jsou rovina).
+// 8 -> 9: mapa může mít různou velikost (size); mřížky se ukládají zkráceně jako text (viz pack).
 const UPGRADE = {
   3: d => { d.redMonths = 0; },
   4: d => { (d.stations || []).forEach(s => { s.size = 2; s.axis = null; }); },
   5: d => { (d.trucks || []).forEach(k => Object.assign(k, { built: d.day, v: 0, odo: 0, driven: 0, earned: 0, costs: 0 })); d.lastCosts = null; },
   6: d => { (d.trucks || []).forEach(k => Object.assign(k, { cond: 100, broken: 0, breaks: 0, service: false })); d.hole = d.map.map(r => r.map(() => 0)); },
   7: d => { d.hgt = []; for (let y = 0; y <= d.map.length; y++) d.hgt.push(new Array(d.map.length + 1).fill(0)); },
+  8: d => { d.size = d.map.length; },   // mřížky zůstanou jako pole, unpack je nechá být
 };
 const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'bridge', 'hole', 'hgt', 'lumbers', 'sawmills', 'depots', 'stations', 'trucks', 'regrow',
   'seed', 'nextStationId', 'nextTruckId', 'money', 'loan', 'day', 'speedIndex', 'acc', 'redMonths', 'lastCosts'];
+
+const GRIDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'bridge', 'hole', 'hgt'];   // mřížky [y][x], ukládají se zkráceně
+
+// Zkrácený zápis mřížky: hodnoty po řádcích za sebou, opakování se zapíše jako „hodnota*počet“ (např. 0*50,2,2,0*7).
+// Mapa je hlavně tráva a nuly, takže je uložení mnohonásobně menší a vejde se i velká mapa.
+function pack(grid, conv) {
+  const out = []; let last, n = 0;
+  const flush = () => { if (n) out.push(n > 1 ? last + '*' + n : '' + last); };
+  for (const row of grid) for (const cell of row) { const v = conv ? conv(cell) : cell; if (v === last) n++; else { flush(); last = v; n = 1; } }
+  flush();
+  return out.join(',');
+}
+// Opak pack(): text -> mřížka s šířkou w. Starší uložení (už pole) vrátí beze změny.
+function unpack(text, w, conv) {
+  if (typeof text !== 'string') return text;
+  const flat = [];
+  text.split(',').forEach(t => { const [v, n] = t.split('*'); const val = conv ? conv(+v) : +v; for (let i = 0; i < (n ? +n : 1); i++) flat.push(val); });
+  const grid = []; for (let i = 0; i < flat.length; i += w) grid.push(flat.slice(i, i + w));
+  return grid;
+}
+// org (levý horní roh budovy) se ukládá jako číslo pole y * size + x, prázdné jako -1.
+const orgOut = o => o ? o.y * N + o.x : -1, orgIn = size => v => v < 0 ? null : { x: v % size, y: Math.floor(v / size) };
 
 function read(slot) { try { return JSON.parse(localStorage.getItem(KEY + slot)); } catch (e) { return null; } }
 
 // Vrací true, když se uložení povedlo.
 export function saveGame(slot) {
-  const data = { version: VERSION, time: Date.now() };
-  FIELDS.forEach(f => { data[f] = state[f]; });
+  const data = { version: VERSION, time: Date.now(), size: N };
+  FIELDS.forEach(f => { data[f] = GRIDS.includes(f) ? pack(state[f], f === 'org' ? orgOut : null) : state[f]; });
   try { localStorage.setItem(KEY + slot, JSON.stringify(data)); return true; } catch (e) { return false; }
 }
 
@@ -36,8 +60,10 @@ export function loadGame(slot) {
   const d = read(slot);
   if (!d) return 'Tato pozice je prázdná.';
   while (UPGRADE[d.version]) { UPGRADE[d.version](d); d.version++; }
-  if (d.version !== VERSION || !Array.isArray(d.map) || !FIELDS.every(f => f in d)) return 'Uložená hra je poškozená nebo ze starší verze.';
-  if (d.map.length !== N) return 'Uložená hra má jinou velikost mapy a nejde načíst.';
+  if (d.version !== VERSION || !(d.size >= 8) || !FIELDS.every(f => f in d)) return 'Uložená hra je poškozená nebo ze starší verze.';
+  GRIDS.forEach(f => { d[f] = unpack(d[f], f === 'hgt' ? d.size + 1 : d.size, f === 'org' ? orgIn(d.size) : null); });
+  if (d.map.length !== d.size || d.hgt.length !== d.size + 1) return 'Uložená hra je poškozená.';
+  setMapSize(d.size);   // hra se nahraje ve své velikosti mapy
   FIELDS.forEach(f => { state[f] = d[f]; });
   Object.assign(state, { mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, holeSel: null, bridgePlan: null, bankrupt: false, notice: null, pops: [], hudDirty: true, redraw: true });
   return null;
@@ -47,5 +73,5 @@ export function loadGame(slot) {
 export function slotInfo(slot) {
   const d = read(slot);
   if (!d || (d.version !== VERSION && !UPGRADE[d.version])) return { empty: true };
-  return { empty: false, day: d.day, money: d.money };
+  return { empty: false, day: d.day, money: d.money, size: d.size || (d.map && d.map.length) };
 }

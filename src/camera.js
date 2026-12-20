@@ -1,7 +1,7 @@
 // Kamera: posun a přiblížení.
 import { N, TW, TH, HSTEP } from './config.js';
 import { state } from './state.js';
-import { tileCorners } from './world.js';
+import { tileCorners, maxHeight } from './world.js';
 
 export const cam = { x: 0, y: 0, z: 1.5 };
 
@@ -28,7 +28,7 @@ function insideTile(x, y, wx, wy) {
 // Z bodu na obrazovce zjistí, na které pole mapy se kliklo. Na kopcích vybere nejpřednější pole, které bod opravdu zakrývá.
 export function screenToTile(px, py) {
   const wx = (px - cam.x) / cam.z, wy = (py - cam.y) / cam.z;
-  let mh = 0; for (const r of state.hgt) for (const v of r) if (v > mh) mh = v;
+  const mh = maxHeight();
   if (!mh) return flatTile(wx, wy);
   let best = null;
   for (let h = 0; h <= mh; h++) {   // kandidáti: pole, které by bod zakrývalo na hladině h, a jeho sousedé

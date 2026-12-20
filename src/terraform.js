@@ -3,7 +3,7 @@
 // Terén nejde měnit pod budovou, silnicí, mostem ani vodou (ani na jejich okrajových rozích).
 import { N, T, COST, TERRA_MAX } from './config.js';
 import { state } from './state.js';
-import { inMap, tileCorners } from './world.js';
+import { inMap, tileCorners, heightsChanged } from './world.js';
 import { spend } from './buildings.js';
 
 // Souřadnice rohu (x, y) = horní roh pole (x, y); rohy jsou v mřížce 0..N.
@@ -45,7 +45,7 @@ export function planTerra(start) {
 // Provede plán: zapíše výšky a zaplatí. Vrací hlášku.
 function apply(p, at) {
   if (!p.ok) return p.msg;
-  p.changes.forEach(c => { state.hgt[c.y][c.x] = c.h; });
+  p.changes.forEach(c => { state.hgt[c.y][c.x] = c.h; }); heightsChanged();
   spend(p.cost, at.x, at.y);
   return 'Terén upraven: ' + corners(p.changes.length) + ' za ' + p.cost + ' Kč.';
 }

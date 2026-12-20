@@ -26,6 +26,8 @@ export function generateWorld(seed = Math.floor(Math.random() * 1e9), terrain = 
   const maxH = (TERRAINS[terrain] || TERRAINS.hills).max;
   state.lumbers = []; state.sawmills = []; state.depots = []; state.stations = []; state.trucks = []; state.regrow = []; state.pops = [];
   state.nextStationId = 1; state.nextTruckId = 1;
+  // nová pole (mapa mohla mít předtím jinou velikost)
+  state.map = []; state.stock = []; state.bld = []; state.bw = []; state.road = []; state.bridge = []; state.org = []; state.hole = [];
   for (let y = 0; y < N; y++) {
     state.map[y] = []; state.stock[y] = []; state.bld[y] = []; state.bw[y] = []; state.road[y] = []; state.bridge[y] = []; state.org[y] = []; state.hole[y] = [];
     for (let x = 0; x < N; x++) {

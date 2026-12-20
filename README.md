@@ -8,8 +8,9 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 
 ## O co ve hře jde
 
-- Začínáš v roce 1900 s 5 000 Kč na náhodně vytvořené mapě 56 × 56 polí (tráva, les, voda).
-- Při **Nové hře** si vybereš krajinu: **Rovina**, **Mírné kopce** (nejvýš 4 výšky) nebo **Hory** (nejvýš 8). Voda je vždy dole v údolí.
+- Začínáš v roce 1900 s 5 000 Kč na náhodně vytvořené mapě (tráva, les, voda).
+- Při **Nové hře** si klepáním na volby vybereš **velikost mapy** (64 × 64, 128 × 128 nebo 256 × 256 polí, výchozí 128) a **krajinu**, pak stiskneš **▶ Začít**. Na větší mapě je víc lesních těžeb a pil (jedna dvojice na každých 64 × 64 polí).
+- Krajina: **Rovina**, **Mírné kopce** (nejvýš 4 výšky) nebo **Hory** (nejvýš 8). Voda je vždy dole v údolí.
 - **Na kopcích:** budovy (zastávky, depo) stojí jen na **rovině**. Silnice vede po rovině nebo po **rovném svahu ve směru svahu** (ne napříč a ne po šikmém svahu). Zatáčky, křižovatky a průjezdné zastávky jen na rovině. Konec mostu musí být na rovině nebo na svahu ve směru mostu. Do kopce jede auto pomaleji (70 % rychlosti).
 - Na mapě stojí **lesní těžba** (kácí okolní les a hromadí dřevo) a **pila** (dřevo zpracuje na prkna).
 - Postavíš **zastávku** u lesní těžby (nakládka) a u pily (vykládka), spojíš je **silnicí** (přes vodu **mostem**), postavíš **depo** a koupíš **nákladní auto**.
@@ -117,7 +118,7 @@ Vlevo nahoře je vždy otevřený jen jeden panel (budova, auto, banka, nebo vý
 Když auto nenajde cestu, napíše to v panelu („nenašlo cestu – spoj zastávky silnicí“). Auta jezdí po silnicích, mostech, zastávkách a depech.
 
 ### Ukládání a nastavení
-- **Uložit hru / Nahrát hru:** 3 pozice v úložišti prohlížeče (localStorage). Uložená hra zůstává jen v tom prohlížeči a na tom zařízení.
+- **Uložit hru / Nahrát hru:** 3 pozice v úložišti prohlížeče (localStorage). Uložená hra zůstává jen v tom prohlížeči a na tom zařízení. V seznamu pozic je vidět i velikost mapy; hra se nahraje ve své velikosti.
 - **Nastavení:** nápověda zapnuto/vypnuto, velká tlačítka, kvalita grafiky (nízká / střední / vysoká), celá obrazovka, **ukazatel FPS**, **provozní náklady** (nízké: auto 5 Kč/měsíc, silnice zdarma; střední: auto 10 Kč/měsíc + 1 Kč za pole, silnice 1 Kč za 10 polí; vysoké: auto 25 Kč + 2 Kč za pole, silnice 2 Kč za 10 polí). Nastavení je v hlavním menu i v menu pauzy.
 - **Ukazatel FPS:** v horní liště ukazuje, kolik snímků za vteřinu se kreslí a kolik ms trvá jeden snímek. Hodí se ke kontrole plynulosti na telefonu. Když hra běží, kreslí se nejvýš 20 snímků za vteřinu (to stačí na animace). Při posouvání mapy prstem až tolik, kolik zvládne obrazovka.
 
@@ -169,7 +170,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `interface.js` | Horní lišta, tlačítka nástrojů a podnabídka Cesty (`MENUS`), panel náhledu stavby, panel budovy a depa, panel auta, banka, výběr mostu, nápovědy. Panely vlevo nahoře otevírá `openPanel()`. |
 | `menu.js` | Hlavní menu, pauza, uložení a nahrání (3 pozice), Nastavení, obrazovka bankrotu. |
 | `settings.js` | Nastavení hráče, které se ukládá do prohlížeče zvlášť od uložených her. |
-| `saves.js` | Ukládání celé hry do localStorage. Obsahuje číslo `VERSION` uloženého formátu. |
+| `saves.js` | Ukládání celé hry do localStorage. Obsahuje číslo `VERSION` uloženého formátu. Mapy (mřížky `[y][x]`) ukládá zkráceně: opakované hodnoty jako „hodnota*počet“ (`pack` / `unpack`), takže hra 256 × 256 zabere asi 140 000 znaků. |
 
 Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoop`, `production`, `trucks`, `economy`) nevolá kreslení ani rozhraní. `renderer.js` jen čte `state`.
 
@@ -177,7 +178,7 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 
 | Chci změnit… | Kde |
 |---|---|
-| **Velikost mapy** | `config.js` → `N` (pozor, staré uložené hry s jinou velikostí nepůjdou nahrát) |
+| **Velikosti mapy v nabídce** | `config.js` → `MAP_SIZES`, `DEFAULT_SIZE`. Aktuální velikost je `N`; mění se jen funkcí `setMapSize()` (Nová hra, nahrání hry), ostatní soubory `N` jen čtou. |
 | **Kolik je vody a lesa** | `generation.js` → `generateWorld()`: řádek `w < 0.3 ? T.WATER : (f > 0.58 ? T.FOREST : T.GRASS)`. Větší číslo u `w` znamená víc vody, menší číslo u `f` víc lesa. |
 | **Kopce (výška, strmost, rychlost do kopce)** | `config.js` → `TERRAINS` (nejvyšší výška pro Rovinu / Mírné kopce / Hory), `HSTEP` (kolik bodů obrazu je jedna výška), `UPHILL_SPEED`; tvar kopců v `generation.js` → `generateWorld()`; pomocné funkce (`tileCorners`, `isFlat`, `slopeAxis`, `groundAt`, `smoothHeights`, `flattenArea`) ve `world.js` |
 | **Nástroj Krajina** | `config.js` → `COST.terra` (cena za roh), `TERRA_MAX` (nejvyšší výška); logika v `terraform.js`, výběr rohu v `camera.js` → `nearestCorner()` |
