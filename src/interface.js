@@ -16,26 +16,28 @@ const IDLE_TEXT = 'Táhni prstem pro posun, dva prsty pro přiblížení.';
 const TOOLS = {
   road: ['🛣️', 'Silnice'], rail: ['🚆', 'Koleje'], railDepot: ['🏭', 'Žel. depo'], railStop: ['🚉', 'Nákl. nádraží'], railPax: ['🚉', 'Osob. nádraží'], bridge: ['🌉', 'Most'], tunnel: ['⛰️', 'Tunel'], railTunnel: ['⛰️', 'Žel. tunel'], depot: ['🏠', 'Depo'], bulldoze: ['🚜', 'Buldozer'],
   raise: ['⬆️', 'Zvednout'], lower: ['⬇️', 'Snížit'], level: ['▬', 'Srovnat'],
-  stop: ['🚚', 'Nákl. zastávka'], paxStop: ['🚌', 'Osob. zastávka'],
+  stop: ['🚚', 'Nákl. průjezdná'], station: ['🚚', 'Nákl. u cesty'], paxStop: ['🚌', 'Osob. průjezdná'], paxStation: ['🚌', 'Osob. u cesty'],
 };
 const MENUS = {
   main: [['menu:roads', '🛣️', 'Silnice'], ['menu:rails', '🚆', 'Železnice'], ['menu:land', '⛰️', 'Krajina'], 'bulldoze'],
   land: ['raise', 'lower', 'level', ['menu:main', '◀', 'Zpět']],
-  roads: ['road', 'bridge', 'tunnel', 'stop', 'paxStop', 'depot', ['menu:main', '◀', 'Zpět']],
+  roads: ['road', 'bridge', 'tunnel', 'stop', 'station', 'paxStop', 'paxStation', 'depot', ['menu:main', '◀', 'Zpět']],
   rails: ['rail', 'railTunnel', 'railStop', 'railPax', 'railDepot', ['menu:main', '◀', 'Zpět']],
 };
 const menuHelp = () => ({
-  main: IDLE_TEXT, roads: 'Silnice, mosty, tunely, zastávky (1×1 na rovné silnici) a depo. Klepnutím na zapnutý nástroj ho zase vypneš.',
+  main: IDLE_TEXT, roads: 'Silnice, mosty, tunely, zastávky (všechny 1×1: průjezdná na silnici, nebo vedle cesty) a depo (1×1). Klepnutím na zapnutý nástroj ho zase vypneš.',
   land: 'Úprava terénu, ' + COST.terra + ' Kč za každý změněný roh. Nejde pod budovami, silnicemi, mosty ani u vody.',
   rails: 'Koleje, železniční depo a nádraží. Nejdřív postav koleje, na nich <b>nádraží</b> (1 pole na rovné koleji) a vedle nich <b>depo</b>, napojené kolejí.',
 });
 const modeHelp = () => ({
   stop: 'Klepni na <b>rovnou silnici</b> nejdál 3 pole od lesní těžby nebo pily. Náhled pak šipkami doladíš.',
+  station: 'Klepni na <b>volnou trávu vedle silnice</b> (1×1) nejdál 3 pole od lesní těžby nebo pily. Auto do ní zajede z cesty a otočí se. Náhled pak šipkami doladíš.',
+  paxStation: 'Klepni na <b>volnou trávu vedle silnice</b> (1×1) ve městě. Cestující chodí z domů do 3 polí (modrá plocha v náhledu). Auto do ní zajede z cesty a otočí se. Náhled pak šipkami doladíš.',
   paxStop: 'Klepni na <b>rovnou silnici</b> ve městě. Cestující chodí z domů do 3 polí (modrá plocha v náhledu). Náhled pak šipkami doladíš.',
-  railDepot: 'Klepni na <b>trávu</b> (2×2) vedle koleje, kde má stát železniční depo. Napoj ho kolejí. Náhled pak šipkami doladíš.',
+  railDepot: 'Klepni na <b>trávu</b> (1×1) vedle koleje, kde má stát železniční depo. Napoj ho kolejí. Náhled pak šipkami doladíš.',
   railStop: 'Táhni jedním prstem <b>po rovné koleji</b>: tolik polí, jak dlouhé má být nádraží (' + COST.railStop + ' Kč za pole, aspoň 2). Vlak se vejde celý: <b>lokomotiva + vagóny = délka nádraží</b>. Nákladní nejdál 3 pole od lesní těžby nebo pily nebo u domů.',
   railPax: 'Táhni jedním prstem <b>po rovné koleji</b> ve městě: tolik polí, jak dlouhé má být nádraží (' + COST.railPax + ' Kč za pole, aspoň 2). Cestující chodí z domů do 3 polí od kteréhokoli jeho pole. Vlak se vejde celý: lokomotiva + vagóny = délka nádraží.',
-  depot: 'Klepni na <b>trávu</b>, kde má stát depo. Náhled pak šipkami doladíš.',
+  depot: 'Klepni na <b>trávu</b> (1×1) vedle silnice, kde má stát depo. Náhled pak šipkami doladíš.',
   road: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> silnice (' + COST.road + ' Kč za pole), postaví se po puštění prstu. Mapu posouváš <b>dvěma prsty</b>.',
   rail: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> kolejí (' + COST.rail + ' Kč za pole, les +' + DEMOLISH_COST.forest + ' Kč). Přes <b>rovnou silnici</b> vznikne přejezd (táhni kolmo na silnici). Zatím po nich nic nejezdí, přijdou depo a vlak.',
   bridge: 'Táhni jedním prstem od <b>trávy</b> přes vodu na <b>trávu</b> na druhém břehu. Po puštění vybereš typ mostu. Mapu posouváš <b>dvěma prsty</b>.',

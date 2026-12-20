@@ -13,18 +13,20 @@ export const TERRA_MAX = 10;     // nejvyšší výška, kam jde terén nástroj
 
 export const WATER_LEVEL = 0.22;   // šum pod touto hodnotou je voda (0,3 dávalo ~20 % mapy, 0,22 asi 10 %)
 export const T = { GRASS: 0, FOREST: 1, WATER: 2 };                                   // druhy terénu
-// Druhy budov. LOAD a UNLOAD = velká nákladní zastávka (nakládka / vykládka), PAX = velká osobní zastávka,
+// Druhy budov (všechny dopravní budovy mají 1×1). LOAD a UNLOAD = nákladní zastávka vedle cesty (nakládka / vykládka), PAX = osobní zastávka vedle cesty,
 // STOP = průjezdná zastávka na silnici (1 pole; nákladní nebo osobní, druh je u zastávky v state.stations).
-// RDEPOT = železniční depo (2×2), RSTOP = nádraží (1 pole na rovné koleji; nákladní nebo osobní, druh je u zastávky v state.stations).
+// RDEPOT = železniční depo (1×1), RSTOP = nádraží (1 pole na rovné koleji; nákladní nebo osobní, druh je u zastávky v state.stations).
 export const B = { LUMBER: 1, DEPOT: 2, LOAD: 3, UNLOAD: 4, SAWMILL: 5, PAX: 6, STOP: 7, HOUSE: 8, RDEPOT: 9, RSTOP: 10 };
 // Velikost budov (strana čtverce v polích)
-export const SIZE = { [B.LUMBER]: 3, [B.SAWMILL]: 4, [B.DEPOT]: 2, [B.LOAD]: 2, [B.UNLOAD]: 2, [B.PAX]: 2, [B.STOP]: 1, [B.HOUSE]: 1, [B.RDEPOT]: 2, [B.RSTOP]: 1 };
+export const SIZE = { [B.LUMBER]: 3, [B.SAWMILL]: 4, [B.DEPOT]: 1, [B.LOAD]: 1, [B.UNLOAD]: 1, [B.PAX]: 1, [B.STOP]: 1, [B.HOUSE]: 1, [B.RDEPOT]: 1, [B.RSTOP]: 1 };
 export const isStationBld = b => b === B.LOAD || b === B.UNLOAD || b === B.PAX || b === B.STOP;   // je to zastávka?
 export const isRoadBld = b => b === B.DEPOT || isStationBld(b);                                   // dá se tou budovou projet autem?
 export const isRailBld = b => b === B.RDEPOT || b === B.RSTOP;                                    // dá se tou budovou projet vlakem?
 
 // Čtyři druhy zastávek (klíč = nástroj): velikost (2 = velká 2×2, 1 = průjezdná na silnici) a jestli je osobní.
 export const STATION_TYPES = {
+  station:    { size: 1, pax: false, bay: true, name: 'Nákladní u cesty' },   // bay = 1×1 vedle cesty, auto do ní zajede a otočí se
+  paxStation: { size: 1, pax: true,  bay: true, name: 'Osobní u cesty' },
   stop:       { size: 1, pax: false, name: 'Nákladní průjezdná' },
   paxStop:    { size: 1, pax: true,  name: 'Osobní průjezdná' },
   railStop:   { size: 1, pax: false, rail: true, name: 'Nákladní nádraží' },   // nádraží: 1 pole na rovné koleji
@@ -44,7 +46,7 @@ export const INFLATION = {   // rate = roční růst všech cen (vozidla, stavby
   high: { name: 'vysoká',  rate: 0.05 },
 };
 export const priceFactor = (day, level) => Math.pow(1 + (INFLATION[level] || INFLATION.mid).rate, Math.floor(day / 30) / 12);   // roste po měsících
-export const COST = scaled({ road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, truck: 4000, bus: 4500, terra: 60, plant: 40,
+export const COST = scaled({ road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: 4000, bus: 4500, terra: 60, plant: 40,
   railDepot: 1200, railStop: 200, railPax: 200, loco: 6500, wagon: 1600, wagonPax: 1900,   // vlak: lokomotiva, nákladní a osobní vagón; nádraží = cena za pole
   service: 100, holeRepair: 100, tunnel: 300, railTunnel: 450 });   // ceny staveb a vozidel (terra = 1 roh terénu; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
 export const DEMOLISH_COST = scaled({ road: 20, rail: 30, station: 120, depot: 240, forest: 60, tunnel: 100, railTunnel: 150 });   // ceny bourání (mosty viz BRIDGES)

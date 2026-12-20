@@ -80,7 +80,7 @@ Hlavní lišta má čtyři tlačítka: **🛣️ Silnice** (vše k silnicím: si
 | 🚆 **Železnice** | 60 Kč/pole koleje | Podnabídka: **Koleje**, **Žel. depo** (1 200 Kč), **Nákl. nádraží** a **Osob. nádraží** (200 Kč za pole, délku určíš tažením po koleji, aspoň 2 pole). Koleje: stejně jako silnice: táhni rovnou čáru, postaví se po puštění prstu. Staví se na trávu a les (les +60 Kč), na svah jen po jeho směru. **Železniční přejezd:** koleje smí protnout rovnou silnici kolmo (táhni aspoň 2 pole), stejně i silnice kolej; ne na křižovatce ani na svahu. Po kolejích zatím nic nejezdí (přijdou depo a vlak). Údržba kolejí se počítá jako u silnic. Buldozer je boří za 30 Kč. |
 | 🌉 **Most** | podle typu | **Táhni od trávy přes vodu na trávu.** Oba konce musí být na trávě (nebo silnici) a mezi nimi jen voda. Po puštění prstu vyskočí **výběr mostu** s cenou (v ceně jsou i kusy silnice na obou koncích). |
 | 🚚🚌 **Nákl. / Osob. zastávka** | 240 Kč | 1×1 na rovné silnici (viz níže). |
-| 🏠 **Depo** | 800 Kč | Stejně jako zastávka: klepnutí, náhled, šipky, Potvrdit. |
+| 🏠 **Depo** | 800 Kč | 1×1 na rovné trávě; klepnutí, náhled, šipky, Potvrdit. Napoj ho silnicí (stačí, aby vedla vedle něj). |
 | ◀ **Zpět** | – | Návrat do hlavní lišty. |
 | 🚜 **Buldozer** | 20–320 Kč | Klepnutím zboříš zastávku nebo depo. Tahem bouráš silnice, mosty a les (pokácení 60 Kč). Lesní těžbu ani pilu zbourat nejde. |
 
@@ -93,11 +93,12 @@ Hlavní lišta má čtyři tlačítka: **🛣️ Silnice** (vše k silnicím: si
 
 Terén nejde měnit pod budovou, silnicí, mostem ani u vody (ani na rozích, které s nimi sousedí). Nejvyšší výška je 10.
 
-**Zastávky** (podnabídka Silnice; všechny jsou 1×1, velké 2×2 zastávky už se nestaví):
+**Zastávky** (podnabídka Silnice; všechny jsou 1×1, dva druhy):
 | Tlačítko | Cena | Kde stojí |
 |---|---|---|
-| 🚚 **Nákl. zastávka** | 240 Kč | 1 pole na **rovné silnici** (ne na křižovatce ani v zatáčce), nejdál 3 pole od lesní těžby nebo pily. Auto jí projede ve svém pruhu a zastaví na ní. Z boku se na ni vjet nedá. |
-| 🚌 **Osob. zastávka** | 240 Kč | 1 pole na rovné silnici, kdekoli. |
+| 🚚 **Nákl. průjezdná** | 240 Kč | 1 pole na **rovné silnici** (ne na křižovatce ani v zatáčce), nejdál 3 pole od lesní těžby nebo pily. Auto jí projede ve svém pruhu a zastaví na ní. Z boku se na ni vjet nedá. |
+| 🚌 **Osob. průjezdná** | 240 Kč | 1 pole na rovné silnici, kdekoli. |
+| 🚚🚌 **Nákl. / Osob. u cesty** | 200 Kč | 1×1 na rovné **trávě vedle silnice**: auto do ní z cesty zajede a otočí se (jako v depu). Pravidla vzdálenosti jsou stejná jako u průjezdných. |
 
 Nákladní zastávka u lesní těžby je **nakládka** (modrá střecha), u pily **vykládka** (oranžová); ta samá zastávka u pily slouží i jako nakládka prken. Nákladní zastávku lze postavit i do 3 polí od domů města: tam se **vykládají prkna** pro město. Osobní zastávky (zelená střecha) sbírají cestující z domů do 3 polí; nad zastávkou je počet čekajících. Po klepnutí se ukáže náhled, šipkami ho doladíš a stiskneš **Potvrdit**. Zbouráním průjezdné zastávky silnice pod ní zůstane.
 

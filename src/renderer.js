@@ -345,11 +345,11 @@ function drawSawmill(ox, oy, p) {
 }
 // Železniční depo: cihlová hala s obloukovým vjezdem a komínem.
 function drawRailDepot(ox, oy) {
-  box(ox + 0.15, oy + 0.25, 1.7, 1.5, 0, 10, '#9a4b36');
-  box(ox + 0.05, oy + 0.15, 1.9, 1.7, 10, 2.5, '#4a3b36', '#6a554e');
-  for (let i = 0; i < 2; i++) { wallL(ox + 0.15, oy + 0.25, 1.7, 1.5, 0.1 + i * 0.45, 0.4 + i * 0.45, 0, 8, '#2a2220'); wallL(ox + 0.15, oy + 0.25, 1.7, 1.5, 0.15 + i * 0.45, 0.35 + i * 0.45, 7.2, 8.8, '#2a2220'); }
-  wallL(ox + 0.15, oy + 0.25, 1.7, 1.5, 0.0, 1.0, 8.6, 9.8, '#c9b9a0');
-  box(ox + 1.5, oy + 0.4, 0.25, 0.25, 12.5, 6, '#7d7266'); box(ox + 1.47, oy + 0.37, 0.31, 0.31, 18.5, 1.5, '#4a4540');
+  box(ox + 0.075, oy + 0.125, 0.85, 0.75, 0, 10, '#9a4b36');
+  box(ox + 0.025, oy + 0.075, 0.95, 0.85, 10, 2.5, '#4a3b36', '#6a554e');
+  for (let i = 0; i < 2; i++) { wallL(ox + 0.075, oy + 0.125, 0.85, 0.75, 0.1 + i * 0.45, 0.4 + i * 0.45, 0, 8, '#2a2220'); wallL(ox + 0.075, oy + 0.125, 0.85, 0.75, 0.15 + i * 0.45, 0.35 + i * 0.45, 7.2, 8.8, '#2a2220'); }
+  wallL(ox + 0.075, oy + 0.125, 0.85, 0.75, 0.0, 1.0, 8.6, 9.8, '#c9b9a0');
+  box(ox + 0.75, oy + 0.2, 0.125, 0.125, 12.5, 6, '#7d7266'); box(ox + 0.735, oy + 0.185, 0.155, 0.155, 18.5, 1.5, '#4a4540');
 }
 // Vagón nebo lokomotiva (it = { seg, k, i, x, y, face }); i = 0 lokomotiva, jinak číslo vagónu. Jede po středu koleje.
 function trainCar(it) {
@@ -418,23 +418,23 @@ function drawPortal(x, y) {
   });
 }
 function drawDepot(ox, oy) {
-  box(ox + 0.2, oy + 0.3, 1.6, 1.4, 0, 11, '#8f949b');
-  box(ox + 0.1, oy + 0.2, 1.8, 1.6, 11, 2, '#3d424a', '#565c66');
-  wallL(ox + 0.2, oy + 0.3, 1.6, 1.4, 0.08, 0.46, 0, 8, '#4a5058'); wallL(ox + 0.2, oy + 0.3, 1.6, 1.4, 0.54, 0.92, 0, 8, '#4a5058');
-  for (let i = 1; i < 4; i++) { wallL(ox + 0.2, oy + 0.3, 1.6, 1.4, 0.08, 0.46, i * 2, i * 2 + 0.5, '#5c636b'); wallL(ox + 0.2, oy + 0.3, 1.6, 1.4, 0.54, 0.92, i * 2, i * 2 + 0.5, '#5c636b'); }
-  wallL(ox + 0.2, oy + 0.3, 1.6, 1.4, 0.0, 1.0, 9, 10.2, '#e0b030');          // žlutý pruh
+  box(ox + 0.1, oy + 0.15, 0.8, 0.7, 0, 11, '#8f949b');
+  box(ox + 0.05, oy + 0.1, 0.9, 0.8, 11, 2, '#3d424a', '#565c66');
+  wallL(ox + 0.1, oy + 0.15, 0.8, 0.7, 0.08, 0.46, 0, 8, '#4a5058'); wallL(ox + 0.1, oy + 0.15, 0.8, 0.7, 0.54, 0.92, 0, 8, '#4a5058');
+  for (let i = 1; i < 4; i++) { wallL(ox + 0.1, oy + 0.15, 0.8, 0.7, 0.08, 0.46, i * 2, i * 2 + 0.5, '#5c636b'); wallL(ox + 0.1, oy + 0.15, 0.8, 0.7, 0.54, 0.92, i * 2, i * 2 + 0.5, '#5c636b'); }
+  wallL(ox + 0.1, oy + 0.15, 0.8, 0.7, 0.0, 1.0, 9, 10.2, '#e0b030');          // žlutý pruh
 }
 // Zastávky: barva střechy podle druhu (nakládka modrá, vykládka oranžová, osobní zelená).
 const ROOF = { load: '#3b6fb5', unload: '#d98a2b', pax: '#3f9a52' }, LABEL = { load: '#a8d4ff', unload: '#ffd9a0', pax: '#b6f0b0' };
 const stationOf = (ox, oy) => stationAtTile(ox, oy) || { kind: 'load', axis: 'x' };
-// Velká zastávka 2×2: uvnitř je silnice (kreslí se v podkladu). Na zadních okrajích, kudy do ní nevede silnice,
+// Zastávka u cesty (1×1): uvnitř je silnice (kreslí se v podkladu). Na zadních okrajích, kudy do ní nevede silnice,
 // stojí nástupiště s průhlednou střechou; vjezdy zůstanou volné.
 function drawStation(ox, oy) {
   const st = stationOf(ox, oy), roof = ROOF[st.kind] || ROOF.load;
   const open = (x, y) => inM(x, y) && (state.road[y][x] || state.bridge[y][x] || isRoadBld(state.bld[y][x]));
   const segs = [];   // úseky nástupiště: [x, y, w, d]
-  for (let i = 0; i < 2; i++) if (!open(ox + i, oy - 1)) segs.push([ox + i + 0.02, oy + 0.02, 0.96, 0.14]);   // vzadu vpravo
-  for (let j = 0; j < 2; j++) if (!open(ox - 1, oy + j)) segs.push([ox + 0.02, oy + j + 0.02, 0.14, 0.96]);   // vzadu vlevo
+  if (!open(ox, oy - 1)) segs.push([ox + 0.02, oy + 0.02, 0.96, 0.14]);   // vzadu vpravo
+  if (!open(ox - 1, oy)) segs.push([ox + 0.02, oy + 0.02, 0.14, 0.96]);   // vzadu vlevo
   segs.forEach(([x, y, w, d]) => {
     box(x, y, w, d, 0, 1.5, '#cfc8b0');
     const along = w > d;
@@ -445,8 +445,8 @@ function drawStation(ox, oy) {
     box(x, y, along ? w : 0.3, along ? 0.3 : d, 9.5, 1.4, shade(roof, 0.8), roof);
     ctx.globalAlpha = ga;
   });
-  box(ox + 1.88, oy + 1.88, 0.06, 0.06, 0, 12, '#555');                        // sloupek s cedulí
-  box(ox + 1.7, oy + 1.86, 0.3, 0.07, 10, 5, roof, shade(roof, 1.2));
+  box(ox + 0.88, oy + 0.88, 0.06, 0.06, 0, 12, '#555');                        // sloupek s cedulí
+  box(ox + 0.7, oy + 0.86, 0.3, 0.07, 10, 5, roof, shade(roof, 1.2));
 }
 // Průjezdná zastávka (1 pole na silnici): nástupiště po obou stranách silnice.
 // front = false: zadní nástupiště s přístřeškem (kreslí se před autem), true: přední nástupiště a cedule (po autě).
