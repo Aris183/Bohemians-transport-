@@ -1,6 +1,6 @@
 // Kreslení na canvas. Jen čte stav hry, nic nepočítá. Vše je kreslené kódem (žádné obrázky).
 // Kvůli rychlosti na telefonu se nepohyblivé věci kreslí jednou do mezipaměti (viz část "mezipaměť").
-import { N, TW, TH, T, B, SIZE, HSTEP, NEAR, isRoadBld, WAGON_CAP, WAGON_GAP } from './config.js';
+import { N, TW, TH, T, B, SIZE, HSTEP, NEAR, isRoadBld, WAGONS, WAGON_GAP } from './config.js';
 import { waitingTotal } from './passengers.js';
 import { state } from './state.js';
 import { cam } from './camera.js';
@@ -375,7 +375,7 @@ function trainCar(it) {
       ctx.globalAlpha = 1;
     }
   } else {
-    const cap = (k.wag || 0) * (k.cargo === 'pax' ? WAGON_CAP.pax : WAGON_CAP.freight), full = cap ? Math.min(1, (k.load || 0) / cap) : 0;
+    const cap = (k.wag || 0) * (WAGONS.find(w => w.cargo === k.cargo) || WAGONS[0]).cap, full = cap ? Math.min(1, (k.load || 0) / cap) : 0;
     if (k.cargo === 'pax') {   // osobní vagón: zelený s pruhem oken a světlou střechou
       part(0, L, 2.5, 3.2, '#3f7a5a');
       part(0.02, L - 0.04, 3.7, 1.8, '#9cc4de', '#3f7a5a', -0.004);

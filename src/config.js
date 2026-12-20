@@ -47,7 +47,7 @@ export const INFLATION = {   // rate = roční růst všech cen (vozidla, stavby
 };
 export const priceFactor = (day, level) => Math.pow(1 + (INFLATION[level] || INFLATION.mid).rate, Math.floor(day / 30) / 12);   // roste po měsících
 export const COST = scaled({ road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: 4000, bus: 4500, terra: 60, plant: 40,
-  railDepot: 1200, railStop: 200, railPax: 200, loco: 6500, wagon: 1600, wagonPax: 1900,   // vlak: lokomotiva, nákladní a osobní vagón; nádraží = cena za pole
+  railDepot: 1200, railStop: 200, railPax: 200,    // nádraží = cena za pole (lokomotivy a vagóny viz LOCOS a WAGONS)
   service: 100, holeRepair: 100, tunnel: 300, railTunnel: 450 });   // ceny staveb a vozidel (terra = 1 roh terénu; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
 export const DEMOLISH_COST = scaled({ road: 20, rail: 30, station: 120, depot: 240, forest: 60, tunnel: 100, railTunnel: 150 });   // ceny bourání (mosty viz BRIDGES)
 // Dřevo a prkna se platí za kus × FREIGHT_DIST(vzdálenost): krátká trasa vydělá málo, dlouhá víc (aby se nevyplatilo vozit přes cestu).
@@ -117,9 +117,21 @@ export const NEEDS = [
 // Autobus: veze cestující mezi dvěma osobními zastávkami (jezdí stejně rychle jako nákladní auto).
 export const LOAD_WAIT_DAYS = 12;   // nákladní vozidlo na nakládce čeká na plný náklad nejvýš tolik dní, pak odjede aspoň s tím, co má
 export const BUS_CAP = 30;   // míst k sezení
-// Vlak: parní lokomotiva (jede nejvýš TRAIN_SPEED), za ní až TRAIN_MAX_WAGONS vagónů jednoho druhu nákladu (dřevo, prkna, cestující).
-// Do kopce zpomalí tím víc, čím víc vagónů táhne. Vlaky se v první verzi nesrážejí (projedou sebou).
-export const TRAIN_SPEED = 0.1, TRAIN_MAX_WAGONS = 6, TRAIN_UPHILL_PER_WAGON = 0.06, WAGON_CAP = { freight: 20, pax: 30 }, WAGON_GAP = 0.8;   // GAP = rozestup vagónů (pole)
+// Vlak: lokomotiva (LOCOS) a za ní vagóny jednoho druhu nákladu (WAGONS). Počet vagónů omezí tažná síla lokomotivy (power).
+// Do kopce zpomalí tím víc, čím větší část tažné síly využívá (plný vlak o TRAIN_UPHILL_FULL). Vlaky se v první verzi nesrážejí (projedou sebou).
+export const TRAIN_UPHILL_FULL = 0.36, WAGON_CAP = { freight: 20, pax: 30 }, WAGON_GAP = 0.8;   // GAP = rozestup vagónů (pole)
+// Lokomotivy (year = od kdy se dají koupit, speed = pole za krok, power = kolik vagónů utáhne, run = násobek provozních nákladů). Další přibývají s dobou.
+export const LOCOS = [
+  { id: 1, name: 'Parní „Malá“',    year: 1900, speed: 0.10, power: 3, cost: 6500,  run: 1 },
+  { id: 2, name: 'Parní „Střední“', year: 1905, speed: 0.125, power: 5, cost: 11500, run: 1.4 },
+  { id: 3, name: 'Parní „Silná“',   year: 1915, speed: 0.15, power: 8, cost: 19000, run: 2 },
+].map(l => { const c = l.cost; return Object.defineProperty(l, 'cost', { get: () => priceOf(c), enumerable: true }); });
+// Vagóny: druh nákladu (cargo), kapacita a cena. Jeden vlak veze jen jeden druh nákladu.
+export const WAGONS = [
+  { id: 'wood',   name: 'Vagón na dřevo',  cargo: 'wood',   cap: 20, cost: 1600, icon: '🪵' },
+  { id: 'planks', name: 'Vagón na prkna',  cargo: 'planks', cap: 20, cost: 1600, icon: '📦' },
+  { id: 'pax',    name: 'Osobní vagón',    cargo: 'pax',    cap: 30, cost: 1900, icon: '🧍' },
+].map(w => { const c = w.cost; return Object.defineProperty(w, 'cost', { get: () => priceOf(c), enumerable: true }); });
 export const TRAIN_RUN = { base: 2, perWagon: 0.5, tileWagon: 0.15 };   // pevný provoz vlaku = provoz auta × (base + perWagon × vagóny); za ujeté pole × (1 + tileWagon × vagóny)
 // Jízdné za 1 cestujícího = (RATE.paxBase + RATE.paxTile × vzdálenost v polích) × rychlost.
 // Rychlost: dojede-li autobus včas (do PAX_ONTIME_DAYS + vzdálenost / PAX_ONTIME_SPEED dní od nástupu), dostane plnou cenu;

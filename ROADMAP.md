@@ -113,6 +113,7 @@ Seřazeno od nejdůležitějších.
 ---
 
 - **Nádraží s volitelnou délkou** (hotovo): táhne se po rovné koleji (aspoň 2 pole, 200 Kč za pole), počet vagónů vlaku omezí kratší nádraží na trase (délka − 1), vlak dojede až na konec nástupiště; uložení VERSION 20. Zbývá: větší nádraží s více kolejemi.
+- **Nákup vlaku jako v OpenTTD** (hotovo): okno Nový vlak v železničním depu se seznamem lokomotiv (3, s roky uvedení 1900/1905/1915, rychlost, tažná síla, cena) a druhů vagónů (dřevo, prkna, osobní); počet vagónů omezí tažná síla a nádraží; tabulky `LOCOS`/`WAGONS` v config.js se rozšíří s dalšími továrnami; uložení VERSION 22. Zbývá: změna sestavy hotového vlaku v depu, smíšený náklad, další lokomotivy s obdobími.
 - **Zastávky u cesty a depa 1×1** (hotovo): všechna depa a zastávky aut mají 1×1, zastávka vedle cesty (auto zajede a otočí se) i průjezdná; uložení VERSION 21 (starší uložené hry se nenačtou, depa měla 2×2).
 
 ## 3. Plány (zatím neimplementovat bez schválení)

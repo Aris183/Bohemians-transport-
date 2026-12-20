@@ -13,6 +13,10 @@ body.fps #fps{display:inline}
 .orow{display:flex;align-items:center;gap:6px;width:100%}
 .shop{display:flex;flex-wrap:wrap;gap:6px;width:100%}
 .shop button{flex:1 1 0;line-height:1.25;padding:5px 4px}
+/* okno Nový vlak: řádky seznamu lokomotiv a vagónů */
+.tshop{display:flex;flex-direction:column;gap:5px;width:100%}
+.tshop button{flex:none;text-align:left;padding:4px 8px;font-size:12px;line-height:1.25}
+.tshop .orow button{padding:3px 14px}
 .shop button small{color:inherit;opacity:.85}
 #bp .small{gap:4px}
 #bp .small button{padding:3px 10px;font-size:12px}
