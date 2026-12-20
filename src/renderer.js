@@ -155,8 +155,8 @@ function roadLink(x, y, dx) {
 }
 function roadLayer(x, y) {
   const arms = DIRS.filter(([dx, dy]) => roadLink(x + dx, y + dy, dx));
-  band(x, y, arms, 0.3, '#5f5c52');     // krajnice
-  band(x, y, arms, 0.22, '#8d897a');    // vozovka
+  band(x, y, arms, 0.36, '#5f5c52');     // krajnice
+  band(x, y, arms, 0.3, '#8d897a');    // vozovka
   ctx.setLineDash([3, 3]);
   arms.forEach(([dx, dy]) => line(P(x + 0.5, y + 0.5), P(x + 0.5 + dx * 0.5, y + 0.5 + dy * 0.5), '#e6dfae', 0.9));
   ctx.setLineDash([]);
@@ -198,38 +198,38 @@ function bridgeLayer(x, y) {
     ctx.beginPath(); TS.forEach((t, j) => { const q = at(t, s, w, hd(t) + up); if (j) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
     ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke();
   };
-  poly([at(-EXT, -1, 0.32, -4), at(1 + EXT, -1, 0.32, -4), at(1 + EXT, 1, 0.32, -4), at(-EXT, 1, 0.32, -4)], 'rgba(0,0,0,.2)');   // stín na vodě
+  poly([at(-EXT, -1, 0.38, -4), at(1 + EXT, -1, 0.38, -4), at(1 + EXT, 1, 0.38, -4), at(-EXT, 1, 0.38, -4)], 'rgba(0,0,0,.2)');   // stín na vodě
   const high = hd(0.5) > H * 0.6;   // pilíře jen tam, kde je most nahoře (ne na rampě)
   let side;
   if (type === 2) {         // ocelový: betonový pilíř a příhradové nosníky po stranách
     if (high) line(at(0.5, 0, 0, hd(0.5)), at(0.5, 0, 0, -4), '#8f8a80', 4);
     side = s => {
       const c = '#3f6f9a';
-      path(s, 0.3, 8, c, 1.3);
-      [0, 0.5, 1].forEach(t => line(at(t, s, 0.3, hd(t)), at(t, s, 0.3, hd(t) + 8), c, 1));
-      line(at(0, s, 0.3, hd(0)), at(0.5, s, 0.3, hd(0.5) + 8), c, 0.9); line(at(0.5, s, 0.3, hd(0.5) + 8), at(1, s, 0.3, hd(1)), c, 0.9);
+      path(s, 0.36, 8, c, 1.3);
+      [0, 0.5, 1].forEach(t => line(at(t, s, 0.36, hd(t)), at(t, s, 0.36, hd(t) + 8), c, 1));
+      line(at(0, s, 0.36, hd(0)), at(0.5, s, 0.36, hd(0.5) + 8), c, 0.9); line(at(0.5, s, 0.36, hd(0.5) + 8), at(1, s, 0.36, hd(1)), c, 0.9);
     };
   } else if (type === 3) {  // lanový: pylony na koncích, lana prověšená přes celý most
     const top = H + 27, cable = u => H + 5 + (top - H - 5) * Math.pow(2 * u / r.len - 1, 2);
     side = s => {
-      if (r.i === 0) line(at(0.15, s, 0.3, -4), at(0.15, s, 0.3, top), '#e2ddd0', 2.4);
-      if (r.i === r.len - 1) line(at(0.85, s, 0.3, -4), at(0.85, s, 0.3, top), '#e2ddd0', 2.4);
+      if (r.i === 0) line(at(0.15, s, 0.36, -4), at(0.15, s, 0.36, top), '#e2ddd0', 2.4);
+      if (r.i === r.len - 1) line(at(0.85, s, 0.36, -4), at(0.85, s, 0.36, top), '#e2ddd0', 2.4);
       ctx.beginPath();
-      [0, 0.25, 0.5, 0.75, 1].forEach((t, j) => { const q = at(t, s, 0.3, cable(r.i + t)); if (j) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+      [0, 0.25, 0.5, 0.75, 1].forEach((t, j) => { const q = at(t, s, 0.36, cable(r.i + t)); if (j) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
       ctx.strokeStyle = '#f0f0ec'; ctx.lineWidth = 1; ctx.stroke();
-      if (high) line(at(0.5, s, 0.3, hd(0.5)), at(0.5, s, 0.3, cable(r.i + 0.5)), 'rgba(235,235,230,.85)', 0.6);
+      if (high) line(at(0.5, s, 0.36, hd(0.5)), at(0.5, s, 0.36, cable(r.i + 0.5)), 'rgba(235,235,230,.85)', 0.6);
     };
   } else {                  // dřevěný: kůly do vody a nízké zábradlí
-    [-1, 1].forEach(s => line(at(0.5, s, 0.24, hd(0.5)), at(0.5, s, 0.24, -4), '#4a3220', 1.6));
+    [-1, 1].forEach(s => line(at(0.5, s, 0.3, hd(0.5)), at(0.5, s, 0.3, -4), '#4a3220', 1.6));
     side = s => {
-      path(s, 0.28, 3, '#6d4a2a', 0.8);
-      [0, 0.5].forEach(t => line(at(t, s, 0.28, hd(t)), at(t, s, 0.28, hd(t) + 3), '#6d4a2a', 0.8));
+      path(s, 0.34, 3, '#6d4a2a', 0.8);
+      [0, 0.5].forEach(t => line(at(t, s, 0.34, hd(t)), at(t, s, 0.34, hd(t) + 3), '#6d4a2a', 0.8));
     };
   }
   side(-1);                                                                     // zadní strana je za mostovkou
   const deckCol = [null, ['#5c4125', '#a67c4a'], ['#4f565e', '#8a929a'], ['#6f6f6a', '#c9c6bc']][type] || ['#5c4125', '#a67c4a'];
-  deck(0.3, 0, deckCol[0]); deck(0.23, 0.01, deckCol[1]);
-  if (type === 1) for (let t = 0.1; t < 1; t += 0.2) line(at(t, -1, 0.23, hd(t)), at(t, 1, 0.23, hd(t)), 'rgba(80,55,30,.55)', 0.8);   // prkna
+  deck(0.36, 0, deckCol[0]); deck(0.3, 0.01, deckCol[1]);
+  if (type === 1) for (let t = 0.1; t < 1; t += 0.2) line(at(t, -1, 0.3, hd(t)), at(t, 1, 0.3, hd(t)), 'rgba(80,55,30,.55)', 0.8);   // prkna
   else { ctx.setLineDash([3, 3]); path(0, 0, 0, '#e6dfae', 0.9); ctx.setLineDash([]); }
   side(1);                                                                      // přední strana přes mostovku
 }
@@ -296,21 +296,37 @@ function drawBuilding(code, ox, oy) {
 }
 
 // ---------- nákladní auto ----------
+// Auto jede v pravém pruhu: posun od středu silnice doprava od směru jízdy (LANE polí).
+// Směr k.face: 0 = +x, 1 = +y, 2 = −x, 3 = −y. Vpravo od směru (dx, dy) je na mapě (−dy, dx).
+const LANE = 0.15, FACE = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 function truck(k) {
-  const f = k.face || 0, alongX = f % 2 === 0, sg = (f === 0 || f === 1) ? 1 : -1, L = 0.85, W = 0.42, CL = 0.3;
-  const cx = k.x + 0.5, cy = k.y + 0.5, sp = P(cx, cy), lift = truckLift(cx, cy);
-  ellipse(sp[0], sp[1] + 1, 12, 5, 'rgba(0,0,0,.25)');
+  const f = k.face || 0, alongX = f % 2 === 0, sg = (f === 0 || f === 1) ? 1 : -1, L = 0.62, W = 0.24, CL = 0.2;
+  const [fx, fy] = FACE[f];
+  const cx = k.x + 0.5 - fy * LANE, cy = k.y + 0.5 + fx * LANE, sp = P(cx, cy), lift = truckLift(k.x + 0.5, k.y + 0.5);
+  ellipse(sp[0], sp[1] + 1, 8, 3.5, 'rgba(0,0,0,.25)');
   ctx.save(); ctx.translate(0, -lift);   // na mostě jede auto po mostovce (i po rampě)
   const x0 = alongX ? cx - L / 2 : cx - W / 2, y0 = alongX ? cy - W / 2 : cy - L / 2, w = alongX ? L : W, d = alongX ? W : L;
-  const cabAt = sg > 0 ? L - CL : 0, bedAt = sg > 0 ? 0 : CL;
-  const part = (at, len, z0, h, col, top) => alongX ? box(x0 + at, y0, len, d, z0, h, col, top) : box(x0, y0 + at, w, len, z0, h, col, top);
-  if (sg < 0) part(cabAt, CL, 2, 9, '#c0392b');                               // kabina vzadu (když jede od diváka)
-  part(0, L, 0, 2.5, '#2a2a2a');                                              // podvozek s koly
-  part(bedAt, L - CL, 2, 4, '#7b8088');                                       // ložná plocha
-  if (k.load > 0) { part(bedAt + 0.03, L - CL - 0.06, 6, 3.5, '#8b5a2b', '#a47443'); }
-  if (sg > 0) part(cabAt, CL, 2, 9, '#c0392b');
+  const cabAt = sg > 0 ? L - CL : 0, bedAt = sg > 0 ? 0 : CL + 0.02;
+  // část auta: at = začátek podél auta, len = délka, inset = o kolik je užší z každé strany (záporné = širší)
+  const part = (at, len, z0, h, col, top, inset = 0) => alongX
+    ? box(x0 + at, y0 + inset, len, d - 2 * inset, z0, h, col, top)
+    : box(x0 + inset, y0 + at, w - 2 * inset, len, z0, h, col, top);
+  const cab = () => {
+    part(cabAt, CL, 1.5, 3, '#c0392b');                                         // spodek kabiny
+    part(cabAt + 0.015, CL - 0.03, 4.5, 2.2, '#9cc4de', '#c0392b', -0.005);     // okna dokola
+    part(cabAt, CL, 6.7, 0.8, '#a83224', '#d04a3a');                            // střecha kabiny
+    const nose = sg > 0 ? cabAt + CL - 0.01 : cabAt - 0.005;                    // světla vpředu
+    if (sg > 0) [0.03, W - 0.07].forEach(o => alongX ? box(x0 + nose, y0 + o, 0.015, 0.04, 2, 1.2, '#ffe9a0') : box(x0 + o, y0 + nose, 0.04, 0.015, 2, 1.2, '#ffe9a0'));
+  };
+  [0.1, L - 0.12].forEach(t => part(t, 0.1, 0, 1.6, '#151515', '#151515', -0.01));   // kola (vyčnívají do stran)
+  if (sg < 0) cab();                                                          // kabina vzadu (když jede od diváka)
+  part(0, L, 1, 1, '#2a2a2a');                                                // podvozek
+  part(bedAt, L - CL - 0.02, 2, 1, '#6a6f76');                                // ložná plocha
+  if (k.load > 0) part(bedAt + 0.03, L - CL - 0.08, 3, 2 + 2.5 * Math.min(1, k.load / 20), '#8b5a2b', '#a47443', 0.02);   // dřevo (výška podle nákladu)
+  else { part(bedAt, L - CL - 0.02, 3, 1.5, '#7b8088', null, 0); part(bedAt + 0.02, L - CL - 0.06, 3, 1.6, '#4c5056', '#4c5056', 0.02); }   // prázdná korba
+  if (sg > 0) cab();
   ctx.restore();
-  if (state.truckSel === k) { ctx.beginPath(); ctx.ellipse(sp[0], sp[1] - 3 - lift, 17, 9, 0, 0, 6.2832); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 1.5; ctx.stroke(); }
+  if (state.truckSel === k) { ctx.beginPath(); ctx.ellipse(sp[0], sp[1] - 3 - lift, 12, 6.5, 0, 0, 6.2832); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 1.5; ctx.stroke(); }
 }
 
 // ---------- mezipaměť (cache): co se nehýbe, nakreslí se jednou ----------

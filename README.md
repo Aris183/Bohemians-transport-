@@ -73,7 +73,7 @@ Hlavní lišta má dvě tlačítka: **🛣️ Cesty** a **🚜 Buldozer**. Cesty
 | 🔩 Ocelový | 120 Kč | 8 polí | |
 | 🌉 Lanový | 250 Kč | bez omezení | |
 
-Na most se najíždí plynule po rampě. Auto smí na most jen ve směru mostu (ne z boku).
+Silnice má dva pruhy, auta jezdí vpravo. Na most se najíždí plynule po rampě. Auto smí na most jen ve směru mostu (ne z boku).
 
 ### Panely
 Vlevo nahoře je vždy otevřený jen jeden panel (budova, auto, banka, nebo výběr mostu). Otevření jednoho ostatní zavře.
@@ -160,6 +160,7 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 | **Auta (kapacita, rychlost, cena, prodej)** | `config.js` → `TRUCK_CAP`, `TRUCK_SPEED`, `COST.truck`, `TRUCK_SELL`; chování v `trucks.js` |
 | **Jak daleko smí stát zastávka od podniku** | `config.js` → `NEAR` |
 | **Rychlosti času** | `config.js` → `SPEEDS`; popisky tlačítka v `interface.js` → `SPEED_LABELS` |
+| **Velikost auta a pruh** | `renderer.js` → `truck()` (`L`, `W` = délka a šířka v polích), `LANE` (posun do pravého pruhu); šířka silnice v `roadLayer()` |
 | **Grafika terénu, budov a aut** | `renderer.js`: barvy nahoře (`GRASS`, `FOREST`, `DIRT`), `groundTile()` (terén), `roadLayer()` (silnice), `bridgeLayer()` (mosty), `drawLumber()`, `drawSawmill()`, `drawDepot()`, `drawStation()`, `truck()` |
 | **Úrovně kvality grafiky** | `renderer.js` → `QUALITY` |
 | **Mezipaměť kreslení (výkon, paměť)** | `renderer.js`, část „mezipaměť“: `RW`, `RH` (velikost obdélníku), `S_MAX` (od jakého přiblížení se kreslí přímo), `MAX_PIXELS` (kolik paměti smí zabrat), `REBUILD_MS` |

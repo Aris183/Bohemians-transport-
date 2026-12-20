@@ -44,7 +44,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - Rozložení na šířku s výzvou k otočení telefonu. Pokus o celou obrazovku a zamčení orientace (Android).
 
 ### Grafika
-- Izometrický pohled kreslený kódem: terén s okraji a břehy, animovaná voda, stromy (ubývají s těžbou), silnice kreslené bez mezer (spoje bez trojúhelníčků trávy), tři druhy mostů (dřevěný, ocelový příhradový, lanový) s plynulými nájezdy, auta jedou po mostovce, budovy s hromadami dřeva a prken, kouř z komína pily, auta s nákladem.
+- Izometrický pohled kreslený kódem: terén s okraji a břehy, animovaná voda, stromy (ubývají s těžbou), silnice kreslené bez mezer (spoje bez trojúhelníčků trávy), tři druhy mostů (dřevěný, ocelový příhradový, lanový) s plynulými nájezdy, auta jedou po mostovce. Silnice má dva pruhy a auto (s okny, světly, koly a korbou, náklad roste s množstvím) jede v pravém pruhu, budovy s hromadami dřeva a prken, kouř z komína pily, auta s nákladem.
 - Popisky: sklad dřeva u lesní těžby, prkna u pily, čísla zastávek (Z1, Z2…), plovoucí částky (+/− Kč).
 - Tři úrovně kvality. Při oddálení se kreslí jednodušeji. Na pomalém zařízení se snímky přeskakují.
 
@@ -77,9 +77,10 @@ Seřazeno od nejdůležitějších.
 4. **Panel výběru mostu může zakrýt most** na malé obrazovce. Mapou lze pod ním posunout dvěma prsty.
 5. **Voda vedle lesa a pod mosty se nevlní** (od zrychlení kreslení). Záměrné zjednodušení, na pohled drobnost.
 6. **Při oddálení nebo přiblížení** se mapa může na pár snímků ukázat lehce rozmazaně nebo ve zjednodušené podobě, než se mezipaměť dokreslí. Záměr, aby se hra při zoomu nezasekla.
-7. **Auta jezdí skrz sebe.** Nemají kolize ani fronty na zastávce. U prototypu je to záměr, jen zatím chybí.
-8. **Uložená hra nepamatuje kameru.** Po nahrání se mapa vycentruje.
-9. **Zbytky v repozitáři:** `src/Ttt.txt` (prázdný soubor) a tři kopie starého prototypu `hra-prototyp.html`, `hra-prototyp (1).html`, `hra-prototyp (2).html`. Hra je nepoužívá. Doporučuji je smazat (zatím se nemazaly).
+7. **Auto v zatáčce přeskočí do nového pruhu.** Pruh se mění najednou ve středu pole, ne obloukem. Na pohled drobnost.
+8. **Auta jezdí skrz sebe.** Nemají kolize ani fronty na zastávce. U prototypu je to záměr, jen zatím chybí.
+9. **Uložená hra nepamatuje kameru.** Po nahrání se mapa vycentruje.
+10. **Zbytky v repozitáři:** `src/Ttt.txt` (prázdný soubor) a tři kopie starého prototypu `hra-prototyp.html`, `hra-prototyp (1).html`, `hra-prototyp (2).html`. Hra je nepoužívá. Doporučuji je smazat (zatím se nemazaly).
 
 ---
 
@@ -87,7 +88,14 @@ Seřazeno od nejdůležitějších.
 
 Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
 
-### Kopce a úprava krajiny (další na řadě, čeká na schválení návrhu)
+### Schválené pořadí dalších kroků (každý jako samostatný pull request)
+1. ~~Menší auto v pravém pruhu, širší silnice, víc detailů na autě~~ (hotovo).
+2. **Nákladní a osobní zastávka** 2×2 se silnicí uvnitř, auto jí projede. Osobní zatím pro budoucí město.
+3. **Údaje o autě:** rychlost, stáří, stav; omezená životnost; provozní náklady (10 Kč měsíčně + 1 Kč za ujeté pole), údržba silnic (1 Kč za 10 polí měsíčně). Výši nákladů půjde měnit v **Nastavení** (nízké / střední / vysoké, výchozí střední).
+4. **Stav auta, poruchy a servis v depu; výmoly** na starých silnicích, které poškozují auta a opravují se klepnutím (Opravit za peníze).
+5. Kopce a úprava krajiny (viz níže).
+
+### Kopce a úprava krajiny (až po krocích 1–4)
 - Výšková mapa: každý roh pole má výšku, pole mohou být svahy. Generátor vytvoří kopce.
 - Nástroj na úpravu krajiny jako v OpenTTD: zvednout a snížit terén, srovnat plochu.
 - Silnice po svazích, mosty a budovy jen na vhodném terénu, auta do kopce pomaleji.
