@@ -1,5 +1,5 @@
 // Nákladní auto: nákup, trasa (odkud/kam) a chování. Auto má vlastní stav (poloha, náklad, trasa, úkol).
-import { B, SIZE, COST, TRUCK_CAP, TRUCK_SPEED, WOOD_PRICE, NEAR, TRUCK_SELL, bridgeType } from './config.js';
+import { B, SIZE, COST, TRUCK_CAP, TRUCK_SPEED, WOOD_PRICE, NEAR, TRUCK_SELL, TRUCK_KMH, TRUCK_LIFE, bridgeType } from './config.js';
 import { state } from './state.js';
 import { bfs } from './pathfinding.js';
 import { spend } from './buildings.js';
@@ -18,7 +18,8 @@ export function buyTruck(d) {
   if (state.money < COST.truck) return 'Auto stojí ' + COST.truck + ' Kč, nemáš dost peněz.';
   spend(COST.truck, d.x, d.y);
   const k = { id: state.nextTruckId++, x: d.x, y: d.y, path: [], task: 'toLoad', load: 0, wait: 0, from: null, to: null, face: 0,
-    out: false, returning: false, home: { x: d.x, y: d.y } };
+    out: false, returning: false, home: { x: d.x, y: d.y },
+    built: state.day, v: 0, odo: 0, driven: 0, earned: 0, costs: 0 };   // den nákupu, rychlost, ujeto celkem / tento měsíc, výdělek a náklady celkem
   resolveOrders(k); state.trucks.push(k);
   return 'Auto <b>' + k.id + '</b> koupeno a stojí v depu. Nastav mu trasu a pošli ho na cestu zelenou vlaječkou.';
 }
@@ -65,6 +66,16 @@ export function truckStatus(k) {
   return k.task === 'toLoad' ? 'jede pro dřevo' : 'veze dřevo (' + k.load + ' ks)';
 }
 
+// Údaje o autě pro panel: stáří v letech, rychlost v km/h, dosloužilé.
+export const truckAge = k => Math.floor((state.day - (k.built || 0)) / 360);
+export const truckKmh = k => Math.round((k.v || 0) / TRUCK_SPEED * TRUCK_KMH);
+export const isOld = k => truckAge(k) >= TRUCK_LIFE;
+// Jednou za rok: auto, kterému právě skončila životnost, ohlásí.
+export function checkTruckAges() {
+  const old = state.trucks.filter(k => truckAge(k) === TRUCK_LIFE);
+  if (old.length) state.notice = 'Dosloužilá auta (' + TRUCK_LIFE + ' let): <b>' + old.map(k => 'Auto ' + k.id).join(', ') + '</b>. Brzy se začnou častěji porouchávat, zvaž jejich výměnu.';
+}
+
 // Je podnik m (druh budovy code) dost blízko zastávky st?
 const isNearOf = (m, code, st) => rectDist(st.x, st.y, st.size || 2, m.x, m.y, SIZE[code]) <= NEAR;
 
@@ -81,7 +92,7 @@ function loadAt(k, st) {
 function unload(k, st) {
   const gain = k.load * WOOD_PRICE;
   if (gain) state.pops.push({ x: k.x, y: k.y, t: 0, text: '+' + gain + ' Kč' });
-  state.money += gain;
+  state.money += gain; k.earned = (k.earned || 0) + gain;
   const saw = state.sawmills.find(s => isNearOf(s, B.SAWMILL, st));
   if (saw) { saw.n += k.load; saw.wood += k.load; }
   k.load = 0; k.task = 'toLoad'; state.hudDirty = true;
@@ -94,10 +105,12 @@ export function stepTruck(k) {
     const g = k.path[0], dx = g.x - k.x, dy = g.y - k.y, d = Math.hypot(dx, dy);
     k.face = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);   // směr jízdy pro kreslení
     const br = state.bridge[Math.round(k.y)][Math.round(k.x)], sp = TRUCK_SPEED * (br ? bridgeType(br).speed : 1);   // na dřevěném mostě pomaleji
-    if (d <= sp) { k.x = g.x; k.y = g.y; k.path.shift(); }
+    if (d <= sp) { k.x = g.x; k.y = g.y; k.path.shift(); k.odo = (k.odo || 0) + 1; k.driven = (k.driven || 0) + 1; }   // ujeté pole (platí se v provozu)
     else { k.x += dx / d * sp; k.y += dy / d * sp; }
+    k.v = sp;
     return;
   }
+  k.v = 0;   // auto stojí (nakládá, čeká, nebo nemá cestu)
   if (k.wait > 0) { k.wait--; return; }
   if (k.returning) {   // cesta zpět do depa
     const rx = Math.round(k.x), ry = Math.round(k.y), o = state.org[ry][rx], h = k.home;

@@ -46,4 +46,14 @@ export const IND_MIN_DIST = 12;   // nejmenší vzdálenost pily od její lesní
 export const IND_MAX_DIST = 30;   // největší vzdálenost
 export const IND_SPACING = 8;     // nejmenší odstup mezi různými podniky
 
-export const TRUCK_SELL = 75;      // za prodané auto (z depa) se vrátí polovina ceny
+export const TRUCK_SELL = 75;      // za prodané auto (z depa) se vrátí pevná částka (dnes polovina ceny)
+export const TRUCK_KMH = 40;       // nejvyšší rychlost nákladního auta (km/h), jen pro panel auta
+export const TRUCK_LIFE = 15;      // životnost auta v letech; starší auto je dosloužilé (poruchy přijdou v dalším kroku)
+
+// Provozní náklady (strhávají se jednou za měsíc). Výši volí hráč v Nastavení.
+// truck = Kč měsíčně za každé auto, perTile = Kč za každé ujeté pole, road = Kč měsíčně za 10 polí silnice
+export const RUNNING = {
+  low:    { name: 'nízké',   truck: 5,  perTile: 0, road: 0 },
+  medium: { name: 'střední', truck: 10, perTile: 1, road: 1 },
+  high:   { name: 'vysoké',  truck: 25, perTile: 2, road: 2 },
+};

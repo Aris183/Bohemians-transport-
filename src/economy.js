@@ -1,6 +1,15 @@
 // Peníze: půjčky a úroky.
-import { LOAN_STEP, LOAN_MAX, INTEREST, BANKRUPT_MONTHS } from './config.js';
+import { LOAN_STEP, LOAN_MAX, INTEREST, BANKRUPT_MONTHS, RUNNING } from './config.js';
 import { state } from './state.js';
+import { settings } from './settings.js';
+
+// Aktuální výše provozních nákladů podle Nastavení.
+export const running = () => RUNNING[settings.costs] || RUNNING.medium;
+// Kolik polí silnice má hráč (do údržby se počítá i most).
+export const roadTiles = () => { let n = 0; state.road.forEach(r => r.forEach(v => { n += v ? 1 : 0; })); state.bridge.forEach(r => r.forEach(v => { n += v ? 1 : 0; })); return n; };
+// Měsíční náklad jednoho auta: pevná částka + ujetá pole za tento měsíc.
+export const truckMonthCost = k => running().truck + (k.driven || 0) * running().perTile;
+export const roadMonthCost = () => Math.round(roadTiles() / 10 * running().road);
 
 // Vrací zprávu při neúspěchu, jinak null.
 export function borrow() {
@@ -20,6 +29,15 @@ export const monthlyInterest = () => Math.round(state.loan * INTEREST);
 // Volá se jednou za měsíc. Úrok se strhne vždy, i když firma nemá peníze (může jít do mínusu).
 export function chargeInterest() {
   if (state.loan) { state.money -= monthlyInterest(); state.hudDirty = true; }
+}
+// Volá se jednou za měsíc: provoz aut (pevná částka + ujetá pole) a údržba silnic. Strhne se i do mínusu (jako úrok).
+export function chargeRunningCosts() {
+  let trucks = 0;
+  state.trucks.forEach(k => { const c = truckMonthCost(k); trucks += c; k.costs = (k.costs || 0) + c; k.driven = 0; });
+  const roads = roadMonthCost();
+  state.money -= trucks + roads;
+  state.lastCosts = { trucks, roads, interest: monthlyInterest() };
+  state.hudDirty = true;
 }
 
 const months = n => n + (n === 1 ? ' měsíc' : n < 5 ? ' měsíce' : ' měsíců');
