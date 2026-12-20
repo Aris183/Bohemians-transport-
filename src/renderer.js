@@ -5,6 +5,7 @@ import { state } from './state.js';
 import { cam } from './camera.js';
 import { hash } from './generation.js';
 import { canPlace } from './buildings.js';
+import { bridgeAxis } from './world.js';
 import { settings } from './settings.js';
 
 const HW = TW / 2, HH = TH / 2;
@@ -130,25 +131,107 @@ function groundTile(x, y, sx, sy, lod, baked) {
   NB.forEach(([dx, dy], k) => { if (isWater(x + dx, y + dy) && (!baked || !animWater(x + dx, y + dy))) { const e = edge(sx, sy, k); line(e[0], e[1], '#d6c68f', 2.4); } });
 }
 
-// Cesta a most: ramena od středu pole ke spojeným sousedům.
-const ARMS = [[1, 0, 0.5, 1.5], [-1, 0, -0.5, 0.5], [0, 1, -0.5, 1.5], [0, -1, 0.5, 0.5]];
-function roadLayer(x, y, sx, sy, bridge) {
-  const cx = sx, cy = sy + HH, ends = [];
-  ARMS.forEach(([dx, dy, a, b]) => {
-    const nx = x + dx, ny = y + dy; if (!inM(nx, ny)) return;
-    const pass = state.road[ny][nx] || state.bridge[ny][nx] || (state.bld[ny][nx] >= B.DEPOT && state.bld[ny][nx] <= B.UNLOAD);
-    if (pass || (bridge && state.map[ny][nx] !== T.WATER)) ends.push([sx + a * HW, sy + b * HH]);
-  });
-  const lift = bridge ? 2 : 0;
-  if (bridge) { ellipse(cx, cy + 3, 7, 3.5, 'rgba(0,0,0,.22)'); ends.forEach(e => line([cx, cy + 3], [e[0], e[1] + 3], 'rgba(0,0,0,.2)', 7)); }
-  const c0 = [cx, cy - lift];
-  ends.forEach(e => line(c0, [e[0], e[1] - lift], bridge ? '#5c4125' : '#5f5c52', bridge ? 9 : 8));
-  circle(c0[0], c0[1], bridge ? 4.4 : 4, bridge ? '#5c4125' : '#5f5c52');
-  ends.forEach(e => line(c0, [e[0], e[1] - lift], bridge ? '#a67c4a' : '#8d897a', bridge ? 6.6 : 6));
-  circle(c0[0], c0[1], bridge ? 3.2 : 3, bridge ? '#a67c4a' : '#8d897a');
-  ctx.setLineDash(bridge ? [1.2, 2.6] : [3, 3]);
-  ends.forEach(e => line(c0, [e[0], e[1] - lift], bridge ? 'rgba(80,55,30,.55)' : '#e6dfae', bridge ? 6.4 : 0.9));
+// ---------- silnice a mosty ----------
+// Kreslí se v souřadnicích mapy (pole 1 × 1): okraje vedou podél os mapy a konce přesně po hraně pole,
+// takže na sebe kusy silnice navazují bez mezer (dřív na spojích vykukovaly trojúhelníčky trávy).
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const EXT = 0.04;   // kus silnice o kousek přesahuje hranu pole, aby mezi poli nebyl vidět šev
+const lifted = (pts, lift) => pts.map(([a, b]) => { const p = P(a, b); return [p[0], p[1] - lift]; });
+// Obdélník od středu pole (x, y) k jeho hraně ve směru (dx, dy); w = poloviční šířka (v polích).
+function armPts(x, y, dx, dy, w) {
+  const cx = x + 0.5, cy = y + 0.5, ex = cx + dx * (0.5 + EXT), ey = cy + dy * (0.5 + EXT), px = -dy * w, py = dx * w;
+  return [[cx + px - dx * w, cy + py - dy * w], [ex + px, ey + py], [ex - px, ey - py], [cx - px - dx * w, cy - py - dy * w]];
+}
+function band(x, y, arms, w, col) {
+  const cx = x + 0.5, cy = y + 0.5;
+  poly(lifted([[cx - w, cy - w], [cx + w, cy - w], [cx + w, cy + w], [cx - w, cy + w]], 0), col);
+  arms.forEach(([dx, dy]) => poly(lifted(armPts(x, y, dx, dy, w), 0), col));
+}
+// Napojí se silnice na sousední pole? (silnice, zastávka, depo, nebo most, který vede tímto směrem)
+function roadLink(x, y, dx) {
+  if (!inM(x, y)) return false;
+  const b = state.bld[y][x];
+  return state.road[y][x] || (b >= B.DEPOT && b <= B.UNLOAD) || (state.bridge[y][x] && bridgeAxis(x, y) === (dx ? 'x' : 'y'));
+}
+function roadLayer(x, y) {
+  const arms = DIRS.filter(([dx, dy]) => roadLink(x + dx, y + dy, dx));
+  band(x, y, arms, 0.3, '#5f5c52');     // krajnice
+  band(x, y, arms, 0.22, '#8d897a');    // vozovka
+  ctx.setLineDash([3, 3]);
+  arms.forEach(([dx, dy]) => line(P(x + 0.5, y + 0.5), P(x + 0.5 + dx * 0.5, y + 0.5 + dy * 0.5), '#e6dfae', 0.9));
   ctx.setLineDash([]);
+}
+
+// Kolik polí má most přes pole (x, y) a kolikáté pole to je od začátku (kvůli lanům a nájezdům).
+function bridgeRun(x, y, dx, dy) {
+  let i = 0, n = 1;
+  while (inM(x - dx * (i + 1), y - dy * (i + 1)) && state.bridge[y - dy * (i + 1)][x - dx * (i + 1)]) i++;
+  while (inM(x + dx * n, y + dy * n) && state.bridge[y + dy * n][x + dx * n]) n++;
+  return { i, len: i + n };
+}
+// Výška mostovky (px) ve vzdálenosti u polí od začátku mostu dlouhého len polí: na obou koncích začíná na zemi (0)
+// a plynule (bez schodu) stoupá po rampě dlouhé RAMP polí do plné výšky H.
+const RAMP = 0.8, DECK_H = [0, 5, 8, 8];
+function deckHeight(type, u, len) {
+  const H = DECK_H[type] || 5, r = Math.max(0, Math.min(1, Math.min(u, len - u) / RAMP));
+  return H * r * r * (3 - 2 * r);
+}
+// Výška mostu pod autem na místě (fx, fy) (střed auta); mimo most 0.
+function truckLift(fx, fy) {
+  const x = Math.round(fx - 0.5), y = Math.round(fy - 0.5);
+  if (!inM(x, y) || !state.bridge[y][x]) return 0;
+  const dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx, r = bridgeRun(x, y, dx, dy);
+  const u = r.i + (dx ? fx - x : fy - y);
+  return deckHeight(state.bridge[y][x], u, r.len);
+}
+// Most na poli (x, y): typ 1 dřevěný, 2 ocelový (příhradový), 3 lanový.
+function bridgeLayer(x, y) {
+  const type = state.bridge[y][x], dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx;
+  const r = bridgeRun(x, y, dx, dy), H = DECK_H[type] || 5;
+  const hd = t => deckHeight(type, r.i + Math.max(0, Math.min(1, t)), r.len);   // výška mostovky v místě t tohoto pole
+  // bod mostu: t = poloha podél mostu v poli (0 až 1), s = strana (-1 vzadu, 1 vpředu), w = vzdálenost od osy, h = výška (px)
+  const at = (t, s, w, h) => { const p = dx ? P(x + t, y + 0.5 + s * w) : P(x + 0.5 + s * w, y + t); return [p[0], p[1] - h]; };
+  const TS = [-EXT, 0.25, 0.5, 0.75, 1 + EXT];
+  // mostovka sleduje výšku (na rampách se svažuje), proto je složená z několika kousků
+  const deck = (w, up, col) => poly([...TS.map(t => at(t, -1, w, hd(t) + up)), ...TS.slice().reverse().map(t => at(t, 1, w, hd(t) + up))], col);
+  const path = (s, w, up, col, lw) => {   // čára podél mostu ve výšce mostovky + up
+    ctx.beginPath(); TS.forEach((t, j) => { const q = at(t, s, w, hd(t) + up); if (j) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke();
+  };
+  poly([at(-EXT, -1, 0.32, -4), at(1 + EXT, -1, 0.32, -4), at(1 + EXT, 1, 0.32, -4), at(-EXT, 1, 0.32, -4)], 'rgba(0,0,0,.2)');   // stín na vodě
+  const high = hd(0.5) > H * 0.6;   // pilíře jen tam, kde je most nahoře (ne na rampě)
+  let side;
+  if (type === 2) {         // ocelový: betonový pilíř a příhradové nosníky po stranách
+    if (high) line(at(0.5, 0, 0, hd(0.5)), at(0.5, 0, 0, -4), '#8f8a80', 4);
+    side = s => {
+      const c = '#3f6f9a';
+      path(s, 0.3, 8, c, 1.3);
+      [0, 0.5, 1].forEach(t => line(at(t, s, 0.3, hd(t)), at(t, s, 0.3, hd(t) + 8), c, 1));
+      line(at(0, s, 0.3, hd(0)), at(0.5, s, 0.3, hd(0.5) + 8), c, 0.9); line(at(0.5, s, 0.3, hd(0.5) + 8), at(1, s, 0.3, hd(1)), c, 0.9);
+    };
+  } else if (type === 3) {  // lanový: pylony na koncích, lana prověšená přes celý most
+    const top = H + 27, cable = u => H + 5 + (top - H - 5) * Math.pow(2 * u / r.len - 1, 2);
+    side = s => {
+      if (r.i === 0) line(at(0.15, s, 0.3, -4), at(0.15, s, 0.3, top), '#e2ddd0', 2.4);
+      if (r.i === r.len - 1) line(at(0.85, s, 0.3, -4), at(0.85, s, 0.3, top), '#e2ddd0', 2.4);
+      ctx.beginPath();
+      [0, 0.25, 0.5, 0.75, 1].forEach((t, j) => { const q = at(t, s, 0.3, cable(r.i + t)); if (j) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+      ctx.strokeStyle = '#f0f0ec'; ctx.lineWidth = 1; ctx.stroke();
+      if (high) line(at(0.5, s, 0.3, hd(0.5)), at(0.5, s, 0.3, cable(r.i + 0.5)), 'rgba(235,235,230,.85)', 0.6);
+    };
+  } else {                  // dřevěný: kůly do vody a nízké zábradlí
+    [-1, 1].forEach(s => line(at(0.5, s, 0.24, hd(0.5)), at(0.5, s, 0.24, -4), '#4a3220', 1.6));
+    side = s => {
+      path(s, 0.28, 3, '#6d4a2a', 0.8);
+      [0, 0.5].forEach(t => line(at(t, s, 0.28, hd(t)), at(t, s, 0.28, hd(t) + 3), '#6d4a2a', 0.8));
+    };
+  }
+  side(-1);                                                                     // zadní strana je za mostovkou
+  const deckCol = [null, ['#5c4125', '#a67c4a'], ['#4f565e', '#8a929a'], ['#6f6f6a', '#c9c6bc']][type] || ['#5c4125', '#a67c4a'];
+  deck(0.3, 0, deckCol[0]); deck(0.23, 0.01, deckCol[1]);
+  if (type === 1) for (let t = 0.1; t < 1; t += 0.2) line(at(t, -1, 0.23, hd(t)), at(t, 1, 0.23, hd(t)), 'rgba(80,55,30,.55)', 0.8);   // prkna
+  else { ctx.setLineDash([3, 3]); path(0, 0, 0, '#e6dfae', 0.9); ctx.setLineDash([]); }
+  side(1);                                                                      // přední strana přes mostovku
 }
 
 // ---------- budovy ----------
@@ -215,8 +298,9 @@ function drawBuilding(code, ox, oy) {
 // ---------- nákladní auto ----------
 function truck(k) {
   const f = k.face || 0, alongX = f % 2 === 0, sg = (f === 0 || f === 1) ? 1 : -1, L = 0.85, W = 0.42, CL = 0.3;
-  const cx = k.x + 0.5, cy = k.y + 0.5, sp = P(cx, cy);
+  const cx = k.x + 0.5, cy = k.y + 0.5, sp = P(cx, cy), lift = truckLift(cx, cy);
   ellipse(sp[0], sp[1] + 1, 12, 5, 'rgba(0,0,0,.25)');
+  ctx.save(); ctx.translate(0, -lift);   // na mostě jede auto po mostovce (i po rampě)
   const x0 = alongX ? cx - L / 2 : cx - W / 2, y0 = alongX ? cy - W / 2 : cy - L / 2, w = alongX ? L : W, d = alongX ? W : L;
   const cabAt = sg > 0 ? L - CL : 0, bedAt = sg > 0 ? 0 : CL;
   const part = (at, len, z0, h, col, top) => alongX ? box(x0 + at, y0, len, d, z0, h, col, top) : box(x0, y0 + at, w, len, z0, h, col, top);
@@ -225,11 +309,12 @@ function truck(k) {
   part(bedAt, L - CL, 2, 4, '#7b8088');                                       // ložná plocha
   if (k.load > 0) { part(bedAt + 0.03, L - CL - 0.06, 6, 3.5, '#8b5a2b', '#a47443'); }
   if (sg > 0) part(cabAt, CL, 2, 9, '#c0392b');
-  if (state.truckSel === k) { ctx.beginPath(); ctx.ellipse(sp[0], sp[1] - 3, 17, 9, 0, 0, 6.2832); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 1.5; ctx.stroke(); }
+  ctx.restore();
+  if (state.truckSel === k) { ctx.beginPath(); ctx.ellipse(sp[0], sp[1] - 3 - lift, 17, 9, 0, 0, 6.2832); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 1.5; ctx.stroke(); }
 }
 
 // ---------- mezipaměť (cache): co se nehýbe, nakreslí se jednou ----------
-// Podklad mapy (terén, silnice, mosty a stromy) je rozdělený na obdélníky RW × RH (v pixelech mapy, zarovnané s obrazovkou).
+// Podklad mapy (terén, silnice a stromy) je rozdělený na obdélníky RW × RH (v pixelech mapy, zarovnané s obrazovkou).
 // Každý obdélník se nakreslí jednou do skrytého plátna a pak se každý snímek jen zkopíruje. Překreslí se, když se v něm
 // (nebo hned vedle) něco změní, což se pozná podle "otisku" polí, nebo když se hodně změní přiblížení. Simulace o tom nic neví.
 const RW = 256, RH = 128, M = 2;  // velikost obdélníku; M = malý přesah, aby mezi obdélníky nebyly vidět švy
@@ -261,7 +346,10 @@ function rectTiles(ix, iy, extra, fn) {
 // Když podklad začne záviset na dalším údaji ze state, musí se přidat i sem.
 function chunkSig(ix, iy) {
   let h = 0;
-  rectTiles(ix, iy, 2, (x, y) => { h = (Math.imul(h, 31) + (state.map[y][x] | state.road[y][x] << 2 | state.bridge[y][x] << 3 | state.bld[y][x] << 4 | Math.min(4, Math.ceil(state.stock[y][x] / 5)) << 7)) | 0; });
+  rectTiles(ix, iy, 2, (x, y) => {
+    const v = state.map[y][x] + 3 * (state.road[y][x] + 2 * (state.bridge[y][x] + 4 * (state.bld[y][x] + 8 * Math.min(4, Math.ceil(state.stock[y][x] / 5)))));
+    h = (Math.imul(h, 31) + v) | 0;
+  });
   return h;
 }
 function renderChunk(c, S, lod, q) {
@@ -270,12 +358,8 @@ function renderChunk(c, S, lod, q) {
   usedPixels -= c.cv.width * c.cv.height; c.cv.width = W; c.cv.height = H; usedPixels += W * H;   // nastavení velikosti plátno i vymaže
   const g = c.cv.getContext('2d'); g.setTransform(S, 0, 0, S, -(c.ix * RW - M) * S, -(c.iy * RH - M) * S);
   const main = ctx; ctx = g;   // kreslicí funkce kreslí do ctx, proto ho na chvíli vyměníme
-  rectTiles(c.ix, c.iy, 0, (x, y) => {
-    const sx = (x - y) * HW, sy = (x + y) * HH;
-    groundTile(x, y, sx, sy, lod, true);
-    if (state.road[y][x]) roadLayer(x, y, sx, sy, false);
-    if (state.bridge[y][x]) roadLayer(x, y, sx, sy, true);
-  });
+  rectTiles(c.ix, c.iy, 0, (x, y) => groundTile(x, y, (x - y) * HW, (x + y) * HH, lod, true));
+  rectTiles(c.ix, c.iy, 0, (x, y) => { if (state.road[y][x]) roadLayer(x, y); });   // silnice až nad celým terénem (mosty se kreslí každý snímek)
   rectTiles(c.ix, c.iy, 0, (x, y) => {   // stromy až nad celým podkladem
     if (state.map[y][x] === T.FOREST && !state.bld[y][x]) forestPaint(x, y, lod, q).paint((x - y) * HW, (x + y) * HH + HH);
   });
@@ -411,15 +495,22 @@ export function draw() {
     vis.push(x, y);
   }
   // 1. průchod: celý podklad (terén, silnice, mosty), aby nic plochého nepřekrylo auto ani budovu
-  if (S) { drawGround(S, lod, q); waterLayer(vis, lod); }
-  else for (let i = 0; i < vis.length; i += 2) {
-    const x = vis[i], y = vis[i + 1], sx = (x - y) * HW, sy = (x + y) * HH;
-    groundTile(x, y, sx, sy, lod);
-    if (state.road[y][x]) roadLayer(x, y, sx, sy, false);
-    if (state.bridge[y][x]) roadLayer(x, y, sx, sy, true);
+  if (S) {
+    drawGround(S, lod, q); waterLayer(vis, lod);
+    // mosty až nad vlnící se vodou (jejich nosníky a lana sahají nad vodu za nimi); je jich málo, kreslí se každý snímek
+    for (let i = 0; i < vis.length; i += 2) { const x = vis[i], y = vis[i + 1]; if (state.bridge[y][x]) bridgeLayer(x, y); }
+  }
+  else {
+    for (let i = 0; i < vis.length; i += 2) { const x = vis[i], y = vis[i + 1]; groundTile(x, y, (x - y) * HW, (x + y) * HH, lod); }
+    for (let i = 0; i < vis.length; i += 2) {
+      const x = vis[i], y = vis[i + 1];
+      if (state.road[y][x]) roadLayer(x, y);
+      if (state.bridge[y][x]) bridgeLayer(x, y);
+    }
   }
   // náhled čáry (silnice, most, buldozer): zelená pole se postaví, červená ne
   if (state.line) state.line.tiles.forEach(t => { const p = P(t.x, t.y); diamond(p[0], p[1], t.ok ? 'rgba(80,230,80,.5)' : 'rgba(235,70,60,.5)'); });
+  if (state.bridgePlan) { const bp = state.bridgePlan; [bp.a, ...bp.water, bp.b].forEach(t => { const p = P(t.x, t.y); diamond(p[0], p[1], 'rgba(80,230,80,.5)'); }); }   // most čeká na výběr typu
   // 2. průchod: stromy, auta a budovy v pořadí zezadu dopředu (s mezipamětí jen stromy před auty a budovami)
   const front = S ? treesInFront() : null;
   for (let i = 0; i < vis.length; i += 2) {

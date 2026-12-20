@@ -23,6 +23,17 @@ export function clearBuilding(x, y) {
   for (let i = 0; i < s; i++) for (let j = 0; j < s; j++) { state.bld[y + j][x + i] = 0; state.org[y + j][x + i] = null; }
 }
 
+// Směr mostu na poli (x, y): 'x' nebo 'y'. Most vede tím směrem, kde má na obou stranách most nebo silnici
+// (konce mostu jsou vždy na silnici). U starých uložených her bez silnic na koncích stačí souš.
+export function bridgeAxis(x, y) {
+  const link = (a, b, landOk) => inMap(a, b) && (state.bridge[b][a] || state.road[b][a] || (landOk && state.map[b][a] !== T.WATER));
+  for (const landOk of [false, true]) {
+    if (link(x - 1, y, landOk) && link(x + 1, y, landOk)) return 'x';
+    if (link(x, y - 1, landOk) && link(x, y + 1, landOk)) return 'y';
+  }
+  return 'x';
+}
+
 // Po čem mohou jezdit auta: silnice, mosty, depo a zastávky.
 export function isPassable(x, y) {
   const b = state.bld[y][x];

@@ -4,11 +4,11 @@ import { generateWorld } from './generation.js';
 import { centerCamera } from './camera.js';
 import { initRenderer, draw } from './renderer.js';
 import { initControls } from './controls.js';
-import { initUI, say, sayHint, refreshHud, refreshButtons, refreshPanels, syncUI, openInfo } from './interface.js';
-import { startGhost, describeTile, commitLine } from './buildings.js';
+import { initUI, say, sayHint, refreshHud, refreshButtons, refreshPanels, syncUI, openInfo, openPanel } from './interface.js';
+import { startGhost, describeTile, commitLine, planBridge, lineTiles, fields } from './buildings.js';
 import { update } from './gameLoop.js';
 import { settings, loadSettings, applySettings } from './settings.js';
-import { initMenu, showPause, hideMenu } from './menu.js';
+import { initMenu, showPause, hideMenu, showBankrupt } from './menu.js';
 import { loadGame } from './saves.js';
 
 loadSettings(); applySettings();
@@ -53,17 +53,26 @@ function handleTap(t) {
 }
 // Klepnutí na auto otevře panel s trasou.
 function handleTruck(k) {
-  state.mode = null; state.ghost = null; state.infoSel = null; state.truckSel = k;
-  refreshButtons(); refreshPanels();
+  state.mode = null; state.ghost = null; openPanel('truck', k);
+  refreshButtons();
   sayHint('Auto ' + k.id + ': v panelu nahoře nastav, odkud a kam jezdí.');
 }
-// Čára (silnice, most, buldozer): po puštění prstu se postaví celá; při tažení se v hlášce ukazuje cena.
-function handleLine(mode, a, b) { say(commitLine(mode, a, b)); refreshButtons(); refreshPanels(); }
+// Čára (silnice, buldozer): po puštění prstu se postaví celá; při tažení se v hlášce ukazuje cena.
+// Most: po puštění prstu se otevře výběr typu mostu (nebo se ukáže, proč tu most nejde).
+function handleLine(mode, a, b) {
+  if (mode === 'bridge') {
+    const bp = planBridge(lineTiles(a, b));
+    if (bp.ok) { openPanel('bridge', bp); sayHint('Vyber typ mostu v panelu nahoře.'); }
+    else { if (state.bridgePlan) openPanel(null); say(bp.msg); }
+    return;
+  }
+  say(commitLine(mode, a, b)); refreshButtons(); refreshPanels();
+}
 const LINE_NAME = { road: 'Silnice', bridge: 'Most', bulldoze: 'Bourání' };
 let lastPreview = '';
 function handlePreview(plan, mode) {
-  const bad = plan.tiles.length - plan.ok;
-  const txt = '<b>' + LINE_NAME[mode] + ':</b> ' + plan.tiles.length + ' polí, ' + plan.cost + ' Kč' + (bad ? ' · ' + bad + ' polí nejde (červeně)' : '') + '. Pusť prst a postaví se.';
+  const bad = plan.tiles.length - plan.ok, bp = plan.bridge;
+  const txt = bp ? (bp.ok ? '<b>Most</b> přes ' + fields(bp.len) + ' vody. Pusť prst a vyber typ mostu.' : bp.msg) : '<b>' + LINE_NAME[mode] + ':</b> ' + plan.tiles.length + ' polí, ' + plan.cost + ' Kč' + (bad ? ' · ' + bad + ' polí nejde (červeně)' : '') + '. Pusť prst a postaví se.';
   if (txt !== lastPreview) { lastPreview = txt; say(txt); }
 }
 // Kreslení: žádost o překreslení se sloučí na jedno kreslení na snímek obrazovky (tah prstem posílá víc událostí než snímků).
@@ -94,6 +103,10 @@ let tick = 0;
 setInterval(() => {
   tick++;
   if (!state.paused) update();
+  if (state.notice) { say(state.notice); state.notice = null; }   // varování ze simulace (např. firma v mínusu)
+  if (state.bankrupt && !state.paused) {   // bankrot: hra se zastaví a ukáže se obrazovka konce hry
+    state.paused = true; state.ghost = null; state.mode = null; openPanel(null); refreshButtons(); showBankrupt();
+  }
   if (state.hudDirty) { refreshHud(); state.hudDirty = false; }
   if (skip > 0) { skip--; return; }
   if (state.redraw) requestDraw();

@@ -1,9 +1,9 @@
-// Horní lišta, tlačítka dole, panel náhledu stavby, panel půjčky a panel auta.
-import { COST, START_YEAR, LOAN_MAX, TRUCK_SELL, B } from './config.js';
+// Horní lišta, tlačítka dole (hlavní nabídka a podnabídka Cesty), panel náhledu stavby, panely nahoře (budova, auto, banka, výběr mostu).
+import { COST, DEMOLISH_COST, START_YEAR, LOAN_MAX, TRUCK_SELL, B, bridgeType } from './config.js';
 import { state } from './state.js';
 import { settings } from './settings.js';
 import { buyTruck, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, truckStatus, stationById } from './trucks.js';
-import { moveGhost, confirmGhost, cancelGhost, buildingInfo } from './buildings.js';
+import { moveGhost, confirmGhost, cancelGhost, buildingInfo, buildBridge, fields } from './buildings.js';
 import { borrow, repay, monthlyInterest } from './economy.js';
 import { cycleSpeed } from './gameLoop.js';
 
@@ -11,17 +11,24 @@ const el = id => document.getElementById(id);
 const h = (tag, html, cls) => { const e = document.createElement(tag); if (html !== undefined) e.innerHTML = html; if (cls) e.className = cls; return e; };
 const btn = (text, fn, cls) => { const b = h('button', text, cls); b.addEventListener('click', fn); return b; };
 const IDLE_TEXT = 'Táhni prstem pro posun, dva prsty pro přiblížení.';
-const BUTTONS = [['station', '🚏', 'Zastávka'], ['depot', '🏠', 'Depo'], ['road', '🛣️', 'Silnice'], ['bridge', '🌉', 'Most'], ['bulldoze', '🚜', 'Buldozer']];
+// Nástroje (klíč = state.mode) a nabídky dolní lišty. Položka 'menu:xxx' přepne na jinou nabídku.
+const TOOLS = { road: ['🛣️', 'Silnice'], bridge: ['🌉', 'Most'], station: ['🚏', 'Zastávka'], depot: ['🏠', 'Depo'], bulldoze: ['🚜', 'Buldozer'] };
+const MENUS = {
+  main: [['menu:roads', '🛣️', 'Cesty'], 'bulldoze'],
+  roads: ['road', 'bridge', 'station', 'depot', ['menu:main', '◀', 'Zpět']],
+};
+const MENU_HELP = { main: IDLE_TEXT, roads: 'Vyber, co chceš stavět. Klepnutím na zapnutý nástroj ho zase vypneš.' };
 const MODE_HELP = {
   station: 'Klepni na <b>trávu</b> u lesní těžby nebo pily. Náhled pak šipkami doladíš.',
   depot: 'Klepni na <b>trávu</b>, kde má stát depo. Náhled pak šipkami doladíš.',
-  road: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> silnice (10 Kč za pole), postaví se po puštění prstu. Mapu posouváš <b>dvěma prsty</b>.',
-  bridge: 'Táhni jedním prstem přes <b>vodu</b>: vytyčíš rovný most (50 Kč za pole), musí navazovat na břeh. Mapu posouváš <b>dvěma prsty</b>.',
-  bulldoze: 'Klepni na zastávku nebo depo, nebo táhni rovnou čáru přes les (15 Kč), silnici a most. Mapu posouváš <b>dvěma prsty</b>.',
+  road: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> silnice (' + COST.road + ' Kč za pole), postaví se po puštění prstu. Mapu posouváš <b>dvěma prsty</b>.',
+  bridge: 'Táhni jedním prstem od <b>trávy</b> přes vodu na <b>trávu</b> na druhém břehu. Po puštění vybereš typ mostu. Mapu posouváš <b>dvěma prsty</b>.',
+  bulldoze: 'Klepni na zastávku nebo depo, nebo táhni rovnou čáru přes les (' + DEMOLISH_COST.forest + ' Kč), silnici a most. Mapu posouváš <b>dvěma prsty</b>.',
 };
+let menu = 'main';
 const SPEED_LABELS = ['▶ ×1', '▶▶ ×2', '▶▶▶ ×4', '⏸'];
 const btns = {};
-let confirmBtn, shownTruck = null, shownInfo = null, truckSig = '', depotSig = '';
+let confirmBtn, shownTruck = null, shownInfo = null, shownBridge = null, truckSig = '', depotSig = '';
 const sigOf = k => k.id + ':' + k.out + ':' + k.returning;
 
 // Datum z čísla dne (rok má 12 měsíců po 30 dnech).
@@ -35,7 +42,7 @@ export const say = html => { el('i').innerHTML = html; };
 export const sayHint = html => say(settings.hints ? html : '');
 
 export function refreshHud() {
-  el('m').innerHTML = '<b>' + state.money + ' Kč</b>' + (state.loan ? ' · dluh ' + state.loan : '') + ' ▾';
+  el('m').innerHTML = '<b' + (state.money < 0 ? ' class="neg"' : '') + '>' + state.money + ' Kč</b>' + (state.loan ? ' · dluh ' + state.loan : '') + ' ▾';   // v mínusu červeně
   el('d').textContent = formatDate(state.day);
   if (state.truckSel) {
     if (sigOf(state.truckSel) !== truckSig) showTruck(state.truckSel);   // vlaječka se změnila (auto dojelo do depa)
@@ -49,10 +56,17 @@ export function refreshHud() {
   }
 }
 
-// Otevře panel s informacemi o budově (o = její levý horní roh).
-export function openInfo(o) {
-  state.truckSel = null; state.infoSel = { x: o.x, y: o.y }; state.redraw = true; refreshPanels(); say('');
+// Panely nahoře vlevo jsou na stejném místě, proto je otevřený vždy nejvýš jeden:
+// kind = 'info' (budova o), 'truck' (auto o), 'bridge' (plán mostu o), 'loan' (banka) nebo null (zavřít vše).
+export function openPanel(kind, o) {
+  state.infoSel = kind === 'info' ? { x: o.x, y: o.y } : null;
+  state.truckSel = kind === 'truck' ? o : null;
+  state.bridgePlan = kind === 'bridge' ? o : null;
+  if (kind !== 'loan') el('lp').style.display = 'none';
+  state.redraw = true; refreshPanels();
 }
+// Otevře panel s informacemi o budově (o = její levý horní roh).
+export function openInfo(o) { openPanel('info', o); say(''); }
 function showInfo() {
   const bp = el('bp'), info = buildingInfo(state.infoSel);
   bp.replaceChildren();
@@ -70,7 +84,7 @@ function showInfo() {
     mine.forEach(k => {
       const row = h('div', '', 'orow');
       row.appendChild(h('span', 'Auto <b>' + k.id + '</b> ' + (k.out ? '🟢 jede' : '🔴 v depu')));
-      row.appendChild(btn('Nastavit', () => { state.infoSel = null; state.truckSel = k; state.redraw = true; refreshPanels(); }));
+      row.appendChild(btn('Nastavit', () => openPanel('truck', k)));
       row.appendChild(btn(k.out ? '🔴 Do depa' : '🟢 Vyslat', () => { say(k.out ? recallTruck(k) : dispatchTruck(k)); refreshHud(); showInfo(); }));
       bp.appendChild(row);
     });
@@ -80,6 +94,30 @@ function showInfo() {
 }
 
 export function refreshButtons() { for (const k in btns) btns[k].className = k === state.mode ? 'on' : ''; }
+
+// Zapne nástroj key (null = vypne). Klepnutí na už zapnutý nástroj ho vypne (to řeší volající).
+function selectTool(key) {
+  cancelGhost();   // zruší i náhled stavby a nastaví mode = null
+  state.mode = key; state.sel = null; state.infoSel = null; state.bridgePlan = null; state.redraw = true;
+  refreshButtons(); refreshPanels();
+  sayHint(key ? MODE_HELP[key] : MENU_HELP[menu]);
+}
+// Postaví dolní lištu podle aktuální nabídky (hlavní nebo Cesty).
+function buildBar() {
+  const bar = el('bar'); bar.replaceChildren();
+  for (const k in btns) delete btns[k];
+  MENUS[menu].forEach(item => {
+    if (Array.isArray(item)) {   // přepnutí nabídky
+      const [act, icon, name] = item;
+      bar.appendChild(btn(icon + ' ' + name, () => { menu = act.slice(5); buildBar(); selectTool(null); }));
+    } else {
+      const [icon, name] = TOOLS[item];
+      const b = btn(icon + ' ' + name + (COST[item] ? ' (' + COST[item] + ')' : ''), () => selectTool(state.mode === item ? null : item));
+      btns[item] = b; bar.appendChild(b);
+    }
+  });
+  refreshButtons();
+}
 
 // Přepíná, který panel je vidět: náhled stavby (místo spodních tlačítek) a panel vybraného auta.
 export function refreshPanels() {
@@ -93,18 +131,37 @@ export function refreshPanels() {
   }
   const ik = state.infoSel ? state.infoSel.x + ',' + state.infoSel.y : null;
   if (ik !== shownInfo) { shownInfo = ik; if (ik) showInfo(); else el('bp').style.display = 'none'; }
+  if (state.bridgePlan !== shownBridge) { shownBridge = state.bridgePlan; if (shownBridge) showBridge(); else el('brp').style.display = 'none'; }
+}
+
+// Výběr typu mostu po natažení přes vodu: každý typ s cenou; příliš dlouhý nebo drahý nejde vybrat.
+function showBridge() {
+  const p = el('brp'), bp = state.bridgePlan;
+  p.replaceChildren();
+  p.appendChild(h('div', '<b>Most přes ' + fields(bp.len) + ' vody</b>' + (bp.ends.length ? '<br><small>v ceně je i silnice na ' + (bp.ends.length === 1 ? 'konci' : 'obou koncích') + '</small>' : ''), 'full'));
+  bp.options.forEach(o => {
+    const br = bridgeType(o.id), row = h('div', '', 'orow');
+    const len = br.max >= 99 ? 'libovolně dlouhý' : 'nejvýš ' + fields(br.max);
+    const why = !o.fits ? ' · <b>sem je krátký</b>' : state.money < o.total ? ' · <b>nemáš dost peněz</b>' : '';
+    row.appendChild(h('span', br.icon + ' <b>' + br.name + '</b> · ' + o.total + ' Kč<br><small>' + len + ', ' + (br.speed < 1 ? 'auta jedou pomaleji' : 'plná rychlost') + why + '</small>'));
+    const b = btn('Postavit', () => { say(buildBridge(bp, o.id)); openPanel(null); refreshHud(); }, 'ok');
+    b.disabled = !o.fits || state.money < o.total;
+    row.appendChild(b); p.appendChild(row);
+  });
+  p.appendChild(btn('Zrušit', () => { openPanel(null); sayHint(MODE_HELP.bridge); }));
+  p.style.display = 'flex';
 }
 
 // Po spuštění nové nebo načtené hry srovná celé rozhraní se stavem hry.
 export function syncUI() {
-  state.truckSel = null; state.infoSel = null; state.ghost = null; state.mode = null;
-  el('lp').style.display = 'none';
+  state.ghost = null; state.mode = null; state.sel = null;
+  openPanel(null); menu = 'main'; buildBar();
   el('sp').textContent = SPEED_LABELS[state.speedIndex];
   refreshHud(); refreshButtons(); refreshPanels(); sayHint(IDLE_TEXT);
 }
 
 function showTruck(k) {
-  state.infoSel = null; truckSig = sigOf(k);
+  truckSig = sigOf(k);
   const tp = el('tp'); tp.replaceChildren(); resolveOrders(k);
   tp.appendChild(h('div', '<b>Auto ' + k.id + '</b> · <span id="ts"></span>', 'full'));
   [['from', 'Odkud'], ['to', 'Kam']].forEach(([field, label]) => {
@@ -135,14 +192,7 @@ function showLoan() {
 }
 
 export function initUI() {
-  BUTTONS.forEach(([key, icon, name]) => {
-    const b = btn(icon + ' ' + name + (COST[key] ? ' (' + COST[key] + ')' : ''), () => {
-      state.infoSel = null;
-      cancelGhost(); state.mode = state.mode === key ? null : key; refreshButtons(); refreshPanels();
-      sayHint(state.mode ? MODE_HELP[key] : IDLE_TEXT);
-    });
-    btns[key] = b; el('bar').appendChild(b);
-  });
+  buildBar();
   // panel náhledu: šipky (po směru os izometrické mapy) + potvrdit/zrušit
   const gp = el('gp');
   [['↖', -1, 0], ['↗', 0, -1], ['↙', 0, 1], ['↘', 1, 0]].forEach(([sym, dx, dy]) => gp.appendChild(btn(sym, () => say(moveGhost(dx, dy)), 'arrow')));
@@ -153,7 +203,7 @@ export function initUI() {
   el('sp').addEventListener('click', () => { cycleSpeed(); el('sp').textContent = SPEED_LABELS[state.speedIndex]; });
   el('m').addEventListener('click', () => {
     const lp = el('lp');
-    if (lp.style.display === 'flex') lp.style.display = 'none'; else { lp.style.display = 'flex'; showLoan(); }
+    if (lp.style.display === 'flex') lp.style.display = 'none'; else { openPanel('loan'); lp.style.display = 'flex'; showLoan(); }
   });
   refreshHud();
 }
