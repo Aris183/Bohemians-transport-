@@ -10,12 +10,13 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 
 - Začínáš v roce 1900 s 5 000 Kč na náhodně vytvořené mapě (tráva, les, voda).
 - Při **Nové hře** si klepáním na volby vybereš **velikost mapy** (64 × 64, 128 × 128 nebo 256 × 256 polí, výchozí 128) **krajinu** a **počet měst** (Žádná / Málo / Středně / Hodně), pak stiskneš **▶ Začít**. Na větší mapě je víc lesních těžeb, pil a měst (na každých 64 × 64 polí jedna dvojice podniků a 1 / 2 / 4 města).
+- **Domy** mají víc detailů: komíny, dveře s rámem a schůdkem, okna s rámy a okenicemi, květiny, ploty, keře, markýzy obchodů, balkony, nárožní kameny, římsy a střešní nástavby činžáků, hodiny a hřbitůvek u kostela. Detaily se při oddálení nekreslí.
 - **Města** mají skutečná česká jména a různou velikost: od vesnice s pár domky po velké město s činžovními domy a kostelem. Nad městem je jméno a počet obyvatel. Silnice měst můžeš používat (napojit na ně svou silnici, jezdit po nich), ale nemůžeš je zbourat a neplatíš za ně údržbu; výmoly na nich nevznikají. Domy zatím zbourat nejde. **Města rostou** (viz níže).
 - **Růst měst:** město má „potřeby“. Dnes se počítají **cestující**: když autobus z města nebo do města vozí lidi, město je obsluhované a roste rychleji.
   - Bez obsluhy přibude krok růstu asi za 180 dní. S autobusem asi za 60 dní, a čím víc lidí autobusy vozí, tím rychleji (nejrychleji asi za 14 dní).
   - Krok růstu buď postaví **nový dům** u ulice města nebo u hráčovy silnice v poloměru města (u středu spíš větší), nebo **přestaví** menší dům na větší (chalupa → domek → patrový dům → činžák).
   - Město nekácí les a nestaví na vodě, mostech ani u podniků. Když přeroste do větší kategorie, hra to ohlásí. Od velikosti „město“ dostane kostel.
-  - **Poloměr města roste s ním:** když skoro není kam stavět, město prodlouží konec některé ulice o 2–4 pole od středu (poloměr se zvětší, nejvýš na 16). Při přerostení do větší kategorie se poloměr zvětší hned. Ulice se nespojí s jiným městem a nejdou do vody.
+  - **Poloměr města roste s ním:** když skoro není kam stavět, město prodlouží konec některé ulice o 2–4 pole od středu, nebo z rovného úseku ulice odbočí **novou boční ulicí** (3–5 polí, od sousedních ulic odstup aspoň 3 pole, takže vznikají bloky domů). Poloměr se zvětší (nejvýš na 16). Při přerostení do větší kategorie se poloměr zvětší hned. Ulice se nespojí s jiným městem a nejdou do vody.
   - **Potřeby:** 🚌 cestující a 🪵 **prkna**. Prkna dováží auto z pily do nákladní zastávky u města (15 Kč za kus). Obojí růst zrychlí a rychlosti se sčítají. Do tabulky `NEEDS` v `config.js` se později přidají jídlo, voda a elektřina.
   - Panel domu ukazuje potřeby města (✅ / ❌) a odhad do dalšího kroku.
 - **Cestující:** domy do **3 polí** od osobní zastávky posílají na zastávku lidi, kteří chtějí do **jiného města** (víc do velkých a blízkých). Měsíčně přijde asi 1 cestující na každých 8 obyvatel v dosahu, na zastávce jich čeká nejvýš 100. Při stavbě osobní zastávky ukáže náhled modrou plochou dosah a v hlášce počet obyvatel. Panel zastávky ukazuje, kolik lidí čeká a kam chtějí. Odvezou je **autobusy** (viz Autobus níže).
@@ -116,7 +117,7 @@ Vlevo nahoře je vždy otevřený jen jeden panel (budova, auto, banka, nebo vý
 
 ### Depo a auta
 1. Postav nákladní zastávku u lesní těžby (**nakládka**), druhou u pily (**vykládka**) a **depo**. Všechno spoj silnicí.
-2. Klepni na **depo**. V panelu stiskni **Koupit** (nákladní auto 150 Kč, uveze 20 ks dřeva). Auto zůstane stát v depu.
+2. Klepni na **depo**. V panelu je řádek tří tlačítek **Dřevo / Prkna / Autobus** s cenou a kapacitou; stiskni **Dřevo** (nákladní auto 150 Kč, uveze 20 ks dřeva). Auto zůstane stát v depu. Pod nabídkou je seznam vozidel depa (posuvný, u každého **Nastavit** a **Vyslat / Do depa**) a tlačítka **Vyslat vše** a **Vše do depa**.
 3. U auta stiskni **Nastavit**. V panelu auta šipkami ◀ ▶ vybereš, **odkud** (nakládka) a **kam** (vykládka) jezdí.
 4. **🟢 Poslat na cestu:** auto vyjede a samo jezdí tam a zpět.
 5. **🔴 Poslat do depa:** auto se vrátí (v depu se zároveň opraví). V depu ho můžeš **prodat** za 75 Kč.
@@ -131,7 +132,7 @@ Vlevo nahoře je vždy otevřený jen jeden panel (budova, auto, banka, nebo vý
 
 ### Autobus
 1. Postav dvě **osobní zastávky**, každou v **jiném městě** (domy do 3 polí), a **depo**. Všechno spoj silnicí.
-2. V panelu depa stiskni **Koupit** u autobusu (250 Kč, 30 míst). Jezdí stejně rychle jako nákladní auto a má stejné opotřebení, poruchy, servis, životnost i provozní náklady. V depu ho prodáš za 125 Kč.
+2. V panelu depa stiskni tlačítko **Autobus** (250 Kč, 30 míst). Jezdí stejně rychle jako nákladní auto a má stejné opotřebení, poruchy, servis, životnost i provozní náklady. V depu ho prodáš za 125 Kč.
 3. V panelu autobusu vyber šipkami **Odkud** a **Kam** (u zastávky je vidět její město). Když je trasa špatně (stejná zastávka, stejné město, zastávka bez domů), panel to napíše.
 4. Autobus jezdí tam a zpět. Na zastávce nastoupí jen lidé, kteří chtějí do města **druhé** zastávky (bez přestupů). Když není plný, počká nejvýš 2 dny na další.
 5. **Jízdné** za člověka = (3 Kč + 0,4 Kč × vzdálenost zastávek v polích) × rychlost. Když cesta od nástupu trvá nejvýš 2 dny + 1 den na každé pole vzdálenosti, platí se plná cena; pomalejší cesta (poruchy, objížďky, kopce) dostane poměrně méně, nejméně 30 %. Částka vyskočí nad autobusem (žlutě, když nebyla plná).

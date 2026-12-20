@@ -40,13 +40,15 @@ export const usable = (x, y) => inMap(x, y) && state.map[y][x] !== T.WATER && !s
 const clearForest = (x, y) => { if (state.map[y][x] === T.FOREST) { state.map[y][x] = T.GRASS; state.stock[y][x] = 0; } };
 
 // Ulice z pole (x, y) ve směru (dx, dy), nejvýš len polí. Končí u překážky; křížit jinou ulici smí jen na rovině.
-export function street(x, y, dx, dy, len, tiles) {
+// strict = ulice růstu: zastaví se, kdyby nové pole sousedilo (po straně) s jinou silnicí, aby nevznikaly 2×2 bloky silnice.
+export function street(x, y, dx, dy, len, tiles, strict = false) {
   const axis = dx ? 'x' : 'y';
   for (let i = 1; i <= len; i++) {
     const a = x + dx * i, b = y + dy * i;
     if (!usable(a, b)) return;
     if (state.road[b][a]) { if (!isFlat(a, b)) return; continue; }   // křižovatka jen na rovině
     if (!roadSlopeOk(a, b, axis)) return;
+    if (strict && (state.road[b + dx]?.[a + dy] || state.road[b - dx]?.[a - dy])) return;
     state.road[b][a] = 2; clearForest(a, b); tiles.push({ x: a, y: b });
   }
 }

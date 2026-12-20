@@ -90,27 +90,37 @@ function showInfo() {
   bp.replaceChildren();
   if (!info) { state.infoSel = null; shownInfo = null; bp.style.display = 'none'; return; }
   bp.appendChild(h('div', '<b>' + info.title + '</b>', 'full'));
-  const l = h('div', info.lines.join('<br>'), 'full'); l.id = 'bl'; bp.appendChild(l);
   const depot = state.bld[state.infoSel.y][state.infoSel.x] === B.DEPOT ? depotAt(state.infoSel) : null;
+  const l = h('div', info.lines.join('<br>'), 'full'); l.id = 'bl'; if (!depot) bp.appendChild(l);   // u depa stačí seznam vozidel níže
   if (depot) {
     const mine = trucksOf(depot); depotSig = mine.map(sigOf).join();
-    // nabídka vozidel: nákladní auto na dřevo a autobus
-    const runText = ' · provoz ' + running().truck + ' Kč/měsíc' + (running().perTile ? ' + ' + running().perTile + ' Kč/pole' : '') + ' · životnost ' + years(TRUCK_LIFE);
-    [['🚚 <b>Nákladní auto na dřevo</b><br>' + COST.truck + ' Kč · veze ' + TRUCK_CAP + ' ks (z lesa do pily)', buyTruck],
-     ['🚛 <b>Nákladní auto na prkna</b><br>' + COST.truck + ' Kč · veze ' + TRUCK_CAP + ' ks (z pily do města)', buyPlankTruck],
-     ['🚌 <b>Autobus</b><br>' + COST.bus + ' Kč · ' + BUS_CAP + ' míst', buyBus]].forEach(([text, buy]) => {
-      const offer = h('div', '', 'orow');
-      offer.appendChild(h('span', text + runText));
-      offer.appendChild(btn('Koupit', () => { say(buy(depot)); refreshHud(); showInfo(); }, 'ok'));
-      bp.appendChild(offer);
+    // nabídka vozidel: jeden řádek tlačítek s cenou, podrobnosti jen jednou drobným písmem
+    const r = running();
+    const shop = h('div', '', 'shop');
+    [['🚚 Dřevo', COST.truck, buyTruck, TRUCK_CAP + ' ks', 'Nákladní auto na dřevo (z lesa do pily)'],
+     ['🚛 Prkna', COST.truck, buyPlankTruck, TRUCK_CAP + ' ks', 'Nákladní auto na prkna (z pily do města)'],
+     ['🚌 Autobus', COST.bus, buyBus, BUS_CAP + ' míst', 'Autobus mezi městy']].forEach(([name, price, buy, cap, tip]) => {
+      const b = btn('', () => { say(buy(depot)); refreshHud(); showInfo(); }, 'ok');
+      b.innerHTML = name + '<br><small>' + price + ' Kč · ' + cap + '</small>'; b.title = tip; b.disabled = state.money < price; shop.appendChild(b);
     });
-    mine.forEach(k => {
-      const row = h('div', '', 'orow');
-      row.appendChild(h('span', (isBus(k) ? '🚌 Autobus <b>' : isPlanks(k) ? '🚛 Auto (prkna) <b>' : '🚚 Auto <b>') + k.id + '</b> ' + (k.out ? '🟢 jede' : '🔴 v depu')));
-      row.appendChild(btn('Nastavit', () => openPanel('truck', k)));
-      row.appendChild(btn(k.out ? '🔴 Do depa' : '🟢 Vyslat', () => { say(k.out ? recallTruck(k) : dispatchTruck(k)); refreshHud(); showInfo(); }));
-      bp.appendChild(row);
-    });
+    bp.appendChild(shop);
+    bp.appendChild(h('div', '<small>Provoz ' + r.truck + ' Kč/měs.' + (r.perTile ? ' + ' + r.perTile + ' Kč/pole' : '') + ' · životnost ' + years(TRUCK_LIFE) + '</small>', 'full'));
+    if (mine.length) {   // seznam vozidel (posuvný, aby při mnoha autech panel nerostl)
+      const inside = mine.filter(k => !k.out).length, head = h('div', '', 'orow small');
+      head.appendChild(h('span', '<b>Vozidla ' + mine.length + '</b> <small>(v depu ' + inside + ')</small>'));
+      if (inside) head.appendChild(btn('🟢 Vyslat vše', () => { mine.filter(k => !k.out).forEach(dispatchTruck); refreshHud(); showInfo(); }));
+      if (mine.some(k => k.out && !k.returning)) head.appendChild(btn('🔴 Vše do depa', () => { mine.filter(k => k.out).forEach(recallTruck); refreshHud(); showInfo(); }));
+      bp.appendChild(head);
+      const list = h('div', '', 'vlist');
+      mine.forEach(k => {
+        const row = h('div', '', 'orow small');
+        row.appendChild(h('span', (isBus(k) ? '🚌 ' : isPlanks(k) ? '🚛 ' : '🚚 ') + '<b>' + k.id + '</b> ' + (k.out ? '🟢' : '🔴') + (k.broken > 0 ? ' 🔧' : '')));
+        row.appendChild(btn('Nastavit', () => openPanel('truck', k)));
+        row.appendChild(btn(k.out ? 'Do depa' : 'Vyslat', () => { say(k.out ? recallTruck(k) : dispatchTruck(k)); refreshHud(); showInfo(); }));
+        list.appendChild(row);
+      });
+      bp.appendChild(list);
+    }
   }
   bp.appendChild(btn('Zavřít', () => { state.infoSel = null; state.redraw = true; refreshPanels(); }));
   bp.style.display = 'flex';
