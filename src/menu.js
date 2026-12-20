@@ -2,6 +2,7 @@
 import { state } from './state.js';
 import { settings, saveSettings, applySettings } from './settings.js';
 import { resize } from './renderer.js';
+import { RUNNING } from './config.js';
 import { saveGame, slotInfo, SLOTS } from './saves.js';
 import { formatDate } from './interface.js';
 
@@ -37,7 +38,7 @@ export function showBankrupt() {
 }
 export function showPause() {
   context = 'pause';
-  show('Pozastaveno', [['Pokračovat', () => { hideMenu(); state.paused = false; }], ['Uložit hru', () => showSave()], ['Nahrát hru', () => showLoad()], ['Hlavní menu', showMain]]);
+  show('Pozastaveno', [['Pokračovat', () => { hideMenu(); state.paused = false; }], ['Uložit hru', () => showSave()], ['Nahrát hru', () => showLoad()], ['Nastavení', showSettings], ['Hlavní menu', showMain]]);
 }
 const back = () => (context === 'pause' ? showPause() : showMain());
 
@@ -57,6 +58,7 @@ function showSave(note) {
   items.push(['Zpět', back]);
   show('Uložit hru', items, note);
 }
+const COSTS_NEXT = { low: 'medium', medium: 'high', high: 'low' };   // přepínání výše provozních nákladů
 const QUALITY_NAME = { low: 'nízká (nejrychlejší)', medium: 'střední', high: 'vysoká' }, QUALITY_NEXT = { low: 'medium', medium: 'high', high: 'low' };
 function showSettings() {
   const toggle = key => () => { settings[key] = !settings[key]; saveSettings(); applySettings(); showSettings(); };
@@ -66,6 +68,13 @@ function showSettings() {
     ['Kvalita grafiky: ' + QUALITY_NAME[settings.quality || 'medium'], () => { settings.quality = QUALITY_NEXT[settings.quality || 'medium']; saveSettings(); resize(); showSettings(); }],
     ['Celá obrazovka: ' + (settings.fullscreen ? 'zapnuta' : 'vypnuta'), toggle('fullscreen')],
     ['Ukazatel FPS: ' + (settings.fps ? 'zapnut' : 'vypnut'), toggle('fps')],
+    ['Provozní náklady: ' + (RUNNING[settings.costs] || RUNNING.medium).name, () => { settings.costs = COSTS_NEXT[settings.costs] || 'high'; saveSettings(); showSettings(); }],
     ['Zpět', back],
-  ]);
+  ], costsNote());
+}
+// Co přesně znamená zvolená výše provozních nákladů.
+function costsNote() {
+  const r = RUNNING[settings.costs] || RUNNING.medium;
+  return 'Provozní náklady (měsíčně): auto ' + r.truck + ' Kč' + (r.perTile ? ' + ' + r.perTile + ' Kč za ujeté pole' : '') +
+    ', silnice ' + (r.road ? r.road + ' Kč za 10 polí' : 'zdarma') + '.';
 }

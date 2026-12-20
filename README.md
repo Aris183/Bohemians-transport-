@@ -13,7 +13,9 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 - Postavíš **zastávku** u lesní těžby (nakládka) a u pily (vykládka), spojíš je **silnicí** (přes vodu **mostem**), postavíš **depo** a koupíš **nákladní auto**.
 - Auto vozí dřevo a za každý kus dodaný do pily dostaneš 10 Kč.
 - Když dojdou peníze, můžeš si půjčit v bance. Úrok je 1 % měsíčně.
-- Do mínusu se dostaneš jen úrokem. Pak nejde nic stavět ani kupovat a hra varuje. Když jsi v mínusu **3 měsíce po sobě**, přijde **bankrot** a hra končí (Nová hra / Nahrát hru).
+- **Provoz stojí peníze** (jednou za měsíc): každé auto má pevný měsíční poplatek a platí se i za každé ujeté pole; silnice a mosty mají údržbu. Výši nákladů (nízké / střední / vysoké) zvolíš v **Nastavení**.
+- Auto má **životnost 15 let**. Starší auto je dosloužilé a hra na to upozorní.
+- Do mínusu se dostaneš jen úrokem a provozními náklady. Pak nejde nic stavět ani kupovat a hra varuje. Když jsi v mínusu **3 měsíce po sobě**, přijde **bankrot** a hra končí (Nová hra / Nahrát hru).
 
 ## Jak hru spustit
 
@@ -47,10 +49,10 @@ Hra počítá s telefonem otočeným **na šířku**. Na výšku se ukáže výz
 | **Dva prsty** | posun a přiblížení mapy. Funguje vždy, i se zvoleným nástrojem. |
 
 ### Horní lišta
-- **Peníze ▾:** klepnutím otevřeš banku (půjčit nebo splatit 5 000 Kč, limit 50 000 Kč). Záporné peníze jsou červeně.
+- **Peníze ▾:** klepnutím otevřeš banku (půjčit nebo splatit 5 000 Kč, limit 50 000 Kč). Banka ukazuje i provozní náklady za tento a minulý měsíc. Záporné peníze jsou červeně.
 - **Datum:** rok má 12 měsíců po 30 dnech.
 - **▶ ×1:** rychlost času. Klepáním přepínáš ×1 → ×2 → ×4 → pauza.
-- **☰:** pauza a menu (Pokračovat, Uložit hru, Nahrát hru, Hlavní menu).
+- **☰:** pauza a menu (Pokračovat, Uložit hru, Nahrát hru, Nastavení, Hlavní menu).
 
 ### Nástroje (tlačítka vpravo)
 Hlavní lišta má dvě tlačítka: **🛣️ Cesty** a **🚜 Buldozer**. Cesty otevřou podnabídku (jako v OpenTTD):
@@ -95,11 +97,13 @@ Vlevo nahoře je vždy otevřený jen jeden panel (budova, auto, banka, nebo vý
 4. **🟢 Poslat na cestu:** auto vyjede a samo jezdí tam a zpět.
 5. **🔴 Poslat do depa:** auto se vrátí. V depu ho můžeš **prodat** za 75 Kč.
 
+**Panel auta** ukazuje rychlost (km/h), náklad, stáří a životnost, ujetou vzdálenost, provozní náklady (měsíční poplatek, cena za pole a kolik auto stálo tento měsíc), výdělek a provoz celkem.
+
 Když auto nenajde cestu, napíše to v panelu („nenašlo cestu – spoj zastávky silnicí“). Auta jezdí po silnicích, mostech, zastávkách a depech.
 
 ### Ukládání a nastavení
 - **Uložit hru / Nahrát hru:** 3 pozice v úložišti prohlížeče (localStorage). Uložená hra zůstává jen v tom prohlížeči a na tom zařízení.
-- **Nastavení:** nápověda zapnuto/vypnuto, velká tlačítka, kvalita grafiky (nízká / střední / vysoká), celá obrazovka, **ukazatel FPS**.
+- **Nastavení:** nápověda zapnuto/vypnuto, velká tlačítka, kvalita grafiky (nízká / střední / vysoká), celá obrazovka, **ukazatel FPS**, **provozní náklady** (nízké: auto 5 Kč/měsíc, silnice zdarma; střední: auto 10 Kč/měsíc + 1 Kč za pole, silnice 1 Kč za 10 polí; vysoké: auto 25 Kč + 2 Kč za pole, silnice 2 Kč za 10 polí). Nastavení je v hlavním menu i v menu pauzy.
 - **Ukazatel FPS:** v horní liště ukazuje, kolik snímků za vteřinu se kreslí a kolik ms trvá jeden snímek. Hodí se ke kontrole plynulosti na telefonu. Když hra běží, kreslí se nejvýš 20 snímků za vteřinu (to stačí na animace). Při posouvání mapy prstem až tolik, kolik zvládne obrazovka.
 
 ## Soubory projektu
@@ -128,7 +132,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `gameLoop.js` | Herní čas: 1 den = 1 vteřina při ×1, přepínání rychlosti, denní výroba, měsíční úrok, kroky aut. |
 | `production.js` | Denní výroba: lesní těžba kácí nejbližší les, pila mění dřevo na prkna, vykácený les po 90 dnech doroste. |
 | `trucks.js` | Nákladní auta: nákup, prodej, trasa odkud/kam, vyslání a návrat do depa, nakládka, vykládka a výdělek, jízda. |
-| `economy.js` | Půjčka, splátka, měsíční úrok a hlídání bankrotu. |
+| `economy.js` | Půjčka, splátka, měsíční úrok, provozní náklady aut a silnic a hlídání bankrotu. |
 | `pathfinding.js` | Hledání nejkratší cesty po silnicích (prohledávání do šířky). Na most se nesmí vjet z boku. |
 | `world.js` | Pomocné funkce mapy: je pole v mapě, je místo volné, zápis a smazání budovy, po čem se dá jezdit, vzdálenosti. |
 | `generation.js` | Vytvoření náhodné mapy (šum → voda, les, tráva) podle semínka (`seed`) a generátor náhodných čísel. |
@@ -163,6 +167,7 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 | **Ceny staveb a bourání** | `config.js` → `COST`, `DEMOLISH_COST` |
 | **Druhy zastávek a jejich ceny** | `config.js` → `STATION_TYPES`, `COST` (`stop`, `station`, `paxStop`, `paxStation`); kreslení `renderer.js` → `drawStation()`, `drawStop()`, `stationYard()` |
 | **Druhy mostů (cena, délka, rychlost, bourání)** | `config.js` → `BRIDGES`; kreslení v `renderer.js` → `bridgeLayer()`, výška a nájezdy `DECK_H`, `RAMP` |
+| **Provozní náklady a životnost aut** | `config.js` → `RUNNING` (nízké / střední / vysoké), `TRUCK_LIFE`, `TRUCK_KMH` (rychlost v panelu); výpočet v `economy.js` → `chargeRunningCosts()` |
 | **Kdy přijde bankrot** | `config.js` → `BANKRUPT_MONTHS`; logika v `economy.js` → `checkBankruptcy()` |
 | **Startovní peníze a rok** | `config.js` → `START_MONEY`, `START_YEAR` |
 | **Výdělek za dřevo** | `config.js` → `WOOD_PRICE` |

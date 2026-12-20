@@ -1,10 +1,10 @@
 // Horní lišta, tlačítka dole (hlavní nabídka a podnabídka Cesty), panel náhledu stavby, panely nahoře (budova, auto, banka, výběr mostu).
-import { COST, DEMOLISH_COST, START_YEAR, LOAN_MAX, TRUCK_SELL, B, bridgeType } from './config.js';
+import { COST, DEMOLISH_COST, START_YEAR, LOAN_MAX, TRUCK_SELL, TRUCK_CAP, TRUCK_LIFE, B, bridgeType } from './config.js';
 import { state } from './state.js';
 import { settings } from './settings.js';
-import { buyTruck, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, truckStatus, stationById } from './trucks.js';
+import { buyTruck, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, truckStatus, stationById, truckAge, truckKmh, isOld } from './trucks.js';
 import { moveGhost, confirmGhost, cancelGhost, buildingInfo, buildBridge, fields } from './buildings.js';
-import { borrow, repay, monthlyInterest } from './economy.js';
+import { borrow, repay, monthlyInterest, running, truckMonthCost, roadMonthCost } from './economy.js';
 import { cycleSpeed } from './gameLoop.js';
 
 const el = id => document.getElementById(id);
@@ -56,7 +56,7 @@ export function refreshHud() {
   el('d').textContent = formatDate(state.day);
   if (state.truckSel) {
     if (sigOf(state.truckSel) !== truckSig) showTruck(state.truckSel);   // vlaječka se změnila (auto dojelo do depa)
-    else el('ts').innerHTML = truckStatus(state.truckSel);
+    else { el('ts').innerHTML = truckStatus(state.truckSel); el('td').innerHTML = truckDetails(state.truckSel); }
   }
   if (state.infoSel) {
     const info = buildingInfo(state.infoSel);
@@ -88,7 +88,7 @@ function showInfo() {
     const mine = trucksOf(depot); depotSig = mine.map(sigOf).join();
     // nabídka vozidel (zatím jen nákladní auto na dřevo)
     const offer = h('div', '', 'orow');
-    offer.appendChild(h('span', '🚚 <b>Nákladní auto na dřevo</b><br>' + COST.truck + ' Kč · veze 20 ks'));
+    offer.appendChild(h('span', '🚚 <b>Nákladní auto na dřevo</b><br>' + COST.truck + ' Kč · veze ' + TRUCK_CAP + ' ks · provoz ' + running().truck + ' Kč/měsíc' + (running().perTile ? ' + ' + running().perTile + ' Kč/pole' : '') + ' · životnost ' + years(TRUCK_LIFE)));
     offer.appendChild(btn('Koupit', () => { say(buyTruck(depot)); refreshHud(); showInfo(); }, 'ok'));
     bp.appendChild(offer);
     mine.forEach(k => {
@@ -170,10 +170,22 @@ export function syncUI() {
   refreshHud(); refreshButtons(); refreshPanels(); sayHint(IDLE_TEXT);
 }
 
+const years = n => n + (n === 1 ? ' rok' : n >= 2 && n <= 4 ? ' roky' : ' let');
+// Údaje o autě: rychlost, náklad, stáří, ujeto, provoz a výdělek (obnovuje se každou chvíli).
+function truckDetails(k) {
+  const r = running(), age = truckAge(k);
+  return [
+    '🚚 <b>' + truckKmh(k) + ' km/h</b> · náklad ' + (k.load || 0) + ' / ' + TRUCK_CAP + ' ks dřeva',
+    (isOld(k) ? '⚠️ <b class="neg">' : '') + 'Stáří: ' + years(age) + ' (životnost ' + years(TRUCK_LIFE) + ')' + (isOld(k) ? ' – dosloužilé</b>' : ''),
+    'Ujeto: ' + (k.odo || 0) + ' polí · provoz ' + r.truck + ' Kč/měsíc' + (r.perTile ? ' + ' + r.perTile + ' Kč za pole' : '') + ' (tento měsíc ' + truckMonthCost(k) + ' Kč)',
+    'Vydělalo celkem: <b>' + (k.earned || 0) + ' Kč</b> · provoz celkem ' + (k.costs || 0) + ' Kč',
+  ].join('<br>');
+}
 function showTruck(k) {
   truckSig = sigOf(k);
   const tp = el('tp'); tp.replaceChildren(); resolveOrders(k);
   tp.appendChild(h('div', '<b>Auto ' + k.id + '</b> · <span id="ts"></span>', 'full'));
+  const det = h('div', truckDetails(k), 'full'); det.id = 'td'; tp.appendChild(det);
   [['from', 'Odkud'], ['to', 'Kam']].forEach(([field, label]) => {
     const st = stationById(k[field]), row = h('div', '', 'orow');
     row.appendChild(h('span', label + ': <b>' + (st ? st.name : 'žádná zastávka') + '</b>'));
@@ -194,7 +206,9 @@ function showTruck(k) {
 function showLoan() {
   const lp = el('lp');
   lp.innerHTML = '<div style="width:100%;margin-bottom:6px">Dluh: <b>' + state.loan + ' Kč</b> · úrok 1 % měsíčně' +
-    (state.loan ? ' (≈ ' + monthlyInterest() + ' Kč)' : '') + '<br>Limit půjčky: ' + LOAN_MAX + ' Kč</div>' +
+    (state.loan ? ' (≈ ' + monthlyInterest() + ' Kč)' : '') + '<br>Limit půjčky: ' + LOAN_MAX + ' Kč' +
+    '<br><small>Provoz (' + running().name + ', změníš v Nastavení): auta ' + state.trucks.reduce((a, k) => a + truckMonthCost(k), 0) + ' Kč a silnice ' + roadMonthCost() + ' Kč tento měsíc' +
+    (state.lastCosts ? '; minulý měsíc auta ' + state.lastCosts.trucks + ' Kč, silnice ' + state.lastCosts.roads + ' Kč' : '') + '</small></div>' +
     '<button id="lb">Půjčit 5 000</button><button id="lr">Splatit 5 000</button><button id="lc">Zavřít</button>';
   el('lb').onclick = () => { const msg = borrow(); if (msg) say(msg); refreshHud(); showLoan(); };
   el('lr').onclick = () => { repay(); refreshHud(); showLoan(); };
