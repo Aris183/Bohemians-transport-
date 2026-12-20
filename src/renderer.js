@@ -61,6 +61,7 @@ function ellipse(x, y, rx, ry, col) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry,
 function circle(x, y, r, col) { ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fillStyle = col; ctx.fill(); }
 
 // Kvádr na mapě: pole [x0, x0+w] × [y0, y0+d] (v polích), výška od z0 do z0+h (pixely). Vidět je levá a pravá stěna a horní plocha.
+const cargoLook = k => k.cargo === 'mail' ? { color: '#e0b83a', top: '#f0d35a' } : CARGO[k.cargo] || CARGO.wood;   // barva nákladu na autě a vagónu
 function box(x0, y0, w, d, z0, h, col, topCol) {
   const zt = z0 + h, A = P(x0, y0), Bb = P(x0 + w, y0), C = P(x0 + w, y0 + d), D = P(x0, y0 + d);
   poly([[D[0], D[1] - z0], [C[0], C[1] - z0], [C[0], C[1] - zt], [D[0], D[1] - zt]], shade(col, 0.82));    // levá stěna
@@ -407,13 +408,15 @@ function trainCar(it) {
     }
   } else {
     const cap = (k.wag || 0) * (WAGONS.find(w => w.cargo === k.cargo) || WAGONS[0]).cap, full = cap ? Math.min(1, (k.load || 0) / cap) : 0;
-    if (k.cargo === 'pax') {   // osobní vagón: zelený s pruhem oken a světlou střechou
+    if (k.cargo === 'mail') {   // poštovní vagón: žlutý s červeným pruhem
+      part(0, L, 2.5, 3.5, '#e0b83a', '#f0d35a'); part(0.02, L - 0.04, 4.2, 1, '#c0392b', null, -0.004);
+    } else if (k.cargo === 'pax') {   // osobní vagón: zelený s pruhem oken a světlou střechou
       part(0, L, 2.5, 3.2, '#3f7a5a');
       part(0.02, L - 0.04, 3.7, 1.8, '#9cc4de', '#3f7a5a', -0.004);
       part(0, L, 5.5, 0.9, '#d8d2b4', '#ece6cc');
     } else {   // nákladní vagón: nízké bočnice a hromada dřeva (hnědé) nebo prken (světlé)
       part(0, L, 2.5, 2, '#5a4636', '#6d5846');
-      if (full > 0) part(0.04, L - 0.08, 3.5, 1 + 2.5 * full, (CARGO[k.cargo] || CARGO.wood).color, (CARGO[k.cargo] || CARGO.wood).top, 0.03);
+      if (full > 0) part(0.04, L - 0.08, 3.5, 1 + 2.5 * full, cargoLook(k).color, cargoLook(k).top, 0.03);
     }
   }
   if (k.broken > 0 && loco) { poly([[sp[0] + 10, sp[1] - 2], [sp[0] + 14, sp[1] + 5], [sp[0] + 6, sp[1] + 5]], '#e23b2e'); }
@@ -709,7 +712,7 @@ function truck(k) {
   if (sg < 0) cab();                                                          // kabina vzadu (když jede od diváka)
   part(0, L, 1, 1, '#2a2a2a');                                                // podvozek
   part(bedAt, L - CL - 0.02, 2, 1, '#6a6f76');                                // ložná plocha
-  if (k.load > 0) part(bedAt + 0.03, L - CL - 0.08, 3, 2 + 2.5 * Math.min(1, k.load / 20), (CARGO[k.cargo] || CARGO.wood).color, (CARGO[k.cargo] || CARGO.wood).top, 0.02);   // dřevo (hnědé) nebo prkna (světlá), výška podle nákladu
+  if (k.load > 0) part(bedAt + 0.03, L - CL - 0.08, 3, 2 + 2.5 * Math.min(1, k.load / 20), cargoLook(k).color, cargoLook(k).top, 0.02);   // dřevo (hnědé) nebo prkna (světlá), výška podle nákladu
   else { part(bedAt, L - CL - 0.02, 3, 1.5, '#7b8088', null, 0); part(bedAt + 0.02, L - CL - 0.06, 3, 1.6, '#4c5056', '#4c5056', 0.02); }   // prázdná korba
   if (sg > 0) cab();
   }
@@ -956,7 +959,7 @@ export function draw() {
   state.inds.coal.forEach(m => { const p = PZ(m.x + 1.5, m.y + 1.5); label((m.lv > 1 ? 'Ú' + m.lv + ' ' : '') + m.coal + (m.reserve <= 0 ? ' ✖' : ''), p[0], p[1] - 40, '#cfd3da'); });
   state.inds.power.forEach(f => { const p = PZ(f.x + 2, f.y + 2); label((f.lv > 1 ? 'Ú' + f.lv + ' ' : '') + f.coal, p[0], p[1] - 56, '#ffe27a'); });
   state.inds.sawmill.forEach(f => { const p = PZ(f.x + 2, f.y + 2); label((f.lv > 1 ? 'Ú' + f.lv + ' ' : '') + f.planks, p[0], p[1] - 52, '#f4f0e0'); });
-  state.stations.forEach(st => { const p = PZ(st.x + stW(st) / 2, st.y + stH(st) / 2); label('Z' + st.id + (st.kind === 'pax' && waitingTotal(st) ? ' · ' + waitingTotal(st) + ' 🧍' : ''), p[0], p[1] - 22, ROOF[st.kind] ? LABEL[st.kind] : '#ffd9a0'); });
+  state.stations.forEach(st => { const p = PZ(st.x + stW(st) / 2, st.y + stH(st) / 2); label('Z' + st.id + (st.kind === 'pax' && waitingTotal(st) ? ' · ' + waitingTotal(st) + ' 🧍' + (waitingTotal(st, 'mail') ? ' ' + waitingTotal(st, 'mail') + ' ✉️' : '') : ''), p[0], p[1] - 22, ROOF[st.kind] ? LABEL[st.kind] : '#ffd9a0'); });
   state.pops.forEach(p => { const q = PZ(p.x + 0.5, p.y + 0.5); label(p.text, q[0], q[1] - 8 - p.t * 0.4, p.color || '#8dff8d'); });
   if (state.sel) footprint(state.sel.x, state.sel.y, 1, '#ffe27a', 1.5);
   if (state.sel && state.sel.corner !== undefined && (state.mode === 'raise' || state.mode === 'lower')) {   // Krajina: roh, který se naposledy měnil

@@ -1,7 +1,7 @@
 // Cestující: domy v dosahu osobní zastávky posílají na zastávku lidi, kteří chtějí do jiného města.
 // Na zastávce čekají podle cíle (st.pax = { číslo města: počet }). Odvezou je autobusy (trucks.js).
 // Kam chtějí: do ostatních měst, víc do velkých a blízkých (váha = obyvatelé / vzdálenost²).
-import { NEAR, B, PAX_PER_POP, PAX_WAIT_MAX } from './config.js';
+import { NEAR, B, PAX_PER_POP, PAX_WAIT_MAX, MAIL_PER_POP, MAIL_WAIT_MAX } from './config.js';
 import { state } from './state.js';
 import { inMap, stW, stH } from './world.js';
 import { housePop } from './towns.js';
@@ -23,7 +23,9 @@ export function catchment(x, y, s, h = s) {
 }
 // Kolik cestujících měsíčně zastávka (přibližně) dostane.
 export const paxPerMonth = c => Math.round(c.pop / PAX_PER_POP);
-export const waitingTotal = st => Object.values(st.pax || {}).reduce((s, n) => s + n, 0);
+export const waitingTotal = (st, pool = 'pax') => Object.values(st[pool] || {}).reduce((s, n) => s + n, 0);
+// Dva druhy „nákladu“ měst, který čeká na osobních zastávkách podle cílového města: cestující a pošta.
+export const POOLS = { pax: { per: PAX_PER_POP, max: PAX_WAIT_MAX, acc: 'paxAcc' }, mail: { per: MAIL_PER_POP, max: MAIL_WAIT_MAX, acc: 'mailAcc' } };
 
 // Cílová města pro cestující z města home s váhami (velká a blízká města víc).
 function destinations(home) {
@@ -36,25 +38,27 @@ export function dailyPassengers() {
     if (st.kind !== 'pax') return;
     const c = catchment(st.x, st.y, stW(st), stH(st));
     st.town = c.town;   // město zastávky (pro panel a pro autobusy)
-    st.pax = st.pax || {};
+    st.pax = st.pax || {}; st.mail = st.mail || {};
     const home = townById(c.town);
     if (!home || state.towns.length < 2) return;
-    st.paxAcc = (st.paxAcc || 0) + c.pop / PAX_PER_POP / 30;
-    let n = Math.floor(st.paxAcc); if (!n) return;
-    st.paxAcc -= n; n = Math.min(n, PAX_WAIT_MAX - waitingTotal(st));
-    const dest = destinations(home), sum = dest.reduce((s, d) => s + d.w, 0);
+    const dest = destinations(home), sum = dest.reduce((q, d) => q + d.w, 0);
     if (!sum) return;
-    for (; n > 0; n--) {   // každý cestující si vylosuje cíl podle vah
-      let r = Math.random() * sum, d = 0;
-      while (d < dest.length - 1 && r >= dest[d].w) { r -= dest[d].w; d++; }
-      st.pax[dest[d].id] = (st.pax[dest[d].id] || 0) + 1;
-    }
+    Object.entries(POOLS).forEach(([pool, P]) => {
+      st[P.acc] = (st[P.acc] || 0) + c.pop / P.per / 30;
+      let n = Math.floor(st[P.acc]); if (!n) return;
+      st[P.acc] -= n; n = Math.min(n, P.max - waitingTotal(st, pool));
+      for (; n > 0; n--) {   // každý cestující (kus pošty) si vylosuje cíl podle vah
+        let r = Math.random() * sum, d = 0;
+        while (d < dest.length - 1 && r >= dest[d].w) { r -= dest[d].w; d++; }
+        st[pool][dest[d].id] = (st[pool][dest[d].id] || 0) + 1;
+      }
+    });
   });
 }
 // Popis čekajících pro panel: „45 – Tábor 20, Písek 15, jinam 10“ (jména měst se neskloňují).
-export function waitingText(st) {
-  const total = waitingTotal(st);
+export function waitingText(st, pool = 'pax') {
+  const total = waitingTotal(st, pool), max = POOLS[pool].max;
   if (!total) return '0';
-  const list = Object.entries(st.pax).sort((a, b) => b[1] - a[1]), top = list.slice(0, 3), rest = total - top.reduce((s, e) => s + e[1], 0);
-  return total + (total >= PAX_WAIT_MAX ? ' (plno)' : '') + ' – ' + top.map(([id, n]) => (townById(+id) || { name: '?' }).name + ' ' + n).join(', ') + (rest ? ', jinam ' + rest : '');
+  const list = Object.entries(st[pool]).sort((a, b) => b[1] - a[1]), top = list.slice(0, 3), rest = total - top.reduce((s, e) => s + e[1], 0);
+  return total + (total >= max ? ' (plno)' : '') + ' – ' + top.map(([id, n]) => (townById(+id) || { name: '?' }).name + ' ' + n).join(', ') + (rest ? ', jinam ' + rest : '');
 }
