@@ -2,7 +2,7 @@
 import { econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_MAX_WAGONS, TRAIN_RUN, WAGON_CAP, TRUCK_CAP, TRUCK_LIFE, BUS_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS } from './config.js';
 import { state } from './state.js';
 import { settings } from './settings.js';
-import { buyTruck, buyBus, buyPlankTruck, buyTrain, addWagon, removeWagon, isTrain, isPax, capOf, isBus, isPlanks, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
+import { buyTruck, buyBus, buyPlankTruck, buyTrain, addWagon, removeWagon, maxWagons, isTrain, isPax, capOf, isBus, isPlanks, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
 import { moveGhost, confirmGhost, cancelGhost, upgradeIndustry, plantForest, buildingInfo, buildBridge, fields, repairHole } from './buildings.js';
 import { borrow, repay, monthlyInterest, running, truckMonthCost, roadMonthCost } from './economy.js';
 import { cycleSpeed } from './gameLoop.js';
@@ -33,8 +33,8 @@ const modeHelp = () => ({
   stop: 'Klepni na <b>rovnou silnici</b> nejdál 3 pole od lesní těžby nebo pily. Náhled pak šipkami doladíš.',
   paxStop: 'Klepni na <b>rovnou silnici</b> ve městě. Cestující chodí z domů do 3 polí (modrá plocha v náhledu). Náhled pak šipkami doladíš.',
   railDepot: 'Klepni na <b>trávu</b> (2×2) vedle koleje, kde má stát železniční depo. Napoj ho kolejí. Náhled pak šipkami doladíš.',
-  railStop: 'Klepni na <b>rovnou kolej</b> (ne přejezd) nejdál 3 pole od lesní těžby nebo pily nebo u domů. Náhled pak šipkami doladíš.',
-  railPax: 'Klepni na <b>rovnou kolej</b> ve městě. Cestující chodí z domů do 3 polí (modrá plocha v náhledu). Náhled pak šipkami doladíš.',
+  railStop: 'Táhni jedním prstem <b>po rovné koleji</b>: tolik polí, jak dlouhé má být nádraží (' + COST.railStop + ' Kč za pole, aspoň 2). Vlak se vejde celý: <b>lokomotiva + vagóny = délka nádraží</b>. Nákladní nejdál 3 pole od lesní těžby nebo pily nebo u domů.',
+  railPax: 'Táhni jedním prstem <b>po rovné koleji</b> ve městě: tolik polí, jak dlouhé má být nádraží (' + COST.railPax + ' Kč za pole, aspoň 2). Cestující chodí z domů do 3 polí od kteréhokoli jeho pole. Vlak se vejde celý: lokomotiva + vagóny = délka nádraží.',
   depot: 'Klepni na <b>trávu</b>, kde má stát depo. Náhled pak šipkami doladíš.',
   road: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> silnice (' + COST.road + ' Kč za pole), postaví se po puštění prstu. Mapu posouváš <b>dvěma prsty</b>.',
   rail: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> kolejí (' + COST.rail + ' Kč za pole, les +' + DEMOLISH_COST.forest + ' Kč). Přes <b>rovnou silnici</b> vznikne přejezd (táhni kolmo na silnici). Zatím po nich nic nejezdí, přijdou depo a vlak.',
@@ -234,7 +234,7 @@ function condBar(c) {
 function truckDetails(k) {
   const r = running(), age = truckAge(k), old = isOld(k);
   return [
-    (isTrain(k) ? '🚂 <b>' + truckKmh(k) + ' km/h</b> · vagónů ' + (k.wag || 0) + '/' + TRAIN_MAX_WAGONS + ' · ' + (k.cargo === 'pax' ? 'cestujících ' : k.cargo === 'planks' ? 'prken ' : 'dřeva ') + (k.load || 0) + '/' + capOf(k) : isBus(k) ? '🚌 <b>' + truckKmh(k) + ' km/h</b> · cestujících ' + (k.load || 0) + '/' + BUS_CAP : (isPlanks(k) ? '🚛' : '🚚') + ' <b>' + truckKmh(k) + ' km/h</b> · náklad ' + (isPlanks(k) ? 'prken ' : '') + (k.load || 0) + '/' + TRUCK_CAP) + ' · stav ' + condBar(k.cond ?? 100),
+    (isTrain(k) ? '🚂 <b>' + truckKmh(k) + ' km/h</b> · vagónů ' + (k.wag || 0) + '/' + maxWagons(k) + ' · ' + (k.cargo === 'pax' ? 'cestujících ' : k.cargo === 'planks' ? 'prken ' : 'dřeva ') + (k.load || 0) + '/' + capOf(k) : isBus(k) ? '🚌 <b>' + truckKmh(k) + ' km/h</b> · cestujících ' + (k.load || 0) + '/' + BUS_CAP : (isPlanks(k) ? '🚛' : '🚚') + ' <b>' + truckKmh(k) + ' km/h</b> · náklad ' + (isPlanks(k) ? 'prken ' : '') + (k.load || 0) + '/' + TRUCK_CAP) + ' · stav ' + condBar(k.cond ?? 100),
     (old ? '⚠️ <b class="neg">' : '') + 'Stáří ' + years(age) + ' z ' + TRUCK_LIFE + (old ? ' – dosloužilé</b>' : '') + ' · poruch ' + (k.breaks || 0) +
       ' · <small>servis sám pod ' + SERVICE_AT + ' % (' + COST.service + ' Kč)</small>',
     'Ujeto ' + (k.odo || 0) + ' polí · provoz ' + r.truck + ' Kč/měs.' + (r.perTile ? ' + ' + r.perTile + ' Kč/pole' : '') + ' (tento měsíc ' + truckMonthCost(k) + ' Kč)',
@@ -256,9 +256,9 @@ function showTruck(k) {
   });
   if (isTrain(k)) {   // vlak: vagóny se přidávají a odebírají jen v depu
     const row = h('div', '', 'orow');
-    row.appendChild(h('span', 'Vagóny: <b>' + (k.wag || 0) + '/' + TRAIN_MAX_WAGONS + '</b> · kapacita ' + capOf(k)));
+    row.appendChild(h('span', 'Vagóny: <b>' + (k.wag || 0) + '/' + maxWagons(k) + '</b> · kapacita ' + capOf(k)));
     const add = btn('➕ Přidat (' + (k.cargo === 'pax' ? COST.wagonPax : COST.wagon) + ')', () => { say(addWagon(k)); refreshHud(); showTruck(k); });
-    add.disabled = k.out || (k.wag || 0) >= TRAIN_MAX_WAGONS; row.appendChild(add);
+    add.disabled = k.out || (k.wag || 0) >= maxWagons(k); row.appendChild(add);
     const rem = btn('➖ Odebrat', () => { say(removeWagon(k)); refreshHud(); showTruck(k); }); rem.disabled = k.out || !k.wag; row.appendChild(rem);
     tp.appendChild(row);
     if (k.out) tp.appendChild(h('div', '<small>Vagóny jdou přidat nebo odebrat jen ve vlaku stojícím v depu.</small>', 'full'));

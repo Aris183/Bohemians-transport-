@@ -45,7 +45,7 @@ export const INFLATION = {   // rate = roční růst všech cen (vozidla, stavby
 };
 export const priceFactor = (day, level) => Math.pow(1 + (INFLATION[level] || INFLATION.mid).rate, Math.floor(day / 30) / 12);   // roste po měsících
 export const COST = scaled({ road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, truck: 4000, bus: 4500, terra: 60, plant: 40,
-  railDepot: 1200, railStop: 400, railPax: 400, loco: 6500, wagon: 1600, wagonPax: 1900,   // vlak: lokomotiva, nákladní a osobní vagón
+  railDepot: 1200, railStop: 200, railPax: 200, loco: 6500, wagon: 1600, wagonPax: 1900,   // vlak: lokomotiva, nákladní a osobní vagón; nádraží = cena za pole
   service: 100, holeRepair: 100, tunnel: 300, railTunnel: 450 });   // ceny staveb a vozidel (terra = 1 roh terénu; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
 export const DEMOLISH_COST = scaled({ road: 20, rail: 30, station: 120, depot: 240, forest: 60, tunnel: 100, railTunnel: 150 });   // ceny bourání (mosty viz BRIDGES)
 // Dřevo a prkna se platí za kus × FREIGHT_DIST(vzdálenost): krátká trasa vydělá málo, dlouhá víc (aby se nevyplatilo vozit přes cestu).

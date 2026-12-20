@@ -6,7 +6,7 @@ import { state } from './state.js';
 import { cam } from './camera.js';
 import { hash } from './generation.js';
 import { canPlace } from './buildings.js';
-import { bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, maxHeight, inTunnel } from './world.js';
+import { bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, maxHeight, inTunnel, stationAtTile, stW, stH } from './world.js';
 import { settings } from './settings.js';
 
 const HW = TW / 2, HH = TH / 2;
@@ -426,7 +426,7 @@ function drawDepot(ox, oy) {
 }
 // Zastávky: barva střechy podle druhu (nakládka modrá, vykládka oranžová, osobní zelená).
 const ROOF = { load: '#3b6fb5', unload: '#d98a2b', pax: '#3f9a52' }, LABEL = { load: '#a8d4ff', unload: '#ffd9a0', pax: '#b6f0b0' };
-const stationOf = (ox, oy) => state.stations.find(s => s.x === ox && s.y === oy) || { kind: 'load', axis: 'x' };
+const stationOf = (ox, oy) => stationAtTile(ox, oy) || { kind: 'load', axis: 'x' };
 // Velká zastávka 2×2: uvnitř je silnice (kreslí se v podkladu). Na zadních okrajích, kudy do ní nevede silnice,
 // stojí nástupiště s průhlednou střechou; vjezdy zůstanou volné.
 function drawStation(ox, oy) {
@@ -480,9 +480,9 @@ function drawBuilding0(code, ox, oy) {
 }
 
 // Dosah osobní zastávky (domy do NEAR polí): modrá plocha a obrys.
-function reach(x, y, s) {
-  for (let b = y - NEAR; b < y + s + NEAR; b++) for (let a = x - NEAR; a < x + s + NEAR; a++) if (inM(a, b)) poly(tileQuad(a, b), 'rgba(90,170,255,.16)');
-  footprint(x - NEAR, y - NEAR, s + 2 * NEAR, 'rgba(140,200,255,.9)', 1.2);
+function reach(x, y, s, h = s) {
+  for (let b = y - NEAR; b < y + h + NEAR; b++) for (let a = x - NEAR; a < x + s + NEAR; a++) if (inM(a, b)) poly(tileQuad(a, b), 'rgba(90,170,255,.16)');
+  footprint(x - NEAR, y - NEAR, s + 2 * NEAR, 'rgba(140,200,255,.9)', 1.2, h + 2 * NEAR);
 }
 
 // ---------- domy měst ----------
@@ -849,8 +849,8 @@ function drawVignette() {
 }
 
 // ---------- hlavní kreslení ----------
-function footprint(ox, oy, s, col, w) {
-  const a = PZ(ox, oy), b = PZ(ox + s, oy), c = PZ(ox + s, oy + s), d = PZ(ox, oy + s);
+function footprint(ox, oy, s, col, w, h = s) {
+  const a = PZ(ox, oy), b = PZ(ox + s, oy), c = PZ(ox + s, oy + h), d = PZ(ox, oy + h);
   ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath();
   ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke();
 }
@@ -916,12 +916,12 @@ export function draw() {
     if (c.ok) { ctx.globalAlpha = 0.65; drawBuilding(c.code, g.x, g.y); ctx.globalAlpha = 1; }
     if (c.kind === 'pax') reach(g.x, g.y, g.size);
   }
-  if (state.infoSel) { const o = state.infoSel, b = state.bld[o.y][o.x]; if (b) footprint(o.x, o.y, SIZE[b], '#ffe27a', 1.6); const st = b && state.stations.find(s => s.x === o.x && s.y === o.y); if (st && st.kind === 'pax') reach(st.x, st.y, st.size || 2); }
+  if (state.infoSel) { const o = state.infoSel, b = state.bld[o.y][o.x]; if (b) footprint(o.x, o.y, SIZE[b], '#ffe27a', 1.6); const st = b && state.stations.find(s => s.x === o.x && s.y === o.y); if (st && st.rail) for (let i = 0; i < stW(st); i++) for (let j = 0; j < stH(st); j++) footprint(st.x + i, st.y + j, 1, '#ffe27a', 1.6); if (st && st.kind === 'pax') reach(st.x, st.y, stW(st), stH(st)); }
   if (state.holeSel) footprint(state.holeSel.x, state.holeSel.y, 1, '#ffe27a', 1.6);
   ctx.font = 'bold 9px Georgia'; ctx.textAlign = 'center';
   state.lumbers.forEach(m => { const p = PZ(m.x + 1.5, m.y + 1.5); label((m.lv > 1 ? 'Ú' + m.lv + ' ' : '') + state.bw[m.y][m.x], p[0], p[1] - 34, '#ffe27a'); });
   state.sawmills.forEach(f => { const p = PZ(f.x + 2, f.y + 2); label((f.lv > 1 ? 'Ú' + f.lv + ' ' : '') + f.planks, p[0], p[1] - 52, '#f4f0e0'); });
-  state.stations.forEach(st => { const h = (st.size || 2) / 2, p = PZ(st.x + h, st.y + h); label('Z' + st.id + (st.kind === 'pax' && waitingTotal(st) ? ' · ' + waitingTotal(st) + ' 🧍' : ''), p[0], p[1] - 22, ROOF[st.kind] ? LABEL[st.kind] : '#ffd9a0'); });
+  state.stations.forEach(st => { const p = PZ(st.x + stW(st) / 2, st.y + stH(st) / 2); label('Z' + st.id + (st.kind === 'pax' && waitingTotal(st) ? ' · ' + waitingTotal(st) + ' 🧍' : ''), p[0], p[1] - 22, ROOF[st.kind] ? LABEL[st.kind] : '#ffd9a0'); });
   state.pops.forEach(p => { const q = PZ(p.x + 0.5, p.y + 0.5); label(p.text, q[0], q[1] - 8 - p.t * 0.4, p.color || '#8dff8d'); });
   if (state.sel) footprint(state.sel.x, state.sel.y, 1, '#ffe27a', 1.5);
   if (state.sel && state.sel.corner !== undefined && (state.mode === 'raise' || state.mode === 'lower')) {   // Krajina: roh, který se naposledy měnil

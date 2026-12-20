@@ -91,10 +91,17 @@ export function isPassable(x, y) {
 export const tunnelAxis = (x, y) => { const v = state.tunnel[y][x]; return v ? (v % 2 ? 'x' : 'y') : null; };
 // Vnitřek tunelu (pod kopcem): pole tunelu bez silnice a koleje (vjezdy mají silnici nebo kolej).
 export const inTunnel = (x, y) => !!state.tunnel[y][x] && !state.road[y][x] && !state.rail[y][x];
+// Zastávka, které patří pole (x, y) (nástupiště nádraží má víc polí, všechna ukazují na první), jinak undefined.
+export function stationAtTile(x, y) {
+  const o = state.org[y][x]; return o ? state.stations.find(s => s.x === o.x && s.y === o.y) : undefined;
+}
+// Rozměr zastávky v polích: nádraží je dlouhé len polí po své ose, ostatní zastávky size × size.
+export const stW = st => st.rail && st.axis !== 'y' ? (st.len || 1) : (st.size || 2);
+export const stH = st => st.rail && st.axis === 'y' ? (st.len || 1) : (st.size || 2);
 // Průjezdná zastávka na poli (x, y): směr silnice 'x' nebo 'y'; jinde null.
 export function stopAxis(x, y) {
   if (state.bld[y][x] !== B.STOP && state.bld[y][x] !== B.RSTOP) return null;
-  const s = state.stations.find(s => s.x === x && s.y === y);
+  const s = stationAtTile(x, y);
   return s ? s.axis : 'x';
 }
 // Směr, kterým se smí vjet na pole (x, y) a z něj (most a průjezdná zastávka jen po své délce), jinak null.
@@ -115,12 +122,12 @@ export function laneAxis(x, y) {
 }
 
 // Vzdálenost dvou čtverců (strany aw a bw) v polích: 1 = těsně vedle sebe.
-export function rectDist(ax, ay, aw, bx, by, bw) {
+export function rectDist(ax, ay, aw, bx, by, bw, ah = aw) {
   const dx = Math.max(0, ax - (bx + bw - 1), bx - (ax + aw - 1));
-  const dy = Math.max(0, ay - (by + bw - 1), by - (ay + aw - 1));
+  const dy = Math.max(0, ay - (by + bw - 1), by - (ay + ah - 1));
   return Math.max(dx, dy);
 }
 // Stojí nějaký podnik ze seznamu (druh budovy code) dost blízko (podle úrovně podniku, 3–5 polí) čtverce w×w v (x, y)?
-export function isNear(list, code, x, y, w = 2) {
-  return list.some(m => rectDist(x, y, w, m.x, m.y, SIZE[code]) <= nearOf(m));
+export function isNear(list, code, x, y, w = 2, h = w) {
+  return list.some(m => rectDist(x, y, w, m.x, m.y, SIZE[code], h) <= nearOf(m));
 }

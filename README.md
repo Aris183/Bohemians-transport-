@@ -77,7 +77,7 @@ Hlavní lišta má čtyři tlačítka: **🛣️ Silnice** (vše k silnicím: si
 | Nástroj | Cena | Jak se používá |
 |---|---|---|
 | 🛣️ **Silnice** | 40 Kč/pole | **Táhni jedním prstem.** Vytyčí se rovná čára: zelená pole se postaví, červená ne. Silnice se postaví, když prst pustíš. Staví se na volnou trávu a **na les**: stromy se pokácejí za příplatek **15 Kč za pole** (jako u buldozeru), náhled ukazuje celkovou cenu i s kácením a hláška počet vykácených polí. Pokácený les už nenaroste. |
-| 🚆 **Železnice** | 60 Kč/pole koleje | Podnabídka: **Koleje**, **Žel. depo** (1 200 Kč), **Nákl. nádraží** a **Osob. nádraží** (400 Kč). Koleje: stejně jako silnice: táhni rovnou čáru, postaví se po puštění prstu. Staví se na trávu a les (les +60 Kč), na svah jen po jeho směru. **Železniční přejezd:** koleje smí protnout rovnou silnici kolmo (táhni aspoň 2 pole), stejně i silnice kolej; ne na křižovatce ani na svahu. Po kolejích zatím nic nejezdí (přijdou depo a vlak). Údržba kolejí se počítá jako u silnic. Buldozer je boří za 30 Kč. |
+| 🚆 **Železnice** | 60 Kč/pole koleje | Podnabídka: **Koleje**, **Žel. depo** (1 200 Kč), **Nákl. nádraží** a **Osob. nádraží** (200 Kč za pole, délku určíš tažením po koleji, aspoň 2 pole). Koleje: stejně jako silnice: táhni rovnou čáru, postaví se po puštění prstu. Staví se na trávu a les (les +60 Kč), na svah jen po jeho směru. **Železniční přejezd:** koleje smí protnout rovnou silnici kolmo (táhni aspoň 2 pole), stejně i silnice kolej; ne na křižovatce ani na svahu. Po kolejích zatím nic nejezdí (přijdou depo a vlak). Údržba kolejí se počítá jako u silnic. Buldozer je boří za 30 Kč. |
 | 🌉 **Most** | podle typu | **Táhni od trávy přes vodu na trávu.** Oba konce musí být na trávě (nebo silnici) a mezi nimi jen voda. Po puštění prstu vyskočí **výběr mostu** s cenou (v ceně jsou i kusy silnice na obou koncích). |
 | 🚚🚌 **Nákl. / Osob. zastávka** | 240 Kč | 1×1 na rovné silnici (viz níže). |
 | 🏠 **Depo** | 800 Kč | Stejně jako zastávka: klepnutí, náhled, šipky, Potvrdit. |
@@ -294,7 +294,7 @@ Cena je záměrně vysoká („třešnička na dortu“); vlak se vyplatí už n
 
 ## Vlaky (železniční depo, nádraží, lokomotiva a vagóny)
 
-Postup: **Železnice**. Postav koleje (🚆), na rovné koleji **nádraží** (nákladní nebo osobní, 400 Kč, 1 pole, nejdál 3 pole od lesní těžby / pily, osobní u domů) a vedle koleje **železniční depo** (🏭 1 200 Kč, 2×2 na trávě). Depo napoj kolejí.
+Postup: **Železnice**. Postav koleje (🚆), po rovné koleji **natáhni nádraží** (nákladní nebo osobní, 200 Kč za pole, aspoň 2 pole; **lokomotiva + vagóny se musí vejít na nástupiště**, takže nádraží o délce n pojme n − 1 vagónů; nejdál 3 pole od lesní těžby / pily, osobní u domů) a vedle koleje **železniční depo** (🏭 1 200 Kč, 2×2 na trávě). Depo napoj kolejí.
 1. Klepni na depo. V panelu stiskni **🚂 Dřevo / Prkna / Osobní** (lokomotiva 6 500 Kč). Lokomotiva stojí v depu bez vagónů.
 2. V panelu vlaku nastav **Odkud / Kam** (nádraží) a stiskni **➕ Přidat** (koupí a připojí vagón: nákladní 1 600 Kč / 20 ks, osobní 1 900 Kč / 30 míst, nejvýš 6). **➖ Odebrat** prodá poslední vagón za polovinu. Vagóny jdou měnit jen ve vlaku stojícím v depu.
 3. **🟢 Poslat na cestu.** Vlak jezdí jen po kolejích (rychlost až 57 km/h, do kopce zpomalí tím víc, čím víc vagónů táhne), vagóny jedou za lokomotivou po její stopě. Nakládání, jízdné, růst měst, opotřebení, poruchy a servis v depu fungují stejně jako u aut a autobusu (vlak má `type: 'train'` v `state.trucks`).

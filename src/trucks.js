@@ -5,7 +5,7 @@ import { B, SIZE, COST, TRUCK_CAP, TRUCK_SPEED, TRAIN_SPEED, TRAIN_MAX_WAGONS, T
 import { state } from './state.js';
 import { bfs } from './pathfinding.js';
 import { spend } from './buildings.js';
-import { rectDist, groundAt } from './world.js';
+import { rectDist, groundAt, stW, stH } from './world.js';
 import { catchment, townById } from './passengers.js';
 import { noteTown } from './growth.js';
 
@@ -17,11 +17,15 @@ export const isPax = k => isBus(k) || (isTrain(k) && k.cargo === 'pax');   // ve
 export const isPlanks = k => !isPax(k) && k.cargo === 'planks';   // vozidlo na prkna (z pily do města)
 const CARGO_NAME = { wood: 'dřevo', planks: 'prkna', pax: 'osobní' };
 export const vehName = k => isTrain(k) ? 'Vlak ' + k.id + ' (' + CARGO_NAME[k.cargo] + ')' : (isBus(k) ? 'Autobus ' : 'Auto ') + k.id + (isPlanks(k) ? ' (prkna)' : '');
-export const capOf = k => isTrain(k) ? (k.wag || 0) * (k.cargo === 'pax' ? WAGON_CAP.pax : WAGON_CAP.freight) : isBus(k) ? BUS_CAP : TRUCK_CAP;
+// Kolik vagónů se vejde na nádraží vlaku: lokomotiva + vagóny musí stát na nástupišti (nádraží o délce n pojme n − 1 vagónů).
+// Stará jednopolová nádraží limit nemají.
+const platformLimit = st => st && st.rail && st.len > 1 ? st.len - 1 : TRAIN_MAX_WAGONS;
+export const maxWagons = k => Math.min(TRAIN_MAX_WAGONS, platformLimit(stationById(k.from)), platformLimit(stationById(k.to)));
+export const capOf = k => isTrain(k) ? Math.min(k.wag || 0, maxWagons(k)) * (k.cargo === 'pax' ? WAGON_CAP.pax : WAGON_CAP.freight) : isBus(k) ? BUS_CAP : TRUCK_CAP;
 export const sellPrice = k => Math.round((k.price || (isBus(k) ? 250 : 150)) * SELL_SHARE);   // polovina ceny, za kterou se koupilo
 // Město osobní zastávky (to, které má v dosahu nejvíc obyvatel), null = v dosahu nejsou domy.
-export const townOfStop = st => townById(catchment(st.x, st.y, st.size || 2).town);   // město, jehož domy jsou u zastávky
-export const stationTown = st => st.town !== undefined ? st.town : catchment(st.x, st.y, st.size || 2).town;
+export const townOfStop = st => townById(catchment(st.x, st.y, stW(st), stH(st)).town);   // město, jehož domy jsou u zastávky
+export const stationTown = st => st.town !== undefined ? st.town : catchment(st.x, st.y, stW(st), stH(st)).town;
 // Vzdálenost dvou zastávek v polích (po osách, jako po silnici bez objížďek).
 const stDist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
@@ -49,6 +53,7 @@ const wagonPrice = k => k.cargo === 'pax' ? COST.wagonPax : COST.wagon;
 export function addWagon(k) {
   if (k.out) return 'Vagóny se připojují jen v depu. Pošli vlak do depa.';
   if ((k.wag || 0) >= TRAIN_MAX_WAGONS) return 'Parní lokomotiva utáhne nejvýš ' + TRAIN_MAX_WAGONS + ' vagónů.';
+  if ((k.wag || 0) >= maxWagons(k)) return 'Nástupiště na trase vlaku je krátké: vejde se jen <b>' + maxWagons(k) + '</b> vagónů. Prodluž (postav delší) nádraží.';
   const price = wagonPrice(k);
   if (state.money < price) return 'Vagón stojí ' + price + ' Kč, nemáš dost peněz.';
   spend(price, k.home.x, k.home.y);
@@ -188,7 +193,7 @@ export function checkTruckAges() {
 }
 
 // Je podnik m (druh budovy code) dost blízko zastávky st?
-const isNearOf = (m, code, st) => rectDist(st.x, st.y, st.size || 2, m.x, m.y, SIZE[code]) <= nearOf(m);
+const isNearOf = (m, code, st) => rectDist(st.x, st.y, stW(st), m.x, m.y, SIZE[code], stH(st)) <= nearOf(m);
 
 // Nabere dřevo z lesní těžby u zastávky (z té s největší zásobou).
 function loadAt(k, st) {
@@ -311,5 +316,9 @@ export function stepTruck(k) {
     return;
   }
   const p = bfs(rx, ry, (x, y) => { const q = state.org[y][x]; return q && q.x === st.x && q.y === st.y; }, isTrain(k));
+  if (p && isTrain(k) && st.len > 1) {   // vlak dojede až na opačný konec nástupiště, aby se celý vešel
+    const e = p.length ? p[p.length - 1] : { x: rx, y: ry }, dx = st.axis === 'y' ? 0 : 1, dy = st.axis === 'y' ? 1 : 0, first = e.x === st.x && e.y === st.y;
+    for (let i = 1; i < st.len; i++) { const j = first ? i : st.len - 1 - i; p.push({ x: st.x + dx * j, y: st.y + dy * j }); }
+  }
   if (p) { k.path = p; k.noRoute = false; } else { k.wait = 20; k.noRoute = true; }   // noRoute: do zastávky nevede souvislá cesta
 }
