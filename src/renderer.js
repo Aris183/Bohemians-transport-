@@ -498,7 +498,7 @@ function truck(k) {
   if (sg < 0) cab();                                                          // kabina vzadu (když jede od diváka)
   part(0, L, 1, 1, '#2a2a2a');                                                // podvozek
   part(bedAt, L - CL - 0.02, 2, 1, '#6a6f76');                                // ložná plocha
-  if (k.load > 0) part(bedAt + 0.03, L - CL - 0.08, 3, 2 + 2.5 * Math.min(1, k.load / 20), '#8b5a2b', '#a47443', 0.02);   // dřevo (výška podle nákladu)
+  if (k.load > 0) part(bedAt + 0.03, L - CL - 0.08, 3, 2 + 2.5 * Math.min(1, k.load / 20), k.cargo === 'planks' ? '#d9b27a' : '#8b5a2b', k.cargo === 'planks' ? '#ecd09a' : '#a47443', 0.02);   // dřevo (hnědé) nebo prkna (světlá), výška podle nákladu
   else { part(bedAt, L - CL - 0.02, 3, 1.5, '#7b8088', null, 0); part(bedAt + 0.02, L - CL - 0.06, 3, 1.6, '#4c5056', '#4c5056', 0.02); }   // prázdná korba
   if (sg > 0) cab();
   }

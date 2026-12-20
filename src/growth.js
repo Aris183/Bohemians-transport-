@@ -1,9 +1,9 @@
 // Růst měst: město dostává nové domy a větší domy podle toho, jak splňuje své potřeby (NEEDS v config.js).
 // Dnes se počítají cestující (autobusy). Zboží (prkna, jídlo, voda, elektřina) se přidá zapnutím potřeby a voláním noteTown.
-import { B, T, TOWN_SIZES, NEEDS, GROWTH_DECAY, GROWTH_BASE_DAYS, GROWTH_MIN_DAYS, GROWTH_AMOUNT_CAP, GROWTH_NEW_HOUSE } from './config.js';
+import { B, T, TOWN_R_MAX, TOWN_SIZES, NEEDS, GROWTH_DECAY, GROWTH_BASE_DAYS, GROWTH_MIN_DAYS, GROWTH_AMOUNT_CAP, GROWTH_NEW_HOUSE } from './config.js';
 import { state } from './state.js';
 import { inMap, setBuilding, tileCorners } from './world.js';
-import { housePop, pickType, usable } from './towns.js';
+import { housePop, pickType, usable, street } from './towns.js';
 
 const needs = () => NEEDS.filter(n => n.on);
 // Dodávky: do města id se dovezlo / z něj odvezlo n kusů potřeby need (ukládá se za měsíc).
@@ -56,6 +56,8 @@ function growTown(t) {
     spots.push({ x: a, y: b, d });
   }
   const ups = houses.filter(h => h.type >= 1 && h.type < maxType(t.kind));
+  // skoro plné město si prodlouží ulici (poloměr města se tím zvětší); domy přibudou při dalších krocích
+  if (spots.length < 3 && (Math.random() < 0.7 || !ups.length) && extendStreet(t)) { state.redraw = true; state.hudDirty = true; return true; }
   if (!spots.length && !ups.length) return false;
   if (spots.length && (!ups.length || Math.random() < GROWTH_NEW_HOUSE)) {
     const s = pick(spots, p => 1.3 - p.d / R), type = pickType(t.kind, Math.min(1, s.d / t.r), Math.random);
@@ -66,7 +68,7 @@ function growTown(t) {
   t.houses = houses.length; t.pop = houses.reduce((s, h) => s + housePop(h.x, h.y, h.type), 0);
   const real = t.houses < 6 ? 0 : t.houses < 14 ? 1 : t.houses < 28 ? 2 : 3;
   if (real > t.kind) {
-    t.kind = real;
+    t.kind = real; t.r = Math.max(t.r, TOWN_SIZES[real].r);   // větší město má větší poloměr
     if (real >= 2 && !houses.some(h => h.type === 5)) {   // větší město má kostel u středu
       const c = houses.filter(h => h.type >= 1 && h.type <= 3).sort((p, q) => p.d - q.d)[0];
       if (c) { c.type = 5; state.house[c.y][c.x] = t.id * 8 + 5; t.pop = houses.reduce((s, h) => s + housePop(h.x, h.y, h.type), 0); }
@@ -75,6 +77,32 @@ function growTown(t) {
   }
   state.redraw = true; state.hudDirty = true;
   return true;
+}
+
+// Prodlouží konec některé ulice města o 2–4 pole směrem od středu. Vrací true, když se ulice prodloužila.
+// Poloměr města se zvětší na vzdálenost nejvzdálenějšího nového pole (nejvýš TOWN_R_MAX).
+function extendStreet(t) {
+  const ends = [], R = Math.min(TOWN_R_MAX, t.r + 1);
+  for (let b = t.y - R; b <= t.y + R; b++) for (let a = t.x - R; a <= t.x + R; a++) {
+    if (!inMap(a, b) || state.road[b][a] !== 2) continue;
+    const d = Math.hypot(a - t.x, b - t.y); if (d > R) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const fx = a + dx, fy = b + dy, bx = a - dx, by = b - dy;
+      if (!inMap(fx, fy) || !inMap(bx, by) || state.road[fy][fx] || state.road[by][bx] !== 2) continue;   // konec přímé ulice
+      if (Math.hypot(fx - t.x, fy - t.y) <= d - 0.01) continue;   // jen směrem od středu
+      ends.push({ x: a, y: b, dx, dy, d });
+    }
+  }
+  for (let tries = 0; tries < 10 && ends.length; tries++) {
+    const e = ends.splice(Math.floor(Math.random() * ends.length), 1)[0], tiles = [];
+    if (state.towns.some(o => o !== t && Math.hypot(e.x - o.x, e.y - o.y) < o.r + 4)) continue;   // nesplyne s jiným městem
+    street(e.x, e.y, e.dx, e.dy, 2 + Math.floor(Math.random() * 3), tiles);
+    if (!tiles.length) continue;
+    const far = Math.max(...tiles.map(p => Math.hypot(p.x - t.x, p.y - t.y)));
+    t.r = Math.min(TOWN_R_MAX, Math.max(t.r, Math.ceil(far)));
+    return true;
+  }
+  return false;
 }
 
 // Texty pro panel města: potřeby (✅ / ❌) a odhad dalšího růstu.
