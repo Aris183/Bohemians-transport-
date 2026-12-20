@@ -1,5 +1,5 @@
 // Denní výroba: lesní těžby kácejí les, pily dřevo zpracují na prkna, vykácený les znovu roste.
-import { N, T, B, SIZE, levelOf, REGROW_DAYS, REGROW_STOCK } from './config.js';
+import { N, T, B, SIZE, levelOf, MWH_PER_COAL, REGROW_DAYS, REGROW_STOCK } from './config.js';
 import { state } from './state.js';
 
 // Vzdálenost pole (x, y) od lesní těžby (součet vodorovné a svislé vzdálenosti od jejího okraje).
@@ -17,7 +17,7 @@ export function forestNear(m) {
 
 export function dailyProduction() {
   const s = SIZE[B.LUMBER];
-  state.lumbers.forEach(m => {
+  state.inds.lumber.forEach(m => {
     const R = levelOf(m).radius;
     for (let n = levelOf(m).out; n > 0; n--) {   // úroveň určuje, kolik kusů dřeva se vytěží za den
     let best = null, bd = 99;
@@ -33,9 +33,17 @@ export function dailyProduction() {
     } else break;
     }
   });
-  state.sawmills.forEach(p => {
+  state.inds.sawmill.forEach(p => {
     const k = Math.min(levelOf(p).out, p.wood);
     if (k > 0) { p.wood -= k; p.planks += k; state.hudDirty = true; }
+  });
+  state.inds.coal.forEach(m => {   // uhelný důl těží ze zásoby (ložisko); vyčerpaný důl stojí, dokud hráč nehloubí novou šachtu
+    const k = Math.min(levelOf(m).out, m.reserve);
+    if (k > 0) { m.reserve -= k; m.coal += k; m.mined = (m.mined || 0) + k; state.hudDirty = true; }
+  });
+  state.inds.power.forEach(p => {   // elektrárna spaluje uhlí; proud se zatím nedistribuuje, jen se počítá vyrobená energie (MWh)
+    const k = Math.min(levelOf(p).out, p.coal);
+    if (k > 0) { p.coal -= k; p.mwh += k * MWH_PER_COAL; state.hudDirty = true; }
   });
   state.regrow = state.regrow.filter(r => {
     if (--r.t > 0) return true;

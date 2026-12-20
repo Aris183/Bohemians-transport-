@@ -23,6 +23,7 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 - Krajina: **Rovina** (mírné vlny, nejvýš 2 výšky), **Mírné kopce** (nejvýš 4 výšky) nebo **Hory** (nejvýš 8). Voda je vždy dole v údolí a zabírá asi 10 % mapy (`WATER_LEVEL` v `config.js`).
 - **Na kopcích:** budovy (zastávky, depo) stojí jen na **rovině**. Silnice vede po rovině nebo po **rovném svahu ve směru svahu** (ne napříč a ne po šikmém svahu). Zatáčky, křižovatky a průjezdné zastávky jen na rovině. Konec mostu musí být na rovině nebo na svahu ve směru mostu. Do kopce jede auto pomaleji (70 % rychlosti).
 - Na mapě stojí **lesní těžba** (kácí okolní les a hromadí dřevo) a **pila** (dřevo zpracuje na prkna).
+- Dvojice **uhelný důl** (3×3) a **elektrárna** (4×4): důl těží uhlí z **vyčerpatelného ložiska**, uhlí se veze autem (⚫ Uhlí) nebo vlakem (vagón na uhlí) do elektrárny, která ho spaluje (panel ukazuje vyrobené MWh; proud se zatím nerozvádí).
 - Postavíš **zastávku** u lesní těžby (nakládka) a u pily (vykládka), spojíš je **silnicí** (přes vodu **mostem**), postavíš **depo** a koupíš **nákladní auto**.
 - Auto vozí dřevo a za každý kus dodaný do pily dostaneš základ 14 Kč × koeficient vzdálenosti (viz Ekonomika a inflace).
 - Když dojdou peníze, můžeš si půjčit v bance. Úrok je 1 % měsíčně.
@@ -176,7 +177,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `pathfinding.js` | Hledání nejkratší cesty po silnicích (prohledávání do šířky). Na most se nesmí vjet z boku. |
 | `world.js` | Pomocné funkce mapy: je pole v mapě, je místo volné, zápis a smazání budovy, po čem se dá jezdit, vzdálenosti. |
 | `generation.js` | Vytvoření náhodné mapy (šum → voda, les, tráva) podle semínka (`seed`) a generátor náhodných čísel. |
-| `industries.js` | Rozmístění lesní těžby (3×3) a pily (4×4) na nové mapě. |
+| `industries.js` | Rozmístění dvojic podniků na nové mapě: lesní těžba (3×3) + pila (4×4), uhelný důl (3×3) + elektrárna (4×4). |
 | `passengers.js` | Cestující: dosah osobní zastávky (`catchment`), denní příchod cestujících podle cílových měst (`dailyPassengers`), text čekajících pro panel. |
 | `growth.js` | Růst měst: obsluha (`noteTown`), rychlost růstu (`growthInterval`), denní postup a krok růstu (`dailyGrowth`, `growTown`), prodlužování ulic a poloměr města (`extendStreet`), texty pro panel (`growthLines`). |
 | `towns.js` | Města: seznam jmen, výběr místa, ulice (silnice města = hodnota 2 v `state.road`), domy (`state.house` = číslo města × 8 + typ domu), obyvatelé (`housePop`). |
@@ -282,7 +283,13 @@ Při velkém přiblížení (`S_MAX`) je vidět málo polí, takže se kreslí p
 ### Tunely
 Nástroj **Tunel** (Cesty) a **Žel. tunel** (Železnice): táhni rovnou čáru od úpatí kopce přes kopec na druhou stranu. Cena 300 Kč (silniční) / 450 Kč (železniční) za pole v cenách 1900, délka bez omezení. Pravidla: vjezd a výjezd na trávě nebo v lese, na rovině nebo na svahu ve směru tunelu; pod kopcem žádná voda, budova, silnice, kolej, most ani jiný tunel; aspoň jedno pole nad tunelem musí být vyšší než vjezd i výjezd. Nad tunelem nejde stavět ani upravovat terén. Buldozer zboří celý tunel najednou (100 / 150 Kč za pole). Vozidla uvnitř se nekreslí. Technicky: mřížka `state.tunnel` (1 = silniční po x, 2 = silniční po y, 3 = železniční po x, 4 = železniční po y; vjezdy mají navíc `road`/`rail` = 1), pravidla `planTunnel`/`tunnelRun` v `buildings.js`, portál `drawPortal` v `renderer.js`, uložení VERSION 19.
 
-### Vylepšování továren (lesní těžba a pila)
+### Uhelný důl a elektrárna
+- Důl těží 2 / 3 / 5 ks uhlí za den (podle úrovně) ze zásoby v ložisku (na začátku 2 500 ks). Když je ložisko prázdné, důl stojí; tlačítko **⛏ Hloubit novou šachtu** v panelu dolu přidá 2 000 ks zásoby (15 000 Kč v cenách 1900).
+- Nákladní zastávka/nádraží do 3 polí od dolu = nakládka uhlí, u elektrárny = vykládka. Uhlí vyplácí 16 Kč za kus × koeficient vzdálenosti. Elektrárna spálí až 2 / 3 / 5 ks za den a přičte 8 MWh za kus.
+- Technicky: `state.inds = { lumber, sawmill, coal, power }` (obecný seznam podniků, `INDUSTRY_TYPES` v `config.js`), tabulka zboží `CARGO` (odkud → kam, barva), nové zboží se přidává tam a do `WAGONS`. Ukládání VERSION 23 (starší uložené hry se zahodí).
+- Ceny už nejsou na tlačítkách (ušetří místo); cena je drobným písmem nad nimi.
+
+### Vylepšování továren (lesní těžba, pila, důl, elektrárna)
 Klepni na lesní těžbu nebo pilu: v panelu je tlačítko **Vylepšit na úroveň 2/3** a u těžby **Vysadit les**. Vylepšení je okamžité, bez měsíčních nákladů.
 
 | Úroveň | Vyrábí (ks/den) | Dosah lesa | Zastávka smí stát do | Cena vylepšení (ceny 1900, roste s inflací) |
