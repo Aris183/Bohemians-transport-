@@ -4,7 +4,7 @@ import { N } from './config.js';
 import { state } from './state.js';
 
 export const SLOTS = 3;
-const VERSION = 2, KEY = 'bohemian-transport-save-';
+const VERSION = 3, KEY = 'bohemian-transport-save-';
 const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'bridge', 'lumbers', 'sawmills', 'depots', 'stations', 'trucks', 'regrow',
   'seed', 'nextStationId', 'nextTruckId', 'money', 'loan', 'day', 'speedIndex', 'acc'];
 
@@ -24,7 +24,7 @@ export function loadGame(slot) {
   if (d.version !== VERSION || !Array.isArray(d.map) || !FIELDS.every(f => f in d)) return 'Uložená hra je poškozená nebo ze starší verze.';
   if (d.map.length !== N) return 'Uložená hra má jinou velikost mapy a nejde načíst.';
   FIELDS.forEach(f => { state[f] = d[f]; });
-  Object.assign(state, { mode: null, sel: null, ghost: null, truckSel: null, infoSel: null, pops: [], hudDirty: true, redraw: true });
+  Object.assign(state, { mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, pops: [], hudDirty: true, redraw: true });
   return null;
 }
 

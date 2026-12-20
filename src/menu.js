@@ -1,6 +1,7 @@
 // Hlavní menu, pauza (☰), výběr pozice pro ukládání a načítání, Nastavení.
 import { state } from './state.js';
 import { settings, saveSettings, applySettings } from './settings.js';
+import { resize } from './renderer.js';
 import { saveGame, slotInfo, SLOTS } from './saves.js';
 import { formatDate } from './interface.js';
 
@@ -50,11 +51,13 @@ function showSave(note) {
   items.push(['Zpět', back]);
   show('Uložit hru', items, note);
 }
+const QUALITY_NAME = { low: 'nízká (nejrychlejší)', medium: 'střední', high: 'vysoká' }, QUALITY_NEXT = { low: 'medium', medium: 'high', high: 'low' };
 function showSettings() {
   const toggle = key => () => { settings[key] = !settings[key]; saveSettings(); applySettings(); showSettings(); };
   show('Nastavení', [
     ['Nápověda: ' + (settings.hints ? 'zapnuta' : 'vypnuta'), toggle('hints')],
     ['Tlačítka: ' + (settings.bigButtons ? 'velká' : 'normální'), toggle('bigButtons')],
+    ['Kvalita grafiky: ' + QUALITY_NAME[settings.quality || 'medium'], () => { settings.quality = QUALITY_NEXT[settings.quality || 'medium']; saveSettings(); resize(); showSettings(); }],
     ['Celá obrazovka: ' + (settings.fullscreen ? 'zapnuta' : 'vypnuta'), toggle('fullscreen')],
     ['Zpět', back],
   ]);

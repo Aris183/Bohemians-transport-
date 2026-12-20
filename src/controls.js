@@ -1,64 +1,83 @@
-// Dotykové ovládání: posun jedním prstem, zoom dvěma, klepnutí na pole nebo auto, tažení silnice, mostu a buldozeru.
+// Dotykové ovládání.
+// - Dva prsty: vždy posun i přiblížení mapy (i když je zvolený nástroj).
+// - Jeden prst bez nástroje: posun mapy. Klepnutí na pole nebo auto.
+// - Jeden prst s nástrojem silnice / most / buldozer: tahem se vytyčí rovná čára (náhled), po puštění prstu se postaví celá.
 import { TW, TH } from './config.js';
 import { state } from './state.js';
 import { cam, zoomAt, screenToTile } from './camera.js';
 import { inMap } from './world.js';
-import { placeRoad, placeBridge, demolishDrag } from './buildings.js';
+import { lineTiles, planLine } from './buildings.js';
 
-// Nástroje, které se dají „malovat“ tažením prstu: co se stane s polem pod prstem.
-const DRAG = { road: placeRoad, bridge: placeBridge, bulldoze: demolishDrag };
+const LINE_TOOLS = { road: 1, bridge: 1, bulldoze: 1 };
 
-export function initControls(canvas, { onTap, onTruck, redraw }) {
-  const ptrs = {}; let moved = 0, lastD = 0;
+export function initControls(canvas, { onTap, onTruck, onLine, onPreview, redraw }) {
+  const ptrs = {}; let moved = 0, lastD = 0, lastMid = null, drag = null;
   const rect = () => canvas.getBoundingClientRect();
   const tileAt = (cx, cy) => { const r = rect(); return screenToTile(cx - r.left, cy - r.top); };
-  // Které auto je pod prstem? (hledá se v okruhu 20 pixelů na obrazovce)
+  // Které auto je pod prstem? (hledá se v okruhu 20 pixelů na obrazovce; auta v depu se na mapě nekreslí)
   function truckAt(cx, cy) {
     const r = rect(); let best = null, bd = 20;
     state.trucks.forEach(k => {
+      if (!k.out) return;
       const px = (k.x - k.y) * TW / 2 * cam.z + cam.x + r.left, py = ((k.x + k.y) * TH / 2 + TH / 2 - 6) * cam.z + cam.y + r.top;
       const d = Math.hypot(cx - px, cy - py);
       if (d < bd) { bd = d; best = k; }
     });
     return best;
   }
+  function cancelLine() { drag = null; if (state.line) { state.line = null; state.redraw = true; } }
+  function updateLine() {
+    state.line = planLine(state.mode, lineTiles(drag.start, drag.end)); state.redraw = true;
+    onPreview(state.line, state.mode);
+  }
 
   canvas.addEventListener('pointerdown', e => {
-    canvas.setPointerCapture(e.pointerId); ptrs[e.pointerId] = { x: e.clientX, y: e.clientY }; moved = 0; lastD = 0;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* nevadí, prst se sleduje i bez toho */ }
+    ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (Object.keys(ptrs).length === 1) {
+      moved = 0; lastD = 0; lastMid = null; drag = null;
+      const t = tileAt(e.clientX, e.clientY);
+      if (LINE_TOOLS[state.mode] && inMap(t.x, t.y)) { drag = { start: t, end: t }; updateLine(); }
+    } else { cancelLine(); lastD = 0; lastMid = null; }   // druhý prst: čára se ruší, mapa se posouvá a přibližuje
   });
   canvas.addEventListener('pointermove', e => {
     const p = ptrs[e.pointerId]; if (!p) return;
     const ids = Object.keys(ptrs);
-    if (ids.length === 1 && DRAG[state.mode]) {
-      // projdi všechna pole mezi minulou a novou polohou prstu, aby při rychlém tahu nevznikly mezery
-      const n = Math.max(1, Math.ceil(Math.hypot(e.clientX - p.x, e.clientY - p.y) / 8));
-      for (let i = 1; i <= n; i++) {
-        const t = tileAt(p.x + (e.clientX - p.x) * i / n, p.y + (e.clientY - p.y) * i / n);
-        if (inMap(t.x, t.y) && DRAG[state.mode](t.x, t.y)) moved = 99;
-      }
+    if (ids.length === 1 && drag) {
+      const t = tileAt(e.clientX, e.clientY);
+      if (inMap(t.x, t.y) && (t.x !== drag.end.x || t.y !== drag.end.y)) { drag.end = t; updateLine(); }
+      moved += Math.abs(e.clientX - p.x) + Math.abs(e.clientY - p.y);
     } else if (ids.length === 1) {
       const dx = e.clientX - p.x, dy = e.clientY - p.y; cam.x += dx; cam.y += dy; moved += Math.abs(dx) + Math.abs(dy);
     } else if (ids.length === 2) {
       const q = ptrs[ids[0] == e.pointerId ? ids[1] : ids[0]];
-      const d = Math.hypot(e.clientX - q.x, e.clientY - q.y);
-      if (lastD) zoomAt((e.clientX + q.x) / 2, (e.clientY + q.y) / 2, cam.z * d / lastD);
-      lastD = d; moved += 10;
+      const d = Math.hypot(e.clientX - q.x, e.clientY - q.y), mx = (e.clientX + q.x) / 2, my = (e.clientY + q.y) / 2;
+      if (lastMid) { cam.x += mx - lastMid.x; cam.y += my - lastMid.y; }
+      if (lastD) zoomAt(mx, my, cam.z * d / lastD);
+      lastD = d; lastMid = { x: mx, y: my }; moved += 10;
     }
     p.x = e.clientX; p.y = e.clientY; redraw();
   });
   function up(e) {
-    if (ptrs[e.pointerId] && Object.keys(ptrs).length === 1 && moved < 6) {
-      const k = truckAt(e.clientX, e.clientY);
-      if (k) { state.sel = null; onTruck(k); }
-      else {
-        const t = tileAt(e.clientX, e.clientY);
-        if (inMap(t.x, t.y)) { state.sel = t; onTap(t); } else state.sel = null;
+    if (ptrs[e.pointerId] && Object.keys(ptrs).length === 1) {
+      if (drag) {
+        const d = drag; cancelLine();
+        const k = d.start.x === d.end.x && d.start.y === d.end.y ? truckAt(e.clientX, e.clientY) : null;   // klepnutí na auto otevře jeho panel i s nástrojem
+        if (k) { state.sel = null; onTruck(k); } else onLine(state.mode, d.start, d.end);
+      } else if (moved < 6) {
+        const k = truckAt(e.clientX, e.clientY);
+        if (k) { state.sel = null; onTruck(k); }
+        else {
+          const t = tileAt(e.clientX, e.clientY);
+          if (inMap(t.x, t.y)) { state.sel = t; onTap(t); } else state.sel = null;
+        }
       }
       redraw();
     }
-    delete ptrs[e.pointerId]; lastD = 0;
+    delete ptrs[e.pointerId]; lastD = 0; lastMid = null;
+    if (!Object.keys(ptrs).length) cancelLine();
   }
   canvas.addEventListener('pointerup', up);
-  canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('pointercancel', e => { delete ptrs[e.pointerId]; lastD = 0; lastMid = null; cancelLine(); redraw(); });
   canvas.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, cam.z * (e.deltaY < 0 ? 1.1 : 0.9)); redraw(); }, { passive: false });
 }

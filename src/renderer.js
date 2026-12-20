@@ -4,14 +4,26 @@ import { state } from './state.js';
 import { cam } from './camera.js';
 import { hash } from './generation.js';
 import { canPlace } from './buildings.js';
+import { settings } from './settings.js';
 
 const HW = TW / 2, HH = TH / 2;
 const P = (x, y) => [(x - y) * HW, (x + y) * HH];   // bod mapy (v polích) -> bod v "světě"
 const GRASS = ['#6fae52', '#68a64b', '#77b45a'], FOREST = ['#4d8a3a', '#48823a'], DIRT = ['#8d8266', '#867b60'];
-let canvas, ctx, dpr = window.devicePixelRatio || 1, now = 0, vw = 0, vh = 0;
+// Kvalita grafiky: kolik bodů se kreslí (dpr), od kdy se zjednoduší (lod), kolik stromů na poli a jestli se animuje voda a kouř.
+const QUALITY = {
+  low:    { dpr: 1,   lod: 1.3, trees: 2, anim: false, vignette: false },
+  medium: { dpr: 1.5, lod: 1.0, trees: 3, anim: true,  vignette: true },
+  high:   { dpr: 2,   lod: 0.8, trees: 4, anim: true,  vignette: true },
+};
+const Q = () => QUALITY[settings.quality] || QUALITY.medium;
+let canvas, ctx, dpr = 1, now = 0, vw = 0, vh = 0;
 
 export function initRenderer(c) { canvas = c; ctx = c.getContext('2d'); resize(); window.addEventListener('resize', resize); }
-export function resize() { canvas.width = canvas.clientWidth * dpr; canvas.height = canvas.clientHeight * dpr; draw(); }
+// Přepočítá rozlišení plátna (volá se i po změně kvality v Nastavení).
+export function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, Q().dpr);
+  canvas.width = Math.round(canvas.clientWidth * dpr); canvas.height = Math.round(canvas.clientHeight * dpr); draw();
+}
 
 // ---------- pomocné kreslení ----------
 const cache = {};
@@ -191,7 +203,7 @@ function drawBuilding(code, ox, oy) {
 
 // ---------- nákladní auto ----------
 function truck(k) {
-  const f = k.face || 0, alongX = f % 2 === 0, sg = (f === 0 || f === 3) ? 1 : -1, L = 0.85, W = 0.42, CL = 0.3;
+  const f = k.face || 0, alongX = f % 2 === 0, sg = (f === 0 || f === 1) ? 1 : -1, L = 0.85, W = 0.42, CL = 0.3;
   const cx = k.x + 0.5, cy = k.y + 0.5, sp = P(cx, cy);
   ellipse(sp[0], sp[1] + 1, 12, 5, 'rgba(0,0,0,.25)');
   const x0 = alongX ? cx - L / 2 : cx - W / 2, y0 = alongX ? cy - W / 2 : cy - L / 2, w = alongX ? L : W, d = alongX ? W : L;
@@ -213,24 +225,37 @@ function footprint(ox, oy, s, col, w) {
 }
 
 export function draw() {
-  now = Date.now() / 1000; vw = canvas.clientWidth; vh = canvas.clientHeight;
+  const q = Q();
+  now = q.anim ? Date.now() / 1000 : 0; vw = canvas.clientWidth; vh = canvas.clientHeight;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1d2b2a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
   const z = cam.z, s = z * dpr; ctx.setTransform(s, 0, 0, s, cam.x * dpr, cam.y * dpr); ctx.imageSmoothingEnabled = false;
 
-  const lod = z < 1.0;   // při oddálení se kreslí jednodušeji
+  const lod = z < q.lod;   // při oddálení se kreslí jednodušeji
   const byTile = {};     // auta podle pole, aby se kreslila ve správném pořadí s budovami
-  state.trucks.forEach(k => { const key = Math.round(k.y) * N + Math.round(k.x); (byTile[key] = byTile[key] || []).push(k); });
+  state.trucks.forEach(k => { if (!k.out) return; const key = Math.round(k.y) * N + Math.round(k.x); (byTile[key] = byTile[key] || []).push(k); });
+  // seznam viditelných polí v pořadí zezadu dopředu (x, y po dvojicích)
+  const vis = [];
   for (let d = 0; d <= 2 * N - 2; d++) for (let x = Math.max(0, d - N + 1); x <= Math.min(d, N - 1); x++) {
-    const y = d - x, sx = (x - y) * HW, sy = (x + y) * HH, px = sx * z + cam.x, py = sy * z + cam.y;
+    const y = d - x, px = (x - y) * HW * z + cam.x, py = (x + y) * HH * z + cam.y;
     if (px < -90 * z || px > vw + 90 * z || py < -140 * z || py > vh + 100 * z) continue;   // mimo obrazovku
+    vis.push(x, y);
+  }
+  // 1. průchod: celý podklad (terén, silnice, mosty), aby nic plochého nepřekrylo auto ani budovu
+  for (let i = 0; i < vis.length; i += 2) {
+    const x = vis[i], y = vis[i + 1], sx = (x - y) * HW, sy = (x + y) * HH;
     groundTile(x, y, sx, sy, lod);
-    const b = state.bld[y][x], t = state.map[y][x];
     if (state.road[y][x]) roadLayer(x, y, sx, sy, false);
     if (state.bridge[y][x]) roadLayer(x, y, sx, sy, true);
+  }
+  // náhled čáry (silnice, most, buldozer): zelená pole se postaví, červená ne
+  if (state.line) state.line.tiles.forEach(t => { const p = P(t.x, t.y); diamond(p[0], p[1], t.ok ? 'rgba(80,230,80,.5)' : 'rgba(235,70,60,.5)'); });
+  // 2. průchod: stromy, auta a budovy v pořadí zezadu dopředu
+  for (let i = 0; i < vis.length; i += 2) {
+    const x = vis[i], y = vis[i + 1], sx = (x - y) * HW, sy = (x + y) * HH, b = state.bld[y][x], t = state.map[y][x];
     if (t === T.FOREST && !b) {   // stromy: čím méně dřeva, tím méně stromů
-      const n = lod ? 1 : Math.max(1, Math.min(4, Math.ceil(state.stock[y][x] / 5)));
+      const n = lod ? 1 : Math.max(1, Math.min(q.trees, Math.ceil(state.stock[y][x] / 5)));
       if (lod) circle(sx, sy + HH - 3, 6.5, hash(x * 7, y * 3) < 0.55 ? '#2b6a38' : '#4a9338');
-      else for (let i = 0; i < n; i++) { const sp = TREE_SPOTS[i], kind = hash(x * 7 + i, y * 3 + i) < 0.55 ? 0 : 1; tree(sx + sp[0], sy + HH + sp[1] + 5, kind); }
+      else for (let j = 0; j < n; j++) { const sp = TREE_SPOTS[j], kind = hash(x * 7 + j, y * 3 + j) < 0.55 ? 0 : 1; tree(sx + sp[0], sy + HH + sp[1] + 5, kind); }
     }
     if (byTile[y * N + x]) byTile[y * N + x].forEach(truck);   // auto stojí před budovami za sebou a pod střechami před sebou
     if (b) { const o = state.org[y][x], sz = SIZE[b]; if (o.x + sz - 1 === x && o.y + sz - 1 === y) drawBuilding(b, o.x, o.y); }
@@ -249,7 +274,8 @@ export function draw() {
   state.pops.forEach(p => { const q = P(p.x + 0.5, p.y + 0.5); label(p.text, q[0], q[1] - 8 - p.t * 0.4, p.color || '#8dff8d'); });
   if (state.sel) footprint(state.sel.x, state.sel.y, 1, '#ffe27a', 1.5);
 
-  // jemné ztmavení okrajů obrazovky
+  // jemné ztmavení okrajů obrazovky (v nízké kvalitě se vynechává)
+  if (!q.vignette) return;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const cw = canvas.width, ch = canvas.height, g2 = ctx.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.35, cw / 2, ch / 2, Math.max(cw, ch) * 0.75);
   g2.addColorStop(0, 'rgba(0,0,0,0)'); g2.addColorStop(1, 'rgba(0,0,0,.38)'); ctx.fillStyle = g2; ctx.fillRect(0, 0, cw, ch);

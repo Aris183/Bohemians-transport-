@@ -20,7 +20,9 @@ export const NEAR = 3;            // jak daleko (v polích) od podniku smí stá
 export const SPEEDS = [1, 2, 4, 0]; // rychlosti času (0 = pauza)
 
 // Náhodně vygenerované podniky (lesní těžba + pila tvoří dvojici)
-export const IND_PAIRS = 3;       // kolik dvojic se vytvoří
+export const IND_PAIRS = 1;       // kolik dvojic se vytvoří
 export const IND_MIN_DIST = 12;   // nejmenší vzdálenost pily od její lesní těžby (v polích)
 export const IND_MAX_DIST = 30;   // největší vzdálenost
 export const IND_SPACING = 8;     // nejmenší odstup mezi různými podniky
+
+export const TRUCK_SELL = 75;      // za prodané auto (z depa) se vrátí polovina ceny

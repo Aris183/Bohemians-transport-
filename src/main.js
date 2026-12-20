@@ -5,7 +5,7 @@ import { centerCamera } from './camera.js';
 import { initRenderer, draw } from './renderer.js';
 import { initControls } from './controls.js';
 import { initUI, say, sayHint, refreshHud, refreshButtons, refreshPanels, syncUI, openInfo } from './interface.js';
-import { tryRoad, tryBridge, startGhost, demolish, describeTile } from './buildings.js';
+import { startGhost, describeTile, commitLine } from './buildings.js';
 import { update } from './gameLoop.js';
 import { settings, loadSettings, applySettings } from './settings.js';
 import { initMenu, showPause, hideMenu } from './menu.js';
@@ -43,12 +43,10 @@ document.getElementById('mn').addEventListener('click', () => {
 document.getElementById('rp').addEventListener('click', () => document.documentElement.classList.add('portrait-ok'));
 
 // Klepnutí na pole: podle zvoleného nástroje se staví, bourá, nebo se jen vypíšou informace.
+// (silnice, mosty a bourání jdou přes tažení čáry, viz handleLine)
 function handleTap(t) {
   const m = state.mode;
-  if (m === 'bulldoze') say(demolish(t));
-  else if (m === 'road') say(tryRoad(t));
-  else if (m === 'bridge') say(tryBridge(t));
-  else if (m) say(startGhost(m, t));
+  if (m) say(startGhost(m, t));
   else if (state.bld[t.y][t.x]) openInfo(state.org[t.y][t.x]);   // klepnutí na budovu otevře panel s údaji
   else { state.infoSel = null; say(describeTile(t)); }
   refreshButtons(); refreshPanels();
@@ -59,18 +57,34 @@ function handleTruck(k) {
   refreshButtons(); refreshPanels();
   sayHint('Auto ' + k.id + ': v panelu nahoře nastav, odkud a kam jezdí.');
 }
-initControls(canvas, { onTap: handleTap, onTruck: handleTruck, redraw: draw });
+// Čára (silnice, most, buldozer): po puštění prstu se postaví celá; při tažení se v hlášce ukazuje cena.
+function handleLine(mode, a, b) { say(commitLine(mode, a, b)); refreshButtons(); refreshPanels(); }
+const LINE_NAME = { road: 'Silnice', bridge: 'Most', bulldoze: 'Bourání' };
+let lastPreview = '';
+function handlePreview(plan, mode) {
+  const bad = plan.tiles.length - plan.ok;
+  const txt = '<b>' + LINE_NAME[mode] + ':</b> ' + plan.tiles.length + ' polí, ' + plan.cost + ' Kč' + (bad ? ' · ' + bad + ' polí nejde (červeně)' : '') + '. Pusť prst a postaví se.';
+  if (txt !== lastPreview) { lastPreview = txt; say(txt); }
+}
+// Kreslení: žádost o překreslení se sloučí na jedno kreslení na snímek obrazovky (tah prstem posílá víc událostí než snímků).
+let queued = false, skip = 0;
+function doDraw() {
+  queued = false; state.redraw = false;
+  const t0 = performance.now(); draw();
+  const cost = performance.now() - t0; skip = cost > 40 ? 2 : cost > 25 ? 1 : 0;
+}
+function requestDraw() { if (!queued) { queued = true; requestAnimationFrame(doDraw); } }
+initControls(canvas, { onTap: handleTap, onTruck: handleTruck, onLine: handleLine, onPreview: handlePreview, redraw: requestDraw });
 
 // Hlavní smyčka: simulace (jen když není menu) -> rozhraní -> kreslení.
-// Kreslení se na pomalém zařízení samo zřídí (přeskakuje snímky), aby simulace neběžela pomalu.
-let skip = 0;
+// Za běhu se animace (voda, kouř, auta) překreslují každý snímek (v nízké kvalitě jen každý druhý);
+// na pomalém zařízení se kreslení samo zřídí (přeskakuje snímky), aby simulace neběžela pomalu.
+let tick = 0;
 setInterval(() => {
+  tick++;
   if (!state.paused) update();
   if (state.hudDirty) { refreshHud(); state.hudDirty = false; }
   if (skip > 0) { skip--; return; }
-  // za běhu se kreslí pořád (animace vody a kouře), v pauze jen při změně
-  if (!state.paused || state.redraw) {
-    const t0 = performance.now(); draw(); state.redraw = false;
-    const cost = performance.now() - t0; skip = cost > 40 ? 2 : cost > 25 ? 1 : 0;
-  }
+  if (state.redraw) requestDraw();
+  else if (!state.paused && (settings.quality !== 'low' || tick % 2 === 0)) requestDraw();
 }, 50);

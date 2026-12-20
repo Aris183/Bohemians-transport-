@@ -10,7 +10,7 @@ export const state = {
   // peníze a čas
   money: START_MONEY, loan: 0, day: 0, speedIndex: 0, acc: 0,
   // ovládání: mode = zvolený nástroj, ghost = náhled stavby, truckSel = vybrané auto, infoSel = budova s otevřeným panelem
-  mode: null, sel: null, ghost: null, truckSel: null, infoSel: null,
+  mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null,
   paused: true,   // true, dokud je otevřené menu
   // příznaky: simulace jimi říká rozhraní a grafice, že se něco změnilo
   hudDirty: true, redraw: true,
@@ -20,6 +20,6 @@ export const state = {
 export function resetGame() {
   Object.assign(state, {
     money: START_MONEY, loan: 0, day: 0, speedIndex: 0, acc: 0,
-    mode: null, sel: null, ghost: null, truckSel: null, infoSel: null, pops: [], hudDirty: true, redraw: true,
+    mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, pops: [], hudDirty: true, redraw: true,
   });
 }

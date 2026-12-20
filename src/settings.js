@@ -1,7 +1,7 @@
 // Nastavení hráče (ukládá se do prohlížeče, nezávisle na uložených hrách).
 const KEY = 'bohemian-transport-settings';
 
-export const settings = { hints: true, bigButtons: false, fullscreen: true };
+export const settings = { hints: true, bigButtons: false, fullscreen: true, quality: 'medium' };   // quality: low / medium / high
 
 export function loadSettings() {
   try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* použije se výchozí */ }
