@@ -15,12 +15,17 @@ Hostuje se na GitHub Pages, hlavní větev je `main`. Autor je začátečník, h
 ## Struktura (vše v `src/`, jedna plochá složka)
 - `state.js` – celý stav hry na jednom místě. `config.js` – čísla a ceny.
 - Simulace (`gameLoop.js`, `trucks.js`, `production.js`, `economy.js`) nezná obrazovku.
-- `renderer.js` jen čte stav a kreslí. `controls.js` + `interface.js` + `main.js` – ovládání a rozhraní.
+- `renderer.js` jen čte stav a kreslí. Podklad a stromy kreslí do mezipaměti; nový údaj, na kterém podklad závisí, přidej do `chunkSig()` (popis v README). `controls.js` + `interface.js` + `main.js` – ovládání a rozhraní.
 - `saves.js` – ukládání; při změně struktury stavu zvyš `VERSION`.
 
 ## Testování
 - `node --check src/*.js` ověří syntaxi. Hru lze spustit `python3 -m http.server` v kořeni a otevřít v prohlížeči.
 - Při změnách kreslení a ovládání zkus skutečný prohlížeč (Playwright) a ověř snímky obrazovky.
+
+## Pravidla pro každou změnu
+- Po každé větší změně aktualizuj `README.md` (popis, ovládání, soubory) a `ROADMAP.md` (hotovo, rozpracováno a známé chyby, plány).
+- Na konci práce vždy napiš, co bylo skutečně otestováno (spuštěno) a co jen zkontrolováno v kódu.
+- Změny dávej do samostatné větve a otevři pull request.
 
 ## Plány do budoucna (zatím neimplementovat bez schválení)
 Historická období, další dopravní prostředky, výrobní řetězce (vstupy/výstupy budov), reálné mapy, grafika z obrázků.
