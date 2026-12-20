@@ -24,7 +24,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Depo** (2×2, 200 Kč).
 - Zastávka i depo se staví přes **náhled**: zelený nebo červený, posun šipkami, Potvrdit nebo Zrušit.
 - Nástroje jsou v nabídce jako v OpenTTD: hlavní lišta **Cesty** a **Buldozer**, v Cestách **Silnice, Most, Zastávka, Depo, Zpět**. Druhé klepnutí na zvolený nástroj ho vypne.
-- **Silnice** (10 Kč) se staví tahem prstu v rovné čáře. Náhled ukazuje cenu a červeně pole, která nejdou.
+- **Silnice** (10 Kč) se staví tahem prstu v rovné čáře. Náhled ukazuje cenu a červeně pole, která nejdou. Na lese se stromy při stavbě pokácejí za příplatek 15 Kč za pole (pokácený les už nenaroste).
 - **Most** se táhne od trávy přes vodu na trávu (nejméně 1 pole vody). Po puštění prstu se vybírá typ: **dřevěný** (50 Kč/pole, max 4 pole, auta poloviční rychlostí), **ocelový** (120 Kč/pole, max 8), **lanový** (250 Kč/pole, bez omezení). Silnice na obou koncích se postaví s ním. Na most se nedá vjet z boku.
 - **Buldozer:** zastávky, depa (jen bez aut), silnice, mosty, les. Lesní těžbu a pilu zbourat nejde. Nebourá se, když na místě stojí auto.
 
@@ -143,7 +143,6 @@ Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
 
 ### Nápady ke krajině (neschváleno)
 - **Tunely** do kopcovitého terénu (silnice by šla skrz kopec místo kolem; později i pro koleje). Rozepsat s variantami před začátkem (délka, cena, kreslení vjezdu, pravidla pro svah a vodu).
-- **Silnice přes les:** při stavbě silnice se stromy automaticky pokácejí za příplatek (15 Kč za pole jako u buldozeru) místo odmítnutí stavby na lese. Malá změna, na řadě po dokončení této větve.
 - Zvednout nebo snížit celé pole najednou (všechny 4 rohy), náhled změny před klepnutím u Zvednout/Snížit.
 - Mosty přes suchá údolí, tunely, úprava terénu i pod silnicí (silnice by se přizpůsobila).
 

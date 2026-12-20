@@ -75,7 +75,7 @@ Hlavní lišta má tři tlačítka: **🛣️ Cesty**, **⛰️ Krajina** a **�
 
 | Nástroj | Cena | Jak se používá |
 |---|---|---|
-| 🛣️ **Silnice** | 10 Kč/pole | **Táhni jedním prstem.** Vytyčí se rovná čára: zelená pole se postaví, červená ne. Silnice se postaví, když prst pustíš. Staví se jen na volnou trávu. |
+| 🛣️ **Silnice** | 10 Kč/pole | **Táhni jedním prstem.** Vytyčí se rovná čára: zelená pole se postaví, červená ne. Silnice se postaví, když prst pustíš. Staví se na volnou trávu a **na les**: stromy se pokácejí za příplatek **15 Kč za pole** (jako u buldozeru), náhled ukazuje celkovou cenu i s kácením a hláška počet vykácených polí. Pokácený les už nenaroste. |
 | 🌉 **Most** | podle typu | **Táhni od trávy přes vodu na trávu.** Oba konce musí být na trávě (nebo silnici) a mezi nimi jen voda. Po puštění prstu vyskočí **výběr mostu** s cenou (v ceně jsou i kusy silnice na obou koncích). |
 | 🚏 **Zastávky** | 60 / 100 Kč | Otevře další podnabídku se čtyřmi druhy zastávek (viz níže). |
 | 🏠 **Depo** | 200 Kč | Stejně jako zastávka: klepnutí, náhled, šipky, Potvrdit. |

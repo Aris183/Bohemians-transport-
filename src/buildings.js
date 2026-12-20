@@ -25,16 +25,24 @@ export function spend(amount, x, y, quiet) {
 }
 
 // ---- silnice (staví se hned, po jedné dlaždici, tahem prstu) ----
-// Silnice jen na volnou trávu; na svahu jen ve směru svahu (axis = směr čáry; u jednoho pole stačí rovný svah).
+// Silnice na volnou trávu nebo na les (strom se pokácí za příplatek DEMOLISH_COST.forest); na svahu jen ve směru svahu
+// (axis = směr čáry; u jednoho pole stačí rovný svah).
 const slopeFits = (x, y, axis) => axis ? roadSlopeOk(x, y, axis) : slopeAxis(x, y) !== 'bad';
-const roadOk = (x, y, axis) => inMap(x, y) && state.map[y][x] === T.GRASS && !state.bld[y][x] && !state.road[y][x] && slopeFits(x, y, axis);
+const roadOk = (x, y, axis) => inMap(x, y) && (state.map[y][x] === T.GRASS || state.map[y][x] === T.FOREST) && !state.bld[y][x] && !state.road[y][x] && slopeFits(x, y, axis);
+const roadCost = (x, y) => COST.road + (state.map[y][x] === T.FOREST ? DEMOLISH_COST.forest : 0);
 const lineAxis = tiles => tiles.length > 1 ? (tiles[1].x !== tiles[0].x ? 'x' : 'y') : null;
 export function placeRoad(x, y, quiet, axis) {
-  if (!roadOk(x, y, axis) || state.money < COST.road) return false;
-  state.road[y][x] = 1; spend(COST.road, x, y, quiet);
+  if (!roadOk(x, y, axis) || state.money < roadCost(x, y)) return false;
+  const c = roadCost(x, y);
+  if (state.map[y][x] === T.FOREST) { state.map[y][x] = T.GRASS; state.stock[y][x] = 0; }   // pokácený les už nenaroste
+  state.road[y][x] = 1; spend(c, x, y, quiet);
   return true;
 }
-export const tryRoad = t => placeRoad(t.x, t.y) ? 'Silnice postavena.' : 'Silnici lze stavět jen na volnou trávu (' + COST.road + ' Kč), na kopci jen na rovný svah.';
+export const tryRoad = t => {
+  const forest = inMap(t.x, t.y) && state.map[t.y][t.x] === T.FOREST;
+  return placeRoad(t.x, t.y) ? 'Silnice postavena' + (forest ? ' (les vykácen, +' + DEMOLISH_COST.forest + ' Kč)' : '') + '.'
+    : 'Silnici lze stavět na trávu a les (' + COST.road + ' Kč, les +' + DEMOLISH_COST.forest + ' Kč za vykácení), na kopci jen na rovný svah.';
+};
 
 // Číslo s počtem polí česky: 1 pole, 2–4 pole, 5 polí.
 export const fields = n => n + (n < 5 ? ' pole' : ' polí');
@@ -277,7 +285,7 @@ export function planLine(mode, tiles) {
   let money = state.money, cost = 0, okCount = 0; const single = tiles.length === 1, axis = lineAxis(tiles);
   const res = tiles.map(t => {
     let good, c;
-    if (mode === 'road') { good = roadOk(t.x, t.y, axis); c = COST.road; }
+    if (mode === 'road') { good = roadOk(t.x, t.y, axis); c = good ? roadCost(t.x, t.y) : COST.road; }
     else { const i = inspectDemolish(t, !single); good = i.ok; c = i.cost || 0; }
     if (good && c > money) good = false;
     if (good) { money -= c; cost += c; okCount++; }
@@ -290,16 +298,17 @@ export function commitLine(mode, a, b) {
   const tiles = lineTiles(a, b);
   if (tiles.length === 1) return mode === 'road' ? tryRoad(tiles[0]) : demolish(tiles[0]);
   const plan = planLine(mode, tiles), before = state.money, axis = lineAxis(tiles); let last = null;
+  const cut = mode === 'road' ? plan.tiles.filter(t => t.ok && state.map[t.y][t.x] === T.FOREST).length : 0;   // kolik polí lesa se vykácí
   plan.tiles.forEach(t => {
     if (!t.ok) return;
     const done = mode === 'road' ? placeRoad(t.x, t.y, true, axis) : doDemolish(t, true, true).ok;
     if (done) last = t;
   });
   const spent = before - state.money;
-  if (!last) return mode === 'road' ? 'Tady silnici postavit nejde (jen na volnou trávu, na kopci jen do směru svahu).' : 'Tady není co bourat.';
+  if (!last) return mode === 'road' ? 'Tady silnici postavit nejde (jen na trávu a les, na kopci jen do směru svahu).' : 'Tady není co bourat.';
   state.pops.push({ x: last.x, y: last.y, t: 0, text: '-' + spent + ' Kč', color: '#ff8d8d' });
   state.hudDirty = true; state.redraw = true;
   const word = mode === 'road' ? 'Silnice' : 'Zbouráno';
   const bad = plan.tiles.length - plan.ok;
-  return word + ': ' + plan.ok + ' polí za ' + spent + ' Kč.' + (bad ? ' (' + bad + ' polí šlo přeskočit.)' : '');
+  return word + ': ' + plan.ok + ' polí za ' + spent + ' Kč.' + (cut ? ' Vykáceno ' + fields(cut) + ' lesa.' : '') + (bad ? ' (' + bad + ' polí šlo přeskočit.)' : '');
 }
