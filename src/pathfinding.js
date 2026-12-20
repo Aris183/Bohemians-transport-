@@ -1,7 +1,6 @@
 // Hledání nejkratší cesty po silnici (prohledávání do šířky).
 import { N } from './config.js';
-import { state } from './state.js';
-import { isPassable, bridgeAxis } from './world.js';
+import { isPassable, laneAxis } from './world.js';
 
 // Vrací seznam polí od startu k nejbližšímu poli, pro které isGoal(x, y) platí, nebo null.
 export function bfs(sx, sy, isGoal) {
@@ -18,8 +17,9 @@ export function bfs(sx, sy, isGoal) {
       if (x < 0 || y < 0 || x >= N || y >= N) continue;
       const k = x + ',' + y;
       if (seen[k] || !isPassable(x, y)) continue;
-      const ax = d[0] ? 'x' : 'y';   // na most a z mostu se jezdí jen po jeho délce, ne ze strany
-      if ((state.bridge[y][x] && bridgeAxis(x, y) !== ax) || (state.bridge[c[1]][c[0]] && bridgeAxis(c[0], c[1]) !== ax)) continue;
+      const ax = d[0] ? 'x' : 'y';   // na most a průjezdnou zastávku se jezdí jen po jejich délce, ne ze strany
+      const a1 = laneAxis(x, y), a0 = laneAxis(c[0], c[1]);
+      if ((a1 && a1 !== ax) || (a0 && a0 !== ax)) continue;
       seen[k] = 1; prev[k] = c[0] + ',' + c[1]; q.push([x, y]);
     }
   }

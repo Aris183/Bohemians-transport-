@@ -3,11 +3,23 @@ export const N = 56;            // mapa má N × N polí
 export const TW = 32, TH = 16;  // šířka a výška jedné izometrické dlaždice (pixely)
 
 export const T = { GRASS: 0, FOREST: 1, WATER: 2 };                                   // druhy terénu
-export const B = { LUMBER: 1, DEPOT: 2, LOAD: 3, UNLOAD: 4, SAWMILL: 5 };            // druhy budov
+// Druhy budov. LOAD a UNLOAD = velká nákladní zastávka (nakládka / vykládka), PAX = velká osobní zastávka,
+// STOP = průjezdná zastávka na silnici (1 pole; nákladní nebo osobní, druh je u zastávky v state.stations).
+export const B = { LUMBER: 1, DEPOT: 2, LOAD: 3, UNLOAD: 4, SAWMILL: 5, PAX: 6, STOP: 7 };
 // Velikost budov (strana čtverce v polích)
-export const SIZE = { [B.LUMBER]: 3, [B.SAWMILL]: 4, [B.DEPOT]: 2, [B.LOAD]: 2, [B.UNLOAD]: 2 };
+export const SIZE = { [B.LUMBER]: 3, [B.SAWMILL]: 4, [B.DEPOT]: 2, [B.LOAD]: 2, [B.UNLOAD]: 2, [B.PAX]: 2, [B.STOP]: 1 };
+export const isStationBld = b => b === B.LOAD || b === B.UNLOAD || b === B.PAX || b === B.STOP;   // je to zastávka?
+export const isRoadBld = b => b === B.DEPOT || isStationBld(b);                                   // dá se tou budovou projet?
 
-export const COST = { road: 10, depot: 200, station: 100, truck: 150 };                    // ceny staveb (mosty viz BRIDGES)
+// Čtyři druhy zastávek (klíč = nástroj): velikost (2 = velká 2×2, 1 = průjezdná na silnici) a jestli je osobní.
+export const STATION_TYPES = {
+  stop:       { size: 1, pax: false, name: 'Nákladní průjezdná' },
+  station:    { size: 2, pax: false, name: 'Nákladní velká' },
+  paxStop:    { size: 1, pax: true,  name: 'Osobní průjezdná' },
+  paxStation: { size: 2, pax: true,  name: 'Osobní velká' },
+};
+
+export const COST = { road: 10, depot: 200, station: 100, stop: 60, paxStation: 100, paxStop: 60, truck: 150 };                    // ceny staveb (mosty viz BRIDGES)
 export const DEMOLISH_COST = { road: 5, station: 30, depot: 60, forest: 15 };              // ceny bourání (mosty viz BRIDGES)
 
 // Druhy mostů (číslo id se ukládá do mapy): cena za pole vody, nejdelší most (polí vody), rychlost aut na mostě (1 = plná), cena zbourání za pole

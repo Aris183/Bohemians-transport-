@@ -4,10 +4,12 @@ import { N } from './config.js';
 import { state } from './state.js';
 
 export const SLOTS = 3;
-const VERSION = 4, KEY = 'bohemian-transport-save-';
+const VERSION = 5, KEY = 'bohemian-transport-save-';
 // Starší verze, které jde ještě nahrát: chybějící údaje se doplní výchozí hodnotou.
-// (3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné)
-const UPGRADE = { 3: d => { d.redMonths = 0; } };
+// Každý krok převede o jednu verzi výš (3 -> 4 -> 5).
+// 3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné.
+// 4 -> 5: zastávky mají velikost (staré jsou velké 2×2 nákladní).
+const UPGRADE = { 3: d => { d.redMonths = 0; }, 4: d => { (d.stations || []).forEach(s => { s.size = 2; s.axis = null; }); } };
 const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'bridge', 'lumbers', 'sawmills', 'depots', 'stations', 'trucks', 'regrow',
   'seed', 'nextStationId', 'nextTruckId', 'money', 'loan', 'day', 'speedIndex', 'acc', 'redMonths'];
 
@@ -24,7 +26,7 @@ export function saveGame(slot) {
 export function loadGame(slot) {
   const d = read(slot);
   if (!d) return 'Tato pozice je prázdná.';
-  if (UPGRADE[d.version]) { UPGRADE[d.version](d); d.version = VERSION; }
+  while (UPGRADE[d.version]) { UPGRADE[d.version](d); d.version++; }
   if (d.version !== VERSION || !Array.isArray(d.map) || !FIELDS.every(f => f in d)) return 'Uložená hra je poškozená nebo ze starší verze.';
   if (d.map.length !== N) return 'Uložená hra má jinou velikost mapy a nejde načíst.';
   FIELDS.forEach(f => { state[f] = d[f]; });

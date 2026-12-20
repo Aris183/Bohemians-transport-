@@ -66,7 +66,7 @@ export function truckStatus(k) {
 }
 
 // Je podnik m (druh budovy code) dost blízko zastávky st?
-const isNearOf = (m, code, st) => rectDist(st.x, st.y, 2, m.x, m.y, SIZE[code]) <= NEAR;
+const isNearOf = (m, code, st) => rectDist(st.x, st.y, st.size || 2, m.x, m.y, SIZE[code]) <= NEAR;
 
 // Nabere dřevo z lesní těžby u zastávky (z té s největší zásobou).
 function loadAt(k, st) {
