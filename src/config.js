@@ -61,6 +61,9 @@ export const TOWN_SIZES = [
 // Domy: typ 1 chalupa, 2 domek, 3 patrový dům, 4 činžák, 5 kostel. Kolik v nich bydlí lidí (± 20 %).
 export const HOUSE_NAMES = ['', 'Chalupa', 'Domek', 'Patrový dům', 'Činžovní dům', 'Kostel'];
 export const HOUSE_POP = [0, 4, 10, 24, 60, 0];
+// Cestující: kolik obyvatel v dosahu osobní zastávky (NEAR polí) dá 1 cestujícího měsíčně; kolik jich nejvýš čeká na zastávce
+export const PAX_PER_POP = 8;
+export const PAX_WAIT_MAX = 100;
 
 // Náhodně vygenerované podniky (lesní těžba + pila tvoří dvojici)
 export const IND_PAIRS = 1;       // kolik dvojic se vytvoří na každých 64 × 64 polí (větší mapa jich má víc)

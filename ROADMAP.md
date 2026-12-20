@@ -13,6 +13,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Velikost mapy** se volí v Nové hře: 64 × 64, 128 × 128 (výchozí) nebo 256 × 256. Počet dvojic lesní těžba + pila roste s plochou (1 / 4 / 16).
 - **Kopce:** výška v každém rohu pole, volba krajiny v Nové hře (Rovina / Mírné kopce / Hory). Svahy nejsou nikdy strmější než 1 výška na pole, voda je jen ve výšce 0, okolí podniků je srovnané. Budovy jen na rovině, silnice po rovině nebo po rovném svahu ve svém směru, auto do kopce na 70 % rychlosti.
 - **Města:** volba v Nové hře (Žádná / Málo / Středně / Hodně = 0 / 1 / 2 / 4 na každých 64 × 64 polí). Skutečná česká jména, velikost od vesnice po velké město (druh podle počtu domů), ulice do kříže s bočními ulicemi každá 3 pole, domy pěti typů (chalupa, domek, patrový dům, činžovní dům, kostel), na mírném svahu na podezdívce. Popisek se jménem a počtem obyvatel, panel domu po klepnutí. Silnice měst nejdou zbourat a neplatí se za ně údržba. Města stojí aspoň 7 polí od lesních těžeb a pil.
+- **Cestující (krok 1):** osobní zastávka sbírá cestující z domů do 3 polí. Každý chce do konkrétního jiného města (víc do velkých a blízkých). Čekají na zastávce podle cíle (nejvýš 100). Náhled stavby ukazuje dosah a počet obyvatel, panel zastávky čekající podle cílů.
 - **Nástroj ⛰️ Krajina:** zvednout a snížit jednotlivý roh (klepnutím blízko rohu), tahem srovnat obdélník. 15 Kč za každý změněný roh, okolí se samo dorovná. Ne pod budovami, silnicemi, mosty a u vody.
 - Na každé mapě se vytvoří jedna dvojice podniků: **lesní těžba** (3×3, uprostřed lesa) a **pila** (4×4, na trávě, 12–30 polí od těžby). Kolem podniků je vykácený pás na zastávky.
 - Les má zásobu dřeva (20 ks na pole). Vytěžené pole se změní na trávu a za 90 dní doroste (12 ks). Les vykácený buldozerem už nedoroste.
@@ -48,7 +49,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ### Rozhraní a ovládání
 - Ovládání pro dotyk: jeden prst posouvá mapu nebo staví, dva prsty vždy posouvají a přibližují, klepnutí otevírá pole, budovu nebo auto. Na počítači myš a kolečko.
 - Panely: budova (sklad, výroba, les v okolí), depo (nákup aut, seznam aut), auto (trasa, stav, vlaječky, prodej), banka, výběr mostu. Vlevo nahoře je vždy jen jeden panel.
-- Hlavní menu, pauza, 3 pozice pro uložení (localStorage, verze formátu 10, mapy se ukládají zkráceně; hry uložené ve verzi 3 až 9 se převedou (starší hry bez výšek jsou rovina, staré hry mají mapu 56 × 56, hry starší než verze 10 nemají města)), Nastavení (nápověda, velká tlačítka, kvalita grafiky, celá obrazovka).
+- Hlavní menu, pauza, 3 pozice pro uložení (localStorage, verze formátu 11, mapy se ukládají zkráceně; hry uložené ve verzi 3 až 9 se převedou (starší hry bez výšek jsou rovina, staré hry mají mapu 56 × 56, hry starší než verze 10 nemají města, starší než 11 mají prázdné osobní zastávky)), Nastavení (nápověda, velká tlačítka, kvalita grafiky, celá obrazovka).
 - Rozložení na šířku s výzvou k otočení telefonu. Pokus o celou obrazovku a zamčení orientace (Android).
 
 ### Grafika
@@ -97,6 +98,7 @@ Seřazeno od nejdůležitějších.
 14. **Kopce – zatím chybí:** mosty jen přes vodu (ne přes suché údolí), auto se na svahu nenaklání (kreslí se rovně, jen ve správné výšce), Stromy na kopci mohou výjimečně lehce překrýt vlnící se vodu před sebou. Zvednout/Snížit nemá náhled: cenu (i dorovnaných okolních rohů) hráč uvidí až po klepnutí, velký kopec může jedním klepnutím stát i stovky Kč.
 15. **Velká mapa:** nejvíc oddálený pohled (přiblížení 0,6) ukáže jen část mapy 256 × 256. Mapa 512 × 512 zatím není v nabídce (plynulost se ověří později; uložení by se po zkrácení už vešlo). Hledání cesty aut používá textové klíče a na velké síti silnic může být pomalejší (zatím nezměřeno).
 16. **Města:** domy ani silnice města nejdou zbourat a zatím pod nimi nejde upravovat terén. Popisek města může zakrýt domy u středu. Dům na svahu stojí na podezdívce; klepnutí na zvednutý dům občas vybere pole za ním. V horách vznikají spíš menší města (ulice musí dodržet pravidla svahů).
+17. **Cestující:** jména měst se v textech neskloňují (proto „Tábor 20“ místo „20 do Tábora“). Na plnou zastávku další cestující nepřijdou. Zastávka patří k městu s nejvíc obyvateli v dosahu.
 
 ---
 
@@ -113,8 +115,14 @@ Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
 6. ~~Velikost mapy v Nové hře (64 / 128 / 256), zkrácené ukládání~~ (hotovo).
 7. ~~Města: volba počtu v Nové hře, skutečná česká jména, různé velikosti, domy a ulice~~ (hotovo).
 
-### Města – další kroky (neschváleno, rozepsat před začátkem)
-- **Cestující a autobus:** domy vytvářejí cestující, osobní zastávky je sbírají, autobus (nový dopravní prostředek) je vozí mezi městy. Výdělek podle vzdálenosti.
+8. ~~Cestující na zastávkách (krok 1)~~ (hotovo).
+9. **Autobus (krok 2, schváleno):**
+   - V depu se dá koupit autobus (250 Kč, 30 míst, stejně rychlý jako náklaďák, stejné opotřebení, poruchy, servis, životnost a provozní náklady).
+   - Trasa zastávka A ↔ zastávka B. V A nastoupí jen lidé, kteří chtějí do města zastávky B, a naopak (bez přestupů).
+   - Cena za cestujícího: (3 Kč + 0,4 Kč × vzdálenost v polích) × koeficient rychlosti. Cesta v očekávaném čase = plná cena, pomalejší méně (nejméně 30 %).
+   - Panel autobusu s obsazeností, vzhled autobusu (delší, světlý, okna). Autobus bude v seznamu `state.trucks` s údajem o druhu vozidla.
+
+### Města – další nápady (neschváleno, rozepsat před začátkem)
 - **Růst měst:** pravidla růstu a počtu obyvatel se stanoví postupně (např. město roste, když má obsluhu zastávkou).
 - Bourání domů a silnic města (v OpenTTD za cenu horší pověsti u města).
 

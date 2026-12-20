@@ -5,6 +5,7 @@ import { state } from './state.js';
 import { inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, isFlat, slopeAxis, roadSlopeOk } from './world.js';
 import { forestNear } from './production.js';
 import { townOfHouse, houseType, housePop } from './towns.js';
+import { catchment, paxPerMonth, townById, waitingText } from './passengers.js';
 
 export const BUILDING_TYPES = {
   lumber:  { code: B.LUMBER,  name: 'Lesní těžba', inputs: [],        outputs: ['dřevo'] },
@@ -72,6 +73,11 @@ export function buildBridge(plan, id) {
 // Zastávky: velká 2×2 (na trávu) nebo průjezdná 1 pole (na rovnou silnici); nákladní nebo osobní (viz STATION_TYPES).
 const ghostSize = mode => STATION_TYPES[mode] ? STATION_TYPES[mode].size : 2;
 const KIND_NAMES = { load: 'nakládka', unload: 'vykládka', pax: 'osobní' };
+// Krátká poznámka k osobní zastávce: kolik obyvatel je v dosahu a z jakého města.
+function paxNote(x, y, s) {
+  const c = catchment(x, y, s), t = townById(c.town);
+  return t ? ' · v dosahu ' + c.pop + ' obyvatel (' + t.name + '), asi ' + paxPerMonth(c) + ' cestujících měsíčně' : ' · <b>v dosahu nejsou domy</b>, cestující nepřijdou';
+}
 // Směr rovné silnice na poli (x, y) pro průjezdnou zastávku: 'x', 'y', nebo null (křižovatka, zatáčka).
 function straightAxis(x, y) {
   const link = (a, b) => inMap(a, b) && isPassable(a, b);
@@ -100,7 +106,7 @@ export function canPlace(mode, x, y) {
 function ghostMessage() {
   const g = state.ghost, c = canPlace(g.mode, g.x, g.y);
   if (!c.ok) return c.msg;
-  const what = c.kind ? STATION_TYPES[g.mode].name.toLowerCase() + ' zastávka (' + KIND_NAMES[c.kind] + ')' : 'depo';
+  const what = c.kind === 'pax' ? STATION_TYPES[g.mode].name.toLowerCase() + ' zastávka' + paxNote(g.x, g.y, g.size) : c.kind ? STATION_TYPES[g.mode].name.toLowerCase() + ' zastávka (' + KIND_NAMES[c.kind] + ')' : 'depo';
   return 'Náhled: <b>' + what + '</b>. Šipkami posuň místo, pak <b>Potvrdit</b> (' + COST[g.mode] + ' Kč).';
 }
 const clamp = (v, s) => Math.max(0, Math.min(N - s, v));
@@ -117,8 +123,7 @@ export function confirmGhost() {
   else {
     const id = state.nextStationId++, st = STATION_TYPES[g.mode];
     state.stations.push({ id, x: g.x, y: g.y, kind: c.kind, size: st.size, axis: c.axis || null, name: 'Zastávka ' + id });
-    msg = 'Postavena <b>Zastávka ' + id + '</b> (' + st.name.toLowerCase() + ', ' + KIND_NAMES[c.kind] + ').';
-    if (c.kind === 'pax') msg += ' Osobní zastávku využije až budoucí město.';
+    msg = 'Postavena <b>Zastávka ' + id + '</b> (' + st.name.toLowerCase() + (c.kind === 'pax' ? ')' + paxNote(g.x, g.y, st.size) + '.' : ', ' + KIND_NAMES[c.kind] + ').');
   }
   state.ghost = null; state.mode = null; state.redraw = true;
   return msg;
@@ -232,7 +237,16 @@ export function buildingInfo(o) {
   }
   const st = stationAt(o), using = state.trucks.filter(k => k.from === st.id || k.to === st.id).length, sz = st.size || 2;
   const lines = ['<b>Druh:</b> ' + (st.kind === 'pax' ? 'osobní' : 'nákladní') + ', ' + (sz === 1 ? 'průjezdná (na silnici)' : 'velká 2×2')];
-  if (st.kind === 'pax') { lines.push('<b>Role:</b> nástupiště pro cestující', 'Zatím ji nic nevyužívá. Počítá se s ní pro budoucí město.'); return { title: st.name, lines }; }
+  if (st.kind === 'pax') {
+    const c = catchment(st.x, st.y, sz), t = townById(c.town);
+    if (!t) lines.push('<b>Město:</b> žádné – v dosahu 3 polí nejsou domy, cestující nepřijdou.');
+    else {
+      lines.push('<b>Město:</b> ' + t.name, '<b>V dosahu:</b> ' + c.houses + ' domů, ' + c.pop + ' obyvatel (asi ' + paxPerMonth(c) + ' cestujících měsíčně)');
+      if (state.towns.length < 2) lines.push('Na mapě není jiné město, kam by se jezdilo.');
+    }
+    lines.push('<b>Čeká:</b> ' + waitingText(st), 'Odvézt je půjde autobusem (přijde v dalším kroku).');
+    return { title: st.name, lines };
+  }
   lines.push('<b>Role:</b> ' + (st.kind === 'load' ? 'nakládka dřeva' : 'vykládka dřeva'), '<b>Aut s touto zastávkou v trase:</b> ' + using);
   if (st.kind === 'load') {
     let w = 0; state.lumbers.forEach(m => { if (rectDist(st.x, st.y, sz, m.x, m.y, 3) <= 3) w += state.bw[m.y][m.x]; });

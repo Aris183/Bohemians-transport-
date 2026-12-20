@@ -26,13 +26,13 @@ const MENUS = {
 const MENU_HELP = {
   main: IDLE_TEXT, roads: 'Vyber, co chceš stavět. Klepnutím na zapnutý nástroj ho zase vypneš.',
   land: 'Úprava terénu, ' + COST.terra + ' Kč za každý změněný roh. Nejde pod budovami, silnicemi, mosty ani u vody.',
-  stations: '<b>Průjezdná</b> zastávka stojí na rovné silnici (1 pole), <b>velká</b> na trávě (2×2). Nákladní u lesní těžby nebo pily, osobní kdekoli.',
+  stations: '<b>Průjezdná</b> zastávka stojí na rovné silnici (1 pole), <b>velká</b> na trávě (2×2). Nákladní u lesní těžby nebo pily, osobní ve městě (cestující chodí z domů do 3 polí).',
 };
 const MODE_HELP = {
   stop: 'Klepni na <b>rovnou silnici</b> nejdál 3 pole od lesní těžby nebo pily. Náhled pak šipkami doladíš.',
   station: 'Klepni na <b>trávu</b> u lesní těžby nebo pily (zastávka 2×2). Náhled pak šipkami doladíš.',
-  paxStop: 'Klepni na <b>rovnou silnici</b>, kde má stát osobní zastávka. Náhled pak šipkami doladíš.',
-  paxStation: 'Klepni na <b>trávu</b>, kde má stát velká osobní zastávka (2×2). Náhled pak šipkami doladíš.',
+  paxStop: 'Klepni na <b>rovnou silnici</b> ve městě. Cestující chodí z domů do 3 polí (modrá plocha v náhledu). Náhled pak šipkami doladíš.',
+  paxStation: 'Klepni na <b>trávu</b> u města (zastávka 2×2). Cestující chodí z domů do 3 polí (modrá plocha v náhledu). Náhled pak šipkami doladíš.',
   depot: 'Klepni na <b>trávu</b>, kde má stát depo. Náhled pak šipkami doladíš.',
   road: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> silnice (' + COST.road + ' Kč za pole), postaví se po puštění prstu. Mapu posouváš <b>dvěma prsty</b>.',
   bridge: 'Táhni jedním prstem od <b>trávy</b> přes vodu na <b>trávu</b> na druhém břehu. Po puštění vybereš typ mostu. Mapu posouváš <b>dvěma prsty</b>.',
