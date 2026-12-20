@@ -1,5 +1,5 @@
 // Nákladní auto: nákup, trasa (odkud/kam) a chování. Auto má vlastní stav (poloha, náklad, trasa, úkol).
-import { B, SIZE, COST, TRUCK_CAP, TRUCK_SPEED, WOOD_PRICE, NEAR, TRUCK_SELL } from './config.js';
+import { B, SIZE, COST, TRUCK_CAP, TRUCK_SPEED, WOOD_PRICE, NEAR, TRUCK_SELL, bridgeType } from './config.js';
 import { state } from './state.js';
 import { bfs } from './pathfinding.js';
 import { spend } from './buildings.js';
@@ -93,8 +93,9 @@ export function stepTruck(k) {
   if (k.path.length) {
     const g = k.path[0], dx = g.x - k.x, dy = g.y - k.y, d = Math.hypot(dx, dy);
     k.face = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);   // směr jízdy pro kreslení
-    if (d <= TRUCK_SPEED) { k.x = g.x; k.y = g.y; k.path.shift(); }
-    else { k.x += dx / d * TRUCK_SPEED; k.y += dy / d * TRUCK_SPEED; }
+    const br = state.bridge[Math.round(k.y)][Math.round(k.x)], sp = TRUCK_SPEED * (br ? bridgeType(br).speed : 1);   // na dřevěném mostě pomaleji
+    if (d <= sp) { k.x = g.x; k.y = g.y; k.path.shift(); }
+    else { k.x += dx / d * sp; k.y += dy / d * sp; }
     return;
   }
   if (k.wait > 0) { k.wait--; return; }

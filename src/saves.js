@@ -4,9 +4,12 @@ import { N } from './config.js';
 import { state } from './state.js';
 
 export const SLOTS = 3;
-const VERSION = 3, KEY = 'bohemian-transport-save-';
+const VERSION = 4, KEY = 'bohemian-transport-save-';
+// Starší verze, které jde ještě nahrát: chybějící údaje se doplní výchozí hodnotou.
+// (3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné)
+const UPGRADE = { 3: d => { d.redMonths = 0; } };
 const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'bridge', 'lumbers', 'sawmills', 'depots', 'stations', 'trucks', 'regrow',
-  'seed', 'nextStationId', 'nextTruckId', 'money', 'loan', 'day', 'speedIndex', 'acc'];
+  'seed', 'nextStationId', 'nextTruckId', 'money', 'loan', 'day', 'speedIndex', 'acc', 'redMonths'];
 
 function read(slot) { try { return JSON.parse(localStorage.getItem(KEY + slot)); } catch (e) { return null; } }
 
@@ -21,16 +24,17 @@ export function saveGame(slot) {
 export function loadGame(slot) {
   const d = read(slot);
   if (!d) return 'Tato pozice je prázdná.';
+  if (UPGRADE[d.version]) { UPGRADE[d.version](d); d.version = VERSION; }
   if (d.version !== VERSION || !Array.isArray(d.map) || !FIELDS.every(f => f in d)) return 'Uložená hra je poškozená nebo ze starší verze.';
   if (d.map.length !== N) return 'Uložená hra má jinou velikost mapy a nejde načíst.';
   FIELDS.forEach(f => { state[f] = d[f]; });
-  Object.assign(state, { mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, pops: [], hudDirty: true, redraw: true });
+  Object.assign(state, { mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, bridgePlan: null, bankrupt: false, notice: null, pops: [], hudDirty: true, redraw: true });
   return null;
 }
 
 // Krátké informace o pozici pro menu.
 export function slotInfo(slot) {
   const d = read(slot);
-  if (!d || d.version !== VERSION) return { empty: true };
+  if (!d || (d.version !== VERSION && !UPGRADE[d.version])) return { empty: true };
   return { empty: false, day: d.day, money: d.money };
 }

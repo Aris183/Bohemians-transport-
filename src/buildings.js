@@ -1,6 +1,6 @@
 // Stavění, bourání a popis budov.
 // BUILDING_TYPES je připravená na budoucí výrobní řetězce: inputs = co budova spotřebuje, outputs = co vyrobí.
-import { B, T, COST, DEMOLISH_COST, LUMBER_RADIUS, N } from './config.js';
+import { B, T, COST, DEMOLISH_COST, BRIDGES, bridgeType, N } from './config.js';
 import { state } from './state.js';
 import { inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist } from './world.js';
 import { forestNear } from './production.js';
@@ -21,30 +21,46 @@ export function spend(amount, x, y, quiet) {
   state.hudDirty = true; state.redraw = true;
 }
 
-// ---- silnice a mosty (stavějí se hned, po jedné dlaždici, tahem prstu) ----
+// ---- silnice (staví se hned, po jedné dlaždici, tahem prstu) ----
 const roadOk = (x, y) => inMap(x, y) && state.map[y][x] === T.GRASS && !state.bld[y][x] && !state.road[y][x];
 export function placeRoad(x, y, quiet) {
   if (!roadOk(x, y) || state.money < COST.road) return false;
   state.road[y][x] = 1; spend(COST.road, x, y, quiet);
   return true;
 }
-export const tryRoad = t => placeRoad(t.x, t.y) ? 'Silnice postavena.' : 'Silnici lze stavět jen na volnou trávu (10 Kč).';
+export const tryRoad = t => placeRoad(t.x, t.y) ? 'Silnice postavena.' : 'Silnici lze stavět jen na volnou trávu (' + COST.road + ' Kč).';
 
-// Most jde jen přes vodu a musí navazovat na břeh (souš) nebo na jiný most.
-// Most jde na vodu, která navazuje na souš nebo most (virt = pole, která se v téže čáře teprve postaví).
-function bridgeOk(x, y, virt) {
-  if (!inMap(x, y) || state.map[y][x] !== T.WATER || state.bridge[y][x]) return false;
-  return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
-    const a = x + dx, b = y + dy;
-    return inMap(a, b) && (state.map[b][a] !== T.WATER || state.bridge[b][a] || (virt && virt.has(a + ',' + b)));
-  });
+// Číslo s počtem polí česky: 1 pole, 2–4 pole, 5 polí.
+export const fields = n => n + (n < 5 ? ' pole' : ' polí');
+
+// ---- mosty: táhnou se od trávy přes vodu na trávu, pak hráč vybere typ ----
+// tiles = rovná čára od začátku do konce. Vrací { ok, msg } nebo plán mostu s cenami všech typů.
+export function planBridge(tiles) {
+  const fail = msg => ({ ok: false, msg });
+  if (tiles.length < 3) return fail('Most táhni od <b>trávy</b> přes vodu až na <b>trávu</b> na druhém břehu.');
+  const a = tiles[0], b = tiles[tiles.length - 1], water = tiles.slice(1, -1);
+  const land = t => state.map[t.y][t.x] === T.GRASS && !state.bld[t.y][t.x];   // tráva, klidně se silnicí
+  if (!land(a) || !land(b)) return fail('Most musí začínat i končit na <b>trávě</b> nebo silnici (ne na vodě, v lese ani na budově).');
+  if (!water.every(t => state.map[t.y][t.x] === T.WATER)) return fail('Mezi začátkem a koncem mostu smí být jen <b>voda</b>.');
+  if (water.some(t => state.bridge[t.y][t.x])) return fail('Přes tuto vodu už most vede.');
+  const ends = [a, b].filter(t => !state.road[t.y][t.x]);   // na koncích mostu se postaví silnice
+  const len = water.length;
+  const options = BRIDGES.map(br => ({ id: br.id, total: len * br.cost + ends.length * COST.road, fits: len <= br.max }));
+  return { ok: true, a, b, water, ends, len, options };
 }
-export function placeBridge(x, y, quiet) {
-  if (!bridgeOk(x, y) || state.money < COST.bridge) return false;
-  state.bridge[y][x] = 1; spend(COST.bridge, x, y, quiet);
-  return true;
+// Postaví most typu id podle plánu (plán se znovu ověří, mapa se mezitím mohla změnit). Vrací hlášku.
+export function buildBridge(plan, id) {
+  const p = planBridge(lineTiles(plan.a, plan.b));
+  if (!p.ok) return p.msg;
+  const br = bridgeType(id), o = p.options.find(q => q.id === id);
+  if (!o.fits) return br.name + ' most je moc krátký: přes ' + fields(p.len) + ' vody nevede (nejvýš ' + br.max + ').';
+  if (state.money < o.total) return 'Nemáš dost peněz (' + o.total + ' Kč).';
+  p.water.forEach(t => { state.bridge[t.y][t.x] = id; });
+  p.ends.forEach(t => { state.road[t.y][t.x] = 1; });
+  const mid = p.water[p.water.length >> 1];
+  spend(o.total, mid.x, mid.y);
+  return 'Postaven <b>' + br.name.toLowerCase() + ' most</b> přes ' + fields(p.len) + ' vody za ' + o.total + ' Kč.';
 }
-export const tryBridge = t => placeBridge(t.x, t.y) ? 'Most postaven.' : 'Most lze stavět jen přes vodu a musí navazovat na břeh nebo jiný most (50 Kč za pole).';
 
 // ---- budovy s náhledem: zastávka a depo (2×2) ----
 // Dá se budova postavit na (x, y)? Vrací { ok, msg, code }.
@@ -106,7 +122,8 @@ function inspectDemolish(t, fromDrag) {
     const n = state.trucks.filter(k => k.home && k.home.x === o.x && k.home.y === o.y).length;
     if (n) return { ok: false, msg: 'Depo má přidělená auta (' + n + '). Klepni na depo, auta prodej (ta na cestě nejdřív pošli do depa).' };
   }
-  return { ok: true, kind, cost: DEMOLISH_COST[kind], b, o };
+  const cost = kind === 'bridge' ? bridgeType(state.bridge[t.y][t.x]).demolish : DEMOLISH_COST[kind];
+  return { ok: true, kind, cost, b, o };
 }
 function doDemolish(t, fromDrag, quiet) {
   const i = inspectDemolish(t, fromDrag);
@@ -182,33 +199,36 @@ export function lineTiles(a, b) {
 }
 // Náhled: u každého pole, jestli ho lze postavit/zbourat (ok), celková cena a počet použitelných polí.
 export function planLine(mode, tiles) {
-  let money = state.money, cost = 0, okCount = 0; const virt = new Set(), single = tiles.length === 1;
+  if (mode === 'bridge') {   // most: celá čára je buď v pořádku, nebo ne; cena se ukáže až ve výběru typu
+    const bp = planBridge(tiles);
+    return { mode, tiles: tiles.map(t => ({ x: t.x, y: t.y, ok: bp.ok })), cost: 0, ok: bp.ok ? tiles.length : 0, bridge: bp };
+  }
+  let money = state.money, cost = 0, okCount = 0; const single = tiles.length === 1;
   const res = tiles.map(t => {
     let good, c;
     if (mode === 'road') { good = roadOk(t.x, t.y); c = COST.road; }
-    else if (mode === 'bridge') { good = bridgeOk(t.x, t.y, virt); c = COST.bridge; }
     else { const i = inspectDemolish(t, !single); good = i.ok; c = i.cost || 0; }
     if (good && c > money) good = false;
-    if (good) { money -= c; cost += c; okCount++; if (mode === 'bridge') virt.add(t.x + ',' + t.y); }
+    if (good) { money -= c; cost += c; okCount++; }
     return { x: t.x, y: t.y, ok: good };
   });
   return { mode, tiles: res, cost, ok: okCount };
 }
-// Postaví/zboří celou čáru najednou. Vrací hlášku pro hráče.
+// Postaví silnici / zboří celou čáru najednou (mosty viz planBridge). Vrací hlášku pro hráče.
 export function commitLine(mode, a, b) {
   const tiles = lineTiles(a, b);
-  if (tiles.length === 1) return mode === 'road' ? tryRoad(tiles[0]) : mode === 'bridge' ? tryBridge(tiles[0]) : demolish(tiles[0]);
+  if (tiles.length === 1) return mode === 'road' ? tryRoad(tiles[0]) : demolish(tiles[0]);
   const plan = planLine(mode, tiles), before = state.money; let last = null;
   plan.tiles.forEach(t => {
     if (!t.ok) return;
-    const done = mode === 'road' ? placeRoad(t.x, t.y, true) : mode === 'bridge' ? placeBridge(t.x, t.y, true) : doDemolish(t, true, true).ok;
+    const done = mode === 'road' ? placeRoad(t.x, t.y, true) : doDemolish(t, true, true).ok;
     if (done) last = t;
   });
   const spent = before - state.money;
-  if (!last) return mode === 'road' ? 'Tady silnici postavit nejde (jen na volnou trávu).' : mode === 'bridge' ? 'Tady most postavit nejde (jen přes vodu, navazující na břeh).' : 'Tady není co bourat.';
+  if (!last) return mode === 'road' ? 'Tady silnici postavit nejde (jen na volnou trávu).' : 'Tady není co bourat.';
   state.pops.push({ x: last.x, y: last.y, t: 0, text: '-' + spent + ' Kč', color: '#ff8d8d' });
   state.hudDirty = true; state.redraw = true;
-  const word = mode === 'road' ? 'Silnice' : mode === 'bridge' ? 'Most' : 'Zbouráno';
+  const word = mode === 'road' ? 'Silnice' : 'Zbouráno';
   const bad = plan.tiles.length - plan.ok;
   return word + ': ' + plan.ok + ' polí za ' + spent + ' Kč.' + (bad ? ' (' + bad + ' polí šlo přeskočit.)' : '');
 }

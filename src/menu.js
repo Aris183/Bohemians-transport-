@@ -29,6 +29,12 @@ export function showMain() {
   context = 'main';
   show('Bohemian Transport', [['Nová hra', () => handlers.onNew()], ['Nahrát hru', () => showLoad()], ['Nastavení', showSettings]]);
 }
+// Konec hry po bankrotu: jen nová hra nebo nahrání uložené.
+export function showBankrupt() {
+  context = 'main';
+  show('Bankrot', [['Nová hra', () => handlers.onNew()], ['Nahrát hru', () => showLoad()]],
+    'Firma byla příliš dlouho v mínusu a zkrachovala.<br>Datum: ' + formatDate(state.day));
+}
 export function showPause() {
   context = 'pause';
   show('Pozastaveno', [['Pokračovat', () => { hideMenu(); state.paused = false; }], ['Uložit hru', () => showSave()], ['Nahrát hru', () => showLoad()], ['Hlavní menu', showMain]]);

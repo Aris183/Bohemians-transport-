@@ -13,6 +13,7 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 - Postavíš **zastávku** u lesní těžby (nakládka) a u pily (vykládka), spojíš je **silnicí** (přes vodu **mostem**), postavíš **depo** a koupíš **nákladní auto**.
 - Auto vozí dřevo a za každý kus dodaný do pily dostaneš 10 Kč.
 - Když dojdou peníze, můžeš si půjčit v bance. Úrok je 1 % měsíčně.
+- Do mínusu se dostaneš jen úrokem. Pak nejde nic stavět ani kupovat a hra varuje. Když jsi v mínusu **3 měsíce po sobě**, přijde **bankrot** a hra končí (Nová hra / Nahrát hru).
 
 ## Jak hru spustit
 
@@ -46,21 +47,36 @@ Hra počítá s telefonem otočeným **na šířku**. Na výšku se ukáže výz
 | **Dva prsty** | posun a přiblížení mapy. Funguje vždy, i se zvoleným nástrojem. |
 
 ### Horní lišta
-- **Peníze ▾:** klepnutím otevřeš banku (půjčit nebo splatit 5 000 Kč, limit 50 000 Kč).
+- **Peníze ▾:** klepnutím otevřeš banku (půjčit nebo splatit 5 000 Kč, limit 50 000 Kč). Záporné peníze jsou červeně.
 - **Datum:** rok má 12 měsíců po 30 dnech.
 - **▶ ×1:** rychlost času. Klepáním přepínáš ×1 → ×2 → ×4 → pauza.
 - **☰:** pauza a menu (Pokračovat, Uložit hru, Nahrát hru, Hlavní menu).
 
 ### Nástroje (tlačítka vpravo)
+Hlavní lišta má dvě tlačítka: **🛣️ Cesty** a **🚜 Buldozer**. Cesty otevřou podnabídku (jako v OpenTTD):
+
 | Nástroj | Cena | Jak se používá |
 |---|---|---|
+| 🛣️ **Silnice** | 10 Kč/pole | **Táhni jedním prstem.** Vytyčí se rovná čára: zelená pole se postaví, červená ne. Silnice se postaví, když prst pustíš. Staví se jen na volnou trávu. |
+| 🌉 **Most** | podle typu | **Táhni od trávy přes vodu na trávu.** Oba konce musí být na trávě (nebo silnici) a mezi nimi jen voda. Po puštění prstu vyskočí **výběr mostu** s cenou (v ceně jsou i kusy silnice na obou koncích). |
 | 🚏 **Zastávka** | 100 Kč | Klepni na trávu nejdál 3 pole od lesní těžby (vznikne **nakládka**, modrá střecha) nebo od pily (**vykládka**, oranžová střecha). Objeví se náhled 2×2. Šipkami ho doladíš a stiskneš **Potvrdit**. |
 | 🏠 **Depo** | 200 Kč | Stejně jako zastávka: klepnutí, náhled, šipky, Potvrdit. |
-| 🛣️ **Silnice** | 10 Kč/pole | **Táhni jedním prstem.** Vytyčí se rovná čára: zelená pole se postaví, červená ne. Silnice se postaví, když prst pustíš. Staví se jen na volnou trávu. |
-| 🌉 **Most** | 50 Kč/pole | Stejně jako silnice, jen přes vodu. Most musí navazovat na břeh nebo na jiný most. |
-| 🚜 **Buldozer** | 5–60 Kč | Klepnutím zboříš zastávku nebo depo. Tahem bouráš silnice, mosty a les (pokácení 15 Kč). Lesní těžbu ani pilu zbourat nejde. |
+| ◀ **Zpět** | – | Návrat do hlavní lišty. |
+| 🚜 **Buldozer** | 5–80 Kč | Klepnutím zboříš zastávku nebo depo. Tahem bouráš silnice, mosty a les (pokácení 15 Kč). Lesní těžbu ani pilu zbourat nejde. |
 
-Opětovné klepnutí na zvolený nástroj ho vypne.
+**Opětovné klepnutí na zvolený nástroj ho vypne** (zvýraznění zmizí a stavba skončí).
+
+**Druhy mostů** (nastavení v `config.js` → `BRIDGES`):
+| Most | Cena za pole | Nejdelší | Poznámka |
+|---|---|---|---|
+| 🪵 Dřevěný | 50 Kč | 4 pole | auta po něm jedou poloviční rychlostí |
+| 🔩 Ocelový | 120 Kč | 8 polí | |
+| 🌉 Lanový | 250 Kč | bez omezení | |
+
+Na most se najíždí plynule po rampě. Auto smí na most jen ve směru mostu (ne z boku).
+
+### Panely
+Vlevo nahoře je vždy otevřený jen jeden panel (budova, auto, banka, nebo výběr mostu). Otevření jednoho ostatní zavře.
 
 ### Depo a auta
 1. Postav **nakládku** u lesní těžby, **vykládku** u pily a **depo**. Všechno spoj silnicí.
@@ -102,12 +118,12 @@ src/           veškerý kód hry (jedna plochá složka)
 | `gameLoop.js` | Herní čas: 1 den = 1 vteřina při ×1, přepínání rychlosti, denní výroba, měsíční úrok, kroky aut. |
 | `production.js` | Denní výroba: lesní těžba kácí nejbližší les, pila mění dřevo na prkna, vykácený les po 90 dnech doroste. |
 | `trucks.js` | Nákladní auta: nákup, prodej, trasa odkud/kam, vyslání a návrat do depa, nakládka, vykládka a výdělek, jízda. |
-| `economy.js` | Půjčka, splátka a měsíční úrok. |
-| `pathfinding.js` | Hledání nejkratší cesty po silnicích (prohledávání do šířky). |
+| `economy.js` | Půjčka, splátka, měsíční úrok a hlídání bankrotu. |
+| `pathfinding.js` | Hledání nejkratší cesty po silnicích (prohledávání do šířky). Na most se nesmí vjet z boku. |
 | `world.js` | Pomocné funkce mapy: je pole v mapě, je místo volné, zápis a smazání budovy, po čem se dá jezdit, vzdálenosti. |
 | `generation.js` | Vytvoření náhodné mapy (šum → voda, les, tráva) podle semínka (`seed`) a generátor náhodných čísel. |
 | `industries.js` | Rozmístění lesní těžby (3×3) a pily (4×4) na nové mapě. |
-| `buildings.js` | Stavění a bourání: zastávky a depa s náhledem, silnice, mosty a buldozer v rovné čáře, ceny, texty do panelů budov. |
+| `buildings.js` | Stavění a bourání: zastávky a depa s náhledem, silnice a buldozer v rovné čáře, plánování a stavba mostu (`planBridge`, `buildBridge`), ceny, texty do panelů budov. |
 
 **Grafika** (jen čte stav a kreslí)
 | Soubor | K čemu slouží |
@@ -120,8 +136,8 @@ src/           veškerý kód hry (jedna plochá složka)
 | Soubor | K čemu slouží |
 |---|---|
 | `controls.js` | Dotykové ovládání: jeden prst, dva prsty, tah čáry, klepnutí na pole nebo auto, kolečko myši. |
-| `interface.js` | Horní lišta, tlačítka nástrojů, panel náhledu stavby, panel budovy a depa, panel auta, banka, nápovědy. |
-| `menu.js` | Hlavní menu, pauza, uložení a nahrání (3 pozice), Nastavení. |
+| `interface.js` | Horní lišta, tlačítka nástrojů a podnabídka Cesty (`MENUS`), panel náhledu stavby, panel budovy a depa, panel auta, banka, výběr mostu, nápovědy. Panely vlevo nahoře otevírá `openPanel()`. |
+| `menu.js` | Hlavní menu, pauza, uložení a nahrání (3 pozice), Nastavení, obrazovka bankrotu. |
 | `settings.js` | Nastavení hráče, které se ukládá do prohlížeče zvlášť od uložených her. |
 | `saves.js` | Ukládání celé hry do localStorage. Obsahuje číslo `VERSION` uloženého formátu. |
 
@@ -135,6 +151,8 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 | **Kolik je vody a lesa** | `generation.js` → `generateWorld()`: řádek `w < 0.3 ? T.WATER : (f > 0.58 ? T.FOREST : T.GRASS)`. Větší číslo u `w` znamená víc vody, menší číslo u `f` víc lesa. |
 | **Kolik a jak daleko jsou podniky** | `config.js` → `IND_PAIRS`, `IND_MIN_DIST`, `IND_MAX_DIST`, `IND_SPACING`; logika rozmístění v `industries.js` |
 | **Ceny staveb a bourání** | `config.js` → `COST`, `DEMOLISH_COST` |
+| **Druhy mostů (cena, délka, rychlost, bourání)** | `config.js` → `BRIDGES`; kreslení v `renderer.js` → `bridgeLayer()`, výška a nájezdy `DECK_H`, `RAMP` |
+| **Kdy přijde bankrot** | `config.js` → `BANKRUPT_MONTHS`; logika v `economy.js` → `checkBankruptcy()` |
 | **Startovní peníze a rok** | `config.js` → `START_MONEY`, `START_YEAR` |
 | **Výdělek za dřevo** | `config.js` → `WOOD_PRICE` |
 | **Půjčky a úrok** | `config.js` → `LOAN_STEP`, `LOAN_MAX`, `INTEREST`; výpočet v `economy.js` |
@@ -142,7 +160,7 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 | **Auta (kapacita, rychlost, cena, prodej)** | `config.js` → `TRUCK_CAP`, `TRUCK_SPEED`, `COST.truck`, `TRUCK_SELL`; chování v `trucks.js` |
 | **Jak daleko smí stát zastávka od podniku** | `config.js` → `NEAR` |
 | **Rychlosti času** | `config.js` → `SPEEDS`; popisky tlačítka v `interface.js` → `SPEED_LABELS` |
-| **Grafika terénu, budov a aut** | `renderer.js`: barvy nahoře (`GRASS`, `FOREST`, `DIRT`), `groundTile()` (terén), `roadLayer()` (silnice a mosty), `drawLumber()`, `drawSawmill()`, `drawDepot()`, `drawStation()`, `truck()` |
+| **Grafika terénu, budov a aut** | `renderer.js`: barvy nahoře (`GRASS`, `FOREST`, `DIRT`), `groundTile()` (terén), `roadLayer()` (silnice), `bridgeLayer()` (mosty), `drawLumber()`, `drawSawmill()`, `drawDepot()`, `drawStation()`, `truck()` |
 | **Úrovně kvality grafiky** | `renderer.js` → `QUALITY` |
 | **Mezipaměť kreslení (výkon, paměť)** | `renderer.js`, část „mezipaměť“: `RW`, `RH` (velikost obdélníku), `S_MAX` (od jakého přiblížení se kreslí přímo), `MAX_PIXELS` (kolik paměti smí zabrat), `REBUILD_MS` |
 | **Vzhled tlačítek a panelů** | `main.css` |
@@ -154,10 +172,11 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 
 Kreslit celou mapu tvar po tvaru každý snímek je na telefonu pomalé. Proto `renderer.js` kreslí ve vrstvách:
 
-1. **Podklad a stromy z mezipaměti.** Mapa je rozdělená na obdélníky (256 × 128 bodů mapy). Každý se nakreslí jednou do skrytého plátna (terén, silnice, mosty, stromy) a pak se jen kopíruje. Obdélník se překreslí sám, když se v něm změní terén, silnice, most, budova nebo počet stromů. Pozná to podle „otisku“ (`chunkSig`). Po větší změně přiblížení se obdélníky překreslují postupně, aby se hra nezasekla.
+1. **Podklad a stromy z mezipaměti.** Mapa je rozdělená na obdélníky (256 × 128 bodů mapy). Každý se nakreslí jednou do skrytého plátna (terén, silnice, stromy) a pak se jen kopíruje. Obdélník se překreslí sám, když se v něm změní terén, silnice, most, budova nebo počet stromů. Pozná to podle „otisku“ (`chunkSig`). Po větší změně přiblížení se obdélníky překreslují postupně, aby se hra nezasekla.
 2. **Vlnící se voda** se kreslí každý snímek, ale hromadně (pole se sdruží podle jasu). Voda těsně vedle lesa a pod mosty se nevlní, protože je v mezipaměti.
-3. **Stromy před auty a budovami** se kreslí znovu přes ně (z malých hotových obrázků), aby je správně zakryly.
-4. **Auta, budovy, náhledy a popisky** se kreslí každý snímek jako dřív.
+3. **Mosty** se kreslí každý snímek nad vlnící se vodou (je jich málo a jejich nosníky a lana by vlny jinak přebarvily).
+4. **Stromy před auty a budovami** se kreslí znovu přes ně (z malých hotových obrázků), aby je správně zakryly.
+5. **Auta, budovy, náhledy a popisky** se kreslí každý snímek jako dřív.
 
 Při velkém přiblížení (`S_MAX`) je vidět málo polí, takže se kreslí přímo postaru, bez mezipaměti.
 

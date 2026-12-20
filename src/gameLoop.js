@@ -1,7 +1,7 @@
 // Herní čas a hlavní krok simulace. Nezná nic o kreslení ani o stránce.
 import { SPEEDS } from './config.js';
 import { state } from './state.js';
-import { chargeInterest } from './economy.js';
+import { chargeInterest, checkBankruptcy } from './economy.js';
 import { dailyProduction } from './production.js';
 import { stepTruck } from './trucks.js';
 
@@ -10,13 +10,14 @@ export function cycleSpeed() { state.speedIndex = (state.speedIndex + 1) % SPEED
 
 function dayTick() {
   state.day++;
-  if (state.day % 30 === 0) chargeInterest();   // jednou za měsíc úrok
+  if (state.day % 30 === 0) { chargeInterest(); checkBankruptcy(); }   // jednou za měsíc úrok a kontrola bankrotu
   dailyProduction();
   state.hudDirty = true;
 }
 
 // Volá se každých 50 ms. Při rychlosti ×1 trvá jeden herní den 1 vteřinu.
 export function update() {
+  if (state.bankrupt) return;   // po bankrotu se nic neděje
   const sp = currentSpeed();
   if (sp) {
     state.acc += sp * 0.05;

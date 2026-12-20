@@ -9,8 +9,12 @@ export const state = {
   seed: 0, nextStationId: 1, nextTruckId: 1,
   // peníze a čas
   money: START_MONEY, loan: 0, day: 0, speedIndex: 0, acc: 0,
+  redMonths: 0,     // kolik měsíců po sobě je firma v mínusu (po BANKRUPT_MONTHS bankrot)
+  bankrupt: false,  // true = firma zkrachovala, hra skončila
+  notice: null,     // důležitá zpráva ze simulace pro hráče (rozhraní ji ukáže a smaže)
   // ovládání: mode = zvolený nástroj, ghost = náhled stavby, truckSel = vybrané auto, infoSel = budova s otevřeným panelem
   mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null,
+  bridgePlan: null,   // naplánovaný most, pro který je otevřený výběr typu
   paused: true,   // true, dokud je otevřené menu
   // příznaky: simulace jimi říká rozhraní a grafice, že se něco změnilo
   hudDirty: true, redraw: true,
@@ -19,7 +23,7 @@ export const state = {
 // Vrátí peníze, čas a ovládání na začátek (před vytvořením nové mapy).
 export function resetGame() {
   Object.assign(state, {
-    money: START_MONEY, loan: 0, day: 0, speedIndex: 0, acc: 0,
-    mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, pops: [], hudDirty: true, redraw: true,
+    money: START_MONEY, loan: 0, day: 0, speedIndex: 0, acc: 0, redMonths: 0, bankrupt: false, notice: null,
+    mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, bridgePlan: null, pops: [], hudDirty: true, redraw: true,
   });
 }

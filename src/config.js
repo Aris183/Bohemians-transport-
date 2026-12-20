@@ -7,10 +7,19 @@ export const B = { LUMBER: 1, DEPOT: 2, LOAD: 3, UNLOAD: 4, SAWMILL: 5 };       
 // Velikost budov (strana čtverce v polích)
 export const SIZE = { [B.LUMBER]: 3, [B.SAWMILL]: 4, [B.DEPOT]: 2, [B.LOAD]: 2, [B.UNLOAD]: 2 };
 
-export const COST = { road: 10, bridge: 50, depot: 200, station: 100, truck: 150 };                    // ceny staveb
-export const DEMOLISH_COST = { road: 5, bridge: 20, station: 30, depot: 60, forest: 15 };              // ceny bourání
+export const COST = { road: 10, depot: 200, station: 100, truck: 150 };                    // ceny staveb (mosty viz BRIDGES)
+export const DEMOLISH_COST = { road: 5, station: 30, depot: 60, forest: 15 };              // ceny bourání (mosty viz BRIDGES)
+
+// Druhy mostů (číslo id se ukládá do mapy): cena za pole vody, nejdelší most (polí vody), rychlost aut na mostě (1 = plná), cena zbourání za pole
+export const BRIDGES = [
+  { id: 1, name: 'Dřevěný', icon: '🪵', cost: 50,  max: 4,  speed: 0.5, demolish: 20 },
+  { id: 2, name: 'Ocelový', icon: '🔩', cost: 120, max: 8,  speed: 1,   demolish: 40 },
+  { id: 3, name: 'Lanový',  icon: '🌉', cost: 250, max: 99, speed: 1,   demolish: 80 },
+];
+export const bridgeType = id => BRIDGES[id - 1] || BRIDGES[0];
 export const START_MONEY = 5000, START_YEAR = 1900;
 export const LOAN_STEP = 5000, LOAN_MAX = 50000, INTEREST = 0.01; // úrok za měsíc
+export const BANKRUPT_MONTHS = 3;   // po kolika měsících v mínusu po sobě firma zkrachuje
 export const WOOD_PRICE = 10;     // Kč za kus dřeva dodaného do pily
 export const PLANK_RATE = 1;      // kolik dřeva pila denně promění na prkna
 export const TRUCK_CAP = 20, TRUCK_SPEED = 0.07;

@@ -2,7 +2,7 @@
 
 Tento soubor říká, **v jaké fázi hra je**. Aktualizuje se po každé větší změně.
 
-Poslední aktualizace: prosinec 2026 (zrychlení kreslení pro telefony, ukazatel FPS).
+Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájezdy, bankrot, oprava panelů a silnic).
 
 ---
 
@@ -17,7 +17,9 @@ Poslední aktualizace: prosinec 2026 (zrychlení kreslení pro telefony, ukazate
 - **Zastávka** (2×2, 100 Kč): podle polohy sama pozná, jestli je nakládka (u lesní těžby) nebo vykládka (u pily). Smí stát nejdál 3 pole od podniku.
 - **Depo** (2×2, 200 Kč).
 - Zastávka i depo se staví přes **náhled**: zelený nebo červený, posun šipkami, Potvrdit nebo Zrušit.
-- **Silnice** (10 Kč) a **mosty** (50 Kč, jen přes vodu, musí navazovat na břeh) se stavějí tahem prstu v rovné čáře. Náhled ukazuje cenu a červeně pole, která nejdou.
+- Nástroje jsou v nabídce jako v OpenTTD: hlavní lišta **Cesty** a **Buldozer**, v Cestách **Silnice, Most, Zastávka, Depo, Zpět**. Druhé klepnutí na zvolený nástroj ho vypne.
+- **Silnice** (10 Kč) se staví tahem prstu v rovné čáře. Náhled ukazuje cenu a červeně pole, která nejdou.
+- **Most** se táhne od trávy přes vodu na trávu (nejméně 1 pole vody). Po puštění prstu se vybírá typ: **dřevěný** (50 Kč/pole, max 4 pole, auta poloviční rychlostí), **ocelový** (120 Kč/pole, max 8), **lanový** (250 Kč/pole, bez omezení). Silnice na obou koncích se postaví s ním. Na most se nedá vjet z boku.
 - **Buldozer:** zastávky, depa (jen bez aut), silnice, mosty, les. Lesní těžbu a pilu zbourat nejde. Nebourá se, když na místě stojí auto.
 
 ### Auta a doprava
@@ -32,16 +34,17 @@ Poslední aktualizace: prosinec 2026 (zrychlení kreslení pro telefony, ukazate
 - Lesní těžba vytěží 1 ks dřeva denně z nejbližšího lesa (dosah 5 polí) a hromadí ho ve skladu.
 - Pila zpracuje 1 ks dřeva denně na 1 prkno.
 - Start 5 000 Kč, rok 1900. Banka půjčuje po 5 000 Kč, limit 50 000 Kč, úrok 1 % měsíčně.
+- **Bankrot jako v OpenTTD:** do mínusu se jde jen úrokem, v mínusu nic nepostavíš ani nekoupíš, hra každý měsíc varuje. Po 3 měsících v mínusu po sobě je bankrot a konec hry.
 - Kalendář: 12 měsíců po 30 dnech. Rychlost ×1, ×2, ×4 a pauza.
 
 ### Rozhraní a ovládání
 - Ovládání pro dotyk: jeden prst posouvá mapu nebo staví, dva prsty vždy posouvají a přibližují, klepnutí otevírá pole, budovu nebo auto. Na počítači myš a kolečko.
-- Panely: budova (sklad, výroba, les v okolí), depo (nákup aut, seznam aut), auto (trasa, stav, vlaječky, prodej), banka.
-- Hlavní menu, pauza, 3 pozice pro uložení (localStorage, verze formátu 3), Nastavení (nápověda, velká tlačítka, kvalita grafiky, celá obrazovka).
+- Panely: budova (sklad, výroba, les v okolí), depo (nákup aut, seznam aut), auto (trasa, stav, vlaječky, prodej), banka, výběr mostu. Vlevo nahoře je vždy jen jeden panel.
+- Hlavní menu, pauza, 3 pozice pro uložení (localStorage, verze formátu 4; hry uložené ve verzi 3 se převedou), Nastavení (nápověda, velká tlačítka, kvalita grafiky, celá obrazovka).
 - Rozložení na šířku s výzvou k otočení telefonu. Pokus o celou obrazovku a zamčení orientace (Android).
 
 ### Grafika
-- Izometrický pohled kreslený kódem: terén s okraji a břehy, animovaná voda, stromy (ubývají s těžbou), silnice a dřevěné mosty, budovy s hromadami dřeva a prken, kouř z komína pily, auta s nákladem.
+- Izometrický pohled kreslený kódem: terén s okraji a břehy, animovaná voda, stromy (ubývají s těžbou), silnice kreslené bez mezer (spoje bez trojúhelníčků trávy), tři druhy mostů (dřevěný, ocelový příhradový, lanový) s plynulými nájezdy, auta jedou po mostovce, budovy s hromadami dřeva a prken, kouř z komína pily, auta s nákladem.
 - Popisky: sklad dřeva u lesní těžby, prkna u pily, čísla zastávek (Z1, Z2…), plovoucí částky (+/− Kč).
 - Tři úrovně kvality. Při oddálení se kreslí jednodušeji. Na pomalém zařízení se snímky přeskakují.
 
@@ -61,16 +64,18 @@ Poslední aktualizace: prosinec 2026 (zrychlení kreslení pro telefony, ukazate
 - **Jediný druh vozidla** (nákladní auto na dřevo). Panel depa má „nabídku vozidel“ připravenou na další.
 
 ### Známé chyby a nedostatky
-Seřazeno od nejdůležitějších. Zatím nic z toho není opravené.
+Seřazeno od nejdůležitějších.
 
-1. **Panely se překrývají.** Banka (klepnutí na peníze), panel budovy a panel auta mají v CSS stejné místo (vlevo nahoře). Když je otevřený panel budovy a klepneš na peníze, banka se ukáže pod ním a texty se překrývají. *Ověřeno v prohlížeči.* Možná oprava: při otevření jednoho panelu ostatní zavřít.
-2. **Peníze mohou jít do mínusu bez následků.** Měsíční úrok se strhává i bez peněz (`economy.js` → `chargeInterest`). Hra nemá bankrot ani konec hry, takže dluh roste bez omezení.
-3. **Čísla napsaná přímo v textech:** když se změní `config.js`, tyto texty budou lhát:
-   - `interface.js`: „veze 20 ks“ (místo `TRUCK_CAP`), „Půjčit 5 000“ / „Splatit 5 000“ (místo `LOAN_STEP`), „úrok 1 % měsíčně“ (místo `INTEREST`), v `MODE_HELP` „10 Kč za pole“, „50 Kč za pole“, „15 Kč“, „3 dlaždice“;
-   - `buildings.js`: „Silnici lze stavět jen na volnou trávu (10 Kč)“, „(50 Kč za pole)“, „nejdál 3 dlaždice“, „1 ks za den“ u těžby a pily (místo `PLANK_RATE`), v `buildingInfo` pevné `<= 3` místo `NEAR`;
+*Opraveno v prosinci 2026: překrývání panelů, peníze do mínusu bez následků, trojúhelníčky trávy na silnicích a mostech, druhé klepnutí na nástroj ho nevypnulo.*
+
+1. **Most se bourá po polích.** Buldozer zboří jen pole, přes která táhneš. Když zbouráš kus uprostřed, zbytek mostu zůstane viset nad vodou. Lepší by bylo bourat celý most najednou.
+2. **Čísla napsaná přímo v textech:** když se změní `config.js`, tyto texty budou lhát:
+   - `interface.js`: „veze 20 ks“ (místo `TRUCK_CAP`), „Půjčit 5 000“ / „Splatit 5 000“ (místo `LOAN_STEP`), „úrok 1 % měsíčně“ (místo `INTEREST`), v `MODE_HELP` „3 dlaždice“;
+   - `buildings.js`: „nejdál 3 dlaždice“, „1 ks za den“ u těžby a pily (místo `PLANK_RATE`), v `buildingInfo` pevné `<= 3` místo `NEAR`;
    - `config.js`: komentář u `TRUCK_SELL` říká „polovina ceny“, ale je to pevné číslo 75. Při změně ceny auta se nepřepočítá.
-4. **Sklad lesní těžby nemá limit.** Dřevo se hromadí bez omezení. Jedno auto odveze méně, než se vytěží (v testu za ~3 roky 381 ks odvezeno, 800 ks zůstalo ve skladu). Není to chyba programu, ale nevyvážená hratelnost.
-5. **Voda vedle lesa a pod mosty se nevlní** (od zrychlení kreslení). Je uložená v mezipaměti, aby vlny nepřekreslovaly koruny stromů. Záměrné zjednodušení, na pohled drobnost.
+3. **Sklad lesní těžby nemá limit.** Dřevo se hromadí bez omezení. Jedno auto odveze méně, než se vytěží (v testu za ~3 roky 381 ks odvezeno, 800 ks zůstalo ve skladu). Není to chyba programu, ale nevyvážená hratelnost.
+4. **Panel výběru mostu může zakrýt most** na malé obrazovce. Mapou lze pod ním posunout dvěma prsty.
+5. **Voda vedle lesa a pod mosty se nevlní** (od zrychlení kreslení). Záměrné zjednodušení, na pohled drobnost.
 6. **Při oddálení nebo přiblížení** se mapa může na pár snímků ukázat lehce rozmazaně nebo ve zjednodušené podobě, než se mezipaměť dokreslí. Záměr, aby se hra při zoomu nezasekla.
 7. **Auta jezdí skrz sebe.** Nemají kolize ani fronty na zastávce. U prototypu je to záměr, jen zatím chybí.
 8. **Uložená hra nepamatuje kameru.** Po nahrání se mapa vycentruje.
@@ -81,6 +86,11 @@ Seřazeno od nejdůležitějších. Zatím nic z toho není opravené.
 ## 3. Plány (zatím neimplementovat bez schválení)
 
 Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
+
+### Kopce a úprava krajiny (další na řadě, čeká na schválení návrhu)
+- Výšková mapa: každý roh pole má výšku, pole mohou být svahy. Generátor vytvoří kopce.
+- Nástroj na úpravu krajiny jako v OpenTTD: zvednout a snížit terén, srovnat plochu.
+- Silnice po svazích, mosty a budovy jen na vhodném terénu, auta do kopce pomaleji.
 
 ### Výrobní řetězce (vstupy a výstupy budov)
 - Využít `BUILDING_TYPES.inputs` / `outputs`: pila přijímá dřevo a vydává prkna.
