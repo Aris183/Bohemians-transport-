@@ -74,11 +74,11 @@ function handleLine(mode, a, b) {
   }
   say(mode === 'level' ? commitLevel(a, b) : commitLine(mode, a, b)); refreshButtons(); refreshPanels();
 }
-const LINE_NAME = { road: 'Silnice', rail: 'Koleje', bridge: 'Most', tunnel: 'Tunel', railTunnel: 'Železniční tunel', bulldoze: 'Bourání' };
+const LINE_NAME = { road: 'Silnice', rail: 'Koleje', bridge: 'Most', railStop: 'Nádraží', railPax: 'Nádraží', tunnel: 'Tunel', railTunnel: 'Železniční tunel', bulldoze: 'Bourání' };
 let lastPreview = '';
 function handlePreview(plan, mode) {
-  const bad = plan.tiles.length - plan.ok, bp = plan.bridge, tp = plan.terra, tn = plan.tunnel;
-  const txt = tp ? (tp.ok ? '<b>Srovnat</b> ' + plan.tiles.length + ' polí na výšku ' + plan.height + ': ' + corners(tp.changes.length) + ', ' + tp.cost + ' Kč. Pusť prst a srovná se.' : tp.msg) : tn ? (tn.ok ? '<b>' + LINE_NAME[mode] + ':</b> ' + plan.tiles.length + ' polí, ' + tn.cost + ' Kč. Pusť prst a postaví se.' : tn.msg) : bp ? (bp.ok ? '<b>Most</b> přes ' + fields(bp.len) + ' vody. Pusť prst a vyber typ mostu.' : bp.msg) : '<b>' + LINE_NAME[mode] + ':</b> ' + plan.tiles.length + ' polí, ' + plan.cost + ' Kč' + (bad ? ' · ' + bad + ' polí nejde (červeně)' : '') + '. Pusť prst a postaví se.';
+  const bad = plan.tiles.length - plan.ok, bp = plan.bridge, tp = plan.terra, tn = plan.tunnel, sp = plan.station;
+  const txt = tp ? (tp.ok ? '<b>Srovnat</b> ' + plan.tiles.length + ' polí na výšku ' + plan.height + ': ' + corners(tp.changes.length) + ', ' + tp.cost + ' Kč. Pusť prst a srovná se.' : tp.msg) : sp ? (sp.ok ? '<b>Nádraží:</b> ' + fields(sp.len) + ' (vejde se lokomotiva a ' + (sp.len - 1) + ' vagónů), ' + sp.cost + ' Kč. Pusť prst a postaví se.' : sp.msg) : tn ? (tn.ok ? '<b>' + LINE_NAME[mode] + ':</b> ' + plan.tiles.length + ' polí, ' + tn.cost + ' Kč. Pusť prst a postaví se.' : tn.msg) : bp ? (bp.ok ? '<b>Most</b> přes ' + fields(bp.len) + ' vody. Pusť prst a vyber typ mostu.' : bp.msg) : '<b>' + LINE_NAME[mode] + ':</b> ' + plan.tiles.length + ' polí, ' + plan.cost + ' Kč' + (bad ? ' · ' + bad + ' polí nejde (červeně)' : '') + '. Pusť prst a postaví se.';
   if (txt !== lastPreview) { lastPreview = txt; say(txt); }
 }
 // Kreslení: žádost o překreslení se sloučí na jedno kreslení na snímek obrazovky (tah prstem posílá víc událostí než snímků).

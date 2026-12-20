@@ -3,16 +3,16 @@
 // Kam chtějí: do ostatních měst, víc do velkých a blízkých (váha = obyvatelé / vzdálenost²).
 import { NEAR, B, PAX_PER_POP, PAX_WAIT_MAX } from './config.js';
 import { state } from './state.js';
-import { inMap } from './world.js';
+import { inMap, stW, stH } from './world.js';
 import { housePop } from './towns.js';
 
 export const townById = id => state.towns.find(t => t.id === id) || null;
 
 // Domy v dosahu NEAR polí od zastávky (x, y) velikosti s. Vrací { houses, pop, town }:
 // town = číslo města, které má v dosahu nejvíc obyvatel (null = v dosahu nejsou domy).
-export function catchment(x, y, s) {
+export function catchment(x, y, s, h = s) {
   let houses = 0, pop = 0, town = null, best = 0; const per = {};
-  for (let b = y - NEAR; b < y + s + NEAR; b++) for (let a = x - NEAR; a < x + s + NEAR; a++) {
+  for (let b = y - NEAR; b < y + h + NEAR; b++) for (let a = x - NEAR; a < x + s + NEAR; a++) {
     if (!inMap(a, b) || state.bld[b][a] !== B.HOUSE) continue;
     const v = state.house[b][a], type = v % 8, id = Math.floor(v / 8);
     if (type === 5) continue;   // v kostele nikdo nebydlí
@@ -34,7 +34,7 @@ function destinations(home) {
 export function dailyPassengers() {
   state.stations.forEach(st => {
     if (st.kind !== 'pax') return;
-    const c = catchment(st.x, st.y, st.size || 2);
+    const c = catchment(st.x, st.y, stW(st), stH(st));
     st.town = c.town;   // město zastávky (pro panel a pro autobusy)
     st.pax = st.pax || {};
     const home = townById(c.town);
