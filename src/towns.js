@@ -1,5 +1,5 @@
 // Města: vznikají s novou mapou. Každé má jméno, střed, ulice (silnice města) a domy.
-// Zatím nerostou a nikdo v nich necestuje; pravidla růstu přijdou později.
+// Zatím nerostou; pravidla růstu přijdou později.
 // Silnice města mají v mapě silnic hodnotu 2 (hráčova silnice = 1): hráč je nezbourá a neplatí za ně údržbu.
 // Dům: bld = B.HOUSE, v mřížce house je číslo města * 8 + typ domu (typy viz HOUSE_NAMES v config.js).
 import { N, T, B, TOWN_COUNTS, TOWN_SIZES, HOUSE_POP } from './config.js';

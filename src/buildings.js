@@ -228,12 +228,12 @@ export function buildingInfo(o) {
     const type = houseType(o.x, o.y), town = townOfHouse(o.x, o.y), lines = [];
     if (type !== 5) lines.push('<b>Obyvatel:</b> ' + housePop(o.x, o.y, type));
     if (town) lines.push('<b>Město:</b> ' + town.name + ' (' + TOWN_SIZES[town.kind].name + ')', '<b>Obyvatel města:</b> ' + town.pop.toLocaleString('cs-CZ') + ' v ' + town.houses + ' budovách');
-    lines.push('Cestující a růst měst přijdou později.');
+    lines.push('Růst měst přijde později.');
     return { title: HOUSE_NAMES[type], lines };
   }
   if (b === B.DEPOT) {
     const mine = state.trucks.filter(k => k.home && k.home.x === o.x && k.home.y === o.y), inside = mine.filter(k => !k.out).length;
-    return { title: 'Depo', lines: ['<b>Aut tohoto depa:</b> ' + mine.length + ' (v depu ' + inside + ', na cestě ' + (mine.length - inside) + ')'] };
+    return { title: 'Depo', lines: ['<b>Vozidel tohoto depa:</b> ' + mine.length + ' (v depu ' + inside + ', na cestě ' + (mine.length - inside) + ')'] };
   }
   const st = stationAt(o), using = state.trucks.filter(k => k.from === st.id || k.to === st.id).length, sz = st.size || 2;
   const lines = ['<b>Druh:</b> ' + (st.kind === 'pax' ? 'osobní' : 'nákladní') + ', ' + (sz === 1 ? 'průjezdná (na silnici)' : 'velká 2×2')];
@@ -244,7 +244,7 @@ export function buildingInfo(o) {
       lines.push('<b>Město:</b> ' + t.name, '<b>V dosahu:</b> ' + c.houses + ' domů, ' + c.pop + ' obyvatel (asi ' + paxPerMonth(c) + ' cestujících měsíčně)');
       if (state.towns.length < 2) lines.push('Na mapě není jiné město, kam by se jezdilo.');
     }
-    lines.push('<b>Čeká:</b> ' + waitingText(st), 'Odvézt je půjde autobusem (přijde v dalším kroku).');
+    lines.push('<b>Čeká:</b> ' + waitingText(st), 'Odvezou je autobusy (koupíš v depu) – každý jen ty, kdo chtějí do města druhé zastávky jeho trasy.');
     return { title: st.name, lines };
   }
   lines.push('<b>Role:</b> ' + (st.kind === 'load' ? 'nakládka dřeva' : 'vykládka dřeva'), '<b>Aut s touto zastávkou v trase:</b> ' + using);

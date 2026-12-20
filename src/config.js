@@ -28,7 +28,7 @@ export const STATION_TYPES = {
   paxStation: { size: 2, pax: true,  name: 'Osobní velká' },
 };
 
-export const COST = { road: 10, depot: 200, station: 100, stop: 60, paxStation: 100, paxStop: 60, truck: 150, terra: 15 };  // ceny staveb (terra = 1 roh terénu; mosty viz BRIDGES)
+export const COST = { road: 10, depot: 200, station: 100, stop: 60, paxStation: 100, paxStop: 60, truck: 150, bus: 250, terra: 15 };  // ceny staveb (terra = 1 roh terénu; mosty viz BRIDGES)
 export const DEMOLISH_COST = { road: 5, station: 30, depot: 60, forest: 15 };              // ceny bourání (mosty viz BRIDGES)
 
 // Druhy mostů (číslo id se ukládá do mapy): cena za pole vody, nejdelší most (polí vody), rychlost aut na mostě (1 = plná), cena zbourání za pole
@@ -64,6 +64,13 @@ export const HOUSE_POP = [0, 4, 10, 24, 60, 0];
 // Cestující: kolik obyvatel v dosahu osobní zastávky (NEAR polí) dá 1 cestujícího měsíčně; kolik jich nejvýš čeká na zastávce
 export const PAX_PER_POP = 8;
 export const PAX_WAIT_MAX = 100;
+// Autobus: veze cestující mezi dvěma osobními zastávkami (jezdí stejně rychle jako nákladní auto).
+export const BUS_CAP = 30, BUS_SELL = 125;   // míst k sezení; za prodaný autobus se vrátí polovina ceny
+// Jízdné za 1 cestujícího = (PAX_BASE + PAX_PER_TILE × vzdálenost v polích) × rychlost.
+// Rychlost: dojede-li autobus včas (do PAX_ONTIME_DAYS + vzdálenost / PAX_ONTIME_SPEED dní od nástupu), dostane plnou cenu;
+// když jede déle, platí se poměrně méně, ale nejméně PAX_MIN_FACTOR (30 %).
+export const PAX_BASE = 3, PAX_PER_TILE = 0.4, PAX_MIN_FACTOR = 0.3, PAX_ONTIME_SPEED = 1, PAX_ONTIME_DAYS = 2;
+export const BUS_DWELL = 40;   // jak dlouho (kroků auta, 20 = 1 den) nejvýš čeká nedoplněný autobus na zastávce
 
 // Náhodně vygenerované podniky (lesní těžba + pila tvoří dvojici)
 export const IND_PAIRS = 1;       // kolik dvojic se vytvoří na každých 64 × 64 polí (větší mapa jich má víc)

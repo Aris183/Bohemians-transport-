@@ -33,6 +33,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - Auto samo hledá nejkratší cestu po silnicích, mostech, zastávkách a depech. Když cesta není, hlásí to.
 - Na nakládce nabere dřevo (čeká, dokud nějaké není). Na vykládce ho vyloží, hráč dostane 10 Kč za kus a dřevo jde do pily.
 - Auto v depu lze prodat za 75 Kč.
+- **Autobus** (250 Kč, 30 míst) jezdí mezi dvěma osobními zastávkami v různých městech. Berou ho jen lidé, kteří chtějí do města druhé zastávky. Jízdné podle vzdálenosti a rychlosti cesty (nejméně 30 %). Panel ukazuje obsazenost, převezené lidi a poslední jízdu. Autobus žije v `state.trucks` s `type: 'bus'` (uložení verze 12).
 - Po zboření silnice si jedoucí auta najdou novou cestu. Po zboření zastávky dostanou jinou.
 
 ### Výroba a ekonomika
@@ -49,7 +50,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ### Rozhraní a ovládání
 - Ovládání pro dotyk: jeden prst posouvá mapu nebo staví, dva prsty vždy posouvají a přibližují, klepnutí otevírá pole, budovu nebo auto. Na počítači myš a kolečko.
 - Panely: budova (sklad, výroba, les v okolí), depo (nákup aut, seznam aut), auto (trasa, stav, vlaječky, prodej), banka, výběr mostu. Vlevo nahoře je vždy jen jeden panel.
-- Hlavní menu, pauza, 3 pozice pro uložení (localStorage, verze formátu 11, mapy se ukládají zkráceně; hry uložené ve verzi 3 až 9 se převedou (starší hry bez výšek jsou rovina, staré hry mají mapu 56 × 56, hry starší než verze 10 nemají města, starší než 11 mají prázdné osobní zastávky)), Nastavení (nápověda, velká tlačítka, kvalita grafiky, celá obrazovka).
+- Hlavní menu, pauza, 3 pozice pro uložení (localStorage, verze formátu 12, mapy se ukládají zkráceně; hry uložené ve verzi 3 až 11 se převedou (starší hry bez výšek jsou rovina, staré hry mají mapu 56 × 56, hry starší než verze 10 nemají města, starší než 11 mají prázdné osobní zastávky, ve starších než 12 jsou všechna vozidla nákladní auta)), Nastavení (nápověda, velká tlačítka, kvalita grafiky, celá obrazovka).
 - Rozložení na šířku s výzvou k otočení telefonu. Pokus o celou obrazovku a zamčení orientace (Android).
 
 ### Grafika
@@ -72,7 +73,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Prkna nemají využití.** Pila vyrábí prkna a hromadí je (popisek nad pilou roste), ale nedají se odvézt ani prodat. Tady má navázat výrobní řetězec.
 - **`BUILDING_TYPES`** v `buildings.js` má připravené `inputs` a `outputs` pro výrobní řetězce, ale zatím ho žádná část hry nepoužívá.
 - **`src/iso.js`** (funkce `tileTop`, `blockCenter`) se nikde neimportuje. `renderer.js` má vlastní přepočet `P()`. Soubor zůstal z dřívější verze. Lze ho smazat, nebo začít používat.
-- **Jediný druh vozidla** (nákladní auto na dřevo). Panel depa má „nabídku vozidel“ připravenou na další.
+- **Dva druhy vozidel** (nákladní auto na dřevo a autobus). Údaje o nich jsou zatím v samostatných konstantách v `config.js`, ne v jednom seznamu vozidel.
 
 ### Známé chyby a nedostatky
 Seřazeno od nejdůležitějších.
@@ -99,6 +100,7 @@ Seřazeno od nejdůležitějších.
 15. **Velká mapa:** nejvíc oddálený pohled (přiblížení 0,6) ukáže jen část mapy 256 × 256. Mapa 512 × 512 zatím není v nabídce (plynulost se ověří později; uložení by se po zkrácení už vešlo). Hledání cesty aut používá textové klíče a na velké síti silnic může být pomalejší (zatím nezměřeno).
 16. **Města:** domy ani silnice města nejdou zbourat a zatím pod nimi nejde upravovat terén. Popisek města může zakrýt domy u středu. Dům na svahu stojí na podezdívce; klepnutí na zvednutý dům občas vybere pole za ním. V horách vznikají spíš menší města (ulice musí dodržet pravidla svahů).
 17. **Cestující:** jména měst se v textech neskloňují (proto „Tábor 20“ místo „20 do Tábora“). Na plnou zastávku další cestující nepřijdou. Zastávka patří k městu s nejvíc obyvateli v dosahu.
+18. **Autobus:** vzdálenost pro jízdné se počítá vzdušně po osách (|dx| + |dy| mezi zastávkami), ne po skutečné silnici – dlouhá objížďka se zaplatí jen přes nižší rychlost. Když se trasa změní, když autobus veze lidi, vystoupí na nové zastávce bez placení. Poslaný do depa je vysadí v depu (také bez placení). Autobus nezná jízdní řád ani čekání na plné obsazení. Víc autobusů na jedné trase si lidi rozdělí podle toho, kdo přijede dřív.
 
 ---
 
@@ -116,7 +118,7 @@ Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
 7. ~~Města: volba počtu v Nové hře, skutečná česká jména, různé velikosti, domy a ulice~~ (hotovo).
 
 8. ~~Cestující na zastávkách (krok 1)~~ (hotovo).
-9. **Autobus (krok 2, schváleno):**
+9. ~~Autobus (krok 2)~~ (hotovo):
    - V depu se dá koupit autobus (250 Kč, 30 míst, stejně rychlý jako náklaďák, stejné opotřebení, poruchy, servis, životnost a provozní náklady).
    - Trasa zastávka A ↔ zastávka B. V A nastoupí jen lidé, kteří chtějí do města zastávky B, a naopak (bez přestupů).
    - Cena za cestujícího: (3 Kč + 0,4 Kč × vzdálenost v polích) × koeficient rychlosti. Cesta v očekávaném čase = plná cena, pomalejší méně (nejméně 30 %).

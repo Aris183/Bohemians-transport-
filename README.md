@@ -3,7 +3,7 @@
 Dopravní strategie inspirovaná hrou OpenTTD. Běží přímo v prohlížeči a je určená hlavně pro hraní na telefonu (Android) na šířku.
 Celá hra je napsaná v čistém HTML, CSS a JavaScriptu. Nepoužívá žádné knihovny ani obrázky: vše se kreslí kódem na `<canvas>`.
 
-**V jaké fázi hra je:** raný prototyp. Hraje se s jednou surovinou (dřevo), jedním druhem vozidla (nákladní auto) a jednou dvojicí podniků (lesní těžba a pila).
+**V jaké fázi hra je:** raný prototyp. Hraje se s jednou surovinou (dřevo), dvěma druhy vozidel (nákladní auto na dřevo a autobus) a jednou dvojicí podniků (lesní těžba a pila). Mezi městy jezdí autobusy s cestujícími.
 Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, známé chyby a plány.
 
 ## O co ve hře jde
@@ -11,7 +11,7 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 - Začínáš v roce 1900 s 5 000 Kč na náhodně vytvořené mapě (tráva, les, voda).
 - Při **Nové hře** si klepáním na volby vybereš **velikost mapy** (64 × 64, 128 × 128 nebo 256 × 256 polí, výchozí 128) **krajinu** a **počet měst** (Žádná / Málo / Středně / Hodně), pak stiskneš **▶ Začít**. Na větší mapě je víc lesních těžeb, pil a měst (na každých 64 × 64 polí jedna dvojice podniků a 1 / 2 / 4 města).
 - **Města** mají skutečná česká jména a různou velikost: od vesnice s pár domky po velké město s činžovními domy a kostelem. Nad městem je jméno a počet obyvatel. Silnice měst můžeš používat (napojit na ně svou silnici, jezdit po nich), ale nemůžeš je zbourat a neplatíš za ně údržbu; výmoly na nich nevznikají. Domy zatím zbourat nejde. Města zatím nerostou (pravidla se stanoví později).
-- **Cestující:** domy do **3 polí** od osobní zastávky posílají na zastávku lidi, kteří chtějí do **jiného města** (víc do velkých a blízkých). Měsíčně přijde asi 1 cestující na každých 8 obyvatel v dosahu, na zastávce jich čeká nejvýš 100. Při stavbě osobní zastávky ukáže náhled modrou plochou dosah a v hlášce počet obyvatel. Panel zastávky ukazuje, kolik lidí čeká a kam chtějí. Odvézt je půjde autobusem (další krok).
+- **Cestující:** domy do **3 polí** od osobní zastávky posílají na zastávku lidi, kteří chtějí do **jiného města** (víc do velkých a blízkých). Měsíčně přijde asi 1 cestující na každých 8 obyvatel v dosahu, na zastávce jich čeká nejvýš 100. Při stavbě osobní zastávky ukáže náhled modrou plochou dosah a v hlášce počet obyvatel. Panel zastávky ukazuje, kolik lidí čeká a kam chtějí. Odvezou je **autobusy** (viz Autobus níže).
 - Krajina: **Rovina**, **Mírné kopce** (nejvýš 4 výšky) nebo **Hory** (nejvýš 8). Voda je vždy dole v údolí.
 - **Na kopcích:** budovy (zastávky, depo) stojí jen na **rovině**. Silnice vede po rovině nebo po **rovném svahu ve směru svahu** (ne napříč a ne po šikmém svahu). Zatáčky, křižovatky a průjezdné zastávky jen na rovině. Konec mostu musí být na rovině nebo na svahu ve směru mostu. Do kopce jede auto pomaleji (70 % rychlosti).
 - Na mapě stojí **lesní těžba** (kácí okolní les a hromadí dřevo) a **pila** (dřevo zpracuje na prkna).
@@ -117,6 +117,14 @@ Vlevo nahoře je vždy otevřený jen jeden panel (budova, auto, banka, nebo vý
 
 **Panel auta** ukazuje rychlost (km/h), náklad, stav v procentech (barevný proužek), počet poruch, stáří a životnost, ujetou vzdálenost, provozní náklady (měsíční poplatek, cena za pole a kolik auto stálo tento měsíc), výdělek a provoz celkem.
 
+### Autobus
+1. Postav dvě **osobní zastávky**, každou v **jiném městě** (domy do 3 polí), a **depo**. Všechno spoj silnicí.
+2. V panelu depa stiskni **Koupit** u autobusu (250 Kč, 30 míst). Jezdí stejně rychle jako nákladní auto a má stejné opotřebení, poruchy, servis, životnost i provozní náklady. V depu ho prodáš za 125 Kč.
+3. V panelu autobusu vyber šipkami **Odkud** a **Kam** (u zastávky je vidět její město). Když je trasa špatně (stejná zastávka, stejné město, zastávka bez domů), panel to napíše.
+4. Autobus jezdí tam a zpět. Na zastávce nastoupí jen lidé, kteří chtějí do města **druhé** zastávky (bez přestupů). Když není plný, počká nejvýš 2 dny na další.
+5. **Jízdné** za člověka = (3 Kč + 0,4 Kč × vzdálenost zastávek v polích) × rychlost. Když cesta od nástupu trvá nejvýš 2 dny + 1 den na každé pole vzdálenosti, platí se plná cena; pomalejší cesta (poruchy, objížďky, kopce) dostane poměrně méně, nejméně 30 %. Částka vyskočí nad autobusem (žlutě, když nebyla plná).
+6. Panel autobusu ukazuje obsazenost (cestujících n/30), kolik lidí převezl a poslední jízdu (lidí, dní, Kč, % ceny).
+
 Když auto nenajde cestu, napíše to v panelu („nenašlo cestu – spoj zastávky silnicí“). Auta jezdí po silnicích, mostech, zastávkách a depech.
 
 ### Ukládání a nastavení
@@ -149,7 +157,7 @@ src/           veškerý kód hry (jedna plochá složka)
 |---|---|
 | `gameLoop.js` | Herní čas: 1 den = 1 vteřina při ×1, přepínání rychlosti, denní výroba, měsíční úrok, kroky aut. |
 | `production.js` | Denní výroba: lesní těžba kácí nejbližší les, pila mění dřevo na prkna, vykácený les po 90 dnech doroste. |
-| `trucks.js` | Nákladní auta: nákup, prodej, trasa odkud/kam, vyslání a návrat do depa, nakládka, vykládka a výdělek, jízda. |
+| `trucks.js` | Vozidla (nákladní auta i autobusy, oba v `state.trucks`, autobus má `type: 'bus'`): nákup, prodej, trasa odkud/kam, vyslání a návrat do depa, nakládka, vykládka a výdělek, cestující v autobusu a jízdné (`busAtStop`), jízda. |
 | `economy.js` | Půjčka, splátka, měsíční úrok, provozní náklady aut a silnic a hlídání bankrotu. |
 | `pathfinding.js` | Hledání nejkratší cesty po silnicích (prohledávání do šířky). Na most se nesmí vjet z boku. |
 | `world.js` | Pomocné funkce mapy: je pole v mapě, je místo volné, zápis a smazání budovy, po čem se dá jezdit, vzdálenosti. |
@@ -200,9 +208,10 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 | **Půjčky a úrok** | `config.js` → `LOAN_STEP`, `LOAN_MAX`, `INTEREST`; výpočet v `economy.js` |
 | **Les a výroba** | `config.js` → `FOREST_STOCK`, `REGROW_DAYS`, `REGROW_STOCK`, `LUMBER_RADIUS`, `PLANK_RATE`; logika v `production.js` |
 | **Auta (kapacita, rychlost, cena, prodej)** | `config.js` → `TRUCK_CAP`, `TRUCK_SPEED`, `COST.truck`, `TRUCK_SELL`; chování v `trucks.js` |
+| **Autobus a jízdné** | `config.js` → `COST.bus`, `BUS_CAP`, `BUS_SELL`, `BUS_DWELL` (čekání na zastávce), `PAX_BASE`, `PAX_PER_TILE`, `PAX_MIN_FACTOR`, `PAX_ONTIME_SPEED`, `PAX_ONTIME_DAYS`; logika v `trucks.js` → `busAtStop()` |
 | **Jak daleko smí stát zastávka od podniku** | `config.js` → `NEAR` |
 | **Rychlosti času** | `config.js` → `SPEEDS`; popisky tlačítka v `interface.js` → `SPEED_LABELS` |
-| **Velikost auta a pruh** | `renderer.js` → `truck()` (`L`, `W` = délka a šířka v polích), `LANE` (posun do pravého pruhu); šířka silnice v `roadLayer()` |
+| **Velikost auta a pruh** | `renderer.js` → `truck()` (`L`, `W` = délka a šířka v polích; autobus je delší a má vlastní vzhled), `LANE` (posun do pravého pruhu); šířka silnice v `roadLayer()` |
 | **Grafika terénu, budov a aut** | `renderer.js`: barvy nahoře (`GRASS`, `FOREST`, `DIRT`), `groundTile()` (terén), `roadLayer()` (silnice), `bridgeLayer()` (mosty), `drawLumber()`, `drawSawmill()`, `drawDepot()`, `drawStation()`, `truck()` |
 | **Úrovně kvality grafiky** | `renderer.js` → `QUALITY` |
 | **Mezipaměť kreslení (výkon, paměť)** | `renderer.js`, část „mezipaměť“: `RW`, `RH` (velikost obdélníku), `S_MAX` (od jakého přiblížení se kreslí přímo), `MAX_PIXELS` (kolik paměti smí zabrat), `REBUILD_MS` |
