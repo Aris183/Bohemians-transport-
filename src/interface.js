@@ -1,9 +1,9 @@
 // Horní lišta, tlačítka dole (hlavní nabídka a podnabídka Cesty), panel náhledu stavby, panely nahoře (budova, auto, banka, výběr mostu).
-import { econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_MAX_WAGONS, TRAIN_RUN, WAGON_CAP, TRUCK_CAP, TRUCK_LIFE, BUS_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType } from './config.js';
+import { econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_MAX_WAGONS, TRAIN_RUN, WAGON_CAP, TRUCK_CAP, TRUCK_LIFE, BUS_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS } from './config.js';
 import { state } from './state.js';
 import { settings } from './settings.js';
 import { buyTruck, buyBus, buyPlankTruck, buyTrain, addWagon, removeWagon, isTrain, isPax, capOf, isBus, isPlanks, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
-import { moveGhost, confirmGhost, cancelGhost, buildingInfo, buildBridge, fields, repairHole } from './buildings.js';
+import { moveGhost, confirmGhost, cancelGhost, upgradeIndustry, plantForest, buildingInfo, buildBridge, fields, repairHole } from './buildings.js';
 import { borrow, repay, monthlyInterest, running, truckMonthCost, roadMonthCost } from './economy.js';
 import { cycleSpeed } from './gameLoop.js';
 import { townById } from './passengers.js';
@@ -100,6 +100,13 @@ function showInfo() {
   bp.appendChild(h('div', '<b>' + info.title + '</b>', 'full'));
   const depot = isDepotBld(state.bld[state.infoSel.y][state.infoSel.x]) ? depotAt(state.infoSel) : null;
   const l = h('div', info.lines.join('<br>'), 'full'); l.id = 'bl'; if (!depot) bp.appendChild(l);   // u depa stačí seznam vozidel níže
+  const ib = state.bld[state.infoSel.y][state.infoSel.x];
+  if (ib === B.LUMBER || ib === B.SAWMILL) {   // vylepšení továrny a výsadba lesa
+    const m = (ib === B.LUMBER ? state.lumbers : state.sawmills).find(q => q.x === state.infoSel.x && q.y === state.infoSel.y), row = h('div', '', 'full');
+    if (m && (m.lv || 1) < INDUSTRY_LEVELS.length) row.appendChild(btn('⬆ Vylepšit na úroveň ' + ((m.lv || 1) + 1) + ' (' + upgradeCost(m) + ' Kč)', () => { say(upgradeIndustry(state.infoSel) || 'Vylepšeno!'); refreshHud(); showInfo(); }, 'ok'));
+    if (ib === B.LUMBER) row.appendChild(btn('🌲 Vysadit les (' + COST.plant + ' Kč/pole)', () => { say(plantForest(state.infoSel) || 'Vysazeno, stromky dospějí za ' + REGROW_DAYS + ' dní.'); refreshHud(); showInfo(); }));
+    bp.appendChild(row);
+  }
   if (depot) {
     const mine = trucksOf(depot); depotSig = mine.map(sigOf).join();
     // nabídka vozidel: jeden řádek tlačítek s cenou, podrobnosti jen jednou drobným písmem

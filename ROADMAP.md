@@ -81,7 +81,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Dva druhy vozidel** (nákladní auto na dřevo a autobus). Údaje o nich jsou zatím v samostatných konstantách v `config.js`, ne v jednom seznamu vozidel.
 
 ### Známé chyby a nedostatky
-- Výroba podniků je jen 1 ks/den, takže víc než 2 vagóny se nevyplatí; ceny vlaku jsou vyvážené pro budoucí větší výrobu (vylepšování továren).
+- Základní výroba je 2 ks/den; víc než 3 vagóny se na úrovni 1 nevyplatí, vyšší úrovně továren to mění (viz Vylepšování továren).
 - Vlak: zatáčky kolejí jsou přímá ramena, vlak se na místě otáčí (nemá výhybky ani smyčky), vagóny se při obratu překrývají s lokomotivou; vlaky se nesrážejí; koleje zatím nepřejdou přes vodu (chybí železniční mosty) ani kopec (tunely).
 Seřazeno od nejdůležitějších.
 
@@ -90,7 +90,7 @@ Seřazeno od nejdůležitějších.
 1. **Most se bourá po polích.** Buldozer zboří jen pole, přes která táhneš. Když zbouráš kus uprostřed, zbytek mostu zůstane viset nad vodou. Lepší by bylo bourat celý most najednou.
 2. **Čísla napsaná přímo v textech:** když se změní `config.js`, tyto texty budou lhát:
    - `interface.js`: „veze 20 ks“ (místo `TRUCK_CAP`), „Půjčit 5 000“ / „Splatit 5 000“ (místo `LOAN_STEP`), „úrok 1 % měsíčně“ (místo `INTEREST`), v `MODE_HELP` „3 dlaždice“;
-   - `buildings.js`: „nejdál 3 dlaždice“, „1 ks za den“ u těžby a pily (místo `PLANK_RATE`), v `buildingInfo` pevné `<= 3` místo `NEAR`;
+   - `buildings.js`: „nejdál 3 dlaždice“, „nejdál 3 dlaždice“ v hlášce `canPlace` (zastávka smí podle úrovně 3–5 polí);
    - `config.js`: komentář u `TRUCK_SELL` říká „polovina ceny“, ale je to pevné číslo 75. Při změně ceny auta se nepřepočítá.
 3. **Sklad lesní těžby nemá limit.** Dřevo se hromadí bez omezení. Jedno auto odveze méně, než se vytěží (v testu za ~3 roky 381 ks odvezeno, 800 ks zůstalo ve skladu). Není to chyba programu, ale nevyvážená hratelnost.
 4. **Panel výběru mostu může zakrýt most** na malé obrazovce. Mapou lze pod ním posunout dvěma prsty.
@@ -143,7 +143,7 @@ Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
 12. **Vlak (schváleno, 4 kroky; kroky 1–4 hotovy):** (1) ~~koleje~~ (hotovo: nástroj Koleje, přejezdy se silnicí, bourání, údržba, uložení VERSION 16), (2) ~~železniční depo, nádraží, lokomotiva a vagóny~~ (hotovo) (Přidat vagón = koupit a připojit, Odebrat = prodat poslední za polovinu), (3) ~~nákladní i osobní vlak, bez srážek v první verzi, s přejezdy~~ (hotovo), (4) ~~vyvážení cen~~ (hotovo, viz README Ekonomika). Lokomotiva a vagóny zvlášť. Ceny po vyvážení: lokomotiva 6 500, vagón 1 600 / 1 900 (pro rok 1900).
 13. Nápad (neschváleno): **tunely** do kopců (návrh s variantami po vlaku).
 14. Nápad (neschváleno): **pošta** jako další náklad měst (nejdřív návrh po vlaku).
-15. Nápad (neschváleno): **vylepšování továren a podniků do 3 úrovní** – např. lesní těžba: výsadba stromů okolo (les dorůstá rychleji) a další těžební místa; později u vrtů nový vrt, u pily větší výkon. Každá úroveň něco stojí, zvedá výrobu a případně i provozní náklady. Nejdřív návrh s variantami.
+15. ~~Vylepšování továren do 3 úrovní~~ (hotovo): lesní těžba a pila mají 3 úrovně (výroba 2/3/5 ks za den, dosah lesa 5/8/11, dosah zastávky 3/4/5, cena 60 000 a 180 000 Kč), tlačítko Vysadit les, vizuální změny a popisek Ú2/Ú3, uložení VERSION 18. Obecná tabulka `INDUSTRY_LEVELS` se použije i u vrtů a dalších podniků. Zbývá: další těžební místa, provozní náklady (zatím žádné), vylepšení měst.
 
 ### Města a zboží – dlouhodobé nápady (neschváleno, rozepsat před začátkem)
 - **Potřeby měst:** přidat do `NEEDS` jídlo (farmy), vodu (vodárna), elektřinu a zboží z prken; každá splněná potřeba zrychlí růst, případně podmíní větší domy (činžák jen s vodou nebo elektřinou).

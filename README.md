@@ -222,7 +222,7 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 | **Inflace** | `config.js` → `INFLATION` (vypnutá / nízká 2 % / střední 3 % / vysoká 5 % ročně), `priceFactor()`, `econ.factor`, `priceOf()`; přepočet `economy.js` → `syncPrices()` (každý měsíc, při nové hře a načtení); volba v Nastavení (`settings.inflation`) |
 | **Výdělek za dřevo** | `config.js` → `RATE.wood`, `RATE.plank` (základ pro rok 1900, s inflací rostou), `FREIGHT_DIST` (koeficient vzdálenosti) |
 | **Půjčky a úrok** | `config.js` → `LOAN.step`, `LOAN.max`, `INTEREST`; výpočet v `economy.js` |
-| **Les a výroba** | `config.js` → `FOREST_STOCK`, `REGROW_DAYS`, `REGROW_STOCK`, `LUMBER_RADIUS`, `PLANK_RATE`; logika v `production.js` |
+| **Les a výroba** | `config.js` → `FOREST_STOCK`, `REGROW_DAYS`, `REGROW_STOCK`, `INDUSTRY_LEVELS` (výroba, dosah lesa, dosah zastávky a cena každé úrovně továren), `PLANT_BATCH`; logika v `production.js`, tlačítka vylepšení a výsadby `upgradeIndustry`/`plantForest` v `buildings.js` |
 | **Auta (kapacita, rychlost, cena, prodej)** | `config.js` → `TRUCK_CAP`, `TRUCK_SPEED`, `COST.truck`, `SELL_SHARE` (cena nákupu se ukládá do `k.price`); chování v `trucks.js` |
 | **Prkna (cena, auto na prkna)** | `config.js` → `RATE.plank`, `NEEDS` (potřeba `planks`), `TOWN_R_MAX`; chování v `trucks.js` → `loadAt()`, `unload()`, `orderList()` (auto má `cargo: 'planks'`) |
 | **Růst měst a potřeby** | `config.js` → `NEEDS` (potřeby, váha `w`, `step`, `on`), `GROWTH_BASE_DAYS`, `GROWTH_MIN_DAYS`, `GROWTH_AMOUNT_CAP`, `GROWTH_DECAY`, `GROWTH_NEW_HOUSE`; logika v `growth.js` |
@@ -236,7 +236,7 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 | **Vzhled tlačítek a panelů** | `main.css` |
 | **Texty nápověd** | `interface.js` → `modeHelp()`, `menuHelp()`, `IDLE_TEXT` |
 
-**Pozor:** některé texty mají čísla napsaná přímo, například „10 Kč za pole“ v `modeHelp()`, „veze 20 ks“ v `interface.js` nebo „1 ks za den“ v `buildings.js`. Když změníš číslo v `config.js`, uprav i tyto texty (seznam je v ROADMAP.md).
+**Pozor:** některé texty mají čísla napsaná přímo, například „10 Kč za pole“ v `modeHelp()`, „veze 20 ks“ v `interface.js` nebo „nejdál 3 dlaždice“ v hlášce `canPlace` v `buildings.js`. Když změníš číslo v `config.js`, uprav i tyto texty (seznam je v ROADMAP.md).
 
 ## Jak funguje kreslení (mezipaměť)
 
@@ -278,6 +278,17 @@ Při velkém přiblížení (`S_MAX`) je vidět málo polí, takže se kreslí p
 - **Výdělky (základ pro rok 1900):** dřevo 14 Kč, prkna 20 Kč za kus, jízdné 6 Kč + 0,8 Kč za pole (dvojnásobek oproti první verzi: měření ukázalo, že tehdy bylo příliš málo).
 - **Návratnost (změřeno simulací 20 kroků za den, 1 rok, s reálnou výrobou 1 prkno za den):** auto na prkna na trase 25–40 polí vydělá čistě 2 600–3 200 Kč ročně (splatí se za 15–18 měsíců bez silnic a zastávek); autobus mezi malými městy ~1 300 Kč ročně (až 3,5 roku), mezi většími ~8 000 Kč ročně (7 měsíců). Vlak (výroba 1 ks/den): 2 vagóny ~21 měsíců, víc vagónů se nevyplatí, protože podnik víc neprodukuje; při větší výrobě (2–4 ks/den, později vylepšení továren) 10–15 měsíců.
 - **Pozor, zlepšení měření:** první kalibrace (PR 17) simulovala auta dvakrát rychleji než ve hře a s neomezenou výrobou prken, proto vycházela příliš příznivě.
+
+### Vylepšování továren (lesní těžba a pila)
+Klepni na lesní těžbu nebo pilu: v panelu je tlačítko **Vylepšit na úroveň 2/3** a u těžby **Vysadit les**. Vylepšení je okamžité, bez měsíčních nákladů.
+
+| Úroveň | Vyrábí (ks/den) | Dosah lesa | Zastávka smí stát do | Cena vylepšení (ceny 1900, roste s inflací) |
+|---|---|---|---|---|
+| 1 | 2 | 5 polí | 3 polí | – |
+| 2 | 3 | 8 polí | 4 polí | 60 000 Kč |
+| 3 | 5 | 11 polí | 5 polí | 180 000 Kč |
+
+Cena je záměrně vysoká („třešnička na dortu“); vlak se vyplatí už na úrovni 1. **Vysadit les** vysází až 20 stromků (40 Kč za pole) na volné trávě nejblíž těžbě v jejím dosahu; dospějí za 90 dní (12 ks dřeva na pole). Vylepšená budova má vedle jména „Ú2“/„Ú3“ a přibude jí přístavek, komín nebo jeřáb. Úroveň je v `lv` u `state.lumbers` / `state.sawmills` (uložená hra VERSION 18, starší hry = úroveň 1). Tabulka je obecná, použije se i pro budoucí podniky.
 
 ## Vlaky (železniční depo, nádraží, lokomotiva a vagóny)
 

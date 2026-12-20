@@ -45,7 +45,7 @@ export const INFLATION = {   // rate = roční růst všech cen (vozidla, stavby
   high: { name: 'vysoká',  rate: 0.05 },
 };
 export const priceFactor = (day, level) => Math.pow(1 + (INFLATION[level] || INFLATION.mid).rate, Math.floor(day / 30) / 12);   // roste po měsících
-export const COST = scaled({ road: 40, rail: 60, depot: 800, station: 400, stop: 240, paxStation: 400, paxStop: 240, truck: 4000, bus: 4500, terra: 60,
+export const COST = scaled({ road: 40, rail: 60, depot: 800, station: 400, stop: 240, paxStation: 400, paxStop: 240, truck: 4000, bus: 4500, terra: 60, plant: 40,
   railDepot: 1200, railStop: 400, railPax: 400, loco: 6500, wagon: 1600, wagonPax: 1900,   // vlak: lokomotiva, nákladní a osobní vagón
   service: 100, holeRepair: 100 });   // ceny staveb a vozidel (terra = 1 roh terénu; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
 export const DEMOLISH_COST = scaled({ road: 20, rail: 30, station: 120, depot: 240, forest: 60 });   // ceny bourání (mosty viz BRIDGES)
@@ -69,11 +69,20 @@ export const LOAN = { get step() { return priceOf(10000); }, get max() { return 
 export const INTEREST = 0.01;   // úrok za měsíc
 export const BANKRUPT_MONTHS = 3;   // po kolika měsících v mínusu po sobě firma zkrachuje
 export const TOWN_R_MAX = 16;     // nejvyšší poloměr, na který město vyroste (ulice se prodlužují, dokud je kde)
-export const PLANK_RATE = 1;      // kolik dřeva pila denně promění na prkna
 export const TRUCK_CAP = 20, TRUCK_SPEED = 0.07;
 export const FOREST_STOCK = 20, REGROW_DAYS = 90, REGROW_STOCK = 12;
-export const LUMBER_RADIUS = 5;   // jak daleko od lesní těžby se těží dřevo
-export const NEAR = 3;            // jak daleko (v polích) od podniku smí stát jeho zastávka
+export const NEAR = 3;            // jak daleko (v polích) od domů smí stát osobní zastávka (dosah cestujících)
+// Úrovně lesní těžby a pily (podnik má m.lv = 1–3). out = kusů za den (těžba dřeva / zpracování na prkna), radius = dosah lesa (polí) pro těžbu,
+// near = jak daleko od podniku smí stát jeho zastávka, cost = cena vylepšení NA tuto úroveň (rok 1900; úroveň je drahá „třešnička“).
+export const INDUSTRY_LEVELS = [
+  { out: 2, radius: 5,  near: 3, cost: 0 },
+  { out: 3, radius: 8,  near: 4, cost: 60000 },
+  { out: 5, radius: 11, near: 5, cost: 180000 },
+];
+export const levelOf = m => INDUSTRY_LEVELS[Math.min(INDUSTRY_LEVELS.length, m.lv || 1) - 1];   // údaje úrovně podniku
+export const nearOf = m => levelOf(m).near;
+export const upgradeCost = m => (m.lv || 1) >= INDUSTRY_LEVELS.length ? 0 : priceOf(INDUSTRY_LEVELS[(m.lv || 1)].cost);   // cena další úrovně, 0 = nejvyšší
+export const PLANT_BATCH = 20;    // kolik polí lesa osadí jedno klepnutí na Vysadit les
 export const SPEEDS = [1, 2, 4, 0]; // rychlosti času (0 = pauza)
 
 // Města: počet na každých 64 × 64 polí podle volby v Nové hře

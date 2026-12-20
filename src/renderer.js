@@ -303,8 +303,10 @@ function bridgeLayer(x, y) {
 }
 
 // ---------- budovy ----------
-function drawLumber(ox, oy) {
+function drawLumber(ox, oy, lv) {
   const stock = state.bw[oy][ox] || 0;
+  if (lv >= 2) { box(ox + 0.4, oy + 2.95, 1.2, 0.5, 0, 6, '#7a5a35'); box(ox + 0.3, oy + 2.88, 1.4, 0.64, 6, 1.5, '#5a3b22', '#7a3b25'); }   // úroveň 2: druhá kůlna
+  if (lv >= 3) { box(ox + 2.3, oy + 2.45, 0.3, 0.3, 0, 22, '#6b6b6b'); box(ox + 1.7, oy + 2.5, 1.2, 0.2, 22, 2, '#c9a227', '#e0bd3a'); }   // úroveň 3: jeřáb na klády
   box(ox + 0.35, oy + 0.3, 1.35, 1.1, 0, 9, '#8a6238');                    // hlavní chata
   box(ox + 0.2, oy + 0.15, 1.65, 1.4, 9, 3, '#5a3b22', '#7a3b25');         // střecha
   box(ox + 0.6, oy + 0.5, 0.9, 0.7, 12, 2, '#6a2f20', '#9a4a33');
@@ -319,6 +321,9 @@ function drawLumber(ox, oy) {
   poly([[P(ox + 2.6, oy + 2.6)[0], P(ox + 2.6, oy + 2.6)[1] - 15], [P(ox + 2.6, oy + 2.6)[0] + 7, P(ox + 2.6, oy + 2.6)[1] - 13], [P(ox + 2.6, oy + 2.6)[0], P(ox + 2.6, oy + 2.6)[1] - 11]], '#3a8a3a');
 }
 function drawSawmill(ox, oy, p) {
+  const lv = p ? p.lv || 1 : 1;
+  if (lv >= 2) { box(ox + 0.4, oy + 2.3, 1.3, 0.35, 0, 8, '#a3794a'); box(ox + 0.3, oy + 2.25, 1.5, 0.45, 8, 1.5, '#6b2f22', '#b5412f'); }   // úroveň 2: přístavek
+  if (lv >= 3) { box(ox + 2.0, oy + 2.3, 0.7, 0.35, 0, 12, '#7d7266'); box(ox + 1.95, oy + 2.25, 0.8, 0.45, 12, 1.5, '#4a4540'); }   // úroveň 3: druhý komín
   const wood = p ? p.wood : 0, planks = p ? p.planks : 0;
   box(ox + 0.4, oy + 0.4, 2.4, 1.8, 0, 14, '#a3794a');                       // hala
   box(ox + 0.25, oy + 0.25, 2.7, 2.1, 14, 3, '#6b2f22', '#b5412f');         // střecha
@@ -454,7 +459,7 @@ function drawStop0(ox, oy, front) {
 function onGround(ox, oy, fn) { const z = tileBase(ox, oy) * HSTEP; if (!z) { fn(); return; } ctx.save(); ctx.translate(0, -z); fn(); ctx.restore(); }
 function drawBuilding(code, ox, oy) { onGround(ox, oy, () => drawBuilding0(code, ox, oy)); }
 function drawBuilding0(code, ox, oy) {
-  if (code === B.LUMBER) drawLumber(ox, oy);
+  if (code === B.LUMBER) drawLumber(ox, oy, (state.lumbers.find(m => m.x === ox && m.y === oy) || {}).lv || 1);
   else if (code === B.SAWMILL) drawSawmill(ox, oy, state.sawmills.find(s => s.x === ox && s.y === oy));
   else if (code === B.DEPOT) drawDepot(ox, oy);
   else if (code === B.RDEPOT) drawRailDepot(ox, oy);
@@ -901,8 +906,8 @@ export function draw() {
   if (state.infoSel) { const o = state.infoSel, b = state.bld[o.y][o.x]; if (b) footprint(o.x, o.y, SIZE[b], '#ffe27a', 1.6); const st = b && state.stations.find(s => s.x === o.x && s.y === o.y); if (st && st.kind === 'pax') reach(st.x, st.y, st.size || 2); }
   if (state.holeSel) footprint(state.holeSel.x, state.holeSel.y, 1, '#ffe27a', 1.6);
   ctx.font = 'bold 9px Georgia'; ctx.textAlign = 'center';
-  state.lumbers.forEach(m => { const p = PZ(m.x + 1.5, m.y + 1.5); label('' + state.bw[m.y][m.x], p[0], p[1] - 34, '#ffe27a'); });
-  state.sawmills.forEach(f => { const p = PZ(f.x + 2, f.y + 2); label('' + f.planks, p[0], p[1] - 52, '#f4f0e0'); });
+  state.lumbers.forEach(m => { const p = PZ(m.x + 1.5, m.y + 1.5); label((m.lv > 1 ? 'Ú' + m.lv + ' ' : '') + state.bw[m.y][m.x], p[0], p[1] - 34, '#ffe27a'); });
+  state.sawmills.forEach(f => { const p = PZ(f.x + 2, f.y + 2); label((f.lv > 1 ? 'Ú' + f.lv + ' ' : '') + f.planks, p[0], p[1] - 52, '#f4f0e0'); });
   state.stations.forEach(st => { const h = (st.size || 2) / 2, p = PZ(st.x + h, st.y + h); label('Z' + st.id + (st.kind === 'pax' && waitingTotal(st) ? ' · ' + waitingTotal(st) + ' 🧍' : ''), p[0], p[1] - 22, ROOF[st.kind] ? LABEL[st.kind] : '#ffd9a0'); });
   state.pops.forEach(p => { const q = PZ(p.x + 0.5, p.y + 0.5); label(p.text, q[0], q[1] - 8 - p.t * 0.4, p.color || '#8dff8d'); });
   if (state.sel) footprint(state.sel.x, state.sel.y, 1, '#ffe27a', 1.5);

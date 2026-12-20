@@ -1,6 +1,6 @@
 // Vozidla: nákladní auto (dřevo) a autobus (cestující). Obě žijí v state.trucks, autobus má type = 'bus'.
 // Nákup, trasa (odkud/kam) a chování. Vozidlo má vlastní stav (poloha, náklad, trasa, úkol).
-import { B, SIZE, COST, TRUCK_CAP, TRUCK_SPEED, TRAIN_SPEED, TRAIN_MAX_WAGONS, TRAIN_UPHILL_PER_WAGON, WAGON_CAP, RATE, FREIGHT_DIST, SELL_SHARE, NEAR, TRUCK_KMH, TRUCK_LIFE, bridgeType,
+import { B, SIZE, COST, TRUCK_CAP, TRUCK_SPEED, TRAIN_SPEED, TRAIN_MAX_WAGONS, TRAIN_UPHILL_PER_WAGON, WAGON_CAP, RATE, FREIGHT_DIST, SELL_SHARE, nearOf, TRUCK_KMH, TRUCK_LIFE, bridgeType,
   UPHILL_SPEED, LOAD_WAIT_DAYS, BUS_CAP, BUS_DWELL, PAX_MIN_FACTOR, PAX_ONTIME_SPEED, PAX_ONTIME_DAYS, WEAR_PER_DAY, OLD_FACTOR, BREAKDOWN_CHANCE, BREAKDOWN_DAYS, SERVICE_AT, HOLE_DAMAGE } from './config.js';
 import { state } from './state.js';
 import { bfs } from './pathfinding.js';
@@ -188,7 +188,7 @@ export function checkTruckAges() {
 }
 
 // Je podnik m (druh budovy code) dost blízko zastávky st?
-const isNearOf = (m, code, st) => rectDist(st.x, st.y, st.size || 2, m.x, m.y, SIZE[code]) <= NEAR;
+const isNearOf = (m, code, st) => rectDist(st.x, st.y, st.size || 2, m.x, m.y, SIZE[code]) <= nearOf(m);
 
 // Nabere dřevo z lesní těžby u zastávky (z té s největší zásobou).
 function loadAt(k, st) {

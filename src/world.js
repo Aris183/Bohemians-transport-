@@ -1,5 +1,5 @@
 // Pomocné funkce pro práci s mapou (bez kreslení).
-import { N, T, B, NEAR, SIZE, isRoadBld, isRailBld } from './config.js';
+import { N, T, B, SIZE, isRoadBld, isRailBld, nearOf } from './config.js';
 import { state } from './state.js';
 
 export const inMap = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
@@ -114,7 +114,7 @@ export function rectDist(ax, ay, aw, bx, by, bw) {
   const dy = Math.max(0, ay - (by + bw - 1), by - (ay + aw - 1));
   return Math.max(dx, dy);
 }
-// Stojí nějaký podnik ze seznamu (druh budovy code) do NEAR polí od čtverce w×w v (x, y)?
+// Stojí nějaký podnik ze seznamu (druh budovy code) dost blízko (podle úrovně podniku, 3–5 polí) čtverce w×w v (x, y)?
 export function isNear(list, code, x, y, w = 2) {
-  return list.some(m => rectDist(x, y, w, m.x, m.y, SIZE[code]) <= NEAR);
+  return list.some(m => rectDist(x, y, w, m.x, m.y, SIZE[code]) <= nearOf(m));
 }

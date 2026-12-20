@@ -1,6 +1,6 @@
 // Stavění, bourání a popis budov.
 // BUILDING_TYPES je připravená na budoucí výrobní řetězce: inputs = co budova spotřebuje, outputs = co vyrobí.
-import { B, T, COST, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, STATION_TYPES, HOLE_CHANCE, HOUSE_NAMES, TOWN_SIZES, RATE } from './config.js';
+import { B, T, COST, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, STATION_TYPES, HOLE_CHANCE, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS } from './config.js';
 import { state } from './state.js';
 import { inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, isFlat, slopeAxis, roadSlopeOk } from './world.js';
 import { forestNear } from './production.js';
@@ -136,7 +136,7 @@ export function canPlace(mode, x, y) {
   if (!st) return { ok: true, code: mode === 'railDepot' ? B.RDEPOT : B.DEPOT };
   if (st.pax) return { ok: true, code: st.rail ? B.RSTOP : st.size === 1 ? B.STOP : B.PAX, kind: 'pax', axis };
   const nearLumber = isNear(state.lumbers, B.LUMBER, x, y, st.size);
-  if (!nearLumber && !isNear(state.sawmills, B.SAWMILL, x, y, st.size) && !catchment(x, y, st.size).houses) return { ok: false, msg: 'Nákladní zastávka musí stát nejdál <b>3 dlaždice</b> od lesní těžby (nakládka dřeva), pily (vykládka dřeva, nakládka prken) nebo domů města (vykládka prken).' };
+  if (!nearLumber && !isNear(state.sawmills, B.SAWMILL, x, y, st.size) && !catchment(x, y, st.size).houses) return { ok: false, msg: 'Nákladní zastávka musí stát nejdál <b>3 dlaždice</b> (u vylepšené těžby či pily až 5) od lesní těžby (nakládka dřeva), pily (vykládka dřeva, nakládka prken) nebo domů města (vykládka prken).' };
   return { ok: true, code: st.rail ? B.RSTOP : st.size === 1 ? B.STOP : nearLumber ? B.LOAD : B.UNLOAD, kind: nearLumber ? 'load' : 'unload', axis };
 }
 
@@ -248,16 +248,18 @@ export function buildingInfo(o) {
   if (!b || !org || org.x !== o.x || org.y !== o.y) return null;
   if (b === B.LUMBER) {
     const m = state.lumbers.find(l => l.x === o.x && l.y === o.y), f = forestNear(m);
-    return { title: 'Lesní těžba', lines: [
-      '<b>Vyrábí:</b> dřevo, 1 ks za den',
+    return { title: 'Lesní těžba (úroveň ' + (m.lv || 1) + ')', lines: [
+      '<b>Vyrábí:</b> dřevo, ' + levelOf(m).out + ' ks za den',
+      '<b>Dosah lesa:</b> ' + levelOf(m).radius + ' polí, <b>zastávka</b> smí stát do ' + nearOf(m) + ' polí',
       '<b>Sklad dřeva:</b> ' + state.bw[o.y][o.x] + ' ks',
       '<b>Les v okolí:</b> ' + f.wood + ' ks dřeva na ' + f.tiles + ' polích' + (f.wood === 0 ? '<br><b>Les je vyčerpaný, těžba stojí.</b>' : ''),
     ] };
   }
   if (b === B.SAWMILL) {
     const p = state.sawmills.find(s => s.x === o.x && s.y === o.y);
-    return { title: 'Pila', lines: [
-      '<b>Zpracovává:</b> dřevo na prkna, 1 ks za den',
+    return { title: 'Pila (úroveň ' + (p.lv || 1) + ')', lines: [
+      '<b>Zpracovává:</b> dřevo na prkna, ' + levelOf(p).out + ' ks za den',
+      '<b>Zastávka</b> smí stát do ' + nearOf(p) + ' polí',
       '<b>Dřevo čeká:</b> ' + p.wood + ' ks',
       '<b>Sklad prken:</b> ' + p.planks + ' ks',
       '<b>Dodáno dřeva celkem:</b> ' + p.n + ' ks',
@@ -287,10 +289,10 @@ export function buildingInfo(o) {
     return { title: st.name, lines };
   }
   if (st.kind === 'load') {
-    let w = 0; state.lumbers.forEach(m => { if (rectDist(st.x, st.y, sz, m.x, m.y, 3) <= 3) w += state.bw[m.y][m.x]; });
+    let w = 0; state.lumbers.forEach(m => { if (rectDist(st.x, st.y, sz, m.x, m.y, 3) <= nearOf(m)) w += state.bw[m.y][m.x]; });
     lines.push('<b>Role:</b> nakládka dřeva', '<b>Aut s touto zastávkou v trase:</b> ' + using, '<b>Dřevo k nabrání:</b> ' + w + ' ks');
   } else {
-    const p = state.sawmills.find(s => rectDist(st.x, st.y, sz, s.x, s.y, 4) <= 3), c = catchment(st.x, st.y, sz), t = townById(c.town);
+    const p = state.sawmills.find(s => rectDist(st.x, st.y, sz, s.x, s.y, 4) <= nearOf(s)), c = catchment(st.x, st.y, sz), t = townById(c.town);
     lines.push('<b>Role:</b> ' + [p ? 'vykládka dřeva, nakládka prken' : '', t ? 'vykládka prken pro město' : ''].filter(Boolean).join('; '), '<b>Aut s touto zastávkou v trase:</b> ' + using);
     if (p) lines.push('<b>Pila poblíž:</b> dodáno ' + p.n + ' ks, <b>prken k nabrání ' + p.planks + ' ks</b>');
     if (t) lines.push('<b>Město:</b> ' + t.name + ' (prkna mu zrychlí růst, základ ' + RATE.plank + ' Kč za kus, víc za delší trasu)');
@@ -342,4 +344,31 @@ export function commitLine(mode, a, b) {
   const word = mode === 'road' ? 'Silnice' : mode === 'rail' ? 'Koleje' : 'Zbouráno';
   const bad = plan.tiles.length - plan.ok;
   return word + ': ' + plan.ok + ' polí za ' + spent + ' Kč.' + (cut ? ' Vykáceno ' + fields(cut) + ' lesa.' : '') + (bad ? ' (' + bad + ' polí šlo přeskočit.)' : '');
+}
+
+// ---- vylepšování továren (lesní těžba, pila) ----
+const industryAt = o => state.lumbers.find(l => l.x === o.x && l.y === o.y) || state.sawmills.find(l => l.x === o.x && l.y === o.y);
+// Vylepší podnik o úroveň za upgradeCost (okamžitě). Vrací text chyby, nebo null při úspěchu.
+export function upgradeIndustry(o) {
+  const m = industryAt(o); if (!m) return 'Tady není co vylepšit.';
+  if ((m.lv || 1) >= INDUSTRY_LEVELS.length) return 'Už je na nejvyšší úrovni.';
+  const c = upgradeCost(m);
+  if (state.money < c) return 'Na vylepšení chybí peníze (' + c + ' Kč).';
+  spend(c, m.x, m.y); m.lv = (m.lv || 1) + 1; state.hudDirty = true; state.redraw = true;
+  return null;
+}
+// Vysadí až PLANT_BATCH nových stromků na volné trávě nejblíž lesní těžbě v jejím dosahu; dospějí za REGROW_DAYS dní.
+export function plantForest(o) {
+  const m = state.lumbers.find(l => l.x === o.x && l.y === o.y); if (!m) return 'Sázet lze u lesní těžby.';
+  const s = SIZE[B.LUMBER], R = levelOf(m).radius, pending = new Set(state.regrow.map(r => r.x + ',' + r.y)), cand = [];
+  for (let y = m.y - R; y < m.y + s + R; y++) for (let x = m.x - R; x < m.x + s + R; x++) {
+    if (!inMap(x, y) || state.map[y][x] !== T.GRASS || state.bld[y][x] || state.road[y][x] || state.rail[y][x] || state.bridge[y][x] || pending.has(x + ',' + y)) continue;
+    cand.push({ x, y, d: Math.max(m.x - x, 0, x - (m.x + s - 1)) + Math.max(m.y - y, 0, y - (m.y + s - 1)) });
+  }
+  cand.sort((a, b) => a.d - b.d);
+  const n = Math.min(PLANT_BATCH, cand.length, Math.floor(state.money / COST.plant));
+  if (!cand.length) return 'V dosahu není volná tráva.';
+  if (n <= 0) return 'Na sázení chybí peníze.';
+  for (let i = 0; i < n; i++) state.regrow.push({ x: cand[i].x, y: cand[i].y, t: REGROW_DAYS });
+  spend(n * COST.plant, m.x, m.y); return null;
 }
