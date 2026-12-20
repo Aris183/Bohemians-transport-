@@ -5,6 +5,7 @@ export const HSTEP = 8;         // o kolik pixelů je výš jedna hladina terén
 // Krajina nové hry: max = nejvyšší hladina terénu (0 = rovina)
 export const TERRAINS = { flat: { name: 'Rovina', max: 0 }, hills: { name: 'Mírné kopce', max: 4 }, mountains: { name: 'Hory', max: 8 } };
 export const UPHILL_SPEED = 0.7;  // rychlost auta do kopce (1 = stejně jako po rovině)
+export const TERRA_MAX = 10;     // nejvyšší výška, kam jde terén nástrojem Krajina zvednout (cena za roh je COST.terra)
 
 export const T = { GRASS: 0, FOREST: 1, WATER: 2 };                                   // druhy terénu
 // Druhy budov. LOAD a UNLOAD = velká nákladní zastávka (nakládka / vykládka), PAX = velká osobní zastávka,
@@ -23,7 +24,7 @@ export const STATION_TYPES = {
   paxStation: { size: 2, pax: true,  name: 'Osobní velká' },
 };
 
-export const COST = { road: 10, depot: 200, station: 100, stop: 60, paxStation: 100, paxStop: 60, truck: 150 };                    // ceny staveb (mosty viz BRIDGES)
+export const COST = { road: 10, depot: 200, station: 100, stop: 60, paxStation: 100, paxStop: 60, truck: 150, terra: 15 };  // ceny staveb (terra = 1 roh terénu; mosty viz BRIDGES)
 export const DEMOLISH_COST = { road: 5, station: 30, depot: 60, forest: 15 };              // ceny bourání (mosty viz BRIDGES)
 
 // Druhy mostů (číslo id se ukládá do mapy): cena za pole vody, nejdelší most (polí vody), rychlost aut na mostě (1 = plná), cena zbourání za pole

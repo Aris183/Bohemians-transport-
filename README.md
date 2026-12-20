@@ -60,7 +60,7 @@ Hra počítá s telefonem otočeným **na šířku**. Na výšku se ukáže výz
 - **☰:** pauza a menu (Pokračovat, Uložit hru, Nahrát hru, Nastavení, Hlavní menu).
 
 ### Nástroje (tlačítka vpravo)
-Hlavní lišta má dvě tlačítka: **🛣️ Cesty** a **🚜 Buldozer**. Cesty otevřou podnabídku (jako v OpenTTD):
+Hlavní lišta má tři tlačítka: **🛣️ Cesty**, **⛰️ Krajina** a **🚜 Buldozer**. Cesty a Krajina otevřou podnabídku (jako v OpenTTD):
 
 | Nástroj | Cena | Jak se používá |
 |---|---|---|
@@ -70,6 +70,15 @@ Hlavní lišta má dvě tlačítka: **🛣️ Cesty** a **🚜 Buldozer**. Cesty
 | 🏠 **Depo** | 200 Kč | Stejně jako zastávka: klepnutí, náhled, šipky, Potvrdit. |
 | ◀ **Zpět** | – | Návrat do hlavní lišty. |
 | 🚜 **Buldozer** | 5–80 Kč | Klepnutím zboříš zastávku nebo depo. Tahem bouráš silnice, mosty a les (pokácení 15 Kč). Lesní těžbu ani pilu zbourat nejde. |
+
+**Krajina** (podnabídka ⛰️ Krajina), 15 Kč za každý změněný roh terénu:
+| Nástroj | Jak se používá |
+|---|---|
+| ⬆️ **Zvednout** | **Klepni na pole blízko rohu**, který chceš zvednout o 1. Roh se označí žlutou tečkou. Okolní rohy se samy dorovnají (svah je nejvýš 1 výška na pole) a platí se i za ně. |
+| ⬇️ **Snížit** | Stejně jako Zvednout, jen roh sníží o 1 (nejníž na výšku 0). |
+| ▬ **Srovnat** | **Táhni jedním prstem:** vytyčíš obdélník, který se srovná na výšku pole, kde jsi začal (jeho nejnižšího rohu). Při tahu se ukazuje počet rohů a cena. |
+
+Terén nejde měnit pod budovou, silnicí, mostem ani u vody (ani na rozích, které s nimi sousedí). Nejvyšší výška je 10.
 
 **Zastávky** (podnabídka Cesty → Zastávky):
 | Tlačítko | Cena | Kde stojí |
@@ -143,6 +152,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `world.js` | Pomocné funkce mapy: je pole v mapě, je místo volné, zápis a smazání budovy, po čem se dá jezdit, vzdálenosti. |
 | `generation.js` | Vytvoření náhodné mapy (šum → voda, les, tráva) podle semínka (`seed`) a generátor náhodných čísel. |
 | `industries.js` | Rozmístění lesní těžby (3×3) a pily (4×4) na nové mapě. |
+| `terraform.js` | Nástroj **Krajina**: zvednutí a snížení rohu terénu, srovnání obdélníku, dorovnání okolních rohů a cena (`planTerra`, `raiseCorner`, `planLevel`, `commitLevel`). |
 | `buildings.js` | Stavění a bourání: zastávky a depa s náhledem, silnice a buldozer v rovné čáře, plánování a stavba mostu (`planBridge`, `buildBridge`), ceny, texty do panelů budov. |
 
 **Grafika** (jen čte stav a kreslí)
@@ -155,7 +165,7 @@ src/           veškerý kód hry (jedna plochá složka)
 **Ovládání a rozhraní**
 | Soubor | K čemu slouží |
 |---|---|
-| `controls.js` | Dotykové ovládání: jeden prst, dva prsty, tah čáry, klepnutí na pole nebo auto, kolečko myši. |
+| `controls.js` | Dotykové ovládání: jeden prst, dva prsty, tah čáry (a obdélníku u Srovnat), výběr rohu u Zvednout/Snížit, klepnutí na pole nebo auto, kolečko myši. |
 | `interface.js` | Horní lišta, tlačítka nástrojů a podnabídka Cesty (`MENUS`), panel náhledu stavby, panel budovy a depa, panel auta, banka, výběr mostu, nápovědy. Panely vlevo nahoře otevírá `openPanel()`. |
 | `menu.js` | Hlavní menu, pauza, uložení a nahrání (3 pozice), Nastavení, obrazovka bankrotu. |
 | `settings.js` | Nastavení hráče, které se ukládá do prohlížeče zvlášť od uložených her. |
@@ -170,6 +180,7 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 | **Velikost mapy** | `config.js` → `N` (pozor, staré uložené hry s jinou velikostí nepůjdou nahrát) |
 | **Kolik je vody a lesa** | `generation.js` → `generateWorld()`: řádek `w < 0.3 ? T.WATER : (f > 0.58 ? T.FOREST : T.GRASS)`. Větší číslo u `w` znamená víc vody, menší číslo u `f` víc lesa. |
 | **Kopce (výška, strmost, rychlost do kopce)** | `config.js` → `TERRAINS` (nejvyšší výška pro Rovinu / Mírné kopce / Hory), `HSTEP` (kolik bodů obrazu je jedna výška), `UPHILL_SPEED`; tvar kopců v `generation.js` → `generateWorld()`; pomocné funkce (`tileCorners`, `isFlat`, `slopeAxis`, `groundAt`, `smoothHeights`, `flattenArea`) ve `world.js` |
+| **Nástroj Krajina** | `config.js` → `COST.terra` (cena za roh), `TERRA_MAX` (nejvyšší výška); logika v `terraform.js`, výběr rohu v `camera.js` → `nearestCorner()` |
 | **Kolik a jak daleko jsou podniky** | `config.js` → `IND_PAIRS`, `IND_MIN_DIST`, `IND_MAX_DIST`, `IND_SPACING`; logika rozmístění v `industries.js` |
 | **Ceny staveb a bourání** | `config.js` → `COST`, `DEMOLISH_COST` |
 | **Druhy zastávek a jejich ceny** | `config.js` → `STATION_TYPES`, `COST` (`stop`, `station`, `paxStop`, `paxStation`); kreslení `renderer.js` → `drawStation()`, `drawStop()`, `stationYard()` |

@@ -10,6 +10,7 @@ import { update } from './gameLoop.js';
 import { settings, loadSettings, applySettings } from './settings.js';
 import { initMenu, showPause, hideMenu, showBankrupt } from './menu.js';
 import { loadGame } from './saves.js';
+import { raiseCorner, commitLevel, corners } from './terraform.js';
 
 loadSettings(); applySettings();
 const canvas = document.getElementById('c');
@@ -46,7 +47,8 @@ document.getElementById('rp').addEventListener('click', () => document.documentE
 // (silnice, mosty a bourání jdou přes tažení čáry, viz handleLine)
 function handleTap(t) {
   const m = state.mode;
-  if (m) say(startGhost(m, t));
+  if (m === 'raise' || m === 'lower') say(raiseCorner(t, t.corner || 0, m === 'raise' ? 1 : -1));
+  else if (m) say(startGhost(m, t));
   else if (state.bld[t.y][t.x]) openInfo(state.org[t.y][t.x]);   // klepnutí na budovu otevře panel s údaji
   else if (state.hole[t.y][t.x]) { openPanel('hole', t); say(describeTile(t)); }   // výmol: panel s opravou
   else { state.infoSel = null; state.holeSel = null; say(describeTile(t)); }
@@ -67,13 +69,13 @@ function handleLine(mode, a, b) {
     else { if (state.bridgePlan) openPanel(null); say(bp.msg); }
     return;
   }
-  say(commitLine(mode, a, b)); refreshButtons(); refreshPanels();
+  say(mode === 'level' ? commitLevel(a, b) : commitLine(mode, a, b)); refreshButtons(); refreshPanels();
 }
 const LINE_NAME = { road: 'Silnice', bridge: 'Most', bulldoze: 'Bourání' };
 let lastPreview = '';
 function handlePreview(plan, mode) {
-  const bad = plan.tiles.length - plan.ok, bp = plan.bridge;
-  const txt = bp ? (bp.ok ? '<b>Most</b> přes ' + fields(bp.len) + ' vody. Pusť prst a vyber typ mostu.' : bp.msg) : '<b>' + LINE_NAME[mode] + ':</b> ' + plan.tiles.length + ' polí, ' + plan.cost + ' Kč' + (bad ? ' · ' + bad + ' polí nejde (červeně)' : '') + '. Pusť prst a postaví se.';
+  const bad = plan.tiles.length - plan.ok, bp = plan.bridge, tp = plan.terra;
+  const txt = tp ? (tp.ok ? '<b>Srovnat</b> ' + plan.tiles.length + ' polí na výšku ' + plan.height + ': ' + corners(tp.changes.length) + ', ' + tp.cost + ' Kč. Pusť prst a srovná se.' : tp.msg) : bp ? (bp.ok ? '<b>Most</b> přes ' + fields(bp.len) + ' vody. Pusť prst a vyber typ mostu.' : bp.msg) : '<b>' + LINE_NAME[mode] + ':</b> ' + plan.tiles.length + ' polí, ' + plan.cost + ' Kč' + (bad ? ' · ' + bad + ' polí nejde (červeně)' : '') + '. Pusť prst a postaví se.';
   if (txt !== lastPreview) { lastPreview = txt; say(txt); }
 }
 // Kreslení: žádost o překreslení se sloučí na jedno kreslení na snímek obrazovky (tah prstem posílá víc událostí než snímků).

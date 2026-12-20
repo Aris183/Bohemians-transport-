@@ -11,6 +11,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ### Mapa a svět
 - Náhodná mapa 56 × 56 polí ze šumu: tráva, les, voda. Každá mapa má semínko (`seed`).
 - **Kopce:** výška v každém rohu pole, volba krajiny v Nové hře (Rovina / Mírné kopce / Hory). Svahy nejsou nikdy strmější než 1 výška na pole, voda je jen ve výšce 0, okolí podniků je srovnané. Budovy jen na rovině, silnice po rovině nebo po rovném svahu ve svém směru, auto do kopce na 70 % rychlosti.
+- **Nástroj ⛰️ Krajina:** zvednout a snížit jednotlivý roh (klepnutím blízko rohu), tahem srovnat obdélník. 15 Kč za každý změněný roh, okolí se samo dorovná. Ne pod budovami, silnicemi, mosty a u vody.
 - Na každé mapě se vytvoří jedna dvojice podniků: **lesní těžba** (3×3, uprostřed lesa) a **pila** (4×4, na trávě, 12–30 polí od těžby). Kolem podniků je vykácený pás na zastávky.
 - Les má zásobu dřeva (20 ks na pole). Vytěžené pole se změní na trávu a za 90 dní doroste (12 ks). Les vykácený buldozerem už nedoroste.
 
@@ -90,7 +91,7 @@ Seřazeno od nejdůležitějších.
 11. **Výmoly vznikají všude stejně často,** bez ohledu na stáří silnice a provoz (stáří silnice se neukládá). Nový výmol hra neohlásí, je vidět jen na mapě.
 12. **Auto zastaví v servisu jen ve svém depu.** Když k němu nevede cesta, zkusí to za měsíc.
 13. **Zbytky v repozitáři:** `src/Ttt.txt` (prázdný soubor) a tři kopie starého prototypu `hra-prototyp.html`, `hra-prototyp (1).html`, `hra-prototyp (2).html`. Hra je nepoužívá. Doporučuji je smazat (zatím se nemazaly).
-14. **Kopce – zatím chybí:** mosty jen přes vodu (ne přes suché údolí), auto se na svahu nenaklání (kreslí se rovně, jen ve správné výšce), terén zatím nejde upravovat (krok B). Stromy na kopci mohou výjimečně lehce překrýt vlnící se vodu před sebou.
+14. **Kopce – zatím chybí:** mosty jen přes vodu (ne přes suché údolí), auto se na svahu nenaklání (kreslí se rovně, jen ve správné výšce), Stromy na kopci mohou výjimečně lehce překrýt vlnící se vodu před sebou. Zvednout/Snížit nemá náhled: cenu (i dorovnaných okolních rohů) hráč uvidí až po klepnutí, velký kopec může jedním klepnutím stát i stovky Kč.
 
 ---
 
@@ -103,12 +104,11 @@ Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
 2. ~~Nákladní a osobní zastávka, průjezdná i velká~~ (hotovo).
 3. ~~Údaje o autě (rychlost, stáří, životnost), provozní náklady a údržba silnic, volba v Nastavení~~ (hotovo). Stav auta v procentech přijde s poruchami v kroku 4.
 4. ~~Stav auta, poruchy a servis v depu; výmoly~~ (hotovo).
-5. Kopce a úprava krajiny: ~~krok A – kopce, volba krajiny, pravidla stavby~~ (hotovo); **krok B – nástroj ⛰️ Krajina** (viz níže).
+5. ~~Kopce a úprava krajiny: krok A – kopce, volba krajiny, pravidla stavby; krok B – nástroj ⛰️ Krajina~~ (hotovo).
 
-### Úprava krajiny (krok B, schváleno)
-- Nástroj **⛰️ Krajina** jako v OpenTTD: zvednout a snížit **jednotlivé rohy** polí, tahem srovnat plochu.
-- Cena **15 Kč za každý změněný roh**. Nejde měnit terén pod budovami, silnicemi, mosty ani vodou.
-- Okolní rohy se dorovnají, aby svah nebyl strmější než 1 výška na pole.
+### Nápady ke krajině (neschváleno)
+- Zvednout nebo snížit celé pole najednou (všechny 4 rohy), náhled změny před klepnutím u Zvednout/Snížit.
+- Mosty přes suchá údolí, tunely, úprava terénu i pod silnicí (silnice by se přizpůsobila).
 
 ### Výrobní řetězce (vstupy a výstupy budov)
 - Využít `BUILDING_TYPES.inputs` / `outputs`: pila přijímá dřevo a vydává prkna.

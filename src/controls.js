@@ -2,13 +2,16 @@
 // - Dva prsty: vždy posun i přiblížení mapy (i když je zvolený nástroj).
 // - Jeden prst bez nástroje: posun mapy. Klepnutí na pole nebo auto.
 // - Jeden prst s nástrojem silnice / most / buldozer: tahem se vytyčí rovná čára (náhled), po puštění prstu se postaví celá.
+// - Krajina: Srovnat = tahem obdélník; Zvednout / Snížit = klepnutí změní roh pole nejblíž prstu.
 import { TW, TH } from './config.js';
 import { state } from './state.js';
-import { cam, zoomAt, screenToTile } from './camera.js';
+import { cam, zoomAt, screenToTile, nearestCorner } from './camera.js';
 import { inMap } from './world.js';
 import { lineTiles, planLine } from './buildings.js';
+import { planLevel } from './terraform.js';
 
-const LINE_TOOLS = { road: 1, bridge: 1, bulldoze: 1 };
+const LINE_TOOLS = { road: 1, bridge: 1, bulldoze: 1, level: 1 };   // level = srovnání obdélníku (Krajina)
+const CORNER_TOOLS = { raise: 1, lower: 1 };   // klepnutí zvedne / sníží nejbližší roh pole
 
 export function initControls(canvas, { onTap, onTruck, onLine, onPreview, redraw }) {
   const ptrs = {}; let moved = 0, lastD = 0, lastMid = null, drag = null;
@@ -27,7 +30,7 @@ export function initControls(canvas, { onTap, onTruck, onLine, onPreview, redraw
   }
   function cancelLine() { drag = null; if (state.line) { state.line = null; state.redraw = true; } }
   function updateLine() {
-    state.line = planLine(state.mode, lineTiles(drag.start, drag.end)); state.redraw = true;
+    state.line = state.mode === 'level' ? planLevel(drag.start, drag.end) : planLine(state.mode, lineTiles(drag.start, drag.end)); state.redraw = true;
     onPreview(state.line, state.mode);
   }
 
@@ -69,7 +72,10 @@ export function initControls(canvas, { onTap, onTruck, onLine, onPreview, redraw
         if (k) { state.sel = null; onTruck(k); }
         else {
           const t = tileAt(e.clientX, e.clientY);
-          if (inMap(t.x, t.y)) { state.sel = t; onTap(t); } else state.sel = null;
+          if (inMap(t.x, t.y)) {
+            if (CORNER_TOOLS[state.mode]) { const r = rect(); t.corner = nearestCorner(t, e.clientX - r.left, e.clientY - r.top); }
+            state.sel = t; onTap(t);
+          } else state.sel = null;
         }
       }
       redraw();
