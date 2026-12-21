@@ -7,6 +7,7 @@ import { syncPrices } from './economy.js';
 import { saveGame, slotInfo, SLOTS } from './saves.js';
 import { formatDate } from './interface.js';
 import { CHANGELOG, GAME_VERSION } from './changelog.js';
+import { applyVolume, sfx } from './sound.js';
 
 const el = id => document.getElementById(id);
 const h = (tag, html, cls) => { const e = document.createElement(tag); if (html !== undefined) e.innerHTML = html; if (cls) e.className = cls; return e; };
@@ -81,6 +82,8 @@ function showSettings() {
   show('Nastavení', [
     ['Nápověda: ' + (settings.hints ? 'zapnuta' : 'vypnuta'), toggle('hints')],
     ['Tlačítka: ' + (settings.bigButtons ? 'velká' : 'normální'), toggle('bigButtons')],
+    ['Zvuk: ' + (settings.sound === false ? 'vypnut' : 'zapnut'), () => { settings.sound = settings.sound === false; saveSettings(); applyVolume(); showSettings(); }],
+    ['Hlasitost: ' + (settings.volume ?? 60) + ' %', () => { settings.volume = ((settings.volume ?? 60) + 20) % 120 > 100 ? 0 : ((settings.volume ?? 60) + 20) % 120; saveSettings(); applyVolume(); showSettings(); sfx('coin'); }],
     ['Kvalita grafiky: ' + QUALITY_NAME[settings.quality || 'medium'], () => { settings.quality = QUALITY_NEXT[settings.quality || 'medium']; saveSettings(); resize(); showSettings(); }],
     ['Celá obrazovka: ' + (settings.fullscreen ? 'zapnuta' : 'vypnuta'), toggle('fullscreen')],
     ['Ukazatel FPS: ' + (settings.fps ? 'zapnut' : 'vypnut'), toggle('fps')],

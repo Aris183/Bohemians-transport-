@@ -2,6 +2,9 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.55', d: '21. 12. 2026', name: 'Zvuky', items: [
+    'Hra má zvuky: klepnutí, stavba, cinknutí při výdělku, píšťala a šum vlaku, motor aut.',
+    'Zvuk i hlasitost nastavíš v Nastavení; vlak je slyšet podle toho, jak je blízko středu obrazovky.' ] },
   { v: '0.54', d: '21. 12. 2026', name: 'Pohled z kabiny', items: [
     'Klepni na jedoucí vlak a zvol „👁 Z kabiny“: uvidíš trať očima strojvedoucího.',
     'Pohled ukazuje terén, koleje, domy, stromy, podniky a zastávky, kabinu s přístroji a další zastávku.',

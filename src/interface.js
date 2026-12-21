@@ -12,6 +12,7 @@ import { cam } from './camera.js';
 import { FIN_INCOME, FIN_EXPENSE, sumOf } from './finance.js';
 import { townById } from './passengers.js';
 import { openCab } from './cabview.js';
+import { soundForMessage } from './sound.js';
 
 const el = id => document.getElementById(id);
 const h = (tag, html, cls) => { const e = document.createElement(tag); if (html !== undefined) e.innerHTML = html; if (cls) e.className = cls; return e; };
@@ -70,7 +71,7 @@ export function formatDate(day) {
   return dd + '. ' + mo + '. ' + yr;
 }
 
-export const say = html => { el('i').innerHTML = html; };
+export const say = html => { el('i').innerHTML = html; soundForMessage(html); };
 // Nápověda se zobrazí jen když je zapnutá v Nastavení. Důležité hlášky (chyby, výsledky) jdou přes say().
 export const sayHint = html => say(settings.hints ? html : '');
 

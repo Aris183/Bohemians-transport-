@@ -1,5 +1,6 @@
 // Spuštění hry: propojí menu, simulaci, grafiku a ovládání.
 import { cabOpen } from './cabview.js';
+import { initSound, soundTick } from './sound.js';
 import { initDrag } from './drag.js';
 import { state, resetGame } from './state.js';
 import { generateWorld } from './generation.js';
@@ -17,7 +18,7 @@ import { setMapSize } from './config.js';
 import { initMinimap } from './minimap.js';
 import { raiseCorner, commitLevel, corners } from './terraform.js';
 
-loadSettings(); applySettings();
+loadSettings(); applySettings(); initSound();
 const canvas = document.getElementById('c');
 generateWorld();   // mapa, která je vidět za hlavním menu
 centerCamera(window.innerWidth, window.innerHeight);
@@ -111,7 +112,7 @@ initControls(canvas, { onTap: handleTap, onTruck: handleTruck, onLine: handleLin
 // na pomalém zařízení se kreslení samo zřídí (přeskakuje snímky), aby simulace neběžela pomalu.
 let tick = 0;
 setInterval(() => {
-  tick++;
+  tick++; soundTick(0.05);
   if (!state.paused) update();
   if (state.newLocos && state.newLocos.length) { showNews(state.newLocos); state.newLocos = null; }   // tabulka s novým modelem lokomotivy
   if (state.notice) { say(state.notice); state.notice = null; }   // varování ze simulace (např. firma v mínusu)
