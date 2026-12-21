@@ -345,3 +345,5 @@ Nástroj **Žel. most** (nabídka Železnice) se táhne jako silniční most (p�
 - **🌲 Vysadit stromy** (nabídka Krajina): táhni obdélník přes volnou trávu, na každém poli (40 Kč v cenách 1930) vyroste po 90 dnech les. Nesází se na vodu, silnice, koleje, mosty a budovy, ani tam, kde už stromy jsou. Využívá stejný mechanismus `state.regrow` jako sázení u lesní těžby (`commitPlant` v `buildings.js`).
 - **Řidší lesy:** na poli je méně stromů (nízká kvalita 1, střední 2, vysoká 3, část polí o jeden strom méně), takže je mezi nimi vidět zem.
 - **Vlaky:** zadní sloupky a střecha nádraží se kreslí za vlakem; vozidla v jednom poli se řadí podle polohy (dřív mohl vagón překrýt lokomotivu).
+
+**Grafika vlaků (oprava):** kotel parní lokomotivy je hladký válec z pruhů (`cyl` v `trainart.js`), pojezdové lávky jsou jen po stranách; nákladní vagón je plošina s nízkými bočnicemi a čely, náklad (kulatina, uhlí, prkna) leží uvnitř, bočnice se kreslí před a za nákladem.
