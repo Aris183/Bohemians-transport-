@@ -1,6 +1,6 @@
 // Stavění, bourání a popis budov.
 // BUILDING_TYPES je připravená na budoucí výrobní řetězce: inputs = co budova spotřebuje, outputs = co vyrobí.
-import { B, T, COST, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, STATION_TYPES, HOLE_CHANCE, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, QUARRY_STOCK_MAX, shaftCost, industryOfCode, wagonsFit } from './config.js';
+import { B, T, COST, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, STATION_TYPES, HOLE_CHANCE, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, QUARRY_STOCK_MAX, FARM_STOCK_MAX, shaftCost, industryOfCode, wagonsFit } from './config.js';
 import { state } from './state.js';
 import { book } from './finance.js';
 import { DOORS, tileCorners, stationAtTile, stW, stH, inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, isFlat, tileBase, dgBit, slopeAxis, roadSlopeOk, rawCorners, canFound, foundCost, foundLevel, bridgeAxis } from './world.js';
@@ -14,6 +14,8 @@ export const BUILDING_TYPES = {
   sawmill: { code: B.SAWMILL, name: 'Pila',        inputs: ['dřevo'], outputs: ['prkna'] },
   quarry:  { code: B.QUARRY,  name: 'Lom',         inputs: [],        outputs: ['kámen'] },
   brick:   { code: B.BRICK,   name: 'Cihelna',     inputs: ['kámen'], outputs: ['cihly'] },
+  farm:    { code: B.FARM,    name: 'Farma',       inputs: [],        outputs: ['obilí'] },
+  mill:    { code: B.MILL,    name: 'Mlýn',        inputs: ['obilí'], outputs: ['jídlo'] },
   depot:   { code: B.DEPOT,   name: 'Depo',        inputs: [],        outputs: [] },
   railDepot: { code: B.RDEPOT, name: 'Železniční depo', inputs: [], outputs: [] },
   station: { code: null,      name: 'Zastávka',    inputs: [],        outputs: [] }, // nákladní: nakládka nebo vykládka podle polohy; osobní
@@ -208,7 +210,7 @@ const ghostSize = mode => STATION_TYPES[mode] ? STATION_TYPES[mode].size : 1;
 const KIND_NAMES = { load: 'nakládka', unload: 'vykládka', pax: 'osobní', rail: 'nádraží' };
 // Co nádraží v okolí uvidí: podniky (zboží) a domy města (cestující, pošta).
 function railNote(x, y, w, h) {
-  const things = [isNear(state.inds.lumber, B.LUMBER, x, y, w, h) ? 'les (dřevo)' : '', isNear(state.inds.sawmill, B.SAWMILL, x, y, w, h) ? 'pila' : '', isNear(state.inds.coal, B.COAL, x, y, w, h) ? 'uhelný důl' : '', isNear(state.inds.power, B.POWER, x, y, w, h) ? 'elektrárna' : '', isNear(state.inds.quarry, B.QUARRY, x, y, w, h) ? 'lom' : '', isNear(state.inds.brick, B.BRICK, x, y, w, h) ? 'cihelna' : ''].filter(Boolean);
+  const things = [isNear(state.inds.lumber, B.LUMBER, x, y, w, h) ? 'les (dřevo)' : '', isNear(state.inds.sawmill, B.SAWMILL, x, y, w, h) ? 'pila' : '', isNear(state.inds.coal, B.COAL, x, y, w, h) ? 'uhelný důl' : '', isNear(state.inds.power, B.POWER, x, y, w, h) ? 'elektrárna' : '', isNear(state.inds.quarry, B.QUARRY, x, y, w, h) ? 'lom' : '', isNear(state.inds.brick, B.BRICK, x, y, w, h) ? 'cihelna' : '', isNear(state.inds.farm, B.FARM, x, y, w, h) ? 'farma' : '', isNear(state.inds.mill, B.MILL, x, y, w, h) ? 'mlýn' : ''].filter(Boolean);
   const c = catchment(x, y, w, h), t = townById(c.town);
   if (t) things.push('město ' + t.name + ' (' + c.pop + ' obyv.)');
   return things.length ? 'V dosahu: ' + things.join(', ') + '.' : '<b>V dosahu není nic</b> (podnik ani domy), zatím tu nic nenaložíš.';
@@ -223,7 +225,9 @@ export function stationInfo(x, y, w, h, opt, cost) {
     if (near(state.inds.power, B.POWER)) rows.push(['⚫ Uhlí', 'vykládka (elektrárna)']);
     if (near(state.inds.quarry, B.QUARRY)) rows.push(['🪨 Kámen', 'nakládka (lom)']);
     if (near(state.inds.brick, B.BRICK)) rows.push(['🪨 Kámen', 'vykládka (cihelna)'], ['🧱 Cihly', 'nakládka (cihelna)']);
-    if (t) rows.push(['🪚 Prkna', 'vykládka (' + t.name + ')'], ['🧱 Cihly', 'vykládka (' + t.name + ')']);
+    if (near(state.inds.farm, B.FARM)) rows.push(['🌾 Obilí', 'nakládka (farma)']);
+    if (near(state.inds.mill, B.MILL)) rows.push(['🌾 Obilí', 'vykládka (mlýn)'], ['🍞 Jídlo', 'nakládka (mlýn)']);
+    if (t) rows.push(['🪚 Prkna', 'vykládka (' + t.name + ')'], ['🧱 Cihly', 'vykládka (' + t.name + ')'], ['🍞 Jídlo', 'vykládka (' + t.name + ')']);
   }
   if ((opt.pax || opt.rail) && t) rows.push(['🧍 Cestující', t.name + ', ' + c.pop + ' obyv. (asi ' + paxPerMonth(c) + ' měs.)'], ['✉️ Pošta', 'z osobních zastávek']);
   if (!rows.length) rows.push(['—', '<b>v dosahu není nic</b>']);
@@ -256,8 +260,8 @@ export function canPlace(mode, x, y) {
   if (state.money < COST[mode] + fcost) return { ok: false, msg: 'Nemáš dost peněz (' + (COST[mode] + fcost) + ' Kč).' };
   if (!st) return { ok: true, code: mode === 'railDepot' ? B.RDEPOT : B.DEPOT, found, fcost };
   if (st.pax) return { ok: true, code: st.bay ? B.PAX : B.STOP, kind: 'pax', axis, found, fcost };
-  const nearSrc = isNear(state.inds.lumber, B.LUMBER, x, y, st.size) || isNear(state.inds.coal, B.COAL, x, y, st.size) || isNear(state.inds.quarry, B.QUARRY, x, y, st.size);
-  if (!nearSrc && !isNear(state.inds.sawmill, B.SAWMILL, x, y, st.size) && !isNear(state.inds.brick, B.BRICK, x, y, st.size) && !isNear(state.inds.power, B.POWER, x, y, st.size) && !catchment(x, y, st.size).houses) return { ok: false, msg: 'Nákladní zastávka musí stát nejdál <b>3 dlaždice</b> (u vylepšeného podniku až 5) od lesní těžby, uhelného dolu nebo lomu (nakládka), pily, elektrárny nebo cihelny (vykládka) či domů města (vykládka prken a cihel).' };
+  const nearSrc = isNear(state.inds.lumber, B.LUMBER, x, y, st.size) || isNear(state.inds.coal, B.COAL, x, y, st.size) || isNear(state.inds.quarry, B.QUARRY, x, y, st.size) || isNear(state.inds.farm, B.FARM, x, y, st.size);
+  if (!nearSrc && !isNear(state.inds.sawmill, B.SAWMILL, x, y, st.size) && !isNear(state.inds.brick, B.BRICK, x, y, st.size) && !isNear(state.inds.mill, B.MILL, x, y, st.size) && !isNear(state.inds.power, B.POWER, x, y, st.size) && !catchment(x, y, st.size).houses) return { ok: false, msg: 'Nákladní zastávka musí stát nejdál <b>3 dlaždice</b> (u vylepšeného podniku až 5) od lesní těžby, uhelného dolu, lomu nebo farmy (nakládka), pily, elektrárny, cihelny nebo mlýna (vykládka) či domů města (vykládka prken, cihel a jídla).' };
   return { ok: true, code: st.bay ? (nearSrc ? B.LOAD : B.UNLOAD) : B.STOP, kind: nearSrc ? 'load' : 'unload', axis, found, fcost };
 }
 
@@ -465,6 +469,23 @@ export function buildingInfo(o) {
       '<b>Dodáno kamene celkem:</b> ' + p.n + ' ks',
     ] };
   }
+  if (b === B.FARM) {
+    const m = state.inds.farm.find(l => l.x === o.x && l.y === o.y);
+    return { title: 'Farma (úroveň ' + (m.lv || 1) + ')', lines: [
+      '<b>Pěstuje:</b> obilí, ' + levelOf(m).out + ' ks za den, <b>zastávka</b> smí stát do ' + nearOf(m) + ' polí' + (hasLoadStop(m, B.FARM) ? '' : '<br><b>Nic neroste:</b> postav nákladní zastávku nebo nádraží u farmy.'),
+      '<b>Sklad obilí:</b> ' + m.grain + ' ks' + (m.grain >= FARM_STOCK_MAX ? ' (plný, farma nepěstuje)' : ''),
+      '<b>Sklizeno celkem:</b> ' + (m.mined || 0) + ' ks',
+    ] };
+  }
+  if (b === B.MILL) {
+    const p = state.inds.mill.find(l => l.x === o.x && l.y === o.y);
+    return { title: 'Mlýn (úroveň ' + (p.lv || 1) + ')', lines: [
+      '<b>Mele:</b> obilí na jídlo, ' + levelOf(p).out + ' ks za den, <b>zastávka</b> smí stát do ' + nearOf(p) + ' polí',
+      '<b>Obilí čeká:</b> ' + p.grain + ' ks',
+      '<b>Sklad jídla:</b> ' + p.food + ' ks',
+      '<b>Dodáno obilí celkem:</b> ' + p.n + ' ks',
+    ] };
+  }
   if (b === B.POWER) {
     const p = state.inds.power.find(l => l.x === o.x && l.y === o.y);
     return { title: 'Elektrárna (úroveň ' + (p.lv || 1) + ')', lines: [
@@ -500,8 +521,8 @@ export function buildingInfo(o) {
   }
   const near = (type, code) => state.inds[type].filter(m => rectDist(st.x, st.y, stW(st), m.x, m.y, SIZE[code], stH(st)) <= nearOf(m));
   if (st.rail) lines.push('<b>Délka:</b> ' + fields(st.len || 1) + ((st.len || 1) > 1 ? ' – vejde se parní lokomotiva a ' + wagonsFit(st.len, { kind: 'steam' }) + ' vagónů' : ''));
-  const lum = near('lumber', B.LUMBER), mine = near('coal', B.COAL), saw = near('sawmill', B.SAWMILL), pow = near('power', B.POWER), qua = near('quarry', B.QUARRY), bri = near('brick', B.BRICK), c = catchment(st.x, st.y, stW(st), stH(st)), t = townById(c.town);
-  const roles = [lum.length ? 'nakládka dřeva' : '', mine.length ? 'nakládka uhlí' : '', saw.length ? 'vykládka dřeva, nakládka prken' : '', pow.length ? 'vykládka uhlí' : '', qua.length ? 'nakládka kamene' : '', bri.length ? 'vykládka kamene, nakládka cihel' : '', t ? 'vykládka prken a cihel pro město' : ''].filter(Boolean);
+  const lum = near('lumber', B.LUMBER), mine = near('coal', B.COAL), saw = near('sawmill', B.SAWMILL), pow = near('power', B.POWER), qua = near('quarry', B.QUARRY), bri = near('brick', B.BRICK), far = near('farm', B.FARM), mil = near('mill', B.MILL), c = catchment(st.x, st.y, stW(st), stH(st)), t = townById(c.town);
+  const roles = [lum.length ? 'nakládka dřeva' : '', mine.length ? 'nakládka uhlí' : '', saw.length ? 'vykládka dřeva, nakládka prken' : '', pow.length ? 'vykládka uhlí' : '', qua.length ? 'nakládka kamene' : '', bri.length ? 'vykládka kamene, nakládka cihel' : '', far.length ? 'nakládka obilí' : '', mil.length ? 'vykládka obilí, nakládka jídla' : '', t ? 'vykládka prken, cihel a jídla pro město' : ''].filter(Boolean);
   lines.push('<b>Role:</b> ' + roles.join('; '), (st.rail ? '<b>Vlaků s tímto nádražím v trase:</b> ' : '<b>Aut s touto zastávkou v trase:</b> ') + using);
   if (lum.length) lines.push('<b>Dřevo k nabrání:</b> ' + lum.reduce((a, m) => a + state.bw[m.y][m.x], 0) + ' ks');
   if (mine.length) lines.push('<b>Uhlí k nabrání:</b> ' + mine.reduce((a, m) => a + m.coal, 0) + ' ks (v ložisku zbývá ' + mine.reduce((a, m) => a + m.reserve, 0) + ')');
@@ -509,7 +530,9 @@ export function buildingInfo(o) {
   if (pow.length) lines.push('<b>Elektrárna poblíž:</b> dodáno ' + pow[0].n + ' ks uhlí, čeká ' + pow[0].coal + ' ks');
   if (qua.length) lines.push('<b>Kámen k nabrání:</b> ' + qua.reduce((a, m) => a + m.stone, 0) + ' ks');
   if (bri.length) lines.push('<b>Cihelna poblíž:</b> dodáno ' + bri[0].n + ' ks kamene, <b>cihel k nabrání ' + bri[0].bricks + ' ks</b>');
-  if (t) lines.push('<b>Město:</b> ' + t.name + ' (prkna a cihly mu zrychlí růst, základ ' + RATE.plank + ' / ' + RATE.brick + ' Kč za kus, víc za delší trasu)');
+  if (far.length) lines.push('<b>Obilí k nabrání:</b> ' + far.reduce((a, m) => a + m.grain, 0) + ' ks');
+  if (mil.length) lines.push('<b>Mlýn poblíž:</b> dodáno ' + mil[0].n + ' ks obilí, <b>jídla k nabrání ' + mil[0].food + ' ks</b>');
+  if (t) lines.push('<b>Město:</b> ' + t.name + ' (prkna, cihly a jídlo mu zrychlí růst, základ ' + RATE.plank + ' / ' + RATE.brick + ' / ' + RATE.food + ' Kč za kus, víc za delší trasu)');
   if (st.rail && t) lines.push('<b>Cestující čekají:</b> ' + waitingText(st), '<b>Pošta čeká:</b> ' + waitingText(st, 'mail'));
   if (st.rail && !roles.length) lines.push('V dosahu není podnik ani domy – nic se tu nenakládá.');
   return { title: st.name, lines };

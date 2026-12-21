@@ -18,8 +18,8 @@ export const isMail = k => !isTrain(k) && k.cargo === 'mail';   // poštovní au
 export const isPax = k => isBus(k) || (!isTrain(k) && isMail(k));   // jezdí mezi osobními zastávkami (lidé nebo pošta)   // veze cestující (autobus nebo osobní vlak)
 export const isPlanks = k => !isPax(k) && !!CARGO[k.cargo] && CARGO[k.cargo].to === 'town';   // vozidlo, které veze zboží do města (prkna, cihly)
 // Odkud se zboží nakládá (druh podniku, druh budovy, pole se zásobou) a kam se vykládá (podnik, který zboží spotřebuje; n = počet dodaných kusů).
-const SOURCE = { planks: ['sawmill', B.SAWMILL, 'planks'], coal: ['coal', B.COAL, 'coal'], stone: ['quarry', B.QUARRY, 'stone'], bricks: ['brick', B.BRICK, 'bricks'] };
-const SINK = { wood: ['sawmill', B.SAWMILL, 'wood'], coal: ['power', B.POWER, 'coal'], stone: ['brick', B.BRICK, 'stone'] };
+const SOURCE = { planks: ['sawmill', B.SAWMILL, 'planks'], coal: ['coal', B.COAL, 'coal'], stone: ['quarry', B.QUARRY, 'stone'], bricks: ['brick', B.BRICK, 'bricks'], grain: ['farm', B.FARM, 'grain'], food: ['mill', B.MILL, 'food'] };
+const SINK = { wood: ['sawmill', B.SAWMILL, 'wood'], coal: ['power', B.POWER, 'coal'], stone: ['brick', B.BRICK, 'stone'], grain: ['mill', B.MILL, 'grain'] };
 const RATE_KEY = { planks: 'plank', bricks: 'brick' };   // klíč sazby v RATE, když se liší od jména zboží
 const topSource = (cargo, st) => { const S = SOURCE[cargo]; return state.inds[S[0]].filter(m => isNearOf(m, S[1], st)).sort((a, b) => b[S[2]] - a[S[2]])[0]; };
 const deliver = (cargo, st, n) => { const D = SINK[cargo]; if (!D) return; const m = state.inds[D[0]].find(q => isNearOf(q, D[1], st)); if (m) { m.n += n; m[D[2]] += n; } };
@@ -58,6 +58,8 @@ export const buyPlankTruck = d => buyVehicle(d, 'truck', 'planks');
 export const buyCoalTruck = d => buyVehicle(d, 'truck', 'coal');
 export const buyStoneTruck = d => buyVehicle(d, 'truck', 'stone');
 export const buyBrickTruck = d => buyVehicle(d, 'truck', 'bricks');
+export const buyGrainTruck = d => buyVehicle(d, 'truck', 'grain');
+export const buyFoodTruck = d => buyVehicle(d, 'truck', 'food');
 export const buyMailTruck = d => buyVehicle(d, 'truck', 'mail');
 export const buyBus = d => buyVehicle(d, 'bus');
 // Koupí vlak v železničním depu: lokomotiva typu locoId a seznam vagónů (id druhů, v pořadí od lokomotivy; druhy se mohou míchat).
