@@ -199,7 +199,7 @@ function showInfo() {
   bp.style.display = 'flex';
 }
 
-export function refreshButtons() { for (const k in btns) btns[k].className = k === state.mode ? 'on' : ''; }
+export function refreshButtons() { for (const k in btns) btns[k].className = k === state.mode ? 'on' : ''; for (const k in catBtns) catBtns[k].className = k === menu ? 'on' : ''; }
 
 // Zapne nástroj key (null = vypne). Klepnutí na už zapnutý nástroj ho vypne (to řeší volající).
 function selectTool(key) {
@@ -209,20 +209,28 @@ function selectTool(key) {
   sayHint(key ? modeHelp()[key] : menuHelp()[menu]);
 }
 // Postaví dolní lištu podle aktuální nabídky (hlavní nebo Cesty).
+// Ikona nástroje na stavební liště (bez popisků): [ikona, malý znak v rohu pro rozlišení podobných nástrojů].
+const TB_ICON = { stop: ['🚚', '↔'], station: ['🚚', '⌂'], paxStop: ['🚌', '↔'], paxStation: ['🚌', '⌂'], railBridge: ['🌉', '🚆'], railTunnel: ['⛰️', '🚆'], depot: ['🏠', ''], railDepot: ['🏭', ''], level: ['▬', ''] };
+const catBtns = {};
+// Pravý sloupec má vždy hlavní nabídku; po klepnutí na Silnice / Železnice / Krajina vyjede vlevo od něj řada ikon nástrojů (bez popisků, název je v nápovědě dole).
 function buildBar() {
-  const bar = el('bar'); bar.replaceChildren();
-  for (const k in btns) delete btns[k];
-  MENUS[menu].forEach(item => {
-    if (Array.isArray(item)) {   // přepnutí nabídky
-      const [act, icon, name, desc] = item;
-      if (act === 'fleet') bar.appendChild(btn(barLabel(icon, name, desc), () => { if (el('fp').style.display === 'flex') openPanel(null); else { selectTool(null); openPanel('fleet'); showFleet(); } }));
-      else bar.appendChild(btn(barLabel(icon, name, desc), () => { menu = act.slice(5); buildBar(); selectTool(null); }));
-    } else {
-      const [icon, name, desc] = TOOLS[item];
-      const b = btn(barLabel(icon, name, desc), () => selectTool(state.mode === item ? null : item));
-      btns[item] = b; bar.appendChild(b);
+  const bar = el('bar'), tb = el('tb'); bar.replaceChildren(); tb.replaceChildren();
+  for (const k in btns) delete btns[k]; for (const k in catBtns) delete catBtns[k];
+  MENUS.main.forEach(item => {
+    const [act, icon, name, desc] = item;
+    if (act === 'fleet') bar.appendChild(btn(barLabel(icon, name, desc), () => { if (el('fp').style.display === 'flex') openPanel(null); else { selectTool(null); openPanel('fleet'); showFleet(); } }));
+    else {
+      const cat = act.slice(5), b = btn(barLabel(icon, name, desc), () => { menu = menu === cat ? 'main' : cat; selectTool(null); buildBar(); sayHint(menuHelp()[menu]); });
+      catBtns[cat] = b; bar.appendChild(b);
     }
   });
+  if (menu !== 'main') MENUS[menu].forEach(item => {
+    if (Array.isArray(item)) return;
+    const [icon, name] = TOOLS[item], ti = TB_ICON[item] || [icon, ''];
+    const b = btn('<span class="ti">' + ti[0] + '</span>' + (ti[1] ? '<span class="bd">' + ti[1] + '</span>' : ''), () => selectTool(state.mode === item ? null : item));
+    b.title = name; b.setAttribute('aria-label', name); btns[item] = b; tb.appendChild(b);
+  });
+  tb.style.display = menu === 'main' || state.ghost ? 'none' : 'flex';
   refreshButtons();
 }
 
@@ -230,6 +238,7 @@ function buildBar() {
 export function refreshPanels() {
   const g = state.ghost;
   el('bar').style.display = g ? 'none' : 'flex';
+  el('tb').style.display = g || menu === 'main' ? 'none' : 'flex';
   el('gp').style.display = g ? 'flex' : 'none';
   if (g) { confirmBtn.textContent = 'Potvrdit'; rotBtn.style.display = g.face >= 0 ? '' : 'none'; }
   if (state.truckSel !== shownTruck) {

@@ -75,6 +75,8 @@ Hra počítá s telefonem otočeným **na šířku**. Na výšku se ukáže výz
 ### Nástroje (tlačítka vpravo)
 Hlavní lišta má čtyři tlačítka (Buldozer je v Krajině): **🛣️ Silnice** (vše k silnicím: silnice, most, tunel, zastávky, depo), **🚆 Železnice** (vše ke kolejím: koleje, žel. tunel, nádraží, žel. depo), **⛰️ Krajina** (terén a 🚜 buldozer), **📊 Přehled**. Silnice, Železnice a Krajina otevřou podnabídku (jako v OpenTTD). Seznam nástrojů:
 
+**Stavební lišta:** po klepnutí na Silnice, Železnice nebo Krajina vyjede vlevo od pravého sloupce řada **ikon bez popisků** (aktivní nástroj je orámovaný; název je v nápovědě dole a v bublině při najetí myší). Klepnutím na stejné tlačítko se lišta zavře. Podobné nástroje se liší znakem v rohu: ↔ průjezdná zastávka, ⌂ zastávka u cesty, 🚆 železniční varianta.
+
 | Nástroj | Cena | Jak se používá |
 |---|---|---|
 | 🛣️ **Silnice** | 40 Kč/pole | **Táhni jedním prstem.** Vytyčí se rovná čára: zelená pole se postaví, červená ne. Silnice se postaví, když prst pustíš. Staví se na volnou trávu a **na les**: stromy se pokácejí za příplatek **15 Kč za pole** (jako u buldozeru), náhled ukazuje celkovou cenu i s kácením a hláška počet vykácených polí. Pokácený les už nenaroste. |

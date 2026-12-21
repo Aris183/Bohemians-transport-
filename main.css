@@ -33,6 +33,11 @@ body.fps #fps{display:inline}
 #i{background:var(--hud);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:8px 12px;font-size:14px;line-height:1.35;color:var(--mut)}
 #i:empty{display:none}
 #bar,#gp{display:flex;flex-wrap:wrap;gap:6px}
+#tb{display:none;flex-wrap:wrap;gap:5px;align-content:flex-end;justify-content:flex-end}
+#tb button{position:relative;flex:none;width:46px;height:46px;padding:0;display:flex;align-items:center;justify-content:center}
+#tb .ti{font-size:24px;line-height:1}
+#tb .bd{position:absolute;right:2px;bottom:1px;font-size:11px;line-height:1;background:rgba(0,0,0,.55);border-radius:4px;padding:1px 2px}
+#bar button.on,#tb button.on{outline:2px solid #ffe27a}
 #gp{display:none}
 #bar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1;padding:6px 4px}
 #bar .ti{font-size:26px;line-height:1.1}
@@ -67,6 +72,8 @@ html.portrait-ok #rotate{display:none !important}
   #ui{left:8px;right:8px;top:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 30px);flex-direction:row;align-items:flex-end;justify-content:space-between;pointer-events:none}
   #ui>*{pointer-events:auto}
   #i{max-width:46%;font-size:13px;padding:6px 10px}
+  #tb{width:150px;margin-left:auto;max-height:100%;overflow-y:auto}
+  #tb+#bar{margin-left:0}
   #bar{flex-direction:column;flex-wrap:nowrap;width:132px;gap:5px;margin-left:auto}
   #bar{max-height:100%;overflow-y:auto}   /* na nízké obrazovce se sloupec tlačítek dá posouvat */
   #bar button{flex:none;width:100%;padding:5px 4px;font-size:13px}
