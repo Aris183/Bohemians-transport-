@@ -218,6 +218,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `depotui.js` | Okno depa (seznam vozidel, vyslání, prodej) a okno Nová vozidla (seznam druhů, podrobnosti, Postavit) podle OpenTTD; platí pro silniční i železniční depo. |
 | `interface.js` | Horní lišta, tlačítka nástrojů a podnabídka Cesty (`MENUS`), panel náhledu stavby, panel budovy a depa, panel auta, banka, výběr mostu, nápovědy. Panely vlevo nahoře otevírá `openPanel()`. |
 | `menu.js` | Hlavní menu, pauza, uložení a nahrání (3 pozice), Nastavení, obrazovka bankrotu. |
+| `changelog.js` | Seznam změn ve hře (Nastavení → Co je nového). Při větší změně sem přidej záznam. |
 | `settings.js` | Nastavení hráče, které se ukládá do prohlížeče zvlášť od uložených her. |
 | `saves.js` | Ukládání celé hry do localStorage. Obsahuje číslo `VERSION` uloženého formátu. Mapy (mřížky `[y][x]`) ukládá zkráceně: opakované hodnoty jako „hodnota*počet“ (`pack` / `unpack`), takže hra 256 × 256 zabere asi 140 000 znaků. |
 

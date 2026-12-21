@@ -6,6 +6,7 @@ import { INFLATION, RUNNING, TERRAINS, MAP_SIZES, DEFAULT_SIZE, TOWN_COUNTS } fr
 import { syncPrices } from './economy.js';
 import { saveGame, slotInfo, SLOTS } from './saves.js';
 import { formatDate } from './interface.js';
+import { CHANGELOG } from './changelog.js';
 
 const el = id => document.getElementById(id);
 const h = (tag, html, cls) => { const e = document.createElement(tag); if (html !== undefined) e.innerHTML = html; if (cls) e.className = cls; return e; };
@@ -85,8 +86,14 @@ function showSettings() {
     ['Ukazatel FPS: ' + (settings.fps ? 'zapnut' : 'vypnut'), toggle('fps')],
     ['Provozní náklady: ' + (RUNNING[settings.costs] || RUNNING.medium).name, () => { settings.costs = COSTS_NEXT[settings.costs] || 'high'; saveSettings(); showSettings(); }],
     ['Inflace cen: ' + (INFLATION[settings.inflation] || INFLATION.mid).name, () => { settings.inflation = INFL_NEXT[settings.inflation] || 'high'; saveSettings(); syncPrices(); showSettings(); }],
+    ['Co je nového (seznam změn)', showChangelog],
     ['Zpět', back],
   ], costsNote());
+}
+// Seznam změn: nejnovější nahoře.
+function showChangelog() {
+  const html = CHANGELOG.map(e => '<h2>' + e.v + '</h2><ul>' + e.items.map(i => '<li>' + i + '</li>').join('') + '</ul>').join('');
+  show('Co je nového', [['Zpět', showSettings]], '<div class="log">' + html + '</div>');
 }
 // Co přesně znamená zvolená výše provozních nákladů.
 function costsNote() {
