@@ -60,6 +60,7 @@ export function buildTestWorld() {
   ind('farm', B.FARM, 8, r2 - S(B.FARM), { grain: 0, mined: 0 }); ind('mill', B.MILL, 20, r2 - S(B.MILL), { n: 0, grain: 0, food: 0 });
   note('trať 2', commitLine('rail', { x: 4, y: r2 }, { x: 40, y: r2 }));
   [[8, 10], [20, 23]].forEach(([a, b]) => note('nádraží 2 ' + a, commitLine('railStation', { x: a, y: r2 }, { x: b, y: r2 }))); note('depo 2', put('railDepot', 30, r2 + 1));
+  [[28, 40], [40, 40], [43, 40], [14, r2], [17, r2]].forEach(([x, y]) => note('semafor ' + x + ',' + y, commitLine('signal', { x, y }, { x, y })));   // semafory na rovných úsecích obou tratí
   // ---- jih: tunely a svahy ----
   const ty = 86;
   note('trať k tunelu W', commitLine('rail', { x: 4, y: ty }, { x: 11, y: ty })); note('železniční tunel', commitLine('railTunnel', { x: 12, y: ty }, { x: 19, y: ty })); note('trať k tunelu E', commitLine('rail', { x: 20, y: ty }, { x: 28, y: ty }));

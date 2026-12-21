@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.65', d: '21. 12. 2026', name: 'Semafory a srážky vlaků', items: [
+    'Nový nástroj Železnice → 🚦 Semafor (150 Kč): klepni na rovnou kolej. Semafor dělí trať na úseky; vlak nevjede za semafor, dokud je úsek za ním obsazený jiným vlakem (světlo svítí červeně, ve stavu vlaku „čeká před semaforem“). Klepnutím na semafor ho odstraníš.',
+    'Srážky: když se vlaky dotknou (rychlejší dojede pomalejší, nebo se potkají na jedné koleji), oba se zničí i s nákladem, zaplatíš pokutu 3000 Kč a na místě hoří vrak (30 dní). Chrání jen semafory.',
+    'Dva protijedoucí vlaky na jedné koleji se u semaforů zablokují; po chvíli jeden sám couvne do depa. Pro dva vlaky na jedné trati je zatím potřeba druhá kolej (směrové semafory a výhybny jsou v plánu).',
+    'Uložená hra má semafory a vraky (VERSION 34, starší hry se načtou).' ] },
   { v: '0.64', d: '21. 12. 2026', name: 'Tunely: rovné vjezdy', items: [
     'Chyba: koleje a silnice končily uprostřed pole před tunelem a vjezd (rám) stál stranou, takže tunel graficky nenavazoval. Teď vedou až k otvoru.',
     'Vjezdy tunelu se při stavbě srovnají: vjezdové pole i pole před ním dostanou rovný terén (kopec se tam lehce zařízne), takže vlak ani auto nejedou do svahu. Zařezání se připočítá k ceně tunelu.',
