@@ -232,6 +232,43 @@ function warpOnCurve(seg) {
   const s = a > 0 ? 0.5 - Math.min(0.5, a) : 0.5 + Math.min(0.5, Math.max(0, b)), q = arcPoint(tx, ty, d1, d2, s * Math.PI / 2, 1);
   seg.x = q[0] - 0.5; seg.y = q[1] - 0.5;
 }
+// Zlom o 45° na poli, kde rovná kolej s jedním ramenem přechází do jednoho šikmého spoje: kreslí se jako plynulý oblouk (kružnice dotýkající se obou směrů
+// v polovině ramene) a vlak po něm plynule zatáčí místo skoku o 45°. Pole s víc rameny (výhybka) zůstávají se zlomem.
+const BEND_T = 0.5, BEND_R = BEND_T / Math.tan(Math.PI / 8);
+function bendOf(x, y) {
+  if (!inM(x, y) || state.rail[y][x] !== 1 || !state.dg[y][x] || state.road[y][x] || state.bld[y][x] || state.bridge[y][x] || state.tunnel[y][x] || slopeAxis(x, y)) return null;
+  const links = dgLinks(x, y); if (links.length !== 1) return null;
+  const arms = railArmsAt(x, y, null); if (arms.length !== 1) return null;
+  const A = arms[0], D = links[0], r = Math.SQRT1_2, m0 = [-A[0], -A[1]], m1 = [D[0] * r, D[1] * r];
+  const th = Math.atan2(m0[0] * m1[1] - m0[1] * m1[0], m0[0] * m1[0] + m0[1] * m1[1]);   // ±45°
+  return { A, D, m0, m1, a0: Math.atan2(m0[1], m0[0]), th, sg: Math.sign(th) };
+}
+// Bod oblouku pro s ∈ [−BEND_T, BEND_T] (s < 0 rovná strana, s > 0 šikmá): poloha vůči středu pole a směr jízdy a (rad).
+function bendPt(b, s) {
+  const f = (s + BEND_T) / (2 * BEND_T), a = b.a0 + b.th * f;
+  return { x: b.A[0] * BEND_T + BEND_R / b.sg * (Math.sin(a) - Math.sin(b.a0)), y: b.A[1] * BEND_T - BEND_R / b.sg * (Math.cos(a) - Math.cos(b.a0)), a };
+}
+function warpOnBend(seg) {
+  const tx = Math.round(seg.x), ty = Math.round(seg.y), b = bendOf(tx, ty); if (!b) return;
+  const qx = seg.x - tx, qy = seg.y - ty, ds = qx * b.A[0] + qy * b.A[1], dd = qx * b.m1[0] + qy * b.m1[1];
+  const onA = ds > 1e-4 && Math.abs(qx * b.A[1] - qy * b.A[0]) < 1e-3, onD = dd > 1e-4 && Math.abs(qx * b.m1[1] - qy * b.m1[0]) < 1e-3;
+  const s = onA ? -ds : onD ? dd : 0; if (Math.abs(s) >= BEND_T) return;
+  const p = bendPt(b, s), c = Math.cos(p.a), sn = Math.sin(p.a), face = Math.abs(sn) > Math.abs(c) + 1e-6 ? (sn > 0 ? 1 : 3) : (c > 0 ? 0 : 2);
+  seg.x = tx + p.x; seg.y = ty + p.y; seg.face = face; seg.rot = ((p.a * 180 / Math.PI - face * 90 + 180) % 360 + 360) % 360 - 180;
+}
+function bendLayer(x, y, b) {
+  const cx = x + 0.5, cy = y + 0.5, N = 8, at = (s, o) => { const p = bendPt(b, s); return PZ(cx + p.x - Math.sin(p.a) * o, cy + p.y + Math.cos(p.a) * o); }, sAt = i => -BEND_T + i / N * 2 * BEND_T;
+  const left = [], right = [];
+  for (let i = 0; i <= N; i++) { left.push(at(sAt(i), 0.2)); right.push(at(sAt(i), -0.2)); }
+  poly([...left, ...right.reverse()], '#6b6558');
+  for (let i = 0; i < 6; i++) { const s = -BEND_T + (i + 0.5) / 6 * 2 * BEND_T; line(at(s, 0.17), at(s, -0.17), '#4f3d2b', 1.5); }
+  [0.09, -0.09].forEach(o => { ctx.beginPath(); for (let i = 0; i <= N; i++) { const q = at(sAt(i), o); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); } ctx.strokeStyle = '#c4c7cc'; ctx.lineWidth = 0.9; ctx.stroke(); });
+  // šikmý úsek od konce oblouku k rohu pole (dál pokračuje šikmé pole)
+  const dx = b.D[0], dy = b.D[1], R = Math.SQRT1_2, px = -dy * R, py = dx * R, f0 = BEND_T * R;
+  poly(lifted([[cx + dx * f0 - px * 0.2, cy + dy * f0 - py * 0.2], [cx + dx * 0.5 - px * 0.2, cy + dy * 0.5 - py * 0.2], [cx + dx * 0.5 + px * 0.2, cy + dy * 0.5 + py * 0.2], [cx + dx * f0 + px * 0.2, cy + dy * f0 + py * 0.2]], 0), '#6b6558');
+  [0.39, 0.46].forEach(s => { const sx = cx + dx * s, sy = cy + dy * s; line(PZ(sx - px * 0.17, sy - py * 0.17), PZ(sx + px * 0.17, sy + py * 0.17), '#4f3d2b', 1.5); });
+  [-0.09, 0.09].forEach(o => line(PZ(cx + dx * f0 + px * o, cy + dy * f0 + py * o), PZ(cx + dx * 0.5 + px * o, cy + dy * 0.5 + py * o), '#c4c7cc', 0.9));
+}
 // Šikmé koleje (45°): z pole (x, y) vede ke každému spoji rameno od středu k rohu pole (tam navazuje rameno sousedního pole); lože, pražce kolmo k ramenu, dvě kolejnice.
 function diagLayer(x, y) {
   const cx = x + 0.5, cy = y + 0.5, links = dgLinks(x, y), w = 0.2 / Math.SQRT2, R = Math.SQRT1_2;
@@ -247,6 +284,7 @@ function diagLayer(x, y) {
   });
 }
 function railLayer(x, y) {
+  const bd = bendOf(x, y); if (bd) { bendLayer(x, y, bd); return; }
   if (state.dg[y][x]) {
     diagLayer(x, y);
     if (state.rail[y][x] === 2) return;
@@ -774,7 +812,7 @@ function trainSegs(k) {
     }
     segs.push({ seg: true, k, i, x: cur.x, y: cur.y, face: last, rot: lastRot });
   }
-  segs.forEach(warpOnCurve);
+  segs.forEach(warpOnCurve); segs.forEach(warpOnBend);
   return segs;
 }
 // Vjezd tunelu: tmavý otvor přímo ve svahu na hraně pole u kopce, jen s tenkým kamenným rámem (pilíře a překlad).
