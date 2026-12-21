@@ -13,7 +13,11 @@ import { rectDist, DOORS, depotDoor, doorFaces, bridgeAxis, stopAxis, laneAxis, 
 import { settings } from './settings.js';
 
 const HW = TW / 2, HH = TH / 2;
-const P = (x, y) => [(x - y) * HW, (x + y) * HH];   // bod mapy (v polích) -> bod v "světě" (na hladině 0)
+let ROT = null;   // otočení kreslení vozidla o ±45° (šikmé koleje): { cx, cy, c, s } – body se otočí kolem středu vozidla
+const P = (x, y) => {
+  if (ROT) { const a = x - ROT.cx, b = y - ROT.cy; const nx = ROT.cx + a * ROT.c - b * ROT.s; y = ROT.cy + a * ROT.s + b * ROT.c; x = nx; }
+  return [(x - y) * HW, (x + y) * HH];
+};   // bod mapy (v polích) -> bod v "světě" (na hladině 0)
 // Kopce: GZ = výška terénu v pixelech v bodě mapy, PZ = bod na povrchu terénu, tileQuad = čtyři rohy pole na jejich výškách.
 const GZ = (fx, fy) => groundAt(fx, fy) * HSTEP;
 const PZ = (fx, fy) => { const p = P(fx, fy); return [p[0], p[1] - GZ(fx, fy)]; };
@@ -608,24 +612,27 @@ function trainCar(it) {
     const look = wg.cargo === 'wood' ? Object.assign({ log: 1 }, cargoLook(wg)) : cargoLook(wg);
     spec = { kind: wg.cargo === 'pax' ? 'coach' : wg.cargo === 'mail' ? 'mail' : 'freight', lenM: WAGON_M, look, full: cap ? Math.min(1, (wg.load || 0) / cap) : 0 };
   }
-  drawCar(ART, it, spec);
+  if (it.rot) { const a = it.rot * Math.PI / 180; ROT = { cx, cy, c: Math.cos(a), s: Math.sin(a) }; }   // šikmá kolej: vozidlo se nakreslí otočené o ±45°
+  try { drawCar(ART, it, spec); } finally { ROT = null; }
   if (k.broken > 0 && loco) { poly([[sp[0] + 10, sp[1] - 8], [sp[0] + 14, sp[1] - 1], [sp[0] + 6, sp[1] - 1]], '#e23b2e'); }
   ctx.restore();
   if (loco && state.truckSel === k) { ctx.beginPath(); ctx.ellipse(sp[0], sp[1] - 3 - gz, 16, 8, 0, 0, 6.2832); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 1.5; ctx.stroke(); }
 }
+// Šikmý pohyb (45°): vrací -45 / 45 (jinak 0) – vozidlo se pak kreslí otočené, viz ROT
+const rotOf = (dx, dy, def) => { const a = Math.abs(dx), b = Math.abs(dy); return a < 1e-6 && b < 1e-6 ? def : Math.min(a, b) > 0.5 * Math.max(a, b) ? (dx * dy > 0 ? 45 : -45) : 0; };
 const faceOf = (dx, dy, def) => Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6 ? def : Math.abs(dx) >= Math.abs(dy) - 1e-3 ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);
 // Polohy lokomotivy a vagónů: střed vagónu je za středem lokomotivy o polovinu délek sousedních vozidel a mezeru, po stopě lokomotivy (k.hist).
 function trainSegs(k) {
-  const segs = [{ seg: true, k, i: 0, x: k.x, y: k.y, face: k.face || 0 }], h = k.hist || [], nW = effWagons(k).length;
-  let cur = { x: k.x, y: k.y }, j = h.length - 1, last = k.face || 0;
+  const segs = [{ seg: true, k, i: 0, x: k.x, y: k.y, face: k.face || 0, rot: k.rot || 0 }], h = k.hist || [], nW = effWagons(k).length;
+  let cur = { x: k.x, y: k.y }, j = h.length - 1, last = k.face || 0, lastRot = k.rot || 0;
   for (let i = 1; i <= nW; i++) {
     let need = (i === 1 ? locoLen(locoOf(k)) : wagonLen) / 2 + wagonLen / 2 + vehGap;
     while (j >= 0) {
       const p = h[j], dd = Math.hypot(p.x - cur.x, p.y - cur.y);
-      if (dd >= need) { const t = need / dd; last = faceOf(cur.x - p.x, cur.y - p.y, last); cur = { x: cur.x + (p.x - cur.x) * t, y: cur.y + (p.y - cur.y) * t }; need = 0; break; }
-      need -= dd; last = faceOf(cur.x - p.x, cur.y - p.y, last); cur = { x: p.x, y: p.y }; j--;
+      if (dd >= need) { const t = need / dd; last = faceOf(cur.x - p.x, cur.y - p.y, last); lastRot = rotOf(cur.x - p.x, cur.y - p.y, lastRot); cur = { x: cur.x + (p.x - cur.x) * t, y: cur.y + (p.y - cur.y) * t }; need = 0; break; }
+      need -= dd; last = faceOf(cur.x - p.x, cur.y - p.y, last); lastRot = rotOf(cur.x - p.x, cur.y - p.y, lastRot); cur = { x: p.x, y: p.y }; j--;
     }
-    segs.push({ seg: true, k, i, x: cur.x, y: cur.y, face: last });
+    segs.push({ seg: true, k, i, x: cur.x, y: cur.y, face: last, rot: lastRot });
   }
   segs.forEach(warpOnCurve);
   return segs;

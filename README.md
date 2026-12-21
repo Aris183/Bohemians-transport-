@@ -128,6 +128,8 @@ Tlačítko **🗺** v dolní liště zapne mapku celého světa s legendou barev
 ### Koleje
 Zatáčky kolejí se kreslí jako **oblouk** uvnitř pole (čtvrtkruh) a vlaky po něm jedou; na svahu, u přejezdu a u mostu zůstávají pravoúhlé.
 
+**Šikmé koleje (45°):** nástrojem **Koleje** táhni prstem **šikmo** (zhruba 27°–63° od os) a položí se šikmá kolej; táhneš-li rovně, položí se rovná jako dřív. Šikmé koleje jdou jen na **rovnou trávu a les**, ne přes silnice, budovy, mosty ani svahy. Spoj se napojí na rovnou kolej, když čáru začneš nebo skončíš na rovné koleji (krajní pole čáry zůstane rovné a navazuje na sousedy). Vlak jede po šikmé koleji pod 45° a **vozidla se kreslí otočená** (boční pohled při jízdě doleva/doprava na obrazovce, čelní při jízdě nahoru/dolů). Šikmé koleje se bourají buldozerem jako ostatní; nádraží a depa se šikmo stavět nedají.
+
 ### Zastávky a nádraží
 Při stavbě zastávky vidíš **dosah** (modrá plocha u osobních, oranžová u nákladních) a žlutě orámované podniky, které obslouží; hláška má tabulku, co zastávka přijímá, a cenu. **Nádraží** táhneš po rovné koleji **nebo po volné trávě** – kolej se tam položí sama.
 
@@ -342,6 +344,8 @@ Postup: **Železnice**. Postav koleje (🚆), po rovné koleji **natáhni nádra
 **Vlaky (technicky):** `trucks.js` (`buyTrain(depo, lokomotiva, [vagóny])`, `addWagon`, `removeWagon`, `trainAtStop`, `railLoad`, `railUnload`; vlak má `wagons: [{ cargo, load, … }]`), `config.js` (`STATION_TYPES.railStation`, `COST.railStation`, `LOCOS`, `WAGONS`), `renderer.js` (`trainCar` kreslí každý vagón podle jeho nákladu), `interface.js` (`trainShop`, `consistStrip`). Uložená hra VERSION 26.
 
 **Koleje (technicky):** mřížka `state.rail` (1 = kolej, stejná pole jako `road`; pole se silnicí i kolejí je přejezd). Stavba a pravidla v `buildings.js` (`railOk`, `crossOk`, `placeRail`), kreslení `renderer.js` → `railLayer()` (podklad, součást `chunkSig`), uložení `saves.js` (VERSION 16).
+
+**Šikmé koleje (technicky):** mřížka `state.dg[y][x]` = maska spojů do čtyř diagonálních sousedů (`DG` ve `world.js`, bit i = `DG[i]`, ukládá se symetricky na obou polích). Pole jen se šikmou kolejí má `state.rail === 2` (s rovnými sousedy se nespojuje: `gridAxis`, `railArmsAt`, `bfs` ho přeskakují), pole s `rail === 1` a bity `dg` je křižovatka rovné a šikmé. `lineTiles(a, b, true)` vrací při šikmém tahu seznam s `diag`; stavba `planDiag`/`commitDiag`, bourání `clearDiag` (`buildings.js`). `bfs` přidává diagonální kroky (`dgLinks`). Vozidlo má `k.rot` (±45 při šikmém kroku); `renderer.js` kreslí otočené vozidlo přes `ROT` v `P()` a `trainart.js` bere směr kol a válců z `P` (`pv`).
 
 **Nabídka staveb:** tlačítka mají velkou ikonu, název a malý popisek, bez cen (cena je v nápovědě po výběru nástroje a v náhledu stavby).
 
