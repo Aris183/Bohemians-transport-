@@ -6,7 +6,7 @@ import { INFLATION, RUNNING, TERRAINS, MAP_SIZES, DEFAULT_SIZE, TOWN_COUNTS } fr
 import { syncPrices } from './economy.js';
 import { saveGame, slotInfo, SLOTS } from './saves.js';
 import { formatDate } from './interface.js';
-import { CHANGELOG } from './changelog.js';
+import { CHANGELOG, GAME_VERSION } from './changelog.js';
 
 const el = id => document.getElementById(id);
 const h = (tag, html, cls) => { const e = document.createElement(tag); if (html !== undefined) e.innerHTML = html; if (cls) e.className = cls; return e; };
@@ -30,7 +30,7 @@ export function initMenu(h2) { handlers = h2; showMain(); }
 
 export function showMain() {
   context = 'main';
-  show('Bohemian Transport', [['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()], ['Nastavení', showSettings]]);
+  show('Bohemian Transport', [['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()], ['Nastavení', showSettings]], 'verze ' + GAME_VERSION);
 }
 // Nová hra: volby se přepínají klepnutím (jako v Nastavení), pak Začít.
 const newGame = { size: DEFAULT_SIZE, terrain: 'hills', towns: 'mid' };
@@ -92,8 +92,8 @@ function showSettings() {
 }
 // Seznam změn: nejnovější nahoře.
 function showChangelog() {
-  const html = CHANGELOG.map(e => '<h2>' + e.v + '</h2><ul>' + e.items.map(i => '<li>' + i + '</li>').join('') + '</ul>').join('');
-  show('Co je nového', [['Zpět', showSettings]], '<div class="log">' + html + '</div>');
+  const html = CHANGELOG.map(e => '<h2>v' + e.v + ' – ' + e.name + (e.d ? ' <small>(' + e.d + ')</small>' : '') + '</h2><ul>' + e.items.map(i => '<li>' + i + '</li>').join('') + '</ul>').join('');
+  show('Co je nového', [['Zpět', showSettings]], '<div class="note">Aktuální verze: ' + GAME_VERSION + '</div><div class="log">' + html + '</div>');
 }
 // Co přesně znamená zvolená výše provozních nákladů.
 function costsNote() {
