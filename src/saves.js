@@ -4,7 +4,7 @@ import { N, setMapSize } from './config.js';
 import { state } from './state.js';
 
 export const SLOTS = 3;
-const VERSION = 25, KEY = 'bohemian-transport-save-';
+const VERSION = 26, KEY = 'bohemian-transport-save-';
 // Starší verze, které jde ještě nahrát: chybějící údaje se doplní výchozí hodnotou.
 // Každý krok převede o jednu verzi výš (3 -> 4 -> 5).
 // 3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné.

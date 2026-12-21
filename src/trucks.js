@@ -12,13 +12,13 @@ import { noteTown } from './growth.js';
 export const stationById = id => state.stations.find(s => s.id === id);
 export const stationsOf = (kind, rail) => state.stations.filter(s => s.kind === kind && !!s.rail === !!rail);   // rail = nádraží (vlaky), jinak zastávky (auta)
 export const isBus = k => k.type === 'bus';
-export const isTrain = k => k.type === 'train';   // lokomotiva s vagóny (k.wag = počet vagónů, k.cargo = 'wood' / 'planks' / 'pax')
-export const isMail = k => k.cargo === 'mail';   // poštovní auto nebo vlak (jezdí jako autobus mezi osobními zastávkami)
-export const isPax = k => isBus(k) || (isTrain(k) && k.cargo === 'pax') || isMail(k);   // jezdí mezi osobními zastávkami (lidé nebo pošta)   // veze cestující (autobus nebo osobní vlak)
+export const isTrain = k => k.type === 'train';   // lokomotiva s vagóny: k.wagons = [{ cargo, load, price, ... }] (každý vagón má svůj druh nákladu)
+export const isMail = k => !isTrain(k) && k.cargo === 'mail';   // poštovní auto nebo vlak (jezdí jako autobus mezi osobními zastávkami)
+export const isPax = k => isBus(k) || (!isTrain(k) && isMail(k));   // jezdí mezi osobními zastávkami (lidé nebo pošta)   // veze cestující (autobus nebo osobní vlak)
 export const isPlanks = k => !isPax(k) && k.cargo === 'planks';   // vozidlo na prkna (z pily do města)
 const CARGO_NAME = { pax: 'osobní', mail: 'pošta', ...Object.fromEntries(Object.entries(CARGO).map(([id, c]) => [id, c.name])) };
 const cargoName = k => CARGO_NAME[k.cargo] || k.cargo;
-export const vehName = k => isTrain(k) ? 'Vlak ' + k.id + ' (' + (CARGO_NAME[k.cargo] || k.cargo) + ')' : (isBus(k) ? 'Autobus ' : 'Auto ') + k.id + (!isBus(k) && k.cargo !== 'wood' ? ' (' + cargoName(k) + ')' : '');
+export const vehName = k => isTrain(k) ? 'Vlak ' + k.id : (isBus(k) ? 'Autobus ' : 'Auto ') + k.id + (!isBus(k) && k.cargo !== 'wood' ? ' (' + cargoName(k) + ')' : '');
 // Kolik vagónů se vejde na nádraží vlaku: lokomotiva + vagóny musí stát na nástupišti (nádraží o délce n pojme n − 1 vagónů).
 // Stará jednopolová nádraží limit nemají.
 export const currentYear = () => START_YEAR + Math.floor(state.day / 360);
@@ -26,7 +26,11 @@ export const locoOf = k => LOCOS.find(l => l.id === k.loco) || LOCOS[0];
 export const wagonOf = cargo => WAGONS.find(w => w.cargo === cargo) || WAGONS[0];
 const platformLimit = st => st && st.rail && st.len > 1 ? st.len - 1 : 99;
 export const maxWagons = k => Math.min(locoOf(k).power, platformLimit(stationById(k.from)), platformLimit(stationById(k.to)));
-export const capOf = k => isTrain(k) ? Math.min(k.wag || 0, maxWagons(k)) * wagonOf(k.cargo).cap : isBus(k) ? BUS_CAP : isMail(k) ? MAIL_CAP : TRUCK_CAP;
+export const wagList = k => k.wagons || [];
+export const wagCount = k => wagList(k).length;
+export const effWagons = k => wagList(k).slice(0, maxWagons(k));   // vagóny, které se vejdou na nástupiště trasy a za lokomotivu
+export const trainLoad = k => wagList(k).reduce((a, w) => a + (w.load || 0), 0);
+export const capOf = k => isTrain(k) ? effWagons(k).reduce((a, w) => a + wagonOf(w.cargo).cap, 0) : isBus(k) ? BUS_CAP : isMail(k) ? MAIL_CAP : TRUCK_CAP;
 export const sellPrice = k => Math.round((k.price || (isBus(k) ? 250 : 150)) * SELL_SHARE);   // polovina ceny, za kterou se koupilo
 // Město osobní zastávky (to, které má v dosahu nejvíc obyvatel), null = v dosahu nejsou domy.
 export const townOfStop = st => townById(catchment(st.x, st.y, stW(st), stH(st)).town);   // město, jehož domy jsou u zastávky
@@ -44,42 +48,42 @@ export const buyPlankTruck = d => buyVehicle(d, 'truck', 'planks');
 export const buyCoalTruck = d => buyVehicle(d, 'truck', 'coal');
 export const buyMailTruck = d => buyVehicle(d, 'truck', 'mail');
 export const buyBus = d => buyVehicle(d, 'bus');
-// Koupí vlak v železničním depu: lokomotiva typu locoId a n vagónů druhu wagonId (jeden druh nákladu na vlak).
-export function buyTrain(d, locoId, wagonId, n) {
+// Koupí vlak v železničním depu: lokomotiva typu locoId a seznam vagónů (id druhů, v pořadí od lokomotivy; druhy se mohou míchat).
+export function buyTrain(d, locoId, wagonIds) {
   if (!d || !d.rail) return 'Vlak koupíš v <b>železničním depu</b> (postav ho a napoj kolejí).';
-  const loco = LOCOS.find(l => l.id === locoId), wag = WAGONS.find(w => w.id === wagonId);
-  if (!loco || !wag) return 'Vyber lokomotivu a druh vagónu.';
+  const loco = LOCOS.find(l => l.id === locoId), ids = [].concat(wagonIds || []);
+  if (!loco || ids.some(id => !WAGONS.find(w => w.id === id))) return 'Vyber lokomotivu a vagóny.';
   if (currentYear() < loco.year) return 'Lokomotiva ' + loco.name + ' se prodává až od roku ' + loco.year + '.';
-  if (n < 1) return 'Vlak potřebuje aspoň 1 vagón.';
-  if (n > loco.power) return 'Lokomotiva ' + loco.name + ' utáhne nejvýš ' + loco.power + ' vagónů.';
-  const wp = Array(n).fill(wag.cost), price = loco.cost + wp.reduce((a, b) => a + b, 0);
+  if (ids.length < 1) return 'Vlak potřebuje aspoň 1 vagón.';
+  if (ids.length > loco.power) return 'Lokomotiva ' + loco.name + ' utáhne nejvýš ' + loco.power + ' vagónů.';
+  const wagons = ids.map(id => { const w = WAGONS.find(q => q.id === id); return { cargo: w.cargo, load: 0, price: w.cost }; });
+  const price = loco.cost + wagons.reduce((a, w) => a + w.price, 0);
   if (state.money < price) return 'Vlak stojí ' + price + ' Kč, nemáš dost peněz.';
   spend(price, d.x, d.y);
-  const k = { id: state.nextTruckId++, type: 'train', loco: loco.id, cargo: wag.cargo, wag: n, wp, x: d.x, y: d.y, path: [], task: 'toLoad', load: 0, wait: 0, from: null, to: null, face: 0,
+  const k = { id: state.nextTruckId++, type: 'train', loco: loco.id, wagons, x: d.x, y: d.y, path: [], task: 'toLoad', load: 0, wait: 0, from: null, to: null, face: 0,
     out: false, returning: false, home: { x: d.x, y: d.y }, built: state.day, price, v: 0, odo: 0, driven: 0, earned: 0, costs: 0, cond: 100, broken: 0, breaks: 0, service: false };
   resolveOrders(k); state.trucks.push(k); state.hudDirty = true;
-  return 'Vlak <b>' + vehName(k) + '</b> (' + loco.name + ', ' + n + ' vagónů) koupen za ' + price + ' Kč. Nastav mu trasu a pošli ho na cestu.';
+  return 'Vlak <b>' + k.id + '</b> (' + loco.name + ', ' + ids.length + ' vagónů) koupen za ' + price + ' Kč. Nastav mu trasu a pošli ho na cestu.';
 }
-export const wagonPrice = k => wagonOf(k.cargo).cost;
-// Přidat vagón = koupit a připojit (jen když vlak stojí v depu).
-export function addWagon(k) {
+// Přidat vagón = koupit a připojit na konec (jen když vlak stojí v depu).
+export function addWagon(k, wagonId) {
+  const wag = WAGONS.find(w => w.id === wagonId); if (!wag) return 'Vyber druh vagónu.';
   if (k.out) return 'Vagóny se připojují jen v depu. Pošli vlak do depa.';
-  if ((k.wag || 0) >= locoOf(k).power) return 'Lokomotiva ' + locoOf(k).name + ' utáhne nejvýš ' + locoOf(k).power + ' vagónů.';
-  if ((k.wag || 0) >= maxWagons(k)) return 'Nástupiště na trase vlaku je krátké: vejde se jen <b>' + maxWagons(k) + '</b> vagónů. Prodluž (postav delší) nádraží.';
-  const price = wagonPrice(k);
-  if (state.money < price) return 'Vagón stojí ' + price + ' Kč, nemáš dost peněz.';
-  spend(price, k.home.x, k.home.y);
-  k.wag = (k.wag || 0) + 1; (k.wp = k.wp || []).push(price); k.price = (k.price || 0) + price; state.hudDirty = true; state.redraw = true;
-  return 'Vagón připojen (' + k.wag + '/' + locoOf(k).power + '), kapacita ' + capOf(k) + '.';
+  if (wagCount(k) >= locoOf(k).power) return 'Lokomotiva ' + locoOf(k).name + ' utáhne nejvýš ' + locoOf(k).power + ' vagónů.';
+  if (wagCount(k) >= maxWagons(k)) return 'Nástupiště na trase vlaku je krátké: vejde se jen <b>' + maxWagons(k) + '</b> vagónů. Prodluž (postav delší) nádraží.';
+  if (state.money < wag.cost) return 'Vagón stojí ' + wag.cost + ' Kč, nemáš dost peněz.';
+  spend(wag.cost, k.home.x, k.home.y);
+  k.wagons.push({ cargo: wag.cargo, load: 0, price: wag.cost }); k.price = (k.price || 0) + wag.cost; state.hudDirty = true; state.redraw = true;
+  return 'Vagón připojen (' + wagCount(k) + '/' + locoOf(k).power + '), kapacita ' + capOf(k) + '.';
 }
-// Odebrat vagón = prodat poslední za polovinu zaplacené ceny.
-export function removeWagon(k) {
+// Odebrat vagón (klepnutím na něj v sestavě) = prodat ho za polovinu zaplacené ceny.
+export function removeWagon(k, index = wagCount(k) - 1) {
   if (k.out) return 'Vagóny se odpojují jen v depu.';
-  if (!k.wag) return 'Vlak nemá žádný vagón.';
-  const paid = (k.wp || []).pop() || wagonPrice(k), back = Math.round(paid * SELL_SHARE);
-  k.wag--; k.price = Math.max(0, (k.price || 0) - paid); k.load = 0; state.money += back; state.hudDirty = true; state.redraw = true;
+  if (!wagCount(k) || index < 0 || index >= wagCount(k)) return 'Vlak nemá takový vagón.';
+  const [w] = k.wagons.splice(index, 1), back = Math.round(w.price * SELL_SHARE);
+  k.price = Math.max(0, (k.price || 0) - w.price); state.money += back; state.hudDirty = true; state.redraw = true;
   state.pops.push({ x: k.home.x, y: k.home.y, t: 0, text: '+' + back + ' Kč' });
-  return 'Vagón prodán za ' + back + ' Kč (zbývá ' + k.wag + ').';
+  return 'Vagón prodán za ' + back + ' Kč (zbývá ' + wagCount(k) + ').';
 }
 function buyVehicle(d, type, cargo = 'wood') {
   const bus = type === 'bus', price = bus ? COST.bus : COST.truck;
@@ -105,9 +109,9 @@ export function sellTruck(k) {
 // Zelená vlaječka: auto vyjede z depa podle své trasy.
 export function dispatchTruck(k) {
   resolveOrders(k);
-  if (!k.from || !k.to) return isTrain(k) ? 'Nejdřív postav nádraží (dvě osobní, nebo nakládku a vykládku) a nastav trasu.' : isBus(k) ? 'Nejdřív postav dvě osobní zastávky (v různých městech) a nastav trasu.' : isPlanks(k) ? 'Nejdřív postav zastávku u pily a zastávku u města a nastav trasu.' : 'Nejdřív postav nakládku a vykládku a nastav trasu.';
-  if (isTrain(k) && !k.wag) return 'Vlak nemá žádný vagón. Nejdřív ho v depu přidej.';
-  if (isPax(k) && k.from === k.to) return (isTrain(k) ? 'Vlak' : 'Autobus') + ' potřebuje dvě různé zastávky – změň Odkud nebo Kam.';
+  if (!k.from || !k.to) return isTrain(k) ? 'Nejdřív postav dvě nádraží a nastav trasu.' : isBus(k) ? 'Nejdřív postav dvě osobní zastávky (v různých městech) a nastav trasu.' : isPlanks(k) ? 'Nejdřív postav zastávku u pily a zastávku u města a nastav trasu.' : 'Nejdřív postav nakládku a vykládku a nastav trasu.';
+  if (isTrain(k) && !wagCount(k)) return 'Vlak nemá žádný vagón. Nejdřív ho v depu přidej.';
+  if ((isPax(k) || isTrain(k)) && k.from === k.to) return (isTrain(k) ? 'Vlak' : 'Autobus') + ' potřebuje dvě různé zastávky – změň Odkud nebo Kam.';
   k.out = true; k.returning = false; k.path = []; k.wait = 0; k.noRoute = false; k.at = null; state.hudDirty = true; state.redraw = true;
   return vehName(k) + ' vyjíždí z depa.';
 }
@@ -150,6 +154,7 @@ export function dailyTrucks() {
 const nearType = (st, type) => type === 'town' ? !!townOfStop(st)
   : state.inds[type].some(m => isNearOf(m, INDUSTRY_TYPES[type].code, st));
 const orderList = (k, field) => { const rail = isTrain(k);
+  if (rail) return state.stations.filter(st => st.rail);   // vlak: všechna nádraží (jedno nádraží pro všechno)
   if (isPax(k)) return stationsOf('pax', rail);
   const c = CARGO[k.cargo], type = field === 'from' ? c.from : c.to;
   return [...stationsOf('load', rail), ...stationsOf('unload', rail)].filter(st => nearType(st, type)); };
@@ -172,8 +177,8 @@ export function truckStatus(k) {
   if (k.returning) return k.noRoute ? '<b>nenašlo cestu do depa</b> – napoj depo ' + (isTrain(k) ? 'kolejí' : 'silnicí') : '🔴 vrací se do depa';
   if (!state.stations.length) return 'čeká na zastávky';
   if (k.noRoute) return isTrain(k) ? '<b>nenašel cestu</b> – spoj nádraží kolejemi' : '<b>nenašlo cestu</b> – spoj zastávky silnicí (a mostem přes vodu)';
+  if (isTrain(k)) return trainStatus(k);
   if (isPax(k)) return busStatus(k);
-  if (isTrain(k) && !k.wag) return 'lokomotiva bez vagónů';
   const nm = cargoName(k);
   if (k.cargo === 'planks') { const dst = stationById(k.to), town = dst && townOfStop(dst); return k.task === 'toLoad' ? (k.load > 0 ? 'nakládá prkna (' + k.load + '/' + capOf(k) + ')' : 'jede pro prkna') : 'veze prkna (' + k.load + ' ks)' + (town ? ' do města ' + town.name : ''); }
   return k.task === 'toLoad' ? (k.load > 0 ? 'nakládá ' + nm + ' (' + k.load + '/' + capOf(k) + ')' : 'jede pro ' + nm) : 'veze ' + nm + ' (' + k.load + ' ks)';
@@ -268,6 +273,94 @@ function busAtStop(k, st, other) {
   k.at = null; k.task = k.task === 'toLoad' ? 'toUnload' : 'toLoad';
 }
 
+
+// ---- vlak: smíšené vagóny, jedno nádraží pro všechno ----
+const trainSync = k => { k.load = trainLoad(k); };
+const POOL = { pax: 'pax', mail: 'mail' };
+// Co nádraží st (druhé nádraží trasy je other) vykládá: přijímá vagón druhu cargo?
+function railAccepts(w, st) {
+  if (w.cargo === 'wood') return nearType(st, 'sawmill');
+  if (w.cargo === 'coal') return nearType(st, 'power');
+  if (w.cargo === 'planks') return nearType(st, 'town');
+  return w.dest === stationTown(st);   // pax / pošta: jen do cílového města
+}
+// Může se na nádraží st naložit druh cargo (other = druhé nádraží trasy)?
+function railLoadable(cargo, st, other) {
+  if (cargo === 'wood') return nearType(st, 'lumber') && !nearType(st, 'sawmill');
+  if (cargo === 'coal') return nearType(st, 'coal') && !nearType(st, 'power');
+  if (cargo === 'planks') return nearType(st, 'sawmill') && !nearType(st, 'town');
+  const a = stationTown(st), b = stationTown(other);
+  return a !== null && b !== null && a !== b && !!st[cargo];   // pax / pošta: do města druhého nádraží
+}
+// Nabere do vagónu w zboží/cestující ze zdroje u nádraží st; vrací kolik naložilo.
+function railLoad(w, st, other) {
+  const room = wagonOf(w.cargo).cap - w.load; if (room <= 0) return 0;
+  let n = 0;
+  if (w.cargo === 'wood') {
+    let best = null, most = 0;
+    state.inds.lumber.forEach(m => { if (isNearOf(m, B.LUMBER, st) && state.bw[m.y][m.x] > most) { most = state.bw[m.y][m.x]; best = m; } });
+    if (best) { n = Math.min(room, most); state.bw[best.y][best.x] -= n; }
+  } else if (w.cargo === 'coal') {
+    const m = state.inds.coal.filter(q => isNearOf(q, B.COAL, st)).sort((a, b) => b.coal - a.coal)[0];
+    if (m && m.coal > 0) { n = Math.min(room, m.coal); m.coal -= n; }
+  } else if (w.cargo === 'planks') {
+    const m = state.inds.sawmill.filter(q => isNearOf(q, B.SAWMILL, st)).sort((a, b) => b.planks - a.planks)[0];
+    if (m && m.planks > 0) { n = Math.min(room, m.planks); m.planks -= n; }
+  } else {   // pax / mail
+    const dest = stationTown(other), pool = st[w.cargo];
+    if (pool && pool[dest] > 0) {
+      n = Math.min(room, pool[dest]); pool[dest] -= n; if (!pool[dest]) delete pool[dest];
+      if (!w.load) { w.trip = 0; w.board = { x: st.x, y: st.y }; } w.dest = dest;
+      noteTown(stationTown(st), w.cargo, n);
+    }
+  }
+  if (n > 0) { w.load += n; state.hudDirty = true; }
+  return n;
+}
+// Vyloží vagón w na nádraží st (platí se; zboží se předá podniku nebo městu).
+function railUnload(k, w, st) {
+  const n = w.load; let gain = 0;
+  if (w.cargo === 'pax' || w.cargo === 'mail') {
+    const dist = stDist(st, w.board || st), days = (w.trip || 0) / 20, ontime = PAX_ONTIME_DAYS + dist / PAX_ONTIME_SPEED, f = Math.max(PAX_MIN_FACTOR, Math.min(1, ontime / Math.max(days, 0.01)));
+    gain = Math.round(n * (w.cargo === 'mail' ? RATE.mailBase + RATE.mailTile * dist : RATE.paxBase + RATE.paxTile * dist) * f);
+    noteTown(stationTown(st), w.cargo, n); k.carried = (k.carried || 0) + n;
+  } else {
+    const a = stationById(k.from), b = stationById(k.to), dist = a && b ? stDist(a, b) : 30;
+    gain = Math.round(n * RATE[w.cargo === 'planks' ? 'plank' : w.cargo] * FREIGHT_DIST(dist));
+    if (w.cargo === 'planks') { const town = townOfStop(st); if (town) noteTown(town.id, 'planks', n); }
+    if (w.cargo === 'wood') { const saw = state.inds.sawmill.find(m => isNearOf(m, B.SAWMILL, st)); if (saw) { saw.n += n; saw.wood += n; } }
+    if (w.cargo === 'coal') { const pl = state.inds.power.find(m => isNearOf(m, B.POWER, st)); if (pl) { pl.coal += n; pl.n += n; } }
+  }
+  if (gain) { state.pops.push({ x: k.x, y: k.y, t: 0, text: '+' + gain + ' Kč' }); state.money += gain; k.earned = (k.earned || 0) + gain; }
+  w.load = 0; state.hudDirty = true;
+}
+// Vlak na nádraží st: vyloží, co tu platí, naloží, co tu je, a odjede, až je hotovo (nebo čeká na plný náklad).
+function trainAtStop(k, st, other) {
+  const ws = effWagons(k);
+  if (k.at !== st.id) {   // právě přijel
+    k.at = st.id; k.dwell = BUS_DWELL; k.ldw = 0;
+    const route = [stationTown(stationById(k.from) || st), stationTown(stationById(k.to) || st)];
+    ws.forEach(w => { if (w.load > 0 && railAccepts(w, st)) railUnload(k, w, st); else if (w.load > 0 && (w.cargo === 'pax' || w.cargo === 'mail') && !route.includes(w.dest)) w.load = 0; });
+  }
+  ws.forEach(w => { if (w.load < wagonOf(w.cargo).cap && !railAccepts({ cargo: w.cargo, dest: stationTown(other) }, st) && railLoadable(w.cargo, st, other)) railLoad(w, st, other); });
+  trainSync(k);
+  const L = ws.filter(w => !railAccepts({ cargo: w.cargo, dest: stationTown(other) }, st) && railLoadable(w.cargo, st, other)), full = L.every(w => w.load >= wagonOf(w.cargo).cap);
+  const wait = st.id === k.from ? k.waitFrom : k.waitTo;
+  const frL = L.filter(w => w.cargo !== 'pax' && w.cargo !== 'mail'), peL = L.filter(w => w.cargo === 'pax' || w.cargo === 'mail');
+  let ready = !L.length || full;
+  if (!ready && !wait) ready = (!frL.length || ((frL.reduce((a, w) => a + w.load, 0) > 0 || peL.length) && (k.ldw || 0) >= LOAD_WAIT_DAYS)) && (!peL.length || k.dwell <= 0);
+  if (ready) { k.at = null; k.task = k.task === 'toLoad' ? 'toUnload' : 'toLoad'; k.ldw = 0; return; }
+  if (frL.length || peL.length) { k.ldw = (k.ldw || 0) + 1; if (k.dwell > 0) k.dwell -= 20; }
+  k.wait = 20;
+}
+export function trainStatus(k) {
+  if (!wagCount(k)) return 'lokomotiva bez vagónů';
+  const st = stationById(k.task === 'toLoad' ? k.from : k.to), cargo = {};
+  wagList(k).forEach(w => { if (w.load > 0) cargo[w.cargo] = (cargo[w.cargo] || 0) + w.load; });
+  const what = Object.entries(cargo).map(([c, n]) => (CARGO_NAME[c] || c) + ' ' + n).join(', ') || 'prázdný';
+  return k.at ? 'na nádraží ' + k.at + ': nakládá / vykládá (' + what + ', ' + trainLoad(k) + '/' + capOf(k) + ')' : 'jede na nádraží ' + (st ? st.id : '?') + ' (' + what + ')';
+}
+
 // Stopa lokomotivy (poslední polohy): vagóny jedou po ní. Neukládá se (není vyčíslitelná při načtení hry, vagóny se při jízdě srovnají).
 export function trail(k) {
   if (!k.hist) Object.defineProperty(k, 'hist', { value: [], writable: true, enumerable: false });
@@ -277,13 +370,14 @@ export function trail(k) {
 // Jeden krok auta (volá se opakovaně z herní smyčky).
 export function stepTruck(k) {
   if (!k.out) return;   // auto stojí v depu
-  if (k.load > 0 && isPax(k)) k.trip = (k.trip || 0) + 1;   // jak dlouho už cestující jedou (20 kroků = 1 den)
+  if (k.load > 0 && isPax(k)) k.trip = (k.trip || 0) + 1;
+  if (isTrain(k)) wagList(k).forEach(w => { if (w.load > 0 && (w.cargo === 'pax' || w.cargo === 'mail')) w.trip = (w.trip || 0) + 1; });   // jak dlouho už cestující jedou (20 kroků = 1 den)
   if (k.broken > 0) { k.broken--; k.v = 0; return; }   // porucha: auto stojí
   if (k.path.length) {
     const g = k.path[0], dx = g.x - k.x, dy = g.y - k.y, d = Math.hypot(dx, dy);
     k.face = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);   // směr jízdy pro kreslení
     const br = state.bridge[Math.round(k.y)][Math.round(k.x)], up = !state.tunnel[Math.round(k.y)][Math.round(k.x)] && !br && groundAt(g.x + 0.5, g.y + 0.5) > groundAt(k.x + 0.5, k.y + 0.5) + 0.01;   // v tunelu se do kopce nezpomaluje
-    const upF = isTrain(k) ? Math.max(0.25, UPHILL_SPEED - TRAIN_UPHILL_FULL * (k.wag || 0) / locoOf(k).power) : UPHILL_SPEED;   // vlak do kopce zpomalí tím víc, čím víc vagónů táhne
+    const upF = isTrain(k) ? Math.max(0.25, UPHILL_SPEED - TRAIN_UPHILL_FULL * wagCount(k) / locoOf(k).power) : UPHILL_SPEED;   // vlak do kopce zpomalí tím víc, čím víc vagónů táhne
     const sp = (isTrain(k) ? locoOf(k).speed : TRUCK_SPEED) * (br ? bridgeType(br).speed : 1) * (up ? upF : 1);   // na dřevěném mostě a do kopce pomaleji
     if (d <= sp) {
       k.x = g.x; k.y = g.y; k.path.shift(); k.odo = (k.odo || 0) + 1; k.driven = (k.driven || 0) + 1;   // ujeté pole (platí se v provozu)
@@ -303,6 +397,7 @@ export function stepTruck(k) {
       repairTruck(k); k.noRoute = false;
       if (k.service) { k.service = false; k.wait = 20; return; }   // po servisu pokračuje v trase
       if (isPax(k)) { k.load = 0; k.at = null; }   // v depu cestující vystoupí (bez placení)
+      if (isTrain(k)) { wagList(k).forEach(w => { if (w.cargo === 'pax' || w.cargo === 'mail') w.load = 0; }); k.at = null; trainSync(k); }
       k.out = false; k.returning = false; k.path = []; k.x = h.x; k.y = h.y; state.hudDirty = true; state.redraw = true; return;
     }
     const p = bfs(rx, ry, (x, y) => { const q = state.org[y][x]; return q && q.x === h.x && q.y === h.y; }, isTrain(k));
@@ -317,7 +412,8 @@ export function stepTruck(k) {
   const rx = Math.round(k.x), ry = Math.round(k.y), o = state.org[ry][rx];
   if (o && o.x === st.x && o.y === st.y) {   // auto je v cílové zastávce
     k.noRoute = false;
-    if (isPax(k)) busAtStop(k, st, stationById(k.task === 'toLoad' ? k.to : k.from) || st);
+    if (isTrain(k)) trainAtStop(k, st, stationById(k.task === 'toLoad' ? k.to : k.from) || st);
+    else if (isPax(k)) busAtStop(k, st, stationById(k.task === 'toLoad' ? k.to : k.from) || st);
     else if (k.task === 'toLoad') {   // nakládka: doplňuje se, dokud není plno; po LOAD_WAIT_DAYS dnech odjede aspoň s tím, co má
       loadAt(k, st);
       if (k.load >= capOf(k) || (!k.waitFrom && k.load > 0 && (k.ldw || 0) >= LOAD_WAIT_DAYS)) { k.task = 'toUnload'; k.ldw = 0; state.hudDirty = true; }   // waitFrom: čeká, dokud není plno

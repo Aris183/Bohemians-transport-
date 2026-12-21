@@ -43,8 +43,7 @@ export const STATION_TYPES = {
   paxStation: { size: 1, pax: true,  bay: true, name: 'Osobní u cesty' },
   stop:       { size: 1, pax: false, name: 'Nákladní průjezdná' },
   paxStop:    { size: 1, pax: true,  name: 'Osobní průjezdná' },
-  railStop:   { size: 1, pax: false, rail: true, name: 'Nákladní nádraží' },   // nádraží: 1 pole na rovné koleji
-  railPax:    { size: 1, pax: true,  rail: true, name: 'Osobní nádraží' },
+  railStation: { size: 1, pax: false, rail: true, name: 'Nádraží' },   // jediný druh nádraží: nakládá i vykládá zboží, bere cestující i poštu podle okolí; délka se táhne po koleji
 };
 
 // ---- Ceny a inflace ----
@@ -61,7 +60,7 @@ export const INFLATION = {   // rate = roční růst všech cen (vozidla, stavby
 };
 export const priceFactor = (day, level) => Math.pow(1 + (INFLATION[level] || INFLATION.mid).rate, Math.floor(day / 30) / 12);   // roste po měsících
 export const COST = scaled({ road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: 4000, bus: 4500, terra: 60, plant: 40,
-  railDepot: 1200, railStop: 200, railPax: 200,    // nádraží = cena za pole (lokomotivy a vagóny viz LOCOS a WAGONS)
+  railDepot: 1200, railStation: 200,    // nádraží = cena za pole (lokomotivy a vagóny viz LOCOS a WAGONS)
   foundation: 30, service: 100, holeRepair: 100, tunnel: 300, railTunnel: 450 });   // ceny staveb a vozidel (terra = 1 roh terénu; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
 export const DEMOLISH_COST = scaled({ road: 20, rail: 30, station: 120, depot: 240, forest: 60, tunnel: 100, railTunnel: 150 });   // ceny bourání (mosty viz BRIDGES)
 // Dřevo a prkna se platí za kus × FREIGHT_DIST(vzdálenost): krátká trasa vydělá málo, dlouhá víc (aby se nevyplatilo vozit přes cestu).

@@ -12,7 +12,7 @@ export const roadTiles = () => { let n = 0; state.road.forEach(r => r.forEach(v 
 // Měsíční náklad jednoho auta: pevná částka + ujetá pole za tento měsíc.
 // Vlak: pevná část = provoz auta × (TRAIN_RUN.base + TRAIN_RUN.perWagon × vagóny); část za ujetá pole roste s vagóny pomaleji (TRAIN_RUN.tileWagon).
 export const truckMonthCost = k => {
-  const w = k.type === 'train' ? k.wag || 0 : 0, fix = k.type === 'train' ? (TRAIN_RUN.base * (LOCOS.find(l => l.id === k.loco) || LOCOS[0]).run) + TRAIN_RUN.perWagon * w : 1;
+  const w = k.type === 'train' ? (k.wagons || []).length : 0, fix = k.type === 'train' ? (TRAIN_RUN.base * (LOCOS.find(l => l.id === k.loco) || LOCOS[0]).run) + TRAIN_RUN.perWagon * w : 1;
   return priceOf(running().truck * fix + (k.driven || 0) * running().perTile * (1 + TRAIN_RUN.tileWagon * w));
 };
 export const roadMonthCost = () => priceOf(Math.round(roadTiles() / 10 * running().road));

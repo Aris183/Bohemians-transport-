@@ -2,7 +2,7 @@
 import { econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_CAP, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode } from './config.js';
 import { state } from './state.js';
 import { settings } from './settings.js';
-import { buyTruck, buyBus, buyPlankTruck, buyCoalTruck, buyMailTruck, isMail, buyTrain, addWagon, removeWagon, maxWagons, currentYear, locoOf, wagonOf, wagonPrice, isTrain, isPax, capOf, isBus, isPlanks, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
+import { buyTruck, buyBus, buyPlankTruck, buyCoalTruck, buyMailTruck, isMail, buyTrain, addWagon, removeWagon, maxWagons, currentYear, locoOf, wagonOf, isTrain, isPax, wagCount, trainLoad, trainStatus, capOf, isBus, isPlanks, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
 import { moveGhost, confirmGhost, cancelGhost, upgradeIndustry, plantForest, digShaft, buildingInfo, buildBridge, fields, repairHole } from './buildings.js';
 import { borrow, repay, monthlyInterest, running, truckMonthCost, roadMonthCost } from './economy.js';
 import { cycleSpeed } from './gameLoop.js';
@@ -14,7 +14,7 @@ const btn = (text, fn, cls) => { const b = h('button', text, cls); b.addEventLis
 const IDLE_TEXT = 'Táhni prstem pro posun, dva prsty pro přiblížení.';
 // Nástroje (klíč = state.mode) a nabídky dolní lišty. Položka 'menu:xxx' přepne na jinou nabídku.
 const TOOLS = {
-  road: ['🛣️', 'Silnice'], rail: ['🚆', 'Koleje'], railDepot: ['🏭', 'Žel. depo'], railStop: ['🚉', 'Nákl. nádraží'], railPax: ['🚉', 'Osob. nádraží'], bridge: ['🌉', 'Most'], tunnel: ['⛰️', 'Tunel'], railTunnel: ['⛰️', 'Žel. tunel'], depot: ['🏠', 'Depo'], bulldoze: ['🚜', 'Buldozer'],
+  road: ['🛣️', 'Silnice'], rail: ['🚆', 'Koleje'], railDepot: ['🏭', 'Žel. depo'], railStation: ['🚉', 'Nádraží'], bridge: ['🌉', 'Most'], tunnel: ['⛰️', 'Tunel'], railTunnel: ['⛰️', 'Žel. tunel'], depot: ['🏠', 'Depo'], bulldoze: ['🚜', 'Buldozer'],
   raise: ['⬆️', 'Zvednout'], lower: ['⬇️', 'Snížit'], level: ['▬', 'Srovnat'],
   stop: ['🚚', 'Nákl. průjezdná'], station: ['🚚', 'Nákl. u cesty'], paxStop: ['🚌', 'Osob. průjezdná'], paxStation: ['🚌', 'Osob. u cesty'],
 };
@@ -22,7 +22,7 @@ const MENUS = {
   main: [['menu:roads', '🛣️', 'Silnice'], ['menu:rails', '🚆', 'Železnice'], ['menu:land', '⛰️', 'Krajina'], 'bulldoze'],
   land: ['raise', 'lower', 'level', ['menu:main', '◀', 'Zpět']],
   roads: ['road', 'bridge', 'tunnel', 'stop', 'station', 'paxStop', 'paxStation', 'depot', ['menu:main', '◀', 'Zpět']],
-  rails: ['rail', 'railTunnel', 'railStop', 'railPax', 'railDepot', ['menu:main', '◀', 'Zpět']],
+  rails: ['rail', 'railTunnel', 'railStation', 'railDepot', ['menu:main', '◀', 'Zpět']],
 };
 const menuHelp = () => ({
   main: IDLE_TEXT, roads: 'Silnice, mosty, tunely, zastávky (všechny 1×1: průjezdná na silnici, nebo vedle cesty) a depo (1×1). Klepnutím na zapnutý nástroj ho zase vypneš.',
@@ -35,8 +35,7 @@ const modeHelp = () => ({
   paxStation: 'Klepni na <b>volnou trávu vedle silnice</b> (1×1) ve městě. Cestující chodí z domů do 3 polí (modrá plocha v náhledu). Auto do ní zajede z cesty a otočí se. Náhled pak šipkami doladíš.',
   paxStop: 'Klepni na <b>rovnou silnici</b> ve městě. Cestující chodí z domů do 3 polí (modrá plocha v náhledu). Náhled pak šipkami doladíš.',
   railDepot: 'Klepni na <b>trávu</b> (1×1) vedle koleje, kde má stát železniční depo. Napoj ho kolejí. Náhled pak šipkami doladíš.',
-  railStop: 'Táhni jedním prstem <b>po rovné koleji</b>: tolik polí, jak dlouhé má být nádraží (' + COST.railStop + ' Kč za pole, aspoň 2). Vlak se vejde celý: <b>lokomotiva + vagóny = délka nádraží</b>. Nákladní nejdál 3 pole od lesní těžby nebo pily nebo u domů.',
-  railPax: 'Táhni jedním prstem <b>po rovné koleji</b> ve městě: tolik polí, jak dlouhé má být nádraží (' + COST.railPax + ' Kč za pole, aspoň 2). Cestující chodí z domů do 3 polí od kteréhokoli jeho pole. Vlak se vejde celý: lokomotiva + vagóny = délka nádraží.',
+  railStation: 'Táhni jedním prstem <b>po rovné koleji</b>: tolik polí, jak dlouhé má být nádraží (' + COST.railStation + ' Kč za pole, aspoň 2). Je <b>společné</b> pro zboží, cestující i poštu: co se naloží, určují vagóny vlaku a to, co je nádraží blízko (les, pila, důl, elektrárna do 3 polí; domy do 3 polí). Vlak se vejde celý: lokomotiva + vagóny = délka nádraží.',
   depot: 'Klepni na <b>trávu</b> (1×1) vedle silnice, kde má stát depo. Náhled pak šipkami doladíš.',
   road: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> silnice (' + COST.road + ' Kč za pole), postaví se po puštění prstu. Mapu posouváš <b>dvěma prsty</b>.',
   rail: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> kolejí (' + COST.rail + ' Kč za pole, les +' + DEMOLISH_COST.forest + ' Kč). Přes <b>rovnou silnici</b> vznikne přejezd (táhni kolmo na silnici). Zatím po nich nic nejezdí, přijdou depo a vlak.',
@@ -95,32 +94,41 @@ export function openPanel(kind, o) {
 export function openInfo(o) { openPanel('info', o); say(''); }
 // Okno „Nový vlak“ v železničním depu (jako v OpenTTD): seznam lokomotiv, seznam vagónů a počet; Postavit vlak koupí vše najednou.
 // Seznamy se čtou z tabulek LOCOS a WAGONS, takže nová lokomotiva nebo vagón (třeba s další továrnou) je jen nový řádek v config.js.
-const compose = { loco: 1, wagon: 'wood', n: 3 };
+const compose = { loco: 1, wagons: ['wood', 'wood', 'wood'] };
 const kmhOf = speed => Math.round(speed / TRUCK_SPEED * TRUCK_KMH);
+// Proužek vagónů: lokomotiva a za ní vagóny; klepnutím na vagón ho odebereš (onTap(index)).
+function consistStrip(ids, onTap) {
+  const strip = h('div', '', 'full strip');
+  strip.appendChild(h('span', '🚂', 'car'));
+  ids.forEach((id, i) => { const w = WAGONS.find(q => q.id === id) || WAGONS[0]; const c = btn(w.icon, () => onTap(i), 'car'); c.title = w.name + ' – klepnutím odebereš'; strip.appendChild(c); });
+  if (!ids.length) strip.appendChild(h('small', ' zatím žádný vagón – přidej níže'));
+  return strip;
+}
 function trainShop(depot) {
   const year = currentYear(), run = running();
   if (!LOCOS.some(l => l.id === compose.loco && year >= l.year)) compose.loco = (LOCOS.find(l => year >= l.year) || LOCOS[0]).id;
-  const loco = LOCOS.find(l => l.id === compose.loco), wag = WAGONS.find(w => w.id === compose.wagon) || WAGONS[0];
-  compose.wagon = wag.id; compose.n = Math.max(1, Math.min(loco.power, compose.n));
+  const loco = LOCOS.find(l => l.id === compose.loco);
+  compose.wagons = compose.wagons.slice(0, loco.power);
   const box = h('div', '', 'full tshop'), redo = () => { refreshHud(); showInfo(); };
-  box.appendChild(h('div', '<b>Nový vlak</b> <small>(lokomotiva + vagóny jednoho druhu)</small>', 'full'));
+  box.appendChild(h('div', '<b>Nový vlak</b> <small>(vyber lokomotivu, pak přidávej vagóny; klepnutím na vagón ho odebereš)</small>', 'full'));
   LOCOS.forEach(l => {
     const b = btn('', () => { compose.loco = l.id; showInfo(); }, l.id === compose.loco ? 'on' : '');
-    b.innerHTML = '🚂 <b>' + l.name + '</b> · ' + (year < l.year ? 'od roku ' + l.year : kmhOf(l.speed) + ' km/h · až ' + l.power + ' vag.') ;
+    b.innerHTML = '🚂 <b>' + l.name + '</b> · ' + (year < l.year ? 'od roku ' + l.year : kmhOf(l.speed) + ' km/h · až ' + l.power + ' vag.');
     b.disabled = year < l.year; box.appendChild(b);
   });
+  box.appendChild(consistStrip(compose.wagons, i => { compose.wagons.splice(i, 1); showInfo(); }));
+  const addRow = h('div', '', 'orow');
   WAGONS.forEach(w => {
-    const b = btn('', () => { compose.wagon = w.id; showInfo(); }, w.id === compose.wagon ? 'on' : '');
-    b.innerHTML = w.icon + ' <b>' + w.name + '</b> · ' + w.cap + (w.cargo === 'pax' ? ' míst' : ' ks'); box.appendChild(b);
+    const b = btn('', () => { if (compose.wagons.length < loco.power) compose.wagons.push(w.id); showInfo(); });
+    b.innerHTML = '➕ ' + w.icon + ' <b>' + w.name.replace(/^Vagón na |^Osobní vagón$|^Poštovní vagón$/, m => m === 'Osobní vagón' ? 'Osobní' : m === 'Poštovní vagón' ? 'Pošta' : '') + '</b>';
+    b.disabled = compose.wagons.length >= loco.power; b.title = w.name + ' · ' + w.cap; addRow.appendChild(b);
   });
-  const row = h('div', '', 'orow');
-  row.appendChild(h('span', 'Vagónů: <b>' + compose.n + '</b> z ' + loco.power + ' <small>· provoz ' + Math.round(run.truck * (TRAIN_RUN.base * loco.run + TRAIN_RUN.perWagon * compose.n)) + ' Kč/měs.</small>'));
-  const minus = btn('➖', () => { compose.n--; showInfo(); }), plus = btn('➕', () => { compose.n++; showInfo(); });
-  minus.disabled = compose.n <= 1; plus.disabled = compose.n >= loco.power; row.appendChild(minus); row.appendChild(plus); box.appendChild(row);
-  const total = loco.cost + compose.n * wag.cost;
-  box.appendChild(h('div', '<small>Cena: lokomotiva ' + loco.cost + ' + vagóny ' + compose.n * wag.cost + ' = <b>' + total + ' Kč</b></small>', 'full'));
-  const go = btn('Postavit vlak · kapacita ' + compose.n * wag.cap, () => { say(buyTrain(depot, loco.id, wag.id, compose.n)); redo(); }, 'ok');
-  go.classList.add('wide'); go.disabled = state.money < total; box.appendChild(go);
+  box.appendChild(addRow);
+  const n = compose.wagons.length, cost = compose.wagons.reduce((a, id) => a + WAGONS.find(w => w.id === id).cost, 0), total = loco.cost + cost;
+  const cap = compose.wagons.reduce((a, id) => a + WAGONS.find(w => w.id === id).cap, 0);
+  box.appendChild(h('div', '<small>Vagónů ' + n + '/' + loco.power + ' · kapacita ' + cap + ' · provoz ' + Math.round(run.truck * (TRAIN_RUN.base * loco.run + TRAIN_RUN.perWagon * n)) + ' Kč/měs. · cena: lokomotiva ' + loco.cost + ' + vagóny ' + cost + ' = <b>' + total + ' Kč</b></small>', 'full'));
+  const go = btn('Postavit vlak', () => { say(buyTrain(depot, loco.id, compose.wagons)); redo(); }, 'ok');
+  go.classList.add('wide'); go.disabled = state.money < total || !n; box.appendChild(go);
   return box;
 }
 
@@ -271,7 +279,7 @@ function condBar(c) {
 function truckDetails(k) {
   const r = running(), age = truckAge(k), old = isOld(k);
   return [
-    (isTrain(k) ? '🚂 <b>' + truckKmh(k) + ' km/h</b> · ' + locoOf(k).name + ' · vagónů ' + (k.wag || 0) + '/' + maxWagons(k) + ' · ' + (k.cargo === 'pax' ? 'cestujících ' : k.cargo === 'mail' ? 'pošty ' : k.cargo === 'planks' ? 'prken ' : 'dřeva ') + (k.load || 0) + '/' + capOf(k) : isBus(k) ? '🚌 <b>' + truckKmh(k) + ' km/h</b> · cestujících ' + (k.load || 0) + '/' + BUS_CAP : (isMail(k) ? '✉️' : isPlanks(k) ? '🚛' : '🚚') + ' <b>' + truckKmh(k) + ' km/h</b> · náklad ' + (isMail(k) ? 'pošty ' : isPlanks(k) ? 'prken ' : '') + (k.load || 0) + '/' + TRUCK_CAP) + ' · stav ' + condBar(k.cond ?? 100),
+    (isTrain(k) ? '🚂 <b>' + truckKmh(k) + ' km/h</b> · ' + locoOf(k).name + ' · vagónů ' + wagCount(k) + '/' + maxWagons(k) + ' · naloženo ' + trainLoad(k) + '/' + capOf(k): isBus(k) ? '🚌 <b>' + truckKmh(k) + ' km/h</b> · cestujících ' + (k.load || 0) + '/' + BUS_CAP : (isMail(k) ? '✉️' : isPlanks(k) ? '🚛' : '🚚') + ' <b>' + truckKmh(k) + ' km/h</b> · náklad ' + (isMail(k) ? 'pošty ' : isPlanks(k) ? 'prken ' : '') + (k.load || 0) + '/' + TRUCK_CAP) + ' · stav ' + condBar(k.cond ?? 100),
     (old ? '⚠️ <b class="neg">' : '') + 'Stáří ' + years(age) + ' z ' + TRUCK_LIFE + (old ? ' – dosloužilé</b>' : '') + ' · poruch ' + (k.breaks || 0) +
       ' · <small>servis sám pod ' + SERVICE_AT + ' % (' + COST.service + ' Kč)</small>',
     'Ujeto ' + (k.odo || 0) + ' polí · provoz ' + r.truck + ' Kč/měs.' + (r.perTile ? ' + ' + r.perTile + ' Kč/pole' : '') + ' (tento měsíc ' + truckMonthCost(k) + ' Kč)',
@@ -289,20 +297,20 @@ function showTruck(k) {
     row.appendChild(h('span', label + ': <b>' + (st ? st.name : 'žádná zastávka') + '</b>' + (t ? ' (' + t.name + ')' : '')));
     row.appendChild(btn('◀', () => { cycleOrder(k, field, -1); showTruck(k); }));
     row.appendChild(btn('▶', () => { cycleOrder(k, field, 1); showTruck(k); }));
-    if (isPax(k) || field === 'from') {   // příkaz „plný náklad“ jako v TTD: vozidlo na zastávce čeká, dokud se nenaplní (nejezdí poloprázdné)
+    if (isPax(k) || isTrain(k) || field === 'from') {   // příkaz „plný náklad“ jako v TTD: vozidlo na zastávce čeká, dokud se nenaplní (nejezdí poloprázdné)
       const key = field === 'from' ? 'waitFrom' : 'waitTo';
       row.appendChild(btn(k[key] ? '⏳ plný náklad: ANO' : '⏳ plný náklad: NE', () => { k[key] = !k[key]; showTruck(k); }, k[key] ? 'on' : ''));
     }
     tp.appendChild(row);
   });
   if (isTrain(k)) {   // vlak: vagóny se přidávají a odebírají jen v depu
-    const row = h('div', '', 'orow');
-    row.appendChild(h('span', 'Vagóny: <b>' + (k.wag || 0) + '/' + maxWagons(k) + '</b> · kapacita ' + capOf(k)));
-    const add = btn('➕ Přidat (' + wagonPrice(k) + ')', () => { say(addWagon(k)); refreshHud(); showTruck(k); });
-    add.disabled = k.out || (k.wag || 0) >= maxWagons(k); row.appendChild(add);
-    const rem = btn('➖ Odebrat', () => { say(removeWagon(k)); refreshHud(); showTruck(k); }); rem.disabled = k.out || !k.wag; row.appendChild(rem);
-    tp.appendChild(row);
-    if (k.out) tp.appendChild(h('div', '<small>Vagóny jdou přidat nebo odebrat jen ve vlaku stojícím v depu.</small>', 'full'));
+    const ws = (k.wagons || []).map(w => (WAGONS.find(q => q.cargo === w.cargo) || WAGONS[0]).id);
+    tp.appendChild(h('div', '<b>Vagóny ' + wagCount(k) + '/' + maxWagons(k) + '</b> · kapacita ' + capOf(k) + (maxWagons(k) < locoOf(k).power ? ' <small>(nástupiště na trase vejde jen ' + maxWagons(k) + ')</small>' : ''), 'full'));
+    tp.appendChild(consistStrip(ws, i => { say(removeWagon(k, i)); refreshHud(); showTruck(k); }));
+    const addRow = h('div', '', 'orow');
+    WAGONS.forEach(w => { const b = btn('➕ ' + w.icon, () => { say(addWagon(k, w.id)); refreshHud(); showTruck(k); }); b.title = w.name; b.disabled = k.out || wagCount(k) >= Math.min(maxWagons(k), locoOf(k).power); addRow.appendChild(b); });
+    tp.appendChild(addRow);
+    if (k.out) tp.appendChild(h('div', '<small>Vagóny jdou přidat nebo odebrat jen ve vlaku stojícím v depu. ' + (trainStatus(k) || '') + '</small>', 'full'));
   }
   if (isPax(k)) {   // autobus nebo osobní vlak: kontrola trasy a jízdné
     const bad = busRouteProblem(k), a = stationById(k.from), b = stationById(k.to);

@@ -113,7 +113,7 @@ Seřazeno od nejdůležitějších.
 ---
 
 - **Nádraží s volitelnou délkou** (hotovo): táhne se po rovné koleji (aspoň 2 pole, 200 Kč za pole), počet vagónů vlaku omezí kratší nádraží na trase (délka − 1), vlak dojede až na konec nástupiště; uložení VERSION 20. Zbývá: větší nádraží s více kolejemi.
-- **Nákup vlaku jako v OpenTTD** (hotovo): okno Nový vlak v železničním depu se seznamem lokomotiv (3, s roky uvedení 1900/1905/1915, rychlost, tažná síla, cena) a druhů vagónů (dřevo, prkna, osobní); počet vagónů omezí tažná síla a nádraží; tabulky `LOCOS`/`WAGONS` v config.js se rozšíří s dalšími továrnami; uložení VERSION 22. Zbývá: změna sestavy hotového vlaku v depu, smíšený náklad, další lokomotivy s obdobími.
+- **Nákup vlaku jako v OpenTTD** (hotovo): okno Nový vlak v železničním depu se seznamem lokomotiv (3, s roky uvedení 1900/1905/1915, rychlost, tažná síla, cena) a druhů vagónů (dřevo, prkna, osobní); počet vagónů omezí tažná síla a nádraží; tabulky `LOCOS`/`WAGONS` v config.js se rozšíří s dalšími továrnami; uložení VERSION 22. Sestava a smíšený náklad viz níže (hotovo). Zbývá: další lokomotivy s obdobími.
 - **Zastávky u cesty a depa 1×1** (hotovo): všechna depa a zastávky aut mají 1×1, zastávka vedle cesty (auto zajede a otočí se) i průjezdná; uložení VERSION 21 (starší uložené hry se nenačtou, depa měla 2×2).
 
 ## 3. Plány (zatím neimplementovat bez schválení)
@@ -130,7 +130,7 @@ Skripty: Playwright na rovné mapě, vozidlo jede 360 dní mezi dvěma zastávka
 - Dlouhý běh: 5 herních let bez vozidel na mapě 128 s 8 městy trvá ~40 ms (bez chyb), města vyrostla z 1433 na ~2300 obyvatel.
 - **Návrh k rozhodnutí (neprovedeno):** cestující/pošta mají výrazně lepší výnos než zboží; zvaž buď snížit sazby (paxBase 6 → 4, mailBase 9 → 6), nebo zvýšit sazby zboží. Nejdřív by to chtělo zkušenost z reálné hry.
 
-- **Další přání (návrh k rozhodnutí):** sestava vlaku v depu jako v TTD (výběr vagónů klepnutím do sestavy, smíšené druhy nákladu v jednom vlaku); potřebuje náklad po vagónech místo jednoho druhu na vlak.
+- **Sestava vlaku jako v TTD a smíšený náklad** (hotovo, VERSION 26): každý vagón má svůj náklad, vlak skládáš klepáním na druhy vagónů a odebíráš klepnutím na vagón v proužku; jediný druh nádraží „Nádraží“ (zboží, cestující i pošta podle okolí); příkaz ⏳ plný náklad u obou nádraží trasy. Zbývá: víc než dvě zastávky v trase, rozdělení vagónů (odpojení uprostřed).
 
 ### Schválené pořadí dalších kroků (každý jako samostatný pull request)
 1. ~~Menší auto v pravém pruhu, širší silnice, víc detailů na autě~~ (hotovo).
