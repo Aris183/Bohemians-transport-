@@ -84,11 +84,10 @@ export function depotBlocked(k) {
   const g = k.path[0];
   return state.trucks.some(t => t !== k && t.out && isTrain(t) && trainPoints(t).some(p => state.bld[Math.round(p.y)][Math.round(p.x)] !== B.RDEPOT && Math.hypot(p.x - g.x, p.y - g.y) < 1.3));   // vlaky, které ještě stojí v depu, nepočítají
 }
-// Barva světla semaforu: červená, když je kterýkoli sousední úsek obsazený.
+// Barva světla semaforu: červená, když před ním některý vlak čeká (úsek za ním je obsazený) nebo na něm právě stojí; jinak zelená.
+// (Dřív svítila červená, kdykoli byl vlak kdekoli v sousedním úseku – a ten je u dlouhé trati skoro vždy obsazený, takže zelená nikdy nesvítila.)
 export function signalRed(s) {
-  const bm = blockMap(), ids = new Set();
-  for (const d of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const key = (s.x + d[0]) + ',' + (s.y + d[1]); if (bm.has(key)) ids.add(bm.get(key)); }
-  return state.trucks.some(t => t.out && isTrain(t) && trainPoints(t).some(p => { const key = tileKey(p); return ids.has(bm.get(key)) || key === s.x + ',' + s.y; }));
+  return state.trucks.some(t => t.out && isTrain(t) && ((t.sigWait > 0 && t.path && t.path.length && t.path[0].x === s.x && t.path[0].y === s.y) || trainPoints(t).some(p => Math.round(p.x) === s.x && Math.round(p.y) === s.y && Math.hypot(p.x - s.x, p.y - s.y) < 0.35)));
 }
 
 // ---- stavba semaforu ----
