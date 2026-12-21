@@ -6,7 +6,7 @@ import { state } from './state.js';
 import { cam } from './camera.js';
 import { hash } from './generation.js';
 import { canPlace } from './buildings.js';
-import { bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, maxHeight, inTunnel, stationAtTile, stW, stH } from './world.js';
+import { bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, foundLevel, maxHeight, inTunnel, stationAtTile, stW, stH } from './world.js';
 import { settings } from './settings.js';
 
 const HW = TW / 2, HH = TH / 2;
@@ -14,6 +14,13 @@ const P = (x, y) => [(x - y) * HW, (x + y) * HH];   // bod mapy (v polích) -> b
 // Kopce: GZ = výška terénu v pixelech v bodě mapy, PZ = bod na povrchu terénu, tileQuad = čtyři rohy pole na jejich výškách.
 const GZ = (fx, fy) => groundAt(fx, fy) * HSTEP;
 const PZ = (fx, fy) => { const p = P(fx, fy); return [p[0], p[1] - GZ(fx, fy)]; };
+// Opěrné zdi základu na viditelných hranách (východ a jih): od hrany plošiny dolů k terénu souseda.
+function foundWalls(x, y, q4, c) {
+  const e = inM(x + 1, y) ? tileCorners(x + 1, y) : [0, 0, 0, 0], s = inM(x, y + 1) ? tileCorners(x, y + 1) : [0, 0, 0, 0];
+  const wall = (a, b, da, db, col) => { if (da <= 0 && db <= 0) return; poly([q4[a], q4[b], [q4[b][0], q4[b][1] + Math.max(0, db) * HSTEP], [q4[a][0], q4[a][1] + Math.max(0, da) * HSTEP]], col); };
+  wall(1, 2, c[1] - e[0], c[2] - e[3], '#7f7a6c');   // východní stěna (vpravo dole)
+  wall(3, 2, c[3] - s[0], c[2] - s[1], '#a09a88');   // jižní stěna (vlevo dole)
+}
 function tileQuad(x, y) {
   const c = tileCorners(x, y), sx = (x - y) * HW, sy = (x + y) * HH;
   return [[sx, sy - c[0] * HSTEP], [sx + HW, sy + HH - c[1] * HSTEP], [sx, sy + TH - c[2] * HSTEP], [sx - HW, sy + HH - c[3] * HSTEP]];
@@ -139,6 +146,7 @@ function groundTile(x, y, sx, sy, lod, baked) {
   // svah: plocha natočená doleva nahoru (ke světlu) je světlejší, opačná tmavší
   const gx = (c[1] + c[2] - c[0] - c[3]) / 2, gy = (c[2] + c[3] - c[0] - c[1]) / 2;
   poly(q4, gx || gy ? shade(col, 1 + 0.17 * gx - 0.12 * gy) : col);
+  if (foundLevel(x, y) >= 0) foundWalls(x, y, q4, c);   // základ: opěrná zeď, kde plošina přečnívá nad okolním terénem
   // okraj mapy: boční stěna dolů k hladině 0
   if (x === N - 1 && (c[1] || c[2])) poly([q4[1], q4[2], [sx, sy + TH + 3], [sx + HW, sy + HH + 3]], '#6b5a3f');
   if (y === N - 1 && (c[3] || c[2])) poly([q4[3], q4[2], [sx, sy + TH + 3], [sx - HW, sy + HH + 3]], '#866f4e');

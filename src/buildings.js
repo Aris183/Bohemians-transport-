@@ -2,7 +2,7 @@
 // BUILDING_TYPES je připravená na budoucí výrobní řetězce: inputs = co budova spotřebuje, outputs = co vyrobí.
 import { B, T, COST, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, STATION_TYPES, HOLE_CHANCE, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode } from './config.js';
 import { state } from './state.js';
-import { tileCorners, stationAtTile, stW, stH, inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, isFlat, slopeAxis, roadSlopeOk } from './world.js';
+import { tileCorners, stationAtTile, stW, stH, inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, isFlat, slopeAxis, roadSlopeOk, rawCorners, canFound, foundCost, foundLevel } from './world.js';
 import { forestNear, hasLoadStop } from './production.js';
 import { townOfHouse, houseType, housePop } from './towns.js';
 import { growthLines } from './growth.js';
@@ -29,30 +29,40 @@ export function spend(amount, x, y, quiet) {
 // Silnice na volnou trávu nebo na les (strom se pokácí za příplatek DEMOLISH_COST.forest); na svahu jen ve směru svahu
 // (axis = směr čáry; u jednoho pole stačí rovný svah).
 const slopeFits = (x, y, axis) => axis ? roadSlopeOk(x, y, axis) : slopeAxis(x, y) !== 'bad';
+// Základ (plošina ve výšce nejvyššího rohu): kde svah nesedí, stavba se postaví na srovnané plošině za příplatek COST.foundation za zvednutý roh.
+const topOf = (x, y) => Math.max(...rawCorners(x, y));
+const needFound = (x, y, axis) => !slopeFits(x, y, axis);
+const fCost = (x, y, axis) => needFound(x, y, axis) ? foundCost(x, y, topOf(x, y), COST.foundation) : 0;
+const clearStale = (x, y) => { if (state.fnd[y][x] && foundLevel(x, y) < 0) state.fnd[y][x] = 0; };   // zbytek základu po zbourané stavbě
+const setFound = (x, y) => { state.fnd[y][x] = topOf(x, y) + 1; };
 // Směr čáry v mřížce grid (silnice nebo koleje) na poli (x, y) podle sousedů: 'x', 'y', 'both' (křižovatka) nebo 'none'.
 const gridAxis = (grid, x, y) => {
   const h = (inMap(x - 1, y) && grid[y][x - 1]) || (inMap(x + 1, y) && grid[y][x + 1]), v = (inMap(x, y - 1) && grid[y - 1][x]) || (inMap(x, y + 1) && grid[y + 1][x]);
   return h && v ? 'both' : h ? 'x' : v ? 'y' : 'none';
 };
 // Přejezd: čára axis smí protnout rovný úsek druhé čáry (silnice × koleje) kolmo, jen na rovině a na trávě.
-const crossOk = (other, x, y, axis) => !!axis && isFlat(x, y) && state.map[y][x] === T.GRASS && !state.bridge[y][x] && !state.tunnel[y][x] && ({ x: 'y', y: 'x' }[axis] === gridAxis(other, x, y) || gridAxis(other, x, y) === 'none');
-const roadOk = (x, y, axis) => inMap(x, y) && (state.map[y][x] === T.GRASS || state.map[y][x] === T.FOREST) && !state.bld[y][x] && !state.road[y][x] && !state.tunnel[y][x] && slopeFits(x, y, axis)
+const crossOk = (other, x, y, axis) => !!axis && (isFlat(x, y) || canFound(x, y)) && state.map[y][x] === T.GRASS && !state.bridge[y][x] && !state.tunnel[y][x] && ({ x: 'y', y: 'x' }[axis] === gridAxis(other, x, y) || gridAxis(other, x, y) === 'none');
+const roadOk = (x, y, axis) => inMap(x, y) && (state.map[y][x] === T.GRASS || state.map[y][x] === T.FOREST) && !state.bld[y][x] && !state.road[y][x] && !state.tunnel[y][x] && (slopeFits(x, y, axis) || canFound(x, y))
   && (!state.rail[y][x] || crossOk(state.rail, x, y, axis));
-const railOk = (x, y, axis) => inMap(x, y) && (state.map[y][x] === T.GRASS || state.map[y][x] === T.FOREST) && !state.bld[y][x] && !state.rail[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && slopeFits(x, y, axis)
+const railOk = (x, y, axis) => inMap(x, y) && (state.map[y][x] === T.GRASS || state.map[y][x] === T.FOREST) && !state.bld[y][x] && !state.rail[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && (slopeFits(x, y, axis) || canFound(x, y))
   && (!state.road[y][x] || crossOk(state.road, x, y, axis));
-const roadCost = (x, y) => COST.road + (state.map[y][x] === T.FOREST ? DEMOLISH_COST.forest : 0);
-const railCost = (x, y) => COST.rail + (state.map[y][x] === T.FOREST ? DEMOLISH_COST.forest : 0);
+const roadCost = (x, y, axis) => COST.road + fCost(x, y, axis) + (state.map[y][x] === T.FOREST ? DEMOLISH_COST.forest : 0);
+const railCost = (x, y, axis) => COST.rail + fCost(x, y, axis) + (state.map[y][x] === T.FOREST ? DEMOLISH_COST.forest : 0);
 const lineAxis = tiles => tiles.length > 1 ? (tiles[1].x !== tiles[0].x ? 'x' : 'y') : null;
 export function placeRoad(x, y, quiet, axis) {
-  if (!roadOk(x, y, axis) || state.money < roadCost(x, y)) return false;
-  const c = roadCost(x, y);
+  if (!roadOk(x, y, axis)) return false;
+  clearStale(x, y); const c = roadCost(x, y, axis), nf = needFound(x, y, axis);
+  if (state.money < c) return false;
+  if (nf) setFound(x, y);
   if (state.map[y][x] === T.FOREST) { state.map[y][x] = T.GRASS; state.stock[y][x] = 0; }   // pokácený les už nenaroste
   state.road[y][x] = 1; spend(c, x, y, quiet);
   return true;
 }
 export function placeRail(x, y, quiet, axis) {
-  if (!railOk(x, y, axis) || state.money < railCost(x, y)) return false;
-  const c = railCost(x, y);
+  if (!railOk(x, y, axis)) return false;
+  clearStale(x, y); const c = railCost(x, y, axis), nf = needFound(x, y, axis);
+  if (state.money < c) return false;
+  if (nf) setFound(x, y);
   if (state.map[y][x] === T.FOREST) { state.map[y][x] = T.GRASS; state.stock[y][x] = 0; }
   state.rail[y][x] = 1; state.hole[y][x] = 0; spend(c, x, y, quiet);   // výmol pod kolejí zmizí
   return true;
@@ -153,8 +163,8 @@ export function planStation(tiles, mode) {
   const fail = msg => ({ ok: false, msg, cost: 0, tiles: mark(false) });
   if (n < 2) return fail('Nádraží <b>táhni po rovné koleji</b> (aspoň 2 pole). Čím delší, tím víc vagónů se na něj vejde.');
   const axis = lineAxis(tiles);
-  if (!tiles.every(t => inMap(t.x, t.y) && state.rail[t.y][t.x] && !state.road[t.y][t.x] && !state.bld[t.y][t.x] && !state.bridge[t.y][t.x] && !state.tunnel[t.y][t.x] && isFlat(t.x, t.y)))
-    return fail('Nádraží se staví jen na <b>koleji</b> na <b>rovině</b>, bez přejezdu, budovy a mostu.');
+  if (!tiles.every(t => inMap(t.x, t.y) && state.rail[t.y][t.x] && !state.road[t.y][t.x] && !state.bld[t.y][t.x] && !state.bridge[t.y][t.x] && !state.tunnel[t.y][t.x] && (isFlat(t.x, t.y) || canFound(t.x, t.y))))
+    return fail('Nádraží se staví jen na <b>koleji</b> (na svahu na základu), bez přejezdu, budovy a mostu.');
   if (!tiles.every(t => gridAxis(state.rail, t.x, t.y) === axis)) return fail('Nádraží musí stát na <b>rovné koleji</b>, ne na křižovatce ani v zatáčce.');
   const o = tiles.reduce((a, b) => (b.x < a.x || b.y < a.y ? b : a)), w = axis === 'x' ? n : 1, h = axis === 'y' ? n : 1;
   let kind = 'pax';
@@ -164,14 +174,15 @@ export function planStation(tiles, mode) {
       return fail('Nákladní nádraží musí stát nejdál <b>3 dlaždice</b> (u vylepšeného podniku až 5) od lesní těžby, uhelného dolu, pily, elektrárny nebo domů města.');
     kind = nearSrc ? 'load' : 'unload';
   }
-  const cost = n * COST[mode];
+  const L = Math.max(...tiles.map(t => topOf(t.x, t.y))), fc = tiles.reduce((s, t) => s + (foundLevel(t.x, t.y) === L ? 0 : foundCost(t.x, t.y, L, COST.foundation)), 0);   // celé nástupiště na jedné plošině
+  const cost = n * COST[mode] + fc;
   if (cost > state.money) return { ok: false, msg: 'Nádraží stojí <b>' + cost + ' Kč</b>, nemáš dost peněz.', cost, tiles: mark(false) };
-  return { ok: true, msg: '', cost, tiles: mark(true), kind, axis, len: n, o, w, h };
+  return { ok: true, msg: '', cost, tiles: mark(true), kind, axis, len: n, o, w, h, L };
 }
 function buildStation(tiles, mode) {
   const p = planStation(tiles, mode); if (!p.ok) return p.msg;
   const id = state.nextStationId++;
-  tiles.forEach(t => { state.bld[t.y][t.x] = B.RSTOP; state.org[t.y][t.x] = { x: p.o.x, y: p.o.y }; });
+  tiles.forEach(t => { state.fnd[t.y][t.x] = p.L + 1; state.bld[t.y][t.x] = B.RSTOP; state.org[t.y][t.x] = { x: p.o.x, y: p.o.y }; });
   state.stations.push({ id, x: p.o.x, y: p.o.y, kind: p.kind, size: 1, len: p.len, axis: p.axis, rail: true, name: 'Nádraží ' + id });
   spend(p.cost, p.o.x, p.o.y); state.trucks.forEach(k => { if (k.out) k.path = []; });
   return 'Postaveno <b>Nádraží ' + id + '</b> (' + KIND_NAMES[p.kind] + ', ' + fields(p.len) + ', vejde se lokomotiva a ' + (p.len - 1) + ' vagónů za ' + p.cost + ' Kč)' + (p.kind === 'pax' ? paxNote(p.o.x, p.o.y, p.w, p.h) : '') + '.';
@@ -199,24 +210,25 @@ export function canPlace(mode, x, y) {
   let axis;
   if (st && st.size === 1 && !st.bay) {   // průjezdná zastávka
     if (!inMap(x, y) || !state.road[y][x] || state.bld[y][x]) return { ok: false, msg: 'Průjezdná zastávka se staví na <b>silnici</b> (1 pole).' };
-    if (!isFlat(x, y)) return { ok: false, msg: 'Průjezdná zastávka musí stát na <b>rovině</b>, ne na svahu.' };
+    if (!isFlat(x, y) && !canFound(x, y)) return { ok: false, msg: 'Průjezdná zastávka stojí na rovině, nebo na základu (rozdíl výšek nejvýš 2).' };
     axis = straightAxis(x, y);
     if (!axis) return { ok: false, msg: 'Průjezdná zastávka musí stát na <b>rovné silnici</b>, ne na křižovatce ani v zatáčce.' };
-  } else if (!freeArea(x, y, 1)) return { ok: false, msg: 'Tady to nejde: budova potřebuje volné pole <b>trávy na rovině</b>.' };
+  } else if (!freeArea(x, y, 1, true)) return { ok: false, msg: 'Tady to nejde: budova potřebuje volné pole <b>trávy</b> (na svahu se srovná základem, rozdíl výšek nejvýš 2).' };
   else if (st && st.bay && ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => inMap(x + dx, y + dy) && state.road[y + dy][x + dx])) return { ok: false, msg: 'Zastávka u cesty musí stát <b>vedle silnice</b>, ze které do ní auto zajede.' };
-  if (state.money < COST[mode]) return { ok: false, msg: 'Nemáš dost peněz (' + COST[mode] + ' Kč).' };
-  if (!st) return { ok: true, code: mode === 'railDepot' ? B.RDEPOT : B.DEPOT };
-  if (st.pax) return { ok: true, code: st.bay ? B.PAX : B.STOP, kind: 'pax', axis };
+  const found = !isFlat(x, y), fcost = found ? foundCost(x, y, topOf(x, y), COST.foundation) : 0;   // na svahu na základu
+  if (state.money < COST[mode] + fcost) return { ok: false, msg: 'Nemáš dost peněz (' + (COST[mode] + fcost) + ' Kč).' };
+  if (!st) return { ok: true, code: mode === 'railDepot' ? B.RDEPOT : B.DEPOT, found, fcost };
+  if (st.pax) return { ok: true, code: st.bay ? B.PAX : B.STOP, kind: 'pax', axis, found, fcost };
   const nearSrc = isNear(state.inds.lumber, B.LUMBER, x, y, st.size) || isNear(state.inds.coal, B.COAL, x, y, st.size);
   if (!nearSrc && !isNear(state.inds.sawmill, B.SAWMILL, x, y, st.size) && !isNear(state.inds.power, B.POWER, x, y, st.size) && !catchment(x, y, st.size).houses) return { ok: false, msg: 'Nákladní zastávka musí stát nejdál <b>3 dlaždice</b> (u vylepšeného podniku až 5) od lesní těžby nebo uhelného dolu (nakládka), pily nebo elektrárny (vykládka) či domů města (vykládka prken).' };
-  return { ok: true, code: st.bay ? (nearSrc ? B.LOAD : B.UNLOAD) : B.STOP, kind: nearSrc ? 'load' : 'unload', axis };
+  return { ok: true, code: st.bay ? (nearSrc ? B.LOAD : B.UNLOAD) : B.STOP, kind: nearSrc ? 'load' : 'unload', axis, found, fcost };
 }
 
 function ghostMessage() {
   const g = state.ghost, c = canPlace(g.mode, g.x, g.y);
   if (!c.ok) return c.msg;
   const what = c.kind === 'pax' ? STATION_TYPES[g.mode].name.toLowerCase() + ' zastávka' + paxNote(g.x, g.y, g.size) : c.kind ? STATION_TYPES[g.mode].name.toLowerCase() + (STATION_TYPES[g.mode].rail ? '' : ' zastávka') + ' (' + KIND_NAMES[c.kind] + ')' : g.mode === 'railDepot' ? 'železniční depo (napoj ho kolejí)' : 'depo';
-  return 'Náhled: <b>' + what + '</b>. Šipkami posuň místo, pak <b>Potvrdit</b> (' + COST[g.mode] + ' Kč).';
+  return 'Náhled: <b>' + what + '</b>. Šipkami posuň místo, pak <b>Potvrdit</b> (' + (COST[g.mode] + c.fcost) + ' Kč' + (c.found ? ', z toho základ na svahu ' + c.fcost + ' Kč' : '') + ').';
 }
 const clamp = (v, s) => Math.max(0, Math.min(N - s, v));
 export function startGhost(mode, t) { const s = ghostSize(mode); state.ghost = { mode, size: s, x: clamp(t.x, s), y: clamp(t.y, s) }; state.redraw = true; return ghostMessage(); }
@@ -226,7 +238,7 @@ export function cancelGhost() { state.ghost = null; state.mode = null; state.red
 export function confirmGhost() {
   const g = state.ghost, c = canPlace(g.mode, g.x, g.y);
   if (!c.ok) return c.msg;
-  spend(COST[g.mode], g.x, g.y); setBuilding(g.x, g.y, c.code);
+  spend(COST[g.mode] + c.fcost, g.x, g.y); clearStale(g.x, g.y); if (c.found) setFound(g.x, g.y); setBuilding(g.x, g.y, c.code);
   let msg = g.mode === 'railDepot' ? 'Železniční depo postaveno. Napoj ho kolejí.' : 'Depo postaveno.';
   if (g.mode === 'depot' || g.mode === 'railDepot') state.depots.push({ x: g.x, y: g.y, rail: g.mode === 'railDepot' });
   else {
@@ -431,8 +443,8 @@ export function planLine(mode, tiles) {
   let money = state.money, cost = 0, okCount = 0; const single = tiles.length === 1, axis = lineAxis(tiles), seenRuns = new Set();
   const res = tiles.map(t => {
     let good, c;
-    if (mode === 'road') { good = roadOk(t.x, t.y, axis); c = good ? roadCost(t.x, t.y) : COST.road; }
-    else if (mode === 'rail') { good = railOk(t.x, t.y, axis); c = good ? railCost(t.x, t.y) : COST.rail; }
+    if (mode === 'road') { good = roadOk(t.x, t.y, axis); c = good ? roadCost(t.x, t.y, axis) : COST.road; }
+    else if (mode === 'rail') { good = railOk(t.x, t.y, axis); c = good ? railCost(t.x, t.y, axis) : COST.rail; }
     else {
       const i = inspectDemolish(t, !single); good = i.ok; c = i.cost || 0;
       if (i.kind === 'tunnel') { const k = i.run[0].x + ',' + i.run[0].y; if (seenRuns.has(k)) c = 0; else seenRuns.add(k); }   // tunel se boří celý, platí se jednou

@@ -210,7 +210,7 @@ export function refreshPanels() {
   const g = state.ghost;
   el('bar').style.display = g ? 'none' : 'flex';
   el('gp').style.display = g ? 'flex' : 'none';
-  if (g) confirmBtn.textContent = 'Potvrdit (' + COST[g.mode] + ')';
+  if (g) confirmBtn.textContent = 'Potvrdit';
   if (state.truckSel !== shownTruck) {
     shownTruck = state.truckSel;
     if (shownTruck) showTruck(shownTruck); else el('tp').style.display = 'none';

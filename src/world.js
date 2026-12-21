@@ -7,7 +7,17 @@ export const inMap = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
 // ---- výšky terénu ----
 // Každý roh pole má výšku (hladinu). Rohy pole (x, y): 0 = horní (x, y), 1 = pravý (x+1, y), 2 = dolní (x+1, y+1), 3 = levý (x, y+1).
 const hg = (x, y) => (state.hgt[y] && state.hgt[y][x]) || 0;
-export const tileCorners = (x, y) => [hg(x, y), hg(x + 1, y), hg(x + 1, y + 1), hg(x, y + 1)];
+export const rawCorners = (x, y) => [hg(x, y), hg(x + 1, y), hg(x + 1, y + 1), hg(x, y + 1)];   // skutečné výšky rohů terénu
+// Základ (jako v OpenTTD): stavba na svahu stojí na rovné plošině ve výšce nejvyššího rohu. Platí, jen když na poli něco stojí.
+export const foundLevel = (x, y) => { const f = state.fnd && state.fnd[y] && state.fnd[y][x]; return f && (state.road[y][x] || state.rail[y][x] || state.bld[y][x]) && !state.bridge[y][x] && !state.tunnel[y][x] ? f - 1 : -1; };
+export const tileCorners = (x, y) => { const f = state.fnd && state.fnd[y] && state.fnd[y][x] ? foundLevel(x, y) : -1; return f >= 0 ? [f, f, f, f] : rawCorners(x, y); };
+// Dá se pole srovnat základem? (tráva nebo les, bez mostu a tunelu, rozdíl rohů nejvýš 2)
+export function canFound(x, y) {
+  if (!inMap(x, y) || (state.map[y][x] !== T.GRASS && state.map[y][x] !== T.FOREST) || state.bridge[y][x] || state.tunnel[y][x]) return false;
+  const c = rawCorners(x, y); return Math.max(...c) - Math.min(...c) <= 2;
+}
+// Cena základu pole pro plošinu ve výšce level (po rozích, které se zvedají).
+export const foundCost = (x, y, level, unit) => rawCorners(x, y).reduce((s, h) => s + Math.max(0, level - h), 0) * unit;
 export const isFlat = (x, y) => { const c = tileCorners(x, y); return c[0] === c[1] && c[1] === c[2] && c[2] === c[3]; };
 export const tileBase = (x, y) => Math.min(...tileCorners(x, y));   // nejnižší roh pole
 // Svah pole: null = rovina, 'x' = stoupá/klesá ve směru osy x (rovný svah), 'y' = ve směru y, 'bad' = jiný (šikmý) svah.
@@ -52,11 +62,11 @@ export function flattenArea(x, y, s) {
 }
 
 // Je oblast s x s polí s levým horním rohem v (x, y) volná tráva?
-export function freeArea(x, y, s) {
+export function freeArea(x, y, s, found) {
   for (let i = 0; i < s; i++) for (let j = 0; j < s; j++) {
     const a = x + i, b = y + j;
     if (!inMap(a, b) || state.map[b][a] !== T.GRASS || state.bld[b][a] || state.road[b][a] || state.rail[b][a] || state.bridge[b][a] || state.tunnel[b][a]) return false;
-    if (!isFlat(a, b) || tileBase(a, b) !== tileBase(x, y)) return false;   // budova stojí na rovině
+    if ((!isFlat(a, b) && !(found && canFound(a, b))) || (!found && tileBase(a, b) !== tileBase(x, y))) return false;   // budova stojí na rovině (nebo na základu)
   }
   return true;
 }
