@@ -218,6 +218,45 @@ Varianty:
 3. **Lockstep (stejná simulace u obou):** nedoporučeno, vyžaduje deterministickou náhodu.
 Navržený postup: (a) malý „Test spojení“ v menu (předání kódů, ping), aby se dalo ověřit přes skutečný internet a mobilní sítě bez zásahu do hry; (b) spolupráce na jedné firmě; (c) soupeřící firmy společně s AI protihráčem.
 
+### Návrhy na příště (připraveno k rozhodnutí, nic z toho zatím neimplementujeme)
+Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5) AI protivník.** Každý bod bude samostatný pull request po malých krocích; nejdřív se schválí varianta. Z kódu je ověřeno jen to, co je uvedeno jako „dnes“; zbytek jsou odhady.
+
+**1. Srážky a provoz vozidel**
+- *Dnes:* vlaky se nesrážejí (projedou sebou, viz poznámka u vlaků výše); auta jezdí v pravém pruhu a nemají nic, co by je zdržovalo za sebou.
+- *Návrh (varianta A, doporučeno):* **blokové zabezpečení bez nehod.** Trať se dělí na úseky (mezi odbočkami/nádražími); vlak smí do úseku jen když je volný, jinak čeká (semafor). Auta zpomalí a čekají za vozidlem před sebou. Žádné havárie, ale vzniká zácpa a hráč musí stavět dvoukolejky a předjížděcí koleje. *Varianta B:* skutečné srážky (nehoda, vrak, pokuta, zbourá se vozidlo): zábavnější, ale pro začátečníka frustrující; šla by zapnout volbou „nehody“. *Varianta C:* zatím nic.
+- *Kde to zasáhne:* `trucks.js` (`stepTruck`, hledání cesty), nový modul `traffic.js` (obsazení úseků), kreslení semaforů v `renderer.js`, panel vozidla („čeká na volnou trať“), `saves.js` (VERSION).
+- *Kroky:* (1) obsazení polí a čekání aut za sebou; (2) bloky a semafory pro vlaky; (3) nástroje (předjížděcí kolej, semafor); (4) volitelné nehody.
+- *Rizika:* uváznutí (dva vlaky čekají na sebe), výkon při mnoha vozidlech, přepočet vyvážení zisků (čekání sníží výdělky: změřit znovu). Regresní testy (mix1, rb1, coal1, mail1) se změní, je třeba je přepočítat a vysvětlit.
+- *K rozhodnutí:* varianta A/B/C; mají se auta zdržovat i ve městech?
+
+**2. Rozvod elektřiny**
+- *Dnes:* elektrárna spaluje uhlí a sčítá vyrobené MWh (`production.js`, `p.mwh`), proud se nerozvádí; elektrická lokomotiva jezdí po obyčejných kolejích (`config.js`, LOCOS id 6).
+- *Návrh (varianta A, doporučeno):* **elektrifikace tratí.** Hráč natáhne troleje po kolejích (nástroj v Železnici, cena za pole); elektrická lokomotiva jezdí jen po elektrifikovaných kolejích; trakční napájení = elektrárna musí být „napojená“ (stačí vedení z trolejí k elektrárně). Spotřeba proudu zvyšuje poptávku po uhlí. *Varianta B:* i rozvod do měst (domy s proudem rostou rychleji, vedení na sloupech). *Varianta C:* jen „elektrárna dodává proud do měst“ bez drátů (bonus růstu).
+- *Kde to zasáhne:* nová mřížka `state.wire` (a položka do `chunkSig()` a `saves.js`), nástroj v `buildings.js` a `interface.js`, hledání cesty (elektrická lokomotiva smí jen po drátu), `renderer.js` (sloupy a drát, i v kabině), `production.js` (bilance MWh).
+- *Rizika:* elektrická lokomotiva bez drátu uvízne: je třeba jasná hláška; vykreslení drátu v iso projekci; ladění ceny (ať se elektrifikace vyplatí až od 1975).
+- *K rozhodnutí:* varianta A/B/C; elektrifikovat jen koleje, nebo i nádraží a depa?
+
+**3. Lodě**
+- *Dnes:* mapa má vodu (`T.WATER`, hladina 0), mosty vedou přes vodu; plavidla ani přístavy nejsou.
+- *Návrh:* nový druh dopravy **po vodě**: přístav (budova na břehu, obdoba zastávky) a loď (nákladní, později osobní), cesta po vodních polích (stejné hledání cesty jako u aut, jen po `T.WATER`), nakládka/vykládka stejnými pravidly jako u zastávek (`SOURCE`/`SINK`). Generátor map musí zaručit, že jsou aspoň dvě pobřežní místa spojená vodou (jinak lodě nemají smysl; možná volba „řeky/jezera“ v Nové hře).
+- *Kde to zasáhne:* `config.js` (loď, přístav, ceny), `trucks.js` nebo nový `ships.js`, `world.js` (průjezdnost vody), `renderer.js` (loď, přístav, vlny), `depotui.js` (nákup lodí v přístavu), `generation.js` (řeky).
+- *Kroky:* (1) přístav a jedna nákladní loď na pevné trase; (2) nabídka a objednávky jako u vozidel; (3) osobní loď; (4) generování řek.
+- *Rizika:* na dnešních mapách bývá voda malá a nesouvislá; mosty a lodě se nesmí rušit (podjezdná výška).
+- *K rozhodnutí:* začít nákladní lodí s dřevem/uhlím, nebo od osobní?
+
+**4. Letadla**
+- *Návrh:* **letiště** (velká budova, např. 6×4 polí s dráhou) a letadlo, které létá přímo mezi dvěma letišti (nepotřebuje cestu po mapě: let po přímce, stejná pravidla zastávek). Vysoká cena i provoz, velká rychlost; osobní a pošta (zboží později). Od roku ~1945 (po lokomotivách).
+- *Kde to zasáhne:* `config.js`, nový `planes.js` (let po přímce s výškou), `buildings.js` (stavba letiště, kontrola plochy), `renderer.js` (letadlo nad terénem, stín), `depotui.js`.
+- *Rizika:* velká plocha letiště vs. kopce (nutné vyrovnání terénu, `foundLevel`); kreslení vysoko letícího vozidla nad všemi budovami (pořadí kreslení).
+- *K rozhodnutí:* jedna třída letadel, nebo od začátku vrtulové/proudové?
+
+**5. AI protivník**
+- *Dnes:* hra nezná vlastníka budov a vozidel (všechno patří hráči); simulace je oddělená od kreslení, takže AI může volat stejné příkazy jako hráč (~20 funkcí v `buildings.js`/`trucks.js`).
+- *Návrh (varianta A, doporučeno):* **jednoduchý AI hráč bez hádání.** Kroky: (1) *vlastnictví* (`state.owner[y][x]`, `k.owner`, vlastní peníze a účty firem; barva firmy na vozidlech a budovách; `chunkSig()`, `saves.js`); (2) *AI staví*: najde dvojici podnik–cíl z `CARGO`, postaví silnici nebo kolej (stejné `commitLine`), zastávky, depo, koupí vozidla a pošle je na trasu; po nějakém čase hledá další trasu; (3) *pravidla fair play*: AI nesmí bourat hráčovy stavby, platí stejné ceny, dělá chyby (zdržení mezi akcemi). *Varianta B:* AI s vlastní „osobností“ (agresivní/opatrná) a konkurencí o stejné podniky (nutné sdílení nakládky). *Varianta C:* jen „přeprava na pozadí“ bez viditelné stavby (levné, ale nezábavné).
+- *Rizika:* největší zásah z celého seznamu (vlastnictví se dotkne skoro všeho); výkon (AI plánuje cesty); nutná dobrá hlášení „firma X postavila …“. Základ vlastnictví je společný s multiplayerem (viz výše), dělá se jednou.
+- *Kroky navíc:* AI by měla jít až po srážkách (kvůli čekání na cestách) a po elektřině/lodích (ať umí všechny dopravy, nebo jen to, co hráč zná).
+- *K rozhodnutí:* varianta A/B/C; hrát jen proti AI, nebo i s „tichým“ obchodem mezi firmami?
+
 ### Další dopravní prostředky
 - **Vlak je další na řadě** (po dokončení rozdělaných úprav). Před začátkem napsat návrh s variantami (koleje, nádraží, lokomotiva a vagony, signály, náklad a cestující) a nechat schválit.
 - Další druhy aut (větší, rychlejší; auto na prkna už je), pak železnice (koleje, nádraží, vlak), případně lodě.
