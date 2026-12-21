@@ -430,34 +430,30 @@ function trainSegs(k) {
   }
   return segs;
 }
-// Vjezd tunelu: kamenná čelní zeď přes celé pole, přilepená k hraně pole u kopce; její výška se řídí svahem.
-// Přední portál (vnitřek na straně -x/-y) má vidět tmavý otvor; zadní (vnitřek na +x/+y) je k divákovi zády,
-// takže je to jen kamenná zeď, do které silnice zajíždí (zakrývá ji svah, ale silnice nekončí „v trávě").
+// Vjezd tunelu: tmavý otvor přímo ve svahu na hraně pole u kopce, jen s tenkým kamenným rámem (pilíře a překlad).
+// Silnice/kolej na poli pokračuje rovně až k otvoru a mizí v kopci. Vidět je přední vjezd (vnitřek na straně -x/-y);
+// zadní vjezd je k divákovi zády, tam cesta mizí za svahem a nic dalšího se nekreslí.
 function drawPortal(x, y) {
   if (inTunnel(x, y)) return;
   const v = state.tunnel[y][x], dx = v % 2 ? 1 : 0, dy = v % 2 ? 0 : 1;
   const inside = (a, b) => inM(a, b) && state.tunnel[b][a] === v && inTunnel(a, b);
-  const front = inside(x - dx, y - dy), back = !front && inside(x + dx, y + dy);
-  if (!front && !back) return;
-  const c = tileCorners(x, y), base = Math.min(...c);
-  // výška terénu (v hladinách) na hraně u kopce a v místě líce zdi
-  const hEdge = dx ? (front ? c[0] : c[1]) : (front ? c[0] : c[3]);
-  const zEdge = (hEdge - base) * HSTEP, T = 0.2;
+  const front = inside(x - dx, y - dy);
+  if (!front && !inside(x + dx, y + dy)) return;
+  const c = tileCorners(x, y), base = Math.min(...c), ze = ((front ? c[0] : dx ? c[1] : c[3]) - base) * HSTEP;   // výška terénu na hraně u kopce
+  const T = 0.07, stone = '#8b8578', top = '#a39d8e', H = 9;
   onGround(x, y, () => {
-    const faceX = dx ? (front ? x + T : x + 1 - T) : x + 0.5, faceY = dy ? (front ? y + T : y + 1 - T) : y + 0.5;
-    const zf = (groundAt(faceX, faceY) - base) * HSTEP;
-    const hWall = Math.max(zf + 7, zEdge + 2), hArch = Math.max(zf + 11, zEdge + 5);
-    const stone = '#8b8578', top = '#a39d8e';
-    if (dx) {
-      const px = front ? x : x + 1 - T;
-      box(px, y + 0.02, T, 0.96, 0, hWall, stone, top);                  // zeď přes celé pole
-      box(px, y + 0.15, T, 0.7, 0, hArch, stone, top);                   // vyšší část kolem otvoru
-      if (front) wallR(px, y + 0.15, T, 0.7, 0.2, 0.8, zf, zf + 8, "#17120f");
+    if (!front) {   // zadní vjezd: jen rám na vzdálené hraně pole, vidět jeho záda
+      const q = 1 - T;
+      if (dx) { box(x + q, y + 0.12, T, 0.08, ze, H + 3, stone, top); box(x + q, y + 0.8, T, 0.08, ze, H + 3, stone, top); box(x + q, y + 0.12, T, 0.76, ze + H, 3, stone, top); }
+      else { box(x + 0.12, y + q, 0.08, T, ze, H + 3, stone, top); box(x + 0.8, y + q, 0.08, T, ze, H + 3, stone, top); box(x + 0.12, y + q, 0.76, T, ze + H, 3, stone, top); }
+    } else if (dx) {
+      wallR(x, y + 0.2, T, 0.6, 0, 1, ze, ze + H, '#120e0c');                       // tmavý otvor
+      box(x, y + 0.12, T, 0.08, ze, H + 3, stone, top); box(x, y + 0.8, T, 0.08, ze, H + 3, stone, top);   // pilíře
+      box(x, y + 0.12, T, 0.76, ze + H, 3, stone, top);                              // překlad
     } else {
-      const py = front ? y : y + 1 - T;
-      box(x + 0.02, py, 0.96, T, 0, hWall, stone, top);
-      box(x + 0.15, py, 0.7, T, 0, hArch, stone, top);
-      if (front) wallL(x + 0.15, py, 0.7, T, 0.2, 0.8, zf, zf + 8, "#17120f");
+      wallL(x + 0.2, y, 0.6, T, 0, 1, ze, ze + H, '#120e0c');
+      box(x + 0.12, y, 0.08, T, ze, H + 3, stone, top); box(x + 0.8, y, 0.08, T, ze, H + 3, stone, top);
+      box(x + 0.12, y, 0.76, T, ze + H, 3, stone, top);
     }
   });
 }
