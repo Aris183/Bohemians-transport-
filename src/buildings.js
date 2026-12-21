@@ -450,6 +450,21 @@ export function lineTiles(a, b) {
   for (let i = 0; i <= n; i++) { const t = alongX ? { x: a.x + i * s, y: a.y } : { x: a.x, y: a.y + i * s }; if (inMap(t.x, t.y)) out.push(t); }
   return out;
 }
+// Pole obdélníku mezi rohy a a b (buldozer se táhne jako obdélník, ostatní nástroje jako čára).
+export function rectTiles(a, b) {
+  const out = [], x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (inMap(x, y)) out.push({ x, y });
+  return out;
+}
+// Výsadba stromů (nástroj Vysadit stromy v Krajině): jen volná tráva bez budovy, cesty a mostu; stromky dospějí za REGROW_DAYS dní (stejně jako sázení u lesní těžby).
+const plantOk = t => inMap(t.x, t.y) && state.map[t.y][t.x] === T.GRASS && !state.bld[t.y][t.x] && !state.road[t.y][t.x] && !state.rail[t.y][t.x] && !state.bridge[t.y][t.x] && !state.tunnel[t.y][t.x] && !state.regrow.some(r => r.x === t.x && r.y === t.y);
+function commitPlant(tiles) {
+  let n = 0, money = state.money;
+  tiles.forEach(t => { if (plantOk(t) && money >= COST.plant) { money -= COST.plant; state.regrow.push({ x: t.x, y: t.y, t: REGROW_DAYS }); n++; } });
+  if (!n) return 'Tady se stromy sázet nedají (jen na volnou trávu) nebo chybí peníze.';
+  const last = tiles[tiles.length - 1]; spend(n * COST.plant, last.x, last.y);
+  return 'Vysazeno <b>' + n + '</b> stromků za ' + n * COST.plant + ' Kč, dospějí za ' + REGROW_DAYS + ' dní.';
+}
 // Náhled: u každého pole, jestli ho lze postavit/zbourat (ok), celková cena a počet použitelných polí.
 export function planLine(mode, tiles) {
   if (mode === 'bridge' || mode === 'railBridge') {   // most: celá čára je buď v pořádku, nebo ne; cena se ukáže až ve výběru typu
@@ -469,6 +484,7 @@ export function planLine(mode, tiles) {
     let good, c;
     if (mode === 'road') { good = roadOk(t.x, t.y, axis); c = good ? roadCost(t.x, t.y, axis) : COST.road; }
     else if (mode === 'rail') { good = railOk(t.x, t.y, axis); c = good ? railCost(t.x, t.y, axis) : COST.rail; }
+    else if (mode === 'plant') { good = plantOk(t); c = COST.plant; }
     else {
       const i = inspectDemolish(t, !single); good = i.ok; c = i.cost || 0;
       if (i.kind === 'tunnel' || i.kind === 'bridge') { const k = i.run[0].x + ',' + i.run[0].y; if (seenRuns.has(k)) c = 0; else seenRuns.add(k); }   // tunel se boří celý, platí se jednou
@@ -481,7 +497,8 @@ export function planLine(mode, tiles) {
 }
 // Postaví silnici / zboří celou čáru najednou (mosty viz planBridge). Vrací hlášku pro hráče.
 export function commitLine(mode, a, b) {
-  const tiles = lineTiles(a, b);
+  const tiles = mode === 'bulldoze' || mode === 'plant' ? rectTiles(a, b) : lineTiles(a, b);
+  if (mode === 'plant') return commitPlant(tiles);
   if (mode === 'railStation') return buildStation(tiles, mode);
   if (tiles.length === 1 && (mode === 'tunnel' || mode === 'railTunnel')) return planTunnel(tiles, false).msg;
   if (tiles.length === 1) return mode === 'road' ? tryRoad(tiles[0]) : mode === 'rail' ? tryRail(tiles[0]) : demolish(tiles[0]);

@@ -7,10 +7,10 @@ import { TW, TH, HSTEP } from './config.js';
 import { state } from './state.js';
 import { cam, zoomAt, screenToTile, nearestCorner } from './camera.js';
 import { inMap, groundAt } from './world.js';
-import { lineTiles, planLine } from './buildings.js';
+import { lineTiles, rectTiles, planLine } from './buildings.js';
 import { planLevel } from './terraform.js';
 
-const LINE_TOOLS = { road: 1, rail: 1, bridge: 1, railBridge: 1, tunnel: 1, railTunnel: 1, railStation: 1, bulldoze: 1, level: 1 };   // level = srovnání obdélníku (Krajina)
+const LINE_TOOLS = { road: 1, rail: 1, bridge: 1, railBridge: 1, tunnel: 1, railTunnel: 1, railStation: 1, bulldoze: 1, plant: 1, level: 1 };   // level = srovnání obdélníku (Krajina)
 const CORNER_TOOLS = { raise: 1, lower: 1 };   // klepnutí zvedne / sníží nejbližší roh pole
 
 export function initControls(canvas, { onTap, onTruck, onLine, onPreview, redraw }) {
@@ -34,7 +34,7 @@ export function initControls(canvas, { onTap, onTruck, onLine, onPreview, redraw
   }
   function cancelLine() { drag = null; if (state.line) { state.line = null; state.redraw = true; } }
   function updateLine() {
-    state.line = state.mode === 'level' ? planLevel(drag.start, drag.end) : planLine(state.mode, lineTiles(drag.start, drag.end)); state.redraw = true;
+    state.line = state.mode === 'level' ? planLevel(drag.start, drag.end) : planLine(state.mode, state.mode === 'bulldoze' || state.mode === 'plant' ? rectTiles(drag.start, drag.end) : lineTiles(drag.start, drag.end)); state.redraw = true;
     onPreview(state.line, state.mode);
   }
 

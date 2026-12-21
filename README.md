@@ -339,3 +339,9 @@ Mapu posouváš **šipkami nebo WASD** (Shift = rychleji) a **najetím myší na
 
 ### Železniční mosty
 Nástroj **Žel. most** (nabídka Železnice) se táhne jako silniční most (přes vodu i údolí), vybereš stejné tři typy (dřevěný, ocelový, lanový) za stejné ceny; na mostovce jsou štěrk, pražce a dvě kolejnice. Konce mostu dostanou kousek koleje (napojíš je později), konec nesmí stát na silnici a silniční most nesmí končit na kolejích. Po železničním mostě jedou jen vlaky, po silničním jen auta. Bourá se celý najednou. Technicky: v `state.bridge` je číslo 1–3 silniční a 4–6 železniční most téhož typu (`isRailBridge`, `bridgeType` v `config.js`), plán `planBridge(tiles, rail)` v `buildings.js`, kreslení v `bridgeLayer` v `renderer.js`.
+
+### Krajina: buldozer a výsadba stromů
+- **Buldozer** se táhne jako **obdélník**: zbourá všechno v označené ploše (silnice, koleje, les, mosty a tunely celé); budovy tahem ne (ty se bourají klepnutím). Pole, kde není co bourat, se přeskočí. Koleje se při bourání vykupují.
+- **🌲 Vysadit stromy** (nabídka Krajina): táhni obdélník přes volnou trávu, na každém poli (40 Kč v cenách 1930) vyroste po 90 dnech les. Nesází se na vodu, silnice, koleje, mosty a budovy, ani tam, kde už stromy jsou. Využívá stejný mechanismus `state.regrow` jako sázení u lesní těžby (`commitPlant` v `buildings.js`).
+- **Řidší lesy:** na poli je méně stromů (nízká kvalita 1, střední 2, vysoká 3, část polí o jeden strom méně), takže je mezi nimi vidět zem.
+- **Vlaky:** zadní sloupky a střecha nádraží se kreslí za vlakem; vozidla v jednom poli se řadí podle polohy (dřív mohl vagón překrýt lokomotivu).

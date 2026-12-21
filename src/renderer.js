@@ -32,9 +32,9 @@ let maxLift = 0;   // nejvyšší výška terénu na mapě v pixelech (kvůli to
 const GRASS = ['#6fae52', '#68a64b', '#77b45a'], FOREST = ['#4d8a3a', '#48823a'], DIRT = ['#8d8266', '#867b60'];
 // Kvalita grafiky: kolik bodů se kreslí (dpr), od kdy se zjednoduší (lod), kolik stromů na poli a jestli se animuje voda a kouř.
 const QUALITY = {
-  low:    { dpr: 1,   lod: 1.3, trees: 2, anim: false, vignette: false },
-  medium: { dpr: 1.5, lod: 1.0, trees: 3, anim: true,  vignette: true },
-  high:   { dpr: 2,   lod: 0.8, trees: 4, anim: true,  vignette: true },
+  low:    { dpr: 1,   lod: 1.3, trees: 1, anim: false, vignette: false },
+  medium: { dpr: 1.5, lod: 1.0, trees: 2, anim: true,  vignette: true },
+  high:   { dpr: 2,   lod: 0.8, trees: 3, anim: true,  vignette: true },
 };
 const Q = () => QUALITY[settings.quality] || QUALITY.medium;
 let canvas, ctx, dpr = 1, now = 0, vw = 0, vh = 0;
@@ -851,8 +851,8 @@ function waterLayer(vis, lod) {
 
 // Stromy na jednom poli lesa: klíč varianty a funkce, která je nakreslí (cx, cy = střed pole).
 function forestPaint(x, y, lod, q) {
-  if (lod) { const col = hash(x * 7, y * 3) < 0.55 ? '#2b6a38' : '#4a9338'; return { key: 'L' + col, paint: (cx, cy) => circle(cx, cy - 3, 6.5, col) }; }
-  const n = Math.max(1, Math.min(q.trees, Math.ceil(state.stock[y][x] / 5))), kinds = [];   // čím méně dřeva, tím méně stromů
+  if (lod) { const col = hash(x * 7, y * 3) < 0.55 ? '#2b6a38' : '#4a9338'; return { key: 'L' + col, paint: (cx, cy) => circle(cx, cy - 3, 5.2, col) }; }
+  const n = Math.max(1, Math.min(q.trees - (hash(x * 5, y * 11) < 0.35 ? 1 : 0), Math.ceil(state.stock[y][x] / 5))), kinds = [];   // čím méně dřeva, tím méně stromů; část polí je ještě řidší, aby byla mezi stromy vidět zem
   for (let j = 0; j < n; j++) kinds.push(hash(x * 7 + j, y * 3 + j) < 0.55 ? 0 : 1);
   return { key: kinds.join(''), paint: (cx, cy, noShadow) => kinds.forEach((kind, j) => { const sp = TREE_SPOTS[j]; tree(cx + sp[0], cy + sp[1] + 5, kind, noShadow); }) };
 }
