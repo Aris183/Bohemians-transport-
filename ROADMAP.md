@@ -200,6 +200,19 @@ Skripty: Playwright na rovné mapě, vozidlo jede 360 dní mezi dvěma zastávka
 - Zastávka by měla vědět, jaké zboží nakládá a vykládá (dnes jen „dřevo“). Auto by mělo vědět, co veze.
 - Výdělek podle druhu zboží a vzdálenosti.
 
+### Multiplayer pro dva hráče (prověřeno, neschváleno, nic z toho zatím neděláme)
+Měření a zjištění (skript v Playwrightu, dva prohlížeče na jednom stroji; kód hry se nezměnil):
+- **Stav hry je malý:** uložená mapa 128×128 má 38 KB (balení polí už je v `saves.js`), den simulace trvá 0,04 ms, uložení 5 ms. Celý stav jde posílat po síti vcelku.
+- **Simulace není deterministická:** `Math.random()` se používá v růstu měst (`growth.js`), cestujících (`passengers.js`) a poruchách (`trucks.js`), takže „oba počítají totéž ze stejných povelů“ (lockstep) by vyžadovalo přepsat náhodu na vlastní generátor se semínkem. Nedoporučeno.
+- **Hra nezná vlastníka:** peníze jsou jedny, silnice, nádraží, depa, vozidla i podniky nemají majitele. Dvě soupeřící firmy by vyžadovaly přidat vlastníka všude (stavby, vozidla, peníze, finance, zákazy stavby na cizím); to je stejný předpoklad jako pro AI protihráče.
+- **Povely mají jednotné vstupy:** asi 20 exportovaných funkcí (`commitLine`, `confirmGhost`, `buildBridge`, `buyTrain`, `addWagon`, `sellTruck`, `dispatchTruck`, `borrow`, `raiseCorner`…), takže povely hosta jdou poslat jako zprávy.
+- **Přímé spojení bez serveru funguje:** WebRTC DataChannel mezi dvěma prohlížeči se spojil za ~2,5 s, kód pro druhého hráče má jen ~590 znaků (jde poslat zprávou), 38 KB stavu přešlo za 7 ms. Ověřeno jen lokálně bez STUN. **Neověřeno přes internet:** vyžaduje veřejný STUN server (např. od Googlu) a za některými mobilními sítěmi (CGNAT) přímé spojení nevznikne, bez předávacího serveru (TURN) to nejde; odhad několik až desítky procent párů.
+Varianty:
+1. **Spolupráce na jedné firmě (doporučeno jako první krok):** jeden hráč (hostitel) má simulaci, druhý posílá povely a dostává snímky stavu (celý stav zhruba 1× za 1–2 s, polohy vozidel častěji). Žádný vlastník ve hře, jen modul sítě, vrstva povelů a obrazovka „Hrát ve dvou“.
+2. **Dvě soupeřící firmy:** vlastní peníze, stavby a vozidla každého hráče; vyžaduje vlastníky všude (viz výše). Dělat spolu s AI protihráčem.
+3. **Lockstep (stejná simulace u obou):** nedoporučeno, vyžaduje deterministickou náhodu.
+Navržený postup: (a) malý „Test spojení“ v menu (předání kódů, ping), aby se dalo ověřit přes skutečný internet a mobilní sítě bez zásahu do hry; (b) spolupráce na jedné firmě; (c) soupeřící firmy společně s AI protihráčem.
+
 ### Další dopravní prostředky
 - **Vlak je další na řadě** (po dokončení rozdělaných úprav). Před začátkem napsat návrh s variantami (koleje, nádraží, lokomotiva a vagony, signály, náklad a cestující) a nechat schválit.
 - Další druhy aut (větší, rychlejší; auto na prkna už je), pak železnice (koleje, nádraží, vlak), případně lodě.
