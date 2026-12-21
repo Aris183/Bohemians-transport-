@@ -336,3 +336,6 @@ Bourání je levnější než stavba. Bourání **kolejí platí hráči** (výk
 
 ### Ovládání na počítači
 Mapu posouváš **šipkami nebo WASD** (Shift = rychleji) a **najetím myší na okraj okna**. Kolečko myši přibližuje. Nad tlačítky a panely se okrajem neposouvá a při otevřeném menu posun nefunguje. Na dotykovém displeji zůstává posun prstem. Kód je na konci `initControls` v `controls.js`.
+
+### Železniční mosty
+Nástroj **Žel. most** (nabídka Železnice) se táhne jako silniční most (přes vodu i údolí), vybereš stejné tři typy (dřevěný, ocelový, lanový) za stejné ceny; na mostovce jsou štěrk, pražce a dvě kolejnice. Konce mostu dostanou kousek koleje (napojíš je později), konec nesmí stát na silnici a silniční most nesmí končit na kolejích. Po železničním mostě jedou jen vlaky, po silničním jen auta. Bourá se celý najednou. Technicky: v `state.bridge` je číslo 1–3 silniční a 4–6 železniční most téhož typu (`isRailBridge`, `bridgeType` v `config.js`), plán `planBridge(tiles, rail)` v `buildings.js`, kreslení v `bridgeLayer` v `renderer.js`.

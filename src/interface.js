@@ -16,7 +16,7 @@ const btn = (text, fn, cls) => { const b = h('button', text, cls); b.addEventLis
 const IDLE_TEXT = 'Táhni prstem pro posun, dva prsty pro přiblížení.';
 // Nástroje (klíč = state.mode) a nabídky dolní lišty. Položka 'menu:xxx' přepne na jinou nabídku.
 const TOOLS = {   // [ikona, název, malý popisek]
-  road: ['🛣️', 'Silnice', 'rovná čára'], rail: ['🚆', 'Koleje', 'rovná čára'], railDepot: ['🏭', 'Žel. depo', 'u koleje'], railStation: ['🚉', 'Nádraží', 'po koleji'], bridge: ['🌉', 'Most', 'přes vodu'], tunnel: ['⛰️', 'Tunel', 'pod kopcem'], railTunnel: ['⛰️', 'Žel. tunel', 'pod kopcem'], depot: ['🏠', 'Depo', 'u silnice'], bulldoze: ['🚜', 'Buldozer', 'bourání'],
+  road: ['🛣️', 'Silnice', 'rovná čára'], rail: ['🚆', 'Koleje', 'rovná čára'], railDepot: ['🏭', 'Žel. depo', 'u koleje'], railStation: ['🚉', 'Nádraží', 'po koleji'], bridge: ['🌉', 'Most', 'přes vodu'], railBridge: ['🌉', 'Žel. most', 'přes vodu'], tunnel: ['⛰️', 'Tunel', 'pod kopcem'], railTunnel: ['⛰️', 'Žel. tunel', 'pod kopcem'], depot: ['🏠', 'Depo', 'u silnice'], bulldoze: ['🚜', 'Buldozer', 'bourání'],
   raise: ['⬆️', 'Zvednout', 'roh pole'], lower: ['⬇️', 'Snížit', 'roh pole'], level: ['▬', 'Srovnat', 'obdélník'],
   stop: ['🚚', 'Nákl. průjezdná', 'na silnici'], station: ['🚚', 'Nákl. u cesty', 'vedle silnice'], paxStop: ['🚌', 'Osob. průjezdná', 'na silnici'], paxStation: ['🚌', 'Osob. u cesty', 'vedle silnice'],
 };
@@ -26,7 +26,7 @@ const MENUS = {
   main: [['menu:roads', '🛣️', 'Silnice', 'cesty, mosty, zastávky'], ['menu:rails', '🚆', 'Železnice', 'koleje, nádraží, depo'], ['menu:land', '⛰️', 'Krajina', 'terén a bourání'], ['fleet', '📊', 'Přehled', 'vozidla a finance']],
   land: ['raise', 'lower', 'level', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   roads: ['road', 'bridge', 'tunnel', 'stop', 'station', 'paxStop', 'paxStation', 'depot', ['menu:main', '◀', 'Zpět']],
-  rails: ['rail', 'railTunnel', 'railStation', 'railDepot', ['menu:main', '◀', 'Zpět']],
+  rails: ['rail', 'railBridge', 'railTunnel', 'railStation', 'railDepot', ['menu:main', '◀', 'Zpět']],
 };
 const menuHelp = () => ({
   main: IDLE_TEXT, roads: 'Silnice, mosty, tunely, zastávky (všechny 1×1: průjezdná na silnici, nebo vedle cesty) a depo (1×1). Klepnutím na zapnutý nástroj ho zase vypneš.',
@@ -43,6 +43,7 @@ const modeHelp = () => ({
   depot: 'Klepni na <b>trávu</b> (1×1) vedle silnice, kde má stát depo. Náhled pak šipkami doladíš.',
   road: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> silnice (' + COST.road + ' Kč za pole), postaví se po puštění prstu. Mapu posouváš <b>dvěma prsty</b>.',
   rail: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> kolejí (' + COST.rail + ' Kč za pole, les +' + DEMOLISH_COST.forest + ' Kč). Přes <b>rovnou silnici</b> vznikne přejezd (táhni kolmo na silnici). Zatím po nich nic nejezdí, přijdou depo a vlak.',
+  railBridge: 'Táhni jedním prstem od <b>trávy</b> (nebo koleje) přes vodu nebo údolí na druhou stranu. Po puštění vybereš typ mostu (stejné jako u silnic); na mostovce jsou koleje. Konce mostu dostanou kousek koleje, napojíš je později.',
   bridge: 'Táhni jedním prstem od <b>trávy</b> přes vodu nebo údolí na <b>trávu</b> na druhé straně (přes souš musí mít konce rovinu ve stejné výšce). Po puštění vybereš typ mostu. Mapu posouváš <b>dvěma prsty</b>.',
   tunnel: 'Táhni jedním prstem <b>rovnou čáru</b> od úpatí kopce přes kopec na druhou stranu (' + COST.tunnel + ' Kč za pole, délka bez omezení). Nad tunelem pak nejde stavět ani upravovat terén. Mapu posouváš <b>dvěma prsty</b>.',
   railTunnel: 'Táhni jedním prstem <b>rovnou čáru</b> od úpatí kopce přes kopec na druhou stranu (' + COST.railTunnel + ' Kč za pole, délka bez omezení). Mapu posouváš <b>dvěma prsty</b>.',
@@ -255,17 +256,17 @@ function showHole() {
 function showBridge() {
   const p = el('brp'), bp = state.bridgePlan;
   p.replaceChildren();
-  p.appendChild(h('div', '<b>Most přes ' + fields(bp.len) + ' vody</b>' + (bp.ends.length ? '<br><small>v ceně je i silnice na ' + (bp.ends.length === 1 ? 'konci' : 'obou koncích') + '</small>' : ''), 'full'));
+  p.appendChild(h('div', '<b>' + (bp.rail ? 'Železniční most' : 'Most') + ' přes ' + fields(bp.len) + ' vody</b>' + (bp.ends.length ? '<br><small>v ceně je i ' + (bp.rail ? 'kolej' : 'silnice') + ' na ' + (bp.ends.length === 1 ? 'konci' : 'obou koncích') + '</small>' : ''), 'full'));
   bp.options.forEach(o => {
     const br = bridgeType(o.id), row = h('div', '', 'orow');
     const len = br.max >= 99 ? 'libovolně dlouhý' : 'nejvýš ' + fields(br.max);
     const why = !o.fits ? ' · <b>sem je krátký</b>' : state.money < o.total ? ' · <b>nemáš dost peněz</b>' : '';
-    row.appendChild(h('span', br.icon + ' <b>' + br.name + '</b> · ' + o.total + ' Kč<br><small>' + len + ', ' + (br.speed < 1 ? 'auta jedou pomaleji' : 'plná rychlost') + why + '</small>'));
+    row.appendChild(h('span', br.icon + ' <b>' + br.name + '</b> · ' + o.total + ' Kč<br><small>' + len + ', ' + (br.speed < 1 ? (bp.rail ? 'vlaky jedou pomaleji' : 'auta jedou pomaleji') : 'plná rychlost') + why + '</small>'));
     const b = btn('Postavit', () => { say(buildBridge(bp, o.id)); openPanel(null); refreshHud(); }, 'ok');
     b.disabled = !o.fits || state.money < o.total;
     row.appendChild(b); p.appendChild(row);
   });
-  p.appendChild(btn('Zrušit', () => { openPanel(null); sayHint(modeHelp().bridge); }));
+  p.appendChild(btn('Zrušit', () => { openPanel(null); sayHint(modeHelp()[bp.rail ? 'railBridge' : 'bridge']); }));
   p.style.display = 'flex';
 }
 

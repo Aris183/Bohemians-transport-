@@ -81,12 +81,13 @@ export const fields = n => n + (n < 5 ? ' pole' : ' polí');
 
 // ---- mosty: táhnou se od trávy přes vodu na trávu, pak hráč vybere typ ----
 // tiles = rovná čára od začátku do konce. Vrací { ok, msg } nebo plán mostu s cenami všech typů.
-export function planBridge(tiles) {
-  const fail = msg => ({ ok: false, msg });
+export function planBridge(tiles, rail) {
+  const fail = msg => ({ ok: false, msg }), own = rail ? state.rail : state.road, other = rail ? state.road : state.rail;
   if (tiles.length < 3) return fail('Most táhni od <b>trávy</b> přes vodu až na <b>trávu</b> na druhém břehu.');
   const a = tiles[0], b = tiles[tiles.length - 1], water = tiles.slice(1, -1);
   const land = t => state.map[t.y][t.x] === T.GRASS && !state.bld[t.y][t.x];   // tráva, klidně se silnicí
-  if (!land(a) || !land(b)) return fail('Most musí začínat i končit na <b>trávě</b> nebo silnici (ne na vodě, v lese ani na budově).');
+  if (!land(a) || !land(b)) return fail('Most musí začínat i končit na <b>trávě</b> nebo ' + (rail ? 'koleji' : 'silnici') + ' (ne na vodě, v lese ani na budově).');
+  if ([a, b].some(t => other[t.y][t.x])) return fail(rail ? 'Železniční most nesmí začínat ani končit na silnici.' : 'Silniční most nesmí začínat ani končit na kolejích.');
   const ax = lineAxis(tiles);
   const allWater = water.every(t => state.map[t.y][t.x] === T.WATER);
   let base = 0;   // výška mostovky nad hladinou 0: mosty přes vodu 0, mosty přes údolí výška konců
@@ -100,23 +101,23 @@ export function planBridge(tiles) {
     if (water.some((t, i) => Math.max(...rawCorners(t.x, t.y)) > base - (i === 0 || i === water.length - 1 ? 0 : 1))) return fail('Terén pod mostem musí být aspoň o <b>1 výšku níž</b> než konce mostu; přes kopec postav tunel.');
   }
   if (water.some(t => state.bridge[t.y][t.x])) return fail('Tudy už most vede.');
-  const ends = [a, b].filter(t => !state.road[t.y][t.x]);   // na koncích mostu se postaví silnice
+  const ends = [a, b].filter(t => !own[t.y][t.x]);   // na koncích mostu se postaví silnice nebo kolej
   const len = water.length;
-  const options = BRIDGES.map(br => ({ id: br.id, total: len * br.cost + ends.length * COST.road, fits: len <= br.max }));
-  return { ok: true, a, b, water, ends, len, options, base };
+  const options = BRIDGES.map(br => ({ id: br.id, total: len * br.cost + ends.length * (rail ? COST.rail : COST.road), fits: len <= br.max }));
+  return { ok: true, a, b, water, ends, len, options, base, rail: !!rail };
 }
 // Postaví most typu id podle plánu (plán se znovu ověří, mapa se mezitím mohla změnit). Vrací hlášku.
 export function buildBridge(plan, id) {
-  const p = planBridge(lineTiles(plan.a, plan.b));
+  const p = planBridge(lineTiles(plan.a, plan.b), plan.rail);
   if (!p.ok) return p.msg;
   const br = bridgeType(id), o = p.options.find(q => q.id === id);
   if (!o.fits) return br.name + ' most je moc krátký: přes ' + fields(p.len) + ' vody nevede (nejvýš ' + br.max + ').';
   if (state.money < o.total) return 'Nemáš dost peněz (' + o.total + ' Kč).';
-  p.water.forEach(t => { state.bridge[t.y][t.x] = id; state.fnd[t.y][t.x] = p.base ? p.base + 1 : 0; });
-  p.ends.forEach(t => { state.road[t.y][t.x] = 1; });
+  p.water.forEach(t => { state.bridge[t.y][t.x] = id + (p.rail ? 3 : 0); state.fnd[t.y][t.x] = p.base ? p.base + 1 : 0; });
+  p.ends.forEach(t => { (p.rail ? state.rail : state.road)[t.y][t.x] = 1; });
   const mid = p.water[p.water.length >> 1];
   spend(o.total, mid.x, mid.y);
-  return 'Postaven <b>' + br.name.toLowerCase() + ' most</b> přes ' + fields(p.len) + (p.base ? '' : ' vody') + ' za ' + o.total + ' Kč.';
+  return 'Postaven <b>' + br.name.toLowerCase() + (p.rail ? ' železniční' : '') + ' most</b> přes ' + fields(p.len) + (p.base ? '' : ' vody') + ' za ' + o.total + ' Kč.';
 }
 
 
@@ -451,8 +452,8 @@ export function lineTiles(a, b) {
 }
 // Náhled: u každého pole, jestli ho lze postavit/zbourat (ok), celková cena a počet použitelných polí.
 export function planLine(mode, tiles) {
-  if (mode === 'bridge') {   // most: celá čára je buď v pořádku, nebo ne; cena se ukáže až ve výběru typu
-    const bp = planBridge(tiles);
+  if (mode === 'bridge' || mode === 'railBridge') {   // most: celá čára je buď v pořádku, nebo ne; cena se ukáže až ve výběru typu
+    const bp = planBridge(tiles, mode === 'railBridge');
     return { mode, tiles: tiles.map(t => ({ x: t.x, y: t.y, ok: bp.ok })), cost: 0, ok: bp.ok ? tiles.length : 0, bridge: bp };
   }
   if (mode === 'railStation') {   // nádraží: celá čára je buď v pořádku, nebo ne

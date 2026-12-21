@@ -79,7 +79,9 @@ export const BRIDGES = [
   { id: 2, name: 'Ocelový', icon: '🔩', cost: 480, max: 8,  speed: 1,   demolish: 100 },
   { id: 3, name: 'Lanový',  icon: '🌉', cost: 1000, max: 99, speed: 1,   demolish: 200 },
 ].map(b => { const c = b.cost, d = b.demolish; return Object.defineProperties(b, { cost: { get: () => priceOf(c), enumerable: true }, demolish: { get: () => priceOf(d), enumerable: true } }); });
-export const bridgeType = id => BRIDGES[id - 1] || BRIDGES[0];
+// Číslo mostu v mřížce state.bridge: 1–3 silniční (dřevěný, ocelový, lanový), 4–6 železniční (stejné typy, o 3 víc).
+export const isRailBridge = v => v > 3;
+export const bridgeType = id => BRIDGES[((id - 1) % 3 + 3) % 3] || BRIDGES[0];
 export const START_MONEY = 25000, START_YEAR = 1930;   // počáteční peníze se s inflací neměnní
 export const LOAN = { get step() { return priceOf(10000); }, get max() { return priceOf(100000); } };   // půjčka po krocích a nejvýš (roste s cenami)
 export const INTEREST = 0.01;   // úrok za měsíc

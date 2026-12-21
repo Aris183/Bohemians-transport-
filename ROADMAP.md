@@ -83,10 +83,9 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ### Známé chyby a nedostatky
 - Posun šipkami a okrajem je ověřen jen v headless prohlížeči (Playwright); na skutečném počítači s myší a víc monitory ještě ne.
 - Vagón dokoupený k už jezdícímu vlaku se při odebrání prodává za odepsanou cenu celého vlaku (nemá vlastní datum nákupu).
-- Železniční mosty chybí (koleje se přes vodu ani údolí nedostanou); čeká na schválení variant.
 - Klepnutí na jedoucí vozidlo se dřív netrefovalo na kopci (nepočítalo s výškou terénu); opraveno, zatím ověřeno jen načtením stránky, ne klikáním na jedoucí auto. Vagóny vlaku se kliknutím netrefují, jen lokomotiva.
 - Základní výroba je 2 ks/den; víc než 3 vagóny se na úrovni 1 nevyplatí, vyšší úrovně továren to mění (viz Vylepšování továren).
-- Vlak: zatáčky kolejí jsou přímá ramena, vlak se na místě otáčí (nemá výhybky ani smyčky), vagóny se při obratu překrývají s lokomotivou; vlaky se nesrážejí; koleje zatím nepřejdou přes vodu (chybí železniční mosty) ani kopec (tunely).
+- Vlak: zatáčky kolejí jsou přímá ramena, vlak se na místě otáčí (nemá výhybky ani smyčky), vagóny se při obratu překrývají s lokomotivou; vlaky se nesrážejí; koleje přejdou vodu mostem a kopec tunelem.
 Seřazeno od nejdůležitějších.
 
 *Opraveno v prosinci 2026: překrývání panelů, peníze do mínusu bez následků, trojúhelníčky trávy na silnicích a mostech, druhé klepnutí na nástroj ho nevypnulo.*
