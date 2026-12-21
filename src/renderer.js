@@ -919,6 +919,7 @@ export function draw() {
   const byTile = {};     // auta podle pole, aby se kreslila ve správném pořadí s budovami
   const put = v => { if (inTunnel(Math.round(v.x), Math.round(v.y))) return; const key = Math.round(v.y) * N + Math.round(v.x); (byTile[key] = byTile[key] || []).push(v); };
   state.trucks.forEach(k => { if (!k.out) return; if (k.type === 'train') trainSegs(k).forEach(put); else put(k); });
+  for (const key in byTile) if (byTile[key].length > 1) byTile[key].sort((a, b) => (a.x + a.y) - (b.x + b.y));   // víc vozidel v jednom poli (vagóny vlaku): zadní první, jinak by vagón překryl lokomotivu
   // seznam viditelných polí v pořadí zezadu dopředu (x, y po dvojicích)
   const vis = [];
   // jen úhlopříčky d = x + y a sloupce u = x - y, které mohou být na obrazovce (na velké mapě se neprochází celá)
@@ -949,11 +950,13 @@ export function draw() {
   if (state.bridgePlan) { const bp = state.bridgePlan; [bp.a, ...bp.water, bp.b].forEach(t => poly(tileQuad(t.x, t.y), 'rgba(80,230,80,.5)')); }   // most čeká na výběr typu
   // 2. průchod: stromy, auta a budovy v pořadí zezadu dopředu (s mezipamětí jen stromy před auty a budovami)
   const front = S ? treesInFront() : null;
+  // zadní sloupky a střecha nádraží se kreslí před všemi vozidly: dlouhý vlak přesahuje do sousedních polí a jinak by ho zadní sloupek vedlejšího pole překryl
+  for (let i = 0; i < vis.length; i += 2) { const x = vis[i], y = vis[i + 1]; if (state.bld[y][x] === B.RSTOP) drawStop(x, y, false); }
   for (let i = 0; i < vis.length; i += 2) {
     const x = vis[i], y = vis[i + 1], sx = (x - y) * HW, sy = (x + y) * HH, b = state.bld[y][x], t = state.map[y][x];
     if (t === T.FOREST && !b && (!S || front.has(y * N + x))) forestTile(x, y, sx, sy - GZ(x + 0.5, y + 0.5), lod, q, S);
     if (state.tunnel[y][x]) drawPortal(x, y);
-    if (b === B.STOP || b === B.RSTOP) drawStop(x, y, false);                     // zadní nástupiště průjezdné zastávky je za autem
+    if (b === B.STOP) drawStop(x, y, false);                     // zadní nástupiště průjezdné zastávky je za autem (nádraží viz výše)
     if (byTile[y * N + x]) byTile[y * N + x].forEach(v => v.seg ? trainCar(v) : truck(v));   // auto stojí před budovami za sebou a pod střechami před sebou
     if (b === B.HOUSE) { if (!S || front.has(y * N + x)) houseOnGround(x, y, lod); }   // dům je v mezipaměti; znovu jen před autem
     else if (b) { const o = state.org[y][x], sz = SIZE[b]; if (o.x + sz - 1 === x && o.y + sz - 1 === y) drawBuilding(b, o.x, o.y); }

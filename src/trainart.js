@@ -112,7 +112,7 @@ export function drawCar(env, it, spec) {
     const look = spec.look || { color: '#6d5846', top: '#5a4636' };
     frame(0.5, 18);
     const bd = bp(0, Lm, 1.2, 1.7, '#6a4a34', '#2a1e16', 0); dec(bd, 0, Lm, 2.5, 2.8, '#7a6250');
-    for (let i = 0; i < 5; i++) bp(0.4 + i * 4.5, 0.4, 1.2, 2.0, '#3a2a1c', null, -0.05);
+    for (let i = 0; i < 5; i++) bp(0.4 + i * 4.5, 0.4, 1.2, 1.75, '#3a2a1c', null, -0.05);   // kůl v rovině horního okraje bočnice
     if (spec.full > 0) {
       if (look.log) { [0.35, 1.5, 2.65].forEach((lat, i) => tube(0.5, Lm - 0.5, 3.0 + (i === 1 ? 0.9 : 0), 0.55, i === 1 ? '#8a6a42' : '#7a5a36', [], lat)); }
       else bp(0.5, Lm - 1, 2.9, 0.3 + 1.4 * spec.full, look.color, look.top, 0.4);
