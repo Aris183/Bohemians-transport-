@@ -160,7 +160,7 @@ export const BUS_DWELL = 40;   // jak dlouho (kroků auta, 20 = 1 den) nejvýš 
 
 // Náhodně vygenerované podniky (lesní těžba + pila tvoří dvojici)
 export const COAL_PAIRS = 1;       // kolik dvojic důl + elektrárna se vytvoří na každých 64 × 64 polí
-export const COAL_RESERVE = 2500, SHAFT_RESERVE = 2000, SHAFT_COST = 15000;   // zásoba uhlí v novém dole; nová šachta přidá SHAFT_RESERVE za SHAFT_COST (cena roku 1900)
+export const COAL_RESERVE = 30000, SHAFT_RESERVE = 30000, SHAFT_COST = 400000;   // zásoba uhlí v novém dole; nová šachta přidá SHAFT_RESERVE za SHAFT_COST (cena roku 1900)
 export const COAL_STOCK_MAX = 300;   // nejvíc uhlí ve skladu dolu
 export const MWH_PER_COAL = 8;   // kolik MWh vyrobí 1 ks uhlí (zatím jen údaj)
 export const IND_PAIRS = 1;       // kolik dvojic se vytvoří na každých 64 × 64 polí (větší mapa jich má víc)
