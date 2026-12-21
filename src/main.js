@@ -42,7 +42,7 @@ function enterGame() {
 }
 // opts = { size, terrain, towns } z obrazovky Nová hra
 function startNew(opts) {
-  if (opts.test) { setMapSize(TEST_SIZE); resetGame(); generateWorld(7, 'flat', 'none'); buildTestWorld(); enterGame(); cam.z = 0.7; cam.x = window.innerWidth / 2 - (32 - 27) * 16 * cam.z; cam.y = window.innerHeight / 2 - (32 + 27) * 8 * cam.z; state.redraw = true; return; }   // testovací svět (vývoj)
+  if (opts.test) { setMapSize(TEST_SIZE); resetGame(); generateWorld(7, 'flat', 'none'); buildTestWorld(); enterGame(); cam.z = 0.5; cam.x = window.innerWidth / 2 - (40 - 40) * 16 * cam.z; cam.y = window.innerHeight / 2 - (40 + 40) * 8 * cam.z; state.redraw = true; return; }   // testovací svět (vývoj)
   setMapSize(opts.size); resetGame(); generateWorld(undefined, opts.terrain, opts.towns); enterGame();
 }
 function startLoad(slot) { const msg = loadGame(slot); if (msg) return msg; enterGame(); return null; }
