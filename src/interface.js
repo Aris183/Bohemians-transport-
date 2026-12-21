@@ -3,7 +3,7 @@ import { TW, TH, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LO
 import { state } from './state.js';
 import { settings } from './settings.js';
 import { buyTruck, buyBus, buyPlankTruck, buyCoalTruck, buyMailTruck, isMail, buyTrain, addWagon, removeWagon, maxWagons, currentYear, locoOf, wagonOf, isTrain, isPax, wagCount, trainLoad, trainStatus, capOf, isBus, isPlanks, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
-import { moveGhost, confirmGhost, cancelGhost, upgradeIndustry, plantForest, digShaft, buildingInfo, buildBridge, fields, repairHole } from './buildings.js';
+import { rotateGhost, rotateDepot, moveGhost, confirmGhost, cancelGhost, upgradeIndustry, plantForest, digShaft, buildingInfo, buildBridge, fields, repairHole } from './buildings.js';
 import { borrow, repay, monthlyInterest, running, truckMonthCost, roadMonthCost } from './economy.js';
 import { cycleSpeed } from './gameLoop.js';
 import { cam } from './camera.js';
@@ -25,13 +25,13 @@ const barLabel = (icon, name, desc) => '<span class="ti">' + icon + '</span><spa
 const MENUS = {
   main: [['menu:roads', '🛣️', 'Silnice', 'cesty, mosty, zastávky'], ['menu:rails', '🚆', 'Železnice', 'koleje, nádraží, depo'], ['menu:land', '⛰️', 'Krajina', 'terén a bourání'], ['fleet', '📊', 'Přehled', 'vozidla a finance']],
   land: ['raise', 'lower', 'level', 'plant', 'bulldoze', ['menu:main', '◀', 'Zpět']],
-  roads: ['road', 'bridge', 'tunnel', 'stop', 'station', 'paxStop', 'paxStation', 'depot', ['menu:main', '◀', 'Zpět']],
-  rails: ['rail', 'railBridge', 'railTunnel', 'railStation', 'railDepot', ['menu:main', '◀', 'Zpět']],
+  roads: ['road', 'bridge', 'tunnel', 'stop', 'station', 'paxStop', 'paxStation', 'depot', 'bulldoze', ['menu:main', '◀', 'Zpět']],
+  rails: ['rail', 'railBridge', 'railTunnel', 'railStation', 'railDepot', 'bulldoze', ['menu:main', '◀', 'Zpět']],
 };
 const menuHelp = () => ({
-  main: IDLE_TEXT, roads: 'Silnice, mosty, tunely, zastávky (všechny 1×1: průjezdná na silnici, nebo vedle cesty) a depo (1×1). Klepnutím na zapnutý nástroj ho zase vypneš.',
+  main: IDLE_TEXT, roads: 'Silnice, mosty, tunely, zastávky (všechny 1×1: průjezdná na silnici, nebo vedle cesty) a depo (1×1). 🚜 Buldozer je i tady, když se spleteš. Klepnutím na zapnutý nástroj ho zase vypneš.',
   land: 'Úprava terénu, ' + COST.terra + ' Kč za každý změněný roh (nejde pod budovami, silnicemi, mosty ani u vody), a buldozer na bourání.',
-  rails: 'Koleje, železniční depo a nádraží. Nejdřív postav koleje, na nich <b>nádraží</b> (1 pole na rovné koleji) a vedle nich <b>depo</b>, napojené kolejí.',
+  rails: 'Koleje, železniční depo a nádraží. Nejdřív postav koleje, na nich <b>nádraží</b> (1 pole na rovné koleji) a vedle nich <b>depo</b>, napojené kolejí. 🚜 Buldozer je po ruce i tady.',
 });
 const modeHelp = () => ({
   stop: 'Klepni na <b>rovnou silnici</b> nejdál 3 pole od lesní těžby nebo pily. Náhled pak šipkami doladíš.',
@@ -56,7 +56,7 @@ const modeHelp = () => ({
 let menu = 'main';
 const SPEED_LABELS = ['▶ ×1', '▶▶ ×2', '▶▶▶ ×4', '⏸'];
 const btns = {};
-let confirmBtn, shownTruck = null, shownInfo = null, shownBridge = null, shownHole = null, truckSig = '', depotSig = '';
+let rotBtn, confirmBtn, shownTruck = null, shownInfo = null, shownBridge = null, shownHole = null, truckSig = '', depotSig = '';
 const sigOf = k => k.id + ':' + k.out + ':' + k.returning + ':' + !!k.service;
 
 // Datum z čísla dne (rok má 12 měsíců po 30 dnech).
@@ -194,6 +194,7 @@ function showInfo() {
       bp.appendChild(row);
     }
   }
+  if (depot) bp.appendChild(btn('↻ Otočit vrata', () => { say(rotateDepot(state.infoSel)); refreshButtons(); showInfo(); }));
   bp.appendChild(btn('Zavřít', () => { state.infoSel = null; state.redraw = true; refreshPanels(); }));
   bp.style.display = 'flex';
 }
@@ -230,7 +231,7 @@ export function refreshPanels() {
   const g = state.ghost;
   el('bar').style.display = g ? 'none' : 'flex';
   el('gp').style.display = g ? 'flex' : 'none';
-  if (g) confirmBtn.textContent = 'Potvrdit';
+  if (g) { confirmBtn.textContent = 'Potvrdit'; rotBtn.style.display = g.face >= 0 ? '' : 'none'; }
   if (state.truckSel !== shownTruck) {
     shownTruck = state.truckSel;
     if (shownTruck) showTruck(shownTruck); else el('tp').style.display = 'none';
@@ -414,6 +415,8 @@ export function initUI() {
   // panel náhledu: šipky (po směru os izometrické mapy) + potvrdit/zrušit
   const gp = el('gp');
   [['↖', -1, 0], ['↗', 0, -1], ['↙', 0, 1], ['↘', 1, 0]].forEach(([sym, dx, dy]) => gp.appendChild(btn(sym, () => say(moveGhost(dx, dy)), 'arrow')));
+  rotBtn = btn('↻ Otočit', () => say(rotateGhost()), 'wide');
+  gp.appendChild(rotBtn);
   confirmBtn = btn('Potvrdit', () => { say(confirmGhost()); refreshButtons(); refreshPanels(); }, 'wide ok');
   gp.appendChild(confirmBtn);
   gp.appendChild(btn('Zrušit', () => { cancelGhost(); refreshButtons(); refreshPanels(); sayHint(IDLE_TEXT); }, 'wide'));

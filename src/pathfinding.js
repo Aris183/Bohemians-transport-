@@ -1,6 +1,6 @@
 // Hledání nejkratší cesty po silnici (prohledávání do šířky).
 import { N } from './config.js';
-import { isPassable, laneAxis, isRailPassable, railLaneAxis } from './world.js';
+import { isPassable, laneAxis, isRailPassable, railLaneAxis, depotDoor } from './world.js';
 
 // Vrací seznam polí od startu k nejbližšímu poli, pro které isGoal(x, y) platí, nebo null.
 // rail = true: hledá po kolejích (vlak), jinak po silnicích.
@@ -19,6 +19,8 @@ export function bfs(sx, sy, isGoal, rail) {
       if (x < 0 || y < 0 || x >= N || y >= N) continue;
       const k = x + ',' + y;
       if (seen[k] || !pass(x, y)) continue;
+      const dc = depotDoor(c[0], c[1]), dn = depotDoor(x, y);   // do depa a z něj jen vraty
+      if ((dc && (dc[0] !== d[0] || dc[1] !== d[1])) || (dn && (dn[0] !== -d[0] || dn[1] !== -d[1]))) continue;
       const ax = d[0] ? 'x' : 'y';   // na most a průjezdnou zastávku se jezdí jen po jejich délce, ne ze strany
       const a1 = lane(x, y), a0 = lane(c[0], c[1]);
       if ((a1 && a1 !== ax) || (a0 && a0 !== ax)) continue;
