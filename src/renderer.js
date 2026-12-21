@@ -198,9 +198,40 @@ function roadLink(x, y, dx, dy = 0) {   // (dx, dy) = směr od vlastního pole k
 const hasRoadLayer = (x, y) => { const b = state.bld[y][x]; return state.road[y][x] || b === B.LOAD || b === B.UNLOAD || b === B.PAX; };
 // ---- koleje: štěrkové lože, pražce a dvě kolejnice; ke každému sousednímu poli s kolejí vede rameno, na svahu jen po jeho směru ----
 const RAIL_ARM = [0, 0.17, 0.34];   // kde (od středu k okraji pole) leží pražce
+// Ramena kolejí z pole (x, y): ke každému sousedovi s kolejí (nebo vratům železničního depa, nebo železničnímu mostu); na svahu jen po jeho směru.
+function railArmsAt(x, y, sa) {
+  return DIRS.filter(([dx, dy]) => inM(x + dx, y + dy) && (state.rail[y + dy][x + dx] || (state.bld[y + dy][x + dx] === B.RDEPOT && doorFaces(x + dx, y + dy, -dx, -dy)) || (state.bridge[y + dy][x + dx] > 3 && bridgeAxis(x + dx, y + dy) === (dx ? 'x' : 'y'))) && (!sa || sa === 'bad' || sa === (dx ? 'x' : 'y')));
+}
+// Zatáčka kolejí: rovná kolej se dvěma kolmými rameny bez přejezdu, budovy, mostu a svahu – vrací [rameno1, rameno2], jinak null. Kreslí se jako oblouk a vlaky po něm jedou.
+function curveOf(x, y) {
+  if (!inM(x, y) || !state.rail[y][x] || state.road[y][x] || state.bld[y][x] || state.bridge[y][x] || state.tunnel[y][x] || slopeAxis(x, y)) return null;
+  const arms = railArmsAt(x, y, null);
+  return arms.length === 2 && arms[0][0] * arms[1][0] + arms[0][1] * arms[1][1] === 0 ? arms : null;
+}
+// Oblouk uvnitř pole: čtvrtkružnice o poloměru půl pole kolem rohu mezi rameny; lože, pražce (radiálně) a dvě kolejnice.
+function arcPoint(x, y, d1, d2, th, f) {
+  const cx = x + 0.5 + 0.5 * (d1[0] + d2[0]), cy = y + 0.5 + 0.5 * (d1[1] + d2[1]), c = Math.cos(th), s = Math.sin(th);
+  return [cx + (-0.5 * d2[0] * c - 0.5 * d1[0] * s) * f, cy + (-0.5 * d2[1] * c - 0.5 * d1[1] * s) * f];
+}
+function railCurve(x, y, [d1, d2]) {
+  const at = (th, f) => { const q = arcPoint(x, y, d1, d2, th, f); return PZ(q[0], q[1]); }, N = 10, half = Math.PI / 2;
+  const outer = [], inner = [];
+  for (let i = 0; i <= N; i++) { outer.push(at(i / N * half, 1.4)); inner.push(at(i / N * half, 0.6)); }
+  poly([...outer, ...inner.reverse()], '#6b6558');
+  for (let i = 0; i < 6; i++) line(at((i + 0.5) / 6 * half, 0.66), at((i + 0.5) / 6 * half, 1.34), '#4f3d2b', 1.5);
+  [0.82, 1.18].forEach(f => { ctx.beginPath(); for (let i = 0; i <= N; i++) { const q = at(i / N * half, f); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); } ctx.strokeStyle = '#c4c7cc'; ctx.lineWidth = 0.9; ctx.stroke(); });
+}
+// Poloha vlaku na zatáčce: bod na přímé dráze (rameno – střed – rameno) se převede na oblouk.
+function warpOnCurve(seg) {
+  const tx = Math.round(seg.x), ty = Math.round(seg.y), arms = curveOf(tx, ty); if (!arms) return;
+  const [d1, d2] = arms, lx = seg.x - tx, ly = seg.y - ty, a = lx * d1[0] + ly * d1[1], b = lx * d2[0] + ly * d2[1];
+  const s = a > 0 ? 0.5 - Math.min(0.5, a) : 0.5 + Math.min(0.5, Math.max(0, b)), q = arcPoint(tx, ty, d1, d2, s * Math.PI / 2, 1);
+  seg.x = q[0] - 0.5; seg.y = q[1] - 0.5;
+}
 function railLayer(x, y) {
+  const cv = curveOf(x, y); if (cv) { railCurve(x, y, cv); return; }
   const sa = slopeAxis(x, y), cross = !!state.road[y][x];
-  let arms = DIRS.filter(([dx, dy]) => inM(x + dx, y + dy) && (state.rail[y + dy][x + dx] || (state.bld[y + dy][x + dx] === B.RDEPOT && doorFaces(x + dx, y + dy, -dx, -dy)) || (state.bridge[y + dy][x + dx] > 3 && bridgeAxis(x + dx, y + dy) === (dx ? 'x' : 'y'))) && (!sa || sa === 'bad' || sa === (dx ? 'x' : 'y')));
+  let arms = railArmsAt(x, y, sa);
   if (!arms.length) arms = sa === 'y' ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]];   // osamělé pole: krátký kus kolejí
   if (!cross) band(x, y, arms, 0.2, '#6b6558');
   arms.forEach(([dx, dy]) => {
@@ -522,6 +553,7 @@ function trainSegs(k) {
     }
     segs.push({ seg: true, k, i, x: cur.x, y: cur.y, face: last });
   }
+  segs.forEach(warpOnCurve);
   return segs;
 }
 // Vjezd tunelu: tmavý otvor přímo ve svahu na hraně pole u kopce, jen s tenkým kamenným rámem (pilíře a překlad).
