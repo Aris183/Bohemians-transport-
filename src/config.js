@@ -129,6 +129,7 @@ export const MAIL_PER_POP = 20, MAIL_WAIT_MAX = 60, MAIL_CAP = 20;   // obyvatel
 // on: false = potřeba je jen připravená pro budoucí zboží (zatím se nepočítá ani neukazuje).
 export const GROWTH_DECAY = 0.5;   // z dřívějších dodávek se do dalšího měsíce počítá tento díl (autobus přijede třeba jen jednou za 40 dní)
 export const GROWTH_BASE_DAYS = 180, GROWTH_MIN_DAYS = 10, GROWTH_AMOUNT_CAP = 5, GROWTH_NEW_HOUSE = 0.6;   // poslední: šance, že krok růstu postaví nový dům (jinak přestavba)
+export const BRICK_HOUSE = 4;   // od tohoto typu domu (činžák) musí město v poslední době dostávat cihly, jinak se větší domy nestaví ani nepřestavují (stávající zůstanou)
 export const NEEDS = [
   { id: 'pax',    name: 'Cestující',  icon: '🚌', w: 2, step: 20, on: true },    // step: kolik za měsíc zrychlí růst o další „w“
   { id: 'mail',   name: 'Pošta',      icon: '✉️', w: 1, step: 15, on: true },

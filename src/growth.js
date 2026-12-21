@@ -1,6 +1,6 @@
 // Růst měst: město dostává nové domy a větší domy podle toho, jak splňuje své potřeby (NEEDS v config.js).
 // Dnes se počítají cestující (autobusy). Zboží (prkna, jídlo, voda, elektřina) se přidá zapnutím potřeby a voláním noteTown.
-import { B, T, TOWN_R_MAX, TOWN_SIZES, NEEDS, GROWTH_DECAY, GROWTH_BASE_DAYS, GROWTH_MIN_DAYS, GROWTH_AMOUNT_CAP, GROWTH_NEW_HOUSE } from './config.js';
+import { B, T, TOWN_R_MAX, TOWN_SIZES, NEEDS, GROWTH_DECAY, GROWTH_BASE_DAYS, GROWTH_MIN_DAYS, GROWTH_AMOUNT_CAP, GROWTH_NEW_HOUSE, BRICK_HOUSE } from './config.js';
 import { state } from './state.js';
 import { inMap, isFlat, setBuilding, tileCorners } from './world.js';
 import { housePop, pickType, usable, street } from './towns.js';
@@ -55,7 +55,8 @@ function growTown(t) {
     if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => inMap(a + dx, b + dy) && state.road[b + dy][a + dx])) continue;   // u ulice města nebo hráčovy silnice
     spots.push({ x: a, y: b, d });
   }
-  const ups = houses.filter(h => h.type >= 1 && h.type < maxType(t.kind));
+  const brick = served(t, 'bricks');   // činžáky (BRICK_HOUSE) jen s dodávkou cihel
+  const ups = houses.filter(h => h.type >= 1 && h.type < maxType(t.kind) && (brick || h.type + 1 < BRICK_HOUSE));
   // skoro plné město si prodlouží ulici (poloměr města se tím zvětší); domy přibudou při dalších krocích
   if (spots.length < 3 && (Math.random() < 0.7 || !ups.length)) {
     const ok = Math.random() < 0.5 ? branchStreet(t) || extendStreet(t) : extendStreet(t) || branchStreet(t);   // nová boční ulice, nebo delší stávající
@@ -63,7 +64,7 @@ function growTown(t) {
   }
   if (!spots.length && !ups.length) return false;
   if (spots.length && (!ups.length || Math.random() < GROWTH_NEW_HOUSE)) {
-    const s = pick(spots, p => 1.3 - p.d / R), type = pickType(t.kind, Math.min(1, s.d / t.r), Math.random);
+    const s = pick(spots, p => 1.3 - p.d / R), picked = pickType(t.kind, Math.min(1, s.d / t.r), Math.random), type = !brick && picked >= BRICK_HOUSE ? BRICK_HOUSE - 1 : picked;
     setBuilding(s.x, s.y, B.HOUSE); state.house[s.y][s.x] = t.id * 8 + type; houses.push({ x: s.x, y: s.y, type, d: s.d });
   } else {
     const h = pick(ups, p => 1.3 - p.d / R); h.type++; state.house[h.y][h.x] = t.id * 8 + h.type;
@@ -139,6 +140,7 @@ function branchStreet(t) {
 export function growthLines(t) {
   const lines = needs().map(n => (served(t, n.id) ? '✅ ' : '❌ ') + n.icon + ' ' + n.name + (served(t, n.id) ? ' (v poslední době ≈ ' + Math.round(amountOf(t, n.id)) + ')' : ' – nikdo nevozí'));
   const iv = growthInterval(t), left = Math.max(1, Math.ceil((1 - (t.gp || 0)) * iv));
+  if (t.kind >= 2 && !served(t, 'bricks')) lines.push('🏢 Bez cihel se nestaví nové činžáky.');
   const any = needs().some(n => served(t, n.id));
   lines.unshift('<b>Růst:</b> ' + (any ? 'obsluhováno' : 'bez obsluhy, roste jen pomalu') + ' · další krok asi za ' + left + ' d.');
   return lines;
