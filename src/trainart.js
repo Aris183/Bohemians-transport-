@@ -102,7 +102,8 @@ export function drawCar(env, it, spec) {
     cyl(10.4, 19.4, 3.3, 1.3, boiler, [[0.19, 0.22, '#9a8838'], [0.55, 0.58, '#9a8838'], [0.93, 1, '#141416']]);
     vcyl(18.8, 1.5, 4.5, 0.32, 1.1, '#1c1c1e'); vcyl(18.8, 1.5, 5.6, 0.5, 0.25, '#3a3a3e'); vcyl(14.6, 1.5, 4.5, 0.5, 0.7, '#9a8838'); vcyl(12.6, 1.5, 4.5, 0.35, 0.5, '#9a8838');
     [[0.1, 0.55], [WIDTH - 0.55, WIDTH - 0.1]].forEach(lat => bp(10.4, 9, 1.85, 0.15, '#333338', null, 0, { lat, k: -0.5 }));   // pojezdové lávky po stranách kotle (pod kotlem nic není)
-    bp(15.8, 3.2, 1.2, 0.9, '#35353a', null, 0); bp(19.5, 0.5, 0.9, 1.0, '#8a2a2a', null, 0.2); lamp(19.2, 4.2);
+    bp(15.8, 3.2, 1.5, 0.8, '#35353a', null, 0, { lat: [0.05, 0.6], layer: 0, k: 0 }); bp(15.8, 3.2, 1.5, 0.8, '#35353a', null, 0, { lat: [WIDTH - 0.6, WIDTH - 0.05], layer: 2, k: 0 });   // parní válce po stranách kotle (ne přes celou šířku)
+    bp(19.5, 0.5, 0.9, 1.0, '#8a2a2a', null, 0.2); lamp(19.2, 4.2);
     [12.3, 14.1, 15.9].forEach(a => { wheel(a, 0.8, false); wheel(a, 0.8, true); });
     [18, 19.1].forEach(a => { wheel(a, 0.45, false); wheel(a, 0.45, true); }); [9.9].forEach(a => { wheel(a, 0.55, false); wheel(a, 0.55, true); });
     [1.2, 2.6, 4.8, 6.2].forEach(a => { wheel(a, 0.5, false); wheel(a, 0.5, true); });
