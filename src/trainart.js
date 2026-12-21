@@ -13,6 +13,8 @@ export function drawCar(env, it, spec) {
   const f = it.face || 0, alongX = f % 2 === 0, sg = (f === 0 || f === 1) ? 1 : -1;
   const Wm = spec.widthM || WIDTH, Lm = spec.lenM, Lt = Lm / TILE_M, Wt = Wm / TILE_M, cx = it.x + 0.5, cy = it.y + 0.5;
   const x0 = alongX ? cx - Lt / 2 : cx - Wt / 2, y0 = alongX ? cy - Wt / 2 : cy - Lt / 2;
+  const pv = (dx, dy) => { const a = P(0, 0), b = P(dx, dy); return [b[0] - a[0], b[1] - a[1]]; };   // obraz jednotkového vektoru na obrazovce (platí i pro otočené kreslení)
+  const vAlong = alongX ? pv(1, 0) : pv(0, 1), vLat = alongX ? pv(0, 1) : pv(1, 0);
   const layers = [[], [], []];
   const atOf = (a, len = 0) => (sg > 0 ? a : Lm - a - len) / TILE_M;   // poloha po ose ve světě (v polích od začátku vozidla)
   const add = (layer, key, fn) => layers[layer].push({ key, fn });
@@ -39,7 +41,7 @@ export function drawCar(env, it, spec) {
     const tk = thick || (steel ? 0.14 : Math.min(0.32, r * 0.45)), lat0 = near ? Wm + 0.02 : -0.02, sgn = near ? -1 : 1;   // plátky jdou dovnitř vozidla
     const [wx, wy] = worldAt(a, lat0), rt = r / TILE_M, rp = r * VZ, p = P(wx, wy), q = P(...worldAt(a, lat0 + sgn * tk));
     add(near ? 2 : 0, atOf(a) + (near ? 1 : 0), () => {
-      const draw = (pt, fn) => { ctx.save(); ctx.translate(pt[0], pt[1] - rp); ctx.transform(alongX ? HW * rt : -HW * rt, HH * rt, 0, -rp, 0, 0); fn(); ctx.restore(); };
+      const draw = (pt, fn) => { ctx.save(); ctx.translate(pt[0], pt[1] - rp); ctx.transform(vAlong[0] * rt, vAlong[1] * rt, 0, -rp, 0, 0); fn(); ctx.restore(); };
       const N = 4;
       for (let j = N; j >= 0; j--) {   // od vnitřní strany k líci
         const f = j / N, pt = [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f];
@@ -78,7 +80,7 @@ export function drawCar(env, it, spec) {
       for (let j = 0; j < n; j++) {
         const t = sg > 0 ? j / (n - 1) : 1 - j / (n - 1), b = bands.find(q => t >= q[0] && t <= q[1]), c = b ? b[2] : col, [wx, wy] = worldAt(a0 + len * t, lat), p = P(wx, wy);
         ctx.save(); ctx.translate(p[0], p[1] - zc * VZ);
-        ctx.transform(alongX ? -HW * rt : HW * rt, HH * rt, 0, -rp, 0, 0);
+        ctx.transform(vLat[0] * rt, vLat[1] * rt, 0, -rp, 0, 0);
         ctx.beginPath(); ctx.arc(0, 0, 1, 0, 6.2832); ctx.fillStyle = shade(c, 0.62); ctx.fill();
         ctx.beginPath(); ctx.arc(0, 0.3, 0.72, 0, 6.2832); ctx.fillStyle = shade(c, 0.9); ctx.fill();
         ctx.beginPath(); ctx.arc(0, 0.55, 0.34, 0, 6.2832); ctx.fillStyle = shade(c, 1.15); ctx.fill();

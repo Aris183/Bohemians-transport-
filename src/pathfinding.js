@@ -1,6 +1,7 @@
 // Hledání nejkratší cesty po silnici (prohledávání do šířky).
 import { N } from './config.js';
-import { isPassable, laneAxis, isRailPassable, railLaneAxis, depotDoor } from './world.js';
+import { state } from './state.js';
+import { isPassable, laneAxis, isRailPassable, railLaneAxis, depotDoor, dgLinks } from './world.js';
 
 // Vrací seznam polí od startu k nejbližšímu poli, pro které isGoal(x, y) platí, nebo null.
 // rail = true: hledá po kolejích (vlak), jinak po silnicích.
@@ -14,11 +15,15 @@ export function bfs(sx, sy, isGoal, rail) {
       while (k !== s0) { const a = k.split(','); path.unshift({ x: +a[0], y: +a[1] }); k = prev[k]; }
       return path;
     }
-    for (const d of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const moves = rail ? [[1, 0], [-1, 0], [0, 1], [0, -1], ...dgLinks(c[0], c[1])] : [[1, 0], [-1, 0], [0, 1], [0, -1]];   // vlak jede i po šikmých spojích (45°)
+    for (const d of moves) {
       const x = c[0] + d[0], y = c[1] + d[1];
       if (x < 0 || y < 0 || x >= N || y >= N) continue;
       const k = x + ',' + y;
       if (seen[k] || !pass(x, y)) continue;
+      const diag = d[0] && d[1];
+      if (rail && !diag && (state.rail[y][x] === 2 || state.rail[c[1]][c[0]] === 2)) continue;   // pole jen se šikmou kolejí se s rovnými sousedy nespojuje
+      if (diag) { seen[k] = 1; prev[k] = c[0] + ',' + c[1]; q.push([x, y]); continue; }
       const dc = depotDoor(c[0], c[1]), dn = depotDoor(x, y);   // do depa a z něj jen vraty
       if ((dc && (dc[0] !== d[0] || dc[1] !== d[1])) || (dn && (dn[0] !== -d[0] || dn[1] !== -d[1]))) continue;
       const ax = d[0] ? 'x' : 'y';   // na most a průjezdnou zastávku se jezdí jen po jejich délce, ne ze strany
