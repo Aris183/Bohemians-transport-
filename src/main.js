@@ -1,4 +1,5 @@
 // Spuštění hry: propojí menu, simulaci, grafiku a ovládání.
+import { initDrag } from './drag.js';
 import { state, resetGame } from './state.js';
 import { generateWorld } from './generation.js';
 import { centerCamera } from './camera.js';
@@ -20,7 +21,7 @@ const canvas = document.getElementById('c');
 generateWorld();   // mapa, která je vidět za hlavním menu
 centerCamera(window.innerWidth, window.innerHeight);
 initRenderer(canvas);
-initUI(); initMinimap();
+initUI(); initMinimap(); initDrag();
 
 // Zkusí celou obrazovku a zamknout šířku (Android to povolí jen po klepnutí hráče).
 function tryFullscreen() {
