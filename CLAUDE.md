@@ -24,6 +24,7 @@ Hostuje se na GitHub Pages, hlavní větev je `main`. Autor je začátečník, h
 
 ## Pravidla pro každou změnu
 - Po každé větší změně aktualizuj `README.md` (popis, ovládání, soubory) a `ROADMAP.md` (hotovo, rozpracováno a známé chyby, plány).
+- U každé změny, kterou hráč nebo tester uvidí, přidej nahoru záznam do `src/changelog.js` (nové číslo verze, datum, název, stručné body česky). Čistě dokumentační změny (např. měření) záznam mít nemusí.
 - Na konci práce vždy napiš, co bylo skutečně otestováno (spuštěno) a co jen zkontrolováno v kódu.
 - Změny dávej do samostatné větve a otevři pull request.
 
