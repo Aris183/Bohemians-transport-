@@ -724,8 +724,38 @@ function commitDiag(tiles) {
   state.hudDirty = true; state.redraw = true;
   return 'Šikmé koleje: ' + built + ' polí za ' + spent + ' Kč.' + (cut ? ' Vykáceno ' + fields(cut) + ' lesa.' : '') + (tiles.length - built ? ' (' + (tiles.length - built) + ' polí šlo přeskočit.)' : '');
 }
+// ---- výhybna: vedlejší smyčka u jednokolejné trati, kde se mohou vlaky minout ----
+// Klepnutí na rovnou kolej t: postaví 4pol. vedlejší kolej o dvě pole vedle a dva spojovací kousky (pole t až t+5 po ose musí být rovná kolej).
+const PASS_LEN = 6;
+function planPassing(t) {
+  const fail = msg => ({ ok: false, msg, cost: 0, tiles: [{ x: t.x, y: t.y, ok: false }] });
+  const rail = (x, y) => inMap(x, y) && state.rail[y][x] === 1 && !state.bld[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && !state.dg[y][x] && !state.road[y][x];
+  const free = (x, y) => inMap(x, y) && state.map[y][x] === T.GRASS && !state.road[y][x] && !state.bld[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && !state.dg[y][x] && !state.rail[y][x] && isFlat(x, y);
+  for (const axis of ['x', 'y']) {
+    const at = (i, o) => axis === 'x' ? { x: t.x + i, y: t.y + o } : { x: t.x + o, y: t.y + i };
+    if (![...Array(PASS_LEN).keys()].every(i => rail(at(i, 0).x, at(i, 0).y))) continue;
+    for (const side of [1, -1]) {
+      const need = [at(1, 2 * side), at(2, 2 * side), at(3, 2 * side), at(4, 2 * side), at(1, side), at(4, side)];
+      // vedle hlavní koleje nesmí být nic, co by se s kolejí spojilo křížem (pole mezi hlavní a vedlejší kolejí kromě spojek, a okolí spojek)
+      const gaps = [at(0, side), at(2, side), at(3, side), at(5, side), at(0, 2 * side), at(5, 2 * side)];
+      if (need.every(q => free(q.x, q.y)) && gaps.every(q => !inMap(q.x, q.y) || !state.rail[q.y][q.x])) {
+        const cost = need.length * COST.rail;
+        return { ok: state.money >= cost, msg: state.money >= cost ? '' : 'Na výhybnu chybí peníze (' + cost + ' Kč).', cost, tiles: need.map(q => ({ x: q.x, y: q.y, ok: true })), axis, at, side, need };
+      }
+    }
+  }
+  return fail('Výhybna potřebuje <b>6 polí rovné koleje</b> (klepni na první) a <b>volnou rovnou trávu</b> dvě pole vedle ní.');
+}
+function commitPassing(t) {
+  const p = planPassing(t); if (!p.ok) return p.msg;
+  const { at, side } = p, row = (a, b) => commitLine('rail', a, b);
+  [[at(1, 2 * side), at(4, 2 * side)], [at(1, side), at(1, side)], [at(4, side), at(4, side)]].forEach(([a, b]) => row(a, b));
+  state.redraw = true;
+  return '<b>Výhybna</b> postavena za ' + p.cost + ' Kč: vlaky se tu mohou minout. Na obou koncích jednokolejného úseku dej <b>semafor</b>, aby vlak vjel dovnitř, jen když je úsek volný.';
+}
 // Náhled: u každého pole, jestli ho lze postavit/zbourat (ok), celková cena a počet použitelných polí.
 export function planLine(mode, tiles) {
+  if (mode === 'passing') { const t = tiles[tiles.length - 1], s = planPassing(t); return { mode, tiles: s.tiles, cost: s.cost || 0, ok: s.ok ? s.tiles.length : 0, msg: s.msg }; }
   if (mode === 'signal') { const t = tiles[tiles.length - 1], s = planSignal(t); return { mode, tiles: [{ x: t.x, y: t.y, ok: s.ok }], cost: s.cost || 0, ok: s.ok ? 1 : 0, msg: s.ok ? '' : s.msg, remove: !!s.remove }; }
   if (mode === 'tower') { const t = tiles[tiles.length - 1], s = towerSpot(t); return { mode, tiles: [{ x: t.x, y: t.y, ok: s.ok }], cost: s.ok ? COST.tower : 0, ok: s.ok ? 1 : 0, msg: s.ok ? '' : s.msg }; }
   if (mode === 'rail' && tiles.diag) return planDiag(tiles);
@@ -761,6 +791,7 @@ export function planLine(mode, tiles) {
 export function commitLine(mode, a, b) {
   const tiles = mode === 'bulldoze' || mode === 'plant' || mode === 'railStation' ? rectTiles(a, b) : lineTiles(a, b, mode === 'rail');
   if (mode === 'rail' && tiles.diag) return commitDiag(tiles);
+  if (mode === 'passing') return commitPassing(tiles[tiles.length - 1]);
   if (mode === 'signal') return toggleSignal(tiles[tiles.length - 1]);
   if (mode === 'tower') return buildTower(tiles[tiles.length - 1]);
   if (mode === 'plant') return commitPlant(tiles);

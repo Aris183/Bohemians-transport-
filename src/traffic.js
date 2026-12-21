@@ -3,6 +3,7 @@
 // Kde semafor není, nebo když rychlejší vlak dojede pomalejší, vlaky se srazí a oba se zničí (pokuta, vrak).
 import { state } from './state.js';
 import { N, B, COST, wagonLen, vehGap, locoLen } from './config.js';
+import { bfs } from './pathfinding.js';
 import { isRailPassable, dgLinks, railLaneAxis } from './world.js';
 import { effWagons, locoOf, isTrain, vehName } from './trucks.js';
 import { book } from './finance.js';
@@ -32,7 +33,12 @@ export function trainPoints(k) {
 
 // ---- bloky: souvislé úseky kolejí mezi semafory ----
 let blocks = null;   // číslo bloku pro každé pole (Map "x,y" → číslo); semafor sám v žádném bloku není
-export function trafficFrame() { blocks = null; }   // volá se jednou za průchod herní smyčky: koleje se mohly změnit
+export function trafficFrame() { blocks = null; trafficStep(); }
+// Po každém kroku vozidel: uhýbající vlaky a vlaky vjíždějící do úseku.
+export function trafficStep() {
+  updateYields();
+  for (const k of state.trucks) if (k.enter !== undefined && k.enter !== null) { const bm = blockMap(); if (!k.out || trainPoints(k).some(p => bm.get(tileKey(p)) === k.enter)) k.enter = null; }   // vlak už je v úseku, který zabral
+}   // volá se jednou za průchod herní smyčky: koleje se mohly změnit
 function blockMap() {
   if (blocks) return blocks;
   blocks = new Map(); let id = 0;
@@ -59,7 +65,7 @@ const tileKey = p => Math.round(p.x) + ',' + Math.round(p.y);
 // Který jiný vlak než k stojí v bloku (nebo na poli tile)? (undefined = nikdo)
 function occupant(blockId, tile, k) {
   const bm = blockMap();
-  return state.trucks.find(t => t !== k && t.out && isTrain(t) && trainPoints(t).some(p => { const key = tileKey(p); return key === tile || (blockId !== undefined && bm.get(key) === blockId); }));
+  return state.trucks.find(t => t !== k && t.out && isTrain(t) && (t.yieldTo !== k.id || (t.path && t.path.length)) && ((blockId !== undefined && t.enter === blockId) || trainPoints(t).some(p => { const key = tileKey(p); return key === tile || (blockId !== undefined && bm.get(key) === blockId); })));   // t.enter: vlak právě vjíždí do úseku (je na semaforu), ještě v něm není celým tělem   // vlak, který uhnul do výhybny, nepočítá
 }
 
 // Vlak stojí těsně před semaforem (ve středu pole) a za semaforem je obsazený úsek → musí počkat.
@@ -70,13 +76,42 @@ export function signalHolds(k) {
   if (!signalAt(g.x, g.y) || (Math.round(k.x) === g.x && Math.round(k.y) === g.y)) return false;
   const key = n.x + ',' + n.y;
   const blocker = occupant(blockMap().get(key), key, k);
-  if (!blocker) { k.sigWait = 0; return false; }
+  if (!blocker) { k.sigWait = 0; k.enter = blockMap().get(key); return false; }   // vjíždí: úsek je od teď jeho
   k.sigWait = (k.sigWait || 0) + 1;
-  if (k.sigWait > STUCK_STEPS && blocker.sigWait > 0) {   // uváznutí (oba vlaky čekají jeden na druhého, např. protijedoucí na jedné koleji): tenhle vlak couvne do depa
+  if (k.sigWait > STUCK_STEPS && blocker.sigWait > 0 && tryYield(k, blocker)) return true;   // protijedoucí vlaky: jeden uhne do výhybny (vedlejší koleje)
+  if (k.sigWait > 2 * STUCK_STEPS && blocker.sigWait > 0) {   // uváznutí (oba vlaky čekají jeden na druhého, např. protijedoucí na jedné koleji): tenhle vlak couvne do depa
     k.sigWait = 0; k.returning = true; k.service = false; k.path = []; state.hudDirty = true;
     state.pops.push({ x: k.x, y: k.y, t: 0, text: '↩ couvá (uváznutí)', color: '#ffd37a' });
   }
   return true;
+}
+// ---- výhybna: vlak, který uvázl proti jinému vlaku, couvne na nejbližší kolej mimo trasu protijedoucího (vedlejší kolej výhybny) a počká, až ho minou ----
+function tryYield(k, other) {
+  const body = new Set(trainPoints(other).map(tileKey)), route = new Set((other.path || []).map(t => t.x + ',' + t.y));   // body = kde protijedoucí vlak stojí (tudy se nejede), route = kudy pojede (tam se nečeká)
+  const sx = Math.round(k.x), sy = Math.round(k.y), mine = new Set(trainPoints(k).map(tileKey));
+  const near = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (route.has((x + dx) + ',' + (y + dy)) || body.has((x + dx) + ',' + (y + dy))) return true; return false; };   // vedlejší kolej: aspoň o pole dál od trasy protijedoucího vlaku
+  const p = bfs(sx, sy, (x, y) => !near(x, y) && !mine.has(x + ',' + y) && state.bld[y][x] !== B.RDEPOT, true, body);
+  if (!p || !p.length) return false;
+  // dojede se dál do vedlejší koleje, aby celý vlak (i vagóny) stál mimo trasu protijedoucího
+  const pts = trainPoints(k), len = Math.ceil(Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].y - pts[pts.length - 1].y)) + 1, seen = new Set(p.map(t => t.x + ',' + t.y));
+  for (let i = 0; i < len; i++) {
+    const l = p[p.length - 1], nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(d => ({ x: l.x + d[0], y: l.y + d[1] })).find(t => t.x >= 0 && t.y >= 0 && t.x < N && t.y < N && isRailPassable(t.x, t.y) && state.bld[t.y][t.x] !== B.RDEPOT && !seen.has(t.x + ',' + t.y) && !near(t.x, t.y) && !body.has(t.x + ',' + t.y));
+    if (!nb) break; p.push(nb); seen.add(nb.x + ',' + nb.y);
+  }
+  k.yieldTo = other.id; k.yieldN = 0; k.yieldSeen = false; k.path = p; k.sigWait = 0; k.wait = 0; state.hudDirty = true;
+  state.pops.push({ x: k.x, y: k.y, t: 0, text: '↩ uhýbá do výhybny', color: '#ffd37a' });
+  return true;
+}
+// Vlak v odstavné koleji čeká, až protijedoucí vlak projede a vzdálí se; pak pokračuje v trase.
+function updateYields() {
+  for (const k of state.trucks) {
+    if (k.yieldTo === undefined || k.yieldTo === null) continue;
+    const o = state.trucks.find(t => t.id === k.yieldTo);
+    if (!k.out || !o || !o.out || ++k.yieldN > 6000) { k.yieldTo = null; k.wait = 0; continue; }
+    const d = Math.hypot(o.x - k.x, o.y - k.y);
+    if (!k.path || !k.path.length) {   // už stojí v odstavné koleji: počká, až protijedoucí vlak přijede, projede a vzdálí se
+      if (d < 3) k.yieldSeen = true; k.wait = Math.max(k.wait || 0, 5); if (k.yieldSeen && d >= 3.5 && !trainPoints(o).some(p => Math.hypot(p.x - k.x, p.y - k.y) < 3)) { k.yieldTo = null; k.wait = 0; } }
+  }
 }
 // Vlak stojí v depu a těsně před vraty je jiný vlak (nebo jeho konec): počká, ať se nesrazí hned při výjezdu.
 export function depotBlocked(k) {

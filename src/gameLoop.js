@@ -8,7 +8,7 @@ import { dailyProduction } from './production.js';
 import { dailyPassengers } from './passengers.js';
 import { dailyGrowth, rollGrowthMonth } from './growth.js';
 import { stepTruck } from './trucks.js';
-import { trafficFrame, checkCrashes, dailyTraffic } from './traffic.js';
+import { trafficFrame, trafficStep, checkCrashes, dailyTraffic } from './traffic.js';
 
 export const currentSpeed = () => SPEEDS[state.speedIndex];
 export function cycleSpeed() { state.speedIndex = (state.speedIndex + 1) % SPEEDS.length; }
@@ -28,7 +28,7 @@ function dayTick() {
 }
 
 // Jeden krok všech vozidel a kontrola srážek vlaků.
-export function simStep() { state.trucks.forEach(stepTruck); checkCrashes(); }
+export function simStep() { state.trucks.forEach(stepTruck); trafficStep(); checkCrashes(); }
 
 // Volá se každých 50 ms. Při rychlosti ×1 trvá jeden herní den 1 vteřinu.
 export function update() {
