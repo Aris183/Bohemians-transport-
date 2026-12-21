@@ -32,22 +32,36 @@ export function drawCar(env, it, spec) {
     add(layer, host.key + 0.0001, () => alongX ? wallL(host.x, host.y, host.w, host.d, u0, u1, z0 * VZ, z1 * VZ, col) : wallR(host.x, host.y, host.w, host.d, u0, u1, z0 * VZ, z1 * VZ, col));
   }
   const worldAt = (a, lat) => { const at = atOf(a); return alongX ? [x0 + at, y0 + lat / TILE_M] : [x0 + lat / TILE_M, y0 + at]; };
-  // kolo (kotouč v rovině podél vozidla): a, poloměr r (m); near = blízká strana
-  function wheel(a, r, near) {
-    const [wx, wy] = worldAt(a, near ? Wm + 0.02 : -0.02), rt = r / TILE_M, rp = r * VZ, p = P(wx, wy);
+  // kolo (kotouč v rovině podél vozidla): a, poloměr r (m); near = blízká strana. Má tloušťku: tmavé plátky od vnitřku k líci, na líci ráfek, paprsky a náboj.
+  const ph = spec.running ? (spec.now || 0) * 5 : 0;   // natočení paprsků při jízdě
+  function wheel(a, r, near, thick) {
+    const tk = thick || Math.min(0.32, r * 0.45), lat0 = near ? Wm + 0.02 : -0.02, sgn = near ? -1 : 1;   // plátky jdou dovnitř vozidla
+    const [wx, wy] = worldAt(a, lat0), rt = r / TILE_M, rp = r * VZ, p = P(wx, wy), q = P(...worldAt(a, lat0 + sgn * tk));
     add(near ? 2 : 0, atOf(a) + (near ? 1 : 0), () => {
-      ctx.save(); ctx.translate(p[0], p[1] - rp);
-      ctx.transform(alongX ? HW * rt : -HW * rt, HH * rt, 0, -rp, 0, 0);   // kotouč leží v rovině podél vozidla: osa x → po x nebo po y
-      ctx.beginPath(); ctx.arc(0, 0, 1, 0, 6.2832); ctx.fillStyle = '#141416'; ctx.fill();
-      if (near) {
-        ctx.beginPath(); ctx.arc(0, 0, 0.66, 0, 6.2832); ctx.fillStyle = '#6a6a72'; ctx.fill();   // ráfek
-        ctx.beginPath(); ctx.arc(0, 0, 0.5, 0, 6.2832); ctx.fillStyle = '#3c3c42'; ctx.fill();
-        ctx.strokeStyle = '#8a8a92'; ctx.lineWidth = 0.1; ctx.beginPath(); for (let q = 0; q < 3; q++) { const an = q * 1.0472; ctx.moveTo(Math.cos(an) * 0.5, Math.sin(an) * 0.5); ctx.lineTo(-Math.cos(an) * 0.5, -Math.sin(an) * 0.5); } ctx.stroke();   // paprsky
-        ctx.beginPath(); ctx.arc(0, 0, 0.18, 0, 6.2832); ctx.fillStyle = '#b0b0b8'; ctx.fill();   // náboj
+      const draw = (pt, fn) => { ctx.save(); ctx.translate(pt[0], pt[1] - rp); ctx.transform(alongX ? HW * rt : -HW * rt, HH * rt, 0, -rp, 0, 0); fn(); ctx.restore(); };
+      const N = 4;
+      for (let j = N; j >= 0; j--) {   // od vnitřní strany k líci
+        const f = j / N, pt = [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f];
+        draw(pt, () => { ctx.beginPath(); ctx.arc(0, 0, 1, 0, 6.2832); ctx.fillStyle = j === 0 ? '#141416' : (j % 2 ? '#0c0c0e' : '#101012'); ctx.fill(); });
       }
-      ctx.restore();
+      if (near) draw(p, () => {
+        ctx.beginPath(); ctx.arc(0, 0, 0.7, 0, 6.2832); ctx.fillStyle = '#5a5a62'; ctx.fill();   // ráfek (zapuštěný)
+        ctx.beginPath(); ctx.arc(0, 0, 0.56, 0, 6.2832); ctx.fillStyle = '#34343a'; ctx.fill();
+        ctx.strokeStyle = '#8a8a92'; ctx.lineWidth = 0.1; ctx.beginPath(); for (let k = 0; k < 6; k++) { const an = ph + k * 1.0472; ctx.moveTo(0, 0); ctx.lineTo(Math.cos(an) * 0.56, Math.sin(an) * 0.56); } ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, 0.2, 0, 6.2832); ctx.fillStyle = '#b0b0b8'; ctx.fill();
+      });
     });
   }
+  // táhlo: úsečka mezi dvěma body na blízké straně (a v metrech, z výška v metrech); používá parní lokomotiva
+  const line = (a, b, col, w) => { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); };
+  function rod(a0, z0, a1, z1, w, col) {
+    const lat = Wm + 0.12;
+    add(2, atOf((a0 + a1) / 2) + 1.2, () => {
+      const p0 = P(...worldAt(a0, lat)), p1 = P(...worldAt(a1, lat));
+      ctx.lineCap = 'round'; line([p0[0], p0[1] - z0 * VZ], [p1[0], p1[1] - z1 * VZ], '#202024', w + 0.25); line([p0[0], p0[1] - z0 * VZ], [p1[0], p1[1] - z1 * VZ], col, w); ctx.lineCap = 'butt';
+    });
+  }
+  function pin(a, z) { rod(a, z, a, z, 0.7, '#c8c8d0'); }
   // vodorovný válec (kotel, kulatina): od a0 do a1, střed ve výšce zc, poloměr r; bands = [[od, do, barva]] jako zlomky délky
   function tube(a0, a1, zc, r, col, bands = [], lat = Wm / 2) {
     const len = a1 - a0, n = Math.max(4, Math.round(len / TILE_M * 14)), rt = r / TILE_M, rp = r * VZ;
@@ -110,6 +124,12 @@ export function drawCar(env, it, spec) {
     bp(15.8, 3.2, 1.5, 0.8, '#35353a', null, 0, { lat: [0.05, 0.6], layer: 0, k: 0 }); bp(15.8, 3.2, 1.5, 0.8, '#35353a', null, 0, { lat: [Wm - 0.6, Wm - 0.05], layer: 2, k: 0 });   // parní válce po stranách kotle (ne přes celou šířku)
     bp(19.5, 0.5, 0.9, 1.0, '#8a2a2a', null, 0.2); lamp(19.2, 4.2);
     [12.3, 14.1, 15.9].forEach(a => { wheel(a, 0.8, false); wheel(a, 0.8, true); });
+    {   // spojovací tyč mezi hnacími koly a ojnice z válce ke klice (kliky se otáčejí s koly)
+      const cr = 0.35, dz = Math.sin(ph) * cr, da = Math.cos(ph) * cr, zc = 0.8;
+      rod(12.3 + da, zc + dz, 15.9 + da, zc + dz, 0.45, '#b4b4bc');
+      [12.3, 14.1, 15.9].forEach(a => pin(a + da, zc + dz));
+      rod(15.9 + da, zc + dz, 17.9 + 0.35 * Math.cos(ph) * 0.9, 1.9, 0.5, '#c4c4cc');   // ojnice
+    }
     [18, 19.1].forEach(a => { wheel(a, 0.45, false); wheel(a, 0.45, true); }); [9.9].forEach(a => { wheel(a, 0.55, false); wheel(a, 0.55, true); });
     [1.2, 2.6, 4.8, 6.2].forEach(a => { wheel(a, 0.5, false); wheel(a, 0.5, true); });
     bp(12.3, 3.7, 0.7, 0.18, '#8a2a2a', null, 0, { lat: [Wm + 0.05, Wm + 0.12], layer: 2, k: 12 / TILE_M });   // spojovací tyč
