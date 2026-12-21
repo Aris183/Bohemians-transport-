@@ -827,26 +827,36 @@ function drawHouse(x, y, lod) {
     }
   }
 }
-// Kamenná podezdívka pod domem na svahu: menší než pozemek (nepřekrývá okolí), kvádrové spáry, tmavší dřík a štěrková plocha nahoře.
-function stonePlinth(x, y, h, lod) {
-  const X = x + 0.1, Y = y + 0.1, S = 0.8, c = '#9b927f';
-  box(X, Y, S, S, 0, h, c, '#b9b19d');
-  if (lod) return;
-  const rows = Math.max(2, Math.round(h / 3)), jt = shade(c, 0.72);
-  for (let r = 1; r < rows; r++) {
-    const z = h * r / rows; wallL(X, Y, S, S, 0, 1, z - 0.2, z + 0.2, jt); wallR(X, Y, S, S, 0, 1, z - 0.2, z + 0.2, shade(c, 0.6));
-    for (let k = 0; k < 4; k++) { const u = ((k * 0.27 + r * 0.13) % 1); wallL(X, Y, S, S, u, u + 0.012, z - h / rows, z, jt); wallR(X, Y, S, S, u, u + 0.012, z - h / rows, z, shade(c, 0.6)); }
+// Kamenná podezdívka pod domem na svahu: opěrná zeď přes celé pole, jejíž spodek sleduje terén po hranách pole (navazuje na sousední svah),
+// nahoře rovná štěrková plocha ve výšce nejvyššího rohu. Spáry kvádrů jen při přiblížení.
+function stonePlinth(x, y, c, lo, lod) {
+  const T = (Math.max(...c) - lo) * HSTEP, c0 = '#9b927f';
+  const pt = (a, b, h) => { const p = P(a, b); return [p[0], p[1] - h]; };
+  const hd = (c[3] - lo) * HSTEP, hc = (c[2] - lo) * HSTEP, hb = (c[1] - lo) * HSTEP;    // výšky rohů pole: (x,y+1), (x+1,y+1), (x+1,y)
+  poly([pt(x, y + 1, hd), pt(x + 1, y + 1, hc), pt(x + 1, y + 1, T), pt(x, y + 1, T)], c0);                     // stěna k +y
+  poly([pt(x + 1, y, hb), pt(x + 1, y + 1, hc), pt(x + 1, y + 1, T), pt(x + 1, y, T)], shade(c0, 0.78));      // stěna k +x
+  if (!lod) {
+    const jt = shade(c0, 0.86);
+    const rowsOf = (b0, b1) => Math.max(2, Math.round((T - Math.min(b0, b1)) / 4));
+    [[x, y + 1, x + 1, y + 1, hd, hc, 1], [x + 1, y, x + 1, y + 1, hb, hc, 0.78]].forEach(([ax, ay, bx, by, h0, h1, sh]) => {
+      const rows = rowsOf(h0, h1), col = sh < 1 ? shade(jt, 0.8) : jt;
+      for (let r = 0; r <= rows; r++) {
+        const k = r / rows, z0 = h0 + (T - h0) * k, z1 = h1 + (T - h1) * k;
+        if (r > 0 && r < rows) line(pt(ax, ay, z0), pt(bx, by, z1), col, 0.3);
+        if (r < rows) for (let j = 1; j < 4; j++) { const u = j / 4 + (r % 2 ? 0.125 : 0), k2 = (r + 1) / rows, za = (h0 + (h1 - h0) * u) + (T - (h0 + (h1 - h0) * u)) * k, zb = (h0 + (h1 - h0) * u) + (T - (h0 + (h1 - h0) * u)) * k2;
+          if (u < 1) line(pt(ax + (bx - ax) * u, ay + (by - ay) * u, za), pt(ax + (bx - ax) * u, ay + (by - ay) * u, zb), col, 0.3); }
+      }
+    });
   }
-  for (let k = 0; k < 6; k++) { const u = hash(x * 7 + k, y * 5 + k * 3), v = hash(x * 3 + k * 2, y * 9 + k), z = h * (0.15 + 0.7 * hash(x + k, y * 13 + k));
-    wallL(X, Y, S, S, u * 0.9, u * 0.9 + 0.09, z, z + h * 0.18, shade(c, 1.12)); wallR(X, Y, S, S, v * 0.9, v * 0.9 + 0.09, z, z + h * 0.18, shade(c, 0.85)); }
-  box(X - 0.015, Y - 0.015, S + 0.03, S + 0.03, h - 1, 1, '#8a8272', '#a89f8c');   // věnec
-  patch(X + 0.02, Y + 0.02, S - 0.04, S - 0.04, '#b0a78f', h);                        // štěrková plocha
+  poly([pt(x, y, T), pt(x + 1, y, T), pt(x + 1, y + 1, T), pt(x, y + 1, T)], '#b0a78f');                    // štěrková plocha
+  if (!lod) { const r = (k) => hash(x * 7 + k, y * 5 + k * 3); for (let k = 0; k < 7; k++) { const p = P(x + 0.06 + 0.88 * r(k), y + 0.06 + 0.88 * r(k + 9)); ellipse(p[0], p[1] - T, 0.9, 0.45, k % 2 ? '#c4bba3' : '#948b77'); } }
+  line(pt(x, y + 1, T), pt(x + 1, y + 1, T), '#d0c8b2', 1.1); line(pt(x + 1, y + 1, T), pt(x + 1, y, T), '#a89f8c', 1.1);   // koruna zdi
 }
 // Dům ve výšce terénu; na svahu stojí na kamenné podezdívce (jako v OpenTTD).
 function houseOnGround(x, y, lod) {
   const c = tileCorners(x, y), lo = Math.min(...c), hi = Math.max(...c);
   ctx.save(); ctx.translate(0, -lo * HSTEP);
-  if (hi > lo) { stonePlinth(x, y, (hi - lo) * HSTEP, lod); ctx.translate(0, -(hi - lo) * HSTEP); }
+  if (hi > lo) { stonePlinth(x, y, c, lo, lod); ctx.translate(0, -(hi - lo) * HSTEP); }
   drawHouse(x, y, lod); ctx.restore();
 }
 // Jméno města a počet obyvatel: kreslí se v obrazovkových bodech, takže je čitelné při každém přiblížení.
