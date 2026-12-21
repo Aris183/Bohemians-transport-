@@ -587,6 +587,31 @@ function drawMill(ox, oy, p) {
   if (lv >= 2) box(ox + 2.3, oy + 2.4, 0.8, 0.6, 0.6, 2.4, '#8a6a44', '#a68558');
   if (lv >= 3) silo(ox + 3.3, oy + 1.2, 0.2, 0.6, 14, '#c8c8c0', '#8a8a86');
 }
+// Studna 2×2: kamenná studna se střechou na sloupcích a kolovrátkem, vedle koryto (modré, když je ve skladu voda) a malá čerpací bouda; s úrovní další koryto a nádrž.
+function drawWell(ox, oy, m) {
+  const lv = m ? m.lv || 1 : 1, water = m ? m.water : 0;
+  box(ox + 0.05, oy + 0.05, 1.9, 1.9, 0, 0.5, '#8b8574', '#a39d8a');                      // dlážděný podklad
+  silo(ox + 0.6, oy + 0.7, 0.32, 0.5, 4.5, '#a8a49a', water > 0 ? '#3f8fd0' : '#4a4a4e');   // kamenný kruh studny, uvnitř voda
+  [[0.3, 0.4], [0.82, 0.4], [0.3, 0.92], [0.82, 0.92]].forEach(([a, b]) => box(ox + a, oy + b, 0.07, 0.07, 5, 6, '#6a4a30', '#86603f'));   // sloupky
+  roof(ox + 0.24, oy + 0.34, 0.72, 0.72, 11, 2.6, '#7a4a30', '#a07048');                    // stříška
+  line(P(ox + 0.6, oy + 0.7), [P(ox + 0.6, oy + 0.7)[0], P(ox + 0.6, oy + 0.7)[1] - 8], '#3a3a3e', 0.8);   // lano
+  box(ox + 1.2, oy + 0.3, 0.6, 0.45, 0.5, 4, '#9a8a6c'); roof(ox + 1.15, oy + 0.26, 0.7, 0.54, 4.5, 1.8, '#5a3a2a', '#9a8a6c');   // čerpací bouda
+  wallL(ox + 1.2, oy + 0.3, 0.6, 0.45, 0.35, 0.65, 0.5, 3, '#4a3424');
+  box(ox + 0.9, oy + 1.25, 0.9, 0.4, 0.5, 1.6, '#8a8272', '#6a6a70'); patch(ox + 0.95, oy + 1.3, 0.8, 0.3, water > 0 ? '#4a9ad8' : '#555a60', 2.1);   // koryto
+  if (lv >= 2) silo(ox + 0.4, oy + 1.5, 0.2, 0.5, 8, '#9aa0a6', '#6a7078');
+  if (lv >= 3) box(ox + 1.3, oy + 1.5, 0.45, 0.35, 0.5, 5, '#9a9a96', '#b4b4ae');
+}
+// Vodojem 1×1: ocelová nádrž na čtyřech nohách se střechou a žebříkem; pruh na nádrži ukazuje zásobu (modrá = voda, šedá = prázdný).
+function drawTower(ox, oy, w) {
+  const water = w ? w.water : 0, f = Math.min(1, water / 200), tankCol = water > 0 ? '#5b86b0' : '#8a8f96';
+  box(ox + 0.18, oy + 0.18, 0.64, 0.64, 0, 0.5, '#7a7a76', '#8e8e88');                      // patka
+  [[0.2, 0.2], [0.76, 0.2], [0.2, 0.76], [0.76, 0.76]].forEach(([a, b]) => box(ox + a, oy + b, 0.05, 0.05, 0.5, 11, '#4a4e54', '#62666c'));
+  silo(ox + 0.5, oy + 0.5, 0.36, 11.5, 9, tankCol, '#9fb6c9');                              // nádrž
+  silo(ox + 0.5, oy + 0.5, 0.372, 11.5 + 9 * 0.3, 1.6, '#3a4452', '#3a4452');               // pás
+  silo(ox + 0.5, oy + 0.5, 0.2, 20.5, 2.4, '#6a7078', '#8a8f96');                          // střecha
+  const p = P(ox + 0.5, oy + 0.5); ellipse(p[0], p[1] - 12 - 9 * f * 0.5, 2.5, 1.2, water > 0 ? 'rgba(180,220,255,.5)' : 'rgba(0,0,0,0)');
+  wallL(ox + 0.2, oy + 0.2, 0.6, 0.6, 0.02, 0.06, 0.5, 18, '#caa24a'); wallL(ox + 0.2, oy + 0.2, 0.6, 0.6, 0.12, 0.16, 0.5, 18, '#caa24a');   // žebřík
+}
 // Elektrárna 4×4: strojovna se sedlovou střechou, chladicí věže (užší v pase), pruhovaný komín; kouří, když má co spalovat.
 function drawPower(ox, oy, p) {
   const lv = p ? p.lv || 1 : 1, fire = p && p.coal > 0 ? 1 : 0.3;
@@ -769,6 +794,8 @@ function drawBuilding0(code, ox, oy) {
   else if (code === B.BRICK) drawBrickworks(ox, oy, state.inds.brick.find(p => p.x === ox && p.y === oy));
   else if (code === B.FARM) drawFarm(ox, oy, state.inds.farm.find(q => q.x === ox && q.y === oy));
   else if (code === B.MILL) drawMill(ox, oy, state.inds.mill.find(p => p.x === ox && p.y === oy));
+  else if (code === B.WELL) drawWell(ox, oy, state.inds.well.find(q => q.x === ox && q.y === oy));
+  else if (code === B.TOWER) drawTower(ox, oy, state.inds.tower.find(q => q.x === ox && q.y === oy));
   else if (code === B.DEPOT) drawDepot(ox, oy);
   else if (code === B.RDEPOT) drawRailDepot(ox, oy);
   else if (code === B.STOP || code === B.RSTOP) drawStop0(ox, oy, true);
@@ -784,7 +811,7 @@ function reach(x, y, s, h = s, R = NEAR, col = '90,170,255') {
 function stationReach(x, y, w, h, pax) {
   reach(x, y, w, h, pax ? NEAR : 3, pax ? '90,170,255' : '255,170,60');
   if (pax) return;
-  [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER], [state.inds.quarry, B.QUARRY], [state.inds.brick, B.BRICK], [state.inds.farm, B.FARM], [state.inds.mill, B.MILL]].forEach(([list, code]) => list.forEach(m => { if (rectDist(x, y, w, m.x, m.y, SIZE[code], h) <= nearOf(m)) footprint(m.x, m.y, SIZE[code], '#ffe27a', 2); }));
+  [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER], [state.inds.quarry, B.QUARRY], [state.inds.brick, B.BRICK], [state.inds.farm, B.FARM], [state.inds.mill, B.MILL], [state.inds.well, B.WELL], [state.inds.tower, B.TOWER]].forEach(([list, code]) => list.forEach(m => { if (rectDist(x, y, w, m.x, m.y, SIZE[code], h) <= nearOf(m)) footprint(m.x, m.y, SIZE[code], '#ffe27a', 2); }));
 }
 
 // ---------- domy měst ----------
@@ -1199,7 +1226,7 @@ function treesInFront() {
     }
   };
   state.trucks.forEach(k => { if (k.out) mark(Math.round(k.x), Math.round(k.y)); });
-  [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER], [state.inds.quarry, B.QUARRY], [state.inds.brick, B.BRICK], [state.inds.farm, B.FARM], [state.inds.mill, B.MILL], [state.depots, B.DEPOT], [state.stations, B.LOAD]].forEach(([list, code]) =>
+  [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER], [state.inds.quarry, B.QUARRY], [state.inds.brick, B.BRICK], [state.inds.farm, B.FARM], [state.inds.mill, B.MILL], [state.inds.well, B.WELL], [state.inds.tower, B.TOWER], [state.depots, B.DEPOT], [state.stations, B.LOAD]].forEach(([list, code]) =>
     list.forEach(o => { const s = o.size || SIZE[code]; for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) mark(o.x + i, o.y + j); }));
   return set;
 }

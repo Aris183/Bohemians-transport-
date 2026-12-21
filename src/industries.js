@@ -1,5 +1,5 @@
 // Náhodné vytvoření podniků při vzniku mapy: lesní těžba (3×3, zdroj dřeva) a pila (4×4, cíl dopravy).
-import { N, T, B, SIZE, IND_PAIRS, IND_MIN_DIST, IND_MAX_DIST, IND_SPACING, COAL_PAIRS, COAL_RESERVE, QUARRY_PAIRS, FARM_PAIRS, INDUSTRY_TYPES } from './config.js';
+import { N, T, B, SIZE, IND_PAIRS, IND_MIN_DIST, IND_MAX_DIST, IND_SPACING, COAL_PAIRS, COAL_RESERVE, QUARRY_PAIRS, FARM_PAIRS, WELL_PER_MAP, INDUSTRY_TYPES } from './config.js';
 import { state } from './state.js';
 import { setBuilding, flattenArea, smoothHeights } from './world.js';
 
@@ -113,6 +113,19 @@ export function generateIndustries(rng) {
       place(f.x, f.y, B.FARM); state.inds.farm.push({ x: f.x, y: f.y, lv: 1, grain: 0, mined: 0 });
       place(ml.x, ml.y, B.MILL); state.inds.mill.push({ x: ml.x, y: ml.y, lv: 1, n: 0, grain: 0, food: 0 }); all.push(ml);
       done = true;
+    }
+  }
+  // studny: samostatně po mapě na trávě, nejdřív poblíž vody, když se nedaří, kdekoli
+  const WS = SIZE[B.WELL], wells = Math.max(1, Math.round(WELL_PER_MAP * N * N / (64 * 64)));
+  for (let w = 0; w < wells; w++) {
+    let done = false;
+    for (const nearWater of [true, false]) {
+      for (let attempt = 0; attempt < 200 && !done; attempt++) {
+        const q = rnd(WS);
+        if (!tilesOk(q.x, q.y, WS, false) || !spaced(q, all) || count(q.x, q.y, WS, T.GRASS, 2) < 10 || (nearWater && count(q.x, q.y, WS, T.WATER, 6) < 3)) continue;
+        place(q.x, q.y, B.WELL); state.inds.well.push({ x: q.x, y: q.y, lv: 1, water: 0, mined: 0 }); all.push(q); done = true;
+      }
+      if (done) break;
     }
   }
   // podniky i pás kolem nich (místo na zastávky) stojí na rovině; opakuje se, protože srovnání okolí může snížit sousední podnik
