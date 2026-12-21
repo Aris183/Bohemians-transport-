@@ -213,10 +213,7 @@ function drawObjects(cx, cy, fx, fy, rx, ry, eye) {
       const hh = hash(x * 3 + 1, y * 5 + 2), dd = (x + 0.5 - cx) * fx + (y + 0.5 - cy) * fy;
       if (hh < 0.06 && dd < 16) add(x + 0.15 + 0.7 * hash(y + 9, x), y + 0.15 + 0.7 * hash(x + 4, y), { kind: hh < 0.015 ? 'rock' : 'bush', w: 0.25, h: hh * 16 });
     }
-    if (state.rail[y][x] && state.rail[y][x] !== 2 && !state.bld[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && (x + y) % 2 === 0) {   // sloupy telegrafu podél trati
-      const rm = arms[(y * n + x) * 2], alongX = (rm & 5) && !(rm & 10);
-      add(alongX ? x + 0.5 : x + 0.86, alongX ? y + 0.86 : y + 0.5, { kind: 'pole', w: 0.1 });
-    }
+    // sloupy telegrafu podél trati se nekreslí: v pohledu shora nejsou, takže by byly jen zbytečný šum
   }
   IND_KEYS.forEach(([key, code]) => (state.inds[key] || []).forEach(m => { const sz = SIZE[code]; add(m.x + sz / 2, m.y + sz / 2, { kind: 'ind', code, sz, w: sz / 2 }); }));
   state.stations.forEach(st => add(st.x + 0.5, st.y + 0.5, { kind: 'stop', st, w: 0.4 }));

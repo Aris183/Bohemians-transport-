@@ -4,7 +4,8 @@
 export const CHANGELOG = [
   { v: '0.72', d: '22. 12. 2026', name: 'Okamžité uhýbání a správné couvání vlaku', items: [
     'Vlak, který se potkal s protijedoucím u semaforů, uhne do výhybny už po zhruba sekundě (dřív čekal přes 40 s).',
-    'Couvání je vidět správně: lokomotiva couvá a vagóny jsou před ní (už se „neskládají“ na lokomotivu). Po zajetí do výhybny se vlak otočí a vyjede lokomotivou napřed.' ] },
+    'Couvání je vidět správně: lokomotiva couvá a vagóny jsou před ní (už se „neskládají“ na lokomotivu). Po zajetí do výhybny se vlak otočí a vyjede lokomotivou napřed.',
+    'Pohled z kabiny: u kolejí už nestojí zbytečně mnoho sloupů (v pohledu shora nejsou).' ] },
   { v: '0.71', d: '22. 12. 2026', name: 'Výhybna a uhýbání vlaků na jednokolejné trati', items: [
     'Nový nástroj Železnice → Výhybna: klepni na první ze 6 rovných polí koleje a vedle se postaví vedlejší kolej (smyčka), kde se mohou dva vlaky minout.',
     'Dva vlaky proti sobě na jednokolejné trati se semafory se už nezablokují navždy: jeden uhne do výhybny, druhý projede a pak jede dál.',
