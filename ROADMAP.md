@@ -81,6 +81,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Dva druhy vozidel** (nákladní auto na dřevo a autobus). Údaje o nich jsou zatím v samostatných konstantách v `config.js`, ne v jednom seznamu vozidel.
 
 ### Známé chyby a nedostatky
+- Vagón dokoupený k už jezdícímu vlaku se při odebrání prodává za odepsanou cenu celého vlaku (nemá vlastní datum nákupu).
 - Železniční mosty chybí (koleje se přes vodu ani údolí nedostanou); čeká na schválení variant.
 - Klepnutí na jedoucí vozidlo se dřív netrefovalo na kopci (nepočítalo s výškou terénu); opraveno, zatím ověřeno jen načtením stránky, ne klikáním na jedoucí auto. Vagóny vlaku se kliknutím netrefují, jen lokomotiva.
 - Základní výroba je 2 ks/den; víc než 3 vagóny se na úrovni 1 nevyplatí, vyšší úrovně továren to mění (viz Vylepšování továren).

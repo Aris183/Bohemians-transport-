@@ -2,6 +2,7 @@
 // BUILDING_TYPES je připravená na budoucí výrobní řetězce: inputs = co budova spotřebuje, outputs = co vyrobí.
 import { B, T, COST, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, STATION_TYPES, HOLE_CHANCE, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode, wagonsFit } from './config.js';
 import { state } from './state.js';
+import { book } from './finance.js';
 import { tileCorners, stationAtTile, stW, stH, inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, isFlat, tileBase, slopeAxis, roadSlopeOk, rawCorners, canFound, foundCost, foundLevel, bridgeAxis } from './world.js';
 import { forestNear, hasLoadStop } from './production.js';
 import { townOfHouse, houseType, housePop } from './towns.js';
@@ -19,8 +20,8 @@ const TERRAIN_NAMES = ['Tráva', 'Les', 'Voda'];
 export const stationAt = o => state.stations.find(s => s.x === o.x && s.y === o.y);
 
 // Odečte peníze a ukáže u pole červenou částku.
-export function spend(amount, x, y, quiet) {
-  state.money -= amount;
+export function spend(amount, x, y, quiet, cat) {
+  state.money -= amount; book(cat || 'build', -amount);
   if (!quiet) state.pops.push({ x, y, t: 0, text: '-' + amount + ' Kč', color: '#ff8d8d' });
   state.hudDirty = true; state.redraw = true;
 }
@@ -309,7 +310,8 @@ function doDemolish(t, fromDrag, quiet) {
   const { kind, cost, b, o } = i;
   const run = i.run;
   if (state.money < cost) return { ok: false, msg: 'Bourání stojí ' + cost + ' Kč, nemáš dost peněz.' };
-  spend(cost, t.x, t.y, quiet);
+  if (cost < 0) { state.money -= cost; book('scrap', -cost); state.hudDirty = true; state.redraw = true; if (!quiet) state.pops.push({ x: t.x, y: t.y, t: 0, text: '+' + (-cost) + ' Kč' }); }   // výkup železa z kolejí
+  else spend(cost, t.x, t.y, quiet);
   if (b) {
     const rs = b === B.RSTOP ? stationAtTile(t.x, t.y) : null;
     if (rs) { for (let a = 0; a < stW(rs); a++) for (let c = 0; c < stH(rs); c++) { state.bld[rs.y + c][rs.x + a] = 0; state.org[rs.y + c][rs.x + a] = null; } }   // celé nástupiště
@@ -325,7 +327,7 @@ function doDemolish(t, fromDrag, quiet) {
   else { state.map[t.y][t.x] = T.GRASS; state.stock[t.y][t.x] = 0; }   // zbouraný les už nenaroste
   state.trucks.forEach(k => { if (k.out) k.path = []; });   // jedoucí auta si najdou cestu znovu
   state.redraw = true;
-  return { ok: true, msg: (kind === 'tunnel' ? 'Tunel zbourán' : kind === 'bridge' ? 'Most zbourán' : kind === 'forest' ? 'Les vykácen' : 'Zbouráno') + ' (' + cost + ' Kč).' };
+  return { ok: true, msg: (kind === 'tunnel' ? 'Tunel zbourán' : kind === 'bridge' ? 'Most zbourán' : kind === 'forest' ? 'Les vykácen' : 'Zbouráno') + (cost < 0 ? ' – výkup železa +' + (-cost) + ' Kč.' : ' (' + cost + ' Kč).') };
 }
 export const demolish = t => doDemolish(t, false).msg;
 
@@ -492,11 +494,11 @@ export function commitLine(mode, a, b) {
   });
   const spent = before - state.money;
   if (!last) return mode === 'road' ? 'Tady silnici postavit nejde (jen na trávu a les, na kopci jen do směru svahu).' : mode === 'rail' ? 'Tady koleje postavit nejdou (jen na trávu a les, na kopci jen do směru svahu, přes silnici jen kolmý přejezd).' : 'Tady není co bourat.';
-  state.pops.push({ x: last.x, y: last.y, t: 0, text: '-' + spent + ' Kč', color: '#ff8d8d' });
+  state.pops.push(spent < 0 ? { x: last.x, y: last.y, t: 0, text: '+' + (-spent) + ' Kč' } : { x: last.x, y: last.y, t: 0, text: '-' + spent + ' Kč', color: '#ff8d8d' });
   state.hudDirty = true; state.redraw = true;
   const word = mode === 'road' ? 'Silnice' : mode === 'rail' ? 'Koleje' : 'Zbouráno';
   const bad = plan.tiles.length - plan.ok;
-  return word + ': ' + plan.ok + ' polí za ' + spent + ' Kč.' + (cut ? ' Vykáceno ' + fields(cut) + ' lesa.' : '') + (bad ? ' (' + bad + ' polí šlo přeskočit.)' : '');
+  return word + ': ' + plan.ok + ' polí ' + (spent < 0 ? '(výkup železa +' + (-spent) + ' Kč)' : 'za ' + spent + ' Kč') + '.' + (cut ? ' Vykáceno ' + fields(cut) + ' lesa.' : '') + (bad ? ' (' + bad + ' polí šlo přeskočit.)' : '');
 }
 
 // ---- vylepšování továren (lesní těžba, pila) ----

@@ -73,7 +73,7 @@ Hra počítá s telefonem otočeným **na šířku**. Na výšku se ukáže výz
 - **☰:** pauza a menu (Pokračovat, Uložit hru, Nahrát hru, Nastavení, Hlavní menu).
 
 ### Nástroje (tlačítka vpravo)
-Hlavní lišta má čtyři tlačítka: **🛣️ Silnice** (vše k silnicím: silnice, most, tunel, zastávky, depo), **🚆 Železnice** (vše ke kolejím: koleje, žel. tunel, nádraží, žel. depo), **⛰️ Krajina** a **🚜 Buldozer**. Silnice, Železnice a Krajina otevřou podnabídku (jako v OpenTTD). Seznam nástrojů:
+Hlavní lišta má čtyři tlačítka (Buldozer je v Krajině): **🛣️ Silnice** (vše k silnicím: silnice, most, tunel, zastávky, depo), **🚆 Železnice** (vše ke kolejím: koleje, žel. tunel, nádraží, žel. depo), **⛰️ Krajina** (terén a 🚜 buldozer), **📊 Přehled**. Silnice, Železnice a Krajina otevřou podnabídku (jako v OpenTTD). Seznam nástrojů:
 
 | Nástroj | Cena | Jak se používá |
 |---|---|---|
@@ -122,7 +122,7 @@ Vlevo nahoře je vždy otevřený jen jeden panel (budova, auto, banka, nebo vý
 2. Klepni na **depo**. V panelu je řádek tří tlačítek **Dřevo / Prkna / Autobus** s cenou a kapacitou; stiskni **Dřevo** (nákladní auto 4 000 Kč, uveze 20 ks dřeva). Auto zůstane stát v depu. Pod nabídkou je seznam vozidel depa (posuvný, u každého **Nastavit** a **Vyslat / Do depa**) a tlačítka **Vyslat vše** a **Vše do depa**.
 3. U auta stiskni **Nastavit**. V panelu auta šipkami ◀ ▶ vybereš, **odkud** (nakládka) a **kam** (vykládka) jezdí.
 4. **🟢 Poslat na cestu:** auto vyjede a samo jezdí tam a zpět.
-5. **🔴 Poslat do depa:** auto se vrátí (v depu se zároveň opraví). V depu ho můžeš **prodat** za polovinu ceny, za kterou jsi ho koupil.
+5. **🔴 Poslat do depa:** auto se vrátí (v depu se zároveň opraví). V depu ho můžeš **prodat**: dokud nevyjelo na trať, vrátí se **celá cena** (když sis spletl sestavu); od prvního výjezdu cena plynule klesá s časem až na 20 % po 15 letech.
 6. **🔧 Do servisu:** auto zajede do depa, opraví se na 100 % a pokračuje v trase.
 
 **Panel auta** ukazuje rychlost (km/h), náklad, stav v procentech (barevný proužek), počet poruch, stáří a životnost, ujetou vzdálenost, provozní náklady (měsíční poplatek, cena za pole a kolik auto stálo tento měsíc), výdělek a provoz celkem.
@@ -224,7 +224,7 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 | **Výdělek za dřevo** | `config.js` → `RATE.wood`, `RATE.plank` (základ pro rok 1930, s inflací rostou), `FREIGHT_DIST` (koeficient vzdálenosti) |
 | **Půjčky a úrok** | `config.js` → `LOAN.step`, `LOAN.max`, `INTEREST`; výpočet v `economy.js` |
 | **Les a výroba** | `config.js` → `FOREST_STOCK`, `REGROW_DAYS`, `REGROW_STOCK`, `INDUSTRY_LEVELS` (výroba, dosah lesa, dosah zastávky a cena každé úrovně továren), `PLANT_BATCH`; logika v `production.js`, tlačítka vylepšení a výsadby `upgradeIndustry`/`plantForest` v `buildings.js` |
-| **Auta (kapacita, rychlost, cena, prodej)** | `config.js` → `TRUCK_CAP`, `TRUCK_SPEED`, `COST.truck`, `SELL_SHARE` (cena nákupu se ukládá do `k.price`); chování v `trucks.js` |
+| **Auta (kapacita, rychlost, cena, prodej)** | `config.js` → `TRUCK_CAP`, `TRUCK_SPEED`, `COST.truck`, `SELL_FLOOR` (cena nákupu se ukládá do `k.price`); chování v `trucks.js` |
 | **Prkna (cena, auto na prkna)** | `config.js` → `RATE.plank`, `NEEDS` (potřeba `planks`), `TOWN_R_MAX`; chování v `trucks.js` → `loadAt()`, `unload()`, `orderList()` (auto má `cargo: 'planks'`) |
 | **Růst měst a potřeby** | `config.js` → `NEEDS` (potřeby, váha `w`, `step`, `on`), `GROWTH_BASE_DAYS`, `GROWTH_MIN_DAYS`, `GROWTH_AMOUNT_CAP`, `GROWTH_DECAY`, `GROWTH_NEW_HOUSE`; logika v `growth.js` |
 | **Autobus a jízdné** | `config.js` → `COST.bus`, `BUS_CAP`, `BUS_DWELL` (čekání na zastávce), `RATE.paxBase`, `RATE.paxTile`, `PAX_MIN_FACTOR`, `PAX_ONTIME_SPEED`, `PAX_ONTIME_DAYS`; logika v `trucks.js` → `busAtStop()` |
@@ -274,7 +274,7 @@ Při velkém přiblížení (`S_MAX`) je vidět málo polí, takže se kreslí p
 - Hra je záměrně těžší: start **25 000 Kč**, auto 4 000 Kč, autobus 4 500 Kč, silnice 40 Kč/pole, depo 800 Kč. Ceny v `config.js` platí pro rok 1930.
 - **Inflace** zvedá ceny každý měsíc (nízká 2 %, střední 3 %, vysoká 5 % ročně, nebo vypnuto – Nastavení). Zdražuje se vše: vozidla, stavby, bourání, mosty, provoz, servis, půjčka i **výdělky** (dřevo, prkna, jízdné). Počáteční peníze se nemění. Banka ukazuje „Ceny: +X % oproti roku 1930“.
 - **Dřevo a prkna** se platí za kus × (0,2 + vzdálenost zastávek v polích / 30): krátká trasa vydělá málo, delší víc. Dřív platila každá trasa stejně a krátká vyšla neúměrně dobře.
-- **Prodej vozidla** vrací polovinu ceny, za kterou se koupilo (vozidlo si cenu pamatuje).
+- **Prodej vozidla:** nevyjeté vozidlo se vrací za celou cenu, od prvního výjezdu (`k.firstOut`) klesá hodnota plynule po dobu životnosti až na `SELL_FLOOR` (20 %). Funkce `valueShare`/`sellPrice` v `trucks.js`.
 - **Nakládka:** nákladní vozidlo na nakládce počká na plný náklad (nejvýš 12 dní, `LOAD_WAIT_DAYS`) a pak odjede aspoň s tím, co má. Dřív odjíždělo s čímkoli a platilo zbytečné jízdy.
 - **Výdělky (základ pro rok 1930):** dřevo 14 Kč, prkna 20 Kč za kus, jízdné 6 Kč + 0,8 Kč za pole (dvojnásobek oproti první verzi: měření ukázalo, že tehdy bylo příliš málo).
 - **Návratnost (změřeno simulací 20 kroků za den, 1 rok, s reálnou výrobou 1 prkno za den):** auto na prkna na trase 25–40 polí vydělá čistě 2 600–3 200 Kč ročně (splatí se za 15–18 měsíců bez silnic a zastávek); autobus mezi malými městy ~1 300 Kč ročně (až 3,5 roku), mezi většími ~8 000 Kč ročně (7 měsíců). Vlak (výroba 1 ks/den): 2 vagóny ~21 měsíců, víc vagónů se nevyplatí, protože podnik víc neprodukuje; při větší výrobě (2–4 ks/den, později vylepšení továren) 10–15 měsíců.
@@ -318,7 +318,7 @@ Postup: **Železnice**. Postav koleje (🚆), po rovné koleji **natáhni nádra
 1. Klepni na železniční depo: okno **Nový vlak** (jako v TTD). Vyber **lokomotivu** (od roku 1930 rovnou tři parní: Malá 3 vagóny, Střední 5, Silná 8; od 1950 motorová Malá (6 vagónů), od 1962 motorová Silná (10), od 1975 elektrická (12, zatím po obyčejných kolejích, elektrifikace přijde později). **1. ledna roku, kdy se začne prodávat nový model, vyskočí tabulka „Nové lokomotivy“**), potom **klepáním na druhy vagónů** (🪵 dřevo, 📦 prkna, ⚫ uhlí, ✉️ pošta, 🧍 osobní) skládej vlak; **každý vagón veze svůj náklad**, takže jeden vlak vozí třeba dřevo + cestující + poštu. V proužku sestavy klepnutím na vagón ho odebereš. Pod tím je cena a **Postavit vlak**. Seznamy jsou v `config.js` (`LOCOS`, `WAGONS`).
 2. V panelu vlaku nastav **Odkud / Kam** (dvě nádraží) a u každého nádraží příkaz **⏳ plný náklad** (jako příkazy v TTD: vlak tam čeká, dokud se nenaplní všechny vagóny, které se tu dají naložit). Bez příkazu odjede, když je naloženo (nákladní vagóny aspoň něco a po 12 dnech, osobní a poštovní po krátkém čekání). Ve vlaku stojícím v depu jdou vagóny přidávat (➕) a odebírat (klepnutím na vagón v proužku, prodá se za polovinu).
 3. **🟢 Poslat na cestu.** Vlak jezdí jen po kolejích (rychlost podle lokomotivy, do kopce zpomalí podle využití tažné síly), vagóny jedou za lokomotivou po její stopě. Na každém nádraží vlak vyloží, co tam platí, a naloží, co se tam dá. Platí se po vagónech: zboží podle trasy, cestující a pošta podle vzdálenosti a rychlosti.
-4. Provoz: lokomotiva (2× auto × násobek lokomotivy) + 0,5× za každý vagón, za ujetá pole o 15 % víc za vagón. Prodej vlaku vrací polovinu všeho zaplaceného.
+4. Provoz: lokomotiva (2× auto × násobek lokomotivy) + 0,5× za každý vagón, za ujetá pole o 15 % víc za vagón. Prodej vlaku a vagónu se řídí stejným odpisem jako u aut.
 
 **Vzhled vlaků:** ve skutečných poměrech (`trainart.js`, `drawCar`): díly se zadávají v metrech, kotel a kulatina jsou válce, kola jsou kotouče. Parní lokomotiva s tendrem (21 m), motorová (16,5 m), elektrická (17 m), osobní, poštovní a nákladní vůz (19 m). Délky a rozměry: `config.js` (`TILE_M`, `LOCO_M`, `WAGON_M`, `wagonsFit`).
 
@@ -327,3 +327,9 @@ Postup: **Železnice**. Postav koleje (🚆), po rovné koleji **natáhni nádra
 **Koleje (technicky):** mřížka `state.rail` (1 = kolej, stejná pole jako `road`; pole se silnicí i kolejí je přejezd). Stavba a pravidla v `buildings.js` (`railOk`, `crossOk`, `placeRail`), kreslení `renderer.js` → `railLayer()` (podklad, součást `chunkSig`), uložení `saves.js` (VERSION 16).
 
 **Nabídka staveb:** tlačítka mají velkou ikonu, název a malý popisek, bez cen (cena je v nápovědě po výběru nástroje a v náhledu stavby).
+
+### Přehled: vozidla a finance
+Tlačítko **📊 Přehled** v hlavní nabídce otevře panel se dvěma záložkami. **🚚 Vozidla**: seznam všech vozidel (filtr podle druhu, řazení podle čísla, zisku a stáří), u každého stav, stáří a zisk; **Najít** přesune mapu k vozidlu, **Nastavit** otevře jeho panel. Depo už vozidla nevypisuje, jen počty a hromadné příkazy. **💶 Finance** (jako v OpenTTD): příjmy podle druhu nákladu, výkup železa, výdaje (provoz vozidel, servis, údržba cest, úroky, nákup vozidel, stavby), sloupce tento měsíc / minulý / před 2 měsíci / celkem a hodnota firmy. Účetní kniha je v `finance.js` (`state.fin`, volání `book()`), uložení VERSION 27.
+
+### Bourání
+Bourání je levnější než stavba. Bourání **kolejí platí hráči** (výkup železa, +20 Kč za pole v cenách 1930), je vidět v přehledu financí jako samostatný příjem. Most se boří celý najednou.

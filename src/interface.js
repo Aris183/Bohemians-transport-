@@ -1,11 +1,13 @@
 // Horní lišta, tlačítka dole (hlavní nabídka a podnabídka Cesty), panel náhledu stavby, panely nahoře (budova, auto, banka, výběr mostu).
-import { econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_CAP, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode } from './config.js';
+import { TW, TH, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_CAP, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode } from './config.js';
 import { state } from './state.js';
 import { settings } from './settings.js';
 import { buyTruck, buyBus, buyPlankTruck, buyCoalTruck, buyMailTruck, isMail, buyTrain, addWagon, removeWagon, maxWagons, currentYear, locoOf, wagonOf, isTrain, isPax, wagCount, trainLoad, trainStatus, capOf, isBus, isPlanks, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
 import { moveGhost, confirmGhost, cancelGhost, upgradeIndustry, plantForest, digShaft, buildingInfo, buildBridge, fields, repairHole } from './buildings.js';
 import { borrow, repay, monthlyInterest, running, truckMonthCost, roadMonthCost } from './economy.js';
 import { cycleSpeed } from './gameLoop.js';
+import { cam } from './camera.js';
+import { FIN_INCOME, FIN_EXPENSE, sumOf } from './finance.js';
 import { townById } from './passengers.js';
 
 const el = id => document.getElementById(id);
@@ -21,14 +23,14 @@ const TOOLS = {   // [ikona, název, malý popisek]
 // Tlačítko lišty: velká ikona, název a malý popisek (ceny jsou v nápovědě po výběru nástroje, ne na tlačítku).
 const barLabel = (icon, name, desc) => '<span class="ti">' + icon + '</span><span class="tn">' + name + '</span>' + (desc ? '<span class="td">' + desc + '</span>' : '');
 const MENUS = {
-  main: [['menu:roads', '🛣️', 'Silnice', 'cesty, mosty, zastávky'], ['menu:rails', '🚆', 'Železnice', 'koleje, nádraží, depo'], ['menu:land', '⛰️', 'Krajina', 'úprava terénu'], 'bulldoze'],
-  land: ['raise', 'lower', 'level', ['menu:main', '◀', 'Zpět']],
+  main: [['menu:roads', '🛣️', 'Silnice', 'cesty, mosty, zastávky'], ['menu:rails', '🚆', 'Železnice', 'koleje, nádraží, depo'], ['menu:land', '⛰️', 'Krajina', 'terén a bourání'], ['fleet', '📊', 'Přehled', 'vozidla a finance']],
+  land: ['raise', 'lower', 'level', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   roads: ['road', 'bridge', 'tunnel', 'stop', 'station', 'paxStop', 'paxStation', 'depot', ['menu:main', '◀', 'Zpět']],
   rails: ['rail', 'railTunnel', 'railStation', 'railDepot', ['menu:main', '◀', 'Zpět']],
 };
 const menuHelp = () => ({
   main: IDLE_TEXT, roads: 'Silnice, mosty, tunely, zastávky (všechny 1×1: průjezdná na silnici, nebo vedle cesty) a depo (1×1). Klepnutím na zapnutý nástroj ho zase vypneš.',
-  land: 'Úprava terénu, ' + COST.terra + ' Kč za každý změněný roh. Nejde pod budovami, silnicemi, mosty ani u vody.',
+  land: 'Úprava terénu, ' + COST.terra + ' Kč za každý změněný roh (nejde pod budovami, silnicemi, mosty ani u vody), a buldozer na bourání.',
   rails: 'Koleje, železniční depo a nádraží. Nejdřív postav koleje, na nich <b>nádraží</b> (1 pole na rovné koleji) a vedle nich <b>depo</b>, napojené kolejí.',
 });
 const modeHelp = () => ({
@@ -70,6 +72,7 @@ export function refreshHud() {
   if (econ.factor !== shownFactor) { shownFactor = econ.factor; buildBar(); }   // ceny na tlačítkách se po zdražení přepíšou
   el('m').innerHTML = '<b' + (state.money < 0 ? ' class="neg"' : '') + '>' + state.money + ' Kč</b>' + (state.loan ? ' · dluh ' + state.loan : '') + ' ▾';   // v mínusu červeně
   el('d').textContent = formatDate(state.day);
+  if (el('fp').style.display === 'flex' && Date.now() - fleetAt > 1500) showFleet();   // přehled vozidel se průběžně obnovuje
   if (state.truckSel) {
     if (sigOf(state.truckSel) !== truckSig) showTruck(state.truckSel);   // vlaječka se změnila (auto dojelo do depa)
     else { el('ts').innerHTML = truckStatus(state.truckSel); el('td').innerHTML = truckDetails(state.truckSel); }
@@ -90,6 +93,7 @@ export function openPanel(kind, o) {
   state.bridgePlan = kind === 'bridge' ? o : null;
   state.holeSel = kind === 'hole' ? { x: o.x, y: o.y } : null;
   if (kind !== 'loan') el('lp').style.display = 'none';
+  if (kind !== 'fleet') el('fp').style.display = 'none';
   state.redraw = true; refreshPanels();
 }
 // Otevře panel s informacemi o budově (o = její levý horní roh).
@@ -178,21 +182,14 @@ function showInfo() {
     });
     if (!depot.rail) bp.appendChild(shop);
     bp.appendChild(h('div', '<small>Cena ' + (depot.rail ? 'viz sestava' : 'auta ' + COST.truck + ' Kč, autobusu ' + COST.bus + ' Kč') + ' · provoz ' + (depot.rail ? 'podle lokomotivy (v seznamu), každý vagón +' + r.truck * TRAIN_RUN.perWagon + ' Kč' : r.truck + ' Kč/měs.') + (r.perTile ? ' + ' + r.perTile + ' Kč/pole' : '') + ' · životnost ' + years(TRUCK_LIFE) + '</small>', 'full'));
-    if (mine.length) {   // seznam vozidel (posuvný, aby při mnoha autech panel nerostl)
+    if (mine.length) {   // seznam všech vozidel je v tlačítku Vozidla; v depu jen počty a hromadné příkazy
       const inside = mine.filter(k => !k.out).length, head = h('div', '', 'orow small');
-      head.appendChild(h('span', '<b>Vozidla ' + mine.length + '</b> <small>(v depu ' + inside + ')</small>'));
-      if (inside) head.appendChild(btn('🟢 Vyslat vše', () => { mine.filter(k => !k.out).forEach(dispatchTruck); refreshHud(); showInfo(); }));
-      if (mine.some(k => k.out && !k.returning)) head.appendChild(btn('🔴 Vše do depa', () => { mine.filter(k => k.out).forEach(recallTruck); refreshHud(); showInfo(); }));
+      head.appendChild(h('span', '<b>Vozidla tohoto depa: ' + mine.length + '</b> <small>(v depu ' + inside + ') · seznam a zisk v 🚚 Vozidla</small>'));
       bp.appendChild(head);
-      const list = h('div', '', 'vlist');
-      mine.forEach(k => {
-        const row = h('div', '', 'orow small');
-        row.appendChild(h('span', (isTrain(k) ? '🚂 ' : isBus(k) ? '🚌 ' : isMail(k) ? '✉️ ' : isPlanks(k) ? '🚛 ' : '🚚 ') + '<b>' + k.id + '</b> ' + (k.out ? '🟢' : '🔴') + (k.broken > 0 ? ' 🔧' : '')));
-        row.appendChild(btn('Nastavit', () => openPanel('truck', k)));
-        row.appendChild(btn(k.out ? 'Do depa' : 'Vyslat', () => { say(k.out ? recallTruck(k) : dispatchTruck(k)); refreshHud(); showInfo(); }));
-        list.appendChild(row);
-      });
-      bp.appendChild(list);
+      const row = h('div', '', 'orow');
+      if (inside) row.appendChild(btn('🟢 Vyslat vše', () => { mine.filter(k => !k.out).forEach(dispatchTruck); refreshHud(); showInfo(); }));
+      if (mine.some(k => k.out && !k.returning)) row.appendChild(btn('🔴 Vše do depa', () => { mine.filter(k => k.out).forEach(recallTruck); refreshHud(); showInfo(); }));
+      bp.appendChild(row);
     }
   }
   bp.appendChild(btn('Zavřít', () => { state.infoSel = null; state.redraw = true; refreshPanels(); }));
@@ -215,7 +212,8 @@ function buildBar() {
   MENUS[menu].forEach(item => {
     if (Array.isArray(item)) {   // přepnutí nabídky
       const [act, icon, name, desc] = item;
-      bar.appendChild(btn(barLabel(icon, name, desc), () => { menu = act.slice(5); buildBar(); selectTool(null); }));
+      if (act === 'fleet') bar.appendChild(btn(barLabel(icon, name, desc), () => { if (el('fp').style.display === 'flex') openPanel(null); else { selectTool(null); openPanel('fleet'); showFleet(); } }));
+      else bar.appendChild(btn(barLabel(icon, name, desc), () => { menu = act.slice(5); buildBar(); selectTool(null); }));
     } else {
       const [icon, name, desc] = TOOLS[item];
       const b = btn(barLabel(icon, name, desc), () => selectTool(state.mode === item ? null : item));
@@ -343,6 +341,60 @@ function showTruck(k) {
   tp.style.display = 'flex'; el('ts').innerHTML = truckStatus(k);
 }
 
+// Přehled všech vozidel (jako seznam vozidel v OpenTTD): filtr podle druhu, řazení, stav, stáří a zisk; „Najít“ přesune mapu k vozidlu.
+let fleetFilter = 'all', fleetSort = 'id', fleetAt = 0, fleetView = 'cars';
+const FLEET_KINDS = { all: ['Vše', () => true], truck: ['🚚 Nákladní', k => !isTrain(k) && !isBus(k) && !isMail(k)], bus: ['🚌 Autobusy', isBus], mail: ['✉️ Pošta', isMail], train: ['🚂 Vlaky', isTrain] };
+const vehIcon = k => isTrain(k) ? '🚂' : isBus(k) ? '🚌' : isMail(k) ? '✉️' : isPlanks(k) ? '🚛' : '🚚';
+const profitOf = k => (k.earned || 0) - (k.costs || 0);
+function viewTabs(p) {
+  const t = h('div', '', 'tabs');
+  [['cars', '🚚 Vozidla'], ['money', '💶 Finance']].forEach(([key, name]) => { const b = btn(name, () => { fleetView = key; showFleet(); }); if (key === fleetView) b.className = 'on'; t.appendChild(b); });
+  p.appendChild(t);
+}
+// Finance (jako v OpenTTD): příjmy podle druhu nákladu, výdaje podle druhu; sloupce = běžný a dva uzavřené měsíce a celkem od začátku.
+function showMoney(p) {
+  const f = state.fin || { cur: {}, hist: [], total: {} }, cols = [['Tento měs.', f.cur], ['Minulý', f.hist[0] || {}], ['Před 2', f.hist[1] || {}], ['Celkem', f.total]];
+  const num = v => v ? (v > 0 ? '+' : '') + v : '–';
+  const row = (name, vals, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + name + '</td>' + vals.map(v => '<td class="' + (v < 0 ? 'neg' : '') + '">' + num(v) + '</td>').join('') + '</tr>';
+  let t = '<table class="ft"><tr><th></th>' + cols.map(c => '<th>' + c[0] + '</th>').join('') + '</tr>';
+  t += '<tr class="sec"><td colspan="5">Příjmy</td></tr>';
+  FIN_INCOME.forEach(([k, n]) => { if (cols.some(c => c[1][k])) t += row(n, cols.map(c => c[1][k] || 0)); });
+  t += row('<b>Příjmy celkem</b>', cols.map(c => sumOf(c[1], FIN_INCOME)), 'sum');
+  t += '<tr class="sec"><td colspan="5">Výdaje</td></tr>';
+  FIN_EXPENSE.forEach(([k, n]) => { if (cols.some(c => c[1][k])) t += row(n, cols.map(c => c[1][k] || 0)); });
+  t += row('<b>Výdaje celkem</b>', cols.map(c => sumOf(c[1], FIN_EXPENSE)), 'sum');
+  t += row('<b>Zisk</b>', cols.map(c => sumOf(c[1], FIN_INCOME) + sumOf(c[1], FIN_EXPENSE)), 'sum big') + '</table>';
+  const cars = state.trucks.reduce((s, k) => s + sellPrice(k), 0), worth = state.money - state.loan + cars;
+  p.appendChild(h('div', t, 'full'));
+  p.appendChild(h('div', '<small>Peníze ' + state.money + ' Kč − dluh ' + state.loan + ' Kč + vozidla (prodejní cena) ' + cars + ' Kč</small><br><b>Hodnota firmy: <span class="' + (worth < 0 ? 'neg' : '') + '">' + worth + ' Kč</span></b>', 'full'));
+}
+function showFleet() {
+  const p = el('fp'), keep = p.scrollTop; fleetAt = Date.now();
+  p.replaceChildren(); viewTabs(p);
+  if (fleetView === 'money') { showMoney(p); p.appendChild(btn('Zavřít', () => openPanel(null))); p.style.display = 'flex'; p.scrollTop = keep; return; }
+  const all = state.trucks, list = all.filter(FLEET_KINDS[fleetFilter][1]);
+  list.sort(fleetSort === 'profit' ? (a, b) => profitOf(b) - profitOf(a) : fleetSort === 'age' ? (a, b) => (a.built || 0) - (b.built || 0) : (a, b) => a.id - b.id);
+  const total = all.reduce((s, k) => s + profitOf(k), 0), run = all.filter(k => k.out).length, old = all.filter(isOld).length;
+  p.appendChild(h('div', '<b>🚚 Vozidla ' + all.length + '</b> <small>(na cestě ' + run + (old ? ', dosloužilých ' + old : '') + ')</small><br><small>Zisk všech celkem: <b' + (total < 0 ? ' class="neg"' : '') + '>' + total + ' Kč</b> (výdělky − provoz a opravy)</small>', 'full'));
+  const tabs = h('div', '', 'tabs');
+  Object.keys(FLEET_KINDS).forEach(key => { const n = all.filter(FLEET_KINDS[key][1]).length; if (key !== 'all' && !n) return; const b = btn(FLEET_KINDS[key][0] + ' ' + n, () => { fleetFilter = key; showFleet(); }); if (key === fleetFilter) b.className = 'on'; tabs.appendChild(b); });
+  p.appendChild(tabs);
+  const sorts = h('div', '', 'tabs'); sorts.appendChild(h('small', 'Řadit: '));
+  [['id', 'číslo'], ['profit', 'zisk'], ['age', 'stáří']].forEach(([key, name]) => { const b = btn(name, () => { fleetSort = key; showFleet(); }); if (key === fleetSort) b.className = 'on'; sorts.appendChild(b); });
+  p.appendChild(sorts);
+  const box = h('div', '', 'fl');
+  if (!list.length) box.appendChild(h('small', all.length ? 'V tomto filtru nic není.' : 'Zatím nemáš žádné vozidlo. Kup ho v depu.'));
+  list.forEach(k => {
+    const pr = profitOf(k), row = h('div', '', 'fr');
+    row.appendChild(h('span', '<b>' + vehIcon(k) + ' ' + vehName(k) + '</b> ' + (k.out ? '🟢' : '🔴') + (k.broken > 0 ? ' 🔧' : '') + (isOld(k) ? ' ⚠️' : '') + '<br><small>' + truckStatus(k).replace(/<[^>]+>/g, '') + '</small><small>stáří ' + years(truckAge(k)) + ' · zisk <b' + (pr < 0 ? ' class="neg"' : '') + '>' + pr + ' Kč</b></small>', 'fi'));
+    if (k.out) row.appendChild(btn('Najít', () => { cam.x = innerWidth / 2 - (k.x - k.y) * TW / 2 * cam.z; cam.y = innerHeight / 2 - ((k.x + k.y) * TH / 2 + TH / 2) * cam.z; state.redraw = true; openPanel('truck', k); }));
+    row.appendChild(btn('Nastavit', () => openPanel('truck', k)));
+    box.appendChild(row);
+  });
+  p.appendChild(box);
+  p.appendChild(btn('Zavřít', () => openPanel(null)));
+  p.style.display = 'flex'; p.scrollTop = keep;
+}
 function showLoan() {
   const lp = el('lp');
   lp.innerHTML = '<div style="width:100%;margin-bottom:6px">Dluh: <b>' + state.loan + ' Kč</b> · úrok 1 % měsíčně' +
