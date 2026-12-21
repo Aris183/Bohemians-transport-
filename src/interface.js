@@ -25,13 +25,13 @@ const barLabel = (icon, name, desc) => '<span class="ti">' + icon + '</span><spa
 const MENUS = {
   main: [['menu:roads', '🛣️', 'Silnice', 'cesty, mosty, zastávky'], ['menu:rails', '🚆', 'Železnice', 'koleje, nádraží, depo'], ['menu:land', '⛰️', 'Krajina', 'terén a bourání'], ['fleet', '📊', 'Přehled', 'vozidla a finance']],
   land: ['raise', 'lower', 'level', 'plant', 'bulldoze', ['menu:main', '◀', 'Zpět']],
-  roads: ['road', 'bridge', 'tunnel', 'stop', 'station', 'paxStop', 'paxStation', 'depot', ['menu:main', '◀', 'Zpět']],
-  rails: ['rail', 'railBridge', 'railTunnel', 'railStation', 'railDepot', ['menu:main', '◀', 'Zpět']],
+  roads: ['road', 'bridge', 'tunnel', 'stop', 'station', 'paxStop', 'paxStation', 'depot', 'bulldoze', ['menu:main', '◀', 'Zpět']],
+  rails: ['rail', 'railBridge', 'railTunnel', 'railStation', 'railDepot', 'bulldoze', ['menu:main', '◀', 'Zpět']],
 };
 const menuHelp = () => ({
-  main: IDLE_TEXT, roads: 'Silnice, mosty, tunely, zastávky (všechny 1×1: průjezdná na silnici, nebo vedle cesty) a depo (1×1). Klepnutím na zapnutý nástroj ho zase vypneš.',
+  main: IDLE_TEXT, roads: 'Silnice, mosty, tunely, zastávky (všechny 1×1: průjezdná na silnici, nebo vedle cesty) a depo (1×1). 🚜 Buldozer je i tady, když se spleteš. Klepnutím na zapnutý nástroj ho zase vypneš.',
   land: 'Úprava terénu, ' + COST.terra + ' Kč za každý změněný roh (nejde pod budovami, silnicemi, mosty ani u vody), a buldozer na bourání.',
-  rails: 'Koleje, železniční depo a nádraží. Nejdřív postav koleje, na nich <b>nádraží</b> (1 pole na rovné koleji) a vedle nich <b>depo</b>, napojené kolejí.',
+  rails: 'Koleje, železniční depo a nádraží. Nejdřív postav koleje, na nich <b>nádraží</b> (1 pole na rovné koleji) a vedle nich <b>depo</b>, napojené kolejí. 🚜 Buldozer je po ruce i tady.',
 });
 const modeHelp = () => ({
   stop: 'Klepni na <b>rovnou silnici</b> nejdál 3 pole od lesní těžby nebo pily. Náhled pak šipkami doladíš.',
