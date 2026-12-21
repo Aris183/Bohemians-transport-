@@ -1,10 +1,11 @@
 // Spuštění hry: propojí menu, simulaci, grafiku a ovládání.
+import { buildTestWorld, TEST_SIZE } from './testworld.js';
 import { cabOpen } from './cabview.js';
 import { initSound, soundTick } from './sound.js';
 import { initDrag } from './drag.js';
 import { state, resetGame } from './state.js';
 import { generateWorld } from './generation.js';
-import { centerCamera } from './camera.js';
+import { centerCamera, cam } from './camera.js';
 import { initRenderer, draw } from './renderer.js';
 import { initControls } from './controls.js';
 import { initUI, say, sayHint, refreshHud, refreshButtons, refreshPanels, syncUI, openInfo, openPanel, showNews } from './interface.js';
@@ -40,7 +41,10 @@ function enterGame() {
   syncUI(); hideMenu(); state.paused = false; state.redraw = true; tryFullscreen();
 }
 // opts = { size, terrain, towns } z obrazovky Nová hra
-function startNew(opts) { setMapSize(opts.size); resetGame(); generateWorld(undefined, opts.terrain, opts.towns); enterGame(); }
+function startNew(opts) {
+  if (opts.test) { setMapSize(TEST_SIZE); resetGame(); generateWorld(7, 'flat', 'none'); buildTestWorld(); enterGame(); cam.z = 0.7; cam.x = window.innerWidth / 2 - (32 - 27) * 16 * cam.z; cam.y = window.innerHeight / 2 - (32 + 27) * 8 * cam.z; state.redraw = true; return; }   // testovací svět (vývoj)
+  setMapSize(opts.size); resetGame(); generateWorld(undefined, opts.terrain, opts.towns); enterGame();
+}
 function startLoad(slot) { const msg = loadGame(slot); if (msg) return msg; enterGame(); return null; }
 
 initMenu({ onNew: startNew, onLoad: startLoad });

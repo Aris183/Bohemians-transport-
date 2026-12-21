@@ -43,8 +43,9 @@ function showNewGame() {
     ['Krajina: ' + TERRAINS[newGame.terrain].name, () => { newGame.terrain = next(terrains, newGame.terrain); showNewGame(); }],
     ['Města: ' + TOWN_COUNTS[newGame.towns].name + (newGame.towns === 'none' ? '' : ' (asi ' + Math.round(TOWN_COUNTS[newGame.towns].n * newGame.size * newGame.size / 4096) + ')'), () => { newGame.towns = next(Object.keys(TOWN_COUNTS), newGame.towns); showNewGame(); }],
     ['▶ Začít', () => handlers.onNew({ ...newGame })],
+    ['🧪 Testovací svět (vývoj)', () => handlers.onNew({ test: true })],
     ['Zpět', state.bankrupt ? showBankrupt : showMain],
-  ], 'Klepnutím na volbu ji přepneš. Větší mapa má víc lesních těžeb, pil a měst.');
+  ], 'Klepnutím na volbu ji přepneš. Větší mapa má víc lesních těžeb, pil a měst. Testovací svět je malá mapa se vším postaveným pro rychlé ověření (ne pro hraní).');
 }
 // Konec hry po bankrotu: jen nová hra nebo nahrání uložené.
 export function showBankrupt() {

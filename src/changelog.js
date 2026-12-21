@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.59', d: '21. 12. 2026', name: 'Testovací svět', items: [
+    'Nová hra → „🧪 Testovací svět (vývoj)“: malá plochá mapa se vším hned postaveným.',
+    'Dvě města spojená silnicí se zastávkami a depem; uhelný důl a elektrárna spojené kolejí s nádražími a železničním depem.',
+    'Slouží k rychlému ověření vozidel a kreslení, ne k hraní; začínáš s 500 000 Kč.' ] },
+  { v: '0.58', d: '21. 12. 2026', name: 'Kratší vagóny', items: [
+    'Vagóny jsou kratší (14 m místo 19 m), vlak vypadá proporčněji a na nádraží se vejde víc vagónů.' ] },
   { v: '0.57', d: '21. 12. 2026', name: 'Pohled z kabiny: méně blikání, víc detailů', items: [
     'Kamera v kabině jede plynule (dřív se trhala po krocích simulace) a plynuleji se zatáčí.',
     'Koleje a silnice už na dálku neblikají: kolejnice jsou vždy aspoň pixel široké a pražce i čára na silnici mizí postupně.',
