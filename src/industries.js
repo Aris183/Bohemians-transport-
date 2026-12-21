@@ -1,5 +1,5 @@
 // Náhodné vytvoření podniků při vzniku mapy: lesní těžba (3×3, zdroj dřeva) a pila (4×4, cíl dopravy).
-import { N, T, B, SIZE, IND_PAIRS, IND_MIN_DIST, IND_MAX_DIST, IND_SPACING, COAL_PAIRS, COAL_RESERVE, QUARRY_PAIRS, FARM_PAIRS, WELL_PER_MAP, INDUSTRY_TYPES } from './config.js';
+import { N, T, B, SIZE, IND_PAIRS, IND_MIN_DIST, IND_MAX_DIST, IND_SPACING, COAL_PAIRS, COAL_RESERVE, QUARRY_PAIRS, FARM_PAIRS, IRON_PAIRS, WELL_PER_MAP, INDUSTRY_TYPES } from './config.js';
 import { state } from './state.js';
 import { setBuilding, flattenArea, smoothHeights } from './world.js';
 
@@ -126,6 +126,25 @@ export function generateIndustries(rng) {
         place(q.x, q.y, B.WELL); state.inds.well.push({ x: q.x, y: q.y, lv: 1, water: 0, mined: 0 }); all.push(q); done = true;
       }
       if (done) break;
+    }
+  }
+  // železný důl (na trávě), huť daleko od něj a továrna daleko od hutě
+  const IS = SIZE[B.IRON], SMS = SIZE[B.SMELTER], FCS = SIZE[B.FACTORY], ironPairs = Math.max(1, Math.round(IRON_PAIRS * N * N / (64 * 64)));
+  for (let pair = 0; pair < ironPairs; pair++) {
+    let done = false;
+    for (let attempt = 0; attempt < 300 && !done; attempt++) {
+      const m = rnd(IS);
+      if (!tilesOk(m.x, m.y, IS, false) || !spaced(m, all) || count(m.x, m.y, IS, T.GRASS, 3) < 20) continue;
+      all.push(m);
+      const sm = findPartner(m, SMS);
+      if (!sm) { all.pop(); continue; }
+      all.push(sm);
+      const fc = findPartner(sm, FCS);
+      if (!fc) { all.pop(); all.pop(); continue; }
+      place(m.x, m.y, B.IRON); state.inds.iron.push({ x: m.x, y: m.y, lv: 1, ore: 0, mined: 0 });
+      place(sm.x, sm.y, B.SMELTER); state.inds.smelter.push({ x: sm.x, y: sm.y, lv: 1, n: 0, ore: 0, coal: 0, steel: 0 });
+      place(fc.x, fc.y, B.FACTORY); state.inds.factory.push({ x: fc.x, y: fc.y, lv: 1, n: 0, steel: 0, goods: 0 }); all.push(fc);
+      done = true;
     }
   }
   // podniky i pás kolem nich (místo na zastávky) stojí na rovině; opakuje se, protože srovnání okolí může snížit sousední podnik

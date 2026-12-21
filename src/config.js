@@ -16,9 +16,9 @@ export const T = { GRASS: 0, FOREST: 1, WATER: 2 };                             
 // Druhy budov (všechny dopravní budovy mají 1×1). LOAD a UNLOAD = nákladní zastávka vedle cesty (nakládka / vykládka), PAX = osobní zastávka vedle cesty,
 // STOP = průjezdná zastávka na silnici (1 pole; nákladní nebo osobní, druh je u zastávky v state.stations).
 // RDEPOT = železniční depo (1×1), RSTOP = nádraží (1 pole na rovné koleji; nákladní nebo osobní, druh je u zastávky v state.stations).
-export const B = { LUMBER: 1, DEPOT: 2, LOAD: 3, UNLOAD: 4, SAWMILL: 5, PAX: 6, STOP: 7, HOUSE: 8, RDEPOT: 9, RSTOP: 10, COAL: 11, POWER: 12, QUARRY: 13, BRICK: 14, FARM: 15, MILL: 16, WELL: 17, TOWER: 18 };
+export const B = { LUMBER: 1, DEPOT: 2, LOAD: 3, UNLOAD: 4, SAWMILL: 5, PAX: 6, STOP: 7, HOUSE: 8, RDEPOT: 9, RSTOP: 10, COAL: 11, POWER: 12, QUARRY: 13, BRICK: 14, FARM: 15, MILL: 16, WELL: 17, TOWER: 18, IRON: 19, SMELTER: 20, FACTORY: 21 };
 // Velikost budov (strana čtverce v polích)
-export const SIZE = { [B.LUMBER]: 3, [B.SAWMILL]: 4, [B.COAL]: 3, [B.POWER]: 4, [B.QUARRY]: 3, [B.BRICK]: 4, [B.FARM]: 3, [B.MILL]: 4, [B.WELL]: 2, [B.TOWER]: 1, [B.DEPOT]: 1, [B.LOAD]: 1, [B.UNLOAD]: 1, [B.PAX]: 1, [B.STOP]: 1, [B.HOUSE]: 1, [B.RDEPOT]: 1, [B.RSTOP]: 1 };
+export const SIZE = { [B.LUMBER]: 3, [B.SAWMILL]: 4, [B.COAL]: 3, [B.POWER]: 4, [B.QUARRY]: 3, [B.BRICK]: 4, [B.FARM]: 3, [B.MILL]: 4, [B.WELL]: 2, [B.TOWER]: 1, [B.IRON]: 3, [B.SMELTER]: 4, [B.FACTORY]: 4, [B.DEPOT]: 1, [B.LOAD]: 1, [B.UNLOAD]: 1, [B.PAX]: 1, [B.STOP]: 1, [B.HOUSE]: 1, [B.RDEPOT]: 1, [B.RSTOP]: 1 };
 // Podniky: klíč = druh v state.inds, code = druh budovy, name = jméno. Další podniky přibudou jako další řádek (viz též CARGO, INDUSTRY_LEVELS).
 export const INDUSTRY_TYPES = {
   lumber:  { code: B.LUMBER,  name: 'Lesní těžba' },
@@ -29,6 +29,9 @@ export const INDUSTRY_TYPES = {
   brick:   { code: B.BRICK,   name: 'Cihelna' },
   farm:    { code: B.FARM,    name: 'Farma' },
   mill:    { code: B.MILL,    name: 'Mlýn' },
+  iron:    { code: B.IRON,    name: 'Železný důl' },
+  smelter: { code: B.SMELTER, name: 'Huť' },
+  factory: { code: B.FACTORY, name: 'Továrna' },
   well:    { code: B.WELL,    name: 'Studna' },
   tower:   { code: B.TOWER,   name: 'Vodojem' },
 };
@@ -37,12 +40,15 @@ export const industryOfCode = code => Object.keys(INDUSTRY_TYPES).find(t => INDU
 export const CARGO = {
   wood:   { name: 'dřevo',  from: 'lumber',  to: 'sawmill', color: '#8b5a2b', top: '#a47443' },
   planks: { name: 'prkna',  from: 'sawmill', to: 'town',    color: '#d9b27a', top: '#ecd09a' },
-  coal:   { name: 'uhlí',   from: 'coal',    to: 'power',   color: '#2b2b2e', top: '#45454a' },
+  coal:   { name: 'uhlí',   from: 'coal',    to: ['power', 'smelter'],   color: '#2b2b2e', top: '#45454a' },
   stone:  { name: 'kámen',  from: 'quarry',  to: 'brick',   color: '#8d8d8a', top: '#a9a9a4' },
   bricks: { name: 'cihly',  from: 'brick',   to: 'town',    color: '#b5502f', top: '#c9663f' },
   grain:  { name: 'obilí',  from: 'farm',    to: 'mill',    color: '#d6b44a', top: '#ecd070' },
   water:  { name: 'voda',   from: 'well',    to: 'tower',   color: '#3f8fd0', top: '#6fb4ea' },
   food:   { name: 'jídlo',  from: 'mill',    to: 'town',    color: '#e8dcc0', top: '#f5ecd6' },
+  ore:    { name: 'ruda',   from: 'iron',    to: 'smelter', color: '#8a4a32', top: '#a8603f' },
+  steel:  { name: 'ocel',   from: 'smelter', to: 'factory', color: '#6f7f90', top: '#9aaabb' },
+  goods:  { name: 'výrobky', from: 'factory', to: 'town',   color: '#c9a24a', top: '#e0be6a' },
 };
 export const isStationBld = b => b === B.LOAD || b === B.UNLOAD || b === B.PAX || b === B.STOP;   // je to zastávka?
 export const isRoadBld = b => b === B.DEPOT || isStationBld(b);                                   // dá se tou budovou projet autem?
@@ -79,7 +85,7 @@ export const DEMOLISH_COST = scaled({ road: 10, rail: -20, station: 60, depot: 1
 export const FREIGHT_DIST = d => 0.2 + d / 30;
 // Výdělky: dřevo a prkna za kus, jízdné = (paxBase + paxTile × vzdálenost v polích) × rychlost (viz autobus níže)
 export const RATE = {
-  get wood() { return priceOf(14); }, get plank() { return priceOf(20); }, get coal() { return priceOf(16); }, get stone() { return priceOf(15); }, get brick() { return priceOf(22); }, get grain() { return priceOf(15); }, get food() { return priceOf(22); }, get water() { return priceOf(18); },
+  get wood() { return priceOf(14); }, get plank() { return priceOf(20); }, get coal() { return priceOf(16); }, get stone() { return priceOf(15); }, get brick() { return priceOf(22); }, get grain() { return priceOf(15); }, get food() { return priceOf(22); }, get ore() { return priceOf(16); }, get steel() { return priceOf(20); }, get goods() { return priceOf(22); }, get water() { return priceOf(18); },
   get paxBase() { return 4 * econ.factor; }, get paxTile() { return 0.55 * econ.factor; },
   get mailBase() { return 6 * econ.factor; }, get mailTile() { return 0.75 * econ.factor; },   // pošta: za kus víc než za cestujícího
 };
@@ -143,6 +149,7 @@ export const NEEDS = [
   { id: 'planks', name: 'Prkna',      icon: '🪵', w: 1, step: 20, on: true },
   { id: 'bricks', name: 'Cihly',      icon: '🧱', w: 1, step: 20, on: true },
   { id: 'food',   name: 'Jídlo',      icon: '🌾', w: 1, step: 20, on: true },
+  { id: 'goods',  name: 'Výrobky',    icon: '📦', w: 1, step: 20, on: true },
   { id: 'water',  name: 'Voda',       icon: '💧', w: 1, step: 15, on: true },
   { id: 'power',  name: 'Elektřina',  icon: '⚡', w: 2, step: 1,  on: false },
 ];
@@ -176,6 +183,9 @@ export const WAGONS = [
   { id: 'bricks', name: 'Vagón na cihly',  cargo: 'bricks', cap: 20, cost: 1700, icon: '🧱' },
   { id: 'grain',  name: 'Vagón na obilí',  cargo: 'grain',  cap: 20, cost: 1700, icon: '🌾' },
   { id: 'food',   name: 'Vagón na jídlo',  cargo: 'food',   cap: 20, cost: 1700, icon: '🍞' },
+  { id: 'ore',    name: 'Vagón na rudu',   cargo: 'ore',    cap: 20, cost: 1700, icon: '🟤' },
+  { id: 'steel',  name: 'Vagón na ocel',   cargo: 'steel',  cap: 20, cost: 1700, icon: '🔩' },
+  { id: 'goods',  name: 'Vagón na výrobky', cargo: 'goods', cap: 20, cost: 1700, icon: '📦' },
   { id: 'water',  name: 'Cisternový vagón', cargo: 'water', cap: 20, cost: 1700, icon: '💧' },
   { id: 'mail',   name: 'Poštovní vagón',  cargo: 'mail',   cap: 25, cost: 1800, icon: '✉️' },
   { id: 'pax',    name: 'Osobní vagón',    cargo: 'pax',    cap: 30, cost: 1900, icon: '🧍' },
@@ -193,6 +203,7 @@ export const COAL_RESERVE = 30000, SHAFT_RESERVE = 30000, SHAFT_COST = 400000;  
 export const COAL_STOCK_MAX = 300;   // nejvíc uhlí ve skladu dolu
 export const QUARRY_PAIRS = 1, QUARRY_STOCK_MAX = 300, BRICK_STOCK_MAX = 300;   // dvojice lom + cihelna na 64 × 64 polí; nejvíc kamene ve skladu lomu a nejvíc cihel ve skladu cihelny (lom je nevyčerpatelný, jen se plní sklad)
 export const FARM_PAIRS = 1, FARM_STOCK_MAX = 300, MILL_STOCK_MAX = 300;   // dvojice farma + mlýn na 64 × 64 polí; nejvíc obilí ve skladu farmy a nejvíc jídla ve skladu mlýna (farma je nevyčerpatelná)
+export const IRON_PAIRS = 1, IRON_STOCK_MAX = 300, STEEL_STOCK_MAX = 300, GOODS_STOCK_MAX = 300, SMELTER_STOCK_MAX = 300;   // trojice železný důl + huť + továrna na 64 × 64 polí; sklady (důl je nevyčerpatelný, jen se plní sklad)
 export const WELL_PER_MAP = 3, WELL_STOCK_MAX = 300;   // studny po mapě (na každých 64 × 64 polí); nejvíc vody ve studni (studna je nevyčerpatelná)
 export const TOWER_STOCK_MAX = 200, WATER_PER_POP = 1 / 120;   // nejvíc vody ve vodojemu; spotřeba města za den = obyvatelé × WATER_PER_POP (ks)
 export const MWH_PER_COAL = 8;   // kolik MWh vyrobí 1 ks uhlí (zatím jen údaj)

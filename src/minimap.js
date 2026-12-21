@@ -4,8 +4,8 @@ import { state } from './state.js';
 import { cam } from './camera.js';
 import { B, SIZE, T, TW, TH } from './config.js';
 
-const COL = { grass: '#5f9a4a', forest: '#2f6a35', water: '#2e78b8', road: '#e6dfae', rail: '#222428', bridge: '#9ad0f0', house: '#f4e6cf', lumber: '#ffd24a', sawmill: '#ff8c3a', coal: '#9a9aa6', quarry: '#c8c2b4', brick: '#c0592f', farm: '#d6c24a', mill: '#e8dcc0', well: '#3fa0e8', tower: '#8fd0ff', power: '#e04545', station: '#33d6ff', depot: '#c77dff', truck: '#ffffff' };
-const LEGEND = [['house', 'Město'], ['lumber', 'Lesní těžba'], ['sawmill', 'Pila'], ['coal', 'Uhelný důl'], ['quarry', 'Lom'], ['brick', 'Cihelna'], ['farm', 'Farma'], ['mill', 'Mlýn'], ['well', 'Studna'], ['tower', 'Vodojem'], ['power', 'Elektrárna'], ['station', 'Zastávka'], ['depot', 'Depo'], ['road', 'Silnice'], ['rail', 'Koleje'], ['forest', 'Les'], ['water', 'Voda']];
+const COL = { grass: '#5f9a4a', forest: '#2f6a35', water: '#2e78b8', road: '#e6dfae', rail: '#222428', bridge: '#9ad0f0', house: '#f4e6cf', lumber: '#ffd24a', sawmill: '#ff8c3a', coal: '#9a9aa6', quarry: '#c8c2b4', brick: '#c0592f', farm: '#d6c24a', mill: '#e8dcc0', well: '#3fa0e8', tower: '#8fd0ff', iron: '#a8603f', smelter: '#ff7a2a', factory: '#b8c4d0', power: '#e04545', station: '#33d6ff', depot: '#c77dff', truck: '#ffffff' };
+const LEGEND = [['house', 'Město'], ['lumber', 'Lesní těžba'], ['sawmill', 'Pila'], ['coal', 'Uhelný důl'], ['quarry', 'Lom'], ['brick', 'Cihelna'], ['farm', 'Farma'], ['mill', 'Mlýn'], ['well', 'Studna'], ['tower', 'Vodojem'], ['iron', 'Železný důl'], ['smelter', 'Huť'], ['factory', 'Továrna'], ['power', 'Elektrárna'], ['station', 'Zastávka'], ['depot', 'Depo'], ['road', 'Silnice'], ['rail', 'Koleje'], ['forest', 'Les'], ['water', 'Voda']];
 let panel, cv, g, base, bg, visible = false, dragging = false;
 
 function build() {
