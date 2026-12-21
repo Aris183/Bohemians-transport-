@@ -3,7 +3,7 @@ import { TW, TH, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LO
 import { state } from './state.js';
 import { settings } from './settings.js';
 import { buyTruck, buyBus, buyPlankTruck, buyCoalTruck, buyMailTruck, isMail, buyTrain, addWagon, removeWagon, maxWagons, currentYear, locoOf, wagonOf, isTrain, isPax, wagCount, trainLoad, trainStatus, capOf, isBus, isPlanks, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
-import { moveGhost, confirmGhost, cancelGhost, upgradeIndustry, plantForest, digShaft, buildingInfo, buildBridge, fields, repairHole } from './buildings.js';
+import { rotateGhost, rotateDepot, moveGhost, confirmGhost, cancelGhost, upgradeIndustry, plantForest, digShaft, buildingInfo, buildBridge, fields, repairHole } from './buildings.js';
 import { borrow, repay, monthlyInterest, running, truckMonthCost, roadMonthCost } from './economy.js';
 import { cycleSpeed } from './gameLoop.js';
 import { cam } from './camera.js';
@@ -56,7 +56,7 @@ const modeHelp = () => ({
 let menu = 'main';
 const SPEED_LABELS = ['▶ ×1', '▶▶ ×2', '▶▶▶ ×4', '⏸'];
 const btns = {};
-let confirmBtn, shownTruck = null, shownInfo = null, shownBridge = null, shownHole = null, truckSig = '', depotSig = '';
+let rotBtn, confirmBtn, shownTruck = null, shownInfo = null, shownBridge = null, shownHole = null, truckSig = '', depotSig = '';
 const sigOf = k => k.id + ':' + k.out + ':' + k.returning + ':' + !!k.service;
 
 // Datum z čísla dne (rok má 12 měsíců po 30 dnech).
@@ -194,6 +194,7 @@ function showInfo() {
       bp.appendChild(row);
     }
   }
+  if (depot) bp.appendChild(btn('↻ Otočit vrata', () => { say(rotateDepot(state.infoSel)); refreshButtons(); showInfo(); }));
   bp.appendChild(btn('Zavřít', () => { state.infoSel = null; state.redraw = true; refreshPanels(); }));
   bp.style.display = 'flex';
 }
@@ -230,7 +231,7 @@ export function refreshPanels() {
   const g = state.ghost;
   el('bar').style.display = g ? 'none' : 'flex';
   el('gp').style.display = g ? 'flex' : 'none';
-  if (g) confirmBtn.textContent = 'Potvrdit';
+  if (g) { confirmBtn.textContent = 'Potvrdit'; rotBtn.style.display = g.face >= 0 ? '' : 'none'; }
   if (state.truckSel !== shownTruck) {
     shownTruck = state.truckSel;
     if (shownTruck) showTruck(shownTruck); else el('tp').style.display = 'none';
@@ -414,6 +415,8 @@ export function initUI() {
   // panel náhledu: šipky (po směru os izometrické mapy) + potvrdit/zrušit
   const gp = el('gp');
   [['↖', -1, 0], ['↗', 0, -1], ['↙', 0, 1], ['↘', 1, 0]].forEach(([sym, dx, dy]) => gp.appendChild(btn(sym, () => say(moveGhost(dx, dy)), 'arrow')));
+  rotBtn = btn('↻ Otočit', () => say(rotateGhost()), 'wide');
+  gp.appendChild(rotBtn);
   confirmBtn = btn('Potvrdit', () => { say(confirmGhost()); refreshButtons(); refreshPanels(); }, 'wide ok');
   gp.appendChild(confirmBtn);
   gp.appendChild(btn('Zrušit', () => { cancelGhost(); refreshButtons(); refreshPanels(); sayHint(IDLE_TEXT); }, 'wide'));

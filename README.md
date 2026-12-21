@@ -118,6 +118,7 @@ Auta a autobusy jsou kresleny stejným stylem jako vlaky (reálné proporce z kv
 Vlevo nahoře je vždy otevřený jen jeden panel (budova, auto, banka, nebo výběr mostu). Otevření jednoho ostatní zavře.
 
 ### Depo a auta
+Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **↻ Otočit** (vrata samy míří k nejbližší silnici nebo koleji); postavené depo otočíš v jeho panelu (**↻ Otočit vrata**), pokud jsou všechna vozidla uvnitř.
 1. Postav nákladní zastávku u lesní těžby (**nakládka**), druhou u pily (**vykládka**) a **depo**. Všechno spoj silnicí.
 2. Klepni na **depo**. V panelu je řádek tří tlačítek **Dřevo / Prkna / Autobus** s cenou a kapacitou; stiskni **Dřevo** (nákladní auto 4 000 Kč, uveze 20 ks dřeva). Auto zůstane stát v depu. Pod nabídkou je seznam vozidel depa (posuvný, u každého **Nastavit** a **Vyslat / Do depa**) a tlačítka **Vyslat vše** a **Vše do depa**.
 3. U auta stiskni **Nastavit**. V panelu auta šipkami ◀ ▶ vybereš, **odkud** (nakládka) a **kam** (vykládka) jezdí.

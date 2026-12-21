@@ -3,7 +3,7 @@
 import { B, T, COST, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, STATION_TYPES, HOLE_CHANCE, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode, wagonsFit } from './config.js';
 import { state } from './state.js';
 import { book } from './finance.js';
-import { tileCorners, stationAtTile, stW, stH, inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, isFlat, tileBase, slopeAxis, roadSlopeOk, rawCorners, canFound, foundCost, foundLevel, bridgeAxis } from './world.js';
+import { DOORS, tileCorners, stationAtTile, stW, stH, inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, isFlat, tileBase, slopeAxis, roadSlopeOk, rawCorners, canFound, foundCost, foundLevel, bridgeAxis } from './world.js';
 import { forestNear, hasLoadStop } from './production.js';
 import { townOfHouse, houseType, housePop } from './towns.js';
 import { growthLines } from './growth.js';
@@ -242,11 +242,40 @@ function ghostMessage() {
   const g = state.ghost, c = canPlace(g.mode, g.x, g.y);
   if (!c.ok) return c.msg;
   const what = c.kind === 'pax' ? STATION_TYPES[g.mode].name.toLowerCase() + ' zastávka' + paxNote(g.x, g.y, g.size) : c.kind ? STATION_TYPES[g.mode].name.toLowerCase() + (STATION_TYPES[g.mode].rail ? '' : ' zastávka') + ' (' + KIND_NAMES[c.kind] + ')' : g.mode === 'railDepot' ? 'železniční depo (napoj ho kolejí)' : 'depo';
-  return 'Náhled: <b>' + what + '</b>. Šipkami posuň místo, pak <b>Potvrdit</b> (' + (COST[g.mode] + c.fcost) + ' Kč' + (c.found ? ', z toho základ na svahu ' + c.fcost + ' Kč' : '') + ').';
+ const rot = g.face === undefined ? '' : doorNote(g);
+  return 'Náhled: <b>' + what + '</b>. Šipkami posuň místo' + (g.face === undefined ? '' : ', <b>↻</b> otočí vrata') + ', pak <b>Potvrdit</b> (' + (COST[g.mode] + c.fcost) + ' Kč' + (c.found ? ', z toho základ na svahu ' + c.fcost + ' Kč' : '') + ').' + rot;
+}
+function doorNote(g) {
+  const [dx, dy] = DOORS[g.face], x = g.x + dx, y = g.y + dy, rail = g.mode === 'railDepot';
+  const ok = inMap(x, y) && (rail ? state.rail[y][x] || state.bridge[y][x] > 3 : state.road[y][x] || (state.bridge[y][x] && state.bridge[y][x] < 4));
+  return ok ? ' Vrata vedou na ' + (rail ? 'kolej.' : 'silnici.') : ' <b>Vrata zatím nevedou na ' + (rail ? 'kolej' : 'silnici') + '</b> – otoč depo, nebo ji dostav.';
 }
 const clamp = (v, s) => Math.max(0, Math.min(N - s, v));
-export function startGhost(mode, t) { const s = ghostSize(mode); state.ghost = { mode, size: s, x: clamp(t.x, s), y: clamp(t.y, s) }; state.redraw = true; return ghostMessage(); }
-export function moveGhost(dx, dy) { const g = state.ghost; g.x = clamp(g.x + dx, g.size); g.y = clamp(g.y + dy, g.size); state.redraw = true; return ghostMessage(); }
+// Vrata nového depa: ke sousední silnici (koleji), jinak směrem +y.
+function autoFace(mode, x, y) {
+  const ok = (a, c) => inMap(a, c) && (mode === 'railDepot' ? state.rail[c][a] || state.bridge[c][a] > 3 : state.road[c][a] || (state.bridge[c][a] && state.bridge[c][a] < 4));
+  const f = DOORS.findIndex(([dx, dy]) => ok(x + dx, y + dy)); return f < 0 ? 1 : f;
+}
+export function startGhost(mode, t) {
+  const s = ghostSize(mode), x = clamp(t.x, s), y = clamp(t.y, s);
+  state.ghost = { mode, size: s, x, y, face: autoFace(mode, x, y), userFace: false }; state.redraw = true; return ghostMessage();
+}
+// Otočení depa o 90° (tlačítko ↻ v náhledu).
+export function rotateGhost() { const g = state.ghost; g.face = (g.face + 1) % 4; g.userFace = true; state.redraw = true; return ghostMessage(); }
+export function moveGhost(dx, dy) {
+  const g = state.ghost; g.x = clamp(g.x + dx, g.size); g.y = clamp(g.y + dy, g.size); state.redraw = true;
+  if (g.face !== undefined && !g.userFace) g.face = autoFace(g.mode, g.x, g.y);   // dokud depo neotočíš sám, vrata míří k silnici
+  return ghostMessage();
+}
+// Otočení vrat už postaveného depa (jen když jsou všechna jeho vozidla uvnitř).
+export function rotateDepot(o) {
+  const d = state.depots.find(q => q.x === o.x && q.y === o.y); if (!d) return 'Depo nenalezeno.';
+  if (state.trucks.some(k => k.out && k.home && k.home.x === d.x && k.home.y === d.y)) return 'Nejdřív pošli všechna vozidla tohoto depa zpět do depa.';
+  d.face = ((d.face >= 0 ? d.face : 1) + 1) % 4; state.redraw = true;
+  const [dx, dy] = DOORS[d.face], x = d.x + dx, y = d.y + dy;
+  const ok = inMap(x, y) && (d.rail ? state.rail[y][x] || state.bridge[y][x] > 3 : state.road[y][x] || (state.bridge[y][x] && state.bridge[y][x] < 4));
+  return 'Depo otočeno.' + (ok ? '' : ' Vrata zatím nevedou na ' + (d.rail ? 'kolej.' : 'silnici.'));
+}
 export function cancelGhost() { state.ghost = null; state.mode = null; state.redraw = true; }
 
 export function confirmGhost() {
@@ -254,7 +283,7 @@ export function confirmGhost() {
   if (!c.ok) return c.msg;
   spend(COST[g.mode] + c.fcost, g.x, g.y); clearStale(g.x, g.y); if (c.found) setFound(g.x, g.y); setBuilding(g.x, g.y, c.code);
   let msg = g.mode === 'railDepot' ? 'Železniční depo postaveno. Napoj ho kolejí.' : 'Depo postaveno.';
-  if (g.mode === 'depot' || g.mode === 'railDepot') state.depots.push({ x: g.x, y: g.y, rail: g.mode === 'railDepot' });
+  if (g.mode === 'depot' || g.mode === 'railDepot') state.depots.push({ x: g.x, y: g.y, rail: g.mode === 'railDepot', face: g.face });
   else {
     const id = state.nextStationId++, st = STATION_TYPES[g.mode];
     state.stations.push({ id, x: g.x, y: g.y, kind: c.kind, size: st.size, axis: c.axis || null, rail: !!st.rail, name: (st.rail ? 'Nádraží ' : 'Zastávka ') + id });

@@ -93,6 +93,14 @@ export function bridgeAxis(x, y) {
   return 'x';
 }
 
+// Depo (silniční i železniční) má jedna vrata: směr 0 = +x, 1 = +y, 2 = −x, 3 = −y (depot.face). Jen tudy se do depa vjíždí a z něj vyjíždí.
+export const DOORS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+export function depotDoor(x, y) {
+  const b = state.bld[y][x]; if (b !== B.DEPOT && b !== B.RDEPOT) return null;
+  const d = state.depots.find(o => o.x === x && o.y === y); return DOORS[d && d.face >= 0 ? d.face : 1];
+}
+// Míří vrata depa na poli (x, y) ve směru (dx, dy)?
+export const doorFaces = (x, y, dx, dy) => { const d = depotDoor(x, y); return !!d && d[0] === dx && d[1] === dy; };
 // Po čem mohou jezdit auta: silnice, mosty, depo a zastávky.
 export function isPassable(x, y) {
   const b = state.bld[y][x];

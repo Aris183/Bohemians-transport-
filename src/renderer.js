@@ -8,7 +8,7 @@ import { cam } from './camera.js';
 import { hash } from './generation.js';
 import { effWagons, locoOf, capOf } from './trucks.js';
 import { canPlace } from './buildings.js';
-import { bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, foundLevel, maxHeight, inTunnel, stationAtTile, stW, stH } from './world.js';
+import { DOORS, depotDoor, doorFaces, bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, foundLevel, maxHeight, inTunnel, stationAtTile, stW, stH } from './world.js';
 import { settings } from './settings.js';
 
 const HW = TW / 2, HH = TH / 2;
@@ -183,10 +183,11 @@ function band(x, y, arms, w, col) {
   arms.forEach(([dx, dy]) => poly(lifted(armPts(x, y, dx, dy, w), 0), col));
 }
 // Napojí se silnice na sousední pole? (silnice, zastávka, depo, nebo most, který vede tímto směrem)
-function roadLink(x, y, dx) {
+function roadLink(x, y, dx, dy = 0) {   // (dx, dy) = směr od vlastního pole k sousednímu (x, y)
   if (!inM(x, y)) return false;
   const b = state.bld[y][x];
   const ax = dx ? 'x' : 'y';
+  if (b === B.DEPOT) return doorFaces(x, y, -dx, -dy);   // do depa vedou silnice jen k vratům
   if (b === B.STOP) return stopAxis(x, y) === ax;   // na průjezdnou zastávku jen po její délce
   const la = state.road[y][x] && laneAxis(x, y); if (la && la !== ax) return false;   // na silnici na svahu jen po směru svahu
   return state.road[y][x] || isRoadBld(b) || (state.bridge[y][x] && state.bridge[y][x] < 4 && bridgeAxis(x, y) === ax);
@@ -197,7 +198,7 @@ const hasRoadLayer = (x, y) => { const b = state.bld[y][x]; return state.road[y]
 const RAIL_ARM = [0, 0.17, 0.34];   // kde (od středu k okraji pole) leží pražce
 function railLayer(x, y) {
   const sa = slopeAxis(x, y), cross = !!state.road[y][x];
-  let arms = DIRS.filter(([dx, dy]) => inM(x + dx, y + dy) && (state.rail[y + dy][x + dx] || (state.bridge[y + dy][x + dx] > 3 && bridgeAxis(x + dx, y + dy) === (dx ? 'x' : 'y'))) && (!sa || sa === 'bad' || sa === (dx ? 'x' : 'y')));
+  let arms = DIRS.filter(([dx, dy]) => inM(x + dx, y + dy) && (state.rail[y + dy][x + dx] || (state.bld[y + dy][x + dx] === B.RDEPOT && doorFaces(x + dx, y + dy, -dx, -dy)) || (state.bridge[y + dy][x + dx] > 3 && bridgeAxis(x + dx, y + dy) === (dx ? 'x' : 'y'))) && (!sa || sa === 'bad' || sa === (dx ? 'x' : 'y')));
   if (!arms.length) arms = sa === 'y' ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]];   // osamělé pole: krátký kus kolejí
   if (!cross) band(x, y, arms, 0.2, '#6b6558');
   arms.forEach(([dx, dy]) => {
@@ -216,7 +217,7 @@ function stationYard(x, y) {
   poly(lifted([[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]], 0), '#8d897a');
   DIRS.forEach(([dx, dy]) => {
     const nx = x + dx, ny = y + dy, no = inM(nx, ny) && state.org[ny][nx];
-    if ((no && no.x === o.x && no.y === o.y) || roadLink(nx, ny, dx)) return;   // uvnitř zastávky nebo vjezd
+    if ((no && no.x === o.x && no.y === o.y) || roadLink(nx, ny, dx, dy)) return;   // uvnitř zastávky nebo vjezd
     const ex = x + 0.5 + dx * 0.5, ey = y + 0.5 + dy * 0.5;
     line(PZ(ex - dy * 0.5, ey - dx * 0.5), PZ(ex + dy * 0.5, ey + dx * 0.5), '#5f5c52', 1.6);
   });
@@ -224,7 +225,7 @@ function stationYard(x, y) {
 function roadLayer(x, y) {
   if (!state.road[y][x]) { stationYard(x, y); return; }
   const sa = laneAxis(x, y);   // průjezdná zastávka nebo svah: silnice jen jedním směrem
-  const arms = DIRS.filter(([dx, dy]) => roadLink(x + dx, y + dy, dx) && (!sa || sa === (dx ? 'x' : 'y')));
+  const arms = DIRS.filter(([dx, dy]) => roadLink(x + dx, y + dy, dx, dy) && (!sa || sa === (dx ? 'x' : 'y')));
   band(x, y, arms, 0.36, '#5f5c52');     // krajnice
   band(x, y, arms, 0.3, '#8d897a');    // vozovka
   arms.forEach(([dx, dy]) => {   // vjezd do velké zastávky přes celou šířku pole, aby mezi vjezdy nezůstala tráva
@@ -395,11 +396,31 @@ function drawPower(ox, oy, p) {
   const hh = 1 + Math.min(7, p ? p.coal / 6 : 0);                            // hromada uhlí k pálení
   box(ox + 2.8, oy + 2.3, 1.0, 1.4, 0.6, hh, '#232326', '#3a3a3f');
 }
-// Železniční depo: cihlová hala s obloukovým vjezdem a komínem.
+// Vrata depa: směr (0 = +x, 1 = +y, 2 = −x, 3 = −y) podle depa na poli, nebo podle náhledu stavby.
+const depotFace = (ox, oy) => { const d = state.depots.find(o => o.x === ox && o.y === oy) || state.ghost; return d && d.face >= 0 ? d.face : 1; };
+// Stěna s vraty: vidět jsou jen stěny směřující k +y (wallL) a k +x (wallR); vrata na zadních stěnách nejsou vidět (vede k nim cesta).
+function doorWall(face, x0, y0, w, d, u0, u1, z0, z1, col) {
+  if (face === 1) wallL(x0, y0, w, d, u0, u1, z0, z1, col); else if (face === 0) wallR(x0, y0, w, d, u0, u1, z0, z1, col);
+}
+// Úsek cesty od středu pole k vratům (silnice nebo koleje) pod budovou.
+function depotStub(ox, oy, face, rail) {
+  const [dx, dy] = DOORS[face], px = -dy, py = dx, c = [ox + 0.5, oy + 0.5];
+  const q = (s, w) => P(c[0] + dx * s + px * w, c[1] + dy * s + py * w);
+  if (rail) {
+    poly([q(0, 0.2), q(0.5, 0.2), q(0.5, -0.2), q(0, -0.2)], '#6b6558');
+    [0.05, 0.22, 0.39].forEach(s => line(q(s, 0.17), q(s, -0.17), '#4f3d2b', 1.5));
+    [-0.09, 0.09].forEach(o => line(q(0, o), q(0.54, o), '#c4c7cc', 0.9));
+  } else {
+    poly([q(0, 0.3), q(0.5, 0.3), q(0.5, -0.3), q(0, -0.3)], '#8d897a');
+    ctx.setLineDash([3, 3]); line(q(0, 0), q(0.5, 0), '#e6dfae', 0.9); ctx.setLineDash([]);
+  }
+}
+// Železniční depo: cihlová hala s obloukovým vjezdem a komínem; vjezd (koleje) míří ke vratům.
 function drawRailDepot(ox, oy) {
+  const f = depotFace(ox, oy); depotStub(ox, oy, f, true);
   box(ox + 0.075, oy + 0.125, 0.85, 0.75, 0, 10, '#9a4b36');
   box(ox + 0.025, oy + 0.075, 0.95, 0.85, 10, 2.5, '#4a3b36', '#6a554e');
-  for (let i = 0; i < 2; i++) { wallL(ox + 0.075, oy + 0.125, 0.85, 0.75, 0.1 + i * 0.45, 0.4 + i * 0.45, 0, 8, '#2a2220'); wallL(ox + 0.075, oy + 0.125, 0.85, 0.75, 0.15 + i * 0.45, 0.35 + i * 0.45, 7.2, 8.8, '#2a2220'); }
+  for (let i = 0; i < 2; i++) { doorWall(f, ox + 0.075, oy + 0.125, 0.85, 0.75, 0.1 + i * 0.45, 0.4 + i * 0.45, 0, 8, '#2a2220'); doorWall(f, ox + 0.075, oy + 0.125, 0.85, 0.75, 0.15 + i * 0.45, 0.35 + i * 0.45, 7.2, 8.8, '#2a2220'); }
   wallL(ox + 0.075, oy + 0.125, 0.85, 0.75, 0.0, 1.0, 8.6, 9.8, '#c9b9a0');
   box(ox + 0.75, oy + 0.2, 0.125, 0.125, 12.5, 6, '#7d7266'); box(ox + 0.735, oy + 0.185, 0.155, 0.155, 18.5, 1.5, '#4a4540');
 }
@@ -465,10 +486,11 @@ function drawPortal(x, y) {
   });
 }
 function drawDepot(ox, oy) {
+  const f = depotFace(ox, oy); depotStub(ox, oy, f, false);
   box(ox + 0.1, oy + 0.15, 0.8, 0.7, 0, 11, '#8f949b');
   box(ox + 0.05, oy + 0.1, 0.9, 0.8, 11, 2, '#3d424a', '#565c66');
-  wallL(ox + 0.1, oy + 0.15, 0.8, 0.7, 0.08, 0.46, 0, 8, '#4a5058'); wallL(ox + 0.1, oy + 0.15, 0.8, 0.7, 0.54, 0.92, 0, 8, '#4a5058');
-  for (let i = 1; i < 4; i++) { wallL(ox + 0.1, oy + 0.15, 0.8, 0.7, 0.08, 0.46, i * 2, i * 2 + 0.5, '#5c636b'); wallL(ox + 0.1, oy + 0.15, 0.8, 0.7, 0.54, 0.92, i * 2, i * 2 + 0.5, '#5c636b'); }
+  doorWall(f, ox + 0.1, oy + 0.15, 0.8, 0.7, 0.08, 0.46, 0, 8, '#4a5058'); doorWall(f, ox + 0.1, oy + 0.15, 0.8, 0.7, 0.54, 0.92, 0, 8, '#4a5058');
+  for (let i = 1; i < 4; i++) { doorWall(f, ox + 0.1, oy + 0.15, 0.8, 0.7, 0.08, 0.46, i * 2, i * 2 + 0.5, '#5c636b'); doorWall(f, ox + 0.1, oy + 0.15, 0.8, 0.7, 0.54, 0.92, i * 2, i * 2 + 0.5, '#5c636b'); }
   wallL(ox + 0.1, oy + 0.15, 0.8, 0.7, 0.0, 1.0, 9, 10.2, '#e0b030');          // žlutý pruh
 }
 // Zastávky: barva střechy podle druhu (nakládka modrá, vykládka oranžová, osobní zelená).
@@ -742,12 +764,18 @@ function rectTiles(ix, iy, extra, fn) {
 }
 // Otisk obdélníku: číslo spočítané z terénu, silnic, mostů, budov a počtu stromů jeho polí i polí kolem.
 // Když podklad začne záviset na dalším údaji ze state, musí se přidat i sem.
+// Vrata depa na poli a jeho sousedech (cesty k depu se kreslí do podkladu).
+function doorSig(x, y) {
+  let s = 0;
+  for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const d = inM(x + dx, y + dy) && depotDoor(x + dx, y + dy); if (d) s = s * 5 + 1 + DOORS.indexOf(d); }
+  return s;
+}
 function chunkSig(ix, iy) {
   let h = 0;
   rectTiles(ix, iy, 2, (x, y) => {
     const c = tileCorners(x, y);
     const v = state.map[y][x] + 1299709 * state.rail[y][x] + 3 * (state.road[y][x] + 2 * (state.bridge[y][x] + 4 * (state.bld[y][x] + 8 * Math.min(4, Math.ceil(state.stock[y][x] / 5))))) + 997 * state.hole[y][x] + 104729 * (state.house[y][x] % 8)
-      + 7919 * (c[0] + 9 * c[1] + 81 * c[2] + 729 * c[3]);   // výšky rohů
+      + 7919 * (c[0] + 9 * c[1] + 81 * c[2] + 729 * c[3]) + 15731 * doorSig(x, y);   // výšky rohů, vrata depa v okolí
     h = (Math.imul(h, 31) + v) | 0;
   });
   return h;
