@@ -149,7 +149,7 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
 2. V panelu depa stiskni tlačítko **Autobus** (4 500 Kč, 30 míst). Jezdí stejně rychle jako nákladní auto a má stejné opotřebení, poruchy, servis, životnost i provozní náklady. V depu ho prodáš za 125 Kč.
 3. V panelu autobusu vyber šipkami **Odkud** a **Kam** (u zastávky je vidět její město). Když je trasa špatně (stejná zastávka, stejné město, zastávka bez domů), panel to napíše.
 4. Autobus jezdí tam a zpět. Na zastávce nastoupí jen lidé, kteří chtějí do města **druhé** zastávky (bez přestupů). Když není plný, počká nejvýš 2 dny na další.
-5. **Jízdné** za člověka = (6 Kč + 0,8 Kč × vzdálenost zastávek v polích) × rychlost. Když cesta od nástupu trvá nejvýš 2 dny + 1 den na každé pole vzdálenosti, platí se plná cena; pomalejší cesta (poruchy, objížďky, kopce) dostane poměrně méně, nejméně 30 %. Částka vyskočí nad autobusem (žlutě, když nebyla plná).
+5. **Jízdné** za člověka = (4 Kč + 0,55 Kč × vzdálenost zastávek v polích) × rychlost. Když cesta od nástupu trvá nejvýš 2 dny + 1 den na každé pole vzdálenosti, platí se plná cena; pomalejší cesta (poruchy, objížďky, kopce) dostane poměrně méně, nejméně 30 %. Částka vyskočí nad autobusem (žlutě, když nebyla plná).
 6. Panel autobusu ukazuje obsazenost (cestujících n/30), kolik lidí převezl a poslední jízdu (lidí, dní, Kč, % ceny).
 
 Když auto nenajde cestu, napíše to v panelu („nenašlo cestu – spoj zastávky silnicí“). Auta jezdí po silnicích, mostech, zastávkách a depech.
@@ -288,7 +288,7 @@ Při velkém přiblížení (`S_MAX`) je vidět málo polí, takže se kreslí p
 - **Dřevo a prkna** se platí za kus × (0,2 + vzdálenost zastávek v polích / 30): krátká trasa vydělá málo, delší víc. Dřív platila každá trasa stejně a krátká vyšla neúměrně dobře.
 - **Prodej vozidla:** nevyjeté vozidlo se vrací za celou cenu, od prvního výjezdu (`k.firstOut`) klesá hodnota plynule po dobu životnosti až na `SELL_FLOOR` (20 %). Funkce `valueShare`/`sellPrice` v `trucks.js`.
 - **Nakládka:** nákladní vozidlo na nakládce počká na plný náklad (nejvýš 12 dní, `LOAD_WAIT_DAYS`) a pak odjede aspoň s tím, co má. Dřív odjíždělo s čímkoli a platilo zbytečné jízdy.
-- **Výdělky (základ pro rok 1930):** dřevo 14 Kč, prkna 20 Kč za kus, jízdné 6 Kč + 0,8 Kč za pole (dvojnásobek oproti první verzi: měření ukázalo, že tehdy bylo příliš málo).
+- **Výdělky (základ pro rok 1930):** dřevo 14 Kč, prkna 20 Kč za kus, jízdné 4 Kč + 0,55 Kč za pole, pošta 6 Kč + 0,75 Kč za pole a kus (sníženo asi o třetinu: při plné nabídce vycházely lidé a pošta 5–10× výdělečněji než zboží).
 - **Návratnost (změřeno simulací 20 kroků za den, 1 rok, s reálnou výrobou 1 prkno za den):** auto na prkna na trase 25–40 polí vydělá čistě 2 600–3 200 Kč ročně (splatí se za 15–18 měsíců bez silnic a zastávek); autobus mezi malými městy ~1 300 Kč ročně (až 3,5 roku), mezi většími ~8 000 Kč ročně (7 měsíců). Vlak (výroba 1 ks/den): 2 vagóny ~21 měsíců, víc vagónů se nevyplatí, protože podnik víc neprodukuje; při větší výrobě (2–4 ks/den, později vylepšení továren) 10–15 měsíců.
 - **Pozor, zlepšení měření:** první kalibrace (PR 17) simulovala auta dvakrát rychleji než ve hře a s neomezenou výrobou prken, proto vycházela příliš příznivě.
 
@@ -301,7 +301,7 @@ Nástroj **Tunel** (Cesty) a **Žel. tunel** (Železnice): táhni rovnou čáru 
 
 ### Pošta
 - Každý dům u **osobní zastávky/nádraží** posílá kromě cestujících i poštu (1 ks měsíčně na 20 obyvatel, na zastávce čeká nejvýš 60 ks). Jako cestující si i pošta „vybírá“ cílové město.
-- Poštu vozí **✉️ Pošta** (poštovní auto, 20 ks, koupíš v depu) nebo **poštovní vagón** (25 ks, ve vlaku). Jezdí mezi dvěma osobními zastávkami různých měst jako autobus, naloží jen poštu do města druhé zastávky a platí se podle vzdálenosti a rychlosti (9 Kč + 1,1 Kč/pole za kus, víc než cestující).
+- Poštu vozí **✉️ Pošta** (poštovní auto, 20 ks, koupíš v depu) nebo **poštovní vagón** (25 ks, ve vlaku). Jezdí mezi dvěma osobními zastávkami různých měst jako autobus, naloží jen poštu do města druhé zastávky a platí se podle vzdálenosti a rychlosti (6 Kč + 0,75 Kč/pole za kus, víc než cestující).
 - Doručená pošta zrychluje růst města (potřeba „Pošta“). Panel osobní zastávky ukazuje „Pošta čeká“. Uložení VERSION 24.
 
 ### Uhelný důl a elektrárna

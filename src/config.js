@@ -69,8 +69,8 @@ export const FREIGHT_DIST = d => 0.2 + d / 30;
 // Výdělky: dřevo a prkna za kus, jízdné = (paxBase + paxTile × vzdálenost v polích) × rychlost (viz autobus níže)
 export const RATE = {
   get wood() { return priceOf(14); }, get plank() { return priceOf(20); }, get coal() { return priceOf(16); },
-  get paxBase() { return 6 * econ.factor; }, get paxTile() { return 0.8 * econ.factor; },
-  get mailBase() { return 9 * econ.factor; }, get mailTile() { return 1.1 * econ.factor; },   // pošta: za kus víc než za cestujícího
+  get paxBase() { return 4 * econ.factor; }, get paxTile() { return 0.55 * econ.factor; },
+  get mailBase() { return 6 * econ.factor; }, get mailTile() { return 0.75 * econ.factor; },   // pošta: za kus víc než za cestujícího
 };
 
 // Druhy mostů (číslo id se ukládá do mapy): cena za pole vody, nejdelší most (polí vody), rychlost aut na mostě (1 = plná), cena zbourání za pole
