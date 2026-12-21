@@ -6,7 +6,7 @@ export const CHANGELOG = [
     'Nádraží jde postavit tažením obdélníku: kratší strana = počet kolejí (2 až 8), delší = délka. Mezi kolejemi jsou nástupiště se střechami.',
     'Na obou koncích se automaticky položí rozjezd (sloupec koleje přes všechny koleje), kam napojíš trať. Vlak si vybere volnou kolej; když jsou všechny obsazené, počká („čeká na volnou kolej nádraží“).',
     'Vlaky vyjíždějící z jednoho depa se už nesrazí ve vratech: další počká, až je před depem volno.',
-    'Vlak na šikmém zlomu koleje se otáčí jen po 45° (volné otočení kreslilo lokomotivu „bokem“ a blikalo); hlášení testera zkoumáme dál.',
+    'Oprava: lokomotiva na zlomu koleje (rovná → šikmá) se při jízdě směrem z šikmé na rovnou na pár snímků otočila čelem vzad („skok bokem“). Otáčí se teď jen po 45° a vždy čelem ve směru jízdy.',
     'Testovací svět má široké nádraží (3 koleje × 8 polí) s přívody a depem.' ] },
   { v: '0.67', d: '22. 12. 2026', name: 'Překládky a oprava čekajících cestujících', items: [
     'Chyba od testera: na zastávce čekali lidé i do měst, kam nic nejezdí, zaplnili ji a autobus pak neměl koho vozit. Teď přicházejí jen lidé (a pošta) do měst, která zastávka opravdu obsluhuje (vozidlo má v trase tuto zastávku i zastávku v tom městě); starší čekající do neobsluhovaných měst zmizí.',
