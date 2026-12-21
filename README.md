@@ -283,6 +283,10 @@ Při velkém přiblížení (`S_MAX`) je vidět málo polí, takže se kreslí p
 ### Tunely
 Nástroj **Tunel** (Cesty) a **Žel. tunel** (Železnice): táhni rovnou čáru od úpatí kopce přes kopec na druhou stranu. Cena 300 Kč (silniční) / 450 Kč (železniční) za pole v cenách 1900, délka bez omezení. Pravidla: vjezd a výjezd na trávě nebo v lese, na rovině nebo na svahu ve směru tunelu; pod kopcem žádná voda, budova, silnice, kolej, most ani jiný tunel; aspoň jedno pole nad tunelem musí být vyšší než vjezd i výjezd. Nad tunelem nejde stavět ani upravovat terén. Buldozer zboří celý tunel najednou (100 / 150 Kč za pole). Vozidla uvnitř se nekreslí. Technicky: mřížka `state.tunnel` (1 = silniční po x, 2 = silniční po y, 3 = železniční po x, 4 = železniční po y; vjezdy mají navíc `road`/`rail` = 1), pravidla `planTunnel`/`tunnelRun` v `buildings.js`, portál `drawPortal` v `renderer.js`, uložení VERSION 19.
 
+### Mosty přes souš a „plný náklad“
+- **Most přes údolí:** nástroj Most jde táhnout i přes souš: oba konce musí stát na rovině ve stejné výšce, pod mostem jen prázdná tráva nebo voda a terén o 1 výšku níž než konce (u prvního a posledního pole stačí stejná výška). Cena i typy mostů jako u vody. Přes kopec je tunel.
+- **Plný náklad (jako příkaz v TTD):** v panelu vozidla je u řádku **Odkud** (u autobusů, pošty a osobních vlaků i **Kam**) tlačítko **⏳ plný náklad**. Zapnuté: vozidlo na té zastávce čeká, dokud se nenaplní, a nejezdí poloprázdné. Vypnuté: po 12 dnech odjede s tím, co má.
+
 ### Pošta
 - Každý dům u **osobní zastávky/nádraží** posílá kromě cestujících i poštu (1 ks měsíčně na 20 obyvatel, na zastávce čeká nejvýš 60 ks). Jako cestující si i pošta „vybírá“ cílové město.
 - Poštu vozí **✉️ Pošta** (poštovní auto, 20 ks, koupíš v depu) nebo **poštovní vagón** (25 ks, ve vlaku). Jezdí mezi dvěma osobními zastávkami různých měst jako autobus, naloží jen poštu do města druhé zastávky a platí se podle vzdálenosti a rychlosti (9 Kč + 1,1 Kč/pole za kus, víc než cestující).

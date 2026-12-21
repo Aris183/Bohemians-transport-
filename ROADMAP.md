@@ -130,6 +130,8 @@ Skripty: Playwright na rovné mapě, vozidlo jede 360 dní mezi dvěma zastávka
 - Dlouhý běh: 5 herních let bez vozidel na mapě 128 s 8 městy trvá ~40 ms (bez chyb), města vyrostla z 1433 na ~2300 obyvatel.
 - **Návrh k rozhodnutí (neprovedeno):** cestující/pošta mají výrazně lepší výnos než zboží; zvaž buď snížit sazby (paxBase 6 → 4, mailBase 9 → 6), nebo zvýšit sazby zboží. Nejdřív by to chtělo zkušenost z reálné hry.
 
+- **Další přání (návrh k rozhodnutí):** sestava vlaku v depu jako v TTD (výběr vagónů klepnutím do sestavy, smíšené druhy nákladu v jednom vlaku); potřebuje náklad po vagónech místo jednoho druhu na vlak.
+
 ### Schválené pořadí dalších kroků (každý jako samostatný pull request)
 1. ~~Menší auto v pravém pruhu, širší silnice, víc detailů na autě~~ (hotovo).
 2. ~~Nákladní a osobní zastávka, průjezdná i velká~~ (hotovo).
@@ -156,6 +158,7 @@ Skripty: Playwright na rovné mapě, vozidlo jede 360 dní mezi dvěma zastávka
 11. ~~Ceny a inflace~~ (hotovo): nové vyšší ceny, start 25 000 Kč, roční inflace, volba v Nastavení, ceny vozidel v uložené hře (VERSION 15).
 12. **Vlak (schváleno, 4 kroky; kroky 1–4 hotovy):** (1) ~~koleje~~ (hotovo: nástroj Koleje, přejezdy se silnicí, bourání, údržba, uložení VERSION 16), (2) ~~železniční depo, nádraží, lokomotiva a vagóny~~ (hotovo) (Přidat vagón = koupit a připojit, Odebrat = prodat poslední za polovinu), (3) ~~nákladní i osobní vlak, bez srážek v první verzi, s přejezdy~~ (hotovo), (4) ~~vyvážení cen~~ (hotovo, viz README Ekonomika). Lokomotiva a vagóny zvlášť. Ceny po vyvážení: lokomotiva 6 500, vagón 1 600 / 1 900 (pro rok 1900).
 13. ~~Tunely~~ (hotovo): silniční i železniční, cena 300/450 Kč za pole, bez limitu délky, portály, uložení VERSION 19. Zbývá: tunel pod vodou, povrchová silnice nad tunelem, rozpoznání spojených tunelů (dva tunely těsně za sebou se boří jako jeden).
+14d. ~~Mosty přes souš a příkaz „plný náklad“~~ (hotovo): most přes údolí (`state.fnd` u mostových polí = výška mostovky), `waitFrom`/`waitTo` u vozidel.
 14c. ~~Základy na svahu~~ (hotovo): silnice, koleje, zastávky, nádraží a depa jdou postavit napříč rovným svahem (vodorovně po svahu) a na rovném svahu; šikmý svah a rohy zůstávají zakázané; pole se srovná plošinou (`state.fnd`, `tileCorners` ji zohledňuje), opěrná zeď, příplatek 30 Kč za roh, uložení VERSION 25. Neřeší mosty a tunely (ty mají vlastní pravidla), ani stavbu měst.
 14a. ~~Uhelný důl + elektrárna~~ (hotovo): obecný seznam podniků `state.inds`, vyčerpatelné ložisko + hloubení nové šachty, uhlí autem i vlakem, elektrárna počítá MWh (bez rozvodu), VERSION 23; ceny z tlačítek odstraněny.
 14b. ~~Pošta~~ (hotovo): pošta z domů u osobních zastávek (podle obyvatel a cílového města), poštovní auto a vagón, platba podle vzdálenosti a rychlosti, potřeba růstu měst „Pošta“, VERSION 24. Zatím bez poštovních budov.

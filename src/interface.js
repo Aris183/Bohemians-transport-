@@ -40,7 +40,7 @@ const modeHelp = () => ({
   depot: 'Klepni na <b>trávu</b> (1×1) vedle silnice, kde má stát depo. Náhled pak šipkami doladíš.',
   road: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> silnice (' + COST.road + ' Kč za pole), postaví se po puštění prstu. Mapu posouváš <b>dvěma prsty</b>.',
   rail: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> kolejí (' + COST.rail + ' Kč za pole, les +' + DEMOLISH_COST.forest + ' Kč). Přes <b>rovnou silnici</b> vznikne přejezd (táhni kolmo na silnici). Zatím po nich nic nejezdí, přijdou depo a vlak.',
-  bridge: 'Táhni jedním prstem od <b>trávy</b> přes vodu na <b>trávu</b> na druhém břehu. Po puštění vybereš typ mostu. Mapu posouváš <b>dvěma prsty</b>.',
+  bridge: 'Táhni jedním prstem od <b>trávy</b> přes vodu nebo údolí na <b>trávu</b> na druhé straně (přes souš musí mít konce rovinu ve stejné výšce). Po puštění vybereš typ mostu. Mapu posouváš <b>dvěma prsty</b>.',
   tunnel: 'Táhni jedním prstem <b>rovnou čáru</b> od úpatí kopce přes kopec na druhou stranu (' + COST.tunnel + ' Kč za pole, délka bez omezení). Nad tunelem pak nejde stavět ani upravovat terén. Mapu posouváš <b>dvěma prsty</b>.',
   railTunnel: 'Táhni jedním prstem <b>rovnou čáru</b> od úpatí kopce přes kopec na druhou stranu (' + COST.railTunnel + ' Kč za pole, délka bez omezení). Mapu posouváš <b>dvěma prsty</b>.',
   raise: 'Klepni na pole blízko <b>rohu</b>, který chceš zvednout (' + COST.terra + ' Kč za roh; okolí se dorovná). Mapu posouváš <b>dvěma prsty</b>.',
@@ -289,6 +289,10 @@ function showTruck(k) {
     row.appendChild(h('span', label + ': <b>' + (st ? st.name : 'žádná zastávka') + '</b>' + (t ? ' (' + t.name + ')' : '')));
     row.appendChild(btn('◀', () => { cycleOrder(k, field, -1); showTruck(k); }));
     row.appendChild(btn('▶', () => { cycleOrder(k, field, 1); showTruck(k); }));
+    if (isPax(k) || field === 'from') {   // příkaz „plný náklad“ jako v TTD: vozidlo na zastávce čeká, dokud se nenaplní (nejezdí poloprázdné)
+      const key = field === 'from' ? 'waitFrom' : 'waitTo';
+      row.appendChild(btn(k[key] ? '⏳ plný náklad: ANO' : '⏳ plný náklad: NE', () => { k[key] = !k[key]; showTruck(k); }, k[key] ? 'on' : ''));
+    }
     tp.appendChild(row);
   });
   if (isTrain(k)) {   // vlak: vagóny se přidávají a odebírají jen v depu

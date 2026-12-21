@@ -2,7 +2,7 @@
 // BUILDING_TYPES je připravená na budoucí výrobní řetězce: inputs = co budova spotřebuje, outputs = co vyrobí.
 import { B, T, COST, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, STATION_TYPES, HOLE_CHANCE, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode } from './config.js';
 import { state } from './state.js';
-import { tileCorners, stationAtTile, stW, stH, inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, isFlat, slopeAxis, roadSlopeOk, rawCorners, canFound, foundCost, foundLevel } from './world.js';
+import { tileCorners, stationAtTile, stW, stH, inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, isFlat, tileBase, slopeAxis, roadSlopeOk, rawCorners, canFound, foundCost, foundLevel } from './world.js';
 import { forestNear, hasLoadStop } from './production.js';
 import { townOfHouse, houseType, housePop } from './towns.js';
 import { growthLines } from './growth.js';
@@ -42,7 +42,7 @@ const gridAxis = (grid, x, y) => {
 };
 // Přejezd: čára axis smí protnout rovný úsek druhé čáry (silnice × koleje) kolmo, jen na rovině a na trávě.
 const crossOk = (other, x, y, axis) => !!axis && (isFlat(x, y) || canFound(x, y)) && state.map[y][x] === T.GRASS && !state.bridge[y][x] && !state.tunnel[y][x] && ({ x: 'y', y: 'x' }[axis] === gridAxis(other, x, y) || gridAxis(other, x, y) === 'none');
-const roadOk = (x, y, axis) => inMap(x, y) && (state.map[y][x] === T.GRASS || state.map[y][x] === T.FOREST) && !state.bld[y][x] && !state.road[y][x] && !state.tunnel[y][x] && (slopeFits(x, y, axis) || canFound(x, y))
+const roadOk = (x, y, axis) => inMap(x, y) && (state.map[y][x] === T.GRASS || state.map[y][x] === T.FOREST) && !state.bld[y][x] && !state.road[y][x] && !state.tunnel[y][x] && !state.bridge[y][x] && (slopeFits(x, y, axis) || canFound(x, y))
   && (!state.rail[y][x] || crossOk(state.rail, x, y, axis));
 const railOk = (x, y, axis) => inMap(x, y) && (state.map[y][x] === T.GRASS || state.map[y][x] === T.FOREST) && !state.bld[y][x] && !state.rail[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && (slopeFits(x, y, axis) || canFound(x, y))
   && (!state.road[y][x] || crossOk(state.road, x, y, axis));
@@ -87,13 +87,22 @@ export function planBridge(tiles) {
   const land = t => state.map[t.y][t.x] === T.GRASS && !state.bld[t.y][t.x];   // tráva, klidně se silnicí
   if (!land(a) || !land(b)) return fail('Most musí začínat i končit na <b>trávě</b> nebo silnici (ne na vodě, v lese ani na budově).');
   const ax = lineAxis(tiles);
-  if (!roadSlopeOk(a.x, a.y, ax) || !roadSlopeOk(b.x, b.y, ax)) return fail('Konec mostu musí být na rovině nebo na svahu, který stoupá <b>ve směru mostu</b>.');
-  if (!water.every(t => state.map[t.y][t.x] === T.WATER)) return fail('Mezi začátkem a koncem mostu smí být jen <b>voda</b>.');
-  if (water.some(t => state.bridge[t.y][t.x])) return fail('Přes tuto vodu už most vede.');
+  const allWater = water.every(t => state.map[t.y][t.x] === T.WATER);
+  let base = 0;   // výška mostovky nad hladinou 0: mosty přes vodu 0, mosty přes údolí výška konců
+  if (allWater) {
+    if (!roadSlopeOk(a.x, a.y, ax) || !roadSlopeOk(b.x, b.y, ax)) return fail('Konec mostu musí být na rovině nebo na svahu, který stoupá <b>ve směru mostu</b>.');
+  } else {   // most přes souš (údolí): oba konce na rovině ve stejné výšce a pod mostem jen prázdná tráva nebo voda, níž než mostovka
+    if (!isFlat(a.x, a.y) || !isFlat(b.x, b.y) || tileBase(a.x, a.y) !== tileBase(b.x, b.y)) return fail('Most přes souš musí mít oba konce na <b>rovině ve stejné výšce</b>.');
+    base = tileBase(a.x, a.y);
+    const under = t => state.map[t.y][t.x] === T.WATER || (state.map[t.y][t.x] === T.GRASS && !state.bld[t.y][t.x] && !state.road[t.y][t.x] && !state.rail[t.y][t.x] && !state.tunnel[t.y][t.x]);
+    if (!water.every(under)) return fail('Pod mostem smí být jen <b>prázdná tráva nebo voda</b> (ne les, budova, silnice ani koleje).');
+    if (water.some((t, i) => Math.max(...rawCorners(t.x, t.y)) > base - (i === 0 || i === water.length - 1 ? 0 : 1))) return fail('Terén pod mostem musí být aspoň o <b>1 výšku níž</b> než konce mostu; přes kopec postav tunel.');
+  }
+  if (water.some(t => state.bridge[t.y][t.x])) return fail('Tudy už most vede.');
   const ends = [a, b].filter(t => !state.road[t.y][t.x]);   // na koncích mostu se postaví silnice
   const len = water.length;
   const options = BRIDGES.map(br => ({ id: br.id, total: len * br.cost + ends.length * COST.road, fits: len <= br.max }));
-  return { ok: true, a, b, water, ends, len, options };
+  return { ok: true, a, b, water, ends, len, options, base };
 }
 // Postaví most typu id podle plánu (plán se znovu ověří, mapa se mezitím mohla změnit). Vrací hlášku.
 export function buildBridge(plan, id) {
@@ -102,11 +111,11 @@ export function buildBridge(plan, id) {
   const br = bridgeType(id), o = p.options.find(q => q.id === id);
   if (!o.fits) return br.name + ' most je moc krátký: přes ' + fields(p.len) + ' vody nevede (nejvýš ' + br.max + ').';
   if (state.money < o.total) return 'Nemáš dost peněz (' + o.total + ' Kč).';
-  p.water.forEach(t => { state.bridge[t.y][t.x] = id; });
+  p.water.forEach(t => { state.bridge[t.y][t.x] = id; state.fnd[t.y][t.x] = p.base ? p.base + 1 : 0; });
   p.ends.forEach(t => { state.road[t.y][t.x] = 1; });
   const mid = p.water[p.water.length >> 1];
   spend(o.total, mid.x, mid.y);
-  return 'Postaven <b>' + br.name.toLowerCase() + ' most</b> přes ' + fields(p.len) + ' vody za ' + o.total + ' Kč.';
+  return 'Postaven <b>' + br.name.toLowerCase() + ' most</b> přes ' + fields(p.len) + (p.base ? '' : ' vody') + ' za ' + o.total + ' Kč.';
 }
 
 

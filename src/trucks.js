@@ -263,6 +263,7 @@ function busAtStop(k, st, other) {
     st[pool][dest] -= n; if (!st[pool][dest]) delete st[pool][dest];
     k.load += n; noteTown(stationTown(st), pool, n); state.hudDirty = true;   // město poslalo cestující (obsluha → růst)
   }
+  if (k.load < capOf(k) && (st.id === k.from ? k.waitFrom : k.waitTo)) { k.wait = 20; return; }   // čeká na plný vůz, dokud se nenaplní
   if (k.load < capOf(k) && k.dwell > 0) { k.dwell -= 20; k.wait = 20; return; }   // počká den, jestli nepřijdou další
   k.at = null; k.task = k.task === 'toLoad' ? 'toUnload' : 'toLoad';
 }
@@ -281,7 +282,7 @@ export function stepTruck(k) {
   if (k.path.length) {
     const g = k.path[0], dx = g.x - k.x, dy = g.y - k.y, d = Math.hypot(dx, dy);
     k.face = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);   // směr jízdy pro kreslení
-    const br = state.bridge[Math.round(k.y)][Math.round(k.x)], up = !state.tunnel[Math.round(k.y)][Math.round(k.x)] && groundAt(g.x + 0.5, g.y + 0.5) > groundAt(k.x + 0.5, k.y + 0.5) + 0.01;   // v tunelu se do kopce nezpomaluje
+    const br = state.bridge[Math.round(k.y)][Math.round(k.x)], up = !state.tunnel[Math.round(k.y)][Math.round(k.x)] && !br && groundAt(g.x + 0.5, g.y + 0.5) > groundAt(k.x + 0.5, k.y + 0.5) + 0.01;   // v tunelu se do kopce nezpomaluje
     const upF = isTrain(k) ? Math.max(0.25, UPHILL_SPEED - TRAIN_UPHILL_FULL * (k.wag || 0) / locoOf(k).power) : UPHILL_SPEED;   // vlak do kopce zpomalí tím víc, čím víc vagónů táhne
     const sp = (isTrain(k) ? locoOf(k).speed : TRUCK_SPEED) * (br ? bridgeType(br).speed : 1) * (up ? upF : 1);   // na dřevěném mostě a do kopce pomaleji
     if (d <= sp) {
@@ -319,7 +320,7 @@ export function stepTruck(k) {
     if (isPax(k)) busAtStop(k, st, stationById(k.task === 'toLoad' ? k.to : k.from) || st);
     else if (k.task === 'toLoad') {   // nakládka: doplňuje se, dokud není plno; po LOAD_WAIT_DAYS dnech odjede aspoň s tím, co má
       loadAt(k, st);
-      if (k.load >= capOf(k) || (k.load > 0 && (k.ldw || 0) >= LOAD_WAIT_DAYS)) { k.task = 'toUnload'; k.ldw = 0; state.hudDirty = true; }
+      if (k.load >= capOf(k) || (!k.waitFrom && k.load > 0 && (k.ldw || 0) >= LOAD_WAIT_DAYS)) { k.task = 'toUnload'; k.ldw = 0; state.hudDirty = true; }   // waitFrom: čeká, dokud není plno
       else { if (k.load > 0) k.ldw = (k.ldw || 0) + 1; k.wait = 20; }
     }
     else unload(k, st);
