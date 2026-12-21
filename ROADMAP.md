@@ -204,3 +204,7 @@ Skripty: Playwright na rovné mapě, vozidlo jede 360 dní mezi dvěma zastávka
 
 ### Období (rozhodnuto)
 - Hra začíná **rokem 1930** (pokročilá pára jako v TTD), ne dřív: od 1300 do 1900 se doprava skoro neměnila a hra by byla nudná. Lokomotivy: tři parní hned od 1930, motorové 1950 a 1962, elektrická 1975 (tabulka s oznámením nového modelu 1. ledna; elektrifikace tratí zatím chybí, elektrická jezdí po obyčejných kolejích). Koně, koněspřežka a hlubší historie (volba začátku) jsou plán na později; letadla přibudou jako další řádky tabulek vozidel.
+
+### Grafika (rozhodnuto: detailní z kvádrů, bez obrázků; po krocích)
+- **Krok 1 – lokomotivy a vagóny (hotovo):** parní s tendrem a uhlím, kabinou se střechou, kotlem s mosaznými pásy, dómem, komínem, ojnicemi a kouřem; tři barvy kabin podle velikosti. Motorová s vysokou kabinou, kapotou, mřížkou a větrákem (dvě barevná provedení), elektrická s kabinami na obou koncích, střechou a pantografem. Vagóny s dvojkolími, spřáhly, okny, dveřmi, bočnicemi s kůly; prázdný nákladní vagón má tmavé dno. Kreslení je přes pomocník `pp` (díl podle osy vozidla), takže je stejné pro všechny směry.
+- **Krok 2 (čeká na schválení):** auta a autobusy. **Krok 3:** pila, lesní těžba, důl a elektrárna (komíny, kouř, haly, sklady).

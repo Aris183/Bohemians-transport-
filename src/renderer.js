@@ -403,42 +403,68 @@ function trainCar(it) {
   ctx.save(); ctx.translate(0, -gz);
   const x0 = alongX ? cx - L / 2 : cx - W / 2, y0 = alongX ? cy - W / 2 : cy - L / 2, w = alongX ? L : W, d = alongX ? W : L;
   const part = (at, len, z0, h, col, top, inset = 0) => alongX ? box(x0 + at, y0 + inset, len, d - 2 * inset, z0, h, col, top) : box(x0 + inset, y0 + at, w - 2 * inset, len, z0, h, col, top);
-  part(0.04, L - 0.08, 1, 1.5, '#262626');                                     // podvozek
-  [0.14, L - 0.26].forEach(t => part(t, 0.12, 0, 1.6, '#151515', '#151515', -0.01));   // kola
+  // pp = díl podle osy vozidla: a = vzdálenost od zadního konce (a + len ≤ L), takže kreslení je stejné pro všechny směry
+  const pp = (a, len, z0, h, col, top, inset = 0) => part(sg > 0 ? a : L - a - len, len, z0, h, col, top, inset);
+  const wheels = (list, r = 2.2, col = '#151515') => list.forEach(a => pp(a, 0.1, 0, r, col, col, -0.012));   // kola vyčnívají po obou stranách
+  const lamp = () => pp(L - 0.012, 0.02, 3.4, 1.3, '#ffeaa0', '#fff6cc', 0.13);
+  const coupler = () => { pp(L, 0.09, 1.7, 0.5, '#222', '#222', 0.13); pp(-0.09, 0.09, 1.7, 0.5, '#222', '#222', 0.13); };
   const lk = loco ? locoOf(k).kind : 'steam';
-  if (loco && lk !== 'steam') {   // motorová (zelenožlutá, nízká kabina na obou koncích) a elektrická (modrá s pantografem)
-    const col = lk === 'diesel' ? ['#3f7a4a', '#5aa06a'] : ['#2f5f9a', '#4a86c8'];
-    part(0, L, 2.5, 3.6, col[0], col[1]);
-    part(0.02, L - 0.04, 4.0, 1.1, '#bcd8e8', col[1], -0.004);   // okna kabin
-    part(0, L, 6, 0.5, '#d8d2b4', '#ece6cc');
-    if (lk === 'electric') part(L / 2 - 0.1, 0.2, 6.5, 2.2, '#2b2b30', '#3d3d44', 0.08);   // pantograf
-    else part(L / 2 - 0.1, 0.2, 6.5, 1.2, '#1d1d1d', '#1d1d1d', 0.08);   // výfuk
-    const nose = sg > 0 ? L - 0.01 : -0.005;
-    alongX ? box(x0 + nose, y0 + W / 2 - 0.02, 0.02, 0.04, 3.2, 1.4, '#ffe9a0') : box(x0 + W / 2 - 0.02, y0 + nose, 0.04, 0.02, 3.2, 1.4, '#ffe9a0');
-  } else if (loco) {   // parní lokomotiva: černý kotel, červená kabina vzadu, komín a světlo vpředu
-    const cab = sg > 0 ? 0 : L - 0.24, boiler = sg > 0 ? 0.24 : 0, chim = sg > 0 ? L - 0.15 : 0.06;
-    part(boiler, L - 0.24, 2.5, 3.4, '#2b2b30', '#3d3d44', 0.04);
-    part(cab, 0.24, 2.5, 5.4, '#8a3a2a', '#5a2418');
-    part(cab + 0.02, 0.2, 4.6, 1.6, '#e8d9a0', '#e8d9a0', -0.004);
-    part(chim, 0.1, 5.9, 2.6, '#1d1d1d', '#1d1d1d', 0.1);
-    const nose = sg > 0 ? L - 0.01 : -0.005;
-    alongX ? box(x0 + nose, y0 + W / 2 - 0.02, 0.02, 0.04, 3.2, 1.4, '#ffe9a0') : box(x0 + W / 2 - 0.02, y0 + nose, 0.04, 0.02, 3.2, 1.4, '#ffe9a0');
+  pp(0.03, L - 0.06, 1.2, 1.3, '#262626');   // rám (podvozek)
+  coupler();
+  if (loco && lk === 'steam') {   // parní lokomotiva s tendrem: tendr s uhlím vzadu, kabina, kotel s pásy, dóm, komín s lemem, kouřová schránka
+    const id = locoOf(k).id, paint = id === 1 ? '#7a3326' : id === 2 ? '#2f5f45' : '#2a4a78';   // barva kabiny podle velikosti lokomotivy
+    wheels([0.04, 0.14], 1.8); wheels([0.31, 0.44, 0.57], 2.8, '#101010');
+    pp(0.31, 0.3, 1.5, 0.5, '#8a2a2a', '#8a2a2a', -0.016);   // ojnice
+    pp(0, 0.24, 2.2, 2.4, '#2b2b30', '#3d3d44', 0.015); pp(0.02, 0.2, 4.6, 0.9, '#15130f', '#0d0c0a', 0.05); pp(0, 0.24, 3.9, 0.3, '#6a6a72', '#6a6a72', 0.01);   // tendr, uhlí, lem
+    pp(0.25, 0.21, 2.5, 4.4, paint, shade(paint, 0.75), 0.03);   // kabina
+    pp(0.245, 0.225, 6.9, 0.7, '#2a1f1a', '#3a2c24', 0.015);   // střecha kabiny s přesahem
+    pp(0.3, 0.1, 4.2, 1.6, '#f0e3a8', '#f0e3a8', 0.01); pp(0.3, 0.1, 4.2, 1.6, '#f0e3a8', '#f0e3a8', 0.01);   // okno kabiny
+    pp(0.46, 0.21, 2.7, 3.0, '#2e2e34', '#46464e', 0.06);   // kotel
+    pp(0.52, 0.025, 2.7, 3.05, '#9a8838', '#9a8838', 0.057); pp(0.6, 0.025, 2.7, 3.05, '#9a8838', '#9a8838', 0.057);   // mosazné pásy
+    pp(0.535, 0.06, 5.7, 1.0, '#9a8838', '#c0aa50', 0.1);   // parní dóm
+    pp(0.655, 0.065, 5.7, 2.4, '#1c1c1e', '#2a2a2e', 0.1); pp(0.645, 0.085, 8.0, 0.5, '#3a3a3e', '#4a4a50', 0.09);   // komín s lemem
+    pp(L - 0.04, 0.04, 2.7, 3.0, '#141416', '#202024', 0.055);   // kouřová schránka
+    lamp();
     if (k.v > 0 || k.broken > 0) {   // dým z komína
-      const c = alongX ? P(x0 + chim + 0.05, cy) : P(cx, y0 + chim + 0.05);
-      for (let j = 0; j < 4; j++) { const ph = (now * 0.7 + j / 4) % 1; ctx.globalAlpha = 0.55 * (1 - ph); circle(c[0] + ph * 4, c[1] - 9 - ph * 18, 2 + ph * 4, '#c8c8c8'); }
+      const c = alongX ? P(x0 + (sg > 0 ? 0.69 : L - 0.69), cy) : P(cx, y0 + (sg > 0 ? 0.69 : L - 0.69));
+      for (let j = 0; j < 4; j++) { const ph = (now * 0.7 + j / 4) % 1; ctx.globalAlpha = 0.55 * (1 - ph); circle(c[0] + ph * 4, c[1] - 13 - ph * 18, 2 + ph * 4, '#c8c8c8'); }
       ctx.globalAlpha = 1;
     }
+  } else if (loco && lk === 'diesel') {   // motorová: vysoká kabina vzadu, nižší kapota s mřížkou a větrákem
+    const big = locoOf(k).id === 5, body = big ? '#b8502a' : '#3f7a4a', band = big ? '#d8d2b4' : '#e0b83a';
+    wheels([0.06, 0.18, 0.5, 0.62], 2.2);
+    pp(0, 0.26, 2.5, 4.5, body, shade(body, 0.8)); pp(0.02, 0.22, 4.3, 1.5, '#bcd8e8', '#bcd8e8', -0.004); pp(-0.005, 0.27, 7, 0.5, '#d8d2b4', '#ece6cc');
+    pp(0.26, L - 0.26, 2.5, 3.0, body, shade(body, 1.1), 0.03);   // kapota
+    pp(0.26, L - 0.26, 3.9, 0.45, band, band, 0.028);   // barevný pás
+    pp(L - 0.03, 0.03, 2.8, 2.2, '#1a1a1c', '#2a2a2e', 0.06);   // mřížka chladiče
+    pp(0.42, 0.14, 5.5, 0.5, '#2b2b30', '#3d3d44', 0.09);   // větrák
+    pp(0.04, 0.08, 7.5, 0.9, '#1d1d1d', '#1d1d1d', 0.1);   // výfuk
+    lamp();
+  } else if (loco) {   // elektrická: skříň s kabinami na obou koncích, tmavá střecha a pantograf
+    wheels([0.06, 0.18, 0.5, 0.62], 2.2);
+    pp(0, L, 2.5, 4.0, '#2f5f9a', '#2a537f'); pp(0, L, 3.8, 0.4, '#e8e8e8', '#e8e8e8', 0.002);
+    pp(0.02, 0.16, 4.3, 1.5, '#bcd8e8', '#bcd8e8', -0.004); pp(L - 0.18, 0.16, 4.3, 1.5, '#bcd8e8', '#bcd8e8', -0.004);   // okna kabin
+    pp(0.01, L - 0.02, 6.5, 0.5, '#383840', '#4a4a54', 0.03);   // střecha
+    pp(0.3, 0.03, 7, 1.4, '#222', '#222', 0.13); pp(0.4, 0.03, 7, 1.4, '#222', '#222', 0.13);   // podpěry pantografu
+    pp(0.26, 0.04, 8.2, 2.2, '#2b2b30', '#2b2b30', 0.14); pp(0.22, 0.22, 10.2, 0.4, '#1a1a1a', '#1a1a1a', 0.045);   // rameno a sběrač
+    pp(0.02, 0.03, 4.3, 0.4, '#d8402a', '#d8402a', 0.12); lamp();
   } else {
     const wg = (k.wagons || [])[it.i - 1] || { cargo: 'wood', load: 0 }, cap = (WAGONS.find(w => w.cargo === wg.cargo) || WAGONS[0]).cap, full = cap ? Math.min(1, (wg.load || 0) / cap) : 0;   // každý vagón má svůj druh nákladu a naložení
-    if (wg.cargo === 'mail') {   // poštovní vagón: žlutý s červeným pruhem
-      part(0, L, 2.5, 3.5, '#e0b83a', '#f0d35a'); part(0.02, L - 0.04, 4.2, 1, '#c0392b', null, -0.004);
-    } else if (wg.cargo === 'pax') {   // osobní vagón: zelený s pruhem oken a světlou střechou
-      part(0, L, 2.5, 3.2, '#3f7a5a');
-      part(0.02, L - 0.04, 3.7, 1.8, '#9cc4de', '#3f7a5a', -0.004);
-      part(0, L, 5.5, 0.9, '#d8d2b4', '#ece6cc');
-    } else {   // nákladní vagón: nízké bočnice a hromada dřeva (hnědé) nebo prken (světlé)
-      part(0, L, 2.5, 2, '#5a4636', '#6d5846');
-      if (full > 0) part(0.04, L - 0.08, 3.5, 1 + 2.5 * full, cargoLook(wg).color, cargoLook(wg).top, 0.03);
+    wheels([0.06, 0.16, L - 0.26, L - 0.16], 1.8);   // dvě dvojkolí
+    if (wg.cargo === 'mail') {   // poštovní vagón: žlutý, tmavé dveře, červený pruh, šedá střecha
+      pp(0, L, 2.4, 3.6, '#d9ae30', '#f0d35a'); pp(0.02, L - 0.04, 3.9, 0.7, '#c0392b', '#c0392b', -0.004);
+      pp(0.24, 0.14, 2.5, 3.1, '#5a4a20', '#5a4a20', -0.004); pp(0.04, 0.08, 4.8, 0.9, '#9a8a50', '#9a8a50', -0.004); pp(L - 0.12, 0.08, 4.8, 0.9, '#9a8a50', '#9a8a50', -0.004);
+      pp(-0.005, L + 0.01, 6, 0.5, '#8a8a8a', '#a0a0a0', 0.02);
+    } else if (wg.cargo === 'pax') {   // osobní vagón: zelený, čtyři okna, dveře na koncích, světlá střecha
+      pp(0, L, 2.4, 3.4, '#3f7a5a', '#4a8a68');
+      [0.07, 0.19, 0.31, 0.43].forEach(a => pp(a, 0.09, 3.7, 1.5, '#a8cce4', '#a8cce4', -0.004));
+      pp(0, 0.05, 2.5, 2.8, '#2a4a38', '#2a4a38', -0.004); pp(L - 0.05, 0.05, 2.5, 2.8, '#2a4a38', '#2a4a38', -0.004);
+      pp(-0.005, L + 0.01, 5.8, 0.7, '#d8d2b4', '#ece6cc', 0.015);
+    } else {   // nákladní vagón: bočnice z prken, kůly a hromada nákladu
+      pp(0, L, 2.4, 2.1, '#5a4636', '#4a382a'); pp(0.01, L - 0.02, 3.3, 0.3, '#7a6250', '#7a6250', -0.003);
+      [0.02, L / 2 - 0.02, L - 0.06].forEach(a => pp(a, 0.04, 2.4, 2.4, '#3a2a1c', '#3a2a1c', -0.006));
+      if (full > 0) { const look = cargoLook(wg); pp(0.04, L - 0.08, 4.4, 0.4 + 2.2 * full, look.color, look.top, 0.04); if (wg.cargo !== 'coal') { pp(0.04, L - 0.08, 4.4 + 0.4 + 2.2 * full / 2, 0.15, shade(look.color, 0.7), shade(look.color, 0.7), 0.038); } }
+      else pp(0.03, L - 0.06, 4.5, 0.05, '#241a12', '#241a12', 0.04);   // prázdný vagón: tmavé dno uvnitř
     }
   }
   if (k.broken > 0 && loco) { poly([[sp[0] + 10, sp[1] - 2], [sp[0] + 14, sp[1] + 5], [sp[0] + 6, sp[1] + 5]], '#e23b2e'); }

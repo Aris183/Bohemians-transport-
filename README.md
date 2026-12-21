@@ -320,6 +320,8 @@ Postup: **Železnice**. Postav koleje (🚆), po rovné koleji **natáhni nádra
 3. **🟢 Poslat na cestu.** Vlak jezdí jen po kolejích (rychlost podle lokomotivy, do kopce zpomalí podle využití tažné síly), vagóny jedou za lokomotivou po její stopě. Na každém nádraží vlak vyloží, co tam platí, a naloží, co se tam dá. Platí se po vagónech: zboží podle trasy, cestující a pošta podle vzdálenosti a rychlosti.
 4. Provoz: lokomotiva (2× auto × násobek lokomotivy) + 0,5× za každý vagón, za ujetá pole o 15 % víc za vagón. Prodej vlaku vrací polovinu všeho zaplaceného.
 
+**Vzhled vlaků:** každý díl je z kvádrů v `renderer.js` (`trainCar`, pomocník `pp`): parní lokomotiva s tendrem, kabinou, kotlem, dómem a komínem, motorová a elektrická (pantograf), vagóny s okny, dveřmi a spřáhly.
+
 **Vlaky (technicky):** `trucks.js` (`buyTrain(depo, lokomotiva, [vagóny])`, `addWagon`, `removeWagon`, `trainAtStop`, `railLoad`, `railUnload`; vlak má `wagons: [{ cargo, load, … }]`), `config.js` (`STATION_TYPES.railStation`, `COST.railStation`, `LOCOS`, `WAGONS`), `renderer.js` (`trainCar` kreslí každý vagón podle jeho nákladu), `interface.js` (`trainShop`, `consistStrip`). Uložená hra VERSION 26.
 
 **Koleje (technicky):** mřížka `state.rail` (1 = kolej, stejná pole jako `road`; pole se silnicí i kolejí je přejezd). Stavba a pravidla v `buildings.js` (`railOk`, `crossOk`, `placeRail`), kreslení `renderer.js` → `railLayer()` (podklad, součást `chunkSig`), uložení `saves.js` (VERSION 16).
