@@ -828,11 +828,8 @@ function drawPortal(x, y) {
   const c = tileCorners(x, y), base = Math.min(...c), ze = ((front ? c[0] : dx ? c[1] : c[3]) - base) * HSTEP;   // výška terénu na hraně u kopce
   const T = 0.07, stone = '#8b8578', top = '#a39d8e', H = 9;
   onGround(x, y, () => {
-    if (!front) {   // zadní vjezd: jen rám na vzdálené hraně pole, vidět jeho záda
-      const q = 1 - T;
-      if (dx) { box(x + q, y + 0.12, T, 0.08, ze, H + 3, stone, top); box(x + q, y + 0.8, T, 0.08, ze, H + 3, stone, top); box(x + q, y + 0.12, T, 0.76, ze + H, 3, stone, top); }
-      else { box(x + 0.12, y + q, 0.08, T, ze, H + 3, stone, top); box(x + 0.8, y + q, 0.08, T, ze, H + 3, stone, top); box(x + 0.12, y + q, 0.76, T, ze + H, 3, stone, top); }
-    } else if (dx) {
+    if (!front) return;   // zadní vjezd je k divákovi zády: kolej prostě mizí pod svahem (rám by tam jen visel ve vzduchu)
+    if (dx) {
       wallR(x, y + 0.2, T, 0.6, 0, 1, ze, ze + H, '#120e0c');                       // tmavý otvor
       box(x, y + 0.12, T, 0.08, ze, H + 3, stone, top); box(x, y + 0.8, T, 0.08, ze, H + 3, stone, top);   // pilíře
       box(x, y + 0.12, T, 0.76, ze + H, 3, stone, top);                              // překlad
