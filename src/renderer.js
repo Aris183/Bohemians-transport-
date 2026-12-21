@@ -8,7 +8,8 @@ import { cam } from './camera.js';
 import { hash } from './generation.js';
 import { effWagons, locoOf, capOf } from './trucks.js';
 import { canPlace } from './buildings.js';
-import { DOORS, depotDoor, doorFaces, bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, foundLevel, maxHeight, inTunnel, stationAtTile, stW, stH } from './world.js';
+import { nearOf } from './config.js';
+import { rectDist, DOORS, depotDoor, doorFaces, bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, foundLevel, maxHeight, inTunnel, stationAtTile, stW, stH } from './world.js';
 import { settings } from './settings.js';
 
 const HW = TW / 2, HH = TH / 2;
@@ -93,6 +94,7 @@ function label(text, sx, sy, color) {
 }
 
 // ---------- terén ----------
+const STATION_TYPES_KEYS = ['stop', 'station', 'paxStop', 'paxStation'];
 const inM = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
 const isWater = (x, y) => inM(x, y) && state.map[y][x] === T.WATER;
 const NB = [[-1, 0], [0, -1], [1, 0], [0, 1]];   // sousedé: západ, sever, východ, jih
@@ -615,9 +617,15 @@ function drawBuilding0(code, ox, oy) {
 }
 
 // Dosah osobní zastávky (domy do NEAR polí): modrá plocha a obrys.
-function reach(x, y, s, h = s) {
-  for (let b = y - NEAR; b < y + h + NEAR; b++) for (let a = x - NEAR; a < x + s + NEAR; a++) if (inM(a, b)) poly(tileQuad(a, b), 'rgba(90,170,255,.16)');
-  footprint(x - NEAR, y - NEAR, s + 2 * NEAR, 'rgba(140,200,255,.9)', 1.2, h + 2 * NEAR);
+function reach(x, y, s, h = s, R = NEAR, col = '90,170,255') {
+  for (let b = y - R; b < y + h + R; b++) for (let a = x - R; a < x + s + R; a++) if (inM(a, b)) poly(tileQuad(a, b), 'rgba(' + col + ',.16)');
+  footprint(x - R, y - R, s + 2 * R, 'rgba(' + col + ',.9)', 1.2, h + 2 * R);
+}
+// Dosah zastávky (cestující: domy do NEAR polí, zboží: podniky do jejich dosahu): plocha a zvýrazněné podniky, které zastávka obslouží.
+function stationReach(x, y, w, h, pax) {
+  reach(x, y, w, h, pax ? NEAR : 3, pax ? '90,170,255' : '255,170,60');
+  if (pax) return;
+  [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER]].forEach(([list, code]) => list.forEach(m => { if (rectDist(x, y, w, m.x, m.y, SIZE[code], h) <= nearOf(m)) footprint(m.x, m.y, SIZE[code], '#ffe27a', 2); }));
 }
 
 // ---------- domy měst ----------
@@ -1011,7 +1019,7 @@ export function draw() {
     }
   }
   // náhled čáry (silnice, most, buldozer): zelená pole se postaví, červená ne
-  if (state.line) state.line.tiles.forEach(t => poly(tileQuad(t.x, t.y), t.ok ? 'rgba(80,230,80,.5)' : 'rgba(235,70,60,.5)'));
+  if (state.line) { state.line.tiles.forEach(t => poly(tileQuad(t.x, t.y), t.ok ? 'rgba(80,230,80,.5)' : 'rgba(235,70,60,.5)')); const sp = state.line.station; if (sp && sp.ok) stationReach(sp.o.x, sp.o.y, sp.w, sp.h, false); }
   if (state.bridgePlan) { const bp = state.bridgePlan; [bp.a, ...bp.water, bp.b].forEach(t => poly(tileQuad(t.x, t.y), 'rgba(80,230,80,.5)')); }   // most čeká na výběr typu
   // 2. průchod: stromy, auta a budovy v pořadí zezadu dopředu (s mezipamětí jen stromy před auty a budovami)
   const front = S ? treesInFront() : null;
@@ -1031,7 +1039,7 @@ export function draw() {
     const g = state.ghost, c = canPlace(g.mode, g.x, g.y);
     for (let i = 0; i < g.size; i++) for (let j = 0; j < g.size; j++) poly(tileQuad(g.x + i, g.y + j), c.ok ? 'rgba(80,230,80,.55)' : 'rgba(235,70,60,.55)');
     if (c.ok) { ctx.globalAlpha = 0.65; drawBuilding(c.code, g.x, g.y); ctx.globalAlpha = 1; }
-    if (c.kind === 'pax') reach(g.x, g.y, g.size);
+    if (c.ok && STATION_TYPES_KEYS.includes(g.mode)) stationReach(g.x, g.y, g.size, g.size, c.kind === 'pax');
   }
   if (state.infoSel) { const o = state.infoSel, b = state.bld[o.y][o.x]; if (b) footprint(o.x, o.y, SIZE[b], '#ffe27a', 1.6); const st = b && state.stations.find(s => s.x === o.x && s.y === o.y); if (st && st.rail) for (let i = 0; i < stW(st); i++) for (let j = 0; j < stH(st); j++) footprint(st.x + i, st.y + j, 1, '#ffe27a', 1.6); if (st && st.kind === 'pax') reach(st.x, st.y, stW(st), stH(st)); }
   if (state.holeSel) footprint(state.holeSel.x, state.holeSel.y, 1, '#ffe27a', 1.6);

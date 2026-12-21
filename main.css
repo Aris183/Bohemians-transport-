@@ -96,3 +96,6 @@ html.portrait-ok #rotate{display:none !important}
 #fp .ft .sec td{text-align:left;color:var(--mut);padding-top:6px;border-bottom:1px solid rgba(255,255,255,.12)}
 #fp .ft .sum td{border-top:1px solid rgba(255,255,255,.15)}
 #fp .ft .big td{font-size:13px}
+
+/* tabulka u náhledu zastávky */
+.st { margin-top: 4px; border-collapse: collapse; font-size: 12px; } .st td { padding: 1px 8px 1px 0; vertical-align: top; } .st tr:last-child td { border-top: 1px solid rgba(255,255,255,.25); }
