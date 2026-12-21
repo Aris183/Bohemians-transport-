@@ -66,15 +66,15 @@ function handleTruck(k) {
 // Čára (silnice, buldozer): po puštění prstu se postaví celá; při tažení se v hlášce ukazuje cena.
 // Most: po puštění prstu se otevře výběr typu mostu (nebo se ukáže, proč tu most nejde).
 function handleLine(mode, a, b) {
-  if (mode === 'bridge') {
-    const bp = planBridge(lineTiles(a, b));
+  if (mode === 'bridge' || mode === 'railBridge') {
+    const bp = planBridge(lineTiles(a, b), mode === 'railBridge');
     if (bp.ok) { openPanel('bridge', bp); sayHint('Vyber typ mostu v panelu nahoře.'); }
     else { if (state.bridgePlan) openPanel(null); say(bp.msg); }
     return;
   }
   say(mode === 'level' ? commitLevel(a, b) : commitLine(mode, a, b)); refreshButtons(); refreshPanels();
 }
-const LINE_NAME = { road: 'Silnice', rail: 'Koleje', bridge: 'Most', railStation: 'Nádraží', tunnel: 'Tunel', railTunnel: 'Železniční tunel', bulldoze: 'Bourání' };
+const LINE_NAME = { road: 'Silnice', rail: 'Koleje', bridge: 'Most', railBridge: 'Žel. most', railStation: 'Nádraží', tunnel: 'Tunel', railTunnel: 'Železniční tunel', bulldoze: 'Bourání', plant: 'Výsadba stromů' };
 let lastPreview = '';
 function handlePreview(plan, mode) {
   const bad = plan.tiles.length - plan.ok, bp = plan.bridge, tp = plan.terra, tn = plan.tunnel, sp = plan.station;

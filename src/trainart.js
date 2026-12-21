@@ -59,6 +59,28 @@ export function drawCar(env, it, spec) {
       }
     });
   }
+  // hladký vodorovný válec (kotel): povrch z pruhů podél osy, každý pruh má svůj odstín podle úhlu k světlu; bands = [[od, do, barva]] jako zlomky délky.
+  // Vidět je horní a blízká strana (úhel th od vrcholu, kladný k divákovi); čelo se kreslí na konci s větší polohou po ose, tedy jen u vozidla jedoucího k divákovi.
+  function cyl(a0, a1, zc, r, col, bands = []) {
+    const len = a1 - a0, NB = 9, TH0 = -1.0, TH1 = 2.15, lat0 = WIDTH / 2;
+    add(1, atOf(a0, len) + len / 2 / TILE_M, () => {
+      const pt = (a, th) => { const [wx, wy] = worldAt(a, lat0 + r * Math.sin(th)), p = P(wx, wy); return [p[0], p[1] - (zc + r * Math.cos(th)) * VZ]; };
+      const cuts = [0, 1]; bands.forEach(q => cuts.push(q[0], q[1])); const xs = [...new Set(cuts)].sort((u, v) => u - v);
+      for (let s = 0; s + 1 < xs.length; s++) {
+        const m = (xs[s] + xs[s + 1]) / 2, bd = bands.find(q => m >= q[0] && m <= q[1]), c = bd ? bd[2] : col, as = a0 + len * xs[s], ae = a0 + len * xs[s + 1];
+        for (let k = 0; k < NB; k++) {
+          const th0 = TH0 + (TH1 - TH0) * k / NB, th1 = TH0 + (TH1 - TH0) * (k + 1) / NB, f = 0.55 + 0.6 * Math.max(0, Math.cos((th0 + th1) / 2 - 0.15));
+          const poly = [pt(as, th0), pt(ae, th0), pt(ae, th1), pt(as, th1)];
+          ctx.beginPath(); poly.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath();
+          ctx.fillStyle = shade(c, f); ctx.fill(); ctx.strokeStyle = shade(c, f); ctx.lineWidth = 0.6; ctx.lineJoin = 'round'; ctx.stroke();
+        }
+      }
+      if (sg > 0) {   // čelo kotle (kouřová komora) na konci a1
+        ctx.beginPath(); for (let i = 0; i <= 24; i++) { const q = pt(a1, i / 24 * 6.2832); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }
+        ctx.closePath(); ctx.fillStyle = shade(col, 0.5); ctx.fill();
+      }
+    });
+  }
   // svislý válec (komín, dóm): a, příčná poloha lat, spodek z, poloměr r, výška h
   function vcyl(a, lat, z, r, h, col) {
     const [wx, wy] = worldAt(a, lat), p = P(wx, wy), rx = 1.4142 * HW * r / TILE_M, ry = 1.4142 * HH * r / TILE_M, yb = p[1] - z * VZ, yt = yb - h * VZ;
@@ -77,9 +99,11 @@ export function drawCar(env, it, spec) {
     frame(0.2, 20.8);
     bp(0, 7.2, 1.5, 2.3, '#1e1e22', null, 0.1); bp(0, 7.2, 3.5, 0.25, '#55555e', null, 0.1); bp(0.5, 6.2, 3.75, 0.8, '#0e0c09', '#1a1712', 0.6);
     const cab = bp(7.6, 2.8, 1.5, 3.3, paint, null, 0.1); dec(cab, 8.1, 9.2, 3.2, 4.3, '#f0e3a8'); dec(cab, 9.4, 10.2, 3.2, 4.3, '#f0e3a8'); bp(7.4, 3.2, 4.8, 0.3, '#3a2a22', null, 0);
-    tube(10.4, 19.4, 3.3, 1.3, boiler, [[0.19, 0.22, '#9a8838'], [0.55, 0.58, '#9a8838'], [0.93, 1, '#141416']]);
+    cyl(10.4, 19.4, 3.3, 1.3, boiler, [[0.19, 0.22, '#9a8838'], [0.55, 0.58, '#9a8838'], [0.93, 1, '#141416']]);
     vcyl(18.8, 1.5, 4.5, 0.32, 1.1, '#1c1c1e'); vcyl(18.8, 1.5, 5.6, 0.5, 0.25, '#3a3a3e'); vcyl(14.6, 1.5, 4.5, 0.5, 0.7, '#9a8838'); vcyl(12.6, 1.5, 4.5, 0.35, 0.5, '#9a8838');
-    bp(10.4, 9, 1.9, 0.15, '#333338', null, 0.1); bp(15.8, 3.2, 1.2, 0.9, '#35353a', null, 0); bp(19.5, 0.5, 0.9, 1.0, '#8a2a2a', null, 0.2); lamp(19.2, 4.2);
+    [[0.1, 0.55], [WIDTH - 0.55, WIDTH - 0.1]].forEach(lat => bp(10.4, 9, 1.85, 0.15, '#333338', null, 0, { lat, k: -0.5 }));   // pojezdové lávky po stranách kotle (pod kotlem nic není)
+    bp(15.8, 3.2, 1.5, 0.8, '#35353a', null, 0, { lat: [0.05, 0.6], layer: 0, k: 0 }); bp(15.8, 3.2, 1.5, 0.8, '#35353a', null, 0, { lat: [WIDTH - 0.6, WIDTH - 0.05], layer: 2, k: 0 });   // parní válce po stranách kotle (ne přes celou šířku)
+    bp(19.5, 0.5, 0.9, 1.0, '#8a2a2a', null, 0.2); lamp(19.2, 4.2);
     [12.3, 14.1, 15.9].forEach(a => { wheel(a, 0.8, false); wheel(a, 0.8, true); });
     [18, 19.1].forEach(a => { wheel(a, 0.45, false); wheel(a, 0.45, true); }); [9.9].forEach(a => { wheel(a, 0.55, false); wheel(a, 0.55, true); });
     [1.2, 2.6, 4.8, 6.2].forEach(a => { wheel(a, 0.5, false); wheel(a, 0.5, true); });
@@ -108,15 +132,19 @@ export function drawCar(env, it, spec) {
     else { for (let i = 0; i < 8; i++) dec(bd, 1.6 + i * 2.1, 2.9 + i * 2.1, 1.9, 3.3, '#a8cce4'); dec(bd, 0.1, 0.8, 1.3, 3.4, '#2a4a38'); dec(bd, Lm - 0.8, Lm - 0.1, 1.3, 3.4, '#2a4a38'); }
     bp(0, Lm, 3.9, 0.45, mail ? '#8a8a8a' : '#d8d2b4', null, 0.1);
     [2.5, 4.0, Lm - 4, Lm - 2.5].forEach(a => { wheel(a, 0.5, false); wheel(a, 0.5, true); });
-  } else {   // nákladní vůz: bočnice z prken, kůly a hromada nákladu
-    const look = spec.look || { color: '#6d5846', top: '#5a4636' };
+  } else {   // nákladní vůz: plošina s nízkými bočnicemi a čely (jedna celistvá stěna na každé straně), náklad uvnitř
+    const look = spec.look || { color: '#6d5846', top: '#5a4636' }, wall = '#6a4a34', rim = '#8a6a4c', T = 0.18, WH = 1.0;
     frame(0.5, 18);
-    const bd = bp(0, Lm, 1.2, 1.7, '#6a4a34', '#2a1e16', 0); dec(bd, 0, Lm, 2.5, 2.8, '#7a6250');
-    for (let i = 0; i < 5; i++) bp(0.4 + i * 4.5, 0.4, 1.2, 2.0, '#3a2a1c', null, -0.05);
+    bp(0, Lm, 1.2, 0.3, '#4a3626', '#2a1e16', 0, { k: -0.9 });                                               // podlaha
+    bp(0, Lm, 1.5, WH, wall, rim, 0, { lat: [0, T], layer: 0, k: 0 });                                       // vzdálená bočnice (kreslí se před nákladem)
+    bp(0, T, 1.5, WH, wall, rim, 0, { k: -0.8 }); bp(Lm - T, T, 1.5, WH, wall, rim, 0, { k: 1 });             // čela
     if (spec.full > 0) {
-      if (look.log) { [0.35, 1.5, 2.65].forEach((lat, i) => tube(0.5, Lm - 0.5, 3.0 + (i === 1 ? 0.9 : 0), 0.55, i === 1 ? '#8a6a42' : '#7a5a36', [], lat)); }
-      else bp(0.5, Lm - 1, 2.9, 0.3 + 1.4 * spec.full, look.color, look.top, 0.4);
-    } else bp(0.5, Lm - 1, 2.8, 0.05, '#241a12', '#241a12', 0.4);
+      if (look.log) {
+        [0.65, 1.5, 2.35].forEach(lat => tube(0.5, Lm - 0.5, 1.5 + 0.45, 0.42, '#7a5a36', [], lat));
+        [1.08, 1.93].forEach(lat => tube(0.5, Lm - 0.5, 1.5 + 0.45 + 0.7, 0.42, '#8a6a42', [], lat));
+      } else bp(0.5, Lm - 1, 1.5, 0.2 + 1.2 * spec.full, look.color, look.top, 0.3, { k: 0.3 });
+    }
+    bp(0, Lm, 1.5, WH, wall, rim, 0, { lat: [WIDTH - T, WIDTH], layer: 2, k: 0 });                           // blízká bočnice (po nákladu)
     [2.5, 4.0, Lm - 4, Lm - 2.5].forEach(a => { wheel(a, 0.5, false); wheel(a, 0.5, true); });
   }
   // sloučení vrstev: vzdálené, tělo, blízké; v každé podle polohy po ose

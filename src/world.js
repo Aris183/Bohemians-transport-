@@ -84,7 +84,8 @@ export function clearBuilding(x, y) {
 // Směr mostu na poli (x, y): 'x' nebo 'y'. Most vede tím směrem, kde má na obou stranách most nebo silnici
 // (konce mostu jsou vždy na silnici). U starých uložených her bez silnic na koncích stačí souš.
 export function bridgeAxis(x, y) {
-  const link = (a, b, landOk) => inMap(a, b) && (state.bridge[b][a] || state.road[b][a] || (landOk && state.map[b][a] !== T.WATER));
+  const rail = state.bridge[y][x] > 3, own = rail ? state.rail : state.road;   // železniční most navazuje na koleje, silniční na silnice
+  const link = (a, b, landOk) => inMap(a, b) && ((state.bridge[b][a] && (state.bridge[b][a] > 3) === rail) || own[b][a] || (landOk && state.map[b][a] !== T.WATER));
   for (const landOk of [false, true]) {
     if (link(x - 1, y, landOk) && link(x + 1, y, landOk)) return 'x';
     if (link(x, y - 1, landOk) && link(x, y + 1, landOk)) return 'y';
@@ -95,7 +96,7 @@ export function bridgeAxis(x, y) {
 // Po čem mohou jezdit auta: silnice, mosty, depo a zastávky.
 export function isPassable(x, y) {
   const b = state.bld[y][x];
-  return state.road[y][x] || state.bridge[y][x] || (state.tunnel[y][x] && state.tunnel[y][x] < 3) || isRoadBld(b);
+  return state.road[y][x] || (state.bridge[y][x] && state.bridge[y][x] < 4) || (state.tunnel[y][x] && state.tunnel[y][x] < 3) || isRoadBld(b);
 }
 // Tunel na poli (x, y): hodnota v mřížce = 1 silniční po x, 2 silniční po y, 3 železniční po x, 4 železniční po y.
 export const tunnelAxis = (x, y) => { const v = state.tunnel[y][x]; return v ? (v % 2 ? 'x' : 'y') : null; };
@@ -116,17 +117,18 @@ export function stopAxis(x, y) {
 }
 // Směr, kterým se smí vjet na pole (x, y) a z něj (most a průjezdná zastávka jen po své délce), jinak null.
 // Po čem mohou jezdit vlaky: koleje, železniční depo a nádraží.
-export const isRailPassable = (x, y) => state.rail[y][x] || state.tunnel[y][x] > 2 || isRailBld(state.bld[y][x]);
+export const isRailPassable = (x, y) => state.rail[y][x] || state.bridge[y][x] > 3 || state.tunnel[y][x] > 2 || isRailBld(state.bld[y][x]);
 // Směr, kterým smí vlak na poli jet: na nádraží po jeho délce, na svahu po jeho směru, jinde null (všemi směry).
 export function railLaneAxis(x, y) {
   if (state.tunnel[y][x]) return tunnelAxis(x, y);
+  if (state.bridge[y][x] > 3) return bridgeAxis(x, y);
   const s = stopAxis(x, y); if (s) return s;
   const sl = slopeAxis(x, y); return sl === 'x' || sl === 'y' ? sl : null;
 }
 // Na svahu vede silnice jen po směru svahu.
 export function laneAxis(x, y) {
   if (state.tunnel[y][x]) return tunnelAxis(x, y);
-  if (state.bridge[y][x]) return bridgeAxis(x, y);
+  if (state.bridge[y][x] && state.bridge[y][x] < 4) return bridgeAxis(x, y);
   const s = stopAxis(x, y); if (s) return s;
   const sl = slopeAxis(x, y); return sl === 'x' || sl === 'y' ? sl : null;
 }

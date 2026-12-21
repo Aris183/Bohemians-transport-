@@ -32,9 +32,9 @@ let maxLift = 0;   // nejvyšší výška terénu na mapě v pixelech (kvůli to
 const GRASS = ['#6fae52', '#68a64b', '#77b45a'], FOREST = ['#4d8a3a', '#48823a'], DIRT = ['#8d8266', '#867b60'];
 // Kvalita grafiky: kolik bodů se kreslí (dpr), od kdy se zjednoduší (lod), kolik stromů na poli a jestli se animuje voda a kouř.
 const QUALITY = {
-  low:    { dpr: 1,   lod: 1.3, trees: 2, anim: false, vignette: false },
-  medium: { dpr: 1.5, lod: 1.0, trees: 3, anim: true,  vignette: true },
-  high:   { dpr: 2,   lod: 0.8, trees: 4, anim: true,  vignette: true },
+  low:    { dpr: 1,   lod: 1.3, trees: 1, anim: false, vignette: false },
+  medium: { dpr: 1.5, lod: 1.0, trees: 2, anim: true,  vignette: true },
+  high:   { dpr: 2,   lod: 0.8, trees: 3, anim: true,  vignette: true },
 };
 const Q = () => QUALITY[settings.quality] || QUALITY.medium;
 let canvas, ctx, dpr = 1, now = 0, vw = 0, vh = 0;
@@ -189,7 +189,7 @@ function roadLink(x, y, dx) {
   const ax = dx ? 'x' : 'y';
   if (b === B.STOP) return stopAxis(x, y) === ax;   // na průjezdnou zastávku jen po její délce
   const la = state.road[y][x] && laneAxis(x, y); if (la && la !== ax) return false;   // na silnici na svahu jen po směru svahu
-  return state.road[y][x] || isRoadBld(b) || (state.bridge[y][x] && bridgeAxis(x, y) === ax);
+  return state.road[y][x] || isRoadBld(b) || (state.bridge[y][x] && state.bridge[y][x] < 4 && bridgeAxis(x, y) === ax);
 }
 // Má pole silnici nakreslenou v podkladu? (silnice a vnitřek velkých zastávek)
 const hasRoadLayer = (x, y) => { const b = state.bld[y][x]; return state.road[y][x] || b === B.LOAD || b === B.UNLOAD || b === B.PAX; };
@@ -197,7 +197,7 @@ const hasRoadLayer = (x, y) => { const b = state.bld[y][x]; return state.road[y]
 const RAIL_ARM = [0, 0.17, 0.34];   // kde (od středu k okraji pole) leží pražce
 function railLayer(x, y) {
   const sa = slopeAxis(x, y), cross = !!state.road[y][x];
-  let arms = DIRS.filter(([dx, dy]) => inM(x + dx, y + dy) && state.rail[y + dy][x + dx] && (!sa || sa === 'bad' || sa === (dx ? 'x' : 'y')));
+  let arms = DIRS.filter(([dx, dy]) => inM(x + dx, y + dy) && (state.rail[y + dy][x + dx] || (state.bridge[y + dy][x + dx] > 3 && bridgeAxis(x + dx, y + dy) === (dx ? 'x' : 'y'))) && (!sa || sa === 'bad' || sa === (dx ? 'x' : 'y')));
   if (!arms.length) arms = sa === 'y' ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]];   // osamělé pole: krátký kus kolejí
   if (!cross) band(x, y, arms, 0.2, '#6b6558');
   arms.forEach(([dx, dy]) => {
@@ -257,19 +257,20 @@ function deckHeight(type, u, len, flat) {
   return H * r * r * (3 - 2 * r);
 }
 // Výška mostu pod autem na místě (fx, fy) (střed auta); mimo most 0.
+const btype = v => v > 3 ? v - 3 : v;   // 4–6 = železniční most téhož typu jako 1–3
 function truckLift(fx, fy) {
   const x = Math.round(fx - 0.5), y = Math.round(fy - 0.5);
   if (!inM(x, y) || !state.bridge[y][x]) return 0;
   const dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx, r = bridgeRun(x, y, dx, dy);
   const u = r.i + (dx ? fx - x : fy - y);
   const bb = bridgeBase(x, y);
-  return deckHeight(state.bridge[y][x], u, r.len, !!bb) + (bb ? bb * HSTEP - GZ(fx, fy) : 0);   // most přes údolí: mostovka leží ve své výšce, ne na terénu
+  return deckHeight(btype(state.bridge[y][x]), u, r.len, !!bb) + (bb ? bb * HSTEP - GZ(fx, fy) : 0);   // most přes údolí: mostovka leží ve své výšce, ne na terénu
 }
 // Výška (v hladinách), ve které leží mostovka mostu přes údolí; u mostů přes vodu 0 (hladina).
 const bridgeBase = (x, y) => state.bridge[y][x] && state.fnd[y][x] ? state.fnd[y][x] - 1 : 0;
 // Most na poli (x, y): typ 1 dřevěný, 2 ocelový (příhradový), 3 lanový.
 function bridgeLayer(x, y) {
-  const type = state.bridge[y][x], dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx;
+  const type = btype(state.bridge[y][x]), isRail = state.bridge[y][x] > 3, dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx;
   const r = bridgeRun(x, y, dx, dy), H = DECK_H[type] || 5, shift = bridgeBase(x, y) * HSTEP, fl = GZ(x + 0.5, y + 0.5) - shift - (state.map[y][x] === T.WATER ? 4 : 0);   // shift: výška mostu nad hladinou 0 (most přes údolí), fl: kde končí pilíře
   const flat = !!bridgeBase(x, y), Hd = flat ? 0 : H;
   const hd = t => deckHeight(type, r.i + Math.max(0, Math.min(1, t)), r.len, flat);   // výška mostovky v místě t tohoto pole
@@ -313,7 +314,11 @@ function bridgeLayer(x, y) {
   side(-1);                                                                     // zadní strana je za mostovkou
   const deckCol = [null, ['#5c4125', '#a67c4a'], ['#4f565e', '#8a929a'], ['#6f6f6a', '#c9c6bc']][type] || ['#5c4125', '#a67c4a'];
   deck(0.36, 0, deckCol[0]); deck(0.3, 0.01, deckCol[1]);
-  if (type === 1) for (let t = 0.1; t < 1; t += 0.2) line(at(t, -1, 0.3, hd(t)), at(t, 1, 0.3, hd(t)), 'rgba(80,55,30,.55)', 0.8);   // prkna
+  if (isRail) {   // železniční most: štěrk, pražce a dvě kolejnice místo silnice
+    deck(0.26, 0.02, '#6b6558');
+    for (let t = -0.02; t < 1.05; t += 0.17) line(at(t, -1, 0.2, hd(t) + 0.4), at(t, 1, 0.2, hd(t) + 0.4), '#4f3d2b', 1.5);
+    [-1, 1].forEach(s => path(s, 0.09, 0.8, '#c4c7cc', 0.9));
+  } else if (type === 1) for (let t = 0.1; t < 1; t += 0.2) line(at(t, -1, 0.3, hd(t)), at(t, 1, 0.3, hd(t)), 'rgba(80,55,30,.55)', 0.8);   // prkna
   else { ctx.setLineDash([3, 3]); path(0, 0, 0, '#e6dfae', 0.9); ctx.setLineDash([]); }
   side(1);                                                                      // přední strana přes mostovku
 }
@@ -401,7 +406,7 @@ function drawRailDepot(ox, oy) {
 // Vagón nebo lokomotiva (it = { seg, k, i, x, y, face }); i = 0 lokomotiva, jinak číslo vagónu. Vzhled viz trainart.js (skutečné poměry).
 const ART = { get ctx() { return ctx; }, P, box, wallL, wallR, shade, HW, HH };
 function trainCar(it) {
-  const k = it.k, loco = it.i === 0, cx = it.x + 0.5, cy = it.y + 0.5, gz = GZ(cx, cy), sp = P(cx, cy);
+  const k = it.k, loco = it.i === 0, cx = it.x + 0.5, cy = it.y + 0.5, gz = GZ(cx, cy) + truckLift(cx, cy), sp = P(cx, cy);   // gz včetně výšky mostovky (vlak na mostě jede po ní)
   ellipse(sp[0], sp[1] + 1 - gz, 12, 4.5, 'rgba(0,0,0,.25)');
   ctx.save(); ctx.translate(0, -gz);
   let spec;
@@ -846,8 +851,8 @@ function waterLayer(vis, lod) {
 
 // Stromy na jednom poli lesa: klíč varianty a funkce, která je nakreslí (cx, cy = střed pole).
 function forestPaint(x, y, lod, q) {
-  if (lod) { const col = hash(x * 7, y * 3) < 0.55 ? '#2b6a38' : '#4a9338'; return { key: 'L' + col, paint: (cx, cy) => circle(cx, cy - 3, 6.5, col) }; }
-  const n = Math.max(1, Math.min(q.trees, Math.ceil(state.stock[y][x] / 5))), kinds = [];   // čím méně dřeva, tím méně stromů
+  if (lod) { const col = hash(x * 7, y * 3) < 0.55 ? '#2b6a38' : '#4a9338'; return { key: 'L' + col, paint: (cx, cy) => circle(cx, cy - 3, 5.2, col) }; }
+  const n = Math.max(1, Math.min(q.trees - (hash(x * 5, y * 11) < 0.35 ? 1 : 0), Math.ceil(state.stock[y][x] / 5))), kinds = [];   // čím méně dřeva, tím méně stromů; část polí je ještě řidší, aby byla mezi stromy vidět zem
   for (let j = 0; j < n; j++) kinds.push(hash(x * 7 + j, y * 3 + j) < 0.55 ? 0 : 1);
   return { key: kinds.join(''), paint: (cx, cy, noShadow) => kinds.forEach((kind, j) => { const sp = TREE_SPOTS[j]; tree(cx + sp[0], cy + sp[1] + 5, kind, noShadow); }) };
 }
@@ -914,6 +919,7 @@ export function draw() {
   const byTile = {};     // auta podle pole, aby se kreslila ve správném pořadí s budovami
   const put = v => { if (inTunnel(Math.round(v.x), Math.round(v.y))) return; const key = Math.round(v.y) * N + Math.round(v.x); (byTile[key] = byTile[key] || []).push(v); };
   state.trucks.forEach(k => { if (!k.out) return; if (k.type === 'train') trainSegs(k).forEach(put); else put(k); });
+  for (const key in byTile) if (byTile[key].length > 1) byTile[key].sort((a, b) => (a.x + a.y) - (b.x + b.y));   // víc vozidel v jednom poli (vagóny vlaku): zadní první, jinak by vagón překryl lokomotivu
   // seznam viditelných polí v pořadí zezadu dopředu (x, y po dvojicích)
   const vis = [];
   // jen úhlopříčky d = x + y a sloupce u = x - y, které mohou být na obrazovce (na velké mapě se neprochází celá)
@@ -944,11 +950,13 @@ export function draw() {
   if (state.bridgePlan) { const bp = state.bridgePlan; [bp.a, ...bp.water, bp.b].forEach(t => poly(tileQuad(t.x, t.y), 'rgba(80,230,80,.5)')); }   // most čeká na výběr typu
   // 2. průchod: stromy, auta a budovy v pořadí zezadu dopředu (s mezipamětí jen stromy před auty a budovami)
   const front = S ? treesInFront() : null;
+  // zadní sloupky a střecha nádraží se kreslí před všemi vozidly: dlouhý vlak přesahuje do sousedních polí a jinak by ho zadní sloupek vedlejšího pole překryl
+  for (let i = 0; i < vis.length; i += 2) { const x = vis[i], y = vis[i + 1]; if (state.bld[y][x] === B.RSTOP) drawStop(x, y, false); }
   for (let i = 0; i < vis.length; i += 2) {
     const x = vis[i], y = vis[i + 1], sx = (x - y) * HW, sy = (x + y) * HH, b = state.bld[y][x], t = state.map[y][x];
     if (t === T.FOREST && !b && (!S || front.has(y * N + x))) forestTile(x, y, sx, sy - GZ(x + 0.5, y + 0.5), lod, q, S);
     if (state.tunnel[y][x]) drawPortal(x, y);
-    if (b === B.STOP || b === B.RSTOP) drawStop(x, y, false);                     // zadní nástupiště průjezdné zastávky je za autem
+    if (b === B.STOP) drawStop(x, y, false);                     // zadní nástupiště průjezdné zastávky je za autem (nádraží viz výše)
     if (byTile[y * N + x]) byTile[y * N + x].forEach(v => v.seg ? trainCar(v) : truck(v));   // auto stojí před budovami za sebou a pod střechami před sebou
     if (b === B.HOUSE) { if (!S || front.has(y * N + x)) houseOnGround(x, y, lod); }   // dům je v mezipaměti; znovu jen před autem
     else if (b) { const o = state.org[y][x], sz = SIZE[b]; if (o.x + sz - 1 === x && o.y + sz - 1 === y) drawBuilding(b, o.x, o.y); }
