@@ -56,6 +56,8 @@ Pak v prohlížeči otevři `http://localhost:8000`. Na počítači funguje i my
 
 Hra počítá s telefonem otočeným **na šířku**. Na výšku se ukáže výzva k otočení a tlačítko „Hrát i na výšku“.
 
+**Okna se dají posouvat:** každý panel (budova, vozidlo, Nová vozidla, přehled vozidel, banka, most, zastávky) má nahoře úchyt ⠿⠿⠿. Přetažením za něj okno posuneš kamkoli, dvojklepnutím na úchyt ho vrátíš na původní místo. Poloha se pamatuje, dokud stránku nenačteš znovu. Stránka se kvůli menu nepřibližuje (štípnutí a dvojklepnutí na tlačítkách je vypnuté) a neposouvá se, takže se tlačítka nemají jak posunout doleva; přibližuješ jen mapu dvěma prsty.
+
 ### Prsty
 | Pohyb | Co udělá |
 |---|---|
@@ -207,6 +209,7 @@ src/           veškerý kód hry (jedna plochá složka)
 **Ovládání a rozhraní**
 | Soubor | K čemu slouží |
 |---|---|
+| `drag.js` | Posouvání oken za úchyt ⠿ (pointer události, poloha v paměti, dvojklepnutí = zpět) a zákaz posouvání stránky. |
 | `controls.js` | Dotykové ovládání: jeden prst, dva prsty, tah čáry (a obdélníku u Srovnat), výběr rohu u Zvednout/Snížit, klepnutí na pole nebo auto, kolečko myši. |
 | `depotui.js` | Okno depa (seznam vozidel, vyslání, prodej) a okno Nová vozidla (seznam druhů, podrobnosti, Postavit) podle OpenTTD; platí pro silniční i železniční depo. |
 | `interface.js` | Horní lišta, tlačítka nástrojů a podnabídka Cesty (`MENUS`), panel náhledu stavby, panel budovy a depa, panel auta, banka, výběr mostu, nápovědy. Panely vlevo nahoře otevírá `openPanel()`. |

@@ -81,6 +81,8 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Dva druhy vozidel** (nákladní auto na dřevo a autobus). Údaje o nich jsou zatím v samostatných konstantách v `config.js`, ne v jednom seznamu vozidel.
 
 ### Známé chyby a nedostatky
+- **Menu na telefonu ujíždělo doleva (opraveno, neověřeno na telefonu):** pravděpodobná příčina je přiblížení nebo posun celé stránky při dvojklepnutí a štípnutí na tlačítku či panelu (jen plátno mělo `touch-action: none`). Přidáno `maximum-scale=1, user-scalable=no`, `touch-action: pan-x pan-y` na rozhraní, `position: fixed` na `body` a návrat posunu stránky na 0. Nešlo to vyzkoušet na skutečném telefonu, tak se po sloučení ověří.
+- **Posouvání oken (hotovo):** úchyt ⠿ nahoře v každém panelu (`drag.js`), dvojklepnutím zpět. Zbývá: minimapa a nová tabulka zpráv se neposouvají, poloha se neukládá do uložené hry.
 - Vozidla jedou po kolejích rovně, nákladní vagón bez nákladu má tmavé dno; vzhled budov a továren zatím není ve stylu vlaků (další kroky grafiky).
 - Posun šipkami a okrajem je ověřen jen v headless prohlížeči (Playwright); na skutečném počítači s myší a víc monitory ještě ne.
 - Vagón dokoupený k už jezdícímu vlaku se při odebrání prodává za odepsanou cenu celého vlaku (nemá vlastní datum nákupu).
