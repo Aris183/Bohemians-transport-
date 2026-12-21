@@ -154,6 +154,7 @@ html.portrait-ok #rotate{display:none !important}
 .tbstrip{display:flex;flex-wrap:wrap;gap:3px;align-items:flex-end;background:rgba(0,0,0,.25);border-radius:6px;padding:6px;min-height:46px}
 .mv{display:inline-block;min-width:20px;padding:1px 3px;font-size:14px;line-height:1.2;text-align:center;border-radius:3px;border:1px solid rgba(255,255,255,.25)}
 .mv.loco{border-radius:6px 3px 3px 6px;min-width:26px}
+.drow .dgo{flex:none;padding:4px 8px;font-size:12px}
 .dname{display:flex;flex-direction:column;flex:1;min-width:0}
 .dempty{padding:6px}
 .dbtn{flex-wrap:wrap}

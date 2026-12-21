@@ -6,6 +6,7 @@ export const CHANGELOG = [
     'Nákup vlaku v železničním depu je přehlednější: nahoře vidíš sestavu vlaku (lokomotiva a vagóny s ikonou i názvem nákladu).',
     'Záložky Lokomotivy a Vagóny, jedno tlačítko pro koupi a „⚡ Hotový vlak“ (lokomotiva + vagóny zvoleného nákladu jedním klepnutím).',
     'Klepnutím na vagón v sestavě ho odebereš (vrátí se část ceny); volná místa a krátké nádraží jsou vidět.',
+    'Zmizelo „Vyslat vše“ a „Vše do depa“: každé vozidlo v depu má vlastní tlačítko ▶ Vyslat.',
     'Vagóny v seznamu vozidel v depu jsou čitelné (dřív to byla šedá kolečka).' ] },
   { v: '0.59', d: '21. 12. 2026', name: 'Testovací svět', items: [
     'Nová hra → „🧪 Testovací svět (vývoj)“: malá plochá mapa se vším hned postaveným.',

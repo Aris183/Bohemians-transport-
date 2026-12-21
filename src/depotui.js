@@ -72,21 +72,19 @@ export function buildDepot(depot, bp, title) {
     const row = h('div', '', 'drow' + (k.id === selId ? ' sel' : '') + (k.out ? ' away' : ''));
     row.innerHTML = '<span class="dstrip">' + stripOf(k) + '</span><span class="dname"><b>' + vehName(k) + '</b><small>' + (k.out ? (k.returning ? 'vrací se' : 'na cestě') : isTrain(k) ? 'v depu · vagónů ' + wagCount(k) + '/' + locoOf(k).power : 'v depu') + '</small></span>';
     row.addEventListener('click', () => { selId = k.id === selId ? null : k.id; api.refresh(); });
+    if (!k.out) { const go = btn('▶ Vyslat', () => { api.say(dispatchTruck(k)); api.refresh(); }, 'ok'); go.classList.add('dgo'); go.addEventListener('click', e => e.stopPropagation()); row.appendChild(go); }   // vyslání vždy jen u jednotlivého vozidla
     list.appendChild(row);
   });
   bp.appendChild(list);
   const sel = mine.find(k => k.id === selId), row1 = h('div', '', 'orow dbtn');
   row1.appendChild(btn('➕ Nové vozidlo', () => { openNew(depot); }, 'ok'));
-  if (inside.length) row1.appendChild(btn('🟢 Vyslat vše', () => { inside.forEach(dispatchTruck); api.refresh(); }));
-  if (mine.some(k => k.out && !k.returning)) row1.appendChild(btn('🔴 Vše do depa', () => { mine.filter(k => k.out).forEach(recallTruck); api.refresh(); }));
   bp.appendChild(row1);
   if (sel) {
     const r = h('div', '', 'orow dbtn');
     r.appendChild(h('small', '<b>' + vehName(sel) + '</b> · ' + truckStatus(sel), 'dsel'));
     bp.appendChild(r);
     const r2 = h('div', '', 'orow dbtn');
-    if (!sel.out) r2.appendChild(btn('▶ Vyslat', () => { api.say(dispatchTruck(sel)); api.refresh(); }));
-    else if (!sel.returning) r2.appendChild(btn('⏹ Do depa', () => { recallTruck(sel); api.refresh(); }));
+    if (sel.out && !sel.returning) r2.appendChild(btn('⏹ Do depa', () => { recallTruck(sel); api.refresh(); }));
     r2.appendChild(btn('⚙ Trasa', () => { api.openTruck(sel); }));
     if (!sel.out && isTrain(sel) && wagCount(sel)) r2.appendChild(btn('➖ Vagón', () => { api.say(removeWagon(sel)); api.refresh(); }));
     if (!sel.out) r2.appendChild(btn('💰 Prodat (' + sellPrice(sel) + ')', () => { api.say(sellTruck(sel)); selId = null; api.refresh(); }));
