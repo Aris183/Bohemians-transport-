@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.74', d: '22. 12. 2026', name: 'Kabina: rozhlížení do stran a víc detailů', items: [
+    'V pohledu z kabiny se lze rozhlédnout doleva i doprava: táhni prstem, drž tlačítka ◀ ▶ nebo šipky na klávesnici. Po puštění se pohled vrátí dopředu a kapota při otočení odjede.',
+    'Kabina auta: sluneční clona, vnitřní zrcátko, houpající se ozdoba, blinkry při zatáčení, řadicí páka, počítadlo kilometrů a odlesk na kapotě.',
+    'Kabina vlaku: záře z topeniště, mosazné potrubí, regulátor podle rychlosti, hodiny, píšťalová šňůra a kontrolky (stojí / čeká na semafor).' ] },
   { v: '0.73', d: '22. 12. 2026', name: 'Jednosměrné semafory, bez nástroje Výhybna', items: [
     'Klepnutí na postavený semafor ho změní na jednosměrný (široká žlutá cedulka se šipkou na sloupku ukazuje povolený směr); další klepnutí šipku otočí a třetí semafor odstraní.',
     'Vlak v protisměru za jednosměrný semafor nevjede (po delším čekání se vrátí do depa).',
