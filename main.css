@@ -16,7 +16,10 @@ body.fps #fps{display:inline}
 /* okno Nový vlak: řádky seznamu lokomotiv a vagónů */
 .tshop{display:flex;flex-direction:column;gap:5px;width:100%}
 .tshop button{flex:none;text-align:left;padding:4px 8px;font-size:12px;line-height:1.25}
-.tshop .orow button{padding:3px 14px}
+.tshop .orow{flex-wrap:wrap}
+.tshop .orow button{padding:3px 8px}
+.strip{display:flex;flex-wrap:wrap;gap:3px;align-items:center;padding:3px;background:rgba(0,0,0,.25);border-radius:6px}
+.strip .car{flex:none;padding:3px 6px;font-size:16px;line-height:1.1;text-align:center}
 .shop button small{color:inherit;opacity:.85}
 #bp .small{gap:4px}
 #bp .small button{padding:3px 10px;font-size:12px}

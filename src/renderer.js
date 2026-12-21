@@ -5,6 +5,7 @@ import { waitingTotal } from './passengers.js';
 import { state } from './state.js';
 import { cam } from './camera.js';
 import { hash } from './generation.js';
+import { effWagons } from './trucks.js';
 import { canPlace } from './buildings.js';
 import { bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, foundLevel, maxHeight, inTunnel, stationAtTile, stW, stH } from './world.js';
 import { settings } from './settings.js';
@@ -259,15 +260,18 @@ function truckLift(fx, fy) {
   if (!inM(x, y) || !state.bridge[y][x]) return 0;
   const dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx, r = bridgeRun(x, y, dx, dy);
   const u = r.i + (dx ? fx - x : fy - y);
-  return deckHeight(state.bridge[y][x], u, r.len);
+  const bb = bridgeBase(x, y);
+  return deckHeight(state.bridge[y][x], u, r.len) + (bb ? bb * HSTEP - GZ(fx, fy) : 0);   // most přes údolí: mostovka leží ve své výšce, ne na terénu
 }
+// Výška (v hladinách), ve které leží mostovka mostu přes údolí; u mostů přes vodu 0 (hladina).
+const bridgeBase = (x, y) => state.bridge[y][x] && state.fnd[y][x] ? state.fnd[y][x] - 1 : 0;
 // Most na poli (x, y): typ 1 dřevěný, 2 ocelový (příhradový), 3 lanový.
 function bridgeLayer(x, y) {
   const type = state.bridge[y][x], dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx;
-  const r = bridgeRun(x, y, dx, dy), H = DECK_H[type] || 5;
+  const r = bridgeRun(x, y, dx, dy), H = DECK_H[type] || 5, shift = bridgeBase(x, y) * HSTEP, fl = GZ(x + 0.5, y + 0.5) - shift - (state.map[y][x] === T.WATER ? 4 : 0);   // shift: výška mostu nad hladinou 0 (most přes údolí), fl: kde končí pilíře
   const hd = t => deckHeight(type, r.i + Math.max(0, Math.min(1, t)), r.len);   // výška mostovky v místě t tohoto pole
   // bod mostu: t = poloha podél mostu v poli (0 až 1), s = strana (-1 vzadu, 1 vpředu), w = vzdálenost od osy, h = výška (px)
-  const at = (t, s, w, h) => { const p = dx ? P(x + t, y + 0.5 + s * w) : P(x + 0.5 + s * w, y + t); return [p[0], p[1] - h]; };
+  const at = (t, s, w, h) => { const p = dx ? P(x + t, y + 0.5 + s * w) : P(x + 0.5 + s * w, y + t); return [p[0], p[1] - h - shift]; };
   const TS = [-EXT, 0.25, 0.5, 0.75, 1 + EXT];
   // mostovka sleduje výšku (na rampách se svažuje), proto je složená z několika kousků
   const deck = (w, up, col) => poly([...TS.map(t => at(t, -1, w, hd(t) + up)), ...TS.slice().reverse().map(t => at(t, 1, w, hd(t) + up))], col);
@@ -275,11 +279,11 @@ function bridgeLayer(x, y) {
     ctx.beginPath(); TS.forEach((t, j) => { const q = at(t, s, w, hd(t) + up); if (j) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
     ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke();
   };
-  poly([at(-EXT, -1, 0.38, -4), at(1 + EXT, -1, 0.38, -4), at(1 + EXT, 1, 0.38, -4), at(-EXT, 1, 0.38, -4)], 'rgba(0,0,0,.2)');   // stín na vodě
+  poly([at(-EXT, -1, 0.38, fl), at(1 + EXT, -1, 0.38, fl), at(1 + EXT, 1, 0.38, fl), at(-EXT, 1, 0.38, fl)], 'rgba(0,0,0,.2)');   // stín na vodě
   const high = hd(0.5) > H * 0.6;   // pilíře jen tam, kde je most nahoře (ne na rampě)
   let side;
   if (type === 2) {         // ocelový: betonový pilíř a příhradové nosníky po stranách
-    if (high) line(at(0.5, 0, 0, hd(0.5)), at(0.5, 0, 0, -4), '#8f8a80', 4);
+    if (high) line(at(0.5, 0, 0, hd(0.5)), at(0.5, 0, 0, fl), '#8f8a80', 4);
     side = s => {
       const c = '#3f6f9a';
       path(s, 0.36, 8, c, 1.3);
@@ -289,15 +293,15 @@ function bridgeLayer(x, y) {
   } else if (type === 3) {  // lanový: pylony na koncích, lana prověšená přes celý most
     const top = H + 27, cable = u => H + 5 + (top - H - 5) * Math.pow(2 * u / r.len - 1, 2);
     side = s => {
-      if (r.i === 0) line(at(0.15, s, 0.36, -4), at(0.15, s, 0.36, top), '#e2ddd0', 2.4);
-      if (r.i === r.len - 1) line(at(0.85, s, 0.36, -4), at(0.85, s, 0.36, top), '#e2ddd0', 2.4);
+      if (r.i === 0) line(at(0.15, s, 0.36, fl), at(0.15, s, 0.36, top), '#e2ddd0', 2.4);
+      if (r.i === r.len - 1) line(at(0.85, s, 0.36, fl), at(0.85, s, 0.36, top), '#e2ddd0', 2.4);
       ctx.beginPath();
       [0, 0.25, 0.5, 0.75, 1].forEach((t, j) => { const q = at(t, s, 0.36, cable(r.i + t)); if (j) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
       ctx.strokeStyle = '#f0f0ec'; ctx.lineWidth = 1; ctx.stroke();
       if (high) line(at(0.5, s, 0.36, hd(0.5)), at(0.5, s, 0.36, cable(r.i + 0.5)), 'rgba(235,235,230,.85)', 0.6);
     };
   } else {                  // dřevěný: kůly do vody a nízké zábradlí
-    [-1, 1].forEach(s => line(at(0.5, s, 0.3, hd(0.5)), at(0.5, s, 0.3, -4), '#4a3220', 1.6));
+    [-1, 1].forEach(s => line(at(0.5, s, 0.3, hd(0.5)), at(0.5, s, 0.3, fl), '#4a3220', 1.6));
     side = s => {
       path(s, 0.34, 3, '#6d4a2a', 0.8);
       [0, 0.5].forEach(t => line(at(t, s, 0.34, hd(t)), at(t, s, 0.34, hd(t) + 3), '#6d4a2a', 0.8));
@@ -415,16 +419,16 @@ function trainCar(it) {
       ctx.globalAlpha = 1;
     }
   } else {
-    const cap = (k.wag || 0) * (WAGONS.find(w => w.cargo === k.cargo) || WAGONS[0]).cap, full = cap ? Math.min(1, (k.load || 0) / cap) : 0;
-    if (k.cargo === 'mail') {   // poštovní vagón: žlutý s červeným pruhem
+    const wg = (k.wagons || [])[it.i - 1] || { cargo: 'wood', load: 0 }, cap = (WAGONS.find(w => w.cargo === wg.cargo) || WAGONS[0]).cap, full = cap ? Math.min(1, (wg.load || 0) / cap) : 0;   // každý vagón má svůj druh nákladu a naložení
+    if (wg.cargo === 'mail') {   // poštovní vagón: žlutý s červeným pruhem
       part(0, L, 2.5, 3.5, '#e0b83a', '#f0d35a'); part(0.02, L - 0.04, 4.2, 1, '#c0392b', null, -0.004);
-    } else if (k.cargo === 'pax') {   // osobní vagón: zelený s pruhem oken a světlou střechou
+    } else if (wg.cargo === 'pax') {   // osobní vagón: zelený s pruhem oken a světlou střechou
       part(0, L, 2.5, 3.2, '#3f7a5a');
       part(0.02, L - 0.04, 3.7, 1.8, '#9cc4de', '#3f7a5a', -0.004);
       part(0, L, 5.5, 0.9, '#d8d2b4', '#ece6cc');
     } else {   // nákladní vagón: nízké bočnice a hromada dřeva (hnědé) nebo prken (světlé)
       part(0, L, 2.5, 2, '#5a4636', '#6d5846');
-      if (full > 0) part(0.04, L - 0.08, 3.5, 1 + 2.5 * full, cargoLook(k).color, cargoLook(k).top, 0.03);
+      if (full > 0) part(0.04, L - 0.08, 3.5, 1 + 2.5 * full, cargoLook(wg).color, cargoLook(wg).top, 0.03);
     }
   }
   if (k.broken > 0 && loco) { poly([[sp[0] + 10, sp[1] - 2], [sp[0] + 14, sp[1] + 5], [sp[0] + 6, sp[1] + 5]], '#e23b2e'); }
@@ -436,7 +440,7 @@ const faceOf = (dx, dy, def) => Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6 ? def
 function trainSegs(k) {
   const segs = [{ seg: true, k, i: 0, x: k.x, y: k.y, face: k.face || 0 }], h = k.hist || [];
   let cur = { x: k.x, y: k.y }, j = h.length - 1, last = k.face || 0;
-  for (let i = 1; i <= (k.wag || 0); i++) {
+  for (let i = 1; i <= effWagons(k).length; i++) {
     let need = WAGON_GAP;
     while (j >= 0) {
       const p = h[j], dd = Math.hypot(p.x - cur.x, p.y - cur.y);
@@ -467,7 +471,7 @@ function drawDepot(ox, oy) {
   wallL(ox + 0.1, oy + 0.15, 0.8, 0.7, 0.0, 1.0, 9, 10.2, '#e0b030');          // žlutý pruh
 }
 // Zastávky: barva střechy podle druhu (nakládka modrá, vykládka oranžová, osobní zelená).
-const ROOF = { load: '#3b6fb5', unload: '#d98a2b', pax: '#3f9a52' }, LABEL = { load: '#a8d4ff', unload: '#ffd9a0', pax: '#b6f0b0' };
+const ROOF = { load: '#3b6fb5', unload: '#d98a2b', pax: '#3f9a52', rail: '#7a5a9a' }, LABEL = { load: '#a8d4ff', unload: '#ffd9a0', pax: '#b6f0b0', rail: '#e0c8ff' };
 const stationOf = (ox, oy) => stationAtTile(ox, oy) || { kind: 'load', axis: 'x' };
 // Zastávka u cesty (1×1): uvnitř je silnice (kreslí se v podkladu). Na zadních okrajích, kudy do ní nevede silnice,
 // stojí nástupiště s průhlednou střechou; vjezdy zůstanou volné.
@@ -967,7 +971,7 @@ export function draw() {
   state.inds.coal.forEach(m => { const p = PZ(m.x + 1.5, m.y + 1.5); label((m.lv > 1 ? 'Ú' + m.lv + ' ' : '') + m.coal + (m.reserve <= 0 ? ' ✖' : ''), p[0], p[1] - 40, '#cfd3da'); });
   state.inds.power.forEach(f => { const p = PZ(f.x + 2, f.y + 2); label((f.lv > 1 ? 'Ú' + f.lv + ' ' : '') + f.coal, p[0], p[1] - 56, '#ffe27a'); });
   state.inds.sawmill.forEach(f => { const p = PZ(f.x + 2, f.y + 2); label((f.lv > 1 ? 'Ú' + f.lv + ' ' : '') + f.planks, p[0], p[1] - 52, '#f4f0e0'); });
-  state.stations.forEach(st => { const p = PZ(st.x + stW(st) / 2, st.y + stH(st) / 2); label('Z' + st.id + (st.kind === 'pax' && waitingTotal(st) ? ' · ' + waitingTotal(st) + ' 🧍' + (waitingTotal(st, 'mail') ? ' ' + waitingTotal(st, 'mail') + ' ✉️' : '') : ''), p[0], p[1] - 22, ROOF[st.kind] ? LABEL[st.kind] : '#ffd9a0'); });
+  state.stations.forEach(st => { const p = PZ(st.x + stW(st) / 2, st.y + stH(st) / 2); label('Z' + st.id + ((st.kind === 'pax' || st.kind === 'rail') && waitingTotal(st) ? ' · ' + waitingTotal(st) + ' 🧍' + (waitingTotal(st, 'mail') ? ' ' + waitingTotal(st, 'mail') + ' ✉️' : '') : ''), p[0], p[1] - 22, ROOF[st.kind] ? LABEL[st.kind] : '#ffd9a0'); });
   state.pops.forEach(p => { const q = PZ(p.x + 0.5, p.y + 0.5); label(p.text, q[0], q[1] - 8 - p.t * 0.4, p.color || '#8dff8d'); });
   if (state.sel) footprint(state.sel.x, state.sel.y, 1, '#ffe27a', 1.5);
   if (state.sel && state.sel.corner !== undefined && (state.mode === 'raise' || state.mode === 'lower')) {   // Krajina: roh, který se naposledy měnil

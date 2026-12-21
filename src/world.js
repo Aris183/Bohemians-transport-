@@ -11,10 +11,10 @@ export const rawCorners = (x, y) => [hg(x, y), hg(x + 1, y), hg(x + 1, y + 1), h
 // Základ (jako v OpenTTD): stavba na svahu stojí na rovné plošině ve výšce nejvyššího rohu. Platí, jen když na poli něco stojí.
 export const foundLevel = (x, y) => { const f = state.fnd && state.fnd[y] && state.fnd[y][x]; return f && (state.road[y][x] || state.rail[y][x] || state.bld[y][x]) && !state.bridge[y][x] && !state.tunnel[y][x] ? f - 1 : -1; };
 export const tileCorners = (x, y) => { const f = state.fnd && state.fnd[y] && state.fnd[y][x] ? foundLevel(x, y) : -1; return f >= 0 ? [f, f, f, f] : rawCorners(x, y); };
-// Dá se pole srovnat základem? (tráva nebo les, bez mostu a tunelu, rozdíl rohů nejvýš 2)
+// Dá se pole srovnat základem? (tráva nebo les, bez mostu a tunelu, jen rovný svah, ne šikmý)
 export function canFound(x, y) {
   if (!inMap(x, y) || (state.map[y][x] !== T.GRASS && state.map[y][x] !== T.FOREST) || state.bridge[y][x] || state.tunnel[y][x]) return false;
-  const c = rawCorners(x, y); return Math.max(...c) - Math.min(...c) <= 2;
+  const c = rawCorners(x, y); return Math.max(...c) - Math.min(...c) <= 1 && (c[0] === c[3] && c[1] === c[2] || c[0] === c[1] && c[3] === c[2]);   // rovina nebo rovný svah o 1 výšku (ne šikmý, ne roh)
 }
 // Cena základu pole pro plošinu ve výšce level (po rozích, které se zvedají).
 export const foundCost = (x, y, level, unit) => rawCorners(x, y).reduce((s, h) => s + Math.max(0, level - h), 0) * unit;

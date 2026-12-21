@@ -35,7 +35,7 @@ function destinations(home) {
 // Jednou za den: na každou osobní zastávku přijdou noví cestující. Na plnou zastávku (PAX_WAIT_MAX) už další nepřijdou.
 export function dailyPassengers() {
   state.stations.forEach(st => {
-    if (st.kind !== 'pax') return;
+    if (st.kind !== 'pax' && st.kind !== 'rail') return;   // osobní zastávky a nádraží
     const c = catchment(st.x, st.y, stW(st), stH(st));
     st.town = c.town;   // město zastávky (pro panel a pro autobusy)
     st.pax = st.pax || {}; st.mail = st.mail || {};
