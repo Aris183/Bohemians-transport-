@@ -16,7 +16,7 @@ const URL = process.argv[2] || 'http://localhost:8765/', SHOT = process.env.SHOT
     o.log = W.lastLog.map(([n, m]) => n + ': ' + m.replace(/<[^>]+>/g, '').slice(0, 70)); o.fail = W.lastLog.filter(([n, m]) => !/postaven|Koleje:|Silnice:|Postaveno|Železniční depo|Depo postaveno|zastávka/i.test(m) || /nejdou|musí|nesmí|nelze/i.test(m)).map(([n, m]) => n + ': ' + m.replace(/<[^>]+>/g, '').slice(0, 120));
     const rd = state.depots.find(d => d.rail && d.x === 30 && d.y === 41), sd = state.depots.find(d => !d.rail);
     o.train = T.buyTrain(rd, 1, ['coal', 'coal']).replace(/<[^>]+>/g, '').slice(0, 60); o.bus = T.buyBus(sd).replace(/<[^>]+>/g, '').slice(0, 40);
-    state.trucks.forEach(k => { T.resolveOrders(k); if (T.isTrain(k)) { k.from = state.stations.find(s => s.x === 8 && s.y === 40).id; k.to = state.stations.find(s => s.x === 46 && s.y === 40).id; } T.dispatchTruck(k); });   // vlak: uhelný důl → elektrárna
+    state.trucks.forEach(k => { T.resolveOrders(k); if (T.isTrain(k)) { k.orders = [state.stations.find(s => s.x === 8 && s.y === 40).id, state.stations.find(s => s.x === 46 && s.y === 40).id].map(id => ({ id, full: false })); k.oi = 0; } T.dispatchTruck(k); });   // vlak: uhelný důl → elektrárna
     for (let d = 0; d < 300; d++) { state.speedIndex = 0; state.acc = 1; L.update(); for (let s = 0; s < 19; s++) L.simStep(); state.pops = []; }
     o.earned = state.trucks.map(k => k.type + ':' + k.earned + ' (' + T.truckStatus(k).replace(/<[^>]+>/g, '') + ')'); return o;
   });

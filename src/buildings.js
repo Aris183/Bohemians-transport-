@@ -577,7 +577,7 @@ export function buildingInfo(o) {
     const mine = state.trucks.filter(k => k.home && k.home.x === o.x && k.home.y === o.y), inside = mine.filter(k => !k.out).length;
     return { title: b === B.RDEPOT ? 'Železniční depo' : 'Depo', lines: ['<b>Vozidel tohoto depa:</b> ' + mine.length + ' (v depu ' + inside + ', na cestě ' + (mine.length - inside) + ')'] };
   }
-  const st = stationAt(o), using = state.trucks.filter(k => k.from === st.id || k.to === st.id).length, sz = st.size || 2;
+  const st = stationAt(o), using = state.trucks.filter(k => (k.orders || []).some(o => o.id === st.id)).length, sz = st.size || 2;
   const lines = ['<b>Druh:</b> ' + (st.kind === 'rail' ? 'společné (zboží, cestující, pošta)' : st.kind === 'pax' ? 'osobní' : 'nákladní') + ', ' + (st.rail ? 'nádraží (na koleji)' : sz === 1 ? 'průjezdná (na silnici)' : 'velká 2×2')];
   if (st.kind === 'pax') {
     const c = catchment(st.x, st.y, stW(st), stH(st)), t = townById(c.town);

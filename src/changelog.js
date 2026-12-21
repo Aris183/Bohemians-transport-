@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.66', d: '21. 12. 2026', name: 'Trasa s až 20 zastávkami', items: [
+    'Vozidlo (nákladní auto, autobus i vlak) už nemá jen Odkud a Kam: v panelu je seznam příkazů (trasa) až s 20 zastávkami, které objíždí dokola.',
+    'U každé zastávky jde změnit stanici (◀ ▶), zapnout „plno“ (čeká na plný náklad), posunout nahoru (↑) a odebrat (✖). Tlačítko ➕ přidá další zastávku. ▶ ukazuje, kam vozidlo jede.',
+    'Autobus a vlak nakládají cestující a poštu směrem k další zastávce trasy; zboží se platí od zastávky, kde se naložilo.',
+    'Uložené hry se převedou (VERSION 35). Překládky a široká nádraží s víc kolejemi přijdou v dalších krocích.' ] },
   { v: '0.65', d: '21. 12. 2026', name: 'Semafory a srážky vlaků', items: [
     'Nový nástroj Železnice → 🚦 Semafor (150 Kč): klepni na rovnou kolej. Semafor dělí trať na úseky; vlak nevjede za semafor, dokud je úsek za ním obsazený jiným vlakem (světlo svítí červeně, ve stavu vlaku „čeká před semaforem“). Klepnutím na semafor ho odstraníš.',
     'Srážky: když se vlaky dotknou (rychlejší dojede pomalejší, nebo se potkají na jedné koleji), oba se zničí i s nákladem, zaplatíš pokutu 3000 Kč a na místě hoří vrak (30 dní). Chrání jen semafory.',
