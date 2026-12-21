@@ -1,5 +1,5 @@
 // Denní výroba: lesní těžby kácejí les, pily dřevo zpracují na prkna, vykácený les znovu roste.
-import { N, T, B, SIZE, levelOf, nearOf, MWH_PER_COAL, COAL_STOCK_MAX, REGROW_DAYS, REGROW_STOCK } from './config.js';
+import { N, T, B, SIZE, levelOf, nearOf, MWH_PER_COAL, COAL_STOCK_MAX, QUARRY_STOCK_MAX, BRICK_STOCK_MAX, REGROW_DAYS, REGROW_STOCK } from './config.js';
 import { state } from './state.js';
 import { rectDist, stW, stH } from './world.js';
 
@@ -46,6 +46,15 @@ export function dailyProduction() {
     if (!hasLoadStop(m, B.COAL)) return;   // bez nakládací zastávky se netěží
     const k = Math.min(levelOf(m).out, m.reserve, COAL_STOCK_MAX - m.coal);   // plný sklad = důl netěží, zásoba v ložisku se neplýtvá
     if (k > 0) { m.reserve -= k; m.coal += k; m.mined = (m.mined || 0) + k; state.hudDirty = true; }
+  });
+  state.inds.quarry.forEach(m => {   // lom těží kámen do skladu (nevyčerpatelný); plný sklad = netěží
+    if (!hasLoadStop(m, B.QUARRY)) return;
+    const k = Math.min(levelOf(m).out, QUARRY_STOCK_MAX - m.stone);
+    if (k > 0) { m.stone += k; m.mined = (m.mined || 0) + k; state.hudDirty = true; }
+  });
+  state.inds.brick.forEach(p => {   // cihelna vypaluje z kamene cihly (1 : 1); plný sklad cihel ji zastaví
+    const k = Math.min(levelOf(p).out, p.stone, BRICK_STOCK_MAX - p.bricks);
+    if (k > 0) { p.stone -= k; p.bricks += k; state.hudDirty = true; }
   });
   state.inds.power.forEach(p => {   // elektrárna spaluje uhlí; proud se zatím nedistribuuje, jen se počítá vyrobená energie (MWh)
     const k = Math.min(levelOf(p).out, p.coal);

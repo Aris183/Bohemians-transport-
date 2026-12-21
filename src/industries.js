@@ -1,5 +1,5 @@
 // Náhodné vytvoření podniků při vzniku mapy: lesní těžba (3×3, zdroj dřeva) a pila (4×4, cíl dopravy).
-import { N, T, B, SIZE, IND_PAIRS, IND_MIN_DIST, IND_MAX_DIST, IND_SPACING, COAL_PAIRS, COAL_RESERVE, INDUSTRY_TYPES } from './config.js';
+import { N, T, B, SIZE, IND_PAIRS, IND_MIN_DIST, IND_MAX_DIST, IND_SPACING, COAL_PAIRS, COAL_RESERVE, QUARRY_PAIRS, INDUSTRY_TYPES } from './config.js';
 import { state } from './state.js';
 import { setBuilding, flattenArea, smoothHeights } from './world.js';
 
@@ -82,6 +82,21 @@ export function generateIndustries(rng) {
       if (!pw) { all.pop(); continue; }
       place(mine.x, mine.y, B.COAL); state.inds.coal.push({ x: mine.x, y: mine.y, lv: 1, coal: 0, reserve: COAL_RESERVE, mined: 0 });
       place(pw.x, pw.y, B.POWER); state.inds.power.push({ x: pw.x, y: pw.y, lv: 1, coal: 0, n: 0, mwh: 0 }); all.push(pw);
+      done = true;
+    }
+  }
+  // lom (na trávě) a cihelna daleko od něj
+  const QS = SIZE[B.QUARRY], BS = SIZE[B.BRICK], quarryPairs = Math.max(1, Math.round(QUARRY_PAIRS * N * N / (64 * 64)));
+  for (let pair = 0; pair < quarryPairs; pair++) {
+    let done = false;
+    for (let attempt = 0; attempt < 300 && !done; attempt++) {
+      const q = rnd(QS);
+      if (!tilesOk(q.x, q.y, QS, false) || !spaced(q, all) || count(q.x, q.y, QS, T.GRASS, 3) < 20) continue;
+      all.push(q);
+      const br = findPartner(q, BS);
+      if (!br) { all.pop(); continue; }
+      place(q.x, q.y, B.QUARRY); state.inds.quarry.push({ x: q.x, y: q.y, lv: 1, stone: 0, mined: 0 });
+      place(br.x, br.y, B.BRICK); state.inds.brick.push({ x: br.x, y: br.y, lv: 1, n: 0, stone: 0, bricks: 0 }); all.push(br);
       done = true;
     }
   }

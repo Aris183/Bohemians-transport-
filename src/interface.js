@@ -3,7 +3,7 @@ import { TW, TH, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LO
 import { state } from './state.js';
 import { stationIcon, toolIcon } from './icons.js';
 import { settings } from './settings.js';
-import { buyTruck, buyBus, buyPlankTruck, buyCoalTruck, buyMailTruck, isMail, buyTrain, addWagon, removeWagon, maxWagons, currentYear, locoOf, wagonOf, isTrain, isPax, wagCount, trainLoad, trainStatus, capOf, isBus, isPlanks, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
+import { buyTruck, buyBus, buyPlankTruck, buyCoalTruck, buyStoneTruck, buyBrickTruck, buyMailTruck, isMail, buyTrain, addWagon, removeWagon, maxWagons, currentYear, locoOf, wagonOf, isTrain, isPax, wagCount, trainLoad, trainStatus, capOf, isBus, isPlanks, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
 import { rotateGhost, rotateDepot, moveGhost, confirmGhost, cancelGhost, upgradeIndustry, plantForest, digShaft, buildingInfo, buildBridge, fields, repairHole } from './buildings.js';
 import { borrow, repay, monthlyInterest, running, truckMonthCost, roadMonthCost } from './economy.js';
 import { cycleSpeed } from './gameLoop.js';
@@ -178,6 +178,8 @@ function showInfo() {
     if (depot.rail) bp.appendChild(trainShop(depot));
     else [['🚚 Dřevo', COST.truck, buyTruck, TRUCK_CAP + ' ks', 'Nákladní auto na dřevo (z lesa do pily)'],
      ['⚫ Uhlí', COST.truck, buyCoalTruck, TRUCK_CAP + ' ks', 'Nákladní auto na uhlí (z dolu do elektrárny)'],
+     ['🪨 Kámen', COST.truck, buyStoneTruck, TRUCK_CAP + ' ks', 'Nákladní auto na kámen (z lomu do cihelny)'],
+     ['🧱 Cihly', COST.truck, buyBrickTruck, TRUCK_CAP + ' ks', 'Nákladní auto na cihly (z cihelny do města)'],
      ['🚛 Prkna', COST.truck, buyPlankTruck, TRUCK_CAP + ' ks', 'Nákladní auto na prkna (z pily do města)'],
      ['✉️ Pošta', COST.truck, buyMailTruck, MAIL_CAP + ' ks', 'Poštovní auto mezi městy (pošta z osobních zastávek)'],
      ['🚌 Autobus', COST.bus, buyBus, BUS_CAP + ' míst', 'Autobus mezi městy']].forEach(([name, price, buy, cap, tip]) => {
