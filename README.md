@@ -117,6 +117,9 @@ Auta a autobusy jsou kresleny stejným stylem jako vlaky (reálné proporce z kv
 ### Panely
 Vlevo nahoře je vždy otevřený jen jeden panel (budova, auto, banka, nebo výběr mostu). Otevření jednoho ostatní zavře.
 
+### Zastávky a nádraží
+Při stavbě zastávky vidíš **dosah** (modrá plocha u osobních, oranžová u nákladních) a žlutě orámované podniky, které obslouží; hláška má tabulku, co zastávka přijímá, a cenu. **Nádraží** táhneš po rovné koleji **nebo po volné trávě** – kolej se tam položí sama.
+
 ### Depo a auta
 Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **↻ Otočit** (vrata samy míří k nejbližší silnici nebo koleji); postavené depo otočíš v jeho panelu (**↻ Otočit vrata**), pokud jsou všechna vozidla uvnitř.
 1. Postav nákladní zastávku u lesní těžby (**nakládka**), druhou u pily (**vykládka**) a **depo**. Všechno spoj silnicí.
