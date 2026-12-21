@@ -662,8 +662,24 @@ function stationReach(x, y, w, h, pax) {
 
 // ---------- domy měst ----------
 // Sedlová střecha nad obdélníkem [x0, x0+w] × [y0, y0+d] ve výšce z, hřeben o r výš; alongX = hřeben ve směru x. wall = barva štítu.
+let houseLod = false;   // nastavuje drawHouse: při oddálení se detaily střechy nekreslí
 function gable(x0, y0, w, d, z, r, col, wall, alongX) {
   const pt = (a, b, h) => { const p = P(a, b); return [p[0], p[1] - h]; };
+  gable2(x0, y0, w, d, z, r, col, wall, alongX, pt);
+  if (houseLod) return;
+  // řady tašek a hřebenáč: čáry rovnoběžné s hřebenem na viditelné ploše
+  const dk = shade(col, 0.8), N = 4;
+  for (let i = 1; i < N; i++) {
+    const t = i / N;
+    if (alongX) { const yy = y0 + d + (d / 2 - d) * t; line(pt(x0, yy, z + r * t), pt(x0 + w, yy, z + r * t), dk, 0.5); }
+    else { const xx = x0 + w + (w / 2 - w) * t; line(pt(xx, y0, z + r * t), pt(xx, y0 + d, z + r * t), dk, 0.5); }
+  }
+  if (alongX) line(pt(x0, y0 + d / 2, z + r), pt(x0 + w, y0 + d / 2, z + r), shade(col, 0.55), 1.2);
+  else line(pt(x0 + w / 2, y0, z + r), pt(x0 + w / 2, y0 + d, z + r), shade(col, 0.55), 1.2);
+  // okapová hrana (silnější pruh na okraji střechy)
+  if (alongX) line(pt(x0, y0 + d, z), pt(x0 + w, y0 + d, z), shade(col, 0.6), 1.4); else line(pt(x0 + w, y0, z), pt(x0 + w, y0 + d, z), shade(col, 0.6), 1.4);
+}
+function gable2(x0, y0, w, d, z, r, col, wall, alongX, pt) {
   if (alongX) {
     const m = y0 + d / 2;
     poly([pt(x0, y0, z), pt(x0 + w, y0, z), pt(x0 + w, m, z + r), pt(x0, m, z + r)], shade(col, 0.72));    // zadní plocha
@@ -680,8 +696,20 @@ const WALLS = ['#e8dcc0', '#efe3b8', '#d9c7a5', '#f0d9c4', '#d6dcc8'], ROOFS = [
 const BLOCKS = ['#d8c28f', '#c9b8a0', '#e0c9b0', '#b9b2a6'], GLASS = '#6f8796', FRAME = '#f1ead6', DOOR = '#5a3b22', GRASS2 = '#86b46a', PAVE = '#b9b2a0';
 const SHUT = ['#3f6b4a', '#3d5f86', '#8a3b30', '#4a3b2a'];   // barvy okenic
 // Okno na levé / pravé stěně s rámem (u0..u1 = část šířky, z0..z1 = výška).
-function winL(x0, y0, w, d, u0, u1, z0, z1) { wallL(x0, y0, w, d, u0 - 0.035, u1 + 0.035, z0 - 0.5, z1 + 0.5, FRAME); wallL(x0, y0, w, d, u0, u1, z0, z1, GLASS); }
-function winR(x0, y0, w, d, u0, u1, z0, z1) { wallR(x0, y0, w, d, u0 - 0.035, u1 + 0.035, z0 - 0.5, z1 + 0.5, shade(FRAME, 0.78)); wallR(x0, y0, w, d, u0, u1, z0, z1, shade(GLASS, 0.8)); }
+function winL(x0, y0, w, d, u0, u1, z0, z1) {
+  wallL(x0, y0, w, d, u0 - 0.035, u1 + 0.035, z0 - 0.5, z1 + 0.5, FRAME); wallL(x0, y0, w, d, u0, u1, z0, z1, GLASS);
+  if (houseLod) return;
+  wallL(x0, y0, w, d, u0, u1, z1 - 0.7, z1, shade(GLASS, 0.6));                                   // stín nadpraží (okno je zapuštěné)
+  wallL(x0, y0, w, d, (u0 + u1) / 2 - 0.012, (u0 + u1) / 2 + 0.012, z0, z1, FRAME);               // střední sloupek
+  box(x0 + (u0 - 0.05) * w, y0 + d, (u1 - u0 + 0.1) * w, 0.04, z0 - 1.2, 0.7, '#cfc6b0', '#e6dfcb');   // parapet
+}
+function winR(x0, y0, w, d, u0, u1, z0, z1) {
+  wallR(x0, y0, w, d, u0 - 0.035, u1 + 0.035, z0 - 0.5, z1 + 0.5, shade(FRAME, 0.78)); wallR(x0, y0, w, d, u0, u1, z0, z1, shade(GLASS, 0.8));
+  if (houseLod) return;
+  wallR(x0, y0, w, d, u0, u1, z1 - 0.7, z1, shade(GLASS, 0.5));
+  wallR(x0, y0, w, d, (u0 + u1) / 2 - 0.012, (u0 + u1) / 2 + 0.012, z0, z1, shade(FRAME, 0.78));
+  box(x0 + w, y0 + (u0 - 0.05) * d, 0.04, (u1 - u0 + 0.1) * d, z0 - 1.2, 0.7, '#b5ad98', '#cfc6b0');
+}
 // Řada oken na obou viditelných stěnách kvádru (n oken na stěnu) ve výšce z0..z1.
 function windows(x0, y0, w, d, n, z0, z1) {
   for (let i = 0; i < n; i++) { const u0 = (i + 0.3) / n, u1 = (i + 0.7) / n; winL(x0, y0, w, d, u0, u1, z0, z1); winR(x0, y0, w, d, u0, u1, z0, z1); }
@@ -694,7 +722,13 @@ function shutters(L, x0, y0, w, d, u0, u1, z0, z1, col) {
 // Plošky na zemi (zahrádka, dlažba), keř, komín a plot před domem.
 const patch = (x0, y0, w, d, col, z = 0) => poly([P(x0, y0), P(x0 + w, y0), P(x0 + w, y0 + d), P(x0, y0 + d)].map(p => [p[0], p[1] - z]), col);
 function bush(x, y, r = 2.4) { const p = P(x, y); circle(p[0], p[1] - r * 0.7, r, '#4c8a44'); circle(p[0] - r * 0.35, p[1] - r * 1.05, r * 0.55, '#6aab5c'); }
-const chimney = (x0, y0, w, d, u, v, z, h) => { box(x0 + w * u, y0 + d * v, 0.075, 0.075, z, h, '#8b5f4c', '#4a3a32'); };
+const chimney = (x0, y0, w, d, u, v, z, h) => {
+  const cx = x0 + w * u, cy = y0 + d * v;
+  box(cx, cy, 0.075, 0.075, z, h, '#8b5f4c', '#4a3a32');
+  if (houseLod) return;
+  box(cx - 0.012, cy - 0.012, 0.099, 0.099, z + h, 0.9, '#6f6a62', '#8a857b');                   // betonová hlavice
+  const p = P(cx + 0.0375, cy + 0.0375); ellipse(p[0], p[1] - z - h - 0.9, 1.6, 0.8, '#26211e'); // otvor komína
+};
 function fence(x0, y0, w, d, col) {   // plot podél dvou přivrácených okrajů pozemku
   const a = P(x0, y0 + d), b = P(x0 + w, y0 + d), c = P(x0 + w, y0);
   [[a, b], [b, c]].forEach(([p, q]) => { line([p[0], p[1] - 1], [q[0], q[1] - 1], col, 0.9); line([p[0], p[1] - 2.8], [q[0], q[1] - 2.8], col, 0.9);
@@ -712,6 +746,7 @@ function awning(x0, y0, w, d, u0, u1, z, c1, c2) {
   const n = 5; for (let i = 0; i < n; i += 2) wallL(x0, y0 + 0.1, w, d, u0 + (u1 - u0) * i / n, u0 + (u1 - u0) * (i + 1) / n, z, z + 0.9, c2);
 }
 function drawHouse(x, y, lod) {
+  houseLod = !!lod;
   const type = state.house[y][x] % 8, h = hash(x * 3 + 1, y * 7 + 2), h2 = hash(x * 5 + 3, y * 11 + 7), wall = WALLS[Math.floor(h * 5)], roof = ROOFS[Math.floor(h * 13) % 4], ax = h > 0.5, shut = SHUT[Math.floor(h2 * 4)];
   if (type === 1) {        // chalupa: dřevěná, tmavá nebo došková střecha, dřevník, plot
     const X = x + 0.28, Y = y + 0.3, W = 0.44, D = 0.4, thatch = h2 > 0.55;
@@ -792,11 +827,26 @@ function drawHouse(x, y, lod) {
     }
   }
 }
+// Kamenná podezdívka pod domem na svahu: menší než pozemek (nepřekrývá okolí), kvádrové spáry, tmavší dřík a štěrková plocha nahoře.
+function stonePlinth(x, y, h, lod) {
+  const X = x + 0.1, Y = y + 0.1, S = 0.8, c = '#9b927f';
+  box(X, Y, S, S, 0, h, c, '#b9b19d');
+  if (lod) return;
+  const rows = Math.max(2, Math.round(h / 3)), jt = shade(c, 0.72);
+  for (let r = 1; r < rows; r++) {
+    const z = h * r / rows; wallL(X, Y, S, S, 0, 1, z - 0.2, z + 0.2, jt); wallR(X, Y, S, S, 0, 1, z - 0.2, z + 0.2, shade(c, 0.6));
+    for (let k = 0; k < 4; k++) { const u = ((k * 0.27 + r * 0.13) % 1); wallL(X, Y, S, S, u, u + 0.012, z - h / rows, z, jt); wallR(X, Y, S, S, u, u + 0.012, z - h / rows, z, shade(c, 0.6)); }
+  }
+  for (let k = 0; k < 6; k++) { const u = hash(x * 7 + k, y * 5 + k * 3), v = hash(x * 3 + k * 2, y * 9 + k), z = h * (0.15 + 0.7 * hash(x + k, y * 13 + k));
+    wallL(X, Y, S, S, u * 0.9, u * 0.9 + 0.09, z, z + h * 0.18, shade(c, 1.12)); wallR(X, Y, S, S, v * 0.9, v * 0.9 + 0.09, z, z + h * 0.18, shade(c, 0.85)); }
+  box(X - 0.015, Y - 0.015, S + 0.03, S + 0.03, h - 1, 1, '#8a8272', '#a89f8c');   // věnec
+  patch(X + 0.02, Y + 0.02, S - 0.04, S - 0.04, '#b0a78f', h);                        // štěrková plocha
+}
 // Dům ve výšce terénu; na svahu stojí na kamenné podezdívce (jako v OpenTTD).
 function houseOnGround(x, y, lod) {
   const c = tileCorners(x, y), lo = Math.min(...c), hi = Math.max(...c);
   ctx.save(); ctx.translate(0, -lo * HSTEP);
-  if (hi > lo) { box(x + 0.06, y + 0.06, 0.88, 0.88, 0, (hi - lo) * HSTEP, '#a39a86', '#b8ae98'); ctx.translate(0, -(hi - lo) * HSTEP); }
+  if (hi > lo) { stonePlinth(x, y, (hi - lo) * HSTEP, lod); ctx.translate(0, -(hi - lo) * HSTEP); }
   drawHouse(x, y, lod); ctx.restore();
 }
 // Jméno města a počet obyvatel: kreslí se v obrazovkových bodech, takže je čitelné při každém přiblížení.
