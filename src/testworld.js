@@ -60,6 +60,11 @@ export function buildTestWorld() {
   ind('farm', B.FARM, 8, r2 - S(B.FARM), { grain: 0, mined: 0 }); ind('mill', B.MILL, 20, r2 - S(B.MILL), { n: 0, grain: 0, food: 0 });
   note('trať 2', commitLine('rail', { x: 4, y: r2 }, { x: 40, y: r2 }));
   [[8, 10], [20, 23]].forEach(([a, b]) => note('nádraží 2 ' + a, commitLine('railStation', { x: a, y: r2 }, { x: b, y: r2 }))); note('depo 2', put('railDepot', 30, r2 + 1));
+  // ---- široké nádraží (y 68–70, 3 koleje × 8 polí) s rozjezdy a přívody z obou stran ----
+  const wy = 69;
+  note('široké nádraží', commitLine('railStation', { x: 20, y: 68 }, { x: 27, y: 70 }));
+  note('přívod W', commitLine('rail', { x: 8, y: wy }, { x: 18, y: wy })); note('přívod E', commitLine('rail', { x: 29, y: wy }, { x: 40, y: wy }));
+  note('nádraží W', commitLine('railStation', { x: 8, y: wy }, { x: 10, y: wy })); note('nádraží E', commitLine('railStation', { x: 38, y: wy }, { x: 40, y: wy })); note('depo široké', put('railDepot', 30, wy + 1));
   [[28, 40], [40, 40], [43, 40], [14, r2], [17, r2]].forEach(([x, y]) => note('semafor ' + x + ',' + y, commitLine('signal', { x, y }, { x, y })));   // semafory na rovných úsecích obou tratí
   // ---- jih: tunely a svahy ----
   const ty = 86;

@@ -9,7 +9,7 @@ import { book } from './finance.js';
 import { rectDist, groundAt, stW, stH } from './world.js';
 import { catchment, townById } from './passengers.js';
 import { noteTown } from './growth.js';
-import { signalHolds } from './traffic.js';
+import { signalHolds, depotBlocked, trainPoints } from './traffic.js';
 
 export const stationById = id => state.stations.find(s => s.id === id);
 export const stationsOf = (kind, rail) => state.stations.filter(s => s.kind === kind && !!s.rail === !!rail);   // rail = nádraží (vlaky), jinak zastávky (auta)
@@ -46,7 +46,13 @@ export const curOrder = k => { const o = ordersOf(k); return o.length ? o[(k.oi 
 export const curStop = k => { const o = curOrder(k); return o ? stationById(o.id) : null; };   // zastávka, kam vozidlo jede (nebo kde stojí)
 // Další zastávka za současnou (jiná než ta, kde vozidlo stojí): podle ní se plní cestující a pošta.
 export const nextStop = k => { const o = ordersOf(k), n = o.length, c = curOrder(k); for (let i = 1; i <= n; i++) { const s = stationById(o[((k.oi || 0) + i) % n].id); if (s && c && s.id !== c.id) return s; } return curStop(k); };
-const advance = k => { const n = ordersOf(k).length; if (n) k.oi = ((k.oi || 0) + 1) % n; };
+// Nádraží s víc kolejemi: číslo koleje (řady) pole (x, y) a jestli ji zrovna používá nebo má zamluvenou jiný vlak.
+const trackOf = (st, x, y) => st.axis === 'y' ? x - st.x : y - st.y;
+function trackBusy(st, row, me) {
+  return state.trucks.some(t => t !== me && isTrain(t) && t.out && ((t.resv && t.resv.id === st.id && t.resv.row === row) ||
+    trainPoints(t).some(q => { const x = Math.round(q.x), y = Math.round(q.y); return x >= st.x && y >= st.y && x < st.x + stW(st) && y < st.y + stH(st) && trackOf(st, x, y) === row; })));
+}
+const advance = k => { k.resv = null; const n = ordersOf(k).length; if (n) k.oi = ((k.oi || 0) + 1) % n; };
 export const wagList = k => k.wagons || [];
 export const wagCount = k => wagList(k).length;
 export const effWagons = k => wagList(k).slice(0, maxWagons(k));   // vagóny, které se vejdou na nástupiště trasy a za lokomotivu
@@ -144,7 +150,7 @@ export function dispatchTruck(k) {
   if (isTrain(k) && !wagCount(k)) return 'Vlak nemá žádný vagón. Nejdřív ho v depu přidej.';
   if ((isPax(k) || isTrain(k)) && new Set(ordersOf(k).map(o => o.id)).size < 2) return (isTrain(k) ? 'Vlak' : 'Autobus') + ' potřebuje aspoň dvě různé zastávky – změň příkazy.';
   if (k.firstOut == null) k.firstOut = state.day;   // od prvního výjezdu se vozidlu snižuje hodnota
-  k.out = true; k.returning = false; k.path = []; k.wait = 0; k.noRoute = false; k.at = null; state.hudDirty = true; state.redraw = true;
+  k.out = true; k.returning = false; k.resv = null; k.path = []; k.wait = 0; k.noRoute = false; k.at = null; state.hudDirty = true; state.redraw = true;
   return vehName(k) + ' vyjíždí z depa.';
 }
 // Červená vlaječka: auto dojede aktuální dlaždici a pak se vrátí do svého depa.
@@ -230,6 +236,7 @@ export function moveOrder(k, i, dir) {
 export function truckStatus(k) {
   if (!k.out) return '🔴 stojí v depu';
   if (k.broken > 0) return '🔧 <b class="neg">porucha</b>, stojí ještě ' + Math.ceil(k.broken / 20) + ' d.';
+  if (isTrain(k) && k.noTrack && !k.v) return '🚉 čeká na volnou kolej nádraží';
   if (isTrain(k) && (k.sigWait || 0) > 0 && !k.v) return '🚦 čeká před semaforem (úsek za ním je obsazený)';
   if ((k.queue || 0) > 0 && !k.v) return '🚦 stojí v koloně za vozidlem';
   if (k.service) return k.noRoute ? '<b>nenašlo cestu do servisu</b> – napoj depo ' + (isTrain(k) ? 'kolejí' : 'silnicí') : '🔧 jede do servisu';
@@ -479,7 +486,7 @@ export function stepTruck(k) {
       if (blk && (k.queue || 0) < QUEUE_MAX) { k.queue = (k.queue || 0) + 1; k.v = 0; return; }
       if (!blk) k.queue = 0;
     }
-    if (isTrain(k) && signalHolds(k)) { k.v = 0; return; }   // semafor: úsek za ním je obsazený jiným vlakem
+    if (isTrain(k) && (depotBlocked(k) || signalHolds(k))) { k.v = 0; return; }   // před vraty depa je jiný vlak, nebo semafor   // semafor: úsek za ním je obsazený jiným vlakem
     const br = state.bridge[Math.round(k.y)][Math.round(k.x)], up = !state.tunnel[Math.round(k.y)][Math.round(k.x)] && !br && groundAt(g.x + 0.5, g.y + 0.5) > groundAt(k.x + 0.5, k.y + 0.5) + 0.01;   // v tunelu se do kopce nezpomaluje
     const upF = isTrain(k) ? Math.max(0.25, UPHILL_SPEED - TRAIN_UPHILL_FULL * wagCount(k) / locoOf(k).power) : UPHILL_SPEED;   // vlak do kopce zpomalí tím víc, čím víc vagónů táhne
     const sp = (isTrain(k) ? locoOf(k).speed : TRUCK_SPEED) * (br ? bridgeType(br).speed : 1) * (up ? upF : 1);   // na dřevěném mostě a do kopce pomaleji
@@ -498,7 +505,7 @@ export function stepTruck(k) {
   if (k.returning || k.service) {   // cesta zpět do depa (na parkování nebo do servisu)
     const rx = Math.round(k.x), ry = Math.round(k.y), o = state.org[ry][rx], h = k.home;
     if (o && o.x === h.x && o.y === h.y) {
-      repairTruck(k); k.noRoute = false;
+      repairTruck(k); k.noRoute = false; k.resv = null;
       if (k.service) { k.service = false; k.wait = 20; return; }   // po servisu pokračuje v trase
       if (isPax(k)) { k.load = 0; k.at = null; }   // v depu cestující vystoupí (bez placení)
       if (isTrain(k)) { wagList(k).forEach(w => { if (w.cargo === 'pax' || w.cargo === 'mail') w.load = 0; }); k.at = null; trainSync(k); }
@@ -527,10 +534,15 @@ export function stepTruck(k) {
     else { unload(k, st); advance(k); }   // vykládka (nebo zastávka, kde není co dělat): jede dál
     return;
   }
-  const p = bfs(rx, ry, (x, y) => { const q = state.org[y][x]; return q && q.x === st.x && q.y === st.y; }, isTrain(k));
+  const inSt = (x, y) => { const q = state.org[y][x]; return q && q.x === st.x && q.y === st.y; };
+  const wide = isTrain(k) && (st.tracks || 1) > 1;   // nádraží s víc kolejemi: vlak jede na volnou kolej
+  let p = bfs(rx, ry, wide ? (x, y) => inSt(x, y) && !trackBusy(st, trackOf(st, x, y), k) : inSt, isTrain(k));
+  if (!p && wide && bfs(rx, ry, inSt, true)) { k.wait = 20; k.noTrack = true; k.resv = null; return; }   // všechny koleje jsou obsazené: čeká na volnou
+  k.noTrack = false;
+  if (p && wide) k.resv = { id: st.id, row: trackOf(st, (p.length ? p[p.length - 1] : { x: rx, y: ry }).x, (p.length ? p[p.length - 1] : { x: rx, y: ry }).y) };   // kolej je pro tento vlak zamluvená
   if (p && isTrain(k) && st.len > 1) {   // vlak dojede až na opačný konec nástupiště, aby se celý vešel
-    const e = p.length ? p[p.length - 1] : { x: rx, y: ry }, dx = st.axis === 'y' ? 0 : 1, dy = st.axis === 'y' ? 1 : 0, first = e.x === st.x && e.y === st.y;
-    for (let i = 1; i < st.len; i++) { const j = first ? i : st.len - 1 - i; p.push({ x: st.x + dx * j, y: st.y + dy * j }); }
+    const e = p.length ? p[p.length - 1] : { x: rx, y: ry }, ay = st.axis === 'y', idx = ay ? e.y - st.y : e.x - st.x, row = trackOf(st, e.x, e.y), first = idx === 0;
+    for (let i = 1; i < st.len; i++) { const j = first ? i : st.len - 1 - i; p.push(ay ? { x: st.x + row, y: st.y + j } : { x: st.x + j, y: st.y + row }); }
   }
   if (p) { k.path = p; k.noRoute = false; } else { k.wait = 20; k.noRoute = true; }   // noRoute: do zastávky nevede souvislá cesta
 }

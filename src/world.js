@@ -115,8 +115,9 @@ export function stationAtTile(x, y) {
   const o = state.org[y][x]; return o ? state.stations.find(s => s.x === o.x && s.y === o.y) : undefined;
 }
 // Rozměr zastávky v polích: nádraží je dlouhé len polí po své ose, ostatní zastávky size × size.
-export const stW = st => st.rail && st.axis !== 'y' ? (st.len || 1) : (st.size || 2);
-export const stH = st => st.rail && st.axis === 'y' ? (st.len || 1) : (st.size || 2);
+// Nádraží: len polí po ose × tracks kolejí vedle sebe (tracks = 1 u obyčejného nádraží).
+export const stW = st => st.rail ? (st.axis !== 'y' ? (st.len || 1) : (st.tracks || 1)) : (st.size || 2);
+export const stH = st => st.rail ? (st.axis === 'y' ? (st.len || 1) : (st.tracks || 1)) : (st.size || 2);
 // Průjezdná zastávka na poli (x, y): směr silnice 'x' nebo 'y'; jinde null.
 export function stopAxis(x, y) {
   if (state.bld[y][x] !== B.STOP && state.bld[y][x] !== B.RSTOP) return null;

@@ -3,7 +3,7 @@
 // Kde semafor není, nebo když rychlejší vlak dojede pomalejší, vlaky se srazí a oba se zničí (pokuta, vrak).
 import { state } from './state.js';
 import { N, B, COST, wagonLen, vehGap, locoLen } from './config.js';
-import { isRailPassable, dgLinks } from './world.js';
+import { isRailPassable, dgLinks, railLaneAxis } from './world.js';
 import { effWagons, locoOf, isTrain, vehName } from './trucks.js';
 import { book } from './finance.js';
 
@@ -47,6 +47,7 @@ function blockMap() {
         const nx = cx + d[0], ny = cy + d[1], nk = nx + ',' + ny;
         if (nx < 0 || ny < 0 || nx >= N || ny >= N || blocks.has(nk) || sig.has(nk) || !isRailPassable(nx, ny)) continue;
         if (!(d[0] && d[1]) && (state.rail[ny][nx] === 2 || state.rail[cy][cx] === 2)) continue;
+        if (!(d[0] && d[1])) { const ax = d[0] ? 'x' : 'y', la = railLaneAxis(cx, cy), lb = railLaneAxis(nx, ny); if ((la && la !== ax) || (lb && lb !== ax)) continue; }   // nádraží, most a tunel se spojují jen po své ose (koleje nádraží vedle sebe jsou samostatné)
         blocks.set(nk, id); q.push([nx, ny]);
       }
     }
@@ -76,6 +77,12 @@ export function signalHolds(k) {
     state.pops.push({ x: k.x, y: k.y, t: 0, text: '↩ couvá (uváznutí)', color: '#ffd37a' });
   }
   return true;
+}
+// Vlak stojí v depu a těsně před vraty je jiný vlak (nebo jeho konec): počká, ať se nesrazí hned při výjezdu.
+export function depotBlocked(k) {
+  if (!k.path || !k.path.length || state.bld[Math.round(k.y)][Math.round(k.x)] !== B.RDEPOT) return false;
+  const g = k.path[0];
+  return state.trucks.some(t => t !== k && t.out && isTrain(t) && trainPoints(t).some(p => state.bld[Math.round(p.y)][Math.round(p.x)] !== B.RDEPOT && Math.hypot(p.x - g.x, p.y - g.y) < 1.3));   // vlaky, které ještě stojí v depu, nepočítají
 }
 // Barva světla semaforu: červená, když je kterýkoli sousední úsek obsazený.
 export function signalRed(s) {
