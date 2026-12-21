@@ -120,6 +120,16 @@ Seřazeno od nejdůležitějších.
 
 Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
 
+### Vyvažování (měřeno simulací, roční zisk jednoho vozidla při plné nabídce, ceny 1900, bez inflace)
+Skripty: Playwright na rovné mapě, vozidlo jede 360 dní mezi dvěma zastávkami (vzdálenost 15 / 30 / 50 polí).
+- Auto (20 ks): dřevo 1,8–2,1 tis. Kč ročně, uhlí 2,2–2,8 tis., prkna 2,9–3,4 tis. Návratnost 1,2–2,2 roku, provoz ~830 Kč ročně. Vzdálenost zisk snižuje jen mírně, takže delší trasa se vyplatí hlavně kvůli většímu počtu aut.
+- Vlak: s 3 vagóny 6,7–9 tis. ročně (návratnost 1,3–1,7 roku), s 5 vagóny na dlouhém nádraží 15–19 tis. (1,1–1,2), s 8 vagóny 33–34 tis. (0,95 roku). Silnější lokomotiva se vyplatí jen na dostatečně dlouhém nádraží (jinak je limit délky nástupiště).
+- Cestující a pošta při plné nabídce vycházejí 5–10× výdělečněji než zboží (návratnost 0,2–0,4 roku). To je jen strop: skutečná nabídka je omezená obyvateli v dosahu (cestující ~obyvatelé/8 měsíčně, pošta ~obyvatelé/20), takže jeden pár zastávek se třemi domy vydělá zhruba jako jedno nákladní auto. Poměr pošta : cestující vychází na ~0,55 výdělku na obyvatele, což je vhodné.
+- **Opraveno:** (1) uhelný důl těžil do neomezeného skladu i bez odběru a vyplýtval celé ložisko za ~3 roky (dnes sklad max 300 ks, těží se jen při volné kapacitě); (2) vylepšení dolu na vyšší úroveň jen zrychlí těžbu z téhož ložiska, takže se nevyplácelo – nová šachta nyní přidá 30 000 × úroveň dolu uhlí za 400 000 Kč (ložisko 30 000 ks = 17–40 let podle úrovně, drahá šachta je pozdní cíl hry).
+- **Těžba až se zastávkou:** lesní těžba a uhelný důl bez nakládací zastávky nic netěží ani neskladují (ověřeno 5 lety běhu: sklady i ložiska zůstaly nedotčené).
+- Dlouhý běh: 5 herních let bez vozidel na mapě 128 s 8 městy trvá ~40 ms (bez chyb), města vyrostla z 1433 na ~2300 obyvatel.
+- **Návrh k rozhodnutí (neprovedeno):** cestující/pošta mají výrazně lepší výnos než zboží; zvaž buď snížit sazby (paxBase 6 → 4, mailBase 9 → 6), nebo zvýšit sazby zboží. Nejdřív by to chtělo zkušenost z reálné hry.
+
 ### Schválené pořadí dalších kroků (každý jako samostatný pull request)
 1. ~~Menší auto v pravém pruhu, širší silnice, víc detailů na autě~~ (hotovo).
 2. ~~Nákladní a osobní zastávka, průjezdná i velká~~ (hotovo).
