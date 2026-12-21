@@ -23,7 +23,8 @@ export function bfs(sx, sy, isGoal, rail) {
       if (seen[k] || !pass(x, y)) continue;
       const diag = d[0] && d[1];
       if (rail && !diag && (state.rail[y][x] === 2 || state.rail[c[1]][c[0]] === 2)) continue;   // pole jen se šikmou kolejí se s rovnými sousedy nespojuje
-      if (diag) { seen[k] = 1; prev[k] = c[0] + ',' + c[1]; q.push([x, y]); continue; }
+      if (diag) { if (lane(x, y) || lane(c[0], c[1])) continue;   // šikmo se nevjíždí na nádraží, most ani do tunelu
+        seen[k] = 1; prev[k] = c[0] + ',' + c[1]; q.push([x, y]); continue; }
       const dc = depotDoor(c[0], c[1]), dn = depotDoor(x, y);   // do depa a z něj jen vraty
       if ((dc && (dc[0] !== d[0] || dc[1] !== d[1])) || (dn && (dn[0] !== -d[0] || dn[1] !== -d[1]))) continue;
       const ax = d[0] ? 'x' : 'y';   // na most a průjezdnou zastávku se jezdí jen po jejich délce, ne ze strany
