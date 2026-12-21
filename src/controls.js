@@ -3,10 +3,10 @@
 // - Jeden prst bez nástroje: posun mapy. Klepnutí na pole nebo auto.
 // - Jeden prst s nástrojem silnice / most / buldozer: tahem se vytyčí rovná čára (náhled), po puštění prstu se postaví celá.
 // - Krajina: Srovnat = tahem obdélník; Zvednout / Snížit = klepnutí změní roh pole nejblíž prstu.
-import { TW, TH } from './config.js';
+import { TW, TH, HSTEP } from './config.js';
 import { state } from './state.js';
 import { cam, zoomAt, screenToTile, nearestCorner } from './camera.js';
-import { inMap } from './world.js';
+import { inMap, groundAt } from './world.js';
 import { lineTiles, planLine } from './buildings.js';
 import { planLevel } from './terraform.js';
 
@@ -19,12 +19,16 @@ export function initControls(canvas, { onTap, onTruck, onLine, onPreview, redraw
   const tileAt = (cx, cy) => { const r = rect(); return screenToTile(cx - r.left, cy - r.top); };
   // Které auto je pod prstem? (hledá se v okruhu 20 pixelů na obrazovce; auta v depu se na mapě nekreslí)
   function truckAt(cx, cy) {
-    const r = rect(); let best = null, bd = 20;
-    state.trucks.forEach(k => {
-      if (!k.out) return;
-      const px = (k.x - k.y) * TW / 2 * cam.z + cam.x + r.left, py = ((k.x + k.y) * TH / 2 + TH / 2 - 6) * cam.z + cam.y + r.top;
+    const r = rect(); let best = null, bd = Math.max(22, 12 * cam.z);   // okruh roste s přiblížením
+    const test = (k, x, y) => {
+      const lift = groundAt(x + 0.5, y + 0.5) * HSTEP;   // vozidlo na svahu, mostě nebo kopci je nakreslené výš
+      const px = (x - y) * TW / 2 * cam.z + cam.x + r.left, py = ((x + y) * TH / 2 + TH / 2 - 6 - lift) * cam.z + cam.y + r.top;
       const d = Math.hypot(cx - px, cy - py);
       if (d < bd) { bd = d; best = k; }
+    };
+    state.trucks.forEach(k => {
+      if (!k.out) return;
+      test(k, k.x, k.y);
     });
     return best;
   }
