@@ -37,9 +37,14 @@ export function drawCar(env, it, spec) {
     const [wx, wy] = worldAt(a, near ? Wm + 0.02 : -0.02), rt = r / TILE_M, rp = r * VZ, p = P(wx, wy);
     add(near ? 2 : 0, atOf(a) + (near ? 1 : 0), () => {
       ctx.save(); ctx.translate(p[0], p[1] - rp);
-      ctx.transform(alongX ? HW * rt : HW * rt, HH * rt, 0, -rp, 0, 0);
-      ctx.beginPath(); ctx.arc(0, 0, 1, 0, 6.2832); ctx.fillStyle = '#101012'; ctx.fill();
-      if (near) { ctx.beginPath(); ctx.arc(0, 0, 0.62, 0, 6.2832); ctx.fillStyle = '#34343a'; ctx.fill(); ctx.beginPath(); ctx.arc(0, 0, 0.2, 0, 6.2832); ctx.fillStyle = '#a8a8b0'; ctx.fill(); }
+      ctx.transform(alongX ? HW * rt : -HW * rt, HH * rt, 0, -rp, 0, 0);   // kotouč leží v rovině podél vozidla: osa x → po x nebo po y
+      ctx.beginPath(); ctx.arc(0, 0, 1, 0, 6.2832); ctx.fillStyle = '#141416'; ctx.fill();
+      if (near) {
+        ctx.beginPath(); ctx.arc(0, 0, 0.66, 0, 6.2832); ctx.fillStyle = '#6a6a72'; ctx.fill();   // ráfek
+        ctx.beginPath(); ctx.arc(0, 0, 0.5, 0, 6.2832); ctx.fillStyle = '#3c3c42'; ctx.fill();
+        ctx.strokeStyle = '#8a8a92'; ctx.lineWidth = 0.1; ctx.beginPath(); for (let q = 0; q < 3; q++) { const an = q * 1.0472; ctx.moveTo(Math.cos(an) * 0.5, Math.sin(an) * 0.5); ctx.lineTo(-Math.cos(an) * 0.5, -Math.sin(an) * 0.5); } ctx.stroke();   // paprsky
+        ctx.beginPath(); ctx.arc(0, 0, 0.18, 0, 6.2832); ctx.fillStyle = '#b0b0b8'; ctx.fill();   // náboj
+      }
       ctx.restore();
     });
   }
