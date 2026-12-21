@@ -1,0 +1,85 @@
+// Malé obrázky variant zastávek pro výběrový panel (kreslí se do canvasu, bez obrázkových souborů).
+// kind: 'through' = průjezdná na silnici, 'bay' = u cesty (zálivka vedle silnice); pax = osobní (zelená střecha), jinak nákladní (modrá).
+const HW = 26, HH = 13;
+export function stationIcon(kind, pax) {
+  const cv = document.createElement('canvas'); cv.width = 104; cv.height = 76; cv.style.width = '104px'; cv.style.height = '76px';
+  const g = cv.getContext('2d'), ox = 52, oy = 44;
+  const P = (x, y, z = 0) => [ox + (x - y) * HW, oy + (x + y - 1) * HH - z];
+  const poly = (pts, col) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fillStyle = col; g.fill(); };
+  const box = (x, y, w, d, z, h, col, top) => {
+    poly([P(x, y + d, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x, y + d, z + h)], col);
+    poly([P(x + w, y, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x + w, y, z + h)], col + 'cc');
+    poly([P(x, y, z + h), P(x + w, y, z + h), P(x + w, y + d, z + h), P(x, y + d, z + h)], top || col);
+  };
+  poly([P(0, 0), P(1, 0), P(1, 1), P(0, 1)], '#6aa650');                       // tráva
+  const roof = pax ? '#3f9a52' : '#3b6fb5', roofTop = pax ? '#6fcf84' : '#6a9be0';
+  if (kind === 'through') {
+    poly([P(0, 0.3), P(1, 0.3), P(1, 0.7), P(0, 0.7)], '#8d897a');                // silnice přes pole
+    g.setLineDash([4, 4]); g.strokeStyle = '#e6dfae'; g.beginPath(); g.moveTo(...P(0, 0.5)); g.lineTo(...P(1, 0.5)); g.stroke(); g.setLineDash([]);
+    box(0.05, 0.05, 0.9, 0.2, 0, 3, '#cfc8b0');                                    // nástupiště
+    [0.1, 0.8].forEach(x => box(x, 0.08, 0.06, 0.06, 3, 11, '#6b6b6b'));
+    box(0.04, 0.02, 0.92, 0.26, 14, 2, roof, roofTop);                              // střecha
+  } else {
+    poly([P(0, 0.78), P(1, 0.78), P(1, 1), P(0, 1)], '#8d897a');                   // silnice po okraji
+    g.setLineDash([4, 4]); g.strokeStyle = '#e6dfae'; g.beginPath(); g.moveTo(...P(0, 0.89)); g.lineTo(...P(1, 0.89)); g.stroke(); g.setLineDash([]);
+    poly([P(0.15, 0.25), P(0.85, 0.25), P(0.85, 0.78), P(0.15, 0.78)], '#9b9686'); // zálivka
+    box(0.12, 0.05, 0.76, 0.2, 0, 3, '#cfc8b0');
+    [0.15, 0.78].forEach(x => box(x, 0.08, 0.06, 0.06, 3, 11, '#6b6b6b'));
+    box(0.1, 0.02, 0.8, 0.26, 14, 2, roof, roofTop);
+  }
+  g.font = '15px sans-serif'; g.fillText(pax ? '🚌' : '🚚', 4, 18);
+  return cv;
+}
+
+// ---- Ikony nástrojů stavební lišty (styl A1: plochý bokorys / půdorys, bez textu) ----
+// Každá ikona je canvas 64×64 (zobrazuje se menší); toolIcon(klíč nástroje) vrací canvas, nebo null, když ikona chybí.
+const dashed = (g, a, b, c, d, col) => { g.setLineDash([4, 3]); g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); g.setLineDash([]); };
+const wave = (g, x, y, w, col) => { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); for (let i = 0; i <= w; i += 6) g.lineTo(x + i, y + (i / 6 % 2 ? 2 : -2)); g.stroke(); };
+const Rc = (g, x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+const Pl = (g, pts, col) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fillStyle = col; g.fill(); };
+const Ci = (g, x, y, r, col, a0 = 0, a1 = 6.2832) => { g.beginPath(); g.arc(x, y, r, a0, a1); g.fillStyle = col; g.fill(); };
+const railsAt = (g, y) => { for (let i = 0; i < 6; i++) Rc(g, 6 + i * 9, y + 4, 5, 12, '#6b4a2b'); Rc(g, 2, y + 7, 60, 2.5, '#ccd'); Rc(g, 2, y + 12, 60, 2.5, '#ccd'); };
+function bridgeArches(g, rail) {   // kamenný obloukový most: vodní hladina, klenuté oblouky na pilířích, mostovka (u železnice s kolejemi)
+  Rc(g, 0, 46, 64, 18, '#2e78b8'); wave(g, 0, 50, 64, '#8fd0ff');
+  Rc(g, 2, 24, 60, 24, '#b8ad95');                                    // tělo mostu
+  [14, 32, 50].forEach(cx => { g.beginPath(); g.arc(cx, 48, 9, Math.PI, 0); g.lineTo(cx + 9, 48); g.lineTo(cx - 9, 48); g.closePath(); g.fillStyle = '#2e78b8'; g.fill(); g.strokeStyle = '#8a7f68'; g.lineWidth = 2; g.beginPath(); g.arc(cx, 48, 9, Math.PI, 0); g.stroke(); });
+  Rc(g, 0, 20, 64, 6, '#8a7f68');                                     // římsa a zábradlí
+  if (rail) { Rc(g, 2, 14, 60, 2.5, '#ccd'); Rc(g, 2, 18, 60, 2.5, '#ccd'); for (let i = 0; i < 7; i++) Rc(g, 4 + i * 9, 15, 4, 5, '#6b4a2b'); }
+  else dashed(g, 4, 17, 60, 17, '#eee');
+}
+function tunnelHill(g, rail) {   // plná hora s tmavým portálem a silnicí / kolejí
+  Pl(g, [[0, 64], [10, 34], [24, 16], [40, 16], [54, 34], [64, 64]], '#8a6a44'); Pl(g, [[24, 16], [40, 16], [54, 34], [10, 34]], '#9a7a54');
+  g.beginPath(); g.arc(32, 60, 15, Math.PI, 0); g.fillStyle = '#111'; g.fill();
+  Rc(g, 0, 60, 64, 4, rail ? '#6b6558' : '#7d7a6d'); if (rail) { Rc(g, 0, 61, 64, 1.6, '#ccd'); }
+  g.strokeStyle = '#cfc8b0'; g.lineWidth = 3; g.beginPath(); g.moveTo(17, 60); g.lineTo(17, 46); g.moveTo(47, 60); g.lineTo(47, 46); g.stroke();
+}
+function depotIcon(g, rail) {   // hala se sedlovou střechou, velká vrata a v nich vozidlo (kamion / lokomotiva), žlutý pruh
+  Rc(g, 0, 56, 64, 8, rail ? '#6b6558' : '#7d7a6d');
+  Rc(g, 8, 24, 48, 32, rail ? '#9a4b36' : '#8f949b');
+  Pl(g, [[3, 26], [32, 6], [61, 26]], rail ? '#4a3b36' : '#4a4f58'); Rc(g, 3, 25, 58, 3, '#e0b030');
+  Rc(g, 16, 32, 32, 24, '#1c1c1f');
+  if (rail) { Rc(g, 20, 42, 20, 10, '#2b2b30'); Rc(g, 24, 36, 5, 7, '#2b2b30'); Rc(g, 31, 38, 8, 5, '#3a3a40'); Ci(g, 25, 53, 3, '#999'); Ci(g, 35, 53, 3, '#999'); Rc(g, 16, 56, 32, 2, '#ccd'); }
+  else { Rc(g, 20, 41, 16, 11, '#c0392b'); Rc(g, 36, 44, 8, 8, '#d9534f'); Rc(g, 38, 45, 4, 3, '#9cc4de'); Ci(g, 25, 53, 3.4, '#222'); Ci(g, 40, 53, 3.4, '#222'); }
+}
+function arrowUp(g, x, y, up) { g.fillStyle = up ? '#8be08b' : '#ff9a8b'; Pl(g, up ? [[x, y - 11], [x + 11, y + 5], [x - 11, y + 5]] : [[x, y + 11], [x + 11, y - 5], [x - 11, y - 5]], g.fillStyle); }
+const TOOL_ART = {
+  road: g => { Rc(g, 4, 26, 56, 12, '#7d7a6d'); dashed(g, 6, 32, 58, 32, '#eee'); },
+  bridge: g => bridgeArches(g, false), railBridge: g => bridgeArches(g, true),
+  tunnel: g => tunnelHill(g, false), railTunnel: g => tunnelHill(g, true),
+  stGoods: g => { Rc(g, 4, 42, 56, 14, '#7d7a6d'); dashed(g, 6, 49, 58, 49, '#eee'); Rc(g, 8, 10, 48, 8, '#3b6fb5'); Rc(g, 11, 18, 4, 24, '#666'); Rc(g, 49, 18, 4, 24, '#666'); Rc(g, 23, 26, 18, 16, '#b9894d'); },
+  stPax: g => { Rc(g, 4, 42, 56, 14, '#7d7a6d'); dashed(g, 6, 49, 58, 49, '#eee'); Rc(g, 8, 10, 48, 8, '#3f9a52'); Rc(g, 11, 18, 4, 24, '#666'); Rc(g, 49, 18, 4, 24, '#666'); Ci(g, 32, 26, 5, '#eee'); Rc(g, 28, 31, 8, 11, '#eee'); },
+  railStation: g => { Rc(g, 0, 50, 64, 14, '#6b6558'); Rc(g, 0, 52, 64, 2.5, '#ccd'); Rc(g, 0, 58, 64, 2.5, '#ccd'); Rc(g, 4, 40, 56, 8, '#cfc8b0'); Rc(g, 8, 10, 48, 8, '#7a5a9a'); Rc(g, 11, 18, 4, 22, '#666'); Rc(g, 49, 18, 4, 22, '#666'); Ci(g, 32, 26, 5, '#eee'); Rc(g, 28, 31, 8, 9, '#eee'); },
+  depot: g => depotIcon(g, false), railDepot: g => depotIcon(g, true),
+  rail: g => railsAt(g, 22),
+  bulldoze: g => { Rc(g, 14, 26, 30, 16, '#e0b030'); Rc(g, 20, 14, 14, 14, '#e0b030'); Rc(g, 22, 16, 8, 8, '#9cc4de'); Rc(g, 44, 18, 6, 32, '#888'); Rc(g, 10, 44, 38, 8, '#333'); Ci(g, 16, 48, 3, '#888'); Ci(g, 40, 48, 3, '#888'); },
+  raise: g => { Pl(g, [[0, 64], [14, 36], [30, 24], [46, 40], [64, 64]], '#8a6a44'); arrowUp(g, 32, 14, true); },
+  lower: g => { Pl(g, [[0, 64], [0, 30], [22, 30], [32, 46], [42, 30], [64, 30], [64, 64]], '#8a6a44'); arrowUp(g, 32, 14, false); },
+  level: g => { Pl(g, [[0, 64], [0, 40], [20, 28], [30, 36], [44, 22], [64, 44], [64, 64]], '#8a6a44'); Rc(g, 0, 34, 64, 3, '#ffe27a'); dashed(g, 2, 34, 62, 34, '#fff'); },
+  plant: g => { Rc(g, 28, 40, 8, 18, '#6b4a2b'); Ci(g, 32, 28, 17, '#3f8a3a'); Ci(g, 24, 34, 11, '#4f9f45'); Ci(g, 41, 33, 10, '#356f31'); Rc(g, 4, 58, 56, 4, '#5a9a4a'); },
+};
+export function toolIcon(key) {
+  const art = TOOL_ART[key]; if (!art) return null;
+  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64; cv.className = 'tic';
+  const g = cv.getContext('2d'); g.save(); g.beginPath(); g.roundRect(0, 0, 64, 64, 8); g.clip(); Rc(g, 0, 0, 64, 64, '#34443f'); art(g); g.restore();
+  return cv;
+}
