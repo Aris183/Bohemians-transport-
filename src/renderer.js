@@ -467,6 +467,61 @@ function drawCoalMine(ox, oy, m) {
   if (lv >= 2) { silo(ox + 2.5, oy + 1.9, 0.28, 0.6, 12, '#8e939b'); }
   if (lv >= 3) { box(ox + 0.3, oy + 1.65, 0.45, 0.2, 0.6, 5, '#7d7266', '#9a8f80'); silo(ox + 2.45, oy + 2.55, 0.17, 0.6, 14, '#7d7266'); }
 }
+// Lom 3×3: skalní stěna v terasách s vrstvami, jáma, jeřáb (příhradový stožár a rameno s lanem), buňka a hromada drceného kamene (roste se zásobou).
+function drawQuarry(ox, oy, q) {
+  const lv = q ? q.lv || 1 : 1, stone = q ? q.stone : 0, work = q && q.stone < 300 ? 1 : 0;
+  box(ox + 0.1, oy + 0.1, 2.8, 2.8, 0, 0.6, '#8b8574', '#a39d8a');                        // prašný podklad
+  [[0.25, 0.25, 1.6, 1.3, 0.6, 7, '#a8a69c', '#bdbbb0'], [0.4, 0.35, 1.3, 1.0, 7.6, 4, '#b4b2a7', '#cbc9be'], [0.55, 0.45, 0.9, 0.7, 11.6, 3, '#c4c2b7', '#dad8ce']].forEach(([a, b, w, d, z, h, c, t]) => {
+    box(ox + a, oy + b, w, d, z, h, c, t);
+    for (let i = 1; i < Math.round(h / 1.6); i++) { wallL(ox + a, oy + b, w, d, 0.02, 0.98, z + i * 1.6 - 0.15, z + i * 1.6 + 0.15, '#8c8a80'); wallR(ox + a, oy + b, w, d, 0.02, 0.98, z + i * 1.6 - 0.15, z + i * 1.6 + 0.15, '#76746b'); }
+  });
+  patch(ox + 1.0, oy + 1.65, 1.35, 1.0, '#6d695e', 0.6); patch(ox + 1.15, oy + 1.8, 1.05, 0.7, '#545046', 0.6);     // jáma
+  // jeřáb: příhradový stožár, rameno nad jámu, lano s korbou
+  const base = P(ox + 2.45, oy + 1.0), top = [base[0], base[1] - 26], pit = P(ox + 1.7, oy + 2.15), tip = [pit[0], pit[1] - 16];
+  [[-5, 2], [5, 2], [-4, -2], [4, -2]].forEach(([dx, dy], i) => line([base[0] + dx, base[1] + dy], [top[0] + (dx > 0 ? 1 : -1), top[1] + 1], i < 2 ? '#7a5a1c' : '#4d3a10', i < 2 ? 1.6 : 1.2));
+  [0.3, 0.55, 0.8].forEach(t => { const y = base[1] - 26 * t, w = 5 * (1 - t) + 1; line([base[0] - w, y], [base[0] + w, y], '#7a5a1c', 0.9); });
+  line([top[0], top[1] + 1], tip, '#3a3a3e', 1.5); line([top[0] - 2, top[1] + 3], [tip[0], tip[1] - 1], '#5a5a62', 0.8);
+  const sw = Math.sin(now * 1.2) * 1.2 * work, bx = tip[0] + sw, by = tip[1] + 8 + Math.sin(now * 0.9) * 2 * work;
+  line([tip[0], tip[1]], [bx, by], '#2a2a2e', 0.6); poly([[bx - 2.2, by], [bx + 2.2, by], [bx + 1.6, by + 3], [bx - 1.6, by + 3]], '#d6a625');
+  // buňka s taškovou střechou a dveřmi
+  box(ox + 0.3, oy + 1.95, 1.0, 0.75, 0.6, 5, '#cdb98c');
+  roof(ox + 0.24, oy + 1.9, 1.12, 0.85, 5.6, 3, '#7a4b30', '#cdb98c');
+  wallL(ox + 0.3, oy + 1.95, 1.0, 0.75, 0.12, 0.34, 0.6, 4.2, '#5a3b22'); windowL(ox + 0.3, oy + 1.95, 1.0, 0.75, 0.55, 0.85, 2, 4);
+  // pás z jámy k hromadě a hromada kamene
+  const c0 = P(ox + 2.05, oy + 2.2), c1 = P(ox + 2.45, oy + 2.45);
+  poly([[c0[0] - 2, c0[1] - 2], [c0[0] + 2, c0[1] - 2], [c1[0] + 2, c1[1] - 9], [c1[0] - 2, c1[1] - 9]], '#3d3f44');
+  heap(ox + 2.5, oy + 2.55, 0.38 + Math.min(0.25, stone / 130), 2 + Math.min(11, stone / 4), '#9a988f', '#b6b4a9');
+  if (lv >= 2) silo(ox + 2.7, oy + 1.75, 0.22, 0.6, 11, '#9aa0a6');
+  if (lv >= 3) { box(ox + 0.35, oy + 1.2, 0.5, 0.35, 0.6, 6, '#7d7266', '#9a8f80'); silo(ox + 0.55, oy + 0.15, 0.15, 0.6, 13, '#7d7266'); }
+}
+// Cihelna 4×4: cihlová hala se sedlovou střechou, vypalovací pec, vysoký cihlový komín (kouří při práci), sušárna s regály a štosy cihel (rostou se zásobou).
+function drawBrickworks(ox, oy, p) {
+  const lv = p ? p.lv || 1 : 1, stone = p ? p.stone : 0, bricks = p ? p.bricks : 0, fire = p && (p.stone > 0 || p.bricks > 0) ? 1 : 0.25, BR = '#b5502f';
+  box(ox + 0.1, oy + 0.1, 3.8, 3.8, 0, 0.6, '#7a6a55', '#8e7e68');                         // podklad
+  const hx = ox + 0.3, hy = oy + 0.4, hw = 2.2, hd = 1.5;
+  box(hx, hy, hw, hd, 0.6, 9, BR, '#c9663f');
+  for (let i = 1; i < 12; i++) { wallL(hx, hy, hw, hd, 0.01, 0.99, 0.6 + i * 0.7, 0.6 + i * 0.7 + 0.12, '#8d3d22'); wallR(hx, hy, hw, hd, 0.01, 0.99, 0.6 + i * 0.7, 0.6 + i * 0.7 + 0.12, '#6e2f1a'); }   // spáry cihel
+  roof(hx - 0.08, hy - 0.06, hw + 0.16, hd + 0.12, 9.6, 4, '#4a4440', BR);
+  wallL(hx, hy, hw, hd, 0.1, 0.3, 0.6, 7.4, '#2a2420');                                      // vrata pece
+  [0.46, 0.64, 0.82].forEach(u => { windowL(hx, hy, hw, hd, u, u + 0.1, 3.8, 7.2, '#f1c97a'); arch(true, hx, hy, hw, hd, u, u + 0.1, 7.2, '#f1c97a'); });
+  // komín: cihlový válec s okrajem, kouř
+  const cx = ox + 3.1, cy = oy + 0.9;
+  silo(cx, cy, 0.2, 0.6, 30, BR, '#3a2a22'); silo(cx, cy, 0.23, 28.6, 2, '#8d3d22', '#3a2a22');
+  const [sx, sy] = P(cx, cy);
+  for (let i = 0; i < 5; i++) { const ph = (now * 0.4 + i / 5) % 1; circle(sx + ph * 8 + Math.sin(now + i) * 1.5, sy - 35 - ph * 26, 3 + ph * 5, 'rgba(225,225,225,' + (0.55 * (1 - ph) * fire).toFixed(2) + ')'); }
+  // sušárna: otevřený přístřešek s regály cihel
+  box(ox + 0.3, oy + 2.3, 1.7, 1.2, 0.6, 0.4, '#8e7e68', '#a39378');
+  [[0.35, 2.35], [1.95 - 0.1, 2.35], [0.35, 3.35 - 0.1], [1.95 - 0.1, 3.35 - 0.1]].forEach(([a, b]) => box(ox + a, oy + b, 0.1, 0.1, 1, 6, '#5a4430', '#7a5e40'));
+  roof(ox + 0.25, oy + 2.25, 1.8, 1.3, 7, 2.5, '#6a4a34', '#a67a4e');
+  const racks = Math.min(6, Math.round(bricks / 12));
+  for (let i = 0; i < racks; i++) box(ox + 0.5 + (i % 3) * 0.5, oy + 2.55 + Math.floor(i / 3) * 0.45, 0.42, 0.36, 1, 2.4, '#c06a42', '#d98258');
+  // štosy cihel venku a hromada kamene u haly
+  const st = Math.min(5, Math.round(bricks / 20));
+  for (let i = 0; i < st; i++) { const bx = ox + 2.3 + (i % 2) * 0.7, by = oy + 2.4 + Math.floor(i / 2) * 0.45; box(bx, by, 0.6, 0.38, 0.6, 3, '#c0603c', '#dc8458'); wallL(bx, by, 0.6, 0.38, 0.04, 0.96, 1.6, 1.8, '#8d3d22'); }
+  heap(ox + 2.85, oy + 3.2, 0.33 + Math.min(0.2, stone / 150), 1.5 + Math.min(9, stone / 5), '#9a988f', '#b6b4a9');
+  if (lv >= 2) { box(ox + 1.4, oy + 1.95, 0.6, 0.3, 0.6, 5, '#9a4528', '#c9663f'); }
+  if (lv >= 3) { silo(ox + 3.3, oy + 2.0, 0.18, 0.6, 18, BR, '#3a2a22'); }
+}
 // Elektrárna 4×4: strojovna se sedlovou střechou, chladicí věže (užší v pase), pruhovaný komín; kouří, když má co spalovat.
 function drawPower(ox, oy, p) {
   const lv = p ? p.lv || 1 : 1, fire = p && p.coal > 0 ? 1 : 0.3;
@@ -642,6 +697,8 @@ function drawBuilding0(code, ox, oy) {
   else if (code === B.SAWMILL) drawSawmill(ox, oy, state.inds.sawmill.find(s => s.x === ox && s.y === oy));
   else if (code === B.COAL) drawCoalMine(ox, oy, state.inds.coal.find(m => m.x === ox && m.y === oy));
   else if (code === B.POWER) drawPower(ox, oy, state.inds.power.find(p => p.x === ox && p.y === oy));
+  else if (code === B.QUARRY) drawQuarry(ox, oy, state.inds.quarry.find(q => q.x === ox && q.y === oy));
+  else if (code === B.BRICK) drawBrickworks(ox, oy, state.inds.brick.find(p => p.x === ox && p.y === oy));
   else if (code === B.DEPOT) drawDepot(ox, oy);
   else if (code === B.RDEPOT) drawRailDepot(ox, oy);
   else if (code === B.STOP || code === B.RSTOP) drawStop0(ox, oy, true);
@@ -657,7 +714,7 @@ function reach(x, y, s, h = s, R = NEAR, col = '90,170,255') {
 function stationReach(x, y, w, h, pax) {
   reach(x, y, w, h, pax ? NEAR : 3, pax ? '90,170,255' : '255,170,60');
   if (pax) return;
-  [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER]].forEach(([list, code]) => list.forEach(m => { if (rectDist(x, y, w, m.x, m.y, SIZE[code], h) <= nearOf(m)) footprint(m.x, m.y, SIZE[code], '#ffe27a', 2); }));
+  [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER], [state.inds.quarry, B.QUARRY], [state.inds.brick, B.BRICK]].forEach(([list, code]) => list.forEach(m => { if (rectDist(x, y, w, m.x, m.y, SIZE[code], h) <= nearOf(m)) footprint(m.x, m.y, SIZE[code], '#ffe27a', 2); }));
 }
 
 // ---------- domy měst ----------
@@ -1072,7 +1129,7 @@ function treesInFront() {
     }
   };
   state.trucks.forEach(k => { if (k.out) mark(Math.round(k.x), Math.round(k.y)); });
-  [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER], [state.depots, B.DEPOT], [state.stations, B.LOAD]].forEach(([list, code]) =>
+  [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER], [state.inds.quarry, B.QUARRY], [state.inds.brick, B.BRICK], [state.depots, B.DEPOT], [state.stations, B.LOAD]].forEach(([list, code]) =>
     list.forEach(o => { const s = o.size || SIZE[code]; for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) mark(o.x + i, o.y + j); }));
   return set;
 }

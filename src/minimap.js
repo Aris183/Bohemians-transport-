@@ -4,8 +4,8 @@ import { state } from './state.js';
 import { cam } from './camera.js';
 import { B, SIZE, T, TW, TH } from './config.js';
 
-const COL = { grass: '#5f9a4a', forest: '#2f6a35', water: '#2e78b8', road: '#e6dfae', rail: '#222428', bridge: '#9ad0f0', house: '#f4e6cf', lumber: '#ffd24a', sawmill: '#ff8c3a', coal: '#9a9aa6', power: '#e04545', station: '#33d6ff', depot: '#c77dff', truck: '#ffffff' };
-const LEGEND = [['house', 'Město'], ['lumber', 'Lesní těžba'], ['sawmill', 'Pila'], ['coal', 'Uhelný důl'], ['power', 'Elektrárna'], ['station', 'Zastávka'], ['depot', 'Depo'], ['road', 'Silnice'], ['rail', 'Koleje'], ['forest', 'Les'], ['water', 'Voda']];
+const COL = { grass: '#5f9a4a', forest: '#2f6a35', water: '#2e78b8', road: '#e6dfae', rail: '#222428', bridge: '#9ad0f0', house: '#f4e6cf', lumber: '#ffd24a', sawmill: '#ff8c3a', coal: '#9a9aa6', quarry: '#c8c2b4', brick: '#c0592f', power: '#e04545', station: '#33d6ff', depot: '#c77dff', truck: '#ffffff' };
+const LEGEND = [['house', 'Město'], ['lumber', 'Lesní těžba'], ['sawmill', 'Pila'], ['coal', 'Uhelný důl'], ['quarry', 'Lom'], ['brick', 'Cihelna'], ['power', 'Elektrárna'], ['station', 'Zastávka'], ['depot', 'Depo'], ['road', 'Silnice'], ['rail', 'Koleje'], ['forest', 'Les'], ['water', 'Voda']];
 let panel, cv, g, base, bg, visible = false, dragging = false;
 
 function build() {
@@ -22,7 +22,7 @@ function build() {
     if (b === B.HOUSE) col = COL.house; else if (b === B.STOP || b === B.RSTOP || b === B.LOAD || b === B.UNLOAD || b === B.PAX) col = COL.station; else if (b === B.DEPOT || b === B.RDEPOT) col = COL.depot;
     px(x, y, col);
   }
-  [['lumber', B.LUMBER], ['sawmill', B.SAWMILL], ['coal', B.COAL], ['power', B.POWER]].forEach(([k, code]) => (state.inds[k] || []).forEach(m => { for (let j = 0; j < SIZE[code]; j++) for (let i = 0; i < SIZE[code]; i++) px(m.x + i, m.y + j, COL[k]); }));
+  [['lumber', B.LUMBER], ['sawmill', B.SAWMILL], ['coal', B.COAL], ['power', B.POWER], ['quarry', B.QUARRY], ['brick', B.BRICK]].forEach(([k, code]) => (state.inds[k] || []).forEach(m => { for (let j = 0; j < SIZE[code]; j++) for (let i = 0; i < SIZE[code]; i++) px(m.x + i, m.y + j, COL[k]); }));
 }
 // Přepočet obrazovky na souřadnice pole (desetinné) a pole na bod minimapy.
 const toTile = (sx, sy) => { const wx = (sx - cam.x) / cam.z, wy = (sy - cam.y) / cam.z; return [(wy / (TH / 2) + wx / (TW / 2)) / 2, (wy / (TH / 2) - wx / (TW / 2)) / 2]; };

@@ -125,3 +125,29 @@ html.portrait-ok #rotate{display:none !important}
 #mm .mmlg span{display:flex;align-items:center;gap:3px;white-space:nowrap}
 #mm .mmlg i{display:inline-block;width:9px;height:9px;border-radius:2px;border:1px solid rgba(255,255,255,.35)}
 #mmb.on{background:linear-gradient(#d9a53a,#b8892b)}
+
+/* okno depa a okno Nová vozidla (OpenTTD): seznam vozidel, podrobnosti a tlačítko Postavit */
+#nv{position:fixed;left:12px;right:12px;bottom:60px;max-height:50vh;overflow-y:auto;background:var(--hud);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.35;display:none;flex-wrap:wrap;gap:5px;z-index:6;box-shadow:0 2px 10px rgba(0,0,0,.45)}
+#nv small{color:var(--mut)}
+@media (orientation:landscape){#nv{left:calc(16px + min(340px,46vw));right:auto;width:min(330px,40vw);top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;max-height:calc(100vh - 80px)}}
+.dlist{display:flex;flex-direction:column;gap:2px;max-height:150px;overflow-y:auto;background:rgba(0,0,0,.25);border-radius:6px;padding:3px;min-height:34px}
+.drow{display:flex;align-items:center;gap:8px;padding:3px 5px;border-radius:5px;cursor:pointer}
+.drow.sel{background:rgba(232,198,106,.28);outline:1px solid #e8c66a}
+.drow.away{opacity:.65}
+.dstrip{display:flex;gap:1px;flex:none;max-width:60%;overflow:hidden}
+.mv{display:inline-block;min-width:20px;padding:1px 3px;font-size:14px;line-height:1.2;text-align:center;border-radius:3px;border:1px solid rgba(255,255,255,.25)}
+.mv.loco{border-radius:6px 3px 3px 6px;min-width:26px}
+.dname{display:flex;flex-direction:column;flex:1;min-width:0}
+.dempty{padding:6px}
+.dbtn{flex-wrap:wrap}
+.dbtn button{padding:5px 9px;font-size:12px}
+.dsel{flex:1 1 100%}
+.nvlist{max-height:108px;overflow-y:auto;background:rgba(0,0,0,.25);border-radius:6px;padding:3px}
+.nvhead{font-weight:bold;color:#e8c66a;padding:3px 4px 1px;font-size:12px}
+.nvrow{display:flex;align-items:center;gap:6px;padding:3px 5px;border-radius:4px;cursor:pointer}
+.nvrow.sel{background:rgba(232,198,106,.3);outline:1px solid #e8c66a}
+.nvrow.off{opacity:.5}
+.nvic{flex:none;width:22px;text-align:center}
+.nvn{flex:1;min-width:0}
+.nvdet{background:rgba(0,0,0,.2);border-radius:6px;padding:5px 7px}
+#nv button.wide{flex:1 1 100%}
