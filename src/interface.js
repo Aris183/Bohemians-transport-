@@ -1,7 +1,7 @@
 // Horní lišta, tlačítka dole (hlavní nabídka a podnabídka Cesty), panel náhledu stavby, panely nahoře (budova, auto, banka, výběr mostu).
 import { TW, TH, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_CAP, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode } from './config.js';
 import { state } from './state.js';
-import { stationIcon } from './icons.js';
+import { stationIcon, toolIcon } from './icons.js';
 import { settings } from './settings.js';
 import { buyTruck, buyBus, buyPlankTruck, buyCoalTruck, buyMailTruck, isMail, buyTrain, addWagon, removeWagon, maxWagons, currentYear, locoOf, wagonOf, isTrain, isPax, wagCount, trainLoad, trainStatus, capOf, isBus, isPlanks, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
 import { rotateGhost, rotateDepot, moveGhost, confirmGhost, cancelGhost, upgradeIndustry, plantForest, digShaft, buildingInfo, buildBridge, fields, repairHole } from './buildings.js';
@@ -25,7 +25,7 @@ const TOOLS = {   // [ikona, název, malý popisek]
 // Tlačítko lišty: velká ikona, název a malý popisek (ceny jsou v nápovědě po výběru nástroje, ne na tlačítku).
 const barLabel = (icon, name, desc) => '<span class="ti">' + icon + '</span><span class="tn">' + name + '</span>' + (desc ? '<span class="td">' + desc + '</span>' : '');
 const MENUS = {
-  main: [['menu:roads', '🛣️', 'Silnice', ''], ['menu:rails', '🚆', 'Železnice', ''], ['menu:land', '⛰️', 'Krajina', ''], ['fleet', '📊', 'Přehled', '']],
+  main: [['menu:roads', '🛣️', 'Silnice', 'cesty, mosty, zastávky'], ['menu:rails', '🚆', 'Železnice', 'koleje, nádraží, depo'], ['menu:land', '⛰️', 'Krajina', 'terén a bourání'], ['fleet', '📊', 'Přehled', 'vozidla a finance']],
   land: ['raise', 'lower', 'level', 'plant', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   roads: ['road', 'bridge', 'tunnel', 'stGoods', 'stPax', 'depot', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   rails: ['rail', 'railBridge', 'railTunnel', 'railStation', 'railDepot', 'bulldoze', ['menu:main', '◀', 'Zpět']],
@@ -255,7 +255,8 @@ function buildBar() {
   if (menu !== 'main') MENUS[menu].forEach(item => {
     if (Array.isArray(item)) return;
     const [icon, name] = TOOLS[item], ti = TB_ICON[item] || [icon, ''];
-    const b = btn('<span class="ti">' + ti[0] + '</span>' + (ti[1] ? '<span class="bd">' + ti[1] + '</span>' : ''), () => { if (ST_GROUPS[item]) { const open = stGroup === item; selectTool(null); if (!open) { stGroup = item; showStationPanel(); sayHint('Vyber variantu zastávky na panelu.'); } refreshButtons(); } else selectTool(state.mode === item ? null : item); });
+    const ic = toolIcon(item), b = btn(ic ? '' : '<span class="ti">' + ti[0] + '</span>', () => { if (ST_GROUPS[item]) { const open = stGroup === item; selectTool(null); if (!open) { stGroup = item; showStationPanel(); sayHint('Vyber variantu zastávky na panelu.'); } refreshButtons(); } else selectTool(state.mode === item ? null : item); });
+    if (ic) b.appendChild(ic);
     b.title = name; b.setAttribute('aria-label', name); btns[item] = b; tb.appendChild(b);
   });
   tb.style.display = menu === 'main' || state.ghost ? 'none' : 'flex';
