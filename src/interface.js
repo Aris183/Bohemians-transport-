@@ -1,4 +1,5 @@
 // Horní lišta, tlačítka dole (hlavní nabídka a podnabídka Cesty), panel náhledu stavby, panely nahoře (budova, auto, banka, výběr mostu).
+import { initDepotUI, buildDepot, closeNew, refreshNew, depotSigOf } from './depotui.js';
 import { TW, TH, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_CAP, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode } from './config.js';
 import { state } from './state.js';
 import { stationIcon, toolIcon } from './icons.js';
@@ -84,8 +85,9 @@ export function refreshHud() {
   if (state.infoSel) {
     const info = buildingInfo(state.infoSel);
     if (!info) { state.infoSel = null; refreshPanels(); }
-    else if (isDepotBld(state.bld[state.infoSel.y][state.infoSel.x]) && depotAt(state.infoSel) && trucksOf(depotAt(state.infoSel)).map(sigOf).join() !== depotSig) showInfo();
+    else if (isDepotBld(state.bld[state.infoSel.y][state.infoSel.x]) && depotAt(state.infoSel) && depotSigOf(depotAt(state.infoSel)) !== depotSig) showInfo();
     else if (el('bl')) el('bl').innerHTML = info.lines.join('<br>');   // u depa seznam vozidel není (panel se obnoví, když se změní vozidla)
+    const dd = depotAt(state.infoSel); if (dd) refreshNew(dd);   // okno Nová vozidla: tlačítko Postavit se podle peněz zapne nebo vypne
   }
 }
 
@@ -102,10 +104,7 @@ export function openPanel(kind, o) {
 }
 // Otevře panel s informacemi o budově (o = její levý horní roh).
 export function openInfo(o) { openPanel('info', o); say(''); }
-// Okno „Nový vlak“ v železničním depu (jako v OpenTTD): seznam lokomotiv, seznam vagónů a počet; Postavit vlak koupí vše najednou.
-// Seznamy se čtou z tabulek LOCOS a WAGONS, takže nová lokomotiva nebo vagón (třeba s další továrnou) je jen nový řádek v config.js.
-const compose = { loco: 1, wagons: ['wood', 'wood', 'wood'] };
-const kmhOf = speed => Math.round(speed / TRUCK_SPEED * TRUCK_KMH);
+// Okno depa a okno „Nová vozidla“ (seznam vlaků a aut, koupě lokomotiv, vagónů a aut) je v depotui.js.
 // Proužek vagónů: lokomotiva a za ní vagóny; klepnutím na vagón ho odebereš (onTap(index)).
 function consistStrip(ids, onTap) {
   const strip = h('div', '', 'full strip');
@@ -114,6 +113,7 @@ function consistStrip(ids, onTap) {
   if (!ids.length) strip.appendChild(h('small', ' zatím žádný vagón – přidej níže'));
   return strip;
 }
+const kmhOf = speed => Math.round(speed / TRUCK_SPEED * TRUCK_KMH);
 // Tabulka „Nový model“: 1. ledna, kdy se začne prodávat nová lokomotiva (zavře se tlačítkem).
 const KIND_NAME = { steam: 'parní', diesel: 'motorová (nafta)', electric: 'elektrická' };
 export function showNews(locos) {
@@ -124,34 +124,6 @@ export function showNews(locos) {
   nw.appendChild(btn('OK', () => { nw.style.display = 'none'; }, 'ok'));
   nw.style.display = 'block';
 }
-function trainShop(depot) {
-  const year = currentYear(), run = running();
-  if (!LOCOS.some(l => l.id === compose.loco && year >= l.year)) compose.loco = (LOCOS.find(l => year >= l.year) || LOCOS[0]).id;
-  const loco = LOCOS.find(l => l.id === compose.loco);
-  compose.wagons = compose.wagons.slice(0, loco.power);
-  const box = h('div', '', 'full tshop'), redo = () => { refreshHud(); showInfo(); };
-  box.appendChild(h('div', '<b>Nový vlak</b> <small>(vyber lokomotivu, pak přidávej vagóny; klepnutím na vagón ho odebereš)</small>', 'full'));
-  LOCOS.forEach(l => {
-    const b = btn('', () => { compose.loco = l.id; showInfo(); }, l.id === compose.loco ? 'on' : '');
-    b.innerHTML = '🚂 <b>' + l.name + '</b> · ' + (year < l.year ? 'od roku ' + l.year : kmhOf(l.speed) + ' km/h · až ' + l.power + ' vag.');
-    b.disabled = year < l.year; box.appendChild(b);
-  });
-  box.appendChild(consistStrip(compose.wagons, i => { compose.wagons.splice(i, 1); showInfo(); }));
-  const addRow = h('div', '', 'orow');
-  WAGONS.forEach(w => {
-    const b = btn('', () => { if (compose.wagons.length < loco.power) compose.wagons.push(w.id); showInfo(); });
-    b.innerHTML = '➕ ' + w.icon + ' <b>' + w.name.replace(/^Vagón na |^Osobní vagón$|^Poštovní vagón$/, m => m === 'Osobní vagón' ? 'Osobní' : m === 'Poštovní vagón' ? 'Pošta' : '') + '</b>';
-    b.disabled = compose.wagons.length >= loco.power; b.title = w.name + ' · ' + w.cap; addRow.appendChild(b);
-  });
-  box.appendChild(addRow);
-  const n = compose.wagons.length, cost = compose.wagons.reduce((a, id) => a + WAGONS.find(w => w.id === id).cost, 0), total = loco.cost + cost;
-  const cap = compose.wagons.reduce((a, id) => a + WAGONS.find(w => w.id === id).cap, 0);
-  box.appendChild(h('div', '<small>Vagónů ' + n + '/' + loco.power + ' · kapacita ' + cap + ' · provoz ' + Math.round(run.truck * (TRAIN_RUN.base * loco.run + TRAIN_RUN.perWagon * n)) + ' Kč/měs. · cena: lokomotiva ' + loco.cost + ' + vagóny ' + cost + ' = <b>' + total + ' Kč</b></small>', 'full'));
-  const go = btn('Postavit vlak', () => { say(buyTrain(depot, loco.id, compose.wagons)); redo(); }, 'ok');
-  go.classList.add('wide'); go.disabled = state.money < total || !n; box.appendChild(go);
-  return box;
-}
-
 function showInfo() {
   const bp = el('bp'), info = buildingInfo(state.infoSel);
   bp.replaceChildren();
@@ -170,34 +142,7 @@ function showInfo() {
     const costs = [m && (m.lv || 1) < INDUSTRY_LEVELS.length ? 'vylepšení ' + upgradeCost(m) + ' Kč' : '', ib === B.LUMBER ? 'sázení ' + COST.plant + ' Kč/pole' : '', ib === B.COAL ? 'šachta ' + shaftCost() + ' Kč' : ''].filter(Boolean);
     if (costs.length) bp.appendChild(h('div', '<small>Ceny: ' + costs.join(' · ') + '</small>', 'full'));
   }
-  if (depot) {
-    const mine = trucksOf(depot); depotSig = mine.map(sigOf).join();
-    // nabídka vozidel: jeden řádek tlačítek s cenou, podrobnosti jen jednou drobným písmem
-    const r = running();
-    const shop = h('div', '', 'shop');
-    if (depot.rail) bp.appendChild(trainShop(depot));
-    else [['🚚 Dřevo', COST.truck, buyTruck, TRUCK_CAP + ' ks', 'Nákladní auto na dřevo (z lesa do pily)'],
-     ['⚫ Uhlí', COST.truck, buyCoalTruck, TRUCK_CAP + ' ks', 'Nákladní auto na uhlí (z dolu do elektrárny)'],
-     ['🪨 Kámen', COST.truck, buyStoneTruck, TRUCK_CAP + ' ks', 'Nákladní auto na kámen (z lomu do cihelny)'],
-     ['🧱 Cihly', COST.truck, buyBrickTruck, TRUCK_CAP + ' ks', 'Nákladní auto na cihly (z cihelny do města)'],
-     ['🚛 Prkna', COST.truck, buyPlankTruck, TRUCK_CAP + ' ks', 'Nákladní auto na prkna (z pily do města)'],
-     ['✉️ Pošta', COST.truck, buyMailTruck, MAIL_CAP + ' ks', 'Poštovní auto mezi městy (pošta z osobních zastávek)'],
-     ['🚌 Autobus', COST.bus, buyBus, BUS_CAP + ' míst', 'Autobus mezi městy']].forEach(([name, price, buy, cap, tip]) => {
-      const b = btn('', () => { say(buy(depot)); refreshHud(); showInfo(); }, 'ok');
-      b.innerHTML = name + '<br><small>' + cap + '</small>'; b.title = tip; b.disabled = state.money < price; shop.appendChild(b);
-    });
-    if (!depot.rail) bp.appendChild(shop);
-    bp.appendChild(h('div', '<small>Cena ' + (depot.rail ? 'viz sestava' : 'auta ' + COST.truck + ' Kč, autobusu ' + COST.bus + ' Kč') + ' · provoz ' + (depot.rail ? 'podle lokomotivy (v seznamu), každý vagón +' + r.truck * TRAIN_RUN.perWagon + ' Kč' : r.truck + ' Kč/měs.') + (r.perTile ? ' + ' + r.perTile + ' Kč/pole' : '') + ' · životnost ' + years(TRUCK_LIFE) + '</small>', 'full'));
-    if (mine.length) {   // seznam všech vozidel je v tlačítku Vozidla; v depu jen počty a hromadné příkazy
-      const inside = mine.filter(k => !k.out).length, head = h('div', '', 'orow small');
-      head.appendChild(h('span', '<b>Vozidla tohoto depa: ' + mine.length + '</b> <small>(v depu ' + inside + ') · seznam a zisk v 🚚 Vozidla</small>'));
-      bp.appendChild(head);
-      const row = h('div', '', 'orow');
-      if (inside) row.appendChild(btn('🟢 Vyslat vše', () => { mine.filter(k => !k.out).forEach(dispatchTruck); refreshHud(); showInfo(); }));
-      if (mine.some(k => k.out && !k.returning)) row.appendChild(btn('🔴 Vše do depa', () => { mine.filter(k => k.out).forEach(recallTruck); refreshHud(); showInfo(); }));
-      bp.appendChild(row);
-    }
-  }
+  if (depot) { depotSig = depotSigOf(depot); buildDepot(depot, bp, info.title); }   // okno depa jako v OpenTTD (viz depotui.js)
   if (depot) bp.appendChild(btn('↻ Otočit vrata', () => { say(rotateDepot(state.infoSel)); refreshButtons(); showInfo(); }));
   bp.appendChild(btn('Zavřít', () => { state.infoSel = null; state.redraw = true; refreshPanels(); }));
   bp.style.display = 'flex';
@@ -277,7 +222,7 @@ export function refreshPanels() {
     if (shownTruck) showTruck(shownTruck); else el('tp').style.display = 'none';
   }
   const ik = state.infoSel ? state.infoSel.x + ',' + state.infoSel.y : null;
-  if (ik !== shownInfo) { shownInfo = ik; if (ik) showInfo(); else el('bp').style.display = 'none'; }
+  if (ik !== shownInfo) { shownInfo = ik; closeNew(); if (ik) showInfo(); else el('bp').style.display = 'none'; }
   const hk = state.holeSel ? state.holeSel.x + ',' + state.holeSel.y : null;
   if (hk !== shownHole) { shownHole = hk; if (hk) showHole(); else el('hp').style.display = 'none'; }
   if (state.bridgePlan !== shownBridge) { shownBridge = state.bridgePlan; if (shownBridge) showBridge(); else el('brp').style.display = 'none'; }
@@ -451,6 +396,7 @@ function showLoan() {
 }
 
 export function initUI() {
+  initDepotUI({ h, btn, el, say, refresh: () => { refreshHud(); showInfo(); }, openTruck: k => openPanel('truck', k) });
   buildBar();
   // panel náhledu: šipky (po směru os izometrické mapy) + potvrdit/zrušit
   const gp = el('gp');

@@ -66,7 +66,6 @@ export function buyTrain(d, locoId, wagonIds) {
   const loco = LOCOS.find(l => l.id === locoId), ids = [].concat(wagonIds || []);
   if (!loco || ids.some(id => !WAGONS.find(w => w.id === id))) return 'Vyber lokomotivu a vagóny.';
   if (currentYear() < loco.year) return 'Lokomotiva ' + loco.name + ' se prodává až od roku ' + loco.year + '.';
-  if (ids.length < 1) return 'Vlak potřebuje aspoň 1 vagón.';
   if (ids.length > loco.power) return 'Lokomotiva ' + loco.name + ' utáhne nejvýš ' + loco.power + ' vagónů.';
   const wagons = ids.map(id => { const w = WAGONS.find(q => q.id === id); return { cargo: w.cargo, load: 0, price: w.cost }; });
   const price = loco.cost + wagons.reduce((a, w) => a + w.price, 0);
@@ -75,7 +74,7 @@ export function buyTrain(d, locoId, wagonIds) {
   const k = { id: state.nextTruckId++, type: 'train', loco: loco.id, wagons, x: d.x, y: d.y, path: [], task: 'toLoad', load: 0, wait: 0, from: null, to: null, face: 0,
     out: false, returning: false, home: { x: d.x, y: d.y }, built: state.day, price, v: 0, odo: 0, driven: 0, earned: 0, costs: 0, cond: 100, broken: 0, breaks: 0, service: false };
   resolveOrders(k); state.trucks.push(k); state.hudDirty = true;
-  return 'Vlak <b>' + k.id + '</b> (' + loco.name + ', ' + ids.length + ' vagónů) koupen za ' + price + ' Kč. Nastav mu trasu a pošli ho na cestu.';
+  return ids.length ? 'Vlak <b>' + k.id + '</b> (' + loco.name + ', ' + ids.length + ' vagónů) koupen za ' + price + ' Kč. Nastav mu trasu a pošli ho na cestu.' : 'Lokomotiva <b>' + loco.name + '</b> (vlak <b>' + k.id + '</b>) koupena za ' + price + ' Kč a stojí v depu. Přidej vagóny v okně Nová vozidla.';
 }
 // Přidat vagón = koupit a připojit na konec (jen když vlak stojí v depu).
 export function addWagon(k, wagonId) {
