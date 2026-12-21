@@ -5,6 +5,7 @@ export const CHANGELOG = [
   { v: '0.73', d: '22. 12. 2026', name: 'Jednosměrné semafory, bez nástroje Výhybna', items: [
     'Klepnutí na postavený semafor ho změní na jednosměrný (žlutá tabulka a šipka u koleje ukazuje povolený směr); další klepnutí šipku otočí a třetí semafor odstraní.',
     'Vlak v protisměru za jednosměrný semafor nevjede (po delším čekání se vrátí do depa).',
+    'Semafor má hezčí vzhled: betonový základ, sloupek s přírubou, hlavice s kulatými čočkami, stříškami, odleskem a zářením rozsvíceného světla.',
     'Nástroj Výhybna je pryč – výhybnu si postavíš z kolejí sám. Vlaky na jednokolejce se v ní minou dál.' ] },
   { v: '0.72', d: '22. 12. 2026', name: 'Okamžité uhýbání a správné couvání vlaku', items: [
     'Vlak, který se potkal s protijedoucím u semaforů, uhne do výhybny už po zhruba sekundě (dřív čekal přes 40 s).',

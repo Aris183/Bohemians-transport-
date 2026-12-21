@@ -861,12 +861,23 @@ function drawSignal(s) {
   const ax = state.rail[s.y][s.x] && (inM(s.x - 1, s.y) && state.rail[s.y][s.x - 1] || inM(s.x + 1, s.y) && state.rail[s.y][s.x + 1]), red = signalRed(s);
   onGround(s.x, s.y, () => {
     const bx = ax ? s.x + 0.42 : s.x + 0.06, by = ax ? s.y + 0.06 : s.y + 0.42;
-    box(bx, by, 0.07, 0.07, 0, 12, '#4a4f57');
-    box(bx, by, 0.07, 0.07, 12, 11, '#2b2f36', '#3a3f48');   // hlavice se dvěma světly: nahoře červené, dole zelené (svítí jedno)
-    const lamp = (z, on, c, dim) => box(bx - 0.02, by - 0.02, 0.11, 0.11, z, 4, on ? c : dim, on ? c : dim);
-    lamp(18, red, '#ff3b30', '#4a1512'); lamp(13, !red, '#3ddc57', '#143d1b');
+    const cxp = bx + 0.035, cyp = by + 0.035, at = z => { const q = P(cxp, cyp); return [q[0], q[1] - z]; };
+    box(bx - 0.03, by - 0.03, 0.13, 0.13, 0, 2, '#9a9a94', '#b4b4ae');   // betonový základ
+    box(bx + 0.01, by + 0.01, 0.05, 0.05, 2, 11, '#565b63', '#6a7079');      // sloupek
+    box(bx - 0.005, by - 0.005, 0.08, 0.08, 4, 1.2, '#3a3f46');               // příruba
+    box(bx - 0.01, by - 0.01, 0.09, 0.09, 12, 11, '#1c1f24', '#2c3036');      // hlavice (zadní deska)
+    box(bx - 0.015, by - 0.015, 0.1, 0.1, 22.6, 0.8, '#d8d8d2');               // bílý lem nahoře
+    const lens = (z, on, c, dim, glow) => {
+      const [x, y] = at(z);
+      if (on) { const g = ctx.createRadialGradient(x, y, 0, x, y, 6); g.addColorStop(0, glow + '0.55)'); g.addColorStop(1, glow + '0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 6, 0, 6.3); ctx.fill(); }
+      ctx.fillStyle = '#0d0f12'; ctx.beginPath(); ctx.arc(x, y, 2.1, 0, 6.3); ctx.fill();            // objímka
+      ctx.fillStyle = on ? c : dim; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 6.3); ctx.fill();
+      if (on) { ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(x - 0.5, y - 0.5, 0.5, 0, 6.3); ctx.fill(); }   // odlesk
+      ctx.fillStyle = '#0d0f12'; ctx.fillRect(x - 2.4, y - 2.7, 4.8, 0.8);                              // stříška nad čočkou
+    };
+    lens(20, red, '#ff3b30', '#4a1512', 'rgba(255,60,48,'); lens(15, !red, '#3ddc57', '#143d1b', 'rgba(61,220,87,');
     if (s.dir) {   // jednosměrný: žlutá tabulka na sloupku a šipka na zemi vedle koleje (ukazuje povolený směr)
-      box(bx, by, 0.07, 0.07, 7, 3, '#f0c020', '#c89a10');
+      box(bx - 0.005, by - 0.005, 0.08, 0.08, 7.5, 3.5, '#f0c020', '#ffd84a');
       const u = s.dir, cu = ax ? s.x + 0.5 : s.x + 0.5 + 0.0, ov = ax ? s.y + 0.82 : s.x + 0.82;
       const pt = (a, b) => ax ? P(s.x + 0.5 + a * u, s.y + 0.82 + b) : P(s.x + 0.82 + b, s.y + 0.5 + a * u);
       ctx.fillStyle = '#f0c020'; ctx.beginPath(); [[-0.16, -0.03], [0.04, -0.03], [0.04, -0.08], [0.17, 0], [0.04, 0.08], [0.04, 0.03], [-0.16, 0.03]].forEach(([a, b], i) => { const q = pt(a, b); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.fill();
