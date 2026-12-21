@@ -34,7 +34,7 @@ export function initControls(canvas, { onTap, onTruck, onLine, onPreview, redraw
   }
   function cancelLine() { drag = null; if (state.line) { state.line = null; state.redraw = true; } }
   function updateLine() {
-    state.line = state.mode === 'level' ? planLevel(drag.start, drag.end) : planLine(state.mode, state.mode === 'bulldoze' || state.mode === 'plant' ? rectTiles(drag.start, drag.end) : lineTiles(drag.start, drag.end, state.mode === 'rail')); state.redraw = true;
+    state.line = state.mode === 'level' ? planLevel(drag.start, drag.end) : planLine(state.mode, state.mode === 'bulldoze' || state.mode === 'plant' || state.mode === 'railStation' ? rectTiles(drag.start, drag.end) : lineTiles(drag.start, drag.end, state.mode === 'rail')); state.redraw = true;
     onPreview(state.line, state.mode);
   }
 
