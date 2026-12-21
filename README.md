@@ -347,7 +347,7 @@ Postup: **Železnice**. Postav koleje (🚆), po rovné koleji **natáhni nádra
 3. **🟢 Poslat na cestu.** Vlak jezdí jen po kolejích (rychlost podle lokomotivy, do kopce zpomalí podle využití tažné síly), vagóny jedou za lokomotivou po její stopě. Na každém nádraží vlak vyloží, co tam platí, a naloží, co se tam dá. Platí se po vagónech: zboží podle trasy, cestující a pošta podle vzdálenosti a rychlosti.
 4. Provoz: lokomotiva (2× auto × násobek lokomotivy) + 0,5× za každý vagón, za ujetá pole o 15 % víc za vagón. Prodej vlaku a vagónu se řídí stejným odpisem jako u aut.
 
-**Vzhled vlaků:** ve skutečných poměrech (`trainart.js`, `drawCar`): díly se zadávají v metrech, kotel a kulatina jsou válce, kola jsou kotouče. Parní lokomotiva s tendrem (21 m), motorová (16,5 m), elektrická (17 m), osobní, poštovní a nákladní vůz (19 m). Délky a rozměry: `config.js` (`TILE_M`, `LOCO_M`, `WAGON_M`, `wagonsFit`).
+**Vzhled vlaků:** ve skutečných poměrech (`trainart.js`, `drawCar`): díly se zadávají v metrech, kotel a kulatina jsou válce, kola jsou kotouče. Parní lokomotiva s tendrem (21 m), motorová (16,5 m), elektrická (17 m), osobní, poštovní a nákladní vůz (14 m, dříve 19 m). Délky a rozměry: `config.js` (`TILE_M`, `LOCO_M`, `WAGON_M`, `wagonsFit`).
 
 **Vlaky (technicky):** `trucks.js` (`buyTrain(depo, lokomotiva, [vagóny])`, `addWagon`, `removeWagon`, `trainAtStop`, `railLoad`, `railUnload`; vlak má `wagons: [{ cargo, load, … }]`), `config.js` (`STATION_TYPES.railStation`, `COST.railStation`, `LOCOS`, `WAGONS`), `renderer.js` (`trainCar` kreslí každý vagón podle jeho nákladu), `interface.js` (`trainShop`, `consistStrip`). Uložená hra VERSION 26.
 

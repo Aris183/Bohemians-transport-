@@ -2,6 +2,8 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.58', d: '21. 12. 2026', name: 'Kratší vagóny', items: [
+    'Vagóny jsou kratší (14 m místo 19 m), vlak vypadá proporčněji a na nádraží se vejde víc vagónů.' ] },
   { v: '0.57', d: '21. 12. 2026', name: 'Pohled z kabiny: méně blikání, víc detailů', items: [
     'Kamera v kabině jede plynule (dřív se trhala po krocích simulace) a plynuleji se zatáčí.',
     'Koleje a silnice už na dálku neblikají: kolejnice jsou vždy aspoň pixel široké a pražce i čára na silnici mizí postupně.',
