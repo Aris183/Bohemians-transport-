@@ -19,7 +19,7 @@ const DS = []; for (let d = 0.35; d < MAXD; d += 0.05 + 0.014 * d) DS.push(d);  
 let open = false, k = null, root, cvSky, cvWorld, cvFrame, gS, gW, gF, raf = 0, last = 0, t0 = 0;
 let W = 0, H = 0, LW = 0, LH = 0, HZ = 0, HZl = 0, FL = 0, scale = 1, ox = 0, oy = 0;
 let img, buf32, ytop, occ, corners, arms, n = 0;
-let yaw = 0, bob = 0;
+let yaw = 0, bob = 0, px0 = 0, py0 = 0, pInit = false;
 
 export const cabOpen = () => open;
 export let cabCost = 0;   // kolik ms trvalo poslední vykreslení (ladění výkonu)
@@ -63,29 +63,38 @@ function colorAt(ix, iy, u, v, d, fog) {
     const sx = (corners[i + 1] + corners[i + 2] - corners[i] - corners[i + 3]) / 2, sy = (corners[i + 2] + corners[i + 3] - corners[i] - corners[i + 1]) / 2, sh = 1 - 0.07 * (sx + 0.5 * sy);
     if (t === T.WATER) { r = 48; g = 120; b = 186; }
     else if (t === T.FOREST) { r = 46 + hh * 14; g = 98 + hh * 18; b = 50; }
-    else { const k2 = hh * 12; r = (84 + k2) * sh; g = (152 + k2 * 1.2) * sh; b = (66 + k2 * 0.5) * sh; }
+    else {
+      const k2 = hh * 12; r = (84 + k2) * sh; g = (152 + k2 * 1.2) * sh; b = (66 + k2 * 0.5) * sh;
+      if (d < 12) {   // drobná kresba trávy (hrubší skvrnky a kytičky; jemnější by při jízdě blikaly), s dálkou plynule mizí
+        const fh = hash(ix * 8 + (u * 8 | 0), iy * 8 + (v * 8 | 0)), f = 1 - d / 12, dv = (fh - 0.5) * 14 * f;
+        r += dv * 0.6; g += dv; b += dv * 0.4;
+        if (fh > 0.992 && d > 2 && d < 8) { const y2 = fh > 0.996; r = y2 ? 246 : 244; g = y2 ? 214 : 240; b = y2 ? 70 : 236; }
+      }
+    }
     const bl = state.bld[iy][ix];
     if (bl && t !== T.WATER) { r = 138; g = 126; b = 104; }
-    const rm = arms[(iy * n + ix) * 2], dm = arms[(iy * n + ix) * 2 + 1], px = u - 0.5, py = v - 0.5, fade = d < 14 ? 1 : 0;
+    const rm = arms[(iy * n + ix) * 2], dm = arms[(iy * n + ix) * 2 + 1], px = u - 0.5, py = v - 0.5, lod = d < 9 ? 0 : Math.min(1, (d - 9) / 10);
     if (dm) {   // silnice: šedý pás s přerušovanou čarou
       for (let j = 0; j < 8; j++) if (dm & (1 << j)) {
         const dx = DIRS8[j][0], dy = DIRS8[j][1], len = Math.hypot(dx, dy), ex = dx / len, ey = dy / len, tt = px * ex + py * ey, q = Math.abs(-px * ey + py * ex);
-        if (tt >= -0.12 && tt <= len * 0.5 + 0.02 && q < 0.24) { r = 132; g = 130; b = 124; if (fade && q < 0.014 && ((tt * 6 + 100) % 1) < 0.5) { r = 230; g = 226; b = 200; } }
+        if (tt >= -0.12 && tt <= len * 0.5 + 0.02 && q < 0.24) { r = 132 - 6 * lod; g = 130 - 6 * lod; b = 124 - 6 * lod; if (q > 0.205) { r -= 14; g -= 14; b -= 14; }
+          if (q < Math.max(0.014, 0.8 * d / FL) && ((tt * 6 + 100) % 1) < 0.5) { const w = 1 - lod * 0.85; r += (230 - r) * w; g += (226 - g) * w; b += (200 - b) * w; } }
       }
     }
     if (rm) {   // koleje: štěrk, pražce a dvě kolejnice podél každého ramena
-      const rw = Math.max(0.024, d * 0.0017);
-      let ballast = false, sleeper = false, rail = false;
+      const rw = Math.max(0.024, 1.2 * d / FL);   // kolejnice nikdy tenčí než ~1 pixel, jinak by na dálku blikaly
+      let ballast = false, sleeper = false, rail = false, shoulder = false;
       for (let j = 0; j < 8; j++) if (rm & (1 << j)) {
         const dx = DIRS8[j][0], dy = DIRS8[j][1], len = Math.hypot(dx, dy), ex = dx / len, ey = dy / len, tt = px * ex + py * ey, q = Math.abs(-px * ey + py * ex);
         if (tt < -0.1 || tt > len * 0.5 + 0.02) continue;
-        if (q < 0.23) ballast = true;
-        if (fade && q < 0.19 && ((tt * 9 + 100) % 1) < 0.42) sleeper = true;
+        if (q < 0.23) ballast = true; else if (q < 0.31) shoulder = true;
+        if (q < 0.19 && ((tt * 9 + 100) % 1) < 0.42) sleeper = true;
         if (Math.abs(q - 0.098) < rw) rail = true;
       }
-      if (ballast) { r = 122 + hh * 10; g = 116 + hh * 10; b = 106 + hh * 8; }
-      if (sleeper) { r = 76; g = 56; b = 40; }
-      if (rail) { r = 196; g = 200; b = 208; }
+      if (shoulder && !ballast) { r *= 0.86; g *= 0.88; b *= 0.8; }
+      if (ballast) { const dk = 1 - 0.2 * lod; r = (122 + hh * 10) * dk; g = (116 + hh * 10) * dk; b = (106 + hh * 8) * dk; }
+      if (sleeper) { const w = 1 - lod; r += (76 - r) * w; g += (56 - g) * w; b += (40 - b) * w; }
+      if (rail) { const w = 1 - 0.35 * lod; r += (196 - r) * w; g += (200 - g) * w; b += (208 - b) * w; }
     }
   }
   r += (FOG[0] - r) * fog; g += (FOG[1] - g) * fog; b += (FOG[2] - b) * fog;
@@ -123,7 +132,7 @@ export function openCab(train) {
     window.addEventListener('resize', () => { if (open) resize(); });
     window.addEventListener('keydown', e => { if (open && e.key === 'Escape') closeCab(); });
   }
-  k = train; open = true; root.style.display = 'block'; prepare(); resize(); yaw = targetYaw(); t0 = performance.now(); last = 0;
+  k = train; pInit = false; open = true; root.style.display = 'block'; prepare(); resize(); yaw = targetYaw(); t0 = performance.now(); last = 0;
   cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }
 export function closeCab() { open = false; if (root) root.style.display = 'none'; cancelAnimationFrame(raf); state.redraw = true; }
@@ -137,10 +146,12 @@ function frame(now) {
   if (!state.trucks.includes(k)) { closeCab(); return; }
   if (now - last < 33) return;
   const dt = Math.min(0.1, (now - (last || now - 33)) / 1000); last = now; const t1 = performance.now();
-  let da = targetYaw() - yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); yaw += da * Math.min(1, dt * 3.5);
+  let da = targetYaw() - yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); yaw += da * (1 - Math.exp(-dt * 2.5));
   const fx = Math.cos(yaw), fy = Math.sin(yaw), rx = -fy, ry = fx;
-  const cx = k.x + 0.5 + fx * 0.2, cy = k.y + 0.5 + fy * 0.2, spd = k.out ? (k.v || 0) : 0;
-  bob += spd * 14; const eye = hAt(cx, cy) * LEV + EYE + Math.sin(bob) * 0.004 * Math.min(1, spd * 10);
+  if (!pInit || Math.hypot(k.x - px0, k.y - py0) > 3) { px0 = k.x; py0 = k.y; pInit = true; }
+  else { const a = 1 - Math.exp(-dt * 9); px0 += (k.x - px0) * a; py0 += (k.y - py0) * a; }   // simulace posouvá vlak po krocích; kamera jede plynule
+  const cx = px0 + 0.5 + fx * 0.2, cy = py0 + 0.5 + fy * 0.2, spd = k.out ? (k.v || 0) : 0;
+  bob += spd * 420 * dt; const eye = hAt(cx, cy) * LEV + EYE + Math.sin(bob) * 0.004 * Math.min(1, spd * 10);
   drawSky(now / 1000);
   renderTerrain(cx, cy, fx, fy, rx, ry, eye);
   gW.putImageData(img, 0, 0);
@@ -191,13 +202,20 @@ const IND_LOOK = {   // barva stěny, barva střechy, výška v polích (násobe
 const IND_KEYS = [['lumber', B.LUMBER], ['sawmill', B.SAWMILL], ['coal', B.COAL], ['power', B.POWER], ['quarry', B.QUARRY], ['brick', B.BRICK], ['farm', B.FARM], ['mill', B.MILL], ['well', B.WELL], ['tower', B.TOWER], ['iron', B.IRON], ['smelter', B.SMELTER], ['factory', B.FACTORY]];
 function drawObjects(cx, cy, fx, fy, rx, ry, eye) {
   const list = [], R = Math.ceil(MAXD) + 2, x0 = Math.max(0, Math.floor(cx - R)), x1 = Math.min(n - 1, Math.ceil(cx + R)), y0 = Math.max(0, Math.floor(cy - R)), y1 = Math.min(n - 1, Math.ceil(cy + R));
-  const add = (wx, wy, o) => { const dx = wx - cx, dy = wy - cy, d = dx * fx + dy * fy; if (d < (o.kind === 'tree' ? 1.0 : 1.3) || d > MAXD) return; /* předměty těsně u kabiny se nekreslí (byly by obrovské) */ const s = dx * rx + dy * ry; if (Math.abs(s) > d * 0.95 + o.w) return; o.d = d; o.s = s; o.wx = wx; o.wy = wy; list.push(o); };
+  const add = (wx, wy, o) => { const dx = wx - cx, dy = wy - cy, d = dx * fx + dy * fy; if (d < (o.kind === 'tree' ? 1.0 : o.kind === 'pole' || o.kind === 'bush' || o.kind === 'rock' ? 2.5 : 1.3) || d > MAXD) return; /* předměty těsně u kabiny se nekreslí (byly by obrovské) */ const s = dx * rx + dy * ry; if (Math.abs(s) > d * 0.95 + o.w) return; o.d = d; o.s = s; o.wx = wx; o.wy = wy; list.push(o); };
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const hs = state.house[y][x];
     if (hs && state.bld[y][x] === B.HOUSE) add(x + 0.5, y + 0.5, { kind: 'house', type: hs % 8, w: 0.5, h: hash(x, y) });
     else if (state.map[y][x] === T.FOREST && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x]) {
       const hh = hash(x, y), dd = (x + 0.5 - cx) * fx + (y + 0.5 - cy) * fy;
       if (dd < 18) add(x + 0.2 + 0.6 * hash(y, x), y + 0.2 + 0.6 * hh, { kind: 'tree', w: 0.3, h: hh });
+    } else if (state.map[y][x] === T.GRASS && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x]) {
+      const hh = hash(x * 3 + 1, y * 5 + 2), dd = (x + 0.5 - cx) * fx + (y + 0.5 - cy) * fy;
+      if (hh < 0.06 && dd < 16) add(x + 0.15 + 0.7 * hash(y + 9, x), y + 0.15 + 0.7 * hash(x + 4, y), { kind: hh < 0.015 ? 'rock' : 'bush', w: 0.25, h: hh * 16 });
+    }
+    if (state.rail[y][x] && state.rail[y][x] !== 2 && !state.bld[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && (x + y) % 2 === 0) {   // sloupy telegrafu podél trati
+      const rm = arms[(y * n + x) * 2], alongX = (rm & 5) && !(rm & 10);
+      add(alongX ? x + 0.5 : x + 0.86, alongX ? y + 0.86 : y + 0.5, { kind: 'pole', w: 0.1 });
     }
   }
   IND_KEYS.forEach(([key, code]) => (state.inds[key] || []).forEach(m => { const sz = SIZE[code]; add(m.x + sz / 2, m.y + sz / 2, { kind: 'ind', code, sz, w: sz / 2 }); }));
@@ -214,12 +232,36 @@ function drawObjects(cx, cy, fx, fy, rx, ry, eye) {
     if (o.kind === 'tree') {
       const w = 0.5 * p, h = 1.0 * p * (0.8 + 0.4 * o.h), c1 = o.h > 0.5 ? [47, 106, 53] : [57, 122, 64];
       g.fillStyle = mix([74, 51, 32], o.d); g.fillRect(sx - w * 0.07, base - h * 0.3, w * 0.14, h * 0.3);
-      g.fillStyle = mix(c1, o.d); g.beginPath(); g.moveTo(sx - w * 0.5, base - h * 0.22); g.lineTo(sx, base - h); g.lineTo(sx + w * 0.5, base - h * 0.22); g.fill();
-      g.fillStyle = mix([c1[0] + 10, c1[1] + 14, c1[2] + 8], o.d); g.beginPath(); g.moveTo(sx, base - h); g.lineTo(sx + w * 0.5, base - h * 0.22); g.lineTo(sx + w * 0.1, base - h * 0.22); g.fill();
+      if (o.h < 0.3) {   // listnatý strom: kulatá koruna
+        g.fillStyle = mix([c1[0] + 18, c1[1] + 22, c1[2] + 6], o.d); g.beginPath(); g.ellipse(sx, base - h * 0.62, w * 0.5, h * 0.36, 0, 0, 7); g.fill();
+        g.fillStyle = mix([c1[0] - 8, c1[1] - 6, c1[2] - 4], o.d); g.beginPath(); g.ellipse(sx + w * 0.12, base - h * 0.52, w * 0.36, h * 0.24, 0, 0, 7); g.fill();
+      } else {   // smrk: tři patra jehličí, pravá strana tmavší
+        for (let t = 0; t < 3; t++) {
+          const by = base - h * (0.2 + t * 0.22), ty = base - h * (0.52 + t * 0.26), ww = w * (0.5 - t * 0.12);
+          g.fillStyle = mix(c1, o.d); g.beginPath(); g.moveTo(sx - ww, by); g.lineTo(sx, ty); g.lineTo(sx + ww, by); g.fill();
+          g.fillStyle = mix([c1[0] - 14, c1[1] - 18, c1[2] - 12], o.d); g.beginPath(); g.moveTo(sx, ty); g.lineTo(sx + ww, by); g.lineTo(sx + ww * 0.1, by); g.fill();
+        }
+      }
+    } else if (o.kind === 'bush') {
+      const w = 0.45 * p, c1 = o.h > 0.5 ? [62, 128, 58] : [74, 138, 62];
+      g.fillStyle = mix(c1, o.d); g.beginPath(); g.ellipse(sx, base - w * 0.25, w * 0.5, w * 0.3, 0, 0, 7); g.fill();
+      g.fillStyle = mix([c1[0] + 14, c1[1] + 16, c1[2] + 6], o.d); g.beginPath(); g.ellipse(sx - w * 0.12, base - w * 0.33, w * 0.28, w * 0.18, 0, 0, 7); g.fill();
+    } else if (o.kind === 'rock') {
+      const w = 0.4 * p; g.fillStyle = mix([128, 126, 120], o.d); g.beginPath(); g.moveTo(sx - w * 0.5, base); g.lineTo(sx - w * 0.3, base - w * 0.4); g.lineTo(sx + w * 0.1, base - w * 0.5); g.lineTo(sx + w * 0.5, base); g.fill();
+      g.fillStyle = mix([98, 96, 92], o.d); g.beginPath(); g.moveTo(sx + w * 0.1, base - w * 0.5); g.lineTo(sx + w * 0.5, base); g.lineTo(sx + w * 0.05, base); g.fill();
+    } else if (o.kind === 'pole') {
+      const h = 1.1 * p, w = 0.03 * p;
+      g.fillStyle = mix([84, 60, 40], o.d); g.fillRect(sx - w / 2, base - h, Math.max(1, w), h);
+      g.fillRect(sx - 0.17 * p, base - h * 0.93, 0.34 * p, Math.max(1, 0.025 * p));
+      g.fillStyle = mix([200, 210, 214], o.d); [-0.15, 0, 0.15].forEach(q => g.fillRect(sx + q * p - 0.5, base - h * 0.97, 1.5, Math.max(1.5, 0.04 * p)));
     } else if (o.kind === 'house') {
       const big = o.type >= 4 ? 1.5 : 1, w = 0.8 * p, h = 0.5 * big * p, rh = 0.32 * p, walls = [[232, 220, 192], [224, 206, 170], [214, 200, 176]][Math.floor(o.h * 3)];
       g.fillStyle = mix(walls, o.d); g.fillRect(sx - w / 2, base - h, w, h);
       g.fillStyle = mix([181, 80, 47], o.d); g.beginPath(); g.moveTo(sx - w * 0.58, base - h); g.lineTo(sx, base - h - rh); g.lineTo(sx + w * 0.58, base - h); g.fill();
+      g.fillStyle = mix([150, 62, 38], o.d); g.beginPath(); g.moveTo(sx, base - h - rh); g.lineTo(sx + w * 0.58, base - h); g.lineTo(sx + w * 0.05, base - h); g.fill();
+      g.fillStyle = mix([110, 84, 72], o.d); g.fillRect(sx + w * 0.22, base - h - rh * 0.95, w * 0.1, rh * 0.6);   // komín
+      if (o.d < 22 && o.h > 0.35) { for (let c = 0; c < 3; c++) { const ph = ((performance.now() / 2600) + c / 3 + o.h) % 1; g.fillStyle = 'rgba(225,225,225,' + (0.45 * (1 - ph)).toFixed(2) + ')'; g.beginPath(); g.arc(sx + w * 0.27 + ph * w * 0.4, base - h - rh * 0.95 - ph * 0.6 * p, (0.03 + ph * 0.09) * p, 0, 7); g.fill(); } }
+      g.fillStyle = mix([96, 62, 38], o.d); g.fillRect(sx - w * 0.07, base - h * 0.55, w * 0.14, h * 0.55);   // dveře
       g.fillStyle = mix([122, 176, 208], o.d); const wh = h * 0.28, wy = base - h * 0.72;
       for (let r = 0; r < (big > 1 ? 2 : 1); r++) { g.fillRect(sx - w * 0.3, wy - r * h * 0.45, w * 0.2, wh); g.fillRect(sx + w * 0.1, wy - r * h * 0.45, w * 0.2, wh); }
     } else if (o.kind === 'ind') {
@@ -228,11 +270,19 @@ function drawObjects(cx, cy, fx, fy, rx, ry, eye) {
       g.fillStyle = mix(hexRgb(L[0]), o.d); g.fillRect(sx - ww / 2, base - hh, ww, hh);
       if (o.code !== B.TOWER) { g.fillStyle = mix(hexRgb(L[1]), o.d); g.beginPath(); g.moveTo(sx - ww * 0.55, base - hh); g.lineTo(sx - ww * 0.4, base - hh - 0.3 * o.sz * p); g.lineTo(sx + ww * 0.4, base - hh - 0.3 * o.sz * p); g.lineTo(sx + ww * 0.55, base - hh); g.fill(); }
       else { g.fillStyle = mix(hexRgb(L[1]), o.d); g.beginPath(); g.ellipse(sx, base - hh, ww * 0.7, ww * 0.35, 0, 0, 7); g.fill(); }
-      for (let c = 0; c < L[3]; c++) { g.fillStyle = mix([110, 92, 84], o.d); g.fillRect(sx + ww * (0.15 + 0.2 * c) - 0.04 * p, base - hh - 0.9 * o.sz * p * 0.6, 0.09 * p, 0.9 * o.sz * p * 0.6); }
+      if (o.code !== B.TOWER) { g.fillStyle = mix([70, 60, 54], o.d); g.fillRect(sx - ww * 0.12, base - hh * 0.55, ww * 0.24, hh * 0.55); g.fillStyle = mix([122, 176, 208], o.d); for (let q = 0; q < 3; q++) { g.fillRect(sx - ww * 0.42 + q * ww * 0.3 * (q > 0 ? 1.1 : 0), base - hh * 0.8, ww * 0.1, hh * 0.2); } }
+      for (let c = 0; c < L[3]; c++) {
+        const cxp = sx + ww * (0.15 + 0.2 * c) - 0.04 * p, ch = 0.9 * o.sz * p * 0.6, ty = base - hh - ch;
+        g.fillStyle = mix([110, 92, 84], o.d); g.fillRect(cxp, ty, 0.09 * p, ch);
+        g.fillStyle = mix([70, 60, 56], o.d); g.fillRect(cxp - 0.01 * p, ty, 0.11 * p, 0.04 * p);
+        for (let q = 0; q < 3; q++) { const ph = ((performance.now() / 3200) + q / 3 + c * 0.3) % 1; g.fillStyle = 'rgba(210,210,210,' + (0.5 * (1 - ph)).toFixed(2) + ')'; g.beginPath(); g.arc(cxp + 0.045 * p + ph * 0.25 * p, ty - ph * 0.9 * p, (0.05 + ph * 0.14) * p, 0, 7); g.fill(); }
+      }
     } else if (o.kind === 'stop') {
       g.fillStyle = mix([140, 140, 134], o.d); g.fillRect(sx - 0.5 * p, base - 0.08 * p, 1.0 * p, 0.08 * p);
       g.fillStyle = mix([221, 221, 221], o.d); g.fillRect(sx - 0.015 * p, base - 0.9 * p, 0.03 * p, 0.9 * p);
       g.fillStyle = mix([242, 193, 78], o.d); g.fillRect(sx - 0.2 * p, base - 1.1 * p, 0.4 * p, 0.28 * p);
+      g.fillStyle = mix([60, 60, 64], o.d); g.fillRect(sx - 0.17 * p, base - 1.06 * p, 0.34 * p, 0.04 * p); g.fillRect(sx - 0.17 * p, base - 0.96 * p, 0.22 * p, 0.03 * p);
+      g.fillStyle = mix([112, 84, 60], o.d); g.fillRect(sx + 0.15 * p, base - 0.22 * p, 0.3 * p, 0.04 * p); g.fillRect(sx + 0.17 * p, base - 0.18 * p, 0.03 * p, 0.18 * p); g.fillRect(sx + 0.4 * p, base - 0.18 * p, 0.03 * p, 0.18 * p);   // lavička
     }
     g.restore();
   }

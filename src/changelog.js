@@ -2,6 +2,14 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.57', d: '21. 12. 2026', name: 'Pohled z kabiny: méně blikání, víc detailů', items: [
+    'Kamera v kabině jede plynule (dřív se trhala po krocích simulace) a plynuleji se zatáčí.',
+    'Koleje a silnice už na dálku neblikají: kolejnice jsou vždy aspoň pixel široké a pražce i čára na silnici mizí postupně.',
+    'Víc detailů: sloupy telegrafu u trati, keře, kameny, kytičky a skvrnky v trávě, tři druhy stromů.',
+    'Domy mají dveře a komín s kouřem, podniky okna a kouřící komíny, zastávky stříšku a lavičku.' ] },
+  { v: '0.56', d: '21. 12. 2026', name: 'Plynulé 45° oblouky', items: [
+    'Pole, kde se rovná kolej láme do šikmé, se kreslí jako plynulý oblouk a vlak v něm zatáčí plynule, ne ostrým zlomem.',
+    'V pohledu z kabiny se tento oblouk zatím kreslí jako zlom.' ] },
   { v: '0.55', d: '21. 12. 2026', name: 'Zvuky', items: [
     'Hra má zvuky: klepnutí, stavba, cinknutí při výdělku, píšťala a šum vlaku, motor aut.',
     'Zvuk i hlasitost nastavíš v Nastavení; vlak je slyšet podle toho, jak je blízko středu obrazovky.' ] },
