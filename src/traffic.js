@@ -15,16 +15,23 @@ const STUCK_STEPS = 900;     // po tolika krocích čekání (~45 s při ×1) vl
 export const signalAt = (x, y) => state.signals.some(s => s.x === x && s.y === y);
 
 // Polohy lokomotivy a vagónů jako v kreslení (po stopě lokomotivy), jen bez natočení.
+// Stopa vlaku od lokomotivy dozadu (nejbližší bod první). Při couvání (k.rev) jedou vagóny PŘED lokomotivou po trase, kterou teprve pojede (k.path a k.ext).
+export function consistTrail(k) {
+  if (k.rev) return [{ x: k.x, y: k.y }, ...(k.path || []), ...(k.ext || [])];
+  const h = k.hist || [], r = new Array(h.length);
+  for (let i = 0; i < h.length; i++) r[i] = h[h.length - 1 - i];
+  return r;
+}
 export function trainPoints(k) {
-  const pts = [{ x: k.x, y: k.y }], h = k.hist || [];
-  let cur = { x: k.x, y: k.y }, j = h.length - 1;
+  const pts = [{ x: k.x, y: k.y }], h = consistTrail(k);
+  let cur = { x: k.x, y: k.y }, j = 0;
   const nW = effWagons(k).length;
   for (let i = 1; i <= nW; i++) {
     let need = (i === 1 ? locoLen(locoOf(k)) : wagonLen) / 2 + wagonLen / 2 + vehGap;
-    while (j >= 0) {
+    while (j < h.length) {
       const p = h[j], dd = Math.hypot(p.x - cur.x, p.y - cur.y);
       if (dd >= need) { const t = need / dd; cur = { x: cur.x + (p.x - cur.x) * t, y: cur.y + (p.y - cur.y) * t }; need = 0; break; }
-      need -= dd; cur = { x: p.x, y: p.y }; j--;
+      need -= dd; cur = { x: p.x, y: p.y }; j++;
     }
     pts.push(cur);
   }
@@ -78,7 +85,7 @@ export function signalHolds(k) {
   const blocker = occupant(blockMap().get(key), key, k);
   if (!blocker) { k.sigWait = 0; k.enter = blockMap().get(key); return false; }   // vjíždí: úsek je od teď jeho
   k.sigWait = (k.sigWait || 0) + 1;
-  if (k.sigWait > STUCK_STEPS && blocker.sigWait > 0 && tryYield(k, blocker)) return true;   // protijedoucí vlaky: jeden uhne do výhybny (vedlejší koleje)
+  if (k.sigWait > 15 && k.sigWait % 15 === 0 && blocker.sigWait > 0 && tryYield(k, blocker)) return true;   // protijedoucí vlaky: jeden uhne do výhybny (vedlejší koleje)
   if (k.sigWait > 2 * STUCK_STEPS && blocker.sigWait > 0) {   // uváznutí (oba vlaky čekají jeden na druhého, např. protijedoucí na jedné koleji): tenhle vlak couvne do depa
     k.sigWait = 0; k.returning = true; k.service = false; k.path = []; state.hudDirty = true;
     state.pops.push({ x: k.x, y: k.y, t: 0, text: '↩ couvá (uváznutí)', color: '#ffd37a' });
@@ -91,20 +98,27 @@ function tryYield(k, other) {
   const sx = Math.round(k.x), sy = Math.round(k.y), mine = new Set(trainPoints(k).map(tileKey));
   const near = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (route.has((x + dx) + ',' + (y + dy)) || body.has((x + dx) + ',' + (y + dy))) return true; return false; };   // vedlejší kolej: aspoň o pole dál od trasy protijedoucího vlaku
   const p = bfs(sx, sy, (x, y) => !near(x, y) && !mine.has(x + ',' + y) && state.bld[y][x] !== B.RDEPOT, true, body);
-  if (!p || !p.length) return false;
+  if (!p || !p.length || (k.path && k.path[0] && p[0].x === k.path[0].x && p[0].y === k.path[0].y)) return false;   // jen couváním (výhybna je ZA vlakem); dopředu by vlak projel semaforem
   // dojede se dál do vedlejší koleje, aby celý vlak (i vagóny) stál mimo trasu protijedoucího
-  const pts = trainPoints(k), len = Math.ceil(Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].y - pts[pts.length - 1].y)) + 1, seen = new Set(p.map(t => t.x + ',' + t.y));
+  const pts = trainPoints(k), len = Math.ceil(Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].y - pts[pts.length - 1].y)) + 1, seen = new Set(p.map(t => t.x + ',' + t.y)), ext = [];
   for (let i = 0; i < len; i++) {
     const l = p[p.length - 1], nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(d => ({ x: l.x + d[0], y: l.y + d[1] })).find(t => t.x >= 0 && t.y >= 0 && t.x < N && t.y < N && isRailPassable(t.x, t.y) && state.bld[t.y][t.x] !== B.RDEPOT && !seen.has(t.x + ',' + t.y) && !near(t.x, t.y) && !body.has(t.x + ',' + t.y));
-    if (!nb) break; p.push(nb); seen.add(nb.x + ',' + nb.y);
+    if (!nb) break; ext.push(nb); seen.add(nb.x + ',' + nb.y);
   }
-  k.yieldTo = other.id; k.yieldN = 0; k.yieldSeen = false; k.path = p; k.sigWait = 0; k.wait = 0; state.hudDirty = true;
+  k.yieldTo = other.id; k.yieldN = 0; k.yieldSeen = false; k.path = p; k.ext = ext; k.rev = true; k.sigWait = 0; k.wait = 0; state.hudDirty = true;
   state.pops.push({ x: k.x, y: k.y, t: 0, text: '↩ uhýbá do výhybny', color: '#ffd37a' });
   return true;
 }
 // Vlak v odstavné koleji čeká, až protijedoucí vlak projede a vzdálí se; pak pokračuje v trase.
+// Konec couvání: vlak stojí v odstavné koleji; vagóny jsou před ním, takže se otočí směr (lokomotiva pojede zpět k hlavní trati, vagóny za ní).
+function endRev(k) {
+  const here = { x: k.x, y: k.y };
+  k.hist = [...(k.ext || []).slice().reverse(), here];
+  k.rev = false; k.ext = null; k.face = ((k.face || 0) + 2) % 4;
+}
 function updateYields() {
   for (const k of state.trucks) {
+    if (k.rev && (!k.out || !k.path || !k.path.length || k.yieldTo == null)) { if (k.out) endRev(k); else { k.rev = false; k.ext = null; } }
     if (k.yieldTo === undefined || k.yieldTo === null) continue;
     const o = state.trucks.find(t => t.id === k.yieldTo);
     if (!k.out || !o || !o.out || ++k.yieldN > 6000) { k.yieldTo = null; k.wait = 0; continue; }

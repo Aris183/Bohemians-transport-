@@ -7,7 +7,7 @@ import { state } from './state.js';
 import { cam } from './camera.js';
 import { hash } from './generation.js';
 import { effWagons, locoOf, capOf } from './trucks.js';
-import { signalRed } from './traffic.js';
+import { signalRed, consistTrail } from './traffic.js';
 import { canPlace } from './buildings.js';
 import { nearOf } from './config.js';
 import { rectDist, DOORS, depotDoor, doorFaces, bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, foundLevel, maxHeight, inTunnel, stationAtTile, stW, stH, dgLinks } from './world.js';
@@ -814,16 +814,16 @@ const rotOf = (dx, dy, def) => { const a = Math.abs(dx), b = Math.abs(dy); retur
 const faceOf = (dx, dy, def) => Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6 ? def : Math.abs(dx) >= Math.abs(dy) - 1e-3 ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);
 // Polohy lokomotivy a vagónů: střed vagónu je za středem lokomotivy o polovinu délek sousedních vozidel a mezeru, po stopě lokomotivy (k.hist).
 function trainSegs(k) {
-  const segs = [{ seg: true, k, i: 0, x: k.x, y: k.y, face: k.face || 0, rot: k.rot || 0 }], h = k.hist || [], nW = effWagons(k).length;
-  let cur = { x: k.x, y: k.y }, j = h.length - 1, last = k.face || 0, lastRot = k.rot || 0;
+  const segs = [{ seg: true, k, i: 0, x: k.x, y: k.y, face: k.face || 0, rot: k.rot || 0 }], h = consistTrail(k), nW = effWagons(k).length;
+  let cur = { x: k.x, y: k.y }, j = 0, last = k.face || 0, lastRot = k.rot || 0;
   // Lokomotiva se natáčí stejně jako vagóny, podle skutečné stopy (ne podle cíle kroku v simulaci): jinak se na zlomech a v zatáčkách natočí jinak než vagóny.
-  for (let q = h.length - 1; q >= 0; q--) { const dd = Math.hypot(k.x - h[q].x, k.y - h[q].y); if (dd >= 0.3) { segs[0].face = faceOf(k.x - h[q].x, k.y - h[q].y, segs[0].face); segs[0].rot = rotOf(k.x - h[q].x, k.y - h[q].y, segs[0].rot); break; } }
+  for (let q = 0; q < h.length; q++) { const dd = Math.hypot(k.x - h[q].x, k.y - h[q].y); if (dd >= 0.3) { segs[0].face = faceOf(k.x - h[q].x, k.y - h[q].y, segs[0].face); segs[0].rot = rotOf(k.x - h[q].x, k.y - h[q].y, segs[0].rot); break; } }
   for (let i = 1; i <= nW; i++) {
     let need = (i === 1 ? locoLen(locoOf(k)) : wagonLen) / 2 + wagonLen / 2 + vehGap;
-    while (j >= 0) {
+    while (j < h.length) {
       const p = h[j], dd = Math.hypot(p.x - cur.x, p.y - cur.y);
       if (dd >= need) { const t = need / dd; last = faceOf(cur.x - p.x, cur.y - p.y, last); lastRot = rotOf(cur.x - p.x, cur.y - p.y, lastRot); cur = { x: cur.x + (p.x - cur.x) * t, y: cur.y + (p.y - cur.y) * t }; need = 0; break; }
-      need -= dd; last = faceOf(cur.x - p.x, cur.y - p.y, last); lastRot = rotOf(cur.x - p.x, cur.y - p.y, lastRot); cur = { x: p.x, y: p.y }; j--;
+      need -= dd; last = faceOf(cur.x - p.x, cur.y - p.y, last); lastRot = rotOf(cur.x - p.x, cur.y - p.y, lastRot); cur = { x: p.x, y: p.y }; j++;
     }
     segs.push({ seg: true, k, i, x: cur.x, y: cur.y, face: last, rot: lastRot });
   }
