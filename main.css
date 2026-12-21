@@ -67,7 +67,7 @@ html.portrait-ok #rotate{display:none !important}
 
 /* rozložení pro šířku: tlačítka ve sloupci vpravo, hlášky vlevo dole */
 @media (orientation:landscape){
-  #lp,#fp,#tp,#bp,#brp,#hp{left:8px;right:auto;width:min(340px,46vw);top:calc(env(safe-area-inset-top,0px) + 8px);max-height:calc(100vh - 80px);overflow-y:auto}   /* dole zůstane místo pro lištu se zprávou */
+  #lp,#fp,#tp,#bp,#brp,#hp,#stp{left:8px;right:auto;width:min(340px,46vw);top:calc(env(safe-area-inset-top,0px) + 8px);max-height:calc(100vh - 80px);overflow-y:auto}   /* dole zůstane místo pro lištu se zprávou */
   #tp button.wide,#bp button.wide{flex:1 1 100%}
   #ui{left:8px;right:8px;top:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 30px);flex-direction:row;align-items:flex-end;justify-content:space-between;pointer-events:none}
   #ui>*{pointer-events:auto}
@@ -80,8 +80,8 @@ html.portrait-ok #rotate{display:none !important}
   #bar .ti{font-size:22px}
   #bar .tn{font-size:13px}
   #gp{width:150px;margin-left:auto}
-  #lp button,#fp button,#tp button,#bp button,#brp button,#hp button{flex:none;padding:7px 18px}
-  #lp,#fp,#tp,#bp,#brp,#hp{font-size:13px;padding:8px 12px}
+  #lp button,#fp button,#tp button,#bp button,#brp button,#hp button,#stp .sptg button{flex:none;padding:7px 18px}
+  #lp,#fp,#tp,#bp,#brp,#hp,#stp{font-size:13px;padding:8px 12px}
   #gp .arrow{flex:1 1 40%;padding:8px 4px}
   #gp .wide{flex:1 1 100%;padding:9px 4px;font-size:13px}
   #menu button{padding:10px 6px}
@@ -106,3 +106,13 @@ html.portrait-ok #rotate{display:none !important}
 
 /* tabulka u náhledu zastávky */
 .st { margin-top: 4px; border-collapse: collapse; font-size: 12px; } .st td { padding: 1px 8px 1px 0; vertical-align: top; } .st tr:last-child td { border-top: 1px solid rgba(255,255,255,.25); }
+
+/* panel výběru zastávky (obrázky variant) */
+#stp{display:none;position:fixed;flex-wrap:wrap;gap:6px;background:var(--hud);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:8px 10px;color:var(--tx);z-index:6;left:8px;top:48px;width:min(340px,92vw)}
+#stp .full{flex:1 1 100%}
+#stp .sprow{display:flex;gap:6px;flex:1 1 100%}
+#stp .sprow button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px}
+#stp .splbl{display:flex;flex-direction:column;font-size:12px;line-height:1.2}
+#stp .splbl small{font-size:10px;opacity:.75}
+#stp .sptg{display:flex;gap:6px;align-items:center;flex:1 1 100%}
+#stp .sptg span{flex:1}

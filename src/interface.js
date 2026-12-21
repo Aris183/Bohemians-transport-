@@ -1,6 +1,7 @@
 // Horní lišta, tlačítka dole (hlavní nabídka a podnabídka Cesty), panel náhledu stavby, panely nahoře (budova, auto, banka, výběr mostu).
 import { TW, TH, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_CAP, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode } from './config.js';
 import { state } from './state.js';
+import { stationIcon } from './icons.js';
 import { settings } from './settings.js';
 import { buyTruck, buyBus, buyPlankTruck, buyCoalTruck, buyMailTruck, isMail, buyTrain, addWagon, removeWagon, maxWagons, currentYear, locoOf, wagonOf, isTrain, isPax, wagCount, trainLoad, trainStatus, capOf, isBus, isPlanks, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
 import { rotateGhost, rotateDepot, moveGhost, confirmGhost, cancelGhost, upgradeIndustry, plantForest, digShaft, buildingInfo, buildBridge, fields, repairHole } from './buildings.js';
@@ -18,6 +19,7 @@ const IDLE_TEXT = 'Táhni prstem pro posun, dva prsty pro přiblížení.';
 const TOOLS = {   // [ikona, název, malý popisek]
   road: ['🛣️', 'Silnice', 'rovná čára'], rail: ['🚆', 'Koleje', 'rovná čára'], railDepot: ['🏭', 'Žel. depo', 'u koleje'], railStation: ['🚉', 'Nádraží', 'po koleji'], bridge: ['🌉', 'Most', 'přes vodu'], railBridge: ['🌉', 'Žel. most', 'přes vodu'], tunnel: ['⛰️', 'Tunel', 'pod kopcem'], railTunnel: ['⛰️', 'Žel. tunel', 'pod kopcem'], depot: ['🏠', 'Depo', 'u silnice'], bulldoze: ['🚜', 'Buldozer', 'bourání'], plant: ['🌲', 'Vysadit stromy', 'tažením plochy'],
   raise: ['⬆️', 'Zvednout', 'roh pole'], lower: ['⬇️', 'Snížit', 'roh pole'], level: ['▬', 'Srovnat', 'obdélník'],
+  stGoods: ['🚚', 'Nákladní zastávka', ''], stPax: ['🚌', 'Osobní zastávka', ''],
   stop: ['🚚', 'Nákl. průjezdná', 'na silnici'], station: ['🚚', 'Nákl. u cesty', 'vedle silnice'], paxStop: ['🚌', 'Osob. průjezdná', 'na silnici'], paxStation: ['🚌', 'Osob. u cesty', 'vedle silnice'],
 };
 // Tlačítko lišty: velká ikona, název a malý popisek (ceny jsou v nápovědě po výběru nástroje, ne na tlačítku).
@@ -25,7 +27,7 @@ const barLabel = (icon, name, desc) => '<span class="ti">' + icon + '</span><spa
 const MENUS = {
   main: [['menu:roads', '🛣️', 'Silnice', 'cesty, mosty, zastávky'], ['menu:rails', '🚆', 'Železnice', 'koleje, nádraží, depo'], ['menu:land', '⛰️', 'Krajina', 'terén a bourání'], ['fleet', '📊', 'Přehled', 'vozidla a finance']],
   land: ['raise', 'lower', 'level', 'plant', 'bulldoze', ['menu:main', '◀', 'Zpět']],
-  roads: ['road', 'bridge', 'tunnel', 'stop', 'station', 'paxStop', 'paxStation', 'depot', 'bulldoze', ['menu:main', '◀', 'Zpět']],
+  roads: ['road', 'bridge', 'tunnel', 'stGoods', 'stPax', 'depot', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   rails: ['rail', 'railBridge', 'railTunnel', 'railStation', 'railDepot', 'bulldoze', ['menu:main', '◀', 'Zpět']],
 };
 const menuHelp = () => ({
@@ -199,19 +201,45 @@ function showInfo() {
   bp.style.display = 'flex';
 }
 
-export function refreshButtons() { for (const k in btns) btns[k].className = k === state.mode ? 'on' : ''; for (const k in catBtns) catBtns[k].className = k === menu ? 'on' : ''; }
+export function refreshButtons() { for (const k in btns) btns[k].className = k === state.mode || k === stGroup ? 'on' : ''; for (const k in catBtns) catBtns[k].className = k === menu ? 'on' : ''; }
 
 // Zapne nástroj key (null = vypne). Klepnutí na už zapnutý nástroj ho vypne (to řeší volající).
-function selectTool(key) {
-  cancelGhost();   // zruší i náhled stavby a nastaví mode = null
+function selectTool(key, keep) {
+  cancelGhost();
+  stGroup = keep ? stGroup : groupOf(key); showStationPanel();   // zruší i náhled stavby a nastaví mode = null
   state.mode = key; state.sel = null; state.infoSel = null; state.bridgePlan = null; state.redraw = true;
   refreshButtons(); refreshPanels();
+  if (stGroup) showStationPanel();
   sayHint(key ? modeHelp()[key] : menuHelp()[menu]);
 }
 // Postaví dolní lištu podle aktuální nabídky (hlavní nebo Cesty).
 // Ikona nástroje na stavební liště (bez popisků): [ikona, malý znak v rohu pro rozlišení podobných nástrojů].
 const TB_ICON = { stop: ['🚚', '↔'], station: ['🚚', '⌂'], paxStop: ['🚌', '↔'], paxStation: ['🚌', '⌂'], railBridge: ['🌉', '🚆'], railTunnel: ['⛰️', '🚆'], depot: ['🏠', ''], railDepot: ['🏭', ''], level: ['▬', ''] };
 const catBtns = {};
+// Zastávky: v liště jen dvě položky; po klepnutí vyjede panel s obrázky variant (průjezdná na silnici / u cesty vedle silnice).
+const ST_GROUPS = {
+  stGoods: { pax: false, variants: [['stop', 'through', 'Průjezdná', 'na rovné silnici'], ['station', 'bay', 'U cesty', 'vedle silnice, auto zajede a otočí se']], sum: ['dřevo, uhlí a prkna podle podniků a domů v dosahu', 'nakládku a vykládku zboží'] },
+  stPax: { pax: true, variants: [['paxStop', 'through', 'Průjezdná', 'na rovné silnici'], ['paxStation', 'bay', 'U cesty', 'vedle silnice, auto zajede a otočí se']], sum: ['cestující z domů v dosahu (město)', 'nástup, výstup cestujících a poštu'] },
+};
+let stGroup = null;
+const groupOf = mode => Object.keys(ST_GROUPS).find(k => ST_GROUPS[k].variants.some(v => v[0] === mode)) || null;
+function showStationPanel() {
+  const p = el('stp'); p.replaceChildren();
+  if (!stGroup) { p.style.display = 'none'; return; }
+  const G = ST_GROUPS[stGroup];
+  p.appendChild(h('div', '<b>' + TOOLS[stGroup][1] + '</b>', 'full'));
+  const row = h('div', '', 'sprow');
+  G.variants.forEach(([mode, kind, name, desc]) => {
+    const b = h('button', '', state.mode === mode ? 'on' : ''); b.appendChild(stationIcon(kind, G.pax)); b.appendChild(h('span', '<b>' + name + '</b><small>' + desc + '</small>', 'splbl'));
+    b.addEventListener('click', () => { selectTool(state.mode === mode ? null : mode, true); }); row.appendChild(b);
+  });
+  p.appendChild(row);
+  const tg = h('div', '<span>Zvýraznění dosahu</span>', 'sptg');
+  [['Vypnuto', false], ['Zapnuto', true]].forEach(([t, v]) => { const b = btn(t, () => { state.reachOn = v; showStationPanel(); state.redraw = true; }, (state.reachOn !== false) === v ? 'on' : ''); tg.appendChild(b); });
+  p.appendChild(tg);
+  p.appendChild(h('div', '<b>Přijímá:</b> ' + G.sum[0] + '<br><b>Poskytuje:</b> ' + G.sum[1] + '', 'full small'));
+  p.style.display = 'flex';
+}
 // Pravý sloupec má vždy hlavní nabídku; po klepnutí na Silnice / Železnice / Krajina vyjede vlevo od něj řada ikon nástrojů (bez popisků, název je v nápovědě dole).
 function buildBar() {
   const bar = el('bar'), tb = el('tb'); bar.replaceChildren(); tb.replaceChildren();
@@ -227,7 +255,7 @@ function buildBar() {
   if (menu !== 'main') MENUS[menu].forEach(item => {
     if (Array.isArray(item)) return;
     const [icon, name] = TOOLS[item], ti = TB_ICON[item] || [icon, ''];
-    const b = btn('<span class="ti">' + ti[0] + '</span>' + (ti[1] ? '<span class="bd">' + ti[1] + '</span>' : ''), () => selectTool(state.mode === item ? null : item));
+    const b = btn('<span class="ti">' + ti[0] + '</span>' + (ti[1] ? '<span class="bd">' + ti[1] + '</span>' : ''), () => { if (ST_GROUPS[item]) { const open = stGroup === item; selectTool(null); if (!open) { stGroup = item; showStationPanel(); sayHint('Vyber variantu zastávky na panelu.'); } refreshButtons(); } else selectTool(state.mode === item ? null : item); });
     b.title = name; b.setAttribute('aria-label', name); btns[item] = b; tb.appendChild(b);
   });
   tb.style.display = menu === 'main' || state.ghost ? 'none' : 'flex';
