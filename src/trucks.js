@@ -1,7 +1,7 @@
 // Vozidla: nákladní auto (dřevo) a autobus (cestující). Obě žijí v state.trucks, autobus má type = 'bus'.
 // Nákup, trasa (odkud/kam) a chování. Vozidlo má vlastní stav (poloha, náklad, trasa, úkol).
 import { B, SIZE, CARGO, INDUSTRY_TYPES, COST, TRUCK_CAP, TRUCK_SPEED, TRAIN_UPHILL_FULL, WAGON_CAP, LOCOS, WAGONS, wagonsFit, START_YEAR, RATE, FREIGHT_DIST, SELL_FLOOR, nearOf, TRUCK_KMH, TRUCK_LIFE, bridgeType,
-  UPHILL_SPEED, LOAD_WAIT_DAYS, BUS_CAP, MAIL_CAP, BUS_DWELL, PAX_MIN_FACTOR, PAX_ONTIME_SPEED, PAX_ONTIME_DAYS, WEAR_PER_DAY, OLD_FACTOR, BREAKDOWN_CHANCE, BREAKDOWN_DAYS, SERVICE_AT, HOLE_DAMAGE, TOWER_STOCK_MAX } from './config.js';
+  UPHILL_SPEED, LOAD_WAIT_DAYS, BUS_CAP, MAIL_CAP, BUS_DWELL, PAX_MIN_FACTOR, PAX_ONTIME_SPEED, PAX_ONTIME_DAYS, WEAR_PER_DAY, OLD_FACTOR, BREAKDOWN_CHANCE, BREAKDOWN_DAYS, SERVICE_AT, HOLE_DAMAGE, TOWER_STOCK_MAX, SMELTER_STOCK_MAX } from './config.js';
 import { state } from './state.js';
 import { bfs } from './pathfinding.js';
 import { spend } from './buildings.js';
@@ -18,13 +18,15 @@ export const isMail = k => !isTrain(k) && k.cargo === 'mail';   // poštovní au
 export const isPax = k => isBus(k) || (!isTrain(k) && isMail(k));   // jezdí mezi osobními zastávkami (lidé nebo pošta)   // veze cestující (autobus nebo osobní vlak)
 export const isPlanks = k => !isPax(k) && !!CARGO[k.cargo] && CARGO[k.cargo].to === 'town';   // vozidlo, které veze zboží do města (prkna, cihly)
 // Odkud se zboží nakládá (druh podniku, druh budovy, pole se zásobou) a kam se vykládá (podnik, který zboží spotřebuje; n = počet dodaných kusů).
-const SOURCE = { planks: ['sawmill', B.SAWMILL, 'planks'], coal: ['coal', B.COAL, 'coal'], stone: ['quarry', B.QUARRY, 'stone'], bricks: ['brick', B.BRICK, 'bricks'], grain: ['farm', B.FARM, 'grain'], food: ['mill', B.MILL, 'food'], water: ['well', B.WELL, 'water'] };
-const SINK = { wood: ['sawmill', B.SAWMILL, 'wood'], coal: ['power', B.POWER, 'coal'], stone: ['brick', B.BRICK, 'stone'], grain: ['mill', B.MILL, 'grain'], water: ['tower', B.TOWER, 'water'] };
+const SOURCE = { planks: ['sawmill', B.SAWMILL, 'planks'], coal: ['coal', B.COAL, 'coal'], stone: ['quarry', B.QUARRY, 'stone'], bricks: ['brick', B.BRICK, 'bricks'], grain: ['farm', B.FARM, 'grain'], food: ['mill', B.MILL, 'food'], water: ['well', B.WELL, 'water'], ore: ['iron', B.IRON, 'ore'], steel: ['smelter', B.SMELTER, 'steel'], goods: ['factory', B.FACTORY, 'goods'] };
+const SINK = { wood: [['sawmill', B.SAWMILL, 'wood']], coal: [['power', B.POWER, 'coal'], ['smelter', B.SMELTER, 'coal']], stone: [['brick', B.BRICK, 'stone']], grain: [['mill', B.MILL, 'grain']], water: [['tower', B.TOWER, 'water']], ore: [['smelter', B.SMELTER, 'ore']], steel: [['factory', B.FACTORY, 'steel']] };   // kam se náklad vykládá (jeden druh může mít víc odběratelů)
 const RATE_KEY = { planks: 'plank', bricks: 'brick' };   // klíč sazby v RATE, když se liší od jména zboží
 const topSource = (cargo, st) => { const S = SOURCE[cargo]; return state.inds[S[0]].filter(m => isNearOf(m, S[1], st)).sort((a, b) => b[S[2]] - a[S[2]])[0]; };
-const deliver = (cargo, st, n) => { const D = SINK[cargo]; if (!D) return; const m = state.inds[D[0]].find(q => isNearOf(q, D[1], st)); if (m) { m.n += n; m[D[2]] += n; } };
-// Kolik zboží cargo ještě přijme příjemce u zastávky st (vodojem má omezený sklad; ostatní podniky berou vše).
-const sinkRoom = (cargo, st) => { const D = SINK[cargo]; if (!D || cargo !== 'water') return Infinity; const m = state.inds[D[0]].find(q => isNearOf(q, D[1], st)); return m ? Math.max(0, TOWER_STOCK_MAX - m[D[2]]) : 0; };
+const sinkAt = (cargo, st) => { for (const D of SINK[cargo] || []) { const m = state.inds[D[0]].find(q => isNearOf(q, D[1], st)); if (m) return [m, D]; } return null; };   // odběratel nákladu u zastávky st
+const deliver = (cargo, st, n) => { const f = sinkAt(cargo, st); if (f) { f[0].n += n; f[0][f[1][2]] += n; } };
+// Kolik zboží cargo ještě přijme příjemce u zastávky st (vodojem a huť mají omezený sklad; ostatní podniky berou vše).
+const SINK_MAX = { tower: TOWER_STOCK_MAX, smelter: SMELTER_STOCK_MAX };   // vodojem a huť mají omezený sklad vstupu; ostatní podniky berou vše
+const sinkRoom = (cargo, st) => { if (!SINK[cargo]) return Infinity; const f = sinkAt(cargo, st); if (!f) return 0; const cap = SINK_MAX[f[1][0]]; return cap === undefined ? Infinity : Math.max(0, cap - f[0][f[1][2]]); };
 const CARGO_NAME = { pax: 'osobní', mail: 'pošta', ...Object.fromEntries(Object.entries(CARGO).map(([id, c]) => [id, c.name])) };
 const cargoName = k => CARGO_NAME[k.cargo] || k.cargo;
 export const vehName = k => isTrain(k) ? 'Vlak ' + k.id : (isBus(k) ? 'Autobus ' : 'Auto ') + k.id + (!isBus(k) && k.cargo !== 'wood' ? ' (' + cargoName(k) + ')' : '');
@@ -59,6 +61,9 @@ export const buyTruck = d => buyVehicle(d, 'truck');
 export const buyPlankTruck = d => buyVehicle(d, 'truck', 'planks');
 export const buyCoalTruck = d => buyVehicle(d, 'truck', 'coal');
 export const buyStoneTruck = d => buyVehicle(d, 'truck', 'stone');
+export const buyOreTruck = d => buyVehicle(d, 'truck', 'ore');
+export const buySteelTruck = d => buyVehicle(d, 'truck', 'steel');
+export const buyGoodsTruck = d => buyVehicle(d, 'truck', 'goods');
 export const buyBrickTruck = d => buyVehicle(d, 'truck', 'bricks');
 export const buyGrainTruck = d => buyVehicle(d, 'truck', 'grain');
 export const buyFoodTruck = d => buyVehicle(d, 'truck', 'food');
@@ -168,7 +173,7 @@ export function dailyTrucks() {
 // Autobus jezdí mezi osobními zastávkami: dostane první dvě různé (pokud jsou).
 // Auto na prkna: odkud = zastávka u pily, kam = zastávka u domů města.
 // Je zastávka st u podniku daného druhu ('town' = u domů města)?
-const nearType = (st, type) => type === 'town' ? !!townOfStop(st)
+const nearType = (st, type) => Array.isArray(type) ? type.some(t => nearType(st, t)) : type === 'town' ? !!townOfStop(st)
   : state.inds[type].some(m => isNearOf(m, INDUSTRY_TYPES[type].code, st));
 const orderList = (k, field) => { const rail = isTrain(k);
   if (rail) return state.stations.filter(st => st.rail);   // vlak: všechna nádraží (jedno nádraží pro všechno)

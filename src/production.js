@@ -1,5 +1,5 @@
 // Denní výroba: lesní těžby kácejí les, pily dřevo zpracují na prkna, vykácený les znovu roste.
-import { N, T, B, SIZE, levelOf, nearOf, MWH_PER_COAL, COAL_STOCK_MAX, QUARRY_STOCK_MAX, BRICK_STOCK_MAX, FARM_STOCK_MAX, MILL_STOCK_MAX, WELL_STOCK_MAX, TOWER_STOCK_MAX, WATER_PER_POP, REGROW_DAYS, REGROW_STOCK } from './config.js';
+import { N, T, B, SIZE, levelOf, nearOf, MWH_PER_COAL, COAL_STOCK_MAX, QUARRY_STOCK_MAX, BRICK_STOCK_MAX, FARM_STOCK_MAX, MILL_STOCK_MAX, IRON_STOCK_MAX, STEEL_STOCK_MAX, GOODS_STOCK_MAX, WELL_STOCK_MAX, TOWER_STOCK_MAX, WATER_PER_POP, REGROW_DAYS, REGROW_STOCK } from './config.js';
 import { state } from './state.js';
 import { rectDist, stW, stH } from './world.js';
 import { noteTown } from './growth.js';
@@ -65,6 +65,19 @@ export function dailyProduction() {
   state.inds.mill.forEach(p => {   // mlýn semele obilí na jídlo (1 : 1); plný sklad jídla ho zastaví
     const k = Math.min(levelOf(p).out, p.grain, MILL_STOCK_MAX - p.food);
     if (k > 0) { p.grain -= k; p.food += k; state.hudDirty = true; }
+  });
+  state.inds.iron.forEach(m => {   // železný důl těží rudu do skladu (nevyčerpatelný); plný sklad = nic nepřibývá
+    if (!hasLoadStop(m, B.IRON)) return;
+    const k = Math.min(levelOf(m).out, IRON_STOCK_MAX - m.ore);
+    if (k > 0) { m.ore += k; m.mined = (m.mined || 0) + k; state.hudDirty = true; }
+  });
+  state.inds.smelter.forEach(p => {   // huť taví rudu s uhlím na ocel (1 ruda + 1 uhlí = 1 ocel); chybí-li jedno, netaví
+    const k = Math.min(levelOf(p).out, p.ore, p.coal, STEEL_STOCK_MAX - p.steel);
+    if (k > 0) { p.ore -= k; p.coal -= k; p.steel += k; state.hudDirty = true; }
+  });
+  state.inds.factory.forEach(p => {   // továrna vyrábí z oceli výrobky (1 : 1)
+    const k = Math.min(levelOf(p).out, p.steel, GOODS_STOCK_MAX - p.goods);
+    if (k > 0) { p.steel -= k; p.goods += k; state.hudDirty = true; }
   });
   state.inds.well.forEach(m => {   // studna dává vodu do skladu (nevyčerpatelná); plný sklad = nic nepřibývá
     if (!hasLoadStop(m, B.WELL)) return;

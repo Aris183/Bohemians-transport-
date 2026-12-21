@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.53', d: '21. 12. 2026', name: 'Železo, huť a továrna', items: [
+    'Nový řetězec: železný důl (ruda) + uhlí → huť (ocel) → továrna (výrobky) → města.',
+    'Uhlí teď vozíš i do hutě, ne jen do elektrárny; huť potřebuje rudu i uhlí.',
+    'Výrobky zrychlují růst měst (nová potřeba „Výrobky“); auta a vagóny na rudu, ocel a výrobky koupíš v depu.' ] },
   { v: '0.51', d: '21. 12. 2026', name: 'Verze a datum v seznamu změn', items: [
     'Seznam změn ukazuje číslo verze (a u novějších záznamů datum); verze je vidět i v hlavním menu.' ] },
   { v: '0.50', name: 'Voda a seznam změn', items: [

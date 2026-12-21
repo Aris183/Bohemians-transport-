@@ -4,7 +4,7 @@
 import { LOCOS, WAGONS, CARGO, COST, TRUCK_CAP, BUS_CAP, MAIL_CAP, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, TRAIN_RUN } from './config.js';
 import { state } from './state.js';
 import { running } from './economy.js';
-import { buyTruck, buyPlankTruck, buyCoalTruck, buyStoneTruck, buyBrickTruck, buyGrainTruck, buyFoodTruck, buyWaterTruck, buyMailTruck, buyBus, buyTrain, addWagon, removeWagon, sellTruck, dispatchTruck, recallTruck,
+import { buyTruck, buyPlankTruck, buyCoalTruck, buyStoneTruck, buyBrickTruck, buyGrainTruck, buyFoodTruck, buyOreTruck, buySteelTruck, buyGoodsTruck, buyWaterTruck, buyMailTruck, buyBus, buyTrain, addWagon, removeWagon, sellTruck, dispatchTruck, recallTruck,
   trucksOf, vehName, isTrain, isBus, isMail, locoOf, wagCount, maxWagons, capOf, truckStatus, currentYear, sellPrice } from './trucks.js';
 
 let api = null;                       // { h, btn, el, say, refresh, openTruck } (z interface.js)
@@ -37,6 +37,9 @@ const ROAD = [
   { id: 'grain',  icon: '🌾', name: 'Nákladní auto – obilí',  buy: buyGrainTruck, price: () => COST.truck, cap: TRUCK_CAP + ' ks', route: 'z farmy do mlýna' },
   { id: 'water',  icon: '💧', name: 'Nákladní auto – voda',   buy: buyWaterTruck, price: () => COST.truck, cap: TRUCK_CAP + ' ks', route: 'ze studny do vodojemu' },
   { id: 'food',   icon: '🍞', name: 'Nákladní auto – jídlo',  buy: buyFoodTruck, price: () => COST.truck, cap: TRUCK_CAP + ' ks', route: 'z mlýna do města' },
+  { id: 'ore',    icon: '🟤', name: 'Nákladní auto – ruda',   buy: buyOreTruck, price: () => COST.truck, cap: TRUCK_CAP + ' ks', route: 'ze železného dolu do hutě' },
+  { id: 'steel',  icon: '🔩', name: 'Nákladní auto – ocel',   buy: buySteelTruck, price: () => COST.truck, cap: TRUCK_CAP + ' ks', route: 'z hutě do továrny' },
+  { id: 'goods',  icon: '📦', name: 'Nákladní auto – výrobky', buy: buyGoodsTruck, price: () => COST.truck, cap: TRUCK_CAP + ' ks', route: 'z továrny do města' },
   { id: 'planks', icon: '📦', name: 'Nákladní auto – prkna',  buy: buyPlankTruck, price: () => COST.truck, cap: TRUCK_CAP + ' ks', route: 'z pily do města' },
   { id: 'mail',   icon: '✉️', name: 'Poštovní auto',          buy: buyMailTruck,  price: () => COST.truck, cap: MAIL_CAP + ' ks pošty', route: 'mezi městy (pošta z osobních zastávek)' },
   { id: 'bus',    icon: '🚌', name: 'Autobus',                buy: buyBus,        price: () => COST.bus,   cap: BUS_CAP + ' míst', route: 'mezi městy (cestující)' },
