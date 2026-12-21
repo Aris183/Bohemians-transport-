@@ -81,6 +81,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Dva druhy vozidel** (nákladní auto na dřevo a autobus). Údaje o nich jsou zatím v samostatných konstantách v `config.js`, ne v jednom seznamu vozidel.
 
 ### Známé chyby a nedostatky
+- Klepnutí na jedoucí vozidlo se dřív netrefovalo na kopci (nepočítalo s výškou terénu); opraveno, zatím ověřeno jen načtením stránky, ne klikáním na jedoucí auto. Vagóny vlaku se kliknutím netrefují, jen lokomotiva.
 - Základní výroba je 2 ks/den; víc než 3 vagóny se na úrovni 1 nevyplatí, vyšší úrovně továren to mění (viz Vylepšování továren).
 - Vlak: zatáčky kolejí jsou přímá ramena, vlak se na místě otáčí (nemá výhybky ani smyčky), vagóny se při obratu překrývají s lokomotivou; vlaky se nesrážejí; koleje zatím nepřejdou přes vodu (chybí železniční mosty) ani kopec (tunely).
 Seřazeno od nejdůležitějších.
@@ -157,9 +158,9 @@ Skripty: Playwright na rovné mapě, vozidlo jede 360 dní mezi dvěma zastávka
 
 11. ~~Ceny a inflace~~ (hotovo): nové vyšší ceny, start 25 000 Kč, roční inflace, volba v Nastavení, ceny vozidel v uložené hře (VERSION 15).
 12. **Vlak (schváleno, 4 kroky; kroky 1–4 hotovy):** (1) ~~koleje~~ (hotovo: nástroj Koleje, přejezdy se silnicí, bourání, údržba, uložení VERSION 16), (2) ~~železniční depo, nádraží, lokomotiva a vagóny~~ (hotovo) (Přidat vagón = koupit a připojit, Odebrat = prodat poslední za polovinu), (3) ~~nákladní i osobní vlak, bez srážek v první verzi, s přejezdy~~ (hotovo), (4) ~~vyvážení cen~~ (hotovo, viz README Ekonomika). Lokomotiva a vagóny zvlášť. Ceny po vyvážení: lokomotiva 6 500, vagón 1 600 / 1 900 (pro rok 1930).
-13. ~~Tunely~~ (hotovo): silniční i železniční, cena 300/450 Kč za pole, bez limitu délky, portály, uložení VERSION 19. Zbývá: tunel pod vodou, povrchová silnice nad tunelem, rozpoznání spojených tunelů (dva tunely těsně za sebou se boří jako jeden).
+13. ~~Tunely~~ (hotovo): silniční i železniční, cena 300/450 Kč za pole, bez limitu délky, portály, uložení VERSION 19. Portály přepracované (zeď podle svahu, zadní vjezd). Zbývá: tunel pod vodou, povrchová silnice nad tunelem, rozpoznání spojených tunelů (dva tunely těsně za sebou se boří jako jeden).
 14d. ~~Mosty přes souš a příkaz „plný náklad“~~ (hotovo): most přes údolí (`state.fnd` u mostových polí = výška mostovky), `waitFrom`/`waitTo` u vozidel.
-14c. ~~Základy na svahu~~ (hotovo): silnice, koleje, zastávky, nádraží a depa jdou postavit napříč rovným svahem (vodorovně po svahu) a na rovném svahu; šikmý svah a rohy zůstávají zakázané; pole se srovná plošinou (`state.fnd`, `tileCorners` ji zohledňuje), opěrná zeď, příplatek 30 Kč za roh, uložení VERSION 25. Neřeší mosty a tunely (ty mají vlastní pravidla), ani stavbu měst.
+14c. ~~Základy na svahu~~ (hotovo): silnice, koleje, zastávky, nádraží a depa jdou postavit napříč rovným svahem (vodorovně po svahu) a na rovném svahu; šikmý svah a rohy jsou povolené do rozdílu rohů 2 výšky; pole se srovná plošinou (`state.fnd`, `tileCorners` ji zohledňuje), opěrná zeď, příplatek 30 Kč za roh, uložení VERSION 25. Neřeší mosty a tunely (ty mají vlastní pravidla), ani stavbu měst.
 14a. ~~Uhelný důl + elektrárna~~ (hotovo): obecný seznam podniků `state.inds`, vyčerpatelné ložisko + hloubení nové šachty, uhlí autem i vlakem, elektrárna počítá MWh (bez rozvodu), VERSION 23; ceny z tlačítek odstraněny.
 14b. ~~Pošta~~ (hotovo): pošta z domů u osobních zastávek (podle obyvatel a cílového města), poštovní auto a vagón, platba podle vzdálenosti a rychlosti, potřeba růstu měst „Pošta“, VERSION 24. Zatím bez poštovních budov.
 14. (původní nápad, vyřešeno výše) **pošta** (měla by být po uhlí; dosud neimplementováno), původní nápad: **pošta** jako další náklad měst (nejdřív návrh po vlaku).

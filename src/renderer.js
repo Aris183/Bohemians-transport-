@@ -430,16 +430,35 @@ function trainSegs(k) {
   }
   return segs;
 }
-// Vjezd tunelu: kamenný portál s tmavým otvorem, kreslí se jen na straně otočené k divákovi (+x nebo +y); odvrácený vjezd zakrývá kopec.
+// Vjezd tunelu: kamenná čelní zeď přes celé pole, přilepená k hraně pole u kopce; její výška se řídí svahem.
+// Přední portál (vnitřek na straně -x/-y) má vidět tmavý otvor; zadní (vnitřek na +x/+y) je k divákovi zády,
+// takže je to jen kamenná zeď, do které silnice zajíždí (zakrývá ji svah, ale silnice nekončí „v trávě").
 function drawPortal(x, y) {
   if (inTunnel(x, y)) return;
   const v = state.tunnel[y][x], dx = v % 2 ? 1 : 0, dy = v % 2 ? 0 : 1;
   const inside = (a, b) => inM(a, b) && state.tunnel[b][a] === v && inTunnel(a, b);
-  const toFront = inside(x - dx, y - dy);   // vnitřek je na straně -x/-y, takže otvor je otočený k divákovi
-  if (!toFront) return;
+  const front = inside(x - dx, y - dy), back = !front && inside(x + dx, y + dy);
+  if (!front && !back) return;
+  const c = tileCorners(x, y), base = Math.min(...c);
+  // výška terénu (v hladinách) na hraně u kopce a v místě líce zdi
+  const hEdge = dx ? (front ? c[0] : c[1]) : (front ? c[0] : c[3]);
+  const zEdge = (hEdge - base) * HSTEP, T = 0.2;
   onGround(x, y, () => {
-    if (dx) { box(x + 0.15, y + 0.02, 0.32, 0.96, 0, 11, '#8b8578'); wallR(x + 0.15, y + 0.02, 0.32, 0.96, 0.2, 0.8, 0, 8, '#17120f'); }
-    else { box(x + 0.02, y + 0.15, 0.96, 0.32, 0, 11, '#8b8578'); wallL(x + 0.02, y + 0.15, 0.96, 0.32, 0.2, 0.8, 0, 8, '#17120f'); }
+    const faceX = dx ? (front ? x + T : x + 1 - T) : x + 0.5, faceY = dy ? (front ? y + T : y + 1 - T) : y + 0.5;
+    const zf = (groundAt(faceX, faceY) - base) * HSTEP;
+    const hWall = Math.max(zf + 7, zEdge + 2), hArch = Math.max(zf + 11, zEdge + 5);
+    const stone = '#8b8578', top = '#a39d8e';
+    if (dx) {
+      const px = front ? x : x + 1 - T;
+      box(px, y + 0.02, T, 0.96, 0, hWall, stone, top);                  // zeď přes celé pole
+      box(px, y + 0.15, T, 0.7, 0, hArch, stone, top);                   // vyšší část kolem otvoru
+      if (front) wallR(px, y + 0.15, T, 0.7, 0.2, 0.8, zf, zf + 8, "#17120f");
+    } else {
+      const py = front ? y : y + 1 - T;
+      box(x + 0.02, py, 0.96, T, 0, hWall, stone, top);
+      box(x + 0.15, py, 0.7, T, 0, hArch, stone, top);
+      if (front) wallL(x + 0.15, py, 0.7, T, 0.2, 0.8, zf, zf + 8, "#17120f");
+    }
   });
 }
 function drawDepot(ox, oy) {
