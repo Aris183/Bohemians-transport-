@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.62', d: '21. 12. 2026', name: 'Kolony aut', items: [
+    'Auta a autobusy už nejezdí jedno přes druhé: za vozidlem před sebou počkají a jedou v koloně.',
+    'Ve stavu vozidla uvidíš „🚦 stojí v koloně za vozidlem“.',
+    'Vlaky se zatím ještě nezdržují (to přijde další krok: semafory na trati).' ] },
   { v: '0.61', d: '21. 12. 2026', name: 'Pohled z kabiny i u aut', items: [
     'Tlačítko „👁 Z kabiny“ mají teď i nákladní auta, autobusy a poštovní auta (jedoucí).',
     'Auto jede v pravém pruhu: vidíš kapotu v barvě vozidla, stěrače, zrcátka, volant (natáčí se v zatáčkách), rychloměr a palivo.',

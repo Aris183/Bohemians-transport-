@@ -195,6 +195,7 @@ export function cycleOrder(k, field, dir) {
 export function truckStatus(k) {
   if (!k.out) return '🔴 stojí v depu';
   if (k.broken > 0) return '🔧 <b class="neg">porucha</b>, stojí ještě ' + Math.ceil(k.broken / 20) + ' d.';
+  if ((k.queue || 0) > 0 && !k.v) return '🚦 stojí v koloně za vozidlem';
   if (k.service) return k.noRoute ? '<b>nenašlo cestu do servisu</b> – napoj depo ' + (isTrain(k) ? 'kolejí' : 'silnicí') : '🔧 jede do servisu';
   if (k.returning) return k.noRoute ? '<b>nenašlo cestu do depa</b> – napoj depo ' + (isTrain(k) ? 'kolejí' : 'silnicí') : '🔴 vrací se do depa';
   if (!state.stations.length) return 'čeká na zastávky';
@@ -378,6 +379,19 @@ export function trail(k) {
   const h = k.hist, l = h[h.length - 1];
   if (!l || Math.hypot(l.x - k.x, l.y - k.y) > 0.05) { h.push({ x: k.x, y: k.y }); if (h.length > 420) h.shift(); }
 }
+// Kolona: auto čeká, když je těsně před ním (těsně za jeho nárazníkem, ve stejném pruhu a stejným směrem) jiné auto nebo autobus.
+const lenOf = k => (k.type === 'bus' ? 10 : 7.2) / 12;   // délka auta v polích (jako ve vykreslení)
+const QUEUE_MAX = 400, FACE_V = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+function blockedAhead(k) {
+  const [fx, fy] = FACE_V[k.face || 0];
+  for (const v of state.trucks) {
+    if (v === k || !v.out || isTrain(v) || v.face !== k.face) continue;
+    const rx = v.x - k.x, ry = v.y - k.y; if (Math.abs(rx) > 1 || Math.abs(ry) > 1) continue;
+    const along = rx * fx + ry * fy, across = Math.abs(-rx * fy + ry * fx);
+    if ((along > 0.05 || (along > -0.05 && v.id < k.id)) && along <= (lenOf(k) + lenOf(v)) / 2 + 0.12 && across < 0.3) return true;   // i při stejné poloze (výjezd z depa) vpředu jede vozidlo s nižším číslem
+  }
+  return false;
+}
 // Jeden krok auta (volá se opakovaně z herní smyčky).
 export function stepTruck(k) {
   if (!k.out) return;   // auto stojí v depu
@@ -388,6 +402,11 @@ export function stepTruck(k) {
     const g = k.path[0], dx = g.x - k.x, dy = g.y - k.y, d = Math.hypot(dx, dy);
     k.rot = Math.abs(dx) > 1e-3 && Math.abs(dy) > 1e-3 && Math.abs(Math.abs(dx) - Math.abs(dy)) < 1e-3 ? (dx * dy > 0 ? 45 : -45) : 0;   // šikmý krok (45°)
     k.face = Math.abs(dx) >= Math.abs(dy) - 1e-3 ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);   // směr jízdy pro kreslení
+    if (!isTrain(k)) {   // auta jedou v koloně: za vozidlem, které je těsně před nimi ve stejném pruhu, počkají (kolona; po QUEUE_MAX krocích projedou, aby nikdy neuvázla)
+      const blk = blockedAhead(k);
+      if (blk && (k.queue || 0) < QUEUE_MAX) { k.queue = (k.queue || 0) + 1; k.v = 0; return; }
+      if (!blk) k.queue = 0;
+    }
     const br = state.bridge[Math.round(k.y)][Math.round(k.x)], up = !state.tunnel[Math.round(k.y)][Math.round(k.x)] && !br && groundAt(g.x + 0.5, g.y + 0.5) > groundAt(k.x + 0.5, k.y + 0.5) + 0.01;   // v tunelu se do kopce nezpomaluje
     const upF = isTrain(k) ? Math.max(0.25, UPHILL_SPEED - TRAIN_UPHILL_FULL * wagCount(k) / locoOf(k).power) : UPHILL_SPEED;   // vlak do kopce zpomalí tím víc, čím víc vagónů táhne
     const sp = (isTrain(k) ? locoOf(k).speed : TRUCK_SPEED) * (br ? bridgeType(br).speed : 1) * (up ? upF : 1);   // na dřevěném mostě a do kopce pomaleji

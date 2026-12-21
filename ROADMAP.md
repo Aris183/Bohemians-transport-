@@ -225,7 +225,7 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *Dnes:* vlaky se nesrážejí (projedou sebou, viz poznámka u vlaků výše); auta jezdí v pravém pruhu a nemají nic, co by je zdržovalo za sebou.
 - *Návrh (varianta A, doporučeno):* **blokové zabezpečení bez nehod.** Trať se dělí na úseky (mezi odbočkami/nádražími); vlak smí do úseku jen když je volný, jinak čeká (semafor). Auta zpomalí a čekají za vozidlem před sebou. Žádné havárie, ale vzniká zácpa a hráč musí stavět dvoukolejky a předjížděcí koleje. *Varianta B:* skutečné srážky (nehoda, vrak, pokuta, zbourá se vozidlo): zábavnější, ale pro začátečníka frustrující; šla by zapnout volbou „nehody“. *Varianta C:* zatím nic.
 - *Kde to zasáhne:* `trucks.js` (`stepTruck`, hledání cesty), nový modul `traffic.js` (obsazení úseků), kreslení semaforů v `renderer.js`, panel vozidla („čeká na volnou trať“), `saves.js` (VERSION).
-- *Kroky:* (1) obsazení polí a čekání aut za sebou; (2) bloky a semafory pro vlaky; (3) nástroje (předjížděcí kolej, semafor); (4) volitelné nehody.
+- *Kroky:* (1) obsazení polí a čekání aut za sebou **(hotovo, 0.62: `blockedAhead` v `trucks.js`, auto čeká za vozidlem před sebou ve stejném pruhu; po 400 krocích projede, aby nikdy neuvázlo; vlaky zatím ne)**; (2) bloky a semafory pro vlaky; (3) nástroje (předjížděcí kolej, semafor); (4) volitelné nehody.
 - *Rizika:* uváznutí (dva vlaky čekají na sebe), výkon při mnoha vozidlech, přepočet vyvážení zisků (čekání sníží výdělky: změřit znovu). Regresní testy (mix1, rb1, coal1, mail1) se změní, je třeba je přepočítat a vysvětlit.
 - *K rozhodnutí:* varianta A/B/C; mají se auta zdržovat i ve městech?
 
