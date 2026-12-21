@@ -294,7 +294,7 @@ function railLayer(x, y) {
     if (!railArmsAt(x, y, null).length) return;   // rovná část jen u spojů s rovnými sousedy
   }
   const cv = curveOf(x, y); if (cv) { railCurve(x, y, cv); return; }
-  const sa = slopeAxis(x, y), cross = !!state.road[y][x];
+  const sa = slopeAxis(x, y) || (state.bld[y][x] === B.RSTOP ? stopAxis(x, y) : null), cross = !!state.road[y][x];   // koleje nádraží vedou jen po jeho délce (sousední koleje se nepropojují křížem)
   let arms = railArmsAt(x, y, sa);
   if (!arms.length) arms = sa === 'y' ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]];   // osamělé pole: krátký kus kolejí
   if (!cross) band(x, y, arms, 0.2, '#6b6558');
@@ -844,13 +844,15 @@ function drawPortal(x, y) {
     arch(T, 0.25, 0.75, 5, 4.5, '#120e0c');             // tmavý otvor
   });
 }
-// Semafor: sloupek vedle koleje se světlem (červené, když je některý sousední úsek obsazený vlakem).
+// Semafor: sloupek vedle koleje se světlem (červené, když před ním vlak čeká; jinak zelené).
 function drawSignal(s) {
-  const ax = state.rail[s.y][s.x] && (inM(s.x - 1, s.y) && state.rail[s.y][s.x - 1] || inM(s.x + 1, s.y) && state.rail[s.y][s.x + 1]), red = signalRed(s), col = red ? '#ff3b30' : '#3ddc57';
+  const ax = state.rail[s.y][s.x] && (inM(s.x - 1, s.y) && state.rail[s.y][s.x - 1] || inM(s.x + 1, s.y) && state.rail[s.y][s.x + 1]), red = signalRed(s);
   onGround(s.x, s.y, () => {
     const bx = ax ? s.x + 0.42 : s.x + 0.06, by = ax ? s.y + 0.06 : s.y + 0.42;
     box(bx, by, 0.07, 0.07, 0, 12, '#4a4f57');
-    box(bx - 0.02, by - 0.02, 0.11, 0.11, 12, 6, '#2b2f36', col);
+    box(bx, by, 0.07, 0.07, 12, 11, '#2b2f36', '#3a3f48');   // hlavice se dvěma světly: nahoře červené, dole zelené (svítí jedno)
+    const lamp = (z, on, c, dim) => box(bx - 0.02, by - 0.02, 0.11, 0.11, z, 4, on ? c : dim, on ? c : dim);
+    lamp(18, red, '#ff3b30', '#4a1512'); lamp(13, !red, '#3ddc57', '#143d1b');
   });
 }
 // Vrak po srážce: ohořelé trosky a plamen (hoří WRECK_DAYS dní).
@@ -898,10 +900,24 @@ function drawStation(ox, oy) {
 // Průjezdná zastávka (1 pole na silnici): nástupiště po obou stranách silnice.
 // front = false: zadní nástupiště s přístřeškem (kreslí se před autem), true: přední nástupiště a cedule (po autě).
 function drawStop(ox, oy, front) { onGround(ox, oy, () => drawStop0(ox, oy, front)); }
+// Široké nádraží (víc kolejí vedle sebe): ostrovní nástupiště mezi kolejemi 0|1, 2|3 …, jedna střecha přes celý ostrov; lichá poslední kolej má nástupiště na vnější straně.
+function wideStop(st, ox, oy, front, ax, roof, b2) {
+  const row = ax ? oy - st.y : ox - st.x, n = st.tracks, last = row === n - 1;
+  const rear = row % 2 === 1, own = !rear && (row + 1 < n || last);   // lichá řada: zadní polovina ostrova; sudá: přední polovina (nebo vnější nástupiště)
+  if (!front && rear) {
+    b2(0.02, 0, 0.96, 0.1, 0, 1.2, '#cfc8b0'); b2(0.3, 0.01, 0.05, 0.05, 1.2, 7, '#6b6b6b'); b2(0.65, 0.01, 0.05, 0.05, 1.2, 7, '#6b6b6b');
+    b2(0.36, 0.02, 0.28, 0.04, 1.2, 1.4, '#7a5230');
+    const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.7; b2(0.02, -0.14, 0.96, 0.3, 8.2, 1.2, shade(roof, 0.8), roof); ctx.globalAlpha = ga;   // střecha přes oba okraje ostrova
+  } else if (front && own) {
+    b2(0.02, 0.9, 0.96, 0.1, 0, 1.2, '#cfc8b0'); b2(0.3, 0.94, 0.05, 0.05, 1.2, 7, '#6b6b6b'); b2(0.65, 0.94, 0.05, 0.05, 1.2, 7, '#6b6b6b');
+    if (last && n % 2 === 1) { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.7; b2(0.02, 0.82, 0.96, 0.2, 8.2, 1.2, shade(roof, 0.8), roof); ctx.globalAlpha = ga; }
+  }
+}
 function drawStop0(ox, oy, front) {
   const st = stationOf(ox, oy), roof = ROOF[st.kind] || ROOF.load, ax = st.axis !== 'y';
   // obdélník podél silnice: u = poloha podél (0 až 1), v = poloha napříč (0 až 1)
   const b2 = (u, v, lu, lv, z0, hh, col, top) => ax ? box(ox + u, oy + v, lu, lv, z0, hh, col, top) : box(ox + v, oy + u, lv, lu, z0, hh, col, top);
+  if (st.rail && (st.tracks || 1) > 1) { wideStop(st, ox, oy, front, ax, roof, b2); return; }
   if (!front) {
     b2(0.02, 0, 0.96, 0.12, 0, 1.2, '#cfc8b0');                                 // zadní nástupiště
     b2(0.3, 0.01, 0.05, 0.05, 1.2, 7, '#6b6b6b'); b2(0.65, 0.01, 0.05, 0.05, 1.2, 7, '#6b6b6b');
