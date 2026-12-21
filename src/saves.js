@@ -4,7 +4,7 @@ import { N, setMapSize } from './config.js';
 import { state } from './state.js';
 
 export const SLOTS = 3;
-const VERSION = 35, KEY = 'bohemian-transport-save-';
+const VERSION = 36, KEY = 'bohemian-transport-save-';
 // Starší verze, které jde ještě nahrát: chybějící údaje se doplní výchozí hodnotou.
 // Každý krok převede o jednu verzi výš (3 -> 4 -> 5).
 // 3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné.
@@ -19,6 +19,7 @@ const VERSION = 35, KEY = 'bohemian-transport-save-';
 // 14 -> 15: vozidla mají price (cena nákupu); ceny a inflace viz config.js.
 // 10 -> 11: osobní zastávky mají čekající cestující (pax = { město: počet }), zatím prázdné.
 const UPGRADE = {
+  35: d => { (d.trucks || []).forEach(k => { if (k.type !== 'train' && !k.model) k.model = k.type === 'bus' ? 'brada_b1' : 'poda_n1'; }); },   // silniční vozidla mají model (eras.js)
   32: d => { d.inds = d.inds || {}; ['iron', 'smelter', 'factory'].forEach(k => { d.inds[k] = d.inds[k] || []; }); },   // přibyly železné doly, hutě a továrny
   31: d => { d.inds = d.inds || {}; d.inds.well = d.inds.well || []; d.inds.tower = d.inds.tower || []; },   // přibyly studny a vodojemy
   30: d => { d.inds = d.inds || {}; d.inds.farm = d.inds.farm || []; d.inds.mill = d.inds.mill || []; },   // přibyly farmy a mlýny

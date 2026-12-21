@@ -1,5 +1,6 @@
 // Základní nastavení hry. Tady se mění čísla: ceny, velikost mapy, rychlosti.
 // Velikost mapy (N × N polí) se volí při Nové hře; ostatní soubory čtou N a vidí vždy aktuální hodnotu.
+import { VEHICLES, vehicleById } from './eras.js';
 export const MAP_SIZES = [64, 128, 256];   // nabídka v Nové hře
 export const DEFAULT_SIZE = 128;
 export let N = DEFAULT_SIZE;
@@ -76,7 +77,7 @@ export const INFLATION = {   // rate = roční růst všech cen (vozidla, stavby
   high: { name: 'vysoká',  rate: 0.05 },
 };
 export const priceFactor = (day, level) => Math.pow(1 + (INFLATION[level] || INFLATION.mid).rate, Math.floor(day / 30) / 12);   // roste po měsících
-export const COST = scaled({ road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: 4000, bus: 4500, terra: 60, plant: 40,
+export const COST = scaled({ road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: vehicleById('poda_n1').cost, bus: vehicleById('brada_b1').cost, terra: 60, plant: 40,
   railDepot: 1200, railStation: 200, tower: 1500, signal: 150, crash: 3000,    // nádraží = cena za pole (lokomotivy a vagóny viz LOCOS a WAGONS)
   foundation: 30, service: 100, holeRepair: 100, tunnel: 300, railTunnel: 450 });   // ceny staveb a vozidel (terra = 1 roh terénu; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
 // Ceny bourání (mosty viz BRIDGES): bourání je levnější než stavba; koleje mají zápornou cenu = výkup železa, hráč dostane peníze.
@@ -104,7 +105,7 @@ export const LOAN = { get step() { return priceOf(10000); }, get max() { return 
 export const INTEREST = 0.01;   // úrok za měsíc
 export const BANKRUPT_MONTHS = 3;   // po kolika měsících v mínusu po sobě firma zkrachuje
 export const TOWN_R_MAX = 16;     // nejvyšší poloměr, na který město vyroste (ulice se prodlužují, dokud je kde)
-export const TRUCK_CAP = 20, TRUCK_SPEED = 0.07;
+export const TRUCK_CAP = vehicleById('poda_n1').cap, TRUCK_SPEED = vehicleById('poda_n1').speed;   // dnešní auto je první záznam v eras.js
 export const FOREST_STOCK = 20, REGROW_DAYS = 90, REGROW_STOCK = 12;
 export const NEAR = 3;            // jak daleko (v polích) od domů smí stát osobní zastávka (dosah cestujících)
 // Úrovně lesní těžby a pily (podnik má m.lv = 1–3). out = kusů za den (těžba dřeva / zpracování na prkna), radius = dosah lesa (polí) pro těžbu,
@@ -155,7 +156,7 @@ export const NEEDS = [
 ];
 // Autobus: veze cestující mezi dvěma osobními zastávkami (jezdí stejně rychle jako nákladní auto).
 export const LOAD_WAIT_DAYS = 12;   // nákladní vozidlo na nakládce čeká na plný náklad nejvýš tolik dní, pak odjede aspoň s tím, co má
-export const BUS_CAP = 30;   // míst k sezení
+export const BUS_CAP = vehicleById('brada_b1').cap;   // míst k sezení
 // Vlak: lokomotiva (LOCOS) a za ní vagóny jednoho druhu nákladu (WAGONS). Počet vagónů omezí tažná síla lokomotivy (power).
 // Do kopce zpomalí tím víc, čím větší část tažné síly využívá (plný vlak o TRAIN_UPHILL_FULL). Vlaky se v první verzi nesrážejí (projedou sebou).
 export const TRAIN_UPHILL_FULL = 0.36, WAGON_CAP = { freight: 20, pax: 30 };
@@ -166,14 +167,8 @@ export const locoLen = loco => (LOCO_M[loco && loco.kind] || LOCO_M.steam) / TIL
 // Kolik vagónů se vejde za lokomotivu délky locoLen na nástupiště o n polích (lokomotiva stojí středem na posledním poli, vagóny za ní).
 export const wagonsFit = (n, loco) => Math.max(0, Math.floor((n - 0.5 - locoLen(loco) / 2) / (wagonLen + vehGap)));
 // Lokomotivy (year = od kdy se dají koupit, speed = pole za krok, power = kolik vagónů utáhne, run = násobek provozních nákladů). Další přibývají s dobou.
-export const LOCOS = [   // kind: steam / diesel / electric (vzhled, kouř a hlášení nového modelu)
-  { id: 1, kind: 'steam',    name: 'Parní „Malá“',    year: 1930, speed: 0.10,  power: 3,  cost: 6500,  run: 1 },
-  { id: 2, kind: 'steam',    name: 'Parní „Střední“', year: 1930, speed: 0.125, power: 5,  cost: 11500, run: 1.4 },
-  { id: 3, kind: 'steam',    name: 'Parní „Silná“',   year: 1930, speed: 0.15,  power: 8,  cost: 19000, run: 2 },
-  { id: 4, kind: 'diesel',   name: 'Motorová „Malá“', year: 1950, speed: 0.18,  power: 6,  cost: 24000, run: 1.7 },
-  { id: 5, kind: 'diesel',   name: 'Motorová „Silná“', year: 1962, speed: 0.21, power: 10, cost: 38000, run: 2.4 },
-  { id: 6, kind: 'electric', name: 'Elektrická',      year: 1975, speed: 0.26,  power: 12, cost: 55000, run: 2.2 },   // elektrifikace tratí zatím není: jezdí po obyčejných kolejích
-].map(l => { const c = l.cost; return Object.defineProperty(l, 'cost', { get: () => priceOf(c), enumerable: true }); });
+export const LOCOS = VEHICLES.filter(v => v.kind === 'loco').map(v => ({ id: v.legacyId, kind: v.drive, name: v.name, year: v.from, speed: v.speed, power: v.power, cost: v.cost, run: v.run }))   // data jsou v eras.js (id 1–6 zůstala kvůli uloženým hrám)
+  .map(l => { const c = l.cost; return Object.defineProperty(l, 'cost', { get: () => priceOf(c), enumerable: true }); });
 // Vagóny: druh nákladu (cargo), kapacita a cena. Jeden vlak veze jen jeden druh nákladu.
 export const WAGONS = [
   { id: 'wood',   name: 'Vagón na dřevo',  cargo: 'wood',   cap: 20, cost: 1600, icon: '🪵' },

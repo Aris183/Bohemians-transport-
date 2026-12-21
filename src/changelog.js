@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.75', d: '22. 12. 2026', name: 'Období a modely vozidel podle roku (rozpracované)', items: [
+    'Nový datový soubor eras.js: tři období (První republika, Socialistická éra, Současnost), modely vozidel a budovy podle roku. Města se zatím nemění.',
+    'V depu se nabízí nejnovější model auta a autobusu, který se v daném roce prodává (Poda N1/N2/N3, Brada B1/B2/B3); vyšší modely vozí víc a jezdí rychleji. V roce 1930 je všechno jako dřív.',
+    'Vozidlo si pamatuje model z doby nákupu; 1. ledna hlásí zpráva nové modely a začátek nové doby.' ] },
   { v: '0.74', d: '22. 12. 2026', name: 'Kabina: rozhlížení do stran a víc detailů', items: [
     'V pohledu z kabiny se lze rozhlédnout doleva i doprava: táhni prstem, drž tlačítka ◀ ▶ nebo šipky na klávesnici. Po puštění se pohled vrátí dopředu a kapota při otočení odjede.',
     'Kabina auta: sluneční clona, vnitřní zrcátko, houpající se ozdoba, blinkry při zatáčení, řadicí páka, počítadlo kilometrů a odlesk na kapotě.',
