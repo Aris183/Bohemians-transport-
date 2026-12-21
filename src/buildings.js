@@ -30,7 +30,7 @@ export const stationAt = o => state.stations.find(s => s.x === o.x && s.y === o.
 
 // Odečte peníze a ukáže u pole červenou částku.
 export function spend(amount, x, y, quiet, cat) {
-  state.money -= amount; book(cat || 'build', -amount);
+  state.money -= amount; book(cat || 'build', -amount); if (!cat || cat === 'build') (state.sfxQ || (state.sfxQ = [])).push('build');   // zvuk stavby (sound.js)
   if (!quiet) state.pops.push({ x, y, t: 0, text: '-' + amount + ' Kč', color: '#ff8d8d' });
   state.hudDirty = true; state.redraw = true;
 }
