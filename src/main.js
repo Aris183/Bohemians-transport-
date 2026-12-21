@@ -4,7 +4,7 @@ import { generateWorld } from './generation.js';
 import { centerCamera } from './camera.js';
 import { initRenderer, draw } from './renderer.js';
 import { initControls } from './controls.js';
-import { initUI, say, sayHint, refreshHud, refreshButtons, refreshPanels, syncUI, openInfo, openPanel } from './interface.js';
+import { initUI, say, sayHint, refreshHud, refreshButtons, refreshPanels, syncUI, openInfo, openPanel, showNews } from './interface.js';
 import { startGhost, describeTile, commitLine, planBridge, lineTiles, fields } from './buildings.js';
 import { update } from './gameLoop.js';
 import { settings, loadSettings, applySettings } from './settings.js';
@@ -78,7 +78,7 @@ const LINE_NAME = { road: 'Silnice', rail: 'Koleje', bridge: 'Most', railStation
 let lastPreview = '';
 function handlePreview(plan, mode) {
   const bad = plan.tiles.length - plan.ok, bp = plan.bridge, tp = plan.terra, tn = plan.tunnel, sp = plan.station;
-  const txt = tp ? (tp.ok ? '<b>Srovnat</b> ' + plan.tiles.length + ' polí na výšku ' + plan.height + ': ' + corners(tp.changes.length) + ', ' + tp.cost + ' Kč. Pusť prst a srovná se.' : tp.msg) : sp ? (sp.ok ? '<b>Nádraží:</b> ' + fields(sp.len) + ' (vejde se lokomotiva a ' + (sp.len - 1) + ' vagónů), ' + sp.cost + ' Kč. Pusť prst a postaví se.' : sp.msg) : tn ? (tn.ok ? '<b>' + LINE_NAME[mode] + ':</b> ' + plan.tiles.length + ' polí, ' + tn.cost + ' Kč. Pusť prst a postaví se.' : tn.msg) : bp ? (bp.ok ? '<b>Most</b> přes ' + fields(bp.len) + ' vody. Pusť prst a vyber typ mostu.' : bp.msg) : '<b>' + LINE_NAME[mode] + ':</b> ' + plan.tiles.length + ' polí, ' + plan.cost + ' Kč' + (bad ? ' · ' + bad + ' polí nejde (červeně)' : '') + '. Pusť prst a postaví se.';
+  const txt = tp ? (tp.ok ? '<b>Srovnat</b> ' + plan.tiles.length + ' polí na výšku ' + plan.height + ': ' + corners(tp.changes.length) + ', ' + tp.cost + ' Kč. Pusť prst a srovná se.' : tp.msg) : sp ? (sp.ok ? '<b>Nádraží:</b> ' + fields(sp.len) + ' (vejde se lokomotiva a ' + (sp.len - 1) + ' vagónů), ' + sp.cost + ' Kč. Pusť prst a postaví se.' : sp.msg) : tn ? (tn.ok ? '<b>' + LINE_NAME[mode] + ':</b> ' + plan.tiles.length + ' polí, ' + tn.cost + ' Kč. Pusť prst a postaví se.' : tn.msg) : bp ? (bp.ok ? '<b>Most</b> přes ' + fields(bp.len) + ' vody. Pusť prst a vyber typ mostu.' : bp.msg) : '<b>' + LINE_NAME[mode] + ':</b> ' + plan.tiles.length + ' polí, ' + (plan.cost < 0 ? 'výkup železa +' + (-plan.cost) : plan.cost) + ' Kč' + (bad ? ' · ' + bad + ' polí nejde (červeně)' : '') + '. Pusť prst a postaví se.';
   if (txt !== lastPreview) { lastPreview = txt; say(txt); }
 }
 // Kreslení: žádost o překreslení se sloučí na jedno kreslení na snímek obrazovky (tah prstem posílá víc událostí než snímků).
@@ -109,6 +109,7 @@ let tick = 0;
 setInterval(() => {
   tick++;
   if (!state.paused) update();
+  if (state.newLocos && state.newLocos.length) { showNews(state.newLocos); state.newLocos = null; }   // tabulka s novým modelem lokomotivy
   if (state.notice) { say(state.notice); state.notice = null; }   // varování ze simulace (např. firma v mínusu)
   if (state.bankrupt && !state.paused) {   // bankrot: hra se zastaví a ukáže se obrazovka konce hry
     state.paused = true; state.ghost = null; state.mode = null; openPanel(null); refreshButtons(); showBankrupt();

@@ -92,5 +92,5 @@ function showSettings() {
 function costsNote() {
   const r = RUNNING[settings.costs] || RUNNING.medium;
   return 'Provozní náklady (měsíčně): auto ' + r.truck + ' Kč' + (r.perTile ? ' + ' + r.perTile + ' Kč za ujeté pole' : '') +
-    ', silnice ' + (r.road ? r.road + ' Kč za 10 polí' : 'zdarma') + '. Ceny provozu platí pro rok 1900; inflace zvedá ceny, provoz i výdělky o ' + Math.round((INFLATION[settings.inflation] || INFLATION.mid).rate * 100) + ' % ročně.';
+    ', silnice ' + (r.road ? r.road + ' Kč za 10 polí' : 'zdarma') + '. Ceny provozu platí pro rok 1930; inflace zvedá ceny, provoz i výdělky o ' + Math.round((INFLATION[settings.inflation] || INFLATION.mid).rate * 100) + ' % ročně.';
 }

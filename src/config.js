@@ -50,7 +50,7 @@ export const STATION_TYPES = {
 // Ceny v tomto souboru platí pro rok START_YEAR. Skutečná cena = základ × econ.factor. Faktor nastavuje syncPrices() (economy.js)
 // podle uplynulých let a volby Inflace v Nastavení. Objekty COST, DEMOLISH_COST, RATE, LOAN a mosty (BRIDGES) proto vrací vždy aktuální cenu.
 export const econ = { factor: 1 };
-export const priceOf = v => v ? Math.max(1, Math.round(v * econ.factor)) : 0;
+export const priceOf = v => v ? Math.sign(v) * Math.max(1, Math.round(Math.abs(v) * econ.factor)) : 0;   // záporná cena (výkup) zůstane záporná
 const scaled = base => { const o = {}; for (const k in base) Object.defineProperty(o, k, { get: () => priceOf(base[k]), enumerable: true }); return o; };
 export const INFLATION = {   // rate = roční růst všech cen (vozidla, stavby, provoz, výdělky, půjčka)
   off:  { name: 'vypnutá', rate: 0 },
@@ -62,7 +62,8 @@ export const priceFactor = (day, level) => Math.pow(1 + (INFLATION[level] || INF
 export const COST = scaled({ road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: 4000, bus: 4500, terra: 60, plant: 40,
   railDepot: 1200, railStation: 200,    // nádraží = cena za pole (lokomotivy a vagóny viz LOCOS a WAGONS)
   foundation: 30, service: 100, holeRepair: 100, tunnel: 300, railTunnel: 450 });   // ceny staveb a vozidel (terra = 1 roh terénu; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
-export const DEMOLISH_COST = scaled({ road: 20, rail: 30, station: 120, depot: 240, forest: 60, tunnel: 100, railTunnel: 150 });   // ceny bourání (mosty viz BRIDGES)
+// Ceny bourání (mosty viz BRIDGES): bourání je levnější než stavba; koleje mají zápornou cenu = výkup železa, hráč dostane peníze.
+export const DEMOLISH_COST = scaled({ road: 10, rail: -20, station: 60, depot: 120, forest: 60, tunnel: 50, railTunnel: 75 });
 // Dřevo a prkna se platí za kus × FREIGHT_DIST(vzdálenost): krátká trasa vydělá málo, dlouhá víc (aby se nevyplatilo vozit přes cestu).
 export const FREIGHT_DIST = d => 0.2 + d / 30;
 // Výdělky: dřevo a prkna za kus, jízdné = (paxBase + paxTile × vzdálenost v polích) × rychlost (viz autobus níže)
@@ -74,12 +75,12 @@ export const RATE = {
 
 // Druhy mostů (číslo id se ukládá do mapy): cena za pole vody, nejdelší most (polí vody), rychlost aut na mostě (1 = plná), cena zbourání za pole
 export const BRIDGES = [
-  { id: 1, name: 'Dřevěný', icon: '🪵', cost: 200, max: 4,  speed: 0.5, demolish: 80 },
-  { id: 2, name: 'Ocelový', icon: '🔩', cost: 480, max: 8,  speed: 1,   demolish: 160 },
-  { id: 3, name: 'Lanový',  icon: '🌉', cost: 1000, max: 99, speed: 1,   demolish: 320 },
+  { id: 1, name: 'Dřevěný', icon: '🪵', cost: 200, max: 4,  speed: 0.5, demolish: 50 },
+  { id: 2, name: 'Ocelový', icon: '🔩', cost: 480, max: 8,  speed: 1,   demolish: 100 },
+  { id: 3, name: 'Lanový',  icon: '🌉', cost: 1000, max: 99, speed: 1,   demolish: 200 },
 ].map(b => { const c = b.cost, d = b.demolish; return Object.defineProperties(b, { cost: { get: () => priceOf(c), enumerable: true }, demolish: { get: () => priceOf(d), enumerable: true } }); });
 export const bridgeType = id => BRIDGES[id - 1] || BRIDGES[0];
-export const START_MONEY = 25000, START_YEAR = 1900;   // počáteční peníze se s inflací neměnní
+export const START_MONEY = 25000, START_YEAR = 1930;   // počáteční peníze se s inflací neměnní
 export const LOAN = { get step() { return priceOf(10000); }, get max() { return priceOf(100000); } };   // půjčka po krocích a nejvýš (roste s cenami)
 export const INTEREST = 0.01;   // úrok za měsíc
 export const BANKRUPT_MONTHS = 3;   // po kolika měsících v mínusu po sobě firma zkrachuje
@@ -88,7 +89,7 @@ export const TRUCK_CAP = 20, TRUCK_SPEED = 0.07;
 export const FOREST_STOCK = 20, REGROW_DAYS = 90, REGROW_STOCK = 12;
 export const NEAR = 3;            // jak daleko (v polích) od domů smí stát osobní zastávka (dosah cestujících)
 // Úrovně lesní těžby a pily (podnik má m.lv = 1–3). out = kusů za den (těžba dřeva / zpracování na prkna), radius = dosah lesa (polí) pro těžbu,
-// near = jak daleko od podniku smí stát jeho zastávka, cost = cena vylepšení NA tuto úroveň (rok 1900; úroveň je drahá „třešnička“).
+// near = jak daleko od podniku smí stát jeho zastávka, cost = cena vylepšení NA tuto úroveň (rok 1930; úroveň je drahá „třešnička“).
 export const INDUSTRY_LEVELS = [
   { out: 2, radius: 5,  near: 3, cost: 0 },
   { out: 3, radius: 8,  near: 4, cost: 60000 },
@@ -135,12 +136,21 @@ export const LOAD_WAIT_DAYS = 12;   // nákladní vozidlo na nakládce čeká na
 export const BUS_CAP = 30;   // míst k sezení
 // Vlak: lokomotiva (LOCOS) a za ní vagóny jednoho druhu nákladu (WAGONS). Počet vagónů omezí tažná síla lokomotivy (power).
 // Do kopce zpomalí tím víc, čím větší část tažné síly využívá (plný vlak o TRAIN_UPHILL_FULL). Vlaky se v první verzi nesrážejí (projedou sebou).
-export const TRAIN_UPHILL_FULL = 0.36, WAGON_CAP = { freight: 20, pax: 30 }, WAGON_GAP = 0.8;   // GAP = rozestup vagónů (pole)
+export const TRAIN_UPHILL_FULL = 0.36, WAGON_CAP = { freight: 20, pax: 30 };
+// Skutečné rozměry vozidel: 1 pole = TILE_M metrů. Parní lokomotiva s tendrem má 21 m, motorová 16,5 m, elektrická 17 m, vagón 19 m, mezera 1 m.
+export const TILE_M = 12, WAGON_M = 19, COUPLE_M = 1, LOCO_M = { steam: 21.2, diesel: 16.5, electric: 17 };
+export const wagonLen = WAGON_M / TILE_M, vehGap = COUPLE_M / TILE_M;   // v polích
+export const locoLen = loco => (LOCO_M[loco && loco.kind] || LOCO_M.steam) / TILE_M;
+// Kolik vagónů se vejde za lokomotivu délky locoLen na nástupiště o n polích (lokomotiva stojí středem na posledním poli, vagóny za ní).
+export const wagonsFit = (n, loco) => Math.max(0, Math.floor((n - 0.5 - locoLen(loco) / 2) / (wagonLen + vehGap)));
 // Lokomotivy (year = od kdy se dají koupit, speed = pole za krok, power = kolik vagónů utáhne, run = násobek provozních nákladů). Další přibývají s dobou.
-export const LOCOS = [
-  { id: 1, name: 'Parní „Malá“',    year: 1900, speed: 0.10, power: 3, cost: 6500,  run: 1 },
-  { id: 2, name: 'Parní „Střední“', year: 1905, speed: 0.125, power: 5, cost: 11500, run: 1.4 },
-  { id: 3, name: 'Parní „Silná“',   year: 1915, speed: 0.15, power: 8, cost: 19000, run: 2 },
+export const LOCOS = [   // kind: steam / diesel / electric (vzhled, kouř a hlášení nového modelu)
+  { id: 1, kind: 'steam',    name: 'Parní „Malá“',    year: 1930, speed: 0.10,  power: 3,  cost: 6500,  run: 1 },
+  { id: 2, kind: 'steam',    name: 'Parní „Střední“', year: 1930, speed: 0.125, power: 5,  cost: 11500, run: 1.4 },
+  { id: 3, kind: 'steam',    name: 'Parní „Silná“',   year: 1930, speed: 0.15,  power: 8,  cost: 19000, run: 2 },
+  { id: 4, kind: 'diesel',   name: 'Motorová „Malá“', year: 1950, speed: 0.18,  power: 6,  cost: 24000, run: 1.7 },
+  { id: 5, kind: 'diesel',   name: 'Motorová „Silná“', year: 1962, speed: 0.21, power: 10, cost: 38000, run: 2.4 },
+  { id: 6, kind: 'electric', name: 'Elektrická',      year: 1975, speed: 0.26,  power: 12, cost: 55000, run: 2.2 },   // elektrifikace tratí zatím není: jezdí po obyčejných kolejích
 ].map(l => { const c = l.cost; return Object.defineProperty(l, 'cost', { get: () => priceOf(c), enumerable: true }); });
 // Vagóny: druh nákladu (cargo), kapacita a cena. Jeden vlak veze jen jeden druh nákladu.
 export const WAGONS = [
@@ -159,7 +169,7 @@ export const BUS_DWELL = 40;   // jak dlouho (kroků auta, 20 = 1 den) nejvýš 
 
 // Náhodně vygenerované podniky (lesní těžba + pila tvoří dvojici)
 export const COAL_PAIRS = 1;       // kolik dvojic důl + elektrárna se vytvoří na každých 64 × 64 polí
-export const COAL_RESERVE = 30000, SHAFT_RESERVE = 30000, SHAFT_COST = 400000;   // zásoba uhlí v novém dole; nová šachta přidá SHAFT_RESERVE za SHAFT_COST (cena roku 1900)
+export const COAL_RESERVE = 30000, SHAFT_RESERVE = 30000, SHAFT_COST = 400000;   // zásoba uhlí v novém dole; nová šachta přidá SHAFT_RESERVE za SHAFT_COST (cena roku 1930)
 export const COAL_STOCK_MAX = 300;   // nejvíc uhlí ve skladu dolu
 export const MWH_PER_COAL = 8;   // kolik MWh vyrobí 1 ks uhlí (zatím jen údaj)
 export const IND_PAIRS = 1;       // kolik dvojic se vytvoří na každých 64 × 64 polí (větší mapa jich má víc)
@@ -167,7 +177,7 @@ export const IND_MIN_DIST = 12;   // nejmenší vzdálenost pily od její lesní
 export const IND_MAX_DIST = 30;   // největší vzdálenost
 export const IND_SPACING = 8;     // nejmenší odstup mezi různými podniky
 
-export const SELL_SHARE = 0.5;     // za prodané vozidlo (z depa) se vrátí tento díl ceny, za kterou se koupilo
+export const SELL_FLOOR = 0.2;     // prodejní cena vozidla po celé životnosti: tento díl ceny nákupu. Nevyjetá vozidla (koupená a nepoužitá) se vrací za plnou cenu, pak cena klesá plynule
 export const TRUCK_KMH = 40;       // nejvyšší rychlost nákladního auta (km/h), jen pro panel auta
 export const TRUCK_LIFE = 15;      // životnost auta v letech; dosloužilé auto se rychleji opotřebuje a častěji porouchá
 // Stav auta (0–100 %), poruchy a servis

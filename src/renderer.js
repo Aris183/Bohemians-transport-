@@ -1,11 +1,12 @@
 // Kreslení na canvas. Jen čte stav hry, nic nepočítá. Vše je kreslené kódem (žádné obrázky).
 // Kvůli rychlosti na telefonu se nepohyblivé věci kreslí jednou do mezipaměti (viz část "mezipaměť").
-import { N, TW, TH, T, B, SIZE, HSTEP, NEAR, isRoadBld, WAGONS, WAGON_GAP, CARGO } from './config.js';
+import { N, TW, TH, T, B, SIZE, HSTEP, NEAR, isRoadBld, WAGONS, WAGON_M, LOCO_M, wagonLen, vehGap, locoLen, CARGO } from './config.js';
+import { drawCar } from './trainart.js';
 import { waitingTotal } from './passengers.js';
 import { state } from './state.js';
 import { cam } from './camera.js';
 import { hash } from './generation.js';
-import { effWagons } from './trucks.js';
+import { effWagons, locoOf } from './trucks.js';
 import { canPlace } from './buildings.js';
 import { bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, foundLevel, maxHeight, inTunnel, stationAtTile, stW, stH } from './world.js';
 import { settings } from './settings.js';
@@ -250,7 +251,8 @@ function bridgeRun(x, y, dx, dy) {
 // Výška mostovky (px) ve vzdálenosti u polí od začátku mostu dlouhého len polí: na obou koncích začíná na zemi (0)
 // a plynule (bez schodu) stoupá po rampě dlouhé RAMP polí do plné výšky H.
 const RAMP = 0.8, DECK_H = [0, 5, 8, 8];
-function deckHeight(type, u, len) {
+function deckHeight(type, u, len, flat) {
+  if (flat) return 0;   // most přes údolí: oba konce jsou ve výšce mostovky, mostovka je rovná
   const H = DECK_H[type] || 5, r = Math.max(0, Math.min(1, Math.min(u, len - u) / RAMP));
   return H * r * r * (3 - 2 * r);
 }
@@ -261,7 +263,7 @@ function truckLift(fx, fy) {
   const dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx, r = bridgeRun(x, y, dx, dy);
   const u = r.i + (dx ? fx - x : fy - y);
   const bb = bridgeBase(x, y);
-  return deckHeight(state.bridge[y][x], u, r.len) + (bb ? bb * HSTEP - GZ(fx, fy) : 0);   // most přes údolí: mostovka leží ve své výšce, ne na terénu
+  return deckHeight(state.bridge[y][x], u, r.len, !!bb) + (bb ? bb * HSTEP - GZ(fx, fy) : 0);   // most přes údolí: mostovka leží ve své výšce, ne na terénu
 }
 // Výška (v hladinách), ve které leží mostovka mostu přes údolí; u mostů přes vodu 0 (hladina).
 const bridgeBase = (x, y) => state.bridge[y][x] && state.fnd[y][x] ? state.fnd[y][x] - 1 : 0;
@@ -269,7 +271,8 @@ const bridgeBase = (x, y) => state.bridge[y][x] && state.fnd[y][x] ? state.fnd[y
 function bridgeLayer(x, y) {
   const type = state.bridge[y][x], dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx;
   const r = bridgeRun(x, y, dx, dy), H = DECK_H[type] || 5, shift = bridgeBase(x, y) * HSTEP, fl = GZ(x + 0.5, y + 0.5) - shift - (state.map[y][x] === T.WATER ? 4 : 0);   // shift: výška mostu nad hladinou 0 (most přes údolí), fl: kde končí pilíře
-  const hd = t => deckHeight(type, r.i + Math.max(0, Math.min(1, t)), r.len);   // výška mostovky v místě t tohoto pole
+  const flat = !!bridgeBase(x, y), Hd = flat ? 0 : H;
+  const hd = t => deckHeight(type, r.i + Math.max(0, Math.min(1, t)), r.len, flat);   // výška mostovky v místě t tohoto pole
   // bod mostu: t = poloha podél mostu v poli (0 až 1), s = strana (-1 vzadu, 1 vpředu), w = vzdálenost od osy, h = výška (px)
   const at = (t, s, w, h) => { const p = dx ? P(x + t, y + 0.5 + s * w) : P(x + 0.5 + s * w, y + t); return [p[0], p[1] - h - shift]; };
   const TS = [-EXT, 0.25, 0.5, 0.75, 1 + EXT];
@@ -280,7 +283,7 @@ function bridgeLayer(x, y) {
     ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke();
   };
   poly([at(-EXT, -1, 0.38, fl), at(1 + EXT, -1, 0.38, fl), at(1 + EXT, 1, 0.38, fl), at(-EXT, 1, 0.38, fl)], 'rgba(0,0,0,.2)');   // stín na vodě
-  const high = hd(0.5) > H * 0.6;   // pilíře jen tam, kde je most nahoře (ne na rampě)
+  const high = flat || hd(0.5) > H * 0.6;   // pilíře jen tam, kde je most nahoře (ne na rampě)
   let side;
   if (type === 2) {         // ocelový: betonový pilíř a příhradové nosníky po stranách
     if (high) line(at(0.5, 0, 0, hd(0.5)), at(0.5, 0, 0, fl), '#8f8a80', 4);
@@ -291,7 +294,7 @@ function bridgeLayer(x, y) {
       line(at(0, s, 0.36, hd(0)), at(0.5, s, 0.36, hd(0.5) + 8), c, 0.9); line(at(0.5, s, 0.36, hd(0.5) + 8), at(1, s, 0.36, hd(1)), c, 0.9);
     };
   } else if (type === 3) {  // lanový: pylony na koncích, lana prověšená přes celý most
-    const top = H + 27, cable = u => H + 5 + (top - H - 5) * Math.pow(2 * u / r.len - 1, 2);
+    const top = Hd + 27, cable = u => Hd + 5 + (top - Hd - 5) * Math.pow(2 * u / r.len - 1, 2);
     side = s => {
       if (r.i === 0) line(at(0.15, s, 0.36, fl), at(0.15, s, 0.36, top), '#e2ddd0', 2.4);
       if (r.i === r.len - 1) line(at(0.85, s, 0.36, fl), at(0.85, s, 0.36, top), '#e2ddd0', 2.4);
@@ -395,53 +398,31 @@ function drawRailDepot(ox, oy) {
   wallL(ox + 0.075, oy + 0.125, 0.85, 0.75, 0.0, 1.0, 8.6, 9.8, '#c9b9a0');
   box(ox + 0.75, oy + 0.2, 0.125, 0.125, 12.5, 6, '#7d7266'); box(ox + 0.735, oy + 0.185, 0.155, 0.155, 18.5, 1.5, '#4a4540');
 }
-// Vagón nebo lokomotiva (it = { seg, k, i, x, y, face }); i = 0 lokomotiva, jinak číslo vagónu. Jede po středu koleje.
+// Vagón nebo lokomotiva (it = { seg, k, i, x, y, face }); i = 0 lokomotiva, jinak číslo vagónu. Vzhled viz trainart.js (skutečné poměry).
+const ART = { get ctx() { return ctx; }, P, box, wallL, wallR, shade, HW, HH };
 function trainCar(it) {
-  const k = it.k, f = it.face || 0, alongX = f % 2 === 0, sg = (f === 0 || f === 1) ? 1 : -1, loco = it.i === 0, L = loco ? 0.72 : 0.62, W = 0.3;
-  const cx = it.x + 0.5, cy = it.y + 0.5, gz = GZ(cx, cy), sp = P(cx, cy);
-  ellipse(sp[0], sp[1] + 1 - gz, 9, 3.5, 'rgba(0,0,0,.25)');
+  const k = it.k, loco = it.i === 0, cx = it.x + 0.5, cy = it.y + 0.5, gz = GZ(cx, cy), sp = P(cx, cy);
+  ellipse(sp[0], sp[1] + 1 - gz, 12, 4.5, 'rgba(0,0,0,.25)');
   ctx.save(); ctx.translate(0, -gz);
-  const x0 = alongX ? cx - L / 2 : cx - W / 2, y0 = alongX ? cy - W / 2 : cy - L / 2, w = alongX ? L : W, d = alongX ? W : L;
-  const part = (at, len, z0, h, col, top, inset = 0) => alongX ? box(x0 + at, y0 + inset, len, d - 2 * inset, z0, h, col, top) : box(x0 + inset, y0 + at, w - 2 * inset, len, z0, h, col, top);
-  part(0.04, L - 0.08, 1, 1.5, '#262626');                                     // podvozek
-  [0.14, L - 0.26].forEach(t => part(t, 0.12, 0, 1.6, '#151515', '#151515', -0.01));   // kola
-  if (loco) {   // parní lokomotiva: černý kotel, červená kabina vzadu, komín a světlo vpředu
-    const cab = sg > 0 ? 0 : L - 0.24, boiler = sg > 0 ? 0.24 : 0, chim = sg > 0 ? L - 0.15 : 0.06;
-    part(boiler, L - 0.24, 2.5, 3.4, '#2b2b30', '#3d3d44', 0.04);
-    part(cab, 0.24, 2.5, 5.4, '#8a3a2a', '#5a2418');
-    part(cab + 0.02, 0.2, 4.6, 1.6, '#e8d9a0', '#e8d9a0', -0.004);
-    part(chim, 0.1, 5.9, 2.6, '#1d1d1d', '#1d1d1d', 0.1);
-    const nose = sg > 0 ? L - 0.01 : -0.005;
-    alongX ? box(x0 + nose, y0 + W / 2 - 0.02, 0.02, 0.04, 3.2, 1.4, '#ffe9a0') : box(x0 + W / 2 - 0.02, y0 + nose, 0.04, 0.02, 3.2, 1.4, '#ffe9a0');
-    if (k.v > 0 || k.broken > 0) {   // dým z komína
-      const c = alongX ? P(x0 + chim + 0.05, cy) : P(cx, y0 + chim + 0.05);
-      for (let j = 0; j < 4; j++) { const ph = (now * 0.7 + j / 4) % 1; ctx.globalAlpha = 0.55 * (1 - ph); circle(c[0] + ph * 4, c[1] - 9 - ph * 18, 2 + ph * 4, '#c8c8c8'); }
-      ctx.globalAlpha = 1;
-    }
-  } else {
-    const wg = (k.wagons || [])[it.i - 1] || { cargo: 'wood', load: 0 }, cap = (WAGONS.find(w => w.cargo === wg.cargo) || WAGONS[0]).cap, full = cap ? Math.min(1, (wg.load || 0) / cap) : 0;   // každý vagón má svůj druh nákladu a naložení
-    if (wg.cargo === 'mail') {   // poštovní vagón: žlutý s červeným pruhem
-      part(0, L, 2.5, 3.5, '#e0b83a', '#f0d35a'); part(0.02, L - 0.04, 4.2, 1, '#c0392b', null, -0.004);
-    } else if (wg.cargo === 'pax') {   // osobní vagón: zelený s pruhem oken a světlou střechou
-      part(0, L, 2.5, 3.2, '#3f7a5a');
-      part(0.02, L - 0.04, 3.7, 1.8, '#9cc4de', '#3f7a5a', -0.004);
-      part(0, L, 5.5, 0.9, '#d8d2b4', '#ece6cc');
-    } else {   // nákladní vagón: nízké bočnice a hromada dřeva (hnědé) nebo prken (světlé)
-      part(0, L, 2.5, 2, '#5a4636', '#6d5846');
-      if (full > 0) part(0.04, L - 0.08, 3.5, 1 + 2.5 * full, cargoLook(wg).color, cargoLook(wg).top, 0.03);
-    }
+  let spec;
+  if (loco) { const l = locoOf(k); spec = { kind: l.kind, id: l.id, lenM: LOCO_M[l.kind] || LOCO_M.steam, running: k.v > 0 || k.broken > 0, now }; }
+  else {
+    const wg = (k.wagons || [])[it.i - 1] || { cargo: 'wood', load: 0 }, cap = (WAGONS.find(w => w.cargo === wg.cargo) || WAGONS[0]).cap;
+    const look = wg.cargo === 'wood' ? Object.assign({ log: 1 }, cargoLook(wg)) : cargoLook(wg);
+    spec = { kind: wg.cargo === 'pax' ? 'coach' : wg.cargo === 'mail' ? 'mail' : 'freight', lenM: WAGON_M, look, full: cap ? Math.min(1, (wg.load || 0) / cap) : 0 };
   }
-  if (k.broken > 0 && loco) { poly([[sp[0] + 10, sp[1] - 2], [sp[0] + 14, sp[1] + 5], [sp[0] + 6, sp[1] + 5]], '#e23b2e'); }
+  drawCar(ART, it, spec);
+  if (k.broken > 0 && loco) { poly([[sp[0] + 10, sp[1] - 8], [sp[0] + 14, sp[1] - 1], [sp[0] + 6, sp[1] - 1]], '#e23b2e'); }
   ctx.restore();
-  if (loco && state.truckSel === k) { ctx.beginPath(); ctx.ellipse(sp[0], sp[1] - 3 - gz, 13, 7, 0, 0, 6.2832); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 1.5; ctx.stroke(); }
+  if (loco && state.truckSel === k) { ctx.beginPath(); ctx.ellipse(sp[0], sp[1] - 3 - gz, 16, 8, 0, 0, 6.2832); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 1.5; ctx.stroke(); }
 }
 const faceOf = (dx, dy, def) => Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6 ? def : Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);
-// Polohy lokomotivy a vagónů: vagón i je o i × WAGON_GAP polí za lokomotivou po její stopě (k.hist).
+// Polohy lokomotivy a vagónů: střed vagónu je za středem lokomotivy o polovinu délek sousedních vozidel a mezeru, po stopě lokomotivy (k.hist).
 function trainSegs(k) {
-  const segs = [{ seg: true, k, i: 0, x: k.x, y: k.y, face: k.face || 0 }], h = k.hist || [];
+  const segs = [{ seg: true, k, i: 0, x: k.x, y: k.y, face: k.face || 0 }], h = k.hist || [], nW = effWagons(k).length;
   let cur = { x: k.x, y: k.y }, j = h.length - 1, last = k.face || 0;
-  for (let i = 1; i <= effWagons(k).length; i++) {
-    let need = WAGON_GAP;
+  for (let i = 1; i <= nW; i++) {
+    let need = (i === 1 ? locoLen(locoOf(k)) : wagonLen) / 2 + wagonLen / 2 + vehGap;
     while (j >= 0) {
       const p = h[j], dd = Math.hypot(p.x - cur.x, p.y - cur.y);
       if (dd >= need) { const t = need / dd; last = faceOf(cur.x - p.x, cur.y - p.y, last); cur = { x: cur.x + (p.x - cur.x) * t, y: cur.y + (p.y - cur.y) * t }; need = 0; break; }
@@ -451,16 +432,31 @@ function trainSegs(k) {
   }
   return segs;
 }
-// Vjezd tunelu: kamenný portál s tmavým otvorem, kreslí se jen na straně otočené k divákovi (+x nebo +y); odvrácený vjezd zakrývá kopec.
+// Vjezd tunelu: tmavý otvor přímo ve svahu na hraně pole u kopce, jen s tenkým kamenným rámem (pilíře a překlad).
+// Silnice/kolej na poli pokračuje rovně až k otvoru a mizí v kopci. Vidět je přední vjezd (vnitřek na straně -x/-y);
+// zadní vjezd je k divákovi zády, tam cesta mizí za svahem a nic dalšího se nekreslí.
 function drawPortal(x, y) {
   if (inTunnel(x, y)) return;
   const v = state.tunnel[y][x], dx = v % 2 ? 1 : 0, dy = v % 2 ? 0 : 1;
   const inside = (a, b) => inM(a, b) && state.tunnel[b][a] === v && inTunnel(a, b);
-  const toFront = inside(x - dx, y - dy);   // vnitřek je na straně -x/-y, takže otvor je otočený k divákovi
-  if (!toFront) return;
+  const front = inside(x - dx, y - dy);
+  if (!front && !inside(x + dx, y + dy)) return;
+  const c = tileCorners(x, y), base = Math.min(...c), ze = ((front ? c[0] : dx ? c[1] : c[3]) - base) * HSTEP;   // výška terénu na hraně u kopce
+  const T = 0.07, stone = '#8b8578', top = '#a39d8e', H = 9;
   onGround(x, y, () => {
-    if (dx) { box(x + 0.15, y + 0.02, 0.32, 0.96, 0, 11, '#8b8578'); wallR(x + 0.15, y + 0.02, 0.32, 0.96, 0.2, 0.8, 0, 8, '#17120f'); }
-    else { box(x + 0.02, y + 0.15, 0.96, 0.32, 0, 11, '#8b8578'); wallL(x + 0.02, y + 0.15, 0.96, 0.32, 0.2, 0.8, 0, 8, '#17120f'); }
+    if (!front) {   // zadní vjezd: jen rám na vzdálené hraně pole, vidět jeho záda
+      const q = 1 - T;
+      if (dx) { box(x + q, y + 0.12, T, 0.08, ze, H + 3, stone, top); box(x + q, y + 0.8, T, 0.08, ze, H + 3, stone, top); box(x + q, y + 0.12, T, 0.76, ze + H, 3, stone, top); }
+      else { box(x + 0.12, y + q, 0.08, T, ze, H + 3, stone, top); box(x + 0.8, y + q, 0.08, T, ze, H + 3, stone, top); box(x + 0.12, y + q, 0.76, T, ze + H, 3, stone, top); }
+    } else if (dx) {
+      wallR(x, y + 0.2, T, 0.6, 0, 1, ze, ze + H, '#120e0c');                       // tmavý otvor
+      box(x, y + 0.12, T, 0.08, ze, H + 3, stone, top); box(x, y + 0.8, T, 0.08, ze, H + 3, stone, top);   // pilíře
+      box(x, y + 0.12, T, 0.76, ze + H, 3, stone, top);                              // překlad
+    } else {
+      wallL(x + 0.2, y, 0.6, T, 0, 1, ze, ze + H, '#120e0c');
+      box(x + 0.12, y, 0.08, T, ze, H + 3, stone, top); box(x + 0.8, y, 0.08, T, ze, H + 3, stone, top);
+      box(x + 0.12, y, 0.76, T, ze + H, 3, stone, top);
+    }
   });
 }
 function drawDepot(ox, oy) {

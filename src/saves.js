@@ -4,7 +4,7 @@ import { N, setMapSize } from './config.js';
 import { state } from './state.js';
 
 export const SLOTS = 3;
-const VERSION = 26, KEY = 'bohemian-transport-save-';
+const VERSION = 27, KEY = 'bohemian-transport-save-';
 // Starší verze, které jde ještě nahrát: chybějící údaje se doplní výchozí hodnotou.
 // Každý krok převede o jednu verzi výš (3 -> 4 -> 5).
 // 3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné.
@@ -38,7 +38,7 @@ const UPGRADE = {
   11: d => { (d.trucks || []).forEach(k => { k.type = k.type || 'truck'; }); },   // vozidla dostala druh (auto / autobus)
 };
 const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house', 'towns', 'inds', 'depots', 'stations', 'trucks', 'regrow',
-  'seed', 'nextStationId', 'nextTruckId', 'money', 'loan', 'day', 'speedIndex', 'acc', 'redMonths', 'lastCosts'];
+  'seed', 'nextStationId', 'nextTruckId', 'money', 'loan', 'day', 'speedIndex', 'acc', 'redMonths', 'lastCosts', 'fin'];
 
 const GRIDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house'];   // mřížky [y][x], ukládají se zkráceně
 

@@ -2,6 +2,7 @@
 import { TRAIN_RUN, LOCOS, LOAN, INTEREST, BANKRUPT_MONTHS, RUNNING, econ, priceFactor, priceOf } from './config.js';
 import { state } from './state.js';
 import { settings } from './settings.js';
+import { book, closeMonth } from './finance.js';
 
 // Inflace: přepočítá cenovou hladinu podle dne hry a volby v Nastavení. Volá se každý měsíc, při nové hře, načtení a změně volby.
 export function syncPrices() { econ.factor = priceFactor(state.day, settings.inflation); }
@@ -34,15 +35,16 @@ export const monthlyInterest = () => Math.round(state.loan * INTEREST);
 
 // Volá se jednou za měsíc. Úrok se strhne vždy, i když firma nemá peníze (může jít do mínusu).
 export function chargeInterest() {
-  if (state.loan) { state.money -= monthlyInterest(); state.hudDirty = true; }
+  if (state.loan) { const i = monthlyInterest(); state.money -= i; book('interest', -i); state.hudDirty = true; }
 }
 // Volá se jednou za měsíc: provoz aut (pevná částka + ujetá pole) a údržba silnic. Strhne se i do mínusu (jako úrok).
 export function chargeRunningCosts() {
   let trucks = 0;
   state.trucks.forEach(k => { const c = truckMonthCost(k); trucks += c; k.costs = (k.costs || 0) + c; k.driven = 0; });
   const roads = roadMonthCost();
-  state.money -= trucks + roads;
+  state.money -= trucks + roads; book('run', -trucks); book('infra', -roads);
   state.lastCosts = { trucks, roads, interest: monthlyInterest() };
+  closeMonth();   // uzavře měsíc v účetní knize
   state.hudDirty = true;
 }
 
