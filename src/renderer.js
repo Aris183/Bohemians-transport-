@@ -816,7 +816,7 @@ function trainSegs(k) {
   segs.forEach(warpOnCurve); segs.forEach(warpOnBend);
   return segs;
 }
-// Vjezd tunelu (podle TTD): kamenná čelní stěna přes celé pole s tmavým otvorem a vyšším středem.
+// Vjezd tunelu (podle TTD): nízký zaoblený kamenný oblouk s tmavým otvorem; kolej/silnice vjíždí přímo do něj.
 // Silnice/kolej na poli pokračuje rovně až k otvoru a mizí v kopci. Vidět je přední vjezd (vnitřek na straně -x/-y);
 // zadní vjezd je k divákovi zády, tam cesta mizí za svahem a nic dalšího se nekreslí.
 function drawPortal(x, y) {
@@ -826,24 +826,20 @@ function drawPortal(x, y) {
   const front = inside(x - dx, y - dy);
   if (!front && !inside(x + dx, y + dy)) return;
   const c = tileCorners(x, y), base = Math.min(...c), ze = ((front ? c[0] : dx ? c[1] : c[3]) - base) * HSTEP;   // výška terénu na hraně u kopce
-  const T = 0.07, stone = '#8b8578', top = '#a39d8e', H = 9;
+  const T = 0.12, stone = '#8b8578', top = '#a39d8e', H = 9;
   onGround(x, y, () => {
     if (!front) return;   // zadní vjezd je k divákovi zády: kolej prostě mizí pod svahem (rám by tam jen visel ve vzduchu)
-    // kamenná čelní stěna přes celé pole (jako v TTD): křídla po stranách nižší, uprostřed vyšší část s tmavým otvorem
-    const D = 0.2, W = 0.5, O = (1 - W) / 2, HW2 = H + 5;
-    if (dx) {
-      box(x, y + 0.02, D, 0.96, ze, HW2 - 6, stone, top);                              // celá stěna
-      box(x, y + O - 0.08, D, W + 0.16, ze, HW2, stone, top);                          // vyšší střed
-      wallR(x, y + O - 0.08, D, W + 0.16, 0, 1, ze, ze + HW2, shade(stone, 0.62));
-      wallR(x, y + 0.02, D, 0.96, 0, 1, ze, ze + HW2 - 6, shade(stone, 0.62));
-      wallR(x, y + O, D, W, 0, 1, ze, ze + H, '#120e0c');                              // tmavý otvor
-    } else {
-      box(x + 0.02, y, 0.96, D, ze, HW2 - 6, stone, top);
-      box(x + O - 0.08, y, W + 0.16, D, ze, HW2, stone, top);
-      wallL(x + 0.02, y, 0.96, D, 0, 1, ze, ze + HW2 - 6, shade(stone, 0.82));
-      wallL(x + O - 0.08, y, W + 0.16, D, 0, 1, ze, ze + HW2, shade(stone, 0.82));
-      wallL(x + O, y, W, D, 0, 1, ze, ze + H, '#120e0c');
-    }
+    // nízký kamenný oblouk vedle svahu jako v TTD: zaoblený tvar s tmavým otvorem, kolej vjíždí přímo do něj
+    const arch = (p, u0, u1, zs, rise, col) => {
+      const pts = [], pt = (u, z) => { const q = dx ? P(x + p, y + u) : P(x + u, y + p); return [q[0], q[1] - ze - z]; };
+      pts.push(pt(u0, 0), pt(u0, zs));
+      for (let i = 1; i < 8; i++) { const t = Math.PI * i / 8; pts.push(pt((u0 + u1) / 2 - (u1 - u0) / 2 * Math.cos(t), zs + rise * Math.sin(t))); }
+      pts.push(pt(u1, zs), pt(u1, 0));
+      poly(pts, col);
+    };
+    arch(0, 0.13, 0.87, 6, 6, shade(stone, 0.55));      // zadní hrana (tloušťka)
+    arch(T, 0.13, 0.87, 6, 6, stone);                    // čelo oblouku
+    arch(T, 0.25, 0.75, 5, 4.5, '#120e0c');             // tmavý otvor
   });
 }
 function drawDepot(ox, oy) {
