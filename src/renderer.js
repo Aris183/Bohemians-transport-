@@ -286,6 +286,15 @@ function diagLayer(x, y) {
     [-0.09, 0.09].forEach(o => line(PZ(cx + px * o, cy + py * o), PZ(cx + dx * 0.5 + px * o, cy + dy * 0.5 + py * o), '#c4c7cc', 0.9));
   });
 }
+// Velké nádraží (víc kolejí): betonové podloží přes celé pole, takže nádraží působí jako jeden celek (jako v TTD); u ostrovních nástupišť světlejší pás.
+function wideConcrete(x, y) {
+  const st = stationAtTile(x, y); if (!st || !st.rail || (st.tracks || 1) < 2) return;
+  const ax = st.axis !== 'y', row = ax ? y - st.y : x - st.x, n = st.tracks;
+  const q = (u0, u1, v0, v1) => ax ? [[x + u0, y + v0], [x + u1, y + v0], [x + u1, y + v1], [x + u0, y + v1]] : [[x + v0, y + u0], [x + v0, y + u1], [x + v1, y + u1], [x + v1, y + u0]];
+  poly(lifted(q(-0.002, 1.002, -0.002, 1.002), 0), '#8a8b8c');
+  const edge = (v0, v1) => poly(lifted(q(0, 1, v0, v1), 0), '#aeaeaa');
+  if (row % 2 === 1) edge(0, 0.2); else if (row + 1 < n || row === n - 1) edge(0.8, 1);
+}
 function railLayer(x, y) {
   const bd = bendOf(x, y); if (bd) { bendLayer(x, y, bd); return; }
   if (state.dg[y][x]) {
@@ -297,6 +306,7 @@ function railLayer(x, y) {
   const sa = slopeAxis(x, y) || (state.bld[y][x] === B.RSTOP ? stopAxis(x, y) : null), cross = !!state.road[y][x];   // koleje nádraží vedou jen po jeho délce (sousední koleje se nepropojují křížem)
   let arms = railArmsAt(x, y, sa);
   if (!arms.length) arms = sa === 'y' ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]];   // osamělé pole: krátký kus kolejí
+  if (state.bld[y][x] === B.RSTOP) wideConcrete(x, y);
   if (!cross) band(x, y, arms, 0.2, '#6b6558');
   arms.forEach(([dx, dy]) => {
     const px = -dy, py = dx;
@@ -899,18 +909,27 @@ function drawStation(ox, oy) {
 }
 // Průjezdná zastávka (1 pole na silnici): nástupiště po obou stranách silnice.
 // front = false: zadní nástupiště s přístřeškem (kreslí se před autem), true: přední nástupiště a cedule (po autě).
+const wideAt = (x, y) => { const st = state.bld[y][x] === B.RSTOP && stationAtTile(x, y); return !!st && st.rail && (st.tracks || 1) > 1; };   // pole velkého nádraží (víc kolejí)
 function drawStop(ox, oy, front) { onGround(ox, oy, () => drawStop0(ox, oy, front)); }
 // Široké nádraží (víc kolejí vedle sebe): ostrovní nástupiště mezi kolejemi 0|1, 2|3 …, jedna střecha přes celý ostrov; lichá poslední kolej má nástupiště na vnější straně.
 function wideStop(st, ox, oy, front, ax, roof, b2) {
   const row = ax ? oy - st.y : ox - st.x, n = st.tracks, last = row === n - 1;
-  const rear = row % 2 === 1, own = !rear && (row + 1 < n || last);   // lichá řada: zadní polovina ostrova; sudá: přední polovina (nebo vnější nástupiště)
+  const rear = row % 2 === 1, own = !rear && (row + 1 < n || last), PL = '#bdbcb4';   // lichá řada: zadní polovina ostrova; sudá: přední polovina (nebo vnější nástupiště)
   if (!front && rear) {
-    b2(0.02, 0, 0.96, 0.1, 0, 1.2, '#cfc8b0'); b2(0.3, 0.01, 0.05, 0.05, 1.2, 7, '#6b6b6b'); b2(0.65, 0.01, 0.05, 0.05, 1.2, 7, '#6b6b6b');
+    b2(0.02, 0, 0.96, 0.1, 0, 1.2, PL); b2(0.3, 0.01, 0.05, 0.05, 1.2, 7, '#6b6b6b'); b2(0.65, 0.01, 0.05, 0.05, 1.2, 7, '#6b6b6b');
     b2(0.36, 0.02, 0.28, 0.04, 1.2, 1.4, '#7a5230');
-    const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.7; b2(0.02, -0.14, 0.96, 0.3, 8.2, 1.2, shade(roof, 0.8), roof); ctx.globalAlpha = ga;   // střecha přes oba okraje ostrova
   } else if (front && own) {
-    b2(0.02, 0.9, 0.96, 0.1, 0, 1.2, '#cfc8b0'); b2(0.3, 0.94, 0.05, 0.05, 1.2, 7, '#6b6b6b'); b2(0.65, 0.94, 0.05, 0.05, 1.2, 7, '#6b6b6b');
-    if (last && n % 2 === 1) { const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.7; b2(0.02, 0.82, 0.96, 0.2, 8.2, 1.2, shade(roof, 0.8), roof); ctx.globalAlpha = ga; }
+    b2(0.02, 0.9, 0.96, 0.1, 0, 1.2, PL); b2(0.3, 0.94, 0.05, 0.05, 1.2, 7, '#6b6b6b'); b2(0.65, 0.94, 0.05, 0.05, 1.2, 7, '#6b6b6b');
+  }
+  if (front) {   // střecha přes celý ostrov a obě sousední koleje: jen průhledná horní plocha (bez stěn, aby se sousední pole nepřekrývala) a žebra
+    const lo = rear ? -1 : 0, hi = rear ? 1 : (last && n % 2 === 1 ? 1 : 0);
+    if (hi > lo) {
+      const pt = (u, v) => { const p = ax ? P(ox + u, oy + v) : P(ox + v, oy + u); return [p[0], p[1] - 11]; };
+      const ga = ctx.globalAlpha; ctx.globalAlpha = ga * 0.2;
+      poly([pt(0, lo), pt(1, lo), pt(1, hi), pt(0, hi)], '#c9d3de'); ctx.globalAlpha = ga * 0.55;
+      line(pt(0.5, lo), pt(0.5, hi), '#7f8a96', 0.8); line(pt(0, lo), pt(1, lo), '#6f7a86', 1.4); line(pt(0, hi), pt(1, hi), '#6f7a86', 1.4);
+      ctx.globalAlpha = ga;
+    }
   }
 }
 function drawStop0(ox, oy, front) {
@@ -949,7 +968,7 @@ function drawBuilding0(code, ox, oy) {
   else if (code === B.TOWER) drawTower(ox, oy, state.inds.tower.find(q => q.x === ox && q.y === oy));
   else if (code === B.DEPOT) drawDepot(ox, oy);
   else if (code === B.RDEPOT) drawRailDepot(ox, oy);
-  else if (code === B.STOP || code === B.RSTOP) drawStop0(ox, oy, true);
+  else if (code === B.STOP || code === B.RSTOP) { if (!wideAt(ox, oy)) drawStop0(ox, oy, true); }
   else drawStation(ox, oy);
 }
 
@@ -1457,6 +1476,7 @@ export function draw() {
     if (wreckSet.has(y * N + x)) drawWreck(wreckSet.get(y * N + x));
     if (b === B.STOP) drawStop(x, y, false);                     // zadní nástupiště průjezdné zastávky je za autem (nádraží viz výše)
     if (byTile[y * N + x]) byTile[y * N + x].forEach(v => v.seg ? trainCar(v) : truck(v));   // auto stojí před budovami za sebou a pod střechami před sebou
+    if (b === B.RSTOP && wideAt(x, y)) drawStop(x, y, true);     // velké nádraží: přední část a střecha každého pole zvlášť
     if (b === B.HOUSE) { if (!S || front.has(y * N + x)) houseOnGround(x, y, lod); }   // dům je v mezipaměti; znovu jen před autem
     else if (b) { const o = state.org[y][x], sz = SIZE[b]; if (o.x + sz - 1 === x && o.y + sz - 1 === y) drawBuilding(b, o.x, o.y); }
   }
