@@ -4,7 +4,7 @@ import { TW, TH, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LO
 import { state } from './state.js';
 import { stationIcon, toolIcon } from './icons.js';
 import { settings } from './settings.js';
-import { buyTruck, buyBus, buyPlankTruck, buyCoalTruck, buyStoneTruck, buyBrickTruck, buyMailTruck, isMail, buyTrain, addWagon, removeWagon, maxWagons, currentYear, locoOf, wagonOf, isTrain, isPax, wagCount, trainLoad, trainStatus, capOf, isBus, isPlanks, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, addOrder, removeOrder, moveOrder, ordersOf, curStop, nextStop, MAX_ORDERS, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
+import { buyTruck, buyBus, buyPlankTruck, buyCoalTruck, buyStoneTruck, buyBrickTruck, buyMailTruck, isMail, buyTrain, addWagon, removeWagon, maxWagons, currentYear, locoOf, wagonOf, isTrain, isPax, wagCount, trainLoad, trainStatus, capOf, isBus, isPlanks, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, addOrder, removeOrder, cycleAct, moveOrder, ordersOf, curStop, nextStop, MAX_ORDERS, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
 import { rotateGhost, rotateDepot, moveGhost, confirmGhost, cancelGhost, upgradeIndustry, plantForest, digShaft, buildingInfo, buildBridge, fields, repairHole } from './buildings.js';
 import { borrow, repay, monthlyInterest, running, truckMonthCost, roadMonthCost } from './economy.js';
 import { cycleSpeed } from './gameLoop.js';
@@ -301,6 +301,7 @@ function showTruck(k) {
     const st = stationById(o.id), row = h('div', '', 'orow'), t = st && isPax(k) ? townById(stationTown(st)) : st && isPlanks(k) && i % 2 === 1 ? townOfStop(st) : null;
     row.appendChild(h('span', (k.out && (k.oi || 0) === i ? '▶ ' : '') + (i + 1) + '. <b>' + (st ? st.name : 'žádná zastávka') + '</b>' + (t ? ' (' + t.name + ')' : ''), 'full'));
     row.style.flexWrap = 'wrap'; row.firstChild.style.flex = '1 1 100%';
+    if (!isPax(k)) { const lab = { drop: '📥 složit do skladu', pick: '📤 naložit ze skladu' }[o.act] || 'obvyklý příkaz'; row.appendChild(btn(lab, () => { cycleAct(k, i); showTruck(k); }, o.act ? 'on' : '')); }   // překládka (zboží)
     row.appendChild(btn('◀', () => { cycleOrder(k, i, -1); showTruck(k); }));
     row.appendChild(btn('▶', () => { cycleOrder(k, i, 1); showTruck(k); }));
     if (isPax(k) || isTrain(k) || i % 2 === 0) {   // příkaz „plný náklad“ jako v TTD: vozidlo na zastávce čeká, dokud se nenaplní (nejezdí poloprázdné)

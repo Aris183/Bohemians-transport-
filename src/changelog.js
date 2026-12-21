@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.67', d: '22. 12. 2026', name: 'Překládky a oprava čekajících cestujících', items: [
+    'Chyba od testera: na zastávce čekali lidé i do měst, kam nic nejezdí, zaplnili ji a autobus pak neměl koho vozit. Teď přicházejí jen lidé (a pošta) do měst, která zastávka opravdu obsluhuje (vozidlo má v trase tuto zastávku i zastávku v tom městě); starší čekající do neobsluhovaných měst zmizí.',
+    'Překládky: u příkazu trasy (nákladní auto a vlak) jde přepnout „📥 složit do skladu“ (náklad se vyloží do skladu zastávky, nic se neplatí) a „📤 naložit ze skladu“ (jiné vozidlo sklad odveze). Sklad je vidět v informacích o zastávce.',
+    'Výdělek za přeloženou dávku se vyplatí při konečném vyložení z celé vzdálenosti od původního zdroje a rozdělí se mezi vozidla podle jejich úseků.' ] },
   { v: '0.66', d: '21. 12. 2026', name: 'Trasa s až 20 zastávkami', items: [
     'Vozidlo (nákladní auto, autobus i vlak) už nemá jen Odkud a Kam: v panelu je seznam příkazů (trasa) až s 20 zastávkami, které objíždí dokola.',
     'U každé zastávky jde změnit stanici (◀ ▶), zapnout „plno“ (čeká na plný náklad), posunout nahoru (↑) a odebrat (✖). Tlačítko ➕ přidá další zastávku. ▶ ukazuje, kam vozidlo jede.',

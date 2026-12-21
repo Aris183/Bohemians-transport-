@@ -32,6 +32,17 @@ function destinations(home) {
   return state.towns.filter(t => t.id !== home.id).map(t => ({ id: t.id, w: t.pop / Math.max(8, Math.hypot(t.x - home.x, t.y - home.y)) ** 2 }));
 }
 
+// Která města jsou ze zastávky st obsluhovaná: některé vozidlo (autobus, poštovní auto, vlak) má v trase st a zároveň zastávku v tom městě.
+// Lidé (pošta) chtějí jen tam, kam něco jezdí; jinak by čekali věčně a zaplnili zastávku těm, které autobus odveze.
+function servedTowns(st, pool) {
+  const out = new Set(), town = s => catchment(s.x, s.y, stW(s), stH(s)).town;
+  state.trucks.forEach(k => {
+    const ok = k.type === 'train' || (pool === 'pax' ? k.type === 'bus' : k.type !== 'bus' && k.cargo === 'mail');
+    if (!ok || !(k.orders || []).some(o => o.id === st.id)) return;
+    (k.orders || []).forEach(o => { const t = state.stations.find(q => q.id === o.id); if (t && t.id !== st.id) { const id = town(t); if (id !== null && id !== undefined) out.add(id); } });
+  });
+  return out;
+}
 // Jednou za den: na každou osobní zastávku přijdou noví cestující. Na plnou zastávku (PAX_WAIT_MAX) už další nepřijdou.
 export function dailyPassengers() {
   state.stations.forEach(st => {
@@ -41,9 +52,11 @@ export function dailyPassengers() {
     st.pax = st.pax || {}; st.mail = st.mail || {};
     const home = townById(c.town);
     if (!home || state.towns.length < 2) return;
-    const dest = destinations(home), sum = dest.reduce((q, d) => q + d.w, 0);
-    if (!sum) return;
+    const all = destinations(home);
     Object.entries(POOLS).forEach(([pool, P]) => {
+      const served = servedTowns(st, pool), dest = all.filter(d => served.has(d.id)), sum = dest.reduce((q, d) => q + d.w, 0);
+      for (const id of Object.keys(st[pool])) if (!served.has(+id)) delete st[pool][id];   // kam nic nejezdí, tam nikdo nečeká (uvolní se místo na zastávce)
+      if (!sum) return;
       st[P.acc] = (st[P.acc] || 0) + c.pop / P.per / 30;
       let n = Math.floor(st[P.acc]); if (!n) return;
       st[P.acc] -= n; n = Math.min(n, P.max - waitingTotal(st, pool));
