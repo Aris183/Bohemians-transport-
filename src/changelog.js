@@ -6,7 +6,7 @@ export const CHANGELOG = [
     'Nový nástroj Železnice → Výhybna: klepni na první ze 6 rovných polí koleje a vedle se postaví vedlejší kolej (smyčka), kde se mohou dva vlaky minout.',
     'Dva vlaky proti sobě na jednokolejné trati se semafory se už nezablokují navždy: jeden uhne do výhybny, druhý projede a pak jede dál.',
     'Dva vlaky, které vjížděly za semafor ve stejném okamžiku, se už nesrazí (úsek je od vjezdu „zabraný“).',
-    'Lokomotiva se natáčí stejně jako vagóny podle skutečné stopy (další oprava „blikání bokem“).',
+    'Oprava „blikání bokem“: lokomotiva se na jeden snímek otočila o 180° (a „poskočila“ bokem), když byl cíl kroku přesně tam, kde vlak stál. Navíc se lokomotiva natáčí podle skutečné stopy jako vagóny.',
     'Testovací svět má jednokolejnou trať s výhybnou a semafory (y 92).' ] },
   { v: '0.70', d: '22. 12. 2026', name: 'Velké nádraží jako celek (beton, střecha)', items: [
     'Velké nádraží (víc kolejí) stojí na betonovém podloží přes celou plochu, takže vypadá jako jeden celek (inspirace TTD).',
