@@ -830,21 +830,22 @@ function drawHouse(x, y, lod) {
 // Kamenná podezdívka pod domem na svahu: opěrná zeď přes celé pole, jejíž spodek sleduje terén po hranách pole (navazuje na sousední svah),
 // nahoře rovná štěrková plocha ve výšce nejvyššího rohu. Spáry kvádrů jen při přiblížení.
 function stonePlinth(x, y, c, lo, lod) {
-  const T = (Math.max(...c) - lo) * HSTEP, c0 = '#9b927f';
+  const T = (Math.max(...c) - lo) * HSTEP, c0 = '#a39a86';
   const pt = (a, b, h) => { const p = P(a, b); return [p[0], p[1] - h]; };
   const hd = (c[3] - lo) * HSTEP, hc = (c[2] - lo) * HSTEP, hb = (c[1] - lo) * HSTEP;    // výšky rohů pole: (x,y+1), (x+1,y+1), (x+1,y)
   poly([pt(x, y + 1, hd), pt(x + 1, y + 1, hc), pt(x + 1, y + 1, T), pt(x, y + 1, T)], c0);                     // stěna k +y
   poly([pt(x + 1, y, hb), pt(x + 1, y + 1, hc), pt(x + 1, y + 1, T), pt(x + 1, y, T)], shade(c0, 0.78));      // stěna k +x
-  if (!lod) {
-    const jt = shade(c0, 0.86);
-    const rowsOf = (b0, b1) => Math.max(2, Math.round((T - Math.min(b0, b1)) / 4));
-    [[x, y + 1, x + 1, y + 1, hd, hc, 1], [x + 1, y, x + 1, y + 1, hb, hc, 0.78]].forEach(([ax, ay, bx, by, h0, h1, sh]) => {
-      const rows = rowsOf(h0, h1), col = sh < 1 ? shade(jt, 0.8) : jt;
-      for (let r = 0; r <= rows; r++) {
-        const k = r / rows, z0 = h0 + (T - h0) * k, z1 = h1 + (T - h1) * k;
-        if (r > 0 && r < rows) line(pt(ax, ay, z0), pt(bx, by, z1), col, 0.3);
-        if (r < rows) for (let j = 1; j < 4; j++) { const u = j / 4 + (r % 2 ? 0.125 : 0), k2 = (r + 1) / rows, za = (h0 + (h1 - h0) * u) + (T - (h0 + (h1 - h0) * u)) * k, zb = (h0 + (h1 - h0) * u) + (T - (h0 + (h1 - h0) * u)) * k2;
-          if (u < 1) line(pt(ax + (bx - ax) * u, ay + (by - ay) * u, za), pt(ax + (bx - ax) * u, ay + (by - ay) * u, zb), col, 0.3); }
+  if (!lod) {   // vodorovné řady kvádrů: spáry jsou ve stálé výšce, kde zeď sahá nad terén
+    const step = 3.5, jt = shade(c0, 0.93);
+    [[x, y + 1, x + 1, y + 1, hd, hc, jt], [x + 1, y, x + 1, y + 1, hb, hc, shade(c0, 0.78 * 0.93)]].forEach(([ax, ay, bx, by, h0, h1, col]) => {
+      const at = (u, z) => pt(ax + (bx - ax) * u, ay + (by - ay) * u, z), bot = (u) => h0 + (h1 - h0) * u;
+      let r = 0;
+      for (let z = T - step; z > Math.min(h0, h1) + 0.5; z -= step, r++) {
+        let u0 = 0, u1 = 1;   // část hrany, kde je zeď vyšší než z
+        if (h0 >= z && h1 >= z) continue;
+        if (h0 >= z) u0 = (h0 - z) / (h0 - h1); else if (h1 >= z) u1 = (z - h0) / (h1 - h0);
+        if (u1 - u0 > 0.02) line(at(u0, z), at(u1, z), col, 0.3);
+        for (let j = 0; j < 4; j++) { const u = j / 4 + (r % 2 ? 0.125 : 0.0) + 0.125; if (u > u0 && u < u1 && bot(u) < z) line(at(u, z), at(u, Math.min(T, z + step)), col, 0.3); }
       }
     });
   }
