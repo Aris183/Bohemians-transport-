@@ -2,7 +2,7 @@
 // BUILDING_TYPES je připravená na budoucí výrobní řetězce: inputs = co budova spotřebuje, outputs = co vyrobí.
 import { B, T, COST, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, STATION_TYPES, HOLE_CHANCE, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode, wagonsFit } from './config.js';
 import { state } from './state.js';
-import { tileCorners, stationAtTile, stW, stH, inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, isFlat, tileBase, slopeAxis, roadSlopeOk, rawCorners, canFound, foundCost, foundLevel } from './world.js';
+import { tileCorners, stationAtTile, stW, stH, inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, isFlat, tileBase, slopeAxis, roadSlopeOk, rawCorners, canFound, foundCost, foundLevel, bridgeAxis } from './world.js';
 import { forestNear, hasLoadStop } from './production.js';
 import { townOfHouse, houseType, housePop } from './towns.js';
 import { growthLines } from './growth.js';
@@ -280,6 +280,13 @@ function inspectDemolish(t, fromDrag) {
   else if (state.bridge[t.y][t.x]) kind = 'bridge';
   else if (state.map[t.y][t.x] === T.FOREST) kind = 'forest';
   else return { ok: false, msg: 'Tady není co bourat.' };
+  if (kind === 'bridge') {   // most se boří celý najednou: souvislá řada polí téhož typu po jeho ose
+    const id = state.bridge[t.y][t.x], dx = bridgeAxis(t.x, t.y) === 'x' ? 1 : 0, dy = 1 - dx, same = (a, b) => inMap(a, b) && state.bridge[b][a] === id;
+    let a = { x: t.x, y: t.y }; while (same(a.x - dx, a.y - dy)) a = { x: a.x - dx, y: a.y - dy };
+    const run = []; for (let q = a; same(q.x, q.y); q = { x: q.x + dx, y: q.y + dy }) run.push(q);
+    if (state.trucks.some(k => k.out && run.some(q => q.x === Math.round(k.x) && q.y === Math.round(k.y)))) return { ok: false, msg: 'Na mostě jede vozidlo. Počkej, až sjede.' };
+    return { ok: true, kind, cost: run.length * bridgeType(id).demolish, run };
+  }
   if (kind === 'tunnel') {
     const run = tunnelRun(t.x, t.y), rail = state.tunnel[t.y][t.x] > 2;
     if (state.trucks.some(k => k.out && run.some(q => q.x === Math.round(k.x) && q.y === Math.round(k.y)))) return { ok: false, msg: 'V tunelu jede vozidlo. Počkej, až vyjede.' };
@@ -314,11 +321,11 @@ function doDemolish(t, fromDrag, quiet) {
     run.forEach(q => { state.tunnel[q.y][q.x] = 0; if (i.rail) state.rail[q.y][q.x] = 0; else state.road[q.y][q.x] = 0; });
   } else if (kind === 'rail') state.rail[t.y][t.x] = 0;
   else if (kind === 'road') { state.road[t.y][t.x] = 0; state.hole[t.y][t.x] = 0; }
-  else if (kind === 'bridge') state.bridge[t.y][t.x] = 0;
+  else if (kind === 'bridge') run.forEach(q => { state.bridge[q.y][q.x] = 0; state.fnd[q.y][q.x] = 0; });
   else { state.map[t.y][t.x] = T.GRASS; state.stock[t.y][t.x] = 0; }   // zbouraný les už nenaroste
   state.trucks.forEach(k => { if (k.out) k.path = []; });   // jedoucí auta si najdou cestu znovu
   state.redraw = true;
-  return { ok: true, msg: (kind === 'tunnel' ? 'Tunel zbourán' : kind === 'forest' ? 'Les vykácen' : 'Zbouráno') + ' (' + cost + ' Kč).' };
+  return { ok: true, msg: (kind === 'tunnel' ? 'Tunel zbourán' : kind === 'bridge' ? 'Most zbourán' : kind === 'forest' ? 'Les vykácen' : 'Zbouráno') + ' (' + cost + ' Kč).' };
 }
 export const demolish = t => doDemolish(t, false).msg;
 
@@ -461,7 +468,7 @@ export function planLine(mode, tiles) {
     else if (mode === 'rail') { good = railOk(t.x, t.y, axis); c = good ? railCost(t.x, t.y, axis) : COST.rail; }
     else {
       const i = inspectDemolish(t, !single); good = i.ok; c = i.cost || 0;
-      if (i.kind === 'tunnel') { const k = i.run[0].x + ',' + i.run[0].y; if (seenRuns.has(k)) c = 0; else seenRuns.add(k); }   // tunel se boří celý, platí se jednou
+      if (i.kind === 'tunnel' || i.kind === 'bridge') { const k = i.run[0].x + ',' + i.run[0].y; if (seenRuns.has(k)) c = 0; else seenRuns.add(k); }   // tunel se boří celý, platí se jednou
     }
     if (good && c > money) good = false;
     if (good) { money -= c; cost += c; okCount++; }

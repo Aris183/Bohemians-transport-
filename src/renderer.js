@@ -251,7 +251,8 @@ function bridgeRun(x, y, dx, dy) {
 // Výška mostovky (px) ve vzdálenosti u polí od začátku mostu dlouhého len polí: na obou koncích začíná na zemi (0)
 // a plynule (bez schodu) stoupá po rampě dlouhé RAMP polí do plné výšky H.
 const RAMP = 0.8, DECK_H = [0, 5, 8, 8];
-function deckHeight(type, u, len) {
+function deckHeight(type, u, len, flat) {
+  if (flat) return 0;   // most přes údolí: oba konce jsou ve výšce mostovky, mostovka je rovná
   const H = DECK_H[type] || 5, r = Math.max(0, Math.min(1, Math.min(u, len - u) / RAMP));
   return H * r * r * (3 - 2 * r);
 }
@@ -262,7 +263,7 @@ function truckLift(fx, fy) {
   const dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx, r = bridgeRun(x, y, dx, dy);
   const u = r.i + (dx ? fx - x : fy - y);
   const bb = bridgeBase(x, y);
-  return deckHeight(state.bridge[y][x], u, r.len) + (bb ? bb * HSTEP - GZ(fx, fy) : 0);   // most přes údolí: mostovka leží ve své výšce, ne na terénu
+  return deckHeight(state.bridge[y][x], u, r.len, !!bb) + (bb ? bb * HSTEP - GZ(fx, fy) : 0);   // most přes údolí: mostovka leží ve své výšce, ne na terénu
 }
 // Výška (v hladinách), ve které leží mostovka mostu přes údolí; u mostů přes vodu 0 (hladina).
 const bridgeBase = (x, y) => state.bridge[y][x] && state.fnd[y][x] ? state.fnd[y][x] - 1 : 0;
@@ -270,7 +271,8 @@ const bridgeBase = (x, y) => state.bridge[y][x] && state.fnd[y][x] ? state.fnd[y
 function bridgeLayer(x, y) {
   const type = state.bridge[y][x], dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx;
   const r = bridgeRun(x, y, dx, dy), H = DECK_H[type] || 5, shift = bridgeBase(x, y) * HSTEP, fl = GZ(x + 0.5, y + 0.5) - shift - (state.map[y][x] === T.WATER ? 4 : 0);   // shift: výška mostu nad hladinou 0 (most přes údolí), fl: kde končí pilíře
-  const hd = t => deckHeight(type, r.i + Math.max(0, Math.min(1, t)), r.len);   // výška mostovky v místě t tohoto pole
+  const flat = !!bridgeBase(x, y), Hd = flat ? 0 : H;
+  const hd = t => deckHeight(type, r.i + Math.max(0, Math.min(1, t)), r.len, flat);   // výška mostovky v místě t tohoto pole
   // bod mostu: t = poloha podél mostu v poli (0 až 1), s = strana (-1 vzadu, 1 vpředu), w = vzdálenost od osy, h = výška (px)
   const at = (t, s, w, h) => { const p = dx ? P(x + t, y + 0.5 + s * w) : P(x + 0.5 + s * w, y + t); return [p[0], p[1] - h - shift]; };
   const TS = [-EXT, 0.25, 0.5, 0.75, 1 + EXT];
@@ -281,7 +283,7 @@ function bridgeLayer(x, y) {
     ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke();
   };
   poly([at(-EXT, -1, 0.38, fl), at(1 + EXT, -1, 0.38, fl), at(1 + EXT, 1, 0.38, fl), at(-EXT, 1, 0.38, fl)], 'rgba(0,0,0,.2)');   // stín na vodě
-  const high = hd(0.5) > H * 0.6;   // pilíře jen tam, kde je most nahoře (ne na rampě)
+  const high = flat || hd(0.5) > H * 0.6;   // pilíře jen tam, kde je most nahoře (ne na rampě)
   let side;
   if (type === 2) {         // ocelový: betonový pilíř a příhradové nosníky po stranách
     if (high) line(at(0.5, 0, 0, hd(0.5)), at(0.5, 0, 0, fl), '#8f8a80', 4);
@@ -292,7 +294,7 @@ function bridgeLayer(x, y) {
       line(at(0, s, 0.36, hd(0)), at(0.5, s, 0.36, hd(0.5) + 8), c, 0.9); line(at(0.5, s, 0.36, hd(0.5) + 8), at(1, s, 0.36, hd(1)), c, 0.9);
     };
   } else if (type === 3) {  // lanový: pylony na koncích, lana prověšená přes celý most
-    const top = H + 27, cable = u => H + 5 + (top - H - 5) * Math.pow(2 * u / r.len - 1, 2);
+    const top = Hd + 27, cable = u => Hd + 5 + (top - Hd - 5) * Math.pow(2 * u / r.len - 1, 2);
     side = s => {
       if (r.i === 0) line(at(0.15, s, 0.36, fl), at(0.15, s, 0.36, top), '#e2ddd0', 2.4);
       if (r.i === r.len - 1) line(at(0.85, s, 0.36, fl), at(0.85, s, 0.36, top), '#e2ddd0', 2.4);
