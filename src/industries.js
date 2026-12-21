@@ -1,5 +1,5 @@
 // Náhodné vytvoření podniků při vzniku mapy: lesní těžba (3×3, zdroj dřeva) a pila (4×4, cíl dopravy).
-import { N, T, B, SIZE, IND_PAIRS, IND_MIN_DIST, IND_MAX_DIST, IND_SPACING, COAL_PAIRS, COAL_RESERVE, QUARRY_PAIRS, INDUSTRY_TYPES } from './config.js';
+import { N, T, B, SIZE, IND_PAIRS, IND_MIN_DIST, IND_MAX_DIST, IND_SPACING, COAL_PAIRS, COAL_RESERVE, QUARRY_PAIRS, FARM_PAIRS, INDUSTRY_TYPES } from './config.js';
 import { state } from './state.js';
 import { setBuilding, flattenArea, smoothHeights } from './world.js';
 
@@ -97,6 +97,21 @@ export function generateIndustries(rng) {
       if (!br) { all.pop(); continue; }
       place(q.x, q.y, B.QUARRY); state.inds.quarry.push({ x: q.x, y: q.y, lv: 1, stone: 0, mined: 0 });
       place(br.x, br.y, B.BRICK); state.inds.brick.push({ x: br.x, y: br.y, lv: 1, n: 0, stone: 0, bricks: 0 }); all.push(br);
+      done = true;
+    }
+  }
+  // farma (na trávě) a mlýn daleko od ní
+  const FS = SIZE[B.FARM], MS = SIZE[B.MILL], farmPairs = Math.max(1, Math.round(FARM_PAIRS * N * N / (64 * 64)));
+  for (let pair = 0; pair < farmPairs; pair++) {
+    let done = false;
+    for (let attempt = 0; attempt < 300 && !done; attempt++) {
+      const f = rnd(FS);
+      if (!tilesOk(f.x, f.y, FS, false) || !spaced(f, all) || count(f.x, f.y, FS, T.GRASS, 3) < 20) continue;
+      all.push(f);
+      const ml = findPartner(f, MS);
+      if (!ml) { all.pop(); continue; }
+      place(f.x, f.y, B.FARM); state.inds.farm.push({ x: f.x, y: f.y, lv: 1, grain: 0, mined: 0 });
+      place(ml.x, ml.y, B.MILL); state.inds.mill.push({ x: ml.x, y: ml.y, lv: 1, n: 0, grain: 0, food: 0 }); all.push(ml);
       done = true;
     }
   }
