@@ -333,3 +333,6 @@ Tlačítko **📊 Přehled** v hlavní nabídce otevře panel se dvěma záložk
 
 ### Bourání
 Bourání je levnější než stavba. Bourání **kolejí platí hráči** (výkup železa, +20 Kč za pole v cenách 1930), je vidět v přehledu financí jako samostatný příjem. Most se boří celý najednou.
+
+### Ovládání na počítači
+Mapu posouváš **šipkami nebo WASD** (Shift = rychleji) a **najetím myší na okraj okna**. Kolečko myši přibližuje. Nad tlačítky a panely se okrajem neposouvá a při otevřeném menu posun nefunguje. Na dotykovém displeji zůstává posun prstem. Kód je na konci `initControls` v `controls.js`.

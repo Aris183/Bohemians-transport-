@@ -89,5 +89,30 @@ export function initControls(canvas, { onTap, onTruck, onLine, onPreview, redraw
   }
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', e => { delete ptrs[e.pointerId]; lastD = 0; lastMid = null; cancelLine(); redraw(); });
+  // PC: posun mapy šipkami / WASD a najetím myší na okraj okna (Shift = rychleji). Na dotykovém displeji se nic nemění.
+  const keys = {}, EDGE = 24, SPEED = 700;   // EDGE = šířka okraje v pixelech, SPEED = pixelů za sekundu
+  let mouse = null, last = 0, running = false;
+  const DIRS = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], a: [1, 0], d: [-1, 0], w: [0, 1], s: [0, -1] };   // směr posunu mapy (opačný než směr pohledu)
+  function panStep(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    let dx = 0, dy = 0;
+    if (!state.paused) {
+      for (const k in keys) if (keys[k] && DIRS[k]) { dx += DIRS[k][0]; dy += DIRS[k][1]; }
+      if (mouse && !Object.keys(ptrs).length) {
+        if (mouse.x < EDGE) dx += 1; else if (mouse.x > innerWidth - EDGE) dx -= 1;
+        if (mouse.y < EDGE) dy += 1; else if (mouse.y > innerHeight - EDGE) dy -= 1;
+      }
+    }
+    if (dx || dy) { const f = SPEED * dt * (keys.Shift ? 2.5 : 1) / Math.hypot(dx, dy); cam.x += dx * f; cam.y += dy * f; redraw(); requestAnimationFrame(panStep); }
+    else running = false;
+  }
+  const kick = () => { if (!running) { running = true; last = performance.now(); requestAnimationFrame(panStep); } };
+  const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+  addEventListener('keydown', e => { if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (DIRS[k] || k === 'Shift') { keys[k] = true; if (DIRS[k]) { e.preventDefault(); kick(); } } });
+  addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; keys[k] = false; });
+  addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse = null; });
+  // nad tlačítky a panely (target není mapa) se okrajem neposouvá
+  addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') { mouse = null; return; } mouse = e.buttons || e.target !== canvas ? null : { x: e.clientX, y: e.clientY }; const near = e.clientX < EDGE || e.clientY < EDGE || e.clientX > innerWidth - EDGE || e.clientY > innerHeight - EDGE; if (near && mouse) kick(); });
+  document.documentElement.addEventListener('mouseleave', () => { mouse = null; });
   canvas.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, cam.z * (e.deltaY < 0 ? 1.1 : 0.9)); redraw(); }, { passive: false });
 }
