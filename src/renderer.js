@@ -5,7 +5,7 @@ import { waitingTotal } from './passengers.js';
 import { state } from './state.js';
 import { cam } from './camera.js';
 import { hash } from './generation.js';
-import { effWagons } from './trucks.js';
+import { effWagons, locoOf } from './trucks.js';
 import { canPlace } from './buildings.js';
 import { bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, foundLevel, maxHeight, inTunnel, stationAtTile, stW, stH } from './world.js';
 import { settings } from './settings.js';
@@ -405,7 +405,17 @@ function trainCar(it) {
   const part = (at, len, z0, h, col, top, inset = 0) => alongX ? box(x0 + at, y0 + inset, len, d - 2 * inset, z0, h, col, top) : box(x0 + inset, y0 + at, w - 2 * inset, len, z0, h, col, top);
   part(0.04, L - 0.08, 1, 1.5, '#262626');                                     // podvozek
   [0.14, L - 0.26].forEach(t => part(t, 0.12, 0, 1.6, '#151515', '#151515', -0.01));   // kola
-  if (loco) {   // parní lokomotiva: černý kotel, červená kabina vzadu, komín a světlo vpředu
+  const lk = loco ? locoOf(k).kind : 'steam';
+  if (loco && lk !== 'steam') {   // motorová (zelenožlutá, nízká kabina na obou koncích) a elektrická (modrá s pantografem)
+    const col = lk === 'diesel' ? ['#3f7a4a', '#5aa06a'] : ['#2f5f9a', '#4a86c8'];
+    part(0, L, 2.5, 3.6, col[0], col[1]);
+    part(0.02, L - 0.04, 4.0, 1.1, '#bcd8e8', col[1], -0.004);   // okna kabin
+    part(0, L, 6, 0.5, '#d8d2b4', '#ece6cc');
+    if (lk === 'electric') part(L / 2 - 0.1, 0.2, 6.5, 2.2, '#2b2b30', '#3d3d44', 0.08);   // pantograf
+    else part(L / 2 - 0.1, 0.2, 6.5, 1.2, '#1d1d1d', '#1d1d1d', 0.08);   // výfuk
+    const nose = sg > 0 ? L - 0.01 : -0.005;
+    alongX ? box(x0 + nose, y0 + W / 2 - 0.02, 0.02, 0.04, 3.2, 1.4, '#ffe9a0') : box(x0 + W / 2 - 0.02, y0 + nose, 0.04, 0.02, 3.2, 1.4, '#ffe9a0');
+  } else if (loco) {   // parní lokomotiva: černý kotel, červená kabina vzadu, komín a světlo vpředu
     const cab = sg > 0 ? 0 : L - 0.24, boiler = sg > 0 ? 0.24 : 0, chim = sg > 0 ? L - 0.15 : 0.06;
     part(boiler, L - 0.24, 2.5, 3.4, '#2b2b30', '#3d3d44', 0.04);
     part(cab, 0.24, 2.5, 5.4, '#8a3a2a', '#5a2418');

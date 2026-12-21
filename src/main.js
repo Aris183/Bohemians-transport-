@@ -4,7 +4,7 @@ import { generateWorld } from './generation.js';
 import { centerCamera } from './camera.js';
 import { initRenderer, draw } from './renderer.js';
 import { initControls } from './controls.js';
-import { initUI, say, sayHint, refreshHud, refreshButtons, refreshPanels, syncUI, openInfo, openPanel } from './interface.js';
+import { initUI, say, sayHint, refreshHud, refreshButtons, refreshPanels, syncUI, openInfo, openPanel, showNews } from './interface.js';
 import { startGhost, describeTile, commitLine, planBridge, lineTiles, fields } from './buildings.js';
 import { update } from './gameLoop.js';
 import { settings, loadSettings, applySettings } from './settings.js';
@@ -109,6 +109,7 @@ let tick = 0;
 setInterval(() => {
   tick++;
   if (!state.paused) update();
+  if (state.newLocos && state.newLocos.length) { showNews(state.newLocos); state.newLocos = null; }   // tabulka s novým modelem lokomotivy
   if (state.notice) { say(state.notice); state.notice = null; }   // varování ze simulace (např. firma v mínusu)
   if (state.bankrupt && !state.paused) {   // bankrot: hra se zastaví a ukáže se obrazovka konce hry
     state.paused = true; state.ghost = null; state.mode = null; openPanel(null); refreshButtons(); showBankrupt();

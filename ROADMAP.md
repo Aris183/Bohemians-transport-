@@ -203,4 +203,4 @@ Skripty: Playwright na rovné mapě, vozidlo jede 360 dní mezi dvěma zastávka
 - Hodí se ponechat kreslení kódem jako zálohu, když se obrázky nenačtou.
 
 ### Období (rozhodnuto)
-- Hra začíná **rokem 1930** (pokročilá pára jako v TTD), ne dřív: od 1300 do 1900 se doprava skoro neměnila a hra by byla nudná. Lokomotivy: 1930 / 1940 / 1950. Koně, koněspřežka a hlubší historie (volba začátku) jsou plán na později; letadla přibudou jako další řádky tabulek vozidel.
+- Hra začíná **rokem 1930** (pokročilá pára jako v TTD), ne dřív: od 1300 do 1900 se doprava skoro neměnila a hra by byla nudná. Lokomotivy: tři parní hned od 1930, motorové 1950 a 1962, elektrická 1975 (tabulka s oznámením nového modelu 1. ledna; elektrifikace tratí zatím chybí, elektrická jezdí po obyčejných kolejích). Koně, koněspřežka a hlubší historie (volba začátku) jsou plán na později; letadla přibudou jako další řádky tabulek vozidel.

@@ -8,6 +8,8 @@ b.neg{color:#ff8d8d}
 #fps{display:none;font-size:12px;color:var(--mut);white-space:nowrap}
 body.fps #fps{display:inline}
 #t button{flex:none;padding:2px 9px;font-size:12px;border-bottom-width:2px}
+#nw{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(86vw,360px);background:var(--hud);border:2px solid #e8c66a;border-radius:10px;padding:14px;font-size:14px;line-height:1.5;display:none;z-index:20;box-shadow:0 4px 24px rgba(0,0,0,.6)}
+#nw h3{margin:0 0 6px;font-size:17px;color:#e8c66a}
 #lp,#tp,#bp,#brp,#hp{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);max-height:calc(100vh - 140px);overflow-y:auto;background:var(--hud);border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.45;display:none;flex-wrap:wrap;gap:6px;border:1px solid rgba(255,255,255,.1);box-shadow:0 2px 10px rgba(0,0,0,.45)}
 .full{width:100%}
 .orow{display:flex;align-items:center;gap:6px;width:100%}

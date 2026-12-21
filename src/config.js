@@ -137,10 +137,13 @@ export const BUS_CAP = 30;   // míst k sezení
 // Do kopce zpomalí tím víc, čím větší část tažné síly využívá (plný vlak o TRAIN_UPHILL_FULL). Vlaky se v první verzi nesrážejí (projedou sebou).
 export const TRAIN_UPHILL_FULL = 0.36, WAGON_CAP = { freight: 20, pax: 30 }, WAGON_GAP = 0.8;   // GAP = rozestup vagónů (pole)
 // Lokomotivy (year = od kdy se dají koupit, speed = pole za krok, power = kolik vagónů utáhne, run = násobek provozních nákladů). Další přibývají s dobou.
-export const LOCOS = [
-  { id: 1, name: 'Parní „Malá“',    year: 1930, speed: 0.10, power: 3, cost: 6500,  run: 1 },
-  { id: 2, name: 'Parní „Střední“', year: 1940, speed: 0.125, power: 5, cost: 11500, run: 1.4 },
-  { id: 3, name: 'Parní „Silná“',   year: 1950, speed: 0.15, power: 8, cost: 19000, run: 2 },
+export const LOCOS = [   // kind: steam / diesel / electric (vzhled, kouř a hlášení nového modelu)
+  { id: 1, kind: 'steam',    name: 'Parní „Malá“',    year: 1930, speed: 0.10,  power: 3,  cost: 6500,  run: 1 },
+  { id: 2, kind: 'steam',    name: 'Parní „Střední“', year: 1930, speed: 0.125, power: 5,  cost: 11500, run: 1.4 },
+  { id: 3, kind: 'steam',    name: 'Parní „Silná“',   year: 1930, speed: 0.15,  power: 8,  cost: 19000, run: 2 },
+  { id: 4, kind: 'diesel',   name: 'Motorová „Malá“', year: 1950, speed: 0.18,  power: 6,  cost: 24000, run: 1.7 },
+  { id: 5, kind: 'diesel',   name: 'Motorová „Silná“', year: 1962, speed: 0.21, power: 10, cost: 38000, run: 2.4 },
+  { id: 6, kind: 'electric', name: 'Elektrická',      year: 1975, speed: 0.26,  power: 12, cost: 55000, run: 2.2 },   // elektrifikace tratí zatím není: jezdí po obyčejných kolejích
 ].map(l => { const c = l.cost; return Object.defineProperty(l, 'cost', { get: () => priceOf(c), enumerable: true }); });
 // Vagóny: druh nákladu (cargo), kapacita a cena. Jeden vlak veze jen jeden druh nákladu.
 export const WAGONS = [

@@ -104,6 +104,16 @@ function consistStrip(ids, onTap) {
   if (!ids.length) strip.appendChild(h('small', ' zatím žádný vagón – přidej níže'));
   return strip;
 }
+// Tabulka „Nový model“: 1. ledna, kdy se začne prodávat nová lokomotiva (zavře se tlačítkem).
+const KIND_NAME = { steam: 'parní', diesel: 'motorová (nafta)', electric: 'elektrická' };
+export function showNews(locos) {
+  const nw = el('nw'); if (!locos.length) return;
+  nw.replaceChildren(h('h3', '📰 Rok ' + currentYear() + ': nové lokomotivy'));
+  locos.forEach(l => nw.appendChild(h('div', '🚂 <b>' + l.name + '</b> – ' + KIND_NAME[l.kind] + ', ' + kmhOf(l.speed) + ' km/h, utáhne ' + l.power + ' vagónů, ' + l.cost + ' Kč. Koupíš ji v železničním depu.')));
+  if (locos.some(l => l.kind === 'electric')) nw.appendChild(h('div', '<small>Elektrifikace tratí zatím není, elektrická lokomotiva jezdí po obyčejných kolejích.</small>'));
+  nw.appendChild(btn('OK', () => { nw.style.display = 'none'; }, 'ok'));
+  nw.style.display = 'block';
+}
 function trainShop(depot) {
   const year = currentYear(), run = running();
   if (!LOCOS.some(l => l.id === compose.loco && year >= l.year)) compose.loco = (LOCOS.find(l => year >= l.year) || LOCOS[0]).id;
