@@ -719,6 +719,20 @@ function shutters(L, x0, y0, w, d, u0, u1, z0, z1, col) {
   const f = L ? wallL : wallR;
   f(x0, y0, w, d, u0 - 0.1, u0 - 0.035, z0 - 0.4, z1 + 0.4, col); f(x0, y0, w, d, u1 + 0.035, u1 + 0.1, z0 - 0.4, z1 + 0.4, shade(col, L ? 1 : 0.8));
 }
+// Svislý válec (věžička, nádrž, odvětrání): tělo, stínovaná pravá půlka, horní elipsa; r v bodech obrazovky, z a h v bodech výšky.
+function cyl(cx, cy, r, z, h, col, cap) {
+  const p = P(cx, cy), yb = p[1] - z, yt = yb - h;
+  ellipse(p[0], yb, r, r * 0.5, shade(col, 0.7));
+  poly([[p[0] - r, yb], [p[0] + r, yb], [p[0] + r, yt], [p[0] - r, yt]], col);
+  poly([[p[0] + r * 0.25, yb + r * 0.48], [p[0] + r, yb], [p[0] + r, yt], [p[0] + r * 0.25, yt + r * 0.48]], shade(col, 0.78));
+  ellipse(p[0], yt, r, r * 0.5, cap || shade(col, 1.12));
+}
+// Půlkruhový oblouk nad oknem nebo dveřmi na levé (L) / pravé stěně: u0..u1 = šířka, z = výška patky oblouku.
+function arch(L, x0, y0, w, d, u0, u1, z, col) {
+  const uc = (u0 + u1) / 2, r = (u1 - u0) / 2, rz = r * (L ? w : d) * 17, pts = [];
+  for (let i = 0; i <= 8; i++) { const t = Math.PI * i / 8, u = uc + r * Math.cos(t), p = L ? P(x0 + w * u, y0 + d) : P(x0 + w, y0 + d * u); pts.push([p[0], p[1] - z - rz * Math.sin(t)]); }
+  poly(pts, col);
+}
 // Plošky na zemi (zahrádka, dlažba), keř, komín a plot před domem.
 const patch = (x0, y0, w, d, col, z = 0) => poly([P(x0, y0), P(x0 + w, y0), P(x0 + w, y0 + d), P(x0, y0 + d)].map(p => [p[0], p[1] - z]), col);
 function bush(x, y, r = 2.4) { const p = P(x, y); circle(p[0], p[1] - r * 0.7, r, '#4c8a44'); circle(p[0] - r * 0.35, p[1] - r * 1.05, r * 0.55, '#6aab5c'); }
@@ -796,11 +810,16 @@ function drawHouse(x, y, lod) {
     box(X, Y, S, S, 0, 22, c, '#7d756a');
     box(x + 0.1, y + 0.1, 0.8, 0.8, 22, 1.8, '#8d8478', '#8d8478');                                   // římsa
     patch(x + 0.16, y + 0.16, 0.68, 0.68, '#5b554d', 23.8);                                            // plochá střecha
-    box(x + 0.22, y + 0.24, 0.15, 0.15, 23.8, 3.2, '#8b7a6a'); box(x + 0.6, y + 0.5, 0.13, 0.1, 23.8, 1.6, '#aeb4b8');   // schodiště a vzduchotechnika
+    box(x + 0.22, y + 0.24, 0.15, 0.15, 23.8, 3.2, '#8b7a6a'); box(x + 0.6, y + 0.5, 0.13, 0.1, 23.8, 1.6, '#aeb4b8');
+    if (!lod) { cyl(x + 0.45, y + 0.68, 3, 23.8, 5, '#8a6a4a', '#6f5238'); cyl(x + 0.72, y + 0.7, 1.3, 23.8, 3, '#9aa3a8'); const q = P(x + 0.45, y + 0.68); poly([[q[0] - 3, q[1] - 28.8], [q[0] + 3, q[1] - 28.8], [q[0], q[1] - 32.5]], '#4f4338'); }   // vodní nádrž a odvětrání   // schodiště a vzduchotechnika
     if (h2 > 0.4) { const p = P(x + 0.7, y + 0.3); line([p[0], p[1] - 23.8], [p[0], p[1] - 32], '#3a3a3a', 0.9); line([p[0] - 2.4, p[1] - 29], [p[0] + 2.4, p[1] - 29], '#3a3a3a', 0.8); }   // anténa
     if (!lod) {
+      [[0, 0.05], [0.95, 1]].forEach(([a, b]) => { wallL(X, Y, S, S, a, b, 0, 22, shade(c, 1.12)); wallR(X, Y, S, S, a, b, 0, 22, shade(c, 0.74)); });   // nárožní pilastry
+      box(x + 0.1, y + 0.1, 0.8, 0.8, 0, 1.6, '#8d8478', '#a39a8c');                                   // sokl
       for (let f = 1; f < 4; f++) box(x + 0.11, y + 0.11, 0.78, 0.78, f * 5 + 0.4, 0.8, hexShade(c, 1.1), shade(c, 1.2));   // pásy mezi patry
       for (let f = 1; f < 4; f++) windows(X, Y, S, S, 4, 2.5 + f * 5, 5 + f * 5);
+      for (let i = 0; i < 4; i++) { const u0 = (i + 0.3) / 4, u1 = (i + 0.7) / 4; arch(true, X, Y, S, S, u0 - 0.035, u1 + 0.035, 20.5, FRAME); arch(true, X, Y, S, S, u0, u1, 20.5, GLASS); }   // okna posledního patra s oblouky
+      cyl(X + S + 0.012, Y + S + 0.012, 0.9, 0, 21.5, '#6d7b80', '#8a979c');                               // okapová roura (válec)
       winL(X, Y, S, S, 0.08, 0.5, 1.2, 4.2); awning(X, Y, S, S, 0.05, 0.55, 4.6, '#2e7d5b', '#f4efe0');   // výloha s markýzou
       wallL(X, Y, S, S, 0.66, 0.88, 0, 4.6, '#d9cdb0'); wallL(X, Y, S, S, 0.7, 0.84, 0, 4.2, DOOR); box(X + S * 0.64, Y + S, S * 0.26, 0.08, 4.7, 0.5, '#6a645b', '#8a8378');   // vchod s přístřeškem
       winR(X, Y, S, S, 0.15, 0.4, 1.8, 4.2); winR(X, Y, S, S, 0.6, 0.85, 1.8, 4.2);
@@ -817,10 +836,16 @@ function drawHouse(x, y, lod) {
     poly([[D[0], D[1] - 22], [C[0], C[1] - 22], ap], '#4f7a64'); poly([[Bb[0], Bb[1] - 22], [C[0], C[1] - 22], ap], '#3d5f4e');   // špička věže
     line(ap, [ap[0], ap[1] - 5], '#d9c27a', 1); line([ap[0] - 1.6, ap[1] - 3.4], [ap[0] + 1.6, ap[1] - 3.4], '#d9c27a', 1);   // kříž
     if (!lod) {
-      wallL(x + 0.12, y + 0.3, 0.55, 0.42, 0.1, 0.4, 0, 7, '#d8cfb8'); wallL(x + 0.12, y + 0.3, 0.55, 0.42, 0.15, 0.35, 0, 6, '#5a3b22');   // portál
-      wallL(x + 0.12, y + 0.3, 0.55, 0.42, 0.52, 0.64, 3, 8.5, GLASS); wallL(x + 0.12, y + 0.3, 0.55, 0.42, 0.74, 0.86, 3, 8.5, GLASS);
+      const NX = x + 0.12, NY = y + 0.3, NW = 0.55, ND = 0.42;
+      wallL(NX, NY, NW, ND, 0.1, 0.4, 0, 6, '#d8cfb8'); arch(true, NX, NY, NW, ND, 0.1, 0.4, 6, '#d8cfb8');            // portál s obloukem
+      wallL(NX, NY, NW, ND, 0.15, 0.35, 0, 5.2, '#5a3b22'); arch(true, NX, NY, NW, ND, 0.15, 0.35, 5.2, '#5a3b22');
+      box(NX + NW * 0.08, NY + ND, NW * 0.34, 0.05, 0, 0.8, PAVE, '#d0c9b8');                                         // schůdek
+      [[0.52, 0.64], [0.74, 0.86]].forEach(([u0, u1]) => { wallL(NX, NY, NW, ND, u0 - 0.025, u1 + 0.025, 2.6, 7.6, '#d8cfb8'); arch(true, NX, NY, NW, ND, u0 - 0.025, u1 + 0.025, 7.6, '#d8cfb8'); wallL(NX, NY, NW, ND, u0, u1, 3, 7.6, GLASS); arch(true, NX, NY, NW, ND, u0, u1, 7.6, GLASS); });   // okna s oblouky
       [0.28, 0.48].forEach(u => box(x + u, y + 0.72, 0.05, 0.05, 0, 9, wc));                          // opěrné pilíře
-      wallL(x + 0.66, y + 0.37, 0.24, 0.26, 0.3, 0.7, 14, 19, '#2d2a28');                              // zvonová okna
+      wallL(x + 0.66, y + 0.37, 0.24, 0.26, 0.3, 0.7, 14, 18, '#2d2a28'); arch(true, x + 0.66, y + 0.37, 0.24, 0.26, 0.3, 0.7, 18, '#2d2a28');   // zvonová okna s obloukem
+      for (let i = 0; i < 3; i++) wallL(x + 0.66, y + 0.37, 0.24, 0.26, 0.34, 0.66, 14.5 + i * 1.3, 14.8 + i * 1.3, '#4a4440');   // žaluzie zvonice
+      box(x + 0.645, y + 0.355, 0.27, 0.29, 20.6, 1.4, '#cfc6b0', '#e2dac6');                          // římsa pod věží
+      cyl(x + 0.91, y + 0.64, 2.4, 0, 16, '#d8cfb8', '#d8cfb8'); { const q = P(x + 0.91, y + 0.64); poly([[q[0] - 2.6, q[1] - 16], [q[0] + 2.6, q[1] - 16], [q[0], q[1] - 22]], '#4f7a64'); }                                       // schodišťová věžička (válec)
       const cp = P(x + 0.78, y + 0.63); circle(cp[0], cp[1] - 11, 2.5, '#f4efe0'); line([cp[0], cp[1] - 11], [cp[0], cp[1] - 12.8], '#2a2a2a', 0.7); line([cp[0], cp[1] - 11], [cp[0] + 1.2, cp[1] - 11], '#2a2a2a', 0.7);   // hodiny
       box(x + 0.15, y + 0.84, 0.05, 0.03, 0, 2.4, '#9a9a9a'); box(x + 0.3, y + 0.9, 0.05, 0.03, 0, 2, '#a8a8a8'); box(x + 0.75, y + 0.82, 0.05, 0.03, 0, 2.2, '#9a9a9a');   // náhrobky
       bush(x + 0.9, y + 0.86, 2.2);
