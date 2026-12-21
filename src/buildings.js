@@ -1,6 +1,6 @@
 // Stavění, bourání a popis budov.
 // BUILDING_TYPES je připravená na budoucí výrobní řetězce: inputs = co budova spotřebuje, outputs = co vyrobí.
-import { B, T, COST, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, STATION_TYPES, HOLE_CHANCE, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode } from './config.js';
+import { B, T, COST, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, STATION_TYPES, HOLE_CHANCE, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode, wagonsFit } from './config.js';
 import { state } from './state.js';
 import { tileCorners, stationAtTile, stW, stH, inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, isFlat, tileBase, slopeAxis, roadSlopeOk, rawCorners, canFound, foundCost, foundLevel } from './world.js';
 import { forestNear, hasLoadStop } from './production.js';
@@ -190,7 +190,7 @@ function buildStation(tiles, mode) {
   tiles.forEach(t => { state.fnd[t.y][t.x] = p.L + 1; state.bld[t.y][t.x] = B.RSTOP; state.org[t.y][t.x] = { x: p.o.x, y: p.o.y }; });
   state.stations.push({ id, x: p.o.x, y: p.o.y, kind: p.kind, size: 1, len: p.len, axis: p.axis, rail: true, name: 'Nádraží ' + id });
   spend(p.cost, p.o.x, p.o.y); state.trucks.forEach(k => { if (k.out) k.path = []; });
-  return 'Postaveno <b>Nádraží ' + id + '</b> (' + fields(p.len) + ', vejde se lokomotiva a ' + (p.len - 1) + ' vagónů za ' + p.cost + ' Kč). ' + railNote(p.o.x, p.o.y, p.w, p.h);
+  return 'Postaveno <b>Nádraží ' + id + '</b> (' + fields(p.len) + ', vejde se parní lokomotiva a ' + wagonsFit(p.len, { kind: 'steam' }) + ' vagónů (kratší lokomotiva víc) za ' + p.cost + ' Kč). ' + railNote(p.o.x, p.o.y, p.w, p.h);
 }
 
 // ---- budovy s náhledem: zastávky a depo ----
@@ -408,7 +408,7 @@ export function buildingInfo(o) {
   const lines = ['<b>Druh:</b> ' + (st.kind === 'rail' ? 'společné (zboží, cestující, pošta)' : st.kind === 'pax' ? 'osobní' : 'nákladní') + ', ' + (st.rail ? 'nádraží (na koleji)' : sz === 1 ? 'průjezdná (na silnici)' : 'velká 2×2')];
   if (st.kind === 'pax') {
     const c = catchment(st.x, st.y, stW(st), stH(st)), t = townById(c.town);
-    if (st.rail) lines.push('<b>Délka:</b> ' + fields(st.len || 1) + ((st.len || 1) > 1 ? ' – vejde se lokomotiva a ' + (st.len - 1) + ' vagónů' : ''));
+    if (st.rail) lines.push('<b>Délka:</b> ' + fields(st.len || 1) + ((st.len || 1) > 1 ? ' – vejde se parní lokomotiva a ' + wagonsFit(st.len, { kind: 'steam' }) + ' vagónů' : ''));
     if (!t) lines.push('<b>Město:</b> žádné – v dosahu 3 polí nejsou domy, cestující nepřijdou.');
     else {
       lines.push('<b>Město:</b> ' + t.name, '<b>V dosahu:</b> ' + c.houses + ' domů, ' + c.pop + ' obyvatel (asi ' + paxPerMonth(c) + ' cestujících měsíčně)');
@@ -418,7 +418,7 @@ export function buildingInfo(o) {
     return { title: st.name, lines };
   }
   const near = (type, code) => state.inds[type].filter(m => rectDist(st.x, st.y, stW(st), m.x, m.y, SIZE[code], stH(st)) <= nearOf(m));
-  if (st.rail) lines.push('<b>Délka:</b> ' + fields(st.len || 1) + ((st.len || 1) > 1 ? ' – vejde se lokomotiva a ' + (st.len - 1) + ' vagónů' : ''));
+  if (st.rail) lines.push('<b>Délka:</b> ' + fields(st.len || 1) + ((st.len || 1) > 1 ? ' – vejde se parní lokomotiva a ' + wagonsFit(st.len, { kind: 'steam' }) + ' vagónů' : ''));
   const lum = near('lumber', B.LUMBER), mine = near('coal', B.COAL), saw = near('sawmill', B.SAWMILL), pow = near('power', B.POWER), c = catchment(st.x, st.y, stW(st), stH(st)), t = townById(c.town);
   const roles = [lum.length ? 'nakládka dřeva' : '', mine.length ? 'nakládka uhlí' : '', saw.length ? 'vykládka dřeva, nakládka prken' : '', pow.length ? 'vykládka uhlí' : '', t ? 'vykládka prken pro město' : ''].filter(Boolean);
   lines.push('<b>Role:</b> ' + roles.join('; '), (st.rail ? '<b>Vlaků s tímto nádražím v trase:</b> ' : '<b>Aut s touto zastávkou v trase:</b> ') + using);

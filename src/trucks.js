@@ -1,6 +1,6 @@
 // Vozidla: nákladní auto (dřevo) a autobus (cestující). Obě žijí v state.trucks, autobus má type = 'bus'.
 // Nákup, trasa (odkud/kam) a chování. Vozidlo má vlastní stav (poloha, náklad, trasa, úkol).
-import { B, SIZE, CARGO, INDUSTRY_TYPES, COST, TRUCK_CAP, TRUCK_SPEED, TRAIN_UPHILL_FULL, WAGON_CAP, LOCOS, WAGONS, START_YEAR, RATE, FREIGHT_DIST, SELL_SHARE, nearOf, TRUCK_KMH, TRUCK_LIFE, bridgeType,
+import { B, SIZE, CARGO, INDUSTRY_TYPES, COST, TRUCK_CAP, TRUCK_SPEED, TRAIN_UPHILL_FULL, WAGON_CAP, LOCOS, WAGONS, wagonsFit, START_YEAR, RATE, FREIGHT_DIST, SELL_SHARE, nearOf, TRUCK_KMH, TRUCK_LIFE, bridgeType,
   UPHILL_SPEED, LOAD_WAIT_DAYS, BUS_CAP, MAIL_CAP, BUS_DWELL, PAX_MIN_FACTOR, PAX_ONTIME_SPEED, PAX_ONTIME_DAYS, WEAR_PER_DAY, OLD_FACTOR, BREAKDOWN_CHANCE, BREAKDOWN_DAYS, SERVICE_AT, HOLE_DAMAGE } from './config.js';
 import { state } from './state.js';
 import { bfs } from './pathfinding.js';
@@ -24,8 +24,8 @@ export const vehName = k => isTrain(k) ? 'Vlak ' + k.id : (isBus(k) ? 'Autobus '
 export const currentYear = () => START_YEAR + Math.floor(state.day / 360);
 export const locoOf = k => LOCOS.find(l => l.id === k.loco) || LOCOS[0];
 export const wagonOf = cargo => WAGONS.find(w => w.cargo === cargo) || WAGONS[0];
-const platformLimit = st => st && st.rail && st.len > 1 ? st.len - 1 : 99;
-export const maxWagons = k => Math.min(locoOf(k).power, platformLimit(stationById(k.from)), platformLimit(stationById(k.to)));
+const platformLimit = (st, loco) => st && st.rail && st.len > 1 ? wagonsFit(st.len, loco) : 99;   // kolik vagónů se vejde na nástupiště (viz config.js, skutečné délky)
+export const maxWagons = k => Math.min(locoOf(k).power, platformLimit(stationById(k.from), locoOf(k)), platformLimit(stationById(k.to), locoOf(k)));
 export const wagList = k => k.wagons || [];
 export const wagCount = k => wagList(k).length;
 export const effWagons = k => wagList(k).slice(0, maxWagons(k));   // vagóny, které se vejdou na nástupiště trasy a za lokomotivu
@@ -365,7 +365,7 @@ export function trainStatus(k) {
 export function trail(k) {
   if (!k.hist) Object.defineProperty(k, 'hist', { value: [], writable: true, enumerable: false });
   const h = k.hist, l = h[h.length - 1];
-  if (!l || Math.hypot(l.x - k.x, l.y - k.y) > 0.05) { h.push({ x: k.x, y: k.y }); if (h.length > 160) h.shift(); }
+  if (!l || Math.hypot(l.x - k.x, l.y - k.y) > 0.05) { h.push({ x: k.x, y: k.y }); if (h.length > 420) h.shift(); }
 }
 // Jeden krok auta (volá se opakovaně z herní smyčky).
 export function stepTruck(k) {

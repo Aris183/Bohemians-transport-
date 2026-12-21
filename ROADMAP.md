@@ -207,4 +207,5 @@ Skripty: Playwright na rovné mapě, vozidlo jede 360 dní mezi dvěma zastávka
 
 ### Grafika (rozhodnuto: detailní z kvádrů, bez obrázků; po krocích)
 - **Krok 1 – lokomotivy a vagóny (hotovo):** parní s tendrem a uhlím, kabinou se střechou, kotlem s mosaznými pásy, dómem, komínem, ojnicemi a kouřem; tři barvy kabin podle velikosti. Motorová s vysokou kabinou, kapotou, mřížkou a větrákem (dvě barevná provedení), elektrická s kabinami na obou koncích, střechou a pantografem. Vagóny s dvojkolími, spřáhly, okny, dveřmi, bočnicemi s kůly; prázdný nákladní vagón má tmavé dno. Kreslení je přes pomocník `pp` (díl podle osy vozidla), takže je stejné pro všechny směry.
-- **Krok 2 (čeká na schválení):** auta a autobusy. **Krok 3:** pila, lesní těžba, důl a elektrárna (komíny, kouř, haly, sklady).
+- **Krok 1b – skutečné proporce vlaků (hotovo):** zvolen styl A (kvádry a válce, reálné míry; 1 pole = 12 m). Nový `trainart.js`; vozidla jsou delší (lokomotiva 1,4–1,8 pole, vagón 1,6), mezery a délka nástupiště se počítají z reálných délek (`wagonsFit`). Zbývá vyzkoušet výkon na telefonu.
+- **Další kroky (stejným stylem, každý zvlášť):** auta a autobusy, pak domy, pila, lesní těžba, důl a elektrárna. Dále: z nabídky staveb odstranit ceny v závorkách (výraznější ikona a malý popisek).
