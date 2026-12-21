@@ -2,6 +2,14 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.73', d: '22. 12. 2026', name: 'Jednosměrné semafory, bez nástroje Výhybna', items: [
+    'Klepnutí na postavený semafor ho změní na jednosměrný (žlutá tabulka a šipka u koleje ukazuje povolený směr); další klepnutí šipku otočí a třetí semafor odstraní.',
+    'Vlak v protisměru za jednosměrný semafor nevjede (po delším čekání se vrátí do depa).',
+    'Nástroj Výhybna je pryč – výhybnu si postavíš z kolejí sám. Vlaky na jednokolejce se v ní minou dál.' ] },
+  { v: '0.72', d: '22. 12. 2026', name: 'Okamžité uhýbání a správné couvání vlaku', items: [
+    'Vlak, který se potkal s protijedoucím u semaforů, uhne do výhybny už po zhruba sekundě (dřív čekal přes 40 s).',
+    'Couvání je vidět správně: lokomotiva couvá a vagóny jsou před ní (už se „neskládají“ na lokomotivu). Po zajetí do výhybny se vlak otočí a vyjede lokomotivou napřed.',
+    'Pohled z kabiny: u kolejí už nestojí zbytečně mnoho sloupů (v pohledu shora nejsou).' ] },
   { v: '0.71', d: '22. 12. 2026', name: 'Výhybna a uhýbání vlaků na jednokolejné trati', items: [
     'Nový nástroj Železnice → Výhybna: klepni na první ze 6 rovných polí koleje a vedle se postaví vedlejší kolej (smyčka), kde se mohou dva vlaky minout.',
     'Dva vlaky proti sobě na jednokolejné trati se semafory se už nezablokují navždy: jeden uhne do výhybny, druhý projede a pak jede dál.',
