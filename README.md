@@ -119,6 +119,9 @@ Auta a autobusy jsou kresleny stejným stylem jako vlaky (reálné proporce z kv
 ### Panely
 Vlevo nahoře je vždy otevřený jen jeden panel (budova, auto, banka, nebo výběr mostu). Otevření jednoho ostatní zavře.
 
+### Koleje
+Zatáčky kolejí se kreslí jako **oblouk** uvnitř pole (čtvrtkruh) a vlaky po něm jedou; na svahu, u přejezdu a u mostu zůstávají pravoúhlé.
+
 ### Zastávky a nádraží
 Při stavbě zastávky vidíš **dosah** (modrá plocha u osobních, oranžová u nákladních) a žlutě orámované podniky, které obslouží; hláška má tabulku, co zastávka přijímá, a cenu. **Nádraží** táhneš po rovné koleji **nebo po volné trávě** – kolej se tam položí sama.
 
