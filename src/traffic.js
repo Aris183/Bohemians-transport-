@@ -81,6 +81,8 @@ export function signalHolds(k) {
   if (Math.abs(k.x - Math.round(k.x)) > 1e-6 || Math.abs(k.y - Math.round(k.y)) > 1e-6) return false;   // jen na hranici polí
   const g = k.path[0], n = k.path[1];
   if (!signalAt(g.x, g.y) || (Math.round(k.x) === g.x && Math.round(k.y) === g.y)) return false;
+  const sg = state.signals.find(q => q.x === g.x && q.y === g.y), mv = (n.x - g.x) + (n.y - g.y);
+  if (sg && sg.dir && mv * sg.dir < 0) { k.sigWait = (k.sigWait || 0) + 1; if (k.sigWait > 2 * STUCK_STEPS) { k.sigWait = 0; k.returning = true; k.service = false; k.path = []; state.hudDirty = true; state.pops.push({ x: k.x, y: k.y, t: 0, text: '↩ jednosměrný semafor', color: '#ffd37a' }); } return true; }   // jednosměrný semafor v protisměru: trvale červená (po čase se vlak vrátí do depa)
   const key = n.x + ',' + n.y;
   const blocker = occupant(blockMap().get(key), key, k);
   if (!blocker) { k.sigWait = 0; k.enter = blockMap().get(key); return false; }   // vjíždí: úsek je od teď jeho
@@ -142,7 +144,8 @@ export function signalRed(s) {
 // ---- stavba semaforu ----
 export function planSignal(t) {
   const { x, y } = t;
-  if (signalAt(x, y)) return { ok: true, remove: true, cost: 0 };
+  const ex = state.signals.find(q => q.x === x && q.y === y);
+  if (ex) return { ok: true, remove: !!ex.dir && ex.dir < 0, cycle: true, cost: 0 };   // klepnutí na existující: obousměrný → jednosměrný (+) → jednosměrný (−) → odstranit
   if (state.rail[y][x] !== 1 || state.bld[y][x] || state.bridge[y][x] || state.tunnel[y][x] || state.dg[y][x] || state.road[y][x]) return { ok: false, msg: 'Semafor jde jen na obyčejnou kolej (ne na nádraží, depo, most, tunel ani šikmou kolej).' };
   const ax = (isRailPassable(x - 1, y) || isRailPassable(x + 1, y)), ay = (isRailPassable(x, y - 1) || isRailPassable(x, y + 1));
   if (ax === ay) return { ok: false, msg: 'Semafor jde jen na rovnou kolej, ne do zatáčky, odbočky ani na konec koleje.' };
@@ -151,11 +154,13 @@ export function planSignal(t) {
 }
 export function toggleSignal(t) {
   const p = planSignal(t); if (!p.ok) return p.msg;
+  const ex = state.signals.find(q => q.x === t.x && q.y === t.y);
+  if (ex && !p.remove) { ex.dir = ex.dir ? -1 : 1; state.redraw = true; blocks = null; return '<b>Jednosměrný semafor</b> (šipka ukazuje povolený směr). Vlak v protisměru za něj nesmí. Klepnutím ho otočíš a potom odstraníš.'; }
   if (p.remove) { state.signals = state.signals.filter(s => !(s.x === t.x && s.y === t.y)); state.redraw = true; blocks = null; return 'Semafor odstraněn.'; }
   state.signals.push({ x: t.x, y: t.y }); blocks = null;
   state.money -= p.cost; book('build', -p.cost); state.pops.push({ x: t.x, y: t.y, t: 0, text: '-' + p.cost + ' Kč', color: '#ff8d8d' });
   state.hudDirty = true; state.redraw = true;
-  return '<b>Semafor</b> postaven za ' + p.cost + ' Kč. Vlak za něj nevjede, dokud je úsek za ním obsazený. Klepnutím na něj ho odstraníš.';
+  return '<b>Semafor</b> postaven za ' + p.cost + ' Kč. Vlak za něj nevjede, dokud je úsek za ním obsazený. Klepnutím na něj ho změníš na jednosměrný (šipka), dalšími klepnutími otočíš a odstraníš.';
 }
 export const removeSignalAt = (x, y) => { if (signalAt(x, y)) { state.signals = state.signals.filter(s => !(s.x === x && s.y === y)); blocks = null; } };
 
