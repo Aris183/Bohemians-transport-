@@ -125,6 +125,11 @@ export function stopAxis(x, y) {
 }
 // Směr, kterým se smí vjet na pole (x, y) a z něj (most a průjezdná zastávka jen po své délce), jinak null.
 // Po čem mohou jezdit vlaky: koleje, železniční depo a nádraží.
+// Šikmé koleje (45°): state.dg[y][x] je maska spojů do čtyř diagonálních sousedů (bit i = DG[i]); pole jen s šikmou kolejí má rail === 2 (s rovnými sousedy se nespojuje).
+export const DG = [[1, 1], [1, -1], [-1, -1], [-1, 1]];
+export const dgBit = (dx, dy) => DG.findIndex(d => d[0] === dx && d[1] === dy);
+export const dgLinks = (x, y) => { const m = state.dg[y][x]; return m ? DG.filter((d, i) => m & (1 << i)) : []; };
+export const axisRail = (x, y) => state.rail[y][x] === 1;   // kolej, která se spojuje s rovnými sousedy
 export const isRailPassable = (x, y) => state.rail[y][x] || state.bridge[y][x] > 3 || state.tunnel[y][x] > 2 || isRailBld(state.bld[y][x]);
 // Směr, kterým smí vlak na poli jet: na nádraží po jeho délce, na svahu po jeho směru, jinde null (všemi směry).
 export function railLaneAxis(x, y) {
