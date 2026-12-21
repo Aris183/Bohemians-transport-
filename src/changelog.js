@@ -6,6 +6,7 @@ export const CHANGELOG = [
     'Chyba: koleje a silnice končily uprostřed pole před tunelem a vjezd (rám) stál stranou, takže tunel graficky nenavazoval. Teď vedou až k otvoru.',
     'Vjezdy tunelu se při stavbě srovnají: vjezdové pole i pole před ním dostanou rovný terén (kopec se tam lehce zařízne), takže vlak ani auto nejedou do svahu. Zařezání se připočítá k ceně tunelu.',
     'Vjezd smí být i na šikmém svahu (dřív jen na svahu ve směru tunelu).',
+    'Nový vzhled vjezdu podle TTD: masivní kamenná čelní stěna přes celé pole s tmavým otvorem a vyšším středem (dřív tenký rám).',
     'Výjezd z tunelu (strana k divákovi zády) se už nekreslí jako rám ve vzduchu: kolej nebo silnice prostě zmizí pod svahem.' ] },
   { v: '0.63', d: '21. 12. 2026', name: 'Větší testovací svět', items: [
     'Testovací svět je větší (96 × 96) a má řeku s mosty pro silnici i koleje, tři města spojená silnicí a dvě tratě.',
