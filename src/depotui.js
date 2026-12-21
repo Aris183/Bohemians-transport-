@@ -50,7 +50,7 @@ const ROAD = [
 function listFor(depot) {
   if (!depot.rail) return ROAD.map(r => ({ kind: 'road', r, name: r.name, icon: r.icon, price: r.price(), ok: true }));
   const year = currentYear();
-  return [{ head: 'Lokomotivy' }, ...LOCOS.map(l => ({ kind: 'loco', l, name: l.name, icon: LOCO_ICON[l.kind], price: l.cost, ok: year >= l.year, note: year < l.year ? 'od roku ' + l.year : kmhOf(l.speed) + ' km/h' })),
+  return [{ head: 'Lokomotivy' }, ...LOCOS.filter(l => year >= l.year).map(l => ({ kind: 'loco', l, name: l.name, icon: LOCO_ICON[l.kind], price: l.cost, ok: year >= l.year, note: year < l.year ? 'od roku ' + l.year : kmhOf(l.speed) + ' km/h' })),
     { head: 'Vagóny' }, ...WAGONS.map(w => ({ kind: 'wagon', w, name: w.name, icon: w.icon, price: w.cost, ok: true, note: w.cap + ' ' + (w.cargo === 'pax' ? 'míst' : 'ks') }))];
 }
 const isItem = e => !e.head;
@@ -86,7 +86,6 @@ export function buildDepot(depot, bp, title) {
     const r2 = h('div', '', 'orow dbtn');
     if (sel.out && !sel.returning) r2.appendChild(btn('⏹ Do depa', () => { recallTruck(sel); api.refresh(); }));
     r2.appendChild(btn('⚙ Trasa', () => { api.openTruck(sel); }));
-    if (!sel.out && isTrain(sel) && wagCount(sel)) r2.appendChild(btn('➖ Vagón', () => { api.say(removeWagon(sel)); api.refresh(); }));
     if (!sel.out) r2.appendChild(btn('💰 Prodat (' + sellPrice(sel) + ')', () => { api.say(sellTruck(sel)); selId = null; api.refresh(); }));
     bp.appendChild(r2);
   }
@@ -127,8 +126,8 @@ function renderBuilder(depot) {
     rm.disabled = chip < 0; rm.title = 'Klepni na vagón v sestavě a odeberou se (vrátí se část ceny)'; row.appendChild(rm); nv.appendChild(row);
   }
   const list = h('div', '', 'full nvlist nvs');
-  if (tab === 'loco') LOCOS.forEach(l => {
-    const ok = year >= l.year, r = h('div', '<span class="nvic">' + LOCO_ICON[l.kind] + '</span><span class="nvn">' + l.name + '</span><small>' + (ok ? kmhOf(l.speed) + ' km/h · ' + l.power + ' vag. · ' + l.cost + ' Kč' : 'od roku ' + l.year) + '</small>', 'nvrow' + (l.id === selLoco ? ' sel' : '') + (ok ? '' : ' off'));
+  if (tab === 'loco') LOCOS.filter(q => year >= q.year).forEach(l => {   // lokomotivy, které ještě nejsou v prodeji, se vůbec neukazují
+    const ok = true, r = h('div', '<span class="nvic">' + LOCO_ICON[l.kind] + '</span><span class="nvn">' + l.name + '</span><small>' + (ok ? kmhOf(l.speed) + ' km/h · ' + l.power + ' vag. · ' + l.cost + ' Kč' : 'od roku ' + l.year) + '</small>', 'nvrow' + (l.id === selLoco ? ' sel' : '') + (ok ? '' : ' off'));
     r.addEventListener('click', () => { selLoco = l.id; renderNew(depot); }); list.appendChild(r);
   });
   else WAGONS.forEach(w => {
@@ -136,6 +135,7 @@ function renderBuilder(depot) {
     r.addEventListener('click', () => { selWag = w.id; renderNew(depot); }); list.appendChild(r);
   });
   nv.appendChild(list);
+  if (!LOCOS.some(q => q.id === selLoco && year >= q.year)) selLoco = LOCOS.find(q => year >= q.year).id;
   const l = LOCOS.find(q => q.id === selLoco), w = WAGONS.find(q => q.id === selWag), lOk = year >= l.year;
   const act = h('div', '', 'full nvact'); nv.appendChild(act);
   const go = (label, fn, can) => { const b = btn(label, () => { const m = fn(); api.say(m); if (/koupen|koupena|připojen/.test(m)) { const t = trucksOf(depot).filter(isTrain); if (t.length && !/připojen/.test(m)) selId = t[t.length - 1].id; } api.refresh(); }); b.classList.add('wide'); b.disabled = !can; act.appendChild(b); };
