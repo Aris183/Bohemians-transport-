@@ -196,6 +196,7 @@ function roadLink(x, y, dx, dy = 0) {   // (dx, dy) = směr od vlastního pole k
   if (b === B.DEPOT) return doorFaces(x, y, -dx, -dy);   // do depa vedou silnice jen k vratům
   if (b === B.STOP) return stopAxis(x, y) === ax;   // na průjezdnou zastávku jen po její délce
   const la = state.road[y][x] && laneAxis(x, y); if (la && la !== ax) return false;   // na silnici na svahu jen po směru svahu
+  if (state.tunnel[y][x] === (dx ? 1 : 2) && inTunnel(x, y)) return true;   // vjezd do silničního tunelu: silnice vede až k otvoru
   return state.road[y][x] || isRoadBld(b) || (state.bridge[y][x] && state.bridge[y][x] < 4 && bridgeAxis(x, y) === ax);
 }
 // Má pole silnici nakreslenou v podkladu? (silnice a vnitřek velkých zastávek)
@@ -204,7 +205,7 @@ const hasRoadLayer = (x, y) => { const b = state.bld[y][x]; return state.road[y]
 const RAIL_ARM = [0, 0.17, 0.34];   // kde (od středu k okraji pole) leží pražce
 // Ramena kolejí z pole (x, y): ke každému sousedovi s kolejí (nebo vratům železničního depa, nebo železničnímu mostu); na svahu jen po jeho směru.
 function railArmsAt(x, y, sa) {
-  return DIRS.filter(([dx, dy]) => inM(x + dx, y + dy) && (state.rail[y + dy][x + dx] === 1 || (state.bld[y + dy][x + dx] === B.RDEPOT && doorFaces(x + dx, y + dy, -dx, -dy)) || (state.bridge[y + dy][x + dx] > 3 && bridgeAxis(x + dx, y + dy) === (dx ? 'x' : 'y'))) && (!sa || sa === 'bad' || sa === (dx ? 'x' : 'y')));
+  return DIRS.filter(([dx, dy]) => inM(x + dx, y + dy) && (state.rail[y + dy][x + dx] === 1 || (state.tunnel[y + dy][x + dx] === (dx ? 3 : 4) && inTunnel(x + dx, y + dy)) || (state.bld[y + dy][x + dx] === B.RDEPOT && doorFaces(x + dx, y + dy, -dx, -dy)) || (state.bridge[y + dy][x + dx] > 3 && bridgeAxis(x + dx, y + dy) === (dx ? 'x' : 'y'))) && (!sa || sa === 'bad' || sa === (dx ? 'x' : 'y')));
 }
 // Zatáčka kolejí: rovná kolej se dvěma kolmými rameny bez přejezdu, budovy, mostu a svahu – vrací [rameno1, rameno2], jinak null. Kreslí se jako oblouk a vlaky po něm jedou.
 function curveOf(x, y) {
@@ -829,8 +830,8 @@ function drawPortal(x, y) {
   onGround(x, y, () => {
     if (!front) {   // zadní vjezd: jen rám na vzdálené hraně pole, vidět jeho záda
       const q = 1 - T;
-      if (dx) { box(x + q, y + 0.12, T, 0.08, ze, H + 3, stone, top); box(x + q, y + 0.8, T, 0.08, ze, H + 3, stone, top); box(x + q, y + 0.12, T, 0.76, ze + H, 3, stone, top); }
-      else { box(x + 0.12, y + q, 0.08, T, ze, H + 3, stone, top); box(x + 0.8, y + q, 0.08, T, ze, H + 3, stone, top); box(x + 0.12, y + q, 0.76, T, ze + H, 3, stone, top); }
+      if (dx) box(x + q, y + 0.12, T, 0.76, ze, H + 3, stone, top);   // zadní strana: plná kamenná stěna, ne průhledný rám (za ním je svah)
+      else box(x + 0.12, y + q, 0.76, T, ze, H + 3, stone, top);
     } else if (dx) {
       wallR(x, y + 0.2, T, 0.6, 0, 1, ze, ze + H, '#120e0c');                       // tmavý otvor
       box(x, y + 0.12, T, 0.08, ze, H + 3, stone, top); box(x, y + 0.8, T, 0.08, ze, H + 3, stone, top);   // pilíře
