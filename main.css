@@ -54,10 +54,13 @@ body.big button{font-size:17px;padding:15px 6px}
 b{color:var(--tx)}
 
 /* hlavní menu a pauza */
-#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(18,28,26,.88);z-index:50;overflow:auto}
+#menu{position:fixed;inset:0;display:flex;align-items:safe center;justify-content:center;background:rgba(18,28,26,.88);z-index:50;overflow:auto}
 #menu .panel{display:flex;flex-direction:column;gap:10px;width:min(360px,80vw);padding:12px 0}
 #menu h1{font-size:28px;font-weight:normal;margin:0 0 4px;text-align:center;letter-spacing:.5px}
 #menu .note{text-align:center;color:var(--mut);font-size:14px}
+#menu .log{text-align:left;font-size:14px;color:var(--fg,#e8efe8)}
+#menu .log h2{font-size:15px;margin:10px 0 2px;color:#f2c14e}
+#menu .log ul{margin:0;padding-left:18px}
 #menu button{flex:none;width:100%;padding:14px 6px;font-size:17px}
 
 /* výzva k otočení telefonu */
