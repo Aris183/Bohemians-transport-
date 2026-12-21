@@ -25,7 +25,7 @@ const TOOLS = {   // [ikona, název, malý popisek]
 // Tlačítko lišty: velká ikona, název a malý popisek (ceny jsou v nápovědě po výběru nástroje, ne na tlačítku).
 const barLabel = (icon, name, desc) => '<span class="ti">' + icon + '</span><span class="tn">' + name + '</span>' + (desc ? '<span class="td">' + desc + '</span>' : '');
 const MENUS = {
-  main: [['menu:roads', '🛣️', 'Silnice', 'cesty, mosty, zastávky'], ['menu:rails', '🚆', 'Železnice', 'koleje, nádraží, depo'], ['menu:land', '⛰️', 'Krajina', 'terén a bourání'], ['fleet', '📊', 'Přehled', 'vozidla a finance']],
+  main: [['menu:roads', '🛣️', 'Silnice', ''], ['menu:rails', '🚆', 'Železnice', ''], ['menu:land', '⛰️', 'Krajina', ''], ['fleet', '📊', 'Přehled', '']],
   land: ['raise', 'lower', 'level', 'plant', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   roads: ['road', 'bridge', 'tunnel', 'stGoods', 'stPax', 'depot', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   rails: ['rail', 'railBridge', 'railTunnel', 'railStation', 'railDepot', 'bulldoze', ['menu:main', '◀', 'Zpět']],
