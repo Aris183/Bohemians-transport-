@@ -20,7 +20,7 @@ const btn = (text, fn, cls) => { const b = h('button', text, cls); b.addEventLis
 const IDLE_TEXT = '';   // ve volném stavu se nic nepíše (hláška překážela; později třeba jako tutoriál)
 // Nástroje (klíč = state.mode) a nabídky dolní lišty. Položka 'menu:xxx' přepne na jinou nabídku.
 const TOOLS = {   // [ikona, název, malý popisek]
-  road: ['🛣️', 'Silnice', 'rovná čára'], rail: ['🚆', 'Koleje', 'rovná čára'], railDepot: ['🏭', 'Žel. depo', 'u koleje'], railStation: ['🚉', 'Nádraží', 'po koleji'], bridge: ['🌉', 'Most', 'přes vodu'], railBridge: ['🌉', 'Žel. most', 'přes vodu'], tunnel: ['⛰️', 'Tunel', 'pod kopcem'], railTunnel: ['⛰️', 'Žel. tunel', 'pod kopcem'], depot: ['🏠', 'Depo', 'u silnice'], tower: ['🚰', 'Vodojem', 've městě'], signal: ['🚦', 'Semafor', 'na rovné koleji'], bulldoze: ['🚜', 'Buldozer', 'bourání'], plant: ['🌲', 'Vysadit stromy', 'tažením plochy'],
+  road: ['🛣️', 'Silnice', 'rovná čára'], rail: ['🚆', 'Koleje', 'rovná čára'], railDepot: ['🏭', 'Žel. depo', 'u koleje'], railStation: ['🚉', 'Nádraží', 'po koleji'], bridge: ['🌉', 'Most', 'přes vodu'], railBridge: ['🌉', 'Žel. most', 'přes vodu'], tunnel: ['⛰️', 'Tunel', 'pod kopcem'], railTunnel: ['⛰️', 'Žel. tunel', 'pod kopcem'], depot: ['🏠', 'Depo', 'u silnice'], tower: ['🚰', 'Vodojem', 've městě'], signal: ['🚦', 'Semafor', 'na rovné koleji'], passing: ['🔀', 'Výhybna', 'u rovné koleje'], bulldoze: ['🚜', 'Buldozer', 'bourání'], plant: ['🌲', 'Vysadit stromy', 'tažením plochy'],
   raise: ['⬆️', 'Zvednout', 'roh pole'], lower: ['⬇️', 'Snížit', 'roh pole'], level: ['▬', 'Srovnat', 'obdélník'],
   stGoods: ['🚚', 'Nákladní zastávka', ''], stPax: ['🚌', 'Osobní zastávka', ''],
   stop: ['🚚', 'Nákl. průjezdná', 'na silnici'], station: ['🚚', 'Nákl. u cesty', 'vedle silnice'], paxStop: ['🚌', 'Osob. průjezdná', 'na silnici'], paxStation: ['🚌', 'Osob. u cesty', 'vedle silnice'],
@@ -31,7 +31,7 @@ const MENUS = {
   main: [['menu:roads', '🛣️', 'Silnice', 'cesty, mosty, zastávky'], ['menu:rails', '🚆', 'Železnice', 'koleje, nádraží, depo'], ['menu:land', '⛰️', 'Krajina', 'terén a bourání'], ['fleet', '📊', 'Přehled', 'vozidla a finance']],
   land: ['raise', 'lower', 'level', 'plant', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   roads: ['road', 'bridge', 'tunnel', 'stGoods', 'stPax', 'depot', 'tower', 'bulldoze', ['menu:main', '◀', 'Zpět']],
-  rails: ['rail', 'railBridge', 'railTunnel', 'railStation', 'railDepot', 'signal', 'bulldoze', ['menu:main', '◀', 'Zpět']],
+  rails: ['rail', 'railBridge', 'railTunnel', 'railStation', 'railDepot', 'signal', 'passing', 'bulldoze', ['menu:main', '◀', 'Zpět']],
 };
 const menuHelp = () => ({
   main: IDLE_TEXT, roads: 'Silnice, mosty, tunely, zastávky (všechny 1×1: průjezdná na silnici, nebo vedle cesty) a depo (1×1). 🚜 Buldozer je i tady, když se spleteš. Klepnutím na zapnutý nástroj ho zase vypneš.',
@@ -45,6 +45,7 @@ const modeHelp = () => ({
   paxStop: 'Klepni na <b>rovnou silnici</b> ve městě. Cestující chodí z domů do 3 polí (modrá plocha v náhledu). Náhled pak šipkami doladíš.',
   railDepot: 'Klepni na <b>trávu</b> (1×1) vedle koleje, kde má stát železniční depo. Napoj ho kolejí. Náhled pak šipkami doladíš.',
   railStation: 'Táhni jedním prstem <b>po rovné koleji nebo po volné trávě</b> (kolej se tam položí sama): tolik polí, jak dlouhé má být nádraží (' + COST.railStation + ' Kč za pole, aspoň 2). Je <b>společné</b> pro zboží, cestující i poštu: co se naloží, určují vagóny vlaku a to, co je nádraží blízko (les, pila, důl, elektrárna do 3 polí; domy do 3 polí). Vlak se vejde celý: lokomotiva + vagóny = délka nádraží.',
+  passing: 'Klepni na <b>první pole 6 rovných polí koleje</b> (' + COST.rail * 6 + ' Kč): vedle ní se postaví <b>vedlejší kolej (výhybna)</b>, kde se mohou dva vlaky minout. Na obou koncích jednokolejného úseku dej <b>semafor</b>: vlak vjede, jen když si může zajistit celý úsek až k výhybně. Potřebuje volnou rovnou trávu dvě pole vedle koleje.',
   signal: 'Klepni na <b>rovnou kolej</b> (' + COST.signal + ' Kč): postaví se <b>semafor</b>, který dělí trať na úseky. Vlak nevjede za semafor, dokud je úsek za ním obsazený jiným vlakem (červené světlo). <b>Bez semaforů se vlaky srazí</b>, když rychlejší dojede pomalejší nebo když se potkají na jedné koleji: oba se zničí a platí se pokuta (' + COST.crash + ' Kč). Klepnutím na semafor ho odstraníš. Dva protijedoucí vlaky na jedné koleji se u semaforů zablokují (po chvíli jeden couvne do depa): pro protisměr postav dvě koleje nebo výhybnu.',
   tower: 'Klepni (nebo táhni a pusť) na <b>rovnou trávu ve městě</b> (1×1, ' + COST.tower + ' Kč). Každé město má nejvýš jeden vodojem. Vodu mu pak vozí auta ze <b>studny</b> (nákladní zastávka u studny a u vodojemu). Činžáky potřebují vodu i cihly.',
   depot: 'Klepni na <b>trávu</b> (1×1) vedle silnice, kde má stát depo. Náhled pak šipkami doladíš.',

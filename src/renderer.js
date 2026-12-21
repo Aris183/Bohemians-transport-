@@ -816,6 +816,8 @@ const faceOf = (dx, dy, def) => Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6 ? def
 function trainSegs(k) {
   const segs = [{ seg: true, k, i: 0, x: k.x, y: k.y, face: k.face || 0, rot: k.rot || 0 }], h = k.hist || [], nW = effWagons(k).length;
   let cur = { x: k.x, y: k.y }, j = h.length - 1, last = k.face || 0, lastRot = k.rot || 0;
+  // Lokomotiva se natáčí stejně jako vagóny, podle skutečné stopy (ne podle cíle kroku v simulaci): jinak se na zlomech a v zatáčkách natočí jinak než vagóny.
+  for (let q = h.length - 1; q >= 0; q--) { const dd = Math.hypot(k.x - h[q].x, k.y - h[q].y); if (dd >= 0.3) { segs[0].face = faceOf(k.x - h[q].x, k.y - h[q].y, segs[0].face); segs[0].rot = rotOf(k.x - h[q].x, k.y - h[q].y, segs[0].rot); break; } }
   for (let i = 1; i <= nW; i++) {
     let need = (i === 1 ? locoLen(locoOf(k)) : wagonLen) / 2 + wagonLen / 2 + vehGap;
     while (j >= 0) {

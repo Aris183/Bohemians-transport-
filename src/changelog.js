@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.71', d: '22. 12. 2026', name: 'Výhybna a uhýbání vlaků na jednokolejné trati', items: [
+    'Nový nástroj Železnice → Výhybna: klepni na první ze 6 rovných polí koleje a vedle se postaví vedlejší kolej (smyčka), kde se mohou dva vlaky minout.',
+    'Dva vlaky proti sobě na jednokolejné trati se semafory se už nezablokují navždy: jeden uhne do výhybny, druhý projede a pak jede dál.',
+    'Dva vlaky, které vjížděly za semafor ve stejném okamžiku, se už nesrazí (úsek je od vjezdu „zabraný“).',
+    'Lokomotiva se natáčí stejně jako vagóny podle skutečné stopy (další oprava „blikání bokem“).',
+    'Testovací svět má jednokolejnou trať s výhybnou a semafory (y 92).' ] },
   { v: '0.70', d: '22. 12. 2026', name: 'Velké nádraží jako celek (beton, střecha)', items: [
     'Velké nádraží (víc kolejí) stojí na betonovém podloží přes celou plochu, takže vypadá jako jeden celek (inspirace TTD).',
     'Mezi páry kolejí jsou ostrovní nástupiště se sloupky a lavičkami a přes ně lehká průhledná střecha přes obě sousední koleje.' ] },
