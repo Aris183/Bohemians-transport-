@@ -43,8 +43,8 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ### Výroba a ekonomika
 - Lesní těžba vytěží 1 ks dřeva denně z nejbližšího lesa (dosah 5 polí) a hromadí ho ve skladu.
 - Pila zpracuje 1 ks dřeva denně na 1 prkno.
-- Start 25 000 Kč, rok 1900. Banka půjčuje po 10 000 Kč, limit 100 000 Kč (s inflací víc), úrok 1 % měsíčně.
-- **Ceny a inflace:** všechny ceny a výdělky platí pro rok 1900 a rostou o 0 / 2 / 3 / 5 % ročně (volba v Nastavení). Vozidlo si pamatuje cenu nákupu, prodej = polovina. Dřevo a prkna se platí podle vzdálenosti. Návratnost vozidla vyladěna měřením na ~1–2 roky.
+- Start 25 000 Kč, rok 1930. Banka půjčuje po 10 000 Kč, limit 100 000 Kč (s inflací víc), úrok 1 % měsíčně.
+- **Ceny a inflace:** všechny ceny a výdělky platí pro rok 1930 a rostou o 0 / 2 / 3 / 5 % ročně (volba v Nastavení). Vozidlo si pamatuje cenu nákupu, prodej = polovina. Dřevo a prkna se platí podle vzdálenosti. Návratnost vozidla vyladěna měřením na ~1–2 roky.
 - **Provozní náklady:** každý měsíc se platí za auta (pevná částka + za každé ujeté pole) a údržba silnic a mostů. Výše nízká / střední / vysoká v Nastavení (i v menu pauzy). Banka ukazuje náklady tohoto a minulého měsíce.
 - **Auta mají údaje a životnost:** panel auta ukazuje rychlost v km/h, náklad, stáří (životnost 15 let, pak „dosloužilé“ a hlášení), ujeto, provoz a výdělek.
 - **Stav auta, poruchy a servis:** stav 0–100 % klesá opotřebením (dosloužilé auto 2× rychleji) a přejetím výmolu (−8 %). Čím horší stav, tím častější porucha (auto 3 dny stojí, kouří a má výstražný trojúhelník). Pod 50 % zajede auto samo do svého depa do servisu (20 Kč, oprava na 100 %) a pokračuje; ručně tlačítkem Do servisu.
@@ -113,14 +113,14 @@ Seřazeno od nejdůležitějších.
 ---
 
 - **Nádraží s volitelnou délkou** (hotovo): táhne se po rovné koleji (aspoň 2 pole, 200 Kč za pole), počet vagónů vlaku omezí kratší nádraží na trase (délka − 1), vlak dojede až na konec nástupiště; uložení VERSION 20. Zbývá: větší nádraží s více kolejemi.
-- **Nákup vlaku jako v OpenTTD** (hotovo): okno Nový vlak v železničním depu se seznamem lokomotiv (3, s roky uvedení 1900/1905/1915, rychlost, tažná síla, cena) a druhů vagónů (dřevo, prkna, osobní); počet vagónů omezí tažná síla a nádraží; tabulky `LOCOS`/`WAGONS` v config.js se rozšíří s dalšími továrnami; uložení VERSION 22. Sestava a smíšený náklad viz níže (hotovo). Zbývá: další lokomotivy s obdobími.
+- **Nákup vlaku jako v OpenTTD** (hotovo): okno Nový vlak v železničním depu se seznamem lokomotiv (3, s roky uvedení 1930/1940/1950, rychlost, tažná síla, cena) a druhů vagónů (dřevo, prkna, osobní); počet vagónů omezí tažná síla a nádraží; tabulky `LOCOS`/`WAGONS` v config.js se rozšíří s dalšími továrnami; uložení VERSION 22. Sestava a smíšený náklad viz níže (hotovo). Zbývá: další lokomotivy s obdobími.
 - **Zastávky u cesty a depa 1×1** (hotovo): všechna depa a zastávky aut mají 1×1, zastávka vedle cesty (auto zajede a otočí se) i průjezdná; uložení VERSION 21 (starší uložené hry se nenačtou, depa měla 2×2).
 
 ## 3. Plány (zatím neimplementovat bez schválení)
 
 Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
 
-### Vyvažování (měřeno simulací, roční zisk jednoho vozidla při plné nabídce, ceny 1900, bez inflace)
+### Vyvažování (měřeno simulací, roční zisk jednoho vozidla při plné nabídce, ceny 1930, bez inflace)
 Skripty: Playwright na rovné mapě, vozidlo jede 360 dní mezi dvěma zastávkami (vzdálenost 15 / 30 / 50 polí).
 - Auto (20 ks): dřevo 1,8–2,1 tis. Kč ročně, uhlí 2,2–2,8 tis., prkna 2,9–3,4 tis. Návratnost 1,2–2,2 roku, provoz ~830 Kč ročně. Vzdálenost zisk snižuje jen mírně, takže delší trasa se vyplatí hlavně kvůli většímu počtu aut.
 - Vlak: s 3 vagóny 6,7–9 tis. ročně (návratnost 1,3–1,7 roku), s 5 vagóny na dlouhém nádraží 15–19 tis. (1,1–1,2), s 8 vagóny 33–34 tis. (0,95 roku). Silnější lokomotiva se vyplatí jen na dostatečně dlouhém nádraží (jinak je limit délky nástupiště).
@@ -156,7 +156,7 @@ Skripty: Playwright na rovné mapě, vozidlo jede 360 dní mezi dvěma zastávka
     - Pravidla: bez obsluhy roste město pomalu (~6 měsíců), s obsluhou středně (~2 měsíce, nejvýš ~10 dní podle množství); domy i podél hráčových silnic v poloměru města.
 
 11. ~~Ceny a inflace~~ (hotovo): nové vyšší ceny, start 25 000 Kč, roční inflace, volba v Nastavení, ceny vozidel v uložené hře (VERSION 15).
-12. **Vlak (schváleno, 4 kroky; kroky 1–4 hotovy):** (1) ~~koleje~~ (hotovo: nástroj Koleje, přejezdy se silnicí, bourání, údržba, uložení VERSION 16), (2) ~~železniční depo, nádraží, lokomotiva a vagóny~~ (hotovo) (Přidat vagón = koupit a připojit, Odebrat = prodat poslední za polovinu), (3) ~~nákladní i osobní vlak, bez srážek v první verzi, s přejezdy~~ (hotovo), (4) ~~vyvážení cen~~ (hotovo, viz README Ekonomika). Lokomotiva a vagóny zvlášť. Ceny po vyvážení: lokomotiva 6 500, vagón 1 600 / 1 900 (pro rok 1900).
+12. **Vlak (schváleno, 4 kroky; kroky 1–4 hotovy):** (1) ~~koleje~~ (hotovo: nástroj Koleje, přejezdy se silnicí, bourání, údržba, uložení VERSION 16), (2) ~~železniční depo, nádraží, lokomotiva a vagóny~~ (hotovo) (Přidat vagón = koupit a připojit, Odebrat = prodat poslední za polovinu), (3) ~~nákladní i osobní vlak, bez srážek v první verzi, s přejezdy~~ (hotovo), (4) ~~vyvážení cen~~ (hotovo, viz README Ekonomika). Lokomotiva a vagóny zvlášť. Ceny po vyvážení: lokomotiva 6 500, vagón 1 600 / 1 900 (pro rok 1930).
 13. ~~Tunely~~ (hotovo): silniční i železniční, cena 300/450 Kč za pole, bez limitu délky, portály, uložení VERSION 19. Zbývá: tunel pod vodou, povrchová silnice nad tunelem, rozpoznání spojených tunelů (dva tunely těsně za sebou se boří jako jeden).
 14d. ~~Mosty přes souš a příkaz „plný náklad“~~ (hotovo): most přes údolí (`state.fnd` u mostových polí = výška mostovky), `waitFrom`/`waitTo` u vozidel.
 14c. ~~Základy na svahu~~ (hotovo): silnice, koleje, zastávky, nádraží a depa jdou postavit napříč rovným svahem (vodorovně po svahu) a na rovném svahu; šikmý svah a rohy zůstávají zakázané; pole se srovná plošinou (`state.fnd`, `tileCorners` ji zohledňuje), opěrná zeď, příplatek 30 Kč za roh, uložení VERSION 25. Neřeší mosty a tunely (ty mají vlastní pravidla), ani stavbu měst.
@@ -189,7 +189,7 @@ Skripty: Playwright na rovné mapě, vozidlo jede 360 dní mezi dvěma zastávka
 - Panel depa už má „nabídku vozidel“. Bude potřeba seznam vozidel v `config.js` (cena, rychlost, kapacita, náklad).
 
 ### Historická období
-- Rok už se počítá (start 1900). Podle roku zpřístupňovat vozidla a budovy, měnit ceny a vzhled.
+- Rok už se počítá (start 1930). Podle roku zpřístupňovat vozidla a budovy, měnit ceny a vzhled.
 - Případně volba startovního roku v menu.
 
 ### Reálné mapy
@@ -201,3 +201,6 @@ Skripty: Playwright na rovné mapě, vozidlo jede 360 dní mezi dvěma zastávka
 - Mezipaměť už pracuje s hotovými obrázky (obdélníky mapy, obrázky stromů), takže obrázky ze souborů do ní půjdou zapojit.
 - Až to bude potřeba (velké mapy, hodně vozidel), zvážit kreslení přes grafickou kartu (PixiJS nebo Phaser). Rozhodnout podle měření ukazatelem FPS na telefonu.
 - Hodí se ponechat kreslení kódem jako zálohu, když se obrázky nenačtou.
+
+### Období (rozhodnuto)
+- Hra začíná **rokem 1930** (pokročilá pára jako v TTD), ne dřív: od 1300 do 1900 se doprava skoro neměnila a hra by byla nudná. Lokomotivy: 1930 / 1940 / 1950. Koně, koněspřežka a hlubší historie (volba začátku) jsou plán na později; letadla přibudou jako další řádky tabulek vozidel.

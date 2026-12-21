@@ -8,7 +8,7 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 
 ## O co ve hře jde
 
-- Začínáš v roce 1900 s 25 000 Kč na náhodně vytvořené mapě (tráva, les, voda).
+- Začínáš v roce 1930 s 25 000 Kč na náhodně vytvořené mapě (tráva, les, voda).
 - Při **Nové hře** si klepáním na volby vybereš **velikost mapy** (64 × 64, 128 × 128 nebo 256 × 256 polí, výchozí 128) **krajinu** a **počet měst** (Žádná / Málo / Středně / Hodně), pak stiskneš **▶ Začít**. Na větší mapě je víc lesních těžeb, pil a měst (na každých 64 × 64 polí jedna dvojice podniků a 1 / 2 / 4 města).
 - **Domy** mají víc detailů: komíny, dveře s rámem a schůdkem, okna s rámy a okenicemi, květiny, ploty, keře, markýzy obchodů, balkony, nárožní kameny, římsy a střešní nástavby činžáků, hodiny a hřbitůvek u kostela. Detaily se při oddálení nekreslí.
 - **Města** mají skutečná česká jména a různou velikost: od vesnice s pár domky po velké město s činžovními domy a kostelem. Nad městem je jméno a počet obyvatel. Silnice měst můžeš používat (napojit na ně svou silnici, jezdit po nich), ale nemůžeš je zbourat a neplatíš za ně údržbu; výmoly na nich nevznikají. Domy zatím zbourat nejde. **Města rostou** (viz níže).
@@ -144,7 +144,7 @@ Když auto nenajde cestu, napíše to v panelu („nenašlo cestu – spoj zast�
 
 ### Ukládání a nastavení
 - **Uložit hru / Nahrát hru:** 3 pozice v úložišti prohlížeče (localStorage). Uložená hra zůstává jen v tom prohlížeči a na tom zařízení. V seznamu pozic je vidět i velikost mapy; hra se nahraje ve své velikosti.
-- **Nastavení:** nápověda zapnuto/vypnuto, velká tlačítka, kvalita grafiky (nízká / střední / vysoká), celá obrazovka, **ukazatel FPS**, **inflace cen** (vypnutá / nízká / střední / vysoká), **provozní náklady** (ceny pro rok 1900; nízké: auto 15 Kč/měsíc, silnice zdarma; střední: auto 30 Kč/měsíc + 1 Kč za pole, silnice 2 Kč za 10 polí; vysoké: auto 75 Kč + 3 Kč za pole, silnice 5 Kč za 10 polí). Nastavení je v hlavním menu i v menu pauzy.
+- **Nastavení:** nápověda zapnuto/vypnuto, velká tlačítka, kvalita grafiky (nízká / střední / vysoká), celá obrazovka, **ukazatel FPS**, **inflace cen** (vypnutá / nízká / střední / vysoká), **provozní náklady** (ceny pro rok 1930; nízké: auto 15 Kč/měsíc, silnice zdarma; střední: auto 30 Kč/měsíc + 1 Kč za pole, silnice 2 Kč za 10 polí; vysoké: auto 75 Kč + 3 Kč za pole, silnice 5 Kč za 10 polí). Nastavení je v hlavním menu i v menu pauzy.
 - **Ukazatel FPS:** v horní liště ukazuje, kolik snímků za vteřinu se kreslí a kolik ms trvá jeden snímek. Hodí se ke kontrole plynulosti na telefonu. Když hra běží, kreslí se nejvýš 20 snímků za vteřinu (to stačí na animace). Při posouvání mapy prstem až tolik, kolik zvládne obrazovka.
 
 ## Soubory projektu
@@ -213,7 +213,7 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 | **Města (počet, velikosti, domy, obyvatelé, jména)** | `config.js` → `TOWN_COUNTS`, `TOWN_SIZES` (poloměr, hustota, jak často), `HOUSE_NAMES`, `HOUSE_POP`; jména a rozmístění v `towns.js` (`TOWN_NAMES`, `findSite`, `buildTown`); kreslení domů `renderer.js` → `drawHouse()`, popisky `townLabels()` |
 | **Cestující** | `config.js` → `PAX_PER_POP` (kolik obyvatel dá 1 cestujícího měsíčně), `PAX_WAIT_MAX` (kolik jich čeká), dosah `NEAR`; logika v `passengers.js` |
 | **Kolik a jak daleko jsou podniky** | `config.js` → `IND_PAIRS`, `IND_MIN_DIST`, `IND_MAX_DIST`, `IND_SPACING`; logika rozmístění v `industries.js` |
-| **Ceny staveb a bourání** | `config.js` → `COST`, `DEMOLISH_COST` (ceny pro rok 1900; skutečná cena = základ × `econ.factor`) |
+| **Ceny staveb a bourání** | `config.js` → `COST`, `DEMOLISH_COST` (ceny pro rok 1930; skutečná cena = základ × `econ.factor`) |
 | **Druhy zastávek a jejich ceny** | `config.js` → `STATION_TYPES`, `COST` (`stop`, `station`, `paxStop`, `paxStation`); kreslení `renderer.js` → `drawStation()`, `drawStop()`, `stationYard()` |
 | **Druhy mostů (cena, délka, rychlost, bourání)** | `config.js` → `BRIDGES`; kreslení v `renderer.js` → `bridgeLayer()`, výška a nájezdy `DECK_H`, `RAMP` |
 | **Provozní náklady a životnost aut** | `config.js` → `RUNNING` (nízké / střední / vysoké), `TRUCK_LIFE`, `TRUCK_KMH` (rychlost v panelu); výpočet v `economy.js` → `chargeRunningCosts()` |
@@ -221,7 +221,7 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 | **Kdy přijde bankrot** | `config.js` → `BANKRUPT_MONTHS`; logika v `economy.js` → `checkBankruptcy()` |
 | **Startovní peníze a rok** | `config.js` → `START_MONEY`, `START_YEAR` |
 | **Inflace** | `config.js` → `INFLATION` (vypnutá / nízká 2 % / střední 3 % / vysoká 5 % ročně), `priceFactor()`, `econ.factor`, `priceOf()`; přepočet `economy.js` → `syncPrices()` (každý měsíc, při nové hře a načtení); volba v Nastavení (`settings.inflation`) |
-| **Výdělek za dřevo** | `config.js` → `RATE.wood`, `RATE.plank` (základ pro rok 1900, s inflací rostou), `FREIGHT_DIST` (koeficient vzdálenosti) |
+| **Výdělek za dřevo** | `config.js` → `RATE.wood`, `RATE.plank` (základ pro rok 1930, s inflací rostou), `FREIGHT_DIST` (koeficient vzdálenosti) |
 | **Půjčky a úrok** | `config.js` → `LOAN.step`, `LOAN.max`, `INTEREST`; výpočet v `economy.js` |
 | **Les a výroba** | `config.js` → `FOREST_STOCK`, `REGROW_DAYS`, `REGROW_STOCK`, `INDUSTRY_LEVELS` (výroba, dosah lesa, dosah zastávky a cena každé úrovně továren), `PLANT_BATCH`; logika v `production.js`, tlačítka vylepšení a výsadby `upgradeIndustry`/`plantForest` v `buildings.js` |
 | **Auta (kapacita, rychlost, cena, prodej)** | `config.js` → `TRUCK_CAP`, `TRUCK_SPEED`, `COST.truck`, `SELL_SHARE` (cena nákupu se ukládá do `k.price`); chování v `trucks.js` |
@@ -271,17 +271,17 @@ Při velkém přiblížení (`S_MAX`) je vidět málo polí, takže se kreslí p
 
 ## Ekonomika a inflace (od verze 15 uložené hry)
 
-- Hra je záměrně těžší: start **25 000 Kč**, auto 4 000 Kč, autobus 4 500 Kč, silnice 40 Kč/pole, depo 800 Kč. Ceny v `config.js` platí pro rok 1900.
-- **Inflace** zvedá ceny každý měsíc (nízká 2 %, střední 3 %, vysoká 5 % ročně, nebo vypnuto – Nastavení). Zdražuje se vše: vozidla, stavby, bourání, mosty, provoz, servis, půjčka i **výdělky** (dřevo, prkna, jízdné). Počáteční peníze se nemění. Banka ukazuje „Ceny: +X % oproti roku 1900“.
+- Hra je záměrně těžší: start **25 000 Kč**, auto 4 000 Kč, autobus 4 500 Kč, silnice 40 Kč/pole, depo 800 Kč. Ceny v `config.js` platí pro rok 1930.
+- **Inflace** zvedá ceny každý měsíc (nízká 2 %, střední 3 %, vysoká 5 % ročně, nebo vypnuto – Nastavení). Zdražuje se vše: vozidla, stavby, bourání, mosty, provoz, servis, půjčka i **výdělky** (dřevo, prkna, jízdné). Počáteční peníze se nemění. Banka ukazuje „Ceny: +X % oproti roku 1930“.
 - **Dřevo a prkna** se platí za kus × (0,2 + vzdálenost zastávek v polích / 30): krátká trasa vydělá málo, delší víc. Dřív platila každá trasa stejně a krátká vyšla neúměrně dobře.
 - **Prodej vozidla** vrací polovinu ceny, za kterou se koupilo (vozidlo si cenu pamatuje).
 - **Nakládka:** nákladní vozidlo na nakládce počká na plný náklad (nejvýš 12 dní, `LOAD_WAIT_DAYS`) a pak odjede aspoň s tím, co má. Dřív odjíždělo s čímkoli a platilo zbytečné jízdy.
-- **Výdělky (základ pro rok 1900):** dřevo 14 Kč, prkna 20 Kč za kus, jízdné 6 Kč + 0,8 Kč za pole (dvojnásobek oproti první verzi: měření ukázalo, že tehdy bylo příliš málo).
+- **Výdělky (základ pro rok 1930):** dřevo 14 Kč, prkna 20 Kč za kus, jízdné 6 Kč + 0,8 Kč za pole (dvojnásobek oproti první verzi: měření ukázalo, že tehdy bylo příliš málo).
 - **Návratnost (změřeno simulací 20 kroků za den, 1 rok, s reálnou výrobou 1 prkno za den):** auto na prkna na trase 25–40 polí vydělá čistě 2 600–3 200 Kč ročně (splatí se za 15–18 měsíců bez silnic a zastávek); autobus mezi malými městy ~1 300 Kč ročně (až 3,5 roku), mezi většími ~8 000 Kč ročně (7 měsíců). Vlak (výroba 1 ks/den): 2 vagóny ~21 měsíců, víc vagónů se nevyplatí, protože podnik víc neprodukuje; při větší výrobě (2–4 ks/den, později vylepšení továren) 10–15 měsíců.
 - **Pozor, zlepšení měření:** první kalibrace (PR 17) simulovala auta dvakrát rychleji než ve hře a s neomezenou výrobou prken, proto vycházela příliš příznivě.
 
 ### Tunely
-Nástroj **Tunel** (Cesty) a **Žel. tunel** (Železnice): táhni rovnou čáru od úpatí kopce přes kopec na druhou stranu. Cena 300 Kč (silniční) / 450 Kč (železniční) za pole v cenách 1900, délka bez omezení. Pravidla: vjezd a výjezd na trávě nebo v lese, na rovině nebo na svahu ve směru tunelu; pod kopcem žádná voda, budova, silnice, kolej, most ani jiný tunel; aspoň jedno pole nad tunelem musí být vyšší než vjezd i výjezd. Nad tunelem nejde stavět ani upravovat terén. Buldozer zboří celý tunel najednou (100 / 150 Kč za pole). Vozidla uvnitř se nekreslí. Technicky: mřížka `state.tunnel` (1 = silniční po x, 2 = silniční po y, 3 = železniční po x, 4 = železniční po y; vjezdy mají navíc `road`/`rail` = 1), pravidla `planTunnel`/`tunnelRun` v `buildings.js`, portál `drawPortal` v `renderer.js`, uložení VERSION 19.
+Nástroj **Tunel** (Cesty) a **Žel. tunel** (Železnice): táhni rovnou čáru od úpatí kopce přes kopec na druhou stranu. Cena 300 Kč (silniční) / 450 Kč (železniční) za pole v cenách 1930, délka bez omezení. Pravidla: vjezd a výjezd na trávě nebo v lese, na rovině nebo na svahu ve směru tunelu; pod kopcem žádná voda, budova, silnice, kolej, most ani jiný tunel; aspoň jedno pole nad tunelem musí být vyšší než vjezd i výjezd. Nad tunelem nejde stavět ani upravovat terén. Buldozer zboří celý tunel najednou (100 / 150 Kč za pole). Vozidla uvnitř se nekreslí. Technicky: mřížka `state.tunnel` (1 = silniční po x, 2 = silniční po y, 3 = železniční po x, 4 = železniční po y; vjezdy mají navíc `road`/`rail` = 1), pravidla `planTunnel`/`tunnelRun` v `buildings.js`, portál `drawPortal` v `renderer.js`, uložení VERSION 19.
 
 ### Mosty přes souš a „plný náklad“
 - **Most přes údolí:** nástroj Most jde táhnout i přes souš: oba konce musí stát na rovině ve stejné výšce, pod mostem jen prázdná tráva nebo voda a terén o 1 výšku níž než konce (u prvního a posledního pole stačí stejná výška). Cena i typy mostů jako u vody. Přes kopec je tunel.
@@ -293,17 +293,17 @@ Nástroj **Tunel** (Cesty) a **Žel. tunel** (Železnice): táhni rovnou čáru 
 - Doručená pošta zrychluje růst města (potřeba „Pošta“). Panel osobní zastávky ukazuje „Pošta čeká“. Uložení VERSION 24.
 
 ### Uhelný důl a elektrárna
-- Důl těží 2 / 3 / 5 ks uhlí za den (podle úrovně) ze zásoby v ložisku (na začátku 30 000 ks – při úrovni 1 vydrží přes 40 let, při úrovni 3 asi 17 let). Když je ložisko prázdné, důl stojí; tlačítko **⛏ Hloubit novou šachtu** v panelu dolu přidá 30 000 ks × úroveň dolu (400 000 Kč v cenách 1900, roste s inflací).
+- Důl těží 2 / 3 / 5 ks uhlí za den (podle úrovně) ze zásoby v ložisku (na začátku 30 000 ks – při úrovni 1 vydrží přes 40 let, při úrovni 3 asi 17 let). Když je ložisko prázdné, důl stojí; tlačítko **⛏ Hloubit novou šachtu** v panelu dolu přidá 30 000 ks × úroveň dolu (400 000 Kč v cenách 1930, roste s inflací).
 - Nákladní zastávka/nádraží do 3 polí od dolu = nakládka uhlí, u elektrárny = vykládka. Uhlí vyplácí 16 Kč za kus × koeficient vzdálenosti. Elektrárna spálí až 2 / 3 / 5 ks za den a přičte 8 MWh za kus.
 - Technicky: `state.inds = { lumber, sawmill, coal, power }` (obecný seznam podniků, `INDUSTRY_TYPES` v `config.js`), tabulka zboží `CARGO` (odkud → kam, barva), nové zboží se přidává tam a do `WAGONS`. Ukládání VERSION 23 (starší uložené hry se zahodí).
 - **Těžba začne až se zastávkou:** lesní těžba i uhelný důl nic netěží ani neskladují, dokud u nich nestojí nákladní zastávka nebo nádraží (v dosahu podniku). Panel to připomíná.
-- Sklad dolu pojme nejvýš 300 ks (důl při plném skladu netěží a ložisko se neplýtvá). Nová šachta přidá 30 000 ks × úroveň dolu a stojí 400 000 Kč (v cenách 1900).
+- Sklad dolu pojme nejvýš 300 ks (důl při plném skladu netěží a ložisko se neplýtvá). Nová šachta přidá 30 000 ks × úroveň dolu a stojí 400 000 Kč (v cenách 1930).
 - Ceny už nejsou na tlačítkách (ušetří místo); cena je drobným písmem nad nimi.
 
 ### Vylepšování továren (lesní těžba, pila, důl, elektrárna)
 Klepni na lesní těžbu nebo pilu: v panelu je tlačítko **Vylepšit na úroveň 2/3** a u těžby **Vysadit les**. Vylepšení je okamžité, bez měsíčních nákladů.
 
-| Úroveň | Vyrábí (ks/den) | Dosah lesa | Zastávka smí stát do | Cena vylepšení (ceny 1900, roste s inflací) |
+| Úroveň | Vyrábí (ks/den) | Dosah lesa | Zastávka smí stát do | Cena vylepšení (ceny 1930, roste s inflací) |
 |---|---|---|---|---|
 | 1 | 2 | 5 polí | 3 polí | – |
 | 2 | 3 | 8 polí | 4 polí | 60 000 Kč |
@@ -315,7 +315,7 @@ Cena je záměrně vysoká („třešnička na dortu“); vlak se vyplatí už n
 
 Postup: **Železnice**. Postav koleje (🚆), po rovné koleji **natáhni nádraží** (jediný druh pro zboží, cestující i poštu, 200 Kč za pole, aspoň 2 pole; **lokomotiva + vagóny se musí vejít na nástupiště**, takže nádraží o délce n pojme n − 1 vagónů) a vedle koleje **železniční depo** (🏭 1 200 Kč, 2×2 na trávě). Depo napoj kolejí.
 **Co se na nádraží děje, určuje okolí:** lesní těžba do 3 polí = nabírá se dřevo, pila = vykládá se dřevo a nabírají se prkna, důl = uhlí, elektrárna = vykládá se uhlí, město do 3 polí od domů = prkna se vykládají, cestující a pošta nastupují (cíl je město druhého nádraží v trase). Lesní těžba a důl těží, jakmile je u nich nádraží nebo nakládací zastávka.
-1. Klepni na železniční depo: okno **Nový vlak** (jako v TTD). Vyber **lokomotivu** (Malá 1900, 57 km/h, utáhne 3 vagóny; Střední od 1905, 5 vagónů; Silná od 1915, 8 vagónů), potom **klepáním na druhy vagónů** (🪵 dřevo, 📦 prkna, ⚫ uhlí, ✉️ pošta, 🧍 osobní) skládej vlak; **každý vagón veze svůj náklad**, takže jeden vlak vozí třeba dřevo + cestující + poštu. V proužku sestavy klepnutím na vagón ho odebereš. Pod tím je cena a **Postavit vlak**. Seznamy jsou v `config.js` (`LOCOS`, `WAGONS`).
+1. Klepni na železniční depo: okno **Nový vlak** (jako v TTD). Vyber **lokomotivu** (Malá 1930, 57 km/h, utáhne 3 vagóny; Střední od 1940, 5 vagónů; Silná od 1950, 8 vagónů), potom **klepáním na druhy vagónů** (🪵 dřevo, 📦 prkna, ⚫ uhlí, ✉️ pošta, 🧍 osobní) skládej vlak; **každý vagón veze svůj náklad**, takže jeden vlak vozí třeba dřevo + cestující + poštu. V proužku sestavy klepnutím na vagón ho odebereš. Pod tím je cena a **Postavit vlak**. Seznamy jsou v `config.js` (`LOCOS`, `WAGONS`).
 2. V panelu vlaku nastav **Odkud / Kam** (dvě nádraží) a u každého nádraží příkaz **⏳ plný náklad** (jako příkazy v TTD: vlak tam čeká, dokud se nenaplní všechny vagóny, které se tu dají naložit). Bez příkazu odjede, když je naloženo (nákladní vagóny aspoň něco a po 12 dnech, osobní a poštovní po krátkém čekání). Ve vlaku stojícím v depu jdou vagóny přidávat (➕) a odebírat (klepnutím na vagón v proužku, prodá se za polovinu).
 3. **🟢 Poslat na cestu.** Vlak jezdí jen po kolejích (rychlost podle lokomotivy, do kopce zpomalí podle využití tažné síly), vagóny jedou za lokomotivou po její stopě. Na každém nádraží vlak vyloží, co tam platí, a naloží, co se tam dá. Platí se po vagónech: zboží podle trasy, cestující a pošta podle vzdálenosti a rychlosti.
 4. Provoz: lokomotiva (2× auto × násobek lokomotivy) + 0,5× za každý vagón, za ujetá pole o 15 % víc za vagón. Prodej vlaku vrací polovinu všeho zaplaceného.

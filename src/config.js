@@ -79,7 +79,7 @@ export const BRIDGES = [
   { id: 3, name: 'Lanový',  icon: '🌉', cost: 1000, max: 99, speed: 1,   demolish: 320 },
 ].map(b => { const c = b.cost, d = b.demolish; return Object.defineProperties(b, { cost: { get: () => priceOf(c), enumerable: true }, demolish: { get: () => priceOf(d), enumerable: true } }); });
 export const bridgeType = id => BRIDGES[id - 1] || BRIDGES[0];
-export const START_MONEY = 25000, START_YEAR = 1900;   // počáteční peníze se s inflací neměnní
+export const START_MONEY = 25000, START_YEAR = 1930;   // počáteční peníze se s inflací neměnní
 export const LOAN = { get step() { return priceOf(10000); }, get max() { return priceOf(100000); } };   // půjčka po krocích a nejvýš (roste s cenami)
 export const INTEREST = 0.01;   // úrok za měsíc
 export const BANKRUPT_MONTHS = 3;   // po kolika měsících v mínusu po sobě firma zkrachuje
@@ -88,7 +88,7 @@ export const TRUCK_CAP = 20, TRUCK_SPEED = 0.07;
 export const FOREST_STOCK = 20, REGROW_DAYS = 90, REGROW_STOCK = 12;
 export const NEAR = 3;            // jak daleko (v polích) od domů smí stát osobní zastávka (dosah cestujících)
 // Úrovně lesní těžby a pily (podnik má m.lv = 1–3). out = kusů za den (těžba dřeva / zpracování na prkna), radius = dosah lesa (polí) pro těžbu,
-// near = jak daleko od podniku smí stát jeho zastávka, cost = cena vylepšení NA tuto úroveň (rok 1900; úroveň je drahá „třešnička“).
+// near = jak daleko od podniku smí stát jeho zastávka, cost = cena vylepšení NA tuto úroveň (rok 1930; úroveň je drahá „třešnička“).
 export const INDUSTRY_LEVELS = [
   { out: 2, radius: 5,  near: 3, cost: 0 },
   { out: 3, radius: 8,  near: 4, cost: 60000 },
@@ -138,9 +138,9 @@ export const BUS_CAP = 30;   // míst k sezení
 export const TRAIN_UPHILL_FULL = 0.36, WAGON_CAP = { freight: 20, pax: 30 }, WAGON_GAP = 0.8;   // GAP = rozestup vagónů (pole)
 // Lokomotivy (year = od kdy se dají koupit, speed = pole za krok, power = kolik vagónů utáhne, run = násobek provozních nákladů). Další přibývají s dobou.
 export const LOCOS = [
-  { id: 1, name: 'Parní „Malá“',    year: 1900, speed: 0.10, power: 3, cost: 6500,  run: 1 },
-  { id: 2, name: 'Parní „Střední“', year: 1905, speed: 0.125, power: 5, cost: 11500, run: 1.4 },
-  { id: 3, name: 'Parní „Silná“',   year: 1915, speed: 0.15, power: 8, cost: 19000, run: 2 },
+  { id: 1, name: 'Parní „Malá“',    year: 1930, speed: 0.10, power: 3, cost: 6500,  run: 1 },
+  { id: 2, name: 'Parní „Střední“', year: 1940, speed: 0.125, power: 5, cost: 11500, run: 1.4 },
+  { id: 3, name: 'Parní „Silná“',   year: 1950, speed: 0.15, power: 8, cost: 19000, run: 2 },
 ].map(l => { const c = l.cost; return Object.defineProperty(l, 'cost', { get: () => priceOf(c), enumerable: true }); });
 // Vagóny: druh nákladu (cargo), kapacita a cena. Jeden vlak veze jen jeden druh nákladu.
 export const WAGONS = [
@@ -159,7 +159,7 @@ export const BUS_DWELL = 40;   // jak dlouho (kroků auta, 20 = 1 den) nejvýš 
 
 // Náhodně vygenerované podniky (lesní těžba + pila tvoří dvojici)
 export const COAL_PAIRS = 1;       // kolik dvojic důl + elektrárna se vytvoří na každých 64 × 64 polí
-export const COAL_RESERVE = 30000, SHAFT_RESERVE = 30000, SHAFT_COST = 400000;   // zásoba uhlí v novém dole; nová šachta přidá SHAFT_RESERVE za SHAFT_COST (cena roku 1900)
+export const COAL_RESERVE = 30000, SHAFT_RESERVE = 30000, SHAFT_COST = 400000;   // zásoba uhlí v novém dole; nová šachta přidá SHAFT_RESERVE za SHAFT_COST (cena roku 1930)
 export const COAL_STOCK_MAX = 300;   // nejvíc uhlí ve skladu dolu
 export const MWH_PER_COAL = 8;   // kolik MWh vyrobí 1 ks uhlí (zatím jen údaj)
 export const IND_PAIRS = 1;       // kolik dvojic se vytvoří na každých 64 × 64 polí (větší mapa jich má víc)
