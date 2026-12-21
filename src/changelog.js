@@ -2,6 +2,18 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.61', d: '21. 12. 2026', name: 'Pohled z kabiny i u aut', items: [
+    'Tlačítko „👁 Z kabiny“ mají teď i nákladní auta, autobusy a poštovní auta (jedoucí).',
+    'Auto jede v pravém pruhu: vidíš kapotu v barvě vozidla, stěrače, zrcátka, volant (natáčí se v zatáčkách), rychloměr a palivo.',
+    'V pohledu se objevují i ostatní vozidla na cestě.' ] },
+  { v: '0.60', d: '21. 12. 2026', name: 'Sestavovač vlaku', items: [
+    'Nákup vlaku v železničním depu je přehlednější: nahoře vidíš sestavu vlaku (lokomotiva a vagóny s ikonou i názvem nákladu).',
+    'Záložky Lokomotivy a Vagóny, jedno tlačítko pro koupi a „⚡ Hotový vlak“ (lokomotiva + vagóny zvoleného nákladu jedním klepnutím).',
+    'Klepnutím na vagón v sestavě ho odebereš (vrátí se část ceny); volná místa a krátké nádraží jsou vidět.',
+    'Zmizelo „Vyslat vše“ a „Vše do depa“: každé vozidlo v depu má vlastní tlačítko ▶ Vyslat.',
+    'Lokomotivy, které ještě nejsou v prodeji (podle roku), se v nabídce vůbec neukazují.',
+    'V okně depa zmizelo „➖ Vagón“; vagóny se odebírají v sestavovači.',
+    'Vagóny v seznamu vozidel v depu jsou čitelné (dřív to byla šedá kolečka).' ] },
   { v: '0.59', d: '21. 12. 2026', name: 'Testovací svět', items: [
     'Nová hra → „🧪 Testovací svět (vývoj)“: malá plochá mapa se vším hned postaveným.',
     'Dvě města spojená silnicí se zastávkami a depem; uhelný důl a elektrárna spojené kolejí s nádražími a železničním depem.',

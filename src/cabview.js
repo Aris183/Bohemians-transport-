@@ -3,10 +3,10 @@
 // se spočítá řádek na obrazovce a vykreslí se dosud nezakrytý svislý pruh (vpředu je terén nízko, vzadu vysoko).
 // Domy, stromy, podniky a zastávky se kreslí jako plochy natočené k divákovi, od nejvzdálenějších po nejbližší.
 import { state } from './state.js';
-import { T, B, SIZE } from './config.js';
+import { T, B, SIZE, TRUCK_SPEED } from './config.js';
 import { tileCorners, isRailPassable } from './world.js';
 import { settings } from './settings.js';
-import { vehName, stationById, locoOf } from './trucks.js';
+import { vehName, stationById, locoOf, isTrain, isBus, isMail } from './trucks.js';
 
 const LEV = 0.22;            // výška jedné hladiny terénu v polích
 const EYE = 0.26;            // výška očí strojvedoucího nad terénem (v polích)
@@ -19,7 +19,7 @@ const DS = []; for (let d = 0.35; d < MAXD; d += 0.05 + 0.014 * d) DS.push(d);  
 let open = false, k = null, root, cvSky, cvWorld, cvFrame, gS, gW, gF, raf = 0, last = 0, t0 = 0;
 let W = 0, H = 0, LW = 0, LH = 0, HZ = 0, HZl = 0, FL = 0, scale = 1, ox = 0, oy = 0;
 let img, buf32, ytop, occ, corners, arms, n = 0;
-let yaw = 0, bob = 0, px0 = 0, py0 = 0, pInit = false;
+let steer = 0, yaw = 0, bob = 0, px0 = 0, py0 = 0, pInit = false;
 
 export const cabOpen = () => open;
 export let cabCost = 0;   // kolik ms trvalo poslední vykreslení (ladění výkonu)
@@ -146,12 +146,12 @@ function frame(now) {
   if (!state.trucks.includes(k)) { closeCab(); return; }
   if (now - last < 33) return;
   const dt = Math.min(0.1, (now - (last || now - 33)) / 1000); last = now; const t1 = performance.now();
-  let da = targetYaw() - yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); yaw += da * (1 - Math.exp(-dt * 2.5));
+  let da = targetYaw() - yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); yaw += da * (1 - Math.exp(-dt * 2.5)); steer += (Math.max(-1, Math.min(1, da * 3)) - steer) * (1 - Math.exp(-dt * 6));
   const fx = Math.cos(yaw), fy = Math.sin(yaw), rx = -fy, ry = fx;
   if (!pInit || Math.hypot(k.x - px0, k.y - py0) > 3) { px0 = k.x; py0 = k.y; pInit = true; }
   else { const a = 1 - Math.exp(-dt * 9); px0 += (k.x - px0) * a; py0 += (k.y - py0) * a; }   // simulace posouvá vlak po krocích; kamera jede plynule
-  const cx = px0 + 0.5 + fx * 0.2, cy = py0 + 0.5 + fy * 0.2, spd = k.out ? (k.v || 0) : 0;
-  bob += spd * 420 * dt; const eye = hAt(cx, cy) * LEV + EYE + Math.sin(bob) * 0.004 * Math.min(1, spd * 10);
+  const road = !isTrain(k), cx = px0 + 0.5 + fx * (road ? 0.1 : 0.2) - (road ? fy * 0.15 : 0), cy = py0 + 0.5 + fy * (road ? 0.1 : 0.2) + (road ? fx * 0.15 : 0), spd = k.out ? (k.v || 0) : 0;
+  bob += spd * 420 * dt; const eye = hAt(cx, cy) * LEV + (road ? (isBus(k) ? 0.24 : 0.2) : EYE) + Math.sin(bob) * 0.004 * Math.min(1, spd * 10);
   drawSky(now / 1000);
   renderTerrain(cx, cy, fx, fy, rx, ry, eye);
   gW.putImageData(img, 0, 0);
@@ -220,6 +220,7 @@ function drawObjects(cx, cy, fx, fy, rx, ry, eye) {
   }
   IND_KEYS.forEach(([key, code]) => (state.inds[key] || []).forEach(m => { const sz = SIZE[code]; add(m.x + sz / 2, m.y + sz / 2, { kind: 'ind', code, sz, w: sz / 2 }); }));
   state.stations.forEach(st => add(st.x + 0.5, st.y + 0.5, { kind: 'stop', st, w: 0.4 }));
+  state.trucks.forEach(v => { if (v !== k && v.out) add(v.x + 0.5, v.y + 0.5, { kind: 'veh', v, w: 0.4 }); });   // ostatní vozidla na cestě
   list.sort((a, b) => b.d - a.d);
   const g = gW, ppt = d => FL / d;
   for (const o of list) {
@@ -277,6 +278,11 @@ function drawObjects(cx, cy, fx, fy, rx, ry, eye) {
         g.fillStyle = mix([70, 60, 56], o.d); g.fillRect(cxp - 0.01 * p, ty, 0.11 * p, 0.04 * p);
         for (let q = 0; q < 3; q++) { const ph = ((performance.now() / 3200) + q / 3 + c * 0.3) % 1; g.fillStyle = 'rgba(210,210,210,' + (0.5 * (1 - ph)).toFixed(2) + ')'; g.beginPath(); g.arc(cxp + 0.045 * p + ph * 0.25 * p, ty - ph * 0.9 * p, (0.05 + ph * 0.14) * p, 0, 7); g.fill(); }
       }
+    } else if (o.kind === 'veh') {
+      const v = o.v, tr = isTrain(v), w = (tr ? 0.9 : 0.55) * p, h = (tr ? 0.5 : 0.4) * p, body = tr ? [52, 56, 64] : isBus(v) ? [58, 106, 159] : isMail(v) ? [217, 174, 44] : [168, 68, 50];
+      g.fillStyle = mix(body, o.d); g.fillRect(sx - w / 2, base - h, w, h);
+      g.fillStyle = mix([200, 215, 225], o.d); g.fillRect(sx - w * 0.38, base - h * 0.85, w * 0.76, h * 0.3);
+      g.fillStyle = mix([30, 30, 32], o.d); g.fillRect(sx - w * 0.45, base - h * 0.12, w * 0.2, h * 0.12); g.fillRect(sx + w * 0.25, base - h * 0.12, w * 0.2, h * 0.12);
     } else if (o.kind === 'stop') {
       g.fillStyle = mix([140, 140, 134], o.d); g.fillRect(sx - 0.5 * p, base - 0.08 * p, 1.0 * p, 0.08 * p);
       g.fillStyle = mix([221, 221, 221], o.d); g.fillRect(sx - 0.015 * p, base - 0.9 * p, 0.03 * p, 0.9 * p);
@@ -290,9 +296,22 @@ function drawObjects(cx, cy, fx, fy, rx, ry, eye) {
 const hexRgb = s => { const v = parseInt(s.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
 
 // ---- kabina: rám okna, kotel, přístroje a hlášení ----
+// Kapota a přední sklo nákladního auta, autobusu a poštovního auta.
+function roadCab(g, time, spd) {
+  const CX = 422, col = isBus(k) ? ['#3a6a9f', '#244766'] : isMail(k) ? ['#d9ae2c', '#8f7014'] : ['#a84432', '#6b2a1f'];
+  const hd = g.createLinearGradient(0, 292, 0, 390); hd.addColorStop(0, col[0]); hd.addColorStop(1, col[1]);
+  g.fillStyle = hd; g.beginPath(); g.moveTo(CX - 330, 390); g.quadraticCurveTo(CX - 290, 304, CX - 150, 296); g.lineTo(CX + 150, 296); g.quadraticCurveTo(CX + 290, 304, CX + 330, 390); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(CX - 250, 322); g.quadraticCurveTo(CX - 100, 300, CX + 60, 298); g.lineTo(CX + 60, 306); g.quadraticCurveTo(CX - 100, 310, CX - 230, 334); g.fill();
+  g.strokeStyle = '#1b1b1d'; g.lineWidth = 3; [[CX - 160, CX - 40], [CX + 20, CX + 140]].forEach(([a, b]) => { g.beginPath(); g.moveTo(a, 330); g.lineTo(b, 308); g.stroke(); });   // stěrače
+  g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(CX - 140 + i * 70, 296); g.lineTo(CX - 150 + i * 75, 330); g.stroke(); }   // žebra kapoty
+  // zpětná zrcátka v bočních oknech
+  g.fillStyle = '#26282c'; g.fillRect(96, 200, 26, 38); g.fillRect(722, 200, 26, 38); g.fillStyle = '#9fb6c4'; g.fillRect(99, 203, 20, 32); g.fillRect(725, 203, 20, 32);
+}
 function drawFrame(time, spd) {
   const g = gF; g.clearRect(0, 0, W, H); g.save(); g.translate(ox, oy); g.scale(scale, scale);
-  const loco = locoOf(k), steam = loco.kind === 'steam', CX = 422, kmh = Math.round(spd / 0.07 * 40);
+  const train = isTrain(k), loco = train ? locoOf(k) : null, steam = train && loco.kind === 'steam', CX = 422, kmh = Math.round(spd / 0.07 * 40);
+  if (!train) roadCab(g, time, spd);
+  else {
   // kotel / kapota
   const b = g.createLinearGradient(0, 270, 0, 390); b.addColorStop(0, steam ? '#3b3f46' : '#3b4a5a'); b.addColorStop(1, '#1d2025');
   g.fillStyle = b; g.beginPath(); g.moveTo(CX - 330, 390); g.quadraticCurveTo(CX - 280, 262, CX - 120, 252); g.lineTo(CX + 120, 252); g.quadraticCurveTo(CX + 280, 262, CX + 330, 390); g.fill();
@@ -302,6 +321,7 @@ function drawFrame(time, spd) {
     for (let i = 0; i < 6; i++) { const ph = (time * 0.5 + i / 6) % 1; g.fillStyle = 'rgba(235,235,235,' + (0.5 * (1 - ph)).toFixed(2) + ')'; g.beginPath(); g.ellipse(CX - 10 - ph * 220, 200 - ph * 90, 14 + ph * 40, 9 + ph * 22, 0, 0, 7); g.fill(); }
   }
   g.fillStyle = '#b8924a'; g.fillRect(CX + 90, 232, 6, 22); g.beginPath(); g.arc(CX + 93, 232, 6, 0, 7); g.fill();
+  }
   g.restore();
   // rám okna (vyplní i okraje širší než 844 × 390)
   g.fillStyle = '#23201c'; const L = ox + 70 * scale, Rr = W - ox - 70 * scale, T0 = oy + 34 * scale;
@@ -316,8 +336,16 @@ function drawFrame(time, spd) {
     for (let i = 0; i <= 10; i++) { const a = Math.PI * 0.8 + i * Math.PI * 1.4 / 10; g.beginPath(); g.moveTo(x + Math.cos(a) * (r - 7), y + Math.sin(a) * (r - 7)); g.lineTo(x + Math.cos(a) * (r - 2), y + Math.sin(a) * (r - 2)); g.lineWidth = 1.5; g.stroke(); }
     const a = Math.PI * 0.8 + Math.max(0, Math.min(1, val)) * Math.PI * 1.4; g.strokeStyle = '#b3261e'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * (r - 6), y + Math.sin(a) * (r - 6)); g.stroke();
     g.fillStyle = '#111'; g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); g.font = '10px sans-serif'; g.fillStyle = '#222'; g.textAlign = 'center'; g.fillText(label, x, y + r - 9); };
+  if (train) {
   gauge(CX - 150, 362, 24, (k.out ? 0.5 : 0.1) + 0.04 * Math.sin(time * 3), steam ? 'tlak' : 'olej'); gauge(CX - 90, 362, 24, spd / (loco.speed * 1.0), 'km/h'); gauge(CX + 90, 362, 24, 0.7, steam ? 'voda' : 'palivo');
   g.strokeStyle = '#8a8d94'; g.lineWidth = 6; g.beginPath(); g.moveTo(CX + 190, 370); g.lineTo(CX + 215, 298); g.stroke(); g.fillStyle = '#b3261e'; g.beginPath(); g.arc(CX + 215, 296, 9, 0, 7); g.fill();
+  } else {   // auto: rychloměr a palivo vpravo od volantu, volant vlevo (natáčí se podle zatáčení)
+    gauge(CX + 70, 362, 24, spd / TRUCK_SPEED, 'km/h'); gauge(CX + 130, 362, 22, 0.65, 'palivo');
+    g.save(); g.translate(CX - 120, 380); g.rotate(steer * 0.7);
+    g.strokeStyle = '#17171a'; g.lineWidth = 10; g.beginPath(); g.ellipse(0, 0, 74, 52, 0, 0, 7); g.stroke();
+    g.lineWidth = 7; g.beginPath(); g.moveTo(-70, 0); g.lineTo(70, 0); g.moveTo(0, 0); g.lineTo(0, -50); g.stroke();
+    g.fillStyle = '#2a2b30'; g.beginPath(); g.ellipse(0, 0, 18, 13, 0, 0, 7); g.fill(); g.restore();
+  }
   // hlášení
   const tgt = stationById(k.task === 'toLoad' ? k.from : k.to);
   g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(84, 42, 270, 52); g.fillStyle = '#fff'; g.font = '15px sans-serif'; g.textAlign = 'left'; g.fillText(vehName(k), 94, 62);

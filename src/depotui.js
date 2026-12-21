@@ -17,13 +17,16 @@ const LOCO_ICON = { steam: '🚂', diesel: '🚆', electric: '🚄' };
 const KIND_NAME = { steam: 'parní', diesel: 'motorová (nafta)', electric: 'elektrická' };
 const wagonOfCargo = c => WAGONS.find(w => w.cargo === c) || WAGONS[0];
 const cargoCol = c => c === 'mail' ? '#e0b83a' : c === 'pax' ? '#4a7fb5' : (CARGO[c] || CARGO.wood).color;
-const mv = (icon, col, extra = '') => '<span class="mv' + extra + '" style="background:' + col + '">' + icon + '</span>';
+const cargoName = c => c === 'mail' ? 'pošta' : c === 'pax' ? 'osobní' : (CARGO[c] || {}).name || c;
+// Jeden článek vlaku: vagón = světlá karta s ikonou a názvem nákladu pod barevným pruhem, lokomotiva = tmavá karta.
+const mv = (icon, col, extra = '', label = '') => '<span class="wg' + extra + '" style="--c:' + col + '"><b>' + icon + '</b><small>' + label + '</small></span>';
+const wagChip = (cargo, extra = '') => mv(wagonOfCargo(cargo).icon, cargoCol(cargo), extra, cargoName(cargo));
 // Obrázek vozidla v řádku depa: vlak = lokomotiva + vagóny, auto = jeden článek.
 function stripOf(k) {
-  if (isTrain(k)) return mv(LOCO_ICON[locoOf(k).kind] || '🚂', LOCO_COL[locoOf(k).kind] || '#333', ' loco') + (k.wagons || []).map(w => mv(wagonOfCargo(w.cargo).icon, cargoCol(w.cargo))).join('');
-  if (isBus(k)) return mv('🚌', '#4a7fb5');
-  if (isMail(k)) return mv('✉️', '#e0b83a');
-  return mv(wagonOfCargo(k.cargo).icon, cargoCol(k.cargo));
+  if (isTrain(k)) return mv(LOCO_ICON[locoOf(k).kind] || '🚂', LOCO_COL[locoOf(k).kind] || '#333', ' loco sm', 'loko') + (k.wagons || []).map(w => wagChip(w.cargo, ' sm')).join('');
+  if (isBus(k)) return mv('🚌', '#4a7fb5', ' sm', 'bus');
+  if (isMail(k)) return mv('✉️', '#e0b83a', ' sm', 'pošta');
+  return wagChip(k.cargo, ' sm');
 }
 // Podpis stavu depa: když se změní (vozidlo vyjede, vrátí se, přibude vagón), okno se překreslí.
 export const depotSigOf = d => trucksOf(d).map(k => k.id + ':' + k.out + ':' + k.returning + ':' + !!k.service + ':' + wagCount(k)).join() + '|' + selId;
@@ -47,7 +50,7 @@ const ROAD = [
 function listFor(depot) {
   if (!depot.rail) return ROAD.map(r => ({ kind: 'road', r, name: r.name, icon: r.icon, price: r.price(), ok: true }));
   const year = currentYear();
-  return [{ head: 'Lokomotivy' }, ...LOCOS.map(l => ({ kind: 'loco', l, name: l.name, icon: LOCO_ICON[l.kind], price: l.cost, ok: year >= l.year, note: year < l.year ? 'od roku ' + l.year : kmhOf(l.speed) + ' km/h' })),
+  return [{ head: 'Lokomotivy' }, ...LOCOS.filter(l => year >= l.year).map(l => ({ kind: 'loco', l, name: l.name, icon: LOCO_ICON[l.kind], price: l.cost, ok: year >= l.year, note: year < l.year ? 'od roku ' + l.year : kmhOf(l.speed) + ' km/h' })),
     { head: 'Vagóny' }, ...WAGONS.map(w => ({ kind: 'wagon', w, name: w.name, icon: w.icon, price: w.cost, ok: true, note: w.cap + ' ' + (w.cargo === 'pax' ? 'míst' : 'ks') }))];
 }
 const isItem = e => !e.head;
@@ -69,23 +72,20 @@ export function buildDepot(depot, bp, title) {
     const row = h('div', '', 'drow' + (k.id === selId ? ' sel' : '') + (k.out ? ' away' : ''));
     row.innerHTML = '<span class="dstrip">' + stripOf(k) + '</span><span class="dname"><b>' + vehName(k) + '</b><small>' + (k.out ? (k.returning ? 'vrací se' : 'na cestě') : isTrain(k) ? 'v depu · vagónů ' + wagCount(k) + '/' + locoOf(k).power : 'v depu') + '</small></span>';
     row.addEventListener('click', () => { selId = k.id === selId ? null : k.id; api.refresh(); });
+    if (!k.out) { const go = btn('▶ Vyslat', () => { api.say(dispatchTruck(k)); api.refresh(); }, 'ok'); go.classList.add('dgo'); go.addEventListener('click', e => e.stopPropagation()); row.appendChild(go); }   // vyslání vždy jen u jednotlivého vozidla
     list.appendChild(row);
   });
   bp.appendChild(list);
   const sel = mine.find(k => k.id === selId), row1 = h('div', '', 'orow dbtn');
   row1.appendChild(btn('➕ Nové vozidlo', () => { openNew(depot); }, 'ok'));
-  if (inside.length) row1.appendChild(btn('🟢 Vyslat vše', () => { inside.forEach(dispatchTruck); api.refresh(); }));
-  if (mine.some(k => k.out && !k.returning)) row1.appendChild(btn('🔴 Vše do depa', () => { mine.filter(k => k.out).forEach(recallTruck); api.refresh(); }));
   bp.appendChild(row1);
   if (sel) {
     const r = h('div', '', 'orow dbtn');
     r.appendChild(h('small', '<b>' + vehName(sel) + '</b> · ' + truckStatus(sel), 'dsel'));
     bp.appendChild(r);
     const r2 = h('div', '', 'orow dbtn');
-    if (!sel.out) r2.appendChild(btn('▶ Vyslat', () => { api.say(dispatchTruck(sel)); api.refresh(); }));
-    else if (!sel.returning) r2.appendChild(btn('⏹ Do depa', () => { recallTruck(sel); api.refresh(); }));
+    if (sel.out && !sel.returning) r2.appendChild(btn('⏹ Do depa', () => { recallTruck(sel); api.refresh(); }));
     r2.appendChild(btn('⚙ Trasa', () => { api.openTruck(sel); }));
-    if (!sel.out && isTrain(sel) && wagCount(sel)) r2.appendChild(btn('➖ Vagón', () => { api.say(removeWagon(sel)); api.refresh(); }));
     if (!sel.out) r2.appendChild(btn('💰 Prodat (' + sellPrice(sel) + ')', () => { api.say(sellTruck(sel)); selId = null; api.refresh(); }));
     bp.appendChild(r2);
   }
@@ -98,7 +98,60 @@ export const newOpen = () => api && api.el('nv').style.display === 'flex';
 export function openNew(depot) { const nv = api.el('nv'); if (nv.style.display === 'flex' && nv.dataset.d === depot.x + ',' + depot.y) { closeNew(); return; } nv.dataset.d = depot.x + ',' + depot.y; renderNew(depot); }
 // Obnoví okno, když se změnily peníze (tlačítko Postavit se zapne nebo vypne).
 export function refreshNew(depot) { if (newOpen() && state.money !== shownMoney) renderNew(depot); }
-function renderNew(depot) {
+function renderNew(depot) { if (depot.rail) renderBuilder(depot); else renderRoadNew(depot); }
+
+// ---- Sestavovač vlaku (železniční depo): nahoře sestava vlaku, pod ní záložky Lokomotivy / Vagóny, detail a tlačítka ----
+let tab = 'loco', selLoco = 1, selWag = 'coal', chip = -1;
+function renderBuilder(depot) {
+  const { h, btn, el } = api, nv = el('nv'); shownMoney = state.money; nv.replaceChildren();
+  const year = currentYear(), tg = wagonTarget(depot), rr = running();
+  const top = h('div', '', 'orow dbtn'); top.appendChild(h('span', '<b>Sestavovač</b>'));
+  top.appendChild(btn('🚂 Lokomotivy', () => { tab = 'loco'; renderNew(depot); }, tab === 'loco' ? 'ok' : '')); top.appendChild(btn('🚃 Vagóny', () => { tab = 'wagon'; renderNew(depot); }, tab === 'wagon' ? 'ok' : ''));
+  top.appendChild(btn('✕', closeNew)); nv.appendChild(top);
+  // sestava cílového vlaku
+  const strip = h('div', '', 'full tbstrip');
+  if (!tg) strip.innerHTML = '<small>V depu nestojí žádný vlak. Kup lokomotivu, nebo rovnou „Hotový vlak“.</small>';
+  else {
+    const lc = locoOf(tg); strip.insertAdjacentHTML('beforeend', mv(LOCO_ICON[lc.kind] || '🚂', LOCO_COL[lc.kind] || '#333', ' loco', 'loko'));
+    (tg.wagons || []).forEach((w, i) => { const c = h('span', wagChip(w.cargo, i === chip ? ' sel' : '')); c.addEventListener('click', () => { chip = i === chip ? -1 : i; renderNew(depot); }); strip.appendChild(c); });
+    for (let i = wagCount(tg); i < lc.power; i++) strip.insertAdjacentHTML('beforeend', i < maxWagons(tg) ? '<span class="wg empty"><b>＋</b><small>volné</small></span>' : '<span class="wg empty" style="opacity:.45"><b>✕</b><small>krátké nádraží</small></span>');
+  }
+  nv.appendChild(strip);
+  if (tg) {
+    const lc = locoOf(tg), lim = maxWagons(tg);
+    if (chip >= wagCount(tg)) chip = -1;
+    const row = h('div', '', 'orow dbtn');
+    row.appendChild(h('small', '<b>Vlak ' + tg.id + '</b> · ' + lc.name + ' · vagónů ' + wagCount(tg) + '/' + lc.power + (lim < lc.power ? ' (nádraží: ' + lim + ')' : '') + ' · kap. ' + capOf(tg)));
+    const rm = btn(chip >= 0 ? '➖ Vagón ' + (chip + 1) : '➖ Odebrat', () => { api.say(removeWagon(tg, chip)); chip = -1; api.refresh(); });
+    rm.disabled = chip < 0; rm.title = 'Klepni na vagón v sestavě a odeberou se (vrátí se část ceny)'; row.appendChild(rm); nv.appendChild(row);
+  }
+  const list = h('div', '', 'full nvlist nvs');
+  if (tab === 'loco') LOCOS.filter(q => year >= q.year).forEach(l => {   // lokomotivy, které ještě nejsou v prodeji, se vůbec neukazují
+    const ok = true, r = h('div', '<span class="nvic">' + LOCO_ICON[l.kind] + '</span><span class="nvn">' + l.name + '</span><small>' + (ok ? kmhOf(l.speed) + ' km/h · ' + l.power + ' vag. · ' + l.cost + ' Kč' : 'od roku ' + l.year) + '</small>', 'nvrow' + (l.id === selLoco ? ' sel' : '') + (ok ? '' : ' off'));
+    r.addEventListener('click', () => { selLoco = l.id; renderNew(depot); }); list.appendChild(r);
+  });
+  else WAGONS.forEach(w => {
+    const r = h('div', '<span class="nvic">' + w.icon + '</span><span class="nvn">' + w.name + '</span><small>' + w.cap + (w.cargo === 'pax' ? ' míst' : ' ks') + ' · ' + w.cost + ' Kč</small>', 'nvrow' + (w.id === selWag ? ' sel' : ''));
+    r.addEventListener('click', () => { selWag = w.id; renderNew(depot); }); list.appendChild(r);
+  });
+  nv.appendChild(list);
+  if (!LOCOS.some(q => q.id === selLoco && year >= q.year)) selLoco = LOCOS.find(q => year >= q.year).id;
+  const l = LOCOS.find(q => q.id === selLoco), w = WAGONS.find(q => q.id === selWag), lOk = year >= l.year;
+  const act = h('div', '', 'full nvact'); nv.appendChild(act);
+  const go = (label, fn, can) => { const b = btn(label, () => { const m = fn(); api.say(m); if (/koupen|koupena|připojen/.test(m)) { const t = trucksOf(depot).filter(isTrain); if (t.length && !/připojen/.test(m)) selId = t[t.length - 1].id; } api.refresh(); }); b.classList.add('wide'); b.disabled = !can; act.appendChild(b); };
+  if (tab === 'loco') {
+    go('Postavit lokomotivu (' + l.cost + ' Kč)', () => buyTrain(depot, l.id, []), lOk && state.money >= l.cost);
+  } else {
+    go('➕ Připojit vagón (' + w.cost + ' Kč)', () => { const t = wagonTarget(depot); if (!t) return 'Nejdřív postav lokomotivu v depu.'; selId = t.id; return addWagon(t, w.id); }, !!tg && state.money >= w.cost && wagCount(tg) < maxWagons(tg));
+  }
+  // hotový vlak: vybraná lokomotiva + vagóny vybraného nákladu
+  const n = Math.min(l.power, 5), pr = l.cost + n * w.cost;
+  go('⚡ Hotový vlak: ' + l.name + ' + ' + n + '× ' + cargoName(w.cargo) + ' (' + pr + ' Kč)', () => buyTrain(depot, l.id, Array(n).fill(w.id)), lOk && state.money >= pr);
+  nv.style.display = 'flex';
+}
+const wagChipName = (k, i) => cargoName(k.wagons[i].cargo);
+
+function renderRoadNew(depot) {
   const { h, btn, el } = api, nv = el('nv'), items = listFor(depot); shownMoney = state.money;
   if (!items[newIdx] || !isItem(items[newIdx])) newIdx = items.findIndex(isItem);
   nv.replaceChildren();
