@@ -77,7 +77,7 @@ export const INFLATION = {   // rate = roční růst všech cen (vozidla, stavby
 };
 export const priceFactor = (day, level) => Math.pow(1 + (INFLATION[level] || INFLATION.mid).rate, Math.floor(day / 30) / 12);   // roste po měsících
 export const COST = scaled({ road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: 4000, bus: 4500, terra: 60, plant: 40,
-  railDepot: 1200, railStation: 200, tower: 1500,    // nádraží = cena za pole (lokomotivy a vagóny viz LOCOS a WAGONS)
+  railDepot: 1200, railStation: 200, tower: 1500, signal: 150, crash: 3000,    // nádraží = cena za pole (lokomotivy a vagóny viz LOCOS a WAGONS)
   foundation: 30, service: 100, holeRepair: 100, tunnel: 300, railTunnel: 450 });   // ceny staveb a vozidel (terra = 1 roh terénu; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
 // Ceny bourání (mosty viz BRIDGES): bourání je levnější než stavba; koleje mají zápornou cenu = výkup železa, hráč dostane peníze.
 export const DEMOLISH_COST = scaled({ road: 10, rail: -20, station: 60, depot: 120, forest: 60, tunnel: 50, railTunnel: 75 });

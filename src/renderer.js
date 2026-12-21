@@ -7,6 +7,7 @@ import { state } from './state.js';
 import { cam } from './camera.js';
 import { hash } from './generation.js';
 import { effWagons, locoOf, capOf } from './trucks.js';
+import { signalRed } from './traffic.js';
 import { canPlace } from './buildings.js';
 import { nearOf } from './config.js';
 import { rectDist, DOORS, depotDoor, doorFaces, bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, foundLevel, maxHeight, inTunnel, stationAtTile, stW, stH, dgLinks } from './world.js';
@@ -842,6 +843,25 @@ function drawPortal(x, y) {
     arch(T, 0.25, 0.75, 5, 4.5, '#120e0c');             // tmavý otvor
   });
 }
+// Semafor: sloupek vedle koleje se světlem (červené, když je některý sousední úsek obsazený vlakem).
+function drawSignal(s) {
+  const ax = state.rail[s.y][s.x] && (inM(s.x - 1, s.y) && state.rail[s.y][s.x - 1] || inM(s.x + 1, s.y) && state.rail[s.y][s.x + 1]), red = signalRed(s), col = red ? '#ff3b30' : '#3ddc57';
+  onGround(s.x, s.y, () => {
+    const bx = ax ? s.x + 0.42 : s.x + 0.06, by = ax ? s.y + 0.06 : s.y + 0.42;
+    box(bx, by, 0.07, 0.07, 0, 12, '#4a4f57');
+    box(bx - 0.02, by - 0.02, 0.11, 0.11, 12, 6, '#2b2f36', col);
+  });
+}
+// Vrak po srážce: ohořelé trosky a plamen (hoří WRECK_DAYS dní).
+function drawWreck(w) {
+  onGround(w.x, w.y, () => {
+    box(w.x + 0.15, w.y + 0.3, 0.6, 0.35, 0, 4, '#2a2420'); box(w.x + 0.3, w.y + 0.15, 0.3, 0.3, 2, 5, '#3b2b22', '#1d1a18');
+    const t = performance.now() / 120, c = P(w.x + 0.5, w.y + 0.5), f = 4 + 3 * Math.sin(t) + 2 * Math.sin(t * 2.3);
+    ctx.fillStyle = '#ff7a1a'; ctx.beginPath(); ctx.ellipse(c[0], c[1] - 9 - f / 2, 5, 4 + f, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.ellipse(c[0], c[1] - 8 - f / 3, 2.5, 2 + f / 2, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = 'rgba(60,60,60,.45)'; ctx.beginPath(); ctx.ellipse(c[0] + Math.sin(t / 3) * 3, c[1] - 22 - f, 5, 7, 0, 0, 6.3); ctx.fill();
+  });
+}
 function drawDepot(ox, oy) {
   const f = depotFace(ox, oy); depotStub(ox, oy, f, false);
   box(ox + 0.1, oy + 0.15, 0.8, 0.7, 0, 11, '#8f949b');
@@ -1408,6 +1428,7 @@ export function draw() {
   if (state.line) { state.line.tiles.forEach(t => poly(tileQuad(t.x, t.y), t.ok ? 'rgba(80,230,80,.5)' : 'rgba(235,70,60,.5)')); const sp = state.line.station; if (sp && sp.ok && state.reachOn !== false) stationReach(sp.o.x, sp.o.y, sp.w, sp.h, false); }
   if (state.bridgePlan) { const bp = state.bridgePlan; [bp.a, ...bp.water, bp.b].forEach(t => poly(tileQuad(t.x, t.y), 'rgba(80,230,80,.5)')); }   // most čeká na výběr typu
   // 2. průchod: stromy, auta a budovy v pořadí zezadu dopředu (s mezipamětí jen stromy před auty a budovami)
+  const sigSet = new Map(state.signals.map(s => [s.y * N + s.x, s])), wreckSet = new Map(state.wrecks.map(w => [w.y * N + w.x, w]));
   const front = S ? treesInFront() : null;
   // zadní sloupky a střecha nádraží se kreslí před všemi vozidly: dlouhý vlak přesahuje do sousedních polí a jinak by ho zadní sloupek vedlejšího pole překryl
   for (let i = 0; i < vis.length; i += 2) { const x = vis[i], y = vis[i + 1]; if (state.bld[y][x] === B.RSTOP) drawStop(x, y, false); }
@@ -1415,6 +1436,8 @@ export function draw() {
     const x = vis[i], y = vis[i + 1], sx = (x - y) * HW, sy = (x + y) * HH, b = state.bld[y][x], t = state.map[y][x];
     if (t === T.FOREST && !b && (!S || front.has(y * N + x))) forestTile(x, y, sx, sy - GZ(x + 0.5, y + 0.5), lod, q, S);
     if (state.tunnel[y][x]) drawPortal(x, y);
+    if (sigSet.has(y * N + x)) drawSignal(sigSet.get(y * N + x));
+    if (wreckSet.has(y * N + x)) drawWreck(wreckSet.get(y * N + x));
     if (b === B.STOP) drawStop(x, y, false);                     // zadní nástupiště průjezdné zastávky je za autem (nádraží viz výše)
     if (byTile[y * N + x]) byTile[y * N + x].forEach(v => v.seg ? trainCar(v) : truck(v));   // auto stojí před budovami za sebou a pod střechami před sebou
     if (b === B.HOUSE) { if (!S || front.has(y * N + x)) houseOnGround(x, y, lod); }   // dům je v mezipaměti; znovu jen před autem

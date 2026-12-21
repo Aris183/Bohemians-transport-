@@ -8,6 +8,7 @@ import { dailyProduction } from './production.js';
 import { dailyPassengers } from './passengers.js';
 import { dailyGrowth, rollGrowthMonth } from './growth.js';
 import { stepTruck } from './trucks.js';
+import { trafficFrame, checkCrashes, dailyTraffic } from './traffic.js';
 
 export const currentSpeed = () => SPEEDS[state.speedIndex];
 export function cycleSpeed() { state.speedIndex = (state.speedIndex + 1) % SPEEDS.length; }
@@ -21,9 +22,13 @@ function dayTick() {
   if (state.day % 30 === 0) rollGrowthMonth();   // měsíční dodávky městům se uzavřou
   dailyGrowth();                                 // růst měst podle obsluhy
   dailyTrucks();                                 // opotřebení a poruchy aut
+  dailyTraffic();                                // vraky po srážkách dohoří
   if (state.day % 30 === 0) monthlyHoles();     // nové výmoly
   state.hudDirty = true;
 }
+
+// Jeden krok všech vozidel a kontrola srážek vlaků.
+export function simStep() { state.trucks.forEach(stepTruck); checkCrashes(); }
 
 // Volá se každých 50 ms. Při rychlosti ×1 trvá jeden herní den 1 vteřinu.
 export function update() {
@@ -32,7 +37,8 @@ export function update() {
   if (sp) {
     state.acc += sp * 0.05;
     while (state.acc >= 1) { state.acc -= 1; dayTick(); }
-    for (let i = 0; i < sp; i++) state.trucks.forEach(stepTruck);
+    trafficFrame();
+    for (let i = 0; i < sp; i++) simStep();
   }
   state.pops.forEach(p => p.t++);
   state.pops = state.pops.filter(p => p.t < 45);

@@ -4,7 +4,7 @@ import { N, setMapSize } from './config.js';
 import { state } from './state.js';
 
 export const SLOTS = 3;
-const VERSION = 33, KEY = 'bohemian-transport-save-';
+const VERSION = 34, KEY = 'bohemian-transport-save-';
 // Starší verze, které jde ještě nahrát: chybějící údaje se doplní výchozí hodnotou.
 // Každý krok převede o jednu verzi výš (3 -> 4 -> 5).
 // 3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné.
@@ -41,9 +41,10 @@ const UPGRADE = {
   10: d => { (d.stations || []).forEach(s => { if (s.kind === 'pax') { s.pax = {}; s.paxAcc = 0; } }); },
   13: d => { (d.trucks || []).forEach(k => { if (k.type !== 'bus') k.cargo = k.cargo || 'wood'; }); },   // nákladní auta dostala druh nákladu (dřevo / prkna)
   12: d => { (d.towns || []).forEach(t => { t.got = {}; t.last = {}; t.gp = 0; }); },   // města dostala čítače obsluhy a postup růstu
+  33: d => { d.signals = []; d.wrecks = []; },   // přibyly semafory a vraky po srážkách vlaků
   11: d => { (d.trucks || []).forEach(k => { k.type = k.type || 'truck'; }); },   // vozidla dostala druh (auto / autobus)
 };
-const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house', 'towns', 'inds', 'depots', 'stations', 'trucks', 'regrow',
+const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house', 'towns', 'inds', 'depots', 'stations', 'trucks', 'regrow', 'signals', 'wrecks',
   'seed', 'nextStationId', 'nextTruckId', 'money', 'loan', 'day', 'speedIndex', 'acc', 'redMonths', 'lastCosts', 'fin'];
 
 const GRIDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house'];   // mřížky [y][x], ukládají se zkráceně

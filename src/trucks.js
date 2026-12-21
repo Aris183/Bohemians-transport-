@@ -9,6 +9,7 @@ import { book } from './finance.js';
 import { rectDist, groundAt, stW, stH } from './world.js';
 import { catchment, townById } from './passengers.js';
 import { noteTown } from './growth.js';
+import { signalHolds } from './traffic.js';
 
 export const stationById = id => state.stations.find(s => s.id === id);
 export const stationsOf = (kind, rail) => state.stations.filter(s => s.kind === kind && !!s.rail === !!rail);   // rail = nádraží (vlaky), jinak zastávky (auta)
@@ -195,6 +196,7 @@ export function cycleOrder(k, field, dir) {
 export function truckStatus(k) {
   if (!k.out) return '🔴 stojí v depu';
   if (k.broken > 0) return '🔧 <b class="neg">porucha</b>, stojí ještě ' + Math.ceil(k.broken / 20) + ' d.';
+  if (isTrain(k) && (k.sigWait || 0) > 0 && !k.v) return '🚦 čeká před semaforem (úsek za ním je obsazený)';
   if ((k.queue || 0) > 0 && !k.v) return '🚦 stojí v koloně za vozidlem';
   if (k.service) return k.noRoute ? '<b>nenašlo cestu do servisu</b> – napoj depo ' + (isTrain(k) ? 'kolejí' : 'silnicí') : '🔧 jede do servisu';
   if (k.returning) return k.noRoute ? '<b>nenašlo cestu do depa</b> – napoj depo ' + (isTrain(k) ? 'kolejí' : 'silnicí') : '🔴 vrací se do depa';
@@ -407,6 +409,7 @@ export function stepTruck(k) {
       if (blk && (k.queue || 0) < QUEUE_MAX) { k.queue = (k.queue || 0) + 1; k.v = 0; return; }
       if (!blk) k.queue = 0;
     }
+    if (isTrain(k) && signalHolds(k)) { k.v = 0; return; }   // semafor: úsek za ním je obsazený jiným vlakem
     const br = state.bridge[Math.round(k.y)][Math.round(k.x)], up = !state.tunnel[Math.round(k.y)][Math.round(k.x)] && !br && groundAt(g.x + 0.5, g.y + 0.5) > groundAt(k.x + 0.5, k.y + 0.5) + 0.01;   // v tunelu se do kopce nezpomaluje
     const upF = isTrain(k) ? Math.max(0.25, UPHILL_SPEED - TRAIN_UPHILL_FULL * wagCount(k) / locoOf(k).power) : UPHILL_SPEED;   // vlak do kopce zpomalí tím víc, čím víc vagónů táhne
     const sp = (isTrain(k) ? locoOf(k).speed : TRUCK_SPEED) * (br ? bridgeType(br).speed : 1) * (up ? upF : 1);   // na dřevěném mostě a do kopce pomaleji

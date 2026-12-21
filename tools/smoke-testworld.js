@@ -17,7 +17,7 @@ const URL = process.argv[2] || 'http://localhost:8765/', SHOT = process.env.SHOT
     const rd = state.depots.find(d => d.rail && d.x === 30 && d.y === 41), sd = state.depots.find(d => !d.rail);
     o.train = T.buyTrain(rd, 1, ['coal', 'coal']).replace(/<[^>]+>/g, '').slice(0, 60); o.bus = T.buyBus(sd).replace(/<[^>]+>/g, '').slice(0, 40);
     state.trucks.forEach(k => { T.resolveOrders(k); if (T.isTrain(k)) { k.from = state.stations.find(s => s.x === 8 && s.y === 40).id; k.to = state.stations.find(s => s.x === 46 && s.y === 40).id; } T.dispatchTruck(k); });   // vlak: uhelný důl → elektrárna
-    for (let d = 0; d < 300; d++) { state.speedIndex = 0; state.acc = 1; L.update(); for (let s = 0; s < 19; s++) state.trucks.forEach(x => T.stepTruck(x)); state.pops = []; }
+    for (let d = 0; d < 300; d++) { state.speedIndex = 0; state.acc = 1; L.update(); for (let s = 0; s < 19; s++) L.simStep(); state.pops = []; }
     o.earned = state.trucks.map(k => k.type + ':' + k.earned + ' (' + T.truckStatus(k).replace(/<[^>]+>/g, '') + ')'); return o;
   });
   console.log(JSON.stringify(r, null, 1)); if (r.fail.length) console.log('SELHALO PŘI STAVBĚ SVĚTA:', r.fail);

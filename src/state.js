@@ -9,7 +9,8 @@ export const state = {
   house: [],  // domy měst: číslo města * 8 + typ domu (0 = žádný dům)
   hgt: [],    // výšky ROHŮ polí, mřížka (N+1) × (N+1): roh [y][x] je horní roh pole (x, y)
   // objekty ve hře
-  reachOn: true, sfxQ: [], inds: { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [] }, depots: [], stations: [], trucks: [], regrow: [], pops: [],
+  reachOn: true, sfxQ: [], inds: { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [] }, depots: [], stations: [], trucks: [], regrow: [], pops: [], signals: [], wrecks: [],   // signals = [{x,y}] semafory na kolejích, wrecks = [{x,y,day}] vraky po srážkách
+ 
   towns: [],   // města { id, name, x, y, r, kind, pop, houses }
   seed: 0, nextStationId: 1, nextTruckId: 1,
   // peníze a čas
