@@ -81,7 +81,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Dva druhy vozidel** (nákladní auto na dřevo a autobus). Údaje o nich jsou zatím v samostatných konstantách v `config.js`, ne v jednom seznamu vozidel.
 
 ### Známé chyby a nedostatky
-- Vozidla jedou po kolejích rovně, nákladní vagón bez nákladu má tmavé dno; vzhled aut, budov a továren zatím není ve stylu vlaků (další kroky grafiky).
+- Vozidla jedou po kolejích rovně, nákladní vagón bez nákladu má tmavé dno; vzhled budov a továren zatím není ve stylu vlaků (další kroky grafiky).
 - Posun šipkami a okrajem je ověřen jen v headless prohlížeči (Playwright); na skutečném počítači s myší a víc monitory ještě ne.
 - Vagón dokoupený k už jezdícímu vlaku se při odebrání prodává za odepsanou cenu celého vlaku (nemá vlastní datum nákupu).
 - Klepnutí na jedoucí vozidlo se dřív netrefovalo na kopci (nepočítalo s výškou terénu); opraveno, zatím ověřeno jen načtením stránky, ne klikáním na jedoucí auto. Vagóny vlaku se kliknutím netrefují, jen lokomotiva.
@@ -212,4 +212,6 @@ Skripty: Playwright na rovné mapě, vozidlo jede 360 dní mezi dvěma zastávka
 ### Grafika (rozhodnuto: detailní z kvádrů, bez obrázků; po krocích)
 - **Krok 1 – lokomotivy a vagóny (hotovo):** parní s tendrem a uhlím, kabinou se střechou, kotlem s mosaznými pásy, dómem, komínem, ojnicemi a kouřem; tři barvy kabin podle velikosti. Motorová s vysokou kabinou, kapotou, mřížkou a větrákem (dvě barevná provedení), elektrická s kabinami na obou koncích, střechou a pantografem. Vagóny s dvojkolími, spřáhly, okny, dveřmi, bočnicemi s kůly; prázdný nákladní vagón má tmavé dno. Kreslení je přes pomocník `pp` (díl podle osy vozidla), takže je stejné pro všechny směry.
 - **Krok 1b – skutečné proporce vlaků (hotovo):** zvolen styl A (kvádry a válce, reálné míry; 1 pole = 12 m). Nový `trainart.js`; vozidla jsou delší (lokomotiva 1,4–1,8 pole, vagón 1,6), mezery a délka nástupiště se počítají z reálných délek (`wagonsFit`). Zbývá vyzkoušet výkon na telefonu.
-- **Další kroky (stejným stylem, každý zvlášť):** auta a autobusy, pak domy, pila, lesní těžba, důl a elektrárna. Dále: z nabídky staveb odstranit ceny v závorkách (výraznější ikona a malý popisek).
+- **Krok 2 – auta a autobusy (hotovo):** nákladní auto (7,2 m: rám, kapota, kabina s okny, korba s nízkými bočnicemi, kulatiny nebo náklad podle zatížení; poštovní je žluté) a autobus (10 m, světlá karoserie, zelený pruh, řada oken) se kreslí stejnou funkcí `drawCar` v `trainart.js` (nové druhy `truck`, `bus`, šířka `widthM`). Stín, jízda po mostě, porucha a kroužek výběru zůstaly v `renderer.js`.
+- **Další kroky (stejným stylem, každý zvlášť):** domy, pila, lesní těžba, důl a elektrárna. Dále: z nabídky staveb odstranit ceny v závorkách (výraznější ikona a malý popisek).
+- **Plánováno (schváleno, po autech):** u stavby zastávky/nádraží zobrazit barevný dosah, malou tabulku (co přijímá, cena) a umožnit postavit nádraží i na prázdné trávě bez kolejí.

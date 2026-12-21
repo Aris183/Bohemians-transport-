@@ -6,7 +6,7 @@ import { waitingTotal } from './passengers.js';
 import { state } from './state.js';
 import { cam } from './camera.js';
 import { hash } from './generation.js';
-import { effWagons, locoOf } from './trucks.js';
+import { effWagons, locoOf, capOf } from './trucks.js';
 import { canPlace } from './buildings.js';
 import { bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, foundLevel, maxHeight, inTunnel, stationAtTile, stW, stH } from './world.js';
 import { settings } from './settings.js';
@@ -692,43 +692,16 @@ function townLabels() {
 // ---------- nákladní auto ----------
 // Auto jede v pravém pruhu: posun od středu silnice doprava od směru jízdy (LANE polí).
 // Směr k.face: 0 = +x, 1 = +y, 2 = −x, 3 = −y. Vpravo od směru (dx, dy) je na mapě (−dy, dx).
+const BUS_M = 10, TRUCK_M = 7.2;
 const LANE = 0.15, FACE = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 function truck(k) {
-  const bus = k.type === 'bus', f = k.face || 0, alongX = f % 2 === 0, sg = (f === 0 || f === 1) ? 1 : -1, L = bus ? 0.74 : 0.62, W = 0.24, CL = 0.2;
+  const bus = k.type === 'bus', f = k.face || 0;
   const [fx, fy] = FACE[f];
   const cx = k.x + 0.5 - fy * LANE, cy = k.y + 0.5 + fx * LANE, gz = GZ(cx, cy), sp = P(cx, cy), lift = truckLift(k.x + 0.5, k.y + 0.5) + gz;
-  ellipse(sp[0], sp[1] + 1 - gz, 8, 3.5, 'rgba(0,0,0,.25)');
+  ellipse(sp[0], sp[1] + 1 - gz, bus ? 11 : 9, 3.5, 'rgba(0,0,0,.25)');
   ctx.save(); ctx.translate(0, -lift);   // na mostě jede auto po mostovce (i po rampě)
-  const x0 = alongX ? cx - L / 2 : cx - W / 2, y0 = alongX ? cy - W / 2 : cy - L / 2, w = alongX ? L : W, d = alongX ? W : L;
-  const cabAt = sg > 0 ? L - CL : 0, bedAt = sg > 0 ? 0 : CL + 0.02;
-  // část auta: at = začátek podél auta, len = délka, inset = o kolik je užší z každé strany (záporné = širší)
-  const part = (at, len, z0, h, col, top, inset = 0) => alongX
-    ? box(x0 + at, y0 + inset, len, d - 2 * inset, z0, h, col, top)
-    : box(x0 + inset, y0 + at, w - 2 * inset, len, z0, h, col, top);
-  const cab = () => {
-    part(cabAt, CL, 1.5, 3, '#c0392b');                                         // spodek kabiny
-    part(cabAt + 0.015, CL - 0.03, 4.5, 2.2, '#9cc4de', '#c0392b', -0.005);     // okna dokola
-    part(cabAt, CL, 6.7, 0.8, '#a83224', '#d04a3a');                            // střecha kabiny
-    const nose = sg > 0 ? cabAt + CL - 0.01 : cabAt - 0.005;                    // světla vpředu
-    if (sg > 0) [0.03, W - 0.07].forEach(o => alongX ? box(x0 + nose, y0 + o, 0.015, 0.04, 2, 1.2, '#ffe9a0') : box(x0 + o, y0 + nose, 0.04, 0.015, 2, 1.2, '#ffe9a0'));
-  };
-  [0.1, L - 0.12].forEach(t => part(t, 0.1, 0, 1.6, '#151515', '#151515', -0.01));   // kola (vyčnívají do stran)
-  if (bus) {   // autobus: delší světlá karoserie s pruhem oken dokola
-    part(0, L, 1, 3.5, '#e9e3c9', '#e9e3c9');                                   // spodek karoserie
-    part(0, L, 2.2, 0.7, '#2e7d5b', null, -0.002);                              // zelený pruh
-    part(0.02, L - 0.04, 4.5, 2.3, '#86b3d1', '#e9e3c9', -0.004);               // okna
-    part(0, L, 6.8, 0.9, '#d9d2b4', '#f6f2e2');                                 // střecha
-    part(0.14, L - 0.28, 7.7, 0.6, '#c9c1a0', '#d8d0ae', 0.06);                 // větrák na střeše
-    const nose = sg > 0 ? L - 0.005 : -0.01;                                    // světla vpředu
-    if (sg > 0) [0.03, W - 0.07].forEach(o => alongX ? box(x0 + nose, y0 + o, 0.015, 0.04, 2, 1.2, '#ffe9a0') : box(x0 + o, y0 + nose, 0.04, 0.015, 2, 1.2, '#ffe9a0'));
-  } else {
-  if (sg < 0) cab();                                                          // kabina vzadu (když jede od diváka)
-  part(0, L, 1, 1, '#2a2a2a');                                                // podvozek
-  part(bedAt, L - CL - 0.02, 2, 1, '#6a6f76');                                // ložná plocha
-  if (k.load > 0) part(bedAt + 0.03, L - CL - 0.08, 3, 2 + 2.5 * Math.min(1, k.load / 20), cargoLook(k).color, cargoLook(k).top, 0.02);   // dřevo (hnědé) nebo prkna (světlá), výška podle nákladu
-  else { part(bedAt, L - CL - 0.02, 3, 1.5, '#7b8088', null, 0); part(bedAt + 0.02, L - CL - 0.06, 3, 1.6, '#4c5056', '#4c5056', 0.02); }   // prázdná korba
-  if (sg > 0) cab();
-  }
+  const cap = capOf(k) || 20, look = k.cargo === 'wood' ? Object.assign({ log: 1 }, cargoLook(k)) : cargoLook(k);
+  drawCar(ART, { x: cx - 0.5, y: cy - 0.5, face: f }, { kind: bus ? 'bus' : 'truck', lenM: bus ? BUS_M : TRUCK_M, widthM: 2.4, look, full: Math.min(1, (k.load || 0) / cap), cab: k.cargo === 'mail' ? '#d9ae30' : undefined, mail: false, running: false, now });
   if (k.broken > 0) {   // porucha: kouř z kapoty a výstražný trojúhelník
     for (let i = 0; i < 3; i++) { const ph = (now * 0.8 + i / 3) % 1; ctx.globalAlpha = 0.7 * (1 - ph); circle(sp[0] + ph * 6 - 2, sp[1] - 9 - ph * 14, 2 + ph * 4, '#9a9a9a'); }
     ctx.globalAlpha = 1;

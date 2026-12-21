@@ -112,7 +112,7 @@ Nákladní zastávka u lesní těžby je **nakládka** (modrá střecha), u pily
 | 🔩 Ocelový | 480 Kč | 8 polí | |
 | 🌉 Lanový | 1 000 Kč | bez omezení | |
 
-Silnice má dva pruhy, auta jezdí vpravo. Na most se najíždí plynule po rampě. Auto smí na most jen ve směru mostu (ne z boku).
+Auta a autobusy jsou kresleny stejným stylem jako vlaky (reálné proporce z kvádrů a válců, `drawCar` v `trainart.js`). Silnice má dva pruhy, auta jezdí vpravo. Na most se najíždí plynule po rampě. Auto smí na most jen ve směru mostu (ne z boku).
 
 ### Panely
 Vlevo nahoře je vždy otevřený jen jeden panel (budova, auto, banka, nebo výběr mostu). Otevření jednoho ostatní zavře.
