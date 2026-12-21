@@ -1,7 +1,8 @@
 // Denní výroba: lesní těžby kácejí les, pily dřevo zpracují na prkna, vykácený les znovu roste.
-import { N, T, B, SIZE, levelOf, nearOf, MWH_PER_COAL, COAL_STOCK_MAX, QUARRY_STOCK_MAX, BRICK_STOCK_MAX, FARM_STOCK_MAX, MILL_STOCK_MAX, REGROW_DAYS, REGROW_STOCK } from './config.js';
+import { N, T, B, SIZE, levelOf, nearOf, MWH_PER_COAL, COAL_STOCK_MAX, QUARRY_STOCK_MAX, BRICK_STOCK_MAX, FARM_STOCK_MAX, MILL_STOCK_MAX, WELL_STOCK_MAX, TOWER_STOCK_MAX, WATER_PER_POP, REGROW_DAYS, REGROW_STOCK } from './config.js';
 import { state } from './state.js';
 import { rectDist, stW, stH } from './world.js';
+import { noteTown } from './growth.js';
 
 // Surovinu (les, uhlí) se těží do skladu, až když u podniku stojí nakládací zastávka nebo nádraží. Do té doby nic nevzniká ani se neskladuje.
 export const hasLoadStop = (m, code) => state.stations.some(st => (st.kind === 'load' || st.kind === 'rail') && rectDist(st.x, st.y, stW(st), m.x, m.y, SIZE[code], stH(st)) <= nearOf(m));
@@ -64,6 +65,19 @@ export function dailyProduction() {
   state.inds.mill.forEach(p => {   // mlýn semele obilí na jídlo (1 : 1); plný sklad jídla ho zastaví
     const k = Math.min(levelOf(p).out, p.grain, MILL_STOCK_MAX - p.food);
     if (k > 0) { p.grain -= k; p.food += k; state.hudDirty = true; }
+  });
+  state.inds.well.forEach(m => {   // studna dává vodu do skladu (nevyčerpatelná); plný sklad = nic nepřibývá
+    if (!hasLoadStop(m, B.WELL)) return;
+    const k = Math.min(levelOf(m).out, WELL_STOCK_MAX - m.water);
+    if (k > 0) { m.water += k; m.mined = (m.mined || 0) + k; state.hudDirty = true; }
+  });
+  state.inds.tower.forEach(w => {   // vodojem: město z něj denně odebírá vodu podle počtu obyvatel; odebraná voda se počítá jako dodávka (potřeba Voda)
+    w.water = Math.min(w.water, TOWER_STOCK_MAX);
+    const t = state.towns.find(q => q.id === w.town); if (!t) return;
+    w.frac = (w.frac || 0) + t.pop * WATER_PER_POP;
+    const k = Math.min(Math.floor(w.frac), w.water);
+    if (k > 0) { w.water -= k; w.frac -= k; noteTown(t.id, 'water', k); state.hudDirty = true; }
+    else if (w.water <= 0) w.frac = Math.min(w.frac, 1);
   });
   state.inds.power.forEach(p => {   // elektrárna spaluje uhlí; proud se zatím nedistribuuje, jen se počítá vyrobená energie (MWh)
     const k = Math.min(levelOf(p).out, p.coal);

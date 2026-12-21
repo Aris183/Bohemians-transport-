@@ -55,7 +55,7 @@ function growTown(t) {
     if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => inMap(a + dx, b + dy) && state.road[b + dy][a + dx])) continue;   // u ulice města nebo hráčovy silnice
     spots.push({ x: a, y: b, d });
   }
-  const brick = served(t, 'bricks');   // činžáky (BRICK_HOUSE) jen s dodávkou cihel
+  const brick = served(t, 'bricks') && served(t, 'water');   // činžáky (BRICK_HOUSE) jen s dodávkou cihel A vodou (vodojem)
   const ups = houses.filter(h => h.type >= 1 && h.type < maxType(t.kind) && (brick || h.type + 1 < BRICK_HOUSE));
   // skoro plné město si prodlouží ulici (poloměr města se tím zvětší); domy přibudou při dalších krocích
   if (spots.length < 3 && (Math.random() < 0.7 || !ups.length)) {
@@ -140,7 +140,7 @@ function branchStreet(t) {
 export function growthLines(t) {
   const lines = needs().map(n => (served(t, n.id) ? '✅ ' : '❌ ') + n.icon + ' ' + n.name + (served(t, n.id) ? ' (v poslední době ≈ ' + Math.round(amountOf(t, n.id)) + ')' : ' – nikdo nevozí'));
   const iv = growthInterval(t), left = Math.max(1, Math.ceil((1 - (t.gp || 0)) * iv));
-  if (t.kind >= 2 && !served(t, 'bricks')) lines.push('🏢 Bez cihel se nestaví nové činžáky.');
+  if (t.kind >= 2 && (!served(t, 'bricks') || !served(t, 'water'))) lines.push('🏢 Činžáky potřebují cihly i vodu (' + [served(t, 'bricks') ? '' : 'chybí cihly', served(t, 'water') ? '' : 'chybí voda'].filter(Boolean).join(', ') + ').');
   const any = needs().some(n => served(t, n.id));
   lines.unshift('<b>Růst:</b> ' + (any ? 'obsluhováno' : 'bez obsluhy, roste jen pomalu') + ' · další krok asi za ' + left + ' d.');
   return lines;
