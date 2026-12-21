@@ -1,4 +1,5 @@
 // Spuštění hry: propojí menu, simulaci, grafiku a ovládání.
+import { cabOpen } from './cabview.js';
 import { initDrag } from './drag.js';
 import { state, resetGame } from './state.js';
 import { generateWorld } from './generation.js';
@@ -96,6 +97,7 @@ function countFrame(cost) {
 }
 function doDraw() {
   queued = false; state.redraw = false;
+  if (cabOpen()) return;   // v pohledu z kabiny se mapa nekreslí
   const t0 = performance.now(); const more = draw();
   const cost = performance.now() - t0; skip = cost > 40 ? 2 : cost > 25 ? 1 : 0;
   countFrame(cost);

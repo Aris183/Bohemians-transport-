@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.54', d: '21. 12. 2026', name: 'Pohled z kabiny', items: [
+    'Klepni na jedoucí vlak a zvol „👁 Z kabiny“: uvidíš trať očima strojvedoucího.',
+    'Pohled ukazuje terén, koleje, domy, stromy, podniky a zastávky, kabinu s přístroji a další zastávku.',
+    'Zavřeš ho tlačítkem ✕ nebo klávesou Esc. Mosty a tunely se zatím nekreslí.' ] },
   { v: '0.53', d: '21. 12. 2026', name: 'Železo, huť a továrna', items: [
     'Nový řetězec: železný důl (ruda) + uhlí → huť (ocel) → továrna (výrobky) → města.',
     'Uhlí teď vozíš i do hutě, ne jen do elektrárny; huť potřebuje rudu i uhlí.',

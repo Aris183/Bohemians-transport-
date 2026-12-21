@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="cs"><meta charset="utf-8"><title>Ukázka: pohled z kabiny</title>
+<style>html,body{margin:0;background:#111}canvas{display:block;width:100vw;height:100vh;object-fit:contain}</style>
+<canvas id="c" width="844" height="390"></canvas>
+<script>
+// Statická ukázka pseudo-3D pohledu z kabiny parní lokomotivy (jen kresba, nezávislá na hře).
+const c = document.getElementById('c'), g = c.getContext('2d'), W = 844, H = 390, HZ = 170, CX = 422;
+// obloha
+let s = g.createLinearGradient(0, 0, 0, HZ); s.addColorStop(0, '#6fa8d8'); s.addColorStop(1, '#cfe6f2'); g.fillStyle = s; g.fillRect(0, 0, W, HZ);
+// mraky
+g.fillStyle = 'rgba(255,255,255,.85)'; [[120, 40, 60], [380, 28, 45], [640, 52, 70], [760, 30, 40]].forEach(([x, y, r]) => { for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(x + i * r * 0.5, y + (i % 2) * 5, r * 0.6, r * 0.28, 0, 0, 7); g.fill(); } });
+// vzdálené kopce
+const hill = (col, base, amp, f, ph) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, HZ); for (let x = 0; x <= W; x += 6) g.lineTo(x, HZ - base - amp * Math.sin(x * f + ph) - amp * 0.5 * Math.sin(x * f * 2.3 + ph * 2)); g.lineTo(W, HZ); g.fill(); };
+hill('#7f9fb0', 34, 16, 0.006, 1); hill('#5f8a62', 16, 10, 0.011, 3);
+// země: pruh po pruhu se zmenšujícím se šumem
+const Z = y => (y - HZ);                       // hloubka pod horizontem
+for (let y = HZ; y < H; y++) { const d = Z(y) + 1, t = 1 / d, band = Math.floor(60 * t + 0) % 2; g.fillStyle = band ? '#5c9a45' : '#68a64d'; g.fillRect(0, y, W, 1); }
+// trať: zatáčka mírně vpravo; střed trati x(y)
+const curve = y => CX + Math.pow(Math.max(0, 1 - (y - HZ) / (H - HZ)), 2.2) * 150;
+const wid = y => (y - HZ) * 0.9 + 1;
+// štěrkové lože
+for (let y = HZ + 1; y < H; y++) { const x = curve(y), w = wid(y) * 1.5; g.fillStyle = '#8c8578'; g.fillRect(x - w, y, w * 2, 1); }
+// pražce
+for (let i = 0; i < 70; i++) { const t = ((i + 0) / 70), y = HZ + 1 + Math.pow(t, 2.1) * (H - HZ), x = curve(y), w = wid(y) * 1.25, h = Math.max(1, (y - HZ) * 0.05); g.fillStyle = '#4b3a2c'; g.fillRect(x - w, y, w * 2, h); }
+// kolejnice
+[-1, 1].forEach(sd => { g.strokeStyle = '#2f3237'; g.lineWidth = 1; g.beginPath(); for (let y = HZ + 1; y < H; y += 2) { const x = curve(y) + sd * wid(y) * 0.8, lw = Math.max(1, (y - HZ) * 0.02); if (y === HZ + 1) g.moveTo(x, y); else g.lineTo(x, y); } g.lineWidth = 3; g.stroke(); g.strokeStyle = '#b8bcc4'; g.lineWidth = 1.2; g.stroke(); });
+// předměty podél trati: [hloubka t 0..1 (1 = blízko), strana, typ]
+const sprite = (t, side, kind) => {
+  const y = HZ + Math.pow(t, 2.1) * (H - HZ), sc = (y - HZ) / (H - HZ), x = curve(y) + side * (wid(y) * 1.5 + 30 * sc + 70 * sc * sc * 3);
+  if (kind === 'tree') { const h = 150 * sc + 4, w = 70 * sc + 3; g.fillStyle = '#4a3320'; g.fillRect(x - w * 0.06, y - h * 0.3, w * 0.12, h * 0.3); g.fillStyle = '#2f6a35'; g.beginPath(); g.moveTo(x - w * 0.5, y - h * 0.25); g.lineTo(x, y - h); g.lineTo(x + w * 0.5, y - h * 0.25); g.fill(); g.fillStyle = '#397a40'; g.beginPath(); g.moveTo(x, y - h); g.lineTo(x + w * 0.5, y - h * 0.25); g.lineTo(x + w * 0.1, y - h * 0.25); g.fill(); }
+  if (kind === 'house') { const w = 120 * sc + 6, h = 70 * sc + 4; g.fillStyle = '#e8dcc0'; g.fillRect(x - w / 2, y - h, w, h); g.fillStyle = '#b5502f'; g.beginPath(); g.moveTo(x - w * 0.58, y - h); g.lineTo(x, y - h - 0.6 * h); g.lineTo(x + w * 0.58, y - h); g.fill(); g.fillStyle = '#7ab0d0'; g.fillRect(x - w * 0.3, y - h * 0.7, w * 0.2, h * 0.3); g.fillRect(x + w * 0.1, y - h * 0.7, w * 0.2, h * 0.3); }
+  if (kind === 'pole') { const h = 130 * sc + 3; g.fillStyle = '#3a2c20'; g.fillRect(x - 1.5 * sc - 0.5, y - h, 3 * sc + 1, h); g.fillRect(x - 12 * sc - 1, y - h, 24 * sc + 2, 3 * sc + 1); }
+  if (kind === 'sign') { const h = 60 * sc + 3; g.fillStyle = '#ddd'; g.fillRect(x - 1, y - h, 2 * sc + 1, h); g.fillStyle = '#f2c14e'; g.fillRect(x - 12 * sc, y - h - 14 * sc, 24 * sc + 2, 16 * sc + 2); }
+};
+const list = []; for (let i = 0; i < 40; i++) { const t = 0.08 + i * 0.023; list.push([t, i % 2 ? 1 : -1, i % 7 === 3 ? 'house' : i % 3 === 0 ? 'pole' : 'tree']); }
+list.push([0.35, 1, 'sign']); list.sort((a, b) => a[0] - b[0]).forEach(a => sprite(...a));
+// semafor/stanice v dálce
+g.fillStyle = '#c9c1ae'; g.fillRect(curve(HZ + 6) + 14, HZ - 6, 22, 6); g.fillStyle = '#7a4b30'; g.fillRect(curve(HZ + 6) + 12, HZ - 9, 26, 3);
+// kouř z komína před oknem
+for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(235,235,235,' + (0.5 - i * 0.07) + ')'; g.beginPath(); g.ellipse(CX - 40 - i * 36, 118 - i * 12, 26 + i * 8, 14 + i * 4, 0, 0, 7); g.fill(); }
+// ---- kabina ----
+// kotel lokomotivy dole uprostřed (pohled přes něj dopředu)
+let b = g.createLinearGradient(0, 270, 0, H); b.addColorStop(0, '#3b3f46'); b.addColorStop(1, '#1d2025');
+g.fillStyle = b; g.beginPath(); g.moveTo(CX - 330, H); g.quadraticCurveTo(CX - 280, 262, CX - 120, 252); g.lineTo(CX + 120, 252); g.quadraticCurveTo(CX + 280, 262, CX + 330, H); g.fill();
+g.fillStyle = 'rgba(255,255,255,.10)'; g.beginPath(); g.moveTo(CX - 270, 300); g.quadraticCurveTo(CX - 120, 262, CX + 40, 258); g.lineTo(CX + 40, 266); g.quadraticCurveTo(CX - 120, 272, CX - 250, 312); g.fill();
+// komín a píšťala na kotli
+g.fillStyle = '#26282c'; g.fillRect(CX - 14, 218, 28, 40); g.fillStyle = '#4a4e56'; g.fillRect(CX - 18, 212, 36, 8);
+g.fillStyle = '#b8924a'; g.fillRect(CX + 90, 232, 6, 22); g.beginPath(); g.arc(CX + 93, 232, 6, 0, 7); g.fill();
+// rám okna (tmavé dřevo/plech) – boční sloupky a horní lišta
+g.fillStyle = '#23201c'; g.fillRect(0, 0, 70, H); g.fillRect(W - 70, 0, 70, H); g.fillRect(0, 0, W, 34);
+g.fillStyle = '#34302a'; g.beginPath(); g.moveTo(70, 34); g.lineTo(120, 34); g.lineTo(70, 120); g.fill(); g.beginPath(); g.moveTo(W - 70, 34); g.lineTo(W - 120, 34); g.lineTo(W - 70, 120); g.fill();
+g.strokeStyle = '#5a5248'; g.lineWidth = 3; g.strokeRect(70, 34, W - 140, H - 34);
+// boční okénka s pohledem ven (zrcadlo)
+g.fillStyle = 'rgba(160,200,230,.35)'; g.fillRect(8, 90, 54, 120); g.fillRect(W - 62, 90, 54, 120);
+// přístrojová deska dole
+g.fillStyle = '#1a1b1e'; g.fillRect(0, H - 56, W, 56); g.fillStyle = '#2a2c31'; g.fillRect(0, H - 56, W, 4);
+const gauge = (x, y, r, val, label) => { g.fillStyle = '#d8d2c0'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 3; g.stroke(); for (let i = 0; i <= 10; i++) { const a = Math.PI * 0.8 + i * Math.PI * 1.4 / 10; g.beginPath(); g.moveTo(x + Math.cos(a) * (r - 7), y + Math.sin(a) * (r - 7)); g.lineTo(x + Math.cos(a) * (r - 2), y + Math.sin(a) * (r - 2)); g.lineWidth = 1.5; g.stroke(); }
+  const a = Math.PI * 0.8 + val * Math.PI * 1.4; g.strokeStyle = '#b3261e'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * (r - 6), y + Math.sin(a) * (r - 6)); g.stroke(); g.fillStyle = '#111'; g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); g.font = '10px sans-serif'; g.fillStyle = '#222'; g.textAlign = 'center'; g.fillText(label, x, y + r - 9); };
+gauge(CX - 150, H - 28, 24, 0.62, 'tlak'); gauge(CX - 90, H - 28, 24, 0.45, 'km/h'); gauge(CX + 90, H - 28, 24, 0.7, 'voda');
+// páka regulátoru
+g.strokeStyle = '#8a8d94'; g.lineWidth = 6; g.beginPath(); g.moveTo(CX + 190, H - 20); g.lineTo(CX + 215, H - 92); g.stroke(); g.fillStyle = '#b3261e'; g.beginPath(); g.arc(CX + 215, H - 94, 9, 0, 7); g.fill();
+// HUD
+g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(84, 42, 250, 52); g.fillStyle = '#fff'; g.font = '15px sans-serif'; g.textAlign = 'left'; g.fillText('Vlak 3 · parní lokomotiva', 94, 62); g.font = '13px sans-serif'; g.fillStyle = '#cfd8dc'; g.fillText('Rychlost 54 km/h · další: Zastávka 4', 94, 82);
+g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(W - 184, 42, 100, 30); g.fillStyle = '#fff'; g.font = '14px sans-serif'; g.textAlign = 'center'; g.fillText('✕ Zavřít', W - 134, 62);
+</script></html>
