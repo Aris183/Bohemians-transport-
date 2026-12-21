@@ -1,18 +1,23 @@
-// Testovací svět pro vývoj (Nová hra → Testovací svět): malá plochá mapa, kde je všechno hned postavené,
+// Testovací svět pro vývoj (Nová hra → Testovací svět): mapa 96×96, kde je všechno hned postavené,
 // aby se dalo rychle ověřit vozidlo, kreslení nebo ovládání. Není určen k hraní ani k ověřování ekonomiky.
-//  - dvě města spojená silnicí, v každém osobní zastávka, uprostřed silniční depo
-//  - uhelný důl a elektrárna spojené kolejí, u každého nádraží, mezi nimi železniční depo
-import { T, B, SIZE, COAL_RESERVE } from './config.js';
+//  - svislá řeka (x 60–61) s mostem pro silnici (y 14) i kolej (y 40, y 62)
+//  - tři města (Alfov, Betov, Cetov) spojená silnicí, v každém osobní zastávka; uprostřed silniční depo
+//  - železniční řetězec na západě (y 40): uhelný důl, železný důl, huť, továrna, elektrárna; na východě lesní těžba + pila, lom + cihelna
+//  - druhá trať (y 62): farma a mlýn; u každé trati železniční depo, u každého podniku nádraží
+//  - jih: železniční tunel (x 12–19) a silniční tunel (x 40–47) pod kopcem, svahy podél osy (x 64–78) a kopcovitý terén (x 80–94)
+import { T, B, SIZE, COAL_RESERVE, FOREST_STOCK } from './config.js';
 import { state } from './state.js';
 import { setBuilding } from './world.js';
 import { makeRng } from './generation.js';
 import { buildTown } from './towns.js';
-import { commitLine, startGhost, confirmGhost } from './buildings.js';
+import { commitLine, startGhost, confirmGhost, planBridge, buildBridge, lineTiles } from './buildings.js';
 
-export const TEST_SIZE = 64;
+export const TEST_SIZE = 96;
+export let lastLog = [];   // výsledky staveb posledního postaveného světa: [co, hlášení]
 
 export function buildTestWorld() {
-  const N = state.map.length;
+  state.money = 5000000;   // na stavbu světa; hráč pak dostane 800 000 Kč
+  const N = state.map.length, log = [], note = (name, msg) => log.push([name, String(msg)]);
   for (let y = 0; y <= N; y++) for (let x = 0; x <= N; x++) state.hgt[y][x] = 0;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     state.map[y][x] = T.GRASS; state.stock[y][x] = 0; state.bld[y][x] = 0; state.road[y][x] = 0; state.rail[y][x] = 0; state.dg[y][x] = 0;
@@ -21,22 +26,47 @@ export function buildTestWorld() {
   }
   state.inds = { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [] };
   state.trucks = []; state.stations = []; state.depots = []; state.towns = []; state.nextStationId = 1; state.nextTruckId = 1;
-  state.money = 500000;
-  const rng = makeRng(7), log = [];
-  // města a silnice mezi nimi
-  ['Alfov', 'Betov'].forEach((name, i) => { const t = buildTown(i + 1, name, 1, i ? 48 : 16, 14, rng); if (t) state.towns.push(t); });
-  log.push(commitLine('road', { x: 16, y: 14 }, { x: 48, y: 14 }));
-  const put = (mode, x, y) => { startGhost(mode, { x, y }); return confirmGhost(); };
-  // zastávky na rovném úseku silnice u každého města (ne na křižovatce)
+  // ---- terén: řeka, kopce, svahy ----
+  for (let y = 0; y < N; y++) for (let x = 60; x <= 61; x++) state.map[y][x] = T.WATER;
+  const H = [0, 1, 2, 3, 3, 3, 2, 1, 0];   // profil kopce (ve výšce rohů)
+  for (let y = 82; y <= 90; y++) for (let i = 0; i < H.length; i++) { state.hgt[y][12 + i] = H[i]; state.hgt[y][40 + i] = H[i]; }   // dva kopce pro tunely
+  for (let y = 76; y <= 90; y++) for (let x = 64; x <= 78; x++) state.hgt[y][x] = Math.min(4, Math.floor((x - 64) / 3));       // pozvolný svah po ose x
+  for (let y = 76; y <= 90; y++) for (let x = 80; x <= 94; x++) state.hgt[y][x] = Math.max(0, Math.round(1 + Math.sin(x / 2.2) * Math.cos(y / 2.2) * 1.5));   // kopcovitý terén
+  for (let y = 30; y <= 36; y++) for (let x = 63; x <= 72; x++) { state.map[y][x] = T.FOREST; state.stock[y][x] = FOREST_STOCK; }   // les u lesní těžby
+  const rng = makeRng(7), put = (mode, x, y) => { startGhost(mode, { x, y }); return confirmGhost(); };
+  const ind = (key, code, x, y, extra) => { setBuilding(x, y, code); state.inds[key].push({ x, y, lv: 1, ...extra }); };
+  const bridge = (name, a, b, rail) => { const pl = planBridge(lineTiles(a, b), rail); note(name, pl.ok ? buildBridge(pl, 2) : pl.msg); };
+  // ---- města a silnice ----
+  [['Alfov', 16], ['Betov', 44], ['Cetov', 78]].forEach(([name, cx], i) => { const t = buildTown(i + 1, name, 1, cx, 14, rng); if (t) state.towns.push(t); });
+  note('silnice A–B', commitLine('road', { x: 16, y: 14 }, { x: 59, y: 14 })); note('silnice C', commitLine('road', { x: 62, y: 14 }, { x: 78, y: 14 }));
+  bridge('most silnice', { x: 59, y: 14 }, { x: 62, y: 14 }, false);
   const stopNear = cx => { for (let d = 1; d < 12; d++) for (const x of [cx + d, cx - d]) if (!state.road[13][x] && !state.road[15][x] && state.road[14][x]) { const m = put('paxStop', x, 14); if (/postav/i.test(m)) return m; } return 'bez zastávky'; };
-  log.push(stopNear(16), stopNear(48), put('depot', 32, 15));
-  // podniky a koleje
-  const cs = SIZE[B.COAL], ps = SIZE[B.POWER], ry = 40;
-  setBuilding(8, ry - cs, B.COAL); state.inds.coal.push({ x: 8, y: ry - cs, lv: 1, coal: 0, reserve: COAL_RESERVE, mined: 0 });
-  setBuilding(50, ry - ps, B.POWER); state.inds.power.push({ x: 50, y: ry - ps, lv: 1, coal: 0, n: 0, mwh: 0 });
-  log.push(commitLine('rail', { x: 4, y: ry }, { x: 58, y: ry }));
-  log.push(commitLine('railStation', { x: 8, y: ry }, { x: 12, y: ry }), commitLine('railStation', { x: 50, y: ry }, { x: 54, y: ry }));
-  log.push(put('railDepot', 30, ry + 1));
-  state.money = 500000;
-  return log;   // výsledky staveb, jen pro ladění
+  [16, 44, 78].forEach(cx => note('zastávka města', stopNear(cx))); note('silniční depo', put('depot', 32, 15));
+  // ---- hlavní trať (y 40): západní řetězec, most, východní podniky ----
+  const ry = 40, S = code => SIZE[code];
+  ind('coal', B.COAL, 8, ry - S(B.COAL), { coal: 0, reserve: COAL_RESERVE, mined: 0 });
+  ind('iron', B.IRON, 16, ry - S(B.IRON), { ore: 0, mined: 0 });
+  ind('smelter', B.SMELTER, 24, ry - S(B.SMELTER), { n: 0, ore: 0, coal: 0, steel: 0 });
+  ind('factory', B.FACTORY, 34, ry - S(B.FACTORY), { n: 0, steel: 0, goods: 0 });
+  ind('power', B.POWER, 46, ry - S(B.POWER), { coal: 0, n: 0, mwh: 0 });
+  ind('lumber', B.LUMBER, 66, ry - S(B.LUMBER), {}); ind('sawmill', B.SAWMILL, 72, ry - S(B.SAWMILL), { n: 0, wood: 0, planks: 0 });
+  ind('quarry', B.QUARRY, 78, ry - S(B.QUARRY), { stone: 0, mined: 0 }); ind('brick', B.BRICK, 84, ry - S(B.BRICK), { n: 0, stone: 0, bricks: 0 });
+  note('trať západ', commitLine('rail', { x: 4, y: ry }, { x: 59, y: ry })); note('trať východ', commitLine('rail', { x: 62, y: ry }, { x: 94, y: ry }));
+  bridge('most koleje', { x: 59, y: ry }, { x: 62, y: ry }, true);
+  [[8, 10], [16, 18], [24, 27], [34, 37], [46, 49], [66, 68], [72, 75], [78, 80], [84, 87]].forEach(([a, b]) => note('nádraží ' + a, commitLine('railStation', { x: a, y: ry }, { x: b, y: ry })));
+  note('depo západ', put('railDepot', 30, ry + 1)); note('depo východ', put('railDepot', 90, ry + 1));
+  // ---- druhá trať (y 62): farma a mlýn ----
+  const r2 = 62;
+  ind('farm', B.FARM, 8, r2 - S(B.FARM), { grain: 0, mined: 0 }); ind('mill', B.MILL, 20, r2 - S(B.MILL), { n: 0, grain: 0, food: 0 });
+  note('trať 2', commitLine('rail', { x: 4, y: r2 }, { x: 40, y: r2 }));
+  [[8, 10], [20, 23]].forEach(([a, b]) => note('nádraží 2 ' + a, commitLine('railStation', { x: a, y: r2 }, { x: b, y: r2 }))); note('depo 2', put('railDepot', 30, r2 + 1));
+  // ---- jih: tunely a svahy ----
+  const ty = 86;
+  note('trať k tunelu W', commitLine('rail', { x: 4, y: ty }, { x: 11, y: ty })); note('železniční tunel', commitLine('railTunnel', { x: 12, y: ty }, { x: 19, y: ty })); note('trať k tunelu E', commitLine('rail', { x: 20, y: ty }, { x: 28, y: ty }));
+  note('nádraží tunel W', commitLine('railStation', { x: 4, y: ty }, { x: 6, y: ty })); note('nádraží tunel E', commitLine('railStation', { x: 26, y: ty }, { x: 28, y: ty })); note('depo tunel', put('railDepot', 8, ty + 1));
+  note('silnice k tunelu', commitLine('road', { x: 34, y: ty }, { x: 39, y: ty })); note('silniční tunel', commitLine('tunnel', { x: 40, y: ty }, { x: 47, y: ty })); note('silnice za tunelem', commitLine('road', { x: 48, y: ty }, { x: 54, y: ty }));
+  note('trať na svahu', commitLine('rail', { x: 62, y: 80 }, { x: 78, y: 80 })); note('silnice na svahu', commitLine('road', { x: 62, y: 84 }, { x: 78, y: 84 }));
+  state.money = 800000;
+  lastLog = log;
+  return log;   // výsledky staveb: dvojice [co, hlášení], jen pro ladění a kontrolu (tools/smoke-testworld.js)
 }

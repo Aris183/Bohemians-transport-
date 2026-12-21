@@ -21,6 +21,7 @@ Hostuje se na GitHub Pages, hlavní větev je `main`. Autor je začátečník, h
 ## Testování
 - `node --check src/*.js` ověří syntaxi. Hru lze spustit `python3 -m http.server` v kořeni a otevřít v prohlížeči.
 - Při změnách kreslení a ovládání zkus skutečný prohlížeč (Playwright) a ověř snímky obrazovky.
+- **Po každé implementaci spusť aktuální verzi v Testovacím světě:** `python3 -m http.server 8765 &` a `NODE_PATH=$(npm root -g) node tools/smoke-testworld.js` (staví svět s řekou, mosty, tunely, svahy a řetězcem podniků; hlásí chyby). Nové věci (vozidla, budovy, terén) přidej i do Testovacího světa (`src/testworld.js`), ať jdou hned vyzkoušet.
 
 ## Pravidla pro každou změnu
 - Po každé větší změně aktualizuj `README.md` (popis, ovládání, soubory) a `ROADMAP.md` (hotovo, rozpracováno a známé chyby, plány).
