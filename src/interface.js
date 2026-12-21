@@ -13,13 +13,15 @@ const h = (tag, html, cls) => { const e = document.createElement(tag); if (html 
 const btn = (text, fn, cls) => { const b = h('button', text, cls); b.addEventListener('click', fn); return b; };
 const IDLE_TEXT = 'Táhni prstem pro posun, dva prsty pro přiblížení.';
 // Nástroje (klíč = state.mode) a nabídky dolní lišty. Položka 'menu:xxx' přepne na jinou nabídku.
-const TOOLS = {
-  road: ['🛣️', 'Silnice'], rail: ['🚆', 'Koleje'], railDepot: ['🏭', 'Žel. depo'], railStation: ['🚉', 'Nádraží'], bridge: ['🌉', 'Most'], tunnel: ['⛰️', 'Tunel'], railTunnel: ['⛰️', 'Žel. tunel'], depot: ['🏠', 'Depo'], bulldoze: ['🚜', 'Buldozer'],
-  raise: ['⬆️', 'Zvednout'], lower: ['⬇️', 'Snížit'], level: ['▬', 'Srovnat'],
-  stop: ['🚚', 'Nákl. průjezdná'], station: ['🚚', 'Nákl. u cesty'], paxStop: ['🚌', 'Osob. průjezdná'], paxStation: ['🚌', 'Osob. u cesty'],
+const TOOLS = {   // [ikona, název, malý popisek]
+  road: ['🛣️', 'Silnice', 'rovná čára'], rail: ['🚆', 'Koleje', 'rovná čára'], railDepot: ['🏭', 'Žel. depo', 'u koleje'], railStation: ['🚉', 'Nádraží', 'po koleji'], bridge: ['🌉', 'Most', 'přes vodu'], tunnel: ['⛰️', 'Tunel', 'pod kopcem'], railTunnel: ['⛰️', 'Žel. tunel', 'pod kopcem'], depot: ['🏠', 'Depo', 'u silnice'], bulldoze: ['🚜', 'Buldozer', 'bourání'],
+  raise: ['⬆️', 'Zvednout', 'roh pole'], lower: ['⬇️', 'Snížit', 'roh pole'], level: ['▬', 'Srovnat', 'obdélník'],
+  stop: ['🚚', 'Nákl. průjezdná', 'na silnici'], station: ['🚚', 'Nákl. u cesty', 'vedle silnice'], paxStop: ['🚌', 'Osob. průjezdná', 'na silnici'], paxStation: ['🚌', 'Osob. u cesty', 'vedle silnice'],
 };
+// Tlačítko lišty: velká ikona, název a malý popisek (ceny jsou v nápovědě po výběru nástroje, ne na tlačítku).
+const barLabel = (icon, name, desc) => '<span class="ti">' + icon + '</span><span class="tn">' + name + '</span>' + (desc ? '<span class="td">' + desc + '</span>' : '');
 const MENUS = {
-  main: [['menu:roads', '🛣️', 'Silnice'], ['menu:rails', '🚆', 'Železnice'], ['menu:land', '⛰️', 'Krajina'], 'bulldoze'],
+  main: [['menu:roads', '🛣️', 'Silnice', 'cesty, mosty, zastávky'], ['menu:rails', '🚆', 'Železnice', 'koleje, nádraží, depo'], ['menu:land', '⛰️', 'Krajina', 'úprava terénu'], 'bulldoze'],
   land: ['raise', 'lower', 'level', ['menu:main', '◀', 'Zpět']],
   roads: ['road', 'bridge', 'tunnel', 'stop', 'station', 'paxStop', 'paxStation', 'depot', ['menu:main', '◀', 'Zpět']],
   rails: ['rail', 'railTunnel', 'railStation', 'railDepot', ['menu:main', '◀', 'Zpět']],
@@ -212,11 +214,11 @@ function buildBar() {
   for (const k in btns) delete btns[k];
   MENUS[menu].forEach(item => {
     if (Array.isArray(item)) {   // přepnutí nabídky
-      const [act, icon, name] = item;
-      bar.appendChild(btn(icon + ' ' + name, () => { menu = act.slice(5); buildBar(); selectTool(null); }));
+      const [act, icon, name, desc] = item;
+      bar.appendChild(btn(barLabel(icon, name, desc), () => { menu = act.slice(5); buildBar(); selectTool(null); }));
     } else {
-      const [icon, name] = TOOLS[item];
-      const b = btn(icon + ' ' + name + (COST[item] ? ' (' + COST[item] + ')' : ''), () => selectTool(state.mode === item ? null : item));
+      const [icon, name, desc] = TOOLS[item];
+      const b = btn(barLabel(icon, name, desc), () => selectTool(state.mode === item ? null : item));
       btns[item] = b; bar.appendChild(b);
     }
   });

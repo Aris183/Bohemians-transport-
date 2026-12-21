@@ -34,6 +34,10 @@ body.fps #fps{display:inline}
 #i:empty{display:none}
 #bar,#gp{display:flex;flex-wrap:wrap;gap:6px}
 #gp{display:none}
+#bar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1;padding:6px 4px}
+#bar .ti{font-size:26px;line-height:1.1}
+#bar .tn{font-size:14px;font-weight:600}
+#bar .td{font-size:10px;opacity:.75}
 #gp .arrow{flex:1 1 20%;font-size:20px}
 #gp .wide{flex:1 1 45%}
 button{flex:1 1 30%;font:inherit;font-size:14px;padding:11px 4px;border:0;border-bottom:3px solid #274425;border-radius:7px;background:linear-gradient(#4b7a47,#3a6137);color:var(--tx);box-shadow:0 1px 4px rgba(0,0,0,.4)}
@@ -65,7 +69,9 @@ html.portrait-ok #rotate{display:none !important}
   #i{max-width:46%;font-size:13px;padding:6px 10px}
   #bar{flex-direction:column;flex-wrap:nowrap;width:132px;gap:5px;margin-left:auto}
   #bar{max-height:100%;overflow-y:auto}   /* na nízké obrazovce se sloupec tlačítek dá posouvat */
-  #bar button{flex:none;width:100%;padding:7px 4px;font-size:13px}
+  #bar button{flex:none;width:100%;padding:5px 4px;font-size:13px}
+  #bar .ti{font-size:22px}
+  #bar .tn{font-size:13px}
   #gp{width:150px;margin-left:auto}
   #lp button,#tp button,#bp button,#brp button,#hp button{flex:none;padding:7px 18px}
   #lp,#tp,#bp,#brp,#hp{font-size:13px;padding:8px 12px}

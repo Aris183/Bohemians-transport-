@@ -325,3 +325,5 @@ Postup: **Železnice**. Postav koleje (🚆), po rovné koleji **natáhni nádra
 **Vlaky (technicky):** `trucks.js` (`buyTrain(depo, lokomotiva, [vagóny])`, `addWagon`, `removeWagon`, `trainAtStop`, `railLoad`, `railUnload`; vlak má `wagons: [{ cargo, load, … }]`), `config.js` (`STATION_TYPES.railStation`, `COST.railStation`, `LOCOS`, `WAGONS`), `renderer.js` (`trainCar` kreslí každý vagón podle jeho nákladu), `interface.js` (`trainShop`, `consistStrip`). Uložená hra VERSION 26.
 
 **Koleje (technicky):** mřížka `state.rail` (1 = kolej, stejná pole jako `road`; pole se silnicí i kolejí je přejezd). Stavba a pravidla v `buildings.js` (`railOk`, `crossOk`, `placeRail`), kreslení `renderer.js` → `railLayer()` (podklad, součást `chunkSig`), uložení `saves.js` (VERSION 16).
+
+**Nabídka staveb:** tlačítka mají velkou ikonu, název a malý popisek, bez cen (cena je v nápovědě po výběru nástroje a v náhledu stavby).
