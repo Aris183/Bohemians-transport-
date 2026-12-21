@@ -1,6 +1,10 @@
 // Denní výroba: lesní těžby kácejí les, pily dřevo zpracují na prkna, vykácený les znovu roste.
-import { N, T, B, SIZE, levelOf, MWH_PER_COAL, COAL_STOCK_MAX, REGROW_DAYS, REGROW_STOCK } from './config.js';
+import { N, T, B, SIZE, levelOf, nearOf, MWH_PER_COAL, COAL_STOCK_MAX, REGROW_DAYS, REGROW_STOCK } from './config.js';
 import { state } from './state.js';
+import { rectDist, stW, stH } from './world.js';
+
+// Surovinu (les, uhlí) se těží do skladu, až když u podniku stojí nakládací zastávka nebo nádraží. Do té doby nic nevzniká ani se neskladuje.
+export const hasLoadStop = (m, code) => state.stations.some(st => st.kind === 'load' && rectDist(st.x, st.y, stW(st), m.x, m.y, SIZE[code], stH(st)) <= nearOf(m));
 
 // Vzdálenost pole (x, y) od lesní těžby (součet vodorovné a svislé vzdálenosti od jejího okraje).
 function distTo(m, x, y) {
@@ -18,6 +22,7 @@ export function forestNear(m) {
 export function dailyProduction() {
   const s = SIZE[B.LUMBER];
   state.inds.lumber.forEach(m => {
+    if (!hasLoadStop(m, B.LUMBER)) return;   // bez zastávky se netěží
     const R = levelOf(m).radius;
     for (let n = levelOf(m).out; n > 0; n--) {   // úroveň určuje, kolik kusů dřeva se vytěží za den
     let best = null, bd = 99;
@@ -38,6 +43,7 @@ export function dailyProduction() {
     if (k > 0) { p.wood -= k; p.planks += k; state.hudDirty = true; }
   });
   state.inds.coal.forEach(m => {   // uhelný důl těží ze zásoby (ložisko); vyčerpaný důl stojí, dokud hráč nehloubí novou šachtu
+    if (!hasLoadStop(m, B.COAL)) return;   // bez nakládací zastávky se netěží
     const k = Math.min(levelOf(m).out, m.reserve, COAL_STOCK_MAX - m.coal);   // plný sklad = důl netěží, zásoba v ložisku se neplýtvá
     if (k > 0) { m.reserve -= k; m.coal += k; m.mined = (m.mined || 0) + k; state.hudDirty = true; }
   });

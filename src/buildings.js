@@ -3,7 +3,7 @@
 import { B, T, COST, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, STATION_TYPES, HOLE_CHANCE, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode } from './config.js';
 import { state } from './state.js';
 import { tileCorners, stationAtTile, stW, stH, inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, isFlat, slopeAxis, roadSlopeOk } from './world.js';
-import { forestNear } from './production.js';
+import { forestNear, hasLoadStop } from './production.js';
 import { townOfHouse, houseType, housePop } from './towns.js';
 import { growthLines } from './growth.js';
 import { catchment, paxPerMonth, townById, waitingText } from './passengers.js';
@@ -335,7 +335,7 @@ export function buildingInfo(o) {
   if (b === B.LUMBER) {
     const m = state.inds.lumber.find(l => l.x === o.x && l.y === o.y), f = forestNear(m);
     return { title: 'Lesní těžba (úroveň ' + (m.lv || 1) + ')', lines: [
-      '<b>Vyrábí:</b> dřevo, ' + levelOf(m).out + ' ks za den',
+      '<b>Vyrábí:</b> dřevo, ' + levelOf(m).out + ' ks za den' + (hasLoadStop(m, B.LUMBER) ? '' : '<br><b>Netěží se:</b> postav nákladní zastávku do ' + nearOf(m) + ' polí.'),
       '<b>Dosah lesa:</b> ' + levelOf(m).radius + ' polí, <b>zastávka</b> smí stát do ' + nearOf(m) + ' polí',
       '<b>Sklad dřeva:</b> ' + state.bw[o.y][o.x] + ' ks',
       '<b>Les v okolí:</b> ' + f.wood + ' ks dřeva na ' + f.tiles + ' polích' + (f.wood === 0 ? '<br><b>Les je vyčerpaný, těžba stojí.</b>' : ''),
@@ -354,7 +354,7 @@ export function buildingInfo(o) {
   if (b === B.COAL) {
     const m = state.inds.coal.find(l => l.x === o.x && l.y === o.y);
     return { title: 'Uhelný důl (úroveň ' + (m.lv || 1) + ')', lines: [
-      '<b>Těží:</b> uhlí, ' + levelOf(m).out + ' ks za den, <b>zastávka</b> smí stát do ' + nearOf(m) + ' polí',
+      '<b>Těží:</b> uhlí, ' + levelOf(m).out + ' ks za den, <b>zastávka</b> smí stát do ' + nearOf(m) + ' polí' + (hasLoadStop(m, B.COAL) ? '' : '<br><b>Netěží se:</b> postav nákladní zastávku nebo nádraží u dolu.'),
       '<b>Zásoba v ložisku:</b> ' + m.reserve + ' ks' + (m.reserve === 0 ? '<br><b>Ložisko je vyčerpané, důl stojí.</b> Hloubením nové šachty ho oživíš.' : ''),
       '<b>Sklad uhlí:</b> ' + m.coal + ' ks',
       '<b>Vytěženo celkem:</b> ' + (m.mined || 0) + ' ks',
