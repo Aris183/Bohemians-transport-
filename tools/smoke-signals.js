@@ -18,7 +18,7 @@ const { chromium } = require('playwright');
       const out = { sig: [] };
       if (withSig) for (const x of [22, 27, 33, 38, 42]) out.sig.push(TR.toggleSignal({ x, y: 40 }).replace(/<[^>]+>/g, '').slice(0, 50));
       for (let i = 0; i < 2; i++) T.buyTrain(rd, 1, ['coal', 'coal']);
-      state.trucks.forEach((k, i) => { k.from = A; k.to = Bst; k.wait = i * 0; });
+      state.trucks.forEach((k, i) => { k.orders = [{ id: A, full: false }, { id: Bst, full: false }]; k.oi = 0; });
       out.d0 = T.dispatchTruck(state.trucks[0]); out.buy = state.trucks.length;
       let started = false;
       for (let d = 0; d < 400; d++) {

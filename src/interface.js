@@ -4,7 +4,7 @@ import { TW, TH, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LO
 import { state } from './state.js';
 import { stationIcon, toolIcon } from './icons.js';
 import { settings } from './settings.js';
-import { buyTruck, buyBus, buyPlankTruck, buyCoalTruck, buyStoneTruck, buyBrickTruck, buyMailTruck, isMail, buyTrain, addWagon, removeWagon, maxWagons, currentYear, locoOf, wagonOf, isTrain, isPax, wagCount, trainLoad, trainStatus, capOf, isBus, isPlanks, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
+import { buyTruck, buyBus, buyPlankTruck, buyCoalTruck, buyStoneTruck, buyBrickTruck, buyMailTruck, isMail, buyTrain, addWagon, removeWagon, maxWagons, currentYear, locoOf, wagonOf, isTrain, isPax, wagCount, trainLoad, trainStatus, capOf, isBus, isPlanks, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, addOrder, removeOrder, moveOrder, ordersOf, curStop, nextStop, MAX_ORDERS, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
 import { rotateGhost, rotateDepot, moveGhost, confirmGhost, cancelGhost, upgradeIndustry, plantForest, digShaft, buildingInfo, buildBridge, fields, repairHole } from './buildings.js';
 import { borrow, repay, monthlyInterest, running, truckMonthCost, roadMonthCost } from './economy.js';
 import { cycleSpeed } from './gameLoop.js';
@@ -64,7 +64,7 @@ let menu = 'main';
 const SPEED_LABELS = ['▶ ×1', '▶▶ ×2', '▶▶▶ ×4', '⏸'];
 const btns = {};
 let rotBtn, confirmBtn, shownTruck = null, shownInfo = null, shownBridge = null, shownHole = null, truckSig = '', depotSig = '';
-const sigOf = k => k.id + ':' + k.out + ':' + k.returning + ':' + !!k.service;
+const sigOf = k => k.id + ':' + k.out + ':' + k.returning + ':' + !!k.service + ':' + (k.oi || 0) + ':' + (k.orders || []).length;
 
 // Datum z čísla dne (rok má 12 měsíců po 30 dnech).
 export function formatDate(day) {
@@ -294,17 +294,23 @@ function showTruck(k) {
   const tp = el('tp'); tp.replaceChildren(); resolveOrders(k);
   tp.appendChild(h('div', '<b>' + vehName(k) + '</b> · <span id="ts"></span>', 'full'));
   const det = h('div', truckDetails(k), 'full'); det.id = 'td'; tp.appendChild(det);
-  [['from', 'Odkud'], ['to', 'Kam']].forEach(([field, label]) => {
-    const st = stationById(k[field]), row = h('div', '', 'orow'), t = st && isPax(k) ? townById(stationTown(st)) : st && isPlanks(k) && field === 'to' ? townOfStop(st) : null;
-    row.appendChild(h('span', label + ': <b>' + (st ? st.name : 'žádná zastávka') + '</b>' + (t ? ' (' + t.name + ')' : '')));
-    row.appendChild(btn('◀', () => { cycleOrder(k, field, -1); showTruck(k); }));
-    row.appendChild(btn('▶', () => { cycleOrder(k, field, 1); showTruck(k); }));
-    if (isPax(k) || isTrain(k) || field === 'from') {   // příkaz „plný náklad“ jako v TTD: vozidlo na zastávce čeká, dokud se nenaplní (nejezdí poloprázdné)
-      const key = field === 'from' ? 'waitFrom' : 'waitTo';
-      row.appendChild(btn(k[key] ? '⏳ plný náklad: ANO' : '⏳ plný náklad: NE', () => { k[key] = !k[key]; showTruck(k); }, k[key] ? 'on' : ''));
+  // příkazy (trasa): seznam zastávek, které vozidlo objíždí dokola (až MAX_ORDERS, jako v TTD)
+  const orders = ordersOf(k);
+  tp.appendChild(h('div', '<b>Trasa</b> · ' + orders.length + '/' + MAX_ORDERS + ' zastávek <small>(vozidlo je objíždí dokola; ▶ značí, kam jede)</small>', 'full'));
+  orders.forEach((o, i) => {
+    const st = stationById(o.id), row = h('div', '', 'orow'), t = st && isPax(k) ? townById(stationTown(st)) : st && isPlanks(k) && i % 2 === 1 ? townOfStop(st) : null;
+    row.appendChild(h('span', (k.out && (k.oi || 0) === i ? '▶ ' : '') + (i + 1) + '. <b>' + (st ? st.name : 'žádná zastávka') + '</b>' + (t ? ' (' + t.name + ')' : ''), 'full'));
+    row.style.flexWrap = 'wrap'; row.firstChild.style.flex = '1 1 100%';
+    row.appendChild(btn('◀', () => { cycleOrder(k, i, -1); showTruck(k); }));
+    row.appendChild(btn('▶', () => { cycleOrder(k, i, 1); showTruck(k); }));
+    if (isPax(k) || isTrain(k) || i % 2 === 0) {   // příkaz „plný náklad“ jako v TTD: vozidlo na zastávce čeká, dokud se nenaplní (nejezdí poloprázdné)
+      row.appendChild(btn(o.full ? '⏳ plno: ANO' : '⏳ plno: NE', () => { o.full = !o.full; showTruck(k); }, o.full ? 'on' : ''));
     }
+    if (orders.length > 1 && i > 0) row.appendChild(btn('↑', () => { moveOrder(k, i, -1); showTruck(k); }));
+    if (orders.length > 2) row.appendChild(btn('✖', () => { say(removeOrder(k, i)); showTruck(k); }));
     tp.appendChild(row);
   });
+  if (orders.length < MAX_ORDERS) tp.appendChild(btn('➕ Přidat zastávku', () => { say(addOrder(k)); showTruck(k); }, 'wide'));
   if (isTrain(k)) {   // vlak: vagóny se přidávají a odebírají jen v depu
     const ws = (k.wagons || []).map(w => (WAGONS.find(q => q.cargo === w.cargo) || WAGONS[0]).id);
     tp.appendChild(h('div', '<b>Vagóny ' + wagCount(k) + '/' + maxWagons(k) + '</b> · kapacita ' + capOf(k) + (maxWagons(k) < locoOf(k).power ? ' <small>(nástupiště na trase vejde jen ' + maxWagons(k) + ')</small>' : ''), 'full'));
@@ -315,7 +321,7 @@ function showTruck(k) {
     if (k.out) tp.appendChild(h('div', '<small>Vagóny jdou přidat nebo odebrat jen ve vlaku stojícím v depu. ' + (trainStatus(k) || '') + '</small>', 'full'));
   }
   if (isPax(k)) {   // autobus nebo osobní vlak: kontrola trasy a jízdné
-    const bad = busRouteProblem(k), a = stationById(k.from), b = stationById(k.to);
+    const bad = busRouteProblem(k), a = curStop(k), b = nextStop(k);
     const dist = a && b ? Math.abs(a.x - b.x) + Math.abs(a.y - b.y) : 0;
     tp.appendChild(h('div', bad ? '⚠️ <b class="neg">' + bad + '</b>' :
       '<small>Vzdálenost ' + dist + ' polí · ' + (isMail(k) ? 'platba' : 'jízdné') + ' až ' + Math.round(isMail(k) ? RATE.mailBase + RATE.mailTile * dist : RATE.paxBase + RATE.paxTile * dist) + ' Kč za ' + (isMail(k) ? 'kus pošty' : 'člověka') + ' (při pomalé jízdě méně)</small>', 'full'));

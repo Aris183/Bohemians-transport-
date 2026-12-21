@@ -6,7 +6,7 @@ import { state } from './state.js';
 import { T, B, SIZE, TRUCK_SPEED } from './config.js';
 import { tileCorners, isRailPassable } from './world.js';
 import { settings } from './settings.js';
-import { vehName, stationById, locoOf, isTrain, isBus, isMail } from './trucks.js';
+import { vehName, stationById, locoOf, isTrain, isBus, isMail, curStop } from './trucks.js';
 
 const LEV = 0.22;            // výška jedné hladiny terénu v polích
 const EYE = 0.26;            // výška očí strojvedoucího nad terénem (v polích)
@@ -347,7 +347,7 @@ function drawFrame(time, spd) {
     g.fillStyle = '#2a2b30'; g.beginPath(); g.ellipse(0, 0, 18, 13, 0, 0, 7); g.fill(); g.restore();
   }
   // hlášení
-  const tgt = stationById(k.task === 'toLoad' ? k.from : k.to);
+  const tgt = curStop(k);
   g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(84, 42, 270, 52); g.fillStyle = '#fff'; g.font = '15px sans-serif'; g.textAlign = 'left'; g.fillText(vehName(k), 94, 62);
   g.font = '13px sans-serif'; g.fillStyle = '#cfd8dc'; g.fillText((k.out ? kmh + ' km/h' : 'stojí v depu') + (tgt ? ' · další: ' + tgt.name : ''), 94, 82);
   g.restore();
