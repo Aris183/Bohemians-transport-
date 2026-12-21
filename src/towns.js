@@ -63,7 +63,7 @@ export function pickType(kind, t, rng) {
 }
 
 // Postaví město se středem (cx, cy). Vrací záznam města, nebo null, když se nepostavil žádný dům.
-function buildTown(id, name, kind, cx, cy, rng) {
+export function buildTown(id, name, kind, cx, cy, rng) {
   const { r, dens } = TOWN_SIZES[kind], roads = [{ x: cx, y: cy }];
   for (let b = cy - r; b <= cy + r; b++) for (let a = cx - r; a <= cx + r; a++)   // les ve městě se vykácí
     if (inMap(a, b) && Math.hypot(a - cx, b - cy) <= r + 0.5 && !nearIndustry(a, b, 2)) clearForest(a, b);

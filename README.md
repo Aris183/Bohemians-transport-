@@ -221,6 +221,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `depotui.js` | Okno depa (seznam vozidel, vyslání, prodej) a okno Nová vozidla (seznam druhů, podrobnosti, Postavit) podle OpenTTD; platí pro silniční i železniční depo. |
 | `interface.js` | Horní lišta, tlačítka nástrojů a podnabídka Cesty (`MENUS`), panel náhledu stavby, panel budovy a depa, panel auta, banka, výběr mostu, nápovědy. Panely vlevo nahoře otevírá `openPanel()`. |
 | `menu.js` | Hlavní menu, pauza, uložení a nahrání (3 pozice), Nastavení, obrazovka bankrotu. |
+| `testworld.js` | Testovací svět pro vývoj (Nová hra → 🧪): malá plochá mapa, kde je hned postavené město se silnicí, zastávky, depa, důl, elektrárna a koleje. |
 | `cabview.js` | Pohled z kabiny strojvedoucího (pseudo-3D: terén metodou voxel space, předměty jako plochy, rám kabiny); jen čte stav. |
 | `sound.js` | Zvuky (Web Audio, bez souborů): klepnutí, stavba, mince, píšťala, šum parního/motorového vlaku a aut podle vzdálenosti od středu obrazovky. Nastavení: zvuk a hlasitost. |
 | `changelog.js` | Seznam změn s číslem verze a datem (Nastavení → Co je nového; verze i v hlavním menu). Při větší změně sem přidej záznam. |
