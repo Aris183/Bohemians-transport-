@@ -119,6 +119,9 @@ Auta a autobusy jsou kresleny stejným stylem jako vlaky (reálné proporce z kv
 ### Panely
 Vlevo nahoře je vždy otevřený jen jeden panel (budova, auto, banka, nebo výběr mostu). Otevření jednoho ostatní zavře.
 
+### Minimapa
+Tlačítko **🗺** v dolní liště zapne mapku celého světa s legendou barev (města, podniky, zastávky, depa, silnice, koleje). Klepnutím nebo tažením po mapce se přesune pohled; bílý obdélník je to, co zrovna vidíš.
+
 ### Koleje
 Zatáčky kolejí se kreslí jako **oblouk** uvnitř pole (čtvrtkruh) a vlaky po něm jedou; na svahu, u přejezdu a u mostu zůstávají pravoúhlé.
 

@@ -117,3 +117,11 @@ html.portrait-ok #rotate{display:none !important}
 #stp .splbl small{font-size:10px;opacity:.75}
 #stp .sptg{display:flex;gap:6px;align-items:center;flex:1 1 100%}
 #stp .sptg span{flex:1}
+
+/* minimapa */
+#mm{display:none;position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px);background:var(--hud);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:6px;z-index:4;width:232px}
+#mmc{display:block;width:220px;height:110px;border-radius:4px;touch-action:none;cursor:pointer}
+#mm .mmlg{display:flex;flex-wrap:wrap;gap:2px 8px;margin-top:5px;font-size:10px;color:var(--mut);line-height:1.2}
+#mm .mmlg span{display:flex;align-items:center;gap:3px;white-space:nowrap}
+#mm .mmlg i{display:inline-block;width:9px;height:9px;border-radius:2px;border:1px solid rgba(255,255,255,.35)}
+#mmb.on{background:linear-gradient(#d9a53a,#b8892b)}
