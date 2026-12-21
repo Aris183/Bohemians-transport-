@@ -34,8 +34,9 @@ export function drawCar(env, it, spec) {
   const worldAt = (a, lat) => { const at = atOf(a); return alongX ? [x0 + at, y0 + lat / TILE_M] : [x0 + lat / TILE_M, y0 + at]; };
   // kolo (kotouč v rovině podél vozidla): a, poloměr r (m); near = blízká strana. Má tloušťku: tmavé plátky od vnitřku k líci, na líci ráfek, paprsky a náboj.
   const ph = spec.running ? (spec.now || 0) * 5 : 0;   // natočení paprsků při jízdě
+  const steel = spec.kind !== 'truck' && spec.kind !== 'bus';   // vlaky mají ocelová kola, auta pneumatiky
   function wheel(a, r, near, thick) {
-    const tk = thick || Math.min(0.32, r * 0.45), lat0 = near ? Wm + 0.02 : -0.02, sgn = near ? -1 : 1;   // plátky jdou dovnitř vozidla
+    const tk = thick || (steel ? 0.14 : Math.min(0.32, r * 0.45)), lat0 = near ? Wm + 0.02 : -0.02, sgn = near ? -1 : 1;   // plátky jdou dovnitř vozidla
     const [wx, wy] = worldAt(a, lat0), rt = r / TILE_M, rp = r * VZ, p = P(wx, wy), q = P(...worldAt(a, lat0 + sgn * tk));
     add(near ? 2 : 0, atOf(a) + (near ? 1 : 0), () => {
       const draw = (pt, fn) => { ctx.save(); ctx.translate(pt[0], pt[1] - rp); ctx.transform(alongX ? HW * rt : -HW * rt, HH * rt, 0, -rp, 0, 0); fn(); ctx.restore(); };
@@ -44,7 +45,15 @@ export function drawCar(env, it, spec) {
         const f = j / N, pt = [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f];
         draw(pt, () => { ctx.beginPath(); ctx.arc(0, 0, 1, 0, 6.2832); ctx.fillStyle = j === 0 ? '#141416' : (j % 2 ? '#0c0c0e' : '#101012'); ctx.fill(); });
       }
-      if (near) draw(p, () => {
+      if (near && steel) draw(p, () => {   // železniční kolo: ocelový věnec s nákolkem, tmavý disk, paprsky, protizávaží a náboj
+        ctx.beginPath(); ctx.arc(0, 0, 1, 0, 6.2832); ctx.fillStyle = '#8c8e96'; ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, 0.86, 0, 6.2832); ctx.fillStyle = '#2c2c32'; ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 0, 0.8, 0, 6.2832); ctx.fillStyle = '#44444c'; ctx.fill();
+        ctx.strokeStyle = '#a4a6ae'; ctx.lineWidth = 0.14; ctx.beginPath(); for (let k = 0; k < 8; k++) { const an = ph + k * 0.7854; ctx.moveTo(0, 0); ctx.lineTo(Math.cos(an) * 0.8, Math.sin(an) * 0.8); } ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, 0.8, ph + 3.5, ph + 5.4); ctx.arc(0, 0, 0.45, ph + 5.4, ph + 3.5, true); ctx.closePath(); ctx.fillStyle = '#6a6c74'; ctx.fill();   // protizávaží
+        ctx.beginPath(); ctx.arc(0, 0, 0.22, 0, 6.2832); ctx.fillStyle = '#c0c2ca'; ctx.fill();
+      });
+      else if (near) draw(p, () => {
         ctx.beginPath(); ctx.arc(0, 0, 0.7, 0, 6.2832); ctx.fillStyle = '#5a5a62'; ctx.fill();   // ráfek (zapuštěný)
         ctx.beginPath(); ctx.arc(0, 0, 0.56, 0, 6.2832); ctx.fillStyle = '#34343a'; ctx.fill();
         ctx.strokeStyle = '#8a8a92'; ctx.lineWidth = 0.1; ctx.beginPath(); for (let k = 0; k < 6; k++) { const an = ph + k * 1.0472; ctx.moveTo(0, 0); ctx.lineTo(Math.cos(an) * 0.56, Math.sin(an) * 0.56); } ctx.stroke();
@@ -56,7 +65,7 @@ export function drawCar(env, it, spec) {
   const line = (a, b, col, w) => { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); };
   function rod(a0, z0, a1, z1, w, col) {
     const lat = Wm + 0.12;
-    add(2, atOf((a0 + a1) / 2) + 1.2, () => {
+    add(2, 1e3, () => {
       const p0 = P(...worldAt(a0, lat)), p1 = P(...worldAt(a1, lat));
       ctx.lineCap = 'round'; line([p0[0], p0[1] - z0 * VZ], [p1[0], p1[1] - z1 * VZ], '#202024', w + 0.25); line([p0[0], p0[1] - z0 * VZ], [p1[0], p1[1] - z1 * VZ], col, w); ctx.lineCap = 'butt';
     });
