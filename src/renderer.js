@@ -830,8 +830,8 @@ function drawPortal(x, y) {
   onGround(x, y, () => {
     if (!front) {   // zadní vjezd: jen rám na vzdálené hraně pole, vidět jeho záda
       const q = 1 - T;
-      if (dx) box(x + q, y + 0.12, T, 0.76, ze, H + 3, stone, top);   // zadní strana: plná kamenná stěna, ne průhledný rám (za ním je svah)
-      else box(x + 0.12, y + q, 0.76, T, ze, H + 3, stone, top);
+      if (dx) { box(x + q, y + 0.12, T, 0.08, ze, H + 3, stone, top); box(x + q, y + 0.8, T, 0.08, ze, H + 3, stone, top); box(x + q, y + 0.12, T, 0.76, ze + H, 3, stone, top); }
+      else { box(x + 0.12, y + q, 0.08, T, ze, H + 3, stone, top); box(x + 0.8, y + q, 0.08, T, ze, H + 3, stone, top); box(x + 0.12, y + q, 0.76, T, ze + H, 3, stone, top); }
     } else if (dx) {
       wallR(x, y + 0.2, T, 0.6, 0, 1, ze, ze + H, '#120e0c');                       // tmavý otvor
       box(x, y + 0.12, T, 0.08, ze, H + 3, stone, top); box(x, y + 0.8, T, 0.08, ze, H + 3, stone, top);   // pilíře

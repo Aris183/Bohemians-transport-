@@ -2,10 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
-  { v: '0.64', d: '21. 12. 2026', name: 'Tunely: napojení na vjezd', items: [
-    'Chyba: koleje a silnice končily uprostřed pole před tunelem a vjezd (rám) stál stranou, takže tunel graficky nenavazoval.',
-    'Opraveno: kolej i silnice vedou až k otvoru tunelu.',
-    'Zadní vjezd tunelu je plná kamenná stěna (dřív průhledný rám, přes který byl vidět svah).' ] },
+  { v: '0.64', d: '21. 12. 2026', name: 'Tunely: rovné vjezdy', items: [
+    'Chyba: koleje a silnice končily uprostřed pole před tunelem a vjezd (rám) stál stranou, takže tunel graficky nenavazoval. Teď vedou až k otvoru.',
+    'Vjezdy tunelu se při stavbě srovnají: vjezdové pole i pole před ním dostanou rovný terén (kopec se tam lehce zařízne), takže vlak ani auto nejedou do svahu. Zařezání se připočítá k ceně tunelu.',
+    'Vjezd smí být i na šikmém svahu (dřív jen na svahu ve směru tunelu).' ] },
   { v: '0.63', d: '21. 12. 2026', name: 'Větší testovací svět', items: [
     'Testovací svět je větší (96 × 96) a má řeku s mosty pro silnici i koleje, tři města spojená silnicí a dvě tratě.',
     'Řetězec podniků: uhelný důl, železný důl, huť, továrna, elektrárna; lesní těžba s pilou, lom s cihelnou; farma s mlýnem. U každého je nádraží.',

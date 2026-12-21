@@ -49,6 +49,8 @@ function apply(p, at) {
   spend(p.cost, at.x, at.y);
   return 'Terén upraven: ' + corners(p.changes.length) + ' za ' + p.cost + ' Kč.';
 }
+// Zapíše výšky rohů (pro tunely: srovnání terénu u vjezdů; peníze si účtuje volající).
+export function setHeights(changes) { changes.forEach(c => { state.hgt[c.y][c.x] = c.h; }); heightsChanged(); }
 // Zvedne (dir = 1) nebo sníží (dir = -1) roh i pole t.
 export function raiseCorner(t, i, dir) {
   const c = cornerOf(t, i);

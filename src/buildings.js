@@ -3,6 +3,7 @@
 import { B, T, COST, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, STATION_TYPES, HOLE_CHANCE, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, QUARRY_STOCK_MAX, FARM_STOCK_MAX, IRON_STOCK_MAX, STEEL_STOCK_MAX, GOODS_STOCK_MAX, WELL_STOCK_MAX, TOWER_STOCK_MAX, WATER_PER_POP, shaftCost, industryOfCode, wagonsFit } from './config.js';
 import { state } from './state.js';
 import { book } from './finance.js';
+import { planTerra, setHeights } from './terraform.js';
 import { DOORS, tileCorners, stationAtTile, stW, stH, inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, isFlat, tileBase, dgBit, slopeAxis, roadSlopeOk, rawCorners, canFound, foundCost, foundLevel, bridgeAxis } from './world.js';
 import { forestNear, hasLoadStop } from './production.js';
 import { townOfHouse, houseType, housePop } from './towns.js';
@@ -145,25 +146,39 @@ export function tunnelRun(x, y) {
 }
 const tunnelUnit = rail => rail ? COST.railTunnel : COST.tunnel;
 // tiles = rovná čára od vjezdu k výjezdu. Vrací { ok, msg, cost, tiles: [{x, y, ok}] }.
+// Srovnání terénu u vjezdů: vjezdové pole i pole před ním (mimo kopec) dostanou výšku nejnižšího rohu vjezdu (kopec se tam lehce zařízne).
+function portalLevel(tiles, axis) {
+  const dx = axis === 'x' ? 1 : 0, dy = axis === 'x' ? 0 : 1, a = tiles[0], b = tiles[tiles.length - 1], start = [];
+  [[a, -1], [b, 1]].forEach(([t, d]) => {
+    const h = Math.min(...rawCorners(t.x, t.y)), o = { x: t.x + dx * d, y: t.y + dy * d };
+    const free = q => inMap(q.x, q.y) && state.map[q.y][q.x] !== T.WATER && !state.rail[q.y][q.x] && !state.road[q.y][q.x] && !state.bld[q.y][q.x] && !state.bridge[q.y][q.x] && !state.tunnel[q.y][q.x];
+    (free(o) ? [t, o] : [t]).forEach(q => [[0, 0], [1, 0], [1, 1], [0, 1]].forEach(([ox, oy]) => { if (inMap(q.x + ox, q.y + oy)) start.push({ x: q.x + ox, y: q.y + oy, h }); }));
+  });
+  const p = planTerra(start);
+  if (!p.ok && p.changes.length) return p;   // terén nejde upravit (budova, silnice, voda, peníze)
+  return p.ok ? p : { ok: true, changes: [], cost: 0 };   // už je rovno
+}
 export function planTunnel(tiles, rail) {
   const mark = ok => tiles.map(t => ({ x: t.x, y: t.y, ok }));
   const fail = msg => ({ ok: false, msg, cost: 0, tiles: mark(false) });
   if (tiles.length < 3) return fail('Tunel táhni <b>od úpatí kopce</b> přes kopec na jeho druhou stranu (aspoň 3 pole).');
   const axis = lineAxis(tiles), a = tiles[0], b = tiles[tiles.length - 1], mid = tiles.slice(1, -1), own = rail ? state.rail : state.road, other = rail ? state.road : state.rail;
   const endOk = t => inMap(t.x, t.y) && (state.map[t.y][t.x] === T.GRASS || state.map[t.y][t.x] === T.FOREST) && !state.bld[t.y][t.x] && !state.bridge[t.y][t.x] && !state.tunnel[t.y][t.x]
-    && !other[t.y][t.x] && own[t.y][t.x] !== 2 && roadSlopeOk(t.x, t.y, axis);
+    && !other[t.y][t.x] && own[t.y][t.x] !== 2 && (roadSlopeOk(t.x, t.y, axis) || Math.max(...rawCorners(t.x, t.y)) - Math.min(...rawCorners(t.x, t.y)) <= 2);   // jiný svah se u vjezdu srovná
   if (!endOk(a) || !endOk(b)) return fail('Vjezd i výjezd musí stát na <b>trávě nebo v lese</b>, na rovině nebo na svahu <b>ve směru tunelu</b>, bez cizí silnice, koleje a budovy.');
   if (!mid.every(t => state.map[t.y][t.x] !== T.WATER && !state.bld[t.y][t.x] && !state.road[t.y][t.x] && !state.rail[t.y][t.x] && !state.bridge[t.y][t.x] && !state.tunnel[t.y][t.x]))
     return fail('Pod kopcem nesmí být <b>voda, budova, silnice, kolej, most</b> ani jiný tunel.');
   if (!mid.some(t => tileTop(t.x, t.y) >= Math.max(tileTop(a.x, a.y), tileTop(b.x, b.y)) + 1))
     return fail('Tunel má smysl jen <b>pod kopcem</b>: aspoň jedno pole nad ním musí být vyšší než vjezd i výjezd. Na rovině stačí silnice nebo kolej.');
   const forestCut = [a, b].filter(t => state.map[t.y][t.x] === T.FOREST).length;
-  const cost = tiles.length * tunnelUnit(rail) + forestCut * DEMOLISH_COST.forest;
+  const lv = portalLevel(tiles, axis); if (!lv.ok) return fail(lv.msg);   // vjezdy se srovnají na rovinu (rovná kolej/silnice, vlak ani auto nejedou do svahu)
+  const cost = tiles.length * tunnelUnit(rail) + forestCut * DEMOLISH_COST.forest + lv.cost;
   if (cost > state.money) return { ok: false, msg: 'Tunel stojí <b>' + cost + ' Kč</b>, nemáš dost peněz.', cost, tiles: mark(false) };
   return { ok: true, msg: '', cost, tiles: mark(true), len: tiles.length, forestCut };
 }
 function buildTunnel(tiles, rail) {
   const p = planTunnel(tiles, rail); if (!p.ok) return p.msg;
+  const lv = portalLevel(tiles, lineAxis(tiles)); if (lv.changes.length) setHeights(lv.changes);   // nejdřív srovnat terén u vjezdů (než se pole označí jako tunel)
   const axis = lineAxis(tiles), v = (rail ? 3 : 1) + (axis === 'y' ? 1 : 0), own = rail ? state.rail : state.road;
   tiles.forEach((t, i) => {
     state.tunnel[t.y][t.x] = v;
