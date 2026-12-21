@@ -1,0 +1,276 @@
+// Pohled z kabiny strojvedoucího (pseudo-3D). Jen čte stav hry a kreslí; simulace o něm nic neví.
+// Terén se kreslí metodou „voxel space“: pro každý sloupec obrazu se paprsek prochází od kabiny dopředu, z výšky terénu v každém bodě
+// se spočítá řádek na obrazovce a vykreslí se dosud nezakrytý svislý pruh (vpředu je terén nízko, vzadu vysoko).
+// Domy, stromy, podniky a zastávky se kreslí jako plochy natočené k divákovi, od nejvzdálenějších po nejbližší.
+import { state } from './state.js';
+import { T, B, SIZE } from './config.js';
+import { tileCorners, isRailPassable } from './world.js';
+import { settings } from './settings.js';
+import { vehName, stationById, locoOf } from './trucks.js';
+
+const LEV = 0.22;            // výška jedné hladiny terénu v polích
+const EYE = 0.26;            // výška očí strojvedoucího nad terénem (v polích)
+const MAXD = 34;             // dohled (pole)
+const FOV_F = 0.9;           // ohnisková vzdálenost jako násobek šířky obrazu
+const FOG = [205, 226, 238];
+const DIRS8 = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [1, -1], [-1, -1], [-1, 1]];   // 4 osy a 4 úhlopříčky; bit i = směr DIRS8[i]
+const DS = []; for (let d = 0.35; d < MAXD; d += 0.05 + 0.014 * d) DS.push(d);          // hloubky kroků paprsku (hustě u kabiny, řídce daleko)
+
+let open = false, k = null, root, cvSky, cvWorld, cvFrame, gS, gW, gF, raf = 0, last = 0, t0 = 0;
+let W = 0, H = 0, LW = 0, LH = 0, HZ = 0, HZl = 0, FL = 0, scale = 1, ox = 0, oy = 0;
+let img, buf32, ytop, occ, corners, arms, n = 0;
+let yaw = 0, bob = 0;
+
+export const cabOpen = () => open;
+export let cabCost = 0;   // kolik ms trvalo poslední vykreslení (ladění výkonu)
+
+const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >> 13)) * 1274126177 | 0; return ((h ^ (h >> 16)) >>> 0) / 4294967296; };
+const pack = (r, g, b) => (255 << 24) | (b << 16) | (g << 8) | r;
+const clamp8 = v => v < 0 ? 0 : v > 255 ? 255 : v | 0;
+
+// Příprava dat: výšky rohů polí a ramena kolejí a silnic (aby se nemusely počítat při každém snímku).
+function prepare() {
+  n = state.map.length;
+  corners = new Float32Array(n * n * 4); arms = new Uint8Array(n * n * 2);
+  const rp = (x, y) => x >= 0 && y >= 0 && x < n && y < n && state.rail[y][x] !== 2 && isRailPassable(x, y);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const c = tileCorners(x, y), i = (y * n + x) * 4; corners[i] = c[0]; corners[i + 1] = c[1]; corners[i + 2] = c[2]; corners[i + 3] = c[3];
+    let rm = 0, dm = 0;
+    if (isRailPassable(x, y)) {
+      if (state.rail[y][x] !== 2) DIRS8.slice(0, 4).forEach(([dx, dy], j) => { if (rp(x + dx, y + dy)) rm |= 1 << j; });
+      const g = state.dg[y] && state.dg[y][x] || 0; DIRS8.slice(4).forEach((_, j) => { if (g & (1 << j)) rm |= 1 << (4 + j); });
+      if (!rm) rm = 5;   // osamělé pole: koleje vodorovně
+    }
+    if (state.road[y][x]) {
+      DIRS8.slice(0, 4).forEach(([dx, dy], j) => { const a = x + dx, b = y + dy; if (a >= 0 && b >= 0 && a < n && b < n && state.road[b][a]) dm |= 1 << j; });
+      if (!dm) dm = 5;
+    }
+    arms[(y * n + x) * 2] = rm; arms[(y * n + x) * 2 + 1] = dm;
+  }
+}
+function hAt(px, py) {
+  if (px < 0 || py < 0 || px >= n || py >= n) return 0;
+  const x = px | 0, y = py | 0, u = px - x, v = py - y, i = (y * n + x) * 4;
+  return corners[i] * (1 - u) * (1 - v) + corners[i + 1] * u * (1 - v) + corners[i + 2] * u * v + corners[i + 3] * (1 - u) * v;
+}
+
+// Barva bodu terénu (u, v = poloha uvnitř pole, d = vzdálenost pro mlhu a ubývání detailu).
+function colorAt(ix, iy, u, v, d, fog) {
+  let r, g, b;
+  if (ix < 0 || iy < 0 || ix >= n || iy >= n) { r = 46; g = 118; b = 180; }
+  else {
+    const t = state.map[iy][ix], hh = hash(ix, iy), i = (iy * n + ix) * 4;
+    const sx = (corners[i + 1] + corners[i + 2] - corners[i] - corners[i + 3]) / 2, sy = (corners[i + 2] + corners[i + 3] - corners[i] - corners[i + 1]) / 2, sh = 1 - 0.07 * (sx + 0.5 * sy);
+    if (t === T.WATER) { r = 48; g = 120; b = 186; }
+    else if (t === T.FOREST) { r = 46 + hh * 14; g = 98 + hh * 18; b = 50; }
+    else { const k2 = hh * 12; r = (84 + k2) * sh; g = (152 + k2 * 1.2) * sh; b = (66 + k2 * 0.5) * sh; }
+    const bl = state.bld[iy][ix];
+    if (bl && t !== T.WATER) { r = 138; g = 126; b = 104; }
+    const rm = arms[(iy * n + ix) * 2], dm = arms[(iy * n + ix) * 2 + 1], px = u - 0.5, py = v - 0.5, fade = d < 14 ? 1 : 0;
+    if (dm) {   // silnice: šedý pás s přerušovanou čarou
+      for (let j = 0; j < 8; j++) if (dm & (1 << j)) {
+        const dx = DIRS8[j][0], dy = DIRS8[j][1], len = Math.hypot(dx, dy), ex = dx / len, ey = dy / len, tt = px * ex + py * ey, q = Math.abs(-px * ey + py * ex);
+        if (tt >= -0.12 && tt <= len * 0.5 + 0.02 && q < 0.24) { r = 132; g = 130; b = 124; if (fade && q < 0.014 && ((tt * 6 + 100) % 1) < 0.5) { r = 230; g = 226; b = 200; } }
+      }
+    }
+    if (rm) {   // koleje: štěrk, pražce a dvě kolejnice podél každého ramena
+      const rw = Math.max(0.024, d * 0.0017);
+      let ballast = false, sleeper = false, rail = false;
+      for (let j = 0; j < 8; j++) if (rm & (1 << j)) {
+        const dx = DIRS8[j][0], dy = DIRS8[j][1], len = Math.hypot(dx, dy), ex = dx / len, ey = dy / len, tt = px * ex + py * ey, q = Math.abs(-px * ey + py * ex);
+        if (tt < -0.1 || tt > len * 0.5 + 0.02) continue;
+        if (q < 0.23) ballast = true;
+        if (fade && q < 0.19 && ((tt * 9 + 100) % 1) < 0.42) sleeper = true;
+        if (Math.abs(q - 0.098) < rw) rail = true;
+      }
+      if (ballast) { r = 122 + hh * 10; g = 116 + hh * 10; b = 106 + hh * 8; }
+      if (sleeper) { r = 76; g = 56; b = 40; }
+      if (rail) { r = 196; g = 200; b = 208; }
+    }
+  }
+  r += (FOG[0] - r) * fog; g += (FOG[1] - g) * fog; b += (FOG[2] - b) * fog;
+  return pack(clamp8(r), clamp8(g), clamp8(b));
+}
+
+// Směr jízdy: k dalšímu bodu cesty, jinak podle natočení vozidla.
+function targetYaw() {
+  const p = k.path && k.path.length ? (k.path.length > 1 ? k.path[1] : k.path[0]) : null;
+  if (p) { const dx = p.x - k.x, dy = p.y - k.y; if (Math.hypot(dx, dy) > 0.01) return Math.atan2(dy, dx); }
+  return [0, Math.PI / 2, Math.PI, -Math.PI / 2][k.face || 0];
+}
+
+function resize() {
+  W = innerWidth; H = innerHeight; const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  [cvSky, cvFrame].forEach(c => { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); });
+  LW = Math.min(Math.round(W), settings.quality === 'low' ? 320 : settings.quality === 'high' ? 760 : 560); LH = Math.round(LW * H / W);
+  cvWorld.width = LW; cvWorld.height = LH;
+  img = new ImageData(LW, LH); buf32 = new Uint32Array(img.data.buffer); ytop = new Int16Array(LW); occ = new Int16Array(DS.length * LW);
+  scale = Math.min(W / 844, H / 390); ox = (W - 844 * scale) / 2; oy = H - 390 * scale;
+  HZ = oy + 170 * scale; HZl = HZ / H * LH; FL = LW * FOV_F;
+  gS = cvSky.getContext('2d'); gS.setTransform(dpr, 0, 0, dpr, 0, 0);
+  gW = cvWorld.getContext('2d'); gF = cvFrame.getContext('2d'); gF.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+export function openCab(train) {
+  if (!root) {
+    root = document.createElement('div'); root.id = 'cab';
+    root.style.cssText = 'position:fixed;inset:0;z-index:45;background:#111;display:none';
+    const mk = () => { const c = document.createElement('canvas'); c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; root.appendChild(c); return c; };
+    cvSky = mk(); cvWorld = mk(); cvFrame = mk();
+    const x = document.createElement('button'); x.textContent = '✕ Zavřít'; x.id = 'cabx';
+    x.style.cssText = 'position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));padding:10px 14px;font-size:16px;border-radius:8px;border:0;background:rgba(0,0,0,.55);color:#fff;z-index:2';
+    x.addEventListener('click', closeCab); root.appendChild(x); document.body.appendChild(root);
+    window.addEventListener('resize', () => { if (open) resize(); });
+    window.addEventListener('keydown', e => { if (open && e.key === 'Escape') closeCab(); });
+  }
+  k = train; open = true; root.style.display = 'block'; prepare(); resize(); yaw = targetYaw(); t0 = performance.now(); last = 0;
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+}
+export function closeCab() { open = false; if (root) root.style.display = 'none'; cancelAnimationFrame(raf); state.redraw = true; }
+
+const fogOf = d => { const t = Math.min(1, d / MAXD); return t * t * 0.7; };
+const mix = (c, d) => { const f = fogOf(d); return 'rgb(' + clamp8(c[0] + (FOG[0] - c[0]) * f) + ',' + clamp8(c[1] + (FOG[1] - c[1]) * f) + ',' + clamp8(c[2] + (FOG[2] - c[2]) * f) + ')'; };
+
+function frame(now) {
+  if (!open) return;
+  raf = requestAnimationFrame(frame);
+  if (!state.trucks.includes(k)) { closeCab(); return; }
+  if (now - last < 33) return;
+  const dt = Math.min(0.1, (now - (last || now - 33)) / 1000); last = now; const t1 = performance.now();
+  let da = targetYaw() - yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); yaw += da * Math.min(1, dt * 3.5);
+  const fx = Math.cos(yaw), fy = Math.sin(yaw), rx = -fy, ry = fx;
+  const cx = k.x + 0.5 + fx * 0.2, cy = k.y + 0.5 + fy * 0.2, spd = k.out ? (k.v || 0) : 0;
+  bob += spd * 14; const eye = hAt(cx, cy) * LEV + EYE + Math.sin(bob) * 0.004 * Math.min(1, spd * 10);
+  drawSky(now / 1000);
+  renderTerrain(cx, cy, fx, fy, rx, ry, eye);
+  gW.putImageData(img, 0, 0);
+  drawObjects(cx, cy, fx, fy, rx, ry, eye);
+  drawFrame(now / 1000, spd);
+  cabCost = performance.now() - t1;
+}
+
+function drawSky(time) {
+  const g = gS, hz = HZ, grad = g.createLinearGradient(0, 0, 0, hz); grad.addColorStop(0, '#6fa8d8'); grad.addColorStop(1, '#cfe6f2');
+  g.fillStyle = grad; g.fillRect(0, 0, W, H);
+  const fpx = FL * W / LW;
+  const hill = (col, base, amp, f, ph) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, hz + 2);
+    for (let x = 0; x <= W; x += 6) { const a = yaw + Math.atan((x - W / 2) / fpx); g.lineTo(x, hz - (base + amp * Math.sin(a * f + ph) + amp * 0.5 * Math.sin(a * f * 2.3 + ph * 2)) * scale); }
+    g.lineTo(W, hz + 2); g.fill(); };
+  hill('#7f9fb0', 34, 16, 5, 1); hill('#5f8a62', 14, 9, 9, 3);
+  g.fillStyle = 'rgba(255,255,255,.85)';
+  [[0.3, 50, 60], [1.4, 34, 46], [2.6, 58, 70], [4.0, 38, 52], [5.3, 46, 60]].forEach(([a, y, r]) => {
+    const x = W / 2 + (((a - yaw) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI) * fpx + time * 3;
+    for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(x + i * r * 0.5 * scale, (y + (i % 2) * 5) * scale, r * 0.6 * scale, r * 0.28 * scale, 0, 0, 7); g.fill(); }
+  });
+}
+
+function renderTerrain(cx, cy, fx, fy, rx, ry, eye) {
+  buf32.fill(0); ytop.fill(LH);
+  const half = LW / 2;
+  for (let i = 0; i < DS.length; i++) {
+    const d = DS[i], bx = cx + fx * d, by = cy + fy * d, ex = rx * d / FL, ey = ry * d / FL, kz = FL / d, fog = fogOf(d);
+    occ.set(ytop, i * LW);
+    for (let c = 0; c < LW; c++) {
+      const yt = ytop[c]; if (yt <= 0) continue;
+      const o = c + 0.5 - half, px = bx + ex * o, py = by + ey * o;
+      const ys = HZl + (eye - hAt(px, py) * LEV) * kz, y0 = ys > 0 ? Math.ceil(ys) : 0;
+      if (y0 >= yt) continue;
+      const ix = Math.floor(px), iy = Math.floor(py), col = colorAt(ix, iy, px - ix, py - iy, d, fog);
+      for (let y = y0; y < yt; y++) buf32[y * LW + c] = col;
+      ytop[c] = y0;
+    }
+  }
+}
+
+// ---- předměty u trati ----
+const IND_LOOK = {   // barva stěny, barva střechy, výška v polích (násobek velikosti), komín
+  [B.LUMBER]: ['#8b5a2b', '#5a3a1c', 0.5, 0], [B.SAWMILL]: ['#b98a52', '#6a4a2c', 0.55, 1], [B.COAL]: ['#4a4a50', '#2b2b2e', 0.5, 0], [B.POWER]: ['#b4b4ac', '#4f535a', 0.6, 2],
+  [B.QUARRY]: ['#a8a69c', '#7a7870', 0.4, 0], [B.BRICK]: ['#b5502f', '#4a4440', 0.55, 1], [B.FARM]: ['#a83a2a', '#5a2a22', 0.55, 0], [B.MILL]: ['#e8dcc0', '#7a4b30', 0.7, 0],
+  [B.WELL]: ['#8a8a82', '#5a4430', 0.4, 0], [B.TOWER]: ['#9aa4ae', '#5a6670', 1.4, 0], [B.IRON]: ['#8a4a32', '#4a2a1c', 0.5, 0], [B.SMELTER]: ['#74706c', '#3a3836', 0.55, 2], [B.FACTORY]: ['#b0a898', '#7a4b30', 0.5, 1],
+};
+const IND_KEYS = [['lumber', B.LUMBER], ['sawmill', B.SAWMILL], ['coal', B.COAL], ['power', B.POWER], ['quarry', B.QUARRY], ['brick', B.BRICK], ['farm', B.FARM], ['mill', B.MILL], ['well', B.WELL], ['tower', B.TOWER], ['iron', B.IRON], ['smelter', B.SMELTER], ['factory', B.FACTORY]];
+function drawObjects(cx, cy, fx, fy, rx, ry, eye) {
+  const list = [], R = Math.ceil(MAXD) + 2, x0 = Math.max(0, Math.floor(cx - R)), x1 = Math.min(n - 1, Math.ceil(cx + R)), y0 = Math.max(0, Math.floor(cy - R)), y1 = Math.min(n - 1, Math.ceil(cy + R));
+  const add = (wx, wy, o) => { const dx = wx - cx, dy = wy - cy, d = dx * fx + dy * fy; if (d < (o.kind === 'tree' ? 1.0 : 1.3) || d > MAXD) return; /* předměty těsně u kabiny se nekreslí (byly by obrovské) */ const s = dx * rx + dy * ry; if (Math.abs(s) > d * 0.95 + o.w) return; o.d = d; o.s = s; o.wx = wx; o.wy = wy; list.push(o); };
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const hs = state.house[y][x];
+    if (hs && state.bld[y][x] === B.HOUSE) add(x + 0.5, y + 0.5, { kind: 'house', type: hs % 8, w: 0.5, h: hash(x, y) });
+    else if (state.map[y][x] === T.FOREST && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x]) {
+      const hh = hash(x, y), dd = (x + 0.5 - cx) * fx + (y + 0.5 - cy) * fy;
+      if (dd < 18) add(x + 0.2 + 0.6 * hash(y, x), y + 0.2 + 0.6 * hh, { kind: 'tree', w: 0.3, h: hh });
+    }
+  }
+  IND_KEYS.forEach(([key, code]) => (state.inds[key] || []).forEach(m => { const sz = SIZE[code]; add(m.x + sz / 2, m.y + sz / 2, { kind: 'ind', code, sz, w: sz / 2 }); }));
+  state.stations.forEach(st => add(st.x + 0.5, st.y + 0.5, { kind: 'stop', st, w: 0.4 }));
+  list.sort((a, b) => b.d - a.d);
+  const g = gW, ppt = d => FL / d;
+  for (const o of list) {
+    const p = ppt(o.d), sx = LW / 2 + o.s / o.d * FL, base = HZl + (eye - hAt(o.wx, o.wy) * LEV) * p;
+    if (sx < -60 || sx > LW + 60) continue;
+    let si = 0; { let lo = 0, hi = DS.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (DS[m] < o.d) lo = m + 1; else hi = m; } si = lo; }
+    const col = Math.max(0, Math.min(LW - 1, Math.round(sx))), oc = occ[si * LW + col];
+    if (base - 2 > oc + 40 && base > oc + 4) continue;   // celý předmět je za bližším kopcem
+    g.save(); g.beginPath(); g.rect(0, 0, LW, Math.max(oc, 0)); g.clip();
+    if (o.kind === 'tree') {
+      const w = 0.5 * p, h = 1.0 * p * (0.8 + 0.4 * o.h), c1 = o.h > 0.5 ? [47, 106, 53] : [57, 122, 64];
+      g.fillStyle = mix([74, 51, 32], o.d); g.fillRect(sx - w * 0.07, base - h * 0.3, w * 0.14, h * 0.3);
+      g.fillStyle = mix(c1, o.d); g.beginPath(); g.moveTo(sx - w * 0.5, base - h * 0.22); g.lineTo(sx, base - h); g.lineTo(sx + w * 0.5, base - h * 0.22); g.fill();
+      g.fillStyle = mix([c1[0] + 10, c1[1] + 14, c1[2] + 8], o.d); g.beginPath(); g.moveTo(sx, base - h); g.lineTo(sx + w * 0.5, base - h * 0.22); g.lineTo(sx + w * 0.1, base - h * 0.22); g.fill();
+    } else if (o.kind === 'house') {
+      const big = o.type >= 4 ? 1.5 : 1, w = 0.8 * p, h = 0.5 * big * p, rh = 0.32 * p, walls = [[232, 220, 192], [224, 206, 170], [214, 200, 176]][Math.floor(o.h * 3)];
+      g.fillStyle = mix(walls, o.d); g.fillRect(sx - w / 2, base - h, w, h);
+      g.fillStyle = mix([181, 80, 47], o.d); g.beginPath(); g.moveTo(sx - w * 0.58, base - h); g.lineTo(sx, base - h - rh); g.lineTo(sx + w * 0.58, base - h); g.fill();
+      g.fillStyle = mix([122, 176, 208], o.d); const wh = h * 0.28, wy = base - h * 0.72;
+      for (let r = 0; r < (big > 1 ? 2 : 1); r++) { g.fillRect(sx - w * 0.3, wy - r * h * 0.45, w * 0.2, wh); g.fillRect(sx + w * 0.1, wy - r * h * 0.45, w * 0.2, wh); }
+    } else if (o.kind === 'ind') {
+      const L = IND_LOOK[o.code] || ['#999', '#555', 0.5, 0], w = o.sz * 0.95 * p, h = L[2] * o.sz * p * (o.code === B.TOWER ? 1 : 1);
+      const ww = o.code === B.TOWER ? 0.5 * p : w, hh = o.code === B.TOWER ? 1.4 * p : h;
+      g.fillStyle = mix(hexRgb(L[0]), o.d); g.fillRect(sx - ww / 2, base - hh, ww, hh);
+      if (o.code !== B.TOWER) { g.fillStyle = mix(hexRgb(L[1]), o.d); g.beginPath(); g.moveTo(sx - ww * 0.55, base - hh); g.lineTo(sx - ww * 0.4, base - hh - 0.3 * o.sz * p); g.lineTo(sx + ww * 0.4, base - hh - 0.3 * o.sz * p); g.lineTo(sx + ww * 0.55, base - hh); g.fill(); }
+      else { g.fillStyle = mix(hexRgb(L[1]), o.d); g.beginPath(); g.ellipse(sx, base - hh, ww * 0.7, ww * 0.35, 0, 0, 7); g.fill(); }
+      for (let c = 0; c < L[3]; c++) { g.fillStyle = mix([110, 92, 84], o.d); g.fillRect(sx + ww * (0.15 + 0.2 * c) - 0.04 * p, base - hh - 0.9 * o.sz * p * 0.6, 0.09 * p, 0.9 * o.sz * p * 0.6); }
+    } else if (o.kind === 'stop') {
+      g.fillStyle = mix([140, 140, 134], o.d); g.fillRect(sx - 0.5 * p, base - 0.08 * p, 1.0 * p, 0.08 * p);
+      g.fillStyle = mix([221, 221, 221], o.d); g.fillRect(sx - 0.015 * p, base - 0.9 * p, 0.03 * p, 0.9 * p);
+      g.fillStyle = mix([242, 193, 78], o.d); g.fillRect(sx - 0.2 * p, base - 1.1 * p, 0.4 * p, 0.28 * p);
+    }
+    g.restore();
+  }
+}
+const hexRgb = s => { const v = parseInt(s.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+
+// ---- kabina: rám okna, kotel, přístroje a hlášení ----
+function drawFrame(time, spd) {
+  const g = gF; g.clearRect(0, 0, W, H); g.save(); g.translate(ox, oy); g.scale(scale, scale);
+  const loco = locoOf(k), steam = loco.kind === 'steam', CX = 422, kmh = Math.round(spd / 0.07 * 40);
+  // kotel / kapota
+  const b = g.createLinearGradient(0, 270, 0, 390); b.addColorStop(0, steam ? '#3b3f46' : '#3b4a5a'); b.addColorStop(1, '#1d2025');
+  g.fillStyle = b; g.beginPath(); g.moveTo(CX - 330, 390); g.quadraticCurveTo(CX - 280, 262, CX - 120, 252); g.lineTo(CX + 120, 252); g.quadraticCurveTo(CX + 280, 262, CX + 330, 390); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.10)'; g.beginPath(); g.moveTo(CX - 270, 300); g.quadraticCurveTo(CX - 120, 262, CX + 40, 258); g.lineTo(CX + 40, 266); g.quadraticCurveTo(CX - 120, 272, CX - 250, 312); g.fill();
+  if (steam) {
+    g.fillStyle = '#26282c'; g.fillRect(CX - 14, 218, 28, 40); g.fillStyle = '#4a4e56'; g.fillRect(CX - 18, 212, 36, 8);
+    for (let i = 0; i < 6; i++) { const ph = (time * 0.5 + i / 6) % 1; g.fillStyle = 'rgba(235,235,235,' + (0.5 * (1 - ph)).toFixed(2) + ')'; g.beginPath(); g.ellipse(CX - 10 - ph * 220, 200 - ph * 90, 14 + ph * 40, 9 + ph * 22, 0, 0, 7); g.fill(); }
+  }
+  g.fillStyle = '#b8924a'; g.fillRect(CX + 90, 232, 6, 22); g.beginPath(); g.arc(CX + 93, 232, 6, 0, 7); g.fill();
+  g.restore();
+  // rám okna (vyplní i okraje širší než 844 × 390)
+  g.fillStyle = '#23201c'; const L = ox + 70 * scale, Rr = W - ox - 70 * scale, T0 = oy + 34 * scale;
+  g.fillRect(0, 0, L, H); g.fillRect(Rr, 0, W - Rr, H); g.fillRect(0, 0, W, T0);
+  g.save(); g.translate(ox, oy); g.scale(scale, scale);
+  g.fillStyle = '#34302a'; g.beginPath(); g.moveTo(70, 34); g.lineTo(120, 34); g.lineTo(70, 120); g.fill(); g.beginPath(); g.moveTo(774, 34); g.lineTo(724, 34); g.lineTo(774, 120); g.fill();
+  g.strokeStyle = '#5a5248'; g.lineWidth = 3; g.strokeRect(70, 34, 704, 356);
+  g.fillStyle = 'rgba(160,200,230,.35)'; g.fillRect(8, 90, 54, 120); g.fillRect(782, 90, 54, 120);
+  // přístrojová deska
+  g.fillStyle = '#1a1b1e'; g.fillRect(-ox / scale, 334, W / scale, 60); g.fillStyle = '#2a2c31'; g.fillRect(-ox / scale, 334, W / scale, 4);
+  const gauge = (x, y, r, val, label) => { g.fillStyle = '#d8d2c0'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.strokeStyle = '#111'; g.lineWidth = 3; g.stroke();
+    for (let i = 0; i <= 10; i++) { const a = Math.PI * 0.8 + i * Math.PI * 1.4 / 10; g.beginPath(); g.moveTo(x + Math.cos(a) * (r - 7), y + Math.sin(a) * (r - 7)); g.lineTo(x + Math.cos(a) * (r - 2), y + Math.sin(a) * (r - 2)); g.lineWidth = 1.5; g.stroke(); }
+    const a = Math.PI * 0.8 + Math.max(0, Math.min(1, val)) * Math.PI * 1.4; g.strokeStyle = '#b3261e'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * (r - 6), y + Math.sin(a) * (r - 6)); g.stroke();
+    g.fillStyle = '#111'; g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); g.font = '10px sans-serif'; g.fillStyle = '#222'; g.textAlign = 'center'; g.fillText(label, x, y + r - 9); };
+  gauge(CX - 150, 362, 24, (k.out ? 0.5 : 0.1) + 0.04 * Math.sin(time * 3), steam ? 'tlak' : 'olej'); gauge(CX - 90, 362, 24, spd / (loco.speed * 1.0), 'km/h'); gauge(CX + 90, 362, 24, 0.7, steam ? 'voda' : 'palivo');
+  g.strokeStyle = '#8a8d94'; g.lineWidth = 6; g.beginPath(); g.moveTo(CX + 190, 370); g.lineTo(CX + 215, 298); g.stroke(); g.fillStyle = '#b3261e'; g.beginPath(); g.arc(CX + 215, 296, 9, 0, 7); g.fill();
+  // hlášení
+  const tgt = stationById(k.task === 'toLoad' ? k.from : k.to);
+  g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(84, 42, 270, 52); g.fillStyle = '#fff'; g.font = '15px sans-serif'; g.textAlign = 'left'; g.fillText(vehName(k), 94, 62);
+  g.font = '13px sans-serif'; g.fillStyle = '#cfd8dc'; g.fillText((k.out ? kmh + ' km/h' : 'stojí v depu') + (tgt ? ' · další: ' + tgt.name : ''), 94, 82);
+  g.restore();
+}
