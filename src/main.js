@@ -12,6 +12,7 @@ import { initMenu, showPause, hideMenu, showBankrupt } from './menu.js';
 import { loadGame } from './saves.js';
 import { syncPrices } from './economy.js';
 import { setMapSize } from './config.js';
+import { initMinimap } from './minimap.js';
 import { raiseCorner, commitLevel, corners } from './terraform.js';
 
 loadSettings(); applySettings();
@@ -19,7 +20,7 @@ const canvas = document.getElementById('c');
 generateWorld();   // mapa, která je vidět za hlavním menu
 centerCamera(window.innerWidth, window.innerHeight);
 initRenderer(canvas);
-initUI();
+initUI(); initMinimap();
 
 // Zkusí celou obrazovku a zamknout šířku (Android to povolí jen po klepnutí hráče).
 function tryFullscreen() {
