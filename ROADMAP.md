@@ -20,7 +20,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - Les má zásobu dřeva (20 ks na pole). Vytěžené pole se změní na trávu a za 90 dní doroste (12 ks). Les vykácený buldozerem už nedoroste.
 
 ### Stavění
-- **Šikmé koleje 45° (hotovo, etapa 1):** tah nástrojem Koleje šikmo, jen na rovině bez silnic a budov; vlak jede pod 45° a vozidla se kreslí otočená. Mosty, tunely a šikmé koleje na svahu se stavět nebudou (rozhodnuto). Zbývá: nádraží, depa a přejezdy na šikmých kolejích, plynulé 45° zatáčky (zatím se rovná a šikmá kolej potkají v ostrém úhlu ve středu pole); čelní pohled na vozidla při jízdě nahoru/dolů je první verze.
+- **Šikmé koleje 45° (hotovo, etapa 1):** tah nástrojem Koleje šikmo, jen na rovině bez silnic a budov; vlak jede pod 45° a vozidla se kreslí otočená. Mosty, tunely a šikmé koleje na svahu se stavět nebudou (rozhodnuto). Zbývá: nádraží, depa a přejezdy na šikmých kolejích, plynulé 45° zatáčky (zatím se rovná a šikmá kolej potkají v ostrém úhlu ve středu pole); čelní pohled na vozidla při jízdě nahoru/dolů je první verze; vagón stojící přesně na zlomu (rovná → šikmá) se na okamžik nakreslí celý pod 45°.
 - **Čtyři druhy zastávek** (podnabídka Cesty → Zastávky): nákladní a osobní, každá **průjezdná** (1 pole na rovné silnici, 60 Kč, auto jí projede a z boku na ni nevjede) nebo **velká** (2×2 na trávě, 100 Kč, uvnitř asfaltová plocha, silnice do ní vjíždějí, nástupiště jen na okrajích bez vjezdu). Nákladní podle polohy sama pozná nakládku (u lesní těžby) nebo vykládku (u pily), smí stát nejdál 3 pole od podniku. Osobní stojí kdekoli a zatím ji nic nevyužívá (pro budoucí město).
 - **Depo** (2×2, 200 Kč).
 - Zastávka i depo se staví přes **náhled**: zelený nebo červený, posun šipkami, Potvrdit nebo Zrušit.
