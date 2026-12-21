@@ -176,7 +176,7 @@ Skripty: Playwright na rovné mapě, vozidlo jede 360 dní mezi dvěma zastávka
 15. ~~Vylepšování továren do 3 úrovní~~ (hotovo): lesní těžba a pila mají 3 úrovně (výroba 2/3/5 ks za den, dosah lesa 5/8/11, dosah zastávky 3/4/5, cena 60 000 a 180 000 Kč), tlačítko Vysadit les, vizuální změny a popisek Ú2/Ú3, uložení VERSION 18. Obecná tabulka `INDUSTRY_LEVELS` se použije i u vrtů a dalších podniků. Zbývá: další těžební místa, provozní náklady (zatím žádné), vylepšení měst.
 
 ### Města a zboží – dlouhodobé nápady (neschváleno, rozepsat před začátkem)
-- **Potřeby měst:** přidat do `NEEDS` jídlo (farmy), vodu (vodárna), elektřinu a zboží z prken; každá splněná potřeba zrychlí růst, případně podmíní větší domy (činžák jen s vodou nebo elektřinou).
+- **Potřeby měst:** přidat do `NEEDS` jídlo (farmy), vodu (vodárna), elektřinu a zboží z prken; každá splněná potřeba zrychlí růst, případně podmíní větší domy. **Hotovo:** činžák jen s cihlami (`BRICK_HOUSE`); další podmínky (voda, elektřina) zatím ne.
 - **Elektřina a elektrárny:** dráty a stožáry (síť, ne zboží ve vozidle) vedou z elektrárny do měst a podniků a zrychlí růst i výrobu. Elektrárny na uhlí, dřevo/prkna, plyn a později jaderné (uran). Bez paliva výpadek. Hodí se s historickými obdobími (elektřina až kolem 1900–1920).
 - **Další podniky jako v OpenTTD:** farmy, ropná pole, železná ruda, uhlí (a uran), vše v jedné datové tabulce zboží a podniků.
 - **Další nápady:** pošta jako zboží měst, kažení potravin při pomalé dopravě (jako jízdné podle rychlosti), spokojenost a pověst města (podmínka pro bourání domů), ekologická zátěž elektráren, dobře zásobované podniky produkují víc, vlaky a nádraží na dlouhé trasy.
