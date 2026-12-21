@@ -137,6 +137,21 @@ html.portrait-ok #rotate{display:none !important}
 .drow.sel{background:rgba(232,198,106,.28);outline:1px solid #e8c66a}
 .drow.away{opacity:.65}
 .dstrip{display:flex;gap:1px;flex:none;max-width:60%;overflow:hidden}
+.wg{display:inline-flex;flex-direction:column;align-items:center;min-width:36px;padding:1px 3px 1px;border-radius:3px;background:#ece6d2;color:#222;border-top:5px solid var(--c,#888);line-height:1.1;cursor:pointer}
+.wg b{font-size:17px;font-weight:normal}
+.wg small{font-size:9px;color:#444}
+.wg.loco{background:#34383f;color:#fff;border-top-color:#6b7077;border-radius:8px 3px 3px 8px;min-width:42px}
+.wg.loco small{color:#ccc}
+.wg.sm{min-width:26px;border-top-width:4px}
+.wg.sm b{font-size:13px}
+.wg.sm small{font-size:8px}
+.wg.sel{outline:2px solid #e8c66a}
+.wg.empty{background:transparent;border:1px dashed rgba(255,255,255,.35);border-top-width:1px;color:rgba(255,255,255,.55);cursor:default}
+.wg.empty small{color:rgba(255,255,255,.5)}
+.nvs{max-height:76px}
+.nvact{position:sticky;bottom:-8px;background:#161e1d;display:flex;flex-direction:column;gap:4px;padding:4px 0 2px}
+#nv .nvact button.wide{flex:none;width:100%}
+.tbstrip{display:flex;flex-wrap:wrap;gap:3px;align-items:flex-end;background:rgba(0,0,0,.25);border-radius:6px;padding:6px;min-height:46px}
 .mv{display:inline-block;min-width:20px;padding:1px 3px;font-size:14px;line-height:1.2;text-align:center;border-radius:3px;border:1px solid rgba(255,255,255,.25)}
 .mv.loco{border-radius:6px 3px 3px 6px;min-width:26px}
 .dname{display:flex;flex-direction:column;flex:1;min-width:0}
