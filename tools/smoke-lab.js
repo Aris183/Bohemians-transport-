@@ -15,8 +15,8 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   ok(r.locos.length && r.locos.every(i => r.models.includes(i)), 'v depu je lokomotiva bez 3D modelu');
   await p.mouse.click(...r.tap); await p.waitForTimeout(200); ok(await click('Nové vozidlo'), 'depo se neotevřelo'); await p.waitForTimeout(150);
   ok(await click('Hotový vlak'), 'nejde koupit vlak'); await p.waitForTimeout(150); ok(await click('Vyslat'), 'nejde vyslat vlak'); 
-  await p.waitForFunction(() => { const k = S.trucks.find(q => q.type === 'train'); return k && Math.hypot(k.x - 30, k.y - 41) > 1.5; }, null, { timeout: 20000 }).catch(() => {});
-  const k = await p.evaluate(() => { const k = S.trucks.find(q => q.type === 'train'); return k && { x: k.x, y: k.y, out: k.out }; }); ok(k && k.out && Math.hypot(k.x - 30, k.y - 41) > 1.5, 'vlak nejede');
+  await p.waitForFunction(() => { const k = S.trucks.filter(q => q.type === 'train').pop(); return k && Math.hypot(k.x - 30, k.y - 41) > 1.5; }, null, { timeout: 20000 }).catch(() => {});
+  const k = await p.evaluate(() => { const k = S.trucks.filter(q => q.type === 'train').pop(); return k && { x: k.x, y: k.y, out: k.out }; }); ok(k && k.out && Math.hypot(k.x - 30, k.y - 41) > 1.5, 'vlak nejede');
   const look = (x, y, z) => p.evaluate(async ([x, y, z]) => { const { cam } = await import('/src/camera.js'); cam.z = z; cam.x = innerWidth / 2 - (x - y) * 16 * z; cam.y = innerHeight / 2 - (x + y + 1) * 8 * z; S.redraw = true; }, [x, y, z]);
   await p.evaluate(() => { const c = [...document.querySelectorAll('button')].filter(q => q.offsetParent && (q.textContent === '✕' || q.textContent === 'Zavřít')); c.forEach(q => q.click()); });
   if (k) { await look(k.x, k.y, 6); await p.waitForTimeout(400); await shot('vlak'); }
