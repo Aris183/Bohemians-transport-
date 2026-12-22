@@ -1308,6 +1308,7 @@ function truck(k) {
 // (nebo hned vedle) něco změní, což se pozná podle "otisku" polí, nebo když se hodně změní přiblížení. Simulace o tom nic neví.
 const RW = 256, RH = 128, M = 2;  // velikost obdélníku; M = malý přesah, aby mezi obdélníky nebyly vidět švy
 const S_MAX = 4 * Math.SQRT2;    // při větším zvětšení se kreslí přímo postaru (je vidět málo polí)
+const GROUND_S = 4;              // měřítko samotné trávy při velkém přiblížení (kreslit ji každý snímek by bylo pomalé)
 const MAX_PIXELS = 8e6;          // kolik bodů smí mezipaměť zabrat (asi 32 MB); nejdéle nepoužité obdélníky se zahodí
 const REBUILD_MS = 8;            // kolik ms za snímek smí trvat překreslování obdélníků po změně přiblížení
 const chunks = new Map();
@@ -1356,7 +1357,7 @@ function renderChunk(c, S, lod, q, only) {
   usedPixels -= c.cv.width * c.cv.height; c.cv.width = W; c.cv.height = H; usedPixels += W * H;   // nastavení velikosti plátno i vymaže
   const g = c.cv.getContext('2d'), tr = { a: S, e: -(c.ix * RW - M) * S, f: -(c.iy * RH - M) * S }; g.setTransform(S, 0, 0, S, tr.e, tr.f);
   const main = ctx; ctx = g;   // kreslicí funkce kreslí do ctx, proto ho na chvíli vyměníme
-  Object.assign(c, { water: null, shore: null }, paintGround(g, S, { x: c.ix * RW, y: c.iy * RH, w: RW, h: RH }, fn => rectTiles(c.ix, c.iy, 0, fn), lod));
+  c.waves = paintGround(g, S, { x: c.ix * RW, y: c.iy * RH, w: RW, h: RH }, fn => rectTiles(c.ix, c.iy, 0, fn), lod);
   if (only) { ctx = main; c.S = S; c.lod = lod; return; }
   rectTiles(c.ix, c.iy, 0, (x, y) => { if (hasRoadLayer(x, y)) roadLayer(x, y); });
   rectTiles(c.ix, c.iy, 0, (x, y) => { if (state.rail[y][x]) railLayer(x, y); });   // koleje nad silnicemi (přejezd); silnice až nad celým terénem (mosty se kreslí každý snímek)
@@ -1384,10 +1385,9 @@ function drawGround(S, lod, q, only) {
     if (!c.cv || !c.cv.width || c.sig !== sig || ((c.S !== S || c.lod !== lod) && performance.now() - t0 < REBUILD_MS)) { renderChunk(c, S, lod, q, only); c.sig = sig; }
     else if (c.S !== S || c.lod !== lod) pending = true;
     c.used = frameNo; seen.push(c);
+    ctx.drawImage(c.cv, ix * RW - M, iy * RH - M, c.cv.width / c.S, c.cv.height / c.S);
   }
-  paintWater(ctx, seen, now, S, lod);   // voda je pod podkladem: v obdélnících je místo ní průhledno
-  const m = 0.5 / (z * dpr);   // obdélníky se překrývají jen o jeden bod obrazovky (kvůli švům); větší překryv by zdvojil stíny stromů na vodě
-  for (const c of seen) ctx.drawImage(c.cv, (M - m) * c.S, (M - m) * c.S, (RW + 2 * m) * c.S, (RH + 2 * m) * c.S, c.ix * RW - m, c.iy * RH - m, RW + 2 * m, RH + 2 * m);
+  if (!lod) paintWater(ctx, seen.map(c => c.waves), now, S);   // zdálky vlnky nejsou vidět
   if (usedPixels > MAX_PIXELS) {   // málo paměti: zahodit nejdéle nepoužité obdélníky
     const old = [...chunks.values()].filter(c => c.cv && c.cv.width && c.used !== frameNo).sort((a, b) => a.used - b.used);
     for (const c of old) { if (usedPixels <= MAX_PIXELS) break; usedPixels -= c.cv.width * c.cv.height; c.cv.width = 0; }
@@ -1514,7 +1514,7 @@ export function draw() {
     for (let i = 0; i < vis.length; i += 2) { const x = vis[i], y = vis[i + 1]; if (state.bridge[y][x]) bridgeLayer(x, y); }
   }
   else {
-    drawGround(S_MAX, lod, q, true);
+    drawGround(GROUND_S, lod, q, true);
     for (let i = 0; i < vis.length; i += 2) {
       const x = vis[i], y = vis[i + 1];
       if (hasRoadLayer(x, y)) roadLayer(x, y);

@@ -6,7 +6,7 @@ import { N, TW, TH, T, B, HSTEP, isRoadBld } from './config.js';
 import { state } from './state.js';
 import { hash, makeRng } from './generation.js';
 import { tileCorners, foundLevel } from './world.js';
-import { drawTree, bushFor } from './treeart.js';
+import { drawTree, bushFor, TREE_H } from './treeart.js';
 
 const HW = TW / 2, HH = TH / 2, TAU = 6.2832;
 const inM = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
@@ -44,7 +44,6 @@ function tile(w, h, R, paint) {
 function grassTile(R) {
   return tile(256, 128, R, (g, put) => {
     const r = makeRng(11), far = R < 1.3;
-    for (let i = 0; i < 230; i++) { const x = r() * 256, y = r() * 128, a = 3 + r() * 7; g.fillStyle = r() < 0.5 ? 'rgba(48,92,30,.05)' : 'rgba(190,205,110,.045)'; put(x, y, 11, (X, Y) => { g.beginPath(); g.ellipse(X, Y, a, a * 0.45, 0, 0, TAU); g.fill(); }); }
     [['rgba(42,86,26,.34)', 1500], ['rgba(58,110,36,.38)', 1100], ['rgba(170,200,98,.36)', 1200], ['rgba(205,214,130,.32)', 520]].forEach(([col, n], k) => {
       g.strokeStyle = col; g.lineWidth = far ? 0.75 : 0.36; g.beginPath();
       for (let i = 0; i < (far ? n * 0.4 : n); i++) {
@@ -91,7 +90,6 @@ const blades = (g, r, x, y, n, w, h, cols) => { for (let i = 0; i < n; i++) { co
 const dot = (g, x, y, r, c, k = 0.8) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, r, r * k, 0, 0, TAU); g.fill(); };
 const GREEN = ['#3f7a2b', '#5c9a3a', '#7fb350', '#98bf62'], DRY = ['#86994a', '#9cab58', '#b0b66c', '#76903f'], FERN = ['#2f6426', '#447f30', '#5c9640'];
 const petals = (cols, n) => (g, r) => {
-  dot(g, 0, 0, 5, 'rgba(40,84,26,.13)', 0.45);
   for (let i = 0; i < n; i++) { const a = r() * TAU, d = Math.pow(r(), 1.2) * 6 + 0.3, x = Math.cos(a) * d, y = Math.sin(a) * d * 0.55; blades(g, r, x, y + 0.4, 2, 0.5, 1.1, GREEN); dot(g, x + 0.1, y - 0.55, 0.38, 'rgba(30,50,16,.35)'); dot(g, x, y - 0.78, 0.28 + r() * 0.12, cols[r() * cols.length | 0]); }
 };
 const stone = (g, x, y, s) => { dot(g, x + 0.5 * s, y + 0.15, 1.5 * s, 'rgba(24,40,16,.3)', 0.45); g.fillStyle = '#77746b'; g.beginPath(); g.moveTo(x - 1.4 * s, y); g.lineTo(x - 0.9 * s, y - 1.1 * s); g.lineTo(x + 0.3 * s, y - 1.4 * s); g.lineTo(x + 1.3 * s, y - 0.6 * s); g.lineTo(x + 1.3 * s, y + 0.1 * s); g.lineTo(x, y + 0.4 * s); g.fill();
@@ -114,7 +112,8 @@ function sprite(g, i, x, y, S) {
     atlas = canvasOf(Math.ceil(CW * S) * SPRITES.length, Math.ceil(CH * S)); atlasS = S; const a = atlas.getContext('2d'); a.lineCap = 'round';
     SPRITES.forEach((f, k) => { a.setTransform(S, 0, 0, S, k * Math.ceil(CW * S) + OX * S, OY * S); f(a, makeRng(k * 97 + 5)); });
   }
-  const w = Math.ceil(CW * S); g.drawImage(atlas, i * w, 0, w, atlas.height, x - OX, y - OY, w / S, atlas.height / S);
+  const w = Math.ceil(CW * S), [l, t, r, b] = i < TALL ? [2.8, 4.2, 3.4, 1.4] : i >= STONE && i <= STONES ? [3.4, 2.6, 3.4, 1.4] : [7.6, 5.2, 7.6, 2.8], u = Math.floor((OX - l) * S), v = Math.floor((OY - t) * S), cw = Math.ceil((l + r) * S), ch = Math.ceil((t + b) * S);   // kopíruje se jen využitá část políčka
+  g.drawImage(atlas, i * w + u, v, cw, ch, x - OX + u / S, y - OY + v / S, cw / S, ch / S);
 }
 function details(g, S, x, y, X, Y, z) {
   const put = (i, k) => { const u = 0.12 + 0.76 * hash(x * 3 + k * 7, y * 5 + k), v = 0.12 + 0.76 * hash(x * 11 + k, y * 13 + k * 5); sprite(g, i, X + (u - v) * HW, Y + (u + v) * HH - z(u, v), S); };
@@ -155,52 +154,55 @@ function landPath(L, Sh, x, y, X, Y, c) {
   L.closePath(); return true;
 }
 // Měkké plochy: barva půdy a stínování svahu se kreslí do malinkého plátna (1 bod = LOW px mapy) a zvětší se, tím se mezi poli plynule rozmažou.
-const LOW = 8, PAD = 2; let low = null;
-function soilOf(x, y) {
-  const b = state.bld[y][x];
-  if (b === B.HOUSE) return 'rgba(120,122,80,.5)';
-  if (b && b !== B.STOP && b !== B.RSTOP) return isRoadBld(b) ? 'rgba(150,145,128,.9)' : b === B.AIRPORT ? null : 'rgba(136,120,90,.93)';
-  if (state.map[y][x] === T.FOREST) return hash(x, y) < 0.5 ? 'rgba(38,70,28,.62)' : 'rgba(48,76,30,.55)';
-  return null;
-}
+const LOW = 8, PAD = 2; let low = null, mud = null;
+const soilOf = (x, y) => state.bld[y][x] === B.HOUSE ? 'rgba(120,122,80,.5)' : !state.bld[y][x] && state.map[y][x] === T.FOREST ? (hash(x, y) < 0.5 ? 'rgba(38,70,28,.62)' : 'rgba(48,76,30,.55)') : null;   // hrabanka v lese, udupaná tráva u domů
+const mudOf = b => !b || b === B.HOUSE || b === B.STOP || b === B.RSTOP || b === B.AIRPORT ? null : isRoadBld(b) ? 'rgba(150,145,128,.92)' : 'rgba(136,120,90,.95)';   // holá zem pod podniky a zastávkami (zakryje i stébla)
 
 // Nakreslí podklad obdélníku { x, y, w, h } (px mapy, x a y násobky LOW). each(fn) projde pole, která do něj zasahují.
-// Voda zůstane průhledná. Vrací břehovou čáru a plochu vody pro paintWater().
+// Voda je v obdélníku celá (i s mělčinou a pěnou), jen stojí; vrací plochu, na které ji paintWater() každý snímek rozvlní (null = žádná).
 export function paintGround(g, S, rect, each, lod) {
-  const L = new Path2D(), F = new Path2D(), Sh = new Path2D(), D = new Path2D(), W = new Path2D(), open = [], found = [], edges = []; let rim = false, soft = false, wet = false, anyF = false, dirt = false;
-  if (!low) low = canvasOf(1, 1);
-  const lw = rect.w / LOW + 2 * PAD, lh = rect.h / LOW + 2 * PAD; low.width = lw; low.height = lh; const l = low.getContext('2d'); l.setTransform(1 / LOW, 0, 0, 1 / LOW, PAD - rect.x / LOW, PAD - rect.y / LOW);
+  const L = new Path2D(), F = new Path2D(), Sh = new Path2D(), D = new Path2D(), W = new Path2D(), M = new Path2D(), open = [], found = [], edges = []; let rim = false, live = false, wet = false, anyF = false;
+  if (!low) { low = canvasOf(1, 1); mud = canvasOf(1, 1); }
+  const lw = rect.w / LOW + 2 * PAD, lh = rect.h / LOW + 2 * PAD, prep = cv => { cv.width = lw; cv.height = lh; const l = cv.getContext('2d'); l.setTransform(1 / LOW, 0, 0, 1 / LOW, PAD - rect.x / LOW, PAD - rect.y / LOW); return l; }, l = prep(low), bare = [];
+  if (!tintP) { tintP = g.createPattern(tint(), 'repeat'); tintP.setTransform(new DOMMatrix().scale(TINT_PX)); }
+  l.fillStyle = tintP; l.fillRect(rect.x - PAD * LOW, rect.y - PAD * LOW, rect.w + 2 * PAD * LOW, rect.h + 2 * PAD * LOW);
   each((x, y) => {
-    const X = (x - y) * HW, Y = (x + y) * HH;
+    const X = (x - y) * HW, Y = (x + y) * HH; if (X < rect.x - 34 || X > rect.x + rect.w + 34 || Y < rect.y - 34) return;   // dál už do obdélníku nic nezasáhne
     if (state.map[y][x] === T.WATER) {   // o kousek větší než pole: pod zaoblené břehy
-      const e = 0.36, a = Math.max(0, x - e), b = Math.min(N, x + 1 + e), c = Math.max(0, y - e), d = Math.min(N, y + 1 + e); W.moveTo((a - c) * HW, (a + c) * HH); W.lineTo((b - c) * HW, (b + c) * HH); W.lineTo((b - d) * HW, (b + d) * HH); W.lineTo((a - d) * HW, (a + d) * HH); W.closePath(); wet = true; rim = rim || !x || !y || x === N - 1 || y === N - 1; return;
+      const e = 0.36, a = Math.max(0, x - e), b = Math.min(N, x + 1 + e), c = Math.max(0, y - e), d = Math.min(N, y + 1 + e); W.moveTo((a - c) * HW, (a + c) * HH); W.lineTo((b - c) * HW, (b + c) * HH); W.lineTo((b - d) * HW, (b + d) * HH); W.lineTo((a - d) * HW, (a + d) * HH); W.closePath(); wet = true; rim = rim || !x || !y || x === N - 1 || y === N - 1;
+      if (X >= rect.x && X < rect.x + rect.w && Y + HH >= rect.y && Y + HH < rect.y + rect.h && waves(M, x, y)) live = true; return;
     }
     const c = tileCorners(x, y), fnd = foundLevel(x, y) >= 0, q = [[X, Y - c[0] * HSTEP], [X + HW, Y + HH - c[1] * HSTEP], [X, Y + TH - c[2] * HSTEP], [X - HW, Y + HH - c[3] * HSTEP]];
     const fill = p => { p.moveTo(q[0][0], q[0][1]); for (let i = 1; i < 4; i++) p.lineTo(q[i][0], q[i][1]); p.closePath(); };
     if (fnd) { found.push([x, y, c, q]); fill(F); anyF = true; } else landPath(L, Sh, x, y, X, Y, c);
     const soil = soilOf(x, y), gx = (c[1] + c[2] - c[0] - c[3]) / 2, gy = (c[2] + c[3] - c[0] - c[1]) / 2, k = 0.2 * gx - 0.13 * gy;   // plocha natočená doleva nahoru (ke světlu) je světlejší, opačná tmavší
-    if (soil || k) { soft = true; l.beginPath(); for (let i = 0; i < 4; i++) l.lineTo(q[i][0], q[i][1]); l.closePath(); if (soil) { l.fillStyle = soil; l.fill(); } if (k) { l.fillStyle = k > 0 ? 'rgba(255,246,170,' + Math.min(0.34, k * 1.15).toFixed(3) + ')' : 'rgba(12,38,16,' + Math.min(0.42, -k * 1.5).toFixed(3) + ')'; l.fill(); } }
-    if (state.bld[y][x] && soil && state.bld[y][x] !== B.HOUSE) { fill(D); dirt = true; }
+    if (soil || k) { l.beginPath(); for (let i = 0; i < 4; i++) l.lineTo(q[i][0], q[i][1]); l.closePath(); if (soil) { l.fillStyle = soil; l.fill(); } if (k) { l.fillStyle = k > 0 ? 'rgba(255,246,170,' + Math.min(0.34, k * 1.15).toFixed(3) + ')' : 'rgba(12,38,16,' + Math.min(0.42, -k * 1.5).toFixed(3) + ')'; l.fill(); } }
+    const m = mudOf(state.bld[y][x]); if (m) { fill(D); bare.push([m, q]); }
     if (!lod && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x] && !state.tunnel[y][x]) open.push([x, y, X, Y, c]);
     if ((x === N - 1 && (c[1] || c[2])) || (y === N - 1 && (c[3] || c[2]))) edges.push([x, y, X, Y, q]);
   });
   const all = p => { g.fillStyle = p; g.fillRect(rect.x - 4, rect.y - 4, rect.w + 8, rect.h + 8); };
-  if (!tintP) { tintP = g.createPattern(tint(), 'repeat'); tintP.setTransform(new DOMMatrix().scale(TINT_PX)); }
-  const base = p => { g.fillStyle = tintP; g.fill(p); };
-  base(L);
+  const spread = (cv, a = 0, b = 0, c = lw, d = lh) => g.drawImage(cv, a, b, c - a, d - b, rect.x + (a - PAD) * LOW, rect.y + (b - PAD) * LOW, (c - a) * LOW, (d - b) * LOW), quad = (a, b, c, d, col) => { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.lineTo(d[0], d[1]); g.closePath(); g.fillStyle = col; g.fill(); };
+  g.fillStyle = '#6a9a48'; g.fill(L); if (anyF) g.fill(F);
   g.globalCompositeOperation = 'source-atop';   // dál se kreslí jen na pevninu, voda zůstane průhledná
-  all(texture('grass', S));
-  if (soft) { g.imageSmoothingQuality = 'high'; g.drawImage(low, rect.x - PAD * LOW, rect.y - PAD * LOW, lw * LOW, lh * LOW); }
-  if (dirt) { g.fillStyle = texture('soil', S); g.fill(D); }
+  spread(low); all(texture('grass', S));
+  if (bare.length) {
+    const d = prep(mud), bx = [lw, lh, 0, 0]; bare.forEach(([m, q]) => { q.forEach(([X, Y]) => { const a = (X - rect.x) / LOW + PAD, b = (Y - rect.y) / LOW + PAD; bx[0] = Math.min(bx[0], a - 2); bx[1] = Math.min(bx[1], b - 2); bx[2] = Math.max(bx[2], a + 2); bx[3] = Math.max(bx[3], b + 2); }); d.beginPath(); q.forEach(p => d.lineTo(p[0], p[1])); d.fillStyle = m; d.fill(); });
+    const [a, b, c, e] = [Math.max(0, Math.floor(bx[0])), Math.max(0, Math.floor(bx[1])), Math.min(lw, Math.ceil(bx[2])), Math.min(lh, Math.ceil(bx[3]))]; if (c > a && e > b) spread(mud, a, b, c, e);   // jen kus plátna, kde nějaká holá zem je
+    g.fillStyle = texture('soil', S); g.fill(D);
+  }
   g.lineJoin = g.lineCap = 'round';   // břeh: suchý písek, světlý pruh a mokrý okraj
-  if (wet) [['rgba(196,178,120,.28)', 9], ['rgba(208,190,136,.6)', 5.4], ['rgba(222,206,156,.85)', 3], ['rgba(150,128,84,.8)', 1.1]].forEach(([c, w]) => { g.strokeStyle = c; g.lineWidth = w; g.stroke(Sh); });
+  const line = (c, w) => { g.strokeStyle = c; g.lineWidth = w; g.stroke(Sh); };
+  if (wet) {
+    if (!lod) { line('rgba(196,178,120,.28)', 9); line('rgba(208,190,136,.6)', 5.4); } line('rgba(222,206,156,.85)', 3); if (!lod) line('rgba(150,128,84,.8)', 1.1);
+    g.globalCompositeOperation = 'destination-over'; if (rim) { g.save(); g.clip(W); }   // voda se podloží pod břeh (co se kreslí dřív, je nahoře); na okraji mapy nesmí mělčina přetéct ven
+    if (!lod) { line('rgba(236,248,248,.5)', 2.8); g.fillStyle = texture('wave', S); g.fill(W); line('rgba(118,186,184,.36)', 9); line('rgba(82,160,176,.3)', 17); } g.fillStyle = '#34759f'; g.fill(W); if (rim) g.restore();
+  }
   g.globalCompositeOperation = 'source-over'; g.lineJoin = 'miter'; g.lineCap = 'butt';
   open.forEach(([x, y, X, Y, c]) => details(g, S, x, y, X, Y, (u, v) => (c[0] * (1 - u) * (1 - v) + c[1] * u * (1 - v) + c[2] * u * v + c[3] * (1 - u) * v) * HSTEP));
-  const quad = (a, b, c, d, col) => { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.lineTo(d[0], d[1]); g.closePath(); g.fillStyle = col; g.fill(); };
-  if (anyF) {   // základy staveb na svahu: rovná plošina a opěrné zdi dolů k terénu souseda na východní a jižní hraně
-    base(F); g.fillStyle = texture('grass', S); g.fill(F);
+  if (anyF) {   // základy staveb na svahu: opěrné zdi od rovné plošiny dolů k terénu souseda na východní a jižní hraně
     found.forEach(([x, y, c, q]) => {
-      const e = inM(x + 1, y) ? tileCorners(x + 1, y) : [0, 0, 0, 0], s = inM(x, y + 1) ? tileCorners(x, y + 1) : [0, 0, 0, 0], soil = soilOf(x, y); if (soil) quad(q[0], q[1], q[2], q[3], soil);
+      const e = inM(x + 1, y) ? tileCorners(x + 1, y) : [0, 0, 0, 0], s = inM(x, y + 1) ? tileCorners(x, y + 1) : [0, 0, 0, 0];
       const wall = (a, b, da, db, col, joint) => { if (da <= 0 && db <= 0) return; const A = q[a], C = q[b], ha = Math.max(0, da) * HSTEP, hb = Math.max(0, db) * HSTEP; quad(A, C, [C[0], C[1] + hb], [A[0], A[1] + ha], col);
         if (lod) return; g.strokeStyle = joint; g.lineWidth = 0.35; g.beginPath(); for (let z = 2.6; z < Math.max(ha, hb); z += 2.6) { const t0 = ha >= z ? 0 : (z - ha) / (hb - ha), t1 = hb >= z ? 1 : (ha - z) / (ha - hb); g.moveTo(A[0] + (C[0] - A[0]) * t0, A[1] + (C[1] - A[1]) * t0 + z); g.lineTo(A[0] + (C[0] - A[0]) * t1, A[1] + (C[1] - A[1]) * t1 + z); } g.stroke(); };
       wall(1, 2, c[1] - e[0], c[2] - e[3], '#7f7a6c', '#6a6558'); wall(3, 2, c[3] - s[0], c[2] - s[1], '#a09a88', '#8a8474');
@@ -209,19 +211,22 @@ export function paintGround(g, S, rect, each, lod) {
   edges.forEach(([x, y, X, Y, q]) => {   // okraj mapy: boční stěna hlíny dolů k hladině 0
     if (x === N - 1) quad(q[1], q[2], [X, Y + TH + 3], [X + HW, Y + HH + 3], '#6b5a3f'); if (y === N - 1) quad(q[3], q[2], [X, Y + TH + 3], [X - HW, Y + HH + 3], '#866f4e');
   });
-  return { water: wet ? W : null, shore: wet ? Sh : null, rim };
+  return live ? M : null;
 }
 
-// Voda pod podkladem (každý snímek): list = [{ water, shore }] viditelných obdélníků, now = čas v sekundách (0 = stojí). S = měřítko textury.
-export function paintWater(g, list, now, S, lod) {
-  const W = new Path2D(), Sh = new Path2D(); let any = false; list.forEach(c => { if (c.water) { any = true; W.addPath(c.water); Sh.addPath(c.shore); } }); if (!any) return;
-  g.fillStyle = '#34759f'; g.fill(W);
-  g.lineJoin = g.lineCap = 'round';
-  const rim = list.some(c => c.rim); if (rim) { g.save(); g.clip(W); }   // na okraji mapy nesmí mělčina přetéct ven
-  if (!lod) { g.strokeStyle = 'rgba(82,160,176,.3)'; g.lineWidth = 17; g.stroke(Sh); g.strokeStyle = 'rgba(118,186,184,.36)'; g.lineWidth = 9; g.stroke(Sh); }   // mělčina
-  const p = texture('wave', S), m = (x, y) => p.setTransform(new DOMMatrix().translate(x, y).scale(1 / S));
-  g.fillStyle = p; m(now * 2.2 % 192, Math.sin(now * 0.7) * 0.8); g.fill(W);
-  if (!lod) { m(80 - now * 1.5 % 192, 40 + Math.sin(now * 0.9 + 2) * 0.8); g.fill(W); }
-  g.strokeStyle = 'rgba(240,250,250,' + (0.42 + 0.16 * Math.sin(now * 1.3)).toFixed(2) + ')'; g.lineWidth = 2.6 + 0.8 * Math.sin(now * 1.3); g.stroke(Sh); if (rim) g.restore();   // pěna u břehu
-  g.lineJoin = 'miter'; g.lineCap = 'butt';
+// Přidá do cesty M vodní pole, které se může vlnit: ne pod mostem a ne tam, kam sahají stromy a domy z mezipaměti. U břehu je plocha menší, aby vlnky nejezdily po písku.
+function waves(M, x, y) {
+  if (state.bridge[y][x]) return false;
+  for (let j = -1; j <= 3; j++) for (let i = -1; i <= 3; i++) {
+    const a = x + i, b = y + j, d = i + j; if (d < 0 || !inM(a, b)) continue;
+    if ((state.map[b][a] === T.FOREST || state.bld[b][a] === B.HOUSE) && (d < 2 || Math.max(...tileCorners(a, b)) * HSTEP + (state.bld[b][a] ? 40 : TREE_H + 3) > d * HH)) return false;
+  }
+  const land = (i, j) => inM(x + i, y + j) && !isW(x + i, y + j), q = 0.17, u0 = land(-1, 0) ? q : 0, u1 = land(1, 0) ? 1 - q : 1, v0 = land(0, -1) ? q : 0, v1 = land(0, 1) ? 1 - q : 1;
+  [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].forEach(([u, v], i) => { const X = (x + u - y - v) * HW, Y = (x + u + y + v) * HH; if (i) M.lineTo(X, Y); else M.moveTo(X, Y); }); M.closePath(); return true;
+}
+// Pohyblivé vlnky nad stojící vodou (každý snímek): list = plochy z paintGround() viditelných obdélníků, now = čas v sekundách (0 = animace vypnutá), S = měřítko textury.
+export function paintWater(g, list, now, S) {
+  if (!now) return; const p = texture('wave', S), k = 1 / S;
+  p.setTransform(new DOMMatrix().translate(now * 2.4 % 192 + 70, 40 + Math.sin(now * 0.8)).scale(k)); g.fillStyle = p; list.forEach(w => { if (w) g.fill(w); });
+  p.setTransform(new DOMMatrix().scale(k));
 }
