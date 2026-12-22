@@ -2,6 +2,19 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.95', d: '22. 12. 2026', name: 'Trolej potřebuje proud z elektrárny', items: [
+    'Nová měnírna (Železnice, 3000 Kč, vedle koleje s trolejí) a vedení na stožárech (50 Kč za pole). Vedení postavíš tahem od elektrárny k měnírně.',
+    'Bez připojení elektrické vlaky čekají a napíšou, co chybí. Když elektrárně dojde uhlí nebo jezdí moc vlaků najednou, jedou na půl rychlosti, ale nezastaví.',
+    'Při nástroji Trolej, Měnírna nebo Vedení je síť zelená (v pořádku), žlutá (málo proudu) nebo červená (bez proudu). Panel elektrárny a měnírny ukazuje výkon a odběr.',
+    'Uložené hry, které už mají trolej, jezdí dál jako dřív. Napájení v nich zapneš v panelu měnírny.' ] },
+  { v: '0.94', d: '22. 12. 2026', name: 'Kabina letadla a vozidla ve správné velikosti', items: [
+    'Pohled z kabiny jde otevřít i u letadla: skutečná výška, náklon v zatáčce, rychloměr, výškoměr, umělý horizont a kompas. Palubní deska se liší podle doby.',
+    'Auta, autobusy, vlaky, domy a podniky jsou v kabině prostorové a mají správnou velikost. Protijedoucí auto jede ve svém pruhu a vlak sedí na kolejích i v oblouku.',
+    'V kabině jsou hezčí stromy (smrky, borovice, listnáče a břízy), keře a kameny.' ] },
+  { v: '0.93', d: '22. 12. 2026', name: 'Detailnější stromy na mapě a oprava Testu 3D', items: [
+    'Les tvoří smrky, borovice, duby, buky a břízy s keři a mladými stromky, každý se stínem. Někde převládají jehličnany, jinde listnáče. Po kácení zůstávají pařezy.',
+    'Vysázené stromky jsou hned vidět a postupně rostou. Stromy u trati a silnice jsou nižší, aby méně zakrývaly vozidla.',
+    'Oprava: tlačítko laboratoře (Testu 3D) otevřené uvnitř laboratoře vedlo na neexistující stránku (chyba 404). Teď je tam „← Zpět do běžné hry“.' ] },
   { v: '0.92', d: '22. 12. 2026', name: 'Dobové noviny', items: [
     'Na Nový rok vyjdou noviny „Bohemský Návěstník“ se skutečnými událostmi daného roku (1918–2025) a s obrázkem. Vzhled se mění podle doby: rytina, tečkový rastr, barevný tisk, web.',
     'V novinách jsou i nové stroje v prodeji: lokomotivy, auta, autobusy a letadla. Nahradily dřívější okno s novou lokomotivou.',

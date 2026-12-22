@@ -1,7 +1,8 @@
 // Kreslení na canvas. Jen čte stav hry, nic nepočítá. Vše je kreslené kódem (žádné obrázky).
 // Kvůli rychlosti na telefonu se nepohyblivé věci kreslí jednou do mezipaměti (viz část "mezipaměť").
-import { N, TW, TH, T, B, SIZE, HSTEP, NEAR, isRoadBld, WAGONS, WAGON_M, LOCO_M, wagonLen, vehGap, locoLen, CARGO } from './config.js';
+import { N, TW, TH, T, B, SIZE, HSTEP, NEAR, isRoadBld, WAGONS, WAGON_M, LOCO_M, wagonLen, vehGap, locoLen, CARGO, REGROW_DAYS } from './config.js';
 import { drawCar } from './trainart.js';
+import { TREE_H, clearTrees, setTreeScale, drawTree, treeShadow, forestTrees, plantedTrees, farTrees, bushFor } from './treeart.js';
 import { waitingTotal } from './passengers.js';
 import { state } from './state.js';
 import { cam } from './camera.js';
@@ -112,27 +113,13 @@ function edge(sx, sy, k) {
   return [[Tt, L], [Tt, R], [R, Bm], [L, Bm]][k];
 }
 
-function tree(cx, by, kind, noShadow) {
-  if (!noShadow) ellipse(cx, by, 5, 1.8, 'rgba(0,0,0,.22)');  // stín
-  ctx.fillStyle = '#5a3b22'; ctx.fillRect(cx - 1, by - 4, 2, 4);
-  if (kind === 0) {   // smrk
-    poly([[cx, by - 17], [cx + 5.5, by - 7], [cx - 5.5, by - 7]], '#2b6a38');
-    poly([[cx, by - 11], [cx + 7, by - 2], [cx - 7, by - 2]], '#245c31');
-    poly([[cx, by - 17], [cx, by - 7], [cx - 5.5, by - 7]], '#3a8346');
-    poly([[cx, by - 11], [cx, by - 2], [cx - 7, by - 2]], '#2f7340');
-  } else {            // listnatý strom
-    circle(cx, by - 9, 6, '#4a9338'); circle(cx + 2, by - 11, 4.5, '#5fae45'); circle(cx - 2, by - 12, 3, '#78c258');
-  }
-}
-const TREE_SPOTS = [[2, -4], [-7, -1], [7, 0], [-1, 4]];
-
 // Vlní se tahle voda? Ne pod mostem a ne vedle lesa (stromy z mezipaměti by animace vody překryla).
 function animWater(x, y) {
   if (!isWater(x, y) || state.bridge[y][x]) return false;
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inM(x + dx, y + dy) && state.map[y + dy][x + dx] === T.FOREST) return false;
   // les na kopci před vodou může korunami sahat až nad ni
   if (maxLift) for (let dy = 0; dy <= 3; dy++) for (let dx = 0; dx <= 3; dx++)
-    if (dx + dy > 1 && inM(x + dx, y + dy) && state.map[y + dy][x + dx] === T.FOREST && GZ(x + dx + 0.5, y + dy + 0.5) + 20 > (dx + dy) * HH) return false;
+    if (dx + dy > 1 && inM(x + dx, y + dy) && state.map[y + dy][x + dx] === T.FOREST && GZ(x + dx + 0.5, y + dy + 0.5) + TREE_H + 3 > (dx + dy) * HH) return false;
   return true;
 }
 // baked = kreslí se do mezipaměti (bez času): vlnící se voda jen v základní barvě, vlnky a její břehy přidá každý snímek waterLayer
@@ -1192,7 +1179,7 @@ function arch(L, x0, y0, w, d, u0, u1, z, col) {
 }
 // Plošky na zemi (zahrádka, dlažba), keř, komín a plot před domem.
 const patch = (x0, y0, w, d, col, z = 0) => poly([P(x0, y0), P(x0 + w, y0), P(x0 + w, y0 + d), P(x0, y0 + d)].map(p => [p[0], p[1] - z]), col);
-function bush(x, y, r = 2.4) { const p = P(x, y); circle(p[0], p[1] - r * 0.7, r, '#4c8a44'); circle(p[0] - r * 0.35, p[1] - r * 1.05, r * 0.55, '#6aab5c'); }
+function bush(x, y, r = 2.4) { const p = P(x, y); drawTree(ctx, bushFor(x, y, r), p[0], p[1]); }   // keř u domu, stejný jako v lese
 const chimney = (x0, y0, w, d, u, v, z, h) => {
   const cx = x0 + w * u, cy = y0 + d * v;
   box(cx, cy, 0.075, 0.075, z, h, '#8b5f4c', '#4a3a32');
@@ -1389,12 +1376,12 @@ const RW = 256, RH = 128, M = 2;  // velikost obdélníku; M = malý přesah, ab
 const S_MAX = 4 * Math.SQRT2;    // při větším zvětšení se kreslí přímo postaru (je vidět málo polí)
 const MAX_PIXELS = 8e6;          // kolik bodů smí mezipaměť zabrat (asi 32 MB); nejdéle nepoužité obdélníky se zahodí
 const REBUILD_MS = 8;            // kolik ms za snímek smí trvat překreslování obdélníků po změně přiblížení
-const chunks = new Map(), treeSprites = new Map();
-let usedPixels = 0, frameNo = 0, treeScale = 0, vignette = null, pending = false;   // pending = některé obdélníky jsou ještě ze starého přiblížení
+const chunks = new Map();
+let usedPixels = 0, frameNo = 0, vignette = null, pending = false;   // pending = některé obdélníky jsou ještě ze starého přiblížení
 
 function clearCache() {
   chunks.forEach(c => { if (c.cv) c.cv.width = 0; });
-  chunks.clear(); treeSprites.clear(); usedPixels = 0; vignette = null;
+  chunks.clear(); clearTrees(); usedPixels = 0; vignette = null;
 }
 // Měřítko, ve kterém se kreslí do mezipaměti: zvětšení zaokrouhlené nahoru na stupně po √2 (0 = kreslit přímo).
 function cacheScale(s) { return s > S_MAX ? 0 : Math.pow(2, Math.ceil(Math.log2(s) * 2 - 1e-9) / 2); }
@@ -1423,7 +1410,7 @@ function chunkSig(ix, iy) {
   rectTiles(ix, iy, 2, (x, y) => {
     const c = tileCorners(x, y);
     const v = state.map[y][x] + 1299709 * state.rail[y][x] + 15485863 * state.dg[y][x] + 3 * (state.road[y][x] + 2 * (state.bridge[y][x] + 4 * (state.bld[y][x] + 8 * Math.min(4, Math.ceil(state.stock[y][x] / 5))))) + 997 * state.hole[y][x] + 104729 * (state.house[y][x] % 8)
-      + 7919 * (c[0] + 9 * c[1] + 81 * c[2] + 729 * c[3]) + 15731 * doorSig(x, y);   // výšky rohů, vrata depa v okolí
+      + 7919 * (c[0] + 9 * c[1] + 81 * c[2] + 729 * c[3]) + 15731 * doorSig(x, y) + 611953 * (plantedStage(x, y) + 1);   // výšky rohů, vrata depa v okolí, vysázené stromky
     h = (Math.imul(h, 31) + v) | 0;
   });
   return h;
@@ -1432,13 +1419,17 @@ function renderChunk(c, S, lod, q) {
   const W = Math.ceil((RW + 2 * M) * S), H = Math.ceil((RH + 2 * M) * S);
   if (!c.cv) { c.cv = document.createElement('canvas'); c.cv.width = 0; }
   usedPixels -= c.cv.width * c.cv.height; c.cv.width = W; c.cv.height = H; usedPixels += W * H;   // nastavení velikosti plátno i vymaže
-  const g = c.cv.getContext('2d'); g.setTransform(S, 0, 0, S, -(c.ix * RW - M) * S, -(c.iy * RH - M) * S);
+  const g = c.cv.getContext('2d'), tr = { a: S, e: -(c.ix * RW - M) * S, f: -(c.iy * RH - M) * S }; g.setTransform(S, 0, 0, S, tr.e, tr.f);
   const main = ctx; ctx = g;   // kreslicí funkce kreslí do ctx, proto ho na chvíli vyměníme
   rectTiles(c.ix, c.iy, 0, (x, y) => groundTile(x, y, (x - y) * HW, (x + y) * HH, lod, true));
   rectTiles(c.ix, c.iy, 0, (x, y) => { if (hasRoadLayer(x, y)) roadLayer(x, y); });
   rectTiles(c.ix, c.iy, 0, (x, y) => { if (state.rail[y][x]) railLayer(x, y); });   // koleje nad silnicemi (přejezd); silnice až nad celým terénem (mosty se kreslí každý snímek)
+  // stromy, které do obdélníku opravdu zasahují (rectTiles bere i širší okolí kvůli budovám): nejdřív všechny stíny naráz, pak stromy
+  const box = [c.ix * RW - M, c.iy * RH - M, (c.ix + 1) * RW + M, (c.iy + 1) * RH + M], trees = new Map();
+  rectTiles(c.ix, c.iy, 0, (x, y) => { if (hasTrees(x, y) && treesNear(x, y, box)) trees.set(y * N + x, lod ? null : treesOf(x, y, q)); });
+  if (!lod) treeShadows(trees);
   rectTiles(c.ix, c.iy, 0, (x, y) => {   // stromy a domy měst až nad celým podkladem (domy se nehýbou, proto jsou v mezipaměti)
-    if (state.map[y][x] === T.FOREST && !state.bld[y][x]) forestPaint(x, y, lod, q).paint((x - y) * HW, (x + y) * HH + HH - GZ(x + 0.5, y + 0.5));
+    const k = y * N + x; if (trees.has(k)) forestTile(x, y, lod, trees.get(k), null, tr);
     else if (state.bld[y][x] === B.HOUSE) houseOnGround(x, y, lod);
   });
   ctx = main; c.S = S; c.lod = lod;
@@ -1498,47 +1489,69 @@ function waterLayer(vis, lod) {
   for (let i = 0; i < WL; i++) { ctx.strokeStyle = 'rgba(255,255,255,' + (0.35 + 0.2 * i / (WL - 1)).toFixed(2) + ')'; ctx.stroke(white[i]); }
 }
 
-// Stromy na jednom poli lesa: klíč varianty a funkce, která je nakreslí (cx, cy = střed pole).
-function forestPaint(x, y, lod, q) {
-  if (view3d.forest) { const n = Math.max(1, Math.min(4, Math.ceil(state.stock[y][x] / 5))), h = hash(x * 7, y * 3), flat = forest2d(x, y, lod, q); return { key: 'M' + n + Math.floor(h * 9), paint: (cx, cy, noShadow) => { if (!view3d.forest(ctx, n, h, cx, cy)) flat.paint(cx, cy, noShadow); } }; }
-  return forest2d(x, y, lod, q);
+// Stromy: vzhled je v treeart.js, tady se jen rozmisťují na pole. Vysázené stromky (state.regrow) jsou vidět hned a do dospělosti ve třech krocích povyrostou.
+const TREE_SHADOW = 'rgba(12,30,14,.27)';
+let planted = new Map(), plantedOf = null, plantedLen = -1;
+function syncPlanted() {   // rychlé hledání vysázených polí; seznam se sestaví znovu, jen když se změní
+  if (plantedOf === state.regrow && plantedLen === state.regrow.length) return;
+  plantedOf = state.regrow; plantedLen = plantedOf.length; planted = new Map(plantedOf.map(r => [r.y * N + r.x, r]));
 }
-function forest2d(x, y, lod, q) {
-  if (lod) { const col = hash(x * 7, y * 3) < 0.55 ? '#2b6a38' : '#4a9338'; return { key: 'L' + col, paint: (cx, cy) => circle(cx, cy - 3, 5.2, col) }; }
-  const n = Math.max(1, Math.min(q.trees - (hash(x * 5, y * 11) < 0.35 ? 1 : 0), Math.ceil(state.stock[y][x] / 5))), kinds = [];   // čím méně dřeva, tím méně stromů; část polí je ještě řidší, aby byla mezi stromy vidět zem
-  for (let j = 0; j < n; j++) kinds.push(hash(x * 7 + j, y * 3 + j) < 0.55 ? 0 : 1);
-  return { key: kinds.join(''), paint: (cx, cy, noShadow) => kinds.forEach((kind, j) => { const sp = TREE_SPOTS[j]; tree(cx + sp[0], cy + sp[1] + 5, kind, noShadow); }) };
+// Stupeň růstu vysázených stromků na poli (0 až 2), nebo -1, když tu žádné nejsou (nebo je mezitím zastavěla stavba).
+function plantedStage(x, y) {
+  const r = planted.size && planted.get(y * N + x);
+  if (!r || state.map[y][x] !== T.GRASS || state.bld[y][x] || state.road[y][x] || state.rail[y][x] || state.bridge[y][x] || state.tunnel[y][x]) return -1;
+  return Math.max(0, Math.min(2, 2 - Math.floor((r.t - 1) * 3 / REGROW_DAYS)));
 }
-// Nakreslí stromy pole přímo (S = 0), nebo z hotového obrázku (S > 0, bez stínu: ten už je v mezipaměti pod nimi).
-const TREE_BOX = { x: -21, y: -28, w: 42, h: 41 };   // kam až stromy na poli sahají (od středu pole)
-function forestTile(x, y, sx, sy, lod, q, S) {
-  const f = forestPaint(x, y, lod, q);
-  if (!S) { f.paint(sx, sy + HH); return; }
-  if (treeScale !== S) { treeSprites.clear(); treeScale = S; }
-  let cv = treeSprites.get(f.key);
-  if (!cv) {
-    cv = document.createElement('canvas'); cv.width = Math.ceil(TREE_BOX.w * S); cv.height = Math.ceil(TREE_BOX.h * S);
-    const g = cv.getContext('2d'); g.setTransform(S, 0, 0, S, -TREE_BOX.x * S, -TREE_BOX.y * S);
-    const main = ctx; ctx = g; f.paint(0, 0, true); ctx = main;
-    treeSprites.set(f.key, cv);
+const hasTrees = (x, y) => state.map[y][x] === T.FOREST ? !state.bld[y][x] : plantedStage(x, y) >= 0;
+const way = (x, y) => inM(x, y) && (state.rail[y][x] || state.road[y][x]);
+const treesOf = (x, y, q) => state.map[y][x] === T.FOREST ? forestTrees(x, y, state.stock[y][x], q.trees, way(x - 1, y) || way(x, y - 1) || way(x - 1, y - 1)) : plantedTrees(x, y, plantedStage(x, y), q.trees);
+const treeBase = (x, y) => [(x - y) * HW, (x + y) * HH + HH - GZ(x + 0.5, y + 0.5)];   // střed pole na povrchu terénu
+// Zasahují stromy pole (i se stínem) do obdélníku box v pixelech mapy?
+function treesNear(x, y, box) { const [cx, cy] = treeBase(x, y); return cx > box[0] - 26 && cx < box[2] + 20 && cy > box[1] - 22 && cy < box[3] + TREE_H + 6; }
+function treeShadows(trees) {   // trees = Map: číslo pole -> stromy na něm
+  const p = new Path2D(); trees.forEach((l, k) => { if (view3d.forest && state.map[Math.floor(k / N)][k % N] === T.FOREST) return; const [cx, cy] = treeBase(k % N, Math.floor(k / N)); l.forEach(t => treeShadow(p, t, cx + t.x, cy + t.y)); });
+  ctx.fillStyle = TREE_SHADOW; ctx.fill(p);
+}
+// Grafická laboratoř (lab/): les pole nakreslí 3D model. Vrací false, když to model nezvládl (pak se kreslí stromy z treeart.js).
+function forest3d(x, y, cx, cy, clips) {
+  const n = Math.max(1, Math.min(4, Math.ceil(state.stock[y][x] / 5)));
+  if (clips) { ctx.save(); ctx.beginPath(); clips.forEach(c => ctx.rect(c[0], c[1], c[2] - c[0], c[3] - c[1])); ctx.clip(); }
+  const done = view3d.forest(ctx, n, hash(x * 7, y * 3), cx, cy); if (clips) ctx.restore(); return done;
+}
+// Nakreslí stromy pole (l) bez stínu (ten je v podkladu). tr = posun a měřítko plátna (stromy se pak kopírují přesně na jeho body). clips = kreslit jen části uvnitř těchto obdélníků (stromy před vozidlem, viz treesInFront).
+function forestTile(x, y, lod, l, clips, tr) {
+  const [cx, cy] = treeBase(x, y);
+  if (view3d.forest && state.map[y][x] === T.FOREST && forest3d(x, y, cx, cy, clips)) return;
+  if (!lod) {
+    if (clips) { for (const t of l) for (const c of clips) drawTree(ctx, t, cx + t.x, cy + t.y, c); return; }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); for (const t of l) drawTree(ctx, t, cx + t.x, cy + t.y, null, tr); ctx.setTransform(tr.a, 0, 0, tr.a, tr.e, tr.f); return;
   }
-  ctx.drawImage(cv, sx + TREE_BOX.x, sy + HH + TREE_BOX.y, cv.width / S, cv.height / S);
+  if (state.map[y][x] !== T.FOREST) { circle(cx, cy - 1, 1.6 + plantedStage(x, y) * 0.6, '#3f7038'); return; }
+  farTrees(x, y, state.stock[y][x]).forEach(([dx, dy, r, dark, light]) => { circle(cx + dx, cy + dy, r, dark); circle(cx + dx - r * 0.24, cy + dy - r * 0.28, r * 0.64, light); });
 }
-// Pole lesa, jejichž stromy stojí před autem nebo budovou a musí se nakreslit znovu přes ně (stromy jsou jinak v mezipaměti).
-let moving = [];   // vozidla a vagóny nakreslené v tomto snímku
-function treesInFront() {
-  const set = new Set();
-  const mark = (ox, oy) => { ox = Math.round(ox); oy = Math.round(oy);
-    for (let dy = -1; dy <= 2; dy++) for (let dx = -1; dx <= 2; dx++) {
-      const x = ox + dx, y = oy + dy;
-      if (dx + dy >= 1 && inM(x, y) && ((state.map[y][x] === T.FOREST && !state.bld[y][x]) || state.bld[y][x] === B.HOUSE)) set.add(y * N + x);
+// Pole lesa, jejichž stromy stojí před vozidlem nebo budovou a musí se nakreslit znovu přes ně (stromy jsou jinak v mezipaměti).
+// Ke každému poli si pamatuje obdélníky kolem těch vozidel a budov: znovu se kreslí jen kus stromu uvnitř. Celý strom by překryl
+// koruny stromů před sebou, které se znovu nekreslí, a ty by při průjezdu vozidla problikávaly.
+function treesInFront(byTile) {
+  const front = new Map();
+  const mark = (ox, oy, w, h, x0, y0, x1, y1, vx) => {   // pole ox, oy a velikost w × h; obdélník v pixelech mapy (u budovy vx = kde má přední roh, od něj se spodní hrana do stran zvedá)
+    for (let y = oy - 1; y <= oy + h + 1; y++) for (let x = ox - 1; x <= ox + w + 1; x++) {
+      if (!inM(x, y) || (x <= ox && y <= oy) || (x < ox && y - oy < 2) || (y < oy && x - ox < 2) || !(hasTrees(x, y) || state.bld[y][x] === B.HOUSE)) continue;
+      const bottom = vx === undefined ? y1 : y1 - Math.max(0, Math.abs((x - y) * HW - vx) - HW) / 2, k = y * N + x, l = front.get(k);
+      if (!l) front.set(k, [[x0, y0, x1, bottom]]); else if (!l.some(r => r[0] <= x0 && r[1] <= y0 && r[2] >= x1 && r[3] >= bottom)) l.push([x0, y0, x1, bottom]);
     }
   };
-  moving.forEach(v => mark(v.x, v.y));   // každé auto, lokomotiva i vagón
-  poleKeys().forEach(q => { mark(q.x, q.y); if (state.map[q.y][q.x] === T.FOREST) set.add(q.y * N + q.x); });   // stromy před stožáry vedení a kolem nich
+  for (const key in byTile) byTile[key].forEach(v => { const p = PZ(v.x + 0.5, v.y + 0.5), z = truckLift(v.x + 0.5, v.y + 0.5); mark(Math.round(v.x), Math.round(v.y), 1, 1, p[0] - 22, p[1] - z - 34, p[0] + 22, p[1] + 12); });
+  poleKeys().forEach(q => {   // stožáry vedení: stromy před nimi i na jejich poli
+    const p = PZ(q.x + 0.5, q.y + 0.5), r = [p[0] - 12, p[1] - 48, p[0] + 12, p[1] + 6], k = q.y * N + q.x; mark(q.x, q.y, 1, 1, ...r);
+    if (hasTrees(q.x, q.y)) { const l = front.get(k); if (l) l.push(r); else front.set(k, [r]); }
+  });
   [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER], [state.inds.quarry, B.QUARRY], [state.inds.brick, B.BRICK], [state.inds.farm, B.FARM], [state.inds.mill, B.MILL], [state.inds.well, B.WELL], [state.inds.tower, B.TOWER], [state.inds.iron, B.IRON], [state.inds.smelter, B.SMELTER], [state.inds.factory, B.FACTORY], [state.depots, B.DEPOT], [state.subs, B.SUBST], [state.stations, B.LOAD]].forEach(([list, code]) =>
-    list.forEach(o => { const s = o.size || SIZE[code]; for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) mark(o.x + i, o.y + j); }));
-  return set;
+    list.forEach(o => {
+      const s = o.size || SIZE[code], w = o.rail && code === B.LOAD ? stW(o) : s, h = o.rail && code === B.LOAD ? stH(o) : s;   // nádraží může být dlouhé a s víc kolejemi
+      const top = P(o.x, o.y), y0 = top[1] - tileBase(o.x, o.y) * HSTEP; mark(o.x, o.y, w, h, top[0] - h * HW - 4, y0 - 90, top[0] + w * HW + 4, y0 + (w + h) * HH + 3, top[0] + (w - h) * HW);
+    }));
+  return front;
 }
 
 // Jemné ztmavení okrajů obrazovky, připravené jednou pro danou velikost plátna.
@@ -1571,9 +1584,11 @@ export function draw() {
   if (mh * HSTEP !== maxLift) { maxLift = mh * HSTEP; clearCache(); }   // jiná mapa (jiná výška hor): obdélníky mají jiný rozsah
   const lod = z < q.lod;   // při oddálení se kreslí jednodušeji
   const S = cacheScale(s);  // měřítko mezipaměti (0 = velké přiblížení, kreslí se přímo)
+  if (setTreeScale(S || Math.min(s, 12), !S)) pending = true;
+  syncPlanted();
+  const tr = { a: s, e: cam.x * dpr, f: cam.y * dpr };
   const byTile = {};     // auta podle pole, aby se kreslila ve správném pořadí s budovami
-  moving = [];
-  const put = v => { moving.push(v); if (inTunnel(Math.round(v.x), Math.round(v.y))) return; const key = Math.round(v.y) * N + Math.round(v.x); (byTile[key] = byTile[key] || []).push(v); };
+  const put = v => { if (inTunnel(Math.round(v.x), Math.round(v.y))) return; const key = Math.round(v.y) * N + Math.round(v.x); (byTile[key] = byTile[key] || []).push(v); };
   state.trucks.forEach(k => { if (!k.out || k.air) return; if (k.type === 'train') trainSegs(k).forEach(put); else put(k); });   // letadla se kreslí až nad vším
   for (const key in byTile) if (byTile[key].length > 1) byTile[key].sort((a, b) => (a.x + a.y) - (b.x + b.y));   // víc vozidel v jednom poli (vagóny vlaku): zadní první, jinak by vagón překryl lokomotivu
   // seznam viditelných polí v pořadí zezadu dopředu (x, y po dvojicích)
@@ -1586,6 +1601,7 @@ export function draw() {
     if (px < -90 * z || px > vw + 90 * z || py < -140 * z || py > vh + (100 + maxLift) * z) continue;   // mimo obrazovku (kopce zvednou pole výš)
     vis.push(x, y);
   }
+  const near = new Map();   // při velkém přiblížení: stromy viditelných polí
   // 1. průchod: celý podklad (terén, silnice, mosty), aby nic plochého nepřekrylo auto ani budovu
   if (S) {
     drawGround(S, lod, q); waterLayer(vis, lod);
@@ -1600,6 +1616,9 @@ export function draw() {
       if (state.rail[y][x]) railLayer(x, y);
       if (state.bridge[y][x]) bridgeLayer(x, y);
     }
+    const box = [-cam.x / z, -cam.y / z, (vw - cam.x) / z, (vh - cam.y) / z];
+    for (let i = 0; i < vis.length; i += 2) { const x = vis[i], y = vis[i + 1]; if (hasTrees(x, y) && treesNear(x, y, box)) near.set(y * N + x, lod ? null : treesOf(x, y, q)); }
+    if (!lod) treeShadows(near);
   }
   if (POWER_TOOLS[state.mode] || (state.ghost && state.ghost.mode === 'subst')) for (let i = 0; i < vis.length; i += 2) { const c = powerTint(vis[i], vis[i + 1]); if (c) poly(tileQuad(vis[i], vis[i + 1]), c); }   // kde je proud
   // náhled čáry (silnice, most, buldozer): zelená pole se postaví, červená ne
@@ -1607,7 +1626,7 @@ export function draw() {
   if (state.bridgePlan) { const bp = state.bridgePlan; [bp.a, ...bp.water, bp.b].forEach(t => poly(tileQuad(t.x, t.y), 'rgba(80,230,80,.5)')); }   // most čeká na výběr typu
   // 2. průchod: stromy, auta a budovy v pořadí zezadu dopředu (s mezipamětí jen stromy před auty a budovami)
   const sigSet = new Map(state.signals.map(s => [s.y * N + s.x, s])), wreckSet = new Map(state.wrecks.map(w => [w.y * N + w.x, w]));
-  const front = S ? treesInFront() : null, poles = poleKeys();
+  const front = S ? treesInFront(byTile) : null, poles = poleKeys();
   // Zadní část celého nádraží se kreslí naráz u jeho prvního viditelného pole: před vozidly na něm (dlouhý vlak přesahuje do sousedních polí), ale až po podniku, který za ním stojí.
   const doneB = new Set(), building = (x, y) => { const o = state.org[y][x], k = o.y * N + o.x; if (!doneB.has(k)) { doneB.add(k); drawBuilding(state.bld[y][x], o.x, o.y); } };
   const stationBack = (x, y) => {
@@ -1618,9 +1637,9 @@ export function draw() {
   };
   const vehiclesAt = key => { const l = byTile[key]; if (l) { delete byTile[key]; l.forEach(v => v.seg ? trainCar(v) : truck(v)); } };   // vozidla pole se kreslí jen jednou
   for (let i = 0; i < vis.length; i += 2) {
-    const x = vis[i], y = vis[i + 1], sx = (x - y) * HW, sy = (x + y) * HH, b = state.bld[y][x], t = state.map[y][x];
+    const x = vis[i], y = vis[i + 1], b = state.bld[y][x];
     if (state.pline[y][x]) { const g = gantryAt(x, y), q = poles.get(y * N + x); if (g) g.forEach(a => drawGantry(PW, a)); if (q && !q.term) drawPole(PW, q, lod); }   // stožár vedení stojí za vším ostatním na poli
-    if (t === T.FOREST && !b && (!S || front.has(y * N + x))) forestTile(x, y, sx, sy - GZ(x + 0.5, y + 0.5), lod, q, S);
+    const fk = y * N + x; if (S ? front.has(fk) && hasTrees(x, y) : near.has(fk)) forestTile(x, y, lod, S ? (lod ? null : treesOf(x, y, q)) : near.get(fk), S ? front.get(fk) : null, tr);
     if (state.tunnel[y][x]) drawPortal(x, y);
     if (b === B.RSTOP) stationBack(x, y);
     if (sigSet.has(y * N + x)) drawSignal(sigSet.get(y * N + x));
