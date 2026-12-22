@@ -5,6 +5,7 @@
 // kreslí se od nejvzdálenějších po nejbližší a zakryje je bližší kopec (occ).
 import { state } from './state.js';
 import { LAYOUT, surfaceAt } from './air.js';
+import { PADS } from './heli.js';
 import { T, B, SIZE, RENEW, isAirport, HSTEP, TRUCK_SPEED } from './config.js';
 import { tileCorners, isRailPassable, isPassable, railLaneAxis, laneAxis, inTunnel, bridgeAxis, bridgeRun, bridgeBase, deckHeight, btype, DOORS } from './world.js';
 import { bridgeParts, DECK } from './bridgeart.js';
@@ -14,7 +15,7 @@ import { drawModel, drawDisc, pointOf, puffs } from './cab3d.js';
 import { modelOfCar, posesOf, resetPoses, forgetGone } from './cabcars.js';
 import { cabLook } from './nuclear.js';
 import { windNow } from './renew.js';
-import { houseModel, plinth, industryModel, renewModel, platformModel, stopModel, depotModel, airportParts } from './cabtown.js';
+import { houseModel, plinth, industryModel, renewModel, platformModel, stopModel, depotModel, airportParts, heliportParts } from './cabtown.js';
 import { VIEW, startFlight, stepFlight, drawCockpit, planeLabel } from './cabplane.js';
 import { drawTree, drawShade, speciesOf, litSide, warmTrees } from './cabtrees.js';
 import { settings } from './settings.js';
@@ -121,6 +122,9 @@ function colorAt(ix, iy, u, v, d, fog) {
       const L = bl === B.AIRPORT ? LAYOUT.small : LAYOUT.big, X = ix - state.org[iy][ix].x + u, Y = iy - state.org[iy][ix].y + v, w = Math.max(0.03, 0.9 * d / FL), kind = surfaceAt(L, X, Y, w);
       if (kind === 'runway' || kind === 'mark') { if (L.grass) { r = 138; g = 166; b = 92; } else { r = 86; g = 91; b = 98; } if (kind === 'mark') { const q = 1 - 0.8 * Math.min(1, Math.max(0, (d - 9) / 12)); r += (238 - r) * q; g += (238 - g) * q; b += (230 - b) * q; } }
       else if (kind === 'line') { r = 226; g = 184; b = 62; } else if (kind) { if (L.grass) { r = 169; g = 155; b = 120; } else { r = 160; g = 163; b = 165; if (d < 9 && ((X * 2) % 1 < 0.03 || (Y * 2) % 1 < 0.03)) { r = 142; g = 145; b = 148; } } }
+    } else if (bl === B.HELIPORT && state.org[iy][ix]) {   // heliport: beton a dva kruhy s písmenem H
+      const X = ix - state.org[iy][ix].x + u, Y = iy - state.org[iy][ix].y + v; r = 162; g = 166; b = 166;
+      PADS.forEach(([hx, hy]) => { const a = Math.abs(X - hx), q = Math.abs(Y - hy), l = Math.hypot(a, q); if (l < 0.42) { const w = l > 0.375 || a > 0.07 && a < 0.13 && q < 0.17 || a < 0.08 && q < 0.03; r = w ? 240 : 91; g = w ? 240 : 97; b = w ? 232 : 102; } });
     } else if (bl && t !== T.WATER) { r = 138; g = 126; b = 104; }
     const rm = arms[(iy * n + ix) * 2], dm = arms[(iy * n + ix) * 2 + 1], px = u - 0.5, py = v - 0.5, lod = d < 9 ? 0 : Math.min(1, (d - 9) / 10);
     let road = false;
@@ -394,12 +398,13 @@ function collect(cx, cy, dt) {
   }
   INDS.forEach(([key, code]) => (state.inds[key] || []).forEach(m => { const z = SIZE[code] / 2, md = industryModel(code, code === B.NUCLEAR ? cabLook(m) : Math.min(3, m.lv || 1)); addBox(m.x + z, m.y + z, hAt(m.x + z, m.y + z) * LEV, 0, { ha: md.ha, hl: md.hl, H: md.H, draw: o => { model(o, md); (md.stacks || []).forEach((q, i) => puffs(gW, cam, pointOf(o, q[0], q[1], q[2]), now + i, { n: 5, rate: 0.3, wx: 1.2, wy: 0.5, up: 1.1, size: q[3] || 1.6, a: 0.45 })); } }); }));
   state.stations.forEach(st => {
+    if (st.heli) { const h = hAt(st.x + 1, st.y + 1) * LEV; heliportParts().forEach(([ax, ay, md, ang]) => addBox(st.x + ax, st.y + ay, h, ang, { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) })); return; }
     if (st.air) { const h = hAt(st.x + 2, st.y + 2) * LEV; airportParts(!!st.big).forEach(([ax, ay, md, ang]) => addBox(st.x + ax, st.y + ay, h, ang || 0, { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) })); return; }
     if (st.rail) { const len = st.len || 1, yx = st.axis === 'y', md = platformModel(len); for (let i = 0; i < (st.tracks || 1); i++) addBox(yx ? st.x + i + 0.5 : st.x + len / 2, yx ? st.y + len / 2 : st.y + i + 0.5, hAt(st.x + 0.5, st.y + 0.5) * LEV, yx ? Math.PI / 2 : 0, { ha: md.ha, hl: md.hl, l0: md.l0, l1: md.l1, H: md.H, draw: o => model(o, md) }); }
     else { const md = stopModel(!!st.pax || st.kind === 'pax'), ax = st.axis === 'y' ? Math.PI / 2 : 0; addBox(st.x + 0.5, st.y + 0.5, hAt(st.x + 0.5, st.y + 0.5) * LEV, ax, { ha: md.ha, hl: md.hl, l0: md.l0, l1: md.l1, H: md.H, draw: o => model(o, md) }); }
   });
   state.renew.forEach(r => { const z = SIZE[RENEW[r.kind].code] / 2, md = renewModel(r.kind, now * (0.5 + 3 * windNow()) + r.x); addBox(r.x + z, r.y + z, hAt(r.x + z, r.y + z) * LEV, r.kind === 'wind' ? 0.6 : 0, { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) }); });
-  state.depots.forEach(d => { if (d.air) return; const md = depotModel(!!d.rail), f = DOORS[d.face >= 0 ? d.face : 1]; addBox(d.x + 0.5, d.y + 0.5, hAt(d.x + 0.5, d.y + 0.5) * LEV, Math.atan2(f[1], f[0]), { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) }); });
+  state.depots.forEach(d => { if (d.air || d.heli) return; const md = depotModel(!!d.rail), f = DOORS[d.face >= 0 ? d.face : 1]; addBox(d.x + 0.5, d.y + 0.5, hAt(d.x + 0.5, d.y + 0.5) * LEV, Math.atan2(f[1], f[0]), { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) }); });
   // vozidla: jen ta, která mohou být vidět
   const far = maxD + 24;
   const cars = [];

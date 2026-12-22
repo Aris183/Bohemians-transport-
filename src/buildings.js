@@ -6,6 +6,7 @@ import { book } from './finance.js';
 import { planTerra, setHeights } from './terraform.js';
 import { planWire, commitWire, dropWire } from './wire.js';
 import { airportUsed, airportNote } from './airtraffic.js';
+import { heliportLines, heliportUsed } from './heli.js';
 import { airportUpkeep } from './economy.js';
 import { planPline, commitPline, subSpot, snapSub, addSub, removeSub, removeLineAt, lineBlocks, subLines, plantLines, tileNote, touchPower, SUB_HELP, exportSpot, snapExport, addExport, removeExport, exportLines, exportHint, EXPORT_HELP, useLines, townPower, addRenew, removeRenew, renewLines, RENEW_HELP } from './power.js';
 import { renewSpot, renewHint } from './renew.js';
@@ -313,7 +314,7 @@ export function canPlace(mode, x, y) {
   if (st && st.air) {   // letiště: rovná volná tráva (bez základu), dráha po ose x
     const cut = woodCost(x, y, st.size, st.sizeH || st.size); if (!freeArea(x, y, st.size, false, st.sizeH)) return { ok: false, msg: st.name + ' potřebuje <b>rovnou volnou trávu ' + st.size + '×' + (st.sizeH || st.size) + ' polí</b> (bez silnic, koleje a budov).' };
     if (state.money < COST[mode] + cut) return { ok: false, msg: 'Nemáš dost peněz (' + (COST[mode] + cut) + ' Kč).' };
-    return { ok: true, code: st.big ? B.AIRPORT_L : B.AIRPORT, kind: 'pax', fcost: cut, cut };
+    return { ok: true, code: st.heli ? B.HELIPORT : st.big ? B.AIRPORT_L : B.AIRPORT, kind: 'pax', fcost: cut, cut };
   }
   if (mode === 'solar') {   // solární pole: rovná volná plocha, les se vykácí
     const s = SIZE[B.SOLAR], cut = woodCost(x, y, s, s); if (!freeArea(x, y, s)) return { ok: false, msg: 'Solární elektrárna potřebuje <b>rovnou volnou trávu ' + s + '×' + s + ' pole</b>.' };
@@ -392,10 +393,11 @@ export function confirmGhost() {
   spend(COST[g.mode] + c.fcost, g.x, g.y); clearStale(g.x, g.y); clearWood(g.x, g.y, g.size, g.h || g.size); if (c.found) setFound(g.x, g.y); setBuilding(g.x, g.y, c.code);
   let msg = g.mode === 'railDepot' ? 'Železniční depo postaveno. Napoj ho kolejí.' : 'Depo postaveno.';
   if (STATION_TYPES[g.mode] && STATION_TYPES[g.mode].air) {
-    const id = state.nextStationId++, ty = STATION_TYPES[g.mode], big = ty.big ? { big: true } : {};
-    state.depots.push({ x: g.x, y: g.y, rail: false, air: true, face: -1, ...big });
-    state.stations.push({ id, x: g.x, y: g.y, kind: 'pax', size: ty.size, ...(ty.sizeH ? { sizeH: ty.sizeH } : {}), axis: null, rail: false, air: true, ...big, name: ty.name + ' ' + id });
+    const id = state.nextStationId++, ty = STATION_TYPES[g.mode], big = ty.big ? { big: true } : {}, fly = ty.heli ? { heli: true } : { air: true };
+    state.depots.push({ x: g.x, y: g.y, rail: false, ...fly, face: -1, ...big });
+    state.stations.push({ id, x: g.x, y: g.y, kind: 'pax', size: ty.size, ...(ty.sizeH ? { sizeH: ty.sizeH } : {}), axis: null, rail: false, ...fly, ...big, name: ty.name + ' ' + id });
     msg = 'Postaveno <b>' + ty.name + ' ' + id + '</b>' + paxNote(g.x, g.y, ty.size, ty.sizeH) + '. Letadla se kupují klepnutím na letiště. K lince potřebuješ druhé letiště v jiném městě' + (ty.big ? '; velká letadla potřebují velké letiště na obou koncích.' : '.');
+    if (ty.heli) msg = 'Postaven <b>Heliport ' + id + '</b>' + paxNote(g.x, g.y, ty.size) + '. Vrtulníky se kupují klepnutím na heliport. K lince potřebuješ druhý heliport v jiném městě.';
   } else if (g.mode === 'subst') msg = addSub(g.x, g.y);
   else if (g.mode === 'exportSub') msg = addExport(g.x, g.y);
   else if (RENEW[g.mode]) msg = addRenew(g.mode, g.x, g.y);
@@ -421,7 +423,7 @@ function inspectDemolish(t, fromDrag) {
     if (b === B.TOWER) { if (fromDrag) return { ok: false, msg: '' }; return { ok: true, kind: 'tower', cost: 0, b, o }; }
     if (industryOfCode(b)) return { ok: false, msg: 'Průmyslový podnik zbourat nejde.' };
     if (b === B.HOUSE) return { ok: false, msg: 'Domy města zatím zbourat nejde.' };
-    kind = b === B.SUBST ? 'subst' : b === B.EXPORT ? 'exportSub' : renewOf(b) ? renewOf(b) : isAirport(b) ? 'airport' : b === B.DEPOT || b === B.RDEPOT ? 'depot' : 'station';
+    kind = b === B.SUBST ? 'subst' : b === B.EXPORT ? 'exportSub' : renewOf(b) ? renewOf(b) : isAirport(b) || b === B.HELIPORT ? 'airport' : b === B.DEPOT || b === B.RDEPOT ? 'depot' : 'station';
   } else if (state.tunnel[t.y][t.x]) kind = 'tunnel';
   else if (state.rail[t.y][t.x]) kind = 'rail';  // i šikmá (rail 2)
   else if (state.road[t.y][t.x] === 2 && !state.pline[t.y][t.x]) return { ok: false, msg: fromDrag ? '' : 'Silnici města zbourat nejde.' };
@@ -434,24 +436,25 @@ function inspectDemolish(t, fromDrag) {
     const id = state.bridge[t.y][t.x], dx = bridgeAxis(t.x, t.y) === 'x' ? 1 : 0, dy = 1 - dx, same = (a, b) => inMap(a, b) && state.bridge[b][a] === id;
     let a = { x: t.x, y: t.y }; while (same(a.x - dx, a.y - dy)) a = { x: a.x - dx, y: a.y - dy };
     const run = []; for (let q = a; same(q.x, q.y); q = { x: q.x + dx, y: q.y + dy }) run.push(q);
-    if (state.trucks.some(k => k.out && run.some(q => q.x === Math.round(k.x) && q.y === Math.round(k.y)))) return { ok: false, msg: 'Na mostě jede vozidlo. Počkej, až sjede.' };
+    if (state.trucks.some(k => k.out && !k.air && !k.heli && run.some(q => q.x === Math.round(k.x) && q.y === Math.round(k.y)))) return { ok: false, msg: 'Na mostě jede vozidlo. Počkej, až sjede.' };
     return { ok: true, kind, cost: run.length * bridgeType(id).demolish, run };
   }
   if (kind === 'tunnel') {
     const run = tunnelRun(t.x, t.y), rail = state.tunnel[t.y][t.x] > 2;
-    if (state.trucks.some(k => k.out && run.some(q => q.x === Math.round(k.x) && q.y === Math.round(k.y)))) return { ok: false, msg: 'V tunelu jede vozidlo. Počkej, až vyjede.' };
+    if (state.trucks.some(k => k.out && !k.air && !k.heli && run.some(q => q.x === Math.round(k.x) && q.y === Math.round(k.y)))) return { ok: false, msg: 'V tunelu jede vozidlo. Počkej, až vyjede.' };
     return { ok: true, kind, cost: run.length * (rail ? DEMOLISH_COST.railTunnel : DEMOLISH_COST.tunnel), run, rail };
   }
   const rs = b === B.RSTOP ? stationAtTile(t.x, t.y) : null;
   const x0 = b ? o.x : t.x, y0 = b ? o.y : t.y, w = rs ? stW(rs) - 1 : b ? SIZE[b] - 1 : 0, hh = rs ? stH(rs) - 1 : b ? bldH(b) - 1 : 0;   // oblast, kterou bouráme (budova 2×2 nebo 1 pole)
   if (kind === 'airport') { const s = state.stations.find(q => q.x === o.x && q.y === o.y); if (s && airportUsed(s)) return { ok: false, msg: 'Na letišti je letadlo (nebo na něj právě přistává). Počkej, až odletí, nebo změň trasu.' }; }
-  if (state.trucks.some(k => { if (!k.out || k.air) return false; const rx = Math.round(k.x), ry = Math.round(k.y); return rx >= x0 && rx <= x0 + w && ry >= y0 && ry <= y0 + hh; }))
+  if (b === B.HELIPORT && state.stations.some(s => s.x === o.x && s.y === o.y && heliportUsed(s))) return { ok: false, msg: 'Na heliportu je vrtulník (nebo na něj právě přistává). Počkej, až odletí, nebo změň trasu.' };
+  if (state.trucks.some(k => { if (!k.out || k.air || k.heli) return false; const rx = Math.round(k.x), ry = Math.round(k.y); return rx >= x0 && rx <= x0 + w && ry >= y0 && ry <= y0 + hh; }))
     return { ok: false, msg: 'Na tomto místě stojí auto. Počkej, až odjede.' };
   if (kind === 'depot' || kind === 'airport') {
     const n = state.trucks.filter(k => k.home && k.home.x === o.x && k.home.y === o.y).length;
     if (n) return { ok: false, msg: 'Depo má přidělená auta (' + n + '). Klepni na depo, auta prodej (ta na cestě nejdřív pošli do depa).' };
   }
-  const cost = kind === 'bridge' ? bridgeType(state.bridge[t.y][t.x]).demolish : DEMOLISH_COST[b === B.AIRPORT_L ? 'airportBig' : kind];
+  const cost = kind === 'bridge' ? bridgeType(state.bridge[t.y][t.x]).demolish : DEMOLISH_COST[b === B.AIRPORT_L ? 'airportBig' : b === B.HELIPORT ? 'heliport' : kind];
   return { ok: true, kind, cost, b, o };
 }
 function doDemolish(t, fromDrag, quiet) {
@@ -675,6 +678,7 @@ function infoOf(o) {
     const mine = state.trucks.filter(k => k.home && k.home.x === o.x && k.home.y === o.y), inside = mine.filter(k => !k.out).length, st = state.stations.find(s => s.x === o.x && s.y === o.y);
     return { title: st ? st.name : 'Letiště', lines: ['<b>Letadel tohoto hangáru:</b> ' + mine.length + ' (v hangáru ' + inside + ', na lince ' + (mine.length - inside) + ')', ...(st ? airportNote(st) : []), st && st.big ? '<b>Zpevněná dráha:</b> smí sem všechna letadla. Údržba ' + airportUpkeep(st) + ' Kč měsíčně.' : '<b>Travnatá dráha:</b> jen menší letadla. Velká (Il-18 a všechna proudová) potřebují velké letiště.'] };
   }
+  if (b === B.HELIPORT) { const st = stationAt(o); return { title: st.name, lines: heliportLines(st) }; }
   if (b === B.DEPOT || b === B.RDEPOT) {
     const mine = state.trucks.filter(k => k.home && k.home.x === o.x && k.home.y === o.y), inside = mine.filter(k => !k.out).length;
     return { title: b === B.RDEPOT ? 'Železniční depo' : 'Depo', lines: ['<b>Vozidel tohoto depa:</b> ' + mine.length + ' (v depu ' + inside + ', na cestě ' + (mine.length - inside) + ')'] };

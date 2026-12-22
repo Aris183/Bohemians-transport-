@@ -21,9 +21,9 @@ export const T = { GRASS: 0, FOREST: 1, WATER: 2 };                             
 // Druhy budov (všechny dopravní budovy mají 1×1). LOAD a UNLOAD = nákladní zastávka vedle cesty (nakládka / vykládka), PAX = osobní zastávka vedle cesty,
 // STOP = průjezdná zastávka na silnici (1 pole; nákladní nebo osobní, druh je u zastávky v state.stations).
 // RDEPOT = železniční depo (1×1), RSTOP = nádraží (1 pole na rovné koleji; nákladní nebo osobní, druh je u zastávky v state.stations).
-export const B = { LUMBER: 1, DEPOT: 2, LOAD: 3, UNLOAD: 4, SAWMILL: 5, PAX: 6, STOP: 7, HOUSE: 8, RDEPOT: 9, RSTOP: 10, COAL: 11, POWER: 12, QUARRY: 13, BRICK: 14, FARM: 15, MILL: 16, WELL: 17, TOWER: 18, IRON: 19, SMELTER: 20, FACTORY: 21, AIRPORT: 22, EXPORT: 25, SUBST: 23, BORDER: 26, NUCLEAR: 28, AIRPORT_L: 30, WIND: 31, SOLAR: 32, STORE: 33 };
+export const B = { LUMBER: 1, DEPOT: 2, LOAD: 3, UNLOAD: 4, SAWMILL: 5, PAX: 6, STOP: 7, HOUSE: 8, RDEPOT: 9, RSTOP: 10, COAL: 11, POWER: 12, QUARRY: 13, BRICK: 14, FARM: 15, MILL: 16, WELL: 17, TOWER: 18, IRON: 19, SMELTER: 20, FACTORY: 21, AIRPORT: 22, EXPORT: 25, SUBST: 23, BORDER: 26, NUCLEAR: 28, AIRPORT_L: 30, WIND: 31, SOLAR: 32, STORE: 33, HELIPORT: 40 };
 // Velikost budov (strana čtverce v polích)
-export const SIZE = { [B.LUMBER]: 3, [B.SAWMILL]: 4, [B.COAL]: 3, [B.POWER]: 4, [B.QUARRY]: 3, [B.BRICK]: 4, [B.FARM]: 3, [B.MILL]: 4, [B.WELL]: 2, [B.TOWER]: 1, [B.IRON]: 3, [B.SMELTER]: 4, [B.FACTORY]: 4, [B.DEPOT]: 1, [B.LOAD]: 1, [B.UNLOAD]: 1, [B.PAX]: 1, [B.STOP]: 1, [B.HOUSE]: 1, [B.RDEPOT]: 1, [B.RSTOP]: 1, [B.AIRPORT]: 4, [B.AIRPORT_L]: 8, [B.EXPORT]: 1, [B.SUBST]: 1, [B.BORDER]: 3, [B.NUCLEAR]: 6, [B.WIND]: 1, [B.SOLAR]: 3, [B.STORE]: 1 };
+export const SIZE = { [B.LUMBER]: 3, [B.SAWMILL]: 4, [B.COAL]: 3, [B.POWER]: 4, [B.QUARRY]: 3, [B.BRICK]: 4, [B.FARM]: 3, [B.MILL]: 4, [B.WELL]: 2, [B.TOWER]: 1, [B.IRON]: 3, [B.SMELTER]: 4, [B.FACTORY]: 4, [B.DEPOT]: 1, [B.LOAD]: 1, [B.UNLOAD]: 1, [B.PAX]: 1, [B.STOP]: 1, [B.HOUSE]: 1, [B.RDEPOT]: 1, [B.RSTOP]: 1, [B.AIRPORT]: 4, [B.AIRPORT_L]: 8, [B.EXPORT]: 1, [B.SUBST]: 1, [B.BORDER]: 3, [B.NUCLEAR]: 6, [B.WIND]: 1, [B.SOLAR]: 3, [B.STORE]: 1, [B.HELIPORT]: 2 };
 export const SIZE_H = { [B.AIRPORT_L]: 5 };   // jen budovy, které nejsou čtverec: výška (osa y)
 export const bldH = code => SIZE_H[code] || SIZE[code];
 export const isAirport = code => code === B.AIRPORT || code === B.AIRPORT_L;
@@ -73,6 +73,7 @@ export const STATION_TYPES = {
   paxStop:    { size: 1, pax: true,  name: 'Osobní průjezdná' },
   airport:    { size: 4, pax: true, air: true, name: 'Letiště' },   // 4×4 na rovné trávě; dráha vede po ose x; je to osobní zastávka i hangár (letadla)
   airportBig: { size: 8, sizeH: 5, pax: true, air: true, big: true, name: 'Velké letiště' },   // 8×5, zpevněná dráha, víc stání; smí na něj i velká letadla (eras.js: big)
+  heliport:   { size: 2, pax: true, air: true, heli: true, name: 'Heliport' },   // 2×2, dvě plochy a hangár (heli.js); létají odtud jen vrtulníky
   railStation: { size: 1, pax: false, rail: true, name: 'Nádraží' },   // jediný druh nádraží: nakládá i vykládá zboží, bere cestující i poštu podle okolí; délka se táhne po koleji
 };
 
@@ -89,11 +90,11 @@ export const INFLATION = {   // rate = roční růst všech cen (vozidla, stavby
   high: { name: 'vysoká',  rate: 0.05 },
 };
 export const priceFactor = (day, level) => Math.pow(1 + (INFLATION[level] || INFLATION.mid).rate, Math.floor(day / 30) / 12);   // roste po měsících
-export const COST = scaled({ airport: 6000, airportBig: 30000, road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: vehicleById('tatra_43').cost, bus: vehicleById('tatra_24b').cost, terra: 60, plant: 40, fill: 800,
+export const COST = scaled({ airport: 6000, airportBig: 30000, heliport: 2500, road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: vehicleById('tatra_43').cost, bus: vehicleById('tatra_24b').cost, terra: 60, plant: 40, fill: 800,
   railDepot: 1200, railStation: 200, tower: 1500, signal: 150, wire: 90, subst: 3000, exportSub: 22000, wind: 15000, solar: 25000, store: 20000, pline: 50, crash: 3000,    // nádraží = cena za pole (lokomotivy a vagóny viz LOCOS a WAGONS)
   foundation: 30, service: 100, holeRepair: 100, tunnel: 300, railTunnel: 450 });   // ceny staveb a vozidel (terra = 1 roh terénu; fill = zasypání 1 pole vody, dražší než dřevěný i ocelový most, aby měly mosty smysl; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
 // Ceny bourání (mosty viz BRIDGES): bourání je levnější než stavba; koleje mají zápornou cenu = výkup železa, hráč dostane peníze.
-export const DEMOLISH_COST = scaled({ airport: 800, airportBig: 3000, road: 10, rail: -20, wire: -10, pline: -5, subst: 200, exportSub: 1500, wind: 1500, solar: 1800, store: 1400, station: 60, depot: 120, forest: 60, tunnel: 50, railTunnel: 75 });
+export const DEMOLISH_COST = scaled({ airport: 800, airportBig: 3000, heliport: 300, road: 10, rail: -20, wire: -10, pline: -5, subst: 200, exportSub: 1500, wind: 1500, solar: 1800, store: 1400, station: 60, depot: 120, forest: 60, tunnel: 50, railTunnel: 75 });
 // Dřevo a prkna se platí za kus × FREIGHT_DIST(vzdálenost): krátká trasa vydělá málo, dlouhá víc (aby se nevyplatilo vozit přes cestu).
 export const FREIGHT_DIST = d => 0.2 + d / 30;
 // Výdělky: dřevo a prkna za kus, jízdné = (paxBase + paxTile × vzdálenost v polích) × rychlost (viz autobus níže)
@@ -284,3 +285,8 @@ export const shaftCost = () => priceOf(SHAFT_COST);   // cena nové šachty dnes
 // Od kdy se staví velké letiště: Praha-Ruzyně byla otevřena 5. 4. 1937 a do konce téhož roku dostala zpevněné dráhy a pojezdovou dráhu (NAVRH-letadla-historie.md, cs.wikipedia.org).
 export const BIG_AIRPORT_YEAR = 1937;
 export const AIR = { cruiseZ: 3, gateZ: 1.9, approach: 6, fare: 4.25, bigUpkeep: 600 };   // cruiseZ = základní cestovní výška, gateZ = výška, ze které se začíná klesat na dráhu, approach = o kolik polí dřív; bigUpkeep = měsíční údržba velkého letiště v „polích silnice“; fare = násobek jízdného proti autobusu
+
+// ---- Vrtulníky (heli.js) ----
+// year = od kdy se staví heliport (první vrtulník v prodeji, eras.js). Výšky a vzdálenosti jsou v polích: hoverZ = výška nad plochou, cruiseZ = cestovní výška, ring = poloměr čekacího kroužku, claim = odkud si zamlouvá plochu.
+// accel = za kolik kroků (20 = 1 s při ×1) se rozletí naplno, climb a tow = stoupání a tažení na plochu za krok při PACE 1, fare = násobek jízdného proti autobusu, mailFare = násobek platby za poštu proti poštovnímu autu.
+export const HELI = { year: 1958, hoverZ: 0.9, cruiseZ: 1.8, ring: 2, claim: 5, accel: 60, climb: 0.035, tow: 0.016, fare: 3, mailFare: 2.1 };

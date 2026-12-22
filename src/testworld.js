@@ -9,6 +9,7 @@
 //  - dovoz (y 64): hraniční nádraží na východním okraji, trať přes řeku k elektrárně Dukovany; v depu (54, 65) čeká vlak s vagóny na palivo. Dukovany tu běží v každém roce, Temelín (66, 66) je do roku 2000 staveniště, které se asi za rok dostaví
 //  - okruh se všemi typy semaforů (x 3–39, y 46–54)
 //  - letiště: velké (8×5) u Alfova a u Cetova, malé (4×4) u Alfova a u Betova; v hangárech je připravených sedm letadel
+//  - heliporty (2×2) u Betova a u Cetova, linka přes řeku; v hangáru jsou dva vrtulníky (cestující a pošta)
 //  - ukázka domů (x 66–94, y 44–56): všechny podoby podle doby stavby, řada = typ (chalupy, domky, patrové, činžovní, kostely a kulturní dům), zleva od nejstarší; nepatří žádnému městu
 //  - jih: železniční tunel (x 12–19) a silniční tunel (x 40–47) pod kopcem, svahy podél osy (x 64–78) a kopcovitý terén (x 80–94)
 import { T, B, SIZE, COAL_RESERVE, FOREST_STOCK, LOCOS } from './config.js';
@@ -20,6 +21,7 @@ import { STYLES, styleAt } from './houseart.js';
 import { canPlace, commitLine, startGhost, confirmGhost, planBridge, buildBridge, lineTiles } from './buildings.js';
 import { catchment } from './passengers.js';
 import { buyPlane, buyTrain, currentYear } from './trucks.js';
+import { buyHeli } from './heli.js';
 import { placeBorder } from './import.js';
 import { placePlant, shiftFor } from './nuclear.js';
 import { vehicleById } from './eras.js';
@@ -137,6 +139,9 @@ export function buildTestWorld() {
     all.forEach(st => { for (; x < 95; x++) { let year = Math.max(1701, st.from); const to = Math.min(2025, st.to); while (year <= to && styleAt(type, year, x, y) !== st) year++;
       if (year > to || state.bld[y][x] || state.pline[y][x] || state.road[y][x] || state.rail[y][x] || state.map[y][x] !== T.GRASS) continue; setBuilding(x, y, B.HOUSE); state.house[y][x] = type; setHouseYear(x, y, year); n++; x += 2; break; } });
     note('ukázka domů typ ' + type, n === all.length ? 'postaveno ' + n : 'chybí podoby: ' + (all.length - n)); });
+  // ---- vrtulníky: heliporty co nejblíž středu měst Betov a Cetov (linka přes řeku), dva připravené vrtulníky; bez ohledu na rok ----
+  [[2, 44], [3, 78]].forEach(([id, cx]) => { let best = null; for (let y = 2; y < 30; y++) for (let x = cx - 14; x < cx + 14; x++) { const d = Math.hypot(x - cx, y - 14); if ((!best || d < best[2]) && canPlace('heliport', x, y).ok && catchment(x, y, 2, 2).town === id) best = [x, y, d]; } note('heliport ' + id, best ? put('heliport', best[0], best[1]) : 'nenašlo se místo'); });
+  { const hp = state.stations.filter(s => s.heli); if (hp.length > 1) [['mi8', 0], ['mi2', 1]].forEach(([id, mail]) => { const m = buyHeli(state.depots.find(d => d.heli), vehicleById('heli_' + id), !!mail); note('vrtulník ' + id, /koupen/.test(m) ? 'Postaveno do hangáru.' : m); }); }
   state.money = 800000;
   state.pops = [];   // cedulky s cenami staveb by po spuštění zakryly mapu
   lastLog = log;

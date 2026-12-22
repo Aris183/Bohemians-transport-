@@ -177,6 +177,13 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
 2. V depu kup **Nákladní auto na prkna** (4 000 Kč, veze 20 ks). V panelu auta šipkami vyber **Odkud** (zastávka u pily) a **Kam** (zastávka u města, vedle ní je jméno města).
 3. Auto naloží prkna, která pila vyrobila z dřeva (jedno za den; dřevo do pily musíš dovézt nákladním autem na dřevo), a vyloží je ve městě. Dostaneš základ 38 Kč za kus × koeficient vzdálenosti a město se díky nim rychleji rozroste. Světlý náklad na korbě jsou prkna.
 
+### Heliport a vrtulníky
+- Nástroj **🚁 Heliport** (2×2, 2 500 Kč, od roku 1958) v menu Letadla, na rovné volné trávě, i uprostřed města. Je to zastávka i hangár, má 2 plochy; vrtulníky se kupují klepnutím na něj.
+- Modely (`eras.js`, `kind: 'heli'`): HC-2 Heli Baby, Mi-1, Mi-2, Mi-8, EC 135. V nabídce jsou všechny, které se v daném roce prodávají, vždy ve verzi pro cestující a pro poštu.
+- Létají jen mezi heliporty. Vzlet a přistání svisle, plynulý rozjezd, nad obsazeným heliportem krouží. Kdo na ploše dlouho nakládá a blokuje čekající, odletí dřív.
+- Jízdné 3× autobus, pošta 2,1× poštovní auto (`HELI` v `config.js`). Plný vrtulník se zaplatí asi za 1,5–2,9 roku (změřeno na trasách 15, 30 a 60 polí).
+- Pohled z kabiny vrtulník nemá. Test: `tools/smoke-heli.js`.
+
 ### Letiště a letadla
 - Nástroje **✈️ Letiště** (4×4) a **Velké letiště** (8×5, od roku 1937) v menu Letadla, na rovné volné trávě. Letiště je zároveň osobní zastávka a hangár. Klepnutím na něj se kupují letadla (od roku 1923). Rozdíl mezi oběma je popsaný výše u „Letiště a letadla“.
 - Letadlo je „autobus s křídly“: stejné příkazy, cestující a pošta, ale létá po přímce jen mezi letišti (`air.js`: plán letu rolování → dráha → stoupání → let → klesání → přistání). Jízdné má koeficient `AIR.fare`, neopotřebuje se a nerozbíjí. Modely (`kind: 'plane'` v `eras.js`, 12 ověřených typů 1923–dnes) se nabízejí v hangáru po jednom (nejnovější); kapacita a rychlost jsou zmenšené (rychlost ≈ 0,22·√(km/h ÷ 130), kapacita ≈ 3,5·√míst).
@@ -301,6 +308,8 @@ src/           veškerý kód hry (jedna plochá složka)
 | `air.js` | Rozmístění letišť a dráhy letu. |
 | `airtraffic.js` | Řízení provozu: dráha, stání, čekání a kroužení. |
 | `airart.js` | Kresba letišť a letadel. |
+| `heli.js` | Vrtulníky: plochy, let, čekání, nákup, kontrola trasy. |
+| `heliart.js` | Kresba vrtulníků a heliportu. |
 | `sound.js` | Zvuky (Web Audio, bez souborů): klepnutí, stavba, mince, píšťala, šum parního/motorového vlaku a aut podle vzdálenosti od středu obrazovky. Nastavení: zvuk a hlasitost. |
 | `changelog.js` | Seznam změn s číslem verze a datem (Nastavení → Co je nového; verze i v hlavním menu). Při větší změně sem přidej záznam. |
 | `settings.js` | Nastavení hráče, které se ukládá do prohlížeče zvlášť od uložených her. |

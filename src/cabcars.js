@@ -1,7 +1,7 @@
 // Vozidla v pohledu z kabiny: 3D modely ve skutečných rozměrech (metry) a jejich poloha na silnici, na kolejích nebo ve vzduchu. Jen čte stav hry.
 import { state } from './state.js';
 import { CARGO, WAGONS, WAGON_M, COUPLE_M, LOCO_M, TILE_M } from './config.js';
-import { effWagons, locoOf, isTrain, isBus, isMail, isPlane, capOf } from './trucks.js';
+import { effWagons, locoOf, isTrain, isBus, isMail, isPlane, isHeli, capOf } from './trucks.js';
 import { consistTrail } from './traffic.js';
 import { part, block, mark, deco, loft, ring, tube, post, wheel } from './cab3d.js';
 
@@ -157,6 +157,11 @@ function planeModel(id) {
   return { air, ground: { ...air, parts: [...air.parts, ...gear] }, wings: { parts: own, props: props.filter(q => q[1]), eye: [(L * 0.86 - L / 2) / TILE_M, 0, (z + r * 0.75) / TILE_M] } };
 }
 // Tenká deska (křídlo): půdorys f = [[a, l] × 4], výška u kořene z0 a na konci z1.
+// Vrtulník: kabina s prosklenou přídí, ocasní nosník s kýlovkou, listy rotoru a lyžiny.
+const heliModel = big => { const L = big ? 11 : 8, r = big ? 0.95 : 0.7, z = r + 0.6, p = [], R = big ? 5 : 3.8, c0 = L * 0.68;
+  p.push(loft(0, ring(0, z + 0.4, 0.12, 8), L * 0.45, ring(0, z + 0.1, r * 0.6, 8), '#c23a2e')); const m = loft(L * 0.45, ring(0, z, r * 0.8, 10), L * 0.85, ring(0, z, r, 10), '#eef0ee'); ['s1', 's7'].forEach(s => { for (let q = 0; q < 4; q++) deco(m, s, 0.12 + q * 0.21, 0.26 + q * 0.21, 0.3, 0.85, '#33485a'); }); p.push(m, loft(L * 0.85, ring(0, z, r, 10), L, ring(0, z - 0.25, r * 0.45, 10), '#33485a'));
+  p.push(block(-0.3, 0.7, -0.06, 0.06, z + 0.3, z + 1.7, '#c23a2e'), block(c0 - 1, c0 + 1, -r * 0.5, r * 0.5, z + r * 0.8, z + r * 1.35, '#c3c9ce'), block(c0 - 0.08, c0 + 0.08, -0.08, 0.08, z + r, z + r + 0.9, '#5b6168')); both(s => p.push(block(L * 0.5, L * 0.88, s * r * 0.9 - 0.06, s * r * 0.9 + 0.06, 0, 0.14, '#33373c'), block(L * 0.68, L * 0.71, s * r * 0.8 - 0.05, s * r * 0.8 + 0.05, 0.1, z - r * 0.4, '#5b6168')));
+  p.push(block(c0 - R, c0 + R, -0.12, 0.12, z + r + 0.86, z + r + 0.92, '#3a3e44', { bottom: true }), block(c0 - 0.12, c0 + 0.12, -R, R, z + r + 0.86, z + r + 0.92, '#3a3e44', { bottom: true })); return finish(p, L, 2, { props: [] }); };
 function slab(f, z0, z1, th, col) {
   const z = [z0, z0, z1, z1], lo = f.map((q, i) => [q[0], q[1], z[i]]), hi = f.map((q, i) => [q[0], q[1], z[i] + th]);
   return part([...f.map((_, i) => { const j = (i + 1) % 4; return { c: col, v: [lo[i], lo[j], hi[j], hi[i]] }; }), { name: 'top', c: col, v: hi }, { name: 'bottom', c: col, v: lo }]);
@@ -169,6 +174,7 @@ export const wingsOf = id => once('p' + id, () => planeModel(id)).wings;
 // Model vozu i (0 = lokomotiva nebo auto) vozidla k.
 export function modelOfCar(k, i) {
   if (isPlane(k)) { const m = once('p' + k.model, () => planeModel(k.model)); return (k.z || 0) > 0.3 ? m.air : m.ground; }
+  if (isHeli(k)) { const big = k.model === 'heli_mi8'; return once('v' + big, () => heliModel(big)); }
   if (!isTrain(k)) {
     if (isBus(k)) return once('bus', () => busModel(false));
     const mail = isMail(k), f = quart((k.load || 0) / (capOf(k) || 20) + (k.load > 0 ? 0.12 : 0)), cargo = k.cargo || 'wood', cab = mail ? '#d9ae30' : ['#b23a2c', '#2f5f8f', '#3f7a4a', '#a8762c'][(k.id || 0) % 4];
@@ -204,8 +210,8 @@ export function posesOf(k, dt, warp) {
   const a = 1 - Math.exp(-dt * 9), at = i => t.p[i] || (t.p[i] = {}), len0 = modelOfCar(k, 0).len;
   if (!isTrain(k)) {
     const o = at(0); ease(o, k.x, k.y, a);
-    const want = isPlane(k) ? k.hd || 0 : FACE_A[k.face || 0]; if (t.ang === undefined) t.ang = want; else t.ang += Math.atan2(Math.sin(want - t.ang), Math.cos(want - t.ang)) * (1 - Math.exp(-dt * 7));
-    const L = isPlane(k) ? 0 : LANE; if (isPlane(k)) { t.z = t.z === undefined ? k.z || 0 : t.z + ((k.z || 0) - t.z) * a; }
+    const fly = isPlane(k) || isHeli(k), want = fly ? k.hd || 0 : FACE_A[k.face || 0]; if (t.ang === undefined) t.ang = want; else t.ang += Math.atan2(Math.sin(want - t.ang), Math.cos(want - t.ang)) * (1 - Math.exp(-dt * 7));
+    const L = fly ? 0 : LANE; if (fly) { t.z = t.z === undefined ? k.z || 0 : t.z + ((k.z || 0) - t.z) * a; }
     return [{ k, i: 0, x: o.x + 0.5 - Math.sin(t.ang) * L, y: o.y + 0.5 + Math.cos(t.ang) * L, ang: t.ang, len: len0, z: t.z || 0 }];
   }
   const tr = consistTrail(k), ahead = k.rev ? (k.hist || []).slice().reverse() : k.path || [], n = effWagons(k).length, wl = WAGON_M / TILE_M, gap = COUPLE_M / TILE_M, out = [];

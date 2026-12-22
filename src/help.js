@@ -1,7 +1,7 @@
 // Nápověda (tlačítko ❓ dole na liště, v menu i v pauze): popis celé hry po kapitolách.
 // Ceny, seznamy zboží, podniků, vozidel, semaforů a období se berou přímo z dat hry, takže nový řádek v config.js nebo eras.js se tu objeví sám.
 // Nový nástroj nebo pravidlo popiš v příslušné kapitole níže; tools/smoke-help.js hlídá, že tu žádný nástroj z nabídek nechybí.
-import { DAY_TICKS, AIR, BANKRUPT_MONTHS, BIG_AIRPORT_YEAR, BRICK_HOUSE, BRIDGES, CARGO, COST, DEMOLISH_COST, EXPORT, FREIGHT_DIST, HOLE_DAMAGE, HOUSE_NAMES, IMPORT, INDUSTRY_LEVELS, INDUSTRY_TYPES, INTEREST, LOAN, LOAD_WAIT_DAYS, LOCOS, MAIL_CAP, MWH_PER_COAL, NEAR, NEEDS, POWER, POWER_USE, RENEW, RATE, SELL_FLOOR, SERVICE_AT, START_YEAR, TILE_M, TRUCK_LIFE, WAGONS, WIRE_YEAR, priceOf } from './config.js';
+import { DAY_TICKS, AIR, BANKRUPT_MONTHS, BIG_AIRPORT_YEAR, BRICK_HOUSE, BRIDGES, CARGO, COST, DEMOLISH_COST, EXPORT, FREIGHT_DIST, HOLE_DAMAGE, HELI, HOUSE_NAMES, IMPORT, INDUSTRY_LEVELS, INDUSTRY_TYPES, INTEREST, LOAN, LOAD_WAIT_DAYS, LOCOS, MAIL_CAP, MWH_PER_COAL, NEAR, NEEDS, POWER, POWER_USE, RENEW, RATE, SELL_FLOOR, SERVICE_AT, START_YEAR, TILE_M, TRUCK_LIFE, WAGONS, WIRE_YEAR, priceOf } from './config.js';
 import { ERAS, VEHICLES } from './eras.js';
 import { SIGNAL_TYPES } from './signals.js';
 import { BUILDING_TYPES, CURVE_MIN, MAX_TRACKS } from './buildings.js';
@@ -89,10 +89,12 @@ export const HELP = [
     ol(['Najdi na mapě <b>studnu</b> a postav u ní nákladní zastávku nebo nádraží.', '⚡ Infrastruktura → <b>Vodojem</b> (' + kc(COST.tower) + '): na trávu ve městě. Každé město smí mít jeden.', 'U vodojemu postav zastávku a voz do něj vodu.']) + '<p>Město si vodu odebírá podle počtu obyvatel. Dokud ji má, roste rychleji a s cihlami staví činžovní domy.</p>' },
 
   { id: 'air', menu: 'air', icon: '✈️', title: 'Letadla', html: () => {
-    const planes = VEHICLES.filter(v => v.kind === 'plane');
+    const helis = VEHICLES.filter(v => v.kind === 'heli'), planes = VEHICLES.filter(v => v.kind === 'plane');
     return ol(['✈️ Letadla → <b>Letiště</b> (' + kc(COST.airport) + ', travnatá dráha, 2 stání), nebo <b>Velké letiště</b> (' + kc(COST.airportBig) + ', od roku ' + BIG_AIRPORT_YEAR + ', 5 stání).', 'Postav druhé letiště v <b>jiném městě</b>.', 'Klepni na letiště → <b>Nové vozidlo</b>. Letadlo se kupuje přímo tady.', 'Nastav trasu a dej Vyslat.']) +
     '<p>Letadla vozí cestující, platí se za ně ' + AIR.fare.toLocaleString('cs-CZ') + '× víc než v autobuse. Na dráze je vždy jen jedno, ostatní krouží. Letiště s hodně letadly potřebuje víc stání.</p>' +
-    table(['Letadlo', 'Prodej', 'Míst', 'Letiště'], planes.map(v => [v.name, years(v), v.cap, v.big ? 'jen velké' : 'malé i velké'])); } },
+    table(['Letadlo', 'Prodej', 'Míst', 'Letiště'], planes.map(v => [v.name, years(v), v.cap, v.big ? 'jen velké' : 'malé i velké'])) +
+    '<h3>🚁 Heliport a vrtulníky</h3>' + ul(['<b>Heliport</b> (' + kc(COST.heliport) + ', od roku ' + HELI.year + ') zabere jen 2×2 pole trávy, vejde se i do města. Má 2 plochy a hangár. Vrtulníky se kupují klepnutím na něj.', 'Potřebuješ <b>dva heliporty v různých městech</b>. Na letiště vrtulník nelétá a letadlo nesedne na heliport.', 'Každý model je na výběr pro <b>cestující</b>, nebo pro <b>poštu</b>. Uveze málo, ale za cestujícího se platí ' + HELI.fare + '× víc než v autobuse a za poštu ' + HELI.mailFare.toLocaleString('cs-CZ') + '× víc než v autě.', 'Hodí se přes hory a řeky, kde by silnice byla dlouhá nebo drahá. Provoz velkých typů je drahý, poloprázdný vrtulník snadno prodělá.', 'Když jsou obě plochy plné, vrtulník krouží opodál a počká.']) +
+    table(['Vrtulník', 'Prodej', 'Uveze'], helis.map(v => [v.name, years(v), v.cap])); } },
 
   { id: 'orders', icon: '🔁', title: 'Trasy a překládání', html: () =>
     ul(['<b>Rozjezd a brzdění:</b> těžký náklad a slabá lokomotiva znamenají pomalý rozjezd. Časté zastávky a semafory proto vozidlo zdrží.', 'Vozidlo má seznam až <b>' + MAX_ORDERS + ' zastávek</b> a objíždí je dokola.', '<b>⏳ plno</b> znamená, že čeká na plný náklad. Bez toho nákladní vozidlo odjede nejpozději po ' + LOAD_WAIT_DAYS / DAY_TICKS + ' dnech s tím, co má.', '<b>Překládání:</b> na zastávce dej „📥 složit do skladu“ a jinému vozidlu „📤 naložit ze skladu“. Třeba auto sveze dřevo k nádraží a vlak ho odveze dál. Sklad pojme ' + CS_MAX + ' kusů od každého zboží.', 'Zaplatí se až v cíli podle celé vzdálenosti a výdělek se mezi vozidla rozdělí.', 'Lidé a pošta se nepřekládají.']) },
