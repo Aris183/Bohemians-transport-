@@ -1,6 +1,6 @@
 // Posouvání oken (panelů) po obrazovce: každé okno má nahoře úchyt ⠿, za který se dá přetáhnout prstem nebo myší.
 // Dvojklepnutí na úchyt vrátí okno na původní místo. Poloha se pamatuje, dokud se stránka znovu nenačte.
-const IDS = ['lp', 'fp', 'tp', 'bp', 'nv', 'brp', 'hp', 'shp', 'stp'];
+const IDS = ['lp', 'fp', 'tp', 'bp', 'nv', 'brp', 'hp', 'stp'];
 let top = 7;   // z-index okna, které se právě posouvá (jde nad ostatní, pod tabulky nw a menu)
 const MARGIN = 40;   // aspoň tolik z okna zůstane vždy na obrazovce
 

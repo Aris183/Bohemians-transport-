@@ -27,7 +27,7 @@ export const HELP = [
       'Najdi na mapě <b>lesní těžbu</b> a <b>pilu</b>. Pomůže 🗺 minimapa dole.',
       '🛣️ Silnice → <b>Nákladní zastávka</b>: jednu postav u lesní těžby, druhou u pily (nejdál ' + INDUSTRY_LEVELS[0].near + ' pole od podniku).',
       'Spoj je <b>silnicí</b> a vedle ní postav <b>Depo</b>.',
-      'Klepni na 🛒 → <b>Koupit</b> (nebo na depo → <b>Nové vozidlo</b>) → nákladní auto na dřevo.',
+      'Klepni na depo → <b>Nové vozidlo</b> → nákladní auto na dřevo.',
       'V panelu auta nastav <b>odkud a kam</b> a dej <b>🟢 Poslat na cestu</b>.',
       'Až to vydělává, odvážej z pily prkna do města a přidávej další auta.']) +
     '<p><b>Tip:</b> delší trasa vydělá na kusu víc. Velmi krátká trasa se nevyplatí.</p>' },
@@ -39,7 +39,7 @@ export const HELP = [
       '<b>Stavba klepnutím:</b> zastávky, depa a letiště ukážou náhled. Doladíš ho šipkami a dáš Potvrdit.',
       'Klepnutí na zapnutý nástroj ho <b>vypne</b>.']) +
     '<h3>Dolní lišta</h3>' + ul(['<b>Peníze</b> otevřou banku.', '<b>🗺</b> je minimapa.', '<b>▶ ×1</b> přepíná rychlost času až na pauzu.', '<b>❓</b> je tahle nápověda, otevře se rovnou u zapnuté nabídky.', '<b>☰</b> hru zastaví: ukládání, načítání, archiv novin, nastavení.']) +
-    '<h3>Ikony vpravo</h3>' + ul(['🛣️ Silnice, 🚆 Železnice, ✈️ Letadla, ⚡ Infrastruktura (elektřina a voda), ⛰️ Krajina. Klepnutím se vedle vysunou nástroje a nad nimi je <b>název</b> toho, co máš zapnuté. Druhým klepnutím je schováš.', '🛒 <b>Nákup:</b> seznam tvých dep a letišť. Tlačítko <b>Koupit</b> tam přesune mapu a otevře nabídku vozidel. Když depo ještě nemáš, dá se odtud rovnou postavit.', '📊 <b>Přehled:</b> seznam vozidel a finance firmy po měsících.']) +
+    '<h3>Ikony vpravo</h3>' + ul(['🛣️ Silnice, 🚆 Železnice, ✈️ Letadla, ⚡ Infrastruktura (elektřina a voda), ⛰️ Krajina. Klepnutím se vedle vysunou nástroje a nad nimi je <b>název</b> toho, co máš zapnuté. Druhým klepnutím je schováš.', '📊 <b>Přehled:</b> seznam vozidel a finance firmy po měsících.']) +
     '<p><b>Na počítači:</b> šipky nebo WASD posouvají mapu, kolečko přibližuje.</p>' },
 
   { id: 'chains', icon: '🏭', title: 'Výrobní řetězce', html: () =>

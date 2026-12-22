@@ -1,5 +1,5 @@
 // Horní lišta, tlačítka dole (hlavní nabídka a podnabídka Cesty), panel náhledu stavby, panely nahoře (budova, auto, banka, výběr mostu).
-import { initDepotUI, buildDepot, closeNew, openNew, refreshNew, depotSigOf } from './depotui.js';
+import { initDepotUI, buildDepot, closeNew, refreshNew, depotSigOf } from './depotui.js';
 import { EXPORT, BIG_AIRPORT_YEAR, isAirport, WIRE_YEAR, TW, TH, DAY_TICKS, INTEREST, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode, INDUSTRY_TYPES } from './config.js';
 import { wagonsOn } from './import.js';
 import { state } from './state.js';
@@ -33,7 +33,7 @@ const TOOLS = {   // [ikona, název, malý popisek]
 // Tlačítko lišty: jen ikona. Název (.tn) je skrytý pro oči, čtou ho čtečky a testy; hráč ho uvidí v záhlaví nástrojů, v otevřeném panelu a v bublině.
 const barBtn = ([, icon, name, desc], fn) => { const b = btn('<span class="ti">' + icon + '</span><span class="tn">' + name + '</span>', fn); b.title = name + ' – ' + desc; b.setAttribute('aria-label', name); return b; };
 const MENUS = {
-  main: [['menu:roads', '🛣️', 'Silnice', 'cesty, mosty, zastávky'], ['menu:rails', '🚆', 'Železnice', 'koleje, nádraží, depo'], ['menu:air', '✈️', 'Letadla', 'letiště a hangár'], ['menu:infra', '⚡', 'Infrastruktura', 'elektřina a voda'], ['menu:land', '⛰️', 'Krajina', 'terén a bourání'], ['shop', '🛒', 'Nákup', 'nová vozidla'], ['fleet', '📊', 'Přehled', 'vozidla a finance']],
+  main: [['menu:roads', '🛣️', 'Silnice', 'cesty, mosty, zastávky'], ['menu:rails', '🚆', 'Železnice', 'koleje, nádraží, depo'], ['menu:air', '✈️', 'Letadla', 'letiště a hangár'], ['menu:infra', '⚡', 'Infrastruktura', 'elektřina a voda'], ['menu:land', '⛰️', 'Krajina', 'terén a bourání'], ['fleet', '📊', 'Přehled', 'vozidla a finance']],
   land: ['raise', 'lower', 'level', 'fill', 'plant', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   roads: ['road', 'bridge', 'tunnel', 'stGoods', 'stPax', 'depot', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   rails: ['rail', 'railBridge', 'railTunnel', 'railStation', 'railDepot', 'signal', 'wire', 'bulldoze', ['menu:main', '◀', 'Zpět']],
@@ -126,7 +126,6 @@ export function openPanel(kind, o) {
   if (kind && sigOpen) { sigOpen = false; showStationPanel(); }   // výběr semaforu je na stejném místě
   if (kind !== 'loan') el('lp').style.display = 'none';
   if (kind !== 'fleet') el('fp').style.display = 'none';
-  if (kind !== 'shop') el('shp').style.display = 'none';
   state.redraw = true; refreshPanels();
 }
 // Otevře panel s informacemi o budově (o = její levý horní roh).
@@ -241,7 +240,7 @@ function buildBar() {
   const bar = el('bar'), tb = el('tb'); bar.replaceChildren(); tb.replaceChildren();
   for (const k in btns) delete btns[k]; for (const k in catBtns) delete catBtns[k];
   MENUS.main.forEach(item => {
-    const panel = { fleet: ['fp', showFleet], shop: ['shp', showShop] }[item[0]], cat = panel ? item[0] : item[0].slice(5);
+    const panel = { fleet: ['fp', showFleet] }[item[0]], cat = panel ? item[0] : item[0].slice(5);
     const b = barBtn(item, panel ? () => { const open = el(panel[0]).style.display === 'flex'; menu = 'main'; selectTool(null); openPanel(open ? null : cat); if (!open) panel[1](); buildBar(); }
       : () => { openPanel(null); menu = menu === cat ? 'main' : cat; selectTool(null); buildBar(); sayHint(menuHelp()[menu]); });
     catBtns[cat] = b; bar.appendChild(b);
@@ -441,24 +440,6 @@ function showFleet() {
   p.appendChild(box);
   p.appendChild(btn('Zavřít', closeFleet));
   p.style.display = 'flex'; p.scrollTop = keep;
-}
-// Nákup (🛒): kam s novým vozidlem. Depa a letiště od nejbližšího k tomu, na co se hráč dívá; Koupit otevře okno depa rovnou s nabídkou vozidel.
-const SHOP_KINDS = [['road', '🚚', 'Silniční depo', 'roads', 'depot'], ['rail', '🚆', 'Železniční depo', 'rails', 'railDepot'], ['air', '✈️', 'Letiště', 'air', 'airport']];
-const depotKind = d => d.air ? 'air' : d.rail ? 'rail' : 'road';
-function showShop() {
-  const p = el('shp'), z = cam.z, a = (innerWidth / 2 - cam.x) / (z * TW / 2), c = (innerHeight / 2 - cam.y) / (z * TH / 2), vx = (a + c) / 2, vy = (c - a) / 2, far = (o, x, y) => Math.hypot(o.x - x, o.y - y);
-  p.replaceChildren(h('div', '<b>🛒 Nákup vozidel</b><br><small>' + (state.depots.length ? 'Kde má nové vozidlo stát? Nahoře je depo nejblíž k místu, na které se díváš.' : 'Vozidla se kupují v depu nebo na letišti. Nejdřív ho postav:') + '</small>', 'full'));
-  const box = h('div', '', 'fl');
-  [...state.depots].sort((m, n) => far(m, vx, vy) - far(n, vx, vy)).forEach(d => {
-    const K = SHOP_KINDS.find(k => k[0] === depotKind(d)), t = state.towns.reduce((m, q) => !m || far(q, d.x, d.y) < far(m, d.x, d.y) ? q : m, null), row = h('div', '', 'fr'),
-      st = d.air ? null : state.stations.filter(s => !s.air && !!s.rail === !!d.rail && far(s, d.x, d.y) < 12).sort((m, n) => far(m, d.x, d.y) - far(n, d.x, d.y))[0], near = [st && st.name, t && t.name].filter(Boolean);   // podle čeho hráč depo pozná
-    row.appendChild(h('span', '<b>' + K[1] + ' ' + (d.air && d.big ? 'Velké letiště' : K[2]) + '</b><br><small>' + (near.length ? 'poblíž: ' + near.join(', ') + ' · ' : '') + 'vozidel ' + trucksOf(d).length + '</small>', 'fi'));
-    row.appendChild(btn('Koupit', () => { cam.x = innerWidth / 2 - (d.x - d.y) * TW / 2 * z; cam.y = innerHeight / 2 - ((d.x + d.y) * TH / 2 + TH / 2) * z; openInfo(d); openNew(d); refreshButtons(); }, 'ok')); box.appendChild(row);
-  });
-  p.appendChild(box);
-  SHOP_KINDS.filter(k => !state.depots.some(d => depotKind(d) === k[0])).forEach(k => p.appendChild(btn('➕ Postavit: ' + k[1] + ' ' + k[2].toLowerCase(), () => { openPanel(null); menu = k[3]; buildBar(); selectTool(k[4]); })));   // druh, který hráč ještě nemá
-  p.appendChild(btn('Zavřít', () => { openPanel(null); refreshButtons(); }));
-  p.style.display = 'flex';
 }
 function showLoan() {
   const lp = el('lp');

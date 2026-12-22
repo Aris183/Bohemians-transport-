@@ -62,18 +62,17 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   // výzva k otočení telefonu zastaví čas a po otočení ho pustí; co zastavil hráč, zůstane stát
   const paused = () => p.evaluate(() => s.paused); await p.evaluate(() => { s.paused = false; }); await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(150); ok(await paused(), 'na výšku čas běží');
   await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(150); ok(!await paused(), 'po otočení hra stojí'); await p.evaluate(() => { s.paused = true; }); await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(150); await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(150); ok(await paused(), 'otočení pustilo hru zastavenou hráčem');
-  // úzký sloupec ikon: všechny jsou vidět bez posouvání, název je v záhlaví nástrojů, 🛒 vede k nabídce vozidel
+  // úzký sloupec ikon: všechny jsou vidět bez posouvání, název je v záhlaví nástrojů, nabídka vozidel nic nepřekrývá
   for (const [w, hh] of [[740, 320], [1280, 720], [844, 390]]) {
     await p.setViewportSize({ width: w, height: hh }); await p.waitForTimeout(100);
     const r = await p.evaluate(async () => {
       const I = await import('/src/interface.js'), $ = i => document.getElementById(i), q = n => [...document.querySelectorAll('#bar button')].find(x => x.textContent.includes(n)), box = e => e.getBoundingClientRect(), o = {}; I.syncUI(); s.notice = null; I.say('');
       const bar = $('bar'); o.n = bar.children.length; o.w = box(bar).width; o.seen = [...bar.children].every(e => box(e).top >= 0 && box(e).bottom <= box($('t')).top && box(e).height >= 34) && bar.scrollHeight <= bar.clientHeight + 1;
       q('Železnice').click(); o.head = $('tbh').textContent; document.querySelector('#tb button[title="Nádraží"]').click(); o.tool = $('tbh').textContent; o.tb = box($('tb')).right <= box(bar).left && $('tb').scrollHeight <= $('tb').clientHeight + 1;
-      q('Nákup').click(); o.shop = $('shp').querySelectorAll('.fr').length === s.depots.length && q('Nákup').className === 'on' && s.mode === null && $('tb').style.display === 'none';
-      [...$('shp').querySelectorAll('.fr')].find(e => /Železniční/.test(e.textContent)).querySelector('button').click(); o.nv = $('nv').style.display === 'flex' && $('shp').style.display === 'none' && box($('nv')).right <= box(bar).left && box($('nv')).left >= box($('bp')).right && box($('nv').querySelector('.nvrow')).height > 10; o.off = q('Nákup').className;
+      I.openInfo(s.depots.find(d => d.rail)); [...document.querySelectorAll('#bp button')].find(e => /Nové vozidlo/.test(e.textContent)).click(); o.nv = $('nv').style.display === 'flex' && box($('nv')).right <= box(bar).left && box($('nv')).left >= box($('bp')).right && box($('nv').querySelector('.nvrow')).height > 10;
       q('Přehled').click(); o.fleet = $('fp').style.display === 'flex' && $('nv').style.display === 'none'; q('Přehled').click(); o.closed = $('fp').style.display === 'none' && !q('Přehled').className;
-      const keep = s.depots; s.depots = []; q('Nákup').click(); const b = [...$('shp').querySelectorAll('button')]; o.empty = b.length; b[0].click(); o.build = s.mode; o.bhead = $('tbh').textContent; s.depots = keep; I.syncUI(); return o; });
-    ok(r.n === 7 && r.w <= 56 && r.seen && r.head === 'Železnice' && r.tool === 'Nádraží' && r.tb && r.shop && r.nv && !r.off && r.fleet && r.closed && r.empty === 4 && r.build === 'depot' && r.bhead === 'Depo', w + ': sloupec ikon ' + JSON.stringify(r));
+      I.syncUI(); return o; });
+    ok(r.n === 6 && r.w <= 56 && r.seen && r.head === 'Železnice' && r.tool === 'Nádraží' && r.tb && r.nv && r.fleet && r.closed, w + ': sloupec ikon ' + JSON.stringify(r));
   }
   // uložená hra ze staré verze: není „prázdná“ a přepíše se až po potvrzení
   await p.evaluate(() => { localStorage.setItem('bohemian-transport-save-2', JSON.stringify({ version: 23, money: 5 })); document.getElementById('mn').click(); });
