@@ -100,6 +100,9 @@ export function nuclearStep() {
   });
 }
 
+// Podoba pro pohled z kabiny (cabtown.js): 0 staveniště, 1 a 2 Dukovany, 3 a 4 Temelín; sudá = z věží jde pára.
+export const cabLook = p => !p.run ? 0 : (p.id === 'temelin' ? 3 : 1) + (p.heat > 0 ? 1 : 0);
+
 // ---- texty ----
 export const plantTitle = p => 'Jaderná elektrárna ' + siteOf(p).name + (p.run ? '' : ' (staveniště)');
 export function nuclearInfo(p) {

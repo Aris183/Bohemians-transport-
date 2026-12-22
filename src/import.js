@@ -45,7 +45,7 @@ export function placeBorder(x, y, lv) {
 // Postaví chybějící hraniční nádraží (malá mapa jedno, větší dvě na různých stranách). Vrací, kolik jich přibylo.
 // První stojí nejradši na východě (palivo se vozilo ze SSSR) a co nejdál od odběratele: delší trasa = vyšší výdělek.
 export function placeBorders() {
-  const want = N >= IMPORT.twoFrom ? 2 : 1, users = buyers(), list = state.inds.border; let added = 0;
+  const want = N >= IMPORT.twoFrom ? 2 : 1, users = buyers(), list = state.inds.border, fresh = []; let added = 0;
   while (list.length < want) {
     let best = null;
     for (const [slope, min] of [[false, 0.7], [true, 0.7], [true, 0.4]]) {
@@ -61,9 +61,9 @@ export function placeBorders() {
     }
     if (!best) break;   // není kam: hra to zkusí znovu příští měsíc
     const m = placeBorder(best.x, best.y, best.lv); added++;
-    state.pops.push({ x: m.x + 1, y: m.y + 1, t: 0, text: 'Hraniční nádraží' });
-    notify('🚉 Na okraji mapy (' + borderLand(m) + ') vzniklo <b>hraniční nádraží</b>. Dováží jaderné palivo: postav u něj nádraží a palivo vozí vlak do jaderné elektrárny.');
+    state.pops.push({ x: m.x + 1, y: m.y + 1, t: 0, text: 'Hraniční nádraží' }); fresh.push(borderLand(m));
   }
+  if (added) notify('🚉 Na okraji mapy ' + (added > 1 ? 'vznikla <b>hraniční nádraží</b>' : 'vzniklo <b>hraniční nádraží</b>') + ' (za hranicí: ' + fresh.join(', ') + '). Dováží se tam jaderné palivo: postav vedle nádraží a palivo odvez vlakem do jaderné elektrárny.');
   return added;
 }
 
