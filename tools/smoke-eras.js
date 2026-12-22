@@ -15,7 +15,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
   E.ERAS.forEach(e => ok(e.name && e.tone && e.from, 'období bez názvu nebo věty: ' + e.id));
   for (let y = 1918; y < 2100; y++) ok(E.ERAS.filter(e => e.from <= y).pop() === E.eraOf(y), 'každý rok má právě jedno období: ' + y);
   ok(E.yearOf(0, 1930) === 1930 && E.yearOf(360 * 18, 1930) === 1948, 'yearOf');
-  ok(E.newestIn(1930, 'truck').id === 'tatra_43' && E.newestIn(1930, 'bus').id === 'tatra_24b' && E.newestIn(1945, 'bus').id === 'bus_k1', 'rok 1930: dnešní auto a autobus');
+  ok(E.newestIn(1930, 'truck').id === 'tatra_43' && E.newestIn(1930, 'bus').id === 'tatra_24b' && E.newestIn(1945, 'bus').id === 'praga_ndo' && E.newestIn(1925, 'bus').id === 'bus_k1', 'rok 1930: dnešní auto a autobus');
   ok(E.newestIn(1950, 'truck').id === 'tatra_111' && E.newestIn(1995, 'truck').id === 'tatra_815', 'novější model nahradí starší v nabídce');
   ok(E.canBuild('panelak_p1', 1950) === false && E.canBuild('panelak_p1', 1960) === true && E.canBuild('chalupa', 1930), 'canBuild');
   ok(E.introducedIn(1958).some(v => v.id === 'loco_4'), 'introducedIn');

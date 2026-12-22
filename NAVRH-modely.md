@@ -167,3 +167,12 @@ Zásada: roky a počty kusů se do hry zapíšou **jen u ověřených** modelů 
 Stále chybí ověřený **autobus 1940–1946** (zástupný K1), Praga RN/RND/ND (články prázdné nebo nenalezené), Avia A21/A30/A31,
 řada E 499.0, Liaz 706 RT (správně Škoda 706 RT → článek „Škoda 706“). Wikipedie je zatím dostatečný zdroj; jiné servery
 nebyly potřeba, ale pro autobusy 40. let a Avii by se hodil třeba web o historii Karosy nebo o autobusech (Autobusy.cz) – povolit jen na požádání.
+
+---
+# TŘETÍ KOLO – autobus 1940–1946 (cs.wikipedia.org, 22. 12. 2026)
+
+| Model | Výroba | Kusů | Poznámka |
+|---|---|---|---|
+| Praga NDO | 1938–1948 (hlavní dodávky 1947) | celkem neuvedeno (14 ks 1938–39, 100 + 5 + 50 ks 1947–48) | autobusový podvozek, karoserie Sodomka / Karosa; **ve hře od 0.83 pro 1940–1946** |
+| Praga ND | – | – | samostatný článek neexistuje (je to nákladní podvozek, z něj NDO vychází) |
+| Škoda 706 R | – | – | stránka neexistuje (jen rodina „Škoda 706“) |

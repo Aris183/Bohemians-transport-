@@ -2,6 +2,9 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.83', d: '22. 12. 2026', name: 'Autobus pro roky 1940–1946', items: [
+    'Do nabídky přibyl ověřený autobus Praga NDO (podvozek z konce 30. let, karoserie od firmy Sodomka z Vysokého Mýta) pro roky 1940–1946. V kartě ⓘ je jeho historie.',
+    'Zástupný Autobus K1 už zbývá jen pro roky 1918–1929.' ] },
   { v: '0.82', d: '22. 12. 2026', name: 'Devět období hry', items: [
     'Hra má devět období: První republika (1918), Protektorát a válka (1939), Poválečná obnova (1945), Budování socialismu (1948), Normalizace (1969), Pád režimu a přechod (1989), Česká republika (1993), Evropská unie (2004) a Současnost a budoucnost (2020).',
     'Při přechodu do nového období přijde 1. ledna zpráva s krátkým popisem. Období se zobrazí v Přehledu (Finance) a po podržení na datu.',
