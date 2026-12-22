@@ -275,6 +275,9 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - Další druhy aut (větší, rychlejší; auto na prkna už je), pak železnice (koleje, nádraží, vlak), případně lodě.
 - Panel depa už má „nabídku vozidel“. Bude potřeba seznam vozidel v `config.js` (cena, rychlost, kapacita, náklad).
 
+### Kolo 3 ověřených modelů (0.85)
+Ve hře jen lokomotivy ČSD 363 a řada 380. Zbytek (Avia A20–A31, Škoda 1203, Praga AN/RN/RND/V3S, Škoda 706 RT/MT, LIAZ 100/200/300, Tatra 815-2, Phoenix, 742, 753, 810, 242, 111, Vectron, TRAXX) je v `NAVRH-modely-kolo3.md` a čeká na schválení **výběru z více modelů v depu**. Neověřeno: LIAZ 110, řada 714, ČD 640.
+
 ### Skutečné modely vozidel (0.79, hotovo)
 - V `eras.js` jsou ověřené modely (Tatra 43/111/138/148/815, Škoda 706 RO/RTO, Karosa ŠM 11/B 731/B 931, Citaro, 6 lokomotiv ČSD) s kartou `info` (výrobce, roky, kusy, popis, zdroj z cs.wikipedia.org). Karta ⓘ je v depu u silničních vozidel a lokomotiv.
 - Neověřené (Praga RN, Avia A21/A30/A31, 310, 534.03, M 131.1, E 499.0, Ikarus 280, LIAZ 100, 706 RT, Phoenix, 815-2) zatím nejsou ve hře – viz NAVRH-modely.md. Zástupný „Autobus K1“ do 1946. Před rokem 1930 modely nejsou (start hry je 1930).

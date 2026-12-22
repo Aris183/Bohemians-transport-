@@ -2,6 +2,9 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.85', d: '22. 12. 2026', name: 'Dvě nové elektrické lokomotivy', items: [
+    'Do železničního depa přibyla ČSD 363 („eso“, od roku 1984) a řada 380 (Škoda 109E, od roku 2009). Obě mají kartu ⓘ s ověřenou historií.',
+    'Ostatní modely z nového kola ověřování (Avia, Praga, LIAZ, Tatra Phoenix a další) čekají na schválení, jak je nabízet v depu (zatím se nabízí jen nejnovější model druhu).' ] },
   { v: '0.84', d: '22. 12. 2026', name: 'Letiště a letadla (první verze)', items: [
     'Nová stavba Letiště (Silnice → ✈️, 4×4 polí rovné trávy): je to osobní zastávka i hangár. Klepnutím na letiště kupuješ letadla.',
     'Letadlo létá po přímce mezi dvěma letišti v různých městech: rolování, rozjezd po dráze, stoupání, let ve výšce, klesání a přistání, se stínem na zemi. Má stejné příkazy a cestující jako autobus, jízdné je ale vyšší.',

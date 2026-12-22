@@ -78,6 +78,10 @@ export const VEHICLES = [
     info: { maker: 'ČKD (Praha)', country: 'Československo', made: '1964–1971', units: 230, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Skříňová čtyřnápravová dieselelektrická lokomotiva, přezdívaná Zamračená nebo Bardotka. Patří k nejzdařilejším lokomotivám ČKD.' } },
   { id: 'loco_6', legacyId: 6, drive: 'electric', power: 12, run: 2.2, name: 'ČSD 150', kind: 'loco', from: 1978, to: null, speed: 0.26, cap: 0, cost: 55000, art: null,
     info: { maker: 'Škoda (Plzeň)', country: 'Československo', made: '1978', units: 27, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Elektrická lokomotiva (tovární typ 65E), vzniklá vypuštěním střídavé části z lokomotivy řady 350. Vyrobilo se jen 27 kusů; po rozdělení ČSD připadly Českým drahám.' } },
+  { id: 'loco_9', legacyId: 9, drive: 'electric', power: 14, run: 2.4, name: 'ČSD 363 („eso“)', kind: 'loco', from: 1984, to: null, speed: 0.27, cap: 0, cost: 70000, art: null,
+    info: { maker: 'Škoda (Plzeň)', country: 'Československo', made: '1980, 1984–1990', units: 181, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Dvousystémová elektrická lokomotiva, která jezdí pod stejnosměrným i střídavým napětím. Přezdívá se jí „eso“. Nejvyšší rychlost je 120 km/h.' } },
+  { id: 'loco_10', legacyId: 10, drive: 'electric', power: 16, run: 2.6, name: 'Řada 380 (Škoda 109E)', kind: 'loco', from: 2009, to: null, speed: 0.33, cap: 0, cost: 120000, art: null,
+    info: { maker: 'Škoda Transportation', country: 'Česko', made: '2008–2011', units: 20, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Třísystémová elektrická lokomotiva Českých drah (tovární typ 109E1) s nejvyšší rychlostí 200 km/h; při zkouškách dosáhla 220 km/h. Vyrobeno 20 kusů.' } },
 ];
 
 // Budovy (zatím jen data, města se jimi neřídí). from = od kdy existuje, buildFrom = od kdy se staví, legacyType = číslo typu domu v dnešní hře (HOUSE_NAMES), pop = obyvatel.
