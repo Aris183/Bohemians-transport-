@@ -281,6 +281,7 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - 0.80: přibyly Tatra 27, Tatra 24 (autobus), ČSD 534.0 a 475.1 (předválečné); zástupný autobus K1 jen 1940–1946. Kandidáti na další kolo: Praga L / T / AN, ČSD 310.0, Walter PN.
 - 0.81: start hry 1918 (`state.startYear`, VERSION 38). Před 1930: Praga L (1918–1929), zástupný autobus K1, lokomotiva ČSD 310.0 (1918–1925), 423.0 od 1921, 534.0 od 1923. Okna nabídky mohou mít `also`.
 - 0.82: devět období (`ERAS` s `tone`); zatím jen hláška 1. ledna a záhlaví Přehledu. Vzhled budov, noviny a obrázky později. Návrh: NAVRH-obdobi.md.
+- 0.83: autobus 1940–1946 = Praga NDO (ověřeno); zástupný K1 jen 1918–1929. Další kolo ověřování (dodávky, těžká nákladní, lokomotivy 1990–2025) běží – viz NAVRH-modely-kolo3.md.
 - TODO: modely po 2025 (fiktivní), dodávky, těžká nákladní, více modelů najednou v depu, karta ⓘ i v panelu vozidla, vyvážení autobusů, doplnit kusy a popisy.
 
 ### Historická období
