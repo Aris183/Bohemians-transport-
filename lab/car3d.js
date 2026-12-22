@@ -6,16 +6,17 @@ import { onRail } from './models/common.js';
 import { buildCsd310 } from './models/csd310.js';
 import { buildCsd423 } from './models/csd423.js';
 import { buildCsd534, PARTS_534 } from './models/csd534.js';
+import { buildCsd475, PARTS_475, LEN_475 } from './models/csd475.js';
 import { buildCsd720 } from './models/csd720.js';
 import { buildWagon } from './models/wagons.js';
 import { buildHouse, buildForest } from './models/scenery.js';
 import { locoOf } from '../src/trucks.js';
 import { WAGONS, CARGO } from '../src/config.js';
 
-export const LOCO_MODELS = { 8: buildCsd310, 1: buildCsd423, 2: buildCsd534, 4: buildCsd720 };   // číslo lokomotivy ve hře (legacyId v eras.js) → funkce, která postaví model; nový model stačí přidat sem
+export const LOCO_MODELS = { 8: buildCsd310, 1: buildCsd423, 2: buildCsd534, 4: buildCsd720, 7: buildCsd475 };   // číslo lokomotivy ve hře (legacyId v eras.js) → funkce, která postaví model; nový model stačí přidat sem
 
-export const LOCO_LEN = { 8: 7.93, 1: 11.92, 2: 18.9, 4: 12.56 };   // skutečná délka přes nárazníky v metrech (i s tendrem), aby vagóny navazovaly
-const LOCO_PARTS = { 2: PARTS_534 };   // lokomotivy s tendrem: stroj a tendr stojí na koleji zvlášť
+export const LOCO_LEN = { 8: 7.93, 1: 11.92, 2: 18.9, 4: 12.56, 7: LEN_475 };   // skutečná délka přes nárazníky v metrech (i s tendrem), aby vagóny navazovaly
+const LOCO_PARTS = { 2: PARTS_534, 7: PARTS_475 };   // lokomotivy s tendrem: stroj a tendr stojí na koleji zvlášť
 // Háček view3d.train: vlak s 3D modelem → jeho rozměry v polích (1 pole = 12 m), jinak null a hra ho celý nakreslí ve 2D.
 const specs = {};
 export function train3d(k) { const id = locoOf(k).id; if (stats.failed || !LOCO_MODELS[id]) return null; return specs[id] ??= { len: LOCO_LEN[id] / 12, parts: LOCO_PARTS[id] ? onRail(LOCO_PARTS[id]) : null }; }
