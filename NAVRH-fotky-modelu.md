@@ -19,8 +19,8 @@ Ke každému vozidlu ze `src/eras.js`: stránka na cs.wikipedia.org, vhodné sou
 ### ČSD 423.0 (`loco_1`)
 - Stránka: [Lokomotiva 423.0](https://cs.wikipedia.org/wiki/Lokomotiva_423.0)
 - Soubory: `ČSD Class 423.0.png`; `CSD 423.094 at Luzna u Rakovnika station CZ 002.jpg`; `Lokomotiva 423.0145.jpg`; `Brandys 423-002.jpg`; `Brandys 423.jpg`
-- Rozměry: délka 11 920 mm (č. 1–170) nebo 12 120 mm (č. 171–231); spřažená kola 1 150 mm, běhouny 880 mm; zdvih 570 mm; osa kotle 2 620 mm nad kolejí; uspořádání 1´D 1´
-- Vzhled: Tendrová: vodojemy po stranách kotle, uhlák za budkou. Do č. 30 baňatý komín, později válcový s korunkou.
+- Rozměry: délka 11 920 mm (č. 1–170) nebo 12 120 mm (č. 171–231); spřažená kola 1 150 mm, běhouny 880 mm; zdvih 570 mm; osa kotle 2 620 mm nad kolejí; uspořádání 1´D 1´; nápravy zepředu 2 350 + 1 350 + 1 350 + 1 500 + 2 250 mm, výška 4 440 mm (výkres)
+- Vzhled: **3D model hotový** podle výkresu a č. 423.094: souvislé vodojemy s červenou linkou, úzký uhlák nad nimi, společný podlouhlý kryt dómů, litinový komín s korunkou, vyvýšená plošina nad válci. Do č. 30 baňatý komín.
 
 ### ČSD 534.0 (`loco_2`)
 - Stránka: [Lokomotiva 534.0](https://cs.wikipedia.org/wiki/Lokomotiva_534.0)
@@ -43,8 +43,8 @@ Ke každému vozidlu ze `src/eras.js`: stránka na cs.wikipedia.org, vhodné sou
 ### ČSD 720 (T 435.0) (`loco_4`)
 - Stránka: [Lokomotiva 720](https://cs.wikipedia.org/wiki/Lokomotiva_720)
 - Soubory: `720-058-7.jpg`; `Praha-Uhříněves, T 435-003.jpg`; `720 locomotive.jpg`; `Loco 720 567.jpg`; `Schnittzeichnung-BR107.png`; `Bogie CD 720040.jpg`
-- Rozměry: délka 12 560 mm (série), 12 440 mm (prototypy); Bo´ Bo´
-- Vzhled: Kapotová, budka na samém konci rámu, úzká dlouhá kapota s ochozem a zábradlím; starší série mají „pensylvánské“ podvozky. `Schnittzeichnung-BR107.png` je výkres novější verze.
+- Rozměry: délka 12 560 mm (série), 12 440 mm (prototypy); výška 3 905 mm, nápravy 2 400 + 3 900 + 2 400 mm, kola 1 000 mm (výkres; kola odečtená); Bo´ Bo´
+- Vzhled: **3D model hotový** podle výkresu a T 435.003: tmavomodrá se světle šedými pruhy a střechou, světlý klín na čele, budka na konci rámu, šedé podvozky. Novější série mají zelený nátěr a jiné („kývačkové“) podvozky; výkres je této novější verze.
 
 ### ČSD 751 (T 478.1) Bardotka (`loco_5`)
 - Stránka: [Lokomotiva 751](https://cs.wikipedia.org/wiki/Lokomotiva_751)

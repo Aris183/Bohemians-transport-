@@ -5,12 +5,13 @@ import * as THREE from './vendor/three.min.js';
 import { buildCsd310 } from './models/csd310.js';
 import { buildCsd423 } from './models/csd423.js';
 import { buildCsd534 } from './models/csd534.js';
+import { buildCsd720 } from './models/csd720.js';
 import { buildWagon } from './models/wagons.js';
 import { buildHouse, buildForest } from './models/scenery.js';
 import { locoOf } from '../src/trucks.js';
 import { WAGONS, CARGO } from '../src/config.js';
 
-export const LOCO_MODELS = { 8: buildCsd310, 1: buildCsd423, 2: buildCsd534 };   // číslo lokomotivy ve hře (legacyId v eras.js) → funkce, která postaví model; nový model stačí přidat sem
+export const LOCO_MODELS = { 8: buildCsd310, 1: buildCsd423, 2: buildCsd534, 4: buildCsd720 };   // číslo lokomotivy ve hře (legacyId v eras.js) → funkce, která postaví model; nový model stačí přidat sem
 
 const PX = 16 * Math.SQRT2 / 12;   // pixelů mapy na metr (pole = 12 m); svislý metr je × cos 30°
 let R3 = null, scene, camera, sun, floor, models = new Map(), sprites = new Map(), used = 0;

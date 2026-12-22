@@ -1,6 +1,6 @@
 // ČSD 534.0 – pětispřežní nákladní parní lokomotiva s vlečným tendrem 818.0, poválečné provedení 534.03. Předloha: fotografie stroje 534.0301 (cs.wikipedia.org, soubor „ČSD 534.0.jpg“; v projektu není).
 // Ze stránky: kola 1 310 / 880 mm, zdvih 632 mm, osa kotle 3 100 mm nad kolejí, tři dómy, uspořádání 1´E. Odhad podle fotografie: délka, rozvor, rozměry budky, plechů a tendru.
-import { THREE, steamMats, mat, both, zb, helpers, ring, spokeWheel, heusinger, plate, rivets, bake } from './common.js';
+import { THREE, steamMats, mat, both, zb, helpers, spokeWheel, heusinger, plate, rivets, bake } from './common.js';
 
 export function buildCsd534(number = '534 0301') {
   const L = 18.9, X = s => L / 2 - s, g = new THREE.Group(), h = helpers(g), { add, box, cylX, cylY, cylZ, lathe, latheX, pipe, bar, side, cross, group } = h, rv = [];
