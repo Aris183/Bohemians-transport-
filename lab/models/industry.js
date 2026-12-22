@@ -23,7 +23,7 @@ class Kit {
 
   // ---- textura: po prvním průchodu se plochy srovnají do jednoho obrázku ----
   pack() {
-    const L = this.reg.map((r, i) => ({ r, i })).filter(q => q.r).sort((a, b) => b.r.h - a.r.h), area = L.reduce((s, q) => s + q.r.w * q.r.h, 0) + this.size ** 2 * 0.5; let S = Math.min(20, Math.sqrt(ATLAS * ATLAS * 0.95 / Math.max(1, area))), W, H;
+    const L = this.reg.map((r, i) => ({ r, i })).filter(q => q.r).sort((a, b) => b.r.h - a.r.h), area = L.reduce((s, q) => s + q.r.w * q.r.h, 0) + this.size ** 2 * 0.5; let S = Math.min(17, Math.sqrt(ATLAS * ATLAS * 0.95 / Math.max(1, area))), W, H;
     for (; ; S *= 0.94) { let x = 8, y = 0, row = 0; W = area * S * S < 9e5 ? 1024 : ATLAS; const G = this.size ? Math.ceil(this.size * S * 0.7) : 0; let ok = G < W; this.ground = { X: 8, Y: PAD, s: S * 0.7, w: this.size, h: this.size, a0: 0, b0: 0, flat: true }; if (G) { x = G + 16; row = 0; }
       // dvůr je vlevo nahoře, ostatní v řadách vpravo od něj a pak pod ním
       for (const { r } of L) { const w = Math.ceil(r.w * S) + 2 * PAD, h = Math.ceil(r.h * S) + 2 * PAD; if (w > W - 16) { ok = false; break; } if (x + w > W) { y += row; row = 0; x = y < G + 2 * PAD ? G + 16 : 8; if (x + w > W) { y = G + 2 * PAD; x = 8; } } r.X = x + PAD; r.Y = y + PAD; r.s = S; x += w; row = Math.max(row, h); if (y + row > W) { ok = false; break; } }
@@ -130,10 +130,10 @@ class Kit {
 
   // ---- hotový model ----
   mesh() {
-    const g = new THREE.Group(), t = new THREE.CanvasTexture(this.cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const geo = (p, n, u, c) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); if (c) q.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return q; };
+    const g = new THREE.Group(), t = new THREE.CanvasTexture(this.cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.onUpdate = () => { this.cv.width = this.cv.height = 1; }; const geo = (p, n, u, c) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); if (c) q.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return q; };
     const m = new THREE.Mesh(geo(this.pos, this.nor, this.uv, this.col), mat(0xdedede, 0.88, 0, { map: t, vertexColors: true })); m.castShadow = m.receiveShadow = true; g.add(m);
     if (this.size) { const s = this.size / 2, r = this.ground, [u0, v0] = this.tex(r, 0, 0), [u1, v1] = this.tex(r, r.w, r.h), y = 0.03, G = new THREE.Mesh(geo([-s, y, -s, -s, y, s, s, y, s, -s, y, -s, s, y, s, s, y, -s], Array(6).fill([0, 1, 0]).flat(), [u0, v0, u0, v1, u1, v1, u0, v0, u1, v1, u1, v0]), mat(0xb8b8b8, 0.95, 0, { map: t, transparent: true, depthWrite: false })); G.receiveShadow = true; g.add(G); }
-    g.userData.free = () => { t.dispose(); g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); this.cv.width = 0; };
+    g.userData.free = () => { t.dispose(); g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); };   // plátno s texturou se uvolní hned po nahrání do grafiky (onUpdate)
     return { group: g, tris: this.pos.length / 9 + (this.size ? 2 : 0), update() {} };
   }
 }

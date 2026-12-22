@@ -72,11 +72,12 @@ function sprite(key, m, heading, pitch, wheel, scale) {
 }
 const scaleOf = s => Math.min(12, Math.max(1, 2 ** (Math.ceil(Math.log2(Math.max(1, s)) * 2 - 1e-6) / 2)));   // stupně po √2, aby se při každé změně přiblížení nekreslilo všechno znovu
 // Nehybná věc (dům, stromy na poli): obrázek pro dané měřítko plátna, do kterého se právě kreslí.
-export function still(ctx, id, make, x, y) {
+// late (nepovinné) = { over, last }: snímek už trvá dlouho (over), takže se nic nového nestaví a použije se minulý obrázek z last; když žádný není, vrátí false.
+export function still(ctx, id, make, x, y, late) {
   if (stats.failed) return false;
   try {
     if (!R3) init();
-    const scale = scaleOf(ctx.getTransform().a), sp = sprite(id + '|' + scale.toFixed(1), model(id, make), 0, 0, 0, scale); if (!sp) return false;
+    const scale = scaleOf(ctx.getTransform().a), key = id + '|' + scale.toFixed(1), wait = late && late.over && !sprites.has(key), sp = wait ? late.last.get(id) : sprites.has(key) ? sprite(key) : sprite(key, model(id, make), 0, 0, 0, scale); if (late) { if (wait) late.wait = true; late.last.delete(id); if (sp) late.last.set(id, sp); } if (!sp) return false;
     ctx.imageSmoothingQuality = 'high'; ctx.drawImage(sp.cv, x - sp.ox, y - sp.oy, sp.w, sp.h); return true;
   } catch (e) { stats.failed = String(e && e.message || e); console.warn('Test 3D: ' + stats.failed); return false; }
 }
