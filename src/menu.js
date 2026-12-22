@@ -17,15 +17,15 @@ let handlers, context = 'main';   // context: 'main' (hlavní menu) nebo 'pause'
 
 // Vykreslí obrazovku menu: nadpis, volitelný text a tlačítka [text, funkce, vypnuto?].
 function show(title, items, note) {
-  const menu = el('menu'), panel = h('div', '', 'panel');
-  menu.replaceChildren();
+  const menu = el('menu'), panel = h('div', '', 'panel'), old = menu.firstChild, keep = old && old.dataset.title === title ? [menu.scrollTop, old.scrollTop] : [0, 0];   // přepnutí volby na stejné obrazovce neodskočí nahoru
+  panel.dataset.title = title; menu.replaceChildren();
   panel.appendChild(h('h1', title));
   if (note) panel.appendChild(h('div', note, 'note'));
   items.forEach(([text, fn, disabled]) => {
     const b = h('button', text); if (disabled) b.disabled = true;
     b.addEventListener('click', fn); panel.appendChild(b);
   });
-  menu.appendChild(panel); menu.style.display = 'flex';
+  menu.appendChild(panel); menu.style.display = 'flex'; [menu.scrollTop, panel.scrollTop] = keep;
 }
 
 export function hideMenu() { el('menu').style.display = 'none'; }
@@ -37,6 +37,8 @@ export function showMain() {
 }
 // Nová hra: volby se přepínají klepnutím (jako v Nastavení), pak Začít.
 const newGame = { size: DEFAULT_SIZE, terrain: 'hills', towns: 'mid' };
+const TEST_YEARS = [1918, 1930, 1950, 1970, 1990, 2005, 2020];   // rok začátku Testovacího světa (běžná hra začíná vždy v START_YEAR)
+let testYear = TEST_YEARS[0];
 const next = (list, v) => list[(list.indexOf(v) + 1) % list.length];
 function showNewGame() {
   const terrains = Object.keys(TERRAINS);
@@ -45,7 +47,8 @@ function showNewGame() {
     ['Krajina: ' + TERRAINS[newGame.terrain].name, () => { newGame.terrain = next(terrains, newGame.terrain); showNewGame(); }],
     ['Města: ' + TOWN_COUNTS[newGame.towns].name + (newGame.towns === 'none' ? '' : ' (asi ' + Math.round(TOWN_COUNTS[newGame.towns].n * newGame.size * newGame.size / 4096) + ')'), () => { newGame.towns = next(Object.keys(TOWN_COUNTS), newGame.towns); showNewGame(); }],
     ['▶ Začít', () => handlers.onNew({ ...newGame })],
-    ['🧪 Testovací svět (vývoj)', () => handlers.onNew({ test: true })],
+    ['📅 Rok pro test: ' + testYear, () => { testYear = next(TEST_YEARS, testYear); showNewGame(); }],
+    ['🧪 Testovací svět (vývoj)', () => handlers.onNew({ test: true, year: testYear })],
     window.BT_LAB ? BACK_HOME : ['🚂 Test 3D', () => { location.href = new URL('../lab/', import.meta.url).href; }],   // adresa podle umístění tohoto souboru, ne podle otevřené stránky (z lab/ by vedla na lab/lab/ = 404)
     ['Zpět', state.bankrupt ? showBankrupt : showMain],
   ], 'Klepnutím na volbu ji přepneš. Větší mapa má víc lesních těžeb, pil a měst. Test 3D běží samostatně: hotová mapa, v depu jen vozidla s 3D modelem a vlastní uložené hry; tuhle hru nijak neovlivní. Testovací svět je malá mapa se vším postaveným pro rychlé ověření (ne pro hraní).');

@@ -252,7 +252,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `depotui.js` | Okno depa (seznam vozidel, vyslání, prodej) a okno Nová vozidla (seznam druhů, podrobnosti, Postavit) podle OpenTTD; platí pro silniční i železniční depo. |
 | `interface.js` | Horní lišta, tlačítka nástrojů a podnabídka Cesty (`MENUS`), panel náhledu stavby, panel budovy a depa, panel auta, banka, výběr mostu, nápovědy. Panely vlevo nahoře otevírá `openPanel()`. |
 | `menu.js` | Hlavní menu, pauza, uložení a nahrání (3 pozice), Nastavení, obrazovka bankrotu. |
-| `testworld.js` | Testovací svět pro vývoj (Nová hra → 🧪): mapa 96×96 se řekou a mosty, třemi městy, dvěma tratěmi, řetězcem podniků, tunely a svahy; všechno hned postavené. |
+| `testworld.js` | Testovací svět pro vývoj (Nová hra → 🧪): mapa 96×96 se řekou a mosty, třemi městy, dvěma tratěmi, řetězcem podniků, tunely a svahy; všechno hned postavené. Rok začátku přepíná „📅 Rok pro test“ (`TEST_YEARS` v `menu.js`). |
 | `../tools/smoke-transfer.js` | Kontrola překládky: vlak A složí uhlí do skladu, vlak B ho odveze. |
 | `../tools/smoke-passengers.js` | Kontrola čekajících: lidé nečekají do měst bez spoje. |
 | `../tools/smoke-signals.js` | Kontrola semaforů a srážek: bez semaforů se vlaky srazí, se semafory počkají. |
