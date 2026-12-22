@@ -1,7 +1,8 @@
 // Kreslení na canvas. Jen čte stav hry, nic nepočítá. Vše je kreslené kódem (žádné obrázky).
 // Kvůli rychlosti na telefonu se nepohyblivé věci kreslí jednou do mezipaměti (viz část "mezipaměť").
-import { N, TW, TH, T, B, SIZE, HSTEP, NEAR, isRoadBld, WAGONS, WAGON_M, LOCO_M, wagonLen, vehGap, locoLen, CARGO, REGROW_DAYS } from './config.js';
+import { N, TW, TH, T, B, SIZE, HSTEP, NEAR, isRoadBld, WAGONS, WAGON_M, LOCO_M, wagonLen, vehGap, locoLen, CARGO, REGROW_DAYS, industryOfCode } from './config.js';
 import { drawCar } from './trainart.js';
+import { hasPlantArt, drawPlant, plantFrame, plantsWaiting } from './factoryart.js';
 import { TREE_H, clearTrees, setTreeScale, drawTree, treeShadow, forestTrees, plantedTrees, farTrees, bushFor } from './treeart.js';
 import { waitingTotal } from './passengers.js';
 import { state } from './state.js';
@@ -1070,7 +1071,13 @@ function drawPlane(k) {
   if (state.truckSel === k) { ctx.beginPath(); ctx.ellipse(sp[0], sp[1] - 3 - lift, 14, 7, 0, 0, 6.2832); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 1.5; ctx.stroke(); }
 }
 function drawBuilding(code, ox, oy) { onGround(ox, oy, () => drawBuilding0(code, ox, oy)); }
+// Podniky kreslí factoryart.js (hotové obrázky + kouř a točící se části); tady se jen najdou jejich údaje.
+function plant(code, ox, oy) {
+  const o = (state.inds[industryOfCode(code)] || []).find(m => m.x === ox && m.y === oy);
+  drawPlant(ctx, code, ox, oy, code === B.LUMBER ? { lv: o && o.lv, wood: o && state.bw[oy][ox] } : o, now, cam.z * dpr);
+}
 function drawBuilding0(code, ox, oy) {
+  if (hasPlantArt(code)) { plant(code, ox, oy); return; }
   if (code === B.LUMBER) drawLumber(ox, oy, (state.inds.lumber.find(m => m.x === ox && m.y === oy) || {}).lv || 1);
   else if (code === B.SAWMILL) drawSawmill(ox, oy, state.inds.sawmill.find(s => s.x === ox && s.y === oy));
   else if (code === B.COAL) drawCoalMine(ox, oy, state.inds.coal.find(m => m.x === ox && m.y === oy));
@@ -1574,7 +1581,7 @@ function footprint(ox, oy, s, col, w, h = s) {
 
 // Vrací true, když ještě není vše dokreslené (po změně přiblížení) a je potřeba další snímek.
 export function draw() {
-  pending = false;
+  pending = false; plantFrame();
   const q = Q();
   now = q.anim ? Date.now() / 1000 : 0; vw = canvas.clientWidth; vh = canvas.clientHeight;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1d2b2a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -1683,5 +1690,5 @@ export function draw() {
   townLabels();
   // jemné ztmavení okrajů obrazovky (v nízké kvalitě se vynechává)
   if (q.vignette) drawVignette();
-  return pending;
+  return pending || plantsWaiting();
 }
