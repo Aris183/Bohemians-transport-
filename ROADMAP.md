@@ -321,7 +321,7 @@ Ve hře jen lokomotivy ČSD 363 a řada 380. Zbytek (Avia A20–A31, Škoda 1203
 
 ### Schváleno: další kroky v elektřině (až po Dukovanech a Temelínu, každý samostatně)
 1. ~~**Spotřeba:** proud berou i podniky a města. Bez proudu nebo při jeho nedostatku podniky **jen zpomalí, nikdy se nezastaví**.~~ *Hotovo (0.116)*, VERSION 47 (`state.powerFrom` = začátek elektrizace). *K doladění podle hraní:* zpomalení na 70 %, odběry v `POWER_USE`, 1 MW na 100 obyvatel. Měřeno (3 mapy, 3 roky, součet obyvatel): bez obsluhy 9 591, jen proud 13 205, jen málo cestujících 18 549, cestující i proud 20 679. Proud tedy růst podpoří, ale dopravu nenahradí.
-2. **Zdroje:** drahé větrné a solární elektrárny s kolísavým výkonem a úložiště, které překlene výpadek.
+2. ~~**Zdroje:** drahé větrné a solární elektrárny s kolísavým výkonem a úložiště, které překlene výpadek.~~ *Hotovo (0.117)*, VERSION 48 (`state.renew`). *K doladění podle hraní:* ceny, výkony a kapacita v `RENEW`. *Ověřit:* roky 1993, 1998 a 2017 (Wikipedie odmítala dotazy). *Známé:* Test 3D je kreslí jako obyčejná hra, 3D model zatím nemají.
 3. **Vozidla:** elektrobusy a elektrické náklaďáky (např. Tesla Semi) s nabíjením v depu.
 
 ### Nápady hráče (myšlenky do budoucna, neschváleno, před začátkem rozepsat varianty)

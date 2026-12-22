@@ -72,6 +72,18 @@ export function industryModel(code, lv) {
     return done(p, s * 0.94, s * 0.94, H, { stacks, shadow: null });
   });
 }
+// Větrník (turn = natočení vrtule, 24 obrázků na třetinu otáčky), solární pole a úložiště (viz renewart.js).
+export function renewModel(kind, turn) {
+  const q = kind === 'wind' ? Math.floor((turn % 2.0944) / 2.0944 * 24) : 0;
+  return once('rn' + kind + q, () => {
+    if (kind === 'wind') {
+      const blade = a => { const c = Math.cos(a), s = Math.sin(a), at = (r, w) => [c * r - s * w, 40 + s * r + c * w], b = [at(0.6, -0.6), at(4, -1.1), at(18, -0.2), at(18, 0.2), at(4, 0.6), at(0.6, 0.6)]; return loft(2.2, b, 2.5, b, '#f5f6f4', { end: '#f5f6f4' }); };
+      return done([post(0, 0, 0, 0.6, 3.6, '#b9b5a8', { n: 10 }), post(0, 0, 0.6, 39, 1.5, '#e6e9e8', { r1: 0.8, n: 12 }), block(-3.4, 1.8, -1, 1, 38.8, 41.2, '#dde1e1', { bottom: true }), block(1.8, 2.8, -0.7, 0.7, 39.3, 40.7, '#cfd5d6', { bottom: true }), ...[0, 1, 2].map(i => blade(q / 24 * 2.0944 + i * 2.0944))], 8, 8, 58, { shadow: null });
+    }
+    if (kind === 'solar') { const p = []; for (let r = 0; r < 6; r++) { const l = -14 + r * 5; p.push(loft(-15.5, [[l, 2.6], [l + 3.2, 0.9], [l + 3.2, 0.75], [l, 2.45]], r === 5 ? 9 : 15.5, [[l, 2.6], [l + 3.2, 0.9], [l + 3.2, 0.75], [l, 2.45]], '#2c4a86', { end: '#9aa3a9' })); } p.push(block(11, 15.5, 11.5, 15.5, 0, 3.2, '#dfe2dc', { top: '#8d9499' })); return done(p, 33, 33, 3.4, { shadow: null }); }
+    return done([block(-5.6, 5.6, -5.6, 5.6, 0, 0.3, '#bdb9ab'), ...[-4.2, 1].flatMap(l => [block(-4.4, 4.4, l, l + 3.2, 0.3, 3.4, '#eef1ee'), block(-4.42, 4.42, l - 0.02, l + 3.22, 0.5, 1, '#3f9a52')])], 11.2, 11.2, 3.5, { shadow: null });
+  });
+}
 // Nástupiště nádraží (n polí podél kolejí, vedle jedné koleje) s přístřeškem a cedulí.
 export function platformModel(n) {
   return once('ns' + n, () => {

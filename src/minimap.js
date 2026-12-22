@@ -2,7 +2,7 @@
 // Klepnutí nebo tažení po minimapě přesune pohled. Legenda pod mapkou říká, co která barva znamená. Zapíná se tlačítkem 🗺 nahoře.
 import { state } from './state.js';
 import { cam } from './camera.js';
-import { B, SIZE, isAirport, T, TW, TH } from './config.js';
+import { B, SIZE, renewOf, isAirport, T, TW, TH } from './config.js';
 
 const COL = { grass: '#5f9a4a', forest: '#2f6a35', water: '#2e78b8', road: '#e6dfae', rail: '#222428', bridge: '#9ad0f0', house: '#f4e6cf', lumber: '#ffd24a', sawmill: '#ff8c3a', coal: '#9a9aa6', quarry: '#c8c2b4', brick: '#c0592f', farm: '#d6c24a', mill: '#e8dcc0', well: '#3fa0e8', tower: '#8fd0ff', iron: '#a8603f', smelter: '#ff7a2a', factory: '#b8c4d0', power: '#e04545', station: '#33d6ff', depot: '#c77dff', truck: '#ffffff' };
 const LEGEND = [['house', 'Město'], ['lumber', 'Lesní těžba'], ['sawmill', 'Pila'], ['coal', 'Uhelný důl'], ['quarry', 'Lom'], ['brick', 'Cihelna'], ['farm', 'Farma'], ['mill', 'Mlýn'], ['well', 'Studna'], ['tower', 'Vodojem'], ['iron', 'Železný důl'], ['smelter', 'Huť'], ['factory', 'Továrna'], ['power', 'Elektrárna'], ['station', 'Zastávka'], ['depot', 'Depo'], ['road', 'Silnice'], ['rail', 'Koleje'], ['forest', 'Les'], ['water', 'Voda']];
@@ -19,7 +19,7 @@ function build() {
     if (state.road[y][x]) col = COL.road; if (state.rail[y][x]) col = COL.rail;
     if (state.bridge[y][x] || (state.tunnel[y][x] && (state.road[y][x] || state.rail[y][x]))) col = state.bridge[y][x] ? COL.bridge : col;
     const b = state.bld[y][x];
-    if (b === B.HOUSE) col = COL.house; else if (b === B.STOP || b === B.RSTOP || b === B.LOAD || b === B.UNLOAD || b === B.PAX) col = COL.station; else if (b === B.DEPOT || b === B.RDEPOT || isAirport(b)) col = COL.depot;
+    if (b === B.HOUSE) col = COL.house; else if (b === B.STOP || b === B.RSTOP || b === B.LOAD || b === B.UNLOAD || b === B.PAX) col = COL.station; else if (b === B.DEPOT || b === B.RDEPOT || isAirport(b)) col = COL.depot; else if (renewOf(b)) col = COL.power;
     px(x, y, col);
   }
   [['lumber', B.LUMBER], ['sawmill', B.SAWMILL], ['coal', B.COAL], ['power', B.POWER], ['quarry', B.QUARRY], ['brick', B.BRICK], ['farm', B.FARM], ['mill', B.MILL], ['well', B.WELL], ['tower', B.TOWER], ['border', B.BORDER], ['nuclear', B.NUCLEAR]].forEach(([k, code]) => (state.inds[k] || []).forEach(m => { for (let j = 0; j < SIZE[code]; j++) for (let i = 0; i < SIZE[code]; i++) px(m.x + i, m.y + j, COL[k]); }));
