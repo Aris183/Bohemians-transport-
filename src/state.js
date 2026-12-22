@@ -10,7 +10,7 @@ export const state = {
   hyr: [],    // rok stavby domu − 1700 (0 = žádný dům nebo neznámý rok); podle něj se kreslí podoba domu, viz houseart.js
   hgt: [],    // výšky ROHŮ polí, mřížka (N+1) × (N+1): roh [y][x] je horní roh pole (x, y)
   // objekty ve hře
-  reachOn: true, sfxQ: [], inds: { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [] }, depots: [], stations: [], trucks: [], regrow: [], pops: [], signals: [], wrecks: [], subs: [], powerRule: true,   // subs = [{x,y}] měnírny, powerRule = trolej potřebuje elektrárnu (power.js);  signals = [{x,y,type,dir}] semafory na kolejích (typy viz signals.js), wrecks = [{x,y,day}] vraky po srážkách
+  reachOn: true, sfxQ: [], inds: { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [], border: [], fuelstore: [] }, depots: [], stations: [], trucks: [], regrow: [], pops: [], signals: [], wrecks: [], subs: [], exports: [], powerRule: true,   // subs = [{x,y}] měnírny, powerRule = trolej potřebuje elektrárnu (power.js);  signals = [{x,y,type,dir}] semafory na kolejích (typy viz signals.js), wrecks = [{x,y,day}] vraky po srážkách
  
   towns: [],   // města { id, name, x, y, r, kind, pop, houses }
   seed: 0, nextStationId: 1, nextTruckId: 1,
@@ -37,4 +37,10 @@ export function resetGame() {
     money: START_MONEY, loan: 0, day: 0, startYear: START_YEAR, tick: 0, speedIndex: 0, acc: 0, redMonths: 0, lastCosts: null, fin: { cur: {}, hist: [], total: {} }, powerRule: true, bankrupt: false, notice: null,
     mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, holeSel: null, bridgePlan: null, pops: [], hudDirty: true, redraw: true,
   });
+}
+
+// Zpráva ze simulace pro hráče. Vznikne-li jich v jednom kroku víc (Nový rok), ukážou se pod sebou – jedna nesmí přepsat druhou.
+export function notify(msg) {
+  const all = state.notice ? state.notice.split('<br>') : [];
+  if (!all.includes(msg)) state.notice = [...all, msg].join('<br>');
 }

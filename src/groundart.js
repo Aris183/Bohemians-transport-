@@ -7,6 +7,7 @@ import { state } from './state.js';
 import { hash, makeRng } from './generation.js';
 import { tileCorners, foundLevel, maxHeight } from './world.js';
 import { drawTree, bushFor, TREE_H } from './treeart.js';
+import { paintFields, isCrop } from './fields.js';
 
 const HW = TW / 2, HH = TH / 2, TAU = 6.2832;
 const inM = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
@@ -199,7 +200,8 @@ export function paintGround(g, S, rect, each, lod) {
     if (!lod) { line('rgba(236,248,248,.5)', 2.8); g.fillStyle = texture('wave', S); g.fill(W); line('rgba(118,186,184,.36)', 9); line('rgba(82,160,176,.3)', 17); } g.fillStyle = '#34759f'; g.fill(W); if (rim) g.restore();
   }
   g.globalCompositeOperation = 'source-over'; g.lineJoin = 'miter'; g.lineCap = 'butt';
-  open.forEach(([x, y, X, Y, c]) => details(g, S, x, y, X, Y, (u, v) => (c[0] * (1 - u) * (1 - v) + c[1] * u * (1 - v) + c[2] * u * v + c[3] * (1 - u) * v) * HSTEP));
+  paintFields(g, S, each, lod);   // políčka kolem farem
+  open.forEach(([x, y, X, Y, c]) => isCrop(x, y) || details(g, S, x, y, X, Y, (u, v) => (c[0] * (1 - u) * (1 - v) + c[1] * u * (1 - v) + c[2] * u * v + c[3] * (1 - u) * v) * HSTEP));
   if (anyF) {   // základy staveb na svahu: opěrné zdi od rovné plošiny dolů k terénu souseda na východní a jižní hraně
     found.forEach(([x, y, c, q]) => {
       const e = inM(x + 1, y) ? tileCorners(x + 1, y) : [0, 0, 0, 0], s = inM(x, y + 1) ? tileCorners(x, y + 1) : [0, 0, 0, 0];

@@ -7,9 +7,11 @@ import { syncPrices, borrow } from './economy.js';
 import { fireSaleValue, fireSale } from './trucks.js';
 import { saveGame, slotInfo, SLOTS } from './saves.js';
 import { formatDate } from './interface.js';
+import { syncTrains3d, trains3dState } from './train3d.js';
 import { CHANGELOG, GAME_VERSION } from './changelog.js';
 import { applyVolume, sfx } from './sound.js';
 import { openNews } from './newspaper.js';
+import { openHelp } from './help.js';
 
 const el = id => document.getElementById(id);
 const h = (tag, html, cls) => { const e = document.createElement(tag); if (html !== undefined) e.innerHTML = html; if (cls) e.className = cls; return e; };
@@ -33,7 +35,7 @@ export function initMenu(h2) { handlers = h2; showMain(); }
 
 export function showMain() {
   context = 'main';
-  show('Bohemian Transport', [['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()], ['Nastavení', showSettings]], 'verze ' + GAME_VERSION);
+  show('Bohemian Transport', [['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()], ['❓ Nápověda', () => openHelp()], ['Nastavení', showSettings]], 'verze ' + GAME_VERSION);
 }
 // Nová hra: volby se přepínají klepnutím (jako v Nastavení), pak Začít.
 const newGame = { size: DEFAULT_SIZE, terrain: 'hills', towns: 'mid' };
@@ -70,7 +72,7 @@ export function showBankrupt(note) {
 const BACK_HOME = ['← Zpět do běžné hry', () => { location.href = new URL('../', import.meta.url).href; }];   // jen v Testu 3D
 export function showPause() {
   context = 'pause';
-  show('Pozastaveno', [['Pokračovat', () => { hideMenu(); state.paused = false; }], ['Uložit hru', () => showSave()], ['Nahrát hru', () => showLoad()], ['📰 Archiv novin', () => openNews()], ['Nastavení', showSettings], window.BT_LAB ? BACK_HOME : ['Hlavní menu', showMain]]);
+  show('Pozastaveno', [['Pokračovat', () => { hideMenu(); state.paused = false; }], ['Uložit hru', () => showSave()], ['Nahrát hru', () => showLoad()], ['❓ Nápověda', () => openHelp()], ['📰 Archiv novin', () => openNews()], ['Nastavení', showSettings], window.BT_LAB ? BACK_HOME : ['Hlavní menu', showMain]]);
 }
 const back = () => (context === 'pause' ? showPause() : showMain());
 
@@ -102,6 +104,7 @@ function showSettings() {
     ['Zvuk: ' + (settings.sound === false ? 'vypnut' : 'zapnut'), () => { settings.sound = settings.sound === false; saveSettings(); applyVolume(); showSettings(); }],
     ['Hlasitost: ' + (settings.volume ?? 60) + ' %', () => { settings.volume = ((settings.volume ?? 60) + 20) % 120 > 100 ? 0 : ((settings.volume ?? 60) + 20) % 120; saveSettings(); applyVolume(); showSettings(); sfx('coin'); }],
     ['Kvalita grafiky: ' + QUALITY_NAME[settings.quality || 'medium'], () => { settings.quality = QUALITY_NEXT[settings.quality || 'medium']; saveSettings(); resize(); showSettings(); }],
+    ...(window.BT_LAB ? [] : [['Vlaky: ' + trains3dState(), () => { settings.trains3d = settings.trains3d === false; saveSettings(); syncTrains3d(); showSettings(); }]]),
     ['Celá obrazovka: ' + (settings.fullscreen ? 'zapnuta' : 'vypnuta'), toggle('fullscreen')],
     ['Ukazatel FPS: ' + (settings.fps ? 'zapnut' : 'vypnut'), toggle('fps')],
     ['Noviny: ' + (NEWS_NAME[settings.news] || NEWS_NAME.notice), () => { settings.news = NEWS_NEXT[settings.news] || 'off'; saveSettings(); showSettings(); }],

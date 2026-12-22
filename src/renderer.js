@@ -1,12 +1,15 @@
 // Kreslení na canvas. Jen čte stav hry, nic nepočítá. Vše je kreslené kódem (žádné obrázky).
 // Kvůli rychlosti na telefonu se nepohyblivé věci kreslí jednou do mezipaměti (viz část "mezipaměť").
-import { N, TW, TH, T, B, SIZE, bldH, isAirport, HSTEP, NEAR, isRoadBld, WAGONS, WAGON_M, LOCO_M, wagonLen, vehGap, locoLen, CARGO, REGROW_DAYS } from './config.js';
+import { N, TW, TH, T, B, SIZE, bldH, isAirport, HSTEP, NEAR, isRoadBld, WAGONS, WAGON_M, LOCO_M, wagonLen, vehGap, locoLen, CARGO, REGROW_DAYS, industryOfCode } from './config.js';
 import { drawCar } from './trainart.js';
+import { hasPlantArt, drawPlant, plantFrame, plantsWaiting } from './factoryart.js';
 import { TREE_H, clearTrees, setTreeScale, drawTree, treeShadow, forestTrees, plantedTrees, farTrees, bushFor } from './treeart.js';
 import { drawHouseArt, styleAt, houseShadow, houseBushes, houseScale, houseFrame, houseVisible, clearHouses } from './houseart.js';
 import { houseYear } from './towns.js';
 import { paintGround, paintWater, texture } from './groundart.js';
 import { drawTracks, drawStrip } from './railart.js';
+import { syncCurves, curvePoint, curveTile, curveSig } from './curves.js';
+import { syncFields, fieldAt, cropStage, herd } from './fields.js';
 import { waitingTotal } from './passengers.js';
 import { state } from './state.js';
 import { cam } from './camera.js';
@@ -21,7 +24,8 @@ import { nearOf } from './config.js';
 import { bridgeRun, deckHeight, DECK_H, btype, bridgeBase, isWired, rectDist, DOORS, depotDoor, doorFaces, bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, foundLevel, maxHeight, inTunnel, stationAtTile, stW, stH, dgLinks } from './world.js';
 import { settings } from './settings.js';
 import { airportGround, airportBuildings, planeArt } from './airart.js';
-import { drawPole, drawSpans, drawGantry, drawSubst, drawFeeders, powerTint, poleKeys, gantryAt } from './powerart.js';
+import { drawPole, drawSpans, drawGantry, drawSubst, drawExport, drawBorderLines, drawFeeders, powerTint, poleKeys, gantryAt } from './powerart.js';
+import { drawBorder, drawFuelStore } from './importart.js';
 
 const HW = TW / 2, HH = TH / 2;
 let ROT = null;   // otočení kreslení vozidla o ±45° (šikmé koleje): { cx, cy, c, s } – body se otočí kolem středu vozidla
@@ -159,30 +163,12 @@ function warpOnCurve(seg) {
   seg.x = q[0] - 0.5; seg.y = q[1] - 0.5;
 }
 const headOf = it => it.ang != null ? it.ang : ((it.face || 0) * 90 + (it.rot || 0)) * Math.PI / 180;   // směr vozidla v rovině mapy
-// Zlom o 45° na poli, kde rovná kolej s jedním ramenem přechází do jednoho šikmého spoje: kreslí se jako plynulý oblouk (kružnice dotýkající se obou směrů
-// v polovině ramene) a vlak po něm plynule zatáčí místo skoku o 45°. Pole s víc rameny (výhybka) zůstávají se zlomem.
-const BEND_T = 0.5, BEND_R = BEND_T / Math.tan(Math.PI / 8);
-function bendOf(x, y) {
-  if (!inM(x, y) || state.rail[y][x] !== 1 || !state.dg[y][x] || state.road[y][x] || state.bld[y][x] || state.bridge[y][x] || state.tunnel[y][x] || slopeAxis(x, y)) return null;
-  const links = dgLinks(x, y); if (links.length !== 1) return null;
-  const arms = railArmsAt(x, y, null); if (arms.length !== 1) return null;
-  const A = arms[0], D = links[0], r = Math.SQRT1_2, m0 = [-A[0], -A[1]], m1 = [D[0] * r, D[1] * r];
-  const th = Math.atan2(m0[0] * m1[1] - m0[1] * m1[0], m0[0] * m1[0] + m0[1] * m1[1]);   // ±45°
-  return { A, D, m0, m1, a0: Math.atan2(m0[1], m0[0]), th, sg: Math.sign(th) };
-}
-// Bod oblouku pro s ∈ [−BEND_T, BEND_T] (s < 0 rovná strana, s > 0 šikmá): poloha vůči středu pole a směr jízdy a (rad).
-function bendPt(b, s) {
-  const f = (s + BEND_T) / (2 * BEND_T), a = b.a0 + b.th * f;
-  return { x: b.A[0] * BEND_T + BEND_R / b.sg * (Math.sin(a) - Math.sin(b.a0)), y: b.A[1] * BEND_T - BEND_R / b.sg * (Math.cos(a) - Math.cos(b.a0)), a };
-}
+// Velký oblouk (zlom o 45° přes víc polí, curves.js): vozidlo se posune na kružnici a natočí po ní.
 function warpOnBend(seg) {
-  const tx = Math.round(seg.x), ty = Math.round(seg.y), b = bendOf(tx, ty); if (!b) return;
-  const qx = seg.x - tx, qy = seg.y - ty, ds = qx * b.A[0] + qy * b.A[1], dd = qx * b.m1[0] + qy * b.m1[1];
-  const onA = ds > 1e-4 && Math.abs(qx * b.A[1] - qy * b.A[0]) < 1e-3, onD = dd > 1e-4 && Math.abs(qx * b.m1[1] - qy * b.m1[0]) < 1e-3;
-  const s = onA ? -ds : onD ? dd : 0; if (Math.abs(s) >= BEND_T) return;
-  const p = bendPt(b, s), h = ((seg.face || 0) * 90 + (seg.rot || 0)) * Math.PI / 180, a0 = Math.cos(p.a - h) < 0 ? p.a + Math.PI : p.a,   // oblouk je popsán pro jízdu od rovné části k šikmé; při jízdě opačně se směr otočí (jinak byla lokomotiva čelem vzad)
+  const p = curvePoint(seg.x, seg.y); if (!p) return;
+  const h = ((seg.face || 0) * 90 + (seg.rot || 0)) * Math.PI / 180, a0 = Math.cos(p.a - h) < 0 ? p.a + Math.PI : p.a,   // oblouk je popsán pro jízdu od rovné části k šikmé; při jízdě opačně se směr otočí (jinak byla lokomotiva obráceně)
     ang = Math.round(a0 / (Math.PI / 4)) * (Math.PI / 4), c = Math.cos(ang), sn = Math.sin(ang), face = Math.abs(sn) > Math.abs(c) + 1e-6 ? (sn > 0 ? 1 : 3) : (c > 0 ? 0 : 2);
-  seg.ang = a0; seg.x = tx + p.x; seg.y = ty + p.y; seg.face = face; seg.rot = ((ang * 180 / Math.PI - face * 90 + 180) % 360 + 360) % 360 - 180;   // sprite jen po 45° (volné otočení o libovolný úhel vypadalo „bokem“ a blikalo); poloha jde po oblouku
+  seg.ang = a0; seg.x = p.x; seg.y = p.y; seg.face = face; seg.rot = ((ang * 180 / Math.PI - face * 90 + 180) % 360 + 360) % 360 - 180;   // sprite jen po 45° (volné otočení o libovolný úhel vypadalo „bokem“ a blikalo); poloha jde po oblouku
 }
 // Velké nádraží (víc kolejí): betonové podloží přes celé pole, takže nádraží působí jako jeden celek (jako v TTD); u ostrovních nástupišť světlejší pás.
 function wideConcrete(x, y) {
@@ -198,7 +184,7 @@ function wideConcrete(x, y) {
 function trackAt(x, y) {
   const station = state.bld[y][x] === B.RSTOP, dg = state.dg[y][x], sa = dg ? null : slopeAxis(x, y) || (station ? stopAxis(x, y) : null);
   const dirs = [...(state.rail[y][x] === 2 ? [] : railArmsAt(x, y, sa)), ...(dg ? dgLinks(x, y) : [])];
-  return { x, y, dirs: dirs.length ? dirs : sa === 'y' ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]], cross: !!state.road[y][x], bare: station };
+  return { x, y, dirs: dirs.length ? dirs : sa === 'y' ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]], cross: !!state.road[y][x], bare: station, curve: curveTile(x, y) };
 }
 // Koleje všech polí najednou (each projde pole): beton nádraží, pak lože, pražce a kolejnice. Závory přejezdu se hýbou, kreslí se každý snímek (drawGates).
 function railLayer(each, lod, part) {
@@ -300,336 +286,6 @@ function bridgeLayer(x, y) {
 }
 
 // ---------- budovy ----------
-// Pomocníci ve stylu vlaků (kvádry a válce): sedlová střecha, srubová stěna, svislý válec, hranatá hromada.
-// Sedlová střecha s hřebenem po ose x (ax = 'x') nebo y: z = výška okapu (px), h = výška hřebene, vyčnívá o ov.
-function roof(x, y, w, d, z, h, slope, end, ax = 'x', ov = 0.07) {
-  const p = (a, b, zz) => { const q = P(a, b); return [q[0], q[1] - zz]; };
-  const x0 = x - ov, x1 = x + w + ov, y0 = y - ov, y1 = y + d + ov;
-  if (ax === 'x') { const ym = y + d / 2; poly([p(x0, y1, z), p(x1, y1, z), p(x1, ym, z + h), p(x0, ym, z + h)], slope); poly([p(x1, y0, z), p(x1, y1, z), p(x1, ym, z + h)], end); line(p(x0, ym, z + h), p(x1, ym, z + h), shade(slope, 0.7), 1); }
-  else { const xm = x + w / 2; poly([p(x1, y0, z), p(x1, y1, z), p(xm, y1, z + h), p(xm, y0, z + h)], slope); poly([p(x0, y1, z), p(x1, y1, z), p(xm, y1, z + h)], end); line(p(xm, y0, z + h), p(xm, y1, z + h), shade(slope, 0.7), 1); }
-}
-// Srubová stěna: tmavé spáry mezi vodorovnými trámy na viditelných stěnách kvádru.
-function logWall(x0, y0, w, d, z, h, col) {
-  const n = Math.max(2, Math.round(h / 1.6));
-  for (let i = 1; i < n; i++) { const a = z + i * h / n; wallL(x0, y0, w, d, 0, 1, a, a + 0.35, shade(col, 0.62)); wallR(x0, y0, w, d, 0, 1, a, a + 0.35, shade(col, 0.55)); }
-}
-// Okno s rámem a příčkou na stěně wallL (u0–u1 podél, z0–z1 výška).
-function windowL(x0, y0, w, d, u0, u1, z0, z1, glass = '#f1dc9a') {
-  const e = 0.015 * (u1 - u0) / 0.2;
-  wallL(x0, y0, w, d, u0 - e, u1 + e, z0 - 0.6, z1 + 0.6, '#3a2a1c'); wallL(x0, y0, w, d, u0, u1, z0, z1, glass); wallL(x0, y0, w, d, (u0 + u1) / 2 - 0.01, (u0 + u1) / 2 + 0.01, z0, z1, '#3a2a1c');
-}
-// Svislý válec (komín, nádrž): střed (cx, cy) v polích, poloměr r (pole), od z o výšku h (px); světlá a tmavá půlka a vrchní kruh.
-function silo(cx, cy, r, z, h, col, topCol) {
-  const [sx, sy] = P(cx, cy), rx = r * HW * 1.414, ry = r * HH * 1.414, by = sy - z;
-  ellipse(sx, by, rx, ry, shade(col, 0.7));
-  poly([[sx - rx, by], [sx - rx, by - h], [sx, by - h], [sx, by]], shade(col, 1.0)); poly([[sx, by], [sx, by - h], [sx + rx, by - h], [sx + rx, by]], shade(col, 0.72));
-  ellipse(sx, by, rx, ry, shade(col, 0.8)); poly([[sx - rx, by], [sx - rx, by - h], [sx + rx, by - h], [sx + rx, by]], 'rgba(0,0,0,0)');
-  poly([[sx - rx, by - 0.2], [sx - rx, by - h], [sx, by - h + ry * 0.0], [sx, by - 0.2]], shade(col, 1.05)); poly([[sx, by - 0.2], [sx, by - h], [sx + rx, by - h], [sx + rx, by - 0.2]], shade(col, 0.74));
-  ellipse(sx, by - h, rx, ry, topCol || shade(col, 1.15));
-}
-// Kruhová hromada sypkého materiálu (uhlí): kuželová, výška a rozměr podle množství.
-function heap(cx, cy, r, hpx, col, topCol) {
-  const [sx, sy] = P(cx, cy), rx = r * HW * 1.414, ry = r * HH * 1.414;
-  ellipse(sx, sy, rx, ry, shade(col, 0.7)); poly([[sx - rx, sy], [sx, sy - hpx], [sx, sy + ry * 0.0]], shade(col, 1.0)); poly([[sx, sy - hpx], [sx + rx, sy], [sx, sy]], shade(col, 0.78));
-  poly([[sx - rx, sy], [sx, sy - hpx], [sx + rx, sy], [sx, sy + ry]], shade(col, 0.88)); poly([[sx - rx, sy], [sx, sy - hpx], [sx + rx * 0.1, sy + ry * 0.55]], topCol || col); circle(sx - rx * 0.25, sy - hpx * 0.4, 0.9, shade(col, 1.5));
-}
-// Prostorové konce kulatin: řada kruhů na pravé stěně hromady (wallR) – pohled na hromadu kmenů.
-function logEnds(x1, y0, d, z0, rows, cols, rad) {
-  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-    const q = P(x1, y0 + d * (i + 0.5 + (j % 2) * 0.5) / (cols + 0.5)); circle(q[0], q[1] - z0 - rad * (1 + j * 1.75), rad, '#6d4524'); circle(q[0], q[1] - z0 - rad * (1 + j * 1.75), rad * 0.68, '#c79a5a'); circle(q[0], q[1] - z0 - rad * (1 + j * 1.75), rad * 0.25, '#8a5f33');
-  }
-}
-function drawLumber(ox, oy, lv) {
-  const stock = state.bw[oy][ox] || 0;
-  if (lv >= 2) { box(ox + 0.4, oy + 2.95, 1.2, 0.5, 0, 6, '#8a6238'); logWall(ox + 0.4, oy + 2.95, 1.2, 0.5, 0, 6, '#8a6238'); roof(ox + 0.4, oy + 2.95, 1.2, 0.5, 6, 3.5, '#5a3b22', '#8a6238'); }   // úroveň 2: druhá kůlna
-  if (lv >= 3) { box(ox + 2.3, oy + 2.45, 0.3, 0.3, 0, 22, '#6b6b6b', '#8a8a8a'); box(ox + 1.7, oy + 2.5, 1.2, 0.2, 22, 2, '#c9a227', '#e0bd3a'); line(P(ox + 1.9, oy + 2.6), [P(ox + 1.9, oy + 2.6)[0], P(ox + 1.9, oy + 2.6)[1] - 14], '#333', 0.8); }   // úroveň 3: jeřáb na klády s lanem
-  const cx = ox + 0.35, cy = oy + 0.3, cw = 1.35, cd = 1.1;
-  box(cx, cy, cw, cd, 0, 9, '#a2703d'); logWall(cx, cy, cw, cd, 0, 9, '#a2703d');                // srub
-  wallL(cx, cy, cw, cd, 0.12, 0.34, 0, 6.3, '#2c1a0c'); wallL(cx, cy, cw, cd, 0.14, 0.32, 0, 6, '#4a2f1a');   // dveře
-  windowL(cx, cy, cw, cd, 0.52, 0.82, 3, 7); wallR(cx + cw, cy, 0, cd, 0.3, 0.7, 3, 7, '#f1dc9a');
-  roof(cx - 0.05, cy - 0.04, cw + 0.1, cd + 0.08, 9, 5.5, '#7a3b25', '#a2703d');                 // sedlová střecha
-  box(cx + 0.95, cy + 0.15, 0.2, 0.2, 9, 8, '#7d7266', '#9a8f80');                                // komín
-  if (stock > 0) { const [sx, sy] = P(cx + 1.05, cy + 0.25); for (let i = 0; i < 3; i++) { const ph = (now * 0.4 + i / 3) % 1; circle(sx + ph * 5, sy - 24 - ph * 14, 1.8 + ph * 3, 'rgba(230,230,230,' + (0.5 * (1 - ph)).toFixed(2) + ')'); } }
-  box(ox + 2.0, oy + 0.45, 0.8, 0.8, 0, 6, '#8a6238'); logWall(ox + 2.0, oy + 0.45, 0.8, 0.8, 0, 6, '#8a6238'); roof(ox + 1.95, oy + 0.4, 0.9, 0.9, 6, 3.5, '#5a3b22', '#8a6238', 'y');   // kůlna
-  const ph = 2 + Math.min(10, stock / 3);                                                       // hromada klád roste s množstvím dřeva
-  box(ox + 0.4, oy + 1.75, 1.7, 0.95, 0, ph, '#9a6a3a', '#b48250');
-  for (let i = 0; i < 3; i++) wallL(ox + 0.4, oy + 1.75, 1.7, 0.95, 0.04, 0.96, ph * (i + 0.5) / 3.2, ph * (i + 0.5) / 3.2 + 0.7, '#6d4524');
-  logEnds(ox + 2.1, oy + 1.75, 0.95, 0.6, Math.max(1, Math.min(4, Math.round(ph / 3))), 4, 1.25);
-  box(ox + 2.35, oy + 1.9, 0.5, 0.5, 0, 3, '#c8a96a', '#dcc283'); wallL(ox + 2.35, oy + 1.9, 0.5, 0.5, 0.05, 0.95, 1.4, 1.7, '#a98a50');   // štos prken
-  const f0 = P(ox + 2.6, oy + 2.6);
-  line(f0, [f0[0], f0[1] - 15], '#6b6b6b', 1); poly([[f0[0], f0[1] - 15], [f0[0] + 7, f0[1] - 13], [f0[0], f0[1] - 11]], '#3a8a3a');   // vlajka
-}
-function drawSawmill(ox, oy, p) {
-  const lv = p ? p.lv || 1 : 1;
-  if (lv >= 2) { box(ox + 0.4, oy + 2.3, 1.3, 0.35, 0, 8, '#a3794a'); roof(ox + 0.4, oy + 2.3, 1.3, 0.35, 8, 3, '#8a3a2a', '#a3794a'); }   // úroveň 2: přístavek
-  if (lv >= 3) { silo(ox + 2.35, oy + 2.45, 0.2, 0, 14, '#8a8478', '#4a4540'); }   // úroveň 3: druhý komín
-  const wood = p ? p.wood : 0, planks = p ? p.planks : 0;
-  const hx = ox + 0.4, hy = oy + 0.4, hw = 2.4, hd = 1.8;
-  box(hx, hy, hw, hd, 0, 12, '#b08450');                                       // hala z prken
-  for (let i = 1; i < 24; i++) { wallL(hx, hy, hw, hd, i / 24 - 0.003, i / 24 + 0.003, 0, 12, '#8a6538'); }   // svislé prkna
-  for (let i = 1; i < 12; i++) wallR(hx, hy, hw, hd, i / 12 - 0.004, i / 12 + 0.004, 0, 12, '#8a6538');
-  roof(hx - 0.1, hy - 0.08, hw + 0.2, hd + 0.16, 12, 7, '#8f3a28', '#b08450');   // sedlová střecha, hřeben po x
-  roof(hx + 0.45, hy + 0.45, 1.5, 0.9, 19, 2.6, '#a9482f', '#b08450');           // světlík na hřebeni
-  wallL(hx, hy, hw, hd, 0.46, 0.82, 0, 10.2, '#2c1a0c'); wallL(hx, hy, hw, hd, 0.49, 0.79, 0, 9.5, '#4a2f1a'); wallL(hx, hy, hw, hd, 0.475, 0.485, 0, 9.5, '#2c1a0c'); wallL(hx, hy, hw, hd, 0.655, 0.665, 0, 9.5, '#2c1a0c');   // vrata
-  [0.08, 0.2, 0.32].forEach(u => windowL(hx, hy, hw, hd, u, u + 0.09, 5.5, 9));
-  [0.88].forEach(u => windowL(hx, hy, hw, hd, u, u + 0.07, 5.5, 9));
-  wallR(hx + hw, hy, 0, hd, 0.2, 0.45, 4.5, 9, '#f1dc9a');
-  box(hx + hw - 0.35, hy + 0.15, 0.32, 0.32, 12, 8, '#7d7266'); silo(hx + hw - 0.2, hy + 0.3, 0.17, 20, 9, '#8a4b3a', '#2e2e30');   // komín
-  const [sx, sy] = P(hx + hw - 0.2, hy + 0.3);                                 // kouř (jen když pila pracuje)
-  const working = wood > 0 ? 1 : 0.35;
-  for (let i = 0; i < 4; i++) { const ph = (now * 0.5 + i / 4) % 1; circle(sx + ph * 6 + Math.sin(now + i) * 1.5, sy - 36 - ph * 22, 2.5 + ph * 4, 'rgba(225,225,225,' + (0.5 * (1 - ph) * working).toFixed(2) + ')'); }
-  const lh = 2 + Math.min(11, wood / 2);                                       // hromada klád před halou
-  box(ox + 0.35, oy + 2.75, 2.0, 0.95, 0, lh, '#9a6a3a', '#b48250');
-  for (let i = 0; i < 3; i++) wallL(ox + 0.35, oy + 2.75, 2.0, 0.95, 0.04, 0.96, lh * (i + 0.5) / 3.2, lh * (i + 0.5) / 3.2 + 0.7, '#6d4524');
-  logEnds(ox + 2.35, oy + 2.75, 0.95, 0.6, Math.max(1, Math.min(4, Math.round(lh / 3))), 4, 1.3);
-  const ph2 = 2 + Math.min(14, planks / 4);                                    // štos prken vedle haly
-  box(ox + 2.95, oy + 1.6, 0.85, 1.9, 0, ph2, '#d9bd82', '#ecd29a');
-  for (let i = 0; i < 4; i++) wallR(ox + 2.95, oy + 1.6, 0.85, 1.9, 0.04, 0.96, ph2 * (i + 0.5) / 4.2, ph2 * (i + 0.5) / 4.2 + 0.6, '#b99c62');
-}
-// Uhelný důl 3×3: těžní věž (příhradová, kolo se točí), budova, pás s hromadou uhlí (roste se zásobou), úroveň 2/3 = další přístavky.
-function drawCoalMine(ox, oy, m) {
-  const lv = m ? m.lv || 1 : 1, coal = m ? m.coal : 0, empty = m && m.reserve <= 0;
-  box(ox + 0.1, oy + 0.1, 2.8, 2.8, 0, 0.6, '#4a463f', '#5a554c');          // podklad
-  const bx = ox + 0.3, by = oy + 0.4, bw = 1.4, bd = 1.2;
-  box(bx, by, bw, bd, 0.6, 8, '#6a6e75'); for (let i = 1; i < 8; i++) wallL(bx, by, bw, bd, i / 8 - 0.004, i / 8 + 0.004, 0.6, 8.6, '#585c63');   // plechová budova
-  roof(bx - 0.06, by - 0.05, bw + 0.12, bd + 0.1, 8.6, 4, '#3b3e44', '#6a6e75');
-  wallL(bx, by, bw, bd, 0.18, 0.46, 0.6, 6.8, '#1d1f22'); windowL(bx, by, bw, bd, 0.6, 0.82, 3, 6.3, '#c9d6e0');
-  // těžní věž: čtyři šikmé nohy a příčky, nahoře kolo
-  const hx = ox + 2.3, hy = oy + 0.6, base = P(hx, hy), top = [base[0], base[1] - 27];
-  [[-6, 2], [6, 2], [-5, -2], [5, -2]].forEach(([dx, dy], i) => line([base[0] + dx, base[1] + dy], [top[0] + (dx > 0 ? 1 : -1), top[1] + 1], i < 2 ? '#4a321c' : '#2e1f10', i < 2 ? 1.8 : 1.3));
-  [0.3, 0.55, 0.78].forEach(t => { const y = base[1] - 27 * t, wdt = 6 * (1 - t) + 1; line([base[0] - wdt, y + 2 * (1 - t)], [base[0] + wdt, y + 2 * (1 - t)], '#4a321c', 1); });
-  const a = now * (empty ? 0 : 2.5), wy = top[1] + 0.5;
-  circle(top[0], wy, 5, '#2b2b2e'); circle(top[0], wy, 3.6, '#5a5a62'); ctx.strokeStyle = '#c9c9d0'; ctx.lineWidth = 0.9; ctx.beginPath(); for (let k = 0; k < 3; k++) { const an = a + k * 1.0472; ctx.moveTo(top[0] - Math.cos(an) * 4.2, wy - Math.sin(an) * 4.2); ctx.lineTo(top[0] + Math.cos(an) * 4.2, wy + Math.sin(an) * 4.2); } ctx.stroke();
-  circle(top[0], wy, 1, '#c9c9d0');
-  // dopravní pás z budovy k hromadě uhlí
-  const c0 = P(ox + 1.5, oy + 1.5), c1 = P(ox + 1.2, oy + 2.1);
-  poly([[c0[0] - 2, c0[1] - 12], [c0[0] + 2, c0[1] - 12], [c1[0] + 2, c1[1] - 3], [c1[0] - 2, c1[1] - 3]], '#33353a'); line([c0[0], c0[1] - 12], [c1[0], c1[1] - 3], '#7a7d85', 0.8);
-  const hh = 2 + Math.min(10, coal / 4);                                       // hromada uhlí
-  heap(ox + 1.2, oy + 2.35, 0.42 + Math.min(0.25, coal / 120), hh, '#4a4a52', '#5c5c66');
-  if (lv >= 2) { silo(ox + 2.5, oy + 1.9, 0.28, 0.6, 12, '#8e939b'); }
-  if (lv >= 3) { box(ox + 0.3, oy + 1.65, 0.45, 0.2, 0.6, 5, '#7d7266', '#9a8f80'); silo(ox + 2.45, oy + 2.55, 0.17, 0.6, 14, '#7d7266'); }
-}
-// Lom 3×3: skalní stěna v terasách s vrstvami, jáma, jeřáb (příhradový stožár a rameno s lanem), buňka a hromada drceného kamene (roste se zásobou).
-function drawQuarry(ox, oy, q) {
-  const lv = q ? q.lv || 1 : 1, stone = q ? q.stone : 0, work = q && q.stone < 300 ? 1 : 0;
-  box(ox + 0.1, oy + 0.1, 2.8, 2.8, 0, 0.6, '#8b8574', '#a39d8a');                        // prašný podklad
-  [[0.25, 0.25, 1.6, 1.3, 0.6, 7, '#a8a69c', '#bdbbb0'], [0.4, 0.35, 1.3, 1.0, 7.6, 4, '#b4b2a7', '#cbc9be'], [0.55, 0.45, 0.9, 0.7, 11.6, 3, '#c4c2b7', '#dad8ce']].forEach(([a, b, w, d, z, h, c, t]) => {
-    box(ox + a, oy + b, w, d, z, h, c, t);
-    for (let i = 1; i < Math.round(h / 1.6); i++) { wallL(ox + a, oy + b, w, d, 0.02, 0.98, z + i * 1.6 - 0.15, z + i * 1.6 + 0.15, '#8c8a80'); wallR(ox + a, oy + b, w, d, 0.02, 0.98, z + i * 1.6 - 0.15, z + i * 1.6 + 0.15, '#76746b'); }
-  });
-  patch(ox + 1.0, oy + 1.65, 1.35, 1.0, '#6d695e', 0.6); patch(ox + 1.15, oy + 1.8, 1.05, 0.7, '#545046', 0.6);     // jáma
-  // jeřáb: příhradový stožár, rameno nad jámu, lano s korbou
-  const base = P(ox + 2.45, oy + 1.0), top = [base[0], base[1] - 26], pit = P(ox + 1.7, oy + 2.15), tip = [pit[0], pit[1] - 16];
-  [[-5, 2], [5, 2], [-4, -2], [4, -2]].forEach(([dx, dy], i) => line([base[0] + dx, base[1] + dy], [top[0] + (dx > 0 ? 1 : -1), top[1] + 1], i < 2 ? '#7a5a1c' : '#4d3a10', i < 2 ? 1.6 : 1.2));
-  [0.3, 0.55, 0.8].forEach(t => { const y = base[1] - 26 * t, w = 5 * (1 - t) + 1; line([base[0] - w, y], [base[0] + w, y], '#7a5a1c', 0.9); });
-  line([top[0], top[1] + 1], tip, '#3a3a3e', 1.5); line([top[0] - 2, top[1] + 3], [tip[0], tip[1] - 1], '#5a5a62', 0.8);
-  const sw = Math.sin(now * 1.2) * 1.2 * work, bx = tip[0] + sw, by = tip[1] + 8 + Math.sin(now * 0.9) * 2 * work;
-  line([tip[0], tip[1]], [bx, by], '#2a2a2e', 0.6); poly([[bx - 2.2, by], [bx + 2.2, by], [bx + 1.6, by + 3], [bx - 1.6, by + 3]], '#d6a625');
-  // buňka s taškovou střechou a dveřmi
-  box(ox + 0.3, oy + 1.95, 1.0, 0.75, 0.6, 5, '#cdb98c');
-  roof(ox + 0.24, oy + 1.9, 1.12, 0.85, 5.6, 3, '#7a4b30', '#cdb98c');
-  wallL(ox + 0.3, oy + 1.95, 1.0, 0.75, 0.12, 0.34, 0.6, 4.2, '#5a3b22'); windowL(ox + 0.3, oy + 1.95, 1.0, 0.75, 0.55, 0.85, 2, 4);
-  // pás z jámy k hromadě a hromada kamene
-  const c0 = P(ox + 2.05, oy + 2.2), c1 = P(ox + 2.45, oy + 2.45);
-  poly([[c0[0] - 2, c0[1] - 2], [c0[0] + 2, c0[1] - 2], [c1[0] + 2, c1[1] - 9], [c1[0] - 2, c1[1] - 9]], '#3d3f44');
-  heap(ox + 2.5, oy + 2.55, 0.38 + Math.min(0.25, stone / 130), 2 + Math.min(11, stone / 4), '#9a988f', '#b6b4a9');
-  if (lv >= 2) silo(ox + 2.7, oy + 1.75, 0.22, 0.6, 11, '#9aa0a6');
-  if (lv >= 3) { box(ox + 0.35, oy + 1.2, 0.5, 0.35, 0.6, 6, '#7d7266', '#9a8f80'); silo(ox + 0.55, oy + 0.15, 0.15, 0.6, 13, '#7d7266'); }
-}
-// Cihelna 4×4: cihlová hala se sedlovou střechou, vypalovací pec, vysoký cihlový komín (kouří při práci), sušárna s regály a štosy cihel (rostou se zásobou).
-function drawBrickworks(ox, oy, p) {
-  const lv = p ? p.lv || 1 : 1, stone = p ? p.stone : 0, bricks = p ? p.bricks : 0, fire = p && (p.stone > 0 || p.bricks > 0) ? 1 : 0.25, BR = '#b5502f';
-  box(ox + 0.1, oy + 0.1, 3.8, 3.8, 0, 0.6, '#7a6a55', '#8e7e68');                         // podklad
-  const hx = ox + 0.3, hy = oy + 0.4, hw = 2.2, hd = 1.5;
-  box(hx, hy, hw, hd, 0.6, 9, BR, '#c9663f');
-  for (let i = 1; i < 12; i++) { wallL(hx, hy, hw, hd, 0.01, 0.99, 0.6 + i * 0.7, 0.6 + i * 0.7 + 0.12, '#8d3d22'); wallR(hx, hy, hw, hd, 0.01, 0.99, 0.6 + i * 0.7, 0.6 + i * 0.7 + 0.12, '#6e2f1a'); }   // spáry cihel
-  roof(hx - 0.08, hy - 0.06, hw + 0.16, hd + 0.12, 9.6, 4, '#4a4440', BR);
-  wallL(hx, hy, hw, hd, 0.1, 0.3, 0.6, 7.4, '#2a2420');                                      // vrata pece
-  [0.46, 0.64, 0.82].forEach(u => { windowL(hx, hy, hw, hd, u, u + 0.1, 3.8, 7.2, '#f1c97a'); arch(true, hx, hy, hw, hd, u, u + 0.1, 7.2, '#f1c97a'); });
-  // komín: cihlový válec s okrajem, kouř
-  const cx = ox + 3.1, cy = oy + 0.9;
-  silo(cx, cy, 0.2, 0.6, 30, BR, '#3a2a22'); silo(cx, cy, 0.23, 28.6, 2, '#8d3d22', '#3a2a22');
-  const [sx, sy] = P(cx, cy);
-  for (let i = 0; i < 5; i++) { const ph = (now * 0.4 + i / 5) % 1; circle(sx + ph * 8 + Math.sin(now + i) * 1.5, sy - 35 - ph * 26, 3 + ph * 5, 'rgba(225,225,225,' + (0.55 * (1 - ph) * fire).toFixed(2) + ')'); }
-  // sušárna: otevřený přístřešek s regály cihel
-  box(ox + 0.3, oy + 2.3, 1.7, 1.2, 0.6, 0.4, '#8e7e68', '#a39378');
-  [[0.35, 2.35], [1.95 - 0.1, 2.35], [0.35, 3.35 - 0.1], [1.95 - 0.1, 3.35 - 0.1]].forEach(([a, b]) => box(ox + a, oy + b, 0.1, 0.1, 1, 6, '#5a4430', '#7a5e40'));
-  roof(ox + 0.25, oy + 2.25, 1.8, 1.3, 7, 2.5, '#6a4a34', '#a67a4e');
-  const racks = Math.min(6, Math.round(bricks / 12));
-  for (let i = 0; i < racks; i++) box(ox + 0.5 + (i % 3) * 0.5, oy + 2.55 + Math.floor(i / 3) * 0.45, 0.42, 0.36, 1, 2.4, '#c06a42', '#d98258');
-  // štosy cihel venku a hromada kamene u haly
-  const st = Math.min(5, Math.round(bricks / 20));
-  for (let i = 0; i < st; i++) { const bx = ox + 2.3 + (i % 2) * 0.7, by = oy + 2.4 + Math.floor(i / 2) * 0.45; box(bx, by, 0.6, 0.38, 0.6, 3, '#c0603c', '#dc8458'); wallL(bx, by, 0.6, 0.38, 0.04, 0.96, 1.6, 1.8, '#8d3d22'); }
-  heap(ox + 2.85, oy + 3.2, 0.33 + Math.min(0.2, stone / 150), 1.5 + Math.min(9, stone / 5), '#9a988f', '#b6b4a9');
-  if (lv >= 2) { box(ox + 1.4, oy + 1.95, 0.6, 0.3, 0.6, 5, '#9a4528', '#c9663f'); }
-  if (lv >= 3) { silo(ox + 3.3, oy + 2.0, 0.18, 0.6, 18, BR, '#3a2a22'); }
-}
-// Železný důl 3×3: těžní věž nad šachtou (příhradová, kolo navijáku se točí při práci), buňka s taškovou střechou, vozík na kolejích a hromada rudy (roste se zásobou).
-function drawIronMine(ox, oy, m) {
-  const lv = m ? m.lv || 1 : 1, ore = m ? m.ore : 0, work = m && m.ore < 300 ? 1 : 0, RU = '#8a4a32';
-  box(ox + 0.1, oy + 0.1, 2.8, 2.8, 0, 0.6, '#6e5f52', '#85766a');                         // podklad
-  patch(ox + 0.5, oy + 0.5, 1.2, 1.2, '#3a2f28', 0.6);                                      // šachta
-  const base = P(ox + 1.1, oy + 1.1), top = [base[0], base[1] - 30];
-  [[-8, 3], [8, 3], [-6, -3], [6, -3]].forEach(([dx, dy], i) => line([base[0] + dx, base[1] + dy], [top[0] + (dx > 0 ? 2 : -2), top[1]], i < 2 ? '#5a3a28' : '#3a281c', i < 2 ? 1.8 : 1.3));   // nohy věže
-  [0.25, 0.5, 0.75].forEach(t => { const y = base[1] - 30 * t, w = 8 * (1 - t) + 2; line([base[0] - w, y], [base[0] + w, y], '#5a3a28', 1); line([base[0] - w, y], [base[0] + w * (t < 0.5 ? 0.3 : -0.3), y - 7], '#4a3020', 0.8); });
-  const wr = 5, wa = now * 3 * work;   // kolo navijáku
-  circle(top[0], top[1], wr, '#4a4a50'); circle(top[0], top[1], wr - 1.4, '#6a6a72');
-  for (let i = 0; i < 4; i++) { const a = wa + i * 1.5708; line([top[0], top[1]], [top[0] + Math.cos(a) * (wr - 1), top[1] + Math.sin(a) * (wr - 1)], '#2a2a2e', 0.9); }
-  line([top[0] - 2, top[1] + wr - 1], [base[0] - 2, base[1] - 2], '#2a2a2e', 0.6);          // lano do šachty
-  box(ox + 1.75, oy + 0.35, 0.9, 0.8, 0.6, 4.5, '#cdb98c');                                // buňka
-  roof(ox + 1.69, oy + 0.3, 1.02, 0.9, 5.1, 2.6, '#7a4b30', '#cdb98c');
-  wallL(ox + 1.75, oy + 0.35, 0.9, 0.8, 0.12, 0.38, 0.6, 3.7, '#5a3b22');
-  // pás a hromada rudy
-  const c0 = P(ox + 1.7, oy + 1.5), c1 = P(ox + 2.2, oy + 2.0);
-  poly([[c0[0] - 2, c0[1] - 2], [c0[0] + 2, c0[1] - 2], [c1[0] + 2, c1[1] - 8], [c1[0] - 2, c1[1] - 8]], '#3d3f44');
-  heap(ox + 2.25, oy + 2.15, 0.4 + Math.min(0.25, ore / 130), 2 + Math.min(11, ore / 4), RU, '#a8603f');
-  const cart = P(ox + 0.5 + 0.4 * (0.5 + 0.5 * Math.sin(now * 0.8 * work)), oy + 2.3);       // vozík na kolejích
-  line(P(ox + 0.4, oy + 2.3), P(ox + 1.4, oy + 2.3), '#2a2a2e', 1);
-  poly([[cart[0] - 3, cart[1] - 5], [cart[0] + 3, cart[1] - 5], [cart[0] + 2, cart[1] - 1], [cart[0] - 2, cart[1] - 1]], '#6a6a72'); circle(cart[0], cart[1] - 6, 2, RU);
-  if (lv >= 2) silo(ox + 2.6, oy + 0.9, 0.2, 0.6, 9, '#7d7266');
-  if (lv >= 3) box(ox + 0.3, oy + 1.9, 0.6, 0.35, 0.6, 5, '#7d7266', '#9a8f80');
-}
-// Huť 4×4: hala s pecí, vysoká vysoká pec (válec) se žhavým otvorem a komínem (kouří a září při práci), hromady rudy a uhlí a sklad ingotů oceli.
-function drawSmelter(ox, oy, p) {
-  const lv = p ? p.lv || 1 : 1, steel = p ? p.steel : 0, fire = p && p.ore > 0 && p.coal > 0 ? 1 : 0.2;
-  box(ox + 0.1, oy + 0.1, 3.8, 3.8, 0, 0.6, '#4a4744', '#5e5a56');                         // podklad
-  const hx = ox + 0.3, hy = oy + 1.9, hw = 2.6, hd = 1.6;
-  box(hx, hy, hw, hd, 0.6, 8, '#74706c', '#8a8680');                                         // hala
-  for (let i = 1; i < 8; i++) wallL(hx, hy, hw, hd, i / 8 - 0.004, i / 8 + 0.004, 0.6, 8.6, '#5e5a56');
-  roof(hx - 0.08, hy - 0.06, hw + 0.16, hd + 0.12, 8.6, 3.4, '#3a3836', '#74706c');
-  wallL(hx, hy, hw, hd, 0.08, 0.34, 0.6, 6.4, '#2a2420'); wallL(hx, hy, hw, hd, 0.14, 0.28, 0.6, 5.2, 'rgba(255,140,40,' + (0.25 + 0.6 * fire).toFixed(2) + ')');   // vrata s žárem
-  [0.5, 0.68, 0.86].forEach(u => windowL(hx, hy, hw, hd, u, u + 0.1, 3.4, 6.4, '#f1c97a'));
-  // vysoká pec: široký válec s pásy, nahoře žhavý otvor
-  const bx = ox + 2.9, by = oy + 0.95;
-  silo(bx, by, 0.55, 0.6, 22, '#5e5650', '#2e2a28'); silo(bx, by, 0.57, 8.6, 1.4, '#3a3430', '#2e2a28'); silo(bx, by, 0.57, 15.6, 1.4, '#3a3430', '#2e2a28');
-  const [gx, gy] = P(bx, by); ellipse(gx, gy - 22.6, 7.5, 3.4, 'rgba(255,120,30,' + (0.35 + 0.55 * fire).toFixed(2) + ')');
-  line([gx - 7, gy - 12], [gx - 12, gy + 2], '#3a3430', 2);                                  // potrubí
-  // komín s kouřem
-  silo(ox + 0.7, oy + 0.9, 0.18, 0.6, 30, '#6a5e56', '#2e2a28'); silo(ox + 0.7, oy + 0.9, 0.21, 28.6, 2, '#a85a46', '#2e2a28');
-  const [sx, sy] = P(ox + 0.7, oy + 0.9);
-  for (let i = 0; i < 5; i++) { const ph = (now * 0.4 + i / 5) % 1; circle(sx + ph * 8 + Math.sin(now + i) * 1.5, sy - 34 - ph * 26, 3 + ph * 5, 'rgba(70,70,74,' + (0.6 * (1 - ph) * fire).toFixed(2) + ')'); }
-  // hromady rudy a uhlí, ingoty oceli
-  heap(ox + 1.7, oy + 0.7, 0.32 + Math.min(0.2, (p ? p.ore : 0) / 150), 1.5 + Math.min(8, (p ? p.ore : 0) / 6), '#8a4a32', '#a8603f');
-  heap(ox + 1.7, oy + 1.4, 0.3 + Math.min(0.2, (p ? p.coal : 0) / 150), 1.5 + Math.min(7, (p ? p.coal : 0) / 6), '#33353a', '#4a4a52');
-  const ing = Math.min(9, Math.round(steel / 14));
-  for (let i = 0; i < ing; i++) box(ox + 3.1 + (i % 3) * 0.28, oy + 2.1 + Math.floor(i / 3) * 0.55, 0.24, 0.5, 0.6, 0.9 + (i % 2) * 0.1, '#9aaabb', '#c6d2de');
-  if (lv >= 2) silo(ox + 3.3, oy + 3.3, 0.2, 0.6, 14, '#74706c');
-  if (lv >= 3) box(ox + 0.3, oy + 0.4, 0.8, 0.3, 0.6, 5, '#5e5a56', '#76726c');
-}
-// Továrna 4×4: dlouhá hala s pilovou střechou (světlíky), komín, nakládací rampa s bednami výrobků (rostou se zásobou) a svazky oceli.
-function drawFactory(ox, oy, p) {
-  const lv = p ? p.lv || 1 : 1, steel = p ? p.steel : 0, goods = p ? p.goods : 0, work = p && p.steel > 0 ? 1 : 0.2, BD = '#9a6a4a';
-  box(ox + 0.1, oy + 0.1, 3.8, 3.8, 0, 0.6, '#6c6a64', '#807e76');                         // podklad
-  const hx = ox + 0.3, hy = oy + 0.4, hw = 3.0, hd = 2.0;
-  box(hx, hy, hw, hd, 0.6, 7, '#b0a898', '#c2bba9');                                         // hala
-  for (let i = 1; i < 6; i++) wallR(hx, hy, hw, hd, 0.01, 0.99, 0.6 + i * 1.1, 0.6 + i * 1.1 + 0.08, '#8e8678');
-  for (let i = 0; i < 4; i++) { windowL(hx, hy, hw, hd, 0.06 + i * 0.24, 0.2 + i * 0.24, 3, 5.6, '#bfe0ee'); }
-  for (let i = 0; i < 3; i++) { const y0 = hy + 0.1 + i * 0.66; roof(hx, y0, hw, 0.62, 7.6, 2.6, '#7a4b30', '#b0a898'); wallL(hx, y0, hw, 0.62, 0.02, 0.98, 7.6, 9.4, 'rgba(190,225,240,0.85)'); }   // pilová střecha
-  wallL(hx, hy, hw, hd, 0.84, 0.97, 0.6, 3.6, '#4a4038');                                  // vrata
-  silo(ox + 3.45, oy + 0.7, 0.17, 0.6, 22, '#8e6a58', '#2e2a28');                           // komín
-  const [sx, sy] = P(ox + 3.45, oy + 0.7);
-  for (let i = 0; i < 4; i++) { const ph = (now * 0.35 + i / 4) % 1; circle(sx + ph * 7 + Math.sin(now + i) * 1.2, sy - 27 - ph * 22, 2.6 + ph * 4.5, 'rgba(210,210,210,' + (0.5 * (1 - ph) * work).toFixed(2) + ')'); }
-  box(ox + 0.4, oy + 2.6, 1.7, 0.9, 0.6, 0.5, '#8a8678', '#a09c8e');                       // rampa
-  const crates = Math.min(8, Math.round(goods / 12));
-  for (let i = 0; i < crates; i++) box(ox + 0.5 + (i % 4) * 0.4, oy + 2.7 + Math.floor(i / 4) * 0.4, 0.34, 0.34, 1.1, 1.8, BD, '#c28a62');
-  const bars = Math.min(5, Math.round(steel / 20));
-  for (let i = 0; i < bars; i++) box(ox + 2.5, oy + 2.5 + i * 0.22, 1.2, 0.16, 0.6, 1.0 + (i % 2) * 0.3, '#9aaabb', '#c6d2de');
-  if (lv >= 2) box(ox + 3.3, oy + 1.5, 0.5, 0.6, 0.6, 9, '#8a8678', '#a09c8e');
-  if (lv >= 3) silo(ox + 3.5, oy + 3.4, 0.2, 0.6, 12, '#8a8678');
-}
-// Farma 3×3: červená stodola se sedlovou střechou, silo, pole s obilím (zlatavé, když je sklad plný) a kopky slámy; s úrovní druhé silo a kolna.
-function drawFarm(ox, oy, m) {
-  const lv = m ? m.lv || 1 : 1, grain = m ? m.grain : 0;
-  box(ox + 0.1, oy + 0.1, 2.8, 2.8, 0, 0.6, '#85764f', '#9a8a60');                          // dvůr
-  const wheat = grain > 60 ? ['#d6b44a', '#c6a23a'] : grain > 15 ? ['#bcb24a', '#a8a03e'] : ['#8fae4a', '#7d9a3e'];
-  for (let i = 0; i < 4; i++) patch(ox + 0.15, oy + 1.65 + i * 0.28, 1.5, 0.24, wheat[i % 2], 0.6);   // řádky pole
-  box(ox + 0.3, oy + 0.25, 1.5, 1.2, 0.6, 8, '#a8322a');                                    // stodola
-  for (let i = 1; i < 8; i++) wallL(ox + 0.3, oy + 0.25, 1.5, 1.2, i / 8 - 0.004, i / 8 + 0.004, 0.6, 8.6, '#8a2822');   // svislá prkna
-  roof(ox + 0.22, oy + 0.2, 1.66, 1.3, 8.6, 2.8, '#5a3a2a', '#a8322a');
-  wallL(ox + 0.3, oy + 0.25, 1.5, 1.2, 0.3, 0.7, 0.6, 6, '#7a2018'); wallL(ox + 0.3, oy + 0.25, 1.5, 1.2, 0.48, 0.52, 0.6, 6, '#e8dcc0');   // vrata
-  silo(ox + 2.3, oy + 0.7, 0.3, 0.6, 15, '#c8c8c0', '#8a8a86');                              // silo
-  heap(ox + 2.25, oy + 2.1, 0.33 + Math.min(0.25, grain / 130), 2 + Math.min(10, grain / 5), '#d6b44a', '#ecd070');
-  if (lv >= 2) silo(ox + 2.3, oy + 1.4, 0.26, 0.6, 12, '#bcbcb4', '#8a8a86');
-  if (lv >= 3) { box(ox + 1.9, oy + 2.2, 0.8, 0.6, 0.6, 3, '#8a6a44', '#a68558'); roof(ox + 1.85, oy + 2.15, 0.9, 0.7, 3.6, 1.8, '#5a3a2a', '#8a6a44'); }
-}
-// Mlýn 4×4: kamenná věžová větrná zatáčka s točícími se křídly (točí se při práci), sýpka s pytli jídla a hromada obilí.
-function drawMill(ox, oy, p) {
-  const lv = p ? p.lv || 1 : 1, grain = p ? p.grain : 0, food = p ? p.food : 0, work = p && (p.grain > 0) ? 1 : 0.15;
-  box(ox + 0.1, oy + 0.1, 3.8, 3.8, 0, 0.6, '#7a725e', '#8e866e');                          // podklad
-  const tx = ox + 0.5, ty = oy + 0.5, tw = 1.5, td = 1.5;
-  box(tx, ty, tw, td, 0.6, 22, '#d9d2c0');                                                   // věž
-  for (let i = 1; i < 10; i++) { wallL(tx, ty, tw, td, 0.01, 0.99, 0.6 + i * 2.2, 0.6 + i * 2.2 + 0.14, '#b7b09c'); wallR(tx, ty, tw, td, 0.01, 0.99, 0.6 + i * 2.2, 0.6 + i * 2.2 + 0.14, '#9a947f'); }
-  roof(tx - 0.08, ty - 0.08, tw + 0.16, td + 0.16, 22.6, 3.5, '#7a4a30', '#d9d2c0');
-  wallL(tx, ty, tw, td, 0.38, 0.62, 0.6, 4.2, '#4a3424'); windowL(tx, ty, tw, td, 0.2, 0.34, 8, 11.5); windowL(tx, ty, tw, td, 0.66, 0.8, 8, 11.5);
-  // křídla na stěně věže (rovina stěny: vodorovně po ose x, svisle nahoru)
-  const hub = P(tx + tw * 0.5, ty + td), hx = hub[0], hy = hub[1] - 15.5, L = 19, a0 = now * 0.8 * work;
-  for (let k = 0; k < 4; k++) {
-    const a = a0 + k * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), tipx = hx + c * L * 0.894, tipy = hy + c * L * 0.447 - s * L;
-    line([hx, hy], [tipx, tipy], '#6a4a30', 1.6);
-    const nx = -s * 0.894 * 3.2, ny = -s * 0.447 * 3.2 - c * 3.2, mx = hx + (tipx - hx) * 0.5, my = hy + (tipy - hy) * 0.5;
-    poly([[mx, my], [tipx, tipy], [tipx + nx, tipy + ny], [mx + nx, my + ny]], '#ece2c8');
-  }
-  circle(hx, hy, 2, '#4a3424');
-  // sýpka s pytli jídla
-  box(ox + 2.3, oy + 0.5, 1.4, 1.6, 0.6, 3.5, '#9a7a54'); roof(ox + 2.22, oy + 0.44, 1.56, 1.72, 4.1, 1.8, '#5a3a2a', '#9a7a54');
-  wallL(ox + 2.3, oy + 0.5, 1.4, 1.6, 0.35, 0.65, 0.6, 3, '#4a3424');
-  const sacks = Math.min(8, Math.round(food / 10));
-  for (let i = 0; i < sacks; i++) { const bx = ox + 0.6 + (i % 4) * 0.5, by = oy + 2.6 + Math.floor(i / 4) * 0.45; box(bx, by, 0.38, 0.32, 0.6, 1.8, '#e8dcc0', '#f5ecd6'); }
-  heap(ox + 3.1, oy + 3.0, 0.33 + Math.min(0.22, grain / 150), 1.5 + Math.min(9, grain / 5), '#d6b44a', '#ecd070');
-  if (lv >= 2) box(ox + 2.3, oy + 2.4, 0.8, 0.6, 0.6, 2.4, '#8a6a44', '#a68558');
-  if (lv >= 3) silo(ox + 3.3, oy + 1.2, 0.2, 0.6, 14, '#c8c8c0', '#8a8a86');
-}
-// Studna 2×2: kamenná studna se střechou na sloupcích a kolovrátkem, vedle koryto (modré, když je ve skladu voda) a malá čerpací bouda; s úrovní další koryto a nádrž.
-function drawWell(ox, oy, m) {
-  const lv = m ? m.lv || 1 : 1, water = m ? m.water : 0;
-  box(ox + 0.05, oy + 0.05, 1.9, 1.9, 0, 0.5, '#8b8574', '#a39d8a');                      // dlážděný podklad
-  silo(ox + 0.6, oy + 0.7, 0.32, 0.5, 4.5, '#a8a49a', water > 0 ? '#3f8fd0' : '#4a4a4e');   // kamenný kruh studny, uvnitř voda
-  [[0.3, 0.4], [0.82, 0.4], [0.3, 0.92], [0.82, 0.92]].forEach(([a, b]) => box(ox + a, oy + b, 0.07, 0.07, 5, 6, '#6a4a30', '#86603f'));   // sloupky
-  roof(ox + 0.24, oy + 0.34, 0.72, 0.72, 11, 2.6, '#7a4a30', '#a07048');                    // stříška
-  line(P(ox + 0.6, oy + 0.7), [P(ox + 0.6, oy + 0.7)[0], P(ox + 0.6, oy + 0.7)[1] - 8], '#3a3a3e', 0.8);   // lano
-  box(ox + 1.2, oy + 0.3, 0.6, 0.45, 0.5, 4, '#9a8a6c'); roof(ox + 1.15, oy + 0.26, 0.7, 0.54, 4.5, 1.8, '#5a3a2a', '#9a8a6c');   // čerpací bouda
-  wallL(ox + 1.2, oy + 0.3, 0.6, 0.45, 0.35, 0.65, 0.5, 3, '#4a3424');
-  box(ox + 0.9, oy + 1.25, 0.9, 0.4, 0.5, 1.6, '#8a8272', '#6a6a70'); patch(ox + 0.95, oy + 1.3, 0.8, 0.3, water > 0 ? '#4a9ad8' : '#555a60', 2.1);   // koryto
-  if (lv >= 2) silo(ox + 0.4, oy + 1.5, 0.2, 0.5, 8, '#9aa0a6', '#6a7078');
-  if (lv >= 3) box(ox + 1.3, oy + 1.5, 0.45, 0.35, 0.5, 5, '#9a9a96', '#b4b4ae');
-}
-// Vodojem 1×1: ocelová nádrž na čtyřech nohách se střechou a žebříkem; pruh na nádrži ukazuje zásobu (modrá = voda, šedá = prázdný).
-function drawTower(ox, oy, w) {
-  const water = w ? w.water : 0, f = Math.min(1, water / 200), tankCol = water > 0 ? '#5b86b0' : '#8a8f96';
-  box(ox + 0.18, oy + 0.18, 0.64, 0.64, 0, 0.5, '#7a7a76', '#8e8e88');                      // patka
-  [[0.2, 0.2], [0.76, 0.2], [0.2, 0.76], [0.76, 0.76]].forEach(([a, b]) => box(ox + a, oy + b, 0.05, 0.05, 0.5, 11, '#4a4e54', '#62666c'));
-  silo(ox + 0.5, oy + 0.5, 0.36, 11.5, 9, tankCol, '#9fb6c9');                              // nádrž
-  silo(ox + 0.5, oy + 0.5, 0.372, 11.5 + 9 * 0.3, 1.6, '#3a4452', '#3a4452');               // pás
-  silo(ox + 0.5, oy + 0.5, 0.2, 20.5, 2.4, '#6a7078', '#8a8f96');                          // střecha
-  const p = P(ox + 0.5, oy + 0.5); ellipse(p[0], p[1] - 12 - 9 * f * 0.5, 2.5, 1.2, water > 0 ? 'rgba(180,220,255,.5)' : 'rgba(0,0,0,0)');
-  wallL(ox + 0.2, oy + 0.2, 0.6, 0.6, 0.02, 0.06, 0.5, 18, '#caa24a'); wallL(ox + 0.2, oy + 0.2, 0.6, 0.6, 0.12, 0.16, 0.5, 18, '#caa24a');   // žebřík
-}
-// Elektrárna 4×4: strojovna se sedlovou střechou, chladicí věže (užší v pase), pruhovaný komín; kouří, když má co spalovat.
-function drawPower(ox, oy, p) {
-  const lv = p ? p.lv || 1 : 1, fire = p && p.coal > 0 ? 1 : 0.3;
-  box(ox + 0.1, oy + 0.1, 3.8, 3.8, 0, 0.6, '#555a52', '#6a6f66');
-  const hx = ox + 0.3, hy = oy + 0.4, hw = 2.4, hd = 1.6;
-  box(hx, hy, hw, hd, 0.6, 11, '#b4b4ac'); for (let i = 1; i < 10; i++) wallL(hx, hy, hw, hd, i / 10 - 0.004, i / 10 + 0.004, 0.6, 11.6, '#9a9a92');
-  roof(hx - 0.08, hy - 0.06, hw + 0.16, hd + 0.12, 11.6, 4, '#4f535a', '#b4b4ac');
-  for (let i = 0; i < 4; i++) windowL(hx, hy, hw, hd, 0.08 + i * 0.22, 0.2 + i * 0.22, 4.5, 9.5, '#f1dc9a');
-  // chladicí věž: hyperboloidní silueta, tmavší pravá strana, uvnitř tmavý otvor
-  const tower = (cx, cy, h) => {
-    const [sx, sy] = P(ox + cx, oy + cy), R = (t) => (0.5 - 0.17 * Math.sin(Math.min(1, t * 1.15) * 3.1416 * 0.85)) * 1.0, N = 8;
-    const left = [], right = [];
-    for (let i = 0; i <= N; i++) { const t = i / N, rr = R(t) * HW * 1.414 * 0.9; left.push([sx - rr, sy - 0.6 - h * t]); right.push([sx + rr, sy - 0.6 - h * t]); }
-    poly([...left, ...right.slice().reverse()], '#c2c2ba'); poly([[sx, sy - 0.6], ...right, [sx, sy - 0.6 - h]], '#9a9a94');
-    const tr = right[N][0] - sx; ellipse(sx, sy - 0.6 - h, tr, tr * 0.5, '#8c8c86'); ellipse(sx, sy - 0.6 - h + 0.3, tr * 0.82, tr * 0.4, '#3a3a3e');
-    const st = working => { for (let i = 0; i < 4; i++) { const ph = (now * 0.35 + i / 4 + cx) % 1; circle(sx + ph * 6 + Math.sin(now * 0.8 + i) * 1.5, sy - h - 4 - ph * 22, 3 + ph * 5, 'rgba(238,238,238,' + (0.55 * (1 - ph) * working).toFixed(2) + ')'); } };
-    st(fire);
-  };
-  tower(0.9, 3.0, 22); if (lv >= 2) tower(2.0, 3.2, 22); if (lv >= 3) tower(3.1, 3.0, 22);
-  silo(3.25 + ox, 0.85 + oy, 0.2, 0.6, 28, '#a85a46', '#2e2e30'); silo(3.25 + ox, 0.85 + oy, 0.205, 20.6, 4, '#e8e8e8', '#2e2e30'); silo(3.25 + ox, 0.85 + oy, 0.21, 24.6, 4, '#c0392b', '#2e2e30');   // komín s pásy
-  const [sx, sy] = P(ox + 3.25, oy + 0.85);
-  for (let i = 0; i < 5; i++) { const ph = (now * 0.4 + i / 5) % 1; circle(sx + ph * 8 + Math.sin(now + i) * 1.5, sy - 36 - ph * 26, 3 + ph * 5, 'rgba(235,235,235,' + (0.55 * (1 - ph) * fire).toFixed(2) + ')'); }
-  const c0 = P(ox + 2.8, oy + 1.9), c1 = P(ox + 3.3, oy + 2.5);   // pás od hromady uhlí do strojovny
-  poly([[c0[0] - 2, c0[1] - 4], [c0[0] + 2, c0[1] - 4], [c1[0] + 2, c1[1] - 12], [c1[0] - 2, c1[1] - 12]], '#33353a');
-  heap(ox + 3.3, oy + 2.95, 0.35 + Math.min(0.2, (p ? p.coal : 0) / 150), 1.5 + Math.min(8, (p ? p.coal : 0) / 6), '#4a4a52', '#5c5c66');
-}
 // Vrata depa: směr (0 = +x, 1 = +y, 2 = −x, 3 = −y) podle depa na poli, nebo podle náhledu stavby.
 const depotFace = (ox, oy) => { const d = state.depots.find(o => o.x === ox && o.y === oy) || state.ghost; return d && d.face >= 0 ? d.face : 1; };
 // Stěna s vraty: vidět jsou jen stěny směřující k +y (wallL) a k +x (wallR); vrata na zadních stěnách nejsou vidět (vede k nim cesta).
@@ -672,7 +328,7 @@ function trainCar(it) {
   else {
     const wg = (k.wagons || [])[it.i - 1] || { cargo: 'wood', load: 0 }, cap = (WAGONS.find(w => w.cargo === wg.cargo) || WAGONS[0]).cap;
     const look = wg.cargo === 'wood' ? Object.assign({ log: 1 }, cargoLook(wg)) : cargoLook(wg);
-    spec = { kind: wg.cargo === 'pax' ? 'coach' : wg.cargo === 'mail' ? 'mail' : 'freight', lenM: WAGON_M, look, full: cap ? Math.min(1, (wg.load || 0) / cap) : 0 };
+    spec = { kind: wg.cargo === 'pax' ? 'coach' : wg.cargo === 'mail' ? 'mail' : wg.cargo === 'fuel' ? 'cask' : 'freight', lenM: WAGON_M, look, full: cap ? Math.min(1, (wg.load || 0) / cap) : 0 };
   }
   if (it.rot) { const a = it.rot * Math.PI / 180; ROT = { cx, cy, c: Math.cos(a), s: Math.sin(a) }; }   // šikmá kolej: vozidlo se nakreslí otočené o ±45°
   try { drawCar(ART, it, spec); } finally { ROT = null; }
@@ -790,7 +446,7 @@ const mastAt = (x, y, arms) => {   // osa trati v poli se stožárem, jinak null
 };
 function drawWire(x, y, front, lod) {
   if (state.tunnel[y][x] && inTunnel(x, y) && !hasPortal(x, y)) return;
-  const arms = wireArms(x, y), ax = lod ? null : mastAt(x, y, arms), mu = mastU(x, y), at = (u, v, z) => ax === 'x' ? wireOver(x + u, y + v, z) : wireOver(x + v, y + u, z);
+  const big = curveTile(x, y), arms = wireArms(x, y), ax = lod || (big && Math.hypot(...big.at(big.len / 2).slice(0, 2)) > 0.06) ? null : mastAt(x, y, arms), mu = mastU(x, y), at = (u, v, z) => ax === 'x' ? wireOver(x + u, y + v, z) : wireOver(x + v, y + u, z);
   const back = ax && inM(ax === 'x' ? x : x - 1, ax === 'x' ? y - 1 : y) && isWired(ax === 'x' ? x : x - 1, ax === 'x' ? y - 1 : y) && state.bld[ax === 'x' ? y - 1 : y][ax === 'x' ? x : x - 1] !== B.RDEPOT;   // za kolejí vede další kolej s trolejí: společná brána místo stožáru
   if (!front) {
     if (ax && !back) { const f = at(mu, 0.07, 0), t = at(mu, 0.07, MAST_Z); line([f[0], f[1] + 0.4], [f[0], f[1] - 1.6], '#b4b4ae', 3); line(f, t, '#6f767e', 1.5); line([f[0] - 0.5, f[1]], [t[0] - 0.5, t[1]], '#a4abb3', 0.5); }
@@ -798,6 +454,7 @@ function drawWire(x, y, front, lod) {
   }
   const cv = curveOf(x, y), seg = (a, b, w) => { line(wireOver(a[0], a[1], WIRE_Z), wireOver(b[0], b[1], WIRE_Z), '#23262b', w); if (!lod) line(wireOver(a[0], a[1], CATEN_Z), wireOver(b[0], b[1], CATEN_Z), 'rgba(50,54,60,.7)', 0.4); };
   if (cv && arms.length === 2) { let p = null; for (let i = 0; i <= 5; i++) { const q = arcPoint(x, y, cv[0], cv[1], Math.PI / 2 * i / 5, 1); if (p) seg(p, q, 0.7); p = q; } }
+  else if (big && arms.length === 2) { let p = null; for (let i = 0; i <= 6; i++) { const [a, b] = big.at(big.len * i / 6), q = [x + 0.5 + a, y + 0.5 + b]; if (p) seg(p, q, 0.7); p = q; } }   // velký oblouk
   else arms.forEach(([dx, dy]) => seg([x + 0.5, y + 0.5], [x + 0.5 + dx / 2, y + 0.5 + dy / 2], 0.7));
   if (ax) {
     line(at(mu, back ? -0.5 : 0.07, MAST_Z - 1), at(mu, 0.56, MAST_Z - 1), '#7d848c', 1); line(at(mu, 0.5, MAST_Z - 1), at(mu, 0.5, WIRE_Z), '#8a4a2a', 0.7);
@@ -805,7 +462,7 @@ function drawWire(x, y, front, lod) {
   }
 }
 // Pomůcky pro kreslení vedení a měníren (powerart.js).
-const PW = { get ctx() { return ctx; }, P, PZ, box, wallL, wallR, line, ellipse, circle }, POWER_TOOLS = { wire: 1, subst: 1, pline: 1 };
+const PW = { get ctx() { return ctx; }, P, PZ, box, wallL, wallR, line, ellipse, circle }, POWER_TOOLS = { wire: 1, subst: 1, pline: 1, exportSub: 1 };
 const hasPortal = (x, y) => DIRS.some(([dx, dy]) => inM(x + dx, y + dy) && !state.tunnel[y + dy][x + dx] && isWired(x + dx, y + dy));
 // Závory přejezdu: na každé straně kolejí sloupek s výstražným křížem a červenobílé břevno přes celou silnici. front = false: zadní závora (za auty a vlakem), true: přední.
 // U přejezdu přes víc kolejí vedle sebe stojí závory jen na krajích.
@@ -933,24 +590,20 @@ function drawPlane(k) {
 }
 const airGround = k => k.apt != null && (k.z || 0) < 0.13 && k.ph !== 'cruise';   // letadlo na zemi se kreslí spolu se svým letištěm (domy a stromy před ním ho pak zakryjí)
 function drawBuilding(code, ox, oy) { onGround(ox, oy, () => drawBuilding0(code, ox, oy)); }
+// Podniky kreslí factoryart.js (hotové obrázky + kouř a točící se části); tady se jen najdou jejich údaje.
+function plant(code, ox, oy) {
+  const o = (state.inds[industryOfCode(code)] || []).find(m => m.x === ox && m.y === oy);
+  drawPlant(ctx, code, ox, oy, code === B.LUMBER ? { lv: o && o.lv, wood: o && state.bw[oy][ox] } : o, now, cam.z * dpr);
+}
 function drawBuilding0(code, ox, oy) {
-  if (code === B.LUMBER) drawLumber(ox, oy, (state.inds.lumber.find(m => m.x === ox && m.y === oy) || {}).lv || 1);
-  else if (code === B.SAWMILL) drawSawmill(ox, oy, state.inds.sawmill.find(s => s.x === ox && s.y === oy));
-  else if (code === B.COAL) drawCoalMine(ox, oy, state.inds.coal.find(m => m.x === ox && m.y === oy));
-  else if (code === B.POWER) drawPower(ox, oy, state.inds.power.find(p => p.x === ox && p.y === oy));
-  else if (code === B.QUARRY) drawQuarry(ox, oy, state.inds.quarry.find(q => q.x === ox && q.y === oy));
-  else if (code === B.BRICK) drawBrickworks(ox, oy, state.inds.brick.find(p => p.x === ox && p.y === oy));
-  else if (code === B.FARM) drawFarm(ox, oy, state.inds.farm.find(q => q.x === ox && q.y === oy));
-  else if (code === B.MILL) drawMill(ox, oy, state.inds.mill.find(p => p.x === ox && p.y === oy));
-  else if (code === B.IRON) drawIronMine(ox, oy, state.inds.iron.find(q => q.x === ox && q.y === oy));
-  else if (code === B.SMELTER) drawSmelter(ox, oy, state.inds.smelter.find(q => q.x === ox && q.y === oy));
-  else if (code === B.FACTORY) drawFactory(ox, oy, state.inds.factory.find(q => q.x === ox && q.y === oy));
-  else if (code === B.WELL) drawWell(ox, oy, state.inds.well.find(q => q.x === ox && q.y === oy));
-  else if (code === B.TOWER) drawTower(ox, oy, state.inds.tower.find(q => q.x === ox && q.y === oy));
+  if (hasPlantArt(code)) plant(code, ox, oy);
+  else if (code === B.BORDER) drawBorder(PW, ox, oy, state.inds.border.find(q => q.x === ox && q.y === oy));
+  else if (code === B.FUELSTORE) drawFuelStore(PW, ox, oy, state.inds.fuelstore.find(q => q.x === ox && q.y === oy));
   else if (code === B.DEPOT) drawDepot(ox, oy);
   else if (code === B.RDEPOT) drawRailDepot(ox, oy);
   else if (isAirport(code)) airportBuildings(PW, ox, oy, code === B.AIRPORT_L, now);
   else if (code === B.SUBST) drawSubst(PW, ox, oy);
+  else if (code === B.EXPORT) drawExport(PW, ox, oy);
   else if (code === B.STOP || code === B.RSTOP) { if (!wideAt(ox, oy)) drawStop0(ox, oy, true); }
   else drawStation(ox, oy);
 }
@@ -964,7 +617,7 @@ function reach(x, y, s, h = s, R = NEAR, col = '90,170,255') {
 function stationReach(x, y, w, h, pax) {
   reach(x, y, w, h, pax ? NEAR : 3, pax ? '90,170,255' : '255,170,60');
   if (pax) return;
-  [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER], [state.inds.quarry, B.QUARRY], [state.inds.brick, B.BRICK], [state.inds.farm, B.FARM], [state.inds.mill, B.MILL], [state.inds.well, B.WELL], [state.inds.tower, B.TOWER], [state.inds.iron, B.IRON], [state.inds.smelter, B.SMELTER], [state.inds.factory, B.FACTORY]].forEach(([list, code]) => list.forEach(m => { if (rectDist(x, y, w, m.x, m.y, SIZE[code], h) <= nearOf(m)) footprint(m.x, m.y, SIZE[code], '#ffe27a', 2); }));
+  [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER], [state.inds.quarry, B.QUARRY], [state.inds.brick, B.BRICK], [state.inds.farm, B.FARM], [state.inds.mill, B.MILL], [state.inds.well, B.WELL], [state.inds.tower, B.TOWER], [state.inds.iron, B.IRON], [state.inds.smelter, B.SMELTER], [state.inds.factory, B.FACTORY], [state.inds.border, B.BORDER], [state.inds.fuelstore, B.FUELSTORE]].forEach(([list, code]) => list.forEach(m => { if (rectDist(x, y, w, m.x, m.y, SIZE[code], h) <= nearOf(m)) footprint(m.x, m.y, SIZE[code], '#ffe27a', 2); }));
 }
 
 // ---------- domy měst ----------
@@ -1102,13 +755,15 @@ function doorSig(x, y) {
   for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const d = inM(x + dx, y + dy) && depotDoor(x + dx, y + dy); if (d) s = s * 5 + 1 + DOORS.indexOf(d); }
   return s;
 }
+let crops = 0;   // otisk plodin v posledním obdélníku (podle měsíce); drží se zvlášť, aby se o změně měsíce obdélníky překreslily postupně, ne všechny naráz
 function chunkSig(ix, iy) {
-  let h = 0;
+  let h = 0; crops = 0;
   rectTiles(ix, iy, 2, (x, y) => {
     const c = tileCorners(x, y);
     const v = state.map[y][x] + 1299709 * state.rail[y][x] + 15485863 * state.dg[y][x] + 3 * (state.road[y][x] + 2 * (state.bridge[y][x] + 4 * (state.bld[y][x] + 8 * Math.min(4, Math.ceil(state.stock[y][x] / 5))))) + 997 * state.hole[y][x] + 104729 * (state.house[y][x] % 8 + 8 * state.hyr[y][x])
-      + 7919 * (c[0] + 9 * c[1] + 81 * c[2] + 729 * c[3]) + 15731 * doorSig(x, y) + 611953 * (plantedStage(x, y) + 1) + 52711 * state.tunnel[y][x];   // výšky rohů, vrata depa v okolí, vysázené stromky
-    h = (Math.imul(h, 31) + v) | 0;
+      + 7919 * (c[0] + 9 * c[1] + 81 * c[2] + 729 * c[3]) + 15731 * doorSig(x, y) + 611953 * (plantedStage(x, y) + 1) + 52711 * state.tunnel[y][x] + 32452843 * curveSig(x, y);   // výšky rohů, vrata depa v okolí, vysázené stromky
+    const f = fieldAt(x, y); if (f) crops = (Math.imul(crops, 31) + cropStage(f)) | 0;   // políčka kolem farem
+    h = (Math.imul(h, 31) + v + 86028121 * f) | 0;
   });
   return h;
 }
@@ -1133,6 +788,7 @@ function renderChunk(c, S, lod, q, only) {
   houseS = S; houseCut = false; rectTiles(c.ix, c.iy, 0, (x, y) => {   // stromy a domy měst až nad celým podkladem (domy se nehýbou, proto jsou v mezipaměti)
     const k = y * N + x; if (trees.has(k)) forestTile(x, y, lod, trees.get(k), null, tr);
     else if (state.bld[y][x] === B.HOUSE) houseOnGround(x, y, lod, null, tr);
+    else herd(g, x, y, S, lod);   // dobytek na pastvinách
   });
   ctx = main; dotK = k0; c.S = S; c.lod = lod;
 }
@@ -1147,8 +803,8 @@ function drawGround(S, lod, q, only) {
     let c = chunks.get(k);
     if (!c) { c = { ix, iy }; chunks.set(k, c); }
     const sig = chunkSig(ix, iy) + (only ? 0.5 : 0);
-    if (!c.cv || !c.cv.width || c.sig !== sig || ((c.S !== S || c.lod !== lod) && performance.now() - t0 < REBUILD_MS)) { renderChunk(c, S, lod, q, only); c.sig = sig; }
-    else if (c.S !== S || c.lod !== lod) pending = true;
+    if (!c.cv || !c.cv.width || c.sig !== sig || ((c.S !== S || c.lod !== lod || c.crops !== crops) && performance.now() - t0 < REBUILD_MS)) { renderChunk(c, S, lod, q, only); c.sig = sig; c.crops = crops; }
+    else if (c.S !== S || c.lod !== lod || c.crops !== crops) pending = true;
     c.used = frameNo; seen.push(c);
     ctx.drawImage(c.cv, ix * RW - M, iy * RH - M, c.cv.width / c.S, c.cv.height / c.S);
   }
@@ -1216,7 +872,7 @@ function treesInFront(byTile) {
     const p = PZ(q.x + 0.5, q.y + 0.5), r = [p[0] - 12, p[1] - 48, p[0] + 12, p[1] + 6], k = q.y * N + q.x; mark(q.x, q.y, 1, 1, ...r);
     if (hasTrees(q.x, q.y)) { const l = front.get(k); if (l) l.push(r); else front.set(k, [r]); }
   });
-  [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER], [state.inds.quarry, B.QUARRY], [state.inds.brick, B.BRICK], [state.inds.farm, B.FARM], [state.inds.mill, B.MILL], [state.inds.well, B.WELL], [state.inds.tower, B.TOWER], [state.inds.iron, B.IRON], [state.inds.smelter, B.SMELTER], [state.inds.factory, B.FACTORY], [state.depots, B.DEPOT], [state.subs, B.SUBST], [state.stations, B.LOAD]].forEach(([list, code]) =>
+  [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER], [state.inds.quarry, B.QUARRY], [state.inds.brick, B.BRICK], [state.inds.farm, B.FARM], [state.inds.mill, B.MILL], [state.inds.well, B.WELL], [state.inds.tower, B.TOWER], [state.inds.iron, B.IRON], [state.inds.smelter, B.SMELTER], [state.inds.factory, B.FACTORY], [state.inds.border, B.BORDER], [state.inds.fuelstore, B.FUELSTORE], [state.depots, B.DEPOT], [state.subs, B.SUBST], [state.exports, B.EXPORT], [state.stations, B.LOAD]].forEach(([list, code]) =>
     list.forEach(o => {
       const s = o.size || SIZE[code], w = o.rail && code === B.LOAD ? stW(o) : s, h = o.rail && code === B.LOAD ? stH(o) : o.sizeH || s;   // nádraží může být dlouhé a s víc kolejemi
       const top = P(o.x, o.y), y0 = top[1] - tileBase(o.x, o.y) * HSTEP; mark(o.x, o.y, w, h, top[0] - h * HW - 4, y0 - 90, top[0] + w * HW + 4, y0 + (w + h) * HH + 3, top[0] + (w - h) * HW);
@@ -1244,7 +900,7 @@ function footprint(ox, oy, s, col, w, h = s) {
 
 // Vrací true, když ještě není vše dokreslené (po změně přiblížení) a je potřeba další snímek.
 export function draw() {
-  pending = false;
+  pending = false; plantFrame();
   const q = Q();
   now = q.anim ? Date.now() / 1000 : 0; vw = canvas.clientWidth; vh = canvas.clientHeight;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1d2b2a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -1256,7 +912,7 @@ export function draw() {
   const S = cacheScale(s);  // měřítko mezipaměti (0 = velké přiblížení, kreslí se přímo)
   houseFrame(!S);
   if (setTreeScale(S || Math.min(s, 12), !S)) pending = true;
-  syncPlanted();
+  syncPlanted(); syncFields(); syncCurves(railArmsAt);
   const tr = { a: s, e: cam.x * dpr, f: cam.y * dpr };
   const byTile = {};     // auta podle pole, aby se kreslila ve správném pořadí s budovami
   const put = v => { if (inTunnel(Math.round(v.x), Math.round(v.y))) return; const key = Math.round(v.y) * N + Math.round(v.x); (byTile[key] = byTile[key] || []).push(v); };
@@ -1265,11 +921,11 @@ export function draw() {
   // seznam viditelných polí v pořadí zezadu dopředu (x, y po dvojicích)
   const vis = [];
   // jen úhlopříčky d = x + y a sloupce u = x - y, které mohou být na obrazovce (na velké mapě se neprochází celá)
-  const u0 = Math.floor((-90 * z - cam.x) / (HW * z)), u1 = Math.ceil((vw + 90 * z - cam.x) / (HW * z));
+  const u0 = Math.floor((-90 * z - cam.x) / (HW * z)), u1 = Math.ceil((vw + 130 * z - cam.x) / (HW * z));   // vpravo víc: podnik 4×4 se kreslí od svého pravého rohu a sahá 112 px doleva
   const d0 = Math.max(0, Math.floor((-140 * z - cam.y) / (HH * z))), d1 = Math.min(2 * N - 2, Math.ceil((vh + (100 + maxLift) * z - cam.y) / (HH * z)));
   for (let d = d0; d <= d1; d++) for (let x = Math.max(0, d - N + 1, Math.ceil((d + u0) / 2)); x <= Math.min(d, N - 1, Math.floor((d + u1) / 2)); x++) {
     const y = d - x, px = (x - y) * HW * z + cam.x, py = (x + y) * HH * z + cam.y;
-    if (px < -90 * z || px > vw + 90 * z || py < -140 * z || py > vh + (100 + maxLift) * z) continue;   // mimo obrazovku (kopce zvednou pole výš)
+    if (px < -90 * z || px > vw + 130 * z || py < -140 * z || py > vh + (100 + maxLift) * z) continue;   // mimo obrazovku (kopce zvednou pole výš)
     vis.push(x, y);
   }
   const airports = state.stations.filter(st => st.air), onApron = new Map(airports.map(st => [st.id, []])); state.trucks.forEach(k => { if (k.out && k.air && k.ph !== 'hangar' && airGround(k) && onApron.has(k.apt)) onApron.get(k.apt).push(k); }); onApron.forEach(l => l.sort((a, b) => a.x + a.y - b.x - b.y));
@@ -1302,7 +958,7 @@ export function draw() {
     ctx.beginPath(); for (let i = 0; i < vis.length; i += 2) { const q4 = tileQuad(vis[i], vis[i + 1]); ctx.moveTo(q4[3][0], q4[3][1]); ctx.lineTo(q4[0][0], q4[0][1]); ctx.lineTo(q4[1][0], q4[1][1]); }
     ctx.strokeStyle = 'rgba(20,44,14,.34)'; ctx.lineWidth = Math.max(0.5, 0.8 / z); ctx.stroke();
   }
-  if (POWER_TOOLS[state.mode] || (state.ghost && state.ghost.mode === 'subst')) for (let i = 0; i < vis.length; i += 2) { const c = powerTint(vis[i], vis[i + 1]); if (c) poly(tileQuad(vis[i], vis[i + 1]), c); }   // kde je proud
+  if (POWER_TOOLS[state.mode] || (state.ghost && POWER_TOOLS[state.ghost.mode])) for (let i = 0; i < vis.length; i += 2) { const c = powerTint(vis[i], vis[i + 1]); if (c) poly(tileQuad(vis[i], vis[i + 1]), c); }   // kde je proud
   // náhled čáry (silnice, most, buldozer): zelená pole se postaví, červená ne
   if (state.line) { state.line.tiles.forEach(t => poly(tileQuad(t.x, t.y), t.ok ? 'rgba(80,230,80,.5)' : 'rgba(235,70,60,.5)')); const sp = state.line.station; if (sp && sp.ok && state.reachOn !== false) stationReach(sp.o.x, sp.o.y, sp.w, sp.h, false); }
   if (state.bridgePlan) { const bp = state.bridgePlan; [bp.a, ...bp.water, bp.b].forEach(t => poly(tileQuad(t.x, t.y), 'rgba(80,230,80,.5)')); }   // most čeká na výběr typu
@@ -1322,6 +978,7 @@ export function draw() {
     const x = vis[i], y = vis[i + 1], b = state.bld[y][x];
     if (state.pline[y][x]) { const g = gantryAt(x, y), q = poles.get(y * N + x); if (g) g.forEach(a => drawGantry(PW, a)); if (q && !q.term) drawPole(PW, q, lod); }   // stožár vedení stojí za vším ostatním na poli
     const fk = y * N + x; if (S ? front.has(fk) && hasTrees(x, y) : near.has(fk)) forestTile(x, y, lod, S ? (lod ? null : treesOf(x, y, q)) : near.get(fk), S ? front.get(fk) : null, tr);
+    if (!S) herd(ctx, x, y, Math.min(s, 12), lod);
     if (state.tunnel[y][x]) drawPortal(x, y);
     if (b === B.RSTOP) stationBack(x, y);
     if (sigSet.has(y * N + x)) drawSignal(sigSet.get(y * N + x));
@@ -1338,7 +995,7 @@ export function draw() {
     else if (b && b !== B.RSTOP) { const o = state.org[y][x], sz = SIZE[b], yard = isRoadBld(b);   // podnik se kreslí dřív než pole před ním (nádraží, trolej), zastávka s dvorem až po autech na dvoře
       if (o.x + sz - 1 === x && o.y + (yard ? sz - 1 : 0) === y) building(x, y); }
   }
-  drawFeeders(PW, wireOver, WIRE_Z); drawSpans(PW, lod, p => { const sx = p[0] * z + cam.x, sy = p[1] * z + cam.y; return sx > -99 * z && sx < vw + 99 * z && sy > -60 * z && sy < vh + (60 + maxLift) * z; });   // dráty vedení nad vlaky a stromy
+  drawFeeders(PW, wireOver, WIRE_Z); drawBorderLines(PW, lod); drawSpans(PW, lod, p => { const sx = p[0] * z + cam.x, sy = p[1] * z + cam.y; return sx > -99 * z && sx < vw + 99 * z && sy > -60 * z && sy < vh + (60 + maxLift) * z; });   // dráty vedení nad vlaky a stromy
   airports.forEach(st => { if (!doneB.has(st.y * N + st.x)) building(st.x, st.y); });   // letiště, jehož budovy jsou mimo obrazovku, ale plocha je vidět
   state.trucks.filter(k => k.out && k.air && k.ph !== 'hangar' && !(airGround(k) && onApron.has(k.apt))).sort((a, b) => a.x + a.y - b.x - b.y).forEach(drawPlane);   // letící letadla jsou nad vším
   // náhled stavby (zelený = lze postavit, červený = nelze)
@@ -1366,5 +1023,5 @@ export function draw() {
   townLabels();
   // jemné ztmavení okrajů obrazovky (v nízké kvalitě se vynechává)
   if (q.vignette) drawVignette();
-  return pending;
+  return pending || plantsWaiting();
 }

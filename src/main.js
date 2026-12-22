@@ -8,9 +8,11 @@ import { generateWorld } from './generation.js';
 import { centerCamera, cam } from './camera.js';
 import { initRenderer, draw } from './renderer.js';
 import { initControls } from './controls.js';
-import { initUI, say, sayHint, refreshHud, refreshButtons, refreshPanels, syncUI, openInfo, openPanel } from './interface.js';
+import { initUI, say, sayHint, refreshHud, refreshButtons, refreshPanels, syncUI, openInfo, openPanel, openMenu } from './interface.js';
 import { startGhost, describeTile, commitLine, planBridge, lineTiles, fields } from './buildings.js';
 import { update } from './gameLoop.js';
+import { openHelp, closeHelp, helpOpen } from './help.js';
+import { syncTrains3d } from './train3d.js';
 import { newsYear } from './newspaper.js';
 import { settings, loadSettings, applySettings } from './settings.js';
 import { initMenu, showPause, hideMenu, showBankrupt } from './menu.js';
@@ -39,7 +41,7 @@ function tryFullscreen() {
 }
 function enterGame() {
   syncPrices(); centerCamera(window.innerWidth, window.innerHeight);
-  syncUI(); hideMenu(); state.paused = false; state.redraw = true; tryFullscreen();
+  syncUI(); hideMenu(); state.paused = false; state.redraw = true; tryFullscreen(); syncTrains3d();
 }
 // opts = { size, terrain, towns } z obrazovky Nová hra
 export function startNew(opts) {
@@ -53,6 +55,7 @@ document.getElementById('mn').addEventListener('click', () => {
   state.paused = true; state.ghost = null; state.mode = null;
   refreshButtons(); refreshPanels(); showPause();
 });
+document.getElementById('hb').addEventListener('click', () => { if (helpOpen()) closeHelp(); else openHelp(openMenu()); });   // nápověda k právě otevřené nabídce
 document.getElementById('rp').addEventListener('click', () => document.documentElement.classList.add('portrait-ok'));
 
 // Klepnutí na pole: podle zvoleného nástroje se staví, bourá, nebo se jen vypíšou informace.
@@ -74,20 +77,20 @@ function handleTruck(k) {
 }
 // Čára (silnice, buldozer): po puštění prstu se postaví celá; při tažení se v hlášce ukazuje cena.
 // Most: po puštění prstu se otevře výběr typu mostu (nebo se ukáže, proč tu most nejde).
-function handleLine(mode, a, b) {
+function handleLine(mode, a, b, corner) {
   if (mode === 'bridge' || mode === 'railBridge') {
     const bp = planBridge(lineTiles(a, b), mode === 'railBridge');
     if (bp.ok) { openPanel('bridge', bp); sayHint('Vyber typ mostu v panelu nahoře.'); }
     else { if (state.bridgePlan) openPanel(null); say(bp.msg); }
     return;
   }
-  say(mode === 'level' ? commitLevel(a, b) : commitLine(mode, a, b)); refreshButtons(); refreshPanels();
+  say(mode === 'level' ? commitLevel(a, b) : commitLine(mode, a, b, corner)); refreshButtons(); refreshPanels();
 }
 const LINE_NAME = { road: 'Silnice', rail: 'Koleje', bridge: 'Most', railBridge: 'Žel. most', railStation: 'Nádraží', tunnel: 'Tunel', railTunnel: 'Železniční tunel', bulldoze: 'Bourání', plant: 'Výsadba stromů', tower: 'Vodojem', signal: 'Semafor', wire: 'Trolej', pline: 'Vedení' };
 let lastPreview = '';
 function handlePreview(plan, mode) {
   const bad = plan.tiles.length - plan.ok, bp = plan.bridge, tp = plan.terra, tn = plan.tunnel, sp = plan.station;
-  const txt = plan.mode === 'wire' || plan.mode === 'pline' || plan.mode === 'signal' ? plan.msg : plan.mode === 'tower' ? (plan.ok ? '<b>Vodojem:</b> ' + plan.cost + ' Kč. Pusť prst a postaví se.' : plan.msg) : tp ? (tp.ok ? '<b>Srovnat</b> ' + plan.tiles.length + ' polí na výšku ' + plan.height + ': ' + corners(tp.changes.length) + ', ' + tp.cost + ' Kč. Pusť prst a srovná se.' : tp.msg) : sp ? (sp.ok ? '<b>Nádraží:</b> ' + fields(sp.len) + ' (vejde se lokomotiva a ' + (sp.len - 1) + ' vagónů)' + (sp.fresh ? ', na ' + fields(sp.fresh) + ' bez kolejí se položí i kolej' : '') + '. Pusť prst a postaví se.' + sp.info : sp.msg) : tn ? (tn.ok ? '<b>' + LINE_NAME[mode] + ':</b> ' + plan.tiles.length + ' polí, ' + tn.cost + ' Kč. Pusť prst a postaví se.' : tn.msg) : bp ? (bp.ok ? '<b>Most</b> přes ' + fields(bp.len) + ' vody. Pusť prst a vyber typ mostu.' : bp.msg) : '<b>' + LINE_NAME[mode] + ':</b> ' + plan.tiles.length + ' polí, ' + (plan.cost < 0 ? 'výkup železa +' + (-plan.cost) : plan.cost) + ' Kč' + (bad ? ' · ' + bad + ' polí nejde (červeně)' : '') + '. Pusť prst a postaví se.';
+  const txt = plan.mode === 'wire' || plan.mode === 'pline' || plan.mode === 'signal' ? plan.msg : plan.mode === 'tower' ? (plan.ok ? '<b>Vodojem:</b> ' + plan.cost + ' Kč. Pusť prst a postaví se.' : plan.msg) : tp ? (tp.ok ? '<b>Srovnat</b> ' + plan.tiles.length + ' polí na výšku ' + plan.height + ': ' + corners(tp.changes.length) + ', ' + tp.cost + ' Kč. Pusť prst a srovná se.' : tp.msg) : sp ? (sp.ok ? '<b>Nádraží:</b> ' + fields(sp.len) + ' (vejde se lokomotiva a ' + (sp.len - 1) + ' vagónů)' + (sp.fresh ? ', na ' + fields(sp.fresh) + ' bez kolejí se položí i kolej' : '') + '. Pusť prst a postaví se.' + sp.info : sp.msg) : tn ? (tn.ok ? '<b>' + LINE_NAME[mode] + ':</b> ' + plan.tiles.length + ' polí, ' + tn.cost + ' Kč. Pusť prst a postaví se.' : tn.msg) : bp ? (bp.ok ? '<b>Most</b> přes ' + fields(bp.len) + ' vody. Pusť prst a vyber typ mostu.' : bp.msg) : '<b>' + (plan.corner ? plan.curve ? 'Koleje s obloukem' : 'Koleje s ostrou zatáčkou' : LINE_NAME[mode]) + ':</b> ' + plan.tiles.length + ' polí, ' + (plan.cost < 0 ? 'výkup železa +' + (-plan.cost) : plan.cost) + ' Kč' + (bad ? ' · ' + bad + ' polí nejde (červeně)' : '') + '. Pusť prst a postaví se.';
   if (txt !== lastPreview) { lastPreview = txt; say(txt); }
 }
 // Kreslení: žádost o překreslení se sloučí na jedno kreslení na snímek obrazovky (tah prstem posílá víc událostí než snímků).
@@ -120,7 +123,7 @@ setInterval(() => {
   tick++; soundTick(0.05);
   if (!state.paused) update();
   if (state.newsYear) {   // Nový rok: noviny; novoroční hlášku dole pak není třeba opakovat
-    if (newsYear(state.newsYear) && /^📰/.test(state.notice || '')) state.notice = null;
+    if (newsYear(state.newsYear) && state.notice) state.notice = state.notice.split('<br>').filter(s => !s.startsWith('📰')).join('<br>') || null;
     state.newsYear = null;
   }
   if (state.notice) { say(state.notice); state.notice = null; }   // varování ze simulace (např. firma v mínusu)

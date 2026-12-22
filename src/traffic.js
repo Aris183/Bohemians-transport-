@@ -3,7 +3,7 @@
 //  - blokový a výjezdový pustí vlak, jen když v úseku za ním není jiný vlak; vjezdový a kombinovaný navíc jen, když svítí zeleně aspoň jeden výjezdový za ním,
 //  - cestový pustí vlak, když si zamluví cestu (k.rsv), která se nekříží s jinými vlaky; z druhé strany se projíždí volně (jednosměrný cestový ne).
 // Kde semafor není, nebo když rychlejší vlak dojede pomalejší, vlaky se srazí a oba se zničí (pokuta, vrak).
-import { state } from './state.js';
+import { state, notify } from './state.js';
 import { N, B, COST, wagonLen, vehGap, locoLen } from './config.js';
 import { bfs } from './pathfinding.js';
 import { inMap, isRailPassable, dgLinks, railLaneAxis, depotDoor } from './world.js';
@@ -381,7 +381,7 @@ function crash(a, b, at) {
   state.money -= fine; book('crash', -fine);
   state.wrecks.push({ x, y, day: state.day });
   state.pops.push({ x, y, t: 0, text: '💥 -' + fine + ' Kč', color: '#ff6b5c' });
-  state.notice = '💥 <b>Srážka!</b> ' + vehName(a) + ' a ' + vehName(b) + ' se srazily (' + x + ', ' + y + '). Oba vlaky jsou zničené i s nákladem, pokuta ' + fine + ' Kč. Stav <b>semafory</b> (Železnice → Semafor), ať vlaky jezdí v odstupu.';
+  notify('💥 <b>Srážka!</b> ' + vehName(a) + ' a ' + vehName(b) + ' se srazily (' + x + ', ' + y + '). Oba vlaky jsou zničené i s nákladem, pokuta ' + fine + ' Kč. Stav <b>semafory</b> (Železnice → Semafor), ať vlaky jezdí v odstupu.');
   (state.sfxQ || (state.sfxQ = [])).push('crash');
   state.hudDirty = true; state.redraw = true;
 }

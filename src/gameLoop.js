@@ -1,7 +1,7 @@
 // Herní čas a hlavní krok simulace. Nezná nic o kreslení ani o stránce.
 import { SPEEDS, START_YEAR, DAY_TICKS } from './config.js';
 import { yearOf, introducedIn, eraOf } from './eras.js';
-import { state } from './state.js';
+import { state, notify } from './state.js';
 import { syncPrices, chargeInterest, chargeRunningCosts, checkBankruptcy } from './economy.js';
 import { checkTruckAges, dailyTrucks } from './trucks.js';
 import { monthlyHoles } from './buildings.js';
@@ -10,7 +10,7 @@ import { dailyPassengers } from './passengers.js';
 import { dailyGrowth, rollGrowthMonth } from './growth.js';
 import { stepTruck } from './trucks.js';
 import { crossingStep } from './crossing.js';
-import { powerStep } from './power.js';
+import { powerStep, payExport } from './power.js';
 import { trafficFrame, trafficStep, checkCrashes, dailyTraffic } from './traffic.js';
 
 export const currentSpeed = () => SPEEDS[state.speedIndex];
@@ -20,7 +20,7 @@ export function newYear() {
   state.newsYear = y;
   if (news.length) msg.push('Nové modely: <b>' + news.map(v => v.name).join(', ') + '</b>.');
   if (eraOf(y) !== eraOf(y - 1)) msg.unshift('Nová doba: <b>' + eraOf(y).name + '</b>. ' + eraOf(y).tone);
-  if (msg.length) state.notice = '📰 Rok ' + y + '. ' + msg.join(' ');
+  if (msg.length) notify('📰 Rok ' + y + '. ' + msg.join(' '));
 }
 export function cycleSpeed() { state.speedIndex = (state.speedIndex + 1) % SPEEDS.length; }
 
@@ -30,7 +30,7 @@ function econTick() {
   const newDay = state.tick % DAY_TICKS === 0;
   if (newDay) {
     state.day++;
-    if (state.day % 30 === 0) { syncPrices(); chargeInterest(); chargeRunningCosts(); checkBankruptcy(); }   // jednou za měsíc úrok, provoz a kontrola bankrotu
+    if (state.day % 30 === 0) { syncPrices(); chargeInterest(); payExport(); chargeRunningCosts(); checkBankruptcy(); }   // jednou za měsíc úrok, provoz a kontrola bankrotu
     if (state.day % 360 === 0) { checkTruckAges(); newYear(); }   // 1. ledna
   }
   dailyProduction();

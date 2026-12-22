@@ -115,6 +115,8 @@ function wagonModel(cargo, full) {
     else { for (let i = 0; i < 7; i++) mark(b, 'side', 1.35 + i * 1.65, 2.65 + i * 1.65, 2.2, 3.2, GLASS); mark(b, 'side', 0.25, 0.95, 1.25, 3.35, '#2a4a38'); mark(b, 'side', L - 0.95, L - 0.25, 1.25, 3.35, '#2a4a38'); mark(b, 'side', 0, L, 1.9, 2.0, '#e6d79a', { fine: true }); }
     ['front', 'back'].forEach(e => { mark(b, e, -0.5, 0.5, 1.15, 3.3, '#1f2a26'); mark(b, e, -1.2, -0.7, 2.3, 3.1, GLASS_D); mark(b, e, 0.7, 1.2, 2.3, 3.1, GLASS_D); }); [-1.2, 1.2].forEach(l => mark(b, 'back', l - 0.12, l + 0.12, 1.4, 1.64, RED, { round: true, ...CLEAR }));
     const rf = [[-W - 0.05, 3.65], [-W + 0.35, 3.98], [0, 4.12], [W - 0.35, 3.98], [W + 0.05, 3.65]]; p.push(b, loft(0, rf, L, rf, mail ? '#8a8a8a' : '#b9b49a')); [3, 7, 11].forEach(a => p.push(post(a, 0, 4.1, 4.32, 0.18, '#77756a', { fine: true })));
+  } else if (cargo === 'fuel') {   // plošinový vůz s kontejnery na palivo
+    p.push(block(0, L, -W, W, 1.15, 1.45, '#4d565e', { top: '#5f6972' })); for (let i = 0; i < Math.ceil(full * 4); i++) { const a = 0.5 + i * 3.3, b = block(a, a + 3, -1.05, 1.05, 1.45, 3.2, '#cdd2d6', { top: '#eceff1' }); mark(b, 'side', a, a + 3, 2.0, 2.5, '#e8b820'); mark(b, 'back', -1.05, 1.05, 2.0, 2.5, '#e8b820'); mark(b, 'front', -1.05, 1.05, 2.0, 2.5, '#e8b820'); p.push(b); }
   } else if (cargo === 'water') {   // cisterna
     p.push(tube(0.6, L - 0.6, 0, 2.45, 1.25, '#5b86b0', { n: 14, end: '#47698c' }), tube(4.4, 4.6, 0, 2.45, 1.28, '#39536c', { n: 14 }), tube(9.4, 9.6, 0, 2.45, 1.28, '#39536c', { n: 14 }), post(L / 2, 0, 3.6, 4.0, 0.45, '#47698c')); both(s => p.push(block(0.4, L - 0.4, s < 0 ? -W : 1.2, s < 0 ? -1.2 : W, 1.15, 1.25, '#3a3a40')));
   } else {   // otevřený vůz: podlaha, bočnice, čela a náklad uvnitř

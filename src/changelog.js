@@ -2,6 +2,29 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.108', d: '22. 12. 2026', name: 'Velké kolejové oblouky', items: [
+    'Když při stavbě koleje zatočíš prstem za roh, položí se sám velký oblouk. Za rohem táhni aspoň 3 pole.',
+    'Oblouk se kreslí přes několik polí najednou, vlaky i trolej jedou přesně po něm. Zaoblí se i šikmé koleje, které už máš postavené.',
+    'Když v rohu něco překáží, oblouk se zkrátí. Když se nevejde vůbec, zůstane ostrá zatáčka a hra to napíše.',
+    'V Testovacím světě je pod Cetovem nový okruh se čtyřmi oblouky.' ] },
+  { v: '0.107', d: '22. 12. 2026', name: 'Na Nový rok se neztratí varování', items: [
+    'Když na 1. ledna připadlo víc zpráv, ukázala se jen poslední. Teď uvidíš všechny pod sebou, hlavně varování, že je firma v mínusu, a seznam dosloužilých vozidel.' ] },
+  { v: '0.106', d: '22. 12. 2026', name: 'Podniky v novém kabátě a pole kolem farem', items: [
+    'Všechny podniky jsou překreslené podle skutečných staveb a ve správném měřítku: doly, lom, pila, cihelna, huť, továrna, elektrárna, farma, mlýn, studna i vodojem. Zásoby na dvoře přibývají a ubývají.',
+    'Kolem farem jsou pole (obilí, řepa, brambory, louka, oranice) a ohrady s krávami a ovcemi. Plodiny se během roku mění. Je to jen vzhled, stavět přes ně jde normálně.',
+    'Podnik u pravého okraje obrazovky už nemizí.' ] },
+  { v: '0.105', d: '22. 12. 2026', name: 'Prodej elektřiny sousedům', items: [
+    'Nová hraniční rozvodna na okraji mapy (Infrastruktura, od roku 1962) prodává přebytečný proud sousedům. Kdo ho kupuje, záleží na straně mapy.',
+    'Prodá se jen to, co nespotřebují vlaky, a jen když elektrárna pálí uhlí. Vlaky mají vždy přednost.',
+    'Peníze přijdou jednou za měsíc a ve financích mají vlastní řádek.' ] },
+  { v: '0.104', d: '22. 12. 2026', name: 'Nápověda ke celé hře a stavba na lese', items: [
+    'Nové tlačítko ❓ dole na liště (i v hlavním menu a v pauze): 16 kapitol o tom, jak hra funguje. První kroky, výrobní řetězce, města, vlaky, semafory, elektřina, voda, letadla, trasy, peníze a další.',
+    'Když máš otevřenou třeba nabídku Železnice, ❓ ukáže rovnou kapitolu o železnici. Hra při čtení stojí.',
+    'Zastávky, nádraží, depa, letiště, měnírna i vodojem jdou postavit na les. Stromy se vykácejí samy za příplatek, který uvidíš v náhledu.' ] },
+  { v: '0.103', d: '22. 12. 2026', name: '3D vlaky v běžné hře', items: [
+    'Vlaky s lokomotivami ČSD 310.0, 423.0, 534.0 a 720 (T 435.0) mají i v běžné hře skutečné 3D modely a hezky kopírují oblouky. Ostatní lokomotivy zatím zůstávají kreslené, modely se dodělávají.',
+    'Kdyby to na telefonu trhalo: Nastavení → Vlaky přepne na původní kreslené.',
+    'Lokomotiva s tendrem už v zatáčce nepřečnívá: stroj a tendr stojí na koleji každý zvlášť.' ] },
   { v: '0.102', d: '22. 12. 2026', name: 'Nabídky Letadla a Infrastruktura', items: [
     'Nové hlavní tlačítko ✈️ Letadla: malé a velké letiště (dřív schované v Silnicích). Nápověda říká, kde se letadlo kupuje: klepnutím na hotové letiště.',
     'Nové hlavní tlačítko ⚡ Infrastruktura: trolej, měnírna, vedení a vodojem na jednom místě. Měnírna a vedení už nejsou v Železnici a vodojem v Silnicích, trolej zůstala i v Železnici.',
