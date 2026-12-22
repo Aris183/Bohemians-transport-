@@ -157,8 +157,8 @@ function layPoles() {
   return { poles, spans, gantry };
 }
 // Vadí vedení nové budově o straně s? Rovný úsek ne (stožár si popojde), rohový stožár a velká budova (letiště) ano.
-export function lineBlocks(x, y, s) {
-  for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) if (inMap(x + i, y + j)) { const m = state.pline[y + j][x + i]; if (m && (s > 1 || !straight(m))) return s > 1 ? 'Nad tímto místem vede <b>elektrické vedení</b>. Vyber jiné místo, nebo vedení zbourej.' : 'Tady stojí <b>rohový stožár vedení</b>. Posuň stavbu o pole vedle.'; }
+export function lineBlocks(x, y, s, h = s) {
+  for (let j = 0; j < h; j++) for (let i = 0; i < s; i++) if (inMap(x + i, y + j)) { const m = state.pline[y + j][x + i]; if (m && (s > 1 || !straight(m))) return s > 1 ? 'Nad tímto místem vede <b>elektrické vedení</b>. Vyber jiné místo, nebo vedení zbourej.' : 'Tady stojí <b>rohový stožár vedení</b>. Posuň stavbu o pole vedle.'; }
   return null;
 }
 
