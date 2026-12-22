@@ -1,0 +1,106 @@
+# Návrh: seznam modelů vozidel 1918–2100 (K SCHVÁLENÍ, nic z toho ještě není ve hře)
+
+Zdroj je moje paměť, nic jsem nemohl ověřit (Wikipedie je odsud nedostupná).
+Proto **každý řádek má stav**: ✔ = jsem si tím docela jistý (rok ±2), ? = ověřit, než se to zavede.
+„Ve hře od–do“ je doba, kdy se model **nabízí v depu**; nemusí přesně odpovídat výrobě.
+Počty vyrobených kusů zatím neuvádím nikde, kde je neznám – v detailu bude „neznámo“, nikdy ne vymyšlené číslo.
+
+Herní hodnoty (kapacita, rychlost, cena) se **neberou z reálných dat**, ale ze stupně modelu (tier 1–7) podle vyvážení; reálné údaje jsou jen informace v detailu.
+
+## Nákladní auta (kind `truck`, lehká a střední)
+| Tier | Model | Výrobce | Ve hře od–do | Stav |
+|---|---|---|---|---|
+| 1 | Tatra 23 | Tatra | 1918–1930 | ? |
+| 1 | Tatra 43 | Tatra | 1926–1938 | ✔ |
+| 2 | Praga RN | Praga | 1933–1948 | ? |
+| 2 | Tatra 111 | Tatra | 1942–1962 | ✔ (těžší, tier 3) |
+| 3 | Praga V3S | Praga | 1953–1992 | ✔ |
+| 3 | Škoda 706 RT | Škoda / Liaz | 1957–1985 | ✔ |
+| 4 | Liaz 100 | Liaz | 1974–1995 | ✔ |
+| 5 | Tatra 815 | Tatra | 1983–2000 | ✔ |
+| 6 | Tatra Phoenix | Tatra | 2011–2025 | ✔ |
+| 7 | vymyšlené (po 2025) | fiktivní | 2026+ | – |
+
+## Těžká nákladní (kind `truck`, větší kapacita; tier ≥ 3)
+| Tier | Model | Výrobce | Ve hře od–do | Stav |
+|---|---|---|---|---|
+| 3 | Tatra 138 | Tatra | 1959–1975 | ✔ |
+| 4 | Tatra 148 | Tatra | 1972–1990 | ✔ |
+| 5 | Liaz 110 | Liaz | 1980–2000 | ✔ |
+| 5 | Tatra 815-2 | Tatra | 1996–2012 | ? |
+| 6 | Tatra Phoenix (8×8) | Tatra | 2011–2025 | ✔ |
+| 7 | vymyšlené | fiktivní | 2026+ | – |
+
+## Dodávky (kind `van`; pošta a drobné zboží)
+| Tier | Model | Výrobce | Ve hře od–do | Stav |
+|---|---|---|---|---|
+| 2 | Tatra 43 (dodávka) | Tatra | 1926–1938 | ? |
+| 2 | Avia A21 | Avia | 1948–1965 | ? |
+| 3 | Avia A30 | Avia | 1960–1985 | ? |
+| 3 | Škoda 1203 | AZNP Škoda | 1968–2001 | ✔ |
+| 4 | Avia A31 | Avia | 1985–1996 | ? |
+| 5 | Ford Transit | Ford | 1990–2010 | ✔ (od 1965 ve světě) |
+| 5 | Mercedes-Benz Sprinter | Mercedes-Benz | 1995–2020 | ✔ |
+| 6 | Mercedes-Benz eSprinter | Mercedes-Benz | 2018–2025 | ✔ (elektrická) |
+| 7 | vymyšlené | fiktivní | 2026+ | – |
+
+## Autobusy (kind `bus`)
+| Tier | Model | Výrobce | Ve hře od–do | Stav |
+|---|---|---|---|---|
+| 1 | Praga (autobus, předválečný) | Praga | 1918–1939 | ? (přesný typ doplnit) |
+| 2 | Škoda 706 RO | Škoda | 1947–1960 | ✔ |
+| 2 | Škoda 706 RTO | Škoda | 1950–1969 | ✔ |
+| 3 | Karosa ŠM 11 | Karosa | 1964–1983 | ✔ |
+| 4 | Ikarus 280 (kloubový) | Ikarus | 1973–2002 | ✔ |
+| 4 | Karosa B 731 | Karosa | 1981–1997 | ✔ |
+| 4 | Karosa B 732 | Karosa | 1985–1997 | ✔ |
+| 5 | Karosa B 931 | Karosa | 1997–2001 | ? |
+| 5 | Mercedes-Benz Citaro | Mercedes-Benz | 1997–2025 | ✔ |
+| 5 | Solaris Urbino 12 | Solaris | 1999–2025 | ✔ |
+| 6 | Solaris Urbino 12 electric | Solaris | 2014–2025 | ✔ |
+| 7 | vymyšlené (autonomní / vodík) | fiktivní | 2026+ | – |
+
+## Lokomotivy (kind `train`, pohon steam / diesel / electric)
+Nahrazují dnešních 6 loků (loco_1–6). Staré uložené vlaky dostanou nejbližší model podle `legacyId`.
+| Tier | Model | Pohon | Ve hře od–do | Stav |
+|---|---|---|---|---|
+| 1 | ČSD 310.0 | pára | 1918–1935 | ? |
+| 2 | ČSD 423.0 | pára | 1918–1950 | ? |
+| 2 | ČSD 556.0 | pára | 1924–1960 | ✔ |
+| 3 | ČSD 534.03 | pára | 1930–1965 | ? |
+| 4 | ČSD 475.1 Šlechtična | pára | 1947–1980 | ✔ |
+| 4 | ČSD 498.0 Albatros | pára | 1947–1980 | ✔ |
+| 5 | ČSD 477.0 Papoušek | pára | 1954–1985 | ✔ |
+| 2 | ČSD M 131.1 Hurvínek | diesel | 1930–1960 | ✔ |
+| 3 | ČSD T 435.0 | diesel | 1955–1990 | ? |
+| 4 | ČSD T 478.1 (751) Bardotka | diesel | 1964–1995 | ✔ |
+| 5 | ČSD T 478.3 (753) Brejlovec | diesel | 1968–2005 | ✔ |
+| 5 | ČSD T 466.2 (742) Kocour | diesel | 1971–2000 | ✔ |
+| 3 | ČSD E 499.0 | elektřina | 1933–1970 | ? |
+| 4 | ČSD ES 499.0 Bobina | elektřina | 1963–1995 | ? |
+| 5 | ČSD S 699.0 (flagship, 1970. léta) | elektřina | 1970–2000 | ? |
+| 6 | Siemens EuroSprinter | elektřina | 2000–2025 | ✔ |
+| 7 | vymyšlené (vysokorychlostní) | elektřina | 2026+ | – |
+
+Pro rok 1918 by mělo smysl přidat pár rakousko-uherských a německých strojů, které u nás skutečně jezdily
+(požadavek „ano“): kkStB 97 a kkStB 180 (?). Přesné typy doplním při ověřování.
+
+## Co bude v detailu modelu (ikona ⓘ u modelu v depu)
+Rozklik zobrazí kartu:
+- Výrobce, země, roky výroby a **rok uvedení ve hře**.
+- Pohon a výkon (kW / k), nejvyšší rychlost, nosnost nebo počet míst – **jako reálné údaje**.
+- **Počet vyrobených kusů** (jen když je znám; jinak „neznámo“).
+- Krátký popis **vlastními slovy** (2–3 věty, co bylo na modelu zajímavé) – žádné kopírování z Wikipedie.
+- Pole `ověřeno` (ano/ne) a `zdroj` (odkaz nebo „z paměti“), ať se pozná, co je jisté.
+- Zatím vyplněná jen pro modely s ✔; ostatní karta ukáže „údaje se doplňují“.
+
+## Technicky (v `src/eras.js`)
+`VEHICLES` dostane pole `maker`, `country`, `produced: [od, do]`, `units` (číslo nebo `null`), `info` (vlastní popis),
+`verified`, `source`, `tier`. Herní čísla (`cap`, `speed`, `cost`) zůstávají odvozená z `tier` jako dnes.
+Interní `id` (např. `tatra_815`) a uložení: nový `UPGRADE`, staré modely `poda_n1`… se přemapují na nejbližší nový.
+Fiktivní jména po roce 2025 zůstanou hříčky (Soda, Fiaz, Vatra, Karoza).
+
+## K rozhodnutí
+1. Odsouhlasit **seznam a pořadí** (hlavně které řádky mají ?).
+2. Mám nejdřív zavést jen **✔ modely** (a ? doplnit až po ověření)? Doporučuju ano.
+3. Kolik bude „roků odchylky“ při zavedení (náhodný posun ±2 roky, aby hra nebyla pokaždé stejná)? Doporučuju ±2.
