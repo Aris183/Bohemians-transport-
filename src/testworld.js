@@ -16,6 +16,8 @@ import { state } from './state.js';
 import { setBuilding } from './world.js';
 import { makeRng } from './generation.js';
 import { buildTown, setHouseYear } from './towns.js';
+import { syncPrices } from './economy.js';
+import { rainNow, snowfallNow } from './weather.js';
 import { STYLES, styleAt } from './houseart.js';
 import { canPlace, commitLine, startGhost, confirmGhost, planBridge, buildBridge, lineTiles } from './buildings.js';
 import { catchment } from './passengers.js';
@@ -142,3 +144,14 @@ export function buildTestWorld() {
   lastLog = log;
   return log;   // výsledky staveb: dvojice [co, hlášení], jen pro ladění a kontrolu (tools/smoke-testworld.js)
 }
+
+// ---- rychlé vyzkoušení ročních období a počasí (tlačítka v Nastavení, jen v Testovacím světě) ----
+// Datum se posune vždy jen dopředu (peníze a zásoby se nemění), takže se nic nerozbije, jen vozidla o tu dobu zestárnou.
+const TRY = [[20, 'zima'], [115, 'jaro'], [200, 'léto'], [280, 'podzim'], [380, 'zima']];
+export const isTestWorld = () => state.map.length === TEST_SIZE;
+const jump = day => { state.day = day; syncPrices(); state.redraw = true; };
+const nextSeason = () => TRY.find(q => q[0] > state.day % 360);
+export const seasonName = () => nextSeason()[1];
+export function jumpSeason() { jump(Math.floor(state.day / 360) * 360 + nextSeason()[0]); }
+// Nejbližší den, kdy hodně prší (snow = false) nebo sněží (snow = true).
+export function jumpWeather(snow) { for (let d = state.day + 1; d < state.day + 1500; d++) if ((snow ? snowfallNow : rainNow)(d) > 0.75) return jump(d); }

@@ -44,5 +44,8 @@ export const snowHold = nz => nz <= 0.3 ? 0 : Math.min(1, (nz - 0.3) / 0.3);
 
 // Závoj přes louku podle období (barva a krytí); v létě žádný.
 export const GRASS_VEIL = { spring: 'rgba(128,200,64,.14)', aut1: 'rgba(196,176,76,.16)', aut2: 'rgba(196,158,76,.27)', aut3: 'rgba(164,136,86,.36)', bare: 'rgba(158,142,104,.4)' };
+// Barva louky a lesa v pohledu z kabiny [r, g, b]
+export const CAB_GRASS = { spring: [92, 164, 66], summer: [84, 152, 66], aut1: [112, 146, 68], aut2: [136, 138, 72], aut3: [138, 126, 78], bare: [136, 126, 88] };
+export const CAB_FOREST = { spring: [50, 96, 46], summer: [46, 90, 46], aut1: [70, 88, 44], aut2: [112, 84, 44], aut3: [106, 80, 52], bare: [92, 76, 56] };
 // Hrabanka v lese
 export const LITTER = { aut1: ['rgba(96,96,38,.55)', 'rgba(58,82,30,.55)'], aut2: ['rgba(168,108,44,.55)', 'rgba(132,96,42,.55)'], aut3: ['rgba(150,98,50,.62)', 'rgba(126,86,48,.6)'], bare: ['rgba(112,82,54,.6)', 'rgba(96,78,54,.55)'] };

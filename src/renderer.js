@@ -1026,7 +1026,7 @@ export function draw() {
     ctx.beginPath(); ctx.arc(p[0], p[1], 3.5, 0, Math.PI * 2); ctx.fillStyle = '#ffe27a'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#3a2a00'; ctx.stroke();
   }
 
-  drawWeather(ctx, canvas.width, canvas.height, dpr, !q.vignette);   // déšť nebo sněžení; popisky zůstanou nad ním
+  if (drawWeather(ctx, canvas.width, canvas.height, dpr, !q.vignette)) pending = true;   // déšť nebo sněžení; popisky zůstanou nad ním
   ctx.setTransform(s, 0, 0, s, cam.x * dpr, cam.y * dpr);
   townLabels();
   // jemné ztmavení okrajů obrazovky (v nízké kvalitě se vynechává)
