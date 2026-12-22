@@ -8,6 +8,8 @@ import { drawHouseArt, styleAt, houseShadow, houseBushes, houseScale, houseFrame
 import { houseYear } from './towns.js';
 import { paintGround, paintWater, texture } from './groundart.js';
 import { drawTracks, drawStrip } from './railart.js';
+import { bridgeParts, DECK, PIER } from './bridgeart.js';
+import { syncCurves, curvePoint, curveTile, curveSig } from './curves.js';
 import { syncFields, fieldAt, cropStage, herd } from './fields.js';
 import { waitingTotal } from './passengers.js';
 import { state } from './state.js';
@@ -24,6 +26,7 @@ import { bridgeRun, deckHeight, DECK_H, btype, bridgeBase, isWired, rectDist, DO
 import { settings } from './settings.js';
 import { airportGround, airportBuildings, planeArt } from './airart.js';
 import { drawPole, drawSpans, drawGantry, drawSubst, drawExport, drawBorderLines, drawFeeders, powerTint, poleKeys, gantryAt } from './powerart.js';
+import { drawBorder, drawFuelStore } from './importart.js';
 
 const HW = TW / 2, HH = TH / 2;
 let ROT = null;   // otočení kreslení vozidla o ±45° (šikmé koleje): { cx, cy, c, s } – body se otočí kolem středu vozidla
@@ -161,30 +164,12 @@ function warpOnCurve(seg) {
   seg.x = q[0] - 0.5; seg.y = q[1] - 0.5;
 }
 const headOf = it => it.ang != null ? it.ang : ((it.face || 0) * 90 + (it.rot || 0)) * Math.PI / 180;   // směr vozidla v rovině mapy
-// Zlom o 45° na poli, kde rovná kolej s jedním ramenem přechází do jednoho šikmého spoje: kreslí se jako plynulý oblouk (kružnice dotýkající se obou směrů
-// v polovině ramene) a vlak po něm plynule zatáčí místo skoku o 45°. Pole s víc rameny (výhybka) zůstávají se zlomem.
-const BEND_T = 0.5, BEND_R = BEND_T / Math.tan(Math.PI / 8);
-function bendOf(x, y) {
-  if (!inM(x, y) || state.rail[y][x] !== 1 || !state.dg[y][x] || state.road[y][x] || state.bld[y][x] || state.bridge[y][x] || state.tunnel[y][x] || slopeAxis(x, y)) return null;
-  const links = dgLinks(x, y); if (links.length !== 1) return null;
-  const arms = railArmsAt(x, y, null); if (arms.length !== 1) return null;
-  const A = arms[0], D = links[0], r = Math.SQRT1_2, m0 = [-A[0], -A[1]], m1 = [D[0] * r, D[1] * r];
-  const th = Math.atan2(m0[0] * m1[1] - m0[1] * m1[0], m0[0] * m1[0] + m0[1] * m1[1]);   // ±45°
-  return { A, D, m0, m1, a0: Math.atan2(m0[1], m0[0]), th, sg: Math.sign(th) };
-}
-// Bod oblouku pro s ∈ [−BEND_T, BEND_T] (s < 0 rovná strana, s > 0 šikmá): poloha vůči středu pole a směr jízdy a (rad).
-function bendPt(b, s) {
-  const f = (s + BEND_T) / (2 * BEND_T), a = b.a0 + b.th * f;
-  return { x: b.A[0] * BEND_T + BEND_R / b.sg * (Math.sin(a) - Math.sin(b.a0)), y: b.A[1] * BEND_T - BEND_R / b.sg * (Math.cos(a) - Math.cos(b.a0)), a };
-}
+// Velký oblouk (zlom o 45° přes víc polí, curves.js): vozidlo se posune na kružnici a natočí po ní.
 function warpOnBend(seg) {
-  const tx = Math.round(seg.x), ty = Math.round(seg.y), b = bendOf(tx, ty); if (!b) return;
-  const qx = seg.x - tx, qy = seg.y - ty, ds = qx * b.A[0] + qy * b.A[1], dd = qx * b.m1[0] + qy * b.m1[1];
-  const onA = ds > 1e-4 && Math.abs(qx * b.A[1] - qy * b.A[0]) < 1e-3, onD = dd > 1e-4 && Math.abs(qx * b.m1[1] - qy * b.m1[0]) < 1e-3;
-  const s = onA ? -ds : onD ? dd : 0; if (Math.abs(s) >= BEND_T) return;
-  const p = bendPt(b, s), h = ((seg.face || 0) * 90 + (seg.rot || 0)) * Math.PI / 180, a0 = Math.cos(p.a - h) < 0 ? p.a + Math.PI : p.a,   // oblouk je popsán pro jízdu od rovné části k šikmé; při jízdě opačně se směr otočí (jinak byla lokomotiva čelem vzad)
+  const p = curvePoint(seg.x, seg.y); if (!p) return;
+  const h = ((seg.face || 0) * 90 + (seg.rot || 0)) * Math.PI / 180, a0 = Math.cos(p.a - h) < 0 ? p.a + Math.PI : p.a,   // oblouk je popsán pro jízdu od rovné části k šikmé; při jízdě opačně se směr otočí (jinak byla lokomotiva obráceně)
     ang = Math.round(a0 / (Math.PI / 4)) * (Math.PI / 4), c = Math.cos(ang), sn = Math.sin(ang), face = Math.abs(sn) > Math.abs(c) + 1e-6 ? (sn > 0 ? 1 : 3) : (c > 0 ? 0 : 2);
-  seg.ang = a0; seg.x = tx + p.x; seg.y = ty + p.y; seg.face = face; seg.rot = ((ang * 180 / Math.PI - face * 90 + 180) % 360 + 360) % 360 - 180;   // sprite jen po 45° (volné otočení o libovolný úhel vypadalo „bokem“ a blikalo); poloha jde po oblouku
+  seg.ang = a0; seg.x = p.x; seg.y = p.y; seg.face = face; seg.rot = ((ang * 180 / Math.PI - face * 90 + 180) % 360 + 360) % 360 - 180;   // sprite jen po 45° (volné otočení o libovolný úhel vypadalo „bokem“ a blikalo); poloha jde po oblouku
 }
 // Velké nádraží (víc kolejí): betonové podloží přes celé pole, takže nádraží působí jako jeden celek (jako v TTD); u ostrovních nástupišť světlejší pás.
 function wideConcrete(x, y) {
@@ -200,7 +185,7 @@ function wideConcrete(x, y) {
 function trackAt(x, y) {
   const station = state.bld[y][x] === B.RSTOP, dg = state.dg[y][x], sa = dg ? null : slopeAxis(x, y) || (station ? stopAxis(x, y) : null);
   const dirs = [...(state.rail[y][x] === 2 ? [] : railArmsAt(x, y, sa)), ...(dg ? dgLinks(x, y) : [])];
-  return { x, y, dirs: dirs.length ? dirs : sa === 'y' ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]], cross: !!state.road[y][x], bare: station };
+  return { x, y, dirs: dirs.length ? dirs : sa === 'y' ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]], cross: !!state.road[y][x], bare: station, curve: curveTile(x, y) };
 }
 // Koleje všech polí najednou (each projde pole): beton nádraží, pak lože, pražce a kolejnice. Závory přejezdu se hýbou, kreslí se každý snímek (drawGates).
 function railLayer(each, lod, part) {
@@ -249,7 +234,9 @@ function truckLift(fx, fy) {
   return deckHeight(btype(state.bridge[y][x]), u, r.len, !!bb) + (bb ? bb * HSTEP - GZ(fx, fy) : 0);   // most přes údolí: mostovka leží ve své výšce, ne na terénu
 }
 // Most na poli (x, y): typ 1 dřevěný, 2 ocelový (příhradový), 3 lanový.
-function bridgeLayer(x, y) {
+const css = c => 'rgb(' + c.map(Math.round) + ')';
+// part = 'front': jen přední strana a příčníky (kreslí se až po vozidlech na mostě); jinak vše ostatní.
+function bridgeLayer(x, y, part) {
   const type = btype(state.bridge[y][x]), isRail = state.bridge[y][x] > 3, dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx;
   const r = bridgeRun(x, y, dx, dy), H = DECK_H[type] || 5, shift = bridgeBase(x, y) * HSTEP, fl = GZ(x + 0.5, y + 0.5) - shift - (state.map[y][x] === T.WATER ? 4 : 0);   // shift: výška mostu nad hladinou 0 (most přes údolí), fl: kde končí pilíře
   const flat = !!bridgeBase(x, y), Hd = flat ? 0 : H;
@@ -263,42 +250,21 @@ function bridgeLayer(x, y) {
     ctx.beginPath(); TS.forEach((t, j) => { const q = at(t, s, w, hd(t) + up); if (j) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
     ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke();
   };
-  poly([at(-EXT, -1, 0.38, fl), at(1 + EXT, -1, 0.38, fl), at(1 + EXT, 1, 0.38, fl), at(-EXT, 1, 0.38, fl)], 'rgba(0,0,0,.2)');   // stín na vodě
+  if (part !== 'front') poly([at(-EXT, -1, 0.38, fl), at(1 + EXT, -1, 0.38, fl), at(1 + EXT, 1, 0.38, fl), at(-EXT, 1, 0.38, fl)], 'rgba(0,0,0,.2)');   // stín na vodě
   const high = flat || hd(0.5) > H * 0.6;   // pilíře jen tam, kde je most nahoře (ne na rampě)
-  let side;
-  if (type === 2) {         // ocelový: betonový pilíř a příhradové nosníky po stranách
-    if (high) line(at(0.5, 0, 0, hd(0.5)), at(0.5, 0, 0, fl), '#8f8a80', 4);
-    side = s => {
-      const c = '#3f6f9a';
-      path(s, 0.36, 8, c, 1.3);
-      [0, 0.5, 1].forEach(t => line(at(t, s, 0.36, hd(t)), at(t, s, 0.36, hd(t) + 8), c, 1));
-      line(at(0, s, 0.36, hd(0)), at(0.5, s, 0.36, hd(0.5) + 8), c, 0.9); line(at(0.5, s, 0.36, hd(0.5) + 8), at(1, s, 0.36, hd(1)), c, 0.9);
-    };
-  } else if (type === 3) {  // lanový: pylony na koncích, lana prověšená přes celý most
-    const top = Hd + 27, cable = u => Hd + 5 + (top - Hd - 5) * Math.pow(2 * u / r.len - 1, 2);
-    side = s => {
-      if (r.i === 0) line(at(0.15, s, 0.36, fl), at(0.15, s, 0.36, top), '#e2ddd0', 2.4);
-      if (r.i === r.len - 1) line(at(0.85, s, 0.36, fl), at(0.85, s, 0.36, top), '#e2ddd0', 2.4);
-      ctx.beginPath();
-      [0, 0.25, 0.5, 0.75, 1].forEach((t, j) => { const q = at(t, s, 0.36, cable(r.i + t)); if (j) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
-      ctx.strokeStyle = '#f0f0ec'; ctx.lineWidth = 1; ctx.stroke();
-      if (high) line(at(0.5, s, 0.36, hd(0.5)), at(0.5, s, 0.36, cable(r.i + 0.5)), 'rgba(235,235,230,.85)', 0.6);
-    };
-  } else {                  // dřevěný: kůly do vody a nízké zábradlí
-    [-1, 1].forEach(s => line(at(0.5, s, 0.3, hd(0.5)), at(0.5, s, 0.3, fl), '#4a3220', 1.6));
-    side = s => {
-      path(s, 0.34, 3, '#6d4a2a', 0.8);
-      [0, 0.5].forEach(t => line(at(t, s, 0.34, hd(t)), at(t, s, 0.34, hd(t) + 3), '#6d4a2a', 0.8));
-    };
-  }
-  side(-1);                                                                     // zadní strana je za mostovkou
-  const deckCol = [null, ['#5c4125', '#a67c4a'], ['#4f565e', '#8a929a'], ['#6f6f6a', '#c9c6bc']][type] || ['#5c4125', '#a67c4a'];
-  deck(0.36, 0, deckCol[0]); deck(0.3, 0.01, deckCol[1]);
+  // konstrukce podle bridgeart.js (stejná jako z kabiny): s = strana, výšky v polích → pixely
+  const K = 17, low = (tt, s, w) => line(at(tt, s, w, hd(tt)), at(tt, s, w, fl), css(PIER[type]), type === 2 ? 4 : type === 3 ? 2.4 : 1.6);
+  const bars = (list, s) => list.forEach(q => line(at(q[0], s, q[1], hd(q[3]) + q[2] * K), at(q[4], s, q[5], hd(q[7]) + q[6] * K), css(q[9]), Math.max(0.45, q[8] * 24)));
+  const parts = bridgeParts(type, r.i, r.len);
+  if (part === 'front') { bars(parts.over, 1); bars(parts.side, 1); return r; }   // před vozidly na mostě
+  if (type === 2 && high) low(0.5, 0, 0); else if (type === 1) { low(0.5, -1, 0.3); low(0.5, 1, 0.3); } else if (type === 3) [r.i === 0 && 0.15, r.i === r.len - 1 && 0.85].forEach(q => { if (q) { low(q, -1, 0.35); low(q, 1, 0.35); } });
+  bars(parts.side, -1);                                                         // zadní strana je za mostovkou
+  deck(0.36, 0, css(DECK[type].map(v => v * 0.62))); deck(0.3, 0.01, css(DECK[type]));
   if (isRail) {   // železniční most: štěrk, pražce a dvě kolejnice místo silnice
     drawStrip(ctx, (t, o, z) => at(t, 1, o, hd(t) + z + 0.2), 1, gauge, texS, dotK, true);
   } else if (type === 1) for (let t = 0.1; t < 1; t += 0.2) line(at(t, -1, 0.3, hd(t)), at(t, 1, 0.3, hd(t)), 'rgba(80,55,30,.55)', 0.8);   // prkna
   else { ctx.setLineDash([3, 3]); path(0, 0, 0, '#e6dfae', 0.9); ctx.setLineDash([]); }
-  side(1);                                                                      // přední strana přes mostovku
+  return r;
 }
 
 // ---------- budovy ----------
@@ -344,7 +310,7 @@ function trainCar(it) {
   else {
     const wg = (k.wagons || [])[it.i - 1] || { cargo: 'wood', load: 0 }, cap = (WAGONS.find(w => w.cargo === wg.cargo) || WAGONS[0]).cap;
     const look = wg.cargo === 'wood' ? Object.assign({ log: 1 }, cargoLook(wg)) : cargoLook(wg);
-    spec = { kind: wg.cargo === 'pax' ? 'coach' : wg.cargo === 'mail' ? 'mail' : 'freight', lenM: WAGON_M, look, full: cap ? Math.min(1, (wg.load || 0) / cap) : 0 };
+    spec = { kind: wg.cargo === 'pax' ? 'coach' : wg.cargo === 'mail' ? 'mail' : wg.cargo === 'fuel' ? 'cask' : 'freight', lenM: WAGON_M, look, full: cap ? Math.min(1, (wg.load || 0) / cap) : 0 };
   }
   if (it.rot) { const a = it.rot * Math.PI / 180; ROT = { cx, cy, c: Math.cos(a), s: Math.sin(a) }; }   // šikmá kolej: vozidlo se nakreslí otočené o ±45°
   try { drawCar(ART, it, spec); } finally { ROT = null; }
@@ -361,7 +327,7 @@ function railPitch(it) {
   const h = headOf(it), dx = Math.cos(h) * 0.35, dy = Math.sin(h) * 0.35, z = s => { const x = it.x + 0.5 + dx * s, y = it.y + 0.5 + dy * s; return GZ(x, y) + truckLift(x, y); };
   return { heading: h, rise: (z(1) - z(-1)) / 0.7 };
 }
-export const view3d = { train: null, car: null, house: null, forest: null, gauge: v => { gauge = v; clearCache(); } };   // háček pro grafickou laboratoř: (ctx, vůz, x, y, měřítko, sklon, čas) → true = nakresleno
+export const view3d = { train: null, car: null, house: null, plant: null, forest: null, gauge: v => { gauge = v; clearCache(); } };   // háček pro grafickou laboratoř: (ctx, vůz, x, y, měřítko, sklon, čas) → true = nakresleno
 // Šikmý pohyb (45°): vrací -45 / 45 (jinak 0) – vozidlo se pak kreslí otočené, viz ROT
 const rotOf = (dx, dy, def) => { const a = Math.abs(dx), b = Math.abs(dy); return a < 1e-6 && b < 1e-6 ? def : Math.min(a, b) > 0.5 * Math.max(a, b) ? (dx * dy > 0 ? 45 : -45) : 0; };
 const faceOf = (dx, dy, def) => Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6 ? def : Math.abs(dx) >= Math.abs(dy) - 1e-3 ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);
@@ -462,7 +428,7 @@ const mastAt = (x, y, arms) => {   // osa trati v poli se stožárem, jinak null
 };
 function drawWire(x, y, front, lod) {
   if (state.tunnel[y][x] && inTunnel(x, y) && !hasPortal(x, y)) return;
-  const arms = wireArms(x, y), ax = lod ? null : mastAt(x, y, arms), mu = mastU(x, y), at = (u, v, z) => ax === 'x' ? wireOver(x + u, y + v, z) : wireOver(x + v, y + u, z);
+  const big = curveTile(x, y), arms = wireArms(x, y), ax = lod || (big && Math.hypot(...big.at(big.len / 2).slice(0, 2)) > 0.06) ? null : mastAt(x, y, arms), mu = mastU(x, y), at = (u, v, z) => ax === 'x' ? wireOver(x + u, y + v, z) : wireOver(x + v, y + u, z);
   const back = ax && inM(ax === 'x' ? x : x - 1, ax === 'x' ? y - 1 : y) && isWired(ax === 'x' ? x : x - 1, ax === 'x' ? y - 1 : y) && state.bld[ax === 'x' ? y - 1 : y][ax === 'x' ? x : x - 1] !== B.RDEPOT;   // za kolejí vede další kolej s trolejí: společná brána místo stožáru
   if (!front) {
     if (ax && !back) { const f = at(mu, 0.07, 0), t = at(mu, 0.07, MAST_Z); line([f[0], f[1] + 0.4], [f[0], f[1] - 1.6], '#b4b4ae', 3); line(f, t, '#6f767e', 1.5); line([f[0] - 0.5, f[1]], [t[0] - 0.5, t[1]], '#a4abb3', 0.5); }
@@ -470,6 +436,7 @@ function drawWire(x, y, front, lod) {
   }
   const cv = curveOf(x, y), seg = (a, b, w) => { line(wireOver(a[0], a[1], WIRE_Z), wireOver(b[0], b[1], WIRE_Z), '#23262b', w); if (!lod) line(wireOver(a[0], a[1], CATEN_Z), wireOver(b[0], b[1], CATEN_Z), 'rgba(50,54,60,.7)', 0.4); };
   if (cv && arms.length === 2) { let p = null; for (let i = 0; i <= 5; i++) { const q = arcPoint(x, y, cv[0], cv[1], Math.PI / 2 * i / 5, 1); if (p) seg(p, q, 0.7); p = q; } }
+  else if (big && arms.length === 2) { let p = null; for (let i = 0; i <= 6; i++) { const [a, b] = big.at(big.len * i / 6), q = [x + 0.5 + a, y + 0.5 + b]; if (p) seg(p, q, 0.7); p = q; } }   // velký oblouk
   else arms.forEach(([dx, dy]) => seg([x + 0.5, y + 0.5], [x + 0.5 + dx / 2, y + 0.5 + dy / 2], 0.7));
   if (ax) {
     line(at(mu, back ? -0.5 : 0.07, MAST_Z - 1), at(mu, 0.56, MAST_Z - 1), '#7d848c', 1); line(at(mu, 0.5, MAST_Z - 1), at(mu, 0.5, WIRE_Z), '#8a4a2a', 0.7);
@@ -608,10 +575,14 @@ function drawBuilding(code, ox, oy) { onGround(ox, oy, () => drawBuilding0(code,
 // Podniky kreslí factoryart.js (hotové obrázky + kouř a točící se části); tady se jen najdou jejich údaje.
 function plant(code, ox, oy) {
   const o = (state.inds[industryOfCode(code)] || []).find(m => m.x === ox && m.y === oy);
-  drawPlant(ctx, code, ox, oy, code === B.LUMBER ? { lv: o && o.lv, wood: o && state.bw[oy][ox] } : o, now, cam.z * dpr);
+  const m = code === B.LUMBER ? { lv: o && o.lv, wood: o && state.bw[oy][ox] } : o;
+  if (view3d.plant && view3d.plant(ctx, code, ox, oy, m || {}, now)) return;   // Test 3D (lab/): podnik nakreslí 3D model
+  drawPlant(ctx, code, ox, oy, m, now, cam.z * dpr);
 }
 function drawBuilding0(code, ox, oy) {
   if (hasPlantArt(code)) plant(code, ox, oy);
+  else if (code === B.BORDER) drawBorder(PW, ox, oy, state.inds.border.find(q => q.x === ox && q.y === oy));
+  else if (code === B.FUELSTORE) drawFuelStore(PW, ox, oy, state.inds.fuelstore.find(q => q.x === ox && q.y === oy));
   else if (code === B.DEPOT) drawDepot(ox, oy);
   else if (code === B.RDEPOT) drawRailDepot(ox, oy);
   else if (isAirport(code)) airportBuildings(PW, ox, oy, code === B.AIRPORT_L, now);
@@ -630,7 +601,7 @@ function reach(x, y, s, h = s, R = NEAR, col = '90,170,255') {
 function stationReach(x, y, w, h, pax) {
   reach(x, y, w, h, pax ? NEAR : 3, pax ? '90,170,255' : '255,170,60');
   if (pax) return;
-  [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER], [state.inds.quarry, B.QUARRY], [state.inds.brick, B.BRICK], [state.inds.farm, B.FARM], [state.inds.mill, B.MILL], [state.inds.well, B.WELL], [state.inds.tower, B.TOWER], [state.inds.iron, B.IRON], [state.inds.smelter, B.SMELTER], [state.inds.factory, B.FACTORY]].forEach(([list, code]) => list.forEach(m => { if (rectDist(x, y, w, m.x, m.y, SIZE[code], h) <= nearOf(m)) footprint(m.x, m.y, SIZE[code], '#ffe27a', 2); }));
+  [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER], [state.inds.quarry, B.QUARRY], [state.inds.brick, B.BRICK], [state.inds.farm, B.FARM], [state.inds.mill, B.MILL], [state.inds.well, B.WELL], [state.inds.tower, B.TOWER], [state.inds.iron, B.IRON], [state.inds.smelter, B.SMELTER], [state.inds.factory, B.FACTORY], [state.inds.border, B.BORDER], [state.inds.fuelstore, B.FUELSTORE]].forEach(([list, code]) => list.forEach(m => { if (rectDist(x, y, w, m.x, m.y, SIZE[code], h) <= nearOf(m)) footprint(m.x, m.y, SIZE[code], '#ffe27a', 2); }));
 }
 
 // ---------- domy měst ----------
@@ -774,7 +745,7 @@ function chunkSig(ix, iy) {
   rectTiles(ix, iy, 2, (x, y) => {
     const c = tileCorners(x, y);
     const v = state.map[y][x] + 1299709 * state.rail[y][x] + 15485863 * state.dg[y][x] + 3 * (state.road[y][x] + 2 * (state.bridge[y][x] + 4 * (state.bld[y][x] + 8 * Math.min(4, Math.ceil(state.stock[y][x] / 5))))) + 997 * state.hole[y][x] + 104729 * (state.house[y][x] % 8 + 8 * state.hyr[y][x])
-      + 7919 * (c[0] + 9 * c[1] + 81 * c[2] + 729 * c[3]) + 15731 * doorSig(x, y) + 611953 * (plantedStage(x, y) + 1) + 52711 * state.tunnel[y][x];   // výšky rohů, vrata depa v okolí, vysázené stromky
+      + 7919 * (c[0] + 9 * c[1] + 81 * c[2] + 729 * c[3]) + 15731 * doorSig(x, y) + 611953 * (plantedStage(x, y) + 1) + 52711 * state.tunnel[y][x] + 32452843 * curveSig(x, y);   // výšky rohů, vrata depa v okolí, vysázené stromky
     const f = fieldAt(x, y); if (f) crops = (Math.imul(crops, 31) + cropStage(f)) | 0;   // políčka kolem farem
     h = (Math.imul(h, 31) + v + 86028121 * f) | 0;
   });
@@ -885,7 +856,7 @@ function treesInFront(byTile) {
     const p = PZ(q.x + 0.5, q.y + 0.5), r = [p[0] - 12, p[1] - 48, p[0] + 12, p[1] + 6], k = q.y * N + q.x; mark(q.x, q.y, 1, 1, ...r);
     if (hasTrees(q.x, q.y)) { const l = front.get(k); if (l) l.push(r); else front.set(k, [r]); }
   });
-  [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER], [state.inds.quarry, B.QUARRY], [state.inds.brick, B.BRICK], [state.inds.farm, B.FARM], [state.inds.mill, B.MILL], [state.inds.well, B.WELL], [state.inds.tower, B.TOWER], [state.inds.iron, B.IRON], [state.inds.smelter, B.SMELTER], [state.inds.factory, B.FACTORY], [state.depots, B.DEPOT], [state.subs, B.SUBST], [state.exports, B.EXPORT], [state.stations, B.LOAD]].forEach(([list, code]) =>
+  [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER], [state.inds.quarry, B.QUARRY], [state.inds.brick, B.BRICK], [state.inds.farm, B.FARM], [state.inds.mill, B.MILL], [state.inds.well, B.WELL], [state.inds.tower, B.TOWER], [state.inds.iron, B.IRON], [state.inds.smelter, B.SMELTER], [state.inds.factory, B.FACTORY], [state.inds.border, B.BORDER], [state.inds.fuelstore, B.FUELSTORE], [state.depots, B.DEPOT], [state.subs, B.SUBST], [state.exports, B.EXPORT], [state.stations, B.LOAD]].forEach(([list, code]) =>
     list.forEach(o => {
       const s = o.size || SIZE[code], w = o.rail && code === B.LOAD ? stW(o) : s, h = o.rail && code === B.LOAD ? stH(o) : o.sizeH || s;   // nádraží může být dlouhé a s víc kolejemi
       const top = P(o.x, o.y), y0 = top[1] - tileBase(o.x, o.y) * HSTEP; mark(o.x, o.y, w, h, top[0] - h * HW - 4, y0 - 90, top[0] + w * HW + 4, y0 + (w + h) * HH + 3, top[0] + (w - h) * HW);
@@ -925,7 +896,7 @@ export function draw() {
   const S = cacheScale(s);  // měřítko mezipaměti (0 = velké přiblížení, kreslí se přímo)
   houseFrame(!S);
   if (setTreeScale(S || Math.min(s, 12), !S)) pending = true;
-  syncPlanted(); syncFields();
+  syncPlanted(); syncFields(); syncCurves(railArmsAt);
   const tr = { a: s, e: cam.x * dpr, f: cam.y * dpr };
   const byTile = {};     // auta podle pole, aby se kreslila ve správném pořadí s budovami
   const put = v => { if (inTunnel(Math.round(v.x), Math.round(v.y))) return; const key = Math.round(v.y) * N + Math.round(v.x); (byTile[key] = byTile[key] || []).push(v); };
@@ -987,6 +958,7 @@ export function draw() {
     for (let j = 0; j < stH(s); j++) for (let i = 0; i < stW(s); i++) drawStop(s.x + i, s.y + j, false);
   };
   const vehiclesAt = key => { const l = byTile[key]; if (l) { delete byTile[key]; l.forEach(v => v.seg ? trainCar(v) : truck(v)); } };   // vozidla pole se kreslí jen jednou
+  const spans = new Map();   // rozkreslené mosty: pole, kterým ještě chybí přední strana
   for (let i = 0; i < vis.length; i += 2) {
     const x = vis[i], y = vis[i + 1], b = state.bld[y][x];
     if (state.pline[y][x]) { const g = gantryAt(x, y), q = poles.get(y * N + x); if (g) g.forEach(a => drawGantry(PW, a)); if (q && !q.term) drawPole(PW, q, lod); }   // stožár vedení stojí za vším ostatním na poli
@@ -1000,7 +972,9 @@ export function draw() {
     // zadní závora přejezdu patří za vlak, který na přejezd zezadu najíždí (pole před ním po koleji), ale před auto, které za ní čeká
     if (!lod) for (const [dx, dy] of [[1, 0], [0, 1]]) if (isCrossing(x + dx, y + dy) && crossingRailAxis(x + dx, y + dy) === (dx ? 'x' : 'y')) { if (!state.bld[y + dy - dx][x + dx - dy]) vehiclesAt((y + dy - dx) * N + x + dx - dy); drawGates(x + dx, y + dy, false); }
     const wired = state.wire[y][x] && b !== B.RDEPOT; if (wired) drawWire(x, y, false, lod);
+    if (state.bridge[y][x]) { const ax = bridgeAxis(x, y) === 'x', q = bridgeRun(x, y, ax ? 1 : 0, ax ? 0 : 1), id = ax ? 'x' + y + ',' + (x - q.i) : 'y' + x + ',' + (y - q.i); if (!spans.has(id)) spans.set(id, []); spans.get(id).push([x, y]); }
     vehiclesAt(y * N + x);   // auto stojí před budovami za sebou a pod střechami před sebou
+    if (state.bridge[y][x]) for (const [id, l] of spans) { const [u, v] = l[l.length - 1]; if (u === x && v === y && !(inM(x + 1, y) && id[0] === 'x' && state.bridge[y][x + 1]) && !(inM(x, y + 1) && id[0] === 'y' && state.bridge[y + 1][x])) { l.forEach(p => bridgeLayer(p[0], p[1], 'front')); spans.delete(id); } }   // celý most hotový: přední strana přes vlak
     if (!lod && isCrossing(x, y)) drawGates(x, y, true);
     if (wired) drawWire(x, y, true, lod);
     if (b === B.RSTOP) drawStop(x, y, true);     // nádraží: přední část (u velkého i střecha) každého pole zvlášť
@@ -1008,6 +982,7 @@ export function draw() {
     else if (b && b !== B.RSTOP) { const o = state.org[y][x], sz = SIZE[b], yard = isRoadBld(b);   // podnik se kreslí dřív než pole před ním (nádraží, trolej), zastávka s dvorem až po autech na dvoře
       if (o.x + sz - 1 === x && o.y + (yard ? sz - 1 : 0) === y) building(x, y); }
   }
+  spans.forEach(l => l.forEach(p => bridgeLayer(p[0], p[1], 'front')));   // mosty, jejichž konec je mimo obrazovku
   drawFeeders(PW, wireOver, WIRE_Z); drawBorderLines(PW, lod); drawSpans(PW, lod, p => { const sx = p[0] * z + cam.x, sy = p[1] * z + cam.y; return sx > -99 * z && sx < vw + 99 * z && sy > -60 * z && sy < vh + (60 + maxLift) * z; });   // dráty vedení nad vlaky a stromy
   airports.forEach(st => { if (!doneB.has(st.y * N + st.x)) building(st.x, st.y); });   // letiště, jehož budovy jsou mimo obrazovku, ale plocha je vidět
   state.trucks.filter(k => k.out && k.air && k.ph !== 'hangar' && !(airGround(k) && onApron.has(k.apt))).sort((a, b) => a.x + a.y - b.x - b.y).forEach(drawPlane);   // letící letadla jsou nad vším

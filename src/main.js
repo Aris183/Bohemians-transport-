@@ -77,20 +77,20 @@ function handleTruck(k) {
 }
 // Čára (silnice, buldozer): po puštění prstu se postaví celá; při tažení se v hlášce ukazuje cena.
 // Most: po puštění prstu se otevře výběr typu mostu (nebo se ukáže, proč tu most nejde).
-function handleLine(mode, a, b) {
+function handleLine(mode, a, b, corner) {
   if (mode === 'bridge' || mode === 'railBridge') {
     const bp = planBridge(lineTiles(a, b), mode === 'railBridge');
     if (bp.ok) { openPanel('bridge', bp); sayHint('Vyber typ mostu v panelu nahoře.'); }
     else { if (state.bridgePlan) openPanel(null); say(bp.msg); }
     return;
   }
-  say(mode === 'level' ? commitLevel(a, b) : commitLine(mode, a, b)); refreshButtons(); refreshPanels();
+  say(mode === 'level' ? commitLevel(a, b) : commitLine(mode, a, b, corner)); refreshButtons(); refreshPanels();
 }
-const LINE_NAME = { road: 'Silnice', rail: 'Koleje', bridge: 'Most', railBridge: 'Žel. most', railStation: 'Nádraží', tunnel: 'Tunel', railTunnel: 'Železniční tunel', bulldoze: 'Bourání', plant: 'Výsadba stromů', tower: 'Vodojem', signal: 'Semafor', wire: 'Trolej', pline: 'Vedení' };
+const LINE_NAME = { road: 'Silnice', rail: 'Koleje', bridge: 'Most', railBridge: 'Žel. most', railStation: 'Nádraží', tunnel: 'Tunel', railTunnel: 'Železniční tunel', bulldoze: 'Bourání', plant: 'Výsadba stromů', fill: 'Zasypání vody', tower: 'Vodojem', signal: 'Semafor', wire: 'Trolej', pline: 'Vedení' };
 let lastPreview = '';
 function handlePreview(plan, mode) {
   const bad = plan.tiles.length - plan.ok, bp = plan.bridge, tp = plan.terra, tn = plan.tunnel, sp = plan.station;
-  const txt = plan.mode === 'wire' || plan.mode === 'pline' || plan.mode === 'signal' ? plan.msg : plan.mode === 'tower' ? (plan.ok ? '<b>Vodojem:</b> ' + plan.cost + ' Kč. Pusť prst a postaví se.' : plan.msg) : tp ? (tp.ok ? '<b>Srovnat</b> ' + plan.tiles.length + ' polí na výšku ' + plan.height + ': ' + corners(tp.changes.length) + ', ' + tp.cost + ' Kč. Pusť prst a srovná se.' : tp.msg) : sp ? (sp.ok ? '<b>Nádraží:</b> ' + fields(sp.len) + ' (vejde se lokomotiva a ' + (sp.len - 1) + ' vagónů)' + (sp.fresh ? ', na ' + fields(sp.fresh) + ' bez kolejí se položí i kolej' : '') + '. Pusť prst a postaví se.' + sp.info : sp.msg) : tn ? (tn.ok ? '<b>' + LINE_NAME[mode] + ':</b> ' + plan.tiles.length + ' polí, ' + tn.cost + ' Kč. Pusť prst a postaví se.' : tn.msg) : bp ? (bp.ok ? '<b>Most</b> přes ' + fields(bp.len) + ' vody. Pusť prst a vyber typ mostu.' : bp.msg) : '<b>' + LINE_NAME[mode] + ':</b> ' + plan.tiles.length + ' polí, ' + (plan.cost < 0 ? 'výkup železa +' + (-plan.cost) : plan.cost) + ' Kč' + (bad ? ' · ' + bad + ' polí nejde (červeně)' : '') + '. Pusť prst a postaví se.';
+  const txt = plan.mode === 'wire' || plan.mode === 'pline' || plan.mode === 'signal' ? plan.msg : plan.mode === 'tower' ? (plan.ok ? '<b>Vodojem:</b> ' + plan.cost + ' Kč. Pusť prst a postaví se.' : plan.msg) : tp ? (tp.ok ? '<b>Srovnat</b> ' + plan.tiles.length + ' polí na výšku ' + plan.height + ': ' + corners(tp.changes.length) + ', ' + tp.cost + ' Kč. Pusť prst a srovná se.' : tp.msg) : sp ? (sp.ok ? '<b>Nádraží:</b> ' + fields(sp.len) + ' (vejde se lokomotiva a ' + (sp.len - 1) + ' vagónů)' + (sp.fresh ? ', na ' + fields(sp.fresh) + ' bez kolejí se položí i kolej' : '') + '. Pusť prst a postaví se.' + sp.info : sp.msg) : tn ? (tn.ok ? '<b>' + LINE_NAME[mode] + ':</b> ' + plan.tiles.length + ' polí, ' + tn.cost + ' Kč. Pusť prst a postaví se.' : tn.msg) : bp ? (bp.ok ? '<b>Most</b> přes ' + fields(bp.len) + ' vody. Pusť prst a vyber typ mostu.' : bp.msg) : '<b>' + (plan.corner ? plan.curve ? 'Koleje s obloukem' : 'Koleje s ostrou zatáčkou' : LINE_NAME[mode]) + ':</b> ' + plan.tiles.length + ' polí, ' + (plan.cost < 0 ? 'výkup železa +' + (-plan.cost) : plan.cost) + ' Kč' + (bad ? ' · ' + bad + ' polí nejde (červeně)' : '') + '. Pusť prst a postaví se.';
   if (txt !== lastPreview) { lastPreview = txt; say(txt); }
 }
 // Kreslení: žádost o překreslení se sloučí na jedno kreslení na snímek obrazovky (tah prstem posílá víc událostí než snímků).

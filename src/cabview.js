@@ -7,6 +7,8 @@ import { state } from './state.js';
 import { LAYOUT, surfaceAt } from './air.js';
 import { T, B, SIZE, isAirport, HSTEP, TRUCK_SPEED } from './config.js';
 import { tileCorners, isRailPassable, isPassable, railLaneAxis, laneAxis, inTunnel, bridgeAxis, bridgeRun, bridgeBase, deckHeight, btype, DOORS } from './world.js';
+import { bridgeParts, DECK } from './bridgeart.js';
+import { isCrossing, crossingRailAxis, gateDown } from './crossing.js';
 import { tunnelAhead, castTunnel } from './cabtunnel.js';
 import { drawModel, drawDisc, pointOf, puffs } from './cab3d.js';
 import { modelOfCar, posesOf, resetPoses, forgetGone } from './cabcars.js';
@@ -108,7 +110,7 @@ function colorAt(ix, iy, u, v, d, fog) {
     if (d < 12 && t !== T.WATER) { const dv = (hash(ix * 8 + (u * 8 | 0), iy * 8 + (v * 8 | 0)) - 0.5) * 14 * (1 - d / 12); r += dv * 0.6; g += dv; b += dv * 0.4; }
     const m = br[i >> 2], mq = m ? Math.abs((m.ax === 'x' ? v : u) - 0.5) : 1, onDeck = mq < 0.36;
     if (onDeck) {   // mostovka: dřevěná prkna, ocelový plech nebo beton, na kraji nosník
-      const c = m.type === 1 ? [150, 110, 66] : m.type === 2 ? [128, 136, 144] : [184, 180, 168], al = m.ax === 'x' ? u : v; r = c[0]; g = c[1]; b = c[2];
+      const c = DECK[m.type], al = m.ax === 'x' ? u : v; r = c[0]; g = c[1]; b = c[2];
       if (m.type === 1 && d < 10 && (al * 9) % 1 < 0.12) { r *= 0.7; g *= 0.7; b *= 0.7; }
       if (mq > 0.31) { r *= 0.62; g *= 0.62; b *= 0.62; }
     }
@@ -119,10 +121,11 @@ function colorAt(ix, iy, u, v, d, fog) {
       else if (kind === 'line') { r = 226; g = 184; b = 62; } else if (kind) { if (L.grass) { r = 169; g = 155; b = 120; } else { r = 160; g = 163; b = 165; if (d < 9 && ((X * 2) % 1 < 0.03 || (Y * 2) % 1 < 0.03)) { r = 142; g = 145; b = 148; } } }
     } else if (bl && t !== T.WATER) { r = 138; g = 126; b = 104; }
     const rm = arms[(iy * n + ix) * 2], dm = arms[(iy * n + ix) * 2 + 1], px = u - 0.5, py = v - 0.5, lod = d < 9 ? 0 : Math.min(1, (d - 9) / 10);
+    let road = false;
     if (dm) {   // silnice: šedý pás s přerušovanou čarou
       for (let j = 0; j < 8; j++) if (dm & (1 << j)) {
         const dx = DIRS8[j][0], dy = DIRS8[j][1], len = Math.hypot(dx, dy), ex = dx / len, ey = dy / len, tt = px * ex + py * ey, q = Math.abs(-px * ey + py * ex);
-        if (tt >= -0.12 && tt <= len * 0.5 + 0.02 && q < 0.24) { r = 132 - 6 * lod; g = 130 - 6 * lod; b = 124 - 6 * lod; if (q > 0.205) { r -= 14; g -= 14; b -= 14; }
+        if (tt >= -0.12 && tt <= len * 0.5 + 0.02 && q < 0.24) { road = true; r = 132 - 6 * lod; g = 130 - 6 * lod; b = 124 - 6 * lod; if (q > 0.205) { r -= 14; g -= 14; b -= 14; }
           if (q < Math.max(0.014, 0.8 * d / FL) && ((tt * 6 + 100) % 1) < 0.5) { const w = 1 - lod * 0.85; r += (230 - r) * w; g += (226 - g) * w; b += (200 - b) * w; } }
       }
     }
@@ -139,8 +142,10 @@ function colorAt(ix, iy, u, v, d, fog) {
         if (q < 0.19 && ((tt * 9 + 100) % 1) < 0.42) sleeper = true;
         if (Math.abs(q - 0.098) < rw) rail = true;
       }
+      if (road && !m) { ballast = sleeper = shoulder = false; if (Math.abs(rm & 5 ? py : px) < 0.15) { const f = 0.9 + 0.1 * ((((rm & 5 ? px : py) * 11 + 100) % 1) < 0.8); r = 124 * f; g = 104 * f; b = 82 * f; } }   // přejezd: místo štěrku a pražců dřevěné panely ve výšce silnice
       if (shoulder && !ballast) { r *= 0.86; g *= 0.88; b *= 0.8; }
-      if (ballast && !onDeck) { const dk = 1 - 0.2 * lod; r = (122 + hh * 10) * dk; g = (116 + hh * 10) * dk; b = (106 + hh * 8) * dk; }
+      if (onDeck && mq > 0.2) ballast = false;   // na mostě je štěrk jen úzký pás mezi kraji mostovky
+      if (ballast) { const dk = 1 - 0.2 * lod; r = (122 + hh * 10) * dk; g = (116 + hh * 10) * dk; b = (106 + hh * 8) * dk; }
       if (sleeper) { const w = 1 - lod; r += (76 - r) * w; g += (56 - g) * w; b += (40 - b) * w; }
       if (rail) { const w = 1 - (fly ? 0.85 : 0.35) * lod; r += (196 - r) * w; g += (200 - g) * w; b += (208 - b) * w; }
     }
@@ -302,41 +307,46 @@ function drawTunnel(eye, vyaw) {
   castTunnel(tBuf, w, h, HZl / q, FL / q, tun, Math.atan2(Math.sin(vyaw - Math.atan2(tun.dy, tun.dx)), Math.cos(vyaw - Math.atan2(tun.dy, tun.dx))), eye - tun.base, c => tun.dIn < 0.4 ? h : occ[si * LW + Math.min(LW - 1, c * q)] / q);
   tCv.getContext('2d').putImageData(tImg, 0, 0); gW.drawImage(tCv, 0, 0, w * q, h * q);
 }
-// Zábradlí, příhradové nosníky a lana mostu na jednom poli: čáry v prostoru promítnuté do obrazu. side = −1 / 1 kreslí jednu stranu, 0 příčníky nad mostem.
+// Čáry v prostoru (konstrukce mostu, závory): a, b = [x, y, výška]; část za kabinou se odřízne.
+const view = (x, y, h) => { const { cx, cy, eye, fx, fy, rx, ry } = cam; return [(x - cx) * fx + (y - cy) * fy, (x - cx) * rx + (y - cy) * ry, h - eye]; }, NEAR = 0.12;
+function seg(a, b, w, col) {
+  const g = gW; let p = view(...a), q = view(...b); if (p[0] < NEAR && q[0] < NEAR) return;
+  if (p[0] < NEAR || q[0] < NEAR) { if (p[0] > q[0]) [p, q] = [q, p]; const t = (NEAR - p[0]) / (q[0] - p[0]); p = p.map((v, i) => v + (q[i] - v) * t); }
+  const S = v => [LW / 2 + v[1] / v[0] * FL, HZl - v[2] / v[0] * FL], P = S(p), Q = S(q), wp = Math.max(0.7, w * FL / p[0]), wq = Math.max(0.7, w * FL / q[0]);
+  const nx = -(Q[1] - P[1]), ny = Q[0] - P[0], l = Math.hypot(nx, ny) || 1, ux = nx / l / 2, uy = ny / l / 2;
+  g.fillStyle = mix(col, Math.min(p[0], q[0])); g.beginPath(); g.moveTo(P[0] + ux * wp, P[1] + uy * wp); g.lineTo(Q[0] + ux * wq, Q[1] + uy * wq); g.lineTo(Q[0] - ux * wq, Q[1] - uy * wq); g.lineTo(P[0] - ux * wp, P[1] - uy * wp); g.fill();
+}
+// Nakreslí předmět z čar kolem bodu (x, y) s poloměrem r a výškami h0 až h1; co je za bližším kopcem, se ořízne podle obrysu terénu před ním.
+function behindHills(x, y, r, h0, h1, draw) {
+  const d = view(x, y, 0), d0 = d[0] - r; if (d0 < 0.3) { draw(); return; }
+  const a = Math.max(0, Math.floor(LW / 2 + (d[1] - r) / (d[1] < r ? d0 : d[0] + r) * FL)), b = Math.min(LW - 1, Math.ceil(LW / 2 + (d[1] + r) / (d[1] > -r ? d0 : d[0] + r) * FL)); if (a > b) return;
+  const y0 = HZl - (h1 - cam.eye) / (h1 > cam.eye ? d0 : d[0] + r) * FL, y1 = HZl - (h0 - cam.eye) / (h0 > cam.eye ? d[0] + r : d0) * FL, row = stepAt(d0) * LW; let hid = false, all = true;
+  for (let c = a; c <= b; c++) { if (occ[row + c] < y1) hid = true; if (occ[row + c] > y0) all = false; }
+  if (hid && all) return; if (!hid) { draw(); return; }
+  const g = gW, st = Math.max(1, Math.ceil((b - a) / 40)); g.save(); g.beginPath(); g.moveTo(a, -LH);
+  for (let c = a; ; c += st) { const q = Math.min(b, c), oc = occ[row + q]; g.lineTo(q, oc >= LH ? 2 * LH : oc); if (q === b) break; }
+  g.lineTo(b, -LH); g.clip(); draw(); g.restore();
+}
+// Konstrukce mostu na jednom poli (popis v bridgeart.js, stejný jako v pohledu shora). side = −1 / 1 kreslí jednu stranu, 0 příčníky nad mostem.
 function drawBridge(m, side) {
-  const { cx, cy, eye, fx, fy, rx, ry } = cam, g = gW, near = 0.12;
-  const view = (x, y, h) => [(x - cx) * fx + (y - cy) * fy, (x - cx) * rx + (y - cy) * ry, h - eye];
-  const seg = (a, b, w, col) => {   // a, b = body v prostoru; část za kabinou se odřízne
-    let p = view(...a), q = view(...b); if (p[0] < near && q[0] < near) return;
-    if (p[0] < near || q[0] < near) { if (p[0] > q[0]) [p, q] = [q, p]; const t = (near - p[0]) / (q[0] - p[0]); p = p.map((v, i) => v + (q[i] - v) * t); }
-    const S = v => [LW / 2 + v[1] / v[0] * FL, HZl - v[2] / v[0] * FL], P = S(p), Q = S(q), wp = Math.max(0.7, w * FL / p[0]), wq = Math.max(0.7, w * FL / q[0]);
-    const nx = -(Q[1] - P[1]), ny = Q[0] - P[0], l = Math.hypot(nx, ny) || 1, ux = nx / l / 2, uy = ny / l / 2;
-    g.fillStyle = mix(col, Math.min(p[0], q[0])); g.beginPath(); g.moveTo(P[0] + ux * wp, P[1] + uy * wp); g.lineTo(Q[0] + ux * wq, Q[1] + uy * wq); g.lineTo(Q[0] - ux * wq, Q[1] - uy * wq); g.lineTo(P[0] - ux * wp, P[1] - uy * wp); g.fill();
-  };
-  const at = (t, l, h) => m.ax === 'x' ? [m.x + t, m.y + 0.5 + l, h] : [m.x + 0.5 + l, m.y + t, h], dk = t => deckLev(m, t, t) * LEV, first = m.i === 0, lastT = m.i === m.len - 1;
-  const one = fn => { if (side) fn(0.35 * side); };
-  if (m.type === 1) one(l => {   // dřevěné zábradlí
-    for (let t = 0; t < 1; t += 0.25) { seg(at(t, l, dk(t)), at(t, l, dk(t) + 0.17), 0.028, [104, 70, 40]); [0.09, 0.165].forEach(h => seg(at(t, l, dk(t) + h), at(t + 0.25, l, dk(t + 0.25) + h), 0.022, [126, 88, 52])); }
+  const dk = t => deckLev(m, t, t) * LEV, at = (t, l, h) => m.ax === 'x' ? [m.x + t, m.y + 0.5 + l, h] : [m.x + 0.5 + l, m.y + t, h], p = bridgeParts(m.type, m.i, m.len), s = side || 1, h = dk(0.5);
+  behindHills(m.x + 0.5, m.y + 0.5, 0.62, Math.min(dk(0), dk(1)), h + (m.type === 1 ? 0.2 : m.type === 2 ? 0.7 : 1.6), () => (side ? p.side : p.over).forEach(q => seg(at(q[0], q[1] * s, dk(q[3]) + q[2]), at(q[4], q[5] * s, dk(q[7]) + q[6]), q[8], q[9])));
+}
+// Závory přejezdu: stejné rozmístění jako v pohledu shora (drawGates v renderer.js). k = −1 / 1 strana kolejí.
+const crossSide = (x, y, k) => { const ax = crossingRailAxis(x, y), rx = ax === 'x' ? 0 : k, ry = ax === 'x' ? k : 0; return isCrossing(x + rx, y + ry) && crossingRailAxis(x + rx, y + ry) === ax ? null : { ax, px: x + 0.5 + rx * 0.36 - (ax === 'x' ? 0.4 : 0), py: y + 0.5 + ry * 0.36 - (ax === 'x' ? 0 : 0.4) }; };
+function drawGate(o) {
+  const { px, py, ax } = o.g, z = hAt(px, py) * LEV, p = gateDown(o.gx, o.gy), a = (1 - p) * 1.4, L = 0.8, bz = z + 0.095, tx = ax === 'x' ? 1 : 0, ty = 1 - tx;
+  const at = s => [px + tx * s * Math.cos(a), py + ty * s * Math.cos(a), bz + s * Math.sin(a)], up = h => [px, py, z + h], red = [211, 48, 42], white = [244, 242, 234];
+  behindHills(px + tx * 0.35, py + ty * 0.35, 0.5, z, z + 0.95, () => {
+    seg(up(0), up(0.29), 0.018, [138, 143, 150]); seg(up(0), up(0.13), 0.05, [216, 216, 210]); seg(at(0), at(-0.13), 0.04, [58, 63, 70]);
+    for (let i = 0; i < 8; i++) seg(at(L * i / 8), at(L * (i + 1) / 8), 0.022, i % 2 ? white : red);
+    [[-1, white], [1, red]].forEach(([s, c]) => seg([px - tx * 0.07, py - ty * 0.07, z + 0.27 - 0.035 * s], [px + tx * 0.07, py + ty * 0.07, z + 0.27 + 0.035 * s], 0.018, c));   // výstražný kříž
+    const on = p > 0.02 && Math.floor(now * 2) % 2; [-1, 1].forEach(s => seg([px + tx * 0.035 * s, py + ty * 0.035 * s, z + 0.185], [px + tx * 0.035 * s, py + ty * 0.035 * s, z + 0.21], 0.026, p > 0.02 && (on ? s > 0 : s < 0) ? [255, 60, 40] : [70, 24, 22]));   // dvě střídavě blikající světla
   });
-  else if (m.type === 2) {   // ocelová příhradovina s příčníky nad kolejí
-    const H = 0.62, up = t => first && t < 0.5 ? dk(t) + H * t * 2 : lastT && t > 0.5 ? dk(t) + H * (1 - t) * 2 : dk(t) + H, c = [70, 112, 154], c2 = [88, 132, 172];
-    if (!side && (!first || m.len > 1)) [0, 0.5].forEach(t => { if (up(t) - dk(t) > H * 0.9) seg(at(t, -0.35, up(t)), at(t, 0.35, up(t)), 0.035, c); });
-    one(l => { [0, 0.5].forEach(t => {
-      seg(at(t, l, dk(t)), at(t, l, up(t)), 0.03, c); seg(at(t, l, up(t)), at(t + 0.5, l, up(t + 0.5)), 0.045, c2);
-      seg(at(t, l, t ? up(t) : dk(t)), at(t + 0.5, l, t ? dk(t + 0.5) : up(t + 0.5)), 0.024, c); seg(at(t, l, dk(t) + 0.12), at(t + 0.5, l, dk(t + 0.5) + 0.12), 0.016, [150, 160, 168]);
-    }); });
-  } else {   // lanový most: pylony na koncích, prověšená lana a závěsy
-    const top = 1.15, cab = t => { const q = 2 * (m.i + t) / m.len - 1; return dk(0.5) + 0.2 + (top - 0.2) * q * q; }, c = [226, 221, 208];
-    one(l => {
-      for (let t = 0; t < 1; t += 0.25) { seg(at(t, l, cab(t)), at(t + 0.25, l, cab(t + 0.25)), 0.02, [240, 240, 236]); seg(at(t, l, dk(t)), at(t, l, cab(t)), 0.007, [214, 214, 210]); seg(at(t, l, dk(t) + 0.13), at(t + 0.25, l, dk(t + 0.25) + 0.13), 0.018, [170, 170, 166]); }
-      if (first) seg(at(0.15, l, dk(0.15)), at(0.15, l, dk(0.5) + top), 0.08, c); if (lastT) seg(at(0.85, l, dk(0.85)), at(0.85, l, dk(0.5) + top), 0.08, c);
-    });
-    if (!side) [first && 0.15, lastT && 0.85].forEach(t => { if (t) { seg(at(t, -0.35, dk(0.5) + top - 0.1), at(t, 0.35, dk(0.5) + top - 0.1), 0.07, c); seg(at(t, -0.35, dk(0.5) + 0.62), at(t, 0.35, dk(0.5) + 0.62), 0.06, c); } });
-  }
 }
 
 // ---- předměty u trati ----
-const INDS = [['lumber', B.LUMBER], ['sawmill', B.SAWMILL], ['coal', B.COAL], ['power', B.POWER], ['quarry', B.QUARRY], ['brick', B.BRICK], ['farm', B.FARM], ['mill', B.MILL], ['well', B.WELL], ['tower', B.TOWER], ['iron', B.IRON], ['smelter', B.SMELTER], ['factory', B.FACTORY]];
+const INDS = [['lumber', B.LUMBER], ['sawmill', B.SAWMILL], ['coal', B.COAL], ['power', B.POWER], ['quarry', B.QUARRY], ['brick', B.BRICK], ['farm', B.FARM], ['mill', B.MILL], ['well', B.WELL], ['tower', B.TOWER], ['iron', B.IRON], ['smelter', B.SMELTER], ['factory', B.FACTORY], ['border', B.BORDER], ['fuelstore', B.FUELSTORE]];
 const TREE_R = 18;   // kam až se kreslí jednotlivé stromy (dál je les jen barva krajiny)
 let points = [], boxes = [], now = 0;
 
@@ -372,6 +382,7 @@ function collect(cx, cy, dt) {
     const ddx = x + 0.5 - cx, ddy = y + 0.5 - cy, dd = ddx * fx + ddy * fy; if (dd < -1 || dd > maxD || Math.abs(ddx * rx + ddy * ry) > (dd + 1) * half + 1) continue;
     const t = state.map[y][x], bl = state.bld[y][x], hs = state.house[y][x], m = br[y * n + x];
     if (m) { if (!inside && dd < 18) { const lc = m.ax === 'x' ? cy - y - 0.5 : cx - x - 0.5; [-1, 0, 1].forEach(sd => addPoint(x + 0.5, y + 0.5, -1, { kind: 'bridge', m, sd, off: sd === 0 || lc * sd > 0.35 ? -0.7 : 0.7 })); } }   // strana mostu dál od kabiny se kreslí před vozidly na mostě, bližší po nich
+    else if (!inside && dd < 18 && isCrossing(x, y)) [-1, 1].forEach(q => { const w = crossSide(x, y, q); if (w) addPoint(w.px + (w.ax === 'x' ? 0.35 : 0), w.py + (w.ax === 'x' ? 0 : 0.35), -1, { kind: 'gate', g: w, gx: x, gy: y }); });
     else if (hs && bl === B.HOUSE) {
       const c = (y * n + x) * 4, hi = Math.max(corners[c], corners[c + 1], corners[c + 2], corners[c + 3]), lo = Math.min(corners[c], corners[c + 1], corners[c + 2], corners[c + 3]), v = Math.floor(hash(x, y) * 97), md = houseModel(hs % 8, v % 3);
       addBox(x + 0.5, y + 0.5, hi * LEV, (v % 4) * Math.PI / 2, { ha: md.ha, hl: md.hl, H: md.H, draw: o => { if (hi > lo) model({ ...o, c: 1, s: 0 }, plinth((hi - lo) * LEV)); model(o, md); if (o.d < 16 && v % 3 && md.chimney) puffs(gW, cam, pointOf(o, ...md.chimney), now + v, { n: 3, rate: 0.35, wx: 0.5, wy: 0.2, a: 0.4 }); } });
@@ -416,7 +427,7 @@ function extras(o, q, md) {
   if (md.props && run) md.props.forEach(w => drawDisc(gW, cam, o, w, 1.1, 'rgba(40,44,50,.16)'));
   if (v.broken > 0 && !q.i) puffs(gW, cam, pointOf(o, md.len * 4.5, 0, 1.8), now, { n: 4, rate: 0.7, up: 0.5, col: '120,120,120' });
 }
-const drawPoint = o => { if (o.kind === 'bridge') drawBridge(o.m, o.sd); else sprite(o); };
+const drawPoint = o => { if (o.kind === 'bridge') drawBridge(o.m, o.sd); else if (o.kind === 'gate') drawGate(o); else sprite(o); };
 // Pořadí: bodové předměty podle vzdálenosti, mezi ně se zařadí kvádry (co je za jejich stěnou, kreslí se dřív, co před ní, později).
 function drawObjects(cx, cy, dt) {
   collect(cx, cy, dt);

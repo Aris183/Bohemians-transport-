@@ -1,16 +1,16 @@
 // Dotykové ovládání.
 // - Dva prsty: vždy posun i přiblížení mapy (i když je zvolený nástroj).
 // - Jeden prst bez nástroje: posun mapy. Klepnutí na pole nebo auto.
-// - Jeden prst s nástrojem silnice / most / buldozer: tahem se vytyčí rovná čára (náhled), po puštění prstu se postaví celá.
+// - Jeden prst s nástrojem silnice / most / buldozer: tahem se vytyčí rovná čára (náhled), kolej umí i tah za roh, po puštění prstu se postaví celá.
 // - Krajina: Srovnat = tahem obdélník; Zvednout / Snížit = klepnutí změní roh pole nejblíž prstu.
 import { TW, TH, HSTEP } from './config.js';
 import { state } from './state.js';
 import { cam, zoomAt, screenToTile, nearestCorner } from './camera.js';
 import { inMap, groundAt } from './world.js';
-import { lineTiles, rectTiles, planLine } from './buildings.js';
+import { lineTiles, rectTiles, planLine, dragCorner, addTrace } from './buildings.js';
 import { planLevel } from './terraform.js';
 
-const LINE_TOOLS = { road: 1, rail: 1, bridge: 1, railBridge: 1, tunnel: 1, railTunnel: 1, railStation: 1, tower: 1, signal: 1, wire: 1, pline: 1, bulldoze: 1, plant: 1, level: 1 };   // level = srovnání obdélníku (Krajina)
+const LINE_TOOLS = { road: 1, rail: 1, bridge: 1, railBridge: 1, tunnel: 1, railTunnel: 1, railStation: 1, tower: 1, signal: 1, wire: 1, pline: 1, bulldoze: 1, plant: 1, fill: 1, level: 1 };   // level = srovnání obdélníku (Krajina)
 const CORNER_TOOLS = { raise: 1, lower: 1 };   // klepnutí zvedne / sníží nejbližší roh pole
 
 export function initControls(canvas, { onTap, onTruck, onLine, onPreview, redraw }) {
@@ -34,7 +34,8 @@ export function initControls(canvas, { onTap, onTruck, onLine, onPreview, redraw
   }
   function cancelLine() { drag = null; if (state.line) { state.line = null; state.redraw = true; } }
   function updateLine() {
-    state.line = state.mode === 'level' ? planLevel(drag.start, drag.end) : planLine(state.mode, state.mode === 'wire' || state.mode === 'pline' ? { a: drag.start, b: drag.end } : state.mode === 'bulldoze' || state.mode === 'plant' || state.mode === 'railStation' ? rectTiles(drag.start, drag.end) : lineTiles(drag.start, drag.end, state.mode === 'rail')); state.redraw = true;
+    drag.corner = state.mode === 'rail' ? dragCorner(drag.start, drag.end, addTrace(drag.trace, drag.end)) : null;   // tah za roh = oblouk
+    state.line = drag.corner ? planLine('rail', { a: drag.start, b: drag.end, corner: drag.corner }) : state.mode === 'level' ? planLevel(drag.start, drag.end) : planLine(state.mode, state.mode === 'wire' || state.mode === 'pline' ? { a: drag.start, b: drag.end } : state.mode === 'bulldoze' || state.mode === 'plant' || state.mode === 'fill' || state.mode === 'railStation' ? rectTiles(drag.start, drag.end) : lineTiles(drag.start, drag.end, state.mode === 'rail')); state.redraw = true;
     onPreview(state.line, state.mode);
   }
 
@@ -44,7 +45,7 @@ export function initControls(canvas, { onTap, onTruck, onLine, onPreview, redraw
     if (Object.keys(ptrs).length === 1) {
       moved = 0; lastD = 0; lastMid = null; drag = null;
       const t = tileAt(e.clientX, e.clientY);
-      if (LINE_TOOLS[state.mode] && inMap(t.x, t.y)) { drag = { start: t, end: t }; updateLine(); }
+      if (LINE_TOOLS[state.mode] && inMap(t.x, t.y)) { drag = { start: t, end: t, trace: [t] }; updateLine(); }
     } else { cancelLine(); lastD = 0; lastMid = null; }   // druhý prst: čára se ruší, mapa se posouvá a přibližuje
   });
   canvas.addEventListener('pointermove', e => {
@@ -70,7 +71,7 @@ export function initControls(canvas, { onTap, onTruck, onLine, onPreview, redraw
       if (drag) {
         const d = drag; cancelLine();
         const k = d.start.x === d.end.x && d.start.y === d.end.y ? truckAt(e.clientX, e.clientY) : null;   // klepnutí na auto otevře jeho panel i s nástrojem
-        if (k) { state.sel = null; onTruck(k); } else onLine(state.mode, d.start, d.end);
+        if (k) { state.sel = null; onTruck(k); } else onLine(state.mode, d.start, d.end, d.corner);
       } else if (moved < 6) {
         const k = truckAt(e.clientX, e.clientY);
         if (k) { state.sel = null; onTruck(k); }
