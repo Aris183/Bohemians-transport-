@@ -56,19 +56,19 @@ Ke každému vozidlu ze `src/eras.js`: stránka na cs.wikipedia.org, vhodné sou
 - Stránka: [Lokomotiva 150](https://cs.wikipedia.org/wiki/Lokomotiva_150)
 - Soubory: `Electric locomotive class 150 of České dráhy.jpg`; `Chlumnc8.jpg`; `Lokomotiva 150.202 s vlakem, Praha-Smíchov.jpg`; `Praskac11.jpg`
 - Rozměry: délka 16 740 mm; Bo´ Bo´
-- Vzhled: Hranatá skříň se dvěma stanovišti, dva sběrače, žluto-zelený nátěr (přezdívka „banán“). `Electric locomotive class 150…` je podle popisku boční pohled.
+- Vzhled: **3D model hotový, zatím BEZ porovnání s fotkou.** Hranatá skříň se dvěma stanovišti, dva sběrače, žluto-zelený nátěr (přezdívka „banán“). `Electric locomotive class 150…` je podle popisku boční pohled.
 
 ### ČSD 363 (`loco_9`)
 - Stránka: [Lokomotiva 363](https://cs.wikipedia.org/wiki/Lokomotiva_363)
 - Soubory: `Praha-Smíchov, Orient Express, lokomotiva 363.jpg`; `CS 363 086-0 in prag.jpeg`; `363.015, Všetaty.jpg`; `CD 362078 Beroun.jpg`
 - Rozměry: délka 16 740 mm (série), 16 800 mm (prototypy); Bo´ Bo´
-- Vzhled: Hranatá skříň s prolisovanými bočnicemi, dva sběrače, velká střešní výstroj (neověřeno, z paměti).
+- Vzhled: **3D model hotový** podle 363.068: modrá se žlutým pruhem na čele a krémovým na bocích, žluté rámy oken. Bok se žaluziemi a střecha jsou odhad. Hranatá skříň s prolisovanými bočnicemi, dva sběrače, velká střešní výstroj (neověřeno, z paměti).
 
 ### Řada 380 (`loco_10`)
 - Stránka: [Lokomotiva 380](https://cs.wikipedia.org/wiki/Lokomotiva_380)
 - Soubory: `380.002-6 Škoda 109E 1.jpg`; `380.002-6 Škoda 109E 2.jpg`; `Brno, hlavní nádraží, lokomotiva 380.007 (03).jpg`
 - Rozměry: délka 18 000 mm; šířka 3 080 mm; výška se staženými sběrači 3 905 mm; kola 1 250 mm; rozvor podvozku 2 500 mm
-- Vzhled: Oblá aerodynamická čela, hladké boky; barvy korporátní modrá (neověřeno).
+- Vzhled: **3D model hotový** podle 380.002: modrostříbrný nátěr prototypu, žebrované boky. Oblá aerodynamická čela, hladké boky; barvy korporátní modrá (neověřeno).
 
 ## Nákladní auta
 
