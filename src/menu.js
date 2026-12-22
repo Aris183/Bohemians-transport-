@@ -70,7 +70,7 @@ const back = () => (context === 'pause' ? showPause() : showMain());
 
 function slotText(i) {
   const s = slotInfo(i);
-  return 'Pozice ' + i + ' – ' + (s.empty ? 'prázdná' : formatDate(s.day) + ' · ' + s.money + ' Kč' + (s.size ? ' · ' + s.size + '×' + s.size : ''));
+  return 'Pozice ' + i + ' – ' + (s.empty ? 'prázdná' : formatDate(s.day, s.startYear) + ' · ' + s.money + ' Kč' + (s.size ? ' · ' + s.size + '×' + s.size : ''));
 }
 function showLoad(note) {
   const items = [];

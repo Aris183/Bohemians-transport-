@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
   for (const withSig of [false, true]) {
     await p.evaluate(async () => { localStorage.clear(); });
     const r = await p.evaluate(async (withSig) => {
-      const { state } = await import('/src/state.js'); const T = await import('/src/trucks.js'); const L = await import('/src/gameLoop.js'); const Bu = await import('/src/buildings.js'); const TR = await import('/src/traffic.js');
+      const { state } = await import('/src/state.js'); state.startYear = 1930; const T = await import('/src/trucks.js'); const L = await import('/src/gameLoop.js'); const Bu = await import('/src/buildings.js'); const TR = await import('/src/traffic.js');
       state.trucks = []; state.signals = []; state.wrecks = []; state.money = 800000; state.notice = null;
       const rd = state.depots.find(d => d.rail && d.x === 30 && d.y === 41);
       const A = state.stations.find(s => s.x === 46 && s.y === 40).id, Bst = state.stations.find(s => s.x === 8 && s.y === 40).id;

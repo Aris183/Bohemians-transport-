@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.81', d: '22. 12. 2026', name: 'Hra začíná v roce 1918', items: [
+    'Nová hra začíná 1. 1. 1918 (vznik Československa). Rok začátku se ukládá do uložené hry; starší uložení zůstávají v roce 1930.',
+    'Do roku 1929 jezdí nákladní Praga L a zástupný autobus K1; z lokomotiv nejdřív malá ČSD 310.0, od 1921 423.0 a od 1923 534.0 (310.0 se prodává do 1925).',
+    'Ceny a výdělky jsou stejné jako dřív (platí pro začátek hry), jen kalendář se posunul o 12 let. Při ×1 trvá rok 12 minut.' ] },
   { v: '0.80', d: '22. 12. 2026', name: 'Předválečné modely vozidel', items: [
     'Přibyly ověřené předválečné typy: nákladní Tatra 27 (1937–1946) a Tatra 24 v provedení autobus (1930–1939); parní lokomotivy ČSD 534.0 (od 1930) a 475.1 Šlechtična (od 1947).',
     'Zástupný Autobus K1 zůstává jen pro roky 1940–1946, na které nemáme ověřený typ. Tatra 43 se nabízí do roku 1936, Tatra 111 od 1947.',

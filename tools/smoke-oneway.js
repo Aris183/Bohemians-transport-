@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
   await p.click('#menu button'); await p.waitForTimeout(300);
   await p.evaluate(() => [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click()); await p.waitForTimeout(1000);
   const r = await p.evaluate(async () => {
-    const { state } = await import('/src/state.js'); const T = await import('/src/trucks.js'); const L = await import('/src/gameLoop.js'); const Tr = await import('/src/traffic.js');
+    const { state } = await import('/src/state.js'); state.startYear = 1930; const T = await import('/src/trucks.js'); const L = await import('/src/gameLoop.js'); const Tr = await import('/src/traffic.js');
     state.money = 5e6; Tr.trafficFrame();
     const A = state.stations.find(s => s.x === 34 && s.y === 92), B = state.stations.find(s => s.x === 56 && s.y === 92);
     const msgs = [Tr.toggleSignal({ x: 41, y: 92 }), Tr.toggleSignal({ x: 52, y: 92 })];   // klepnutí na existující semafory: → jednosměrný (+)

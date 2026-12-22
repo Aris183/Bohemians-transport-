@@ -14,7 +14,7 @@ import { trafficFrame, trafficStep, checkCrashes, dailyTraffic } from './traffic
 export const currentSpeed = () => SPEEDS[state.speedIndex];
 // 1. ledna: nové modely lokomotiv oznámí tabulka; nové modely aut a začátek nového období oznámí zpráva (data v eras.js).
 export function newYear() {
-  const y = yearOf(state.day, START_YEAR), news = introducedIn(y), msg = [];
+  const y = yearOf(state.day, state.startYear), news = introducedIn(y), msg = [];
   state.newLocos = LOCOS.filter(l => l.year === y);
   const road = news.filter(v => v.kind !== 'loco'); if (road.length) msg.push('Nové modely: <b>' + road.map(v => v.name).join(', ') + '</b>.');
   if (eraOf(y) !== eraOf(y - 1)) msg.unshift('Nová doba: <b>' + eraOf(y).name + '</b>.');

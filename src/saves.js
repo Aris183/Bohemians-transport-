@@ -4,7 +4,7 @@ import { N, setMapSize } from './config.js';
 import { state } from './state.js';
 
 export const SLOTS = 3;
-const VERSION = 37, KEY = 'bohemian-transport-save-';
+const VERSION = 38, KEY = 'bohemian-transport-save-';
 // Starší verze, které jde ještě nahrát: chybějící údaje se doplní výchozí hodnotou.
 // Každý krok převede o jednu verzi výš (3 -> 4 -> 5).
 // 3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné.
@@ -19,6 +19,7 @@ const VERSION = 37, KEY = 'bohemian-transport-save-';
 // 14 -> 15: vozidla mají price (cena nákupu); ceny a inflace viz config.js.
 // 10 -> 11: osobní zastávky mají čekající cestující (pax = { město: počet }), zatím prázdné.
 const UPGRADE = {
+  37: d => { d.startYear = 1930; },   // dřív hra začínala vždy v roce 1930; teď si rok začátku pamatuje
   36: d => { const M = { poda_n1: 'tatra_43', poda_n2: 'tatra_111', poda_n3: 'tatra_148', brada_b1: 'tatra_24b', brada_b2: 'skoda_706rto', brada_b3: 'karosa_b931' }; (d.trucks || []).forEach(k => { if (M[k.model]) k.model = M[k.model]; }); },   // modely vozidel jsou skutečné typy (eras.js)
   35: d => { (d.trucks || []).forEach(k => { if (k.type !== 'train' && !k.model) k.model = k.type === 'bus' ? 'tatra_24b' : 'tatra_43'; }); },   // silniční vozidla mají model (eras.js)
   32: d => { d.inds = d.inds || {}; ['iron', 'smelter', 'factory'].forEach(k => { d.inds[k] = d.inds[k] || []; }); },   // přibyly železné doly, hutě a továrny
@@ -48,7 +49,7 @@ const UPGRADE = {
   11: d => { (d.trucks || []).forEach(k => { k.type = k.type || 'truck'; }); },   // vozidla dostala druh (auto / autobus)
 };
 const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house', 'towns', 'inds', 'depots', 'stations', 'trucks', 'regrow', 'signals', 'wrecks',
-  'seed', 'nextStationId', 'nextTruckId', 'money', 'loan', 'day', 'speedIndex', 'acc', 'redMonths', 'lastCosts', 'fin'];
+  'seed', 'nextStationId', 'nextTruckId', 'money', 'loan', 'day', 'startYear', 'speedIndex', 'acc', 'redMonths', 'lastCosts', 'fin'];
 
 const GRIDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house'];   // mřížky [y][x], ukládají se zkráceně
 
@@ -99,5 +100,5 @@ export function loadGame(slot) {
 export function slotInfo(slot) {
   const d = read(slot);
   if (!d || (d.version !== VERSION && !UPGRADE[d.version])) return { empty: true };
-  return { empty: false, day: d.day, money: d.money, size: d.size || (d.map && d.map.length) };
+  return { empty: false, day: d.day, startYear: d.startYear || 1930, money: d.money, size: d.size || (d.map && d.map.length) };
 }

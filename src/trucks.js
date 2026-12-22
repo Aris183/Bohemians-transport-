@@ -35,7 +35,7 @@ const cargoName = k => CARGO_NAME[k.cargo] || k.cargo;
 export const vehName = k => isTrain(k) ? 'Vlak ' + k.id : (isBus(k) ? 'Autobus ' : 'Auto ') + k.id + (!isBus(k) && k.cargo !== 'wood' ? ' (' + cargoName(k) + ')' : '');
 // Kolik vagónů se vejde na nádraží vlaku: lokomotiva + vagóny musí stát na nástupišti (nádraží o délce n pojme n − 1 vagónů).
 // Stará jednopolová nádraží limit nemají.
-export const currentYear = () => yearOf(state.day, START_YEAR);
+export const currentYear = () => yearOf(state.day, state.startYear);
 // Model silničního vozidla (eras.js): nákladní auto / autobus si pamatuje model z doby nákupu (k.model); starší uložení ho nemají, tam platí první model.
 export const modelOf = k => vehicleById(k.model) || vehicleById(isBus(k) ? 'tatra_24b' : 'tatra_43');
 export const roadModel = kind => newestIn(currentYear(), kind) || vehicleById(kind === 'bus' ? 'tatra_24b' : 'tatra_43');   // co se dnes prodává

@@ -67,8 +67,8 @@ let rotBtn, confirmBtn, shownTruck = null, shownInfo = null, shownBridge = null,
 const sigOf = k => k.id + ':' + k.out + ':' + k.returning + ':' + !!k.service + ':' + (k.oi || 0) + ':' + (k.orders || []).length;
 
 // Datum z čísla dne (rok má 12 měsíců po 30 dnech).
-export function formatDate(day) {
-  const yr = START_YEAR + Math.floor(day / 360), mo = Math.floor(day % 360 / 30) + 1, dd = day % 30 + 1;
+export function formatDate(day, startYear = state.startYear) {
+  const yr = startYear + Math.floor(day / 360), mo = Math.floor(day % 360 / 30) + 1, dd = day % 30 + 1;
   return dd + '. ' + mo + '. ' + yr;
 }
 
