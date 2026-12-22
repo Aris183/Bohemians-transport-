@@ -166,6 +166,11 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
 - Letadlo je „autobus s křídly“: stejné příkazy, cestující a pošta, ale létá po přímce jen mezi letišti (`air.js`: plán letu rolování → dráha → stoupání → let → klesání → přistání). Jízdné má koeficient `AIR.fare`, neopotřebuje se a nerozbíjí. Modely (`kind: 'plane'` v `eras.js`, 12 ověřených typů 1923–dnes) se nabízejí v hangáru po jednom (nejnovější); kapacita a rychlost jsou zmenšené (rychlost ≈ 0,22·√(km/h ÷ 130), kapacita ≈ 3,5·√míst).
 - Test: `tools/smoke-air.js`.
 
+### Grafická laboratoř (`lab/`)
+- V menu Nová hra je tlačítko **🎨 Grafická laboratoř**: samostatná stránka `lab/index.html`, která načte stejnou hru (`../src/main.js`) a přidá 3D okno (`lab/lab.js`, tlačítko 🚂 3D nahoře). Má vlastní uložené hry (`window.BT_LAB`, klíč v `saves.js`), takže hru v kořeni neovlivňuje.
+- 3D používá knihovnu Three.js (MIT, `lab/vendor/three.min.js`) – jediná externí knihovna, jen v laboratoři. Model parní lokomotivy je složený z kvádrů a válců v kódu.
+- Další kroky (neschváleno): 3D vlaky přímo na mapě, 3D karta ⓘ u vozidel.
+
 ### Autobus
 1. Postav dvě **osobní zastávky**, každou v **jiném městě** (domy do 3 polí), a **depo**. Všechno spoj silnicí.
 2. V panelu depa stiskni tlačítko **Autobus** (4 500 Kč, 30 míst). Jezdí stejně rychle jako nákladní auto a má stejné opotřebení, poruchy, servis, životnost i provozní náklady. V depu ho prodáš za 125 Kč.

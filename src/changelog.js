@@ -2,6 +2,9 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.87', d: '22. 12. 2026', name: 'Grafická laboratoř (3D zkouška)', items: [
+    'V nabídce Nová hra přibylo tlačítko „🎨 Grafická laboratoř (zkušební)“. Otevře samostatnou kopii hry (složka lab/) s vlastními uloženými hrami, takže nijak neovlivní běžnou hru.',
+    'V laboratoři je nahoře tlačítko „🚂 3D“ s otočným 3D modelem parní lokomotivy s tendrem a párou z komína (knihovna Three.js jen ve složce lab/). Zatím je to jen zkouška vzhledu, ve hře se model nepoužívá.' ] },
   { v: '0.86', d: '22. 12. 2026', name: 'Skutečná letadla', items: [
     'Zástupná letadla nahradilo 12 ověřených typů, které létaly v československé a české dopravě: Aero A-10 (1923), Farman Goliath, Avia F-VIIb-3m, Douglas DC-3, Il-12, Il-14, Il-18, Il-62, Tu-134, Airbus A310, Boeing 737-500 a Airbus A320. V kartě ⓘ je historie, počet kusů a rok nasazení.',
     'Letadla se prodávají od roku 1923. Rychlost a kapacita jsou ve hře zmenšené, aby vše vyšlo na mapu (rychlejší model letí rychleji a víc vydělá). Ve vývojářské simulaci vychází roční zisk letadla přibližně na 15–40 % ceny, pozdní modely jsou omezené počtem cestujících.',

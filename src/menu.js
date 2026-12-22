@@ -45,8 +45,9 @@ function showNewGame() {
     ['Města: ' + TOWN_COUNTS[newGame.towns].name + (newGame.towns === 'none' ? '' : ' (asi ' + Math.round(TOWN_COUNTS[newGame.towns].n * newGame.size * newGame.size / 4096) + ')'), () => { newGame.towns = next(Object.keys(TOWN_COUNTS), newGame.towns); showNewGame(); }],
     ['▶ Začít', () => handlers.onNew({ ...newGame })],
     ['🧪 Testovací svět (vývoj)', () => handlers.onNew({ test: true })],
+    ['🎨 Grafická laboratoř (zkušební)', () => { location.href = 'lab/'; }],
     ['Zpět', state.bankrupt ? showBankrupt : showMain],
-  ], 'Klepnutím na volbu ji přepneš. Větší mapa má víc lesních těžeb, pil a měst. Testovací svět je malá mapa se vším postaveným pro rychlé ověření (ne pro hraní).');
+  ], 'Klepnutím na volbu ji přepneš. Větší mapa má víc lesních těžeb, pil a měst. Grafická laboratoř je samostatná kopie hry s 3D zkouškami, vlastními uloženými hrami a nijak neovlivní tuhle hru. Testovací svět je malá mapa se vším postaveným pro rychlé ověření (ne pro hraní).');
 }
 // Bankrot: firma je moc dlouho v mínusu. Zachránit ji může půjčka v bance, a když je půjčka vyčerpaná, nouzový výprodej vozidel (jen když by to pomohlo).
 // Nepomůže-li nic, hra končí.

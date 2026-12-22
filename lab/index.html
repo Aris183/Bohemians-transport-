@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Bohemian Transport – grafická laboratoř</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="stylesheet" href="../main.css">
+<link rel="stylesheet" href="lab.css">
+<script>window.BT_LAB = true;</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="t"><span id="m"></span><span id="d"></span><span id="fps"></span><button id="mmb">🗺</button><button id="sp">▶ ×1</button><button id="mn">☰</button><button id="lab3d">🚂 3D</button><a id="labback" href="../">← hra</a></div>
+<div id="lp"></div><div id="fp"></div>
+<div id="tp"></div>
+<div id="bp"></div><div id="nv"></div>
+<div id="nw"></div>
+<div id="brp"></div><div id="hp"></div><div id="stp"></div>
+<div id="mm"></div>
+<div id="ui">
+  <div id="i"></div>
+  <div id="gp"></div>
+  <div id="tb"></div>
+  <div id="bar"></div>
+</div>
+<div id="menu"></div>
+<div id="rotate"><div>Otoč telefon na šířku</div><button id="rp">Hrát i na výšku</button></div>
+<div id="v3d"><canvas id="v3dc"></canvas><div id="v3dbar"><b>3D zkouška: parní lokomotiva</b> <small>táhni prstem = otáčení, dva prsty/kolečko = přiblížení</small><button id="v3dx">✕</button></div></div>
+<!-- Laboratoř: stejná hra jako v kořeni (../src/main.js) + 3D okno (lab.js). Hra v kořeni se nemění. -->
+<script type="module" src="../src/main.js"></script>
+<script type="module" src="lab.js"></script>
+</body>
+</html>
