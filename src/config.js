@@ -81,7 +81,7 @@ export const INFLATION = {   // rate = roční růst všech cen (vozidla, stavby
   high: { name: 'vysoká',  rate: 0.05 },
 };
 export const priceFactor = (day, level) => Math.pow(1 + (INFLATION[level] || INFLATION.mid).rate, Math.floor(day / 30) / 12);   // roste po měsících
-export const COST = scaled({ road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: vehicleById('poda_n1').cost, bus: vehicleById('brada_b1').cost, terra: 60, plant: 40,
+export const COST = scaled({ road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: vehicleById('tatra_43').cost, bus: vehicleById('bus_k1').cost, terra: 60, plant: 40,
   railDepot: 1200, railStation: 200, tower: 1500, signal: 150, crash: 3000,    // nádraží = cena za pole (lokomotivy a vagóny viz LOCOS a WAGONS)
   foundation: 30, service: 100, holeRepair: 100, tunnel: 300, railTunnel: 450 });   // ceny staveb a vozidel (terra = 1 roh terénu; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
 // Ceny bourání (mosty viz BRIDGES): bourání je levnější než stavba; koleje mají zápornou cenu = výkup železa, hráč dostane peníze.
@@ -109,7 +109,7 @@ export const LOAN = { get step() { return priceOf(10000); }, get max() { return 
 export const INTEREST = 0.01 * DAY_TICKS;   // úrok za měsíc (měsíc je dvakrát delší než dřív, za sekundu je úrok stejný)
 export const BANKRUPT_MONTHS = 2;   // po kolika měsících v mínusu po sobě firma zkrachuje (měsíc trvá 1 min při ×1)
 export const TOWN_R_MAX = 16;     // nejvyšší poloměr, na který město vyroste (ulice se prodlužují, dokud je kde)
-export const TRUCK_CAP = vehicleById('poda_n1').cap, TRUCK_SPEED = vehicleById('poda_n1').speed;   // dnešní auto je první záznam v eras.js
+export const TRUCK_CAP = vehicleById('tatra_43').cap, TRUCK_SPEED = vehicleById('tatra_43').speed;   // dnešní auto je první záznam v eras.js
 export const FOREST_STOCK = 20, REGROW_DAYS = 90, REGROW_STOCK = 12;
 export const NEAR = 3;            // jak daleko (v polích) od domů smí stát osobní zastávka (dosah cestujících)
 // Úrovně lesní těžby a pily (podnik má m.lv = 1–3). out = kusů za den (těžba dřeva / zpracování na prkna), radius = dosah lesa (polí) pro těžbu,
@@ -160,7 +160,7 @@ export const NEEDS = ([
 ]).map(n => ({ ...n, step: n.step * DAY_TICKS }));
 // Autobus: veze cestující mezi dvěma osobními zastávkami (jezdí stejně rychle jako nákladní auto).
 export const LOAD_WAIT_DAYS = 12;   // nákladní vozidlo na nakládce čeká na plný náklad nejvýš tolik dní, pak odjede aspoň s tím, co má
-export const BUS_CAP = vehicleById('brada_b1').cap;   // míst k sezení
+export const BUS_CAP = vehicleById('bus_k1').cap;   // míst k sezení
 // Vlak: lokomotiva (LOCOS) a za ní vagóny jednoho druhu nákladu (WAGONS). Počet vagónů omezí tažná síla lokomotivy (power).
 // Do kopce zpomalí tím víc, čím větší část tažné síly využívá (plný vlak o TRAIN_UPHILL_FULL). Vlaky se v první verzi nesrážejí (projedou sebou).
 export const TRAIN_UPHILL_FULL = 0.36, WAGON_CAP = { freight: 20, pax: 30 };

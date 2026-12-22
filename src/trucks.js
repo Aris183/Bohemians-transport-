@@ -37,8 +37,8 @@ export const vehName = k => isTrain(k) ? 'Vlak ' + k.id : (isBus(k) ? 'Autobus '
 // Stará jednopolová nádraží limit nemají.
 export const currentYear = () => yearOf(state.day, START_YEAR);
 // Model silničního vozidla (eras.js): nákladní auto / autobus si pamatuje model z doby nákupu (k.model); starší uložení ho nemají, tam platí první model.
-export const modelOf = k => vehicleById(k.model) || vehicleById(isBus(k) ? 'brada_b1' : 'poda_n1');
-export const roadModel = kind => newestIn(currentYear(), kind) || vehicleById(kind === 'bus' ? 'brada_b1' : 'poda_n1');   // co se dnes prodává
+export const modelOf = k => vehicleById(k.model) || vehicleById(isBus(k) ? 'bus_k1' : 'tatra_43');
+export const roadModel = kind => newestIn(currentYear(), kind) || vehicleById(kind === 'bus' ? 'bus_k1' : 'tatra_43');   // co se dnes prodává
 export const modelPrice = m => priceOf(m.cost);
 export const locoOf = k => LOCOS.find(l => l.id === k.loco) || LOCOS[0];
 export const wagonOf = cargo => WAGONS.find(w => w.cargo === cargo) || WAGONS[0];
