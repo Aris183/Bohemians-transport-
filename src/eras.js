@@ -23,6 +23,9 @@ export const ERAS = [
 // info = { maker, country, made (roky výroby), units (vyrobeno kusů, null = neznámo), verified, source, text (vlastními slovy) } pro kartu ⓘ v depu.
 // speed = polí za krok, cap = nosnost (kusů nebo míst), cost = cena. Pro každý druh (kind) má být v každém roce k dispozici aspoň jeden model.
 // Lokomotivy: legacyId = číslo ve starých uloženích (k.loco), drive = pohon (vzhled), power = kolik vagónů utáhne, run = násobek provozních nákladů.
+// PACE = tempo všech vozidel na mapě (1 = jako do verze 0.117). Rychlosti v tabulce jsou v „polích za krok při PACE 1“, hned po načtení se jím vynásobí. Údaj v km/h, délka roku ani rychlost výroby se jím nemění.
+// Když PACE změníš, spusť tools/measure-economy.js a uprav FARE v config.js, aby vozidla vydělávala podobně.
+export const PACE = 0.5;
 export const VEHICLES = [
   { id: 'praga_l', name: 'Praga L', kind: 'truck', from: 1918, to: 1929, speed: 0.065, cap: 18, cost: 3500, art: null,
     info: { maker: 'Praga (První českomoravská, Praha-Libeň)', country: 'Československo', made: '1912–1936', units: null, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Lehký až střední nákladní automobil, vyráběný v různých sériích. První stroje z let 1912–1916 měly na své rozměry poddimenzovaný motor z osobního vozu Praga Grand.' } },
@@ -115,6 +118,8 @@ export const BUILDINGS = [
   { id: 'bytovy_nova', name: 'Bytový dům „Nová“', from: 1995, buildFrom: 1996, legacyType: null, pop: 70, art: null },
   { id: 'rezidence', name: 'Rezidence', from: 2005, buildFrom: 2006, legacyType: null, pop: 110, art: null },
 ];
+
+VEHICLES.forEach(v => { v.speed = Math.round(v.speed * PACE * 1e5) / 1e5; });
 
 // ---- dotazy: „co je dostupné v roce X“ ----
 export const yearOf = (day, startYear) => startYear + Math.floor(day / 360);

@@ -113,7 +113,7 @@ export const HELP = [
     ERAS.map(e => '<p><b>' + e.from + ' – ' + e.name + '.</b> ' + e.tone + '</p>').join('') },
 
   { id: 'settings', icon: '⚙️', title: 'Ukládání a nastavení', html: () =>
-    ul(['<b>Ukládání:</b> ☰ → Uložit hru, ' + SLOTS + ' pozice. Hra se <b>neukládá sama</b> a uložené hry zůstávají jen v tomto prohlížeči.', '<b>Když se hra trhá:</b> v Nastavení sniž Kvalitu grafiky a přepni Vlaky na kreslené.', '<b>Vlaky:</b> 3D modely mají zatím jen některé lokomotivy, ostatní jsou kreslené.', '<b>Testovací svět</b> (Nová hra) má postavené skoro všechno, hodí se na vyzkoušení. Rok si vybereš.', '<b>Test 3D</b> ukazuje 3D modely vlaků, domů a stromů.', 'Co se změnilo v poslední verzi, je v Nastavení → Co je nového.']) },
+    ul(['<b>Ukládání:</b> ☰ → Uložit hru, ' + SLOTS + ' pozice. Hra se <b>neukládá sama</b> a uložené hry zůstávají jen v tomto prohlížeči.', '<b>Když se hra trhá:</b> v Nastavení sniž Kvalitu grafiky a přepni Vlaky na kreslené.', '<b>Vlaky:</b> 3D model mají všechny lokomotivy a vagóny. Když telefon 3D nezvládá, přepni je v Nastavení na kreslené.', '<b>Testovací svět</b> (Nová hra) má postavené skoro všechno, hodí se na vyzkoušení. Rok si vybereš.', '<b>Test 3D</b> ukazuje 3D modely vlaků, domů a stromů.', 'Co se změnilo v poslední verzi, je v Nastavení → Co je nového.']) },
 ];
 
 const el = id => document.getElementById(id);

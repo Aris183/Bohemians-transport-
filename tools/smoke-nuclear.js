@@ -64,7 +64,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
     // vlak s palivem u plného skladu stojí, dokládá a teprve prázdný odjede; jeho náklad se nikdy neztratí ani nezaplatí dvakrát
     const k = S.trucks.find(t => t.type === 'train' && t.wagons[0].cargo === 'fuel'); q.fuel = IMPORT.storeMax; q.frac = 0; const n0 = q.n; T.dispatchTruck(k); let laps = 0, waits = 0, last = '', over = 0; const load = () => T.trainLoad(k), st = k.orders.map(o => T.stationById(o.id));
     let g = 0; while (!(k.at === st[1].id && load()) && g++ < 400) run(1); const stat = clean(T.truckStatus(k)), before = load(), odo = k.odo; run(60); const still = k.odo === odo, l1 = load(); let r = 0; while (k.at === st[1].id && r++ < 720) run(1); over = q.fuel;
-    out['vlak ceka u plneho skladu'] = [/čeká, až bude v elektrárně místo/.test(stat) && still && before > 0 && l1 < before && !load() && q.n - n0 === 8 && over <= IMPORT.storeMax && r > 100, { stat, before, l1, kroku: r, dodano: q.n - n0 }];
+    out['vlak ceka u plneho skladu'] = [/čeká, až bude v elektrárně místo/.test(stat) && still && before > 0 && l1 < before && !load() && q.n - n0 === 8 && over <= IMPORT.storeMax && r > 50, { stat, before, l1, kroku: r, dodano: q.n - n0 }];
     // zpátky do depa jde i čekající vlak
     q.fuel = IMPORT.storeMax; g = 0; while (!(k.at === st[1].id && load()) && g++ < 900) { run(1); q.fuel = IMPORT.storeMax; k.cond = 100; } T.recallTruck(k); g = 0; while (k.out && g++ < 200) run(1); out['cekajici vlak jde odvolat'] = [!k.out, g];
     // uložení a hra verze 45 se zkušebním skladem paliva

@@ -10,7 +10,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
     await p.goto('http://localhost:8765/'); await p.waitForTimeout(300);
     const go = t => p.evaluate(t => { const q = [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)); if (q) q.click(); return q ? q.textContent : ''; }, t);
     await go('Nová hra'); for (let i = 0; i < 3; i++) await go('Rok pro test'); await go('Testovací'); await p.waitForTimeout(1500);
-    await p.evaluate(async () => {   // tři vlaky na okruhu: 423.0 a 534.0 (3D), 556.0 (zatím kreslená)
+    await p.evaluate(async () => {   // tři vlaky na okruhu: 423.0 a 534.0 (3D), 556.0 (kreslená: test jí model schválně odebere, ať se hlídá souběh)
       window.M = n => import('/src/' + n + '.js'); const { state } = await M('state'), T = await M('trucks'), L = await M('gameLoop'), { view3d } = await M('renderer'); Object.assign(window, { st: state, V: view3d }); state.paused = true; state.money = 1e7;
       const d = state.depots.find(q => q.rail && q.x === 30 && q.y === 54), s = state.stations.filter(q => q.rail && ((q.x === 4 && q.y === 50) || (q.x === 33 && q.y === 47)));
       const W = (await M('config')).WAGONS; window.buy = id => { const n = state.trucks.length; window.msg = T.buyTrain(d, id, ['coal', 'pax', 'mail'].map(c => W.find(w => w.cargo === c).id)); const k = state.trucks[n]; if (!k) throw Error(msg); k.orders = s.map(q => ({ id: q.id })); T.dispatchTruck(k); return k; };
@@ -20,7 +20,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
     return { p, go };
   };
   const A = await open(false), p = A.p;
-  const start = await p.evaluate(async () => { window.C = await import('/lab/car3d.js'); window.ks = [buy(1)]; go(500); ks.push(buy(2)); go(500); ks.push(buy(3)); go(500); return { on: !!V.car, got: ks.map(k => k && k.loco), out: ks.map(k => k && k.out), has: ks.map(k => k && !!V.train(k)) }; });
+  const start = await p.evaluate(async () => { window.C = await import('/lab/car3d.js'); delete C.LOCO_MODELS[3]; window.ks = [buy(1)]; go(500); ks.push(buy(2)); go(500); ks.push(buy(3)); go(500); return { on: !!V.car, got: ks.map(k => k && k.loco), out: ks.map(k => k && k.out), has: ks.map(k => k && !!V.train(k)) }; });
   ok(start.on, '3D se po spuštění hry nezapnulo'); ok(start.got.join() === '1,2,3' && start.out.every(Boolean), 'vlaky nevyjely ' + JSON.stringify(start)); ok(start.has.join() === 'true,true,false', 'model mají jiné vlaky ' + start.has);
   for (let i = 0; i < 3; i++) { await p.evaluate(i => look(ks[i], 5), i); await p.waitForTimeout(500); if (OUT) await p.screenshot({ path: OUT + '/v' + i + '.png' }); }
   const r1 = await p.evaluate(() => ({ ...C.stats })); ok(r1.renders > 0 && !r1.failed, 'nic se nevykreslilo ve 3D ' + JSON.stringify(r1));

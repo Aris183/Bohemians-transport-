@@ -1,6 +1,6 @@
 // Základní nastavení hry. Tady se mění čísla: ceny, velikost mapy, rychlosti.
 // Velikost mapy (N × N polí) se volí při Nové hře; ostatní soubory čtou N a vidí vždy aktuální hodnotu.
-import { VEHICLES, vehicleById } from './eras.js';
+import { VEHICLES, vehicleById, PACE } from './eras.js';
 // ČAS: jeden herní den = DAY_TICKS ekonomických kroků (výroba, cestující, růst měst, opotřebení; jeden krok = 20 kroků vozidel = 1 s při ×1).
 // Při ×1 tedy trvá den 2 s, měsíc (30 dní) 1 min a rok (360 dní) 12 min, podobně jako v OpenTTD. Rychlost jízdy a výroby za sekundu se tím nemění:
 // částky počítané „za měsíc“ (provoz, úrok, výmoly, růst měst) jsou DAY_TICKS× větší, údaje „za den“ v panelech se zobrazují DAY_TICKS× větší.
@@ -90,18 +90,21 @@ export const INFLATION = {   // rate = roční růst všech cen (vozidla, stavby
 };
 export const priceFactor = (day, level) => Math.pow(1 + (INFLATION[level] || INFLATION.mid).rate, Math.floor(day / 30) / 12);   // roste po měsících
 export const COST = scaled({ airport: 6000, airportBig: 30000, road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: vehicleById('tatra_43').cost, bus: vehicleById('tatra_24b').cost, terra: 60, plant: 40, fill: 800,
-  railDepot: 1200, railStation: 200, tower: 1500, signal: 150, wire: 90, subst: 3000, exportSub: 22000, wind: 6000, solar: 11000, store: 9000, pline: 50, crash: 3000,    // nádraží = cena za pole (lokomotivy a vagóny viz LOCOS a WAGONS)
+  railDepot: 1200, railStation: 200, tower: 1500, signal: 150, wire: 90, subst: 3000, exportSub: 22000, wind: 15000, solar: 25000, store: 20000, pline: 50, crash: 3000,    // nádraží = cena za pole (lokomotivy a vagóny viz LOCOS a WAGONS)
   foundation: 30, service: 100, holeRepair: 100, tunnel: 300, railTunnel: 450 });   // ceny staveb a vozidel (terra = 1 roh terénu; fill = zasypání 1 pole vody, dražší než dřevěný i ocelový most, aby měly mosty smysl; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
 // Ceny bourání (mosty viz BRIDGES): bourání je levnější než stavba; koleje mají zápornou cenu = výkup železa, hráč dostane peníze.
-export const DEMOLISH_COST = scaled({ airport: 800, airportBig: 3000, road: 10, rail: -20, wire: -10, pline: -5, subst: 200, exportSub: 1500, wind: 600, solar: 700, store: 500, station: 60, depot: 120, forest: 60, tunnel: 50, railTunnel: 75 });
+export const DEMOLISH_COST = scaled({ airport: 800, airportBig: 3000, road: 10, rail: -20, wire: -10, pline: -5, subst: 200, exportSub: 1500, wind: 1500, solar: 1800, store: 1400, station: 60, depot: 120, forest: 60, tunnel: 50, railTunnel: 75 });
 // Dřevo a prkna se platí za kus × FREIGHT_DIST(vzdálenost): krátká trasa vydělá málo, dlouhá víc (aby se nevyplatilo vozit přes cestu).
 export const FREIGHT_DIST = d => 0.2 + d / 30;
 // Výdělky: dřevo a prkna za kus, jízdné = (paxBase + paxTile × vzdálenost v polích) × rychlost (viz autobus níže)
+// FARE = náhrada za pomalejší jízdu (PACE v eras.js): vozidlo za rok ujede polovinu cest, proto se za kus i za cestujícího platí víc. Změřeno tools/measure-economy.js.
+export const FARE = { freight: 1.8, people: 1.9 };
+const fr = v => priceOf(v * FARE.freight);
 export const RATE = {
-  get wood() { return priceOf(14); }, get plank() { return priceOf(20); }, get coal() { return priceOf(16); }, get power() { return 0.75 * econ.factor; }, /* Kč za 1 MWh prodanou sousedům */ get stone() { return priceOf(15); }, get brick() { return priceOf(22); }, get grain() { return priceOf(15); }, get food() { return priceOf(22); }, get ore() { return priceOf(16); }, get steel() { return priceOf(20); }, get goods() { return priceOf(22); }, get water() { return priceOf(18); },
-  get fuel() { return priceOf(300); },   // jaderné palivo: málo kusů, vysoká cena (odhad podle vyváženosti hry, ne skutečná cena)
-  get paxBase() { return 4 * econ.factor; }, get paxTile() { return 0.55 * econ.factor; },
-  get mailBase() { return 6 * econ.factor; }, get mailTile() { return 0.75 * econ.factor; },   // pošta: za kus víc než za cestujícího
+  get wood() { return fr(14); }, get plank() { return fr(20); }, get coal() { return fr(16); }, get power() { return 0.75 * econ.factor; }, /* Kč za 1 MWh prodanou sousedům */ get stone() { return fr(15); }, get brick() { return fr(22); }, get grain() { return fr(15); }, get food() { return fr(22); }, get ore() { return fr(16); }, get steel() { return fr(20); }, get goods() { return fr(22); }, get water() { return fr(18); },
+  get fuel() { return fr(300); },   // jaderné palivo: málo kusů, vysoká cena (odhad podle vyváženosti hry, ne skutečná cena)
+  get paxBase() { return 4 * FARE.people * econ.factor; }, get paxTile() { return 0.55 * FARE.people * econ.factor; },
+  get mailBase() { return 6 * FARE.people * econ.factor; }, get mailTile() { return 0.75 * FARE.people * econ.factor; },   // pošta: za kus víc než za cestujícího
 };
 
 // Druhy mostů (číslo id se ukládá do mapy): cena za pole vody, nejdelší most (polí vody), rychlost aut na mostě (1 = plná), cena zbourání za pole
@@ -193,7 +196,7 @@ export const NEEDS = ([
   { id: 'goods',  name: 'Výrobky',    icon: '📦', w: 1, step: 20, on: true },
   { id: 'water',  name: 'Voda',       icon: '💧', w: 1, step: 15, on: true },
   { id: 'power',  name: 'Elektřina',  icon: '⚡', w: 0.5, step: 100, on: true, from: true },   // v procentech (100 = plný proud celý měsíc); from = počítá se až od elektrizace (state.powerFrom)
-]).map(n => ({ ...n, step: n.step * DAY_TICKS }));
+]).map(n => ({ ...n, step: n.step * DAY_TICKS * (n.from ? 1 : PACE) }));   // PACE: pomalejší vozidla dovezou za měsíc méně, město kvůli tomu růst nezpomalí
 // Autobus: veze cestující mezi dvěma osobními zastávkami (jezdí stejně rychle jako nákladní auto).
 export const LOAD_WAIT_DAYS = 12;   // nákladní vozidlo na nakládce čeká na plný náklad nejvýš tolik dní, pak odjede aspoň s tím, co má
 export const BUS_CAP = vehicleById('tatra_24b').cap;   // míst k sezení
@@ -230,7 +233,7 @@ export const TRAIN_RUN = { base: 2, perWagon: 0.5, tileWagon: 0.15 };   // pevn�
 // Jízdné za 1 cestujícího = (RATE.paxBase + RATE.paxTile × vzdálenost v polích) × rychlost.
 // Rychlost: dojede-li autobus včas (do PAX_ONTIME_DAYS + vzdálenost / PAX_ONTIME_SPEED dní od nástupu), dostane plnou cenu;
 // když jede déle, platí se poměrně méně, ale nejméně PAX_MIN_FACTOR (30 %).
-export const PAX_MIN_FACTOR = 0.3, PAX_ONTIME_SPEED = 1, PAX_ONTIME_DAYS = 2;
+export const PAX_MIN_FACTOR = 0.3, PAX_ONTIME_SPEED = PACE, PAX_ONTIME_DAYS = 2 / PACE;
 export const BUS_DWELL = 40;   // jak dlouho (kroků auta, 20 = 1 den) nejvýš čeká nedoplněný autobus na zastávce
 
 // Náhodně vygenerované podniky (lesní těžba + pila tvoří dvojici)
@@ -262,11 +265,11 @@ export const HOLE_CHANCE = 0.004 * DAY_TICKS;  // měsíční šance, že se na 
 export const HOLE_DAMAGE = 8;      // o kolik % zhorší stav auta přejetí výmolu
 
 // Provozní náklady (strhávají se jednou za měsíc). Výši volí hráč v Nastavení.
-// truck = Kč měsíčně za každé auto, perTile = Kč za každé ujeté pole, road = Kč měsíčně za 10 polí silnice
+// truck = Kč měsíčně za každé auto, perTile = Kč za každé ujeté pole (od 0.118 dvojnásobek, vozidla ujedou za rok polovinu), road = Kč měsíčně za 10 polí silnice
 const RUNNING_PER_TICK = {
   low:    { name: 'nízké',   truck: 15, perTile: 0, road: 0 },
-  medium: { name: 'střední', truck: 30, perTile: 1, road: 2 },
-  high:   { name: 'vysoké',  truck: 75, perTile: 3, road: 5 },
+  medium: { name: 'střední', truck: 30, perTile: 2, road: 2 },
+  high:   { name: 'vysoké',  truck: 75, perTile: 6, road: 5 },
 };
 export const RUNNING = Object.fromEntries(Object.entries(RUNNING_PER_TICK).map(([k, v]) => [k, { ...v, truck: v.truck * DAY_TICKS, road: v.road * DAY_TICKS }]));   // pevné částky za (delší) měsíc; za ujeté pole se platí stejně
 

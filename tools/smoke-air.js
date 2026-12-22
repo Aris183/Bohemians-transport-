@@ -32,14 +32,14 @@ const { chromium } = require('playwright');
     const buy = (s, n) => { const l = []; for (let i = 0; i < n; i++) { const m = T.buyPlane(hang(s)), k = planes().pop(); ok(/koupeno/.test(m), m); l.push(k); } return l; };
     const send = (k, a, c) => { k.orders = [{ id: a.id }, { id: c.id }]; k.oi = 0; return plain(T.dispatchTruck(k)); };
     // 1) jedno malé letadlo: let, výdělek, návrat do hangáru, autobus nedostane letiště
-    const [k] = buy(small[0], 1); out.model = k.model; run(40); out.vyslani = send(k, small[0], small[1]); let z = 0; for (let i = 0; i < 60; i++) { run(3); z = Math.max(z, k.z || 0); }
+    const [k] = buy(small[0], 1); out.model = k.model; run(40); out.vyslani = send(k, small[0], small[1]); let z = 0; for (let i = 0; i < 120; i++) { run(3); z = Math.max(z, k.z || 0); }
     out.vyska = +z.toFixed(1); out.vydelek = k.earned; ok(k.earned > 0, 'letadlo nic nevydělalo'); ok(z > 2, 'letadlo nevystoupalo');
     out.bourani = plain(D.demolish({ x: small[0].x, y: small[0].y })); ok(state.stations.includes(small[0]), 'letiště s letadlem šlo zbourat');
-    T.recallTruck(k); run(120); ok(!k.out, 'letadlo se nevrátilo do hangáru: ' + plain(T.truckStatus(k)));
+    T.recallTruck(k); run(240); ok(!k.out, 'letadlo se nevrátilo do hangáru: ' + plain(T.truckStatus(k)));
     T.buyBus(state.depots.find(d => !d.rail && !d.air)); const bus = state.trucks.find(t => !t.air && t.type === 'bus'); ok(bus && !bus.orders.some(o => ap.some(s => s.id === o.id)), 'autobus dostal letiště');
     // 2) šest letadel mezi dvěma malými letišti (2 stání na každém), jedno z nich čeká na plno
     const six = buy(small[0], 3).concat(buy(small[1], 3)); six.forEach((q, i) => send(q, small[i < 3 ? 0 : 1], small[i < 3 ? 1 : 0])); six[1].orders[0].full = six[1].orders[1].full = true;
-    const c0 = six.map(() => 0), odo = six.map(q => q.odo); seen.landings = 0; run(400); six.forEach((q, i) => { c0[i] = Math.round(q.odo - odo[i]); }); out.sest = { pristani: seen.landings, ujeto: c0, krouzeni: seen.circle, cekaniNaDrahu: seen.short, nejdelsiFaze: seen.maxStill };
+    const c0 = six.map(() => 0), odo = six.map(q => q.odo); seen.landings = 0; run(800); six.forEach((q, i) => { c0[i] = Math.round(q.odo - odo[i]); }); out.sest = { pristani: seen.landings, ujeto: c0, krouzeni: seen.circle, cekaniNaDrahu: seen.short, nejdelsiFaze: seen.maxStill };
     ok(seen.landings > 40, 'šest letadel přistálo jen ' + seen.landings + '×'); ok(c0.every(v => v > 100), 'některé letadlo uvázlo: ' + c0); ok(seen.circle > 0, 'nikdo nečekal ve vzduchu');
     // 3) uložení a načtení uprostřed provozu
     ok(!S.saveGame(1) || true, ''); const before = planes().map(q => [q.id, q.ph, +q.x.toFixed(2)]).join('|'); const lm = S.loadGame(1); ok(!lm, 'načtení: ' + lm); ok(before === planes().map(q => [q.id, q.ph, +q.x.toFixed(2)]).join('|'), 'po načtení jsou letadla jinde'); last.clear();
@@ -49,12 +49,12 @@ const { chromium } = require('playwright');
     let i = 0; d39.trucks.filter(q => q.air).forEach(q => { ['ph', 'fs', 'tw', 'rw', 'stand', 'apt', 'hold', 'g', 'bk', 'vz', 'lev', 'stay', 'dep', 'toHangar', 'z0', 'g0', 'smallOk', 'parked', 'vmax'].forEach(f => delete q[f]); q.model = 'plane_tu134'; q.fp = []; q.z = 0;
       if (!q.out) return; const a = q.orders[0].id, c = q.orders[1].id; if (i++ % 2) { q.loc = a; q.toId = null; q.x = small[0].x + 1.5; q.y = small[0].y + 2.4; } else { q.loc = null; q.toId = c; q.x = 30 + i; q.y = 20; q.z = 3; q.fp = [{ x: 40, y: 20, z: 3, sp: 0.5 }]; } });
     localStorage.setItem(key, JSON.stringify(old)); const m39 = S.loadGame(1); ok(!m39, 'stará hra se nenačetla: ' + m39); last.clear(); state.paused = true;
-    const fl = planes().filter(q => q.out), o2 = fl.map(q => q.odo); seen.landings = 0; ok(fl.length >= 6 && fl.every(q => q.smallOk), 'převod staré hry'); run(200); out.stara = { letadel: fl.length, pristani: seen.landings, ujeto: fl.map((q, j) => Math.round(q.odo - o2[j])) }; ok(fl.every((q, j) => q.odo > o2[j] + 60), 'letadlo ze staré hry uvázlo: ' + fl.map(q => q.ph));
+    const fl = planes().filter(q => q.out), o2 = fl.map(q => q.odo); seen.landings = 0; ok(fl.length >= 6 && fl.every(q => q.smallOk), 'převod staré hry'); run(400); out.stara = { letadel: fl.length, pristani: seen.landings, ujeto: fl.map((q, j) => Math.round(q.odo - o2[j])) }; ok(fl.every((q, j) => q.odo > o2[j] + 60), 'letadlo ze staré hry uvázlo: ' + fl.map(q => q.ph));
     // 5) velké letadlo: malý hangár ho nenabídne, na malé letiště nesmí, mezi velkými létá
     state.trucks = state.trucks.filter(q => !q.air); last.clear(); state.startYear = 1995 - Math.floor(state.day / 360); ok(!R.planeFor(hang(small[0]), 1995).big, 'malý hangár nabízí velké letadlo');
     const [j] = buy(big[0], 1); out.velke = j.model; out.odmitnuto = send(j, big[0], small[0]); ok(!j.out && /velké letiště/.test(out.odmitnuto), 'velké letadlo pustilo na malé letiště');
-    send(j, big[0], big[1]); ok(j.out, 'velké letadlo nevyjelo'); for (let q = 0; q < 7; q++) send(buy(big[q % 2], 1)[0], big[q % 2], big[(q + 1) % 2]); seen.landings = 0; seen.circle = 0; run(200); out.osmVelkych = { pristani: seen.landings, krouzeni: seen.circle, vydelek: planes().map(q => q.earned) }; ok(planes().every(q => q.earned > 0), 'některé velké letadlo nevydělalo: ' + planes().map(q => q.ph));
-    planes().forEach(q => T.recallTruck(q)); run(200); ok(planes().every(q => !q.out), 'do hangáru se nevrátila všechna: ' + planes().map(q => q.ph));
+    send(j, big[0], big[1]); ok(j.out, 'velké letadlo nevyjelo'); for (let q = 0; q < 7; q++) send(buy(big[q % 2], 1)[0], big[q % 2], big[(q + 1) % 2]); seen.landings = 0; seen.circle = 0; run(400); out.osmVelkych = { pristani: seen.landings, krouzeni: seen.circle, vydelek: planes().map(q => q.earned) }; ok(planes().every(q => q.earned > 0), 'některé velké letadlo nevydělalo: ' + planes().map(q => q.ph));
+    planes().forEach(q => T.recallTruck(q)); run(400); ok(planes().every(q => !q.out), 'do hangáru se nevrátila všechna: ' + planes().map(q => q.ph));
     return { out, bad: [...new Set(bad)] };
   });
   console.log(JSON.stringify(r.out, null, 1)); const all = errs.concat(r.bad); console.log(all.length ? 'CHYBA letadla: ' + all.join('; ') : 'OK: letadla'); await b.close(); process.exit(all.length ? 1 : 0); })();

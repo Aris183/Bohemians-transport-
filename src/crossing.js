@@ -6,9 +6,9 @@ import { inMap } from './world.js';
 import { trainPoints } from './traffic.js';
 import { isTrain, locoOf } from './trucks.js';
 
-const CLEAR_STEPS = 22;    // kolik kroků potřebuje nejpomalejší auto na přejetí jednoho pole (s rezervou); o tolik dřív závory padají
+const CLEAR_STEPS = 44;    // kolik kroků potřebuje nejpomalejší auto na přejetí jednoho pole (s rezervou); o tolik dřív závory padají
 const MOVE_STEPS = 14;     // za kolik kroků závora sjede dolů nebo vyjede nahoru
-const GATE_MAX = 2400;     // po ~2 minutách čekání (vlak uvázl na přejezdu) auto přejede, aby se silnice nezablokovala navždy
+const GATE_MAX = 4800;     // po ~4 minutách čekání (vlak uvázl na přejezdu) auto přejede, aby se silnice nezablokovala navždy
 let gates = new Map();     // 'x,y' → { closed, p } (p: 0 = otevřeno, 1 = dole), jen přejezdy, kolem kterých jel vlak
 
 export const isCrossing = (x, y) => inMap(x, y) && !!state.road[y][x] && state.rail[y][x] === 1 && !state.bld[y][x] && !state.bridge[y][x] && !state.tunnel[y][x];
