@@ -23,6 +23,17 @@ export function consistTrail(k) {
   for (let i = 0; i < h.length; i++) r[i] = h[h.length - 1 - i];
   return r;
 }
+// Čára, po které vlak leží: od lokomotivy po stopě až k poslednímu vagónu. Po otočení v nádraží vede přes místo obratu, kam vagóny teprve dojedou.
+export function bodyLine(k) {
+  const n = effWagons(k).length, out = [{ x: k.x, y: k.y }]; if (!n) return out;
+  let left = (locoLen(locoOf(k)) + wagonLen) / 2 + vehGap + (n - 1) * (wagonLen + vehGap), a = out[0];
+  for (const p of consistTrail(k)) {
+    const d = Math.hypot(p.x - a.x, p.y - a.y); if (d < 1e-9) continue;
+    if (d >= left) { out.push({ x: a.x + (p.x - a.x) * left / d, y: a.y + (p.y - a.y) * left / d }); break; }
+    left -= d; a = { x: p.x, y: p.y }; out.push(a);
+  }
+  return out;
+}
 export function trainPoints(k) {
   const pts = [{ x: k.x, y: k.y }], h = consistTrail(k);
   let cur = { x: k.x, y: k.y }, j = 0;
@@ -116,13 +127,13 @@ const bodies = new WeakMap();
 function bodyKeys(t) {
   const g = t.path && t.path[0], n = effWagons(t).length, c = bodies.get(t);
   if (c && c.x === t.x && c.y === t.y && c.g === g && c.n === n && c.rev === t.rev) return c.keys;
-  const keys = new Set(), pts = trainPoints(t);
+  const keys = new Set(), pts = bodyLine(t);
   const add = (x, y) => {
     const rx = Math.round(x), ry = Math.round(y), hx = Math.floor(x) + 0.5, hy = Math.floor(y) + 0.5;
     if (state.bld[ry][rx] !== B.RDEPOT) keys.add(rx + ',' + ry);
     if (Math.abs(x - hx) < 0.3 && Math.abs(y - hy) < 0.3) keys.add(hx + ',' + hy);
   };
-  pts.forEach((p, i) => { add(p.x, p.y); if (i) for (const f of [0.25, 0.5, 0.75]) add(p.x + (pts[i - 1].x - p.x) * f, p.y + (pts[i - 1].y - p.y) * f); });
+  pts.forEach((p, i) => { const q = pts[i - 1] || p, n = Math.max(1, Math.ceil(Math.hypot(p.x - q.x, p.y - q.y) / 0.25)); for (let j = 1; j <= n; j++) add(q.x + (p.x - q.x) * j / n, q.y + (p.y - q.y) * j / n); });
   if (g && !atTile(t)) add(g.x, g.y);
   bodies.set(t, { x: t.x, y: t.y, g, n, rev: t.rev, keys });
   return keys;
@@ -133,10 +144,14 @@ const keysOf = t => { const n = granted(t); return n ? [...bodyKeys(t), ...pathK
 function waitsFor(t, k) { for (let i = 0; t && t.sigWait > 0 && i < 20; i++) { const id = t.sigBy; if (id === k.id) return true; t = state.trucks.find(q => q.id === id); } return false; }
 // První vlak, který vlaku k překáží; přednost má ten, který sám čeká na k.
 function worst(k, test) { const l = otherTrains(k).filter(test); return (k && l.length > 1 && l.find(t => waitsFor(t, k))) || l[0] || null; }
-// Který jiný vlak než k je v úseku b (nebo na poli tile), nebo tam má zamluvenou cestu? Vlak, který vlaku k uhnul do výhybny, nepočítá.
+// Je vlak t v úseku b (nebo na poli tile), nebo tam má zamluvenou cestu?
+const inBlock = (t, b, tile) => { const { block } = network(); for (const key of keysOf(t)) if (key === tile || (b !== undefined && block.get(key) === b)) return true; return false; };
+// Který jiný vlak než k je v úseku b (nebo na poli tile)? Vlak, který vlaku k uhnul do výhybny a nestojí mu v cestě, nepočítá.
 function occupant(b, tile, k) {
-  const { block } = network();
-  return worst(k, t => { if (k && t.yieldTo === k.id && !(t.path && t.path.length)) return false; for (const key of keysOf(t)) if (key === tile || (b !== undefined && block.get(key) === b)) return true; return false; });
+  return worst(k, t => {
+    if (k && t.yieldTo === k.id && !(t.path && t.path.length)) { const own = bodyKeys(t); if (!k.path.some(q => own.has(keyOf(q)))) return false; }
+    return inBlock(t, b, tile);
+  });
 }
 
 // ---- barva semaforu ----
@@ -225,7 +240,9 @@ export function signalHolds(k) {
     return pass(k);
   }
   const depot = state.bld[here.y][here.x] === B.RDEPOT, b = block.get(depot ? keyOf(g) : keyOf(here));
-  if (pbs.has(b) || (s && isPathSignal(s))) { const by = reserveOrDetour(k); return by ? hold(k, by, depot ? 'depot' : 'path') : pass(k); }   // v úseku s cestovým semaforem se jezdí jen po zamluvené cestě
+  // Dva vlaky v jednom úseku bez cestových semaforů (po uhnutí do výhybny, nebo byl semafor postavený až za nimi): i tady jen po volné cestě, aby se nesrazily.
+  const shared = !depot && signed.has(b) && atTile(k) && otherTrains(k).some(t => inBlock(t, b));
+  if (pbs.has(b) || shared || (s && isPathSignal(s))) { const by = reserveOrDetour(k); return by ? hold(k, by, depot ? 'depot' : 'path') : pass(k); }   // v úseku s cestovým semaforem se jezdí jen po zamluvené cestě
   if (depot && signed.has(b)) {   // výjezd z depa hlídá úsek před vraty stejně jako semafor
     const by = occupant(b, keyOf(g), k); if (by) return hold(k, by, 'depot');
     k.rsv = keyOf(g);
@@ -296,6 +313,8 @@ function updateYields() {
     if (!k.out || !o || !o.out || ++k.yieldN > 6000) { k.yieldTo = null; k.wait = 0; continue; }
     const d = Math.hypot(o.x - k.x, o.y - k.y);
     if (!k.path || !k.path.length) {   // už stojí v odstavné koleji: počká, až protijedoucí vlak přijede, projede a vzdálí se
+      k.yieldHit = o.sigBy === k.id && o.sigWait > 0 ? (k.yieldHit || 0) + 1 : 0;
+      if (k.yieldHit > 60) { k.yieldTo = null; k.wait = 0; continue; }   // překáží mu i tady: uhýbání skončí
       if (d < 3) k.yieldSeen = true; k.wait = Math.max(k.wait || 0, 5); if (k.yieldSeen && d >= 3.5 && !trainPoints(o).some(p => Math.hypot(p.x - k.x, p.y - k.y) < 3)) { k.yieldTo = null; k.wait = 0; } }
   }
 }

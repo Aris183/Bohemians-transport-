@@ -2,7 +2,7 @@
 // Uloží se celý stav hry, ne jen semínko mapy. Číslo verze umožní později poznat staré uložení.
 import { N, setMapSize } from './config.js';
 import { state } from './state.js';
-import { trainPoints } from './traffic.js';
+import { bodyLine } from './traffic.js';
 
 export const SLOTS = 3;
 const VERSION = 40, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'bohemian-transport-lab-save-' : 'bohemian-transport-save-');   // grafická laboratoř (lab/) má vlastní uložené hry
@@ -86,7 +86,7 @@ function read(slot) { try { return JSON.parse(localStorage.getItem(KEY + slot));
 export function saveGame(slot) {
   const data = { version: VERSION, time: Date.now(), size: N };
   FIELDS.forEach(f => { data[f] = GRIDS.includes(f) ? pack(state[f], f === 'org' ? orgOut : null) : state[f]; });
-  data.trucks = state.trucks.map(k => k.type === 'train' && k.out && !k.rev ? { ...k, tail: trainPoints(k).reverse() } : k);   // polohy vagónů od konce: po načtení musí vlak stát celou délkou tam, kde stál (kvůli semaforům)
+  data.trucks = state.trucks.map(k => k.type === 'train' && k.out && !k.rev ? { ...k, tail: bodyLine(k).filter((p, i, l) => !i || i === l.length - 1 || (Number.isInteger(p.x) && Number.isInteger(p.y))).reverse() } : k);   // polohy vagónů od konce: po načtení musí vlak stát celou délkou tam, kde stál (kvůli semaforům)
   try { localStorage.setItem(KEY + slot, JSON.stringify(data)); return true; } catch (e) { return false; }
 }
 
