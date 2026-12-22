@@ -26,7 +26,7 @@ const IDLE_TEXT = '';   // ve volném stavu se nic nepíše (hláška překáže
 const TOOLS = {   // [ikona, název, malý popisek]
   wire: ['⚡', 'Trolej', 'po trati'], subst: ['🔌', 'Měnírna', 'vedle troleje'], pline: ['🗼', 'Vedení', 'elektrárna → měnírna'], exportSub: ['🌍', 'Hraniční rozvodna', 'prodej proudu'],
   road: ['🛣️', 'Silnice', 'rovná čára'], rail: ['🚆', 'Koleje', 'rovně i za roh'], railDepot: ['🏭', 'Žel. depo', 'u koleje'], railStation: ['🚉', 'Nádraží', 'po koleji'], bridge: ['🌉', 'Most', 'přes vodu'], railBridge: ['🌉', 'Žel. most', 'přes vodu'], tunnel: ['⛰️', 'Tunel', 'pod kopcem'], railTunnel: ['⛰️', 'Žel. tunel', 'pod kopcem'], depot: ['🏠', 'Depo', 'u silnice'], tower: ['🚰', 'Vodojem', 've městě'], signal: ['🚦', 'Semafor', 'na rovné koleji'], bulldoze: ['🚜', 'Buldozer', 'bourání'], plant: ['🌲', 'Vysadit stromy', 'tažením plochy'],
-  raise: ['⬆️', 'Zvednout', 'roh pole'], lower: ['⬇️', 'Snížit', 'roh pole'], level: ['▬', 'Srovnat', 'obdélník'],
+  raise: ['⬆️', 'Zvednout', 'roh pole'], lower: ['⬇️', 'Snížit', 'roh pole'], level: ['▬', 'Srovnat', 'obdélník'], fill: ['🪨', 'Zasypat vodu', 'obdélník'],
   airport: ['✈️', 'Letiště', 'malé, 4×4 pole'], airportBig: ['🛫', 'Velké letiště', '8×5 polí'], stGoods: ['🚚', 'Nákladní zastávka', ''], stPax: ['🚌', 'Osobní zastávka', ''],
   stop: ['🚚', 'Nákl. průjezdná', 'na silnici'], station: ['🚚', 'Nákl. u cesty', 'vedle silnice'], paxStop: ['🚌', 'Osob. průjezdná', 'na silnici'], paxStation: ['🚌', 'Osob. u cesty', 'vedle silnice'],
 };
@@ -34,7 +34,7 @@ const TOOLS = {   // [ikona, název, malý popisek]
 const barLabel = (icon, name, desc) => '<span class="ti">' + icon + '</span><span class="tn">' + name + '</span>' + (desc ? '<span class="td">' + desc + '</span>' : '');
 const MENUS = {
   main: [['menu:roads', '🛣️', 'Silnice', 'cesty, mosty, zastávky'], ['menu:rails', '🚆', 'Železnice', 'koleje, nádraží, depo'], ['menu:air', '✈️', 'Letadla', 'letiště a hangár'], ['menu:infra', '⚡', 'Infrastruktura', 'elektřina a voda'], ['menu:land', '⛰️', 'Krajina', 'terén a bourání'], ['fleet', '📊', 'Přehled', 'vozidla a finance']],
-  land: ['raise', 'lower', 'level', 'plant', 'bulldoze', ['menu:main', '◀', 'Zpět']],
+  land: ['raise', 'lower', 'level', 'fill', 'plant', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   roads: ['road', 'bridge', 'tunnel', 'stGoods', 'stPax', 'depot', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   rails: ['rail', 'railBridge', 'railTunnel', 'railStation', 'railDepot', 'signal', 'wire', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   air: ['airport', 'airportBig', 'bulldoze', ['menu:main', '◀', 'Zpět']],
@@ -42,7 +42,7 @@ const MENUS = {
 };
 const menuHelp = () => ({
   main: IDLE_TEXT, roads: 'Silnice, mosty, tunely, zastávky (všechny 1×1: průjezdná na silnici, nebo vedle cesty) a depo (1×1). 🚜 Buldozer je i tady, když se spleteš. Klepnutím na zapnutý nástroj ho zase vypneš.',
-  land: 'Úprava terénu, ' + COST.terra + ' Kč za každý změněný roh (nejde pod budovami, silnicemi, mosty ani u vody), a buldozer na bourání.',
+  land: 'Úprava terénu, ' + COST.terra + ' Kč za každý změněný roh (nejde pod budovami, silnicemi, mosty ani u vody). Vodu jde <b>zasypat</b> (' + COST.fill + ' Kč za pole). Buldozer je na bourání.',
   air: 'Postav <b>dvě letiště</b> v různých městech (malé, nebo velké od roku ' + BIG_AIRPORT_YEAR + '). Letadlo pak koupíš klepnutím na hotové letiště → <b>Nové vozidlo</b>. Prodávají se od roku 1923.',
   infra: '<b>Elektřina:</b> natáhni nad kolejí trolej, vedle ní postav měnírnu a spoj ji vedením s elektrárnou (od roku ' + WIRE_YEAR + '). Přebytek proudu prodá <b>hraniční rozvodna</b> na okraji mapy (od roku ' + EXPORT.year + '). <b>Voda:</b> vodojem ve městě zásobují auta ze studny.',
   rails: 'Koleje, železniční depo a nádraží. Nejdřív postav koleje, na nich <b>nádraží</b> (1 pole na rovné koleji) a vedle nich <b>depo</b>, napojené kolejí. 🚜 Buldozer je po ruce i tady.',
@@ -73,6 +73,7 @@ const modeHelp = () => ({
   raise: 'Klepni na pole blízko <b>rohu</b>, který chceš zvednout (' + COST.terra + ' Kč za roh; okolí se dorovná). Mapu posouváš <b>dvěma prsty</b>.',
   lower: 'Klepni na pole blízko <b>rohu</b>, který chceš snížit (' + COST.terra + ' Kč za roh; okolí se dorovná). Mapu posouváš <b>dvěma prsty</b>.',
   level: 'Táhni jedním prstem: vytyčíš <b>obdélník</b>, který se srovná na výšku pole, kde jsi začal (' + COST.terra + ' Kč za roh). Mapu posouváš <b>dvěma prsty</b>.',
+  fill: 'Táhni <b>obdélník</b> přes vodu: každé pole (' + COST.fill + ' Kč) se zasype a vznikne z něj rovná tráva, na které jde stavět. Pod mostem to nejde.',
   plant: 'Táhni <b>obdélník</b> přes volnou trávu: na každém poli (' + COST.plant + ' Kč) vyroste po ' + REGROW_DAYS / DAY_TICKS + ' dnech les. Nesází se na silnice, koleje, budovy a vodu.',
   bulldoze: 'Klepni na zastávku nebo depo, nebo <b>táhni obdélník</b> přes les (' + DEMOLISH_COST.forest + ' Kč), silnice, koleje a mosty: zbourá se všechno v označené ploše (budovy tahem ne). Mapu posouváš <b>dvěma prsty</b>.',
 });

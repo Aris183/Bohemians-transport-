@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.110', d: '22. 12. 2026', name: 'Podněty od testera: zasypání vody, mosty a přejezdy', items: [
+    'V nabídce Krajina je nový nástroj <b>Zasypat vodu</b>: táhni obdélník přes řeku nebo jezero a vznikne rovná tráva, na které jde stavět. Pod mostem to nejde.',
+    'Oprava: z kabiny už není vidět most skrz kopec, který stojí před ním.',
+    'Z kabiny jsou vidět závory, výstražné kříže a blikající světla na přejezdech. Mezi kolejemi jsou dřevěné panely.',
+    'Mosty vypadají stejně shora i z kabiny. Vlak teď shora projíždí mezi nosníky mostu, ne přes ně.' ] },
   { v: '0.109', d: '22. 12. 2026', name: 'Hraniční nádraží a podniky ve 3D na zkoušku', items: [
     'V Testovacím světě stojí na východním okraji mapy hraniční nádraží, kam přijíždí jaderné palivo ze zahraničí. V depu u trati čeká vlak s novými vagóny: pošli ho na cestu a odveze palivo do zkušebního skladu za řekou.',
     'V běžné hře se dovoz objeví až s jadernými elektrárnami, které teď připravujeme.',

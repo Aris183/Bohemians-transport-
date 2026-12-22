@@ -717,6 +717,16 @@ function commitPlant(tiles) {
   const last = tiles[tiles.length - 1]; spend(n * COST.plant, last.x, last.y);
   return 'Vysazeno <b>' + n + '</b> stromků za ' + n * COST.plant + ' Kč, dospějí za ' + REGROW_DAYS / DAY_TICKS + ' dní.';
 }
+// Zasypání vody (nástroj Zasypat vodu v Krajině): z vody je rovná tráva ve výšce 0, na které jde stavět. Pod mostem to nejde.
+const fillOk = t => inMap(t.x, t.y) && state.map[t.y][t.x] === T.WATER && !state.bridge[t.y][t.x] && !state.bld[t.y][t.x];
+function commitFill(tiles) {
+  const wet = tiles.filter(fillOk), n = Math.min(wet.length, Math.floor(state.money / COST.fill));
+  if (!wet.length) return tiles.some(t => inMap(t.x, t.y) && state.bridge[t.y][t.x]) ? 'Voda pod mostem se zasypat nedá, nejdřív zbourej most.' : 'Tady není co zasypat, táhni přes vodu.';
+  if (!n) return 'Nemáš dost peněz (zasypání jednoho pole stojí ' + COST.fill + ' Kč).';
+  wet.slice(0, n).forEach(t => { state.map[t.y][t.x] = T.GRASS; state.stock[t.y][t.x] = 0; });
+  const last = wet[n - 1]; spend(n * COST.fill, last.x, last.y); touchPower(); state.redraw = true;
+  return 'Zasypáno: <b>' + n + '</b> ' + (n === 1 ? 'pole' : n < 5 ? 'pole' : 'polí') + ' vody za ' + n * COST.fill + ' Kč.' + (n < wet.length ? ' Na zbytek chybí peníze.' : '');
+}
 // ---- vodojem (1×1, staví hráč ve městě; voda se do něj vozí ze studen, město z něj odebírá) ----
 // Vodojem smí stát na rovné trávě bez cesty a budovy, u města (do jeho poloměru + 2 pole); každé město má nejvýš jeden.
 function towerSpot(t) {
@@ -860,6 +870,7 @@ export function planLine(mode, tiles) {
     let good, c;
     if (mode === 'road') { good = roadOk(t.x, t.y, axis); c = good ? roadCost(t.x, t.y, axis) : COST.road; }
     else if (mode === 'rail') { good = railOk(t.x, t.y, axis); c = good ? railCost(t.x, t.y, axis) : COST.rail; }
+    else if (mode === 'fill') { good = fillOk(t); c = COST.fill; }
     else if (mode === 'plant') { good = plantOk(t); c = COST.plant; }
     else {
       const i = inspectDemolish(t, !single); good = i.ok; c = i.cost || 0;
@@ -876,11 +887,12 @@ export function commitLine(mode, a, b, corner) {   // corner = roh tahu (jen kol
   if (mode === 'rail' && corner) return commitCorner(a, b, corner);
   if (mode === 'wire') return commitWire(a, b);
   if (mode === 'pline') return commitPline(a, b);
-  const tiles = mode === 'bulldoze' || mode === 'plant' || mode === 'railStation' ? rectTiles(a, b) : lineTiles(a, b, mode === 'rail');
+  const tiles = mode === 'bulldoze' || mode === 'plant' || mode === 'fill' || mode === 'railStation' ? rectTiles(a, b) : lineTiles(a, b, mode === 'rail');
   if (mode === 'rail' && tiles.diag) return commitDiag(tiles);
   if (mode === 'signal') return toggleSignal(tiles[tiles.length - 1]);
   if (mode === 'tower') return buildTower(tiles[tiles.length - 1]);
   if (mode === 'plant') return commitPlant(tiles);
+  if (mode === 'fill') return commitFill(tiles);
   if (mode === 'railStation') return buildStation(tiles, mode);
   if (tiles.length === 1 && (mode === 'tunnel' || mode === 'railTunnel')) return planTunnel(tiles, false).msg;
   if (tiles.length === 1) return mode === 'road' ? tryRoad(tiles[0]) : mode === 'rail' ? tryRail(tiles[0]) : demolish(tiles[0]);

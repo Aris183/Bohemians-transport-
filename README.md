@@ -120,6 +120,7 @@ Hlavní lišta má šest tlačítek: kromě níže popsaných ještě **✈️ L
 | ⬆️ **Zvednout** | **Klepni na pole blízko rohu**, který chceš zvednout o 1. Roh se označí žlutou tečkou. Okolní rohy se samy dorovnají (svah je nejvýš 1 výška na pole) a platí se i za ně. |
 | ⬇️ **Snížit** | Stejně jako Zvednout, jen roh sníží o 1 (nejníž na výšku 0). |
 | ▬ **Srovnat** | **Táhni jedním prstem:** vytyčíš obdélník, který se srovná na výšku pole, kde jsi začal (jeho nejnižšího rohu). Při tahu se ukazuje počet rohů a cena. |
+| 🪨 **Zasypat vodu** | **Táhni jedním prstem:** obdélník přes vodu se zasype (800 Kč za pole v cenách 1930) a vznikne rovná tráva, na které jde stavět. Pod mostem to nejde. |
 
 Terén nejde měnit pod budovou, silnicí, mostem ani u vody (ani na rozích, které s nimi sousedí). Nejvyšší výška je 10.
 
@@ -265,12 +266,14 @@ src/           veškerý kód hry (jedna plochá složka)
 | `../tools/smoke-notice.js` | Kontrola zpráv: varování, dosloužilá vozidla a nové modely ze stejného dne se ukážou všechny. Zprávu ze simulace posílej přes `notify()` ve `state.js`. |
 | `../tools/smoke-curve.js` | Kontrola oblouků: skutečný tah dotykem, cena, překážky, jízda vlaku a návaznost kolejnic. |
 | `../tools/smoke-import.js` | Kontrola dovozu: hraniční nádraží, celá jízda s palivem, rok provozu, uložení a starší hra. |
+| `../tools/smoke-fill.js` | Kontrola zasypání vody: tah prstem, cena, zákaz pod mostem, stavba na nové půdě, uložení. |
 | `../tools/smoke-shop.js` | Kontrola obchodu: v každém roce se okno Nové vozidlo otevře, i když není co koupit; koupené letadlo je v hangáru. |
 | `../tools/smoke-testworld.js` | Kontrolní běh v Playwrightu: postaví testovací svět, zkontroluje hlášky staveb, koupí vlak a autobus, nechá je jet 300 dní a hlásí chyby v konzoli. Spouští se po každé větší změně. |
 | `cabtunnel.js` | Vnitřek tunelu v pohledu z kabiny (stěny, klenba, trubky, světla); `../tools/smoke-cab.js` udělá snímky tunelu a mostů. |
 | `wire.js` | Trolej: náhled, stavba, odstranění. |
 | `crossing.js` | Závory na železničních přejezdech. |
 | `cabview.js` | Pohled z kabiny strojvedoucího (pseudo-3D: terén metodou voxel space, předměty jako plochy, rám kabiny); jen čte stav. |
+| `bridgeart.js` | Jediný popis konstrukce mostů (zábradlí, příhradovina, pylony a lana), podle kterého kreslí pohled shora i kabina. |
 | `cab3d.js`, `cabcars.js`, `cabtown.js`, `cabplane.js`, `cabtrees.js` | Díly pohledu z kabiny: prostorové kreslení, vozidla, stavby, kabina letadla, stromy. |
 | `power.js`, `powerart.js` | Napájení troleje: sítě, výkon a stavba vedení a měníren; jejich kreslení. |
 | `treeart.js` | Vzhled stromů na mapě: druhy, barvy, stíny a jejich rozmístění na poli. |

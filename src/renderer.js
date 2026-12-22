@@ -8,6 +8,7 @@ import { drawHouseArt, styleAt, houseShadow, houseBushes, houseScale, houseFrame
 import { houseYear } from './towns.js';
 import { paintGround, paintWater, texture } from './groundart.js';
 import { drawTracks, drawStrip } from './railart.js';
+import { bridgeParts, DECK, PIER } from './bridgeart.js';
 import { syncCurves, curvePoint, curveTile, curveSig } from './curves.js';
 import { syncFields, fieldAt, cropStage, herd } from './fields.js';
 import { waitingTotal } from './passengers.js';
@@ -233,7 +234,9 @@ function truckLift(fx, fy) {
   return deckHeight(btype(state.bridge[y][x]), u, r.len, !!bb) + (bb ? bb * HSTEP - GZ(fx, fy) : 0);   // most přes údolí: mostovka leží ve své výšce, ne na terénu
 }
 // Most na poli (x, y): typ 1 dřevěný, 2 ocelový (příhradový), 3 lanový.
-function bridgeLayer(x, y) {
+const css = c => 'rgb(' + c.map(Math.round) + ')';
+// part = 'front': jen přední strana a příčníky (kreslí se až po vozidlech na mostě); jinak vše ostatní.
+function bridgeLayer(x, y, part) {
   const type = btype(state.bridge[y][x]), isRail = state.bridge[y][x] > 3, dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx;
   const r = bridgeRun(x, y, dx, dy), H = DECK_H[type] || 5, shift = bridgeBase(x, y) * HSTEP, fl = GZ(x + 0.5, y + 0.5) - shift - (state.map[y][x] === T.WATER ? 4 : 0);   // shift: výška mostu nad hladinou 0 (most přes údolí), fl: kde končí pilíře
   const flat = !!bridgeBase(x, y), Hd = flat ? 0 : H;
@@ -247,42 +250,21 @@ function bridgeLayer(x, y) {
     ctx.beginPath(); TS.forEach((t, j) => { const q = at(t, s, w, hd(t) + up); if (j) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
     ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke();
   };
-  poly([at(-EXT, -1, 0.38, fl), at(1 + EXT, -1, 0.38, fl), at(1 + EXT, 1, 0.38, fl), at(-EXT, 1, 0.38, fl)], 'rgba(0,0,0,.2)');   // stín na vodě
+  if (part !== 'front') poly([at(-EXT, -1, 0.38, fl), at(1 + EXT, -1, 0.38, fl), at(1 + EXT, 1, 0.38, fl), at(-EXT, 1, 0.38, fl)], 'rgba(0,0,0,.2)');   // stín na vodě
   const high = flat || hd(0.5) > H * 0.6;   // pilíře jen tam, kde je most nahoře (ne na rampě)
-  let side;
-  if (type === 2) {         // ocelový: betonový pilíř a příhradové nosníky po stranách
-    if (high) line(at(0.5, 0, 0, hd(0.5)), at(0.5, 0, 0, fl), '#8f8a80', 4);
-    side = s => {
-      const c = '#3f6f9a';
-      path(s, 0.36, 8, c, 1.3);
-      [0, 0.5, 1].forEach(t => line(at(t, s, 0.36, hd(t)), at(t, s, 0.36, hd(t) + 8), c, 1));
-      line(at(0, s, 0.36, hd(0)), at(0.5, s, 0.36, hd(0.5) + 8), c, 0.9); line(at(0.5, s, 0.36, hd(0.5) + 8), at(1, s, 0.36, hd(1)), c, 0.9);
-    };
-  } else if (type === 3) {  // lanový: pylony na koncích, lana prověšená přes celý most
-    const top = Hd + 27, cable = u => Hd + 5 + (top - Hd - 5) * Math.pow(2 * u / r.len - 1, 2);
-    side = s => {
-      if (r.i === 0) line(at(0.15, s, 0.36, fl), at(0.15, s, 0.36, top), '#e2ddd0', 2.4);
-      if (r.i === r.len - 1) line(at(0.85, s, 0.36, fl), at(0.85, s, 0.36, top), '#e2ddd0', 2.4);
-      ctx.beginPath();
-      [0, 0.25, 0.5, 0.75, 1].forEach((t, j) => { const q = at(t, s, 0.36, cable(r.i + t)); if (j) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
-      ctx.strokeStyle = '#f0f0ec'; ctx.lineWidth = 1; ctx.stroke();
-      if (high) line(at(0.5, s, 0.36, hd(0.5)), at(0.5, s, 0.36, cable(r.i + 0.5)), 'rgba(235,235,230,.85)', 0.6);
-    };
-  } else {                  // dřevěný: kůly do vody a nízké zábradlí
-    [-1, 1].forEach(s => line(at(0.5, s, 0.3, hd(0.5)), at(0.5, s, 0.3, fl), '#4a3220', 1.6));
-    side = s => {
-      path(s, 0.34, 3, '#6d4a2a', 0.8);
-      [0, 0.5].forEach(t => line(at(t, s, 0.34, hd(t)), at(t, s, 0.34, hd(t) + 3), '#6d4a2a', 0.8));
-    };
-  }
-  side(-1);                                                                     // zadní strana je za mostovkou
-  const deckCol = [null, ['#5c4125', '#a67c4a'], ['#4f565e', '#8a929a'], ['#6f6f6a', '#c9c6bc']][type] || ['#5c4125', '#a67c4a'];
-  deck(0.36, 0, deckCol[0]); deck(0.3, 0.01, deckCol[1]);
+  // konstrukce podle bridgeart.js (stejná jako z kabiny): s = strana, výšky v polích → pixely
+  const K = 17, low = (tt, s, w) => line(at(tt, s, w, hd(tt)), at(tt, s, w, fl), css(PIER[type]), type === 2 ? 4 : type === 3 ? 2.4 : 1.6);
+  const bars = (list, s) => list.forEach(q => line(at(q[0], s, q[1], hd(q[3]) + q[2] * K), at(q[4], s, q[5], hd(q[7]) + q[6] * K), css(q[9]), Math.max(0.45, q[8] * 24)));
+  const parts = bridgeParts(type, r.i, r.len);
+  if (part === 'front') { bars(parts.over, 1); bars(parts.side, 1); return r; }   // před vozidly na mostě
+  if (type === 2 && high) low(0.5, 0, 0); else if (type === 1) { low(0.5, -1, 0.3); low(0.5, 1, 0.3); } else if (type === 3) [r.i === 0 && 0.15, r.i === r.len - 1 && 0.85].forEach(q => { if (q) { low(q, -1, 0.35); low(q, 1, 0.35); } });
+  bars(parts.side, -1);                                                         // zadní strana je za mostovkou
+  deck(0.36, 0, css(DECK[type].map(v => v * 0.62))); deck(0.3, 0.01, css(DECK[type]));
   if (isRail) {   // železniční most: štěrk, pražce a dvě kolejnice místo silnice
     drawStrip(ctx, (t, o, z) => at(t, 1, o, hd(t) + z + 0.2), 1, gauge, texS, dotK, true);
   } else if (type === 1) for (let t = 0.1; t < 1; t += 0.2) line(at(t, -1, 0.3, hd(t)), at(t, 1, 0.3, hd(t)), 'rgba(80,55,30,.55)', 0.8);   // prkna
   else { ctx.setLineDash([3, 3]); path(0, 0, 0, '#e6dfae', 0.9); ctx.setLineDash([]); }
-  side(1);                                                                      // přední strana přes mostovku
+  return r;
 }
 
 // ---------- budovy ----------
@@ -976,6 +958,7 @@ export function draw() {
     for (let j = 0; j < stH(s); j++) for (let i = 0; i < stW(s); i++) drawStop(s.x + i, s.y + j, false);
   };
   const vehiclesAt = key => { const l = byTile[key]; if (l) { delete byTile[key]; l.forEach(v => v.seg ? trainCar(v) : truck(v)); } };   // vozidla pole se kreslí jen jednou
+  const spans = new Map();   // rozkreslené mosty: pole, kterým ještě chybí přední strana
   for (let i = 0; i < vis.length; i += 2) {
     const x = vis[i], y = vis[i + 1], b = state.bld[y][x];
     if (state.pline[y][x]) { const g = gantryAt(x, y), q = poles.get(y * N + x); if (g) g.forEach(a => drawGantry(PW, a)); if (q && !q.term) drawPole(PW, q, lod); }   // stožár vedení stojí za vším ostatním na poli
@@ -989,7 +972,9 @@ export function draw() {
     // zadní závora přejezdu patří za vlak, který na přejezd zezadu najíždí (pole před ním po koleji), ale před auto, které za ní čeká
     if (!lod) for (const [dx, dy] of [[1, 0], [0, 1]]) if (isCrossing(x + dx, y + dy) && crossingRailAxis(x + dx, y + dy) === (dx ? 'x' : 'y')) { if (!state.bld[y + dy - dx][x + dx - dy]) vehiclesAt((y + dy - dx) * N + x + dx - dy); drawGates(x + dx, y + dy, false); }
     const wired = state.wire[y][x] && b !== B.RDEPOT; if (wired) drawWire(x, y, false, lod);
+    if (state.bridge[y][x]) { const ax = bridgeAxis(x, y) === 'x', q = bridgeRun(x, y, ax ? 1 : 0, ax ? 0 : 1), id = ax ? 'x' + y + ',' + (x - q.i) : 'y' + x + ',' + (y - q.i); if (!spans.has(id)) spans.set(id, []); spans.get(id).push([x, y]); }
     vehiclesAt(y * N + x);   // auto stojí před budovami za sebou a pod střechami před sebou
+    if (state.bridge[y][x]) for (const [id, l] of spans) { const [u, v] = l[l.length - 1]; if (u === x && v === y && !(inM(x + 1, y) && id[0] === 'x' && state.bridge[y][x + 1]) && !(inM(x, y + 1) && id[0] === 'y' && state.bridge[y + 1][x])) { l.forEach(p => bridgeLayer(p[0], p[1], 'front')); spans.delete(id); } }   // celý most hotový: přední strana přes vlak
     if (!lod && isCrossing(x, y)) drawGates(x, y, true);
     if (wired) drawWire(x, y, true, lod);
     if (b === B.RSTOP) drawStop(x, y, true);     // nádraží: přední část (u velkého i střecha) každého pole zvlášť
@@ -997,6 +982,7 @@ export function draw() {
     else if (b && b !== B.RSTOP) { const o = state.org[y][x], sz = SIZE[b], yard = isRoadBld(b);   // podnik se kreslí dřív než pole před ním (nádraží, trolej), zastávka s dvorem až po autech na dvoře
       if (o.x + sz - 1 === x && o.y + (yard ? sz - 1 : 0) === y) building(x, y); }
   }
+  spans.forEach(l => l.forEach(p => bridgeLayer(p[0], p[1], 'front')));   // mosty, jejichž konec je mimo obrazovku
   drawFeeders(PW, wireOver, WIRE_Z); drawBorderLines(PW, lod); drawSpans(PW, lod, p => { const sx = p[0] * z + cam.x, sy = p[1] * z + cam.y; return sx > -99 * z && sx < vw + 99 * z && sy > -60 * z && sy < vh + (60 + maxLift) * z; });   // dráty vedení nad vlaky a stromy
   airports.forEach(st => { if (!doneB.has(st.y * N + st.x)) building(st.x, st.y); });   // letiště, jehož budovy jsou mimo obrazovku, ale plocha je vidět
   state.trucks.filter(k => k.out && k.air && k.ph !== 'hangar' && !(airGround(k) && onApron.has(k.apt))).sort((a, b) => a.x + a.y - b.x - b.y).forEach(drawPlane);   // letící letadla jsou nad vším
