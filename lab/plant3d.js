@@ -21,7 +21,7 @@ function dropAll() { recent.forEach(R => { for (const [k, f] of R) { f(); forget
 const list = (P, m, lv) => build({ none: null, res: 8 }, () => P.stock(m, lv));   // zásoby ve čtyřech stupních
 export function drawPlant3d(ctx, code, ox, oy, m, now) {
   if (stats.lost) dropAll(); if (stats.failed || stats.lost) return false; if (frame !== now) { frame = now; spent = 0; }
-  const P = plantOf(code), n = SIZE[code], lv = Math.max(1, Math.min(3, m.lv || 1)), X = (ox - oy) * 16, Y = (ox + oy) * 8;
+  const P = plantOf(code), n = SIZE[code], lv = P.key ? P.key(m) : Math.max(1, Math.min(3, m.lv || 1)), X = (ox - oy) * 16, Y = (ox + oy) * 8;
   if (!part(ctx, 'P' + code + '.' + lv, () => buildPlant(code, lv), X, Y + n * 8, 0)) return false;   // ještě není hotový: zatím 2D
   if (P.stock) for (const [k, box, fn] of list(P, m, lv)) { const [x, y, w, d] = box, cx = x + w / 2, cy = y + d / 2; part(ctx, 'P' + code + k, () => buildStock(fn, box), X + (cx - cy) * 16 / 12, Y + (cx + cy) * 8 / 12, 1); }
   ctx.save(); ctx.translate(X, Y); animate(ctx, code, m, now, lv); ctx.restore(); return true;

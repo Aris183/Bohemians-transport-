@@ -16,7 +16,7 @@ export function nuclearArt(K) {
     cyl(x, y, 0, 0.45, r * 1.06, r * 1.06, '#8f8c84', { top: '#6b6963' }); if (k <= 0) return;
     if (draw()) { const [cx, by] = proj(x, y, 0.45), p = R(0) * EL, t = z * KZ; const g = K.g(); g.fillStyle = '#2f3132'; g.beginPath(); g.ellipse(cx, by, p, p / 2, 0, 0, Math.PI); g.lineTo(cx - p, by - t); g.lineTo(cx + p, by - t); g.fill();
       for (let i = 0; i <= 18; i++) { const a = Math.PI * i / 18; [0.08, -0.08].forEach(d => seg([cx + Math.cos(a) * p, by + Math.sin(a) * p / 2], [cx + Math.cos(a + d) * p * 0.98, by - t + Math.sin(a) * p / 2], '#b9b6ac', 0.32)); } }
-    const H = (h - z) * k; cyl(x, y, z, H, R(0), R(k), '#cbc8be', { rows: h / 11, joints: 20, prof: q => R(q * k) * EL, top: '#dedbd1' });
+    const H = (h - z) * k; cyl(x, y, z, H, R(0), R(k), '#cbc8be', { rows: h / 11, joints: 20, prof: q => R(q * k) * EL, top: '#dedbd1', hole: true });
     if (draw()) { const g = K.g(), [cx, cy] = proj(x, y, z + H), p = R(k) * EL; g.beginPath(); g.ellipse(cx, cy, p * 0.93, p * 0.455, 0, 0, 6.3); g.fillStyle = '#5b5c58'; g.fill(); g.beginPath(); g.ellipse(cx, cy + p * 0.09, p * 0.86, p * 0.36, 0, 0, 6.3); g.fillStyle = '#3c3e3d'; g.fill();
       if (k < 1) for (let i = 0; i <= 14; i++) { const a = Math.PI * 2 * i / 14, b = [cx + Math.cos(a) * p, cy + Math.sin(a) * p / 2]; seg(b, [b[0], b[1] - 1.6], '#d8a83a', 0.4); } }   // bednění na horním okraji
   };
