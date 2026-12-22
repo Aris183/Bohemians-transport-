@@ -6,6 +6,7 @@
 //  - druhá trať (y 62): farma a mlýn; u každé trati železniční depo, u každého podniku nádraží
 //  - trolej (elektrické lokomotivy, od roku 1978): trať 2, úsek přes železniční most, široké nádraží, železniční tunel a svah
 //  - napájení (power.js): měnírny u hlavní trati, trati 2, širokého nádraží a na svahu, vedení na stožárech z elektrárny (přes koleje, řeku i do svahu); trolej v tunelu je bez proudu
+//  - okruh se všemi typy semaforů (x 3–39, y 46–54)
 //  - jih: železniční tunel (x 12–19) a silniční tunel (x 40–47) pod kopcem, svahy podél osy (x 64–78) a kopcovitý terén (x 80–94)
 import { T, B, SIZE, COAL_RESERVE, FOREST_STOCK } from './config.js';
 import { state } from './state.js';
@@ -77,6 +78,16 @@ export function buildTestWorld() {
   const jy = 92;
   note('trať s výhybnou', commitLine('rail', { x: 34, y: jy }, { x: 58, y: jy })); note('nádraží výhybna W', commitLine('railStation', { x: 34, y: jy }, { x: 36, y: jy })); note('nádraží výhybna E', commitLine('railStation', { x: 56, y: jy }, { x: 58, y: jy }));
   note('výhybna (z kolejí)', commitLine('rail', { x: 45, y: jy + 2 }, { x: 48, y: jy + 2 })); note('spojka W', commitLine('rail', { x: 45, y: jy + 1 }, { x: 45, y: jy + 1 })); note('spojka E', commitLine('rail', { x: 48, y: jy + 1 }, { x: 48, y: jy + 1 })); [41, 52].forEach(x => note('semafor výhybna ' + x, commitLine('signal', { x, y: jy }, { x, y: jy })));
+  // ---- ukázka všech typů semaforů (x 3–39, y 46–54): okruh, po kterém vlaky jezdí jedním směrem (nahoře doprava, dole zpátky) ----
+  const sg = (type, x, y, dir) => { state.sigType = type; note('semafor ' + type + ' ' + x + ',' + y, commitLine('signal', { x, y }, { x, y })); state.signals.find(s => s.x === x && s.y === y).dir = dir; };
+  const rl = (ax, ay, bx, by) => note('okruh ' + ax + ',' + ay, commitLine('rail', { x: ax, y: ay }, { x: bx, y: by }));
+  note('okruh nádraží W', commitLine('railStation', { x: 4, y: 50 }, { x: 7, y: 52 })); note('okruh nádraží E', commitLine('railStation', { x: 33, y: 47 }, { x: 36, y: 49 }));
+  rl(9, 51, 10, 51); rl(10, 48, 10, 53); rl(10, 48, 31, 48); rl(19, 46, 19, 50); rl(29, 46, 29, 50); rl(19, 46, 29, 46); rl(19, 50, 29, 50); rl(38, 48, 39, 48); rl(39, 48, 39, 53); rl(10, 53, 39, 53);
+  note('okruh depo', put('railDepot', 30, 54));
+  sg('path1', 14, 48, 1); sg('entry', 17, 48, 1);                                              // jednosměrný cestový za nádražím, vjezdový před rozvětvením
+  sg('combo', 21, 46, 1); sg('exit', 24, 46, 1); sg('exit', 21, 48, 1); sg('exit', 21, 50, 1);   // na každé koleji výjezdový (na horní kombinovaný a za ním výjezdový)
+  [46, 48, 50].forEach(y => sg('path', 27, y, 1));                                               // cestové před spojením kolejí a nádražím se třemi kolejemi
+  sg('path1', 35, 53, -1); sg('block', 24, 53, -1); sg('path1', 14, 53, -1); state.sigType = 'block';
   // ---- přejezd: silnice ze dvou zastávek kolmo přes trať 2 (y 62), závory a auta v koloně ----
   note('silnice s přejezdem', commitLine('road', { x: 36, y: 54 }, { x: 36, y: 67 }));
   // ---- jih: tunely a svahy ----

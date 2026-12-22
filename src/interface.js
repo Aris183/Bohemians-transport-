@@ -2,7 +2,8 @@
 import { initDepotUI, buildDepot, closeNew, refreshNew, depotSigOf } from './depotui.js';
 import { WIRE_YEAR, TW, TH, DAY_TICKS, INTEREST, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_CAP, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode } from './config.js';
 import { state } from './state.js';
-import { stationIcon, toolIcon } from './icons.js';
+import { stationIcon, toolIcon, signalIcon } from './icons.js';
+import { SIGNAL_TYPES, signalType } from './signals.js';
 import { settings } from './settings.js';
 import { buyTruck, buyBus, buyPlankTruck, buyCoalTruck, buyStoneTruck, buyBrickTruck, buyMailTruck, isMail, buyTrain, addWagon, removeWagon, maxWagons, currentYear, locoOf, wagonOf, isTrain, isPax, wagCount, trainLoad, trainStatus, capOf, isBus, isPlanks, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, addOrder, removeOrder, cycleAct, moveOrder, ordersOf, curStop, nextStop, MAX_ORDERS, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
 import { rotateGhost, rotateDepot, moveGhost, confirmGhost, cancelGhost, upgradeIndustry, plantForest, digShaft, buildingInfo, buildBridge, fields, repairHole } from './buildings.js';
@@ -52,7 +53,7 @@ const modeHelp = () => ({
   wire: 'Táhni prstem <b>po trati od koleje ke koleji</b> (' + COST.wire + ' Kč za pole): natáhne se <b>trolej</b> i přes zatáčky, mosty, tunely a celá nádraží. <b>Elektrická lokomotiva</b> jezdí jen pod trolejí, která má <b>proud z elektrárny</b>: postav u trati měnírnu a dotáhni k ní vedení. ' + POWER_KEY + ' Tah po trati, která už trolej má, ji odstraní.',
   subst: SUB_HELP + ' (' + COST.subst + ' Kč) Klepni <b>ke koleji s trolejí</b>. ' + POWER_KEY,
   pline: 'Táhni prstem <b>od elektrárny k měnírně</b> (' + COST.pline + ' Kč za pole). Trasu a stožáry si hra najde sama: dráty vedou i přes silnice, koleje, vodu a les, jen ne nad budovami. ' + POWER_KEY + ' Tah po stojícím vedení ho odstraní.',
-  signal: 'Klepni na <b>rovnou kolej</b> (' + COST.signal + ' Kč): postaví se <b>semafor</b>, který dělí trať na úseky. Vlak nevjede za semafor, dokud je úsek za ním obsazený jiným vlakem (červené světlo). <b>Bez semaforů se vlaky srazí</b>, když rychlejší dojede pomalejší nebo když se potkají na jedné koleji: oba se zničí a platí se pokuta (' + COST.crash + ' Kč). Klepnutím na semafor ho odstraníš. Dva protijedoucí vlaky na jedné koleji se u semaforů zablokují (po chvíli jeden couvne do depa): pro protisměr postav dvě koleje nebo výhybnu.',
+  signal: 'Klepni na <b>rovnou kolej</b>: postaví se semafor (' + COST.signal + ' Kč). Klepnutím na hotový semafor ho změníš na vybraný typ, další klepnutí ho otočí a nakonec odstraní.',
   tower: 'Klepni (nebo táhni a pusť) na <b>rovnou trávu ve městě</b> (1×1, ' + COST.tower + ' Kč). Každé město má nejvýš jeden vodojem. Vodu mu pak vozí auta ze <b>studny</b> (nákladní zastávka u studny a u vodojemu). Činžáky potřebují vodu i cihly.',
   airport: 'Klepni na <b>rovnou volnou trávu</b> (4×4 polí). Letadla se prodávají od roku 1923. Letiště je zároveň osobní zastávka a hangár: letadla kupuješ klepnutím na něj. Lety potřebují dvě letiště v různých městech.',
   depot: 'Klepni na <b>trávu</b> (1×1) vedle silnice, kde má stát depo. Náhled pak šipkami doladíš.',
@@ -113,6 +114,7 @@ export function openPanel(kind, o) {
   state.truckSel = kind === 'truck' ? o : null;
   state.bridgePlan = kind === 'bridge' ? o : null;
   state.holeSel = kind === 'hole' ? { x: o.x, y: o.y } : null;
+  if (kind && sigOpen) { sigOpen = false; showStationPanel(); }   // výběr semaforu je na stejném místě
   if (kind !== 'loan') el('lp').style.display = 'none';
   if (kind !== 'fleet') el('fp').style.display = 'none';
   state.redraw = true; refreshPanels();
@@ -153,7 +155,7 @@ function showInfo() {
   bp.style.display = 'flex';
 }
 
-export function refreshButtons() { for (const k in btns) { btns[k].className = k === state.mode || k === stGroup ? 'on' : ''; btns[k].style.opacity = lockedTill(k) ? 0.4 : ''; } for (const k in catBtns) catBtns[k].className = k === menu ? 'on' : ''; }
+export function refreshButtons() { for (const k in btns) { btns[k].className = k === state.mode || k === stGroup || (k === 'signal' && sigOpen) ? 'on' : ''; btns[k].style.opacity = lockedTill(k) ? 0.4 : ''; } for (const k in catBtns) catBtns[k].className = k === menu ? 'on' : ''; }
 
 // Zapne nástroj key (null = vypne). Klepnutí na už zapnutý nástroj ho vypne (to řeší volající).
 const POWER_TOOL = { wire: 'Trolej', subst: 'Měnírnu', pline: 'Vedení' };
@@ -161,6 +163,7 @@ const lockedTill = key => POWER_TOOL[key] && currentYear() < WIRE_YEAR ? WIRE_YE
 function selectTool(key, keep) {
   if (lockedTill(key)) { say('⚡ ' + POWER_TOOL[key] + ' půjde stavět až <b>od roku ' + lockedTill(key) + '</b>.'); return; }
   cancelGhost();
+  if (key !== 'signal') sigOpen = false;
   stGroup = keep ? stGroup : groupOf(key); showStationPanel();   // zruší i náhled stavby a nastaví mode = null
   state.mode = key; state.sel = null; state.infoSel = null; state.bridgePlan = null; state.redraw = true;
   refreshButtons(); refreshPanels();
@@ -179,7 +182,8 @@ const ST_GROUPS = {
 let stGroup = null;
 const groupOf = mode => Object.keys(ST_GROUPS).find(k => ST_GROUPS[k].variants.some(v => v[0] === mode)) || null;
 function showStationPanel() {
-  const p = el('stp'); p.replaceChildren();
+  const p = el('stp'); p.replaceChildren(); p.classList.toggle('sig', sigOpen);
+  if (sigOpen) { showSignalPanel(p); return; }
   if (!stGroup) { p.style.display = 'none'; return; }
   const G = ST_GROUPS[stGroup];
   p.appendChild(h('div', '<b>' + TOOLS[stGroup][1] + '</b>', 'full'));
@@ -194,6 +198,29 @@ function showStationPanel() {
   p.appendChild(tg);
   p.appendChild(h('div', '<b>Přijímá:</b> ' + G.sum[0] + '<br><b>Poskytuje:</b> ' + G.sum[1] + '', 'full small'));
   p.style.display = 'flex';
+}
+// Semafory: výběr typu s popisem. Po klepnutí na typ se ukáže, co dělá a kam patří; „Stavět“ popis sbalí, aby nezakrýval mapu.
+let sigOpen = false, sigMore = true, sigMode = null;   // sigOpen = panel je vidět, sigMore = ukazuje se výběr a popis (jinak jen řádek s vybraným typem)
+function openSignals() { selectTool(null); sigOpen = true; sigMore = true; showStationPanel(); refreshButtons(); sayHint('Vyber typ semaforu. Začni <b>blokovým</b>, ten stačí na většinu tratí.'); }
+function pickSignal(id, more) { state.sigType = id; sigMore = more; if (state.mode !== 'signal') selectTool('signal'); else showStationPanel(); say(more ? '' : modeHelp().signal); }   // u otevřeného popisu nápověda dole nepřekáží
+function showSignalPanel(p) {
+  const on = state.mode === 'signal', T = signalType(state.sigType); p.style.display = 'flex'; sigMode = state.mode;
+  if (on && !sigMore) {   // sbalený: vybraný typ a tlačítko zpět k popisu
+    const row = h('div', '', 'sgmini'); row.appendChild(signalIcon(T.id));
+    row.appendChild(h('span', '<b>' + T.name + '</b><small>klepni na rovnou kolej</small>'));
+    row.appendChild(btn('ⓘ Typy a popis', () => { pickSignal(state.sigType, true); })); p.appendChild(row); return;
+  }
+  p.appendChild(h('div', '<b>Semafor</b> · ' + COST.signal + ' Kč', 'full'));
+  const row = h('div', '', 'sgrow');
+  SIGNAL_TYPES.forEach(t => {
+    const b = h('button', '', on && t.id === T.id ? 'on' : ''); b.appendChild(signalIcon(t.id)); b.appendChild(h('span', '<b>' + t.name + '</b><small>' + t.short + '</small>', 'splbl'));
+    b.addEventListener('click', () => { pickSignal(t.id, true); p.scrollTop = 0; }); row.appendChild(b);
+  });
+  p.appendChild(row);
+  if (!on) { p.appendChild(h('div', 'Klepni na typ a přečti si, co dělá. <b>Bez semaforů se vlaky srazí</b>, když se potkají na jedné koleji (pokuta ' + COST.crash + ' Kč).', 'full')); return; }
+  const info = h('div', '<b class="sgname">' + T.name + ' semafor</b><p>' + T.what + '</p><p>🔴 <b>Červená:</b> ' + T.red + '</p><p>📍 <b>Kam:</b> ' + T.where + '</p><p>💡 <b>Příklad:</b> ' + T.example + '</p>', 'full sginfo');
+  const go = btn('🔨 Stavět', () => { pickSignal(state.sigType, false); }, 'ok sggo');
+  p.insertBefore(go, p.lastChild); p.appendChild(info);
 }
 // Pravý sloupec má vždy hlavní nabídku; po klepnutí na Silnice / Železnice / Krajina vyjede vlevo od něj řada ikon nástrojů (bez popisků, název je v nápovědě dole).
 function buildBar() {
@@ -210,7 +237,7 @@ function buildBar() {
   if (menu !== 'main') MENUS[menu].forEach(item => {
     if (Array.isArray(item)) return;
     const [icon, name] = TOOLS[item], ti = TB_ICON[item] || [icon, ''];
-    const ic = toolIcon(item), b = btn(ic ? '' : '<span class="ti">' + ti[0] + '</span>', () => { if (ST_GROUPS[item]) { const open = stGroup === item; selectTool(null); if (!open) { stGroup = item; showStationPanel(); sayHint('Vyber variantu zastávky na panelu.'); } refreshButtons(); } else selectTool(state.mode === item ? null : item); });
+    const ic = toolIcon(item), b = btn(ic ? '' : '<span class="ti">' + ti[0] + '</span>', () => { if (item === 'signal') { if (sigOpen) selectTool(null); else openSignals(); } else if (ST_GROUPS[item]) { const open = stGroup === item; selectTool(null); if (!open) { stGroup = item; showStationPanel(); sayHint('Vyber variantu zastávky na panelu.'); } refreshButtons(); } else selectTool(state.mode === item ? null : item); });
     if (ic) b.appendChild(ic);
     b.title = name; b.setAttribute('aria-label', name); btns[item] = b; tb.appendChild(b);
   });
@@ -221,6 +248,7 @@ function buildBar() {
 // Přepíná, který panel je vidět: náhled stavby (místo spodních tlačítek) a panel vybraného auta.
 export function refreshPanels() {
   const g = state.ghost;
+  if (sigOpen && sigMode !== state.mode) showStationPanel();   // nástroj vypnulo něco jiného (menu)
   el('bar').style.display = g ? 'none' : 'flex';
   el('tb').style.display = g || menu === 'main' ? 'none' : 'flex';
   el('gp').style.display = g ? 'flex' : 'none';

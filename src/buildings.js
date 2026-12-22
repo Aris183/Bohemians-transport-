@@ -759,8 +759,8 @@ function commitDiag(tiles) {
 // Náhled: u každého pole, jestli ho lze postavit/zbourat (ok), celková cena a počet použitelných polí.
 export function planLine(mode, tiles) {
   if (mode === 'wire') return planWire(tiles.a, tiles.b);
+  if (mode === 'signal') { const t = tiles[tiles.length - 1], s = planSignal(t); return { mode, tiles: [{ x: t.x, y: t.y, ok: s.ok }], cost: s.cost || 0, ok: s.ok ? 1 : 0, msg: s.msg }; }
   if (mode === 'pline') return planPline(tiles.a, tiles.b);
-  if (mode === 'signal') { const t = tiles[tiles.length - 1], s = planSignal(t); return { mode, tiles: [{ x: t.x, y: t.y, ok: s.ok }], cost: s.cost || 0, ok: s.ok ? 1 : 0, msg: s.ok ? '' : s.msg, remove: !!s.remove, cycle: !!s.cycle }; }
   if (mode === 'tower') { const t = tiles[tiles.length - 1], s = towerSpot(t); return { mode, tiles: [{ x: t.x, y: t.y, ok: s.ok }], cost: s.ok ? COST.tower : 0, ok: s.ok ? 1 : 0, msg: s.ok ? '' : s.msg }; }
   if (mode === 'rail' && tiles.diag) return planDiag(tiles);
   if (mode === 'bridge' || mode === 'railBridge') {   // most: celá čára je buď v pořádku, nebo ne; cena se ukáže až ve výběru typu

@@ -13,7 +13,7 @@ import { book } from './finance.js';
 import { rectDist, groundAt, stW, stH, isWired } from './world.js';
 import { catchment, townById } from './passengers.js';
 import { noteTown } from './growth.js';
-import { signalHolds, depotBlocked, trainPoints } from './traffic.js';
+import { signalHolds, depotBlocked, trainPoints, holdText, oneWayGate, oneWayRoute } from './traffic.js';
 import { powerFactor, unpowered, powerNote, waitText } from './power.js';
 
 export const stationById = id => state.stations.find(s => s.id === id);
@@ -259,7 +259,7 @@ export function truckStatus(k) {
   if (isPlane(k)) { const st = curStop(k); return k.fp && k.fp.length ? '✈️ letí' + (k.returning ? ' zpět na letiště' : st ? ' na ' + st.name : '') + (k.load ? ' (' + k.load + ' ' + people(k.load) + ')' : '') : k.returning ? '🔴 vrací se do hangáru' : busStatus(k); }
   if (k.broken > 0) return '🔧 <b class="neg">porucha</b>, stojí ještě ' + Math.ceil(k.broken / (20 * DAY_TICKS)) + ' d.';
   if (isTrain(k) && k.noTrack && !k.v) return '🚉 čeká na volnou kolej nádraží';
-  if (isTrain(k) && (k.sigWait || 0) > 0 && !k.v) return '🚦 čeká před semaforem (úsek za ním je obsazený)';
+  if (isTrain(k) && (k.sigWait || 0) > 0 && !k.v) return holdText(k);
   if (((k.gate || 0) > 0 || k.gateQ) && !k.v && !isTrain(k)) return '🚧 čeká před závorami';
   if ((k.queue || 0) > 0 && !k.v) return '🚦 stojí v koloně za vozidlem';
   if (k.service) return k.noRoute ? '<b>nenašlo cestu do servisu</b> – napoj depo ' + (isTrain(k) ? 'kolejí' : 'silnicí') : '🔧 jede do servisu';
@@ -542,6 +542,36 @@ function stepPlane(k) {
   busAtStop(k, st, nextStop(k) || st);
   if (k.oi !== before && curStop(k) && curStop(k).id !== here.id) fly(curStop(k));   // naloženo: odlétá
 }
+// ---- trasa vozidla (pole od polohy k cíli) ----
+const inBld = o => (x, y) => { const q = state.org[y][x]; return q && q.x === o.x && q.y === o.y; };   // pole patří budově (depu, zastávce) o
+// Vlak se vyhýbá protisměru jednosměrných semaforů; když jinudy cesta nevede, vezme i takovou (a před semaforem zůstane stát). S avoid jen povolenou cestou.
+const ways = (k, avoid) => { const g = isTrain(k) ? oneWayGate() : null; return g && !avoid ? [g, null] : [g]; };
+function routeHome(k, rx, ry, avoid) {
+  for (const g of ways(k, avoid)) { const path = bfs(rx, ry, inBld(k.home), isTrain(k), avoid, isElectric(k) && isWired(rx, ry), g); if (path) return { path }; }   // elektrická bez troleje pod sebou dojede do depa na setrvačnost (pomalu)
+  return { path: null };
+}
+// Trasa do zastávky st: { path, resv: zamluvená kolej širokého nádraží, full: všechny koleje jsou obsazené }.
+function routeToStation(k, st, rx, ry, avoid) {
+  const inSt = inBld(st), rail = isTrain(k), elec = isElectric(k), wide = rail && (st.tracks || 1) > 1;   // wide: nádraží s víc kolejemi, vlak jede na volnou kolej
+  for (const g of ways(k, avoid)) {
+    let p = bfs(rx, ry, wide ? (x, y) => inSt(x, y) && !trackBusy(st, trackOf(st, x, y), k) : inSt, rail, avoid, elec, g), wait = false;
+    if (!p && wide && (p = bfs(rx, ry, inSt, true, avoid, elec, g))) { if (!avoid && !oneWayRoute(p)) return { path: null, full: true }; wait = true; }   // po jednosměrné trati vlak vyjede a na volnou kolej počká až před semaforem u nádraží (nikomu nestojí v protisměru)
+    if (!p) continue;
+    const e = p.length ? p[p.length - 1] : { x: rx, y: ry }, row = rail ? trackOf(st, e.x, e.y) : 0;
+    if (rail && st.len > 1) {   // vlak dojede až na opačný konec nástupiště, aby se celý vešel
+      const ay = st.axis === 'y', first = (ay ? e.y - st.y : e.x - st.x) === 0;
+      for (let i = 1; i < st.len; i++) { const j = first ? i : st.len - 1 - i; p.push(ay ? { x: st.x + row, y: st.y + j } : { x: st.x + j, y: st.y + row }); }
+    }
+    return { path: p, resv: wide && !wait ? { id: st.id, row } : null };   // kolej je pro tento vlak zamluvená
+  }
+  return { path: null };
+}
+// Jiná trasa vlaku k tam, kam právě jede (volá traffic.js, když je původní cesta obsazená).
+export function trainRoute(k, avoid) {
+  const rx = Math.round(k.x), ry = Math.round(k.y);
+  if (k.returning || k.service) return routeHome(k, rx, ry, avoid);
+  const st = curStop(k); return st ? routeToStation(k, st, rx, ry, avoid) : null;
+}
 export function stepTruck(k) {
   if (!k.out) return;   // auto stojí v depu
   if (k.load > 0 && isPax(k)) k.trip = (k.trip || 0) + 1;
@@ -587,8 +617,8 @@ export function stepTruck(k) {
       if (isTrain(k)) { wagList(k).forEach(w => { if (w.cargo === 'pax' || w.cargo === 'mail') w.load = 0; }); k.at = null; trainSync(k); }
       k.out = false; k.returning = false; k.path = []; k.x = h.x; k.y = h.y; state.hudDirty = true; state.redraw = true; return;
     }
-    const p = bfs(rx, ry, (x, y) => { const q = state.org[y][x]; return q && q.x === h.x && q.y === h.y; }, isTrain(k), null, isElectric(k) && isWired(rx, ry));   // elektrická bez troleje pod sebou dojede do depa na setrvačnost (pomalu)
-    if (p) { k.path = p; k.noRoute = false; k.noWire = false; }
+    const { path: p } = routeHome(k, rx, ry);
+    if (p) { k.path = p; k.rsv = null; k.noRoute = false; k.noWire = false; }
     else if (k.service && !k.returning) { k.service = false; k.skipService = state.day + 30; }   // do servisu nevede cesta: zkusí to za měsíc, zatím jezdí dál
     else { k.wait = 20; k.noRoute = true; }
     return;
@@ -613,16 +643,9 @@ export function stepTruck(k) {
   const elec = isElectric(k);
   if (elec && !isWired(rx, ry)) { k.returning = true; k.noWire = true; state.notice = '⚡ <b>' + vehName(k) + '</b> zůstal bez troleje a pomalu dojíždí do depa. Doplň trolej (Železnice → ⚡).'; return; }
   k.noPower = elec && !!state.bld[ry][rx] && unpowered(rx, ry); if (k.noPower) { k.wait = 20; return; }   // trolej nemá elektrárnu: z nádraží ani z depa se vlak nepustí (na trati pomalu dojede do nádraží, viz powerFactor, aby neblokoval ostatní)
-  const inSt = (x, y) => { const q = state.org[y][x]; return q && q.x === st.x && q.y === st.y; };
-  const wide = isTrain(k) && (st.tracks || 1) > 1;   // nádraží s víc kolejemi: vlak jede na volnou kolej
-  let p = bfs(rx, ry, wide ? (x, y) => inSt(x, y) && !trackBusy(st, trackOf(st, x, y), k) : inSt, isTrain(k), null, elec);
-  if (!p && wide && bfs(rx, ry, inSt, true, null, elec)) { k.wait = 20; k.noTrack = true; k.resv = null; return; }   // všechny koleje jsou obsazené: čeká na volnou
-  k.noTrack = false;
-  if (p && wide) k.resv = { id: st.id, row: trackOf(st, (p.length ? p[p.length - 1] : { x: rx, y: ry }).x, (p.length ? p[p.length - 1] : { x: rx, y: ry }).y) };   // kolej je pro tento vlak zamluvená
-  if (p && isTrain(k) && st.len > 1) {   // vlak dojede až na opačný konec nástupiště, aby se celý vešel
-    const e = p.length ? p[p.length - 1] : { x: rx, y: ry }, ay = st.axis === 'y', idx = ay ? e.y - st.y : e.x - st.x, row = trackOf(st, e.x, e.y), first = idx === 0;
-    for (let i = 1; i < st.len; i++) { const j = first ? i : st.len - 1 - i; p.push(ay ? { x: st.x + row, y: st.y + j } : { x: st.x + j, y: st.y + row }); }
-  }
-  k.noWire = !p && elec && !!bfs(rx, ry, inSt, true);   // koleje tam vedou, ale někde chybí trolej
-  if (p) { k.path = p; k.noRoute = false; } else { k.wait = 20; k.noRoute = true; }   // noRoute: do zastávky nevede souvislá cesta
+  const r = routeToStation(k, st, rx, ry), p = r.path;
+  k.noTrack = !!r.full; if (r.full) { k.wait = 20; k.resv = null; return; }   // všechny koleje jsou obsazené: čeká na volnou
+  k.resv = r.resv || null;
+  k.noWire = !p && elec && !!bfs(rx, ry, inBld(st), true);   // koleje tam vedou, ale někde chybí trolej
+  if (p) { k.path = p; k.rsv = null; k.noRoute = false; } else { k.wait = 20; k.noRoute = true; }   // noRoute: do zastávky nevede souvislá cesta
 }
