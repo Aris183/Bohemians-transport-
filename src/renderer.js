@@ -8,6 +8,7 @@ import { drawHouseArt, styleAt, houseShadow, houseBushes, houseScale, houseFrame
 import { houseYear } from './towns.js';
 import { paintGround, paintWater, texture } from './groundart.js';
 import { drawTracks, drawStrip } from './railart.js';
+import { syncFields, fieldAt, cropStage, herd } from './fields.js';
 import { waitingTotal } from './passengers.js';
 import { state } from './state.js';
 import { cam } from './camera.js';
@@ -766,13 +767,15 @@ function doorSig(x, y) {
   for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const d = inM(x + dx, y + dy) && depotDoor(x + dx, y + dy); if (d) s = s * 5 + 1 + DOORS.indexOf(d); }
   return s;
 }
+let crops = 0;   // otisk plodin v posledním obdélníku (podle měsíce); drží se zvlášť, aby se o změně měsíce obdélníky překreslily postupně, ne všechny naráz
 function chunkSig(ix, iy) {
-  let h = 0;
+  let h = 0; crops = 0;
   rectTiles(ix, iy, 2, (x, y) => {
     const c = tileCorners(x, y);
     const v = state.map[y][x] + 1299709 * state.rail[y][x] + 15485863 * state.dg[y][x] + 3 * (state.road[y][x] + 2 * (state.bridge[y][x] + 4 * (state.bld[y][x] + 8 * Math.min(4, Math.ceil(state.stock[y][x] / 5))))) + 997 * state.hole[y][x] + 104729 * (state.house[y][x] % 8 + 8 * state.hyr[y][x])
       + 7919 * (c[0] + 9 * c[1] + 81 * c[2] + 729 * c[3]) + 15731 * doorSig(x, y) + 611953 * (plantedStage(x, y) + 1) + 52711 * state.tunnel[y][x];   // výšky rohů, vrata depa v okolí, vysázené stromky
-    h = (Math.imul(h, 31) + v) | 0;
+    const f = fieldAt(x, y); if (f) crops = (Math.imul(crops, 31) + cropStage(f)) | 0;   // políčka kolem farem
+    h = (Math.imul(h, 31) + v + 86028121 * f) | 0;
   });
   return h;
 }
@@ -797,6 +800,7 @@ function renderChunk(c, S, lod, q, only) {
   houseS = S; houseCut = false; rectTiles(c.ix, c.iy, 0, (x, y) => {   // stromy a domy měst až nad celým podkladem (domy se nehýbou, proto jsou v mezipaměti)
     const k = y * N + x; if (trees.has(k)) forestTile(x, y, lod, trees.get(k), null, tr);
     else if (state.bld[y][x] === B.HOUSE) houseOnGround(x, y, lod, null, tr);
+    else herd(g, x, y, S, lod);   // dobytek na pastvinách
   });
   ctx = main; dotK = k0; c.S = S; c.lod = lod;
 }
@@ -811,8 +815,8 @@ function drawGround(S, lod, q, only) {
     let c = chunks.get(k);
     if (!c) { c = { ix, iy }; chunks.set(k, c); }
     const sig = chunkSig(ix, iy) + (only ? 0.5 : 0);
-    if (!c.cv || !c.cv.width || c.sig !== sig || ((c.S !== S || c.lod !== lod) && performance.now() - t0 < REBUILD_MS)) { renderChunk(c, S, lod, q, only); c.sig = sig; }
-    else if (c.S !== S || c.lod !== lod) pending = true;
+    if (!c.cv || !c.cv.width || c.sig !== sig || ((c.S !== S || c.lod !== lod || c.crops !== crops) && performance.now() - t0 < REBUILD_MS)) { renderChunk(c, S, lod, q, only); c.sig = sig; c.crops = crops; }
+    else if (c.S !== S || c.lod !== lod || c.crops !== crops) pending = true;
     c.used = frameNo; seen.push(c);
     ctx.drawImage(c.cv, ix * RW - M, iy * RH - M, c.cv.width / c.S, c.cv.height / c.S);
   }
@@ -920,7 +924,7 @@ export function draw() {
   const S = cacheScale(s);  // měřítko mezipaměti (0 = velké přiblížení, kreslí se přímo)
   houseFrame(!S);
   if (setTreeScale(S || Math.min(s, 12), !S)) pending = true;
-  syncPlanted();
+  syncPlanted(); syncFields();
   const tr = { a: s, e: cam.x * dpr, f: cam.y * dpr };
   const byTile = {};     // auta podle pole, aby se kreslila ve správném pořadí s budovami
   const put = v => { if (inTunnel(Math.round(v.x), Math.round(v.y))) return; const key = Math.round(v.y) * N + Math.round(v.x); (byTile[key] = byTile[key] || []).push(v); };
@@ -986,6 +990,7 @@ export function draw() {
     const x = vis[i], y = vis[i + 1], b = state.bld[y][x];
     if (state.pline[y][x]) { const g = gantryAt(x, y), q = poles.get(y * N + x); if (g) g.forEach(a => drawGantry(PW, a)); if (q && !q.term) drawPole(PW, q, lod); }   // stožár vedení stojí za vším ostatním na poli
     const fk = y * N + x; if (S ? front.has(fk) && hasTrees(x, y) : near.has(fk)) forestTile(x, y, lod, S ? (lod ? null : treesOf(x, y, q)) : near.get(fk), S ? front.get(fk) : null, tr);
+    if (!S) herd(ctx, x, y, Math.min(s, 12), lod);
     if (state.tunnel[y][x]) drawPortal(x, y);
     if (b === B.RSTOP) stationBack(x, y);
     if (sigSet.has(y * N + x)) drawSignal(sigSet.get(y * N + x));
