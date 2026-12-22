@@ -170,10 +170,16 @@ export function drawTree(ctx, t, x, y, clip, tr) {
 }
 // Přidá do cesty p vržený stín stromu (doprava dolů, od světla). Všechny stíny se pak vyplní najednou, aby se překryté neztmavovaly.
 const SHADOW = { spruce: [4.6, 6.4, 2.3], pine: [6.4, 4.4, 2], oak: [4.2, 7, 3], birch: [4.6, 5.2, 1.9], bush: [1, 3.4, 1.4], sapling: [1.8, 2.7, 1.1], stump: [0.7, 2, 0.9] };   // vzdálenost, délka a šířka
+const RING = Array.from({ length: 14 }, (_, i) => [Math.cos(i / 14 * 6.2832), Math.sin(i / 14 * 6.2832), i % 2 ? 1 : -1]);
+function ring(p, x, y, a, b, r, rough) {   // ovál z úseček (vyplní se rychleji než elipsa), rough = nerovný okraj jako od listí
+  const c = Math.cos(r), s = Math.sin(r);
+  for (let i = 0; i < 14; i++) { const [u, v, w] = RING[i], q = 1 + w * rough * 0.5, X = u * a * q, Y = v * b * q; if (i) p.lineTo(x + X * c - Y * s, y + X * s + Y * c); else p.moveTo(x + X * c - Y * s, y + X * s + Y * c); }
+  p.closePath();
+}
 export function treeShadow(p, t, x, y) {
   const [d, a, b] = SHADOW[t.kind], k = t.s * sizeOf(t), cx = x + d * 0.9 * k, cy = y + d * 0.42 * k, r = 0.4;
-  p.moveTo(cx + Math.cos(r) * a * k, cy + Math.sin(r) * a * k); p.ellipse(cx, cy, a * k, b * k, r, 0, 6.2832);
-  if (t.kind !== 'bush' && t.kind !== 'stump') { p.moveTo(x + 2.4 * k, y + 0.2); p.ellipse(x, y + 0.2, 2.4 * k, 1.1 * k, 0, 0, 6.2832); }   // tma u paty kmene
+  ring(p, cx, cy, a * k, b * k, r, 0.08);
+  if (t.kind !== 'bush' && t.kind !== 'stump') ring(p, x, y + 0.2, 2.4 * k, 1.1 * k, 0, 0);   // tma u paty kmene
 }
 
 // ---------- jaké stromy na poli rostou ----------

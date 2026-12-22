@@ -169,7 +169,7 @@ export const TRAIN_UPHILL_FULL = 0.36, WAGON_CAP = { freight: 20, pax: 30 };
 // Skutečné rozměry vozidel: 1 pole = TILE_M metrů. Parní lokomotiva s tendrem má 21 m, motorová 16,5 m, elektrická 17 m, vagón 19 m, mezera 1 m.
 export const TILE_M = 12, WAGON_M = 14, COUPLE_M = 1, LOCO_M = { steam: 21.2, diesel: 16.5, electric: 17 };
 export const wagonLen = WAGON_M / TILE_M, vehGap = COUPLE_M / TILE_M;   // v polích
-export const locoLen = loco => (LOCO_M[loco && loco.kind] || LOCO_M.steam) / TILE_M;
+export const locoLen = loco => ((loco && loco.lenM) || LOCO_M[loco && loco.kind] || LOCO_M.steam) / TILE_M;   // lenM = skutečná délka modelu (zatím jen v grafické laboratoři)
 // Kolik vagónů se vejde za lokomotivu délky locoLen na nástupiště o n polích (lokomotiva stojí středem na posledním poli, vagóny za ní).
 export const wagonsFit = (n, loco) => Math.max(0, Math.floor((n - 0.5 - locoLen(loco) / 2) / (wagonLen + vehGap)));
 // Lokomotivy (year = od kdy se dají koupit, speed = pole za krok, power = kolik vagónů utáhne, run = násobek provozních nákladů). Další přibývají s dobou.

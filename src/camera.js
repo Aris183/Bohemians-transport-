@@ -3,10 +3,10 @@ import { N, TW, TH, HSTEP } from './config.js';
 import { state } from './state.js';
 import { tileCorners, maxHeight } from './world.js';
 
-export const cam = { x: 0, y: 0, z: 1.5 };
+export const cam = { x: 0, y: 0, z: 1.5, max: 5 };   // max = největší přiblížení
 
 export function zoomAt(px, py, nz) {
-  nz = Math.max(0.6, Math.min(5, nz));
+  nz = Math.max(0.6, Math.min(cam.max, nz));
   cam.x = px - (px - cam.x) * nz / cam.z;
   cam.y = py - (py - cam.y) * nz / cam.z;
   cam.z = nz;
