@@ -605,12 +605,12 @@ const PLANTS = {
       block(30.6, 16.9, 1.6, 1.4, 11, 2.2, 'planksV', null); gable(30.6, 16.9, 1.6, 1.4, 13.2, 0.9, 'y', 'tilesD', 'planksV', { ov: 0.3, e: 0.5 }); beam([31.4, 18.8, 12.4], [31.4, 18.8, 3.4], '#6b5a44', 0.09);   // výtah na pytle
       block(24.6, 17, 15.4, 3.4, 0, 1.1, 'stone', 'concrete'); if (mode === 'draw') [[26, 20.4], [32, 20.4], [38.6, 20.4]].forEach(([x, y]) => beam([x, y, 1.1], [x, y, 4.3], '#6b4e34', 0.25)); lean(24.6, 17, 15.4, 3.4, 4.2, 0.9, 'y', 'sheetR', null, 0.4);   // rampa se stříškou
       if (lv >= 2) { block(37.4, 21.6, 7.6, 7, 0, 4.6, 'brick', null, { l: L => { plinth(L); gate(2.4, 0, 2.6, 3.2, '#5b4630', { arch: 0.5 }); }, r: L => { plinth(L); wins(3, L, 1.6, 1.2, 1.8, { arch: 0.4 }); } }); gable(37.4, 21.6, 7.6, 7, 4.6, 2.8, 'x', 'tilesD', 'brick', { gable: D => win(D / 2 - 0.5, 0.6, 1, 1.1, { arch: 0.4 }) }); }   // sklad mouky
-      // větrný mlýn: kuželovitá věž z omítnutého kamene
-      cyl(12, 12.4, 0, 1, 4.9, 4.8, '#9a9284', { rows: 0.5, top: null }); cyl(12, 12.4, 1, 10.6, 4.7, 3.7, '#ddd6c4', { rows: 1.5, top: '#6b543c', after: (cx, by, p) => {
-        const op = (a, b, w, h, c) => { const q = (b + 1) / 10.6, X = cx + Math.cos(a) * p(q), Y = by - b * KZ + Math.sin(a) * p(q) / 2, s = Math.abs(Math.sin(a)); g.fillStyle = '#b7a888'; g.fillRect(X - w * 0.75 * s - 0.35, Y - h * KZ - 0.35, w * 1.5 * s + 0.7, h * KZ + 0.7); g.fillStyle = c; g.fillRect(X - w * 0.75 * s, Y - h * KZ, w * 1.5 * s, h * KZ); g.fillStyle = '#e4dcc8'; if (c !== '#5b4630') { g.fillRect(X - 0.12, Y - h * KZ, 0.24, h * KZ); g.fillRect(X - w * 0.75 * s, Y - h * KZ * 0.55, w * 1.5 * s, 0.22); } };
-        op(2.0, 3.8, 0.9, 1.2, '#3f4d57'); op(1.15, 3.8, 0.9, 1.2, '#3f4d57'); op(0.55, 7.2, 0.9, 1.1, '#3f4d57'); op(2.5, 7.2, 0.9, 1.1, '#3f4d57'); op(1.55, 0, 1.6, 2.5, '#5b4630'); } });
-      cone(12, 12.4, 11.6, 4.4, 4.15, '#6f5c49', { ribs: 14 });
-      if (mode === 'draw') { const [cx, cy] = proj(12, 12.4, 11.6); for (let i = 1; i < 6; i++) { const q = 1 - i / 6.5, p = 4.15 * EL * q; g.beginPath(); g.ellipse(cx, cy - 4.4 * KZ * (1 - q), p, p / 2, 0, 0.1, Math.PI - 0.1); g.strokeStyle = 'rgba(30,20,12,.3)'; g.lineWidth = 0.25; g.stroke(); } }
+      // větrný mlýn podle Kuželova: hodně kuželovitá věž z hrubě omítnutého kamene, málo malých oken
+      cyl(12, 12.4, 0, 0.6, 5.7, 5.6, '#8f887a', { rows: 0.5, top: null }); cyl(12, 12.4, 0.6, 10.4, 5.5, 3.65, '#cbc5b4', { rows: 1.1, top: '#6b543c', after: (cx, by, p) => {
+        const op = (a, b, w, h, c) => { const q = (b + 0.6) / 10.4, X = cx + Math.cos(a) * p(q), Y = by - b * KZ + Math.sin(a) * p(q) / 2, s = Math.abs(Math.sin(a)); g.fillStyle = '#b7a888'; g.fillRect(X - w * 0.75 * s - 0.35, Y - h * KZ - 0.35, w * 1.5 * s + 0.7, h * KZ + 0.7); g.fillStyle = c; g.fillRect(X - w * 0.75 * s, Y - h * KZ, w * 1.5 * s, h * KZ); g.fillStyle = '#e4dcc8'; if (c !== '#5b4630') { g.fillRect(X - 0.12, Y - h * KZ, 0.24, h * KZ); g.fillRect(X - w * 0.75 * s, Y - h * KZ * 0.55, w * 1.5 * s, 0.22); } };
+        op(1.95, 5, 0.9, 1.1, '#2f3a41'); op(0.6, 4.2, 0.8, 1, '#2f3a41'); op(1.3, 8, 0.7, 0.9, '#2f3a41'); op(1.55, 0, 1.6, 2.5, '#5b4630'); } });
+      cone(12, 12.4, 11, 5, 4.05, '#6a5846', { ribs: 16 });
+      if (mode === 'draw') { const [cx, cy] = proj(12, 12.4, 11); for (let i = 1; i < 7; i++) { const q = 1 - i / 7.5, p = 4.05 * EL * q; g.beginPath(); g.ellipse(cx, cy - 5 * KZ * (1 - q), p, p / 2, 0, 0.1, Math.PI - 0.1); g.strokeStyle = 'rgba(30,20,12,.3)'; g.lineWidth = 0.25; g.stroke(); } }
       fence(1.8, 22.6, 12, 'x', { h: 1.1, c: '#a5937a' }); bush(3, 21.4, 1); cart(6, 27.4); lamp(23, 22);
     },
     stock: m => {
@@ -621,7 +621,7 @@ const PLANTS = {
     },
     anim(ctx, m, now) {   // lopatky v rovině věže obrácené k levému dolnímu rohu
       const a0 = now * (m.grain > 0 ? 0.75 : 0.1) % 6.2832, X = 12, Y = 17.2, Z = 13.2; beam([X, 14, 13.4], [X, Y, Z], '#4a3424', 0.6);
-      plane([X, Y, Z], [1, 0, 0], [0, 0, 1], () => { for (let k = 0; k < 4; k++) { g.save(); g.rotate(a0 + k * 1.5708); rect(-0.16, 0, 0.32, 10.2, '#5d4630'); g.fillStyle = 'rgba(232,222,196,.92)'; g.fillRect(0.16, 2, 1.7, 8); g.strokeStyle = '#6b5138'; g.lineWidth = 0.13; g.beginPath(); for (let b = 2; b < 10.2; b += 0.8) { g.moveTo(-0.55, b); g.lineTo(1.9, b); } [0.75, 1.32, 1.88, -0.5].forEach(x => { g.moveTo(x, 2); g.lineTo(x, 10); }); g.stroke(); g.restore(); } g.beginPath(); g.arc(0, 0, 0.55, 0, 6.3); g.fillStyle = '#33271c'; g.fill(); });
+      plane([X, Y, Z], [1, 0, 0], [0, 0, 1], () => { for (let k = 0; k < 4; k++) { g.save(); g.rotate(a0 + k * 1.5708); rect(-0.16, 0, 0.32, 10.2, '#5d4630'); g.fillStyle = 'rgba(232,222,196,.5)'; g.fillRect(-1, 3, 2, 7); g.strokeStyle = '#7a624a'; g.lineWidth = 0.16; g.beginPath(); for (let b = 3; b < 10.1; b += 0.7) { g.moveTo(-1.05, b); g.lineTo(1.05, b); } [-1, 1].forEach(x => { g.moveTo(x, 3); g.lineTo(x, 10); }); g.stroke(); g.restore(); } g.beginPath(); g.arc(0, 0, 0.55, 0, 6.3); g.fillStyle = '#33271c'; g.fill(); });
     },
   },
   // Studna: roubená stříška nad kamennou obrubou s rumpálem, čerpací stanice s valbovou střechou, zděná nádrž s vodou.
