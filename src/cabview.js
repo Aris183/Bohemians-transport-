@@ -8,7 +8,8 @@ import { LAYOUT, surfaceAt } from './air.js';
 import { T, B, SIZE, RENEW, isAirport, HSTEP, TRUCK_SPEED } from './config.js';
 import { tileCorners, isRailPassable, isPassable, railLaneAxis, laneAxis, inTunnel, bridgeAxis, bridgeRun, bridgeBase, deckHeight, btype, DOORS } from './world.js';
 import { bridgeParts, DECK } from './bridgeart.js';
-import { isCrossing, crossingRailAxis, gateDown } from './crossing.js';
+import { offRoad, headingOf, SINK_STEPS } from './drive.js';
+import { isCrossing, crossingRailAxis, gateDown, gateBroken } from './crossing.js';
 import { tunnelAhead, castTunnel } from './cabtunnel.js';
 import { drawModel, drawDisc, pointOf, puffs } from './cab3d.js';
 import { modelOfCar, posesOf, resetPoses, forgetGone } from './cabcars.js';
@@ -18,6 +19,7 @@ import { houseModel, plinth, industryModel, renewModel, platformModel, stopModel
 import { VIEW, startFlight, stepFlight, drawCockpit, planeLabel } from './cabplane.js';
 import { drawTree, drawShade, speciesOf, litSide, warmTrees } from './cabtrees.js';
 import { settings } from './settings.js';
+import { mountDrive, openDrive, closeDrive, driveFrame } from './driveui.js';
 import { vehName, stationById, locoOf, isTrain, isBus, isMail, isPlane, curStop } from './trucks.js';
 
 const LEV = 0.22;            // výška jedné hladiny terénu v polích
@@ -36,7 +38,7 @@ let br = [], tun = null, tImg = null, tBuf = null, tCv = null;   // br = mosty p
 let img, buf32, ytop, occ, corners, arms, curve, tint, sort, hasBr, n = 0;   // tint = základní barva pole (3 čísla), sort = druh pole pro rychlé kreslení: 0 voda a les, 1 tráva, 2 tráva s kresbou navíc (cesta, kolej, stavba, most)
 let fly = null, vw = 0, vh = 0, vhz = 0, hz0 = 0, hTop = 0, lookV = 0, dragY = 0;   // fly = let (jen kabina letadla), vw × vh = velikost plátna krajiny v bodech stránky, vhz = obzor, hz0 = obzor bez stoupání, hTop = nejvyšší terén, lookV = pohled dolů
 let cam = null;              // kamera snímku: poloha, směr dopředu (fx, fy) a doprava (rx, ry); používají ji i 3D modely
-let look = 0, lookHold = 0, dragging = false, dragX = 0, steer = 0, yaw = 0, bob = 0, px0 = 0, py0 = 0, pInit = false;
+let look = 0, lookHold = 0, dragging = false, dragX = 0, steer = 0, wasOff = false, yaw = 0, bob = 0, px0 = 0, py0 = 0, pInit = false;
 
 export const cabOpen = () => open;
 export let cabCost = 0;   // kolik ms trvalo poslední vykreslení (ladění výkonu)
@@ -158,6 +160,7 @@ function colorAt(ix, iy, u, v, d, fog) {
 
 // Směr jízdy: k dalšímu bodu cesty, jinak podle natočení vozidla.
 function targetYaw() {
+  if (offRoad(k)) return headingOf(k);   // hráč zatáčí sám (drive.js)
   const p = k.path && k.path.length ? (k.path.length > 1 ? k.path[1] : k.path[0]) : null;
   if (p) { const dx = p.x - k.x, dy = p.y - k.y; if (Math.hypot(dx, dy) > 0.01) return Math.atan2(dy, dx); }
   return [0, Math.PI / 2, Math.PI, -Math.PI / 2][k.face || 0];
@@ -186,7 +189,7 @@ export function openCab(train) {
     cvSky = mk(); cvWorld = mk(); cvFrame = mk();
     const x = document.createElement('button'); x.textContent = '✕ Zavřít'; x.id = 'cabx';
     x.style.cssText = 'position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));padding:10px 14px;font-size:16px;border-radius:8px;border:0;background:rgba(0,0,0,.55);color:#fff;z-index:2';
-    x.addEventListener('click', closeCab); root.appendChild(x); document.body.appendChild(root);
+    x.addEventListener('click', closeCab); root.appendChild(x); document.body.appendChild(root); mountDrive(root);
     // rozhlížení na obě strany: tažení prstem / myší, šipky na klávesnici nebo tlačítka ◀ ▶ (po puštění se pohled vrátí dopředu)
     root.style.touchAction = 'none';
     root.addEventListener('pointerdown', e => { if (e.target.tagName === 'BUTTON') return; dragging = true; dragX = e.clientX; dragY = e.clientY; try { root.setPointerCapture(e.pointerId); } catch (_) {} });
@@ -202,10 +205,10 @@ export function openCab(train) {
     window.addEventListener('keydown', e => { if (!open) return; if (e.key === 'Escape') closeCab(); if (e.key === 'ArrowLeft') lookHold = -1; if (e.key === 'ArrowRight') lookHold = 1; });
     window.addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') lookHold = 0; });
   }
-  [cvSky, cvWorld].forEach(c => { c.style.transform = ''; }); k = train; pInit = false; look = 0; lookHold = 0; dragging = false; open = true; root.style.display = 'block'; fly = isPlane(k) ? startFlight(k) : null; lookV = 0; LOOK_MAX = fly ? 2.3 : 1.7; if (fly) setRange(settings.quality === 'low' ? 44 : 64, 0.05, 0.0095); else setRange(34); resetPoses(); prepare(); resize(); yaw = fly ? fly.yaw : targetYaw(); warmTrees({ rx: -Math.sin(yaw), ry: Math.cos(yaw) }); t0 = performance.now(); last = 0;
-  cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+  [cvSky, cvWorld].forEach(c => { c.style.transform = ''; }); k = train; pInit = false; look = 0; lookHold = 0; dragging = false; open = true; root.style.display = 'block'; fly = isPlane(k) ? startFlight(k) : null; lookV = 0; LOOK_MAX = fly ? 2.3 : 1.7; if (fly) setRange(settings.quality === 'low' ? 44 : 64, 0.05, 0.0095); else setRange(34); resetPoses(); wasOff = offRoad(k); prepare(); resize(); yaw = fly ? fly.yaw : targetYaw(); warmTrees({ rx: -Math.sin(yaw), ry: Math.cos(yaw) }); t0 = performance.now(); last = 0;
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); openDrive(k);
 }
-export function closeCab() { open = false; if (root) root.style.display = 'none'; cancelAnimationFrame(raf); state.redraw = true; }
+export function closeCab() { open = false; closeDrive(); if (root) root.style.display = 'none'; cancelAnimationFrame(raf); state.redraw = true; }
 
 const fogOf = d => { const t = Math.min(1, d / maxD); return t * t * (fly ? 0.97 : 0.7); };
 const mix = (c, d) => { const f = fogOf(d); return 'rgb(' + clamp8(c[0] + (FOG[0] - c[0]) * f) + ',' + clamp8(c[1] + (FOG[1] - c[1]) * f) + ',' + clamp8(c[2] + (FOG[2] - c[2]) * f) + ')'; };
@@ -214,24 +217,26 @@ function frame(ts) {
   if (!open) return;
   raf = requestAnimationFrame(frame);
   if (!state.trucks.includes(k)) { closeCab(); return; }
-  if (ts - last < 33) return;
+  if (ts - last < 33) return; driveFrame(ox, oy, scale);
   const dt = Math.min(0.1, (ts - (last || ts - 33)) / 1000); last = ts; const t1 = performance.now();
   if (fly) { flightFrame(ts, dt, t1); return; }
-  let da = targetYaw() - yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); yaw += da * (1 - Math.exp(-dt * 2.5)); steer += (Math.max(-1, Math.min(1, da * 3)) - steer) * (1 - Math.exp(-dt * 6));
+  let da = targetYaw() - yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); yaw += da * (1 - Math.exp(-dt * (offRoad(k) ? 9 : 2.5))); steer += ((k.drive && k.drive.free ? k.drive.wh * 2.2 : Math.max(-1, Math.min(1, da * 3))) - steer) * (1 - Math.exp(-dt * 6));
   if (lookHold) look = Math.max(-LOOK_MAX, Math.min(LOOK_MAX, look + lookHold * 1.9 * dt)); else if (!dragging) look *= Math.exp(-dt * 3.2);   // po puštění se pohled vrátí dopředu
   const vyaw = yaw + look, fx = Math.cos(vyaw), fy = Math.sin(vyaw), rx = -fy, ry = fx;
   if (!pInit || Math.hypot(k.x - px0, k.y - py0) > 3) { px0 = k.x; py0 = k.y; pInit = true; }
   else { const a = 1 - Math.exp(-dt * 9), w = isTrain(k) ? warpCurve(k.x, k.y) : k; px0 += (w.x - px0) * a; py0 += (w.y - py0) * a; }   // simulace posouvá vlak po krocích; kamera jede plynule
-  const gx = Math.cos(yaw), gy = Math.sin(yaw), road = !isTrain(k), cx = px0 + 0.5 + gx * (road ? 0.1 : 0.2) - (road ? gy * 0.15 : 0), cy = py0 + 0.5 + gy * (road ? 0.1 : 0.2) + (road ? gx * 0.15 : 0), spd = k.out ? (k.v || 0) : 0;
+  const gx = Math.cos(yaw), gy = Math.sin(yaw), road = !isTrain(k), off = offRoad(k), lane = road && !off ? 0.15 : 0;
+  if (off !== wasOff) { const s = off ? 0.15 : -0.15; px0 -= gy * s; py0 += gx * s; wasOff = off; }   // mimo trasu je poloha auta přesná, na trase je to střed silnice: obraz při přepnutí neposkočí
+  const cx = px0 + 0.5 + gx * (road ? 0.1 : 0.2) - gy * lane, cy = py0 + 0.5 + gy * (road ? 0.1 : 0.2) + gx * lane, spd = k.out ? (k.v || 0) : 0;
   tun = tunnelAhead(cx, cy, gx, gy, LEV);
-  bob += spd * 420 * dt; const eye = (tun && tun.inside ? tun.base : hAt(cx, cy) * LEV) + (road ? (isBus(k) ? 0.24 : 0.2) : EYE) + Math.sin(bob) * 0.004 * Math.min(1, spd * 10);
+  bob += spd * 420 * dt; const eye = (tun && tun.inside ? tun.base : hAt(cx, cy) * LEV) + (road ? (isBus(k) ? 0.24 : 0.2) : EYE) + Math.sin(bob) * 0.004 * Math.min(1, spd * 10) - (k.sink ? 0.13 * k.sink.n / SINK_STEPS : 0);
   now = ts / 1000; drawSky(now, vyaw);
   cam = { cx, cy, eye, fx, fy, rx, ry, FL, HZ: HZl, W: LW, half: LW / 2 / FL, mix };
   renderTerrain(cx, cy, fx, fy, rx, ry, eye);
   gW.putImageData(img, 0, 0);
   drawObjects(cx, cy, dt);
   if (tun) { drawTunnel(eye, vyaw); boxes.filter(b => b.inTun).sort((a, b) => b.d - a.d).forEach(o => o.draw(o)); }
-  drawFrame(now, spd);
+  drawFrame(now, spd); if (k.sink) drawSink(k.sink.n);
   cabCost = performance.now() - t1;
 }
 
@@ -337,11 +342,12 @@ function drawBridge(m, side) {
 // Závory přejezdu: stejné rozmístění jako v pohledu shora (drawGates v renderer.js). k = −1 / 1 strana kolejí.
 const crossSide = (x, y, k) => { const ax = crossingRailAxis(x, y), rx = ax === 'x' ? 0 : k, ry = ax === 'x' ? k : 0; return isCrossing(x + rx, y + ry) && crossingRailAxis(x + rx, y + ry) === ax ? null : { ax, px: x + 0.5 + rx * 0.36 - (ax === 'x' ? 0.4 : 0), py: y + 0.5 + ry * 0.36 - (ax === 'x' ? 0 : 0.4) }; };
 function drawGate(o) {
-  const { px, py, ax } = o.g, z = hAt(px, py) * LEV, p = gateDown(o.gx, o.gy), a = (1 - p) * 1.4, L = 0.8, bz = z + 0.095, tx = ax === 'x' ? 1 : 0, ty = 1 - tx;
+  const { px, py, ax } = o.g, z = hAt(px, py) * LEV, bad = gateBroken(o.gx, o.gy), p = bad ? 0 : gateDown(o.gx, o.gy), a = (1 - p) * 1.4, L = 0.8, bz = z + 0.095, tx = ax === 'x' ? 1 : 0, ty = 1 - tx;
   const at = s => [px + tx * s * Math.cos(a), py + ty * s * Math.cos(a), bz + s * Math.sin(a)], up = h => [px, py, z + h], red = [211, 48, 42], white = [244, 242, 234];
   behindHills(px + tx * 0.35, py + ty * 0.35, 0.5, z, z + 0.95, () => {
     seg(up(0), up(0.29), 0.018, [138, 143, 150]); seg(up(0), up(0.13), 0.05, [216, 216, 210]); seg(at(0), at(-0.13), 0.04, [58, 63, 70]);
-    for (let i = 0; i < 8; i++) seg(at(L * i / 8), at(L * (i + 1) / 8), 0.022, i % 2 ? white : red);
+    if (bad) for (let i = 0; i < 5; i++) { const lay = s => [px + tx * (0.2 + s * 0.45), py + ty * (0.2 + s * 0.45), z + 0.02 + 0.05 * (1 - s)]; seg(lay(i / 5), lay((i + 1) / 5), 0.022, i % 2 ? white : red); }   // zlomené břevno leží na zemi
+    for (let i = 0; i < (bad ? 2 : 8); i++) seg(at(L * i / 8), at(L * (i + 1) / 8), 0.022, i % 2 ? white : red);
     [[-1, white], [1, red]].forEach(([s, c]) => seg([px - tx * 0.07, py - ty * 0.07, z + 0.27 - 0.035 * s], [px + tx * 0.07, py + ty * 0.07, z + 0.27 + 0.035 * s], 0.018, c));   // výstražný kříž
     const on = p > 0.02 && Math.floor(now * 2) % 2; [-1, 1].forEach(s => seg([px + tx * 0.035 * s, py + ty * 0.035 * s, z + 0.185], [px + tx * 0.035 * s, py + ty * 0.035 * s, z + 0.21], 0.026, p > 0.02 && (on ? s > 0 : s < 0) ? [255, 60, 40] : [70, 24, 22]));   // dvě střídavě blikající světla
   });
@@ -482,6 +488,11 @@ function roadCab(g, time, spd) {
   g.fillStyle = '#c0a8d8'; const sw = Math.sin(time * 2.2) * 2 + steer * 10; g.strokeStyle = '#d8d8d8'; g.lineWidth = 1; g.beginPath(); g.moveTo(CX + 150, 36); g.lineTo(CX + 150 + sw, 78); g.stroke(); g.beginPath(); g.moveTo(CX + 150 + sw, 74); g.lineTo(CX + 143 + sw, 88); g.lineTo(CX + 157 + sw, 88); g.fill();
   // odrazy na kapotě podle rozhlížení
   g.fillStyle = 'rgba(255,255,255,.10)'; g.beginPath(); g.moveTo(CX - 120 + look * 60, 340); g.lineTo(CX - 80 + look * 60, 300); g.lineTo(CX - 40 + look * 60, 300); g.lineTo(CX - 80 + look * 60, 340); g.fill();
+}
+// Potápění: voda stoupá přes okno a jdou bubliny.
+function drawSink(n) {
+  const g = gF, t = n / SINK_STEPS, y = H * (0.8 - t * 0.95) + Math.sin(now * 4) * 4; g.fillStyle = 'rgba(30,96,150,' + (0.55 + t * 0.35).toFixed(2) + ')'; g.fillRect(0, y, W, H - y); g.fillStyle = 'rgba(225,244,252,.7)'; g.fillRect(0, y - 2, W, 4);
+  g.strokeStyle = 'rgba(230,246,255,.75)'; g.lineWidth = 2; for (let i = 0; i < 22; i++) { const q = (now * 0.5 + i * 0.618) % 1, by = H - q * (H - y); g.beginPath(); g.arc((hash(i, 7) * 0.9 + 0.05) * W + Math.sin(now * 3 + i) * 6, by, 3 + hash(i, 3) * 9, 0, 7); g.stroke(); }
 }
 function drawFrame(time, spd) {
   const g = gF; g.clearRect(0, 0, W, H); g.save(); g.translate(ox, oy); g.scale(scale, scale);

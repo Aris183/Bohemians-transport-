@@ -1,6 +1,7 @@
 // Spuštění hry: propojí menu, simulaci, grafiku a ovládání.
 import { buildTestWorld, TEST_SIZE } from './testworld.js';
 import { cabOpen } from './cabview.js';
+import { gateBroken } from './crossing.js';
 import { initSound, soundTick } from './sound.js';
 import { initDrag } from './drag.js';
 import { state, resetGame } from './state.js';
@@ -73,6 +74,7 @@ function handleTap(t) {
   if (m === 'raise' || m === 'lower') say(raiseCorner(t, t.corner || 0, m === 'raise' ? 1 : -1));
   else if (m) say(startGhost(m, t));
   else if (state.bld[t.y][t.x]) openInfo(state.org[t.y][t.x]);   // klepnutí na budovu otevře panel s údaji
+  else if (gateBroken(t.x, t.y)) openPanel('hole', t);   // přejezd se zničenými závorami: stejný panel s opravou
   else if (state.hole[t.y][t.x]) { openPanel('hole', t); say(describeTile(t)); }   // výmol: panel s opravou
   else { state.infoSel = null; state.holeSel = null; say(describeTile(t)); }
   refreshButtons(); refreshPanels();

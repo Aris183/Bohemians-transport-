@@ -24,6 +24,7 @@ export const state = {
   // ovládání: mode = zvolený nástroj, ghost = náhled stavby, truckSel = vybrané auto, infoSel = budova s otevřeným panelem
   mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null,
   sigType: 'block',   // typ semaforu, který se právě staví (signals.js)
+  badGates: [],       // pole přejezdů se zničenými závorami { x, y } (crossing.js)
   holeSel: null,      // výmol s otevřeným panelem opravy
   bridgePlan: null,   // naplánovaný most, pro který je otevřený výběr typu
   paused: true,   // true, dokud je otevřené menu
@@ -34,7 +35,7 @@ export const state = {
 // Vrátí peníze, čas a ovládání na začátek (před vytvořením nové mapy).
 export function resetGame() {
   Object.assign(state, {
-    money: START_MONEY, loan: 0, day: 0, startYear: START_YEAR, tick: 0, speedIndex: 0, acc: 0, redMonths: 0, lastCosts: null, fin: { cur: {}, hist: [], total: {} }, powerRule: true, powerFrom: WIRE_YEAR, bankrupt: false, notice: null,
+    money: START_MONEY, loan: 0, day: 0, startYear: START_YEAR, tick: 0, speedIndex: 0, acc: 0, redMonths: 0, lastCosts: null, fin: { cur: {}, hist: [], total: {} }, powerRule: true, powerFrom: WIRE_YEAR, badGates: [], bankrupt: false, notice: null,
     mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, holeSel: null, bridgePlan: null, pops: [], hudDirty: true, redraw: true,
   });
 }

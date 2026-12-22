@@ -52,6 +52,9 @@ export function sfx(name, vol = 1) {
   const now = performance.now();
   if (name === 'click') tone(880, 0.035, 'triangle', 0.12 * vol);
   else if (name === 'crash') { burst(0.5, 0.9, 'lowpass', 900); tone(70, 0.5, 'sawtooth', 0.5, 0, 30); }
+  else if (name === 'bump') { burst(0.18, 0.8, 'lowpass', 700); tone(110, 0.16, 'square', 0.25, 0, 45); }
+  else if (name === 'splash') { burst(0.9, 0.8, 'bandpass', 900, 0.6); burst(0.5, 0.5, 'highpass', 2600, 0.7, 0.05); }
+  else if (name === 'bubble') [0, 0.09, 0.2].forEach((t, i) => tone(240 + i * 90, 0.09, 'sine', 0.16, t, 520 + i * 120));
   else if (name === 'build') { if (now - lastBuild < 110) return; lastBuild = now; burst(0.12, 0.5, 'lowpass', 520); tone(120, 0.16, 'sine', 0.35, 0, 55); }
   else if (name === 'coin') { if (now - lastCoin < 90) return; lastCoin = now; tone(1320, 0.08, 'square', 0.07 * vol); tone(1760, 0.16, 'square', 0.07 * vol, 0.07); }
   else if (name === 'horn') { if (now - lastHorn < 1500) return; lastHorn = now; horn(0.2 * vol); }
