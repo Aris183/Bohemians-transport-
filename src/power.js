@@ -3,7 +3,7 @@
 // Měnírny: state.subs = [{ x, y }] (budova B.SUBST, 1×1). Měnírna napájí trolej, která visí na sousedním poli.
 // Hraniční rozvodny: state.exports = [{ x, y, mwh, last }] (budova B.EXPORT, 1×1 na okraji mapy). Prodávají přebytek sousedům, viz „prodej sousedům“ níže.
 // Co je s čím spojené, se počítá jen po změně staveb (mezipaměť s podpisem), výkon a spotřeba jednou za ekonomický krok (1 s při ×1).
-import { state } from './state.js';
+import { state, notify } from './state.js';
 import { N, T, B, SIZE, COST, DEMOLISH_COST, POWER, EXPORT, RATE, MWH_PER_COAL, levelOf } from './config.js';
 import { DOORS, inMap, depotDoor, dgLinks } from './world.js';
 import { isElectric, locoOf } from './trucks.js';
@@ -82,7 +82,7 @@ function measure() {
     i.demand = i.fresh ? now.get(i) : i.demand + (now.get(i) - i.demand) * 0.25; i.fresh = false; if (Math.abs(i.demand - now.get(i)) < 0.05) i.demand = now.get(i);   // vlaky stojící v zastávce chvilku „doznívají“, ať rychlost neskáče
     const was = i.level; i.level = !i.plants.length ? 'none' : i.supply < POWER.min || i.demand > i.supply + 0.05 ? 'weak' : 'ok';
     i.sale = saleMW(i);
-    if (i.level === 'weak' && was === 'ok' && i.moving && state.powerRule && Math.abs(state.day - warned) > 60) { warned = state.day; state.notice = '⚡ <b>Málo proudu:</b> ' + whyWeak(i) + '. Elektrické vlaky v této síti jedou jen na půl rychlosti.'; }
+    if (i.level === 'weak' && was === 'ok' && i.moving && state.powerRule && Math.abs(state.day - warned) > 60) { warned = state.day; notify('⚡ <b>Málo proudu:</b> ' + whyWeak(i) + '. Elektrické vlaky v této síti jedou jen na půl rychlosti.'); }
   });
 }
 // Volá se po každém kroku vozidel; počítá jen jednou za 20 kroků (1 s při ×1).

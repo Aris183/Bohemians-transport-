@@ -1,7 +1,7 @@
 // Růst měst: město dostává nové domy a větší domy podle toho, jak splňuje své potřeby (NEEDS v config.js).
 // Dnes se počítají cestující (autobusy). Zboží (prkna, jídlo, voda, elektřina) se přidá zapnutím potřeby a voláním noteTown.
 import { B, T, DAY_TICKS, TOWN_R_MAX, TOWN_SIZES, NEEDS, GROWTH_DECAY, GROWTH_BASE_DAYS, GROWTH_MIN_DAYS, GROWTH_AMOUNT_CAP, GROWTH_NEW_HOUSE, BRICK_HOUSE } from './config.js';
-import { state } from './state.js';
+import { state, notify } from './state.js';
 import { inMap, isFlat, setBuilding, tileCorners } from './world.js';
 import { housePop, pickType, usable, street, setHouseYear } from './towns.js';
 import { yearOf } from './eras.js';
@@ -78,7 +78,7 @@ function growTown(t) {
       const c = houses.filter(h => h.type >= 1 && h.type <= 3).sort((p, q) => p.d - q.d)[0];
       if (c) { c.type = 5; state.house[c.y][c.x] = t.id * 8 + 5; setHouseYear(c.x, c.y, year); t.pop = houses.reduce((s, h) => s + housePop(h.x, h.y, h.type), 0); }
     }
-    state.notice = '🏘️ <b>' + t.name + '</b> vyrostlo: je z něj ' + TOWN_SIZES[real].name + '.';
+    notify('🏘️ <b>' + t.name + '</b> vyrostlo: je z něj ' + TOWN_SIZES[real].name + '.');
   }
   state.redraw = true; state.hudDirty = true;
   return true;

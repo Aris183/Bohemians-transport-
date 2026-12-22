@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.108', d: '22. 12. 2026', name: 'Velké kolejové oblouky', items: [
+    'Když při stavbě koleje zatočíš prstem za roh, položí se sám velký oblouk. Za rohem táhni aspoň 3 pole.',
+    'Oblouk se kreslí přes několik polí najednou, vlaky i trolej jedou přesně po něm. Zaoblí se i šikmé koleje, které už máš postavené.',
+    'Když v rohu něco překáží, oblouk se zkrátí. Když se nevejde vůbec, zůstane ostrá zatáčka a hra to napíše.',
+    'V Testovacím světě je pod Cetovem nový okruh se čtyřmi oblouky.' ] },
+  { v: '0.107', d: '22. 12. 2026', name: 'Na Nový rok se neztratí varování', items: [
+    'Když na 1. ledna připadlo víc zpráv, ukázala se jen poslední. Teď uvidíš všechny pod sebou, hlavně varování, že je firma v mínusu, a seznam dosloužilých vozidel.' ] },
   { v: '0.106', d: '22. 12. 2026', name: 'Podniky v novém kabátě a pole kolem farem', items: [
     'Všechny podniky jsou překreslené podle skutečných staveb a ve správném měřítku: doly, lom, pila, cihelna, huť, továrna, elektrárna, farma, mlýn, studna i vodojem. Zásoby na dvoře přibývají a ubývají.',
     'Kolem farem jsou pole (obilí, řepa, brambory, louka, oranice) a ohrady s krávami a ovcemi. Plodiny se během roku mění. Je to jen vzhled, stavět přes ně jde normálně.',

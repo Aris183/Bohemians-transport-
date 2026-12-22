@@ -23,10 +23,11 @@ function track(a, b, t) {
 const half = a => ({ len: a.L, half: true, at: s => [a.x * s, a.y * s, a.x, a.y] });
 const SHAPES = new Map();
 // dirs = ramena z pole ([dx, dy], i šikmá), cross = přejezd (uprostřed je silnice), gauge = kolejnice od osy.
-function shapeOf(dirs, cross, gauge) {
-  const key = dirs.join('|') + (cross ? 'x' : '') + gauge; let q = SHAPES.get(key); if (q) return q;
+function shapeOf(dirs, cross, gauge, curve) {   // curve = kus velkého oblouku (curves.js) místo ramen
+  const key = (curve ? curve.key : dirs.join('|') + (cross ? 'x' : '')) + '|' + gauge; let q = SHAPES.get(key); if (q) return q;
   if (SHAPES.size > 400) SHAPES.clear();
   const legs = dirs.map(([dx, dy]) => dx && dy ? { x: dx * R2, y: dy * R2, L: R2, diag: true } : { x: dx, y: dy, L: 0.5 }), used = new Set(), T = [], late = [];
+  if (curve) { T.push({ len: curve.len, bend: true, at: curve.at }); legs.length = 0; }
   for (let i = 0; i < legs.length; i++) for (let j = i + 1; j < legs.length; j++) {
     const a = legs[i], b = legs[j], d = a.x * b.x + a.y * b.y, add = (l, t) => { l.push(track(a, b, t)); used.add(i).add(j); };
     if (d < -0.99) add(T, 0); else if (cross) continue;
@@ -58,7 +59,7 @@ export function drawTracks(g, tiles, gauge, S, k, lod, part) {
   const keep = part === 'top'; if (part === 'bed') tiles = tiles.filter(t => !t.bare);
   if (!tiles.length) return;
   // Při velkém přiblížení se koleje kreslí každý snímek: dokud jsou na obrazovce stejná pole, použijí se hotové tvary z minula.
-  const key = keep && gauge + '|' + tiles.map(t => [t.x, t.y, t.dirs, +t.cross, +t.bare, tileCorners(t.x, t.y)].join()).join(';');
+  const key = keep && gauge + '|' + tiles.map(t => [t.x, t.y, t.dirs, +t.cross, +t.bare, t.curve ? t.curve.key : '', tileCorners(t.x, t.y)].join()).join(';');
   const p = keep && key === last.key ? last.p : buildTracks(tiles, gauge, lod, part); if (keep) last = { key, p };
   const { edge, bed, ties, sh, rails, planks, plank, beds } = p;
   if (!lod && !keep) { g.fillStyle = texture('scatter', S); g.fill(edge); }
@@ -73,7 +74,7 @@ let last = {};
 function buildTracks(tiles, gauge, lod, part) {
   const edge = new Path2D(), bed = new Path2D(), ties = [new Path2D(), new Path2D()], sh = new Path2D(), rails = new Path2D(), planks = new Path2D(); let plank = false, beds = false;
   tiles.forEach(t => {
-    const q = shapeOf(t.dirs, t.cross, gauge), c = tileCorners(t.x, t.y), X = (t.x - t.y) * HW, Y = (t.x + t.y + 1) * HH, flat = c[0] === c[1] && c[1] === c[2] && c[2] === c[3];
+    const q = shapeOf(t.dirs, t.cross, gauge, t.curve), c = tileCorners(t.x, t.y), X = (t.x - t.y) * HW, Y = (t.x + t.y + 1) * HH, flat = c[0] === c[1] && c[1] === c[2] && c[2] === c[3];
     const put = (p, pts, dy, close) => pts.forEach(([a, b], i) => {
       let z = c[0]; if (!flat) { const u = Math.max(0, Math.min(1, a + 0.5)), v = Math.max(0, Math.min(1, b + 0.5)); z = c[0] * (1 - u) * (1 - v) + c[1] * u * (1 - v) + c[2] * u * v + c[3] * (1 - u) * v; }
       const px = X + (a - b) * HW, py = Y + (a + b) * HH - z * HSTEP + dy; if (i) p.lineTo(px, py); else p.moveTo(px, py); if (close && i === pts.length - 1) p.closePath();
