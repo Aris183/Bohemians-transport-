@@ -6,6 +6,7 @@ import { bfs } from './pathfinding.js';
 import { inMap, isRailPassable, stationAtTile, stW, stH } from './world.js';
 import { spend } from './buildings.js';
 import { book } from './finance.js';
+import { touchPower, unpowered } from './power.js';
 
 // Kudy trolej povede: tah od koleje ke koleji jde po trati (i zatáčkami, mosty a tunely); nádraží se elektrifikuje celé.
 function wirePath(a, b) {
@@ -46,8 +47,8 @@ export function commitWire(a, b) {
   if (p.cost > 0) spend(p.cost, last.x, last.y);
   else { state.money -= p.cost; book('scrap', -p.cost); state.pops.push({ x: last.x, y: last.y, t: 0, text: '+' + (-p.cost) + ' Kč' }); }
   state.trucks.forEach(k => { if (k.out && k.type === 'train') k.path = k.path.slice(0, 1); });   // vlaky si najdou cestu znovu
-  state.hudDirty = true; state.redraw = true;
-  return p.remove ? 'Trolej odstraněna (' + p.need.length + ' polí).' : 'Trolej natažena: ' + p.need.length + ' polí za ' + p.cost + ' Kč. Pojedou po ní elektrické lokomotivy.';
+  touchPower(); state.hudDirty = true; state.redraw = true;
+  return p.remove ? 'Trolej odstraněna (' + p.need.length + ' polí).' : 'Trolej natažena: ' + p.need.length + ' polí za ' + p.cost + ' Kč. ' + (unpowered(last.x, last.y) ? '🔴 Zatím je <b>bez proudu</b>: postav u ní měnírnu (Železnice → Měnírna).' : 'Pojedou po ní elektrické lokomotivy.');
 }
 // Po bourání: trolej bez koleje nezůstane viset.
-export function dropWire(tiles) { tiles.forEach(t => { if (state.wire[t.y][t.x] && !isRailPassable(t.x, t.y)) state.wire[t.y][t.x] = 0; }); }
+export function dropWire(tiles) { tiles.forEach(t => { if (state.wire[t.y][t.x] && !isRailPassable(t.x, t.y)) { state.wire[t.y][t.x] = 0; touchPower(); } }); }

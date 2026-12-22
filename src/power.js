@@ -1,0 +1,269 @@
+// Napájení troleje: elektrárna → vedení na stožárech → měnírna u trati → trolej. Simulace, nezná obrazovku (kreslení je v powerart.js).
+// Vedení: mřížka state.pline[y][x] = maska spojů do čtyř sousedů (bit i = směr DOORS[i]: +x, +y, −x, −y), 0 = žádné. Stožáry se neukládají, dopočítají se.
+// Měnírny: state.subs = [{ x, y }] (budova B.SUBST, 1×1). Měnírna napájí trolej, která visí na sousedním poli.
+// Co je s čím spojené, se počítá jen po změně staveb (mezipaměť s podpisem), výkon a spotřeba jednou za ekonomický krok (1 s při ×1).
+import { state } from './state.js';
+import { N, T, B, SIZE, COST, DEMOLISH_COST, POWER, MWH_PER_COAL, DAY_TICKS, levelOf } from './config.js';
+import { DOORS, inMap, depotDoor, dgLinks } from './world.js';
+import { isElectric, locoOf } from './trucks.js';
+import { spend } from './buildings.js';
+import { book } from './finance.js';
+
+const has = (x, y, i) => !!(state.pline[y][x] & (1 << i));
+const isTerm = b => b === B.POWER || b === B.SUBST;   // na těchto budovách vedení začíná a končí
+const bits = m => (m & 1) + (m >> 1 & 1) + (m >> 2 & 1) + (m >> 3 & 1);
+const straight = m => m === 5 || m === 10;            // vedení polem jen prochází po ose x nebo y
+
+// ---- výkon a spotřeba (v MW) ----
+// Kotle elektrárny: p.heat = plynulý průměr spalovaného uhlí (ks za krok). Rychle se roztopí a pomalu chladne, aby proud mezi dvěma dodávkami uhlí nekolísal.
+export function heatStep(p, burned) {
+  const h = p.heat || 0, d = burned - h;
+  p.heat = Math.abs(d) < 0.005 ? burned : Math.round((h + d / (d > 0 ? POWER.heatUp : POWER.heatDown)) * 1000) / 1000;
+}
+export const plantMW = p => POWER.base + (p.heat || 0) * MWH_PER_COAL;           // bez uhlí jen malý základní výkon (nikdy ne nula)
+export const plantMax = p => POWER.base + levelOf(p).out * MWH_PER_COAL;         // s dostatkem uhlí
+export const locoMW = k => Math.round(locoOf(k).power * POWER.loco * 10) / 10;   // odběr jedoucí lokomotivy
+
+// ---- sítě ----
+// Ostrov = všechno, co je vodivě spojené: { plants, subs, supply, demand, trains, moving, level }, level: 'ok' | 'weak' (málo proudu) | 'none' (bez elektrárny).
+let cache = null, steps = 0, warned = -999;
+export const touchPower = () => { cache = null; };   // zavolej po každé změně troleje, vedení a měníren
+const occupied = (x, y) => !!(state.bld[y][x] || state.road[y][x] || state.rail[y][x] || state.bridge[y][x]);
+function signature() {   // otisk všeho, na čem sítě a poloha stožárů závisí
+  let h = N;
+  const add = v => { h = Math.imul(h ^ v, 16777619); };
+  for (let y = 0; y < N; y++) { const w = state.wire[y], l = state.pline[y]; for (let x = 0; x < N; x++) if (w[x] || l[x]) add((y * N + x) * 64 + (w[x] ? 1 : 0) + 2 * l[x] + (l[x] && occupied(x, y) ? 32 : 0)); }
+  state.subs.forEach(s => add(s.y * N + s.x + 7e6)); state.inds.power.forEach(p => add(p.y * N + p.x + 8e6));
+  return h;
+}
+function build() {
+  const S = N * N, wireNet = new Int32Array(S).fill(-1), lineNet = new Int32Array(S).fill(-1), up = [];
+  const node = () => up.push(up.length) - 1, root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, join = (a, b) => { up[root(a)] = root(b); };
+  const plants = state.inds.power.map(p => ({ p, id: node() })), subs = state.subs.map(s => ({ s, id: node() }));
+  const termId = (x, y) => { const o = state.org[y][x]; if (!o) return -1; const f = state.bld[y][x] === B.POWER ? plants.find(q => q.p.x === o.x && q.p.y === o.y) : state.bld[y][x] === B.SUBST ? subs.find(q => q.s.x === o.x && q.s.y === o.y) : null; return f ? f.id : -1; };
+  const flood = (net, x0, y0, next) => { const id = node(), q = [[x0, y0]]; net[y0 * N + x0] = id; for (let i = 0; i < q.length; i++) for (const [x, y] of next(q[i][0], q[i][1])) if (inMap(x, y) && net[y * N + x] < 0) { net[y * N + x] = id; q.push([x, y]); } };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (state.wire[y][x] && wireNet[y * N + x] < 0) flood(wireNet, x, y, (a, b) => [...DOORS, ...dgLinks(a, b)].map(d => [a + d[0], b + d[1]]).filter(([u, v]) => inMap(u, v) && state.wire[v][u]));   // sousední pole s trolejí jsou spojená
+    if (state.pline[y][x] && lineNet[y * N + x] < 0) flood(lineNet, x, y, (a, b) => DOORS.filter((d, i) => has(a, b, i)).map(d => [a + d[0], b + d[1]]));
+  }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (state.pline[y][x] && isTerm(state.bld[y][x])) { const t = termId(x, y); if (t >= 0) join(lineNet[y * N + x], t); }
+  subs.forEach(({ s, id }) => DOORS.forEach(([dx, dy]) => {   // měnírna pustí proud do sousední troleje; těsně vedle elektrárny vedení nepotřebuje
+    const x = s.x + dx, y = s.y + dy; if (!inMap(x, y)) return;
+    if (state.wire[y][x]) join(id, wireNet[y * N + x]);
+    if (state.bld[y][x] === B.POWER) { const t = termId(x, y); if (t >= 0) join(id, t); }
+  }));
+  const isl = new Map(), of = id => { const r = root(id); if (!isl.has(r)) isl.set(r, { plants: [], subs: [], supply: 0, demand: 0, trains: 0, moving: 0, level: 'none', fresh: true }); return isl.get(r); };
+  plants.forEach(q => { q.isl = of(q.id); q.isl.plants.push(q.p); }); subs.forEach(q => { q.isl = of(q.id); q.isl.subs.push(q.s); });
+  cache = { grid: state.wire, n: N, sig: signature(), islands: isl, wireAt: (x, y) => { const i = wireNet[y * N + x]; return i < 0 ? null : of(i); }, lineAt: (x, y) => { const i = lineNet[y * N + x]; return i < 0 ? null : of(i); },
+    subAt: s => { const q = subs.find(o => o.s.x === s.x && o.s.y === s.y); return q ? q.isl : null; }, plantAt: p => { const q = plants.find(o => o.p.x === p.x && o.p.y === p.y); return q ? q.isl : null; }, ...layPoles() };
+  wireNet.forEach(i => { if (i >= 0) of(i); });
+  measure();
+  return cache;
+}
+export function powerNet() { return cache && cache.grid === state.wire && cache.n === N ? cache : build(); }   // jiná mřížka = nová nebo nahraná hra
+// Trolej (nebo depo: rozhoduje trolej před jeho vraty) na poli (x, y) → ostrov, null = žádná trolej.
+function islandAt(x, y) {
+  if (state.bld[y][x] === B.RDEPOT) { const d = depotDoor(x, y); x += d[0]; y += d[1]; if (!inMap(x, y)) return null; }
+  return powerNet().wireAt(x, y);
+}
+function measure() {
+  const now = new Map();
+  cache.islands.forEach(i => { i.trains = 0; i.moving = 0; i.supply = i.plants.reduce((a, p) => a + plantMW(p), 0); now.set(i, 0); });
+  state.trucks.forEach(k => {
+    if (!k.out || !isElectric(k)) return;
+    const i = islandAt(Math.round(k.x), Math.round(k.y)); if (!i) return;
+    i.trains++; if (k.v > 0) { i.moving++; now.set(i, (now.get(i) || 0) + locoMW(k)); }
+  });
+  cache.islands.forEach(i => {
+    i.demand = i.fresh ? now.get(i) : i.demand + (now.get(i) - i.demand) * 0.25; i.fresh = false; if (Math.abs(i.demand - now.get(i)) < 0.05) i.demand = now.get(i);   // vlaky stojící v zastávce chvilku „doznívají“, ať rychlost neskáče
+    const was = i.level; i.level = !i.plants.length ? 'none' : i.supply < POWER.min || i.demand > i.supply + 0.05 ? 'weak' : 'ok';
+    if (i.level === 'weak' && was === 'ok' && i.moving && state.powerRule && Math.abs(state.day - warned) > 60) { warned = state.day; state.notice = '⚡ <b>Málo proudu:</b> ' + whyWeak(i) + '. Elektrické vlaky v této síti jedou jen na půl rychlosti.'; }
+  });
+}
+// Volá se po každém kroku vozidel; počítá jen jednou za 20 kroků (1 s při ×1).
+export function powerStep() {
+  if (++steps % 20) return;
+  if (powerNet().sig !== signature()) build(); else measure();
+}
+
+// ---- pravidla pro vlaky ----
+// Staré uložené hry s trolejí mají powerRule = false: tam trolej funguje i bez elektrárny jako dřív.
+export function powerFactor(k) {   // násobek rychlosti elektrické lokomotivy pod trolejí
+  if (!state.powerRule) return 1;
+  const i = islandAt(Math.round(k.x), Math.round(k.y));
+  return !i || i.level === 'ok' ? 1 : i.level === 'weak' ? POWER.weak : POWER.coast;   // výpadek za jízdy: pomalu dojede do zastávky (nebo do depa), nezablokuje trať
+}
+export const unpowered = (x, y) => { if (!state.powerRule) return false; const i = islandAt(x, y); return !!i && i.level === 'none'; };
+const mw = v => (Math.round(v * 10) / 10).toLocaleString('cs-CZ');
+const whyWeak = i => i.plants.every(p => (p.heat || 0) < levelOf(p).out * 0.5) ? 'elektrárně chybí uhlí (dodává ' + mw(i.supply) + ' MW)' : 'elektrárna nestačí (dodává ' + mw(i.supply) + ' MW, vlaky chtějí ' + mw(i.demand) + ' MW)';
+export const UNPOWERED_FIX = i => i && i.subs.length ? 'spoj měnírnu vedením s elektrárnou (Železnice → Vedení)' : 'postav u trati měnírnu a spoj ji vedením s elektrárnou (Železnice → Měnírna, Vedení)';
+export const waitText = k => '⚡ <b class="neg">čeká: trolej není připojená k elektrárně</b> – ' + UNPOWERED_FIX(islandAt(Math.round(k.x), Math.round(k.y)));
+export function powerNote(k) {   // doplněk stavu jedoucího elektrického vlaku
+  if (!state.powerRule || !k.out) return '';
+  const i = islandAt(Math.round(k.x), Math.round(k.y)); if (!i || i.level === 'ok') return '';
+  return i.level === 'none' ? ' · ⚡ <b class="neg">trolej je bez proudu</b>, dojíždí pomalu' : ' · ⚡ <b class="neg">málo proudu: jede na půl rychlosti</b>, ' + whyWeak(i);
+}
+export const levelName = l => l === 'ok' ? '🟢 <b>pod proudem</b>' : l === 'weak' ? '🟡 <b>málo proudu</b> (vlaky jedou na půl rychlosti)' : '🔴 <b class="neg">bez proudu</b>';
+const balance = i => '<b>Výkon:</b> ' + mw(i.supply) + ' MW · <b>odběr:</b> ' + mw(i.demand) + ' MW<br><b>Elektrických vlaků v síti:</b> ' + i.trains + ' (jede ' + i.moving + ')';
+const OLD_RULE = '<small>Hra je uložená ze starší verze: vlaky tu jezdí pod trolejí i bez elektrárny.</small>';
+export function subLines(o) {
+  const i = powerNet().subAt(o); if (!i) return [];
+  const wired = DOORS.some(([dx, dy]) => inMap(o.x + dx, o.y + dy) && state.wire[o.y + dy][o.x + dx]);
+  return ['Mění proud z elektrárny a pouští ho do troleje, u které stojí.', '<b>Stav:</b> ' + levelName(i.level) + (i.level === 'weak' ? '<br>' + whyWeak(i) : ''),
+    ...(i.level === 'none' ? ['<b>Co chybí:</b> spojení s elektrárnou. Železnice → Vedení, táhni prstem od elektrárny k měnírně.'] : [balance(i)]),
+    ...(wired ? [] : ['<b>Vedle měnírny nevisí trolej</b>, proud nemá kam jít. Natáhni ji (Železnice → Trolej).']), ...(state.powerRule ? [] : [OLD_RULE])];
+}
+export function plantLines(p) {
+  const i = powerNet().plantAt(p), out = ['<b>Výkon:</b> ' + mw(plantMW(p)) + ' z ' + mw(plantMax(p)) + ' MW' + ((p.heat || 0) < levelOf(p).out * 0.5 ? ' – <b>víc uhlí = víc proudu</b>' : '')];
+  if (!i || !i.subs.length) out.push('<b>Trolej:</b> žádná měnírna není připojená. Postav ji u trati (Železnice → Měnírna) a spoj vedením.');
+  else out.push('<b>Měníren v síti:</b> ' + i.subs.length + ' · ' + levelName(i.level), i.plants.length > 1 ? '<b>Celá síť</b> (počet elektráren: ' + i.plants.length + '): ' + balance(i) : balance(i).replace(/^.*? · <b>odběr/, '<b>Odběr'));
+  return out;
+}
+// Krátký údaj ke klepnutí na pole.
+export function tileNote(x, y) {
+  const w = state.wire[y][x] ? powerNet().wireAt(x, y) : null, l = state.pline[y][x] ? powerNet().lineAt(x, y) : null;
+  return (w ? ' · trolej' + (state.powerRule ? ' ' + levelName(w.level) : '') : '') + (l ? ' · vedení ' + (l.plants.length ? l.subs.length ? 'z elektrárny do měnírny' : 'z elektrárny (chybí měnírna)' : 'bez elektrárny') : '');
+}
+export const powerUpkeepTiles = () => state.pline.reduce((n, r) => n + r.reduce((a, v) => a + (v ? 1 : 0), 0), 0) * POWER.lineUpkeep + state.subs.length * POWER.subUpkeep;   // v „polích silnice“ (economy.js)
+
+// ---- stožáry a dráty ----
+// Stožár smí stát na trávě nebo v lese bez cesty, kolejí a budovy. Dráty smějí nad vším kromě budov (nad zastávkou a nádražím ano).
+const poleOk = (x, y) => inMap(x, y) && state.map[y][x] !== T.WATER && !occupied(x, y);
+const overOk = (x, y) => inMap(x, y) && (!state.bld[y][x] || state.bld[y][x] === B.STOP || state.bld[y][x] === B.RSTOP);
+// Pevné body (konce, rohy, odbočky) mají stožár vždy, na rovném úseku stojí po POWER.step polích tam, kde je místo. Když tam hráč něco postaví, stožár si popojde.
+function layPoles() {
+  const poles = new Map(), spans = [], gantry = new Map(), at = (x, y) => {
+    const key = y * N + x; if (poles.has(key)) return poles.get(key);
+    const m = state.pline[y][x], b = state.bld[y][x], free = poleOk(x, y), L = DOORS.filter((d, i) => m & (1 << i));
+    let arm = m === 5 || (m & 5 && !(m & 10)) ? [0, 1] : m === 10 || (m & 10 && !(m & 5)) ? [1, 0] : L.length === 2 ? [(L[0][0] + L[1][0]) * 0.71, (L[0][1] + L[1][1]) * 0.71] : (m & 5) === 5 ? [0, 1] : [1, 0];
+    const q = { x, y, term: isTerm(b) ? b : 0, px: x + (free || b ? 0.5 : 0.1), py: y + (free || b ? 0.5 : 0.1), arm }; poles.set(key, q); return q;
+  };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const m = state.pline[y][x], b = state.bld[y][x]; if (!m || (straight(m) && !isTerm(b))) continue;
+    at(x, y);
+    if (b === B.POWER) DOORS.forEach(([dx, dy], i) => { if (m & (1 << i)) { const k = (y + dy) * N + x + dx; gantry.set(k, [...(gantry.get(k) || []), { x, y, dx, dy }]); } });
+    [0, 1].forEach(i => {
+      if (!(m & (1 << i))) return;
+      const [dx, dy] = DOORS[i]; let L = 1; while (straight(state.pline[y + dy * L][x + dx * L]) && !isTerm(state.bld[y + dy * L][x + dx * L])) L++;
+      let last = 0, a = at(x, y); const ok = s => poleOk(x + dx * s, y + dy * s);
+      while (L - last > POWER.step) {
+        const want = last + Math.ceil((L - last) / Math.ceil((L - last) / POWER.step)); let s = want; while (s > last && !ok(s)) s--;
+        if (s <= last) { s = want + 1; while (s < L && !ok(s)) s++; if (s >= L) break; }
+        const c = at(x + dx * s, y + dy * s); spans.push({ a, b: c, dx, dy }); a = c; last = s;
+      }
+      spans.push({ a, b: at(x + dx * L, y + dy * L), dx, dy });
+    });
+  }
+  return { poles, spans, gantry };
+}
+// Vadí vedení nové budově o straně s? Rovný úsek ne (stožár si popojde), rohový stožár a velká budova (letiště) ano.
+export function lineBlocks(x, y, s) {
+  for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) if (inMap(x + i, y + j)) { const m = state.pline[y + j][x + i]; if (m && (s > 1 || !straight(m))) return s > 1 ? 'Nad tímto místem vede <b>elektrické vedení</b>. Vyber jiné místo, nebo vedení zbourej.' : 'Tady stojí <b>rohový stožár vedení</b>. Posuň stavbu o pole vedle.'; }
+  return null;
+}
+
+// ---- stavba vedení tahem ----
+const sameOrg = (a, b) => { const p = state.org[a.y][a.x], q = state.org[b.y][b.x]; return !!p && !!q && p.x === q.x && p.y === q.y; };
+// Konec tahu se přichytí k měnírně nebo elektrárně na sousedním poli (prst na telefonu není přesný).
+function snap(t) {
+  if (!inMap(t.x, t.y) || state.pline[t.y][t.x] || isTerm(state.bld[t.y][t.x])) return t;
+  for (const code of [B.SUBST, B.POWER]) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (inMap(t.x + dx, t.y + dy) && state.bld[t.y + dy][t.x + dx] === code) return { x: t.x + dx, y: t.y + dy };
+  return t;
+}
+const tilesOf = t => { if (!isTerm(state.bld[t.y][t.x])) return [t]; const o = state.org[t.y][t.x], s = SIZE[state.bld[t.y][t.x]], out = []; for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) out.push({ x: o.x + i, y: o.y + j }); return out; };
+// Najde trasu vedení: co nejkratší, s co nejméně rohy; rohy jen tam, kde se vejde stožár, a mezi stožáry nejvýš POWER.span polí bez místa.
+function route(a, b) {
+  const starts = tilesOf(a), goals = tilesOf(b), key = (x, y) => y * N + x, goal = new Set(goals.map(t => key(t.x, t.y))), term = isTerm(state.bld[b.y][b.x]);
+  const M = 12, x0 = Math.min(a.x, b.x) - M, x1 = Math.max(a.x, b.x) + M, y0 = Math.min(a.y, b.y) - M, y1 = Math.max(a.y, b.y) + M;
+  const g0 = goals[0], g1 = goals[goals.length - 1], h = (x, y) => 10 * (Math.max(g0.x - x, 0, x - g1.x) + Math.max(g0.y - y, 0, y - g1.y));
+  const best = new Map(), from = new Map(), buckets = []; let count = 0;
+  const push = (f, s) => { (buckets[f] || (buckets[f] = [])).push(s); };
+  const corner = (x, y) => poleOk(x, y) || (state.pline[y][x] && !straight(state.pline[y][x]));   // tady smí být roh nebo odbočka
+  if (!term && !poleOk(b.x, b.y) && !state.pline[b.y][b.x]) return null;
+  starts.forEach(t => { if (isTerm(state.bld[t.y][t.x]) || poleOk(t.x, t.y) || state.pline[t.y][t.x]) { const id = key(t.x, t.y) * 5 + 4; best.set(id, 0); push(h(t.x, t.y), { x: t.x, y: t.y, d: 4, run: 0, g: 0, id }); } });
+  for (let f = 0; f < buckets.length; f++) for (const q = buckets[f] || []; q.length;) {
+    const c = q.pop(); if (best.get(c.id) < c.g) continue;
+    if (goal.has(key(c.x, c.y)) && c.d !== 4) { const out = []; for (let i = c.id; i !== undefined; i = from.get(i)) { const t = (i - i % 5) / 5; out.unshift({ x: t % N, y: Math.floor(t / N) }); } return out; }
+    if (++count > 60000) return null;
+    for (let d = 0; d < 4; d++) {
+      if (c.d !== 4 && ((c.d + 2) % 4 === d || (d !== c.d && !corner(c.x, c.y)))) continue;
+      const x = c.x + DOORS[d][0], y = c.y + DOORS[d][1]; if (!inMap(x, y) || x < x0 || y < y0 || x > x1 || y > y1) continue;
+      const end = goal.has(key(x, y)), pole = poleOk(x, y); if (!end && !overOk(x, y)) continue;
+      const run = pole || end ? 0 : c.run + 1; if (run > POWER.span) continue;
+      const g = c.g + (has(c.x, c.y, d) ? 10 : 12) + (c.d !== 4 && d !== c.d ? 20 : 0) + (pole || end ? 0 : state.map[y][x] === T.WATER ? 3 : 8), id = key(x, y) * 5 + d;
+      if (best.has(id) && best.get(id) <= g) continue;
+      best.set(id, g); from.set(id, c.id); push(g + h(x, y), { x, y, d, run, g, id });
+    }
+  }
+  return null;
+}
+// Cesta po už postaveném vedení (pro odstranění a hlášku „už je spojené“).
+function along(a, b) {
+  const goal = new Set(tilesOf(b).map(t => t.y * N + t.x)), prev = new Map(), q = tilesOf(a).filter(t => state.pline[t.y][t.x]); q.forEach(t => prev.set(t.y * N + t.x, null));
+  for (let i = 0; i < q.length; i++) {
+    const c = q[i], k = c.y * N + c.x; if (goal.has(k)) { const out = []; for (let j = k; j !== null; j = prev.get(j)) out.unshift({ x: j % N, y: Math.floor(j / N) }); return out; }
+    DOORS.forEach(([dx, dy], d) => { const n = { x: c.x + dx, y: c.y + dy }; if (has(c.x, c.y, d) && !prev.has(n.y * N + n.x)) { prev.set(n.y * N + n.x, k); q.push(n); } });
+  }
+  return null;
+}
+const endName = t => state.bld[t.y][t.x] === B.POWER ? 'elektrárna' : state.bld[t.y][t.x] === B.SUBST ? 'měnírna' : null;
+export function planPline(a0, b0) {
+  const fail = (msg, t = b0) => ({ mode: 'pline', tiles: [{ x: t.x, y: t.y, ok: false }], cost: 0, ok: 0, msg });
+  if (!inMap(a0.x, a0.y) || !inMap(b0.x, b0.y)) return fail('Mimo mapu.');
+  const tap = a0.x === b0.x && a0.y === b0.y, a = snap(a0), b = tap ? a : snap(b0), termA = isTerm(state.bld[a.y][a.x]), termB = isTerm(state.bld[b.y][b.x]);
+  if (tap && (termA || !state.pline[a.y][a.x])) return fail('<b>Vedení</b> přivede proud: táhni prstem <b>od elektrárny k měnírně</b> (nebo od stožáru k měnírně). Trasu a stožáry si hra najde sama.');
+  if (termA && sameOrg(a, b)) return fail('Táhni dál, až k <b>měnírně</b> u trati (nebo na volnou trávu a příště pokračuj).');
+  const old = tap ? [a] : along(a, b);
+  if (old && termA && termB) return { ...fail('Tyhle dvě stavby už vedení <b>spojuje</b>. Kus vedení odstraníš tahem po stožárech.'), tiles: old.map(t => ({ ...t, ok: true })) };
+  if (old) {   // tah po stojícím vedení ho odstraní
+    const cut = old.filter(t => !isTerm(state.bld[t.y][t.x])), cost = cut.length * DEMOLISH_COST.pline;
+    return { mode: 'pline', tiles: cut.map(t => ({ ...t, ok: true })), cost, ok: cut.length, remove: true, need: cut, msg: '<b>Odstranit vedení:</b> ' + cut.length + ' polí, výkup drátu +' + (-cost) + ' Kč. Pusť prst.' };
+  }
+  const path = route(a, b);
+  if (!path) return fail(!termB && !poleOk(b.x, b.y) ? 'Vedení musí končit na <b>volné trávě</b>, u měnírny nebo u elektrárny (stojí tam stožár).' : 'Tudy vedení neprojde: nad <b>budovami</b> vést nejde a mezi dvěma stožáry smí být nejvýš <b>' + POWER.span + ' polí</b> vody, silnic nebo kolejí. Zkus kratší tah jiným směrem.');
+  const need = path.filter(t => !state.pline[t.y][t.x] && !isTerm(state.bld[t.y][t.x])), cost = need.length * COST.pline, rich = state.money >= cost, ends = [a, b].map(endName);
+  return { mode: 'pline', tiles: path.map(t => ({ ...t, ok: rich })), cost, ok: rich ? path.length : 0, path, need,
+    msg: !rich ? 'Na vedení chybí peníze (' + cost + ' Kč).' : '<b>Vedení:</b> ' + need.length + ' polí za ' + cost + ' Kč' + (ends[0] && ends[1] ? (ends[0] === ends[1] ? ', spojí dvě stavby (' + ends[0] + ')' : ', spojí se elektrárna a měnírna') : '') + '. Pusť prst a postaví se.' };
+}
+function cutLine(x, y) {   // odstraní vedení z pole i spoje sousedů na něj
+  DOORS.forEach(([dx, dy], i) => { if (has(x, y, i) && inMap(x + dx, y + dy)) state.pline[y + dy][x + dx] &= ~(1 << (i + 2) % 4); });
+  state.pline[y][x] = 0;
+}
+export function commitPline(a, b) {
+  const p = planPline(a, b); if (!p.ok) return p.msg;
+  const last = p.tiles[p.tiles.length - 1];
+  if (p.remove) { p.need.forEach(t => cutLine(t.x, t.y)); state.money -= p.cost; book('scrap', -p.cost); state.pops.push({ x: last.x, y: last.y, t: 0, text: '+' + (-p.cost) + ' Kč' }); }
+  else {
+    for (let i = 1; i < p.path.length; i++) { const s = p.path[i - 1], t = p.path[i], d = DOORS.findIndex(q => q[0] === t.x - s.x && q[1] === t.y - s.y); state.pline[s.y][s.x] |= 1 << d; state.pline[t.y][t.x] |= 1 << (d + 2) % 4; }
+    if (p.cost) spend(p.cost, last.x, last.y);
+  }
+  touchPower(); state.hudDirty = true; state.redraw = true;
+  if (p.remove) return 'Vedení odstraněno (' + p.need.length + ' polí).';
+  return 'Vedení postaveno: ' + p.need.length + ' polí za ' + p.cost + ' Kč. ' + afterBuild(powerNet().lineAt(last.x, last.y));
+}
+// Co teď síti ještě chybí (po stavbě vedení nebo měnírny).
+function afterBuild(i) {
+  if (!i) return '';
+  if (!i.plants.length) return i.subs.length ? 'Teď ho dotáhni k <b>elektrárně</b>.' : 'Zatím nikam nevede: spoj jím <b>elektrárnu a měnírnu</b>.';
+  if (!i.subs.length) return 'Teď ho dotáhni k <b>měnírně</b> u trati (Železnice → Měnírna).';
+  return i.supply < POWER.min ? '🟡 Trolej je připojená, ale <b>elektrárna nemá uhlí</b>: vlaky pojedou na půl rychlosti, dokud ho nepřivezeš.' : '🟢 <b>Trolej je pod proudem</b> (' + mw(i.supply) + ' MW).';
+}
+
+// ---- měnírna ----
+const besideWire = (x, y) => DOORS.some(([dx, dy]) => inMap(x + dx, y + dy) && state.wire[y + dy][x + dx]);
+export const subSpot = (x, y) => besideWire(x, y) ? null : 'Měnírna musí stát <b>hned vedle koleje s trolejí</b> (stačí jedna strana).' + (state.wire.some(r => r.some(Boolean)) ? '' : ' Nejdřív natáhni trolej (Železnice → Trolej).');
+// Klepnutí na kolej (nebo kousek vedle) posune náhled na nejbližší vhodné pole; canPut = ověření místa z buildings.js.
+export function snapSub(t, canPut) {
+  let best = t, bd = 99;
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const x = t.x + dx, y = t.y + dy, d = Math.abs(dx) + Math.abs(dy) + (dx + dy > 0 ? 0.1 : 0); if (d < bd && inMap(x, y) && besideWire(x, y) && canPut(x, y)) { bd = d; best = { x, y }; } }
+  return best;
+}
+export const SUB_HELP = '<b>Měnírna</b> bere proud z elektrárny a pouští ho do troleje, u které stojí. Bez ní elektrické vlaky nevyjedou.';
+export function addSub(x, y) {
+  state.subs.push({ x, y });
+  DOORS.forEach(([dx, dy], i) => { const u = x + dx, v = y + dy; if (inMap(u, v) && !isTerm(state.bld[v][u]) && bits(state.pline[v][u]) === 1 && !has(x, y, i)) { state.pline[y][x] |= 1 << i; state.pline[v][u] |= 1 << (i + 2) % 4; } });   // volný konec vedení vedle se připojí sám
+  touchPower(); const isl = powerNet().subAt({ x, y });
+  return '<b>Měnírna postavena.</b> ' + (isl.plants.length ? afterBuild(isl) : 'Teď ji spoj s elektrárnou: Železnice → <b>Vedení</b> a táhni prstem od elektrárny k měnírně.');
+}
+export function removeSub(x, y) { state.subs = state.subs.filter(s => !(s.x === x && s.y === y)); cutLine(x, y); touchPower(); }
+export function removeLineAt(x, y) { cutLine(x, y); touchPower(); }

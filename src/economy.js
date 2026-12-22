@@ -4,6 +4,7 @@ import { TRAIN_RUN, LOCOS, LOAN, INTEREST, BANKRUPT_MONTHS, RUNNING, econ, price
 import { state } from './state.js';
 import { settings } from './settings.js';
 import { book, closeMonth } from './finance.js';
+import { powerUpkeepTiles } from './power.js';
 
 // Inflace: přepočítá cenovou hladinu podle dne hry a volby v Nastavení. Volá se každý měsíc, při nové hře, načtení a změně volby.
 export function syncPrices() { econ.factor = priceFactor(state.day, settings.inflation); }
@@ -19,7 +20,7 @@ export const truckMonthCost = k => {
   return priceOf(running().truck * fix + (k.driven || 0) * running().perTile * (1 + TRAIN_RUN.tileWagon * w));
 };
 export const wireTiles = () => state.wire.reduce((n, r) => n + r.reduce((a, v) => a + (v ? 1 : 0), 0), 0);
-export const roadMonthCost = () => priceOf(Math.round((roadTiles() + wireTiles()) / 10 * running().road));   // trolej se udržuje stejně draze jako kolej (elektrifikované pole platí dvakrát)
+export const roadMonthCost = () => priceOf(Math.round((roadTiles() + wireTiles() + powerUpkeepTiles()) / 10 * running().road));   // trolej se udržuje stejně draze jako kolej (elektrifikované pole platí dvakrát), vedení za polovic, měnírna jako POWER.subUpkeep polí
 
 // Vrací zprávu při neúspěchu, jinak null.
 export function borrow() {

@@ -14,6 +14,7 @@ import { FIN_INCOME, FIN_EXPENSE, sumOf } from './finance.js';
 import { townById } from './passengers.js';
 import { openCab } from './cabview.js';
 import { soundForMessage } from './sound.js';
+import { SUB_HELP } from './power.js';
 
 const el = id => document.getElementById(id);
 const h = (tag, html, cls) => { const e = document.createElement(tag); if (html !== undefined) e.innerHTML = html; if (cls) e.className = cls; return e; };
@@ -21,7 +22,7 @@ const btn = (text, fn, cls) => { const b = h('button', text, cls); b.addEventLis
 const IDLE_TEXT = '';   // ve volném stavu se nic nepíše (hláška překážela; později třeba jako tutoriál)
 // Nástroje (klíč = state.mode) a nabídky dolní lišty. Položka 'menu:xxx' přepne na jinou nabídku.
 const TOOLS = {   // [ikona, název, malý popisek]
-  wire: ['⚡', 'Trolej', 'po trati'],
+  wire: ['⚡', 'Trolej', 'po trati'], subst: ['🔌', 'Měnírna', 'vedle troleje'], pline: ['🗼', 'Vedení', 'elektrárna → měnírna'],
   road: ['🛣️', 'Silnice', 'rovná čára'], rail: ['🚆', 'Koleje', 'rovná čára'], railDepot: ['🏭', 'Žel. depo', 'u koleje'], railStation: ['🚉', 'Nádraží', 'po koleji'], bridge: ['🌉', 'Most', 'přes vodu'], railBridge: ['🌉', 'Žel. most', 'přes vodu'], tunnel: ['⛰️', 'Tunel', 'pod kopcem'], railTunnel: ['⛰️', 'Žel. tunel', 'pod kopcem'], depot: ['🏠', 'Depo', 'u silnice'], tower: ['🚰', 'Vodojem', 've městě'], signal: ['🚦', 'Semafor', 'na rovné koleji'], bulldoze: ['🚜', 'Buldozer', 'bourání'], plant: ['🌲', 'Vysadit stromy', 'tažením plochy'],
   raise: ['⬆️', 'Zvednout', 'roh pole'], lower: ['⬇️', 'Snížit', 'roh pole'], level: ['▬', 'Srovnat', 'obdélník'],
   airport: ['✈️', 'Letiště', '4×4 pole'], stGoods: ['🚚', 'Nákladní zastávka', ''], stPax: ['🚌', 'Osobní zastávka', ''],
@@ -33,13 +34,14 @@ const MENUS = {
   main: [['menu:roads', '🛣️', 'Silnice', 'cesty, mosty, zastávky'], ['menu:rails', '🚆', 'Železnice', 'koleje, nádraží, depo'], ['menu:land', '⛰️', 'Krajina', 'terén a bourání'], ['fleet', '📊', 'Přehled', 'vozidla a finance']],
   land: ['raise', 'lower', 'level', 'plant', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   roads: ['road', 'bridge', 'tunnel', 'stGoods', 'stPax', 'depot', 'airport', 'tower', 'bulldoze', ['menu:main', '◀', 'Zpět']],
-  rails: ['rail', 'railBridge', 'railTunnel', 'railStation', 'railDepot', 'signal', 'wire', 'bulldoze', ['menu:main', '◀', 'Zpět']],
+  rails: ['rail', 'railBridge', 'railTunnel', 'railStation', 'railDepot', 'signal', 'wire', 'subst', 'pline', 'bulldoze', ['menu:main', '◀', 'Zpět']],
 };
 const menuHelp = () => ({
   main: IDLE_TEXT, roads: 'Silnice, mosty, tunely, zastávky (všechny 1×1: průjezdná na silnici, nebo vedle cesty) a depo (1×1). 🚜 Buldozer je i tady, když se spleteš. Klepnutím na zapnutý nástroj ho zase vypneš.',
   land: 'Úprava terénu, ' + COST.terra + ' Kč za každý změněný roh (nejde pod budovami, silnicemi, mosty ani u vody), a buldozer na bourání.',
   rails: 'Koleje, železniční depo a nádraží. Nejdřív postav koleje, na nich <b>nádraží</b> (1 pole na rovné koleji) a vedle nich <b>depo</b>, napojené kolejí. 🚜 Buldozer je po ruce i tady.',
 });
+const POWER_KEY = '<b>Barvy:</b> 🟢 pod proudem, 🟡 málo proudu, 🔴 bez proudu.';
 const modeHelp = () => ({
   stop: 'Klepni na <b>rovnou silnici</b> nejdál 3 pole od lesní těžby nebo pily. Náhled pak šipkami doladíš.',
   station: 'Klepni na <b>volnou trávu vedle silnice</b> (1×1) nejdál 3 pole od lesní těžby nebo pily. Auto do ní zajede z cesty a otočí se. Náhled pak šipkami doladíš.',
@@ -47,7 +49,9 @@ const modeHelp = () => ({
   paxStop: 'Klepni na <b>rovnou silnici</b> ve městě. Cestující chodí z domů do 3 polí (modrá plocha v náhledu). Náhled pak šipkami doladíš.',
   railDepot: 'Klepni na <b>trávu</b> (1×1) vedle koleje, kde má stát železniční depo. Napoj ho kolejí. Náhled pak šipkami doladíš.',
   railStation: 'Táhni jedním prstem <b>po rovné koleji nebo po volné trávě</b> (kolej se tam položí sama): tolik polí, jak dlouhé má být nádraží (' + COST.railStation + ' Kč za pole, aspoň 2). Je <b>společné</b> pro zboží, cestující i poštu: co se naloží, určují vagóny vlaku a to, co je nádraží blízko (les, pila, důl, elektrárna do 3 polí; domy do 3 polí). Vlak se vejde celý: lokomotiva + vagóny = délka nádraží.',
-  wire: 'Táhni prstem <b>po trati od koleje ke koleji</b> (' + COST.wire + ' Kč za pole): natáhne se <b>trolej</b> i přes zatáčky, mosty, tunely a celá nádraží. <b>Elektrická lokomotiva</b> jezdí jen pod trolejí, parní a motorové jezdí všude. Tah po trati, která už trolej má, ji odstraní.',
+  wire: 'Táhni prstem <b>po trati od koleje ke koleji</b> (' + COST.wire + ' Kč za pole): natáhne se <b>trolej</b> i přes zatáčky, mosty, tunely a celá nádraží. <b>Elektrická lokomotiva</b> jezdí jen pod trolejí, která má <b>proud z elektrárny</b>: postav u trati měnírnu a dotáhni k ní vedení. ' + POWER_KEY + ' Tah po trati, která už trolej má, ji odstraní.',
+  subst: SUB_HELP + ' (' + COST.subst + ' Kč) Klepni <b>ke koleji s trolejí</b>. ' + POWER_KEY,
+  pline: 'Táhni prstem <b>od elektrárny k měnírně</b> (' + COST.pline + ' Kč za pole). Trasu a stožáry si hra najde sama: dráty vedou i přes silnice, koleje, vodu a les, jen ne nad budovami. ' + POWER_KEY + ' Tah po stojícím vedení ho odstraní.',
   signal: 'Klepni na <b>rovnou kolej</b> (' + COST.signal + ' Kč): postaví se <b>semafor</b>, který dělí trať na úseky. Vlak nevjede za semafor, dokud je úsek za ním obsazený jiným vlakem (červené světlo). <b>Bez semaforů se vlaky srazí</b>, když rychlejší dojede pomalejší nebo když se potkají na jedné koleji: oba se zničí a platí se pokuta (' + COST.crash + ' Kč). Klepnutím na semafor ho odstraníš. Dva protijedoucí vlaky na jedné koleji se u semaforů zablokují (po chvíli jeden couvne do depa): pro protisměr postav dvě koleje nebo výhybnu.',
   tower: 'Klepni (nebo táhni a pusť) na <b>rovnou trávu ve městě</b> (1×1, ' + COST.tower + ' Kč). Každé město má nejvýš jeden vodojem. Vodu mu pak vozí auta ze <b>studny</b> (nákladní zastávka u studny a u vodojemu). Činžáky potřebují vodu i cihly.',
   airport: 'Klepni na <b>rovnou volnou trávu</b> (4×4 polí). Letadla se prodávají od roku 1923. Letiště je zároveň osobní zastávka a hangár: letadla kupuješ klepnutím na něj. Lety potřebují dvě letiště v různých městech.',
@@ -142,6 +146,7 @@ function showInfo() {
     const costs = [m && (m.lv || 1) < INDUSTRY_LEVELS.length ? 'vylepšení ' + upgradeCost(m) + ' Kč' : '', ib === B.LUMBER ? 'sázení ' + COST.plant + ' Kč/pole' : '', ib === B.COAL ? 'šachta ' + shaftCost() + ' Kč' : ''].filter(Boolean);
     if (costs.length) bp.appendChild(h('div', '<small>Ceny: ' + costs.join(' · ') + '</small>', 'full'));
   }
+  if (ib === B.SUBST && !state.powerRule) bp.appendChild(btn('⚡ Zapnout napájení z elektrárny', () => { state.powerRule = true; say('Napájení zapnuto: elektrické vlaky teď potřebují proud z elektrárny.'); refreshHud(); showInfo(); }, 'wide'));   // stará uložená hra může přejít na nové pravidlo
   if (depot) { depotSig = depotSigOf(depot); buildDepot(depot, bp, info.title); }   // okno depa jako v OpenTTD (viz depotui.js)
   if (depot) bp.appendChild(btn('↻ Otočit vrata', () => { say(rotateDepot(state.infoSel)); refreshButtons(); showInfo(); }));
   bp.appendChild(btn('Zavřít', () => { state.infoSel = null; state.redraw = true; refreshPanels(); }));
@@ -151,9 +156,10 @@ function showInfo() {
 export function refreshButtons() { for (const k in btns) { btns[k].className = k === state.mode || k === stGroup ? 'on' : ''; btns[k].style.opacity = lockedTill(k) ? 0.4 : ''; } for (const k in catBtns) catBtns[k].className = k === menu ? 'on' : ''; }
 
 // Zapne nástroj key (null = vypne). Klepnutí na už zapnutý nástroj ho vypne (to řeší volající).
-const lockedTill = key => key === 'wire' && currentYear() < WIRE_YEAR ? WIRE_YEAR : 0;   // nástroj, který se odemkne až od nějakého roku
+const POWER_TOOL = { wire: 'Trolej', subst: 'Měnírnu', pline: 'Vedení' };
+const lockedTill = key => POWER_TOOL[key] && currentYear() < WIRE_YEAR ? WIRE_YEAR : 0;   // nástroj, který se odemkne až od nějakého roku
 function selectTool(key, keep) {
-  if (lockedTill(key)) { say('⚡ Trolej půjde stavět až <b>od roku ' + lockedTill(key) + '</b>.'); return; }
+  if (lockedTill(key)) { say('⚡ ' + POWER_TOOL[key] + ' půjde stavět až <b>od roku ' + lockedTill(key) + '</b>.'); return; }
   cancelGhost();
   stGroup = keep ? stGroup : groupOf(key); showStationPanel();   // zruší i náhled stavby a nastaví mode = null
   state.mode = key; state.sel = null; state.infoSel = null; state.bridgePlan = null; state.redraw = true;

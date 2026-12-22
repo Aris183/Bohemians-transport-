@@ -21,9 +21,9 @@ export const T = { GRASS: 0, FOREST: 1, WATER: 2 };                             
 // Druhy budov (všechny dopravní budovy mají 1×1). LOAD a UNLOAD = nákladní zastávka vedle cesty (nakládka / vykládka), PAX = osobní zastávka vedle cesty,
 // STOP = průjezdná zastávka na silnici (1 pole; nákladní nebo osobní, druh je u zastávky v state.stations).
 // RDEPOT = železniční depo (1×1), RSTOP = nádraží (1 pole na rovné koleji; nákladní nebo osobní, druh je u zastávky v state.stations).
-export const B = { LUMBER: 1, DEPOT: 2, LOAD: 3, UNLOAD: 4, SAWMILL: 5, PAX: 6, STOP: 7, HOUSE: 8, RDEPOT: 9, RSTOP: 10, COAL: 11, POWER: 12, QUARRY: 13, BRICK: 14, FARM: 15, MILL: 16, WELL: 17, TOWER: 18, IRON: 19, SMELTER: 20, FACTORY: 21, AIRPORT: 22 };
+export const B = { LUMBER: 1, DEPOT: 2, LOAD: 3, UNLOAD: 4, SAWMILL: 5, PAX: 6, STOP: 7, HOUSE: 8, RDEPOT: 9, RSTOP: 10, COAL: 11, POWER: 12, QUARRY: 13, BRICK: 14, FARM: 15, MILL: 16, WELL: 17, TOWER: 18, IRON: 19, SMELTER: 20, FACTORY: 21, AIRPORT: 22, SUBST: 23 };
 // Velikost budov (strana čtverce v polích)
-export const SIZE = { [B.LUMBER]: 3, [B.SAWMILL]: 4, [B.COAL]: 3, [B.POWER]: 4, [B.QUARRY]: 3, [B.BRICK]: 4, [B.FARM]: 3, [B.MILL]: 4, [B.WELL]: 2, [B.TOWER]: 1, [B.IRON]: 3, [B.SMELTER]: 4, [B.FACTORY]: 4, [B.DEPOT]: 1, [B.LOAD]: 1, [B.UNLOAD]: 1, [B.PAX]: 1, [B.STOP]: 1, [B.HOUSE]: 1, [B.RDEPOT]: 1, [B.RSTOP]: 1, [B.AIRPORT]: 4 };
+export const SIZE = { [B.LUMBER]: 3, [B.SAWMILL]: 4, [B.COAL]: 3, [B.POWER]: 4, [B.QUARRY]: 3, [B.BRICK]: 4, [B.FARM]: 3, [B.MILL]: 4, [B.WELL]: 2, [B.TOWER]: 1, [B.IRON]: 3, [B.SMELTER]: 4, [B.FACTORY]: 4, [B.DEPOT]: 1, [B.LOAD]: 1, [B.UNLOAD]: 1, [B.PAX]: 1, [B.STOP]: 1, [B.HOUSE]: 1, [B.RDEPOT]: 1, [B.RSTOP]: 1, [B.AIRPORT]: 4, [B.SUBST]: 1 };
 // Podniky: klíč = druh v state.inds, code = druh budovy, name = jméno. Další podniky přibudou jako další řádek (viz též CARGO, INDUSTRY_LEVELS).
 export const INDUSTRY_TYPES = {
   lumber:  { code: B.LUMBER,  name: 'Lesní těžba' },
@@ -83,10 +83,10 @@ export const INFLATION = {   // rate = roční růst všech cen (vozidla, stavby
 };
 export const priceFactor = (day, level) => Math.pow(1 + (INFLATION[level] || INFLATION.mid).rate, Math.floor(day / 30) / 12);   // roste po měsících
 export const COST = scaled({ airport: 6000, road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: vehicleById('tatra_43').cost, bus: vehicleById('tatra_24b').cost, terra: 60, plant: 40,
-  railDepot: 1200, railStation: 200, tower: 1500, signal: 150, wire: 90, crash: 3000,    // nádraží = cena za pole (lokomotivy a vagóny viz LOCOS a WAGONS)
+  railDepot: 1200, railStation: 200, tower: 1500, signal: 150, wire: 90, subst: 3000, pline: 50, crash: 3000,    // nádraží = cena za pole (lokomotivy a vagóny viz LOCOS a WAGONS)
   foundation: 30, service: 100, holeRepair: 100, tunnel: 300, railTunnel: 450 });   // ceny staveb a vozidel (terra = 1 roh terénu; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
 // Ceny bourání (mosty viz BRIDGES): bourání je levnější než stavba; koleje mají zápornou cenu = výkup železa, hráč dostane peníze.
-export const DEMOLISH_COST = scaled({ airport: 800, road: 10, rail: -20, wire: -10, station: 60, depot: 120, forest: 60, tunnel: 50, railTunnel: 75 });
+export const DEMOLISH_COST = scaled({ airport: 800, road: 10, rail: -20, wire: -10, pline: -5, subst: 200, station: 60, depot: 120, forest: 60, tunnel: 50, railTunnel: 75 });
 // Dřevo a prkna se platí za kus × FREIGHT_DIST(vzdálenost): krátká trasa vydělá málo, dlouhá víc (aby se nevyplatilo vozit přes cestu).
 export const FREIGHT_DIST = d => 0.2 + d / 30;
 // Výdělky: dřevo a prkna za kus, jízdné = (paxBase + paxTile × vzdálenost v polích) × rychlost (viz autobus níže)
@@ -112,6 +112,10 @@ export const BANKRUPT_MONTHS = 2;   // po kolika měsících v mínusu po sobě 
 export const TOWN_R_MAX = 16;     // nejvyšší poloměr, na který město vyroste (ulice se prodlužují, dokud je kde)
 export const TRUCK_CAP = vehicleById('tatra_43').cap, TRUCK_SPEED = vehicleById('tatra_43').speed;   // dnešní auto je první záznam v eras.js
 export const WIRE_YEAR = 1950;   // od kterého roku jde stavět trolej (elektrizace hlavních tratí začala v 50. letech)
+// Napájení troleje (power.js), výkony v MW: base = výkon elektrárny bez uhlí, loco = odběr na 1 vagón tažné síly lokomotivy, min = pod tímto výkonem síť neutáhne ani jeden vlak naplno,
+// weak / coast = násobek rychlosti při nedostatku proudu / při výpadku za jízdy, step = rozestup stožárů, span = nejvíc polí bez místa pro stožár,
+// heatUp / heatDown = za kolik kroků se kotle roztopí / vychladnou, lineUpkeep / subUpkeep = měsíční údržba 1 pole vedení / 1 měnírny v „polích silnice“.
+export const POWER = { base: 2, loco: 0.3, min: 3.6, weak: 0.5, coast: 0.3, step: 3, span: 6, heatUp: 10, heatDown: 40, lineUpkeep: 0.5, subUpkeep: 40 };
 export const FOREST_STOCK = 20, REGROW_DAYS = 90, REGROW_STOCK = 12;
 export const NEAR = 3;            // jak daleko (v polích) od domů smí stát osobní zastávka (dosah cestujících)
 // Úrovně lesní těžby a pily (podnik má m.lv = 1–3). out = kusů za den (těžba dřeva / zpracování na prkna), radius = dosah lesa (polí) pro těžbu,
@@ -207,7 +211,7 @@ export const FARM_PAIRS = 1, FARM_STOCK_MAX = 300, MILL_STOCK_MAX = 300;   // dv
 export const IRON_PAIRS = 1, IRON_STOCK_MAX = 300, STEEL_STOCK_MAX = 300, GOODS_STOCK_MAX = 300, SMELTER_STOCK_MAX = 300;   // trojice železný důl + huť + továrna na 64 × 64 polí; sklady (důl je nevyčerpatelný, jen se plní sklad)
 export const WELL_PER_MAP = 3, WELL_STOCK_MAX = 300;   // studny po mapě (na každých 64 × 64 polí); nejvíc vody ve studni (studna je nevyčerpatelná)
 export const TOWER_STOCK_MAX = 200, WATER_PER_POP = 1 / 120;   // nejvíc vody ve vodojemu; spotřeba města za den = obyvatelé × WATER_PER_POP (ks)
-export const MWH_PER_COAL = 8;   // kolik MWh vyrobí 1 ks uhlí (zatím jen údaj)
+export const MWH_PER_COAL = 8;   // kolik MWh vyrobí 1 ks uhlí (a kolik MW dá elektrárna, když spálí 1 ks za krok)
 export const IND_PAIRS = 1;       // kolik dvojic se vytvoří na každých 64 × 64 polí (větší mapa jich má víc)
 export const IND_MIN_DIST = 12;   // nejmenší vzdálenost pily od její lesní těžby (v polích)
 export const IND_MAX_DIST = 30;   // největší vzdálenost
