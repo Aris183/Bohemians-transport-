@@ -671,11 +671,12 @@ const PLANTS = {
       // pec: šikmé zdi s oblouky vstupů
       const arc = (n, L, h) => { plinth(L, 0.5, '#7a4536'); for (let i = 0; i < n; i++) { const a = L * (i + 0.5) / n; archPath(a - 1.35, 0, 2.7, 3.3, 1.35); g.fillStyle = '#c88a68'; g.fill(); archPath(a - 1, 0, 2, 2.9, 1); g.fillStyle = i % 3 === 1 ? '#94543f' : '#1c1412'; g.fill(); if (i % 3 !== 1) { const gr = g.createLinearGradient(0, 0, 0, 2.4); gr.addColorStop(0, 'rgba(255,150,70,.35)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = gr; g.fill(); } else for (let b = 0.4; b < 2.6; b += 0.4) rect(a - 0.9, b, 1.8, 0.07, 'rgba(50,20,12,.5)'); } rect(0, h - 0.35, L, 0.35, '#c88a68'); };
       block(3.6, 4, 31, 15, 0, 4.2, 'brick', '#6b4b3a', { l: (L, h) => arc(9, L, h), r: (L, h) => arc(4, L, h) });
-      // patro sušárny s žaluziemi
-      const lou = (n, L, h) => { for (let i = 0; i < n; i++) { const a = L * (i + 0.5) / n, w = L / n * 0.62; rect(a - w / 2, 0.8, w, h - 1.5, '#2d2119'); for (let b = 1; b < h - 0.8; b += 0.42) rect(a - w / 2, b, w, 0.22, '#9c7650'); } rect(0, h - 0.3, L, 0.3, '#5a4028'); };
-      block(4.6, 5, 29, 13, 4.2, 3.6, 'planksV', null, { l: (L, h) => lou(9, L, h), r: (L, h) => lou(4, L, h) });
-      gable(4.6, 5, 29, 13, 7.8, 5.6, 'x', 'tiles', 'planksV', { ov: 1.5, e: 1.1, gable: D => { wins(3, D, 0.7, 1.3, 1.5, { from: 2.6, to: D - 2.6, sur: '#5a4028', sill: null }); win(D / 2 - 0.6, 3, 1.2, 1, { sur: '#5a4028', sill: null }); }, roof: (L, h) => { for (let a = 3; a < L - 3; a += 5.6) { rect(a, h * 0.45, 2.4, 0.4, 'rgba(20,10,8,.5)'); rect(a, h * 0.48, 2.4, 0.75, '#7a4634'); } } });
-      for (let i = 0; i < 4; i++) vent(8.6 + i * 6.8, 11.5, 13, 0.55);
+      // patro sušárny: prkna, řada malých oken a větracích žaluzií; přes celý hřeben větrací nástavba (podle Šárovcovy Lhoty)
+      const lou = (n, L, h) => { for (let i = 0; i < n; i++) { const a = L * (i + 0.5) / n, w = 1.5; if (i % 3 === 1) { rect(a - w / 2, 1.5, w, 2, '#2d2119'); for (let b = 1.6; b < 3.4; b += 0.4) rect(a - w / 2, b, w, 0.2, '#9c7650'); } else win(a - 0.55, 1.6, 1.1, 1.7, { sur: '#5a4028', sill: null }); } rect(0, 0, L, 0.3, '#5a4028'); rect(0, h - 0.3, L, 0.3, '#5a4028'); };
+      block(4.6, 5, 29, 13, 4.2, 4.8, 'planksV', null, { l: (L, h) => lou(10, L, h), r: (L, h) => lou(4, L, h) });
+      gable(4.6, 5, 29, 13, 9, 3.3, 'x', 'tiles', 'planksV', { ov: 0.9, e: 0.7, gable: D => wins(2, D, 0.5, 1.1, 1.2, { from: 3.6, to: D - 3.6, sur: '#5a4028', sill: null }) });
+      block(7, 10.1, 24.2, 2.8, 11.4, 1.7, 'planksV', null, { l: L => { for (let a = 0.7; a < L - 1; a += 2.1) rect(a, 0.45, 1.4, 0.9, 'rgba(24,17,12,.75)'); }, r: L => rect(0.8, 0.45, L - 1.6, 0.9, 'rgba(24,17,12,.75)') });
+      gable(7, 10.1, 24.2, 2.8, 13.1, 0.8, 'x', 'tilesD', 'planksV', { ov: 0.4, e: 0.4 });
       // kůlny na sušení cihel: police pod nízkou střechou
       const shed = (x, y, w, d) => {
         block(x, y, w, d, 0, 0.3, 'dirt', 'dirt'); block(x + 0.6, y + 0.6, w - 1.2, d - 1.4, 0.3, 2.2, '#a8694c', '#b57556', { l: L => { for (let b = 0; b < 2.2; b += 0.55) { rect(0, b, L, 0.1, '#5a4028'); for (let a = 0.1; a < L; a += 0.42) rect(a, b + 0.1, 0.3, 0.36, ['#bd7a58', '#a8644a', '#c98a66'][(a * 7 | 0) % 3]); } for (let a = 0; a < L; a += 2.4) rect(a, 0, 0.16, 2.2, '#4a3422'); }, r: L => { for (let b = 0; b < 2.2; b += 0.55) rect(0, b, L, 0.1, '#5a4028'); rect(0, 0, L, 2.2, dim(0.8)); } });
