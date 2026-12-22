@@ -74,6 +74,9 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 
 ---
 
+### Tempo hry
+- **Klidnější tempo (0.118, přání testera):** všechna vozidla jedou po mapě poloviční rychlostí (`PACE`), sazby a růst měst přepočítané, větrník, solární pole a úložiště zdražené. *K doladění podle hraní:* `PACE`, `FARE`. *Známé:* silné vlaky a víc aut na jednom podniku vydělají až dvojnásobek proti dřívějšku (dřív čekaly na náklad); jízda z kabiny je proti ukazateli km/h pomalejší. *Neudělaná varianta:* zpomalit i kalendář (rok 24 minut).
+
 ## 2. Rozpracováno a známé chyby
 
 ### Rozpracováno (začaté, ale nedokončené)
@@ -321,10 +324,16 @@ Ve hře jen lokomotivy ČSD 363 a řada 380. Zbytek (Avia A20–A31, Škoda 1203
 
 ### Schváleno: další kroky v elektřině (až po Dukovanech a Temelínu, každý samostatně)
 1. ~~**Spotřeba:** proud berou i podniky a města. Bez proudu nebo při jeho nedostatku podniky **jen zpomalí, nikdy se nezastaví**.~~ *Hotovo (0.116)*, VERSION 47 (`state.powerFrom` = začátek elektrizace). *K doladění podle hraní:* zpomalení na 70 %, odběry v `POWER_USE`, 1 MW na 100 obyvatel. Měřeno (3 mapy, 3 roky, součet obyvatel): bez obsluhy 9 591, jen proud 13 205, jen málo cestujících 18 549, cestující i proud 20 679. Proud tedy růst podpoří, ale dopravu nenahradí.
-2. ~~**Zdroje:** drahé větrné a solární elektrárny s kolísavým výkonem a úložiště, které překlene výpadek.~~ *Hotovo (0.117)*, VERSION 48 (`state.renew`). *K doladění podle hraní:* ceny, výkony a kapacita v `RENEW`. *Ověřit:* roky 1993, 1998 a 2017 (Wikipedie odmítala dotazy). *Známé:* Test 3D je kreslí jako obyčejná hra, 3D model zatím nemají.
+2. ~~**Zdroje:** drahé větrné a solární elektrárny s kolísavým výkonem a úložiště, které překlene výpadek.~~ *Hotovo (0.117)*, VERSION 48 (`state.renew`). Ceny zvýšené v 0.118. *K doladění podle hraní:* výkony a kapacita v `RENEW`. *Ověřit:* roky 1993, 1998 a 2017 (Wikipedie odmítala dotazy). *Známé:* Test 3D je kreslí jako obyčejná hra, 3D model zatím nemají.
 3. **Vozidla:** elektrobusy a elektrické náklaďáky (např. Tesla Semi) s nabíjením v depu.
 
 ### Nápady hráče (myšlenky do budoucna, neschváleno, před začátkem rozepsat varianty)
+- **Roční období a počasí:** modely se kvůli tomu nemusí dělat znovu.
+  - *Sníh jako vrstva:* terén zbělá barvou, na hotové obrázky domů, podniků, stromů a vozidel se přes jejich vlastní tvar přidá bílá na střechy a vodorovné plochy; u 3D modelů se zbarví plochy otočené nahoru. Podzim = jiné barvy stromů a trávy. *Rizika:* druhá sada obrázků v mezipaměti (paměť telefonu), postupné překreslení mapy při změně období, `chunkSig()`.
+  - *Sníh na cestě* zpomalí auta (vlaky ne nebo méně); možná pluhy nebo údržba silnic. Změní výdělky, proto měřit.
+  - *Déšť:* kreslený přes obraz, navázat na počasí v `renew.js` (když prší, svítí méně slunce).
+  - *Dlouhý déšť zvedne vodu o stupeň:* nejtěžší část. Rozhodnout, co se stane se zatopenou silnicí, kolejí a domem (jen dočasně neprůjezdné, nic se nezničí?), a jak hráče předem varovat. Doporučeno až po sněhu a dešti.
+  - *Navržené pořadí:* 1. vzhled zimy a podzimu, 2. déšť na obrazovce, 3. zpomalení na sněhu, 4. stoupání vody.
 - **Příběhová verze:** další volba u Nové hry. Věrná mapa ČSR od roku 1918, města rozmístěná podle skutečnosti a s poměrně zmenšeným počtem obyvatel, historie zapojená do detailu (události, továrny, elektrárny a tratě v pravých letech). Naváže na reálné mapy níže, noviny a období.
 - **Vrtulník** od určitého roku (rok a typ ověřit, např. Mi-1/HC-2, Mi-2, Mi-8): malý heliport místo letiště, málo cestujících nebo pošta.
 - **Podněty od testera (0.110):** *hotovo* zasypání vody (`COST.fill`, `commitFill`), most není vidět skrz kopec, závory a panely přejezdu v kabině, stejné mosty shora i z kabiny (`bridgeart.js`). *Hotovo (0.115):* úzký sloupec ikon vpravo a název nástroje nad ikonami. Samostatné tlačítko Nákup autor nechce, vozidla se kupují klepnutím na depo. *Další na řadě:* doladit podle ohlasu z telefonu.

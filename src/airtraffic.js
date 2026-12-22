@@ -11,13 +11,14 @@
 import { AIR } from './config.js';
 import { state } from './state.js';
 import { groundAt, tileBase } from './world.js';
-import { VEHICLES, newestIn } from './eras.js';
+import { VEHICLES, newestIn, PACE } from './eras.js';
 import { airGeom, gateOf, segPos, flyPath, outPath, takeoffPath, landPath, inPath, homePath, rollOutPath, layoutOf, standCount, isBig } from './air.js';
 
-const GAP_MAX = 300, HURRY = 500, HOLD_MAX = 2400, GAP = 1.45;   // kroky (20 = 1 s při ×1) a rozestup na pojezdové dráze v polích
+const GAP_MAX = 600, HURRY = 1000, HOLD_MAX = 4800, GAP = 1.45;   // kroky (20 = 1 s při ×1) a rozestup na pojezdové dráze v polích
 const st_ = id => state.stations.find(s => s.id === id && s.air);
 const planes = () => state.trucks.filter(t => t.air && t.out);
 const near = (t, st) => t.ph !== 'cruise' && t.ph !== 'circle' && t.apt === st.id;   // letadlo je na letišti st (nebo na něj právě přistává)
+const nominal = m => m.speed / PACE;   // dráhy, zatáčky a úseky (air.js) se počítají pro tempo 1; skutečný pohyb zpomalí až advanceSeg
 const radius = v => 1.2 + 4.5 * v;   // poloměr zatáčky ve vzduchu podle rychlosti
 const climbOf = v => ({ len: 4 + v * 4, z: AIR.gateZ });
 
@@ -50,9 +51,9 @@ function setup(k) {
 function advanceSeg(k, m) {
   const s = k.fp[0], rem = s.len - k.fs, fly = k.ph === 'cruise' || k.ph === 'circle';   // za letu řídí výšku steerZ, jinak ji určují úseky
   const zz = k.zp ?? (k.z || 0); k.zp = k.z || 0;
-  let v = s.v; if (s.e !== undefined) v = Math.min(v, Math.sqrt(s.e * s.e + 2 * (s.ac || 0.004) * rem)); if (k.vmax) v = Math.min(v, k.vmax);
-  const ac = s.ac || 0.004; k.v = v > k.v ? Math.min(v, (k.v || 0) + ac) : Math.max(v, k.v - ac * 3);
-  let d = Math.max(k.v, 0.008); k.driven = (k.driven || 0) + d; k.odo = (k.odo || 0) + d;
+  const ac = (s.ac || 0.004) * PACE * PACE; let v = s.v * PACE; if (s.e !== undefined) v = Math.min(v, Math.sqrt(s.e * s.e * PACE * PACE + 2 * ac * rem)); if (k.vmax) v = Math.min(v, k.vmax);
+  k.v = v > k.v ? Math.min(v, (k.v || 0) + ac) : Math.max(v, k.v - ac * 3);
+  let d = Math.max(k.v, 0.008 * PACE); k.driven = (k.driven || 0) + d; k.odo = (k.odo || 0) + d;
   while (k.fp.length) {
     const q = k.fp[0]; if (k.fs === 0) { k.z0 = k.z || 0; k.g0 = k.g; }
     const l = q.len - k.fs; if (d < l) { k.fs += d; break; }
@@ -65,7 +66,7 @@ function advanceSeg(k, m) {
 }
 // Výška za letu: stoupá k cestovní hladině a včas klesá k bráně; mění se plynule.
 function steerZ(k, m, zEnd) {
-  const rem = k.fp.reduce((a, s) => a + s.len, 0) - k.fs, want = Math.min(AIR.cruiseZ + m.speed * 2, zEnd + Math.max(0, rem - 1) * 0.3), lim = 0.3 * k.v;
+  const rem = k.fp.reduce((a, s) => a + s.len, 0) - k.fs, want = Math.min(AIR.cruiseZ + nominal(m) * 2, zEnd + Math.max(0, rem - 1) * 0.3), lim = 0.3 * k.v;
   k.vz = (k.vz || 0) + (Math.max(-lim, Math.min(lim, (want - k.z) * 0.15)) - (k.vz || 0)) * 0.15; k.z = Math.max(0.6, k.z + k.vz);
 }
 // Hladina pod letadlem: nad kopci se mění plynule, na letišti je to přesně jeho výška. Kreslí se podle ní.
@@ -85,14 +86,14 @@ function blocked(k, st) {
 // ---- rozhodování ----
 function planRoute(k, m, to) {   // z místa, kde letadlo je, k bráně letiště to
   const g = gateOf(to, AIR.approach); k.toId = to.id; k.hold = 0;
-  k.fp = flyPath({ x: k.x, y: k.y, h: k.hd || 0 }, g, radius(m.speed), { v: m.speed, ac: 0.006, z: AIR.cruiseZ }); k.fs = 0; k.ph = 'cruise'; k.rw = null; k.stand = null; state.hudDirty = true;
-  if (k.fp.length) k.fp[k.fp.length - 1].e = m.speed * 0.75;
+  k.fp = flyPath({ x: k.x, y: k.y, h: k.hd || 0 }, g, radius(nominal(m)), { v: nominal(m), ac: 0.006, z: AIR.cruiseZ }); k.fs = 0; k.ph = 'cruise'; k.rw = null; k.stand = null; state.hudDirty = true;
+  if (k.fp.length) k.fp[k.fp.length - 1].e = nominal(m) * 0.75;
 }
 function mayLand(k, st, home) {
   if (runwayBusy(st, k)) return false;
   const all = onAirport(st), L = layoutOf(st); if (all.some(t => t.ph === 'home' || t.ph === 'in' && t.x > st.x + L.exit - 1.6)) return false;   // sjezd z dráhy není volný
   if (all.some(t => t.ph === 'short') && k.hold < HURRY) return false;                 // kdo čeká na zemi u dráhy, má přednost
-  if (!home && circling(st).some(t => t !== k && !t.returning && t.hold > k.hold + 600)) return false;   // pořadí v okruhu: předběhnout se dá jen o kousek
+  if (!home && circling(st).some(t => t !== k && !t.returning && t.hold > k.hold + 1200)) return false;   // pořadí v okruhu: předběhnout se dá jen o kousek
   return home || takeStand(k, st, k.hold > HOLD_MAX);
 }
 // Smí letadlo odletět ze stání? Na jednom letišti pojíždí k dráze vždy jen jedno a nesmí couvnout před letadlo, které kolem projíždí.
@@ -137,19 +138,19 @@ export function airStep(k, m, home, next) {
     steerZ(k, m, AIR.gateZ + (k.ph === 'circle' ? (k.lev || 0) * 0.9 : 0));
     if (!k.fp.length) {   // u brány: přistát, nebo (další) kolečko
       const homing = k.returning && to === home;
-      if (mayLand(k, to, homing)) { k.rw = to.id; k.apt = to.id; k.toHangar = homing; go(k, 'land', landPath(to, m.speed, AIR.approach)); }
+      if (mayLand(k, to, homing)) { k.rw = to.id; k.apt = to.id; k.toHangar = homing; go(k, 'land', landPath(to, nominal(m), AIR.approach)); }
       else {
-        const r = radius(m.speed), g = gateOf(to, AIR.approach), used = circling(to).filter(t => t !== k).map(t => t.lev || 0);
+        const r = radius(nominal(m)), g = gateOf(to, AIR.approach), used = circling(to).filter(t => t !== k).map(t => t.lev || 0);
         if (k.ph !== 'circle') { k.lev = 0; while (used.includes(k.lev)) k.lev++; }
-        k.ph = 'circle'; k.fs = 0; k.fp = [{ a: g.x, b: g.y, h: 0, c: -1 / r, len: 2 * Math.PI * r, x: g.x, y: g.y, z: AIR.gateZ, v: m.speed * 0.75, ac: 0.006 }]; state.hudDirty = true;
+        k.ph = 'circle'; k.fs = 0; k.fp = [{ a: g.x, b: g.y, h: 0, c: -1 / r, len: 2 * Math.PI * r, x: g.x, y: g.y, z: AIR.gateZ, v: nominal(m) * 0.75, ac: 0.006 }]; state.hudDirty = true;
       }
     }
     return true;
   }
   const st = st_(k.apt);
   if (!st) { k.ph = null; k.fp = []; k.loc = undefined; return true; }   // letiště zmizelo pod letadlem (nemělo by nastat): začne znovu z hangáru
-  if (k.ph === 'short') { k.v = 0; k.tw++; if (!runwayBusy(st, k)) { k.rw = st.id; go(k, 'take', takeoffPath(st, m.speed, climbOf(m.speed))); } return true; }
-  if ((k.ph === 'in' || k.ph === 'out') && k.fp.length && blocked(k, st) && k.tw < GAP_MAX) { k.tw++; k.v = Math.max(0, k.v - 0.01); if (k.v < 0.005) { k.v = 0; return true; } k.vmax = k.v; advanceSeg(k, m); k.vmax = 0; }
+  if (k.ph === 'short') { k.v = 0; k.tw++; if (!runwayBusy(st, k)) { k.rw = st.id; go(k, 'take', takeoffPath(st, nominal(m), climbOf(nominal(m)))); } return true; }
+  if ((k.ph === 'in' || k.ph === 'out') && k.fp.length && blocked(k, st) && k.tw < GAP_MAX) { k.tw++; k.v = Math.max(0, k.v - 0.01 * PACE * PACE); if (k.v < 0.005 * PACE) { k.v = 0; return true; } k.vmax = k.v; advanceSeg(k, m); k.vmax = 0; }
   else advanceSeg(k, m);
   if (k.fp.length) return true;
   if (k.ph === 'out') { go(k, 'short', []); k.stand = null; }

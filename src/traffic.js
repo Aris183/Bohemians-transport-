@@ -13,7 +13,7 @@ import { book } from './finance.js';
 
 const CRASH_DIST = 0.6;      // vzdálenost středů vozů (v polích), pod kterou se vlaky srazí
 const WRECK_DAYS = 30 / 2;   // (den trvá 2 s; vrak hoří jako dřív asi 30 s při ×1)       // jak dlouho vrak hoří
-const STUCK_STEPS = 900;     // po tolika krocích čekání (~45 s při ×1) vlak couvne do depa, aby se uvolnila trať
+const STUCK_STEPS = 1800;    // po tolika krocích čekání (~90 s při ×1) vlak couvne do depa, aby se uvolnila trať
 
 // Polohy lokomotivy a vagónů jako v kreslení (po stopě lokomotivy), jen bez natočení.
 // Stopa vlaku od lokomotivy dozadu (nejbližší bod první). Při couvání (k.rev) jedou vagóny PŘED lokomotivou po trase, kterou teprve pojede (k.path a k.ext).
@@ -310,7 +310,7 @@ function updateYields() {
     if (k.rev && (!k.out || !k.path || !k.path.length || k.yieldTo == null)) { if (k.out) endRev(k); else { k.rev = false; k.ext = null; } }
     if (k.yieldTo === undefined || k.yieldTo === null) continue;
     const o = state.trucks.find(t => t.id === k.yieldTo);
-    if (!k.out || !o || !o.out || ++k.yieldN > 6000) { k.yieldTo = null; k.wait = 0; continue; }
+    if (!k.out || !o || !o.out || ++k.yieldN > 12000) { k.yieldTo = null; k.wait = 0; continue; }
     const d = Math.hypot(o.x - k.x, o.y - k.y);
     if (!k.path || !k.path.length) {   // už stojí v odstavné koleji: počká, až protijedoucí vlak přijede, projede a vzdálí se
       k.yieldHit = o.sigBy === k.id && o.sigWait > 0 ? (k.yieldHit || 0) + 1 : 0;

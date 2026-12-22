@@ -560,7 +560,7 @@ export function trail(k) {
 }
 // Kolona: auto čeká, když je těsně před ním (těsně za jeho nárazníkem, ve stejném pruhu a stejným směrem) jiné auto nebo autobus.
 const lenOf = k => (k.type === 'bus' ? 10 : 7.2) / 12;   // délka auta v polích (jako ve vykreslení)
-const QUEUE_MAX = 400, FACE_V = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+const QUEUE_MAX = 800, FACE_V = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 function blockedAhead(k) {
   const [fx, fy] = FACE_V[k.face || 0];
   for (const v of state.trucks) {

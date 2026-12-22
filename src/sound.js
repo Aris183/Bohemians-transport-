@@ -6,6 +6,7 @@ import { cam } from './camera.js';
 import { TW, TH } from './config.js';
 import { isTrain, locoOf } from './trucks.js';
 import { cabOpen } from './cabview.js';
+import { PACE } from './eras.js';
 
 let ctx = null, master = null, noise = null, hum = null, humGain = null, eng = null, engGain = null;
 let chuffT = 0, lastBuild = 0, lastHorn = 0, lastCoin = 0, wasAt = new Map();
@@ -79,7 +80,7 @@ export function soundTick(dt) {
   let hv = 0, chuff = 0, rate = 0.3;
   if (bestTrain && (bestTrain.v || 0) > 0) {
     const loco = locoOf(bestTrain), sp = bestTrain.v / loco.speed, near = cab ? 1.5 : Math.max(0, 1 - bestD / 22) * zoom;
-    if (loco.kind === 'steam') { chuff = near * 0.6; rate = 0.32 / Math.max(0.3, bestTrain.v / 0.1); }
+    if (loco.kind === 'steam') { chuff = near * 0.6; rate = 0.32 / Math.max(0.3, bestTrain.v / (0.1 * PACE)); }
     else { hv = near * 0.09 * (0.5 + sp); if (hum) hum.frequency.value = 55 + 40 * sp; }
   }
   chuffT += dt; if (chuff > 0.02 && chuffT >= rate) { chuffT = 0; burst(0.08, chuff * 0.45, 'bandpass', 380, 0.8); tone(70, 0.07, 'sine', chuff * 0.3, 0, 45); }
