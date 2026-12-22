@@ -2,11 +2,16 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.121', d: '22. 12. 2026', name: 'Nižší jízdné a méně cestujících', items: [
+    'Autobusy a osobní vlaky vydělávaly příliš snadno. <b>Jízdné a pošta jsou proto asi o 60 % nižší</b> a z každého města cestuje polovina lidí. Plný autobus se zaplatí zhruba za 7 až 13 měsíců místo za 3.',
+    '<b>Autobus mezi malými vesnicemi teď zpočátku prodělává.</b> Vesnice ale díky němu rostou stejně rychle jako dřív a za rok až dva už trasa vydělává.',
+    'Víc autobusů na jedné trase a osobní vlak uživí jen větší města.',
+    'Letadlům menší počet cestujících ubere jen trochu, nejvíc nejstarším typům na letištích u malých měst.' ] },
   { v: '0.120', d: '22. 12. 2026', name: 'Rozjezdy a brzdění', items: [
     'Auta, autobusy i vlaky se <b>rozjíždějí postupně</b> a včas <b>brzdí</b> před zastávkou, semaforem, závorami i za vozidlem před sebou. Dřív měly plnou rychlost hned a zastavily na místě.',
     'Záleží na <b>nákladu, výkonu a pohonu</b>: plný vlak se slabou lokomotivou se rozjíždí dlouho, elektrická nejrychleji. Prázdné auto je svižnější než naložené.',
     'Je to vidět i z kabiny na tachometru.',
-    'Vozidla kvůli tomu ujedou za rok o něco méně, proto se za zboží, cestující i poštu platí asi o 5 % víc.' ] },
+    'Vozidla kvůli tomu ujedou za rok o něco méně, proto se za zboží platí asi o 5 % víc.' ] },
   { v: '0.119', d: '22. 12. 2026', name: '3D modely všech lokomotiv', items: [
     'Vlastní 3D model teď mají i lokomotivy <b>475.1, 556.0, 751, 150, 363 a 380</b>. Žádná lokomotiva už není jen kreslená.',
     'U strojů 556.0 a 150 je vzhled zatím odhad, ostatní nové jsou podle fotek.' ] },

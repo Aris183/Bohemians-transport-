@@ -3,19 +3,19 @@
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(), port = process.argv[2] || 8765;
-  const one = async year => {
+  const one = async (year, set) => {   // set: 0 = různé délky tras (plná nabídka), 1 = malá a větší města bez růstu, 2 = dvě vesnice, které díky autobusu rostou
     const p = await b.newPage(); p.on('pageerror', e => console.log('CHYBA', e.message)); await p.goto('http://localhost:' + port + '/'); await p.waitForTimeout(400);
-    const r = await p.evaluate(async year => {
+    const r = await p.evaluate(async ([year, set]) => {
       const im = n => import('/src/' + n + '.js'), { state: s } = await im('state'), S = await im('state'), C = await im('config'), W = await im('world'), U = await im('buildings'), T = await im('trucks'), L = await im('gameLoop'), E = await im('economy'), G = await im('generation'), { settings } = await im('settings');
       settings.inflation = 'off'; settings.costs = 'medium'; C.setMapSize(128); S.resetGame(); let q = 7; Math.random = () => (q = q * 16807 % 2147483647) / 2147483647; G.generateWorld(5, 'flat', 'mid'); const N = C.N, B = C.B;
       for (let y = 0; y <= N; y++) for (let x = 0; x <= N; x++) s.hgt[y][x] = 0;
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { s.map[y][x] = 0; s.stock[y][x] = 0; s.bld[y][x] = 0; s.road[y][x] = 0; s.rail[y][x] = 0; s.org[y][x] = null; s.house[y][x] = 0; s.bridge[y][x] = 0; }
       Object.keys(s.inds).forEach(k => { s.inds[k] = []; }); s.towns = []; s.trucks = []; s.stations = []; s.depots = []; s.startYear = year; s.day = 1; s.money = 1e8; s.powerRule = false; s.powerFrom = 3000; s.loan = 0;
       const loco = { 1930: [1, 3], 1960: [3, 5], 1990: [9, 8], 2012: [10, 10] }[year], out = [], put = (m, x, y) => { s.mode = m; U.startGhost(m, { x, y }); U.confirmGhost(); }; let y = 3, tid = 1;
-      const town = (x, y, pop) => { const id = tid++; s.towns.push({ id, name: 'T' + id, x, y, r: 3, pop, kind: 1, houses: 12 }); for (let i = 0; i < 12; i++) { const a = x + i % 6, c = y + Math.floor(i / 6); s.bld[c][a] = B.HOUSE; s.org[c][a] = { x: a, y: c }; s.house[c][a] = id * 8 + 4; } };
-      const row = (name, kind, D, n = 1) => {
+      const town = (x, y, pop, houses = 12, type = 4) => { const id = tid++; s.towns.push({ id, name: 'T' + id, x, y, r: 3, pop, kind: 1, houses: 12 }); for (let i = 0; i < houses; i++) { const a = x + i % 6, c = y + Math.floor(i / 6); s.bld[c][a] = B.HOUSE; s.org[c][a] = { x: a, y: c }; s.house[c][a] = id * 8 + type; } };
+      const row = (name, kind, D, n = 1, z = []) => {
         const rail = kind[0] === 'v', pax = kind.endsWith('o'), Y = y + 4, x0 = 3, len = rail ? 14 : 1, x1 = x0 + D;
-        if (pax) { town(x0, y + 1, 400); town(x1, y + 1, 400); } else { s.inds.coal.push({ x: x0, y: y, lv: 1, coal: 0, reserve: 1e7, mined: 0 }); W.setBuilding(x0, y, B.COAL); s.inds.power.push({ x: x1, y: y - 1, lv: 1, coal: 0, n: 0, mwh: 0 }); W.setBuilding(x1, y - 1, B.POWER); }
+        if (pax) { town(x0, y + 1, 400, ...z); town(x1, y + 1, 400, ...z); } else { s.inds.coal.push({ x: x0, y: y, lv: 1, coal: 0, reserve: 1e7, mined: 0 }); W.setBuilding(x0, y, B.COAL); s.inds.power.push({ x: x1, y: y - 1, lv: 1, coal: 0, n: 0, mwh: 0 }); W.setBuilding(x1, y - 1, B.POWER); }
         const line = rail ? 'rail' : 'road', a = s.stations.length; U.commitLine(line, { x: 1, y: Y }, { x: x1 + len + 1, y: Y });
         if (rail) { U.commitLine('railStation', { x: x0, y: Y }, { x: x0 + len - 1, y: Y }); U.commitLine('railStation', { x: x1, y: Y }, { x: x1 + len - 1, y: Y }); for (let x = 0; x < N; x++) if (s.rail[Y][x]) s.wire[Y][x] = 1; }
         else { put(pax ? 'paxStop' : 'stop', x0 + 1, Y); put(pax ? 'paxStop' : 'stop', x1 + 1, Y); }
@@ -23,11 +23,16 @@ const { chromium } = require('playwright');
         const t0 = s.trucks.length; for (let i = 0; i < n; i++) { rail ? T.buyTrain(d, loco[0], Array(loco[1]).fill(pax ? 'pax' : 'coal')) : pax ? T.buyBus(d) : T.buyCoalTruck(d); }
         const v = s.trucks.slice(t0); v.forEach(k => { k.orders = st.map(o => ({ id: o.id })); T.dispatchTruck(k); }); out.push({ name, D, v }); y += 8;
       };
-      row('auto', 'an', 15); row('auto', 'an', 30); row('auto', 'an', 60); row('4 auta', 'an', 30, 4); row('autobus', 'ao', 15); row('autobus', 'ao', 30); row('autobus', 'ao', 60); row('vlak zboží', 'vn', 30); row('vlak zboží', 'vn', 60); row('vlak zboží', 'vn', 95); row('vlak osobní', 'vo', 30); row('vlak osobní', 'vo', 60); row('vlak osobní', 'vo', 95);
-      const days = n => { for (let i = 0; i < n * 2; i++) { s.speedIndex = 0; s.acc = 1; L.update(); for (let j = 0; j < 19; j++) L.simStep(); s.pops = []; s.sfxQ = []; s.towns.forEach(t => { t.pop = 400; }); s.trucks.forEach(k => { k.cond = 100; k.broken = 0; }); } };
+      if (set === 2) row('autobus', 'ao', 30, 1, [4, 1]);
+      else if (set) { row('autobus, 6 chalup', 'ao', 30, 1, [6, 1]); row('autobus, 10 domků', 'ao', 30, 1, [10, 2]); row('autobus, 12 patrových', 'ao', 30, 1, [12, 3]); row('4 autobusy, 12 patrových', 'ao', 30, 4, [12, 3]); row('vlak osobní, 12 patrových', 'vo', 60, 1, [12, 3]); }
+      else { row('auto', 'an', 15); row('auto', 'an', 30); row('auto', 'an', 60); row('4 auta', 'an', 30, 4); row('autobus', 'ao', 15); row('autobus', 'ao', 30); row('autobus', 'ao', 60); row('vlak zboží', 'vn', 30); row('vlak zboží', 'vn', 60); row('vlak zboží', 'vn', 95); row('vlak osobní', 'vo', 30); row('vlak osobní', 'vo', 60); row('vlak osobní', 'vo', 95); }
+      let grow = false; const days = n => { for (let i = 0; i < n * 2; i++) { s.speedIndex = 0; s.acc = 1; L.update(); for (let j = 0; j < 19; j++) L.simStep(); s.pops = []; s.sfxQ = []; if (!grow) s.towns.forEach(t => { t.gp = 0; }); s.trucks.forEach(k => { k.cond = 100; k.broken = 0; }); } };
       const sum = o => o.v.reduce((a, k) => a + (k.earned || 0), 0), odo = o => o.v.reduce((a, k) => a + (k.odo || 0), 0); days(120); const rows = out.filter(o => o.v), e0 = rows.map(sum), d0 = rows.map(odo), F = E.running(), Y = 1; days(360 * Y);
+      if (set === 2) {   // města smí růst: zisk rok po roku
+        grow = true; const o = rows[0], l = []; let e = sum(o), q = odo(o); for (let y = 1; y <= 8; y++) { days(360); const e1 = sum(o), q1 = odo(o), k = o.v[0]; l.push(Math.round(e1 - e - F.truck * 12 - (q1 - q) * F.perTile)); e = e1; q = q1; } return [{ trasa: 'autobus mezi vesnicemi, zisk po letech', roky: l, domu: s.towns.map(t => t.houses) }];
+      }
       return [...out.filter(o => !o.v), ...rows.map((o, i) => { const inc = (sum(o) - e0[i]) / Y, dr = (odo(o) - d0[i]) / Y, k = o.v[0]; const fix = o.v.reduce((a, k) => { const keep = k.driven; k.driven = 0; const c = E.truckMonthCost(k); k.driven = keep; return a + c * 12; }, 0), w = (k.wagons || []).length, cost = fix + dr * F.perTile * (1 + C.TRAIN_RUN.tileWagon * w), price = o.v.reduce((a, k) => a + k.price, 0); return { trasa: o.name + ' ' + o.D, prijem: Math.round(inc), naklady: Math.round(cost), zisk: Math.round(inc - cost), cena: price, navrat: Math.round(price / (inc - cost) * 100) / 100, pole: Math.round(dr) }; })];
-    }, year); await p.close(); return { year, r };
+    }, [year, set]); await p.close(); return { year, r };
   };
-  for (const { year, r } of await Promise.all([1930, 1960, 1990, 2012].map(one))) { console.log('== ' + year); r.forEach(o => console.log(JSON.stringify(o))); } await b.close();
+  for (const { year, r } of await Promise.all([1930, 1960, 1990, 2012].flatMap(y => [one(y, 0), one(y, 1), one(y, 2)]))) { console.log('== ' + year); r.forEach(o => console.log(JSON.stringify(o))); } await b.close();
 })();

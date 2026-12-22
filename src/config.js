@@ -97,8 +97,8 @@ export const DEMOLISH_COST = scaled({ airport: 800, airportBig: 3000, road: 10, 
 // Dřevo a prkna se platí za kus × FREIGHT_DIST(vzdálenost): krátká trasa vydělá málo, dlouhá víc (aby se nevyplatilo vozit přes cestu).
 export const FREIGHT_DIST = d => 0.2 + d / 30;
 // Výdělky: dřevo a prkna za kus, jízdné = (paxBase + paxTile × vzdálenost v polích) × rychlost (viz autobus níže)
-// FARE = náhrada za pomalejší jízdu (PACE v eras.js): vozidlo za rok ujede polovinu cest, proto se za kus i za cestujícího platí víc. Změřeno tools/measure-economy.js.
-export const FARE = { freight: 1.9, people: 2 };
+// FARE = náhrada za pomalejší jízdu (PACE v eras.js): vozidlo za rok ujede polovinu cest, proto se za kus platí víc. people (lidé a pošta) je nižší: plný autobus se dřív zaplatil za 0,25 roku, cíl je zhruba 0,5–1 rok jako u auta. Letadlům to vyrovnává AIR.fare. Změřeno tools/measure-economy.js.
+export const FARE = { freight: 1.9, people: 0.75 };
 const fr = v => priceOf(v * FARE.freight);
 export const RATE = {
   get wood() { return fr(14); }, get plank() { return fr(20); }, get coal() { return fr(16); }, get power() { return 0.75 * econ.factor; }, /* Kč za 1 MWh prodanou sousedům */ get stone() { return fr(15); }, get brick() { return fr(22); }, get grain() { return fr(15); }, get food() { return fr(22); }, get ore() { return fr(16); }, get steel() { return fr(20); }, get goods() { return fr(22); }, get water() { return fr(18); },
@@ -177,7 +177,7 @@ export const TOWN_SIZES = [
 export const HOUSE_NAMES = ['', 'Chalupa', 'Domek', 'Patrový dům', 'Činžovní dům', 'Kostel'];
 export const HOUSE_POP = [0, 4, 10, 24, 60, 0];
 // Cestující: kolik obyvatel v dosahu osobní zastávky (NEAR polí) dá 1 cestujícího měsíčně; kolik jich nejvýš čeká na zastávce
-export const PAX_PER_POP = 8;
+export const PAX_PER_POP = 16;   // od 0.121 dvojnásobek: spojení dvou vesnic se samo nezaplatí (staví se kvůli růstu města), velké město uživí víc autobusů
 export const PAX_WAIT_MAX = 100;
 export const MAIL_PER_POP = 20, MAIL_WAIT_MAX = 60, MAIL_CAP = 20;   // obyvatel na 1 kus pošty měsíčně; nejvíc čeká na zastávce; kapacita poštovního auta
 // Růst měst. Město má „potřeby“ (NEEDS). Potřeba je splněná, když se v ní v poslední době něco dodalo (množství = tento měsíc + GROWTH_DECAY × dřívější).
@@ -188,7 +188,7 @@ export const GROWTH_DECAY = 0.5;   // z dřívějších dodávek se do dalšího
 export const GROWTH_BASE_DAYS = 180, GROWTH_MIN_DAYS = 10, GROWTH_AMOUNT_CAP = 5, GROWTH_NEW_HOUSE = 0.6;   // poslední: šance, že krok růstu postaví nový dům (jinak přestavba)
 export const BRICK_HOUSE = 4;   // od tohoto typu domu (činžák) musí město v poslední době dostávat cihly, jinak se větší domy nestaví ani nepřestavují (stávající zůstanou)
 export const NEEDS = ([
-  { id: 'pax',    name: 'Cestující',  icon: '🚌', w: 2, step: 20, on: true },    // step: kolik za měsíc zrychlí růst o další „w“
+  { id: 'pax',    name: 'Cestující',  icon: '🚌', w: 2, step: 10, on: true },    // step: kolik za měsíc zrychlí růst o další „w“
   { id: 'mail',   name: 'Pošta',      icon: '✉️', w: 1, step: 15, on: true },
   { id: 'planks', name: 'Prkna',      icon: '🪵', w: 1, step: 20, on: true },
   { id: 'bricks', name: 'Cihly',      icon: '🧱', w: 1, step: 20, on: true },
@@ -283,4 +283,4 @@ export const shaftCost = () => priceOf(SHAFT_COST);   // cena nové šachty dnes
 // Rychlost modelu (eras.js) je v polích za krok; výška z je v polích (1 = 12 m). Cestovní výška a délky stoupání / klesání:
 // Od kdy se staví velké letiště: Praha-Ruzyně byla otevřena 5. 4. 1937 a do konce téhož roku dostala zpevněné dráhy a pojezdovou dráhu (NAVRH-letadla-historie.md, cs.wikipedia.org).
 export const BIG_AIRPORT_YEAR = 1937;
-export const AIR = { cruiseZ: 3, gateZ: 1.9, approach: 6, fare: 1.6, bigUpkeep: 600 };   // cruiseZ = základní cestovní výška, gateZ = výška, ze které se začíná klesat na dráhu, approach = o kolik polí dřív; bigUpkeep = měsíční údržba velkého letiště v „polích silnice“; fare = násobek jízdného proti autobusu
+export const AIR = { cruiseZ: 3, gateZ: 1.9, approach: 6, fare: 4.25, bigUpkeep: 600 };   // cruiseZ = základní cestovní výška, gateZ = výška, ze které se začíná klesat na dráhu, approach = o kolik polí dřív; bigUpkeep = měsíční údržba velkého letiště v „polích silnice“; fare = násobek jízdného proti autobusu

@@ -54,7 +54,7 @@ export const HELP = [
     '<p>Město roste rychleji, když mu vozíš, co potřebuje. Co má splněno, uvidíš po klepnutí na dům.</p>' +
     ul(NEEDS.filter(n => n.on).map(n => n.icon + ' <b>' + n.name + '</b>' + (n.w > 1 ? ' – pomáhá nejvíc' : ''))) +
     '<p><b>' + HOUSE_NAMES[BRICK_HOUSE] + '</b> se postaví, jen když město dostává <b>cihly i vodu</b>.</p>' +
-    '<p>Lidé a pošta chodí na zastávku z domů do <b>' + NEAR + ' polí</b>. Čím víc obyvatel v okolí, tím víc jich čeká. Každý cestuje jen do měst, kam odtud něco jezdí.</p><p>Domy vypadají podle roku, kdy byly postavené. V panelu domu je název podoby a rok stavby.</p>' },
+    '<p>Lidé a pošta chodí na zastávku z domů do <b>' + NEAR + ' polí</b>. Čím víc obyvatel v okolí, tím víc jich čeká. Každý cestuje jen do měst, kam odtud něco jezdí.</p><p><b>Autobus mezi vesnicemi zpočátku prodělává.</b> Vyplatí se kvůli růstu: obsluhovaná města se rozrostou a trasa začne vydělávat.</p><p>Domy vypadají podle roku, kdy byly postavené. V panelu domu je název podoby a rok stavby.</p>' },
 
   { id: 'roads', menu: 'roads', icon: '🛣️', title: 'Silnice a zastávky', html: () =>
     ul(['<b>Silnice</b> (' + kc(COST.road) + ' za pole): táhni rovnou čáru.', '<b>Most</b>: táhni od břehu k břehu, pak vyber typ.', '<b>Tunel</b> (' + kc(COST.tunnel) + ' za pole): táhni od úpatí kopce na druhou stranu.',
