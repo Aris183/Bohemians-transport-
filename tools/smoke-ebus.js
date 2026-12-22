@@ -57,7 +57,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   });
   r.log.forEach(l => console.log(l)); bad.push(...r.bad);
   // rozhraní v Testovacím světě: záložka Elektřina, okno nákupu, panel vozidla
-  await open(); const click = t => p.evaluate(t => { const q = [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)); if (q) q.click(); return !!q; }, t); await click('Nová hra'); await click('Testovací'); await p.waitForTimeout(1200);
+  await open(); const click = t => p.evaluate(t => { const q = [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)); if (q) q.click(); return !!q; }, t); await click('Nová hra'); await click('Testovací'); await click('Testovací'); await p.waitForTimeout(1200);
   const ui = await p.evaluate(async () => {
     const im = n => import('/src/' + n + '.js'), { state: s } = await im('state'), T = await im('trucks'), W = await im('testworld'), E = await im('ebus'), { cam } = await im('camera'), d = s.depots.find(q => q.x === 32 && q.y === 15), ev = s.trucks.filter(k => k.bat !== undefined), out = { log: W.lastLog.filter(l => /elektro|proud depo/.test(l[0])), power: E.depotPower(d), n: ev.length };
     s.startYear = 2025; s.infoSel = { x: 32, y: 15 }; s.paused = false; ev.slice(0, 2).forEach(k => T.dispatchTruck(k)); window.ev = ev; cam.z = 5; const { TW, TH } = await im('config'); cam.x = innerWidth / 2 - (32 - 15) * TW / 2 * cam.z - 60; cam.y = innerHeight / 2 - (32 + 15) * TH / 2 * cam.z - 40; s.redraw = true; return out; });

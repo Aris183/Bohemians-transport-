@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.123', d: '22. 12. 2026', name: 'Elektrobusy a elektrická auta', items: [
+    'V silničním depu jde koupit <b>elektrobus</b> (SOR EBN 10,5 od roku 2010, později Škoda Perun a Škoda E’City 12) a od roku 2023 <b>elektrické auto Tesla Semi</b>. Naftové modely se prodávají dál, v okně Nové vozidlo přepneš Naftu a Elektřinu.',
+    'Depo spoj <b>vedením s elektrárnou</b>, jinak se vozidla nenabijí. U připojeného depa stojí nabíjecí sloupek.',
+    'Se slabou baterií zajede vozidlo samo do svého depa, nabije se a pokračuje v trase. S prázdnou baterií jede jen pomalu.',
+    'Elektrická vozidla stojí víc, ale mají levnější provoz a rychlejší rozjezd.',
+    'V panelu vozidla vidíš nabití a dojezd, v panelu depa kolik proudu nabíjení bere.' ] },
   { v: '0.122', d: '22. 12. 2026', name: 'Přehlednější nová hra', items: [
     'V nabídce Nová hra nejdřív vybereš druh hry: <b>Volná hra</b>, <b>Testovací svět</b>, <b>3D svět (beta)</b> nebo Příběh. Pak se otevře <b>okno s tabulkou</b>, kde vidíš všechny možnosti najednou: velikost mapy, krajinu, města a průmysl, u Testovacího světa rok.',
     '<b>Méně továren:</b> nová volba Průmysl (Málo, Středně, Hodně). Výchozí je Středně, tedy zhruba polovina podniků co dřív. Každý druh je na mapě vždy aspoň jednou.',
