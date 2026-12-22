@@ -336,7 +336,7 @@ function drawBridge(m, side) {
 }
 
 // ---- předměty u trati ----
-const INDS = [['lumber', B.LUMBER], ['sawmill', B.SAWMILL], ['coal', B.COAL], ['power', B.POWER], ['quarry', B.QUARRY], ['brick', B.BRICK], ['farm', B.FARM], ['mill', B.MILL], ['well', B.WELL], ['tower', B.TOWER], ['iron', B.IRON], ['smelter', B.SMELTER], ['factory', B.FACTORY], ['border', B.BORDER], ['fuelstore', B.FUELSTORE]];
+const INDS = [['lumber', B.LUMBER], ['sawmill', B.SAWMILL], ['coal', B.COAL], ['power', B.POWER], ['quarry', B.QUARRY], ['brick', B.BRICK], ['farm', B.FARM], ['mill', B.MILL], ['well', B.WELL], ['tower', B.TOWER], ['iron', B.IRON], ['smelter', B.SMELTER], ['factory', B.FACTORY], ['border', B.BORDER], ['nuclear', B.NUCLEAR]];
 const TREE_R = 18;   // kam až se kreslí jednotlivé stromy (dál je les jen barva krajiny)
 let points = [], boxes = [], now = 0;
 

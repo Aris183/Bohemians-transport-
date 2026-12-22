@@ -13,7 +13,8 @@ import { DOORS, tileCorners, stationAtTile, stW, stH, inMap, freeArea, setBuildi
 import { forestNear, hasLoadStop } from './production.js';
 import { townOfHouse, houseType, housePop, houseYear } from './towns.js';
 import { styleAt } from './houseart.js';
-import { borderInfo, storeInfo, importStationLines } from './import.js';
+import { borderInfo, importStationLines } from './import.js';
+import { nuclearInfo } from './nuclear.js';
 import { growthLines } from './growth.js';
 import { catchment, paxPerMonth, townById, waitingText } from './passengers.js';
 
@@ -30,7 +31,7 @@ export const BUILDING_TYPES = {
   well:    { code: B.WELL,    name: 'Studna',      inputs: [],        outputs: ['voda'] },
   tower:   { code: B.TOWER,   name: 'Vodojem',     inputs: ['voda'],  outputs: [] },
   border:    { code: B.BORDER,    name: 'Hraniční nádraží', inputs: [], outputs: ['jaderné palivo (dovoz)'] },
-  fuelstore: { code: B.FUELSTORE, name: 'Sklad jaderného paliva', inputs: ['jaderné palivo'], outputs: [] },
+  nuclear:   { code: B.NUCLEAR,   name: 'Jaderná elektrárna', inputs: ['jaderné palivo'], outputs: ['elektřina'] },
   depot:   { code: B.DEPOT,   name: 'Depo',        inputs: [],        outputs: [] },
   railDepot: { code: B.RDEPOT, name: 'Železniční depo', inputs: [], outputs: [] },
   subst:   { code: B.SUBST,   name: 'Měnírna',     inputs: [],        outputs: [] },
@@ -261,7 +262,7 @@ const ghostSize = mode => STATION_TYPES[mode] ? STATION_TYPES[mode].size : 1;
 const KIND_NAMES = { load: 'nakládka', unload: 'vykládka', pax: 'osobní', rail: 'nádraží' };
 // Co nádraží v okolí uvidí: podniky (zboží) a domy města (cestující, pošta).
 function railNote(x, y, w, h) {
-  const things = [isNear(state.inds.lumber, B.LUMBER, x, y, w, h) ? 'les (dřevo)' : '', isNear(state.inds.sawmill, B.SAWMILL, x, y, w, h) ? 'pila' : '', isNear(state.inds.coal, B.COAL, x, y, w, h) ? 'uhelný důl' : '', isNear(state.inds.power, B.POWER, x, y, w, h) ? 'elektrárna' : '', isNear(state.inds.quarry, B.QUARRY, x, y, w, h) ? 'lom' : '', isNear(state.inds.brick, B.BRICK, x, y, w, h) ? 'cihelna' : '', isNear(state.inds.farm, B.FARM, x, y, w, h) ? 'farma' : '', isNear(state.inds.mill, B.MILL, x, y, w, h) ? 'mlýn' : '', isNear(state.inds.well, B.WELL, x, y, w, h) ? 'studna' : '', isNear(state.inds.tower, B.TOWER, x, y, w, h) ? 'vodojem' : '', isNear(state.inds.iron, B.IRON, x, y, w, h) ? 'železný důl' : '', isNear(state.inds.smelter, B.SMELTER, x, y, w, h) ? 'huť' : '', isNear(state.inds.factory, B.FACTORY, x, y, w, h) ? 'továrna' : '', isNear(state.inds.border, B.BORDER, x, y, w, h) ? 'hraniční nádraží (dovoz)' : '', isNear(state.inds.fuelstore, B.FUELSTORE, x, y, w, h) ? 'sklad jaderného paliva' : ''].filter(Boolean);
+  const things = [isNear(state.inds.lumber, B.LUMBER, x, y, w, h) ? 'les (dřevo)' : '', isNear(state.inds.sawmill, B.SAWMILL, x, y, w, h) ? 'pila' : '', isNear(state.inds.coal, B.COAL, x, y, w, h) ? 'uhelný důl' : '', isNear(state.inds.power, B.POWER, x, y, w, h) ? 'elektrárna' : '', isNear(state.inds.quarry, B.QUARRY, x, y, w, h) ? 'lom' : '', isNear(state.inds.brick, B.BRICK, x, y, w, h) ? 'cihelna' : '', isNear(state.inds.farm, B.FARM, x, y, w, h) ? 'farma' : '', isNear(state.inds.mill, B.MILL, x, y, w, h) ? 'mlýn' : '', isNear(state.inds.well, B.WELL, x, y, w, h) ? 'studna' : '', isNear(state.inds.tower, B.TOWER, x, y, w, h) ? 'vodojem' : '', isNear(state.inds.iron, B.IRON, x, y, w, h) ? 'železný důl' : '', isNear(state.inds.smelter, B.SMELTER, x, y, w, h) ? 'huť' : '', isNear(state.inds.factory, B.FACTORY, x, y, w, h) ? 'továrna' : '', isNear(state.inds.border, B.BORDER, x, y, w, h) ? 'hraniční nádraží (dovoz)' : '', isNear(state.inds.nuclear, B.NUCLEAR, x, y, w, h) ? 'jaderná elektrárna' : ''].filter(Boolean);
   const c = catchment(x, y, w, h), t = townById(c.town);
   if (t) things.push('město ' + t.name + ' (' + c.pop + ' obyv.)');
   return things.length ? 'V dosahu: ' + things.join(', ') + '.' : '<b>V dosahu není nic</b> (podnik ani domy), zatím tu nic nenaložíš.';
@@ -278,7 +279,7 @@ export function stationInfo(x, y, w, h, opt, cost) {
     if (near(state.inds.smelter, B.SMELTER)) rows.push(['🟤 Ruda', 'vykládka (huť)'], ['⚫ Uhlí', 'vykládka (huť)'], ['🔩 Ocel', 'nakládka (huť)']);
     if (near(state.inds.factory, B.FACTORY)) rows.push(['🔩 Ocel', 'vykládka (továrna)'], ['📦 Výrobky', 'nakládka (továrna)']);
     if (opt.rail && near(state.inds.border, B.BORDER)) rows.push(['☢️ Jaderné palivo', 'nakládka (hraniční nádraží)']);
-    if (opt.rail && near(state.inds.fuelstore, B.FUELSTORE)) rows.push(['☢️ Jaderné palivo', 'vykládka (sklad)']);
+    if (opt.rail && near(state.inds.nuclear, B.NUCLEAR)) rows.push(['☢️ Jaderné palivo', 'vykládka (jaderná elektrárna)']);
     if (near(state.inds.quarry, B.QUARRY)) rows.push(['🪨 Kámen', 'nakládka (lom)']);
     if (near(state.inds.brick, B.BRICK)) rows.push(['🪨 Kámen', 'vykládka (cihelna)'], ['🧱 Cihly', 'nakládka (cihelna)']);
     if (near(state.inds.farm, B.FARM)) rows.push(['🌾 Obilí', 'nakládka (farma)']);
@@ -583,7 +584,7 @@ export function buildingInfo(o) {
     ] };
   }
   if (b === B.BORDER) return borderInfo(state.inds.border.find(l => l.x === o.x && l.y === o.y));
-  if (b === B.FUELSTORE) return storeInfo(state.inds.fuelstore.find(l => l.x === o.x && l.y === o.y));
+  if (b === B.NUCLEAR) return nuclearInfo(state.inds.nuclear.find(l => l.x === o.x && l.y === o.y));
   if (b === B.SMELTER) {
     const p = state.inds.smelter.find(l => l.x === o.x && l.y === o.y);
     return { title: 'Huť (úroveň ' + (p.lv || 1) + ')', lines: [
@@ -664,7 +665,7 @@ export function buildingInfo(o) {
   const near = (type, code) => state.inds[type].filter(m => rectDist(st.x, st.y, stW(st), m.x, m.y, SIZE[code], stH(st)) <= nearOf(m));
   if (st.rail) lines.push('<b>Délka:</b> ' + fields(st.len || 1) + ((st.len || 1) > 1 ? ' – vejde se parní lokomotiva a ' + wagonsFit(st.len, { kind: 'steam' }) + ' vagónů' : '') + ((st.tracks || 1) > 1 ? ' · <b>' + st.tracks + ' koleje vedle sebe</b> (vlak si vybere volnou)' : ''));
   const lum = near('lumber', B.LUMBER), mine = near('coal', B.COAL), saw = near('sawmill', B.SAWMILL), pow = near('power', B.POWER), qua = near('quarry', B.QUARRY), bri = near('brick', B.BRICK), far = near('farm', B.FARM), mil = near('mill', B.MILL), wel = near('well', B.WELL), tow = near('tower', B.TOWER), irn = near('iron', B.IRON), sme = near('smelter', B.SMELTER), fac = near('factory', B.FACTORY), c = catchment(st.x, st.y, stW(st), stH(st)), t = townById(c.town);
-  const roles = [lum.length ? 'nakládka dřeva' : '', mine.length ? 'nakládka uhlí' : '', saw.length ? 'vykládka dřeva, nakládka prken' : '', pow.length ? 'vykládka uhlí' : '', irn.length ? 'nakládka rudy' : '', sme.length ? 'vykládka rudy a uhlí, nakládka oceli' : '', fac.length ? 'vykládka oceli, nakládka výrobků' : '', qua.length ? 'nakládka kamene' : '', bri.length ? 'vykládka kamene, nakládka cihel' : '', far.length ? 'nakládka obilí' : '', mil.length ? 'vykládka obilí, nakládka jídla' : '', wel.length ? 'nakládka vody' : '', tow.length ? 'vykládka vody do vodojemu' : '', t ? 'vykládka prken, cihel, jídla a výrobků pro město' : '', st.rail && near('border', B.BORDER).length ? 'nakládka jaderného paliva' : '', st.rail && near('fuelstore', B.FUELSTORE).length ? 'vykládka jaderného paliva' : ''].filter(Boolean);
+  const roles = [lum.length ? 'nakládka dřeva' : '', mine.length ? 'nakládka uhlí' : '', saw.length ? 'vykládka dřeva, nakládka prken' : '', pow.length ? 'vykládka uhlí' : '', irn.length ? 'nakládka rudy' : '', sme.length ? 'vykládka rudy a uhlí, nakládka oceli' : '', fac.length ? 'vykládka oceli, nakládka výrobků' : '', qua.length ? 'nakládka kamene' : '', bri.length ? 'vykládka kamene, nakládka cihel' : '', far.length ? 'nakládka obilí' : '', mil.length ? 'vykládka obilí, nakládka jídla' : '', wel.length ? 'nakládka vody' : '', tow.length ? 'vykládka vody do vodojemu' : '', t ? 'vykládka prken, cihel, jídla a výrobků pro město' : '', st.rail && near('border', B.BORDER).length ? 'nakládka jaderného paliva' : '', st.rail && near('nuclear', B.NUCLEAR).length ? 'vykládka jaderného paliva' : ''].filter(Boolean);
   lines.push('<b>Role:</b> ' + roles.join('; '), (st.rail ? '<b>Vlaků s tímto nádražím v trase:</b> ' : '<b>Aut s touto zastávkou v trase:</b> ') + using);
   const cs = Object.entries(st.cs || {}).map(([c, l]) => [c, l.reduce((a, q) => a + q.n, 0)]).filter(([, n]) => n > 0);
   if (cs.length) lines.push('<b>📦 Sklad (překládka):</b> ' + cs.map(([c, n]) => (CARGO[c] ? CARGO[c].name : c) + ' ' + n).join(', ') + ' <small>(složila vozidla s příkazem „složit do skladu“, odveze je vozidlo s příkazem „naložit ze skladu“)</small>');

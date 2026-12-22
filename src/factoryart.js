@@ -4,6 +4,7 @@
 // Nehybná část se nakreslí jednou do obrázku (podle druhu, úrovně a zvětšení), zásoby jsou samostatné malé obrázky
 // a každý snímek se kreslí jen kouř a točící se části.
 import { B, SIZE } from './config.js';
+import { nuclearArt } from './nuclearart.js';
 
 const KX = 16 / 12, KY = 8 / 12, KZ = 1.667;             // metr → pixely mapy: do stran, dolů, nahoru
 const SUN = [-0.15, 0.43];                                // o kolik se posune stín na zemi na 1 m výšky (opačně), slunce svítí zleva
@@ -410,7 +411,7 @@ const step = (v, max, n) => v > 0 ? Math.max(1, Math.min(n, Math.ceil(n * Math.s
 export const hasPlantArt = code => !!PLANTS[code];
 // Nakreslí podnik se zadním rohem na poli (ox, oy). m = údaje podniku (sklady, úroveň lv), now = čas v s, s = bodů obrazovky na pixel mapy.
 export function drawPlant(ctx, code, ox, oy, m, now, s) {
-  const p = PLANTS[code], n = SIZE[code], lv = Math.max(1, Math.min(3, (m && m.lv) || 1)), S = scaleFor(s);
+  const p = PLANTS[code], n = SIZE[code], lv = p.key ? p.key(m) : Math.max(1, Math.min(3, (m && m.lv) || 1)), S = scaleFor(s);   // key = podoba, která nezávisí jen na úrovni (jaderná elektrárna a její staveniště)
   ctx.save(); ctx.translate((ox - oy) * 16, (ox + oy) * 8);
   const t = ctx.getTransform(); ctx.setTransform(t.a, 0, 0, t.d, Math.round(t.e), Math.round(t.f));   // na celé body obrazovky
   sprite(ctx, code + 'L' + lv, [-n * 16 - 2, -p.up, n * 16 + (p.right || 16), n * 16 + 2], S, () => { p.ground(lv); twice(() => p.body(lv)); });
@@ -838,4 +839,5 @@ const PLANTS = {
       [29.4, 34.8].forEach(x => smoke(ctx, x, 20.4, 41, now, { a: 0.85 * f, r: 2.3, rise: 30, n: 7 }));
     },
   },
+  [B.NUCLEAR]: nuclearArt({ proj, seg, block, cyl, dome, beam, area, yard, track, fence, lamp, rect, wins, gate, plinth, cornice, floor, heap, crate, smoke, EL, KZ, mode: () => mode, g: () => g }),
 };

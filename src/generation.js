@@ -1,4 +1,5 @@
 // Vytvoření mapy (šum -> voda, les, tráva) a podniků. Každá mapa má své "semínko" (seed), podle něj se dá znovu vytvořit.
+import { nuclearStart } from './nuclear.js';
 import { N, T, FOREST_STOCK, TERRAINS, WATER_LEVEL } from './config.js';
 import { generateTowns } from './towns.js';
 import { state } from './state.js';
@@ -26,7 +27,7 @@ export function generateWorld(seed = Math.floor(Math.random() * 1e9), terrain = 
   state.seed = seed;
   const rng = makeRng(seed), wx = rng() * 1000, wy = rng() * 1000, fx = rng() * 1000, fy = rng() * 1000, hx = rng() * 1000, hy = rng() * 1000;
   const maxH = (TERRAINS[terrain] || TERRAINS.hills).max;
-  state.inds = { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [], border: [], fuelstore: [] }; state.depots = []; state.stations = []; state.trucks = []; state.regrow = []; state.pops = []; state.signals = []; state.wrecks = []; state.subs = []; state.exports = [];
+  state.inds = { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [], border: [], nuclear: [] }; state.depots = []; state.stations = []; state.trucks = []; state.regrow = []; state.pops = []; state.signals = []; state.wrecks = []; state.subs = []; state.exports = [];
   state.nextStationId = 1; state.nextTruckId = 1;
   // nová pole (mapa mohla mít předtím jinou velikost)
   state.map = []; state.stock = []; state.bld = []; state.bw = []; state.road = []; state.rail = []; state.dg = []; state.wire = []; state.pline = []; state.hyr = []; state.bridge = []; state.tunnel = []; state.org = []; state.hole = []; state.fnd = []; state.house = [];
@@ -55,4 +56,5 @@ export function generateWorld(seed = Math.floor(Math.random() * 1e9), terrain = 
   smoothHeights();
   generateIndustries(rng);
   generateTowns(rng, towns);
+  nuclearStart();   // nová hra po roce 1975 (Dukovany) nebo 1987 (Temelín) už elektrárny má
 }
