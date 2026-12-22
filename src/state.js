@@ -38,3 +38,9 @@ export function resetGame() {
     mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, holeSel: null, bridgePlan: null, pops: [], hudDirty: true, redraw: true,
   });
 }
+
+// Zpráva ze simulace pro hráče. Vznikne-li jich v jednom kroku víc (Nový rok), ukážou se pod sebou – jedna nesmí přepsat druhou.
+export function notify(msg) {
+  const all = state.notice ? state.notice.split('<br>') : [];
+  if (!all.includes(msg)) state.notice = [...all, msg].join('<br>');
+}

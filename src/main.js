@@ -123,7 +123,7 @@ setInterval(() => {
   tick++; soundTick(0.05);
   if (!state.paused) update();
   if (state.newsYear) {   // Nový rok: noviny; novoroční hlášku dole pak není třeba opakovat
-    if (newsYear(state.newsYear) && /^📰/.test(state.notice || '')) state.notice = null;
+    if (newsYear(state.newsYear) && state.notice) state.notice = state.notice.split('<br>').filter(s => !s.startsWith('📰')).join('<br>') || null;
     state.newsYear = null;
   }
   if (state.notice) { say(state.notice); state.notice = null; }   // varování ze simulace (např. firma v mínusu)

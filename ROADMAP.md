@@ -288,7 +288,9 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *Omezení:* rychlost na telefonu není změřená; krátká stopa hned po výjezdu z depa používá jednodušší natočení vozů.
 
 ### Rozpracováno na pozadí
-- Podniky podle fotek (hotové, čekají na připojení) a k nim pole a ohrady s dobytkem kolem farem, hraniční nádraží, další 3D lokomotivy, historie lodí.
+- Hraniční nádraží s jaderným palivem, další 3D lokomotivy, historie lodí.
+- *Hotovo (0.106):* podniky ve 2D podle fotek, pole a ohrady kolem farem. *Zbývá:* 3D modely podniků ze stejných rozměrů; u pily, hájovny, statku a šedové haly chybí česká předloha. *Známé:* pohled z velké dálky na hodně podniků se kreslí asi o 5 ms déle než dřív; dobytek se nehýbe; zbouráním stavby se pole na jejím místě zase objeví.
+- *Změřeno (22. 12. 2026, počítač bez grafické karty):* se 40 vlaky trvá kreslení snímku ve 3D asi 20–30 ms, kreslené vlaky 27–90 ms. Víc vlaků tedy 3D nezpomalí, protože hotové obrázky se používají znovu. Přechod na jiný herní engine (Phaser) kvůli tomu není potřeba.
 - *Hotovo (0.104):* nápověda k celé hře (❓) s hlídacím testem; stavby na lese si les vykácejí samy.
 - *Hotovo (0.103):* 3D vlaky i v běžné hře, s vypínačem v Nastavení. *Známé:* každý nový úhel nebo poloha kol se poprvé kreslí pomaleji, potom je rychlost stejná jako u kreslených; na telefonu nezměřeno.
 - *Hotovo (0.100):* domy podle doby ve 2D. *Známé:* první vykreslení po změně přiblížení je pomalejší; fotek předloh bylo prohlédnuto jen 6, u řady podob chybí zdroj (viz `NAVRH-fotky-domu.md`). *Plán:* domy podle doby i v kabině a ve 3D.
@@ -324,7 +326,10 @@ Ve hře jen lokomotivy ČSD 363 a řada 380. Zbytek (Avia A20–A31, Škoda 1203
 ### Nápady hráče (myšlenky do budoucna, neschváleno, před začátkem rozepsat varianty)
 - **Příběhová verze:** další volba u Nové hry. Věrná mapa ČSR od roku 1918, města rozmístěná podle skutečnosti a s poměrně zmenšeným počtem obyvatel, historie zapojená do detailu (události, továrny, elektrárny a tratě v pravých letech). Naváže na reálné mapy níže, noviny a období.
 - **Vrtulník** od určitého roku (rok a typ ověřit, např. Mi-1/HC-2, Mi-2, Mi-8): malý heliport místo letiště, málo cestujících nebo pošta.
-- **Větší kolejové oblouky:** dnes se kolej lomí na jednom poli. Plynulý oblouk přes víc polí by vlakům dovolil jet zatáčkou rychleji a 3D modelům by slušel.
+- **Větší kolejové oblouky** (návrh, čeká na rozhodnutí). Dnes má zatáčka 90° poloměr půl pole (6 m), zlom 45° asi 14 m; kolej 45° už hra umí.
+  - **Varianta A (doporučená):** nástroj Kolej při tahu „do rohu“ sám položí rovně – šikmo – rovně a kreslení zlomy spojí do jednoho oblouku. Simulace, semafory ani uložené hry se nemění.
+  - **Varianta B:** nové velké díly oblouku 3×3 a 5×5 polí se skutečnou kružnicí. Nejhezčí, ale mění hledání cesty, semafory, trolej, bourání i ukládání.
+  - **Doplněk C (po A nebo B):** v ostré zatáčce vlak zpomalí, ve velkém oblouku jede naplno. Změní výdělky, proto zvlášť a s měřením.
 - **Celá mapa ve 3D a otáčení pohledu:** možné, až budou mít 3D model domy, podniky, stanice a terén. Mezikrok bez přepisu hry: otáčení po čtvrtinách (4 pohledy). Stejný 3D svět by pak sloužil i pro **ruční řízení vozidel** (dnešní kabina kreslí okolí zvlášť a zjednodušeně).
 - **Lodě** mají zatím jen návrh (`NAVRH-lode.md`), tlačítko v nabídce přibude s nimi.
 

@@ -1,7 +1,7 @@
 // Peníze: půjčky a úroky.
 import { vehicleById } from './eras.js';
 import { AIR, TRAIN_RUN, LOCOS, LOAN, INTEREST, BANKRUPT_MONTHS, RUNNING, econ, priceFactor, priceOf } from './config.js';
-import { state } from './state.js';
+import { state, notify } from './state.js';
 import { settings } from './settings.js';
 import { book, closeMonth } from './finance.js';
 import { powerUpkeepTiles } from './power.js';
@@ -62,6 +62,6 @@ export function checkBankruptcy() {
   if (state.money >= 0) { state.redMonths = 0; return; }
   state.redMonths++;
   if (state.redMonths >= BANKRUPT_MONTHS) { state.bankrupt = true; return; }
-  state.notice = '<b>Pozor, firma je v mínusu</b> (' + state.money + ' Kč). Když v mínusu zůstane ještě ' + months(BANKRUPT_MONTHS - state.redMonths) +
-    ', zkrachuje. Vyděláš dopravou, nebo si půjč v bance (klepni na peníze).';
+  notify('<b>Pozor, firma je v mínusu</b> (' + state.money + ' Kč). Když v mínusu zůstane ještě ' + months(BANKRUPT_MONTHS - state.redMonths) +
+    ', zkrachuje. Vyděláš dopravou, nebo si půjč v bance (klepni na peníze).');
 }
