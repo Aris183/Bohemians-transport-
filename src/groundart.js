@@ -5,7 +5,7 @@
 import { N, TW, TH, T, B, HSTEP, isRoadBld } from './config.js';
 import { state } from './state.js';
 import { hash, makeRng } from './generation.js';
-import { tileCorners, foundLevel } from './world.js';
+import { tileCorners, foundLevel, maxHeight } from './world.js';
 import { drawTree, bushFor, TREE_H } from './treeart.js';
 
 const HW = TW / 2, HH = TH / 2, TAU = 6.2832;
@@ -131,12 +131,11 @@ const SIDE = [[0, -1], [1, 0], [0, 1], [-1, 0]];                 // strana i ved
 const DIAG = [[-1, -1], [1, -1], [1, 1], [-1, 1]], CO = [[0, 0], [1, 0], [1, 1], [0, 1]];
 const CUT = 0.32;                                               // jak velký kus rohu břehu se zaoblí
 const bump = (cx, cy) => 0.03 + 0.09 * hash(cx * 7 + 3, cy * 13 + 1);   // o kolik břeh v rohu mřížky přesahuje do vody
-// Obrys pevniny pole: rovné hrany k sousedům, k vodě zvlněný břeh se zaoblenými rohy. L = plocha, S = břehová čára.
+// Obrys pole u vody: rovné hrany k sousedům, k vodě zvlněný břeh se zaoblenými rohy. L = plocha, S = břehová čára.
 function landPath(L, Sh, x, y, X, Y, c) {
   const hz = (u, v) => (c[0] * (1 - u) * (1 - v) + c[1] * u * (1 - v) + c[2] * u * v + c[3] * (1 - u) * v) * HSTEP;
   const pt = (u, v) => [X + (u - v) * HW, Y + (u + v) * HH - hz(clamp(u, 0, 1), clamp(v, 0, 1))];   // za hranou pole už se výška nemění (voda je na hladině 0)
   const wet = SIDE.map(([dx, dy]) => isW(x + dx, y + dy));
-  if (!wet[0] && !wet[1] && !wet[2] && !wet[3]) { CO.forEach(([u, v], i) => { const p = pt(u, v); if (i) L.lineTo(p[0], p[1]); else L.moveTo(p[0], p[1]); }); L.closePath(); return false; }
   const cut = state.bld[y][x] || state.road[y][x] || state.rail[y][x] ? 0.12 : CUT, dry = i => { const [dx, dy] = DIAG[i]; return inM(x + dx, y + dy) && !isW(x + dx, y + dy); };
   let first = true; const to = p => { if (first) { L.moveTo(p[0], p[1]); first = false; } else L.lineTo(p[0], p[1]); };
   for (let i = 0; i < 4; i++) {
@@ -151,7 +150,7 @@ function landPath(L, Sh, x, y, X, Y, c) {
     if (a1 === 1) { const q = pt(CO[j][0] + (CO[(j + 1) % 4][0] - CO[j][0]) * cut + SIDE[j][0] * 0.02, CO[j][1] + (CO[(j + 1) % 4][1] - CO[j][1]) * cut + SIDE[j][1] * 0.02), m = at(0.98, 0); L.quadraticCurveTo(m[0], m[1], q[0], q[1]); Sh.quadraticCurveTo(m[0], m[1], q[0], q[1]); }
     else to(at(1, 0));
   }
-  L.closePath(); return true;
+  L.closePath();
 }
 // Měkké plochy: barva půdy a stínování svahu se kreslí do malinkého plátna (1 bod = LOW px mapy) a zvětší se, tím se mezi poli plynule rozmažou.
 const LOW = 8, PAD = 2; let low = null, mud = null;
@@ -174,7 +173,7 @@ export function paintGround(g, S, rect, each, lod) {
     }
     const c = tileCorners(x, y), fnd = foundLevel(x, y) >= 0, q = [[X, Y - c[0] * HSTEP], [X + HW, Y + HH - c[1] * HSTEP], [X, Y + TH - c[2] * HSTEP], [X - HW, Y + HH - c[3] * HSTEP]];
     const fill = p => { p.moveTo(q[0][0], q[0][1]); for (let i = 1; i < 4; i++) p.lineTo(q[i][0], q[i][1]); p.closePath(); };
-    if (fnd) { found.push([x, y, c, q]); fill(F); anyF = true; } else landPath(L, Sh, x, y, X, Y, c);
+    if (fnd) { found.push([x, y, c, q]); fill(F); anyF = true; } else if (isW(x - 1, y) || isW(x + 1, y) || isW(x, y - 1) || isW(x, y + 1)) landPath(L, Sh, x, y, X, Y, c); else fill(L);
     const soil = soilOf(x, y), gx = (c[1] + c[2] - c[0] - c[3]) / 2, gy = (c[2] + c[3] - c[0] - c[1]) / 2, k = 0.2 * gx - 0.13 * gy;   // plocha natočená doleva nahoru (ke světlu) je světlejší, opačná tmavší
     if (soil || k) { l.beginPath(); for (let i = 0; i < 4; i++) l.lineTo(q[i][0], q[i][1]); l.closePath(); if (soil) { l.fillStyle = soil; l.fill(); } if (k) { l.fillStyle = k > 0 ? 'rgba(255,246,170,' + Math.min(0.34, k * 1.15).toFixed(3) + ')' : 'rgba(12,38,16,' + Math.min(0.42, -k * 1.5).toFixed(3) + ')'; l.fill(); } }
     const m = mudOf(state.bld[y][x]); if (m) { fill(D); bare.push([m, q]); }
@@ -183,8 +182,9 @@ export function paintGround(g, S, rect, each, lod) {
   });
   const all = p => { g.fillStyle = p; g.fillRect(rect.x - 4, rect.y - 4, rect.w + 8, rect.h + 8); };
   const spread = (cv, a = 0, b = 0, c = lw, d = lh) => g.drawImage(cv, a, b, c - a, d - b, rect.x + (a - PAD) * LOW, rect.y + (b - PAD) * LOW, (c - a) * LOW, (d - b) * LOW), quad = (a, b, c, d, col) => { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.lineTo(d[0], d[1]); g.closePath(); g.fillStyle = col; g.fill(); };
-  g.fillStyle = '#6a9a48'; g.fill(L); if (anyF) g.fill(F);
-  g.globalCompositeOperation = 'source-atop';   // dál se kreslí jen na pevninu, voda zůstane průhledná
+  const inside = (a, b) => { const x = (a / HW + b / HH) / 2, y = (b / HH - a / HW) / 2; return x > 0 && y > 0 && x < N && y < N; }, low1 = rect.y + rect.h + maxHeight() * HSTEP + 8;
+  const full = !wet && inside(rect.x - 8, rect.y - 8) && inside(rect.x + rect.w + 8, rect.y - 8) && inside(rect.x - 8, low1) && inside(rect.x + rect.w + 8, low1);   // samá souš uvnitř mapy: tvar pevniny není potřeba
+  if (!full) { g.fillStyle = '#6a9a48'; g.fill(L); if (anyF) g.fill(F); g.globalCompositeOperation = 'source-atop'; }   // dál se kreslí jen na pevninu, voda zůstane průhledná
   spread(low); all(texture('grass', S));
   if (bare.length) {
     const d = prep(mud), bx = [lw, lh, 0, 0]; bare.forEach(([m, q]) => { q.forEach(([X, Y]) => { const a = (X - rect.x) / LOW + PAD, b = (Y - rect.y) / LOW + PAD; bx[0] = Math.min(bx[0], a - 2); bx[1] = Math.min(bx[1], b - 2); bx[2] = Math.max(bx[2], a + 2); bx[3] = Math.max(bx[3], b + 2); }); d.beginPath(); q.forEach(p => d.lineTo(p[0], p[1])); d.fillStyle = m; d.fill(); });
