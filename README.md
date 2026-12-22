@@ -170,7 +170,7 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
 3. Auto naloží prkna, která pila vyrobila z dřeva (jedno za den; dřevo do pily musíš dovézt nákladním autem na dřevo), a vyloží je ve městě. Dostaneš základ 20 Kč za kus × koeficient vzdálenosti a město se díky nim rychleji rozroste. Světlý náklad na korbě jsou prkna.
 
 ### Letiště a letadla
-- Nástroje **✈️ Letiště** (4×4) a **Velké letiště** (8×5, od roku 1937) v menu Silnice, na rovné volné trávě. Letiště je zároveň osobní zastávka a hangár. Klepnutím na něj se kupují letadla (od roku 1923). Rozdíl mezi oběma je popsaný výše u „Letiště a letadla“.
+- Nástroje **✈️ Letiště** (4×4) a **Velké letiště** (8×5, od roku 1937) v menu Letadla, na rovné volné trávě. Letiště je zároveň osobní zastávka a hangár. Klepnutím na něj se kupují letadla (od roku 1923). Rozdíl mezi oběma je popsaný výše u „Letiště a letadla“.
 - Letadlo je „autobus s křídly“: stejné příkazy, cestující a pošta, ale létá po přímce jen mezi letišti (`air.js`: plán letu rolování → dráha → stoupání → let → klesání → přistání). Jízdné má koeficient `AIR.fare`, neopotřebuje se a nerozbíjí. Modely (`kind: 'plane'` v `eras.js`, 12 ověřených typů 1923–dnes) se nabízejí v hangáru po jednom (nejnovější); kapacita a rychlost jsou zmenšené (rychlost ≈ 0,22·√(km/h ÷ 130), kapacita ≈ 3,5·√míst).
 - Test: `tools/smoke-air.js`.
 

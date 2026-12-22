@@ -32,15 +32,17 @@ const TOOLS = {   // [ikona, název, malý popisek]
 // Tlačítko lišty: velká ikona, název a malý popisek (ceny jsou v nápovědě po výběru nástroje, ne na tlačítku).
 const barLabel = (icon, name, desc) => '<span class="ti">' + icon + '</span><span class="tn">' + name + '</span>' + (desc ? '<span class="td">' + desc + '</span>' : '');
 const MENUS = {
-  main: [['menu:roads', '🛣️', 'Silnice', 'cesty, mosty, zastávky'], ['menu:rails', '🚆', 'Železnice', 'koleje, nádraží, depo'], ['menu:infra', '⚡', 'Infrastruktura', 'elektřina a voda'], ['menu:land', '⛰️', 'Krajina', 'terén a bourání'], ['fleet', '📊', 'Přehled', 'vozidla a finance']],
+  main: [['menu:roads', '🛣️', 'Silnice', 'cesty, mosty, zastávky'], ['menu:rails', '🚆', 'Železnice', 'koleje, nádraží, depo'], ['menu:air', '✈️', 'Letadla', 'letiště a hangár'], ['menu:infra', '⚡', 'Infrastruktura', 'elektřina a voda'], ['menu:land', '⛰️', 'Krajina', 'terén a bourání'], ['fleet', '📊', 'Přehled', 'vozidla a finance']],
   land: ['raise', 'lower', 'level', 'plant', 'bulldoze', ['menu:main', '◀', 'Zpět']],
-  roads: ['road', 'bridge', 'tunnel', 'stGoods', 'stPax', 'depot', 'airport', 'airportBig', 'bulldoze', ['menu:main', '◀', 'Zpět']],
+  roads: ['road', 'bridge', 'tunnel', 'stGoods', 'stPax', 'depot', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   rails: ['rail', 'railBridge', 'railTunnel', 'railStation', 'railDepot', 'signal', 'wire', 'bulldoze', ['menu:main', '◀', 'Zpět']],
+  air: ['airport', 'airportBig', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   infra: ['wire', 'subst', 'pline', 'tower', 'bulldoze', ['menu:main', '◀', 'Zpět']],   // trolej je i v Železnici
 };
 const menuHelp = () => ({
   main: IDLE_TEXT, roads: 'Silnice, mosty, tunely, zastávky (všechny 1×1: průjezdná na silnici, nebo vedle cesty) a depo (1×1). 🚜 Buldozer je i tady, když se spleteš. Klepnutím na zapnutý nástroj ho zase vypneš.',
   land: 'Úprava terénu, ' + COST.terra + ' Kč za každý změněný roh (nejde pod budovami, silnicemi, mosty ani u vody), a buldozer na bourání.',
+  air: 'Postav <b>dvě letiště</b> v různých městech (malé, nebo velké od roku ' + BIG_AIRPORT_YEAR + '). Letadlo pak koupíš klepnutím na hotové letiště → <b>Nové vozidlo</b>. Prodávají se od roku 1923.',
   infra: '<b>Elektřina:</b> natáhni nad kolejí trolej, vedle ní postav měnírnu a spoj ji vedením s elektrárnou (od roku ' + WIRE_YEAR + '). <b>Voda:</b> vodojem ve městě zásobují auta ze studny.',
   rails: 'Koleje, železniční depo a nádraží. Nejdřív postav koleje, na nich <b>nádraží</b> (1 pole na rovné koleji) a vedle nich <b>depo</b>, napojené kolejí. 🚜 Buldozer je po ruce i tady.',
 });
