@@ -2,6 +2,9 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.119', d: '22. 12. 2026', name: '3D modely všech lokomotiv', items: [
+    'Vlastní 3D model teď mají i lokomotivy <b>475.1, 556.0, 751, 150, 363 a 380</b>. Žádná lokomotiva už není jen kreslená.',
+    'U strojů 556.0 a 150 je vzhled zatím odhad, ostatní nové jsou podle fotek.' ] },
   { v: '0.118', d: '22. 12. 2026', name: 'Klidnější tempo vozidel', items: [
     'Všechna vozidla (auta, autobusy, vlaky i letadla) se po mapě pohybují <b>poloviční rychlostí</b>. Údaje v km/h a délka roku zůstávají stejné.',
     'Vozidlo za rok ujede polovinu cest, proto se platí víc: <b>za zboží o 80 %</b>, <b>za cestující a poštu o 90 %</b>. Jedno plně vytížené vozidlo tak vydělá za rok zhruba stejně jako dřív.',
