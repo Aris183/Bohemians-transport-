@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
   await p.click('#menu button'); await p.waitForTimeout(300);
   await p.evaluate(() => [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click()); await p.waitForTimeout(1000);
   const r = await p.evaluate(async () => {
-    const { state } = await import('/src/state.js'); state.startYear = 1930; const T = await import('/src/trucks.js'); const L = await import('/src/gameLoop.js');
+    const { state } = await import('/src/state.js'); state.startYear = 1930; state.trucks = []; const T = await import('/src/trucks.js'); const L = await import('/src/gameLoop.js');
     state.signals = []; const rd = state.depots.find(d => d.rail && d.x === 30 && d.y === 41);
     const st = (x, y) => state.stations.find(s => s.x === x && s.y === y);
     const run = n => { for (let d = 0; d < n; d++) { state.speedIndex = 0; state.acc = 1; L.update(); for (let s = 0; s < 19; s++) L.simStep(); state.pops = []; } };
