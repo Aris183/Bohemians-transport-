@@ -13,7 +13,7 @@ const shot = process.argv[2];
     const put = (m, x, y) => { U.startGhost(m, { x, y }); return U.confirmGhost(); }, out = { prejezd: X.isCrossing(36, 62), osa: X.crossingRailAxis(36, 62) };
     U.commitLine('railStation', { x: 38, y: 62 }, { x: 40, y: 62 }); put('paxStop', 36, 57); put('paxStop', 36, 66); put('depot', 35, 55);
     const st = (x, y) => state.stations.find(s => s.x === x && s.y === y), dep = state.depots.find(d => d.x === 35 && d.y === 55), rd = state.depots.find(d => d.rail && d.x === 30 && d.y === 63);
-    for (let i = 0; i < 4; i++) T.buyBus(dep);
+    state.trucks = []; for (let i = 0; i < 4; i++) T.buyBus(dep);
     const buses = state.trucks.filter(k => k.type === 'bus'); buses.forEach(k => { k.orders = [{ id: st(36, 57).id }, { id: st(36, 66).id }]; k.gateMax = 0; });
     out.vlak = T.buyTrain(rd, 5, ['pax', 'pax', 'pax']); const tr = state.trucks.find(k => k.type === 'train'); tr.orders = [{ id: st(20, 62).id }, { id: st(38, 62).id }]; out.vyslan = T.dispatchTruck(tr);
     let trips = 0, near = 0, waits = 0, together = 0, closed = 0, longest = 0, last = {}; buses.forEach((k, i) => { setTimeout(() => 0); });

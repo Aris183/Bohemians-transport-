@@ -1,5 +1,5 @@
 // Pomocné funkce pro práci s mapou (bez kreslení).
-import { N, T, B, SIZE, isRoadBld, isRailBld, nearOf } from './config.js';
+import { N, T, B, SIZE, bldH, isRoadBld, isRailBld, nearOf } from './config.js';
 import { state } from './state.js';
 
 export const inMap = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
@@ -62,8 +62,8 @@ export function flattenArea(x, y, s) {
 }
 
 // Je oblast s x s polí s levým horním rohem v (x, y) volná tráva?
-export function freeArea(x, y, s, found) {
-  for (let i = 0; i < s; i++) for (let j = 0; j < s; j++) {
+export function freeArea(x, y, s, found, h = s) {
+  for (let i = 0; i < s; i++) for (let j = 0; j < h; j++) {
     const a = x + i, b = y + j;
     if (!inMap(a, b) || state.map[b][a] !== T.GRASS || state.bld[b][a] || state.road[b][a] || state.rail[b][a] || state.bridge[b][a] || state.tunnel[b][a]) return false;
     if ((!isFlat(a, b) && !(found && canFound(a, b))) || (!found && tileBase(a, b) !== tileBase(x, y))) return false;   // budova stojí na rovině (nebo na základu)
@@ -73,12 +73,12 @@ export function freeArea(x, y, s, found) {
 
 // Zapíše budovu do všech jejích polí a zapamatuje její levý horní roh.
 export function setBuilding(x, y, code) {
-  const s = SIZE[code];
-  for (let i = 0; i < s; i++) for (let j = 0; j < s; j++) { state.bld[y + j][x + i] = code; state.org[y + j][x + i] = { x, y }; }
+  const s = SIZE[code], h = bldH(code);
+  for (let i = 0; i < s; i++) for (let j = 0; j < h; j++) { state.bld[y + j][x + i] = code; state.org[y + j][x + i] = { x, y }; }
 }
 export function clearBuilding(x, y) {
-  const s = SIZE[state.bld[y][x]];
-  for (let i = 0; i < s; i++) for (let j = 0; j < s; j++) { state.bld[y + j][x + i] = 0; state.org[y + j][x + i] = null; }
+  const s = SIZE[state.bld[y][x]], h = bldH(state.bld[y][x]);
+  for (let i = 0; i < s; i++) for (let j = 0; j < h; j++) { state.bld[y + j][x + i] = 0; state.org[y + j][x + i] = null; }
 }
 
 // Směr mostu na poli (x, y): 'x' nebo 'y'. Most vede tím směrem, kde má na obou stranách most nebo silnici
@@ -117,7 +117,7 @@ export function stationAtTile(x, y) {
 // Rozměr zastávky v polích: nádraží je dlouhé len polí po své ose, ostatní zastávky size × size.
 // Nádraží: len polí po ose × tracks kolejí vedle sebe (tracks = 1 u obyčejného nádraží).
 export const stW = st => st.rail ? (st.axis !== 'y' ? (st.len || 1) : (st.tracks || 1)) : (st.size || 2);
-export const stH = st => st.rail ? (st.axis === 'y' ? (st.len || 1) : (st.tracks || 1)) : (st.size || 2);
+export const stH = st => st.rail ? (st.axis === 'y' ? (st.len || 1) : (st.tracks || 1)) : (st.sizeH || st.size || 2);
 // Průjezdná zastávka na poli (x, y): směr silnice 'x' nebo 'y'; jinde null.
 export function stopAxis(x, y) {
   if (state.bld[y][x] !== B.STOP && state.bld[y][x] !== B.RSTOP) return null;

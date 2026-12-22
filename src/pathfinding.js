@@ -5,7 +5,8 @@ import { isPassable, laneAxis, isRailPassable, isWired, railLaneAxis, depotDoor,
 
 // Vrací seznam polí od startu k nejbližšímu poli, pro které isGoal(x, y) platí, nebo null.
 // rail = true: hledá po kolejích (vlak), jinak po silnicích.
-export function bfs(sx, sy, isGoal, rail, avoid, elec) {   // avoid = množina "x,y" polí, kterými se neprojde; elec = jen po kolejích s trolejí (elektrická lokomotiva)
+// avoid = množina "x,y" polí, kterými se neprojde; elec = jen po kolejích s trolejí (elektrická lokomotiva); gate(x, y, dx, dy) = smí se z pole tímto směrem? (jednosměrné semafory, viz traffic.js)
+export function bfs(sx, sy, isGoal, rail, avoid, elec, gate) {
   const pass = rail && elec ? isWired : rail ? isRailPassable : isPassable, lane = rail ? railLaneAxis : laneAxis;
   const s0 = sx + ',' + sy, q = [[sx, sy]], prev = {}, seen = { [s0]: 1 };
   for (let i = 0; i < q.length; i++) {
@@ -20,7 +21,7 @@ export function bfs(sx, sy, isGoal, rail, avoid, elec) {   // avoid = množina "
       const x = c[0] + d[0], y = c[1] + d[1];
       if (x < 0 || y < 0 || x >= N || y >= N) continue;
       const k = x + ',' + y;
-      if (seen[k] || !pass(x, y) || (avoid && avoid.has(k))) continue;
+      if (seen[k] || !pass(x, y) || (avoid && avoid.has(k)) || (gate && i && !gate(c[0], c[1], d[0], d[1]))) continue;
       const diag = d[0] && d[1];
       if (rail && !diag && (state.rail[y][x] === 2 || state.rail[c[1]][c[0]] === 2)) continue;   // pole jen se šikmou kolejí se s rovnými sousedy nespojuje
       if (diag) { if (lane(x, y) || lane(c[0], c[1])) continue;   // šikmo se nevjíždí na nádraží, most ani do tunelu

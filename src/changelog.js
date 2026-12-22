@@ -2,6 +2,18 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.97', d: '22. 12. 2026', name: 'Velké letiště a letový provoz', items: [
+    'Nové velké letiště (Silnice → Velké letiště, 8×5 polí, 30 000 Kč, od roku 1937): zpevněná dráha, pojezdová dráha, terminál s věží, hangár a 5 stání.',
+    'Velká letadla (Il-18 a proudová) potřebují velké letiště na obou koncích trasy. Letadla z uložených her létají dál i na malá.',
+    'Na dráze je vždy jen jedno letadlo, ostatní čekají na zemi nebo krouží. Panel letiště ukazuje obsazená stání a stav dráhy.',
+    'Všech 12 typů letadel má vlastní vzhled a stín, letadla se v zatáčkách naklánějí a pojíždějí po ploše, ne přes trávu.',
+    'Oprava: doba letu se cestujícím počítala dvakrát a snižovala jízdné; auto mohlo „stát v koloně“ za letícím letadlem.' ] },
+  { v: '0.96', d: '22. 12. 2026', name: 'Semafory: 6 typů a oprava zámku trati', items: [
+    'Oprava: semafor svítí červeně celou dobu, kdy je za ním vlak, dokud z úseku nevyjede poslední vagón. Dřív se přepnul na zelenou hned po vjezdu.',
+    'Oprava: vlak už nevyjede z depa do obsazeného úseku a neprojede na červenou po bourání, změně troleje, odvolání ani po načtení hry.',
+    'Nové typy: vjezdový, výjezdový, kombinovaný, cestový a cestový jednosměrný. Klepni na Semafor, vyber typ a přečti si, co dělá, kdy svítí červeně a kam patří.',
+    'Vlaky se vyhýbají jednosměrným semaforům v protisměru, takže dvě koleje vedle sebe fungují jako pravý a levý pruh.',
+    'V Testovacím světě je okruh se všemi typy. Semafory ze starších her se načtou jako blokové.' ] },
   { v: '0.95', d: '22. 12. 2026', name: 'Trolej potřebuje proud z elektrárny', items: [
     'Nová měnírna (Železnice, 3000 Kč, vedle koleje s trolejí) a vedení na stožárech (50 Kč za pole). Vedení postavíš tahem od elektrárny k měnírně.',
     'Bez připojení elektrické vlaky čekají a napíšou, co chybí. Když elektrárně dojde uhlí nebo jezdí moc vlaků najednou, jedou na půl rychlosti, ale nezastaví.',

@@ -4,7 +4,8 @@
 // Vozidla, domy, podniky a zastávky jsou skutečné 3D modely (cab3d.js, cabcars.js, cabtown.js) promítané stejnou kamerou, stromy jsou plochy natočené k divákovi;
 // kreslí se od nejvzdálenějších po nejbližší a zakryje je bližší kopec (occ).
 import { state } from './state.js';
-import { T, B, SIZE, HSTEP, TRUCK_SPEED } from './config.js';
+import { LAYOUT, surfaceAt } from './air.js';
+import { T, B, SIZE, isAirport, HSTEP, TRUCK_SPEED } from './config.js';
 import { tileCorners, isRailPassable, isPassable, railLaneAxis, laneAxis, inTunnel, bridgeAxis, bridgeRun, bridgeBase, deckHeight, btype, DOORS } from './world.js';
 import { tunnelAhead, castTunnel } from './cabtunnel.js';
 import { drawModel, drawDisc, pointOf, puffs } from './cab3d.js';
@@ -112,10 +113,10 @@ function colorAt(ix, iy, u, v, d, fog) {
       if (mq > 0.31) { r *= 0.62; g *= 0.62; b *= 0.62; }
     }
     const bl = state.bld[iy][ix];
-    if (bl === B.AIRPORT && state.org[iy][ix]) {   // letiště: tráva, dráha se značením a odbavovací plocha (jako v renderer.js)
-      const X = ix - state.org[iy][ix].x + u, Y = iy - state.org[iy][ix].y + v;
-      if (Y > 1.2 && Y < 1.8) { r = 92; g = 96; b = 103; const w = Math.max(0.03, 0.9 * d / FL); if (Math.abs(Y - 1.5) < w && (X + 0.75) % 1 < 0.45 || Math.abs(Y - 1.23) < w * 0.5 || Math.abs(Y - 1.77) < w * 0.5 || (X < 0.3 || X > 3.7) && X > 0.06 && X < 3.94 && (Y * 14) % 1 < 0.5) { const q = 1 - 0.8 * Math.min(1, Math.max(0, (d - 9) / 12)); r += (232 - r) * q; g += (232 - g) * q; b += (224 - b) * q; } }
-      else if (Y > 2.1 && Y < 3.9 && X > 1.3 && X < 3.8 || Y >= 1.8 && Y <= 2.1 && (X > 1.7 && X < 2.3)) { r = 140; g = 143; b = 148; if (Math.abs(X - 2) < Math.max(0.015, 0.7 * d / FL)) { r = 226; g = 190; b = 70; } else if (d < 9 && ((X * 2) % 1 < 0.03 || (Y * 2) % 1 < 0.03)) { r = 124; g = 127; b = 132; } }
+    if (isAirport(bl) && state.org[iy][ix]) {   // letiště: stejné rozmístění dráhy, pojezdové dráhy a stání jako v pohledu shora (air.js)
+      const L = bl === B.AIRPORT ? LAYOUT.small : LAYOUT.big, X = ix - state.org[iy][ix].x + u, Y = iy - state.org[iy][ix].y + v, w = Math.max(0.03, 0.9 * d / FL), kind = surfaceAt(L, X, Y, w);
+      if (kind === 'runway' || kind === 'mark') { if (L.grass) { r = 138; g = 166; b = 92; } else { r = 86; g = 91; b = 98; } if (kind === 'mark') { const q = 1 - 0.8 * Math.min(1, Math.max(0, (d - 9) / 12)); r += (238 - r) * q; g += (238 - g) * q; b += (230 - b) * q; } }
+      else if (kind === 'line') { r = 226; g = 184; b = 62; } else if (kind) { if (L.grass) { r = 169; g = 155; b = 120; } else { r = 160; g = 163; b = 165; if (d < 9 && ((X * 2) % 1 < 0.03 || (Y * 2) % 1 < 0.03)) { r = 142; g = 145; b = 148; } } }
     } else if (bl && t !== T.WATER) { r = 138; g = 126; b = 104; }
     const rm = arms[(iy * n + ix) * 2], dm = arms[(iy * n + ix) * 2 + 1], px = u - 0.5, py = v - 0.5, lod = d < 9 ? 0 : Math.min(1, (d - 9) / 10);
     if (dm) {   // silnice: šedý pás s přerušovanou čarou
@@ -380,7 +381,7 @@ function collect(cx, cy, dt) {
   }
   INDS.forEach(([key, code]) => (state.inds[key] || []).forEach(m => { const z = SIZE[code] / 2, md = industryModel(code, Math.min(3, m.lv || 1)); addBox(m.x + z, m.y + z, hAt(m.x + z, m.y + z) * LEV, 0, { ha: md.ha, hl: md.hl, H: md.H, draw: o => { model(o, md); (md.stacks || []).forEach((q, i) => puffs(gW, cam, pointOf(o, q[0], q[1], q[2]), now + i, { n: 5, rate: 0.3, wx: 1.2, wy: 0.5, up: 1.1, size: q[3] || 1.6, a: 0.45 })); } }); }));
   state.stations.forEach(st => {
-    if (st.air) { const h = hAt(st.x + 2, st.y + 2) * LEV; airportParts().forEach(([ax, ay, md]) => addBox(st.x + ax, st.y + ay, h, 0, { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) })); return; }
+    if (st.air) { const h = hAt(st.x + 2, st.y + 2) * LEV; airportParts(!!st.big).forEach(([ax, ay, md, ang]) => addBox(st.x + ax, st.y + ay, h, ang || 0, { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) })); return; }
     if (st.rail) { const len = st.len || 1, yx = st.axis === 'y', md = platformModel(len); for (let i = 0; i < (st.tracks || 1); i++) addBox(yx ? st.x + i + 0.5 : st.x + len / 2, yx ? st.y + len / 2 : st.y + i + 0.5, hAt(st.x + 0.5, st.y + 0.5) * LEV, yx ? Math.PI / 2 : 0, { ha: md.ha, hl: md.hl, l0: md.l0, l1: md.l1, H: md.H, draw: o => model(o, md) }); }
     else { const md = stopModel(!!st.pax || st.kind === 'pax'), ax = st.axis === 'y' ? Math.PI / 2 : 0; addBox(st.x + 0.5, st.y + 0.5, hAt(st.x + 0.5, st.y + 0.5) * LEV, ax, { ha: md.ha, hl: md.hl, l0: md.l0, l1: md.l1, H: md.H, draw: o => model(o, md) }); }
   });

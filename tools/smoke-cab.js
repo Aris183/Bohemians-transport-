@@ -63,22 +63,22 @@ const dir = process.argv[2], only = process.argv[3];
   await shoot('les-silnice', 'bus', null, { set: { x: 62.5, y: 33, face: 0, path: [{ x: 70, y: 33 }] } });
   await shoot('les-okraj', 'diesel', E(64, 40), { look: -0.6 }); await shoot('les-stin', 'bus', null, { set: { x: 73, y: 33, face: 2, path: [{ x: 60, y: 33 }] } });
   // letadlo: A = první, B = druhé letiště; fp = body letu jako v air.js
-  const ap = await p.evaluate(() => S.stations.filter(s => s.air).map(s => ({ x: s.x, y: s.y }))), [A, Bp] = ap;
-  if (ap.length < 2) errs.push('chybí letiště'); else {
+  const ap = await p.evaluate(() => S.stations.filter(s => s.air).map(s => ({ x: s.x, y: s.y, big: !!s.big }))), [A, Bp] = ap.filter(s => s.big), M = ap.find(s => !s.big);   // A, Bp = velká letiště, M = malé
+  if (!Bp || !M) errs.push('chybí letiště'); else {
     const pl = (name, model, set, o = {}) => shoot(name, 'plane', null, { v: 0.2, ...o, set: { fp: [], z: 0, hd: 0, model, ...set } }), up = (x, y, z, fp, hd = 0) => ({ x, y, z, hd, fp });
-    await pl('letadlo-stojanka', 'plane_a10', up(A.x + 1.5, A.y + 2.4, 0, []), { v: 0 });
-    await pl('letadlo-draha', 'plane_f7', up(A.x - 0.2, A.y + 1, 0, [{ x: A.x + 3.4, y: A.y + 1, z: 0.15 }]));
-    await pl('letadlo-stoupani', 'plane_dc3', up(A.x + 4.6, A.y + 1, 0.9, [{ x: A.x + 7.4, y: A.y + 1, z: 3 }]));
+    await pl('letadlo-stojanka', 'plane_a10', up(M.x + 0.3, M.y + 1.05, 0, [], -Math.PI / 2), { v: 0 }); await pl('letadlo-stojanka-velke', 'plane_a320', up(A.x + 3.05, A.y + 1.45, 0, [], -Math.PI / 2), { v: 0 }); await pl('letadlo-pojezd', 'plane_il18', up(A.x + 6, A.y + 2.7, 0, [{ x: A.x + 1, y: A.y + 2.7, z: 0 }], Math.PI));
+    await pl('letadlo-draha', 'plane_f7', up(M.x, M.y + 2.85, 0, [{ x: M.x + 3.4, y: M.y + 2.85, z: 0.12 }]));
+    await pl('letadlo-stoupani', 'plane_dc3', up(A.x + 8.6, A.y + 3.85, 0.9, [{ x: A.x + 12, y: A.y + 3.85, z: 3 }]));
     await pl('letadlo-zatacka', 'plane_goliath', up(30, 30, 3, [{ x: 60, y: 30, z: 3 }]), { then: { hd: 2.4 }, wait: 700 });
     await pl('letadlo-mesto', 'plane_il18', up(34, 17, 3, [{ x: 70, y: 16, z: 3 }]));
     await pl('letadlo-nad-mestem', 'plane_a320', up(8, 14, 2.2, [{ x: 70, y: 14, z: 3 }]));
     await pl('letadlo-les', 'plane_f7', up(60, 33, 1.6, [{ x: 80, y: 33, z: 1.6 }]));
-    await pl('letadlo-klesani', 'plane_b737', up(Bp.x - 7.4, Bp.y + 1, 1.7, [{ x: Bp.x - 0.8, y: Bp.y + 1, z: 0.15 }]));
-    await pl('letadlo-pristani', 'plane_dc3', up(Bp.x - 2.4, Bp.y + 1, 0.5, [{ x: Bp.x - 0.8, y: Bp.y + 1, z: 0.15 }]));
+    await pl('letadlo-klesani', 'plane_b737', up(Bp.x - 5.6, Bp.y + 3.85, 1.7, [{ x: Bp.x + 0.4, y: Bp.y + 3.85, z: 0 }]));
+    await pl('letadlo-pristani', 'plane_dc3', up(Bp.x - 2, Bp.y + 3.85, 0.5, [{ x: Bp.x + 0.4, y: Bp.y + 3.85, z: 0 }]));
     await pl('letadlo-kridlo', 'plane_f7', up(30, 30, 3, [{ x: 60, y: 30, z: 3 }]), { look: 1.9 }); await pl('letadlo-kridlo-proud', 'plane_a310', up(30, 30, 3, [{ x: 60, y: 30, z: 3 }]), { look: -1.9 });
     // cizí letadlo: z autobusu je vidět stojící i startující stroj
-    await shoot('letadlo-zvenci', 'bus', null, { set: { x: A.x + 2.6, y: A.y + 4.8, face: 3, path: [] }, look: -0.25, plane: { x: A.x + 1.8, y: A.y + 2.4, z: 0, hd: 0.5, model: 'plane_dc3' } });
-    await shoot('letadlo-zvenci-start', 'bus', null, { set: { x: A.x + 1.5, y: A.y + 4.4, face: 3, path: [] }, plane: { x: A.x + 1.6, y: A.y + 1, z: 0.45, hd: 0, model: 'plane_a10', v: 0.2 } });
+    await shoot('letadlo-zvenci', 'bus', null, { set: { x: M.x + 1.2, y: M.y + 4.3, face: 3, path: [] }, look: -0.1, plane: { x: M.x + 0.4, y: M.y + 1.9, z: 0, hd: 0.5, model: 'plane_dc3' } });
+    await shoot('letadlo-zvenci-start', 'bus', null, { set: { x: M.x + 1.5, y: M.y + 5.2, face: 3, path: [] }, plane: { x: M.x + 1.6, y: M.y + 2.85, z: 0.45, hd: 0, model: 'plane_a10', v: 0.2 } });
   }
   for (const type of [4, 6]) { await p.evaluate(t => { [60, 61].forEach(x => { S.bridge[40][x] = t; }); }, type); await shoot('most-typ' + (type - 3), 'diesel', E(58.6, 40), { others: [['steam2', [[72, 40], [50, 40]], 12.2]] }); }
   console.log('ms na snímek (nejlepší/prostřední):', JSON.stringify(cost).replace(/"/g, '')); console.log(errs.length ? 'CHYBA kabina: ' + errs.join('; ') : 'OK: kabina'); await b.close(); })();
