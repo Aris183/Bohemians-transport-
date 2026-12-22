@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.98', d: '22. 12. 2026', name: 'Přirozená louka a skutečné koleje', items: [
+    'Tráva má stébla, trsy, kvítky a kameny a plynule mění odstín. Mřížka polí je vidět jen při stavění.',
+    'Řeky a jezera mají zaoblené břehy s pískem a mělčinou.',
+    'Koleje mají štěrk, dřevěné pražce a ocelové kolejnice. Oprava: kolejnice už nejsou na hranicích polí přerušené.',
+    'Přejezd má dřevěné desky, silnice jemnou texturu a krajnici.' ] },
   { v: '0.97', d: '22. 12. 2026', name: 'Velké letiště a letový provoz', items: [
     'Nové velké letiště (Silnice → Velké letiště, 8×5 polí, 30 000 Kč, od roku 1937): zpevněná dráha, pojezdová dráha, terminál s věží, hangár a 5 stání.',
     'Velká letadla (Il-18 a proudová) potřebují velké letiště na obou koncích trasy. Letadla z uložených her létají dál i na malá.',
