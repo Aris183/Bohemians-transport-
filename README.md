@@ -56,6 +56,7 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 - **Výmoly** se na silnicích objevují náhodně. Klepni na výmol a stiskni **Opravit** (100 Kč), nebo **Opravit všechny**. Ulice měst si město opravuje samo.
 - **Jaderné elektrárny** staví hra sama: Dukovany (stavba 1975, proud 1985–1987, 80 MW) a Temelín (stavba 1987, proud 2000–2003, 120 MW). Hráčovy stavby se nebourají. Palivo vozí vlak z hraničního nádraží (24 ks za rok), bez něj reaktor bezpečně stojí. Výkony a spotřeba jsou herní odhad.
 - **Proud pro podniky a města** (od 1950): vedení se dotáhne od elektrárny k podniku nebo ke kterémukoli domu města. Podnik bez proudu během 10 let zpomalí na 70 % (`POWER.bare`), nikdy se nezastaví; s proudem jede naplno. Město platí 1 MWh stejně jako sousedé (`RATE.power`), chce 1 MW na 100 obyvatel a rychleji roste (potřeba Elektřina). Pořadí: vlaky → podniky (`POWER_USE`) → města → prodej sousedům.
+- **Vítr, slunce a úložiště (`renew.js`, kreslení `renewart.js`, čísla `RENEW`):** větrník 1×1 (od 1993, nejvýš 3 MW × 80–130 % podle výšky terénu, rozestup 2 pole), solární pole 3×3 (od 1998, 5 MW), úložiště 1×1 (od 2017, 60 MWh, 6 MW, při nabíjení se ztratí 10 %). Počasí se počítá z čísla mapy a dne, neukládá se. Co stojí do 3 polí od sebe, propojí se samo. Pořadí: vlaky → podniky → města → nabíjení → prodej; co elektrárny nestačí, přidá úložiště. Při prodeji sousedům se větrník zaplatí asi za 10 let, solární pole asi za 13.
 - Do mínusu se dostaneš jen úrokem a provozními náklady. Pak nejde nic stavět ani kupovat a hra varuje. Když jsi v mínusu **3 měsíce po sobě**, přijde **bankrot** a hra končí (Nová hra / Nahrát hru).
 - **Období a modely vozidel (`src/eras.js`, rozpracované):** čistá data bez závislostí: `ERAS` (devět období od 1918, 1939, 1945, 1948, 1969, 1989, 1993, 2004 a 2020 s názvem a krátkým popisem; jen text, nemění pravidla), `VEHICLES` (id, jméno, druh, od/do, rychlost, nosnost, cena: Soda N1–N3, Karoza K1–B3 a lokomotivy 1–6) a `BUILDINGS` (zatím jen data). Dotazy `vehiclesIn / newestIn / buildingsIn / canBuild / introducedIn (rok)`. Rok = `START_YEAR` + `state.day`. V depu se nabízí nejnovější model, vozidlo si ho pamatuje (`k.model`, uložení VERSION 36). Obrázek se k záznamu připojí polem `art`, bez něj se kreslí dnešní tvary. Jména jsou vymyšlená. Kontrola: `tools/smoke-eras.js`.
 
@@ -273,6 +274,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `../tools/smoke-controls.js` | Kontrola ovládání: zbouraná a znovu postavená zastávka v trase, výkup kolejí v mínusu, zpráva nezakrývá panel, trasa a délka hotového vlaku, nechtěný oblouk. |
 | `../tools/smoke-nuclear.js` | Kontrola jaderných elektráren: umístění na náhodných mapách, časová osa 1974–2003, palivo, uložení, kresba. |
 | `../tools/smoke-consume.js` | Kontrola spotřeby proudu: rychlost podniků podle roku, pořadí odběratelů, platba a růst města, stavba tahem, uložení. |
+| `../tools/smoke-renew.js` | Kontrola větru, slunce a úložiště: počasí, stavba, propojení, nabíjení a vybíjení, vlaky, prodej, uložení. |
 | `../tools/smoke-shop.js` | Kontrola obchodu: v každém roce se okno Nové vozidlo otevře, i když není co koupit; koupené letadlo je v hangáru. |
 | `../tools/smoke-testworld.js` | Kontrolní běh v Playwrightu: postaví testovací svět, zkontroluje hlášky staveb, koupí vlak a autobus, nechá je jet 300 dní a hlásí chyby v konzoli. Spouští se po každé větší změně. |
 | `cabtunnel.js` | Vnitřek tunelu v pohledu z kabiny (stěny, klenba, trubky, světla); `../tools/smoke-cab.js` udělá snímky tunelu a mostů. |
@@ -284,6 +286,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `nuclearart.js` | Kresba jaderných elektráren a jejich staveniště. |
 | `cab3d.js`, `cabcars.js`, `cabtown.js`, `cabplane.js`, `cabtrees.js` | Díly pohledu z kabiny: prostorové kreslení, vozidla, stavby, kabina letadla, stromy. |
 | `power.js`, `powerart.js` | Napájení troleje: sítě, výkon a stavba vedení a měníren; jejich kreslení. |
+| `renew.js`, `renewart.js` | Vítr, slunce a úložiště: počasí, výkon a pravidla stavby; jejich kreslení. |
 | `treeart.js` | Vzhled stromů na mapě: druhy, barvy, stíny a jejich rozmístění na poli. |
 | `houseart.js` | Podoby domů podle roku stavby (38 stylů, hotové obrázky v mezipaměti). Rok stavby je v mřížce `state.hyr` (rok − 1700), předlohy v `NAVRH-fotky-domu.md`. |
 | `curves.js` | Tvar velkých kolejových oblouků, společný pro kolejnice, vlaky a trolej. |

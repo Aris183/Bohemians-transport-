@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.117', d: '22. 12. 2026', name: 'Vítr, slunce a úložiště', items: [
+    'Nové stavby v ⚡ Infrastruktuře: <b>větrná elektrárna</b> (od roku 1993), <b>solární elektrárna</b> (od roku 1998) a <b>bateriové úložiště</b> (od roku 2017).',
+    'Nepotřebují palivo, ale výkon kolísá podle počasí. V zimě víc fouká, v létě víc svítí a na kopci dá větrník víc než v údolí.',
+    'Úložiště si schová přebytek proudu a vrátí ho podnikům, městům i vlakům, když elektrárny nestačí. Pruh na kontejneru ukazuje, jak je nabité.',
+    'Stavby do 3 polí od sebe se propojí samy, vedení mezi nimi není potřeba.',
+    'V Testovacím světě stojí tři větrníky, solární pole a úložiště u cihelny a napájejí město Cetov. Jsou vidět i z kabiny vlaku.' ] },
   { v: '0.116', d: '22. 12. 2026', name: 'Proud pro podniky a města', items: [
     'Vedením z elektrárny teď připojíš i <b>podniky a města</b>. Stačí ho dotáhnout k podniku nebo ke kterémukoli domu.',
     'Od roku 1950 podniky bez proudu během deseti let zpomalí na 70 %. Nikdy se nezastaví a s proudem pracují naplno. Lesní těžba proud nepotřebuje.',

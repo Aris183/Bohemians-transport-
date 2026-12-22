@@ -5,20 +5,22 @@
 // Odběratelé: podniky (POWER_USE v config.js) a města. Vedení končí přímo u podniku, nebo u kteréhokoli domu města (připojí celé město). Viz „spotřeba podniků a měst“ níže.
 // Co je s čím spojené, se počítá jen po změně staveb (mezipaměť s podpisem), výkon a spotřeba jednou za ekonomický krok (1 s při ×1).
 import { state, notify } from './state.js';
-import { N, T, B, SIZE, COST, DEMOLISH_COST, POWER, EXPORT, RATE, MWH_PER_COAL, POWER_USE, DAY_TICKS, INDUSTRY_TYPES, industryOfCode, levelOf } from './config.js';
-import { DOORS, inMap, depotDoor, dgLinks } from './world.js';
+import { N, T, B, SIZE, COST, DEMOLISH_COST, POWER, EXPORT, RATE, RENEW, renewOf, MWH_PER_COAL, POWER_USE, DAY_TICKS, INDUSTRY_TYPES, industryOfCode, levelOf } from './config.js';
+import { DOORS, inMap, depotDoor, dgLinks, rectDist } from './world.js';
 import { isElectric, locoOf } from './trucks.js';
 import { spend } from './buildings.js';
 import { book } from './finance.js';
 import { nuclearMW, nuclearMax } from './nuclear.js';
 import { noteTown } from './growth.js';
+import { renewMW, renewMax, renewAt, calmText, canGive, canTake, runStores, windNow, sunNow } from './renew.js';
 
 const has = (x, y, i) => !!(state.pline[y][x] & (1 << i));
-const PLANTS = [B.POWER, B.NUCLEAR], isPlant = b => PLANTS.includes(b), plantList = () => [...state.inds.power, ...state.inds.nuclear];   // elektrárny; další druh se přidá sem a do plantMW, plantBase a plantMax
+const PLANTS = [B.POWER, B.NUCLEAR, B.WIND, B.SOLAR], isPlant = b => PLANTS.includes(b), plantList = () => [...state.inds.power, ...state.inds.nuclear, ...state.renew.filter(r => r.kind !== 'store')], storeList = () => state.renew.filter(r => r.kind === 'store');   // elektrárny; další druh se přidá sem a do plantMW, plantBase a plantMax
 const nuke = p => !!p.id;   // jaderná (má jméno: Dukovany, Temelín), jinak uhelná
+const green = p => !!p.kind, coalP = p => !nuke(p) && !green(p);   // vítr nebo slunce (renew.js); uhelná elektrárna
 const useKind = b => { const k = b && industryOfCode(b); return POWER_USE[k] ? k : null; };   // podnik, který bere proud
 const townAt = (x, y) => state.bld[y][x] === B.HOUSE ? state.towns.find(t => t.id === Math.floor(state.house[y][x] / 8)) || null : null;
-const isStation = b => b === B.SUBST || b === B.EXPORT, isBig = b => isPlant(b) || !!useKind(b);   // isBig = velká budova, vedení z ní vychází portálem
+const isStation = b => b === B.SUBST || b === B.EXPORT, isBig = b => isPlant(b) || b === B.STORE || !!useKind(b);   // isBig = velká budova, vedení z ní vychází portálem
 const termAtTile = (x, y) => { const b = state.bld[y][x]; return isBig(b) || isStation(b) || (b === B.HOUSE && !!townAt(x, y)); };   // na těchto budovách vedení začíná a končí
 const bits = m => (m & 1) + (m >> 1 & 1) + (m >> 2 & 1) + (m >> 3 & 1);
 const straight = m => m === 5 || m === 10;            // vedení polem jen prochází po ose x nebo y
@@ -29,14 +31,14 @@ export function heatStep(p, burned) {
   const h = p.heat || 0, d = burned - h;
   p.heat = Math.abs(d) < 0.025 ? burned : Math.round((h + d / (d > 0 ? POWER.heatUp : POWER.heatDown)) * 1000) / 1000;
 }
-const plantBase = p => nuke(p) ? 0 : POWER.base;                                 // záložní výkon uhelné elektrárny bez uhlí: stačí na pomalý vlak, neprodává se. Jaderná bez paliva stojí
-export const plantMW = p => nuke(p) ? nuclearMW(p) : POWER.base + (p.heat || 0) * MWH_PER_COAL;
-export const plantMax = p => nuke(p) ? nuclearMax(p) : POWER.base + levelOf(p).out * MWH_PER_COAL;   // s dostatkem uhlí nebo paliva
+const plantBase = p => coalP(p) ? POWER.base : 0;                                 // záložní výkon uhelné elektrárny bez uhlí: stačí na pomalý vlak, neprodává se. Jaderná bez paliva stojí
+export const plantMW = p => green(p) ? renewMW(p) : nuke(p) ? nuclearMW(p) : POWER.base + (p.heat || 0) * MWH_PER_COAL;
+export const plantMax = p => green(p) ? renewMax(p) : nuke(p) ? nuclearMax(p) : POWER.base + levelOf(p).out * MWH_PER_COAL;   // s dostatkem uhlí nebo paliva
 const starved = p => plantMW(p) - plantBase(p) < (plantMax(p) - plantBase(p)) * 0.5 || !plantMax(p);   // elektrárně chybí uhlí nebo palivo (nebo se teprve staví)
 export const locoMW = k => Math.round(locoOf(k).power * POWER.loco * 10) / 10;   // odběr jedoucí lokomotivy
 
 // ---- sítě ----
-// Ostrov = všechno, co je vodivě spojené: { plants, subs, exports, supply, sale (kolik MW se právě prodává), demand, trains, moving, level }, level: 'ok' | 'weak' (málo proudu) | 'none' (bez elektrárny, nebo jen s jadernou, která stojí).
+// Ostrov = všechno, co je vodivě spojené: { plants, stores, subs, exports, gen (výkon elektráren), avail (výkon i s tím, co umí přidat úložiště), supply (výkon i s tím, co úložiště právě přidává), take (nabíjení úložišť), sale (kolik MW se právě prodává), demand, trains, moving, level }, level: 'ok' | 'weak' (málo proudu) | 'none' (bez elektrárny, nebo jen s jadernou, která stojí).
 let cache = null, steps = 0, warned = -999;
 export const touchPower = () => { cache = null; };   // zavolej po každé změně troleje, vedení a měníren
 const occupied = (x, y) => !!(state.bld[y][x] || state.road[y][x] || state.rail[y][x] || state.bridge[y][x]);
@@ -44,14 +46,14 @@ function signature() {   // otisk všeho, na čem sítě a poloha stožárů zá
   let h = N;
   const add = v => { h = Math.imul(h ^ v, 16777619); };
   for (let y = 0; y < N; y++) { const w = state.wire[y], l = state.pline[y]; for (let x = 0; x < N; x++) if (w[x] || l[x]) add((y * N + x) * 64 + (w[x] ? 1 : 0) + 2 * l[x] + (l[x] && occupied(x, y) ? 32 : 0)); }
-  state.subs.forEach(s => add(s.y * N + s.x + 7e6)); state.exports.forEach(s => add(s.y * N + s.x + 9e6)); plantList().forEach(p => add(p.y * N + p.x + 8e6)); state.towns.forEach(t => add(t.id + 6e6)); Object.keys(POWER_USE).forEach(k => add((state.inds[k] || []).length + 5e6));
+  state.subs.forEach(s => add(s.y * N + s.x + 7e6)); state.exports.forEach(s => add(s.y * N + s.x + 9e6)); plantList().forEach(p => add(p.y * N + p.x + 8e6)); state.renew.forEach(r => add(r.y * N + r.x + 4e6)); state.towns.forEach(t => add(t.id + 6e6)); Object.keys(POWER_USE).forEach(k => add((state.inds[k] || []).length + 5e6));
   return h;
 }
 function build() {
   const S = N * N, wireNet = new Int32Array(S).fill(-1), lineNet = new Int32Array(S).fill(-1), up = [];
   const node = () => up.push(up.length) - 1, root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, join = (a, b) => { up[root(a)] = root(b); };
   const terms = [], users = Object.keys(POWER_USE).flatMap(k => state.inds[k] || []), nodes = (list, kind) => list.map(o => { const q = { o, kind, id: node(), isl: null }; terms.push(q); return q; });
-  const plants = nodes(plantList(), 'plants'), subs = nodes(state.subs, 'subs'), exps = nodes(state.exports, 'exports'), find = o => terms.find(q => q.o.x === o.x && q.o.y === o.y);
+  const plants = nodes(plantList(), 'plants'), stores = nodes(storeList(), 'stores'), subs = nodes(state.subs, 'subs'), exps = nodes(state.exports, 'exports'), find = o => terms.find(q => q.o.x === o.x && q.o.y === o.y);
   nodes(users, 'inds'); const towns = nodes(state.towns, 'towns'), byObj = new Map(terms.map(q => [q.o, q]));
   const termId = (x, y) => { const t = townAt(x, y); if (t) return towns.find(q => q.o === t).id; const o = state.org[y][x], f = o && termAtTile(x, y) && find(o); return f ? f.id : -1; };
   const flood = (net, x0, y0, next) => { const id = node(), q = [[x0, y0]]; net[y0 * N + x0] = id; for (let i = 0; i < q.length; i++) for (const [x, y] of next(q[i][0], q[i][1])) if (inMap(x, y) && net[y * N + x] < 0) { net[y * N + x] = id; q.push([x, y]); } };
@@ -65,7 +67,9 @@ function build() {
     if (kind === 'subs' && state.wire[y][x]) join(id, wireNet[y * N + x]);
     if (isPlant(state.bld[y][x])) { const t = termId(x, y); if (t >= 0) join(id, t); }
   }));
-  const isl = new Map(), of = id => { const r = root(id); if (!isl.has(r)) isl.set(r, { plants: [], subs: [], exports: [], inds: [], towns: [], indNeed: 0, indUsed: 0, townNeed: 0, townUsed: 0, supply: 0, sale: 0, demand: 0, trains: 0, moving: 0, level: 'none', fresh: true }); return isl.get(r); };
+  const all = [...plants, ...stores], side = o => SIZE[state.bld[o.y][o.x]] || 1;   // vítr, slunce a úložiště se s blízkým zdrojem propojí samy kabelem v zemi
+  all.forEach((q, i) => all.slice(0, i).forEach(r => { if ((green(q.o) || green(r.o)) && rectDist(q.o.x, q.o.y, side(q.o), r.o.x, r.o.y, side(r.o)) <= RENEW.near) join(q.id, r.id); }));
+  const isl = new Map(), of = id => { const r = root(id); if (!isl.has(r)) isl.set(r, { plants: [], stores: [], gen: 0, avail: 0, give: 0, take: 0, subs: [], exports: [], inds: [], towns: [], indNeed: 0, indUsed: 0, townNeed: 0, townUsed: 0, supply: 0, sale: 0, demand: 0, trains: 0, moving: 0, level: 'none', fresh: true }); return isl.get(r); };
   terms.forEach(q => { q.isl = of(q.id); q.isl[q.kind].push(q.o); });
   cache = { grid: state.wire, n: N, sig: signature(), islands: isl, wireAt: (x, y) => { const i = wireNet[y * N + x]; return i < 0 ? null : of(i); }, lineAt: (x, y) => { const i = lineNet[y * N + x]; return i < 0 ? null : of(i); },
     termAt: o => { const q = byObj.get(o) || find(o); return q ? q.isl : null; }, get subAt() { return this.termAt; }, get plantAt() { return this.termAt; }, ...layPoles() };
@@ -79,10 +83,10 @@ function islandAt(x, y) {
   if (state.bld[y][x] === B.RDEPOT) { const d = depotDoor(x, y); x += d[0]; y += d[1]; if (!inMap(x, y)) return null; }
   return powerNet().wireAt(x, y);
 }
-// Místo pro další zdroje a odběratele: zdroj = další druh budovy v PLANTS a jeho výkon v plantMW (vítr, slunce, úložiště), odběratel (podnik, město, nabíjení) = uzel v terms a jeho díl v share().
+// Místo pro další zdroje a odběratele: zdroj = další druh budovy v PLANTS a jeho výkon v plantMW, odběratel (podnik, město, nabíjení) = uzel v terms a jeho díl v share().
 function measure() {
   const now = new Map();
-  cache.islands.forEach(i => { i.trains = 0; i.moving = 0; i.supply = i.plants.reduce((a, p) => a + plantMW(p), 0); now.set(i, 0); });
+  cache.islands.forEach(i => { i.trains = 0; i.moving = 0; i.gen = i.plants.reduce((a, p) => a + plantMW(p), 0); i.avail = i.gen + (i.plants.length ? i.stores.reduce((a, r) => a + canGive(r), 0) : 0); now.set(i, 0); });
   state.trucks.forEach(k => {
     if (!k.out || !isElectric(k)) return;
     const i = islandAt(Math.round(k.x), Math.round(k.y)); if (!i) return;
@@ -90,8 +94,8 @@ function measure() {
   });
   cache.islands.forEach(i => {
     i.demand = i.fresh ? now.get(i) : i.demand + (now.get(i) - i.demand) * 0.25; i.fresh = false; if (Math.abs(i.demand - now.get(i)) < 0.05) i.demand = now.get(i);   // vlaky stojící v zastávce chvilku „doznívají“, ať rychlost neskáče
-    const was = i.level; i.level = !i.plants.length || i.supply < 0.05 ? 'none' : i.supply < POWER.min || i.demand > i.supply + 0.05 ? 'weak' : 'ok';
-    share(i); i.sale = saleMW(i);
+    const was = i.level; i.level = !i.plants.length || i.avail < 0.05 ? 'none' : i.avail < POWER.min || i.demand > i.avail + 0.05 ? 'weak' : 'ok';
+    share(i); storeFlow(i); i.sale = saleMW(i);
     if (i.level !== 'ok' && was === 'ok' && i.moving && state.powerRule && Math.abs(state.day - warned) > 60) { warned = state.day; notify(i.level === 'weak' ? '⚡ <b>Málo proudu:</b> ' + whyWeak(i) + '. Elektrické vlaky v této síti jedou jen na půl rychlosti.' : '⚡ <b>Výpadek proudu:</b> ' + whyWeak(i) + '. Elektrické vlaky v této síti dojedou pomalu do nádraží a počkají.'); }
   });
 }
@@ -99,6 +103,7 @@ function measure() {
 export function powerStep() {
   if (++steps % 20) return;
   if (powerNet().sig !== signature()) build(); else measure();
+  cache.islands.forEach(i => { if (i.stores.length) runStores(i.stores, i.give, i.take); i.plants.forEach(p => { if (green(p)) p.mwh = Math.round((p.mwh + plantMW(p)) * 1000) / 1000; }); });
   Object.keys(POWER_USE).forEach(k => (state.inds[k] || []).forEach(m => { if (m.work > 0) m.work--; }));
   cache.islands.forEach(i => i.towns.forEach(t => { if (i.townUsed <= 0) return; noteTown(t.id, 'power', 100 / (30 * DAY_TICKS) * i.townUsed / i.townNeed); t.mwh = Math.round(((t.mwh || 0) + townMW(t) * i.townUsed / i.townNeed) * 1000) / 1000; }));   // potřeba Elektřina se počítá v procentech: 100 za měsíc = město mělo celý měsíc plný proud
   cache.islands.forEach(i => i.exports.forEach(e => { e.mwh = Math.round((e.mwh + i.sale / i.exports.length) * 1000) / 1000; }));   // 20 kroků = 1 ekonomický krok = 1 „hodina“: prodané MW jsou rovnou MWh
@@ -115,11 +120,16 @@ const useMW = m => { const k = industryOfCode(state.bld[m.y][m.x]); return (POWE
 export const townMW = t => t.pop / POWER.popPerMW;
 function share(i) {
   i.indNeed = i.inds.reduce((a, m) => a + (m.work > 0 ? useMW(m) : 0), 0); i.townNeed = i.towns.reduce((a, t) => a + townMW(t), 0);
-  const left = Math.max(0, i.supply - i.demand), base = i.plants.reduce((a, p) => a + plantBase(p), 0);
+  const left = Math.max(0, i.avail - i.demand), base = i.plants.reduce((a, p) => a + plantBase(p), 0);
   i.indUsed = Math.min(left, i.indNeed);
-  i.townUsed = Math.min(i.townNeed, Math.max(0, left - i.indUsed), i.supply - base);   // záložní výkon elektrárny bez uhlí městům neprodáme, podnikům pomůže
+  i.townUsed = Math.min(i.townNeed, Math.max(0, left - i.indUsed), i.avail - base);   // záložní výkon elektrárny bez uhlí městům neprodáme, podnikům pomůže
 }
-const got = (i, m) => { const left = Math.max(0, i.supply - i.demand), need = m.work > 0 ? i.indNeed : i.indNeed + useMW(m); return !i.plants.length || !need ? 0 : Math.min(1, left / need); };   // díl proudu, který podnik dostane (0 až 1)
+// Úložiště: co elektrárny nestačí, přidá; přebytek (kromě záložního výkonu bez uhlí) nabíjí dřív, než se prodá sousedům. Kvůli prodeji se nikdy nevybíjí.
+function storeFlow(i) {
+  const use = Math.min(i.demand, i.avail) + i.indUsed + i.townUsed, over = Math.min(i.gen - use, i.plants.reduce((a, p) => a + plantMW(p) - plantBase(p), 0));
+  i.give = Math.max(0, Math.min(i.avail - i.gen, use - i.gen)); i.take = i.plants.length ? Math.max(0, Math.min(over, i.stores.reduce((a, r) => a + canTake(r), 0))) : 0; i.supply = i.gen + i.give;
+}
+const got = (i, m) => { const left = Math.max(0, i.avail - i.demand), need = m.work > 0 ? i.indNeed : i.indNeed + useMW(m); return !i.plants.length || !need ? 0 : Math.min(1, left / need); };   // díl proudu, který podnik dostane (0 až 1)
 export function workRate(m) { const b = bareRate(); if (b >= 1) return 1; const i = powerNet().termAt(m); return i ? b + (1 - b) * got(i, m) : b; }
 // Kolik kusů podnik v tomto kroku zvládne; zlomky se střádají v m.ef.
 export function workOut(m) {
@@ -141,9 +151,9 @@ export function townPower(t) {   // stav proudu ve městě pro panel domu
   return ['<b>Proud:</b> ' + (s >= 0.995 ? '🟢 bere ' + mw(townMW(t)) + ' MW' : s > 0.005 ? '🟡 dostává ' + mw(townMW(t) * s) + ' z ' + mw(townMW(t)) + ' MW' : '🔴 na město nic nezbývá, chce ' + mw(townMW(t)) + ' MW') + last];
 }
 const usersText = i => [i.inds.length && 'podniky: ' + i.inds.length + (i.indNeed ? ' (' + mw(i.indUsed) + ' z ' + mw(i.indNeed) + ' MW)' : ' (teď nepracují)'), i.towns.length && 'města: ' + i.towns.map(t => t.name).join(', ') + ' (' + mw(i.townUsed) + ' z ' + mw(i.townNeed) + ' MW)'].filter(Boolean).join('<br>');
-const linked = i => i.subs.length || i.exports.length || i.inds.length || i.towns.length;
+const linked = i => i.stores.length || i.subs.length || i.exports.length || i.inds.length || i.towns.length;
 // Barva vedení, které nenapájí žádnou měnírnu: podle toho, jak jsou spokojení odběratelé.
-export const lineLevel = i => i.subs.length || !i.plants.length || !(i.inds.length || i.towns.length) ? i.level : i.supply < 0.05 ? 'none' : i.indUsed + 0.05 < i.indNeed || i.townUsed + 0.05 < i.townNeed ? 'weak' : 'ok';
+export const lineLevel = i => i.subs.length || !i.plants.length || !(i.inds.length || i.towns.length) ? i.level : i.avail < 0.05 ? 'none' : i.indUsed + 0.05 < i.indNeed || i.townUsed + 0.05 < i.townNeed ? 'weak' : 'ok';
 
 // ---- pravidla pro vlaky ----
 // Staré uložené hry s trolejí mají powerRule = false: tam trolej funguje i bez elektrárny jako dřív.
@@ -154,7 +164,8 @@ export function powerFactor(k) {   // násobek rychlosti elektrické lokomotivy 
 }
 export const unpowered = (x, y) => { if (!state.powerRule) return false; const i = islandAt(x, y); return !!i && i.level === 'none'; };
 const mw = v => (Math.round(v * 10) / 10).toLocaleString('cs-CZ');
-const missing = i => i.plants.every(p => nuke(p) && !p.run) ? 'elektrárna se teprve staví' : 'elektrárně chybí ' + (i.plants.every(nuke) ? 'jaderné palivo' : i.plants.some(nuke) ? 'uhlí nebo jaderné palivo' : 'uhlí');
+const missing = i => i.plants.every(green) ? calmText(i.plants) : missingFuel({ plants: i.plants.filter(p => !green(p)) });
+const missingFuel = i => i.plants.every(p => nuke(p) && !p.run) ? 'elektrárna se teprve staví' : 'elektrárně chybí ' + (i.plants.every(nuke) ? 'jaderné palivo' : i.plants.some(nuke) ? 'uhlí nebo jaderné palivo' : 'uhlí');
 const whyWeak = i => i.plants.every(starved) ? missing(i) + ' (dodává ' + mw(i.supply) + ' MW)' : 'elektrárna nestačí (dodává ' + mw(i.supply) + ' MW, vlaky chtějí ' + mw(i.demand) + ' MW)';
 export const UNPOWERED_FIX = i => i && i.plants.length ? missing(i) : i && i.subs.length ? 'spoj měnírnu vedením s elektrárnou (Infrastruktura → Vedení)' : 'postav u trati měnírnu a spoj ji vedením s elektrárnou (Infrastruktura → Měnírna, Vedení)';
 export const waitText = k => { const i = islandAt(Math.round(k.x), Math.round(k.y)); return '⚡ <b class="neg">čeká: ' + (i && i.plants.length ? 'elektrárna nedává proud' : 'trolej není připojená k elektrárně') + '</b> – ' + UNPOWERED_FIX(i); };
@@ -173,9 +184,17 @@ export function subLines(o) {
     ...(i.level === 'none' && i.plants.length ? ['<b>Co chybí:</b> ' + missing(i) + '.', balance(i)] : i.level === 'none' ? ['<b>Co chybí:</b> spojení s elektrárnou. Infrastruktura → Vedení, táhni prstem od elektrárny k měnírně.'] : [balance(i)]),
     ...(wired ? [] : ['<b>Vedle měnírny nevisí trolej</b>, proud nemá kam jít. Natáhni ji (Železnice → Trolej).']), ...(state.powerRule ? [] : [OLD_RULE])];
 }
+const flow = (g, t) => g > 0.05 ? '🟡 dává ' + mw(g) + ' MW' : t > 0.05 ? '🟢 nabíjí se ' + mw(t) + ' MW' : 'čeká';
+export function renewLines(o) {   // panel větrníku, solárního pole a úložiště
+  const r = renewAt(o); if (!r) return []; const i = powerNet().termAt(r), pc = v => Math.round(v * 100) + ' %';
+  if (r.kind !== 'store') return ['<b>' + (r.kind === 'wind' ? 'Vítr:</b> ' + pc(windNow()) + ' (v zimě fouká víc)' : 'Slunce:</b> ' + pc(sunNow()) + ' (v létě svítí víc)'), ...plantLines(r), '<b>Vyrobeno celkem:</b> ' + mwhText(r.mwh)];
+  return ['<b>Nabito:</b> ' + mw(r.charge) + ' z ' + RENEW.store.mwh + ' MWh', '<b>Teď:</b> ' + flow(Math.max(0, r.out), Math.max(0, -r.out)) + ' <small>(nejvýš ' + RENEW.store.mw + ' MW)</small>',
+    ...(!i || !i.plants.length ? ['<b>Není připojené k elektrárně.</b> Postav ho nejvýš ' + RENEW.near + ' pole od ní, nebo je spoj vedením (Infrastruktura → Vedení).'] : ['Bere přebytek a vrací ho, když elektrárny nestačí. Nabíjí se dřív, než se proud prodá sousedům.', ...(i.subs.length ? ['<b>Trolej:</b> ' + levelName(i.level)] : [])])];
+}
 export function plantLines(p) {
-  const i = powerNet().plantAt(p), out = ['<b>Výkon:</b> ' + mw(plantMW(p)) + ' z ' + mw(plantMax(p)) + ' MW' + (starved(p) && !nuke(p) ? ' – <b>víc uhlí = víc proudu</b>' : '')];
+  const i = powerNet().plantAt(p), out = ['<b>Výkon:</b> ' + mw(plantMW(p)) + ' z ' + mw(plantMax(p)) + ' MW' + (starved(p) && coalP(p) ? ' – <b>víc uhlí = víc proudu</b>' : '')];
   if (!i || !linked(i)) out.push('<b>Proud zatím nikam nejde.</b> Vedením (Infrastruktura → Vedení) ji spoj s <b>podnikem</b>, <b>městem</b>, <b>měnírnou</b> u trati, nebo s <b>rozvodnou</b> na okraji mapy.');
+  if (i && i.stores.length) out.push('<b>Úložiště v síti:</b> ' + mw(i.stores.reduce((a, r) => a + (r.charge || 0), 0)) + ' z ' + i.stores.length * RENEW.store.mwh + ' MWh, ' + flow(i.give, i.take));
   if (i && usersText(i)) out.push('<b>Odběratelé</b> – ' + usersText(i));
   if (i && i.exports.length) out.push('<b>Prodej sousedům:</b> ' + mw(i.sale) + ' MW (rozvoden: ' + i.exports.length + ')');
   if (i && i.subs.length) out.push('<b>Měníren v síti:</b> ' + i.subs.length + ' · ' + levelName(i.level), i.plants.length > 1 ? '<b>Celá síť</b> (počet elektráren: ' + i.plants.length + '): ' + balance(i) : balance(i).replace(/^.*? · <b>odběr/, '<b>Odběr'));
@@ -186,7 +205,7 @@ export function tileNote(x, y) {
   const w = state.wire[y][x] ? powerNet().wireAt(x, y) : null, l = state.pline[y][x] ? powerNet().lineAt(x, y) : null;
   return (w ? ' · trolej' + (state.powerRule ? ' ' + levelName(w.level) : '') : '') + (l ? ' · vedení ' + (!l.plants.length ? 'bez elektrárny' : linked(l) ? 'z elektrárny ' + [l.subs.length && 'do měnírny', l.inds.length && 'k podnikům', l.towns.length && 'do města', l.exports.length && 'k sousedům'].filter(Boolean).join(', ') : 'z elektrárny (zatím nikam)') : '');
 }
-export const powerUpkeepTiles = () => state.pline.reduce((n, r) => n + r.reduce((a, v) => a + (v ? 1 : 0), 0), 0) * POWER.lineUpkeep + (state.subs.length + state.exports.length) * POWER.subUpkeep;   // v „polích silnice“ (economy.js)
+export const powerUpkeepTiles = () => state.pline.reduce((n, r) => n + r.reduce((a, v) => a + (v ? 1 : 0), 0), 0) * POWER.lineUpkeep + (state.subs.length + state.exports.length) * POWER.subUpkeep + state.renew.reduce((a, r) => a + RENEW[r.kind].upkeep, 0);   // v „polích silnice“ (economy.js)
 
 // ---- stožáry a dráty ----
 // Stožár smí stát na trávě nebo v lese bez cesty, kolejí a budovy. Dráty smějí nad vším kromě budov (nad zastávkou a nádražím ano).
@@ -274,7 +293,7 @@ function along(a, b) {
   }
   return null;
 }
-const endName = t => { const b = state.bld[t.y][t.x]; const w = townAt(t.x, t.y); return isPlant(b) ? 'elektrárna' : b === B.SUBST ? 'měnírna' : b === B.EXPORT ? 'rozvodna' : w ? 'město ' + w.name : useKind(b) ? INDUSTRY_TYPES[useKind(b)].name.toLowerCase() : null; };
+const endName = t => { const b = state.bld[t.y][t.x]; const w = townAt(t.x, t.y); return renewOf(b) ? RENEW[renewOf(b)].name.toLowerCase() : isPlant(b) ? 'elektrárna' : b === B.SUBST ? 'měnírna' : b === B.EXPORT ? 'rozvodna' : w ? 'město ' + w.name : useKind(b) ? INDUSTRY_TYPES[useKind(b)].name.toLowerCase() : null; };
 export function planPline(a0, b0) {
   const fail = (msg, t = b0) => ({ mode: 'pline', tiles: [{ x: t.x, y: t.y, ok: false }], cost: 0, ok: 0, msg });
   if (!inMap(a0.x, a0.y) || !inMap(b0.x, b0.y)) return fail('Mimo mapu.');
@@ -314,11 +333,23 @@ function afterBuild(i) {
   if (!i) return '';
   if (!i.plants.length) return linked(i) ? 'Teď ho dotáhni k <b>elektrárně</b>.' : 'Zatím nikam nevede: spoj jím elektrárnu s <b>podnikem</b>, <b>městem</b>, <b>měnírnou</b> u trati, nebo s <b>rozvodnou</b> na okraji mapy.';
   if (!linked(i)) return 'Teď ho dotáhni k <b>podniku</b>, <b>městu</b>, <b>měnírně</b> u trati, nebo k <b>rozvodně</b> na okraji mapy.';
-  const users = i.inds.length || i.towns.length ? (i.supply < 0.05 ? '🔴 Připojeno, ale <b>' + missing(i) + '</b>.' : '⚡ <b>Připojeno</b> – ' + usersText(i).replace('<br>', ', ') + '.') : '';
+  const users = i.inds.length || i.towns.length ? (i.avail < 0.05 ? '🔴 Připojeno, ale <b>' + missing(i) + '</b>.' : '⚡ <b>Připojeno</b> – ' + usersText(i).replace('<br>', ', ') + '.') : '';
   const sale = i.exports.length ? i.sale > 0.05 ? '🟢 <b>Přebytek se prodává sousedům</b> (' + mw(i.sale) + ' MW).' : '🟡 Zatím se nic neprodává: ' + noSale(i) + '.' : '';
   if (!i.subs.length) return [users, sale].filter(Boolean).join(' ');
-  return (users ? users + ' ' : '') + (sale ? sale + ' ' : '') + (i.level === 'none' ? '🔴 Trolej je připojená, ale <b>' + missing(i) + '</b>: vlaky počkají, až pojede.' : i.supply < POWER.min ? '🟡 Trolej je připojená, ale <b>elektrárna nemá uhlí</b>: vlaky pojedou na půl rychlosti, dokud ho nepřivezeš.' : '🟢 <b>Trolej je pod proudem</b> (' + mw(i.supply) + ' MW).');
+  return (users ? users + ' ' : '') + (sale ? sale + ' ' : '') + (i.level === 'none' ? '🔴 Trolej je připojená, ale <b>' + missing(i) + '</b>: vlaky počkají, až pojede.' : i.avail < POWER.min ? '🟡 Trolej je připojená, ale <b>' + missing(i) + '</b>: vlaky zatím pojedou na půl rychlosti.' : '🟢 <b>Trolej je pod proudem</b> (' + mw(i.avail) + ' MW).');
 }
+
+// ---- vítr, slunce a úložiště ----
+export const RENEW_HELP = {
+  wind: '<b>Větrná elektrárna</b> nepotřebuje palivo, ale výkon kolísá podle větru.', solar: '<b>Solární elektrárna</b> nepotřebuje palivo. V létě dává hodně, v zimě málo.',
+  store: '<b>Úložiště</b> si schová přebytek proudu a vrátí ho, když elektrárny nestačí.',
+};
+export function addRenew(kind, x, y) {
+  state.renew.push({ x, y, kind, mwh: 0, ...(kind === 'store' ? { charge: 0, out: 0 } : {}) }); if (SIZE[RENEW[kind].code] === 1) joinEnds(x, y); touchPower();
+  const i = powerNet().termAt({ x, y }), only = i.plants.length + i.stores.length < 2;
+  return '<b>' + RENEW[kind].name + ' postavena.</b> '.replace('postavena', kind === 'store' ? 'postaveno' : 'postavena') + (kind === 'store' && !i.plants.length ? 'Teď ho spoj s elektrárnou: Infrastruktura → <b>Vedení</b>.' : (only ? '' : 'S blízkými zdroji se propojila sama. '.replace('propojila sama', kind === 'store' ? 'propojilo samo' : 'propojila sama')) + (i.subs.length || i.exports.length || i.inds.length || i.towns.length ? afterBuild(i) : 'Teď vedení dotáhni k <b>podniku</b>, <b>městu</b>, <b>měnírně</b> nebo <b>rozvodně</b>.'));
+}
+export function removeRenew(x, y) { const s = SIZE[RENEW[renewAt({ x, y }).kind].code]; state.renew = state.renew.filter(r => !(r.x === x && r.y === y)); for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) cutLine(x + i, y + j); touchPower(); }
 
 // ---- měnírna ----
 const besideWire = (x, y) => DOORS.some(([dx, dy]) => inMap(x + dx, y + dy) && state.wire[y + dy][x + dx]);
@@ -345,8 +376,8 @@ export function removeLineAt(x, y) { cutLine(x, y); touchPower(); }
 // ---- prodej sousedům: hraniční rozvodna na okraji mapy ----
 // Prodává se jen přebytek: výkon sítě minus odběr vlaků, podniků a měst, nejvýš EXPORT.cap MW na jednu rozvodnu; víc rozvoden v síti si ho rozdělí rovným dílem.
 // Na výkon pro vlaky (level) to nemá vliv, takže prodej nikdy nezpůsobí „málo proudu“. Záložní výkon uhelné elektrárny bez uhlí se neprodává.
-const saleMW = i => i.exports.length ? Math.max(0, Math.min(i.supply - i.demand - i.indUsed - i.townUsed, i.plants.reduce((a, p) => a + plantMW(p) - plantBase(p), 0), i.exports.length * EXPORT.cap)) : 0;
-const noSale = i => !i.plants.length ? 'chybí spojení s elektrárnou' : i.plants.every(p => plantMW(p) - plantBase(p) < 0.05) ? missing(i) + (i.plants.some(p => !nuke(p)) ? ' (záložní výkon ' + POWER.base + ' MW se neprodává)' : '') : 'všechen proud spotřebují vlaky, podniky a města';
+const saleMW = i => i.exports.length ? Math.max(0, Math.min(i.gen - i.demand - i.indUsed - i.townUsed - i.take, i.plants.reduce((a, p) => a + plantMW(p) - plantBase(p), 0) - i.take, i.exports.length * EXPORT.cap)) : 0;
+const noSale = i => !i.plants.length ? 'chybí spojení s elektrárnou' : i.plants.every(p => plantMW(p) - plantBase(p) < 0.05) ? missing(i) + (i.plants.some(coalP) ? ' (záložní výkon ' + POWER.base + ' MW se neprodává)' : '') : i.take > 0.05 ? 'přebytek teď nabíjí úložiště' : 'všechen proud spotřebují vlaky, podniky a města';
 const saleKc = mwh => Math.round(mwh * RATE.power);
 // Směr z pole na okraji mapy ven: která strana (rohové pole má dvě, vezme se první).
 export const exportOut = (x, y) => x === 0 ? [-1, 0] : y === 0 ? [0, -1] : x === N - 1 ? [1, 0] : y === N - 1 ? [0, 1] : null;

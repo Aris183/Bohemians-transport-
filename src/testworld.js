@@ -37,7 +37,7 @@ export function buildTestWorld() {
     if (state.bw) state.bw[y][x] = 0; if (state.fnd) state.fnd[y][x] = 0;
   }
   state.inds = { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [], border: [], nuclear: [] };
-  state.trucks = []; state.subs = []; state.exports = []; state.stations = []; state.depots = []; state.towns = []; state.nextStationId = 1; state.nextTruckId = 1;
+  state.trucks = []; state.subs = []; state.exports = []; state.renew = []; state.stations = []; state.depots = []; state.towns = []; state.nextStationId = 1; state.nextTruckId = 1;
   // ---- terén: řeka, kopce, svahy ----
   for (let y = 0; y < N; y++) for (let x = 60; x <= 61; x++) state.map[y][x] = T.WATER;
   const H = [0, 1, 2, 3, 3, 3, 2, 1, 0];   // profil kopce (ve výšce rohů)
@@ -127,6 +127,9 @@ export function buildTestWorld() {
   [['trať 2', 46, ry - 2, 33, r2 - 1], ['široké nádraží', 33, r2 - 1, 33, wy - 1], ['svah', 49, ry - 3, 70, 79]].forEach(([n, ax, ay, bx, by]) => note('vedení ' + n, commitLine('pline', { x: ax, y: ay }, { x: bx, y: by })));
   // ---- spotřeba: z uhelné elektrárny k huti, továrně a do města Betov, z Dukovan k mlýnu; ostatní podniky a města zůstávají schválně bez proudu ----
   [['továrna', 46, ry - 2, 36, ry - 2], ['huť', 34, ry - 2, 26, ry - 2], ['Betov', 47, ry - 4, ...home(2)], ['mlýn', 48, iy - 4, 22, r2 - 2]].forEach(([n, ax, ay, bx, by]) => note('proud ' + n, commitLine('pline', { x: ax, y: ay }, { x: bx, y: by })));
+  // ---- vítr, slunce a úložiště (bez ohledu na rok): tři větrníky, slunce a úložiště živí město Cetov, takže je vidět, jak úložiště vyrovnává počasí; větrník na kopci zůstává schválně nepřipojený ----
+  [['wind', 80, 32], ['wind', 83, 32], ['wind', 86, 32], ['store', 88, 33], ['solar', 90, 31], ['wind', 74, 83]].forEach(([k, x, y]) => note(k + ' ' + x + ',' + y, put(k, x, y)));
+  note('proud Cetov', commitLine('pline', { x: 80, y: 32 }, (([x, y]) => ({ x, y }))(home(3))));
   note('rozvodna', put('exportSub', 42, N - 1)); note('vedení k rozvodně', commitLine('pline', { x: 48, y: ry - 4 }, { x: 42, y: N - 1 }));   // prodej přebytku sousedům
   note('rozvodna Dukovany', put('exportSub', 59, N - 1)); note('vedení Dukovany', commitLine('pline', { x: 53, y: iy - 4 }, { x: 59, y: N - 1 }));
   // ---- ukázka domů všech podob (houseart.js): pole se vybere tak, aby na něm v některém roce vyšla právě tato podoba ----
