@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.86', d: '22. 12. 2026', name: 'Skutečná letadla', items: [
+    'Zástupná letadla nahradilo 12 ověřených typů, které létaly v československé a české dopravě: Aero A-10 (1923), Farman Goliath, Avia F-VIIb-3m, Douglas DC-3, Il-12, Il-14, Il-18, Il-62, Tu-134, Airbus A310, Boeing 737-500 a Airbus A320. V kartě ⓘ je historie, počet kusů a rok nasazení.',
+    'Letadla se prodávají od roku 1923. Rychlost a kapacita jsou ve hře zmenšené, aby vše vyšlo na mapu (rychlejší model letí rychleji a víc vydělá). Ve vývojářské simulaci vychází roční zisk letadla přibližně na 15–40 % ceny, pozdní modely jsou omezené počtem cestujících.',
+    'Letadlo má teď měsíční provoz podle modelu.' ] },
   { v: '0.85', d: '22. 12. 2026', name: 'Dvě nové elektrické lokomotivy', items: [
     'Do železničního depa přibyla ČSD 363 („eso“, od roku 1984) a řada 380 (Škoda 109E, od roku 2009). Obě mají kartu ⓘ s ověřenou historií.',
     'Ostatní modely z nového kola ověřování (Avia, Praga, LIAZ, Tatra Phoenix a další) čekají na schválení, jak je nabízet v depu (zatím se nabízí jen nejnovější model druhu).' ] },

@@ -257,7 +257,7 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *Rizika:* na dnešních mapách bývá voda malá a nesouvislá; mosty a lodě se nesmí rušit (podjezdná výška).
 - *K rozhodnutí:* začít nákladní lodí s dřevem/uhlím, nebo od osobní?
 
-**4. Letadla** – *první verze hotova (0.84):* letiště 4×4 (osobní zastávka + hangár), letadlo létá po přímce, zástupné modely Z1–Z3. Zbývá: ověřené modely a roky (agent shání data, viz `NAVRH-letadla-historie.md`), více velikostí letišť, zboží, řízení provozu na dráze (fronta), vzhled letadel podle typu.
+**4. Letadla** – *první verze hotova (0.84):* letiště 4×4 (osobní zastávka + hangár), letadlo létá po přímce, 12 ověřených modelů (0.86, data v `NAVRH-letadla-historie.md`; vyvážení jen hrubé). Zbývá: výběr z více modelů v depu (chybí např. Tu-104, L-410, ATR 72), více velikostí letišť, zboží, řízení provozu na dráze (fronta), vzhled letadel podle typu.
 - *Návrh:* **letiště** (velká budova, např. 6×4 polí s dráhou) a letadlo, které létá přímo mezi dvěma letišti (nepotřebuje cestu po mapě: let po přímce, stejná pravidla zastávek). Vysoká cena i provoz, velká rychlost; osobní a pošta (zboží později). Od roku ~1945 (po lokomotivách).
 - *Kde to zasáhne:* `config.js`, nový `planes.js` (let po přímce s výškou), `buildings.js` (stavba letiště, kontrola plochy), `renderer.js` (letadlo nad terénem, stín), `depotui.js`.
 - *Rizika:* velká plocha letiště vs. kopce (nutné vyrovnání terénu, `foundLevel`); kreslení vysoko letícího vozidla nad všemi budovami (pořadí kreslení).

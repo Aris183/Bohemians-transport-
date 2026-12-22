@@ -163,7 +163,7 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
 
 ### Letiště a letadla
 - Nástroj **✈️ Letiště** (menu Silnice) postaví letiště 4×4 polí na rovné volné trávě. Je to zároveň osobní zastávka (cestující z domů do 3 polí) a hangár. Klepnutím na letiště se kupují letadla (od roku 1925).
-- Letadlo je „autobus s křídly“: stejné příkazy, cestující a pošta, ale létá po přímce jen mezi letišti (`air.js`: plán letu rolování → dráha → stoupání → let → klesání → přistání). Jízdné má koeficient `AIR.fare`, neopotřebuje se a nerozbíjí. Modely `plane_z1..3` jsou zástupné.
+- Letadlo je „autobus s křídly“: stejné příkazy, cestující a pošta, ale létá po přímce jen mezi letišti (`air.js`: plán letu rolování → dráha → stoupání → let → klesání → přistání). Jízdné má koeficient `AIR.fare`, neopotřebuje se a nerozbíjí. Modely (`kind: 'plane'` v `eras.js`, 12 ověřených typů 1923–dnes) se nabízejí v hangáru po jednom (nejnovější); kapacita a rychlost jsou zmenšené (rychlost ≈ 0,22·√(km/h ÷ 130), kapacita ≈ 3,5·√míst).
 - Test: `tools/smoke-air.js`.
 
 ### Autobus
