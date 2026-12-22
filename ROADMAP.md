@@ -248,6 +248,8 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *Známé:* stožáry, měnírna, trolej ani semafory nejsou vidět z kabiny; vlak čekající bez proudu zabírá kolej ostatním. *Nápady:* prodej přebytečného proudu, proud pro města.
 - *Známé mezery:* první elektrická lokomotiva ve hře je až ČSD 150 (1978), mezi roky 1950 a 1978 trolej nemá co využít; chybí ověřit a přidat starší řadu 140 (E 499.0). Trolej není vidět v pohledu z kabiny.
 
+- *Čeká na schválení:* Dukovany a Temelín podle skutečných let, dovoz paliva přes hraniční nádraží a prodej přebytečné elektřiny sousedům, viz `NAVRH-jadro-dovoz-vyvoz.md`.
+
 **3. Lodě**
 - *Dnes:* mapa má vodu (`T.WATER`, hladina 0), mosty vedou přes vodu; plavidla ani přístavy nejsou.
 - *Návrh:* nový druh dopravy **po vodě**: přístav (budova na břehu, obdoba zastávky) a loď (nákladní, později osobní), cesta po vodních polích (stejné hledání cesty jako u aut, jen po `T.WATER`), nakládka/vykládka stejnými pravidly jako u zastávek (`SOURCE`/`SINK`). Generátor map musí zaručit, že jsou aspoň dvě pobřežní místa spojená vodou (jinak lodě nemají smysl; možná volba „řeky/jezera“ v Nové hře).
