@@ -69,7 +69,7 @@ export function plate(text, w, h, bg = '#b3261c', fg = '#f0cf5a', edge = '#e8c34
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.5 })); o.userData.keep = true; return o;
 }
 export function rivets(root, pts, m, r = 0.0125) {   // nýty a šrouby jedním voláním (instance)
-  const im = new THREE.InstancedMesh(new THREE.OctahedronGeometry(r, 1), m, pts.length), m4 = new THREE.Matrix4(); pts.forEach((p, i) => im.setMatrixAt(i, m4.makeTranslation(...p))); im.userData.keep = true; root.add(im); return im;
+  const im = new THREE.InstancedMesh(new THREE.OctahedronGeometry(r, 0), m, pts.length), m4 = new THREE.Matrix4(); pts.forEach((p, i) => im.setMatrixAt(i, m4.makeTranslation(...p))); im.userData.keep = true; root.add(im); return im;
 }
 
 // Spojí všechna nepohyblivá tělesa se stejným materiálem do jednoho (desítky místo stovek volání grafiky – kvůli telefonu). Pohyblivé skupiny (userData.moving) zůstávají samostatné a spojí se uvnitř sebe.
