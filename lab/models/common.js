@@ -12,7 +12,8 @@ export const steamMats = () => ({
   brass: mat(0xb8904a, 0.35, 0.8), copper: mat(0xb0653a, 0.35, 0.8), glass: mat(0x9db7c4, 0.15, 0.3, DS), lamp: mat(0xfff2c4, 0.2, 0.1), inner: mat(0x0c0c0d, 0.95, 0), coal: mat(0x0e0e10, 0.9, 0.1, { flatShading: true }),
 });
 
-export function helpers(root) {
+export function helpers(first) {
+  let root = first; const into = o => { root = o; return o; };   // into(skupina) = další tělesa se staví do ní (tendr zvlášť od stroje)
   const add = (geo, m, x = 0, y = 0, z = 0, parent = root) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); parent.add(o); return o; };
   const box = (x0, x1, y0, y1, z0, z1, m, parent) => add(new THREE.BoxGeometry(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)), m, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, parent);
   const cylX = (r, x0, x1, y, z, m, seg = 32, parent, r1 = r) => { const o = add(new THREE.CylinderGeometry(r, r1, Math.abs(x1 - x0), seg), m, (x0 + x1) / 2, y, z, parent); o.rotation.z = Math.PI / 2; return o; };   // r = poloměr vzadu (menší x), r1 vpředu
@@ -29,7 +30,7 @@ export function helpers(root) {
   const cross = (pts, x0, x1, m, holes, parent, seg = 12) => { const sh = shape(pts.map(p => p.length === 4 ? [-p[0], p[1], -p[2], p[3]] : [-p[0], p[1]]), (holes || []).map(h => typeof h === 'function' ? h : h.map(p => p.length === 4 ? [-p[0], p[1], -p[2], p[3]] : [-p[0], p[1]])));
     const o = add(new THREE.ExtrudeGeometry(sh, { depth: Math.abs(x1 - x0), bevelEnabled: false, curveSegments: seg }), m, Math.min(x0, x1), 0, 0, parent); o.rotation.y = Math.PI / 2; return o; };
   const group = (x = 0, y = 0, z = 0, parent = root) => { const o = new THREE.Group(); o.position.set(x, y, z); o.userData.moving = true; parent.add(o); return o; };   // pohyblivá skupina (kolo, tyč…)
-  return { add, box, cylX, cylY, cylZ, lathe, latheX, pipe, bar, side, cross, group };
+  return { into, add, box, cylX, cylY, cylZ, lathe, latheX, pipe, bar, side, cross, group };
 }
 export const rrect = (x0, x1, y0, y1, r) => [[x0 + r, y0], [x1 - r, y0], [x1, y0, x1, y0 + r], [x1, y1 - r], [x1, y1, x1 - r, y1], [x0 + r, y1], [x0, y1, x0, y1 - r], [x0, y0 + r], [x0, y0, x0 + r, y0]];   // obdélník se zaoblenými rohy
 export const ring = (x, y, r) => q => q.absarc(x, y, r, 0, Math.PI * 2);   // kulatý otvor
@@ -87,3 +88,8 @@ export function bake(root) {
   }
   old.forEach(o => o.removeFromParent()); sub.forEach(bake); return root;
 }
+
+// Lokomotiva s tendrem = dva samostatné vozy. defs = [[skupina, střed], …] v souřadnicích celé lokomotivy; každá skupina dostane počátek do svého středu, aby se dala natočit na koleji zvlášť.
+export function split(defs) { return defs.map(([g, at]) => { const o = new THREE.Group(); g.position.x = -at; o.add(g); return o; }); }
+// Totéž pro umístění na mapě (view3d v src/renderer.js): vzdálenosti v polích, 1 pole = 12 m.
+export const onRail = parts => parts.map(([c, f, r]) => ({ c: c / 12, f: f / 12, r: r / 12 }));

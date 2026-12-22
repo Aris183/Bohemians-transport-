@@ -1,9 +1,11 @@
 // ČSD 534.0 – pětispřežní nákladní parní lokomotiva s vlečným tendrem 818.0, poválečné provedení 534.03. Předloha: fotografie stroje 534.0301 (cs.wikipedia.org, soubor „ČSD 534.0.jpg“; v projektu není).
 // Ze stránky: kola 1 310 / 880 mm, zdvih 632 mm, osa kotle 3 100 mm nad kolejí, tři dómy, uspořádání 1´E. Odhad podle fotografie: délka, rozvor, rozměry budky, plechů a tendru.
-import { THREE, steamMats, mat, both, zb, helpers, spokeWheel, heusinger, plate, rivets, bake } from './common.js';
+import { THREE, steamMats, mat, both, zb, helpers, spokeWheel, heusinger, plate, rivets, bake, split } from './common.js';
+
+export const PARTS_534 = [[3.35, 4.2, -0.2], [-5.95, -4.7, -7.4]];   // stroj a tendr: střed, přední a zadní opěrný bod na koleji (m od středu celé lokomotivy, dopředu +)
 
 export function buildCsd534(number = '534 0301') {
-  const L = 18.9, X = s => L / 2 - s, g = new THREE.Group(), h = helpers(g), { add, box, cylX, cylY, cylZ, lathe, latheX, pipe, bar, side, cross, group } = h, rv = [];
+  const L = 18.9, X = s => L / 2 - s, g = new THREE.Group(), gt = new THREE.Group(), h = helpers(g), { add, box, cylX, cylY, cylZ, lathe, latheX, pipe, bar, side, cross, group, into } = h, rv = [], rt = [];
   const M = { ...steamMats(), red: mat(0xc23620, 0.5, 0.1), line: mat(0xc8402c, 0.6, 0), tire: mat(0x54575c, 0.45, 0.6), gear: mat(0x6d7074, 0.4, 0.7) };
   const R = 0.655, BY = 3.1, AX = [4.65, 6.05, 7.45, 8.85, 10.25].map(X), RB = 2.0;   // hnací kola, osa kotle, spřažené nápravy, výška ochozu
   const line = (pts, z, close = false) => { const p = close ? [...pts, pts[0]] : pts; for (let i = 1; i < p.length; i++) bar([p[i - 1][0], p[i - 1][1], z], [p[i][0], p[i][1], z], 0.022, 0.008, M.line); };   // červená linka na boku
@@ -12,8 +14,7 @@ export function buildCsd534(number = '534 0301') {
   both(s => { box(X(12.1), X(0.62), 0.75, 1.45, ...zb(s, 0.48, 0.56), M.soot); });
   box(X(0.72), X(0.6), 0.85, 1.32, -1.45, 1.45, M.black); box(X(1.95), X(0.6), 1.3, 1.36, -1.45, 1.45, M.edge); box(X(12.2), X(12.05), 0.8, 1.5, -1.3, 1.3, M.black);
   const buffer = (x, d) => both(s => { const z = s * 0.875, c = (r, a, b, m) => cylX(r, x + d * a, x + d * b, 1.06, z, m, 20); c(0.15, 0, 0.3, M.black); c(0.085, 0.3, 0.54, M.steel); c(0.225, 0.54, 0.6, M.edge); });
-  buffer(X(0.6), 1); buffer(X(18.3), -1);
-  for (const [x, d] of [[X(0.6), 1], [X(18.3), -1]]) { add(new THREE.TorusGeometry(0.08, 0.028, 6, 14, Math.PI * 1.5), M.steel, x + d * 0.24, 1.03, 0).rotation.y = d > 0 ? 0 : Math.PI; cylX(0.04, x, x + d * 0.18, 1.05, 0, M.steel, 10); both(s => pipe([[x, 0.98, s * 0.4], [x + d * 0.16, 0.9, s * 0.4], [x + d * 0.17, 0.55, s * 0.36], [x + d * 0.05, 0.45, s * 0.3]], 0.03, M.soot)); }
+  for (const [x, d] of [[X(18.3), -1], [X(0.6), 1]]) { into(d > 0 ? g : gt); buffer(x, d); add(new THREE.TorusGeometry(0.08, 0.028, 6, 14, Math.PI * 1.5), M.steel, x + d * 0.24, 1.03, 0).rotation.y = d > 0 ? 0 : Math.PI; cylX(0.04, x, x + d * 0.18, 1.05, 0, M.steel, 10); both(s => pipe([[x, 0.98, s * 0.4], [x + d * 0.16, 0.9, s * 0.4], [x + d * 0.17, 0.55, s * 0.36], [x + d * 0.05, 0.45, s * 0.3]], 0.03, M.soot)); }
   both(s => { const z = s * 0.98;   // světlomety, madla a smetadla vpředu
     cylX(0.13, X(1.02), X(0.72), 1.62, z, M.black, 22); cylX(0.15, X(0.74), X(0.7), 1.62, z, M.edge, 22); cylX(0.12, X(0.71), X(0.685), 1.62, z, M.lamp, 22); box(X(0.95), X(0.8), 1.36, 1.5, z - 0.06, z + 0.06, M.black);
     pipe([[X(0.68), 1.34, s * 1.38], [X(0.68), 2.1, s * 1.38], [X(0.74), 2.2, s * 1.38], [X(0.95), 2.2, s * 1.38], [X(1.02), 2.1, s * 1.38], [X(1.02), 1.34, s * 1.38]], 0.018, M.edge);
@@ -72,22 +73,22 @@ export function buildCsd534(number = '534 0301') {
   box(X(11.35), X(10.75), 4.1, 4.42, -0.5, 0.5, M.black); box(X(11.45), X(10.65), 4.42, 4.46, -0.58, 0.58, M.edge); both(s => { box(X(12.0), X(11.5), 4.05, 4.24, ...zb(s, 0.45, 0.85), M.edge); });   // větrák a klapky ve střeše
 
   // ---- tendr 818.0: tři nápravy, nižší nádrž na vodu, užší uhelný prostor ----
-  const T0 = 12.6, T1 = 18.2, TX = [13.85, 15.5, 17.15].map(X), tank = [[-1.5, 1.28], [1.5, 1.28], [1.5, 2.55], [1.5, 2.72, 1.33, 2.72], [-1.33, 2.72], [-1.5, 2.72, -1.5, 2.55]];
+  into(gt); const T0 = 12.6, T1 = 18.2, TX = [13.85, 15.5, 17.15].map(X), tank = [[-1.5, 1.28], [1.5, 1.28], [1.5, 2.55], [1.5, 2.72, 1.33, 2.72], [-1.33, 2.72], [-1.5, 2.72, -1.5, 2.55]];
   cross(tank, X(T1), X(T0), M.black); cross([[-1.12, 2.7], [1.12, 2.7], [1.12, 3.5], [1.0, 3.62], [-1.0, 3.62], [-1.12, 3.5]], X(12.72), X(12.66), M.black);
   both(s => { side([[X(12.66), 2.7], [X(12.66), 3.62], [X(16.3), 3.62], [X(16.75), 2.7]], ...zb(s, 1.09, 1.13), M.black); box(X(16.3), X(12.66), 3.6, 3.65, ...zb(s, 1.07, 1.16), M.edge); for (const q of [13.6, 14.7, 15.8]) box(X(q) - 0.02, X(q) + 0.02, 2.7, 3.6, ...zb(s, 1.12, 1.17), M.edge);
-    box(X(T1 + 0.05), X(12.4), 1.2, 1.3, ...zb(s, 0.7, 1.45), M.edge); for (let q = T0 + 0.08; q < T1; q += 0.11) rv.push([X(q), 1.36, s * 1.5], [X(q), 2.5, s * 1.5]); for (const q of [14.0, 15.4, 16.8]) for (let y = 1.45; y < 2.5; y += 0.11) rv.push([X(q), y, s * 1.5]);
+    box(X(T1 + 0.05), X(12.4), 1.2, 1.3, ...zb(s, 0.7, 1.45), M.edge); for (let q = T0 + 0.08; q < T1; q += 0.11) rt.push([X(q), 1.36, s * 1.5], [X(q), 2.5, s * 1.5]); for (const q of [14.0, 15.4, 16.8]) for (let y = 1.45; y < 2.5; y += 0.11) rt.push([X(q), y, s * 1.5]);
     box(X(T1), X(12.7), 0.55, 1.22, ...zb(s, 0.93, 0.98), M.soot); TX.forEach(x => { box(x - 0.13, x + 0.13, 0.32, 0.68, ...zb(s, 0.95, 1.16), M.black); for (let i = 0; i < 5; i++) box(x - 0.55 + i * 0.09, x + 0.55 - i * 0.09, 1.08 - i * 0.045, 1.115 - i * 0.045, ...zb(s, 1.0, 1.1), M.edge); box(x - 0.03, x + 0.03, 0.66, 1.1, ...zb(s, 0.98, 1.12), M.edge); });
     lathe([[0.24, 0], [0.24, 0.12], [0.27, 0.13], [0.27, 0.17], [0, 0.18]], X(17.55), 2.7, s * 0.75, M.edge, 20); for (const y of [0.5, 0.9]) box(X(12.95), X(12.6), y, y + 0.035, ...zb(s, 1.2, 1.5), M.edge); box(X(12.63), X(12.6), 0.5, 1.25, ...zb(s, 1.42, 1.45), M.edge);
     cylX(0.12, X(T1 + 0.02), X(T1 + 0.2), 1.75, s * 1.05, M.black, 18); cylX(0.1, X(T1 + 0.2), X(T1 + 0.22), 1.75, s * 1.05, M.lamp, 18); box(X(T1 + 0.05), X(T1 + 0.02), 1.3, 2.85, s * 0.3 - 0.02, s * 0.3 + 0.02, M.edge); });
   for (let i = 0; i < 5; i++) box(X(T1 + 0.06), X(T1 + 0.03), 1.45 + i * 0.3, 1.48 + i * 0.3, -0.3, 0.3, M.edge); box(X(18.3), X(18.15), 0.85, 1.3, -1.4, 1.4, M.black); box(X(16.75), X(12.66), 2.7, 2.95, -1.1, 1.1, M.coal);
   { const o = add(new THREE.PlaneGeometry(3.9, 2.16, 18, 11), M.coal, X(14.55), 3.1, 0), p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), n = Math.sin(x * 12.9 + y * 78.2) * 43758.5; p.setZ(i, 0.42 - x * -0.02 - Math.abs(y) * 0.2 - Math.max(0, -x - 1.2) * 0.75 + (n - Math.floor(n)) * 0.13); } o.geometry.computeVertexNormals(); o.rotation.x = -Math.PI / 2; }
-  { const p = plate(number, 0.5, 0.17); p.position.set(X(T1 + 0.03), 2.35, 0.7); p.rotation.y = -Math.PI / 2; g.add(p); const f = plate(number, 0.62, 0.23); f.position.set(X(1.5), BY + 0.48, 0); f.rotation.y = Math.PI / 2; g.add(f); box(X(1.72), X(1.51), BY + 0.42, BY + 0.54, -0.2, 0.2, M.edge); }
+  { const p = plate(number, 0.5, 0.17); p.position.set(X(T1 + 0.03), 2.35, 0.7); p.rotation.y = -Math.PI / 2; gt.add(p); into(g); const f = plate(number, 0.62, 0.23); f.position.set(X(1.5), BY + 0.48, 0); f.rotation.y = Math.PI / 2; g.add(f); box(X(1.72), X(1.51), BY + 0.42, BY + 0.54, -0.2, 0.2, M.edge); }
 
   // ---- kola a rozvod ----
-  const roll = [], axle = (x, r, o) => { const w = group(x, r); cylZ(0.085, -0.72, 0.72, 0, 0, M.steel, 10, w); both(s => { const q = new THREE.Group(); q.rotation.z = s > 0 ? 0 : Math.PI / 2; w.add(q); spokeWheel(h, q, s * 0.76, s, { r, tire: M.tire, body: M.red, steel: M.steel, ...o }); }); roll.push(a => { w.rotation.z = a * R / r; }); };
-  AX.forEach((x, i) => axle(x, R, { n: 13, pin: 0.316, pinZ: i === 2 ? 1.24 : 1.0, weight: i === 2 ? 0.95 : 0.55 })); axle(X(2.1), 0.44, { n: 9 }); TX.forEach(x => axle(x, 0.5, { n: 9, body: M.soot }));
+  const roll = [], rollT = [], axle = (x, r, o, list = roll) => { const w = group(x, r); cylZ(0.085, -0.72, 0.72, 0, 0, M.steel, 10, w); both(s => { const q = new THREE.Group(); q.rotation.z = s > 0 ? 0 : Math.PI / 2; w.add(q); spokeWheel(h, q, s * 0.76, s, { r, tire: M.tire, body: M.red, steel: M.steel, ...o }); }); list.push(a => { w.rotation.z = a * R / r; }); };
+  AX.forEach((x, i) => axle(x, R, { n: 13, pin: 0.316, pinZ: i === 2 ? 1.24 : 1.0, weight: i === 2 ? 0.95 : 0.55 })); axle(X(2.1), 0.44, { n: 9 }); into(gt); TX.forEach(x => axle(x, 0.5, { n: 9, body: M.soot }, rollT)); into(g);
   const rods = [1, -1].map(s => { const f = heusinger(h, { s, axles: AX, drive: 2, r: R, crank: 0.316, len: 2.85, cylY: 0.74, valveX: X(4.35), valveY: 1.42, link: [X(5.69), 1.5, 0.5], zSide: 0.95, zMain: 1.1, M, barMat: M.red, gearMat: M.gear, eccR: 0.15 }); return a => f(s > 0 ? a : a + Math.PI / 2); });
-  rivets(g, rv, M.edge, 0.016); bake(g);
-  const update = a => { roll.forEach(f => f(a)); rods.forEach(f => f(a)); }; update(0.6);
-  return { group: g, update, radius: R, chimney: new THREE.Vector3(X(2.55), 4.5, 0), length: L };
+  rivets(g, rv, M.edge, 0.016); rivets(gt, rt, M.edge, 0.016); bake(g); bake(gt);
+  const [[c0], [c1]] = PARTS_534, [stroj, tendr] = split([[g, c0], [gt, c1]]), update = a => { roll.forEach(f => f(a)); rods.forEach(f => f(a)); }, turn = a => rollT.forEach(f => f(a)); update(0.6); turn(0.6);
+  return { group: stroj, at: c0, update, radius: R, chimney: new THREE.Vector3(X(2.55) - c0, 4.5, 0), length: 12.6, tender: { group: tendr, at: c1, update: turn, radius: R, length: 6.6 } };
 }
