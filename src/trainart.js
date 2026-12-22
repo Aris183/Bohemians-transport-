@@ -197,6 +197,15 @@ export function drawCar(env, it, spec) {
     bp(0, Lm, 3.2, 0.3, '#d9d2b4', '#efe9d0', 0.05); bp(2.5, 4, 3.5, 0.25, '#c9c1a0', '#ddd6b8', 0.5);                  // střecha a větrák
     bp(Lm - 0.08, 0.08, 0.9, 0.7, '#cfcfcf', '#e0e0e0', 0.6); lamp(Lm - 0.2, 1.4);
     [1.8, Lm - 2.0].forEach(a => { wheel(a, 0.55, false); wheel(a, 0.55, true); });
+  } else if (kind === 'cask') {   // plošinový vůz na jaderné palivo: až čtyři světlé kontejnery se žlutým pruhem
+    frame(0.5, 18);
+    bp(0, Lm, 1.2, 0.35, '#4d565e', '#5f6972', 0, { k: -0.9 });
+    const n = Math.ceil((spec.full || 0) * 4 - 0.01), w = (Lm - 0.8) / 4;
+    for (let i = 0; i < 4; i++) {
+      const a = 0.4 + i * w; if (i >= n) { bp(a + 0.4, 0.3, 1.55, 0.25, '#30363c', '#3c434a', 0.3); bp(a + w - 0.7, 0.3, 1.55, 0.25, '#30363c', '#3c434a', 0.3); continue; }   // prázdné kolébky
+      const c = bp(a + 0.15, w - 0.3, 1.55, 1.75, '#cdd2d6', '#eceff1', 0.35); dec(c, a + 0.15, a + w - 0.15, 2.1, 2.6, '#e8b820'); dec(c, a + w / 2 - 0.12, a + w / 2 + 0.12, 1.55, 3.3, '#8d959c');
+    }
+    [2.5, 4.0, Lm - 4, Lm - 2.5].forEach(a => { wheel(a, 0.5, false); wheel(a, 0.5, true); });
   } else {   // nákladní vůz: plošina s nízkými bočnicemi a čely (jedna celistvá stěna na každé straně), náklad uvnitř
     const look = spec.look || { color: '#6d5846', top: '#5a4636' }, wall = '#6a4a34', rim = '#8a6a4c', T = 0.18, WH = 1.0;
     frame(0.5, 18);

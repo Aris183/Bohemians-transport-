@@ -70,6 +70,7 @@ function islandAt(x, y) {
   if (state.bld[y][x] === B.RDEPOT) { const d = depotDoor(x, y); x += d[0]; y += d[1]; if (!inMap(x, y)) return null; }
   return powerNet().wireAt(x, y);
 }
+// Místo pro další zdroje a odběratele: zdroj = další druh budovy v PLANTS a jeho výkon v plantMW (vítr, slunce, úložiště), odběratel (podnik, město, nabíjení) = uzel v terms a jeho MW přičtené zde do `now`.
 function measure() {
   const now = new Map();
   cache.islands.forEach(i => { i.trains = 0; i.moving = 0; i.supply = i.plants.reduce((a, p) => a + plantMW(p), 0); now.set(i, 0); });

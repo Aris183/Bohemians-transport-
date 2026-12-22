@@ -7,6 +7,7 @@ import { SIGNAL_TYPES } from './signals.js';
 import { BUILDING_TYPES, CURVE_MIN, MAX_TRACKS } from './buildings.js';
 import { CS_MAX, MAX_ORDERS } from './trucks.js';
 import { SLOTS } from './saves.js';
+import { cargoOn, wagonsOn } from './import.js';
 import { state } from './state.js';
 
 const kc = n => Math.round(n).toLocaleString('cs-CZ') + ' Kč', pct = n => Math.round(n * 100) + ' %';
@@ -14,6 +15,7 @@ const ul = items => '<ul>' + items.map(i => '<li>' + i + '</li>').join('') + '</
 const table = (head, rows) => '<div class="tw"><table><tr>' + head.map(x => '<th>' + x + '</th>').join('') + '</tr>' + rows.map(r => '<tr>' + r.map(x => '<td>' + x + '</td>').join('') + '</tr>').join('') + '</table></div>';
 const placeName = t => (t === 'town' ? 'město' : INDUSTRY_TYPES[t].name), places = v => [].concat(v).map(placeName).join(', ');
 const RATE_KEY = { planks: 'plank', bricks: 'brick' };   // klíče sazeb se u dvou druhů jmenují jinak než náklad
+const indsOn = () => Object.keys(INDUSTRY_TYPES).filter(t => !INDUSTRY_TYPES[t].fixed || state.inds[t].length);   // dovoz (hraniční nádraží) až ve hře, kde opravdu je
 const icon = c => (WAGONS.find(w => w.cargo === c) || { icon: '' }).icon;
 const years = v => v.from + (v.to ? '–' + v.to : ' a dál');
 
@@ -41,8 +43,9 @@ export const HELP = [
 
   { id: 'chains', icon: '🏭', title: 'Výrobní řetězce', html: () =>
     '<p>Těžba, farma a studna pracují, jen když je u nich <b>nakládací zastávka nebo nádraží</b>. Pila, cihelna a další továrny potřebují, abys jim <b>dovezl suroviny</b>.</p>' +
-    table(['Zboží', 'Odkud', 'Kam', 'Základ za kus'], Object.keys(CARGO).map(c => [icon(c) + ' ' + CARGO[c].name, places(CARGO[c].from), places(CARGO[c].to), kc(RATE[RATE_KEY[c] || c] || 0)])) +
-    '<h3>Podniky</h3>' + table(['Podnik', 'Potřebuje', 'Vyrábí'], Object.keys(INDUSTRY_TYPES).map(t => { const b = BUILDING_TYPES[t] || { inputs: [], outputs: [] }; return [INDUSTRY_TYPES[t].name, t === 'power' ? 'uhlí' : b.inputs.join(' + ') || '–', t === 'power' ? 'elektřinu' : t === 'coal' ? 'uhlí' : t === 'tower' ? 'vodu pro město' : b.outputs.join(', ') || '–']; })) +
+    table(['Zboží', 'Odkud', 'Kam', 'Základ za kus'], Object.keys(CARGO).filter(cargoOn).map(c => [icon(c) + ' ' + CARGO[c].name, places(CARGO[c].from), places(CARGO[c].to), kc(RATE[RATE_KEY[c] || c] || 0)])) +
+    '<h3>Podniky</h3>' + table(['Podnik', 'Potřebuje', 'Vyrábí'], indsOn().map(t => { const b = BUILDING_TYPES[t] || { inputs: [], outputs: [] }; return [INDUSTRY_TYPES[t].name, t === 'power' ? 'uhlí' : b.inputs.join(' + ') || '–', t === 'power' ? 'elektřinu' : t === 'coal' ? 'uhlí' : t === 'tower' ? 'vodu pro město' : b.outputs.join(', ') || '–']; })) +
+    (cargoOn('fuel') ? '<p>☢️ <b>Hraniční nádraží</b> stojí na okraji mapy a dováží <b>jaderné palivo</b>. Postav u něj nádraží a palivo odvez vlakem. Je ho málo, ale dobře se platí. Auta ho nevozí.</p>' : '') +
     ul(['<b>Lesní těžba</b> kácí okolní les a ten časem doroste. V jejím panelu nebo v Krajině můžeš stromy vysadit.', '<b>Uhelný důl</b> má omezené ložisko. Až dojde, dá se v panelu vyhloubit nová šachta. Ostatní těžba je nevyčerpatelná.', '<b>Farma</b> má kolem sebe políčka a pastviny s dobytkem. Jsou jen pro krásu a mění se podle měsíce: můžeš přes ně stavět bez příplatku a zastavěný kus prostě zmizí.', '<b>Huť</b> potřebuje rudu i uhlí zároveň: 1 ruda + 1 uhlí = 1 ocel.',
       '<b>Vylepšení:</b> podnik má ' + INDUSTRY_LEVELS.length + ' úrovně (tlačítko ⬆ v panelu). Denní výroba je ' + INDUSTRY_LEVELS.map(l => l.out).join(' / ') + ' ks a zastávka smí stát ' + INDUSTRY_LEVELS.map(l => l.near).join(' / ') + ' polí daleko. Cena: ' + INDUSTRY_LEVELS.slice(1).map(l => kc(priceOf(l.cost))).join(' a ') + '.']) },
 
@@ -63,7 +66,7 @@ export const HELP = [
     return ol(['<b>Koleje</b> (' + kc(COST.rail) + ' za pole): táhni rovně nebo šikmo. Když prstem zatočíš <b>za roh</b>, položí se sám velký <b>oblouk</b> (za rohem táhni aspoň ' + CURVE_MIN + ' pole).', '<b>Nádraží</b> (' + kc(COST.railStation) + ' za pole): táhni po koleji, délka podle vlaku. Tahem do šířky vznikne až ' + MAX_TRACKS + ' kolejí vedle sebe. Je společné pro zboží, lidi i poštu.', '<b>Žel. depo</b> (' + kc(COST.railDepot) + '): vedle koleje, napoj ho kolejí.', 'Klepni na depo → <b>Nové vozidlo</b>: vyber lokomotivu a vagóny, nebo ⚡ Hotový vlak.', 'Nastav trasu a pošli vlak na cestu.']) +
     ul(['<b>Žel. most</b> a <b>Žel. tunel</b> se staví stejně jako silniční.', 'Nádraží musí být dost dlouhé: vagón zabere asi ' + len(15) + ' pole. Jinak vlak uveze jen tolik vagónů, kolik se vejde.', 'Vlak do kopce zpomaluje tím víc, čím je těžší.', 'Jezdí-li na trati víc vlaků, postav <b>Semafor</b>, jinak se srazí. Viz kapitola Semafory.', 'Elektrické lokomotivy potřebují <b>Trolej</b> a proud. Viz kapitola Elektřina.', 'Za zbourané koleje dostaneš peníze (' + kc(-DEMOLISH_COST.rail) + ' za pole).']) +
     table(['Lokomotiva', 'Prodej', 'Vagónů'], LOCOS.map(l => [l.name, l.year + (l.to ? '–' + l.to : ' a dál'), l.power])) +
-    '<p><b>Vagóny:</b> ' + WAGONS.map(w => w.icon + ' ' + w.name.replace(/^Vagón na /, '') + ' (' + w.cap + ')').join(', ') + '. V závorce je, kolik uvezou.</p>'; } },
+    '<p><b>Vagóny:</b> ' + wagonsOn().map(w => w.icon + ' ' + w.name.replace(/^Vagón na /, '') + ' (' + w.cap + ')').join(', ') + '. V závorce je, kolik uvezou.</p>'; } },
 
   { id: 'signals', icon: '🚦', title: 'Semafory', html: () =>
     '<p>Bez semaforů se vlaky na jedné koleji <b>srazí</b> a platíš pokutu ' + kc(COST.crash) + '. Začni blokovým semaforem, na většinu tratí stačí.</p>' +

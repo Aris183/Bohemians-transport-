@@ -6,7 +6,7 @@ import { bornBefore } from './towns.js';
 import { bodyLine } from './traffic.js';
 
 export const SLOTS = 3;
-const VERSION = 44, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'bohemian-transport-lab-save-' : 'bohemian-transport-save-');   // grafická laboratoř (lab/) má vlastní uložené hry
+const VERSION = 45, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'bohemian-transport-lab-save-' : 'bohemian-transport-save-');   // grafická laboratoř (lab/) má vlastní uložené hry
 // Starší verze, které jde ještě nahrát: chybějící údaje se doplní výchozí hodnotou.
 // Každý krok převede o jednu verzi výš (3 -> 4 -> 5).
 // 3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné.
@@ -21,6 +21,7 @@ const VERSION = 44, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'boh
 // 14 -> 15: vozidla mají price (cena nákupu); ceny a inflace viz config.js.
 // 10 -> 11: osobní zastávky mají čekající cestující (pax = { město: počet }), zatím prázdné.
 const UPGRADE = {
+  44: d => { d.inds.border = []; d.inds.fuelstore = []; },   // přibyl dovoz: hraniční nádraží (import.js); hra je postaví, až bude mít dovoz odběratele
   43: d => { d.exports = []; },   // přibyl prodej proudu sousedům: hraniční rozvodny (power.js)
   42: d => {   // přibyl rok stavby domu (mřížka hyr = rok − 1700). Skutečný rok starší hry nezná: domy dostanou rok podle polohy, tři pětiny z doby před začátkem hry, zbytek mezi začátkem hry a dneškem
     const w = d.size, start = d.startYear, now = start + Math.floor((d.day || 0) / 360);
