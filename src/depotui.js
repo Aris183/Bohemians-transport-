@@ -56,7 +56,7 @@ function histCard(v) {
 }
 const locoOn = (l, year) => year >= l.year && (l.to == null || year <= l.to);   // lokomotiva je v prodeji
 function listFor(depot) {
-  if (depot.air) { const m = newestIn(currentYear(), 'plane'); return m ? [{ kind: 'road', r: { id: 'plane', buy: buyPlane, cap: m.cap + ' míst', route: 'mezi letišti v různých městech (cestující a pošta)' }, m, name: 'Letadlo (' + m.name + ')', icon: '✈️', price: modelPrice(m), ok: true }] : [{ head: 'Letadla zatím nelétají (od roku 1925)' }]; }
+  if (depot.air) { const m = newestIn(currentYear(), 'plane'); return m ? [{ kind: 'road', r: { id: 'plane', buy: buyPlane, cap: m.cap + ' míst', route: 'mezi letišti v různých městech (cestující a pošta)' }, m, name: 'Letadlo (' + m.name + ')', icon: '✈️', price: modelPrice(m), ok: true }] : [{ head: 'Letadla zatím nelétají (od roku 1923)' }]; }
   if (!depot.rail) return ROAD.map(r => { const m = roadModel(r.id === 'bus' ? 'bus' : 'truck'); return { kind: 'road', r, m, name: r.name + ' (' + m.name + ')', icon: r.icon, price: modelPrice(m), ok: true }; });   // nabízí se nejnovější model, který se v tomto roce prodává (eras.js)
   const year = currentYear();
   return [{ head: 'Lokomotivy' }, ...LOCOS.filter(l => locoOn(l, year)).map(l => ({ kind: 'loco', l, name: l.name, icon: LOCO_ICON[l.kind], price: l.cost, ok: year >= l.year, note: year < l.year ? 'od roku ' + l.year : kmhOf(l.speed) + ' km/h' })),

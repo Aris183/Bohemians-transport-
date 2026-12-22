@@ -496,7 +496,7 @@ const airStation = h => state.stations.find(s => s.air && s.x === h.x && s.y ===
 export function buyPlane(d) {
   const m = newestIn(currentYear(), 'plane');
   if (!d || !d.air) return 'Letadlo koupíš na <b>letišti</b>.';
-  if (!m) return 'Letadla ještě nelétají (od roku 1925).';
+  if (!m) return 'Letadla ještě nelétají (od roku 1923).';
   const price = modelPrice(m);
   if (state.money < price) return 'Letadlo stojí ' + price + ' Kč, nemáš dost peněz.';
   spend(price, d.x, d.y, false, 'vehicles');

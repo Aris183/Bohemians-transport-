@@ -257,7 +257,7 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *Rizika:* na dnešních mapách bývá voda malá a nesouvislá; mosty a lodě se nesmí rušit (podjezdná výška).
 - *K rozhodnutí:* začít nákladní lodí s dřevem/uhlím, nebo od osobní?
 
-**4. Letadla** – *první verze hotova (0.84):* letiště 4×4 (osobní zastávka + hangár), letadlo létá po přímce, zástupné modely Z1–Z3. Zbývá: ověřené modely a roky (agent shání data, viz `NAVRH-letadla-historie.md`), více velikostí letišť, zboží, řízení provozu na dráze (fronta), vzhled letadel podle typu.
+**4. Letadla** – *první verze hotova (0.84):* letiště 4×4 (osobní zastávka + hangár), letadlo létá po přímce, 12 ověřených modelů (0.86, data v `NAVRH-letadla-historie.md`; vyvážení jen hrubé). Zbývá: výběr z více modelů v depu (chybí např. Tu-104, L-410, ATR 72), více velikostí letišť, zboží, řízení provozu na dráze (fronta), vzhled letadel podle typu.
 - *Návrh:* **letiště** (velká budova, např. 6×4 polí s dráhou) a letadlo, které létá přímo mezi dvěma letišti (nepotřebuje cestu po mapě: let po přímce, stejná pravidla zastávek). Vysoká cena i provoz, velká rychlost; osobní a pošta (zboží později). Od roku ~1945 (po lokomotivách).
 - *Kde to zasáhne:* `config.js`, nový `planes.js` (let po přímce s výškou), `buildings.js` (stavba letiště, kontrola plochy), `renderer.js` (letadlo nad terénem, stín), `depotui.js`.
 - *Rizika:* velká plocha letiště vs. kopce (nutné vyrovnání terénu, `foundLevel`); kreslení vysoko letícího vozidla nad všemi budovami (pořadí kreslení).
@@ -274,6 +274,9 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - **Vlak je další na řadě** (po dokončení rozdělaných úprav). Před začátkem napsat návrh s variantami (koleje, nádraží, lokomotiva a vagony, signály, náklad a cestující) a nechat schválit.
 - Další druhy aut (větší, rychlejší; auto na prkna už je), pak železnice (koleje, nádraží, vlak), případně lodě.
 - Panel depa už má „nabídku vozidel“. Bude potřeba seznam vozidel v `config.js` (cena, rychlost, kapacita, náklad).
+
+### Kolo 3 ověřených modelů (0.85)
+Ve hře jen lokomotivy ČSD 363 a řada 380. Zbytek (Avia A20–A31, Škoda 1203, Praga AN/RN/RND/V3S, Škoda 706 RT/MT, LIAZ 100/200/300, Tatra 815-2, Phoenix, 742, 753, 810, 242, 111, Vectron, TRAXX) je v `NAVRH-modely-kolo3.md` a čeká na schválení **výběru z více modelů v depu**. Neověřeno: LIAZ 110, řada 714, ČD 640.
 
 ### Skutečné modely vozidel (0.79, hotovo)
 - V `eras.js` jsou ověřené modely (Tatra 43/111/138/148/815, Škoda 706 RO/RTO, Karosa ŠM 11/B 731/B 931, Citaro, 6 lokomotiv ČSD) s kartou `info` (výrobce, roky, kusy, popis, zdroj z cs.wikipedia.org). Karta ⓘ je v depu u silničních vozidel a lokomotiv.
