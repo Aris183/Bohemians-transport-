@@ -11,6 +11,7 @@ import { initControls } from './controls.js';
 import { initUI, say, sayHint, refreshHud, refreshButtons, refreshPanels, syncUI, openInfo, openPanel } from './interface.js';
 import { startGhost, describeTile, commitLine, planBridge, lineTiles, fields } from './buildings.js';
 import { update } from './gameLoop.js';
+import { syncTrains3d } from './train3d.js';
 import { newsYear } from './newspaper.js';
 import { settings, loadSettings, applySettings } from './settings.js';
 import { initMenu, showPause, hideMenu, showBankrupt } from './menu.js';
@@ -39,11 +40,11 @@ function tryFullscreen() {
 }
 function enterGame() {
   syncPrices(); centerCamera(window.innerWidth, window.innerHeight);
-  syncUI(); hideMenu(); state.paused = false; state.redraw = true; tryFullscreen();
+  syncUI(); hideMenu(); state.paused = false; state.redraw = true; tryFullscreen(); syncTrains3d();
 }
 // opts = { size, terrain, towns } z obrazovky Nová hra
 export function startNew(opts) {
-  if (opts.test) { setMapSize(TEST_SIZE); resetGame(); generateWorld(7, 'flat', 'none'); buildTestWorld(); enterGame(); cam.z = 0.5; cam.x = window.innerWidth / 2 - (40 - 40) * 16 * cam.z; cam.y = window.innerHeight / 2 - (40 + 40) * 8 * cam.z; state.redraw = true; return; }   // testovací svět (vývoj)
+  if (opts.test) { setMapSize(TEST_SIZE); resetGame(); if (opts.year) state.startYear = opts.year; generateWorld(7, 'flat', 'none'); buildTestWorld(); enterGame(); cam.z = 0.5; cam.x = window.innerWidth / 2 - (40 - 40) * 16 * cam.z; cam.y = window.innerHeight / 2 - (40 + 40) * 8 * cam.z; state.redraw = true; return; }   // testovací svět (vývoj)
   setMapSize(opts.size); resetGame(); generateWorld(undefined, opts.terrain, opts.towns); enterGame(); state.newsYear = state.startYear;
 }
 function startLoad(slot) { const msg = loadGame(slot); if (msg) return msg; enterGame(); return null; }
@@ -87,7 +88,7 @@ const LINE_NAME = { road: 'Silnice', rail: 'Koleje', bridge: 'Most', railBridge:
 let lastPreview = '';
 function handlePreview(plan, mode) {
   const bad = plan.tiles.length - plan.ok, bp = plan.bridge, tp = plan.terra, tn = plan.tunnel, sp = plan.station;
-  const txt = plan.mode === 'wire' || plan.mode === 'pline' ? plan.msg : plan.mode === 'signal' ? (plan.ok ? (plan.cycle ? '<b>Semafor:</b> pusť prst a změní se (jednosměrný / otočit / odstranit).' : plan.remove ? '<b>Semafor:</b> pusť prst a odstraní se.' : '<b>Semafor:</b> ' + plan.cost + ' Kč. Pusť prst a postaví se.') : plan.msg) : plan.mode === 'tower' ? (plan.ok ? '<b>Vodojem:</b> ' + plan.cost + ' Kč. Pusť prst a postaví se.' : plan.msg) : tp ? (tp.ok ? '<b>Srovnat</b> ' + plan.tiles.length + ' polí na výšku ' + plan.height + ': ' + corners(tp.changes.length) + ', ' + tp.cost + ' Kč. Pusť prst a srovná se.' : tp.msg) : sp ? (sp.ok ? '<b>Nádraží:</b> ' + fields(sp.len) + ' (vejde se lokomotiva a ' + (sp.len - 1) + ' vagónů)' + (sp.fresh ? ', na ' + fields(sp.fresh) + ' bez kolejí se položí i kolej' : '') + '. Pusť prst a postaví se.' + sp.info : sp.msg) : tn ? (tn.ok ? '<b>' + LINE_NAME[mode] + ':</b> ' + plan.tiles.length + ' polí, ' + tn.cost + ' Kč. Pusť prst a postaví se.' : tn.msg) : bp ? (bp.ok ? '<b>Most</b> přes ' + fields(bp.len) + ' vody. Pusť prst a vyber typ mostu.' : bp.msg) : '<b>' + LINE_NAME[mode] + ':</b> ' + plan.tiles.length + ' polí, ' + (plan.cost < 0 ? 'výkup železa +' + (-plan.cost) : plan.cost) + ' Kč' + (bad ? ' · ' + bad + ' polí nejde (červeně)' : '') + '. Pusť prst a postaví se.';
+  const txt = plan.mode === 'wire' || plan.mode === 'pline' || plan.mode === 'signal' ? plan.msg : plan.mode === 'tower' ? (plan.ok ? '<b>Vodojem:</b> ' + plan.cost + ' Kč. Pusť prst a postaví se.' : plan.msg) : tp ? (tp.ok ? '<b>Srovnat</b> ' + plan.tiles.length + ' polí na výšku ' + plan.height + ': ' + corners(tp.changes.length) + ', ' + tp.cost + ' Kč. Pusť prst a srovná se.' : tp.msg) : sp ? (sp.ok ? '<b>Nádraží:</b> ' + fields(sp.len) + ' (vejde se lokomotiva a ' + (sp.len - 1) + ' vagónů)' + (sp.fresh ? ', na ' + fields(sp.fresh) + ' bez kolejí se položí i kolej' : '') + '. Pusť prst a postaví se.' + sp.info : sp.msg) : tn ? (tn.ok ? '<b>' + LINE_NAME[mode] + ':</b> ' + plan.tiles.length + ' polí, ' + tn.cost + ' Kč. Pusť prst a postaví se.' : tn.msg) : bp ? (bp.ok ? '<b>Most</b> přes ' + fields(bp.len) + ' vody. Pusť prst a vyber typ mostu.' : bp.msg) : '<b>' + LINE_NAME[mode] + ':</b> ' + plan.tiles.length + ' polí, ' + (plan.cost < 0 ? 'výkup železa +' + (-plan.cost) : plan.cost) + ' Kč' + (bad ? ' · ' + bad + ' polí nejde (červeně)' : '') + '. Pusť prst a postaví se.';
   if (txt !== lastPreview) { lastPreview = txt; say(txt); }
 }
 // Kreslení: žádost o překreslení se sloučí na jedno kreslení na snímek obrazovky (tah prstem posílá víc událostí než snímků).

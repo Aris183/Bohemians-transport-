@@ -2,9 +2,11 @@
 // Uloží se celý stav hry, ne jen semínko mapy. Číslo verze umožní později poznat staré uložení.
 import { N, setMapSize } from './config.js';
 import { state } from './state.js';
+import { bornBefore } from './towns.js';
+import { bodyLine } from './traffic.js';
 
 export const SLOTS = 3;
-const VERSION = 40, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'bohemian-transport-lab-save-' : 'bohemian-transport-save-');   // grafická laboratoř (lab/) má vlastní uložené hry
+const VERSION = 43, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'bohemian-transport-lab-save-' : 'bohemian-transport-save-');   // grafická laboratoř (lab/) má vlastní uložené hry
 // Starší verze, které jde ještě nahrát: chybějící údaje se doplní výchozí hodnotou.
 // Každý krok převede o jednu verzi výš (3 -> 4 -> 5).
 // 3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné.
@@ -19,6 +21,22 @@ const VERSION = 40, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'boh
 // 14 -> 15: vozidla mají price (cena nákupu); ceny a inflace viz config.js.
 // 10 -> 11: osobní zastávky mají čekající cestující (pax = { město: počet }), zatím prázdné.
 const UPGRADE = {
+  42: d => {   // přibyl rok stavby domu (mřížka hyr = rok − 1700). Skutečný rok starší hry nezná: domy dostanou rok podle polohy, tři pětiny z doby před začátkem hry, zbytek mezi začátkem hry a dneškem
+    const w = d.size, start = d.startYear, now = start + Math.floor((d.day || 0) / 360);
+    d.hyr = unpack(d.house, w).map((row, y) => row.map((v, x) => {
+      if (!v) return 0;
+      const type = v % 8, h = Math.sin(x * 23.7 + y * 71.3) * 9134.17, r = h - Math.floor(h);
+      return Math.max(1, (r < 0.6 || now <= start ? bornBefore(x, y, type, start) : start + Math.floor((r - 0.6) / 0.4 * (now - start + 1))) - 1700);
+    }));
+  },
+  41: d => {   // přibylo řízení letového provozu (airtraffic.js) a velká letiště. Stará letiště zůstávají malá (4×4) a jejich letadla smějí dál létat i na ně, i když by dnes velké letadlo potřebovalo velké letiště.
+    (d.trucks || []).filter(k => k.air).forEach(k => {
+      k.smallOk = true; const fly = k.out && (k.fp || []).length > 0;
+      k.fp = []; k.fs = 0; delete k.seg; k.ph = !k.out ? 'hangar' : fly ? 'cruise' : null;   // letící pokračuje z místa, kde je; stojící si při prvním kroku zabere stání (null)
+      if (fly) { k.loc = null; k.apt = null; if (k.toId == null) k.toId = null; }
+    });
+  },
+  40: d => { (d.signals || []).forEach(s => { s.type = 'block'; }); (d.trucks || []).forEach(k => { delete k.enter; }); },   // semafory mají typ (signals.js); starší jsou blokové
   39: d => {   // přibylo napájení troleje: vedení (mřížka pline), měnírny (subs) a pravidlo powerRule. Hra, která už trolej má, si nechá staré chování (jezdí se i bez elektrárny), jinak by vlaky zůstaly stát
     d.pline = '0*' + d.size * d.size; d.subs = [];
     d.powerRule = !(typeof d.wire === 'string' ? d.wire.split(',').some(t => t[0] !== '0') : d.wire.some(r => r.some(Boolean)));
@@ -57,10 +75,10 @@ const UPGRADE = {
   33: d => { d.signals = []; d.wrecks = []; },   // přibyly semafory a vraky po srážkách vlaků
   11: d => { (d.trucks || []).forEach(k => { k.type = k.type || 'truck'; }); },   // vozidla dostala druh (auto / autobus)
 };
-const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'wire', 'pline', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house', 'towns', 'inds', 'depots', 'stations', 'trucks', 'regrow', 'signals', 'wrecks', 'subs', 'powerRule',
+const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'wire', 'pline', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house', 'hyr', 'towns', 'inds', 'depots', 'stations', 'trucks', 'regrow', 'signals', 'wrecks', 'subs', 'powerRule',
   'seed', 'nextStationId', 'nextTruckId', 'money', 'loan', 'day', 'startYear', 'speedIndex', 'acc', 'redMonths', 'lastCosts', 'fin'];
 
-const GRIDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'wire', 'pline', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house'];   // mřížky [y][x], ukládají se zkráceně
+const GRIDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'wire', 'pline', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house', 'hyr'];   // mřížky [y][x], ukládají se zkráceně
 
 // Zkrácený zápis mřížky: hodnoty po řádcích za sebou, opakování se zapíše jako „hodnota*počet“ (např. 0*50,2,2,0*7).
 // Mapa je hlavně tráva a nuly, takže je uložení mnohonásobně menší a vejde se i velká mapa.
@@ -88,6 +106,7 @@ function read(slot) { try { return JSON.parse(localStorage.getItem(KEY + slot));
 export function saveGame(slot) {
   const data = { version: VERSION, time: Date.now(), size: N };
   FIELDS.forEach(f => { data[f] = GRIDS.includes(f) ? pack(state[f], f === 'org' ? orgOut : null) : state[f]; });
+  data.trucks = state.trucks.map(k => k.type === 'train' && k.out && !k.rev ? { ...k, tail: bodyLine(k).filter((p, i, l) => !i || i === l.length - 1 || (Number.isInteger(p.x) && Number.isInteger(p.y))).reverse() } : k);   // polohy vagónů od konce: po načtení musí vlak stát celou délkou tam, kde stál (kvůli semaforům)
   try { localStorage.setItem(KEY + slot, JSON.stringify(data)); return true; } catch (e) { return false; }
 }
 
@@ -101,6 +120,7 @@ export function loadGame(slot) {
   if (d.map.length !== d.size || d.hgt.length !== d.size + 1) return 'Uložená hra je poškozená.';
   setMapSize(d.size);   // hra se nahraje ve své velikosti mapy
   FIELDS.forEach(f => { state[f] = d[f]; });
+  state.trucks.forEach(k => { if (k.tail) { Object.defineProperty(k, 'hist', { value: k.tail, writable: true, enumerable: false }); delete k.tail; } });   // stopa, po které jedou vagóny (viz trail v trucks.js)
   Object.assign(state, { mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, holeSel: null, bridgePlan: null, bankrupt: false, notice: null, pops: [], hudDirty: true, redraw: true });
   return null;
 }

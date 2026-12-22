@@ -1,7 +1,8 @@
 // Okno depa a okno „Nová vozidla“ podle OpenTTD.
 // Depo: seznam vozidel, která jsou právě v depu nebo k němu patří (železniční depo = řádek je vlak z malých obrázků lokomotivy a vagónů).
 // Nová vozidla: seznam druhů (lokomotivy a vagóny, nebo auta), podrobnosti vybraného a tlačítko Postavit. Vagón se připojí na konec vybraného vlaku v depu.
-import { VEHICLES, newestIn } from './eras.js';
+import { VEHICLES } from './eras.js';
+import { planeFor } from './airtraffic.js';
 import { LOCOS, WAGONS, CARGO, COST, TRUCK_CAP, BUS_CAP, MAIL_CAP, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, TRAIN_RUN } from './config.js';
 import { state } from './state.js';
 import { running } from './economy.js';
@@ -55,9 +56,10 @@ function histCard(v) {
   return '<details class="hist"><summary>ⓘ Historie modelu</summary><small>Výrobce: <b>' + i.maker + '</b> (' + i.country + ')<br>Vyráběno: <b>' + i.made + '</b><br>Vyrobeno kusů: <b>' + (i.units == null ? 'neznámo' : (i.more ? 'přes ' : '') + i.units.toLocaleString('cs-CZ')) + '</b><br>' + i.text + '<br><i>' + (i.verified ? 'Ověřeno: ' : 'Pozor: ') + i.source + '</i></small></details>';
 }
 const locoOn = (l, year) => year >= l.year && (l.to == null || year <= l.to);   // lokomotiva je v prodeji
+function noPlaneText() { const f = VEHICLES.filter(v => v.kind === 'plane').sort((x, y) => x.from - y.from)[0]; return '✈️ Je rok ' + currentYear() + ' a letadla se ještě neprodávají. První bude ' + f.name + ' od roku ' + f.from + '.'; }
 function listFor(depot) {
   if (depot.air && window.BT_LAB) return [{ head: 'Test 3D: letadla zatím nemají 3D model. Zkus železniční depo.' }];
-  if (depot.air) { const m = newestIn(currentYear(), 'plane'); return m ? [{ kind: 'road', r: { id: 'plane', buy: buyPlane, cap: m.cap + ' míst', route: 'mezi letišti v různých městech (cestující a pošta)' }, m, name: 'Letadlo (' + m.name + ')', icon: '✈️', price: modelPrice(m), ok: true }] : [{ head: 'Letadla zatím nelétají (od roku 1923)' }]; }
+  if (depot.air) { const m = planeFor(depot, currentYear()); return m ? [{ kind: 'road', r: { id: 'plane', buy: buyPlane, cap: m.cap + ' míst', route: m.big ? 'mezi velkými letišti v různých městech' : 'mezi letišti v různých městech' }, m, name: 'Letadlo (' + m.name + ')', icon: '✈️', price: modelPrice(m), ok: true }] : [{ head: noPlaneText() }]; }
   if (!depot.rail && window.BT_LAB) return [{ head: 'Test 3D: auta zatím nemají 3D model. Zkus železniční depo.' }];
   if (!depot.rail) return ROAD.map(r => { const m = roadModel(r.id === 'bus' ? 'bus' : 'truck'); return { kind: 'road', r, m, name: r.name + ' (' + m.name + ')', icon: r.icon, price: modelPrice(m), ok: true }; });   // nabízí se nejnovější model, který se v tomto roce prodává (eras.js)
   const year = currentYear();
@@ -167,7 +169,7 @@ function renderRoadNew(depot) {
   const { h, btn, el } = api, nv = el('nv'), items = listFor(depot); shownMoney = state.money;
   if (!items[newIdx] || !isItem(items[newIdx])) newIdx = items.findIndex(isItem);
   nv.replaceChildren();
-  const top = h('div', '', 'orow'); top.appendChild(h('span', '<b>Nová vozidla</b> <small>· ' + (depot.rail ? 'železniční depo' : 'depo') + '</small>')); top.appendChild(btn('✕', closeNew)); nv.appendChild(top);
+  const top = h('div', '', 'orow'); top.appendChild(h('span', '<b>Nová vozidla</b> <small>· ' + (depot.rail ? 'železniční depo' : depot.air ? 'hangár' : 'depo') + '</small>')); top.appendChild(btn('✕', closeNew)); nv.appendChild(top);
   const list = h('div', '', 'full nvlist');
   items.forEach((e, i) => {
     if (e.head) { list.appendChild(h('div', e.head, 'nvhead')); return; }
@@ -175,6 +177,7 @@ function renderRoadNew(depot) {
     r.addEventListener('click', () => { newIdx = i; renderNew(depot); }); list.appendChild(r);
   });
   nv.appendChild(list);
+  if (newIdx < 0) { nv.style.display = 'flex'; return; }   // není co koupit: zůstane jen vysvětlení proč (např. letadla v roce 1918)
   const e = items[newIdx], r = running(), det = h('div', '', 'full nvdet');
   nv.appendChild(det);
   let label = 'Postavit', msg = '', can = state.money >= e.price && e.ok, act;

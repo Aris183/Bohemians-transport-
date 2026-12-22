@@ -2,6 +2,41 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.103', d: '22. 12. 2026', name: '3D vlaky v běžné hře', items: [
+    'Vlaky s lokomotivami ČSD 310.0, 423.0, 534.0 a 720 (T 435.0) mají i v běžné hře skutečné 3D modely a hezky kopírují oblouky. Ostatní lokomotivy zatím zůstávají kreslené, modely se dodělávají.',
+    'Kdyby to na telefonu trhalo: Nastavení → Vlaky přepne na původní kreslené.',
+    'Lokomotiva s tendrem už v zatáčce nepřečnívá: stroj a tendr stojí na koleji každý zvlášť.' ] },
+  { v: '0.102', d: '22. 12. 2026', name: 'Nabídky Letadla a Infrastruktura', items: [
+    'Nové hlavní tlačítko ✈️ Letadla: malé a velké letiště (dřív schované v Silnicích). Nápověda říká, kde se letadlo kupuje: klepnutím na hotové letiště.',
+    'Nové hlavní tlačítko ⚡ Infrastruktura: trolej, měnírna, vedení a vodojem na jednom místě. Měnírna a vedení už nejsou v Železnici a vodojem v Silnicích, trolej zůstala i v Železnici.',
+    'Na nízkém displeji se hlavní tlačítka vejdou bez posouvání (ikona je vedle názvu, malé popisky se tam schovají).',
+    'Testovací svět po spuštění nezakrývají cedulky s cenami staveb.' ] },
+  { v: '0.101', d: '22. 12. 2026', name: 'Test 3D: tři nové lokomotivy', items: [
+    'V Testu 3D jsou v depu nově ČSD 423.0, ČSD 534.0 s tendrem a motorová ČSD 720 (T 435.0). Dohromady s ČSD 310.0 už čtyři lokomotivy podle fotek a výkresů.' ] },
+  { v: '0.100', d: '22. 12. 2026', name: 'Domy podle doby', items: [
+    'Města vypadají podle roku: roubenky a selské baroko, činžovní domy, funkcionalismus, sorela, paneláky, šumperáky i dnešní domy. Celkem 38 podob ve třech barvách.',
+    'Nový nebo přestavěný dům dostane podobu své doby, starší domy ve městě zůstávají. V okně domu je název podoby a rok stavby.',
+    'V Testovacím světě je ukázka všech podob. Ve starších hrách dostanou domy rok stavby samy.' ] },
+  { v: '0.99', d: '22. 12. 2026', name: 'Rok v Testovacím světě', items: [
+    'Nová hra → „📅 Rok pro test“ přepíná rok, ve kterém Testovací svět začne: 1918, 1930, 1950, 1970, 1990, 2005 nebo 2020. Podle něj jsou v depech a hangárech vozidla a odemčené stavby. Běžná hra začíná dál v roce 1918.' ] },
+  { v: '0.98', d: '22. 12. 2026', name: 'Přirozená louka, skutečné koleje a oprava hangáru', items: [
+    'Oprava: v roce, kdy se letadla ještě neprodávají, tlačítko Nové vozidlo v hangáru neudělalo nic. Teď se otevře okno a napíše, od kterého roku letadla budou (1923).',
+    'Tráva má stébla, trsy, kvítky a kameny a plynule mění odstín. Mřížka polí je vidět jen při stavění.',
+    'Řeky a jezera mají zaoblené břehy s pískem a mělčinou.',
+    'Koleje mají štěrk, dřevěné pražce a ocelové kolejnice. Oprava: kolejnice už nejsou na hranicích polí přerušené.',
+    'Přejezd má dřevěné desky, silnice jemnou texturu a krajnici.' ] },
+  { v: '0.97', d: '22. 12. 2026', name: 'Velké letiště a letový provoz', items: [
+    'Nové velké letiště (Silnice → Velké letiště, 8×5 polí, 30 000 Kč, od roku 1937): zpevněná dráha, pojezdová dráha, terminál s věží, hangár a 5 stání.',
+    'Velká letadla (Il-18 a proudová) potřebují velké letiště na obou koncích trasy. Letadla z uložených her létají dál i na malá.',
+    'Na dráze je vždy jen jedno letadlo, ostatní čekají na zemi nebo krouží. Panel letiště ukazuje obsazená stání a stav dráhy.',
+    'Všech 12 typů letadel má vlastní vzhled a stín, letadla se v zatáčkách naklánějí a pojíždějí po ploše, ne přes trávu.',
+    'Oprava: doba letu se cestujícím počítala dvakrát a snižovala jízdné; auto mohlo „stát v koloně“ za letícím letadlem.' ] },
+  { v: '0.96', d: '22. 12. 2026', name: 'Semafory: 6 typů a oprava zámku trati', items: [
+    'Oprava: semafor svítí červeně celou dobu, kdy je za ním vlak, dokud z úseku nevyjede poslední vagón. Dřív se přepnul na zelenou hned po vjezdu.',
+    'Oprava: vlak už nevyjede z depa do obsazeného úseku a neprojede na červenou po bourání, změně troleje, odvolání ani po načtení hry.',
+    'Nové typy: vjezdový, výjezdový, kombinovaný, cestový a cestový jednosměrný. Klepni na Semafor, vyber typ a přečti si, co dělá, kdy svítí červeně a kam patří.',
+    'Vlaky se vyhýbají jednosměrným semaforům v protisměru, takže dvě koleje vedle sebe fungují jako pravý a levý pruh.',
+    'V Testovacím světě je okruh se všemi typy. Semafory ze starších her se načtou jako blokové.' ] },
   { v: '0.95', d: '22. 12. 2026', name: 'Trolej potřebuje proud z elektrárny', items: [
     'Nová měnírna (Železnice, 3000 Kč, vedle koleje s trolejí) a vedení na stožárech (50 Kč za pole). Vedení postavíš tahem od elektrárny k měnírně.',
     'Bez připojení elektrické vlaky čekají a napíšou, co chybí. Když elektrárně dojde uhlí nebo jezdí moc vlaků najednou, jedou na půl rychlosti, ale nezastaví.',
