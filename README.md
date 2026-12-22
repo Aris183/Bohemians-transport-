@@ -269,6 +269,8 @@ src/           veškerý kód hry (jedna plochá složka)
 | `power.js`, `powerart.js` | Napájení troleje: sítě, výkon a stavba vedení a měníren; jejich kreslení. |
 | `treeart.js` | Vzhled stromů na mapě: druhy, barvy, stíny a jejich rozmístění na poli. |
 | `houseart.js` | Podoby domů podle roku stavby (38 stylů, hotové obrázky v mezipaměti). Rok stavby je v mřížce `state.hyr` (rok − 1700), předlohy v `NAVRH-fotky-domu.md`. |
+| `factoryart.js` | Kresba podniků v metrech s mezipamětí obrázků; předlohy a co je ověřené v `NAVRH-fotky-podniku.md`. |
+| `fields.js` | Pole a pastviny kolem farem. Jen vzhled: počítají se z polohy farmy a mapy, nic se neukládá. Druh pole je v `chunkSig()`; měsíční vzhled plodin má zvláštní podpis `crops`, který kousek mapy jen postupně překreslí. |
 | `train3d.js` | 3D vlaky v běžné hře: po spuštění načte modely z `lab/` a zapojí je přes háček `view3d` v `renderer.js`. Vypínač je v Nastavení (`settings.trains3d`). Vlak bez modelu nebo telefon bez 3D = původní kresba; simulace na tom nezávisí. Test: `tools/smoke-train3d.js`. |
 | `help.js` | Nápověda (❓): kapitoly s texty; ceny, zboží, podniky, vozidla, semafory a období bere z dat hry. Nový nástroj nebo pravidlo dopiš do příslušné kapitoly. `tools/smoke-help.js` spadne, když v nápovědě chybí něco z nabídek nebo z dat. |
 | `groundart.js` | Podklad: louka, půda, břehy, voda a textury. |
