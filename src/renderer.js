@@ -196,9 +196,9 @@ function trackAt(x, y) {
   return { x, y, dirs: dirs.length ? dirs : sa === 'y' ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]], cross: !!state.road[y][x], bare: station };
 }
 // Koleje všech polí najednou (each projde pole): beton nádraží, pak lože, pražce a kolejnice. Závory přejezdu se hýbou, kreslí se každý snímek (drawGates).
-function railLayer(each, lod) {
-  const list = []; each((x, y) => { if (state.rail[y][x]) { if (state.bld[y][x] === B.RSTOP) wideConcrete(x, y); list.push(trackAt(x, y)); } });
-  drawTracks(ctx, list, gauge, texS, dotK, lod);
+function railLayer(each, lod, part) {
+  const list = []; each((x, y) => { if (state.rail[y][x]) { if (part !== 'bed' && state.bld[y][x] === B.RSTOP) wideConcrete(x, y); list.push(trackAt(x, y)); } });
+  drawTracks(ctx, list, gauge, texS, dotK, lod, part);
 }
 // Vnitřek velké zastávky: asfaltová plocha přes celé pole, po okrajích zastávky obrubník (kromě vjezdů).
 function stationYard(x, y) {
@@ -1312,8 +1312,9 @@ function renderChunk(c, S, lod, q, only) {
   const g = c.cv.getContext('2d'), tr = { a: S, e: -(c.ix * RW - M) * S, f: -(c.iy * RH - M) * S }; g.setTransform(S, 0, 0, S, tr.e, tr.f);
   const main = ctx, k0 = dotK; ctx = g; texS = dotK = S;   // kreslicí funkce kreslí do ctx, proto ho na chvíli vyměníme
   c.waves = paintGround(g, S, { x: c.ix * RW, y: c.iy * RH, w: RW, h: RH }, fn => rectTiles(c.ix, c.iy, 0, fn), lod);
-  if (only) { ctx = main; dotK = k0; c.S = S; c.lod = lod; return; }
-  for (const edge of [true, false]) rectTiles(c.ix, c.iy, 0, (x, y) => { if (hasRoadLayer(x, y)) roadLayer(x, y, edge); });
+  rectTiles(c.ix, c.iy, 0, (x, y) => { if (hasRoadLayer(x, y)) roadLayer(x, y, true); });
+  if (only) { railLayer(fn => rectTiles(c.ix, c.iy, 0, fn), lod, 'bed'); ctx = main; dotK = k0; c.S = S; c.lod = lod; return; }
+  rectTiles(c.ix, c.iy, 0, (x, y) => { if (hasRoadLayer(x, y)) roadLayer(x, y, false); });
   railLayer(fn => rectTiles(c.ix, c.iy, 0, fn), lod);   // koleje nad silnicemi (přejezd); silnice až nad celým terénem (mosty se kreslí každý snímek)
   // stromy, které do obdélníku opravdu zasahují (rectTiles bere i širší okolí kvůli budovám): nejdřív všechny stíny naráz, pak stromy
   const box = [c.ix * RW - M, c.iy * RH - M, (c.ix + 1) * RW + M, (c.iy + 1) * RH + M], trees = new Map();
@@ -1470,12 +1471,14 @@ export function draw() {
   }
   else {
     drawGround(GROUND_S, lod, q, true); texS = GROUND_S;
-    for (let i = 0; i < vis.length; i += 2) {
-      const x = vis[i], y = vis[i + 1];
-      if (hasRoadLayer(x, y)) roadLayer(x, y, true);
-    }
-    for (let i = 0; i < vis.length; i += 2) { const x = vis[i], y = vis[i + 1]; if (hasRoadLayer(x, y)) roadLayer(x, y, false); }
-    railLayer(fn => { for (let i = 0; i < vis.length; i += 2) fn(vis[i], vis[i + 1]); }, lod);
+    // Silnice a koleje jsou ploché: stačí pole, která na obrazovku opravdu zasahují (vis má kolem velký okraj kvůli vysokým stavbám).
+    const flat = fn => { for (let i = 0; i < vis.length; i += 2) {
+      const x = vis[i], y = vis[i + 1]; if (!state.rail[y][x] && !hasRoadLayer(x, y)) continue;
+      const c = tileCorners(x, y), sx = (x - y) * HW * z + cam.x, sy = (x + y) * HH * z + cam.y, m = 8 * z;
+      if (sx > -HW * z - m && sx < vw + HW * z + m && sy - Math.min(...c) * HSTEP * z > -TH * z - m && sy - Math.max(...c) * HSTEP * z < vh + m) fn(x, y);
+    } };
+    flat((x, y) => { if (hasRoadLayer(x, y)) roadLayer(x, y, false); });   // krajnice a štěrkové lože jsou už v podkladu
+    railLayer(flat, lod, 'top');
     for (let i = 0; i < vis.length; i += 2) { const x = vis[i], y = vis[i + 1]; if (state.bridge[y][x]) bridgeLayer(x, y); }
     const box = [-cam.x / z, -cam.y / z, (vw - cam.x) / z, (vh - cam.y) / z];
     for (let i = 0; i < vis.length; i += 2) { const x = vis[i], y = vis[i + 1]; if (hasTrees(x, y) && treesNear(x, y, box)) near.set(y * N + x, lod ? null : treesOf(x, y, q)); }

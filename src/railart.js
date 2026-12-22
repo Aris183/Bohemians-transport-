@@ -53,34 +53,45 @@ function shapeOf(dirs, cross, gauge) {
   SHAPES.set(key, q = { bed, edge, ties, rails, planks }); return q;
 }
 
-// Nakreslí koleje na všech polích. tiles = [{ x, y, dirs, cross, bare }] (bare = lože na betonu nádraží, bez měkkého okraje), S = měřítko textury, k = kolik bodů obrazovky má pixel mapy.
-export function drawTracks(g, tiles, gauge, S, k, lod) {
+// Nakreslí koleje na všech polích. part = 'bed' jen lože (do mezipaměti podkladu při velkém přiblížení), 'top' jen to nad ním (každý snímek ostře; lože na betonu nádraží taky), jinak vše. tiles = [{ x, y, dirs, cross, bare }] (bare = lože na betonu nádraží, bez měkkého okraje), S = měřítko textury, k = kolik bodů obrazovky má pixel mapy.
+export function drawTracks(g, tiles, gauge, S, k, lod, part) {
+  const keep = part === 'top'; if (part === 'bed') tiles = tiles.filter(t => !t.bare);
   if (!tiles.length) return;
-  const edge = new Path2D(), bed = new Path2D(), ties = [new Path2D(), new Path2D()], sh = new Path2D(), rails = new Path2D(), planks = new Path2D(); let plank = false;
+  // Při velkém přiblížení se koleje kreslí každý snímek: dokud jsou na obrazovce stejná pole, použijí se hotové tvary z minula.
+  const key = keep && gauge + '|' + tiles.map(t => [t.x, t.y, t.dirs, +t.cross, +t.bare, tileCorners(t.x, t.y)].join()).join(';');
+  const p = keep && key === last.key ? last.p : buildTracks(tiles, gauge, lod, part); if (keep) last = { key, p };
+  const { edge, bed, ties, sh, rails, planks, plank, beds } = p;
+  if (!lod && !keep) { g.fillStyle = texture('scatter', S); g.fill(edge); }
+  if (beds) { g.fillStyle = lod ? '#7b7468' : texture('ballast', S); g.fill(bed); }
+  if (part === 'bed') return;
+  if (!lod) { g.fillStyle = 'rgba(34,28,20,.42)'; g.fill(sh); }
+  g.fillStyle = '#66503c'; g.fill(ties[0]); g.fillStyle = '#7d6a56'; g.fill(ties[1]);
+  if (plank) { g.fillStyle = '#7a5f45'; g.fill(planks); }
+  steel(g, rails, k, lod);
+}
+let last = {};
+function buildTracks(tiles, gauge, lod, part) {
+  const edge = new Path2D(), bed = new Path2D(), ties = [new Path2D(), new Path2D()], sh = new Path2D(), rails = new Path2D(), planks = new Path2D(); let plank = false, beds = false;
   tiles.forEach(t => {
     const q = shapeOf(t.dirs, t.cross, gauge), c = tileCorners(t.x, t.y), X = (t.x - t.y) * HW, Y = (t.x + t.y + 1) * HH, flat = c[0] === c[1] && c[1] === c[2] && c[2] === c[3];
     const put = (p, pts, dy, close) => pts.forEach(([a, b], i) => {
       let z = c[0]; if (!flat) { const u = Math.max(0, Math.min(1, a + 0.5)), v = Math.max(0, Math.min(1, b + 0.5)); z = c[0] * (1 - u) * (1 - v) + c[1] * u * (1 - v) + c[2] * u * v + c[3] * (1 - u) * v; }
       const px = X + (a - b) * HW, py = Y + (a + b) * HH - z * HSTEP + dy; if (i) p.lineTo(px, py); else p.moveTo(px, py); if (close && i === pts.length - 1) p.closePath();
     });
-    if (!lod && !t.bare) q.edge.forEach(l => put(edge, l, 0, true));
-    q.bed.forEach(l => put(bed, l, 0, true));
+    if (!lod && !t.bare && part !== 'top') q.edge.forEach(l => put(edge, l, 0, true));
+    if (t.bare || part !== 'top') { beds = true; q.bed.forEach(l => put(bed, l, 0, true)); }
+    if (part === 'bed') return;
     q.ties.forEach((l, i) => { if (lod && i % 2) return; put(ties[(i * 7 + t.x * 3 + t.y * 5) % 3 ? 0 : 1], l, 0, true); if (!lod) put(sh, l, 0.42, true); });
     q.rails.forEach(l => put(rails, l, 0));
     if (q.planks.length) { plank = true; q.planks.forEach(l => put(planks, l, 0, true)); }
   });
-  if (!lod) { g.fillStyle = texture('scatter', S); g.fill(edge); }
-  g.fillStyle = lod ? '#7b7468' : texture('ballast', S); g.fill(bed);
-  if (!lod) { g.fillStyle = 'rgba(34,28,20,.42)'; g.fill(sh); }
-  g.fillStyle = '#66503c'; g.fill(ties[0]); g.fillStyle = '#7d6a56'; g.fill(ties[1]);
-  if (plank) { g.fillStyle = '#7a5f45'; g.fill(planks); }
-  steel(g, rails, k, lod);
+  return { edge, bed, ties, sh, rails, planks, plank, beds };
 }
-// Kolejnice: stín a tmavý bok, rezavé tělo a lesklé temeno. k = body obrazovky na pixel mapy (zdálky musí být čára silnější, aby nezmizela).
+// Kolejnice: tmavý rezavý bok a lesklé temeno. k = body obrazovky na pixel mapy (zdálky musí být čára silnější, aby nezmizela).
 function steel(g, p, k, lod) {
   const w = Math.max(0.42, 0.75 / k), pass = (dy, c, lw) => { g.translate(0, dy); g.strokeStyle = c; g.lineWidth = lw; g.stroke(p); g.translate(0, -dy); };
   g.lineCap = 'square'; g.lineJoin = 'round';   // hranaté konce se u sousedních polí překryjí, takže na hranici není mezera
-  if (!lod) { pass(0.15, 'rgba(26,20,16,.55)', w + 0.62); pass(-0.2, '#5f4a3c', w + 0.3); }
+  if (!lod) pass(-0.05, '#4a392e', w + 0.42);
   pass(-0.5, '#c9ced4', w); if (!lod && k > 2) pass(-0.6, '#f2f5f7', w * 0.42);
   g.lineCap = 'butt'; g.lineJoin = 'miter';
 }
