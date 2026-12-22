@@ -22,6 +22,8 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   if (k) { await look(k.x, k.y, 6); await p.waitForTimeout(400); await shot('vlak'); }
   await look(16, 14, 4); await p.waitForTimeout(700); await shot('mesto'); await look(67, 33, 4); await p.waitForTimeout(700); await shot('les');
   const s = await p.evaluate(() => window.LAB3D); ok(s.renders > 10 && !s.failed, '3D kreslení selhalo: ' + s.failed);
+  // nabídka uvnitř Testu 3D nesmí vést na lab/lab/ (404), ale zpět do hry
+  await p.click('#mn'); await p.waitForTimeout(150); ok(await click('Zpět do běžné hry'), 'chybí návrat do hry'); await p.waitForTimeout(800); ok(new URL(p.url()).pathname === '/', 'návrat vede na ' + p.url());
   await p.goto('http://localhost:8765/'); await p.waitForTimeout(300); ok(await p.evaluate(async () => (await import('/src/config.js')).LOCOS.length) === all, 'hra v kořeni má jiné lokomotivy');
   console.log(JSON.stringify(s)); console.log(bad.length || err.length ? 'CHYBA: ' + bad.concat(err).join('; ') : 'OK: Test 3D'); await b.close();
 })();

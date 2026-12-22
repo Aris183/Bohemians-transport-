@@ -244,8 +244,9 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 
 **2. Rozvod elektřiny**
 - *Hotovo (0.89, varianta A z `NAVRH-elektrifikace.md`):* trolej na kolejích, elektrické lokomotivy jezdí jen pod ní, nástroj od roku 1950. Zatím bez napájení: drát buď je, nebo není.
-- *Čeká na schválení (varianta B, napájení):* měnírna u trati (1×1) a vedení na stožárech k elektrárně. **Doporučené chování při nedostatku proudu: vlaky zpomalí (asi na polovinu), nezastaví;** stojí jen úsek, který k žádné měnírně připojený není, s jasnou hláškou. Důvod: zastavené vlaky by zablokovaly trať a přestaly vozit uhlí do elektrárny, takže by se hra sama neodblokovala.
-- *Známé mezery:* první elektrická lokomotiva ve hře je až ČSD 150 (1978), mezi roky 1950 a 1978 trolej nemá co využít; chybí ověřit a přidat starší řadu 140 (E 499.0). Ekonomika elektrických vlaků proti motorovým není přeměřená. Trolej není vidět v pohledu z kabiny.
+- *Hotovo (0.95, varianta B, napájení):* měnírna u trati (1×1) a vedení na stožárech k elektrárně. Při nedostatku proudu vlaky zpomalí na polovinu a nezastaví; čekají jen vlaky pod trolejí, která k elektrárně připojená není. Změřeno (1990, trať 40 polí, 6 vagónů, 360 dní): zisk motorová 751 = 74 500 Kč, elektrická 363 = 92 700 Kč, elektrická bez uhlí v elektrárně = 48 300 Kč.
+- *Známé:* stožáry, měnírna, trolej ani semafory nejsou vidět z kabiny; vlak čekající bez proudu zabírá kolej ostatním. *Nápady:* prodej přebytečného proudu, proud pro města.
+- *Známé mezery:* první elektrická lokomotiva ve hře je až ČSD 150 (1978), mezi roky 1950 a 1978 trolej nemá co využít; chybí ověřit a přidat starší řadu 140 (E 499.0). Trolej není vidět v pohledu z kabiny.
 
 **3. Lodě**
 - *Dnes:* mapa má vodu (`T.WATER`, hladina 0), mosty vedou přes vodu; plavidla ani přístavy nejsou.
@@ -283,7 +284,8 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *Omezení:* rychlost na telefonu není změřená; krátká stopa hned po výjezdu z depa používá jednodušší natočení vozů.
 
 ### Rozpracováno na pozadí
-- Semafory (typy jako v TTD), kabina (rozměry vozidel, letadla, stromy), stromy, tráva a koleje, podniky podle fotek, domy podle doby, napájení trolejí, velké letiště a fronta na dráze, historie lodí.
+- Semafory (typy jako v TTD), tráva a koleje, podniky podle fotek, domy podle doby, velké letiště a fronta na dráze, další 3D lokomotivy, historie lodí.
+- *Známé po 0.93–0.94:* letadlo část pojíždění jede po trávě (rovně ze stání na dráhu); koleje v šikmých zatáčkách mají v kabině zlom; při velkém přiblížení (nad 3,5×) a vysoké kvalitě trvá snímek s lesem 35–65 ms, na telefonu nezměřeno.
 
 ### Noviny (0.92, hotovo)
 - Události let 1918–2025 s obrázkem, nové stroje, archiv. Zbývá: některé roky mají jen jednu událost; po roce 2025 jsou jen nové stroje.

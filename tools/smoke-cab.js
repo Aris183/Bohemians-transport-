@@ -1,6 +1,7 @@
-// Kontrola pohledu z kabiny: jízda tunelem (před, uvnitř, u výjezdu) a po mostech všech tří typů. Nepovinný argument = složka pro snímky.
+// Kontrola pohledu z kabiny: tunely, mosty všech tří typů, cizí vozidla (protijedoucí auto a autobus, vlak na sousední koleji, vlak v zatáčce a na mostě) a kabina letadla
+// (na zemi, stoupání, zatáčka, nad městem, přistání). Nepovinný 1. argument = složka pro snímky, 2. argument = jen záběry, jejichž název obsahuje tento text.
 const { chromium } = require('playwright');
-const dir = process.argv[2];
+const dir = process.argv[2], only = process.argv[3];
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
@@ -8,21 +9,76 @@ const dir = process.argv[2];
   await p.click('#menu button'); await p.waitForTimeout(300);
   await p.evaluate(() => [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click()); await p.waitForTimeout(1000);
   await p.evaluate(async () => {
-    const { state } = await import('/src/state.js'); const T = await import('/src/trucks.js'); state.money = 1e7; state.startYear = 1965; state.day = 1; state.paused = true;
-    const d = state.depots.find(q => q.rail); T.buyTrain(d, 5, ['pax']); T.buyBus(state.depots.find(q => !q.rail && !q.air)); window.kt = state.trucks[0]; window.kb = state.trucks[1]; window.S = state;
+    const { state } = await import('/src/state.js'); const T = await import('/src/trucks.js'), B = await import('/src/buildings.js'); state.money = 1e7; state.startYear = 1965; state.day = 1; state.paused = true;
+    window.S = state; window.T = T; window.C = await import('/src/cabview.js');
+    B.commitLine('rail', { x: 10, y: 46 }, { x: 24, y: 46 }); B.commitLine('rail', { x: 24, y: 46 }, { x: 24, y: 58 }); B.commitLine('rail', { x: 10, y: 48 }, { x: 22, y: 48 });   // zatáčka a souběžná kolej
+    const rd = state.depots.find(q => q.rail), cd = state.depots.find(q => !q.rail && !q.air), buy = fn => { const n = state.trucks.length; const m = fn(); if (state.trucks.length === n) throw new Error('nákup: ' + m); return state.trucks[n]; };
+    window.V = { diesel: buy(() => T.buyTrain(rd, 5, ['pax'])), bus: buy(() => T.buyBus(cd)), steam: buy(() => T.buyTrain(rd, 3, ['pax', 'pax', 'mail', 'coal', 'wood', 'water'])), steam2: buy(() => T.buyTrain(rd, 1, ['coal', 'stone', 'wood'])),
+      truck: buy(() => T.buyCoalTruck(cd)), wood: buy(() => T.buyTruck(cd)), mail: buy(() => T.buyMailTruck(cd)), bus2: buy(() => T.buyBus(cd)) };
+    const ap = state.depots.find(d => d.air); if (ap) V.plane = buy(() => T.buyPlane(ap));
+    state.trucks.forEach(k => { (k.wagons || []).forEach(w => { w.load = 18; }); if (!k.air && k.type !== 'train') k.load = 15; k.orders = []; k.out = false; });   // bez trasy: počet vagónů neomezí délka nástupišť
+    // Postaví vozidlo na trasu: route = body od konce vlaku dopředu, d = kolik polí před koncem trasy lokomotiva stojí.
+    window.place = (k, route, d = 0) => {
+      const pts = []; for (let i = 0; i + 1 < route.length; i++) { const [ax, ay] = route[i], [bx, by] = route[i + 1], l = Math.hypot(bx - ax, by - ay), m = Math.round(l * 10); for (let j = 0; j < m; j++) pts.push({ x: ax + (bx - ax) * j / m, y: ay + (by - ay) * j / m }); } pts.push({ x: route.at(-1)[0], y: route.at(-1)[1] });
+      const at = pts.length - 1 - Math.round(d * 10), q = pts[at], r = pts[Math.max(0, at - 1)], dx = q.x - r.x, dy = q.y - r.y;
+      Object.assign(k, { x: q.x, y: q.y, out: true, v: 0.05, face: Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3), rot: 0, rev: false, path: pts.slice(at + 1).filter(t => Number.isInteger(t.x) && Number.isInteger(t.y)) });
+      Object.defineProperty(k, 'hist', { value: pts.slice(0, at + 1), writable: true, enumerable: false, configurable: true });
+    };
   });
-  const views = [['tunel-pred', 0, 9.2, 86, 0], ['tunel-vjezd', 0, 11.9, 86, 0], ['tunel-uvnitr', 0, 14, 86, 0], ['tunel-bok', 0, 14, 86, 0.8], ['tunel-vyjezd', 0, 17.6, 86, 0], ['tunel-ven', 0, 19.8, 86, 0],
-    ['tunel-zpet', 0, 15, 86, 0, 2], ['most-pred', 0, 57, 40, 0], ['most-na', 0, 60, 40, 0], ['most-bok', 0, 60, 40, 0.8], ['silnicni-tunel', 1, 43, 86, 0], ['silnicni-most', 1, 58, 14, 0]];
   const cost = {};
-  const shoot = async ([name, bus, x, y, look, face], pre) => {
-    await p.evaluate(async ([bus, x, y, look, face]) => {
-      const C = await import('/src/cabview.js'); const k = bus ? kb : kt; C.closeCab(); Object.assign(k, { x, y, out: true, v: 0, face: face || 0, path: [{ x: x + (face ? -3 : 3), y }] }); C.openCab(k);
-      if (look) { const r = document.getElementById('cab'), ev = (t, cx) => r.dispatchEvent(new PointerEvent(t, { clientX: cx, clientY: 200, pointerId: 1, bubbles: true })); ev('pointerdown', 600); ev('pointermove', 600 - look / 2.6 * innerWidth); }
-    }, [bus, x, y, look, face]);
-    await p.waitForTimeout(450); cost[(pre || '') + name] = +(await p.evaluate(async () => (await import('/src/cabview.js')).cabCost)).toFixed(1);
-    if (dir) await p.screenshot({ path: dir + '/' + (pre || '') + name + '.png' });
+  // others = [[vozidlo, trasa, d], …]; look = rozhlédnutí v radiánech; set = další hodnoty (letadlo)
+  const shoot = async (name, who, route, o = {}) => {
+    if (only && !name.includes(only)) return;
+    await p.evaluate(([who, route, o]) => {
+      C.closeCab(); S.trucks.forEach(k => { k.out = false; }); if (o.plane) Object.assign(V.plane, { out: true, fp: [] }, o.plane); (o.others || []).forEach(([v, r, d]) => place(V[v], r, d)); const k = V[who];
+      if (route) place(k, route, o.d ?? 3); if (o.set) Object.assign(k, { out: true }, o.set); k.v = o.v || 0; C.openCab(k);
+      if (o.look) { const r = document.getElementById('cab'), ev = (t, cx) => r.dispatchEvent(new PointerEvent(t, { clientX: cx, clientY: 200, pointerId: 1, bubbles: true })); ev('pointerdown', 600); ev('pointermove', 600 - o.look / 2.6 * innerWidth); }
+      if (o.then) Object.assign(k, o.then);
+    }, [who, route, o]);
+    await p.waitForTimeout(o.wait || 450); const c = []; for (let i = 0; i < 9; i++) { c.push(await p.evaluate(() => C.cabCost)); await p.waitForTimeout(40); } c.sort((a, b) => a - b); cost[name] = c[1].toFixed(1) + '/' + c[4].toFixed(1);   // druhý nejlepší / prostřední z 9 snímků (prostřední zvedá zátěž počítače)
+    if (dir) await p.screenshot({ path: dir + '/' + name + '.png' });
     await p.evaluate(() => document.getElementById('cab').dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, bubbles: true })));
   };
-  for (const v of views) await shoot(v);
-  for (const type of [4, 6]) { await p.evaluate(t => { [60, 61].forEach(x => { S.bridge[40][x] = t; }); }, type); await shoot(['most-typ' + (type - 3), 0, 58.6, 40, 0]); }
-  console.log('ms na snímek:', JSON.stringify(cost)); console.log(errs.length ? 'CHYBA kabina: ' + errs.join('; ') : 'OK: kabina'); await b.close(); })();
+  const E = (x, y, l = 3) => [[x - 6, y], [x + l, y]];   // jízda po ose +x, vozidlo stojí v x
+  const tun = [['tunel-pred', 9.2], ['tunel-vjezd', 11.9], ['tunel-uvnitr', 14], ['tunel-bok', 14, 0.8], ['tunel-vyjezd', 17.6], ['tunel-ven', 19.8]];
+  for (const [nm, x, look] of tun) await shoot(nm, 'diesel', E(x, 86), { look });
+  await shoot('tunel-zpet', 'diesel', [[21, 86], [12, 86]]);
+  await shoot('silnicni-tunel', 'bus', E(43, 86), { others: [['truck', [[53, 86], [40, 86]], 5.5]] });
+  await shoot('most-pred', 'diesel', E(57, 40)); await shoot('most-na', 'diesel', E(60, 40)); await shoot('most-bok', 'diesel', E(60, 40), { look: 0.8 });
+  await shoot('silnicni-most', 'bus', E(58, 14), { others: [['wood', [[70, 14], [56, 14]], 4.6]] });
+  // vozidla
+  await shoot('auto-proti', 'bus', E(24, 14), { others: [['truck', [[40, 14], [20, 14]], 6.3], ['bus2', [[40, 14], [20, 14]], 9], ['wood', [[20, 14], [40, 14]], 11.5], ['mail', [[40, 14], [20, 14]], 13]] });
+  await shoot('auto-mijeni', 'truck', E(24, 14), { others: [['bus2', [[40, 14], [20, 14]], 5.2], ['wood', [[20, 14], [40, 14]], 14.7]] });
+  await shoot('auto-krizovatka', 'bus', [[36, 50], [36, 62]], { d: 6, others: [['steam', [[20, 62], [42, 62]], 3.5]] });
+  await shoot('vlak-soused', 'diesel', E(12, 46), { others: [['steam', [[4, 48], [22, 48]], 2]] });
+  await shoot('vlak-soused-proti', 'diesel', E(12, 46), { others: [['steam2', [[24, 48], [12, 48]], 2.6]] });
+  await shoot('vlak-soused-bok', 'diesel', E(14, 46), { look: 1.1, others: [['steam', [[10, 48], [22, 48]], 5]] });
+  await shoot('vlak-zatacka', 'diesel', E(14, 46), { others: [['steam', [[10, 46], [24, 46], [24, 56]], 5.5]] });
+  await shoot('vlak-zatacka-proti', 'diesel', E(17, 46), { others: [['steam2', [[24, 58], [24, 46], [14, 46]], 7.6]] });
+  await shoot('vlak-v-zatacce-vlastni', 'steam', [[10, 46], [24, 46], [24, 56]], { d: 9.4, look: 1.6 });
+  await shoot('vlak-nadrazi', 'diesel', E(17, 69), { others: [['steam', [[28, 68], [18, 68]], 3], ['steam2', [[18, 70], [28, 70]], 1]] });
+  await shoot('vlak-na-moste', 'diesel', E(56, 40), { others: [['steam2', [[72, 40], [50, 40]], 10]] });
+  await shoot('vlak-svah', 'diesel', E(63, 80), { others: [['steam2', [[62, 80], [78, 80]], 8]] });
+  await shoot('mesto', 'bus', E(9, 14), { others: [['truck', [[20, 14], [8, 14]], 9.6]] });
+  await shoot('les-silnice', 'bus', null, { set: { x: 62.5, y: 33, face: 0, path: [{ x: 70, y: 33 }] } });
+  await shoot('les-okraj', 'diesel', E(64, 40), { look: -0.6 }); await shoot('les-stin', 'bus', null, { set: { x: 73, y: 33, face: 2, path: [{ x: 60, y: 33 }] } });
+  // letadlo: A = první, B = druhé letiště; fp = body letu jako v air.js
+  const ap = await p.evaluate(() => S.stations.filter(s => s.air).map(s => ({ x: s.x, y: s.y }))), [A, Bp] = ap;
+  if (ap.length < 2) errs.push('chybí letiště'); else {
+    const pl = (name, model, set, o = {}) => shoot(name, 'plane', null, { v: 0.2, ...o, set: { fp: [], z: 0, hd: 0, model, ...set } }), up = (x, y, z, fp, hd = 0) => ({ x, y, z, hd, fp });
+    await pl('letadlo-stojanka', 'plane_a10', up(A.x + 1.5, A.y + 2.4, 0, []), { v: 0 });
+    await pl('letadlo-draha', 'plane_f7', up(A.x - 0.2, A.y + 1, 0, [{ x: A.x + 3.4, y: A.y + 1, z: 0.15 }]));
+    await pl('letadlo-stoupani', 'plane_dc3', up(A.x + 4.6, A.y + 1, 0.9, [{ x: A.x + 7.4, y: A.y + 1, z: 3 }]));
+    await pl('letadlo-zatacka', 'plane_goliath', up(30, 30, 3, [{ x: 60, y: 30, z: 3 }]), { then: { hd: 2.4 }, wait: 700 });
+    await pl('letadlo-mesto', 'plane_il18', up(34, 17, 3, [{ x: 70, y: 16, z: 3 }]));
+    await pl('letadlo-nad-mestem', 'plane_a320', up(8, 14, 2.2, [{ x: 70, y: 14, z: 3 }]));
+    await pl('letadlo-les', 'plane_f7', up(60, 33, 1.6, [{ x: 80, y: 33, z: 1.6 }]));
+    await pl('letadlo-klesani', 'plane_b737', up(Bp.x - 7.4, Bp.y + 1, 1.7, [{ x: Bp.x - 0.8, y: Bp.y + 1, z: 0.15 }]));
+    await pl('letadlo-pristani', 'plane_dc3', up(Bp.x - 2.4, Bp.y + 1, 0.5, [{ x: Bp.x - 0.8, y: Bp.y + 1, z: 0.15 }]));
+    await pl('letadlo-kridlo', 'plane_f7', up(30, 30, 3, [{ x: 60, y: 30, z: 3 }]), { look: 1.9 }); await pl('letadlo-kridlo-proud', 'plane_a310', up(30, 30, 3, [{ x: 60, y: 30, z: 3 }]), { look: -1.9 });
+    // cizí letadlo: z autobusu je vidět stojící i startující stroj
+    await shoot('letadlo-zvenci', 'bus', null, { set: { x: A.x + 2.6, y: A.y + 4.8, face: 3, path: [] }, look: -0.25, plane: { x: A.x + 1.8, y: A.y + 2.4, z: 0, hd: 0.5, model: 'plane_dc3' } });
+    await shoot('letadlo-zvenci-start', 'bus', null, { set: { x: A.x + 1.5, y: A.y + 4.4, face: 3, path: [] }, plane: { x: A.x + 1.6, y: A.y + 1, z: 0.45, hd: 0, model: 'plane_a10', v: 0.2 } });
+  }
+  for (const type of [4, 6]) { await p.evaluate(t => { [60, 61].forEach(x => { S.bridge[40][x] = t; }); }, type); await shoot('most-typ' + (type - 3), 'diesel', E(58.6, 40), { others: [['steam2', [[72, 40], [50, 40]], 12.2]] }); }
+  console.log('ms na snímek (nejlepší/prostřední):', JSON.stringify(cost).replace(/"/g, '')); console.log(errs.length ? 'CHYBA kabina: ' + errs.join('; ') : 'OK: kabina'); await b.close(); })();

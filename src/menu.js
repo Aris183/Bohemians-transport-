@@ -46,7 +46,7 @@ function showNewGame() {
     ['Města: ' + TOWN_COUNTS[newGame.towns].name + (newGame.towns === 'none' ? '' : ' (asi ' + Math.round(TOWN_COUNTS[newGame.towns].n * newGame.size * newGame.size / 4096) + ')'), () => { newGame.towns = next(Object.keys(TOWN_COUNTS), newGame.towns); showNewGame(); }],
     ['▶ Začít', () => handlers.onNew({ ...newGame })],
     ['🧪 Testovací svět (vývoj)', () => handlers.onNew({ test: true })],
-    ['🚂 Test 3D', () => { location.href = 'lab/'; }],
+    window.BT_LAB ? BACK_HOME : ['🚂 Test 3D', () => { location.href = new URL('../lab/', import.meta.url).href; }],   // adresa podle umístění tohoto souboru, ne podle otevřené stránky (z lab/ by vedla na lab/lab/ = 404)
     ['Zpět', state.bankrupt ? showBankrupt : showMain],
   ], 'Klepnutím na volbu ji přepneš. Větší mapa má víc lesních těžeb, pil a měst. Test 3D běží samostatně: hotová mapa, v depu jen vozidla s 3D modelem a vlastní uložené hry; tuhle hru nijak neovlivní. Testovací svět je malá mapa se vším postaveným pro rychlé ověření (ne pro hraní).');
 }
@@ -64,9 +64,10 @@ export function showBankrupt(note) {
     after >= 0 ? 'Půjčka by firmu mohla zachránit.' : 'I s plnou půjčkou zůstane firma v mínusu (' + after + ' Kč); dál zkus prodat vozidla.';
   show('Bankrot', items, (note ? note + '<br>' : '') + 'Firma byla příliš dlouho v mínusu (' + state.money + ' Kč).<br>' + hint + '<br>Datum: ' + formatDate(state.day));
 }
+const BACK_HOME = ['← Zpět do běžné hry', () => { location.href = new URL('../', import.meta.url).href; }];   // jen v Testu 3D
 export function showPause() {
   context = 'pause';
-  show('Pozastaveno', [['Pokračovat', () => { hideMenu(); state.paused = false; }], ['Uložit hru', () => showSave()], ['Nahrát hru', () => showLoad()], ['📰 Archiv novin', () => openNews()], ['Nastavení', showSettings], ['Hlavní menu', showMain]]);
+  show('Pozastaveno', [['Pokračovat', () => { hideMenu(); state.paused = false; }], ['Uložit hru', () => showSave()], ['Nahrát hru', () => showLoad()], ['📰 Archiv novin', () => openNews()], ['Nastavení', showSettings], window.BT_LAB ? BACK_HOME : ['Hlavní menu', showMain]]);
 }
 const back = () => (context === 'pause' ? showPause() : showMain());
 
