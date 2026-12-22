@@ -32,13 +32,13 @@ Ke každému vozidlu ze `src/eras.js`: stránka na cs.wikipedia.org, vhodné sou
 - Stránka: [Lokomotiva 475.1](https://cs.wikipedia.org/wiki/Lokomotiva_475.1)
 - Soubory: `475.111Luzna2010.jpg`; `CSD 475.111.jpg`; `Dampflok 475.jpg`; `Czech Railways 475.132.jpg`; `Parní lokomotiva v Brně (2).jpg`
 - Rozměry: délka 15 250 mm (bez tendru); spřažená kola 1 750 mm, přední běhouny 880 mm, zadní 1 150 mm; zdvih 680 mm; uspořádání 2´D 1´; čtyřnápravový tendr 935.0
-- Vzhled: Usměrňovací plechy, vysoká kola, hladký kotel. Barvy: neověřeno.
+- Vzhled: **3D model hotový** podle stroje 475.111: černá s červenými linkami a světlým pruhem na ochozu, velké usměrňovací plechy, tendr s oblou uhelnou schránkou. Rozvor, výšky a délka tendru jsou odhad..
 
 ### ČSD 556.0 (`loco_3`)
 - Stránka: [Lokomotiva 556.0](https://cs.wikipedia.org/wiki/Lokomotiva_556.0)
 - Soubory: `Lokomotive 556.0 Luschna.jpg`; `Lokomotive 556.036.jpg`; `ČSD-Baureihe 556.0 in Gmünd NÖ.jpg`; `ČSD 556.0225 - 1979 in Zittau.jpg`; `556.0510 Chomutov.jpg`
 - Rozměry: délka 14 665 mm (bez tendru); spřažená kola 1 400 mm, běhoun 900 mm; uspořádání 1´E
-- Vzhled: Černá pětispřežní s plochým komínem a usměrňovacími plechy (neověřeno, z paměti).
+- Vzhled: **3D model hotový, zatím BEZ porovnání s fotkou** (odvozený od 475.1). Černá pětispřežní s plochým komínem a usměrňovacími plechy (neověřeno, z paměti).
 
 ### ČSD 720 (T 435.0) (`loco_4`)
 - Stránka: [Lokomotiva 720](https://cs.wikipedia.org/wiki/Lokomotiva_720)
@@ -50,25 +50,25 @@ Ke každému vozidlu ze `src/eras.js`: stránka na cs.wikipedia.org, vhodné sou
 - Stránka: [Lokomotiva 751](https://cs.wikipedia.org/wiki/Lokomotiva_751)
 - Soubory: `ČD Class 751, žst. Náchod.png`; `Zamračená CZ Class T478.jpg`; `Lokomotiva 751.149 po novém laku v Teplicích.jpg`; `Bardotka T478.1001 v Luhačovicích s rychlíkem R18 směřujícím do Starého Města u Uherského Hradiště. 02.jpg`
 - Rozměry: délka 16 500 mm; Bo´ Bo´
-- Vzhled: Skříňová se dvěma stanovišti; čelo se šikmými okny pod vystupující střechou („zamračená“).
+- Vzhled: **3D model hotový** podle T 478.1148 a dvou strojů řady 751. Skříňová se dvěma stanovišti; čelo se šikmými okny pod vystupující střechou („zamračená“).
 
 ### ČSD 150 (`loco_6`)
 - Stránka: [Lokomotiva 150](https://cs.wikipedia.org/wiki/Lokomotiva_150)
 - Soubory: `Electric locomotive class 150 of České dráhy.jpg`; `Chlumnc8.jpg`; `Lokomotiva 150.202 s vlakem, Praha-Smíchov.jpg`; `Praskac11.jpg`
 - Rozměry: délka 16 740 mm; Bo´ Bo´
-- Vzhled: Hranatá skříň se dvěma stanovišti, dva sběrače, žluto-zelený nátěr (přezdívka „banán“). `Electric locomotive class 150…` je podle popisku boční pohled.
+- Vzhled: **3D model hotový, zatím BEZ porovnání s fotkou.** Hranatá skříň se dvěma stanovišti, dva sběrače, žluto-zelený nátěr (přezdívka „banán“). `Electric locomotive class 150…` je podle popisku boční pohled.
 
 ### ČSD 363 (`loco_9`)
 - Stránka: [Lokomotiva 363](https://cs.wikipedia.org/wiki/Lokomotiva_363)
 - Soubory: `Praha-Smíchov, Orient Express, lokomotiva 363.jpg`; `CS 363 086-0 in prag.jpeg`; `363.015, Všetaty.jpg`; `CD 362078 Beroun.jpg`
 - Rozměry: délka 16 740 mm (série), 16 800 mm (prototypy); Bo´ Bo´
-- Vzhled: Hranatá skříň s prolisovanými bočnicemi, dva sběrače, velká střešní výstroj (neověřeno, z paměti).
+- Vzhled: **3D model hotový** podle 363.068: modrá se žlutým pruhem na čele a krémovým na bocích, žluté rámy oken. Bok se žaluziemi a střecha jsou odhad. Hranatá skříň s prolisovanými bočnicemi, dva sběrače, velká střešní výstroj (neověřeno, z paměti).
 
 ### Řada 380 (`loco_10`)
 - Stránka: [Lokomotiva 380](https://cs.wikipedia.org/wiki/Lokomotiva_380)
 - Soubory: `380.002-6 Škoda 109E 1.jpg`; `380.002-6 Škoda 109E 2.jpg`; `Brno, hlavní nádraží, lokomotiva 380.007 (03).jpg`
 - Rozměry: délka 18 000 mm; šířka 3 080 mm; výška se staženými sběrači 3 905 mm; kola 1 250 mm; rozvor podvozku 2 500 mm
-- Vzhled: Oblá aerodynamická čela, hladké boky; barvy korporátní modrá (neověřeno).
+- Vzhled: **3D model hotový** podle 380.002: modrostříbrný nátěr prototypu, žebrované boky. Oblá aerodynamická čela, hladké boky; barvy korporátní modrá (neověřeno).
 
 ## Nákladní auta
 
