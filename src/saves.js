@@ -4,7 +4,7 @@ import { N, setMapSize } from './config.js';
 import { state } from './state.js';
 
 export const SLOTS = 3;
-const VERSION = 40, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'bohemian-transport-lab-save-' : 'bohemian-transport-save-');   // grafická laboratoř (lab/) má vlastní uložené hry
+const VERSION = 42, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'bohemian-transport-lab-save-' : 'bohemian-transport-save-');   // grafická laboratoř (lab/) má vlastní uložené hry
 // Starší verze, které jde ještě nahrát: chybějící údaje se doplní výchozí hodnotou.
 // Každý krok převede o jednu verzi výš (3 -> 4 -> 5).
 // 3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné.
@@ -19,6 +19,14 @@ const VERSION = 40, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'boh
 // 14 -> 15: vozidla mají price (cena nákupu); ceny a inflace viz config.js.
 // 10 -> 11: osobní zastávky mají čekající cestující (pax = { město: počet }), zatím prázdné.
 const UPGRADE = {
+  41: d => {   // přibylo řízení letového provozu (airtraffic.js) a velká letiště. Stará letiště zůstávají malá (4×4) a jejich letadla smějí dál létat i na ně, i když by dnes velké letadlo potřebovalo velké letiště.
+    (d.trucks || []).filter(k => k.air).forEach(k => {
+      k.smallOk = true; const fly = k.out && (k.fp || []).length > 0;
+      k.fp = []; k.fs = 0; delete k.seg; k.ph = !k.out ? 'hangar' : fly ? 'cruise' : null;   // letící pokračuje z místa, kde je; stojící si při prvním kroku zabere stání (null)
+      if (fly) { k.loc = null; k.apt = null; if (k.toId == null) k.toId = null; }
+    });
+  },
+  40: d => {},   // místo pro semafory (mění je jiná úprava); samo o sobě nic nepřevádí
   39: d => {   // přibylo napájení troleje: vedení (mřížka pline), měnírny (subs) a pravidlo powerRule. Hra, která už trolej má, si nechá staré chování (jezdí se i bez elektrárny), jinak by vlaky zůstaly stát
     d.pline = '0*' + d.size * d.size; d.subs = [];
     d.powerRule = !(typeof d.wire === 'string' ? d.wire.split(',').some(t => t[0] !== '0') : d.wire.some(r => r.some(Boolean)));
