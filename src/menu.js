@@ -11,6 +11,7 @@ import { syncTrains3d, trains3dState } from './train3d.js';
 import { CHANGELOG, GAME_VERSION } from './changelog.js';
 import { applyVolume, sfx } from './sound.js';
 import { openNews } from './newspaper.js';
+import { openHelp } from './help.js';
 
 const el = id => document.getElementById(id);
 const h = (tag, html, cls) => { const e = document.createElement(tag); if (html !== undefined) e.innerHTML = html; if (cls) e.className = cls; return e; };
@@ -34,7 +35,7 @@ export function initMenu(h2) { handlers = h2; showMain(); }
 
 export function showMain() {
   context = 'main';
-  show('Bohemian Transport', [['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()], ['Nastavení', showSettings]], 'verze ' + GAME_VERSION);
+  show('Bohemian Transport', [['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()], ['❓ Nápověda', () => openHelp()], ['Nastavení', showSettings]], 'verze ' + GAME_VERSION);
 }
 // Nová hra: volby se přepínají klepnutím (jako v Nastavení), pak Začít.
 const newGame = { size: DEFAULT_SIZE, terrain: 'hills', towns: 'mid' };
@@ -71,7 +72,7 @@ export function showBankrupt(note) {
 const BACK_HOME = ['← Zpět do běžné hry', () => { location.href = new URL('../', import.meta.url).href; }];   // jen v Testu 3D
 export function showPause() {
   context = 'pause';
-  show('Pozastaveno', [['Pokračovat', () => { hideMenu(); state.paused = false; }], ['Uložit hru', () => showSave()], ['Nahrát hru', () => showLoad()], ['📰 Archiv novin', () => openNews()], ['Nastavení', showSettings], window.BT_LAB ? BACK_HOME : ['Hlavní menu', showMain]]);
+  show('Pozastaveno', [['Pokračovat', () => { hideMenu(); state.paused = false; }], ['Uložit hru', () => showSave()], ['Nahrát hru', () => showLoad()], ['❓ Nápověda', () => openHelp()], ['📰 Archiv novin', () => openNews()], ['Nastavení', showSettings], window.BT_LAB ? BACK_HOME : ['Hlavní menu', showMain]]);
 }
 const back = () => (context === 'pause' ? showPause() : showMain());
 

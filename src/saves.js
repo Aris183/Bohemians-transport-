@@ -6,7 +6,7 @@ import { bornBefore } from './towns.js';
 import { bodyLine } from './traffic.js';
 
 export const SLOTS = 3;
-const VERSION = 43, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'bohemian-transport-lab-save-' : 'bohemian-transport-save-');   // grafická laboratoř (lab/) má vlastní uložené hry
+const VERSION = 44, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'bohemian-transport-lab-save-' : 'bohemian-transport-save-');   // grafická laboratoř (lab/) má vlastní uložené hry
 // Starší verze, které jde ještě nahrát: chybějící údaje se doplní výchozí hodnotou.
 // Každý krok převede o jednu verzi výš (3 -> 4 -> 5).
 // 3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné.
@@ -21,6 +21,7 @@ const VERSION = 43, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'boh
 // 14 -> 15: vozidla mají price (cena nákupu); ceny a inflace viz config.js.
 // 10 -> 11: osobní zastávky mají čekající cestující (pax = { město: počet }), zatím prázdné.
 const UPGRADE = {
+  43: d => { d.exports = []; },   // přibyl prodej proudu sousedům: hraniční rozvodny (power.js)
   42: d => {   // přibyl rok stavby domu (mřížka hyr = rok − 1700). Skutečný rok starší hry nezná: domy dostanou rok podle polohy, tři pětiny z doby před začátkem hry, zbytek mezi začátkem hry a dneškem
     const w = d.size, start = d.startYear, now = start + Math.floor((d.day || 0) / 360);
     d.hyr = unpack(d.house, w).map((row, y) => row.map((v, x) => {
@@ -75,7 +76,7 @@ const UPGRADE = {
   33: d => { d.signals = []; d.wrecks = []; },   // přibyly semafory a vraky po srážkách vlaků
   11: d => { (d.trucks || []).forEach(k => { k.type = k.type || 'truck'; }); },   // vozidla dostala druh (auto / autobus)
 };
-const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'wire', 'pline', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house', 'hyr', 'towns', 'inds', 'depots', 'stations', 'trucks', 'regrow', 'signals', 'wrecks', 'subs', 'powerRule',
+const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'wire', 'pline', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house', 'hyr', 'towns', 'inds', 'depots', 'stations', 'trucks', 'regrow', 'signals', 'wrecks', 'subs', 'exports', 'powerRule',
   'seed', 'nextStationId', 'nextTruckId', 'money', 'loan', 'day', 'startYear', 'speedIndex', 'acc', 'redMonths', 'lastCosts', 'fin'];
 
 const GRIDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'wire', 'pline', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house', 'hyr'];   // mřížky [y][x], ukládají se zkráceně

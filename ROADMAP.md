@@ -249,7 +249,7 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *Známé:* stožáry, měnírna, trolej ani semafory nejsou vidět z kabiny; vlak čekající bez proudu zabírá kolej ostatním. *Nápady:* prodej přebytečného proudu, proud pro města.
 - *Známé mezery:* první elektrická lokomotiva ve hře je až ČSD 150 (1978), mezi roky 1950 a 1978 trolej nemá co využít; chybí ověřit a přidat starší řadu 140 (E 499.0). Trolej není vidět v pohledu z kabiny.
 
-- *Schváleno, připravuje se:* Dukovany a Temelín podle skutečných let, dovoz paliva přes hraniční nádraží a prodej přebytečné elektřiny sousedům, viz `NAVRH-jadro-dovoz-vyvoz.md`.
+- *Schváleno, připravuje se:* Dukovany a Temelín podle skutečných let, dovoz paliva přes hraniční nádraží; prodej přebytečné elektřiny sousedům je hotový (0.105), viz `NAVRH-jadro-dovoz-vyvoz.md`.
 
 **3. Lodě**
 - *Dnes:* mapa má vodu (`T.WATER`, hladina 0), mosty vedou přes vodu; plavidla ani přístavy nejsou.
@@ -288,7 +288,8 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *Omezení:* rychlost na telefonu není změřená; krátká stopa hned po výjezdu z depa používá jednodušší natočení vozů.
 
 ### Rozpracováno na pozadí
-- Podniky podle fotek, historie lodí.
+- Podniky podle fotek (hotové, čekají na připojení) a k nim pole a ohrady s dobytkem kolem farem, hraniční nádraží, další 3D lokomotivy, historie lodí.
+- *Hotovo (0.104):* nápověda k celé hře (❓) s hlídacím testem; stavby na lese si les vykácejí samy.
 - *Hotovo (0.103):* 3D vlaky i v běžné hře, s vypínačem v Nastavení. *Známé:* každý nový úhel nebo poloha kol se poprvé kreslí pomaleji, potom je rychlost stejná jako u kreslených; na telefonu nezměřeno.
 - *Hotovo (0.100):* domy podle doby ve 2D. *Známé:* první vykreslení po změně přiblížení je pomalejší; fotek předloh bylo prohlédnuto jen 6, u řady podob chybí zdroj (viz `NAVRH-fotky-domu.md`). *Plán:* domy podle doby i v kabině a ve 3D.
 - *Hotovo (0.101):* 3D modely ČSD 423.0, 534.0 a 720 v Testu 3D, předlohy všech vozidel v `NAVRH-fotky-modelu.md`. *Známé:* model 534.0 je poválečné provedení (1945), hra ji prodává od roku 1923. *Zbývá:* 475.1, 556.0, 751, 150, 363, 380, pak auta a autobusy.
@@ -314,6 +315,11 @@ Ve hře jen lokomotivy ČSD 363 a řada 380. Zbytek (Avia A20–A31, Škoda 1203
 - **Rozpracováno (0.75, schváleno varianta A):** `src/eras.js` (období, vozidla, budovy jako data), depo nabízí nejnovější model podle roku, `k.model` v uložení (VERSION 36), zprávy 1. ledna. **Na zítřek:** (1) nabídka víc modelů najednou (dnes jen nejnovější, starý N1 se v roce 1950 koupit nedá, i když se prodává do 1955); (2) provozní náklady nezávisí na modelu (všechny 30 Kč/měs.); (3) poštovní auto má pevných 20 ks bez ohledu na model; (4) panel vozidla zatím model neukazuje; (5) obrázky (`art`) a budovy v růstu měst (`growth.js`) se zatím nenapojují; (6) vyvážení cen modelů: změřeno na trase uhlí, N1 0,71 / N2 0,81 / N3 0,71 zisku z ceny za rok (N3 cena snížena na 8000, B3 na 8800), autobusy neměřeny.
 - Rok už se počítá (start 1918, `state.startYear`). Podle roku zpřístupňovat vozidla a budovy, měnit ceny a vzhled.
 - Případně volba startovního roku v menu.
+
+### Schváleno: další kroky v elektřině (až po Dukovanech a Temelínu, každý samostatně)
+1. **Spotřeba:** proud berou i podniky a města. Bez proudu nebo při jeho nedostatku podniky **jen zpomalí, nikdy se nezastaví**.
+2. **Zdroje:** drahé větrné a solární elektrárny s kolísavým výkonem a úložiště, které překlene výpadek.
+3. **Vozidla:** elektrobusy a elektrické náklaďáky (např. Tesla Semi) s nabíjením v depu.
 
 ### Nápady hráče (myšlenky do budoucna, neschváleno, před začátkem rozepsat varianty)
 - **Příběhová verze:** další volba u Nové hry. Věrná mapa ČSR od roku 1918, města rozmístěná podle skutečnosti a s poměrně zmenšeným počtem obyvatel, historie zapojená do detailu (události, továrny, elektrárny a tratě v pravých letech). Naváže na reálné mapy níže, noviny a období.
