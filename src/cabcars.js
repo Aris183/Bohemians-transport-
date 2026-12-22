@@ -140,19 +140,19 @@ function planeModel(id) {
   seg(0, 0.18, z + 0.35, L * 0.3, r, z); const mid = seg(L * 0.3, r, z, L * 0.8, r, z); seg(L * 0.8, r, z, L * 0.93, r * 0.72, z - 0.1); seg(L * 0.93, r * 0.72, z - 0.1, L, r * 0.25, z - 0.15, o.nose ? '#33353a' : o.col);
   ['s1', 's2', 's7', 's6'].forEach((s, i) => { if (i === 0 || i === 3) for (let q = 0; q < 7; q++) deco(mid, s, 0.06 + q * 0.13, 0.13 + q * 0.13, i ? 0.35 : 0.15, i ? 0.85 : 0.65, '#33485a'); else deco(mid, s, 0, 1, 0.3, 0.75, o.band); });
   const ck = block(L * 0.82, L * 0.93, -r * 0.62, r * 0.62, z + r * 0.45, z + r * 1.0, '#2f3a46', { ta: [L * 0.83, L * 0.88], tl: [-r * 0.4, r * 0.4] }); p.push(ck);
-  const sweep = big ? 2.2 : 0.5, w0 = L * 0.44, w1 = w0 + (big ? 3.1 : 2.3), pl = (wz, c = wing) => both(s => { const root = s * r * 0.8, tip = s * S, f = [[w0, root], [w1, root], [w1 - sweep - 0.4, tip], [w0 - sweep + (big ? 0.6 : 0.5), tip]]; const th = 0.16; p.push(slab(f, wz, wz + (big ? 0.5 : 0.15), th, c)); });
-  if (o.bi) { pl(z - 0.72); pl(z + 1.05); both(s => [0.5, 0.85].forEach(q => p.push(block(w0 + 0.9, w0 + 1.0, s * S * q - 0.05, s * S * q + 0.05, z - 0.45, z + 1.08, '#5a4a36')))); } else pl(o.high ? z + 0.62 : z - 0.45);
+  const sweep = big ? 2.2 : 0.5, w0 = L * 0.44, w1 = w0 + (big ? 3.1 : 2.3), pl = (wz, c = wing) => both(s => { const root = s * r * 0.8, tip = s * S, f = [[w0, root], [w1, root], [w1 - sweep - 0.4, tip], [w0 - sweep + (big ? 0.6 : 0.5), tip]]; const th = 0.16; const w = slab(f, wz, wz + (big ? 0.5 : 0.15), th, c); deco(w, 'top', 0.04, 0.3, 0.55, 0.92, '#a3a9b1'); w.wing = true; p.push(w); });
+  if (o.bi) { pl(z - 0.72); pl(z + 1.05); both(s => [0.5, 0.85].forEach(q => p.push(block(w0 + 0.9, w0 + 1.0, s * S * q - 0.05, s * S * q + 0.05, z - 0.45, z + 1.08, '#5a4a36')))); p.slice(-4).forEach(q => { q.wing = true; }); } else pl(o.high ? z + 0.62 : z - 0.45);
   both(s => p.push(slab([[0.1, s * 0.15], [1.5, s * 0.2], [big ? 0.6 : 1.1, s * 2.4], [big ? -0.3 : 0.2, s * 2.4]], z + 0.45, z + 0.55, 0.1, wing)));
   p.push(block(0, 1.7, -0.06, 0.06, z + 0.6, z + (big ? 3.2 : 2.3), o.band, { ta: [-0.35, 0.6], bottom: true }));
   const eng = [], wz = o.high ? z + 0.35 : z - 0.35;
-  if (o.eng) for (let i = 1; i <= o.eng; i++) both(s => { const l = s * (1.35 + i * 1.0); p.push(tube(w0 + 0.4, w1 + 0.65, l, wz, 0.34, '#8f959c', { n: 8, end: '#2c2e33' })); eng.push([w1 + 0.7, l, wz]); });
-  if (o.jet === 1) both(s => p.push(tube(w0 + 1.2, w1 + 0.3, s * 2.7, z - 0.95, 0.48, '#c9ced4', { n: 10, end: '#26282c' })));
+  if (o.eng) for (let i = 1; i <= o.eng; i++) both(s => { const l = s * (1.35 + i * 1.0); const t = tube(w0 + 0.4, w1 + 0.65, l, wz, 0.34, '#8f959c', { n: 8, end: '#2c2e33' }); t.wing = true; p.push(t); eng.push([w1 + 0.7, l, wz]); });
+  if (o.jet === 1) both(s => { const t = tube(w0 + 1.2, w1 + 0.3, s * 2.7, z - 0.95, 0.48, '#c9ced4', { n: 10, end: '#26282c' }); t.wing = true; p.push(t); });
   if (o.jet === 2) both(s => p.push(tube(1.6, 4.2, s * 1.35, z + 0.35, 0.4, '#c9ced4', { n: 10, end: '#26282c' })));
   if (o.nose) eng.push([L + 0.05, 0, z - 0.15]);
   const gear = []; both(s => { gear.push(block(L * 0.55, L * 0.55 + 0.12, s * 1.1 - 0.06, s * 1.1 + 0.06, 0.4, z - 0.4, '#7a7d82', und)); gear.push(wheel(L * 0.55 + 0.06, s, 1.3, 0.36, 0.24, '#a7a9b0')); }); gear.push(big ? wheel(L * 0.88, 1, 0.1, 0.3, 0.2, '#a7a9b0') : wheel(0.6, 1, 0.08, 0.22, 0.16, '#a7a9b0'));
-  const props = eng.map(e => [e[0] - L / 2, e[1], e[2]]);
+  const props = eng.map(e => [e[0] - L / 2, e[1], e[2]]), own = p.filter(q => q.wing);
   const air = finish(p, L, 2.4, { props, shadow: [-L / 2 / TILE_M, L / 2 / TILE_M, -0.09, 0.09] }); finish(gear, L, 1);
-  return { air, ground: { ...air, parts: [...air.parts, ...gear] } };
+  return { air, ground: { ...air, parts: [...air.parts, ...gear] }, wings: { parts: own, props: props.filter(q => q[1]), eye: [(L * 0.86 - L / 2) / TILE_M, 0, (z + r * 0.75) / TILE_M] } };
 }
 // Tenká deska (křídlo): půdorys f = [[a, l] × 4], výška u kořene z0 a na konci z1.
 function slab(f, z0, z1, th, col) {
@@ -162,6 +162,8 @@ function slab(f, z0, z1, th, col) {
 
 const cache = new Map(), once = (key, fn) => { let m = cache.get(key); if (!m) { if (cache.size > 300) cache.clear(); cache.set(key, m = fn()); } return m; };
 const quart = f => Math.round(Math.max(0, Math.min(1, f)) * 4) / 4;   // náklad po čtvrtinách, ať modelů není zbytečně moc
+// Křídla a motory vlastního letadla (vidět z kabiny při rozhlédnutí do strany).
+export const wingsOf = id => once('p' + id, () => planeModel(id)).wings;
 // Model vozu i (0 = lokomotiva nebo auto) vozidla k.
 export function modelOfCar(k, i) {
   if (isPlane(k)) { const m = once('p' + k.model, () => planeModel(k.model)); return (k.z || 0) > 0.3 ? m.air : m.ground; }

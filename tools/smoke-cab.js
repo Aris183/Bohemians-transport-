@@ -30,11 +30,12 @@ const dir = process.argv[2], only = process.argv[3];
   const shoot = async (name, who, route, o = {}) => {
     if (only && !name.includes(only)) return;
     await p.evaluate(([who, route, o]) => {
-      C.closeCab(); S.trucks.forEach(k => { k.out = false; }); (o.others || []).forEach(([v, r, d]) => place(V[v], r, d)); const k = V[who];
+      C.closeCab(); S.trucks.forEach(k => { k.out = false; }); if (o.plane) Object.assign(V.plane, { out: true, fp: [] }, o.plane); (o.others || []).forEach(([v, r, d]) => place(V[v], r, d)); const k = V[who];
       if (route) place(k, route, o.d ?? 3); if (o.set) Object.assign(k, { out: true }, o.set); k.v = o.v || 0; C.openCab(k);
       if (o.look) { const r = document.getElementById('cab'), ev = (t, cx) => r.dispatchEvent(new PointerEvent(t, { clientX: cx, clientY: 200, pointerId: 1, bubbles: true })); ev('pointerdown', 600); ev('pointermove', 600 - o.look / 2.6 * innerWidth); }
+      if (o.then) Object.assign(k, o.then);
     }, [who, route, o]);
-    await p.waitForTimeout(450); const c = []; for (let i = 0; i < 5; i++) { c.push(await p.evaluate(() => C.cabCost)); await p.waitForTimeout(40); } cost[name] = +c.sort((a, b) => a - b)[2].toFixed(1);
+    await p.waitForTimeout(o.wait || 450); const c = []; for (let i = 0; i < 9; i++) { c.push(await p.evaluate(() => C.cabCost)); await p.waitForTimeout(40); } c.sort((a, b) => a - b); cost[name] = c[1].toFixed(1) + '/' + c[4].toFixed(1);   // druhý nejlepší / prostřední z 9 snímků (prostřední zvedá zátěž počítače)
     if (dir) await p.screenshot({ path: dir + '/' + name + '.png' });
     await p.evaluate(() => document.getElementById('cab').dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, bubbles: true })));
   };
@@ -59,5 +60,22 @@ const dir = process.argv[2], only = process.argv[3];
   await shoot('vlak-na-moste', 'diesel', E(56, 40), { others: [['steam2', [[72, 40], [50, 40]], 10]] });
   await shoot('vlak-svah', 'diesel', E(63, 80), { others: [['steam2', [[62, 80], [78, 80]], 8]] });
   await shoot('mesto', 'bus', E(9, 14), { others: [['truck', [[20, 14], [8, 14]], 9.6]] });
+  // letadlo: A = první, B = druhé letiště; fp = body letu jako v air.js
+  const ap = await p.evaluate(() => S.stations.filter(s => s.air).map(s => ({ x: s.x, y: s.y }))), [A, Bp] = ap;
+  if (ap.length < 2) errs.push('chybí letiště'); else {
+    const pl = (name, model, set, o = {}) => shoot(name, 'plane', null, { v: 0.2, ...o, set: { fp: [], z: 0, hd: 0, model, ...set } }), up = (x, y, z, fp, hd = 0) => ({ x, y, z, hd, fp });
+    await pl('letadlo-stojanka', 'plane_a10', up(A.x + 1.5, A.y + 2.4, 0, []), { v: 0 });
+    await pl('letadlo-draha', 'plane_f7', up(A.x - 0.2, A.y + 1, 0, [{ x: A.x + 3.4, y: A.y + 1, z: 0.15 }]));
+    await pl('letadlo-stoupani', 'plane_dc3', up(A.x + 4.6, A.y + 1, 0.9, [{ x: A.x + 7.4, y: A.y + 1, z: 3 }]));
+    await pl('letadlo-zatacka', 'plane_goliath', up(30, 30, 3, [{ x: 60, y: 30, z: 3 }]), { then: { hd: 2.4 }, wait: 700 });
+    await pl('letadlo-mesto', 'plane_il18', up(34, 17, 3, [{ x: 70, y: 16, z: 3 }]));
+    await pl('letadlo-nad-mestem', 'plane_a320', up(8, 14, 2.2, [{ x: 70, y: 14, z: 3 }]));
+    await pl('letadlo-klesani', 'plane_b737', up(Bp.x - 7.4, Bp.y + 1, 1.7, [{ x: Bp.x - 0.8, y: Bp.y + 1, z: 0.15 }]));
+    await pl('letadlo-pristani', 'plane_dc3', up(Bp.x - 2.4, Bp.y + 1, 0.5, [{ x: Bp.x - 0.8, y: Bp.y + 1, z: 0.15 }]));
+    await pl('letadlo-kridlo', 'plane_f7', up(30, 30, 3, [{ x: 60, y: 30, z: 3 }]), { look: 1.9 }); await pl('letadlo-kridlo-proud', 'plane_a310', up(30, 30, 3, [{ x: 60, y: 30, z: 3 }]), { look: -1.9 });
+    // cizí letadlo: z autobusu je vidět stojící i startující stroj
+    await shoot('letadlo-zvenci', 'bus', null, { set: { x: A.x + 2.6, y: A.y + 4.8, face: 3, path: [] }, look: -0.25, plane: { x: A.x + 1.8, y: A.y + 2.4, z: 0, hd: 0.5, model: 'plane_dc3' } });
+    await shoot('letadlo-zvenci-start', 'bus', null, { set: { x: A.x + 1.5, y: A.y + 4.4, face: 3, path: [] }, plane: { x: A.x + 1.6, y: A.y + 1, z: 0.45, hd: 0, model: 'plane_a10', v: 0.2 } });
+  }
   for (const type of [4, 6]) { await p.evaluate(t => { [60, 61].forEach(x => { S.bridge[40][x] = t; }); }, type); await shoot('most-typ' + (type - 3), 'diesel', E(58.6, 40), { others: [['steam2', [[72, 40], [50, 40]], 12.2]] }); }
-  console.log('ms na snímek:', JSON.stringify(cost)); console.log(errs.length ? 'CHYBA kabina: ' + errs.join('; ') : 'OK: kabina'); await b.close(); })();
+  console.log('ms na snímek (nejlepší/prostřední):', JSON.stringify(cost).replace(/"/g, '')); console.log(errs.length ? 'CHYBA kabina: ' + errs.join('; ') : 'OK: kabina'); await b.close(); })();

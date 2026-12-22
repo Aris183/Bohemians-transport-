@@ -75,7 +75,7 @@ export function wheel(a, side, l, r, thick, rim, o = {}) {
 }
 
 // ---- kreslení ----
-// cam = { cx, cy, eye, fx, fy, rx, ry, FL, HZ, W, mix(rgb, d) → barva s mlhou }. pose = { x, y, h (výška spodku), c, s (směr), slope (stoupání), pitch neznáme }.
+// cam = { cx, cy, eye, fx, fy, rx, ry, FL, HZ, W, mix(rgb, d) → barva s mlhou }. pose = { x, y, h (výška spodku), c, s (směr), slope (stoupání), bank (náklon) }.
 const P = [], order = [];
 let proj = null;
 function setup(cam, q) {
@@ -136,6 +136,10 @@ export function drawModel(g, cam, model, pose, o = {}) {
     const s = g.fillStyle = col(f); g.fill(); if (near) { g.strokeStyle = s; g.lineWidth = 0.6; g.stroke(); }   // tenký obrys zakryje spáry mezi stěnami
     if (ppm > 1.1) for (const q of f.dec) if ((!q.fine || near) && polygon(g, q.v)) { g.fillStyle = col(q); g.fill(); }
   }
+}
+// Průsvitný kotouč napříč vozidlem (běžící vrtule): střed q = [a, l, z] v metrech, poloměr r.
+export function drawDisc(g, cam, pose, q, r, fill) {
+  setup(cam, pose); if (polygon(g, Array.from({ length: 18 }, (_, i) => [q[0] / TILE_M, (q[1] + Math.cos(i * 0.349) * r) / TILE_M, (q[2] + Math.sin(i * 0.349) * r) / TILE_M]))) { g.fillStyle = fill; g.fill(); }
 }
 // Bod modelu ve světě (komín, výfuk): { x, y, h }.
 export const pointOf = (q, a, l, z) => ({ x: q.x + (a * q.c - l * q.s) / TILE_M, y: q.y + (a * q.s + l * q.c) / TILE_M, h: q.h + (z + a * (q.slope || 0)) / TILE_M });

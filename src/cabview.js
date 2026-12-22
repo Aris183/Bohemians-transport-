@@ -7,26 +7,28 @@ import { state } from './state.js';
 import { T, B, SIZE, HSTEP, TRUCK_SPEED } from './config.js';
 import { tileCorners, isRailPassable, isPassable, railLaneAxis, laneAxis, inTunnel, bridgeAxis, bridgeRun, bridgeBase, deckHeight, btype, DOORS } from './world.js';
 import { tunnelAhead, castTunnel } from './cabtunnel.js';
-import { drawModel, pointOf, puffs } from './cab3d.js';
+import { drawModel, drawDisc, pointOf, puffs } from './cab3d.js';
 import { modelOfCar, posesOf, resetPoses, forgetGone } from './cabcars.js';
-import { houseModel, plinth, industryModel, platformModel, stopModel, depotModel } from './cabtown.js';
+import { houseModel, plinth, industryModel, platformModel, stopModel, depotModel, airportParts } from './cabtown.js';
+import { VIEW, startFlight, stepFlight, drawCockpit, planeLabel } from './cabplane.js';
 import { settings } from './settings.js';
-import { vehName, stationById, locoOf, isTrain, isBus, isMail, curStop } from './trucks.js';
+import { vehName, stationById, locoOf, isTrain, isBus, isMail, isPlane, curStop } from './trucks.js';
 
 const LEV = 0.22;            // výška jedné hladiny terénu v polích
 const EYE = 0.26;            // výška očí strojvedoucího nad terénem (v polích)
-const LOOK_MAX = 1.7;        // jak daleko se lze rozhlédnout do strany (rad, asi 97°)
+let LOOK_MAX = 1.7;         // jak daleko se lze rozhlédnout do strany (rad, asi 97°)
 let maxD = 34;               // dohled (pole)
 const FOV_F = 0.9;           // ohnisková vzdálenost jako násobek šířky obrazu
 const FOG = [205, 226, 238];
 const DIRS8 = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [1, -1], [-1, -1], [-1, 1]];   // 4 osy a 4 úhlopříčky; bit i = směr DIRS8[i]
 let DS = [];
-function setRange(far) { maxD = far; DS = []; for (let d = 0.35; d < far; d += 0.05 + 0.014 * d) DS.push(d); }          // hloubky kroků paprsku (hustě u kabiny, řídce daleko)
+function setRange(far, a = 0.05, b = 0.014) { maxD = far; DS = []; for (let d = 0.35; d < far; d += a + b * d) DS.push(d); }          // hloubky kroků paprsku (hustě u kabiny, řídce daleko)
 
 let open = false, k = null, root, cvSky, cvWorld, cvFrame, gS, gW, gF, raf = 0, last = 0, t0 = 0;
-let W = 0, H = 0, LW = 0, LH = 0, HZ = 0, HZl = 0, FL = 0, scale = 1, ox = 0, oy = 0;
+let W = 0, H = 0, LW = 0, LH = 0, HZl = 0, FL = 0, scale = 1, ox = 0, oy = 0;
 let br = [], tun = null, tImg = null, tBuf = null, tCv = null;   // br = mosty podle pole, tun = tunel před kabinou nebo kolem ní
-let img, buf32, ytop, occ, corners, arms, curve, n = 0;
+let img, buf32, ytop, occ, corners, arms, curve, tint, sort, hasBr, n = 0;   // tint = základní barva pole (3 čísla), sort = druh pole pro rychlé kreslení: 0 voda a les, 1 tráva, 2 tráva s kresbou navíc (cesta, kolej, stavba, most)
+let fly = null, vw = 0, vh = 0, vhz = 0, hz0 = 0, hTop = 0, lookV = 0, dragY = 0;   // fly = let (jen kabina letadla), vw × vh = velikost plátna krajiny v bodech stránky, vhz = obzor, hz0 = obzor bez stoupání, hTop = nejvyšší terén, lookV = pohled dolů
 let cam = null;              // kamera snímku: poloha, směr dopředu (fx, fy) a doprava (rx, ry); používají ji i 3D modely
 let look = 0, lookHold = 0, dragging = false, dragX = 0, steer = 0, yaw = 0, bob = 0, px0 = 0, py0 = 0, pInit = false;
 
@@ -40,18 +42,19 @@ const clamp8 = v => v < 0 ? 0 : v > 255 ? 255 : v | 0;
 // Příprava dat: výšky rohů polí a ramena kolejí a silnic (aby se nemusely počítat při každém snímku).
 function prepare() {
   n = state.map.length;
-  corners = new Float32Array(n * n * 4); arms = new Uint8Array(n * n * 2); curve = new Uint8Array(n * n);
-  br = new Array(n * n);
+  corners = new Float32Array(n * n * 4); arms = new Uint8Array(n * n * 2); curve = new Uint8Array(n * n); tint = new Float32Array(n * n * 3); sort = new Uint8Array(n * n);
+  br = new Array(n * n); hasBr = new Uint8Array(n * n); hTop = 0;
   const inn = (x, y) => x >= 0 && y >= 0 && x < n && y < n;
   const rp = (x, y, ax) => { if (!inn(x, y) || state.rail[y][x] === 2 || !isRailPassable(x, y)) return false; const l = railLaneAxis(x, y); return !l || l === ax; };
   const dp = (x, y, ax) => { if (!inn(x, y) || !(state.road[y][x] || (state.bridge[y][x] && state.bridge[y][x] < 4) || state.tunnel[y][x] === 1 || state.tunnel[y][x] === 2)) return false; const l = laneAxis(x, y); return !l || l === ax; };
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const c = tileCorners(x, y), i = (y * n + x) * 4; corners[i] = c[0]; corners[i + 1] = c[1]; corners[i + 2] = c[2]; corners[i + 3] = c[3];
-    let rm = 0, dm = 0;
+    const c = tileCorners(x, y), i = (y * n + x) * 4; corners[i] = c[0]; corners[i + 1] = c[1]; corners[i + 2] = c[2]; corners[i + 3] = c[3]; hTop = Math.max(hTop, c[0] * LEV, c[1] * LEV, c[2] * LEV, c[3] * LEV);
+    let rm = 0, dm = 0; baseTint(x, y);
     if (state.bridge[y][x]) {   // most: mostovka leží nad vodou nebo údolím
       const ax = bridgeAxis(x, y), q = bridgeRun(x, y, ax === 'x' ? 1 : 0, ax === 'x' ? 0 : 1), type = btype(state.bridge[y][x]);
-      br[y * n + x] = { x, y, ax, i: q.i, len: q.len, type, rail: state.bridge[y][x] > 3, base: bridgeBase(x, y), half: 0.36 };
+      hasBr[y * n + x] = 1; br[y * n + x] = { x, y, ax, i: q.i, len: q.len, type, rail: state.bridge[y][x] > 3, base: bridgeBase(x, y), half: 0.36 };
     }
+    if (state.bridge[y][x] || state.bld[y][x]) sort[y * n + x] = 2;
     if (inTunnel(x, y)) { arms[(y * n + x) * 2] = 0; continue; }   // nad tunelem je jen kopec
     if (isRailPassable(x, y)) {
       const own = railLaneAxis(x, y);
@@ -65,8 +68,19 @@ function prepare() {
       DIRS8.slice(0, 4).forEach(([dx, dy], j) => { const ax = dx ? 'x' : 'y'; if ((!own || own === ax) && dp(x + dx, y + dy, ax)) dm |= 1 << j; });
       if (!dm) dm = own === 'y' ? 10 : 5;
     }
-    arms[(y * n + x) * 2] = rm; arms[(y * n + x) * 2 + 1] = dm;
+    arms[(y * n + x) * 2] = rm; arms[(y * n + x) * 2 + 1] = dm; if (rm || dm) sort[y * n + x] = 2;
   }
+}
+// Základní barva pole: druh terénu a stínování podle svahu.
+function baseTint(x, y) {
+  const t = state.map[y][x], hh = hash(x, y), i = (y * n + x) * 4, j = (y * n + x) * 3; let r, g, b;
+  if (t === T.WATER) { r = 48; g = 120; b = 186; }
+  else {
+    const sx = (corners[i + 1] + corners[i + 2] - corners[i] - corners[i + 3]) / 2, sy = (corners[i + 2] + corners[i + 3] - corners[i] - corners[i + 1]) / 2, sh = 1 - 0.07 * (sx + 0.5 * sy), k2 = hh * 12;
+    if (t === T.FOREST) { r = (46 + hh * 14) * sh; g = (90 + hh * 18) * sh; b = 46 * sh; } else { r = (84 + k2) * sh; g = (152 + k2 * 1.2) * sh; b = (66 + k2 * 0.5) * sh; }
+    sort[y * n + x] = 1;
+  }
+  tint[j] = r; tint[j + 1] = g; tint[j + 2] = b;
 }
 // Bod na přímé dráze (rameno – střed – rameno, souřadnice vozidla) převedený na oblouk zatáčky.
 function warpCurve(x, y) {
@@ -83,23 +97,13 @@ function hAt(px, py) {
   return corners[i] * (1 - u) * (1 - v) + corners[i + 1] * u * (1 - v) + corners[i + 2] * u * v + corners[i + 3] * (1 - u) * v;
 }
 
-// Barva bodu terénu (u, v = poloha uvnitř pole, d = vzdálenost pro mlhu a ubývání detailu).
+// Barva bodu terénu s kresbou navíc; obyčejnou trávu, les a vodu počítá rovnou renderTerrain (u, v = poloha uvnitř pole, d = vzdálenost pro mlhu a ubývání detailu).
 function colorAt(ix, iy, u, v, d, fog) {
   let r, g, b;
   if (ix < 0 || iy < 0 || ix >= n || iy >= n) { r = 46; g = 118; b = 180; }
   else {
-    const t = state.map[iy][ix], hh = hash(ix, iy), i = (iy * n + ix) * 4;
-    const sx = (corners[i + 1] + corners[i + 2] - corners[i] - corners[i + 3]) / 2, sy = (corners[i + 2] + corners[i + 3] - corners[i] - corners[i + 1]) / 2, sh = 1 - 0.07 * (sx + 0.5 * sy);
-    if (t === T.WATER) { r = 48; g = 120; b = 186; }
-    else if (t === T.FOREST) { r = 46 + hh * 14; g = 98 + hh * 18; b = 50; }
-    else {
-      const k2 = hh * 12; r = (84 + k2) * sh; g = (152 + k2 * 1.2) * sh; b = (66 + k2 * 0.5) * sh;
-      if (d < 12) {   // drobná kresba trávy (hrubší skvrnky a kytičky; jemnější by při jízdě blikaly), s dálkou plynule mizí
-        const fh = hash(ix * 8 + (u * 8 | 0), iy * 8 + (v * 8 | 0)), f = 1 - d / 12, dv = (fh - 0.5) * 14 * f;
-        r += dv * 0.6; g += dv; b += dv * 0.4;
-        if (fh > 0.992 && d > 2 && d < 8) { const y2 = fh > 0.996; r = y2 ? 246 : 244; g = y2 ? 214 : 240; b = y2 ? 70 : 236; }
-      }
-    }
+    const t = state.map[iy][ix], hh = hash(ix, iy), i = (iy * n + ix) * 4, q3 = (iy * n + ix) * 3; r = tint[q3]; g = tint[q3 + 1]; b = tint[q3 + 2];
+    if (d < 12 && t !== T.WATER) { const dv = (hash(ix * 8 + (u * 8 | 0), iy * 8 + (v * 8 | 0)) - 0.5) * 14 * (1 - d / 12); r += dv * 0.6; g += dv; b += dv * 0.4; }
     const m = br[i >> 2], mq = m ? Math.abs((m.ax === 'x' ? v : u) - 0.5) : 1, onDeck = mq < 0.36;
     if (onDeck) {   // mostovka: dřevěná prkna, ocelový plech nebo beton, na kraji nosník
       const c = m.type === 1 ? [150, 110, 66] : m.type === 2 ? [128, 136, 144] : [184, 180, 168], al = m.ax === 'x' ? u : v; r = c[0]; g = c[1]; b = c[2];
@@ -107,7 +111,11 @@ function colorAt(ix, iy, u, v, d, fog) {
       if (mq > 0.31) { r *= 0.62; g *= 0.62; b *= 0.62; }
     }
     const bl = state.bld[iy][ix];
-    if (bl && t !== T.WATER) { r = 138; g = 126; b = 104; }
+    if (bl === B.AIRPORT && state.org[iy][ix]) {   // letiště: tráva, dráha se značením a odbavovací plocha (jako v renderer.js)
+      const X = ix - state.org[iy][ix].x + u, Y = iy - state.org[iy][ix].y + v;
+      if (Y > 1.2 && Y < 1.8) { r = 92; g = 96; b = 103; const w = Math.max(0.03, 0.9 * d / FL); if (Math.abs(Y - 1.5) < w && (X + 0.75) % 1 < 0.45 || Math.abs(Y - 1.23) < w * 0.5 || Math.abs(Y - 1.77) < w * 0.5 || (X < 0.3 || X > 3.7) && X > 0.06 && X < 3.94 && (Y * 14) % 1 < 0.5) { const q = 1 - 0.8 * Math.min(1, Math.max(0, (d - 9) / 12)); r += (232 - r) * q; g += (232 - g) * q; b += (224 - b) * q; } }
+      else if (Y > 2.1 && Y < 3.9 && X > 1.3 && X < 3.8 || Y >= 1.8 && Y <= 2.1 && (X > 1.7 && X < 2.3)) { r = 140; g = 143; b = 148; if (Math.abs(X - 2) < Math.max(0.015, 0.7 * d / FL)) { r = 226; g = 190; b = 70; } else if (d < 9 && ((X * 2) % 1 < 0.03 || (Y * 2) % 1 < 0.03)) { r = 124; g = 127; b = 132; } }
+    } else if (bl && t !== T.WATER) { r = 138; g = 126; b = 104; }
     const rm = arms[(iy * n + ix) * 2], dm = arms[(iy * n + ix) * 2 + 1], px = u - 0.5, py = v - 0.5, lod = d < 9 ? 0 : Math.min(1, (d - 9) / 10);
     if (dm) {   // silnice: šedý pás s přerušovanou čarou
       for (let j = 0; j < 8; j++) if (dm & (1 << j)) {
@@ -132,7 +140,7 @@ function colorAt(ix, iy, u, v, d, fog) {
       if (shoulder && !ballast) { r *= 0.86; g *= 0.88; b *= 0.8; }
       if (ballast && !onDeck) { const dk = 1 - 0.2 * lod; r = (122 + hh * 10) * dk; g = (116 + hh * 10) * dk; b = (106 + hh * 8) * dk; }
       if (sleeper) { const w = 1 - lod; r += (76 - r) * w; g += (56 - g) * w; b += (40 - b) * w; }
-      if (rail) { const w = 1 - 0.35 * lod; r += (196 - r) * w; g += (200 - g) * w; b += (208 - b) * w; }
+      if (rail) { const w = 1 - (fly ? 0.85 : 0.35) * lod; r += (196 - r) * w; g += (200 - g) * w; b += (208 - b) * w; }
     }
   }
   r += (FOG[0] - r) * fog; g += (FOG[1] - g) * fog; b += (FOG[2] - b) * fog;
@@ -148,12 +156,15 @@ function targetYaw() {
 
 function resize() {
   W = innerWidth; H = innerHeight; const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  [cvSky, cvFrame].forEach(c => { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); });
-  LW = Math.min(Math.round(W), settings.quality === 'low' ? 320 : settings.quality === 'high' ? 760 : 560); LH = Math.round(LW * H / W);
+  scale = Math.min(W / 844, H / 390); ox = (W - 844 * scale) / 2; oy = H - 390 * scale;
+  let x = 0, y = 0; vw = W; vh = H; hz0 = oy + 170 * scale;
+  if (fly) { vw = VIEW.w * scale; vh = VIEW.h * scale; x = ox + VIEW.cx * scale - vw / 2; y = oy + VIEW.cy * scale - vh / 2; hz0 = oy + VIEW.hz * scale - y; }   // letadlo: větší plátno kolem okna, které se při náklonu otáčí
+  [cvSky, cvWorld].forEach(c => { c.style.cssText = 'position:absolute;left:' + x + 'px;top:' + y + 'px;width:' + vw + 'px;height:' + vh + 'px'; });
+  cvSky.width = Math.round(vw * dpr); cvSky.height = Math.round(vh * dpr); cvFrame.width = Math.round(W * dpr); cvFrame.height = Math.round(H * dpr);
+  LW = Math.min(Math.round(vw), settings.quality === 'low' ? 320 : settings.quality === 'high' ? 760 : fly ? 520 : 560); LH = Math.round(LW * vh / vw);
   cvWorld.width = LW; cvWorld.height = LH;
   img = new ImageData(LW, LH); buf32 = new Uint32Array(img.data.buffer); ytop = new Int16Array(LW); occ = new Int16Array(DS.length * LW);
-  scale = Math.min(W / 844, H / 390); ox = (W - 844 * scale) / 2; oy = H - 390 * scale;
-  HZ = oy + 170 * scale; HZl = HZ / H * LH; FL = LW * FOV_F;
+  vhz = hz0; HZl = vhz / vh * LH; FL = LW * (fly ? VIEW.fov : FOV_F);
   gS = cvSky.getContext('2d'); gS.setTransform(dpr, 0, 0, dpr, 0, 0);
   gW = cvWorld.getContext('2d'); gF = cvFrame.getContext('2d'); gF.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
@@ -161,7 +172,7 @@ function resize() {
 export function openCab(train) {
   if (!root) {
     root = document.createElement('div'); root.id = 'cab';
-    root.style.cssText = 'position:fixed;inset:0;z-index:45;background:#111;display:none';
+    root.style.cssText = 'position:fixed;inset:0;z-index:45;background:#111;display:none;overflow:hidden';
     const mk = () => { const c = document.createElement('canvas'); c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; root.appendChild(c); return c; };
     cvSky = mk(); cvWorld = mk(); cvFrame = mk();
     const x = document.createElement('button'); x.textContent = '✕ Zavřít'; x.id = 'cabx';
@@ -169,8 +180,8 @@ export function openCab(train) {
     x.addEventListener('click', closeCab); root.appendChild(x); document.body.appendChild(root);
     // rozhlížení na obě strany: tažení prstem / myší, šipky na klávesnici nebo tlačítka ◀ ▶ (po puštění se pohled vrátí dopředu)
     root.style.touchAction = 'none';
-    root.addEventListener('pointerdown', e => { if (e.target.tagName === 'BUTTON') return; dragging = true; dragX = e.clientX; try { root.setPointerCapture(e.pointerId); } catch (_) {} });
-    root.addEventListener('pointermove', e => { if (!dragging) return; look = Math.max(-LOOK_MAX, Math.min(LOOK_MAX, look - (e.clientX - dragX) / W * 2.6)); dragX = e.clientX; });
+    root.addEventListener('pointerdown', e => { if (e.target.tagName === 'BUTTON') return; dragging = true; dragX = e.clientX; dragY = e.clientY; try { root.setPointerCapture(e.pointerId); } catch (_) {} });
+    root.addEventListener('pointermove', e => { if (!dragging) return; look = Math.max(-LOOK_MAX, Math.min(LOOK_MAX, look - (e.clientX - dragX) / W * 2.6)); dragX = e.clientX; if (fly) lookV = Math.max(0, Math.min(0.55, lookV + (e.clientY - dragY) / H * -1.2)); dragY = e.clientY; });   // v letadle se tažením nahoru dá podívat i dolů na krajinu
     const endDrag = () => { dragging = false; }; root.addEventListener('pointerup', endDrag); root.addEventListener('pointercancel', endDrag);
     [['◀', -1, 'left:max(10px,env(safe-area-inset-left))'], ['▶', 1, 'right:max(10px,env(safe-area-inset-right))']].forEach(([t, d, pos]) => {
       const bt = document.createElement('button'); bt.textContent = t; bt.className = 'cablook';
@@ -182,12 +193,12 @@ export function openCab(train) {
     window.addEventListener('keydown', e => { if (!open) return; if (e.key === 'Escape') closeCab(); if (e.key === 'ArrowLeft') lookHold = -1; if (e.key === 'ArrowRight') lookHold = 1; });
     window.addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') lookHold = 0; });
   }
-  k = train; pInit = false; look = 0; lookHold = 0; dragging = false; open = true; root.style.display = 'block'; setRange(34); resetPoses(); prepare(); resize(); yaw = targetYaw(); t0 = performance.now(); last = 0;
+  [cvSky, cvWorld].forEach(c => { c.style.transform = ''; }); k = train; pInit = false; look = 0; lookHold = 0; dragging = false; open = true; root.style.display = 'block'; fly = isPlane(k) ? startFlight(k) : null; lookV = 0; LOOK_MAX = fly ? 2.3 : 1.7; if (fly) setRange(settings.quality === 'low' ? 44 : 64, 0.05, 0.0095); else setRange(34); resetPoses(); prepare(); resize(); yaw = targetYaw(); t0 = performance.now(); last = 0;
   cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }
 export function closeCab() { open = false; if (root) root.style.display = 'none'; cancelAnimationFrame(raf); state.redraw = true; }
 
-const fogOf = d => { const t = Math.min(1, d / maxD); return t * t * 0.7; };
+const fogOf = d => { const t = Math.min(1, d / maxD); return t * t * (fly ? 0.97 : 0.7); };
 const mix = (c, d) => { const f = fogOf(d); return 'rgb(' + clamp8(c[0] + (FOG[0] - c[0]) * f) + ',' + clamp8(c[1] + (FOG[1] - c[1]) * f) + ',' + clamp8(c[2] + (FOG[2] - c[2]) * f) + ')'; };
 
 function frame(ts) {
@@ -196,6 +207,7 @@ function frame(ts) {
   if (!state.trucks.includes(k)) { closeCab(); return; }
   if (ts - last < 33) return;
   const dt = Math.min(0.1, (ts - (last || ts - 33)) / 1000); last = ts; const t1 = performance.now();
+  if (fly) { flightFrame(ts, dt, t1); return; }
   let da = targetYaw() - yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); yaw += da * (1 - Math.exp(-dt * 2.5)); steer += (Math.max(-1, Math.min(1, da * 3)) - steer) * (1 - Math.exp(-dt * 6));
   if (lookHold) look = Math.max(-LOOK_MAX, Math.min(LOOK_MAX, look + lookHold * 1.9 * dt)); else if (!dragging) look *= Math.exp(-dt * 3.2);   // po puštění se pohled vrátí dopředu
   const vyaw = yaw + look, fx = Math.cos(vyaw), fy = Math.sin(vyaw), rx = -fy, ry = fx;
@@ -214,14 +226,30 @@ function frame(ts) {
   cabCost = performance.now() - t1;
 }
 
+// Snímek kabiny letadla: kamera podle letu (cabplane.js), náklon otáčí plátno s nebem a krajinou, stoupání posouvá obzor.
+function flightFrame(ts, dt, t1) {
+  stepFlight(fly, k, dt, groundUnder); now = ts / 1000; tun = null; yaw = fly.yaw;
+  if (lookHold) look = Math.max(-LOOK_MAX, Math.min(LOOK_MAX, look + lookHold * 1.9 * dt)); else if (!dragging) look *= Math.exp(-dt * 3.2);
+  if (!dragging) lookV *= Math.exp(-dt * 1.6);
+  const v = yaw + look, fx = Math.cos(v), fy = Math.sin(v), roll = fly.roll * Math.cos(look), pitch = fly.pitch * Math.cos(look) - fly.roll * Math.sin(look) - lookV, cx = fly.x + 0.5 + Math.cos(yaw) * 0.3, cy = fly.y + 0.5 + Math.sin(yaw) * 0.3;
+  vhz = hz0 + Math.tan(pitch) * FL * vw / LW; HZl = vhz / vh * LH;
+  cam = { cx, cy, eye: fly.eye, fx, fy, rx: -fy, ry: fx, FL, HZ: HZl, W: LW, half: LW / 2 / FL, mix };
+  const tf = 'rotate(' + (-roll * 57.2958).toFixed(2) + 'deg)'; cvSky.style.transform = tf; cvWorld.style.transform = tf;
+  drawSky(now, v); renderTerrain(cx, cy, fx, fy, -fy, fx, fly.eye); gW.putImageData(img, 0, 0); drawObjects(cx, cy, dt);
+  const g = gF; g.clearRect(0, 0, W, H); g.save(); g.translate(ox, oy); g.scale(scale, scale); drawCockpit(g, k, fly, look, ox / scale + 1, -oy / scale); planeLabel(g, k, fly); g.restore();
+  cabCost = performance.now() - t1;
+}
+
 function drawSky(time, yaw) {
-  const g = gS, hz = HZ, grad = g.createLinearGradient(0, 0, 0, hz); grad.addColorStop(0, '#6fa8d8'); grad.addColorStop(1, '#cfe6f2');
+  const g = gS, hz = vhz, W = vw, H = vh, high = fly ? Math.min(1, fly.z / 3) : 0, grad = g.createLinearGradient(0, 0, 0, hz); grad.addColorStop(0, '#6fa8d8'); grad.addColorStop(1, '#cfe6f2');
   g.fillStyle = grad; g.fillRect(0, 0, W, H);
+  if (fly) { g.fillStyle = 'rgb(' + FOG + ')'; g.fillRect(0, hz - 1, W, H); }   // pod obzorem opar, do kterého krajina přechází
   const fpx = FL * W / LW;
   const hill = (col, base, amp, f, ph) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, hz + 2);
     for (let x = 0; x <= W; x += 6) { const a = yaw + Math.atan((x - W / 2) / fpx); g.lineTo(x, hz - (base + amp * Math.sin(a * f + ph) + amp * 0.5 * Math.sin(a * f * 2.3 + ph * 2)) * scale); }
     g.lineTo(W, hz + 2); g.fill(); };
-  hill('#7f9fb0', 34, 16, 5, 1); hill('#5f8a62', 14, 9, 9, 3);
+  if (high < 1) { g.globalAlpha = 1 - high * 0.35; const q = 1 - high * 0.75; hill('#7f9fb0', 34 * q, 16 * q, 5, 1); hill(fly ? '#87a8a0' : '#5f8a62', 14 * q, 9 * q, 9, 3); g.globalAlpha = 1; } else hill('#a9c2cf', 8, 5, 5, 1);
+  if (fly) { const q = g.createLinearGradient(0, hz - 26 * scale, 0, hz); q.addColorStop(0, 'rgba(' + FOG + ',0)'); q.addColorStop(1, 'rgb(' + FOG + ')'); g.fillStyle = q; g.fillRect(0, hz - 26 * scale, W, 26 * scale); g.fillStyle = 'rgb(' + FOG + ')'; g.fillRect(0, hz - 1, W, 5); }
   g.fillStyle = 'rgba(255,255,255,.85)';
   [[0.3, 50, 60], [1.4, 34, 46], [2.6, 58, 70], [4.0, 38, 52], [5.3, 46, 60]].forEach(([a, y, r]) => {
     const x = W / 2 + (((a - yaw) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI) * fpx + time * 3;
@@ -232,17 +260,32 @@ function drawSky(time, yaw) {
 function renderTerrain(cx, cy, fx, fy, rx, ry, eye) {
   buf32.fill(0); ytop.fill(LH);
   const half = LW / 2, skip = tun && tun.inside ? tun.dOut : -1;   // z tunelu je vidět až krajina za výjezdem
-  for (let i = 0; i < DS.length; i++) {
-    const d = DS[i], bx = cx + fx * d, by = cy + fy * d, ex = rx * d / FL, ey = ry * d / FL, kz = FL / d, fog = fogOf(d);
+  const W1 = LW, wat = [46, 118, 180];
+  let i0 = 0; const below = LH - HZl; if (fly) while (i0 < DS.length - 1 && (eye - hTop - 0.35) * FL / DS[i0] > below) i0++;   // z výšky: co je pod spodním okrajem obrazu, se nepočítá
+  if (i0) occ.fill(LH, 0, i0 * LW);
+  for (let i = i0; i < DS.length; i++) {
+    const d = DS[i], ex = rx * d / FL, ey = ry * d / FL, kz = FL / d, fog = fogOf(d), nf = 1 - fog, f0 = FOG[0] * fog, f1 = FOG[1] * fog, f2 = FOG[2] * fog, grain = d < 12 ? 14 * (1 - d / 12) : 0, tufts = d > 2 && d < 8;
     occ.set(ytop, i * LW);
-    for (let c = 0; c < LW; c++) {
+    let px = cx + fx * d + ex * (0.5 - half) - ex, py = cy + fy * d + ey * (0.5 - half) - ey;
+    for (let c = 0; c < W1; c++) {
+      px += ex; py += ey;
       const yt = ytop[c]; if (yt <= 0) continue;
-      const o = c + 0.5 - half, px = bx + ex * o, py = by + ey * o;
       if (skip > 0 && (px - cx) * tun.dx + (py - cy) * tun.dy < skip) continue;
-      const ys = HZl + (eye - hAt(px, py) * LEV) * kz, y0 = ys > 0 ? Math.ceil(ys) : 0;
+      const ix = Math.floor(px), iy = Math.floor(py), inn = ix >= 0 && iy >= 0 && ix < n && iy < n, t = inn ? iy * n + ix : 0, u = px - ix, v = py - iy; let h = 0;
+      if (inn) { if (hasBr[t]) h = hAt(px, py); else { const q = t * 4, a = corners[q] + (corners[q + 1] - corners[q]) * u, b = corners[q + 3] + (corners[q + 2] - corners[q + 3]) * u; h = a + (b - a) * v; } }
+      const ys = HZl + (eye - h * LEV) * kz, y0 = ys > 0 ? Math.ceil(ys) : 0;
       if (y0 >= yt) continue;
-      const ix = Math.floor(px), iy = Math.floor(py), col = colorAt(ix, iy, px - ix, py - iy, d, fog);
-      for (let y = y0; y < yt; y++) buf32[y * LW + c] = col;
+      let col; const so = inn ? sort[t] : 0;
+      if (so === 2) col = colorAt(ix, iy, u, v, d, fog);
+      else {
+        let r, g, b; if (inn) { const q = t * 3; r = tint[q]; g = tint[q + 1]; b = tint[q + 2]; } else { r = wat[0]; g = wat[1]; b = wat[2]; }
+        if (so && grain) {   // drobná kresba trávy (hrubší skvrnky a kytičky; jemnější by při jízdě blikaly), s dálkou plynule mizí
+          const fh = hash(ix * 8 + (u * 8 | 0), iy * 8 + (v * 8 | 0)), dv = (fh - 0.5) * grain; r += dv * 0.6; g += dv; b += dv * 0.4;
+          if (fh > 0.992 && tufts) { const y2 = fh > 0.996; r = y2 ? 246 : 244; g = y2 ? 214 : 240; b = y2 ? 70 : 236; }
+        }
+        col = -16777216 | (b * nf + f2) << 16 | (g * nf + f1) << 8 | (r * nf + f0);
+      }
+      for (let y = y0, p = y0 * W1 + c; y < yt; y++, p += W1) buf32[p] = col;
       ytop[c] = y0;
     }
   }
@@ -331,12 +374,12 @@ function collect(cx, cy, dt) {
       const c = (y * n + x) * 4, hi = Math.max(corners[c], corners[c + 1], corners[c + 2], corners[c + 3]), lo = Math.min(corners[c], corners[c + 1], corners[c + 2], corners[c + 3]), v = Math.floor(hash(x, y) * 97), md = houseModel(hs % 8, v % 3);
       addBox(x + 0.5, y + 0.5, hi * LEV, (v % 4) * Math.PI / 2, { ha: md.ha, hl: md.hl, H: md.H, draw: o => { if (hi > lo) model({ ...o, c: 1, s: 0 }, plinth((hi - lo) * LEV)); model(o, md); if (o.d < 16 && v % 3 && md.chimney) puffs(gW, cam, pointOf(o, ...md.chimney), now + v, { n: 3, rate: 0.35, wx: 0.5, wy: 0.2, a: 0.4 }); } });
     }
-    else if (t === T.FOREST && !bl && !state.road[y][x] && !state.rail[y][x]) { const hh = hash(x, y); if (dd < TREE_R) addPoint(x + 0.2 + 0.6 * hash(y, x), y + 0.2 + 0.6 * hh, 1, { kind: 'tree', h: hh }); }
+    else if (t === T.FOREST && !bl && !state.road[y][x] && !state.rail[y][x]) { const hh = hash(x, y); if (dd < (fly ? 26 : TREE_R)) addPoint(x + 0.2 + 0.6 * hash(y, x), y + 0.2 + 0.6 * hh, 1, { kind: 'tree', h: hh }); }
     else if (t === T.GRASS && !bl && !state.road[y][x] && !state.rail[y][x]) { const hh = hash(x * 3 + 1, y * 5 + 2); if (hh < 0.06 && dd < 16) addPoint(x + 0.15 + 0.7 * hash(y + 9, x), y + 0.15 + 0.7 * hash(x + 4, y), 2, { kind: hh < 0.015 ? 'rock' : 'bush', h: hh * 16 }); }
   }
   INDS.forEach(([key, code]) => (state.inds[key] || []).forEach(m => { const z = SIZE[code] / 2, md = industryModel(code, Math.min(3, m.lv || 1)); addBox(m.x + z, m.y + z, hAt(m.x + z, m.y + z) * LEV, 0, { ha: md.ha, hl: md.hl, H: md.H, draw: o => { model(o, md); (md.stacks || []).forEach((q, i) => puffs(gW, cam, pointOf(o, q[0], q[1], q[2]), now + i, { n: 5, rate: 0.3, wx: 1.2, wy: 0.5, up: 1.1, size: q[3] || 1.6, a: 0.45 })); } }); }));
   state.stations.forEach(st => {
-    if (st.air) return;
+    if (st.air) { const h = hAt(st.x + 2, st.y + 2) * LEV; airportParts().forEach(([ax, ay, md]) => addBox(st.x + ax, st.y + ay, h, 0, { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) })); return; }
     if (st.rail) { const len = st.len || 1, yx = st.axis === 'y', md = platformModel(len); for (let i = 0; i < (st.tracks || 1); i++) addBox(yx ? st.x + i + 0.5 : st.x + len / 2, yx ? st.y + len / 2 : st.y + i + 0.5, hAt(st.x + 0.5, st.y + 0.5) * LEV, yx ? Math.PI / 2 : 0, { ha: md.ha, hl: md.hl, l0: md.l0, l1: md.l1, H: md.H, draw: o => model(o, md) }); }
     else { const md = stopModel(!!st.pax || st.kind === 'pax'), ax = st.axis === 'y' ? Math.PI / 2 : 0; addBox(st.x + 0.5, st.y + 0.5, hAt(st.x + 0.5, st.y + 0.5) * LEV, ax, { ha: md.ha, hl: md.hl, l0: md.l0, l1: md.l1, H: md.H, draw: o => model(o, md) }); }
   });
@@ -368,6 +411,7 @@ function extras(o, q, md) {
   const v = q.k, run = (v.v || 0) > 0.001, back = v.rev ? 1 : -1;
   if (md.chimney && !v.broken) puffs(gW, cam, pointOf(o, ...md.chimney), now, { n: 7, rate: run ? 0.8 : 0.35, wx: o.c * back * (run ? 1.6 : 0) + 0.25, wy: o.s * back * (run ? 1.6 : 0) + 0.1, up: 0.6, size: 1.25, a: run ? 0.6 : 0.35, col: '228,228,230' });
   if (md.exhaust && run) puffs(gW, cam, pointOf(o, ...md.exhaust), now, { n: 4, rate: 1.1, wx: -o.c * 0.8, wy: -o.s * 0.8, up: 0.25, size: 0.7, a: 0.3, col: '90,90,94' });
+  if (md.props && run) md.props.forEach(w => drawDisc(gW, cam, o, w, 1.1, 'rgba(40,44,50,.16)'));
   if (v.broken > 0 && !q.i) puffs(gW, cam, pointOf(o, md.len * 4.5, 0, 1.8), now, { n: 4, rate: 0.7, up: 0.5, col: '120,120,120' });
 }
 const drawPoint = o => { if (o.kind === 'bridge') drawBridge(o.m, o.sd); else sprite(o); };
