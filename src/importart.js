@@ -1,5 +1,4 @@
-// Kreslení dovozu: hraniční nádraží (3×3 na okraji mapy) a sklad jaderného paliva (3×3). Jen čte stav; kreslicí pomůcky dostane z renderer.js (A).
-import { IMPORT } from './config.js';
+// Kreslení dovozu: hraniční nádraží (3×3 na okraji mapy). Jen čte stav; kreslicí pomůcky dostane z renderer.js (A).
 import { borderOut } from './import.js';
 
 const WALL = '#d9cfb4', ROOF = '#8b8d90', CONC = '#a8a59b';
@@ -37,21 +36,4 @@ export function drawBorder(A, ox, oy, m) {
     quad([[0, 0], [9, 0.6], [9, 3.6], [0, 3]], '#f4f4f0'); quad([[0, 3], [9, 3.6], [9, 6.6], [0, 6]], '#d0202c'); quad([[0, 0], [4.4, 3.3], [0, 6]], '#1f4b8f');
   });
   items.sort((a, b) => a[0] - b[0]).forEach(i => i[1]());
-}
-// Sklad jaderného paliva: betonová hala s vraty a značkou, oplocený dvůr a rampa, na které stojí dovezené kontejnery.
-export function drawFuelStore(A, ox, oy, p) {
-  const { box, wallL, wallR, line, P, circle, ctx } = A, r = [ox + 0.4, oy + 0.35, 2.1, 1.35];
-  box(ox + 0.08, oy + 0.08, 2.84, 2.84, 0, 0.5, '#8d8a80', '#a5a196');
-  const fence = (x1, y1, x2, y2) => { const q = (t, z) => { const a = P(ox + x1 + (x2 - x1) * t, oy + y1 + (y2 - y1) * t); return [a[0], a[1] - z]; }; for (let i = 0; i <= 12; i++) line(q(i / 12, 0.5), q(i / 12, 5), '#6a7079', 0.5); [2.4, 3.7, 5].forEach(z => line(q(0, z), q(1, z), '#7d848c', 0.35)); };
-  fence(0.12, 0.12, 2.88, 0.12); fence(0.12, 0.12, 0.12, 2.88);
-  box(...r, 0.5, 13, '#c9c8c1', '#8f9296'); box(r[0] - 0.04, r[1] - 0.04, r[2] + 0.08, r[3] + 0.08, 13.5, 1, '#6f767c', '#9aa0a4');
-  for (let i = 1; i < 6; i++) wallL(...r, i / 6 - 0.005, i / 6 + 0.005, 0.5, 13.5, '#a9a89f'); for (let i = 1; i < 4; i++) wallR(...r, i / 4 - 0.007, i / 4 + 0.007, 0.5, 13.5, '#98978f');   // betonové panely
-  wallL(...r, 0.08, 0.36, 0.5, 8.5, '#4b5660'); for (let i = 1; i < 5; i++) wallL(...r, 0.08, 0.36, 0.5 + i * 1.6, 0.8 + i * 1.6, '#66727d');                                                 // vrata
-  wallL(...r, 0, 1, 10.6, 11.5, '#e8b820'); wallR(...r, 0, 1, 10.6, 11.5, '#d2a514');
-  const s = P(r[0] + r[2] * 0.62, r[1] + r[3]), c = [s[0], s[1] - 6.2]; ctx.save(); ctx.translate(c[0], c[1]); ctx.transform(1, 0.5, 0, 1, 0, 0);   // značka radioaktivity na stěně
-  ctx.beginPath(); ctx.arc(0, 0, 3, 0, 6.2832); ctx.fillStyle = '#f2c824'; ctx.fill(); ctx.fillStyle = '#201c10'; for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + i * 2.0944; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 2.5, a - 0.52, a + 0.52); ctx.closePath(); ctx.fill(); } ctx.beginPath(); ctx.arc(0, 0, 0.75, 0, 6.2832); ctx.fillStyle = '#f2c824'; ctx.fill(); ctx.restore();
-  box(ox + 0.4, oy + 1.95, 2.1, 0.7, 0.5, 1.2, CONC, '#c2beb0');   // rampa
-  const n = Math.min(8, Math.ceil((p ? p.fuel : 0) / IMPORT.storeMax * 8)); for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) if (i * 2 + j < n) cask(A, ox + 0.47 + i * 0.5, oy + 2.02 + j * 0.3, 1.7, 0.42, 0.2);
-  const l = P(ox + 2.7, oy + 1.8); line([l[0], l[1] - 0.5], [l[0], l[1] - 15], '#5d646c', 0.9); circle(l[0], l[1] - 15.4, 1.1, p && p.fuel ? '#4be36a' : '#ffd23c');   // lampa: zelená = palivo je, žlutá = prázdno
-  fence(2.88, 0.12, 2.88, 2.88); fence(0.12, 2.88, 2.88, 2.88);
 }

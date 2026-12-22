@@ -249,7 +249,7 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *Známé:* stožáry, měnírna, trolej ani semafory nejsou vidět z kabiny; vlak čekající bez proudu zabírá kolej ostatním. *Nápady:* prodej přebytečného proudu, proud pro města.
 - *Známé mezery:* první elektrická lokomotiva ve hře je až ČSD 150 (1978), mezi roky 1950 a 1978 trolej nemá co využít; chybí ověřit a přidat starší řadu 140 (E 499.0). Trolej není vidět v pohledu z kabiny.
 
-- *Schváleno, připravuje se:* Dukovany a Temelín podle skutečných let, dovoz paliva přes hraniční nádraží; prodej přebytečné elektřiny sousedům je hotový (0.105), viz `NAVRH-jadro-dovoz-vyvoz.md`.
+- *Hotovo (0.113):* Dukovany a Temelín podle skutečných let a dovoz paliva vlakem (`nuclear.js`); prodej přebytku sousedům je z 0.105. *K doladění:* porovnat kresbu s fotkami, výkon a spotřebu podle hraní, datum připojení 2. bloku Temelína (zatím komerční provoz). *Další v pořadí:* spotřeba podniků a měst (bez proudu jen zpomalí), viz `NAVRH-jadro-dovoz-vyvoz.md`.
 
 **3. Lodě**
 - *Dnes:* mapa má vodu (`T.WATER`, hladina 0), mosty vedou přes vodu; plavidla ani přístavy nejsou.
@@ -288,9 +288,9 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *Omezení:* rychlost na telefonu není změřená; krátká stopa hned po výjezdu z depa používá jednodušší natočení vozů.
 
 ### Rozpracováno na pozadí
-- *Hotovo (0.109):* hraniční nádraží, jaderné palivo a vagón, zatím jen v Testovacím světě. *Rozpracováno:* Dukovany a Temelín jako odběratelé paliva. *Známé:* s plným skladem jezdí naložený vlak dokola.
+- *Hotovo (0.109):* hraniční nádraží, jaderné palivo a vagón, od 0.113 pro Dukovany a Temelín. Vlak s palivem u plného skladu počká.
 - Rozpracováno: další 3D lokomotivy (475.1 hotová, dál 556.0 a 751), 3D nádraží, depa a zastávky, historie lodí.
-- *Hotovo (0.106):* podniky ve 2D podle fotek, pole a ohrady kolem farem. *Hotovo (0.109):* 3D modely podniků v Testu 3D. *Zbývá:* kola, křídla a kouř jako 3D, zkouška výkonu na telefonu; u pily, hájovny, statku a šedové haly chybí česká předloha. *Známé:* pohled z velké dálky na hodně podniků se kreslí asi o 5 ms déle než dřív; dobytek se nehýbe; zbouráním stavby se pole na jejím místě zase objeví.
+- *Hotovo (0.106):* podniky ve 2D podle fotek, pole a ohrady kolem farem. *Hotovo (0.109):* 3D modely podniků v Testu 3D. *Hotovo (0.114):* 3D depa, nádraží, zastávky, letiště, měnírna a rozvodna v Testu 3D (`view3d.building`). *Zbývá:* 3D hraniční nádraží, otáčení mapy. *Zbývá:* kola, křídla a kouř jako 3D, zkouška výkonu na telefonu; u pily, hájovny, statku a šedové haly chybí česká předloha. *Známé:* pohled z velké dálky na hodně podniků se kreslí asi o 5 ms déle než dřív; dobytek se nehýbe; zbouráním stavby se pole na jejím místě zase objeví.
 - *Změřeno (22. 12. 2026, počítač bez grafické karty):* se 40 vlaky trvá kreslení snímku ve 3D asi 20–30 ms, kreslené vlaky 27–90 ms. Víc vlaků tedy 3D nezpomalí, protože hotové obrázky se používají znovu. Přechod na jiný herní engine (Phaser) kvůli tomu není potřeba.
 - *Hotovo (0.104):* nápověda k celé hře (❓) s hlídacím testem; stavby na lese si les vykácejí samy.
 - *Hotovo (0.103):* 3D vlaky i v běžné hře, s vypínačem v Nastavení. *Známé:* každý nový úhel nebo poloha kol se poprvé kreslí pomaleji, potom je rychlost stejná jako u kreslených; na telefonu nezměřeno.
@@ -328,7 +328,7 @@ Ve hře jen lokomotivy ČSD 363 a řada 380. Zbytek (Avia A20–A31, Škoda 1203
 - **Příběhová verze:** další volba u Nové hry. Věrná mapa ČSR od roku 1918, města rozmístěná podle skutečnosti a s poměrně zmenšeným počtem obyvatel, historie zapojená do detailu (události, továrny, elektrárny a tratě v pravých letech). Naváže na reálné mapy níže, noviny a období.
 - **Vrtulník** od určitého roku (rok a typ ověřit, např. Mi-1/HC-2, Mi-2, Mi-8): malý heliport místo letiště, málo cestujících nebo pošta.
 - **Podněty od testera (0.110):** *hotovo* zasypání vody (`COST.fill`, `commitFill`), most není vidět skrz kopec, závory a panely přejezdu v kabině, stejné mosty shora i z kabiny (`bridgeart.js`). *Další na řadě:* logika ovládání (nákup vozidel, rozmístění tlačítek); čeká na náčrty.
-- **Opravy ovládání (0.111):** *hotovo* zbouraná zastávka v trase, výkup kolejí v mínusu, zpráva přes panel, trasa a délka nového vlaku, nechtěný oblouk, důvod při málo penězích. *Známé (z testu, zatím neopraveno):* výmoly nikdy nevznikají (tělo podmínky v `buildings.js` je omylem v komentáři); uložení verzí 20–26 se tváří jako prázdná pozice a 5–19 nejdou načíst; čas běží pod výzvou k otočení telefonu; panel auta píše kapacitu 20 místo 18; nápověda uvádí jinou denní výrobu a čekání, než je ve hře.
+- **Opravy ovládání (0.111):** *hotovo* zbouraná zastávka v trase, výkup kolejí v mínusu, zpráva přes panel, trasa a délka nového vlaku, nechtěný oblouk, důvod při málo penězích. *Hotovo (0.112):* výmoly vznikají (22 za 3 roky na 35 polích; s opravami stojí asi 3 % výdělku, bez oprav ho sníží asi o 40 %), hra stojí pod výzvou k otočení, stará uložení jsou poznat. *Známé:* hry verzí 3–26 (20.–21. 12.) nejdou převést.
 - **Větší kolejové oblouky:** *hotovo (0.108)* tah za roh a kreslení přes víc polí (varianta A). *Známé:* v pohledu z kabiny má šikmá kolej dál zlomy místo oblouku. *Možný další krok (nerozhodnuto):* v ostré zatáčce vlak zpomalí, ve velkém oblouku jede naplno; změní výdělky, proto zvlášť a s měřením.
 - **Celá mapa ve 3D a otáčení pohledu:** možné, až budou mít 3D model domy, podniky, stanice a terén. Mezikrok bez přepisu hry: otáčení po čtvrtinách (4 pohledy). Stejný 3D svět by pak sloužil i pro **ruční řízení vozidel** (dnešní kabina kreslí okolí zvlášť a zjednodušeně).
 - **Lodě** mají zatím jen návrh (`NAVRH-lode.md`), tlačítko v nabídce přibude s nimi.

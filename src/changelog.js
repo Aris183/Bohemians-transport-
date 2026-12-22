@@ -2,6 +2,20 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.114', d: '22. 12. 2026', name: 'Test 3D: depa, nádraží a letiště', items: [
+    'V Testu 3D mají 3D model i depa, nádraží, zastávky, letiště, měnírna a hraniční rozvodna. Běžná hra zůstává kreslená.',
+    'Uhlí, ruda a ploty ve 3D ladí s kresbou. Když telefon 3D na chvíli vypne (třeba po návratu z jiné aplikace), samo se obnoví.' ] },
+  { v: '0.113', d: '22. 12. 2026', name: 'Dukovany a Temelín', items: [
+    'V roce 1975 se na mapě začnou stavět <b>Dukovany</b> a v roce 1987 <b>Temelín</b>. Věže rostou před očima, první proud přijde v letech 1985 a 2000.',
+    'Tvoje stavby zůstanou na místě. Když není volná rovná plocha, stavbaři to zkusí za rok.',
+    'Jaderné palivo vozí vlak z hraničního nádraží na okraji mapy. Bez paliva reaktor bezpečně stojí a po dodávce se sám rozjede. Při plném skladu vlak počká.',
+    'Dukovany dají až 80 MW, Temelín až 120 MW. Přebytek prodáš přes hraniční rozvodny.',
+    'V Testovacím světě Dukovany už běží a Temelín se staví. Starší uložená hra je začne stavět nejbližší Nový rok.' ] },
+  { v: '0.112', d: '22. 12. 2026', name: 'Výmoly a další opravy', items: [
+    'Na tvých silnicích konečně vznikají <b>výmoly</b>. Auto, které přes výmol přejede, se opotřebí. Klepni na výmol a oprav ho, nebo oprav všechny najednou. Ulice ve městech si město opravuje samo.',
+    'Pod výzvou „Otoč telefon na šířku“ hra stojí a po otočení jede dál.',
+    'Hra ze staré verze, kterou už nejde nahrát, se netváří jako prázdná pozice. Přepíše se až po potvrzení.',
+    'Panel auta ukazuje správnou kapacitu a nápověda správnou denní výrobu a dobu čekání na náklad.' ] },
   { v: '0.111', d: '22. 12. 2026', name: 'Opravy ovládání', items: [
     'Když zbouráš nádraží nebo zastávku na trase, vozidlo už potichu nejezdí jinam. Vrátí se do depa a hra to napíše. Postavíš-li zastávku znovu na stejném místě, trasa se sama obnoví.',
     'Nový vlak dostane trasu podle nákladu: nakládku co nejblíž depu a k ní nejbližší vykládku. Když vhodná nádraží nejsou, hra napíše, co chybí.',

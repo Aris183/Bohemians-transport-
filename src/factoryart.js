@@ -4,6 +4,7 @@
 // Nehybná část se nakreslí jednou do obrázku (podle druhu, úrovně a zvětšení), zásoby jsou samostatné malé obrázky
 // a každý snímek se kreslí jen kouř a točící se části.
 import { B, SIZE } from './config.js';
+import { nuclearArt } from './nuclearart.js';
 
 const KX = 16 / 12, KY = 8 / 12, KZ = 1.667;             // metr → pixely mapy: do stran, dolů, nahoru
 const SUN = [-0.15, 0.43];                                // o kolik se posune stín na zemi na 1 m výšky (opačně), slunce svítí zleva
@@ -15,7 +16,8 @@ const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const rr = (a, b) => a + (b - a) * rnd();
 const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
 const mul = (h, f) => 'rgb(' + rgb(h).map(v => Math.max(0, Math.min(255, Math.round(v * f)))).join(',') + ')';
-const proj = (x, y, z = 0) => { const q = [(x - y) * KX, (x + y) * KY - z * KZ]; if (K) q.p = [x, y, z]; return q; };
+let VIEW = null;   // [cos, sin] natočení mapy pro kouř a pohyb (animate); zatím ho používá jen zkouška, v běžné hře je vždy null
+const proj = (x, y, z = 0) => { if (VIEW) [x, y] = [x * VIEW[0] + y * VIEW[1], y * VIEW[0] - x * VIEW[1]]; const q = [(x - y) * KX, (x + y) * KY - z * KZ]; if (K) q.p = [x, y, z]; return q; };
 
 // ---------- textury (vzorek w × h metrů se kreslí jen jednou pro dané zvětšení) ----------
 const TEX = {
@@ -431,7 +433,7 @@ const step = (v, max, n) => K ? (v > 0 ? Math.round(n * Math.min(4, Math.ceil(4 
 export const hasPlantArt = code => !!PLANTS[code];
 // Nakreslí podnik se zadním rohem na poli (ox, oy). m = údaje podniku (sklady, úroveň lv), now = čas v s, s = bodů obrazovky na pixel mapy.
 export function drawPlant(ctx, code, ox, oy, m, now, s) {
-  const p = PLANTS[code], n = SIZE[code], lv = Math.max(1, Math.min(3, (m && m.lv) || 1)), S = scaleFor(s);
+  const p = PLANTS[code], n = SIZE[code], lv = p.key ? p.key(m) : Math.max(1, Math.min(3, (m && m.lv) || 1)), S = scaleFor(s);   // key = podoba, která nezávisí jen na úrovni (jaderná elektrárna a její staveniště)
   ctx.save(); ctx.translate((ox - oy) * 16, (ox + oy) * 8);
   const t = ctx.getTransform(); ctx.setTransform(t.a, 0, 0, t.d, Math.round(t.e), Math.round(t.f));   // na celé body obrazovky
   sprite(ctx, code + 'L' + lv, [-n * 16 - 2, -p.up, n * 16 + (p.right || 16), n * 16 + 2], S, () => { p.ground(lv); twice(() => p.body(lv)); });
@@ -441,10 +443,15 @@ export function drawPlant(ctx, code, ox, oy, m, now, s) {
   ctx.restore();
 }
 
-// Pro 3D modely (lab/): popisy podniků a běh s jinou stavebnicí. build(kit, fn) = co fn nakreslí, postaví se jako tělesa; animate = jen kouř a pohyb v dané velikosti pole.
+// Pro 3D modely (lab/): popisy podniků a běh s jinou stavebnicí. build(kit, fn) = co fn nakreslí, postaví se jako tělesa; animate = jen kouř a pohyb v dané velikosti pole; turn = natočení mapy kolem středu podniku v radiánech (stejně jako rotation.y modelu), místa kouře, kol a křídel se otočí s ním.
 export const plantOf = code => PLANTS[code];
+export { plane, fillShape, rect, wallL, wallR, floor, block, gable, lean, hip, win, wins, gate, cornice, plinth, piers, cyl, cone, beam, truss, lamp, vent, fence, heap };   // pomůcky i pro popisy dep, nádraží a zastávek (lab/models/transport.js)
 export function build(kit, fn) { const old = [g, mode, res, seed]; K = kit; g = kit.none; mode = 'draw'; res = kit.res; try { return fn(); } finally { K = null; [g, mode, res, seed] = old; } }
-export function animate(ctx, code, m, now, lv) { const p = PLANTS[code]; if (!p.anim) return; g = ctx; mode = 'draw'; p.anim(ctx, m, now, lv); g = null; }
+export function animate(ctx, code, m, now, lv, turn = 0) {
+  const p = PLANTS[code]; if (!p.anim) return; g = ctx; mode = 'draw';
+  if (turn) { const c = SIZE[code] * 6, a = proj(c, c); VIEW = [Math.cos(turn), Math.sin(turn)]; const b = proj(c, c); ctx.save(); ctx.translate(a[0] - b[0], a[1] - b[1]); }
+  p.anim(ctx, m, now, lv); if (turn) { VIEW = null; ctx.restore(); } g = null;
+}
 
 // ---------- jednotlivé podniky ----------
 // up = kolik pixelů nad zadní roh podnik sahá, ground = povrch dvora, body(lv) = stavby, stock = zásoby, anim = pohyb
@@ -868,4 +875,5 @@ const PLANTS = {
       [29.4, 34.8].forEach(x => smoke(ctx, x, 20.4, 41, now, { a: 0.85 * f, r: 2.3, rise: 30, n: 7 }));
     },
   },
+  [B.NUCLEAR]: nuclearArt({ proj, seg, block, cyl, dome, beam, area, yard, track, fence, lamp, rect, wins, gate, plinth, cornice, floor, heap, crate, smoke, EL, KZ, mode: () => mode, g: () => g }),
 };

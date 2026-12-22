@@ -53,7 +53,8 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 - **Provoz stojí peníze** (jednou za měsíc): každé auto má pevný měsíční poplatek a platí se i za každé ujeté pole; silnice a mosty mají údržbu. Výši nákladů (nízké / střední / vysoké) zvolíš v **Nastavení**.
 - Auto má **životnost 15 let**. Starší auto je dosloužilé a hra na to upozorní.
 - Auto má **stav 0–100 %**. Časem se opotřebuje a hlavně ho poškodí **výmoly** na silnici. Čím je stav horší, tím častěji se auto **porouchá** a pár dní stojí. Pod 50 % samo zajede do svého depa do **servisu** (20 Kč) a pak pokračuje v trase.
-- **Výmoly** se na silnicích objevují náhodně. Klepni na výmol a stiskni **Opravit** (100 Kč).
+- **Výmoly** se na silnicích objevují náhodně. Klepni na výmol a stiskni **Opravit** (100 Kč), nebo **Opravit všechny**. Ulice měst si město opravuje samo.
+- **Jaderné elektrárny** staví hra sama: Dukovany (stavba 1975, proud 1985–1987, 80 MW) a Temelín (stavba 1987, proud 2000–2003, 120 MW). Hráčovy stavby se nebourají. Palivo vozí vlak z hraničního nádraží (24 ks za rok), bez něj reaktor bezpečně stojí. Výkony a spotřeba jsou herní odhad.
 - Do mínusu se dostaneš jen úrokem a provozními náklady. Pak nejde nic stavět ani kupovat a hra varuje. Když jsi v mínusu **3 měsíce po sobě**, přijde **bankrot** a hra končí (Nová hra / Nahrát hru).
 - **Období a modely vozidel (`src/eras.js`, rozpracované):** čistá data bez závislostí: `ERAS` (devět období od 1918, 1939, 1945, 1948, 1969, 1989, 1993, 2004 a 2020 s názvem a krátkým popisem; jen text, nemění pravidla), `VEHICLES` (id, jméno, druh, od/do, rychlost, nosnost, cena: Soda N1–N3, Karoza K1–B3 a lokomotivy 1–6) a `BUILDINGS` (zatím jen data). Dotazy `vehiclesIn / newestIn / buildingsIn / canBuild / introducedIn (rok)`. Rok = `START_YEAR` + `state.day`. V depu se nabízí nejnovější model, vozidlo si ho pamatuje (`k.model`, uložení VERSION 36). Obrázek se k záznamu připojí polem `art`, bez něj se kreslí dnešní tvary. Jména jsou vymyšlená. Kontrola: `tools/smoke-eras.js`.
 
@@ -185,6 +186,7 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
 - **Nový 3D model lokomotivy:** soubor do `lab/models/`, řádek do `LOCO_MODELS` v `car3d.js` a skutečná délka do `LEN` v `lab/lab.js`. Lokomotiva se pak sama objeví v depu.
 - Modely: `csd423.js`, `csd534.js`, `csd720.js` (společné díly v `common.js`, předlohy a odhady v `NAVRH-fotky-modelu.md`), `csd310.js` (ČSD 310.0 podle výkresu a fotografie stroje 310.076; fotografie v projektu nejsou), `wagons.js` (vagóny, zatím obecné), `scenery.js` (domy a stromy, zatím obecné).
 - **Podniky ve 3D:** `lab/models/industry.js` staví modely ze stejných popisů v metrech jako 2D kresba (`src/factoryart.js`), takže změna popisu se projeví v obou. Háček `view3d.plant`, mezipaměť v `lab/plant3d.js`. Kouř, těžní kola a křídla mlýna jsou dál 2D přes model.
+- **Dopravní stavby ve 3D:** `lab/models/transport.js` (depa, nádraží, zastávky, letiště, měnírna, rozvodna) kreslí `lab/build3d.js` přes háček `view3d.building` v `renderer.js`. Hraniční nádraží je zatím kreslené.
 - 3D používá knihovnu Three.js (MIT, `lab/vendor/three.min.js`), jediná externí knihovna a jen v této složce. Test: `tools/smoke-lab.js`.
 
 ### Dobové noviny
@@ -268,6 +270,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `../tools/smoke-import.js` | Kontrola dovozu: hraniční nádraží, celá jízda s palivem, rok provozu, uložení a starší hra. |
 | `../tools/smoke-fill.js` | Kontrola zasypání vody: tah prstem, cena, zákaz pod mostem, stavba na nové půdě, uložení. |
 | `../tools/smoke-controls.js` | Kontrola ovládání: zbouraná a znovu postavená zastávka v trase, výkup kolejí v mínusu, zpráva nezakrývá panel, trasa a délka hotového vlaku, nechtěný oblouk. |
+| `../tools/smoke-nuclear.js` | Kontrola jaderných elektráren: umístění na náhodných mapách, časová osa 1974–2003, palivo, uložení, kresba. |
 | `../tools/smoke-shop.js` | Kontrola obchodu: v každém roce se okno Nové vozidlo otevře, i když není co koupit; koupené letadlo je v hangáru. |
 | `../tools/smoke-testworld.js` | Kontrolní běh v Playwrightu: postaví testovací svět, zkontroluje hlášky staveb, koupí vlak a autobus, nechá je jet 300 dní a hlásí chyby v konzoli. Spouští se po každé větší změně. |
 | `cabtunnel.js` | Vnitřek tunelu v pohledu z kabiny (stěny, klenba, trubky, světla); `../tools/smoke-cab.js` udělá snímky tunelu a mostů. |
@@ -275,6 +278,8 @@ src/           veškerý kód hry (jedna plochá složka)
 | `crossing.js` | Závory na železničních přejezdech. |
 | `cabview.js` | Pohled z kabiny strojvedoucího (pseudo-3D: terén metodou voxel space, předměty jako plochy, rám kabiny); jen čte stav. |
 | `bridgeart.js` | Jediný popis konstrukce mostů (zábradlí, příhradovina, pylony a lana), podle kterého kreslí pohled shora i kabina. |
+| `nuclear.js` | Jaderné elektrárny Dukovany a Temelín: roky, umístění, bloky, palivo a výkon. |
+| `nuclearart.js` | Kresba jaderných elektráren a jejich staveniště. |
 | `cab3d.js`, `cabcars.js`, `cabtown.js`, `cabplane.js`, `cabtrees.js` | Díly pohledu z kabiny: prostorové kreslení, vozidla, stavby, kabina letadla, stromy. |
 | `power.js`, `powerart.js` | Napájení troleje: sítě, výkon a stavba vedení a měníren; jejich kreslení. |
 | `treeart.js` | Vzhled stromů na mapě: druhy, barvy, stíny a jejich rozmístění na poli. |

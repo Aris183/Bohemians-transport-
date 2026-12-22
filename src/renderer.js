@@ -26,7 +26,7 @@ import { bridgeRun, deckHeight, DECK_H, btype, bridgeBase, isWired, rectDist, DO
 import { settings } from './settings.js';
 import { airportGround, airportBuildings, planeArt } from './airart.js';
 import { drawPole, drawSpans, drawGantry, drawSubst, drawExport, drawBorderLines, drawFeeders, powerTint, poleKeys, gantryAt } from './powerart.js';
-import { drawBorder, drawFuelStore } from './importart.js';
+import { drawBorder } from './importart.js';
 
 const HW = TW / 2, HH = TH / 2;
 let ROT = null;   // otočení kreslení vozidla o ±45° (šikmé koleje): { cx, cy, c, s } – body se otočí kolem středu vozidla
@@ -268,6 +268,7 @@ function bridgeLayer(x, y, part) {
 }
 
 // ---------- budovy ----------
+const built = (code, x, y, part) => !!view3d.building && view3d.building(ctx, code, x, y, part, now);   // Test 3D (lab/): depo, zastávku, nádraží nebo rozvodnu nakreslí 3D model; jinak vždy false
 // Vrata depa: směr (0 = +x, 1 = +y, 2 = −x, 3 = −y) podle depa na poli, nebo podle náhledu stavby.
 const depotFace = (ox, oy) => { const d = state.depots.find(o => o.x === ox && o.y === oy) || state.ghost; return d && d.face >= 0 ? d.face : 1; };
 // Stěna s vraty: vidět jsou jen stěny směřující k +y (wallL) a k +x (wallR); vrata na zadních stěnách nejsou vidět (vede k nim cesta).
@@ -287,7 +288,7 @@ function depotStub(ox, oy, face, rail) {
 }
 // Železniční depo: cihlová hala s obloukovým vjezdem a komínem; vjezd (koleje) míří ke vratům.
 function drawRailDepot(ox, oy) {
-  const f = depotFace(ox, oy); depotStub(ox, oy, f, true);
+  const f = depotFace(ox, oy); depotStub(ox, oy, f, true); if (built(B.RDEPOT, ox, oy, f)) return;
   box(ox + 0.075, oy + 0.125, 0.85, 0.75, 0, 10, '#9a4b36');
   box(ox + 0.025, oy + 0.075, 0.95, 0.85, 10, 2.5, '#4a3b36', '#6a554e');
   for (let i = 0; i < 2; i++) { doorWall(f, ox + 0.075, oy + 0.125, 0.85, 0.75, 0.1 + i * 0.45, 0.4 + i * 0.45, 0, 8, '#2a2220'); doorWall(f, ox + 0.075, oy + 0.125, 0.85, 0.75, 0.15 + i * 0.45, 0.35 + i * 0.45, 7.2, 8.8, '#2a2220'); }
@@ -327,7 +328,7 @@ function railPitch(it) {
   const h = headOf(it), dx = Math.cos(h) * 0.35, dy = Math.sin(h) * 0.35, z = s => { const x = it.x + 0.5 + dx * s, y = it.y + 0.5 + dy * s; return GZ(x, y) + truckLift(x, y); };
   return { heading: h, rise: (z(1) - z(-1)) / 0.7 };
 }
-export const view3d = { train: null, car: null, house: null, plant: null, forest: null, gauge: v => { gauge = v; clearCache(); } };   // háček pro grafickou laboratoř: (ctx, vůz, x, y, měřítko, sklon, čas) → true = nakresleno
+export const view3d = { train: null, car: null, house: null, plant: null, building: null, forest: null, gauge: v => { gauge = v; clearCache(); } };   // háček pro grafickou laboratoř: (ctx, vůz, x, y, měřítko, sklon, čas) → true = nakresleno
 // Šikmý pohyb (45°): vrací -45 / 45 (jinak 0) – vozidlo se pak kreslí otočené, viz ROT
 const rotOf = (dx, dy, def) => { const a = Math.abs(dx), b = Math.abs(dy); return a < 1e-6 && b < 1e-6 ? def : Math.min(a, b) > 0.5 * Math.max(a, b) ? (dx * dy > 0 ? 45 : -45) : 0; };
 const faceOf = (dx, dy, def) => Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6 ? def : Math.abs(dx) >= Math.abs(dy) - 1e-3 ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);
@@ -474,7 +475,7 @@ function drawWreck(w) {
   });
 }
 function drawDepot(ox, oy) {
-  const f = depotFace(ox, oy); depotStub(ox, oy, f, false);
+  const f = depotFace(ox, oy); depotStub(ox, oy, f, false); if (built(B.DEPOT, ox, oy, f)) return;
   box(ox + 0.1, oy + 0.15, 0.8, 0.7, 0, 11, '#8f949b');
   box(ox + 0.05, oy + 0.1, 0.9, 0.8, 11, 2, '#3d424a', '#565c66');
   doorWall(f, ox + 0.1, oy + 0.15, 0.8, 0.7, 0.08, 0.46, 0, 8, '#4a5058'); doorWall(f, ox + 0.1, oy + 0.15, 0.8, 0.7, 0.54, 0.92, 0, 8, '#4a5058');
@@ -492,6 +493,7 @@ function drawStation(ox, oy) {
   const segs = [];   // úseky nástupiště: [x, y, w, d]
   if (!open(ox, oy - 1)) segs.push([ox + 0.02, oy + 0.02, 0.96, 0.14]);   // vzadu vpravo
   if (!open(ox - 1, oy)) segs.push([ox + 0.02, oy + 0.02, 0.14, 0.96]);   // vzadu vlevo
+  if (built(B.PAX, ox, oy, segs.map(q => q[2] > q[3] ? 'N' : 'W'))) return;
   segs.forEach(([x, y, w, d]) => {
     box(x, y, w, d, 0, 1.5, '#cfc8b0');
     const along = w > d;
@@ -531,6 +533,7 @@ function wideStop(st, ox, oy, front, ax, roof, b2) {
   }
 }
 function drawStop0(ox, oy, front) {
+  if (built(B.STOP, ox, oy, front)) return;
   const st = stationOf(ox, oy), roof = ROOF[st.kind] || ROOF.load, ax = st.axis !== 'y';
   // obdélník podél silnice: u = poloha podél (0 až 1), v = poloha napříč (0 až 1)
   const b2 = (u, v, lu, lv, z0, hh, col, top) => ax ? box(ox + u, oy + v, lu, lv, z0, hh, col, top) : box(ox + v, oy + u, lv, lu, z0, hh, col, top);
@@ -582,12 +585,11 @@ function plant(code, ox, oy) {
 function drawBuilding0(code, ox, oy) {
   if (hasPlantArt(code)) plant(code, ox, oy);
   else if (code === B.BORDER) drawBorder(PW, ox, oy, state.inds.border.find(q => q.x === ox && q.y === oy));
-  else if (code === B.FUELSTORE) drawFuelStore(PW, ox, oy, state.inds.fuelstore.find(q => q.x === ox && q.y === oy));
   else if (code === B.DEPOT) drawDepot(ox, oy);
   else if (code === B.RDEPOT) drawRailDepot(ox, oy);
-  else if (isAirport(code)) airportBuildings(PW, ox, oy, code === B.AIRPORT_L, now);
-  else if (code === B.SUBST) drawSubst(PW, ox, oy);
-  else if (code === B.EXPORT) drawExport(PW, ox, oy);
+  else if (isAirport(code)) { if (!built(code, ox, oy)) airportBuildings(PW, ox, oy, code === B.AIRPORT_L, now); }
+  else if (code === B.SUBST) { if (!built(code, ox, oy)) drawSubst(PW, ox, oy); }
+  else if (code === B.EXPORT) { if (!built(code, ox, oy)) drawExport(PW, ox, oy); }
   else if (code === B.STOP || code === B.RSTOP) { if (!wideAt(ox, oy)) drawStop0(ox, oy, true); }
   else drawStation(ox, oy);
 }
@@ -601,7 +603,7 @@ function reach(x, y, s, h = s, R = NEAR, col = '90,170,255') {
 function stationReach(x, y, w, h, pax) {
   reach(x, y, w, h, pax ? NEAR : 3, pax ? '90,170,255' : '255,170,60');
   if (pax) return;
-  [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER], [state.inds.quarry, B.QUARRY], [state.inds.brick, B.BRICK], [state.inds.farm, B.FARM], [state.inds.mill, B.MILL], [state.inds.well, B.WELL], [state.inds.tower, B.TOWER], [state.inds.iron, B.IRON], [state.inds.smelter, B.SMELTER], [state.inds.factory, B.FACTORY], [state.inds.border, B.BORDER], [state.inds.fuelstore, B.FUELSTORE]].forEach(([list, code]) => list.forEach(m => { if (rectDist(x, y, w, m.x, m.y, SIZE[code], h) <= nearOf(m)) footprint(m.x, m.y, SIZE[code], '#ffe27a', 2); }));
+  [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER], [state.inds.quarry, B.QUARRY], [state.inds.brick, B.BRICK], [state.inds.farm, B.FARM], [state.inds.mill, B.MILL], [state.inds.well, B.WELL], [state.inds.tower, B.TOWER], [state.inds.iron, B.IRON], [state.inds.smelter, B.SMELTER], [state.inds.factory, B.FACTORY], [state.inds.border, B.BORDER], [state.inds.nuclear, B.NUCLEAR]].forEach(([list, code]) => list.forEach(m => { if (rectDist(x, y, w, m.x, m.y, SIZE[code], h) <= nearOf(m)) footprint(m.x, m.y, SIZE[code], '#ffe27a', 2); }));
 }
 
 // ---------- domy měst ----------
@@ -856,7 +858,7 @@ function treesInFront(byTile) {
     const p = PZ(q.x + 0.5, q.y + 0.5), r = [p[0] - 12, p[1] - 48, p[0] + 12, p[1] + 6], k = q.y * N + q.x; mark(q.x, q.y, 1, 1, ...r);
     if (hasTrees(q.x, q.y)) { const l = front.get(k); if (l) l.push(r); else front.set(k, [r]); }
   });
-  [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER], [state.inds.quarry, B.QUARRY], [state.inds.brick, B.BRICK], [state.inds.farm, B.FARM], [state.inds.mill, B.MILL], [state.inds.well, B.WELL], [state.inds.tower, B.TOWER], [state.inds.iron, B.IRON], [state.inds.smelter, B.SMELTER], [state.inds.factory, B.FACTORY], [state.inds.border, B.BORDER], [state.inds.fuelstore, B.FUELSTORE], [state.depots, B.DEPOT], [state.subs, B.SUBST], [state.exports, B.EXPORT], [state.stations, B.LOAD]].forEach(([list, code]) =>
+  [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER], [state.inds.quarry, B.QUARRY], [state.inds.brick, B.BRICK], [state.inds.farm, B.FARM], [state.inds.mill, B.MILL], [state.inds.well, B.WELL], [state.inds.tower, B.TOWER], [state.inds.iron, B.IRON], [state.inds.smelter, B.SMELTER], [state.inds.factory, B.FACTORY], [state.inds.border, B.BORDER], [state.inds.nuclear, B.NUCLEAR], [state.depots, B.DEPOT], [state.subs, B.SUBST], [state.exports, B.EXPORT], [state.stations, B.LOAD]].forEach(([list, code]) =>
     list.forEach(o => {
       const s = o.size || SIZE[code], w = o.rail && code === B.LOAD ? stW(o) : s, h = o.rail && code === B.LOAD ? stH(o) : o.sizeH || s;   // nádraží může být dlouhé a s víc kolejemi
       const top = P(o.x, o.y), y0 = top[1] - tileBase(o.x, o.y) * HSTEP; mark(o.x, o.y, w, h, top[0] - h * HW - 4, y0 - 90, top[0] + w * HW + 4, y0 + (w + h) * HH + 3, top[0] + (w - h) * HW);

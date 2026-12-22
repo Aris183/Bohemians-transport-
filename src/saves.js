@@ -6,7 +6,7 @@ import { bornBefore } from './towns.js';
 import { bodyLine } from './traffic.js';
 
 export const SLOTS = 3;
-const VERSION = 45, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'bohemian-transport-lab-save-' : 'bohemian-transport-save-');   // grafická laboratoř (lab/) má vlastní uložené hry
+const VERSION = 46, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'bohemian-transport-lab-save-' : 'bohemian-transport-save-');   // grafická laboratoř (lab/) má vlastní uložené hry
 // Starší verze, které jde ještě nahrát: chybějící údaje se doplní výchozí hodnotou.
 // Každý krok převede o jednu verzi výš (3 -> 4 -> 5).
 // 3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné.
@@ -21,7 +21,11 @@ const VERSION = 45, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'boh
 // 14 -> 15: vozidla mají price (cena nákupu); ceny a inflace viz config.js.
 // 10 -> 11: osobní zastávky mají čekající cestující (pax = { město: počet }), zatím prázdné.
 const UPGRADE = {
-  44: d => { d.inds.border = []; d.inds.fuelstore = []; },   // přibyl dovoz: hraniční nádraží (import.js); hra je postaví, až bude mít dovoz odběratele
+  45: d => {   // přibyly jaderné elektrárny (nuclear.js): hra je začne stavět nejbližší Nový rok. Zkušební sklad paliva z Testovacího světa (budova 27) zmizel, zůstane po něm tráva
+    d.inds.nuclear = []; delete d.inds.fuelstore; const w = d.size, b = unpack(d.bld, w), o = unpack(d.org, w, orgIn(w));
+    if (b.some(r => r.includes(27))) { b.forEach((r, y) => r.forEach((v, x) => { if (v === 27) { r[x] = 0; o[y][x] = null; } })); d.bld = b; d.org = o; }
+  },
+  44: d => { d.inds.border = []; },   // přibyl dovoz: hraniční nádraží (import.js); hra je postaví, až bude mít dovoz odběratele
   43: d => { d.exports = []; },   // přibyl prodej proudu sousedům: hraniční rozvodny (power.js)
   42: d => {   // přibyl rok stavby domu (mřížka hyr = rok − 1700). Skutečný rok starší hry nezná: domy dostanou rok podle polohy, tři pětiny z doby před začátkem hry, zbytek mezi začátkem hry a dneškem
     const w = d.size, start = d.startYear, now = start + Math.floor((d.day || 0) / 360);
@@ -130,6 +134,8 @@ export function loadGame(slot) {
 // Krátké informace o pozici pro menu.
 export function slotInfo(slot) {
   const d = read(slot);
-  if (!d || (d.version !== VERSION && !UPGRADE[d.version])) return { empty: true };
+  if (!d) return { empty: true };
+  let v = d.version; while (UPGRADE[v]) v++;   // vede od ní převod až k dnešní verzi? (kroky 20 až 26 chybí: hry z prvních dvou dnů vývoje nejdou převést)
+  if (v !== VERSION) return { empty: false, old: true };
   return { empty: false, day: d.day, startYear: d.startYear || 1930, money: d.money, size: d.size || (d.map && d.map.length) };
 }
