@@ -7,6 +7,7 @@ import { yearOf, vehicleById, newestIn } from './eras.js';
 import { state } from './state.js';
 import { bfs } from './pathfinding.js';
 import { airGeom, flightPlan } from './air.js';
+import { gateHolds } from './crossing.js';
 import { spend } from './buildings.js';
 import { book } from './finance.js';
 import { rectDist, groundAt, stW, stH } from './world.js';
@@ -255,6 +256,7 @@ export function truckStatus(k) {
   if (k.broken > 0) return '🔧 <b class="neg">porucha</b>, stojí ještě ' + Math.ceil(k.broken / (20 * DAY_TICKS)) + ' d.';
   if (isTrain(k) && k.noTrack && !k.v) return '🚉 čeká na volnou kolej nádraží';
   if (isTrain(k) && (k.sigWait || 0) > 0 && !k.v) return '🚦 čeká před semaforem (úsek za ním je obsazený)';
+  if (((k.gate || 0) > 0 || k.gateQ) && !k.v && !isTrain(k)) return '🚧 čeká před závorami';
   if ((k.queue || 0) > 0 && !k.v) return '🚦 stojí v koloně za vozidlem';
   if (k.service) return k.noRoute ? '<b>nenašlo cestu do servisu</b> – napoj depo ' + (isTrain(k) ? 'kolejí' : 'silnicí') : '🔧 jede do servisu';
   if (k.returning) return k.noRoute ? '<b>nenašlo cestu do depa</b> – napoj depo ' + (isTrain(k) ? 'kolejí' : 'silnicí') : '🔴 vrací se do depa';
@@ -484,9 +486,9 @@ function blockedAhead(k) {
     if (v === k || !v.out || isTrain(v) || v.face !== k.face) continue;
     const rx = v.x - k.x, ry = v.y - k.y; if (Math.abs(rx) > 1 || Math.abs(ry) > 1) continue;
     const along = rx * fx + ry * fy, across = Math.abs(-rx * fy + ry * fx);
-    if ((along > 0.05 || (along > -0.05 && v.id < k.id)) && along <= (lenOf(k) + lenOf(v)) / 2 + 0.12 && across < 0.3) return true;   // i při stejné poloze (výjezd z depa) vpředu jede vozidlo s nižším číslem
+    if ((along > 0.05 || (along > -0.05 && v.id < k.id)) && along <= (lenOf(k) + lenOf(v)) / 2 + 0.12 && across < 0.3) return v;   // i při stejné poloze (výjezd z depa) vpředu jede vozidlo s nižším číslem
   }
-  return false;
+  return null;
 }
 // Jeden krok auta (volá se opakovaně z herní smyčky).
 
@@ -547,7 +549,10 @@ export function stepTruck(k) {
       k.face = Math.abs(dx) >= Math.abs(dy) - 1e-3 ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);   // směr jízdy pro kreslení
     }
     if (!isTrain(k)) {   // auta jedou v koloně: za vozidlem, které je těsně před nimi ve stejném pruhu, počkají (kolona; po QUEUE_MAX krocích projedou, aby nikdy neuvázla)
+      if (gateHolds(k, lenOf(k))) { k.v = 0; k.queue = 0; return; }   // zavřené závory
       const blk = blockedAhead(k);
+      k.gateQ = !!blk && !blk.v && ((blk.gate || 0) > 0 || !!blk.gateQ);   // kolona před závorami čeká, dokud se neotevřou (nepočítá se do QUEUE_MAX)
+      if (k.gateQ) { k.v = 0; return; }
       if (blk && (k.queue || 0) < QUEUE_MAX) { k.queue = (k.queue || 0) + 1; k.v = 0; return; }
       if (!blk) k.queue = 0;
     }

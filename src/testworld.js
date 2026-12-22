@@ -75,6 +75,8 @@ export function buildTestWorld() {
   const jy = 92;
   note('trať s výhybnou', commitLine('rail', { x: 34, y: jy }, { x: 58, y: jy })); note('nádraží výhybna W', commitLine('railStation', { x: 34, y: jy }, { x: 36, y: jy })); note('nádraží výhybna E', commitLine('railStation', { x: 56, y: jy }, { x: 58, y: jy }));
   note('výhybna (z kolejí)', commitLine('rail', { x: 45, y: jy + 2 }, { x: 48, y: jy + 2 })); note('spojka W', commitLine('rail', { x: 45, y: jy + 1 }, { x: 45, y: jy + 1 })); note('spojka E', commitLine('rail', { x: 48, y: jy + 1 }, { x: 48, y: jy + 1 })); [41, 52].forEach(x => note('semafor výhybna ' + x, commitLine('signal', { x, y: jy }, { x, y: jy })));
+  // ---- přejezd: silnice ze dvou zastávek kolmo přes trať 2 (y 62), závory a auta v koloně ----
+  note('silnice s přejezdem', commitLine('road', { x: 36, y: 54 }, { x: 36, y: 67 }));
   // ---- jih: tunely a svahy ----
   const ty = 86;
   note('trať k tunelu W', commitLine('rail', { x: 4, y: ty }, { x: 11, y: ty })); note('železniční tunel', commitLine('railTunnel', { x: 12, y: ty }, { x: 19, y: ty })); note('trať k tunelu E', commitLine('rail', { x: 20, y: ty }, { x: 28, y: ty }));
