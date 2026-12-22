@@ -3,6 +3,7 @@ import { N, T, B, SIZE, levelOf, nearOf, MWH_PER_COAL, COAL_STOCK_MAX, QUARRY_ST
 import { state } from './state.js';
 import { rectDist, stW, stH } from './world.js';
 import { noteTown } from './growth.js';
+import { heatStep } from './power.js';
 
 // Surovinu (les, uhlí) se těží do skladu, až když u podniku stojí nakládací zastávka nebo nádraží. Do té doby nic nevzniká ani se neskladuje.
 export const hasLoadStop = (m, code) => state.stations.some(st => (st.kind === 'load' || st.kind === 'rail') && rectDist(st.x, st.y, stW(st), m.x, m.y, SIZE[code], stH(st)) <= nearOf(m));
@@ -92,9 +93,10 @@ export function dailyProduction() {
     if (k > 0) { w.water -= k; w.frac -= k; noteTown(t.id, 'water', k); state.hudDirty = true; }
     else if (w.water <= 0) w.frac = Math.min(w.frac, 1);
   });
-  state.inds.power.forEach(p => {   // elektrárna spaluje uhlí; proud se zatím nedistribuuje, jen se počítá vyrobená energie (MWh)
+  state.inds.power.forEach(p => {   // elektrárna spaluje uhlí (stejně rychle, ať vlaky jezdí, nebo ne); podle toho má výkon pro trolej (power.js)
     const k = Math.min(levelOf(p).out, p.coal);
     if (k > 0) { p.coal -= k; p.mwh += k * MWH_PER_COAL; state.hudDirty = true; }
+    heatStep(p, k);
   });
   state.regrow = state.regrow.filter(r => {
     if (--r.t > 0) return true;

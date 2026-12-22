@@ -2,9 +2,46 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.95', d: '22. 12. 2026', name: 'Trolej potřebuje proud z elektrárny', items: [
+    'Nová měnírna (Železnice, 3000 Kč, vedle koleje s trolejí) a vedení na stožárech (50 Kč za pole). Vedení postavíš tahem od elektrárny k měnírně.',
+    'Bez připojení elektrické vlaky čekají a napíšou, co chybí. Když elektrárně dojde uhlí nebo jezdí moc vlaků najednou, jedou na půl rychlosti, ale nezastaví.',
+    'Při nástroji Trolej, Měnírna nebo Vedení je síť zelená (v pořádku), žlutá (málo proudu) nebo červená (bez proudu). Panel elektrárny a měnírny ukazuje výkon a odběr.',
+    'Uložené hry, které už mají trolej, jezdí dál jako dřív. Napájení v nich zapneš v panelu měnírny.' ] },
+  { v: '0.94', d: '22. 12. 2026', name: 'Kabina letadla a vozidla ve správné velikosti', items: [
+    'Pohled z kabiny jde otevřít i u letadla: skutečná výška, náklon v zatáčce, rychloměr, výškoměr, umělý horizont a kompas. Palubní deska se liší podle doby.',
+    'Auta, autobusy, vlaky, domy a podniky jsou v kabině prostorové a mají správnou velikost. Protijedoucí auto jede ve svém pruhu a vlak sedí na kolejích i v oblouku.',
+    'V kabině jsou hezčí stromy (smrky, borovice, listnáče a břízy), keře a kameny.' ] },
+  { v: '0.93', d: '22. 12. 2026', name: 'Detailnější stromy na mapě a oprava Testu 3D', items: [
+    'Les tvoří smrky, borovice, duby, buky a břízy s keři a mladými stromky, každý se stínem. Někde převládají jehličnany, jinde listnáče. Po kácení zůstávají pařezy.',
+    'Vysázené stromky jsou hned vidět a postupně rostou. Stromy u trati a silnice jsou nižší, aby méně zakrývaly vozidla.',
+    'Oprava: tlačítko laboratoře (Testu 3D) otevřené uvnitř laboratoře vedlo na neexistující stránku (chyba 404). Teď je tam „← Zpět do běžné hry“.' ] },
+  { v: '0.92', d: '22. 12. 2026', name: 'Dobové noviny', items: [
+    'Na Nový rok vyjdou noviny „Bohemský Návěstník“ se skutečnými událostmi daného roku (1918–2025) a s obrázkem. Vzhled se mění podle doby: rytina, tečkový rastr, barevný tisk, web.',
+    'V novinách jsou i nové stroje v prodeji: lokomotivy, auta, autobusy a letadla. Nahradily dřívější okno s novou lokomotivou.',
+    'Hra běží dál a objeví se jen malé upozornění, klepnutím noviny otevřeš. V Nastavení → Noviny jde zvolit „vždy ukázat“ nebo „vypnuto“.',
+    'V nabídce ☰ je „📰 Archiv novin“ se všemi roky od začátku hry.' ] },
+  { v: '0.91', d: '22. 12. 2026', name: 'Test 3D: vlak, domy a stromy na mapě', items: [
+    'Nová hra → „🚂 Test 3D“ otevře samostatnou kopii hry s hotovou mapou. V železničním depu koupíš lokomotivu ČSD 310.0 s vagóny, pošleš ji na cestu a po mapě jede skutečný 3D model. Nahradilo to okno grafické laboratoře.',
+    'V depu jsou jen vozidla, která už mají 3D model. Auta a letadla tam zatím nejsou.',
+    '3D jsou i všechny vagóny, pět druhů domů a les (smrk, borovice, dub, lípa, bříza). Podniky, nádraží, koleje a tráva jsou zatím kreslené postaru.',
+    'V zatáčkách sedí na kolejích přední i zadní podvozek každého vozu. Mapa jde víc přiblížit.',
+    'Opraveno i v běžné hře: vagóny se už nekreslí přes stromy a domy, které stojí před nimi, a boky střech přístřešků nejsou černé.' ] },
+  { v: '0.90', d: '22. 12. 2026', name: 'Nová nádraží a jízda tunelem a po mostě z kabiny', items: [
+    'Jednoduché nádraží stojí na betonovém peronu po obou stranách koleje, má jednu čekárnu uprostřed a jednu ceduli (ne na každém poli).',
+    'Pohled z kabiny: průjezd tunelem je vidět zevnitř – tma, světla na stropě, trubky a kabely na stěnách a denní světlo u výjezdu. Dřív vlak vyjel po povrchu kopce.',
+    'Pohled z kabiny: most má mostovku ve správné výšce, zábradlí nebo ocelovou konstrukci a lana podle typu. Dřív vlak jel po hladině vody.',
+    'Opraveno: přední peron se kreslil jen na prvním poli nádraží; podnik za nádražím překrýval jeho zadní část.' ] },
+  { v: '0.89', d: '22. 12. 2026', name: 'Trolej a elektrické vlaky', items: [
+    'Nový nástroj Železnice → ⚡ Trolej: táhni prstem po hotové trati od koleje ke koleji. Trolej se natáhne i přes zatáčky, mosty, tunely a celá nádraží (90 Kč za pole). Depo ji nepotřebuje. Stejný tah po hotové troleji ji odstraní.',
+    'Tlačítko je do roku 1950 zašedlé, potom se samo odemkne.',
+    'Elektrická lokomotiva jezdí jen pod trolejí. Když trolej na trase chybí, vlak čeká a napíše to. Když mu ji zbouráš nad hlavou, pomalu dojede do depa. Parní a motorové vlaky jezdí všude.',
+    'Trolej se udržuje stejně draze jako kolej. Starší uložená hra, která už má elektrickou lokomotivu, dostane všechny koleje s trolejí.' ] },
+  { v: '0.88', d: '22. 12. 2026', name: 'Závory na přejezdech', items: [
+    'Kde silnice kříží kolej, jsou závory s výstražným křížem. Před vlakem se spustí a po jeho průjezdu zase zvednou.',
+    'Auta a autobusy před spuštěnými závorami čekají v koloně, takže už neprojíždějí vlakem.' ] },
   { v: '0.87', d: '22. 12. 2026', name: 'Grafická laboratoř (3D zkouška)', items: [
     'V nabídce Nová hra přibylo tlačítko „🎨 Grafická laboratoř (zkušební)“. Otevře samostatnou kopii hry (složka lab/) s vlastními uloženými hrami, takže nijak neovlivní běžnou hru.',
-    'V laboratoři je nahoře tlačítko „🚂 3D“ s otočným 3D modelem parní lokomotivy s tendrem a párou z komína (knihovna Three.js jen ve složce lab/). Zatím je to jen zkouška vzhledu, ve hře se model nepoužívá.' ] },
+    'V laboratoři je nahoře tlačítko „🚂 3D“ s otočným 3D modelem lokomotivy ČSD 310.0. Je postavený podle výkresu se skutečnými rozměry a podle fotografie stroje 310.076, i s pohyblivými ojnicemi (knihovna Three.js jen ve složce lab/). Zatím je to jen zkouška vzhledu, ve hře se model nepoužívá.' ] },
   { v: '0.86', d: '22. 12. 2026', name: 'Skutečná letadla', items: [
     'Zástupná letadla nahradilo 12 ověřených typů, které létaly v československé a české dopravě: Aero A-10 (1923), Farman Goliath, Avia F-VIIb-3m, Douglas DC-3, Il-12, Il-14, Il-18, Il-62, Tu-134, Airbus A310, Boeing 737-500 a Airbus A320. V kartě ⓘ je historie, počet kusů a rok nasazení.',
     'Letadla se prodávají od roku 1923. Rychlost a kapacita jsou ve hře zmenšené, aby vše vyšlo na mapu (rychlejší model letí rychleji a víc vydělá). Ve vývojářské simulaci vychází roční zisk letadla přibližně na 15–40 % ceny, pozdní modely jsou omezené počtem cestujících.',

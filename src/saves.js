@@ -5,7 +5,7 @@ import { state } from './state.js';
 import { bodyLine } from './traffic.js';
 
 export const SLOTS = 3;
-const VERSION = 40, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'bohemian-transport-lab-save-' : 'bohemian-transport-save-');   // grafická laboratoř (lab/) má vlastní uložené hry
+const VERSION = 41, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'bohemian-transport-lab-save-' : 'bohemian-transport-save-');   // grafická laboratoř (lab/) má vlastní uložené hry
 // Starší verze, které jde ještě nahrát: chybějící údaje se doplní výchozí hodnotou.
 // Každý krok převede o jednu verzi výš (3 -> 4 -> 5).
 // 3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné.
@@ -20,7 +20,11 @@ const VERSION = 40, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'boh
 // 14 -> 15: vozidla mají price (cena nákupu); ceny a inflace viz config.js.
 // 10 -> 11: osobní zastávky mají čekající cestující (pax = { město: počet }), zatím prázdné.
 const UPGRADE = {
-  39: d => { (d.signals || []).forEach(s => { s.type = 'block'; }); (d.trucks || []).forEach(k => { delete k.enter; }); },   // semafory mají typ (signals.js); starší jsou blokové
+  40: d => { (d.signals || []).forEach(s => { s.type = 'block'; }); (d.trucks || []).forEach(k => { delete k.enter; }); },   // semafory mají typ (signals.js); starší jsou blokové
+  39: d => {   // přibylo napájení troleje: vedení (mřížka pline), měnírny (subs) a pravidlo powerRule. Hra, která už trolej má, si nechá staré chování (jezdí se i bez elektrárny), jinak by vlaky zůstaly stát
+    d.pline = '0*' + d.size * d.size; d.subs = [];
+    d.powerRule = !(typeof d.wire === 'string' ? d.wire.split(',').some(t => t[0] !== '0') : d.wire.some(r => r.some(Boolean)));
+  },
   38: d => {   // přibyly troleje (mřížka wire); kdo už má elektrickou lokomotivu, dostane koleje elektrifikované, aby mu vlaky nezůstaly stát
     const w = d.size, el = (d.trucks || []).some(k => k.type === 'train' && [6, 9, 10].includes(k.loco)), g = k => unpack(d[k], w);
     if (!el) { d.wire = '0*' + w * w; return; }
@@ -55,10 +59,10 @@ const UPGRADE = {
   33: d => { d.signals = []; d.wrecks = []; },   // přibyly semafory a vraky po srážkách vlaků
   11: d => { (d.trucks || []).forEach(k => { k.type = k.type || 'truck'; }); },   // vozidla dostala druh (auto / autobus)
 };
-const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'wire', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house', 'towns', 'inds', 'depots', 'stations', 'trucks', 'regrow', 'signals', 'wrecks',
+const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'wire', 'pline', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house', 'towns', 'inds', 'depots', 'stations', 'trucks', 'regrow', 'signals', 'wrecks', 'subs', 'powerRule',
   'seed', 'nextStationId', 'nextTruckId', 'money', 'loan', 'day', 'startYear', 'speedIndex', 'acc', 'redMonths', 'lastCosts', 'fin'];
 
-const GRIDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'wire', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house'];   // mřížky [y][x], ukládají se zkráceně
+const GRIDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'wire', 'pline', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house'];   // mřížky [y][x], ukládají se zkráceně
 
 // Zkrácený zápis mřížky: hodnoty po řádcích za sebou, opakování se zapíše jako „hodnota*počet“ (např. 0*50,2,2,0*7).
 // Mapa je hlavně tráva a nuly, takže je uložení mnohonásobně menší a vejde se i velká mapa.

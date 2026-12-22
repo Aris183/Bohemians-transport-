@@ -50,7 +50,7 @@ function growTown(t) {
     if (!inMap(a, b)) continue;
     const d = Math.hypot(a - t.x, b - t.y);
     if (state.bld[b][a] === B.HOUSE) { const v = state.house[b][a]; if (Math.floor(v / 8) === t.id) houses.push({ x: a, y: b, type: v % 8, d }); continue; }
-    if (d > R || !usable(a, b) || state.road[b][a] || state.map[b][a] === T.FOREST) continue;   // les město nekácí (zůstane lesníkovi)
+    if (d > R || !usable(a, b) || state.road[b][a] || state.pline[b][a] || state.map[b][a] === T.FOREST) continue;   // les město nekácí (zůstane lesníkovi)
     const c = tileCorners(a, b); if (Math.max(...c) - Math.min(...c) > 1) continue;
     if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => inMap(a + dx, b + dy) && state.road[b + dy][a + dx])) continue;   // u ulice města nebo hráčovy silnice
     spots.push({ x: a, y: b, d });

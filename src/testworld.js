@@ -5,6 +5,7 @@
 //  - železniční řetězec na západě (y 40): uhelný důl, železný důl, huť, továrna, elektrárna; na východě lesní těžba + pila, lom + cihelna
 //  - druhá trať (y 62): farma a mlýn; u každé trati železniční depo, u každého podniku nádraží
 //  - trolej (elektrické lokomotivy, od roku 1978): trať 2, úsek přes železniční most, široké nádraží, železniční tunel a svah
+//  - napájení (power.js): měnírny u hlavní trati, trati 2, širokého nádraží a na svahu, vedení na stožárech z elektrárny (přes koleje, řeku i do svahu); trolej v tunelu je bez proudu
 //  - okruh se všemi typy semaforů (x 3–39, y 46–54)
 //  - jih: železniční tunel (x 12–19) a silniční tunel (x 40–47) pod kopcem, svahy podél osy (x 64–78) a kopcovitý terén (x 80–94)
 import { T, B, SIZE, COAL_RESERVE, FOREST_STOCK } from './config.js';
@@ -55,7 +56,7 @@ export function buildTestWorld() {
   ind('iron', B.IRON, 16, ry - S(B.IRON), { ore: 0, mined: 0 });
   ind('smelter', B.SMELTER, 24, ry - S(B.SMELTER), { n: 0, ore: 0, coal: 0, steel: 0 });
   ind('factory', B.FACTORY, 34, ry - S(B.FACTORY), { n: 0, steel: 0, goods: 0 });
-  ind('power', B.POWER, 46, ry - S(B.POWER), { coal: 0, n: 0, mwh: 0 });
+  ind('power', B.POWER, 46, ry - S(B.POWER), { coal: 600, n: 0, mwh: 0, heat: 2 });   // se zásobou uhlí, ať má trolej hned proud
   ind('lumber', B.LUMBER, 66, ry - S(B.LUMBER), {}); ind('sawmill', B.SAWMILL, 72, ry - S(B.SAWMILL), { n: 0, wood: 0, planks: 0 });
   ind('quarry', B.QUARRY, 78, ry - S(B.QUARRY), { stone: 0, mined: 0 }); ind('brick', B.BRICK, 84, ry - S(B.BRICK), { n: 0, stone: 0, bricks: 0 });
   note('trať západ', commitLine('rail', { x: 4, y: ry }, { x: 59, y: ry })); note('trať východ', commitLine('rail', { x: 62, y: ry }, { x: 94, y: ry }));
@@ -97,6 +98,9 @@ export function buildTestWorld() {
   note('trať na svahu', commitLine('rail', { x: 62, y: 80 }, { x: 78, y: 80 })); note('silnice na svahu', commitLine('road', { x: 62, y: 84 }, { x: 78, y: 84 }));
   // ---- trolej: hlavní trať u mostu, trať 2, široké nádraží, tunel a svah (v tomto světě bez ohledu na rok) ----
   [['trať 2', 8, r2, 40, r2], ['most', 46, ry, 75, ry], ['široké nádraží', 8, wy, 40, wy], ['tunel', 4, ty, 28, ty], ['svah', 62, 80, 78, 80]].forEach(([n, ax, ay, bx, by]) => note('trolej ' + n, commitLine('wire', { x: ax, y: ay }, { x: bx, y: by })));
+  // ---- napájení troleje: měnírna u elektrárny (hlavní trať), vedení k trati 2, k širokému nádraží a přes řeku na svah; trolej v tunelu zůstává schválně bez proudu ----
+  [['hlavní trať', 50, ry - 1], ['trať 2', 33, r2 - 1], ['široké nádraží', 33, wy - 1], ['svah', 70, 79]].forEach(([n, x, y]) => note('měnírna ' + n, put('subst', x, y)));
+  [['trať 2', 46, ry - 2, 33, r2 - 1], ['široké nádraží', 33, r2 - 1, 33, wy - 1], ['svah', 49, ry - 3, 70, 79]].forEach(([n, ax, ay, bx, by]) => note('vedení ' + n, commitLine('pline', { x: ax, y: ay }, { x: bx, y: by })));
   state.money = 800000;
   lastLog = log;
   return log;   // výsledky staveb: dvojice [co, hlášení], jen pro ladění a kontrolu (tools/smoke-testworld.js)
