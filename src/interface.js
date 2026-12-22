@@ -1,6 +1,6 @@
 // Horní lišta, tlačítka dole (hlavní nabídka a podnabídka Cesty), panel náhledu stavby, panely nahoře (budova, auto, banka, výběr mostu).
 import { initDepotUI, buildDepot, closeNew, refreshNew, depotSigOf } from './depotui.js';
-import { BIG_AIRPORT_YEAR, isAirport, WIRE_YEAR, TW, TH, DAY_TICKS, INTEREST, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_CAP, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode } from './config.js';
+import { EXPORT, BIG_AIRPORT_YEAR, isAirport, WIRE_YEAR, TW, TH, DAY_TICKS, INTEREST, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_CAP, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode } from './config.js';
 import { state } from './state.js';
 import { stationIcon, toolIcon, signalIcon } from './icons.js';
 import { SIGNAL_TYPES, signalType } from './signals.js';

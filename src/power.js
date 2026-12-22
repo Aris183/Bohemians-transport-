@@ -285,7 +285,7 @@ export function removeLineAt(x, y) { cutLine(x, y); touchPower(); }
 // Prodává se jen přebytek: výkon sítě minus odběr vlaků, nejvýš EXPORT.cap MW na jednu rozvodnu; víc rozvoden v síti si ho rozdělí rovným dílem.
 // Na výkon pro vlaky (level) to nemá vliv, takže prodej nikdy nezpůsobí „málo proudu“. Záložní výkon elektrárny bez uhlí se neprodává.
 const saleMW = i => i.exports.length ? Math.max(0, Math.min(i.supply - i.demand, i.plants.reduce((a, p) => a + plantMW(p) - plantBase(p), 0), i.exports.length * EXPORT.cap)) : 0;
-const noSale = i => !i.plants.length ? 'chybí spojení s elektrárnou' : i.supply - i.demand > 0.05 && i.plants.every(p => plantMW(p) - plantBase(p) < 0.05) ? 'elektrárně chybí uhlí (záložní výkon ' + mw(plantBase()) + ' MW se neprodává)' : 'všechen proud spotřebují vlaky';
+const noSale = i => !i.plants.length ? 'chybí spojení s elektrárnou' : i.plants.every(p => plantMW(p) - plantBase(p) < 0.05) ? 'elektrárně chybí uhlí (záložní výkon ' + mw(plantBase()) + ' MW se neprodává)' : 'všechen proud spotřebují vlaky';
 const saleKc = mwh => Math.round(mwh * RATE.power);
 // Směr z pole na okraji mapy ven: která strana (rohové pole má dvě, vezme se první).
 export const exportOut = (x, y) => x === 0 ? [-1, 0] : y === 0 ? [0, -1] : x === N - 1 ? [1, 0] : y === N - 1 ? [0, 1] : null;
@@ -306,7 +306,7 @@ export function snapExport(t, canPut) {
   return best;
 }
 export const EXPORT_HELP = '<b>Hraniční rozvodna</b> prodává přebytečný proud sousedům. Vlaky mají vždy přednost.';
-export const exportHint = (x, y) => ' Soused: <b>' + neighbour(x, y) + '</b>, nejvýš ' + EXPORT.cap + ' MW.';
+export const exportHint = (x, y) => ' Odběratel: <b>' + neighbour(x, y) + '</b>, nejvýš ' + EXPORT.cap + ' MW.';
 export function addExport(x, y) {
   state.exports.push({ x, y, mwh: 0, last: null }); joinEnds(x, y); const isl = powerNet().termAt({ x, y });
   return '<b>Hraniční rozvodna postavena</b> (' + neighbour(x, y) + '). ' + (isl.plants.length ? afterBuild(isl) : 'Teď ji spoj s elektrárnou: Železnice → <b>Vedení</b> a táhni prstem od elektrárny k rozvodně.');
