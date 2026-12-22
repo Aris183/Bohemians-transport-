@@ -236,11 +236,11 @@ export const STYLES = [
     gable(a, b, w, d, 3.1, 3.4, 'a', { c: RED[v], t: 'taska', wall, wt: 'omitka', fn: n => { win(n / 2 - 0.4, 0.7, 0.8, 0.95, { s: 0.1 }); } }); chimney(a + 3, b + 2.4, 5.4, 2.1); chimney(a + 7, b + 3, 5.3, 1.7, 0.5); fence('lat', [4.6, 6.2], ['#cbb88f', '#a98a60', '#8c9a80'][v]);
   } },
   { id: 'finsky', type: 1, from: 1946, to: 1960, name: 'Finský domek', text: 'montovaný dřevěný „finský domek“ z poválečné obnovy', sh: [[1.8, 3, 8.4, 6.4, 4.2]], bush: [[1.3, 10.4, 2.4], [10.8, 9.6, 2.2]], draw(v) {
-    lawn(); path(3, 9.4, 1.1, 2.3); beds(6.4, 0.7, 5, 1.8); const a = 1.8, b = 3, w = 8.4, d = 6.4, wall = ['#8a5a3a', '#d9c48a', '#7f8f6a'][v];
+    lawn(); path(3, 9.4, 1.1, 2.3); beds(6.4, 0.7, 5, 1.8); const a = 1.8, b = 3, w = 8.4, d = 6.4, wall = ['#7c4631', '#d9c48a', '#7f8f6a'][v];
     box(a - 0.05, b - 0.05, w + 0.1, d + 0.1, 0, 0.7, '#a8a398', { t: 'beton' }); box(a, b, w, d, 0.7, 2.6, wall, { t: 'late', top: false });
     F(a, b + d, 0.7, () => { door(1.3, 0.95, 2, '#e8e0cc', { sc: '#f1ece0' }); win(3.2, 0.8, 1.5, 1.2, { s: 0.1, sc: '#f6f2e8', n: 3 }); win(6, 0.8, 1.5, 1.2, { s: 0.1, sc: '#f6f2e8', n: 3 }); });
     E(a + w, b + d, 0.7, () => { win(1.1, 0.8, 1.2, 1.2, { s: 0.1, sc: '#f6f2e8' }); win(4, 0.8, 1.2, 1.2, { s: 0.1, sc: '#f6f2e8' }); });
-    gable(a, b, w, d, 3.3, 3.5, 'a', { c: ['#a8563e', '#8c4a3a', '#b0644a'][v], t: 'taska', wall, wt: 'late', trim: '#efe9db', fn: n => { D(0, 0.02, n, 0.12, 0.3); win(n / 2 - 0.85, 0.75, 0.75, 1, { s: 0.09, sc: '#f6f2e8' }); win(n / 2 + 0.1, 0.75, 0.75, 1, { s: 0.09, sc: '#f6f2e8' }); } });
+    gable(a, b, w, d, 3.3, 3.5, 'a', { c: ['#9a958b', '#8c4a3a', '#b0644a'][v], t: v ? 'taska' : 'eternit', wall, wt: 'late', trim: '#efe9db', fn: n => { D(0, 0.02, n, 0.12, 0.3); win(n / 2 - 0.85, 0.75, 0.75, 1, { s: 0.09, sc: '#f6f2e8' }); win(n / 2 + 0.1, 0.75, 0.75, 1, { s: 0.09, sc: '#f6f2e8' }); } });
     box(a + 0.9, b + d, 1.8, 1.1, 0, 0.6, '#b3ada0'); slope([[a + 0.8, b + d + 1.2, 2.95], [a + 2.8, b + d + 1.2, 2.95], [a + 2.8, b + d, 3.3], [a + 0.8, b + d, 3.3]], '#8c4a3a', 'plech'); ln([a + 0.95, b + d + 1.1, 0.6], [a + 0.95, b + d + 1.1, 2.95], '#efe9db', 0.4); ln([a + 2.65, b + d + 1.1, 0.6], [a + 2.65, b + d + 1.1, 2.95], '#efe9db', 0.4);
     chimney(a + 3.6, b + 2.6, 5.8, 1.9); fence('lat', [2.4, 4], '#a9906a');
   } },
