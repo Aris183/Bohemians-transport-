@@ -352,7 +352,7 @@ function trim() { for (const [k, s] of [...sprites].sort((a, b) => a[1].used - b
 function sprite(ctx, key, box, S, fn) {
   let s = sprites.get(key);
   if (!s || s.S !== S) {
-    if (s && spent > BUDGET) waiting = true;
+    if (spent > (s ? BUDGET : 40)) { waiting = true; if (!s) return; }   // nový podnik smí snímek zdržet víc, ale ne všechny naráz (dokreslí se v dalším snímku)
     else {
       const t0 = performance.now(), cv = s ? s.cv : document.createElement('canvas'); if (s) px -= cv.width * cv.height;
       cv.width = Math.ceil((box[2] - box[0]) * S); cv.height = Math.ceil((box[3] - box[1]) * S); px += cv.width * cv.height;
@@ -387,7 +387,7 @@ const step = (v, max, n) => v > 0 ? Math.max(1, Math.min(n, Math.ceil(n * Math.s
 export const hasPlantArt = code => !!PLANTS[code];
 // Nakreslí podnik se zadním rohem na poli (ox, oy). m = údaje podniku (sklady, úroveň lv), now = čas v s, s = bodů obrazovky na pixel mapy.
 export function drawPlant(ctx, code, ox, oy, m, now, s) {
-  const p = PLANTS[code], n = SIZE[code], lv = Math.max(1, Math.min(3, (m && m.lv) || 1)), S = Math.min(S_CAP, Math.pow(2, Math.ceil(Math.log2(s) * 2 - 1e-9) / 2));
+  const p = PLANTS[code], n = SIZE[code], lv = Math.max(1, Math.min(3, (m && m.lv) || 1)), S = Math.min(S_CAP, Math.pow(2, Math.ceil(Math.log2(s) * 2 - 0.35) / 2));   // stupně po √2; o 11 % menší obrázek než obrazovka ještě není poznat a šetří paměť
   ctx.save(); ctx.translate((ox - oy) * 16, (ox + oy) * 8);
   sprite(ctx, code + 'L' + lv, [-n * 16 - 2, -p.up, n * 16 + (p.right || 16), n * 16 + 2], S, () => { p.ground(lv); twice(() => p.body(lv)); });
   // zásoby: [klíč, [x, y, šířka, hloubka, výška] v metrech, kreslení]
