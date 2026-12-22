@@ -1,7 +1,7 @@
 // Herní čas a hlavní krok simulace. Nezná nic o kreslení ani o stránce.
 import { SPEEDS, START_YEAR, DAY_TICKS } from './config.js';
 import { yearOf, introducedIn, eraOf } from './eras.js';
-import { state } from './state.js';
+import { state, notify } from './state.js';
 import { syncPrices, chargeInterest, chargeRunningCosts, checkBankruptcy } from './economy.js';
 import { checkTruckAges, dailyTrucks } from './trucks.js';
 import { monthlyHoles } from './buildings.js';
@@ -20,7 +20,7 @@ export function newYear() {
   state.newsYear = y;
   if (news.length) msg.push('Nové modely: <b>' + news.map(v => v.name).join(', ') + '</b>.');
   if (eraOf(y) !== eraOf(y - 1)) msg.unshift('Nová doba: <b>' + eraOf(y).name + '</b>. ' + eraOf(y).tone);
-  if (msg.length) state.notice = '📰 Rok ' + y + '. ' + msg.join(' ');
+  if (msg.length) notify('📰 Rok ' + y + '. ' + msg.join(' '));
 }
 export function cycleSpeed() { state.speedIndex = (state.speedIndex + 1) % SPEEDS.length; }
 

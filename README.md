@@ -259,6 +259,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `../tools/smoke-passengers.js` | Kontrola čekajících: lidé nečekají do měst bez spoje. |
 | `../tools/smoke-signals.js` | Kontrola semaforů a srážek: bez semaforů se vlaky srazí, se semafory počkají. |
 | `../tools/smoke-signaltypes.js` | Kontrola všech 6 typů semaforů, uzamčení úseku (depo, bourání, trolej, uložení a načtení) a 60 000 kroků provozu na okruhu. |
+| `../tools/smoke-notice.js` | Kontrola zpráv: varování, dosloužilá vozidla a nové modely ze stejného dne se ukážou všechny. Zprávu ze simulace posílej přes `notify()` ve `state.js`. |
 | `../tools/smoke-shop.js` | Kontrola obchodu: v každém roce se okno Nové vozidlo otevře, i když není co koupit; koupené letadlo je v hangáru. |
 | `../tools/smoke-testworld.js` | Kontrolní běh v Playwrightu: postaví testovací svět, zkontroluje hlášky staveb, koupí vlak a autobus, nechá je jet 300 dní a hlásí chyby v konzoli. Spouští se po každé větší změně. |
 | `cabtunnel.js` | Vnitřek tunelu v pohledu z kabiny (stěny, klenba, trubky, světla); `../tools/smoke-cab.js` udělá snímky tunelu a mostů. |

@@ -5,7 +5,7 @@ import { B, AIR, DAY_TICKS, SIZE, CARGO, INDUSTRY_TYPES, COST, TRUCK_CAP, TRUCK_
 import { priceOf } from './config.js';
 import { yearOf, vehicleById, newestIn } from './eras.js';
 import { airStep, departTo, mustHurry, canLand, planeFor, planeNote, toHangar } from './airtraffic.js';
-import { state } from './state.js';
+import { state, notify } from './state.js';
 import { bfs } from './pathfinding.js';
 import { airGeom } from './air.js';
 import { gateHolds } from './crossing.js';
@@ -300,7 +300,7 @@ export const isOld = k => truckAge(k) >= TRUCK_LIFE;
 // Jednou za rok: auto, kterému právě skončila životnost, ohlásí.
 export function checkTruckAges() {
   const old = state.trucks.filter(k => truckAge(k) === TRUCK_LIFE);
-  if (old.length) state.notice = 'Dosloužilá vozidla (' + TRUCK_LIFE + ' let): <b>' + old.map(vehName).join(', ') + '</b>. Brzy se začnou častěji porouchávat, zvaž jejich výměnu.';
+  if (old.length) notify('Dosloužilá vozidla (' + TRUCK_LIFE + ' let): <b>' + old.map(vehName).join(', ') + '</b>. Brzy se začnou častěji porouchávat, zvaž jejich výměnu.');
 }
 
 // Je podnik m (druh budovy code) dost blízko zastávky st?
@@ -641,7 +641,7 @@ export function stepTruck(k) {
     return;
   }
   const elec = isElectric(k);
-  if (elec && !isWired(rx, ry)) { k.returning = true; k.noWire = true; state.notice = '⚡ <b>' + vehName(k) + '</b> zůstal bez troleje a pomalu dojíždí do depa. Doplň trolej (Železnice → ⚡).'; return; }
+  if (elec && !isWired(rx, ry)) { k.returning = true; k.noWire = true; notify('⚡ <b>' + vehName(k) + '</b> zůstal bez troleje a pomalu dojíždí do depa. Doplň trolej (Železnice → ⚡).'); return; }
   k.noPower = elec && !!state.bld[ry][rx] && unpowered(rx, ry); if (k.noPower) { k.wait = 20; return; }   // trolej nemá elektrárnu: z nádraží ani z depa se vlak nepustí (na trati pomalu dojede do nádraží, viz powerFactor, aby neblokoval ostatní)
   const r = routeToStation(k, st, rx, ry), p = r.path;
   k.noTrack = !!r.full; if (r.full) { k.wait = 20; k.resv = null; return; }   // všechny koleje jsou obsazené: čeká na volnou
