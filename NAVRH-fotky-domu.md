@@ -33,9 +33,9 @@ Typ je číslo domu ve hře (1–5). V závorce je označení podoby v kódu.
 | Podoba | Stránka na cs.wikipedia | Soubor | Ověření |
 |---|---|---|---|
 | roubenka | Roubená stavba; Podstávkový dům; Chalupa | Svatkovice (Bernartice). Okres Písek. (4).jpg · Rtyně v Podkrkonoší venkovský dům 02.jpg · Skupina chalup ve Sloupu.jpg · Staroceska chalupa.JPG | článek, soubor |
-| baroko | Selské baroko | Holašovice10.jpg · Holašovice1.jpg · Záluží - selské baroko.JPG | článek, soubor {{baroko1}} |
+| baroko | Selské baroko | Holašovice10.jpg · Holašovice1.jpg · Záluží - selské baroko.JPG | článek, soubor · **viděno** (Holašovice10) |
 | chalupa | Lidová architektura | Svatobořice - lidová architektura.JPG | soubor; podoba s omítkou a taškou neověřeno |
-| finsky | Finský domek | Finské domky, Poděbrady (2020) 01.jpg · Finský domek Sodná ulice Muglinov.jpg | článek, soubor {{fin1}} |
+| finsky | Finský domek | Finské domky, Poděbrady (2020) 01.jpg · Finský domek Sodná ulice Muglinov.jpg | článek, soubor · **viděno** (Poděbrady; na fotce je patrový typ s mírnější střechou, kresba je přízemní typ se stejným obkladem) |
 | okal | OKAL Haus | bez fotky | článek jen o firmě; vzhled neověřeno |
 | bungalov, stodola | – | bez fotky | neověřeno |
 | vilka | – | bez fotky | neověřeno |
@@ -43,29 +43,31 @@ Typ je číslo domu ve hře (1–5). V závorce je označení podoby v kódu.
 | bata | Zlín | Social housing in Zlín 4.JPG | článek (čtvrti), soubor; rozměry neověřeno |
 | funkcvila | Osada Baba; Müllerova vila | Baba - Zaorálek 01.jpg · Baba - Košťál 02.jpg · Baba - Lisý 02.jpg · Střešovice Müllerova vila 6.jpg | článek, soubor |
 | dvouletka2 | Dvouletka; Sídliště Solidarita | Solidarita, Brigádníků.jpg | článek, soubor |
-| sumperak | Šumperák | Klatovy-Pihovice 649 (8308).jpg · Šumperáky Heroutova 2024 (6).jpg · Zlaté Hory, Nádražní A02. Šumperák.jpg · Město Albrechtice, Odboje 263.jpg · Malonty 2024 04.jpg · Rodinné domy v Jiráskově ulici Slavkov u Brna.jpg | článek, soubor {{sumperak1}} |
+| sumperak | Šumperák | Klatovy-Pihovice 649 (8308).jpg · Šumperáky Heroutova 2024 (6).jpg · Zlaté Hory, Nádražní A02. Šumperák.jpg · Město Albrechtice, Odboje 263.jpg · Malonty 2024 04.jpg · Rodinné domy v Jiráskově ulici Slavkov u Brna.jpg | článek, soubor · **viděno** (Klatovy) |
 | katalog, kubus | – | bez fotky | neověřeno |
 | mestansky | – | Dřevěnka.JPG (Úpice, jen dřevěná obdoba) | neověřeno |
 | obchod19 | Nájemní dům | Karoliny Světlé 15 - 19.jpg | soubor; výkladce neověřeno |
-| narodni | Rondokubismus; Kubismus | Kladno KL CZ Maroldova 1967 1968 1969 127.jpg · Pardubice Trida Miru 58-5.JPG | článek, soubor {{kladno_rondo}} |
+| narodni | Rondokubismus; Kubismus | Kladno KL CZ Maroldova 1967 1968 1969 127.jpg · Pardubice Trida Miru 58-5.JPG | článek, soubor · **viděno** (Kladno) |
 | funkcobchod | – | bez fotky | neověřeno |
-| sorelaobchod, sorela | Sorela; Poruba; Oblouk (Ostrava) | OV, Poruba, Hlavní třída.jpg · Ostrava, Poruba - Věžičky.jpg · Oblouk Ostrava-Poruba.jpg | článek, soubor {{sorela1}} |
+| sorelaobchod, sorela | Sorela; Poruba; Oblouk (Ostrava) | OV, Poruba, Hlavní třída.jpg · Ostrava, Poruba - Věžičky.jpg · Oblouk Ostrava-Poruba.jpg | článek, soubor · **viděno** (Věžičky) |
 | prior | Obchodní dům Prior | Prachatice, Malé nám., OD Prior (2020-08-17; 01).jpg · Semily, Riegrovo náměstí 51, PRIOR a vodotrysk.jpg · Prior Brno 12.jpg · Kadaň, Prior.JPG | soubor; obklad neověřeno |
 | postmoderna, soucasny3 | – | bez fotky | neověřeno |
 | neorenesance | Novorenesance; Nájemní dům | Karoliny Světlé 15 - 19.jpg | článek, soubor |
 | secese | Nájemní dům | Činžovní dům, Židovské město.jpg (1907) · Praha, Na Truhlářce, dům číslo 11 (3).jpg | soubor; arkýř s bání neověřeno |
 | cihlovy | – | bez fotky | neověřeno |
 | funkccinzak | – (vychází ze stejného slohu jako Baba) | bez vlastní fotky | neověřeno |
-| dvouletka | Dvouletka; Sídliště Solidarita | Dvouletky 105 - 57, zahrádky.jpg · Dvouletky B V., 249-201.jpg | článek, soubor {{dvoul1}} |
+| dvouletka | Dvouletka; Sídliště Solidarita | Dvouletky 105 - 57, zahrádky.jpg · Dvouletky B V., 249-201.jpg | článek, soubor |
 | panelak | Panelový dům; Konstrukční soustava T06B | Jahodová od Pražské.jpg · PůvodníPanelákSeverníTerasa.jpg · Paneláky.jpg · Písek, Za Pazdernou 4 (004).jpg | článek, soubor |
-| vezak | Panelový dům; Konstrukční soustava T06B | Limuzská, od Počernické, věžáky.jpg · Háje, hotel Kupa, od Arkalycké.jpg | článek, soubor {{panel_vez}} |
+| vezak | Panelový dům; Konstrukční soustava T06B | Limuzská, od Počernické, věžáky.jpg · Háje, hotel Kupa, od Arkalycké.jpg | článek, soubor |
 | bytovy90 | Bytový dům | Holasice - nová zástavba.jpg · U libeňského pivovaru, od Pivovarnické.jpg | soubor; mansarda neověřeno |
 | soucasny | Bytový dům | Molákova 34, Rezidence Expo (01).jpg | soubor |
 | kostelbaroko | Kostel svatého Mikuláše (Ostrava) | Kostel svatého Mikuláše, Ostrava-Poruba.JPG | soubor; cibulová báň neověřeno |
 | novogotika | – | bez fotky | neověřeno |
-| husuvsbor | Kostel svatého Václava (Vršovice); Sbor kněze Ambrože | Svaty Vaclav Vrsovice.jpg · Praha - kostel svatého Václava čelo.JPG · Husův sbor Hradec Králové.JPG | článek, soubor {{vrsovice1}} |
+| husuvsbor | Kostel svatého Václava (Vršovice); Sbor kněze Ambrože | Svaty Vaclav Vrsovice.jpg · Praha - kostel svatého Václava čelo.JPG · Husův sbor Hradec Králové.JPG | článek, soubor · **viděno** (Vršovice) |
 | kulturak | – | bez fotky | neověřeno |
 | novykostel | Kostel svatého Ducha (Ostrava) | Pohlednavěž.jpg | článek, soubor |
+
+Prohlédnuto bylo šest fotek (označené **viděno**). Podle nich se opravila podoba šumperáku (šikmý pás krytiny nad balkonem, zkosené boky), směr stupňů a věž funkcionalistického kostela, barvy selského baroka a národního slohu a obklad finského domku. Ostatní soubory se kvůli přísnému limitu Wikimedia zatím nestáhly.
 
 ## Co je doložené v článcích
 
@@ -116,7 +118,7 @@ Typ je číslo domu ve hře (1–5). V závorce je označení podoby v kódu.
 |---|---|---|---|---|---|---|
 | mestansky | do 1869 | 8,2 × 9,6 | 7,2 | 12,7 (štít) | 2 + štít | podloubí se třemi oblouky, zvlněný štít |
 | obchod19 | 1866–1918 | 9,8 × 9,4 | 11,2 | 14,6 | 3 | výkladec s markýzou, bosované přízemí, římsy |
-| narodni | 1919–1930 | 9,6 × 9,4 | 11 | 15 | 3 | oblouky a kruhy ve dvou barvách, mansarda |
+| narodni | 1919–1930 | 9,6 × 9,4 | 11 | 15 | 3 | oblouky, kruhy a orámování ve dvou barvách (i žlutá s červenou), mansarda; sloupy z Kladna v kresbě chybí |
 | funkcobchod | 1929–1949 | 10 × 9,6 | 11,6 | 13,4 | 4 | pásová okna, prosklené přízemí, markýza kolem domu |
 | sorelaobchod | 1950–1961 | 10,2 × 9 | 10,6 | 13,8 | 3 | obloukové výklady, nárožní pilastry, štukové desky |
 | prior | 1962–1991 | 10,6 × 9,6 | 9 | 10,5 | 2 | patro s kazetovým pláštěm přesahuje prosklené přízemí |
@@ -142,7 +144,7 @@ Typ je číslo domu ve hře (1–5). V závorce je označení podoby v kódu.
 |---|---|---|---|---|
 | kostelbaroko | do 1849 | 5,8 × 9 | 3,8 × 3,8, celkem 23,2 | bílé lizény, hodiny, měděná cibulová báň |
 | novogotika | 1850–1919 | 6,2 × 8,4 | 4 × 4, celkem 25,4 | režné cihly nebo kámen, lomená okna, opěráky, jehlan |
-| husuvsbor | 1920–1949 | 6,6 × 7,6, čtyři stupně | 3,2 × 2,4, výška 20,7 | loď klesá po stupních, svislé pásy oken, zlatý kříž |
+| husuvsbor | 1920–1949 | 6,6 × 7,6, čtyři stupně 7–10,9 | 3,2 × 2,4, výška 20,8 | loď po stupních stoupá dozadu, horní díl věže ustupuje, sklobetonový pás, žaluzie zvonů, široký portikus s nápisem |
 | kulturak | 1950–1990 | 10,4 × 7,8, výška 7,2 | sál 6 × 4,6, výška 12 | prosklené průčelí, mozaika na boku, stožáry |
 | novykostel | od 1990 | kruh Ø 8,6, výška 9 | dva pilíře, 21,4 | oválná loď, zvony mezi pilíři |
 
