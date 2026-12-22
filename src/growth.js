@@ -6,6 +6,7 @@ import { inMap, isFlat, setBuilding, tileCorners } from './world.js';
 import { housePop, pickType, usable, street, setHouseYear } from './towns.js';
 import { yearOf } from './eras.js';
 import { needsPower } from './power.js';
+import { rivalTownLines } from './rivals.js';
 
 const needs = () => NEEDS.filter(n => n.on && (!n.from || needsPower()));
 // Dodávky: do města id se dovezlo / z něj odvezlo n kusů potřeby need (ukládá se za měsíc).
@@ -144,6 +145,6 @@ export function growthLines(t) {
   const iv = growthInterval(t), left = Math.max(1, Math.ceil((1 - (t.gp || 0)) * iv / DAY_TICKS));   // iv je v ekonomických krocích, ukázat se mají dny
   if (t.kind >= 2 && (!served(t, 'bricks') || !served(t, 'water'))) lines.push('🏢 Činžáky potřebují cihly i vodu (' + [served(t, 'bricks') ? '' : 'chybí cihly', served(t, 'water') ? '' : 'chybí voda'].filter(Boolean).join(', ') + ').');
   const any = needs().some(n => served(t, n.id));
-  lines.unshift('<b>Růst:</b> ' + (any ? 'obsluhováno' : 'bez obsluhy, roste jen pomalu') + ' · další krok asi za ' + left + ' d.');
+  lines.unshift('<b>Růst:</b> ' + (any ? 'obsluhováno' : 'bez obsluhy, roste jen pomalu') + ' · další krok asi za ' + left + ' d.'); lines.push(...rivalTownLines(t));
   return lines;
 }

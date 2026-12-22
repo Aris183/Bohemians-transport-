@@ -9,7 +9,7 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 ## O co ve hře jde
 
 - Začínáš v roce 1918 (vznik Československa) s 25 000 Kč na náhodně vytvořené mapě (tráva, les, voda).
-- Při **Nové hře** si klepáním na volby vybereš **velikost mapy** (64 × 64, 128 × 128 nebo 256 × 256 polí, výchozí 128) **krajinu** a **počet měst** (Žádná / Málo / Středně / Hodně), pak stiskneš **▶ Začít**. Na větší mapě je víc lesních těžeb, pil a měst (na každých 64 × 64 polí jedna dvojice podniků a 1 / 2 / 4 města).
+- Při **Nové hře** si klepáním na volby vybereš **velikost mapy** (64 × 64, 128 × 128 nebo 256 × 256 polí, výchozí 128) **krajinu** a **počet měst** (Žádná / Málo / Středně / Hodně) a **konkurenci** (vypnutá / klidná / tvrdá), pak stiskneš **▶ Začít**. Na větší mapě je víc lesních těžeb, pil a měst (na každých 64 × 64 polí jedna dvojice podniků a 1 / 2 / 4 města).
 - **Domy** mají víc detailů: komíny, dveře s rámem a schůdkem, okna s rámy a okenicemi, květiny, ploty, keře, markýzy obchodů, balkony, nárožní kameny, římsy a střešní nástavby činžáků, hodiny a hřbitůvek u kostela. **Nový styl:** tašky na střechách s hřebenáčem a okapem, zapuštěná okna s parapetem a sloupkem, komíny s hlavicí. **Kostel** má portál a okna s půlkruhovými oblouky, žaluzie a oblouk ve zvonici, římsu pod věží a schodišťovou věžičku (válec s kuželovou střechou). **Činžák** má nárožní pilastry, sokl, okna posledního patra s oblouky, okapovou rouru a na střeše vodní nádrž a odvětrání (válce). Dům na svahu stojí na **kamenné opěrné zdi** přes celé pole: spodek zdi sleduje terén po hranách pole (navazuje na sousední svah), nahoře je rovná štěrková plocha. Detaily se při oddálení nekreslí.
 - **Města** mají skutečná česká jména a různou velikost: od vesnice s pár domky po velké město s činžovními domy a kostelem. Nad městem je jméno a počet obyvatel. Silnice měst můžeš používat (napojit na ně svou silnici, jezdit po nich), ale nemůžeš je zbourat a neplatíš za ně údržbu; výmoly na nich nevznikají. Domy zatím zbourat nejde. **Města rostou** (viz níže).
 - **Růst měst:** město má „potřeby“. Dnes se počítají **cestující**: když autobus z města nebo do města vozí lidi, město je obsluhované a roste rychleji.
@@ -238,6 +238,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `production.js` | Denní výroba: lesní těžba kácí nejbližší les, pila mění dřevo na prkna, vykácený les po 90 dnech doroste. |
 | `trucks.js` | Vozidla (nákladní auta na dřevo a na prkna i autobusy, oba v `state.trucks`, autobus má `type: 'bus'`): nákup, prodej, trasa odkud/kam, vyslání a návrat do depa, nakládka, vykládka a výdělek, cestující v autobusu a jízdné (`busAtStop`), jízda. |
 | `economy.js` | Půjčka, splátka, měsíční úrok, provozní náklady aut a silnic a hlídání bankrotu. |
+| `rivals.js` | Konkurenční firmy: měsíční hospodaření, linky, ubírání cestujících, hodnota firem a obchod s podíly. |
 | `pathfinding.js` | Hledání nejkratší cesty po silnicích (prohledávání do šířky). Na most se nesmí vjet z boku. |
 | `world.js` | Pomocné funkce mapy: je pole v mapě, je místo volné, zápis a smazání budovy, po čem se dá jezdit, vzdálenosti. |
 | `generation.js` | Vytvoření náhodné mapy (šum → voda, les, tráva) podle semínka (`seed`) a generátor náhodných čísel. |
@@ -258,6 +259,7 @@ src/           veškerý kód hry (jedna plochá složka)
 **Ovládání a rozhraní**
 | Soubor | K čemu slouží |
 |---|---|
+| `rivalui.js` | Záložka Přehled → Konkurence: žebříček hodnoty, linky, tlačítka podílů a zprávy. |
 | `drag.js` | Posouvání oken za úchyt ⠿ (pointer události, poloha v paměti, dvojklepnutí = zpět) a zákaz posouvání stránky. |
 | `controls.js` | Dotykové ovládání: jeden prst, dva prsty, tah čáry (a obdélníku u Srovnat), výběr rohu u Zvednout/Snížit, klepnutí na pole nebo auto, kolečko myši. |
 | `depotui.js` | Okno depa (seznam vozidel, vyslání, prodej) a okno Nová vozidla (seznam druhů, podrobnosti, Postavit) podle OpenTTD; platí pro silniční i železniční depo. |
@@ -329,6 +331,7 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 | **Startovní peníze a rok** | `config.js` → `START_MONEY`, `START_YEAR` |
 | **Inflace** | `config.js` → `INFLATION` (vypnutá / nízká 2 % / střední 3 % / vysoká 5 % ročně), `priceFactor()`, `econ.factor`, `priceOf()`; přepočet `economy.js` → `syncPrices()` (každý měsíc, při nové hře a načtení); volba v Nastavení (`settings.inflation`) |
 | **Výdělek za dřevo** | `config.js` → `RATE.wood`, `RATE.plank` (základ pro rok 1930, s inflací rostou), `FREIGHT_DIST` (koeficient vzdálenosti) |
+| **Konkurence (obtížnost, podíly, jména)** | `rivals.js` → `RIVAL_LEVELS`, `RIVAL_DEFAULT`, `STAKE`, `FIRM`, `SERVICE`, `RIVAL_NAMES` |
 | **Půjčky a úrok** | `config.js` → `LOAN.step`, `LOAN.max`, `INTEREST`; výpočet v `economy.js` |
 | **Les a výroba** | `config.js` → `FOREST_STOCK`, `REGROW_DAYS`, `REGROW_STOCK`, `INDUSTRY_LEVELS` (výroba, dosah lesa, dosah zastávky a cena každé úrovně továren), `PLANT_BATCH`; logika v `production.js`, tlačítka vylepšení a výsadby `upgradeIndustry`/`plantForest` v `buildings.js` |
 | **Auta (kapacita, rychlost, cena, prodej)** | `config.js` → `TRUCK_CAP`, `TRUCK_SPEED`, `COST.truck`, `SELL_FLOOR` (cena nákupu se ukládá do `k.price`); chování v `trucks.js` |
@@ -446,7 +449,15 @@ Postup: **Železnice**. Postav koleje (🚆), po rovné koleji **natáhni nádra
 **Nabídka staveb:** tlačítka mají velkou ikonu, název a malý popisek, bez cen (cena je v nápovědě po výběru nástroje a v náhledu stavby).
 
 ### Přehled: vozidla a finance
-Tlačítko **📊 Přehled** v hlavní nabídce otevře panel se dvěma záložkami. **🚚 Vozidla**: seznam všech vozidel (filtr podle druhu, řazení podle čísla, zisku a stáří), u každého stav, stáří a zisk; **Najít** přesune mapu k vozidlu, **Nastavit** otevře jeho panel. Depo už vozidla nevypisuje, jen počty a hromadné příkazy. **💶 Finance** (jako v OpenTTD): příjmy podle druhu nákladu, výkup železa, výdaje (provoz vozidel, servis, údržba cest, úroky, nákup vozidel, stavby), sloupce tento měsíc / minulý / před 2 měsíci / celkem a hodnota firmy. Účetní kniha je v `finance.js` (`state.fin`, volání `book()`), uložení VERSION 27.
+Tlačítko **📊 Přehled** v hlavní nabídce otevře panel se třemi záložkami. **🚚 Vozidla**: seznam všech vozidel (filtr podle druhu, řazení podle čísla, zisku a stáří), u každého stav, stáří a zisk; **Najít** přesune mapu k vozidlu, **Nastavit** otevře jeho panel. Depo už vozidla nevypisuje, jen počty a hromadné příkazy. **💶 Finance** (jako v OpenTTD): příjmy podle druhu nákladu, výkup železa, výdaje (provoz vozidel, servis, údržba cest, úroky, nákup vozidel, stavby), sloupce tento měsíc / minulý / před 2 měsíci / celkem a hodnota firmy (peníze − dluh + vozidla + 30 % ceny staveb + zisk za tři roky + podíly). **🏢 Konkurence** viz níže. Účetní kniha je v `finance.js` (`state.fin`, volání `book()`), uložení VERSION 27.
+
+### Konkurence (`rivals.js`, panel `rivalui.js`)
+Počítačové dopravní firmy (varianta A z `NAVRH-ai-konkurence.md`: bez vozidel na mapě). Zapínají se v Nové hře (vypnutá / klidná / tvrdá, předvolba je `RIVAL_DEFAULT`); vypnutá = `state.rivals` je `null` a nic se nepočítá.
+- **Firma** má jméno, barvu, peníze, dluh, linky mezi městy (s konkrétními modely autobusů) a historii zisku. Jednou za měsíc (`rivalsMonthly`, volá `economy.js`) se každé lince spočítá výdělek stejným jízdným, provozem a cenami jako hráči (`linePlan`). Firma otevírá linky, přikupuje autobusy, půjčuje si, mívá krize (`FIRM`), ruší ztrátové linky a může zkrachovat. Čísla obtížnosti jsou v `RIVAL_LEVELS`.
+- **Cestující:** hra měří, jaký díl lidí hráč mezi dvěma městy odvezl (`pairService`). Pod 85 % začne firma na své lince lidi ubírat, nejvýš 25 % (klidná) nebo 50 % (tvrdá); při dobré obsluze podíl klesá, až firma linku zruší. Pošta a zboží zatím konkurenci nemají.
+- **Podíly (`STAKE`):** nákup po 10 % do 100 %, další krok vždy o 4 % základní ceny dražší, prodej za 85 % ceny; dividenda je díl z poloviny zisku. Nad 50 % firma nekonkuruje, při 100 % zanikne a hráč dostane hotovost a cenu autobusů. Vlastní firmu jde prodat jen v nouzi, nejvýš 40 %, odkup stojí aspoň 1,2násobek prodejní ceny (i s inflací). Podíl zaniklé firmy drží banka.
+- **Náhoda** je vlastní (`state.rivals.rng`), stejný průběh hry dá stejný vývoj firem. **Příprava na skutečná vozidla:** číslo firmy je číslo vlastníka (hráč = 0), linka zná města a modely vozidel.
+- Uložení: pole `rivals` (VERSION 49), starší hry pokračují bez konkurence. Test `tools/smoke-rival.js`.
 
 ### Bourání
 Bourání je levnější než stavba. Bourání **kolejí platí hráči** (výkup železa, +20 Kč za pole v cenách 1930), je vidět v přehledu financí jako samostatný příjem. Most se boří celý najednou.

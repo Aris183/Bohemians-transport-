@@ -18,6 +18,7 @@ import { settings, loadSettings, applySettings } from './settings.js';
 import { initMenu, showPause, hideMenu, showBankrupt } from './menu.js';
 import { loadGame } from './saves.js';
 import { syncPrices } from './economy.js';
+import { initRivals } from './rivals.js';
 import { vehName } from './trucks.js';
 import { setMapSize } from './config.js';
 import { initMinimap } from './minimap.js';
@@ -54,7 +55,7 @@ matchMedia('(orientation: portrait)').addEventListener('change', syncRotate);
 // opts = { size, terrain, towns } z obrazovky Nová hra
 export function startNew(opts) {
   if (opts.test) { setMapSize(TEST_SIZE); resetGame(); if (opts.year) state.startYear = opts.year; generateWorld(7, 'flat', 'none'); buildTestWorld(); enterGame(); cam.z = 0.5; cam.x = window.innerWidth / 2 - (40 - 40) * 16 * cam.z; cam.y = window.innerHeight / 2 - (40 + 40) * 8 * cam.z; state.redraw = true; return; }   // testovací svět (vývoj)
-  setMapSize(opts.size); resetGame(); generateWorld(undefined, opts.terrain, opts.towns); enterGame(); state.newsYear = state.startYear;
+  setMapSize(opts.size); resetGame(); generateWorld(undefined, opts.terrain, opts.towns); enterGame(); initRivals(opts.rivals); state.newsYear = state.startYear;
 }
 function startLoad(slot) { const msg = loadGame(slot); if (msg) return msg; enterGame(); return null; }
 

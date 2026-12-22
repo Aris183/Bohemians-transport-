@@ -23,6 +23,7 @@ import { buyPlane, buyTrain, currentYear } from './trucks.js';
 import { placeBorder } from './import.js';
 import { placePlant, shiftFor } from './nuclear.js';
 import { vehicleById } from './eras.js';
+import { initRivals, foundFirm, openRivalLine } from './rivals.js';
 
 export const TEST_SIZE = 96;
 export let lastLog = [];   // výsledky staveb posledního postaveného světa: [co, hlášení]
@@ -137,6 +138,8 @@ export function buildTestWorld() {
     all.forEach(st => { for (; x < 95; x++) { let year = Math.max(1701, st.from); const to = Math.min(2025, st.to); while (year <= to && styleAt(type, year, x, y) !== st) year++;
       if (year > to || state.bld[y][x] || state.pline[y][x] || state.road[y][x] || state.rail[y][x] || state.map[y][x] !== T.GRASS) continue; setBuilding(x, y, B.HOUSE); state.house[y][x] = type; setHouseYear(x, y, year); n++; x += 2; break; } });
     note('ukázka domů typ ' + type, n === all.length ? 'postaveno ' + n : 'chybí podoby: ' + (all.length - n)); });
+  // ---- konkurence (rivals.js): firma se dvěma linkami, z toho Alfov – Betov čeká na srovnání s hráčovým autobusem ----
+  initRivals('calm'); { const f = foundFirm('Modrá linka'), t = state.towns; f.money = 60000; if (t.length > 2) { openRivalLine(f, t[0], t[1], 2); openRivalLine(f, t[1], t[2], 1); } note('konkurence', 'postavena firma s linkami: ' + f.lines.length); state.notice = null; }
   state.money = 800000;
   state.pops = [];   // cedulky s cenami staveb by po spuštění zakryly mapu
   lastLog = log;

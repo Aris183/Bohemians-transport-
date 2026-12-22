@@ -275,3 +275,15 @@ body{position:fixed;inset:0;width:100%}
 .nvtop span{overflow:hidden;text-overflow:ellipsis}
 .tbstrip.none{min-height:0;padding:3px 6px}
 @media (min-height:600px){.nvlist{max-height:250px}}
+/* Přehled → Konkurence (rivalui.js) */
+#fp .rvb{display:flex;align-items:center;gap:6px;font-size:12px;line-height:1.5;color:var(--mut)}
+#fp .rvb.me{color:var(--tx)}
+#fp .rvb span{flex:0 0 38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fp .rvb i{flex:1;height:8px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden}
+#fp .rvb u{display:block;height:100%;border-radius:4px}
+#fp .rvb b{flex:none;color:var(--tx);white-space:nowrap}
+#fp .rv{width:100%;box-sizing:border-box;border-left:4px solid;padding:4px 0 4px 8px;background:rgba(0,0,0,.18);border-radius:4px}
+#fp .rv .rvt{display:block;line-height:1.4}
+#fp .rvr{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+#fp .rvr button{padding:7px 10px}
+#nw .nfirms{clear:both;margin-top:7px;padding-top:3px;border-top:1px solid var(--ink);font-size:12px;line-height:1.3}

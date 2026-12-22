@@ -18,6 +18,7 @@ export const state = {
   money: START_MONEY, loan: 0, day: 0, startYear: START_YEAR, tick: 0, speedIndex: 0, acc: 0,
   fin: { cur: {}, hist: [], total: {} },   // účetní kniha (finance.js)
   lastCosts: null,  // náklady za minulý měsíc { trucks, roads, interest } (pro banku)
+  rivals: null,     // konkurenční firmy (rivals.js); null = vypnuto
   redMonths: 0,     // kolik měsíců po sobě je firma v mínusu (po BANKRUPT_MONTHS bankrot)
   bankrupt: false,  // true = firma zkrachovala, hra skončila
   notice: null,     // důležitá zpráva ze simulace pro hráče (rozhraní ji ukáže a smaže)
@@ -34,7 +35,7 @@ export const state = {
 // Vrátí peníze, čas a ovládání na začátek (před vytvořením nové mapy).
 export function resetGame() {
   Object.assign(state, {
-    money: START_MONEY, loan: 0, day: 0, startYear: START_YEAR, tick: 0, speedIndex: 0, acc: 0, redMonths: 0, lastCosts: null, fin: { cur: {}, hist: [], total: {} }, powerRule: true, powerFrom: WIRE_YEAR, bankrupt: false, notice: null,
+    money: START_MONEY, loan: 0, day: 0, startYear: START_YEAR, tick: 0, speedIndex: 0, acc: 0, redMonths: 0, lastCosts: null, fin: { cur: {}, hist: [], total: {} }, powerRule: true, powerFrom: WIRE_YEAR, rivals: null, bankrupt: false, notice: null,
     mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, holeSel: null, bridgePlan: null, pops: [], hudDirty: true, redraw: true,
   });
 }

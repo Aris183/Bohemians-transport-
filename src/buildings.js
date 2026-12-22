@@ -18,6 +18,7 @@ import { stationGone, stationBack } from './trucks.js';
 import { borderInfo, importStationLines } from './import.js';
 import { nuclearInfo } from './nuclear.js';
 import { growthLines } from './growth.js';
+import { rivalStopLine } from './rivals.js';
 import { catchment, paxPerMonth, townById, waitingText } from './passengers.js';
 
 export const BUILDING_TYPES = {
@@ -689,7 +690,7 @@ function infoOf(o) {
       lines.push('<b>Město:</b> ' + t.name, '<b>V dosahu:</b> ' + c.houses + ' domů, ' + c.pop + ' obyvatel (asi ' + paxPerMonth(c) + ' cestujících měsíčně)');
       if (state.towns.length < 2) lines.push('Na mapě není jiné město, kam by se jezdilo.');
     }
-    lines.push('<b>Čeká:</b> ' + waitingText(st), '<b>Pošta čeká:</b> ' + waitingText(st, 'mail') + ' <small>(odveze ji poštovní auto nebo vagón)</small>', st.rail ? 'Odvezou je osobní vlaky (koupíš v železničním depu) – každý jen ty, kdo chtějí do města druhého nádraží jeho trasy.' : 'Odvezou je autobusy (koupíš v depu) – každý jen ty, kdo chtějí do města druhé zastávky jeho trasy.');
+    lines.push('<b>Čeká:</b> ' + waitingText(st), '<b>Pošta čeká:</b> ' + waitingText(st, 'mail') + ' <small>(odveze ji poštovní auto nebo vagón)</small>', st.rail ? 'Odvezou je osobní vlaky (koupíš v železničním depu) – každý jen ty, kdo chtějí do města druhého nádraží jeho trasy.' : 'Odvezou je autobusy (koupíš v depu) – každý jen ty, kdo chtějí do města druhé zastávky jeho trasy.', ...rivalStopLine(st));
     return { title: st.name, lines };
   }
   const near = (type, code) => state.inds[type].filter(m => rectDist(st.x, st.y, stW(st), m.x, m.y, SIZE[code], stH(st)) <= nearOf(m));
@@ -714,7 +715,7 @@ function infoOf(o) {
   if (far.length) lines.push('<b>Obilí k nabrání:</b> ' + far.reduce((a, m) => a + m.grain, 0) + ' ks');
   if (mil.length) lines.push('<b>Mlýn poblíž:</b> dodáno ' + mil[0].n + ' ks obilí, <b>jídla k nabrání ' + mil[0].food + ' ks</b>');
   if (t) lines.push('<b>Město:</b> ' + t.name + ' (prkna, cihly, jídlo a výrobky mu zrychlí růst, základ ' + RATE.plank + ' / ' + RATE.brick + ' / ' + RATE.food + ' / ' + RATE.goods + ' Kč za kus, víc za delší trasu)');
-  if (st.rail && t) lines.push('<b>Cestující čekají:</b> ' + waitingText(st), '<b>Pošta čeká:</b> ' + waitingText(st, 'mail'));
+  if (st.rail && t) lines.push('<b>Cestující čekají:</b> ' + waitingText(st), '<b>Pošta čeká:</b> ' + waitingText(st, 'mail'), ...rivalStopLine(st));
   if (st.rail && !roles.length) lines.push('V dosahu není podnik ani domy – nic se tu nenakládá.');
   return { title: st.name, lines };
 }

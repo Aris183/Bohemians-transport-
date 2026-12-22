@@ -5,6 +5,7 @@ import { state, notify } from './state.js';
 import { settings } from './settings.js';
 import { book, closeMonth } from './finance.js';
 import { powerUpkeepTiles } from './power.js';
+import { rivalsMonthly, rivalsOn, whyNotSellOwn } from './rivals.js';
 
 // Inflace: přepočítá cenovou hladinu podle dne hry a volby v Nastavení. Volá se každý měsíc, při nové hře, načtení a změně volby.
 export function syncPrices() { econ.factor = priceFactor(state.day, settings.inflation); }
@@ -51,6 +52,7 @@ export function chargeRunningCosts() {
   const roads = roadMonthCost();
   state.money -= trucks + roads; book('run', -trucks); book('infra', -roads);
   state.lastCosts = { trucks, roads, interest: monthlyInterest() };
+  rivalsMonthly();   // konkurence (rivals.js): dividendy se musí stihnout do tohoto měsíce
   closeMonth();   // uzavře měsíc v účetní knize
   state.hudDirty = true;
 }
@@ -63,5 +65,5 @@ export function checkBankruptcy() {
   state.redMonths++;
   if (state.redMonths >= BANKRUPT_MONTHS) { state.bankrupt = true; return; }
   notify('<b>Pozor, firma je v mínusu</b> (' + state.money + ' Kč). Když v mínusu zůstane ještě ' + months(BANKRUPT_MONTHS - state.redMonths) +
-    ', zkrachuje. Vyděláš dopravou, nebo si půjč v bance (klepni na peníze).');
+    ', zkrachuje. Vyděláš dopravou, nebo si půjč v bance (klepni na peníze).' + (rivalsOn() && !whyNotSellOwn() ? ' Konkurenci můžeš prodat podíl (Přehled → Konkurence).' : ''));
 }

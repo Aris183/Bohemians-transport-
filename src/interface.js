@@ -13,6 +13,8 @@ import { cycleSpeed } from './gameLoop.js';
 import { cam } from './camera.js';
 import { eraOf, yearOf } from './eras.js';
 import { FIN_INCOME, FIN_EXPENSE, sumOf } from './finance.js';
+import { playerParts, playerValue } from './rivals.js';
+import { showRivals } from './rivalui.js';
 import { townById } from './passengers.js';
 import { openCab } from './cabview.js';
 import { soundForMessage } from './sound.js';
@@ -396,7 +398,7 @@ const vehIcon = k => isTrain(k) ? '🚂' : isBus(k) ? '🚌' : isMail(k) ? '✉�
 const profitOf = k => (k.earned || 0) - (k.costs || 0);
 function viewTabs(p) {
   const t = h('div', '', 'tabs');
-  [['cars', '🚚 Vozidla'], ['money', '💶 Finance']].forEach(([key, name]) => { const b = btn(name, () => { fleetView = key; showFleet(); }); if (key === fleetView) b.className = 'on'; t.appendChild(b); });
+  [['cars', '🚚 Vozidla'], ['money', '💶 Finance'], ['rivals', '🏢 Konkurence']].forEach(([key, name]) => { const b = btn(name, () => { fleetView = key; showFleet(); }); if (key === fleetView) b.className = 'on'; t.appendChild(b); });
   p.appendChild(t);
 }
 // Finance (jako v OpenTTD): příjmy podle druhu nákladu, výdaje podle druhu; sloupce = běžný a dva uzavřené měsíce a celkem od začátku.
@@ -412,14 +414,15 @@ function showMoney(p) {
   FIN_EXPENSE.forEach(([k, n]) => { if (cols.some(c => c[1][k])) t += row(n, cols.map(c => c[1][k] || 0)); });
   t += row('<b>Výdaje celkem</b>', cols.map(c => sumOf(c[1], FIN_EXPENSE)), 'sum');
   t += row('<b>Zisk</b>', cols.map(c => sumOf(c[1], FIN_INCOME) + sumOf(c[1], FIN_EXPENSE)), 'sum big') + '</table>';
-  const cars = state.trucks.reduce((s, k) => s + sellPrice(k), 0), worth = state.money - state.loan + cars;
+  const w = playerParts(), worth = playerValue();   // stejný výpočet jako u konkurence (rivals.js)
   p.appendChild(h('div', t, 'full'));
-  p.appendChild(h('div', '<small>Peníze ' + state.money + ' Kč − dluh ' + state.loan + ' Kč + vozidla (prodejní cena) ' + cars + ' Kč</small><br><b>Hodnota firmy: <span class="' + (worth < 0 ? 'neg' : '') + '">' + worth + ' Kč</span></b>', 'full'));
+  p.appendChild(h('div', '<small>Peníze ' + w.money + ' Kč − dluh ' + w.loan + ' Kč + vozidla (prodejní cena) ' + w.cars + ' Kč + stavby (30 % ceny) ' + w.infra + ' Kč + zisk za tři roky ' + w.good + ' Kč' + (w.stakes ? ' + podíly v konkurenci ' + w.stakes + ' Kč' : '') + '</small><br><b>Hodnota firmy: <span class="' + (worth < 0 ? 'neg' : '') + '">' + worth + ' Kč</span></b>', 'full'));
 }
 const closeFleet = () => { openPanel(null); refreshButtons(); };
 function showFleet() {
   const p = el('fp'), keep = p.scrollTop; fleetAt = Date.now();
   p.replaceChildren(); viewTabs(p);
+  if (fleetView === 'rivals') { showRivals(p, { h, btn, say, refresh: () => { refreshHud(); showFleet(); } }); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; p.scrollTop = keep; return; }
   if (fleetView === 'money') { showMoney(p); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; p.scrollTop = keep; return; }
   const all = state.trucks, list = all.filter(FLEET_KINDS[fleetFilter][1]);
   list.sort(fleetSort === 'profit' ? (a, b) => profitOf(b) - profitOf(a) : fleetSort === 'age' ? (a, b) => (a.built || 0) - (b.built || 0) : (a, b) => a.id - b.id);

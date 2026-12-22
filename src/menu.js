@@ -12,6 +12,7 @@ import { CHANGELOG, GAME_VERSION } from './changelog.js';
 import { applyVolume, sfx } from './sound.js';
 import { openNews } from './newspaper.js';
 import { openHelp } from './help.js';
+import { RIVAL_LEVELS, RIVAL_DEFAULT, STAKE, whyNotSellOwn, ownPrice, sellOwn, buyers } from './rivals.js';
 
 const el = id => document.getElementById(id);
 const h = (tag, html, cls) => { const e = document.createElement(tag); if (html !== undefined) e.innerHTML = html; if (cls) e.className = cls; return e; };
@@ -38,7 +39,7 @@ export function showMain() {
   show('Bohemian Transport', [['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()], ['❓ Nápověda', () => openHelp()], ['Nastavení', showSettings]], 'verze ' + GAME_VERSION);
 }
 // Nová hra: volby se přepínají klepnutím (jako v Nastavení), pak Začít.
-const newGame = { size: DEFAULT_SIZE, terrain: 'hills', towns: 'mid' };
+const newGame = { size: DEFAULT_SIZE, terrain: 'hills', towns: 'mid', rivals: RIVAL_DEFAULT };
 const TEST_YEARS = [1918, 1930, 1950, 1970, 1990, 2005, 2020];   // rok začátku Testovacího světa (běžná hra začíná vždy v START_YEAR)
 let testYear = TEST_YEARS[0];
 const next = (list, v) => list[(list.indexOf(v) + 1) % list.length];
@@ -48,6 +49,7 @@ function showNewGame() {
     ['Velikost mapy: ' + newGame.size + ' × ' + newGame.size, () => { newGame.size = next(MAP_SIZES, newGame.size); showNewGame(); }],
     ['Krajina: ' + TERRAINS[newGame.terrain].name, () => { newGame.terrain = next(terrains, newGame.terrain); showNewGame(); }],
     ['Města: ' + TOWN_COUNTS[newGame.towns].name + (newGame.towns === 'none' ? '' : ' (asi ' + Math.round(TOWN_COUNTS[newGame.towns].n * newGame.size * newGame.size / 4096) + ')'), () => { newGame.towns = next(Object.keys(TOWN_COUNTS), newGame.towns); showNewGame(); }],
+    ['Konkurence: ' + RIVAL_LEVELS[newGame.rivals].name, () => { newGame.rivals = next(Object.keys(RIVAL_LEVELS), newGame.rivals); showNewGame(); }],
     ['▶ Začít', () => handlers.onNew({ ...newGame })],
     ['📅 Rok pro test: ' + testYear, () => { testYear = next(TEST_YEARS, testYear); showNewGame(); }],
     ['🧪 Testovací svět (vývoj)', () => handlers.onNew({ test: true, year: testYear })],
@@ -67,6 +69,7 @@ export function showBankrupt(note) {
   items.push(['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()]);
   const hint = room < LOAN.step ? (items.length > 2 ? 'Půjčka je vyčerpaná, ale prodej vozidel firmu zachrání.' : 'Půjčka je vyčerpaná a prodej vozidel by firmu nezachránil.') :
     after >= 0 ? 'Půjčka by firmu mohla zachránit.' : 'I s plnou půjčkou zůstane firma v mínusu (' + after + ' Kč); dál zkus prodat vozidla.';
+  if (!whyNotSellOwn()) items.splice(items.length - 2, 0, ['🏢 Prodat ' + STAKE.step + ' % firmy konkurenci (+' + ownPrice() + ' Kč)', () => { const msg = sellOwn(buyers()[0].id); state.money >= 0 ? rescue(msg) : showBankrupt(msg); }]);   // podíly viz rivals.js
   show('Bankrot', items, (note ? note + '<br>' : '') + 'Firma byla příliš dlouho v mínusu (' + state.money + ' Kč).<br>' + hint + '<br>Datum: ' + formatDate(state.day));
 }
 const BACK_HOME = ['← Zpět do běžné hry', () => { location.href = new URL('../', import.meta.url).href; }];   // jen v Testu 3D
