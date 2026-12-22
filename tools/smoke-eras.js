@@ -48,7 +48,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
   ok(r.y1995[0].model === 'poda_n3' && r.y1995[1].model === 'brada_b3', '1995: N3 a B3');
   ok(r.year === 1930 && r.oldModel === 'poda_n1', 'currentYear / starší vozidlo bez modelu');
   ok(!r.load && r.models === 'brada_b1,poda_n1', 'načtení uložení verze 35: ' + r.load + ' / ' + r.models);
-  ok(/Socialistická/.test(r.news48) && /Poda N2/.test(r.news48), 'zpráva 1948'); ok(/Současnost/.test(r.news90) && /Poda N3/.test(r.news90), 'zpráva 1990');
+  ok(/Socialistická/.test(r.news48) && /Soda N2/.test(r.news48), 'zpráva 1948'); ok(/Současnost/.test(r.news90) && /Soda N3/.test(r.news90), 'zpráva 1990');
   ok(errs.length === 0, 'chyby v konzoli: ' + errs.join('; '));
   console.log(bad ? 'CHYBA: ' + bad + ' problémů' : 'OK: období a vozidla'); await b.close();
 })();

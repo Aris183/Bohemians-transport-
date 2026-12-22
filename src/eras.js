@@ -14,9 +14,9 @@ export const ERAS = [
 // speed = polí za krok, cap = nosnost (kusů nebo míst), cost = cena. Pro každý druh (kind) má být v každém roce k dispozici aspoň jeden model.
 // Lokomotivy: legacyId = číslo ve starých uloženích (k.loco), drive = pohon (vzhled), power = kolik vagónů utáhne, run = násobek provozních nákladů.
 export const VEHICLES = [
-  { id: 'poda_n1', name: 'Poda N1', kind: 'truck', from: 1918, to: 1955, speed: 0.07, cap: 20, cost: 4000, art: null },   // dnešní dřevařské auto
-  { id: 'poda_n2', name: 'Poda N2', kind: 'truck', from: 1948, to: 1995, speed: 0.09, cap: 25, cost: 6000, art: null },
-  { id: 'poda_n3', name: 'Poda N3', kind: 'truck', from: 1990, to: null, speed: 0.11, cap: 30, cost: 8000, art: null },
+  { id: 'poda_n1', name: 'Soda N1', kind: 'truck', from: 1918, to: 1955, speed: 0.07, cap: 20, cost: 4000, art: null },   // dnešní dřevařské auto
+  { id: 'poda_n2', name: 'Soda N2', kind: 'truck', from: 1948, to: 1995, speed: 0.09, cap: 25, cost: 6000, art: null },
+  { id: 'poda_n3', name: 'Soda N3', kind: 'truck', from: 1990, to: null, speed: 0.11, cap: 30, cost: 8000, art: null },
   { id: 'brada_b1', name: 'Brada B1', kind: 'bus', from: 1918, to: 1960, speed: 0.07, cap: 30, cost: 4500, art: null },       // dnešní autobus
   { id: 'brada_b2', name: 'Brada B2', kind: 'bus', from: 1955, to: 1998, speed: 0.09, cap: 40, cost: 6500, art: null },
   { id: 'brada_b3', name: 'Brada B3', kind: 'bus', from: 1992, to: null, speed: 0.11, cap: 45, cost: 8800, art: null },
