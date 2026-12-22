@@ -18,7 +18,7 @@ export function part(ctx, id, make, x, y, kind, now) {
   for (const k of last.keys()) { if (last.size <= 160) break; last.delete(k); }
   return ok;
 }
-function dropAll() { recent.forEach(R => { for (const [k, f] of R) { f(); forget(k); } R.clear(); }); }   // prohlížeč 3D odebral: textury jsou pryč, modely se postaví znovu (hotové obrázky zůstávají, dokud se 3D nevrátí)
+function dropAll() { recent.forEach(R => { for (const k of R.keys()) forget(k); R.clear(); }); }   // (uvolňovat není co, paměť grafiky zmizela s ním) prohlížeč 3D odebral: textury jsou pryč, modely se postaví znovu (hotové obrázky zůstávají, dokud se 3D nevrátí)
 const list = (P, m, lv) => build({ none: null, res: 8 }, () => P.stock(m, lv));   // zásoby ve čtyřech stupních
 export function drawPlant3d(ctx, code, ox, oy, m, now) {
   if (stats.failed) return false;

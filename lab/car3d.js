@@ -28,7 +28,7 @@ const BUDGET = 8; let frame = -1, spent = 0, shadowOf = '';   // nejvýš asi to
 function init() {
   const cv = document.createElement('canvas');
   R3 = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
-  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); stats.lost = true; stats.losses++; }); cv.addEventListener('webglcontextrestored', () => { stats.lost = false; shadowOf = ''; });
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); stats.lost = true; stats.losses++; }); cv.addEventListener('webglcontextrestored', () => { stats.lost = false; shadowOf = ''; sun.shadow.map = null; });
   R3.setClearColor(0, 0); R3.shadowMap.enabled = true; R3.shadowMap.autoUpdate = false; R3.setPixelRatio(1);
   scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight(0xeaf2ff, 0x8d9a78, 2.3));
   sun = new THREE.DirectionalLight(0xfff2d8, 3.4); sun.position.set(-6, 27, 13); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;

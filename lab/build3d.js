@@ -35,5 +35,5 @@ export function drawBuilding3d(ctx, code, ox, oy, o, now) {
   if (!rear && !(last ? put('wedge' + T, () => widePart('edge', turn)) : put('wown' + T, () => widePart('own', turn)))) return false;
   if (!rear && !last) return true;   // střechu kreslí až druhá kolej, aby byla nad oběma vlaky
   const two = rear, x = two ? X + (ax ? 8 : -8) : X, y = two ? Y - 4 : Y, a = ctx.globalAlpha;
-  ctx.globalAlpha = a * 0.28; const ok = put('wg' + two + T, () => shed(two, true, turn), x, y); ctx.globalAlpha = a; return ok && put('ws' + two + T, () => shed(two, false, turn), x, y);
+  ctx.globalAlpha = a * 0.2; const ok = put('wg' + two + T, () => shed(two, true, turn), x, y); ctx.globalAlpha = a; return ok && put('ws' + two + T, () => shed(two, false, turn), x, y);
 }

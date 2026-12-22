@@ -100,7 +100,7 @@ export function shed(two, glass, turn) {
       if (!(i % 2)) beam([0, a, z + 0.05], [12, a, z + 0.05], '#6b8592', i === 0 ? 0.24 : 0.12);
     }
     if (glass) return; beam([0, at(1)[0], FOOT + 0.05], [12, at(1)[0], FOOT + 0.05], '#6b8592', 0.24); if (two) for (const x of [0.25]) column(x, W - 0.4, 0, FOOT);
-    const [y, z] = at(0.5); block(0, y - 0.9, 12, 1.8, z + 0.1, 0.5, '#6b8592', null); gable(0, y - 0.9, 12, 1.8, z + 0.6, 0.4, 'x', '#7c8f99', null, { ov: 0.15, e: 0, verge: '#4e6470' });   // větrací hřeben
+    const [y, z] = at(0.5); gable(0, y - 0.5, 12, 1, z + 0.1, 0.3, 'x', '#7c8f99', null, { ov: 0.1, e: 0, verge: '#4e6470' });   // větrací hřeben
   });
   return done(m, turn, 14, { half: two ? 14 : 11, down: two ? 11 : 7.5, up: two ? 20 : 17, reach: 16, ground: false });
 }
