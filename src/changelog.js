@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.77', d: '22. 12. 2026', name: 'Záchrana před bankrotem', items: [
+    'Když firma zkrachuje, hra už hned neskončí: nabídne se půjčka v bance. Pokud by půjčka firmu vytáhla z mínusu, hra pokračuje.',
+    'Když je půjčka vyčerpaná, nabídne se nouzový prodej všech vozidel (za 70 % ceny), ale jen když by firmu opravdu zachránil.',
+    'Pokud nic nepomůže, zůstane Nová hra a Nahrát hru.' ] },
   { v: '0.76', d: '22. 12. 2026', name: 'Pomalejší herní čas (rok ≈ 12 minut)', items: [
     'Čas ve hře běží pomaleji, podobně jako v OpenTTD: při ×1 trvá den 2 vteřiny, měsíc minutu a rok (pořád 360 dní, 12 měsíců) asi 12 minut. Dřív to bylo 6 minut.',
     'Výroba, jízda, cestující i růst měst jsou za vteřinu stejně rychlé jako dřív, takže vydělávání se nezměnilo. Zpomalil se jen kalendář: roky, ceny po inflaci, stárnutí vozidel a nové modely přijdou později.',

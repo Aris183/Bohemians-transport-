@@ -149,6 +149,14 @@ export function sellTruck(k) {
   state.pops.push({ x: k.home.x, y: k.home.y, t: 0, text: '+' + p + ' Kč' });
   return vehName(k) + ' prodán' + (isBus(k) || isTrain(k) ? '' : 'o') + ' za ' + p + ' Kč.';
 }
+// Nouzový výprodej při bankrotu: všechna vozidla (i ta na cestě) se prodají za FIRE_SALE × běžná cena.
+export const FIRE_SALE = 0.7;
+export const fireSaleValue = () => state.trucks.reduce((a, k) => a + Math.round(sellPrice(k) * FIRE_SALE), 0);
+export function fireSale() {
+  const n = state.trucks.length, p = fireSaleValue();
+  state.trucks = []; state.money += p; book('sale', p); state.hudDirty = true; state.redraw = true;
+  return 'Prodáno ' + n + ' vozidel za ' + p + ' Kč.';
+}
 // Zelená vlaječka: auto vyjede z depa podle své trasy.
 export function dispatchTruck(k) {
   resolveOrders(k);

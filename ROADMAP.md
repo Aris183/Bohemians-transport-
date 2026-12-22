@@ -227,6 +227,10 @@ Varianty:
 3. **Lockstep (stejná simulace u obou):** nedoporučeno, vyžaduje deterministickou náhodu.
 Navržený postup: (a) malý „Test spojení“ v menu (předání kódů, ping), aby se dalo ověřit přes skutečný internet a mobilní sítě bez zásahu do hry; (b) spolupráce na jedné firmě; (c) soupeřící firmy společně s AI protihráčem.
 
+### Záchrana firmy (nápad od hráče, neschváleno)
+- Hotovo (0.77): při bankrotu půjčka v bance, potom nouzový výprodej vozidel.
+- Plán: nabídnout **část firmy konkurentovi (AI)** – např. 10, 20 nebo 80 %; AI pak dostává stejný podíl z výdělků a hráč může podíl postupně odkoupit zpět. Vyžaduje AI konkurenty, hodnotu firmy a podíly v uložení – nejdřív popsat a nechat schválit.
+
 ### Návrhy na příště (připraveno k rozhodnutí, nic z toho zatím neimplementujeme)
 Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5) AI protivník.** Každý bod bude samostatný pull request po malých krocích; nejdřív se schválí varianta. Z kódu je ověřeno jen to, co je uvedeno jako „dnes“; zbytek jsou odhady.
 
