@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.106', d: '22. 12. 2026', name: 'Podniky v novém kabátě a pole kolem farem', items: [
+    'Všechny podniky jsou překreslené podle skutečných staveb a ve správném měřítku: doly, lom, pila, cihelna, huť, továrna, elektrárna, farma, mlýn, studna i vodojem. Zásoby na dvoře přibývají a ubývají.',
+    'Kolem farem jsou pole (obilí, řepa, brambory, louka, oranice) a ohrady s krávami a ovcemi. Je to jen vzhled, stavět přes ně jde normálně.',
+    'Podnik u pravého okraje obrazovky už nemizí.' ] },
   { v: '0.105', d: '22. 12. 2026', name: 'Prodej elektřiny sousedům', items: [
     'Nová hraniční rozvodna na okraji mapy (Infrastruktura, od roku 1962) prodává přebytečný proud sousedům. Kdo ho kupuje, záleží na straně mapy.',
     'Prodá se jen to, co nespotřebují vlaky, a jen když elektrárna pálí uhlí. Vlaky mají vždy přednost.',
