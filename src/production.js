@@ -4,6 +4,7 @@ import { state } from './state.js';
 import { rectDist, stW, stH } from './world.js';
 import { noteTown } from './growth.js';
 import { heatStep } from './power.js';
+import { importStep } from './import.js';
 
 // Surovinu (les, uhlí) se těží do skladu, až když u podniku stojí nakládací zastávka nebo nádraží. Do té doby nic nevzniká ani se neskladuje.
 export const hasLoadStop = (m, code) => state.stations.some(st => (st.kind === 'load' || st.kind === 'rail') && rectDist(st.x, st.y, stW(st), m.x, m.y, SIZE[code], stH(st)) <= nearOf(m));
@@ -98,6 +99,7 @@ export function dailyProduction() {
     if (k > 0) { p.coal -= k; p.mwh += k * MWH_PER_COAL; state.hudDirty = true; }
     heatStep(p, k);
   });
+  importStep();   // dovoz na hraniční nádraží a spotřeba paliva
   state.regrow = state.regrow.filter(r => {
     if (--r.t > 0) return true;
     if (state.map[r.y][r.x] === T.GRASS && !state.bld[r.y][r.x] && !state.road[r.y][r.x] && !state.rail[r.y][r.x]) {
