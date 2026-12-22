@@ -9,6 +9,7 @@ import { saveGame, slotInfo, SLOTS } from './saves.js';
 import { formatDate } from './interface.js';
 import { CHANGELOG, GAME_VERSION } from './changelog.js';
 import { applyVolume, sfx } from './sound.js';
+import { openNews } from './newspaper.js';
 
 const el = id => document.getElementById(id);
 const h = (tag, html, cls) => { const e = document.createElement(tag); if (html !== undefined) e.innerHTML = html; if (cls) e.className = cls; return e; };
@@ -65,7 +66,7 @@ export function showBankrupt(note) {
 }
 export function showPause() {
   context = 'pause';
-  show('Pozastaveno', [['Pokračovat', () => { hideMenu(); state.paused = false; }], ['Uložit hru', () => showSave()], ['Nahrát hru', () => showLoad()], ['Nastavení', showSettings], ['Hlavní menu', showMain]]);
+  show('Pozastaveno', [['Pokračovat', () => { hideMenu(); state.paused = false; }], ['Uložit hru', () => showSave()], ['Nahrát hru', () => showLoad()], ['📰 Archiv novin', () => openNews()], ['Nastavení', showSettings], ['Hlavní menu', showMain]]);
 }
 const back = () => (context === 'pause' ? showPause() : showMain());
 
@@ -87,6 +88,7 @@ function showSave(note) {
 }
 const INFL_NEXT = { off: 'low', low: 'mid', mid: 'high', high: 'off' };   // přepínání inflace
 const COSTS_NEXT = { low: 'medium', medium: 'high', high: 'low' };   // přepínání výše provozních nákladů
+const NEWS_NAME = { full: 'vždy ukázat', notice: 'jen malé upozornění', off: 'vypnuto' }, NEWS_NEXT = { full: 'notice', notice: 'off', off: 'full' };   // noviny na Nový rok
 const QUALITY_NAME = { low: 'nízká (nejrychlejší)', medium: 'střední', high: 'vysoká' }, QUALITY_NEXT = { low: 'medium', medium: 'high', high: 'low' };
 function showSettings() {
   const toggle = key => () => { settings[key] = !settings[key]; saveSettings(); applySettings(); showSettings(); };
@@ -98,6 +100,7 @@ function showSettings() {
     ['Kvalita grafiky: ' + QUALITY_NAME[settings.quality || 'medium'], () => { settings.quality = QUALITY_NEXT[settings.quality || 'medium']; saveSettings(); resize(); showSettings(); }],
     ['Celá obrazovka: ' + (settings.fullscreen ? 'zapnuta' : 'vypnuta'), toggle('fullscreen')],
     ['Ukazatel FPS: ' + (settings.fps ? 'zapnut' : 'vypnut'), toggle('fps')],
+    ['Noviny: ' + (NEWS_NAME[settings.news] || NEWS_NAME.notice), () => { settings.news = NEWS_NEXT[settings.news] || 'off'; saveSettings(); showSettings(); }],
     ['Provozní náklady: ' + (RUNNING[settings.costs] || RUNNING.medium).name, () => { settings.costs = COSTS_NEXT[settings.costs] || 'high'; saveSettings(); showSettings(); }],
     ['Inflace cen: ' + (INFLATION[settings.inflation] || INFLATION.mid).name, () => { settings.inflation = INFL_NEXT[settings.inflation] || 'high'; saveSettings(); syncPrices(); showSettings(); }],
     ['Co je nového (seznam změn)', showChangelog],
