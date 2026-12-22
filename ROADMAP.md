@@ -289,7 +289,7 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 
 ### Rozpracováno na pozadí
 - Hraniční nádraží s jaderným palivem, další 3D lokomotivy, historie lodí.
-- *Hotovo (0.106):* podniky ve 2D podle fotek, pole a ohrady kolem farem. *Zbývá:* 3D modely podniků ze stejných rozměrů; u pily, hájovny, statku a šedové haly chybí česká předloha.
+- *Hotovo (0.106):* podniky ve 2D podle fotek, pole a ohrady kolem farem. *Zbývá:* 3D modely podniků ze stejných rozměrů; u pily, hájovny, statku a šedové haly chybí česká předloha. *Známé:* pohled z velké dálky na hodně podniků se kreslí asi o 5 ms déle než dřív; dobytek se nehýbe; zbouráním stavby se pole na jejím místě zase objeví.
 - *Změřeno (22. 12. 2026, počítač bez grafické karty):* se 40 vlaky trvá kreslení snímku ve 3D asi 20–30 ms, kreslené vlaky 27–90 ms. Víc vlaků tedy 3D nezpomalí, protože hotové obrázky se používají znovu. Přechod na jiný herní engine (Phaser) kvůli tomu není potřeba.
 - *Hotovo (0.104):* nápověda k celé hře (❓) s hlídacím testem; stavby na lese si les vykácejí samy.
 - *Hotovo (0.103):* 3D vlaky i v běžné hře, s vypínačem v Nastavení. *Známé:* každý nový úhel nebo poloha kol se poprvé kreslí pomaleji, potom je rychlost stejná jako u kreslených; na telefonu nezměřeno.

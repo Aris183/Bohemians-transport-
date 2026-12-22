@@ -4,7 +4,7 @@
 export const CHANGELOG = [
   { v: '0.106', d: '22. 12. 2026', name: 'Podniky v novém kabátě a pole kolem farem', items: [
     'Všechny podniky jsou překreslené podle skutečných staveb a ve správném měřítku: doly, lom, pila, cihelna, huť, továrna, elektrárna, farma, mlýn, studna i vodojem. Zásoby na dvoře přibývají a ubývají.',
-    'Kolem farem jsou pole (obilí, řepa, brambory, louka, oranice) a ohrady s krávami a ovcemi. Je to jen vzhled, stavět přes ně jde normálně.',
+    'Kolem farem jsou pole (obilí, řepa, brambory, louka, oranice) a ohrady s krávami a ovcemi. Plodiny se během roku mění. Je to jen vzhled, stavět přes ně jde normálně.',
     'Podnik u pravého okraje obrazovky už nemizí.' ] },
   { v: '0.105', d: '22. 12. 2026', name: 'Prodej elektřiny sousedům', items: [
     'Nová hraniční rozvodna na okraji mapy (Infrastruktura, od roku 1962) prodává přebytečný proud sousedům. Kdo ho kupuje, záleží na straně mapy.',
