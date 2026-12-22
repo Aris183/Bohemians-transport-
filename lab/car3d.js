@@ -22,13 +22,13 @@ export function train3d(k) { const id = locoOf(k).id; if (stats.failed || stats.
 
 const PX = 16 * Math.SQRT2 / 12;   // pixelů mapy na metr (pole = 12 m); svislý metr je × cos 30°
 let R3 = null, scene, camera, sun, floor, models = new Map(), sprites = new Map(), used = 0;
-export const stats = { renders: 0, hits: 0, failed: '', lost: false };   // lost = prohlížeč 3D dočasně odebral (na telefonu po návratu do hry), než ho vrátí, kreslí se po staru
+export const stats = { renders: 0, hits: 0, failed: '', lost: false, losses: 0 };   // lost = prohlížeč 3D dočasně odebral (na telefonu po návratu do hry), než ho vrátí, kreslí se po staru
 const BUDGET = 8; let frame = -1, spent = 0, shadowOf = '';   // nejvýš asi tolik ms na nové obrázky vozů v jednom snímku; kolik už zabraly
 
 function init() {
   const cv = document.createElement('canvas');
   R3 = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
-  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); stats.lost = true; }); cv.addEventListener('webglcontextrestored', () => { stats.lost = false; });
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); stats.lost = true; stats.losses++; }); cv.addEventListener('webglcontextrestored', () => { stats.lost = false; shadowOf = ''; });
   R3.setClearColor(0, 0); R3.shadowMap.enabled = true; R3.shadowMap.autoUpdate = false; R3.setPixelRatio(1);
   scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight(0xeaf2ff, 0x8d9a78, 2.3));
   sun = new THREE.DirectionalLight(0xfff2d8, 3.4); sun.position.set(-6, 27, 13); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;
@@ -61,7 +61,7 @@ function sprite(key, m, heading, pitch, wheel, scale) {
   if ((m.reach || 13) !== reach) aim(m.reach || 13);
   const w = m.half, up = m.up, down = m.down, W = Math.max(4, Math.ceil(2 * w * PX * scale)), H = Math.max(4, Math.ceil((up + down) * PX * scale));
   Object.assign(camera, { left: -w, right: w, top: up, bottom: -down }); camera.updateProjectionMatrix();
-  R3.setSize(W, H, false); m.update(wheel); m.group.rotation.set(0, 0, pitch); m.root.rotation.y = -heading; m.group.add(floor); scene.add(m.root);
+  R3.setSize(W, H, false); m.update(wheel); m.group.rotation.set(0, 0, pitch); m.root.rotation.y = -heading; m.group.add(floor); floor.visible = m.ground !== false; scene.add(m.root);
   const sh = m.root.uuid + heading + '|' + pitch; if (sh !== shadowOf) { shadowOf = sh; R3.shadowMap.needsUpdate = true; }   // stín se počítá znovu jen pro jiný vůz nebo směr, ne pro každé pootočení kol
   const t0 = performance.now(); R3.render(scene, camera); scene.remove(m.root);
   if (R3.getContext().isContextLost()) { stats.lost = true; return null; }

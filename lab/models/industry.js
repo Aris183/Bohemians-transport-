@@ -138,7 +138,7 @@ class Kit {
     return { group: g, tris: this.pos.length / 9 + (this.size ? 2 : 0), update() {} };
   }
 }
-function make(mx, my, size, fn) { const k = new Kit(mx, my, size); build(k, fn); k.pack(); build(k, fn); return k.mesh(); }   // první průchod změří plochy, druhý maluje a staví
+export function make(mx, my, size, fn) { const k = new Kit(mx, my, size); build(k, () => fn(k)); k.pack(); build(k, () => fn(k)); return k.mesh(); }   // první průchod změří plochy, druhý maluje a staví
 
 // Budovy a dvůr podniku na úrovni lv.
 export function buildPlant(code, lv) {
