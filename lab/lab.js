@@ -17,5 +17,5 @@ startNew({ test: true }); state.pops = [];
 const at = (x, y, z) => { cam.z = z; cam.x = innerWidth / 2 - (x - y) * TW / 2 * z; cam.y = innerHeight * 0.45 - (x + y + 1) * TH / 2 * z; state.redraw = true; };
 at(30, 41, 2.4);
 document.getElementById('labgo').addEventListener('click', () => at(30, 41, 2.4));
-document.getElementById('i').innerHTML = '<b>Test 3D.</b> Klepni na železniční depo uprostřed → <b>Nové vozidlo</b> → ČSD 310.0 a vagóny → <b>▶ Vyslat</b>.';
+document.getElementById('i').innerHTML = '<b>Test 3D.</b> Klepni na železniční depo uprostřed → <b>Nové vozidlo</b> → lokomotiva a vagóny → <b>▶ Vyslat</b>.';
 window.LAB3D = stats;

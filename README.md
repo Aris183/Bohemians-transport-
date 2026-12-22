@@ -178,7 +178,7 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
 - V menu Nová hra je tlačítko **🚂 Test 3D**: samostatná stránka `lab/index.html`, která načte stejnou hru (`../src/main.js`), hned otevře Testovací svět a vozidla, domy a les kreslí z 3D modelů. Má vlastní uložené hry (`window.BT_LAB`, klíč v `saves.js`), takže hru v kořeni neovlivňuje.
 - **Jak to funguje:** `lab/car3d.js` vykreslí model knihovnou Three.js do skrytého plátna přesně pod úhlem mapy (izometrie 2 : 1, 30°) a hra ten obrázek vloží na jeho místo v pořadí zezadu dopředu. Hotové obrázky se ukládají do mezipaměti podle směru, sklonu, natočení kol a přiblížení. Háčky jsou v `view3d` (`src/renderer.js`): `car`, `house`, `forest`, `gauge`. Bez WebGL se kreslí 2D.
 - **Nový 3D model lokomotivy:** soubor do `lab/models/`, řádek do `LOCO_MODELS` v `car3d.js` a skutečná délka do `LEN` v `lab/lab.js`. Lokomotiva se pak sama objeví v depu.
-- Modely: `csd310.js` (ČSD 310.0 podle výkresu a fotografie stroje 310.076; fotografie v projektu nejsou), `wagons.js` (vagóny, zatím obecné), `scenery.js` (domy a stromy, zatím obecné).
+- Modely: `csd423.js`, `csd534.js`, `csd720.js` (společné díly v `common.js`, předlohy a odhady v `NAVRH-fotky-modelu.md`), `csd310.js` (ČSD 310.0 podle výkresu a fotografie stroje 310.076; fotografie v projektu nejsou), `wagons.js` (vagóny, zatím obecné), `scenery.js` (domy a stromy, zatím obecné).
 - 3D používá knihovnu Three.js (MIT, `lab/vendor/three.min.js`), jediná externí knihovna a jen v této složce. Test: `tools/smoke-lab.js`.
 
 ### Dobové noviny
@@ -266,6 +266,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `cab3d.js`, `cabcars.js`, `cabtown.js`, `cabplane.js`, `cabtrees.js` | Díly pohledu z kabiny: prostorové kreslení, vozidla, stavby, kabina letadla, stromy. |
 | `power.js`, `powerart.js` | Napájení troleje: sítě, výkon a stavba vedení a měníren; jejich kreslení. |
 | `treeart.js` | Vzhled stromů na mapě: druhy, barvy, stíny a jejich rozmístění na poli. |
+| `houseart.js` | Podoby domů podle roku stavby (38 stylů, hotové obrázky v mezipaměti). Rok stavby je v mřížce `state.hyr` (rok − 1700), předlohy v `NAVRH-fotky-domu.md`. |
 | `groundart.js` | Podklad: louka, půda, břehy, voda a textury. |
 | `railart.js` | Koleje po vrstvách: štěrk, pražce, kolejnice. |
 | `air.js` | Rozmístění letišť a dráhy letu. |
