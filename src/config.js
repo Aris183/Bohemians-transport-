@@ -98,7 +98,7 @@ export const DEMOLISH_COST = scaled({ airport: 800, airportBig: 3000, road: 10, 
 export const FREIGHT_DIST = d => 0.2 + d / 30;
 // Výdělky: dřevo a prkna za kus, jízdné = (paxBase + paxTile × vzdálenost v polích) × rychlost (viz autobus níže)
 // FARE = náhrada za pomalejší jízdu (PACE v eras.js): vozidlo za rok ujede polovinu cest, proto se za kus i za cestujícího platí víc. Změřeno tools/measure-economy.js.
-export const FARE = { freight: 1.8, people: 1.9 };
+export const FARE = { freight: 1.9, people: 2 };
 const fr = v => priceOf(v * FARE.freight);
 export const RATE = {
   get wood() { return fr(14); }, get plank() { return fr(20); }, get coal() { return fr(16); }, get power() { return 0.75 * econ.factor; }, /* Kč za 1 MWh prodanou sousedům */ get stone() { return fr(15); }, get brick() { return fr(22); }, get grain() { return fr(15); }, get food() { return fr(22); }, get ore() { return fr(16); }, get steel() { return fr(20); }, get goods() { return fr(22); }, get water() { return fr(18); },
@@ -229,6 +229,9 @@ export const WAGONS = [
   { id: 'pax',    name: 'Osobní vagón',    cargo: 'pax',    cap: 30, cost: 1900, icon: '🧍' },
   { id: 'fuel',   name: 'Vagón na jaderné palivo', cargo: 'fuel', cap: 4, cost: 3400, icon: '☢️' },
 ].map(w => { const c = w.cost; return Object.defineProperty(w, 'cost', { get: () => priceOf(c), enumerable: true }); });
+// Rozjezd a brzdění (motion.js), v sekundách při ×1: up = na plnou rychlost naprázdno, load = o kolik déle s plným nákladem, down/brake = totéž pro zastavení.
+// drive = násobek podle pohonu, empty = kolik váží prázdný vagón proti plnému, creep = nejpomalejší popojíždění (část plné rychlosti).
+export const MOTION = { truck: { up: 1.6, load: 1.8, down: 1, brake: 0.4 }, bus: { up: 1.7, load: 0.8, down: 1.1, brake: 0.2 }, train: { up: 2.5, load: 6, down: 1.8, brake: 2 }, drive: { steam: 1.15, diesel: 1, electric: 0.75 }, empty: 0.4, creep: 0.15 };
 export const TRAIN_RUN = { base: 2, perWagon: 0.5, tileWagon: 0.15 };   // pevný provoz vlaku = provoz auta × (base + perWagon × vagóny); za ujeté pole × (1 + tileWagon × vagóny)
 // Jízdné za 1 cestujícího = (RATE.paxBase + RATE.paxTile × vzdálenost v polích) × rychlost.
 // Rychlost: dojede-li autobus včas (do PAX_ONTIME_DAYS + vzdálenost / PAX_ONTIME_SPEED dní od nástupu), dostane plnou cenu;

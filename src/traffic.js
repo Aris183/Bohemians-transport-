@@ -249,6 +249,26 @@ export function signalHolds(k) {
   }
   return pass(k);
 }
+// Brzdění (motion.js): jak daleko je místo, kde vlak zastaví před nejbližším červeným semaforem na trase (Infinity = nejbližších reach polí je volných). d = vzdálenost do prvního pole trasy.
+// Jen se dívá, nic nezamlouvá. Semafor se kontroluje jednou za 4 kroky.
+const reds = new WeakMap();
+export function redAhead(k, d, reach) {
+  if (!state.signals.length || k.path.length < 3 || k.rev) return Infinity;
+  const dist = []; let s = d; for (let i = 0; i < k.path.length && s <= reach; i++) { dist.push(s); const n = k.path[i + 1]; if (n) s += Math.hypot(n.x - k.path[i].x, n.y - k.path[i].y); }
+  let c = reds.get(k); if (!c || c.path !== k.path || ++c.n > 4) reds.set(k, c = { path: k.path, n: 0, at: null });
+  if (c.n) { const i = c.at ? k.path.indexOf(c.at) : -1; return i >= 0 && i < dist.length ? dist[i] : Infinity; }
+  const { sig, block, pbs } = network(), ok = granted(k);
+  for (let i = Math.max(1, ok); i <= dist.length && i < k.path.length - 1; i++) {
+    const t = k.path[i], q = sig.get(keyOf(t)), mv = q && dirOf(t, k.path[i + 1]); if (!q || !(controls(q, mv) || wrongWay(q, mv))) continue;
+    let red = wrongWay(q, mv) || (!isPathSignal(q) && !!closed(q, mv, k));
+    if (!red && (isPathSignal(q) || pbs.has(block.get(keyOf(k.path[i + 1]))))) {   // cestový: je volná celá cesta k dalšímu semaforu?
+      const want = new Set(); for (let j = i; j < k.path.length; j++) { const p = k.path[j], z = j > i && k.path[j + 1] && sig.get(keyOf(p)), zm = z && dirOf(p, k.path[j + 1]); if (z && (controls(z, zm) || wrongWay(z, zm))) break; const m = midKey(k.path[j - 1], p); if (m) want.add(m); want.add(keyOf(p)); }
+      red = otherTrains(k).some(o => { for (const key of keysOf(o)) if (want.has(key)) return true; return false; });
+    }
+    if (red) { c.at = k.path[i - 1]; return dist[i - 1]; }
+  }
+  return Infinity;
+}
 const pass = k => { k.sigWait = 0; k.hold = null; return false; };
 // Za semaforem se trať větví a další semafor na trase svítí červeně: vlak zkusí kolej, kde svítí zelená.
 function pickGreen(k, s, mv) {

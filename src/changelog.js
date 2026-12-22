@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.120', d: '22. 12. 2026', name: 'Rozjezdy a brzdění', items: [
+    'Auta, autobusy i vlaky se <b>rozjíždějí postupně</b> a včas <b>brzdí</b> před zastávkou, semaforem, závorami i za vozidlem před sebou. Dřív měly plnou rychlost hned a zastavily na místě.',
+    'Záleží na <b>nákladu, výkonu a pohonu</b>: plný vlak se slabou lokomotivou se rozjíždí dlouho, elektrická nejrychleji. Prázdné auto je svižnější než naložené.',
+    'Je to vidět i z kabiny na tachometru.',
+    'Vozidla kvůli tomu ujedou za rok o něco méně, proto se za zboží, cestující i poštu platí asi o 5 % víc.' ] },
   { v: '0.119', d: '22. 12. 2026', name: '3D modely všech lokomotiv', items: [
     'Vlastní 3D model teď mají i lokomotivy <b>475.1, 556.0, 751, 150, 363 a 380</b>. Žádná lokomotiva už není jen kreslená.',
     'U strojů 556.0 a 150 je vzhled zatím odhad, ostatní nové jsou podle fotek.' ] },
