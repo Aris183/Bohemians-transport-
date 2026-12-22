@@ -971,6 +971,35 @@ function drawStop0(ox, oy, front) {
 }
 // Nakreslí budovu ve výšce terénu (budovy stojí na rovině, takže stačí posunout o výšku pole).
 function onGround(ox, oy, fn) { const z = tileBase(ox, oy) * HSTEP; if (!z) { fn(); return; } ctx.save(); ctx.translate(0, -z); fn(); ctx.restore(); }
+// Letiště 4×4: travnatá plocha, betonová dráha po ose x (řádek 1), odbavovací plocha, hangár a věž.
+function flat(x0, y0, x1, y1, col) { poly([P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)], col); }
+function drawAirport(ox, oy) {
+  flat(ox, oy, ox + 4, oy + 4, '#6f9a52');
+  flat(ox, oy + 1.2, ox + 4, oy + 1.8, '#5d6168');                                   // dráha
+  for (let i = 0; i < 4; i++) flat(ox + 0.25 + i, oy + 1.46, ox + 0.65 + i, oy + 1.54, '#e8e8e0');   // dělicí čára
+  flat(ox + 0.05, oy + 1.25, ox + 0.12, oy + 1.75, '#e8e8e0'); flat(ox + 3.88, oy + 1.25, ox + 3.95, oy + 1.75, '#e8e8e0');   // prahy dráhy
+  flat(ox + 1.3, oy + 2.1, ox + 3.8, oy + 3.9, '#8c8f94');                           // odbavovací plocha
+  box(ox + 0.1, oy + 2.2, 1.0, 1.6, 0, 9, '#9aa0a8'); box(ox + 0.05, oy + 2.15, 1.1, 1.7, 9, 2, '#4a5058', '#6a717b');   // hangár
+  wallL(ox + 0.1, oy + 2.2, 1.0, 1.6, 0.15, 0.85, 0, 6, '#3b4048');
+  box(ox + 3.2, oy + 3.3, 0.45, 0.45, 0, 16, '#d8d4c8'); box(ox + 3.1, oy + 3.2, 0.65, 0.65, 16, 5, '#5aa0c8', '#8ac4e0');   // řídicí věž
+  box(ox + 3.7, oy + 0.55, 0.06, 0.06, 0, 8, '#d9d9d9'); poly([[P(ox + 3.7, oy + 0.55)[0], P(ox + 3.7, oy + 0.55)[1] - 8], [P(ox + 3.7, oy + 0.55)[0] + 8, P(ox + 3.7, oy + 0.55)[1] - 6], [P(ox + 3.7, oy + 0.55)[0], P(ox + 3.7, oy + 0.55)[1] - 4]], '#e05a2a');   // větrný rukáv
+}
+// Letadlo: stín na zemi, trup, křídla a ocas; výška z (v polích) zvedá letadlo nad stín. Natočení hd je v souřadnicích mapy.
+function drawPlane(k) {
+  const cx = k.x + 0.5, cy = k.y + 0.5, z = k.z || 0, gz = GZ(cx, cy), sp = P(cx, cy), lift = gz + z * 14 + 3;
+  const big = (capOf(k) || 10) > 25, L = big ? 15 : 11, W = big ? 17 : 13, hx = Math.cos(k.hd || 0), hy = Math.sin(k.hd || 0);
+  const sc = (a, b) => [(a - b) * HW, (a + b) * HH];   // směr v mapě → směr na obrazovce (bez posunu)
+  const f = sc(hx, hy), fl = Math.hypot(f[0], f[1]) || 1, fx = f[0] / fl, fy = f[1] / fl, wx = -fy, wy = fx * 0.6;
+  ctx.globalAlpha = Math.max(0.12, 0.3 - z * 0.04); ellipse(sp[0] + z * 5, sp[1] + 1 - gz + z * 5, L * 0.8, 3.5, '#000'); ctx.globalAlpha = 1;
+  const X = sp[0], Y = sp[1] - lift;
+  ctx.lineCap = 'round';
+  line([X - wx * W / 2, Y - wy * W / 2], [X + wx * W / 2, Y + wy * W / 2], '#aeb4bb', 3.2);                           // křídla
+  line([X - fx * L * 0.55, Y - fy * L * 0.55 * 0.6], [X + fx * L * 0.55, Y + fy * L * 0.55 * 0.6], '#e4e6ea', 4.2);   // trup
+  line([X - fx * L * 0.55 - wx * 3, Y - fy * L * 0.33 - wy * 3], [X - fx * L * 0.55 + wx * 3, Y - fy * L * 0.33 + wy * 3], '#aeb4bb', 2);   // ocasní plochy
+  circle(X + fx * L * 0.5, Y + fy * L * 0.3, 1.8, '#3b6fb5');                                                         // kabina
+  ctx.lineCap = 'butt';
+  if (state.truckSel === k) { ctx.beginPath(); ctx.ellipse(sp[0], sp[1] - 3 - lift, 14, 7, 0, 0, 6.2832); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 1.5; ctx.stroke(); }
+}
 function drawBuilding(code, ox, oy) { onGround(ox, oy, () => drawBuilding0(code, ox, oy)); }
 function drawBuilding0(code, ox, oy) {
   if (code === B.LUMBER) drawLumber(ox, oy, (state.inds.lumber.find(m => m.x === ox && m.y === oy) || {}).lv || 1);
@@ -988,6 +1017,7 @@ function drawBuilding0(code, ox, oy) {
   else if (code === B.TOWER) drawTower(ox, oy, state.inds.tower.find(q => q.x === ox && q.y === oy));
   else if (code === B.DEPOT) drawDepot(ox, oy);
   else if (code === B.RDEPOT) drawRailDepot(ox, oy);
+  else if (code === B.AIRPORT) drawAirport(ox, oy);
   else if (code === B.STOP || code === B.RSTOP) { if (!wideAt(ox, oy)) drawStop0(ox, oy, true); }
   else drawStation(ox, oy);
 }
@@ -1453,7 +1483,7 @@ export function draw() {
   const S = cacheScale(s);  // měřítko mezipaměti (0 = velké přiblížení, kreslí se přímo)
   const byTile = {};     // auta podle pole, aby se kreslila ve správném pořadí s budovami
   const put = v => { if (inTunnel(Math.round(v.x), Math.round(v.y))) return; const key = Math.round(v.y) * N + Math.round(v.x); (byTile[key] = byTile[key] || []).push(v); };
-  state.trucks.forEach(k => { if (!k.out) return; if (k.type === 'train') trainSegs(k).forEach(put); else put(k); });
+  state.trucks.forEach(k => { if (!k.out || k.air) return; if (k.type === 'train') trainSegs(k).forEach(put); else put(k); });   // letadla se kreslí až nad vším
   for (const key in byTile) if (byTile[key].length > 1) byTile[key].sort((a, b) => (a.x + a.y) - (b.x + b.y));   // víc vozidel v jednom poli (vagóny vlaku): zadní první, jinak by vagón překryl lokomotivu
   // seznam viditelných polí v pořadí zezadu dopředu (x, y po dvojicích)
   const vis = [];
@@ -1500,6 +1530,7 @@ export function draw() {
     if (b === B.HOUSE) { if (!S || front.has(y * N + x)) houseOnGround(x, y, lod); }   // dům je v mezipaměti; znovu jen před autem
     else if (b) { const o = state.org[y][x], sz = SIZE[b]; if (o.x + sz - 1 === x && o.y + sz - 1 === y) drawBuilding(b, o.x, o.y); }
   }
+  state.trucks.forEach(k => { if (k.out && k.air) drawPlane(k); });
   // náhled stavby (zelený = lze postavit, červený = nelze)
   if (state.ghost) {
     const g = state.ghost, c = canPlace(g.mode, g.x, g.y);

@@ -19,7 +19,7 @@ function build() {
     if (state.road[y][x]) col = COL.road; if (state.rail[y][x]) col = COL.rail;
     if (state.bridge[y][x] || (state.tunnel[y][x] && (state.road[y][x] || state.rail[y][x]))) col = state.bridge[y][x] ? COL.bridge : col;
     const b = state.bld[y][x];
-    if (b === B.HOUSE) col = COL.house; else if (b === B.STOP || b === B.RSTOP || b === B.LOAD || b === B.UNLOAD || b === B.PAX) col = COL.station; else if (b === B.DEPOT || b === B.RDEPOT) col = COL.depot;
+    if (b === B.HOUSE) col = COL.house; else if (b === B.STOP || b === B.RSTOP || b === B.LOAD || b === B.UNLOAD || b === B.PAX) col = COL.station; else if (b === B.DEPOT || b === B.RDEPOT || b === B.AIRPORT) col = COL.depot;
     px(x, y, col);
   }
   [['lumber', B.LUMBER], ['sawmill', B.SAWMILL], ['coal', B.COAL], ['power', B.POWER], ['quarry', B.QUARRY], ['brick', B.BRICK], ['farm', B.FARM], ['mill', B.MILL], ['well', B.WELL], ['tower', B.TOWER]].forEach(([k, code]) => (state.inds[k] || []).forEach(m => { for (let j = 0; j < SIZE[code]; j++) for (let i = 0; i < SIZE[code]; i++) px(m.x + i, m.y + j, COL[k]); }));

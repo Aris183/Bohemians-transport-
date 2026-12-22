@@ -161,6 +161,11 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
 2. V depu kup **Nákladní auto na prkna** (4 000 Kč, veze 20 ks). V panelu auta šipkami vyber **Odkud** (zastávka u pily) a **Kam** (zastávka u města, vedle ní je jméno města).
 3. Auto naloží prkna, která pila vyrobila z dřeva (jedno za den; dřevo do pily musíš dovézt nákladním autem na dřevo), a vyloží je ve městě. Dostaneš základ 20 Kč za kus × koeficient vzdálenosti a město se díky nim rychleji rozroste. Světlý náklad na korbě jsou prkna.
 
+### Letiště a letadla
+- Nástroj **✈️ Letiště** (menu Silnice) postaví letiště 4×4 polí na rovné volné trávě. Je to zároveň osobní zastávka (cestující z domů do 3 polí) a hangár. Klepnutím na letiště se kupují letadla (od roku 1925).
+- Letadlo je „autobus s křídly“: stejné příkazy, cestující a pošta, ale létá po přímce jen mezi letišti (`air.js`: plán letu rolování → dráha → stoupání → let → klesání → přistání). Jízdné má koeficient `AIR.fare`, neopotřebuje se a nerozbíjí. Modely `plane_z1..3` jsou zástupné.
+- Test: `tools/smoke-air.js`.
+
 ### Autobus
 1. Postav dvě **osobní zastávky**, každou v **jiném městě** (domy do 3 polí), a **depo**. Všechno spoj silnicí.
 2. V panelu depa stiskni tlačítko **Autobus** (4 500 Kč, 30 míst). Jezdí stejně rychle jako nákladní auto a má stejné opotřebení, poruchy, servis, životnost i provozní náklady. V depu ho prodáš za 125 Kč.
@@ -188,6 +193,7 @@ src/           veškerý kód hry (jedna plochá složka)
 ```
 
 ### Co dělá který soubor v `src/`
+- `air.js` – letiště a letadla: geometrie letiště (`airGeom`) a plán letu (`flightPlan`); pohyb letadla je v `trucks.js` (`stepPlane`).
 
 **Základ**
 | Soubor | K čemu slouží |

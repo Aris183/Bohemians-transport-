@@ -10,7 +10,8 @@ import { state } from './state.js';
 import { setBuilding } from './world.js';
 import { makeRng } from './generation.js';
 import { buildTown } from './towns.js';
-import { commitLine, startGhost, confirmGhost, planBridge, buildBridge, lineTiles } from './buildings.js';
+import { canPlace, commitLine, startGhost, confirmGhost, planBridge, buildBridge, lineTiles } from './buildings.js';
+import { catchment } from './passengers.js';
 
 export const TEST_SIZE = 96;
 export let lastLog = [];   // výsledky staveb posledního postaveného světa: [co, hlášení]
@@ -42,6 +43,10 @@ export function buildTestWorld() {
   bridge('most silnice', { x: 59, y: 14 }, { x: 62, y: 14 }, false);
   const stopNear = cx => { for (let d = 1; d < 12; d++) for (const x of [cx + d, cx - d]) if (!state.road[13][x] && !state.road[15][x] && state.road[14][x]) { const m = put('paxStop', x, 14); if (/postav/i.test(m)) return m; } return 'bez zastávky'; };
   [16, 44, 78].forEach(cx => note('zastávka města', stopNear(cx))); note('silniční depo', put('depot', 32, 15));
+  // letiště u měst Alfov a Betov: první rovné volné místo 4×4, odkud dosáhnou domy města (hangár je součástí letiště)
+  [1, 2].forEach(id => { const cx = id === 1 ? 16 : 44; let done = false;
+    for (let d = 0; d < 30 && !done; d++) for (let y = 0; y < 40 && !done; y++) for (const x of [cx + d, cx - d]) if (!done && canPlace('airport', x, y).ok && catchment(x, y, 4).town === id) { note('letiště ' + id, put('airport', x, y)); done = true; }
+    if (!done) note('letiště ' + id, 'nenašlo se místo'); });
   // ---- hlavní trať (y 40): západní řetězec, most, východní podniky ----
   const ry = 40, S = code => SIZE[code];
   ind('coal', B.COAL, 8, ry - S(B.COAL), { coal: 0, reserve: COAL_RESERVE, mined: 0 });
