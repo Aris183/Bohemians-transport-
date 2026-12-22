@@ -61,11 +61,11 @@ export function flattenArea(x, y, s) {
   for (let j = 0; j <= s; j++) for (let i = 0; i <= s; i++) if (y + j <= N && x + i <= N) state.hgt[y + j][x + i] = h;
 }
 
-// Je oblast s x s polí s levým horním rohem v (x, y) volná tráva?
+// Je oblast s x s polí s levým horním rohem v (x, y) volná? (tráva nebo les, ten se při stavbě vykácí – viz woodCost v buildings.js)
 export function freeArea(x, y, s, found, h = s) {
   for (let i = 0; i < s; i++) for (let j = 0; j < h; j++) {
     const a = x + i, b = y + j;
-    if (!inMap(a, b) || state.map[b][a] !== T.GRASS || state.bld[b][a] || state.road[b][a] || state.rail[b][a] || state.bridge[b][a] || state.tunnel[b][a]) return false;
+    if (!inMap(a, b) || state.map[b][a] === T.WATER || state.bld[b][a] || state.road[b][a] || state.rail[b][a] || state.bridge[b][a] || state.tunnel[b][a]) return false;
     if ((!isFlat(a, b) && !(found && canFound(a, b))) || (!found && tileBase(a, b) !== tileBase(x, y))) return false;   // budova stojí na rovině (nebo na základu)
   }
   return true;

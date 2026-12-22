@@ -182,6 +182,7 @@ function selectTool(key, keep) {
 // Ikona nástroje na stavební liště (bez popisků): [ikona, malý znak v rohu pro rozlišení podobných nástrojů].
 const TB_ICON = { stop: ['🚚', '↔'], station: ['🚚', '⌂'], paxStop: ['🚌', '↔'], paxStation: ['🚌', '⌂'], railBridge: ['🌉', '🚆'], railTunnel: ['⛰️', '🚆'], depot: ['🏠', ''], airport: ['✈️', ''], airportBig: ['🛫', ''], railDepot: ['🏭', ''], level: ['▬', ''] };
 const catBtns = {};
+export const openMenu = () => (sigOpen || state.mode === 'signal' ? 'signals' : state.mode === 'tower' ? 'water' : menu);   // která nabídka je otevřená (pro nápovědu)
 // Zastávky: v liště jen dvě položky; po klepnutí vyjede panel s obrázky variant (průjezdná na silnici / u cesty vedle silnice).
 const ST_GROUPS = {
   stGoods: { pax: false, variants: [['stop', 'through', 'Průjezdná', 'na rovné silnici'], ['station', 'bay', 'U cesty', 'vedle silnice, auto zajede a otočí se']], sum: ['dřevo, uhlí a prkna podle podniků a domů v dosahu', 'nakládku a vykládku zboží'] },

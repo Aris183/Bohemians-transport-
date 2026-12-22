@@ -93,10 +93,11 @@ Hra počítá s telefonem otočeným **na šířku**. Na výšku se ukáže výz
 - **Peníze ▾:** klepnutím otevřeš banku (půjčit nebo splatit 10 000 Kč, limit 100 000 Kč; částky rostou s cenami). Banka ukazuje i provozní náklady za tento a minulý měsíc. Záporné peníze jsou červeně.
 - **Datum:** rok má 12 měsíců po 30 dnech. Při ×1 trvá den 2 s, měsíc 1 min a rok 12 min (`DAY_TICKS` v `config.js`; výroba a jízda za vteřinu se tím nemění, kalendář je pomalejší).
 - **▶ ×1:** rychlost času. Klepáním přepínáš ×1 → ×2 → ×4 → pauza.
+- **❓:** nápověda k celé hře, otevře se u kapitoly podle zapnuté nabídky; hra při čtení stojí.
 - **☰:** pauza a menu (Pokračovat, Uložit hru, Nahrát hru, Nastavení, Hlavní menu).
 
 ### Nástroje (tlačítka vpravo)
-Hlavní lišta má čtyři tlačítka (Buldozer je v Krajině): **🛣️ Silnice** (vše k silnicím: silnice, most, tunel, zastávky, depo), **🚆 Železnice** (vše ke kolejím: koleje, žel. tunel, nádraží, žel. depo), **⛰️ Krajina** (terén a 🚜 buldozer), **📊 Přehled**. Silnice, Železnice a Krajina otevřou podnabídku (jako v OpenTTD). Seznam nástrojů:
+Hlavní lišta má šest tlačítek: kromě níže popsaných ještě **✈️ Letadla** (malé a velké letiště) a **⚡ Infrastruktura** (trolej, měnírna, vedení, vodojem) (Buldozer je v Krajině): **🛣️ Silnice** (vše k silnicím: silnice, most, tunel, zastávky, depo), **🚆 Železnice** (vše ke kolejím: koleje, žel. tunel, nádraží, žel. depo), **⛰️ Krajina** (terén a 🚜 buldozer), **📊 Přehled**. Silnice, Železnice a Krajina otevřou podnabídku (jako v OpenTTD). Seznam nástrojů:
 
 **Stavební lišta:** po klepnutí na Silnice, Železnice nebo Krajina vyjede vlevo od pravého sloupce řada **ikon bez popisků** (aktivní nástroj je orámovaný; název je v nápovědě dole a v bublině při najetí myší). Klepnutím na stejné tlačítko se lišta zavře. Zastávky jsou v liště jen dvě (🚚 nákladní, 🚌 osobní); po klepnutí vyjede panel s **obrázky variant** (průjezdná na silnici / u cesty vedle silnice), přepínačem **zvýraznění dosahu** a popisem, co zastávka přijímá a poskytuje. Podobné nástroje se liší znakem v rohu: ↔ průjezdná zastávka, ⌂ zastávka u cesty, 🚆 železniční varianta.
 
@@ -267,6 +268,8 @@ src/           veškerý kód hry (jedna plochá složka)
 | `power.js`, `powerart.js` | Napájení troleje: sítě, výkon a stavba vedení a měníren; jejich kreslení. |
 | `treeart.js` | Vzhled stromů na mapě: druhy, barvy, stíny a jejich rozmístění na poli. |
 | `houseart.js` | Podoby domů podle roku stavby (38 stylů, hotové obrázky v mezipaměti). Rok stavby je v mřížce `state.hyr` (rok − 1700), předlohy v `NAVRH-fotky-domu.md`. |
+| `train3d.js` | 3D vlaky v běžné hře: po spuštění načte modely z `lab/` a zapojí je přes háček `view3d` v `renderer.js`. Vypínač je v Nastavení (`settings.trains3d`). Vlak bez modelu nebo telefon bez 3D = původní kresba; simulace na tom nezávisí. Test: `tools/smoke-train3d.js`. |
+| `help.js` | Nápověda (❓): kapitoly s texty; ceny, zboží, podniky, vozidla, semafory a období bere z dat hry. Nový nástroj nebo pravidlo dopiš do příslušné kapitoly. `tools/smoke-help.js` spadne, když v nápovědě chybí něco z nabídek nebo z dat. |
 | `groundart.js` | Podklad: louka, půda, břehy, voda a textury. |
 | `railart.js` | Koleje po vrstvách: štěrk, pražce, kolejnice. |
 | `air.js` | Rozmístění letišť a dráhy letu. |
