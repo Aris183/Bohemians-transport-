@@ -288,7 +288,8 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *Omezení:* rychlost na telefonu není změřená; krátká stopa hned po výjezdu z depa používá jednodušší natočení vozů.
 
 ### Rozpracováno na pozadí
-- Tráva a koleje, podniky podle fotek, domy podle doby, další 3D lokomotivy, historie lodí.
+- Podniky podle fotek, domy podle doby, další 3D lokomotivy, historie lodí.
+- *Hotovo (0.98):* realističtější tráva, voda a koleje. *Známé:* překreslení podkladu je asi 1,2–1,7× pomalejší než dřív (běžný snímek podobný), ověřit na telefonu. *Plán:* vlak ve výhybce po oblouku, teď jede přes střed pole.
 - *Známé po 0.93–0.94:* koleje v šikmých zatáčkách mají v kabině zlom; při velkém přiblížení (nad 3,5×) a vysoké kvalitě trvá snímek s lesem 35–65 ms, na telefonu nezměřeno.
 
 ### Noviny (0.92, hotovo)
