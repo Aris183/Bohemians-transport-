@@ -1,6 +1,6 @@
 # Návrh: jaderné elektrárny, dovoz přes hranici a prodej elektřiny sousedům
 
-Stav: **návrh ke schválení**, nic z toho není naprogramované. Nápad autora hry z 22. 12. 2026.
+Stav: **schváleno 22. 12. 2026** (nádraží varianta A = místo určí hra, elektrárny varianta A = staví se samy). Zatím nenaprogramované. Nápad autora hry z 22. 12. 2026.
 
 ## Skutečná data
 | Elektrárna | Začátek stavby | Spuštění | Zdroj a stav |
