@@ -752,6 +752,53 @@ function diagLinkFlags(tiles) {
   const okT = tiles.map(t => diagOk(t.x, t.y));
   return tiles.map((t, i) => { const n = tiles[i + 1]; return !!(n && okT[i] && okT[i + 1] && tileBase(t.x, t.y) === tileBase(n.x, n.y) && dgBit(n.x - t.x, n.y - t.y) >= 0); });
 }
+// ---- oblouk: tah „do rohu“ položí rovně – šikmo – rovně (kreslí se jako jeden plynulý oblouk, viz curves.js) ----
+export const CURVE_MIN = 3, CURVE_DIAG = 3;   // nejkratší rameno tahu a nejdelší šikmá část (v polích)
+// Kudy vedl prst: přímo, nebo za roh? trace = pole, přes která tah šel. Vrací roh { x, y }, nebo null (přímý tah jako dřív).
+export function dragCorner(a, b, trace) {
+  if (!trace || Math.min(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) < CURVE_MIN) return null;
+  const dist = (p, q, r) => { const dx = r.x - q.x, dy = r.y - q.y, s = Math.max(0, Math.min(1, ((p.x - q.x) * dx + (p.y - q.y) * dy) / (dx * dx + dy * dy))); return Math.hypot(p.x - q.x - dx * s, p.y - q.y - dy * s); };
+  const mean = f => trace.reduce((n, p) => n + f(p), 0) / trace.length, straight = mean(p => dist(p, a, b));
+  const best = [{ x: b.x, y: a.y }, { x: a.x, y: b.y }].map(c => ({ c, d: mean(p => Math.min(dist(p, a, c), dist(p, c, b))) })).sort((p, q) => p.d - q.d)[0];
+  return best.d < straight * 0.7 ? best.c : null;
+}
+// Stopa tahu: přidá pole až k t (i když prst některá přeskočil); vrátí-li se prst na už projeté pole, zbytek stopy se zapomene.
+export function addTrace(trace, t) {
+  let p = trace[trace.length - 1]; const n = Math.max(Math.abs(t.x - p.x), Math.abs(t.y - p.y)), a = p;
+  for (let i = 1; i <= n; i++) {
+    p = { x: Math.round(a.x + (t.x - a.x) * i / n), y: Math.round(a.y + (t.y - a.y) * i / n) };
+    const k = trace.findIndex(q => q.x === p.x && q.y === p.y); if (k >= 0) trace.length = k + 1; else trace.push(p);
+  }
+  return trace;
+}
+// Rozdělí tah a → roh c → b na rovnou část, šikmou část a rovnou část. Šikmá část je tak dlouhá, jak dovolí místo (nejvýš CURVE_DIAG); když nejde ani nejkratší, zbude ostrá zatáčka.
+function cornerParts(a, b, c) {
+  const legA = Math.abs(c.x - a.x) + Math.abs(c.y - a.y), legB = Math.abs(b.x - c.x) + Math.abs(b.y - c.y), ua = { x: Math.sign(c.x - a.x), y: Math.sign(c.y - a.y) }, ub = { x: Math.sign(b.x - c.x), y: Math.sign(b.y - c.y) };
+  for (let d = Math.min(CURVE_DIAG, legA - 1, legB - 1); d > 0; d--) {
+    const p = { x: c.x - ua.x * d, y: c.y - ua.y * d }, q = { x: c.x + ub.x * d, y: c.y + ub.y * d }, diag = lineTiles(p, q, true);
+    if (diagLinkFlags(diag).slice(0, -1).every(Boolean)) return { one: lineTiles(a, p), diag, two: lineTiles(q, b) };
+  }
+  return { one: lineTiles(a, c), diag: null, two: lineTiles(c, b) };
+}
+function planCorner(a, b, c) {
+  const { one, diag, two } = cornerParts(a, b, c), seen = new Set(), res = []; let money = state.money, cost = 0;
+  const add = (tiles, ok, price) => tiles.forEach(t => {
+    const k = t.x + ',' + t.y; if (seen.has(k)) return; seen.add(k);
+    let good = ok(t); const p = good ? price(t) : 0; if (p > money) good = false; else { money -= p; cost += p; } res.push({ x: t.x, y: t.y, ok: good });
+  });
+  const line = tiles => { const ax = lineAxis(tiles); const old = t => state.rail[t.y][t.x] === 1; add(tiles, t => old(t) || railOk(t.x, t.y, ax), t => old(t) ? 0 : railCost(t.x, t.y, ax)); };   // tah smí začít i skončit na hotové koleji
+  line(one); if (diag) add(diag, () => true, t => diagCost(t.x, t.y)); line(two);
+  return { mode: 'rail', tiles: res, cost, ok: res.filter(t => t.ok).length, curve: diag ? diag.length - 1 : 0, corner: c };
+}
+function commitCorner(a, b, c) {
+  const plan = planCorner(a, b, c), { one, diag, two } = cornerParts(a, b, c), before = state.money, wood = () => plan.tiles.filter(t => state.map[t.y][t.x] === T.FOREST).length, w0 = wood(); let last = null;
+  const line = tiles => { const ax = lineAxis(tiles); tiles.forEach(t => { if (placeRail(t.x, t.y, true, ax)) last = t; }); };
+  line(one); if (diag && layDiag(diag).last) last = diag[diag.length - 1]; line(two);
+  if (!last) return 'Tady koleje postavit nejdou (jen na trávu a les, na kopci jen do směru svahu, přes silnici jen kolmý přejezd).';
+  const spent = before - state.money, cut = w0 - wood(), bad = plan.tiles.length - plan.ok;
+  state.pops.push({ x: last.x, y: last.y, t: 0, text: '-' + spent + ' Kč', color: '#ff8d8d' }); touchPower(); state.trucks.forEach(k => { if (k.out && k.type === 'train') k.path = []; }); state.hudDirty = true; state.redraw = true;
+  return (diag ? 'Koleje s obloukem: ' : 'Koleje s ostrou zatáčkou (na oblouk tu není rovné volné místo): ') + plan.ok + ' polí za ' + spent + ' Kč.' + (cut ? ' Vykáceno ' + fields(cut) + ' lesa.' : '') + (bad ? ' (' + bad + ' polí šlo přeskočit.)' : '');
+}
 function planDiag(tiles) {
   let money = state.money, cost = 0, okCount = 0; const link = diagLinkFlags(tiles);
   const res = tiles.map((t, i) => {
@@ -762,8 +809,9 @@ function planDiag(tiles) {
   });
   return { mode: 'rail', tiles: res, cost, ok: okCount, diag: true };
 }
-function commitDiag(tiles) {
-  const plan = planDiag(tiles), link = diagLinkFlags(tiles), before = state.money; let last = null, cut = 0;
+// Postaví šikmou čáru; vrací { last (poslední pole, null = nic), cut (vykácená pole), built }.
+function layDiag(tiles) {
+  const plan = planDiag(tiles), link = diagLinkFlags(tiles); let last = null, cut = 0;
   const made = plan.tiles.map(t => t.ok);
   plan.tiles.forEach((t, i) => {   // spoj vznikne, jen když je zaplacené (postavené) obě jeho pole
     if (!t.ok) return;
@@ -776,8 +824,12 @@ function commitDiag(tiles) {
     const n = plan.tiles[i + 1];
     if (link[i] && made[i] && n && made[i + 1]) { const b = dgBit(n.x - t.x, n.y - t.y); state.dg[t.y][t.x] |= 1 << b; state.dg[n.y][n.x] |= 1 << ((b + 2) % 4); }
   });
+  return { last, cut, built: made.filter(Boolean).length };
+}
+function commitDiag(tiles) {
+  const before = state.money, { last, cut, built } = layDiag(tiles);
   if (!last) return 'Šikmé koleje: jen na rovnou trávu nebo les ve stejné výšce, ne přes budovy, silnice, mosty a svahy.';
-  const spent = before - state.money, built = made.filter(Boolean).length;
+  const spent = before - state.money;
   state.pops.push({ x: last.x, y: last.y, t: 0, text: '-' + spent + ' Kč', color: '#ff8d8d' });
   state.trucks.forEach(k => { if (k.out) k.path = []; });
   state.hudDirty = true; state.redraw = true;
@@ -789,6 +841,7 @@ export function planLine(mode, tiles) {
   if (mode === 'signal') { const t = tiles[tiles.length - 1], s = planSignal(t); return { mode, tiles: [{ x: t.x, y: t.y, ok: s.ok }], cost: s.cost || 0, ok: s.ok ? 1 : 0, msg: s.msg }; }
   if (mode === 'pline') return planPline(tiles.a, tiles.b);
   if (mode === 'tower') { const t = tiles[tiles.length - 1], s = towerSpot(t); return { mode, tiles: [{ x: t.x, y: t.y, ok: s.ok }], cost: s.ok ? COST.tower + s.cut : 0, ok: s.ok ? 1 : 0, msg: s.ok ? '' : s.msg }; }
+  if (mode === 'rail' && tiles.corner) return planCorner(tiles.a, tiles.b, tiles.corner);
   if (mode === 'rail' && tiles.diag) return planDiag(tiles);
   if (mode === 'bridge' || mode === 'railBridge') {   // most: celá čára je buď v pořádku, nebo ne; cena se ukáže až ve výběru typu
     const bp = planBridge(tiles, mode === 'railBridge');
@@ -819,7 +872,8 @@ export function planLine(mode, tiles) {
   return { mode, tiles: res, cost, ok: okCount };
 }
 // Postaví silnici / zboří celou čáru najednou (mosty viz planBridge). Vrací hlášku pro hráče.
-export function commitLine(mode, a, b) {
+export function commitLine(mode, a, b, corner) {   // corner = roh tahu (jen koleje, viz dragCorner)
+  if (mode === 'rail' && corner) return commitCorner(a, b, corner);
   if (mode === 'wire') return commitWire(a, b);
   if (mode === 'pline') return commitPline(a, b);
   const tiles = mode === 'bulldoze' || mode === 'plant' || mode === 'railStation' ? rectTiles(a, b) : lineTiles(a, b, mode === 'rail');

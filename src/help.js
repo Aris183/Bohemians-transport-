@@ -4,7 +4,7 @@
 import { AIR, BANKRUPT_MONTHS, BIG_AIRPORT_YEAR, BRICK_HOUSE, BRIDGES, CARGO, COST, DEMOLISH_COST, EXPORT, FREIGHT_DIST, HOUSE_NAMES, INDUSTRY_LEVELS, INDUSTRY_TYPES, INTEREST, LOAN, LOAD_WAIT_DAYS, LOCOS, MAIL_CAP, MWH_PER_COAL, NEAR, NEEDS, POWER, RATE, SELL_FLOOR, SERVICE_AT, START_YEAR, TILE_M, TRUCK_LIFE, WAGONS, WIRE_YEAR, priceOf } from './config.js';
 import { ERAS, VEHICLES } from './eras.js';
 import { SIGNAL_TYPES } from './signals.js';
-import { BUILDING_TYPES, MAX_TRACKS } from './buildings.js';
+import { BUILDING_TYPES, CURVE_MIN, MAX_TRACKS } from './buildings.js';
 import { CS_MAX, MAX_ORDERS } from './trucks.js';
 import { SLOTS } from './saves.js';
 import { cargoOn, wagonsOn } from './import.js';
@@ -63,7 +63,7 @@ export const HELP = [
 
   { id: 'rails', menu: 'rails', icon: '🚆', title: 'Železnice', html: () => {
     const len = m => (m / TILE_M).toLocaleString('cs-CZ', { maximumFractionDigits: 1 });
-    return ol(['<b>Koleje</b> (' + kc(COST.rail) + ' za pole): táhni rovně nebo šikmo.', '<b>Nádraží</b> (' + kc(COST.railStation) + ' za pole): táhni po koleji, délka podle vlaku. Tahem do šířky vznikne až ' + MAX_TRACKS + ' kolejí vedle sebe. Je společné pro zboží, lidi i poštu.', '<b>Žel. depo</b> (' + kc(COST.railDepot) + '): vedle koleje, napoj ho kolejí.', 'Klepni na depo → <b>Nové vozidlo</b>: vyber lokomotivu a vagóny, nebo ⚡ Hotový vlak.', 'Nastav trasu a pošli vlak na cestu.']) +
+    return ol(['<b>Koleje</b> (' + kc(COST.rail) + ' za pole): táhni rovně nebo šikmo. Když prstem zatočíš <b>za roh</b>, položí se sám velký <b>oblouk</b> (za rohem táhni aspoň ' + CURVE_MIN + ' pole).', '<b>Nádraží</b> (' + kc(COST.railStation) + ' za pole): táhni po koleji, délka podle vlaku. Tahem do šířky vznikne až ' + MAX_TRACKS + ' kolejí vedle sebe. Je společné pro zboží, lidi i poštu.', '<b>Žel. depo</b> (' + kc(COST.railDepot) + '): vedle koleje, napoj ho kolejí.', 'Klepni na depo → <b>Nové vozidlo</b>: vyber lokomotivu a vagóny, nebo ⚡ Hotový vlak.', 'Nastav trasu a pošli vlak na cestu.']) +
     ul(['<b>Žel. most</b> a <b>Žel. tunel</b> se staví stejně jako silniční.', 'Nádraží musí být dost dlouhé: vagón zabere asi ' + len(15) + ' pole. Jinak vlak uveze jen tolik vagónů, kolik se vejde.', 'Vlak do kopce zpomaluje tím víc, čím je těžší.', 'Jezdí-li na trati víc vlaků, postav <b>Semafor</b>, jinak se srazí. Viz kapitola Semafory.', 'Elektrické lokomotivy potřebují <b>Trolej</b> a proud. Viz kapitola Elektřina.', 'Za zbourané koleje dostaneš peníze (' + kc(-DEMOLISH_COST.rail) + ' za pole).']) +
     table(['Lokomotiva', 'Prodej', 'Vagónů'], LOCOS.map(l => [l.name, l.year + (l.to ? '–' + l.to : ' a dál'), l.power])) +
     '<p><b>Vagóny:</b> ' + wagonsOn().map(w => w.icon + ' ' + w.name.replace(/^Vagón na /, '') + ' (' + w.cap + ')').join(', ') + '. V závorce je, kolik uvezou.</p>'; } },

@@ -107,6 +107,10 @@ export function buildTestWorld() {
   sg('path1', 35, 53, -1); sg('block', 24, 53, -1); sg('path1', 14, 53, -1); state.sigType = 'block';
   // ---- přejezd: silnice ze dvou zastávek kolmo přes trať 2 (y 62), závory a auta v koloně ----
   note('silnice s přejezdem', commitLine('road', { x: 36, y: 54 }, { x: 36, y: 67 }));
+  // ---- okruh s velkými oblouky (x 66–90, y 20–29): čtyři rohy položené tahem „za roh“ ----
+  const arc = (a, c, b) => note('oblouk ' + c, commitLine('rail', { x: a[0], y: a[1] }, { x: b[0], y: b[1] }, { x: c[0], y: c[1] }));
+  arc([78, 20], [90, 20], [90, 24]); arc([90, 24], [90, 29], [78, 29]); arc([78, 29], [66, 29], [66, 24]); arc([66, 24], [66, 20], [78, 20]);
+  note('nádraží okruh S', commitLine('railStation', { x: 74, y: 20 }, { x: 77, y: 20 })); note('nádraží okruh J', commitLine('railStation', { x: 80, y: 29 }, { x: 83, y: 29 })); note('depo okruh', put('railDepot', 79, 21));
   // ---- jih: tunely a svahy ----
   const ty = 86;
   note('trať k tunelu W', commitLine('rail', { x: 4, y: ty }, { x: 11, y: ty })); note('železniční tunel', commitLine('railTunnel', { x: 12, y: ty }, { x: 19, y: ty })); note('trať k tunelu E', commitLine('rail', { x: 20, y: ty }, { x: 28, y: ty }));
