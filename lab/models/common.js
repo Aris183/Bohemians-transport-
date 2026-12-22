@@ -48,8 +48,8 @@ export function spokeWheel(h, parent, z, s, o) {
 
 // Ojnice, spojnice, křižák a Heusingerův rozvod jedné strany. Vrací funkci (úhel kol) → poloha všech tyčí. a = { s, axles, drive = hnací náprava, r, crank, len = délka ojnice, cylY, valveX a valveY = konec šoupátkové tyče, link = [x, y, rameno] kulisy, zSide, zMain }
 export function heusinger(h, a) {
-  const { box, cylZ, bar, cylX, add, group } = h, { s, axles, drive, r, crank, valveX, cylY, zSide, zMain, len, link, valveY, M, barMat = M.white, gearMat = barMat, eccR = 0.13 } = a, z1 = s * zSide, z2 = s * zMain, z3 = s * (zMain + 0.09), dx = axles[drive];
-  const sd = group(), wS = 0.035; bar([axles[0], 0, z1], [axles[axles.length - 1], 0, z1], 0.085, wS, barMat, sd); axles.forEach((x, i) => { cylZ(i === drive ? 0.11 : 0.088, z1 - 0.035, z1 + 0.035, x, 0, barMat, 18, sd); cylZ(0.035, z1 - 0.045, z1 + 0.045, x, 0, M.steel, 10, sd); });
+  const { box, cylZ, bar, cylX, add, group } = h, { s, axles, drive, r, crank, valveX, cylY, zSide, zMain, len, link, valveY, M, barMat = M.white, gearMat = barMat, sideMat = barMat, eccR = 0.13 } = a, z1 = s * zSide, z2 = s * zMain, z3 = s * (zMain + 0.09), dx = axles[drive];
+  const sd = group(), wS = 0.035; bar([axles[0], 0, z1], [axles[axles.length - 1], 0, z1], 0.085, wS, sideMat, sd); axles.forEach((x, i) => { cylZ(i === drive ? 0.11 : 0.088, z1 - 0.035, z1 + 0.035, x, 0, sideMat, 18, sd); cylZ(0.035, z1 - 0.045, z1 + 0.045, x, 0, M.steel, 10, sd); });
   const rod = (l, z, w, big, small, m = barMat) => { const o = group(); box(0, l, -w / 2, w / 2, z - 0.02, z + 0.02, m, o); cylZ(big, z - 0.04, z + 0.04, 0, 0, m, 18, o); cylZ(small, z - 0.035, z + 0.035, l, 0, m, 16, o); return o; };
   const main = rod(len, z2, 0.1, 0.12, 0.085);
   const cr = group(); box(-0.17, 0.17, cylY - 0.14, cylY + 0.14, z2 - s * 0.09, z2 - s * 0.035, barMat, cr); box(-0.2, 0.2, cylY + 0.1, cylY + 0.16, z2 - 0.09, z2 + 0.05, M.steel, cr); cylX(0.036, 0.1, 1.25, cylY, z2, M.steel, 12, cr); box(-0.03, 0.03, cylY - 0.36, cylY - 0.1, z2 + s * 0.05, z2 + s * 0.075, barMat, cr); cylZ(0.05, z2 - 0.05, z2 + 0.06, 0, cylY, M.steel, 14, cr);
