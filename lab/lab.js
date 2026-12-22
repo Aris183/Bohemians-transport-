@@ -7,7 +7,7 @@ import { cam } from '../src/camera.js';
 import { startNew } from '../src/main.js';
 
 // V depu jsou jen lokomotivy, které už mají 3D model, a prodávají se pořád (bez ohledu na rok).
-const LEN = { 8: 7.93 };   // skutečná délka přes nárazníky v metrech, aby vagóny navazovaly
+const LEN = { 8: 7.93, 2: 18.9 };   // skutečná délka přes nárazníky v metrech, aby vagóny navazovaly
 for (let i = LOCOS.length - 1; i >= 0; i--) if (!LOCO_MODELS[LOCOS[i].id]) LOCOS.splice(i, 1);
 LOCOS.forEach(l => { l.year = 1918; l.to = null; if (LEN[l.id]) l.lenM = LEN[l.id]; });
 view3d.car = drawCar3d; view3d.house = drawHouse3d; view3d.forest = drawForest3d; view3d.gauge(0.0598); cam.max = 12;   // rozchod 1 435 mm = 0,1196 pole

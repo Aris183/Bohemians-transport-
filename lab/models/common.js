@@ -37,25 +37,25 @@ export const ring = (x, y, r) => q => q.absarc(x, y, r, 0, Math.PI * 2);   // ku
 // Kolo parní lokomotivy: obruč, okolek, paprsky, náboj, protizávaží a čep kliky. q = natočená skupina strany (klika míří na +X).
 export function spokeWheel(h, parent, z, s, o) {
   const { r, n = 12, tire, body, steel, pin = 0, pinZ = 0, weight = 0, rim = 0.055, wAng = Math.PI, boss = 0.12 } = o, { add, cylZ } = h;
-  const t = add(new THREE.TorusGeometry(r - rim / 2, rim / 2, 8, 48), tire, 0, 0, z, parent); t.scale.z = 2.2;
-  add(new THREE.TorusGeometry(r + 0.004, 0.02, 6, 48), steel, 0, 0, z - s * 0.065, parent);
-  add(new THREE.TorusGeometry(r - rim - 0.02, 0.028, 6, 40), body, 0, 0, z, parent);
-  const l = r - rim - 0.02 - boss * 0.6; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * Math.PI * 2, d = boss * 0.6 + l / 2, sp = add(new THREE.CylinderGeometry(0.02, 0.032, l, 6), body, Math.cos(a) * d, Math.sin(a) * d, z, parent); sp.rotation.z = a - Math.PI / 2; }
+  const t = add(new THREE.TorusGeometry(r - rim / 2, rim / 2, 6, 36), tire, 0, 0, z, parent); t.scale.z = 2.2;
+  add(new THREE.TorusGeometry(r + 0.004, 0.02, 4, 36), steel, 0, 0, z - s * 0.065, parent);
+  add(new THREE.TorusGeometry(r - rim - 0.02, 0.028, 5, 30), body, 0, 0, z, parent);
+  const l = r - rim - 0.02 - boss * 0.6; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * Math.PI * 2, d = boss * 0.6 + l / 2, sp = add(new THREE.CylinderGeometry(0.02, 0.032, l, 5, 1, true), body, Math.cos(a) * d, Math.sin(a) * d, z, parent); sp.rotation.z = a - Math.PI / 2; }
   cylZ(boss, z - 0.07, z + 0.07, 0, 0, body, 20, parent); cylZ(boss * 0.6, z - 0.09, z + 0.09, 0, 0, steel, 16, parent);
   if (weight) { const w = new THREE.Shape(), R = r - rim - 0.015, a0 = wAng - weight, a1 = wAng + weight; w.absarc(0, 0, R, a0, a1, false); w.closePath(); add(new THREE.ExtrudeGeometry(w, { depth: 0.07, bevelEnabled: false, curveSegments: 14 }), body, 0, 0, z - 0.035, parent); }
   if (pin) { cylZ(0.1, z - 0.04, z + 0.075, pin, 0, body, 18, parent); cylZ(0.045, z, s * pinZ, pin, 0, steel, 14, parent); }
 }
 
-// Ojnice, spojnice, křižák a Heusingerův rozvod jedné strany. Vrací funkci (úhel kol) → poloha všech tyčí. a = { s, axles, drive, r, crank, cylX, cylY, zSide, zMain, ... }
+// Ojnice, spojnice, křižák a Heusingerův rozvod jedné strany. Vrací funkci (úhel kol) → poloha všech tyčí. a = { s, axles, drive = hnací náprava, r, crank, len = délka ojnice, cylY, valveX a valveY = konec šoupátkové tyče, link = [x, y, rameno] kulisy, zSide, zMain }
 export function heusinger(h, a) {
-  const { box, cylZ, bar, cylX, add, group } = h, { s, axles, drive, r, crank, cylFront, cylY, zSide, zMain, len, link, valveY, M, barMat = M.white, eccR = 0.13 } = a, z1 = s * zSide, z2 = s * zMain, z3 = s * (zMain + 0.09), dx = axles[drive];
+  const { box, cylZ, bar, cylX, add, group } = h, { s, axles, drive, r, crank, valveX, cylY, zSide, zMain, len, link, valveY, M, barMat = M.white, gearMat = barMat, eccR = 0.13 } = a, z1 = s * zSide, z2 = s * zMain, z3 = s * (zMain + 0.09), dx = axles[drive];
   const sd = group(), wS = 0.035; bar([axles[0], 0, z1], [axles[axles.length - 1], 0, z1], 0.085, wS, barMat, sd); axles.forEach((x, i) => { cylZ(i === drive ? 0.11 : 0.088, z1 - 0.035, z1 + 0.035, x, 0, barMat, 18, sd); cylZ(0.035, z1 - 0.045, z1 + 0.045, x, 0, M.steel, 10, sd); });
   const rod = (l, z, w, big, small, m = barMat) => { const o = group(); box(0, l, -w / 2, w / 2, z - 0.02, z + 0.02, m, o); cylZ(big, z - 0.04, z + 0.04, 0, 0, m, 18, o); cylZ(small, z - 0.035, z + 0.035, l, 0, m, 16, o); return o; };
   const main = rod(len, z2, 0.1, 0.12, 0.085);
   const cr = group(); box(-0.17, 0.17, cylY - 0.14, cylY + 0.14, z2 - s * 0.09, z2 - s * 0.035, barMat, cr); box(-0.2, 0.2, cylY + 0.1, cylY + 0.16, z2 - 0.09, z2 + 0.05, M.steel, cr); cylX(0.036, 0.1, 1.25, cylY, z2, M.steel, 12, cr); box(-0.03, 0.03, cylY - 0.36, cylY - 0.1, z2 + s * 0.05, z2 + s * 0.075, barMat, cr); cylZ(0.05, z2 - 0.05, z2 + 0.06, 0, cylY, M.steel, 14, cr);
-  const ec = group(); { const e = [Math.cos(Math.PI / 2) * eccR, Math.sin(Math.PI / 2) * eccR]; bar([crank, 0, z3 - s * 0.02], [e[0], e[1], z3 - s * 0.02], 0.08, 0.035, barMat, ec); cylZ(0.055, z3 - 0.04, z3 + 0.04, e[0], e[1], barMat, 14, ec); cylZ(0.07, z2, z3 + 0.01, crank, 0, barMat, 14, ec); }
-  const [lx, ly, arm] = link, er = rod(1, z3, 0.05, 0.05, 0.045), li = group(lx, ly, 0); box(-0.035, 0.035, -arm, 0.2, z3 - 0.03, z3 + 0.03, barMat, li); cylZ(0.06, z3 - 0.06, z3 + 0.06, 0, 0, M.steel, 16, li); cylZ(0.05, z3 - 0.05, z3 + 0.05, 0, -arm, barMat, 14, li);
-  const vx0 = cylFront[0] - 0.18, rr = rod(1, z3 - s * 0.06, 0.045, 0.04, 0.045), lv = rod(1, z3 - s * 0.02, 0.05, 0.045, 0.04), un = rod(1, z3 - s * 0.04, 0.035, 0.035, 0.035), vs = group(); cylX(0.025, 0, 0.35, valveY, z3 - s * 0.06, M.steel, 10, vs);
+  const ec = group(); { const e = [Math.cos(Math.PI / 2) * eccR, Math.sin(Math.PI / 2) * eccR]; bar([crank, 0, z3 - s * 0.02], [e[0], e[1], z3 - s * 0.02], 0.08, 0.035, gearMat, ec); cylZ(0.055, z3 - 0.04, z3 + 0.04, e[0], e[1], gearMat, 14, ec); cylZ(0.07, z2, z3 + 0.01, crank, 0, gearMat, 14, ec); }
+  const [lx, ly, arm] = link, er = rod(1, z3, 0.05, 0.05, 0.045, gearMat), li = group(lx, ly, 0); box(-0.035, 0.035, -arm, 0.2, z3 - 0.03, z3 + 0.03, gearMat, li); cylZ(0.06, z3 - 0.06, z3 + 0.06, 0, 0, M.steel, 16, li); cylZ(0.05, z3 - 0.05, z3 + 0.05, 0, -arm, gearMat, 14, li);
+  const vx0 = valveX, rr = rod(1, z3 - s * 0.06, 0.045, 0.04, 0.045, gearMat), lv = rod(1, z3 - s * 0.02, 0.05, 0.045, 0.04, gearMat), un = rod(1, z3 - s * 0.04, 0.035, 0.035, 0.035, gearMat), vs = group(); cylX(0.025, 0, 0.35, valveY, z3 - s * 0.06, M.steel, 10, vs);
   const place = (o, x0, y0, x1, y1) => { o.position.x = x0; o.position.y = y0; o.rotation.z = Math.atan2(y1 - y0, x1 - x0); };
   const stretch = (o, x0, y0, x1, y1) => { place(o, x0, y0, x1, y1); o.scale.x = Math.hypot(x1 - x0, y1 - y0); };
   return t => { const c = Math.cos(t), q = Math.sin(t), cx = dx + c * crank, cy = r + q * crank, hx = cx + Math.sqrt(len * len - (cylY - cy) ** 2); sd.position.set(c * crank, cy, 0); place(main, cx, cy, hx, cylY); cr.position.x = hx;
