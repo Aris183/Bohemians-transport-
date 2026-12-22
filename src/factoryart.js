@@ -620,7 +620,7 @@ const PLANTS = {
       return o;
     },
     anim(ctx, m, now) {   // lopatky v rovině věže obrácené k levému dolnímu rohu
-      const a0 = now * (m.grain > 0 ? 0.75 : 0.1), X = 12, Y = 17.2, Z = 13.2; beam([X, 14, 13.4], [X, Y, Z], '#4a3424', 0.6);
+      const a0 = now * (m.grain > 0 ? 0.75 : 0.1) % 6.2832, X = 12, Y = 17.2, Z = 13.2; beam([X, 14, 13.4], [X, Y, Z], '#4a3424', 0.6);
       plane([X, Y, Z], [1, 0, 0], [0, 0, 1], () => { for (let k = 0; k < 4; k++) { g.save(); g.rotate(a0 + k * 1.5708); rect(-0.16, 0, 0.32, 10.2, '#5d4630'); g.fillStyle = 'rgba(232,222,196,.92)'; g.fillRect(0.16, 2, 1.7, 8); g.strokeStyle = '#6b5138'; g.lineWidth = 0.13; g.beginPath(); for (let b = 2; b < 10.2; b += 0.8) { g.moveTo(-0.55, b); g.lineTo(1.9, b); } [0.75, 1.32, 1.88, -0.5].forEach(x => { g.moveTo(x, 2); g.lineTo(x, 10); }); g.stroke(); g.restore(); } g.beginPath(); g.arc(0, 0, 0.55, 0, 6.3); g.fillStyle = '#33271c'; g.fill(); });
     },
   },
