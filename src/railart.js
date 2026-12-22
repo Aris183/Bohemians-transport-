@@ -6,7 +6,7 @@ import { tileCorners } from './world.js';
 import { texture } from './groundart.js';
 
 const HW = TW / 2, HH = TH / 2, R2 = Math.SQRT1_2;
-const TIE = 0.1, TIE_W = 0.024, BED = 0.1, EDGE = 0.075, ROAD = 0.36;   // rozteč pražců, půlka šířky pražce, lože za kolejnicí, měkký okraj lože, půlka šířky silnice (v polích)
+const TIE = 0.125, TIE_W = 0.026, BED = 0.11, EDGE = 0.075, ROAD = 0.36;   // rozteč pražců, půlka šířky pražce, lože za kolejnicí, měkký okraj lože, půlka šířky silnice (v polích)
 const tieLen = g => g * 1.62 + 0.004;                                  // půlka délky pražce podle rozchodu
 
 // Spojnice dvou ramen: rovná, nebo oblouk, který se obou dotýká ve vzdálenosti t od středu. Vrací [bod, směr] v místě s (0 až len).
@@ -71,8 +71,8 @@ export function drawTracks(g, tiles, gauge, S, k, lod) {
   });
   if (!lod) { g.fillStyle = texture('scatter', S); g.fill(edge); }
   g.fillStyle = lod ? '#7b7468' : texture('ballast', S); g.fill(bed);
-  if (!lod) { g.fillStyle = 'rgba(34,26,18,.5)'; g.fill(sh); }
-  g.fillStyle = '#6a4d35'; g.fill(ties[0]); g.fillStyle = '#7d6148'; g.fill(ties[1]);
+  if (!lod) { g.fillStyle = 'rgba(34,28,20,.42)'; g.fill(sh); }
+  g.fillStyle = '#66503c'; g.fill(ties[0]); g.fillStyle = '#7d6a56'; g.fill(ties[1]);
   if (plank) { g.fillStyle = '#7a5f45'; g.fill(planks); }
   steel(g, rails, k, lod);
 }
@@ -91,5 +91,5 @@ export function drawStrip(g, at, len, gauge, S, k, bed) {
   const sh = new Path2D(), ties = new Path2D(), rails = new Path2D();
   for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; quad(sh, t - dt, t + dt, l, -l, -0.3); quad(ties, t - dt, t + dt, l, -l, 0.1); }
   [-gauge, gauge].forEach(o => T.forEach((t, i) => { const q = at(t, o, 0.1); if (i) rails.lineTo(q[0], q[1]); else rails.moveTo(q[0], q[1]); }));
-  g.fillStyle = 'rgba(34,26,18,.5)'; g.fill(sh); g.fillStyle = '#6a4d35'; g.fill(ties); steel(g, rails, k, false);
+  g.fillStyle = 'rgba(34,28,20,.42)'; g.fill(sh); g.fillStyle = '#66503c'; g.fill(ties); steel(g, rails, k, false);
 }

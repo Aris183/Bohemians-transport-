@@ -71,10 +71,10 @@ function waveTile(R) {
 }
 const MAKE = {
   grass: grassTile, wave: waveTile,
-  ballast: R => gravelTile(R, '#7b7468', ['#a59c8c', '#918879', '#6b6459', '#85796a', '#b4ac9d', '#776e60'], 1500, 0.42, 0.85, 21, 'rgba(48,42,34,.55)'),
+  ballast: R => gravelTile(R, '#857e72', ['#aea696', '#9a9183', '#746d62', '#8e8374', '#bdb5a7', '#807769'], 1500, 0.42, 0.85, 21, 'rgba(48,42,34,.55)'),
   scatter: R => gravelTile(R, null, ['#968c7c', '#857b6b', '#a69c8b', '#726a5c'], 560, 0.4, 0.8, 23, 'rgba(48,46,28,.4)'),
   soil: R => gravelTile(R, null, ['rgba(92,76,52,.5)', 'rgba(176,160,126,.5)', 'rgba(120,102,72,.5)', 'rgba(150,140,118,.55)'], 520, 0.25, 0.6, 27, null),
-  road: R => gravelTile(R, '#8f8a7b', ['rgba(255,250,230,.13)', 'rgba(60,54,42,.14)', 'rgba(255,250,230,.09)', 'rgba(40,36,28,.1)'], 900, 0.3, 0.75, 31, null),
+  road: R => gravelTile(R, '#8f8a7b', ['rgba(255,250,230,.1)', 'rgba(60,54,42,.11)', 'rgba(255,250,230,.07)', 'rgba(40,36,28,.08)'], 1500, 0.2, 0.5, 31, null),
   verge: R => gravelTile(R, '#77705f', ['#8b8370', '#655e4e', '#7d8558', '#968d79'], 900, 0.35, 0.8, 33, null),
 };
 const sets = new Map();   // měřítko -> textury (nejvýš tři měřítka)
