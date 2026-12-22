@@ -121,7 +121,8 @@ export const WIRE_YEAR = 1950;   // od kterého roku jde stavět trolej (elektri
 // heatUp / heatDown = za kolik kroků se kotle roztopí / vychladnou, lineUpkeep / subUpkeep = měsíční údržba 1 pole vedení / 1 měnírny v „polích silnice“.
 export const POWER = { base: 2, loco: 0.3, min: 3.6, weak: 0.5, coast: 0.3, step: 3, span: 6, heatUp: 10, heatDown: 40, lineUpkeep: 0.5, subUpkeep: 40 };
 // Prodej proudu sousedům (hraniční rozvodna): cap = nejvíc MW přes jednu rozvodnu, snap = jak daleko od okraje mapy smí být klepnutí při stavbě. Cena za MWh je RATE.power.
-export const EXPORT = { year: WIRE_YEAR, cap: 20, snap: 8 };
+// year: v roce 1962 vznikla v Praze Centrální dispečerská organizace propojené energetické soustavy Mír (ČSSR, Polsko, NDR, Maďarsko; budovaná od 1959) – cs.wikipedia.org, Vysoké napětí.
+export const EXPORT = { year: 1962, cap: 20, snap: 8 };
 export const FOREST_STOCK = 20, REGROW_DAYS = 90, REGROW_STOCK = 12;
 export const NEAR = 3;            // jak daleko (v polích) od domů smí stát osobní zastávka (dosah cestujících)
 // Úrovně lesní těžby a pily (podnik má m.lv = 1–3). out = kusů za den (těžba dřeva / zpracování na prkna), radius = dosah lesa (polí) pro těžbu,

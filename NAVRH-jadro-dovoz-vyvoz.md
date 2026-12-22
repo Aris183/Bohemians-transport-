@@ -10,7 +10,7 @@ Stav: **schváleno 22. 12. 2026** (nádraží varianta A = místo určí hra, el
 
 Palivo pro Dukovany dodávala od spuštění ruská firma TVEL (tentýž článek), tedy dovoz z východu.
 
-Ověřit před stavbou: od kdy bylo Československo elektricky propojené se sousedy.
+Propojení se sousedy (česká Wikipedie, článek „Vysoké napětí“, staženo 22. 12. 2026): soustava Mír (Československo, Polsko, NDR, Maďarsko) se budovala od roku 1959, její řídicí organizace vznikla v Praze v roce **1962**, v roce 1963 přibylo spojení se SSSR. Rozvodna se proto ve hře staví od roku 1962. Od kdy šel proud do NSR a Rakouska, ověřené není.
 
 ## 1. Prodej elektřiny (nejmenší krok, staví na hotovém `power.js`)
 - Na okraji mapy postavíš **hraniční rozvodnu** (1×1) a dovedeš k ní vedení od elektrárny.
