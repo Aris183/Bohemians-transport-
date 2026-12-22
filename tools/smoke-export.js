@@ -43,7 +43,7 @@ const shot = process.argv[2];
     add(1); const t4 = watt(), lv1 = t4[3]; const keep = state.exports; state.exports = []; W.touchPower(); watt(); const lvNo = W.powerNet().subAt(s).level; state.exports = keep; W.touchPower(); ok('prodej neubere vlakum', lv1 === 'ok' && lvNo === 'ok', t4);
     add(3); const t7 = watt(); ok('pri nedostatku se neprodava', t7[0] === 0 && t7[3] === 'weak', t7); state.trucks = state.trucks.filter(q => !q.test);
     // bez uhlí
-    for (let i = 0; i < 1500; i++) { plant.coal = 0; E.dailyProduction(); } for (let i = 0; i < 40; i++) W.powerStep(); ok('bez uhli nic', net().supply >= POWER.base && net().sale < 0.05 && /chybí uhlí/.test(U.buildingInfo(e1).lines.join()), [net().sale, clean(U.buildingInfo(e1).lines[1])]);
+    for (let i = 0; i < 1500; i++) { plant.coal = 0; E.dailyProduction(); } for (let i = 0; i < 1000; i++) W.powerStep(); ok('bez uhli nic', net().supply === POWER.base && net().sale === 0 && /chybí uhlí/.test(U.buildingInfo(e1).lines.join()), [net().sale, clean(U.buildingInfo(e1).lines[1])]);
     // uložení, načtení a převod starší hry
     hours(100, 500); const snap = () => JSON.stringify(state.exports), a0 = snap(); S.saveGame('9'); state.exports = []; const lr = S.loadGame('9'); ok('ulozeni a nacteni', !lr && snap() === a0 && state.exports[0].mwh > 100 && net().sale > 5, a0);
     const key = Object.keys(localStorage).find(q => q.endsWith('9')), saved = localStorage[key], o = JSON.parse(saved); o.version = 42; delete o.exports; localStorage[key] = JSON.stringify(o); const l2 = S.loadGame('9'); ok('prevod hry verze 42', !l2 && Array.isArray(state.exports) && !state.exports.length && W.powerNet(), l2);

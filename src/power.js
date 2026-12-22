@@ -20,7 +20,7 @@ const straight = m => m === 5 || m === 10;            // vedení polem jen proch
 // Kotle elektrárny: p.heat = plynulý průměr spalovaného uhlí (ks za krok). Rychle se roztopí a pomalu chladne, aby proud mezi dvěma dodávkami uhlí nekolísal.
 export function heatStep(p, burned) {
   const h = p.heat || 0, d = burned - h;
-  p.heat = Math.abs(d) < 0.005 ? burned : Math.round((h + d / (d > 0 ? POWER.heatUp : POWER.heatDown)) * 1000) / 1000;
+  p.heat = Math.abs(d) < 0.025 ? burned : Math.round((h + d / (d > 0 ? POWER.heatUp : POWER.heatDown)) * 1000) / 1000;
 }
 const plantBase = () => POWER.base;                                              // záložní výkon bez uhlí: stačí na pomalý vlak, neprodává se
 export const plantMW = p => POWER.base + (p.heat || 0) * MWH_PER_COAL;           // bez uhlí jen malý základní výkon (nikdy ne nula)
