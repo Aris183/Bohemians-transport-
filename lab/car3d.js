@@ -4,6 +4,7 @@
 import * as THREE from './vendor/three.min.js';
 import { buildCsd310 } from './models/csd310.js';
 import { buildWagon } from './models/wagons.js';
+import { buildHouse, buildForest } from './models/scenery.js';
 import { locoOf } from '../src/trucks.js';
 import { WAGONS, CARGO } from '../src/config.js';
 
@@ -18,40 +19,51 @@ function init() {
   R3 = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
   R3.setClearColor(0, 0); R3.shadowMap.enabled = true; R3.setPixelRatio(1);
   scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight(0xeaf2ff, 0x8d9a78, 2.3));
-  sun = new THREE.DirectionalLight(0xfff2d8, 3.4); sun.position.set(-7, 22, 14); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;
-  Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 60 }); scene.add(sun);
+  sun = new THREE.DirectionalLight(0xfff2d8, 3.4); sun.position.set(-6, 27, 13); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;
+  Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 70 }); scene.add(sun);
   floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.35 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
   camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 200);
   const d = 80, e = Math.PI / 6; camera.position.set(d * Math.cos(e) * Math.SQRT1_2, d * Math.sin(e), d * Math.cos(e) * Math.SQRT1_2); camera.lookAt(0, 0, 0);   // izometrie 2 : 1 = pohled shora pod úhlem 30°
 }
 function model(key, make) {
   let m = models.get(key);
-  if (!m) { m = make(); m.root = new THREE.Group(); m.root.add(m.group); m.half = m.length / 2 + 1.2; models.set(key, m); }
+  if (!m) { m = make(); m.root = new THREE.Group(); m.root.add(m.group); m.half ??= m.length / 2 + 1.2; m.up ??= m.half * 0.62 + 4.6; m.down ??= m.half * 0.62 + 0.6; models.set(key, m); }
   return m;
 }
-// Natáčení vozu a kol mezi snímky: směr se mění plynule, kola se otáčejí podle ujeté dráhy.
+// Směr vozu a natočení kol: kola se otáčejí podle dráhy ujeté od minulého snímku.
 const seen = new WeakMap();
 function motion(it, heading, radius) {
   let a = seen.get(it.k); if (!a) seen.set(it.k, a = []);
   const p = a[it.i];
   if (!p || Math.hypot(it.x - p.x, it.y - p.y) > 1) return a[it.i] = { x: it.x, y: it.y, h: heading, w: 0.6 };
-  const dh = Math.atan2(Math.sin(heading - p.h), Math.cos(heading - p.h)), ds = Math.hypot(it.x - p.x, it.y - p.y);
-  p.h = Math.abs(dh) > 2.4 ? heading : p.h + Math.max(-0.14, Math.min(0.14, dh));   // otočení vlaku na konci trati je hned, zatáčka plynule
+  const ds = Math.hypot(it.x - p.x, it.y - p.y); p.h = heading;
   p.w -= Math.min(0.7, ds * 12 / radius); p.x = it.x; p.y = it.y; return p;
 }
 function sprite(key, m, heading, pitch, wheel, scale) {
   let s = sprites.get(key);
   if (s) { stats.hits++; sprites.delete(key); sprites.set(key, s); return s; }
   stats.renders++;
-  const w = m.half, up = m.half * 0.62 + 4.6, down = m.half * 0.62 + 0.6, W = Math.max(4, Math.ceil(2 * w * PX * scale)), H = Math.max(4, Math.ceil((up + down) * PX * scale));
+  const w = m.half, up = m.up, down = m.down, W = Math.max(4, Math.ceil(2 * w * PX * scale)), H = Math.max(4, Math.ceil((up + down) * PX * scale));
   Object.assign(camera, { left: -w, right: w, top: up, bottom: -down }); camera.updateProjectionMatrix();
   R3.setSize(W, H, false); m.update(wheel); m.group.rotation.set(0, 0, pitch); m.root.rotation.y = -heading; m.group.add(floor); scene.add(m.root);
   R3.render(scene, camera); scene.remove(m.root);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.getContext('2d').drawImage(R3.domElement, 0, 0);
   s = { cv, w: 2 * w * PX, h: (up + down) * PX, ox: w * PX, oy: up * PX, n: W * H }; sprites.set(key, s); used += s.n;
-  for (const [k, o] of sprites) { if (used < 9e6 || o === s) break; sprites.delete(k); used -= o.n; }   // nejdéle nepoužité obrázky se zahodí (nejvýš asi 36 MB)
+  for (const [k, o] of sprites) { if (used < 14e6 || o === s) break; sprites.delete(k); used -= o.n; }   // nejdéle nepoužité obrázky se zahodí (nejvýš asi 56 MB)
   return s;
 }
+const scaleOf = s => Math.min(12, Math.max(1, 2 ** (Math.ceil(Math.log2(Math.max(1, s)) * 2 - 1e-6) / 2)));   // stupně po √2, aby se při každé změně přiblížení nekreslilo všechno znovu
+// Nehybná věc (dům, stromy na poli): obrázek pro dané měřítko plátna, do kterého se právě kreslí.
+function still(ctx, id, make, x, y) {
+  if (stats.failed) return false;
+  try {
+    if (!R3) init();
+    const scale = scaleOf(ctx.getTransform().a), sp = sprite(id + '|' + scale.toFixed(1), model(id, make), 0, 0, 0, scale);
+    ctx.imageSmoothingQuality = 'high'; ctx.drawImage(sp.cv, x - sp.ox, y - sp.oy, sp.w, sp.h); return true;
+  } catch (e) { stats.failed = String(e && e.message || e); console.warn('Test 3D: ' + stats.failed); return false; }
+}
+export const drawHouse3d = (ctx, type, h, h2, x, y) => { const v = Math.floor(h * 97 + h2 * 31) % 12; return still(ctx, 'H' + type + '.' + v, () => buildHouse(type, v), x, y); };
+export const drawForest3d = (ctx, n, h, x, y) => { const v = Math.floor(h * 9); return still(ctx, 'F' + n + '.' + v, () => buildForest(n, v), x, y); };
 const q = (v, step) => Math.round(v / step) * step;
 
 export function drawCar3d(ctx, it, x, y, s, pose, now) {
@@ -66,7 +78,7 @@ export function drawCar3d(ctx, it, x, y, s, pose, now) {
     }
     const mo = motion(it, pose.heading, m.radius), TAU = Math.PI * 2, deg = Math.PI / 180;
     const h = ((q(mo.h, 3 * deg) % TAU) + TAU) % TAU, pitch = q(Math.atan2(pose.rise / (PX * Math.cos(Math.PI / 6)), 12), 2 * deg), wheel = loco ? ((q(mo.w, TAU / 16) % TAU) + TAU) % TAU : 0;
-    const scale = Math.min(12, Math.max(1, 2 ** (Math.ceil(Math.log2(Math.max(1, s)) * 2) / 2)));
+    const scale = scaleOf(s);
     const sp = sprite([id, h.toFixed(2), pitch.toFixed(2), wheel.toFixed(2), scale.toFixed(1)].join('|'), m, h, pitch, wheel, scale);
     ctx.imageSmoothingQuality = 'high'; ctx.drawImage(sp.cv, x - sp.ox, y - sp.oy, sp.w, sp.h);
     if (loco && m.chimney && k.v > 0) {   // kouř z komína
