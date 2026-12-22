@@ -278,6 +278,7 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 ### Skutečné modely vozidel (0.79, hotovo)
 - V `eras.js` jsou ověřené modely (Tatra 43/111/138/148/815, Škoda 706 RO/RTO, Karosa ŠM 11/B 731/B 931, Citaro, 6 lokomotiv ČSD) s kartou `info` (výrobce, roky, kusy, popis, zdroj z cs.wikipedia.org). Karta ⓘ je v depu u silničních vozidel a lokomotiv.
 - Neověřené (Praga RN, Avia A21/A30/A31, 310, 534.03, M 131.1, E 499.0, Ikarus 280, LIAZ 100, 706 RT, Phoenix, 815-2) zatím nejsou ve hře – viz NAVRH-modely.md. Zástupný „Autobus K1“ do 1946. Před rokem 1930 modely nejsou (start hry je 1930).
+- 0.80: přibyly Tatra 27, Tatra 24 (autobus), ČSD 534.0 a 475.1 (předválečné); zástupný autobus K1 jen 1940–1946. Kandidáti na další kolo: Praga L / T / AN, ČSD 310.0, Walter PN.
 - TODO: start 1918 (`startYear` v uložení), modely po 2025 (fiktivní), dodávky, těžká nákladní, více modelů najednou v depu, karta ⓘ i v panelu vozidla, vyvážení autobusů, doplnit kusy a popisy.
 
 ### Historická období

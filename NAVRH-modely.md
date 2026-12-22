@@ -146,3 +146,24 @@ Nenalezeno / zatím bez údajů: Praga RN, Liaz 706 RT (správně „Škoda 706 
 prázdné), řady 310, 534.03, M 131.1 a E 499.0 (jiný název stránky). Ty zůstávají „?“ – doplním při dalším kole.
 
 Zásada: roky a počty kusů se do hry zapíšou **jen u ověřených** modelů a s odkazem na zdroj.
+
+---
+# DALŠÍ OVĚŘENÍ (druhé kolo, cs.wikipedia.org)
+
+| Model | Výroba | Kusů | Poznámka |
+|---|---|---|---|
+| Tatra 27 | 1930–1946 | 7208 | 3 t, 4×2 (**ve hře od 0.80**) |
+| Tatra 24 | 1929–1939 | asi 353 (jinde přes 430) | 6 t, 6×4, valník i autobus, sklápěč (**ve hře jako autobus**) |
+| Tatra 23 | 1920–(30.) | neuvedeno | 4 t, první páteřový rám Tatry – zatím ne |
+| Praga L | 1912–1936 | – | lehký až střední nákladní – kandidát |
+| Praga T | 1912–1938 | – | těžký nákladní – kandidát |
+| Praga AN | 1924–1940 | – | nákladní / dodávka (kandidát na dodávky) |
+| Walter PN | od 1924 | – | nákladní řada; autobusy Walter jsou na stránce zmíněné, bez typu |
+| Škoda 706 (rodina) | od konce 30. let (do 1980s) | – | těžké užitkové; 706 R nástupce |
+| ČSD 534.0 | 1923–1947 | 377 | pětispřežní nákladní parní, 60 km/h (**ve hře od 0.80**) |
+| ČSD 310.0 (97) | 1878–1913 | 228 (+ jiné dráhy) | malá tendrová parní – kandidát |
+| Motorový vůz M 131.1 „Hurvínek“ | – | – | je to **motorový vůz**, ne lokomotiva – nezavádět jako loko |
+
+Stále chybí ověřený **autobus 1940–1946** (zástupný K1), Praga RN/RND/ND (články prázdné nebo nenalezené), Avia A21/A30/A31,
+řada E 499.0, Liaz 706 RT (správně Škoda 706 RT → článek „Škoda 706“). Wikipedie je zatím dostatečný zdroj; jiné servery
+nebyly potřeba, ale pro autobusy 40. let a Avii by se hodil třeba web o historii Karosy nebo o autobusech (Autobusy.cz) – povolit jen na požádání.
