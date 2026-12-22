@@ -3,7 +3,8 @@
 import { N, TW, TH, T, B, SIZE, HSTEP, NEAR, isRoadBld, WAGONS, WAGON_M, LOCO_M, wagonLen, vehGap, locoLen, CARGO, REGROW_DAYS } from './config.js';
 import { drawCar } from './trainart.js';
 import { TREE_H, clearTrees, setTreeScale, drawTree, treeShadow, forestTrees, plantedTrees, farTrees, bushFor } from './treeart.js';
-import { paintGround, paintWater } from './groundart.js';
+import { paintGround, paintWater, texture } from './groundart.js';
+import { drawTracks, drawStrip } from './railart.js';
 import { waitingTotal } from './passengers.js';
 import { state } from './state.js';
 import { cam } from './camera.js';
@@ -125,9 +126,9 @@ function roadLink(x, y, dx, dy = 0) {   // (dx, dy) = směr od vlastního pole k
 }
 // Má pole silnici nakreslenou v podkladu? (silnice a vnitřek velkých zastávek)
 const hasRoadLayer = (x, y) => { const b = state.bld[y][x]; return state.road[y][x] || b === B.LOAD || b === B.UNLOAD || b === B.PAX; };
-// ---- koleje: štěrkové lože, pražce a dvě kolejnice; ke každému sousednímu poli s kolejí vede rameno, na svahu jen po jeho směru ----
+// ---- koleje: ke každému sousednímu poli s kolejí vede rameno, na svahu jen po jeho směru; samotné kreslení je v railart.js ----
 let gauge = 0.09;   // kolejnice od osy koleje (v polích); 3D modely mají skutečný rozchod 1 435 mm = 0,06
-const RAIL_ARM = [0, 0.17, 0.34];   // kde (od středu k okraji pole) leží pražce
+let texS = 4, dotK = 2;   // měřítko textur silnic a kolejí a kolik bodů má pixel mapy na plátně, na které se právě kreslí
 // Ramena kolejí z pole (x, y): ke každému sousedovi s kolejí (nebo vratům železničního depa, nebo železničnímu mostu); na svahu jen po jeho směru.
 function railArmsAt(x, y, sa) {
   return DIRS.filter(([dx, dy]) => inM(x + dx, y + dy) && (state.rail[y + dy][x + dx] === 1 || (state.tunnel[y + dy][x + dx] === (dx ? 3 : 4) && inTunnel(x + dx, y + dy)) || (state.bld[y + dy][x + dx] === B.RDEPOT && doorFaces(x + dx, y + dy, -dx, -dy)) || (state.bridge[y + dy][x + dx] > 3 && bridgeAxis(x + dx, y + dy) === (dx ? 'x' : 'y'))) && (!sa || sa === 'bad' || sa === (dx ? 'x' : 'y')));
@@ -138,18 +139,10 @@ function curveOf(x, y) {
   const arms = railArmsAt(x, y, null);
   return arms.length === 2 && arms[0][0] * arms[1][0] + arms[0][1] * arms[1][1] === 0 ? arms : null;
 }
-// Oblouk uvnitř pole: čtvrtkružnice o poloměru půl pole kolem rohu mezi rameny; lože, pražce (radiálně) a dvě kolejnice.
+// Oblouk uvnitř pole: čtvrtkružnice o poloměru půl pole kolem rohu mezi rameny (stejný tvar kreslí railart.js).
 function arcPoint(x, y, d1, d2, th, f) {
   const cx = x + 0.5 + 0.5 * (d1[0] + d2[0]), cy = y + 0.5 + 0.5 * (d1[1] + d2[1]), c = Math.cos(th), s = Math.sin(th);
   return [cx + (-0.5 * d2[0] * c - 0.5 * d1[0] * s) * f, cy + (-0.5 * d2[1] * c - 0.5 * d1[1] * s) * f];
-}
-function railCurve(x, y, [d1, d2]) {
-  const at = (th, f) => { const q = arcPoint(x, y, d1, d2, th, f); return PZ(q[0], q[1]); }, N = 10, half = Math.PI / 2;
-  const outer = [], inner = [];
-  for (let i = 0; i <= N; i++) { outer.push(at(i / N * half, 1.4)); inner.push(at(i / N * half, 0.6)); }
-  poly([...outer, ...inner.reverse()], '#6b6558');
-  for (let i = 0; i < 6; i++) line(at((i + 0.5) / 6 * half, 0.66), at((i + 0.5) / 6 * half, 1.34), '#4f3d2b', 1.5);
-  [1 - 2 * gauge, 1 + 2 * gauge].forEach(f => { ctx.beginPath(); for (let i = 0; i <= N; i++) { const q = at(i / N * half, f); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); } ctx.strokeStyle = '#c4c7cc'; ctx.lineWidth = 0.9; ctx.stroke(); });
 }
 // Poloha vlaku na zatáčce: bod na přímé dráze (rameno – střed – rameno) se převede na oblouk.
 function warpOnCurve(seg) {
@@ -186,33 +179,6 @@ function warpOnBend(seg) {
     ang = Math.round(a0 / (Math.PI / 4)) * (Math.PI / 4), c = Math.cos(ang), sn = Math.sin(ang), face = Math.abs(sn) > Math.abs(c) + 1e-6 ? (sn > 0 ? 1 : 3) : (c > 0 ? 0 : 2);
   seg.ang = a0; seg.x = tx + p.x; seg.y = ty + p.y; seg.face = face; seg.rot = ((ang * 180 / Math.PI - face * 90 + 180) % 360 + 360) % 360 - 180;   // sprite jen po 45° (volné otočení o libovolný úhel vypadalo „bokem“ a blikalo); poloha jde po oblouku
 }
-function bendLayer(x, y, b) {
-  const cx = x + 0.5, cy = y + 0.5, N = 8, at = (s, o) => { const p = bendPt(b, s); return PZ(cx + p.x - Math.sin(p.a) * o, cy + p.y + Math.cos(p.a) * o); }, sAt = i => -BEND_T + i / N * 2 * BEND_T;
-  const left = [], right = [];
-  for (let i = 0; i <= N; i++) { left.push(at(sAt(i), 0.2)); right.push(at(sAt(i), -0.2)); }
-  poly([...left, ...right.reverse()], '#6b6558');
-  for (let i = 0; i < 6; i++) { const s = -BEND_T + (i + 0.5) / 6 * 2 * BEND_T; line(at(s, 0.17), at(s, -0.17), '#4f3d2b', 1.5); }
-  [gauge, -gauge].forEach(o => { ctx.beginPath(); for (let i = 0; i <= N; i++) { const q = at(sAt(i), o); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); } ctx.strokeStyle = '#c4c7cc'; ctx.lineWidth = 0.9; ctx.stroke(); });
-  // šikmý úsek od konce oblouku k rohu pole (dál pokračuje šikmé pole)
-  const dx = b.D[0], dy = b.D[1], R = Math.SQRT1_2, px = -dy * R, py = dx * R, f0 = BEND_T * R;
-  poly(lifted([[cx + dx * f0 - px * 0.2, cy + dy * f0 - py * 0.2], [cx + dx * 0.5 - px * 0.2, cy + dy * 0.5 - py * 0.2], [cx + dx * 0.5 + px * 0.2, cy + dy * 0.5 + py * 0.2], [cx + dx * f0 + px * 0.2, cy + dy * f0 + py * 0.2]], 0), '#6b6558');
-  [0.39, 0.46].forEach(s => { const sx = cx + dx * s, sy = cy + dy * s; line(PZ(sx - px * 0.17, sy - py * 0.17), PZ(sx + px * 0.17, sy + py * 0.17), '#4f3d2b', 1.5); });
-  [-gauge, gauge].forEach(o => line(PZ(cx + dx * f0 + px * o, cy + dy * f0 + py * o), PZ(cx + dx * 0.5 + px * o, cy + dy * 0.5 + py * o), '#c4c7cc', 0.9));
-}
-// Šikmé koleje (45°): z pole (x, y) vede ke každému spoji rameno od středu k rohu pole (tam navazuje rameno sousedního pole); lože, pražce kolmo k ramenu, dvě kolejnice.
-function diagLayer(x, y) {
-  const cx = x + 0.5, cy = y + 0.5, links = dgLinks(x, y), w = 0.2 / Math.SQRT2, R = Math.SQRT1_2;
-  links.forEach(([dx, dy]) => {
-    const px = -dy * R, py = dx * R;   // jednotkový směr kolmo k ramenu
-    poly(lifted([[cx - px * 0.2, cy - py * 0.2], [cx + dx * 0.5 - px * 0.2, cy + dy * 0.5 - py * 0.2], [cx + dx * 0.5 + px * 0.2, cy + dy * 0.5 + py * 0.2], [cx + px * 0.2, cy + py * 0.2]], 0), '#6b6558');
-  });
-  poly(lifted([[cx - w, cy - w], [cx + w, cy - w], [cx + w, cy + w], [cx - w, cy + w]], 0), '#6b6558');
-  links.forEach(([dx, dy]) => {
-    const px = -dy * R, py = dx * R;
-    [0.04, 0.17, 0.3, 0.43].forEach(s => { const sx = cx + dx * s, sy = cy + dy * s; line(PZ(sx - px * 0.17, sy - py * 0.17), PZ(sx + px * 0.17, sy + py * 0.17), '#4f3d2b', 1.5); });
-    [-gauge, gauge].forEach(o => line(PZ(cx + px * o, cy + py * o), PZ(cx + dx * 0.5 + px * o, cy + dy * 0.5 + py * o), '#c4c7cc', 0.9));
-  });
-}
 // Velké nádraží (víc kolejí): betonové podloží přes celé pole, takže nádraží působí jako jeden celek (jako v TTD); u ostrovních nástupišť světlejší pás.
 function wideConcrete(x, y) {
   const st = stationAtTile(x, y); if (!st || !st.rail) return;
@@ -223,30 +189,21 @@ function wideConcrete(x, y) {
   const edge = (v0, v1) => poly(lifted(q(0, 1, v0, v1), 0), '#aeaeaa');
   if (row % 2 === 1) edge(0, 0.2); else if (row + 1 < n || row === n - 1) edge(0.8, 1);
 }
-function railLayer(x, y) {
-  const bd = bendOf(x, y); if (bd) { bendLayer(x, y, bd); return; }
-  if (state.dg[y][x]) {
-    diagLayer(x, y);
-    if (state.rail[y][x] === 2) return;
-    if (!railArmsAt(x, y, null).length) return;   // rovná část jen u spojů s rovnými sousedy
-  }
-  const cv = curveOf(x, y); if (cv) { railCurve(x, y, cv); return; }
-  const sa = slopeAxis(x, y) || (state.bld[y][x] === B.RSTOP ? stopAxis(x, y) : null), cross = !!state.road[y][x];   // koleje nádraží vedou jen po jeho délce (sousední koleje se nepropojují křížem)
-  let arms = railArmsAt(x, y, sa);
-  if (!arms.length) arms = sa === 'y' ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]];   // osamělé pole: krátký kus kolejí
-  if (state.bld[y][x] === B.RSTOP) wideConcrete(x, y);
-  if (!cross) band(x, y, arms, 0.2, '#6b6558');
-  arms.forEach(([dx, dy]) => {
-    const px = -dy, py = dx;
-    RAIL_ARM.forEach(s => { const cx = x + 0.5 + dx * s, cy = y + 0.5 + dy * s; line(PZ(cx - px * 0.17, cy - py * 0.17), PZ(cx + px * 0.17, cy + py * 0.17), '#4f3d2b', 1.5); });
-    [-gauge, gauge].forEach(o => line(PZ(x + 0.5 + px * o, y + 0.5 + py * o), PZ(x + 0.5 + dx * 0.54 + px * o, y + 0.5 + dy * 0.54 + py * o), '#c4c7cc', 0.9));
-  });
-  // závory přejezdu se hýbou, kreslí se každý snímek (drawGates)
+// Ramena koleje na poli pro railart.js. Koleje nádraží vedou jen po jeho délce (sousední koleje se nepropojují křížem), osamělé pole má krátký kus koleje.
+function trackAt(x, y) {
+  const station = state.bld[y][x] === B.RSTOP, dg = state.dg[y][x], sa = dg ? null : slopeAxis(x, y) || (station ? stopAxis(x, y) : null);
+  const dirs = [...(state.rail[y][x] === 2 ? [] : railArmsAt(x, y, sa)), ...(dg ? dgLinks(x, y) : [])];
+  return { x, y, dirs: dirs.length ? dirs : sa === 'y' ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]], cross: !!state.road[y][x], bare: station };
+}
+// Koleje všech polí najednou (each projde pole): beton nádraží, pak lože, pražce a kolejnice. Závory přejezdu se hýbou, kreslí se každý snímek (drawGates).
+function railLayer(each, lod) {
+  const list = []; each((x, y) => { if (state.rail[y][x]) { if (state.bld[y][x] === B.RSTOP) wideConcrete(x, y); list.push(trackAt(x, y)); } });
+  drawTracks(ctx, list, gauge, texS, dotK, lod);
 }
 // Vnitřek velké zastávky: asfaltová plocha přes celé pole, po okrajích zastávky obrubník (kromě vjezdů).
 function stationYard(x, y) {
   const o = state.org[y][x];
-  poly(lifted([[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]], 0), '#8d897a');
+  poly(lifted([[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]], 0), texture('road', texS));
   DIRS.forEach(([dx, dy]) => {
     const nx = x + dx, ny = y + dy, no = inM(nx, ny) && state.org[ny][nx];
     if ((no && no.x === o.x && no.y === o.y) || roadLink(nx, ny, dx, dy)) return;   // uvnitř zastávky nebo vjezd
@@ -254,15 +211,16 @@ function stationYard(x, y) {
     line(PZ(ex - dy * 0.5, ey - dx * 0.5), PZ(ex + dy * 0.5, ey + dx * 0.5), '#5f5c52', 1.6);
   });
 }
-function roadLayer(x, y) {
-  if (!state.road[y][x]) { stationYard(x, y); return; }
+// Silnice na poli: edge = jen krajnice (kreslí se nejdřív na všech polích, aby nepřekryla vozovku sousedního pole), jinak vozovka.
+function roadLayer(x, y, edge) {
+  if (!state.road[y][x]) { if (!edge) stationYard(x, y); return; }
   const sa = laneAxis(x, y);   // průjezdná zastávka nebo svah: silnice jen jedním směrem
   const arms = DIRS.filter(([dx, dy]) => roadLink(x + dx, y + dy, dx, dy) && (!sa || sa === (dx ? 'x' : 'y')));
-  band(x, y, arms, 0.36, '#5f5c52');     // krajnice
-  band(x, y, arms, 0.3, '#8d897a');    // vozovka
+  if (edge) { band(x, y, arms, 0.41, texture('scatter', texS)); band(x, y, arms, 0.35, texture('verge', texS)); return; }
+  band(x, y, arms, 0.3, texture('road', texS));    // vozovka
   arms.forEach(([dx, dy]) => {   // vjezd do velké zastávky přes celou šířku pole, aby mezi vjezdy nezůstala tráva
     const b = inM(x + dx, y + dy) && state.bld[y + dy][x + dx];
-    if (b === B.LOAD || b === B.UNLOAD || b === B.PAX) poly(lifted(armPts(x, y, dx, dy, 0.5).map(([a, c], i) => i === 0 || i === 3 ? [a + dx * 0.5, c + dy * 0.5] : [a, c]), 0), '#8d897a');
+    if (b === B.LOAD || b === B.UNLOAD || b === B.PAX) poly(lifted(armPts(x, y, dx, dy, 0.5).map(([a, c], i) => i === 0 || i === 3 ? [a + dx * 0.5, c + dy * 0.5] : [a, c]), 0), texture('road', texS));
   });
   ctx.setLineDash([3, 3]);
   arms.forEach(([dx, dy]) => line(PZ(x + 0.5, y + 0.5), PZ(x + 0.5 + dx * 0.5, y + 0.5 + dy * 0.5), '#e6dfae', 0.9));
@@ -330,9 +288,7 @@ function bridgeLayer(x, y) {
   const deckCol = [null, ['#5c4125', '#a67c4a'], ['#4f565e', '#8a929a'], ['#6f6f6a', '#c9c6bc']][type] || ['#5c4125', '#a67c4a'];
   deck(0.36, 0, deckCol[0]); deck(0.3, 0.01, deckCol[1]);
   if (isRail) {   // železniční most: štěrk, pražce a dvě kolejnice místo silnice
-    deck(0.26, 0.02, '#6b6558');
-    for (let t = -0.02; t < 1.05; t += 0.17) line(at(t, -1, 0.2, hd(t) + 0.4), at(t, 1, 0.2, hd(t) + 0.4), '#4f3d2b', 1.5);
-    [-1, 1].forEach(s => path(s, gauge, 0.8, '#c4c7cc', 0.9));
+    drawStrip(ctx, (t, o, z) => at(t, 1, o, hd(t) + z + 0.2), 1, gauge, texS, dotK, true);
   } else if (type === 1) for (let t = 0.1; t < 1; t += 0.2) line(at(t, -1, 0.3, hd(t)), at(t, 1, 0.3, hd(t)), 'rgba(80,55,30,.55)', 0.8);   // prkna
   else { ctx.setLineDash([3, 3]); path(0, 0, 0, '#e6dfae', 0.9); ctx.setLineDash([]); }
   side(1);                                                                      // přední strana přes mostovku
@@ -680,11 +636,9 @@ function depotStub(ox, oy, face, rail) {
   const [dx, dy] = DOORS[face], px = -dy, py = dx, c = [ox + 0.5, oy + 0.5];
   const q = (s, w) => P(c[0] + dx * s + px * w, c[1] + dy * s + py * w);
   if (rail) {
-    poly([q(0, 0.2), q(0.5, 0.2), q(0.5, -0.2), q(0, -0.2)], '#6b6558');
-    [0.05, 0.22, 0.39].forEach(s => line(q(s, 0.17), q(s, -0.17), '#4f3d2b', 1.5));
-    [-gauge, gauge].forEach(o => line(q(0, o), q(0.54, o), '#c4c7cc', 0.9));
+    drawStrip(ctx, (t, o, z) => { const p = q(t * 0.5, o); return [p[0], p[1] - z]; }, 0.5, gauge, texS, dotK, true);
   } else {
-    poly([q(0, 0.3), q(0.5, 0.3), q(0.5, -0.3), q(0, -0.3)], '#8d897a');
+    poly([q(0, 0.3), q(0.5, 0.3), q(0.5, -0.3), q(0, -0.3)], texture('road', texS));
     ctx.setLineDash([3, 3]); line(q(0, 0), q(0.5, 0), '#e6dfae', 0.9); ctx.setLineDash([]);
   }
 }
@@ -1356,11 +1310,11 @@ function renderChunk(c, S, lod, q, only) {
   if (!c.cv) { c.cv = document.createElement('canvas'); c.cv.width = 0; }
   usedPixels -= c.cv.width * c.cv.height; c.cv.width = W; c.cv.height = H; usedPixels += W * H;   // nastavení velikosti plátno i vymaže
   const g = c.cv.getContext('2d'), tr = { a: S, e: -(c.ix * RW - M) * S, f: -(c.iy * RH - M) * S }; g.setTransform(S, 0, 0, S, tr.e, tr.f);
-  const main = ctx; ctx = g;   // kreslicí funkce kreslí do ctx, proto ho na chvíli vyměníme
+  const main = ctx, k0 = dotK; ctx = g; texS = dotK = S;   // kreslicí funkce kreslí do ctx, proto ho na chvíli vyměníme
   c.waves = paintGround(g, S, { x: c.ix * RW, y: c.iy * RH, w: RW, h: RH }, fn => rectTiles(c.ix, c.iy, 0, fn), lod);
-  if (only) { ctx = main; c.S = S; c.lod = lod; return; }
-  rectTiles(c.ix, c.iy, 0, (x, y) => { if (hasRoadLayer(x, y)) roadLayer(x, y); });
-  rectTiles(c.ix, c.iy, 0, (x, y) => { if (state.rail[y][x]) railLayer(x, y); });   // koleje nad silnicemi (přejezd); silnice až nad celým terénem (mosty se kreslí každý snímek)
+  if (only) { ctx = main; dotK = k0; c.S = S; c.lod = lod; return; }
+  for (const edge of [true, false]) rectTiles(c.ix, c.iy, 0, (x, y) => { if (hasRoadLayer(x, y)) roadLayer(x, y, edge); });
+  railLayer(fn => rectTiles(c.ix, c.iy, 0, fn), lod);   // koleje nad silnicemi (přejezd); silnice až nad celým terénem (mosty se kreslí každý snímek)
   // stromy, které do obdélníku opravdu zasahují (rectTiles bere i širší okolí kvůli budovám): nejdřív všechny stíny naráz, pak stromy
   const box = [c.ix * RW - M, c.iy * RH - M, (c.ix + 1) * RW + M, (c.iy + 1) * RH + M], trees = new Map();
   rectTiles(c.ix, c.iy, 0, (x, y) => { if (hasTrees(x, y) && treesNear(x, y, box)) trees.set(y * N + x, lod ? null : treesOf(x, y, q)); });
@@ -1369,7 +1323,7 @@ function renderChunk(c, S, lod, q, only) {
     const k = y * N + x; if (trees.has(k)) forestTile(x, y, lod, trees.get(k), null, tr);
     else if (state.bld[y][x] === B.HOUSE) houseOnGround(x, y, lod);
   });
-  ctx = main; c.S = S; c.lod = lod;
+  ctx = main; dotK = k0; c.S = S; c.lod = lod;
 }
 // Nakreslí podklad viditelné části mapy z mezipaměti (chybějící a změněné obdélníky hned, po změně přiblížení postupně).
 function drawGround(S, lod, q, only) {
@@ -1508,19 +1462,21 @@ export function draw() {
   }
   const near = new Map();   // při velkém přiblížení: stromy viditelných polí
   // 1. průchod: celý podklad (terén, silnice, mosty), aby nic plochého nepřekrylo auto ani budovu
+  dotK = s;
   if (S) {
-    drawGround(S, lod, q);
+    drawGround(S, lod, q); texS = S;
     // mosty až nad podkladem (jejich nosníky a lana sahají nad vodu za nimi); je jich málo, kreslí se každý snímek
     for (let i = 0; i < vis.length; i += 2) { const x = vis[i], y = vis[i + 1]; if (state.bridge[y][x]) bridgeLayer(x, y); }
   }
   else {
-    drawGround(GROUND_S, lod, q, true);
+    drawGround(GROUND_S, lod, q, true); texS = GROUND_S;
     for (let i = 0; i < vis.length; i += 2) {
       const x = vis[i], y = vis[i + 1];
-      if (hasRoadLayer(x, y)) roadLayer(x, y);
-      if (state.rail[y][x]) railLayer(x, y);
-      if (state.bridge[y][x]) bridgeLayer(x, y);
+      if (hasRoadLayer(x, y)) roadLayer(x, y, true);
     }
+    for (let i = 0; i < vis.length; i += 2) { const x = vis[i], y = vis[i + 1]; if (hasRoadLayer(x, y)) roadLayer(x, y, false); }
+    railLayer(fn => { for (let i = 0; i < vis.length; i += 2) fn(vis[i], vis[i + 1]); }, lod);
+    for (let i = 0; i < vis.length; i += 2) { const x = vis[i], y = vis[i + 1]; if (state.bridge[y][x]) bridgeLayer(x, y); }
     const box = [-cam.x / z, -cam.y / z, (vw - cam.x) / z, (vh - cam.y) / z];
     for (let i = 0; i < vis.length; i += 2) { const x = vis[i], y = vis[i + 1]; if (hasTrees(x, y) && treesNear(x, y, box)) near.set(y * N + x, lod ? null : treesOf(x, y, q)); }
     if (!lod) treeShadows(near);
