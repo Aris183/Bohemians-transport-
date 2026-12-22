@@ -1,7 +1,7 @@
 // Cestující: domy v dosahu osobní zastávky posílají na zastávku lidi, kteří chtějí do jiného města.
 // Na zastávce čekají podle cíle (st.pax = { číslo města: počet }). Odvezou je autobusy (trucks.js).
 // Kam chtějí: do ostatních měst, víc do velkých a blízkých (váha = obyvatelé / vzdálenost²).
-import { NEAR, B, PAX_PER_POP, PAX_WAIT_MAX, MAIL_PER_POP, MAIL_WAIT_MAX } from './config.js';
+import { NEAR, B, DAY_TICKS, PAX_PER_POP, PAX_WAIT_MAX, MAIL_PER_POP, MAIL_WAIT_MAX } from './config.js';
 import { state } from './state.js';
 import { inMap, stW, stH } from './world.js';
 import { housePop } from './towns.js';
@@ -22,7 +22,7 @@ export function catchment(x, y, s, h = s) {
   return { houses, pop, town };
 }
 // Kolik cestujících měsíčně zastávka (přibližně) dostane.
-export const paxPerMonth = c => Math.round(c.pop / PAX_PER_POP);
+export const paxPerMonth = c => Math.round(c.pop / PAX_PER_POP * DAY_TICKS);   // měsíc má DAY_TICKS× víc ekonomických kroků
 export const waitingTotal = (st, pool = 'pax') => Object.values(st[pool] || {}).reduce((s, n) => s + n, 0);
 // Dva druhy „nákladu“ měst, který čeká na osobních zastávkách podle cílového města: cestující a pošta.
 export const POOLS = { pax: { per: PAX_PER_POP, max: PAX_WAIT_MAX, acc: 'paxAcc' }, mail: { per: MAIL_PER_POP, max: MAIL_WAIT_MAX, acc: 'mailAcc' } };

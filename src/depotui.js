@@ -5,7 +5,7 @@ import { LOCOS, WAGONS, CARGO, COST, TRUCK_CAP, BUS_CAP, MAIL_CAP, TRUCK_SPEED, 
 import { state } from './state.js';
 import { running } from './economy.js';
 import { buyTruck, buyPlankTruck, buyCoalTruck, buyStoneTruck, buyBrickTruck, buyGrainTruck, buyFoodTruck, buyOreTruck, buySteelTruck, buyGoodsTruck, buyWaterTruck, buyMailTruck, buyBus, buyTrain, addWagon, removeWagon, sellTruck, dispatchTruck, recallTruck,
-  trucksOf, vehName, isTrain, isBus, isMail, locoOf, wagCount, maxWagons, capOf, truckStatus, currentYear, sellPrice } from './trucks.js';
+  trucksOf, vehName, isTrain, isBus, isMail, locoOf, wagCount, maxWagons, capOf, truckStatus, currentYear, sellPrice, roadModel, modelPrice } from './trucks.js';
 
 let api = null;                       // { h, btn, el, say, refresh, openTruck } (z interface.js)
 let selId = null, newIdx = 0, shownMoney = null;
@@ -48,7 +48,7 @@ const ROAD = [
   { id: 'bus',    icon: '🚌', name: 'Autobus',                buy: buyBus,        price: () => COST.bus,   cap: BUS_CAP + ' míst', route: 'mezi městy (cestující)' },
 ];
 function listFor(depot) {
-  if (!depot.rail) return ROAD.map(r => ({ kind: 'road', r, name: r.name, icon: r.icon, price: r.price(), ok: true }));
+  if (!depot.rail) return ROAD.map(r => { const m = roadModel(r.id === 'bus' ? 'bus' : 'truck'); return { kind: 'road', r, m, name: r.name + ' (' + m.name + ')', icon: r.icon, price: modelPrice(m), ok: true }; });   // nabízí se nejnovější model, který se v tomto roce prodává (eras.js)
   const year = currentYear();
   return [{ head: 'Lokomotivy' }, ...LOCOS.filter(l => year >= l.year).map(l => ({ kind: 'loco', l, name: l.name, icon: LOCO_ICON[l.kind], price: l.cost, ok: year >= l.year, note: year < l.year ? 'od roku ' + l.year : kmhOf(l.speed) + ' km/h' })),
     { head: 'Vagóny' }, ...WAGONS.map(w => ({ kind: 'wagon', w, name: w.name, icon: w.icon, price: w.cost, ok: true, note: w.cap + ' ' + (w.cargo === 'pax' ? 'míst' : 'ks') }))];
@@ -167,7 +167,7 @@ function renderRoadNew(depot) {
   nv.appendChild(det);
   let label = 'Postavit', msg = '', can = state.money >= e.price && e.ok, act;
   if (e.kind === 'road') {
-    det.innerHTML = '<b>' + e.name + '</b><br>Cena: <b>' + e.price + ' Kč</b> · Rychlost: ' + TRUCK_KMH + ' km/h<br>Kapacita: ' + e.r.cap + '<br>Provoz: ' + r.truck + ' Kč/měs.' + (r.perTile ? ' + ' + r.perTile + ' Kč/pole' : '') + ' · životnost ' + TRUCK_LIFE + ' let<br><small>Jezdí ' + e.r.route + '.</small>';
+    det.innerHTML = '<b>' + e.name + '</b><br>Cena: <b>' + e.price + ' Kč</b> · Rychlost: ' + kmhOf(e.m.speed) + ' km/h<br>Kapacita: ' + (e.r.id === 'mail' ? e.r.cap : e.m.cap + (e.r.id === 'bus' ? ' míst' : ' ks')) + '<br>Provoz: ' + r.truck + ' Kč/měs.' + (r.perTile ? ' + ' + r.perTile + ' Kč/pole' : '') + ' · životnost ' + TRUCK_LIFE + ' let<br><small>Jezdí ' + e.r.route + '.</small>';
     act = () => e.r.buy(depot);
   } else if (e.kind === 'loco') {
     const l = e.l;

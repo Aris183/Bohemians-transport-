@@ -1,6 +1,6 @@
 // Stavění, bourání a popis budov.
 // BUILDING_TYPES je připravená na budoucí výrobní řetězce: inputs = co budova spotřebuje, outputs = co vyrobí.
-import { B, T, COST, CARGO, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, STATION_TYPES, HOLE_CHANCE, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, QUARRY_STOCK_MAX, FARM_STOCK_MAX, IRON_STOCK_MAX, STEEL_STOCK_MAX, GOODS_STOCK_MAX, WELL_STOCK_MAX, TOWER_STOCK_MAX, WATER_PER_POP, shaftCost, industryOfCode, wagonsFit } from './config.js';
+import { B, T, DAY_TICKS, COST, CARGO, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, STATION_TYPES, HOLE_CHANCE, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, QUARRY_STOCK_MAX, FARM_STOCK_MAX, IRON_STOCK_MAX, STEEL_STOCK_MAX, GOODS_STOCK_MAX, WELL_STOCK_MAX, TOWER_STOCK_MAX, WATER_PER_POP, shaftCost, industryOfCode, wagonsFit } from './config.js';
 import { state } from './state.js';
 import { book } from './finance.js';
 import { planTerra, setHeights } from './terraform.js';
@@ -469,7 +469,7 @@ export function buildingInfo(o) {
   if (b === B.LUMBER) {
     const m = state.inds.lumber.find(l => l.x === o.x && l.y === o.y), f = forestNear(m);
     return { title: 'Lesní těžba (úroveň ' + (m.lv || 1) + ')', lines: [
-      '<b>Vyrábí:</b> dřevo, ' + levelOf(m).out + ' ks za den' + (hasLoadStop(m, B.LUMBER) ? '' : '<br><b>Netěží se:</b> postav nákladní zastávku do ' + nearOf(m) + ' polí.'),
+      '<b>Vyrábí:</b> dřevo, ' + levelOf(m).out * DAY_TICKS + ' ks za den' + (hasLoadStop(m, B.LUMBER) ? '' : '<br><b>Netěží se:</b> postav nákladní zastávku do ' + nearOf(m) + ' polí.'),
       '<b>Dosah lesa:</b> ' + levelOf(m).radius + ' polí, <b>zastávka</b> smí stát do ' + nearOf(m) + ' polí',
       '<b>Sklad dřeva:</b> ' + state.bw[o.y][o.x] + ' ks',
       '<b>Les v okolí:</b> ' + f.wood + ' ks dřeva na ' + f.tiles + ' polích' + (f.wood === 0 ? '<br><b>Les je vyčerpaný, těžba stojí.</b>' : ''),
@@ -478,7 +478,7 @@ export function buildingInfo(o) {
   if (b === B.SAWMILL) {
     const p = state.inds.sawmill.find(s => s.x === o.x && s.y === o.y);
     return { title: 'Pila (úroveň ' + (p.lv || 1) + ')', lines: [
-      '<b>Zpracovává:</b> dřevo na prkna, ' + levelOf(p).out + ' ks za den',
+      '<b>Zpracovává:</b> dřevo na prkna, ' + levelOf(p).out * DAY_TICKS + ' ks za den',
       '<b>Zastávka</b> smí stát do ' + nearOf(p) + ' polí',
       '<b>Dřevo čeká:</b> ' + p.wood + ' ks',
       '<b>Sklad prken:</b> ' + p.planks + ' ks',
@@ -488,7 +488,7 @@ export function buildingInfo(o) {
   if (b === B.COAL) {
     const m = state.inds.coal.find(l => l.x === o.x && l.y === o.y);
     return { title: 'Uhelný důl (úroveň ' + (m.lv || 1) + ')', lines: [
-      '<b>Těží:</b> uhlí, ' + levelOf(m).out + ' ks za den, <b>zastávka</b> smí stát do ' + nearOf(m) + ' polí' + (hasLoadStop(m, B.COAL) ? '' : '<br><b>Netěží se:</b> postav nákladní zastávku nebo nádraží u dolu.'),
+      '<b>Těží:</b> uhlí, ' + levelOf(m).out * DAY_TICKS + ' ks za den, <b>zastávka</b> smí stát do ' + nearOf(m) + ' polí' + (hasLoadStop(m, B.COAL) ? '' : '<br><b>Netěží se:</b> postav nákladní zastávku nebo nádraží u dolu.'),
       '<b>Zásoba v ložisku:</b> ' + m.reserve + ' ks' + (m.reserve === 0 ? '<br><b>Ložisko je vyčerpané, důl stojí.</b> Hloubením nové šachty ho oživíš.' : ''),
       '<b>Sklad uhlí:</b> ' + m.coal + ' ks',
       '<b>Vytěženo celkem:</b> ' + (m.mined || 0) + ' ks',
@@ -497,7 +497,7 @@ export function buildingInfo(o) {
   if (b === B.QUARRY) {
     const m = state.inds.quarry.find(l => l.x === o.x && l.y === o.y);
     return { title: 'Lom (úroveň ' + (m.lv || 1) + ')', lines: [
-      '<b>Těží:</b> kámen, ' + levelOf(m).out + ' ks za den, <b>zastávka</b> smí stát do ' + nearOf(m) + ' polí' + (hasLoadStop(m, B.QUARRY) ? '' : '<br><b>Netěží se:</b> postav nákladní zastávku nebo nádraží u lomu.'),
+      '<b>Těží:</b> kámen, ' + levelOf(m).out * DAY_TICKS + ' ks za den, <b>zastávka</b> smí stát do ' + nearOf(m) + ' polí' + (hasLoadStop(m, B.QUARRY) ? '' : '<br><b>Netěží se:</b> postav nákladní zastávku nebo nádraží u lomu.'),
       '<b>Sklad kamene:</b> ' + m.stone + ' ks' + (m.stone >= QUARRY_STOCK_MAX ? ' (plný, lom netěží)' : ''),
       '<b>Vytěženo celkem:</b> ' + (m.mined || 0) + ' ks',
     ] };
@@ -505,7 +505,7 @@ export function buildingInfo(o) {
   if (b === B.BRICK) {
     const p = state.inds.brick.find(l => l.x === o.x && l.y === o.y);
     return { title: 'Cihelna (úroveň ' + (p.lv || 1) + ')', lines: [
-      '<b>Vypaluje:</b> kámen na cihly, ' + levelOf(p).out + ' ks za den, <b>zastávka</b> smí stát do ' + nearOf(p) + ' polí',
+      '<b>Vypaluje:</b> kámen na cihly, ' + levelOf(p).out * DAY_TICKS + ' ks za den, <b>zastávka</b> smí stát do ' + nearOf(p) + ' polí',
       '<b>Kámen čeká:</b> ' + p.stone + ' ks',
       '<b>Sklad cihel:</b> ' + p.bricks + ' ks',
       '<b>Dodáno kamene celkem:</b> ' + p.n + ' ks',
@@ -514,7 +514,7 @@ export function buildingInfo(o) {
   if (b === B.FARM) {
     const m = state.inds.farm.find(l => l.x === o.x && l.y === o.y);
     return { title: 'Farma (úroveň ' + (m.lv || 1) + ')', lines: [
-      '<b>Pěstuje:</b> obilí, ' + levelOf(m).out + ' ks za den, <b>zastávka</b> smí stát do ' + nearOf(m) + ' polí' + (hasLoadStop(m, B.FARM) ? '' : '<br><b>Nic neroste:</b> postav nákladní zastávku nebo nádraží u farmy.'),
+      '<b>Pěstuje:</b> obilí, ' + levelOf(m).out * DAY_TICKS + ' ks za den, <b>zastávka</b> smí stát do ' + nearOf(m) + ' polí' + (hasLoadStop(m, B.FARM) ? '' : '<br><b>Nic neroste:</b> postav nákladní zastávku nebo nádraží u farmy.'),
       '<b>Sklad obilí:</b> ' + m.grain + ' ks' + (m.grain >= FARM_STOCK_MAX ? ' (plný, farma nepěstuje)' : ''),
       '<b>Sklizeno celkem:</b> ' + (m.mined || 0) + ' ks',
     ] };
@@ -522,7 +522,7 @@ export function buildingInfo(o) {
   if (b === B.MILL) {
     const p = state.inds.mill.find(l => l.x === o.x && l.y === o.y);
     return { title: 'Mlýn (úroveň ' + (p.lv || 1) + ')', lines: [
-      '<b>Mele:</b> obilí na jídlo, ' + levelOf(p).out + ' ks za den, <b>zastávka</b> smí stát do ' + nearOf(p) + ' polí',
+      '<b>Mele:</b> obilí na jídlo, ' + levelOf(p).out * DAY_TICKS + ' ks za den, <b>zastávka</b> smí stát do ' + nearOf(p) + ' polí',
       '<b>Obilí čeká:</b> ' + p.grain + ' ks',
       '<b>Sklad jídla:</b> ' + p.food + ' ks',
       '<b>Dodáno obilí celkem:</b> ' + p.n + ' ks',
@@ -531,7 +531,7 @@ export function buildingInfo(o) {
   if (b === B.IRON) {
     const m = state.inds.iron.find(l => l.x === o.x && l.y === o.y);
     return { title: 'Železný důl (úroveň ' + (m.lv || 1) + ')', lines: [
-      '<b>Těží:</b> rudu, ' + levelOf(m).out + ' ks za den, <b>zastávka</b> smí stát do ' + nearOf(m) + ' polí' + (hasLoadStop(m, B.IRON) ? '' : '<br><b>Nic se netěží:</b> postav nákladní zastávku nebo nádraží u dolu.'),
+      '<b>Těží:</b> rudu, ' + levelOf(m).out * DAY_TICKS + ' ks za den, <b>zastávka</b> smí stát do ' + nearOf(m) + ' polí' + (hasLoadStop(m, B.IRON) ? '' : '<br><b>Nic se netěží:</b> postav nákladní zastávku nebo nádraží u dolu.'),
       '<b>Sklad rudy:</b> ' + m.ore + ' ks' + (m.ore >= IRON_STOCK_MAX ? ' (plný, důl netěží)' : ''),
       '<b>Vytěženo celkem:</b> ' + (m.mined || 0) + ' ks',
     ] };
@@ -539,7 +539,7 @@ export function buildingInfo(o) {
   if (b === B.SMELTER) {
     const p = state.inds.smelter.find(l => l.x === o.x && l.y === o.y);
     return { title: 'Huť (úroveň ' + (p.lv || 1) + ')', lines: [
-      '<b>Taví:</b> rudu s uhlím na ocel (1 + 1 → 1), ' + levelOf(p).out + ' ks za den, <b>zastávka</b> smí stát do ' + nearOf(p) + ' polí',
+      '<b>Taví:</b> rudu s uhlím na ocel (1 + 1 → 1), ' + levelOf(p).out * DAY_TICKS + ' ks za den, <b>zastávka</b> smí stát do ' + nearOf(p) + ' polí',
       '<b>Ruda čeká:</b> ' + p.ore + ' ks, <b>uhlí čeká:</b> ' + p.coal + ' ks' + (p.ore <= 0 || p.coal <= 0 ? '<br><b>Netaví:</b> chybí ' + [p.ore <= 0 ? 'ruda' : '', p.coal <= 0 ? 'uhlí' : ''].filter(Boolean).join(' i ') + '.' : ''),
       '<b>Sklad oceli:</b> ' + p.steel + ' ks' + (p.steel >= STEEL_STOCK_MAX ? ' (plný)' : ''),
       '<b>Dodáno celkem:</b> ' + p.n + ' ks',
@@ -548,7 +548,7 @@ export function buildingInfo(o) {
   if (b === B.FACTORY) {
     const p = state.inds.factory.find(l => l.x === o.x && l.y === o.y);
     return { title: 'Továrna (úroveň ' + (p.lv || 1) + ')', lines: [
-      '<b>Vyrábí:</b> z oceli výrobky, ' + levelOf(p).out + ' ks za den, <b>zastávka</b> smí stát do ' + nearOf(p) + ' polí',
+      '<b>Vyrábí:</b> z oceli výrobky, ' + levelOf(p).out * DAY_TICKS + ' ks za den, <b>zastávka</b> smí stát do ' + nearOf(p) + ' polí',
       '<b>Ocel čeká:</b> ' + p.steel + ' ks',
       '<b>Sklad výrobků:</b> ' + p.goods + ' ks' + (p.goods >= GOODS_STOCK_MAX ? ' (plný)' : ''),
       '<b>Dodáno oceli celkem:</b> ' + p.n + ' ks',
@@ -557,7 +557,7 @@ export function buildingInfo(o) {
   if (b === B.WELL) {
     const m = state.inds.well.find(l => l.x === o.x && l.y === o.y);
     return { title: 'Studna (úroveň ' + (m.lv || 1) + ')', lines: [
-      '<b>Dává:</b> vodu, ' + levelOf(m).out + ' ks za den, <b>zastávka</b> smí stát do ' + nearOf(m) + ' polí' + (hasLoadStop(m, B.WELL) ? '' : '<br><b>Nic neteče:</b> postav nákladní zastávku nebo nádraží u studny.'),
+      '<b>Dává:</b> vodu, ' + levelOf(m).out * DAY_TICKS + ' ks za den, <b>zastávka</b> smí stát do ' + nearOf(m) + ' polí' + (hasLoadStop(m, B.WELL) ? '' : '<br><b>Nic neteče:</b> postav nákladní zastávku nebo nádraží u studny.'),
       '<b>Sklad vody:</b> ' + m.water + ' ks' + (m.water >= WELL_STOCK_MAX ? ' (plný)' : ''),
       '<b>Načerpáno celkem:</b> ' + (m.mined || 0) + ' ks',
     ] };
@@ -566,7 +566,7 @@ export function buildingInfo(o) {
     const w = state.inds.tower.find(l => l.x === o.x && l.y === o.y), t = w && state.towns.find(q => q.id === w.town);
     return { title: 'Vodojem' + (t ? ' – ' + t.name : ''), lines: [
       '<b>Sklad vody:</b> ' + w.water + ' / ' + TOWER_STOCK_MAX + ' ks' + (w.water <= 0 ? ' – <b>prázdný</b>, město zůstává bez vody' : ''),
-      t ? '<b>Spotřeba města:</b> asi ' + (t.pop * WATER_PER_POP).toFixed(1) + ' ks za den (' + t.pop + ' obyv.)' : '<b>Město zaniklo.</b>',
+      t ? '<b>Spotřeba města:</b> asi ' + (t.pop * WATER_PER_POP * DAY_TICKS).toFixed(1) + ' ks za den (' + t.pop + ' obyv.)' : '<b>Město zaniklo.</b>',
       '<b>Dodáno celkem:</b> ' + w.n + ' ks',
       'Vodu sem vozí auta nebo vlaky ze studny na zastávku nebo nádraží do ' + nearOf(w) + ' polí od vodojemu. <b>Činžáky ve městě potřebují vodu i cihly.</b>',
     ] };
@@ -574,7 +574,7 @@ export function buildingInfo(o) {
   if (b === B.POWER) {
     const p = state.inds.power.find(l => l.x === o.x && l.y === o.y);
     return { title: 'Elektrárna (úroveň ' + (p.lv || 1) + ')', lines: [
-      '<b>Spaluje:</b> uhlí, až ' + levelOf(p).out + ' ks za den, <b>zastávka</b> smí stát do ' + nearOf(p) + ' polí',
+      '<b>Spaluje:</b> uhlí, až ' + levelOf(p).out * DAY_TICKS + ' ks za den, <b>zastávka</b> smí stát do ' + nearOf(p) + ' polí',
       '<b>Uhlí čeká:</b> ' + p.coal + ' ks',
       '<b>Dodáno uhlí celkem:</b> ' + p.n + ' ks',
       '<b>Vyrobeno:</b> ' + Math.round(p.mwh).toLocaleString('cs-CZ') + ' MWh <i>(proud se zatím nerozvádí)</i>',
@@ -657,7 +657,7 @@ function commitPlant(tiles) {
   tiles.forEach(t => { if (plantOk(t) && money >= COST.plant) { money -= COST.plant; state.regrow.push({ x: t.x, y: t.y, t: REGROW_DAYS }); n++; } });
   if (!n) return 'Tady se stromy sázet nedají (jen na volnou trávu) nebo chybí peníze.';
   const last = tiles[tiles.length - 1]; spend(n * COST.plant, last.x, last.y);
-  return 'Vysazeno <b>' + n + '</b> stromků za ' + n * COST.plant + ' Kč, dospějí za ' + REGROW_DAYS + ' dní.';
+  return 'Vysazeno <b>' + n + '</b> stromků za ' + n * COST.plant + ' Kč, dospějí za ' + REGROW_DAYS / DAY_TICKS + ' dní.';
 }
 // ---- vodojem (1×1, staví hráč ve městě; voda se do něj vozí ze studen, město z něj odebírá) ----
 // Vodojem smí stát na rovné trávě bez cesty a budovy, u města (do jeho poloměru + 2 pole); každé město má nejvýš jeden.

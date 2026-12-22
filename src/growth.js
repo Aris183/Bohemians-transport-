@@ -1,6 +1,6 @@
 // Růst měst: město dostává nové domy a větší domy podle toho, jak splňuje své potřeby (NEEDS v config.js).
 // Dnes se počítají cestující (autobusy). Zboží (prkna, jídlo, voda, elektřina) se přidá zapnutím potřeby a voláním noteTown.
-import { B, T, TOWN_R_MAX, TOWN_SIZES, NEEDS, GROWTH_DECAY, GROWTH_BASE_DAYS, GROWTH_MIN_DAYS, GROWTH_AMOUNT_CAP, GROWTH_NEW_HOUSE, BRICK_HOUSE } from './config.js';
+import { B, T, DAY_TICKS, TOWN_R_MAX, TOWN_SIZES, NEEDS, GROWTH_DECAY, GROWTH_BASE_DAYS, GROWTH_MIN_DAYS, GROWTH_AMOUNT_CAP, GROWTH_NEW_HOUSE, BRICK_HOUSE } from './config.js';
 import { state } from './state.js';
 import { inMap, isFlat, setBuilding, tileCorners } from './world.js';
 import { housePop, pickType, usable, street } from './towns.js';
@@ -15,7 +15,7 @@ export function noteTown(id, need, n) {
 export const amountOf = (t, need) => ((t.got || {})[need] || 0) + GROWTH_DECAY * ((t.last || {})[need] || 0);
 export const served = (t, need) => amountOf(t, need) >= 1;
 
-// Za kolik dní město udělá další krok růstu.
+// Za kolik ekonomických kroků (DAY_TICKS na den) město udělá další krok růstu.
 export function growthInterval(t) {
   let f = 1;
   needs().forEach(n => { const a = amountOf(t, n.id); if (a > 0) f += n.w * (1 + Math.min(a / n.step, GROWTH_AMOUNT_CAP)); });
@@ -139,7 +139,7 @@ function branchStreet(t) {
 // Texty pro panel města: potřeby (✅ / ❌) a odhad dalšího růstu.
 export function growthLines(t) {
   const lines = needs().map(n => (served(t, n.id) ? '✅ ' : '❌ ') + n.icon + ' ' + n.name + (served(t, n.id) ? ' (v poslední době ≈ ' + Math.round(amountOf(t, n.id)) + ')' : ' – nikdo nevozí'));
-  const iv = growthInterval(t), left = Math.max(1, Math.ceil((1 - (t.gp || 0)) * iv));
+  const iv = growthInterval(t), left = Math.max(1, Math.ceil((1 - (t.gp || 0)) * iv / DAY_TICKS));   // iv je v ekonomických krocích, ukázat se mají dny
   if (t.kind >= 2 && (!served(t, 'bricks') || !served(t, 'water'))) lines.push('🏢 Činžáky potřebují cihly i vodu (' + [served(t, 'bricks') ? '' : 'chybí cihly', served(t, 'water') ? '' : 'chybí voda'].filter(Boolean).join(', ') + ').');
   const any = needs().some(n => served(t, n.id));
   lines.unshift('<b>Růst:</b> ' + (any ? 'obsluhováno' : 'bez obsluhy, roste jen pomalu') + ' · další krok asi za ' + left + ' d.');

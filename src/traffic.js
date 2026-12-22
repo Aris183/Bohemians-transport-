@@ -9,7 +9,7 @@ import { effWagons, locoOf, isTrain, vehName } from './trucks.js';
 import { book } from './finance.js';
 
 const CRASH_DIST = 0.6;      // vzdálenost středů vozů (v polích), pod kterou se vlaky srazí
-const WRECK_DAYS = 30;       // jak dlouho vrak hoří
+const WRECK_DAYS = 30 / 2;   // (den trvá 2 s; vrak hoří jako dřív asi 30 s při ×1)       // jak dlouho vrak hoří
 const STUCK_STEPS = 900;     // po tolika krocích čekání (~45 s při ×1) vlak couvne do depa, aby se uvolnila trať
 
 export const signalAt = (x, y) => state.signals.some(s => s.x === x && s.y === y);

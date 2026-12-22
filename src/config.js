@@ -1,5 +1,10 @@
 // Základní nastavení hry. Tady se mění čísla: ceny, velikost mapy, rychlosti.
 // Velikost mapy (N × N polí) se volí při Nové hře; ostatní soubory čtou N a vidí vždy aktuální hodnotu.
+import { VEHICLES, vehicleById } from './eras.js';
+// ČAS: jeden herní den = DAY_TICKS ekonomických kroků (výroba, cestující, růst měst, opotřebení; jeden krok = 20 kroků vozidel = 1 s při ×1).
+// Při ×1 tedy trvá den 2 s, měsíc (30 dní) 1 min a rok (360 dní) 12 min, podobně jako v OpenTTD. Rychlost jízdy a výroby za sekundu se tím nemění:
+// částky počítané „za měsíc“ (provoz, úrok, výmoly, růst měst) jsou DAY_TICKS× větší, údaje „za den“ v panelech se zobrazují DAY_TICKS× větší.
+export const DAY_TICKS = 2;
 export const MAP_SIZES = [64, 128, 256];   // nabídka v Nové hře
 export const DEFAULT_SIZE = 128;
 export let N = DEFAULT_SIZE;
@@ -76,7 +81,7 @@ export const INFLATION = {   // rate = roční růst všech cen (vozidla, stavby
   high: { name: 'vysoká',  rate: 0.05 },
 };
 export const priceFactor = (day, level) => Math.pow(1 + (INFLATION[level] || INFLATION.mid).rate, Math.floor(day / 30) / 12);   // roste po měsících
-export const COST = scaled({ road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: 4000, bus: 4500, terra: 60, plant: 40,
+export const COST = scaled({ road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: vehicleById('poda_n1').cost, bus: vehicleById('brada_b1').cost, terra: 60, plant: 40,
   railDepot: 1200, railStation: 200, tower: 1500, signal: 150, crash: 3000,    // nádraží = cena za pole (lokomotivy a vagóny viz LOCOS a WAGONS)
   foundation: 30, service: 100, holeRepair: 100, tunnel: 300, railTunnel: 450 });   // ceny staveb a vozidel (terra = 1 roh terénu; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
 // Ceny bourání (mosty viz BRIDGES): bourání je levnější než stavba; koleje mají zápornou cenu = výkup železa, hráč dostane peníze.
@@ -101,10 +106,10 @@ export const isRailBridge = v => v > 3;
 export const bridgeType = id => BRIDGES[((id - 1) % 3 + 3) % 3] || BRIDGES[0];
 export const START_MONEY = 25000, START_YEAR = 1930;   // počáteční peníze se s inflací neměnní
 export const LOAN = { get step() { return priceOf(10000); }, get max() { return priceOf(100000); } };   // půjčka po krocích a nejvýš (roste s cenami)
-export const INTEREST = 0.01;   // úrok za měsíc
-export const BANKRUPT_MONTHS = 3;   // po kolika měsících v mínusu po sobě firma zkrachuje
+export const INTEREST = 0.01 * DAY_TICKS;   // úrok za měsíc (měsíc je dvakrát delší než dřív, za sekundu je úrok stejný)
+export const BANKRUPT_MONTHS = 2;   // po kolika měsících v mínusu po sobě firma zkrachuje (měsíc trvá 1 min při ×1)
 export const TOWN_R_MAX = 16;     // nejvyšší poloměr, na který město vyroste (ulice se prodlužují, dokud je kde)
-export const TRUCK_CAP = 20, TRUCK_SPEED = 0.07;
+export const TRUCK_CAP = vehicleById('poda_n1').cap, TRUCK_SPEED = vehicleById('poda_n1').speed;   // dnešní auto je první záznam v eras.js
 export const FOREST_STOCK = 20, REGROW_DAYS = 90, REGROW_STOCK = 12;
 export const NEAR = 3;            // jak daleko (v polích) od domů smí stát osobní zastávka (dosah cestujících)
 // Úrovně lesní těžby a pily (podnik má m.lv = 1–3). out = kusů za den (těžba dřeva / zpracování na prkna), radius = dosah lesa (polí) pro těžbu,
@@ -143,7 +148,7 @@ export const MAIL_PER_POP = 20, MAIL_WAIT_MAX = 60, MAIL_CAP = 20;   // obyvatel
 export const GROWTH_DECAY = 0.5;   // z dřívějších dodávek se do dalšího měsíce počítá tento díl (autobus přijede třeba jen jednou za 40 dní)
 export const GROWTH_BASE_DAYS = 180, GROWTH_MIN_DAYS = 10, GROWTH_AMOUNT_CAP = 5, GROWTH_NEW_HOUSE = 0.6;   // poslední: šance, že krok růstu postaví nový dům (jinak přestavba)
 export const BRICK_HOUSE = 4;   // od tohoto typu domu (činžák) musí město v poslední době dostávat cihly, jinak se větší domy nestaví ani nepřestavují (stávající zůstanou)
-export const NEEDS = [
+export const NEEDS = ([
   { id: 'pax',    name: 'Cestující',  icon: '🚌', w: 2, step: 20, on: true },    // step: kolik za měsíc zrychlí růst o další „w“
   { id: 'mail',   name: 'Pošta',      icon: '✉️', w: 1, step: 15, on: true },
   { id: 'planks', name: 'Prkna',      icon: '🪵', w: 1, step: 20, on: true },
@@ -152,10 +157,10 @@ export const NEEDS = [
   { id: 'goods',  name: 'Výrobky',    icon: '📦', w: 1, step: 20, on: true },
   { id: 'water',  name: 'Voda',       icon: '💧', w: 1, step: 15, on: true },
   { id: 'power',  name: 'Elektřina',  icon: '⚡', w: 2, step: 1,  on: false },
-];
+]).map(n => ({ ...n, step: n.step * DAY_TICKS }));
 // Autobus: veze cestující mezi dvěma osobními zastávkami (jezdí stejně rychle jako nákladní auto).
 export const LOAD_WAIT_DAYS = 12;   // nákladní vozidlo na nakládce čeká na plný náklad nejvýš tolik dní, pak odjede aspoň s tím, co má
-export const BUS_CAP = 30;   // míst k sezení
+export const BUS_CAP = vehicleById('brada_b1').cap;   // míst k sezení
 // Vlak: lokomotiva (LOCOS) a za ní vagóny jednoho druhu nákladu (WAGONS). Počet vagónů omezí tažná síla lokomotivy (power).
 // Do kopce zpomalí tím víc, čím větší část tažné síly využívá (plný vlak o TRAIN_UPHILL_FULL). Vlaky se v první verzi nesrážejí (projedou sebou).
 export const TRAIN_UPHILL_FULL = 0.36, WAGON_CAP = { freight: 20, pax: 30 };
@@ -166,14 +171,8 @@ export const locoLen = loco => (LOCO_M[loco && loco.kind] || LOCO_M.steam) / TIL
 // Kolik vagónů se vejde za lokomotivu délky locoLen na nástupiště o n polích (lokomotiva stojí středem na posledním poli, vagóny za ní).
 export const wagonsFit = (n, loco) => Math.max(0, Math.floor((n - 0.5 - locoLen(loco) / 2) / (wagonLen + vehGap)));
 // Lokomotivy (year = od kdy se dají koupit, speed = pole za krok, power = kolik vagónů utáhne, run = násobek provozních nákladů). Další přibývají s dobou.
-export const LOCOS = [   // kind: steam / diesel / electric (vzhled, kouř a hlášení nového modelu)
-  { id: 1, kind: 'steam',    name: 'Parní „Malá“',    year: 1930, speed: 0.10,  power: 3,  cost: 6500,  run: 1 },
-  { id: 2, kind: 'steam',    name: 'Parní „Střední“', year: 1930, speed: 0.125, power: 5,  cost: 11500, run: 1.4 },
-  { id: 3, kind: 'steam',    name: 'Parní „Silná“',   year: 1930, speed: 0.15,  power: 8,  cost: 19000, run: 2 },
-  { id: 4, kind: 'diesel',   name: 'Motorová „Malá“', year: 1950, speed: 0.18,  power: 6,  cost: 24000, run: 1.7 },
-  { id: 5, kind: 'diesel',   name: 'Motorová „Silná“', year: 1962, speed: 0.21, power: 10, cost: 38000, run: 2.4 },
-  { id: 6, kind: 'electric', name: 'Elektrická',      year: 1975, speed: 0.26,  power: 12, cost: 55000, run: 2.2 },   // elektrifikace tratí zatím není: jezdí po obyčejných kolejích
-].map(l => { const c = l.cost; return Object.defineProperty(l, 'cost', { get: () => priceOf(c), enumerable: true }); });
+export const LOCOS = VEHICLES.filter(v => v.kind === 'loco').map(v => ({ id: v.legacyId, kind: v.drive, name: v.name, year: v.from, speed: v.speed, power: v.power, cost: v.cost, run: v.run }))   // data jsou v eras.js (id 1–6 zůstala kvůli uloženým hrám)
+  .map(l => { const c = l.cost; return Object.defineProperty(l, 'cost', { get: () => priceOf(c), enumerable: true }); });
 // Vagóny: druh nákladu (cargo), kapacita a cena. Jeden vlak veze jen jeden druh nákladu.
 export const WAGONS = [
   { id: 'wood',   name: 'Vagón na dřevo',  cargo: 'wood',   cap: 20, cost: 1600, icon: '🪵' },
@@ -222,15 +221,16 @@ export const BREAKDOWN_CHANCE = 0.04;   // denní šance na poruchu při stavu 0
 export const BREAKDOWN_DAYS = 3;   // kolik dní porouchané auto stojí
 export const SERVICE_AT = 50;      // pod tímto stavem (%) zajede auto samo do svého depa do servisu
 // Výmoly na silnicích
-export const HOLE_CHANCE = 0.004;  // měsíční šance, že se na poli silnice udělá výmol
+export const HOLE_CHANCE = 0.004 * DAY_TICKS;  // měsíční šance, že se na poli silnice udělá výmol
 export const HOLE_DAMAGE = 8;      // o kolik % zhorší stav auta přejetí výmolu
 
 // Provozní náklady (strhávají se jednou za měsíc). Výši volí hráč v Nastavení.
 // truck = Kč měsíčně za každé auto, perTile = Kč za každé ujeté pole, road = Kč měsíčně za 10 polí silnice
-export const RUNNING = {
+const RUNNING_PER_TICK = {
   low:    { name: 'nízké',   truck: 15, perTile: 0, road: 0 },
   medium: { name: 'střední', truck: 30, perTile: 1, road: 2 },
   high:   { name: 'vysoké',  truck: 75, perTile: 3, road: 5 },
 };
+export const RUNNING = Object.fromEntries(Object.entries(RUNNING_PER_TICK).map(([k, v]) => [k, { ...v, truck: v.truck * DAY_TICKS, road: v.road * DAY_TICKS }]));   // pevné částky za (delší) měsíc; za ujeté pole se platí stejně
 
 export const shaftCost = () => priceOf(SHAFT_COST);   // cena nové šachty dnes

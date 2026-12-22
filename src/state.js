@@ -14,7 +14,7 @@ export const state = {
   towns: [],   // města { id, name, x, y, r, kind, pop, houses }
   seed: 0, nextStationId: 1, nextTruckId: 1,
   // peníze a čas
-  money: START_MONEY, loan: 0, day: 0, speedIndex: 0, acc: 0,
+  money: START_MONEY, loan: 0, day: 0, tick: 0, speedIndex: 0, acc: 0,
   fin: { cur: {}, hist: [], total: {} },   // účetní kniha (finance.js)
   lastCosts: null,  // náklady za minulý měsíc { trucks, roads, interest } (pro banku)
   redMonths: 0,     // kolik měsíců po sobě je firma v mínusu (po BANKRUPT_MONTHS bankrot)
@@ -32,7 +32,7 @@ export const state = {
 // Vrátí peníze, čas a ovládání na začátek (před vytvořením nové mapy).
 export function resetGame() {
   Object.assign(state, {
-    money: START_MONEY, loan: 0, day: 0, speedIndex: 0, acc: 0, redMonths: 0, lastCosts: null, fin: { cur: {}, hist: [], total: {} }, bankrupt: false, notice: null,
+    money: START_MONEY, loan: 0, day: 0, tick: 0, speedIndex: 0, acc: 0, redMonths: 0, lastCosts: null, fin: { cur: {}, hist: [], total: {} }, bankrupt: false, notice: null,
     mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, holeSel: null, bridgePlan: null, pops: [], hudDirty: true, redraw: true,
   });
 }

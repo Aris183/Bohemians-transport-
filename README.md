@@ -38,12 +38,13 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 - **Zvuk** (Nastavení → Zvuk, Hlasitost 0–100 %, výchozí zapnuto 60 %): klepnutí na tlačítko, stavba, cinknutí při výdělku, chybové bzučení („Nemáš dost peněz“), píšťala vlaku při příjezdu na nádraží, šum parního vlaku (výdechy podle rychlosti), hukot motorového a elektrického vlaku a tichý motor aut. Hlasitost závisí na vzdálenosti od středu obrazovky a na přiblížení, v pohledu z kabiny je vlak slyšet naplno. Prohlížeč pustí zvuk až po prvním klepnutí.
 - Postavíš **zastávku** u lesní těžby (nakládka) a u pily (vykládka), spojíš je **silnicí** (přes vodu **mostem**), postavíš **depo** a koupíš **nákladní auto**.
 - Auto vozí dřevo a za každý kus dodaný do pily dostaneš základ 14 Kč × koeficient vzdálenosti (viz Ekonomika a inflace).
-- Když dojdou peníze, můžeš si půjčit v bance. Úrok je 1 % měsíčně.
+- Když dojdou peníze, můžeš si půjčit v bance. Úrok je 2 % měsíčně (měsíc trvá při ×1 minutu). Při bankrotu hra nabídne půjčku v bance a když je vyčerpaná, nouzový výprodej vozidel (70 % ceny), pokud firmu zachrání.
 - **Provoz stojí peníze** (jednou za měsíc): každé auto má pevný měsíční poplatek a platí se i za každé ujeté pole; silnice a mosty mají údržbu. Výši nákladů (nízké / střední / vysoké) zvolíš v **Nastavení**.
 - Auto má **životnost 15 let**. Starší auto je dosloužilé a hra na to upozorní.
 - Auto má **stav 0–100 %**. Časem se opotřebuje a hlavně ho poškodí **výmoly** na silnici. Čím je stav horší, tím častěji se auto **porouchá** a pár dní stojí. Pod 50 % samo zajede do svého depa do **servisu** (20 Kč) a pak pokračuje v trase.
 - **Výmoly** se na silnicích objevují náhodně. Klepni na výmol a stiskni **Opravit** (100 Kč).
 - Do mínusu se dostaneš jen úrokem a provozními náklady. Pak nejde nic stavět ani kupovat a hra varuje. Když jsi v mínusu **3 měsíce po sobě**, přijde **bankrot** a hra končí (Nová hra / Nahrát hru).
+- **Období a modely vozidel (`src/eras.js`, rozpracované):** čistá data bez závislostí: `ERAS` (První republika od 1918, Socialistická éra od 1948, Současnost od 1990; období platí do začátku dalšího), `VEHICLES` (id, jméno, druh, od/do, rychlost, nosnost, cena: Poda N1–N3, Brada B1–B3 a lokomotivy 1–6) a `BUILDINGS` (zatím jen data). Dotazy `vehiclesIn / newestIn / buildingsIn / canBuild / introducedIn (rok)`. Rok = `START_YEAR` + `state.day`. V depu se nabízí nejnovější model, vozidlo si ho pamatuje (`k.model`, uložení VERSION 36). Obrázek se k záznamu připojí polem `art`, bez něj se kreslí dnešní tvary. Jména jsou vymyšlená. Kontrola: `tools/smoke-eras.js`.
 
 ## Jak hru spustit
 
@@ -82,7 +83,7 @@ Hra počítá s telefonem otočeným **na šířku**. Na výšku se ukáže výz
 ### Spodní stavová lišta (jako v OpenTTD)
 - Tenký pruh úplně dole: vlevo peníze, uprostřed datum, vpravo rychlost a menu.
 - **Peníze ▾:** klepnutím otevřeš banku (půjčit nebo splatit 10 000 Kč, limit 100 000 Kč; částky rostou s cenami). Banka ukazuje i provozní náklady za tento a minulý měsíc. Záporné peníze jsou červeně.
-- **Datum:** rok má 12 měsíců po 30 dnech.
+- **Datum:** rok má 12 měsíců po 30 dnech. Při ×1 trvá den 2 s, měsíc 1 min a rok 12 min (`DAY_TICKS` v `config.js`; výroba a jízda za vteřinu se tím nemění, kalendář je pomalejší).
 - **▶ ×1:** rychlost času. Klepáním přepínáš ×1 → ×2 → ×4 → pauza.
 - **☰:** pauza a menu (Pokračovat, Uložit hru, Nahrát hru, Nastavení, Hlavní menu).
 

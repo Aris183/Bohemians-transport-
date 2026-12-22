@@ -43,6 +43,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 
 ### Výroba a ekonomika
 - Lesní těžba vytěží 1 ks dřeva denně z nejbližšího lesa (dosah 5 polí) a hromadí ho ve skladu.
+- **Pomalejší čas (0.76):** den = `DAY_TICKS` (2) ekonomické kroky, rok 12 min při ×1 (360 dní zůstává). Výroba, cestující, růst měst a opotřebení běží za vteřinu stejně; měsíční částky (provoz, úrok, výmoly, `NEEDS.step`) jsou ×`DAY_TICKS`. Dny počítané od `state.day` (vrak, odklad servisu +30 d, stáří vozidel, inflace) se prodloužily. Měřeno: výdělky regresí 2076/2145/288/270 beze změny, 1800 kroků uhelné trasy 34 176 → 34 368 Kč.
 - Pila zpracuje 1 ks dřeva denně na 1 prkno.
 - Start 25 000 Kč, rok 1930. Banka půjčuje po 10 000 Kč, limit 100 000 Kč (s inflací víc), úrok 1 % měsíčně.
 - **Ceny a inflace:** všechny ceny a výdělky platí pro rok 1930 a rostou o 0 / 2 / 3 / 5 % ročně (volba v Nastavení). Vozidlo si pamatuje cenu nákupu, prodej = polovina. Dřevo a prkna se platí podle vzdálenosti. Návratnost vozidla vyladěna měřením na ~1–2 roky.
@@ -226,6 +227,10 @@ Varianty:
 3. **Lockstep (stejná simulace u obou):** nedoporučeno, vyžaduje deterministickou náhodu.
 Navržený postup: (a) malý „Test spojení“ v menu (předání kódů, ping), aby se dalo ověřit přes skutečný internet a mobilní sítě bez zásahu do hry; (b) spolupráce na jedné firmě; (c) soupeřící firmy společně s AI protihráčem.
 
+### Záchrana firmy (nápad od hráče, neschváleno)
+- Hotovo (0.77): při bankrotu půjčka v bance, potom nouzový výprodej vozidel.
+- Plán: nabídnout **část firmy konkurentovi (AI)** – např. 10, 20 nebo 80 %; AI pak dostává stejný podíl z výdělků a hráč může podíl postupně odkoupit zpět. Vyžaduje AI konkurenty, hodnotu firmy a podíly v uložení – nejdřív popsat a nechat schválit.
+
 ### Návrhy na příště (připraveno k rozhodnutí, nic z toho zatím neimplementujeme)
 Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5) AI protivník.** Každý bod bude samostatný pull request po malých krocích; nejdřív se schválí varianta. Z kódu je ověřeno jen to, co je uvedeno jako „dnes“; zbytek jsou odhady.
 
@@ -271,6 +276,7 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - Panel depa už má „nabídku vozidel“. Bude potřeba seznam vozidel v `config.js` (cena, rychlost, kapacita, náklad).
 
 ### Historická období
+- **Rozpracováno (0.75, schváleno varianta A):** `src/eras.js` (období, vozidla, budovy jako data), depo nabízí nejnovější model podle roku, `k.model` v uložení (VERSION 36), zprávy 1. ledna. **Na zítřek:** (1) nabídka víc modelů najednou (dnes jen nejnovější, starý N1 se v roce 1950 koupit nedá, i když se prodává do 1955); (2) provozní náklady nezávisí na modelu (všechny 30 Kč/měs.); (3) poštovní auto má pevných 20 ks bez ohledu na model; (4) panel vozidla zatím model neukazuje; (5) obrázky (`art`) a budovy v růstu měst (`growth.js`) se zatím nenapojují; (6) vyvážení cen modelů: změřeno na trase uhlí, N1 0,71 / N2 0,81 / N3 0,71 zisku z ceny za rok (N3 cena snížena na 8000, B3 na 8800), autobusy neměřeny.
 - Rok už se počítá (start 1930). Podle roku zpřístupňovat vozidla a budovy, měnit ceny a vzhled.
 - Případně volba startovního roku v menu.
 
