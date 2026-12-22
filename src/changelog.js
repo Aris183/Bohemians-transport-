@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.84', d: '22. 12. 2026', name: 'Letiště a letadla (první verze)', items: [
+    'Nová stavba Letiště (Silnice → ✈️, 4×4 polí rovné trávy): je to osobní zastávka i hangár. Klepnutím na letiště kupuješ letadla.',
+    'Letadlo létá po přímce mezi dvěma letišti v různých městech: rolování, rozjezd po dráze, stoupání, let ve výšce, klesání a přistání, se stínem na zemi. Má stejné příkazy a cestující jako autobus, jízdné je ale vyšší.',
+    'Letadla se prodávají od roku 1925. Modely jsou zatím zástupné (Z1, Z2, Z3), skutečné typy přijdou po ověření. Letadla se neopotřebují ani nerozbíjejí.',
+    'Autobusy letiště nenavštěvují, letadla létají jen mezi letišti. Letiště je v Testovacím světě.' ] },
   { v: '0.83', d: '22. 12. 2026', name: 'Autobus pro roky 1940–1946', items: [
     'Do nabídky přibyl ověřený autobus Praga NDO (podvozek z konce 30. let, karoserie od firmy Sodomka z Vysokého Mýta) pro roky 1940–1946. V kartě ⓘ je jeho historie.',
     'Zástupný Autobus K1 už zbývá jen pro roky 1918–1929.' ] },
