@@ -233,6 +233,9 @@ export const WAGONS = [
 // Rozjezd a brzdění (motion.js), v sekundách při ×1: up = na plnou rychlost naprázdno, load = o kolik déle s plným nákladem, down/brake = totéž pro zastavení.
 // drive = násobek podle pohonu, empty = kolik váží prázdný vagón proti plnému, creep = nejpomalejší popojíždění (část plné rychlosti).
 export const MOTION = { truck: { up: 1.6, load: 1.8, down: 1, brake: 0.4 }, bus: { up: 1.7, load: 0.8, down: 1.1, brake: 0.2 }, train: { up: 2.5, load: 6, down: 1.8, brake: 2 }, drive: { steam: 1.15, diesel: 1, electric: 0.75 }, empty: 0.4, creep: 0.15 };
+// Elektrická auta a autobusy (ebus.js): load = o kolik víc bere plné vozidlo, hill = kolikrát víc do kopce, low = pod tímto nabitím jede do depa vždy, top a margin = dřív, když by zbytek nestačil na další zastávku a pak do depa (s rezervou), empty = rychlost s prázdnou baterií,
+// start = doba rozjezdu proti naftovému, fix a tile = provozní náklady proti naftovému (měsíční a za ujeté pole), patience = kolik dní čeká na nabíječce bez proudu, repairAt = při nabíjení se opraví jen vozidlo s horším stavem (%).
+export const EV = { load: 0.4, hill: 2, low: 0.2, top: 0.8, margin: 1.15, empty: 0.3, start: 0.6, fix: 0.8, tile: 0.4, patience: 10, repairAt: 75 };
 export const TRAIN_RUN = { base: 2, perWagon: 0.5, tileWagon: 0.15 };   // pevný provoz vlaku = provoz auta × (base + perWagon × vagóny); za ujeté pole × (1 + tileWagon × vagóny)
 // Jízdné za 1 cestujícího = (RATE.paxBase + RATE.paxTile × vzdálenost v polích) × rychlost.
 // Rychlost: dojede-li autobus včas (do PAX_ONTIME_DAYS + vzdálenost / PAX_ONTIME_SPEED dní od nástupu), dostane plnou cenu;

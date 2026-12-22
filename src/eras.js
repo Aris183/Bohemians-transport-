@@ -20,6 +20,7 @@ export const ERAS = [
 // Vozidla. from = rok příchodu do prodeje, to = poslední rok prodeje (null = bez konce; koupená vozidla jezdí dál).
 // also: [[od, do], …] = další okna nabídky téhož modelu.
 // Okno from–to je doba NABÍDKY v depu ve hře (ne přesně doba výroby; skutečná výroba je v info.made). Model vybírá hra podle nejnovějšího from.
+// electric = { range (dojezd prázdného vozidla v polích), mwh (kapacita baterie), mw (příkon nabíječky) }: auto nebo autobus na baterie (ebus.js). Prodává se VEDLE naftového modelu, viz newestIn.
 // info = { maker, country, made (roky výroby), units (vyrobeno kusů, null = neznámo), verified, source, text (vlastními slovy) } pro kartu ⓘ v depu.
 // speed = polí za krok, cap = nosnost (kusů nebo míst), cost = cena. Pro každý druh (kind) má být v každém roce k dispozici aspoň jeden model.
 // Lokomotivy: legacyId = číslo ve starých uloženích (k.loco), drive = pohon (vzhled), power = kolik vagónů utáhne, run = násobek provozních nákladů.
@@ -59,6 +60,15 @@ export const VEHICLES = [
     info: { maker: 'Karosa (Vysoké Mýto)', country: 'Česko', made: '1995–2002', units: null, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Městský autobus, nástupce klasického typu B 731. Od roku 1999 se vyráběl v upravené variantě B 931E.' } },
   { id: 'citaro', name: 'Mercedes-Benz Citaro', kind: 'bus', from: 2005, to: null, speed: 0.115, cap: 50, cost: 9500, art: null,
     info: { maker: 'Mercedes-Benz (Daimler Buses)', country: 'Německo', made: 'od 1997', units: 60000, more: true, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Rodina městských a meziměstských autobusů, dříve s označením O 530. S více než 60 tisíci kusy patří k nejvyráběnějším autobusům. (Počet je „více než“.)' } },
+  // Elektrické modely (electric): volba vedle naftových, viz newestIn. Dojezd v polích, baterie a příkon jsou herní čísla.
+  { id: 'sor_ebn', name: 'SOR EBN 10,5', kind: 'bus', from: 2010, to: 2012, speed: 0.105, cap: 42, cost: 13000, art: null, electric: { range: 240, mwh: 8, mw: 1 },
+    info: { maker: 'SOR Libchavy', country: 'Česko', made: '2010–2014', units: 12, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'První elektrobus z Libchav, odvozený od městského autobusu SOR BN 12. S cestujícími vyjel poprvé 2. srpna 2010 v Ostravě. Na jedno nabití ujel 110 až 180 km a plné nabití trvalo 8 hodin, rychlejší asi 4 hodiny.' } },
+  { id: 'skoda_perun', name: 'Škoda Perun', kind: 'bus', from: 2013, to: 2020, speed: 0.11, cap: 46, cost: 14000, art: null, electric: { range: 300, mwh: 10, mw: 1.5 },
+    info: { maker: 'Škoda Electric (Plzeň)', country: 'Česko', made: 'od 2013', units: null, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Nízkopodlažní elektrobus typu 26BB s karoserií polského Solarisu Urbino 12. Verze HE ujela na jedno nabití asi 150 km, verze HP se rychle dobíjela přes střechu. Jezdil například v Hradci Králové, Plzni, Třinci a Trutnově.' } },
+  { id: 'skoda_ecity', name: 'Škoda E’City 12', kind: 'bus', from: 2021, to: null, speed: 0.115, cap: 50, cost: 15000, art: null, electric: { range: 400, mwh: 12, mw: 2 },
+    info: { maker: 'Škoda Electric (Plzeň)', country: 'Česko', made: 'od 2021', units: 14, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Nízkopodlažní elektrobus typu 36BB s karoserií turecké firmy Temsa. Všech 14 kusů koupila Praha, s cestujícími tam první vyjel 17. ledna 2022. Zpočátku měl hodně poruch a na přelomu let 2023 a 2024 ho výrobce opravoval.' } },
+  { id: 'tesla_semi', name: 'Tesla Semi', kind: 'truck', from: 2023, to: null, speed: 0.12, cap: 34, cost: 15000, art: null, electric: { range: 450, mwh: 18, mw: 3 },
+    info: { maker: 'Tesla', country: 'USA', made: 'od 2022', units: null, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Elektrický tahač představený v listopadu 2017. První kus dostala firma PepsiCo v prosinci 2022, proto se ve hře prodává od roku 2023. Výrobce uvádí dojezd 483 až 805 km. V Česku se zatím běžně neprodává.' } },
   { id: 'plane_a10', name: 'Aero A-10', kind: 'plane', from: 1923, to: 1924, speed: 0.22, cap: 7, cost: 4000, run: 0.6, art: null,
     info: { maker: 'Aero (Praha)', country: 'Československo', made: 'první let 1922', units: 5, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'První skutečný dopravní letoun vyrobený v Československu, s uzavřenou kabinou pro čtyři cestující. Objednala ho firma, která zkrachovala dřív, než začala létat, a proto ho stát předal ČSA. V letech 1923–1924 létal na lince do Bratislavy; slabý motor mu však dlouho nedovolil uspět.' } },
   { id: 'plane_goliath', name: 'Farman F.60 Goliath', kind: 'plane', from: 1925, to: 1929, speed: 0.211, cap: 13, cost: 7100, run: 1, art: null,
@@ -126,7 +136,7 @@ export const yearOf = (day, startYear) => startYear + Math.floor(day / 360);
 export const eraOf = year => { let e = ERAS[0]; for (const q of ERAS) if (year >= q.from) e = q; return e; };
 export const availableIn = (item, year) => (year >= item.from && (item.to == null || year <= item.to)) || (item.also || []).some(([a, b]) => year >= a && year <= b);   // also = další okna nabídky (např. zástupný autobus)
 export const vehiclesIn = (year, kind) => VEHICLES.filter(v => (!kind || v.kind === kind) && availableIn(v, year));
-export const newestIn = (year, kind) => vehiclesIn(year, kind).sort((a, b) => b.from - a.from)[0] || null;   // nejnovější model druhu v daném roce
+export const newestIn = (year, kind, ev = false) => vehiclesIn(year, kind).filter(v => !!v.electric === ev).sort((a, b) => b.from - a.from)[0] || null;   // nejnovější model druhu v daném roce; elektrické (ev) jsou volba navíc, naftový model nikdy nenahradí
 export const vehicleById = id => VEHICLES.find(v => v.id === id) || null;
 export const introducedIn = year => VEHICLES.filter(v => v.from === year);   // co v daném roce přišlo do prodeje (1. ledna novinky)
 export const buildingsIn = year => BUILDINGS.filter(b => year >= b.from);

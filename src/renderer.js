@@ -25,7 +25,7 @@ import { nearOf } from './config.js';
 import { bridgeRun, deckHeight, DECK_H, btype, bridgeBase, isWired, rectDist, DOORS, depotDoor, doorFaces, bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, foundLevel, maxHeight, inTunnel, stationAtTile, stW, stH, dgLinks } from './world.js';
 import { settings } from './settings.js';
 import { airportGround, airportBuildings, planeArt } from './airart.js';
-import { drawPole, drawSpans, drawGantry, drawSubst, drawExport, drawBorderLines, drawFeeders, powerTint, poleKeys, gantryAt } from './powerart.js';
+import { drawPole, drawCharger, drawSpans, drawGantry, drawSubst, drawExport, drawBorderLines, drawFeeders, powerTint, poleKeys, gantryAt } from './powerart.js';
 import { drawWind, drawSolar, drawStore } from './renewart.js';
 import { drawBorder } from './importart.js';
 
@@ -482,6 +482,7 @@ function drawDepot(ox, oy) {
   doorWall(f, ox + 0.1, oy + 0.15, 0.8, 0.7, 0.08, 0.46, 0, 8, '#4a5058'); doorWall(f, ox + 0.1, oy + 0.15, 0.8, 0.7, 0.54, 0.92, 0, 8, '#4a5058');
   for (let i = 1; i < 4; i++) { doorWall(f, ox + 0.1, oy + 0.15, 0.8, 0.7, 0.08, 0.46, i * 2, i * 2 + 0.5, '#5c636b'); doorWall(f, ox + 0.1, oy + 0.15, 0.8, 0.7, 0.54, 0.92, i * 2, i * 2 + 0.5, '#5c636b'); }
   wallL(ox + 0.1, oy + 0.15, 0.8, 0.7, 0.0, 1.0, 9, 10.2, '#e0b030');          // žlutý pruh
+  if (state.pline[oy][ox]) drawCharger(PW, ox, oy);   // depo připojené k elektřině má nabíjecí sloupek (powerart.js)
 }
 // Zastávky: barva střechy podle druhu (nakládka modrá, vykládka oranžová, osobní zelená).
 const ROOF = { load: '#3b6fb5', unload: '#d98a2b', pax: '#3f9a52', rail: '#7a5a9a' }, LABEL = { load: '#a8d4ff', unload: '#ffd9a0', pax: '#b6f0b0', rail: '#e0c8ff' };
@@ -697,7 +698,7 @@ function truck(k) {
   ellipse(sp[0], sp[1] + 1 - gz, bus ? 11 : 9, 3.5, 'rgba(0,0,0,.25)');
   ctx.save(); ctx.translate(0, -lift);   // na mostě jede auto po mostovce (i po rampě)
   const cap = capOf(k) || 20, look = k.cargo === 'wood' ? Object.assign({ log: 1 }, cargoLook(k)) : cargoLook(k);
-  drawCar(ART, { x: cx - 0.5, y: cy - 0.5, face: f }, { kind: bus ? 'bus' : 'truck', lenM: bus ? BUS_M : TRUCK_M, widthM: 2.4, look, full: Math.min(1, (k.load || 0) / cap), cab: k.cargo === 'mail' ? '#d9ae30' : undefined, mail: false, running: false, now });
+  drawCar(ART, { x: cx - 0.5, y: cy - 0.5, face: f }, { kind: bus ? 'bus' : 'truck', lenM: bus ? BUS_M : TRUCK_M, widthM: 2.4, look, full: Math.min(1, (k.load || 0) / cap), cab: k.cargo === 'mail' ? '#d9ae30' : undefined, mail: false, ev: k.bat !== undefined, running: false, now });
   if (k.broken > 0) {   // porucha: kouř z kapoty a výstražný trojúhelník
     for (let i = 0; i < 3; i++) { const ph = (now * 0.8 + i / 3) % 1; ctx.globalAlpha = 0.7 * (1 - ph); circle(sp[0] + ph * 6 - 2, sp[1] - 9 - ph * 14, 2 + ph * 4, '#9a9a9a'); }
     ctx.globalAlpha = 1;
