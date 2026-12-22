@@ -660,7 +660,7 @@ function drawRailDepot(ox, oy) {
 const ART = { get ctx() { return ctx; }, P, box, wallL, wallR, shade, HW, HH };
 function trainCar(it) {
   const k = it.k, loco = it.i === 0, cx = it.x + 0.5, cy = it.y + 0.5, gz = GZ(cx, cy) + truckLift(cx, cy), sp = P(cx, cy);   // gz včetně výšky mostovky (vlak na mostě jede po ní)
-  if (view3d.car && view3d.car(ctx, it, sp[0], sp[1] - gz, cam.z * dpr, railPitch(it), now)) {   // grafická laboratoř (lab/): vozidlo nakreslí 3D model, zbytek mapy zůstává
+  if (it.v3 && view3d.car && view3d.car(ctx, it, sp[0], sp[1] - gz, cam.z * dpr, railPitch(it), now)) {   // grafická laboratoř (lab/): vozidlo nakreslí 3D model, zbytek mapy zůstává
     if (loco) trainMarks(k, sp, gz);
     return;
   }
@@ -689,22 +689,22 @@ function railPitch(it) {
   const h = headOf(it), dx = Math.cos(h) * 0.35, dy = Math.sin(h) * 0.35, z = s => { const x = it.x + 0.5 + dx * s, y = it.y + 0.5 + dy * s; return GZ(x, y) + truckLift(x, y); };
   return { heading: h, rise: (z(1) - z(-1)) / 0.7 };
 }
-export const view3d = { car: null, house: null, forest: null, gauge: v => { gauge = v; clearCache(); } };   // háček pro grafickou laboratoř: (ctx, vůz, x, y, měřítko, sklon, čas) → true = nakresleno
+export const view3d = { train: null, car: null, house: null, forest: null, gauge: v => { gauge = v; clearCache(); } };   // háček pro grafickou laboratoř: (ctx, vůz, x, y, měřítko, sklon, čas) → true = nakresleno
 // Šikmý pohyb (45°): vrací -45 / 45 (jinak 0) – vozidlo se pak kreslí otočené, viz ROT
 const rotOf = (dx, dy, def) => { const a = Math.abs(dx), b = Math.abs(dy); return a < 1e-6 && b < 1e-6 ? def : Math.min(a, b) > 0.5 * Math.max(a, b) ? (dx * dy > 0 ? 45 : -45) : 0; };
 const faceOf = (dx, dy, def) => Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6 ? def : Math.abs(dx) >= Math.abs(dy) - 1e-3 ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);
 // Polohy lokomotivy a vagónů: střed vagónu je za středem lokomotivy o polovinu délek sousedních vozidel a mezeru, po stopě lokomotivy (k.hist).
 // Přesné umístění vozů pro 3D modely: na koleji leží přední i zadní podvozek (každý se posune na oblouk zvlášť), vůz je jejich spojnice.
 // Dráha = kousek cesty před lokomotivou + stopa za ní; vzdálenosti se měří po ní.
-function onBogies(k, segs, trail) {
+function onBogies(k, segs, trail, { len: ll, parts }) {
   const line = [{ x: k.x, y: k.y }], ahead = []; let a = line[0], left = 1.2;
   for (const p of k.path || []) { const d = Math.hypot(p.x - a.x, p.y - a.y); if (d > 1.6 || left <= 0) break; if (d > 1e-6) { ahead.push({ x: p.x, y: p.y }); left -= d; a = p; } }
   if (!ahead.length) { const h = headOf(segs[0]); ahead.push({ x: k.x + Math.cos(h) * 1.2, y: k.y + Math.sin(h) * 1.2 }); }
   const walk = (pts, dist) => { let c = line[0], n = dist; for (const p of pts) { const d = Math.hypot(p.x - c.x, p.y - c.y); if (d >= n) { const t = d ? n / d : 0; return { x: c.x + (p.x - c.x) * t, y: c.y + (p.y - c.y) * t, fx: p.x - c.x, fy: p.y - c.y }; } n -= d; c = p; } return { x: c.x, y: c.y, fx: 0, fy: 0 }; };
   const at = (s, h0) => { const q = s >= 0 ? walk(ahead, s) : walk(trail, -s), sg = s >= 0 ? 1 : -1, h = q.fx || q.fy ? Math.atan2(q.fy * sg, q.fx * sg) : h0, d = Math.round(h * 4 / Math.PI) * 45, p = { x: q.x, y: q.y, face: 0, rot: d }; warpOnCurve(p); warpOnBend(p); return p; };
-  // Lokomotiva s tendrem (parts, jen Test 3D): stroj i tendr sedí na koleji zvlášť. c = střed části, f a r = její přední a zadní opěrný bod, vše v polích od středu celé lokomotivy.
-  const parts = view3d.car && locoOf(k).parts, seat = (g, { c, f, r }) => { const h0 = headOf(g), a = at(f, h0), b = at(r, h0), t = (c - r) / (f - r), dx = a.x - b.x, dy = a.y - b.y; g.x = b.x + dx * t; g.y = b.y + dy * t; if (Math.hypot(dx, dy) > (f - r) / 2) g.ang = Math.atan2(dy, dx); };
-  let s = 0; const ll = locoLen(locoOf(k));
+  // Lokomotiva s tendrem (parts): stroj i tendr sedí na koleji zvlášť. c = střed části, f a r = její přední a zadní opěrný bod, vše v polích od středu celé lokomotivy.
+  const seat = (g, { c, f, r }) => { const h0 = headOf(g), a = at(f, h0), b = at(r, h0), t = (c - r) / (f - r), dx = a.x - b.x, dy = a.y - b.y; g.x = b.x + dx * t; g.y = b.y + dy * t; if (Math.hypot(dx, dy) > (f - r) / 2) g.ang = Math.atan2(dy, dx); };
+  let s = 0;
   segs.forEach((g, i) => {
     if (!i && parts) { seat(g, parts[0]); return; }
     if (i) s -= (i === 1 ? ll : wagonLen) / 2 + wagonLen / 2 + vehGap;
@@ -728,7 +728,8 @@ function trainSegs(k) {
     }
     segs.push({ seg: true, k, i, x: cur.x, y: cur.y, face: last, rot: lastRot });
   }
-  if (view3d.car) { onBogies(k, segs, h); return segs; }   // 3D modely: oba podvozky na koleji
+  const v3 = view3d.car && view3d.train && view3d.train(k);   // 3D model lokomotivy: { len, parts } v polích; null = celý vlak zůstává ve 2D (poloha i kresba)
+  if (v3) { segs.forEach(g => { g.v3 = true; }); onBogies(k, segs, h, v3); return segs; }   // oba podvozky na koleji
   segs.forEach(warpOnCurve); segs.forEach(warpOnBend);
   return segs;
 }
