@@ -1,7 +1,7 @@
 // Nápověda (tlačítko ❓ dole na liště, v menu i v pauze): popis celé hry po kapitolách.
 // Ceny, seznamy zboží, podniků, vozidel, semaforů a období se berou přímo z dat hry, takže nový řádek v config.js nebo eras.js se tu objeví sám.
 // Nový nástroj nebo pravidlo popiš v příslušné kapitole níže; tools/smoke-help.js hlídá, že tu žádný nástroj z nabídek nechybí.
-import { DAY_TICKS, AIR, BANKRUPT_MONTHS, BIG_AIRPORT_YEAR, BRICK_HOUSE, BRIDGES, CARGO, COST, DEMOLISH_COST, EXPORT, FREIGHT_DIST, HOLE_DAMAGE, HOUSE_NAMES, IMPORT, INDUSTRY_LEVELS, INDUSTRY_TYPES, INTEREST, LOAN, LOAD_WAIT_DAYS, LOCOS, MAIL_CAP, MWH_PER_COAL, NEAR, NEEDS, POWER, POWER_USE, RENEW, RATE, SELL_FLOOR, SERVICE_AT, START_YEAR, TILE_M, TRUCK_LIFE, WAGONS, WIRE_YEAR, priceOf } from './config.js';
+import { SHIP, DAY_TICKS, AIR, BANKRUPT_MONTHS, BIG_AIRPORT_YEAR, BRICK_HOUSE, BRIDGES, CARGO, COST, DEMOLISH_COST, EXPORT, FREIGHT_DIST, HOLE_DAMAGE, HOUSE_NAMES, IMPORT, INDUSTRY_LEVELS, INDUSTRY_TYPES, INTEREST, LOAN, LOAD_WAIT_DAYS, LOCOS, MAIL_CAP, MWH_PER_COAL, NEAR, NEEDS, POWER, POWER_USE, RENEW, RATE, SELL_FLOOR, SERVICE_AT, START_YEAR, TILE_M, TRUCK_LIFE, WAGONS, WIRE_YEAR, priceOf } from './config.js';
 import { ERAS, VEHICLES } from './eras.js';
 import { SIGNAL_TYPES } from './signals.js';
 import { BUILDING_TYPES, CURVE_MIN, MAX_TRACKS } from './buildings.js';
@@ -36,10 +36,10 @@ export const HELP = [
     ul(['<b>Posun:</b> jeden prst (bez zapnutého nástroje), nebo dva prsty kdykoli. <b>Přiblížení:</b> dva prsty.',
       '<b>Klepnutí</b> na budovu, vozidlo nebo výmol otevře jeho panel.',
       '<b>Stavba tahem:</b> silnice, koleje, mosty a tunely se táhnou jedním prstem. Zelené pole se postaví, červené ne.',
-      '<b>Stavba klepnutím:</b> zastávky, depa a letiště ukážou náhled. Doladíš ho šipkami a dáš Potvrdit.',
+      '<b>Stavba klepnutím:</b> zastávky, depa, přístavy a letiště ukážou náhled. Doladíš ho šipkami a dáš Potvrdit.',
       'Klepnutí na zapnutý nástroj ho <b>vypne</b>.']) +
     '<h3>Dolní lišta</h3>' + ul(['<b>Peníze</b> otevřou banku.', '<b>🗺</b> je minimapa.', '<b>▶ ×1</b> přepíná rychlost času až na pauzu.', '<b>❓</b> je tahle nápověda, otevře se rovnou u zapnuté nabídky.', '<b>☰</b> hru zastaví: ukládání, načítání, archiv novin, nastavení.']) +
-    '<h3>Ikony vpravo</h3>' + ul(['🛣️ Silnice, 🚆 Železnice, ✈️ Letadla, ⚡ Infrastruktura (elektřina a voda), ⛰️ Krajina. Klepnutím se vedle vysunou nástroje a nad nimi je <b>název</b> toho, co máš zapnuté. Druhým klepnutím je schováš.', '📊 <b>Přehled:</b> seznam vozidel a finance firmy po měsících.']) +
+    '<h3>Ikony vpravo</h3>' + ul(['🛣️ Silnice, 🚆 Železnice, 🚢 Lodě, ✈️ Letadla, ⚡ Infrastruktura (elektřina a voda), ⛰️ Krajina. Klepnutím se vedle vysunou nástroje a nad nimi je <b>název</b> toho, co máš zapnuté. Druhým klepnutím je schováš.', '📊 <b>Přehled:</b> seznam vozidel a finance firmy po měsících.']) +
     '<p><b>Na počítači:</b> šipky nebo WASD posouvají mapu, kolečko přibližuje.</p>' },
 
   { id: 'chains', icon: '🏭', title: 'Výrobní řetězce', html: () =>
@@ -87,6 +87,13 @@ export const HELP = [
 
   { id: 'water', icon: '🚰', title: 'Voda', html: () =>
     ol(['Najdi na mapě <b>studnu</b> a postav u ní nákladní zastávku nebo nádraží.', '⚡ Infrastruktura → <b>Vodojem</b> (' + kc(COST.tower) + '): na trávu ve městě. Každé město smí mít jeden.', 'U vodojemu postav zastávku a voz do něj vodu.']) + '<p>Město si vodu odebírá podle počtu obyvatel. Dokud ji má, roste rychleji a s cihlami staví činžovní domy.</p>' },
+
+  { id: 'ships', menu: 'ships', icon: '🚢', title: 'Lodě', html: () => {
+    const ships = VEHICLES.filter(v => v.kind === 'ship' || v.kind === 'shipPax');
+    return '<p>Loď je pomalá, ale uveze hodně a má levný provoz. Na každé nové mapě teče aspoň jedna řeka přes celou mapu.</p>' +
+    ol(['🚢 Lodě → <b>Přístav</b> (' + kc(COST.port) + '): klepni na břeh, hra najde nejbližší místo (2×2 pole rovné trávy u hladiny). Modré pole v náhledu ukazuje, kde bude loď stát, <b>↻</b> změní stranu.', 'Postav druhý přístav na <b>stejné vodě</b>. Nejlépe jeden u dolu, lesa nebo lomu a druhý u elektrárny, pily či cihelny (do 3 polí).', 'Klepni na přístav → <b>Nové vozidlo</b> a vyber zboží nebo osobní loď. Přístav je zároveň loděnice.', 'Zkontroluj trasu a dej Vyslat.']) +
+    '<h3>Dobré vědět</h3>' + ul(['Přístav slouží zboží i lidem, silnici nepotřebuje.', '<b>Překládka:</b> nákladní zastávka nebo nádraží do 3 polí od přístavu má s ním společný sklad. Auto přiveze uhlí k přístavu, loď ho odveze dál a výdělek se rozdělí.', 'U mola stojí nejvýš <b>' + SHIP.berths + ' lodě</b> vedle sebe, další počkají na vodě.', 'Pod mosty lodě proplují. Lodě se nerozbíjejí a nemusí do servisu.', 'Osobní loď vozí lidi mezi městy, která mají domy do 3 polí od přístavu.', 'Pohled z kabiny lodě zatím nemají.']) +
+    table(['Loď', 'Prodej', 'Uveze'], ships.map(v => [v.name, years(v), v.cap + (v.kind === 'ship' ? ' ks' : ' lidí')])); } },
 
   { id: 'air', menu: 'air', icon: '✈️', title: 'Letadla', html: () => {
     const planes = VEHICLES.filter(v => v.kind === 'plane');

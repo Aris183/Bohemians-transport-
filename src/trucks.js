@@ -243,7 +243,7 @@ export function resolveOrders(k) {
   if (isTrain(k)) { if (!o.length && fresh) autoRoute(k); }
   else if (fresh) {
   if (!o.length) { const s = orderList(k, 'from')[0]; if (s) o.push({ id: s.id, full: false }); }
-  if (o.length === 1) { const l = orderList(k, 'to'), s = l.find(t => t.id !== o[0].id) || l[0]; if (s) o.push({ id: s.id, full: false }); }
+  if (o.length === 1) { const l = orderList(k, 'to'), s = l.find(t => t.id !== o[0].id) || (l[0] && !isShip(k) && !portLinks(l[0]).length ? l[0] : null); if (s) o.push({ id: s.id, full: false }); }
   o.forEach((q, i) => fitAct(k, i));
   }
   if (!o.length || (k.oi || 0) >= o.length || k.oi < 0) k.oi = 0;
@@ -674,7 +674,7 @@ function shipStatus(k) {
   if (k.anchor && !k.v) return '⚓ čeká na místo u mola';
   if ((k.queue || 0) > 0 && !k.v) return '⚓ čeká za jinou lodí';
   if (k.returning) return '🔴 vrací se do svého přístavu';
-  return !st ? 'čeká na přístavy' : here ? 'u mola ' + st.name + ': ' + (isBus(k) ? 'nastupují lidé (' + (k.load || 0) + '/' + capOf(k) + ')' : (toSource(k) ? 'nakládá ' : 'vykládá ') + what) : 'pluje do přístavu ' + st.name + ' (' + (k.load ? what : 'prázdná') + ')';
+  return !st ? 'čeká na přístavy' : here ? 'u mola ' + st.name + ': ' + (isBus(k) ? 'nastupují lidé (' + (k.load || 0) + '/' + capOf(k) + ')' : (toSource(k) ? 'nakládá ' : 'vykládá ') + what) : 'pluje → ' + st.name + ' (' + (k.load ? what : 'prázdná') + ')';
 }
 // Jeden krok lodi.
 function stepShip(k) {
@@ -690,7 +690,7 @@ function stepShip(k) {
     if (isPax(k)) k.load = 0;
     k.at = null; k.moor = null; k.out = false; k.returning = false; state.hudDirty = true; state.redraw = true; return;
   }
-  const p = waterPath(Math.round(k.x), Math.round(k.y), st.dock.x, st.dock.y); k.noRoute = !p; if (p) k.path = p; else k.wait = 40;
+  const p = waterPath(Math.round(k.x), Math.round(k.y), st.dock.x, st.dock.y); k.noRoute = !p; if (p) k.path = p.length ? p : [{ x: st.dock.x, y: st.dock.y }]; else k.wait = 40;   // prázdná cesta = loď je na poli doku, jen ne přesně uprostřed
 }
 // ---- trasa vozidla (pole od polohy k cíli) ----
 const inBld = o => (x, y) => { const q = state.org[y][x]; return q && q.x === o.x && q.y === o.y; };   // pole patří budově (depu, zastávce) o

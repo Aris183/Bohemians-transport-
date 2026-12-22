@@ -21,6 +21,21 @@ function noise(x, y) {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 
+// Řeka přes celou mapu (na velkých mapách i přítok napříč), aby lodě měly vždy kudy plout. Je 2 až 3 pole široká, klikatí se a kolem má nivu:
+// rovný pruh u hladiny, kam se vejde přístav. Má vlastní náhodná čísla, takže zbytek mapy vyjde pro stejný seed jako dřív.
+function rivers(seed) {
+  const r = makeRng(seed ^ 0x51f15e), first = r() < 0.5, count = N >= 192 ? 2 : 1;
+  for (let i = 0; i < count; i++) {
+    const down = first === (i === 0), base = N * (0.3 + 0.4 * r()), a = N * (0.05 + 0.05 * r()), b = 2 + 2 * r(), p = r() * 6.28, q = r() * 6.28, u = 1 + r() * 0.8, v = N / (14 + 8 * r()), nw = r() * 1000;
+    const at = s => base + a * Math.sin(p + s / N * 6.28 * u) + b * Math.sin(q + s / N * 6.28 * v), put = (s, c, fn) => { if (c >= 0 && s >= 0 && c <= N && s <= N) down ? fn(c, s) : fn(s, c); };
+    for (let s = 0; s <= N; s++) {
+      const lo = Math.round(Math.min(at(s), at(s + 1))), hi = Math.round(Math.max(at(s), at(s + 1))) + 1 + (noise(s / 6 + nw, 3) > 0.55 ? 1 : 0), side = 2 + Math.round(noise(s / 9, nw) * 3);
+      for (let c = lo; c <= hi; c++) put(s, c, (x, y) => { if (x < N && y < N) { state.map[y][x] = T.WATER; state.stock[y][x] = 0; } });
+      for (let c = lo - side; c <= hi + 1 + side; c++) put(s, c, (x, y) => { state.hgt[y][x] = 0; });
+    }
+  }
+}
+
 // terrain = 'flat' (rovina), 'hills' (mírné kopce) nebo 'mountains' (hory), viz TERRAINS v config.js
 // towns = počet měst: 'none', 'few', 'mid' nebo 'many' (viz TOWN_COUNTS)
 export function generateWorld(seed = Math.floor(Math.random() * 1e9), terrain = 'hills', towns = 'mid') {
@@ -51,6 +66,7 @@ export function generateWorld(seed = Math.floor(Math.random() * 1e9), terrain = 
       state.hgt[y][x] = Math.max(0, Math.min(maxH, Math.round(far * (0.3 + 1.1 * k) * maxH)));
     }
   }
+  rivers(seed);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++)   // voda je vždy na hladině 0
     if (state.map[y][x] === T.WATER) { state.hgt[y][x] = 0; state.hgt[y][x + 1] = 0; state.hgt[y + 1][x] = 0; state.hgt[y + 1][x + 1] = 0; }
   smoothHeights();

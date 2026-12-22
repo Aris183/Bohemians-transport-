@@ -1,12 +1,12 @@
 // Měření výdělků: na prázdné mapě postaví trasy různých délek (auto, autobus, nákladní a osobní vlak, 4 auta na jednom dole) a spočítá čistý roční zisk a návratnost.
-// Není to kontrola, jen vypíše tabulku; hodí se před změnou rychlosti nebo cen a po ní. Použití: python3 -m http.server 8765 & a node tools/measure-economy.js [port]
+// Není to kontrola, jen vypíše tabulku; hodí se před změnou rychlosti nebo cen a po ní. Použití: python3 -m http.server 8765 & a node tools/measure-economy.js [port] [sada]
 const { chromium } = require('playwright');
 (async () => {
-  const b = await chromium.launch(), port = process.argv[2] || 8765;
-  const one = async (year, set) => {   // set: 0 = různé délky tras (plná nabídka), 1 = malá a větší města bez růstu, 2 = dvě vesnice, které díky autobusu rostou
+  const b = await chromium.launch(), port = process.argv[2] || 8765, only = process.argv[3];   // druhý parametr: jen jedna sada (např. 3 = lodě)
+  const one = async (year, set) => {   // set: 3 = lodě, 0 = různé délky tras (plná nabídka), 1 = malá a větší města bez růstu, 2 = dvě vesnice, které díky autobusu rostou
     const p = await b.newPage(); p.on('pageerror', e => console.log('CHYBA', e.message)); await p.goto('http://localhost:' + port + '/'); await p.waitForTimeout(400);
     const r = await p.evaluate(async ([year, set]) => {
-      const im = n => import('/src/' + n + '.js'), { state: s } = await im('state'), S = await im('state'), C = await im('config'), W = await im('world'), U = await im('buildings'), T = await im('trucks'), L = await im('gameLoop'), E = await im('economy'), G = await im('generation'), { settings } = await im('settings');
+      const im = n => import('/src/' + n + '.js'), { state: s } = await im('state'), S = await im('state'), C = await im('config'), W = await im('world'), U = await im('buildings'), T = await im('trucks'), L = await im('gameLoop'), E = await im('economy'), G = await im('generation'), { settings } = await im('settings'), WS = await im('ships');
       settings.inflation = 'off'; settings.costs = 'medium'; C.setMapSize(128); S.resetGame(); let q = 7; Math.random = () => (q = q * 16807 % 2147483647) / 2147483647; G.generateWorld(5, 'flat', 'mid'); const N = C.N, B = C.B;
       for (let y = 0; y <= N; y++) for (let x = 0; x <= N; x++) s.hgt[y][x] = 0;
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { s.map[y][x] = 0; s.stock[y][x] = 0; s.bld[y][x] = 0; s.road[y][x] = 0; s.rail[y][x] = 0; s.org[y][x] = null; s.house[y][x] = 0; s.bridge[y][x] = 0; }
@@ -23,7 +23,14 @@ const { chromium } = require('playwright');
         const t0 = s.trucks.length; for (let i = 0; i < n; i++) { rail ? T.buyTrain(d, loco[0], Array(loco[1]).fill(pax ? 'pax' : 'coal')) : pax ? T.buyBus(d) : T.buyCoalTruck(d); }
         const v = s.trucks.slice(t0); v.forEach(k => { k.orders = st.map(o => ({ id: o.id })); T.dispatchTruck(k); }); out.push({ name, D, v }); y += 8;
       };
-      if (set === 2) row('autobus', 'ao', 30, 1, [4, 1]);
+      const ship = (name, D, pax, n = 1) => {   // řeka 2 pole široká a dva přístavy na jejím břehu
+        const x0 = 3, x1 = x0 + D, Y = y + 4, a = s.stations.length; for (let j = Y + 2; j < Y + 4; j++) for (let x = 0; x < N; x++) s.map[j][x] = C.T.WATER; WS.waterChanged();
+        if (pax) { town(x0, y + 1, 400); town(x1, y + 1, 400); } else { s.inds.coal.push({ x: x0, y: y, lv: 1, coal: 0, reserve: 1e7, mined: 0 }); W.setBuilding(x0, y, B.COAL); s.inds.power.push({ x: x1, y: y - 1, lv: 1, coal: 0, n: 0, mwh: 0 }); W.setBuilding(x1, y - 1, B.POWER); }
+        put('port', x0 + 1, Y); put('port', x1 + 1, Y); const st = s.stations.slice(a), t0 = s.trucks.length; if (st.length !== 2) { out.push({ name, D, chyba: st.length }); y += 9; return; } for (let i = 0; i < n; i++) T.buyShip(s.depots.find(d => d.x === st[0].x && d.y === st[0].y), pax ? 'pax' : 'coal');
+        const v = s.trucks.slice(t0); v.forEach(k => { k.orders = st.map(o => ({ id: o.id })); T.dispatchTruck(k); }); out.push({ name, D, v }); y += 9;
+      };
+      if (set === 3) { ship('loď uhlí', 30); ship('loď uhlí', 60); ship('loď uhlí', 95); ship('3 lodě uhlí', 60, false, 3); ship('osobní loď', 20, true); ship('osobní loď', 30, true); ship('osobní loď', 60, true); ship('osobní loď', 95, true); }
+      else if (set === 2) row('autobus', 'ao', 30, 1, [4, 1]);
       else if (set) { row('autobus, 6 chalup', 'ao', 30, 1, [6, 1]); row('autobus, 10 domků', 'ao', 30, 1, [10, 2]); row('autobus, 12 patrových', 'ao', 30, 1, [12, 3]); row('4 autobusy, 12 patrových', 'ao', 30, 4, [12, 3]); row('vlak osobní, 12 patrových', 'vo', 60, 1, [12, 3]); }
       else { row('auto', 'an', 15); row('auto', 'an', 30); row('auto', 'an', 60); row('4 auta', 'an', 30, 4); row('autobus', 'ao', 15); row('autobus', 'ao', 30); row('autobus', 'ao', 60); row('vlak zboží', 'vn', 30); row('vlak zboží', 'vn', 60); row('vlak zboží', 'vn', 95); row('vlak osobní', 'vo', 30); row('vlak osobní', 'vo', 60); row('vlak osobní', 'vo', 95); }
       let grow = false; const days = n => { for (let i = 0; i < n * 2; i++) { s.speedIndex = 0; s.acc = 1; L.update(); for (let j = 0; j < 19; j++) L.simStep(); s.pops = []; s.sfxQ = []; if (!grow) s.towns.forEach(t => { t.gp = 0; }); s.trucks.forEach(k => { k.cond = 100; k.broken = 0; }); } };
@@ -34,5 +41,5 @@ const { chromium } = require('playwright');
       return [...out.filter(o => !o.v), ...rows.map((o, i) => { const inc = (sum(o) - e0[i]) / Y, dr = (odo(o) - d0[i]) / Y, k = o.v[0]; const fix = o.v.reduce((a, k) => { const keep = k.driven; k.driven = 0; const c = E.truckMonthCost(k); k.driven = keep; return a + c * 12; }, 0), w = (k.wagons || []).length, cost = fix + dr * F.perTile * (1 + C.TRAIN_RUN.tileWagon * w), price = o.v.reduce((a, k) => a + k.price, 0); return { trasa: o.name + ' ' + o.D, prijem: Math.round(inc), naklady: Math.round(cost), zisk: Math.round(inc - cost), cena: price, navrat: Math.round(price / (inc - cost) * 100) / 100, pole: Math.round(dr) }; })];
     }, [year, set]); await p.close(); return { year, r };
   };
-  for (const { year, r } of await Promise.all([1930, 1960, 1990, 2012].flatMap(y => [one(y, 0), one(y, 1), one(y, 2)]))) { console.log('== ' + year); r.forEach(o => console.log(JSON.stringify(o))); } await b.close();
+  for (const { year, r } of await Promise.all([1930, 1960, 1990, 2012].flatMap(y => (only ? [+only] : [0, 1, 2, 3]).map(q => one(y, q))))) { console.log('== ' + year); r.forEach(o => console.log(JSON.stringify(o))); } await b.close();
 })();
