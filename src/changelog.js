@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.105', d: '22. 12. 2026', name: 'Prodej elektřiny sousedům', items: [
+    'Nová hraniční rozvodna na okraji mapy (Infrastruktura, od roku 1962) prodává přebytečný proud sousedům. Kdo ho kupuje, záleží na straně mapy.',
+    'Prodá se jen to, co nespotřebují vlaky, a jen když elektrárna pálí uhlí. Vlaky mají vždy přednost.',
+    'Peníze přijdou jednou za měsíc a ve financích mají vlastní řádek.' ] },
   { v: '0.104', d: '22. 12. 2026', name: 'Nápověda ke celé hře a stavba na lese', items: [
     'Nové tlačítko ❓ dole na liště (i v hlavním menu a v pauze): 16 kapitol o tom, jak hra funguje. První kroky, výrobní řetězce, města, vlaky, semafory, elektřina, voda, letadla, trasy, peníze a další.',
     'Když máš otevřenou třeba nabídku Železnice, ❓ ukáže rovnou kapitolu o železnici. Hra při čtení stojí.',

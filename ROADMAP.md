@@ -249,7 +249,7 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *Známé:* stožáry, měnírna, trolej ani semafory nejsou vidět z kabiny; vlak čekající bez proudu zabírá kolej ostatním. *Nápady:* prodej přebytečného proudu, proud pro města.
 - *Známé mezery:* první elektrická lokomotiva ve hře je až ČSD 150 (1978), mezi roky 1950 a 1978 trolej nemá co využít; chybí ověřit a přidat starší řadu 140 (E 499.0). Trolej není vidět v pohledu z kabiny.
 
-- *Schváleno, připravuje se:* Dukovany a Temelín podle skutečných let, dovoz paliva přes hraniční nádraží a prodej přebytečné elektřiny sousedům, viz `NAVRH-jadro-dovoz-vyvoz.md`.
+- *Schváleno, připravuje se:* Dukovany a Temelín podle skutečných let, dovoz paliva přes hraniční nádraží; prodej přebytečné elektřiny sousedům je hotový (0.105), viz `NAVRH-jadro-dovoz-vyvoz.md`.
 
 **3. Lodě**
 - *Dnes:* mapa má vodu (`T.WATER`, hladina 0), mosty vedou přes vodu; plavidla ani přístavy nejsou.
@@ -288,7 +288,7 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *Omezení:* rychlost na telefonu není změřená; krátká stopa hned po výjezdu z depa používá jednodušší natočení vozů.
 
 ### Rozpracováno na pozadí
-- Podniky podle fotek (hotové, čekají na připojení) a k nim pole a ohrady s dobytkem kolem farem, prodej elektřiny (hotový, čeká na připojení), hraniční nádraží, další 3D lokomotivy, historie lodí.
+- Podniky podle fotek (hotové, čekají na připojení) a k nim pole a ohrady s dobytkem kolem farem, hraniční nádraží, další 3D lokomotivy, historie lodí.
 - *Hotovo (0.104):* nápověda k celé hře (❓) s hlídacím testem; stavby na lese si les vykácejí samy.
 - *Hotovo (0.103):* 3D vlaky i v běžné hře, s vypínačem v Nastavení. *Známé:* každý nový úhel nebo poloha kol se poprvé kreslí pomaleji, potom je rychlost stejná jako u kreslených; na telefonu nezměřeno.
 - *Hotovo (0.100):* domy podle doby ve 2D. *Známé:* první vykreslení po změně přiblížení je pomalejší; fotek předloh bylo prohlédnuto jen 6, u řady podob chybí zdroj (viz `NAVRH-fotky-domu.md`). *Plán:* domy podle doby i v kabině a ve 3D.
@@ -316,13 +316,16 @@ Ve hře jen lokomotivy ČSD 363 a řada 380. Zbytek (Avia A20–A31, Škoda 1203
 - Rok už se počítá (start 1918, `state.startYear`). Podle roku zpřístupňovat vozidla a budovy, měnit ceny a vzhled.
 - Případně volba startovního roku v menu.
 
+### Schváleno: další kroky v elektřině (až po Dukovanech a Temelínu, každý samostatně)
+1. **Spotřeba:** proud berou i podniky a města. Bez proudu nebo při jeho nedostatku podniky **jen zpomalí, nikdy se nezastaví**.
+2. **Zdroje:** drahé větrné a solární elektrárny s kolísavým výkonem a úložiště, které překlene výpadek.
+3. **Vozidla:** elektrobusy a elektrické náklaďáky (např. Tesla Semi) s nabíjením v depu.
+
 ### Nápady hráče (myšlenky do budoucna, neschváleno, před začátkem rozepsat varianty)
 - **Příběhová verze:** další volba u Nové hry. Věrná mapa ČSR od roku 1918, města rozmístěná podle skutečnosti a s poměrně zmenšeným počtem obyvatel, historie zapojená do detailu (události, továrny, elektrárny a tratě v pravých letech). Naváže na reálné mapy níže, noviny a období.
 - **Vrtulník** od určitého roku (rok a typ ověřit, např. Mi-1/HC-2, Mi-2, Mi-8): malý heliport místo letiště, málo cestujících nebo pošta.
 - **Větší kolejové oblouky:** dnes se kolej lomí na jednom poli. Plynulý oblouk přes víc polí by vlakům dovolil jet zatáčkou rychleji a 3D modelům by slušel.
 - **Celá mapa ve 3D a otáčení pohledu:** možné, až budou mít 3D model domy, podniky, stanice a terén. Mezikrok bez přepisu hry: otáčení po čtvrtinách (4 pohledy). Stejný 3D svět by pak sloužil i pro **ruční řízení vozidel** (dnešní kabina kreslí okolí zvlášť a zjednodušeně).
-- **Solární a větrné elektrárny** (staví hráč, drahé, od skutečných let – roky ověřit): bez paliva, ale výkon kolísá (vítr po dnech, slunce podle ročního období). Připojí se vedením do sítě v `power.js`: drží vlaky v pohybu, když uhelné elektrárně dojde uhlí, a přebytek se prodá přes hraniční rozvodnu. K návrhu: úložiště (baterie nebo přečerpávací elektrárna), které by výpadky opravdu vyhladilo. Navazuje na prodej elektřiny a jádro.
-- **Spotřeba elektřiny roste s dobou:** dnes proud berou jen elektrické vlaky. Nápad: brát ho budou i podniky a města a později elektrobusy a elektrické náklaďáky (nabíjení v depu; typy a roky ověřit, např. Tesla Semi). Pak má smysl rozšiřovat zdroje. Podniky bez proudu by měly jen zpomalit, ne stát, aby se nerozbily starší hry.
 - **Lodě** mají zatím jen návrh (`NAVRH-lode.md`), tlačítko v nabídce přibude s nimi.
 
 ### Reálné mapy
