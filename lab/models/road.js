@@ -87,7 +87,7 @@ export function road(L) {
     if (door) { door.forEach(d => t.decal(H, 'S', d - 0.012, d + 0.012, y0 + 0.06, y1 + 0.02, M.rubber, { r: 0 })); t.decal(H, 'S', door[1] - 0.26, door[1] - 0.1, y1 - 0.16, y1 - 0.12, M.chrome, { r: 0 }); }
     return H; };
   // Hotový vůz: pevné díly se spojí, kola zůstanou zvlášť.
-  t.done = (extra = {}) => { bake(g); const { half = L / 2 + 0.9, ...e } = extra; return { group: g, radius: t.radius, spokes: t.spokes, length: L, half, ...e }; };
+  t.done = (extra = {}) => { bake(g); return { group: g, radius: t.radius, spokes: t.spokes, length: L, half: L / 2 + 1.5, down: L * 0.31 + 2.6, ...extra }; };   // half, down = okraje obrázku (vejde se i stín na svahu)
   return t;
 }
 export const spin = (g, extra) => { const w = []; g.traverse(o => { if (o.name === 'kolo') w.push(o); }); return { ...extra, group: g, update: a => w.forEach(o => { o.rotation.z = a; }) }; };
@@ -99,7 +99,7 @@ export function cargoBody(L, b, cargo, full, look) {
   const t = road(L), { h, X } = t, { w, y } = b, [a0, a1] = b.a, len = a1 - a0, xb = X(a1), xf = X(a0), S = paint(b.side ?? 0x8a6540, b.steel ? 0.55 : 0.85, 0.05), F = b.steel ? M.frame : M.floor, C = paint(look.color, 0.92, 0), C2 = paint(look.top, 0.92, 0);
   t.sides(a0, a1, y - 0.2, y - 0.06, 0.36, 0.48, M.frame); const cross = Math.max(3, Math.round(len / 0.9)); for (let i = 0; i <= cross; i++) { const a = a0 + 0.08 + (len - 0.16) * i / cross; t.box(a - 0.05, a + 0.05, y - 0.12, y - 0.02, -w + 0.05, w - 0.05, M.frame); }
   if (cargo === 'mail') {   // poštovní skříň: oblé hrany, dvoukřídlá vrata vzadu, trubka a pruh
-    const Y = paint(0xe0ae2c, 0.5), top = b.boxH || 2.5, H = t.hull([{ y: y - 0.05, a: [a0, a1], w, rf: 0.1, rb: 0.08 }, { y: top - 0.18, a: [a0, a1], w, rf: 0.1, rb: 0.08 }, { y: top - 0.05, a: [a0 + 0.05, a1 - 0.05], w: w - 0.1, rf: 0.1, rb: 0.08, m: paint(0xcfc7ae, 0.7) }, { y: top, a: [a0 + 0.25, a1 - 0.2], w: w - 0.4, rf: 0.1, rb: 0.08 }], Y);
+    const Y = paint(0xe0ae2c, 0.5), R = paint(0xcfc7ae, 0.7), top = b.boxH || 2.5, H = t.hull([{ y: y - 0.05, a: [a0, a1], w, rf: 0.1, rb: 0.08 }, { y: top - 0.18, a: [a0, a1], w, rf: 0.1, rb: 0.08 }, { y: top - 0.05, a: [a0 + 0.05, a1 - 0.05], w: w - 0.1, rf: 0.1, rb: 0.08, m: R }, { y: top, a: [a0 + 0.25, a1 - 0.2], w: w - 0.4, rf: 0.1, rb: 0.08, m: R }], Y);
     t.decal(H, 'S', a0 + 0.12, a1 - 0.1, y + 0.28, y + 0.4, M.red, { r: 0 }); const c = (a0 + a1) / 2, m = (y + 0.4 + top - 0.18) / 2; t.decal(H, 'S', c - 0.42, c + 0.42, m - 0.2, m + 0.24, M.plate, { r: 0.05 }); both(s => t.decal(H, 'S', c + s * 0.21 - 0.21, c + s * 0.21 + 0.21, m + 0.0, m + 0.03, M.red, { r: 0, k: 2, lean: s > 0 ? [0, 0] : [0, 0] }));
     t.decal(H, 'B', -w + 0.12, w - 0.12, y + 0.08, top - 0.28, M.rubber, { r: 0.05 }); both(s => { t.decal(H, 'B', s > 0 ? 0.015 : -w + 0.15, s > 0 ? w - 0.15 : -0.015, y + 0.1, top - 0.3, Y, { r: 0.03, k: 2 }); t.box(a1 - 0.005, a1 + 0.05, y + 0.75, y + 0.8, s * 0.06, s * 0.22, M.chrome); });
     return t.done();
