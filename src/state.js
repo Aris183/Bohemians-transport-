@@ -9,7 +9,7 @@ export const state = {
   house: [],  // domy měst: číslo města * 8 + typ domu (0 = žádný dům)
   hgt: [],    // výšky ROHŮ polí, mřížka (N+1) × (N+1): roh [y][x] je horní roh pole (x, y)
   // objekty ve hře
-  reachOn: true, sfxQ: [], inds: { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [] }, depots: [], stations: [], trucks: [], regrow: [], pops: [], signals: [], wrecks: [], subs: [], powerRule: true,   // subs = [{x,y}] měnírny, powerRule = trolej potřebuje elektrárnu (power.js);  signals = [{x,y,type,dir}] semafory na kolejích (typy viz signals.js), wrecks = [{x,y,day}] vraky po srážkách
+  reachOn: true, sfxQ: [], inds: { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [] }, depots: [], stations: [], trucks: [], regrow: [], pops: [], signals: [], wrecks: [], subs: [], exports: [], powerRule: true,   // subs = [{x,y}] měnírny, powerRule = trolej potřebuje elektrárnu (power.js);  signals = [{x,y,type,dir}] semafory na kolejích (typy viz signals.js), wrecks = [{x,y,day}] vraky po srážkách
  
   towns: [],   // města { id, name, x, y, r, kind, pop, houses }
   seed: 0, nextStationId: 1, nextTruckId: 1,

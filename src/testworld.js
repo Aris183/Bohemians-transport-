@@ -5,7 +5,7 @@
 //  - železniční řetězec na západě (y 40): uhelný důl, železný důl, huť, továrna, elektrárna; na východě lesní těžba + pila, lom + cihelna
 //  - druhá trať (y 62): farma a mlýn; u každé trati železniční depo, u každého podniku nádraží
 //  - trolej (elektrické lokomotivy, od roku 1978): trať 2, úsek přes železniční most, široké nádraží, železniční tunel a svah
-//  - napájení (power.js): měnírny u hlavní trati, trati 2, širokého nádraží a na svahu, vedení na stožárech z elektrárny (přes koleje, řeku i do svahu); trolej v tunelu je bez proudu
+//  - napájení (power.js): měnírny u hlavní trati, trati 2, širokého nádraží a na svahu, vedení na stožárech z elektrárny (přes koleje, řeku i do svahu); trolej v tunelu je bez proudu; hraniční rozvodna na jižním okraji prodává přebytek
 //  - okruh se všemi typy semaforů (x 3–39, y 46–54)
 //  - letiště: velké (8×5) u Alfova a u Cetova, malé (4×4) u Alfova a u Betova; v hangárech je připravených sedm letadel
 //  - jih: železniční tunel (x 12–19) a silniční tunel (x 40–47) pod kopcem, svahy podél osy (x 64–78) a kopcovitý terén (x 80–94)
@@ -32,7 +32,7 @@ export function buildTestWorld() {
     if (state.bw) state.bw[y][x] = 0; if (state.fnd) state.fnd[y][x] = 0;
   }
   state.inds = { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [] };
-  state.trucks = []; state.stations = []; state.depots = []; state.towns = []; state.nextStationId = 1; state.nextTruckId = 1;
+  state.trucks = []; state.subs = []; state.exports = []; state.stations = []; state.depots = []; state.towns = []; state.nextStationId = 1; state.nextTruckId = 1;
   // ---- terén: řeka, kopce, svahy ----
   for (let y = 0; y < N; y++) for (let x = 60; x <= 61; x++) state.map[y][x] = T.WATER;
   const H = [0, 1, 2, 3, 3, 3, 2, 1, 0];   // profil kopce (ve výšce rohů)
@@ -107,6 +107,7 @@ export function buildTestWorld() {
   // ---- napájení troleje: měnírna u elektrárny (hlavní trať), vedení k trati 2, k širokému nádraží a přes řeku na svah; trolej v tunelu zůstává schválně bez proudu ----
   [['hlavní trať', 50, ry - 1], ['trať 2', 33, r2 - 1], ['široké nádraží', 33, wy - 1], ['svah', 70, 79]].forEach(([n, x, y]) => note('měnírna ' + n, put('subst', x, y)));
   [['trať 2', 46, ry - 2, 33, r2 - 1], ['široké nádraží', 33, r2 - 1, 33, wy - 1], ['svah', 49, ry - 3, 70, 79]].forEach(([n, ax, ay, bx, by]) => note('vedení ' + n, commitLine('pline', { x: ax, y: ay }, { x: bx, y: by })));
+  note('rozvodna', put('exportSub', 42, N - 1)); note('vedení k rozvodně', commitLine('pline', { x: 48, y: ry - 4 }, { x: 42, y: N - 1 }));   // prodej přebytku sousedům
   state.money = 800000;
   lastLog = log;
   return log;   // výsledky staveb: dvojice [co, hlášení], jen pro ladění a kontrolu (tools/smoke-testworld.js)
