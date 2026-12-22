@@ -215,14 +215,14 @@ export const STYLES = [
     chimney(a + 3.6, b + 3.6, 5.6, 2.2); fence('lat', [8.4, 9.8], '#b79a72');
   } },
   { id: 'baroko', type: 1, from: 1820, to: 1899, name: 'Statek „selské baroko“', text: 'zděný statek se zdobeným štítem, tzv. selské baroko', sh: [[0.9, 1, 6.2, 9.4, 4.8], [7.1, 9.6, 4.2, 0.6, 3]], bush: [[10.4, 4.6, 2.6]], draw(v) {
-    lawn(); path(0.4, 10.6, 11.2, 1.1); path(7.2, 1, 4, 9.2, '#c9b993'); const a = 0.9, b = 1, w = 6.2, d = 9.4, wall = ['#ead9a6', '#dfe3cf', '#efc9a8'][v], tr = '#f8f4ea';
-    box(7.3, 0.8, 3.9, 2.6, 0, 2.6, '#e5dcc8', { t: 'omitka' }); gable(7.3, 0.8, 3.9, 2.6, 2.6, 1.5, 'a', { c: OLD[v], t: 'taska', wall: '#e5dcc8', wt: 'omitka' });
-    box(a, b, w, d, 0, 3.1, wall, { t: 'omitka', top: false, base: 1 }); gable(a, b, w, d - 0.4, 3.1, 3.7, 'b', { c: OLD[v], t: 'taska', wall, og: 0 });
-    E(a + w, b + d, 0, () => { R(0, 0, d, 0.5, '#c9bfa8'); row(3, 0.4, 5.4, 1.15, 0.8, 1.15, { s: 0.16, sc: tr }); door(6.3, 1, 2.1, '#6b4326', { sc: tr }); R(0, 2.85, d, 0.22, tr); });
+    lawn(); path(0.4, 10.6, 11.2, 1.1); path(7.2, 1, 4, 9.2, '#c9b993'); const a = 0.9, b = 1, w = 6.2, d = 9.4, wall = ['#ead9a6', '#f4f3ee', '#efc9a8'][v], tr = ['#f8f4ea', '#8b8f94', '#f8f4ea'][v], so = v === 1 ? '#8b8f94' : '#c9bfa8', rf = v === 1 ? '#c0683f' : OLD[v];   // bílá se šedým orámováním je podle Holašovic
+    box(7.3, 0.8, 3.9, 2.6, 0, 2.6, '#e5dcc8', { t: 'omitka' }); gable(7.3, 0.8, 3.9, 2.6, 2.6, 1.5, 'a', { c: rf, t: 'taska', wall: '#e5dcc8', wt: 'omitka' });
+    box(a, b, w, d, 0, 3.1, wall, { t: 'omitka', top: false, base: 1 }); gable(a, b, w, d - 0.4, 3.1, 3.7, 'b', { c: rf, t: 'taska', wall, og: 0 });
+    E(a + w, b + d, 0, () => { R(0, 0, d, 0.5, so); row(3, 0.4, 5.4, 1.15, 0.8, 1.15, { s: 0.16, sc: tr }); door(6.3, 1, 2.1, '#6b4326', { sc: tr }); R(0, 2.85, d, 0.22, tr); });
     F(a, b + d, 0, () => {   // zvlněný štít vystupuje nad střechu
       g.beginPath(); g.moveTo(0, 3); g.lineTo(-0.15, 3.5); g.quadraticCurveTo(0.8, 3.7, 0.9, 4.7); g.lineTo(1.35, 4.8); g.quadraticCurveTo(1.5, 6.1, 2.4, 6.3); g.lineTo(2.4, 6.7); g.quadraticCurveTo(w / 2, 7.8, w - 2.4, 6.7); g.lineTo(w - 2.4, 6.3); g.quadraticCurveTo(w - 1.5, 6.1, w - 1.35, 4.8); g.lineTo(w - 0.9, 4.7); g.quadraticCurveTo(w - 0.8, 3.7, w + 0.15, 3.5); g.lineTo(w, 3); g.closePath();
       g.fillStyle = shade(wall, L); g.fill(); g.strokeStyle = shade(tr, L); g.lineWidth = 0.22; g.stroke();
-      R(0, 0, w, 0.5, '#c9bfa8'); R(-0.1, 2.95, w + 0.2, 0.26, tr); R(0.9, 4.65, w - 1.8, 0.16, tr); [0, 1.95, 3.95, w - 0.3].forEach(u => R(u, 0.5, 0.3, 2.5, tr)); row(2, 1.1, 4, 1.15, 0.85, 1.2, { s: 0.17, sc: tr, hood: 'o' });
+      R(0, 0, w, 0.5, so); R(-0.1, 2.95, w + 0.2, 0.26, tr); R(0.9, 4.65, w - 1.8, 0.16, tr); [0, 1.95, 3.95, w - 0.3].forEach(u => R(u, 0.5, 0.3, 2.5, tr)); row(2, 1.1, 4, 1.15, 0.85, 1.2, { s: 0.17, sc: tr, hood: 'o' });
       win(w / 2 - 0.75, 3.5, 0.5, 0.75, { s: 0.1, sc: tr, n: 1, sill: false }); win(w / 2 + 0.25, 3.5, 0.5, 0.75, { s: 0.1, sc: tr, n: 1, sill: false }); O(w / 2, 5.6, 0.42, tr); O(w / 2, 5.6, 0.27, '#6a5a48');
     });
     box(7.1, 9.95, 4.3, 0.4, 0, 2.7, wall, { t: 'omitka' }); F(7.1, 10.35, 0, () => { R(0, 2.55, 4.3, 0.2, tr); O(2.5, 2.4, 1.3, tr, 1, true); R(1.2, 0, 2.6, 2.45, tr); R(1.45, 0, 2.1, 2.35, '#6b4a2c'); O(2.5, 2.35, 1.05, '#6b4a2c', 1, true); X('late', 1.45, 0, 2.1, 2.35); R(0.25, 0, 0.75, 1.9, '#6b4a2c'); });
@@ -310,20 +310,20 @@ export const STYLES = [
     for (const o of [2, 2 + w / 2]) { box(a + o - 0.3, b + d, 1.7, 0.9, 2.35, 0.14, '#b9b3a4'); } chimney(a + 5, b + 2.5, 7.4, 1.8, 0.8); fence('plet', [2.2, 3.8], '#6a7a68');
   } },
   { id: 'sumperak', type: 2, from: 1966, to: 1992, name: 'Rodinný dům typu V („šumperák“)', text: 'rodinný dům typu V, lidově „šumperák“', sh: [[1, 2.4, 10, 7.4, 6]], bush: [[4.9, 10.6, 1.5], [5.7, 10.7, 1.4], [10.9, 5, 2.4]], draw(v) {
-    lawn(); path(1.3, 9.6, 3.2, 2.1, '#a9a69c'); path(7.6, 9.6, 1.4, 2.1, '#a9a69c'); const a = 1, b = 2.4, w = 10, d = 7, wall = ['#efece2', '#e9ddb8', '#d6dfe2'][v], col = ['#b5452f', '#4b7a6a', '#c98a2f'][v], z1 = 2.6, z2 = 5.6;
+    lawn(); path(1.3, 9.6, 3.2, 2.1, '#a9a69c'); path(7.6, 9.6, 1.4, 2.1, '#a9a69c'); const a = 1, b = 2.4, w = 10, d = 7, wall = ['#efece2', '#e9ddb8', '#d6dfe2'][v], col = ['#b5452f', '#4b7a6a', '#c98a2f'][v], z1 = 2.6;
     box(a + 0.3, b, w - 0.6, d, 0, z1, '#cfc8b8', { t: 'brizolit', top: false });
     F(a + 0.3, b + d, 0, () => { X('kamen', 5.2, 0, 4.2, z1); R(0.5, 0, 2.7, 2.2, col); for (let i = 0; i < 6; i++) { const u = 0.5 + i * 0.45; Q([[u, 0], [u + 0.12, 0], [u + 0.57, 2.2], [u + 0.45, 2.2]].map(p => [Math.min(3.2, p[0]), p[1]]), '#f0ece0'); } win(3.7, 1.3, 1, 0.7, { thin: 1 }); door(6.5, 1.2, 2.1, col, { sc: '#e8e2d2', glass: 1 }); win(8.1, 1.2, 0.9, 0.9, { thin: 1 }); });
     E(a + w - 0.3, b + d, 0, () => { win(1.4, 1.2, 1.2, 0.7, { thin: 1 }); win(4.4, 1.2, 1.2, 0.7, { thin: 1 }); });
-    box(a, b, w, d + 0.5, z1, z2 - z1, wall, { t: 'brizolit', top: false }); F(a, b + d + 0.5, z1, () => D(0, 0, w, 0.12, 0.3));
-    F(a, b + d + 0.5, z1, () => { win(1.1, 0.55, 3.6, 1.8, { thin: 1, n: 4, sill: false }); win(4.7, 0.05, 0.95, 2.3, { thin: 1, n: 1, sill: false }); win(5.65, 0.55, 3.3, 1.8, { thin: 1, n: 4, sill: false }); });
-    E(a + w, b + d + 0.5, z1, () => { win(2, 0.8, 1.6, 1.3, { thin: 1 }); win(5.2, 0.8, 1.1, 1.3, { thin: 1 }); });
-    // boční šikminy s kruhovým otvorem a úzký balkon mezi nimi
-    box(a + 0.6, b + d + 0.5, w - 1.2, 0.75, z1 - 0.05, 0.15, '#d9d4c6');
-    for (const x of [a + w - 0.45, a + 0.1]) { E(x + 0.35, b + d + 1.35, z1 - 0.1, () => { Q([[0.15, 0], [0.9, 0], [0.9, 3.2], [-0.25, 3.2]], wall); O(0.5, 1.9, 0.24, '#8b8a80'); }); F(x, b + d + 1.2, z1 - 0.1, () => Q([[0, 0], [0.35, 0], [0.35, 3.2], [0, 3.2]], wall)); }
-    F(a + 0.6, b + d + 1.25, z1, () => { R(0, 0.1, w - 1.2, 0.6, col); X('prkna', 0, 0.1, w - 1.2, 0.6); R(0, 0.84, w - 1.2, 0.07, '#e9e5da'); });
-    E(a + w, b + d + 0.5, z2 - 0.02, () => Q([[0, 0], [d + 0.5, 0], [d + 0.5, 0.1], [0, 0.7]], wall)); F(a, b + d + 0.5, z2 - 0.02, () => R(0, 0, w, 0.7, wall, 0.8));
-    slope([[a - 0.1, b + d + 1.5, z2 + 0.75], [a + w + 0.1, b + d + 1.5, z2 + 0.75], [a + w + 0.1, b - 0.3, z2 + 0.05], [a - 0.1, b - 0.3, z2 + 0.05]].map(p => p), '#8b8b86', 'plech');   // pultová střecha klesá dozadu
-    F(a - 0.1, b + d + 1.5, z2 + 0.42, () => R(0, 0, w + 0.2, 0.36, '#f3f0e6')); E(a + w + 0.1, b + d + 1.5, z2 + 0.42, () => Q([[0, 0], [d + 1.8, -0.7], [d + 1.8, -0.35], [0, 0.36]], '#f3f0e6')); chimney(a + 6.4, b + 2.2, z2 + 0.3, 1.2, 0.5, '#b9b4a8'); fence('plet', [1, 4.6], '#6f8f9a');
+    const y1 = b + d + 1.35, k = 0.22, rf = ['#6b4a3a', '#565b5e', '#7a5240'][v], H = 3.5;   // průčelí patra je zkosené: dole vyčnívá nejvíc (y1), nahoře ustupuje o k na metr výšky
+    box(a, b, w, d + 0.2, z1, 2.7, wall, { t: 'brizolit', top: false }); box(a, b + d + 0.2, w, 1.15, z1 - 0.22, 0.22, '#d9d4c6');
+    F(a, b + d + 0.2, z1, () => { D(0, 0, w, 2.7, 0.14); win(0.7, 0.55, 1.5, 1.5, { thin: 1, sill: false }); win(3, 0.55, 1.6, 1.5, { thin: 1, n: 2, sill: false }); win(4.6, 0.05, 0.9, 2, { thin: 1, n: 1, sill: false }); win(5.5, 0.55, 1.6, 1.5, { thin: 1, n: 2, sill: false }); win(7.9, 0.55, 1.4, 1.5, { thin: 1, sill: false }); });
+    E(a + 0.3, y1, z1, () => { Q([[0.05, 0], [1.15, 0], [1.15, H], [k * H, H]], wall, 0.86); O(0.75, 1.15, 0.24, '#5f625f'); });
+    F(a + 0.3, y1 - 0.1, z1, () => { for (let u = 0.1; u < w - 0.7; u += 0.32) R(u, 0.08, 0.17, 0.85, col); R(0, 0.9, w - 0.6, 0.08, '#eceae2'); R(0, 0.1, w - 0.6, 0.06, '#eceae2'); });   // zábradlí ze svislých latí
+    const at = h => y1 - k * h; slope([[a + 0.2, at(1.95) + 0.05, z1 + 1.95], [a + w - 0.2, at(1.95) + 0.05, z1 + 1.95], [a + w - 0.2, at(H), z1 + H], [a + 0.2, at(H), z1 + H]], rf, 'eternit');   // šikmý pás krytiny nad balkonem
+    E(a + w, y1, z1, () => { Q([[0, 0], [d + 1.35, 0], [d + 1.35, 2.7], [k * H, H]], wall); X('brizolit', 1.15, 0, d + 0.2, 2.7); O(0.75, 1.15, 0.25, '#77776f'); win(2.6, 0.8, 1.5, 1.3, { thin: 1 }); win(5.8, 0.8, 1.1, 1.3, { thin: 1 }); });
+    for (const x of [a, a + w - 0.3]) slope([[x, y1, z1], [x + 0.3, y1, z1], [x + 0.3, at(H), z1 + H], [x, at(H), z1 + H]], '#f1efe8');   // světlé hrany boků
+    slope([[a - 0.08, at(H) + 0.08, z1 + H + 0.06], [a + w + 0.08, at(H) + 0.08, z1 + H + 0.06], [a + w + 0.08, b - 0.15, z1 + 2.76], [a - 0.08, b - 0.15, z1 + 2.76]], '#6f6e69');   // pultová střecha klesá dozadu
+    ln([a + w + 0.08, at(H) + 0.08, z1 + H + 0.02], [a + w + 0.08, b - 0.15, z1 + 2.72], '#4b4a47', 0.5); ln([a - 0.08, at(H) + 0.08, z1 + H + 0.02], [a + w + 0.08, at(H) + 0.08, z1 + H + 0.02], '#4b4a47', 0.5); chimney(a + 6.4, b + 2.2, z1 + 2.9, 1.2, 0.5, '#b9b4a8'); fence('plet', [1, 4.6], '#6f8f9a');
   } },
   { id: 'katalog', type: 2, from: 1993, to: 2012, name: 'Katalogový dům', text: 'katalogový rodinný dům z devadesátých let a po roce 2000', sh: [[1.4, 2, 9.2, 7.4, 5.6]], bush: [[5.6, 10.7, 1.4], [6.6, 10.8, 1.5], [10.8, 10.4, 1.8]], draw(v) {
     lawn(); path(1.3, 9.4, 3, 2.3, '#c0a898'); path(7.4, 9.4, 1.2, 2.3, '#c0a898'); const a = 1.4, b = 2, w = 9.2, d = 7.4, wall = ['#f2cf83', '#eeb58c', '#dfe6b8'][v], c = ['#b9503a', '#8f4335', '#a84a36'][v], fr = '#fbfaf5';
