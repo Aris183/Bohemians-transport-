@@ -3,11 +3,18 @@
 // Modely jsou skutečné (název, výrobce a roky výroby ověřené z cs.wikipedia.org; viz pole info), jen „Autobus K1“ je zástupný. Obrázky se připojují zvlášť přes `art` (viz artFor); dokud
 // žádný není, hra kreslí dnešní tvary z kódu (renderer.js, trainart.js).
 
-// Období: platí od svého roku, dokud nezačne další (mezera 1939–1947 patří do První republiky).
+// Období: platí od svého roku do konce roku před dalším. Mění jen název a hlášku 1. ledna a záhlaví Přehledu, NE pravidla hry
+// (ceny, výrobu ani inflaci). tone = krátká věta vlastními slovy. houses (vzhled budov), news (noviny) a art (obrázky) se doplní později.
 export const ERAS = [
-  { id: 'republika', name: 'První republika', from: 1918 },
-  { id: 'socialismus', name: 'Socialistická éra', from: 1948 },
-  { id: 'dnes', name: 'Současnost', from: 1990 },
+  { id: 'republika', name: 'První republika', from: 1918, tone: 'Čerstvě vzniklé Československo se rychle rozvíjí; dopravu tvoří hlavně železnice, silnice a první nákladní auta.' },
+  { id: 'valka', name: 'Protektorát a válka', from: 1939, tone: 'Doba okupace a války; nové typy vozidel přicházejí jen zřídka.' },
+  { id: 'obnova', name: 'Poválečná obnova', from: 1945, tone: 'Země se po válce obnovuje, opravují se dráhy a silnice a vyrábějí se nové typy vozidel.' },
+  { id: 'socialismus', name: 'Budování socialismu', from: 1948, tone: 'Centrálně plánované hospodářství s důrazem na těžký průmysl a hromadnou dopravu.' },
+  { id: 'normalizace', name: 'Normalizace', from: 1969, tone: 'Rostou panelová sídliště a osobní doprava.' },
+  { id: 'prechod', name: 'Pád režimu a přechod', from: 1989, tone: 'Po listopadu 1989 přicházejí privatizace a zahraniční vozidla.' },
+  { id: 'cr', name: 'Česká republika', from: 1993, tone: 'Od 1. ledna 1993 existuje samostatná Česká republika s vlastní měnou.' },
+  { id: 'eu', name: 'Evropská unie', from: 2004, tone: 'Od května 2004 je Česko členem Evropské unie; přibývá přísnějších norem a modernějších vozidel.' },
+  { id: 'dnes', name: 'Současnost a budoucnost', from: 2020, tone: 'Poslední doba; po roce 2025 jsou modely vozidel vymyšlené.' },
 ];
 
 // Vozidla. from = rok příchodu do prodeje, to = poslední rok prodeje (null = bez konce; koupená vozidla jezdí dál).

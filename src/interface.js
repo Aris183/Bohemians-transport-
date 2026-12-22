@@ -9,6 +9,7 @@ import { rotateGhost, rotateDepot, moveGhost, confirmGhost, cancelGhost, upgrade
 import { borrow, repay, monthlyInterest, running, truckMonthCost, roadMonthCost } from './economy.js';
 import { cycleSpeed } from './gameLoop.js';
 import { cam } from './camera.js';
+import { eraOf, yearOf } from './eras.js';
 import { FIN_INCOME, FIN_EXPENSE, sumOf } from './finance.js';
 import { townById } from './passengers.js';
 import { openCab } from './cabview.js';
@@ -72,6 +73,7 @@ export function formatDate(day, startYear = state.startYear) {
   return dd + '. ' + mo + '. ' + yr;
 }
 
+const eraOfDay = day => eraOf(yearOf(day, state.startYear));   // období podle data hry
 export const say = html => { el('i').innerHTML = html; soundForMessage(html); };
 // Nápověda se zobrazí jen když je zapnutá v Nastavení. Důležité hlášky (chyby, výsledky) jdou přes say().
 export const sayHint = html => say(settings.hints ? html : '');
@@ -80,7 +82,7 @@ let shownFactor = 1;
 export function refreshHud() {
   if (econ.factor !== shownFactor) { shownFactor = econ.factor; buildBar(); }   // ceny na tlačítkách se po zdražení přepíšou
   el('m').innerHTML = '<b' + (state.money < 0 ? ' class="neg"' : '') + '>' + state.money + ' Kč</b>' + (state.loan ? ' · dluh ' + state.loan : '') + ' ▾';   // v mínusu červeně
-  el('d').textContent = formatDate(state.day);
+  el('d').textContent = formatDate(state.day); el('d').title = eraOfDay(state.day).name;
   if (el('fp').style.display === 'flex' && Date.now() - fleetAt > 1500) showFleet();   // přehled vozidel se průběžně obnovuje
   if (state.truckSel) {
     if (sigOf(state.truckSel) !== truckSig) showTruck(state.truckSel);   // vlaječka se změnila (auto dojelo do depa)
@@ -356,7 +358,7 @@ function showMoney(p) {
   const f = state.fin || { cur: {}, hist: [], total: {} }, cols = [['Tento měs.', f.cur], ['Minulý', f.hist[0] || {}], ['Před 2', f.hist[1] || {}], ['Celkem', f.total]];
   const num = v => v ? (v > 0 ? '+' : '') + v : '–';
   const row = (name, vals, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + name + '</td>' + vals.map(v => '<td class="' + (v < 0 ? 'neg' : '') + '">' + num(v) + '</td>').join('') + '</tr>';
-  let t = '<table class="ft"><tr><th></th>' + cols.map(c => '<th>' + c[0] + '</th>').join('') + '</tr>';
+  const era = eraOfDay(state.day); let t = '<div class="era"><b>' + (state.startYear + Math.floor(state.day / 360)) + ' – ' + era.name + '</b><br><small>' + era.tone + '</small></div><table class="ft"><tr><th></th>' + cols.map(c => '<th>' + c[0] + '</th>').join('') + '</tr>';
   t += '<tr class="sec"><td colspan="5">Příjmy</td></tr>';
   FIN_INCOME.forEach(([k, n]) => { if (cols.some(c => c[1][k])) t += row(n, cols.map(c => c[1][k] || 0)); });
   t += row('<b>Příjmy celkem</b>', cols.map(c => sumOf(c[1], FIN_INCOME)), 'sum');
