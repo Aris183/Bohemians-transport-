@@ -474,7 +474,7 @@ function doDemolish(t, fromDrag, quiet) {
     else if (kind === 'tower') state.inds.tower = state.inds.tower.filter(w => !(w.x === o.x && w.y === o.y));
     else if (rs) state.stations = state.stations.filter(q => q !== rs);
     else if (kind === 'airport') { state.depots = state.depots.filter(d => !(d.x === o.x && d.y === o.y)); state.stations = state.stations.filter(s => !(s.x === o.x && s.y === o.y)); }
-    else if (kind === 'depot') state.depots = state.depots.filter(d => !(d.x === o.x && d.y === o.y));
+    else if (kind === 'depot') { state.depots = state.depots.filter(d => !(d.x === o.x && d.y === o.y)); removeLineAt(o.x, o.y); }
     else state.stations = state.stations.filter(s => !(s.x === o.x && s.y === o.y));
     if (gone) stationGone(gone);   // vozidla, která na ni jezdila
   } else if (kind === 'tunnel') {   // zboří se celý tunel včetně silnice/koleje na vjezdech

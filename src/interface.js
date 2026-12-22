@@ -6,9 +6,10 @@ import { state } from './state.js';
 import { stationIcon, toolIcon, signalIcon } from './icons.js';
 import { SIGNAL_TYPES, signalType } from './signals.js';
 import { settings } from './settings.js';
+import { isEv, batLine, sendToCharge } from './ebus.js';
 import { wagText, buyTruck, buyBus, buyPlankTruck, buyCoalTruck, buyStoneTruck, buyBrickTruck, buyMailTruck, isMail, buyTrain, addWagon, removeWagon, maxWagons, currentYear, locoOf, wagonOf, isTrain, isPax, wagCount, trainLoad, trainStatus, capOf, isBus, isPlanks, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, addOrder, removeOrder, cycleAct, moveOrder, ordersOf, curStop, nextStop, MAX_ORDERS, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
 import { rotateGhost, rotateDepot, moveGhost, confirmGhost, cancelGhost, upgradeIndustry, plantForest, digShaft, buildingInfo, buildBridge, fields, repairHole, repairAllHoles, allHoles } from './buildings.js';
-import { borrow, repay, monthlyInterest, running, truckMonthCost, roadMonthCost } from './economy.js';
+import { borrow, repay, monthlyInterest, running, runningOf, truckMonthCost, roadMonthCost } from './economy.js';
 import { cycleSpeed } from './gameLoop.js';
 import { cam } from './camera.js';
 import { eraOf, yearOf } from './eras.js';
@@ -84,7 +85,7 @@ let menu = 'main';
 const SPEED_LABELS = ['▶ ×1', '▶▶ ×2', '▶▶▶ ×4', '⏸'];
 const btns = {};
 let rotBtn, confirmBtn, shownTruck = null, shownInfo = null, shownBridge = null, shownHole = null, truckSig = '', depotSig = '';
-const sigOf = k => k.id + ':' + k.out + ':' + k.returning + ':' + !!k.service + ':' + (k.oi || 0) + ':' + (k.orders || []).length;
+const sigOf = k => k.id + ':' + k.out + ':' + k.returning + ':' + !!k.service + ':' + !!k.recharge + ':' + (k.oi || 0) + ':' + (k.orders || []).length;
 
 // Datum z čísla dne (rok má 12 měsíců po 30 dnech).
 export function formatDate(day, startYear = state.startYear) {
@@ -327,9 +328,10 @@ function condBar(c) {
 }
 // Údaje o autě: rychlost, náklad, stáří, ujeto, provoz a výdělek (obnovuje se každou chvíli).
 function truckDetails(k) {
-  const r = running(), age = truckAge(k), old = isOld(k);
+  const r = runningOf(isEv(k)), age = truckAge(k), old = isOld(k);
   return [
     (isTrain(k) ? '🚂 <b>' + truckKmh(k) + ' km/h</b> · ' + locoOf(k).name + ' · ' + wagText(wagCount(k)) + ' · naloženo ' + trainLoad(k) + '/' + capOf(k): isBus(k) ? (k.air ? '✈️ <b>' : '🚌 <b>') + truckKmh(k) + ' km/h</b> · cestujících ' + (k.load || 0) + '/' + capOf(k) : (isMail(k) ? '✉️' : isPlanks(k) ? '🚛' : '🚚') + ' <b>' + truckKmh(k) + ' km/h</b> · náklad ' + (isMail(k) ? 'pošty ' : isPlanks(k) ? 'prken ' : '') + (k.load || 0) + '/' + capOf(k)) + ' · stav ' + condBar(k.cond ?? 100),
+    ...(isEv(k) ? [batLine(k)] : []),
     (old ? '⚠️ <b class="neg">' : '') + 'Stáří ' + years(age) + ' z ' + TRUCK_LIFE + (old ? ' – dosloužilé</b>' : '') + ' · poruch ' + (k.breaks || 0) +
       ' · <small>servis sám pod ' + SERVICE_AT + ' % (' + COST.service + ' Kč)</small>',
     'Ujeto ' + (k.odo || 0) + ' polí · provoz ' + r.truck + ' Kč/měs.' + (r.perTile ? ' + ' + r.perTile + ' Kč/pole' : '') + ' (tento měsíc ' + truckMonthCost(k) + ' Kč)',
@@ -380,8 +382,10 @@ function showTruck(k) {
   if (k.out) {
     tp.appendChild(btn(k.returning ? '🔴 Vrací se do depa' : '🔴 Poslat do depa', () => { say(recallTruck(k)); showTruck(k); }, 'wide'));
     if (!k.returning && !k.service && (k.cond ?? 100) < 100) tp.appendChild(btn('🔧 Do servisu', () => { say(sendToService(k)); showTruck(k); }, 'wide'));
+    if (isEv(k) && !k.returning && !k.service && k.bat < 0.95) tp.appendChild(btn('🔌 Nabít v depu', () => { say(sendToCharge(k)); showTruck(k); }, 'wide'));
   }
   else {
+    if (k.recharge) tp.appendChild(btn('🔴 Po nabití nechat v depu', () => { k.recharge = false; showTruck(k); }, 'wide'));
     tp.appendChild(btn('🟢 Poslat na cestu', () => { say(dispatchTruck(k)); showTruck(k); }, 'wide ok'));
     tp.appendChild(btn((isTrain(k) ? 'Prodat vlak (+' : isBus(k) ? 'Prodat autobus (+' : 'Prodat auto (+') + sellPrice(k) + ' Kč)', () => { say(sellTruck(k)); state.truckSel = null; refreshHud(); refreshPanels(); }, 'wide'));
   }

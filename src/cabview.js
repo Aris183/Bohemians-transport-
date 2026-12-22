@@ -518,7 +518,7 @@ function drawFrame(time, spd) {
   gauge(CX - 150, 362, 24, (k.out ? 0.5 : 0.1) + 0.04 * Math.sin(time * 3), steam ? 'tlak' : 'olej'); gauge(CX - 90, 362, 24, spd / (loco.speed * 1.0), 'km/h'); gauge(CX + 90, 362, 24, 0.7, steam ? 'voda' : 'palivo');
   g.strokeStyle = '#8a8d94'; g.lineWidth = 6; g.beginPath(); g.moveTo(CX + 190, 370); g.lineTo(CX + 215, 298); g.stroke(); g.fillStyle = '#b3261e'; g.beginPath(); g.arc(CX + 215, 296, 9, 0, 7); g.fill();
   } else {   // auto: rychloměr a palivo vpravo od volantu, volant vlevo (natáčí se podle zatáčení)
-    gauge(CX + 70, 362, 24, spd / TRUCK_SPEED, 'km/h'); gauge(CX + 130, 362, 22, 0.65, 'palivo');
+    gauge(CX + 70, 362, 24, spd / TRUCK_SPEED, 'km/h'); gauge(CX + 130, 362, 22, k.bat === undefined ? 0.65 : k.bat, k.bat === undefined ? 'palivo' : 'baterie');
     g.save(); g.translate(CX - 120, 380); g.rotate(steer * 0.7);
     g.strokeStyle = '#17171a'; g.lineWidth = 10; g.beginPath(); g.ellipse(0, 0, 74, 52, 0, 0, 7); g.stroke();
     g.lineWidth = 7; g.beginPath(); g.moveTo(-70, 0); g.lineTo(70, 0); g.moveTo(0, 0); g.lineTo(0, -50); g.stroke();
