@@ -284,11 +284,15 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 
 ### Test 3D (0.91)
 - *Hotovo:* vlak ČSD 310.0, všechny vagóny, pět druhů domů a les jako 3D modely přímo na mapě, samostatně od hry.
-- *Další kroky:* další lokomotivy, auta a autobusy podle fotek (databáze předloh se připravuje), podniky, nádraží, depo, koleje a tráva; vagóny a domy podle konkrétních předloh. Až budou modely hotové, rozhodnout, jestli 3D přenést do hlavní hry.
+- *Další kroky:* další lokomotivy, auta a autobusy podle fotek (databáze předloh se připravuje), podniky, nádraží, depo, koleje a tráva; vagóny a domy podle konkrétních předloh.
 - *Omezení:* rychlost na telefonu není změřená; krátká stopa hned po výjezdu z depa používá jednodušší natočení vozů.
 
 ### Rozpracováno na pozadí
-- Podniky podle fotek, domy podle doby, další 3D lokomotivy, historie lodí.
+- Podniky podle fotek (hotové, čekají na připojení) a k nim pole a ohrady s dobytkem kolem farem, prodej elektřiny (hotový, čeká na připojení), hraniční nádraží, další 3D lokomotivy, historie lodí.
+- *Hotovo (0.104):* nápověda k celé hře (❓) s hlídacím testem; stavby na lese si les vykácejí samy.
+- *Hotovo (0.103):* 3D vlaky i v běžné hře, s vypínačem v Nastavení. *Známé:* každý nový úhel nebo poloha kol se poprvé kreslí pomaleji, potom je rychlost stejná jako u kreslených; na telefonu nezměřeno.
+- *Hotovo (0.100):* domy podle doby ve 2D. *Známé:* první vykreslení po změně přiblížení je pomalejší; fotek předloh bylo prohlédnuto jen 6, u řady podob chybí zdroj (viz `NAVRH-fotky-domu.md`). *Plán:* domy podle doby i v kabině a ve 3D.
+- *Hotovo (0.101):* 3D modely ČSD 423.0, 534.0 a 720 v Testu 3D, předlohy všech vozidel v `NAVRH-fotky-modelu.md`. *Známé:* model 534.0 je poválečné provedení (1945), hra ji prodává od roku 1923. *Zbývá:* 475.1, 556.0, 751, 150, 363, 380, pak auta a autobusy.
 - *Hotovo (0.98):* realističtější tráva, voda a koleje. *Známé:* překreslení podkladu je asi 1,2–1,7× pomalejší než dřív (běžný snímek podobný), ověřit na telefonu. *Plán:* vlak ve výhybce po oblouku, teď jede přes střed pole.
 - *Známé po 0.93–0.94:* koleje v šikmých zatáčkách mají v kabině zlom; při velkém přiblížení (nad 3,5×) a vysoké kvalitě trvá snímek s lesem 35–65 ms, na telefonu nezměřeno.
 
@@ -311,6 +315,15 @@ Ve hře jen lokomotivy ČSD 363 a řada 380. Zbytek (Avia A20–A31, Škoda 1203
 - **Rozpracováno (0.75, schváleno varianta A):** `src/eras.js` (období, vozidla, budovy jako data), depo nabízí nejnovější model podle roku, `k.model` v uložení (VERSION 36), zprávy 1. ledna. **Na zítřek:** (1) nabídka víc modelů najednou (dnes jen nejnovější, starý N1 se v roce 1950 koupit nedá, i když se prodává do 1955); (2) provozní náklady nezávisí na modelu (všechny 30 Kč/měs.); (3) poštovní auto má pevných 20 ks bez ohledu na model; (4) panel vozidla zatím model neukazuje; (5) obrázky (`art`) a budovy v růstu měst (`growth.js`) se zatím nenapojují; (6) vyvážení cen modelů: změřeno na trase uhlí, N1 0,71 / N2 0,81 / N3 0,71 zisku z ceny za rok (N3 cena snížena na 8000, B3 na 8800), autobusy neměřeny.
 - Rok už se počítá (start 1918, `state.startYear`). Podle roku zpřístupňovat vozidla a budovy, měnit ceny a vzhled.
 - Případně volba startovního roku v menu.
+
+### Nápady hráče (myšlenky do budoucna, neschváleno, před začátkem rozepsat varianty)
+- **Příběhová verze:** další volba u Nové hry. Věrná mapa ČSR od roku 1918, města rozmístěná podle skutečnosti a s poměrně zmenšeným počtem obyvatel, historie zapojená do detailu (události, továrny, elektrárny a tratě v pravých letech). Naváže na reálné mapy níže, noviny a období.
+- **Vrtulník** od určitého roku (rok a typ ověřit, např. Mi-1/HC-2, Mi-2, Mi-8): malý heliport místo letiště, málo cestujících nebo pošta.
+- **Větší kolejové oblouky:** dnes se kolej lomí na jednom poli. Plynulý oblouk přes víc polí by vlakům dovolil jet zatáčkou rychleji a 3D modelům by slušel.
+- **Celá mapa ve 3D a otáčení pohledu:** možné, až budou mít 3D model domy, podniky, stanice a terén. Mezikrok bez přepisu hry: otáčení po čtvrtinách (4 pohledy). Stejný 3D svět by pak sloužil i pro **ruční řízení vozidel** (dnešní kabina kreslí okolí zvlášť a zjednodušeně).
+- **Solární a větrné elektrárny** (staví hráč, drahé, od skutečných let – roky ověřit): bez paliva, ale výkon kolísá (vítr po dnech, slunce podle ročního období). Připojí se vedením do sítě v `power.js`: drží vlaky v pohybu, když uhelné elektrárně dojde uhlí, a přebytek se prodá přes hraniční rozvodnu. K návrhu: úložiště (baterie nebo přečerpávací elektrárna), které by výpadky opravdu vyhladilo. Navazuje na prodej elektřiny a jádro.
+- **Spotřeba elektřiny roste s dobou:** dnes proud berou jen elektrické vlaky. Nápad: brát ho budou i podniky a města a později elektrobusy a elektrické náklaďáky (nabíjení v depu; typy a roky ověřit, např. Tesla Semi). Pak má smysl rozšiřovat zdroje. Podniky bez proudu by měly jen zpomalit, ne stát, aby se nerozbily starší hry.
+- **Lodě** mají zatím jen návrh (`NAVRH-lode.md`), tlačítko v nabídce přibude s nimi.
 
 ### Reálné mapy
 - Načíst mapu skutečného území (např. kraj v Čechách) místo náhodné: terén, řeky, lesy, města.

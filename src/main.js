@@ -8,9 +8,11 @@ import { generateWorld } from './generation.js';
 import { centerCamera, cam } from './camera.js';
 import { initRenderer, draw } from './renderer.js';
 import { initControls } from './controls.js';
-import { initUI, say, sayHint, refreshHud, refreshButtons, refreshPanels, syncUI, openInfo, openPanel } from './interface.js';
+import { initUI, say, sayHint, refreshHud, refreshButtons, refreshPanels, syncUI, openInfo, openPanel, openMenu } from './interface.js';
 import { startGhost, describeTile, commitLine, planBridge, lineTiles, fields } from './buildings.js';
 import { update } from './gameLoop.js';
+import { openHelp, closeHelp, helpOpen } from './help.js';
+import { syncTrains3d } from './train3d.js';
 import { newsYear } from './newspaper.js';
 import { settings, loadSettings, applySettings } from './settings.js';
 import { initMenu, showPause, hideMenu, showBankrupt } from './menu.js';
@@ -39,7 +41,7 @@ function tryFullscreen() {
 }
 function enterGame() {
   syncPrices(); centerCamera(window.innerWidth, window.innerHeight);
-  syncUI(); hideMenu(); state.paused = false; state.redraw = true; tryFullscreen();
+  syncUI(); hideMenu(); state.paused = false; state.redraw = true; tryFullscreen(); syncTrains3d();
 }
 // opts = { size, terrain, towns } z obrazovky Nová hra
 export function startNew(opts) {
@@ -53,6 +55,7 @@ document.getElementById('mn').addEventListener('click', () => {
   state.paused = true; state.ghost = null; state.mode = null;
   refreshButtons(); refreshPanels(); showPause();
 });
+document.getElementById('hb').addEventListener('click', () => { if (helpOpen()) closeHelp(); else openHelp(openMenu()); });   // nápověda k právě otevřené nabídce
 document.getElementById('rp').addEventListener('click', () => document.documentElement.classList.add('portrait-ok'));
 
 // Klepnutí na pole: podle zvoleného nástroje se staví, bourá, nebo se jen vypíšou informace.

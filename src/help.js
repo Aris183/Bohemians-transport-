@@ -1,0 +1,127 @@
+// Nápověda (tlačítko ❓ dole na liště, v menu i v pauze): popis celé hry po kapitolách.
+// Ceny, seznamy zboží, podniků, vozidel, semaforů a období se berou přímo z dat hry, takže nový řádek v config.js nebo eras.js se tu objeví sám.
+// Nový nástroj nebo pravidlo popiš v příslušné kapitole níže; tools/smoke-help.js hlídá, že tu žádný nástroj z nabídek nechybí.
+import { AIR, BANKRUPT_MONTHS, BIG_AIRPORT_YEAR, BRICK_HOUSE, BRIDGES, CARGO, COST, DEMOLISH_COST, FREIGHT_DIST, HOUSE_NAMES, INDUSTRY_LEVELS, INDUSTRY_TYPES, INTEREST, LOAN, LOAD_WAIT_DAYS, LOCOS, MAIL_CAP, MWH_PER_COAL, NEAR, NEEDS, POWER, RATE, SELL_FLOOR, SERVICE_AT, START_YEAR, TILE_M, TRUCK_LIFE, WAGONS, WIRE_YEAR, priceOf } from './config.js';
+import { ERAS, VEHICLES } from './eras.js';
+import { SIGNAL_TYPES } from './signals.js';
+import { BUILDING_TYPES, MAX_TRACKS } from './buildings.js';
+import { CS_MAX, MAX_ORDERS } from './trucks.js';
+import { SLOTS } from './saves.js';
+import { state } from './state.js';
+
+const kc = n => Math.round(n).toLocaleString('cs-CZ') + ' Kč', pct = n => Math.round(n * 100) + ' %';
+const ul = items => '<ul>' + items.map(i => '<li>' + i + '</li>').join('') + '</ul>', ol = items => '<ol>' + items.map(i => '<li>' + i + '</li>').join('') + '</ol>';
+const table = (head, rows) => '<div class="tw"><table><tr>' + head.map(x => '<th>' + x + '</th>').join('') + '</tr>' + rows.map(r => '<tr>' + r.map(x => '<td>' + x + '</td>').join('') + '</tr>').join('') + '</table></div>';
+const placeName = t => (t === 'town' ? 'město' : INDUSTRY_TYPES[t].name), places = v => [].concat(v).map(placeName).join(', ');
+const RATE_KEY = { planks: 'plank', bricks: 'brick' };   // klíče sazeb se u dvou druhů jmenují jinak než náklad
+const icon = c => (WAGONS.find(w => w.cargo === c) || { icon: '' }).icon;
+const years = v => v.from + (v.to ? '–' + v.to : ' a dál');
+
+// Kapitoly: id, ikona, název a funkce, která vrátí text (volá se při otevření, takže ceny jsou vždy dnešní).
+export const HELP = [
+  { id: 'start', icon: '🚀', title: 'První kroky', html: () =>
+    '<p>Jsi majitel dopravní firmy. Hra začíná v roce ' + START_YEAR + '. Vozíš suroviny do továren, zboží a lidi do měst a vyděláváš.</p><h3>První nákladní auto</h3>' + ol([
+      'Najdi na mapě <b>lesní těžbu</b> a <b>pilu</b>. Pomůže 🗺 minimapa dole.',
+      '🛣️ Silnice → <b>Nákladní zastávka</b>: jednu postav u lesní těžby, druhou u pily (nejdál ' + INDUSTRY_LEVELS[0].near + ' pole od podniku).',
+      'Spoj je <b>silnicí</b> a vedle ní postav <b>Depo</b>.',
+      'Klepni na depo → <b>Nové vozidlo</b> → nákladní auto na dřevo.',
+      'V panelu auta nastav <b>odkud a kam</b> a dej <b>🟢 Poslat na cestu</b>.',
+      'Až to vydělává, odvážej z pily prkna do města a přidávej další auta.']) +
+    '<p><b>Tip:</b> delší trasa vydělá na kusu víc. Velmi krátká trasa se nevyplatí.</p>' },
+
+  { id: 'control', icon: '👆', title: 'Ovládání', html: () =>
+    ul(['<b>Posun:</b> jeden prst (bez zapnutého nástroje), nebo dva prsty kdykoli. <b>Přiblížení:</b> dva prsty.',
+      '<b>Klepnutí</b> na budovu, vozidlo nebo výmol otevře jeho panel.',
+      '<b>Stavba tahem:</b> silnice, koleje, mosty a tunely se táhnou jedním prstem. Zelené pole se postaví, červené ne.',
+      '<b>Stavba klepnutím:</b> zastávky, depa a letiště ukážou náhled. Doladíš ho šipkami a dáš Potvrdit.',
+      'Klepnutí na zapnutý nástroj ho <b>vypne</b>.']) +
+    '<h3>Dolní lišta</h3>' + ul(['<b>Peníze</b> otevřou banku.', '<b>🗺</b> je minimapa.', '<b>▶ ×1</b> přepíná rychlost času až na pauzu.', '<b>❓</b> je tahle nápověda, otevře se rovnou u zapnuté nabídky.', '<b>☰</b> hru zastaví: ukládání, načítání, archiv novin, nastavení.']) +
+    '<h3>Tlačítka vpravo</h3>' + ul(['🛣️ Silnice, 🚆 Železnice, ✈️ Letadla, ⚡ Infrastruktura (elektřina a voda), ⛰️ Krajina.', '📊 <b>Přehled:</b> seznam vozidel a finance firmy po měsících.']) +
+    '<p><b>Na počítači:</b> šipky nebo WASD posouvají mapu, kolečko přibližuje.</p>' },
+
+  { id: 'chains', icon: '🏭', title: 'Výrobní řetězce', html: () =>
+    '<p>Těžba, farma a studna pracují, jen když je u nich <b>nakládací zastávka nebo nádraží</b>. Pila, cihelna a další továrny potřebují, abys jim <b>dovezl suroviny</b>.</p>' +
+    table(['Zboží', 'Odkud', 'Kam', 'Základ za kus'], Object.keys(CARGO).map(c => [icon(c) + ' ' + CARGO[c].name, places(CARGO[c].from), places(CARGO[c].to), kc(RATE[RATE_KEY[c] || c] || 0)])) +
+    '<h3>Podniky</h3>' + table(['Podnik', 'Potřebuje', 'Vyrábí'], Object.keys(INDUSTRY_TYPES).map(t => { const b = BUILDING_TYPES[t] || { inputs: [], outputs: [] }; return [INDUSTRY_TYPES[t].name, t === 'power' ? 'uhlí' : b.inputs.join(' + ') || '–', t === 'power' ? 'elektřinu' : t === 'coal' ? 'uhlí' : t === 'tower' ? 'vodu pro město' : b.outputs.join(', ') || '–']; })) +
+    ul(['<b>Lesní těžba</b> kácí okolní les a ten časem doroste. V jejím panelu nebo v Krajině můžeš stromy vysadit.', '<b>Uhelný důl</b> má omezené ložisko. Až dojde, dá se v panelu vyhloubit nová šachta. Ostatní těžba je nevyčerpatelná.', '<b>Huť</b> potřebuje rudu i uhlí zároveň: 1 ruda + 1 uhlí = 1 ocel.',
+      '<b>Vylepšení:</b> podnik má ' + INDUSTRY_LEVELS.length + ' úrovně (tlačítko ⬆ v panelu). Denní výroba je ' + INDUSTRY_LEVELS.map(l => l.out).join(' / ') + ' ks a zastávka smí stát ' + INDUSTRY_LEVELS.map(l => l.near).join(' / ') + ' polí daleko. Cena: ' + INDUSTRY_LEVELS.slice(1).map(l => kc(priceOf(l.cost))).join(' a ') + '.']) },
+
+  { id: 'towns', icon: '🏘️', title: 'Města a jejich růst', html: () =>
+    '<p>Město roste rychleji, když mu vozíš, co potřebuje. Co má splněno, uvidíš po klepnutí na dům.</p>' +
+    ul(NEEDS.filter(n => n.on).map(n => n.icon + ' <b>' + n.name + '</b>' + (n.w > 1 ? ' – pomáhá nejvíc' : ''))) +
+    '<p><b>' + HOUSE_NAMES[BRICK_HOUSE] + '</b> se postaví, jen když město dostává <b>cihly i vodu</b>.</p>' +
+    '<p>Lidé a pošta chodí na zastávku z domů do <b>' + NEAR + ' polí</b>. Čím víc obyvatel v okolí, tím víc jich čeká. Každý cestuje jen do měst, kam odtud něco jezdí.</p><p>Domy vypadají podle roku, kdy byly postavené. V panelu domu je název podoby a rok stavby.</p>' },
+
+  { id: 'roads', menu: 'roads', icon: '🛣️', title: 'Silnice a zastávky', html: () =>
+    ul(['<b>Silnice</b> (' + kc(COST.road) + ' za pole): táhni rovnou čáru.', '<b>Most</b>: táhni od břehu k břehu, pak vyber typ.', '<b>Tunel</b> (' + kc(COST.tunnel) + ' za pole): táhni od úpatí kopce na druhou stranu.',
+      '<b>Nákladní zastávka</b> a <b>Osobní zastávka</b>: buď průjezdná na rovné silnici (' + kc(COST.stop) + '), nebo u cesty na trávě (' + kc(COST.station) + ').', '<b>Depo</b> (' + kc(COST.depot) + '): vedle silnice. Kupují se tu a opravují auta a autobusy.', '<b>Buldozer</b> bourá klepnutím nebo tahem.', '<b>Les</b> pod silnicí, zastávkou, depem, nádražím nebo letištěm se vykácí sám za ' + kc(DEMOLISH_COST.forest) + ' za pole. Cenu ukáže náhled.']) +
+    table(['Most', 'Cena za pole', 'Nejdelší', 'Rychlost'], BRIDGES.map(b => [b.icon + ' ' + b.name, kc(b.cost), b.max >= 99 ? 'bez omezení' : b.max + ' polí', pct(b.speed)])) +
+    ul(['Auta na sebe čekají, takže na přetížené silnici vzniká <b>kolona</b>.', 'Na silnici se tvoří <b>výmoly</b>, které auta ničí. Klepni na výmol a dej Opravit (' + kc(COST.holeRepair) + ').', 'Kde silnice kříží kolej, vznikne <b>přejezd se závorami</b>.']) },
+
+  { id: 'rails', menu: 'rails', icon: '🚆', title: 'Železnice', html: () => {
+    const len = m => (m / TILE_M).toLocaleString('cs-CZ', { maximumFractionDigits: 1 });
+    return ol(['<b>Koleje</b> (' + kc(COST.rail) + ' za pole): táhni rovně nebo šikmo.', '<b>Nádraží</b> (' + kc(COST.railStation) + ' za pole): táhni po koleji, délka podle vlaku. Tahem do šířky vznikne až ' + MAX_TRACKS + ' kolejí vedle sebe. Je společné pro zboží, lidi i poštu.', '<b>Žel. depo</b> (' + kc(COST.railDepot) + '): vedle koleje, napoj ho kolejí.', 'Klepni na depo → <b>Nové vozidlo</b>: vyber lokomotivu a vagóny, nebo ⚡ Hotový vlak.', 'Nastav trasu a pošli vlak na cestu.']) +
+    ul(['<b>Žel. most</b> a <b>Žel. tunel</b> se staví stejně jako silniční.', 'Nádraží musí být dost dlouhé: vagón zabere asi ' + len(15) + ' pole. Jinak vlak uveze jen tolik vagónů, kolik se vejde.', 'Vlak do kopce zpomaluje tím víc, čím je těžší.', 'Jezdí-li na trati víc vlaků, postav <b>Semafor</b>, jinak se srazí. Viz kapitola Semafory.', 'Elektrické lokomotivy potřebují <b>Trolej</b> a proud. Viz kapitola Elektřina.', 'Za zbourané koleje dostaneš peníze (' + kc(-DEMOLISH_COST.rail) + ' za pole).']) +
+    table(['Lokomotiva', 'Prodej', 'Vagónů'], LOCOS.map(l => [l.name, l.year + (l.to ? '–' + l.to : ' a dál'), l.power])) +
+    '<p><b>Vagóny:</b> ' + WAGONS.map(w => w.icon + ' ' + w.name.replace(/^Vagón na /, '') + ' (' + w.cap + ')').join(', ') + '. V závorce je, kolik uvezou.</p>'; } },
+
+  { id: 'signals', icon: '🚦', title: 'Semafory', html: () =>
+    '<p>Bez semaforů se vlaky na jedné koleji <b>srazí</b> a platíš pokutu ' + kc(COST.crash) + '. Začni blokovým semaforem, na většinu tratí stačí.</p>' +
+    SIGNAL_TYPES.map(t => '<h3>' + t.name + ' (' + t.short + ')</h3><p>' + t.what + '</p>' + ul(['🔴 <b>Červená:</b> ' + t.red, '📍 <b>Kam:</b> ' + t.where, '💡 <b>Příklad:</b> ' + t.example])).join('') +
+    '<p>Potkají-li se dva vlaky u semaforů, jeden umí <b>couvnout do výhybny</b> (vedlejší koleje), pokud ji má za sebou.</p>' },
+
+  { id: 'power', menu: 'infra', icon: '⚡', title: 'Elektřina', html: () =>
+    '<p>Od roku <b>' + WIRE_YEAR + '</b> můžeš elektrifikovat tratě.</p>' + ol(['<b>Trolej</b> (' + kc(COST.wire) + ' za pole): táhni po koleji.', '<b>Měnírna</b> (' + kc(COST.subst) + '): hned vedle koleje s trolejí.', '<b>Vedení</b> (' + kc(COST.pline) + ' za pole): táhni od elektrárny k měnírně.', 'Do elektrárny vozíš <b>uhlí</b>.', 'V železničním depu koupíš elektrickou lokomotivu.']) +
+    ul(['<b>Barvy:</b> 🟢 pod proudem, 🟡 málo proudu, 🔴 bez proudu.', 'Elektrárna dá bez uhlí jen ' + POWER.base + ' MW. S uhlím podle úrovně ' + INDUSTRY_LEVELS.map(l => POWER.base + l.out * MWH_PER_COAL).join(' / ') + ' MW.', 'Jedoucí elektrická lokomotiva odebírá zhruba ' + LOCOS.filter(l => l.kind === 'electric').map(l => (l.power * POWER.loco).toLocaleString('cs-CZ', { maximumFractionDigits: 1 })).join(' / ') + ' MW (' + LOCOS.filter(l => l.kind === 'electric').map(l => l.name).join(', ') + ').', 'Když je proudu málo, vlaky jedou na ' + pct(POWER.weak) + ' rychlosti. Bez spojení s elektrárnou čekají.', 'Na jednu síť můžeš připojit víc elektráren i měníren, výkon se sčítá.']) },
+
+  { id: 'water', icon: '🚰', title: 'Voda', html: () =>
+    ol(['Najdi na mapě <b>studnu</b> a postav u ní nákladní zastávku nebo nádraží.', '⚡ Infrastruktura → <b>Vodojem</b> (' + kc(COST.tower) + '): na trávu ve městě. Každé město smí mít jeden.', 'U vodojemu postav zastávku a voz do něj vodu.']) + '<p>Město si vodu odebírá podle počtu obyvatel. Dokud ji má, roste rychleji a s cihlami staví činžovní domy.</p>' },
+
+  { id: 'air', menu: 'air', icon: '✈️', title: 'Letadla', html: () => {
+    const planes = VEHICLES.filter(v => v.kind === 'plane');
+    return ol(['✈️ Letadla → <b>Letiště</b> (' + kc(COST.airport) + ', travnatá dráha, 2 stání), nebo <b>Velké letiště</b> (' + kc(COST.airportBig) + ', od roku ' + BIG_AIRPORT_YEAR + ', 5 stání).', 'Postav druhé letiště v <b>jiném městě</b>.', 'Klepni na letiště → <b>Nové vozidlo</b>. Letadlo se kupuje přímo tady.', 'Nastav trasu a dej Vyslat.']) +
+    '<p>Letadla vozí cestující, platí se za ně ' + AIR.fare.toLocaleString('cs-CZ') + '× víc než v autobuse. Na dráze je vždy jen jedno, ostatní krouží. Letiště s hodně letadly potřebuje víc stání.</p>' +
+    table(['Letadlo', 'Prodej', 'Míst', 'Letiště'], planes.map(v => [v.name, years(v), v.cap, v.big ? 'jen velké' : 'malé i velké'])); } },
+
+  { id: 'orders', icon: '🔁', title: 'Trasy a překládání', html: () =>
+    ul(['Vozidlo má seznam až <b>' + MAX_ORDERS + ' zastávek</b> a objíždí je dokola.', '<b>⏳ plno</b> znamená, že čeká na plný náklad. Bez toho nákladní vozidlo odjede nejpozději po ' + LOAD_WAIT_DAYS + ' dnech s tím, co má.', '<b>Překládání:</b> na zastávce dej „📥 složit do skladu“ a jinému vozidlu „📤 naložit ze skladu“. Třeba auto sveze dřevo k nádraží a vlak ho odveze dál. Sklad pojme ' + CS_MAX + ' kusů od každého zboží.', 'Zaplatí se až v cíli podle celé vzdálenosti a výdělek se mezi vozidla rozdělí.', 'Lidé a pošta se nepřekládají.']) },
+
+  { id: 'vehicles', icon: '🚚', title: 'Auta, autobusy, údržba', html: () => {
+    const row = v => [v.name, years(v), v.cap];
+    return ul(['Depo nabízí vždy <b>nejnovější model</b> daného roku. Koupená starší vozidla jezdí dál.', 'Vozidlo se opotřebovává. Pod <b>' + SERVICE_AT + ' %</b> samo zajede do depa na servis (' + kc(COST.service) + ').', 'Životnost je <b>' + TRUCK_LIFE + ' let</b>. Potom se vozidlo častěji porouchá, je lepší ho vyměnit.', 'Prodejní cena klesá s věkem až na ' + pct(SELL_FLOOR) + '. Nepoužité vozidlo vrátíš za plnou cenu.', '<b>👁 Z kabiny</b> v panelu jedoucího vozidla ukáže pohled řidiče.', 'Poštovní auto uveze ' + MAIL_CAP + ' kusů pošty.']) +
+    '<h3>Nákladní auta</h3>' + table(['Model', 'Prodej', 'Uveze'], VEHICLES.filter(v => v.kind === 'truck').map(row)) + '<h3>Autobusy</h3>' + table(['Model', 'Prodej', 'Míst'], VEHICLES.filter(v => v.kind === 'bus').map(row)); } },
+
+  { id: 'money', icon: '💰', title: 'Peníze', html: () =>
+    ul(['<b>Zboží</b> se platí za kus podle vzdálenosti: na 10 polí ' + pct(FREIGHT_DIST(10)) + ' základu, na 30 polí ' + pct(FREIGHT_DIST(30)) + ', na 60 polí ' + pct(FREIGHT_DIST(60)) + '.', '<b>Cestující a pošta</b> platí podle vzdálenosti a rychlosti. Když cesta trvá dlouho, dostaneš míň.', '<b>Provoz:</b> platí se jednou za měsíc za vozidla, silnice a elektrické vedení. Výši zvolíš v Nastavení.', '<b>Banka</b> (klepni na peníze): půjčka po ' + kc(LOAN.step) + ', nejvýš ' + kc(LOAN.max) + '. Úrok je ' + pct(INTEREST) + ' měsíčně.', '<b>Bankrot</b> přijde, když je firma ' + BANKRUPT_MONTHS + ' měsíce po sobě v mínusu. Hra nabídne půjčku nebo nouzový prodej vozidel.', '<b>Inflace:</b> ceny i výdělky každý rok rostou. Vypnout ji jde v Nastavení.', 'Kolik co vydělává, ukáže 📊 Přehled → Finance.']) },
+
+  { id: 'land', menu: 'land', icon: '⛰️', title: 'Krajina a bourání', html: () =>
+    ul(['<b>Zvednout</b> a <b>Snížit</b> (' + kc(COST.terra) + ' za roh): klepni blízko rohu pole.', '<b>Srovnat</b>: táhni obdélník, srovná se na výšku prvního pole.', '<b>Vysadit stromy</b> (' + kc(COST.plant) + ' za pole): táhni obdélník, les časem vyroste.', '<b>Buldozer</b>: táhni obdélník přes silnice, koleje a les. Budovy se bourají klepnutím.', 'Terén nejde měnit pod stavbami a u vody.']) },
+
+  { id: 'history', icon: '📰', title: 'Historie a noviny', html: () =>
+    '<p>Rok trvá při rychlosti ×1 asi 12 minut. Vozidla, domy i možnosti stavby se mění podle skutečných let. Na Nový rok vyjdou <b>noviny</b>, starší čísla jsou v ☰ → Archiv novin. U vozidel v depu je karta ⓘ s historií.</p>' +
+    ERAS.map(e => '<p><b>' + e.from + ' – ' + e.name + '.</b> ' + e.tone + '</p>').join('') },
+
+  { id: 'settings', icon: '⚙️', title: 'Ukládání a nastavení', html: () =>
+    ul(['<b>Ukládání:</b> ☰ → Uložit hru, ' + SLOTS + ' pozice. Hra se <b>neukládá sama</b> a uložené hry zůstávají jen v tomto prohlížeči.', '<b>Když se hra trhá:</b> v Nastavení sniž Kvalitu grafiky a přepni Vlaky na kreslené.', '<b>Vlaky:</b> 3D modely mají zatím jen některé lokomotivy, ostatní jsou kreslené.', '<b>Testovací svět</b> (Nová hra) má postavené skoro všechno, hodí se na vyzkoušení. Rok si vybereš.', '<b>Test 3D</b> ukazuje 3D modely vlaků, domů a stromů.', 'Co se změnilo v poslední verzi, je v Nastavení → Co je nového.']) },
+];
+
+const el = id => document.getElementById(id);
+let current = 'start', wasPaused = false;
+export const helpOpen = () => el('hl').style.display === 'flex';
+// Otevře nápovědu; topic = id kapitoly nebo klíč nabídky (roads, rails, …), bez něj naposledy čtená kapitola. Hra po dobu čtení stojí.
+export function openHelp(topic) {
+  if (!helpOpen()) { wasPaused = state.paused; state.paused = true; }
+  const t = topic && HELP.find(q => q.menu === topic || q.id === topic); if (t) current = t.id;
+  el('hl').style.display = 'flex'; render();
+}
+export function closeHelp() { if (!helpOpen()) return; el('hl').style.display = 'none'; state.paused = wasPaused; }
+function render() {
+  const box = el('hl'), nav = document.createElement('div'), body = document.createElement('div'), t = HELP.find(q => q.id === current), old = box.querySelector('.hnav'), keep = old ? [old.scrollLeft, old.scrollTop] : [0, 0];
+  nav.className = 'hnav'; body.className = 'hbody'; box.replaceChildren(nav, body);
+  const add = (html, fn, cls) => { const b = document.createElement('button'); b.innerHTML = html; if (cls) b.className = cls; b.addEventListener('click', fn); nav.appendChild(b); return b; };
+  add('✕ Zavřít', closeHelp, 'hx');
+  HELP.forEach(q => add('<span>' + q.icon + '</span> ' + q.title, () => { current = q.id; render(); }, q.id === current ? 'on' : ''));
+  body.innerHTML = '<h2>' + t.icon + ' ' + t.title + '</h2>' + t.html();
+  [nav.scrollLeft, nav.scrollTop] = keep; const on = nav.querySelector('.on'); on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeHelp(); });
