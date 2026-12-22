@@ -342,26 +342,49 @@ function billets(x, y, w, d, z) { const c = '#7b8791'; block(x, y, w, d, z, 0.8,
 function hand(x, y) { block(x - 4, y - 1.3, 8, 2.6, 0.9, 0.5, '#6b4e38', 'planksH'); if (mode === 'draw') [-2.8, 2.8].forEach(d => { const p = proj(x + d, y + 1.2, 0.5); g.beginPath(); g.ellipse(p[0], p[1], 0.75, 0.85, 0, 0, 6.3); g.fillStyle = '#1d1b1a'; g.fill(); }); }
 
 // ---------- obrázky do mezipaměti ----------
-// Od každého obrázku se drží jen jedno zvětšení. Po změně přiblížení se překreslují postupně (do té doby se použije starý).
-const sprites = new Map(), S_CAP = 8, MAX_PX = 7e6, BUDGET = 7;   // největší zvětšení, nejvíc bodů celkem, ms na snímek
-let px = 0, frame = 0, spent = 0, waiting = false;
+// Od každého obrázku se drží jen jedno zvětšení. Při změně přiblížení se chvíli používá starý obrázek; jakmile se zvětšení ustálí,
+// překreslí se postupně přesně v bodech obrazovky. Takový obrázek se jen kopíruje bez přepočítávání: je to rychlejší a ostřejší.
+const sprites = new Map(), S_CAP = 8, MAX_PX = 7e6, BUDGET = 7, SETTLE = 220;   // největší zvětšení, nejvíc bodů celkem, ms na snímek, za kolik ms je přiblížení ustálené
+let px = 0, frame = 0, spent = 0, waiting = false, seenS = 0, seenT = 0;
 export function plantFrame() { frame++; spent = 0; waiting = false; if (px > MAX_PX) trim(); }   // volá se na začátku snímku
 export const plantsWaiting = () => waiting;
 function trim() { for (const [k, s] of [...sprites].sort((a, b) => a[1].used - b[1].used)) { if (px <= MAX_PX || s.used >= frame - 1) break; px -= s.cv.width * s.cv.height; s.cv.width = 0; sprites.delete(k); } }
-// key = co je na obrázku, box = [x0, y0, x1, y1] v pixelech mapy, S = zvětšení, fn = kreslení
-function sprite(ctx, key, box, S, fn) {
-  let s = sprites.get(key);
-  if (!s || s.S !== S) {
+// V jakém zvětšení má obrázek být: ustálené přiblížení přesně, jinak nechat starý, dokud není moc hrubý nebo moc velký.
+function scaleFor(s) {
+  const t = performance.now(); if (s !== seenS) { seenS = s; seenT = t; }
+  return { S: Math.min(S_CAP, s), calm: t - seenT >= SETTLE };
+}
+// Vodorovné pruhy obrázku, ve kterých něco je: nad dvorem bývá jen komín a prázdné okolí by se zbytečně kopírovalo.
+// Obrázek se třikrát zmenší na polovinu (nic tenkého se neztratí) a hledá se v malém.
+let half = null;
+function strips(cv) {
+  half = half || [0, 1, 2].map(() => document.createElement('canvas')); let a = cv, w = cv.width, h = cv.height;
+  for (const c of half) { const W = Math.ceil(w / 2), H = Math.ceil(h / 2); c.width = W; c.height = H; c.getContext('2d', { willReadFrequently: true }).drawImage(a, 0, 0, w, h, 0, 0, w / 2, h / 2); a = c; w = W; h = H; }
+  const d = half[2].getContext('2d').getImageData(0, 0, w, h).data, o = [], R = 4;
+  for (let y = 0; y < h; y += R) {
+    let x0 = w, x1 = -1; for (let v = Math.max(0, y - 1); v <= Math.min(h - 1, y + R); v++) for (let x = 0; x < w; x++) if (d[(v * w + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
+    if (x1 < 0) continue;
+    const X = Math.max(0, x0 - 1) * 8, Y = y * 8, W = Math.min(cv.width, (x1 + 2) * 8) - X, H = Math.min(cv.height, (y + R) * 8) - Y, l = o[o.length - 1];
+    if (l && l[1] + l[3] === Y && Math.abs(l[0] - X) < 24 && Math.abs(l[2] - W) < 24) { const e = Math.max(l[0] + l[2], X + W); l[0] = Math.min(l[0], X); l[2] = e - l[0]; l[3] += H; } else o.push([X, Y, W, H]);
+  }
+  return o;
+}
+// key = co je na obrázku, box = [x0, y0, x1, y1] v pixelech mapy, want = zvětšení, fn = kreslení. ctx má počátek na celém bodu obrazovky.
+function sprite(ctx, key, box, want, fn) {
+  let s = sprites.get(key); const S = want.S;
+  if (!s || (s.S !== S && (want.calm || s.S < S * 0.6 || s.S > S * 2.2))) {
     if (spent > (s ? BUDGET : 40)) { waiting = true; if (!s) return; }   // nový podnik smí snímek zdržet víc, ale ne všechny naráz (dokreslí se v dalším snímku)
     else {
-      const t0 = performance.now(), cv = s ? s.cv : document.createElement('canvas'); if (s) px -= cv.width * cv.height;
-      cv.width = Math.ceil((box[2] - box[0]) * S); cv.height = Math.ceil((box[3] - box[1]) * S); px += cv.width * cv.height;
-      const c = cv.getContext('2d'); patCtx = patCtx || document.createElement('canvas').getContext('2d'); c.setTransform(S, 0, 0, S, -box[0] * S, -box[1] * S);
+      const t0 = performance.now(), cv = s ? s.cv : document.createElement('canvas'), x0 = Math.floor(box[0] * S), y0 = Math.floor(box[1] * S); if (s) px -= cv.width * cv.height;
+      cv.width = Math.ceil(box[2] * S) - x0; cv.height = Math.ceil(box[3] * S) - y0; px += cv.width * cv.height;
+      const c = cv.getContext('2d'); patCtx = patCtx || document.createElement('canvas').getContext('2d'); c.setTransform(S, 0, 0, S, -x0, -y0);
       g = c; res = Math.max(4, Math.min(20, Math.round(S * 1.9 / 2) * 2)); hulls = []; mode = 'draw'; fn(); g = null;
-      s = { cv, S, used: frame }; sprites.set(key, s); spent += performance.now() - t0;
+      s = { cv, S, x0, y0, used: frame, parts: strips(cv) }; sprites.set(key, s); spent += performance.now() - t0;
     }
   }
-  s.used = frame; ctx.drawImage(s.cv, box[0], box[1], s.cv.width / s.S, s.cv.height / s.S);
+  if (s.S !== S) waiting = true;   // ještě se dokreslí v přesném zvětšení
+  s.used = frame; const k = 1 / s.S; if (s.S !== S) ctx.drawImage(s.cv, s.x0 * k, s.y0 * k, s.cv.width * k, s.cv.height * k);   // jiné zvětšení: vcelku, mezi pruhy by byly vidět švy
+  else for (const [x, y, w, h] of s.parts) ctx.drawImage(s.cv, x, y, w, h, (s.x0 + x) * k, (s.y0 + y) * k, w * k, h * k);
 }
 const twice = fn => { mode = 'shadow'; fn(); castShadows(); mode = 'draw'; fn(); };   // nejdřív stíny všech částí, pak části samotné
 
@@ -387,8 +410,9 @@ const step = (v, max, n) => v > 0 ? Math.max(1, Math.min(n, Math.ceil(n * Math.s
 export const hasPlantArt = code => !!PLANTS[code];
 // Nakreslí podnik se zadním rohem na poli (ox, oy). m = údaje podniku (sklady, úroveň lv), now = čas v s, s = bodů obrazovky na pixel mapy.
 export function drawPlant(ctx, code, ox, oy, m, now, s) {
-  const p = PLANTS[code], n = SIZE[code], lv = Math.max(1, Math.min(3, (m && m.lv) || 1)), S = Math.min(S_CAP, Math.pow(2, Math.ceil(Math.log2(s) * 2 - 0.35) / 2));   // stupně po √2; o 11 % menší obrázek než obrazovka ještě není poznat a šetří paměť
+  const p = PLANTS[code], n = SIZE[code], lv = Math.max(1, Math.min(3, (m && m.lv) || 1)), S = scaleFor(s);
   ctx.save(); ctx.translate((ox - oy) * 16, (ox + oy) * 8);
+  const t = ctx.getTransform(); ctx.setTransform(t.a, 0, 0, t.d, Math.round(t.e), Math.round(t.f));   // na celé body obrazovky
   sprite(ctx, code + 'L' + lv, [-n * 16 - 2, -p.up, n * 16 + (p.right || 16), n * 16 + 2], S, () => { p.ground(lv); twice(() => p.body(lv)); });
   // zásoby: [klíč, [x, y, šířka, hloubka, výška] v metrech, kreslení]
   if (p.stock) for (const [k, [x, y, w, d, h], fn] of p.stock(m || {}, lv)) sprite(ctx, code + k, [proj(x, y + d)[0] - 3, proj(x, y, h)[1] - 3, proj(x + w, y)[0] + 3 + h * 0.7, proj(x + w, y + d)[1] + 3], S, () => twice(fn));
