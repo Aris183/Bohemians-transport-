@@ -1,7 +1,7 @@
 // Kreslení napájení troleje: stožáry vedení, dráty, vývod z elektrárny a měnírna. Jen čte stav; kreslicí pomůcky dostane z renderer.js (A).
 import { state } from './state.js';
 import { B, N } from './config.js';
-import { powerNet, exportOut } from './power.js';
+import { powerNet, exportOut, lineLevel } from './power.js';
 
 const LEVEL = { ok: ['#4be36a', 'rgba(75,227,106,'], weak: ['#ffd23c', 'rgba(255,210,60,'], none: ['#ff4b3e', 'rgba(255,75,62,'] };
 const ARM_Z = 23, TOP_Z = 28.5, GANTRY_Z = 13, ROOF_Z = 18.5, PORT_Z = 18;   // výšky zavěšení drátů (px): spodní rameno, horní rameno, portál elektrárny, střecha měnírny, portál hraniční rozvodny
@@ -24,11 +24,18 @@ export function drawPole(A, q, lod) {
 const armPt = (A, q, o, z) => { const p = A.PZ(q.px, q.py), a = A.P(q.arm[0] * o, q.arm[1] * o); return [p[0] + a[0], p[1] + a[1] - z]; };
 // Kde drát číslo i (−1, 0, 1) visí na konci q; side = na které straně stožáru leží spodní dráty při pohledu po směru vedení (ať se dráty v rohu nekříží).
 function hook(A, q, i, dx, dy, out) {
-  if (q.term === B.POWER || q.term === B.NUCLEAR) { const [gx, gy] = [q.x + 0.5 + dx * out * 0.46, q.y + 0.5 + dy * out * 0.46], p = A.PZ(gx - dy * 0.2 * i, gy + dx * 0.2 * i); return [p[0], p[1] - GANTRY_Z]; }
+  if (q.term === B.HOUSE) { const p = A.PZ(q.x + 0.5, q.y + 0.5), a = A.P(q.arm[0] * i * 0.12, q.arm[1] * i * 0.12); return [p[0] + a[0], p[1] + a[1] - homeZ(q)]; }
+  if (q.term && q.term !== B.SUBST && q.term !== B.EXPORT) { const [gx, gy] = [q.x + 0.5 + dx * out * 0.46, q.y + 0.5 + dy * out * 0.46], p = A.PZ(gx - dy * 0.2 * i, gy + dx * 0.2 * i); return [p[0], p[1] - GANTRY_Z]; }
   if (q.term === B.EXPORT) return portPt(A, q.x, q.y, i * (q.arm[0] * -dy + q.arm[1] * dx < 0 ? -1 : 1) * 0.24, PORT_Z);
   const o = i * (q.arm[0] * -dy + q.arm[1] * dx < 0 ? -1 : 1);
   if (q.term) { const p = A.PZ(q.x + 0.38, q.y + 0.34), a = A.P(q.arm[0] * o * 0.15, q.arm[1] * o * 0.15); return [p[0] + a[0], p[1] + a[1] - ROOF_Z - 0.3]; }
   return i ? armPt(A, q, 0.26 * o, ARM_Z) : armPt(A, q, 0, TOP_Z);
+}
+// Přívod do města: střešní konzola se třemi izolátory na domě, u kterého vedení končí.
+const HOME_Z = [0, 13, 15, 22, 32, 27], homeZ = q => (HOME_Z[state.house[q.y][q.x] % 8] || 15) + 4;
+function drawHome(A, q) {
+  const p = A.PZ(q.x + 0.5, q.y + 0.5), z = homeZ(q), at = o => { const a = A.P(q.arm[0] * o, q.arm[1] * o); return [p[0] + a[0], p[1] + a[1] - z]; }, l = at(-0.15), r = at(0.15);
+  A.line([p[0], p[1] - z + 6], [p[0], p[1] - z + 1], DARK, 1); A.line([l[0], l[1] + 1.4], [r[0], r[1] + 1.4], DARK, 1); [-0.12, 0, 0.12].forEach(o => { const c = at(o); A.line([c[0], c[1] + 1.4], c, '#8a4a2a', 1); });
 }
 // Všechny dráty najednou (nad vlaky a stromy); s průvěsem. in = je bod (px mapy) na obrazovce?
 export function drawSpans(A, lod, seen) {
@@ -42,6 +49,7 @@ export function drawSpans(A, lod, seen) {
     }
   });
   ctx.strokeStyle = 'rgba(28,31,36,.85)'; ctx.lineWidth = lod ? 0.9 : 0.55; ctx.stroke();
+  if (!lod) net.poles.forEach(q => { if (q.term === B.HOUSE && seen(A.P(q.px, q.py))) drawHome(A, q); });
 }
 // ---- hraniční rozvodna 1×1 ----
 const portPt = (A, x, y, o, z) => { const d = exportOut(x, y) || [1, 0], p = A.PZ(x + 0.5, y + 0.5), a = A.P(d[0] * 0.16 + (d[0] ? 0 : o), d[1] * 0.16 + (d[0] ? o : 0)); return [p[0] + a[0], p[1] + a[1] - z]; };   // bod na portálu, o = posun napříč
@@ -128,7 +136,7 @@ export function drawFeeders(A, wireOver, wireZ) {
 // Barvy proudu při zapnutém nástroji Trolej, Měnírna nebo Vedení: zelená = pod proudem, žlutá = málo proudu, červená = bez proudu.
 export function powerTint(x, y) {
   const net = powerNet(), i = state.wire[y][x] ? net.wireAt(x, y) : state.pline[y][x] && !state.bld[y][x] ? net.lineAt(x, y) : null;
-  return i ? LEVEL[i.level][1] + (state.wire[y][x] ? '.5)' : '.34)') : null;
+  return i ? LEVEL[state.wire[y][x] ? i.level : lineLevel(i)][1] + (state.wire[y][x] ? '.5)' : '.34)') : null;
 }
 export const poleKeys = () => powerNet().poles;
 export const gantryAt = (x, y) => powerNet().gantry.get(y * N + x);

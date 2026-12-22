@@ -3,7 +3,7 @@ import { N, T, B, SIZE, levelOf, nearOf, MWH_PER_COAL, COAL_STOCK_MAX, QUARRY_ST
 import { state } from './state.js';
 import { rectDist, stW, stH } from './world.js';
 import { noteTown } from './growth.js';
-import { heatStep } from './power.js';
+import { heatStep, workOut, WORK } from './power.js';
 import { importStep } from './import.js';
 import { nuclearStep } from './nuclear.js';
 
@@ -43,49 +43,49 @@ export function dailyProduction() {
     }
   });
   state.inds.sawmill.forEach(p => {
-    const k = Math.min(levelOf(p).out, p.wood);
-    if (k > 0) { p.wood -= k; p.planks += k; state.hudDirty = true; }
+    const k = Math.min(workOut(p), p.wood);
+    if (k > 0) { p.work = WORK; p.wood -= k; p.planks += k; state.hudDirty = true; }
   });
   state.inds.coal.forEach(m => {   // uhelný důl těží ze zásoby (ložisko); vyčerpaný důl stojí, dokud hráč nehloubí novou šachtu
     if (!hasLoadStop(m, B.COAL)) return;   // bez nakládací zastávky se netěží
-    const k = Math.min(levelOf(m).out, m.reserve, COAL_STOCK_MAX - m.coal);   // plný sklad = důl netěží, zásoba v ložisku se neplýtvá
-    if (k > 0) { m.reserve -= k; m.coal += k; m.mined = (m.mined || 0) + k; state.hudDirty = true; }
+    const k = Math.min(workOut(m), m.reserve, COAL_STOCK_MAX - m.coal);   // plný sklad = důl netěží, zásoba v ložisku se neplýtvá
+    if (k > 0) { m.work = WORK; m.reserve -= k; m.coal += k; m.mined = (m.mined || 0) + k; state.hudDirty = true; }
   });
   state.inds.quarry.forEach(m => {   // lom těží kámen do skladu (nevyčerpatelný); plný sklad = netěží
     if (!hasLoadStop(m, B.QUARRY)) return;
-    const k = Math.min(levelOf(m).out, QUARRY_STOCK_MAX - m.stone);
-    if (k > 0) { m.stone += k; m.mined = (m.mined || 0) + k; state.hudDirty = true; }
+    const k = Math.min(workOut(m), QUARRY_STOCK_MAX - m.stone);
+    if (k > 0) { m.work = WORK; m.stone += k; m.mined = (m.mined || 0) + k; state.hudDirty = true; }
   });
   state.inds.brick.forEach(p => {   // cihelna vypaluje z kamene cihly (1 : 1); plný sklad cihel ji zastaví
-    const k = Math.min(levelOf(p).out, p.stone, BRICK_STOCK_MAX - p.bricks);
-    if (k > 0) { p.stone -= k; p.bricks += k; state.hudDirty = true; }
+    const k = Math.min(workOut(p), p.stone, BRICK_STOCK_MAX - p.bricks);
+    if (k > 0) { p.work = WORK; p.stone -= k; p.bricks += k; state.hudDirty = true; }
   });
   state.inds.farm.forEach(m => {   // farma pěstuje obilí do skladu (nevyčerpatelná); plný sklad = nic nepřibývá
     if (!hasLoadStop(m, B.FARM)) return;
-    const k = Math.min(levelOf(m).out, FARM_STOCK_MAX - m.grain);
-    if (k > 0) { m.grain += k; m.mined = (m.mined || 0) + k; state.hudDirty = true; }
+    const k = Math.min(workOut(m), FARM_STOCK_MAX - m.grain);
+    if (k > 0) { m.work = WORK; m.grain += k; m.mined = (m.mined || 0) + k; state.hudDirty = true; }
   });
   state.inds.mill.forEach(p => {   // mlýn semele obilí na jídlo (1 : 1); plný sklad jídla ho zastaví
-    const k = Math.min(levelOf(p).out, p.grain, MILL_STOCK_MAX - p.food);
-    if (k > 0) { p.grain -= k; p.food += k; state.hudDirty = true; }
+    const k = Math.min(workOut(p), p.grain, MILL_STOCK_MAX - p.food);
+    if (k > 0) { p.work = WORK; p.grain -= k; p.food += k; state.hudDirty = true; }
   });
   state.inds.iron.forEach(m => {   // železný důl těží rudu do skladu (nevyčerpatelný); plný sklad = nic nepřibývá
     if (!hasLoadStop(m, B.IRON)) return;
-    const k = Math.min(levelOf(m).out, IRON_STOCK_MAX - m.ore);
-    if (k > 0) { m.ore += k; m.mined = (m.mined || 0) + k; state.hudDirty = true; }
+    const k = Math.min(workOut(m), IRON_STOCK_MAX - m.ore);
+    if (k > 0) { m.work = WORK; m.ore += k; m.mined = (m.mined || 0) + k; state.hudDirty = true; }
   });
   state.inds.smelter.forEach(p => {   // huť taví rudu s uhlím na ocel (1 ruda + 1 uhlí = 1 ocel); chybí-li jedno, netaví
-    const k = Math.min(levelOf(p).out, p.ore, p.coal, STEEL_STOCK_MAX - p.steel);
-    if (k > 0) { p.ore -= k; p.coal -= k; p.steel += k; state.hudDirty = true; }
+    const k = Math.min(workOut(p), p.ore, p.coal, STEEL_STOCK_MAX - p.steel);
+    if (k > 0) { p.work = WORK; p.ore -= k; p.coal -= k; p.steel += k; state.hudDirty = true; }
   });
   state.inds.factory.forEach(p => {   // továrna vyrábí z oceli výrobky (1 : 1)
-    const k = Math.min(levelOf(p).out, p.steel, GOODS_STOCK_MAX - p.goods);
-    if (k > 0) { p.steel -= k; p.goods += k; state.hudDirty = true; }
+    const k = Math.min(workOut(p), p.steel, GOODS_STOCK_MAX - p.goods);
+    if (k > 0) { p.work = WORK; p.steel -= k; p.goods += k; state.hudDirty = true; }
   });
   state.inds.well.forEach(m => {   // studna dává vodu do skladu (nevyčerpatelná); plný sklad = nic nepřibývá
     if (!hasLoadStop(m, B.WELL)) return;
-    const k = Math.min(levelOf(m).out, WELL_STOCK_MAX - m.water);
-    if (k > 0) { m.water += k; m.mined = (m.mined || 0) + k; state.hudDirty = true; }
+    const k = Math.min(workOut(m), WELL_STOCK_MAX - m.water);
+    if (k > 0) { m.work = WORK; m.water += k; m.mined = (m.mined || 0) + k; state.hudDirty = true; }
   });
   state.inds.tower.forEach(w => {   // vodojem: město z něj denně odebírá vodu podle počtu obyvatel; odebraná voda se počítá jako dodávka (potřeba Voda)
     w.water = Math.min(w.water, TOWER_STOCK_MAX);
