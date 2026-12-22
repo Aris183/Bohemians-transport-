@@ -15,7 +15,7 @@ import { waitingTotal } from './passengers.js';
 import { state } from './state.js';
 import { cam } from './camera.js';
 import { hash } from './generation.js';
-import { effWagons, locoOf, capOf } from './trucks.js';
+import { effWagons, locoOf, capOf, modelOf } from './trucks.js';
 import { signalLights, signalAxis, consistTrail } from './traffic.js';
 import { signalPost } from './icons.js';
 import { isPathSignal } from './signals.js';
@@ -329,7 +329,7 @@ function railPitch(it) {
   const h = headOf(it), dx = Math.cos(h) * 0.35, dy = Math.sin(h) * 0.35, z = s => { const x = it.x + 0.5 + dx * s, y = it.y + 0.5 + dy * s; return GZ(x, y) + truckLift(x, y); };
   return { heading: h, rise: (z(1) - z(-1)) / 0.7 };
 }
-export const view3d = { train: null, car: null, house: null, plant: null, building: null, forest: null, gauge: v => { gauge = v; clearCache(); } };   // háček pro grafickou laboratoř: (ctx, vůz, x, y, měřítko, sklon, čas) → true = nakresleno
+export const view3d = { train: null, car: null, road: null, heading: null, house: null, plant: null, building: null, forest: null, gauge: v => { gauge = v; clearCache(); } };   // háček pro grafickou laboratoř: (ctx, vůz, x, y, měřítko, sklon, čas) → true = nakresleno
 // Šikmý pohyb (45°): vrací -45 / 45 (jinak 0) – vozidlo se pak kreslí otočené, viz ROT
 const rotOf = (dx, dy, def) => { const a = Math.abs(dx), b = Math.abs(dy); return a < 1e-6 && b < 1e-6 ? def : Math.min(a, b) > 0.5 * Math.max(a, b) ? (dx * dy > 0 ? 45 : -45) : 0; };
 const faceOf = (dx, dy, def) => Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6 ? def : Math.abs(dx) >= Math.abs(dy) - 1e-3 ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);
@@ -690,14 +690,18 @@ function townLabels() {
 // Směr k.face: 0 = +x, 1 = +y, 2 = −x, 3 = −y. Vpravo od směru (dx, dy) je na mapě (−dy, dx).
 const BUS_M = 10, TRUCK_M = 7.2;
 const LANE = 0.15, FACE = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+// O kolik px výš je předek auta než zadek na délku jednoho pole (svah, nájezd mostu); fx, fy = směr jízdy.
+const roadRise = (x, y, fx, fy) => { const z = s => GZ(x + fx * s, y + fy * s) + truckLift(x + fx * s, y + fy * s); return (z(0.25) - z(-0.25)) * 2; };
 function truck(k) {
   const bus = k.type === 'bus', f = k.face || 0;
-  const [fx, fy] = FACE[f];
+  const v3 = view3d.road && view3d.heading ? view3d.heading(k) : null, fx = v3 === null ? FACE[f][0] : Math.cos(v3), fy = v3 === null ? FACE[f][1] : Math.sin(v3);   // 3D model zatáčí plynule (jen kresba)
   const cx = k.x + 0.5 - fy * LANE, cy = k.y + 0.5 + fx * LANE, gz = GZ(cx, cy), sp = P(cx, cy), lift = truckLift(k.x + 0.5, k.y + 0.5) + gz;
-  ellipse(sp[0], sp[1] + 1 - gz, bus ? 11 : 9, 3.5, 'rgba(0,0,0,.25)');
+  const cap = capOf(k) || 20, v = v3 !== null && { id: modelOf(k).id, cargo: k.cargo || 'wood', load: k.load || 0, cap, heading: v3, rise: roadRise(k.x + 0.5, k.y + 0.5, fx, fy) }, done3 = v && view3d.road(ctx, k, v, sp[0], sp[1] - lift, cam.z * dpr, now);
+  if (v && v.wait) pending = true;   // obrázek modelu se ještě připravuje: překreslit i při pauze
+  if (!done3) ellipse(sp[0], sp[1] + 1 - gz, bus ? 11 : 9, 3.5, 'rgba(0,0,0,.25)');
   ctx.save(); ctx.translate(0, -lift);   // na mostě jede auto po mostovce (i po rampě)
-  const cap = capOf(k) || 20, look = k.cargo === 'wood' ? Object.assign({ log: 1 }, cargoLook(k)) : cargoLook(k);
-  drawCar(ART, { x: cx - 0.5, y: cy - 0.5, face: f }, { kind: bus ? 'bus' : 'truck', lenM: bus ? BUS_M : TRUCK_M, widthM: 2.4, look, full: Math.min(1, (k.load || 0) / cap), cab: k.cargo === 'mail' ? '#d9ae30' : undefined, mail: false, running: false, now });
+  const look = k.cargo === 'wood' ? Object.assign({ log: 1 }, cargoLook(k)) : cargoLook(k);
+  if (!done3) drawCar(ART, { x: cx - 0.5, y: cy - 0.5, face: f }, { kind: bus ? 'bus' : 'truck', lenM: bus ? BUS_M : TRUCK_M, widthM: 2.4, look, full: Math.min(1, (k.load || 0) / cap), cab: k.cargo === 'mail' ? '#d9ae30' : undefined, mail: false, running: false, now });
   if (k.broken > 0) {   // porucha: kouř z kapoty a výstražný trojúhelník
     for (let i = 0; i < 3; i++) { const ph = (now * 0.8 + i / 3) % 1; ctx.globalAlpha = 0.7 * (1 - ph); circle(sp[0] + ph * 6 - 2, sp[1] - 9 - ph * 14, 2 + ph * 4, '#9a9a9a'); }
     ctx.globalAlpha = 1;

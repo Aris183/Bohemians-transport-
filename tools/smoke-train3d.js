@@ -29,9 +29,9 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   const f3 = await speed();
   // odebrané 3D (telefon po návratu do hry): kreslí se po staru, po vrácení zase 3D
   const lost = await p.evaluate(async () => { const o = {}; C.stats.lost = true; o.has = !!V.train(ks[0]); const R = await M('renderer'); R.draw(9); C.stats.lost = false; o.back = !!V.train(ks[0]); return o; }); ok(!lost.has && lost.back, 'výpadek 3D ' + JSON.stringify(lost));
-  await p.click('#mn'); await p.waitForTimeout(150); await A.go('Nastavení'); ok(/3D modely/.test(await A.go('Vlaky:')), 'v Nastavení chybí Vlaky'); await p.waitForTimeout(100);
-  ok(await p.evaluate(() => !V.car && [...document.querySelectorAll('#menu button')].some(q => q.textContent === 'Vlaky: kreslené')), 'vypnutí nefunguje'); const f2 = await speed(); if (OUT) { await p.evaluate(() => { document.getElementById('menu').style.display = 'none'; return look(ks[1], 5); }); await p.waitForTimeout(400); await p.screenshot({ path: OUT + '/v2d.png' }); await p.evaluate(() => { document.getElementById('menu').style.display = ''; }); }
-  await A.go('Vlaky:'); await p.waitForTimeout(200); ok(await p.evaluate(() => !!V.car), 'nejde znovu zapnout');
+  await p.click('#mn'); await p.waitForTimeout(150); await A.go('Nastavení'); ok(/3D modely/.test(await A.go('Vozidla:')), 'v Nastavení chybí Vozidla'); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => !V.car && [...document.querySelectorAll('#menu button')].some(q => q.textContent === 'Vozidla: kreslené')), 'vypnutí nefunguje'); const f2 = await speed(); if (OUT) { await p.evaluate(() => { document.getElementById('menu').style.display = 'none'; return look(ks[1], 5); }); await p.waitForTimeout(400); await p.screenshot({ path: OUT + '/v2d.png' }); await p.evaluate(() => { document.getElementById('menu').style.display = ''; }); }
+  await A.go('Vozidla:'); await p.waitForTimeout(200); ok(await p.evaluate(() => !!V.car), 'nejde znovu zapnout');
   // nenačtené 3D (výpadek sítě) nesmí hru shodit; simulace musí dopadnout stejně
   const B = await open(true), sim = () => { ks = [buy(1)]; go(500); ks.push(buy(2)); go(4000); return JSON.stringify([ks.map(k => [k.x.toFixed(3), k.y.toFixed(3), (k.wagons || []).length]), st.money]); };
   ok(await B.p.evaluate(() => !V.car), '3D se zapnulo bez souborů'); const s2 = await B.p.evaluate('window.ks=[];(' + sim + ')()');
