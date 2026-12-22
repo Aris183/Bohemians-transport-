@@ -17,9 +17,9 @@ export const VEHICLES = [
   { id: 'poda_n1', name: 'Soda N1', kind: 'truck', from: 1918, to: 1955, speed: 0.07, cap: 20, cost: 4000, art: null },   // dnešní dřevařské auto
   { id: 'poda_n2', name: 'Soda N2', kind: 'truck', from: 1948, to: 1995, speed: 0.09, cap: 25, cost: 6000, art: null },
   { id: 'poda_n3', name: 'Soda N3', kind: 'truck', from: 1990, to: null, speed: 0.11, cap: 30, cost: 8000, art: null },
-  { id: 'brada_b1', name: 'Brada B1', kind: 'bus', from: 1918, to: 1960, speed: 0.07, cap: 30, cost: 4500, art: null },       // dnešní autobus
-  { id: 'brada_b2', name: 'Brada B2', kind: 'bus', from: 1955, to: 1998, speed: 0.09, cap: 40, cost: 6500, art: null },
-  { id: 'brada_b3', name: 'Brada B3', kind: 'bus', from: 1992, to: null, speed: 0.11, cap: 45, cost: 8800, art: null },
+  { id: 'brada_b1', name: 'Karoza K1', kind: 'bus', from: 1918, to: 1960, speed: 0.07, cap: 30, cost: 4500, art: null },       // dnešní autobus
+  { id: 'brada_b2', name: 'Karoza K2', kind: 'bus', from: 1955, to: 1998, speed: 0.09, cap: 40, cost: 6500, art: null },
+  { id: 'brada_b3', name: 'Karoza K3', kind: 'bus', from: 1992, to: null, speed: 0.11, cap: 45, cost: 8800, art: null },
   { id: 'loco_1', name: 'Parní „Malá“', kind: 'loco', legacyId: 1, drive: 'steam', from: 1930, to: null, speed: 0.10, cap: 0, power: 3, cost: 6500, run: 1, art: null },
   { id: 'loco_2', name: 'Parní „Střední“', kind: 'loco', legacyId: 2, drive: 'steam', from: 1930, to: null, speed: 0.125, cap: 0, power: 5, cost: 11500, run: 1.4, art: null },
   { id: 'loco_3', name: 'Parní „Silná“', kind: 'loco', legacyId: 3, drive: 'steam', from: 1930, to: null, speed: 0.15, cap: 0, power: 8, cost: 19000, run: 2, art: null },
