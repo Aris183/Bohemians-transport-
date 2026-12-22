@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.109', d: '22. 12. 2026', name: 'Hraniční nádraží a podniky ve 3D na zkoušku', items: [
+    'V Testovacím světě stojí na východním okraji mapy hraniční nádraží, kam přijíždí jaderné palivo ze zahraničí. V depu u trati čeká vlak s novými vagóny: pošli ho na cestu a odveze palivo do zkušebního skladu za řekou.',
+    'V běžné hře se dovoz objeví až s jadernými elektrárnami, které teď připravujeme.',
+    'Test 3D: všech 13 podniků má 3D model ve třech úrovních a zásoby na dvoře přibývají ve čtyřech stupních. Běžná hra zůstává kreslená.' ] },
   { v: '0.108', d: '22. 12. 2026', name: 'Velké kolejové oblouky', items: [
     'Když při stavbě koleje zatočíš prstem za roh, položí se sám velký oblouk. Za rohem táhni aspoň 3 pole.',
     'Oblouk se kreslí přes několik polí najednou, vlaky i trolej jedou přesně po něm. Zaoblí se i šikmé koleje, které už máš postavené.',
