@@ -1,6 +1,6 @@
 // Horní lišta, tlačítka dole (hlavní nabídka a podnabídka Cesty), panel náhledu stavby, panely nahoře (budova, auto, banka, výběr mostu).
 import { initDepotUI, buildDepot, closeNew, refreshNew, depotSigOf } from './depotui.js';
-import { WIRE_YEAR, TW, TH, DAY_TICKS, INTEREST, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_CAP, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode } from './config.js';
+import { BIG_AIRPORT_YEAR, isAirport, WIRE_YEAR, TW, TH, DAY_TICKS, INTEREST, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_CAP, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode } from './config.js';
 import { state } from './state.js';
 import { stationIcon, toolIcon, signalIcon } from './icons.js';
 import { SIGNAL_TYPES, signalType } from './signals.js';
@@ -26,7 +26,7 @@ const TOOLS = {   // [ikona, název, malý popisek]
   wire: ['⚡', 'Trolej', 'po trati'], subst: ['🔌', 'Měnírna', 'vedle troleje'], pline: ['🗼', 'Vedení', 'elektrárna → měnírna'],
   road: ['🛣️', 'Silnice', 'rovná čára'], rail: ['🚆', 'Koleje', 'rovná čára'], railDepot: ['🏭', 'Žel. depo', 'u koleje'], railStation: ['🚉', 'Nádraží', 'po koleji'], bridge: ['🌉', 'Most', 'přes vodu'], railBridge: ['🌉', 'Žel. most', 'přes vodu'], tunnel: ['⛰️', 'Tunel', 'pod kopcem'], railTunnel: ['⛰️', 'Žel. tunel', 'pod kopcem'], depot: ['🏠', 'Depo', 'u silnice'], tower: ['🚰', 'Vodojem', 've městě'], signal: ['🚦', 'Semafor', 'na rovné koleji'], bulldoze: ['🚜', 'Buldozer', 'bourání'], plant: ['🌲', 'Vysadit stromy', 'tažením plochy'],
   raise: ['⬆️', 'Zvednout', 'roh pole'], lower: ['⬇️', 'Snížit', 'roh pole'], level: ['▬', 'Srovnat', 'obdélník'],
-  airport: ['✈️', 'Letiště', '4×4 pole'], stGoods: ['🚚', 'Nákladní zastávka', ''], stPax: ['🚌', 'Osobní zastávka', ''],
+  airport: ['✈️', 'Letiště', 'malé, 4×4 pole'], airportBig: ['🛫', 'Velké letiště', '8×5 polí'], stGoods: ['🚚', 'Nákladní zastávka', ''], stPax: ['🚌', 'Osobní zastávka', ''],
   stop: ['🚚', 'Nákl. průjezdná', 'na silnici'], station: ['🚚', 'Nákl. u cesty', 'vedle silnice'], paxStop: ['🚌', 'Osob. průjezdná', 'na silnici'], paxStation: ['🚌', 'Osob. u cesty', 'vedle silnice'],
 };
 // Tlačítko lišty: velká ikona, název a malý popisek (ceny jsou v nápovědě po výběru nástroje, ne na tlačítku).
@@ -34,7 +34,7 @@ const barLabel = (icon, name, desc) => '<span class="ti">' + icon + '</span><spa
 const MENUS = {
   main: [['menu:roads', '🛣️', 'Silnice', 'cesty, mosty, zastávky'], ['menu:rails', '🚆', 'Železnice', 'koleje, nádraží, depo'], ['menu:land', '⛰️', 'Krajina', 'terén a bourání'], ['fleet', '📊', 'Přehled', 'vozidla a finance']],
   land: ['raise', 'lower', 'level', 'plant', 'bulldoze', ['menu:main', '◀', 'Zpět']],
-  roads: ['road', 'bridge', 'tunnel', 'stGoods', 'stPax', 'depot', 'airport', 'tower', 'bulldoze', ['menu:main', '◀', 'Zpět']],
+  roads: ['road', 'bridge', 'tunnel', 'stGoods', 'stPax', 'depot', 'airport', 'airportBig', 'tower', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   rails: ['rail', 'railBridge', 'railTunnel', 'railStation', 'railDepot', 'signal', 'wire', 'subst', 'pline', 'bulldoze', ['menu:main', '◀', 'Zpět']],
 };
 const menuHelp = () => ({
@@ -55,7 +55,8 @@ const modeHelp = () => ({
   pline: 'Táhni prstem <b>od elektrárny k měnírně</b> (' + COST.pline + ' Kč za pole). Trasu a stožáry si hra najde sama: dráty vedou i přes silnice, koleje, vodu a les, jen ne nad budovami. ' + POWER_KEY + ' Tah po stojícím vedení ho odstraní.',
   signal: 'Klepni na <b>rovnou kolej</b>: postaví se semafor (' + COST.signal + ' Kč). Klepnutím na hotový semafor ho změníš na vybraný typ, další klepnutí ho otočí a nakonec odstraní.',
   tower: 'Klepni (nebo táhni a pusť) na <b>rovnou trávu ve městě</b> (1×1, ' + COST.tower + ' Kč). Každé město má nejvýš jeden vodojem. Vodu mu pak vozí auta ze <b>studny</b> (nákladní zastávka u studny a u vodojemu). Činžáky potřebují vodu i cihly.',
-  airport: 'Klepni na <b>rovnou volnou trávu</b> (4×4 polí). Letadla se prodávají od roku 1923. Letiště je zároveň osobní zastávka a hangár: letadla kupuješ klepnutím na něj. Lety potřebují dvě letiště v různých městech.',
+  airport: 'Klepni na <b>rovnou volnou trávu</b> (4×4 polí). Letadla se prodávají od roku 1923. Letiště je zároveň osobní zastávka a hangár: letadla kupuješ klepnutím na něj. Lety potřebují dvě letiště v různých městech. Má <b>2 stání</b> a travnatou dráhu, takže jen pro menší letadla.',
+  airportBig: 'Klepni na <b>rovnou volnou trávu</b> (8×5 polí, ' + COST.airportBig + ' Kč). Zpevněná dráha a <b>5 stání</b>. Létají odtud i velká letadla (Il-18 a všechna proudová), ta ale potřebují <b>velké letiště na obou koncích</b> trasy. Malá letadla smějí na obě. Každý měsíc stojí údržbu.',
   depot: 'Klepni na <b>trávu</b> (1×1) vedle silnice, kde má stát depo. Náhled pak šipkami doladíš.',
   road: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> silnice (' + COST.road + ' Kč za pole), postaví se po puštění prstu. Mapu posouváš <b>dvěma prsty</b>.',
   rail: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> kolejí (' + COST.rail + ' Kč za pole, les +' + DEMOLISH_COST.forest + ' Kč). Přes <b>rovnou silnici</b> vznikne přejezd (táhni kolmo na silnici). Zatím po nich nic nejezdí, přijdou depo a vlak.',
@@ -136,7 +137,7 @@ function showInfo() {
   if (!info) { state.infoSel = null; shownInfo = null; bp.style.display = 'none'; return; }
   bp.appendChild(h('div', '<b>' + info.title + '</b>', 'full'));
   const depot = isDepotBld(state.bld[state.infoSel.y][state.infoSel.x]) ? depotAt(state.infoSel) : null;
-  const l = h('div', info.lines.join('<br>'), 'full'); l.id = 'bl'; if (!depot) bp.appendChild(l);   // u depa stačí seznam vozidel níže
+  const l = h('div', info.lines.join('<br>'), 'full'); l.id = 'bl'; if (!depot || depot.air) bp.appendChild(l);   // u depa stačí seznam vozidel níže; letiště ukáže i stání a dráhu
   const ib = state.bld[state.infoSel.y][state.infoSel.x];
   const ik = industryOfCode(ib);
   if (ik) {   // vylepšení podniku, výsadba lesa, nová šachta
@@ -150,7 +151,7 @@ function showInfo() {
   }
   if (ib === B.SUBST && !state.powerRule) bp.appendChild(btn('⚡ Zapnout napájení z elektrárny', () => { state.powerRule = true; say('Napájení zapnuto: elektrické vlaky teď potřebují proud z elektrárny.'); refreshHud(); showInfo(); }, 'wide'));   // stará uložená hra může přejít na nové pravidlo
   if (depot) { depotSig = depotSigOf(depot); buildDepot(depot, bp, info.title); }   // okno depa jako v OpenTTD (viz depotui.js)
-  if (depot) bp.appendChild(btn('↻ Otočit vrata', () => { say(rotateDepot(state.infoSel)); refreshButtons(); showInfo(); }));
+  if (depot && !depot.air) bp.appendChild(btn('↻ Otočit vrata', () => { say(rotateDepot(state.infoSel)); refreshButtons(); showInfo(); }));
   bp.appendChild(btn('Zavřít', () => { state.infoSel = null; state.redraw = true; refreshPanels(); }));
   bp.style.display = 'flex';
 }
@@ -159,8 +160,9 @@ export function refreshButtons() { for (const k in btns) { btns[k].className = k
 
 // Zapne nástroj key (null = vypne). Klepnutí na už zapnutý nástroj ho vypne (to řeší volající).
 const POWER_TOOL = { wire: 'Trolej', subst: 'Měnírnu', pline: 'Vedení' };
-const lockedTill = key => POWER_TOOL[key] && currentYear() < WIRE_YEAR ? WIRE_YEAR : 0;   // nástroj, který se odemkne až od nějakého roku
+const lockedTill = key => key === 'airportBig' ? (currentYear() < BIG_AIRPORT_YEAR ? BIG_AIRPORT_YEAR : 0) : POWER_TOOL[key] && currentYear() < WIRE_YEAR ? WIRE_YEAR : 0;   // nástroj, který se odemkne až od nějakého roku
 function selectTool(key, keep) {
+  if (key === 'airportBig' && lockedTill(key)) { say('🛫 Velké letiště půjde stavět až <b>od roku ' + BIG_AIRPORT_YEAR + '</b> (tehdy začala létat Praha-Ruzyně).'); return; }
   if (lockedTill(key)) { say('⚡ ' + POWER_TOOL[key] + ' půjde stavět až <b>od roku ' + lockedTill(key) + '</b>.'); return; }
   cancelGhost();
   if (key !== 'signal') sigOpen = false;
@@ -172,7 +174,7 @@ function selectTool(key, keep) {
 }
 // Postaví dolní lištu podle aktuální nabídky (hlavní nebo Cesty).
 // Ikona nástroje na stavební liště (bez popisků): [ikona, malý znak v rohu pro rozlišení podobných nástrojů].
-const TB_ICON = { stop: ['🚚', '↔'], station: ['🚚', '⌂'], paxStop: ['🚌', '↔'], paxStation: ['🚌', '⌂'], railBridge: ['🌉', '🚆'], railTunnel: ['⛰️', '🚆'], depot: ['🏠', ''], airport: ['✈️', ''], railDepot: ['🏭', ''], level: ['▬', ''] };
+const TB_ICON = { stop: ['🚚', '↔'], station: ['🚚', '⌂'], paxStop: ['🚌', '↔'], paxStation: ['🚌', '⌂'], railBridge: ['🌉', '🚆'], railTunnel: ['⛰️', '🚆'], depot: ['🏠', ''], airport: ['✈️', ''], airportBig: ['🛫', ''], railDepot: ['🏭', ''], level: ['▬', ''] };
 const catBtns = {};
 // Zastávky: v liště jen dvě položky; po klepnutí vyjede panel s obrázky variant (průjezdná na silnici / u cesty vedle silnice).
 const ST_GROUPS = {
@@ -301,7 +303,7 @@ export function syncUI() {
   refreshHud(); refreshButtons(); refreshPanels(); sayHint(IDLE_TEXT);
 }
 
-const isDepotBld = b => b === B.DEPOT || b === B.RDEPOT || b === B.AIRPORT;
+const isDepotBld = b => b === B.DEPOT || b === B.RDEPOT || isAirport(b);
 const years = n => n + (n === 1 ? ' rok' : n >= 2 && n <= 4 ? ' roky' : ' let');
 // Stav auta jako barevný proužek a procenta (zelená, žlutá, červená).
 function condBar(c) {
@@ -313,7 +315,7 @@ function condBar(c) {
 function truckDetails(k) {
   const r = running(), age = truckAge(k), old = isOld(k);
   return [
-    (isTrain(k) ? '🚂 <b>' + truckKmh(k) + ' km/h</b> · ' + locoOf(k).name + ' · vagónů ' + wagCount(k) + '/' + maxWagons(k) + ' · naloženo ' + trainLoad(k) + '/' + capOf(k): isBus(k) ? '🚌 <b>' + truckKmh(k) + ' km/h</b> · cestujících ' + (k.load || 0) + '/' + BUS_CAP : (isMail(k) ? '✉️' : isPlanks(k) ? '🚛' : '🚚') + ' <b>' + truckKmh(k) + ' km/h</b> · náklad ' + (isMail(k) ? 'pošty ' : isPlanks(k) ? 'prken ' : '') + (k.load || 0) + '/' + TRUCK_CAP) + ' · stav ' + condBar(k.cond ?? 100),
+    (isTrain(k) ? '🚂 <b>' + truckKmh(k) + ' km/h</b> · ' + locoOf(k).name + ' · vagónů ' + wagCount(k) + '/' + maxWagons(k) + ' · naloženo ' + trainLoad(k) + '/' + capOf(k): isBus(k) ? (k.air ? '✈️ <b>' : '🚌 <b>') + truckKmh(k) + ' km/h</b> · cestujících ' + (k.load || 0) + '/' + capOf(k) : (isMail(k) ? '✉️' : isPlanks(k) ? '🚛' : '🚚') + ' <b>' + truckKmh(k) + ' km/h</b> · náklad ' + (isMail(k) ? 'pošty ' : isPlanks(k) ? 'prken ' : '') + (k.load || 0) + '/' + TRUCK_CAP) + ' · stav ' + condBar(k.cond ?? 100),
     (old ? '⚠️ <b class="neg">' : '') + 'Stáří ' + years(age) + ' z ' + TRUCK_LIFE + (old ? ' – dosloužilé</b>' : '') + ' · poruch ' + (k.breaks || 0) +
       ' · <small>servis sám pod ' + SERVICE_AT + ' % (' + COST.service + ' Kč)</small>',
     'Ujeto ' + (k.odo || 0) + ' polí · provoz ' + r.truck + ' Kč/měs.' + (r.perTile ? ' + ' + r.perTile + ' Kč/pole' : '') + ' (tento měsíc ' + truckMonthCost(k) + ' Kč)',

@@ -260,6 +260,7 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *K rozhodnutí:* začít nákladní lodí s dřevem/uhlím, nebo od osobní?
 
 **4. Letadla** – *první verze hotova (0.84):* letiště 4×4 (osobní zastávka + hangár), letadlo létá po přímce, 12 ověřených modelů (0.86, data v `NAVRH-letadla-historie.md`; vyvážení jen hrubé). Zbývá: výběr z více modelů v depu (chybí např. Tu-104, L-410, ATR 72), více velikostí letišť, zboží, řízení provozu na dráze (fronta), vzhled letadel podle typu.
+- *Hotovo (0.97):* velké letiště 8×5 od roku 1937, malé 4×4 s travnatou dráhou, řízení provozu (jedno letadlo na dráze, stání, kroužení), vlastní vzhled všech 12 typů. *Zbývá:* menší letadlo pro malá letiště po roce 1970 (Let L-410), otočení letiště (dráha vede vždy po ose x). *Změřeno (24 měsíců, města kolem 240 obyvatel):* malé letiště s 2× Il-14 vydělá 4 340 Kč měsíčně, velké s 1× A320 7 670 Kč; další letadla na stejné lince nepomáhají, omezuje je počet cestujících.
 - *Návrh:* **letiště** (velká budova, např. 6×4 polí s dráhou) a letadlo, které létá přímo mezi dvěma letišti (nepotřebuje cestu po mapě: let po přímce, stejná pravidla zastávek). Vysoká cena i provoz, velká rychlost; osobní a pošta (zboží později). Od roku ~1945 (po lokomotivách).
 - *Kde to zasáhne:* `config.js`, nový `planes.js` (let po přímce s výškou), `buildings.js` (stavba letiště, kontrola plochy), `renderer.js` (letadlo nad terénem, stín), `depotui.js`.
 - *Rizika:* velká plocha letiště vs. kopce (nutné vyrovnání terénu, `foundLevel`); kreslení vysoko letícího vozidla nad všemi budovami (pořadí kreslení).
@@ -287,8 +288,8 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *Omezení:* rychlost na telefonu není změřená; krátká stopa hned po výjezdu z depa používá jednodušší natočení vozů.
 
 ### Rozpracováno na pozadí
-- Tráva a koleje, podniky podle fotek, domy podle doby, velké letiště a fronta na dráze, další 3D lokomotivy, historie lodí.
-- *Známé po 0.93–0.94:* letadlo část pojíždění jede po trávě (rovně ze stání na dráhu); koleje v šikmých zatáčkách mají v kabině zlom; při velkém přiblížení (nad 3,5×) a vysoké kvalitě trvá snímek s lesem 35–65 ms, na telefonu nezměřeno.
+- Tráva a koleje, podniky podle fotek, domy podle doby, další 3D lokomotivy, historie lodí.
+- *Známé po 0.93–0.94:* koleje v šikmých zatáčkách mají v kabině zlom; při velkém přiblížení (nad 3,5×) a vysoké kvalitě trvá snímek s lesem 35–65 ms, na telefonu nezměřeno.
 
 ### Noviny (0.92, hotovo)
 - Události let 1918–2025 s obrázkem, nové stroje, archiv. Zbývá: některé roky mají jen jednu událost; po roce 2025 jsou jen nové stroje.

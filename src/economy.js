@@ -1,6 +1,6 @@
 // Peníze: půjčky a úroky.
 import { vehicleById } from './eras.js';
-import { TRAIN_RUN, LOCOS, LOAN, INTEREST, BANKRUPT_MONTHS, RUNNING, econ, priceFactor, priceOf } from './config.js';
+import { AIR, TRAIN_RUN, LOCOS, LOAN, INTEREST, BANKRUPT_MONTHS, RUNNING, econ, priceFactor, priceOf } from './config.js';
 import { state } from './state.js';
 import { settings } from './settings.js';
 import { book, closeMonth } from './finance.js';
@@ -20,7 +20,10 @@ export const truckMonthCost = k => {
   return priceOf(running().truck * fix + (k.driven || 0) * running().perTile * (1 + TRAIN_RUN.tileWagon * w));
 };
 export const wireTiles = () => state.wire.reduce((n, r) => n + r.reduce((a, v) => a + (v ? 1 : 0), 0), 0);
-export const roadMonthCost = () => priceOf(Math.round((roadTiles() + wireTiles() + powerUpkeepTiles()) / 10 * running().road));   // trolej se udržuje stejně draze jako kolej (elektrifikované pole platí dvakrát), vedení za polovic, měnírna jako POWER.subUpkeep polí
+// Velké letiště: údržba zpevněných ploch, věže a terminálu (jako AIR.bigUpkeep polí silnice). Malé travnaté letiště údržbu nemá.
+const airportTiles = () => AIR.bigUpkeep * state.stations.filter(s => s.air && s.big).length;
+export const airportUpkeep = st => st.big ? priceOf(Math.round(AIR.bigUpkeep / 10 * running().road)) : 0;
+export const roadMonthCost = () => priceOf(Math.round((roadTiles() + wireTiles() + powerUpkeepTiles() + airportTiles()) / 10 * running().road));   // trolej se udržuje stejně draze jako kolej (elektrifikované pole platí dvakrát), vedení za polovic, měnírna jako POWER.subUpkeep polí
 
 // Vrací zprávu při neúspěchu, jinak null.
 export function borrow() {
