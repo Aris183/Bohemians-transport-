@@ -2,13 +2,23 @@
 // Každý vůz se vykreslí Three.js do skrytého plátna přesně stejným úhlem, jakým se kreslí mapa, a hra ho vloží na jeho místo v pořadí zezadu dopředu.
 // Proto vlak správně zajíždí za domy, stromy a kopce a zbytek hry se nemění. (Háček `view3d.car` v src/renderer.js.)
 import * as THREE from './vendor/three.min.js';
+import { onRail } from './models/common.js';
 import { buildCsd310 } from './models/csd310.js';
+import { buildCsd423 } from './models/csd423.js';
+import { buildCsd534, PARTS_534 } from './models/csd534.js';
+import { buildCsd720 } from './models/csd720.js';
 import { buildWagon } from './models/wagons.js';
 import { buildHouse, buildForest } from './models/scenery.js';
 import { locoOf } from '../src/trucks.js';
 import { WAGONS, CARGO } from '../src/config.js';
 
-export const LOCO_MODELS = { 8: buildCsd310 };   // číslo lokomotivy ve hře (legacyId v eras.js) → funkce, která postaví model; nový model stačí přidat sem
+export const LOCO_MODELS = { 8: buildCsd310, 1: buildCsd423, 2: buildCsd534, 4: buildCsd720 };   // číslo lokomotivy ve hře (legacyId v eras.js) → funkce, která postaví model; nový model stačí přidat sem
+
+export const LOCO_LEN = { 8: 7.93, 1: 11.92, 2: 18.9, 4: 12.56 };   // skutečná délka přes nárazníky v metrech (i s tendrem), aby vagóny navazovaly
+const LOCO_PARTS = { 2: PARTS_534 };   // lokomotivy s tendrem: stroj a tendr stojí na koleji zvlášť
+// Háček view3d.train: vlak s 3D modelem → jeho rozměry v polích (1 pole = 12 m), jinak null a hra ho celý nakreslí ve 2D.
+const specs = {};
+export function train3d(k) { const id = locoOf(k).id; if (stats.failed || !LOCO_MODELS[id]) return null; return specs[id] ??= { len: LOCO_LEN[id] / 12, parts: LOCO_PARTS[id] ? onRail(LOCO_PARTS[id]) : null }; }
 
 const PX = 16 * Math.SQRT2 / 12;   // pixelů mapy na metr (pole = 12 m); svislý metr je × cos 30°
 let R3 = null, scene, camera, sun, floor, models = new Map(), sprites = new Map(), used = 0;
@@ -70,8 +80,8 @@ export function drawCar3d(ctx, it, x, y, s, pose, now) {
   if (stats.failed) return false;
   try {
     if (!R3) init();
-    const k = it.k, loco = it.i === 0; let id, m;
-    if (loco) { const l = locoOf(k); if (!LOCO_MODELS[l.id]) return false; id = 'L' + l.id; m = model(id, LOCO_MODELS[l.id]); }
+    const k = it.k, loco = it.i <= 0, tender = it.i < 0; let id, m;
+    if (loco) { const l = locoOf(k); if (!LOCO_MODELS[l.id]) return false; id = 'L' + l.id; m = model(id, LOCO_MODELS[l.id]); if (tender) { if (!m.tender) return true; const all = m; id += 't'; m = model(id, () => all.tender); } }
     else {
       const w = (k.wagons || [])[it.i - 1] || { cargo: 'coal', load: 0 }, cap = (WAGONS.find(v => v.cargo === w.cargo) || WAGONS[0]).cap, full = w.cargo === 'pax' || w.cargo === 'mail' ? 0 : Math.ceil(Math.min(1, (w.load || 0) / cap) * 3) / 3;
       id = 'W' + w.cargo + full.toFixed(1); m = model(id, () => buildWagon(w.cargo, full, CARGO[w.cargo] || CARGO.wood));

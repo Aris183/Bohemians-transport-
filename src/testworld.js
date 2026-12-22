@@ -8,12 +8,14 @@
 //  - napájení (power.js): měnírny u hlavní trati, trati 2, širokého nádraží a na svahu, vedení na stožárech z elektrárny (přes koleje, řeku i do svahu); trolej v tunelu je bez proudu; hraniční rozvodna na jižním okraji prodává přebytek
 //  - okruh se všemi typy semaforů (x 3–39, y 46–54)
 //  - letiště: velké (8×5) u Alfova a u Cetova, malé (4×4) u Alfova a u Betova; v hangárech je připravených sedm letadel
+//  - ukázka domů (x 66–94, y 44–56): všechny podoby podle doby stavby, řada = typ (chalupy, domky, patrové, činžovní, kostely a kulturní dům), zleva od nejstarší; nepatří žádnému městu
 //  - jih: železniční tunel (x 12–19) a silniční tunel (x 40–47) pod kopcem, svahy podél osy (x 64–78) a kopcovitý terén (x 80–94)
 import { T, B, SIZE, COAL_RESERVE, FOREST_STOCK } from './config.js';
 import { state } from './state.js';
 import { setBuilding } from './world.js';
 import { makeRng } from './generation.js';
-import { buildTown } from './towns.js';
+import { buildTown, setHouseYear } from './towns.js';
+import { STYLES, styleAt } from './houseart.js';
 import { canPlace, commitLine, startGhost, confirmGhost, planBridge, buildBridge, lineTiles } from './buildings.js';
 import { catchment } from './passengers.js';
 import { buyPlane } from './trucks.js';
@@ -28,7 +30,7 @@ export function buildTestWorld() {
   for (let y = 0; y <= N; y++) for (let x = 0; x <= N; x++) state.hgt[y][x] = 0;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     state.map[y][x] = T.GRASS; state.stock[y][x] = 0; state.bld[y][x] = 0; state.road[y][x] = 0; state.rail[y][x] = 0; state.dg[y][x] = 0;
-    state.bridge[y][x] = 0; state.tunnel[y][x] = 0; state.org[y][x] = null; state.house[y][x] = 0; state.hole[y][x] = 0;
+    state.bridge[y][x] = 0; state.tunnel[y][x] = 0; state.org[y][x] = null; state.house[y][x] = 0; state.hyr[y][x] = 0; state.hole[y][x] = 0;
     if (state.bw) state.bw[y][x] = 0; if (state.fnd) state.fnd[y][x] = 0;
   }
   state.inds = { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [] };
@@ -108,7 +110,13 @@ export function buildTestWorld() {
   [['hlavní trať', 50, ry - 1], ['trať 2', 33, r2 - 1], ['široké nádraží', 33, wy - 1], ['svah', 70, 79]].forEach(([n, x, y]) => note('měnírna ' + n, put('subst', x, y)));
   [['trať 2', 46, ry - 2, 33, r2 - 1], ['široké nádraží', 33, r2 - 1, 33, wy - 1], ['svah', 49, ry - 3, 70, 79]].forEach(([n, ax, ay, bx, by]) => note('vedení ' + n, commitLine('pline', { x: ax, y: ay }, { x: bx, y: by })));
   note('rozvodna', put('exportSub', 42, N - 1)); note('vedení k rozvodně', commitLine('pline', { x: 48, y: ry - 4 }, { x: 42, y: N - 1 }));   // prodej přebytku sousedům
+  // ---- ukázka domů všech podob (houseart.js): pole se vybere tak, aby na něm v některém roce vyšla právě tato podoba ----
+  [1, 2, 3, 4, 5].forEach((type, r) => { let x = 66, n = 0; const y = 44 + r * 3, all = STYLES.filter(s => s.type === type);
+    all.forEach(st => { for (; x < 95; x++) { let year = Math.max(1701, st.from); const to = Math.min(2025, st.to); while (year <= to && styleAt(type, year, x, y) !== st) year++;
+      if (year > to || state.bld[y][x] || state.pline[y][x] || state.road[y][x] || state.rail[y][x] || state.map[y][x] !== T.GRASS) continue; setBuilding(x, y, B.HOUSE); state.house[y][x] = type; setHouseYear(x, y, year); n++; x += 2; break; } });
+    note('ukázka domů typ ' + type, n === all.length ? 'postaveno ' + n : 'chybí podoby: ' + (all.length - n)); });
   state.money = 800000;
+  state.pops = [];   // cedulky s cenami staveb by po spuštění zakryly mapu
   lastLog = log;
   return log;   // výsledky staveb: dvojice [co, hlášení], jen pro ladění a kontrolu (tools/smoke-testworld.js)
 }

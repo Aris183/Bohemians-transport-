@@ -2,6 +2,7 @@
 // Uloží se celý stav hry, ne jen semínko mapy. Číslo verze umožní později poznat staré uložení.
 import { N, setMapSize } from './config.js';
 import { state } from './state.js';
+import { bornBefore } from './towns.js';
 import { bodyLine } from './traffic.js';
 
 export const SLOTS = 3;
@@ -21,7 +22,14 @@ const VERSION = 44, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'boh
 // 10 -> 11: osobní zastávky mají čekající cestující (pax = { město: počet }), zatím prázdné.
 const UPGRADE = {
   43: d => { d.exports = []; },   // přibyl prodej proudu sousedům: hraniční rozvodny (power.js)
-  42: () => {},   // verzi 43 zavádí nová podoba domů; tady zatím není co převádět (při slučování nahraď jejím převodem)
+  42: d => {   // přibyl rok stavby domu (mřížka hyr = rok − 1700). Skutečný rok starší hry nezná: domy dostanou rok podle polohy, tři pětiny z doby před začátkem hry, zbytek mezi začátkem hry a dneškem
+    const w = d.size, start = d.startYear, now = start + Math.floor((d.day || 0) / 360);
+    d.hyr = unpack(d.house, w).map((row, y) => row.map((v, x) => {
+      if (!v) return 0;
+      const type = v % 8, h = Math.sin(x * 23.7 + y * 71.3) * 9134.17, r = h - Math.floor(h);
+      return Math.max(1, (r < 0.6 || now <= start ? bornBefore(x, y, type, start) : start + Math.floor((r - 0.6) / 0.4 * (now - start + 1))) - 1700);
+    }));
+  },
   41: d => {   // přibylo řízení letového provozu (airtraffic.js) a velká letiště. Stará letiště zůstávají malá (4×4) a jejich letadla smějí dál létat i na ně, i když by dnes velké letadlo potřebovalo velké letiště.
     (d.trucks || []).filter(k => k.air).forEach(k => {
       k.smallOk = true; const fly = k.out && (k.fp || []).length > 0;
@@ -68,10 +76,10 @@ const UPGRADE = {
   33: d => { d.signals = []; d.wrecks = []; },   // přibyly semafory a vraky po srážkách vlaků
   11: d => { (d.trucks || []).forEach(k => { k.type = k.type || 'truck'; }); },   // vozidla dostala druh (auto / autobus)
 };
-const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'wire', 'pline', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house', 'towns', 'inds', 'depots', 'stations', 'trucks', 'regrow', 'signals', 'wrecks', 'subs', 'exports', 'powerRule',
+const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'wire', 'pline', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house', 'hyr', 'towns', 'inds', 'depots', 'stations', 'trucks', 'regrow', 'signals', 'wrecks', 'subs', 'exports', 'powerRule',
   'seed', 'nextStationId', 'nextTruckId', 'money', 'loan', 'day', 'startYear', 'speedIndex', 'acc', 'redMonths', 'lastCosts', 'fin'];
 
-const GRIDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'wire', 'pline', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house'];   // mřížky [y][x], ukládají se zkráceně
+const GRIDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'wire', 'pline', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house', 'hyr'];   // mřížky [y][x], ukládají se zkráceně
 
 // Zkrácený zápis mřížky: hodnoty po řádcích za sebou, opakování se zapíše jako „hodnota*počet“ (např. 0*50,2,2,0*7).
 // Mapa je hlavně tráva a nuly, takže je uložení mnohonásobně menší a vejde se i velká mapa.

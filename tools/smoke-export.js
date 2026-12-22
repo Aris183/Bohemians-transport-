@@ -46,11 +46,11 @@ const shot = process.argv[2];
     for (let i = 0; i < 1500; i++) { plant.coal = 0; E.dailyProduction(); } for (let i = 0; i < 1000; i++) W.powerStep(); ok('bez uhli nic', net().supply === POWER.base && net().sale === 0 && /chybí uhlí/.test(U.buildingInfo(e1).lines.join()), [net().sale, clean(U.buildingInfo(e1).lines[1])]);
     // uložení, načtení a převod starší hry
     hours(100, 500); const snap = () => JSON.stringify(state.exports), a0 = snap(); S.saveGame('9'); state.exports = []; const lr = S.loadGame('9'); ok('ulozeni a nacteni', !lr && snap() === a0 && state.exports[0].mwh > 100 && net().sale > 5, a0);
-    const key = Object.keys(localStorage).find(q => q.endsWith('9')), saved = localStorage[key], o = JSON.parse(saved); o.version = 42; delete o.exports; localStorage[key] = JSON.stringify(o); const l2 = S.loadGame('9'); ok('prevod hry verze 42', !l2 && Array.isArray(state.exports) && !state.exports.length && W.powerNet(), l2);
+    const key = Object.keys(localStorage).find(q => q.endsWith('9')), saved = localStorage[key], o = JSON.parse(saved); o.version = 43; delete o.exports; localStorage[key] = JSON.stringify(o); const l2 = S.loadGame('9'); ok('prevod hry verze 43', !l2 && Array.isArray(state.exports) && !state.exports.length && W.powerNet(), l2);
     localStorage[key] = saved; S.loadGame('9'); out.rok = [true, EXPORT.year]; state.pops = []; const c = (await im('camera')).cam, q = state.exports[0]; c.z = 3; c.x = 420 - (q.x - q.y) * 48; c.y = 230 - (q.x + q.y) * 24; state.startYear = EXPORT.year - 1; state.day = 0; state.speedIndex = 3; return out;
   });
   // zámek roku skutečným klepnutím na nástroj
-  const tool = '#tb button[aria-label="Hraniční rozvodna"]'; await p.evaluate(() => [...document.querySelectorAll('#bar button')].find(x => /Železnice/.test(x.textContent)).click());
+  const tool = '#tb button[aria-label="Hraniční rozvodna"]'; await p.evaluate(() => [...document.querySelectorAll('#bar button')].find(x => /Infrastruktura/.test(x.textContent)).click());
   await p.click(tool); const mode = () => p.evaluate(async () => (await import('/src/state.js')).state.mode), before = await mode(); await p.evaluate(async y => { (await import('/src/state.js')).state.startYear = y; }, r.rok[1]); await p.click(tool); const after = await mode();
   r['zamek roku'] = [before !== 'exportSub' && after === 'exportSub', [before, after]];
   if (shot) { await p.waitForTimeout(500); await p.screenshot({ path: shot }); }

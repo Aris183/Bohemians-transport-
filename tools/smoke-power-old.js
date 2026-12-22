@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
   const mode = () => p.evaluate(async () => (await import('/src/state.js')).state.mode), text = () => p.evaluate(() => document.body.innerText);
   const year = y => p.evaluate(async y => { const { state } = await import('/src/state.js'); state.startYear = y; state.day = 1; state.speedIndex = 0; (await import('/src/interface.js')).refreshButtons(); }, y);
   // 1) zámek roku
-  await year(1949); await click('Železnice'); await p.waitForTimeout(150);
+  await year(1949); await click('Infrastruktura'); await p.waitForTimeout(150);
   for (const n of ['Měnírna', 'Vedení']) { ok(await click(n), 'chybí tlačítko ' + n); await p.waitForTimeout(80); ok(!['subst', 'pline'].includes(await mode()), n + ' jde vybrat v roce 1949'); ok(/od roku 1950/.test(await text()), n + ': chybí vysvětlení zámku'); }
   await year(1950); await click('Měnírna'); await p.waitForTimeout(80); ok(await mode() === 'subst', 'měnírna v roce 1950 nejde vybrat', await mode());
   // 2) stará hra: pravidlo vypnuté, vlak jede i bez proudu; po klepnutí na tlačítko v panelu měnírny začne čekat

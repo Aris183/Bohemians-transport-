@@ -26,6 +26,15 @@ const vary = (x, y) => { const h = Math.sin(x * 91.7 + y * 37.3) * 15731.743; re
 export const housePop = (x, y, type) => Math.round(HOUSE_POP[type] * (0.8 + 0.4 * vary(x, y)));
 export const houseType = (x, y) => (state.house[y] && state.house[y][x] || 0) % 8;
 export const townOfHouse = (x, y) => state.towns.find(t => t.id === Math.floor((state.house[y][x] || 0) / 8)) || null;
+// Rok stavby domu (mřížka hyr = rok − 1700). Podle něj má dům podobu své doby (houseart.js), na počet obyvatel ani růst nemá vliv.
+export const houseYear = (x, y) => (state.hyr[y] && state.hyr[y][x] || 0) + 1700;
+export const setHouseYear = (x, y, year) => { state.hyr[y][x] = Math.max(1, year - 1700); };
+// Domy, které stojí už na začátku hry: rok mezi obvyklým začátkem daného typu a rokem before (jen podle polohy, stejná mapa vyjde vždy stejně).
+const OLDEST = [1800, 1800, 1868, 1825, 1875, 1730];
+export function bornBefore(x, y, type, before) {
+  const h = Math.sin(x * 57.3 + y * 113.9 + 4.1) * 24634.6345, r = h - Math.floor(h), a = Math.min(OLDEST[type] || 1800, before - 1);
+  return Math.min(before - 1, a + Math.floor((before - a) * (type === 5 ? r * r : Math.pow(r, 0.75))));   // kostely bývají starší, domy spíš mladší
+}
 // Kolik měst se vytvoří: podle volby (na každých 64 × 64 polí) a plochy mapy.
 export const townCount = level => Math.round((TOWN_COUNTS[level] || TOWN_COUNTS.mid).n * N * N / (64 * 64));
 
@@ -89,13 +98,13 @@ export function buildTown(id, name, kind, cx, cy, rng) {
   }
   spots.sort((p, q) => p.d - q.d);
   let pop = 0, houses = 0;
-  const put = (s, type) => { clearForest(s.x, s.y); setBuilding(s.x, s.y, B.HOUSE); state.house[s.y][s.x] = id * 8 + type; pop += housePop(s.x, s.y, type); houses++; };
+  const put = (s, type) => { clearForest(s.x, s.y); setBuilding(s.x, s.y, B.HOUSE); state.house[s.y][s.x] = id * 8 + type; setHouseYear(s.x, s.y, bornBefore(s.x, s.y, type, state.startYear)); pop += housePop(s.x, s.y, type); houses++; };
   let church = null;
   if (kind >= 2 && spots.length) { church = spots.shift(); put(church, 5); }   // větší město má u středu kostel
   spots.forEach(s => { const t = s.d / r; if (rng() < dens * (1 - 0.45 * t)) put(s, pickType(kind, t, rng)); });
   if (houses < 2) {   // bez domů město nevznikne (vrátí se ulice i osamělý dům)
     roads.forEach(t => { state.road[t.y][t.x] = 0; });
-    spots.forEach(s => { if (state.house[s.y][s.x]) { state.bld[s.y][s.x] = 0; state.org[s.y][s.x] = null; state.house[s.y][s.x] = 0; } });
+    spots.forEach(s => { if (state.house[s.y][s.x]) { state.bld[s.y][s.x] = 0; state.org[s.y][s.x] = null; state.house[s.y][s.x] = 0; state.hyr[s.y][s.x] = 0; } });
     return null;
   }
   // druh města podle toho, kolik domů opravdu vzniklo (v horách bývá menší, než se vylosovalo)

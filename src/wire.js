@@ -48,7 +48,7 @@ export function commitWire(a, b) {
   else { state.money -= p.cost; book('scrap', -p.cost); state.pops.push({ x: last.x, y: last.y, t: 0, text: '+' + (-p.cost) + ' Kč' }); }
   state.trucks.forEach(k => { if (k.out && k.type === 'train') k.path = k.path.slice(0, 1); });   // vlaky si najdou cestu znovu
   touchPower(); state.hudDirty = true; state.redraw = true;
-  return p.remove ? 'Trolej odstraněna (' + p.need.length + ' polí).' : 'Trolej natažena: ' + p.need.length + ' polí za ' + p.cost + ' Kč. ' + (unpowered(last.x, last.y) ? '🔴 Zatím je <b>bez proudu</b>: postav u ní měnírnu (Železnice → Měnírna).' : 'Pojedou po ní elektrické lokomotivy.');
+  return p.remove ? 'Trolej odstraněna (' + p.need.length + ' polí).' : 'Trolej natažena: ' + p.need.length + ' polí za ' + p.cost + ' Kč. ' + (unpowered(last.x, last.y) ? '🔴 Zatím je <b>bez proudu</b>: postav u ní měnírnu (Infrastruktura → Měnírna).' : 'Pojedou po ní elektrické lokomotivy.');
 }
 // Po bourání: trolej bez koleje nezůstane viset.
 export function dropWire(tiles) { tiles.forEach(t => { if (state.wire[t.y][t.x] && !isRailPassable(t.x, t.y)) { state.wire[t.y][t.x] = 0; touchPower(); } }); }

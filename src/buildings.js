@@ -11,7 +11,8 @@ import { planPline, commitPline, subSpot, snapSub, addSub, removeSub, removeLine
 import { planSignal, toggleSignal, removeSignalAt } from './traffic.js';
 import { DOORS, tileCorners, stationAtTile, stW, stH, inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, isFlat, tileBase, dgBit, slopeAxis, roadSlopeOk, rawCorners, canFound, foundCost, foundLevel, bridgeAxis } from './world.js';
 import { forestNear, hasLoadStop } from './production.js';
-import { townOfHouse, houseType, housePop } from './towns.js';
+import { townOfHouse, houseType, housePop, houseYear } from './towns.js';
+import { styleAt } from './houseart.js';
 import { growthLines } from './growth.js';
 import { catchment, paxPerMonth, townById, waitingText } from './passengers.js';
 
@@ -619,10 +620,12 @@ export function buildingInfo(o) {
   if (b === B.EXPORT) return { title: 'Hraniční rozvodna', lines: exportLines(o) };
   if (b === B.HOUSE) {
     const type = houseType(o.x, o.y), town = townOfHouse(o.x, o.y), lines = [];
+    const year = houseYear(o.x, o.y), look = styleAt(type, year, o.x, o.y);
+    lines.push('<b>Postaveno:</b> ' + year + ', ' + look.text);
     if (type !== 5) lines.push('<b>Obyvatel:</b> ' + housePop(o.x, o.y, type));
     if (town) lines.push('<b>Město:</b> ' + town.name + ' (' + TOWN_SIZES[town.kind].name + ')', '<b>Obyvatel města:</b> ' + town.pop.toLocaleString('cs-CZ') + ' v ' + town.houses + ' budovách');
     if (town) lines.push(...growthLines(town));
-    return { title: HOUSE_NAMES[type], lines };
+    return { title: look.name || HOUSE_NAMES[type], lines };
   }
   if (isAirport(b)) {
     const mine = state.trucks.filter(k => k.home && k.home.x === o.x && k.home.y === o.y), inside = mine.filter(k => !k.out).length, st = state.stations.find(s => s.x === o.x && s.y === o.y);
