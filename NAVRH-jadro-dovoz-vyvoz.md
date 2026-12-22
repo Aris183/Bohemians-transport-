@@ -5,10 +5,12 @@ Stav: **schváleno 22. 12. 2026** (nádraží varianta A = místo určí hra, el
 ## Skutečná data
 | Elektrárna | Začátek stavby | Spuštění | Zdroj a stav |
 |---|---|---|---|
-| Dukovany | rok ještě ověřit (noviny ve hře: „výstavba trvala devět let“) | 3. 5. 1985 první blok | česká Wikipedie, spuštění ověřeno, začátek ne |
+| Dukovany | **1975** (práce na místě od roku 1974; v roce 1978 na čas přerušena; samotné bloky 1 a 2 od 1. 1. 1979) | 24. 2. 1985 první proud, 3. 5. 1985 komerční provoz prvního bloku | česká Wikipedie, článek „Jaderná elektrárna Dukovany“ (staženo 22. 12. 2026), ověřeno. Infobox téhož článku uvádí 1. 1. 1978, text a tabulka bloků ne |
 | Temelín | únor 1987 (přípravné práce od léta 1983) | 21. 12. 2000 první proud (den ověřit), 10. 6. 2002 zkušební provoz | česká Wikipedie, ověřeno |
 
-Ověřit před stavbou: začátek stavby Dukovan, odkud se palivo dováželo, od kdy bylo Československo elektricky propojené se sousedy.
+Palivo pro Dukovany dodávala od spuštění ruská firma TVEL (tentýž článek), tedy dovoz z východu.
+
+Ověřit před stavbou: od kdy bylo Československo elektricky propojené se sousedy.
 
 ## 1. Prodej elektřiny (nejmenší krok, staví na hotovém `power.js`)
 - Na okraji mapy postavíš **hraniční rozvodnu** (1×1) a dovedeš k ní vedení od elektrárny.
