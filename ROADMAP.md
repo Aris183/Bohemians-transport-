@@ -77,6 +77,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ### Tempo hry
 - **Klidnější tempo (0.118, přání testera):** všechna vozidla jedou po mapě poloviční rychlostí (`PACE`), sazby a růst měst přepočítané, větrník, solární pole a úložiště zdražené. *K doladění podle hraní:* `PACE`, `FARE`. *Známé:* silné vlaky a víc aut na jednom podniku vydělají až dvojnásobek proti dřívějšku (dřív čekaly na náklad); jízda z kabiny je proti ukazateli km/h pomalejší. *Neudělaná varianta:* zpomalit i kalendář (rok 24 minut).
 - **Rozjezdy a brzdění (0.120):** auta, autobusy a vlaky zrychlují a brzdí podle nákladu a výkonu, sazby zvýšené asi o 5 %. *K doladění podle hraní:* `MOTION`. *Známé:* na úplně zaplněné trati se semafory projede asi o 15 % vlaků méně; v zatáčkách vlaky nezpomalují. Porucha zastaví vozidlo naráz.
+- **Nižší jízdné (0.121, připomínka hráče):** lidé a pošta × 0,75 místo × 2. Cestujících na obyvatele je polovina, růst měst z obsluhy zůstal stejný. Trasa mezi vesnicemi nejdřív prodělává a zaplatí se růstem (přání hráče). Plný autobus se zaplatí za 0,5–1,1 roku. *Známé:* moderní elektrický osobní vlak mezi středními městy se splácí 8–18 let, vyplatí se jen u velkých měst a na delší trati. *K doladění podle hraní:* `FARE.people`, moderní elektrické vlaky a nejnovější letadla.
 
 ## 2. Rozpracováno a známé chyby
 
