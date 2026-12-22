@@ -1,6 +1,7 @@
 // Vzhled lokomotiv a vagónů ve skutečných poměrech (1 pole = TILE_M metrů). Jen kreslení: nezná stav hry kromě údajů v `spec`.
 // Díly se zadávají v metrech podél vozidla (a = od zadního konce, 0 až délka), výška z v metrech nad hlavou kolejnice.
 // Díly se řadí podle polohy po ose (dál od diváka dřív), kola na vzdálené straně se kreslí před tělem, kola na blízké straně po něm.
+import { snowOn, snowHold } from './seasons.js';
 import { TILE_M } from './config.js';
 
 const VZ = 1.67;    // pixelů na metr výšky (stejný poměr jako 1 pole = TILE_M metrů)
@@ -102,7 +103,7 @@ export function drawCar(env, it, spec) {
           const th0 = TH0 + (TH1 - TH0) * k / NB, th1 = TH0 + (TH1 - TH0) * (k + 1) / NB, f = 0.55 + 0.6 * Math.max(0, Math.cos((th0 + th1) / 2 - 0.15));
           const poly = [pt(as, th0), pt(ae, th0), pt(ae, th1), pt(as, th1)];
           ctx.beginPath(); poly.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath();
-          ctx.fillStyle = shade(c, f); ctx.fill(); ctx.strokeStyle = shade(c, f); ctx.lineWidth = 0.6; ctx.lineJoin = 'round'; ctx.stroke();
+          ctx.fillStyle = ctx.strokeStyle = snowOn(shade(c, f), snowHold(Math.cos((th0 + th1) / 2)) * 0.7); ctx.fill(); ctx.lineWidth = 0.6; ctx.lineJoin = 'round'; ctx.stroke();
         }
       }
       if (sg > 0) {   // čelo kotle (kouřová komora) na konci a1
