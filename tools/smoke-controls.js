@@ -1,0 +1,57 @@
+// Kontrola ovládání: zbouraná a znovu postavená zastávka v trase, výkup kolejí v mínusu, hláška nezakrývá tlačítka panelu, trasa a délka hotového vlaku, nechtěný oblouk.
+// Spuštění: python3 -m http.server 8765 &   NODE_PATH=$(npm root -g) node tools/smoke-controls.js [složka na snímky]
+const { chromium } = require('playwright'); const OUT = process.argv[2];
+(async () => {
+  const b = await chromium.launch(), bad = [], ok = (c, t) => { if (!c) bad.push(t); }, p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true })).newPage(); p.setDefaultTimeout(5000);
+  p.on('pageerror', e => bad.push(e.message)); await p.goto('http://localhost:8765/'); await p.waitForTimeout(400);
+  for (const t of ['Nová hra', 'Testovací']) await p.evaluate(t => [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)).click(), t); await p.waitForTimeout(900);
+  // vlastní trať na y = 80: depo, nádraží u ničeho, u dolu, u elektrárny
+  const r = await p.evaluate(async () => {
+    const M = q => import('/src/' + q + '.js'), { state: s } = await M('state'), B = await M('buildings'), T = await M('trucks'), G = await M('gameLoop'), C = await M('config'), out = {}; Object.assign(window, { s, B, T, C }); s.paused = true; s.money = 1e6; s.startYear = 1960;
+    s.trucks = []; const Y = 80; for (let y = Y - 7; y < Y + 6; y++) for (let x = 5; x < 46; x++) { s.map[y][x] = C.T.GRASS; s.hgt[y][x] = s.hgt[y + 1][x] = s.hgt[y][x + 1] = s.hgt[y + 1][x + 1] = 0; if (s.bld[y][x] || s.road[y][x] || s.rail[y][x]) throw new Error('obsazeno ' + x + ',' + y + ' ' + s.bld[y][x]); }
+    const W = await M('world'); W.heightsChanged();
+    B.commitLine('rail', { x: 8, y: Y }, { x: 44, y: Y }); const st = (x0, x1) => { const m = B.commitLine('railStation', { x: x0, y: Y }, { x: x1, y: Y }); if (!/Postaveno/.test(m)) throw new Error(m); return s.stations[s.stations.length - 1]; };
+    const near = (key, code, x) => { W.setBuilding(x, Y + 1, code); s.inds[key].push({ x, y: Y + 1, lv: 1, reserve: 9999, mined: 0, coal: 0, n: 0, mwh: 0 }); };
+    out.none = st(10, 12); out.none = out.none.id; const a = st(19, 21), c = st(34, 36); near('coal', C.B.COAL, 19); near('power', C.B.POWER, 34);
+    s.ghost = null; W.setBuilding(7, Y, C.B.RDEPOT); s.depots.push({ x: 7, y: Y, rail: true, face: 0 }); const d = s.depots[s.depots.length - 1]; window.d = d;
+    const loco = C.LOCOS.find(l => l.year <= 1960 && l.power >= 5), coal = C.WAGONS.find(w => w.cargo === 'coal').id;
+    const q = T.suggestRoute(d, ['coal']); out.route = q && [q.a.id, q.b.id].join() === [a.id, c.id].join(); out.fit = T.wagonsForRoute(loco, q); out.max = C.wagonsFit(3, loco); out.noRoute = T.suggestRoute(d, ['grain']) === null;
+    out.buy = T.buyTrain(d, loco.id, Array(out.fit).fill(coal)); const k = window.k = s.trucks[s.trucks.length - 1]; out.orders = k.orders.map(o => o.id).join() === a.id + ',' + c.id;
+    out.grain = T.buyTrain(d, loco.id, [C.WAGONS.find(w => w.cargo === 'grain').id]); out.grainEmpty = s.trucks[s.trucks.length - 1].orders.length === 0; s.trucks.pop();
+    T.buyTrain(d, loco.id, []); const e = s.trucks[s.trucks.length - 1]; const e0 = e.orders.length; T.addWagon(e, coal); out.later = e0 === 0 && e.orders.length === 2; T.addOrder(e); T.removeWagon(e, 0); T.addWagon(e, C.WAGONS[0].id); out.keep = e.orders.length === 3; s.trucks.pop();
+    // zbourání nádraží na trase a stavba na stejném místě
+    T.dispatchTruck(k); for (let i = 0; i < 500 && !(k.v && k.x > 13 && k.x < 18); i++) T.stepTruck(k); out.moving = k.v > 0; k.orders[1].full = true; const m0 = s.money;
+    B.commitLine('bulldoze', { x: 35, y: Y }, { x: 35, y: Y }); out.gone = s.notice; out.back = k.returning && k.orders.length === 1; s.notice = null; s.money = 1e6; B.commitLine('rail', { x: 33, y: Y }, { x: 38, y: Y }); const n = st(34, 37);
+    out.again = k.orders.length === 2 && k.orders[1].id === n.id && k.orders[1].full && !k.returning && !k.lost; k.orders[1].full = false;
+    let earned = 0; for (let i = 0; i < 40000 && !k.earned; i++) { T.stepTruck(k); s.inds.coal.forEach(q => { q.coal = 50; }); } out.earned = k.earned;
+    for (let i = 0; i < 3000 && s.trucks.some(t => t.out && Math.round(t.x) >= n.x && Math.round(t.x) <= n.x + 3); i++) T.stepTruck(k);
+    B.commitLine('bulldoze', { x: 35, y: Y }, { x: 35, y: Y }); B.commitLine('rail', { x: 33, y: Y }, { x: 38, y: Y }); for (let i = 0; i < 9000 && k.out; i++) T.stepTruck(k); out.home = !k.out; T.resolveOrders(k); out.stay = k.orders.length === 1; out.why = T.dispatchTruck(k); out.still = !k.out; T.addOrder(k); out.edit = !k.lost && k.orders.length === 2; s.notice = null;
+    // mínus
+    s.money = -500; const p1 = B.planLine('bulldoze', B.rectTiles({ x: 40, y: Y }, { x: 42, y: Y })); out.sold = B.commitLine('bulldoze', { x: 40, y: Y }, { x: 42, y: Y }); out.plan = p1.ok; out.got = s.money; out.one = B.commitLine('bulldoze', { x: 43, y: Y }, { x: 43, y: Y }); out.got1 = s.money;
+    s.money = 10; out.poor = B.commitLine('rail', { x: 10, y: Y - 6 }, { x: 18, y: Y - 2 }, { x: 18, y: Y - 6 }); s.money = 500; out.half = B.commitLine('rail', { x: 10, y: Y - 7 }, { x: 24, y: Y - 2 }, { x: 24, y: Y - 7 }); s.money = 1e6;
+    return out;
+  }).catch(e => ({ err: e.message }));
+  if (process.env.DBG) console.log(r);
+  if (r.err) { console.log('CHYBA: ' + r.err); process.exit(1); } {
+    ok(r.route && r.noRoute, 'návrh trasy'); ok(r.fit === r.max && r.fit < 5 && r.fit > 0, 'počet vagónů ' + r.fit + ' / ' + r.max); ok(r.orders && /Trasa/.test(r.buy), 'trasa po nákupu: ' + r.buy); ok(r.grainEmpty && /potřebuje nádraží/.test(r.grain), 'bez vhodného nádraží: ' + r.grain); ok(r.later && r.keep, 'trasa podle prvního vagónu / ruční úprava zůstane');
+    ok(r.moving && r.back && /vrací se do depa/.test(r.gone), 'zbourané nádraží: ' + r.gone); ok(r.again, 'znovu postavené nádraží se nevrátilo do trasy'); ok(r.earned > 0, 'vlak po opravě trasy nevydělal'); ok(r.home && r.stay && r.still && /zbourána/.test(r.why), 'bez trasy: ' + r.why); ok(r.edit, 'ruční oprava trasy');
+    ok(r.plan === 3 && r.got > -500 && r.got1 > r.got, 'výkup v mínusu: ' + r.sold + ' ' + r.one); ok(/Nemáš dost peněz/.test(r.poor), 'málo peněz: ' + r.poor); ok(/chybí peníze/.test(r.half) && !/s obloukem/.test(r.half), 'půl oblouku: ' + r.half);
+  }
+  // hláška a tlačítka panelu: poslední tlačítko jde po odrolování klepnout i pod třířádkovou zprávou
+  await p.evaluate(() => document.fullscreenElement && document.exitFullscreen()); await p.waitForTimeout(200);
+  for (const [w, h] of [[844, 390], [740, 360], [667, 330]]) {
+    await p.setViewportSize({ width: w, height: h });
+    const q = await p.evaluate(async () => { const I = await import('/src/interface.js'); s.infoSel = null; s.truckSel = k; I.refreshPanels(); I.say('Vlak <b>21</b> koupen za 12000 Kč. Trasa: Nádraží 1 → Nádraží 2 (jde změnit). Tohle je dlouhá zpráva přes několik řádků, aby zakryla spodek panelu, jak se to stávalo dřív po nákupu.'); await new Promise(r => setTimeout(r, 200)); const e = document.getElementById('tp'); e.scrollTop = 1e5; await new Promise(r => setTimeout(r, 100)); const l = [...e.querySelectorAll('button')].pop(), c = l.getBoundingClientRect(), at = y => document.elementFromPoint(c.x + c.width / 2, y); return { t: l.textContent, ok: at(c.top + 3) === l && at(c.bottom - 3) === l, i: document.getElementById('i').offsetHeight }; });
+    ok(q.t === 'Zavřít' && q.ok && q.i > 40, w + '×' + h + ': hláška zakrývá Zavřít ' + JSON.stringify(q)); if (OUT) await p.screenshot({ path: OUT + '/ctl-' + w + '.png' });
+  }
+  // sestavovač
+  await p.setViewportSize({ width: 844, height: 390 }); const nv = await p.evaluate(async () => { const I = await import('/src/interface.js'), D = await import('/src/depotui.js'); s.truckSel = null; s.money = 1e6; B.commitLine('rail', { x: 33, y: 80 }, { x: 44, y: 80 }); if (!s.stations.some(q => q.y === 80 && q.x === 34)) B.commitLine('railStation', { x: 34, y: 80 }, { x: 36, y: 80 }); s.infoSel = { x: d.x, y: d.y }; I.refreshPanels(); D.openNew(d); await new Promise(r => setTimeout(r, 200)); return document.getElementById('nv').textContent; });
+  ok(/Pojede Nádraží \d+ → Nádraží \d+/.test(nv) && !/0×/.test(nv), 'sestavovač: ' + nv); if (OUT) await p.screenshot({ path: OUT + '/ctl-nv.png' });
+  // tah: rovná kolej, na konci prst sjede o 3 pole; na oddálené mapě to oblouk není, záměrný roh 8 × 6 ano
+  const drag = async (z, dx, dy) => p.evaluate(async ([z, dx, dy]) => {
+    const { cam } = await import('/src/camera.js'), I = await import('/src/interface.js'); s.infoSel = null; I.refreshPanels(); (await import('/src/depotui.js')).closeNew(); s.mode = 'rail'; s.line = null; cam.z = z; const X = 22, Y = 74; cam.x = 422 - (X - Y) * 16 * z; cam.y = 150 - (X + Y) * 8 * z;
+    const c = document.querySelector('canvas'), ev = (t, x, y) => c.dispatchEvent(new PointerEvent(t, { clientX: (x - y) * 16 * z + cam.x, clientY: (x + y + 1) * 8 * z + cam.y, pointerId: 7, bubbles: true }));
+    ev('pointerdown', X, Y); for (let i = 1; i <= dx; i++) ev('pointermove', X + i, Y); for (let i = 1; i <= dy; i++) ev('pointermove', X + dx, Y + i); const on = !!(s.line && s.line.corner); ev('pointercancel', X + dx, Y + dy); s.line = null; return on; }, [z, dx, dy]);
+  ok(await drag(0.6, 10, 3) === false, 'oddálená mapa: nechtěný oblouk'); ok(await drag(0.6, 8, 6), 'oddálená mapa: záměrný oblouk nevznikl'); ok(await drag(1.2, 8, 3), 'běžné přiblížení: oblouk za rohem 3 pole nevznikl');
+  console.log(bad.length ? 'CHYBA: ' + bad.join('; ') : 'OK: ovládání'); await b.close(); process.exit(bad.length ? 1 : 0);
+})();

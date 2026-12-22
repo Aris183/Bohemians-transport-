@@ -145,7 +145,7 @@ html.portrait-ok #rotate{display:none !important}
 
 /* rozložení pro šířku: tlačítka ve sloupci vpravo, hlášky vlevo dole */
 @media (orientation:landscape){
-  #lp,#fp,#tp,#bp,#brp,#hp,#stp{left:8px;right:auto;width:min(340px,46vw);top:calc(env(safe-area-inset-top,0px) + 8px);max-height:calc(100vh - 80px);overflow-y:auto}   /* dole zůstane místo pro lištu se zprávou */
+  #lp,#fp,#tp,#bp,#brp,#hp,#stp{left:8px;right:auto;width:min(340px,46vw);top:calc(env(safe-area-inset-top,0px) + 8px);max-height:calc(100vh - 54px - max(34px,var(--ih,0px)));overflow-y:auto}   /* dole zůstane místo pro lištu se zprávou: --ih = její skutečná výška (interface.js) */
   #tp button.wide,#bp button.wide{flex:1 1 100%}
   #ui{left:8px;right:8px;top:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 30px);flex-direction:row;align-items:flex-end;justify-content:flex-end;pointer-events:none}   /* vpravo sloupec tlačítek, vlevo hláška (margin-right:auto); bez hlášky tlačítka zůstanou vpravo */
   #ui>*{pointer-events:auto}
@@ -248,7 +248,8 @@ html.portrait-ok #rotate{display:none !important}
 .wg.empty small{color:rgba(255,255,255,.5)}
 .nvs{max-height:76px}
 .nvact{position:sticky;bottom:-8px;background:#161e1d;display:flex;flex-direction:column;gap:4px;padding:4px 0 2px}
-#nv .nvact button.wide{flex:none;width:100%}
+#nv .nvact button.wide{flex:none;width:100%;padding-top:6px;padding-bottom:6px}
+.nvroute{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut)}
 .tbstrip{display:flex;flex-wrap:wrap;gap:3px;align-items:flex-end;background:rgba(0,0,0,.25);border-radius:6px;padding:6px;min-height:46px}
 .mv{display:inline-block;min-width:20px;padding:1px 3px;font-size:14px;line-height:1.2;text-align:center;border-radius:3px;border:1px solid rgba(255,255,255,.25)}
 .mv.loco{border-radius:6px 3px 3px 6px;min-width:26px}

@@ -2,6 +2,14 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.111', d: '22. 12. 2026', name: 'Opravy ovládání', items: [
+    'Když zbouráš nádraží nebo zastávku na trase, vozidlo už potichu nejezdí jinam. Vrátí se do depa a hra to napíše. Postavíš-li zastávku znovu na stejném místě, trasa se sama obnoví.',
+    'Nový vlak dostane trasu podle nákladu: nakládku co nejblíž depu a k ní nejbližší vykládku. Když vhodná nádraží nejsou, hra napíše, co chybí.',
+    '<b>Hotový vlak</b> koupí jen tolik vagónů, kolik se vejde na nástupiště, a předem ukáže, kam pojede.',
+    'Koleje jde prodat za výkup, i když je firma v mínusu.',
+    'Zpráva dole už nezakrývá tlačítka v panelu vlevo.',
+    'Oblouk nevznikne, když ti prst na konci rovné koleje jen trochu ujede. Za rohem musí ujet kus cesty i na oddálené mapě.',
+    'Při nedostatku peněz na koleje hra řekne pravý důvod.' ] },
   { v: '0.110', d: '22. 12. 2026', name: 'Podněty od testera: zasypání vody, mosty a přejezdy', items: [
     'V nabídce Krajina je nový nástroj <b>Zasypat vodu</b>: táhni obdélník přes řeku nebo jezero a vznikne rovná tráva, na které jde stavět. Pod mostem to nejde.',
     'Oprava: z kabiny už není vidět most skrz kopec, který stojí před ním.',
