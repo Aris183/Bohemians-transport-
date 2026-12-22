@@ -31,6 +31,40 @@ export function stationIcon(kind, pax) {
   return cv;
 }
 
+// ---- Semafory ----
+// Sloupek s návěstí (bod 0,0 = pata, y nahoru záporné, celkem asi 27 px): stejně na mapě i ve výběru typu.
+// blokový = hranatá hlava se dvěma světly; vjezdový má navíc žlutý trojúhelník dolů, výjezdový bílý nahoru, kombinovaný oba; cestové = kulatá modrá hlava s jedním světlem.
+export function signalPost(g, type, green) {
+  const round = type === 'path' || type === 'path1';
+  Rc(g, -0.8, -13, 1.6, 13, '#6a7079');
+  const lens = (y, r, on, col, dim) => {
+    if (on) Ci(g, 0, y, r * 2, col + '55');
+    Ci(g, 0, y, r, on ? col : dim);
+    if (on) Ci(g, -r * 0.3, y - r * 0.35, r * 0.3, '#ffffffcc');
+  };
+  if (round) {
+    Ci(g, 0, -16.5, 5.2, '#e8eef6'); Ci(g, 0, -16.5, 4.6, '#1f4f9c'); Ci(g, 0, -16.5, 3.3, '#0f1420');
+    lens(-16.5, 2.4, true, green ? '#3ddc57' : '#ff3b30');
+    return;
+  }
+  Rc(g, -3, -22.5, 6, 10.5, '#d8d8d2'); Rc(g, -2.5, -22, 5, 9.5, '#1c1f24');
+  lens(-19.6, 1.7, !green, '#ff3b30', '#4a1512'); lens(-14.9, 1.7, green, '#3ddc57', '#143d1b');
+  if (type === 'exit' || type === 'combo') tri(g, -23.2, -28, '#ffffff');
+  if (type === 'entry') tri(g, -28, -23.2, '#ffd21f');
+  if (type === 'combo') tri(g, -33.3, -28.5, '#ffd21f');
+}
+// Trojúhelník vrcholové značky: základna ve výšce yb, hrot ve výšce yt.
+const tri = (g, yb, yt, col) => { Pl(g, [[-4.3, yb], [4.3, yb], [0, yt]], '#15181c'); const m = (yt - yb) * 0.14; Pl(g, [[-3.2, yb + m], [3.2, yb + m], [0, yt - m * 1.3]], col); };
+// Obrázek typu do výběrového panelu: sloupek u koleje, cestové se šipkou (path: malá šedá, path1: modrá cedule).
+export function signalIcon(type) {
+  const cv = document.createElement('canvas'); cv.width = 96; cv.height = 96; cv.className = 'sgic';
+  const g = cv.getContext('2d'); Rc(g, 0, 0, 96, 96, '#5f9a48'); g.save(); g.scale(1.5, 1.5); railsAt(g, 44); g.restore();
+  g.save(); g.translate(48, 78); g.scale(2.15, 2.15); signalPost(g, type, type !== 'path' && type !== 'path1');
+  if (type === 'path') { Rc(g, -4.2, -9.4, 8.4, 5, '#4a5058'); Pl(g, [[-3, -7.4], [0.6, -7.4], [0.6, -8.6], [3.4, -6.9], [0.6, -5.2], [0.6, -6.4], [-3, -6.4]], '#fff'); }
+  if (type === 'path1') { Rc(g, -7, -10, 14, 6.6, '#fff'); Rc(g, -6.4, -9.4, 12.8, 5.4, '#2f6fd0'); Pl(g, [[-5, -7.4], [1, -7.4], [1, -8.8], [5.2, -6.7], [1, -4.6], [1, -6], [-5, -6]], '#fff'); }
+  g.restore(); return cv;
+}
+
 // ---- Ikony nástrojů stavební lišty (styl A1: plochý bokorys / půdorys, bez textu) ----
 // Každá ikona je canvas 64×64 (zobrazuje se menší); toolIcon(klíč nástroje) vrací canvas, nebo null, když ikona chybí.
 const dashed = (g, a, b, c, d, col) => { g.setLineDash([4, 3]); g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); g.setLineDash([]); };
@@ -71,6 +105,7 @@ const TOOL_ART = {
   railStation: g => { Rc(g, 0, 50, 64, 14, '#6b6558'); Rc(g, 0, 52, 64, 2.5, '#ccd'); Rc(g, 0, 58, 64, 2.5, '#ccd'); Rc(g, 4, 40, 56, 8, '#cfc8b0'); Rc(g, 8, 10, 48, 8, '#7a5a9a'); Rc(g, 11, 18, 4, 22, '#666'); Rc(g, 49, 18, 4, 22, '#666'); Ci(g, 32, 26, 5, '#eee'); Rc(g, 28, 31, 8, 9, '#eee'); },
   depot: g => depotIcon(g, false), railDepot: g => depotIcon(g, true),
   rail: g => railsAt(g, 22),
+  signal: g => { railsAt(g, 44); [['block', 16, true], ['path', 34, false], ['combo', 51, false]].forEach(([t, x, on]) => { g.save(); g.translate(x, 52); g.scale(1.45, 1.45); signalPost(g, t, on); g.restore(); }); },
   wire: g => { railsAt(g, 42); Rc(g, 10, 8, 4, 40, '#9aa0a8'); Rc(g, 10, 12, 26, 3, '#9aa0a8'); Rc(g, 0, 24, 64, 2, '#e8e8e8'); Rc(g, 32, 14, 2, 10, '#c8862a'); Pl(g, [[48, 4], [38, 20], [46, 20], [42, 34], [56, 16], [48, 16]], '#ffd34d'); },
   bulldoze: g => { Rc(g, 14, 26, 30, 16, '#e0b030'); Rc(g, 20, 14, 14, 14, '#e0b030'); Rc(g, 22, 16, 8, 8, '#9cc4de'); Rc(g, 44, 18, 6, 32, '#888'); Rc(g, 10, 44, 38, 8, '#333'); Ci(g, 16, 48, 3, '#888'); Ci(g, 40, 48, 3, '#888'); },
   raise: g => { Pl(g, [[0, 64], [14, 36], [30, 24], [46, 40], [64, 64]], '#8a6a44'); arrowUp(g, 32, 14, true); },

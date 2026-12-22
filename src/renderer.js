@@ -7,7 +7,9 @@ import { state } from './state.js';
 import { cam } from './camera.js';
 import { hash } from './generation.js';
 import { effWagons, locoOf, capOf } from './trucks.js';
-import { signalRed, consistTrail } from './traffic.js';
+import { signalLights, signalAxis, consistTrail } from './traffic.js';
+import { signalPost } from './icons.js';
+import { isPathSignal } from './signals.js';
 import { isCrossing, crossingRailAxis, gateDown } from './crossing.js';
 import { canPlace } from './buildings.js';
 import { nearOf } from './config.js';
@@ -837,34 +839,18 @@ function drawPortal(x, y) {
     arch(T, 0.25, 0.75, 5, 4.5, '#120e0c');             // tmavý otvor
   });
 }
-// Semafor: sloupek vedle koleje se světlem (červené, když před ním vlak čeká; jinak zelené).
+// Semafor: pro každý směr, pro který platí, jeden sloupek vedle koleje – stojí na tom konci pole, odkud vlak přijíždí, a svítí jemu (vzhled typů viz signalPost v icons.js).
+// Cedulka se šipkou na sloupku ukazuje směr: žlutá = jednosměrný, modrá = jednosměrný cestový, malá šedá = z druhé strany se smí taky.
 function drawSignal(s) {
-  const ax = state.rail[s.y][s.x] && (inM(s.x - 1, s.y) && state.rail[s.y][s.x - 1] || inM(s.x + 1, s.y) && state.rail[s.y][s.x + 1]), red = signalRed(s);
-  onGround(s.x, s.y, () => {
-    const bx = ax ? s.x + 0.42 : s.x + 0.06, by = ax ? s.y + 0.06 : s.y + 0.42;
-    const cxp = bx + 0.035, cyp = by + 0.035, at = z => { const q = P(cxp, cyp); return [q[0], q[1] - z]; };
-    box(bx - 0.03, by - 0.03, 0.13, 0.13, 0, 2, '#9a9a94', '#b4b4ae');   // betonový základ
-    box(bx + 0.01, by + 0.01, 0.05, 0.05, 2, 11, '#565b63', '#6a7079');      // sloupek
-    box(bx - 0.005, by - 0.005, 0.08, 0.08, 4, 1.2, '#3a3f46');               // příruba
-    box(bx - 0.01, by - 0.01, 0.09, 0.09, 12, 11, '#1c1f24', '#2c3036');      // hlavice (zadní deska)
-    box(bx - 0.015, by - 0.015, 0.1, 0.1, 22.6, 0.8, '#d8d8d2');               // bílý lem nahoře
-    const lens = (z, on, c, dim, glow) => {
-      const [x, y] = at(z);
-      if (on) { const g = ctx.createRadialGradient(x, y, 0, x, y, 4.2); g.addColorStop(0, glow + '0.55)'); g.addColorStop(1, glow + '0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 4.2, 0, 6.3); ctx.fill(); }
-      ctx.fillStyle = '#0d0f12'; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 6.3); ctx.fill();            // objímka
-      ctx.fillStyle = on ? c : dim; ctx.beginPath(); ctx.arc(x, y, 1.15, 0, 6.3); ctx.fill();
-      if (on) { ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(x - 0.4, y - 0.4, 0.35, 0, 6.3); ctx.fill(); }   // odlesk
-      ctx.fillStyle = '#0d0f12'; ctx.fillRect(x - 1.9, y - 2.2, 3.8, 0.7);                              // stříška nad čočkou
-    };
-    lens(20, red, '#ff3b30', '#4a1512', 'rgba(255,60,48,'); lens(15, !red, '#3ddc57', '#143d1b', 'rgba(61,220,87,');
-    if (s.dir) {   // jednosměrný: žlutá tabulka na sloupku a šipka na zemi vedle koleje (ukazuje povolený směr)
-      // široká žlutá cedulka na sloupku (rovnoběžně s tratí) se šipkou povoleného směru
-      const u = s.dir, q = (a, z) => { const p = ax ? P(cxp + a, cyp) : P(cxp, cyp + a); return [p[0], p[1] - z]; };
-      const poly4 = (pts, col) => { ctx.fillStyle = col; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.fill(); };
-      poly4([q(-0.2, 5), q(0.2, 5), q(0.2, 10.5), q(-0.2, 10.5)], '#c89a10'); poly4([q(-0.19, 5.4), q(0.19, 5.4), q(0.19, 10.1), q(-0.19, 10.1)], '#f2c824');
-      poly4([[-0.13, -0.03], [0.04, -0.03], [0.04, -0.075], [0.14, 0], [0.04, 0.075], [0.04, 0.03], [-0.13, 0.03]].map(([a, v]) => q(a * u, 7.75 + v * 28)), '#2a2410');
-    }
-  });
+  const ax = signalAxis(s) === 'x', one = !!s.dir && s.type !== 'path';
+  onGround(s.x, s.y, () => signalLights(s).forEach(({ mv, green }) => {
+    const u = 0.5 - 0.3 * mv, cx = ax ? s.x + u : s.x + 0.08, cy = ax ? s.y + 0.08 : s.y + u, at = (a, z) => { const p = ax ? P(cx + a * mv, cy) : P(cx, cy + a * mv); return [p[0], p[1] - z]; };
+    box(cx - 0.065, cy - 0.065, 0.13, 0.13, 0, 1.6, '#9a9a94', '#b4b4ae');   // betonový základ
+    const [x, y] = at(0, 0); ctx.save(); ctx.translate(x, y); signalPost(ctx, s.type, green); ctx.restore();
+    const w = one ? 0.2 : 0.13, h = one ? 5.4 : 3.6, z = 4.2, m = z + h / 2, plate = !one ? '#4a5058' : isPathSignal(s) ? '#2f6fd0' : '#f2c824';
+    poly([at(-w, z), at(w, z), at(w, z + h), at(-w, z + h)], plate);
+    poly([[-0.65, -0.1], [0.15, -0.1], [0.15, -0.34], [0.75, 0], [0.15, 0.34], [0.15, 0.1], [-0.65, 0.1]].map(([a, v]) => at(a * w, m + v * h)), one && !isPathSignal(s) ? '#2a2410' : '#ffffff');
+  }));
 }
 // Trolej nad polem (x, y). front = false: stožáry (za vlakem), true: dráty a konzoly (nad vlakem). Stožár stojí na odvrácené straně koleje na každém třetím poli.
 const WIRE_Z = 10.6, CATEN_Z = 13.2, MAST_Z = 15;

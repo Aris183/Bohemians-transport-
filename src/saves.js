@@ -2,9 +2,10 @@
 // Uloží se celý stav hry, ne jen semínko mapy. Číslo verze umožní později poznat staré uložení.
 import { N, setMapSize } from './config.js';
 import { state } from './state.js';
+import { trainPoints } from './traffic.js';
 
 export const SLOTS = 3;
-const VERSION = 39, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'bohemian-transport-lab-save-' : 'bohemian-transport-save-');   // grafická laboratoř (lab/) má vlastní uložené hry
+const VERSION = 40, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'bohemian-transport-lab-save-' : 'bohemian-transport-save-');   // grafická laboratoř (lab/) má vlastní uložené hry
 // Starší verze, které jde ještě nahrát: chybějící údaje se doplní výchozí hodnotou.
 // Každý krok převede o jednu verzi výš (3 -> 4 -> 5).
 // 3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné.
@@ -19,6 +20,7 @@ const VERSION = 39, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'boh
 // 14 -> 15: vozidla mají price (cena nákupu); ceny a inflace viz config.js.
 // 10 -> 11: osobní zastávky mají čekající cestující (pax = { město: počet }), zatím prázdné.
 const UPGRADE = {
+  39: d => { (d.signals || []).forEach(s => { s.type = 'block'; }); (d.trucks || []).forEach(k => { delete k.enter; }); },   // semafory mají typ (signals.js); starší jsou blokové
   38: d => {   // přibyly troleje (mřížka wire); kdo už má elektrickou lokomotivu, dostane koleje elektrifikované, aby mu vlaky nezůstaly stát
     const w = d.size, el = (d.trucks || []).some(k => k.type === 'train' && [6, 9, 10].includes(k.loco)), g = k => unpack(d[k], w);
     if (!el) { d.wire = '0*' + w * w; return; }
@@ -84,6 +86,7 @@ function read(slot) { try { return JSON.parse(localStorage.getItem(KEY + slot));
 export function saveGame(slot) {
   const data = { version: VERSION, time: Date.now(), size: N };
   FIELDS.forEach(f => { data[f] = GRIDS.includes(f) ? pack(state[f], f === 'org' ? orgOut : null) : state[f]; });
+  data.trucks = state.trucks.map(k => k.type === 'train' && k.out && !k.rev ? { ...k, tail: trainPoints(k).reverse() } : k);   // polohy vagónů od konce: po načtení musí vlak stát celou délkou tam, kde stál (kvůli semaforům)
   try { localStorage.setItem(KEY + slot, JSON.stringify(data)); return true; } catch (e) { return false; }
 }
 
@@ -97,6 +100,7 @@ export function loadGame(slot) {
   if (d.map.length !== d.size || d.hgt.length !== d.size + 1) return 'Uložená hra je poškozená.';
   setMapSize(d.size);   // hra se nahraje ve své velikosti mapy
   FIELDS.forEach(f => { state[f] = d[f]; });
+  state.trucks.forEach(k => { if (k.tail) { Object.defineProperty(k, 'hist', { value: k.tail, writable: true, enumerable: false }); delete k.tail; } });   // stopa, po které jedou vagóny (viz trail v trucks.js)
   Object.assign(state, { mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, holeSel: null, bridgePlan: null, bankrupt: false, notice: null, pops: [], hudDirty: true, redraw: true });
   return null;
 }

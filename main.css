@@ -117,6 +117,23 @@ html.portrait-ok #rotate{display:none !important}
 #stp .sprow button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px}
 #stp .splbl{display:flex;flex-direction:column;font-size:12px;line-height:1.2}
 #stp .splbl small{font-size:10px;opacity:.75}
+/* výběr typu semaforu */
+#stp.sig{width:min(400px,calc(100vw - 330px),92vw)}
+@media (max-width:640px){#stp.sig{width:92vw}}
+#stp .sgrow{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;flex:1 1 100%}
+#stp .sgrow button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px 1px;min-width:0}
+#stp .sgrow button.on{outline:2px solid #ffe27a}
+#stp .sgic{width:42px;height:42px;border-radius:5px;flex:none}
+#stp .sgrow .splbl{font-size:10px;line-height:1.15;text-align:center}
+#stp .sgrow .splbl small{font-size:9px}
+#stp .sginfo{font-size:13px;line-height:1.35}
+#stp .sginfo p{margin:5px 0 0}
+#stp .sgname{font-size:14px;color:#ffe27a}
+#stp .sggo{flex:1 1 100%;padding:8px}
+#stp .sgmini{display:flex;align-items:center;gap:8px;flex:1 1 100%}
+#stp .sgmini span{flex:1;display:flex;flex-direction:column;font-size:13px}
+#stp .sgmini small{font-size:11px;opacity:.75}
+#stp .sgmini button{flex:none;padding:6px 10px}
 #stp .sptg{display:flex;gap:6px;align-items:center;flex:1 1 100%}
 #stp .sptg span{flex:1}
 
