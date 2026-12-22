@@ -211,7 +211,7 @@ src/           veškerý kód hry (jedna plochá složka)
 ```
 
 ### Co dělá který soubor v `src/`
-- `air.js` – letiště a letadla: geometrie letiště (`airGeom`) a plán letu (`flightPlan`); pohyb letadla je v `trucks.js` (`stepPlane`).
+- `air.js` – letiště a letadla: geometrie letiště (`airGeom`) a dráhy letu (`takeoffPath`, `landPath`, `flyPath`); pohyb letadla je v `trucks.js` (`stepPlane`).
 
 **Základ**
 | Soubor | K čemu slouží |
