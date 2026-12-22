@@ -43,6 +43,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 
 ### Výroba a ekonomika
 - Lesní těžba vytěží 1 ks dřeva denně z nejbližšího lesa (dosah 5 polí) a hromadí ho ve skladu.
+- **Pomalejší čas (0.76):** den = `DAY_TICKS` (2) ekonomické kroky, rok 12 min při ×1 (360 dní zůstává). Výroba, cestující, růst měst a opotřebení běží za vteřinu stejně; měsíční částky (provoz, úrok, výmoly, `NEEDS.step`) jsou ×`DAY_TICKS`. Dny počítané od `state.day` (vrak, odklad servisu +30 d, stáří vozidel, inflace) se prodloužily. Měřeno: výdělky regresí 2076/2145/288/270 beze změny, 1800 kroků uhelné trasy 34 176 → 34 368 Kč.
 - Pila zpracuje 1 ks dřeva denně na 1 prkno.
 - Start 25 000 Kč, rok 1930. Banka půjčuje po 10 000 Kč, limit 100 000 Kč (s inflací víc), úrok 1 % měsíčně.
 - **Ceny a inflace:** všechny ceny a výdělky platí pro rok 1930 a rostou o 0 / 2 / 3 / 5 % ročně (volba v Nastavení). Vozidlo si pamatuje cenu nákupu, prodej = polovina. Dřevo a prkna se platí podle vzdálenosti. Návratnost vozidla vyladěna měřením na ~1–2 roky.

@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.76', d: '22. 12. 2026', name: 'Pomalejší herní čas (rok ≈ 12 minut)', items: [
+    'Čas ve hře běží pomaleji, podobně jako v OpenTTD: při ×1 trvá den 2 vteřiny, měsíc minutu a rok (pořád 360 dní, 12 měsíců) asi 12 minut. Dřív to bylo 6 minut.',
+    'Výroba, jízda, cestující i růst měst jsou za vteřinu stejně rychlé jako dřív, takže vydělávání se nezměnilo. Zpomalil se jen kalendář: roky, ceny po inflaci, stárnutí vozidel a nové modely přijdou později.',
+    'Měsíční částky jsou odpovídajícím způsobem větší (provoz aut a silnic, úrok 2 % měsíčně, výmoly). V panelech podniků je „ks za den“ dvojnásobné.' ] },
   { v: '0.75', d: '22. 12. 2026', name: 'Období a modely vozidel podle roku (rozpracované)', items: [
     'Nový datový soubor eras.js: tři období (První republika, Socialistická éra, Současnost), modely vozidel a budovy podle roku. Města se zatím nemění.',
     'V depu se nabízí nejnovější model auta a autobusu, který se v daném roce prodává (Poda N1/N2/N3, Brada B1/B2/B3); vyšší modely vozí víc a jezdí rychleji. V roce 1930 je všechno jako dřív.',

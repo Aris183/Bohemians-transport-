@@ -38,7 +38,7 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 - **Zvuk** (Nastavení → Zvuk, Hlasitost 0–100 %, výchozí zapnuto 60 %): klepnutí na tlačítko, stavba, cinknutí při výdělku, chybové bzučení („Nemáš dost peněz“), píšťala vlaku při příjezdu na nádraží, šum parního vlaku (výdechy podle rychlosti), hukot motorového a elektrického vlaku a tichý motor aut. Hlasitost závisí na vzdálenosti od středu obrazovky a na přiblížení, v pohledu z kabiny je vlak slyšet naplno. Prohlížeč pustí zvuk až po prvním klepnutí.
 - Postavíš **zastávku** u lesní těžby (nakládka) a u pily (vykládka), spojíš je **silnicí** (přes vodu **mostem**), postavíš **depo** a koupíš **nákladní auto**.
 - Auto vozí dřevo a za každý kus dodaný do pily dostaneš základ 14 Kč × koeficient vzdálenosti (viz Ekonomika a inflace).
-- Když dojdou peníze, můžeš si půjčit v bance. Úrok je 1 % měsíčně.
+- Když dojdou peníze, můžeš si půjčit v bance. Úrok je 2 % měsíčně (měsíc trvá při ×1 minutu).
 - **Provoz stojí peníze** (jednou za měsíc): každé auto má pevný měsíční poplatek a platí se i za každé ujeté pole; silnice a mosty mají údržbu. Výši nákladů (nízké / střední / vysoké) zvolíš v **Nastavení**.
 - Auto má **životnost 15 let**. Starší auto je dosloužilé a hra na to upozorní.
 - Auto má **stav 0–100 %**. Časem se opotřebuje a hlavně ho poškodí **výmoly** na silnici. Čím je stav horší, tím častěji se auto **porouchá** a pár dní stojí. Pod 50 % samo zajede do svého depa do **servisu** (20 Kč) a pak pokračuje v trase.
@@ -83,7 +83,7 @@ Hra počítá s telefonem otočeným **na šířku**. Na výšku se ukáže výz
 ### Spodní stavová lišta (jako v OpenTTD)
 - Tenký pruh úplně dole: vlevo peníze, uprostřed datum, vpravo rychlost a menu.
 - **Peníze ▾:** klepnutím otevřeš banku (půjčit nebo splatit 10 000 Kč, limit 100 000 Kč; částky rostou s cenami). Banka ukazuje i provozní náklady za tento a minulý měsíc. Záporné peníze jsou červeně.
-- **Datum:** rok má 12 měsíců po 30 dnech.
+- **Datum:** rok má 12 měsíců po 30 dnech. Při ×1 trvá den 2 s, měsíc 1 min a rok 12 min (`DAY_TICKS` v `config.js`; výroba a jízda za vteřinu se tím nemění, kalendář je pomalejší).
 - **▶ ×1:** rychlost času. Klepáním přepínáš ×1 → ×2 → ×4 → pauza.
 - **☰:** pauza a menu (Pokračovat, Uložit hru, Nahrát hru, Nastavení, Hlavní menu).
 
