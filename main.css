@@ -147,6 +147,13 @@ html.portrait-ok #rotate{display:none !important}
   #menu h1{font-size:24px}
 }
 
+/* nízký displej (telefon na šířku): pět hlavních tlačítek se vejde bez posouvání, malé popisky se schovají */
+@media (orientation:landscape) and (max-height:430px){
+  #bar{gap:4px}
+  #bar .td{display:none}
+  #bar button{padding:4px}
+}
+
 /* Přehled vozidel (tlačítko Vozidla) */
 #fp .fl{width:100%;display:flex;flex-direction:column;gap:3px}
 #fp .fr{display:flex;align-items:center;gap:6px;padding:3px 0;border-top:1px solid rgba(255,255,255,.08);font-size:13px}
