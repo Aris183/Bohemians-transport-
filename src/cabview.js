@@ -11,6 +11,7 @@ import { drawModel, drawDisc, pointOf, puffs } from './cab3d.js';
 import { modelOfCar, posesOf, resetPoses, forgetGone } from './cabcars.js';
 import { houseModel, plinth, industryModel, platformModel, stopModel, depotModel, airportParts } from './cabtown.js';
 import { VIEW, startFlight, stepFlight, drawCockpit, planeLabel } from './cabplane.js';
+import { drawTree, drawShade, speciesOf, litSide, warmTrees } from './cabtrees.js';
 import { settings } from './settings.js';
 import { vehName, stationById, locoOf, isTrain, isBus, isMail, isPlane, curStop } from './trucks.js';
 
@@ -193,7 +194,7 @@ export function openCab(train) {
     window.addEventListener('keydown', e => { if (!open) return; if (e.key === 'Escape') closeCab(); if (e.key === 'ArrowLeft') lookHold = -1; if (e.key === 'ArrowRight') lookHold = 1; });
     window.addEventListener('keyup', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') lookHold = 0; });
   }
-  [cvSky, cvWorld].forEach(c => { c.style.transform = ''; }); k = train; pInit = false; look = 0; lookHold = 0; dragging = false; open = true; root.style.display = 'block'; fly = isPlane(k) ? startFlight(k) : null; lookV = 0; LOOK_MAX = fly ? 2.3 : 1.7; if (fly) setRange(settings.quality === 'low' ? 44 : 64, 0.05, 0.0095); else setRange(34); resetPoses(); prepare(); resize(); yaw = targetYaw(); t0 = performance.now(); last = 0;
+  [cvSky, cvWorld].forEach(c => { c.style.transform = ''; }); k = train; pInit = false; look = 0; lookHold = 0; dragging = false; open = true; root.style.display = 'block'; fly = isPlane(k) ? startFlight(k) : null; lookV = 0; LOOK_MAX = fly ? 2.3 : 1.7; if (fly) setRange(settings.quality === 'low' ? 44 : 64, 0.05, 0.0095); else setRange(34); resetPoses(); prepare(); resize(); yaw = fly ? fly.yaw : targetYaw(); warmTrees({ rx: -Math.sin(yaw), ry: Math.cos(yaw) }); t0 = performance.now(); last = 0;
   cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }
 export function closeCab() { open = false; if (root) root.style.display = 'none'; cancelAnimationFrame(raf); state.redraw = true; }
@@ -374,8 +375,8 @@ function collect(cx, cy, dt) {
       const c = (y * n + x) * 4, hi = Math.max(corners[c], corners[c + 1], corners[c + 2], corners[c + 3]), lo = Math.min(corners[c], corners[c + 1], corners[c + 2], corners[c + 3]), v = Math.floor(hash(x, y) * 97), md = houseModel(hs % 8, v % 3);
       addBox(x + 0.5, y + 0.5, hi * LEV, (v % 4) * Math.PI / 2, { ha: md.ha, hl: md.hl, H: md.H, draw: o => { if (hi > lo) model({ ...o, c: 1, s: 0 }, plinth((hi - lo) * LEV)); model(o, md); if (o.d < 16 && v % 3 && md.chimney) puffs(gW, cam, pointOf(o, ...md.chimney), now + v, { n: 3, rate: 0.35, wx: 0.5, wy: 0.2, a: 0.4 }); } });
     }
-    else if (t === T.FOREST && !bl && !state.road[y][x] && !state.rail[y][x]) { const hh = hash(x, y); if (dd < (fly ? 26 : TREE_R)) addPoint(x + 0.2 + 0.6 * hash(y, x), y + 0.2 + 0.6 * hh, 1, { kind: 'tree', h: hh }); }
-    else if (t === T.GRASS && !bl && !state.road[y][x] && !state.rail[y][x]) { const hh = hash(x * 3 + 1, y * 5 + 2); if (hh < 0.06 && dd < 16) addPoint(x + 0.15 + 0.7 * hash(y + 9, x), y + 0.15 + 0.7 * hash(x + 4, y), 2, { kind: hh < 0.015 ? 'rock' : 'bush', h: hh * 16 }); }
+    else if (t === T.FOREST && !bl && !state.road[y][x] && !state.rail[y][x]) { const hh = hash(x, y), h2 = hash(y, x), far = fly ? 28 : TREE_R; if (dd < far) addPoint(x + 0.2 + 0.6 * h2, y + 0.2 + 0.6 * hh, 0.8, { kind: speciesOf(hh, hash(x + 71, y + 13), hash((x >> 2) + 5, (y >> 2) + 9), corners[(y * n + x) * 4]), h: h2, sc: 0.76 + 0.5 * hash(x + 31, y * 3), far }); }
+    else if (t === T.GRASS && !bl && !state.road[y][x] && !state.rail[y][x]) { const hh = hash(x * 3 + 1, y * 5 + 2); const far = fly ? 24 : 16; if (hh < 0.06 && dd < far) addPoint(x + 0.15 + 0.7 * hash(y + 9, x), y + 0.15 + 0.7 * hash(x + 4, y), 1.2, { kind: hh < 0.015 ? 'kámen' : 'keř', h: hh * 16, sc: 0.35 + 0.45 * hash(x + 3, y + 8), far }); }
   }
   INDS.forEach(([key, code]) => (state.inds[key] || []).forEach(m => { const z = SIZE[code] / 2, md = industryModel(code, Math.min(3, m.lv || 1)); addBox(m.x + z, m.y + z, hAt(m.x + z, m.y + z) * LEV, 0, { ha: md.ha, hl: md.hl, H: md.H, draw: o => { model(o, md); (md.stacks || []).forEach((q, i) => puffs(gW, cam, pointOf(o, q[0], q[1], q[2]), now + i, { n: 5, rate: 0.3, wx: 1.2, wy: 0.5, up: 1.1, size: q[3] || 1.6, a: 0.45 })); } }); }));
   state.stations.forEach(st => {
@@ -442,27 +443,10 @@ function sprite(o) {
   const g = gW, p = FL / o.d, sx = LW / 2 + o.s * p, base = HZl + (cam.eye - hAt(o.wx, o.wy) * LEV) * p; if (sx < -p || sx > LW + p) return;
   const oc = occ[stepAt(o.d) * LW + Math.max(0, Math.min(LW - 1, Math.round(sx)))]; if (base - 1.3 * p > oc) return;   // celý předmět je za bližším kopcem
   const hid = base > oc + 2; if (hid) { g.save(); g.beginPath(); g.rect(0, -LH, LW, LH + Math.max(oc, 0)); g.clip(); }
-  if (o.kind === 'tree') {
-    const w = 0.5 * p, h = 1.0 * p * (0.8 + 0.4 * o.h), c1 = o.h > 0.5 ? [47, 106, 53] : [57, 122, 64];
-    g.fillStyle = mix([74, 51, 32], o.d); g.fillRect(sx - w * 0.07, base - h * 0.3, w * 0.14, h * 0.3);
-    if (o.h < 0.3) {   // listnatý strom: kulatá koruna
-      g.fillStyle = mix([c1[0] + 18, c1[1] + 22, c1[2] + 6], o.d); g.beginPath(); g.ellipse(sx, base - h * 0.62, w * 0.5, h * 0.36, 0, 0, 7); g.fill();
-      g.fillStyle = mix([c1[0] - 8, c1[1] - 6, c1[2] - 4], o.d); g.beginPath(); g.ellipse(sx + w * 0.12, base - h * 0.52, w * 0.36, h * 0.24, 0, 0, 7); g.fill();
-    } else {   // smrk: tři patra jehličí, pravá strana tmavší
-      for (let t = 0; t < 3; t++) {
-        const by = base - h * (0.2 + t * 0.22), ty = base - h * (0.52 + t * 0.26), ww = w * (0.5 - t * 0.12);
-        g.fillStyle = mix(c1, o.d); g.beginPath(); g.moveTo(sx - ww, by); g.lineTo(sx, ty); g.lineTo(sx + ww, by); g.fill();
-        g.fillStyle = mix([c1[0] - 14, c1[1] - 18, c1[2] - 12], o.d); g.beginPath(); g.moveTo(sx, ty); g.lineTo(sx + ww, by); g.lineTo(sx + ww * 0.1, by); g.fill();
-      }
-    }
-  } else if (o.kind === 'bush') {
-    const w = 0.45 * p, c1 = o.h > 0.5 ? [62, 128, 58] : [74, 138, 62];
-    g.fillStyle = mix(c1, o.d); g.beginPath(); g.ellipse(sx, base - w * 0.25, w * 0.5, w * 0.3, 0, 0, 7); g.fill();
-    g.fillStyle = mix([c1[0] + 14, c1[1] + 16, c1[2] + 6], o.d); g.beginPath(); g.ellipse(sx - w * 0.12, base - w * 0.33, w * 0.28, w * 0.18, 0, 0, 7); g.fill();
-  } else {
-    const w = 0.4 * p; g.fillStyle = mix([128, 126, 120], o.d); g.beginPath(); g.moveTo(sx - w * 0.5, base); g.lineTo(sx - w * 0.3, base - w * 0.4); g.lineTo(sx + w * 0.1, base - w * 0.5); g.lineTo(sx + w * 0.5, base); g.fill();
-    g.fillStyle = mix([98, 96, 92], o.d); g.beginPath(); g.moveTo(sx + w * 0.1, base - w * 0.5); g.lineTo(sx + w * 0.5, base); g.lineTo(sx + w * 0.05, base); g.fill();
-  }
+  // na okraji dohledu stromy plynule dorůstají, místo aby naskočily; blízké mají stín na zemi
+  const far = o.far, sc = o.sc * Math.min(1, (far - o.d) / 3), gz = hAt(o.wx, o.wy) * LEV, sh = o.d < 13 ? 0.34 * (1 - o.d / 13) + 0.05 : 0, tree = o.kind !== 'keř' && o.kind !== 'kámen';
+  if (sh) drawShade(g, cam, o.d, o.s, gz, (tree ? 0.24 : 0.27) * sc, (tree ? 0.62 : 0.2) * sc, sh);
+  drawTree(g, o.kind, o.h, litSide(cam), sx, base, p, sc, fogOf(o.d));
   if (hid) g.restore();
 }
 

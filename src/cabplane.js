@@ -20,7 +20,7 @@ export function stepFlight(f, k, dt, ground) {
   const a = 1 - Math.exp(-dt * 7), z = k.z || 0, air = Math.min(1, z / 0.4), w = k.fp && k.fp[0];
   f.x += (k.x - f.x) * a; f.y += (k.y - f.y) * a; const z0 = f.z; f.z += (z - f.z) * a; f.vz += ((dt ? (f.z - z0) / dt : 0) - f.vz) * (1 - Math.exp(-dt * 3));
   // směr: pružina s tlumením, takže zatáčka plynule začne i skončí; náklon odpovídá rychlosti otáčení
-  const s = air > 0.5 ? 1.5 + (k.v || 0) * 2.6 : 4; f.rate = clamp(f.rate + (s * s * turn((k.hd || 0) - f.yaw) - 2 * s * f.rate) * dt, -1.5, 1.5); f.yaw += f.rate * dt;
+  const s = air > 0.5 ? 1.5 + (k.v || 0) * 2.6 : 6, top = air > 0.5 ? 1.5 : 4.5; f.rate = clamp(f.rate + (s * s * turn((k.hd || 0) - f.yaw) - 2 * s * f.rate) * dt, -top, top); f.yaw += f.rate * dt;
   f.roll += (clamp(f.rate * 0.36, -0.28, 0.28) * air - f.roll) * (1 - Math.exp(-dt * 5));
   const climb = w ? (w.z - z) / Math.max(0.6, Math.hypot(w.x - k.x, w.y - k.y)) : 0; f.pitch += (clamp(Math.atan(climb) * 0.42, -0.13, 0.2) - f.pitch) * (1 - Math.exp(-dt * 3.5)); f.climb = climb;
   const X = f.x + 0.5, Y = f.y + 0.5, here = ground(X, Y), want = Math.max(here, air * ground(X + Math.cos(f.yaw) * 1.5, Y + Math.sin(f.yaw) * 1.5));   // letadlo letí v dané výšce nad terénem, kopce kamera přeletí plynule

@@ -60,6 +60,8 @@ const dir = process.argv[2], only = process.argv[3];
   await shoot('vlak-na-moste', 'diesel', E(56, 40), { others: [['steam2', [[72, 40], [50, 40]], 10]] });
   await shoot('vlak-svah', 'diesel', E(63, 80), { others: [['steam2', [[62, 80], [78, 80]], 8]] });
   await shoot('mesto', 'bus', E(9, 14), { others: [['truck', [[20, 14], [8, 14]], 9.6]] });
+  await shoot('les-silnice', 'bus', null, { set: { x: 62.5, y: 33, face: 0, path: [{ x: 70, y: 33 }] } });
+  await shoot('les-okraj', 'diesel', E(64, 40), { look: -0.6 }); await shoot('les-stin', 'bus', null, { set: { x: 73, y: 33, face: 2, path: [{ x: 60, y: 33 }] } });
   // letadlo: A = první, B = druhé letiště; fp = body letu jako v air.js
   const ap = await p.evaluate(() => S.stations.filter(s => s.air).map(s => ({ x: s.x, y: s.y }))), [A, Bp] = ap;
   if (ap.length < 2) errs.push('chybí letiště'); else {
@@ -70,6 +72,7 @@ const dir = process.argv[2], only = process.argv[3];
     await pl('letadlo-zatacka', 'plane_goliath', up(30, 30, 3, [{ x: 60, y: 30, z: 3 }]), { then: { hd: 2.4 }, wait: 700 });
     await pl('letadlo-mesto', 'plane_il18', up(34, 17, 3, [{ x: 70, y: 16, z: 3 }]));
     await pl('letadlo-nad-mestem', 'plane_a320', up(8, 14, 2.2, [{ x: 70, y: 14, z: 3 }]));
+    await pl('letadlo-les', 'plane_f7', up(60, 33, 1.6, [{ x: 80, y: 33, z: 1.6 }]));
     await pl('letadlo-klesani', 'plane_b737', up(Bp.x - 7.4, Bp.y + 1, 1.7, [{ x: Bp.x - 0.8, y: Bp.y + 1, z: 0.15 }]));
     await pl('letadlo-pristani', 'plane_dc3', up(Bp.x - 2.4, Bp.y + 1, 0.5, [{ x: Bp.x - 0.8, y: Bp.y + 1, z: 0.15 }]));
     await pl('letadlo-kridlo', 'plane_f7', up(30, 30, 3, [{ x: 60, y: 30, z: 3 }]), { look: 1.9 }); await pl('letadlo-kridlo-proud', 'plane_a310', up(30, 30, 3, [{ x: 60, y: 30, z: 3 }]), { look: -1.9 });
