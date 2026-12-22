@@ -250,4 +250,4 @@ export const shaftCost = () => priceOf(SHAFT_COST);   // cena nové šachty dnes
 // Rychlost modelu (eras.js) je v polích za krok; výška z je v polích (1 = 12 m). Cestovní výška a délky stoupání / klesání:
 // Od kdy se staví velké letiště: Praha-Ruzyně byla otevřena 5. 4. 1937 a do konce téhož roku dostala zpevněné dráhy a pojezdovou dráhu (NAVRH-letadla-historie.md, cs.wikipedia.org).
 export const BIG_AIRPORT_YEAR = 1937;
-export const AIR = { cruiseZ: 3, gateZ: 1.9, approach: 6, fare: 1.6, bigUpkeep: 60 };   // cruiseZ = základní cestovní výška, gateZ = výška, ze které se začíná klesat na dráhu, approach = o kolik polí dřív; bigUpkeep = měsíční údržba velkého letiště v „polích silnice“; fare = násobek jízdného proti autobusu
+export const AIR = { cruiseZ: 3, gateZ: 1.9, approach: 6, fare: 1.6, bigUpkeep: 600 };   // cruiseZ = základní cestovní výška, gateZ = výška, ze které se začíná klesat na dráhu, approach = o kolik polí dřív; bigUpkeep = měsíční údržba velkého letiště v „polích silnice“; fare = násobek jízdného proti autobusu

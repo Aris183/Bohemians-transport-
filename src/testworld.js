@@ -6,6 +6,7 @@
 //  - druhá trať (y 62): farma a mlýn; u každé trati železniční depo, u každého podniku nádraží
 //  - trolej (elektrické lokomotivy, od roku 1978): trať 2, úsek přes železniční most, široké nádraží, železniční tunel a svah
 //  - napájení (power.js): měnírny u hlavní trati, trati 2, širokého nádraží a na svahu, vedení na stožárech z elektrárny (přes koleje, řeku i do svahu); trolej v tunelu je bez proudu
+//  - letiště: velké (8×5) u Alfova a u Cetova, malé (4×4) u Alfova a u Betova; v hangárech je připravených sedm letadel
 //  - jih: železniční tunel (x 12–19) a silniční tunel (x 40–47) pod kopcem, svahy podél osy (x 64–78) a kopcovitý terén (x 80–94)
 import { T, B, SIZE, COAL_RESERVE, FOREST_STOCK } from './config.js';
 import { state } from './state.js';
@@ -14,6 +15,8 @@ import { makeRng } from './generation.js';
 import { buildTown } from './towns.js';
 import { canPlace, commitLine, startGhost, confirmGhost, planBridge, buildBridge, lineTiles } from './buildings.js';
 import { catchment } from './passengers.js';
+import { buyPlane } from './trucks.js';
+import { vehicleById } from './eras.js';
 
 export const TEST_SIZE = 96;
 export let lastLog = [];   // výsledky staveb posledního postaveného světa: [co, hlášení]
@@ -49,6 +52,9 @@ export function buildTestWorld() {
   [['airportBig', 1, 16, 8, 5], ['airportBig', 3, 78, 8, 5], ['airport', 1, 16, 4, 4], ['airport', 2, 44, 4, 4]].forEach(([mode, id, cx, w, h]) => { let done = false; const n = (h > 4 ? 'velké letiště ' : 'letiště ') + id;
     for (let d = 0; d < 30 && !done; d++) for (let y = 0; y < 40 && !done; y++) for (const x of [cx + d, cx - d]) if (!done && canPlace(mode, x, y).ok && catchment(x, y, w, h).town === id) { note(n, put(mode, x, y)); done = true; }
     if (!done) note(n, 'nenašlo se místo'); });
+  // letadla připravená v hangárech (v tomto světě bez ohledu na rok), stačí je vyslat: velká létají mezi velkými letišti, malá mezi malými
+  const ports = big => state.stations.filter(s => s.air && !!s.big === big), hangar = s => state.depots.find(d => d.air && d.x === s.x && d.y === s.y);
+  [[true, 0, 'il62'], [true, 0, 'a320'], [true, 1, 'il18'], [true, 1, 'tu134'], [false, 0, 'a10'], [false, 0, 'f7'], [false, 1, 'dc3']].forEach(([big, i, id]) => { const l = ports(big); if (l.length < 2) return; const m = buyPlane(hangar(l[i]), vehicleById('plane_' + id)); note('letadlo ' + id, /koupeno/.test(m) ? 'Postaveno do hangáru.' : m); state.trucks[state.trucks.length - 1].orders = [{ id: l[i].id, full: false }, { id: l[1 - i].id, full: false }]; });
   // ---- hlavní trať (y 40): západní řetězec, most, východní podniky ----
   const ry = 40, S = code => SIZE[code];
   ind('coal', B.COAL, 8, ry - S(B.COAL), { coal: 0, reserve: COAL_RESERVE, mined: 0 });

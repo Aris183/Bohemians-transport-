@@ -18,8 +18,9 @@ export function airGeom(a, n = 0) {
 // Co je na letišti v bodě (X, Y): 'runway', 'mark' (značení), 'edge' (kraj), 'line' (žlutá vodicí čára), 'pave' (pojezdová a odbavovací plocha), null = tráva. w = poloviční šířka čar.
 // Společné pro mapu (airart.js kreslí stejné obdélníky) a pohled z kabiny (cabview.js).
 export function pavedRects(L) {
+  if (L.rects) return L.rects;   // počítá se jednou, z kabiny se ptá každý bod obrazu
   const t = L.taxiH, b = 0.24;
-  return [[0.1, L.hangarY, L.exit + b, L.taxiY - t], [L.hold - b, L.taxiY - t, L.exit + b, L.taxiY + t], [L.hold - b, L.taxiY, L.hold + b, L.rwY - L.rwH], [L.exit - b, L.taxiY, L.exit + b, L.rwY - L.rwH]];
+  return L.rects = [[0.1, L.hangarY, L.exit + b, L.taxiY - t], [L.hold - b, L.taxiY - t, L.exit + b, L.taxiY + t], [L.hold - b, L.taxiY, L.hold + b, L.rwY - L.rwH], [L.exit - b, L.taxiY, L.exit + b, L.rwY - L.rwH]];
 }
 export function surfaceAt(L, X, Y, w = 0.03) {
   const dy = Y - L.rwY;

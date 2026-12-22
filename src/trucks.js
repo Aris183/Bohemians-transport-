@@ -501,9 +501,8 @@ function blockedAhead(k) {
 
 // ---- letadlo (air.js: dráha letu) ----
 const airStation = h => state.stations.find(s => s.air && s.x === h.x && s.y === h.y);   // letiště = osobní zastávka na místě hangáru
-// Koupí letadlo v hangáru letiště d (nejnovější model, který se v tomto roce prodává).
-export function buyPlane(d) {
-  const m = d && d.air ? planeFor(d, currentYear()) : null;
+// Koupí letadlo v hangáru letiště d (model, který se tam v tomto roce prodává; model m zadává jen Testovací svět).
+export function buyPlane(d, m = d && d.air ? planeFor(d, currentYear()) : null) {
   if (!d || !d.air) return 'Letadlo koupíš na <b>letišti</b>.';
   if (!m) return 'Letadla ještě nelétají (od roku 1923).';
   const price = modelPrice(m);
