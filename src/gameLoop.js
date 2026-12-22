@@ -1,5 +1,5 @@
 // Herní čas a hlavní krok simulace. Nezná nic o kreslení ani o stránce.
-import { SPEEDS, START_YEAR, LOCOS, DAY_TICKS } from './config.js';
+import { SPEEDS, START_YEAR, DAY_TICKS } from './config.js';
 import { yearOf, introducedIn, eraOf } from './eras.js';
 import { state } from './state.js';
 import { syncPrices, chargeInterest, chargeRunningCosts, checkBankruptcy } from './economy.js';
@@ -13,11 +13,11 @@ import { crossingStep } from './crossing.js';
 import { trafficFrame, trafficStep, checkCrashes, dailyTraffic } from './traffic.js';
 
 export const currentSpeed = () => SPEEDS[state.speedIndex];
-// 1. ledna: nové modely lokomotiv oznámí tabulka; nové modely aut a začátek nového období oznámí zpráva (data v eras.js).
+// 1. ledna: state.newsYear řekne rozhraní, že vyšly noviny (newspaper.js); zpráva s novými modely a obdobím (data v eras.js) se ukáže, jen když jsou noviny vypnuté.
 export function newYear() {
   const y = yearOf(state.day, state.startYear), news = introducedIn(y), msg = [];
-  state.newLocos = LOCOS.filter(l => l.year === y);
-  const road = news.filter(v => v.kind !== 'loco'); if (road.length) msg.push('Nové modely: <b>' + road.map(v => v.name).join(', ') + '</b>.');
+  state.newsYear = y;
+  if (news.length) msg.push('Nové modely: <b>' + news.map(v => v.name).join(', ') + '</b>.');
   if (eraOf(y) !== eraOf(y - 1)) msg.unshift('Nová doba: <b>' + eraOf(y).name + '</b>. ' + eraOf(y).tone);
   if (msg.length) state.notice = '📰 Rok ' + y + '. ' + msg.join(' ');
 }
@@ -30,7 +30,7 @@ function econTick() {
   if (newDay) {
     state.day++;
     if (state.day % 30 === 0) { syncPrices(); chargeInterest(); chargeRunningCosts(); checkBankruptcy(); }   // jednou za měsíc úrok, provoz a kontrola bankrotu
-    if (state.day % 360 === 0) { checkTruckAges(); newYear(); }   // 1. ledna: nové modely lokomotiv oznámí tabulka
+    if (state.day % 360 === 0) { checkTruckAges(); newYear(); }   // 1. ledna
   }
   dailyProduction();
   dailyPassengers();                             // noví cestující na osobních zastávkách

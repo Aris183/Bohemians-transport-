@@ -2,6 +2,17 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.92', d: '22. 12. 2026', name: 'Dobové noviny', items: [
+    'Na Nový rok vyjdou noviny „Bohemský Návěstník“ se skutečnými událostmi daného roku (1918–2025) a s obrázkem. Vzhled se mění podle doby: rytina, tečkový rastr, barevný tisk, web.',
+    'V novinách jsou i nové stroje v prodeji: lokomotivy, auta, autobusy a letadla. Nahradily dřívější okno s novou lokomotivou.',
+    'Hra běží dál a objeví se jen malé upozornění, klepnutím noviny otevřeš. V Nastavení → Noviny jde zvolit „vždy ukázat“ nebo „vypnuto“.',
+    'V nabídce ☰ je „📰 Archiv novin“ se všemi roky od začátku hry.' ] },
+  { v: '0.91', d: '22. 12. 2026', name: 'Test 3D: vlak, domy a stromy na mapě', items: [
+    'Nová hra → „🚂 Test 3D“ otevře samostatnou kopii hry s hotovou mapou. V železničním depu koupíš lokomotivu ČSD 310.0 s vagóny, pošleš ji na cestu a po mapě jede skutečný 3D model. Nahradilo to okno grafické laboratoře.',
+    'V depu jsou jen vozidla, která už mají 3D model. Auta a letadla tam zatím nejsou.',
+    '3D jsou i všechny vagóny, pět druhů domů a les (smrk, borovice, dub, lípa, bříza). Podniky, nádraží, koleje a tráva jsou zatím kreslené postaru.',
+    'V zatáčkách sedí na kolejích přední i zadní podvozek každého vozu. Mapa jde víc přiblížit.',
+    'Opraveno i v běžné hře: vagóny se už nekreslí přes stromy a domy, které stojí před nimi, a boky střech přístřešků nejsou černé.' ] },
   { v: '0.90', d: '22. 12. 2026', name: 'Nová nádraží a jízda tunelem a po mostě z kabiny', items: [
     'Jednoduché nádraží stojí na betonovém peronu po obou stranách koleje, má jednu čekárnu uprostřed a jednu ceduli (ne na každém poli).',
     'Pohled z kabiny: průjezd tunelem je vidět zevnitř – tma, světla na stropě, trubky a kabely na stěnách a denní světlo u výjezdu. Dřív vlak vyjel po povrchu kopce.',

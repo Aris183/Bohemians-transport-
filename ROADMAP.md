@@ -277,8 +277,16 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - Další druhy aut (větší, rychlejší; auto na prkna už je), pak železnice (koleje, nádraží, vlak), případně lodě.
 - Panel depa už má „nabídku vozidel“. Bude potřeba seznam vozidel v `config.js` (cena, rychlost, kapacita, náklad).
 
-### Grafická laboratoř (0.87, první krok)
-Samostatná stránka `lab/` s 3D modely (Three.js). První věrný model podle výkresu a fotky: ČSD 310.0 (`lab/models/csd310.js`). Rozpracováno: databáze předloh a další modely. Dál: vlaky na mapě ve 3D (největší riziko: izometrická kamera → 3D kamera), karta ⓘ s otočným modelem, další modely.
+### Test 3D (0.91)
+- *Hotovo:* vlak ČSD 310.0, všechny vagóny, pět druhů domů a les jako 3D modely přímo na mapě, samostatně od hry.
+- *Další kroky:* další lokomotivy, auta a autobusy podle fotek (databáze předloh se připravuje), podniky, nádraží, depo, koleje a tráva; vagóny a domy podle konkrétních předloh. Až budou modely hotové, rozhodnout, jestli 3D přenést do hlavní hry.
+- *Omezení:* rychlost na telefonu není změřená; krátká stopa hned po výjezdu z depa používá jednodušší natočení vozů.
+
+### Rozpracováno na pozadí
+- Semafory (typy jako v TTD), kabina (rozměry vozidel, letadla, stromy), stromy, tráva a koleje, podniky podle fotek, domy podle doby, napájení trolejí, velké letiště a fronta na dráze, historie lodí.
+
+### Noviny (0.92, hotovo)
+- Události let 1918–2025 s obrázkem, nové stroje, archiv. Zbývá: některé roky mají jen jednu událost; po roce 2025 jsou jen nové stroje.
 
 ### Kolo 3 ověřených modelů (0.85)
 Ve hře jen lokomotivy ČSD 363 a řada 380. Zbytek (Avia A20–A31, Škoda 1203, Praga AN/RN/RND/V3S, Škoda 706 RT/MT, LIAZ 100/200/300, Tatra 815-2, Phoenix, 742, 753, 810, 242, 111, Vectron, TRAXX) je v `NAVRH-modely-kolo3.md` a čeká na schválení **výběru z více modelů v depu**. Neověřeno: LIAZ 110, řada 714, ČD 640.

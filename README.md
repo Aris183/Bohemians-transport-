@@ -168,10 +168,15 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
 - Letadlo je „autobus s křídly“: stejné příkazy, cestující a pošta, ale létá po přímce jen mezi letišti (`air.js`: plán letu rolování → dráha → stoupání → let → klesání → přistání). Jízdné má koeficient `AIR.fare`, neopotřebuje se a nerozbíjí. Modely (`kind: 'plane'` v `eras.js`, 12 ověřených typů 1923–dnes) se nabízejí v hangáru po jednom (nejnovější); kapacita a rychlost jsou zmenšené (rychlost ≈ 0,22·√(km/h ÷ 130), kapacita ≈ 3,5·√míst).
 - Test: `tools/smoke-air.js`.
 
-### Grafická laboratoř (`lab/`)
-- V menu Nová hra je tlačítko **🎨 Grafická laboratoř**: samostatná stránka `lab/index.html`, která načte stejnou hru (`../src/main.js`) a přidá 3D okno (`lab/lab.js`, tlačítko 🚂 3D nahoře). Má vlastní uložené hry (`window.BT_LAB`, klíč v `saves.js`), takže hru v kořeni neovlivňuje.
-- 3D používá knihovnu Three.js (MIT, `lab/vendor/three.min.js`) – jediná externí knihovna, jen v laboratoři. Modely jsou v `lab/models/`; první je ČSD 310.0 (`csd310.js`) podle výkresu a fotografie stroje 310.076 (fotografie v projektu nejsou).
-- Další kroky (neschváleno): 3D vlaky přímo na mapě, 3D karta ⓘ u vozidel.
+### Test 3D (`lab/`)
+- V menu Nová hra je tlačítko **🚂 Test 3D**: samostatná stránka `lab/index.html`, která načte stejnou hru (`../src/main.js`), hned otevře Testovací svět a vozidla, domy a les kreslí z 3D modelů. Má vlastní uložené hry (`window.BT_LAB`, klíč v `saves.js`), takže hru v kořeni neovlivňuje.
+- **Jak to funguje:** `lab/car3d.js` vykreslí model knihovnou Three.js do skrytého plátna přesně pod úhlem mapy (izometrie 2 : 1, 30°) a hra ten obrázek vloží na jeho místo v pořadí zezadu dopředu. Hotové obrázky se ukládají do mezipaměti podle směru, sklonu, natočení kol a přiblížení. Háčky jsou v `view3d` (`src/renderer.js`): `car`, `house`, `forest`, `gauge`. Bez WebGL se kreslí 2D.
+- **Nový 3D model lokomotivy:** soubor do `lab/models/`, řádek do `LOCO_MODELS` v `car3d.js` a skutečná délka do `LEN` v `lab/lab.js`. Lokomotiva se pak sama objeví v depu.
+- Modely: `csd310.js` (ČSD 310.0 podle výkresu a fotografie stroje 310.076; fotografie v projektu nejsou), `wagons.js` (vagóny, zatím obecné), `scenery.js` (domy a stromy, zatím obecné).
+- 3D používá knihovnu Three.js (MIT, `lab/vendor/three.min.js`), jediná externí knihovna a jen v této složce. Test: `tools/smoke-lab.js`.
+
+### Dobové noviny
+- 1. ledna vyjde titulní strana s událostmi roku (`newsdata.js`, vytváří ho `tools/build-newsdata.js` z `NAVRH-noviny-data.md`), obrázkem kresleným v kódu (`newsart.js`) a novými stroji v prodeji. Zobrazení a archiv jsou v `newspaper.js`, volba v Nastavení → Noviny. Test: `tools/smoke-news.js`.
 
 ### Autobus
 1. Postav dvě **osobní zastávky**, každou v **jiném městě** (domy do 3 polí), a **depo**. Všechno spoj silnicí.
