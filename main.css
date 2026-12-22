@@ -96,10 +96,11 @@ body.fps #fps{display:inline}
 #tb .bd{position:absolute;right:2px;bottom:1px;font-size:11px;line-height:1;background:rgba(0,0,0,.55);border-radius:4px;padding:1px 2px}
 #bar button.on,#tb button.on{outline:2px solid #ffe27a}
 #gp{display:none}
-#bar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1;padding:6px 4px}
-#bar .ti{font-size:26px;line-height:1.1}
-#bar .tn{font-size:14px;font-weight:600}
-#bar .td{font-size:10px;opacity:.75}
+/* hlavní nabídka: úzká řada (na šířku sloupec) ikon bez popisků; název se ukáže v záhlaví nástrojů #tbh */
+#bar button{position:relative;flex:1 1 0;min-width:0;height:48px;display:flex;align-items:center;justify-content:center;padding:0}
+#bar .ti{font-size:25px;line-height:1}
+#bar .tn{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#tbh{flex:1 1 100%;box-sizing:border-box;padding:4px 6px;border-radius:6px;background:var(--hud);font-size:13px;font-weight:600;line-height:1.15;text-align:center;overflow-wrap:anywhere}
 #gp .arrow{flex:1 1 20%;font-size:20px}
 #gp .wide{flex:1 1 45%}
 button{flex:1 1 30%;font:inherit;font-size:14px;padding:11px 4px;border:0;border-bottom:3px solid #274425;border-radius:7px;background:linear-gradient(#4b7a47,#3a6137);color:var(--tx);box-shadow:0 1px 4px rgba(0,0,0,.4)}
@@ -150,12 +151,13 @@ html.portrait-ok #rotate{display:none !important}
   #ui{left:8px;right:8px;top:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 30px);flex-direction:row;align-items:flex-end;justify-content:flex-end;pointer-events:none}   /* vpravo sloupec tlačítek, vlevo hláška (margin-right:auto); bez hlášky tlačítka zůstanou vpravo */
   #ui>*{pointer-events:auto}
   #i{margin-right:auto;max-width:46%;font-size:13px;padding:6px 10px}
-  #tb{width:150px;max-height:100%;overflow-y:auto}
-  #bar{flex-direction:column;flex-wrap:nowrap;width:132px;gap:5px}
+  #tb{width:101px;max-height:100%;overflow-y:auto;justify-content:flex-start;padding:2px;box-sizing:border-box}
+  #bar{flex-direction:column;flex-wrap:nowrap;width:52px;gap:4px;padding:2px;box-sizing:border-box}
   #bar{max-height:100%;overflow-y:auto}   /* na nízké obrazovce se sloupec tlačítek dá posouvat */
-  #bar button{flex:none;width:100%;padding:5px 4px;font-size:13px}
-  #bar .ti{font-size:22px}
-  #bar .tn{font-size:13px}
+  #bar button{flex:none;width:100%;height:clamp(34px,calc((100vh - 70px)/6),48px);height:clamp(34px,calc((100dvh - 70px)/6),48px)}   /* šest tlačítek se vejde bez posouvání i na nízký telefon */
+  body.big #bar{width:64px}
+  body.big #bar button{height:clamp(34px,calc((100dvh - 70px)/6),60px)}
+  body.big #bar .ti{font-size:29px}
   #gp{width:150px;margin-left:auto}
   #lp button,#fp button,#tp button,#bp button,#brp button,#hp button,#stp .sptg button{flex:none;padding:7px 18px}
   #lp,#fp,#tp,#bp,#brp,#hp,#stp{font-size:13px;padding:8px 12px}
@@ -163,13 +165,6 @@ html.portrait-ok #rotate{display:none !important}
   #gp .wide{flex:1 1 100%;padding:9px 4px;font-size:13px}
   #menu button{padding:10px 6px}
   #menu h1{font-size:24px}
-}
-
-/* nízký displej (telefon na šířku): hlavní tlačítka se vejdou bez posouvání: ikona vedle názvu, bez malých popisků */
-@media (orientation:landscape) and (max-height:430px){
-  #bar{gap:4px;width:146px}
-  #bar .td{display:none}
-  #bar button{flex-direction:row;justify-content:flex-start;gap:8px;padding:4px 8px;min-height:40px}
 }
 
 /* Přehled vozidel (tlačítko Vozidla) */
@@ -229,7 +224,7 @@ html.portrait-ok #rotate{display:none !important}
 /* okno depa a okno Nová vozidla (OpenTTD): seznam vozidel, podrobnosti a tlačítko Postavit */
 #nv{position:fixed;left:12px;right:12px;bottom:60px;max-height:50vh;overflow-y:auto;background:var(--hud);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.35;display:none;flex-wrap:wrap;gap:5px;z-index:6;box-shadow:0 2px 10px rgba(0,0,0,.45)}
 #nv small{color:var(--mut)}
-@media (orientation:landscape){#nv{left:calc(16px + min(340px,46vw));right:auto;width:min(330px,40vw);top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;max-height:calc(100vh - 80px)}}
+@media (orientation:landscape){#nv{left:calc(40px + min(340px,46vw));right:auto;width:min(420px,calc(100vw - 132px - min(340px,46vw)));top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;max-height:calc(100vh - 80px)}}
 .dlist{display:flex;flex-direction:column;gap:2px;max-height:150px;overflow-y:auto;background:rgba(0,0,0,.25);border-radius:6px;padding:3px;min-height:34px}
 .drow{display:flex;align-items:center;gap:8px;padding:3px 5px;border-radius:5px;cursor:pointer}
 .drow.sel{background:rgba(232,198,106,.28);outline:1px solid #e8c66a}
@@ -274,3 +269,9 @@ body{position:fixed;inset:0;width:100%}
 #ui,#ui *,#t,#t *,#lp,#fp,#tp,#bp,#nv,#brp,#hp,#stp,#mm{touch-action:pan-x pan-y}
 .grip{flex:1 1 100%;height:14px;margin:-6px 0 -4px;display:flex;align-items:center;justify-content:center;font-size:11px;line-height:1;letter-spacing:2px;color:var(--mut);opacity:.7;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .grip:active{cursor:grabbing;opacity:1}
+/* sestavovač na nízkém telefonu: hlavička na jednom řádku, prázdná sestava nezabírá místo; na velké obrazovce delší seznam */
+.nvtop{flex-wrap:nowrap}
+.nvtop button{padding:5px 8px;white-space:nowrap}
+.nvtop span{overflow:hidden;text-overflow:ellipsis}
+.tbstrip.none{min-height:0;padding:3px 6px}
+@media (min-height:600px){.nvlist{max-height:250px}}

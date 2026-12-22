@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.115', d: '22. 12. 2026', name: 'Úzký sloupec ikon', items: [
+    'Tlačítka vpravo jsou teď <b>úzký sloupec ikon</b> a na telefonu je vidět mnohem víc mapy. Název otevřené nabídky nebo zapnutého nástroje je nad ikonami nástrojů.',
+    'Okno s nabídkou vozidel je širší a nezakrývá ho sloupec tlačítek. Na velké obrazovce ukáže víc vozidel najednou.',
+    'Velká tlačítka v Nastavení zvětší i ikony vpravo.' ] },
   { v: '0.114', d: '22. 12. 2026', name: 'Test 3D: depa, nádraží a letiště', items: [
     'V Testu 3D mají 3D model i depa, nádraží, zastávky, letiště, měnírna a hraniční rozvodna. Běžná hra zůstává kreslená.',
     'Uhlí, ruda a ploty ve 3D ladí s kresbou. Když telefon 3D na chvíli vypne (třeba po návratu z jiné aplikace), samo se obnoví.' ] },

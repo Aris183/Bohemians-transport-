@@ -100,10 +100,10 @@ Hra počítá s telefonem otočeným **na šířku**. Na výšku se ukáže výz
 - **❓:** nápověda k celé hře, otevře se u kapitoly podle zapnuté nabídky; hra při čtení stojí.
 - **☰:** pauza a menu (Pokračovat, Uložit hru, Nahrát hru, Nastavení, Hlavní menu).
 
-### Nástroje (tlačítka vpravo)
-Hlavní lišta má šest tlačítek: kromě níže popsaných ještě **✈️ Letadla** (malé a velké letiště) a **⚡ Infrastruktura** (trolej, měnírna, vedení, vodojem) (Buldozer je v Krajině): **🛣️ Silnice** (vše k silnicím: silnice, most, tunel, zastávky, depo), **🚆 Železnice** (vše ke kolejím: koleje, žel. tunel, nádraží, žel. depo), **⛰️ Krajina** (terén a 🚜 buldozer), **📊 Přehled**. Silnice, Železnice a Krajina otevřou podnabídku (jako v OpenTTD). Seznam nástrojů:
+### Nástroje (ikony vpravo)
+Hlavní lišta je **úzký sloupec šesti ikon** bez popisků (na výšku řada dole). Kromě níže popsaných jsou tu **✈️ Letadla** (malé a velké letiště) a **⚡ Infrastruktura** (trolej, měnírna, vedení, vodojem) (Buldozer je v Krajině): **🛣️ Silnice** (vše k silnicím: silnice, most, tunel, zastávky, depo), **🚆 Železnice** (vše ke kolejím: koleje, žel. tunel, nádraží, žel. depo), **⛰️ Krajina** (terén a 🚜 buldozer), **📊 Přehled**. Silnice, Železnice a Krajina otevřou podnabídku (jako v OpenTTD). Seznam nástrojů:
 
-**Stavební lišta:** po klepnutí na Silnice, Železnice nebo Krajina vyjede vlevo od pravého sloupce řada **ikon bez popisků** (aktivní nástroj je orámovaný; název je v nápovědě dole a v bublině při najetí myší). Klepnutím na stejné tlačítko se lišta zavře. Zastávky jsou v liště jen dvě (🚚 nákladní, 🚌 osobní); po klepnutí vyjede panel s **obrázky variant** (průjezdná na silnici / u cesty vedle silnice), přepínačem **zvýraznění dosahu** a popisem, co zastávka přijímá a poskytuje. Podobné nástroje se liší znakem v rohu: ↔ průjezdná zastávka, ⌂ zastávka u cesty, 🚆 železniční varianta.
+**Stavební lišta:** po klepnutí na Silnice, Železnice nebo Krajina vyjede vlevo od pravého sloupce řada **ikon bez popisků** (aktivní nástroj je orámovaný; název je v záhlaví nad ikonami a v bublině při najetí myší). Klepnutím na stejné tlačítko se lišta zavře. Zastávky jsou v liště jen dvě (🚚 nákladní, 🚌 osobní); po klepnutí vyjede panel s **obrázky variant** (průjezdná na silnici / u cesty vedle silnice), přepínačem **zvýraznění dosahu** a popisem, co zastávka přijímá a poskytuje. Podobné nástroje se liší znakem v rohu: ↔ průjezdná zastávka, ⌂ zastávka u cesty, 🚆 železniční varianta.
 
 | Nástroj | Cena | Jak se používá |
 |---|---|---|

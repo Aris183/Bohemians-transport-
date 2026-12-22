@@ -121,9 +121,9 @@ function renderBuilder(depot) {
   const year = currentYear(), tg = wagonTarget(depot), rr = running();
   const top = h('div', '', 'orow dbtn'); top.appendChild(h('span', '<b>Sestavovač</b>'));
   top.appendChild(btn('🚂 Lokomotivy', () => { tab = 'loco'; renderNew(depot); }, tab === 'loco' ? 'ok' : '')); top.appendChild(btn('🚃 Vagóny', () => { tab = 'wagon'; renderNew(depot); }, tab === 'wagon' ? 'ok' : ''));
-  top.appendChild(btn('✕', closeNew)); nv.appendChild(top);
+  top.appendChild(btn('✕', closeNew)); top.classList.add('nvtop'); nv.appendChild(top);
   // sestava cílového vlaku
-  const strip = h('div', '', 'full tbstrip');
+  const strip = h('div', '', 'full tbstrip' + (tg ? '' : ' none'));
   if (!tg) strip.innerHTML = '<small>V depu nestojí žádný vlak. Kup lokomotivu, nebo rovnou „Hotový vlak“.</small>';
   else {
     const lc = locoOf(tg); strip.insertAdjacentHTML('beforeend', mv(LOCO_ICON[lc.kind] || '🚂', LOCO_COL[lc.kind] || '#333', ' loco', 'loko'));
