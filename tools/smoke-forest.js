@@ -4,7 +4,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
 (async () => {
   const b = await chromium.launch(), bad = []; const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true })).newPage(); p.on('pageerror', e => bad.push(e.message));
   await p.goto('http://localhost:8765/'); await p.waitForTimeout(300);
-  for (const t of ['Nová hra', 'Rok pro test', 'Rok pro test', 'Testovací']) await p.evaluate(t => [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)).click(), t); await p.waitForTimeout(800);
+  for (const t of ['Nová hra', 'Testovací', '1950', 'Testovací']) await p.evaluate(t => [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)).click(), t); await p.waitForTimeout(800);
   const r = await p.evaluate(async () => {
     const M = n => import('/src/' + n + '.js'), { state: s } = await M('state'), A = await M('buildings'), { COST, DEMOLISH_COST, T, N } = await M('config'), { isFlat } = await M('world'), bad = []; s.paused = true; s.money = 1e7;
     const ok = (c, t) => { if (!c) bad.push(t); }, F = DEMOLISH_COST.forest, wood = (x, y, w = 1, h = w) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) { s.map[j][i] = T.FOREST; s.stock[j][i] = 20; } };

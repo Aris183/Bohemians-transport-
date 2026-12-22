@@ -165,6 +165,7 @@ export const PLANT_BATCH = 20;    // kolik polí lesa osadí jedno klepnutí na 
 export const SPEEDS = [1, 2, 4, 0]; // rychlosti času (0 = pauza)
 
 // Města: počet na každých 64 × 64 polí podle volby v Nové hře
+export const INDUSTRY_COUNTS = { few: { name: 'Málo', k: 0.25 }, mid: { name: 'Středně', k: 0.5 }, many: { name: 'Hodně', k: 1 } };   // k = díl plného počtu podniků (do 0.121 byl vždy plný)
 export const TOWN_COUNTS = { none: { name: 'Žádná', n: 0 }, few: { name: 'Málo', n: 1 }, mid: { name: 'Středně', n: 2 }, many: { name: 'Hodně', n: 4 } };
 // Velikosti měst: r = poloměr (pole), dens = jak hustě stojí domy, w = jak často se tato velikost vylosuje
 export const TOWN_SIZES = [

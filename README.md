@@ -9,7 +9,7 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 ## O co ve hře jde
 
 - Začínáš v roce 1918 (vznik Československa) s 25 000 Kč na náhodně vytvořené mapě (tráva, les, voda).
-- Při **Nové hře** si klepáním na volby vybereš **velikost mapy** (64 × 64, 128 × 128 nebo 256 × 256 polí, výchozí 128) **krajinu** a **počet měst** (Žádná / Málo / Středně / Hodně), pak stiskneš **▶ Začít**. Na větší mapě je víc lesních těžeb, pil a měst (na každých 64 × 64 polí jedna dvojice podniků a 1 / 2 / 4 města).
+- **Nová hra** nabídne Volnou hru, Testovací svět, 3D svět (beta) a zatím šedý Příběh. Ve **Volné hře** v okně s tabulkou vybereš **velikost mapy** (64 × 64, 128 × 128 nebo 256 × 256 polí, výchozí 128) **krajinu** a **počet měst** (Žádná / Málo / Středně / Hodně) a **průmysl** (Málo / Středně / Hodně, tj. na mapě 128 × 128 asi 14 / 28 / 56 podniků; `INDUSTRY_COUNTS` v `config.js`), pak stiskneš **▶ Začít**. Na větší mapě je víc lesních těžeb, pil a měst (na každých 64 × 64 polí 1 / 2 / 4 města).
 - **Domy** mají víc detailů: komíny, dveře s rámem a schůdkem, okna s rámy a okenicemi, květiny, ploty, keře, markýzy obchodů, balkony, nárožní kameny, římsy a střešní nástavby činžáků, hodiny a hřbitůvek u kostela. **Nový styl:** tašky na střechách s hřebenáčem a okapem, zapuštěná okna s parapetem a sloupkem, komíny s hlavicí. **Kostel** má portál a okna s půlkruhovými oblouky, žaluzie a oblouk ve zvonici, římsu pod věží a schodišťovou věžičku (válec s kuželovou střechou). **Činžák** má nárožní pilastry, sokl, okna posledního patra s oblouky, okapovou rouru a na střeše vodní nádrž a odvětrání (válce). Dům na svahu stojí na **kamenné opěrné zdi** přes celé pole: spodek zdi sleduje terén po hranách pole (navazuje na sousední svah), nahoře je rovná štěrková plocha. Detaily se při oddálení nekreslí.
 - **Města** mají skutečná česká jména a různou velikost: od vesnice s pár domky po velké město s činžovními domy a kostelem. Nad městem je jméno a počet obyvatel. Silnice měst můžeš používat (napojit na ně svou silnici, jezdit po nich), ale nemůžeš je zbourat a neplatíš za ně údržbu; výmoly na nich nevznikají. Domy zatím zbourat nejde. **Města rostou** (viz níže).
 - **Růst měst:** město má „potřeby“. Dnes se počítají **cestující**: když autobus z města nebo do města vozí lidi, město je obsluhované a roste rychleji.
@@ -183,7 +183,7 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
 - Test: `tools/smoke-air.js`.
 
 ### Test 3D (`lab/`)
-- V menu Nová hra je tlačítko **🚂 Test 3D**: samostatná stránka `lab/index.html`, která načte stejnou hru (`../src/main.js`), hned otevře Testovací svět a vozidla, domy a les kreslí z 3D modelů. Má vlastní uložené hry (`window.BT_LAB`, klíč v `saves.js`), takže hru v kořeni neovlivňuje.
+- V menu Nová hra je tlačítko **🏔️ 3D svět (beta)** (dřív Test 3D): samostatná stránka `lab/index.html`, která načte stejnou hru (`../src/main.js`), hned otevře Testovací svět a vozidla, domy a les kreslí z 3D modelů. Má vlastní uložené hry (`window.BT_LAB`, klíč v `saves.js`), takže hru v kořeni neovlivňuje.
 - **Jak to funguje:** `lab/car3d.js` vykreslí model knihovnou Three.js do skrytého plátna přesně pod úhlem mapy (izometrie 2 : 1, 30°) a hra ten obrázek vloží na jeho místo v pořadí zezadu dopředu. Hotové obrázky se ukládají do mezipaměti podle směru, sklonu, natočení kol a přiblížení. Háčky jsou v `view3d` (`src/renderer.js`): `car`, `house`, `forest`, `gauge`. Bez WebGL se kreslí 2D.
 - **3D modely lokomotiv** mají od 0.119 všechny stroje ve hře (`lab/models/csd*.js`; společné díly parních strojů 475.1 a 556.0 jsou v `skoda.js`, elektrických v `elektro.js`). Tvary 556.0 a 150 jsou zatím odhad bez porovnání s fotkou.
 - **Nový 3D model lokomotivy:** soubor do `lab/models/`, řádek do `LOCO_MODELS` v `car3d.js` a skutečná délka do `LEN` v `lab/lab.js`. Lokomotiva se pak sama objeví v depu.
@@ -263,7 +263,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `depotui.js` | Okno depa (seznam vozidel, vyslání, prodej) a okno Nová vozidla (seznam druhů, podrobnosti, Postavit) podle OpenTTD; platí pro silniční i železniční depo. |
 | `interface.js` | Horní lišta, tlačítka nástrojů a podnabídka Cesty (`MENUS`), panel náhledu stavby, panel budovy a depa, panel auta, banka, výběr mostu, nápovědy. Panely vlevo nahoře otevírá `openPanel()`. |
 | `menu.js` | Hlavní menu, pauza, uložení a nahrání (3 pozice), Nastavení, obrazovka bankrotu. |
-| `testworld.js` | Testovací svět pro vývoj (Nová hra → 🧪): mapa 96×96 se řekou a mosty, třemi městy, dvěma tratěmi, řetězcem podniků, tunely a svahy; všechno hned postavené. Rok začátku přepíná „📅 Rok pro test“ (`TEST_YEARS` v `menu.js`). |
+| `testworld.js` | Testovací svět pro vývoj (Nová hra → 🧪 → rok → Spustit): mapa 96×96 se řekou a mosty, třemi městy, dvěma tratěmi, řetězcem podniků, tunely a svahy; všechno hned postavené. Rok začátku přepíná „📅 Rok pro test“ (`TEST_YEARS` v `menu.js`). |
 | `../tools/smoke-transfer.js` | Kontrola překládky: vlak A složí uhlí do skladu, vlak B ho odveze. |
 | `../tools/smoke-passengers.js` | Kontrola čekajících: lidé nečekají do měst bez spoje. |
 | `../tools/smoke-signals.js` | Kontrola semaforů a srážek: bez semaforů se vlaky srazí, se semafory počkají. |

@@ -23,7 +23,7 @@ function noise(x, y) {
 
 // terrain = 'flat' (rovina), 'hills' (mírné kopce) nebo 'mountains' (hory), viz TERRAINS v config.js
 // towns = počet měst: 'none', 'few', 'mid' nebo 'many' (viz TOWN_COUNTS)
-export function generateWorld(seed = Math.floor(Math.random() * 1e9), terrain = 'hills', towns = 'mid') {
+export function generateWorld(seed = Math.floor(Math.random() * 1e9), terrain = 'hills', towns = 'mid', industry = 'many') {
   state.seed = seed;
   const rng = makeRng(seed), wx = rng() * 1000, wy = rng() * 1000, fx = rng() * 1000, fy = rng() * 1000, hx = rng() * 1000, hy = rng() * 1000;
   const maxH = (TERRAINS[terrain] || TERRAINS.hills).max;
@@ -54,7 +54,7 @@ export function generateWorld(seed = Math.floor(Math.random() * 1e9), terrain = 
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++)   // voda je vždy na hladině 0
     if (state.map[y][x] === T.WATER) { state.hgt[y][x] = 0; state.hgt[y][x + 1] = 0; state.hgt[y + 1][x] = 0; state.hgt[y + 1][x + 1] = 0; }
   smoothHeights();
-  generateIndustries(rng);
+  generateIndustries(rng, industry);
   generateTowns(rng, towns);
   nuclearStart();   // nová hra po roce 1975 (Dukovany) nebo 1987 (Temelín) už elektrárny má
 }

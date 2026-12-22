@@ -51,10 +51,10 @@ function syncRotate() {
   if (covered && !state.paused) { state.paused = true; rotPaused = true; } else if (!covered && rotPaused) { rotPaused = false; state.paused = false; }
 }
 matchMedia('(orientation: portrait)').addEventListener('change', syncRotate);
-// opts = { size, terrain, towns } z obrazovky Nová hra
+// opts = { size, terrain, towns, industry } z obrazovky Nová hra
 export function startNew(opts) {
   if (opts.test) { setMapSize(TEST_SIZE); resetGame(); if (opts.year) state.startYear = opts.year; generateWorld(7, 'flat', 'none'); buildTestWorld(); enterGame(); cam.z = 0.5; cam.x = window.innerWidth / 2 - (40 - 40) * 16 * cam.z; cam.y = window.innerHeight / 2 - (40 + 40) * 8 * cam.z; state.redraw = true; return; }   // testovací svět (vývoj)
-  setMapSize(opts.size); resetGame(); generateWorld(undefined, opts.terrain, opts.towns); enterGame(); state.newsYear = state.startYear;
+  setMapSize(opts.size); resetGame(); generateWorld(undefined, opts.terrain, opts.towns, opts.industry); enterGame(); state.newsYear = state.startYear;
 }
 function startLoad(slot) { const msg = loadGame(slot); if (msg) return msg; enterGame(); return null; }
 

@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.122', d: '22. 12. 2026', name: 'Přehlednější nová hra', items: [
+    'V nabídce Nová hra nejdřív vybereš druh hry: <b>Volná hra</b>, <b>Testovací svět</b>, <b>3D svět (beta)</b> nebo Příběh. Pak se otevře <b>okno s tabulkou</b>, kde vidíš všechny možnosti najednou: velikost mapy, krajinu, města a průmysl, u Testovacího světa rok.',
+    '<b>Méně továren:</b> nová volba Průmysl (Málo, Středně, Hodně). Výchozí je Středně, tedy zhruba polovina podniků co dřív. Každý druh je na mapě vždy aspoň jednou.',
+    'Příběh je zatím šedý, připravuje se: průběh historie na skutečné mapě.',
+    'Tlačítko Test 3D se teď jmenuje 3D svět (beta).' ] },
   { v: '0.121', d: '22. 12. 2026', name: 'Nižší jízdné a méně cestujících', items: [
     'Autobusy a osobní vlaky vydělávaly příliš snadno. <b>Jízdné a pošta jsou proto asi o 60 % nižší</b> a z každého města cestuje polovina lidí. Plný autobus se zaplatí zhruba za 7 až 13 měsíců místo za 3.',
     '<b>Autobus mezi malými vesnicemi teď zpočátku prodělává.</b> Vesnice ale díky němu rostou stejně rychle jako dřív a za rok až dva už trasa vydělává.',
