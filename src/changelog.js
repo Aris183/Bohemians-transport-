@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.80', d: '22. 12. 2026', name: 'Předválečné modely vozidel', items: [
+    'Přibyly ověřené předválečné typy: nákladní Tatra 27 (1937–1946) a Tatra 24 v provedení autobus (1930–1939); parní lokomotivy ČSD 534.0 (od 1930) a 475.1 Šlechtična (od 1947).',
+    'Zástupný Autobus K1 zůstává jen pro roky 1940–1946, na které nemáme ověřený typ. Tatra 43 se nabízí do roku 1936, Tatra 111 od 1947.',
+    'Do roku 1947 se dají postavit dvě parní lokomotivy (423.0 a 534.0). Staré uložené hry se převedou na nový autobus (Tatra 24).' ] },
   { v: '0.79', d: '22. 12. 2026', name: 'Skutečné modely vozidel a karta ⓘ Historie', items: [
     'Auta, autobusy a lokomotivy mají skutečné typy: Tatra 43, 111, 138, 148 a 815; Škoda 706 RO a RTO, Karosa ŠM 11, B 731 a B 931, Mercedes-Benz Citaro; lokomotivy ČSD 423.0, 475.1 Šlechtična, 556.0 „štokr“, 720, 751 Bardotka a 150. Do roku 1946 jezdí zástupný autobus (K1), protože pro něj nemáme ověřené údaje.',
     'V depu u každého modelu rozklikneš ⓘ Historie modelu: výrobce, roky výroby, počet vyrobených kusů (když je znám), krátký popis a zdroj údajů.',
