@@ -664,6 +664,7 @@ function trainCar(it) {
     if (loco) trainMarks(k, sp, gz);
     return;
   }
+  if (it.i < 0) return;   // samostatný tendr umí nakreslit jen 3D model
   ellipse(sp[0], sp[1] + 1 - gz, 12, 4.5, 'rgba(0,0,0,.25)');
   ctx.save(); ctx.translate(0, -gz);
   let spec;
@@ -701,13 +702,17 @@ function onBogies(k, segs, trail) {
   if (!ahead.length) { const h = headOf(segs[0]); ahead.push({ x: k.x + Math.cos(h) * 1.2, y: k.y + Math.sin(h) * 1.2 }); }
   const walk = (pts, dist) => { let c = line[0], n = dist; for (const p of pts) { const d = Math.hypot(p.x - c.x, p.y - c.y); if (d >= n) { const t = d ? n / d : 0; return { x: c.x + (p.x - c.x) * t, y: c.y + (p.y - c.y) * t, fx: p.x - c.x, fy: p.y - c.y }; } n -= d; c = p; } return { x: c.x, y: c.y, fx: 0, fy: 0 }; };
   const at = (s, h0) => { const q = s >= 0 ? walk(ahead, s) : walk(trail, -s), sg = s >= 0 ? 1 : -1, h = q.fx || q.fy ? Math.atan2(q.fy * sg, q.fx * sg) : h0, d = Math.round(h * 4 / Math.PI) * 45, p = { x: q.x, y: q.y, face: 0, rot: d }; warpOnCurve(p); warpOnBend(p); return p; };
+  // Lokomotiva s tendrem (parts, jen Test 3D): stroj i tendr sedí na koleji zvlášť. c = střed části, f a r = její přední a zadní opěrný bod, vše v polích od středu celé lokomotivy.
+  const parts = view3d.car && locoOf(k).parts, seat = (g, { c, f, r }) => { const h0 = headOf(g), a = at(f, h0), b = at(r, h0), t = (c - r) / (f - r), dx = a.x - b.x, dy = a.y - b.y; g.x = b.x + dx * t; g.y = b.y + dy * t; if (Math.hypot(dx, dy) > (f - r) / 2) g.ang = Math.atan2(dy, dx); };
   let s = 0; const ll = locoLen(locoOf(k));
   segs.forEach((g, i) => {
+    if (!i && parts) { seat(g, parts[0]); return; }
     if (i) s -= (i === 1 ? ll : wagonLen) / 2 + wagonLen / 2 + vehGap;
     const b = (i ? wagonLen : ll) * (i ? 0.32 : 0.2), h0 = headOf(g), f = at(s + b, h0), r = at(s - b, h0), dx = f.x - r.x, dy = f.y - r.y;
     if (Math.hypot(dx, dy) < b) { warpOnCurve(g); warpOnBend(g); return; }   // stopa je krátká (vlak právě vyjel z depa)
     g.x = (f.x + r.x) / 2; g.y = (f.y + r.y) / 2; g.ang = Math.atan2(dy, dx);
   });
+  if (parts && parts[1]) { const g = Object.assign({}, segs[0], { i: -1 }); seat(g, parts[1]); segs.splice(1, 0, g); }
 }
 function trainSegs(k) {
   const segs = [{ seg: true, k, i: 0, x: k.x, y: k.y, face: k.face || 0, rot: k.rot || 0 }], h = consistTrail(k), nW = effWagons(k).length;
