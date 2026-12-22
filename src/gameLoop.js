@@ -17,7 +17,7 @@ export function newYear() {
   const y = yearOf(state.day, state.startYear), news = introducedIn(y), msg = [];
   state.newLocos = LOCOS.filter(l => l.year === y);
   const road = news.filter(v => v.kind !== 'loco'); if (road.length) msg.push('Nové modely: <b>' + road.map(v => v.name).join(', ') + '</b>.');
-  if (eraOf(y) !== eraOf(y - 1)) msg.unshift('Nová doba: <b>' + eraOf(y).name + '</b>.');
+  if (eraOf(y) !== eraOf(y - 1)) msg.unshift('Nová doba: <b>' + eraOf(y).name + '</b>. ' + eraOf(y).tone);
   if (msg.length) state.notice = '📰 Rok ' + y + '. ' + msg.join(' ');
 }
 export function cycleSpeed() { state.speedIndex = (state.speedIndex + 1) % SPEEDS.length; }

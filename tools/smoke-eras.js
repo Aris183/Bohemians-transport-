@@ -10,7 +10,10 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
   E.VEHICLES.forEach(v => ok(v.info && v.info.source && v.info.made && v.info.text, 'chybí karta info: ' + v.id));   // každý model má kartu ⓘ (zdroj, roky výroby, popis)
   for (let y = 1918; y <= 2030; y++) ['truck', 'bus'].forEach(k => ok(E.vehiclesIn(y, k).length >= 1, 'rok ' + y + ' nemá žádný model druhu ' + k));
   for (let y = 1918; y <= 2030; y++) ok(E.vehiclesIn(y, 'loco').length >= 1, 'rok ' + y + ' nemá lokomotivu');
-  ok(E.eraOf(1930).id === 'republika' && E.eraOf(1945).id === 'republika' && E.eraOf(1948).id === 'socialismus' && E.eraOf(1989).id === 'socialismus' && E.eraOf(1990).id === 'dnes' && E.eraOf(2025).id === 'dnes', 'eraOf');
+  const B9 = [[1918, 'republika'], [1938, 'republika'], [1939, 'valka'], [1944, 'valka'], [1945, 'obnova'], [1947, 'obnova'], [1948, 'socialismus'], [1968, 'socialismus'], [1969, 'normalizace'], [1988, 'normalizace'], [1989, 'prechod'], [1992, 'prechod'], [1993, 'cr'], [2003, 'cr'], [2004, 'eu'], [2019, 'eu'], [2020, 'dnes'], [2100, 'dnes']];
+  ok(E.ERAS.length === 9, 'devět období'); B9.forEach(([y, id]) => ok(E.eraOf(y).id === id, 'eraOf(' + y + ') = ' + id + ', je ' + E.eraOf(y).id));
+  E.ERAS.forEach(e => ok(e.name && e.tone && e.from, 'období bez názvu nebo věty: ' + e.id));
+  for (let y = 1918; y < 2100; y++) ok(E.ERAS.filter(e => e.from <= y).pop() === E.eraOf(y), 'každý rok má právě jedno období: ' + y);
   ok(E.yearOf(0, 1930) === 1930 && E.yearOf(360 * 18, 1930) === 1948, 'yearOf');
   ok(E.newestIn(1930, 'truck').id === 'tatra_43' && E.newestIn(1930, 'bus').id === 'tatra_24b' && E.newestIn(1945, 'bus').id === 'bus_k1', 'rok 1930: dnešní auto a autobus');
   ok(E.newestIn(1950, 'truck').id === 'tatra_111' && E.newestIn(1995, 'truck').id === 'tatra_815', 'novější model nahradí starší v nabídce');
@@ -35,7 +38,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
     // stará uložená vozidla bez modelu: dostanou první model
     const old = { type: 'truck', cargo: 'wood' }; out.oldModel = T.modelOf(old).id;
     // 1. ledna 1948 a 1990: zpráva o nové době a nových modelech
-    state.day = 360 * 18; state.notice = ''; L.newYear(); out.news48 = state.notice; state.day = 360 * 60; state.notice = ''; L.newYear(); out.news90 = state.notice;
+    state.day = 360 * 18; state.notice = ''; L.newYear(); out.news48 = state.notice; state.day = 360 * 59; state.notice = ''; L.newYear(); out.news90 = state.notice;
     // uložení verze 35 (bez k.model) se načte a vozidla dostanou model
     state.day = 0; T.buyTruck(d); T.buyBus(d); S.saveGame(0);
     const KEY = Object.keys(localStorage).find(k => /save-0$/.test(k)), raw = JSON.parse(localStorage.getItem(KEY));
@@ -50,7 +53,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
   ok(r.newStart === 1918 && r.m1918 === 'praga_l', 'nová hra začíná 1918, auto je Praga L: ' + r.newStart + ' ' + r.m1918);
   ok(r.year === 1930 && r.oldModel === 'tatra_43', 'currentYear / starší vozidlo bez modelu');
   ok(!r.load && r.models === 'tatra_24b,tatra_43', 'načtení uložení verze 35: ' + r.load + ' / ' + r.models);
-  ok(/Socialistická/.test(r.news48), 'zpráva 1948'); ok(/Současnost/.test(r.news90), 'zpráva 1990');
+  ok(/Budování socialismu/.test(r.news48), 'zpráva 1948'); ok(/Pád režimu/.test(r.news90), 'zpráva 1989');
   ok(errs.length === 0, 'chyby v konzoli: ' + errs.join('; '));
   console.log(bad ? 'CHYBA: ' + bad + ' problémů' : 'OK: období a vozidla'); await b.close();
 })();

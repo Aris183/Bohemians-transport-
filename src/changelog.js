@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.82', d: '22. 12. 2026', name: 'Devět období hry', items: [
+    'Hra má devět období: První republika (1918), Protektorát a válka (1939), Poválečná obnova (1945), Budování socialismu (1948), Normalizace (1969), Pád režimu a přechod (1989), Česká republika (1993), Evropská unie (2004) a Současnost a budoucnost (2020).',
+    'Při přechodu do nového období přijde 1. ledna zpráva s krátkým popisem. Období se zobrazí v Přehledu (Finance) a po podržení na datu.',
+    'Období zatím mění jen text, ne pravidla hry. Vzhled budov a měst podle období přijde až s grafikou.' ] },
   { v: '0.81', d: '22. 12. 2026', name: 'Hra začíná v roce 1918', items: [
     'Nová hra začíná 1. 1. 1918 (vznik Československa). Rok začátku se ukládá do uložené hry; starší uložení zůstávají v roce 1930.',
     'Do roku 1929 jezdí nákladní Praga L a zástupný autobus K1; z lokomotiv nejdřív malá ČSD 310.0, od 1921 423.0 a od 1923 534.0 (310.0 se prodává do 1925).',
