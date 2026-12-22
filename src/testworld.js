@@ -37,7 +37,7 @@ export function buildTestWorld() {
     if (state.bw) state.bw[y][x] = 0; if (state.fnd) state.fnd[y][x] = 0;
   }
   state.inds = { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [], border: [], nuclear: [] };
-  state.trucks = []; state.subs = []; state.exports = []; state.stations = []; state.depots = []; state.towns = []; state.nextStationId = 1; state.nextTruckId = 1;
+  state.trucks = []; state.subs = []; state.exports = []; state.renew = []; state.stations = []; state.depots = []; state.towns = []; state.nextStationId = 1; state.nextTruckId = 1;
   // ---- terén: řeka, kopce, svahy ----
   for (let y = 0; y < N; y++) for (let x = 60; x <= 61; x++) state.map[y][x] = T.WATER;
   const H = [0, 1, 2, 3, 3, 3, 2, 1, 0];   // profil kopce (ve výšce rohů)
@@ -119,11 +119,17 @@ export function buildTestWorld() {
   note('silnice k tunelu', commitLine('road', { x: 34, y: ty }, { x: 39, y: ty })); note('silniční tunel', commitLine('tunnel', { x: 40, y: ty }, { x: 47, y: ty })); note('silnice za tunelem', commitLine('road', { x: 48, y: ty }, { x: 54, y: ty }));
   note('trať na svahu', commitLine('rail', { x: 62, y: 80 }, { x: 78, y: 80 })); note('silnice na svahu', commitLine('road', { x: 62, y: 84 }, { x: 78, y: 84 }));
   [66, 72].forEach(x => { state.hole[84][x] = 1; });   // dva výmoly na vyzkoušení oprav
+  const home = id => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (state.bld[y][x] === B.HOUSE && Math.floor(state.house[y][x] / 8) === id) return [x, y]; return [0, 0]; };   // některý dům města
   // ---- trolej: hlavní trať u mostu, trať 2, široké nádraží, tunel a svah (v tomto světě bez ohledu na rok) ----
   [['trať 2', 8, r2, 40, r2], ['most', 46, ry, 75, ry], ['široké nádraží', 8, wy, 40, wy], ['tunel', 4, ty, 28, ty], ['svah', 62, 80, 78, 80]].forEach(([n, ax, ay, bx, by]) => note('trolej ' + n, commitLine('wire', { x: ax, y: ay }, { x: bx, y: by })));
   // ---- napájení troleje: měnírna u elektrárny (hlavní trať), vedení k trati 2, k širokému nádraží a přes řeku na svah; trolej v tunelu zůstává schválně bez proudu ----
   [['hlavní trať', 50, ry - 1], ['trať 2', 33, r2 - 1], ['široké nádraží', 33, wy - 1], ['svah', 70, 79]].forEach(([n, x, y]) => note('měnírna ' + n, put('subst', x, y)));
   [['trať 2', 46, ry - 2, 33, r2 - 1], ['široké nádraží', 33, r2 - 1, 33, wy - 1], ['svah', 49, ry - 3, 70, 79]].forEach(([n, ax, ay, bx, by]) => note('vedení ' + n, commitLine('pline', { x: ax, y: ay }, { x: bx, y: by })));
+  // ---- spotřeba: z uhelné elektrárny k huti, továrně a do města Betov, z Dukovan k mlýnu; ostatní podniky a města zůstávají schválně bez proudu ----
+  [['továrna', 46, ry - 2, 36, ry - 2], ['huť', 34, ry - 2, 26, ry - 2], ['Betov', 47, ry - 4, ...home(2)], ['mlýn', 48, iy - 4, 22, r2 - 2]].forEach(([n, ax, ay, bx, by]) => note('proud ' + n, commitLine('pline', { x: ax, y: ay }, { x: bx, y: by })));
+  // ---- vítr, slunce a úložiště (bez ohledu na rok): tři větrníky, slunce a úložiště živí město Cetov, takže je vidět, jak úložiště vyrovnává počasí; větrník na kopci zůstává schválně nepřipojený ----
+  [['wind', 80, 32], ['wind', 83, 32], ['wind', 86, 32], ['store', 88, 33], ['solar', 90, 31], ['wind', 74, 83]].forEach(([k, x, y]) => note(k + ' ' + x + ',' + y, put(k, x, y)));
+  note('proud Cetov', commitLine('pline', { x: 80, y: 32 }, (([x, y]) => ({ x, y }))(home(3))));
   note('rozvodna', put('exportSub', 42, N - 1)); note('vedení k rozvodně', commitLine('pline', { x: 48, y: ry - 4 }, { x: 42, y: N - 1 }));   // prodej přebytku sousedům
   note('rozvodna Dukovany', put('exportSub', 59, N - 1)); note('vedení Dukovany', commitLine('pline', { x: 53, y: iy - 4 }, { x: 59, y: N - 1 }));
   // ---- ukázka domů všech podob (houseart.js): pole se vybere tak, aby na něm v některém roce vyšla právě tato podoba ----

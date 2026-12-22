@@ -249,7 +249,7 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *Známé:* stožáry, měnírna, trolej ani semafory nejsou vidět z kabiny; vlak čekající bez proudu zabírá kolej ostatním. *Nápady:* prodej přebytečného proudu, proud pro města.
 - *Známé mezery:* první elektrická lokomotiva ve hře je až ČSD 150 (1978), mezi roky 1950 a 1978 trolej nemá co využít; chybí ověřit a přidat starší řadu 140 (E 499.0). Trolej není vidět v pohledu z kabiny.
 
-- *Hotovo (0.113):* Dukovany a Temelín podle skutečných let a dovoz paliva vlakem (`nuclear.js`); prodej přebytku sousedům je z 0.105. *K doladění:* porovnat kresbu s fotkami, výkon a spotřebu podle hraní, datum připojení 2. bloku Temelína (zatím komerční provoz). *Další v pořadí:* spotřeba podniků a měst (bez proudu jen zpomalí), viz `NAVRH-jadro-dovoz-vyvoz.md`.
+- *Hotovo (0.113):* Dukovany a Temelín podle skutečných let a dovoz paliva vlakem (`nuclear.js`); prodej přebytku sousedům je z 0.105. *K doladění:* porovnat kresbu s fotkami, výkon a spotřebu podle hraní, datum připojení 2. bloku Temelína (zatím komerční provoz). Viz `NAVRH-jadro-dovoz-vyvoz.md`.
 
 **3. Lodě**
 - *Dnes:* mapa má vodu (`T.WATER`, hladina 0), mosty vedou přes vodu; plavidla ani přístavy nejsou.
@@ -320,8 +320,8 @@ Ve hře jen lokomotivy ČSD 363 a řada 380. Zbytek (Avia A20–A31, Škoda 1203
 - Případně volba startovního roku v menu.
 
 ### Schváleno: další kroky v elektřině (až po Dukovanech a Temelínu, každý samostatně)
-1. **Spotřeba:** proud berou i podniky a města. Bez proudu nebo při jeho nedostatku podniky **jen zpomalí, nikdy se nezastaví**.
-2. **Zdroje:** drahé větrné a solární elektrárny s kolísavým výkonem a úložiště, které překlene výpadek.
+1. ~~**Spotřeba:** proud berou i podniky a města. Bez proudu nebo při jeho nedostatku podniky **jen zpomalí, nikdy se nezastaví**.~~ *Hotovo (0.116)*, VERSION 47 (`state.powerFrom` = začátek elektrizace). *K doladění podle hraní:* zpomalení na 70 %, odběry v `POWER_USE`, 1 MW na 100 obyvatel. Měřeno (3 mapy, 3 roky, součet obyvatel): bez obsluhy 9 591, jen proud 13 205, jen málo cestujících 18 549, cestující i proud 20 679. Proud tedy růst podpoří, ale dopravu nenahradí.
+2. ~~**Zdroje:** drahé větrné a solární elektrárny s kolísavým výkonem a úložiště, které překlene výpadek.~~ *Hotovo (0.117)*, VERSION 48 (`state.renew`). *K doladění podle hraní:* ceny, výkony a kapacita v `RENEW`. *Ověřit:* roky 1993, 1998 a 2017 (Wikipedie odmítala dotazy). *Známé:* Test 3D je kreslí jako obyčejná hra, 3D model zatím nemají.
 3. **Vozidla:** elektrobusy a elektrické náklaďáky (např. Tesla Semi) s nabíjením v depu.
 
 ### Nápady hráče (myšlenky do budoucna, neschváleno, před začátkem rozepsat varianty)

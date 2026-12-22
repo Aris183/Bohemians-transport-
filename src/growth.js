@@ -5,8 +5,9 @@ import { state, notify } from './state.js';
 import { inMap, isFlat, setBuilding, tileCorners } from './world.js';
 import { housePop, pickType, usable, street, setHouseYear } from './towns.js';
 import { yearOf } from './eras.js';
+import { needsPower } from './power.js';
 
-const needs = () => NEEDS.filter(n => n.on);
+const needs = () => NEEDS.filter(n => n.on && (!n.from || needsPower()));
 // Dodávky: do města id se dovezlo / z něj odvezlo n kusů potřeby need (ukládá se za měsíc).
 export function noteTown(id, need, n) {
   const t = state.towns.find(x => x.id === id); if (!t || !(n > 0)) return;
@@ -139,7 +140,7 @@ function branchStreet(t) {
 
 // Texty pro panel města: potřeby (✅ / ❌) a odhad dalšího růstu.
 export function growthLines(t) {
-  const lines = needs().map(n => (served(t, n.id) ? '✅ ' : '❌ ') + n.icon + ' ' + n.name + (served(t, n.id) ? ' (v poslední době ≈ ' + Math.round(amountOf(t, n.id)) + ')' : ' – nikdo nevozí'));
+  const lines = needs().map(n => (served(t, n.id) ? '✅ ' : '❌ ') + n.icon + ' ' + n.name + (n.from ? (served(t, n.id) ? '' : ' – bez proudu') : served(t, n.id) ? ' (v poslední době ≈ ' + Math.round(amountOf(t, n.id)) + ')' : ' – nikdo nevozí'));
   const iv = growthInterval(t), left = Math.max(1, Math.ceil((1 - (t.gp || 0)) * iv / DAY_TICKS));   // iv je v ekonomických krocích, ukázat se mají dny
   if (t.kind >= 2 && (!served(t, 'bricks') || !served(t, 'water'))) lines.push('🏢 Činžáky potřebují cihly i vodu (' + [served(t, 'bricks') ? '' : 'chybí cihly', served(t, 'water') ? '' : 'chybí voda'].filter(Boolean).join(', ') + ').');
   const any = needs().some(n => served(t, n.id));
