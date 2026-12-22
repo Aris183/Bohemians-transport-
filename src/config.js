@@ -83,10 +83,10 @@ export const INFLATION = {   // rate = roční růst všech cen (vozidla, stavby
 };
 export const priceFactor = (day, level) => Math.pow(1 + (INFLATION[level] || INFLATION.mid).rate, Math.floor(day / 30) / 12);   // roste po měsících
 export const COST = scaled({ airport: 6000, road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: vehicleById('tatra_43').cost, bus: vehicleById('tatra_24b').cost, terra: 60, plant: 40,
-  railDepot: 1200, railStation: 200, tower: 1500, signal: 150, crash: 3000,    // nádraží = cena za pole (lokomotivy a vagóny viz LOCOS a WAGONS)
+  railDepot: 1200, railStation: 200, tower: 1500, signal: 150, wire: 90, crash: 3000,    // nádraží = cena za pole (lokomotivy a vagóny viz LOCOS a WAGONS)
   foundation: 30, service: 100, holeRepair: 100, tunnel: 300, railTunnel: 450 });   // ceny staveb a vozidel (terra = 1 roh terénu; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
 // Ceny bourání (mosty viz BRIDGES): bourání je levnější než stavba; koleje mají zápornou cenu = výkup železa, hráč dostane peníze.
-export const DEMOLISH_COST = scaled({ airport: 800, road: 10, rail: -20, station: 60, depot: 120, forest: 60, tunnel: 50, railTunnel: 75 });
+export const DEMOLISH_COST = scaled({ airport: 800, road: 10, rail: -20, wire: -10, station: 60, depot: 120, forest: 60, tunnel: 50, railTunnel: 75 });
 // Dřevo a prkna se platí za kus × FREIGHT_DIST(vzdálenost): krátká trasa vydělá málo, dlouhá víc (aby se nevyplatilo vozit přes cestu).
 export const FREIGHT_DIST = d => 0.2 + d / 30;
 // Výdělky: dřevo a prkna za kus, jízdné = (paxBase + paxTile × vzdálenost v polích) × rychlost (viz autobus níže)
@@ -111,6 +111,7 @@ export const INTEREST = 0.01 * DAY_TICKS;   // úrok za měsíc (měsíc je dvak
 export const BANKRUPT_MONTHS = 2;   // po kolika měsících v mínusu po sobě firma zkrachuje (měsíc trvá 1 min při ×1)
 export const TOWN_R_MAX = 16;     // nejvyšší poloměr, na který město vyroste (ulice se prodlužují, dokud je kde)
 export const TRUCK_CAP = vehicleById('tatra_43').cap, TRUCK_SPEED = vehicleById('tatra_43').speed;   // dnešní auto je první záznam v eras.js
+export const WIRE_YEAR = 1950;   // od kterého roku jde stavět trolej (elektrizace hlavních tratí začala v 50. letech)
 export const FOREST_STOCK = 20, REGROW_DAYS = 90, REGROW_STOCK = 12;
 export const NEAR = 3;            // jak daleko (v polích) od domů smí stát osobní zastávka (dosah cestujících)
 // Úrovně lesní těžby a pily (podnik má m.lv = 1–3). out = kusů za den (těžba dřeva / zpracování na prkna), radius = dosah lesa (polí) pro těžbu,

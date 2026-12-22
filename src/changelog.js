@@ -2,6 +2,22 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.90', d: '22. 12. 2026', name: 'Nová nádraží a jízda tunelem a po mostě z kabiny', items: [
+    'Jednoduché nádraží stojí na betonovém peronu po obou stranách koleje, má jednu čekárnu uprostřed a jednu ceduli (ne na každém poli).',
+    'Pohled z kabiny: průjezd tunelem je vidět zevnitř – tma, světla na stropě, trubky a kabely na stěnách a denní světlo u výjezdu. Dřív vlak vyjel po povrchu kopce.',
+    'Pohled z kabiny: most má mostovku ve správné výšce, zábradlí nebo ocelovou konstrukci a lana podle typu. Dřív vlak jel po hladině vody.',
+    'Opraveno: přední peron se kreslil jen na prvním poli nádraží; podnik za nádražím překrýval jeho zadní část.' ] },
+  { v: '0.89', d: '22. 12. 2026', name: 'Trolej a elektrické vlaky', items: [
+    'Nový nástroj Železnice → ⚡ Trolej: táhni prstem po hotové trati od koleje ke koleji. Trolej se natáhne i přes zatáčky, mosty, tunely a celá nádraží (90 Kč za pole). Depo ji nepotřebuje. Stejný tah po hotové troleji ji odstraní.',
+    'Tlačítko je do roku 1950 zašedlé, potom se samo odemkne.',
+    'Elektrická lokomotiva jezdí jen pod trolejí. Když trolej na trase chybí, vlak čeká a napíše to. Když mu ji zbouráš nad hlavou, pomalu dojede do depa. Parní a motorové vlaky jezdí všude.',
+    'Trolej se udržuje stejně draze jako kolej. Starší uložená hra, která už má elektrickou lokomotivu, dostane všechny koleje s trolejí.' ] },
+  { v: '0.88', d: '22. 12. 2026', name: 'Závory na přejezdech', items: [
+    'Kde silnice kříží kolej, jsou závory s výstražným křížem. Před vlakem se spustí a po jeho průjezdu zase zvednou.',
+    'Auta a autobusy před spuštěnými závorami čekají v koloně, takže už neprojíždějí vlakem.' ] },
+  { v: '0.87', d: '22. 12. 2026', name: 'Grafická laboratoř (3D zkouška)', items: [
+    'V nabídce Nová hra přibylo tlačítko „🎨 Grafická laboratoř (zkušební)“. Otevře samostatnou kopii hry (složka lab/) s vlastními uloženými hrami, takže nijak neovlivní běžnou hru.',
+    'V laboratoři je nahoře tlačítko „🚂 3D“ s otočným 3D modelem lokomotivy ČSD 310.0. Je postavený podle výkresu se skutečnými rozměry a podle fotografie stroje 310.076, i s pohyblivými ojnicemi (knihovna Three.js jen ve složce lab/). Zatím je to jen zkouška vzhledu, ve hře se model nepoužívá.' ] },
   { v: '0.86', d: '22. 12. 2026', name: 'Skutečná letadla', items: [
     'Zástupná letadla nahradilo 12 ověřených typů, které létaly v československé a české dopravě: Aero A-10 (1923), Farman Goliath, Avia F-VIIb-3m, Douglas DC-3, Il-12, Il-14, Il-18, Il-62, Tu-134, Airbus A310, Boeing 737-500 a Airbus A320. V kartě ⓘ je historie, počet kusů a rok nasazení.',
     'Letadla se prodávají od roku 1923. Rychlost a kapacita jsou ve hře zmenšené, aby vše vyšlo na mapu (rychlejší model letí rychleji a víc vydělá). Ve vývojářské simulaci vychází roční zisk letadla přibližně na 15–40 % ceny, pozdní modely jsou omezené počtem cestujících.',

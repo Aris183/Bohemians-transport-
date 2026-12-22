@@ -18,7 +18,8 @@ export const truckMonthCost = k => {
   const w = k.type === 'train' ? (k.wagons || []).length : 0, fix = k.type === 'train' ? (TRAIN_RUN.base * (LOCOS.find(l => l.id === k.loco) || LOCOS[0]).run) + TRAIN_RUN.perWagon * w : 1;
   return priceOf(running().truck * fix + (k.driven || 0) * running().perTile * (1 + TRAIN_RUN.tileWagon * w));
 };
-export const roadMonthCost = () => priceOf(Math.round(roadTiles() / 10 * running().road));
+export const wireTiles = () => state.wire.reduce((n, r) => n + r.reduce((a, v) => a + (v ? 1 : 0), 0), 0);
+export const roadMonthCost = () => priceOf(Math.round((roadTiles() + wireTiles()) / 10 * running().road));   // trolej se udržuje stejně draze jako kolej (elektrifikované pole platí dvakrát)
 
 // Vrací zprávu při neúspěchu, jinak null.
 export function borrow() {

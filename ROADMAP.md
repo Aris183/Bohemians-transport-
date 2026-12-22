@@ -243,11 +243,9 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *K rozhodnutí:* varianta A/B/C; mají se auta zdržovat i ve městech?
 
 **2. Rozvod elektřiny**
-- *Dnes:* elektrárna spaluje uhlí a sčítá vyrobené MWh (`production.js`, `p.mwh`), proud se nerozvádí; elektrická lokomotiva jezdí po obyčejných kolejích (`config.js`, LOCOS id 6).
-- *Návrh (varianta A, doporučeno):* **elektrifikace tratí.** Hráč natáhne troleje po kolejích (nástroj v Železnici, cena za pole); elektrická lokomotiva jezdí jen po elektrifikovaných kolejích; trakční napájení = elektrárna musí být „napojená“ (stačí vedení z trolejí k elektrárně). Spotřeba proudu zvyšuje poptávku po uhlí. *Varianta B:* i rozvod do měst (domy s proudem rostou rychleji, vedení na sloupech). *Varianta C:* jen „elektrárna dodává proud do měst“ bez drátů (bonus růstu).
-- *Kde to zasáhne:* nová mřížka `state.wire` (a položka do `chunkSig()` a `saves.js`), nástroj v `buildings.js` a `interface.js`, hledání cesty (elektrická lokomotiva smí jen po drátu), `renderer.js` (sloupy a drát, i v kabině), `production.js` (bilance MWh).
-- *Rizika:* elektrická lokomotiva bez drátu uvízne: je třeba jasná hláška; vykreslení drátu v iso projekci; ladění ceny (ať se elektrifikace vyplatí až od 1975).
-- *K rozhodnutí:* varianta A/B/C; elektrifikovat jen koleje, nebo i nádraží a depa?
+- *Hotovo (0.89, varianta A z `NAVRH-elektrifikace.md`):* trolej na kolejích, elektrické lokomotivy jezdí jen pod ní, nástroj od roku 1950. Zatím bez napájení: drát buď je, nebo není.
+- *Čeká na schválení (varianta B, napájení):* měnírna u trati (1×1) a vedení na stožárech k elektrárně. **Doporučené chování při nedostatku proudu: vlaky zpomalí (asi na polovinu), nezastaví;** stojí jen úsek, který k žádné měnírně připojený není, s jasnou hláškou. Důvod: zastavené vlaky by zablokovaly trať a přestaly vozit uhlí do elektrárny, takže by se hra sama neodblokovala.
+- *Známé mezery:* první elektrická lokomotiva ve hře je až ČSD 150 (1978), mezi roky 1950 a 1978 trolej nemá co využít; chybí ověřit a přidat starší řadu 140 (E 499.0). Ekonomika elektrických vlaků proti motorovým není přeměřená. Trolej není vidět v pohledu z kabiny.
 
 **3. Lodě**
 - *Dnes:* mapa má vodu (`T.WATER`, hladina 0), mosty vedou přes vodu; plavidla ani přístavy nejsou.
@@ -270,10 +268,17 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *Kroky navíc:* AI by měla jít až po srážkách (kvůli čekání na cestách) a po elektřině/lodích (ať umí všechny dopravy, nebo jen to, co hráč zná).
 - *K rozhodnutí:* varianta A/B/C; hrát jen proti AI, nebo i s „tichým“ obchodem mezi firmami?
 
+**6. Nápady autora (neschváleno, jen poznamenáno)**
+- **Ruční řízení:** posadit se do vozidla (auto, vlak, letadlo), sám ho řídit, naložit a dovézt náklad. Navazuje na pohled z kabiny; nejjednodušší začátek je vlak (plyn a brzda po kolejích), pak auto, nakonec letadlo.
+- **Maglev:** zvláštní druh trati pro období „Současnost a budoucnost“ (2020 a dál). V Česku nikdy nebyl, takže by šlo o smyšlenou budoucnost; doporučený začátek kolem roku 2035. Vlastní koleje, vlastní vlaky, velmi drahá stavba. Nejdřív elektrické napájení (bod 2B).
+
 ### Další dopravní prostředky
 - **Vlak je další na řadě** (po dokončení rozdělaných úprav). Před začátkem napsat návrh s variantami (koleje, nádraží, lokomotiva a vagony, signály, náklad a cestující) a nechat schválit.
 - Další druhy aut (větší, rychlejší; auto na prkna už je), pak železnice (koleje, nádraží, vlak), případně lodě.
 - Panel depa už má „nabídku vozidel“. Bude potřeba seznam vozidel v `config.js` (cena, rychlost, kapacita, náklad).
+
+### Grafická laboratoř (0.87, první krok)
+Samostatná stránka `lab/` s 3D modely (Three.js). První věrný model podle výkresu a fotky: ČSD 310.0 (`lab/models/csd310.js`). Rozpracováno: databáze předloh a další modely. Dál: vlaky na mapě ve 3D (největší riziko: izometrická kamera → 3D kamera), karta ⓘ s otočným modelem, další modely.
 
 ### Kolo 3 ověřených modelů (0.85)
 Ve hře jen lokomotivy ČSD 363 a řada 380. Zbytek (Avia A20–A31, Škoda 1203, Praga AN/RN/RND/V3S, Škoda 706 RT/MT, LIAZ 100/200/300, Tatra 815-2, Phoenix, 742, 753, 810, 242, 111, Vectron, TRAXX) je v `NAVRH-modely-kolo3.md` a čeká na schválení **výběru z více modelů v depu**. Neověřeno: LIAZ 110, řada 714, ČD 640.

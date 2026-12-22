@@ -99,7 +99,7 @@ function tryYield(k, other) {
   const body = new Set(trainPoints(other).map(tileKey)), route = new Set((other.path || []).map(t => t.x + ',' + t.y));   // body = kde protijedoucí vlak stojí (tudy se nejede), route = kudy pojede (tam se nečeká)
   const sx = Math.round(k.x), sy = Math.round(k.y), mine = new Set(trainPoints(k).map(tileKey));
   const near = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (route.has((x + dx) + ',' + (y + dy)) || body.has((x + dx) + ',' + (y + dy))) return true; return false; };   // vedlejší kolej: aspoň o pole dál od trasy protijedoucího vlaku
-  const p = bfs(sx, sy, (x, y) => !near(x, y) && !mine.has(x + ',' + y) && state.bld[y][x] !== B.RDEPOT, true, body);
+  const p = bfs(sx, sy, (x, y) => !near(x, y) && !mine.has(x + ',' + y) && state.bld[y][x] !== B.RDEPOT, true, body, locoOf(k).kind === 'electric');
   if (!p || !p.length || (k.path && k.path[0] && p[0].x === k.path[0].x && p[0].y === k.path[0].y)) return false;   // jen couváním (výhybna je ZA vlakem); dopředu by vlak projel semaforem
   // dojede se dál do vedlejší koleje, aby celý vlak (i vagóny) stál mimo trasu protijedoucího
   const pts = trainPoints(k), len = Math.ceil(Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].y - pts[pts.length - 1].y)) + 1, seen = new Set(p.map(t => t.x + ',' + t.y)), ext = [];

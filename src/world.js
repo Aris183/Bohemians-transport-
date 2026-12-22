@@ -132,6 +132,8 @@ export const dgBit = (dx, dy) => DG.findIndex(d => d[0] === dx && d[1] === dy);
 export const dgLinks = (x, y) => { const m = state.dg[y][x]; return m ? DG.filter((d, i) => m & (1 << i)) : []; };
 export const axisRail = (x, y) => state.rail[y][x] === 1;   // kolej, která se spojuje s rovnými sousedy
 export const isRailPassable = (x, y) => state.rail[y][x] || state.bridge[y][x] > 3 || state.tunnel[y][x] > 2 || isRailBld(state.bld[y][x]);
+// Trolej: state.wire[y][x] = 1 (jen na polích, po kterých jezdí vlaky). Železniční depo se bere jako elektrifikované vždy.
+export const isWired = (x, y) => state.bld[y][x] === B.RDEPOT || (!!state.wire[y][x] && !!isRailPassable(x, y));
 // Směr, kterým smí vlak na poli jet: na nádraží po jeho délce, na svahu po jeho směru, jinde null (všemi směry).
 export function railLaneAxis(x, y) {
   if (state.tunnel[y][x]) return tunnelAxis(x, y);
@@ -157,3 +159,24 @@ export function rectDist(ax, ay, aw, bx, by, bw, ah = aw) {
 export function isNear(list, code, x, y, w = 2, h = w) {
   return list.some(m => rectDist(x, y, w, m.x, m.y, SIZE[code], h) <= nearOf(m));
 }
+
+// ---- tvar mostu (kreslení mapy i pohled z kabiny) ----
+// Kolik polí má most přes pole (x, y) a kolikáté pole to je od začátku (kvůli lanům a nájezdům).
+export function bridgeRun(x, y, dx, dy) {
+  let i = 0, n = 1;
+  while (inMap(x - dx * (i + 1), y - dy * (i + 1)) && state.bridge[y - dy * (i + 1)][x - dx * (i + 1)]) i++;
+  while (inMap(x + dx * n, y + dy * n) && state.bridge[y + dy * n][x + dx * n]) n++;
+  return { i, len: i + n };
+}
+// Výška mostovky (px) ve vzdálenosti u polí od začátku mostu dlouhého len polí: na obou koncích začíná na zemi (0)
+// a plynule (bez schodu) stoupá po rampě dlouhé RAMP polí do plné výšky H.
+const RAMP = 0.8;
+export const DECK_H = [0, 5, 8, 8];
+export function deckHeight(type, u, len, flat) {
+  if (flat) return 0;   // most přes údolí: oba konce jsou ve výšce mostovky, mostovka je rovná
+  const H = DECK_H[type] || 5, r = Math.max(0, Math.min(1, Math.min(u, len - u) / RAMP));
+  return H * r * r * (3 - 2 * r);
+}
+export const btype = v => v > 3 ? v - 3 : v;   // 4–6 = železniční most téhož typu jako 1–3
+// Výška (v hladinách), ve které leží mostovka mostu přes údolí; u mostů přes vodu 0 (hladina).
+export const bridgeBase = (x, y) => state.bridge[y][x] && state.fnd[y][x] ? state.fnd[y][x] - 1 : 0;
