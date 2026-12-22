@@ -1,6 +1,7 @@
 // Okno depa a okno „Nová vozidla“ podle OpenTTD.
 // Depo: seznam vozidel, která jsou právě v depu nebo k němu patří (železniční depo = řádek je vlak z malých obrázků lokomotivy a vagónů).
 // Nová vozidla: seznam druhů (lokomotivy a vagóny, nebo auta), podrobnosti vybraného a tlačítko Postavit. Vagón se připojí na konec vybraného vlaku v depu.
+import { VEHICLES } from './eras.js';
 import { LOCOS, WAGONS, CARGO, COST, TRUCK_CAP, BUS_CAP, MAIL_CAP, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, TRAIN_RUN } from './config.js';
 import { state } from './state.js';
 import { running } from './economy.js';
@@ -47,6 +48,11 @@ const ROAD = [
   { id: 'mail',   icon: '✉️', name: 'Poštovní auto',          buy: buyMailTruck,  price: () => COST.truck, cap: MAIL_CAP + ' ks pošty', route: 'mezi městy (pošta z osobních zastávek)' },
   { id: 'bus',    icon: '🚌', name: 'Autobus',                buy: buyBus,        price: () => COST.bus,   cap: BUS_CAP + ' míst', route: 'mezi městy (cestující)' },
 ];
+// Karta ⓘ „Historie“: skutečné údaje o modelu (výrobce, roky výroby, vyrobené kusy, popis, zdroj). Rozklikává se.
+function histCard(v) {
+  const i = v && v.info; if (!i) return '';
+  return '<details class="hist"><summary>ⓘ Historie modelu</summary><small>Výrobce: <b>' + i.maker + '</b> (' + i.country + ')<br>Vyráběno: <b>' + i.made + '</b><br>Vyrobeno kusů: <b>' + (i.units == null ? 'neznámo' : (i.more ? 'přes ' : '') + i.units.toLocaleString('cs-CZ')) + '</b><br>' + i.text + '<br><i>' + (i.verified ? 'Ověřeno: ' : 'Pozor: ') + i.source + '</i></small></details>';
+}
 function listFor(depot) {
   if (!depot.rail) return ROAD.map(r => { const m = roadModel(r.id === 'bus' ? 'bus' : 'truck'); return { kind: 'road', r, m, name: r.name + ' (' + m.name + ')', icon: r.icon, price: modelPrice(m), ok: true }; });   // nabízí se nejnovější model, který se v tomto roce prodává (eras.js)
   const year = currentYear();
@@ -137,6 +143,7 @@ function renderBuilder(depot) {
   nv.appendChild(list);
   if (!LOCOS.some(q => q.id === selLoco && year >= q.year)) selLoco = LOCOS.find(q => year >= q.year).id;
   const l = LOCOS.find(q => q.id === selLoco), w = WAGONS.find(q => q.id === selWag), lOk = year >= l.year;
+  if (tab === 'loco') { const hc = h('div', histCard(VEHICLES.find(v => v.legacyId === l.id)), 'full nvdet'); nv.appendChild(hc); }
   const act = h('div', '', 'full nvact'); nv.appendChild(act);
   const go = (label, fn, can) => { const b = btn(label, () => { const m = fn(); api.say(m); if (/koupen|koupena|připojen/.test(m)) { const t = trucksOf(depot).filter(isTrain); if (t.length && !/připojen/.test(m)) selId = t[t.length - 1].id; } api.refresh(); }); b.classList.add('wide'); b.disabled = !can; act.appendChild(b); };
   if (tab === 'loco') {
@@ -168,10 +175,12 @@ function renderRoadNew(depot) {
   let label = 'Postavit', msg = '', can = state.money >= e.price && e.ok, act;
   if (e.kind === 'road') {
     det.innerHTML = '<b>' + e.name + '</b><br>Cena: <b>' + e.price + ' Kč</b> · Rychlost: ' + kmhOf(e.m.speed) + ' km/h<br>Kapacita: ' + (e.r.id === 'mail' ? e.r.cap : e.m.cap + (e.r.id === 'bus' ? ' míst' : ' ks')) + '<br>Provoz: ' + r.truck + ' Kč/měs.' + (r.perTile ? ' + ' + r.perTile + ' Kč/pole' : '') + ' · životnost ' + TRUCK_LIFE + ' let<br><small>Jezdí ' + e.r.route + '.</small>';
+    det.insertAdjacentHTML('beforeend', histCard(e.m));
     act = () => e.r.buy(depot);
   } else if (e.kind === 'loco') {
     const l = e.l;
     det.innerHTML = '<b>' + l.name + '</b> (' + KIND_NAME[l.kind] + ')<br>Cena: <b>' + l.cost + ' Kč</b> · Rychlost: ' + kmhOf(l.speed) + ' km/h<br>Tažná síla: až ' + l.power + ' vagónů<br>Provoz: ' + Math.round(r.truck * TRAIN_RUN.base * l.run) + ' Kč/měs. (+ ' + (r.truck * TRAIN_RUN.perWagon) + ' za vagón)<br><small>' + (e.ok ? 'Lokomotiva se objeví v depu; vagóny pak přidáš vedle.' : 'Prodává se od roku ' + l.year + '.') + '</small>';
+    det.insertAdjacentHTML('beforeend', histCard(VEHICLES.find(v => v.legacyId === l.id)));
     label = 'Postavit lokomotivu'; act = () => buyTrain(depot, l.id, []);
   } else {
     const w = e.w, tg = wagonTarget(depot);

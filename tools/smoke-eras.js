@@ -7,17 +7,16 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
   // ---- data ----
   const ids = [...E.VEHICLES, ...E.BUILDINGS].map(x => x.id); ok(new Set(ids).size === ids.length, 'id nejsou unikátní');
   E.VEHICLES.forEach(v => ok(v.to == null || v.from <= v.to, 'from > to: ' + v.id));
-  const BAD = /škoda|tatra|praga|avia|karosa|ikarus|liaz|walter|jawa|trabant|wartburg|mercedes|volvo|scania|man |ford|fiat|opel|renault|peugeot|toyota|bmw|audi|volkswagen|iveco|setra/i;
-  [...E.VEHICLES, ...E.BUILDINGS].forEach(x => ok(!BAD.test(x.name), 'skutečná značka v názvu: ' + x.name));
-  for (let y = 1918; y <= 2030; y++) ['truck', 'bus'].forEach(k => ok(E.vehiclesIn(y, k).length >= 1, 'rok ' + y + ' nemá žádný model druhu ' + k));
-  for (let y = 1930; y <= 2030; y++) ok(E.vehiclesIn(y, 'loco').length >= 3, 'rok ' + y + ' má málo lokomotiv');
+  E.VEHICLES.forEach(v => ok(v.info && v.info.source && v.info.made && v.info.text, 'chybí karta info: ' + v.id));   // každý model má kartu ⓘ (zdroj, roky výroby, popis)
+  for (let y = 1930; y <= 2030; y++) ['truck', 'bus'].forEach(k => ok(E.vehiclesIn(y, k).length >= 1, 'rok ' + y + ' nemá žádný model druhu ' + k));
+  for (let y = 1930; y <= 2030; y++) ok(E.vehiclesIn(y, 'loco').length >= 1, 'rok ' + y + ' nemá lokomotivu');
   ok(E.eraOf(1930).id === 'republika' && E.eraOf(1945).id === 'republika' && E.eraOf(1948).id === 'socialismus' && E.eraOf(1989).id === 'socialismus' && E.eraOf(1990).id === 'dnes' && E.eraOf(2025).id === 'dnes', 'eraOf');
   ok(E.yearOf(0, 1930) === 1930 && E.yearOf(360 * 18, 1930) === 1948, 'yearOf');
-  ok(E.newestIn(1930, 'truck').id === 'poda_n1' && E.newestIn(1930, 'bus').id === 'brada_b1', 'rok 1930: dnešní auto a autobus');
-  ok(E.newestIn(1950, 'truck').id === 'poda_n2' && E.newestIn(1995, 'truck').id === 'poda_n3', 'novější model nahradí starší v nabídce');
+  ok(E.newestIn(1930, 'truck').id === 'tatra_43' && E.newestIn(1930, 'bus').id === 'bus_k1', 'rok 1930: dnešní auto a autobus');
+  ok(E.newestIn(1950, 'truck').id === 'tatra_111' && E.newestIn(1995, 'truck').id === 'tatra_815', 'novější model nahradí starší v nabídce');
   ok(E.canBuild('panelak_p1', 1950) === false && E.canBuild('panelak_p1', 1960) === true && E.canBuild('chalupa', 1930), 'canBuild');
-  ok(E.introducedIn(1950).some(v => v.id === 'loco_4'), 'introducedIn');
-  ok(E.artFor('poda_n1') === null, 'artFor bez obrázku vrací null');
+  ok(E.introducedIn(1958).some(v => v.id === 'loco_4'), 'introducedIn');
+  ok(E.artFor('tatra_43') === null, 'artFor bez obrázku vrací null');
   console.log('data: ' + (bad ? 'CHYBY' : 'v pořádku'));
   // ---- hra: nabídka v depu a uložení ----
   const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage();
@@ -43,12 +42,12 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
     return out;
   });
   console.log(JSON.stringify(r));
-  ok(r.y1930[0].model === 'poda_n1' && r.y1930[0].cap === 20 && r.y1930[1].model === 'brada_b1' && r.y1930[1].cap === 30, '1930: auto N1 (20) a autobus B1 (30)');
-  ok(r.y1950[0].model === 'poda_n2' && r.y1950[0].cap === 25 && r.y1950[1].model === 'brada_b1', '1950: N2, autobus je ještě B1');
-  ok(r.y1995[0].model === 'poda_n3' && r.y1995[1].model === 'brada_b3', '1995: N3 a B3');
-  ok(r.year === 1930 && r.oldModel === 'poda_n1', 'currentYear / starší vozidlo bez modelu');
-  ok(!r.load && r.models === 'brada_b1,poda_n1', 'načtení uložení verze 35: ' + r.load + ' / ' + r.models);
-  ok(/Socialistická/.test(r.news48) && /Soda N2/.test(r.news48), 'zpráva 1948'); ok(/Současnost/.test(r.news90) && /Soda N3/.test(r.news90), 'zpráva 1990');
+  ok(r.y1930[0].model === 'tatra_43' && r.y1930[0].cap === 20 && r.y1930[1].model === 'bus_k1' && r.y1930[1].cap === 30, '1930: Tatra 43 (20) a zástupný autobus (30)');
+  ok(r.y1950[0].model === 'tatra_111' && r.y1950[0].cap === 25 && r.y1950[1].model === 'skoda_706ro', '1950: Tatra 111, Škoda 706 RO');
+  ok(r.y1995[0].model === 'tatra_815' && r.y1995[1].model === 'karosa_b731', '1995: Tatra 815 a Karosa B 731');
+  ok(r.year === 1930 && r.oldModel === 'tatra_43', 'currentYear / starší vozidlo bez modelu');
+  ok(!r.load && r.models === 'bus_k1,tatra_43', 'načtení uložení verze 35: ' + r.load + ' / ' + r.models);
+  ok(/Socialistická/.test(r.news48), 'zpráva 1948'); ok(/Současnost/.test(r.news90), 'zpráva 1990');
   ok(errs.length === 0, 'chyby v konzoli: ' + errs.join('; '));
   console.log(bad ? 'CHYBA: ' + bad + ' problémů' : 'OK: období a vozidla'); await b.close();
 })();

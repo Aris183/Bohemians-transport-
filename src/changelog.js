@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.79', d: '22. 12. 2026', name: 'Skutečné modely vozidel a karta ⓘ Historie', items: [
+    'Auta, autobusy a lokomotivy mají skutečné typy: Tatra 43, 111, 138, 148 a 815; Škoda 706 RO a RTO, Karosa ŠM 11, B 731 a B 931, Mercedes-Benz Citaro; lokomotivy ČSD 423.0, 475.1 Šlechtična, 556.0 „štokr“, 720, 751 Bardotka a 150. Do roku 1946 jezdí zástupný autobus (K1), protože pro něj nemáme ověřené údaje.',
+    'V depu u každého modelu rozklikneš ⓘ Historie modelu: výrobce, roky výroby, počet vyrobených kusů (když je znám), krátký popis a zdroj údajů.',
+    'Model se v depu nabízí v době, kdy ve hře začíná; novější lokomotivy přicházejí později (Šlechtična 1947, štokr 1951, 720 v 1958, Bardotka 1964, řada 150 v 1978). Do roku 1947 je v nabídce jen malá parní lokomotiva.',
+    'Staré uložené hry se převedou na nejbližší model (VERSION 37). Výkon a ceny zůstávají podle stupně modelu, ne podle skutečných hodnot.' ] },
   { v: '0.78', d: '22. 12. 2026', name: 'Nové názvy aut', items: [
     'Nákladní auta se jmenují Soda N1–N3 (dřív Poda). Autobusy se jmenují Karoza K1–K3 (dřív Brada).' ] },
   { v: '0.77', d: '22. 12. 2026', name: 'Záchrana před bankrotem', items: [

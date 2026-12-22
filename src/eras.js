@@ -1,6 +1,6 @@
 // Období (éry), vozidla a budovy podle roku – jen DATA a čisté funkce. Nezná obrazovku, stav hry ani DOM (nic neimportuje).
 // Ceny (cost) jsou v cenách roku 1930; skutečnou cenu z nich dělá priceOf() v config.js (inflace).
-// Všechna jména jsou vymyšlená (žádné skutečné značky ani loga). Obrázky se připojují zvlášť přes `art` (viz artFor); dokud
+// Modely jsou skutečné (název, výrobce a roky výroby ověřené z cs.wikipedia.org; viz pole info), jen „Autobus K1“ je zástupný. Obrázky se připojují zvlášť přes `art` (viz artFor); dokud
 // žádný není, hra kreslí dnešní tvary z kódu (renderer.js, trainart.js).
 
 // Období: platí od svého roku, dokud nezačne další (mezera 1939–1947 patří do První republiky).
@@ -11,21 +11,47 @@ export const ERAS = [
 ];
 
 // Vozidla. from = rok příchodu do prodeje, to = poslední rok prodeje (null = bez konce; koupená vozidla jezdí dál).
+// Okno from–to je doba NABÍDKY v depu ve hře (ne přesně doba výroby; skutečná výroba je v info.made). Model vybírá hra podle nejnovějšího from.
+// info = { maker, country, made (roky výroby), units (vyrobeno kusů, null = neznámo), verified, source, text (vlastními slovy) } pro kartu ⓘ v depu.
 // speed = polí za krok, cap = nosnost (kusů nebo míst), cost = cena. Pro každý druh (kind) má být v každém roce k dispozici aspoň jeden model.
 // Lokomotivy: legacyId = číslo ve starých uloženích (k.loco), drive = pohon (vzhled), power = kolik vagónů utáhne, run = násobek provozních nákladů.
 export const VEHICLES = [
-  { id: 'poda_n1', name: 'Soda N1', kind: 'truck', from: 1918, to: 1955, speed: 0.07, cap: 20, cost: 4000, art: null },   // dnešní dřevařské auto
-  { id: 'poda_n2', name: 'Soda N2', kind: 'truck', from: 1948, to: 1995, speed: 0.09, cap: 25, cost: 6000, art: null },
-  { id: 'poda_n3', name: 'Soda N3', kind: 'truck', from: 1990, to: null, speed: 0.11, cap: 30, cost: 8000, art: null },
-  { id: 'brada_b1', name: 'Karoza K1', kind: 'bus', from: 1918, to: 1960, speed: 0.07, cap: 30, cost: 4500, art: null },       // dnešní autobus
-  { id: 'brada_b2', name: 'Karoza K2', kind: 'bus', from: 1955, to: 1998, speed: 0.09, cap: 40, cost: 6500, art: null },
-  { id: 'brada_b3', name: 'Karoza K3', kind: 'bus', from: 1992, to: null, speed: 0.11, cap: 45, cost: 8800, art: null },
-  { id: 'loco_1', name: 'Parní „Malá“', kind: 'loco', legacyId: 1, drive: 'steam', from: 1930, to: null, speed: 0.10, cap: 0, power: 3, cost: 6500, run: 1, art: null },
-  { id: 'loco_2', name: 'Parní „Střední“', kind: 'loco', legacyId: 2, drive: 'steam', from: 1930, to: null, speed: 0.125, cap: 0, power: 5, cost: 11500, run: 1.4, art: null },
-  { id: 'loco_3', name: 'Parní „Silná“', kind: 'loco', legacyId: 3, drive: 'steam', from: 1930, to: null, speed: 0.15, cap: 0, power: 8, cost: 19000, run: 2, art: null },
-  { id: 'loco_4', name: 'Motorová „Malá“', kind: 'loco', legacyId: 4, drive: 'diesel', from: 1950, to: null, speed: 0.18, cap: 0, power: 6, cost: 24000, run: 1.7, art: null },
-  { id: 'loco_5', name: 'Motorová „Silná“', kind: 'loco', legacyId: 5, drive: 'diesel', from: 1962, to: null, speed: 0.21, cap: 0, power: 10, cost: 38000, run: 2.4, art: null },
-  { id: 'loco_6', name: 'Elektrická', kind: 'loco', legacyId: 6, drive: 'electric', from: 1975, to: null, speed: 0.26, cap: 0, power: 12, cost: 55000, run: 2.2, art: null },
+  { id: 'tatra_43', name: 'Tatra 43', kind: 'truck', from: 1930, to: 1941, speed: 0.07, cap: 20, cost: 4000, art: null,
+    info: { maker: 'Tatra (Kopřivnice)', country: 'Československo', made: '1929–1936', units: null, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Lehký nákladní automobil s nosností 1,5 tuny. Vznikl na podvozku osobního vozu Tatra 30 se zesílenou zadní nápravou; verze s větším motorem z Tatry 52 se jmenovala 43/52.' } },
+  { id: 'tatra_111', name: 'Tatra 111', kind: 'truck', from: 1942, to: 1958, speed: 0.09, cap: 25, cost: 6000, art: null,
+    info: { maker: 'Tatra (Kopřivnice)', country: 'Československo', made: '1942–1962', units: null, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Jeden z nejslavnějších nákladních vozů Tatry. Vyvinut původně pro německou armádu, později jezdil u československé armády i u civilních řidičů, kteří si cenili spolehlivosti a jízdy v terénu.' } },
+  { id: 'tatra_138', name: 'Tatra 138', kind: 'truck', from: 1959, to: 1971, speed: 0.1, cap: 28, cost: 7000, art: null,
+    info: { maker: 'Tatra (Kopřivnice)', country: 'Československo', made: '1959–1971', units: null, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Těžký nákladní automobil s nosností 12 tun, nástupce Tatry 111. Vyráběl se třínápravový 6×6 i dvounápravový 4×4; o jeho vzniku se rozhodlo už v roce 1952.' } },
+  { id: 'tatra_148', name: 'Tatra 148', kind: 'truck', from: 1972, to: 1982, speed: 0.11, cap: 30, cost: 8000, art: null,
+    info: { maker: 'Tatra (Kopřivnice)', country: 'Československo', made: '1972–1982', units: null, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Nákladní automobil s podvozkem 6×6 nebo 4×4 a nosností 12 tun, nástupce Tatry 138. Ověřovací série vznikla už v roce 1969.' } },
+  { id: 'tatra_815', name: 'Tatra 815', kind: 'truck', from: 1983, to: null, speed: 0.115, cap: 33, cost: 8500, art: null,
+    info: { maker: 'Tatra (Kopřivnice)', country: 'Československo, později Česko', made: '1983–2025', units: null, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Těžký nákladní automobil pro silnici i těžký terén; nosnost až 35,5 tuny, provedení od 4×4 po 12×12. V první polovině 90. let ji vystřídala modernizovaná 815-2.' } },
+  { id: 'bus_k1', name: 'Autobus K1 (předválečný)', kind: 'bus', from: 1930, to: 1946, speed: 0.07, cap: 30, cost: 4500, art: null,
+    info: { maker: '–', country: '–', made: '–', units: null, verified: false, source: 'smyšlený model (náhrada, dokud nemáme ověřený)', text: 'Zástupný autobus pro dobu, o které zatím nemáme ověřené údaje.' } },
+  { id: 'skoda_706ro', name: 'Škoda 706 RO', kind: 'bus', from: 1947, to: 1957, speed: 0.08, cap: 34, cost: 5500, art: null,
+    info: { maker: 'Karosa', country: 'Československo', made: '1947–1958', units: null, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Rekonstruovaný omnibus (RO). V roce 1958 ho nahradil model Škoda 706 RTO.' } },
+  { id: 'skoda_706rto', name: 'Škoda 706 RTO', kind: 'bus', from: 1958, to: 1963, speed: 0.09, cap: 38, cost: 6500, art: null,
+    info: { maker: 'Karosa', country: 'Československo', made: '1958–1972', units: null, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Rámový trambusový osobní autobus odvozený z nákladního vozu Škoda 706 RT. První prototyp vznikl už v roce 1956; vystřídaly ho autobusy Karosa řady Š.' } },
+  { id: 'karosa_sm11', name: 'Karosa ŠM 11', kind: 'bus', from: 1964, to: 1980, speed: 0.1, cap: 40, cost: 7000, art: null,
+    info: { maker: 'Karosa (Vysoké Mýto)', country: 'Československo', made: '1964–1981', units: null, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Městský autobus, nástupce městské verze Škody 706 RTO. Od předchůdce se lišil celou koncepcí: samonosnou karoserií panelové konstrukce.' } },
+  { id: 'karosa_b731', name: 'Karosa B 731', kind: 'bus', from: 1981, to: 1996, speed: 0.105, cap: 44, cost: 8000, art: null,
+    info: { maker: 'Karosa (Vysoké Mýto)', country: 'Československo, později Česko', made: '1981–1996', units: null, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Městský autobus, nástupce úspěšného ŠM 11. První prototypy vznikly už v roce 1974.' } },
+  { id: 'karosa_b931', name: 'Karosa B 931', kind: 'bus', from: 1997, to: 2004, speed: 0.11, cap: 46, cost: 8800, art: null,
+    info: { maker: 'Karosa (Vysoké Mýto)', country: 'Česko', made: '1995–2002', units: null, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Městský autobus, nástupce klasického typu B 731. Od roku 1999 se vyráběl v upravené variantě B 931E.' } },
+  { id: 'citaro', name: 'Mercedes-Benz Citaro', kind: 'bus', from: 2005, to: null, speed: 0.115, cap: 50, cost: 9500, art: null,
+    info: { maker: 'Mercedes-Benz (Daimler Buses)', country: 'Německo', made: 'od 1997', units: 60000, more: true, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Rodina městských a meziměstských autobusů, dříve s označením O 530. S více než 60 tisíci kusy patří k nejvyráběnějším autobusům. (Počet je „více než“.)' } },
+  { id: 'loco_1', legacyId: 1, drive: 'steam', power: 3, run: 1, name: 'ČSD 423.0', kind: 'loco', from: 1930, to: null, speed: 0.1, cap: 0, cost: 6500, art: null,
+    info: { maker: 'ČKD (První českomoravská)', country: 'Československo', made: '1921–1946', units: 231, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Tendrová parní lokomotiva pro místní dráhy. Stavěl ji hlavně ČKD v Praze a v menších počtech Adamovské strojírny a Škodovy závody.' } },
+  { id: 'loco_2', legacyId: 2, drive: 'steam', power: 5, run: 1.4, name: 'ČSD 475.1 Šlechtična', kind: 'loco', from: 1947, to: null, speed: 0.125, cap: 0, cost: 11500, art: null,
+    info: { maker: 'Škoda (Plzeň)', country: 'Československo', made: '1947–1950', units: 172, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Univerzální parní lokomotiva s elegantním vzhledem, podle kterého dostala přezdívku Šlechtična. Posledních 25 kusů se dodalo do Severní Koreje.' } },
+  { id: 'loco_3', legacyId: 3, drive: 'steam', power: 8, run: 2, name: 'ČSD 556.0 „štokr“', kind: 'loco', from: 1951, to: null, speed: 0.15, cap: 0, cost: 19000, art: null,
+    info: { maker: 'Škoda (Plzeň)', country: 'Československo', made: '1951–1958', units: 510, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Parní lokomotiva pro těžkou nákladní dopravu, přezdívaná štokr. Vyrábělo se jich 510.' } },
+  { id: 'loco_4', legacyId: 4, drive: 'diesel', power: 6, run: 1.7, name: 'ČSD 720 (T 435.0)', kind: 'loco', from: 1958, to: null, speed: 0.18, cap: 0, cost: 24000, art: null,
+    info: { maker: 'ČKD (Praha)', country: 'Československo', made: '1958–1962', units: 233, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Čtyřnápravová dieselová lokomotiva s elektrickým přenosem výkonu, vyráběná ve čtyřech sériích. Navázala na ni větší řada T 458.1 (721).' } },
+  { id: 'loco_5', legacyId: 5, drive: 'diesel', power: 10, run: 2.4, name: 'ČSD 751 (T 478.1) Bardotka', kind: 'loco', from: 1964, to: null, speed: 0.21, cap: 0, cost: 38000, art: null,
+    info: { maker: 'ČKD (Praha)', country: 'Československo', made: '1964–1971', units: 230, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Skříňová čtyřnápravová dieselelektrická lokomotiva, přezdívaná Zamračená nebo Bardotka. Patří k nejzdařilejším lokomotivám ČKD.' } },
+  { id: 'loco_6', legacyId: 6, drive: 'electric', power: 12, run: 2.2, name: 'ČSD 150', kind: 'loco', from: 1978, to: null, speed: 0.26, cap: 0, cost: 55000, art: null,
+    info: { maker: 'Škoda (Plzeň)', country: 'Československo', made: '1978', units: 27, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Elektrická lokomotiva (tovární typ 65E), vzniklá vypuštěním střídavé části z lokomotivy řady 350. Vyrobilo se jen 27 kusů; po rozdělení ČSD připadly Českým drahám.' } },
 ];
 
 // Budovy (zatím jen data, města se jimi neřídí). from = od kdy existuje, buildFrom = od kdy se staví, legacyType = číslo typu domu v dnešní hře (HOUSE_NAMES), pop = obyvatel.
