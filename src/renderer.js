@@ -361,7 +361,7 @@ function railPitch(it) {
   const h = headOf(it), dx = Math.cos(h) * 0.35, dy = Math.sin(h) * 0.35, z = s => { const x = it.x + 0.5 + dx * s, y = it.y + 0.5 + dy * s; return GZ(x, y) + truckLift(x, y); };
   return { heading: h, rise: (z(1) - z(-1)) / 0.7 };
 }
-export const view3d = { train: null, car: null, house: null, forest: null, gauge: v => { gauge = v; clearCache(); } };   // háček pro grafickou laboratoř: (ctx, vůz, x, y, měřítko, sklon, čas) → true = nakresleno
+export const view3d = { train: null, car: null, house: null, plant: null, forest: null, gauge: v => { gauge = v; clearCache(); } };   // háček pro grafickou laboratoř: (ctx, vůz, x, y, měřítko, sklon, čas) → true = nakresleno
 // Šikmý pohyb (45°): vrací -45 / 45 (jinak 0) – vozidlo se pak kreslí otočené, viz ROT
 const rotOf = (dx, dy, def) => { const a = Math.abs(dx), b = Math.abs(dy); return a < 1e-6 && b < 1e-6 ? def : Math.min(a, b) > 0.5 * Math.max(a, b) ? (dx * dy > 0 ? 45 : -45) : 0; };
 const faceOf = (dx, dy, def) => Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6 ? def : Math.abs(dx) >= Math.abs(dy) - 1e-3 ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);
@@ -608,7 +608,9 @@ function drawBuilding(code, ox, oy) { onGround(ox, oy, () => drawBuilding0(code,
 // Podniky kreslí factoryart.js (hotové obrázky + kouř a točící se části); tady se jen najdou jejich údaje.
 function plant(code, ox, oy) {
   const o = (state.inds[industryOfCode(code)] || []).find(m => m.x === ox && m.y === oy);
-  drawPlant(ctx, code, ox, oy, code === B.LUMBER ? { lv: o && o.lv, wood: o && state.bw[oy][ox] } : o, now, cam.z * dpr);
+  const m = code === B.LUMBER ? { lv: o && o.lv, wood: o && state.bw[oy][ox] } : o;
+  if (view3d.plant && view3d.plant(ctx, code, ox, oy, m || {}, now)) return;   // Test 3D (lab/): podnik nakreslí 3D model
+  drawPlant(ctx, code, ox, oy, m, now, cam.z * dpr);
 }
 function drawBuilding0(code, ox, oy) {
   if (hasPlantArt(code)) plant(code, ox, oy);

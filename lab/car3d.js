@@ -37,6 +37,9 @@ function init() {
   camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 200);
   const d = 80, e = Math.PI / 6; camera.position.set(d * Math.cos(e) * Math.SQRT1_2, d * Math.sin(e), d * Math.cos(e) * Math.SQRT1_2); camera.lookAt(0, 0, 0);   // izometrie 2 : 1 = pohled shora pod úhlem 30°
 }
+let reach = 13;   // kam až sahá stín (m od středu); velké podniky ho potřebují dál a jemněji
+function aim(r) { reach = r; const s = sun.shadow, k = r / 13; Object.assign(s.camera, { left: -r, right: r, top: r, bottom: -r, far: 70 * k }); s.camera.updateProjectionMatrix(); sun.position.set(-6 * k, 27 * k, 13 * k); s.normalBias = 0.02 * k; const n = r > 20 ? 2048 : 1024; if (s.mapSize.x !== n) { s.mapSize.set(n, n); if (s.map) { s.map.dispose(); s.map = null; } } shadowOf = ''; }
+export function forget(key) { models.delete(key); }   // model už není potřeba (jeho obrázky zůstávají)
 function model(key, make) {
   let m = models.get(key);
   if (!m) { m = make(); m.root = new THREE.Group(); m.root.add(m.group); m.half ??= m.length / 2 + 1.2; m.up ??= m.half * 0.62 + 4.6; m.down ??= m.half * 0.62 + 0.6; models.set(key, m); }
@@ -55,6 +58,7 @@ function sprite(key, m, heading, pitch, wheel, scale) {
   let s = sprites.get(key);
   if (s) { stats.hits++; sprites.delete(key); sprites.set(key, s); return s; }
   stats.renders++;
+  if ((m.reach || 13) !== reach) aim(m.reach || 13);
   const w = m.half, up = m.up, down = m.down, W = Math.max(4, Math.ceil(2 * w * PX * scale)), H = Math.max(4, Math.ceil((up + down) * PX * scale));
   Object.assign(camera, { left: -w, right: w, top: up, bottom: -down }); camera.updateProjectionMatrix();
   R3.setSize(W, H, false); m.update(wheel); m.group.rotation.set(0, 0, pitch); m.root.rotation.y = -heading; m.group.add(floor); scene.add(m.root);
@@ -68,7 +72,7 @@ function sprite(key, m, heading, pitch, wheel, scale) {
 }
 const scaleOf = s => Math.min(12, Math.max(1, 2 ** (Math.ceil(Math.log2(Math.max(1, s)) * 2 - 1e-6) / 2)));   // stupně po √2, aby se při každé změně přiblížení nekreslilo všechno znovu
 // Nehybná věc (dům, stromy na poli): obrázek pro dané měřítko plátna, do kterého se právě kreslí.
-function still(ctx, id, make, x, y) {
+export function still(ctx, id, make, x, y) {
   if (stats.failed) return false;
   try {
     if (!R3) init();
