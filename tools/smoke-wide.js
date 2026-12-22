@@ -8,7 +8,7 @@ const SP = process.env.SHOTDIR || '/tmp/';
   await p.click('#menu button'); await p.waitForTimeout(300);
   await p.evaluate(() => [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click()); await p.waitForTimeout(1000);
   const r = await p.evaluate(async () => {
-    const { state } = await import('/src/state.js'); const T = await import('/src/trucks.js'); const L = await import('/src/gameLoop.js'); const W = await import('/src/testworld.js');
+    const { state } = await import('/src/state.js'); state.startYear = 1930; const T = await import('/src/trucks.js'); const L = await import('/src/gameLoop.js'); const W = await import('/src/testworld.js');
     const out = { log: W.lastLog.filter(([n]) => /široké|přívod|nádraží [WE]|depo široké/.test(n)).map(([n, m]) => n + ': ' + m.replace(/<[^>]+>/g, '').slice(0, 140)) };
     state.signals = [];
     const wide = state.stations.find(s => s.tracks > 1); out.wide = wide && { id: wide.id, len: wide.len, tracks: wide.tracks };

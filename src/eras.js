@@ -11,11 +11,14 @@ export const ERAS = [
 ];
 
 // Vozidla. from = rok příchodu do prodeje, to = poslední rok prodeje (null = bez konce; koupená vozidla jezdí dál).
+// also: [[od, do], …] = další okna nabídky téhož modelu.
 // Okno from–to je doba NABÍDKY v depu ve hře (ne přesně doba výroby; skutečná výroba je v info.made). Model vybírá hra podle nejnovějšího from.
 // info = { maker, country, made (roky výroby), units (vyrobeno kusů, null = neznámo), verified, source, text (vlastními slovy) } pro kartu ⓘ v depu.
 // speed = polí za krok, cap = nosnost (kusů nebo míst), cost = cena. Pro každý druh (kind) má být v každém roce k dispozici aspoň jeden model.
 // Lokomotivy: legacyId = číslo ve starých uloženích (k.loco), drive = pohon (vzhled), power = kolik vagónů utáhne, run = násobek provozních nákladů.
 export const VEHICLES = [
+  { id: 'praga_l', name: 'Praga L', kind: 'truck', from: 1918, to: 1929, speed: 0.065, cap: 18, cost: 3500, art: null,
+    info: { maker: 'Praga (První českomoravská, Praha-Libeň)', country: 'Československo', made: '1912–1936', units: null, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Lehký až střední nákladní automobil, vyráběný v různých sériích. První stroje z let 1912–1916 měly na své rozměry poddimenzovaný motor z osobního vozu Praga Grand.' } },
   { id: 'tatra_43', name: 'Tatra 43', kind: 'truck', from: 1930, to: 1936, speed: 0.07, cap: 20, cost: 4000, art: null,
     info: { maker: 'Tatra (Kopřivnice)', country: 'Československo', made: '1929–1936', units: null, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Lehký nákladní automobil s nosností 1,5 tuny. Vznikl na podvozku osobního vozu Tatra 30 se zesílenou zadní nápravou; verze s větším motorem z Tatry 52 se jmenovala 43/52.' } },
   { id: 'tatra_27', name: 'Tatra 27', kind: 'truck', from: 1937, to: 1946, speed: 0.08, cap: 22, cost: 5000, art: null,
@@ -30,7 +33,7 @@ export const VEHICLES = [
     info: { maker: 'Tatra (Kopřivnice)', country: 'Československo, později Česko', made: '1983–2025', units: null, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Těžký nákladní automobil pro silnici i těžký terén; nosnost až 35,5 tuny, provedení od 4×4 po 12×12. V první polovině 90. let ji vystřídala modernizovaná 815-2.' } },
   { id: 'tatra_24b', name: 'Tatra 24 (autobus)', kind: 'bus', from: 1930, to: 1939, speed: 0.07, cap: 30, cost: 4500, art: null,
     info: { maker: 'Tatra (Kopřivnice)', country: 'Československo', made: '1929–1939', units: 353, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Třínápravový těžký automobil 6×4 s nosností 6 tun, vyráběný jako valník, autobus, sklápěč a v dalších provedeních; vznikl z Tatry 23. Počet kusů (asi 353, podle jiných zdrojů přes 430) platí pro všechny varianty dohromady.' } },
-  { id: 'bus_k1', name: 'Autobus K1 (zástupný)', kind: 'bus', from: 1940, to: 1946, speed: 0.07, cap: 30, cost: 4500, art: null,
+  { id: 'bus_k1', name: 'Autobus K1 (zástupný)', kind: 'bus', from: 1918, to: 1929, also: [[1940, 1946]], speed: 0.07, cap: 30, cost: 4500, art: null,
     info: { maker: '–', country: '–', made: '–', units: null, verified: false, source: 'smyšlený model (náhrada, dokud nemáme ověřený)', text: 'Zástupný autobus pro dobu, o které zatím nemáme ověřené údaje.' } },
   { id: 'skoda_706ro', name: 'Škoda 706 RO', kind: 'bus', from: 1947, to: 1957, speed: 0.08, cap: 34, cost: 5500, art: null,
     info: { maker: 'Karosa', country: 'Československo', made: '1947–1958', units: null, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Rekonstruovaný omnibus (RO). V roce 1958 ho nahradil model Škoda 706 RTO.' } },
@@ -44,9 +47,11 @@ export const VEHICLES = [
     info: { maker: 'Karosa (Vysoké Mýto)', country: 'Česko', made: '1995–2002', units: null, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Městský autobus, nástupce klasického typu B 731. Od roku 1999 se vyráběl v upravené variantě B 931E.' } },
   { id: 'citaro', name: 'Mercedes-Benz Citaro', kind: 'bus', from: 2005, to: null, speed: 0.115, cap: 50, cost: 9500, art: null,
     info: { maker: 'Mercedes-Benz (Daimler Buses)', country: 'Německo', made: 'od 1997', units: 60000, more: true, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Rodina městských a meziměstských autobusů, dříve s označením O 530. S více než 60 tisíci kusy patří k nejvyráběnějším autobusům. (Počet je „více než“.)' } },
-  { id: 'loco_1', legacyId: 1, drive: 'steam', power: 3, run: 1, name: 'ČSD 423.0', kind: 'loco', from: 1930, to: null, speed: 0.1, cap: 0, cost: 6500, art: null,
+  { id: 'loco_8', legacyId: 8, drive: 'steam', power: 2, run: 0.8, name: 'ČSD 310.0', kind: 'loco', from: 1918, to: 1925, speed: 0.09, cap: 0, cost: 5000, art: null,
+    info: { maker: 'různé továrny', country: 'Rakousko-Uhersko / Československo', made: '1878–1913', units: 228, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Typická parní lokomotiva bývalých československých drah: malá třívazná tendrová lokomotiva, u Rakouských státních drah řada 97. Počet 228 je jen rakouská řada, pro jiné místní dráhy se stavěl neurčitý počet dalších.' } },
+  { id: 'loco_1', legacyId: 1, drive: 'steam', power: 3, run: 1, name: 'ČSD 423.0', kind: 'loco', from: 1921, to: null, speed: 0.1, cap: 0, cost: 6500, art: null,
     info: { maker: 'ČKD (První českomoravská)', country: 'Československo', made: '1921–1946', units: 231, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Tendrová parní lokomotiva pro místní dráhy. Stavěl ji hlavně ČKD v Praze a v menších počtech Adamovské strojírny a Škodovy závody.' } },
-  { id: 'loco_2', legacyId: 2, drive: 'steam', power: 5, run: 1.4, name: 'ČSD 534.0', kind: 'loco', from: 1930, to: null, speed: 0.125, cap: 0, cost: 11500, art: null,
+  { id: 'loco_2', legacyId: 2, drive: 'steam', power: 5, run: 1.4, name: 'ČSD 534.0', kind: 'loco', from: 1923, to: null, speed: 0.125, cap: 0, cost: 11500, art: null,
     info: { maker: 'Škoda (Plzeň)', country: 'Československo', made: '1923–1947', units: 377, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Pětispřežní dvojčitá nákladní parní lokomotiva s vlečným tendrem. Byla to první samostatná konstrukce Škodových závodů; nejvyšší rychlost 60 km/h.' } },
   { id: 'loco_7', legacyId: 7, drive: 'steam', power: 6, run: 1.6, name: 'ČSD 475.1 Šlechtična', kind: 'loco', from: 1947, to: null, speed: 0.14, cap: 0, cost: 14500, art: null,
     info: { maker: 'Škoda (Plzeň)', country: 'Československo', made: '1947–1950', units: 172, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Univerzální parní lokomotiva s elegantním vzhledem, podle kterého dostala přezdívku Šlechtična. Posledních 25 kusů se dodalo do Severní Koreje.' } },
@@ -77,7 +82,7 @@ export const BUILDINGS = [
 // ---- dotazy: „co je dostupné v roce X“ ----
 export const yearOf = (day, startYear) => startYear + Math.floor(day / 360);
 export const eraOf = year => { let e = ERAS[0]; for (const q of ERAS) if (year >= q.from) e = q; return e; };
-export const availableIn = (item, year) => year >= item.from && (item.to == null || year <= item.to);
+export const availableIn = (item, year) => (year >= item.from && (item.to == null || year <= item.to)) || (item.also || []).some(([a, b]) => year >= a && year <= b);   // also = další okna nabídky (např. zástupný autobus)
 export const vehiclesIn = (year, kind) => VEHICLES.filter(v => (!kind || v.kind === kind) && availableIn(v, year));
 export const newestIn = (year, kind) => vehiclesIn(year, kind).sort((a, b) => b.from - a.from)[0] || null;   // nejnovější model druhu v daném roce
 export const vehicleById = id => VEHICLES.find(v => v.id === id) || null;

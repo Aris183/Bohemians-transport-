@@ -69,7 +69,7 @@ export const STATION_TYPES = {
 };
 
 // ---- Ceny a inflace ----
-// Ceny v tomto souboru platí pro rok START_YEAR. Skutečná cena = základ × econ.factor. Faktor nastavuje syncPrices() (economy.js)
+// Ceny v tomto souboru platí pro začátek hry (rok state.startYear). Skutečná cena = základ × econ.factor. Faktor nastavuje syncPrices() (economy.js)
 // podle uplynulých let a volby Inflace v Nastavení. Objekty COST, DEMOLISH_COST, RATE, LOAN a mosty (BRIDGES) proto vrací vždy aktuální cenu.
 export const econ = { factor: 1 };
 export const priceOf = v => v ? Math.sign(v) * Math.max(1, Math.round(Math.abs(v) * econ.factor)) : 0;   // záporná cena (výkup) zůstane záporná
@@ -104,7 +104,7 @@ export const BRIDGES = [
 // Číslo mostu v mřížce state.bridge: 1–3 silniční (dřevěný, ocelový, lanový), 4–6 železniční (stejné typy, o 3 víc).
 export const isRailBridge = v => v > 3;
 export const bridgeType = id => BRIDGES[((id - 1) % 3 + 3) % 3] || BRIDGES[0];
-export const START_MONEY = 25000, START_YEAR = 1930;   // počáteční peníze se s inflací neměnní
+export const START_MONEY = 25000, START_YEAR = 1918;   // počáteční peníze se s inflací neměnní; START_YEAR = rok nové hry (hra si rok začátku pamatuje v state.startYear)
 export const LOAN = { get step() { return priceOf(10000); }, get max() { return priceOf(100000); } };   // půjčka po krocích a nejvýš (roste s cenami)
 export const INTEREST = 0.01 * DAY_TICKS;   // úrok za měsíc (měsíc je dvakrát delší než dřív, za sekundu je úrok stejný)
 export const BANKRUPT_MONTHS = 2;   // po kolika měsících v mínusu po sobě firma zkrachuje (měsíc trvá 1 min při ×1)
@@ -171,7 +171,7 @@ export const locoLen = loco => (LOCO_M[loco && loco.kind] || LOCO_M.steam) / TIL
 // Kolik vagónů se vejde za lokomotivu délky locoLen na nástupiště o n polích (lokomotiva stojí středem na posledním poli, vagóny za ní).
 export const wagonsFit = (n, loco) => Math.max(0, Math.floor((n - 0.5 - locoLen(loco) / 2) / (wagonLen + vehGap)));
 // Lokomotivy (year = od kdy se dají koupit, speed = pole za krok, power = kolik vagónů utáhne, run = násobek provozních nákladů). Další přibývají s dobou.
-export const LOCOS = VEHICLES.filter(v => v.kind === 'loco').map(v => ({ id: v.legacyId, kind: v.drive, name: v.name, year: v.from, speed: v.speed, power: v.power, cost: v.cost, run: v.run }))   // data jsou v eras.js (id 1–6 zůstala kvůli uloženým hrám)
+export const LOCOS = VEHICLES.filter(v => v.kind === 'loco').map(v => ({ id: v.legacyId, kind: v.drive, name: v.name, year: v.from, to: v.to, speed: v.speed, power: v.power, cost: v.cost, run: v.run }))   // data jsou v eras.js (id 1–6 zůstala kvůli uloženým hrám)
   .map(l => { const c = l.cost; return Object.defineProperty(l, 'cost', { get: () => priceOf(c), enumerable: true }); });
 // Vagóny: druh nákladu (cargo), kapacita a cena. Jeden vlak veze jen jeden druh nákladu.
 export const WAGONS = [

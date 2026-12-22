@@ -45,7 +45,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - Lesní těžba vytěží 1 ks dřeva denně z nejbližšího lesa (dosah 5 polí) a hromadí ho ve skladu.
 - **Pomalejší čas (0.76):** den = `DAY_TICKS` (2) ekonomické kroky, rok 12 min při ×1 (360 dní zůstává). Výroba, cestující, růst měst a opotřebení běží za vteřinu stejně; měsíční částky (provoz, úrok, výmoly, `NEEDS.step`) jsou ×`DAY_TICKS`. Dny počítané od `state.day` (vrak, odklad servisu +30 d, stáří vozidel, inflace) se prodloužily. Měřeno: výdělky regresí 2076/2145/288/270 beze změny, 1800 kroků uhelné trasy 34 176 → 34 368 Kč.
 - Pila zpracuje 1 ks dřeva denně na 1 prkno.
-- Start 25 000 Kč, rok 1930. Banka půjčuje po 10 000 Kč, limit 100 000 Kč (s inflací víc), úrok 1 % měsíčně.
+- Start 25 000 Kč, rok 1918 (ukládá se jako `state.startYear`; starší uložení mají 1930). Banka půjčuje po 10 000 Kč, limit 100 000 Kč (s inflací víc), úrok 1 % měsíčně.
 - **Ceny a inflace:** všechny ceny a výdělky platí pro rok 1930 a rostou o 0 / 2 / 3 / 5 % ročně (volba v Nastavení). Vozidlo si pamatuje cenu nákupu, prodej = polovina. Dřevo a prkna se platí podle vzdálenosti. Návratnost vozidla vyladěna měřením na ~1–2 roky.
 - **Provozní náklady:** každý měsíc se platí za auta (pevná částka + za každé ujeté pole) a údržba silnic a mostů. Výše nízká / střední / vysoká v Nastavení (i v menu pauzy). Banka ukazuje náklady tohoto a minulého měsíce.
 - **Auta mají údaje a životnost:** panel auta ukazuje rychlost v km/h, náklad, stáří (životnost 15 let, pak „dosloužilé“ a hlášení), ujeto, provoz a výdělek.
@@ -279,11 +279,12 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - V `eras.js` jsou ověřené modely (Tatra 43/111/138/148/815, Škoda 706 RO/RTO, Karosa ŠM 11/B 731/B 931, Citaro, 6 lokomotiv ČSD) s kartou `info` (výrobce, roky, kusy, popis, zdroj z cs.wikipedia.org). Karta ⓘ je v depu u silničních vozidel a lokomotiv.
 - Neověřené (Praga RN, Avia A21/A30/A31, 310, 534.03, M 131.1, E 499.0, Ikarus 280, LIAZ 100, 706 RT, Phoenix, 815-2) zatím nejsou ve hře – viz NAVRH-modely.md. Zástupný „Autobus K1“ do 1946. Před rokem 1930 modely nejsou (start hry je 1930).
 - 0.80: přibyly Tatra 27, Tatra 24 (autobus), ČSD 534.0 a 475.1 (předválečné); zástupný autobus K1 jen 1940–1946. Kandidáti na další kolo: Praga L / T / AN, ČSD 310.0, Walter PN.
-- TODO: start 1918 (`startYear` v uložení), modely po 2025 (fiktivní), dodávky, těžká nákladní, více modelů najednou v depu, karta ⓘ i v panelu vozidla, vyvážení autobusů, doplnit kusy a popisy.
+- 0.81: start hry 1918 (`state.startYear`, VERSION 38). Před 1930: Praga L (1918–1929), zástupný autobus K1, lokomotiva ČSD 310.0 (1918–1925), 423.0 od 1921, 534.0 od 1923. Okna nabídky mohou mít `also`.
+- TODO: modely po 2025 (fiktivní), dodávky, těžká nákladní, více modelů najednou v depu, karta ⓘ i v panelu vozidla, vyvážení autobusů, doplnit kusy a popisy.
 
 ### Historická období
 - **Rozpracováno (0.75, schváleno varianta A):** `src/eras.js` (období, vozidla, budovy jako data), depo nabízí nejnovější model podle roku, `k.model` v uložení (VERSION 36), zprávy 1. ledna. **Na zítřek:** (1) nabídka víc modelů najednou (dnes jen nejnovější, starý N1 se v roce 1950 koupit nedá, i když se prodává do 1955); (2) provozní náklady nezávisí na modelu (všechny 30 Kč/měs.); (3) poštovní auto má pevných 20 ks bez ohledu na model; (4) panel vozidla zatím model neukazuje; (5) obrázky (`art`) a budovy v růstu měst (`growth.js`) se zatím nenapojují; (6) vyvážení cen modelů: změřeno na trase uhlí, N1 0,71 / N2 0,81 / N3 0,71 zisku z ceny za rok (N3 cena snížena na 8000, B3 na 8800), autobusy neměřeny.
-- Rok už se počítá (start 1930). Podle roku zpřístupňovat vozidla a budovy, měnit ceny a vzhled.
+- Rok už se počítá (start 1918, `state.startYear`). Podle roku zpřístupňovat vozidla a budovy, měnit ceny a vzhled.
 - Případně volba startovního roku v menu.
 
 ### Reálné mapy
