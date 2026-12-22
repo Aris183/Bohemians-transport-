@@ -1,7 +1,8 @@
 // Vozidla: nákladní auto (dřevo) a autobus (cestující). Obě žijí v state.trucks, autobus má type = 'bus'.
 // Nákup, trasa (odkud/kam) a chování. Vozidlo má vlastní stav (poloha, náklad, trasa, úkol).
 import { B, AIR, DAY_TICKS, SIZE, CARGO, INDUSTRY_TYPES, COST, TRUCK_CAP, TRUCK_SPEED, TRAIN_UPHILL_FULL, WAGON_CAP, LOCOS, WAGONS, wagonsFit, START_YEAR, RATE, FREIGHT_DIST, SELL_FLOOR, nearOf, TRUCK_KMH, TRUCK_LIFE, bridgeType,
-  UPHILL_SPEED, LOAD_WAIT_DAYS, BUS_CAP, MAIL_CAP, BUS_DWELL, PAX_MIN_FACTOR, PAX_ONTIME_SPEED, PAX_ONTIME_DAYS, WEAR_PER_DAY, OLD_FACTOR, BREAKDOWN_CHANCE, BREAKDOWN_DAYS, SERVICE_AT, HOLE_DAMAGE, TOWER_STOCK_MAX, SMELTER_STOCK_MAX, IMPORT } from './config.js';
+  UPHILL_SPEED, LOAD_WAIT_DAYS, BUS_CAP, MAIL_CAP, BUS_DWELL, PAX_MIN_FACTOR, PAX_ONTIME_SPEED, PAX_ONTIME_DAYS, WEAR_PER_DAY, OLD_FACTOR, BREAKDOWN_CHANCE, BREAKDOWN_DAYS, SERVICE_AT, HOLE_DAMAGE, TOWER_STOCK_MAX, SMELTER_STOCK_MAX } from './config.js';
+import { fuelCap } from './nuclear.js';
 import { priceOf } from './config.js';
 import { yearOf, vehicleById, newestIn } from './eras.js';
 import { airStep, departTo, mustHurry, canLand, planeFor, planeNote, toHangar } from './airtraffic.js';
@@ -28,14 +29,14 @@ export const isPax = k => isBus(k) || (!isTrain(k) && isMail(k));   // jezdí me
 export const isPlanks = k => !isPax(k) && !!CARGO[k.cargo] && CARGO[k.cargo].to === 'town';   // vozidlo, které veze zboží do města (prkna, cihly)
 // Odkud se zboží nakládá (druh podniku, druh budovy, pole se zásobou) a kam se vykládá (podnik, který zboží spotřebuje; n = počet dodaných kusů).
 const SOURCE = { planks: ['sawmill', B.SAWMILL, 'planks'], coal: ['coal', B.COAL, 'coal'], stone: ['quarry', B.QUARRY, 'stone'], bricks: ['brick', B.BRICK, 'bricks'], grain: ['farm', B.FARM, 'grain'], food: ['mill', B.MILL, 'food'], water: ['well', B.WELL, 'water'], ore: ['iron', B.IRON, 'ore'], steel: ['smelter', B.SMELTER, 'steel'], goods: ['factory', B.FACTORY, 'goods'], fuel: ['border', B.BORDER, 'fuel'] };
-const SINK = { wood: [['sawmill', B.SAWMILL, 'wood']], coal: [['power', B.POWER, 'coal'], ['smelter', B.SMELTER, 'coal']], stone: [['brick', B.BRICK, 'stone']], grain: [['mill', B.MILL, 'grain']], water: [['tower', B.TOWER, 'water']], ore: [['smelter', B.SMELTER, 'ore']], steel: [['factory', B.FACTORY, 'steel']], fuel: [['fuelstore', B.FUELSTORE, 'fuel']] };   // kam se náklad vykládá (jeden druh může mít víc odběratelů)
+const SINK = { wood: [['sawmill', B.SAWMILL, 'wood']], coal: [['power', B.POWER, 'coal'], ['smelter', B.SMELTER, 'coal']], stone: [['brick', B.BRICK, 'stone']], grain: [['mill', B.MILL, 'grain']], water: [['tower', B.TOWER, 'water']], ore: [['smelter', B.SMELTER, 'ore']], steel: [['factory', B.FACTORY, 'steel']], fuel: [['nuclear', B.NUCLEAR, 'fuel']] };   // kam se náklad vykládá (jeden druh může mít víc odběratelů)
 const RATE_KEY = { planks: 'plank', bricks: 'brick' };   // klíč sazby v RATE, když se liší od jména zboží
 const topSource = (cargo, st) => { const S = SOURCE[cargo]; return state.inds[S[0]].filter(m => isNearOf(m, S[1], st)).sort((a, b) => b[S[2]] - a[S[2]])[0]; };
 const sinkAt = (cargo, st) => { for (const D of SINK[cargo] || []) { const m = state.inds[D[0]].find(q => isNearOf(q, D[1], st)); if (m) return [m, D]; } return null; };   // odběratel nákladu u zastávky st
 const deliver = (cargo, st, n) => { const f = sinkAt(cargo, st); if (f) { f[0].n += n; f[0][f[1][2]] += n; } };
 // Kolik zboží cargo ještě přijme příjemce u zastávky st (vodojem a huť mají omezený sklad; ostatní podniky berou vše).
-const SINK_MAX = { tower: TOWER_STOCK_MAX, smelter: SMELTER_STOCK_MAX, fuelstore: IMPORT.storeMax };   // vodojem a huť mají omezený sklad vstupu; ostatní podniky berou vše
-const sinkRoom = (cargo, st) => { if (!SINK[cargo]) return Infinity; const f = sinkAt(cargo, st); if (!f) return 0; const cap = SINK_MAX[f[1][0]]; return cap === undefined ? Infinity : Math.max(0, cap - f[0][f[1][2]]); };
+const SINK_MAX = { tower: TOWER_STOCK_MAX, smelter: SMELTER_STOCK_MAX, nuclear: p => fuelCap(p) };   // vodojem, huť a jaderná elektrárna mají omezený sklad vstupu; ostatní podniky berou vše
+const sinkRoom = (cargo, st) => { if (!SINK[cargo]) return Infinity; const f = sinkAt(cargo, st); if (!f) return 0; const max = SINK_MAX[f[1][0]], cap = typeof max === 'function' ? max(f[0]) : max; return cap === undefined ? Infinity : Math.max(0, cap - f[0][f[1][2]]); };
 const CARGO_NAME = { pax: 'osobní', mail: 'pošta', ...Object.fromEntries(Object.entries(CARGO).map(([id, c]) => [id, c.name])) };
 const cargoName = k => CARGO_NAME[k.cargo] || k.cargo;
 export const isPlane = k => !!k.air;   // letadlo = autobus s křídly (type 'bus', air: true), létá mezi letišti (air.js, airtraffic.js)
@@ -516,6 +517,8 @@ function railUnload(k, w, st) {
   if (gain) { state.pops.push({ x: k.x, y: k.y, t: 0, text: '+' + gain + ' Kč' }); state.money += gain; book(w.cargo, gain); if (w.lot && w.cargo !== 'pax' && w.cargo !== 'mail') shareEarn(k, w, gain, st); else k.earned = (k.earned || 0) + gain; }
   w.load -= n; if (!w.load) { w.src = null; w.lot = null; w.brd = null; } state.hudDirty = true;
 }
+// Má vlak na nádraží st ještě naložené jaderné palivo, které elektrárna teď nevezme? Platí jen pro palivo, ostatní zboží jezdí dál jako dřív.
+const fuelWaits = (k, st, act) => act !== 'drop' && effWagons(k).some(w => w.cargo === 'fuel' && w.load > 0 && railAccepts(w, st));
 // Vlak na nádraží st: vyloží, co tu platí, naloží, co tu je, a odjede, až je hotovo (nebo čeká na plný náklad).
 function trainAtStop(k, st, other) {
   const ws = effWagons(k), act = actOf(k), isFr = w => w.cargo !== 'pax' && w.cargo !== 'mail';
@@ -528,6 +531,9 @@ function trainAtStop(k, st, other) {
   }
   ws.forEach(w => { if (w.load < wagonOf(w.cargo).cap && canLoad(w)) { if (isFr(w) && act === 'pick') pickFromStock(w, w.cargo, wagonOf(w.cargo).cap - w.load, st); else railLoad(w, st, other); } });
   trainSync(k);
+  if (fuelWaits(k, st, act)) {   // plný sklad paliva: vlak tu počká a dokládá, jak palivo ubývá, místo aby s nákladem jezdil dokola
+    ws.forEach(w => { if (w.cargo === 'fuel' && w.load > 0 && sinkRoom('fuel', st) > 0) railUnload(k, w, st); }); trainSync(k); if (fuelWaits(k, st, act)) { k.wait = 20; return; }
+  }
   const L = ws.filter(canLoad), full = L.every(w => w.load >= wagonOf(w.cargo).cap);
   const wait = (curOrder(k) || {}).full;
   const frL = L.filter(w => w.cargo !== 'pax' && w.cargo !== 'mail'), peL = L.filter(w => w.cargo === 'pax' || w.cargo === 'mail');
@@ -542,6 +548,7 @@ export function trainStatus(k) {
   const st = curStop(k), cargo = {};
   wagList(k).forEach(w => { if (w.load > 0) cargo[w.cargo] = (cargo[w.cargo] || 0) + w.load; });
   const what = Object.entries(cargo).map(([c, n]) => (CARGO_NAME[c] || c) + ' ' + n).join(', ') || 'prázdný';
+  if (k.at && st && fuelWaits(k, st, actOf(k))) return 'na nádraží ' + k.at + ': ☢️ <b>čeká, až bude v elektrárně místo na palivo</b> (' + what + ')';
   return k.at ? 'na nádraží ' + k.at + ': nakládá / vykládá (' + what + ', ' + trainLoad(k) + '/' + capOf(k) + ')' : 'jede na nádraží ' + (st ? st.id : '?') + ' (' + what + ')';
 }
 

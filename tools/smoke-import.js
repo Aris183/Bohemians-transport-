@@ -1,4 +1,4 @@
-// Kontrola dovozu (import.js): hraniční nádraží, jaderné palivo vlakem do zkušebního skladu, skrytí v běžné hře, umístění na náhodných mapách, uložená hra.
+// Kontrola dovozu (import.js): hraniční nádraží, jaderné palivo vlakem do Dukovan, skrytí v běžné hře, umístění na náhodných mapách, uložená hra.
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage();
@@ -12,38 +12,38 @@ const { chromium } = require('playwright');
   const inTest = await shop();
   const r = await p.evaluate(async () => {
     const { B, IMPORT, RATE, CARGO, FREIGHT_DIST } = M.config, T = M.trucks, U = M.buildings, I = M.import, out = {}, ok = (n, v, i) => { out[n] = [!!v, i]; };
-    S.speedIndex = 0; S.money = 1e6; const log = M.testworld.lastLog.filter(l => /dovoz|paliv|hranice/.test(l[0]));
-    const m = S.inds.border[0], s = S.inds.fuelstore[0], k = S.trucks.find(q => q.type === 'train');
-    ok('testovaci svet', S.inds.border.length === 1 && S.inds.fuelstore.length === 1 && log.length === 7 && log.every(l => /Postav|postaven|Koleje:|koupen/i.test(l[1])), log.map(l => clean(l[1])));
+    S.speedIndex = 0; S.money = 1e6; const log = M.testworld.lastLog.filter(l => /dovoz|paliv|hranice|Dukovan/.test(l[0]));
+    const m = S.inds.border[0], s = S.inds.nuclear[0], k = S.trucks.find(q => q.type === 'train');
+    ok('testovaci svet', S.inds.border.length === 1 && S.inds.nuclear.length === 2 && log.length === 9 && log.every(l => /Postav|postaven|Koleje:|koupen/i.test(l[1])), log.map(l => clean(l[1])));
     ok('vlak ceka v depu', k && !k.out && k.wagons.every(w => w.cargo === 'fuel') && k.orders.length === 2);
     const steps = n => { for (let i = 0; i < n; i++) { for (let j = 0; j < 20; j++) M.gameLoop.simStep(); M.production.dailyProduction(); S.day += 0.5; k.cond = 100; k.broken = 0; } };
-    // jízda: naloží na hranici, vyloží ve skladu, dostane zaplaceno podle vzdálenosti
+    // jízda: naloží na hranici, vyloží v elektrárně, dostane zaplaceno podle vzdálenosti
     T.dispatchTruck(k); const m0 = S.money; let i = 0, loaded = 0; while (!s.n && i++ < 400) { steps(1); loaded = Math.max(loaded, T.trainLoad(k)); }
     const st = k.orders.map(o => T.stationById(o.id)), d = Math.abs(st[0].x - st[1].x) + Math.abs(st[0].y - st[1].y), want = k.wagons.length * Math.round(4 * RATE.fuel * FREIGHT_DIST(d));
     ok('dodavka', loaded === 8 && s.n === 8 && k.earned === want && (S.fin.cur.fuel || 0) === want, { steps: i, loaded, n: s.n, earned: k.earned, want, km: d });
     // plný sklad nic navíc nevezme a nezaplatí; za rok se spotřebuje přesně tolik, kolik má
     s.fuel = IMPORT.storeMax; s.frac = 0; const n0 = s.n, u0 = IMPORT.useYear; steps(720); const used = IMPORT.storeMax + (s.n - n0) - s.fuel;
     ok('rok provozu', Math.abs(used - u0) <= 1 && s.fuel <= IMPORT.storeMax && m.fuel <= IMPORT.stock, { used, dodano: s.n - n0, zasoba: s.fuel, hranice: m.fuel });
-    // bez nádraží u hranice nic nepřijíždí; sklad paliva může dojít až na nulu
+    // bez nádraží u hranice nic nepřijíždí; palivo v elektrárně může dojít až na nulu
     T.recallTruck(k); const keep = S.stations; S.stations = []; const f0 = m.fuel = 3; S.trucks = S.trucks.filter(q => q !== k); for (let j = 0; j < 800; j++) M.production.dailyProduction(); ok('bez nadrazi nic', m.fuel === f0 && s.fuel === 0, [m.fuel, s.fuel]); S.stations = keep;
-    ok('panely', /Čeká na odvoz/.test(U.buildingInfo(m).lines.join()) && /prázdný/.test(U.buildingInfo(s).lines.join()) && /nakládka jaderného paliva/.test(U.buildingInfo(st[0]).lines.join()) && /vykládka jaderného paliva/.test(U.buildingInfo(st[1]).lines.join()), [U.buildingInfo(m), U.buildingInfo(s)].map(q => clean(q.title + ': ' + q.lines.join(' | '))));
+    ok('panely', /Čeká na odvoz/.test(U.buildingInfo(m).lines.join()) && /bezpečně stojí/.test(U.buildingInfo(s).lines.join()) && /nakládka jaderného paliva/.test(U.buildingInfo(st[0]).lines.join()) && /vykládka jaderného paliva/.test(U.buildingInfo(st[1]).lines.join()), [U.buildingInfo(m), U.buildingInfo(s)].map(q => clean(q.title + ': ' + q.lines.join(' | '))));
     ok('nejde zbourat ani vylepsit', /nejde/.test(clean(U.demolish({ x: m.x + 1, y: m.y + 1 }) || '')) && S.inds.border.length === 1 && S.bld[m.y][m.x] === B.BORDER && /není co/.test(U.upgradeIndustry(m)), clean(U.demolish({ x: m.x + 1, y: m.y + 1 }) || ''));
     // uložení, nahrání a hra ze starší verze (44) bez dovozu
     m.fuel = 7; M.saves.saveGame(0); m.fuel = 0; ok('ulozeni', M.saves.loadGame(0) === null && S.inds.border[0].fuel === 7);
-    const key = Object.keys(localStorage).find(q => /save-0/.test(q)), o = JSON.parse(localStorage.getItem(key)); o.version = 44; delete o.inds.border; delete o.inds.fuelstore; localStorage.setItem(key, JSON.stringify(o));
-    const e = M.saves.loadGame(0); for (let j = 0; j < 100; j++) M.production.dailyProduction(); ok('stara hra 44', e === null && S.inds.border.length === 0 && S.inds.fuelstore.length === 0 && !I.cargoOn('fuel') && I.cargoOn('coal'), e);
+    const key = Object.keys(localStorage).find(q => /save-0/.test(q)), o = JSON.parse(localStorage.getItem(key)); o.version = 44; delete o.inds.border; delete o.inds.nuclear; localStorage.setItem(key, JSON.stringify(o));
+    const e = M.saves.loadGame(0); for (let j = 0; j < 100; j++) M.production.dailyProduction(); ok('stara hra 44', e === null && S.inds.border.length === 0 && S.inds.nuclear.length === 0 && !I.cargoOn('fuel') && I.cargoOn('coal'), e);
     return out;
   });
   // běžná hra: nic se neukazuje; jakmile vznikne odběratel, hra nádraží postaví a nesáhne na hráčovy stavby
   const w = await p.evaluate(async () => {
     const { B, T, N, setMapSize, MAP_SIZES, SIZE, TERRAINS } = M.config, C = await import('/src/config.js'), I = M.import, W = await import('/src/world.js'), bad = [], stat = {}; let n = 0, slope = 0;
-    const prod = () => M.production.dailyProduction(), grids = ['road', 'rail', 'bridge', 'tunnel', 'pline'], snap = () => JSON.stringify([grids.map(g => S[g]), S.hgt]);
+    const plant = (x, y) => ({ id: 'dukovany', x, y, lv: 1, start: -9e5, shift: -9e5, run: 4, n: 0, fuel: 0, frac: 0, heat: 0, mwh: 0 }), prod = () => M.production.dailyProduction(), grids = ['road', 'rail', 'bridge', 'tunnel', 'pline'], snap = () => JSON.stringify([grids.map(g => S[g]), S.hgt]);
     for (const size of MAP_SIZES) for (const ter of Object.keys(TERRAINS)) for (let seed = 1; seed <= (size > 200 ? 3 : 12); seed++) {
       setMapSize(size); M.state.resetGame(); M.generation.generateWorld(seed * 97, ter, 'mid'); const id = size + ' ' + ter + ' ' + seed; n++;
       prod(); if (S.inds.border.length || I.wagonsOn().some(q => q.cargo === 'fuel') || S.bld.flat().includes(B.BORDER)) bad.push(id + ': dovoz je vidět bez odběratele');
       // hráč má koleje podél celého východního okraje
       for (let y = 0; y < size; y++) if (S.map[y][size - 2] !== T.WATER && !S.bld[y][size - 2]) S.rail[y][size - 2] = 1;
-      const before = snap(), blds = S.bld.map(q => q.slice()); S.inds.fuelstore.push({ x: size >> 1, y: size >> 1, lv: 1, n: 0, fuel: 0 }); prod();
+      const before = snap(), blds = S.bld.map(q => q.slice()); S.inds.nuclear.push(plant(size >> 1, size >> 1)); prod();
       const L = S.inds.border, want = size >= 128 ? 2 : 1; stat[ter + size] = (stat[ter + size] || 0) + L.length; if (L.length !== want) bad.push(id + ': nádraží ' + L.length);
       if (snap() !== before) bad.push(id + ': změnily se hráčovy stavby nebo terén');
       L.forEach(m => { const [dx, dy] = I.borderOut(m), e = I.borderEdge(m); if (!(e.x + dx < 0 || e.y + dy < 0 || e.x + dx >= size || e.y + dy >= size) || e.x < m.x || e.x > m.x + 2 || e.y < m.y || e.y > m.y + 2 || !I.borderLand(m)) bad.push(id + ': není na okraji');
@@ -53,7 +53,7 @@ const { chromium } = require('playwright');
       if (!I.wagonsOn().some(q => q.cargo === 'fuel')) bad.push(id + ': vagón se neukázal');
     }
     // úplně plný okraj: nic se nepostaví a nic se nezbourá
-    setMapSize(64); M.state.resetGame(); M.generation.generateWorld(5, 'flat', 'none'); for (let i = 0; i < 64; i++) [[i, 1], [i, 62], [1, i], [62, i]].forEach(([x, y]) => { if (!S.bld[y][x]) S.rail[y][x] = 1; }); const all = snap(); S.inds.fuelstore.push({ x: 30, y: 30, lv: 1, n: 0, fuel: 0 }); for (let i = 0; i < 80; i++) prod(); if (S.inds.border.length || snap() !== all) bad.push('plný okraj');
+    setMapSize(64); M.state.resetGame(); M.generation.generateWorld(5, 'flat', 'none'); for (let i = 0; i < 64; i++) [[i, 1], [i, 62], [1, i], [62, i]].forEach(([x, y]) => { if (!S.bld[y][x]) S.rail[y][x] = 1; }); const all = snap(); S.inds.nuclear.push(plant(30, 30)); for (let i = 0; i < 80; i++) prod(); if (S.inds.border.length || snap() !== all) bad.push('plný okraj');
     return { maps: n, bad: bad.slice(0, 12), count: bad.length, stat, slope };
   });
   // skutečná nová hra: v depu vagón na palivo není

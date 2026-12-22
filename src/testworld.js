@@ -6,7 +6,7 @@
 //  - druhá trať (y 62): farma a mlýn; u každé trati železniční depo, u každého podniku nádraží
 //  - trolej (elektrické lokomotivy, od roku 1978): trať 2, úsek přes železniční most, široké nádraží, železniční tunel a svah
 //  - napájení (power.js): měnírny u hlavní trati, trati 2, širokého nádraží a na svahu, vedení na stožárech z elektrárny (přes koleje, řeku i do svahu); trolej v tunelu je bez proudu; hraniční rozvodna na jižním okraji prodává přebytek
-//  - dovoz (y 64): hraniční nádraží na východním okraji, trať přes řeku ke zkušebnímu skladu jaderného paliva; v depu (54, 65) čeká vlak s vagóny na palivo
+//  - dovoz (y 64): hraniční nádraží na východním okraji, trať přes řeku k elektrárně Dukovany; v depu (54, 65) čeká vlak s vagóny na palivo. Dukovany tu běží v každém roce, Temelín (66, 66) je do roku 2000 staveniště, které se asi za rok dostaví
 //  - okruh se všemi typy semaforů (x 3–39, y 46–54)
 //  - letiště: velké (8×5) u Alfova a u Cetova, malé (4×4) u Alfova a u Betova; v hangárech je připravených sedm letadel
 //  - ukázka domů (x 66–94, y 44–56): všechny podoby podle doby stavby, řada = typ (chalupy, domky, patrové, činžovní, kostely a kulturní dům), zleva od nejstarší; nepatří žádnému městu
@@ -21,6 +21,7 @@ import { canPlace, commitLine, startGhost, confirmGhost, planBridge, buildBridge
 import { catchment } from './passengers.js';
 import { buyPlane, buyTrain, currentYear } from './trucks.js';
 import { placeBorder } from './import.js';
+import { placePlant, shiftFor } from './nuclear.js';
 import { vehicleById } from './eras.js';
 
 export const TEST_SIZE = 96;
@@ -35,7 +36,7 @@ export function buildTestWorld() {
     state.bridge[y][x] = 0; state.tunnel[y][x] = 0; state.org[y][x] = null; state.house[y][x] = 0; state.hyr[y][x] = 0; state.hole[y][x] = 0;
     if (state.bw) state.bw[y][x] = 0; if (state.fnd) state.fnd[y][x] = 0;
   }
-  state.inds = { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [], border: [], fuelstore: [] };
+  state.inds = { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [], border: [], nuclear: [] };
   state.trucks = []; state.subs = []; state.exports = []; state.stations = []; state.depots = []; state.towns = []; state.nextStationId = 1; state.nextTruckId = 1;
   // ---- terén: řeka, kopce, svahy ----
   for (let y = 0; y < N; y++) for (let x = 60; x <= 61; x++) state.map[y][x] = T.WATER;
@@ -84,11 +85,11 @@ export function buildTestWorld() {
   note('přívod W', commitLine('rail', { x: 8, y: wy }, { x: 18, y: wy })); note('přívod E', commitLine('rail', { x: 29, y: wy }, { x: 40, y: wy }));
   note('nádraží W', commitLine('railStation', { x: 8, y: wy }, { x: 10, y: wy })); note('nádraží E', commitLine('railStation', { x: 38, y: wy }, { x: 40, y: wy })); note('depo široké', put('railDepot', 30, wy + 1));
   [[28, 40], [40, 40], [43, 40], [14, r2], [17, r2]].forEach(([x, y]) => note('semafor ' + x + ',' + y, commitLine('signal', { x, y }, { x, y })));   // semafory na rovných úsecích obou tratí
-  // ---- dovoz (y 64): hraniční nádraží na východě, sklad jaderného paliva za řekou a vlak připravený v depu ----
+  // ---- dovoz (y 64): hraniční nádraží na východě, Dukovany za řekou, vlak připravený v depu, staveniště Temelína a vlastní rozvodna Dukovan ----
   const iy = 64;
-  placeBorder(N - 3, iy - 1); ind('fuelstore', B.FUELSTORE, 48, iy - 3, { fuel: 0, n: 0 });
+  placeBorder(N - 3, iy - 1); placePlant('dukovany', 48, iy - 6, 0, -3600, Math.min(0, shiftFor('dukovany', 3, 0))); placePlant('temelin', 66, 66, 0, -1440, Math.min(0, shiftFor('temelin', 0, 360)));
   note('trať dovoz W', commitLine('rail', { x: 47, y: iy }, { x: 59, y: iy })); note('trať dovoz E', commitLine('rail', { x: 62, y: iy }, { x: 92, y: iy })); bridge('most dovoz', { x: 59, y: iy }, { x: 62, y: iy }, true);
-  note('nádraží u skladu paliva', commitLine('railStation', { x: 48, y: iy }, { x: 51, y: iy })); note('nádraží u hranice', commitLine('railStation', { x: 89, y: iy }, { x: 92, y: iy })); note('depo dovoz', put('railDepot', 54, iy + 1));
+  note('nádraží u Dukovan', commitLine('railStation', { x: 48, y: iy }, { x: 51, y: iy })); note('nádraží u hranice', commitLine('railStation', { x: 89, y: iy }, { x: 92, y: iy })); note('depo dovoz', put('railDepot', 54, iy + 1));
   { const loco = LOCOS.filter(l => l.kind !== 'electric' && l.year <= currentYear()).sort((a, b) => b.year - a.year)[0], ends = [90, 50].map(x => state.stations.find(s => s.rail && s.y === iy && s.x <= x && x < s.x + s.len));
     if (loco) { note('vlak na palivo', buyTrain(state.depots[state.depots.length - 1], loco.id, ['fuel', 'fuel'])); const k = state.trucks[state.trucks.length - 1]; if (k.type === 'train') k.orders = ends.map(s => ({ id: s.id })); } }
   // ---- jednokolejná trať s výhybnou (y 92): nádraží, výhybna postavená z kolejí a semafory na obou koncích úseku ----
@@ -124,6 +125,7 @@ export function buildTestWorld() {
   [['hlavní trať', 50, ry - 1], ['trať 2', 33, r2 - 1], ['široké nádraží', 33, wy - 1], ['svah', 70, 79]].forEach(([n, x, y]) => note('měnírna ' + n, put('subst', x, y)));
   [['trať 2', 46, ry - 2, 33, r2 - 1], ['široké nádraží', 33, r2 - 1, 33, wy - 1], ['svah', 49, ry - 3, 70, 79]].forEach(([n, ax, ay, bx, by]) => note('vedení ' + n, commitLine('pline', { x: ax, y: ay }, { x: bx, y: by })));
   note('rozvodna', put('exportSub', 42, N - 1)); note('vedení k rozvodně', commitLine('pline', { x: 48, y: ry - 4 }, { x: 42, y: N - 1 }));   // prodej přebytku sousedům
+  note('rozvodna Dukovany', put('exportSub', 59, N - 1)); note('vedení Dukovany', commitLine('pline', { x: 53, y: iy - 4 }, { x: 59, y: N - 1 }));
   // ---- ukázka domů všech podob (houseart.js): pole se vybere tak, aby na něm v některém roce vyšla právě tato podoba ----
   [1, 2, 3, 4, 5].forEach((type, r) => { let x = 66, n = 0; const y = 44 + r * 3, all = STYLES.filter(s => s.type === type);
     all.forEach(st => { for (; x < 95; x++) { let year = Math.max(1701, st.from); const to = Math.min(2025, st.to); while (year <= to && styleAt(type, year, x, y) !== st) year++;

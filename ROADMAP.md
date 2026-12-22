@@ -249,7 +249,7 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *Známé:* stožáry, měnírna, trolej ani semafory nejsou vidět z kabiny; vlak čekající bez proudu zabírá kolej ostatním. *Nápady:* prodej přebytečného proudu, proud pro města.
 - *Známé mezery:* první elektrická lokomotiva ve hře je až ČSD 150 (1978), mezi roky 1950 a 1978 trolej nemá co využít; chybí ověřit a přidat starší řadu 140 (E 499.0). Trolej není vidět v pohledu z kabiny.
 
-- *Schváleno, připravuje se:* Dukovany a Temelín podle skutečných let, dovoz paliva přes hraniční nádraží; prodej přebytečné elektřiny sousedům je hotový (0.105), viz `NAVRH-jadro-dovoz-vyvoz.md`.
+- *Hotovo (0.113):* Dukovany a Temelín podle skutečných let a dovoz paliva vlakem (`nuclear.js`); prodej přebytku sousedům je z 0.105. *K doladění:* porovnat kresbu s fotkami, výkon a spotřebu podle hraní, datum připojení 2. bloku Temelína (zatím komerční provoz). *Další v pořadí:* spotřeba podniků a měst (bez proudu jen zpomalí), viz `NAVRH-jadro-dovoz-vyvoz.md`.
 
 **3. Lodě**
 - *Dnes:* mapa má vodu (`T.WATER`, hladina 0), mosty vedou přes vodu; plavidla ani přístavy nejsou.
@@ -288,7 +288,7 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *Omezení:* rychlost na telefonu není změřená; krátká stopa hned po výjezdu z depa používá jednodušší natočení vozů.
 
 ### Rozpracováno na pozadí
-- *Hotovo (0.109):* hraniční nádraží, jaderné palivo a vagón, zatím jen v Testovacím světě. *Rozpracováno:* Dukovany a Temelín jako odběratelé paliva. *Známé:* s plným skladem jezdí naložený vlak dokola.
+- *Hotovo (0.109):* hraniční nádraží, jaderné palivo a vagón, od 0.113 pro Dukovany a Temelín. Vlak s palivem u plného skladu počká.
 - Rozpracováno: další 3D lokomotivy (475.1 hotová, dál 556.0 a 751), 3D nádraží, depa a zastávky, historie lodí.
 - *Hotovo (0.106):* podniky ve 2D podle fotek, pole a ohrady kolem farem. *Hotovo (0.109):* 3D modely podniků v Testu 3D. *Zbývá:* kola, křídla a kouř jako 3D, zkouška výkonu na telefonu; u pily, hájovny, statku a šedové haly chybí česká předloha. *Známé:* pohled z velké dálky na hodně podniků se kreslí asi o 5 ms déle než dřív; dobytek se nehýbe; zbouráním stavby se pole na jejím místě zase objeví.
 - *Změřeno (22. 12. 2026, počítač bez grafické karty):* se 40 vlaky trvá kreslení snímku ve 3D asi 20–30 ms, kreslené vlaky 27–90 ms. Víc vlaků tedy 3D nezpomalí, protože hotové obrázky se používají znovu. Přechod na jiný herní engine (Phaser) kvůli tomu není potřeba.
