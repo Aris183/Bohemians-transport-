@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.103', d: '22. 12. 2026', name: '3D vlaky v běžné hře', items: [
+    'Vlaky s lokomotivami ČSD 310.0, 423.0, 534.0 a 720 (T 435.0) mají i v běžné hře skutečné 3D modely a hezky kopírují oblouky. Ostatní lokomotivy zatím zůstávají kreslené, modely se dodělávají.',
+    'Kdyby to na telefonu trhalo: Nastavení → Vlaky přepne na původní kreslené.',
+    'Lokomotiva s tendrem už v zatáčce nepřečnívá: stroj a tendr stojí na koleji každý zvlášť.' ] },
   { v: '0.102', d: '22. 12. 2026', name: 'Nabídky Letadla a Infrastruktura', items: [
     'Nové hlavní tlačítko ✈️ Letadla: malé a velké letiště (dřív schované v Silnicích). Nápověda říká, kde se letadlo kupuje: klepnutím na hotové letiště.',
     'Nové hlavní tlačítko ⚡ Infrastruktura: trolej, měnírna, vedení a vodojem na jednom místě. Měnírna a vedení už nejsou v Železnici a vodojem v Silnicích, trolej zůstala i v Železnici.',

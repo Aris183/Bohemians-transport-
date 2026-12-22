@@ -11,6 +11,7 @@ import { initControls } from './controls.js';
 import { initUI, say, sayHint, refreshHud, refreshButtons, refreshPanels, syncUI, openInfo, openPanel } from './interface.js';
 import { startGhost, describeTile, commitLine, planBridge, lineTiles, fields } from './buildings.js';
 import { update } from './gameLoop.js';
+import { syncTrains3d } from './train3d.js';
 import { newsYear } from './newspaper.js';
 import { settings, loadSettings, applySettings } from './settings.js';
 import { initMenu, showPause, hideMenu, showBankrupt } from './menu.js';
@@ -39,7 +40,7 @@ function tryFullscreen() {
 }
 function enterGame() {
   syncPrices(); centerCamera(window.innerWidth, window.innerHeight);
-  syncUI(); hideMenu(); state.paused = false; state.redraw = true; tryFullscreen();
+  syncUI(); hideMenu(); state.paused = false; state.redraw = true; tryFullscreen(); syncTrains3d();
 }
 // opts = { size, terrain, towns } z obrazovky Nová hra
 export function startNew(opts) {
