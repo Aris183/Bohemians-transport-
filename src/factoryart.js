@@ -40,7 +40,7 @@ const TEX = {
   coalDirt:{ w: 12, h: 12, base: '#5d5850', draw(t) { ground(t, ['#66615a', '#4d4943', '#726c63', '#403d39'], 330); } },
   gravel:  { w: 12, h: 12, base: '#a29b8a', draw(t) { ground(t, ['#aea797', '#918a79', '#bab4a5', '#857e6e'], 420); } },
   redDirt: { w: 12, h: 12, base: '#8d6a56', draw(t) { ground(t, ['#98745f', '#7c5a48', '#a5806a', '#6e4f3f'], 330); } },
-  cobble:  { w: 6, h: 6, base: '#8f897c', draw(t) { courses(t, 6, 6, 0.6, 0.6, ['#99937f', '#857f72', '#a29c8f', '#7a7568'], '#67625a', 0.08, 0.4); } },
+  cobble:  { w: 6, h: 6, base: '#8f897c', draw(t) { courses(t, 6, 6, 0.6, 0.6, ['#99937f', '#857f72', '#a29c8f', '#7a7568'], '#757063', 0.07, 0.4); } },
   grass:   { w: 12, h: 12, base: '#6da04f', draw(t) { ground(t, ['#75aa55', '#639548', '#7eb35e', '#5b8b42'], 330); } },
   wheat:   { w: 6, h: 6, base: '#d2ae4a', draw(t) { crop(t, ['#e2c263', '#bd9838', '#d9b752', '#a98530']); } },
   wheatY:  { w: 6, h: 6, base: '#b5ac4c', draw(t) { crop(t, ['#c5bd5e', '#9d963c', '#aea546', '#8d8a38']); } },
@@ -180,7 +180,7 @@ function cyl(x, y, z, h, r0, r1, c, o = {}) {
 // Kuželová střecha
 function cone(x, y, z, h, r, c, o = {}) {
   if (mode === 'shadow') { hull([[x - r, y, z], [x + r, y, z], [x, y - r, z], [x, y + r, z], [x, y, z + h]]); return; }
-  const [cx, by] = proj(x, y, z), p = r * EL; g.beginPath(); g.moveTo(cx - p, by); g.lineTo(cx, by - h * KZ); g.lineTo(cx + p, by); g.ellipse(cx, by, p, p / 2, 0, 0, Math.PI); g.closePath(); g.fillStyle = roundGrad(cx, p, c); g.fill();
+  const [cx, by] = proj(x, y, z), p = r * EL; g.beginPath(); g.ellipse(cx, by, p, p / 2, 0, 0, 6.3); g.fillStyle = mul(c, 0.8); g.fill(); g.beginPath(); g.moveTo(cx - p, by); g.lineTo(cx, by - h * KZ); g.lineTo(cx + p, by); g.ellipse(cx, by, p, p / 2, 0, 0, Math.PI); g.closePath(); g.fillStyle = roundGrad(cx, p, c); g.fill();
   if (o.ribs) { g.strokeStyle = 'rgba(15,12,12,.3)'; g.lineWidth = 0.2; for (let i = 1; i < o.ribs; i++) { const a = Math.PI * i / o.ribs; g.beginPath(); g.moveTo(cx, by - h * KZ); g.lineTo(cx + Math.cos(a) * p, by + Math.sin(a) * p / 2); g.stroke(); } }
 }
 // Zděný komín: patka, dřík, hlavice, ochoz a hromosvod.
@@ -212,8 +212,10 @@ function heap(x, y, rx, ry, h, cols, lump = 0.45, sd = 7) {
   for (let k = 0; k < 7; k++) for (let i = 0; i < N; i++) pts.push(surf(i / N * 6.2832, k / 7));
   // obrys = konvexní obal bodů povrchu
   const P = [...pts, ...rim].sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = l => { const o = []; for (const q of l) { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (q[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (q[0] - o[o.length - 2][0]) <= 0) o.pop(); o.push(q); } o.pop(); return o; }, H = [...half(P), ...half(P.slice().reverse())];
-  shape(H); const W = Math.max(...H.map(p => Math.abs(p[0] - cx))), gr = g.createLinearGradient(cx - W, cy - top * 0.3, cx + W, cy); gr.addColorStop(0, cols[1]); gr.addColorStop(0.35, cols[2]); gr.addColorStop(0.55, cols[1]); gr.addColorStop(1, cols[0]); g.fillStyle = gr; g.fill(); g.save(); g.clip();
-  const n = Math.min(800, 90 + rx * ry * 22); for (let i = 0; i < n; i++) { const a = rnd() * 6.2832, q = Math.sqrt(rnd()) * 1.02, p = surf(a, q), left = p[0] < cx + (q < 0.3 ? 1 : 0) + rr(-2, 2), s = lump * rr(0.5, 1.2); g.beginPath(); g.moveTo(p[0] - s, p[1]); g.lineTo(p[0] - s * 0.2, p[1] - s * 0.8); g.lineTo(p[0] + s, p[1] - s * 0.1); g.lineTo(p[0] + s * 0.2, p[1] + s * 0.6); g.closePath(); g.fillStyle = rnd() < 0.5 ? cols[left ? 2 : 1] : cols[left ? 1 : 0]; g.globalAlpha = rr(0.45, 1); g.fill(); }
+  shape(H); g.fillStyle = cols[1]; g.fill(); g.save(); g.clip();
+  const C = cols.map(rgb), tone = t => { t = Math.max(0, Math.min(1.99, t * 2)); const i = t | 0, f = t - i; return 'rgb(' + C[i].map((v, k) => Math.round(v + (C[Math.min(2, i + 1)][k] - v) * f)).join(',') + ')'; }, light = a => 0.42 + 0.5 * (Math.sin(a) * 0.8 - Math.cos(a) * 0.5);   // strana ke slunci (+y) světlá, od slunce tmavá
+  for (let k = 6; k >= 0; k--) for (let i = 0; i < N; i++) { const a = i / N * 6.2832, b = (i + 1) / N * 6.2832; shape([surf(a, k / 7), surf(b, k / 7), surf(b, (k + 1.15) / 7), surf(a, (k + 1.15) / 7)]); g.fillStyle = tone(light(a + 0.12) * (0.75 + 0.05 * k) + (k < 2 ? 0.2 : 0) + rr(-0.09, 0.09)); g.fill(); }
+  const n = Math.min(800, 90 + rx * ry * 22); for (let i = 0; i < n; i++) { const a = rnd() * 6.2832, q = Math.sqrt(rnd()) * 1.02, p = surf(a, q), s = lump * rr(0.5, 1.2); g.beginPath(); g.moveTo(p[0] - s, p[1]); g.lineTo(p[0] - s * 0.2, p[1] - s * 0.8); g.lineTo(p[0] + s, p[1] - s * 0.1); g.lineTo(p[0] + s * 0.2, p[1] + s * 0.6); g.closePath(); g.fillStyle = tone(light(a) + rr(-0.35, 0.4)); g.globalAlpha = rr(0.4, 0.95); g.fill(); }
   g.globalAlpha = 1; g.restore();
   for (let i = 0; i < 14; i++) { const p = surf(rnd() * 6.2832, rr(1.02, 1.18)), s = lump * rr(0.3, 0.7); g.fillStyle = cols[1]; g.fillRect(p[0] - s / 2, p[1] - s / 2, s, s * 0.7); }
 }
@@ -313,6 +315,31 @@ function cart(x, y) {
   const W = (a, b) => { if (mode !== 'draw') return; wallL(x + a, y + b, 0.75, () => { g.strokeStyle = '#4a3422'; g.lineWidth = 0.16; g.beginPath(); g.arc(0, 0, 0.7, 0, 6.3); for (let i = 0; i < 4; i++) { const q = i * 0.785; g.moveTo(-Math.cos(q) * 0.7, -Math.sin(q) * 0.7); g.lineTo(Math.cos(q) * 0.7, Math.sin(q) * 0.7); } g.stroke(); }); };
   W(0.8, 0); W(3.4, 0); block(x, y + 0.2, 4.2, 1.3, 0.9, 0.25, '#7a5838', '#8d6844'); [[0.2], [1.55]].forEach(([b]) => { beam([x, y + b, 1.9], [x + 4.2, y + b, 1.9], '#8a6440', 0.12); for (let a = 0; a < 4.3; a += 0.7) beam([x + a, y + b, 1.1], [x + a, y + b, 1.9], '#8a6440', 0.09); }); W(0.8, 1.7); W(3.4, 1.7); beam([x + 4.2, y + 0.85, 0.9], [x + 6.4, y + 0.85, 0.3], '#7a5838', 0.15);
 }
+// Kopka slámy: oblý stoh s hrotem a vrstvami stébel
+function stohy(x, y, r) {
+  cyl(x, y, 0, r * 0.9, r * 0.92, r, '#cda54c', { top: null, after: (cx, by, p) => straw(cx, by, r) }); cone(x, y, r * 0.9, r * 1.15, r * 1.04, '#d8b25a');
+  if (mode === 'draw') { const [cx, by] = proj(x, y, r * 0.9); g.save(); g.beginPath(); g.moveTo(cx - r * 1.04 * EL, by); g.lineTo(cx, by - r * 1.15 * KZ); g.lineTo(cx + r * 1.04 * EL, by); g.ellipse(cx, by, r * 1.04 * EL, r * 0.52 * EL, 0, 0, Math.PI); g.clip(); straw(cx, by, r); g.restore(); const q = proj(x, y, r * 2.05); seg(q, [q[0], q[1] - 1.4], '#7a5838', 0.25); }
+}
+function straw(cx, by, r) { seed = 71; for (let i = 0; i < 70; i++) { const a = cx + rr(-1, 1) * r * EL, b = by + rr(-r * 2, r); seg([a, b], [a + rr(-0.4, 0.4), b + rr(0.5, 1.3)], ['rgba(245,220,140,.7)', 'rgba(140,100,35,.55)', 'rgba(190,150,70,.7)'][i % 3], 0.18); } }
+// Plechová oblouková střecha na čtyřech sloupcích (hřeben podél y): z = plošina, t = výška okapu, h = vzepětí
+function vault(x, y, w, d, z, t, h) {
+  [[x, y + d], [x + w, y], [x + w, y + d]].forEach(([a, b]) => beam([a, b, z], [a, b, t], '#6c6f70', 0.24));
+  for (let i = 0; i < 6; i++) { const p = q => [x - 0.4 + (w + 0.8) * q, t + h * Math.sin(Math.PI * (0.12 + 0.76 * q)) - h * 0.37], a = p(i / 6), b = p((i + 1) / 6), P = [proj(a[0], y + d + 0.6, a[1]), proj(b[0], y + d + 0.6, b[1]), proj(b[0], y - 0.6, b[1]), proj(a[0], y - 0.6, a[1])]; shape(P); g.fillStyle = mul('#85705f', [0.95, 1.08, 1.15, 1.05, 0.88, 0.7][i]); g.fill(); seg(P[0], P[1], '#4d4038', 0.3); }
+}
+const at3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+function dome(x, y, z, r, h, c) {
+  if (mode === 'shadow') { hull([[x - r, y, z], [x + r, y, z], [x, y - r, z], [x, y + r, z], [x, y, z + h]]); return; }
+  const [cx, by] = proj(x, y, z), p = r * EL; g.beginPath(); g.moveTo(cx - p, by); g.bezierCurveTo(cx - p, by - h * KZ * 1.1, cx + p, by - h * KZ * 1.1, cx + p, by); g.ellipse(cx, by, p, p / 2, 0, 0, Math.PI); g.fillStyle = roundGrad(cx, p, c); g.fill(); g.strokeStyle = 'rgba(15,12,12,.25)'; g.lineWidth = 0.2; g.beginPath(); g.ellipse(cx, by, p, p / 2, 0, 0, Math.PI); g.stroke();
+}
+// Kruhová lávka se zábradlím kolem pece; čtvercové zábradlí plošiny
+function ringW(x, y, z, r) { if (mode !== 'draw') return; const [cx, cy] = proj(x, y, z), p = r * EL; g.beginPath(); g.ellipse(cx, cy, p, p / 2, 0, 0, Math.PI); g.strokeStyle = '#3f3b39'; g.lineWidth = 0.9; g.stroke(); g.beginPath(); g.ellipse(cx, cy - 1.1 * KZ, p, p / 2, 0, 0, Math.PI); g.strokeStyle = 'rgba(105,108,110,.95)'; g.lineWidth = 0.22; g.stroke(); for (let i = 0; i <= 12; i++) { const a = Math.PI * i / 12; seg([cx + Math.cos(a) * p, cy + Math.sin(a) * p / 2], [cx + Math.cos(a) * p, cy + Math.sin(a) * p / 2 - 1.1 * KZ], 'rgba(105,108,110,.95)', 0.18); } }
+function ringRail(x, y, w, z) { if (mode !== 'draw') return; [[x, y + w, x + w, y + w], [x + w, y, x + w, y + w]].forEach(([a, b, c, d]) => { [0.6, 1.2].forEach(h => seg(proj(a, b, z + h), proj(c, d, z + h), '#777b7e', 0.17)); for (let i = 0; i <= 5; i++) { const X = a + (c - a) * i / 5, Y = b + (d - b) * i / 5; seg(proj(X, Y, z), proj(X, Y, z + 1.2), '#777b7e', 0.17); } }); }
+// Pánvový vůz na vlečce
+function ladle(x, y) { block(x - 1.9, y - 0.9, 3.8, 1.8, 0.6, 0.4, '#3d3a39', '#55504e'); if (mode === 'draw') [-1.2, 1.2].forEach(d => { const p = proj(x + d, y + 0.9, 0.5); g.beginPath(); g.ellipse(p[0], p[1], 0.7, 0.8, 0, 0, 6.3); g.fillStyle = '#1d1b1a'; g.fill(); }); cyl(x, y, 1, 1.7, 0.85, 1.25, '#5b504a', { rows: 0.8, top: '#4a413c', hole: '#c9562a' }); }
+// Svazek ocelových sochorů podél x
+function billets(x, y, w, d, z) { const c = '#7b8791'; block(x, y, w, d, z, 0.8, c, '#9aa7b2', { l: L => { [0.27, 0.54].forEach(b => rect(0, b, L, 0.06, 'rgba(20,24,30,.5)')); [0.18, 0.8].forEach(t => rect(L * t, 0, 0.16, 0.8, '#3d434a')); }, r: L => { for (let a = 0; a < L; a += 0.3) for (let b = 0; b < 0.8; b += 0.27) { rect(a, b, 0.25, 0.22, (a * 10 + b * 7 | 0) % 2 ? '#8996a1' : '#626d77'); } }, t: (W, D) => { for (let b = 0; b < D; b += 0.3) rect(0, b, W, 0.06, 'rgba(25,30,38,.5)'); } }); }
+// Plošinový vagon na vlečce
+function hand(x, y) { block(x - 4, y - 1.3, 8, 2.6, 0.9, 0.5, '#6b4e38', 'planksH'); if (mode === 'draw') [-2.8, 2.8].forEach(d => { const p = proj(x + d, y + 1.2, 0.5); g.beginPath(); g.ellipse(p[0], p[1], 0.75, 0.85, 0, 0, 6.3); g.fillStyle = '#1d1b1a'; g.fill(); }); }
 
 // ---------- obrázky do mezipaměti ----------
 // Od každého obrázku se drží jen jedno zvětšení. Po změně přiblížení se překreslují postupně (do té doby se použije starý).
@@ -374,7 +401,7 @@ export function drawPlant(ctx, code, ox, oy, m, now, s) {
 const PLANTS = {
   // Uhelný důl podle ostravských dolů: zděná strojovna, ocelová těžní věž se vzpěrami, šachetní budova, šikmý most do třídírny.
   [B.COAL]: {
-    up: 48, right: 14,
+    up: 48, right: 26,
     ground() { yard(3, 'coalDirt'); area(28, 14, 5, 21.4, 'gravel', 0.8); track(30.5, 14, 21.6, 'y'); track(3, 17.6, 15, 'x', 0.6, false); ruts([[2, 33], [12, 33.5], [20, 32], [25, 35]]); puddle(21, 32, 1.5); },
     body(lv) {
       if (lv >= 2) {   // kotelna s komínem
@@ -409,6 +436,7 @@ const PLANTS = {
     anim(ctx, m, now, lv) {
       const run = m.reserve > 0 && !(m.coal >= 300) ? 1 : 0, a = now * 2.2 * run;
       [9.2, 10.9].forEach((y, i) => { seg(proj(23.6, y, 26.4), proj(14, y, 6), 'rgba(25,25,28,.75)', 0.22); wheel(22.8, y, 26, 2, i ? a : -a, '#3b3e42', 8); });
+      vault(20.4, 7.6, 5, 5, 24.4, 28.2, 1.3);   // oblouková stříška nad koly
       if (lv >= 2) smoke(ctx, 31, 3.6, 31, now, { col: GREY, a: run ? 0.8 : 0.25, r: 2.2 });
     },
   },
@@ -419,6 +447,7 @@ const PLANTS = {
     body(lv) {
       if (lv >= 2) { block(2.6, 3, 7, 6, 0, 4.2, 'stone', null, { l: L => { gate(1, 0, 2, 2.8); win(4.3, 1.3, 1.2, 1.5); }, r: L => wins(2, L, 1.4, 1.1, 1.5) }); gable(2.6, 3, 7, 6, 4.2, 2.8, 'x', 'slate', 'stone', { gable: D => win(D / 2 - 0.4, 0.6, 0.8, 0.9, {}) }); }   // kovárna
       if (lv >= 3) stack(32.5, 4, 24, 1.1);
+      bush(2.4, 12.4, 0.8);
       // strojovna s parním strojem
       block(21, 5, 12, 9, 0, 5.8, 'plaster', null, { l: (L, h) => { plinth(L, 1, '#8f8779'); wins(4, L, 1.8, 1.3, 2.8, { arch: 0.6, ny: 3, sur: '#a2563f' }); cornice(L, h - 0.45, '#a2563f', 0.3); }, r: (L, h) => { plinth(L, 1, '#8f8779'); gate(1, 0, 2.2, 3.2, '#4d5a4a', { arch: 0.7, sur: '#a2563f' }); wins(2, L, 1.8, 1.3, 2.8, { from: 4, arch: 0.6, ny: 3, sur: '#a2563f' }); cornice(L, h - 0.45, '#a2563f', 0.3); } });
       gable(21, 5, 12, 9, 5.8, 3.6, 'x', 'tiles', 'plaster', { gable: D => win(D / 2 - 0.6, 0.8, 1.2, 1.3, { arch: 0.5, sur: '#a2563f' }) });
@@ -435,7 +464,7 @@ const PLANTS = {
       if (mode === 'draw') for (let x = 10; x < 26; x += 3) { beam([x, 21.2, 0], [x, 21.4, 2.5], '#6b4e34', 0.3); beam([x, 22.8, 0], [x, 22.4, 2.5], '#6b4e34', 0.3); beam([x, 22.8, 0], [x + 1.6, 22.4, 2.5], '#5a412b', 0.2); }
       beam([9, 22.5, 3.5], [26, 22.5, 3.5], '#6b4e34', 0.14);
       block(3.2, 14, 4.2, 3, 0, 2.6, 'planksG', null, { l: L => gate(1.2, 0, 1.4, 2, '#4f463c', { sur: null }) }); lean(3.2, 14, 4.2, 3, 2.6, 1, 'y', 'tar', 'planksG', 0.3);
-      logs(3, 19, 4, 2.6, 2, 0.22); fence(1.4, 34.6, 19, 'x', { c: '#7f6b52' }); lamp(20.5, 19); bush(33.6, 17, 0.9); bush(2.4, 11.8, 0.8);
+      logs(3, 19, 4, 2.6, 2, 0.22); fence(1.4, 34.6, 19, 'x', { c: '#7f6b52' }); lamp(20.5, 19); bush(33.6, 17, 0.9);
       tub(12, 32, ORE); tub(13.8, 32, ORE); tub(15.6, 32, null);
     },
     stock: m => { const n = step(m.ore, 300, 8), r = 2.4 + n * 0.5; return n ? [['o' + n, [28 - r, 26 - r, 2 * r, 2 * r, r * 0.75], () => heap(28, 26, r * 1.05, r, r * 0.68, ORE, 0.5, 9)]] : []; },
@@ -538,5 +567,254 @@ const PLANTS = {
     },
     anim(ctx, m, now, lv) { const w = m.wood > 0 ? 1 : 0.3; smoke(ctx, 37.2, 8, 18, now, { a: 0.8 * w, r: 1.4, rise: 22 }); if (lv >= 3) smoke(ctx, 43.4, 4, 24, now, { a: 0.8 * w, r: 1.8 }); },
   },
-//@@NEXT@@
+  // Statek: omítnuté stavení se štítem do dvora, stodola se zděnými pilíři a prkennou výplní, pole v pruzích, hnojiště, studna; od 2. úrovně silo.
+  [B.FARM]: {
+    up: 16, right: 10,
+    ground() { area(12, 12, 22, 11, 'dirt', 0.9); area(21, 22, 13, 12.5, 'dirt', 0.8); ruts([[34, 17], [24, 17], [16, 16]]); ruts([[22, 34.6], [23, 24], [26, 18]]); puddle(18, 20, 1.3); },
+    body(lv) {
+      // stodola 19 × 9 m
+      const pil = (L, h, n) => { for (let i = 0; i <= n; i++) { const a = Math.min(L - 1, Math.max(0, L * i / n - 0.5)); rect(a, 0, 1, h, paint('plaster')); rect(a + 1, 0, 0.12, h, 'rgba(0,0,0,.3)'); } rect(0, h - 0.4, L, 0.4, paint('plaster')); };
+      block(14, 2.4, 19, 9, 0, 5, 'planksV', null, { l: (L, h) => { plinth(L, 0.6, '#9a9284'); pil(L, h, 4); gate(5.9, 0, 3.4, 4.2, '#6a4a30', { sur: null }); gate(9.7, 0, 3.4, 4.2, '#6a4a30', { sur: null }); rect(0, 0, L, h, dim(fL)); }, r: (L, h) => { plinth(L, 0.6, '#9a9284'); pil(L, h, 2); rect(0, 0, L, h, dim(fR)); } });
+      gable(14, 2.4, 19, 9, 5, 4.9, 'x', 'tiles', 'planksV', { ov: 0.8, e: 0.6, gable: D => { win(D / 2 - 0.5, 1.4, 1, 1.2, { sur: '#5a4028', sill: null }); rect(0, 0, D, 0.25, '#5a4028'); }, roof: (L, h) => { [4.5, 14].forEach(a => { rect(a, h * 0.35, 0.9, 0.7, 'rgba(20,10,8,.6)'); }); } });
+      if (lv >= 2) { cyl(30.4, 14, 0, 10.5, 1.9, 1.9, '#b9b3a4', { rows: 0.9, joints: 7 }); cone(30.4, 14, 10.5, 1.7, 2.15, '#7f5344', { ribs: 8 }); beam([28.7, 14.9, 0], [28.7, 14.9, 10.5], '#5d5f61', 0.14); }   // silo
+      // obytné stavení 8 × 15 m, štít do návsi
+      const w2 = { sur: '#f6f1e4', nx: 2, ny: 2, sill: '#b9ad95' };
+      block(2.6, 2.8, 8, 14.6, 0, 3.6, 'white', null, { l: (L, h) => { plinth(L, 0.7, '#8d8576'); wins(3, L, 1.2, 1.1, 1.5, w2); rect(0, h - 0.3, L, 0.3, '#c9b48c'); }, r: (L, h) => { plinth(L, 0.7, '#8d8576'); wins(2, L, 1.2, 1.1, 1.5, { ...w2, to: 5.6 }); gate(6.4, 0, 1.3, 2.3, '#4b6a4f', { sur: '#d9cdb0' }); wins(3, L, 1.2, 1.1, 1.5, { ...w2, from: 8 }); rect(0, h - 0.3, L, 0.3, '#c9b48c'); } });
+      gable(2.6, 2.8, 8, 14.6, 3.6, 4.3, 'y', 'tiles', 'white', { ov: 0.6, e: 0.3, verge: '#d9cdb0', gable: D => { wins(2, D, 0.8, 1, 1.3, { ...w2, from: 1.8, to: D - 1.8 }); g.beginPath(); g.arc(D / 2, 3, 0.4, 0, 6.3); g.fillStyle = '#3f4d57'; g.fill(); rect(1, 0, D - 2, 0.2, '#c9b48c'); } });
+      block(5.6, 6.4, 1, 1, 6.6, 2.6, 'white', '#5a4a42'); block(6.4, 12.4, 0.9, 0.9, 6.8, 2.2, 'white', '#5a4a42');
+      if (lv >= 3) { [[13, 18.2], [20.5, 18.2]].forEach(([x, y]) => 0); block(13, 13.2, 9.5, 0.3, 0, 3.2, 'planksG'); cart(14, 14.8); [[13, 18], [17.7, 18], [22.4, 18], [22.4, 13.4]].forEach(([x, y]) => beam([x, y, 0], [x, y, 3], '#6b4e34', 0.35)); lean(13, 13.2, 9.5, 4.8, 3, 1.2, 'y', 'tilesD', null, 0.5); }   // kolna na vozy
+      else cart(16, 14.6);
+      // hnojiště, studna s pumpou, plot, stromek
+      block(12, 19.6, 3.6, 2.6, 0, 0.5, 'stone', '#5b4630'); heap(13.8, 20.9, 1.5, 1.1, 1, ['#3f2c1c', '#5f452c', '#85653f'], 0.25, 3); cyl(24.4, 15.6, 0, 0.9, 0.9, 0.9, '#a39c8c', { rows: 0.45, top: '#5b4630' }); beam([24.4, 15.6, 0.9], [24.4, 15.6, 2.4], '#4c5257', 0.25);
+      fence(1.6, 18.4, 9.4, 'x', { h: 1.1, c: '#a5937a' }); bush(3, 19.4, 0.8); bush(6, 19.4, 0.7); bush(33.8, 12.6, 0.9); fence(34.8, 24.6, 9.6, 'y', { h: 1.1, c: '#a5937a' });
+    },
+    stock: m => {   // barva pole a stohy podle zásoby obilí
+      const n = step(m.grain, 300, 8), f = n > 3 ? 'wheat' : n > 1 ? 'wheatY' : 'wheatG', r = 1.9 + n * 0.17, o = [['f' + f, [1.4, 21.8, 18.6, 13, 1], () => { block(1.6, 22, 18, 12.4, 0, 0.55, f, f, { t: (W, D) => { for (let i = 1; i < 4; i++) rect(0, D * i / 4 - 0.25, W, 0.5, 'rgba(110,84,50,.75)'); } }); }]];
+      if (n) o.push(['g' + n, [21.4, 22.6, 13, 12.4, 6], () => { const k = Math.ceil(n / 2), P = [[25, 26], [30.4, 25.4], [26, 31.4], [31.4, 31]]; for (let i = 0; i < k; i++) stohy(P[i][0], P[i][1], i === k - 1 && n % 2 ? r * 0.75 : r); for (let i = 0; i < n; i++) sack(22.8 + i * 1.35, 34.4, 0); }]);
+      return o;
+    },
+    anim(ctx, m, now) { smoke(ctx, 6.1, 6.9, 9.3, now, { col: WHITE, a: 0.5, r: 0.8, rise: 13, n: 5, speed: 0.12 }); },
+  },
+  // Mlýn: zděný větrný mlýn holandského typu se šindelovou střechou a čtyřmi lopatkami, vedle třípatrová mlýnice s rampou.
+  [B.MILL]: {
+    up: 26, right: 12,
+    ground() { yard(4, 'cobble', { pad: 1 }); area(1.6, 1.6, 21, 22, 'dirt', 0.85); area(1.6, 1.6, 6, 22, 'grass', 0.8); ruts([[3, 34], [16, 33.6], [30, 34.4], [46, 33.8]]); ruts([[23, 46], [22.6, 34], [23, 24]]); },
+    body(lv) {
+      if (lv >= 3) [[43.6, 5.4], [43.6, 11]].forEach(([x, y]) => { cyl(x, y, 0, 16, 2.6, 2.6, '#b9b3a4', { rows: 1.2 }); cone(x, y, 16, 1.8, 2.8, '#6d7478', { ribs: 8 }); });   // obilní sila
+      bush(20, 2.6, 1.2); bush(3.4, 4.6, 1.1);
+      // mlýnice
+      const w = { arch: 0.35, sur: '#a2563f', nx: 2, ny: 3 }, fl = (n, L, h) => { plinth(L, 1.1, '#8f8779'); [4.6, 7.8].forEach(b => rect(0, b, L, 0.28, '#a2563f')); wins(n, L, 5.2, 1.2, 1.9, w); wins(n, L, 8.4, 1.2, 1.8, w); cornice(L, h - 0.5, '#a2563f', 0.35); };
+      block(24, 5, 16.6, 12, 0, 11, 'plaster', null, { l: (L, h) => { fl(5, L, h); gate(3.4, 1.1, 2, 2.9, '#5b4630', { sur: '#a2563f' }); gate(10.8, 1.1, 2, 2.9, '#5b4630', { sur: '#a2563f' }); wins(1, L, 1.8, 1.2, 1.9, { ...w, from: 6.6, to: 10 }); }, r: (L, h) => { fl(4, L, h); wins(4, L, 1.8, 1.2, 1.9, w); } });
+      gable(24, 5, 16.6, 12, 11, 5, 'x', 'tiles', 'plaster', { ov: 0.8, e: 0.4, gable: D => { wins(2, D, 0.7, 1.2, 1.7, { ...w, from: 3, to: D - 3 }); }, roof: (L, h) => [3.2, 8, 12.8].forEach(a => { rect(a, h * 0.3, 1.8, 0.35, 'rgba(20,10,8,.4)'); rect(a, h * 0.32, 1.8, 1.2, '#6b4a36'); rect(a + 0.25, h * 0.32 + 0.2, 1.3, 0.8, '#3f4d57'); }) });
+      block(30.6, 16.9, 1.6, 1.4, 11, 2.2, 'planksV', null); gable(30.6, 16.9, 1.6, 1.4, 13.2, 0.9, 'y', 'tilesD', 'planksV', { ov: 0.3, e: 0.5 }); beam([31.4, 18.8, 12.4], [31.4, 18.8, 3.4], '#6b5a44', 0.09);   // výtah na pytle
+      block(24.6, 17, 15.4, 3.4, 0, 1.1, 'stone', 'concrete'); if (mode === 'draw') [[26, 20.4], [32, 20.4], [38.6, 20.4]].forEach(([x, y]) => beam([x, y, 1.1], [x, y, 4.3], '#6b4e34', 0.25)); lean(24.6, 17, 15.4, 3.4, 4.2, 0.9, 'y', 'sheetR', null, 0.4);   // rampa se stříškou
+      if (lv >= 2) { block(37.4, 21.6, 7.6, 7, 0, 4.6, 'brick', null, { l: L => { plinth(L); gate(2.4, 0, 2.6, 3.2, '#5b4630', { arch: 0.5 }); }, r: L => { plinth(L); wins(3, L, 1.6, 1.2, 1.8, { arch: 0.4 }); } }); gable(37.4, 21.6, 7.6, 7, 4.6, 2.8, 'x', 'tilesD', 'brick', { gable: D => win(D / 2 - 0.5, 0.6, 1, 1.1, { arch: 0.4 }) }); }   // sklad mouky
+      // větrný mlýn: kuželovitá věž z omítnutého kamene
+      cyl(12, 12.4, 0, 1, 4.9, 4.8, '#9a9284', { rows: 0.5, top: null }); cyl(12, 12.4, 1, 10.6, 4.7, 3.7, '#ddd6c4', { rows: 1.5, top: '#6b543c', after: (cx, by, p) => {
+        const op = (a, b, w, h, c) => { const q = (b + 1) / 10.6, X = cx + Math.cos(a) * p(q), Y = by - b * KZ + Math.sin(a) * p(q) / 2, s = Math.abs(Math.sin(a)); g.fillStyle = '#b7a888'; g.fillRect(X - w * 0.75 * s - 0.35, Y - h * KZ - 0.35, w * 1.5 * s + 0.7, h * KZ + 0.7); g.fillStyle = c; g.fillRect(X - w * 0.75 * s, Y - h * KZ, w * 1.5 * s, h * KZ); g.fillStyle = '#e4dcc8'; if (c !== '#5b4630') { g.fillRect(X - 0.12, Y - h * KZ, 0.24, h * KZ); g.fillRect(X - w * 0.75 * s, Y - h * KZ * 0.55, w * 1.5 * s, 0.22); } };
+        op(2.0, 3.8, 0.9, 1.2, '#3f4d57'); op(1.15, 3.8, 0.9, 1.2, '#3f4d57'); op(0.55, 7.2, 0.9, 1.1, '#3f4d57'); op(2.5, 7.2, 0.9, 1.1, '#3f4d57'); op(1.55, 0, 1.6, 2.5, '#5b4630'); } });
+      cone(12, 12.4, 11.6, 4.4, 4.15, '#6f5c49', { ribs: 14 });
+      if (mode === 'draw') { const [cx, cy] = proj(12, 12.4, 11.6); for (let i = 1; i < 6; i++) { const q = 1 - i / 6.5, p = 4.15 * EL * q; g.beginPath(); g.ellipse(cx, cy - 4.4 * KZ * (1 - q), p, p / 2, 0, 0.1, Math.PI - 0.1); g.strokeStyle = 'rgba(30,20,12,.3)'; g.lineWidth = 0.25; g.stroke(); } }
+      fence(1.8, 22.6, 12, 'x', { h: 1.1, c: '#a5937a' }); bush(3, 21.4, 1); cart(6, 27.4); lamp(23, 22);
+    },
+    stock: m => {
+      const n = step(m.grain, 200, 8), k = step(m.food, 300, 8), r = 2.4 + n * 0.45, o = [];
+      if (k) o.push(['s' + k, [24.6, 22.6, 12.6, 6.4, 3], () => { block(25, 23.4, 11.6, 4.8, 0, 0.3, 'planksH'); for (let j = 0; j < 3; j++) for (let i = 0; i < Math.min(16 - j * 2, k * 5 - j * 14); i++) sack(26 + (i % 8) * 1.32 + (j % 2) * 0.6, 24.6 + (i >> 3) * 1.5, 0.3 + j * 0.7); }]);
+      if (n) o.push(['g' + n, [35 - r * 1.1, 38 - r, 2.2 * r, 2 * r, r * 0.7], () => heap(35, 38, r * 1.05, r, r * 0.6, GRAIN, 0.22, 13)]);
+      return o;
+    },
+    anim(ctx, m, now) {   // lopatky v rovině věže obrácené k levému dolnímu rohu
+      const a0 = now * (m.grain > 0 ? 0.75 : 0.1), X = 12, Y = 17.2, Z = 13.2; beam([X, 14, 13.4], [X, Y, Z], '#4a3424', 0.6);
+      plane([X, Y, Z], [1, 0, 0], [0, 0, 1], () => { for (let k = 0; k < 4; k++) { g.save(); g.rotate(a0 + k * 1.5708); rect(-0.16, 0, 0.32, 10.2, '#5d4630'); g.fillStyle = 'rgba(232,222,196,.92)'; g.fillRect(0.16, 2, 1.7, 8); g.strokeStyle = '#6b5138'; g.lineWidth = 0.13; g.beginPath(); for (let b = 2; b < 10.2; b += 0.8) { g.moveTo(-0.55, b); g.lineTo(1.9, b); } [0.75, 1.32, 1.88, -0.5].forEach(x => { g.moveTo(x, 2); g.lineTo(x, 10); }); g.stroke(); g.restore(); } g.beginPath(); g.arc(0, 0, 0.55, 0, 6.3); g.fillStyle = '#33271c'; g.fill(); });
+    },
+  },
+  // Studna: roubená stříška nad kamennou obrubou s rumpálem, čerpací stanice s valbovou střechou, zděná nádrž s vodou.
+  [B.WELL]: {
+    up: 6, right: 6,
+    ground() { area(4, 9, 8.4, 9.4, 'cobble'); area(11, 11, 11.6, 3, 'dirt', 0.8); area(12.6, 14, 10, 8, 'gravel', 0.8); ruts([[23, 12.4], [16, 12.6], [12, 13]], 1.2); },
+    body(lv) {
+      // čerpací stanice
+      const w = { arch: 0.5, sur: '#a2563f', nx: 2, ny: 3 };
+      block(12.6, 2.6, 8.6, 6.6, 0, 4, 'plaster', null, { l: (L, h) => { plinth(L, 0.8, '#8f8779'); wins(1, L, 1.4, 1.2, 1.9, { ...w, to: 3.2 }); gate(3.7, 0, 1.4, 2.5, '#46616b', { sur: '#a2563f', arch: 0.4 }); wins(1, L, 1.4, 1.2, 1.9, { ...w, from: 5.6 }); cornice(L, h - 0.45, '#a2563f', 0.3); }, r: (L, h) => { plinth(L, 0.8, '#8f8779'); wins(2, L, 1.4, 1.2, 1.9, w); cornice(L, h - 0.45, '#a2563f', 0.3); } });
+      hip(12.6, 2.6, 8.6, 6.6, 4, 2.7, 'tiles', 0.6); block(18, 5, 0.7, 0.7, 5.4, 1.7, 'brick', '#3a302c');
+      if (lv >= 2) { cyl(4.6, 4.8, 0, 6, 2.2, 2.2, '#7f939c', { rows: 1.2, top: '#93a5ad' }); cone(4.6, 4.8, 6, 1, 2.3, '#6d7f88', { ribs: 8 }); pipe([[6.8, 5.4, 1], [12.6, 5.4, 1]], '#5f7078', 0.4); }
+      if (lv >= 3) { block(17.6, 15.6, 4.4, 4.4, 0, 3, 'brick', null, { l: L => gate(1.4, 0, 1.5, 2.3, '#46616b', {}), r: L => win(1.6, 1.1, 1.2, 1.3) }); hip(17.6, 15.6, 4.4, 4.4, 3, 1.6, 'slate', 0.4, 0); }
+      bush(2.4, 9.4, 0.9);
+      // studna
+      cyl(8.2, 13.6, 0, 1.1, 1.75, 1.7, '#a8a192', { rows: 0.37, joints: 8, top: '#bab3a4', hole: '#22282b' });
+      [[6.2, 11.9], [10.2, 11.9]].forEach(([x, y]) => beam([x, y, 0], [x, y, 3.1], '#6b4e34', 0.3)); beam([6.2, 13.6, 2], [10.2, 13.6, 2], '#8a6440', 0.5); if (mode === 'draw') { seg(proj(8.2, 13.6, 2), proj(8.2, 13.6, 0.9), '#3a3025', 0.18); }
+      [[6.2, 15.3], [10.2, 15.3]].forEach(([x, y]) => beam([x, y, 0], [x, y, 3.1], '#7a5838', 0.3)); gable(5.8, 11.5, 4.8, 4.2, 3.1, 2, 'x', 'shingle', 'planksV', { ov: 0.5, e: 0.4 });
+      cyl(11.4, 15.6, 0, 0.8, 0.38, 0.45, '#8a6440', { rows: 0.4, top: '#4a88ac' });
+      fence(1.4, 22.6, 11, 'x', { h: 1.1, c: '#a5937a' }); bush(2.4, 20.8, 0.9); bush(22.6, 9.6, 0.7);
+    },
+    stock: m => { const n = step(m.water, 300, 6), z = 0.2 + n * 0.17; return [['n' + n, [12.6, 15.4, 4.6, 5.4, 1.4], () => { if (mode === 'shadow') { block(12.6, 15.6, 4.4, 5, 0, 1.3, 'stone'); return; } block(12.6, 15.6, 4.4, 5, 0, 1.3, 'stone', '#b4ad9d'); floor(13.1, 16.1, 1.3, () => { rect(0, 0, 3.4, 4, '#4f4b43'); g.save(); shape([[0, 0], [3.4, 0], [3.4, 4], [0, 4]]); g.clip(); if (n) { const o = (1.3 - z) * 1.25; rect(o, o, 4, 4, '#3f7ea6'); rect(o + 0.3, o + 0.3, 1.6, 0.12, 'rgba(235,248,255,.7)'); rect(o + 1, o + 1, 1.2, 0.12, 'rgba(235,248,255,.5)'); } g.restore(); }); }]]; },
+  },
+  // Vodojem: zděný dřík s okénky, ocelová nádrž pod plechovou střechou, na ní vodoznak (kolik je uvnitř vody).
+  [B.TOWER]: {
+    up: 36, right: 14,
+    ground() { area(1, 1, 10, 10, 'gravel', 0.9); area(4.6, 8.6, 2.4, 3.2, 'cobble'); },
+    body() {
+      cyl(6, 6, 0, 1.4, 3.2, 3.1, '#9a9284', { rows: 0.5, top: '#aaa294' });
+      cyl(6, 6, 1.4, 13, 2.75, 2.35, '#a65a44', { rows: 0.55, joints: 9, top: null, bands: [[0, 0.4, '#d3bf9c'], [6, 6.5, '#d3bf9c'], [12.2, 13, '#d3bf9c']], after: (cx, by, p) => {
+        const op = (a, b, w, h, c) => { const X = cx + Math.cos(a) * p(b / 13), Y = by - b * KZ + Math.sin(a) * p(b / 13) / 2; g.beginPath(); g.moveTo(X - w - 0.3, Y + 0.3); g.lineTo(X - w - 0.3, Y - h); g.quadraticCurveTo(X, Y - h - w * 1.6, X + w + 0.3, Y - h); g.lineTo(X + w + 0.3, Y + 0.3); g.fillStyle = '#d3bf9c'; g.fill(); g.beginPath(); g.moveTo(X - w, Y); g.lineTo(X - w, Y - h); g.quadraticCurveTo(X, Y - h - w * 1.3, X + w, Y - h); g.lineTo(X + w, Y); g.fillStyle = c; g.fill(); if (c[1] === '3') { g.fillStyle = '#e4dcc8'; g.fillRect(X - 0.12, Y - h - 0.6, 0.24, h + 0.6); g.fillRect(X - w, Y - h * 0.5, w * 2, 0.22); } };
+        op(1.85, 0, 0.95, 3.6, '#5b4630'); [3, 8].forEach(b => { op(2.35, b + 0.4, 0.55, 2.2, '#3f4d57'); op(1.1, b, 0.6, 2.2, '#3f4d57'); }); } });
+      cyl(6, 6, 14.4, 1.3, 2.5, 3.7, '#8a8f8f', { top: null }); cyl(6, 6, 15.7, 5.6, 3.7, 3.7, '#8fa3a8', { rows: 1.4, joints: 10, top: '#6d7f88', bands: [[0, 0.35, '#5f7078'], [5.2, 5.6, '#5f7078']] });
+      if (mode === 'draw') { const [cx, cy] = proj(6, 6, 15.7), p = 4.1 * EL; for (const z of [0, 1.1]) { g.beginPath(); g.ellipse(cx, cy - z * KZ, p, p / 2, 0, z ? 0 : 0, Math.PI); g.strokeStyle = z ? 'rgba(60,66,70,.9)' : '#4b5257'; g.lineWidth = z ? 0.25 : 0.7; g.stroke(); } for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10; seg([cx + Math.cos(a) * p, cy + Math.sin(a) * p / 2], [cx + Math.cos(a) * p, cy + Math.sin(a) * p / 2 - 1.1 * KZ], 'rgba(60,66,70,.9)', 0.2); } }
+      cone(6, 6, 21.3, 2.9, 4.2, '#7d5344', { ribs: 11 }); cyl(6, 6, 23.6, 0.9, 0.5, 0.5, '#5f7078', { top: null }); cone(6, 6, 24.5, 0.8, 0.75, '#5a4038');
+      bush(1.8, 10.2, 0.7); bush(10.4, 2.4, 0.8);
+    },
+    stock: m => { const n = step(m.water, 200, 8); return [['v' + n, [3, 3, 7, 7, 22], () => { if (mode === 'shadow') return; const [cx, cy] = proj(6, 6, 16.9), X = cx - 1.7, Y = cy + 2.2; g.fillStyle = '#2f373c'; g.fillRect(X - 0.95, Y - 6.4, 1.9, 6.8); g.fillStyle = '#eceadf'; g.fillRect(X - 0.65, Y - 6.1, 1.3, 6.2); if (n) { g.fillStyle = '#2f7fb8'; g.fillRect(X - 0.65, Y + 0.1 - 6.2 * n / 8, 1.3, 6.2 * n / 8); } g.fillStyle = '#2f373c'; for (let i = 1; i < 6; i++) g.fillRect(X - 0.65, Y - i * 1.02, 0.6, 0.14); g.fillStyle = '#c0392b'; g.fillRect(X - 0.95, Y - 0.05 - 6.2 * n / 8, 1.9, 0.4); }]]; },
+  },
+  // Kruhová cihelna: dlouhá Hoffmannova pec s klenutými vstupy do komor, nad ní sušárna pod velkou taškovou střechou, vysoký komín, kůlny na sušení.
+  [B.BRICK]: {
+    up: 44, right: 26,
+    ground() { yard(4, 'redDirt'); track(3, 22.6, 34, 'x', 0.6, false); track(37, 22.6, 20, 'y', 0.6, false); ruts([[2, 44], [16, 44.4], [30, 45], [46, 44]]); puddle(30, 26, 1.8); area(36, 29, 11, 14, 'dirt', 0.5); },
+    body(lv) {
+      if (lv >= 3) stack(5, 3, 27, 1.2);
+      stack(41.6, 7.4, 39, 1.75, '#9b5744', { base: 6 }); block(35, 6.4, 5, 2.4, 0, 1.8, 'brick', 'brickD');   // kouřovod do komína
+      // pec: šikmé zdi s oblouky vstupů
+      const arc = (n, L, h) => { plinth(L, 0.5, '#7a4536'); for (let i = 0; i < n; i++) { const a = L * (i + 0.5) / n; archPath(a - 1.35, 0, 2.7, 3.3, 1.35); g.fillStyle = '#c88a68'; g.fill(); archPath(a - 1, 0, 2, 2.9, 1); g.fillStyle = i % 3 === 1 ? '#94543f' : '#1c1412'; g.fill(); if (i % 3 !== 1) { const gr = g.createLinearGradient(0, 0, 0, 2.4); gr.addColorStop(0, 'rgba(255,150,70,.35)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = gr; g.fill(); } else for (let b = 0.4; b < 2.6; b += 0.4) rect(a - 0.9, b, 1.8, 0.07, 'rgba(50,20,12,.5)'); } rect(0, h - 0.35, L, 0.35, '#c88a68'); };
+      block(3.6, 4, 31, 15, 0, 4.2, 'brick', '#6b4b3a', { l: (L, h) => arc(9, L, h), r: (L, h) => arc(4, L, h) });
+      // patro sušárny s žaluziemi
+      const lou = (n, L, h) => { for (let i = 0; i < n; i++) { const a = L * (i + 0.5) / n, w = L / n * 0.62; rect(a - w / 2, 0.8, w, h - 1.5, '#2d2119'); for (let b = 1; b < h - 0.8; b += 0.42) rect(a - w / 2, b, w, 0.22, '#9c7650'); } rect(0, h - 0.3, L, 0.3, '#5a4028'); };
+      block(4.6, 5, 29, 13, 4.2, 3.6, 'planksV', null, { l: (L, h) => lou(9, L, h), r: (L, h) => lou(4, L, h) });
+      gable(4.6, 5, 29, 13, 7.8, 5.6, 'x', 'tiles', 'planksV', { ov: 1.5, e: 1.1, gable: D => { wins(3, D, 0.7, 1.3, 1.5, { from: 2.6, to: D - 2.6, sur: '#5a4028', sill: null }); win(D / 2 - 0.6, 3, 1.2, 1, { sur: '#5a4028', sill: null }); }, roof: (L, h) => { for (let a = 3; a < L - 3; a += 5.6) { rect(a, h * 0.45, 2.4, 0.4, 'rgba(20,10,8,.5)'); rect(a, h * 0.48, 2.4, 0.75, '#7a4634'); } } });
+      for (let i = 0; i < 4; i++) vent(8.6 + i * 6.8, 11.5, 13, 0.55);
+      // kůlny na sušení cihel: police pod nízkou střechou
+      const shed = (x, y, w, d) => {
+        block(x, y, w, d, 0, 0.3, 'dirt', 'dirt'); block(x + 0.6, y + 0.6, w - 1.2, d - 1.4, 0.3, 2.2, '#a8694c', '#b57556', { l: L => { for (let b = 0; b < 2.2; b += 0.55) { rect(0, b, L, 0.1, '#5a4028'); for (let a = 0.1; a < L; a += 0.42) rect(a, b + 0.1, 0.3, 0.36, ['#bd7a58', '#a8644a', '#c98a66'][(a * 7 | 0) % 3]); } for (let a = 0; a < L; a += 2.4) rect(a, 0, 0.16, 2.2, '#4a3422'); }, r: L => { for (let b = 0; b < 2.2; b += 0.55) rect(0, b, L, 0.1, '#5a4028'); rect(0, 0, L, 2.2, dim(0.8)); } });
+        for (let i = 0; i <= 4; i++) beam([x + w * i / 4, y + d, 0], [x + w * i / 4, y + d, 2.9], '#6b4e34', 0.26); beam([x + w, y, 0], [x + w, y, 2.9], '#6b4e34', 0.26); gable(x, y, w, d, 2.9, 1.8, 'x', 'tilesD', 'planksV', { ov: 0.8, e: 0.5 });
+      };
+      shed(3, 25, 16.5, 5); if (lv >= 2) shed(3, 34.4, 16.5, 5);
+      // lisovna u hlíny
+      block(39, 14, 6.6, 6.4, 0, 4, 'brick', null, { l: (L, h) => { plinth(L); gate(0.9, 0, 2, 2.8, '#4b5257', { arch: 0.4 }); win(4, 1.4, 1.4, 1.7, { arch: 0.4 }); cornice(L, h - 0.35); }, r: (L, h) => { plinth(L); wins(2, L, 1.4, 1.3, 1.7, { arch: 0.4 }); cornice(L, h - 0.35); } }); gable(39, 14, 6.6, 6.4, 4, 2.6, 'x', 'tilesD', 'brick', { gable: D => win(D / 2 - 0.5, 0.5, 1, 1.1, { arch: 0.4 }) });
+      tub(22, 22.6, CLAY); tub(23.8, 22.6, CLAY); tub(26.6, 22.6, null); fence(1.6, 46.6, 12, 'x'); lamp(21, 32); lamp(36, 44);
+    },
+    stock: m => {
+      const n = step(m.bricks, 300, 12), k = step(m.stone, 200, 8), r = 2 + k * 0.42, o = [];
+      if (n) o.push(['c' + n, [21.6, 29, 12.6, 15.6, 3], () => { for (let i = 0; i < n; i++) bricks(22 + (i % 3) * 4, 29.6 + (i / 3 | 0) * 3.7, 3.2, 2.5, 1.5 + (i * 5 % 3) * 0.35); }]);
+      if (k) o.push(['h' + k, [41 - r * 1.1, 34.6 - r, r * 2.2, r * 2, r * 0.75], () => heap(41, 34.6, r, r, r * 0.66, STONE, 0.5, 15)]);
+      return o;
+    },
+    anim(ctx, m, now, lv) { const f = m.stone > 0 || m.bricks > 0 ? 1 : 0.25; smoke(ctx, 41.6, 7.4, 39, now, { col: GREY, a: 0.85 * f, r: 2.4, rise: 30, n: 7 }); if (lv >= 3) smoke(ctx, 5, 3, 27, now, { a: 0.8 * f, r: 2 }); },
+  },
+  // Huť: vysoká pec v ocelové konstrukci se šikmou zavážkou, tři ohřívače větru s kopulemi, prašník a plynové potrubí, licí hala, rudný dvůr.
+  [B.SMELTER]: {
+    up: 66, right: 24,
+    ground() { yard(4, 'coalDirt'); area(34, 18, 12.6, 27, 'dirt', 0.5); track(2, 34.6, 31, 'x'); track(33.2, 17, 29, 'y', 0.9); ruts([[2, 44.6], [14, 45], [30, 44.4]]); puddle(8, 40, 1.8); },
+    body(lv) {
+      stack(4.6, 5, 40, 1.8, '#8d5140');
+      if (lv >= 3) stack(43.6, 4.6, 34, 1.5, '#8d5140');
+      // ohřívače větru: ocelové válce s kopulí, lávka nahoře
+      const st = [[10.4, 5.2], [16.6, 5.2], [22.8, 5.2]]; if (lv >= 2) st.push([10.4, 12]);
+      st.forEach(([x, y]) => { cyl(x, y, 0, 1, 2.9, 2.9, '#8d877b', { top: null }); cyl(x, y, 1, 18, 2.55, 2.55, '#6e5a50', { rows: 1.8, joints: 8, top: null, bands: [[9, 9.5, '#4a403a']] }); dome(x, y, 19, 2.55, 2.3, '#7b655a'); cyl(x, y, 21, 1, 0.5, 0.5, '#4a403a'); });
+      pipe([[10.4, 7.9, 3], [22.8, 7.9, 3], [27.5, 10.4, 3]], '#8a5a44', 0.8);
+      if (mode === 'draw') { [0.6, 1.3].forEach(h => seg(proj(8, 7.8, 18.6 + h), proj(25.4, 7.8, 18.6 + h), '#5f666b', 0.18)); } beam([8, 7.8, 18.6], [25.4, 7.8, 18.6], '#5b5450', 0.35);
+      // vysoká pec
+      const fx = 31, fy = 12.4; cyl(fx, fy, 0, 2, 5, 4.8, '#8a6a58', { rows: 0.5, top: '#77706a' });
+      cyl(fx, fy, 2, 5, 3.4, 3.9, '#6a5148', { rows: 1.2, top: null }); cyl(fx, fy, 7, 13.5, 4.1, 2.6, '#70564b', { rows: 1.35, joints: 9, top: '#4f433d', bands: [[0, 0.6, '#443a35'], [6.4, 6.9, '#443a35'], [12.9, 13.5, '#443a35']] });
+      [[-1, 1], [0.1, 1.35], [1.2, 0.8]].forEach(([a, b]) => beam([fx + a * 4.2, fy + b * 3.6, 0], [fx + a * 3.4, fy + b * 3, 20.6], '#4b4744', 0.55));
+      [7, 14].forEach(z => ringW(fx, fy, z, z < 10 ? 5 : 4.2)); block(fx - 3.4, fy - 3.4, 6.8, 6.8, 20.4, 0.4, '#4b4744', '#6a6461'); ringRail(fx - 3.4, fy - 3.4, 6.8, 20.8);
+      cyl(fx, fy, 20.8, 3, 1.9, 1.1, '#5d4a42', { top: '#3a302c' }); [[-2.4, 2.4], [2.4, 2.4], [2.4, -2.4]].forEach(([a, b]) => beam([fx + a, fy + b, 20.8], [fx + a * 0.6, fy + b * 0.6, 27], '#4b4744', 0.32)); block(fx - 1.7, fy - 1.7, 3.4, 3.4, 27, 0.5, '#4b4744', '#6a6461');
+      // odvod plynu do prašníku
+      pipe([[fx - 1, fy, 23], [fx - 1.4, fy, 28], [fx - 5.6, fy + 2.4, 25], [25.4, 16, 12]], '#7b5a4b', 1.3); cone(25.4, 16.2, 10, 2, 2, '#6e5a50'); cyl(25.4, 16.2, 4.6, 5.6, 2, 2, '#6e5a50', { rows: 1.4, joints: 6, top: null }); cone(25.4, 16.2, 10.2, 2.2, 2.05, '#77625a'); [[24, 17.4], [26.8, 17.4], [26.8, 15]].forEach(([x, y]) => beam([x, y, 0], [x, y, 5], '#4b4744', 0.35));
+      // šikmý výtah (skip)
+      truss([33.6, 13, 21.6], [41.4, 24.4, 0], [33.6, 13, 23.2], [42.2, 25.6, 0.8], 11, '#5a5654', 0.3); truss([35.4, 11.8, 21.6], [43.4, 23.2, 0], [35.4, 11.8, 23.2], [44.2, 24.4, 0.8], 11, '#6b6663', 0.34); beam([38, 19.2, 0], [38, 19.2, 10.6], '#5a5654', 0.35); beam([39.6, 18, 0], [39.6, 18, 10.6], '#5a5654', 0.35);
+      if (mode === 'draw') { const p = at3([34.5, 12.4, 22], [42.4, 23.8, 0], 0.45); block(p[0] - 0.8, p[1] - 0.8, 1.6, 1.6, p[2] + 0.2, 1.4, '#4b4744', '#7c4230'); }
+      // licí hala
+      const w = { arch: 0.8, nx: 3, ny: 3 };
+      block(3, 19, 25, 12.6, 0, 7.6, 'brick', null, { l: (L, h) => { plinth(L); piers(6, L, h, 0.8, '#8f4a35'); [1, 9.4, 17.8].forEach(a => { archPath(a + 0.9, 0, 4.4, 5.2, 1.6); g.fillStyle = '#c88a68'; g.fill(); archPath(a + 1.3, 0, 3.6, 4.7, 1.4); g.fillStyle = '#1b1310'; g.fill(); }); wins(2, 4, 1.8, 1.2, 3.2, { ...w, nx: 2, from: 6.3, to: 9.7 }); wins(2, 4, 1.8, 1.2, 3.2, { ...w, nx: 2, from: 14.7, to: 18.1 }); cornice(L, h - 0.5); }, r: (L, h) => { plinth(L); piers(4, L, h, 0.7, '#8f4a35'); wins(4, L, 1.8, 1.6, 4, w); cornice(L, h - 0.5); } });
+      gable(3, 19, 25, 12.6, 7.6, 3.6, 'x', 'sheetR', 'brick', { ov: 0.7, e: 0.5, gable: D => wins(3, D, 0.5, 1.2, 1.4, { from: 3.4, to: D - 3.4, arch: 0.6 }) });
+      block(6, 24.1, 19, 2.6, 10.6, 1.5, 'sheet', null, { l: L => { for (let a = 0.4; a < L; a += 0.9) rect(a, 0.25, 0.55, 1, 'rgba(18,14,12,.75)'); } }); gable(6, 24.1, 19, 2.6, 12.1, 0.8, 'x', 'sheetR', 'sheet', { ov: 0.4, e: 0.4 });
+      // struskový vůz a vůz na surové železo na vlečce
+      ladle(6, 34.6); ladle(11, 34.6); lamp(30.6, 32); fence(1.6, 46.6, 26, 'x', { mesh: 1 });
+    },
+    stock: m => {
+      const a = step(m.ore, 200, 8), b = step(m.coal, 200, 8), n = step(m.steel, 300, 12), r = 1.9 + a * 0.36, q = 1.9 + b * 0.36, o = [];
+      if (a) o.push(['o' + a, [40.6 - r * 1.1, 30.4 - r, r * 2.2, r * 2, r * 0.8], () => heap(40.6, 30.4, r, r, r * 0.68, ORE, 0.45, 21)]);
+      if (b) o.push(['c' + b, [40.6 - q * 1.1, 40.4 - q, q * 2.2, q * 2, q * 0.8], () => heap(40.6, 40.4, q, q, q * 0.68, COAL, 0.45, 22)]);
+      if (n) o.push(['s' + n, [13.6, 37.4, 17, 7.6, 2.5], () => { for (let i = 0; i < n; i++) billets(14 + (i % 4) * 4.1, 37.8 + (i % 8 >> 2) * 3.4, 3.4, 2.4, i > 7 ? 0.95 : 0); }]);
+      return o;
+    },
+    anim(ctx, m, now, lv) {
+      const f = m.ore > 0 && m.coal > 0 ? 1 : 0.15, k = f * (0.8 + 0.2 * Math.sin(now * 5) * Math.sin(now * 3.1));
+      [6.1, 14.5, 22.9].forEach((x, i) => glow(ctx, x, 31.8, 1.6, 2.6 + i % 2, k * 0.95)); glow(ctx, 31, 12.4, 24.6, 3.4, k * 0.7);
+      smoke(ctx, 4.6, 5, 40, now, { col: DARKS, a: 0.85 * f, r: 2.6, rise: 32, n: 7 }); smoke(ctx, 31, 12.4, 28, now, { col: '196,150,110', a: 0.5 * f, r: 2, rise: 20, n: 5 }); smoke(ctx, 16, 25.4, 13, now, { col: WHITE, a: 0.45 * f, r: 2, rise: 16, n: 5 });
+      if (lv >= 3) smoke(ctx, 43.6, 4.6, 34, now, { col: DARKS, a: 0.8 * f, r: 2.2 });
+    },
+  },
+  // Strojírenská továrna: cihlová hala s pilovou (šedovou) střechou, kotelna s komínem, rampa s přístřeškem; od 2. úrovně patrová správní budova.
+  [B.FACTORY]: {
+    up: 52, right: 28,
+    ground() { yard(4, 'cobble', { pad: 1 }); track(2, 41.4, 44, 'x'); ruts([[2, 33], [16, 32.6], [34, 33.4], [47, 33]]); puddle(20, 45, 1.4); },
+    body(lv) {
+      // kotelna a komín vzadu
+      stack(43, 5, 37, 1.6); block(38.4, 9.6, 7.4, 8, 0, 6, 'brickD', 'tar', { l: (L, h) => { plinth(L); wins(2, L, 1.6, 1.8, 3, { arch: 0.7, ny: 3 }); cornice(L, h - 0.45); }, r: (L, h) => { plinth(L); gate(0.8, 0, 2.2, 3.2, '#4b5257', { arch: 0.5 }); wins(2, L, 1.6, 1.5, 3, { from: 3.4, arch: 0.7, ny: 3 }); cornice(L, h - 0.45); } });
+      if (lv >= 3) { cyl(41, 13.4, 6, 3.4, 1.7, 1.7, '#7f939c', { rows: 1.1, top: '#93a5ad' }); cone(41, 13.4, 9.4, 0.9, 1.8, '#6d7f88', { ribs: 6 }); }
+      // hala: pět pilových lodí po 6,6 m; prosklená strana míří doprava
+      const X = 3.4, Y = 5, W = 6.6, D = 20, H = 6.2, n = 5, r = 2.9, w = { nx: 4, ny: 4, arch: 0.7 };
+      if (mode === 'shadow') hull([[X, Y, 0], [X + n * W, Y, 0], [X + n * W, Y + D, 0], [X, Y + D, 0], [X, Y, H + r], [X + n * W, Y, H + r], [X + n * W, Y + D, H + r], [X, Y + D, H + 1]]);
+      else {
+        for (let i = 0; i < n; i++) {   // zezadu (zleva) dopředu: sklon, pak svislé prosklení
+          const x = X + i * W, k = Math.hypot(W - 1.1, r);
+          plane([x, Y + D, H], [0, -1, 0], [(W - 1.1) / k, 0, r / k], () => { fillShape([[0, 0], [D, 0], [D, k], [0, k]], 'tar', lit(-r, 0, W), false); });
+          plane([x + W, Y + D, H], [0, -1, 0], [-0.354, 0, 0.935], () => { const h = 3.1; rect(0, 0, D, h, '#4a4f52'); rect(0.2, 0.3, D - 0.4, h - 0.6, '#5d7f90'); const gr = g.createLinearGradient(0, 0, D, h); gr.addColorStop(0, 'rgba(215,235,240,.55)'); gr.addColorStop(0.5, 'rgba(120,160,175,.15)'); gr.addColorStop(1, 'rgba(215,235,240,.4)'); g.fillStyle = gr; g.fillRect(0.2, 0.3, D - 0.4, h - 0.6); for (let a = 0.2; a < D; a += 0.9) rect(a, 0.3, 0.14, h - 0.6, '#3d4447'); rect(0, h * 0.5, D, 0.12, '#3d4447'); });
+        }
+      }
+      block(X, Y, n * W, D, 0, H, 'brick', null, { l: (L, h) => {
+        plinth(L, 0.9); g.save(); for (let i = 0; i < n; i++) { shape([[i * W, h - 0.01], [(i + 1) * W, h - 0.01], [(i + 1) * W - 1.1, h + r]]); g.fillStyle = paint('brick'); g.fill(); g.fillStyle = dim(fL); g.fill(); g.lineWidth = 0.35; g.strokeStyle = '#d3bf9c'; g.beginPath(); g.moveTo(i * W, h + 0.1); g.lineTo((i + 1) * W - 1.1, h + r); g.lineTo((i + 1) * W, h); g.stroke(); win((i + 1) * W - 2.6, h + 0.35, 1.2, 1.1, { nx: 2, ny: 1, sill: null }); } g.restore();
+        piers(n, L, h, 0.8, '#8f4a35'); for (let i = 0; i < n; i++) if (i === 3) { gate(i * W + 1.4, 0, 3.8, 4.4, '#46525a', { arch: 0.7 }); } else win(i * W + 1.2, 1.5, W - 2.4, 3.6, w); rect(0, h - 0.5, L, 0.3, '#d3bf9c'); },
+      r: (L, h) => { plinth(L, 0.9); piers(5, L, h, 0.7, '#8f4a35'); wins(5, L, 1.5, 2.6, 3.6, { ...w, nx: 3 }); rect(0, h - 0.5, L, 0.3, '#d3bf9c'); } });
+      [8, 21, 27.6].forEach(x => vent(x, 9, H + 1.6, 0.5));
+      // rampa s přístřeškem
+      block(4, 25, 16, 4.4, 0, 1.1, 'concrete'); for (let x = 5; x < 20; x += 4.6) beam([x, 28.9, 1.1], [x, 28.9, 4.5], '#5d666c', 0.24); lean(4, 25, 16, 4.6, 4.4, 1, 'y', 'sheet', null, 0.4);
+      if (lv >= 2) {   // správní budova
+        const o = { nx: 2, ny: 3 }, f = (k, L, h) => { plinth(L, 1); wins(k, L, 1.9, 1.3, 2, o); wins(k, L, 5.2, 1.3, 2, o); wins(k, L, 8.5, 1.3, 1.9, o); [4.4, 7.8].forEach(b => rect(0, b, L, 0.25, '#d3bf9c')); cornice(L, h - 0.6, '#d3bf9c', 0.5); };
+        block(38.2, 21, 8, 10.6, 0, 11.4, 'brickY', 'tar', { l: (L, h) => { f(3, L, h); gate(3.2, 0, 1.7, 3.2, '#5b4630', { arch: 0.6 }); }, r: (L, h) => f(4, L, h) }); block(38.2, 21, 8, 10.6, 11.4, 0.6, '#cbb795', 'tar'); block(43, 23.4, 1, 1, 12, 1.4, 'brick', '#3a302c');
+      }
+      hand(30, 41.4); lamp(24, 31); lamp(36, 37.4); fence(1.6, 46.6, 44, 'x', { mesh: 1 });
+    },
+    stock: m => {
+      const n = step(m.goods, 300, 12), k = step(m.steel, 200, 8), o = [];
+      if (n) o.push(['b' + n, [4.4, 30, 15.6, 8.4, 4], () => { for (let i = 0; i < n; i++) crate(4.8 + (i % 6) * 2.5, 30.6 + (i / 6 | 0) * 3.6, 2, 2, 0, 1.5 + (i * 5 % 3) * 0.3, ['#b18a58', '#a37d4e', '#bd9764'][i % 3]); }]);
+      if (k) o.push(['t' + k, [22.6, 35, 16, 5, 3], () => { for (let i = 0; i < k; i++) billets(23 + (i % 4) * 3.9, 35.6, 3.4, 2.6, i > 3 ? 0.95 : 0); }]);
+      return o;
+    },
+    anim(ctx, m, now) { smoke(ctx, 43, 5, 37, now, { a: m.steel > 0 ? 0.85 : 0.2, r: 2.3, rise: 28, n: 7 }); },
+  },
+  // Uhelná elektrárna z meziválečné doby: chladicí věže vzadu, vysoká kotelna s bunkry a dvěma komíny, strojovna s okny přes celou výšku, rozvodna, skládka uhlí.
+  // Vedení (powerart.js) se připojuje portálem kdekoli na kraji pozemku, proto je okraj (asi 1 m) volný a blízko něj nestojí nic vysokého.
+  [B.POWER]: {
+    up: 46, right: 18,
+    ground() { yard(4, 'gravel'); area(27.6, 27, 18.6, 19, 'coalDirt', 0.9); track(29.6, 27.4, 18, 'y'); area(2.4, 38.4, 21, 7.6, 'concrete', 0.9); ruts([[2, 37], [14, 36.8], [26, 37.4]]); },
+    body(lv) {
+      // chladicí věže (počet podle úrovně)
+      [[9.6, 9.4], [38, 9.4], [23.8, 9.4]].slice(0, lv).forEach(([x, y]) => {
+        const R = q => (5.6 - 2.1 * Math.sin(Math.min(1, q * 1.12) * 2.6)) * EL; cyl(x, y, 0, 0.5, 6.2, 6.2, '#8f8c84', { top: '#6b6963' });
+        if (mode === 'draw') { const [cx, by] = proj(x, y, 0.5), p = 5.5 * EL; g.fillStyle = '#2f3132'; g.beginPath(); g.ellipse(cx, by, p, p / 2, 0, 0, Math.PI); g.lineTo(cx - p, by - 3); g.lineTo(cx + p, by - 3); g.fill(); for (let i = 0; i <= 14; i++) { const a = Math.PI * i / 14; seg([cx + Math.cos(a) * p, by + Math.sin(a) * p / 2], [cx + Math.cos(a + 0.09) * p * 0.98, by - 3 + Math.sin(a) * p / 2], '#b9b6ac', 0.35); } }
+        cyl(x, y, 2.2, 22, 5.5, 3.8, '#c3c0b6', { rows: 1.7, joints: 15, prof: R, top: '#a7a49b', hole: '#3f4244' });
+      });
+      // kotelna: vysoká hala, nad ní uhelné bunkry
+      const b1 = { arch: 0.9, nx: 3, ny: 5 };
+      block(4, 19.4, 21, 9, 0, 14.4, 'brick', 'tar', { l: (L, h) => { piers(6, L, h, 0.8, '#8f4a35'); wins(6, L, 9.2, 1.7, 3.4, { ...b1, ny: 4 }); cornice(L, h - 0.7, '#d3bf9c', 0.6); }, r: (L, h) => { plinth(L); piers(3, L, h, 0.8, '#8f4a35'); wins(3, L, 1.8, 1.6, 6, b1); wins(3, L, 9.2, 1.6, 3.4, { ...b1, ny: 4 }); cornice(L, h - 0.7, '#d3bf9c', 0.6); } });
+      block(6, 21, 17, 5, 14.4, 3.6, 'sheet', 'tar', { l: (L, h) => wins(7, L, 1.1, 1.5, 1.4, { sur: null, nx: 3, ny: 2, sill: null }), r: (L, h) => wins(2, L, 1.1, 1.5, 1.4, { sur: null, nx: 3, ny: 2, sill: null }) });
+      [9, 14.5, 20].forEach(x => vent(x, 23.4, 18, 0.7));
+      stack(29.4, 20.4, 41, 1.7); stack(34.8, 20.4, 41, 1.7); block(25, 19.6, 12, 1.6, 0, 3, 'brick', 'brickD');
+      // strojovna
+      block(4, 28.4, 21, 7.4, 0, 8.4, 'brick', null, { l: (L, h) => { plinth(L, 1); piers(6, L, h, 0.8, '#8f4a35'); wins(6, L, 1.6, 2.1, 5.4, { ...b1, skip: [5] }); gate(18.1, 0, 2, 3.4, '#46525a', { arch: 0.6 }); win(18.2, 4.8, 1.8, 2.2, { arch: 0.6 }); cornice(L, h - 0.6, '#d3bf9c', 0.5); }, r: (L, h) => { plinth(L, 1); piers(2, L, h, 0.8, '#8f4a35'); wins(2, L, 1.6, 2, 5.4, b1); cornice(L, h - 0.6, '#d3bf9c', 0.5); } });
+      gable(4, 28.4, 21, 7.4, 8.4, 2.3, 'x', 'slate', 'brick', { ov: 0.5, e: 0.4, gable: D => { g.beginPath(); g.arc(D / 2, 0.9, 0.6, 0, 6.3); g.fillStyle = '#d3bf9c'; g.fill(); g.beginPath(); g.arc(D / 2, 0.9, 0.42, 0, 6.3); g.fillStyle = '#3f4d57'; g.fill(); }, roof: (L, h) => { rect(2, h * 0.4, L - 4, h * 0.32, '#3d4447'); rect(2.2, h * 0.43, L - 4.4, h * 0.26, '#7c9caa'); for (let a = 2.2; a < L - 2; a += 0.9) rect(a, h * 0.42, 0.12, h * 0.28, '#3d4447'); } });
+      // zauhlovací most od výsypky u koleje
+      block(27.8, 34.4, 4, 4.4, 0, 3.4, 'concrete', 'tar', { l: () => rect(0.7, 0, 2.6, 2.6, '#1f1d1b') }); [[29.8, 31, 6.2], [29.8, 27.6, 10.2]].forEach(([x, y, z]) => { beam([x - 0.9, y, 0], [x - 0.6, y, z], '#5d666c', 0.3); beam([x + 0.9, y, 0], [x + 0.6, y, z], '#5d666c', 0.3); }); gallery([29.8, 36, 3.2], [29.8, 24, 14.6], 2, 2, 'sheet'); block(25, 22, 6, 2.2, 14.4, 2.4, 'sheet', 'sheetR');
+      // rozvodna: transformátory a portály s izolátory
+      const pg = x => { beam([x, 39.4, 0], [x, 39.4, 6.4], '#6d767d', 0.24); beam([x, 44.6, 0], [x, 44.6, 6.4], '#6d767d', 0.24); beam([x, 39.2, 6.2], [x, 44.8, 6.2], '#6d767d', 0.26); if (mode === 'draw') [40.4, 42, 43.6].forEach(y => { seg(proj(x, y, 6.1), proj(x, y, 5), '#7d4632', 0.55); }); };
+      pg(4); if (mode === 'draw') [40.4, 42, 43.6].forEach(y => seg(proj(4, y, 5), proj(13, y, 5), 'rgba(35,38,42,.75)', 0.14)); pg(13);
+      const tr = (x, y) => { block(x, y, 2.6, 2, 0.3, 2.5, '#7c9184', '#93a89a', { l: L => { for (let a = 0.2; a < L; a += 0.4) rect(a, 0.2, 0.2, 2, 'rgba(20,30,26,.5)'); }, r: L => { for (let a = 0.2; a < L; a += 0.4) rect(a, 0.2, 0.2, 2, 'rgba(20,30,26,.5)'); } }); if (mode === 'draw') [0.5, 1.3, 2.1].forEach(d => { const p = proj(x + d, y + 1, 2.8); seg(p, [p[0], p[1] - 2], '#7d4632', 0.6); g.fillStyle = '#d7dce1'; g.fillRect(p[0] - 0.35, p[1] - 2.5, 0.7, 0.6); }); };
+      tr(6.4, 40.8); tr(15.6, 40.8); tr(19.4, 40.8); fence(2.4, 45.8, 21, 'x', { mesh: 1, h: 2 }); fence(23.4, 38.4, 7.4, 'y', { mesh: 1, h: 2 }); lamp(26, 40);
+    },
+    stock: m => { const n = step(m.coal, 200, 9), r = 2.2 + n * 0.46; return n ? [['c' + n, [38.6 - r * 1.15, 36.4 - r * 1.1, r * 2.3, r * 2.2, r * 0.8], () => heap(38.6, 36.4, r, r * 1.05, r * 0.66, COAL, 0.5, 31)]] : []; },
+    anim(ctx, m, now, lv) {
+      const f = m.coal > 0 ? 1 : 0.25; [[9.6, 9.4], [38, 9.4], [23.8, 9.4]].slice(0, lv).forEach(([x, y]) => smoke(ctx, x, y, 24.6, now, { col: WHITE, a: 0.8 * f, r: 4.4, rise: 24, n: 7, speed: 0.12 }));
+      [29.4, 34.8].forEach(x => smoke(ctx, x, 20.4, 41, now, { a: 0.85 * f, r: 2.3, rise: 30, n: 7 }));
+    },
+  },
 };
