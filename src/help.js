@@ -95,7 +95,7 @@ export const HELP = [
     table(['Letadlo', 'Prodej', 'Míst', 'Letiště'], planes.map(v => [v.name, years(v), v.cap, v.big ? 'jen velké' : 'malé i velké'])); } },
 
   { id: 'orders', icon: '🔁', title: 'Trasy a překládání', html: () =>
-    ul(['Vozidlo má seznam až <b>' + MAX_ORDERS + ' zastávek</b> a objíždí je dokola.', '<b>⏳ plno</b> znamená, že čeká na plný náklad. Bez toho nákladní vozidlo odjede nejpozději po ' + LOAD_WAIT_DAYS / DAY_TICKS + ' dnech s tím, co má.', '<b>Překládání:</b> na zastávce dej „📥 složit do skladu“ a jinému vozidlu „📤 naložit ze skladu“. Třeba auto sveze dřevo k nádraží a vlak ho odveze dál. Sklad pojme ' + CS_MAX + ' kusů od každého zboží.', 'Zaplatí se až v cíli podle celé vzdálenosti a výdělek se mezi vozidla rozdělí.', 'Lidé a pošta se nepřekládají.']) },
+    ul(['<b>Rozjezd a brzdění:</b> těžký náklad a slabá lokomotiva znamenají pomalý rozjezd. Časté zastávky a semafory proto vozidlo zdrží.', 'Vozidlo má seznam až <b>' + MAX_ORDERS + ' zastávek</b> a objíždí je dokola.', '<b>⏳ plno</b> znamená, že čeká na plný náklad. Bez toho nákladní vozidlo odjede nejpozději po ' + LOAD_WAIT_DAYS / DAY_TICKS + ' dnech s tím, co má.', '<b>Překládání:</b> na zastávce dej „📥 složit do skladu“ a jinému vozidlu „📤 naložit ze skladu“. Třeba auto sveze dřevo k nádraží a vlak ho odveze dál. Sklad pojme ' + CS_MAX + ' kusů od každého zboží.', 'Zaplatí se až v cíli podle celé vzdálenosti a výdělek se mezi vozidla rozdělí.', 'Lidé a pošta se nepřekládají.']) },
 
   { id: 'vehicles', icon: '🚚', title: 'Auta, autobusy, údržba', html: () => {
     const row = v => [v.name, years(v), v.cap];

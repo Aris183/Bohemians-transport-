@@ -10,6 +10,7 @@ import { state, notify } from './state.js';
 import { bfs } from './pathfinding.js';
 import { airGeom } from './air.js';
 import { gateHolds } from './crossing.js';
+import { driveSpeed } from './motion.js';
 import { spend } from './buildings.js';
 import { book } from './finance.js';
 import { rectDist, groundAt, stW, stH, isWired } from './world.js';
@@ -561,15 +562,18 @@ export function trail(k) {
 // Kolona: auto čeká, když je těsně před ním (těsně za jeho nárazníkem, ve stejném pruhu a stejným směrem) jiné auto nebo autobus.
 const lenOf = k => (k.type === 'bus' ? 10 : 7.2) / 12;   // délka auta v polích (jako ve vykreslení)
 const QUEUE_MAX = 800, FACE_V = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-function blockedAhead(k) {
-  const [fx, fy] = FACE_V[k.face || 0];
+function blockedAhead(k, see) {   // see.gap, see.v = mezera k nejbližšímu vozidlu vpředu (do 3 polí) a jeho rychlost, aby auto včas přibrzdilo
+  const [fx, fy] = FACE_V[k.face || 0]; let hit = null;
   for (const v of state.trucks) {
     if (v === k || !v.out || v.air || isTrain(v) || v.face !== k.face) continue;
-    const rx = v.x - k.x, ry = v.y - k.y; if (Math.abs(rx) > 1 || Math.abs(ry) > 1) continue;
+    const rx = v.x - k.x, ry = v.y - k.y; if (Math.abs(rx) > 3 || Math.abs(ry) > 3) continue;
     const along = rx * fx + ry * fy, across = Math.abs(-rx * fy + ry * fx);
-    if ((along > 0.05 || (along > -0.05 && v.id < k.id)) && along <= (lenOf(k) + lenOf(v)) / 2 + 0.12 && across < 0.3) return v;   // i při stejné poloze (výjezd z depa) vpředu jede vozidlo s nižším číslem
+    if (across >= 0.3 || !(along > 0.05 || (along > -0.05 && v.id < k.id))) continue;   // i při stejné poloze (výjezd z depa) vpředu jede vozidlo s nižším číslem
+    const gap = along - (lenOf(k) + lenOf(v)) / 2 - 0.12;
+    if (gap < see.gap) { see.gap = gap; see.v = v.v || 0; }
+    if (gap <= 0 && !hit) hit = v;
   }
-  return null;
+  return hit;
 }
 // Jeden krok auta (volá se opakovaně z herní smyčky).
 
@@ -652,15 +656,16 @@ export function stepTruck(k) {
   if (isTrain(k)) wagList(k).forEach(w => { if (w.load > 0 && (w.cargo === 'pax' || w.cargo === 'mail')) w.trip = (w.trip || 0) + 1; });   // jak dlouho už cestující jedou (20 kroků = 1 den)
   if (isPlane(k)) return stepPlane(k);
   if (k.broken > 0) { k.broken--; k.v = 0; return; }   // porucha: auto stojí
+  const v0 = k.v || 0;
   if (k.path.length) {
-    const g = k.path[0], dx = g.x - k.x, dy = g.y - k.y, d = Math.hypot(dx, dy);
+    let see = null; const g = k.path[0], dx = g.x - k.x, dy = g.y - k.y, d = Math.hypot(dx, dy);
     if (d > 1e-3) {   // je-li cíl kroku (skoro) přesně tam, kde vozidlo stojí, směr se nemění (dřív se otočilo o 180° na jeden snímek – „blikání“)
       k.rot = Math.abs(dx) > 1e-3 && Math.abs(dy) > 1e-3 && Math.abs(Math.abs(dx) - Math.abs(dy)) < 1e-3 ? (dx * dy > 0 ? 45 : -45) : 0;   // šikmý krok (45°)
       k.face = Math.abs(dx) >= Math.abs(dy) - 1e-3 ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);   // směr jízdy pro kreslení
     }
     if (!isTrain(k)) {   // auta jedou v koloně: za vozidlem, které je těsně před nimi ve stejném pruhu, počkají (kolona; po QUEUE_MAX krocích projedou, aby nikdy neuvázla)
       if (gateHolds(k, lenOf(k))) { k.v = 0; k.queue = 0; return; }   // zavřené závory
-      const blk = blockedAhead(k);
+      see = { gap: 9, v: 0 }; const blk = blockedAhead(k, see); if (see.gap > 8) see = null;
       k.gateQ = !!blk && !blk.v && ((blk.gate || 0) > 0 || !!blk.gateQ);   // kolona před závorami čeká, dokud se neotevřou (nepočítá se do QUEUE_MAX)
       if (k.gateQ) { k.v = 0; return; }
       if (blk && (k.queue || 0) < QUEUE_MAX) { k.queue = (k.queue || 0) + 1; k.v = 0; return; }
@@ -669,14 +674,15 @@ export function stepTruck(k) {
     if (isTrain(k) && (depotBlocked(k) || signalHolds(k))) { k.v = 0; return; }   // před vraty depa je jiný vlak, nebo semafor   // semafor: úsek za ním je obsazený jiným vlakem
     const br = state.bridge[Math.round(k.y)][Math.round(k.x)], up = !state.tunnel[Math.round(k.y)][Math.round(k.x)] && !br && groundAt(g.x + 0.5, g.y + 0.5) > groundAt(k.x + 0.5, k.y + 0.5) + 0.01;   // v tunelu se do kopce nezpomaluje
     const upF = isTrain(k) ? Math.max(0.25, UPHILL_SPEED - TRAIN_UPHILL_FULL * wagCount(k) / locoOf(k).power) : UPHILL_SPEED;   // vlak do kopce zpomalí tím víc, čím víc vagónů táhne
-    const sp = (isTrain(k) ? locoOf(k).speed : modelOf(k).speed) * (br ? bridgeType(br).speed : 1) * (isElectric(k) ? isWired(Math.round(k.x), Math.round(k.y)) ? powerFactor(k) : 0.3 : 1) * (up ? upF : 1);   // na dřevěném mostě a do kopce pomaleji
+    const force = isElectric(k) ? isWired(Math.round(k.x), Math.round(k.y)) ? powerFactor(k) : 0.3 : 1;
+    const max = (isTrain(k) ? locoOf(k).speed : modelOf(k).speed) * (br ? bridgeType(br).speed : 1) * force * (up ? upF : 1);   // na dřevěném mostě a do kopce pomaleji
+    const sp = k.v = driveSpeed(k, max, d, see, force);   // rozjezd, brzdění (motion.js)
     if (d <= sp) {
       k.x = g.x; k.y = g.y; k.path.shift(); k.odo = (k.odo || 0) + 1; k.driven = (k.driven || 0) + 1;   // ujeté pole (platí se v provozu)
       if (isTrain(k)) trail(k);
       if (!isTrain(k) && state.hole[g.y][g.x]) { k.cond = Math.max(0, (k.cond ?? 100) - HOLE_DAMAGE); pop(k, '−' + HOLE_DAMAGE + ' % výmol', '#ffb35c'); }
     }
     else { k.x += dx / d * sp; k.y += dy / d * sp; if (isTrain(k)) trail(k); }
-    k.v = sp;
     return;
   }
   k.v = 0;   // auto stojí (nakládá, čeká, nebo nemá cestu)
@@ -721,5 +727,5 @@ export function stepTruck(k) {
   k.noTrack = !!r.full; if (r.full) { k.wait = 20; k.resv = null; return; }   // všechny koleje jsou obsazené: čeká na volnou
   k.resv = r.resv || null;
   k.noWire = !p && elec && !!bfs(rx, ry, inBld(st), true);   // koleje tam vedou, ale někde chybí trolej
-  if (p) { k.path = p; k.rsv = null; k.noRoute = false; } else { k.wait = 20; k.noRoute = true; }   // noRoute: do zastávky nevede souvislá cesta
+  if (p) { k.path = p; k.rsv = null; k.noRoute = false; k.v = v0; } else { k.wait = 20; k.noRoute = true; }   // v0: při změně trasy za jízdy se nezastavuje; noRoute: do zastávky nevede souvislá cesta
 }

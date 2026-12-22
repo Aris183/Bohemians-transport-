@@ -81,7 +81,7 @@ const { chromium } = require('playwright');
     clear(); state.signals = ringSignals; const RW = st(4, 50), RE = st(33, 47), rd = state.depots.find(d => d.x === 30 && d.y === 54), trips = {};
     for (let i = 0; i < 8; i++) { T.buyTrain(rd, [1, 2, 3, 4][i % 4], ['pax', 'coal']); const t = state.trucks[i]; t.orders = [{ id: RW.id }, { id: RE.id }]; t.oi = i % 2; T.dispatchTruck(t); trips[t.id] = [t.oi, 0, 0]; }
     let idle = 0; const n = run(60000, i => { for (const t of state.trucks) { const q = trips[t.id]; if (t.oi !== q[0]) { q[0] = t.oi; q[1]++; q[2] = i; } idle = Math.max(idle, i - q[2]); } });
-    ok('okruh: 8 vlaku, 60 000 kroku bez srazky a uvaznuti', n === 60000 && safe() && state.trucks.length === 8 && idle < 4000, { kroku: n, jizd: Object.values(trips).map(q => q[1]).join(), nejdelsiCekani: idle });
+    ok('okruh: 8 vlaku, 60 000 kroku bez srazky a uvaznuti', n === 60000 && safe() && state.trucks.length === 8 && idle < 5000, { kroku: n, jizd: Object.values(trips).map(q => q[1]).join(), nejdelsiCekani: idle });
     return out;
   });
   const bad = Object.entries(r).filter(([, v]) => !v[0]);
