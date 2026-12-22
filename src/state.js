@@ -7,6 +7,7 @@ export const state = {
   fnd: [],    // základ pod stavbou na svahu: 0 = žádný, jinak výška plochy + 1 (platí jen, dokud na poli něco stojí)
   hole: [],   // výmoly na silnici (1 = výmol)
   house: [],  // domy měst: číslo města * 8 + typ domu (0 = žádný dům)
+  hyr: [],    // rok stavby domu − 1700 (0 = žádný dům nebo neznámý rok); podle něj se kreslí podoba domu, viz houseart.js
   hgt: [],    // výšky ROHŮ polí, mřížka (N+1) × (N+1): roh [y][x] je horní roh pole (x, y)
   // objekty ve hře
   reachOn: true, sfxQ: [], inds: { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [] }, depots: [], stations: [], trucks: [], regrow: [], pops: [], signals: [], wrecks: [], subs: [], powerRule: true,   // subs = [{x,y}] měnírny, powerRule = trolej potřebuje elektrárnu (power.js);  signals = [{x,y}] semafory na kolejích, wrecks = [{x,y,day}] vraky po srážkách
