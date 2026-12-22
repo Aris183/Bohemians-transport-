@@ -321,6 +321,7 @@ Ve hře jen lokomotivy ČSD 363 a řada 380. Zbytek (Avia A20–A31, Škoda 1203
 - **Vrtulník** od určitého roku (rok a typ ověřit, např. Mi-1/HC-2, Mi-2, Mi-8): malý heliport místo letiště, málo cestujících nebo pošta.
 - **Větší kolejové oblouky:** dnes se kolej lomí na jednom poli. Plynulý oblouk přes víc polí by vlakům dovolil jet zatáčkou rychleji a 3D modelům by slušel.
 - **Celá mapa ve 3D a otáčení pohledu:** možné, až budou mít 3D model domy, podniky, stanice a terén. Mezikrok bez přepisu hry: otáčení po čtvrtinách (4 pohledy). Stejný 3D svět by pak sloužil i pro **ruční řízení vozidel** (dnešní kabina kreslí okolí zvlášť a zjednodušeně).
+- **Solární a větrné elektrárny** (staví hráč, drahé, od skutečných let – roky ověřit): bez paliva, ale výkon kolísá (vítr po dnech, slunce podle ročního období). Připojí se vedením do sítě v `power.js`: drží vlaky v pohybu, když uhelné elektrárně dojde uhlí, a přebytek se prodá přes hraniční rozvodnu. K návrhu: úložiště (baterie nebo přečerpávací elektrárna), které by výpadky opravdu vyhladilo. Navazuje na prodej elektřiny a jádro.
 - **Lodě** mají zatím jen návrh (`NAVRH-lode.md`), tlačítko v nabídce přibude s nimi.
 
 ### Reálné mapy
