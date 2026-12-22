@@ -1,12 +1,12 @@
 // Hledání nejkratší cesty po silnici (prohledávání do šířky).
 import { N } from './config.js';
 import { state } from './state.js';
-import { isPassable, laneAxis, isRailPassable, railLaneAxis, depotDoor, dgLinks } from './world.js';
+import { isPassable, laneAxis, isRailPassable, isWired, railLaneAxis, depotDoor, dgLinks } from './world.js';
 
 // Vrací seznam polí od startu k nejbližšímu poli, pro které isGoal(x, y) platí, nebo null.
 // rail = true: hledá po kolejích (vlak), jinak po silnicích.
-export function bfs(sx, sy, isGoal, rail, avoid) {   // avoid = množina "x,y" polí, kterými se neprojde
-  const pass = rail ? isRailPassable : isPassable, lane = rail ? railLaneAxis : laneAxis;
+export function bfs(sx, sy, isGoal, rail, avoid, elec) {   // avoid = množina "x,y" polí, kterými se neprojde; elec = jen po kolejích s trolejí (elektrická lokomotiva)
+  const pass = rail && elec ? isWired : rail ? isRailPassable : isPassable, lane = rail ? railLaneAxis : laneAxis;
   const s0 = sx + ',' + sy, q = [[sx, sy]], prev = {}, seen = { [s0]: 1 };
   for (let i = 0; i < q.length; i++) {
     const c = q[i];

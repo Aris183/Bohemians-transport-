@@ -4,6 +4,7 @@
 //  - tři města (Alfov, Betov, Cetov) spojená silnicí, v každém osobní zastávka; uprostřed silniční depo
 //  - železniční řetězec na západě (y 40): uhelný důl, železný důl, huť, továrna, elektrárna; na východě lesní těžba + pila, lom + cihelna
 //  - druhá trať (y 62): farma a mlýn; u každé trati železniční depo, u každého podniku nádraží
+//  - trolej (elektrické lokomotivy, od roku 1978): trať 2, úsek přes železniční most, široké nádraží, železniční tunel a svah
 //  - jih: železniční tunel (x 12–19) a silniční tunel (x 40–47) pod kopcem, svahy podél osy (x 64–78) a kopcovitý terén (x 80–94)
 import { T, B, SIZE, COAL_RESERVE, FOREST_STOCK } from './config.js';
 import { state } from './state.js';
@@ -83,6 +84,8 @@ export function buildTestWorld() {
   note('nádraží tunel W', commitLine('railStation', { x: 4, y: ty }, { x: 6, y: ty })); note('nádraží tunel E', commitLine('railStation', { x: 26, y: ty }, { x: 28, y: ty })); note('depo tunel', put('railDepot', 8, ty + 1));
   note('silnice k tunelu', commitLine('road', { x: 34, y: ty }, { x: 39, y: ty })); note('silniční tunel', commitLine('tunnel', { x: 40, y: ty }, { x: 47, y: ty })); note('silnice za tunelem', commitLine('road', { x: 48, y: ty }, { x: 54, y: ty }));
   note('trať na svahu', commitLine('rail', { x: 62, y: 80 }, { x: 78, y: 80 })); note('silnice na svahu', commitLine('road', { x: 62, y: 84 }, { x: 78, y: 84 }));
+  // ---- trolej: hlavní trať u mostu, trať 2, široké nádraží, tunel a svah (v tomto světě bez ohledu na rok) ----
+  [['trať 2', 8, r2, 40, r2], ['most', 46, ry, 75, ry], ['široké nádraží', 8, wy, 40, wy], ['tunel', 4, ty, 28, ty], ['svah', 62, 80, 78, 80]].forEach(([n, ax, ay, bx, by]) => note('trolej ' + n, commitLine('wire', { x: ax, y: ay }, { x: bx, y: by })));
   state.money = 800000;
   lastLog = log;
   return log;   // výsledky staveb: dvojice [co, hlášení], jen pro ladění a kontrolu (tools/smoke-testworld.js)
