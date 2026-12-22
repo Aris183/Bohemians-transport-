@@ -440,39 +440,35 @@ const PLANTS = {
       if (lv >= 2) smoke(ctx, 31, 3.6, 31, now, { col: GREY, a: run ? 0.8 : 0.25, r: 2.2 });
     },
   },
-  // Železný důl podle příbramských dolů: uzavřená těžní věž obložená prkny na kamenné šachetní budově, kola pod stříškou, most na haldu.
+  // Rudný důl podle příbramských dolů Vojtěch a Ševčiny: patrová šachetní budova z lomového kamene s červeným cihelným nárožím, nahoře železná věž s koly pod obloukovou stříškou.
   [B.IRON]: {
     up: 44, right: 12,
     ground() { yard(3, 'redDirt'); track(8, 22, 18, 'x', 0.7); track(3, 32, 26, 'x', 0.7, false); ruts([[3, 28], [12, 28.5], [22, 29], [34, 33]]); puddle(6, 26, 1.4); },
     body(lv) {
-      if (lv >= 2) { block(2.6, 3, 7, 6, 0, 4.2, 'stone', null, { l: L => { gate(1, 0, 2, 2.8); win(4.3, 1.3, 1.2, 1.5); }, r: L => wins(2, L, 1.4, 1.1, 1.5) }); gable(2.6, 3, 7, 6, 4.2, 2.8, 'x', 'slate', 'stone', { gable: D => win(D / 2 - 0.4, 0.6, 0.8, 0.9, {}) }); }   // kovárna
       if (lv >= 3) stack(32.5, 4, 24, 1.1);
       bush(2.4, 12.4, 0.8);
       // strojovna s parním strojem
       block(21, 5, 12, 9, 0, 5.8, 'plaster', null, { l: (L, h) => { plinth(L, 1, '#8f8779'); wins(4, L, 1.8, 1.3, 2.8, { arch: 0.6, ny: 3, sur: '#a2563f' }); cornice(L, h - 0.45, '#a2563f', 0.3); }, r: (L, h) => { plinth(L, 1, '#8f8779'); gate(1, 0, 2.2, 3.2, '#4d5a4a', { arch: 0.7, sur: '#a2563f' }); wins(2, L, 1.8, 1.3, 2.8, { from: 4, arch: 0.6, ny: 3, sur: '#a2563f' }); cornice(L, h - 0.45, '#a2563f', 0.3); } });
       gable(21, 5, 12, 9, 5.8, 3.6, 'x', 'tiles', 'plaster', { gable: D => win(D / 2 - 0.6, 0.8, 1.2, 1.3, { arch: 0.5, sur: '#a2563f' }) });
       stackS(30, 7.5, 7, 6.5);
-      // šachetní budova z lomového kamene
-      block(9, 6, 11, 11, 0, 5.6, 'stone', null, { l: (L, h) => { gate(1.2, 0, 2.8, 3.4, '#5a3f2c', { sur: '#8a4c38', arch: 0.6 }); wins(2, L, 1.8, 1.2, 2, { from: 4.8, sur: '#8a4c38', arch: 0.4 }); }, r: L => wins(3, L, 1.8, 1.2, 2, { sur: '#8a4c38', arch: 0.4 }) });
-      if (mode === 'shadow') hull([[9, 6, 5.6], [20, 6, 5.6], [20, 17, 5.6], [9, 17, 5.6], [14.5, 11.5, 8]]); else hip(9, 6, 11, 11, 5.6, 2.6, 'slate', 0.5, 0);
-      // dřevěná věž a nahoře otevřené patro s koly
-      const dk = (L, h) => { [0.28, 0.56, 0.84].forEach(t => rect(0.6 * t, h * t, L - 1.2 * t, 0.3, 'rgba(30,18,10,.45)')); [3, 8, 12.4].forEach(b => win(L / 2 - 0.55, b, 1.1, 1.4, { sur: '#4a3524', sill: null })); };
-      taper(11, 8, 7, 7, 6.4, 14.6, 0.9, 'planksV', { l: dk, r: dk });
-      block(11.4, 8.4, 6.2, 6.2, 21, 0.5, '#5b4430', '#4c3826');
-      [[11.8, 8.8], [17.2, 8.8]].forEach(([x, y]) => beam([x, y, 21.5], [x, y, 25.2], '#6b4e34', 0.45));
+      // šachetní budova: tři patra z lomového kamene, nároží a šambrány z červených cihel, nahoře atika a železná věž s koly
+      const RB = '#a4503f', o3 = { sur: RB, arch: 0.45, nx: 2, ny: 3, frame: '#d8cfae', sill: RB, edge: 0.3 };
+      const fl = (L, h) => { plinth(L, 0.8, '#8d877b'); [4.6, 8.8].forEach(b => { rect(0, b, L, 0.45, RB); rect(0, b, L, 0.12, 'rgba(0,0,0,.3)'); }); [0, L - 1.1].forEach(a => { rect(a, 0, 1.1, h, paint('brick')); }); rect(1.1, 0, 0.14, h, 'rgba(0,0,0,.25)'); };
+      block(9, 6, 11, 11, 0, 13, 'stone', 'tar', { l: (L, h) => { fl(L, h); gate(4.1, 0, 2.8, 3.5, '#7a3d2c', { sur: '#d8cfae', arch: 0.5 }); wins(1, L, 1.4, 1.4, 2.1, { ...o3, from: 1.2, to: 4 }); wins(1, L, 1.4, 1.4, 2.1, { ...o3, from: 7, to: 9.8 }); [5.5, 9.7].forEach(b => wins(3, L, b, 1.4, 2.3, { ...o3, from: 1.2, to: 9.8 })); rect(3.4, 4.75, 4.2, 0.6, '#e6dfc2'); rect(3.9, 4.95, 3.2, 0.2, '#4a4338'); rect(0, h - 0.7, L, 0.7, RB); rect(0, 0, L, h, dim(fL)); }, r: (L, h) => { fl(L, h); [1.4, 5.5, 9.7].forEach(b => wins(3, L, b, 1.3, 2.2, { ...o3, from: 1.2, to: 9.8 })); rect(0, h - 0.7, L, 0.7, RB); rect(0, 0, L, h, dim(0.86)); } });
+      [[9, 16.4, 11, 0.6], [19.4, 6, 0.6, 11]].forEach(([x, y, w, d]) => block(x, y, w, d, 13, 0.9, '#d9cfae', '#e6dfc2')); [[9, 16], [19, 16], [19, 6]].forEach(([x, y]) => block(x, y, 1, 1, 13, 1.7, 'brick', '#d9cfae'));
+      const c = '#4b4a49'; [[12, 9, 17, 9], [12, 9, 12, 14], [12, 14, 17, 14], [17, 9, 17, 14]].forEach(([a, b, e, f]) => truss([a, b, 13], [a, b, 20.4], [e, f, 13], [e, f, 20.4], 3, c, 0.28)); block(11.4, 8.4, 6.2, 6.2, 20.4, 0.4, c, '#6a6866'); ringRail(11.4, 8.4, 6.2, 20.8);
       gallery([9, 21.8, 2.6], [26, 21.8, 2.6], 1.4, 0.001, 'planksH', 'planksH');   // vyvážecí most
       if (mode === 'draw') for (let x = 10; x < 26; x += 3) { beam([x, 21.2, 0], [x, 21.4, 2.5], '#6b4e34', 0.3); beam([x, 22.8, 0], [x, 22.4, 2.5], '#6b4e34', 0.3); beam([x, 22.8, 0], [x + 1.6, 22.4, 2.5], '#5a412b', 0.2); }
       beam([9, 22.5, 3.5], [26, 22.5, 3.5], '#6b4e34', 0.14);
-      block(3.2, 14, 4.2, 3, 0, 2.6, 'planksG', null, { l: L => gate(1.2, 0, 1.4, 2, '#4f463c', { sur: null }) }); lean(3.2, 14, 4.2, 3, 2.6, 1, 'y', 'tar', 'planksG', 0.3);
+      if (lv >= 2) { block(2.2, 13.4, 5.8, 4.4, 0, 3.4, 'stone', null, { l: L => { gate(0.8, 0, 1.8, 2.5, '#5a3f2c', { sur: '#a4503f' }); win(3.7, 1.1, 1.1, 1.3, { sur: '#a4503f' }); }, r: L => win(L / 2 - 0.6, 1.1, 1.2, 1.3, { sur: '#a4503f' }) }); gable(2.2, 13.4, 5.8, 4.4, 3.4, 2, 'x', 'slate', 'stone', { ov: 0.4 }); block(3.4, 14, 0.8, 0.8, 4.6, 2.6, 'brick', '#3a302c'); }   // kovárna
+      else { block(3.2, 14, 4.2, 3, 0, 2.6, 'planksG', null, { l: L => gate(1.2, 0, 1.4, 2, '#4f463c', { sur: null }) }); lean(3.2, 14, 4.2, 3, 2.6, 1, 'y', 'tar', 'planksG', 0.3); }
       logs(3, 19, 4, 2.6, 2, 0.22); fence(1.4, 34.6, 19, 'x', { c: '#7f6b52' }); lamp(20.5, 19); bush(33.6, 17, 0.9);
       tub(12, 32, ORE); tub(13.8, 32, ORE); tub(15.6, 32, null);
     },
     stock: m => { const n = step(m.ore, 300, 8), r = 2.4 + n * 0.5; return n ? [['o' + n, [28 - r, 26 - r, 2 * r, 2 * r, r * 0.75], () => heap(28, 26, r * 1.05, r, r * 0.68, ORE, 0.5, 9)]] : []; },
     anim(ctx, m, now, lv) {
       const run = m.ore < 300 ? 1 : 0, a = now * 2 * run;
-      wheel(14.6, 10.2, 23.1, 1.6, a, '#3b3835', 6); wheel(14.6, 12.6, 23.1, 1.6, -a, '#3b3835', 6);
-      [[11.8, 14.2], [17.2, 14.2]].forEach(([x, y]) => beam([x, y, 21.5], [x, y, 25.2], '#7a5a3c', 0.45));
-      hip(11.6, 8.6, 5.8, 5.8, 25.2, 2.8, 'shingle', 0.7, 0);
+      wheel(14.4, 10.2, 22.9, 1.7, a, '#33312f', 6); wheel(14.4, 12.8, 22.9, 1.7, -a, '#33312f', 6); vault(11.7, 8.7, 5.6, 5.6, 20.8, 24.8, 1.6);
       const t = run ? (now * 0.05) % 1 : 0.3, x = t < 0.5 ? 10 + t * 30 : 25 - (t - 0.5) * 30; g.save(); g.translate(0, -2.6 * KZ); tub(x, 21.8, t < 0.5 ? ORE : null); g.restore();
       if (m && lv >= 1) smoke(ctx, 30, 7.5, 13.5, now, { col: WHITE, a: 0.55 * run, r: 1.1, rise: 15, n: 5 });
       if (lv >= 3) smoke(ctx, 32.5, 4, 24, now, { a: 0.8 * run });

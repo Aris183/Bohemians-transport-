@@ -1258,11 +1258,11 @@ export function draw() {
   // seznam viditelných polí v pořadí zezadu dopředu (x, y po dvojicích)
   const vis = [];
   // jen úhlopříčky d = x + y a sloupce u = x - y, které mohou být na obrazovce (na velké mapě se neprochází celá)
-  const u0 = Math.floor((-90 * z - cam.x) / (HW * z)), u1 = Math.ceil((vw + 90 * z - cam.x) / (HW * z));
+  const u0 = Math.floor((-90 * z - cam.x) / (HW * z)), u1 = Math.ceil((vw + 130 * z - cam.x) / (HW * z));   // vpravo víc: podnik 4×4 se kreslí od svého pravého rohu a sahá 112 px doleva
   const d0 = Math.max(0, Math.floor((-140 * z - cam.y) / (HH * z))), d1 = Math.min(2 * N - 2, Math.ceil((vh + (100 + maxLift) * z - cam.y) / (HH * z)));
   for (let d = d0; d <= d1; d++) for (let x = Math.max(0, d - N + 1, Math.ceil((d + u0) / 2)); x <= Math.min(d, N - 1, Math.floor((d + u1) / 2)); x++) {
     const y = d - x, px = (x - y) * HW * z + cam.x, py = (x + y) * HH * z + cam.y;
-    if (px < -90 * z || px > vw + 90 * z || py < -140 * z || py > vh + (100 + maxLift) * z) continue;   // mimo obrazovku (kopce zvednou pole výš)
+    if (px < -90 * z || px > vw + 130 * z || py < -140 * z || py > vh + (100 + maxLift) * z) continue;   // mimo obrazovku (kopce zvednou pole výš)
     vis.push(x, y);
   }
   const near = new Map();   // při velkém přiblížení: stromy viditelných polí
