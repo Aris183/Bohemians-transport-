@@ -32,13 +32,13 @@ Ke každému vozidlu ze `src/eras.js`: stránka na cs.wikipedia.org, vhodné sou
 - Stránka: [Lokomotiva 475.1](https://cs.wikipedia.org/wiki/Lokomotiva_475.1)
 - Soubory: `475.111Luzna2010.jpg`; `CSD 475.111.jpg`; `Dampflok 475.jpg`; `Czech Railways 475.132.jpg`; `Parní lokomotiva v Brně (2).jpg`
 - Rozměry: délka 15 250 mm (bez tendru); spřažená kola 1 750 mm, přední běhouny 880 mm, zadní 1 150 mm; zdvih 680 mm; uspořádání 2´D 1´; čtyřnápravový tendr 935.0
-- Vzhled: Usměrňovací plechy, vysoká kola, hladký kotel. Barvy: neověřeno.
+- Vzhled: **3D model hotový** podle stroje 475.111: černá s červenými linkami a světlým pruhem na ochozu, velké usměrňovací plechy, tendr s oblou uhelnou schránkou. Rozvor, výšky a délka tendru jsou odhad..
 
 ### ČSD 556.0 (`loco_3`)
 - Stránka: [Lokomotiva 556.0](https://cs.wikipedia.org/wiki/Lokomotiva_556.0)
 - Soubory: `Lokomotive 556.0 Luschna.jpg`; `Lokomotive 556.036.jpg`; `ČSD-Baureihe 556.0 in Gmünd NÖ.jpg`; `ČSD 556.0225 - 1979 in Zittau.jpg`; `556.0510 Chomutov.jpg`
 - Rozměry: délka 14 665 mm (bez tendru); spřažená kola 1 400 mm, běhoun 900 mm; uspořádání 1´E
-- Vzhled: Černá pětispřežní s plochým komínem a usměrňovacími plechy (neověřeno, z paměti).
+- Vzhled: **3D model hotový, zatím BEZ porovnání s fotkou** (odvozený od 475.1). Černá pětispřežní s plochým komínem a usměrňovacími plechy (neověřeno, z paměti).
 
 ### ČSD 720 (T 435.0) (`loco_4`)
 - Stránka: [Lokomotiva 720](https://cs.wikipedia.org/wiki/Lokomotiva_720)
@@ -50,7 +50,7 @@ Ke každému vozidlu ze `src/eras.js`: stránka na cs.wikipedia.org, vhodné sou
 - Stránka: [Lokomotiva 751](https://cs.wikipedia.org/wiki/Lokomotiva_751)
 - Soubory: `ČD Class 751, žst. Náchod.png`; `Zamračená CZ Class T478.jpg`; `Lokomotiva 751.149 po novém laku v Teplicích.jpg`; `Bardotka T478.1001 v Luhačovicích s rychlíkem R18 směřujícím do Starého Města u Uherského Hradiště. 02.jpg`
 - Rozměry: délka 16 500 mm; Bo´ Bo´
-- Vzhled: Skříňová se dvěma stanovišti; čelo se šikmými okny pod vystupující střechou („zamračená“).
+- Vzhled: **3D model hotový** podle T 478.1148 a dvou strojů řady 751. Skříňová se dvěma stanovišti; čelo se šikmými okny pod vystupující střechou („zamračená“).
 
 ### ČSD 150 (`loco_6`)
 - Stránka: [Lokomotiva 150](https://cs.wikipedia.org/wiki/Lokomotiva_150)
