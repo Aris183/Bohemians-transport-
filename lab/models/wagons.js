@@ -40,7 +40,7 @@ export function buildWagon(cargo, full, look) {
     [-4, 0, 4].forEach(x => cylX(0.1, x - 0.2, x + 0.2, 3.92, 0, M.iron, 12));
   } else if (cargo === 'fuel') {   // plošinový vůz na jaderné palivo: až čtyři světlé kontejnery se žlutým pruhem (vzhled zjednodušený, ne podle konkrétního vozu)
     box(-h, h, 1.12, 1.3, -1.38, 1.38, M.floor); both(s => box(-h, h, 0.98, 1.34, s * 1.4 - 0.04, s * 1.4 + 0.04, M.iron));
-    const shell = mat(0xd5dade, 0.45, 0.35), band = mat(0xe8b820, 0.6, 0.05), w = (L - 0.6) / 4, n = Math.ceil(full * 4 - 0.01);
+    const shell = mat(0xd5dade, 0.45, 0.35), band = mat(0xe8b820, 0.6, 0.05), w = (L - 0.6) / 4, n = Math.floor(full * 4 + 0.01);   // hra posílá naložení po třetinách, proto dolů: 1, 2 nebo 4 kontejnery
     for (let i = 0; i < 4; i++) { const a = -h + 0.3 + i * w, b = a + w;
       [a + 0.6, b - 0.6].forEach(x => box(x - 0.12, x + 0.12, 1.3, 1.5, -1.1, 1.1, M.iron)); if (i >= n) continue;
       box(a + 0.15, b - 0.15, 1.5, 3.05, -1.05, 1.05, shell); box(a + 0.13, b - 0.13, 2.05, 2.45, -1.07, 1.07, band); [a + 0.6, b - 0.6].forEach(x => { both(s => box(x - 0.06, x + 0.06, 1.3, 3.1, s * 1.09 - 0.03, s * 1.09 + 0.03, M.iron)); box(x - 0.06, x + 0.06, 3.05, 3.11, -1.1, 1.1, M.iron); }); }
