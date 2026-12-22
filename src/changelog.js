@@ -2,7 +2,8 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
-  { v: '0.98', d: '22. 12. 2026', name: 'Přirozená louka a skutečné koleje', items: [
+  { v: '0.98', d: '22. 12. 2026', name: 'Přirozená louka, skutečné koleje a oprava hangáru', items: [
+    'Oprava: v roce, kdy se letadla ještě neprodávají, tlačítko Nové vozidlo v hangáru neudělalo nic. Teď se otevře okno a napíše, od kterého roku letadla budou (1923).',
     'Tráva má stébla, trsy, kvítky a kameny a plynule mění odstín. Mřížka polí je vidět jen při stavění.',
     'Řeky a jezera mají zaoblené břehy s pískem a mělčinou.',
     'Koleje mají štěrk, dřevěné pražce a ocelové kolejnice. Oprava: kolejnice už nejsou na hranicích polí přerušené.',
@@ -12,7 +13,6 @@ export const CHANGELOG = [
     'Velká letadla (Il-18 a proudová) potřebují velké letiště na obou koncích trasy. Letadla z uložených her létají dál i na malá.',
     'Na dráze je vždy jen jedno letadlo, ostatní čekají na zemi nebo krouží. Panel letiště ukazuje obsazená stání a stav dráhy.',
     'Všech 12 typů letadel má vlastní vzhled a stín, letadla se v zatáčkách naklánějí a pojíždějí po ploše, ne přes trávu.',
-    'Oprava: v roce, kdy se letadla ještě neprodávají, tlačítko Nové vozidlo v hangáru neudělalo nic. Teď se otevře okno a napíše, od kterého roku letadla budou (1923).',
     'Oprava: doba letu se cestujícím počítala dvakrát a snižovala jízdné; auto mohlo „stát v koloně“ za letícím letadlem.' ] },
   { v: '0.96', d: '22. 12. 2026', name: 'Semafory: 6 typů a oprava zámku trati', items: [
     'Oprava: semafor svítí červeně celou dobu, kdy je za ním vlak, dokud z úseku nevyjede poslední vagón. Dřív se přepnul na zelenou hned po vjezdu.',
