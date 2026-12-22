@@ -3,7 +3,7 @@
 // Natáčené stavby jsou popsané jen jednou: depo s vraty k +y, nádraží a zastávka podél x. turn = natočení hotového modelu.
 import { THREE } from './common.js';
 import { make } from './industry.js';
-import { plane, fillShape, rect, wallL, wallR, block, gable, lean, win, wins, gate, cornice, plinth, piers, cyl, cone, beam, lamp, vent, fence } from '../../src/factoryart.js';
+import { plane, fillShape, rect, wallL, wallR, block, gable, lean, hip, win, wins, gate, cornice, plinth, piers, cyl, cone, beam, lamp, vent, fence } from '../../src/factoryart.js';
 
 export const KIND = { load: '#3b6fb5', unload: '#d98a2b', pax: '#3f9a52', rail: '#7a5a9a' };   // barva podle druhu zastávky (stejná jako ve 2D)
 const Z = px => px / 1.633;   // výška ve 2D pixelech → metry modelu (kvůli drátům, které se kreslí podle 2D)
@@ -159,4 +159,40 @@ export function borderYard([dx, dy]) {
     const F = { mesh: 1, h: 2.4 }; fence(0.9, 0.9, 10.2, 'x', F); fence(0.9, 0.9, 10.2, 'y', F); fence(0.9, 11.1, 10.2, 'x', F); fence(11.1, 0.9, 10.2, 'y', F);
     const m = [6 + dx * 5.7 + (dx ? 0 : 4.9), 6 + dy * 5.7 + (dx ? 4.9 : 0)]; for (let i = 0; i < 5; i++) cyl(...m, i * 1.02, 1.02, 0.2, 0.2, i % 2 ? '#f4f2ea' : '#cf3a2a', {}); 
   }), 0, 16);
+}
+
+// ---------- letiště ----------
+// Hangár: obloukový hřbet z plechových pásů, vpředu vrata s odsunutými křídly.
+function hangar(x, y, w, d, h, rise, wall, roof) {
+  const n = 14, z = f => h + rise * Math.sin(f * Math.PI), pts = [[0, 0], [w, 0]]; for (let i = 0; i <= n; i++) pts.push([w * (1 - i / n), z(1 - i / n)]);
+  const top = h + rise * 0.35, front = () => { fillShape(pts, wall, 1); rect(w * 0.1, 0, w * 0.8, top, '#23272c'); for (const a of [0.1, 0.23, 0.64, 0.77]) { rect(w * a, 0, w * 0.125, top - 0.1, '#7d868f'); rect(w * a, 0, 0.12, top, 'rgba(0,0,0,.4)'); rect(w * a + 0.35, top * 0.6, w * 0.125 - 0.7, top * 0.2, '#a8c4d4'); } rect(w * 0.08, top, w * 0.84, 0.28, '#5b636b'); };
+  const back = () => { fillShape(pts, wall, 1); wins(4, w, h * 0.45, 1.8, 1.4, { sur: null, nx: 3 }); }, side = L => () => { fillShape([[0, 0], [L, 0], [L, h], [0, h]], wall, 1); wins(4, L, h * 0.45, 1.7, h * 0.33, { sur: null, nx: 3 }); };
+  wallL(x, y + d, 0, front); plane([x + w, y, 0], [-1, 0, 0], [0, 0, 1], back); wallR(x + w, y + d, 0, side(d)); plane([x, y, 0], [0, 1, 0], [0, 0, 1], side(d));
+  for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, l = Math.hypot(w / n, z(b) - z(a)), L = d + 0.8; plane([x + w * a, y - 0.4, z(a) + 0.06], [0, 1, 0], [w / n / l, 0, (z(b) - z(a)) / l], () => { fillShape([[0, 0], [L, 0], [L, l + 0.03], [0, l + 0.03]], roof, 1, false); for (let q = 0.6; q < L; q += 0.6) { rect(q, 0, 0.08, l + 0.1, 'rgba(0,0,0,.2)'); rect(q + 0.08, 0, 0.08, l + 0.1, 'rgba(255,255,255,.16)'); } }); }
+}
+const glassRow = (n, L, b, h, from = 0.4) => { const s = (L - 2 * from) / n; rect(from - 0.1, b - 0.1, L - 2 * from + 0.2, h + 0.2, '#3f4a52'); for (let i = 0; i < n; i++) { rect(from + i * s + 0.07, b, s - 0.14, h, ['#5b8aa6', '#6796b0', '#5486a2', '#7fa9bf'][i * 7 % 4]); rect(from + i * s + 0.07, b + h * 0.55, s - 0.14, h * 0.45, 'rgba(225,240,248,.22)'); } };
+// Malé letiště: dřevěný domek s vyhlídkou a hangár (počátek 4 × 1 pole). Velké: terminál, věž, hangár (8 × 1 pole). Větrný rukáv, vlajky a maják zůstávají ve 2D.
+export function airport(big) {
+  return big ? done(make(48, 6, 0, () => {
+    const W = 59.4, D = 8.64, x = 3.6, y = 2.16, h = 6.6, bands = (n, full) => L => { plinth(L, 0.3, '#8f8b80'); glassRow(n, L, 0.55, 1.75); rect(0, 2.72, L, 0.42, '#c23a2e'); glassRow(n, L, 3.65, 2); rect(0, h - 0.35, L, 0.35, '#bdb8aa'); if (full) for (const a of [12, 30, 47]) { rect(a - 1.6, 0, 3.2, 2.3, '#2f3840'); rect(a - 1.45, 0, 1.4, 2.15, '#8fb6c8'); rect(a + 0.05, 0, 1.4, 2.15, '#8fb6c8'); } };
+    walls(x, y, W, D, 0, h, 'white', { f: bands(33, true), b: bands(33), s: bands(4) }); block(x - 0.2, y - 0.2, W + 0.4, D + 0.4, h, 0.35, '#c9c5b8', 'tar');
+    walls(25.2, 1.44, 16.2, 9.84, 0, 9.4, 'white', { f: L => { glassRow(6, L, 0.4, 5.9, 0.8); rect(0, 7, L, 0.12, 'rgba(0,0,0,.3)'); }, b: L => glassRow(6, L, 4, 4, 0.8), s: L => glassRow(3, L, 7, 1.6, 0.8) }); block(24.9, 1.14, 16.8, 10.44, 9.4, 0.4, '#d5d1c5', 'tar');
+    plane([25.2, 11.36, 7], [1, 0, 0], [0, 0, 1], c => { fillShape([[3, 0.2], [13.2, 0.2], [13.2, 2.1], [3, 2.1]], '#ece8dd', 1, false); c.save(); c.scale(1, -1); c.fillStyle = '#b8342a'; c.font = 'bold 1.7px sans-serif'; c.textAlign = 'center'; c.fillText('LETIŠTĚ', 8.1, -0.55, 9.6); c.restore(); });
+    block(24.4, 11.28, 17.8, 1.5, 2.95, 0.22, '#c23a2e', '#d5d1c5'); for (const a of [25.2, 33.3, 41.3]) beam([a, 12.5, 0], [a, 12.5, 3], '#e4e0d4', 0.18);
+    [8.4, 16.2, 49.2, 56.4].forEach(a => { block(a, 4.3, 3.1, 3.1, h + 0.3, 1.1, '#b6babd', '#8f959b'); vent(a + 4, 5.6, h + 0.3, 0.4); });
+    const tx = 67.44, ty = 3.36, T = 5.28; walls(tx - 1.44, ty - 1.2, 8.64, 8.16, 0, 3, 'plaster', { f: L => { glassRow(4, L, 0.8, 1.4); }, b: null, s: L => glassRow(3, L, 0.8, 1.4) }); block(tx - 1.6, ty - 1.36, 8.96, 8.48, 3, 0.3, '#a9a596', 'tar');
+    const sh = L => { for (const b of [2.4, 5.4, 8.4]) win(L / 2 - 0.8, b, 1.6, 1.4, { sur: null, nx: 2, ny: 1 }); rect(0.5, 0, 0.12, 12.8, 'rgba(0,0,0,.12)'); rect(L - 0.62, 0, 0.12, 12.8, 'rgba(0,0,0,.12)'); }; walls(tx, ty, T, T, 3, 12.8, 'white', { f: sh, b: sh, s: sh });
+    block(tx - 1.2, ty - 1.2, T + 2.4, T + 2.4, 15.8, 0.7, '#8d939a'); const cab = L => { glassRow(4, L, 0.25, 2.5, 0.2); }; walls(tx - 0.84, ty - 0.84, 6.96, 6.96, 16.5, 3, '#e4e0d4', { f: cab, b: cab, s: cab }); block(tx - 1.44, ty - 1.44, 8.16, 8.16, 19.5, 0.8, '#c23a2e', '#c8402f');
+    for (const [a, b, c, e] of [[-1.1, -1.1, 6.38, -1.1], [-1.1, 6.38, 6.38, 6.38], [-1.1, -1.1, -1.1, 6.38], [6.38, -1.1, 6.38, 6.38]]) beam([tx + a, ty + b, 17.4], [tx + c, ty + e, 17.4], '#c7ccd0', 0.08);   // zábradlí ochozu
+    beam([tx + 2.64, ty + 2.64, 20.3], [tx + 2.64, ty + 2.64, Z(40)], '#d8d8d4', 0.12); beam([tx + 4.4, ty + 1.2, 20.3], [tx + 4.4, ty + 1.2, 23], '#9aa0a6', 0.08);
+    hangar(79.44, 0.72, 15.6, 11.04, 5.4, 4.2, '#b9bec3', '#7c868f');
+    block(16.7, 13.5, 3.7, 1.8, 0.55, 1.5, '#e0b13a', '#efc75c'); block(20.4, 13.5, 1.2, 1.8, 0.5, 1.3, '#d8dde2', '#5b8aa6'); [17.4, 20.9].forEach(a => [13.7, 15.1].forEach(b => beam([a, b - 0.15, 0.4], [a, b + 0.15, 0.4], '#1d1d1f', 0.95)));   // cisterna a vozíky se zavazadly
+    [49.2, 51.3].forEach((a, i) => { block(a, 13.8, 1.7, 1.2, 0.35, 0.2, '#4b5157'); [0.1, 0.65, 1.15].forEach((b, j) => block(a + b, 14, 0.42, 0.8, 0.55, 0.5 + (i + j) % 2 * 0.25, ['#8a5a3a', '#3a6a9a', '#6d3f3a'][(i + j) % 3])); });
+  }), 0, 0, { half: 44, up: 42, down: 23, reach: 60 }) : done(make(24, 6, 0, () => {
+    const x = 4.2, y = 2.4, w = 16.2, d = 7.2, h = 4.5, o = { sur: '#8a5a3c', frame: '#f0ead8', nx: 2, ny: 2 };
+    walls(x, y, w, d, 0, h, 'plaster', { f: L => { plinth(L, 0.5); for (let i = 0; i < 6; i++) if (i !== 2) win(1.1 + i * 2.55, 1.4, 1.4, 1.8, o); gate(6.1, 0, 1.6, 2.9, '#6a4a30', { sur: '#8a5a3c' }); }, b: L => { plinth(L, 0.5); wins(6, L, 1.4, 1.4, 1.8, o); }, s: L => { plinth(L, 0.5); wins(2, L, 1.4, 1.5, 1.8, o); } });
+    gable(x, y, w, d, h, 2.8, 'x', 'tiles', 'planksV', { ov: 0.6, e: 0.6 }); const g = L => glassRow(4, L, 1.7, 1.75, 0.15); walls(10.3, 4.1, 4.1, 3.8, 5.6, 3.7, 'planksG', { f: g, b: g, s: g }); hip(10.3, 4.1, 4.1, 3.8, 9.3, 1.3, 'tiles', 0.45); beam([12.3, 6, 10.5], [12.3, 6, 13], '#6d7277', 0.09);
+    lean(9, y + d + 0.1, 5, 1.5, 3.1, 0.35, 'y', 'tiles', null, 0.1); for (const a of [9.2, 13.8]) beam([a, 11, 0], [a, 11, 3.05], '#5d452e', 0.18); bench(15, 10.2, 0, 3);
+    hangar(35.04, 0.96, 12, 10.8, 3.9, 3.3, 'planksG', '#8f5a42'); [[23.6, 7.4, '#c23a2e'], [24.7, 7.1, '#c23a2e'], [25.6, 8, '#6d7278']].forEach(([a, b, c]) => barrel(a, b, 0, c)); fence(21.5, 1.2, 12, 'x', { h: 1.1, c: '#a5937a' });
+  }), 0, 0, { half: 25, up: 26, down: 13, reach: 32 });
 }

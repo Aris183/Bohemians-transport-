@@ -444,7 +444,7 @@ export function drawPlant(ctx, code, ox, oy, m, now, s) {
 
 // Pro 3D modely (lab/): popisy podniků a běh s jinou stavebnicí. build(kit, fn) = co fn nakreslí, postaví se jako tělesa; animate = jen kouř a pohyb v dané velikosti pole; turn = natočení mapy kolem středu podniku v radiánech (stejně jako rotation.y modelu), místa kouře, kol a křídel se otočí s ním.
 export const plantOf = code => PLANTS[code];
-export { plane, fillShape, rect, wallL, wallR, floor, block, gable, lean, win, wins, gate, cornice, plinth, piers, cyl, cone, beam, truss, lamp, vent, fence, heap };   // pomůcky i pro popisy dep, nádraží a zastávek (lab/models/transport.js)
+export { plane, fillShape, rect, wallL, wallR, floor, block, gable, lean, hip, win, wins, gate, cornice, plinth, piers, cyl, cone, beam, truss, lamp, vent, fence, heap };   // pomůcky i pro popisy dep, nádraží a zastávek (lab/models/transport.js)
 export function build(kit, fn) { const old = [g, mode, res, seed]; K = kit; g = kit.none; mode = 'draw'; res = kit.res; try { return fn(); } finally { K = null; [g, mode, res, seed] = old; } }
 export function animate(ctx, code, m, now, lv, turn = 0) {
   const p = PLANTS[code]; if (!p.anim) return; g = ctx; mode = 'draw';
