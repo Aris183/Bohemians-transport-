@@ -53,7 +53,7 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 - **Provoz stojí peníze** (jednou za měsíc): každé auto má pevný měsíční poplatek a platí se i za každé ujeté pole; silnice a mosty mají údržbu. Výši nákladů (nízké / střední / vysoké) zvolíš v **Nastavení**.
 - Auto má **životnost 15 let**. Starší auto je dosloužilé a hra na to upozorní.
 - Auto má **stav 0–100 %**. Časem se opotřebuje a hlavně ho poškodí **výmoly** na silnici. Čím je stav horší, tím častěji se auto **porouchá** a pár dní stojí. Pod 50 % samo zajede do svého depa do **servisu** (20 Kč) a pak pokračuje v trase.
-- **Výmoly** se na silnicích objevují náhodně. Klepni na výmol a stiskni **Opravit** (100 Kč).
+- **Výmoly** se na silnicích objevují náhodně. Klepni na výmol a stiskni **Opravit** (100 Kč), nebo **Opravit všechny**. Ulice měst si město opravuje samo.
 - Do mínusu se dostaneš jen úrokem a provozními náklady. Pak nejde nic stavět ani kupovat a hra varuje. Když jsi v mínusu **3 měsíce po sobě**, přijde **bankrot** a hra končí (Nová hra / Nahrát hru).
 - **Období a modely vozidel (`src/eras.js`, rozpracované):** čistá data bez závislostí: `ERAS` (devět období od 1918, 1939, 1945, 1948, 1969, 1989, 1993, 2004 a 2020 s názvem a krátkým popisem; jen text, nemění pravidla), `VEHICLES` (id, jméno, druh, od/do, rychlost, nosnost, cena: Soda N1–N3, Karoza K1–B3 a lokomotivy 1–6) a `BUILDINGS` (zatím jen data). Dotazy `vehiclesIn / newestIn / buildingsIn / canBuild / introducedIn (rok)`. Rok = `START_YEAR` + `state.day`. V depu se nabízí nejnovější model, vozidlo si ho pamatuje (`k.model`, uložení VERSION 36). Obrázek se k záznamu připojí polem `art`, bez něj se kreslí dnešní tvary. Jména jsou vymyšlená. Kontrola: `tools/smoke-eras.js`.
 

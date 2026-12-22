@@ -130,6 +130,8 @@ export function loadGame(slot) {
 // Krátké informace o pozici pro menu.
 export function slotInfo(slot) {
   const d = read(slot);
-  if (!d || (d.version !== VERSION && !UPGRADE[d.version])) return { empty: true };
+  if (!d) return { empty: true };
+  let v = d.version; while (UPGRADE[v]) v++;   // vede od ní převod až k dnešní verzi? (kroky 20 až 26 chybí: hry z prvních dvou dnů vývoje nejdou převést)
+  if (v !== VERSION) return { empty: false, old: true };
   return { empty: false, day: d.day, startYear: d.startYear || 1930, money: d.money, size: d.size || (d.map && d.map.length) };
 }

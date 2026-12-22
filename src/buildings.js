@@ -1,7 +1,7 @@
 // Stavění, bourání a popis budov.
 // BUILDING_TYPES je připravená na budoucí výrobní řetězce: inputs = co budova spotřebuje, outputs = co vyrobí.
 import { B, T, DAY_TICKS, COST, CARGO, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, bldH, isAirport, STATION_TYPES, HOLE_CHANCE, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, INDUSTRY_TYPES, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, QUARRY_STOCK_MAX, FARM_STOCK_MAX, IRON_STOCK_MAX, STEEL_STOCK_MAX, GOODS_STOCK_MAX, WELL_STOCK_MAX, TOWER_STOCK_MAX, WATER_PER_POP, shaftCost, industryOfCode, wagonsFit } from './config.js';
-import { state } from './state.js';
+import { state, notify } from './state.js';
 import { book } from './finance.js';
 import { planTerra, setHeights } from './terraform.js';
 import { planWire, commitWire, dropWire } from './wire.js';
@@ -481,12 +481,16 @@ function doDemolish(t, fromDrag, quiet) {
 export const demolish = t => doDemolish(t, false).msg;
 
 // ---- výmoly na silnici ----
-// Jednou za měsíc: na náhodných polích silnice (ne pod zastávkou) vznikne výmol.
+// Jednou za měsíc: na náhodných polích silnice (ne pod zastávkou) vznikne výmol. Silnice města (road 2) se o sebe stará samo.
+export const allHoles = () => { const out = []; state.hole.forEach((r, y) => r.forEach((v, x) => { if (v) out.push({ x, y }); })); return out; };
 export function monthlyHoles() {
-  let n = 0;
+  let n = 0; const had = allHoles().length;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++)
-    if (state.road[y][x] === 1 && !state.rail[y][x] && !state.bld[y][x] && !state.hole[y][x] && Math.random() < HOLE_CHANCE)   // silnice města se o sebe stará samo { state.hole[y][x] = 1; n++; }
+    if (state.road[y][x] === 1 && !state.rail[y][x] && !state.bld[y][x] && !state.hole[y][x] && Math.random() < HOLE_CHANCE) { state.hole[y][x] = 1; n++; }
   if (n) state.redraw = true;
+  // zpráva u prvního výmolu a pak po každých deseti, ať neruší každý měsíc
+  if (n && !had) notify('🕳️ Na silnici vznikl <b>výmol</b> a ničí auta. Klepni na něj a oprav ho.');
+  else if (n && Math.floor(had / 10) !== Math.floor((had + n) / 10)) notify('🕳️ Na silnicích už je <b>' + (had + n) + '</b> výmolů a auta se kvůli nim kazí. Klepni na kterýkoli a dej Opravit všechny.');
   return n;
 }
 // Oprava výmolu (klepnutí na výmol → Opravit).
@@ -497,6 +501,13 @@ export function repairHole(t) {
   return 'Výmol opraven (' + COST.holeRepair + ' Kč).';
 }
 
+// Opraví všechny výmoly na mapě (na kolik stačí peníze).
+export function repairAllHoles() {
+  const l = allHoles(), n = Math.min(l.length, Math.floor(state.money / COST.holeRepair)); if (!l.length) return 'Na silnicích žádný výmol není.';
+  if (n < 1) return 'Oprava stojí ' + COST.holeRepair + ' Kč za výmol, nemáš dost peněz.';
+  l.slice(0, n).forEach(t => { state.hole[t.y][t.x] = 0; }); spend(n * COST.holeRepair, l[0].x, l[0].y); state.redraw = true;
+  return 'Opraveno výmolů: <b>' + n + '</b> za ' + n * COST.holeRepair + ' Kč.' + (n < l.length ? ' Na zbylé (' + (l.length - n) + ') chybí peníze.' : '');
+}
 // ---- informace o poli a o budově ----
 export function describeTile(t) {
   const b = state.bld[t.y][t.x];
@@ -617,7 +628,7 @@ export function buildingInfo(o) {
     const w = state.inds.tower.find(l => l.x === o.x && l.y === o.y), t = w && state.towns.find(q => q.id === w.town);
     return { title: 'Vodojem' + (t ? ' – ' + t.name : ''), lines: [
       '<b>Sklad vody:</b> ' + w.water + ' / ' + TOWER_STOCK_MAX + ' ks' + (w.water <= 0 ? ' – <b>prázdný</b>, město zůstává bez vody' : ''),
-      t ? '<b>Spotřeba města:</b> asi ' + (t.pop * WATER_PER_POP * DAY_TICKS).toFixed(1) + ' ks za den (' + t.pop + ' obyv.)' : '<b>Město zaniklo.</b>',
+      t ? '<b>Spotřeba města:</b> asi ' + (t.pop * WATER_PER_POP * DAY_TICKS).toFixed(1).replace('.', ',') + ' ks za den (' + t.pop + ' obyv.)' : '<b>Město zaniklo.</b>',
       '<b>Dodáno celkem:</b> ' + w.n + ' ks',
       'Vodu sem vozí auta nebo vlaky ze studny na zastávku nebo nádraží do ' + nearOf(w) + ' polí od vodojemu. <b>Činžáky ve městě potřebují vodu i cihly.</b>',
     ] };
@@ -748,7 +759,7 @@ function buildTower(t) {
   clearWood(t.x, t.y); setBuilding(t.x, t.y, B.TOWER); state.hole[t.y][t.x] = 0;
   state.inds.tower.push({ x: t.x, y: t.y, lv: 1, n: 0, water: 0, frac: 0, town: s.town.id });
   spend(COST.tower + s.cut, t.x, t.y);
-  return '<b>Vodojem</b> postaven (' + s.town.name + ') za ' + COST.tower + ' Kč' + woodNote(s.cut) + '. Postav u něj nákladní zastávku (nebo nádraží) a vozí sem vodu ze studny.';
+  return '<b>Vodojem</b> postaven (' + s.town.name + ') za ' + COST.tower + ' Kč' + woodNote(s.cut) + '. Postav u něj nákladní zastávku (nebo nádraží) a voz sem vodu ze studny.';
 }
 // ---- šikmé koleje (45°): vnitřní pole čáry dostane rail 2 (jen šikmá), krajní pole rail 1 (navazuje na rovné koleje), spoje jsou v masce state.dg ----
 function clearDiag(x, y) {

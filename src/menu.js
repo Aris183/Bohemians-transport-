@@ -78,17 +78,17 @@ const back = () => (context === 'pause' ? showPause() : showMain());
 
 function slotText(i) {
   const s = slotInfo(i);
-  return 'Pozice ' + i + ' – ' + (s.empty ? 'prázdná' : formatDate(s.day, s.startYear) + ' · ' + s.money + ' Kč' + (s.size ? ' · ' + s.size + '×' + s.size : ''));
+  return 'Pozice ' + i + ' – ' + (s.empty ? 'prázdná' : s.old ? 'stará hra, nejde nahrát' : formatDate(s.day, s.startYear) + ' · ' + s.money + ' Kč' + (s.size ? ' · ' + s.size + '×' + s.size : ''));
 }
 function showLoad(note) {
   const items = [];
-  for (let i = 1; i <= SLOTS; i++) items.push([slotText(i), () => { const msg = handlers.onLoad(i); if (msg) showLoad(msg); }, slotInfo(i).empty]);
+  for (let i = 1; i <= SLOTS; i++) items.push([slotText(i), () => { const msg = handlers.onLoad(i); if (msg) showLoad(msg); }, slotInfo(i).empty || slotInfo(i).old]);
   items.push(['Zpět', back]);
   show('Nahrát hru', items, note);
 }
-function showSave(note) {
+function showSave(note, sure) {   // sure = pozice se starou hrou, kterou už hráč klepnutím potvrdil
   const items = [];
-  for (let i = 1; i <= SLOTS; i++) items.push([slotText(i), () => showSave(saveGame(i) ? 'Uloženo do pozice ' + i + '.' : 'Uložení se nepodařilo (prohlížeč zakázal úložiště).')]);
+  for (let i = 1; i <= SLOTS; i++) items.push([slotText(i), () => showSave(slotInfo(i).old && sure !== i ? 'V pozici ' + i + ' je hra ze starší verze. Nahrát nejde, ale uložením ji <b>nenávratně přepíšeš</b>. Klepni znovu pro potvrzení.' : saveGame(i) ? 'Uloženo do pozice ' + i + '.' : 'Uložení se nepodařilo (prohlížeč zakázal úložiště).', i)]);
   items.push(['Zpět', back]);
   show('Uložit hru', items, note);
 }

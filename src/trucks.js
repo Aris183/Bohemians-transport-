@@ -147,7 +147,7 @@ function buyVehicle(d, type, cargo = 'wood') {
     built: state.day, price, v: 0, odo: 0, driven: 0, earned: 0, costs: 0,   // den nákupu, rychlost, ujeto celkem / tento měsíc, výdělek a náklady celkem
     cond: 100, broken: 0, breaks: 0, service: false };                 // stav (%), kroků do konce poruchy, počet poruch, jede do servisu
   resolveOrders(k); state.trucks.push(k);
-  return (bus ? 'Autobus <b>' + k.id + '</b> koupen' : 'Auto <b>' + k.id + (k.cargo !== 'wood' && !bus ? ' (' + cargoName(k) + ')' : '') + '</b> koupeno') + ' a stojí v depu. Nastav mu trasu a pošli ho na cestu zelenou vlaječkou.';
+  return (bus ? 'Autobus <b>' + k.id + '</b> koupen' : 'Auto <b>' + k.id + (k.cargo !== 'wood' && !bus ? ' (' + cargoName(k) + ')' : '') + '</b> koupeno') + ' a stojí v depu. Nastav mu trasu a pošli ho na cestu.';
 }
 // Prodá auto, které stojí v depu (vrátí polovinu ceny).
 export function sellTruck(k) {
@@ -578,7 +578,7 @@ export function buyPlane(d, m = d && d.air ? planeFor(d, currentYear()) : null) 
   const g = airGeom(d, -1), k = { id: state.nextTruckId++, type: 'bus', air: true, model: m.id, cargo: null, x: g.park.x, y: g.park.y, z: 0, hd: 0, path: [], fp: [], orders: [], oi: 0, load: 0, wait: 0, face: 0,
     out: false, returning: false, home: { x: d.x, y: d.y }, loc: undefined, built: state.day, price, v: 0, odo: 0, driven: 0, earned: 0, costs: 0, cond: 100, broken: 0, breaks: 0, service: false };
   resolveOrders(k); state.trucks.push(k);
-  return 'Letadlo <b>' + k.id + '</b> (' + m.name + ') koupeno a stojí v hangáru. ' + (m.big ? 'Potřebuje <b>velké letiště</b> i v cíli. ' : '') + 'Postav druhé letiště, nastav mu trasu a pošli ho na cestu zelenou vlaječkou.';
+  return 'Letadlo <b>' + k.id + '</b> (' + m.name + ') koupeno a stojí v hangáru. ' + (m.big ? 'Potřebuje <b>velké letiště</b> i v cíli. ' : '') + 'Postav druhé letiště, nastav mu trasu a pošli ho na cestu.';
 }
 // Proč letadlo nemůže na trasu (null = může): málo letišť, nebo velké letadlo mezi malými letišti.
 export function planeProblem(k) {

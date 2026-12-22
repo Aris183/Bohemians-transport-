@@ -117,6 +117,7 @@ export function buildTestWorld() {
   note('nádraží tunel W', commitLine('railStation', { x: 4, y: ty }, { x: 6, y: ty })); note('nádraží tunel E', commitLine('railStation', { x: 26, y: ty }, { x: 28, y: ty })); note('depo tunel', put('railDepot', 8, ty + 1));
   note('silnice k tunelu', commitLine('road', { x: 34, y: ty }, { x: 39, y: ty })); note('silniční tunel', commitLine('tunnel', { x: 40, y: ty }, { x: 47, y: ty })); note('silnice za tunelem', commitLine('road', { x: 48, y: ty }, { x: 54, y: ty }));
   note('trať na svahu', commitLine('rail', { x: 62, y: 80 }, { x: 78, y: 80 })); note('silnice na svahu', commitLine('road', { x: 62, y: 84 }, { x: 78, y: 84 }));
+  [66, 72].forEach(x => { state.hole[84][x] = 1; });   // dva výmoly na vyzkoušení oprav
   // ---- trolej: hlavní trať u mostu, trať 2, široké nádraží, tunel a svah (v tomto světě bez ohledu na rok) ----
   [['trať 2', 8, r2, 40, r2], ['most', 46, ry, 75, ry], ['široké nádraží', 8, wy, 40, wy], ['tunel', 4, ty, 28, ty], ['svah', 62, 80, 78, 80]].forEach(([n, ax, ay, bx, by]) => note('trolej ' + n, commitLine('wire', { x: ax, y: ay }, { x: bx, y: by })));
   // ---- napájení troleje: měnírna u elektrárny (hlavní trať), vedení k trati 2, k širokému nádraží a přes řeku na svah; trolej v tunelu zůstává schválně bez proudu ----

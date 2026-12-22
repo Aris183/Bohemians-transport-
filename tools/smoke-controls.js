@@ -53,5 +53,18 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
     const c = document.querySelector('canvas'), ev = (t, x, y) => c.dispatchEvent(new PointerEvent(t, { clientX: (x - y) * 16 * z + cam.x, clientY: (x + y + 1) * 8 * z + cam.y, pointerId: 7, bubbles: true }));
     ev('pointerdown', X, Y); for (let i = 1; i <= dx; i++) ev('pointermove', X + i, Y); for (let i = 1; i <= dy; i++) ev('pointermove', X + dx, Y + i); const on = !!(s.line && s.line.corner); ev('pointercancel', X + dx, Y + dy); s.line = null; return on; }, [z, dx, dy]);
   ok(await drag(0.6, 10, 3) === false, 'oddálená mapa: nechtěný oblouk'); ok(await drag(0.6, 8, 6), 'oddálená mapa: záměrný oblouk nevznikl'); ok(await drag(1.2, 8, 3), 'běžné přiblížení: oblouk za rohem 3 pole nevznikl');
+  // výmoly: vznikají, panel opraví jeden i všechny, města se starají sama
+  const holes = await p.evaluate(async () => {
+    const I = await import('/src/interface.js'), o = {}, rnd = Math.random; s.mode = null; s.truckSel = null; s.infoSel = null; s.money = 1e6; o.world = B.allHoles().length; s.hole.forEach(q => q.fill(0)); Math.random = () => 0; s.notice = null; B.monthlyHoles(); Math.random = rnd; const l = B.allHoles();
+    o.made = l.length; o.town = l.some(t => s.road[t.y][t.x] !== 1); o.note = s.notice; s.notice = null; const click = n => { s.holeSel = l[0]; I.refreshPanels(); [...document.querySelectorAll('#hp button')].find(q => q.textContent.startsWith(n)).click(); };
+    let m = s.money; click('Opravit ('); o.one = B.allHoles().length === l.length - 1 && m - s.money === C.COST.holeRepair; m = s.money; click('Opravit všechny'); o.all = !B.allHoles().length && m - s.money === (l.length - 1) * C.COST.holeRepair; return o; });
+  ok(holes.world === 2 && holes.made > 10 && !holes.town && /výmol/.test(holes.note) && holes.one && holes.all, 'výmoly ' + JSON.stringify(holes));
+  // výzva k otočení telefonu zastaví čas a po otočení ho pustí; co zastavil hráč, zůstane stát
+  const paused = () => p.evaluate(() => s.paused); await p.evaluate(() => { s.paused = false; }); await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(150); ok(await paused(), 'na výšku čas běží');
+  await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(150); ok(!await paused(), 'po otočení hra stojí'); await p.evaluate(() => { s.paused = true; }); await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(150); await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(150); ok(await paused(), 'otočení pustilo hru zastavenou hráčem');
+  // uložená hra ze staré verze: není „prázdná“ a přepíše se až po potvrzení
+  await p.evaluate(() => { localStorage.setItem('bohemian-transport-save-2', JSON.stringify({ version: 23, money: 5 })); document.getElementById('mn').click(); });
+  const menu = t => p.evaluate(t => { const q = [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)); q.click(); return document.getElementById('menu').textContent; }, t);
+  ok(/Pozice 2 – stará hra/.test(await menu('Uložit')), 'stará hra není poznat'); ok(/přepíšeš/.test(await menu('Pozice 2')) && await p.evaluate(() => JSON.parse(localStorage.getItem('bohemian-transport-save-2')).version) === 23, 'stará hra se přepsala bez potvrzení'); ok(/Uloženo do pozice 2/.test(await menu('Pozice 2')), 'po potvrzení se neuložilo');
   console.log(bad.length ? 'CHYBA: ' + bad.join('; ') : 'OK: ovládání'); await b.close(); process.exit(bad.length ? 1 : 0);
 })();

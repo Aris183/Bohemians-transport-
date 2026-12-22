@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.112', d: '22. 12. 2026', name: 'Výmoly a další opravy', items: [
+    'Na tvých silnicích konečně vznikají <b>výmoly</b>. Auto, které přes výmol přejede, se opotřebí. Klepni na výmol a oprav ho, nebo oprav všechny najednou. Ulice ve městech si město opravuje samo.',
+    'Pod výzvou „Otoč telefon na šířku“ hra stojí a po otočení jede dál.',
+    'Hra ze staré verze, kterou už nejde nahrát, se netváří jako prázdná pozice. Přepíše se až po potvrzení.',
+    'Panel auta ukazuje správnou kapacitu a nápověda správnou denní výrobu a dobu čekání na náklad.' ] },
   { v: '0.111', d: '22. 12. 2026', name: 'Opravy ovládání', items: [
     'Když zbouráš nádraží nebo zastávku na trase, vozidlo už potichu nejezdí jinam. Vrátí se do depa a hra to napíše. Postavíš-li zastávku znovu na stejném místě, trasa se sama obnoví.',
     'Nový vlak dostane trasu podle nákladu: nakládku co nejblíž depu a k ní nejbližší vykládku. Když vhodná nádraží nejsou, hra napíše, co chybí.',

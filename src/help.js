@@ -1,7 +1,7 @@
 // Nápověda (tlačítko ❓ dole na liště, v menu i v pauze): popis celé hry po kapitolách.
 // Ceny, seznamy zboží, podniků, vozidel, semaforů a období se berou přímo z dat hry, takže nový řádek v config.js nebo eras.js se tu objeví sám.
 // Nový nástroj nebo pravidlo popiš v příslušné kapitole níže; tools/smoke-help.js hlídá, že tu žádný nástroj z nabídek nechybí.
-import { AIR, BANKRUPT_MONTHS, BIG_AIRPORT_YEAR, BRICK_HOUSE, BRIDGES, CARGO, COST, DEMOLISH_COST, EXPORT, FREIGHT_DIST, HOUSE_NAMES, INDUSTRY_LEVELS, INDUSTRY_TYPES, INTEREST, LOAN, LOAD_WAIT_DAYS, LOCOS, MAIL_CAP, MWH_PER_COAL, NEAR, NEEDS, POWER, RATE, SELL_FLOOR, SERVICE_AT, START_YEAR, TILE_M, TRUCK_LIFE, WAGONS, WIRE_YEAR, priceOf } from './config.js';
+import { DAY_TICKS, AIR, BANKRUPT_MONTHS, BIG_AIRPORT_YEAR, BRICK_HOUSE, BRIDGES, CARGO, COST, DEMOLISH_COST, EXPORT, FREIGHT_DIST, HOUSE_NAMES, INDUSTRY_LEVELS, INDUSTRY_TYPES, INTEREST, LOAN, LOAD_WAIT_DAYS, LOCOS, MAIL_CAP, MWH_PER_COAL, NEAR, NEEDS, POWER, RATE, SELL_FLOOR, SERVICE_AT, START_YEAR, TILE_M, TRUCK_LIFE, WAGONS, WIRE_YEAR, priceOf } from './config.js';
 import { ERAS, VEHICLES } from './eras.js';
 import { SIGNAL_TYPES } from './signals.js';
 import { BUILDING_TYPES, CURVE_MIN, MAX_TRACKS } from './buildings.js';
@@ -47,7 +47,7 @@ export const HELP = [
     '<h3>Podniky</h3>' + table(['Podnik', 'Potřebuje', 'Vyrábí'], indsOn().map(t => { const b = BUILDING_TYPES[t] || { inputs: [], outputs: [] }; return [INDUSTRY_TYPES[t].name, t === 'power' ? 'uhlí' : b.inputs.join(' + ') || '–', t === 'power' ? 'elektřinu' : t === 'coal' ? 'uhlí' : t === 'tower' ? 'vodu pro město' : b.outputs.join(', ') || '–']; })) +
     (cargoOn('fuel') ? '<p>☢️ <b>Hraniční nádraží</b> stojí na okraji mapy a dováží <b>jaderné palivo</b>. Postav u něj nádraží a palivo odvez vlakem. Je ho málo, ale dobře se platí. Auta ho nevozí.</p>' : '') +
     ul(['<b>Lesní těžba</b> kácí okolní les a ten časem doroste. V jejím panelu nebo v Krajině můžeš stromy vysadit.', '<b>Uhelný důl</b> má omezené ložisko. Až dojde, dá se v panelu vyhloubit nová šachta. Ostatní těžba je nevyčerpatelná.', '<b>Farma</b> má kolem sebe políčka a pastviny s dobytkem. Jsou jen pro krásu a mění se podle měsíce: můžeš přes ně stavět bez příplatku a zastavěný kus prostě zmizí.', '<b>Huť</b> potřebuje rudu i uhlí zároveň: 1 ruda + 1 uhlí = 1 ocel.',
-      '<b>Vylepšení:</b> podnik má ' + INDUSTRY_LEVELS.length + ' úrovně (tlačítko ⬆ v panelu). Denní výroba je ' + INDUSTRY_LEVELS.map(l => l.out).join(' / ') + ' ks a zastávka smí stát ' + INDUSTRY_LEVELS.map(l => l.near).join(' / ') + ' polí daleko. Cena: ' + INDUSTRY_LEVELS.slice(1).map(l => kc(priceOf(l.cost))).join(' a ') + '.']) },
+      '<b>Vylepšení:</b> podnik má ' + INDUSTRY_LEVELS.length + ' úrovně (tlačítko ⬆ v panelu). Denní výroba je ' + INDUSTRY_LEVELS.map(l => l.out * DAY_TICKS).join(' / ') + ' ks a zastávka smí stát ' + INDUSTRY_LEVELS.map(l => l.near).join(' / ') + ' polí daleko. Cena: ' + INDUSTRY_LEVELS.slice(1).map(l => kc(priceOf(l.cost))).join(' a ') + '.']) },
 
   { id: 'towns', icon: '🏘️', title: 'Města a jejich růst', html: () =>
     '<p>Město roste rychleji, když mu vozíš, co potřebuje. Co má splněno, uvidíš po klepnutí na dům.</p>' +
@@ -59,7 +59,7 @@ export const HELP = [
     ul(['<b>Silnice</b> (' + kc(COST.road) + ' za pole): táhni rovnou čáru.', '<b>Most</b>: táhni od břehu k břehu, pak vyber typ.', '<b>Tunel</b> (' + kc(COST.tunnel) + ' za pole): táhni od úpatí kopce na druhou stranu.',
       '<b>Nákladní zastávka</b> a <b>Osobní zastávka</b>: buď průjezdná na rovné silnici (' + kc(COST.stop) + '), nebo u cesty na trávě (' + kc(COST.station) + ').', '<b>Depo</b> (' + kc(COST.depot) + '): vedle silnice. Kupují se tu a opravují auta a autobusy.', '<b>Buldozer</b> bourá klepnutím nebo tahem.', '<b>Les</b> pod silnicí, zastávkou, depem, nádražím nebo letištěm se vykácí sám za ' + kc(DEMOLISH_COST.forest) + ' za pole. Cenu ukáže náhled.']) +
     table(['Most', 'Cena za pole', 'Nejdelší', 'Rychlost'], BRIDGES.map(b => [b.icon + ' ' + b.name, kc(b.cost), b.max >= 99 ? 'bez omezení' : b.max + ' polí', pct(b.speed)])) +
-    ul(['Auta na sebe čekají, takže na přetížené silnici vzniká <b>kolona</b>.', 'Na silnici se tvoří <b>výmoly</b>, které auta ničí. Klepni na výmol a dej Opravit (' + kc(COST.holeRepair) + ').', 'Kde silnice kříží kolej, vznikne <b>přejezd se závorami</b>.']) },
+    ul(['Auta na sebe čekají, takže na přetížené silnici vzniká <b>kolona</b>.', 'Na silnici se tvoří <b>výmoly</b>, které auta ničí. Auto, které přes výmol přejede, ztratí ' + HOLE_DAMAGE + ' % stavu a jezdí pak častěji do servisu. Klepni na výmol a dej Opravit (' + kc(COST.holeRepair) + '), nebo Opravit všechny. Ulice ve městech si město opravuje samo.', 'Kde silnice kříží kolej, vznikne <b>přejezd se závorami</b>.']) },
 
   { id: 'rails', menu: 'rails', icon: '🚆', title: 'Železnice', html: () => {
     const len = m => (m / TILE_M).toLocaleString('cs-CZ', { maximumFractionDigits: 1 });
@@ -88,7 +88,7 @@ export const HELP = [
     table(['Letadlo', 'Prodej', 'Míst', 'Letiště'], planes.map(v => [v.name, years(v), v.cap, v.big ? 'jen velké' : 'malé i velké'])); } },
 
   { id: 'orders', icon: '🔁', title: 'Trasy a překládání', html: () =>
-    ul(['Vozidlo má seznam až <b>' + MAX_ORDERS + ' zastávek</b> a objíždí je dokola.', '<b>⏳ plno</b> znamená, že čeká na plný náklad. Bez toho nákladní vozidlo odjede nejpozději po ' + LOAD_WAIT_DAYS + ' dnech s tím, co má.', '<b>Překládání:</b> na zastávce dej „📥 složit do skladu“ a jinému vozidlu „📤 naložit ze skladu“. Třeba auto sveze dřevo k nádraží a vlak ho odveze dál. Sklad pojme ' + CS_MAX + ' kusů od každého zboží.', 'Zaplatí se až v cíli podle celé vzdálenosti a výdělek se mezi vozidla rozdělí.', 'Lidé a pošta se nepřekládají.']) },
+    ul(['Vozidlo má seznam až <b>' + MAX_ORDERS + ' zastávek</b> a objíždí je dokola.', '<b>⏳ plno</b> znamená, že čeká na plný náklad. Bez toho nákladní vozidlo odjede nejpozději po ' + LOAD_WAIT_DAYS / DAY_TICKS + ' dnech s tím, co má.', '<b>Překládání:</b> na zastávce dej „📥 složit do skladu“ a jinému vozidlu „📤 naložit ze skladu“. Třeba auto sveze dřevo k nádraží a vlak ho odveze dál. Sklad pojme ' + CS_MAX + ' kusů od každého zboží.', 'Zaplatí se až v cíli podle celé vzdálenosti a výdělek se mezi vozidla rozdělí.', 'Lidé a pošta se nepřekládají.']) },
 
   { id: 'vehicles', icon: '🚚', title: 'Auta, autobusy, údržba', html: () => {
     const row = v => [v.name, years(v), v.cap];
