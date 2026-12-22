@@ -123,7 +123,10 @@ export const WIRE_YEAR = 1950;   // od kterého roku jde stavět trolej (elektri
 // Napájení troleje (power.js), výkony v MW: base = výkon elektrárny bez uhlí, loco = odběr na 1 vagón tažné síly lokomotivy, min = pod tímto výkonem síť neutáhne ani jeden vlak naplno,
 // weak / coast = násobek rychlosti při nedostatku proudu / při výpadku za jízdy, step = rozestup stožárů, span = nejvíc polí bez místa pro stožár,
 // heatUp / heatDown = za kolik kroků se kotle roztopí / vychladnou, lineUpkeep / subUpkeep = měsíční údržba 1 pole vedení / 1 měnírny v „polích silnice“.
-export const POWER = { base: 2, loco: 0.3, min: 3.6, weak: 0.5, coast: 0.3, step: 3, span: 6, heatUp: 10, heatDown: 40, lineUpkeep: 0.5, subUpkeep: 40 };
+// bare = jak rychle pracuje podnik bez proudu po dokončené elektrizaci, bareYears = za kolik let od jejího začátku (state.powerFrom) na to klesne, popPerMW = kolik obyvatel spotřebuje 1 MW.
+export const POWER = { bare: 0.7, bareYears: 10, popPerMW: 100, base: 2, loco: 0.3, min: 3.6, weak: 0.5, coast: 0.3, step: 3, span: 6, heatUp: 10, heatDown: 40, lineUpkeep: 0.5, subUpkeep: 40 };
+// Odběr podniků v MW na úrovni 1 (vyšší úroveň bere úměrně víc). Kdo tu není, proud nepotřebuje (lesní těžba, vodojem, elektrárny). Odhad podle vyváženosti hry.
+export const POWER_USE = { sawmill: 1, coal: 1.5, quarry: 1, brick: 1, farm: 0.5, mill: 1, iron: 1.5, smelter: 3, factory: 2, well: 0.5 };
 // Prodej proudu sousedům (hraniční rozvodna): cap = nejvíc MW přes jednu rozvodnu, snap = jak daleko od okraje mapy smí být klepnutí při stavbě. Cena za MWh je RATE.power.
 // year: v roce 1962 vznikla v Praze Centrální dispečerská organizace propojené energetické soustavy Mír (ČSSR, Polsko, NDR, Maďarsko; budovaná od 1959) – cs.wikipedia.org, Vysoké napětí.
 // Dovoz (import.js), všechna čísla jsou odhad kvůli vyváženosti hry: start = palivo na hranici při vzniku nádraží, stock = nejvíc paliva na hranici, perYear = kolik kusů ročně přijede,
@@ -179,7 +182,7 @@ export const NEEDS = ([
   { id: 'food',   name: 'Jídlo',      icon: '🌾', w: 1, step: 20, on: true },
   { id: 'goods',  name: 'Výrobky',    icon: '📦', w: 1, step: 20, on: true },
   { id: 'water',  name: 'Voda',       icon: '💧', w: 1, step: 15, on: true },
-  { id: 'power',  name: 'Elektřina',  icon: '⚡', w: 2, step: 1,  on: false },
+  { id: 'power',  name: 'Elektřina',  icon: '⚡', w: 0.5, step: 100, on: true, from: true },   // v procentech (100 = plný proud celý měsíc); from = počítá se až od elektrizace (state.powerFrom)
 ]).map(n => ({ ...n, step: n.step * DAY_TICKS }));
 // Autobus: veze cestující mezi dvěma osobními zastávkami (jezdí stejně rychle jako nákladní auto).
 export const LOAD_WAIT_DAYS = 12;   // nákladní vozidlo na nakládce čeká na plný náklad nejvýš tolik dní, pak odjede aspoň s tím, co má

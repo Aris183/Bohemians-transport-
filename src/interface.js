@@ -24,7 +24,7 @@ const btn = (text, fn, cls) => { const b = h('button', text, cls); b.addEventLis
 const IDLE_TEXT = '';   // ve volném stavu se nic nepíše (hláška překážela; později třeba jako tutoriál)
 // Nástroje (klíč = state.mode) a nabídky dolní lišty. Položka 'menu:xxx' přepne na jinou nabídku.
 const TOOLS = {   // [ikona, název, malý popisek]
-  wire: ['⚡', 'Trolej', 'po trati'], subst: ['🔌', 'Měnírna', 'vedle troleje'], pline: ['🗼', 'Vedení', 'elektrárna → měnírna'], exportSub: ['🌍', 'Hraniční rozvodna', 'prodej proudu'],
+  wire: ['⚡', 'Trolej', 'po trati'], subst: ['🔌', 'Měnírna', 'vedle troleje'], pline: ['🗼', 'Vedení', 'z elektrárny k odběratelům'], exportSub: ['🌍', 'Hraniční rozvodna', 'prodej proudu'],
   road: ['🛣️', 'Silnice', 'rovná čára'], rail: ['🚆', 'Koleje', 'rovně i za roh'], railDepot: ['🏭', 'Žel. depo', 'u koleje'], railStation: ['🚉', 'Nádraží', 'po koleji'], bridge: ['🌉', 'Most', 'přes vodu'], railBridge: ['🌉', 'Žel. most', 'přes vodu'], tunnel: ['⛰️', 'Tunel', 'pod kopcem'], railTunnel: ['⛰️', 'Žel. tunel', 'pod kopcem'], depot: ['🏠', 'Depo', 'u silnice'], tower: ['🚰', 'Vodojem', 've městě'], signal: ['🚦', 'Semafor', 'na rovné koleji'], bulldoze: ['🚜', 'Buldozer', 'bourání'], plant: ['🌲', 'Vysadit stromy', 'tažením plochy'],
   raise: ['⬆️', 'Zvednout', 'roh pole'], lower: ['⬇️', 'Snížit', 'roh pole'], level: ['▬', 'Srovnat', 'obdélník'], fill: ['🪨', 'Zasypat vodu', 'obdélník'],
   airport: ['✈️', 'Letiště', 'malé, 4×4 pole'], airportBig: ['🛫', 'Velké letiště', '8×5 polí'], stGoods: ['🚚', 'Nákladní zastávka', ''], stPax: ['🚌', 'Osobní zastávka', ''],
@@ -44,7 +44,7 @@ const menuHelp = () => ({
   main: IDLE_TEXT, roads: 'Silnice, mosty, tunely, zastávky (všechny 1×1: průjezdná na silnici, nebo vedle cesty) a depo (1×1). 🚜 Buldozer je i tady, když se spleteš. Klepnutím na zapnutý nástroj ho zase vypneš.',
   land: 'Úprava terénu, ' + COST.terra + ' Kč za každý změněný roh (nejde pod budovami, silnicemi, mosty ani u vody). Vodu jde <b>zasypat</b> (' + COST.fill + ' Kč za pole). Buldozer je na bourání.',
   air: 'Postav <b>dvě letiště</b> v různých městech (malé, nebo velké od roku ' + BIG_AIRPORT_YEAR + '). Letadlo pak koupíš klepnutím na hotové letiště → <b>Nové vozidlo</b>. Prodávají se od roku 1923.',
-  infra: '<b>Elektřina:</b> natáhni nad kolejí trolej, vedle ní postav měnírnu a spoj ji vedením s elektrárnou (od roku ' + WIRE_YEAR + '). Přebytek proudu prodá <b>hraniční rozvodna</b> na okraji mapy (od roku ' + EXPORT.year + '). <b>Voda:</b> vodojem ve městě zásobují auta ze studny.',
+  infra: '<b>Elektřina</b> (od roku ' + WIRE_YEAR + '): vedení z elektrárny dotáhni k <b>podnikům</b> (pracují naplno) a k <b>městům</b> (platí za proud a rychleji rostou). Pro vlaky natáhni trolej a vedle ní postav měnírnu. Přebytek proudu prodá <b>hraniční rozvodna</b> na okraji mapy (od roku ' + EXPORT.year + '). <b>Voda:</b> vodojem ve městě zásobují auta ze studny.',
   rails: 'Koleje, železniční depo a nádraží. Nejdřív postav koleje, na nich <b>nádraží</b> (1 pole na rovné koleji) a vedle nich <b>depo</b>, napojené kolejí. 🚜 Buldozer je po ruce i tady.',
 });
 const POWER_KEY = '<b>Barvy:</b> 🟢 pod proudem, 🟡 málo proudu, 🔴 bez proudu.';
@@ -58,7 +58,7 @@ const modeHelp = () => ({
   wire: 'Táhni prstem <b>po trati od koleje ke koleji</b> (' + COST.wire + ' Kč za pole): natáhne se <b>trolej</b> i přes zatáčky, mosty, tunely a celá nádraží. <b>Elektrická lokomotiva</b> jezdí jen pod trolejí, která má <b>proud z elektrárny</b>: v nabídce <b>Infrastruktura</b> postav u trati měnírnu a dotáhni k ní vedení. ' + POWER_KEY + ' Tah po trati, která už trolej má, ji odstraní.',
   subst: SUB_HELP + ' (' + COST.subst + ' Kč) Klepni <b>ke koleji s trolejí</b>. ' + POWER_KEY,
   exportSub: EXPORT_HELP + ' (' + COST.exportSub + ' Kč) Klepni <b>blízko okraje mapy</b>, potom ji spoj vedením s elektrárnou.',
-  pline: 'Táhni prstem <b>od elektrárny k měnírně nebo rozvodně</b> (' + COST.pline + ' Kč za pole). Trasu a stožáry si hra najde sama: dráty vedou i přes silnice, koleje, vodu a les, jen ne nad budovami. ' + POWER_KEY + ' Tah po stojícím vedení ho odstraní.',
+  pline: 'Táhni prstem <b>od elektrárny k podniku, k domu ve městě, k měnírně nebo rozvodně</b> (' + COST.pline + ' Kč za pole). Trasu a stožáry si hra najde sama: dráty vedou i přes silnice, koleje, vodu a les, jen ne nad budovami. ' + POWER_KEY + ' Tah po stojícím vedení ho odstraní.',
   signal: 'Klepni na <b>rovnou kolej</b>: postaví se semafor (' + COST.signal + ' Kč). Klepnutím na hotový semafor ho změníš na vybraný typ, další klepnutí ho otočí a nakonec odstraní.',
   tower: 'Klepni (nebo táhni a pusť) na <b>rovnou trávu ve městě</b> (1×1, ' + COST.tower + ' Kč). Každé město má nejvýš jeden vodojem. Vodu mu pak vozí auta ze <b>studny</b> (nákladní zastávka u studny a u vodojemu). Činžáky potřebují vodu i cihly.',
   airport: 'Klepni na <b>rovnou volnou plochu</b> (4×4 polí, les se vykácí). Letadla se prodávají od roku 1923. Letiště je zároveň osobní zastávka a hangár: letadla kupuješ klepnutím na něj. Lety potřebují dvě letiště v různých městech. Má <b>2 stání</b> a travnatou dráhu, takže jen pro menší letadla.',

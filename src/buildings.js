@@ -1,13 +1,13 @@
 // Stavění, bourání a popis budov.
 // BUILDING_TYPES je připravená na budoucí výrobní řetězce: inputs = co budova spotřebuje, outputs = co vyrobí.
-import { B, T, DAY_TICKS, COST, CARGO, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, bldH, isAirport, STATION_TYPES, HOLE_CHANCE, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, INDUSTRY_TYPES, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, QUARRY_STOCK_MAX, FARM_STOCK_MAX, IRON_STOCK_MAX, STEEL_STOCK_MAX, GOODS_STOCK_MAX, WELL_STOCK_MAX, TOWER_STOCK_MAX, WATER_PER_POP, shaftCost, industryOfCode, wagonsFit } from './config.js';
+import { B, T, DAY_TICKS, COST, CARGO, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, bldH, isAirport, STATION_TYPES, HOLE_CHANCE, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, INDUSTRY_TYPES, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, QUARRY_STOCK_MAX, FARM_STOCK_MAX, IRON_STOCK_MAX, STEEL_STOCK_MAX, GOODS_STOCK_MAX, WELL_STOCK_MAX, TOWER_STOCK_MAX, WATER_PER_POP, shaftCost, industryOfCode, wagonsFit, POWER_USE } from './config.js';
 import { state, notify } from './state.js';
 import { book } from './finance.js';
 import { planTerra, setHeights } from './terraform.js';
 import { planWire, commitWire, dropWire } from './wire.js';
 import { airportUsed, airportNote } from './airtraffic.js';
 import { airportUpkeep } from './economy.js';
-import { planPline, commitPline, subSpot, snapSub, addSub, removeSub, removeLineAt, lineBlocks, subLines, plantLines, tileNote, touchPower, SUB_HELP, exportSpot, snapExport, addExport, removeExport, exportLines, exportHint, EXPORT_HELP } from './power.js';
+import { planPline, commitPline, subSpot, snapSub, addSub, removeSub, removeLineAt, lineBlocks, subLines, plantLines, tileNote, touchPower, SUB_HELP, exportSpot, snapExport, addExport, removeExport, exportLines, exportHint, EXPORT_HELP, useLines, townPower } from './power.js';
 import { planSignal, toggleSignal, removeSignalAt } from './traffic.js';
 import { DOORS, tileCorners, stationAtTile, stW, stH, inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, isFlat, tileBase, dgBit, slopeAxis, roadSlopeOk, rawCorners, canFound, foundCost, foundLevel, bridgeAxis } from './world.js';
 import { forestNear, hasLoadStop } from './production.js';
@@ -525,6 +525,11 @@ export function describeTile(t) {
 
 // Údaje pro panel budovy: { title, lines } nebo null, když budova už neexistuje.
 export function buildingInfo(o) {
+  const r = infoOf(o), k = r && industryOfCode(state.bld[o.y][o.x]), m = POWER_USE[k] && state.inds[k].find(q => q.x === o.x && q.y === o.y);
+  if (m) r.lines.push(...useLines(m));   // proud podniku
+  return r;
+}
+function infoOf(o) {
   const b = state.bld[o.y][o.x], org = state.org[o.y][o.x];
   if (!b || !org || org.x !== o.x || org.y !== o.y) return null;
   if (b === B.LUMBER) {
@@ -652,7 +657,7 @@ export function buildingInfo(o) {
     lines.push('<b>Postaveno:</b> ' + year + ', ' + look.text);
     if (type !== 5) lines.push('<b>Obyvatel:</b> ' + housePop(o.x, o.y, type));
     if (town) lines.push('<b>Město:</b> ' + town.name + ' (' + TOWN_SIZES[town.kind].name + ')', '<b>Obyvatel města:</b> ' + town.pop.toLocaleString('cs-CZ') + ' v ' + town.houses + ' budovách');
-    if (town) lines.push(...growthLines(town));
+    if (town) lines.push(...townPower(town), ...growthLines(town));
     return { title: look.name || HOUSE_NAMES[type], lines };
   }
   if (isAirport(b)) {

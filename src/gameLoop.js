@@ -1,5 +1,5 @@
 // Herní čas a hlavní krok simulace. Nezná nic o kreslení ani o stránce.
-import { SPEEDS, START_YEAR, DAY_TICKS } from './config.js';
+import { SPEEDS, START_YEAR, DAY_TICKS, POWER } from './config.js';
 import { yearOf, introducedIn, eraOf } from './eras.js';
 import { state, notify } from './state.js';
 import { syncPrices, chargeInterest, chargeRunningCosts, checkBankruptcy } from './economy.js';
@@ -21,6 +21,7 @@ export function newYear() {
   state.newsYear = y;
   if (news.length) msg.push('Nové modely: <b>' + news.map(v => v.name).join(', ') + '</b>.');
   if (eraOf(y) !== eraOf(y - 1)) msg.unshift('Nová doba: <b>' + eraOf(y).name + '</b>. ' + eraOf(y).tone);
+  if (y === state.powerFrom) notify('⚡ <b>Začíná elektrizace.</b> Podniky přecházejí na elektrické stroje. Bez proudu budou během ' + POWER.bareYears + ' let pomalu zpomalovat až na ' + Math.round(POWER.bare * 100) + ' %, nikdy se ale nezastaví. Natáhni k nim vedení z elektrárny (Infrastruktura → Vedení). Města za proud platí a rychleji rostou.');
   if (msg.length) notify('📰 Rok ' + y + '. ' + msg.join(' '));
 }
 export function cycleSpeed() { state.speedIndex = (state.speedIndex + 1) % SPEEDS.length; }
