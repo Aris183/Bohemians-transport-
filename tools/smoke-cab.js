@@ -46,6 +46,17 @@ const dir = process.argv[2], only = process.argv[3];
   await shoot('silnicni-tunel', 'bus', E(43, 86), { others: [['truck', [[53, 86], [40, 86]], 5.5]] });
   await shoot('most-pred', 'diesel', E(57, 40)); await shoot('most-na', 'diesel', E(60, 40)); await shoot('most-bok', 'diesel', E(60, 40), { look: 0.8 });
   await shoot('silnicni-most', 'bus', E(58, 14), { others: [['wood', [[70, 14], [56, 14]], 4.6]] });
+  await shoot('prejezd-vlak', 'diesel', E(33.4, 62)); await shoot('prejezd-auto', 'bus', [[36, 50], [36, 62]], { d: 3.4, others: [['steam', [[20, 62], [42, 62]], 3.5]], close: [36, 62] });
+  // most za kopcem: obraz krajiny musí být stejný, ať je za kopcem most ocelový, nebo lanový; bez kopce se musí lišit
+  if (!only) {
+    const same = hill => p.evaluate(async hill => {
+      const h0 = S.hgt.map(r => r.slice()), b0 = S.bridge.map(r => r.slice()), W = await import('/src/world.js'), out = []; S.trucks.forEach(k => { k.out = false; });
+      if (hill) for (let y = 30; y < 52; y++) for (let x = 54; x < 57; x++) S.hgt[y][x] = 6; W.heightsChanged();
+      for (const type of [5, 6]) { S.bridge.forEach(r => r.forEach((v, x) => { if (v > 3) r[x] = type; })); C.closeCab(); place(V.diesel, [[42, 40], [51, 40]], 3); V.diesel.v = 0; C.openCab(V.diesel); await new Promise(r => setTimeout(r, 500)); const c = document.querySelectorAll('#cab canvas')[1]; out.push(c.toDataURL()); }
+      C.closeCab(); S.hgt.splice(0, S.hgt.length, ...h0); S.bridge.splice(0, S.bridge.length, ...b0); W.heightsChanged(); return out[0] === out[1];
+    }, hill);
+    if (!await same(true)) errs.push('most je vidět skrz kopec'); if (await same(false)) errs.push('kontrola mostu za kopcem nic neměří');
+  }
   // vozidla
   await shoot('auto-proti', 'bus', E(24, 14), { others: [['truck', [[40, 14], [20, 14]], 6.3], ['bus2', [[40, 14], [20, 14]], 9], ['wood', [[20, 14], [40, 14]], 11.5], ['mail', [[40, 14], [20, 14]], 13]] });
   await shoot('auto-mijeni', 'truck', E(24, 14), { others: [['bus2', [[40, 14], [20, 14]], 5.2], ['wood', [[20, 14], [40, 14]], 14.7]] });

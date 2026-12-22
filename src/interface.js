@@ -1,13 +1,13 @@
 // Horní lišta, tlačítka dole (hlavní nabídka a podnabídka Cesty), panel náhledu stavby, panely nahoře (budova, auto, banka, výběr mostu).
 import { initDepotUI, buildDepot, closeNew, refreshNew, depotSigOf } from './depotui.js';
-import { EXPORT, BIG_AIRPORT_YEAR, isAirport, WIRE_YEAR, TW, TH, DAY_TICKS, INTEREST, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_CAP, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode, INDUSTRY_TYPES } from './config.js';
+import { EXPORT, BIG_AIRPORT_YEAR, isAirport, WIRE_YEAR, TW, TH, DAY_TICKS, INTEREST, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode, INDUSTRY_TYPES } from './config.js';
 import { wagonsOn } from './import.js';
 import { state } from './state.js';
 import { stationIcon, toolIcon, signalIcon } from './icons.js';
 import { SIGNAL_TYPES, signalType } from './signals.js';
 import { settings } from './settings.js';
-import { buyTruck, buyBus, buyPlankTruck, buyCoalTruck, buyStoneTruck, buyBrickTruck, buyMailTruck, isMail, buyTrain, addWagon, removeWagon, maxWagons, currentYear, locoOf, wagonOf, isTrain, isPax, wagCount, trainLoad, trainStatus, capOf, isBus, isPlanks, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, addOrder, removeOrder, cycleAct, moveOrder, ordersOf, curStop, nextStop, MAX_ORDERS, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
-import { rotateGhost, rotateDepot, moveGhost, confirmGhost, cancelGhost, upgradeIndustry, plantForest, digShaft, buildingInfo, buildBridge, fields, repairHole } from './buildings.js';
+import { wagText, buyTruck, buyBus, buyPlankTruck, buyCoalTruck, buyStoneTruck, buyBrickTruck, buyMailTruck, isMail, buyTrain, addWagon, removeWagon, maxWagons, currentYear, locoOf, wagonOf, isTrain, isPax, wagCount, trainLoad, trainStatus, capOf, isBus, isPlanks, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, addOrder, removeOrder, cycleAct, moveOrder, ordersOf, curStop, nextStop, MAX_ORDERS, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
+import { rotateGhost, rotateDepot, moveGhost, confirmGhost, cancelGhost, upgradeIndustry, plantForest, digShaft, buildingInfo, buildBridge, fields, repairHole, repairAllHoles, allHoles } from './buildings.js';
 import { borrow, repay, monthlyInterest, running, truckMonthCost, roadMonthCost } from './economy.js';
 import { cycleSpeed } from './gameLoop.js';
 import { cam } from './camera.js';
@@ -26,15 +26,15 @@ const IDLE_TEXT = '';   // ve volném stavu se nic nepíše (hláška překáže
 const TOOLS = {   // [ikona, název, malý popisek]
   wire: ['⚡', 'Trolej', 'po trati'], subst: ['🔌', 'Měnírna', 'vedle troleje'], pline: ['🗼', 'Vedení', 'elektrárna → měnírna'], exportSub: ['🌍', 'Hraniční rozvodna', 'prodej proudu'],
   road: ['🛣️', 'Silnice', 'rovná čára'], rail: ['🚆', 'Koleje', 'rovně i za roh'], railDepot: ['🏭', 'Žel. depo', 'u koleje'], railStation: ['🚉', 'Nádraží', 'po koleji'], bridge: ['🌉', 'Most', 'přes vodu'], railBridge: ['🌉', 'Žel. most', 'přes vodu'], tunnel: ['⛰️', 'Tunel', 'pod kopcem'], railTunnel: ['⛰️', 'Žel. tunel', 'pod kopcem'], depot: ['🏠', 'Depo', 'u silnice'], tower: ['🚰', 'Vodojem', 've městě'], signal: ['🚦', 'Semafor', 'na rovné koleji'], bulldoze: ['🚜', 'Buldozer', 'bourání'], plant: ['🌲', 'Vysadit stromy', 'tažením plochy'],
-  raise: ['⬆️', 'Zvednout', 'roh pole'], lower: ['⬇️', 'Snížit', 'roh pole'], level: ['▬', 'Srovnat', 'obdélník'],
+  raise: ['⬆️', 'Zvednout', 'roh pole'], lower: ['⬇️', 'Snížit', 'roh pole'], level: ['▬', 'Srovnat', 'obdélník'], fill: ['🪨', 'Zasypat vodu', 'obdélník'],
   airport: ['✈️', 'Letiště', 'malé, 4×4 pole'], airportBig: ['🛫', 'Velké letiště', '8×5 polí'], stGoods: ['🚚', 'Nákladní zastávka', ''], stPax: ['🚌', 'Osobní zastávka', ''],
   stop: ['🚚', 'Nákl. průjezdná', 'na silnici'], station: ['🚚', 'Nákl. u cesty', 'vedle silnice'], paxStop: ['🚌', 'Osob. průjezdná', 'na silnici'], paxStation: ['🚌', 'Osob. u cesty', 'vedle silnice'],
 };
-// Tlačítko lišty: velká ikona, název a malý popisek (ceny jsou v nápovědě po výběru nástroje, ne na tlačítku).
-const barLabel = (icon, name, desc) => '<span class="ti">' + icon + '</span><span class="tn">' + name + '</span>' + (desc ? '<span class="td">' + desc + '</span>' : '');
+// Tlačítko lišty: jen ikona. Název (.tn) je skrytý pro oči, čtou ho čtečky a testy; hráč ho uvidí v záhlaví nástrojů, v otevřeném panelu a v bublině.
+const barBtn = ([, icon, name, desc], fn) => { const b = btn('<span class="ti">' + icon + '</span><span class="tn">' + name + '</span>', fn); b.title = name + ' – ' + desc; b.setAttribute('aria-label', name); return b; };
 const MENUS = {
   main: [['menu:roads', '🛣️', 'Silnice', 'cesty, mosty, zastávky'], ['menu:rails', '🚆', 'Železnice', 'koleje, nádraží, depo'], ['menu:air', '✈️', 'Letadla', 'letiště a hangár'], ['menu:infra', '⚡', 'Infrastruktura', 'elektřina a voda'], ['menu:land', '⛰️', 'Krajina', 'terén a bourání'], ['fleet', '📊', 'Přehled', 'vozidla a finance']],
-  land: ['raise', 'lower', 'level', 'plant', 'bulldoze', ['menu:main', '◀', 'Zpět']],
+  land: ['raise', 'lower', 'level', 'fill', 'plant', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   roads: ['road', 'bridge', 'tunnel', 'stGoods', 'stPax', 'depot', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   rails: ['rail', 'railBridge', 'railTunnel', 'railStation', 'railDepot', 'signal', 'wire', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   air: ['airport', 'airportBig', 'bulldoze', ['menu:main', '◀', 'Zpět']],
@@ -42,7 +42,7 @@ const MENUS = {
 };
 const menuHelp = () => ({
   main: IDLE_TEXT, roads: 'Silnice, mosty, tunely, zastávky (všechny 1×1: průjezdná na silnici, nebo vedle cesty) a depo (1×1). 🚜 Buldozer je i tady, když se spleteš. Klepnutím na zapnutý nástroj ho zase vypneš.',
-  land: 'Úprava terénu, ' + COST.terra + ' Kč za každý změněný roh (nejde pod budovami, silnicemi, mosty ani u vody), a buldozer na bourání.',
+  land: 'Úprava terénu, ' + COST.terra + ' Kč za každý změněný roh (nejde pod budovami, silnicemi, mosty ani u vody). Vodu jde <b>zasypat</b> (' + COST.fill + ' Kč za pole). Buldozer je na bourání.',
   air: 'Postav <b>dvě letiště</b> v různých městech (malé, nebo velké od roku ' + BIG_AIRPORT_YEAR + '). Letadlo pak koupíš klepnutím na hotové letiště → <b>Nové vozidlo</b>. Prodávají se od roku 1923.',
   infra: '<b>Elektřina:</b> natáhni nad kolejí trolej, vedle ní postav měnírnu a spoj ji vedením s elektrárnou (od roku ' + WIRE_YEAR + '). Přebytek proudu prodá <b>hraniční rozvodna</b> na okraji mapy (od roku ' + EXPORT.year + '). <b>Voda:</b> vodojem ve městě zásobují auta ze studny.',
   rails: 'Koleje, železniční depo a nádraží. Nejdřív postav koleje, na nich <b>nádraží</b> (1 pole na rovné koleji) a vedle nich <b>depo</b>, napojené kolejí. 🚜 Buldozer je po ruce i tady.',
@@ -61,11 +61,11 @@ const modeHelp = () => ({
   pline: 'Táhni prstem <b>od elektrárny k měnírně nebo rozvodně</b> (' + COST.pline + ' Kč za pole). Trasu a stožáry si hra najde sama: dráty vedou i přes silnice, koleje, vodu a les, jen ne nad budovami. ' + POWER_KEY + ' Tah po stojícím vedení ho odstraní.',
   signal: 'Klepni na <b>rovnou kolej</b>: postaví se semafor (' + COST.signal + ' Kč). Klepnutím na hotový semafor ho změníš na vybraný typ, další klepnutí ho otočí a nakonec odstraní.',
   tower: 'Klepni (nebo táhni a pusť) na <b>rovnou trávu ve městě</b> (1×1, ' + COST.tower + ' Kč). Každé město má nejvýš jeden vodojem. Vodu mu pak vozí auta ze <b>studny</b> (nákladní zastávka u studny a u vodojemu). Činžáky potřebují vodu i cihly.',
-  airport: 'Klepni na <b>rovnou volnou trávu</b> (4×4 polí). Letadla se prodávají od roku 1923. Letiště je zároveň osobní zastávka a hangár: letadla kupuješ klepnutím na něj. Lety potřebují dvě letiště v různých městech. Má <b>2 stání</b> a travnatou dráhu, takže jen pro menší letadla.',
-  airportBig: 'Klepni na <b>rovnou volnou trávu</b> (8×5 polí, ' + COST.airportBig + ' Kč). Zpevněná dráha a <b>5 stání</b>. Létají odtud i velká letadla (Il-18 a všechna proudová), ta ale potřebují <b>velké letiště na obou koncích</b> trasy. Malá letadla smějí na obě. Každý měsíc stojí údržbu.',
+  airport: 'Klepni na <b>rovnou volnou plochu</b> (4×4 polí, les se vykácí). Letadla se prodávají od roku 1923. Letiště je zároveň osobní zastávka a hangár: letadla kupuješ klepnutím na něj. Lety potřebují dvě letiště v různých městech. Má <b>2 stání</b> a travnatou dráhu, takže jen pro menší letadla.',
+  airportBig: 'Klepni na <b>rovnou volnou plochu</b> (8×5 polí, les se vykácí, ' + COST.airportBig + ' Kč). Zpevněná dráha a <b>5 stání</b>. Létají odtud i velká letadla (Il-18 a všechna proudová), ta ale potřebují <b>velké letiště na obou koncích</b> trasy. Malá letadla smějí na obě. Každý měsíc stojí údržbu.',
   depot: 'Klepni na <b>trávu</b> (1×1) vedle silnice, kde má stát depo. Náhled pak šipkami doladíš.',
   road: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> silnice (' + COST.road + ' Kč za pole), postaví se po puštění prstu. Mapu posouváš <b>dvěma prsty</b>.',
-  rail: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> kolejí (' + COST.rail + ' Kč za pole, les +' + DEMOLISH_COST.forest + ' Kč). Táhni <b>za roh</b> a vznikne <b>oblouk</b>. Přes <b>rovnou silnici</b> vznikne přejezd (táhni kolmo na silnici). Zatím po nich nic nejezdí, přijdou depo a vlak.',
+  rail: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> kolejí (' + COST.rail + ' Kč za pole, les +' + DEMOLISH_COST.forest + ' Kč). Táhni <b>za roh</b> a vznikne <b>oblouk</b>. Přes <b>rovnou silnici</b> vznikne přejezd (táhni kolmo na silnici).',
   railBridge: 'Táhni jedním prstem od <b>trávy</b> (nebo koleje) přes vodu nebo údolí na druhou stranu. Po puštění vybereš typ mostu (stejné jako u silnic); na mostovce jsou koleje. Konce mostu dostanou kousek koleje, napojíš je později.',
   bridge: 'Táhni jedním prstem od <b>trávy</b> přes vodu nebo údolí na <b>trávu</b> na druhé straně (přes souš musí mít konce rovinu ve stejné výšce). Po puštění vybereš typ mostu. Mapu posouváš <b>dvěma prsty</b>.',
   tunnel: 'Táhni jedním prstem <b>rovnou čáru</b> od úpatí kopce přes kopec na druhou stranu (' + COST.tunnel + ' Kč za pole, délka bez omezení). Nad tunelem pak nejde stavět ani upravovat terén. Mapu posouváš <b>dvěma prsty</b>.',
@@ -73,6 +73,7 @@ const modeHelp = () => ({
   raise: 'Klepni na pole blízko <b>rohu</b>, který chceš zvednout (' + COST.terra + ' Kč za roh; okolí se dorovná). Mapu posouváš <b>dvěma prsty</b>.',
   lower: 'Klepni na pole blízko <b>rohu</b>, který chceš snížit (' + COST.terra + ' Kč za roh; okolí se dorovná). Mapu posouváš <b>dvěma prsty</b>.',
   level: 'Táhni jedním prstem: vytyčíš <b>obdélník</b>, který se srovná na výšku pole, kde jsi začal (' + COST.terra + ' Kč za roh). Mapu posouváš <b>dvěma prsty</b>.',
+  fill: 'Táhni <b>obdélník</b> přes vodu: každé pole (' + COST.fill + ' Kč) se zasype a vznikne z něj rovná tráva, na které jde stavět. Pod mostem to nejde.',
   plant: 'Táhni <b>obdélník</b> přes volnou trávu: na každém poli (' + COST.plant + ' Kč) vyroste po ' + REGROW_DAYS / DAY_TICKS + ' dnech les. Nesází se na silnice, koleje, budovy a vodu.',
   bulldoze: 'Klepni na zastávku nebo depo, nebo <b>táhni obdélník</b> přes les (' + DEMOLISH_COST.forest + ' Kč), silnice, koleje a mosty: zbourá se všechno v označené ploše (budovy tahem ne). Mapu posouváš <b>dvěma prsty</b>.',
 });
@@ -117,6 +118,7 @@ export function refreshHud() {
 // Panely nahoře vlevo jsou na stejném místě, proto je otevřený vždy nejvýš jeden:
 // kind = 'info' (budova o), 'truck' (auto o), 'bridge' (plán mostu o), 'loan' (banka) nebo null (zavřít vše).
 export function openPanel(kind, o) {
+  shownPanel = kind;
   state.infoSel = kind === 'info' ? { x: o.x, y: o.y } : null;
   state.truckSel = kind === 'truck' ? o : null;
   state.bridgePlan = kind === 'bridge' ? o : null;
@@ -162,7 +164,9 @@ function showInfo() {
   bp.style.display = 'flex';
 }
 
-export function refreshButtons() { for (const k in btns) { btns[k].className = k === state.mode || k === stGroup || (k === 'signal' && sigOpen) ? 'on' : ''; btns[k].style.opacity = lockedTill(k) ? 0.4 : ''; } for (const k in catBtns) catBtns[k].className = k === menu ? 'on' : ''; }
+export function refreshButtons() { for (const k in btns) { btns[k].className = k === state.mode || k === stGroup || (k === 'signal' && sigOpen) ? 'on' : ''; btns[k].style.opacity = lockedTill(k) ? 0.4 : ''; } for (const k in catBtns) catBtns[k].className = k === menu || k === shownPanel ? 'on' : ''; showToolName(); }
+// Záhlaví nástrojů: název zapnutého nástroje, jinak název otevřené nabídky (na ikonách popisky nejsou).
+function showToolName() { const t = el('tbh'), k = sigOpen ? 'signal' : stGroup || (btns[state.mode] ? state.mode : null); if (t) t.textContent = k ? TOOLS[k][1] : (MENUS.main.find(q => q[0] === 'menu:' + menu) || [])[2] || ''; }
 
 // Zapne nástroj key (null = vypne). Klepnutí na už zapnutý nástroj ho vypne (to řeší volající).
 const POWER_TOOL = { wire: 'Trolej', subst: 'Měnírnu', pline: 'Vedení', exportSub: 'Hraniční rozvodnu' };
@@ -188,7 +192,7 @@ const ST_GROUPS = {
   stGoods: { pax: false, variants: [['stop', 'through', 'Průjezdná', 'na rovné silnici'], ['station', 'bay', 'U cesty', 'vedle silnice, auto zajede a otočí se']], sum: ['dřevo, uhlí a prkna podle podniků a domů v dosahu', 'nakládku a vykládku zboží'] },
   stPax: { pax: true, variants: [['paxStop', 'through', 'Průjezdná', 'na rovné silnici'], ['paxStation', 'bay', 'U cesty', 'vedle silnice, auto zajede a otočí se']], sum: ['cestující z domů v dosahu (město)', 'nástup, výstup cestujících a poštu'] },
 };
-let stGroup = null;
+let stGroup = null, shownPanel = null;   // shownPanel = druh naposledy otevřeného panelu (openPanel)
 const groupOf = mode => Object.keys(ST_GROUPS).find(k => ST_GROUPS[k].variants.some(v => v[0] === mode)) || null;
 function showStationPanel() {
   const p = el('stp'); p.replaceChildren(); p.classList.toggle('sig', sigOpen);
@@ -231,18 +235,17 @@ function showSignalPanel(p) {
   const go = btn('🔨 Stavět', () => { pickSignal(state.sigType, false); }, 'ok sggo');
   p.insertBefore(go, p.lastChild); p.appendChild(info);
 }
-// Pravý sloupec má vždy hlavní nabídku; po klepnutí na Silnice / Železnice / Krajina vyjede vlevo od něj řada ikon nástrojů (bez popisků, název je v nápovědě dole).
+// Pravý úzký sloupec ikon má vždy hlavní nabídku; po klepnutí na Silnice / Železnice / … vyjedou vlevo od něj ikony nástrojů, nad nimi je název.
 function buildBar() {
   const bar = el('bar'), tb = el('tb'); bar.replaceChildren(); tb.replaceChildren();
   for (const k in btns) delete btns[k]; for (const k in catBtns) delete catBtns[k];
   MENUS.main.forEach(item => {
-    const [act, icon, name, desc] = item;
-    if (act === 'fleet') bar.appendChild(btn(barLabel(icon, name, desc), () => { if (el('fp').style.display === 'flex') openPanel(null); else { selectTool(null); openPanel('fleet'); showFleet(); } }));
-    else {
-      const cat = act.slice(5), b = btn(barLabel(icon, name, desc), () => { menu = menu === cat ? 'main' : cat; selectTool(null); buildBar(); sayHint(menuHelp()[menu]); });
-      catBtns[cat] = b; bar.appendChild(b);
-    }
+    const panel = { fleet: ['fp', showFleet] }[item[0]], cat = panel ? item[0] : item[0].slice(5);
+    const b = barBtn(item, panel ? () => { const open = el(panel[0]).style.display === 'flex'; menu = 'main'; selectTool(null); openPanel(open ? null : cat); if (!open) panel[1](); buildBar(); }
+      : () => { openPanel(null); menu = menu === cat ? 'main' : cat; selectTool(null); buildBar(); sayHint(menuHelp()[menu]); });
+    catBtns[cat] = b; bar.appendChild(b);
   });
+  if (menu !== 'main') { const t = h('div', ''); t.id = 'tbh'; tb.appendChild(t); }
   if (menu !== 'main') MENUS[menu].forEach(item => {
     if (Array.isArray(item)) return;
     const [icon, name] = TOOLS[item], ti = TB_ICON[item] || [icon, ''];
@@ -278,9 +281,10 @@ function showHole() {
   const p = el('hp'), t = state.holeSel;
   p.replaceChildren();
   p.appendChild(h('div', '🕳️ <b>Výmol na silnici</b><br><small>Každé auto, které přes něj přejede, se poškodí o ' + HOLE_DAMAGE + ' %.</small>', 'full'));
-  const b = btn('Opravit', () => { say(repairHole(t)); openPanel(null); refreshHud(); }, 'ok');
+  const b = btn('Opravit (' + COST.holeRepair + ' Kč)', () => { say(repairHole(t)); openPanel(null); refreshHud(); }, 'ok');
   b.disabled = state.money < COST.holeRepair;
   p.appendChild(b);
+  const n = allHoles().length; if (n > 1) { const all = btn('Opravit všechny (' + n + ') za ' + n * COST.holeRepair + ' Kč', () => { say(repairAllHoles()); openPanel(null); refreshHud(); }); all.disabled = state.money < COST.holeRepair; p.appendChild(all); }
   p.appendChild(btn('Zavřít', () => openPanel(null)));
   p.style.display = 'flex';
 }
@@ -322,7 +326,7 @@ function condBar(c) {
 function truckDetails(k) {
   const r = running(), age = truckAge(k), old = isOld(k);
   return [
-    (isTrain(k) ? '🚂 <b>' + truckKmh(k) + ' km/h</b> · ' + locoOf(k).name + ' · vagónů ' + wagCount(k) + '/' + maxWagons(k) + ' · naloženo ' + trainLoad(k) + '/' + capOf(k): isBus(k) ? (k.air ? '✈️ <b>' : '🚌 <b>') + truckKmh(k) + ' km/h</b> · cestujících ' + (k.load || 0) + '/' + capOf(k) : (isMail(k) ? '✉️' : isPlanks(k) ? '🚛' : '🚚') + ' <b>' + truckKmh(k) + ' km/h</b> · náklad ' + (isMail(k) ? 'pošty ' : isPlanks(k) ? 'prken ' : '') + (k.load || 0) + '/' + TRUCK_CAP) + ' · stav ' + condBar(k.cond ?? 100),
+    (isTrain(k) ? '🚂 <b>' + truckKmh(k) + ' km/h</b> · ' + locoOf(k).name + ' · ' + wagText(wagCount(k)) + ' · naloženo ' + trainLoad(k) + '/' + capOf(k): isBus(k) ? (k.air ? '✈️ <b>' : '🚌 <b>') + truckKmh(k) + ' km/h</b> · cestujících ' + (k.load || 0) + '/' + capOf(k) : (isMail(k) ? '✉️' : isPlanks(k) ? '🚛' : '🚚') + ' <b>' + truckKmh(k) + ' km/h</b> · náklad ' + (isMail(k) ? 'pošty ' : isPlanks(k) ? 'prken ' : '') + (k.load || 0) + '/' + capOf(k)) + ' · stav ' + condBar(k.cond ?? 100),
     (old ? '⚠️ <b class="neg">' : '') + 'Stáří ' + years(age) + ' z ' + TRUCK_LIFE + (old ? ' – dosloužilé</b>' : '') + ' · poruch ' + (k.breaks || 0) +
       ' · <small>servis sám pod ' + SERVICE_AT + ' % (' + COST.service + ' Kč)</small>',
     'Ujeto ' + (k.odo || 0) + ' polí · provoz ' + r.truck + ' Kč/měs.' + (r.perTile ? ' + ' + r.perTile + ' Kč/pole' : '') + ' (tento měsíc ' + truckMonthCost(k) + ' Kč)',
@@ -355,7 +359,7 @@ function showTruck(k) {
   if (orders.length < MAX_ORDERS) tp.appendChild(btn('➕ Přidat zastávku', () => { say(addOrder(k)); showTruck(k); }, 'wide'));
   if (isTrain(k)) {   // vlak: vagóny se přidávají a odebírají jen v depu
     const ws = (k.wagons || []).map(w => (WAGONS.find(q => q.cargo === w.cargo) || WAGONS[0]).id);
-    tp.appendChild(h('div', '<b>Vagóny ' + wagCount(k) + '/' + maxWagons(k) + '</b> · kapacita ' + capOf(k) + (maxWagons(k) < locoOf(k).power ? ' <small>(nástupiště na trase vejde jen ' + maxWagons(k) + ')</small>' : ''), 'full'));
+    tp.appendChild(h('div', '<b>' + wagText(wagCount(k)) + '</b> · kapacita ' + capOf(k) + ' <small>(' + (maxWagons(k) < locoOf(k).power ? 'na nástupiště trasy se vejde ' + maxWagons(k) : 'lokomotiva utáhne ' + maxWagons(k)) + ')</small>', 'full'));
     tp.appendChild(consistStrip(ws, i => { say(removeWagon(k, i)); refreshHud(); showTruck(k); }));
     const addRow = h('div', '', 'orow');
     wagonsOn().forEach(w => { const b = btn('➕ ' + w.icon, () => { say(addWagon(k, w.id)); refreshHud(); showTruck(k); }); b.title = w.name; b.disabled = k.out || wagCount(k) >= Math.min(maxWagons(k), locoOf(k).power); addRow.appendChild(b); });
@@ -409,10 +413,11 @@ function showMoney(p) {
   p.appendChild(h('div', t, 'full'));
   p.appendChild(h('div', '<small>Peníze ' + state.money + ' Kč − dluh ' + state.loan + ' Kč + vozidla (prodejní cena) ' + cars + ' Kč</small><br><b>Hodnota firmy: <span class="' + (worth < 0 ? 'neg' : '') + '">' + worth + ' Kč</span></b>', 'full'));
 }
+const closeFleet = () => { openPanel(null); refreshButtons(); };
 function showFleet() {
   const p = el('fp'), keep = p.scrollTop; fleetAt = Date.now();
   p.replaceChildren(); viewTabs(p);
-  if (fleetView === 'money') { showMoney(p); p.appendChild(btn('Zavřít', () => openPanel(null))); p.style.display = 'flex'; p.scrollTop = keep; return; }
+  if (fleetView === 'money') { showMoney(p); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; p.scrollTop = keep; return; }
   const all = state.trucks, list = all.filter(FLEET_KINDS[fleetFilter][1]);
   list.sort(fleetSort === 'profit' ? (a, b) => profitOf(b) - profitOf(a) : fleetSort === 'age' ? (a, b) => (a.built || 0) - (b.built || 0) : (a, b) => a.id - b.id);
   const total = all.reduce((s, k) => s + profitOf(k), 0), run = all.filter(k => k.out).length, old = all.filter(isOld).length;
@@ -433,7 +438,7 @@ function showFleet() {
     box.appendChild(row);
   });
   p.appendChild(box);
-  p.appendChild(btn('Zavřít', () => openPanel(null)));
+  p.appendChild(btn('Zavřít', closeFleet));
   p.style.display = 'flex'; p.scrollTop = keep;
 }
 function showLoan() {
@@ -460,6 +465,7 @@ export function initUI() {
   gp.appendChild(confirmBtn);
   gp.appendChild(btn('Zrušit', () => { cancelGhost(); refreshButtons(); refreshPanels(); sayHint(IDLE_TEXT); }, 'wide'));
 
+  new ResizeObserver(() => document.documentElement.style.setProperty('--ih', el('i').offsetHeight + 'px')).observe(el('i'));   // panely vlevo končí nad hláškou, aby nezakryla jejich tlačítka
   el('sp').addEventListener('click', () => { cycleSpeed(); el('sp').textContent = SPEED_LABELS[state.speedIndex]; });
   el('m').addEventListener('click', () => {
     const lp = el('lp');

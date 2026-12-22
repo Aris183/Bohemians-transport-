@@ -9,9 +9,11 @@ import { DOORS, inMap, depotDoor, dgLinks } from './world.js';
 import { isElectric, locoOf } from './trucks.js';
 import { spend } from './buildings.js';
 import { book } from './finance.js';
+import { nuclearMW, nuclearMax } from './nuclear.js';
 
 const has = (x, y, i) => !!(state.pline[y][x] & (1 << i));
-const PLANTS = [B.POWER], isPlant = b => PLANTS.includes(b), plantList = () => state.inds.power;   // elektrárny; další druh (jaderná) se přidá sem a do plantMW, plantBase a plantMax
+const PLANTS = [B.POWER, B.NUCLEAR], isPlant = b => PLANTS.includes(b), plantList = () => [...state.inds.power, ...state.inds.nuclear];   // elektrárny; další druh se přidá sem a do plantMW, plantBase a plantMax
+const nuke = p => !!p.id;   // jaderná (má jméno: Dukovany, Temelín), jinak uhelná
 const isTerm = b => isPlant(b) || b === B.SUBST || b === B.EXPORT;   // na těchto budovách vedení začíná a končí
 const bits = m => (m & 1) + (m >> 1 & 1) + (m >> 2 & 1) + (m >> 3 & 1);
 const straight = m => m === 5 || m === 10;            // vedení polem jen prochází po ose x nebo y
@@ -22,13 +24,14 @@ export function heatStep(p, burned) {
   const h = p.heat || 0, d = burned - h;
   p.heat = Math.abs(d) < 0.025 ? burned : Math.round((h + d / (d > 0 ? POWER.heatUp : POWER.heatDown)) * 1000) / 1000;
 }
-const plantBase = () => POWER.base;                                              // záložní výkon bez uhlí: stačí na pomalý vlak, neprodává se
-export const plantMW = p => POWER.base + (p.heat || 0) * MWH_PER_COAL;           // bez uhlí jen malý základní výkon (nikdy ne nula)
-export const plantMax = p => POWER.base + levelOf(p).out * MWH_PER_COAL;         // s dostatkem uhlí
+const plantBase = p => nuke(p) ? 0 : POWER.base;                                 // záložní výkon uhelné elektrárny bez uhlí: stačí na pomalý vlak, neprodává se. Jaderná bez paliva stojí
+export const plantMW = p => nuke(p) ? nuclearMW(p) : POWER.base + (p.heat || 0) * MWH_PER_COAL;
+export const plantMax = p => nuke(p) ? nuclearMax(p) : POWER.base + levelOf(p).out * MWH_PER_COAL;   // s dostatkem uhlí nebo paliva
+const starved = p => plantMW(p) - plantBase(p) < (plantMax(p) - plantBase(p)) * 0.5 || !plantMax(p);   // elektrárně chybí uhlí nebo palivo (nebo se teprve staví)
 export const locoMW = k => Math.round(locoOf(k).power * POWER.loco * 10) / 10;   // odběr jedoucí lokomotivy
 
 // ---- sítě ----
-// Ostrov = všechno, co je vodivě spojené: { plants, subs, exports, supply, sale (kolik MW se právě prodává), demand, trains, moving, level }, level: 'ok' | 'weak' (málo proudu) | 'none' (bez elektrárny).
+// Ostrov = všechno, co je vodivě spojené: { plants, subs, exports, supply, sale (kolik MW se právě prodává), demand, trains, moving, level }, level: 'ok' | 'weak' (málo proudu) | 'none' (bez elektrárny, nebo jen s jadernou, která stojí).
 let cache = null, steps = 0, warned = -999;
 export const touchPower = () => { cache = null; };   // zavolej po každé změně troleje, vedení a měníren
 const occupied = (x, y) => !!(state.bld[y][x] || state.road[y][x] || state.rail[y][x] || state.bridge[y][x]);
@@ -81,9 +84,9 @@ function measure() {
   });
   cache.islands.forEach(i => {
     i.demand = i.fresh ? now.get(i) : i.demand + (now.get(i) - i.demand) * 0.25; i.fresh = false; if (Math.abs(i.demand - now.get(i)) < 0.05) i.demand = now.get(i);   // vlaky stojící v zastávce chvilku „doznívají“, ať rychlost neskáče
-    const was = i.level; i.level = !i.plants.length ? 'none' : i.supply < POWER.min || i.demand > i.supply + 0.05 ? 'weak' : 'ok';
+    const was = i.level; i.level = !i.plants.length || i.supply < 0.05 ? 'none' : i.supply < POWER.min || i.demand > i.supply + 0.05 ? 'weak' : 'ok';
     i.sale = saleMW(i);
-    if (i.level === 'weak' && was === 'ok' && i.moving && state.powerRule && Math.abs(state.day - warned) > 60) { warned = state.day; notify('⚡ <b>Málo proudu:</b> ' + whyWeak(i) + '. Elektrické vlaky v této síti jedou jen na půl rychlosti.'); }
+    if (i.level !== 'ok' && was === 'ok' && i.moving && state.powerRule && Math.abs(state.day - warned) > 60) { warned = state.day; notify(i.level === 'weak' ? '⚡ <b>Málo proudu:</b> ' + whyWeak(i) + '. Elektrické vlaky v této síti jedou jen na půl rychlosti.' : '⚡ <b>Výpadek proudu:</b> ' + whyWeak(i) + '. Elektrické vlaky v této síti dojedou pomalu do nádraží a počkají.'); }
   });
 }
 // Volá se po každém kroku vozidel; počítá jen jednou za 20 kroků (1 s při ×1).
@@ -102,9 +105,10 @@ export function powerFactor(k) {   // násobek rychlosti elektrické lokomotivy 
 }
 export const unpowered = (x, y) => { if (!state.powerRule) return false; const i = islandAt(x, y); return !!i && i.level === 'none'; };
 const mw = v => (Math.round(v * 10) / 10).toLocaleString('cs-CZ');
-const whyWeak = i => i.plants.every(p => (p.heat || 0) < levelOf(p).out * 0.5) ? 'elektrárně chybí uhlí (dodává ' + mw(i.supply) + ' MW)' : 'elektrárna nestačí (dodává ' + mw(i.supply) + ' MW, vlaky chtějí ' + mw(i.demand) + ' MW)';
-export const UNPOWERED_FIX = i => i && i.subs.length ? 'spoj měnírnu vedením s elektrárnou (Infrastruktura → Vedení)' : 'postav u trati měnírnu a spoj ji vedením s elektrárnou (Infrastruktura → Měnírna, Vedení)';
-export const waitText = k => '⚡ <b class="neg">čeká: trolej není připojená k elektrárně</b> – ' + UNPOWERED_FIX(islandAt(Math.round(k.x), Math.round(k.y)));
+const missing = i => i.plants.every(p => nuke(p) && !p.run) ? 'elektrárna se teprve staví' : 'elektrárně chybí ' + (i.plants.every(nuke) ? 'jaderné palivo' : i.plants.some(nuke) ? 'uhlí nebo jaderné palivo' : 'uhlí');
+const whyWeak = i => i.plants.every(starved) ? missing(i) + ' (dodává ' + mw(i.supply) + ' MW)' : 'elektrárna nestačí (dodává ' + mw(i.supply) + ' MW, vlaky chtějí ' + mw(i.demand) + ' MW)';
+export const UNPOWERED_FIX = i => i && i.plants.length ? missing(i) : i && i.subs.length ? 'spoj měnírnu vedením s elektrárnou (Infrastruktura → Vedení)' : 'postav u trati měnírnu a spoj ji vedením s elektrárnou (Infrastruktura → Měnírna, Vedení)';
+export const waitText = k => { const i = islandAt(Math.round(k.x), Math.round(k.y)); return '⚡ <b class="neg">čeká: ' + (i && i.plants.length ? 'elektrárna nedává proud' : 'trolej není připojená k elektrárně') + '</b> – ' + UNPOWERED_FIX(i); };
 export function powerNote(k) {   // doplněk stavu jedoucího elektrického vlaku
   if (!state.powerRule || !k.out) return '';
   const i = islandAt(Math.round(k.x), Math.round(k.y)); if (!i || i.level === 'ok') return '';
@@ -117,11 +121,11 @@ export function subLines(o) {
   const i = powerNet().subAt(o); if (!i) return [];
   const wired = DOORS.some(([dx, dy]) => inMap(o.x + dx, o.y + dy) && state.wire[o.y + dy][o.x + dx]);
   return ['Mění proud z elektrárny a pouští ho do troleje, u které stojí.', '<b>Stav:</b> ' + levelName(i.level) + (i.level === 'weak' ? '<br>' + whyWeak(i) : ''),
-    ...(i.level === 'none' ? ['<b>Co chybí:</b> spojení s elektrárnou. Infrastruktura → Vedení, táhni prstem od elektrárny k měnírně.'] : [balance(i)]),
+    ...(i.level === 'none' && i.plants.length ? ['<b>Co chybí:</b> ' + missing(i) + '.', balance(i)] : i.level === 'none' ? ['<b>Co chybí:</b> spojení s elektrárnou. Infrastruktura → Vedení, táhni prstem od elektrárny k měnírně.'] : [balance(i)]),
     ...(wired ? [] : ['<b>Vedle měnírny nevisí trolej</b>, proud nemá kam jít. Natáhni ji (Železnice → Trolej).']), ...(state.powerRule ? [] : [OLD_RULE])];
 }
 export function plantLines(p) {
-  const i = powerNet().plantAt(p), out = ['<b>Výkon:</b> ' + mw(plantMW(p)) + ' z ' + mw(plantMax(p)) + ' MW' + ((p.heat || 0) < levelOf(p).out * 0.5 ? ' – <b>víc uhlí = víc proudu</b>' : '')];
+  const i = powerNet().plantAt(p), out = ['<b>Výkon:</b> ' + mw(plantMW(p)) + ' z ' + mw(plantMax(p)) + ' MW' + (starved(p) && !nuke(p) ? ' – <b>víc uhlí = víc proudu</b>' : '')];
   if (!i || (!i.subs.length && !i.exports.length)) out.push('<b>Proud zatím nikam nejde.</b> Vedením (Infrastruktura → Vedení) ji spoj s <b>měnírnou</b> u trati, nebo s <b>rozvodnou</b> na okraji mapy.');
   if (i && i.exports.length) out.push('<b>Prodej sousedům:</b> ' + mw(i.sale) + ' MW (rozvoden: ' + i.exports.length + ')');
   if (i && i.subs.length) out.push('<b>Měníren v síti:</b> ' + i.subs.length + ' · ' + levelName(i.level), i.plants.length > 1 ? '<b>Celá síť</b> (počet elektráren: ' + i.plants.length + '): ' + balance(i) : balance(i).replace(/^.*? · <b>odběr/, '<b>Odběr'));
@@ -257,7 +261,7 @@ function afterBuild(i) {
   if (!i.subs.length && !i.exports.length) return 'Teď ho dotáhni k <b>měnírně</b> u trati, nebo k <b>rozvodně</b> na okraji mapy.';
   const sale = i.exports.length ? i.sale > 0.05 ? '🟢 <b>Přebytek se prodává sousedům</b> (' + mw(i.sale) + ' MW).' : '🟡 Zatím se nic neprodává: ' + noSale(i) + '.' : '';
   if (!i.subs.length) return sale;
-  return (sale ? sale + ' ' : '') + (i.supply < POWER.min ? '🟡 Trolej je připojená, ale <b>elektrárna nemá uhlí</b>: vlaky pojedou na půl rychlosti, dokud ho nepřivezeš.' : '🟢 <b>Trolej je pod proudem</b> (' + mw(i.supply) + ' MW).');
+  return (sale ? sale + ' ' : '') + (i.level === 'none' ? '🔴 Trolej je připojená, ale <b>' + missing(i) + '</b>: vlaky počkají, až pojede.' : i.supply < POWER.min ? '🟡 Trolej je připojená, ale <b>elektrárna nemá uhlí</b>: vlaky pojedou na půl rychlosti, dokud ho nepřivezeš.' : '🟢 <b>Trolej je pod proudem</b> (' + mw(i.supply) + ' MW).');
 }
 
 // ---- měnírna ----
@@ -284,9 +288,9 @@ export function removeLineAt(x, y) { cutLine(x, y); touchPower(); }
 
 // ---- prodej sousedům: hraniční rozvodna na okraji mapy ----
 // Prodává se jen přebytek: výkon sítě minus odběr vlaků, nejvýš EXPORT.cap MW na jednu rozvodnu; víc rozvoden v síti si ho rozdělí rovným dílem.
-// Na výkon pro vlaky (level) to nemá vliv, takže prodej nikdy nezpůsobí „málo proudu“. Záložní výkon elektrárny bez uhlí se neprodává.
+// Na výkon pro vlaky (level) to nemá vliv, takže prodej nikdy nezpůsobí „málo proudu“. Záložní výkon uhelné elektrárny bez uhlí se neprodává.
 const saleMW = i => i.exports.length ? Math.max(0, Math.min(i.supply - i.demand, i.plants.reduce((a, p) => a + plantMW(p) - plantBase(p), 0), i.exports.length * EXPORT.cap)) : 0;
-const noSale = i => !i.plants.length ? 'chybí spojení s elektrárnou' : i.plants.every(p => plantMW(p) - plantBase(p) < 0.05) ? 'elektrárně chybí uhlí (záložní výkon ' + mw(plantBase()) + ' MW se neprodává)' : 'všechen proud spotřebují vlaky';
+const noSale = i => !i.plants.length ? 'chybí spojení s elektrárnou' : i.plants.every(p => plantMW(p) - plantBase(p) < 0.05) ? missing(i) + (i.plants.some(p => !nuke(p)) ? ' (záložní výkon ' + POWER.base + ' MW se neprodává)' : '') : 'všechen proud spotřebují vlaky';
 const saleKc = mwh => Math.round(mwh * RATE.power);
 // Směr z pole na okraji mapy ven: která strana (rohové pole má dvě, vezme se první).
 export const exportOut = (x, y) => x === 0 ? [-1, 0] : y === 0 ? [0, -1] : x === N - 1 ? [1, 0] : y === N - 1 ? [0, 1] : null;

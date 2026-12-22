@@ -18,6 +18,7 @@ import { settings, loadSettings, applySettings } from './settings.js';
 import { initMenu, showPause, hideMenu, showBankrupt } from './menu.js';
 import { loadGame } from './saves.js';
 import { syncPrices } from './economy.js';
+import { vehName } from './trucks.js';
 import { setMapSize } from './config.js';
 import { initMinimap } from './minimap.js';
 import { raiseCorner, commitLevel, corners } from './terraform.js';
@@ -41,8 +42,15 @@ function tryFullscreen() {
 }
 function enterGame() {
   syncPrices(); centerCamera(window.innerWidth, window.innerHeight);
-  syncUI(); hideMenu(); state.paused = false; state.redraw = true; tryFullscreen(); syncTrains3d();
+  syncUI(); hideMenu(); state.paused = false; rotPaused = false; state.redraw = true; tryFullscreen(); syncTrains3d(); syncRotate();
 }
+// Pod výzvou „Otoč telefon na šířku“ hra stojí; po otočení (nebo „Hrát i na výšku“) jede dál, pokud ji mezitím nezastavilo něco jiného (menu, nápověda, noviny).
+let rotPaused = false;
+function syncRotate() {
+  const covered = getComputedStyle(document.getElementById('rotate')).display !== 'none';
+  if (covered && !state.paused) { state.paused = true; rotPaused = true; } else if (!covered && rotPaused) { rotPaused = false; state.paused = false; }
+}
+matchMedia('(orientation: portrait)').addEventListener('change', syncRotate);
 // opts = { size, terrain, towns } z obrazovky Nová hra
 export function startNew(opts) {
   if (opts.test) { setMapSize(TEST_SIZE); resetGame(); if (opts.year) state.startYear = opts.year; generateWorld(7, 'flat', 'none'); buildTestWorld(); enterGame(); cam.z = 0.5; cam.x = window.innerWidth / 2 - (40 - 40) * 16 * cam.z; cam.y = window.innerHeight / 2 - (40 + 40) * 8 * cam.z; state.redraw = true; return; }   // testovací svět (vývoj)
@@ -56,7 +64,7 @@ document.getElementById('mn').addEventListener('click', () => {
   refreshButtons(); refreshPanels(); showPause();
 });
 document.getElementById('hb').addEventListener('click', () => { if (helpOpen()) closeHelp(); else openHelp(openMenu()); });   // nápověda k právě otevřené nabídce
-document.getElementById('rp').addEventListener('click', () => document.documentElement.classList.add('portrait-ok'));
+document.getElementById('rp').addEventListener('click', () => document.documentElement.classList.add('portrait-ok')); document.getElementById('rp').addEventListener('click', syncRotate);
 
 // Klepnutí na pole: podle zvoleného nástroje se staví, bourá, nebo se jen vypíšou informace.
 // (silnice, mosty a bourání jdou přes tažení čáry, viz handleLine)
@@ -73,7 +81,7 @@ function handleTap(t) {
 function handleTruck(k) {
   state.mode = null; state.ghost = null; openPanel('truck', k);
   refreshButtons();
-  sayHint('Auto ' + k.id + ': v panelu nahoře nastav, odkud a kam jezdí.');
+  sayHint('<b>' + vehName(k) + '</b>: v panelu nahoře nastav, odkud a kam jezdí.');
 }
 // Čára (silnice, buldozer): po puštění prstu se postaví celá; při tažení se v hlášce ukazuje cena.
 // Most: po puštění prstu se otevře výběr typu mostu (nebo se ukáže, proč tu most nejde).
@@ -86,7 +94,7 @@ function handleLine(mode, a, b, corner) {
   }
   say(mode === 'level' ? commitLevel(a, b) : commitLine(mode, a, b, corner)); refreshButtons(); refreshPanels();
 }
-const LINE_NAME = { road: 'Silnice', rail: 'Koleje', bridge: 'Most', railBridge: 'Žel. most', railStation: 'Nádraží', tunnel: 'Tunel', railTunnel: 'Železniční tunel', bulldoze: 'Bourání', plant: 'Výsadba stromů', tower: 'Vodojem', signal: 'Semafor', wire: 'Trolej', pline: 'Vedení' };
+const LINE_NAME = { road: 'Silnice', rail: 'Koleje', bridge: 'Most', railBridge: 'Žel. most', railStation: 'Nádraží', tunnel: 'Tunel', railTunnel: 'Železniční tunel', bulldoze: 'Bourání', plant: 'Výsadba stromů', fill: 'Zasypání vody', tower: 'Vodojem', signal: 'Semafor', wire: 'Trolej', pline: 'Vedení' };
 let lastPreview = '';
 function handlePreview(plan, mode) {
   const bad = plan.tiles.length - plan.ok, bp = plan.bridge, tp = plan.terra, tn = plan.tunnel, sp = plan.station;

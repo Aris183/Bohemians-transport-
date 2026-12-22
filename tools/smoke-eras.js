@@ -43,7 +43,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
     state.day = 0; T.buyTruck(d); T.buyBus(d); S.saveGame(0);
     const KEY = Object.keys(localStorage).find(k => /save-0$/.test(k)), raw = JSON.parse(localStorage.getItem(KEY));
     raw.version = 35; raw.trucks.forEach(k => delete k.model); localStorage.setItem(KEY, JSON.stringify(raw));
-    out.load = S.loadGame(0); out.models = state.trucks.map(k => k.model).filter((v, i, a) => a.indexOf(v) === i).sort().join(',');
+    out.load = S.loadGame(0); out.models = state.trucks.filter(k => k.type !== 'train').map(k => k.model).filter((v, i, a) => a.indexOf(v) === i).sort().join(',');
     return out;
   });
   console.log(JSON.stringify(r));

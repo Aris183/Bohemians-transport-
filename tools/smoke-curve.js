@@ -37,7 +37,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   const t = await p.evaluate(async () => {
     const R = await M('renderer'), out = {}, { DAY_TICKS } = await M('config'); 
     out.st = [B.commitLine('railStation', { x: 16, y: 20 }, { x: 19, y: 20 }), B.commitLine('railStation', { x: 30, y: 29 }, { x: 30, y: 32 })]; B.startGhost('railDepot', { x: 22, y: 21 }); B.confirmGhost();
-    out.buy = T.buyTrain(s.depots[0], 1, ['pax', 'pax']); const k = s.trucks[0]; if (!k) return out; T.resolveOrders(k); T.dispatchTruck(k); s.paused = true;
+    out.buy = T.buyTrain(s.depots[0], 1, ['pax', 'pax']); const k = s.trucks[0]; if (!k) return out; k.orders = s.stations.filter(q => q.rail).slice(0, 2).map(q => ({ id: q.id, full: false })); T.dispatchTruck(k); s.paused = true;
     let jump = 0, last = null, seen = 0, maxTurn = 0, la = null; const vis = new Set();
     for (let i = 0; i < 9000; i++) {
       L.simStep(); vis.add(Math.round(k.x) + ',' + Math.round(k.y)); if (!k.v) { last = null; continue; }

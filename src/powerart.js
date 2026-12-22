@@ -24,7 +24,7 @@ export function drawPole(A, q, lod) {
 const armPt = (A, q, o, z) => { const p = A.PZ(q.px, q.py), a = A.P(q.arm[0] * o, q.arm[1] * o); return [p[0] + a[0], p[1] + a[1] - z]; };
 // Kde drát číslo i (−1, 0, 1) visí na konci q; side = na které straně stožáru leží spodní dráty při pohledu po směru vedení (ať se dráty v rohu nekříží).
 function hook(A, q, i, dx, dy, out) {
-  if (q.term === B.POWER) { const [gx, gy] = [q.x + 0.5 + dx * out * 0.46, q.y + 0.5 + dy * out * 0.46], p = A.PZ(gx - dy * 0.2 * i, gy + dx * 0.2 * i); return [p[0], p[1] - GANTRY_Z]; }
+  if (q.term === B.POWER || q.term === B.NUCLEAR) { const [gx, gy] = [q.x + 0.5 + dx * out * 0.46, q.y + 0.5 + dy * out * 0.46], p = A.PZ(gx - dy * 0.2 * i, gy + dx * 0.2 * i); return [p[0], p[1] - GANTRY_Z]; }
   if (q.term === B.EXPORT) return portPt(A, q.x, q.y, i * (q.arm[0] * -dy + q.arm[1] * dx < 0 ? -1 : 1) * 0.24, PORT_Z);
   const o = i * (q.arm[0] * -dy + q.arm[1] * dx < 0 ? -1 : 1);
   if (q.term) { const p = A.PZ(q.x + 0.38, q.y + 0.34), a = A.P(q.arm[0] * o * 0.15, q.arm[1] * o * 0.15); return [p[0] + a[0], p[1] + a[1] - ROOF_Z - 0.3]; }

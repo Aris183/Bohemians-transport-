@@ -7,10 +7,11 @@ import { TW, TH, HSTEP } from './config.js';
 import { state } from './state.js';
 import { cam, zoomAt, screenToTile, nearestCorner } from './camera.js';
 import { inMap, groundAt } from './world.js';
-import { lineTiles, rectTiles, planLine, dragCorner, addTrace } from './buildings.js';
+import { lineTiles, rectTiles, planLine, dragCorner, addTrace, CURVE_MIN } from './buildings.js';
 import { planLevel } from './terraform.js';
 
-const LINE_TOOLS = { road: 1, rail: 1, bridge: 1, railBridge: 1, tunnel: 1, railTunnel: 1, railStation: 1, tower: 1, signal: 1, wire: 1, pline: 1, bulldoze: 1, plant: 1, level: 1 };   // level = srovnání obdélníku (Krajina)
+const CURVE_PX = 50;   // za rohem musí prst ujet aspoň tolik bodů obrazovky, jinak je to jen nepřesný rovný tah
+const LINE_TOOLS = { road: 1, rail: 1, bridge: 1, railBridge: 1, tunnel: 1, railTunnel: 1, railStation: 1, tower: 1, signal: 1, wire: 1, pline: 1, bulldoze: 1, plant: 1, fill: 1, level: 1 };   // level = srovnání obdélníku (Krajina)
 const CORNER_TOOLS = { raise: 1, lower: 1 };   // klepnutí zvedne / sníží nejbližší roh pole
 
 export function initControls(canvas, { onTap, onTruck, onLine, onPreview, redraw }) {
@@ -34,8 +35,8 @@ export function initControls(canvas, { onTap, onTruck, onLine, onPreview, redraw
   }
   function cancelLine() { drag = null; if (state.line) { state.line = null; state.redraw = true; } }
   function updateLine() {
-    drag.corner = state.mode === 'rail' ? dragCorner(drag.start, drag.end, addTrace(drag.trace, drag.end)) : null;   // tah za roh = oblouk
-    state.line = drag.corner ? planLine('rail', { a: drag.start, b: drag.end, corner: drag.corner }) : state.mode === 'level' ? planLevel(drag.start, drag.end) : planLine(state.mode, state.mode === 'wire' || state.mode === 'pline' ? { a: drag.start, b: drag.end } : state.mode === 'bulldoze' || state.mode === 'plant' || state.mode === 'railStation' ? rectTiles(drag.start, drag.end) : lineTiles(drag.start, drag.end, state.mode === 'rail')); state.redraw = true;
+    drag.corner = state.mode === 'rail' ? dragCorner(drag.start, drag.end, addTrace(drag.trace, drag.end), Math.max(CURVE_MIN, Math.ceil(CURVE_PX / (Math.hypot(TW / 2, TH / 2) * cam.z)))) : null;   // tah za roh = oblouk
+    state.line = drag.corner ? planLine('rail', { a: drag.start, b: drag.end, corner: drag.corner }) : state.mode === 'level' ? planLevel(drag.start, drag.end) : planLine(state.mode, state.mode === 'wire' || state.mode === 'pline' ? { a: drag.start, b: drag.end } : state.mode === 'bulldoze' || state.mode === 'plant' || state.mode === 'fill' || state.mode === 'railStation' ? rectTiles(drag.start, drag.end) : lineTiles(drag.start, drag.end, state.mode === 'rail')); state.redraw = true;
     onPreview(state.line, state.mode);
   }
 

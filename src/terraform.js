@@ -1,6 +1,6 @@
 // Nástroj Krajina: zvedání a snižování rohů terénu a srovnání plochy (jako v OpenTTD).
 // Každý změněný roh stojí COST.terra. Okolní rohy se dorovnají, aby svah nebyl strmější než 1 výška na pole.
-// Terén nejde měnit pod budovou, silnicí, mostem ani vodou (ani na jejich okrajových rozích).
+// Terén nejde měnit pod budovou, silnicí, mostem ani vodou (ani na jejich okrajových rozích). Vodu umí zasypat commitFill v buildings.js.
 import { N, T, COST, TERRA_MAX } from './config.js';
 import { state } from './state.js';
 import { inMap, tileCorners, heightsChanged } from './world.js';

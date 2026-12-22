@@ -2,6 +2,41 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.115', d: '22. 12. 2026', name: 'Úzký sloupec ikon', items: [
+    'Tlačítka vpravo jsou teď <b>úzký sloupec ikon</b> a na telefonu je vidět mnohem víc mapy. Název otevřené nabídky nebo zapnutého nástroje je nad ikonami nástrojů.',
+    'Okno s nabídkou vozidel je širší a nezakrývá ho sloupec tlačítek. Na velké obrazovce ukáže víc vozidel najednou.',
+    'Velká tlačítka v Nastavení zvětší i ikony vpravo.' ] },
+  { v: '0.114', d: '22. 12. 2026', name: 'Test 3D: depa, nádraží a letiště', items: [
+    'V Testu 3D mají 3D model i depa, nádraží, zastávky, letiště, měnírna a hraniční rozvodna. Běžná hra zůstává kreslená.',
+    'Uhlí, ruda a ploty ve 3D ladí s kresbou. Když telefon 3D na chvíli vypne (třeba po návratu z jiné aplikace), samo se obnoví.' ] },
+  { v: '0.113', d: '22. 12. 2026', name: 'Dukovany a Temelín', items: [
+    'V roce 1975 se na mapě začnou stavět <b>Dukovany</b> a v roce 1987 <b>Temelín</b>. Věže rostou před očima, první proud přijde v letech 1985 a 2000.',
+    'Tvoje stavby zůstanou na místě. Když není volná rovná plocha, stavbaři to zkusí za rok.',
+    'Jaderné palivo vozí vlak z hraničního nádraží na okraji mapy. Bez paliva reaktor bezpečně stojí a po dodávce se sám rozjede. Při plném skladu vlak počká.',
+    'Dukovany dají až 80 MW, Temelín až 120 MW. Přebytek prodáš přes hraniční rozvodny.',
+    'V Testovacím světě Dukovany už běží a Temelín se staví. Starší uložená hra je začne stavět nejbližší Nový rok.' ] },
+  { v: '0.112', d: '22. 12. 2026', name: 'Výmoly a další opravy', items: [
+    'Na tvých silnicích konečně vznikají <b>výmoly</b>. Auto, které přes výmol přejede, se opotřebí. Klepni na výmol a oprav ho, nebo oprav všechny najednou. Ulice ve městech si město opravuje samo.',
+    'Pod výzvou „Otoč telefon na šířku“ hra stojí a po otočení jede dál.',
+    'Hra ze staré verze, kterou už nejde nahrát, se netváří jako prázdná pozice. Přepíše se až po potvrzení.',
+    'Panel auta ukazuje správnou kapacitu a nápověda správnou denní výrobu a dobu čekání na náklad.' ] },
+  { v: '0.111', d: '22. 12. 2026', name: 'Opravy ovládání', items: [
+    'Když zbouráš nádraží nebo zastávku na trase, vozidlo už potichu nejezdí jinam. Vrátí se do depa a hra to napíše. Postavíš-li zastávku znovu na stejném místě, trasa se sama obnoví.',
+    'Nový vlak dostane trasu podle nákladu: nakládku co nejblíž depu a k ní nejbližší vykládku. Když vhodná nádraží nejsou, hra napíše, co chybí.',
+    '<b>Hotový vlak</b> koupí jen tolik vagónů, kolik se vejde na nástupiště, a předem ukáže, kam pojede.',
+    'Koleje jde prodat za výkup, i když je firma v mínusu.',
+    'Zpráva dole už nezakrývá tlačítka v panelu vlevo.',
+    'Oblouk nevznikne, když ti prst na konci rovné koleje jen trochu ujede. Za rohem musí ujet kus cesty i na oddálené mapě.',
+    'Při nedostatku peněz na koleje hra řekne pravý důvod.' ] },
+  { v: '0.110', d: '22. 12. 2026', name: 'Podněty od testera: zasypání vody, mosty a přejezdy', items: [
+    'V nabídce Krajina je nový nástroj <b>Zasypat vodu</b>: táhni obdélník přes řeku nebo jezero a vznikne rovná tráva, na které jde stavět. Pod mostem to nejde.',
+    'Oprava: z kabiny už není vidět most skrz kopec, který stojí před ním.',
+    'Z kabiny jsou vidět závory, výstražné kříže a blikající světla na přejezdech. Mezi kolejemi jsou dřevěné panely.',
+    'Mosty vypadají stejně shora i z kabiny. Vlak teď shora projíždí mezi nosníky mostu, ne přes ně.' ] },
+  { v: '0.109', d: '22. 12. 2026', name: 'Hraniční nádraží a podniky ve 3D na zkoušku', items: [
+    'V Testovacím světě stojí na východním okraji mapy hraniční nádraží, kam přijíždí jaderné palivo ze zahraničí. V depu u trati čeká vlak s novými vagóny: pošli ho na cestu a odveze palivo do zkušebního skladu za řekou.',
+    'V běžné hře se dovoz objeví až s jadernými elektrárnami, které teď připravujeme.',
+    'Test 3D: všech 13 podniků má 3D model ve třech úrovních a zásoby na dvoře přibývají ve čtyřech stupních. Běžná hra zůstává kreslená.' ] },
   { v: '0.108', d: '22. 12. 2026', name: 'Velké kolejové oblouky', items: [
     'Když při stavbě koleje zatočíš prstem za roh, položí se sám velký oblouk. Za rohem táhni aspoň 3 pole.',
     'Oblouk se kreslí přes několik polí najednou, vlaky i trolej jedou přesně po něm. Zaoblí se i šikmé koleje, které už máš postavené.',
