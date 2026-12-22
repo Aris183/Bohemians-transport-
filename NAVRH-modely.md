@@ -104,3 +104,45 @@ Fiktivní jména po roce 2025 zůstanou hříčky (Soda, Fiaz, Vatra, Karoza).
 1. Odsouhlasit **seznam a pořadí** (hlavně které řádky mají ?).
 2. Mám nejdřív zavést jen **✔ modely** (a ? doplnit až po ověření)? Doporučuju ano.
 3. Kolik bude „roků odchylky“ při zavedení (náhodný posun ±2 roky, aby hra nebyla pokaždé stejná)? Doporučuju ±2.
+
+---
+# OVĚŘENO z české Wikipedie (22. 12. 2026) – opravy oproti tabulkám výše
+
+Zdroj: cs.wikipedia.org (úvod článku a infobox). Roky = **výroba**, ne nabídka v depu. Kusy = podle článku.
+Kde se moje paměť mýlila, je to napsáno. Co není v tabulce, je dál neověřené (?).
+
+| Model | Výroba | Vyrobeno kusů | Poznámka |
+|---|---|---|---|
+| Tatra 43 | 1929–1936 | neuvedeno v úvodu | lehký nákladní, 1,5 t (já: 1926–) |
+| Tatra 23 | 1920–(30.) | neuvedeno | těžký nákladní 4 t, Kopřivnice |
+| Tatra 111 | 1942–1962 | – | |
+| Tatra 138 | 1959–1971 | – | nosnost 12 t |
+| Tatra 148 | 1972–1982 | – | |
+| Tatra 815 | 1983–2025 | – | (815-2 modernizace v 1. pol. 90. let) |
+| Škoda 706 RO | 1947–1958 | – | autobus |
+| Škoda 706 RTO | 1958–1972 | – | autobus (já: 1950–) |
+| Karosa ŠM 11 | 1964–1981 | – | |
+| Karosa B 731 | 1981–1996 | – | |
+| Karosa B 732 | 1983–1997 | – | |
+| Karosa B 931 | 1995–2002 | – | (já: 1997–) |
+| Ikarus 280 | 1971–2002 | – | (já: 1973–) |
+| Mercedes-Benz Citaro | od 1997 | přes 60 000 | |
+| Solaris Urbino 12 | od 1999 | – | |
+| LIAZ 100 | 1974–1994 | desítky tisíc (54 507 v Mnichově Hradišti) | |
+| Lokomotiva 423.0 | 1921–1946 | 231 | |
+| Lokomotiva 475.1 Šlechtična | 1947–1950 | 172 (25 do KLDR) | |
+| Lokomotiva 498.0 Albatros | 1946–1947 | 40 | |
+| Lokomotiva 477.0 Papoušek | 1951–1952, 1955 | 60 | |
+| Lokomotiva 556.0 „štokr“ | 1951–1958 | 510 | **moje 1924 bylo špatně** |
+| Lokomotiva 720 (T 435.0) | 1958–1962 | 233 | |
+| Lokomotiva 751 (T 478.1) Bardotka | 1964–1971 | 230 | |
+| Lokomotiva 753 (T 478.3) Brejlovec | 1968–1977 | 408 | |
+| Lokomotiva 742 (T 466.2) | 1977–1986 | 494 | **já: 1971 – špatně** (přezdívka v článku neověřena) |
+| Lokomotiva 150 | 1978 | 27 | elektrická, Škoda 65E |
+| Lokomotiva 163 (E 499.3) | 1984–1986, 1991–1992 | 147 | |
+| Siemens ES64 EuroSprinter | od ~2000 | – | rodina lokomotiv |
+
+Nenalezeno / zatím bez údajů: Praga RN, Liaz 706 RT (správně „Škoda 706 RT“), Tatra 815-2, Avia A21/A30/A31 (stránky
+prázdné), řady 310, 534.03, M 131.1 a E 499.0 (jiný název stránky). Ty zůstávají „?“ – doplním při dalším kole.
+
+Zásada: roky a počty kusů se do hry zapíšou **jen u ověřených** modelů a s odkazem na zdroj.
