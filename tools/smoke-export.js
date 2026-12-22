@@ -11,7 +11,7 @@ const shot = process.argv[2];
     const im = n => import('/src/' + n + '.js'), { state } = await im('state'), T = await im('trucks'), L = await im('gameLoop'), U = await im('buildings'), S = await im('saves'), W = await im('power'), E = await im('production'), { B, COST, EXPORT, POWER, MWH_PER_COAL, RATE } = await im('config'), log = (await im('testworld')).lastLog;
     const out = {}, clean = s => String(s).replace(/<[^>]+>/g, ''), ok = (n, v, info) => { out[n] = [!!v, info]; }, N = state.map.length, near = (a, c, d = 0.6) => Math.abs(a - c) < d;
     state.startYear = 1990; state.money = 1e7; state.speedIndex = 0; state.trucks.forEach(k => { k.out = false; k.path = []; });
-    ok('testovaci svet ma rozvodnu', state.exports.length === 1 && log.filter(l => /rozvodn/.test(l[0])).every(l => /postaven/.test(l[1])), log.filter(l => /rozvodn/.test(l[0])).map(l => clean(l[1])));
+    ok('testovaci svet ma rozvodny', state.exports.length === 2 && log.filter(l => /rozvodn/.test(l[0])).every(l => /postaven/.test(l[1])), log.filter(l => /rozvodn/.test(l[0])).map(l => clean(l[1])));
     // čistý stůl: bez měníren, vedení a rozvoden; plná elektrárna
     [...state.subs, ...state.exports].forEach(s => U.demolish({ x: s.x, y: s.y })); for (const row of state.pline) row.fill(0); W.touchPower();
     ok('bourani rozvodny', !state.exports.length && !state.bld.flat().includes(B.EXPORT));
