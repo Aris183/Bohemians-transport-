@@ -266,6 +266,8 @@ src/           veškerý kód hry (jedna plochá složka)
 | `cab3d.js`, `cabcars.js`, `cabtown.js`, `cabplane.js`, `cabtrees.js` | Díly pohledu z kabiny: prostorové kreslení, vozidla, stavby, kabina letadla, stromy. |
 | `power.js`, `powerart.js` | Napájení troleje: sítě, výkon a stavba vedení a měníren; jejich kreslení. |
 | `treeart.js` | Vzhled stromů na mapě: druhy, barvy, stíny a jejich rozmístění na poli. |
+| `groundart.js` | Podklad: louka, půda, břehy, voda a textury. |
+| `railart.js` | Koleje po vrstvách: štěrk, pražce, kolejnice. |
 | `air.js` | Rozmístění letišť a dráhy letu. |
 | `airtraffic.js` | Řízení provozu: dráha, stání, čekání a kroužení. |
 | `airart.js` | Kresba letišť a letadel. |
@@ -328,7 +330,7 @@ Kreslit celou mapu tvar po tvaru každý snímek je na telefonu pomalé. Proto `
 
 Při velkém přiblížení (`S_MAX`) je vidět málo polí, takže se kreslí přímo postaru, bez mezipaměti.
 
-**Stromy:** kopírují se z jednoho společného plátna (`treeart.js`), otisk `chunkSig()` obsahuje i vysázené stromky (`state.regrow`). Před vozidlem, budovou a stožárem se znovu kreslí jen kus stromu, který je kryje (`treesInFront`).
+**Stromy:** kopírují se z jednoho společného plátna (`treeart.js`), otisk `chunkSig()` obsahuje i vysázené stromky (`state.regrow`) a tunely. Před vozidlem, budovou a stožárem se znovu kreslí jen kus stromu, který je kryje (`treesInFront`).
 
 **Důležité:** když přidáš do podkladu něco, co závisí na novém údaji ve `state` (např. koleje nebo nový druh terénu), přidej ho i do otisku v `chunkSig()`. Jinak se změna na mapě neukáže, dokud se obdélník nepřekreslí z jiného důvodu.
 
