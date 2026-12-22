@@ -115,6 +115,7 @@ export function buildTestWorld() {
       if (year > to || state.bld[y][x] || state.pline[y][x] || state.road[y][x] || state.rail[y][x] || state.map[y][x] !== T.GRASS) continue; setBuilding(x, y, B.HOUSE); state.house[y][x] = type; setHouseYear(x, y, year); n++; x += 2; break; } });
     note('ukázka domů typ ' + type, n === all.length ? 'postaveno ' + n : 'chybí podoby: ' + (all.length - n)); });
   state.money = 800000;
+  state.pops = [];   // cedulky s cenami staveb by po spuštění zakryly mapu
   lastLog = log;
   return log;   // výsledky staveb: dvojice [co, hlášení], jen pro ladění a kontrolu (tools/smoke-testworld.js)
 }

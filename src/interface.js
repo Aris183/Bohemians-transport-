@@ -32,14 +32,16 @@ const TOOLS = {   // [ikona, název, malý popisek]
 // Tlačítko lišty: velká ikona, název a malý popisek (ceny jsou v nápovědě po výběru nástroje, ne na tlačítku).
 const barLabel = (icon, name, desc) => '<span class="ti">' + icon + '</span><span class="tn">' + name + '</span>' + (desc ? '<span class="td">' + desc + '</span>' : '');
 const MENUS = {
-  main: [['menu:roads', '🛣️', 'Silnice', 'cesty, mosty, zastávky'], ['menu:rails', '🚆', 'Železnice', 'koleje, nádraží, depo'], ['menu:land', '⛰️', 'Krajina', 'terén a bourání'], ['fleet', '📊', 'Přehled', 'vozidla a finance']],
+  main: [['menu:roads', '🛣️', 'Silnice', 'cesty, mosty, zastávky'], ['menu:rails', '🚆', 'Železnice', 'koleje, nádraží, depo'], ['menu:infra', '⚡', 'Infrastruktura', 'elektřina a voda'], ['menu:land', '⛰️', 'Krajina', 'terén a bourání'], ['fleet', '📊', 'Přehled', 'vozidla a finance']],
   land: ['raise', 'lower', 'level', 'plant', 'bulldoze', ['menu:main', '◀', 'Zpět']],
-  roads: ['road', 'bridge', 'tunnel', 'stGoods', 'stPax', 'depot', 'airport', 'airportBig', 'tower', 'bulldoze', ['menu:main', '◀', 'Zpět']],
-  rails: ['rail', 'railBridge', 'railTunnel', 'railStation', 'railDepot', 'signal', 'wire', 'subst', 'pline', 'bulldoze', ['menu:main', '◀', 'Zpět']],
+  roads: ['road', 'bridge', 'tunnel', 'stGoods', 'stPax', 'depot', 'airport', 'airportBig', 'bulldoze', ['menu:main', '◀', 'Zpět']],
+  rails: ['rail', 'railBridge', 'railTunnel', 'railStation', 'railDepot', 'signal', 'wire', 'bulldoze', ['menu:main', '◀', 'Zpět']],
+  infra: ['wire', 'subst', 'pline', 'tower', 'bulldoze', ['menu:main', '◀', 'Zpět']],   // trolej je i v Železnici
 };
 const menuHelp = () => ({
   main: IDLE_TEXT, roads: 'Silnice, mosty, tunely, zastávky (všechny 1×1: průjezdná na silnici, nebo vedle cesty) a depo (1×1). 🚜 Buldozer je i tady, když se spleteš. Klepnutím na zapnutý nástroj ho zase vypneš.',
   land: 'Úprava terénu, ' + COST.terra + ' Kč za každý změněný roh (nejde pod budovami, silnicemi, mosty ani u vody), a buldozer na bourání.',
+  infra: '<b>Elektřina:</b> natáhni nad kolejí trolej, vedle ní postav měnírnu a spoj ji vedením s elektrárnou (od roku ' + WIRE_YEAR + '). <b>Voda:</b> vodojem ve městě zásobují auta ze studny.',
   rails: 'Koleje, železniční depo a nádraží. Nejdřív postav koleje, na nich <b>nádraží</b> (1 pole na rovné koleji) a vedle nich <b>depo</b>, napojené kolejí. 🚜 Buldozer je po ruce i tady.',
 });
 const POWER_KEY = '<b>Barvy:</b> 🟢 pod proudem, 🟡 málo proudu, 🔴 bez proudu.';
@@ -50,7 +52,7 @@ const modeHelp = () => ({
   paxStop: 'Klepni na <b>rovnou silnici</b> ve městě. Cestující chodí z domů do 3 polí (modrá plocha v náhledu). Náhled pak šipkami doladíš.',
   railDepot: 'Klepni na <b>trávu</b> (1×1) vedle koleje, kde má stát železniční depo. Napoj ho kolejí. Náhled pak šipkami doladíš.',
   railStation: 'Táhni jedním prstem <b>po rovné koleji nebo po volné trávě</b> (kolej se tam položí sama): tolik polí, jak dlouhé má být nádraží (' + COST.railStation + ' Kč za pole, aspoň 2). Je <b>společné</b> pro zboží, cestující i poštu: co se naloží, určují vagóny vlaku a to, co je nádraží blízko (les, pila, důl, elektrárna do 3 polí; domy do 3 polí). Vlak se vejde celý: lokomotiva + vagóny = délka nádraží.',
-  wire: 'Táhni prstem <b>po trati od koleje ke koleji</b> (' + COST.wire + ' Kč za pole): natáhne se <b>trolej</b> i přes zatáčky, mosty, tunely a celá nádraží. <b>Elektrická lokomotiva</b> jezdí jen pod trolejí, která má <b>proud z elektrárny</b>: postav u trati měnírnu a dotáhni k ní vedení. ' + POWER_KEY + ' Tah po trati, která už trolej má, ji odstraní.',
+  wire: 'Táhni prstem <b>po trati od koleje ke koleji</b> (' + COST.wire + ' Kč za pole): natáhne se <b>trolej</b> i přes zatáčky, mosty, tunely a celá nádraží. <b>Elektrická lokomotiva</b> jezdí jen pod trolejí, která má <b>proud z elektrárny</b>: v nabídce <b>Infrastruktura</b> postav u trati měnírnu a dotáhni k ní vedení. ' + POWER_KEY + ' Tah po trati, která už trolej má, ji odstraní.',
   subst: SUB_HELP + ' (' + COST.subst + ' Kč) Klepni <b>ke koleji s trolejí</b>. ' + POWER_KEY,
   pline: 'Táhni prstem <b>od elektrárny k měnírně</b> (' + COST.pline + ' Kč za pole). Trasu a stožáry si hra najde sama: dráty vedou i přes silnice, koleje, vodu a les, jen ne nad budovami. ' + POWER_KEY + ' Tah po stojícím vedení ho odstraní.',
   signal: 'Klepni na <b>rovnou kolej</b>: postaví se semafor (' + COST.signal + ' Kč). Klepnutím na hotový semafor ho změníš na vybraný typ, další klepnutí ho otočí a nakonec odstraní.',

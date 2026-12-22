@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.102', d: '22. 12. 2026', name: 'Nabídka Infrastruktura', items: [
+    'Nové hlavní tlačítko ⚡ Infrastruktura: trolej, měnírna, vedení a vodojem na jednom místě. Měnírna a vedení už nejsou v Železnici a vodojem v Silnicích, trolej zůstala i v Železnici.',
+    'Na nízkém displeji se hlavní tlačítka vejdou bez posouvání (malé popisky pod názvy se tam schovají).',
+    'Testovací svět po spuštění nezakrývají cedulky s cenami staveb.' ] },
   { v: '0.101', d: '22. 12. 2026', name: 'Test 3D: tři nové lokomotivy', items: [
     'V Testu 3D jsou v depu nově ČSD 423.0, ČSD 534.0 s tendrem a motorová ČSD 720 (T 435.0). Dohromady s ČSD 310.0 už čtyři lokomotivy podle fotek a výkresů.' ] },
   { v: '0.100', d: '22. 12. 2026', name: 'Domy podle doby', items: [

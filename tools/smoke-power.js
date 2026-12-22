@@ -49,7 +49,7 @@ const shot = process.argv[2];
     k = state.trucks.find(q => q.loco === 9); ok('ulozeni a nacteni', sum() === a0 && W.powerNet().subAt(state.subs[0]).level !== 'none', a0);
     const p2 = state.inds.power[0]; const go = (n, coal) => { for (let i = 0; i < n; i++) { L.simStep(); if (i % 20 === 19) { p2.coal = coal; E.dailyProduction(); } state.trucks.forEach(q => { q.cond = 100; q.broken = 0; }); } };
     // přestřižené vedení za jízdy: vlak dojede do zastávky, tam čeká; do depa se dostane vždy
-    for (let i = 0; i < 3000 && !(k.path.length > 4); i++) go(1, 1000); const cut = [...W.powerNet().poles.values()].find(q => !q.term), msg = clean(U.demolish({ x: cut.x, y: cut.y })), oc = k.odo; go(30, 1000); const mid = clean(T.truckStatus(k)), moving = k.odo > oc; go(3000, 1000);
+    for (let i = 0; i < 6000 && !(k.path.length > 4 && k.v > 0 && !state.bld[Math.round(k.y)][Math.round(k.x)]); i++) go(1, 1000); const cut = [...W.powerNet().poles.values()].find(q => !q.term), msg = clean(U.demolish({ x: cut.x, y: cut.y })), oc = k.odo; go(30, 1000); const mid = clean(T.truckStatus(k)), moving = k.odo > oc; go(3000, 1000);
     ok('prestrizene vedeni', /Vedení odstraněno/.test(msg) && moving && /není připojená/.test(T.truckStatus(k)) && /bez proudu, dojíždí/.test(mid) && k.out && !k.path.length && state.bld[Math.round(k.y)][Math.round(k.x)] === B.RSTOP, [msg, moving, mid, clean(T.truckStatus(k)), k.path.length]);
     T.recallTruck(k); go(4000, 1000); ok('bez proudu dojede do depa', !k.out, clean(T.truckStatus(k)));
     ok('oprava jednim tahem', /pod proudem/.test(U.commitLine('pline', { x: p2.x, y: p2.y + 3 }, state.subs[0])));
