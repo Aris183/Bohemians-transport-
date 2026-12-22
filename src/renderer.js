@@ -3,7 +3,7 @@
 import { N, TW, TH, T, B, SIZE, bldH, isAirport, HSTEP, NEAR, isRoadBld, WAGONS, WAGON_M, LOCO_M, wagonLen, vehGap, locoLen, CARGO, REGROW_DAYS } from './config.js';
 import { drawCar } from './trainart.js';
 import { TREE_H, clearTrees, setTreeScale, drawTree, treeShadow, forestTrees, plantedTrees, farTrees, bushFor } from './treeart.js';
-import { drawHouseArt, styleAt, houseShadow, houseBushes, houseScale, clearHouses } from './houseart.js';
+import { drawHouseArt, styleAt, houseShadow, houseBushes, houseScale, houseFrame, houseVisible, clearHouses } from './houseart.js';
 import { houseYear } from './towns.js';
 import { waitingTotal } from './passengers.js';
 import { state } from './state.js';
@@ -1086,11 +1086,12 @@ function houseLook(x, y) {
   const type = state.house[y][x] % 8, year = houseYear(x, y), rd = (a, b) => inM(a, b) && state.road[b][a] ? 1 : 0, l = rd(x, y + 1), r = rd(x + 1, y);
   return { type, year, st: styleAt(type, year, x, y), v: Math.floor(hash(x * 5 + 3, y * 11 + 7) * 3), flip: l !== r ? !!r : hash(x * 13 + 5, y * 17 + 1) > 0.5 };
 }
-let houseS = 1;   // měřítko hotových obrázků domů (nastavuje draw a renderChunk)
+let houseS = 1, houseCut = false;   // měřítko hotových obrázků domů (nastavuje draw a renderChunk); houseCut = kreslí se rovnou na obrazovku, domy mimo ni se vynechají
 // Nakreslí dům; stín je zvlášť (houseShadows). tr = posun a měřítko plátna, když se kreslí do mezipaměti (obrázek pak sedí přesně na body plátna).
 function drawHouse(x, y, lod, tr) {
   const { type, year, st, v, flip } = houseLook(x, y), h = hash(x * 3 + 1, y * 7 + 2), h2 = hash(x * 5 + 3, y * 11 + 7), top = P(x, y);
   if (view3d.house) { const p = P(x + 0.5, y + 0.5); if (view3d.house(ctx, type, h, h2, p[0], p[1], { style: st.id, year, v, flip })) return; }   // poslední údaj: podoba a rok stavby pro budoucí 3D modely
+  if (houseCut && !houseVisible(st, top[0] * cam.z + cam.x, (top[1] - Math.max(...tileCorners(x, y)) * HSTEP) * cam.z + cam.y, cam.z, vw, vh)) return;
   drawHouseArt(ctx, st, v, flip, top[0], top[1], houseS, tr);
   if (!lod) houseBushes(st, flip).forEach(([dx, dy, r]) => drawTree(ctx, bushFor(x + dx, y + dy, r), top[0] + dx, top[1] + dy));
 }
@@ -1231,7 +1232,7 @@ function renderChunk(c, S, lod, q) {
   rectTiles(c.ix, c.iy, 0, (x, y) => { if (hasTrees(x, y) && treesNear(x, y, box)) trees.set(y * N + x, lod ? null : treesOf(x, y, q)); });
   const homes = []; if (!lod && !view3d.house) rectTiles(c.ix, c.iy, 0, (x, y) => { if (state.bld[y][x] === B.HOUSE) homes.push([x, y]); });
   if (!lod) treeShadows(trees, homes);
-  houseS = S; rectTiles(c.ix, c.iy, 0, (x, y) => {   // stromy a domy měst až nad celým podkladem (domy se nehýbou, proto jsou v mezipaměti)
+  houseS = S; houseCut = false; rectTiles(c.ix, c.iy, 0, (x, y) => {   // stromy a domy měst až nad celým podkladem (domy se nehýbou, proto jsou v mezipaměti)
     const k = y * N + x; if (trees.has(k)) forestTile(x, y, lod, trees.get(k), null, tr);
     else if (state.bld[y][x] === B.HOUSE) houseOnGround(x, y, lod, null, tr);
   });
@@ -1387,6 +1388,7 @@ export function draw() {
   if (mh * HSTEP !== maxLift) { maxLift = mh * HSTEP; clearCache(); }   // jiná mapa (jiná výška hor): obdélníky mají jiný rozsah
   const lod = z < q.lod;   // při oddálení se kreslí jednodušeji
   const S = cacheScale(s);  // měřítko mezipaměti (0 = velké přiblížení, kreslí se přímo)
+  houseFrame(!S);
   if (setTreeScale(S || Math.min(s, 12), !S)) pending = true;
   syncPlanted();
   const tr = { a: s, e: cam.x * dpr, f: cam.y * dpr };
@@ -1458,7 +1460,7 @@ export function draw() {
     if (!lod && isCrossing(x, y)) drawGates(x, y, true);
     if (wired) drawWire(x, y, true, lod);
     if (b === B.RSTOP) drawStop(x, y, true);     // nádraží: přední část (u velkého i střecha) každého pole zvlášť
-    if (b === B.HOUSE) { if (!S || front.has(fk)) { houseS = S || houseScale(s); houseOnGround(x, y, lod, S ? front.get(fk) : null); } }   // dům je v mezipaměti; znovu jen před autem
+    if (b === B.HOUSE) { if (!S || front.has(fk)) { houseS = S || houseScale(s); houseCut = !S; houseOnGround(x, y, lod, S ? front.get(fk) : null); } }   // dům je v mezipaměti; znovu jen před autem
     else if (b && b !== B.RSTOP) { const o = state.org[y][x], sz = SIZE[b], yard = isRoadBld(b);   // podnik se kreslí dřív než pole před ním (nádraží, trolej), zastávka s dvorem až po autech na dvoře
       if (o.x + sz - 1 === x && o.y + (yard ? sz - 1 : 0) === y) building(x, y); }
   }

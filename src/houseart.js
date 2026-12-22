@@ -552,13 +552,17 @@ export const styleAt = (type, year, x, y) => { const n = Math.sin((x * 3 + 1) * 
 const TOP = [0, -21, -21, -28, BOX.y, BOX.y];   // horní okraj obrázku podle typu domu (nízké domy mají menší obrázek)
 const MAX = 7e6, ready = new Map(); let used = 0;   // hotové obrázky; nejdéle nepoužité se zahodí, když jich je moc (7 milionů bodů ≈ 28 MB)
 export function clearHouses() { ready.forEach(c => { c.width = 0; }); ready.clear(); used = 0; }
+let frame = 0, direct = false;   // direct = kreslí se rovnou na obrazovku (velké přiblížení)
+export function houseFrame(d) { direct = d; if (d) frame++; }   // volá se na začátku každého snímku
+export const houseVisible = (st, sx, sy, z, w, h) => sx + 19 * z > 0 && sx - 19 * z < w && sy + 18 * z > 0 && sy + TOP[st.type] * z < h;   // je z domu na obrazovce aspoň kousek? (sx, sy) = horní roh pole
 export const houseScale = s => Math.min(8, Math.pow(2, Math.ceil(Math.log2(s) * 2 - 1e-6) / 2));   // stupně po √2, ať se při přibližování nekreslí pořád znovu
 function sprite(st, v, fl, S) {
   const key = st.i * 6 + v * 2 + (fl ? 1 : 0) + ':' + S.toFixed(3); let cv = ready.get(key);
-  if (cv) { ready.delete(key); ready.set(key, cv); return cv; }
+  if (cv) { ready.delete(key); ready.set(key, cv); cv.f = frame; return cv; }
   cv = document.createElement('canvas'); cv.width = Math.ceil(BOX.w * S); cv.height = Math.ceil((BOX.y + BOX.h - TOP[st.type]) * S); used += cv.width * cv.height;
   g = cv.getContext('2d'); g.setTransform(S, 0, 0, S, -BOX.x * S, -TOP[st.type] * S); g.lineJoin = 'round'; g.lineCap = 'butt'; flip = !!fl; L = 1; seed = 101 + st.i * 7919 + v * 104729; st.draw(v); g = null;
-  ready.set(key, cv); for (const [k, c] of ready) { if (used <= MAX) break; if (c === cv) continue; used -= c.width * c.height; c.width = 0; ready.delete(k); }
+  cv.f = frame; ready.set(key, cv); for (const [k, c] of ready) { if (used <= MAX) break; if (c === cv || direct && c.f >= frame - 1) continue;   // obrázky vidět na obrazovce se nezahazují, jinak by se kreslily každý snímek znovu
+    used -= c.width * c.height; c.width = 0; ready.delete(k); }
   return cv;
 }
 // Nakreslí dům horním rohem pole do bodu (x, y). S = v jakém měřítku má být obrázek; tr = { a, e, f } posun a měřítko plátna (pak se kopíruje přesně na jeho body).
