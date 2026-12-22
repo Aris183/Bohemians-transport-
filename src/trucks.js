@@ -612,7 +612,7 @@ export function stepTruck(k) {
   }
   const elec = isElectric(k);
   if (elec && !isWired(rx, ry)) { k.returning = true; k.noWire = true; state.notice = '⚡ <b>' + vehName(k) + '</b> zůstal bez troleje a pomalu dojíždí do depa. Doplň trolej (Železnice → ⚡).'; return; }
-  k.noPower = elec && unpowered(rx, ry); if (k.noPower) { k.wait = 20; return; }   // trolej nemá elektrárnu: do další jízdy se vlak nepustí (za jízdy dojede pomalu, viz powerFactor)
+  k.noPower = elec && !!state.bld[ry][rx] && unpowered(rx, ry); if (k.noPower) { k.wait = 20; return; }   // trolej nemá elektrárnu: z nádraží ani z depa se vlak nepustí (na trati pomalu dojede do nádraží, viz powerFactor, aby neblokoval ostatní)
   const inSt = (x, y) => { const q = state.org[y][x]; return q && q.x === st.x && q.y === st.y; };
   const wide = isTrain(k) && (st.tracks || 1) > 1;   // nádraží s víc kolejemi: vlak jede na volnou kolej
   let p = bfs(rx, ry, wide ? (x, y) => inSt(x, y) && !trackBusy(st, trackOf(st, x, y), k) : inSt, isTrain(k), null, elec);

@@ -116,7 +116,7 @@ export function subLines(o) {
 export function plantLines(p) {
   const i = powerNet().plantAt(p), out = ['<b>Výkon:</b> ' + mw(plantMW(p)) + ' z ' + mw(plantMax(p)) + ' MW' + ((p.heat || 0) < levelOf(p).out * 0.5 ? ' – <b>víc uhlí = víc proudu</b>' : '')];
   if (!i || !i.subs.length) out.push('<b>Trolej:</b> žádná měnírna není připojená. Postav ji u trati (Železnice → Měnírna) a spoj vedením.');
-  else out.push('<b>Měníren v síti:</b> ' + i.subs.length + ' · ' + levelName(i.level), balance(i) + (i.plants.length > 1 ? ' <small>(v síti ' + i.plants.length + ' elektrárny)</small>' : ''));
+  else out.push('<b>Měníren v síti:</b> ' + i.subs.length + ' · ' + levelName(i.level), i.plants.length > 1 ? '<b>Celá síť</b> (počet elektráren: ' + i.plants.length + '): ' + balance(i) : balance(i).replace(/^.*? · <b>odběr/, '<b>Odběr'));
   return out;
 }
 // Krátký údaj ke klepnutí na pole.
@@ -223,7 +223,7 @@ export function planPline(a0, b0) {
   if (!path) return fail(!termB && !poleOk(b.x, b.y) ? 'Vedení musí končit na <b>volné trávě</b>, u měnírny nebo u elektrárny (stojí tam stožár).' : 'Tudy vedení neprojde: nad <b>budovami</b> vést nejde a mezi dvěma stožáry smí být nejvýš <b>' + POWER.span + ' polí</b> vody, silnic nebo kolejí. Zkus kratší tah jiným směrem.');
   const need = path.filter(t => !state.pline[t.y][t.x] && !isTerm(state.bld[t.y][t.x])), cost = need.length * COST.pline, rich = state.money >= cost, ends = [a, b].map(endName);
   return { mode: 'pline', tiles: path.map(t => ({ ...t, ok: rich })), cost, ok: rich ? path.length : 0, path, need,
-    msg: !rich ? 'Na vedení chybí peníze (' + cost + ' Kč).' : '<b>Vedení:</b> ' + need.length + ' polí za ' + cost + ' Kč' + (ends[0] && ends[1] ? ', spojí se ' + ends[0] + ' a ' + ends[1] : '') + '. Pusť prst a postaví se.' };
+    msg: !rich ? 'Na vedení chybí peníze (' + cost + ' Kč).' : '<b>Vedení:</b> ' + need.length + ' polí za ' + cost + ' Kč' + (ends[0] && ends[1] ? (ends[0] === ends[1] ? ', spojí dvě stavby (' + ends[0] + ')' : ', spojí se elektrárna a měnírna') : '') + '. Pusť prst a postaví se.' };
 }
 function cutLine(x, y) {   // odstraní vedení z pole i spoje sousedů na něj
   DOORS.forEach(([dx, dy], i) => { if (has(x, y, i) && inMap(x + dx, y + dy)) state.pline[y + dy][x + dx] &= ~(1 << (i + 2) % 4); });
