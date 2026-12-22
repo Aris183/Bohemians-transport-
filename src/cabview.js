@@ -394,17 +394,18 @@ function collect(cx, cy, dt) {
   }
   INDS.forEach(([key, code]) => (state.inds[key] || []).forEach(m => { const z = SIZE[code] / 2, md = industryModel(code, code === B.NUCLEAR ? cabLook(m) : Math.min(3, m.lv || 1)); addBox(m.x + z, m.y + z, hAt(m.x + z, m.y + z) * LEV, 0, { ha: md.ha, hl: md.hl, H: md.H, draw: o => { model(o, md); (md.stacks || []).forEach((q, i) => puffs(gW, cam, pointOf(o, q[0], q[1], q[2]), now + i, { n: 5, rate: 0.3, wx: 1.2, wy: 0.5, up: 1.1, size: q[3] || 1.6, a: 0.45 })); } }); }));
   state.stations.forEach(st => {
+    if (st.port) return;   // přístav a lodě zatím prostorový model nemají
     if (st.air) { const h = hAt(st.x + 2, st.y + 2) * LEV; airportParts(!!st.big).forEach(([ax, ay, md, ang]) => addBox(st.x + ax, st.y + ay, h, ang || 0, { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) })); return; }
     if (st.rail) { const len = st.len || 1, yx = st.axis === 'y', md = platformModel(len); for (let i = 0; i < (st.tracks || 1); i++) addBox(yx ? st.x + i + 0.5 : st.x + len / 2, yx ? st.y + len / 2 : st.y + i + 0.5, hAt(st.x + 0.5, st.y + 0.5) * LEV, yx ? Math.PI / 2 : 0, { ha: md.ha, hl: md.hl, l0: md.l0, l1: md.l1, H: md.H, draw: o => model(o, md) }); }
     else { const md = stopModel(!!st.pax || st.kind === 'pax'), ax = st.axis === 'y' ? Math.PI / 2 : 0; addBox(st.x + 0.5, st.y + 0.5, hAt(st.x + 0.5, st.y + 0.5) * LEV, ax, { ha: md.ha, hl: md.hl, l0: md.l0, l1: md.l1, H: md.H, draw: o => model(o, md) }); }
   });
   state.renew.forEach(r => { const z = SIZE[RENEW[r.kind].code] / 2, md = renewModel(r.kind, now * (0.5 + 3 * windNow()) + r.x); addBox(r.x + z, r.y + z, hAt(r.x + z, r.y + z) * LEV, r.kind === 'wind' ? 0.6 : 0, { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) }); });
-  state.depots.forEach(d => { if (d.air) return; const md = depotModel(!!d.rail), f = DOORS[d.face >= 0 ? d.face : 1]; addBox(d.x + 0.5, d.y + 0.5, hAt(d.x + 0.5, d.y + 0.5) * LEV, Math.atan2(f[1], f[0]), { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) }); });
+  state.depots.forEach(d => { if (d.air || d.port) return; const md = depotModel(!!d.rail), f = DOORS[d.face >= 0 ? d.face : 1]; addBox(d.x + 0.5, d.y + 0.5, hAt(d.x + 0.5, d.y + 0.5) * LEV, Math.atan2(f[1], f[0]), { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) }); });
   // vozidla: jen ta, která mohou být vidět
   const far = maxD + 24;
   const cars = [];
   state.trucks.forEach(v => {
-    if (!v.out || Math.abs(v.x - cx) > far || Math.abs(v.y - cy) > far || (v === k && (!isTrain(v) || v.rev))) return;
+    if (!v.out || v.ship || Math.abs(v.x - cx) > far || Math.abs(v.y - cy) > far || (v === k && (!isTrain(v) || v.rev))) return;
     posesOf(v, dt, warpCurve).forEach(q => { if (v !== k || q.i) cars.push(q); });   // vlastní vlak: za okny v zatáčce jsou vidět jeho vagóny
   });
   forgetGone();

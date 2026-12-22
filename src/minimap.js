@@ -19,7 +19,7 @@ function build() {
     if (state.road[y][x]) col = COL.road; if (state.rail[y][x]) col = COL.rail;
     if (state.bridge[y][x] || (state.tunnel[y][x] && (state.road[y][x] || state.rail[y][x]))) col = state.bridge[y][x] ? COL.bridge : col;
     const b = state.bld[y][x];
-    if (b === B.HOUSE) col = COL.house; else if (b === B.STOP || b === B.RSTOP || b === B.LOAD || b === B.UNLOAD || b === B.PAX) col = COL.station; else if (b === B.DEPOT || b === B.RDEPOT || isAirport(b)) col = COL.depot; else if (renewOf(b)) col = COL.power;
+    if (b === B.HOUSE) col = COL.house; else if (b === B.STOP || b === B.RSTOP || b === B.LOAD || b === B.UNLOAD || b === B.PAX || b === B.PORT) col = COL.station; else if (b === B.DEPOT || b === B.RDEPOT || isAirport(b)) col = COL.depot; else if (renewOf(b)) col = COL.power;
     px(x, y, col);
   }
   [['lumber', B.LUMBER], ['sawmill', B.SAWMILL], ['coal', B.COAL], ['power', B.POWER], ['quarry', B.QUARRY], ['brick', B.BRICK], ['farm', B.FARM], ['mill', B.MILL], ['well', B.WELL], ['tower', B.TOWER], ['border', B.BORDER], ['nuclear', B.NUCLEAR]].forEach(([k, code]) => (state.inds[k] || []).forEach(m => { for (let j = 0; j < SIZE[code]; j++) for (let i = 0; i < SIZE[code]; i++) px(m.x + i, m.y + j, COL[k]); }));
@@ -32,7 +32,7 @@ function frame() {
   if (performance.now() - (frame.t || 0) > 1000) { build(); frame.t = performance.now(); }   // podklad se přestaví jednou za vteřinu
   g.clearRect(0, 0, cv.width, cv.height); g.fillStyle = '#0d1514'; g.fillRect(0, 0, cv.width, cv.height);
   g.imageSmoothingEnabled = false; g.drawImage(base, 0, 0, base.width * sc, base.height * sc);
-  g.fillStyle = COL.truck; state.trucks.forEach(k => { if (k.out) g.fillRect((k.x - k.y + N) * sc - 1, (k.x + k.y) / 2 * sc - 1, 2, 2); });
+  g.fillStyle = COL.truck; state.trucks.forEach(k => { if (k.out) g.fillRect((k.x - k.y + N) * sc - 1, (k.x + k.y) / 2 * sc - 1, k.ship ? 3 : 2, k.ship ? 3 : 2); });
   const w = innerWidth, h = innerHeight, pts = [[0, 0], [w, 0], [w, h], [0, h]].map(([sx, sy]) => { const [x, y] = toTile(sx, sy); return [(x - y + N) * sc, (x + y) / 2 * sc]; });   // okno hry
   g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke();
   requestAnimationFrame(frame);

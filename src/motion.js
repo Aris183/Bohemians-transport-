@@ -13,7 +13,7 @@ export function motionOf(k) {
     const l = locoOf(k), w = Math.min(1, wagList(k).reduce((a, q) => a + MOTION.empty + (1 - MOTION.empty) * (q.load || 0) / wagonOf(q.cargo).cap, 0) / l.power), m = MOTION.train, f = l.speed / PACE / 0.12;   // f = kolikrát je stroj rychlejší než běžná parní lokomotiva: na vyšší rychlost se rozjíždí i brzdí déle
     return { up: (m.up + m.load * w) * (MOTION.drive[l.kind] || 1) * f ** 0.8, down: (m.down + m.brake * w) * f ** 0.5 };
   }
-  const m = k.type === 'bus' ? MOTION.bus : MOTION.truck, w = Math.min(1, (k.load || 0) / capOf(k));
+  const m = k.ship ? MOTION.ship : k.type === 'bus' ? MOTION.bus : MOTION.truck, w = Math.min(1, (k.load || 0) / capOf(k));
   return { up: m.up + m.load * w, down: m.down + m.brake * w };
 }
 // Rychlost pro další krok: sp = nejvyšší povolená právě teď, d = vzdálenost do prvního pole trasy, ahead = vozidlo před autem { gap, v }, force = kolik síly motor má (elektrická při slabém proudu méně).

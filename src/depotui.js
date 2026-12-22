@@ -3,11 +3,11 @@
 // Nová vozidla: seznam druhů (lokomotivy a vagóny, nebo auta), podrobnosti vybraného a tlačítko Postavit. Vagón se připojí na konec vybraného vlaku v depu.
 import { VEHICLES } from './eras.js';
 import { planeFor } from './airtraffic.js';
-import { LOCOS, WAGONS, CARGO, COST, TRUCK_CAP, BUS_CAP, MAIL_CAP, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, TRAIN_RUN } from './config.js';
+import { priceOf, LOCOS, WAGONS, CARGO, COST, TRUCK_CAP, BUS_CAP, MAIL_CAP, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, TRAIN_RUN } from './config.js';
 import { state } from './state.js';
 import { running } from './economy.js';
 import { wagonsOn } from './import.js';
-import { buyPlane, buyTruck, buyPlankTruck, buyCoalTruck, buyStoneTruck, buyBrickTruck, buyGrainTruck, buyFoodTruck, buyOreTruck, buySteelTruck, buyGoodsTruck, buyWaterTruck, buyMailTruck, buyBus, buyTrain, addWagon, removeWagon, sellTruck, dispatchTruck, recallTruck,
+import { buyShip, shipModel, buyPlane, buyTruck, buyPlankTruck, buyCoalTruck, buyStoneTruck, buyBrickTruck, buyGrainTruck, buyFoodTruck, buyOreTruck, buySteelTruck, buyGoodsTruck, buyWaterTruck, buyMailTruck, buyBus, buyTrain, addWagon, removeWagon, sellTruck, dispatchTruck, recallTruck,
   trucksOf, suggestRoute, wagonsForRoute, vehName, isTrain, isBus, isMail, locoOf, wagCount, maxWagons, capOf, truckStatus, currentYear, sellPrice, roadModel, modelPrice } from './trucks.js';
 
 let api = null;                       // { h, btn, el, say, refresh, openTruck } (z interface.js)
@@ -27,6 +27,7 @@ const wagChip = (cargo, extra = '') => mv(wagonOfCargo(cargo).icon, cargoCol(car
 // Obrázek vozidla v řádku depa: vlak = lokomotiva + vagóny, auto = jeden článek.
 function stripOf(k) {
   if (isTrain(k)) return mv(LOCO_ICON[locoOf(k).kind] || '🚂', LOCO_COL[locoOf(k).kind] || '#333', ' loco sm', 'loko') + (k.wagons || []).map(w => wagChip(w.cargo, ' sm')).join('');
+  if (k.ship) return mv('🚢', '#2f6f9a', ' sm', 'loď') + (isBus(k) ? '' : wagChip(k.cargo, ' sm'));
   if (k.air) return mv('✈️', '#7a8ea8', ' sm', 'letadlo');
   if (isBus(k)) return mv('🚌', '#4a7fb5', ' sm', 'bus');
   if (isMail(k)) return mv('✉️', '#e0b83a', ' sm', 'pošta');
@@ -58,7 +59,13 @@ function histCard(v) {
 }
 const locoOn = (l, year) => year >= l.year && (l.to == null || year <= l.to);   // lokomotiva je v prodeji
 function noPlaneText() { const f = VEHICLES.filter(v => v.kind === 'plane').sort((x, y) => x.from - y.from)[0]; return '✈️ Je rok ' + currentYear() + ' a letadla se ještě neprodávají. První bude ' + f.name + ' od roku ' + f.from + '.'; }
+// Přístav: nákladní loď pro každé zboží a osobní loď, vždy nejnovější model roku.
+function shipsFor() {
+  const row = (id, icon, name, route) => { const m = shipModel(id === 'pax'); return m && { kind: 'road', r: { id: id === 'pax' ? 'shipPax' : 'ship', buy: d => buyShip(d, id), route }, m, name: name + ' (' + m.name + ')', icon, price: modelPrice(m), ok: true }; };
+  return [{ head: 'Nákladní lodě' }, ...ROAD.filter(r => CARGO[r.id]).map(r => row(r.id, r.icon, 'Loď – ' + CARGO[r.id].name, 'mezi přístavy: ' + r.route)), { head: 'Osobní' }, row('pax', '⛴️', 'Osobní loď', 'mezi přístavy v různých městech (cestující)')].filter(Boolean);
+}
 function listFor(depot) {
+  if (depot.port) return shipsFor();
   if (depot.air && window.BT_LAB) return [{ head: 'Test 3D: letadla zatím nemají 3D model. Zkus železniční depo.' }];
   if (depot.air) { const m = planeFor(depot, currentYear()); return m ? [{ kind: 'road', r: { id: 'plane', buy: buyPlane, cap: m.cap + ' míst', route: m.big ? 'mezi velkými letišti v různých městech' : 'mezi letišti v různých městech' }, m, name: 'Letadlo (' + m.name + ')', icon: '✈️', price: modelPrice(m), ok: true }] : [{ head: noPlaneText() }]; }
   if (!depot.rail && window.BT_LAB) return [{ head: 'Test 3D: auta zatím nemají 3D model. Zkus železniční depo.' }];
@@ -81,10 +88,10 @@ export function buildDepot(depot, bp, title) {
   if (selId !== null && !mine.some(k => k.id === selId)) selId = null;
   bp.appendChild(h('div', '<small>Vozidel: ' + mine.length + ' · v depu ' + inside.length + '</small>', 'full'));
   const list = h('div', '', 'full dlist');
-  if (!mine.length) list.appendChild(h('div', '<small>Depo je prázdné. Klepni na <b>Nové vozidlo</b> a kup ' + (depot.rail ? 'lokomotivu a vagóny.' : depot.air ? 'první letadlo.' : 'první auto.') + '</small>', 'dempty'));
+  if (!mine.length) list.appendChild(h('div', '<small>' + (depot.port ? 'Přístav je bez lodí.' : 'Depo je prázdné.') + ' Klepni na <b>Nové vozidlo</b> a kup ' + (depot.rail ? 'lokomotivu a vagóny.' : depot.air ? 'první letadlo.' : depot.port ? 'první loď.' : 'první auto.') + '</small>', 'dempty'));
   mine.forEach(k => {
     const row = h('div', '', 'drow' + (k.id === selId ? ' sel' : '') + (k.out ? ' away' : ''));
-    row.innerHTML = '<span class="dstrip">' + stripOf(k) + '</span><span class="dname"><b>' + vehName(k) + '</b><small>' + (k.out ? (k.returning ? 'vrací se' : 'na cestě') : isTrain(k) ? 'v depu · vagónů ' + wagCount(k) + ' (nejvýš ' + maxWagons(k) + ')' : 'v depu') + '</small></span>';
+    row.innerHTML = '<span class="dstrip">' + stripOf(k) + '</span><span class="dname"><b>' + vehName(k) + '</b><small>' + (k.out ? (k.returning ? 'vrací se' : 'na cestě') : k.ship ? 'kotví' : isTrain(k) ? 'v depu · vagónů ' + wagCount(k) + ' (nejvýš ' + maxWagons(k) + ')' : 'v depu') + '</small></span>';
     row.addEventListener('click', () => { selId = k.id === selId ? null : k.id; api.refresh(); });
     if (!k.out) { const go = btn('▶ Vyslat', () => { api.say(dispatchTruck(k)); api.refresh(); }, 'ok'); go.classList.add('dgo'); go.addEventListener('click', e => e.stopPropagation()); row.appendChild(go); }   // vyslání vždy jen u jednotlivého vozidla
     list.appendChild(row);
@@ -98,7 +105,7 @@ export function buildDepot(depot, bp, title) {
     r.appendChild(h('small', '<b>' + vehName(sel) + '</b> · ' + truckStatus(sel), 'dsel'));
     bp.appendChild(r);
     const r2 = h('div', '', 'orow dbtn');
-    if (sel.out && !sel.returning) r2.appendChild(btn('⏹ Do depa', () => { recallTruck(sel); api.refresh(); }));
+    if (sel.out && !sel.returning) r2.appendChild(btn(depot.port ? '⏹ Do přístavu' : '⏹ Do depa', () => { recallTruck(sel); api.refresh(); }));
     r2.appendChild(btn('⚙ Trasa', () => { api.openTruck(sel); }));
     if (!sel.out) r2.appendChild(btn('💰 Prodat (' + sellPrice(sel) + ')', () => { api.say(sellTruck(sel)); selId = null; api.refresh(); }));
     bp.appendChild(r2);
@@ -174,7 +181,7 @@ function renderRoadNew(depot) {
   const { h, btn, el } = api, nv = el('nv'), items = listFor(depot); shownMoney = state.money;
   if (!items[newIdx] || !isItem(items[newIdx])) newIdx = items.findIndex(isItem);
   nv.replaceChildren();
-  const top = h('div', '', 'orow'); top.appendChild(h('span', '<b>Nová vozidla</b> <small>· ' + (depot.rail ? 'železniční depo' : depot.air ? 'hangár' : 'depo') + '</small>')); top.appendChild(btn('✕', closeNew)); nv.appendChild(top);
+  const top = h('div', '', 'orow'); top.appendChild(h('span', '<b>Nová vozidla</b> <small>· ' + (depot.rail ? 'železniční depo' : depot.air ? 'hangár' : depot.port ? 'přístav' : 'depo') + '</small>')); top.appendChild(btn('✕', closeNew)); nv.appendChild(top);
   const list = h('div', '', 'full nvlist');
   items.forEach((e, i) => {
     if (e.head) { list.appendChild(h('div', e.head, 'nvhead')); return; }
@@ -187,7 +194,7 @@ function renderRoadNew(depot) {
   nv.appendChild(det);
   let label = 'Postavit', msg = '', can = state.money >= e.price && e.ok, act;
   if (e.kind === 'road') {
-    det.innerHTML = '<b>' + e.name + '</b><br>Cena: <b>' + e.price + ' Kč</b> · Rychlost: ' + kmhOf(e.m.speed) + ' km/h<br>Kapacita: ' + (e.r.id === 'mail' || e.r.id === 'plane' ? e.r.cap : e.m.cap + (e.r.id === 'bus' ? ' míst' : ' ks')) + '<br>Provoz: ' + r.truck + ' Kč/měs.' + (r.perTile ? ' + ' + r.perTile + ' Kč/pole' : '') + ' · životnost ' + TRUCK_LIFE + ' let<br><small>Jezdí ' + e.r.route + '.</small>';
+    det.innerHTML = '<b>' + e.name + '</b><br>Cena: <b>' + e.price + ' Kč</b> · Rychlost: ' + kmhOf(e.m.speed) + ' km/h<br>Kapacita: ' + (e.r.id === 'mail' || e.r.id === 'plane' ? e.r.cap : e.m.cap + (e.r.id === 'bus' || e.r.id === 'shipPax' ? ' míst' : ' ks')) + '<br>Provoz: ' + (depot.port ? priceOf(r.truck * e.m.run) : r.truck) + ' Kč/měs.' + (r.perTile ? ' + ' + r.perTile + ' Kč/pole' : '') + ' · životnost ' + TRUCK_LIFE + ' let<br><small>' + (depot.port ? 'Pluje ' : 'Jezdí ') + e.r.route + '.</small>';
     det.insertAdjacentHTML('beforeend', histCard(e.m));
     act = () => e.r.buy(depot);
   } else if (e.kind === 'loco') {
