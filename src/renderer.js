@@ -204,6 +204,7 @@ function roadLink(x, y, dx, dy = 0) {   // (dx, dy) = směr od vlastního pole k
 // Má pole silnici nakreslenou v podkladu? (silnice a vnitřek velkých zastávek)
 const hasRoadLayer = (x, y) => { const b = state.bld[y][x]; return state.road[y][x] || b === B.LOAD || b === B.UNLOAD || b === B.PAX; };
 // ---- koleje: štěrkové lože, pražce a dvě kolejnice; ke každému sousednímu poli s kolejí vede rameno, na svahu jen po jeho směru ----
+let gauge = 0.09;   // kolejnice od osy koleje (v polích); 3D modely mají skutečný rozchod 1 435 mm = 0,06
 const RAIL_ARM = [0, 0.17, 0.34];   // kde (od středu k okraji pole) leží pražce
 // Ramena kolejí z pole (x, y): ke každému sousedovi s kolejí (nebo vratům železničního depa, nebo železničnímu mostu); na svahu jen po jeho směru.
 function railArmsAt(x, y, sa) {
@@ -226,15 +227,18 @@ function railCurve(x, y, [d1, d2]) {
   for (let i = 0; i <= N; i++) { outer.push(at(i / N * half, 1.4)); inner.push(at(i / N * half, 0.6)); }
   poly([...outer, ...inner.reverse()], '#6b6558');
   for (let i = 0; i < 6; i++) line(at((i + 0.5) / 6 * half, 0.66), at((i + 0.5) / 6 * half, 1.34), '#4f3d2b', 1.5);
-  [0.82, 1.18].forEach(f => { ctx.beginPath(); for (let i = 0; i <= N; i++) { const q = at(i / N * half, f); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); } ctx.strokeStyle = '#c4c7cc'; ctx.lineWidth = 0.9; ctx.stroke(); });
+  [1 - 2 * gauge, 1 + 2 * gauge].forEach(f => { ctx.beginPath(); for (let i = 0; i <= N; i++) { const q = at(i / N * half, f); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); } ctx.strokeStyle = '#c4c7cc'; ctx.lineWidth = 0.9; ctx.stroke(); });
 }
 // Poloha vlaku na zatáčce: bod na přímé dráze (rameno – střed – rameno) se převede na oblouk.
 function warpOnCurve(seg) {
   const tx = Math.round(seg.x), ty = Math.round(seg.y), arms = curveOf(tx, ty); if (!arms) return;
   const [d1, d2] = arms, lx = seg.x - tx, ly = seg.y - ty, a = lx * d1[0] + ly * d1[1], b = lx * d2[0] + ly * d2[1];
   const s = a > 0 ? 0.5 - Math.min(0.5, a) : 0.5 + Math.min(0.5, Math.max(0, b)), q = arcPoint(tx, ty, d1, d2, s * Math.PI / 2, 1);
+  const e = 0.01, q2 = arcPoint(tx, ty, d1, d2, s * Math.PI / 2 + e, 1), an = Math.atan2(q2[1] - q[1], q2[0] - q[0]), h = headOf(seg);
+  seg.ang = Math.cos(an - h) < 0 ? an + Math.PI : an;   // skutečný směr tečny (jen pro 3D modely, 2D kresba umí jen násobky 45°)
   seg.x = q[0] - 0.5; seg.y = q[1] - 0.5;
 }
+const headOf = it => it.ang != null ? it.ang : ((it.face || 0) * 90 + (it.rot || 0)) * Math.PI / 180;   // směr vozidla v rovině mapy
 // Zlom o 45° na poli, kde rovná kolej s jedním ramenem přechází do jednoho šikmého spoje: kreslí se jako plynulý oblouk (kružnice dotýkající se obou směrů
 // v polovině ramene) a vlak po něm plynule zatáčí místo skoku o 45°. Pole s víc rameny (výhybka) zůstávají se zlomem.
 const BEND_T = 0.5, BEND_R = BEND_T / Math.tan(Math.PI / 8);
@@ -258,7 +262,7 @@ function warpOnBend(seg) {
   const s = onA ? -ds : onD ? dd : 0; if (Math.abs(s) >= BEND_T) return;
   const p = bendPt(b, s), h = ((seg.face || 0) * 90 + (seg.rot || 0)) * Math.PI / 180, a0 = Math.cos(p.a - h) < 0 ? p.a + Math.PI : p.a,   // oblouk je popsán pro jízdu od rovné části k šikmé; při jízdě opačně se směr otočí (jinak byla lokomotiva čelem vzad)
     ang = Math.round(a0 / (Math.PI / 4)) * (Math.PI / 4), c = Math.cos(ang), sn = Math.sin(ang), face = Math.abs(sn) > Math.abs(c) + 1e-6 ? (sn > 0 ? 1 : 3) : (c > 0 ? 0 : 2);
-  seg.x = tx + p.x; seg.y = ty + p.y; seg.face = face; seg.rot = ((ang * 180 / Math.PI - face * 90 + 180) % 360 + 360) % 360 - 180;   // sprite jen po 45° (volné otočení o libovolný úhel vypadalo „bokem“ a blikalo); poloha jde po oblouku
+  seg.ang = a0; seg.x = tx + p.x; seg.y = ty + p.y; seg.face = face; seg.rot = ((ang * 180 / Math.PI - face * 90 + 180) % 360 + 360) % 360 - 180;   // sprite jen po 45° (volné otočení o libovolný úhel vypadalo „bokem“ a blikalo); poloha jde po oblouku
 }
 function bendLayer(x, y, b) {
   const cx = x + 0.5, cy = y + 0.5, N = 8, at = (s, o) => { const p = bendPt(b, s); return PZ(cx + p.x - Math.sin(p.a) * o, cy + p.y + Math.cos(p.a) * o); }, sAt = i => -BEND_T + i / N * 2 * BEND_T;
@@ -266,12 +270,12 @@ function bendLayer(x, y, b) {
   for (let i = 0; i <= N; i++) { left.push(at(sAt(i), 0.2)); right.push(at(sAt(i), -0.2)); }
   poly([...left, ...right.reverse()], '#6b6558');
   for (let i = 0; i < 6; i++) { const s = -BEND_T + (i + 0.5) / 6 * 2 * BEND_T; line(at(s, 0.17), at(s, -0.17), '#4f3d2b', 1.5); }
-  [0.09, -0.09].forEach(o => { ctx.beginPath(); for (let i = 0; i <= N; i++) { const q = at(sAt(i), o); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); } ctx.strokeStyle = '#c4c7cc'; ctx.lineWidth = 0.9; ctx.stroke(); });
+  [gauge, -gauge].forEach(o => { ctx.beginPath(); for (let i = 0; i <= N; i++) { const q = at(sAt(i), o); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); } ctx.strokeStyle = '#c4c7cc'; ctx.lineWidth = 0.9; ctx.stroke(); });
   // šikmý úsek od konce oblouku k rohu pole (dál pokračuje šikmé pole)
   const dx = b.D[0], dy = b.D[1], R = Math.SQRT1_2, px = -dy * R, py = dx * R, f0 = BEND_T * R;
   poly(lifted([[cx + dx * f0 - px * 0.2, cy + dy * f0 - py * 0.2], [cx + dx * 0.5 - px * 0.2, cy + dy * 0.5 - py * 0.2], [cx + dx * 0.5 + px * 0.2, cy + dy * 0.5 + py * 0.2], [cx + dx * f0 + px * 0.2, cy + dy * f0 + py * 0.2]], 0), '#6b6558');
   [0.39, 0.46].forEach(s => { const sx = cx + dx * s, sy = cy + dy * s; line(PZ(sx - px * 0.17, sy - py * 0.17), PZ(sx + px * 0.17, sy + py * 0.17), '#4f3d2b', 1.5); });
-  [-0.09, 0.09].forEach(o => line(PZ(cx + dx * f0 + px * o, cy + dy * f0 + py * o), PZ(cx + dx * 0.5 + px * o, cy + dy * 0.5 + py * o), '#c4c7cc', 0.9));
+  [-gauge, gauge].forEach(o => line(PZ(cx + dx * f0 + px * o, cy + dy * f0 + py * o), PZ(cx + dx * 0.5 + px * o, cy + dy * 0.5 + py * o), '#c4c7cc', 0.9));
 }
 // Šikmé koleje (45°): z pole (x, y) vede ke každému spoji rameno od středu k rohu pole (tam navazuje rameno sousedního pole); lože, pražce kolmo k ramenu, dvě kolejnice.
 function diagLayer(x, y) {
@@ -284,7 +288,7 @@ function diagLayer(x, y) {
   links.forEach(([dx, dy]) => {
     const px = -dy * R, py = dx * R;
     [0.04, 0.17, 0.3, 0.43].forEach(s => { const sx = cx + dx * s, sy = cy + dy * s; line(PZ(sx - px * 0.17, sy - py * 0.17), PZ(sx + px * 0.17, sy + py * 0.17), '#4f3d2b', 1.5); });
-    [-0.09, 0.09].forEach(o => line(PZ(cx + px * o, cy + py * o), PZ(cx + dx * 0.5 + px * o, cy + dy * 0.5 + py * o), '#c4c7cc', 0.9));
+    [-gauge, gauge].forEach(o => line(PZ(cx + px * o, cy + py * o), PZ(cx + dx * 0.5 + px * o, cy + dy * 0.5 + py * o), '#c4c7cc', 0.9));
   });
 }
 // Velké nádraží (víc kolejí): betonové podloží přes celé pole, takže nádraží působí jako jeden celek (jako v TTD); u ostrovních nástupišť světlejší pás.
@@ -313,7 +317,7 @@ function railLayer(x, y) {
   arms.forEach(([dx, dy]) => {
     const px = -dy, py = dx;
     RAIL_ARM.forEach(s => { const cx = x + 0.5 + dx * s, cy = y + 0.5 + dy * s; line(PZ(cx - px * 0.17, cy - py * 0.17), PZ(cx + px * 0.17, cy + py * 0.17), '#4f3d2b', 1.5); });
-    [-0.09, 0.09].forEach(o => line(PZ(x + 0.5 + px * o, y + 0.5 + py * o), PZ(x + 0.5 + dx * 0.54 + px * o, y + 0.5 + dy * 0.54 + py * o), '#c4c7cc', 0.9));
+    [-gauge, gauge].forEach(o => line(PZ(x + 0.5 + px * o, y + 0.5 + py * o), PZ(x + 0.5 + dx * 0.54 + px * o, y + 0.5 + dy * 0.54 + py * o), '#c4c7cc', 0.9));
   });
   // závory přejezdu se hýbou, kreslí se každý snímek (drawGates)
 }
@@ -406,7 +410,7 @@ function bridgeLayer(x, y) {
   if (isRail) {   // železniční most: štěrk, pražce a dvě kolejnice místo silnice
     deck(0.26, 0.02, '#6b6558');
     for (let t = -0.02; t < 1.05; t += 0.17) line(at(t, -1, 0.2, hd(t) + 0.4), at(t, 1, 0.2, hd(t) + 0.4), '#4f3d2b', 1.5);
-    [-1, 1].forEach(s => path(s, 0.09, 0.8, '#c4c7cc', 0.9));
+    [-1, 1].forEach(s => path(s, gauge, 0.8, '#c4c7cc', 0.9));
   } else if (type === 1) for (let t = 0.1; t < 1; t += 0.2) line(at(t, -1, 0.3, hd(t)), at(t, 1, 0.3, hd(t)), 'rgba(80,55,30,.55)', 0.8);   // prkna
   else { ctx.setLineDash([3, 3]); path(0, 0, 0, '#e6dfae', 0.9); ctx.setLineDash([]); }
   side(1);                                                                      // přední strana přes mostovku
@@ -756,7 +760,7 @@ function depotStub(ox, oy, face, rail) {
   if (rail) {
     poly([q(0, 0.2), q(0.5, 0.2), q(0.5, -0.2), q(0, -0.2)], '#6b6558');
     [0.05, 0.22, 0.39].forEach(s => line(q(s, 0.17), q(s, -0.17), '#4f3d2b', 1.5));
-    [-0.09, 0.09].forEach(o => line(q(0, o), q(0.54, o), '#c4c7cc', 0.9));
+    [-gauge, gauge].forEach(o => line(q(0, o), q(0.54, o), '#c4c7cc', 0.9));
   } else {
     poly([q(0, 0.3), q(0.5, 0.3), q(0.5, -0.3), q(0, -0.3)], '#8d897a');
     ctx.setLineDash([3, 3]); line(q(0, 0), q(0.5, 0), '#e6dfae', 0.9); ctx.setLineDash([]);
@@ -775,6 +779,10 @@ function drawRailDepot(ox, oy) {
 const ART = { get ctx() { return ctx; }, P, box, wallL, wallR, shade, HW, HH };
 function trainCar(it) {
   const k = it.k, loco = it.i === 0, cx = it.x + 0.5, cy = it.y + 0.5, gz = GZ(cx, cy) + truckLift(cx, cy), sp = P(cx, cy);   // gz včetně výšky mostovky (vlak na mostě jede po ní)
+  if (view3d.car && view3d.car(ctx, it, sp[0], sp[1] - gz, cam.z * dpr, railPitch(it), now)) {   // grafická laboratoř (lab/): vozidlo nakreslí 3D model, zbytek mapy zůstává
+    if (loco) trainMarks(k, sp, gz);
+    return;
+  }
   ellipse(sp[0], sp[1] + 1 - gz, 12, 4.5, 'rgba(0,0,0,.25)');
   ctx.save(); ctx.translate(0, -gz);
   let spec;
@@ -786,10 +794,20 @@ function trainCar(it) {
   }
   if (it.rot) { const a = it.rot * Math.PI / 180; ROT = { cx, cy, c: Math.cos(a), s: Math.sin(a) }; }   // šikmá kolej: vozidlo se nakreslí otočené o ±45°
   try { drawCar(ART, it, spec); } finally { ROT = null; }
-  if (k.broken > 0 && loco) { poly([[sp[0] + 10, sp[1] - 8], [sp[0] + 14, sp[1] - 1], [sp[0] + 6, sp[1] - 1]], '#e23b2e'); }
   ctx.restore();
-  if (loco && state.truckSel === k) { ctx.beginPath(); ctx.ellipse(sp[0], sp[1] - 3 - gz, 16, 8, 0, 0, 6.2832); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 1.5; ctx.stroke(); }
+  if (loco) trainMarks(k, sp, gz);
 }
+// Značky u lokomotivy: červený trojúhelník při poruše, žlutý kroužek u vybraného vlaku.
+function trainMarks(k, sp, gz) {
+  if (k.broken > 0) poly([[sp[0] + 10, sp[1] - 8 - gz], [sp[0] + 14, sp[1] - 1 - gz], [sp[0] + 6, sp[1] - 1 - gz]], '#e23b2e');
+  if (state.truckSel === k) { ctx.beginPath(); ctx.ellipse(sp[0], sp[1] - 3 - gz, 16, 8, 0, 0, 6.2832); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 1.5; ctx.stroke(); }
+}
+// Směr vozidla v poli (úhel v rovině mapy) a o kolik px výš je jeho předek než zadek na délku jednoho pole (svah, nájezd mostu).
+function railPitch(it) {
+  const h = headOf(it), dx = Math.cos(h) * 0.35, dy = Math.sin(h) * 0.35, z = s => { const x = it.x + 0.5 + dx * s, y = it.y + 0.5 + dy * s; return GZ(x, y) + truckLift(x, y); };
+  return { heading: h, rise: (z(1) - z(-1)) / 0.7 };
+}
+export const view3d = { car: null, gauge: v => { gauge = v; clearCache(); } };   // háček pro grafickou laboratoř: (ctx, vůz, x, y, měřítko, sklon, čas) → true = nakresleno
 // Šikmý pohyb (45°): vrací -45 / 45 (jinak 0) – vozidlo se pak kreslí otočené, viz ROT
 const rotOf = (dx, dy, def) => { const a = Math.abs(dx), b = Math.abs(dy); return a < 1e-6 && b < 1e-6 ? def : Math.min(a, b) > 0.5 * Math.max(a, b) ? (dx * dy > 0 ? 45 : -45) : 0; };
 const faceOf = (dx, dy, def) => Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6 ? def : Math.abs(dx) >= Math.abs(dy) - 1e-3 ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);

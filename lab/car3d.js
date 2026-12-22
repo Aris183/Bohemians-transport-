@@ -1,0 +1,78 @@
+// Test 3D: vozidla na normální mapě hry se kreslí ze skutečných 3D modelů.
+// Každý vůz se vykreslí Three.js do skrytého plátna přesně stejným úhlem, jakým se kreslí mapa, a hra ho vloží na jeho místo v pořadí zezadu dopředu.
+// Proto vlak správně zajíždí za domy, stromy a kopce a zbytek hry se nemění. (Háček `view3d.car` v src/renderer.js.)
+import * as THREE from './vendor/three.min.js';
+import { buildCsd310 } from './models/csd310.js';
+import { buildWagon } from './models/wagons.js';
+import { locoOf } from '../src/trucks.js';
+import { WAGONS, CARGO } from '../src/config.js';
+
+export const LOCO_MODELS = { 8: buildCsd310 };   // číslo lokomotivy ve hře (legacyId v eras.js) → funkce, která postaví model; nový model stačí přidat sem
+
+const PX = 16 * Math.SQRT2 / 12;   // pixelů mapy na metr (pole = 12 m); svislý metr je × cos 30°
+let R3 = null, scene, camera, sun, floor, models = new Map(), sprites = new Map(), used = 0;
+export const stats = { renders: 0, hits: 0, failed: '' };
+
+function init() {
+  const cv = document.createElement('canvas');
+  R3 = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  R3.setClearColor(0, 0); R3.shadowMap.enabled = true; R3.setPixelRatio(1);
+  scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight(0xeaf2ff, 0x8d9a78, 2.3));
+  sun = new THREE.DirectionalLight(0xfff2d8, 3.4); sun.position.set(-7, 22, 14); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02;
+  Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 60 }); scene.add(sun);
+  floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.35 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
+  camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 200);
+  const d = 80, e = Math.PI / 6; camera.position.set(d * Math.cos(e) * Math.SQRT1_2, d * Math.sin(e), d * Math.cos(e) * Math.SQRT1_2); camera.lookAt(0, 0, 0);   // izometrie 2 : 1 = pohled shora pod úhlem 30°
+}
+function model(key, make) {
+  let m = models.get(key);
+  if (!m) { m = make(); m.root = new THREE.Group(); m.root.add(m.group); m.half = m.length / 2 + 1.2; models.set(key, m); }
+  return m;
+}
+// Natáčení vozu a kol mezi snímky: směr se mění plynule, kola se otáčejí podle ujeté dráhy.
+const seen = new WeakMap();
+function motion(it, heading, radius) {
+  let a = seen.get(it.k); if (!a) seen.set(it.k, a = []);
+  const p = a[it.i];
+  if (!p || Math.hypot(it.x - p.x, it.y - p.y) > 1) return a[it.i] = { x: it.x, y: it.y, h: heading, w: 0.6 };
+  const dh = Math.atan2(Math.sin(heading - p.h), Math.cos(heading - p.h)), ds = Math.hypot(it.x - p.x, it.y - p.y);
+  p.h = Math.abs(dh) > 2.4 ? heading : p.h + Math.max(-0.14, Math.min(0.14, dh));   // otočení vlaku na konci trati je hned, zatáčka plynule
+  p.w -= Math.min(0.7, ds * 12 / radius); p.x = it.x; p.y = it.y; return p;
+}
+function sprite(key, m, heading, pitch, wheel, scale) {
+  let s = sprites.get(key);
+  if (s) { stats.hits++; sprites.delete(key); sprites.set(key, s); return s; }
+  stats.renders++;
+  const w = m.half, up = m.half * 0.62 + 4.6, down = m.half * 0.62 + 0.6, W = Math.max(4, Math.ceil(2 * w * PX * scale)), H = Math.max(4, Math.ceil((up + down) * PX * scale));
+  Object.assign(camera, { left: -w, right: w, top: up, bottom: -down }); camera.updateProjectionMatrix();
+  R3.setSize(W, H, false); m.update(wheel); m.group.rotation.set(0, 0, pitch); m.root.rotation.y = -heading; m.group.add(floor); scene.add(m.root);
+  R3.render(scene, camera); scene.remove(m.root);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.getContext('2d').drawImage(R3.domElement, 0, 0);
+  s = { cv, w: 2 * w * PX, h: (up + down) * PX, ox: w * PX, oy: up * PX, n: W * H }; sprites.set(key, s); used += s.n;
+  for (const [k, o] of sprites) { if (used < 9e6 || o === s) break; sprites.delete(k); used -= o.n; }   // nejdéle nepoužité obrázky se zahodí (nejvýš asi 36 MB)
+  return s;
+}
+const q = (v, step) => Math.round(v / step) * step;
+
+export function drawCar3d(ctx, it, x, y, s, pose, now) {
+  if (stats.failed) return false;
+  try {
+    if (!R3) init();
+    const k = it.k, loco = it.i === 0; let id, m;
+    if (loco) { const l = locoOf(k); if (!LOCO_MODELS[l.id]) return false; id = 'L' + l.id; m = model(id, LOCO_MODELS[l.id]); }
+    else {
+      const w = (k.wagons || [])[it.i - 1] || { cargo: 'coal', load: 0 }, cap = (WAGONS.find(v => v.cargo === w.cargo) || WAGONS[0]).cap, full = w.cargo === 'pax' || w.cargo === 'mail' ? 0 : Math.ceil(Math.min(1, (w.load || 0) / cap) * 3) / 3;
+      id = 'W' + w.cargo + full.toFixed(1); m = model(id, () => buildWagon(w.cargo, full, CARGO[w.cargo] || CARGO.wood));
+    }
+    const mo = motion(it, pose.heading, m.radius), TAU = Math.PI * 2, deg = Math.PI / 180;
+    const h = ((q(mo.h, 3 * deg) % TAU) + TAU) % TAU, pitch = q(Math.atan2(pose.rise / (PX * Math.cos(Math.PI / 6)), 12), 2 * deg), wheel = loco ? ((q(mo.w, TAU / 16) % TAU) + TAU) % TAU : 0;
+    const scale = Math.min(12, Math.max(1, 2 ** (Math.ceil(Math.log2(Math.max(1, s)) * 2) / 2)));
+    const sp = sprite([id, h.toFixed(2), pitch.toFixed(2), wheel.toFixed(2), scale.toFixed(1)].join('|'), m, h, pitch, wheel, scale);
+    ctx.imageSmoothingQuality = 'high'; ctx.drawImage(sp.cv, x - sp.ox, y - sp.oy, sp.w, sp.h);
+    if (loco && m.chimney && k.v > 0) {   // kouř z komína
+      const c = m.chimney, cx = c.x * Math.cos(h), cz = c.x * Math.sin(h), px = x + (cx - cz) * PX * Math.SQRT1_2, py = y + (cx + cz) * PX * Math.SQRT1_2 / 2 - c.y * PX * 0.866 - Math.sin(pitch) * c.x * PX * 0.866;
+      ctx.save(); for (let j = 0; j < 7; j++) { const t = (now * 0.55 + j / 7) % 1, r = 0.8 + t * 4.2; ctx.globalAlpha = 0.5 * (1 - t) ** 1.4; ctx.fillStyle = j % 2 ? '#d9d9d6' : '#bfc0be'; ctx.beginPath(); ctx.arc(px - Math.cos(h - Math.PI / 4) * t * 9 + Math.sin(j * 5 + t * 5) * t * 1.6, py - t * 15, r, 0, 6.2832); ctx.fill(); } ctx.restore();
+    }
+    return true;
+  } catch (e) { stats.failed = String(e && e.message || e); console.warn('Test 3D: ' + stats.failed); return false; }   // telefon bez WebGL: zůstane 2D kresba
+}

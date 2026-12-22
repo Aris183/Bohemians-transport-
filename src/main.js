@@ -41,7 +41,7 @@ function enterGame() {
   syncUI(); hideMenu(); state.paused = false; state.redraw = true; tryFullscreen();
 }
 // opts = { size, terrain, towns } z obrazovky Nová hra
-function startNew(opts) {
+export function startNew(opts) {
   if (opts.test) { setMapSize(TEST_SIZE); resetGame(); generateWorld(7, 'flat', 'none'); buildTestWorld(); enterGame(); cam.z = 0.5; cam.x = window.innerWidth / 2 - (40 - 40) * 16 * cam.z; cam.y = window.innerHeight / 2 - (40 + 40) * 8 * cam.z; state.redraw = true; return; }   // testovací svět (vývoj)
   setMapSize(opts.size); resetGame(); generateWorld(undefined, opts.terrain, opts.towns); enterGame();
 }
