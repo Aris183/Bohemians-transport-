@@ -1,0 +1,88 @@
+// Stavby v pohledu z kabiny: domy, podniky, zastávky, depa a letiště jako jednoduché 3D modely (metry, a = podél, l = napříč, z = výška). Jen kreslení.
+import { B, SIZE, TILE_M } from './config.js';
+import { block, mark, deco, loft, tube, post } from './cab3d.js';
+
+const GLASS = '#7fa9c0', DOOR = '#5e3d26', LIT = '#e8cf8c';
+const cache = new Map(), once = (key, fn) => { let m = cache.get(key); if (!m) cache.set(key, m = fn()); return m; };
+// Hotový model: ha, hl = půlka půdorysu a H = výška (v polích), kvůli řazení a zakrytí.
+const done = (parts, a, l, h, extra = {}) => ({ parts, ha: a / 2 / TILE_M, hl: l / 2 / TILE_M, H: h / TILE_M, shadow: [-a / 2 / TILE_M, a / 2 / TILE_M, -l / 2 / TILE_M, l / 2 / TILE_M], ...extra });
+// Sedlová střecha nad obdélníkem (hřeben podél a), štíty v barvě zdi.
+const gable = (a0, a1, l0, l1, z, r, col, wall, over = 0.35) => { const m = (l0 + l1) / 2; return block(a0 - over, a1 + over, l0 - over, l1 + over, z, z + r, col, { end: wall, tl: [m, m] }); };
+// Řady oken na všech čtyřech stěnách.
+function windows(b, rows, cols, o = {}) {
+  const v = o.v || 0.5, frame = o.frame || '#f2ecdc';
+  ['left', 'right', 'front', 'back'].forEach((s, q) => { const n = q < 2 ? cols : Math.max(1, cols - 1);
+    for (let r = o.from || 0; r < rows; r++) for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, w = 0.24 / n * (o.w || 1), y = (r + 0.28) / rows, h = v / rows; if (o.skip && o.skip(s, r, i)) continue;
+      deco(b, s, u - w * 1.3, u + w * 1.3, y - 0.05 / rows, y + h + 0.05 / rows, frame, { fine: true }); deco(b, s, u - w, u + w, y, y + h, (r * 7 + i * 5 + q * 3) % 11 === 0 ? LIT : o.glass || GLASS); deco(b, s, u - 0.006, u + 0.006, y, y + h, frame, { fine: true }); } });
+}
+export function houseModel(type, variant) {
+  return once('h' + type + variant, () => {
+    const wall = [['#ece0c4', '#dccba6', '#e6d3c0'], ['#e9d7a8', '#d9c3b0', '#cfd6c4'], ['#e2cfa4', '#d3b9a0', '#d8d8cc'], ['#cdb58e', '#c49a7c', '#b9b7a6'], ['#efe8d8', '#efe8d8', '#efe8d8']][Math.min(4, Math.max(0, type - 1))][variant % 3], roof = ['#a8492e', '#8e4030', '#6d5a50'][(variant * 2 + type) % 3], p = [];
+    const door = (b, l) => { mark(b, 'front', l - 0.6, l + 0.6, 0, 2.2, DOOR); mark(b, 'front', l - 0.3, l + 0.3, 1.3, 1.9, '#cfd9dc', { fine: true }); };
+    if (type === 5) {   // kostel
+      const n = block(-4.8, 2.4, -2.7, 2.7, 0, 5.6, wall); ['left', 'right'].forEach(s => [0.2, 0.5, 0.8].forEach(u => deco(n, s, u - 0.055, u + 0.055, 0.3, 0.82, '#4f6f84')));
+      const t = block(2.4, 5.4, -1.5, 1.5, 0, 12.5, wall); ['left', 'right', 'front', 'back'].forEach(s => { deco(t, s, 0.34, 0.66, 0.72, 0.88, '#2e2a28'); deco(t, s, 0.3, 0.7, 0.55, 0.65, '#f7f3e4', { round: true }); }); mark(t, 'front', -0.7, 0.7, 0, 2.6, DOOR);
+      p.push(n, gable(-4.8, 2.4, -2.7, 2.7, 5.6, 4, '#7a3b2c', wall), t, block(2.2, 5.6, -1.7, 1.7, 12.5, 12.9, '#cfc6b0'), block(2.3, 5.5, -1.6, 1.6, 12.9, 19.5, '#4f7a64', { ta: [3.88, 3.92], tl: [-0.02, 0.02] }));
+      return done(p, 11, 6, 19.5);
+    }
+    if (type === 4) {   // činžovní dům
+      const g = block(-4.7, 4.7, -4.7, 4.7, 0, 3.2, '#a79a86'), b = block(-4.7, 4.7, -4.7, 4.7, 3.2, 12.6, wall); windows(b, 3, 4, { v: 0.56 }); [0.333, 0.667].forEach(v => ['left', 'right', 'front', 'back'].forEach(s => deco(b, s, 0, 1, v - 0.012, v + 0.012, '#efe6d0', { fine: true })));
+      mark(g, 'front', -3.9, -0.9, 0.5, 2.6, '#33505e'); mark(g, 'front', -4.1, -0.7, 2.6, 3.0, '#2e7d5b'); mark(g, 'front', 1.2, 2.6, 0, 2.6, DOOR); mark(g, 'side', -3.6, -1.6, 0.7, 2.4, GLASS); mark(g, 'side', 1.2, 3.4, 0.7, 2.4, GLASS); mark(g, 'back', -3, 3, 0.7, 2.4, GLASS);
+      p.push(g, b, block(-5, 5, -5, 5, 12.6, 13.1, '#8d8478', { top: '#5b554d' }), block(-3, -1.6, -3, -1.6, 13.1, 15, '#8b7a6a', { fine: true }), block(1.8, 2.6, 0.5, 2, 13.1, 14.4, '#a0563e', { fine: true }));
+      return done(p, 10, 10, 13.5, { chimney: [2.2, 1.2, 14.5] });
+    }
+    const [A, L, h, r] = type === 1 ? [8, 6, 2.8, 2.8] : type === 3 ? [9.4, 8, 6.2, 3.2] : [9, 7.2, 3.6, 3.2], b = block(-A / 2, A / 2, -L / 2, L / 2, 0, h, wall), rows = type === 3 ? 2 : 1;
+    windows(b, rows, 3, { v: 0.46, skip: (s, q, i) => s === 'front' && !q && i === (rows > 1 ? 1 : 0) }); mark(b, 'side', -A / 2, A / 2, 0, 0.4, '#9a917f', { fine: true }); door(b, rows > 1 ? 0 : -L / 4);
+    const g = gable(-A / 2, A / 2, -L / 2, L / 2, h, r, roof, wall); ['front', 'back'].forEach(s => deco(g, s, 0.44, 0.56, 0.15, 0.5, GLASS)); ['left', 'right'].forEach(s => [0.33, 0.66].forEach(v => deco(g, s, 0, 1, v - 0.012, v + 0.012, '#5f2c20', { fine: true })));
+    p.push(b, g, block(-A * 0.28, -A * 0.28 + 0.7, 0.5, 1.2, h + r * 0.55, h + r + 0.7, '#8a5a48', { top: '#2c2624' }));
+    if (type === 2) p.push(block(A / 2, A / 2 + 1.6, L / 4 - 1.6, L / 4 + 1.4, 0, 2.2, '#c9b793', { top: roof }));
+    return done(p, A + 0.7, L + 0.7, h + r, { chimney: [-A * 0.28 + 0.35, 0.85, h + r + 0.8] });
+  });
+}
+export const plinth = lev => once('pl' + lev, () => done([block(-5.9, 5.9, -5.9, 5.9, -lev * TILE_M, 0, '#a39a86', { top: '#b0a78f' })], 11.8, 11.8, 0.1, { shadow: null }));   // kamenná podezdívka domu na svahu
+
+const chimney = (a, l, h, col = '#9a5a44', band) => { const o = [post(a, l, 0, h, 0.75, col, { r1: 0.5, top: '#1c1a19', n: 10 })]; if (band) o.push(post(a, l, h * 0.86, h * 0.95, 0.62, band, { n: 10, r1: 0.58 })); return o; };
+const hall = (a0, a1, l0, l1, h, r, col, roof, o = {}) => { const b = block(a0, a1, l0, l1, 0, h, col); windows(b, 1, o.cols || 5, { v: 0.4, frame: o.frame || '#d8d2c2' }); mark(b, 'front', (l0 + l1) / 2 - 1.6, (l0 + l1) / 2 + 1.6, 0, h * 0.72, '#4a3a2e'); return [b, r ? gable(a0, a1, l0, l1, h, r, roof, col, 0.4) : block(a0 - 0.3, a1 + 0.3, l0 - 0.3, l1 + 0.3, h, h + 0.5, roof)]; };
+const heap = (a, l, r, h, col) => post(a, l, 0, h, r, col, { r1: r * 0.12, n: 9 });
+const logs = (a, l, len) => [[0, 0], [1, 0], [2, 0], [0.5, 1], [1.5, 1], [1, 2]].map(([q, v]) => tube(a, a + len, l + q * 1.15, 0.6 + v * 1.0, 0.58, '#7a5a36', { end: '#dcb986', n: 8 }));
+const headframe = (a, l, h, col) => [block(a - 2.2, a + 2.2, l - 2.2, l + 2.2, 0, h, col, { ta: [a - 0.7, a + 0.7], tl: [l - 0.7, l + 0.7] }), block(a - 1.3, a + 1.3, l - 1.0, l + 1.0, h, h + 1.6, '#3c3e42')];
+export function industryModel(code, lv) {
+  return once('i' + code + '_' + lv, () => {
+    const s = SIZE[code] * TILE_M, p = [], add = (...q) => q.forEach(x => Array.isArray(x) ? p.push(...x) : p.push(x)); let H = 10, stacks = [];
+    if (code === B.TOWER) { [-3, 3].forEach(a => [-3, 3].forEach(l => add(block(a - 0.3, a + 0.3, l - 0.3, l + 0.3, 0, 9, '#4a4e54', { ta: [a * 0.75 - 0.25, a * 0.75 + 0.25], tl: [l * 0.75 - 0.25, l * 0.75 + 0.25] })))); add(post(0, 0, 9, 15, 4, '#6f93b4', { n: 12 }), post(0, 0, 15, 17, 4.2, '#5a6670', { n: 12, r1: 0.4 }), post(0, 0, 0, 9, 0.35, '#5a6670')); return done(p, 8, 8, 17); }
+    if (code === B.WELL) { add(hall(-8, -1, -7, -1, 3.6, 2.2, '#a59a84', '#5a4430', { cols: 2 }), post(5, 4, 0, 1.4, 1.8, '#8a8a82', { n: 10, top: '#26425a' }), block(3.2, 3.5, 3.8, 4.2, 0, 4, '#6a4a30'), block(6.5, 6.8, 3.8, 4.2, 0, 4, '#6a4a30'), gable(2.8, 7.2, 2.2, 5.8, 4, 1.6, '#7a4a30', '#7a4a30', 0)); H = 6; }
+    else if (code === B.COAL || code === B.IRON) { const iron = code === B.IRON, c = iron ? '#8a4a32' : '#8a5f4c'; add(hall(-14, 2, -13, -3, 7, 3, c, iron ? '#4a2a1c' : '#3a3634'), headframe(9, -7, 16, iron ? '#7a4634' : '#5b6068'), heap(-6, 9, 6.5, 5, iron ? '#8a4a32' : '#2b2b2e'), heap(5, 10, 4.5, 3.4, iron ? '#7a3f2a' : '#333337'), chimney(-12, 1.5, 17)); stacks = [[-12, 1.5, 17]]; H = 18; }
+    else if (code === B.QUARRY) { add(hall(-14, -5, -13, -6, 4.5, 2, '#a8a69c', '#6a6860', { cols: 3 }), heap(6, -5, 8, 6, '#a5a398'), heap(-6, 8, 6, 4.5, '#96948a'), heap(8, 9, 5, 3.6, '#b2b0a6'), block(-1, 0, 1, 2, 0, 11, '#c08a2a'), block(-1, 10, 1.1, 1.9, 11, 11.8, '#c08a2a', { bottom: true })); H = 12; }
+    else if (code === B.POWER) { add(hall(-20, 6, -18, -4, 11, 4, '#b8b6ac', '#4f535a', { cols: 8 }), chimney(14, -12, 34, '#b4b0a6', '#c0392b')); stacks = [[14, -12, 34]]; for (let i = 0; i < Math.min(3, lv + 1); i++) { const a = -14 + i * 13, l = 12; add(post(a, l, 0, 13, 6, '#c6c5bd', { r1: 3.9, n: 14 }), post(a, l, 13, 18, 3.9, '#cfcec6', { r1: 4.3, n: 14, top: '#5a5c5c' })); stacks.push([a, l, 18.5, 2.6]); } H = 34; }
+    else if (code === B.SMELTER) { add(hall(-20, 6, -17, -5, 9, 3, '#7c7670', '#3a3836', { cols: 7 }), post(13, -8, 0, 15, 4.6, '#6a5a52', { r1: 3, n: 12 }), post(13, -8, 15, 17, 3.3, '#3a3634', { n: 12 }), chimney(-14, 4, 27), chimney(-6, 4, 27), heap(9, 10, 5.5, 4, '#8a4a32'), heap(-3, 14, 4.5, 3.4, '#2b2b2e')); stacks = [[-14, 4, 27], [-6, 4, 27]]; H = 27; }
+    else if (code === B.BRICK) { add(hall(-19, 4, -17, -4, 7, 4, '#b5502f', '#4a4440', { cols: 6 }), chimney(12, -10, 24, '#a84a30')); stacks = [[12, -10, 24]]; for (let i = 0; i < 6; i++) add(block(-17 + (i % 3) * 8, -12 + (i % 3) * 8, 5 + Math.floor(i / 3) * 7, 8.5 + Math.floor(i / 3) * 7, 0, 2.4, '#b9583a')); H = 24; }
+    else if (code === B.FARM) { add(hall(-14, 4, -13, -2, 6, 5, '#a83a2a', '#5a2a22', { cols: 4 }), post(9, -8, 0, 12, 2.6, '#c3c7ca', { n: 12 }), post(9, -8, 12, 13.8, 2.7, '#8e969c', { r1: 0.5, n: 12 }), hall(-13, -4, 5, 12, 3.4, 2.6, '#e6dabc', '#a8492e', { cols: 3 }), block(3, 13, 4, 13, 0, 0.8, '#c9ab46')); H = 14; }
+    else if (code === B.MILL) { add(hall(-18, 0, -16, -3, 13, 4, '#e3d6b8', '#7a4b30', { cols: 6 }), hall(2, 17, -14, -5, 6, 3, '#d6c6a2', '#7a4b30'), [6, 12].map(a => post(a, 8, 0, 14, 3, '#d4d1c6', { n: 12 })), [6, 12].map(a => post(a, 8, 14, 15.6, 3.1, '#9aa0a4', { n: 12, r1: 0.6 }))); H = 17; }
+    else if (code === B.FACTORY) { for (let i = 0; i < 3; i++) add(block(-20 + i * 10, -10 + i * 10, -17, 3, 0, 7, '#b8ad98'), block(-20 + i * 10, -10 + i * 10, -17, 3, 7, 10.5, '#7a4b30', { ta: [-10.4 + i * 10, -10 + i * 10], end: '#8fb4c6' })); p.filter((_, i) => i % 2 === 0).forEach(b => windows(b, 1, 5, { v: 0.4 })); add(chimney(15, -10, 25), hall(-16, 2, 8, 16, 5, 2, '#a89c86', '#5a5048', { cols: 5 })); stacks = [[15, -10, 25]]; H = 25; }
+    else if (code === B.LUMBER) { add(hall(-13, -3, -12, -4, 4, 3, '#8b5a2b', '#5a3a1c', { cols: 3 }), logs(2, -11, 11), logs(-12, 4, 11), logs(3, 6, 9)); H = 7; }
+    else if (code === B.SAWMILL) { add(hall(-20, 2, -17, -4, 7, 5, '#b98a52', '#6a4a2c', { cols: 6 }), logs(6, -15, 13), logs(6, -8, 13), chimney(-16, 1, 16)); for (let i = 0; i < 6; i++) add(block(-17 + (i % 3) * 9, -11 + (i % 3) * 9, 6 + Math.floor(i / 3) * 6, 9.5 + Math.floor(i / 3) * 6, 0, 2.6, '#dcb67e', { top: '#ecd09a' })); stacks = [[-16, 1, 16]]; H = 16; }
+    else add(hall(-s * 0.4, s * 0.4, -s * 0.3, s * 0.3, 7, 3, '#b0a898', '#7a4b30'));
+    return done(p, s * 0.94, s * 0.94, H, { stacks, shadow: null });
+  });
+}
+// Nástupiště nádraží (n polí podél kolejí, vedle jedné koleje) s přístřeškem a cedulí.
+export function platformModel(n) {
+  return once('ns' + n, () => {
+    const L = n * TILE_M, l0 = 3.75, l1 = 5.9, b = block(-L / 2, L / 2, l0, l1, 0, 0.55, '#bdb8a8', { top: '#cbc5b2' }), p = [b]; mark(b, 'top', -L / 2, L / 2, l0 + 0.25, l0 + 0.45, '#f0ecd8');
+    for (let i = 0; i < n; i++) { const a = -L / 2 + (i + 0.5) * TILE_M; if (i % 2 === 0) { [-3, 3].forEach(q => p.push(post(a + q, 5.1, 0.55, 3.4, 0.09, '#4b5a52', { fine: true }))); p.push(block(a - 3.8, a + 3.8, 4.1, 5.9, 3.4, 3.62, '#7a4b30', { bottom: '#5a3826', ta: [a - 3.7, a + 3.7], tl: [4.3, 5.8] }), block(a - 1.2, a + 1.2, 5.35, 5.75, 0.95, 1.05, '#8a5f3a', { fine: true, bottom: true })); } else p.push(...sign(a, 5.5, 3.1, 2.4)); }
+    return done(p, L, 12, 3.7, { shadow: null, l0: l0 / TILE_M, l1: l1 / TILE_M });
+  });
+}
+function sign(a, l, h, w) { const b = block(a - w / 2, a + w / 2, l - 0.05, l + 0.05, h - 0.75, h, '#f2c14e', { bottom: true }); mark(b, 'side', a - w * 0.36, a + w * 0.36, h - 0.5, h - 0.25, '#3a3a3e'); return [post(a, l, 0.3, h - 0.75, 0.06, '#d8d8d8', { fine: true }), b]; }
+// Zastávka u silnice: označník, lavička a přístřešek.
+export const stopModel = pax => once('st' + pax, () => { const p = [...sign(3.8, 4.4, 3.0, 1.1), block(-4, 4.6, 3.2, 5.6, 0, 0.18, '#b9b4a4')]; if (pax) { const w = block(-3, 1.2, 5.2, 5.3, 0.2, 2.3, '#9dbac6', { bottom: true }); p.push(w, block(-3.2, 1.4, 3.9, 5.5, 2.3, 2.45, '#2e7d5b', { bottom: '#245f45' }), block(-2.4, 0.6, 4.7, 5.1, 0.55, 0.65, '#8a5f3a', { bottom: true })); } else p.push(block(-3, -1.4, 4, 5.4, 0.18, 1.2, '#a9834e'), block(-1, 0.4, 4.2, 5.4, 0.18, 0.95, '#94704a')); return done(p, 9, 12, 3, { shadow: null, l0: 3.2 / TILE_M, l1: 5.6 / TILE_M }); });
+// Depo: hala s vraty na přední straně (vozidlo jí projíždí, zevnitř stěny nejsou vidět).
+export const depotModel = rail => once('dp' + rail, () => { const c = rail ? '#9a4b36' : '#a59c88', b = block(-5.2, 4.6, -4.4, 4.4, 0, rail ? 5.4 : 4.4, c); mark(b, 'front', -2.4, 2.4, 0, rail ? 4.7 : 3.6, '#231e1b'); windows(b, 1, 4, { v: 0.4, skip: s => s === 'front' }); return done([b, gable(-5.2, 4.6, -4.4, 4.4, rail ? 5.4 : 4.4, 2.6, rail ? '#4a3b36' : '#6a5a50', c)], 10.4, 9.4, 8); });
+// Letiště (pole 4 × 4, rozmístění jako v pohledu shora): hangár, řídicí věž a větrný rukáv; [dx, dy, model].
+export const airportParts = () => once('air', () => {
+  const h = block(-6, 6, -9.6, 9.6, 0, 5.4, '#9aa0a8'); mark(h, 'front', -7.6, 7.6, 0, 4.6, '#3b4048'); [-4.5, -1.5, 1.5, 4.5].forEach(l => mark(h, 'front', l - 0.06, l + 0.06, 0, 4.6, '#5a616b')); windows(h, 1, 4, { v: 0.35, skip: s => s === 'front' });
+  const roof = [[-10, 5.4], [-6.5, 7.6], [0, 8.6], [6.5, 7.6], [10, 5.4]], t = block(-2.6, 2.6, -2.6, 2.6, 0, 9.6, '#d8d4c8'), c = block(-3.4, 3.4, -3.4, 3.4, 10, 12.6, '#e6e2d6', { ta: [-3.9, 3.9], tl: [-3.9, 3.9] });
+  windows(t, 3, 2, { v: 0.4 }); ['left', 'right', 'front', 'back'].forEach(s => { for (let i = 0; i < 4; i++) deco(c, s, 0.03 + i * 0.245, 0.25 + i * 0.245, 0.15, 0.9, '#5aa0c8'); });
+  const sock = loft(0.1, [[-0.4, 6.4], [0.4, 6.4], [0.4, 7.2], [-0.4, 7.2]], 3.2, [[-0.18, 6.1], [0.18, 6.1], [0.18, 6.5], [-0.18, 6.5]], '#e05a2a');
+  return [[0.6, 3.0, done([h, loft(-6.3, roof, 6.3, roof, '#6a717b', { end: '#8a919a' })], 13, 20, 8.6)], [3.42, 3.52, done([t, block(-3.6, 3.6, -3.6, 3.6, 9.6, 10, '#8d8f8c', { bottom: true }), c, block(-4.1, 4.1, -4.1, 4.1, 12.6, 13, '#4a5058', { bottom: true }), post(0, 0, 13, 16, 0.08, '#c0392b', { fine: true })], 8, 8, 16)], [3.73, 0.58, done([post(0, 0, 0, 7.3, 0.12, '#d9d9d9'), sock], 7, 1, 7.4)]];
+});
