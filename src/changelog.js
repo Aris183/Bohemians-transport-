@@ -2,6 +2,9 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.114', d: '22. 12. 2026', name: 'Test 3D: depa, nádraží a letiště', items: [
+    'V Testu 3D mají 3D model i depa, nádraží, zastávky, letiště, měnírna a hraniční rozvodna. Běžná hra zůstává kreslená.',
+    'Uhlí, ruda a ploty ve 3D ladí s kresbou. Když telefon 3D na chvíli vypne (třeba po návratu z jiné aplikace), samo se obnoví.' ] },
   { v: '0.113', d: '22. 12. 2026', name: 'Dukovany a Temelín', items: [
     'V roce 1975 se na mapě začnou stavět <b>Dukovany</b> a v roce 1987 <b>Temelín</b>. Věže rostou před očima, první proud přijde v letech 1985 a 2000.',
     'Tvoje stavby zůstanou na místě. Když není volná rovná plocha, stavbaři to zkusí za rok.',

@@ -16,7 +16,8 @@ const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const rr = (a, b) => a + (b - a) * rnd();
 const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
 const mul = (h, f) => 'rgb(' + rgb(h).map(v => Math.max(0, Math.min(255, Math.round(v * f)))).join(',') + ')';
-const proj = (x, y, z = 0) => { const q = [(x - y) * KX, (x + y) * KY - z * KZ]; if (K) q.p = [x, y, z]; return q; };
+let VIEW = null;   // [cos, sin] natočení mapy pro kouř a pohyb (animate); zatím ho používá jen zkouška, v běžné hře je vždy null
+const proj = (x, y, z = 0) => { if (VIEW) [x, y] = [x * VIEW[0] + y * VIEW[1], y * VIEW[0] - x * VIEW[1]]; const q = [(x - y) * KX, (x + y) * KY - z * KZ]; if (K) q.p = [x, y, z]; return q; };
 
 // ---------- textury (vzorek w × h metrů se kreslí jen jednou pro dané zvětšení) ----------
 const TEX = {
@@ -442,10 +443,15 @@ export function drawPlant(ctx, code, ox, oy, m, now, s) {
   ctx.restore();
 }
 
-// Pro 3D modely (lab/): popisy podniků a běh s jinou stavebnicí. build(kit, fn) = co fn nakreslí, postaví se jako tělesa; animate = jen kouř a pohyb v dané velikosti pole.
+// Pro 3D modely (lab/): popisy podniků a běh s jinou stavebnicí. build(kit, fn) = co fn nakreslí, postaví se jako tělesa; animate = jen kouř a pohyb v dané velikosti pole; turn = natočení mapy kolem středu podniku v radiánech (stejně jako rotation.y modelu), místa kouře, kol a křídel se otočí s ním.
 export const plantOf = code => PLANTS[code];
+export { plane, fillShape, rect, wallL, wallR, floor, block, gable, lean, hip, win, wins, gate, cornice, plinth, piers, cyl, cone, beam, truss, lamp, vent, fence, heap };   // pomůcky i pro popisy dep, nádraží a zastávek (lab/models/transport.js)
 export function build(kit, fn) { const old = [g, mode, res, seed]; K = kit; g = kit.none; mode = 'draw'; res = kit.res; try { return fn(); } finally { K = null; [g, mode, res, seed] = old; } }
-export function animate(ctx, code, m, now, lv) { const p = PLANTS[code]; if (!p.anim) return; g = ctx; mode = 'draw'; p.anim(ctx, m, now, lv); g = null; }
+export function animate(ctx, code, m, now, lv, turn = 0) {
+  const p = PLANTS[code]; if (!p.anim) return; g = ctx; mode = 'draw';
+  if (turn) { const c = SIZE[code] * 6, a = proj(c, c); VIEW = [Math.cos(turn), Math.sin(turn)]; const b = proj(c, c); ctx.save(); ctx.translate(a[0] - b[0], a[1] - b[1]); }
+  p.anim(ctx, m, now, lv); if (turn) { VIEW = null; ctx.restore(); } g = null;
+}
 
 // ---------- jednotlivé podniky ----------
 // up = kolik pixelů nad zadní roh podnik sahá, ground = povrch dvora, body(lv) = stavby, stock = zásoby, anim = pohyb

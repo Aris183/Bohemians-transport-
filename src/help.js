@@ -1,7 +1,7 @@
 // Nápověda (tlačítko ❓ dole na liště, v menu i v pauze): popis celé hry po kapitolách.
 // Ceny, seznamy zboží, podniků, vozidel, semaforů a období se berou přímo z dat hry, takže nový řádek v config.js nebo eras.js se tu objeví sám.
 // Nový nástroj nebo pravidlo popiš v příslušné kapitole níže; tools/smoke-help.js hlídá, že tu žádný nástroj z nabídek nechybí.
-import { DAY_TICKS, AIR, BANKRUPT_MONTHS, BIG_AIRPORT_YEAR, BRICK_HOUSE, BRIDGES, CARGO, COST, DEMOLISH_COST, EXPORT, FREIGHT_DIST, HOUSE_NAMES, IMPORT, INDUSTRY_LEVELS, INDUSTRY_TYPES, INTEREST, LOAN, LOAD_WAIT_DAYS, LOCOS, MAIL_CAP, MWH_PER_COAL, NEAR, NEEDS, POWER, RATE, SELL_FLOOR, SERVICE_AT, START_YEAR, TILE_M, TRUCK_LIFE, WAGONS, WIRE_YEAR, priceOf } from './config.js';
+import { DAY_TICKS, AIR, BANKRUPT_MONTHS, BIG_AIRPORT_YEAR, BRICK_HOUSE, BRIDGES, CARGO, COST, DEMOLISH_COST, EXPORT, FREIGHT_DIST, HOLE_DAMAGE, HOUSE_NAMES, IMPORT, INDUSTRY_LEVELS, INDUSTRY_TYPES, INTEREST, LOAN, LOAD_WAIT_DAYS, LOCOS, MAIL_CAP, MWH_PER_COAL, NEAR, NEEDS, POWER, RATE, SELL_FLOOR, SERVICE_AT, START_YEAR, TILE_M, TRUCK_LIFE, WAGONS, WIRE_YEAR, priceOf } from './config.js';
 import { ERAS, VEHICLES } from './eras.js';
 import { SIGNAL_TYPES } from './signals.js';
 import { BUILDING_TYPES, CURVE_MIN, MAX_TRACKS } from './buildings.js';

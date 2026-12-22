@@ -186,6 +186,7 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
 - **Nový 3D model lokomotivy:** soubor do `lab/models/`, řádek do `LOCO_MODELS` v `car3d.js` a skutečná délka do `LEN` v `lab/lab.js`. Lokomotiva se pak sama objeví v depu.
 - Modely: `csd423.js`, `csd534.js`, `csd720.js` (společné díly v `common.js`, předlohy a odhady v `NAVRH-fotky-modelu.md`), `csd310.js` (ČSD 310.0 podle výkresu a fotografie stroje 310.076; fotografie v projektu nejsou), `wagons.js` (vagóny, zatím obecné), `scenery.js` (domy a stromy, zatím obecné).
 - **Podniky ve 3D:** `lab/models/industry.js` staví modely ze stejných popisů v metrech jako 2D kresba (`src/factoryart.js`), takže změna popisu se projeví v obou. Háček `view3d.plant`, mezipaměť v `lab/plant3d.js`. Kouř, těžní kola a křídla mlýna jsou dál 2D přes model.
+- **Dopravní stavby ve 3D:** `lab/models/transport.js` (depa, nádraží, zastávky, letiště, měnírna, rozvodna) kreslí `lab/build3d.js` přes háček `view3d.building` v `renderer.js`. Hraniční nádraží je zatím kreslené.
 - 3D používá knihovnu Three.js (MIT, `lab/vendor/three.min.js`), jediná externí knihovna a jen v této složce. Test: `tools/smoke-lab.js`.
 
 ### Dobové noviny
