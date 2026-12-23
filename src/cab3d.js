@@ -1,6 +1,7 @@
 // Malé 3D kreslení pro pohled z kabiny: modely z vypuklých dílů (kvádr, zkosený kvádr, válec) promítané stejnou kamerou jako krajina. Jen kreslí, nezná stav hry.
 // Souřadnice modelu jsou v metrech: a = podél (dopředu +), l = napříč (vpravo +), z = výška. Ve světě je 1 pole = TILE_M metrů.
 // Díly se kreslí od nejvzdálenějšího (pořadí podle dělicích rovin), odvrácené stěny se vynechají a co je za kamerou, se ořízne blízkou rovinou.
+import { look, snowHold, SNOW_RGB } from './seasons.js';
 import { TILE_M } from './config.js';
 
 const NEAR = 0.05;                                   // blízká rovina (v polích)
@@ -114,7 +115,7 @@ function relation(p, q, c) {   // 1 = p se kreslí po q, −1 = před q, 0 = na 
 }
 // Nakreslí model na místo pose. o.dark = ztmavení (v tunelu), o.shadow = nakreslit stín na zemi.
 export function drawModel(g, cam, model, pose, o = {}) {
-  const c = setup(cam, pose), dist = Math.max(0.3, Math.hypot(proj.d0, proj.s0)), ppm = cam.FL / dist / TILE_M, near = ppm > 3.2, dark = o.dark ?? 1;
+  const c = setup(cam, pose), dist = Math.max(0.3, Math.hypot(proj.d0, proj.s0)), ppm = cam.FL / dist / TILE_M, near = ppm > 3.2, dark = o.dark ?? 1, snow = look.snow * 0.9;   // sníh na plochách otočených nahoru
   const li = [SUN[0] * pose.c + SUN[1] * pose.s, -SUN[0] * pose.s + SUN[1] * pose.c, SUN[2]];
   if (model.shadow && !o.noShadow) {   // stín na zemi: půdorys posunutý od slunce
     const [a0, a1, l0, l1] = model.shadow, sh = 0.06; g.fillStyle = 'rgba(12,18,14,' + (0.34 * Math.min(1, 8 / dist)).toFixed(2) + ')';
@@ -132,7 +133,7 @@ export function drawModel(g, cam, model, pose, o = {}) {
   for (const p of order) for (const f of p.faces) {
     const v = f.v[0], nn = f.n; if (nn[0] * (c[0] - v[0]) + nn[1] * (c[1] - v[1]) + nn[2] * (c[2] - v[2]) <= 0) continue;
     if (!polygon(g, f.v)) continue;
-    const L = (0.6 + 0.5 * Math.max(0, nn[0] * li[0] + nn[1] * li[1] + nn[2] * li[2])) * dark, col = q => q.glow ? cam.mix(q.c, dist * 0.4) : cam.mix([q.c[0] * L, q.c[1] * L, q.c[2] * L], dist);
+    const sn = snow ? snow * snowHold(nn[2]) : 0, L = (0.6 + 0.5 * Math.max(0, nn[0] * li[0] + nn[1] * li[1] + nn[2] * li[2])) * dark, col = q => q.glow ? cam.mix(q.c, dist * 0.4) : sn ? cam.mix(q.c.map((v, i) => (v + (SNOW_RGB[i] - v) * sn) * Math.min(1, L)), dist) : cam.mix([q.c[0] * L, q.c[1] * L, q.c[2] * L], dist);
     const s = g.fillStyle = col(f); g.fill(); if (near) { g.strokeStyle = s; g.lineWidth = 0.6; g.stroke(); }   // tenký obrys zakryje spáry mezi stěnami
     if (ppm > 1.1) for (const q of f.dec) if ((!q.fine || near) && polygon(g, q.v)) { g.fillStyle = col(q); g.fill(); }
   }

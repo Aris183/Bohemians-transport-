@@ -6,7 +6,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://localhost:8765/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(500);
   await p.click('#menu button'); await p.waitForTimeout(300);
-  await p.evaluate(() => [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click()); await p.waitForTimeout(1000);
+  await p.evaluate(() => { for (let i = 0; i < 2; i++) [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click(); }); await p.waitForTimeout(1000);
   const shot = async name => { if (OUT) await p.screenshot({ path: OUT + '/' + name + '.png' }); };
   const look = (x, y, z) => p.evaluate(async ([x, y, z]) => { const { cam } = await import('/src/camera.js'), { state } = await import('/src/state.js'); state.paused = true; cam.z = z; cam.x = innerWidth / 2 - (x - y) * 16 * z; cam.y = innerHeight / 2 - (x + y) * 8 * z; state.redraw = true; }, [x, y, z]).then(() => p.waitForTimeout(350));
   await p.evaluate(() => { window.HT = (async () => {   // pomocné funkce pro všechny části testu
@@ -59,7 +59,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
     const P = state.stations.filter(s => s.heli), xy = s => ({ x: s.x + 1, y: s.y + 1 }); state.trucks = state.trucks.filter(t => !t.heli); last.clear(); const k = buy(P[0], 'mi8'); state.money = 1e7; send(k, P[0], P[1]);
     ok(run(60, () => k.ph === 'stand' && k.apt === P[0].id), 'nevyjel na plochu'); out.obsazeny = plain(D.demolish(xy(P[0]))); ok(state.stations.includes(P[0]) && /vrtulník/.test(out.obsazeny), 'obsazený heliport šel zbourat: ' + out.obsazeny);
     ok(run(60, () => k.ph === 'cruise' && !k.pad && !k.from), 'neletí'); out.domovsky = plain(D.demolish(xy(P[0]))); ok(state.stations.includes(P[0]), 'domovský heliport šel zbourat za letu'); state.notice = null; out.cilovy = plain(D.demolish(xy(P[1]))); ok(!state.stations.includes(P[1]) && !state.depots.some(q => q.x === P[1].x && q.y === P[1].y) && !state.bld[P[1].y][P[1].x], 'cílový heliport nešel zbourat za letu: ' + out.cilovy); out.zprava = plain(state.notice);
-    ok(k.returning, 'vrtulník bez cíle se nevrací'); ok(run(90, () => !k.out), 'vrtulník se po zbourání cíle nevrátil: ' + k.ph); ok(/dva heliporty/.test(plain(T.dispatchTruck(k))), 'vyjel bez druhého heliportu');
+    ok(k.returning, 'vrtulník bez cíle se nevrací'); ok(run(90, () => !k.out), 'vrtulník se po zbourání cíle nevrátil: ' + k.ph); ok(/nevzlétne.*dva heliporty/.test(plain(T.dispatchTruck(k))), 'chybí vysvětlení, proč nevzlétne'); ok(run(20, () => k.ph === 'stand') && !run(20, () => k.z > 0.02 || k.ph !== 'stand'), 'bez trasy nestojí na ploše: ' + k.ph);
     // znovu postavený heliport na stejném místě se vrátí do trasy
     D.startGhost('heliport', P[1]); out.znovu = plain(D.confirmGhost()); ok(k.orders.length === 2 && /Zpátky v trase/.test(out.znovu), 'heliport se nevrátil do trasy: ' + out.znovu); T.dispatchTruck(k); const e0 = k.earned; run(200); ok(k.earned > e0, 'po obnovení nevydělává: ' + k.ph);
     // odvolání hned po vzletu z domovského heliportu: sedne zpátky

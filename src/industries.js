@@ -1,5 +1,5 @@
 // Náhodné vytvoření podniků při vzniku mapy: lesní těžba (3×3, zdroj dřeva) a pila (4×4, cíl dopravy).
-import { N, T, B, SIZE, IND_PAIRS, IND_MIN_DIST, IND_MAX_DIST, IND_SPACING, COAL_PAIRS, COAL_RESERVE, QUARRY_PAIRS, FARM_PAIRS, IRON_PAIRS, WELL_PER_MAP, INDUSTRY_TYPES } from './config.js';
+import { INDUSTRY_COUNTS, N, T, B, SIZE, IND_PAIRS, IND_MIN_DIST, IND_MAX_DIST, IND_SPACING, COAL_PAIRS, COAL_RESERVE, QUARRY_PAIRS, FARM_PAIRS, IRON_PAIRS, WELL_PER_MAP, INDUSTRY_TYPES } from './config.js';
 import { state } from './state.js';
 import { setBuilding, flattenArea, smoothHeights } from './world.js';
 
@@ -31,9 +31,11 @@ function place(x, y, code) {
   setBuilding(x, y, code);
 }
 
-export function generateIndustries(rng) {
+export function generateIndustries(rng, level = 'many') {
+  const amount = per => Math.max(1, Math.round(per * (INDUSTRY_COUNTS[level] || INDUSTRY_COUNTS.many).k * N * N / (64 * 64)));   // počet podniků (dvojic) podle plochy mapy a volby Průmysl, od každého druhu aspoň jeden
   const all = [], rnd = s => ({ x: Math.floor(rng() * (N - s + 1)), y: Math.floor(rng() * (N - s + 1)) });
-  const spaced = (p, others) => others.every(o => dist(o, p) >= IND_SPACING);
+  let gap = IND_SPACING, loose = false;   // na ostrovech bývá málo místa: když se železný důl s hutí nevejde, smí stát podniky blíž u sebe a s menším volným okolím
+  const spaced = (p, others) => others.every(o => dist(o, p) >= gap);
   const LS = SIZE[B.LUMBER], SS = SIZE[B.SAWMILL];
 
   // lesní těžba: uprostřed lesa, s trochou trávy na zastávky
@@ -46,17 +48,17 @@ export function generateIndustries(rng) {
   };
   // pila: na trávě, daleko od lesní těžby; požadavky se postupně uvolňují (vzdálenost, množství volné trávy)
   const findPartner = (anchor, s) => {
-    for (const [minD, grass] of [[IND_MIN_DIST, 45], [10, 30], [8, 16], [5, 10]]) {
+    for (const [minD, grass] of [[IND_MIN_DIST, 45], [10, 30], [8, 16], [5, 10], ...(loose ? [[gap, 4]] : [])]) {
       for (let k = 0; k < 600; k++) {
         const p = rnd(s), d = dist(p, anchor);
-        if (d >= minD && d <= IND_MAX_DIST && tilesOk(p.x, p.y, s, false) && spaced(p, all) && d >= IND_SPACING && count(p.x, p.y, s, T.GRASS, 3) >= grass) return p;
+        if (d >= minD && (d <= IND_MAX_DIST || loose) && tilesOk(p.x, p.y, s, false) && spaced(p, all) && d >= gap && count(p.x, p.y, s, T.GRASS, 3) >= grass) return p;
       }
     }
     return null;
   };
   const findSawmill = lum => findPartner(lum, SS);
 
-  const pairs = Math.max(1, Math.round(IND_PAIRS * N * N / (64 * 64)));   // počet dvojic podle plochy mapy
+  const pairs = amount(IND_PAIRS);   // počet dvojic podle plochy mapy
   for (let pair = 0; pair < pairs; pair++) {
     let done = false;
     for (const minForest of [20, 12, 4]) {
@@ -71,7 +73,7 @@ export function generateIndustries(rng) {
     }
   }
   // uhelný důl (na trávě) a elektrárna daleko od něj
-  const CS = SIZE[B.COAL], PS = SIZE[B.POWER], coalPairs = Math.max(1, Math.round(COAL_PAIRS * N * N / (64 * 64)));
+  const CS = SIZE[B.COAL], PS = SIZE[B.POWER], coalPairs = amount(COAL_PAIRS);
   for (let pair = 0; pair < coalPairs; pair++) {
     let done = false;
     for (let attempt = 0; attempt < 300 && !done; attempt++) {
@@ -86,7 +88,7 @@ export function generateIndustries(rng) {
     }
   }
   // lom (na trávě) a cihelna daleko od něj
-  const QS = SIZE[B.QUARRY], BS = SIZE[B.BRICK], quarryPairs = Math.max(1, Math.round(QUARRY_PAIRS * N * N / (64 * 64)));
+  const QS = SIZE[B.QUARRY], BS = SIZE[B.BRICK], quarryPairs = amount(QUARRY_PAIRS);
   for (let pair = 0; pair < quarryPairs; pair++) {
     let done = false;
     for (let attempt = 0; attempt < 300 && !done; attempt++) {
@@ -101,7 +103,7 @@ export function generateIndustries(rng) {
     }
   }
   // farma (na trávě) a mlýn daleko od ní
-  const FS = SIZE[B.FARM], MS = SIZE[B.MILL], farmPairs = Math.max(1, Math.round(FARM_PAIRS * N * N / (64 * 64)));
+  const FS = SIZE[B.FARM], MS = SIZE[B.MILL], farmPairs = amount(FARM_PAIRS);
   for (let pair = 0; pair < farmPairs; pair++) {
     let done = false;
     for (let attempt = 0; attempt < 300 && !done; attempt++) {
@@ -116,7 +118,7 @@ export function generateIndustries(rng) {
     }
   }
   // studny: samostatně po mapě na trávě, nejdřív poblíž vody, když se nedaří, kdekoli
-  const WS = SIZE[B.WELL], wells = Math.max(1, Math.round(WELL_PER_MAP * N * N / (64 * 64)));
+  const WS = SIZE[B.WELL], wells = amount(WELL_PER_MAP);
   for (let w = 0; w < wells; w++) {
     let done = false;
     for (const nearWater of [true, false]) {
@@ -129,12 +131,13 @@ export function generateIndustries(rng) {
     }
   }
   // železný důl (na trávě), huť daleko od něj a továrna daleko od hutě
-  const IS = SIZE[B.IRON], SMS = SIZE[B.SMELTER], FCS = SIZE[B.FACTORY], ironPairs = Math.max(1, Math.round(IRON_PAIRS * N * N / (64 * 64)));
+  const IS = SIZE[B.IRON], SMS = SIZE[B.SMELTER], FCS = SIZE[B.FACTORY], ironPairs = amount(IRON_PAIRS);
   for (let pair = 0; pair < ironPairs; pair++) {
     let done = false;
-    for (let attempt = 0; attempt < 300 && !done; attempt++) {
+    for (let attempt = 0; attempt < (pair ? 300 : 900) && !done; attempt++) {
+      if (attempt === 300) { loose = true; gap = Math.min(IND_SPACING, 5); }   // první trojice musí na mapě být vždy
       const m = rnd(IS);
-      if (!tilesOk(m.x, m.y, IS, false) || !spaced(m, all) || count(m.x, m.y, IS, T.GRASS, 3) < 20) continue;
+      if (!tilesOk(m.x, m.y, IS, false) || !spaced(m, all) || count(m.x, m.y, IS, T.GRASS, 3) < (loose ? 6 : 20)) continue;
       all.push(m);
       const sm = findPartner(m, SMS);
       if (!sm) { all.pop(); continue; }
@@ -146,6 +149,7 @@ export function generateIndustries(rng) {
       place(fc.x, fc.y, B.FACTORY); state.inds.factory.push({ x: fc.x, y: fc.y, lv: 1, n: 0, steel: 0, goods: 0 }); all.push(fc);
       done = true;
     }
+    loose = false; gap = IND_SPACING;
   }
   // podniky i pás kolem nich (místo na zastávky) stojí na rovině; opakuje se, protože srovnání okolí může snížit sousední podnik
   const list = [].concat(...Object.keys(state.inds).map(t => state.inds[t].map(m => [m, SIZE[INDUSTRY_TYPES[t].code]])));

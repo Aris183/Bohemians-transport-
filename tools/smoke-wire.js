@@ -6,7 +6,7 @@ const shot = process.argv[2];
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
   await p.goto('http://localhost:8765/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(500);
   await p.click('#menu button'); await p.waitForTimeout(300);
-  await p.evaluate(() => [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click()); await p.waitForTimeout(1000);
+  await p.evaluate(() => { for (let i = 0; i < 2; i++) [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click(); }); await p.waitForTimeout(1000);
   const r = await p.evaluate(async () => {
     const { state } = await import('/src/state.js'); const T = await import('/src/trucks.js'); const L = await import('/src/gameLoop.js'); const U = await import('/src/buildings.js'); const S = await import('/src/saves.js'); const { N } = await import('/src/config.js');
     state.startYear = 1990; state.money = 1e7; state.speedIndex = 0; state.day = 1; const out = {}, count = () => state.wire.flat().filter(Boolean).length;

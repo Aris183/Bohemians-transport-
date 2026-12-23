@@ -6,6 +6,7 @@
 //  - druhá trať (y 62): farma a mlýn; u každé trati železniční depo, u každého podniku nádraží
 //  - trolej (elektrické lokomotivy, od roku 1978): trať 2, úsek přes železniční most, široké nádraží, železniční tunel a svah
 //  - napájení (power.js): měnírny u hlavní trati, trati 2, širokého nádraží a na svahu, vedení na stožárech z elektrárny (přes koleje, řeku i do svahu); trolej v tunelu je bez proudu; hraniční rozvodna na jižním okraji prodává přebytek
+//  - nabíjení (ebus.js): silniční depo (32, 15) je připojené k elektřině přes Betov, stojí v něm elektrobus, elektrické poštovní a nákladní auto
 //  - dovoz (y 64): hraniční nádraží na východním okraji, trať přes řeku k elektrárně Dukovany; v depu (54, 65) čeká vlak s vagóny na palivo. Dukovany tu běží v každém roce, Temelín (66, 66) je do roku 2000 staveniště, které se asi za rok dostaví
 //  - okruh se všemi typy semaforů (x 3–39, y 46–54)
 //  - letiště: velké (8×5) u Alfova a u Cetova, malé (4×4) u Alfova a u Betova; v hangárech je připravených sedm letadel
@@ -17,11 +18,13 @@ import { state } from './state.js';
 import { setBuilding } from './world.js';
 import { makeRng } from './generation.js';
 import { buildTown, setHouseYear } from './towns.js';
+import { syncPrices } from './economy.js';
+import { rainNow, snowfallNow } from './weather.js';
 import { STYLES, styleAt } from './houseart.js';
 import { canPlace, commitLine, startGhost, confirmGhost, planBridge, buildBridge, lineTiles } from './buildings.js';
 import { catchment } from './passengers.js';
-import { buyPlane, buyTrain, currentYear } from './trucks.js';
 import { buyHeli } from './heli.js';
+import { buyBus, buyEv, buyPlane, buyTrain, currentYear } from './trucks.js';
 import { placeBorder } from './import.js';
 import { placePlant, shiftFor } from './nuclear.js';
 import { vehicleById } from './eras.js';
@@ -56,6 +59,8 @@ export function buildTestWorld() {
   bridge('most silnice', { x: 59, y: 14 }, { x: 62, y: 14 }, false);
   const stopNear = cx => { for (let d = 1; d < 12; d++) for (const x of [cx + d, cx - d]) if (!state.road[13][x] && !state.road[15][x] && state.road[14][x]) { const m = put('paxStop', x, 14); if (/postav/i.test(m)) return m; } return 'bez zastávky'; };
   [16, 44, 78].forEach(cx => note('zastávka města', stopNear(cx))); note('silniční depo', put('depot', 32, 15));
+  // autobus na trase Alfov–Betov: hned se dá vyslat a řídit z kabiny (drive.js)
+  { const l = state.stations.filter(s => s.kind === 'pax').slice(0, 2), m = l.length > 1 ? buyBus(state.depots[0]) : 'bez zastávek'; note('autobus', /koupen/.test(m) ? 'Postaveno do depa.' : m); if (state.trucks[0]) state.trucks[0].orders = l.map(s => ({ id: s.id, full: false })); }
   // letiště: velká (8×5) u měst Alfov a Cetov, malá (4×4) u měst Alfov a Betov; první rovné volné místo, odkud dosáhnou domy města (hangár je součástí letiště)
   [['airportBig', 1, 16, 8, 5], ['airportBig', 3, 78, 8, 5], ['airport', 1, 16, 4, 4], ['airport', 2, 44, 4, 4]].forEach(([mode, id, cx, w, h]) => { let done = false; const n = (h > 4 ? 'velké letiště ' : 'letiště ') + id;
     for (let d = 0; d < 30 && !done; d++) for (let y = 0; y < 40 && !done; y++) for (const x of [cx + d, cx - d]) if (!done && canPlace(mode, x, y).ok && catchment(x, y, w, h).town === id) { note(n, put(mode, x, y)); done = true; }
@@ -132,6 +137,10 @@ export function buildTestWorld() {
   // ---- vítr, slunce a úložiště (bez ohledu na rok): tři větrníky, slunce a úložiště živí město Cetov, takže je vidět, jak úložiště vyrovnává počasí; větrník na kopci zůstává schválně nepřipojený ----
   [['wind', 80, 32], ['wind', 83, 32], ['wind', 86, 32], ['store', 88, 33], ['solar', 90, 31], ['wind', 74, 83]].forEach(([k, x, y]) => note(k + ' ' + x + ',' + y, put(k, x, y)));
   note('proud Cetov', commitLine('pline', { x: 80, y: 32 }, (([x, y]) => ({ x, y }))(home(3))));
+  // ---- elektrobus a elektrické poštovní auto (bez ohledu na rok): stojí v silničním depu, kam vede proud z Betova; stačí je vyslat ----
+  note('proud depo', commitLine('pline', (([x, y]) => ({ x, y }))(home(2)), { x: 32, y: 15 }));
+  { const d = state.depots.find(q => q.x === 32 && q.y === 15), l = state.stations.filter(s => s.kind === 'pax' && !s.air && !s.heli && !s.rail);
+    [['bus', 'skoda_ecity'], ['mail', 'tesla_semi'], ['wood', 'tesla_semi']].forEach(([c, id]) => { const m = buyEv(d, c, vehicleById(id)); note('elektro ' + c, /koupen/.test(m) ? 'Postaveno do depa.' : m); if (c !== 'wood' && l.length > 2) state.trucks[state.trucks.length - 1].orders = [{ id: l[0].id, full: false }, { id: l[1].id, full: false }]; }); }
   note('rozvodna', put('exportSub', 42, N - 1)); note('vedení k rozvodně', commitLine('pline', { x: 48, y: ry - 4 }, { x: 42, y: N - 1 }));   // prodej přebytku sousedům
   note('rozvodna Dukovany', put('exportSub', 59, N - 1)); note('vedení Dukovany', commitLine('pline', { x: 53, y: iy - 4 }, { x: 59, y: N - 1 }));
   // ---- ukázka domů všech podob (houseart.js): pole se vybere tak, aby na něm v některém roce vyšla právě tato podoba ----
@@ -147,3 +156,14 @@ export function buildTestWorld() {
   lastLog = log;
   return log;   // výsledky staveb: dvojice [co, hlášení], jen pro ladění a kontrolu (tools/smoke-testworld.js)
 }
+
+// ---- rychlé vyzkoušení ročních období a počasí (tlačítka v Nastavení, jen v Testovacím světě) ----
+// Datum se posune vždy jen dopředu (peníze a zásoby se nemění), takže se nic nerozbije, jen vozidla o tu dobu zestárnou.
+const TRY = [[20, 'zima'], [115, 'jaro'], [200, 'léto'], [280, 'podzim'], [380, 'zima']];
+export const isTestWorld = () => state.map.length === TEST_SIZE;
+const jump = day => { state.day = day; syncPrices(); state.redraw = true; };
+const nextSeason = () => TRY.find(q => q[0] > state.day % 360);
+export const seasonName = () => nextSeason()[1];
+export function jumpSeason() { jump(Math.floor(state.day / 360) * 360 + nextSeason()[0]); }
+// Nejbližší den, kdy hodně prší (snow = false) nebo sněží (snow = true).
+export function jumpWeather(snow) { for (let d = state.day + 1; d < state.day + 1500; d++) if ((snow ? snowfallNow : rainNow)(d) > 0.75) return jump(d); }

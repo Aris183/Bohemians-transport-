@@ -298,6 +298,7 @@ const HOLD_TEXT = {
 export const holdText = k => HOLD_TEXT[k.hold] || HOLD_TEXT.block;
 // ---- výhybna: vlak, který uvázl proti jinému vlaku, couvne na nejbližší kolej mimo trasu protijedoucího (vedlejší kolej výhybny) a počká, až ho minou ----
 function tryYield(k, other) {
+  if (k.drive) return false;   // vlak, který řídí hráč, sám necouvá
   const body = new Set(trainPoints(other).map(tileKey)), route = new Set((other.path || []).map(t => t.x + ',' + t.y));   // body = kde protijedoucí vlak stojí (tudy se nejede), route = kudy pojede (tam se nečeká)
   if (!atTile(k)) return false;
   const sx = Math.round(k.x), sy = Math.round(k.y), mine = new Set(trainPoints(k).map(tileKey));

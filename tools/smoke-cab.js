@@ -7,7 +7,7 @@ const dir = process.argv[2], only = process.argv[3];
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
   await p.goto('http://localhost:8765/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(500);
   await p.click('#menu button'); await p.waitForTimeout(300);
-  await p.evaluate(() => [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click()); await p.waitForTimeout(1000);
+  await p.evaluate(() => { for (let i = 0; i < 2; i++) [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click(); }); await p.waitForTimeout(1000);
   await p.evaluate(async () => {
     const { state } = await import('/src/state.js'); const T = await import('/src/trucks.js'), B = await import('/src/buildings.js'); state.money = 1e7; state.startYear = 1965; state.day = 1; state.paused = true;
     window.S = state; window.T = T; window.C = await import('/src/cabview.js');

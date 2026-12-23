@@ -117,6 +117,7 @@ export function stepHeli(k, atStop, advance) {
   const here = stationById(k.apt) || home, leave = to => { k.toId = to.id; k.at = null; k.wait = 0; go(k, 'spin'); };
   if (k.returning) { if (here !== home) return leave(home); k.load = 0; k.at = null; return go(k, 'back'); }
   if (k.wait > 0) { k.wait--; return; }
+  if (heliProblem(k)) { if (mustHurry(k, here)) k.returning = true; else k.wait = 20; return; }   // bez trasy stojí na ploše a nevzlétne; když někomu dlouho překáží, uklidí se do hangáru
   resolveOrders(k); const st = curStop(k); if (!st || !st.heli) { k.wait = 20; return; }
   if (st.id !== here.id) return leave(st);
   if (k.at === st.id && mustHurry(k, st)) { k.at = null; advance(k); } else atStop(k, st, nextStop(k) || st);
