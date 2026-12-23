@@ -306,6 +306,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `../tools/smoke-consume.js` | Kontrola spotřeby proudu: rychlost podniků podle roku, pořadí odběratelů, platba a růst města, stavba tahem, uložení. |
 | `../tools/smoke-renew.js` | Kontrola větru, slunce a úložiště: počasí, stavba, propojení, nabíjení a vybíjení, vlaky, prodej, uložení. |
 | `../tools/smoke-ebus.js` | Kontrola elektrobusů a elektrických aut: nabídka, vybíjení, nabíjení, depo bez proudu, pořadí odběrů, provoz, uložení, okna a vzhled. |
+| `../tools/smoke-sound.js` | Kontrola zvuku: nic se nestahuje před klepnutím, nahrávky a smyčky hrají, chybějící soubor nahradí jednoduchý zvuk, ticho při vypnutí a pauze, zdroje a licence, přehrávač hudby, `lab/zvuky.html`. |
 | `../tools/smoke-seasons.js` | Kontrola období a počasí: stejné počasí pro stejnou mapu, sníh jen v zimě, postupné překreslení, stejná simulace se vzhledem i bez něj, kabina. |
 | `../tools/smoke-roam.js` | Kontrola volné jízdy bez příkazů: auto, autobus, vlak bez vagónů, letadlo, řízení, návrat, uložení. |
 | `../tools/smoke-overlap.js` | Kontrola pořadí domů: rychlé kreslení se porovná s úplným překreslením; průhledné domy, zpráva o výmolu, ochrana zbouraného místa. |

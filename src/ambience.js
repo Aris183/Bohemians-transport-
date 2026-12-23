@@ -23,7 +23,7 @@ export function roadLoops(cx, cy, zoom, own) {
   for (const k of state.trucks) {
     if (!k.out || isTrain(k) || k.air || k.heli || !(k.v > 0)) continue;
     const m = modelOf(k), v = k === own ? 1.2 : near(k, cx, cy, 10) * zoom * 0.7;
-    put(o, m.electric ? 'electric' : k.type === 'bus' ? 'bus' : 'car', m.electric ? v * 0.5 : v, 0.85 + 0.3 * Math.min(1.2, k.v / m.speed));
+    put(o, m.electric ? 'electric' : 'car', m.electric ? v * 0.5 : v, (k.type === 'bus' ? 0.75 : 0.85) + 0.3 * Math.min(1.2, k.v / m.speed));
   }
   return o;
 }

@@ -4,6 +4,12 @@ const BASE = new URL('../audio/sfx/', import.meta.url).href;
 
 // vol = hlasitost v poměru k ostatním. loop = [začátek, délka] smyčky v sekundách: soubor je periodický s touto délkou a má přesah, takže nevadí ani tichý kousek, který na začátek přidává mp3.
 export const SAMPLES = {
+  steam: { file: 'steam.mp3', vol: 0.5, loop: [0.1, 7.8150] },
+  whistle: { file: 'whistle.mp3', vol: 0.4 },
+  hornElectric: { file: 'hornElectric.mp3', vol: 0.45 },
+  coin: { file: 'coin.mp3', vol: 0.35 },
+  splash: { file: 'splash.mp3', vol: 0.9 },
+  raze: { file: 'raze.mp3', vol: 0.8 },
 };
 const MAX_SHOTS = 6, MAX_LOOPS = 5;   // kolik jednorázových zvuků a smyček smí hrát naráz
 const shots = new Map(), loops = new Map(), bufs = new Map();   // bufs: název → AudioBuffer / 'wait' / 'bad'

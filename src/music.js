@@ -22,7 +22,7 @@ export function nextTrack() {
   if (!hasMusic()) return;
   if (!queue.length) queue = shuffled(list, now);
   now = queue.shift();
-  if (!el) { el = new Audio(); el.preload = 'none'; el.addEventListener('ended', nextTrack); el.addEventListener('playing', () => { bad = 0; }); el.addEventListener('error', () => { if (++bad < list.length) nextTrack(); }); }   // nefunkční soubor přeskočí; když nejde žádný, přestane zkoušet
+  if (!el) { el = new Audio(); el.preload = 'none'; el.addEventListener('ended', nextTrack); el.addEventListener('playing', () => { bad = 0; }); el.addEventListener('error', () => { if (++bad < list.length) nextTrack(); else el.pause(); }); }   // nefunkční soubor přeskočí; když nejde žádný, přestane zkoušet
   el.src = /^(data|blob):/.test(now.file) ? now.file : BASE + now.file; volume();
   if (wanted() && armed) el.play().catch(() => {});
 }

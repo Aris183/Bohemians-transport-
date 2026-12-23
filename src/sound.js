@@ -7,12 +7,13 @@ import { TW, TH } from './config.js';
 import { isTrain, locoOf } from './trucks.js';
 import { cabOpen, cabTruck } from './cabview.js';
 import { PACE } from './eras.js';
+import { inMap } from './world.js';
 import { weatherNow } from './weatherart.js';
 import { initSamples, shot, setLoops } from './samples.js';
 import { trainLoops, roadLoops, airLoops, placeLoops } from './ambience.js';
 
 let ctx = null, master = null, noise = null, hum = null, humGain = null, eng = null, engGain = null, rainGain = null;
-const lastAt = {};
+const lastAt = {}, stuck = new WeakMap();   // stuck: auto → od kdy stojí
 let chuffT = 0, wasAt = new Map();
 
 // Hlasitost 0–100 % (zvolená v Nastavení) se přepočítá na zisk; zvuk vypnutý = 0.
@@ -23,7 +24,9 @@ export function applyVolume() {
 function unlock() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    ctx = new AC(); master = ctx.createGain(); master.connect(ctx.destination); initSamples(ctx, master);
+    ctx = new AC(); master = ctx.createGain(); 
+    const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -8; lim.knee.value = 4; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.15; master.connect(lim); lim.connect(ctx.destination);   // víc zvuků naráz nepřebudí reproduktor
+    initSamples(ctx, master);
     noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     // stálé tóny: motor vlaku (nafta / elektrika) a motor auta; hlasitost se mění podle okolí
     const mk = (type, f, cut) => { const o = ctx.createOscillator(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = type; o.frequency.value = f; fl.type = 'lowpass'; fl.frequency.value = cut; g.gain.value = 0; o.connect(fl); fl.connect(g); g.connect(master); o.start(); return [o, g]; };
@@ -84,12 +87,15 @@ export function soundTick(dt) {
   if (!ctx || settings.sound === false) { if (humGain) { humGain.gain.value = 0; engGain.gain.value = 0; rainGain.gain.value = 0; setLoops({}); } return; }
   for (const p of state.pops) if (!p.heard) { p.heard = true; if (/^\+/.test(p.text || '')) sfx('coin'); }
   const cab = cabOpen(), own = cab ? cabTruck() : null, [cx, cy] = own ? [own.x, own.y] : centre();   // v kabině je slyšet okolí vozidla, ne místo na mapě, odkud se do ní vstoupilo
-  let bestTrain = null, bestD = 1e9, bestCar = 1e9;
+  let bestTrain = null, bestD = 1e9, bestCar = 1e9; const t0 = performance.now();
   for (const k of state.trucks) {
     if (!k.out) continue;
     const d = Math.hypot(k.x - cx, k.y - cy);
     if (isTrain(k)) { if (d < bestD) { bestD = d; bestTrain = k; } const at = !!k.at, was = wasAt.get(k); if (at && !was && d < 14) sfx('horn', k === own ? 1.2 : Math.max(0.3, 1 - d / 16), HORN[locoOf(k).kind]); wasAt.set(k, at); }
     else if (d < bestCar && !k.heli && (k.v || 0) > 0) bestCar = d;
+    if (!isTrain(k) && !k.air && !k.heli) {   // auto, které stojí na silnici mimo zastávku déle než 4 s, zatroubí (jednou za zastavení)
+      if (k.v > 0 || k.at || state.paused || k.dead || !inMap(Math.round(k.x), Math.round(k.y)) || state.bld[Math.round(k.y)][Math.round(k.x)]) stuck.delete(k); else if (!stuck.has(k)) stuck.set(k, t0); else if (d < 8 && t0 - stuck.get(k) > 4000 && t0 - (lastAt.carHorn || -1e9) > 15000 && recorded()) { stuck.set(k, Infinity); if (shot('carHorn', 1 - d / 10)) lastAt.carHorn = t0; }
+    }
   }
   const zoom = Math.min(1.3, Math.max(0.5, cam.z / 2));   // blíž přiblížená mapa = hlasitěji
   let hv = 0, chuff = 0, rate = 0.3, on = null;
@@ -102,6 +108,6 @@ export function soundTick(dt) {
     else { hv = near * 0.09 * (0.5 + sp); if (hum) hum.frequency.value = 55 + 40 * sp; }
   }
   chuffT += dt; if (chuff > 0.02 && chuffT >= rate) { chuffT = 0; burst(0.08, chuff * 0.45, 'bandpass', 380, 0.8); tone(70, 0.07, 'sine', chuff * 0.3, 0, 45); }
-  const ev = !state.paused && simple('car') && simple('bus') && bestCar < 12 ? Math.max(0, 1 - bestCar / 12) * zoom * 0.035 : 0;
+  const ev = !state.paused && simple('car') && bestCar < 12 ? Math.max(0, 1 - bestCar / 12) * zoom * 0.035 : 0;
   if (humGain) humGain.gain.value = hv; if (engGain) engGain.gain.value = ev; if (rainGain) rainGain.gain.value = weatherNow().rain * (cab ? 0.075 : 0.045);   // déšť jen tiše v pozadí
 }

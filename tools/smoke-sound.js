@@ -9,7 +9,7 @@ const URL0 = 'http://localhost:8765';
     const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true })).newPage(), got = [];
     p.on('pageerror', e => bad.push(e.message)); p.on('request', r => { if (/audio\//.test(r.url())) got.push(r.url().split('/').pop()); });
     if (block) await p.route('**/audio/sfx/*', r => r.fulfill({ status: 404, body: '' }));
-    await p.addInitScript(() => { window.AN = null; const C = window.AudioContext; window.AudioContext = class extends C { constructor(...a) { super(...a); window.AC = this; } createGain() { const g = super.createGain(); if (!window.AN) { window.AN = this.createAnalyser(); AN.fftSize = 16384; g.connect(AN); } return g; } }; });   // měří hlasitost celé hry (první zesilovač je hlavní)
+    await p.addInitScript(() => { window.AN = null; const C = window.AudioContext; window.AudioContext = class extends C { constructor(...a) { super(...a); window.AC = this; } createDynamicsCompressor() { const g = super.createDynamicsCompressor(); window.AN = this.createAnalyser(); AN.fftSize = 16384; g.connect(AN); return g; } }; });   // měří hlasitost celé hry (za omezovačem špiček)
     await p.goto(URL0 + '/'); await p.waitForTimeout(400);
     await p.evaluate(() => { window.M = n => import('/src/' + n + '.js'); window.wait = ms => new Promise(r => setTimeout(r, ms)); window.level = async ms => { let m = 0; const d = new Float32Array(16384), t = performance.now(); while (performance.now() - t < ms) { AN.getFloatTimeDomainData(d); for (const v of d) m = Math.max(m, Math.abs(v)); await wait(100); } return m; }; window.go = t => { const q = [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)); if (q) q.click(); return !!q; }; });
     return { p, got };
@@ -30,7 +30,7 @@ const URL0 = 'http://localhost:8765';
   // smyčky v Testovacím světě: najede na každý vlak, auto a letadlo
   const heard = await p.evaluate(async () => {
     const S = await M('samples'), { state: st } = await M('state'), T = await M('trucks'), C = await M('camera'), { settings } = await M('settings'), o = { all: {}, max: 0 };
-    settings.sound = true; settings.volume = 100; (await M('sound')).applyVolume(); st.paused = false; st.money = 1e8; C.cam.z = 2;
+    settings.sound = true; settings.volume = 100; (await M('sound')).applyVolume(); st.paused = false; st.money = 1e8; C.cam.z = 2; o.out = st.trucks.filter(k => { T.dispatchTruck(k); return k.out; }).length;
     const seen = new Set(); for (let i = 0; i < 60; i++) { const v = st.trucks.filter(k => k.out && k.v > 0), k = v.find(q => !seen.has(q.id ?? q)) || v[0]; if (k) { seen.add(k.id ?? k); C.lookAt(k.x, k.y); } await wait(180); const q = S.playing(); q.loops.forEach(n => { o.all[n] = (o.all[n] || 0) + 1; }); o.max = Math.max(o.max, q.loops.length); }
     o.level = await level(600); st.paused = true; await wait(1800); o.paused = S.playing().loops.length; o.quiet = await level(400); return o;
   });
@@ -45,7 +45,7 @@ const URL0 = 'http://localhost:8765';
     settings.sound = false; Z.applyVolume(); await wait(1500); Z.sfx('crash'); o.off = await level(300); settings.sound = true; Z.applyVolume(); return o;
   });
   console.log('jednorázové:', JSON.stringify(one));
-  ok(one.shots > 0 && one.shots <= 6 && one.after === 0, 'počet krátkých zvuků: ' + one.shots + '/' + one.after); ok(one.queue === 0, 'fronta událostí se nevyprázdnila'); ok(one.simple === 0 && one.simpleLevel > 0.005, 'jednoduché zvuky: ' + JSON.stringify(one)); ok(one.off < 1e-4, 'vypnutý zvuk je slyšet: ' + one.off);
+  ok(one.shots > 0 && one.shots <= 6 && one.after === 0, 'počet krátkých zvuků: ' + one.shots + '/' + one.after); ok(one.queue === 0, 'fronta událostí se nevyprázdnila'); ok(one.simple === 0 && one.simpleLevel > 0.005, 'jednoduché zvuky: ' + JSON.stringify(one)); ok(one.loud < 1, 'víc zvuků naráz přebuzuje: ' + one.loud); ok(one.off < 1e-4, 'vypnutý zvuk je slyšet: ' + one.off);
   // menu: přepínač, hudba skrytá
   const menu = await p.evaluate(async () => { document.getElementById('mn').click(); await wait(100); go('Nastavení'); const t = () => document.getElementById('menu').textContent, o = { rec: t().includes('Zvuky: nahrávky'), music: t().includes('Hudba') }; go('Zvuky: '); o.simple = t().includes('Zvuky: jednoduché'); go('Zvuky: '); return o; });
   ok(menu.rec && menu.simple, 'přepínač zvuků: ' + JSON.stringify(menu)); ok(!menu.music, 'hudba je vidět, i když nejsou skladby'); if (OUT) await p.screenshot({ path: OUT + '/nastaveni.png' });
