@@ -2,9 +2,40 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.134', d: '23. 12. 2026', name: 'Konkurence', items: [
+    '<b>🏢 Konkurenční firmy:</b> ve Volné hře zapneš klidnou nebo tvrdou konkurenci (výchozí je vypnutá). Firmy vozí lidi mezi městy, rostou i krachují. Vozidla na mapě zatím nemají.',
+    'Když nestíháš odvážet cestující, část ti vezmou. Přidej autobusy a firma linku zruší.',
+    '<b>Přehled → Konkurence</b> ukáže hodnotu firem, jejich linky a zprávy. Podíly v nich kupuješ a prodáváš po 10 %, až do úplného převzetí.',
+    'V nouzi můžeš konkurenci prodat až 40 % své firmy a později je odkoupit zpět.',
+    'Dopravní firmy mají rubriku v novinách. Hodnota tvé firmy nově počítá i stavby a zisk.' ] },
+  { v: '0.133', d: '23. 12. 2026', name: 'Celá mapa ve 3D', items: [
+    '<b>🏔️ Nová hra → 3D svět (beta)</b> ukáže celou krajinu ve 3D. Prst posouvá, dva prsty přibližují, otáčejí a naklánějí, 🧭 vrátí výchozí pohled.',
+    'Jezdí v ní vlaky, auta a autobusy, létají letadla i <b>vrtulníky s točícím se rotorem</b>. Klepnutím zjistíš údaje a vozidlo můžeš sledovat.',
+    'Svoji uloženou hru si v ní prohlédneš jako kopii, původní se nezmění.',
+    'Střídají se roční období, jdou vypnout v nabídce. Když telefon nestíhá, kvalita se sama sníží.',
+    'Stavět se ve 3D zatím nedá.' ] },
+  { v: '0.132', d: '23. 12. 2026', name: 'Vrtulníky a poctivá letiště', items: [
+    '<b>🚁 Heliport a vrtulníky:</b> plocha 2×2 pole se vejde i do města. Vrtulník vozí cestující, nebo poštu.',
+    '<b>Každé letiště stojí měsíční údržbu</b>, i když z něj nic nelétá. Malé letiště a heliport jsou levné, velké je drahé a uživí ho jen velká města a víc letadel.',
+    '<b>Malá letadla až do dneška:</b> Aero Ae-45, L-200 Morava, An-2, L-410 Turbolet, Cessna Caravan a L-410 NG. Il-14 se prodává do roku 1977.',
+    'Na velkém letišti si vybereš z malých i velkých letadel.',
+    'Před stavbou vidíš údržbu a varování, když v okolí bydlí málo lidí. Klepnutím na letiště zjistíš, jestli vydělává a co s tím.',
+    'Lidé chodí na letiště z větší dálky: na malé ze 4 polí, na velké z 8.',
+    'Letenka má vyšší základ a nižší cenu za vzdálenost. Velká letadla mají dražší nákup i provoz.' ] },
+  { v: '0.130', d: '23. 12. 2026', name: 'Tunely jako v OpenTTD', items: [
+    'Stavba tunelu už <b>nemění kopec</b>. Když svah nesedí, hra řekne, co upravit.',
+    'Stačí <b>klepnout na svah</b>: hra sama najde výjezd na druhé straně a ukáže celou trasu. Tah přes kopec funguje dál.',
+    'Kamenný vjezd sedí přímo ve svahu a výjezd je vidět ze všech stran. Vozidla do tunelu plynule vjíždějí a vyjíždějí.',
+    'Z kabiny je vidět kopec nad tunelem a výjezdem i krajina, trať a most za ním.' ] },
+  { v: '0.129', d: '23. 12. 2026', name: 'Řízení z kabiny a volná jízda', items: [
+    '<b>Vozidla vyjedou i bez příkazů a zastávek</b>: stačí depo u silnice nebo kolejí a jezdí náhodně po síti, vlak i bez vagónů. Letadlo bez trasy jen vyjede na stání a nevzlétne.',
+    'V pohledu z kabiny klepni na <b>🎮 Řídit</b>: máš plyn a brzdu, vozidlo drží trasu. Jde to s auty, autobusy i vlaky.',
+    '<b>🕹 Úplná kontrola</b> (auta a autobusy): zatáčíš sám a smíš i mimo silnici. Tlačítko <b>Vrátit na trasu</b> předá auto zpátky řidiči.',
+    'Náraz auto poškodí, ve vodě se potopí, vlak ho zničí. Závory jdou prorazit; opravíš je klepnutím na přejezd.',
+    'Na sněhu auto hůř zatáčí a elektrickým vozidlům ubývá baterie i při ručním řízení.' ] },
   { v: '0.128', d: '23. 12. 2026', name: 'Města rostou pomaleji', items: [
     'Města stavěla domy moc rychle. Tempo je teď podle OpenTTD: bez obsluhy přibude dům jednou za několik let, s autobusem asi dva až čtyři domy za rok, s plným zásobováním až osm.',
-    'Nová volba v Nastavení: <b>Růst měst</b> (pomalý, normální, rychlý).',
+    'Tempo ovlivníš jen tím, jak město obsluhuješ: vozíš lidi, poštu a zboží, které potřebuje.',
     'Autobus mezi malými vesnicemi první rok prodělá, od druhého roku začne vydělávat.' ] },
   { v: '0.127', d: '23. 12. 2026', name: 'Hra v souboru a vztahy s městem', items: [
     '<b>Hra z telefonu na PC i zpátky:</b> ☰ → Uložit hru → <b>Uložit do souboru</b>. V telefonu jde soubor rovnou poslat. Na druhém zařízení dej Nahrát hru → Nahrát ze souboru.',

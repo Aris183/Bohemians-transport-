@@ -1,7 +1,8 @@
 // Peníze: půjčky a úroky.
 import { vehicleById } from './eras.js';
-import { AIR, EV, TRAIN_RUN, LOCOS, LOAN, INTEREST, BANKRUPT_MONTHS, RUNNING, econ, priceFactor, priceOf } from './config.js';
+import { EV, TRAIN_RUN, LOCOS, LOAN, INTEREST, BANKRUPT_MONTHS, RUNNING, econ, priceFactor, priceOf } from './config.js';
 import { state, notify } from './state.js';
+import { closeAirMonth } from './airecon.js';
 import { settings } from './settings.js';
 import { book, closeMonth } from './finance.js';
 import { powerUpkeepTiles } from './power.js';
@@ -17,16 +18,13 @@ export const roadTiles = () => { let n = 0; state.road.forEach(r => r.forEach(v 
 // Měsíční náklad jednoho auta: pevná částka + ujetá pole za tento měsíc.
 // Vlak: pevná část = provoz auta × (TRAIN_RUN.base + TRAIN_RUN.perWagon × vagóny); část za ujetá pole roste s vagóny pomaleji (TRAIN_RUN.tileWagon).
 export const truckMonthCost = k => {
-  if (k.air) return priceOf(running().truck * ((vehicleById(k.model) || {}).run || 4) + (k.driven || 0) * running().perTile);   // letadlo: pevná část podle modelu + ujetá pole
+  if (k.air || k.heli) { const m = vehicleById(k.model) || {}; return priceOf(running().truck * (m.run || 4) + (k.driven || 0) * running().perTile * (m.tile || 1)); }   // letadlo: pevná část podle modelu + ujetá pole
   const w = k.type === 'train' ? (k.wagons || []).length : 0, fix = k.type === 'train' ? (TRAIN_RUN.base * (LOCOS.find(l => l.id === k.loco) || LOCOS[0]).run) + TRAIN_RUN.perWagon * w : 1;
   if (k.bat !== undefined) return priceOf(running().truck * EV.fix + (k.driven || 0) * running().perTile * EV.tile);   // elektrické auto nebo autobus (ebus.js)
   return priceOf(running().truck * fix + (k.driven || 0) * running().perTile * (1 + TRAIN_RUN.tileWagon * w));
 };
 export const wireTiles = () => state.wire.reduce((n, r) => n + r.reduce((a, v) => a + (v ? 1 : 0), 0), 0);
-// Velké letiště: údržba zpevněných ploch, věže a terminálu (jako AIR.bigUpkeep polí silnice). Malé travnaté letiště údržbu nemá.
-const airportTiles = () => AIR.bigUpkeep * state.stations.filter(s => s.air && s.big).length;
-export const airportUpkeep = st => st.big ? priceOf(Math.round(AIR.bigUpkeep / 10 * running().road)) : 0;
-export const roadMonthCost = () => priceOf(Math.round((roadTiles() + wireTiles() + powerUpkeepTiles() + airportTiles()) / 10 * running().road));   // trolej se udržuje stejně draze jako kolej (elektrifikované pole platí dvakrát), vedení za polovic, měnírna jako POWER.subUpkeep polí
+export const roadMonthCost = () => priceOf(Math.round((roadTiles() + wireTiles() + powerUpkeepTiles()) / 10 * running().road));   // trolej se udržuje stejně draze jako kolej (elektrifikované pole platí dvakrát), vedení za polovic, měnírna jako POWER.subUpkeep polí
 
 // Vrací zprávu při neúspěchu, jinak null.
 export function borrow() {
@@ -49,11 +47,11 @@ export function chargeInterest() {
 }
 // Volá se jednou za měsíc: provoz aut (pevná částka + ujetá pole) a údržba silnic. Strhne se i do mínusu (jako úrok).
 export function chargeRunningCosts() {
-  let trucks = 0;
+  let trucks = 0; const airports = closeAirMonth();
   state.trucks.forEach(k => { const c = truckMonthCost(k); trucks += c; k.costs = (k.costs || 0) + c; k.driven = 0; });
   const roads = roadMonthCost();
-  state.money -= trucks + roads; book('run', -trucks); book('infra', -roads);
-  state.lastCosts = { trucks, roads, interest: monthlyInterest() };
+  state.money -= trucks + roads + airports; book('run', -trucks); book('infra', -roads); book('airport', -airports);
+  state.lastCosts = { trucks, roads, airports, interest: monthlyInterest() };
   rivalsMonthly();   // konkurence (rivals.js): dividendy se musí stihnout do tohoto měsíce
   closeMonth();   // uzavře měsíc v účetní knize
   state.hudDirty = true;

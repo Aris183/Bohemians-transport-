@@ -1,8 +1,7 @@
 // Růst měst: město dostává nové domy a větší domy podle toho, jak splňuje své potřeby (NEEDS v config.js).
 // Dnes se počítají cestující (autobusy). Zboží (prkna, jídlo, voda, elektřina) se přidá zapnutím potřeby a voláním noteTown.
-import { B, N, T, DAY_TICKS, TOWN_R_MAX, TOWN_SIZES, NEEDS, GROWTH_DECAY, GROWTH_IDLE_DAYS, GROWTH_BASE_DAYS, GROWTH_MIN_DAYS, GROWTH_AMOUNT_CAP, GROWTH_AMOUNT_W, GROWTH_SIZE, GROWTH_SPEED, GROWTH_NEW_HOUSE, BRICK_HOUSE } from './config.js';
+import { B, N, T, DAY_TICKS, TOWN_R_MAX, TOWN_SIZES, NEEDS, GROWTH_DECAY, GROWTH_IDLE_DAYS, GROWTH_BASE_DAYS, GROWTH_MIN_DAYS, GROWTH_AMOUNT_CAP, GROWTH_AMOUNT_W, GROWTH_SIZE, GROWTH_NEW_HOUSE, BRICK_HOUSE } from './config.js';
 import { state, notify } from './state.js';
-import { settings } from './settings.js';
 import { inMap, isFlat, setBuilding, tileCorners } from './world.js';
 import { housePop, pickType, usable, street, setHouseYear } from './towns.js';
 import { yearOf } from './eras.js';
@@ -25,7 +24,7 @@ export function growthInterval(t) {
   let f = 1;
   needs().forEach(n => { const a = amountOf(t, n.id); if (a > 0) f += n.w * (1 + GROWTH_AMOUNT_W * Math.min(a / n.step, GROWTH_AMOUNT_CAP)); });
   const days = f > 1 ? Math.max(GROWTH_MIN_DAYS, GROWTH_BASE_DAYS / f) : GROWTH_IDLE_DAYS;
-  return Math.max(1, Math.round(days * DAY_TICKS * (GROWTH_SPEED[settings.growth] || GROWTH_SPEED.normal).k / (Math.floor((t.houses || 0) / GROWTH_SIZE) + 1)));
+  return Math.max(1, Math.round(days * DAY_TICKS / (Math.floor((t.houses || 0) / GROWTH_SIZE) + 1)));
 }
 // Jednou za měsíc: tento měsíc se přičte k dřívějším (ty se zmenší) a počítá se znovu.
 export function rollGrowthMonth() {

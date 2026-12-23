@@ -31,7 +31,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
     world('calm', 3); while (!s.rivals.firms.length || !s.rivals.firms[0].lines.length) month(); const f = s.rivals.firms[0]; for (let i = 0; i < 12; i++) month();
     s.money = 1e7; let m0 = s.money, prev = 0, value = R.rivalValue(f);
     for (let i = 1; i <= 9; i++) { const pr = R.buyPrice(f); ok(pr > prev, 'další podíl nezdražil'); prev = pr; R.buyStake(f.id); ok(f.pct === i * 10 && R.controlled(f) === (i > 5), 'podíl ' + f.pct); }
-    ok(R.rivalValue(f) === value, 'nákup změnil hodnotu firmy'); for (let i = 0; i < 9; i++) R.sellStake(f.id); ok(f.pct === 0 && s.money < m0, 'nákup a prodej podílů vydělal ' + (s.money - m0));
+    ok(R.operProfit({ pax: 1000, airport: -400 }) === 600, 'údržba letišť se nepočítá do zisku a hodnoty firmy'); ok(R.rivalValue(f) === value, 'nákup změnil hodnotu firmy'); for (let i = 0; i < 9; i++) R.sellStake(f.id); ok(f.pct === 0 && s.money < m0, 'nákup a prodej podílů vydělal ' + (s.money - m0));
     let worst = -1e9; for (const [money, loan] of [[0, 0], [-20000, 0], [-3000, 20000], [40000, 0], [500, 0]]) for (const from of [0, 5, 9]) {   // převzetí se nesmí vyplatit hned
       const keep = JSON.stringify(s.rivals); let g = s.rivals.firms[0]; g.money = money; g.loan = loan; for (let i = 0; i < from; i++) { R.buyStake(g.id); } for (let i = 0; i < from; i++) R.sellStake(g.id); m0 = s.money; for (let i = 0; i < 10; i++) R.buyStake(g.id); worst = Math.max(worst, s.money - m0); ok(!s.rivals.firms.length, 'po 100 % firma nezanikla'); s.rivals = JSON.parse(keep); }
     ok(worst < 0, 'okamžité převzetí vydělalo ' + worst);
@@ -57,6 +57,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
   await p.click('#mn'); await go(p, 'Hlavní menu'); await go(p, 'Nová hra'); await go(p, 'Testovací'); await go(p, 'Spustit'); await p.waitForTimeout(700);
   const t = await p.evaluate(async () => {
     const im = n => import('/src/' + n + '.js'), { state: s } = await im('state'), R = await im('rivals'), T = await im('trucks'), P = await im('passengers'), out = {}; s.paused = true;
+    s.trucks = s.trucks.filter(k => !k.heli && !k.air);   // vrtulník hráče mezi městy 2 a 3 by se počítal jako obsluha
     const f = s.rivals.firms[0], stop = id => s.stations.find(q => q.kind === 'pax' && !q.air && P.catchment(q.x, q.y, 1, 1).town === id), a = stop(1), c = stop(2);
     out.lines = f.lines.length; const share = () => (f.lines.find(l => l.a === 1 && l.b === 2) || { share: 0 }).share;
     T.buyBus(s.depots.find(d => !d.rail && !d.air)); const k = s.trucks[s.trucks.length - 1]; k.orders = [{ id: a.id }, { id: c.id }];
@@ -86,5 +87,12 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
     }
     await q.close();
   }
+  // 3D svět otevře kopii uložené hry s konkurencí a běží v ní i měsíc hospodaření
+  { const g = await (await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })).newPage({ viewport: { width: 844, height: 390 } }); g.on('pageerror', e => errs.push('3D: ' + e.message));
+    await g.goto(URL); await g.waitForTimeout(400); await go(g, 'Nová hra'); await go(g, 'Testovací'); await go(g, 'Spustit'); await g.waitForTimeout(800); const was = await g.evaluate(async () => { const { state: s } = await import('/src/state.js'); s.paused = true; s.rivals.firms[0].name = 'Zkušební'; (await import('/src/saves.js')).saveGame(1); return localStorage.getItem('bohemian-transport-save-1'); });
+    const click = t => g.evaluate(t => { const q = [...document.querySelectorAll('button')].find(x => x.offsetParent && !x.disabled && x.textContent.includes(t)); if (q) q.click(); return !!q; }, t), ready = () => g.waitForFunction(() => window.SVET && SVET.view.ready, null, { timeout: 60000 });
+    await g.goto(URL + 'lab/svet.html'); await ready(); if (!await click('Pozice 1')) { await click('Moje hry'); await g.waitForTimeout(200); ok(await click('Pozice 1'), '3D svět hru nenabízí'); } await g.waitForTimeout(800); await ready();
+    const o = await g.evaluate(async () => { const s = SVET.state, R = await import('/src/rivals.js'), E = await import('/src/economy.js'); const f = s.rivals && s.rivals.firms[0], n = f && f.months; if (f) { s.day += 30; E.chargeRunningCosts(); } return { name: f && f.name, month: f && f.months === n + 1, v: f && Number.isFinite(R.rivalValue(f)) && Number.isFinite(R.playerValue()), same: localStorage.getItem('bohemian-transport-save-1') }; });
+    ok(o.name === 'Zkušební' && o.month && o.v, '3D svět neotevřel hru s konkurencí: ' + o.name); ok(o.same === was, '3D svět změnil původní uložení'); await g.context().browser().close(); }
   ok(!errs.length, 'chyby v konzoli: ' + errs.join('; ')); console.log(bad ? 'CHYB: ' + bad : 'OK: konkurence'); await b.close(); process.exit(bad ? 1 : 0);
 })();

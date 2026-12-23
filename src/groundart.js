@@ -26,6 +26,12 @@ function noise(x, y, px = 0, py = 0) {
 const TINT_W = 256, TINT_H = 128, TINT_PX = 8;   // odstíny louky: obrázek 256 × 128, jeden bod = 8 px mapy (opakuje se po 64 polích)
 const MEADOW = [[86, 137, 58], [101, 154, 66], [122, 168, 76], [150, 172, 86]];   // od svěží po suchou trávu
 let tintCv = null, tintP = null;
+// Tráva jako vrstvy výplní zdola nahoru, stejně jako ji skládá paintGround (hrbol a svahy u portálu tunelu): louka, sníh, stébla, závoj období, sněhové skvrny. Volá se pro každou vrstvu fill(výplň, krytí).
+export function meadowLayers(g, S, lod, fill) {
+  const lv = look.level; fill(tintP || '#6a9a48', 1); if (lv) fill(snowVeil([0, 0.3, 0.6, 0.96][lv] / look.snow), 1);
+  if (!lod) fill(texture('grass', S > 4 ? 4 : S), lv === 3 ? 0.13 : 1);
+  if (lv < 3 && GRASS_VEIL[look.leaf]) fill(GRASS_VEIL[look.leaf], 1); if (lv) fill(snowPatches(g), 1);
+}
 function tint() {
   if (tintCv) return tintCv;
   tintCv = canvasOf(TINT_W, TINT_H); const g = tintCv.getContext('2d'), im = g.createImageData(TINT_W, TINT_H);
@@ -177,7 +183,7 @@ function landPath(L, Sh, x, y, X, Y, c) {
 // Měkké plochy: barva půdy a stínování svahu se kreslí do malinkého plátna (1 bod = LOW px mapy) a zvětší se, tím se mezi poli plynule rozmažou.
 const LOW = 8, PAD = 2; let low = null, mud = null;
 const soilOf = (x, y) => look.level === 3 ? null : LITTER[look.leaf] && !state.bld[y][x] && state.map[y][x] === T.FOREST ? LITTER[look.leaf][hash(x, y) < 0.5 ? 0 : 1] : state.bld[y][x] === B.HOUSE ? 'rgba(120,122,80,.5)' : !state.bld[y][x] && state.map[y][x] === T.FOREST ? (hash(x, y) < 0.5 ? 'rgba(38,70,28,.62)' : 'rgba(48,76,30,.55)') : null;   // hrabanka v lese, udupaná tráva u domů
-const mudOf = b => !b || b === B.HOUSE || b === B.STOP || b === B.RSTOP || b === B.AIRPORT || b === B.AIRPORT_L ? null : snowOn(isRoadBld(b) ? 'rgba(150,145,128,.92)' : 'rgba(136,120,90,.95)', 0.55);   // holá zem pod podniky a zastávkami (zakryje i stébla)
+const mudOf = b => !b || b === B.HOUSE || b === B.STOP || b === B.RSTOP || b === B.AIRPORT || b === B.AIRPORT_L || b === B.HELIPORT ? null : snowOn(isRoadBld(b) ? 'rgba(150,145,128,.92)' : 'rgba(136,120,90,.95)', 0.55);   // holá zem pod podniky a zastávkami (zakryje i stébla)
 
 // Nakreslí podklad obdélníku { x, y, w, h } (px mapy, x a y násobky LOW). each(fn) projde pole, která do něj zasahují.
 // Voda je v obdélníku celá (i s mělčinou a pěnou), jen stojí; vrací plochu, na které ji paintWater() každý snímek rozvlní (null = žádná).

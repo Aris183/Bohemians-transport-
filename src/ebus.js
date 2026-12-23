@@ -67,7 +67,7 @@ export const batLine = k => batIcon(k) + ' <b>Baterie ' + pct(k.bat) + '</b> · 
 // Řádek o nabíjení do okna depa (jen když má smysl: elektrická vozidla se už prodávají, depo je má, nebo k němu vede proud).
 export function depotLines(d) {
   const i = powerNet().termAt(d), mine = state.trucks.filter(k => isEv(k) && k.home.x === d.x && k.home.y === d.y), s = depotPower(d);
-  if (d.rail || d.air || !(evOn() || mine.length || s !== 'none')) return [];
+  if (d.rail || d.air || d.heli || !(evOn() || mine.length || s !== 'none')) return [];
   if (s !== 'ok') return ['<b>Nabíjení:</b> 🔴 ' + depotFix(d) + '.' + (mine.length ? '' : ' Potřebují ho jen elektrická auta a autobusy.')];
   const on = mine.filter(k => chargeMW(k) > 0), want = on.reduce((a, k) => a + chargeMW(k), 0), part = i.chNeed ? i.chUsed / i.chNeed : 1;
   return ['<b>Nabíjení:</b> ' + (part < 0.99 && on.length ? '🟡 málo proudu, ' : '🟢 ') + (on.length ? 'nabíjí se ' + on.map(vehName).join(', ') + ' (' + num(want * part) + ' z ' + num(want) + ' MW)' : 'připojeno, teď se nic nenabíjí')];
