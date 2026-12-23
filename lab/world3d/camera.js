@@ -60,7 +60,7 @@ export class Rig {
       const q = P.get(e.pointerId); if (!q) return; const [x, y] = at(e), dx = x - q.x, dy = y - q.y;
       if (P.size === 1) {
         if (start && !start.far && Math.hypot(x - start.x, y - start.y) < 7) return; if (start) start.far = true;
-        if (q.b === 2 || q.b === 1 || e.shiftKey) { this.gaz += dx * 0.006; this.gtilt += dy * 0.005; } else if (this.plane(q.x, q.y, this.p0) && this.plane(x, y, this.p1)) { this.follow = null; this.on.unfollow && this.on.unfollow(); const mx = this.p0.x - this.p1.x, mz = this.p0.z - this.p1.z; this.gx += mx; this.gz += mz; this.x += mx * 0.999; this.z += mz * 0.999; this.x = clamp(this.x, 0, N * M); this.z = clamp(this.z, 0, N * M); this.step(0); }
+        if (q.b === 2 || q.b === 1 || e.shiftKey) { this.gaz += dx * 0.006; this.gtilt += dy * 0.005; } else if (this.plane(q.x, q.y, this.p0) && this.plane(x, y, this.p1)) { if (this.follow) { this.on.unfollow && this.on.unfollow(); this.follow = null; } const mx = this.p0.x - this.p1.x, mz = this.p0.z - this.p1.z; this.gx += mx; this.gz += mz; this.x += mx * 0.999; this.z += mz * 0.999; this.x = clamp(this.x, 0, N * M); this.z = clamp(this.z, 0, N * M); this.step(0); }
         q.x = x; q.y = y; this.limit(); this.moved++; return;
       }
       q.x = x; q.y = y; if (P.size !== 2 || !two) return; const n = pair(), s = two.sum, da = wrap(n.ang - two.ang), dt = n.my - two.my, f = n.len > 10 && two.len > 10 ? two.len / n.len : 1;
