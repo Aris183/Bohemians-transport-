@@ -59,7 +59,7 @@ function build() {
   const termId = (x, y) => { const t = townAt(x, y); if (t) return towns.find(q => q.o === t).id; const o = state.org[y][x], f = o && termAtTile(x, y) && find(o); return f ? f.id : -1; };
   const flood = (net, x0, y0, next) => { const id = node(), q = [[x0, y0]]; net[y0 * N + x0] = id; for (let i = 0; i < q.length; i++) for (const [x, y] of next(q[i][0], q[i][1])) if (inMap(x, y) && net[y * N + x] < 0) { net[y * N + x] = id; q.push([x, y]); } };
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    if (state.wire[y][x] && wireNet[y * N + x] < 0) flood(wireNet, x, y, (a, b) => [...DOORS, ...dgLinks(a, b)].map(d => [a + d[0], b + d[1]]).filter(([u, v]) => inMap(u, v) && state.wire[v][u]));   // sousední pole s trolejí jsou spojená
+    if (state.wire[y][x] && wireNet[y * N + x] < 0) flood(wireNet, x, y, (a, b) => [...DOORS, ...dgLinks(a, b)].map(d => [a + d[0], b + d[1]]).filter(([u, v]) => inMap(u, v) && state.wire[v][u]));   // sousední pole s trolejí jsou spojená, i když se koleje nespojují: souběžné tratě napájí jedna měnírna
     if (state.pline[y][x] && lineNet[y * N + x] < 0) flood(lineNet, x, y, (a, b) => DOORS.filter((d, i) => has(a, b, i)).map(d => [a + d[0], b + d[1]]));
   }
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (state.pline[y][x] && termAtTile(x, y)) { const t = termId(x, y); if (t >= 0) join(lineNet[y * N + x], t); }

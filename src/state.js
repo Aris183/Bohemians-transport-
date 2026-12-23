@@ -3,7 +3,8 @@ import { START_MONEY, START_YEAR, WIRE_YEAR } from './config.js';
 
 export const state = {
   // mapa (pole [y][x]); bld = kód budovy, org = levý horní roh budovy, bw = dřevo v lesní těžbě
-  map: [], stock: [], bld: [], org: [], bw: [], road: [], rail: [], dg: [], wire: [], pline: [], bridge: [], tunnel: [],
+  map: [], stock: [], bld: [], org: [], bw: [], road: [], rail: [], dg: [], cut: [], wire: [], pline: [], bridge: [], tunnel: [],
+  // cut = přerušené spoje kolejí: bit 1 = není spojeno s východním sousedem, bit 2 = s jižním (raillinks.js)
   fnd: [],    // základ pod stavbou na svahu: 0 = žádný, jinak výška plochy + 1 (platí jen, dokud na poli něco stojí)
   keepClear: {},   // číslo pole → den, do kterého tam město nestaví (hráč tu boural); neukládá se
   hole: [],   // výmoly na silnici (1 = výmol)

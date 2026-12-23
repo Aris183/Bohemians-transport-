@@ -2,7 +2,7 @@
 // Závory se zavřou dřív, než vlak dojede (podle jeho rychlosti), a otevřou se, když celý vlak odjede. Auta před zavřenou závorou zastaví.
 // Nic se neukládá: stav závor se kdykoli spočítá znovu z polohy vlaků.
 import { state } from './state.js';
-import { inMap } from './world.js';
+import { inMap, railJoined } from './world.js';
 import { trainPoints } from './traffic.js';
 import { isTrain, locoOf } from './trucks.js';
 
@@ -15,7 +15,7 @@ let gates = new Map();     // 'x,y' → { closed, p } (p: 0 = otevřeno, 1 = dol
 export const isCrossing = (x, y) => inMap(x, y) && !!state.road[y][x] && state.rail[y][x] === 1 && !state.bld[y][x] && !state.bridge[y][x] && !state.tunnel[y][x];
 // Směr koleje na přejezdu: 'x' nebo 'y' (silnice vede kolmo).
 export function crossingRailAxis(x, y) {
-  const r = (a, b) => inMap(a, b) && (state.rail[b][a] || state.bridge[b][a] > 3 || state.tunnel[b][a] > 2) && !(state.road[b][a] && !state.rail[b][a]);
+  const r = (a, b) => railJoined(x, y, a - x, b - y);
   const s = (a, b) => inMap(a, b) && (state.road[b][a] || (state.bridge[b][a] && state.bridge[b][a] < 4));
   const nx = r(x - 1, y) + r(x + 1, y) - s(x - 1, y) - s(x + 1, y), ny = r(x, y - 1) + r(x, y + 1) - s(x, y - 1) - s(x, y + 1);
   return nx >= ny ? 'x' : 'y';
