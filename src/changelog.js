@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.149', d: '24. 12. 2026', name: 'Letiště a přístavy ve 3D', items: [
+    'Ve 3D postavíš <b>letiště, velké letiště, heliport a přístav</b>. Předem vidíš celou stavbu, dosah, cenu, nebo proč to nejde.',
+    'Přístav otočíš tlačítkem ⟳ k jiné vodě, modré pole ukazuje místo lodi.',
+    'Letadla, vrtulníky a lodě koupíš klepnutím na stavbu. Trasa lodi se kreslí po vodě.',
+    '<b>Vodojem</b> je v nabídce Energie. <b>Noviny a nápověda</b> jsou i ve 3D v ☰.',
+    '<b>🎥 Sledovat:</b> vozidlo už se neschovává pod panel.',
+  ] },
   { v: '0.148', d: '24. 12. 2026', name: 'Koleje vedle sebe se nespojují', items: [
     'Oprava: <b>koleje vedle sebe</b> se samy nepropojí, ve 2D ani ve 3D. Můžeš jich vést těsně vedle sebe, kolik chceš.',
     'Dvě tratě <b>propojíš tahem</b> z jedné na druhou. Výhybka vznikne, když tah začne nebo skončí na hotové koleji.',

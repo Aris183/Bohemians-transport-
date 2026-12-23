@@ -208,10 +208,10 @@ function showToolName() { const t = el('tbh'), k = sigOpen ? 'signal' : stGroup 
 // Zapne nástroj key (null = vypne). Klepnutí na už zapnutý nástroj ho vypne (to řeší volající).
 const POWER_TOOL = { wire: 'Trolej', subst: 'Měnírnu', pline: 'Vedení', exportSub: 'Hraniční rozvodnu', wind: 'Větrnou elektrárnu', solar: 'Solární elektrárnu', store: 'Úložiště' };
 const lockedTill = key => key === 'heliport' ? (currentYear() < HELI.year ? HELI.year : 0) : key === 'airportBig' ? (currentYear() < BIG_AIRPORT_YEAR ? BIG_AIRPORT_YEAR : 0) : key === 'exportSub' ? (currentYear() < EXPORT.year ? EXPORT.year : 0) : RENEW[key] ? (currentYear() < RENEW[key].year ? RENEW[key].year : 0) : POWER_TOOL[key] && currentYear() < WIRE_YEAR ? WIRE_YEAR : 0;   // nástroj, který se odemkne až od nějakého roku
-export const lockText = key => POWER_TOOL[key] && lockedTill(key) ? '⚡ ' + POWER_TOOL[key] + ' půjde stavět až <b>od roku ' + lockedTill(key) + '</b>.' : '';   // proč nástroj ještě nejde (i pro 3D svět), jinak nic
+export const lockText = key => key === 'airportBig' && lockedTill(key) ? '🛫 Velké letiště půjde stavět až <b>od roku ' + BIG_AIRPORT_YEAR + '</b> (tehdy začala létat Praha-Ruzyně).'
+  : key === 'heliport' && lockedTill(key) ? '🚁 Heliport půjde stavět až <b>od roku ' + HELI.year + '</b> (tehdy se začal sériově vyrábět československý vrtulník HC-2 Heli Baby).'
+  : POWER_TOOL[key] && lockedTill(key) ? '⚡ ' + POWER_TOOL[key] + ' půjde stavět až <b>od roku ' + lockedTill(key) + '</b>.' : '';   // proč nástroj ještě nejde (i pro 3D svět), jinak nic
 function selectTool(key, keep) {
-  if (key === 'airportBig' && lockedTill(key)) { say('🛫 Velké letiště půjde stavět až <b>od roku ' + BIG_AIRPORT_YEAR + '</b> (tehdy začala létat Praha-Ruzyně).'); return; }
-  if (key === 'heliport' && lockedTill(key)) { say('🚁 Heliport půjde stavět až <b>od roku ' + HELI.year + '</b> (tehdy se začal sériově vyrábět československý vrtulník HC-2 Heli Baby).'); return; }
   if (lockedTill(key)) { say(lockText(key)); return; }
   cancelGhost();
   if (key !== 'signal') sigOpen = false;
