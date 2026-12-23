@@ -101,10 +101,10 @@ const moored = (st, me) => state.trucks.filter(v => v !== me && v.ship && v.out 
 function shipAhead(k) {
   const cx = Math.cos(k.hd), cy = Math.sin(k.hd); let see = null;
   for (const v of state.trucks) {
-    if (v === k || !v.ship || !v.out || v.moor || cx * Math.cos(v.hd) + cy * Math.sin(v.hd) < 0.5) continue;
+    if (v === k || !v.out || v.moor || !(v.sink || v.ship && cx * Math.cos(v.hd) + cy * Math.sin(v.hd) >= 0.5)) continue;   // i auto, které se právě potápí (drive.js)
     const rx = v.x - k.x, ry = v.y - k.y, a = rx * cx + ry * cy, l = Math.abs(ry * cx - rx * cy);
     if (a > 4 || l > 0.4 || !(a > 0.05 || (a > -0.05 && v.id < k.id))) continue;
-    const gap = a - SHIP.len - 0.1; if (!see || gap < see.gap) see = { gap, v: v.v || 0 };
+    const gap = a - SHIP.len - 0.1; if (!see || gap < see.gap) see = { gap, v: v.sink ? 0 : v.v || 0 };
   }
   return see;
 }
@@ -126,6 +126,17 @@ export function sail(k, m, st) {
   const sp = k.v = driveSpeed(k, m.speed * (1 - 0.6 * Math.min(1, Math.max(0, Math.abs(turn) - 0.4) / 1.2)), d, see && see.gap > 0 ? see : null);   // v ostré zatáčce zpomalí
   if (d <= sp) { k.x = g.x; k.y = g.y; k.path.shift(); k.odo = (k.odo || 0) + 1; k.driven = (k.driven || 0) + 1; }
   else { k.x += dx / d * sp; k.y += dy / d * sp; }
+}
+// Místo, kde zakotví loď bez trasy: volné pole u břehu 2 až 9 polí od doku, ne pod mostem, ne u jiného doku ani u jiné kotvící lodi. null = zůstane u mola.
+export function anchorSpot(k) {
+  const x0 = Math.round(k.x), y0 = Math.round(k.y), seen = new Set([y0 * N + x0]), q = [[x0, y0, 0]], near = (l, x, y, r) => l.some(o => Math.abs(o.x - x) <= r && Math.abs(o.y - y) <= r); let any = null;
+  const docks = state.stations.filter(s => s.port).map(s => s.dock), held = state.trucks.filter(v => v !== k && v.ship && v.berth).map(v => v.berth);
+  for (let i = 0; i < q.length; i++) {
+    const [x, y, d] = q[i];
+    if (d > 1 && !state.bridge[y][x] && !near(docks, x, y, 1) && !near(held, x, y, 1)) { const land = DOORS.find(([p, r]) => inMap(x + p, y + r) && !isWater(x + p, y + r)); if (land) return { x, y, land }; any = any || { x, y, land: [0, 0] }; }
+    if (d < 9) for (const [p, r] of DOORS) { const a = x + p, b = y + r, n = b * N + a; if (isWater(a, b) && !seen.has(n)) { seen.add(n); q.push([a, b, d + 1]); } }
+  }
+  return any;
 }
 // Proč loď nemůže na trasu st (seznam přístavů), nebo null.
 export function shipProblem(list) {

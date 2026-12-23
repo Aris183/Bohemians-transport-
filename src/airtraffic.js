@@ -11,7 +11,7 @@
 import { AIR } from './config.js';
 import { state } from './state.js';
 import { groundAt, tileBase } from './world.js';
-import { VEHICLES, newestIn, PACE } from './eras.js';
+import { VEHICLES, PACE } from './eras.js';
 import { airGeom, gateOf, segPos, flyPath, outPath, takeoffPath, landPath, inPath, homePath, rollOutPath, layoutOf, standCount, isBig } from './air.js';
 
 const GAP_MAX = 600, HURRY = 1000, HOLD_MAX = 4800, GAP = 1.45;   // kroky (20 = 1 s při ×1) a rozestup na pojezdové dráze v polích
@@ -25,11 +25,10 @@ const climbOf = v => ({ len: 4 + v * 4, z: AIR.gateZ });
 // ---- co kdo smí ----
 // Velké proudové letadlo (big v eras.js) potřebuje velké letiště. Letadla ze starších uložených her (k.smallOk) létají i na malá.
 export const canLand = (k, m, st) => !m || !m.big || !!k.smallOk || isBig(st);
-// Co se dá koupit v hangáru letiště d: na velkém nejnovější model, na malém nejnovější z těch, které velké letiště nepotřebují (i starší typ z druhé ruky).
-export function planeFor(d, year) {
-  const now = newestIn(year, 'plane'); if (isBig(d) || !now || !now.big) return now;
-  return VEHICLES.filter(v => v.kind === 'plane' && !v.big && v.from <= year).sort((a, b) => b.from - a.from)[0] || null;
-}
+// Co se dá v daném roce koupit v hangáru letiště d (nejnovější první): na velkém malá i velká letadla, na malém jen malá.
+export const planesIn = (d, year) => VEHICLES.filter(v => v.kind === 'plane' && year >= v.from && (v.to == null || year <= v.to) && (!v.big || isBig(d))).sort((a, b) => b.from - a.from);
+// Výchozí volba: na velkém letišti nejnovější velké letadlo, jinak nejnovější malé.
+export const planeFor = (d, year) => { const l = planesIn(d, year); return l.find(v => !!v.big === isBig(d)) || l[0] || null; };
 export const runwayBusy = (st, me) => planes().some(t => t !== me && t.rw === st.id);
 const standsTaken = st => state.trucks.filter(t => t.out && t.stand && t.stand.id === st.id);
 export const freeStands = st => { const n = standCount(st), used = standsTaken(st).map(t => t.stand.n), l = []; for (let i = 0; i < n; i++) if (!used.includes(i)) l.push(i); return l; };

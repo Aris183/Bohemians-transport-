@@ -72,47 +72,49 @@ Ke každému vozidlu ze `src/eras.js`: stránka na cs.wikipedia.org, vhodné sou
 
 ## Nákladní auta
 
+**Stav 22. 12. 2026: 3D model mají všechna auta i autobusy níže** (`lab/models/trucks3d.js`, `buses3d.js`), ale **žádný zatím není porovnaný s fotografií**. Server s obrázky (upload.wikimedia.org) stahování odmítl (chyba 429, pravidla pro roboty), takže se fotky nepodařilo otevřít. Délka, šířka, výška a rozvor jsou z údajů níže; kde chybí, i všechny ostatní tvary, okna a barvy jsou **odhad z paměti**. Až budou fotky k dispozici, stačí upravit čísla v příslušném záznamu.
+
 ### Praga L (`praga_l`)
 - Stránka: [Praga L](https://cs.wikipedia.org/wiki/Praga_L)
 - Soubory: `Lešany - vojenské muzeum, Praga L, 2024-08, obr01.jpg` (CC BY-SA 4.0); `Praga L truck (c. 1925).png` (Public domain)
 - Rozměry: na stránce nejsou
-- Vzhled: Na stránce není žádný obrázek; tyto dva soubory našlo hledání souborů na cs.wikipedia.org. Pro odhad rozměrů slouží větší příbuzná Praga N (délka 6 400–6 700 mm, šířka 2 000–2 300 mm, výška 2 420 mm, rozvor 4 100–4 200 mm).
+- Vzhled: **3D model hotový, odhad bez porovnání s fotkou** (délka 5,7 m odhad). Na stránce není žádný obrázek; tyto dva soubory našlo hledání souborů na cs.wikipedia.org. Pro odhad rozměrů slouží větší příbuzná Praga N (délka 6 400–6 700 mm, šířka 2 000–2 300 mm, výška 2 420 mm, rozvor 4 100–4 200 mm).
 
 ### Tatra 43 (`tatra_43`)
 - Stránka: [Tatra 43](https://cs.wikipedia.org/wiki/Tatra_43)
 - Soubory: `Tatra 43.JPG`; `Brno, náměstí Svobody - XXI. Sraz historických vozidel Vysočina 2014 - Tatra 43 obr2.jpg`
 - Rozměry: délka 4 900 mm, šířka 1 800 mm, výška 2 050 mm; rozvor 3 287 mm; rozchod kol 1 300 / 1 500 mm
-- Vzhled: Malý valník s krátkou svažitou kapotou bez mřížky chladiče (vzduchem chlazený motor; neověřeno, z paměti).
+- Vzhled: **3D model hotový, odhad bez porovnání s fotkou** (rozměry ze stránky). Malý valník s krátkou svažitou kapotou bez mřížky chladiče (vzduchem chlazený motor; neověřeno, z paměti).
 
 ### Tatra 27 (`tatra_27`)
 - Stránka: [Tatra 27](https://cs.wikipedia.org/wiki/Tatra_27)
 - Soubory: `Tatra T27.jpg`; `Fotothek df pk 0000300 026.jpg`; `Brno, Řečkovice, depozitář TMB, DOD 2016, Tatra 27 (1) (cropped).JPG`; `Lešany - vojenské muzeum, Tatra 27B, 2024-08, obr01.jpg`
 - Rozměry: na stránce nejsou
-- Vzhled: Kapotový valník se svislým chladičem (neověřeno).
+- Vzhled: **3D model hotový, odhad bez porovnání s fotkou** (délka 6,5 m odhad). Kapotový valník se svislým chladičem (neověřeno).
 
 ### Tatra 111 (`tatra_111`)
 - Stránka: [Tatra 111](https://cs.wikipedia.org/wiki/Tatra_111)
 - Soubory: `Brno, Řečkovice, depozitář TMB, Tatra 111 C (01).jpg`; `T111S3.jpg`
 - Rozměry: délka 8 550 mm, šířka 2 500 mm, výška 2 570 mm
-- Vzhled: Třínápravová, dlouhá zaoblená kapota s mřížkou, dvoudílné čelní okno (neověřeno, z paměti).
+- Vzhled: **3D model hotový, odhad bez porovnání s fotkou** (délka ze stránky, rozvor odhad; valník). Třínápravová, dlouhá zaoblená kapota s mřížkou, dvoudílné čelní okno (neověřeno, z paměti).
 
 ### Tatra 138 (`tatra_138`)
 - Stránka: [Tatra 138](https://cs.wikipedia.org/wiki/Tatra_138)
 - Soubory: `Kopřivnice - Muzeum nákladních automobilů Tatra, Tatra 138 obr01.jpg`; `Tatra 138 VN.JPG`; `T138 fire1.jpg`
 - Rozměry: rozvor 6×6 4 260 + 1 320 nebo 3 690 + 1 320 mm; 4×4 4 550 mm; délka na stránce není
-- Vzhled: Krátká zaoblená kapota se světlomety v blatnících (neověřeno).
+- Vzhled: **3D model hotový, odhad bez porovnání s fotkou** (délka 8,56 m odhad, rozvor zadní dvojice ze stránky; valník). Krátká zaoblená kapota se světlomety v blatnících (neověřeno).
 
 ### Tatra 148 (`tatra_148`)
 - Stránka: [Tatra 148](https://cs.wikipedia.org/wiki/Tatra_148)
 - Soubory: `Tatra 148 valnik.jpg`; `Kopřivnice - Muzeum nákladních automobilů Tatra, Tatra 148 S1 obr01.jpg`; `BAHNA 2018 - 116 crop.jpg`
 - Rozměry: délka 7 295 mm, šířka 2 500 mm, výška 2 610 mm; rozvor 4 260 + 1 320 mm (i jiné)
-- Vzhled: Podobná Tatře 138, hranatější kapota (neověřeno).
+- Vzhled: **3D model hotový, odhad bez porovnání s fotkou** (délka ze stránky, rozvor 3 690 + 1 320 mm převzatý z T 138; sklápěč). Podobná Tatře 138, hranatější kapota (neověřeno).
 
 ### Tatra 815 (`tatra_815`)
 - Stránka: [Tatra 815](https://cs.wikipedia.org/wiki/Tatra_815)
 - Soubory: `Kopřivnice - Muzeum nákladních automobilů Tatra, Tatra 815 S1, obr01.jpg`; `Tatra-815-S3 Jilemnice-9381.JPG`; `Tatra-815-tahac-6x6 Semily-7927.JPG`; `Tatra T815.jpg`
 - Rozměry: na stránce nejsou
-- Vzhled: Hranatá trambusová kabina nad přední nápravou.
+- Vzhled: **3D model hotový, odhad bez porovnání s fotkou** (délka 7,4 m odhad; sklápěč 6×6). Hranatá trambusová kabina nad přední nápravou.
 
 ## Autobusy
 
@@ -120,55 +122,55 @@ Ke každému vozidlu ze `src/eras.js`: stránka na cs.wikipedia.org, vhodné sou
 - Stránka: žádná
 - Soubory: žádné
 - Rozměry: –
-- Vzhled: Vymyšlený model, předloha neexistuje. Doporučení: nahradit skutečným autobusem 20. let.
+- Vzhled: **3D model hotový, odhad bez porovnání s fotkou** (vymyšlený, délka 7,2 m). Vymyšlený model, předloha neexistuje. Doporučení: nahradit skutečným autobusem 20. let.
 
 ### Tatra 24 (autobus) (`tatra_24b`)
 - Stránka: [Tatra 24](https://cs.wikipedia.org/wiki/Tatra_24)
 - Soubory: `Tatra T24 bus.jpg`; `Fortepan 222365 crop.jpg`; `Poznań NAC 3 1 0 5 695 51 1 120082 crop.jpg`
 - Rozměry: autobus: délka 8 800 mm, šířka 2 200 mm, výška 2 800 mm, rozvor 4 340 + 1 250 mm; rozchod kol 1 800 mm; pneumatiky 40×10,5"
-- Vzhled: Krátká široká kapota „bulldog“, tři nápravy. `Poznań NAC…` je valník se stejnou kapotou, `Fortepan 222365` pozdější 24/58.
+- Vzhled: **3D model hotový, odhad bez porovnání s fotkou** (rozměry ze stránky). Krátká široká kapota „bulldog“, tři nápravy. `Poznań NAC…` je valník se stejnou kapotou, `Fortepan 222365` pozdější 24/58.
 
 ### Praga NDO (`praga_ndo`)
 - Stránka: [Praga NDO](https://cs.wikipedia.org/wiki/Praga_NDO)
 - Soubory: `PragaNDOVysokéMýto2009II.JPG`
 - Rozměry: délka 9 860–10 600 mm, šířka 2 300 / 2 500 mm, výška 2 800–2 950 mm
-- Vzhled: Karoserie Sodomka / Karosa, zaoblené hrany (neověřeno).
+- Vzhled: **3D model hotový, odhad bez porovnání s fotkou** (kratší délka ze stránky, kapotové provedení je odhad). Karoserie Sodomka / Karosa, zaoblené hrany (neověřeno).
 
 ### Škoda 706 RO (`skoda_706ro`)
 - Stránka: [Škoda 706 RO](https://cs.wikipedia.org/wiki/%C5%A0koda_706_RO)
 - Soubory: `Brno, Řečkovice, depozitář TMB, Škoda 706 RO č. 22 (02).jpg`; `Fortepan 259119.jpg`
 - Rozměry: délka 10 660 mm, šířka 2 500 mm, výška 2 880–2 970 mm, rozvor 5 400 mm
-- Vzhled: Trambus s oblou přídí a svislou maskou (neověřeno).
+- Vzhled: **3D model hotový, odhad bez porovnání s fotkou** (rozměry ze stránky). Trambus s oblou přídí a svislou maskou (neověřeno).
 
 ### Škoda 706 RTO (`skoda_706rto`)
 - Stránka: [Škoda 706 RTO](https://cs.wikipedia.org/wiki/%C5%A0koda_706_RTO)
 - Soubory: `Bus 706RTO Brno.jpg`; `Ostrava, Škoda 706 RTO (1).jpg`; `Škoda 706 RTO CAR.jpg`; `Hlubočepy, Škoda 706 RTO, Jan Kukla.jpg`
 - Rozměry: délka 10 810 mm, šířka 2 500 mm, výška 2 900 mm (městský), 3 180 (CAR), 2 980 (LUX), rozvor 5 450 mm
-- Vzhled: Oblé „vejčité“ čelo s velkými okny.
+- Vzhled: **3D model hotový, odhad bez porovnání s fotkou** (rozměry ze stránky (městský)). Oblé „vejčité“ čelo s velkými okny.
 
 ### Karosa ŠM 11 (`karosa_sm11`)
 - Stránka: [Karosa ŠM 11](https://cs.wikipedia.org/wiki/Karosa_%C5%A0M_11)
 - Soubory: `Bus ŠM11 Brno(1).jpg`; `Bus ŠM11 Brno(2).jpg`; `Střešovice, Karosa ŠM 11, levá přední strana.jpg`
 - Rozměry: délka 10 985 (11 135) mm, šířka 2 500 mm, výška 2 985 / 3 120 mm, rozvor 5 500 mm
-- Vzhled: Hranatá panelová karoserie, tři dveře; barvy podle města.
+- Vzhled: **3D model hotový, odhad bez porovnání s fotkou** (rozměry ze stránky). Hranatá panelová karoserie, tři dveře; barvy podle města.
 
 ### Karosa B 731 (`karosa_b731`)
 - Stránka: [Karosa B 731](https://cs.wikipedia.org/wiki/Karosa_B_731)
 - Soubory: `Lešany, Vojenské muzeum, Karosa B 731.JPG`; `Smyčka Bořislavka, 7186, poslední jízda s cedulovou orientací.jpg`
 - Rozměry: délka 11 055 / 11 347 mm, šířka 2 500 mm, výška 3 165 mm, rozvor 5 600 mm
-- Vzhled: Hranatá skříň, velké čelní okno, troje dveře.
+- Vzhled: **3D model hotový, odhad bez porovnání s fotkou** (rozměry ze stránky). Hranatá skříň, velké čelní okno, troje dveře.
 
 ### Karosa B 931 (`karosa_b931`)
 - Stránka: [Karosa B 931](https://cs.wikipedia.org/wiki/Karosa_B_931)
 - Soubory: `Karosa B 931 number 7458 in Brno.jpg`; `B931E.jpg`
 - Rozměry: délka 11 345 mm, šířka 2 500 mm, výška 3 165 mm, rozvor 5 600 mm
-- Vzhled: Jako B 731, novější čelo.
+- Vzhled: **3D model hotový, odhad bez porovnání s fotkou** (rozměry ze stránky). Jako B 731, novější čelo.
 
 ### Mercedes-Benz Citaro (`citaro`)
 - Stránka: [Mercedes-Benz Citaro](https://cs.wikipedia.org/wiki/Mercedes-Benz_Citaro)
 - Soubory: `Mercedes-Benz Citaro Bécsben.jpg`; `EVAG O530 3413 Holthuser Tal.jpg`; `Pisek Citaro.jpg`
 - Rozměry: délka 12 135 mm, šířka 2 550 mm, výška 3 095–3 300 mm, rozvor 5 900 mm
-- Vzhled: Nízkopodlažní, velké zaoblené čelní sklo.
+- Vzhled: **3D model hotový, odhad bez porovnání s fotkou** (rozměry ze stránky, troje dveře odhad). Nízkopodlažní, velké zaoblené čelní sklo.
 
 ## Letadla
 

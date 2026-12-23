@@ -22,7 +22,7 @@ export function initControls(canvas, { onTap, onTruck, onLine, onPreview, redraw
   function truckAt(cx, cy) {
     const r = rect(); let best = null, bd = Math.max(22, 12 * cam.z);   // okruh roste s přiblížením
     const test = (k, x, y) => {
-      const lift = groundAt(x + 0.5, y + 0.5) * HSTEP;   // vozidlo na svahu, mostě nebo kopci je nakreslené výš
+      const lift = groundAt(x + 0.5, y + 0.5) * HSTEP + (k.heli ? (k.z || 0) * 14 : 0);   // vozidlo na svahu, mostě nebo kopci je nakreslené výš
       const px = (x - y) * TW / 2 * cam.z + cam.x + r.left, py = ((x + y) * TH / 2 + TH / 2 - 6 - lift) * cam.z + cam.y + r.top;
       const d = Math.hypot(cx - px, cy - py);
       if (d < bd) { bd = d; best = k; }

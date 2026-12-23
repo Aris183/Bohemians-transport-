@@ -2,8 +2,8 @@
 // Příjmy jsou kladné, výdaje záporné. Simulace jen volá book(); nic dalšího o obrazovce neví.
 import { state } from './state.js';
 
-export const FIN_INCOME = [['wood', '🪵 Dřevo'], ['planks', '🚛 Prkna'], ['coal', '⚫ Uhlí'], ['stone', '🪨 Kámen'], ['bricks', '🧱 Cihly'], ['grain', '🌾 Obilí'], ['food', '🍞 Jídlo'], ['ore', '🟤 Ruda'], ['steel', '🔩 Ocel'], ['goods', '📦 Výrobky'], ['water', '💧 Voda'], ['pax', '🚌 Cestující'], ['mail', '✉️ Pošta'], ['fuel', '☢️ Jaderné palivo'], ['power', '⚡ Prodej elektřiny'], ['sale', '💰 Prodej vozidel'], ['scrap', '♻️ Výkup železa (bourání)']];
-export const FIN_EXPENSE = [['run', '🚚 Provoz vozidel'], ['service', '🔧 Servis vozidel'], ['infra', '🛣️ Údržba cest a kolejí'], ['interest', '🏦 Úroky z půjčky'], ['vehicles', '🛒 Nákup vozidel'], ['build', '🏗️ Stavby a terén'], ['crash', '💥 Pokuty za srážky']];
+export const FIN_INCOME = [['wood', '🪵 Dřevo'], ['planks', '🚛 Prkna'], ['coal', '⚫ Uhlí'], ['stone', '🪨 Kámen'], ['bricks', '🧱 Cihly'], ['grain', '🌾 Obilí'], ['food', '🍞 Jídlo'], ['ore', '🟤 Ruda'], ['steel', '🔩 Ocel'], ['goods', '📦 Výrobky'], ['water', '💧 Voda'], ['hops', '🌿 Chmel'], ['beer', '🍺 Pivo'], ['wine', '🍷 Víno'], ['pax', '🚌 Cestující'], ['mail', '✉️ Pošta'], ['fuel', '☢️ Jaderné palivo'], ['power', '⚡ Prodej elektřiny'], ['sale', '💰 Prodej vozidel'], ['scrap', '♻️ Výkup železa (bourání)'], ['divIn', '🏢 Dividendy z podílů'], ['stakeSell', '🏢 Prodej podílů']];
+export const FIN_EXPENSE = [['run', '🚚 Provoz vozidel'], ['service', '🔧 Servis vozidel'], ['infra', '🛣️ Údržba cest a kolejí'], ['airport', '✈️ Údržba letišť'], ['interest', '🏦 Úroky z půjčky'], ['vehicles', '🛒 Nákup vozidel'], ['build', '🏗️ Stavby a terén'], ['crash', '💥 Pokuty za srážky'], ['divOut', '🏢 Podíl konkurence na zisku'], ['stakeBuy', '🏢 Nákup podílů']];
 export const newFin = () => ({ cur: {}, hist: [], total: {} });   // cur = běžný měsíc, hist = uzavřené měsíce (nejnovější první), total = od začátku hry
 export const HIST_MONTHS = 12;
 
