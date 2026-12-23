@@ -3,7 +3,7 @@
 import { N, T, B, SIZE, RENEW, REGROW_DAYS } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { tileCorners } from '../../src/world.js';
-import { houseModel, industryModel, renewModel, platformModel, stopModel, depotModel, airportParts } from '../../src/cabtown.js';
+import { houseModel, industryModel, plantLv, renewModel, platformModel, stopModel, depotModel, airportParts } from '../../src/cabtown.js';
 import { block, post, mark } from '../../src/cab3d.js';
 import { layoutOf, pavedRects } from '../../src/air.js';
 import { cabLook } from '../../src/nuclear.js';
@@ -21,7 +21,7 @@ const angOf = (dx, dy) => Math.atan2(dy, dx);
 const parts = (...p) => ({ parts: p, H: 0 });
 const Q = Math.PI / 2;
 
-export const plantLevel = (code, m) => code === B.NUCLEAR ? cabLook(m) : Math.min(3, m.lv || 1);
+export const plantLevel = (code, m) => code === B.NUCLEAR ? cabLook(m) : plantLv(code, m);
 export const plantModel = (code, lv) => once('p' + code + '_' + lv, () => compile(industryModel(code, lv), { kind: 'plant' }));
 // Rozvodna a měnírna (vlastní jednoduchý model): domek, transformátor s izolátory a plot.
 const substModel = () => once('subst', () => {

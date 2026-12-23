@@ -14,7 +14,7 @@ const dateText = (day, y0) => Math.floor(day % 30) + 1 + '. ' + MONTHS[Math.floo
 let sel = null, hintT = 0, nTick = 0, lastDate = '', lastMoney = '';
 
 // ---------- výška staveb pro klepnutí ----------
-const TALL = { [B.HOUSE]: 7, [B.DEPOT]: 6, [B.RDEPOT]: 7, [B.TOWER]: 16, [B.WIND]: 40, [B.POWER]: 14, [B.NUCLEAR]: 20, [B.SMELTER]: 10, [B.MILL]: 13, [B.FACTORY]: 9, [B.AIRPORT]: 1, [B.AIRPORT_L]: 1, [B.STOP]: 0.6, [B.RSTOP]: 0.6 };
+const TALL = { [B.HOUSE]: 7, [B.DEPOT]: 6, [B.RDEPOT]: 7, [B.TOWER]: 16, [B.WIND]: 40, [B.POWER]: 14, [B.NUCLEAR]: 20, [B.SMELTER]: 10, [B.MILL]: 13, [B.HOPYARD]: 7, [B.BREWERY]: 14, [B.VINEYARD]: 3, [B.FACTORY]: 9, [B.AIRPORT]: 1, [B.AIRPORT_L]: 1, [B.STOP]: 0.6, [B.RSTOP]: 0.6 };
 const height = (x, y) => { const b = state.bld[y][x]; return b ? TALL[b] ?? 5 : 0; };
 // Klepnutí: nejdřív vozidlo, pak stavba, jinak pole. Místo pro budoucí stavění: hit = { x, y } pole pod prstem.
 export function tapped(px, py) {
