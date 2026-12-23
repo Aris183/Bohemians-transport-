@@ -66,4 +66,24 @@ Poměr nosností je ve hře schválně stlačený (skutečný rozdíl Tatry 43 a
 
 ## 4. Tvary aut a autobusů ve 3D
 
-@@TVARY@@
+Poloha náprav a počet dveří autobusů jsou z rozměrů a popisu na stránkách výše. Porovnání s fotkou se podařilo jen u tří modelů, server s obrázky většinu dotazů odmítl (chyba 429).
+
+| Model | Ve hře dřív | Ve zdroji | Závěr |
+|---|---|---|---|
+| Tatra 27 | úzká kapota nad přední nápravou, šikmá zaoblená kabina | [fotka `Tatra T27.jpg`](https://cs.wikipedia.org/wiki/Soubor:Tatra_T27.jpg): chladič se svislými lamelami daleko před nápravou, hranatá kabina se dvěma skly; text: mezi kapotou a kabinou je velký díl s nádrží | opraveno. Fotka je hasičská úprava, délka a rozvor zůstávají odhad |
+| Tatra 138 | vodorovné lamely, jednobarevná cihlová | [fotka z muzea v Kopřivnici](https://cs.wikipedia.org/wiki/Soubor:Kopřivnice_-_Muzeum_nákladních_automobilů_Tatra,_Tatra_138_obr01.jpg): oválná mřížka se svislými lamelami, tyrkysová se světlými blatníky a střechou, blikače na blatnících, velké dělené sklo | opraveno. Na fotce je sklápěč, hra má valník |
+| Karosa ŠM 11 | celý spodek červený, jedno světlo na straně | [fotka vozu 7135](https://cs.wikipedia.org/wiki/Soubor:Střešovice,_Karosa_ŠM_11,_levá_přední_strana.jpg): krémové čelo, mřížka, dvojice kulatých světel, červený nárazník a pás pod okny | opraveno |
+| Karosa ŠM 11 | nápravy 2,60 a 8,10 m od čela, přední dveře dvoukřídlé | přední převis 2,22 m, rozvor 5,5 m; přední dveře trojkřídlé, ostatní čtyřkřídlé; dělené čelní sklo | opraveno |
+| Škoda 706 RO | přední náprava 2,35 m od čela, troje dveře | převis 1,41 m, rozvor 5,4 m; dvoje čtyřkřídlé dveře, vlevo dvířka řidiče | opraveno; přesná poloha dveří je odhad |
+| Škoda 706 RTO | přední náprava 2,35 m od čela, troje dveře | převis 1,57 m, rozvor 5,45 m; dvoje dvojkřídlé dveře, vlevo dvířka řidiče | opraveno; přesná poloha dveří je odhad |
+| Karosa B 731 | dělené čelní sklo, čtyřkřídlé dveře, převis 2,65 m | dělené okno zmizelo právě u B 731; troje dvoukřídlé dveře, přední užší; převis 2,29 m | opraveno |
+| Karosa B 931 | převis 2,75 m | převis 2,355 m, rozvor 5,6 m, troje dvoukřídlé dveře | opraveno |
+| Mercedes-Benz Citaro | převis 2,72 m | převis 2,805 m, rozvor 5,9 m | opraveno |
+| Praga NDO | motor pod kapotou před karoserií, dvoje dveře | motor pod kapotou mimo interiér; dvoudveřové vozy pro Prahu měly dveře na obou koncích | sedí podle textu, bez fotky |
+| Tatra 43, 111, 148, 24 | rozměry ze stránek | rozměry sedí, fotka se nestáhla | tvar zůstává odhad |
+| Praga L, Tatra 815 | – | rozměry na stránce nejsou, fotka se nestáhla | tvar i rozměry zůstávají odhad |
+
+## 5. Co zbývá
+
+- Fotky pro Pragu L, Tatry 43, 111, 148, 815 a 24, Pragu NDO, Škodu 706 RO a RTO, Karosy B 731 a B 931 a Citaro. Názvy souborů jsou v `NAVRH-fotky-modelu.md`.
+- Nákladní lodě: roky, rychlost a nosnost (české články o konkrétních typech se nepodařilo najít).

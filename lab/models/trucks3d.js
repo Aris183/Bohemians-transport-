@@ -1,5 +1,5 @@
 // 3D nákladní auta podle src/eras.js (klíč = id modelu). Každé auto = jen rozměry, tvary a barvy; stavebnice je v road.js.
-// Délky a šířky jsou z cs.wikipedia.org, kde je stránka uvádí (viz NAVRH-fotky-modelu.md); ostatní míry, tvary a barvy jsou odhad bez porovnání s fotkou.
+// Délky a šířky jsou z cs.wikipedia.org, kde je stránka uvádí (viz NAVRH-fotky-modelu.md); ostatní míry, tvary a barvy jsou odhad. S fotkou jsou porovnané Tatra 27 a Tatra 138.
 import { both } from './common.js';
 import { road, paint, spin, cargoBody, M } from './road.js';
 

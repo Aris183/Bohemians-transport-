@@ -229,7 +229,7 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
 - **3D auta a autobusy:** `lab/models/road.js` je společná stavebnice (kola, blatníky, kapota, kabina, skříň autobusu, valník, cisterna, poštovní skříň a náklad), `trucks3d.js` a `buses3d.js` mají pro každý typ jen rozměry, tvary a barvy. Klíčem je `id` z `src/eras.js`; vozidlo, které tam model nemá, se samo kreslí ve 2D. Nový model = jeden záznam v `TRUCKS` nebo `BUSES`. Rozměry se píšou jako vzdálenost „a“ od předního konce vozu v metrech. Model má nejvýš 6 000 trojúhelníků (hlídá test).
   - Náklad se ukazuje po třetinách. Podvozek s kabinou se staví jednou, nástavba podle zboží zvlášť. V jednom snímku se připravuje nových obrázků jen asi za 8 ms; do té doby je vidět minulý obrázek nebo 2D kresba.
   - Auto s modelem v zatáčce plynule natáčí (`roadHeading` v `lab/car3d.js`) a sklápí se podle svahu a mostu. Je to jen kresba, simulace dál zná čtyři směry.
-  - Tvary a barvy jsou zatím odhad bez porovnání s fotkami (stav u každého typu v `NAVRH-fotky-modelu.md`).
+  - Podle fotek jsou Tatra 27, Tatra 138 a Karosa ŠM 11; nápravy a dveře autobusů 706 RO, 706 RTO, ŠM 11, B 731, B 931 a Citaro podle rozměrů ze zdroje. Ostatní tvary a barvy jsou odhad (`NAVRH-overeni-udaju.md`, `NAVRH-fotky-modelu.md`).
   - Obrázky závisí i na stupni sněhu (`look.level`). Ořez v portálu, jízda mimo silnici a potápění řeší `truck()` v `renderer.js` stejně pro 2D i 3D.
   - Test: `tools/smoke-car3d.js`.
 - **Podniky ve 3D:** `lab/models/industry.js` staví modely ze stejných popisů v metrech jako 2D kresba (`src/factoryart.js`), takže změna popisu se projeví v obou. Háček `view3d.plant`, mezipaměť v `lab/plant3d.js`. Kouř, těžní kola a křídla mlýna jsou dál 2D přes model.

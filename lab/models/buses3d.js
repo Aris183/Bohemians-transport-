@@ -1,5 +1,5 @@
 // 3D autobusy podle src/eras.js (klíč = id modelu). Každý autobus = jen rozměry, okna, dveře a barvy; skříň, kola a okna staví road.js.
-// Délky, šířky, výšky a rozvory jsou z cs.wikipedia.org (viz NAVRH-fotky-modelu.md); rozmístění oken, tvary a barvy jsou odhad bez porovnání s fotkou.
+// Délky, šířky, výšky a rozvory jsou z cs.wikipedia.org (viz NAVRH-fotky-modelu.md); převisy, počet a křídla dveří také (NAVRH-overeni-udaju.md). Rozmístění oken, tvary a barvy jsou odhad, s fotkou je porovnaná jen Karosa ŠM 11.
 import { both } from './common.js';
 import { road, paint, spin, busBody, M } from './road.js';
 
