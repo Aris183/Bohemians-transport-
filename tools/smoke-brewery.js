@@ -24,6 +24,9 @@ const { chromium } = require('playwright'), OUT = process.argv[2];
     const cars = s.trucks.filter(k => ['water', 'hops', 'grain', 'beer', 'wine'].includes(k.cargo) && k.home.x === 28 && k.home.y === 29); cars.forEach(k => T.dispatchTruck(k)); let hop = 0, corn = 0, wet = 0; const got = {}, town = {};
     for (let d = 0; d < 260; d++) { for (let i = 0; i < 40; i++) L.simStep(); make(2); s.day++; cars.forEach(k => { k.cond = 100; k.broken = 0; if (k.earned > 0) got[k.cargo] = Math.round(k.earned); }); hop = Math.max(hop, br.hops); corn = Math.max(corn, br.grain); wet = Math.max(wet, h.water); s.towns.forEach(t => Object.entries(t.got || {}).forEach(([k, n]) => { town[k] = Math.max(town[k] || 0, n); })); s.pops = []; }
     ok('všech pět aut vydělalo', cars.length === 5 && Object.keys(got).length === 5, [cars.length, got]); ok('náklad došel, kam měl', hop > 0 && corn > 0 && wet > 0 && town.beer > 0 && town.wine > 0, [hop, corn, wet, town]);
+    // ruda z hranice do hutě vlakem (po roce IRON_END); huť se jen zapíše k nádraží elektrárny
+    const y0 = s.startYear; s.startYear = 1996; const k = s.trucks.find(q => q.type === 'train' && (q.wagons || []).every(w => w.cargo === 'fuel')), bo = I.border[0], keep = k && k.wagons, end = k && s.stations.find(z => z.id === k.orders[1].id), sm = { x: end.x, y: end.y - 5, lv: 1, ore: 0, coal: 0, steel: 0 }; I.smelter.push(sm); I.nuclear.forEach(q => { q.fuel = 999; });
+    bo.ore = 60; bo.fuel = 0; k.wagons = keep.map(w => ({ ...w, cargo: 'ore' })); k.cargo = 'ore'; T.dispatchTruck(k); let ore = 0; for (let i = 0; i < 9000; i++) { L.simStep(); k.cond = 100; k.broken = 0; ore = Math.max(ore, sm.ore); } I.smelter.pop(); s.startYear = y0; ok('vlak odvezl rudu z hranice do hutě a dostal zaplaceno', ore > 0 && k.earned > 0, [ore, k.earned, bo.ore]);
     return out;
   });
   r.forEach(q => ok(...q));

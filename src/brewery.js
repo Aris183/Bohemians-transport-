@@ -27,7 +27,7 @@ export function breweryStep(hasLoadStop) {
 
 // ---- texty panelů ----
 const stop = m => ', <b>zastávka</b> smí stát do ' + nearOf(m) + ' polí', day = m => levelOf(m).out * DAY_TICKS, lvl = (n, m) => n + ' (úroveň ' + (m.lv || 1) + ')';
-const have = (name, n, from) => '<b>' + name + ':</b> ' + (n > 0 ? '🟢 ' + n + ' ks ve skladu' : '⚪ zatím žádný, vozí se ' + from).replace('Obilí:</b> ⚪ zatím žádný', 'Obilí:</b> ⚪ zatím žádné');
+const have = (name, n, from) => '<b>' + name + ':</b> ' + (n > 0 ? '🟢 ' + n + ' ks ve skladu' : '⚪ sklad je prázdný, vozí se ' + from);
 export function breweryInfo(code, o, hasLoadStop) {
   const at = k => state.inds[k].find(l => l.x === o.x && l.y === o.y), full = (n, t) => n + ' ks' + (n >= BEER.stock ? ' (' + t + ')' : '');
   if (code === B.HOPYARD) { const m = at('hopyard'); return { title: lvl('Chmelnice', m), lines: [
