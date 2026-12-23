@@ -14,6 +14,7 @@ import { S3, project } from './main.js';
 import { hint, height, showTile, message, closeWindow } from './ui.js';
 import { pickTool, openGroup } from './build.js';
 import { showReach } from './place.js';
+import { labelAt } from './labels.js';
 import { paint } from './tiles.js';
 import { M, groundY, rideY } from './land.js';
 
@@ -25,6 +26,7 @@ export const news = [];   // poslední zprávy ze simulace (☰ → Zprávy)
 export function tapped(px, py) {
   if (pick) return pickTap(px, py);
   const v = S3.fleet.hit(px, py, 26, project); if (v) return openFor('truck', v.k);
+  const lb = labelAt(px, py); if (lb) return openFor('info', state.org[lb.y][lb.x]);   // popisek podniku
   const h = S3.rig.pick(px, py, height); S3.lastPick = h; if (!h) return closePanels();
   if (state.bld[h.y][h.x]) return openFor('info', state.org[h.y][h.x]);
   if (gateBroken(h.x, h.y) || state.hole[h.y][h.x]) { openFor('hole', { x: h.x, y: h.y }); return; }
