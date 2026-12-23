@@ -22,12 +22,12 @@ import { isPathSignal } from './signals.js';
 import { isCrossing, crossingRailAxis, gateDown } from './crossing.js';
 import { canPlace } from './buildings.js';
 import { nearOf } from './config.js';
-import { bridgeRun, deckHeight, DECK_H, btype, bridgeBase, isWired, rectDist, DOORS, depotDoor, doorFaces, bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, foundLevel, maxHeight, inTunnel, stationAtTile, stW, stH, dgLinks } from './world.js';
+import { isMouth, bridgeRun, deckHeight, DECK_H, btype, bridgeBase, isWired, rectDist, DOORS, depotDoor, doorFaces, bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, foundLevel, maxHeight, inTunnel, stationAtTile, stW, stH, dgLinks } from './world.js';
 import { settings } from './settings.js';
 import { airportGround, airportBuildings, planeArt } from './airart.js';
 import { drawPole, drawSpans, drawGantry, drawSubst, drawExport, drawBorderLines, drawFeeders, powerTint, poleKeys, gantryAt } from './powerart.js';
 import { drawWind, drawSolar, drawStore } from './renewart.js';
-import { mouthAt, mouthOf, behindMouth, floorZ, clipMouth, drawMouth, ghostMouth, portalBox, clearPortals } from './portalart.js';
+import { mouthAt, mouthOf, behindMouth, floorZ, clipMouth, drawMouth, drawCut, ghostMouth, portalBox, clearPortals } from './portalart.js';
 import { drawBorder } from './importart.js';
 
 const HW = TW / 2, HH = TH / 2;
@@ -115,16 +115,17 @@ const inM = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
 // takže na sebe kusy silnice navazují bez mezer (dřív na spojích vykukovaly trojúhelníčky trávy).
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const EXT = 0.04;   // kus silnice o kousek přesahuje hranu pole, aby mezi poli nebyl vidět šev
-const lifted = (pts, lift) => pts.map(([a, b]) => { const p = P(a, b); return [p[0], p[1] - lift - GZ(a, b)]; });   // body na povrchu terénu
+const lifted = (pts, lift, z) => pts.map(([a, b]) => { const p = P(a, b); return [p[0], p[1] - lift - (z ?? GZ(a, b))]; });   // body na povrchu terénu
 // Obdélník od středu pole (x, y) k jeho hraně ve směru (dx, dy); w = poloviční šířka (v polích).
 function armPts(x, y, dx, dy, w) {
   const cx = x + 0.5, cy = y + 0.5, ex = cx + dx * (0.5 + EXT), ey = cy + dy * (0.5 + EXT), px = -dy * w, py = dx * w;
   return [[cx + px - dx * w, cy + py - dy * w], [ex + px, ey + py], [ex - px, ey - py], [cx - px - dx * w, cy - py - dy * w]];
 }
+const cutZ = (x, y) => isMouth(x, y) ? tileBase(x, y) * HSTEP : undefined;   // vjezd tunelu je rovný zářez, i jeho hrana u kopce
 function band(x, y, arms, w, col) {
-  const cx = x + 0.5, cy = y + 0.5;
-  poly(lifted([[cx - w, cy - w], [cx + w, cy - w], [cx + w, cy + w], [cx - w, cy + w]], 0), col);
-  arms.forEach(([dx, dy]) => poly(lifted(armPts(x, y, dx, dy, w), 0), col));
+  const cx = x + 0.5, cy = y + 0.5, z = cutZ(x, y);
+  poly(lifted([[cx - w, cy - w], [cx + w, cy - w], [cx + w, cy + w], [cx - w, cy + w]], 0, z), col);
+  arms.forEach(([dx, dy]) => poly(lifted(armPts(x, y, dx, dy, w), 0, z), col));
 }
 // Napojí se silnice na sousední pole? (silnice, zastávka, depo, nebo most, který vede tímto směrem)
 function roadLink(x, y, dx, dy = 0) {   // (dx, dy) = směr od vlastního pole k sousednímu (x, y)
@@ -218,8 +219,8 @@ function roadLayer(x, y, edge) {
     const b = inM(x + dx, y + dy) && state.bld[y + dy][x + dx];
     if (b === B.LOAD || b === B.UNLOAD || b === B.PAX) poly(lifted(armPts(x, y, dx, dy, 0.5).map(([a, c], i) => i === 0 || i === 3 ? [a + dx * 0.5, c + dy * 0.5] : [a, c]), 0), texture('road', texS));
   });
-  ctx.setLineDash([3, 3]);
-  arms.forEach(([dx, dy]) => line(PZ(x + 0.5, y + 0.5), PZ(x + 0.5 + dx * 0.5, y + 0.5 + dy * 0.5), '#e6dfae', 0.9));
+  ctx.setLineDash([3, 3]); const cz = cutZ(x, y);
+  arms.forEach(([dx, dy]) => line(...lifted([[x + 0.5, y + 0.5], [x + 0.5 + dx * 0.5, y + 0.5 + dy * 0.5]], 0, cz), '#e6dfae', 0.9));
   ctx.setLineDash([]);
   if (state.hole[y][x]) {   // výmol: tmavá díra s rozbitým okrajem a menší dírka vedle
     const a = PZ(x + 0.62, y + 0.38), b = PZ(x + 0.4, y + 0.66);
@@ -379,7 +380,7 @@ function trainSegs(k) {
 // Vjezd tunelu: násep, zeď a otvor (portalart.js), v laboratoři 3D model. Kreslí se u prvního pole pod kopcem: vjezd k divákovi před vozidly, odvrácený až po nich.
 function drawPortals(x, y, S, lod) {
   const dx = state.tunnel[y][x] % 2, dy = 1 - dx, l = [mouthAt(x - dx, y - dy), mouthAt(x + dx, y + dy)].filter(m => m && m.ix === x && m.iy === y);   // nejdřív odvrácený (zadní) portál
-  l.forEach(m => { if (!view3d.portal || !view3d.portal(ctx, m, now)) drawMouth(ctx, m, S, lod, gauge); });
+  l.forEach(m => drawMouth(ctx, m, S, lod, gauge, view3d.portal && ((c, q) => view3d.portal(c, q, now))));
 }
 // Je odvrácený portál schovaný za stromy nebo stavbou před ním?
 const covered = m => [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2], [2, 2]].some(([a, b]) => { const x = m.ix + a, y = m.iy + b; return inM(x, y) && (hasTrees(x, y) || (state.bld[y][x] && !isRoadBld(state.bld[y][x]) && state.bld[y][x] !== B.RSTOP)); });
@@ -957,6 +958,7 @@ export function draw() {
     const fk = y * N + x; if (S ? front.has(fk) && hasTrees(x, y) : near.has(fk)) forestTile(x, y, lod, S ? (lod ? null : treesOf(x, y, q)) : near.get(fk), S ? front.get(fk) : null, tr);
     if (!S) herd(ctx, x, y, Math.min(s, 12), lod);
     if (state.tunnel[y][x] && inTunnel(x, y)) drawPortals(x, y, S || s, lod);
+    const mouth = state.tunnel[y][x] ? mouthAt(x, y) : null; if (mouth) drawCut(ctx, mouth, S || s, lod, 0);
     if (b === B.RSTOP) stationBack(x, y);
     if (sigSet.has(y * N + x)) drawSignal(sigSet.get(y * N + x));
     if (wreckSet.has(y * N + x)) drawWreck(wreckSet.get(y * N + x));
@@ -968,6 +970,7 @@ export function draw() {
     vehiclesAt(y * N + x);   // auto stojí před budovami za sebou a pod střechami před sebou
     if (state.bridge[y][x]) for (const [id, l] of spans) { const [u, v] = l[l.length - 1]; if (u === x && v === y && !(inM(x + 1, y) && id[0] === 'x' && state.bridge[y][x + 1]) && !(inM(x, y + 1) && id[0] === 'y' && state.bridge[y + 1][x])) { l.forEach(p => bridgeLayer(p[0], p[1], 'front')); spans.delete(id); } }   // celý most hotový: přední strana přes vlak
     if (!lod && isCrossing(x, y)) drawGates(x, y, true);
+    if (mouth) drawCut(ctx, mouth, S || s, lod, 1);
     if (wired) drawWire(x, y, true, lod);
     if (b === B.RSTOP) drawStop(x, y, true);     // nádraží: přední část (u velkého i střecha) každého pole zvlášť
     if (b === B.HOUSE) { if (!S || front.has(fk)) { houseS = S || houseScale(s); houseCut = !S; houseOnGround(x, y, lod, S ? front.get(fk) : null); } }   // dům je v mezipaměti; znovu jen před autem

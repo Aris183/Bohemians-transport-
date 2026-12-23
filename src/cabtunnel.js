@@ -4,7 +4,8 @@ import { state } from './state.js';
 import { inMap, inTunnel, tunnelAxis, tileCorners } from './world.js';
 
 const HALF = 0.43, SPRING = 0.3, RISE = 0.27;   // půlka šířky, výška rovné stěny a výška klenby (v polích)
-const RIM = 0.13;                                // šířka kamenného portálu
+const RIM = 0.06;                                // šířka věnce kolem otvoru
+export const CREST = 0.7;                        // výška koruny portálu nad kolejí; až sem sahá násep (cabview.js hAt)
 const LAMP_STEP = 1.5;                           // po kolika polích je lampa na stropě
 const SEE = 12;                                  // odkud (v polích) je portál před vlakem vidět
 
@@ -19,24 +20,26 @@ export function tunnelAhead(cx, cy, gx, gy, lev) {
   const level = q => { const x = x0 + dx * q, y = y0 + dy * q; return inMap(x, y) ? Math.min(...tileCorners(x, y)) * lev : 0; };
   const mx = x0 + dx * i, my = y0 + dy * i, dIn = (edge(i) - along) * s, dOut = (edge(e + 1) - along) * s, l0 = level(i - 1), l1 = level(e + 1);
   const base = dIn >= 0 ? l0 : l0 + (l1 - l0) * (-dIn / (dOut - dIn));
-  return { dIn, dOut, base, side: dx ? (cy - my - 0.5) * dx : -(cx - mx - 0.5) * dy, pos: along * s, dx, dy, rail: state.tunnel[my][mx] > 2, inside: dIn < 0 };
+  return { dIn, dOut, end: l1, base, side: dx ? (cy - my - 0.5) * dx : -(cx - mx - 0.5) * dy, pos: along * s, dx, dy, rail: state.tunnel[my][mx] > 2, inside: dIn < 0 };
 }
 
 const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >> 13)) * 1274126177 | 0; return ((h ^ (h >> 16)) >>> 0) / 4294967296; };
 const inProfile = (l, z, g) => z > -0.02 && Math.abs(l) < HALF + g && (z < SPRING || (l / (HALF + g)) ** 2 + ((z - SPRING) / (RISE + g)) ** 2 < 1);
 
 // Vykreslí tunel t do buf (LW × LH). ang = o kolik je pohled natočený od osy tunelu, z0 = výška očí nad podlahou, hidden(c) = řádek, od kterého dolů je portál zakrytý bližším terénem.
+// Výška čelní zdi na místě l napříč: uprostřed koruna, k okrajům pole šikmá ramena k terénu.
+const faceTop = l => { const a = Math.abs(l); return a < 0.37 ? CREST : a > 0.5 ? -1 : CREST - (a - 0.37) * 2.6; };
 export function castTunnel(buf, LW, LH, HZl, FL, t, ang, z0, hidden) {
   const cosA = Math.cos(ang), sinA = Math.sin(ang), l0 = t.side, half = LW / 2, out = !t.inside;
   for (let c = 0; c < LW; c++) {
     const o = (c + 0.5 - half) / FL, da = cosA - sinA * o, dl = sinA + cosA * o;
     if (out && da < 0.05) continue;
-    const tIn = out ? t.dIn / da : 0, lIn = l0 + dl * tIn; if (out && Math.abs(lIn) > HALF + RIM) continue;
+    const tIn = out ? t.dIn / da : 0, lIn = l0 + dl * tIn; if (out && Math.abs(lIn) > 0.5) continue;
     const tWall = Math.abs(dl) < 1e-5 ? 1e6 : ((dl > 0 ? HALF : -HALF) - l0) / dl, lim = out ? Math.min(LH, hidden(c)) : LH;
     for (let y = 0; y < lim; y++) {
       const dz = (HZl - y - 0.5) / FL, i = y * LW + c;
       if (out) {   // portál: kamenný oblouk kolem otvoru
-        const zIn = z0 + dz * tIn; if (!inProfile(lIn, zIn, 0)) { if (inProfile(lIn, zIn, RIM)) buf[i] = portal(lIn, zIn); continue; }
+        const zIn = z0 + dz * tIn; if (!inProfile(lIn, zIn, 0)) { if (inProfile(lIn, zIn, RIM)) buf[i] = portal(lIn, zIn); else if (zIn > -0.03 && zIn < faceTop(lIn)) buf[i] = face(lIn, zIn, tIn, t.rail); continue; }
       }
       let tt = tWall, part = 1;   // 0 podlaha, 1 stěna, 2 klenba
       if (dz < 0) { const f = -z0 / dz; if (f < tt) { tt = f; part = 0; } }
@@ -52,6 +55,11 @@ export function castTunnel(buf, LW, LH, HZl, FL, t, ang, z0, hidden) {
 function portal(l, z) {   // klenáky po obvodu, boky z kvádrů
   const k = z > SPRING ? Math.floor(Math.atan2(z - SPRING, l) * 7) : Math.floor(z / 0.1) + 40, v = 0.88 + 0.2 * hash(k, l > 0 ? 3 : 5);
   return rgb(150 * v, 143 * v, 128 * v);
+}
+export function face(l, z, d, rail) {   // zdivo čela: kvádry (železnice) nebo beton (silnice), nahoře světlé krycí desky
+  if (z > faceTop(l) - 0.05) return rgb(196, 188, 168);
+  let v = rail ? 0.86 + 0.24 * hash(Math.floor(l * 8 + (Math.floor(z / 0.055) & 1) * 0.5), Math.floor(z / 0.055)) : 0.98; if (d < 7 && (rail ? z / 0.055 % 1 < 0.12 : z / 0.2 % 1 < 0.05)) v *= 0.76; if (z < 0.08) v *= 0.86;
+  return rail ? rgb(138 * v, 130 * v, 114 * v) : rgb(150 * v, 149 * v, 142 * v);
 }
 const rgb = (r, g, b) => (255 << 24) | ((b > 255 ? 255 : b < 0 ? 0 : b) << 16) | ((g > 255 ? 255 : g < 0 ? 0 : g) << 8) | (r > 255 ? 255 : r < 0 ? 0 : r | 0);
 

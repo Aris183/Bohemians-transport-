@@ -5,7 +5,7 @@
 // Sklon terénu na obrazovce nikdy nezakryje, co leží za ním (8 px výšky = 8 px hloubky pole), takže odvrácený výjezd je vidět zezadu: násep, koruna zdi a za ní vozidla.
 import { N, TW, TH, HSTEP } from './config.js';
 import { state } from './state.js';
-import { inTunnel, rawCorners } from './world.js';
+import { inTunnel, rawCorners, tileCorners } from './world.js';
 import { texture, meadow } from './groundart.js';
 
 const HW = TW / 2, HH = TH / 2;
@@ -22,7 +22,7 @@ export function mouthAt(x, y) {
   const k = hill(x - dx, y - dy) ? -1 : hill(x + dx, y + dy) ? 1 : 0; if (!k) return null;
   const ix = x + dx * k, iy = y + dy * k, c = rawCorners(ix, iy), front = k < 0;
   const h = ax ? front ? [c[1], c[2], c[0], c[3]] : [c[0], c[3], c[1], c[2]] : front ? [c[3], c[2], c[0], c[1]] : [c[0], c[1], c[3], c[2]];   // výšky rohů pole pod kopcem: hrana vjezdu (t 0, 1), protější hrana (t 0, 1)
-  const base = Math.min(h[0], h[1]);
+  const base = tileCorners(x, y)[0];   // vjezdové pole je zářez ve svahu
   return { x, y, ix, iy, ax, k, front, rail: v > 2, base, h: h.map(q => (q - base) * HSTEP), v };
 }
 const near = (m, d) => { const n = mouthAt(m.x + (m.ax ? 0 : d), m.y + (m.ax ? d : 0)); return !!n && n.ax === m.ax && n.front === m.front && n.base === m.base; };   // souběžný tunel hned vedle: zeď pokračuje bez přerušení
@@ -73,9 +73,15 @@ function turf(g, m, S, pts, lod, foot, soft) {
   const A = q[foot], B = q[foot + 1], O = q[foot === 2 ? 0 : foot - 1], ux = B[0] - A[0], uy = B[1] - A[1], l = Math.hypot(ux, uy), d = ((O[0] - A[0]) * -uy + (O[1] - A[1]) * ux) / l * soft; if (!(l > 0.5) || Math.abs(d) < 0.3) return;
   const e = g.createLinearGradient(A[0], A[1], A[0] - uy / l * d, A[1] + ux / l * d); e.addColorStop(0, 'rgba(0,0,0,1)'); e.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = g.strokeStyle = e; g.lineWidth = 0.5; g.fill(); g.stroke(); g.globalCompositeOperation = 'source-over';
 }
+function grass(g, m, S, lod, pts, rise) {   // kus trávy se stínováním svahu, který po ose stoupá o rise px na pole
+  poly(g, pts.map(q => at(m, ...q)), meadow() || '#6a9a48'); if (!lod) { g.fillStyle = texture('grass', S > 4 ? 4 : S); g.fill(); }
+  const s = m.k * rise / HSTEP, k = m.ax ? 0.2 * s : -0.13 * s; g.fillStyle = k > 0 ? 'rgba(255,246,170,' + Math.min(0.34, k * 1.15) + ')' : 'rgba(12,38,16,' + Math.min(0.42, -k * 1.5) + ')'; g.fill();
+}
 function mound(g, m, o, S, lod) {
   const other = mouthAt(m.ix + (m.ix - m.x), m.iy + (m.iy - m.y)), far = other ? (other.rail ? PORTAL.rail : PORTAL.road).top + (other.base - m.base) * HSTEP : null;   // tunel s jediným polem pod kopcem: násep jde od portálu k portálu
-  const p = profile(m, o), z = t => far ?? m.h[2] + (m.h[3] - m.h[2]) * t, a = p[1], b = p[2];
+  const p = profile(m, o), e = 0.015; if (m.jl) p[1] = [-e, p[1][1]]; if (m.jr) p[2] = [1 + e, p[2][1]];
+  const z = t => far ?? m.h[2] + (m.h[3] - m.h[2]) * t, a = p[1], b = p[2];
+  if (!m.front && m.h[0] + m.h[1] > 0) grass(g, m, S, lod, [[0, 0, -1.4], [0, 0, m.h[0]], [0, 1, m.h[1]], [0, 1, -1.4]], (m.h[2] + m.h[3] - m.h[0] - m.h[1]) / 2);   // za odvráceným vjezdem začíná svah výš než kolej: jeho tráva zakryje konec zářezu
   if (!m.jl) turf(g, m, S, [[0, a[0], a[1]], [0, 0, m.h[0]], [1, 0, m.h[2]], [1, a[0], z(a[0])]], lod, 1, 0.3);
   turf(g, m, S, [[0, a[0], a[1]], [0, b[0], b[1]], [1, b[0], z(b[0])], [1, a[0], z(a[0])]], lod, 2, far == null ? 0.35 : 0);
   if (!m.jr) turf(g, m, S, [[0, b[0], b[1]], [0, 1, m.h[1]], [1, 1, m.h[3]], [1, b[0], z(b[0])]], lod, 1, m.front ? 0.3 : 0);
@@ -93,7 +99,7 @@ function inside(g, m, o, lod) {   // tmavý otvor: podlaha s kolejí nebo silnic
 }
 const TH_W = 0.08;   // tloušťka koruny zdi (v polích)
 function wall(g, m, o, lod) {   // čelní zeď s otvorem
-  const f = m.ax ? 0.74 : 0.92, col = tone(o.wall, f), P = profile(m, o, 1.6), face = [[0, m.h[0] - 0.3], ...P, [1, m.h[1] - 0.3]].map(([t, z]) => at(m, 0, t, z));
+  const f = m.ax ? 0.74 : 0.92, col = tone(o.wall, f), P = profile(m, o, 1.6), face = [[0, -0.3], ...P, [1, -0.3]].map(([t, z]) => at(m, 0, t, z));
   poly(g, face, col);
   if (!lod) {   // řádky kvádrů, u silnice jen pracovní spáry betonu
     g.save(); poly(g, face); g.clip(); g.strokeStyle = 'rgba(50,44,34,.34)'; g.lineWidth = 0.32; g.beginPath(); const dz = m.rail ? 2 : 4.2, du = m.rail ? 0.16 : 0.3;
@@ -113,22 +119,40 @@ function coping(g, m, o, lod) {   // koruna zdi: světlé krycí desky, vidět i
   if (lod) return;
   g.strokeStyle = 'rgba(60,54,44,.45)'; g.lineWidth = 0.3; g.beginPath(); for (let t = P[1][0] + 0.12; t < P[2][0]; t += 0.13) { const a = at(m, s0, t, o.top + 1.6), b = at(m, s1, t, o.top + 1.6); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); } g.stroke();
 }
-function paint(g, m, S, lod) {
+function paint(g, m, S, lod, only) {
   const o = m.rail ? PORTAL.rail : PORTAL.road, cv = document.createElement('canvas'), e = cv.getContext('2d'); g.lineJoin = 'round';
   cv.width = g.canvas.width; cv.height = g.canvas.height; e.setTransform(g.getTransform()); mound(e, m, o, S, lod);   // násep zvlášť, protože se mu změkčuje pata
   const earth = () => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cv, 0, 0); g.restore(); };
+  if (only) { earth(); return; }   // čelo nakreslí 3D model
   if (m.front) { earth(); wall(g, m, o, lod); coping(g, m, o, lod); } else { coping(g, m, o, lod); earth(); }
 }
+
+// Boky zářezu ve vjezdovém poli, když okolní svah stoupá: vzdálenější bok je opěrná zeď (před vozidly), přes bližší převisá tráva sousedního svahu (kreslí se až po vozidlech).
+function cutSide(g, m, S, lod, near) {
+  const o = m.rail ? PORTAL.rail : PORTAL.road, t = near ? 1 : 0, h = m.h[t], a = at(m, -1, t, 0), b = at(m, 0, t, h), c = at(m, 0, t, 0), tri = [a, b, c];
+  if (near) {
+    grass(g, m, S, lod, [[-1, 1, 0], [0, 1, h], [0, 1, 0]], h);
+  } else {
+    poly(g, tri, tone(o.wall, m.ax ? 0.92 : 0.74));
+    if (!lod) { g.save(); g.clip(); g.strokeStyle = 'rgba(50,44,34,.34)'; g.lineWidth = 0.32; g.beginPath(); for (let z = 2; z < h; z += 2) { const p = at(m, -1, t, z), q = at(m, 0, t, z); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); } for (let s = -0.94; s < 0; s += 0.16) { const p = at(m, s, t, 0), q = at(m, s, t, h); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); } g.stroke(); g.restore(); }
+  }
+  g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = tone(o.cap, near ? 0.95 : 1.08); g.lineWidth = 0.9; g.lineCap = 'round'; g.stroke();   // krycí desky podél zářezu
+}
+export function drawCut(ctx, m, S, lod, side) { if (m.h[side ? 1 : 0] > 0 && !near(m, side ? 1 : -1)) cutSide(ctx, m, S, lod, side); }
 
 // Hotové portály v malých plátnech (kreslí se každý snímek ve správném pořadí s vozidly, ale jen jako obrázek).
 const cache = new Map();
 export const clearPortals = () => cache.clear();
 export const portalBox = m => { const c = at(m, 0.5, 0.5, 0), up = Math.max(16, ...m.h); return [c[0] - 26, c[1] - up - 12, c[0] + 26, c[1] + 18]; };
-export function drawMouth(ctx, m, S, lod, gauge) {
+export function drawMouth(ctx, m, S, lod, gauge, model) {   // model = funkce, která nakreslí čelo ve 3D (vrací false, když to nejde)
+  if (model && !lod) { m.jl = near(m, -1); m.jr = near(m, 1); sprite(ctx, m, S, lod, gauge, true); if (model(ctx, m)) return; }
+  sprite(ctx, m, S, lod, gauge, false);
+}
+function sprite(ctx, m, S, lod, gauge, only) {
   m.jl = near(m, -1); m.jr = near(m, 1); m.gauge = gauge; S = Math.min(12, Math.max(1, S));
-  const id = [m.x, m.y, m.v, m.k, m.base, m.h.join('.'), +m.jl, +m.jr, +!!lod, S, gauge, state.map[m.iy][m.ix]].join(); let c = cache.get(id); const b = portalBox(m), x0 = Math.floor(b[0]), y0 = Math.floor(b[1]);
+  const id = [m.x, m.y, m.v, m.k, m.base, m.h.join('.'), +m.jl, +m.jr, +!!lod, +only, S, gauge, state.map[m.iy][m.ix]].join(); let c = cache.get(id); const b = portalBox(m), x0 = Math.floor(b[0]), y0 = Math.floor(b[1]);
   if (!c) {
-    c = document.createElement('canvas'); c.width = Math.ceil((b[2] - x0) * S); c.height = Math.ceil((b[3] - y0) * S); const g = c.getContext('2d'); g.setTransform(S, 0, 0, S, -x0 * S, -y0 * S); paint(g, m, S, lod);
+    c = document.createElement('canvas'); c.width = Math.ceil((b[2] - x0) * S); c.height = Math.ceil((b[3] - y0) * S); const g = c.getContext('2d'); g.setTransform(S, 0, 0, S, -x0 * S, -y0 * S); paint(g, m, S, lod, only);
     if (cache.size > 40) cache.delete(cache.keys().next().value); cache.set(id, c);
   }
   ctx.drawImage(c, x0, y0, c.width / S, c.height / S);
