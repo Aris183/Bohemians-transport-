@@ -25,6 +25,7 @@ function noise(x, y, px = 0, py = 0) {
 const TINT_W = 256, TINT_H = 128, TINT_PX = 8;   // odstíny louky: obrázek 256 × 128, jeden bod = 8 px mapy (opakuje se po 64 polích)
 const MEADOW = [[86, 137, 58], [101, 154, 66], [122, 168, 76], [150, 172, 86]];   // od svěží po suchou trávu
 let tintCv = null, tintP = null;
+export const meadow = () => tintP;   // odstín louky jako výplň (násep u portálu tunelu)
 function tint() {
   if (tintCv) return tintCv;
   tintCv = canvasOf(TINT_W, TINT_H); const g = tintCv.getContext('2d'), im = g.createImageData(TINT_W, TINT_H);
