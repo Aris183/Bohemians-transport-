@@ -1,0 +1,85 @@
+// Krajina rozdělená na bloky 16 × 16 polí. Každý blok je jedna síť (terén, cesty, stavby) a dvě sady stromů; mimo záběr se nekreslí a podle vzdálenosti ubírá podrobností.
+// Otisk bloku (signature) hlídá, na čem jeho vzhled závisí: po stavbě, růstu města nebo kácení se přestaví jen dotčené bloky, a to po kouscích, aby se obraz nezasekl.
+import { Mesh, InstancedMesh, Object3D, Color, Group } from '../vendor/three.min.js';
+import { N } from '../../src/config.js';
+import { state } from '../../src/state.js';
+import { bridgeAxis, bridgeRun, inTunnel } from '../../src/world.js';
+import { syncCurves, curveSig } from '../../src/curves.js';
+import { syncFields, fieldAt, cropStage } from '../../src/fields.js';
+import { powerNet } from '../../src/power.js';
+import { Buf } from './buf.js';
+import { ground, canopy, outside } from './ground.js';
+import { road, rail, bridge, portal, wire, power, signal, gate } from './ways.js';
+import { objects, trees, youngStage, INDS, plantLevel } from './objects.js';
+import { treeShapes, shade } from './trees.js';
+import { M, railArmsAt } from './land.js';
+
+export const SIZE_C = 16;
+const buf = new Buf(65536), lists = { con: [], leaf: [] }, dummy = new Object3D(), col = new Color();
+export const stats = { builds: 0, ms: 0, max: 0, last: 0, treeBuilds: 0 };   // přestavby bloků (měření výkonu)
+
+export class World3 {
+  constructor(scene, material) {
+    this.group = new Group(); scene.add(this.group); this.mat = material; this.shapes = treeShapes(); this.list = []; this.cursor = 0; this.queue = []; this.objSig = new Int32Array(0); this.poleSig = new Int32Array(0); this.net = null; this.reset();
+  }
+  // Nová nebo nahraná hra: bloky se zahodí a postaví znovu.
+  reset() {
+    for (const c of this.list) this.drop(c); this.list = []; this.n = Math.ceil(N / SIZE_C); this.cursor = 0; this.net = null; this.objSig = new Int32Array(this.n * this.n); this.poleSig = new Int32Array(this.n * this.n);
+    if (this.out) { this.group.remove(this.out); this.out.geometry.dispose(); } this.sync(); this.out = new Mesh(outside(), this.mat); this.out.receiveShadow = false; this.group.add(this.out);
+    for (let j = 0; j < this.n; j++) for (let i = 0; i < this.n; i++) this.list.push({ i, j, x0: i * SIZE_C, y0: j * SIZE_C, x1: Math.min(N, (i + 1) * SIZE_C), y1: Math.min(N, (j + 1) * SIZE_C), sig: null, tsig: null, dirty: true, tdirty: true, mesh: null, con: null, leaf: null, cx: (i + 0.5) * SIZE_C * M, cz: (j + 0.5) * SIZE_C * M, d: 0 });
+  }
+  drop(c) { for (const k of ['mesh', 'con', 'leaf']) if (c[k]) { this.group.remove(c[k]); if (k === 'mesh') c[k].geometry.dispose(); else c[k].dispose(); c[k] = null; } }
+  // Údaje společné pro celou mapu, jednou za průchod: oblouky kolejí, pole, otisky seznamů staveb a vedení.
+  sync() {
+    syncCurves(railArmsAt); syncFields(); const o = this.objSig, n = this.n, add = (x, y, v) => { const i = Math.min(n - 1, y >> 4) * n + Math.min(n - 1, x >> 4); o[i] = Math.imul(o[i], 31) + v + x * 7 + y * 131 | 0; }; o.fill(7);
+    for (const [key, code] of INDS) for (const m of state.inds[key] || []) add(m.x, m.y, code * 100 + plantLevel(code, m)); for (const s of state.stations) add(s.x, s.y, (s.len || 1) * 7 + (s.tracks || 1) * 77 + (s.big ? 5 : 0) + (s.axis === 'y' ? 3 : 0) + (s.size || 0) * 1000 + s.kind.length * 9);
+    for (const d of state.depots) add(d.x, d.y, 4000 + (d.face || 0)); for (const s of state.subs) add(s.x, s.y, 5000); for (const s of state.exports) add(s.x, s.y, 5001); for (const r of state.renew) add(r.x, r.y, 6000 + r.kind.length); for (const s of state.signals) add(s.x, s.y, 7000 + (s.dir || 0) * 10 + s.type.length + s.type.charCodeAt(0));
+    const net = powerNet(); if (net !== this.net) { this.net = net; const p = this.poleSig; p.fill(3); const at = (x, y, v) => { const i = Math.min(n - 1, y >> 4) * n + Math.min(n - 1, x >> 4); p[i] = Math.imul(p[i], 31) + v | 0; }; net.poles.forEach((q, k) => at(q.x, q.y, k * 3 + (q.arm[0] * 10 | 0) + q.term)); net.spans.forEach(s => at(s.a.x, s.a.y, s.b.x * 77 + s.b.y)); }
+  }
+  sign(c) {
+    let h = 17; const mixIn = v => { h = Math.imul(h, 31) + v | 0; }, x0 = Math.max(0, c.x0 - 1), x1 = Math.min(N, c.x1 + 1), farms = state.inds.farm && state.inds.farm.length;
+    for (let y = Math.max(0, c.y0 - 1), ye = Math.min(N, c.y1 + 1); y < ye; y++) {
+      const m = state.map[y], b = state.bld[y], r = state.road[y], l = state.rail[y], g = state.dg[y], w = state.wire[y], br = state.bridge[y], t = state.tunnel[y], f = state.fnd[y], hs = state.house[y], hl = state.hole[y], h0 = state.hgt[y], h1 = state.hgt[y + 1];
+      for (let x = x0; x < x1; x++) {
+        h = Math.imul(h, 31) + m[x] + b[x] * 5 + (r[x] ? 211 : 0) + l[x] * 431 + g[x] * 863 | 0; h = Math.imul(h, 31) + (w[x] ? 3 : 0) + br[x] * 7 + t[x] * 61 + f[x] * 307 + hs[x] * 4099 + (hl[x] ? 13 : 0) | 0; h = Math.imul(h, 31) + h0[x] + h1[x + 1] * 17 | 0;
+        if (l[x]) mixIn(curveSig(x, y)); if (br[x]) { const ax = bridgeAxis(x, y) === 'x' ? 1 : 0, q = bridgeRun(x, y, ax, 1 - ax); mixIn(q.i * 64 + q.len + ax * 5000); } if (farms && !b[x] && m[x] === 0) { const id = fieldAt(x, y); if (id) mixIn(id * 200 + cropStage(id)); }
+      }
+    }
+    const i = c.j * this.n + c.i; mixIn(this.objSig[i]); mixIn(this.poleSig[i]); return h;
+  }
+  treeSign(c) { let h = 5; for (let y = c.y0; y < c.y1; y++) { const m = state.map[y], s = state.stock[y], b = state.bld[y], r = state.road[y], l = state.rail[y]; for (let x = c.x0; x < c.x1; x++) h = Math.imul(h, 31) + m[x] * 11 + (m[x] === 1 ? Math.min(5, Math.ceil(s[x] / 4)) : 0) + (b[x] ? 97 : 0) + (r[x] || l[x] || state.bridge[y][x] ? 193 : 0) + state.hgt[y][x] * 389 + (state.pline[y][x] ? 7 : 0) + (state.regrow.length ? youngStage(x, y) + 1 : 0) * 1543 | 0; } return h; }
+  // Projde další bloky a najde ty, které se změnily. Vrací true po dokončení celého průchodu.
+  check(ms) {
+    const t0 = performance.now(); do { if (!this.cursor) this.sync(); const c = this.list[this.cursor]; if (c.mesh) { if (!c.dirty && this.sign(c) !== c.sig) c.dirty = true; if (!c.tdirty && this.treeSign(c) !== c.tsig) c.tdirty = true; } this.cursor = (this.cursor + 1) % this.list.length; } while (this.cursor && performance.now() - t0 < ms); return !this.cursor;
+  }
+  build(c) {
+    const t0 = performance.now(), b = buf.reset(); c.sig = this.sign(c); ground(b, c.x0, c.y0, c.x1, c.y1);
+    for (let y = c.y0; y < c.y1; y++) for (let x = c.x0; x < c.x1; x++) { if (state.road[y][x]) road(b, x, y); if (state.rail[y][x]) rail(b, x, y); if (state.bridge[y][x]) bridge(b, x, y); if (state.tunnel[y][x] && inTunnel(x, y)) portal(b, x, y); if (state.wire[y][x]) wire(b, x, y); if (state.rail[y][x] && state.road[y][x]) gate(b, x, y); if (state.map[y][x] === 1 && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x]) canopy(b, x, y); }
+    objects(b, c.x0, c.y0, c.x1, c.y1); power(b, c.x0, c.y0, c.x1, c.y1); for (const s of state.signals) if (s.x >= c.x0 && s.y >= c.y0 && s.x < c.x1 && s.y < c.y1) signal(b, s);
+    const g = b.geometry(); if (c.mesh) { c.mesh.geometry.dispose(); c.mesh.geometry = g; } else { c.mesh = new Mesh(g, this.mat); c.mesh.matrixAutoUpdate = false; c.mesh.receiveShadow = true; c.mesh.userData.c = c; this.group.add(c.mesh); } c.dirty = false; c.lod = -1; c.sphere = g.boundingSphere;
+    const ms = performance.now() - t0; stats.builds++; stats.ms += ms; stats.last = ms; stats.max = Math.max(stats.max, ms);
+  }
+  buildTrees(c) {
+    c.tsig = this.treeSign(c); trees(lists, c.x0, c.y0, c.x1, c.y1); stats.treeBuilds++;
+    for (const k of ['con', 'leaf']) {
+      const l = lists[k], n = l.length / 6; let m = c[k]; if (m && (n > m.instanceMatrix.count || !n)) { this.group.remove(m); m.dispose(); m = c[k] = null; } if (!n) continue;
+      if (!m) { m = c[k] = new InstancedMesh(this.shapes[k][0], this.mat, n + 4); m.matrixAutoUpdate = false; m.receiveShadow = false; this.group.add(m); m.setColorAt(0, col); } m.count = n;
+      for (let i = 0; i < n; i++) { const q = i * 6, s = l[q + 3]; dummy.position.set(l[q], l[q + 1], l[q + 2]); dummy.rotation.set(0, l[q + 4], 0); dummy.scale.set(s, s * (0.92 + (l[q + 5] * 7 % 1) * 0.2), s); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); shade(k, l[q + 5], col); m.setColorAt(i, col); }
+      m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; m.boundingSphere = c.sphere; m.userData.near = -1;
+    }
+    c.tdirty = false; c.lod = -1;
+  }
+  // Postaví bloky, které chybějí nebo se změnily: nejdřív ty nejblíž kameře. Vrací počet zbývajících.
+  work(ms, maxD) {
+    const t0 = performance.now(); let left = 0; for (;;) { let best = null, bd = maxD; left = 0; for (const c of this.list) if ((c.dirty || c.tdirty) && c.d < maxD) { left++; if (c.d < bd) { bd = c.d; best = c; } } if (!best || performance.now() - t0 >= ms) return left; if (best.dirty) this.build(best); if (best.tdirty) this.buildTrees(best); }
+  }
+  // Podrobnost podle vzdálenosti od kamery. q = kvalita { fine, tree, mid } v metrech.
+  lod(cam, q, shadow) {
+    for (const c of this.list) {
+      const r = c.sphere ? c.sphere.radius : SIZE_C * M * 0.7, dx = cam.x - c.cx, dz = cam.z - c.cz, dy = cam.y - (c.sphere ? c.sphere.center.y : 0); c.d = Math.max(0, Math.sqrt(dx * dx + dy * dy + dz * dz) - r * 0.75); if (!c.mesh) continue;
+      const on = c.d < q.far, lod = !on ? 3 : c.d < q.fine ? 0 : c.d < q.tree ? 1 : 2, near = c.d < q.mid ? 0 : 1; c.mesh.visible = on; const sh = shadow > 0 && c.d < shadow; c.mesh.castShadow = sh;
+      if (lod !== c.lod) { c.lod = lod; const [a, b, f] = c.mesh.geometry.userData.part; if (lod === 0) c.mesh.geometry.setDrawRange(a, b + f); else if (lod === 1) c.mesh.geometry.setDrawRange(a, b); else c.mesh.geometry.setDrawRange(0, a + b); }
+      for (let i = 0; i < 2; i++) { const k = i ? 'leaf' : 'con', m = c[k]; if (!m) continue; m.visible = lod < 2; m.castShadow = sh; if (m.userData.near !== near) { m.userData.near = near; m.geometry = this.shapes[k][near]; } }
+    }
+  }
+}
