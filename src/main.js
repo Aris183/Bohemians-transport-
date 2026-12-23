@@ -5,7 +5,7 @@ import { initSound, soundTick } from './sound.js';
 import { initDrag } from './drag.js';
 import { state, resetGame } from './state.js';
 import { generateWorld } from './generation.js';
-import { centerCamera, cam } from './camera.js';
+import { centerCamera, lookAt, cam } from './camera.js';
 import { initRenderer, draw } from './renderer.js';
 import { initControls } from './controls.js';
 import { initUI, say, sayHint, refreshHud, refreshButtons, refreshPanels, syncUI, openInfo, openPanel, openMenu } from './interface.js';
@@ -16,11 +16,12 @@ import { syncTrains3d } from './train3d.js';
 import { newsYear } from './newspaper.js';
 import { settings, loadSettings, applySettings } from './settings.js';
 import { initMenu, showPause, hideMenu, showBankrupt } from './menu.js';
-import { loadGame } from './saves.js';
+import { initSeeThrough } from './seethrough.js';
+import { loadGame, saveGame } from './saves.js';
 import { syncPrices } from './economy.js';
 import { initRivals } from './rivals.js';
 import { vehName } from './trucks.js';
-import { setMapSize } from './config.js';
+import { N, setMapSize } from './config.js';
 import { initMinimap } from './minimap.js';
 import { raiseCorner, commitLevel, corners } from './terraform.js';
 
@@ -52,10 +53,10 @@ function syncRotate() {
   if (covered && !state.paused) { state.paused = true; rotPaused = true; } else if (!covered && rotPaused) { rotPaused = false; state.paused = false; }
 }
 matchMedia('(orientation: portrait)').addEventListener('change', syncRotate);
-// opts = { size, terrain, towns } z obrazovky Nová hra
+// opts = { size, terrain, towns, industry, water } z obrazovky Nová hra
 export function startNew(opts) {
   if (opts.test) { setMapSize(TEST_SIZE); resetGame(); if (opts.year) state.startYear = opts.year; generateWorld(7, 'flat', 'none'); buildTestWorld(); enterGame(); cam.z = 0.5; cam.x = window.innerWidth / 2 - (40 - 40) * 16 * cam.z; cam.y = window.innerHeight / 2 - (40 + 40) * 8 * cam.z; state.redraw = true; return; }   // testovací svět (vývoj)
-  setMapSize(opts.size); resetGame(); generateWorld(undefined, opts.terrain, opts.towns); enterGame(); initRivals(opts.rivals); state.newsYear = state.startYear;
+  setMapSize(opts.size); resetGame(); generateWorld(undefined, opts.terrain, opts.towns, opts.industry, opts.water); enterGame(); initRivals(opts.rivals); state.newsYear = state.startYear;
 }
 function startLoad(slot) { const msg = loadGame(slot); if (msg) return msg; enterGame(); return null; }
 
@@ -64,6 +65,8 @@ document.getElementById('mn').addEventListener('click', () => {
   state.paused = true; state.ghost = null; state.mode = null;
   refreshButtons(); refreshPanels(); showPause();
 });
+initSeeThrough(say);
+document.getElementById('i').addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (!g) return; const [x, y] = g.dataset.go.split(',').map(Number); lookAt(x, y); if (state.hole[y][x]) openPanel('hole', { x, y }); state.redraw = true; });   // zpráva s místem na mapě
 document.getElementById('hb').addEventListener('click', () => { if (helpOpen()) closeHelp(); else openHelp(openMenu()); });   // nápověda k právě otevřené nabídce
 document.getElementById('rp').addEventListener('click', () => document.documentElement.classList.add('portrait-ok')); document.getElementById('rp').addEventListener('click', syncRotate);
 
@@ -131,6 +134,7 @@ let tick = 0;
 setInterval(() => {
   tick++; soundTick(0.05);
   if (!state.paused) update();
+  if (state.autosave) { state.autosave = false; if (settings.autosave !== false && N !== TEST_SIZE && !saveGame('auto')) state.notice = 'Automatické uložení se nepodařilo, úložiště prohlížeče je plné nebo zakázané.'; }   // Testovací svět se neukládá, přepsal by rozehranou hru
   if (state.newsYear) {   // Nový rok: noviny; novoroční hlášku dole pak není třeba opakovat
     if (newsYear(state.newsYear) && state.notice) state.notice = state.notice.split('<br>').filter(s => !s.startsWith('📰')).join('<br>') || null;
     state.newsYear = null;

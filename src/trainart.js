@@ -181,21 +181,30 @@ export function drawCar(env, it, spec) {
       } else bp(0.2, bedLen - 0.4, 1.1, 0.15 + 0.7 * spec.full, spec.look.color, spec.look.top, 0.2, { k: 0.3 });
     }
     bp(0, bedLen, 1.1, WH, '#6a4a34', '#8a6a4c', 0, { lat: [Wm - T, Wm], layer: 2, k: 0 });                   // blízká bočnice
+    if (spec.ev) {   // elektrický tahač: hladká zaoblená kabina bez kapoty, výfuku a mřížky, pod korbou baterie
+      const c = spec.cab || '#e9edf0'; bp(1.9, Lm - 4.4, 0.35, 0.5, '#3b4650', null, 0.05, { k: 0.2 });
+      const lo = bp(Lm - 3.5, 3.4, 0.5, 1.5, c, shade(c, 1.05), 0), md = bp(Lm - 3.5, 2.7, 2.0, 1.0, '#26313b', '#26313b', 0.12, { k: 90 });
+      dec(md, Lm - 2.9, Lm - 1.0, 2.1, 2.9, '#6fa3c0', 1); dec(lo, Lm - 3.4, Lm - 0.2, 0.55, 0.85, '#35c46a');
+      bp(Lm - 3.5, 2.2, 3.0, 0.45, c, shade(c, 1.08), 0.15, { k: 91 }); bp(Lm - 0.1, 0.1, 1.35, 0.15, '#f6fbff', null, 0.15, { k: 92 });
+    } else {
     const cb = bp(Lm - 3.6, 2.1, 0.9, 2.2, cab, shade(cab, 1.1), 0.05);                                                  // kabina
     dec(cb, Lm - 3.3, Lm - 2.4, 2.0, 2.9, '#9cc4de'); dec(cb, Lm - 2.2, Lm - 1.7, 2.0, 2.9, '#9cc4de');
     bp(Lm - 3.7, 2.3, 3.1, 0.2, shade(cab, 0.8), shade(cab, 0.9), 0);                                                    // střecha
     bp(Lm - 1.5, 1.5, 0.9, 1.2, cab, shade(cab, 1.15), 0.35);    // kapota
     bp(Lm - 0.08, 0.08, 1.0, 0.9, '#cfcfcf', '#e0e0e0', 0.5); lamp(Lm - 0.2, 1.5);                                  // mřížka chladiče a světla
     bp(Lm - 0.3, 0.3, 0.55, 0.3, '#8a8a8a', '#a0a0a0', 0.1);                                                        // nárazník
+    }
     [1.3, 2.5, Lm - 1.1].forEach(a => { wheel(a, 0.5, false); wheel(a, 0.5, true); });
   } else if (kind === 'bus') {   // autobus (10 m): světlá karoserie se zeleným pruhem, řada oken, střecha
-    frame(0.4, Lm - 0.8, 0.5);
-    const bd = bp(0, Lm, 0.7, 2.5, '#e9e3c9', '#f2edd6', 0), mail = spec.mail;
-    dec(bd, 0.1, Lm - 0.1, 1.3, 1.75, mail ? '#c0392b' : '#2e7d5b');
+    frame(0.4, Lm - 0.8, 0.5); const ev = spec.ev;   // elektrobus: bílý s modrým pruhem, velká okna, na střeše dlouhá skříň s bateriemi místo větráku
+    const bd = bp(0, Lm, 0.7, 2.5, ev ? '#eef3f6' : '#e9e3c9', ev ? '#f7fafc' : '#f2edd6', 0), mail = spec.mail;
+    if (ev) dec(bd, 0.1, Lm - 0.1, 0.75, 1.0, '#35c46a');
+    dec(bd, 0.1, Lm - 0.1, 1.3, 1.75, mail ? '#c0392b' : ev ? '#1f7fc0' : '#2e7d5b');
     for (let i = 0; i < 6; i++) dec(bd, 1.0 + i * 1.35, 2.1 + i * 1.35, 2.0, 3.0, '#86b3d1');
     dec(bd, Lm - 1.1, Lm - 0.1, 1.9, 3.0, '#86b3d1'); dec(bd, 0.1, 0.9, 1.9, 3.0, '#86b3d1');
-    bp(0, Lm, 3.2, 0.3, '#d9d2b4', '#efe9d0', 0.05); bp(2.5, 4, 3.5, 0.25, '#c9c1a0', '#ddd6b8', 0.5);                  // střecha a větrák
-    bp(Lm - 0.08, 0.08, 0.9, 0.7, '#cfcfcf', '#e0e0e0', 0.6); lamp(Lm - 0.2, 1.4);
+    if (ev) { bp(0, Lm, 3.2, 0.2, '#dfe6ea', '#f2f6f8', 0.05); bp(1, Lm - 3.2, 3.4, 0.55, '#56646f', '#73838f', 0.3); bp(Lm - 1.9, 1.1, 3.4, 0.35, '#c4ccd2', '#d8dfe4', 0.5); }
+    else { bp(0, Lm, 3.2, 0.3, '#d9d2b4', '#efe9d0', 0.05); bp(2.5, 4, 3.5, 0.25, '#c9c1a0', '#ddd6b8', 0.5); }                  // střecha a větrák
+    if (!ev) bp(Lm - 0.08, 0.08, 0.9, 0.7, '#cfcfcf', '#e0e0e0', 0.6); lamp(Lm - 0.2, 1.4);
     [1.8, Lm - 2.0].forEach(a => { wheel(a, 0.55, false); wheel(a, 0.55, true); });
   } else if (kind === 'cask') {   // plošinový vůz na jaderné palivo: až čtyři světlé kontejnery se žlutým pruhem
     frame(0.5, 18);

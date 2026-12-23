@@ -50,7 +50,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   }));
 
   // ---- Testovací svět: síť, prodej, výpadek paliva, vlak u plného skladu, uložení ----
-  await p.click('#menu button'); await p.waitForTimeout(300); await p.evaluate(() => [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click()); await p.waitForTimeout(1000);
+  await p.click('#menu button'); await p.waitForTimeout(300); await p.evaluate(() => { for (let i = 0; i < 2; i++) [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click(); }); await p.waitForTimeout(1000);
   show(await p.evaluate(async () => {
     const { B, IMPORT, EXPORT, POWER } = M.config, K = M.nuclear, T = M.trucks, W = M.power, out = {}, q = S.inds.nuclear[0], te = S.inds.nuclear[1]; S.speedIndex = 3; S.money = 1e7;
     const run = n => { for (let i = 0; i < n; i++) { for (let j = 0; j < 20; j++) M.gameLoop.simStep(); M.production.dailyProduction(); S.day += 0.5; S.pops = []; } }, net = () => W.powerNet().termAt(q);

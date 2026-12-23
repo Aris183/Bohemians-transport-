@@ -88,6 +88,6 @@ function machines(side, models, year) {
   const box = add(side, 'div', '', 'nbox'); add(box, 'h4', 'Nové stroje v prodeji');
   models.forEach(v => {
     const [icon, kind] = KIND[v.drive || v.kind], row = add(box, 'div'); add(row, 'span', icon, 'ico'); add(row, 'b', v.name);
-    row.append((' – ' + kind + ', ' + Math.round(v.speed / TRUCK_SPEED * TRUCK_KMH) + ' km/h, ' + (v.kind === 'loco' ? 'utáhne ' + v.power + (v.power < 5 ? ' vagóny' : ' vagónů') : v.cap + (v.kind === 'truck' ? ' ks nákladu' : ' míst')) + (year === currentYear() ? ', ' + priceOf(v.cost) + ' Kč' : '')).replace(/(\d) /g, '$1\u00a0'));   // číslo a jednotka zůstanou pohromadě
+    row.append((' – ' + (v.electric ? v.kind === 'bus' ? 'elektrický ' : 'elektrické ' : '') + kind + ', ' + Math.round(v.speed / TRUCK_SPEED * TRUCK_KMH) + ' km/h, ' + (v.kind === 'loco' ? 'utáhne ' + v.power + (v.power < 5 ? ' vagóny' : ' vagónů') : v.cap + (v.kind === 'truck' ? ' ks nákladu' : ' míst')) + (year === currentYear() ? ', ' + priceOf(v.cost) + ' Kč' : '')).replace(/(\d) /g, '$1\u00a0'));   // číslo a jednotka zůstanou pohromadě
   });
 }

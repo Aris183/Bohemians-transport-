@@ -1,6 +1,6 @@
 // Peníze: půjčky a úroky.
 import { vehicleById } from './eras.js';
-import { AIR, TRAIN_RUN, LOCOS, LOAN, INTEREST, BANKRUPT_MONTHS, RUNNING, econ, priceFactor, priceOf } from './config.js';
+import { AIR, EV, TRAIN_RUN, LOCOS, LOAN, INTEREST, BANKRUPT_MONTHS, RUNNING, econ, priceFactor, priceOf } from './config.js';
 import { state, notify } from './state.js';
 import { settings } from './settings.js';
 import { book, closeMonth } from './finance.js';
@@ -11,6 +11,7 @@ import { rivalsMonthly, rivalsOn, whyNotSellOwn } from './rivals.js';
 export function syncPrices() { econ.factor = priceFactor(state.day, settings.inflation); }
 // Aktuální výše provozních nákladů podle Nastavení.
 export const running = () => RUNNING[settings.costs] || RUNNING.medium;
+export const runningOf = ev => { const r = running(); return ev ? { truck: Math.round(r.truck * EV.fix), perTile: Math.round(r.perTile * EV.tile * 10) / 10 } : r; };   // auto nebo autobus: elektrický (ev) má levnější provoz
 // Kolik polí silnice má hráč (do údržby se počítá i most). Silnice města (hodnota 2) se neplatí.
 export const roadTiles = () => { let n = 0; state.road.forEach(r => r.forEach(v => { n += v === 1 ? 1 : 0; })); state.bridge.forEach(r => r.forEach(v => { n += v ? 1 : 0; })); state.rail.forEach(r => r.forEach(v => { n += v ? 1 : 0; })); return n; };
 // Měsíční náklad jednoho auta: pevná částka + ujetá pole za tento měsíc.
@@ -18,6 +19,7 @@ export const roadTiles = () => { let n = 0; state.road.forEach(r => r.forEach(v 
 export const truckMonthCost = k => {
   if (k.air) return priceOf(running().truck * ((vehicleById(k.model) || {}).run || 4) + (k.driven || 0) * running().perTile);   // letadlo: pevná část podle modelu + ujetá pole
   const w = k.type === 'train' ? (k.wagons || []).length : 0, fix = k.type === 'train' ? (TRAIN_RUN.base * (LOCOS.find(l => l.id === k.loco) || LOCOS[0]).run) + TRAIN_RUN.perWagon * w : 1;
+  if (k.bat !== undefined) return priceOf(running().truck * EV.fix + (k.driven || 0) * running().perTile * EV.tile);   // elektrické auto nebo autobus (ebus.js)
   return priceOf(running().truck * fix + (k.driven || 0) * running().perTile * (1 + TRAIN_RUN.tileWagon * w));
 };
 export const wireTiles = () => state.wire.reduce((n, r) => n + r.reduce((a, v) => a + (v ? 1 : 0), 0), 0);

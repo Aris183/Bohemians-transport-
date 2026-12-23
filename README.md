@@ -9,7 +9,7 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 ## O co ve hře jde
 
 - Začínáš v roce 1918 (vznik Československa) s 25 000 Kč na náhodně vytvořené mapě (tráva, les, voda).
-- Při **Nové hře** si klepáním na volby vybereš **velikost mapy** (64 × 64, 128 × 128 nebo 256 × 256 polí, výchozí 128) **krajinu** a **počet měst** (Žádná / Málo / Středně / Hodně) a **konkurenci** (vypnutá / klidná / tvrdá), pak stiskneš **▶ Začít**. Na větší mapě je víc lesních těžeb, pil a měst (na každých 64 × 64 polí jedna dvojice podniků a 1 / 2 / 4 města).
+- **Nová hra** nabídne Volnou hru, Testovací svět, 3D svět (beta) a zatím šedý Příběh. Ve **Volné hře** v okně s tabulkou vybereš **velikost mapy** (64 × 64, 128 × 128 nebo 256 × 256 polí, výchozí 128), **krajinu**, **vodu** (Skoro žádná / Středně / Hodně / Ostrovy; `WATER_COUNTS` v `config.js`) a **počet měst** (Žádná / Málo / Středně / Hodně) a **průmysl** (Málo / Středně / Hodně, tj. na mapě 128 × 128 asi 14 / 28 / 56 podniků; `INDUSTRY_COUNTS` v `config.js`) a **konkurenci** (Vypnutá / Klidná / Tvrdá), pak stiskneš **▶ Začít**. Na větší mapě je víc lesních těžeb, pil a měst (na každých 64 × 64 polí 1 / 2 / 4 města).
 - **Domy** mají víc detailů: komíny, dveře s rámem a schůdkem, okna s rámy a okenicemi, květiny, ploty, keře, markýzy obchodů, balkony, nárožní kameny, římsy a střešní nástavby činžáků, hodiny a hřbitůvek u kostela. **Nový styl:** tašky na střechách s hřebenáčem a okapem, zapuštěná okna s parapetem a sloupkem, komíny s hlavicí. **Kostel** má portál a okna s půlkruhovými oblouky, žaluzie a oblouk ve zvonici, římsu pod věží a schodišťovou věžičku (válec s kuželovou střechou). **Činžák** má nárožní pilastry, sokl, okna posledního patra s oblouky, okapovou rouru a na střeše vodní nádrž a odvětrání (válce). Dům na svahu stojí na **kamenné opěrné zdi** přes celé pole: spodek zdi sleduje terén po hranách pole (navazuje na sousední svah), nahoře je rovná štěrková plocha. Detaily se při oddálení nekreslí.
 - **Města** mají skutečná česká jména a různou velikost: od vesnice s pár domky po velké město s činžovními domy a kostelem. Nad městem je jméno a počet obyvatel. Silnice měst můžeš používat (napojit na ně svou silnici, jezdit po nich), ale nemůžeš je zbourat a neplatíš za ně údržbu; výmoly na nich nevznikají. Domy zatím zbourat nejde. **Města rostou** (viz níže).
 - **Růst měst:** město má „potřeby“. Dnes se počítají **cestující**: když autobus z města nebo do města vozí lidi, město je obsluhované a roste rychleji.
@@ -57,6 +57,8 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 - **Jaderné elektrárny** staví hra sama: Dukovany (stavba 1975, proud 1985–1987, 80 MW) a Temelín (stavba 1987, proud 2000–2003, 120 MW). Hráčovy stavby se nebourají. Palivo vozí vlak z hraničního nádraží (24 ks za rok), bez něj reaktor bezpečně stojí. Výkony a spotřeba jsou herní odhad.
 - **Proud pro podniky a města** (od 1950): vedení se dotáhne od elektrárny k podniku nebo ke kterémukoli domu města. Podnik bez proudu během 10 let zpomalí na 70 % (`POWER.bare`), nikdy se nezastaví; s proudem jede naplno. Město platí 1 MWh stejně jako sousedé (`RATE.power`), chce 1 MW na 100 obyvatel a rychleji roste (potřeba Elektřina). Pořadí: vlaky → podniky (`POWER_USE`) → města → prodej sousedům.
 - **Vítr, slunce a úložiště (`renew.js`, kreslení `renewart.js`, čísla `RENEW`):** větrník 1×1 (od 1993, nejvýš 3 MW × 80–130 % podle výšky terénu, rozestup 2 pole), solární pole 3×3 (od 1998, 5 MW), úložiště 1×1 (od 2017, 60 MWh, 6 MW, při nabíjení se ztratí 10 %). Počasí se počítá z čísla mapy a dne, neukládá se. Co stojí do 3 polí od sebe, propojí se samo. Pořadí: vlaky → podniky → města → nabíjení → prodej; co elektrárny nestačí, přidá úložiště. Při prodeji sousedům se větrník zaplatí asi za 26 let, solární pole asi za 30 (ceny 15 000 a 25 000 Kč, úložiště 20 000 Kč, vše v cenách roku 1930). Stavějí se tedy hlavně kvůli vlastním podnikům, městům a vlakům.
+- **Elektrobusy a elektrická auta (`ebus.js`, čísla `EV` v `config.js`, modely s `electric` v `eras.js`):** SOR EBN 10,5 (2010), Škoda Perun (2013), Škoda E’City 12 (2021) a Tesla Semi (2023, i jako poštovní auto). V okně Nová vozidla mají vlastní záložku **⚡ Elektřina**, naftové modely se prodávají dál (`newestIn` elektrické vynechává). Vozidlo má baterii `k.bat` (0 až 1), která ubývá ujetými poli (plné +40 %, do kopce dvojnásob). Se slabou baterií zajede samo do svého depa (`k.service` + `k.chg`), tam se nabije (`k.recharge`) a vyjede dál. **Depo musí být spojené vedením s elektrárnou**, pak u něj stojí nabíjecí sloupek. Bez proudu vozidlo jezdí dál a s prázdnou baterií jede na 30 % rychlosti, nikdy neuvázne. Pořadí odběru: vlaky → podniky → města → nabíjení → úložiště → prodej. Provoz stojí 80 % měsíčně a 40 % za pole proti naftě, rozjezd trvá 60 % času.
+  - *Naměřeno (2025, plné vozidlo, bez inflace, trasy 30 / 60 / 95 polí):* elektrobus se zaplatí za 0,83 / 0,89 / 0,96 roku (naftový 0,56 / 0,60 / 0,65), elektrické auto za 1,02 / 1,04 / 1,20 (naftové 0,71 / 0,79 / 0,77). Ročně vydělá elektrobus asi o 1 100 Kč víc a elektrické auto o 1 500 až 3 700 Kč víc než naftové, vyšší cena se tedy vrátí zhruba za 5 let, resp. 2 až 4 roky.
 - Do mínusu se dostaneš jen úrokem a provozními náklady. Pak nejde nic stavět ani kupovat a hra varuje. Když jsi v mínusu **3 měsíce po sobě**, přijde **bankrot** a hra končí (Nová hra / Nahrát hru).
 - **Období a modely vozidel (`src/eras.js`, rozpracované):** čistá data bez závislostí: `ERAS` (devět období od 1918, 1939, 1945, 1948, 1969, 1989, 1993, 2004 a 2020 s názvem a krátkým popisem; jen text, nemění pravidla), `VEHICLES` (id, jméno, druh, od/do, rychlost, nosnost, cena: Soda N1–N3, Karoza K1–B3 a lokomotivy 1–6) a `BUILDINGS` (zatím jen data). Dotazy `vehiclesIn / newestIn / buildingsIn / canBuild / introducedIn (rok)`. Rok = `START_YEAR` + `state.day`. V depu se nabízí nejnovější model, vozidlo si ho pamatuje (`k.model`, uložení VERSION 36). Obrázek se k záznamu připojí polem `art`, bez něj se kreslí dnešní tvary. Jména jsou vymyšlená. Kontrola: `tools/smoke-eras.js`.
 
@@ -115,7 +117,7 @@ Hlavní lišta je **úzký sloupec šesti ikon** bez popisků (na výšku řada 
 | 🚚🚌 **Nákl. / Osob. zastávka** | 240 Kč | 1×1 na rovné silnici (viz níže). |
 | 🏠 **Depo** | 800 Kč | 1×1 na rovné trávě; klepnutí, náhled, šipky, Potvrdit. Napoj ho silnicí (stačí, aby vedla vedle něj). |
 | ◀ **Zpět** | – | Návrat do hlavní lišty. |
-| 🚜 **Buldozer** | 20–320 Kč | Klepnutím zboříš zastávku nebo depo. Tahem bouráš silnice, mosty a les (pokácení 60 Kč). Lesní těžbu ani pilu zbourat nejde. |
+| 🚜 **Buldozer** | 20–320 Kč | Klepnutím zboříš zastávku nebo depo, s dobrým hodnocením i dům města. Tahem bouráš silnice, mosty a les (pokácení 60 Kč). Lesní těžbu ani pilu zbourat nejde. |
 
 **Krajina** (podnabídka ⛰️ Krajina), 60 Kč za každý změněný roh terénu:
 | Nástroj | Jak se používá |
@@ -183,7 +185,7 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
 - Test: `tools/smoke-air.js`.
 
 ### Test 3D (`lab/`)
-- V menu Nová hra je tlačítko **🚂 Test 3D**: samostatná stránka `lab/index.html`, která načte stejnou hru (`../src/main.js`), hned otevře Testovací svět a vozidla, domy a les kreslí z 3D modelů. Má vlastní uložené hry (`window.BT_LAB`, klíč v `saves.js`), takže hru v kořeni neovlivňuje.
+- V menu Nová hra je tlačítko **🏔️ 3D svět (beta)** (dřív Test 3D): samostatná stránka `lab/index.html`, která načte stejnou hru (`../src/main.js`), hned otevře Testovací svět a vozidla, domy a les kreslí z 3D modelů. Má vlastní uložené hry (`window.BT_LAB`, klíč v `saves.js`), takže hru v kořeni neovlivňuje.
 - **Jak to funguje:** `lab/car3d.js` vykreslí model knihovnou Three.js do skrytého plátna přesně pod úhlem mapy (izometrie 2 : 1, 30°) a hra ten obrázek vloží na jeho místo v pořadí zezadu dopředu. Hotové obrázky se ukládají do mezipaměti podle směru, sklonu, natočení kol a přiblížení. Háčky jsou v `view3d` (`src/renderer.js`): `car`, `house`, `forest`, `gauge`. Bez WebGL se kreslí 2D.
 - **3D modely lokomotiv** mají od 0.119 všechny stroje ve hře (`lab/models/csd*.js`; společné díly parních strojů 475.1 a 556.0 jsou v `skoda.js`, elektrických v `elektro.js`). Tvary 556.0 a 150 jsou zatím odhad bez porovnání s fotkou.
 - **Nový 3D model lokomotivy:** soubor do `lab/models/`, řádek do `LOCO_MODELS` v `car3d.js` a skutečná délka do `LEN` v `lab/lab.js`. Lokomotiva se pak sama objeví v depu.
@@ -206,6 +208,9 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
 Když auto nenajde cestu, napíše to v panelu („nenašlo cestu – spoj zastávky silnicí“). Auta jezdí po silnicích, mostech, zastávkách a depech.
 
 ### Ukládání a nastavení
+- **Hodnocení městem (`rating.js`, čísla `RATING`):** −1000 až 1000, uložené u města (`t.rate`). Zlepšuje ho každá plněná potřeba města za měsíc a stromy v okolí, zhoršuje kácení a bourání domů. Od 200 (Dobré) smí hráč dům vykoupit a zbourat (cena podle druhu domu); kostel a poslední tři domy ne.
+- **Průhlednost (`seethrough.js`, 🏠 na dolní liště nebo klávesa X):** panel jako v OpenTTD. Horní řada zprůhlední druh věcí (popisky, stromy, domy, podniky, nádraží a depa, mosty, vedení), spodní řada „skrýt“ je úplně schová. Je to jen vzhled, uložené hry se to netýká.
+- **Automatické ukládání:** každý Nový rok do zvláštní pozice „Automaticky“ (v Nahrát hru nahoře), vypíná se v Nastavení. Testovací svět se neukládá.
 - **Uložit hru / Nahrát hru:** 3 pozice v úložišti prohlížeče (localStorage). Uložená hra zůstává jen v tom prohlížeči a na tom zařízení. V seznamu pozic je vidět i velikost mapy; hra se nahraje ve své velikosti.
 - **Nastavení:** nápověda zapnuto/vypnuto, velká tlačítka, kvalita grafiky (nízká / střední / vysoká), celá obrazovka, **ukazatel FPS**, **inflace cen** (vypnutá / nízká / střední / vysoká), **provozní náklady** (ceny pro začátek hry; nízké: auto 15 Kč/měsíc, silnice zdarma; střední: auto 30 Kč/měsíc + 1 Kč za pole, silnice 2 Kč za 10 polí; vysoké: auto 75 Kč + 3 Kč za pole, silnice 5 Kč za 10 polí). Nastavení je v hlavním menu i v menu pauzy.
 - **Ukazatel FPS:** v horní liště ukazuje, kolik snímků za vteřinu se kreslí a kolik ms trvá jeden snímek. Hodí se ke kontrole plynulosti na telefonu. Když hra běží, kreslí se nejvýš 20 snímků za vteřinu (to stačí na animace). Při posouvání mapy prstem až tolik, kolik zvládne obrazovka.
@@ -264,8 +269,10 @@ src/           veškerý kód hry (jedna plochá složka)
 | `controls.js` | Dotykové ovládání: jeden prst, dva prsty, tah čáry (a obdélníku u Srovnat), výběr rohu u Zvednout/Snížit, klepnutí na pole nebo auto, kolečko myši. |
 | `depotui.js` | Okno depa (seznam vozidel, vyslání, prodej) a okno Nová vozidla (seznam druhů, podrobnosti, Postavit) podle OpenTTD; platí pro silniční i železniční depo. |
 | `interface.js` | Horní lišta, tlačítka nástrojů a podnabídka Cesty (`MENUS`), panel náhledu stavby, panel budovy a depa, panel auta, banka, výběr mostu, nápovědy. Panely vlevo nahoře otevírá `openPanel()`. |
+| `rating.js` | Hodnocení firmy městem a vykoupení domů. |
+| `seethrough.js` | Panel Průhlednost; kreslení se ptá funkce `seeOf()`. |
 | `menu.js` | Hlavní menu, pauza, uložení a nahrání (3 pozice), Nastavení, obrazovka bankrotu. |
-| `testworld.js` | Testovací svět pro vývoj (Nová hra → 🧪): mapa 96×96 se řekou a mosty, třemi městy, dvěma tratěmi, řetězcem podniků, tunely a svahy; všechno hned postavené. Rok začátku přepíná „📅 Rok pro test“ (`TEST_YEARS` v `menu.js`). |
+| `testworld.js` | Testovací svět pro vývoj (Nová hra → 🧪 → rok → Spustit): mapa 96×96 se řekou a mosty, třemi městy, dvěma tratěmi, řetězcem podniků, tunely a svahy; všechno hned postavené. Rok začátku přepíná „📅 Rok pro test“ (`TEST_YEARS` v `menu.js`). |
 | `../tools/smoke-transfer.js` | Kontrola překládky: vlak A složí uhlí do skladu, vlak B ho odveze. |
 | `../tools/smoke-passengers.js` | Kontrola čekajících: lidé nečekají do měst bez spoje. |
 | `../tools/smoke-signals.js` | Kontrola semaforů a srážek: bez semaforů se vlaky srazí, se semafory počkají. |
@@ -278,6 +285,9 @@ src/           veškerý kód hry (jedna plochá složka)
 | `../tools/smoke-nuclear.js` | Kontrola jaderných elektráren: umístění na náhodných mapách, časová osa 1974–2003, palivo, uložení, kresba. |
 | `../tools/smoke-consume.js` | Kontrola spotřeby proudu: rychlost podniků podle roku, pořadí odběratelů, platba a růst města, stavba tahem, uložení. |
 | `../tools/smoke-renew.js` | Kontrola větru, slunce a úložiště: počasí, stavba, propojení, nabíjení a vybíjení, vlaky, prodej, uložení. |
+| `../tools/smoke-ebus.js` | Kontrola elektrobusů a elektrických aut: nabídka, vybíjení, nabíjení, depo bez proudu, pořadí odběrů, provoz, uložení, okna a vzhled. |
+| `../tools/smoke-overlap.js` | Kontrola pořadí domů: rychlé kreslení se porovná s úplným překreslením; průhledné domy, zpráva o výmolu, ochrana zbouraného místa. |
+| `../tools/smoke-newgame.js` | Kontrola nabídky Nová hra: okno s volbami, všechny druhy podniků na každé mapě, automatické ukládání. |
 | `../tools/smoke-shop.js` | Kontrola obchodu: v každém roce se okno Nové vozidlo otevře, i když není co koupit; koupené letadlo je v hangáru. |
 | `../tools/smoke-testworld.js` | Kontrolní běh v Playwrightu: postaví testovací svět, zkontroluje hlášky staveb, koupí vlak a autobus, nechá je jet 300 dní a hlásí chyby v konzoli. Spouští se po každé větší změně. |
 | `cabtunnel.js` | Vnitřek tunelu v pohledu z kabiny (stěny, klenba, trubky, světla); `../tools/smoke-cab.js` udělá snímky tunelu a mostů. |
@@ -290,6 +300,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `cab3d.js`, `cabcars.js`, `cabtown.js`, `cabplane.js`, `cabtrees.js` | Díly pohledu z kabiny: prostorové kreslení, vozidla, stavby, kabina letadla, stromy. |
 | `power.js`, `powerart.js` | Napájení troleje: sítě, výkon a stavba vedení a měníren; jejich kreslení. |
 | `renew.js`, `renewart.js` | Vítr, slunce a úložiště: počasí, výkon a pravidla stavby; jejich kreslení. |
+| `ebus.js` | Elektrobusy a elektrická auta: baterie, cesta na nabití, nabíjení v depu a texty. Sloupek u depa kreslí `powerart.js` (`drawCharger`). |
 | `treeart.js` | Vzhled stromů na mapě: druhy, barvy, stíny a jejich rozmístění na poli. |
 | `houseart.js` | Podoby domů podle roku stavby (38 stylů, hotové obrázky v mezipaměti). Rok stavby je v mřížce `state.hyr` (rok − 1700), předlohy v `NAVRH-fotky-domu.md`. |
 | `curves.js` | Tvar velkých kolejových oblouků, společný pro kolejnice, vlaky a trolej. |

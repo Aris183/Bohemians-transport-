@@ -190,7 +190,7 @@ function monthFirm(f) {
     const a = town(l.a), b = town(l.b), p = activePair(l.a, l.b), goal = !p ? 1 : controlled(f) ? 0 : lv.take * clamp((lv.good - pairService(p)) / (lv.good - SERVICE.bad));
     l.share = p ? Math.min(l.share, lv.take) + (goal - Math.min(l.share, lv.take)) * 0.3 : Math.min(1, l.share + 0.25);
     const r = linePlan(f, a, b, l.cars.length, vehicleById(l.cars[0].model), l.share, f.mood); l.profit = r.profit; l.room = r.room; l.pax = Math.round((r.pa + r.pb) * f.mood); profit += r.profit;
-    noteTown(a.id, 'pax', l.pax * lv.grow); noteTown(b.id, 'pax', l.pax * lv.grow);   // obsluhovaná města rostou i díky konkurenci (podle obtížnosti)
+    [a, b].forEach(t => { const n = l.pax * lv.grow; noteTown(t.id, 'pax', n); if (n > 0) t.rv = (t.rv || 0) + n; });   // obsluhovaná města rostou i díky konkurenci (podle obtížnosti)
     l.loss = r.profit < 0 ? l.loss + 1 : 0; l.out = p && l.share < OUT_SHARE ? l.out + 1 : 0;
     if (l.out >= OUT_MONTHS) { closeLine(f, l, 'linka ' + lineName(l) + ' zrušena, cestující jezdí s tebou.'); return; }
     if (l.loss >= LOSS_MONTHS && !f.crisis) { f.tried.push(key(l.a, l.b)); closeLine(f, l, 'prodělečná linka ' + lineName(l) + ' zrušena.'); return; }

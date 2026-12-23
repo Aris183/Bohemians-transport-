@@ -52,9 +52,9 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
   r.out.forEach(m => ok(false, m)); console.log(r.info);
   // hra: jízda na lince konkurence, vytlačení dobrou obsluhou a ubírání při špatné
   const go = async (q, t) => { await q.evaluate(t => [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)).click(), t); await q.waitForTimeout(200); };
-  await p.reload(); await p.waitForTimeout(400); await go(p, 'Nová hra'); ok((await p.locator('#menu').textContent()).includes('Konkurence: vypnutá'), 'v Nové hře chybí volba'); await go(p, 'Konkurence:'); ok((await p.locator('#menu').textContent()).includes('Konkurence: klidná'), 'volba se nepřepnula');
+  await p.reload(); await p.waitForTimeout(400); await go(p, 'Nová hra'); await go(p, 'Volná hra'); ok((await p.locator('#menu .setup tr', { hasText: 'Konkurence' }).locator('.on').textContent()) === 'Vypnutá', 'v Nové hře chybí volba'); await go(p, 'Klidná');
   await go(p, 'Začít'); ok(await p.evaluate(async () => (await import('/src/state.js')).state.rivals.level === 'calm'), 'nová hra nezačala s konkurencí');
-  await p.click('#mn'); await go(p, 'Hlavní menu'); await go(p, 'Nová hra'); await go(p, 'Testovací'); await p.waitForTimeout(700);
+  await p.click('#mn'); await go(p, 'Hlavní menu'); await go(p, 'Nová hra'); await go(p, 'Testovací'); await go(p, 'Spustit'); await p.waitForTimeout(700);
   const t = await p.evaluate(async () => {
     const im = n => import('/src/' + n + '.js'), { state: s } = await im('state'), R = await im('rivals'), T = await im('trucks'), P = await im('passengers'), out = {}; s.paused = true;
     const f = s.rivals.firms[0], stop = id => s.stations.find(q => q.kind === 'pax' && !q.air && P.catchment(q.x, q.y, 1, 1).town === id), a = stop(1), c = stop(2);
@@ -65,10 +65,13 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
     for (let i = 0; i < 20; i++) play(true); out.goodCut = R.cutOf(1, 2); out.left = !f.lines.some(l => l.a === 1 && l.b === 2); out.other = f.lines.some(l => l.a === 2 && l.b === 3); return out;
   });
   ok(t.lines === 2, 'v Testovacím světě nemá firma dvě linky'); ok(t.badCut > 0.1 && t.badCut <= 0.25 && t.stop && t.town, 'při špatné obsluze konkurence nebere: ' + JSON.stringify(t)); ok(t.goodCut === 0 && t.left && t.other, 'dobrá obsluha konkurenci nevytlačila: ' + JSON.stringify(t));
+  // obrazovka bankrotu: prodej podílu firmu zachrání
+  await p.evaluate(async () => { const { state: s } = await import('/src/state.js'), M = await import('/src/menu.js'); s.money = -500; s.loan = 80000; s.bankrupt = true; M.showBankrupt(); }); await go(p, 'Prodat 10 %');
+  ok(await p.evaluate(async () => { const { state: s } = await import('/src/state.js'); return s.money > 0 && !s.bankrupt && s.rivals.sold.length === 1 && document.getElementById('menu').style.display === 'none'; }), 'prodej podílu při bankrotu firmu nezachránil');
   // panel a noviny
   for (const [w, h] of [[740, 320], [844, 390], [390, 844], [1280, 720]]) {
     const q = await open(w, h), tag = w + '×' + h + ' '; if (w < h) await q.click('#rp').catch(() => {});
-    await go(q, 'Nová hra'); await go(q, 'Testovací'); await q.waitForTimeout(700); await q.evaluate(async () => { (await import('/src/state.js')).state.paused = true; });
+    await go(q, 'Nová hra'); await go(q, 'Testovací'); await go(q, 'Spustit'); await q.waitForTimeout(700); await q.evaluate(async () => { (await import('/src/state.js')).state.paused = true; });
     await q.locator('#bar button', { hasText: 'Přehled' }).tap(); await q.locator('#fp .tabs button', { hasText: 'Konkurence' }).tap();
     const m = await q.evaluate(() => { const p = document.getElementById('fp'); return { wide: p.scrollWidth > p.clientWidth + 1, out: [...p.querySelectorAll('button')].some(e => e.getBoundingClientRect().right > p.getBoundingClientRect().right), t: p.textContent }; });
     ok(!m.wide && !m.out, tag + 'panel přetéká do šířky'); ok(/Modrá linka/.test(m.t) && !/undefined|NaN/.test(m.t), tag + 'panel: ' + m.t.slice(0, 200)); if (SHOTDIR) await q.screenshot({ path: SHOTDIR + 'rival-' + w + '.png' });
