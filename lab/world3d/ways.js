@@ -127,7 +127,7 @@ export function portal(b, x, y) {
     const free = k => { const X = x - dy * k, Y = y + dx * k; return inM(X, Y) && !state.bld[Y][X] && !state.road[Y][X] && !state.rail[Y][X] && !inTunnel(X, Y) && !isWater(X, Y); };
     const STEP = 0.25; for (let t = 0; t < 2.2; t += STEP) {
       const e = t + STEP, roof = f0 + H, ok = q => { const p = at(q, 0, 0); return inM(Math.floor(p[0] / M - dx * 1e-4), Math.floor(p[2] / M - dy * 1e-4)); }; if (!ok(e)) break; const gh = [[t, -w], [t, w], [e, w], [e, -w]].map(([a, s]) => g(a, s)); const over = Math.min(...gh) > roof; if (over && t >= 1) break; const hh = gh.map(v => t < 1 ? Math.max(roof, v) : roof);
-      const tone = [0, 0, 0], tc = at(t + 0.5, 0, 0); cornerColor(Math.round(tc[0] / M), Math.round(tc[2] / M), tone); b.poly([[t, -w, 0], [e, -w, 3], [e, w, 2], [t, w, 1]].map(([a, s, i]) => at(a, s, hh[i])), [0, 1, 0], tone, LAY.grass); if (over) continue;
+      const tone = [0, 0, 0], tc = at(t + 0.5, 0, 0); cornerColor(Math.round(tc[0] / M), Math.round(tc[2] / M), tone); b.poly([[t, -w, 0], [e, -w, 3], [e, w, 2], [t, w, 1]].map(([a, s, i]) => at(a, s, hh[i])), [dx * 0.36, 0.93, dy * 0.36], tone, LAY.grass); if (over) continue;
       // boky: travnatý násep od okraje střechy dolů do svahu; kde vedle něco stojí, jen kamenná zeď
       for (const s of [-w, w]) {
         const a = g(t, s), c = g(e, s), k = Math.sign(s); if (Math.min(a, c) >= roof) continue; const oa = Math.max(0, roof - a) / M, oc = Math.max(0, roof - c) / M;
