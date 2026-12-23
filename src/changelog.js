@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.142', d: '23. 12. 2026', name: 'Stavění ve 3D světě', items: [
+    'Ve <b>3D světě</b> jde stavět <b>silnice a koleje</b> (rovně, šikmo i obloukem) a <b>bourat</b>. Ikony jsou vlevo, druhé klepnutí nástroj vypne.',
+    'Zelený náhled ukáže, kde to jde, červený kde ne. Cena je u prstu a je stejná jako na 2D mapě.',
+    'Dva prsty hýbou mapou a rozdělaný tah zruší. U okraje obrazovky se mapa posouvá sama.',
+    '3D svět se sám ukládá každý Nový rok do vlastní pozice. Tvoje běžné hry se tím nepřepíšou.',
+    'Mosty, tunely, nádraží, depa a nákup vozidel ve 3D přijdou v dalších verzích.',
+  ] },
   { v: '0.141', d: '23. 12. 2026', name: 'Hudba na zkoušku', items: [
     '<b>🎵 Hudba:</b> zapneš ji v Nastavení. Na zkoušku je tu 19 skladeb: dixieland, ragtime, blues a jazz. Napiš nám čísla těch, které mají zůstat.',
     'Skladby hrají v náhodném pořadí a mají vlastní hlasitost. Číslo a název té, která hraje, ukazuje tlačítko Další skladba.',
