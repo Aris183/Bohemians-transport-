@@ -263,13 +263,9 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 
 - *Hotovo (0.113):* Dukovany a Temelín podle skutečných let a dovoz paliva vlakem (`nuclear.js`); prodej přebytku sousedům je z 0.105. *K doladění:* porovnat kresbu s fotkami, výkon a spotřebu podle hraní, datum připojení 2. bloku Temelína (zatím komerční provoz). Viz `NAVRH-jadro-dovoz-vyvoz.md`.
 
-**3. Lodě**
-- *Dnes:* mapa má vodu (`T.WATER`, hladina 0), mosty vedou přes vodu; plavidla ani přístavy nejsou.
-- *Návrh:* nový druh dopravy **po vodě**: přístav (budova na břehu, obdoba zastávky) a loď (nákladní, později osobní), cesta po vodních polích (stejné hledání cesty jako u aut, jen po `T.WATER`), nakládka/vykládka stejnými pravidly jako u zastávek (`SOURCE`/`SINK`). Generátor map musí zaručit, že jsou aspoň dvě pobřežní místa spojená vodou (jinak lodě nemají smysl; možná volba „řeky/jezera“ v Nové hře).
-- *Kde to zasáhne:* `config.js` (loď, přístav, ceny), `trucks.js` nebo nový `ships.js`, `world.js` (průjezdnost vody), `renderer.js` (loď, přístav, vlny), `depotui.js` (nákup lodí v přístavu), `generation.js` (řeky).
-- *Kroky:* (1) přístav a jedna nákladní loď na pevné trase; (2) nabídka a objednávky jako u vozidel; (3) osobní loď; (4) generování řek.
-- *Rizika:* na dnešních mapách bývá voda malá a nesouvislá; mosty a lodě se nesmí rušit (podjezdná výška).
-- *K rozhodnutí:* začít nákladní lodí s dřevem/uhlím, nebo od osobní?
+**3. Lodě** – *první verze hotova (0.138):* přístav 2×2, sedm modelů nákladních a osobních lodí, příkazy a nákup jako u aut, sdílený sklad se zastávkami a nádražími do 3 polí, řeky na nových mapách, kotvení bez trasy, malá údržba přístavu, tvary ve 3D krajině i z kabiny. Podrobnosti v `NAVRH-lode.md` a README.
+- *Známé:* údaje modelů lodí jsou odhad (neověřené); na telefonu nezměřeno; staré mapy řeku nedostanou.
+- *Plány:* ověřené historické modely, zvuk lodí, řízení z kabiny, kanály a zdymadla (varianta B návrhu), nízké mosty.
 
 **4. Letadla** – *první verze hotova (0.84):* letiště 4×4 (osobní zastávka + hangár), letadlo létá po přímce, 12 ověřených modelů (0.86, data v `NAVRH-letadla-historie.md`; vyvážení jen hrubé). Zbývá: výběr z více modelů v depu (chybí např. Tu-104, L-410, ATR 72), více velikostí letišť, zboží, řízení provozu na dráze (fronta), vzhled letadel podle typu.
 - *Hotovo (0.97):* velké letiště 8×5 od roku 1937, malé 4×4 s travnatou dráhou, řízení provozu (jedno letadlo na dráze, stání, kroužení), vlastní vzhled všech 12 typů. *Hotovo (0.132):* údržba všech letišť, malá letadla až do dneška, výsledek letiště v panelu (`airecon.js`). *Zbývá:* otočení letiště (dráha vede vždy po ose x), ověřit údaje Ae-45, L-200, An-2 a Cessny 208 (Wikipedie odmítala dotazy, jsou to odhady).
@@ -291,7 +287,7 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 
 ### Další dopravní prostředky
 - **Vlak je další na řadě** (po dokončení rozdělaných úprav). Před začátkem napsat návrh s variantami (koleje, nádraží, lokomotiva a vagony, signály, náklad a cestující) a nechat schválit.
-- Další druhy aut (větší, rychlejší; auto na prkna už je), pak železnice (koleje, nádraží, vlak), případně lodě.
+- Další druhy aut (větší, rychlejší; auto na prkna už je), pak železnice (koleje, nádraží, vlak).
 - Panel depa už má „nabídku vozidel“. Bude potřeba seznam vozidel v `config.js` (cena, rychlost, kapacita, náklad).
 
 ### Test 3D (0.91)
@@ -354,9 +350,8 @@ Ve hře jen lokomotivy ČSD 363 a řada 380. Zbytek (Avia A20–A31, Škoda 1203
 - **Celá mapa ve 3D (0.133, `lab/svet.html`, návrh a měření v `NAVRH-3d-krajina.md`):**
   - *Hotovo, 1. etapa:* prohlížení, provoz včetně letadel a vrtulníků, volná kamera, roční období, vlastní uložené hry a kopie běžné hry.
   - *Plány:* změřit na telefonu; stavění ve 3D; tlačítka řízení auta a letadla ve 3D; oddělit rozhraní hry od 2D mapy.
-  - *Známé:* na telefonu nezměřeno; na mapě 256 a ve vysoké kvalitě víc než 300 tis. trojúhelníků; chybí déšť, noc, lidé na nástupištích, lodě, minimapa a zvuky; vlaky mají jednodušší tvary z pohledu z kabiny; nová stavba ve 2D potřebuje ve 3D vlastní tvar.
+  - *Známé:* na telefonu nezměřeno; na mapě 256 a ve vysoké kvalitě víc než 300 tis. trojúhelníků; chybí déšť, noc, lidé na nástupištích, minimapa a zvuky; vlaky mají jednodušší tvary z pohledu z kabiny; nová stavba ve 2D potřebuje ve 3D vlastní tvar.
   - *Původní úvaha:* možné, až budou mít 3D model domy, podniky, stanice a terén. Mezikrok bez přepisu hry: otáčení po čtvrtinách (4 pohledy). Stejný 3D svět by pak sloužil i pro **ruční řízení vozidel** (dnešní kabina kreslí okolí zvlášť a zjednodušeně).
-- **Lodě** mají zatím jen návrh (`NAVRH-lode.md`), tlačítko v nabídce přibude s nimi.
 
 ### Reálné mapy
 - Načíst mapu skutečného území (např. kraj v Čechách) místo náhodné: terén, řeky, lesy, města.

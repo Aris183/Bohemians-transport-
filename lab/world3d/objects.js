@@ -7,6 +7,7 @@ import { heliportParts, houseModel, industryModel, plantLv, renewModel, platform
 import { hqKey } from '../../src/hqart.js';
 import { block, post, mark } from '../../src/cab3d.js';
 import { PADS } from '../../src/heli.js';
+import { portParts } from '../../src/ship3d.js';
 import { layoutOf, pavedRects } from '../../src/air.js';
 import { cabLook } from '../../src/nuclear.js';
 import { exportOut } from '../../src/power.js';
@@ -67,6 +68,7 @@ function heliport(b, st) {
 }
 function station(b, st) {
   if (st.heli) return heliport(b, st);
+  if (st.port) { const g = groundY(st.x + 1, st.y + 1); portParts(st).forEach(([x, y, ang, md], i) => b.model(once('port' + i, () => compile(md, { kind: 'plant' })), x * M, g, y * M, ang)); return; }   // tvary v src/ship3d.js
   const pax = st.kind === 'pax' || !!st.pax, g = groundY(st.x + 0.5, st.y + 0.5), sm = once('st' + pax, () => compile(stopModel(pax), { kind: 'plant', lay: f => f.n[2] > 0.9 ? LAY.concrete : LAY.plain }));
   if (st.air) return airport(b, st);
   if (st.rail) {
@@ -85,7 +87,7 @@ export function objects(b, x0, y0, x1, y1) {
   for (const [key, code] of INDS) for (const m of state.inds[key] || []) if (here(m)) { const z = SIZE[code] / 2; b.model(code === B.BORDER ? borderModel() : plantModel(code, plantLevel(code, m)), (m.x + z) * M, groundY(m.x + z, m.y + z), (m.y + z) * M, 0); }
   { const q = state.firm.hq; if (q && here(q)) { const k = hqKey(q); b.model(once('hq' + k, () => compile(hqModel(k), { kind: 'plant' })), (q.x + 1) * M, groundY(q.x + 1, q.y + 1), (q.y + 1) * M, 0); } }   // sídlo firmy
   for (const s of state.stations) if (here(s)) station(b, s);
-  for (const d of state.depots) if (!d.air && !d.heli && here(d)) { const f = [[1, 0], [0, 1], [-1, 0], [0, -1]][d.face >= 0 ? d.face : 1]; stub(b, d.x, d.y, d.face, d.rail); b.model(once('dp' + !!d.rail, () => compile(depotModel(!!d.rail), { kind: 'house' })), (d.x + 0.5) * M, groundY(d.x + 0.5, d.y + 0.5), (d.y + 0.5) * M, angOf(...f)); }
+  for (const d of state.depots) if (!d.air && !d.heli && !d.port && here(d)) { const f = [[1, 0], [0, 1], [-1, 0], [0, -1]][d.face >= 0 ? d.face : 1]; stub(b, d.x, d.y, d.face, d.rail); b.model(once('dp' + !!d.rail, () => compile(depotModel(!!d.rail), { kind: 'house' })), (d.x + 0.5) * M, groundY(d.x + 0.5, d.y + 0.5), (d.y + 0.5) * M, angOf(...f)); }
   for (const s of state.subs) if (here(s)) b.model(substModel(), (s.x + 0.5) * M, groundY(s.x + 0.5, s.y + 0.5), (s.y + 0.5) * M, 0);
   for (const s of state.exports) if (here(s)) { const d = exportOut(s.x, s.y) || [1, 0]; b.model(substModel(), (s.x + 0.5) * M, groundY(s.x + 0.5, s.y + 0.5), (s.y + 0.5) * M, angOf(...d)); }
   for (const r of state.renew) if (here(r)) { const z = SIZE[RENEW[r.kind].code] / 2; b.model(rotorless(r.kind), (r.x + z) * M, groundY(r.x + z, r.y + z), (r.y + z) * M, r.kind === 'wind' ? 0.6 : 0); }

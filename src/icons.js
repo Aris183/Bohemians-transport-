@@ -1,5 +1,6 @@
 // Malé obrázky variant zastávek pro výběrový panel (kreslí se do canvasu, bez obrázkových souborů).
 // kind: 'through' = průjezdná na silnici, 'bay' = u cesty (zálivka vedle silnice); pax = osobní (zelená střecha), jinak nákladní (modrá).
+import { shipIcon } from './shipart.js';
 const HW = 26, HH = 13;
 export function stationIcon(kind, pax) {
   const cv = document.createElement('canvas'); cv.width = 104; cv.height = 76; cv.style.width = '104px'; cv.style.height = '76px';
@@ -110,6 +111,7 @@ const TOOL_ART = {
     Pl(g, [[22, 46], [56, 36], [62, 38], [60, 41], [28, 51]], '#f4f6f8'); Pl(g, [[22, 46], [18, 35], [24, 36], [31, 44]], '#2a62a8'); Pl(g, [[40, 44], [30, 58], [36, 58], [50, 42]], '#c6ccd3'); Pl(g, [[46, 40], [38, 32], [42, 32], [54, 38]], '#aeb5bd'); },
   heliport: g => { Pl(g, [[2, 50], [32, 40], [62, 50], [32, 62]], '#7f858a'); g.strokeStyle = '#f4f4ec'; g.lineWidth = 2; g.beginPath(); g.ellipse(32, 51, 17, 7, 0, 0, 6.29); g.stroke(); Rc(g, 3, 13, 56, 2.5, '#d5dade'); Rc(g, 29, 14, 4, 8, '#5b6168'); g.fillStyle = '#c23a2e'; g.beginPath(); g.ellipse(27, 28, 15, 9, 0, 0, 6.29); g.fill(); Pl(g, [[36, 23], [60, 21], [60, 25], [38, 32]], '#c23a2e'); Pl(g, [[56, 22], [62, 11], [63, 24]], '#f4f4ec');
     g.fillStyle = '#a9cbdc'; g.beginPath(); g.ellipse(20, 26, 8, 6, 0, 0, 6.29); g.fill(); Rc(g, 14, 40, 28, 2, '#2b2f35'); Rc(g, 20, 35, 2, 6, '#2b2f35'); Rc(g, 34, 35, 2, 6, '#2b2f35'); },
+  port: g => { Rc(g, 0, 46, 64, 18, '#2e78b8'); wave(g, 0, 56, 64, '#8fd0ff'); g.save(); g.translate(-3, 2); shipIcon(g, false); g.restore(); Rc(g, 48, 30, 16, 26, '#b7b0a0'); Rc(g, 48, 30, 16, 3, '#ddd8cb'); Rc(g, 55, 8, 3, 22, '#d8a42a'); Pl(g, [[56, 6], [34, 10], [34, 12], [58, 12]], '#d8a42a'); Rc(g, 35, 12, 1.5, 10, '#ddd'); },
   rail: g => railsAt(g, 22),
   signal: g => { railsAt(g, 44); [['block', 16, true], ['path', 34, false], ['combo', 51, false]].forEach(([t, x, on]) => { g.save(); g.translate(x, 52); g.scale(1.45, 1.45); signalPost(g, t, on); g.restore(); }); },
   wire: g => { railsAt(g, 42); Rc(g, 10, 8, 4, 40, '#9aa0a8'); Rc(g, 10, 12, 26, 3, '#9aa0a8'); Rc(g, 0, 24, 64, 2, '#e8e8e8'); Rc(g, 32, 14, 2, 10, '#c8862a'); Pl(g, [[48, 4], [38, 20], [46, 20], [42, 34], [56, 16], [48, 16]], '#ffd34d'); },

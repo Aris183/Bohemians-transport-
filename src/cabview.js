@@ -6,7 +6,7 @@
 import { state } from './state.js';
 import { LAYOUT, surfaceAt } from './air.js';
 import { PADS } from './heli.js';
-import { T, B, SIZE, RENEW, isAirport, HSTEP, TRUCK_SPEED } from './config.js';
+import { TILE_M, T, B, SIZE, RENEW, isAirport, HSTEP, TRUCK_SPEED } from './config.js';
 import { tileCorners, isRailPassable, isPassable, railLaneAxis, laneAxis, inTunnel, bridgeAxis, bridgeRun, bridgeBase, deckHeight, btype, DOORS } from './world.js';
 import { bridgeParts, DECK } from './bridgeart.js';
 import { offRoad, headingOf, SINK_STEPS } from './drive.js';
@@ -19,6 +19,7 @@ import { cabLook } from './nuclear.js';
 import { windNow } from './renew.js';
 import { hqKey } from './hqart.js';
 import { houseModel, plinth, industryModel, plantLv, renewModel, platformModel, stopModel, depotModel, airportParts, heliportParts, hqModel } from './cabtown.js';
+import { boatModel, portParts } from './ship3d.js';
 import { VIEW, startFlight, stepFlight, drawCockpit, planeLabel } from './cabplane.js';
 import { drawTree, drawShade, speciesOf, litSide, warmTrees, seasonTrees } from './cabtrees.js';
 import { look as season, syncLook, inSeason, snowOn, SNOW_RGB, CAB_GRASS, CAB_FOREST } from './seasons.js';
@@ -453,17 +454,19 @@ function collect(cx, cy, dt) {
   if (state.firm.hq) { const q = state.firm.hq, md = hqModel(hqKey(q)); addBox(q.x + 1, q.y + 1, hAt(q.x + 1, q.y + 1) * LEV, 0, { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) }); }   // sídlo firmy
   state.stations.forEach(st => {
     if (st.heli) { const h = hAt(st.x + 1, st.y + 1) * LEV; heliportParts().forEach(([ax, ay, md, ang]) => addBox(st.x + ax, st.y + ay, h, ang, { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) })); return; }
+    if (st.port) { const h = hAt(st.x + 1, st.y + 1) * LEV; portParts(st).forEach(([ax, ay, ang, md, flat]) => { if (!flat) addBox(ax, ay, h, ang, { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) }); }); return; }
     if (st.air) { const h = hAt(st.x + 2, st.y + 2) * LEV; airportParts(!!st.big).forEach(([ax, ay, md, ang]) => addBox(st.x + ax, st.y + ay, h, ang || 0, { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) })); return; }
     if (st.rail) { const len = st.len || 1, yx = st.axis === 'y', md = platformModel(len); for (let i = 0; i < (st.tracks || 1); i++) addBox(yx ? st.x + i + 0.5 : st.x + len / 2, yx ? st.y + len / 2 : st.y + i + 0.5, hAt(st.x + 0.5, st.y + 0.5) * LEV, yx ? Math.PI / 2 : 0, { ha: md.ha, hl: md.hl, l0: md.l0, l1: md.l1, H: md.H, draw: o => model(o, md) }); }
     else { const md = stopModel(!!st.pax || st.kind === 'pax'), ax = st.axis === 'y' ? Math.PI / 2 : 0; addBox(st.x + 0.5, st.y + 0.5, hAt(st.x + 0.5, st.y + 0.5) * LEV, ax, { cell: true, ha: md.ha, hl: md.hl, l0: md.l0, l1: md.l1, H: md.H, draw: o => model(o, md) }); }
   });
   state.renew.forEach(r => { const z = SIZE[RENEW[r.kind].code] / 2, md = renewModel(r.kind, now * (0.5 + 3 * windNow()) + r.x); addBox(r.x + z, r.y + z, hAt(r.x + z, r.y + z) * LEV, r.kind === 'wind' ? 0.6 : 0, { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) }); });
-  state.depots.forEach(d => { if (d.air || d.heli) return; const md = depotModel(!!d.rail), f = DOORS[d.face >= 0 ? d.face : 1]; addBox(d.x + 0.5, d.y + 0.5, hAt(d.x + 0.5, d.y + 0.5) * LEV, Math.atan2(f[1], f[0]), { cell: true, ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) }); });
+  state.depots.forEach(d => { if (d.air || d.heli || d.port) return; const md = depotModel(!!d.rail), f = DOORS[d.face >= 0 ? d.face : 1]; addBox(d.x + 0.5, d.y + 0.5, hAt(d.x + 0.5, d.y + 0.5) * LEV, Math.atan2(f[1], f[0]), { cell: true, ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) }); });
   // vozidla: jen ta, která mohou být vidět
   const far = maxD + 24;
   const cars = [];
   state.trucks.forEach(v => {
-    if (!v.out || Math.abs(v.x - cx) > far || Math.abs(v.y - cy) > far || (v === k && (!isTrain(v) || v.rev))) return;
+    if (v.ship && v.out && Math.abs(v.x - cx) < far && Math.abs(v.y - cy) < far) { const md = boatModel(v); addBox(v.x + 0.5 + (v.ox || 0), v.y + 0.5 + (v.oy || 0), md.deep / TILE_M, v.hd || 0, { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) }); return; }   // loď (ship3d.js)
+    if (!v.out || v.ship || Math.abs(v.x - cx) > far || Math.abs(v.y - cy) > far || (v === k && (!isTrain(v) || v.rev))) return;
     posesOf(v, dt, warpCurve).forEach(q => { if (v !== k || q.i) cars.push(q); });   // vlastní vlak: za okny v zatáčce jsou vidět jeho vagóny
   });
   forgetGone();

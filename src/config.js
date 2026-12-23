@@ -24,9 +24,9 @@ export const T = { GRASS: 0, FOREST: 1, WATER: 2 };                             
 // Druhy budov (všechny dopravní budovy mají 1×1). LOAD a UNLOAD = nákladní zastávka vedle cesty (nakládka / vykládka), PAX = osobní zastávka vedle cesty,
 // STOP = průjezdná zastávka na silnici (1 pole; nákladní nebo osobní, druh je u zastávky v state.stations).
 // RDEPOT = železniční depo (1×1), RSTOP = nádraží (1 pole na rovné koleji; nákladní nebo osobní, druh je u zastávky v state.stations).
-export const B = { LUMBER: 1, DEPOT: 2, LOAD: 3, UNLOAD: 4, SAWMILL: 5, PAX: 6, STOP: 7, HOUSE: 8, RDEPOT: 9, RSTOP: 10, COAL: 11, POWER: 12, QUARRY: 13, BRICK: 14, FARM: 15, MILL: 16, WELL: 17, TOWER: 18, IRON: 19, SMELTER: 20, FACTORY: 21, AIRPORT: 22, EXPORT: 25, SUBST: 23, BORDER: 26, NUCLEAR: 28, AIRPORT_L: 30, WIND: 31, SOLAR: 32, STORE: 33, HELIPORT: 40, HOPYARD: 50, BREWERY: 51, VINEYARD: 52, HQ: 53 };
+export const B = { LUMBER: 1, DEPOT: 2, LOAD: 3, UNLOAD: 4, SAWMILL: 5, PAX: 6, STOP: 7, HOUSE: 8, RDEPOT: 9, RSTOP: 10, COAL: 11, POWER: 12, QUARRY: 13, BRICK: 14, FARM: 15, MILL: 16, WELL: 17, TOWER: 18, IRON: 19, SMELTER: 20, FACTORY: 21, AIRPORT: 22, EXPORT: 25, SUBST: 23, BORDER: 26, NUCLEAR: 28, AIRPORT_L: 30, WIND: 31, SOLAR: 32, STORE: 33, HELIPORT: 40, HOPYARD: 50, BREWERY: 51, VINEYARD: 52, HQ: 53, PORT: 41 };
 // Velikost budov (strana čtverce v polích)
-export const SIZE = { [B.LUMBER]: 3, [B.SAWMILL]: 4, [B.COAL]: 3, [B.POWER]: 4, [B.QUARRY]: 3, [B.BRICK]: 4, [B.FARM]: 3, [B.MILL]: 4, [B.WELL]: 2, [B.TOWER]: 1, [B.IRON]: 3, [B.SMELTER]: 4, [B.FACTORY]: 4, [B.DEPOT]: 1, [B.LOAD]: 1, [B.UNLOAD]: 1, [B.PAX]: 1, [B.STOP]: 1, [B.HOUSE]: 1, [B.RDEPOT]: 1, [B.RSTOP]: 1, [B.AIRPORT]: 4, [B.AIRPORT_L]: 8, [B.EXPORT]: 1, [B.SUBST]: 1, [B.BORDER]: 3, [B.NUCLEAR]: 6, [B.WIND]: 1, [B.SOLAR]: 3, [B.STORE]: 1, [B.HELIPORT]: 2, [B.HOPYARD]: 3, [B.BREWERY]: 4, [B.VINEYARD]: 3, [B.HQ]: 2 };
+export const SIZE = { [B.LUMBER]: 3, [B.SAWMILL]: 4, [B.COAL]: 3, [B.POWER]: 4, [B.QUARRY]: 3, [B.BRICK]: 4, [B.FARM]: 3, [B.MILL]: 4, [B.WELL]: 2, [B.TOWER]: 1, [B.IRON]: 3, [B.SMELTER]: 4, [B.FACTORY]: 4, [B.DEPOT]: 1, [B.LOAD]: 1, [B.UNLOAD]: 1, [B.PAX]: 1, [B.STOP]: 1, [B.HOUSE]: 1, [B.RDEPOT]: 1, [B.RSTOP]: 1, [B.AIRPORT]: 4, [B.AIRPORT_L]: 8, [B.EXPORT]: 1, [B.SUBST]: 1, [B.BORDER]: 3, [B.NUCLEAR]: 6, [B.WIND]: 1, [B.SOLAR]: 3, [B.STORE]: 1, [B.HELIPORT]: 2, [B.HOPYARD]: 3, [B.BREWERY]: 4, [B.VINEYARD]: 3, [B.HQ]: 2, [B.PORT]: 2 };
 export const SIZE_H = { [B.AIRPORT_L]: 5 };   // jen budovy, které nejsou čtverec: výška (osa y)
 export const bldH = code => SIZE_H[code] || SIZE[code];
 export const isAirport = code => code === B.AIRPORT || code === B.AIRPORT_L;
@@ -83,6 +83,7 @@ export const STATION_TYPES = {
   airport:    { size: 4, pax: true, air: true, name: 'Letiště' },   // 4×4 na rovné trávě; dráha vede po ose x; je to osobní zastávka i hangár (letadla)
   airportBig: { size: 8, sizeH: 5, pax: true, air: true, big: true, name: 'Velké letiště' },   // 8×5, zpevněná dráha, víc stání; smí na něj i velká letadla (eras.js: big)
   heliport:   { size: 2, pax: true, air: true, heli: true, name: 'Heliport' },   // 2×2, dvě plochy a hangár (heli.js); létají odtud jen vrtulníky
+  port: { size: 2, pax: false, port: true, name: 'Přístav' },   // 2×2 na břehu; společný pro zboží i lidi a zároveň loděnice (ships.js)
   railStation: { size: 1, pax: false, rail: true, name: 'Nádraží' },   // jediný druh nádraží: nakládá i vykládá zboží, bere cestující i poštu podle okolí; délka se táhne po koleji
 };
 
@@ -99,7 +100,7 @@ export const INFLATION = {   // rate = roční růst všech cen (vozidla, stavby
   high: { name: 'vysoká',  rate: 0.05 },
 };
 export const priceFactor = (day, level) => Math.pow(1 + (INFLATION[level] || INFLATION.mid).rate, Math.floor(day / 30) / 12);   // roste po měsících
-export const COST = scaled({ airport: 6000, airportBig: 30000, heliport: 2500, road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: vehicleById('tatra_43').cost, bus: vehicleById('tatra_24b').cost, terra: 60, plant: 40, fill: 800,
+export const COST = scaled({ port: 3500, airport: 6000, airportBig: 30000, heliport: 2500, road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: vehicleById('tatra_43').cost, bus: vehicleById('tatra_24b').cost, terra: 60, plant: 40, fill: 800,
   railDepot: 1200, railStation: 200, tower: 1500, signal: 150, wire: 90, subst: 3000, exportSub: 22000, wind: 15000, solar: 25000, store: 20000, hq: 0, pline: 50, crash: 3000,    // nádraží = cena za pole (lokomotivy a vagóny viz LOCOS a WAGONS)
   foundation: 30, service: 100, holeRepair: 100, gateRepair: 300, tunnel: 300, railTunnel: 450 });   // ceny staveb a vozidel (terra = 1 roh terénu; fill = zasypání 1 pole vody, dražší než dřevěný i ocelový most, aby měly mosty smysl; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
 // Ceny bourání (mosty viz BRIDGES): bourání je levnější než stavba; koleje mají zápornou cenu = výkup železa, hráč dostane peníze.
@@ -107,7 +108,7 @@ export const COST = scaled({ airport: 6000, airportBig: 30000, heliport: 2500, r
 export const RATING = { start: 50, demolish: 200, need: 8, forget: 3, plant: 4, cut: 12, near: 3, minHouses: 3,
   trees: 10, bribe: 200, bribeTop: 800, caught: 0.12, bribeWait: 180, seize: 10, seizeLoss: 2.5 };   // stromů na klepnutí; úplatek: zisk, strop, šance na prozrazení, za kolik dní znovu; vyvlastnění: kolikrát dražší než výkup a kolikrát víc zhorší hodnocení
 export const TOWN_COST = scaled({ bribe: 4000 });   // úplatek městu nejmenší velikosti, větší chtějí víc
-export const DEMOLISH_COST = scaled({ house: 1500, airport: 800, airportBig: 3000, heliport: 300, road: 10, rail: -20, wire: -10, pline: -5, subst: 200, exportSub: 1500, wind: 1500, solar: 1800, store: 1400, station: 60, depot: 120, forest: 60, tunnel: 50, railTunnel: 75 });
+export const DEMOLISH_COST = scaled({ house: 1500, port: 500, airport: 800, airportBig: 3000, heliport: 300, road: 10, rail: -20, wire: -10, pline: -5, subst: 200, exportSub: 1500, wind: 1500, solar: 1800, store: 1400, station: 60, depot: 120, forest: 60, tunnel: 50, railTunnel: 75 });
 // Dřevo a prkna se platí za kus × FREIGHT_DIST(vzdálenost): krátká trasa vydělá málo, dlouhá víc (aby se nevyplatilo vozit přes cestu).
 export const FREIGHT_DIST = d => 0.2 + d / 30;
 // Výdělky: dřevo a prkna za kus, jízdné = (paxBase + paxTile × vzdálenost v polích) × rychlost (viz autobus níže)
@@ -116,7 +117,6 @@ export const FARE = { freight: 1.9, people: 0.75 };
 const fr = v => priceOf(v * FARE.freight);
 export const RATE = {
   get wood() { return fr(14); }, get plank() { return fr(20); }, get coal() { return fr(16); }, get power() { return 0.75 * econ.factor; }, /* Kč za 1 MWh prodanou sousedům */ get stone() { return fr(15); }, get brick() { return fr(22); }, get grain() { return fr(15); }, get food() { return fr(22); }, get ore() { return fr(16); }, get steel() { return fr(20); }, get goods() { return fr(22); }, get water() { return fr(18); }, get hops() { return fr(16); }, get beer() { return fr(24); }, get wine() { return fr(20); },   // víno má jediný krok, proto je levnější než pivo
- 
   get fuel() { return fr(300); },   // jaderné palivo: málo kusů, vysoká cena (odhad podle vyváženosti hry, ne skutečná cena)
   get paxBase() { return 4 * FARE.people * econ.factor; }, get paxTile() { return 0.55 * FARE.people * econ.factor; },
   get mailBase() { return 6 * FARE.people * econ.factor; }, get mailTile() { return 0.75 * FARE.people * econ.factor; },   // pošta: za kus víc než za cestujícího
@@ -260,7 +260,10 @@ export const WAGONS = [
 ].map(w => { const c = w.cost; return Object.defineProperty(w, 'cost', { get: () => priceOf(c), enumerable: true }); });
 // Rozjezd a brzdění (motion.js), v sekundách při ×1: up = na plnou rychlost naprázdno, load = o kolik déle s plným nákladem, down/brake = totéž pro zastavení.
 // drive = násobek podle pohonu, empty = kolik váží prázdný vagón proti plnému, creep = nejpomalejší popojíždění (část plné rychlosti).
-export const MOTION = { truck: { up: 1.6, load: 1.8, down: 1, brake: 0.4 }, bus: { up: 1.7, load: 0.8, down: 1.1, brake: 0.2 }, train: { up: 2.5, load: 6, down: 1.8, brake: 2 }, drive: { steam: 1.15, diesel: 1, electric: 0.75 }, empty: 0.4, creep: 0.15 };
+export const MOTION = { truck: { up: 1.6, load: 1.8, down: 1, brake: 0.4 }, bus: { up: 1.7, load: 0.8, down: 1.1, brake: 0.2 }, ship: { up: 5, load: 4, down: 3, brake: 1.5 }, train: { up: 2.5, load: 6, down: 1.8, brake: 2 }, drive: { steam: 1.15, diesel: 1, electric: 0.75 }, empty: 0.4, creep: 0.15 };
+// Lodě (ships.js): upkeep = měsíční údržba přístavu v „polích silnice“ (heliport 200, malé letiště 800), minWater = nejmenší souvislá voda pro přístav (polí), berths = lodí u jednoho mola, patience = kolik kroků nejdéle čeká za jinou lodí nebo na molo, wait = kolik kroků nakládky čeká na plný náklad (auto LOAD_WAIT_DAYS),
+// lane = o kolik polí se cestou drží vpravo, turn = nejrychlejší otáčení (rad za krok), len = délka lodi v polích pro rozestupy.
+export const SHIP = { upkeep: 100, minWater: 12, berths: 2, patience: 600, wait: 40, lane: 0.2, turn: 0.05, len: 1.7 };
 // Elektrická auta a autobusy (ebus.js): load = o kolik víc bere plné vozidlo, hill = kolikrát víc do kopce, low = pod tímto nabitím jede do depa vždy, top a margin = dřív, když by zbytek nestačil na další zastávku a pak do depa (s rezervou), empty = rychlost s prázdnou baterií,
 // start = doba rozjezdu proti naftovému, fix a tile = provozní náklady proti naftovému (měsíční a za ujeté pole), patience = kolik dní čeká na nabíječce bez proudu, repairAt = při nabíjení se opraví jen vozidlo s horším stavem (%).
 export const EV = { load: 0.4, hill: 2, low: 0.2, top: 0.8, margin: 1.15, empty: 0.3, start: 0.6, fix: 0.8, tile: 0.4, patience: 10, repairAt: 75 };

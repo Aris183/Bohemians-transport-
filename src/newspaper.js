@@ -15,7 +15,7 @@ const NOTICE_MS = 12000;   // jak dlouho visí malé upozornění
 // Vzhled podle doby: [od roku, třída v main.css, druh tisku obrázku (newsart.js), barva inkoustu]
 const STYLES = [[1918, 'p20', 'engrave', [44, 30, 16]], [1945, 'p50', 'dots', [30, 27, 24]], [1969, 'p70', 'dots', [28, 30, 38]], [1990, 'p90', 'ink'], [2008, 'web', 'color']];
 const styleOf = year => STYLES.filter(s => year >= s[0]).pop() || STYLES[0];
-const KIND = { truck: ['🚚', 'nákladní auto'], bus: ['🚌', 'autobus'], plane: ['✈️', 'letadlo'], heli: ['🚁', 'vrtulník'], steam: ['🚂', 'parní lokomotiva'], diesel: ['🚂', 'motorová lokomotiva'], electric: ['🚆', 'elektrická lokomotiva (jen pod trolej)'] };
+const KIND = { truck: ['🚚', 'nákladní auto'], bus: ['🚌', 'autobus'], plane: ['✈️', 'letadlo'], heli: ['🚁', 'vrtulník'], ship: ['🚢', 'nákladní loď'], shipPax: ['⛴️', 'osobní loď'], steam: ['🚂', 'parní lokomotiva'], diesel: ['🚂', 'motorová lokomotiva'], electric: ['🚆', 'elektrická lokomotiva (jen pod trolej)'] };
 
 const el = id => document.getElementById(id);
 const add = (parent, tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; parent.appendChild(e); return e; };

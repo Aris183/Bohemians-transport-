@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
     const real = Math.random, FULL = { pax: 150, mail: 50, planks: 60, bricks: 60, food: 60, goods: 60, water: 60 };
     const run = got => {   // 10 let na stejné mapě; vrací průměrný počet domů malých měst (do 14 domů) na začátku a na konci
       let q = 5; Math.random = () => (q = q * 16807 % 2147483647) / 2147483647;
-      C.setMapSize(128); S.resetGame(); G.generateWorld(5, 'mid', 'mid'); s.startYear = 1930;
+      C.setMapSize(128); S.resetGame(); G.generateWorld(1, 'mid', 'mid'); s.startYear = 1930;
       const small = s.towns.filter(t => t.houses < 14), avg = () => small.reduce((a, t) => a + t.houses, 0) / small.length, a = avg();
       for (let day = 1; day <= 3600; day++) {
         s.day = day; if (day % 30 === 0) W.rollGrowthMonth();

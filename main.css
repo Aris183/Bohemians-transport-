@@ -165,9 +165,9 @@ html.portrait-ok #rotate{display:none !important}
   #tb{width:101px;max-height:100%;overflow-y:auto;justify-content:flex-start;padding:2px;box-sizing:border-box}
   #bar{flex-direction:column;flex-wrap:nowrap;width:52px;gap:4px;padding:2px;box-sizing:border-box}
   #bar{max-height:100%;overflow-y:auto}   /* na nízké obrazovce se sloupec tlačítek dá posouvat */
-  #bar button{flex:none;width:100%;height:clamp(34px,calc((100vh - 70px)/6),48px);height:clamp(34px,calc((100dvh - 70px)/6),48px)}   /* šest tlačítek se vejde bez posouvání i na nízký telefon */
+  #bar button{flex:none;width:100%;height:clamp(34px,calc((100vh - 70px)/7),48px);height:clamp(34px,calc((100dvh - 70px)/7),48px)}   /* sedm tlačítek se vejde bez posouvání i na nízký telefon */
   body.big #bar{width:64px}
-  body.big #bar button{height:clamp(34px,calc((100dvh - 70px)/6),60px)}
+  body.big #bar button{height:clamp(34px,calc((100dvh - 70px)/7),60px)}
   body.big #bar .ti{font-size:29px}
   #gp{width:150px;margin-left:auto}
   #lp button,#fp button,#tp button,#bp button,#brp button,#hp button,#stp .sptg button{flex:none;padding:7px 18px}
