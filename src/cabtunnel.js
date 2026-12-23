@@ -20,7 +20,7 @@ export function tunnelAhead(cx, cy, gx, gy, lev) {
   const level = q => { const x = x0 + dx * q, y = y0 + dy * q; return inMap(x, y) ? Math.min(...tileCorners(x, y)) * lev : 0; };
   const mx = x0 + dx * i, my = y0 + dy * i, dIn = (edge(i) - along) * s, dOut = (edge(e + 1) - along) * s, l0 = level(i - 1), l1 = level(e + 1);
   const base = dIn >= 0 ? l0 : l0 + (l1 - l0) * (-dIn / (dOut - dIn));
-  return { dIn, dOut, end: l1, base, side: dx ? (cy - my - 0.5) * dx : -(cx - mx - 0.5) * dy, pos: along * s, dx, dy, rail: state.tunnel[my][mx] > 2, inside: dIn < 0 };
+  return { mx, my, dIn, dOut, end: l1, base, side: dx ? (cy - my - 0.5) * dx : -(cx - mx - 0.5) * dy, pos: along * s, dx, dy, rail: state.tunnel[my][mx] > 2, inside: dIn < 0 };
 }
 
 const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >> 13)) * 1274126177 | 0; return ((h ^ (h >> 16)) >>> 0) / 4294967296; };
@@ -98,4 +98,9 @@ function shadeAt(part, a, l, z, dist, t) {
   const e1 = a - t.dIn, e2 = t.dOut - a, day = 0.75 * (Math.exp(-Math.max(0, e1) * 1.5) + Math.exp(-Math.max(0, e2) * 1.3)), k = Math.exp(-dist * 0.035);
   const L = (0.07 + metal + head + lamp * 0.8) * k + day;
   return rgb(r * (L + 0.1 * lamp), g * L, b * (L - 0.16 * lamp * k));
+}
+// Čelo tunelu jako plošky [obrys (napříč, výška), barva] pro portály, do kterých kabina právě nemíří.
+export function faceParts(rail) {
+  const top = d => [[-0.5, faceTop(0.5) - d], [-0.37, CREST - d], [0.37, CREST - d], [0.5, faceTop(0.5) - d]], arch = g => { const p = [[-HALF - g, 0]]; for (let i = 0; i <= 12; i++) { const a = Math.PI * i / 12; p.push([-(HALF + g) * Math.cos(a), SPRING + (RISE + g) * Math.sin(a)]); } return [...p, [HALF + g, 0]]; };
+  return [[[[-0.5, 0], ...top(0), [0.5, 0]], [196, 188, 168]], [[[-0.5, 0], ...top(0.05), [0.5, 0]], rail ? [128, 120, 105] : [146, 145, 138]], [arch(RIM), [152, 145, 128]], [arch(0), [24, 21, 19]]];
 }
