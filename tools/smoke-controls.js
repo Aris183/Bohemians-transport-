@@ -72,7 +72,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
       I.openInfo(s.depots.find(d => d.rail)); [...document.querySelectorAll('#bp button')].find(e => /Nové vozidlo/.test(e.textContent)).click(); o.nv = $('nv').style.display === 'flex' && box($('nv')).right <= box(bar).left && box($('nv')).left >= box($('bp')).right && box($('nv').querySelector('.nvrow')).height > 10;
       q('Přehled').click(); o.fleet = $('fp').style.display === 'flex' && $('nv').style.display === 'none'; q('Přehled').click(); o.closed = $('fp').style.display === 'none' && !q('Přehled').className;
       I.syncUI(); return o; });
-    ok(r.n === 6 && r.w <= 56 && r.seen && r.head === 'Železnice' && r.tool === 'Nádraží' && r.tb && r.nv && r.fleet && r.closed, w + ': sloupec ikon ' + JSON.stringify(r));
+    ok(r.n === 7 && r.w <= 56 && r.seen && r.head === 'Železnice' && r.tool === 'Nádraží' && r.tb && r.nv && r.fleet && r.closed, w + ': sloupec ikon ' + JSON.stringify(r));
   }
   // uložená hra ze staré verze: není „prázdná“ a přepíše se až po potvrzení
   await p.evaluate(() => { localStorage.setItem('bohemian-transport-save-2', JSON.stringify({ version: 23, money: 5 })); document.getElementById('mn').click(); });

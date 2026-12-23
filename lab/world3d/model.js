@@ -27,7 +27,7 @@ export function compile(model, opts = {}) {
       const lay = opts.lay ? opts.lay(f, p, i) : layerOf(f, kind), n = [f.n[0], f.n[2], f.n[1]], i0 = b.n; b.sec = fine ? FINE : BASE;
       b.poly(f.v.map(q => [q[0] * T, q[2] * T, q[1] * T + dl]), n, f.c, lay);
       const wall = lay === LAY.plaster || lay === LAY.brick; for (let j = i0; j < b.n; j++) tint[j] = wall ? 1 : 0;
-      f.dec.forEach((d, j) => { const e = (kind === 'car' ? 0.012 : 0.05) + j % 4 * (kind === 'car' ? 0.004 : 0.012) + (d.fine ? 0.01 : 0), k0 = b.n; b.sec = d.fine || fine ? FINE : BASE; b.poly(d.v.map(q => [q[0] * T + n[0] * e, q[2] * T + n[1] * e, q[1] * T + n[2] * e + dl]), n, d.c, LAY.plain); for (let q = k0; q < b.n; q++) tint[q] = 0; });
+      f.dec.forEach((d, j) => { const e = (kind === 'car' ? 0.012 : 0.05) + j % 4 * (kind === 'car' ? 0.004 : 0.012) + (d.fine ? 0.01 : 0) + (d.lift || 0), k0 = b.n; b.sec = d.fine || fine ? FINE : BASE; b.poly(d.v.map(q => [q[0] * T + n[0] * e, q[2] * T + n[1] * e, q[1] * T + n[2] * e + dl]), n, d.c, LAY.plain); for (let q = k0; q < b.n; q++) tint[q] = 0; });
     });
   });
   if (opts.more) opts.more(b);

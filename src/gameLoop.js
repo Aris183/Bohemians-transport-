@@ -2,6 +2,7 @@
 import { SPEEDS, START_YEAR, DAY_TICKS, POWER, RENEW } from './config.js';
 import { yearOf, introducedIn, eraOf } from './eras.js';
 import { state, notify } from './state.js';
+import { hqMonthly } from './hq.js';
 import { syncPrices, chargeInterest, chargeRunningCosts, checkBankruptcy } from './economy.js';
 import { checkTruckAges, dailyTrucks } from './trucks.js';
 import { monthlyHoles } from './buildings.js';
@@ -33,7 +34,7 @@ function econTick() {
   const newDay = state.tick % DAY_TICKS === 0;
   if (newDay) {
     state.day++;
-    if (state.day % 30 === 0) { syncPrices(); chargeInterest(); payExport(); chargeRunningCosts(); checkBankruptcy(); }   // jednou za měsíc úrok, provoz a kontrola bankrotu
+    if (state.day % 30 === 0) { syncPrices(); chargeInterest(); payExport(); chargeRunningCosts(); hqMonthly(); checkBankruptcy(); }   // jednou za měsíc úrok, provoz a kontrola bankrotu
     if (state.day % 360 === 0) { checkTruckAges(); newYear(); nuclearYear(); }   // 1. ledna
   }
   dailyProduction();

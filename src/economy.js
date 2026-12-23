@@ -2,10 +2,11 @@
 import { vehicleById } from './eras.js';
 import { EV, TRAIN_RUN, LOCOS, LOAN, INTEREST, BANKRUPT_MONTHS, RUNNING, econ, priceFactor, priceOf } from './config.js';
 import { state, notify } from './state.js';
-import { closeAirMonth } from './airecon.js';
+import { closeAirMonth, portsMonthCost } from './airecon.js';
 import { settings } from './settings.js';
 import { book, closeMonth } from './finance.js';
 import { powerUpkeepTiles } from './power.js';
+import { rivalsMonthly, rivalsOn, whyNotSellOwn } from './rivals.js';
 
 // Inflace: přepočítá cenovou hladinu podle dne hry a volby v Nastavení. Volá se každý měsíc, při nové hře, načtení a změně volby.
 export function syncPrices() { econ.factor = priceFactor(state.day, settings.inflation); }
@@ -18,6 +19,7 @@ export const roadTiles = () => { let n = 0; state.road.forEach(r => r.forEach(v 
 // Vlak: pevná část = provoz auta × (TRAIN_RUN.base + TRAIN_RUN.perWagon × vagóny); část za ujetá pole roste s vagóny pomaleji (TRAIN_RUN.tileWagon).
 export const truckMonthCost = k => {
   if (k.air || k.heli) { const m = vehicleById(k.model) || {}; return priceOf(running().truck * (m.run || 4) + (k.driven || 0) * running().perTile * (m.tile || 1)); }   // letadlo: pevná část podle modelu + ujetá pole
+  if (k.ship) return priceOf(running().truck * ((vehicleById(k.model) || {}).run || 1.5) + (k.driven || 0) * running().perTile);   // loď: pevná část podle modelu + ujetá pole
   const w = k.type === 'train' ? (k.wagons || []).length : 0, fix = k.type === 'train' ? (TRAIN_RUN.base * (LOCOS.find(l => l.id === k.loco) || LOCOS[0]).run) + TRAIN_RUN.perWagon * w : 1;
   if (k.bat !== undefined) return priceOf(running().truck * EV.fix + (k.driven || 0) * running().perTile * EV.tile);   // elektrické auto nebo autobus (ebus.js)
   return priceOf(running().truck * fix + (k.driven || 0) * running().perTile * (1 + TRAIN_RUN.tileWagon * w));
@@ -48,9 +50,10 @@ export function chargeInterest() {
 export function chargeRunningCosts() {
   let trucks = 0; const airports = closeAirMonth();
   state.trucks.forEach(k => { const c = truckMonthCost(k); trucks += c; k.costs = (k.costs || 0) + c; k.driven = 0; });
-  const roads = roadMonthCost();
-  state.money -= trucks + roads + airports; book('run', -trucks); book('infra', -roads); book('airport', -airports);
-  state.lastCosts = { trucks, roads, airports, interest: monthlyInterest() };
+  const roads = roadMonthCost(), ports = portsMonthCost();
+  state.money -= trucks + roads + ports + airports; book('run', -trucks); book('infra', -roads - ports); book('airport', -airports);
+  state.lastCosts = { trucks, roads, ports, airports, interest: monthlyInterest() };
+  rivalsMonthly();   // konkurence (rivals.js): dividendy se musí stihnout do tohoto měsíce
   closeMonth();   // uzavře měsíc v účetní knize
   state.hudDirty = true;
 }
@@ -63,5 +66,5 @@ export function checkBankruptcy() {
   state.redMonths++;
   if (state.redMonths >= BANKRUPT_MONTHS) { state.bankrupt = true; return; }
   notify('<b>Pozor, firma je v mínusu</b> (' + state.money + ' Kč). Když v mínusu zůstane ještě ' + months(BANKRUPT_MONTHS - state.redMonths) +
-    ', zkrachuje. Vyděláš dopravou, nebo si půjč v bance (klepni na peníze).');
+    ', zkrachuje. Vyděláš dopravou, nebo si půjč v bance (klepni na peníze).' + (rivalsOn() && !whyNotSellOwn() ? ' Konkurenci můžeš prodat podíl (Přehled → Konkurence).' : ''));
 }

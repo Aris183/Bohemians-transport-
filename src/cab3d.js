@@ -42,7 +42,7 @@ export function deco(p, name, u0, u1, v0, v1, col, o = {}) {
   const f = p.faces.find(q => q.name === name); if (!f) return p;
   const at = (u, v) => [0, 1, 2].map(i => (f.v[0][i] * (1 - u) + f.v[1][i] * u) * (1 - v) + (f.v[3][i] * (1 - u) + f.v[2][i] * u) * v);
   const vs = o.round ? Array.from({ length: 10 }, (_, i) => at((u0 + u1) / 2 + Math.cos(i * 0.6283) * (u1 - u0) / 2, (v0 + v1) / 2 + Math.sin(i * 0.6283) * (v1 - v0) / 2)) : [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)];
-  f.dec.push({ v: vs, c: rgbOf(col), fine: !!o.fine, glow: !!o.glow }); return p;
+  f.dec.push({ v: vs, c: rgbOf(col), fine: !!o.fine, glow: !!o.glow, lift: o.lift || 0 }); return p;   // lift = o kolik m víc předstoupí ve 3D krajině, když leží na jiném obdélníku
 }
 // Totéž v metrech: stěna 'side' = obě boční (a, z), 'front' a 'back' (l, z), 'top' (a, l).
 export function mark(p, name, x0, x1, y0, y1, col, o) {

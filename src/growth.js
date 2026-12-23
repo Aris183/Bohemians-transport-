@@ -6,6 +6,7 @@ import { inMap, isFlat, setBuilding, tileCorners } from './world.js';
 import { housePop, pickType, usable, street, setHouseYear } from './towns.js';
 import { yearOf } from './eras.js';
 import { needsPower } from './power.js';
+import { rivalTownLines } from './rivals.js';
 import { monthlyRating } from './rating.js';
 
 const inGroup = g => NEEDS.filter(n => n.group === g.id && n.on && (!n.from || needsPower()));
@@ -155,6 +156,6 @@ export function growthLines(t) {
   const iv = growthInterval(t), left = Math.max(1, Math.ceil((1 - (t.gp || 0)) * iv / DAY_TICKS)), any = groups().some(g => groupServed(t, g.id));   // iv je v ekonomických krocích, ukázat se mají dny
   if (t.kind >= 2 && !groupServed(t, 'build')) lines.push('🏢 Činžovní domy se začnou stavět s prkny nebo cihlami.');
   lines.unshift('<b>Růst:</b> ' + (any ? 'obsluhováno' : 'roste samo, jen pomalu') + ' · další krok asi za ' + (left > 360 ? (left / 360).toFixed(1).replace('.', ',') + ' roku' : left + ' d.'));
-  lines.push('<small>Z každé skupiny stačí jedna věc a nic není povinné.</small>');
+  lines.push('<small>Z každé skupiny stačí jedna věc a nic není povinné.</small>', ...rivalTownLines(t));
   return lines;
 }

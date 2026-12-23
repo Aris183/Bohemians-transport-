@@ -13,7 +13,8 @@ const change = (t, d, top = 1000) => { const r = ratingOf(t); t.rate = Math.roun
 // Města, o která se nikdo nestará, pomalu zapomínají na dobré i na špatné.
 export function monthlyRating() {
   state.towns.forEach(t => {
-    let up = 0; GROWTH_GROUPS.forEach(g => { const a = NEEDS.reduce((s, n) => s + (n.group === g.id ? ((t.got || {})[n.id] || 0) / n.step : 0), 0); if (a > 0) up += RATING.need * (g.bonus ? 0.5 : 1) * (1 + Math.min(1, a / 2)); });
+    let up = 0; GROWTH_GROUPS.forEach(g => { const a = NEEDS.reduce((s, n) => s + (n.group === g.id ? Math.max(0, ((t.got || {})[n.id] || 0) - (n.id === 'pax' ? t.rv || 0 : 0)) / n.step : 0), 0); if (a > 0) up += RATING.need * (g.bonus ? 0.5 : 1) * (1 + Math.min(1, a / 2)); });
+    delete t.rv;   // t.rv = lidé, které tento měsíc odvezla konkurence (rivals.js); hráči se do hodnocení nepočítají
     if (up) change(t, up); else { const r = ratingOf(t), goal = RATING.start; if (r !== goal) t.rate = r + Math.sign(goal - r) * Math.min(RATING.forget, Math.abs(goal - r)); }
   });
 }

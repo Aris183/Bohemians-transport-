@@ -13,6 +13,7 @@ import { CHANGELOG, GAME_VERSION } from './changelog.js';
 import { applyVolume, sfx } from './sound.js';
 import { openNews } from './newspaper.js';
 import { openHelp } from './help.js';
+import { RIVAL_LEVELS, RIVAL_DEFAULT, STAKE, whyNotSellOwn, ownPrice, sellOwn, buyers } from './rivals.js';
 import { isTestWorld, seasonName, jumpSeason, jumpWeather } from './testworld.js';
 
 const el = id => document.getElementById(id);
@@ -39,7 +40,7 @@ export function showMain() {
   context = 'main';
   show('Bohemian Transport', [['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()], ['❓ Nápověda', () => openHelp()], ['Nastavení', showSettings]], 'verze ' + GAME_VERSION);
 }
-const newGame = { size: DEFAULT_SIZE, terrain: 'hills', towns: 'mid', industry: 'mid', water: 'mid' };
+const newGame = { size: DEFAULT_SIZE, terrain: 'hills', towns: 'mid', industry: 'mid', water: 'mid', rivals: RIVAL_DEFAULT };
 const TEST_YEARS = [1918, 1930, 1950, 1970, 1990, 2005, 2020];   // rok začátku Testovacího světa (běžná hra začíná vždy v START_YEAR)
 let testYear = TEST_YEARS[0];
 // Nová hra: nejdřív druh hry, jeho volby až na další obrazovce (aby seznam nebyl dlouhý).
@@ -74,6 +75,7 @@ function showFreeGame() {
     ['Voda', Object.entries(WATER_COUNTS).map(([k, q]) => [k, q.name]), newGame.water, v => { newGame.water = v; }],
     ['Města', Object.entries(TOWN_COUNTS).map(([k, q]) => [k, q.name]), newGame.towns, v => { newGame.towns = v; }],
     ['Průmysl', Object.entries(INDUSTRY_COUNTS).map(([k, q]) => [k, q.name]), newGame.industry, v => { newGame.industry = v; }],
+    ['Konkurence', Object.entries(RIVAL_LEVELS).map(([k, q]) => [k, q.name[0].toUpperCase() + q.name.slice(1)]), newGame.rivals, v => { newGame.rivals = v; }],
   ], 'Začít hru', () => handlers.onNew({ ...newGame }));
 }
 function showTestWorld() {
@@ -91,6 +93,7 @@ export function showBankrupt(note) {
   items.push(['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()]);
   const hint = room < LOAN.step ? (items.length > 2 ? 'Půjčka je vyčerpaná, ale prodej vozidel firmu zachrání.' : 'Půjčka je vyčerpaná a prodej vozidel by firmu nezachránil.') :
     after >= 0 ? 'Půjčka by firmu mohla zachránit.' : 'I s plnou půjčkou zůstane firma v mínusu (' + after + ' Kč); dál zkus prodat vozidla.';
+  if (!whyNotSellOwn()) items.splice(items.length - 2, 0, ['🏢 Prodat ' + STAKE.step + ' % firmy konkurenci (+' + ownPrice() + ' Kč)', () => { const msg = sellOwn(buyers()[0].id); state.money >= 0 ? rescue(msg) : showBankrupt(msg); }]);   // podíly viz rivals.js
   show('Bankrot', items, (note ? note + '<br>' : '') + 'Firma byla příliš dlouho v mínusu (' + state.money + ' Kč).<br>' + hint + '<br>Datum: ' + formatDate(state.day));
 }
 const BACK_HOME = ['← Zpět do běžné hry', () => { location.href = new URL('../', import.meta.url).href; }];   // jen v Testu 3D
@@ -130,7 +133,7 @@ function showSettings() {
     ['Zvuk: ' + (settings.sound === false ? 'vypnut' : 'zapnut'), () => { settings.sound = settings.sound === false; saveSettings(); applyVolume(); showSettings(); }],
     ['Hlasitost: ' + (settings.volume ?? 60) + ' %', () => { settings.volume = ((settings.volume ?? 60) + 20) % 120 > 100 ? 0 : ((settings.volume ?? 60) + 20) % 120; saveSettings(); applyVolume(); showSettings(); sfx('coin'); }],
     ['Kvalita grafiky: ' + QUALITY_NAME[settings.quality || 'medium'], () => { settings.quality = QUALITY_NEXT[settings.quality || 'medium']; saveSettings(); resize(); showSettings(); }],
-    ...(window.BT_LAB ? [] : [['Vlaky: ' + trains3dState(), () => { settings.trains3d = settings.trains3d === false; saveSettings(); syncTrains3d(); showSettings(); }]]),
+    ...(window.BT_LAB ? [] : [['Vozidla: ' + trains3dState(), () => { settings.trains3d = settings.trains3d === false; saveSettings(); syncTrains3d(); showSettings(); }]]),
     ['Automatické ukládání: ' + (settings.autosave === false ? 'vypnuto' : 'každý rok'), () => { settings.autosave = settings.autosave === false; saveSettings(); showSettings(); }],
     ['Roční období: ' + (settings.seasons === false ? 'vypnuto' : 'zapnuto'), () => { settings.seasons = settings.seasons === false; saveSettings(); state.redraw = true; showSettings(); }],
     ['Počasí na obrazovce: ' + (settings.weather === false ? 'vypnuto' : 'zapnuto'), () => { settings.weather = settings.weather === false; saveSettings(); state.redraw = true; showSettings(); }],

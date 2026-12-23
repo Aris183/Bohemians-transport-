@@ -2,7 +2,7 @@
 // Poměry údržby jsou podle OpenTTD (placená infrastruktura): malé letiště 7, dopravní heliport 7, mezinárodní letiště 42, největší 72 dílů. Čísla ladí tools/measure-economy.js (volba air) a hlídá tools/smoke-airbalance.js.
 //
 // Výsledky letiště: st.bk = [[jízdné, provoz letadel, údržba], …] po měsících, nejnovější první, nejvýš 12; st.inc = jízdné v tomto měsíci (z každého letu polovina odletovému a polovina příletovému letišti).
-import { AIR, HELI, RATE, COST, STATION_TYPES, priceOf } from './config.js';
+import { SHIP, AIR, HELI, RATE, COST, STATION_TYPES, priceOf } from './config.js';
 import { state, notify } from './state.js';
 import { running, truckMonthCost } from './economy.js';
 import { catchment, paxPerMonth, townReach } from './passengers.js';
@@ -16,6 +16,10 @@ export function airFare(k, dist) {
 // Měsíční údržba letiště (nebo typu stavby ze STATION_TYPES). Počítá se v „polích silnice“, takže na ni platí Provozní náklady i inflace.
 export const airportUpkeep = o => priceOf(Math.round(AIR.upkeep[sizeKey(o)] / 10 * running().road));
 export const airportsMonthCost = () => state.stations.reduce((a, st) => a + (flies(st) ? airportUpkeep(st) : 0), 0);
+
+// Přístav: malá pevná údržba nábřeží a jeřábu, ve stejných jednotkách jako letiště.
+export const portUpkeep = () => priceOf(Math.round(SHIP.upkeep / 10 * running().road));
+export const portsMonthCost = () => state.stations.filter(st => st.port).length * portUpkeep();
 
 // Letadlo nebo vrtulník k právě vydělal gain na trase z letiště na poli from do st.
 export function noteFlight(k, st, from, gain) {

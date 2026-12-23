@@ -9,7 +9,7 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 ## O co ve hře jde
 
 - Začínáš v roce 1918 (vznik Československa) s 25 000 Kč na náhodně vytvořené mapě (tráva, les, voda).
-- **Nová hra** nabídne Volnou hru, Testovací svět, 3D svět (beta) a zatím šedý Příběh. Ve **Volné hře** v okně s tabulkou vybereš **velikost mapy** (64 × 64, 128 × 128 nebo 256 × 256 polí, výchozí 128), **krajinu**, **vodu** (Skoro žádná / Středně / Hodně / Ostrovy; `WATER_COUNTS` v `config.js`) a **počet měst** (Žádná / Málo / Středně / Hodně) a **průmysl** (Málo / Středně / Hodně, tj. na mapě 128 × 128 asi 14 / 28 / 56 podniků; `INDUSTRY_COUNTS` v `config.js`), pak stiskneš **▶ Začít**. Na větší mapě je víc lesních těžeb, pil a měst (na každých 64 × 64 polí 1 / 2 / 4 města).
+- **Nová hra** nabídne Volnou hru, Testovací svět, 3D svět (beta) a zatím šedý Příběh. Ve **Volné hře** v okně s tabulkou vybereš **velikost mapy** (64 × 64, 128 × 128 nebo 256 × 256 polí, výchozí 128), **krajinu**, **vodu** (Skoro žádná / Středně / Hodně / Ostrovy; `WATER_COUNTS` v `config.js`) a **počet měst** (Žádná / Málo / Středně / Hodně) a **průmysl** (Málo / Středně / Hodně, tj. na mapě 128 × 128 asi 14 / 28 / 56 podniků; `INDUSTRY_COUNTS` v `config.js`) a **konkurenci** (Vypnutá / Klidná / Tvrdá), pak stiskneš **▶ Začít**. Na větší mapě je víc lesních těžeb, pil a měst (na každých 64 × 64 polí 1 / 2 / 4 města).
 - **Domy** mají víc detailů: komíny, dveře s rámem a schůdkem, okna s rámy a okenicemi, květiny, ploty, keře, markýzy obchodů, balkony, nárožní kameny, římsy a střešní nástavby činžáků, hodiny a hřbitůvek u kostela. **Nový styl:** tašky na střechách s hřebenáčem a okapem, zapuštěná okna s parapetem a sloupkem, komíny s hlavicí. **Kostel** má portál a okna s půlkruhovými oblouky, žaluzie a oblouk ve zvonici, římsu pod věží a schodišťovou věžičku (válec s kuželovou střechou). **Činžák** má nárožní pilastry, sokl, okna posledního patra s oblouky, okapovou rouru a na střeše vodní nádrž a odvětrání (válce). Dům na svahu stojí na **kamenné opěrné zdi** přes celé pole: spodek zdi sleduje terén po hranách pole (navazuje na sousední svah), nahoře je rovná štěrková plocha. Detaily se při oddálení nekreslí.
 - **Města** mají skutečná česká jména a různou velikost: od vesnice s pár domky po velké město s činžovními domy a kostelem. Nad městem je jméno a počet obyvatel. Silnice měst můžeš používat (napojit na ně svou silnici, jezdit po nich), ale nemůžeš je zbourat a neplatíš za ně údržbu; výmoly na nich nevznikají. Domy zatím zbourat nejde. **Města rostou** (viz níže).
 - **Růst měst:** město roste samo, jen pomalu. Zrychlí ho tři skupiny (`GROWTH_GROUPS` v `config.js`) a z každé stačí jedna věc: 🚌 **Doprava** (cestující nebo pošta), 🍞 **Zásobování** (jídlo, voda, pivo, víno nebo výrobky) a 🧱 **Stavby** (prkna nebo cihly). ⚡ Elektřina je malý bonus. Nic není povinné; panel města ukáže u každé skupiny, co se právě vozí a čím jde růst zrychlit.
@@ -39,6 +39,7 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 - **Kolejové oblouky (`curves.js`):** nástroj Koleje při tahu za roh položí rovně – šikmo (nejvýš 3 pole) – rovně. Roh pozná `dragCorner()` v `buildings.js` ze stopy prstu; přímý a šikmý tah funguje jako dřív. Zlomy 45° se jen kreslí jako část kružnice (`T_MAX` = nejvýš 1,5 pole od zlomu), simulace jede po středech polí a nic se neukládá. Pod semaforem, na přejezdu, v nádraží a na svahu kolej zůstává uprostřed pole.
 - **Prodej proudu (`power.js`):** Infrastruktura → Hraniční rozvodna (od roku 1962), klepni blízko okraje mapy a spoj ji vedením s elektrárnou. Prodá se jen přebytek nad odběrem vlaků, nejvýš 20 MW na rozvodnu, vyplácí se měsíčně. Ukládá se `state.exports` (VERSION 44). Test `tools/smoke-export.js`.
 - **Letiště a letadla (`air.js`, `airtraffic.js`, `airart.js`):** malé letiště (4×4, travnatá dráha, 2 stání) stačí pro všechna malá letadla (Il-14, An-2, L-410, Cessna Caravan…). Velké (Silnice → Velké letiště, 8×5, 30 000 Kč, od roku 1937, zpevněná dráha, 5 stání, měsíční údržba) potřebují Il-18 a proudová letadla na obou koncích trasy; letadla ze starších her mají výjimku (`k.smallOk`). Na dráze je vždy jen jedno letadlo, ostatní čekají nebo krouží. Test `tools/smoke-air.js`.
+- **Lodě a přístavy (`ships.js`, `shipart.js`):** Lodě → Přístav (2×2 na břehu, 3 500 Kč) je společná zastávka i loděnice; druhý musí stát na stejné vodě. Loď pluje jen po vodě a pod mosty, příkazy a výdělek má jako auto nebo autobus. Zastávky aut a nádraží do 3 polí mají s přístavem společný sklad. Podrobnosti níže v „Lodě a přístavy“. Test `tools/smoke-ships.js`.
 - **Závory (`crossing.js`):** pole se silnicí i kolejí je přejezd. Závory se řídí jen polohou vlaků (poloha závor se neukládá), auta před nimi čekají. Zničené závory jsou v `state.badGates` (ukládá se): auto tam zastaví, rozhlédne se a vlak pustí; klepnutím na přejezd se opraví (`COST.gateRepair`). Test `tools/smoke-crossing.js`.
 - **Semafory a srážky vlaků:** Železnice → 🚦 Semafor otevře **výběr ze 6 typů s popisem** (co dělá, kdy svítí červeně, kam patří, příklad), „Stavět“ popis sbalí a pak se klepe na rovnou kolej (150 Kč). Klepnutí na hotový semafor ho změní na vybraný typ; když už tím typem je, otočí ho a nakonec odstraní.
   - **Blokový:** za ním smí být jen jeden vlak. **Vjezdový:** navíc červená, když svítí červeně všechny výjezdové za ním. **Výjezdový:** jako blokový, ale hlásí se vjezdovému. **Kombinovaný:** obojí, pro řetěz výhybek. **Cestový:** vlak si zamluví jen svou cestu, takže úsekem může jet víc vlaků naráz; zezadu se projíždí. **Cestový jednosměrný:** totéž, ale v protisměru zavřený.
@@ -113,7 +114,7 @@ Hra počítá s telefonem otočeným **na šířku**. Na výšku se ukáže výz
 - **☰:** pauza a menu (Pokračovat, Uložit hru, Nahrát hru, Nastavení, Hlavní menu).
 
 ### Nástroje (ikony vpravo)
-Hlavní lišta je **úzký sloupec šesti ikon** bez popisků (na výšku řada dole). Kromě níže popsaných jsou tu **✈️ Letadla** (malé a velké letiště) a **⚡ Infrastruktura** (trolej, měnírna, vedení, vodojem) (Buldozer je v Krajině): **🛣️ Silnice** (vše k silnicím: silnice, most, tunel, zastávky, depo), **🚆 Železnice** (vše ke kolejím: koleje, žel. tunel, nádraží, žel. depo), **⛰️ Krajina** (terén a 🚜 buldozer), **📊 Přehled**. Silnice, Železnice a Krajina otevřou podnabídku (jako v OpenTTD). Seznam nástrojů:
+Hlavní lišta je **úzký sloupec sedmi ikon** bez popisků (na výšku řada dole). Kromě níže popsaných jsou tu **🚢 Lodě** (přístav), **✈️ Letadla** (malé a velké letiště) a **⚡ Infrastruktura** (trolej, měnírna, vedení, vodojem) (Buldozer je v Krajině): **🛣️ Silnice** (vše k silnicím: silnice, most, tunel, zastávky, depo), **🚆 Železnice** (vše ke kolejím: koleje, žel. tunel, nádraží, žel. depo), **⛰️ Krajina** (terén a 🚜 buldozer), **📊 Přehled**. Silnice, Železnice a Krajina otevřou podnabídku (jako v OpenTTD). Seznam nástrojů:
 
 **Stavební lišta:** po klepnutí na Silnice, Železnice nebo Krajina vyjede vlevo od pravého sloupce řada **ikon bez popisků** (aktivní nástroj je orámovaný; název je v záhlaví nad ikonami a v bublině při najetí myší). Klepnutím na stejné tlačítko se lišta zavře. Zastávky jsou v liště jen dvě (🚚 nákladní, 🚌 osobní); po klepnutí vyjede panel s **obrázky variant** (průjezdná na silnici / u cesty vedle silnice), přepínačem **zvýraznění dosahu** a popisem, co zastávka přijímá a poskytuje. Podobné nástroje se liší znakem v rohu: ↔ průjezdná zastávka, ⌂ zastávka u cesty, 🚆 železniční varianta.
 
@@ -206,15 +207,30 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
 - **Ovládání:** jeden prst posouvá, dva prsty přibližují a otáčejí, oba prsty nahoru nebo dolů naklánějí. Myš: tažení, kolečko, pravé tlačítko otáčí. Klávesy WASD nebo šipky, Q/E otočení, R/F náklon, +/− přiblížení, Home výchozí pohled (stejný úhel jako 2D mapa). Klepnutí na vozidlo nebo stavbu ukáže údaje, vozidlo jde sledovat.
 - Zatím je na prohlížení: čas běží a vozidla jezdí, stavět nejde. V Testovacím světě se provoz nakoupí sám (`demo.js`).
 - **Jak to funguje:** stejná simulace nad stejným stavem, kreslí Three.js. Mapa je rozdělená na bloky 16 × 16 polí a po změně se přestaví jen dotčené. Nová stavba nebo údaj na mapě potřebuje tvar v `objects.js` nebo `ways.js` a položku v otisku bloku (`sign()` v `chunks.js`). Podrobnosti, měření a další etapy: `NAVRH-3d-krajina.md`.
-- Soubory v `lab/world3d/`: `main.js` (scéna, smyčka, kvalita), `ui.js` a `svet.css` (rozhraní), `camera.js`, `chunks.js` (bloky), `land.js` (výšky), `ground.js` (terén), `ways.js` (cesty, mosty, tunely, vedení), `objects.js` (stavby), `trees.js`, `vehicles.js`, `aircraft.js` (letadla a vrtulníky z rozměrů v `src/airart.js` a `src/heliart.js`), `moving.js` (závory, návěstidla, vrtule, kouř), `season.js` (roční období), `sky.js` (obloha, slunce, voda), `tex.js` a `buf.js` (vzory a stavba sítí), `model.js` (převod modelů z kabiny), `demo.js`.
+- Soubory v `lab/world3d/`: `main.js` (scéna, smyčka, kvalita), `ui.js` a `svet.css` (rozhraní), `camera.js`, `chunks.js` (bloky), `land.js` (výšky), `ground.js` (terén), `ways.js` (cesty, mosty, tunely, vedení), `objects.js` (stavby), `trees.js`, `roadcars.js` (podrobná auta a autobusy z `lab/models` zblízka, z dálky jednoduché), `vehicles.js`, `aircraft.js` (letadla a vrtulníky z rozměrů v `src/airart.js` a `src/heliart.js`), `moving.js` (závory, návěstidla, vrtule, kouř), `season.js` (roční období), `sky.js` (obloha, slunce, voda), `tex.js` a `buf.js` (vzory a stavba sítí), `model.js` (převod modelů z kabiny), `demo.js`.
 - Test: `tools/smoke-world3d.js`. Bez WebGL 2 se ukáže vysvětlení a cesta zpět.
+
+### Lodě a přístavy
+- **Přístav** (menu Lodě): 2×2 pole rovné trávy u hladiny, přímo u vody s aspoň 12 spojenými poli. Klepnutí na břeh nebo do vody najde nejbližší vhodné místo, ↻ změní stranu k vodě. V `state.stations` je to stanice `kind: 'rail'` s příznakem `port` (`face` = strana k vodě, `dock` = pole, kde loď stojí), takže výroba, cestující i pošta fungují jako u nádraží. V `state.depots` je zároveň loděnice.
+- **Loď** je `type: 'truck'` nebo `'bus'` s příznakem `ship`. Zboží nakládá a vykládá u podniků do 3 polí. Kde podnik není, nastaví hra příkaz „složit do skladu“ / „naložit ze skladu“ sama (`o.via`), protože přístav sdílí sklad se zastávkami a nádražími do 3 polí (`portLinks`).
+- **Plavba:** A* osmi směry po vodě (`waterPath`), mosty jsou průjezdné, u břehu je pole dražší. Loď se drží vpravo, takže se v úzké řece minou dvě. U mola stojí nejvýš 2, další čekají nejdéle `SHIP.patience` kroků a pak proplují, aby se nic nezablokovalo natrvalo. Lodě se nerozbíjejí a pohled z kabiny nemají.
+- **Bez trasy** loď odpluje od mola a zakotví u břehu (`anchorSpot`). **Údržba** přístavu je `SHIP.upkeep` (stejné jednotky jako letiště, `portUpkeep` v `airecon.js`) a účtuje se mezi infrastrukturu. Lodě nejdou řídit z kabiny.
+- **Řeka:** nová mapa má řeku přes celou délku (kromě volby Voda „Skoro žádná“) (od 192 polí i přítok napříč) s rovnou nivou pro přístavy (`rivers()` v `generation.js`). Staré uložené mapy se nemění, tam záleží na jezerech.
+- **Modely** (`kind: 'ship'` a `'shipPax'` v `eras.js`) mají v poli `look` podobu ze `shipart.js`. Ekonomiku lodí změří `node tools/measure-economy.js 8765 3`.
+- Test: `tools/smoke-ships.js`.
 
 ### Test 3D (`lab/`)
 - Z úvodní nabídky 3D krajiny (**🚂 3D modely na dnešní mapě**) vede cesta na samostatnou stránku `lab/index.html`, která načte stejnou hru (`../src/main.js`), hned otevře Testovací svět a vozidla, domy a les kreslí z 3D modelů. Má vlastní uložené hry (`window.BT_LAB`, klíč v `saves.js`), takže hru v kořeni neovlivňuje.
-- **Jak to funguje:** `lab/car3d.js` vykreslí model knihovnou Three.js do skrytého plátna přesně pod úhlem mapy (izometrie 2 : 1, 30°) a hra ten obrázek vloží na jeho místo v pořadí zezadu dopředu. Hotové obrázky se ukládají do mezipaměti podle směru, sklonu, natočení kol a přiblížení. Háčky jsou v `view3d` (`src/renderer.js`): `car`, `house`, `forest`, `gauge`. Bez WebGL se kreslí 2D.
+- **Jak to funguje:** `lab/car3d.js` vykreslí model knihovnou Three.js do skrytého plátna přesně pod úhlem mapy (izometrie 2 : 1, 30°) a hra ten obrázek vloží na jeho místo v pořadí zezadu dopředu. Hotové obrázky se ukládají do mezipaměti podle směru, sklonu, natočení kol a přiblížení. Háčky jsou v `view3d` (`src/renderer.js`): `train` a `car` (vlaky), `heading` a `road` (auta a autobusy), `house`, `forest`, `portal`, `gauge`. Bez WebGL se kreslí 2D.
 - **3D modely lokomotiv** mají od 0.119 všechny stroje ve hře (`lab/models/csd*.js`; společné díly parních strojů 475.1 a 556.0 jsou v `skoda.js`, elektrických v `elektro.js`). Tvary 556.0 a 150 jsou zatím odhad bez porovnání s fotkou.
 - **Nový 3D model lokomotivy:** soubor do `lab/models/`, řádek do `LOCO_MODELS` v `car3d.js` a skutečná délka do `LEN` v `lab/lab.js`. Lokomotiva se pak sama objeví v depu.
 - Modely: `csd423.js`, `csd534.js`, `csd720.js` (společné díly v `common.js`, předlohy a odhady v `NAVRH-fotky-modelu.md`), `csd310.js` (ČSD 310.0 podle výkresu a fotografie stroje 310.076; fotografie v projektu nejsou), `wagons.js` (vagóny, zatím obecné), `scenery.js` (domy a stromy, zatím obecné).
+- **3D auta a autobusy:** `lab/models/road.js` je společná stavebnice (kola, blatníky, kapota, kabina, skříň autobusu, valník, cisterna, poštovní skříň a náklad), `trucks3d.js` a `buses3d.js` mají pro každý typ jen rozměry, tvary a barvy. Klíčem je `id` z `src/eras.js`; vozidlo, které tam model nemá, se samo kreslí ve 2D. Nový model = jeden záznam v `TRUCKS` nebo `BUSES`. Rozměry se píšou jako vzdálenost „a“ od předního konce vozu v metrech. Model má nejvýš 6 000 trojúhelníků (hlídá test).
+  - Náklad se ukazuje po třetinách. Podvozek s kabinou se staví jednou, nástavba podle zboží zvlášť. V jednom snímku se připravuje nových obrázků jen asi za 8 ms; do té doby je vidět minulý obrázek nebo 2D kresba.
+  - Auto s modelem v zatáčce plynule natáčí (`roadHeading` v `lab/car3d.js`) a sklápí se podle svahu a mostu. Je to jen kresba, simulace dál zná čtyři směry.
+  - Tvary a barvy jsou zatím odhad bez porovnání s fotkami (stav u každého typu v `NAVRH-fotky-modelu.md`).
+  - Obrázky závisí i na stupni sněhu (`look.level`). Ořez v portálu, jízda mimo silnici a potápění řeší `truck()` v `renderer.js` stejně pro 2D i 3D.
+  - Test: `tools/smoke-car3d.js`.
 - **Podniky ve 3D:** `lab/models/industry.js` staví modely ze stejných popisů v metrech jako 2D kresba (`src/factoryart.js`), takže změna popisu se projeví v obou. Háček `view3d.plant`, mezipaměť v `lab/plant3d.js`. Kouř, těžní kola a křídla mlýna jsou dál 2D přes model.
 - **Dopravní stavby ve 3D:** `lab/models/transport.js` (depa, nádraží, zastávky, letiště, měnírna, rozvodna) kreslí `lab/build3d.js` přes háček `view3d.building` v `renderer.js`. Hraniční nádraží je zatím kreslené.
 - 3D používá knihovnu Three.js (MIT, `lab/vendor/three.min.js`), jediná externí knihovna a jen v této složce. Test: `tools/smoke-lab.js`.
@@ -269,9 +285,10 @@ src/           veškerý kód hry (jedna plochá složka)
 | `production.js` | Denní výroba: lesní těžba kácí nejbližší les, pila mění dřevo na prkna, vykácený les po 90 dnech doroste. |
 | `trucks.js` | Vozidla (nákladní auta na dřevo a na prkna i autobusy, oba v `state.trucks`, autobus má `type: 'bus'`): nákup, prodej, trasa odkud/kam, vyslání a návrat do depa, nakládka, vykládka a výdělek, cestující v autobusu a jízdné (`busAtStop`), jízda. |
 | `economy.js` | Půjčka, splátka, měsíční úrok, provozní náklady aut a silnic a hlídání bankrotu. |
+| `rivals.js` | Konkurenční firmy: měsíční hospodaření, linky, ubírání cestujících, hodnota firem a obchod s podíly. |
 | `pathfinding.js` | Hledání nejkratší cesty po silnicích (prohledávání do šířky). Na most se nesmí vjet z boku. |
 | `world.js` | Pomocné funkce mapy: je pole v mapě, je místo volné, zápis a smazání budovy, po čem se dá jezdit, vzdálenosti. |
-| `generation.js` | Vytvoření náhodné mapy (šum → voda, les, tráva) podle semínka (`seed`) a generátor náhodných čísel. |
+| `generation.js` | Vytvoření náhodné mapy (šum → voda, les, tráva, řeka přes mapu) podle semínka (`seed`) a generátor náhodných čísel. |
 | `industries.js` | Rozmístění dvojic podniků na nové mapě: lesní těžba (3×3) + pila (4×4), lom (3×3) + cihelna (4×4), uhelný důl (3×3) + elektrárna (4×4), farma + mlýn, železo, chmelnice + pivovar, vinohrad a studny. |
 | `passengers.js` | Cestující: dosah osobní zastávky (`catchment`), denní příchod cestujících podle cílových měst (`dailyPassengers`), text čekajících pro panel. |
 | `brewery.js`, `breweryart.js` | Chmelnice, pivovar a vinohrad: výroba, zalévání, texty panelů; kresba podle období. |
@@ -290,6 +307,8 @@ src/           veškerý kód hry (jedna plochá složka)
 **Ovládání a rozhraní**
 | Soubor | K čemu slouží |
 |---|---|
+| `hq.js`, `hqart.js`, `hqui.js` | Firma hráče a sídlo: název, logo, barva, růst budovy (`HQ`); kresba znaků a pěti stupňů ve třech slozích; panel. |
+| `rivalui.js` | Záložka Přehled → Konkurence: žebříček hodnoty, linky, tlačítka podílů a zprávy. |
 | `drag.js` | Posouvání oken za úchyt ⠿ (pointer události, poloha v paměti, dvojklepnutí = zpět) a zákaz posouvání stránky. |
 | `controls.js` | Dotykové ovládání: jeden prst, dva prsty, tah čáry (a obdélníku u Srovnat), výběr rohu u Zvednout/Snížit, klepnutí na pole nebo auto, kolečko myši. |
 | `depotui.js` | Okno depa (seznam vozidel, vyslání, prodej) a okno Nová vozidla (seznam druhů, podrobnosti, Postavit) podle OpenTTD; platí pro silniční i železniční depo. |
@@ -346,7 +365,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `import.js`, `importart.js` | Dovoz: hraniční nádraží na okraji mapy, jaderné palivo a jeho odběratelé; kresba nádraží a skladu. |
 | `factoryart.js` | Kresba podniků v metrech s mezipamětí obrázků; předlohy a co je ověřené v `NAVRH-fotky-podniku.md`. |
 | `fields.js` | Pole a pastviny kolem farem. Jen vzhled: počítají se z polohy farmy a mapy, nic se neukládá. Druh pole je v `chunkSig()`; měsíční vzhled plodin má zvláštní podpis `crops`, který kousek mapy jen postupně překreslí. |
-| `train3d.js` | 3D vlaky v běžné hře: po spuštění načte modely z `lab/` a zapojí je přes háček `view3d` v `renderer.js`. Vypínač je v Nastavení (`settings.trains3d`). Vlak bez modelu nebo telefon bez 3D = původní kresba; simulace na tom nezávisí. Test: `tools/smoke-train3d.js`. |
+| `train3d.js` | 3D vlaky, auta a autobusy v běžné hře: po spuštění načte modely z `lab/` a zapojí je přes háček `view3d` v `renderer.js`. Vypínač je v Nastavení → Vozidla (`settings.trains3d`). Vozidlo bez modelu nebo telefon bez 3D = původní kresba; simulace na tom nezávisí. Testy: `tools/smoke-train3d.js`, `tools/smoke-car3d.js`. |
 | `help.js` | Nápověda (❓): kapitoly s texty; ceny, zboží, podniky, vozidla, semafory a období bere z dat hry. Nový nástroj nebo pravidlo dopiš do příslušné kapitoly. `tools/smoke-help.js` spadne, když v nápovědě chybí něco z nabídek nebo z dat. |
 | `groundart.js` | Podklad: louka, půda, břehy, voda a textury. |
 | `railart.js` | Koleje po vrstvách: štěrk, pražce, kolejnice. |
@@ -355,6 +374,9 @@ src/           veškerý kód hry (jedna plochá složka)
 | `airart.js` | Kresba letišť a letadel. |
 | `heli.js` | Vrtulníky: plochy, let, čekání, nákup, kontrola trasy. |
 | `heliart.js` | Kresba vrtulníků a heliportu. |
+| `ships.js` | Lodě a přístavy: souvislá voda, místo přístavu, cesta po vodě, pohyb lodi a sdílený sklad. |
+| `shipart.js` | Kresba lodí, brázdy a přístavu, ikona lodi. |
+| `ship3d.js` | Prostorové tvary lodí (z rozměrů v `shipart.js`) a přístavu pro 3D krajinu a pohled z kabiny. |
 | `sound.js` | Zvuky (Web Audio, bez souborů): klepnutí, stavba, mince, píšťala, šum parního/motorového vlaku a aut podle vzdálenosti od středu obrazovky. Nastavení: zvuk a hlasitost. |
 | `changelog.js` | Seznam změn s číslem verze a datem (Nastavení → Co je nového; verze i v hlavním menu). Při větší změně sem přidej záznam. |
 | `settings.js` | Nastavení hráče, které se ukládá do prohlížeče zvlášť od uložených her. |
@@ -383,6 +405,8 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 | **Startovní peníze a rok** | `config.js` → `START_MONEY`, `START_YEAR` |
 | **Inflace** | `config.js` → `INFLATION` (vypnutá / nízká 2 % / střední 3 % / vysoká 5 % ročně), `priceFactor()`, `econ.factor`, `priceOf()`; přepočet `economy.js` → `syncPrices()` (každý měsíc, při nové hře a načtení); volba v Nastavení (`settings.inflation`) |
 | **Výdělek za dřevo** | `config.js` → `RATE.wood`, `RATE.plank` (základ pro rok 1930, s inflací rostou), `FREIGHT_DIST` (koeficient vzdálenosti) |
+| **Sídlo firmy (hodnoty stupňů, cena stěhování, barvy)** | `hq.js` → `HQ`, `FIRM_COLORS` |
+| **Konkurence (obtížnost, podíly, jména)** | `rivals.js` → `RIVAL_LEVELS`, `RIVAL_DEFAULT`, `STAKE`, `FIRM`, `SERVICE`, `RIVAL_NAMES` |
 | **Půjčky a úrok** | `config.js` → `LOAN.step`, `LOAN.max`, `INTEREST`; výpočet v `economy.js` |
 | **Les a výroba** | `config.js` → `FOREST_STOCK`, `REGROW_DAYS`, `REGROW_STOCK`, `INDUSTRY_LEVELS` (výroba, dosah lesa, dosah zastávky a cena každé úrovně továren), `PLANT_BATCH`; logika v `production.js`, tlačítka vylepšení a výsadby `upgradeIndustry`/`plantForest` v `buildings.js` |
 | **Auta (kapacita, rychlost, cena, prodej)** | `config.js` → `TRUCK_CAP`, `TRUCK_SPEED`, `COST.truck`, `SELL_FLOOR` (cena nákupu se ukládá do `k.price`); chování v `trucks.js` |
@@ -505,7 +529,22 @@ Postup: **Železnice**. Postav koleje (🚆), po rovné koleji **natáhni nádra
 **Nabídka staveb:** tlačítka mají velkou ikonu, název a malý popisek, bez cen (cena je v nápovědě po výběru nástroje a v náhledu stavby).
 
 ### Přehled: vozidla a finance
-Tlačítko **📊 Přehled** v hlavní nabídce otevře panel se dvěma záložkami. **🚚 Vozidla**: seznam všech vozidel (filtr podle druhu, řazení podle čísla, zisku a stáří), u každého stav, stáří a zisk; **Najít** přesune mapu k vozidlu, **Nastavit** otevře jeho panel. Depo už vozidla nevypisuje, jen počty a hromadné příkazy. **💶 Finance** (jako v OpenTTD): příjmy podle druhu nákladu, výkup železa, výdaje (provoz vozidel, servis, údržba cest, úroky, nákup vozidel, stavby), sloupce tento měsíc / minulý / před 2 měsíci / celkem a hodnota firmy. Účetní kniha je v `finance.js` (`state.fin`, volání `book()`), uložení VERSION 27.
+Tlačítko **📊 Přehled** v hlavní nabídce otevře panel se čtyřmi záložkami (Vozidla, Finance, Firma, Konkurence). **🚚 Vozidla**: seznam všech vozidel (filtr podle druhu, řazení podle čísla, zisku a stáří), u každého stav, stáří a zisk; **Najít** přesune mapu k vozidlu, **Nastavit** otevře jeho panel. Depo už vozidla nevypisuje, jen počty a hromadné příkazy. **💶 Finance** (jako v OpenTTD): příjmy podle druhu nákladu, výkup železa, výdaje (provoz vozidel, servis, údržba cest, úroky, nákup vozidel, stavby), sloupce tento měsíc / minulý / před 2 měsíci / celkem a hodnota firmy (peníze − dluh + vozidla + 30 % ceny staveb + zisk za tři roky + podíly). **🏢 Konkurence** viz níže. Účetní kniha je v `finance.js` (`state.fin`, volání `book()`), uložení VERSION 27.
+
+### Sídlo firmy (`hq.js`, kresba `hqart.js`, panel `hqui.js`)
+Jedna budova 2×2 (`B.HQ` = 53), staví se v nabídce Krajina nebo přes Přehled → Firma. Vzor je OpenTTD: první sídlo zdarma, přestěhování za 1 % hodnoty firmy, zbourat nejde, budova nikdy neklesne na nižší stupeň.
+- **Růst:** OpenTTD má pět velikostí podle hodnocení firmy (170 / 350 / 520 / 720 z 1000). Tady rozhoduje hodnota firmy (`playerValue`, meze `HQ.value` se zdražují s inflací), jednou za měsíc nejvýš o stupeň (`hqMonthly`).
+- **Vzhled:** `hqKey` spojí stupeň, sloh (do 1947, 1948–1989, od 1990 podle roku, kdy stupeň vyrostl), logo a barvu do jednoho čísla. Stejný klíč používá kresba na mapě (přes `factoryart.js`, tedy i sníh a stíny), kabina a 3D krajina (`hqModel` v `cabtown.js`).
+- **Název** hlídá `nameError` (nejvýš 24 znaků, bez `< > \ "`, ne jméno konkurenta) a do stránky jde jen přes `esc()` nebo `textContent`. Barvy se liší od `RIVAL_COLORS`.
+- Uložení: pole `firm` (VERSION 51); starší hry mají výchozí název a sídlo si postaví. Test `tools/smoke-hq.js`.
+
+### Konkurence (`rivals.js`, panel `rivalui.js`)
+Počítačové dopravní firmy (varianta A z `NAVRH-ai-konkurence.md`: bez vozidel na mapě). Zapínají se v Nové hře (vypnutá / klidná / tvrdá, předvolba je `RIVAL_DEFAULT`); vypnutá = `state.rivals` je `null` a nic se nepočítá.
+- **Firma** má jméno, barvu, peníze, dluh, linky mezi městy (s konkrétními modely autobusů) a historii zisku. Jednou za měsíc (`rivalsMonthly`, volá `economy.js`) se každé lince spočítá výdělek stejným jízdným, provozem a cenami jako hráči (`linePlan`). Firma otevírá linky, přikupuje autobusy, půjčuje si, mívá krize (`FIRM`), ruší ztrátové linky a může zkrachovat. Čísla obtížnosti jsou v `RIVAL_LEVELS`.
+- **Cestující:** hra měří, jaký díl lidí hráč mezi dvěma městy odvezl (`pairService`). Pod 85 % (u tvrdé pod 95 %) začne firma na své lince lidi ubírat, nejvýš 25 % (klidná) nebo 50 % (tvrdá); při dobré obsluze podíl klesá, až firma linku zruší. Pošta a zboží zatím konkurenci nemají.
+- **Podíly (`STAKE`):** nákup po 10 % do 100 %, další krok vždy o 4 % základní ceny dražší, prodej za 85 % ceny; dividenda je díl z poloviny zisku. Nad 50 % firma nekonkuruje, při 100 % zanikne a hráč dostane hotovost a cenu autobusů. Vlastní firmu jde prodat jen v nouzi, nejvýš 40 %, odkup stojí aspoň 1,2násobek prodejní ceny (i s inflací). Podíl zaniklé firmy drží banka.
+- **Náhoda** je vlastní (`state.rivals.rng`), stejný průběh hry dá stejný vývoj firem. **Příprava na skutečná vozidla:** číslo firmy je číslo vlastníka (hráč = 0), linka zná města a modely vozidel.
+- Uložení: pole `rivals` (VERSION 50), starší hry pokračují bez konkurence. Test `tools/smoke-rival.js`.
 
 ### Bourání
 Bourání je levnější než stavba. Bourání **kolejí platí hráči** (výkup železa, +20 Kč za pole v cenách 1930), je vidět v přehledu financí jako samostatný příjem. Most se boří celý najednou.

@@ -52,6 +52,8 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Stav auta, poruchy a servis:** stav 0–100 % klesá opotřebením (dosloužilé auto 2× rychleji) a přejetím výmolu (−8 %). Čím horší stav, tím častější porucha (auto 3 dny stojí, kouří a má výstražný trojúhelník). Pod 50 % zajede auto samo do svého depa do servisu (20 Kč, oprava na 100 %) a pokračuje; ručně tlačítkem Do servisu.
 - **Výmoly:** náhodně vznikají na silnicích (ne pod zastávkou), kreslí se na silnici, klepnutím se otevře panel s opravou (100 Kč). Zbouráním silnice výmol zmizí.
 - **Bankrot jako v OpenTTD:** do mínusu se jde jen úrokem a provozními náklady, v mínusu nic nepostavíš ani nekoupíš, hra každý měsíc varuje. Po 3 měsících v mínusu po sobě je bankrot a konec hry.
+- **Konkurence (0.135, `rivals.js`, panel `rivalui.js`):** volba ve Volné hře (výchozí vypnutá), virtuální firmy s autobusovými linkami, krizemi a krachy, podíly po 10 % až do převzetí, prodej nejvýš 40 % vlastní firmy. *Změřeno (10 let, 3 mapy, před 0.129):* klidná mění tržby z cestujících v průměru o +1 až −2 %, nejhorší mapa −15 %; rozptyl mezi běhy je ale desítky procent. *K doladění podle hraní:* `RIVAL_LEVELS`, `FIRM`, `STAKE`. *Plán (neschváleno):* konkurence o poštu a zboží, nabídky převzetí, skutečná vozidla firem na mapě (číslo firmy = číslo vlastníka, hráč = 0).
+- **3D auta a autobusy (0.136, `lab/models/road.js`, `trucks3d.js`, `buses3d.js`):** všechny typy z `eras.js` kromě čtyř elektrických; náklad podle zboží a zatížení, plynulé zatáčení, sklon, sníh, ořez v portálu, jízda mimo silnici a potápění. Ve 3D krajině je zblízka kreslí `lab/world3d/roadcars.js`. *Zbývá:* modely elektrobusů a elektrických náklaďáků; porovnat tvary s fotkami (zatím odhad); zkusit na skutečném telefonu. *Známé:* dvě Citara v koloně se mohou překrýt asi o 0,7 m (simulace počítá všem autobusům 10 m).
 - Kalendář: 12 měsíců po 30 dnech. Rychlost ×1, ×2, ×4 a pauza.
 
 ### Rozhraní a ovládání
@@ -135,7 +137,7 @@ Seřazeno od nejdůležitějších.
 
 ## 3. Plány (zatím neimplementovat bez schválení)
 - **Zvuk a hudba (pracuje se na tom):** volné nahrávky (jen CC0 nebo volné dílo) místo syntetických zvuků a hudba v duchu TTD; skladby vybere autor.
-- **Sídlo společnosti (čeká na schválení):** jedna budova 2×2 jako v TTD, která roste s firmou; název, logo, barva a základní údaje.
+- **Sídlo společnosti (hotovo, 0.137, `hq.js`):** budova 2×2 v pěti stupních podle hodnoty firmy, název, logo, barva, záložka Přehled → Firma. *K doladění podle hraní:* meze `HQ.value`. *Plán (neschváleno):* vozidla v barvě firmy, vlastní hodnocení firmy jako v TTD místo hodnoty.
 
 Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
 
@@ -238,9 +240,9 @@ Varianty:
 3. **Lockstep (stejná simulace u obou):** nedoporučeno, vyžaduje deterministickou náhodu.
 Navržený postup: (a) malý „Test spojení“ v menu (předání kódů, ping), aby se dalo ověřit přes skutečný internet a mobilní sítě bez zásahu do hry; (b) spolupráce na jedné firmě; (c) soupeřící firmy společně s AI protihráčem.
 
-### Záchrana firmy (nápad od hráče, neschváleno)
+### Záchrana firmy (nápad od hráče, splněno)
 - Hotovo (0.77): při bankrotu půjčka v bance, potom nouzový výprodej vozidel.
-- Plán: nabídnout **část firmy konkurentovi (AI)** – např. 10, 20 nebo 80 %; AI pak dostává stejný podíl z výdělků a hráč může podíl postupně odkoupit zpět. Vyžaduje AI konkurenty, hodnotu firmy a podíly v uložení – nejdřív popsat a nechat schválit.
+- Hotovo (0.135): v nouzi jde konkurenci prodat po 10 % nejvýš 40 % firmy a podíl zase odkoupit (viz Konkurence).
 
 ### Návrhy na příště (připraveno k rozhodnutí, nic z toho zatím neimplementujeme)
 Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5) AI protivník.** Každý bod bude samostatný pull request po malých krocích; nejdřív se schválí varianta. Z kódu je ověřeno jen to, co je uvedeno jako „dnes“; zbytek jsou odhady.
@@ -261,13 +263,9 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 
 - *Hotovo (0.113):* Dukovany a Temelín podle skutečných let a dovoz paliva vlakem (`nuclear.js`); prodej přebytku sousedům je z 0.105. *K doladění:* porovnat kresbu s fotkami, výkon a spotřebu podle hraní, datum připojení 2. bloku Temelína (zatím komerční provoz). Viz `NAVRH-jadro-dovoz-vyvoz.md`.
 
-**3. Lodě**
-- *Dnes:* mapa má vodu (`T.WATER`, hladina 0), mosty vedou přes vodu; plavidla ani přístavy nejsou.
-- *Návrh:* nový druh dopravy **po vodě**: přístav (budova na břehu, obdoba zastávky) a loď (nákladní, později osobní), cesta po vodních polích (stejné hledání cesty jako u aut, jen po `T.WATER`), nakládka/vykládka stejnými pravidly jako u zastávek (`SOURCE`/`SINK`). Generátor map musí zaručit, že jsou aspoň dvě pobřežní místa spojená vodou (jinak lodě nemají smysl; možná volba „řeky/jezera“ v Nové hře).
-- *Kde to zasáhne:* `config.js` (loď, přístav, ceny), `trucks.js` nebo nový `ships.js`, `world.js` (průjezdnost vody), `renderer.js` (loď, přístav, vlny), `depotui.js` (nákup lodí v přístavu), `generation.js` (řeky).
-- *Kroky:* (1) přístav a jedna nákladní loď na pevné trase; (2) nabídka a objednávky jako u vozidel; (3) osobní loď; (4) generování řek.
-- *Rizika:* na dnešních mapách bývá voda malá a nesouvislá; mosty a lodě se nesmí rušit (podjezdná výška).
-- *K rozhodnutí:* začít nákladní lodí s dřevem/uhlím, nebo od osobní?
+**3. Lodě** – *první verze hotova (0.138):* přístav 2×2, sedm modelů nákladních a osobních lodí, příkazy a nákup jako u aut, sdílený sklad se zastávkami a nádražími do 3 polí, řeky na nových mapách, kotvení bez trasy, malá údržba přístavu, tvary ve 3D krajině i z kabiny. Podrobnosti v `NAVRH-lode.md` a README.
+- *Známé:* údaje modelů lodí jsou odhad (neověřené); na telefonu nezměřeno; staré mapy řeku nedostanou.
+- *Plány:* ověřené historické modely, zvuk lodí, řízení z kabiny, kanály a zdymadla (varianta B návrhu), nízké mosty.
 
 **4. Letadla** – *první verze hotova (0.84):* letiště 4×4 (osobní zastávka + hangár), letadlo létá po přímce, 12 ověřených modelů (0.86, data v `NAVRH-letadla-historie.md`; vyvážení jen hrubé). Zbývá: výběr z více modelů v depu (chybí např. Tu-104, L-410, ATR 72), více velikostí letišť, zboží, řízení provozu na dráze (fronta), vzhled letadel podle typu.
 - *Hotovo (0.97):* velké letiště 8×5 od roku 1937, malé 4×4 s travnatou dráhou, řízení provozu (jedno letadlo na dráze, stání, kroužení), vlastní vzhled všech 12 typů. *Hotovo (0.132):* údržba všech letišť, malá letadla až do dneška, výsledek letiště v panelu (`airecon.js`). *Zbývá:* otočení letiště (dráha vede vždy po ose x), ověřit údaje Ae-45, L-200, An-2 a Cessny 208 (Wikipedie odmítala dotazy, jsou to odhady).
@@ -276,7 +274,7 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *Rizika:* velká plocha letiště vs. kopce (nutné vyrovnání terénu, `foundLevel`); kreslení vysoko letícího vozidla nad všemi budovami (pořadí kreslení).
 - *K rozhodnutí:* jedna třída letadel, nebo od začátku vrtulové/proudové?
 
-**5. AI protivník**
+**5. AI protivník** – *varianta A bez vozidel je hotová (0.135, viz Konkurence); dál platí text pro skutečná vozidla:*
 - *Dnes:* hra nezná vlastníka budov a vozidel (všechno patří hráči); simulace je oddělená od kreslení, takže AI může volat stejné příkazy jako hráč (~20 funkcí v `buildings.js`/`trucks.js`).
 - *Návrh (varianta A, doporučeno):* **jednoduchý AI hráč bez hádání.** Kroky: (1) *vlastnictví* (`state.owner[y][x]`, `k.owner`, vlastní peníze a účty firem; barva firmy na vozidlech a budovách; `chunkSig()`, `saves.js`); (2) *AI staví*: najde dvojici podnik–cíl z `CARGO`, postaví silnici nebo kolej (stejné `commitLine`), zastávky, depo, koupí vozidla a pošle je na trasu; po nějakém čase hledá další trasu; (3) *pravidla fair play*: AI nesmí bourat hráčovy stavby, platí stejné ceny, dělá chyby (zdržení mezi akcemi). *Varianta B:* AI s vlastní „osobností“ (agresivní/opatrná) a konkurencí o stejné podniky (nutné sdílení nakládky). *Varianta C:* jen „přeprava na pozadí“ bez viditelné stavby (levné, ale nezábavné).
 - *Rizika:* největší zásah z celého seznamu (vlastnictví se dotkne skoro všeho); výkon (AI plánuje cesty); nutná dobrá hlášení „firma X postavila …“. Základ vlastnictví je společný s multiplayerem (viz výše), dělá se jednou.
@@ -289,7 +287,7 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 
 ### Další dopravní prostředky
 - **Vlak je další na řadě** (po dokončení rozdělaných úprav). Před začátkem napsat návrh s variantami (koleje, nádraží, lokomotiva a vagony, signály, náklad a cestující) a nechat schválit.
-- Další druhy aut (větší, rychlejší; auto na prkna už je), pak železnice (koleje, nádraží, vlak), případně lodě.
+- Další druhy aut (větší, rychlejší; auto na prkna už je), pak železnice (koleje, nádraží, vlak).
 - Panel depa už má „nabídku vozidel“. Bude potřeba seznam vozidel v `config.js` (cena, rychlost, kapacita, náklad).
 
 ### Test 3D (0.91)
@@ -352,9 +350,8 @@ Ve hře jen lokomotivy ČSD 363 a řada 380. Zbytek (Avia A20–A31, Škoda 1203
 - **Celá mapa ve 3D (0.133, `lab/svet.html`, návrh a měření v `NAVRH-3d-krajina.md`):**
   - *Hotovo, 1. etapa:* prohlížení, provoz včetně letadel a vrtulníků, volná kamera, roční období, vlastní uložené hry a kopie běžné hry.
   - *Plány:* změřit na telefonu; stavění ve 3D; tlačítka řízení auta a letadla ve 3D; oddělit rozhraní hry od 2D mapy.
-  - *Známé:* na telefonu nezměřeno; na mapě 256 a ve vysoké kvalitě víc než 300 tis. trojúhelníků; chybí déšť, noc, lidé na nástupištích, lodě, minimapa a zvuky; vlaky mají jednodušší tvary z pohledu z kabiny; nová stavba ve 2D potřebuje ve 3D vlastní tvar.
+  - *Známé:* na telefonu nezměřeno; na mapě 256 a ve vysoké kvalitě víc než 300 tis. trojúhelníků; chybí déšť, noc, lidé na nástupištích, minimapa a zvuky; vlaky mají jednodušší tvary z pohledu z kabiny; nová stavba ve 2D potřebuje ve 3D vlastní tvar.
   - *Původní úvaha:* možné, až budou mít 3D model domy, podniky, stanice a terén. Mezikrok bez přepisu hry: otáčení po čtvrtinách (4 pohledy). Stejný 3D svět by pak sloužil i pro **ruční řízení vozidel** (dnešní kabina kreslí okolí zvlášť a zjednodušeně).
-- **Lodě** mají zatím jen návrh (`NAVRH-lode.md`), tlačítko v nabídce přibude s nimi.
 
 ### Reálné mapy
 - Načíst mapu skutečného území (např. kraj v Čechách) místo náhodné: terén, řeky, lesy, města.
