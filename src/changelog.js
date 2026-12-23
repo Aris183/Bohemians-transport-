@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.151', d: '24. 12. 2026', name: 'Zvuky a počasí ve 3D', items: [
+    'Ve 3D světě slyšíš <b>provoz</b> podle toho, kam se díváš. Čím výš je kamera, tím je tišší, při sledování zní hlavně tvoje vozidlo.',
+    'Ve 3D <b>prší a sněží</b>, obloha se zatáhne a v dálce je mlha.',
+    '<b>Hudbu, zvuky a počasí</b> nastavíš v ☰ → 🔊 Zvuk, hudba a počasí. Nastavení je společné s mapou.',
+    'S otevřenou <b>Energií</b> svítí dráty podle proudu: zeleně, žlutě, nebo červeně. Nástroj Vedení ukáže, co jde připojit.',
+    'Oprava: první stavba po načtení 3D světa už je slyšet.',
+  ] },
   { v: '0.150', d: '24. 12. 2026', name: 'Semafory podle OpenTTD ve 3D', items: [
     'Semafory postavíš i ve <b>3D světě</b>: klepnutím, nebo <b>tahem po trati</b> se zvoleným rozestupem. Všechny pak míří ve směru tahu.',
     '<b>Další klepnutí</b> na stejné místo mění směr. Semafor odebereš košem nebo buldozerem, který kolej nechá stát.',

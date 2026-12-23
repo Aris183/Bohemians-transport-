@@ -29,29 +29,31 @@ export function sample(name) {
   return null;
 }
 // Jednorázový zvuk; false = zahraj náhradu. Když jich hraje moc, další se vynechá (true).
-export function shot(name, vol = 1, rate = 1) {
+// pan = strana −1 až 1 (jen 3D svět); undefined = uprostřed bez převodu na strany.
+const sided = (g, pan) => { if (pan === undefined || !ctx.createStereoPanner) { g.connect(out); return null; } const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(out); return p; };
+export function shot(name, vol = 1, rate = 1, pan) {
   const b = sample(name); if (!b) return false;
   let n = 0; shots.forEach(l => { n += l.length; }); const mine = shots.get(name) || []; if (n >= MAX_SHOTS || mine.length >= 2) return true;
-  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = SAMPLES[name].vol * vol; s.connect(g); g.connect(out); s.start();
-  mine.push(s); shots.set(name, mine); s.onended = () => mine.splice(mine.indexOf(s), 1);
+  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = SAMPLES[name].vol * vol; s.connect(g); const p = sided(g, pan); s.start();
+  mine.push(s); shots.set(name, mine); s.onended = () => { mine.splice(mine.indexOf(s), 1); if (p) p.disconnect(); };
   return true;
 }
-// Smyčky: want = { název: [hlasitost 0–1, rychlost] }. Hraje jen několik nejhlasitějších, změny jsou plynulé. Vrátí množinu názvů, které opravdu hrají z nahrávky.
+// Smyčky: want = { název: [hlasitost 0–1, rychlost, strana] }. Hraje jen několik nejhlasitějších, změny jsou plynulé. Vrátí množinu názvů, které opravdu hrají z nahrávky.
 export function setLoops(want) {
   const now = ctx.currentTime, on = new Set(), list = Object.entries(want).filter(([, q]) => q[0] > 0.01).sort((a, b) => b[1][0] - a[1][0]);
-  for (const [name, [vol, rate]] of list) {
+  for (const [name, [vol, rate, pan]] of list) {
     if (on.size >= MAX_LOOPS) break;
     const b = sample(name); if (!b) continue;
     on.add(name); let l = loops.get(name);
     if (!l) {
       const s = ctx.createBufferSource(), g = ctx.createGain(), [from, len] = SAMPLES[name].loop; s.buffer = b; s.loop = true; s.loopStart = from; s.loopEnd = from + len; g.gain.value = 0;
-      s.connect(g); g.connect(out); s.start(0, from); loops.set(name, l = { s, g, want: 0, t: 0 });
+      s.connect(g); const p = sided(g, pan); s.start(0, from); loops.set(name, l = { s, g, p, want: 0, t: 0 });
     }
-    l.want = vol; l.t = now; l.g.gain.setTargetAtTime(vol * SAMPLES[name].vol, now, 0.15); l.s.playbackRate.setTargetAtTime(rate || 1, now, 0.25);
+    l.want = vol; l.t = now; l.g.gain.setTargetAtTime(vol * SAMPLES[name].vol, now, 0.15); l.s.playbackRate.setTargetAtTime(rate || 1, now, 0.25); if (l.p) l.p.pan.setTargetAtTime(pan || 0, now, 0.15);
   }
   loops.forEach((l, name) => {
     if (on.has(name)) return;
-    if (l.want) { l.want = 0; l.t = now; l.g.gain.setTargetAtTime(0, now, 0.2); } else if (now - l.t > 1.5) { l.s.stop(); l.g.disconnect(); loops.delete(name); }
+    if (l.want) { l.want = 0; l.t = now; l.g.gain.setTargetAtTime(0, now, 0.2); } else if (now - l.t > 1.5) { l.s.stop(); l.g.disconnect(); if (l.p) l.p.disconnect(); loops.delete(name); }
   });
   return on;
 }

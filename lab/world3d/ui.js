@@ -4,7 +4,11 @@ import { state } from '../../src/state.js';
 import { saveGame, slotInfo, SLOTS } from '../../src/saves.js';
 import { S3, start, project, view, keepView, applyQuality } from './main.js';
 import { syncSeason } from './season.js';
-import { settings } from '../../src/settings.js';
+import { settings, saveSettings } from '../../src/settings.js';
+import { soundRows } from '../../src/sound.js';
+import { musicRows } from '../../src/music.js';
+import { isTestWorld, seasonName, jumpSeason, jumpWeather } from '../../src/testworld.js';
+import { weatherInfo } from '../../src/weather.js';
 import { HQ_TOP } from '../../src/hqart.js';
 import { M, groundY } from './land.js';
 import { openGuide, openPaper } from './press.js';
@@ -57,8 +61,14 @@ function showMine(key, title) {
 }
 function showMenu(note) {
   state.paused = true; const Q = { low: 'nízká', medium: 'střední', high: 'vysoká' };
-  open('Pozastaveno', note || '', w => list(w, [['▶ Pokračovat', () => { close(); state.paused = false; }, false, true], ['Kvalita: ' + (view.fixed ? '' : 'automaticky, teď ') + Q[view.quality], () => { if (!view.fixed) { view.fixed = true; view.quality = 'low'; } else if (view.quality === 'high') { view.fixed = false; view.quality = 'medium'; } else view.quality = view.quality === 'low' ? 'medium' : 'high'; applyQuality(); keepView(); showMenu(); }], ['Roční období: ' + (settings.seasons === false ? 'ne' : 'ano'), () => { view.seasons = settings.seasons = settings.seasons === false; syncSeason(); keepView(); showMenu(); }], ['Ukazatel výkonu: ' + (view.fps ? 'zapnut' : 'vypnut'), () => { view.fps = !view.fps; keepView(); showMenu(); }],
+  open('Pozastaveno', note || '', w => list(w, [['▶ Pokračovat', () => { close(); state.paused = false; }, false, true], ['Kvalita: ' + (view.fixed ? '' : 'automaticky, teď ') + Q[view.quality], () => { if (!view.fixed) { view.fixed = true; view.quality = 'low'; } else if (view.quality === 'high') { view.fixed = false; view.quality = 'medium'; } else view.quality = view.quality === 'low' ? 'medium' : 'high'; applyQuality(); keepView(); showMenu(); }], ['🔊 Zvuk, hudba a počasí', showAmbient], ['Ukazatel výkonu: ' + (view.fps ? 'zapnut' : 'vypnut'), () => { view.fps = !view.fps; keepView(); showMenu(); }],
     ...Array.from({ length: SLOTS }, (_, i) => ['💾 Uložit do pozice ' + (i + 1) + (slotInfo(i + 1).empty ? '' : ' (přepsat)'), () => showMenu(saveGame(i + 1) ? 'Uloženo do pozice ' + (i + 1) + '.' : 'Uložení se nepodařilo.')]), ['📜 Zprávy (' + news.length + ')', showNews, !news.length], ['❓ Nápověda', openGuide], ['📰 Archiv novin', openPaper], ['Jiná krajina…', () => showStart()], ['← Zpět do hry', () => { location.href = '../'; }]]));
+}
+// Zvuk, hudba a počasí: stejné řádky a stejné nastavení jako ve 2D (src/settings.js).
+function showAmbient() {
+  const again = showAmbient, flip = k => () => { settings[k] = settings[k] === false; saveSettings(); syncSeason(); again(); }, on = k => settings[k] === false ? 'vypnuto' : 'zapnuto', jump = f => () => { f(); syncSeason(); state.hudDirty = true; again(); };
+  open('Zvuk, hudba a počasí', 'Dnes je ve hře: ' + weatherInfo().text + '. Zvuk provozu je slyšet, když hra běží; čím výš je kamera, tím je tišší.', w => list(w, [...soundRows(again), ...musicRows(again), ['Počasí na obrazovce: ' + on('weather'), flip('weather')], ['Roční období: ' + on('seasons'), flip('seasons')],
+    ...(isTestWorld() ? [['🧪 Skočit na: ' + seasonName(), jump(jumpSeason)], ['🧪 Skočit na déšť', jump(() => jumpWeather(false))], ['🧪 Skočit na sněžení', jump(() => jumpWeather(true))]] : []), ['Zpět', () => showMenu(), false, true]]));
 }
 function showNews() { open('Zprávy', '', w => { const d = document.createElement('div'); d.className = 'news'; d.innerHTML = news.map(([t, m]) => '<p><b>' + t + '</b><br>' + m + '</p>').join(''); w.append(d); list(w, [['Zpět', () => showMenu()]]); }); }
 // Bez WebGL: srozumitelná zpráva a cesta zpět.

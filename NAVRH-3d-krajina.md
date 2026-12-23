@@ -26,7 +26,13 @@ Celá mapa jako skutečný 3D svět s volnou kamerou. Samostatná stránka `lab/
 - **Náhled** mostu používá stejný výpočet výšky jako hotový most (`deckProfile` v `land.js`), tunel rovnou podlahu mezi vjezdy. Obojí je druhý objekt `Tiles`, který prosvítá i pod terénem. Pole `at` v `Tiles` = vlastní výška, používá ho i náhled nového terénu.
 - **Po úpravě terénu** se hned přestaví i sousední bloky (otisk stromů zná všechny rohy pole, otisk vedení výšku stožárů) a na kraji mapy i okolí za hranicí (`World3.edge()`).
 - **Automatický tunel z tahu silnice: návrh, neuděláno.** Hra na svazích staví základy, takže tah přes kopec skoro vždy projde a tunel nemá kdy zaskočit: ze 2 436 přerušených tahů na pěti hornatých mapách by ho hra dovolila v 0 případech. Spolehlivá varianta: když tah vede přes kopec, nabídnout po puštění „Po povrchu / Tunelem“ s oběma cenami. Přidá ale jedno klepnutí při každé cestě přes kopec, proto až po schválení.
-- **Energie, co zbývá:** barva troleje a vedení podle proudu a vyznačení odběratelů při tahu vedení.
+- **Barva proudu** (`powerview.js`): dráty zapíší do seznamu úseček stejné funkce `wire()` a `power()`, které kreslí blok krajiny, a vrstva nad krajinou je obarví podle `level` a `lineLevel`. Vidět je jen s otevřenou Energií, přepočítá se nejvýš dvakrát za sekundu.
+
+## Zvuk a počasí (`sound3d.js`, `weather3d.js`)
+- **Zvuk** rozhoduje jen `src/sound.js`; 3D svět mu přes `setEar()` řekne místo, hlasitost, stranu a sledované vozidlo. Nový zvuk nebo nahrávka ve hře se tak ve 3D ozve sama.
+- **Kapky a vločky** leží v krychli před kamerou, která roste se vzdáleností kamery, takže hustota na obrazovce je pořád stejná. Procesor za snímek nastaví jen pár čísel.
+- **Mlha** při dešti a sněžení zkrátí dohled až na polovinu a bloky za ní se nekreslí.
+- **Měření** (počítač bez grafické karty, běžely i jiné testy; na telefonu se neměřilo): celý snímek za sucha před → po 56 a 53 → 53 a 60 ms (nízká), 73 a 75 → 77 a 75 ms (střední), tedy v rozptylu měření; práce programu 1,1–1,9 ms beze změny. Samotné vykreslení se sněžením proti vypnutému: 49 / 41 ms (nízká), 58 / 56 ms (střední).
 
 ## Provoz (`place.js`, `ops.js`)
 
@@ -73,9 +79,9 @@ Stejný stroj bez grafické karty, zpomalený procesor 4×. **Platí jen poměr 
 - **Automatická kvalita** dřív počítala průměr za sekundu, takže jeden lepší úsek počítadlo vynuloval, a po ručním přepnutí a novém otevření hry volbu zapomněla. Teď `autoq.js` (medián, 24/45 snímků, nejvýš dva pokusy na stupeň).
 
 ## Co chybí, aby 3D nahradilo 2D mapu
-1. Semafory (připravují se zvlášť), zvuky provozu a hudba (ve 3D zní jen stavba).
+1. Semafory (připravují se zvlášť).
 2. Ukazatele z mapy: zóny, chybějící proud, bubliny s výdělky, minimapa.
-3. Déšť, noc, provoz osob na nástupištích a další novinky, které přibývají ve 2D.
+3. Noc, provoz osob na nástupištích a další novinky, které přibývají ve 2D.
 4. Podrobnější modely zblízka (stroje z `lab/models`), dnes se používají jednodušší tvary z kabiny.
 
 ## Další etapy (návrh)
