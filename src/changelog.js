@@ -2,6 +2,9 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.124', d: '22. 12. 2026', name: 'Automatické ukládání a volba vody', items: [
+    'Hra se <b>sama uloží každý Nový rok</b>. Najdeš ji v Nahrát hru jako „Automaticky“; tvoje tři pozice se nepřepisují. Vypnout jde v Nastavení.',
+    'Ve Volné hře si vybereš <b>množství vody</b>: Skoro žádná, Středně, Hodně, nebo Ostrovy.' ] },
   { v: '0.123', d: '22. 12. 2026', name: 'Elektrobusy a elektrická auta', items: [
     'V silničním depu jde koupit <b>elektrobus</b> (SOR EBN 10,5 od roku 2010, později Škoda Perun a Škoda E’City 12) a od roku 2023 <b>elektrické auto Tesla Semi</b>. Naftové modely se prodávají dál, v okně Nové vozidlo přepneš Naftu a Elektřinu.',
     'Depo spoj <b>vedením s elektrárnou</b>, jinak se vozidla nenabijí. U připojeného depa stojí nabíjecí sloupek.',

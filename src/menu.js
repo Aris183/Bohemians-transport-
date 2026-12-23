@@ -2,7 +2,7 @@
 import { state } from './state.js';
 import { settings, saveSettings, applySettings } from './settings.js';
 import { resize } from './renderer.js';
-import { INFLATION, RUNNING, TERRAINS, MAP_SIZES, DEFAULT_SIZE, TOWN_COUNTS, INDUSTRY_COUNTS, LOAN, START_YEAR } from './config.js';
+import { INFLATION, RUNNING, TERRAINS, MAP_SIZES, DEFAULT_SIZE, TOWN_COUNTS, INDUSTRY_COUNTS, WATER_COUNTS, LOAN, START_YEAR } from './config.js';
 import { syncPrices, borrow } from './economy.js';
 import { fireSaleValue, fireSale } from './trucks.js';
 import { saveGame, slotInfo, SLOTS } from './saves.js';
@@ -37,7 +37,7 @@ export function showMain() {
   context = 'main';
   show('Bohemian Transport', [['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()], ['❓ Nápověda', () => openHelp()], ['Nastavení', showSettings]], 'verze ' + GAME_VERSION);
 }
-const newGame = { size: DEFAULT_SIZE, terrain: 'hills', towns: 'mid', industry: 'mid' };
+const newGame = { size: DEFAULT_SIZE, terrain: 'hills', towns: 'mid', industry: 'mid', water: 'mid' };
 const TEST_YEARS = [1918, 1930, 1950, 1970, 1990, 2005, 2020];   // rok začátku Testovacího světa (běžná hra začíná vždy v START_YEAR)
 let testYear = TEST_YEARS[0];
 // Nová hra: nejdřív druh hry, jeho volby až na další obrazovce (aby seznam nebyl dlouhý).
@@ -69,6 +69,7 @@ function showFreeGame() {
   showSetup('Volná hra', [
     ['Velikost mapy', MAP_SIZES.map(s => [s, s + ' × ' + s]), newGame.size, v => { newGame.size = v; }],
     ['Krajina', Object.entries(TERRAINS).map(([k, q]) => [k, q.name]), newGame.terrain, v => { newGame.terrain = v; }],
+    ['Voda', Object.entries(WATER_COUNTS).map(([k, q]) => [k, q.name]), newGame.water, v => { newGame.water = v; }],
     ['Města', Object.entries(TOWN_COUNTS).map(([k, q]) => [k, q.name]), newGame.towns, v => { newGame.towns = v; }],
     ['Průmysl', Object.entries(INDUSTRY_COUNTS).map(([k, q]) => [k, q.name]), newGame.industry, v => { newGame.industry = v; }],
   ], 'Začít hru', () => handlers.onNew({ ...newGame }));
@@ -99,11 +100,11 @@ const back = () => (context === 'pause' ? showPause() : showMain());
 
 function slotText(i) {
   const s = slotInfo(i);
-  return 'Pozice ' + i + ' – ' + (s.empty ? 'prázdná' : s.old ? 'stará hra, nejde nahrát' : formatDate(s.day, s.startYear) + ' · ' + s.money + ' Kč' + (s.size ? ' · ' + s.size + '×' + s.size : ''));
+  return (i === 'auto' ? '🕒 Automaticky' : 'Pozice ' + i) + ' – ' + (s.empty ? 'prázdná' : s.old ? 'stará hra, nejde nahrát' : formatDate(s.day, s.startYear) + ' · ' + s.money + ' Kč' + (s.size ? ' · ' + s.size + '×' + s.size : ''));
 }
 function showLoad(note) {
   const items = [];
-  for (let i = 1; i <= SLOTS; i++) items.push([slotText(i), () => { const msg = handlers.onLoad(i); if (msg) showLoad(msg); }, slotInfo(i).empty || slotInfo(i).old]);
+  for (const i of ['auto', ...Array.from({ length: SLOTS }, (q, n) => n + 1)]) items.push([slotText(i), () => { const msg = handlers.onLoad(i); if (msg) showLoad(msg); }, slotInfo(i).empty || slotInfo(i).old]);
   items.push(['Zpět', back]);
   show('Nahrát hru', items, note);
 }
@@ -126,6 +127,7 @@ function showSettings() {
     ['Hlasitost: ' + (settings.volume ?? 60) + ' %', () => { settings.volume = ((settings.volume ?? 60) + 20) % 120 > 100 ? 0 : ((settings.volume ?? 60) + 20) % 120; saveSettings(); applyVolume(); showSettings(); sfx('coin'); }],
     ['Kvalita grafiky: ' + QUALITY_NAME[settings.quality || 'medium'], () => { settings.quality = QUALITY_NEXT[settings.quality || 'medium']; saveSettings(); resize(); showSettings(); }],
     ...(window.BT_LAB ? [] : [['Vlaky: ' + trains3dState(), () => { settings.trains3d = settings.trains3d === false; saveSettings(); syncTrains3d(); showSettings(); }]]),
+    ['Automatické ukládání: ' + (settings.autosave === false ? 'vypnuto' : 'každý rok'), () => { settings.autosave = settings.autosave === false; saveSettings(); showSettings(); }],
     ['Celá obrazovka: ' + (settings.fullscreen ? 'zapnuta' : 'vypnuta'), toggle('fullscreen')],
     ['Ukazatel FPS: ' + (settings.fps ? 'zapnut' : 'vypnut'), toggle('fps')],
     ['Noviny: ' + (NEWS_NAME[settings.news] || NEWS_NAME.notice), () => { settings.news = NEWS_NEXT[settings.news] || 'off'; saveSettings(); showSettings(); }],

@@ -34,7 +34,8 @@ function place(x, y, code) {
 export function generateIndustries(rng, level = 'many') {
   const amount = per => Math.max(1, Math.round(per * (INDUSTRY_COUNTS[level] || INDUSTRY_COUNTS.many).k * N * N / (64 * 64)));   // počet podniků (dvojic) podle plochy mapy a volby Průmysl, od každého druhu aspoň jeden
   const all = [], rnd = s => ({ x: Math.floor(rng() * (N - s + 1)), y: Math.floor(rng() * (N - s + 1)) });
-  const spaced = (p, others) => others.every(o => dist(o, p) >= IND_SPACING);
+  let gap = IND_SPACING, loose = false;   // na ostrovech bývá málo místa: když se železný důl s hutí nevejde, smí stát podniky blíž u sebe a s menším volným okolím
+  const spaced = (p, others) => others.every(o => dist(o, p) >= gap);
   const LS = SIZE[B.LUMBER], SS = SIZE[B.SAWMILL];
 
   // lesní těžba: uprostřed lesa, s trochou trávy na zastávky
@@ -47,10 +48,10 @@ export function generateIndustries(rng, level = 'many') {
   };
   // pila: na trávě, daleko od lesní těžby; požadavky se postupně uvolňují (vzdálenost, množství volné trávy)
   const findPartner = (anchor, s) => {
-    for (const [minD, grass] of [[IND_MIN_DIST, 45], [10, 30], [8, 16], [5, 10]]) {
+    for (const [minD, grass] of [[IND_MIN_DIST, 45], [10, 30], [8, 16], [5, 10], ...(loose ? [[gap, 4]] : [])]) {
       for (let k = 0; k < 600; k++) {
         const p = rnd(s), d = dist(p, anchor);
-        if (d >= minD && d <= IND_MAX_DIST && tilesOk(p.x, p.y, s, false) && spaced(p, all) && d >= IND_SPACING && count(p.x, p.y, s, T.GRASS, 3) >= grass) return p;
+        if (d >= minD && (d <= IND_MAX_DIST || loose) && tilesOk(p.x, p.y, s, false) && spaced(p, all) && d >= gap && count(p.x, p.y, s, T.GRASS, 3) >= grass) return p;
       }
     }
     return null;
@@ -133,9 +134,10 @@ export function generateIndustries(rng, level = 'many') {
   const IS = SIZE[B.IRON], SMS = SIZE[B.SMELTER], FCS = SIZE[B.FACTORY], ironPairs = amount(IRON_PAIRS);
   for (let pair = 0; pair < ironPairs; pair++) {
     let done = false;
-    for (let attempt = 0; attempt < 300 && !done; attempt++) {
+    for (let attempt = 0; attempt < (pair ? 300 : 900) && !done; attempt++) {
+      if (attempt === 300) { loose = true; gap = Math.min(IND_SPACING, 5); }   // první trojice musí na mapě být vždy
       const m = rnd(IS);
-      if (!tilesOk(m.x, m.y, IS, false) || !spaced(m, all) || count(m.x, m.y, IS, T.GRASS, 3) < 20) continue;
+      if (!tilesOk(m.x, m.y, IS, false) || !spaced(m, all) || count(m.x, m.y, IS, T.GRASS, 3) < (loose ? 6 : 20)) continue;
       all.push(m);
       const sm = findPartner(m, SMS);
       if (!sm) { all.pop(); continue; }
@@ -147,6 +149,7 @@ export function generateIndustries(rng, level = 'many') {
       place(fc.x, fc.y, B.FACTORY); state.inds.factory.push({ x: fc.x, y: fc.y, lv: 1, n: 0, steel: 0, goods: 0 }); all.push(fc);
       done = true;
     }
+    loose = false; gap = IND_SPACING;
   }
   // podniky i pás kolem nich (místo na zastávky) stojí na rovině; opakuje se, protože srovnání okolí může snížit sousední podnik
   const list = [].concat(...Object.keys(state.inds).map(t => state.inds[t].map(m => [m, SIZE[INDUSTRY_TYPES[t].code]])));

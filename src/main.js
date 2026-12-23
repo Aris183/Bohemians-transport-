@@ -16,10 +16,10 @@ import { syncTrains3d } from './train3d.js';
 import { newsYear } from './newspaper.js';
 import { settings, loadSettings, applySettings } from './settings.js';
 import { initMenu, showPause, hideMenu, showBankrupt } from './menu.js';
-import { loadGame } from './saves.js';
+import { loadGame, saveGame } from './saves.js';
 import { syncPrices } from './economy.js';
 import { vehName } from './trucks.js';
-import { setMapSize } from './config.js';
+import { N, setMapSize } from './config.js';
 import { initMinimap } from './minimap.js';
 import { raiseCorner, commitLevel, corners } from './terraform.js';
 
@@ -51,10 +51,10 @@ function syncRotate() {
   if (covered && !state.paused) { state.paused = true; rotPaused = true; } else if (!covered && rotPaused) { rotPaused = false; state.paused = false; }
 }
 matchMedia('(orientation: portrait)').addEventListener('change', syncRotate);
-// opts = { size, terrain, towns, industry } z obrazovky Nová hra
+// opts = { size, terrain, towns, industry, water } z obrazovky Nová hra
 export function startNew(opts) {
   if (opts.test) { setMapSize(TEST_SIZE); resetGame(); if (opts.year) state.startYear = opts.year; generateWorld(7, 'flat', 'none'); buildTestWorld(); enterGame(); cam.z = 0.5; cam.x = window.innerWidth / 2 - (40 - 40) * 16 * cam.z; cam.y = window.innerHeight / 2 - (40 + 40) * 8 * cam.z; state.redraw = true; return; }   // testovací svět (vývoj)
-  setMapSize(opts.size); resetGame(); generateWorld(undefined, opts.terrain, opts.towns, opts.industry); enterGame(); state.newsYear = state.startYear;
+  setMapSize(opts.size); resetGame(); generateWorld(undefined, opts.terrain, opts.towns, opts.industry, opts.water); enterGame(); state.newsYear = state.startYear;
 }
 function startLoad(slot) { const msg = loadGame(slot); if (msg) return msg; enterGame(); return null; }
 
@@ -130,6 +130,7 @@ let tick = 0;
 setInterval(() => {
   tick++; soundTick(0.05);
   if (!state.paused) update();
+  if (state.autosave) { state.autosave = false; if (settings.autosave !== false && N !== TEST_SIZE && !saveGame('auto')) state.notice = 'Automatické uložení se nepodařilo, úložiště prohlížeče je plné nebo zakázané.'; }   // Testovací svět se neukládá, přepsal by rozehranou hru
   if (state.newsYear) {   // Nový rok: noviny; novoroční hlášku dole pak není třeba opakovat
     if (newsYear(state.newsYear) && state.notice) state.notice = state.notice.split('<br>').filter(s => !s.startsWith('📰')).join('<br>') || null;
     state.newsYear = null;
