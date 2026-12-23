@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.150', d: '24. 12. 2026', name: 'Semafory podle OpenTTD ve 3D', items: [
+    'Semafory postavíš i ve <b>3D světě</b>: klepnutím, nebo <b>tahem po trati</b> se zvoleným rozestupem. Všechny pak míří ve směru tahu.',
+    '<b>Další klepnutí</b> na stejné místo mění směr. Semafor odebereš košem nebo buldozerem, který kolej nechá stát.',
+    'Semafory jdou i do <b>oblouků a na šikmé koleje</b>. Stojí vpravo od koleje, čelem k vlaku.',
+    'Oprava: vlaky se mohly srazit, když úsek teprve opouštěl poslední vagón, a na křížení šikmých kolejí.',
+    'Testovací svět má okruh s osmi semafory.',
+  ] },
   { v: '0.149', d: '24. 12. 2026', name: 'Letiště a přístavy ve 3D', items: [
     'Ve 3D postavíš <b>letiště, velké letiště, heliport a přístav</b>. Předem vidíš celou stavbu, dosah, cenu, nebo proč to nejde.',
     'Přístav otočíš tlačítkem ⟳ k jiné vodě, modré pole ukazuje místo lodi.',
