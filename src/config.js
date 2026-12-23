@@ -190,12 +190,11 @@ export const PAX_WAIT_MAX = 100;
 export const MAIL_PER_POP = 20, MAIL_WAIT_MAX = 60, MAIL_CAP = 20;   // obyvatel na 1 kus pošty měsíčně; nejvíc čeká na zastávce; kapacita poštovního auta
 // Růst měst. Město má „potřeby“ (NEEDS). Potřeba je splněná, když se v ní v poslední době něco dodalo (množství = tento měsíc + GROWTH_DECAY × dřívější).
 // Počet herních dní mezi dvěma kroky růstu: bez obsluhy GROWTH_IDLE_DAYS, jinak GROWTH_BASE_DAYS / (1 + součet přínosů splněných potřeb), nejméně GROWTH_MIN_DAYS.
-// Přínos potřeby = w × (1 + GROWTH_AMOUNT_W × min(množství / step, GROWTH_AMOUNT_CAP)). Za každých GROWTH_SIZE domů se čas ještě zkrátí (1×, 1/2, 1/3…), pak platí volba hráče GROWTH_SPEED.
+// Přínos potřeby = w × (1 + GROWTH_AMOUNT_W × min(množství / step, GROWTH_AMOUNT_CAP)). Za každých GROWTH_SIZE domů se čas ještě zkrátí (1×, 1/2, 1/3…). Tempo je pevné, hráč ho ovlivní jen obsluhou a dodávkami.
 // Čísla jsou podle OpenTTD (rychlost „Normal“): nový dům bez obsluhy asi za 5 let, s 1 zastávkou za 200 dní, se 3 za 104, s 5 a více za 47. U nás je novým domem jen 60 % kroků (GROWTH_NEW_HOUSE), proto jsou kroky o to častější.
 // on: false = potřeba je jen připravená pro budoucí zboží (zatím se nepočítá ani neukazuje).
 export const GROWTH_DECAY = 0.5;   // z dřívějších dodávek se do dalšího měsíce počítá tento díl (autobus přijede třeba jen jednou za 40 dní)
 export const GROWTH_IDLE_DAYS = 1200, GROWTH_BASE_DAYS = 360, GROWTH_MIN_DAYS = 28, GROWTH_AMOUNT_CAP = 5, GROWTH_AMOUNT_W = 0.3, GROWTH_SIZE = 50, GROWTH_NEW_HOUSE = 0.6;   // poslední: šance, že krok růstu postaví nový dům (jinak přestavba)
-export const GROWTH_SPEED = { slow: { name: 'pomalý', k: 2 }, normal: { name: 'normální', k: 1 }, fast: { name: 'rychlý', k: 0.5 } };   // volba v Nastavení: k = násobek času mezi kroky (stejně jako Slow / Normal / Fast v OpenTTD)
 export const BRICK_HOUSE = 4;   // od tohoto typu domu (činžák) musí město v poslední době dostávat cihly, jinak se větší domy nestaví ani nepřestavují (stávající zůstanou)
 export const NEEDS = ([
   { id: 'pax',    name: 'Cestující',  icon: '🚌', w: 2, step: 10, on: true },    // step: kolik za měsíc zrychlí růst o další „w“
