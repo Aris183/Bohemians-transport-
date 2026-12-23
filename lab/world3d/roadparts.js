@@ -1,0 +1,34 @@
+// Podrobný model auta nebo autobusu (lab/models) převedený na holá pole čísel. Stavba trvá desítky ms, proto běží ve vedlejším vlákně (roadworker.js);
+// soubor nesmí používat stránku ani stav hry.
+import { Vector3, Matrix3, SRGBColorSpace } from '../vendor/three.min.js';
+import { CARGO } from '../../src/config.js';
+import { buildTruck, TRUCK_LEN } from '../models/trucks3d.js';
+import { buildBus, BUS_LEN } from '../models/buses3d.js';
+
+export { TRUCK_LEN, BUS_LEN };
+// s = { id, truck, cargo, full }, far = pole jednoduchého modelu téhož auta. Vrací { pos, nor, col, idx } podrobného modelu a far = barvy pro jednoduchý.
+export function roadArrays(s, far) {
+  const root = (s.truck ? buildTruck(s.id, s.cargo, s.full, CARGO[s.cargo] || CARGO.wood) : buildBus(s.id)).group; root.updateMatrixWorld(true); const pos = [], nor = [], col = [], idx = [], v = new Vector3(), nm = new Matrix3(), c = { r: 0, g: 0, b: 0 };
+  root.traverse(o => {
+    if (!o.isMesh) return; const p = o.geometry.attributes.position, n = o.geometry.attributes.normal, base = pos.length / 3, q = o.geometry.index, cnt = q ? q.count : p.count, flip = o.matrixWorld.determinant() < 0; nm.getNormalMatrix(o.matrixWorld); o.material.color.getRGB(c, SRGBColorSpace);
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); nor.push(v.x * 127, v.y * 127, v.z * 127, 0); col.push(c.r * 255, c.g * 255, c.b * 255, 255); }
+    for (let i = 0; i < cnt; i += 3) { const a = q ? q.getX(i) : i, b = q ? q.getX(i + 1) : i + 1, d = q ? q.getX(i + 2) : i + 2; idx.push(base + a, base + (flip ? d : b), base + (flip ? b : d)); } o.geometry.dispose();
+  });
+  return { pos: new Float32Array(pos), nor: new Int8Array(nor), col: new Uint8Array(col), idx: new Uint32Array(idx), far: paintFar(far, pos, col, idx) };
+}
+const bounds = p => { const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let i = 0; i < p.length; i += 3) for (let k = 0; k < 3; k++) { b[k] = Math.min(b[k], p[i + k]); b[k + 3] = Math.max(b[k + 3], p[i + k]); } return b; };
+// Trojúhelníky jako střed, normála a plocha: 7 čísel na každý.
+function tris(p, idx) {
+  const o = new Float32Array(idx.length / 3 * 7); for (let i = 0, q = 0; i < idx.length; i += 3, q += 7) { const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, L = Math.hypot(x, y, z) || 1;
+    for (let k = 0; k < 3; k++) o[q + k] = (p[a + k] + p[b + k] + p[c + k]) / 3; o[q + 3] = x / L; o[q + 4] = y / L; o[q + 5] = z / L; o[q + 6] = L / 2; } return o;
+}
+// Jednoduchý model převezme barvy z podrobného: každá ploška dostane průměr podrobných plošek kolem sebe, které míří stejným směrem. Auto pak při přepnutí podoby nemění barvu.
+function paintFar(far, pos, col, idx) {
+  const out = far.col.slice(), A = bounds(far.pos), B = bounds(pos), k = [0, 1, 2].map(i => (B[i + 3] - B[i]) / (A[i + 3] - A[i] || 1)), P = far.pos.map((v, i) => B[i % 3] + (v - A[i % 3]) * k[i % 3]), f = tris(P, far.idx), d = tris(pos, idx);
+  for (let i = 0, q = 0; q < f.length; i += 3, q += 7) {
+    const r2 = Math.max(0.05, f[q + 6] * 0.5), nx = f[q + 3], ny = f[q + 4], nz = f[q + 5]; let R = 0, G = 0, U = 0, W = 0;
+    for (let j = 0, t = 0; t < d.length; j += 3, t += 7) { const s = nx * d[t + 3] + ny * d[t + 4] + nz * d[t + 5]; if (s < 0.6) continue; const x = d[t] - f[q], y = d[t + 1] - f[q + 1], z = d[t + 2] - f[q + 2], h = x * nx + y * ny + z * nz, e = (x * x + y * y + z * z - h * h) / r2 + h * h * 25; if (e > 12) continue; const w = d[t + 6] * Math.exp(-e), c = idx[j] * 4; R += col[c] * w; G += col[c + 1] * w; U += col[c + 2] * w; W += w; }
+    if (W < 1e-6) continue; for (let m = 0; m < 3; m++) { const c = far.idx[i + m] * 4; out[c] = R / W; out[c + 1] = G / W; out[c + 2] = U / W; }
+  }
+  return out;
+}

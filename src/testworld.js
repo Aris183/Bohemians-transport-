@@ -150,12 +150,12 @@ export function buildTestWorld() {
   // ---- elektrobus a elektrické poštovní auto (bez ohledu na rok): stojí v silničním depu, kam vede proud z Betova; stačí je vyslat ----
   note('proud depo', commitLine('pline', (([x, y]) => ({ x, y }))(home(2)), { x: 32, y: 15 }));
   { const d = state.depots.find(q => q.x === 32 && q.y === 15), l = state.stations.filter(s => s.kind === 'pax' && !s.air && !s.heli && !s.rail);
-    [['bus', 'skoda_ecity'], ['mail', 'tesla_semi'], ['wood', 'tesla_semi']].forEach(([c, id]) => { const m = buyEv(d, c, vehicleById(id)); note('elektro ' + c, /koupen/.test(m) ? 'Postaveno do depa.' : m); if (c !== 'wood' && l.length > 2) state.trucks[state.trucks.length - 1].orders = [{ id: l[0].id, full: false }, { id: l[1].id, full: false }]; }); }
+    [['bus', 'skoda_ecity'], ['mail', 'tesla_semi'], ['wood', 'tesla_semi'], ['bus', 'sor_ebn'], ['bus', 'skoda_perun']].forEach(([c, id]) => { const m = buyEv(d, c, vehicleById(id)); note('elektro ' + c, /koupen/.test(m) ? 'Postaveno do depa.' : m); if (c !== 'wood' && l.length > 2) state.trucks[state.trucks.length - 1].orders = [{ id: l[0].id, full: false }, { id: l[1].id, full: false }]; }); }
   note('rozvodna', put('exportSub', 42, N - 1)); note('vedení k rozvodně', commitLine('pline', { x: 48, y: ry - 4 }, { x: 42, y: N - 1 }));   // prodej přebytku sousedům
   note('rozvodna Dukovany', put('exportSub', 59, N - 1)); note('vedení Dukovany', commitLine('pline', { x: 53, y: iy - 4 }, { x: 59, y: N - 1 }));
   // ---- lodě: dřevo od lesní těžby po proudu k druhé pile a osobní linka mezi nábřežími dvou měst ----
   ind('sawmill', B.SAWMILL, 62, 68, { n: 0, wood: 0, planks: 0 });
-  [[2, 56, 9, 4, 2], [3, 65, 23, 2, 4]].forEach(([id, hx, hy, w, h]) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { setBuilding(hx + i, hy + j, B.HOUSE); state.house[hy + j][hx + i] = id * 8 + 3; setHouseYear(hx + i, hy + j, 1900 + 3 * i + j); } });
+  [[2, 56, 9, 4, 2], [3, 64, 23, 2, 4]].forEach(([id, hx, hy, w, h]) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { setBuilding(hx + i, hy + j, B.HOUSE); state.house[hy + j][hx + i] = id * 8 + 3; setHouseYear(hx + i, hy + j, 1900 + 3 * i + j); } });
   const docks = [[62, 37], [62, 72], [58, 7], [62, 24]].map(([x, y]) => { note('přístav ' + x + ',' + y, put('port', x, y)); return state.stations[state.stations.length - 1]; });
   if (docks.every(s => s.port) && !(typeof window !== 'undefined' && window.BT_LAB === true)) [[0, 1, 'wood'], [2, 3, 'pax']].forEach(([a, b, c]) => { const m = buyShip(state.depots.find(d => d.port && d.x === docks[a].x && d.y === docks[a].y), c); note('loď ' + c, /koupena/.test(m) ? 'Postaveno a kotví.' : m); state.trucks[state.trucks.length - 1].orders = [{ id: docks[a].id, full: false }, { id: docks[b].id, full: false }]; });
   // ---- ukázka domů všech podob (houseart.js): pole se vybere tak, aby na něm v některém roce vyšla právě tato podoba ----

@@ -136,6 +136,9 @@ Seřazeno od nejdůležitějších.
 - **Zastávky u cesty a depa 1×1** (hotovo): všechna depa a zastávky aut mají 1×1, zastávka vedle cesty (auto zajede a otočí se) i průjezdná; uložení VERSION 21 (starší uložené hry se nenačtou, depa měla 2×2).
 
 ## 3. Plány (zatím neimplementovat bez schválení)
+- **Plynulost 3D mapy (0.140, hotovo):** modely aut se staví ve vedlejším vlákně, podrobná auta se kreslí jen zblízka, stíny jsou levnější a automatická kvalita je otestovaná (`autoq.js`, měření v `NAVRH-3d-krajina.md`). *Známé:* na skutečném telefonu nezměřeno; mapa 256 má ve vysoké kvalitě dál přes 300 tis. trojúhelníků.
+- **Elektrická vozidla ve 3D (0.140, hotovo):** `electric3d.js`, `evlook.js`. *Zbývá:* ověřit rozměry a tvary podle fotek, Tesla Semi má tuhý návěs.
+- **Preventivní optimalizace 2D hry (na řadě):** změřit velkou rozehranou mapu, zrychlit nejdražší místa beze změny vzhledu a pravidel.
 - **Zvuk a hudba (0.139, rozpracováno):** hotové je přehrávání nahrávek, šest nahrávek (zdroje v `audio/ZDROJE.md`) a přehrávač hudby. *Zbývá:* nahrávky pro kola vlaku, naftovou a elektrickou lokomotivu, auta, letadla, vrtulník, lodě, přejezd, podniky, vodu, les a město; ve hře je pro ně místo připravené (kromě lodí). Hudbu vybere autor z `NAVRH-hudba.md`. *Známé:* nahrávky vybral program podle průběhu zvuku, nikdo je zatím neposlouchal.
 - **Seskok padákem (nápad autora, zatím jen myšlenka, neschváleno):** z letadla v pohledu z kabiny vyskočíš, letíš volným pádem, otevřeš padák, řídíš ho a někde přistaneš. Jen zábava, na ekonomiku nemá vliv.
   - *Potřebuje:* 3D model postavy a padáku, pohled z výšky dolů (nejspíš v 3D krajině `lab/world3d/`, ne v kabině) a ovládání dotykem.

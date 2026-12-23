@@ -172,6 +172,17 @@ Ke každému vozidlu ze `src/eras.js`: stránka na cs.wikipedia.org, vhodné sou
 - Rozměry: délka 12 135 mm, šířka 2 550 mm, výška 3 095–3 300 mm, rozvor 5 900 mm
 - Vzhled: **3D model hotový, odhad bez porovnání s fotkou** (rozměry ze stránky, troje dveře odhad). Nízkopodlažní, velké zaoblené čelní sklo.
 
+## Elektrická vozidla
+
+Modely jsou v `lab/models/electric3d.js`. **Rozměry i tvary jsou odhad z paměti:** cs.wikipedia.org při práci odmítala dotazy (429), takže je potřeba je ještě ověřit. Trolejbusy ve hře nejsou.
+
+| Model | Rozměry v modelu (odhad) | Co je na něm vidět (odhad) |
+|---|---|---|
+| SOR EBN 10,5 (`sor_ebn`) | délka 10,37 m, šířka 2,5 m, rozvor 4,9 m | hranatá skříň s rovnými boky, bílá se zeleným pruhem, malá schránka na střeše, troje dveře |
+| Škoda Perun (`skoda_perun`) | délka 12 m, šířka 2,55 m, rozvor 5,9 m | karoserie Solaris Urbino 12: čelní sklo na straně dveří sahá níž; dvě schránky a lišty pro nabíjení přes střechu (verze HP), zelená |
+| Škoda E’City 12 (`skoda_ecity`) | délka 12,1 m, šířka 2,55 m, rozvor 5,8 m | karoserie Temsa, tmavý pás oken, souvislý kryt baterií, červená a světle šedá pro Prahu |
+| Tesla Semi (`tesla_semi`) | tahač asi 6,6 m se třemi nápravami, výška 3,7 m, s návěsem 12,1 m | špičatá příď, velké tmavé sklo, světelný pruh; krátký jednonápravový návěs je herní zjednodušení (skutečné jsou delší) |
+
 ## Letadla
 
 ### Aero A-10 (`plane_a10`)

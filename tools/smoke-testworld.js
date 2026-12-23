@@ -14,6 +14,7 @@ const URL = process.argv[2] || 'http://localhost:8765/', SHOT = process.env.SHOT
     const o = { n: state.map.length, towns: state.towns.length, stations: state.stations.length, depots: state.depots.length, inds: Object.entries(state.inds).map(([k, v]) => k + ':' + v.length).join(' '),
       tunnels: state.tunnel.flat().filter(Boolean).length, bridges: state.bridge.flat().filter(Boolean).length, water: state.map.flat().filter(t => t === 1).length };
     o.log = W.lastLog.map(([n, m]) => n + ': ' + m.replace(/<[^>]+>/g, '').slice(0, 70)); o.fail = W.lastLog.filter(([n, m]) => !/postaven|natažen|Koleje:|Silnice:|Postaveno|Železniční depo|Depo postaveno|zastávka/i.test(m) || /nejdou|musí|nesmí|nelze/i.test(m)).map(([n, m]) => n + ': ' + m.replace(/<[^>]+>/g, '').slice(0, 120));
+    o.clash = []; state.bld.forEach((row, y) => row.forEach((b, x) => { if (state.house[y][x] && (state.rail[y][x] || state.road[y][x] || state.bridge[y][x] || state.tunnel[y][x])) o.clash.push(x + ',' + y); }));   // dům na koleji, silnici, mostě nebo tunelu
     const rd = state.depots.find(d => d.rail && d.x === 30 && d.y === 41), sd = state.depots.find(d => !d.rail);
     o.train = T.buyTrain(rd, 1, ['coal', 'coal']).replace(/<[^>]+>/g, '').slice(0, 60); o.bus = T.buyBus(sd).replace(/<[^>]+>/g, '').slice(0, 40);
     state.trucks.forEach(k => { T.resolveOrders(k); if (T.isTrain(k)) { k.orders = [state.stations.find(s => s.x === 8 && s.y === 40).id, state.stations.find(s => s.x === 46 && s.y === 40).id].map(id => ({ id, full: false })); k.oi = 0; } T.dispatchTruck(k); });   // vlak: uhelný důl → elektrárna
@@ -22,5 +23,5 @@ const URL = process.argv[2] || 'http://localhost:8765/', SHOT = process.env.SHOT
   });
   console.log(JSON.stringify(r, null, 1)); if (r.fail.length) console.log('SELHALO PŘI STAVBĚ SVĚTA:', r.fail);
   if (SHOT) await p.screenshot({ path: SHOT });
-  console.log('chyby v konzoli:', errs.length ? errs : 'žádné'); await b.close(); process.exit(errs.length ? 1 : 0);
+  console.log('chyby v konzoli:', errs.length ? errs : 'žádné'); await b.close(); if (r.clash.length) console.log('DOMY NA TRATI NEBO SILNICI:', r.clash); process.exit(errs.length || r.clash.length ? 1 : 0);
 })();

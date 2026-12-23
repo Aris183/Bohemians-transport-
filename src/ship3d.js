@@ -20,7 +20,8 @@ function boat(m, col, lvl) {
   let chimney = null; if (m.fun) { const [fa, fh, fr, fc, fs] = m.fun, z = F + 1.8, h = fh * PX; chimney = [fa * T, 0, z + h]; p.push(post(fa * T, 0, F, z + h * 0.62, fr * T, fc), post(fa * T, 0, z + h * 0.62, z + h * 0.8, fr * T * 1.03, fs), post(fa * T, 0, z + h * 0.8, z + h, fr * T, fc, { top: '#17181a' })); }
   if (m.paddle) for (const s of [-1, 1]) { const l0 = s * W * 0.95, l1 = s * (W + 1.1), arc = l => Array.from({ length: 9 }, (_, i) => [Math.cos(Math.PI * i / 8) * 2.1, l, Math.sin(Math.PI * i / 8) * 4.2]), A = arc(1); for (let i = 1; i < 9; i++) { const x0 = A[i][0], x1 = A[i - 1][0], zt = Math.min(A[i][2], A[i - 1][2]); p.push(block(x0, x1, Math.min(l0, l1), Math.max(l0, l1), 0, Math.max(zt, 0.4), i % 2 ? '#eef0ed' : '#dfe3e0')); } }
   if (m.mast) p.push(post(m.mast * T, 0, F, F + 6, 0.12, '#6a6256'));
-  if (m.flag) p.push(post(-H + 0.7, 0, F, F + 4.6, 0.08, '#7a7266'), block(-H - 1.1, -H + 0.6, -0.04, 0.04, F + 3.9, F + 4.5, '#f4f4f0'), block(-H - 1.1, -H + 0.6, -0.04, 0.04, F + 3.3, F + 3.9, '#d0332a'));
+  if (m.flag) p.push(post(-H + 0.7, 0, F, F + 4.6, 0.08, '#7a7266'), block(-H - 1.1, -H + 0.6, -0.04, 0.04, F + 3.9, F + 4.5, '#f4f4f0'), block(-H - 1.1, -H + 0.6, -0.04, 0.04, F + 3.3, F + 3.9, '#d0332a'),
+    ...[0.85, 0.57, 0.28].map((l, i) => block(-H + 0.6 - l, -H + 0.6, -0.07, 0.07, F + 3.9 - 0.2 * (i + 1), F + 3.9 + 0.2 * (i + 1), '#23468c')));   // modrý klín ze tří stupňů: čím blíž k žerdi, tím vyšší
   return done(p, m.L * T, m.W * T, F + 9, { len: m.L, deep: -lvl * F * 0.12, chimney });
 }
 // Tvar lodi k podle modelu, nákladu a naplnění (0 až 3); deep = o kolik metrů leží níž.
