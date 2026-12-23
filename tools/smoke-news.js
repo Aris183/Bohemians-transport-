@@ -12,7 +12,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
   const start = async (width, height, deviceScaleFactor) => {
     const p = await (await b.newContext({ viewport: { width, height }, deviceScaleFactor })).newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
     const got = []; p.on('request', r => got.push(r.url())); p.got = got;
-    await p.goto(URL); await p.click('#menu button'); await p.click('#menu button:has-text("Testovací")'); await p.waitForTimeout(500); return p;
+    await p.goto(URL); await p.click('#menu button'); await p.click('#menu button:has-text("Testovací")'); await p.click('#menu button:has-text("Testovací")'); await p.waitForTimeout(500); return p;
   };
   const setYear = (p, y) => p.evaluate(async y => { const { state } = await import('/src/state.js'); state.startYear = 1918; state.day = (y - 1918) * 360; }, y);
   const newYear = (p, y) => p.evaluate(async y => { const { state } = await import('/src/state.js'); const L = await import('/src/gameLoop.js'); state.startYear = 1918; state.day = (y - 1918) * 360; L.newYear(); }, y);

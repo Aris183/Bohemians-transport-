@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   const bad = [], errs = []; p.on('pageerror', e => errs.push(e.message)); const ok = (v, n, i) => { if (!v) bad.push(n + (i === undefined ? '' : ' ' + JSON.stringify(i))); };
   await p.goto('http://localhost:8765/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
   await p.click('#menu button'); await p.waitForTimeout(300);
-  await p.evaluate(() => [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click()); await p.waitForTimeout(900);
+  await p.evaluate(() => { for (let i = 0; i < 2; i++) [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click(); }); await p.waitForTimeout(900);
   const click = t => p.evaluate(t => { const x = [...document.querySelectorAll('button')].find(q => q.offsetParent && (q.textContent + q.title + (q.getAttribute('aria-label') || '')).includes(t)); if (x) x.click(); return !!x; }, t);
   const mode = () => p.evaluate(async () => (await import('/src/state.js')).state.mode), text = () => p.evaluate(() => document.body.innerText);
   const year = y => p.evaluate(async y => { const { state } = await import('/src/state.js'); state.startYear = y; state.day = 1; state.speedIndex = 0; (await import('/src/interface.js')).refreshButtons(); }, y);

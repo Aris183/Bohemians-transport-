@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
   await p.goto('http://localhost:8765/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(500);
   await p.click('#menu button'); await p.waitForTimeout(300);
-  await p.evaluate(() => [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click()); await p.waitForTimeout(1000);
+  await p.evaluate(() => { for (let i = 0; i < 2; i++) [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click(); }); await p.waitForTimeout(1000);
   const load = async () => { const M = {}; for (const n of ['state', 'trucks', 'gameLoop', 'buildings', 'saves', 'import', 'production', 'config', 'testworld', 'generation', 'interface', 'finance']) M[n] = await import('/src/' + n + '.js'); window.M = M; window.S = M.state.state; window.clean = s => String(s).replace(/<[^>]+>/g, ''); };
   await p.evaluate('(' + load + ')()');
   const shop = async () => p.evaluate(async () => { const d = S.depots.find(q => q.rail); M.interface.openInfo({ x: d.x, y: d.y }); await new Promise(r => setTimeout(r, 200)); [...document.querySelectorAll('button')].filter(q => q.offsetParent && /Nové vozidlo/.test(q.textContent)).forEach(q => q.click()); await new Promise(r => setTimeout(r, 150)); [...document.querySelectorAll('button')].filter(q => q.offsetParent && /Vagóny/.test(q.textContent)).forEach(q => q.click()); await new Promise(r => setTimeout(r, 150)); const t = document.body.innerText; return { coal: /Vagón na uhlí/.test(t), fuel: /Vagón na jaderné palivo/.test(t) }; });
@@ -58,7 +58,7 @@ const { chromium } = require('playwright');
   });
   // skutečná nová hra: v depu vagón na palivo není
   await p.reload(); await p.waitForTimeout(500); await p.evaluate('(' + load + ')()'); await p.click('#menu button'); await p.waitForTimeout(300);
-  await p.evaluate(() => [...document.querySelectorAll('#menu button')].find(x => /Začít|Spustit|Vytvořit/.test(x.textContent)).click()); await p.waitForTimeout(1200);
+  await p.evaluate(() => [...document.querySelectorAll('#menu button')].find(x => /Volná hra/.test(x.textContent)).click()); await p.evaluate(() => [...document.querySelectorAll('#menu button')].find(x => /Začít|Spustit|Vytvořit/.test(x.textContent)).click()); await p.waitForTimeout(1200);
   await p.evaluate(() => { S.money = 1e6; const N = S.map.length; for (let y = 5; y < N; y++) for (let x = 5; x < N; x++) if (M.buildings.canPlace('railDepot', x, y).ok) { M.buildings.startGhost('railDepot', { x, y }); M.buildings.confirmGhost(); S.mode = null; return; } });
   const inGame = await shop();
   // 3D vagóny: palivo i neznámý náklad se postaví bez chyby

@@ -6,7 +6,7 @@ const shot = process.argv[2];
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
   await p.goto('http://localhost:8765/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(500);
   await p.click('#menu button'); await p.waitForTimeout(300);
-  await p.evaluate(() => [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click()); await p.waitForTimeout(1000);
+  await p.evaluate(() => { for (let i = 0; i < 2; i++) [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click(); }); await p.waitForTimeout(1000);
   const r = await p.evaluate(async () => {
     const im = n => import('/src/' + n + '.js'), { state } = await im('state'), T = await im('trucks'), L = await im('gameLoop'), U = await im('buildings'), S = await im('saves'), W = await im('power'), E = await im('production'), { B, COST, EXPORT, POWER, MWH_PER_COAL, RATE } = await im('config'), log = (await im('testworld')).lastLog;
     const out = {}, clean = s => String(s).replace(/<[^>]+>/g, ''), ok = (n, v, info) => { out[n] = [!!v, info]; }, N = state.map.length, near = (a, c, d = 0.6) => Math.abs(a - c) < d;

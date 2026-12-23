@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://localhost:8765/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(500);
   await p.click('#menu button'); await p.waitForTimeout(300);
-  await p.evaluate(() => [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click()); await p.waitForTimeout(1000);
+  await p.evaluate(() => { for (let i = 0; i < 2; i++) [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click(); }); await p.waitForTimeout(1000);
   const r = await p.evaluate(async () => {
     const { state } = await import('/src/state.js'), T = await import('/src/trucks.js'), L = await import('/src/gameLoop.js'), S = await import('/src/saves.js'), A = await import('/src/air.js'), R = await import('/src/airtraffic.js'), D = await import('/src/buildings.js');
     const bad = [], out = {}, ok = (c, m) => { if (!c) bad.push(m); }, planes0 = () => state.trucks.filter(t => t.air), plain = s => String(s).replace(/<[^>]+>/g, '');

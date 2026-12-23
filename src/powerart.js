@@ -2,6 +2,7 @@
 import { state } from './state.js';
 import { B, N } from './config.js';
 import { powerNet, exportOut, lineLevel } from './power.js';
+import { depotPower, chargeMW } from './ebus.js';
 
 const LEVEL = { ok: ['#4be36a', 'rgba(75,227,106,'], weak: ['#ffd23c', 'rgba(255,210,60,'], none: ['#ff4b3e', 'rgba(255,75,62,'] };
 const ARM_Z = 23, TOP_Z = 28.5, GANTRY_Z = 13, ROOF_Z = 18.5, PORT_Z = 18;   // výšky zavěšení drátů (px): spodní rameno, horní rameno, portál elektrárny, střecha měnírny, portál hraniční rozvodny
@@ -25,6 +26,7 @@ const armPt = (A, q, o, z) => { const p = A.PZ(q.px, q.py), a = A.P(q.arm[0] * o
 // Kde drát číslo i (−1, 0, 1) visí na konci q; side = na které straně stožáru leží spodní dráty při pohledu po směru vedení (ať se dráty v rohu nekříží).
 function hook(A, q, i, dx, dy, out) {
   if (q.term === B.HOUSE) { const p = A.PZ(q.x + 0.5, q.y + 0.5), a = A.P(q.arm[0] * i * 0.12, q.arm[1] * i * 0.12); return [p[0] + a[0], p[1] + a[1] - homeZ(q)]; }
+  if (q.term === B.DEPOT) return depotPt(A, q.x, q.y, q.arm, i, 19);
   if (q.term && q.term !== B.SUBST && q.term !== B.EXPORT) { const [gx, gy] = [q.x + 0.5 + dx * out * 0.46, q.y + 0.5 + dy * out * 0.46], p = A.PZ(gx - dy * 0.2 * i, gy + dx * 0.2 * i); return [p[0], p[1] - GANTRY_Z]; }
   if (q.term === B.EXPORT) return portPt(A, q.x, q.y, i * (q.arm[0] * -dy + q.arm[1] * dx < 0 ? -1 : 1) * 0.24, PORT_Z);
   const o = i * (q.arm[0] * -dy + q.arm[1] * dx < 0 ? -1 : 1);
@@ -36,6 +38,18 @@ const HOME_Z = [0, 13, 15, 22, 32, 27], homeZ = q => (HOME_Z[state.house[q.y][q.
 function drawHome(A, q) {
   const p = A.PZ(q.x + 0.5, q.y + 0.5), z = homeZ(q), at = o => { const a = A.P(q.arm[0] * o, q.arm[1] * o); return [p[0] + a[0], p[1] + a[1] - z]; }, l = at(-0.15), r = at(0.15);
   A.line([p[0], p[1] - z + 6], [p[0], p[1] - z + 1], DARK, 1); A.line([l[0], l[1] + 1.4], [r[0], r[1] + 1.4], DARK, 1); [-0.12, 0, 0.12].forEach(o => { const c = at(o); A.line([c[0], c[1] + 1.4], c, '#8a4a2a', 1); });
+}
+// Depo s nabíjením (ebus.js): na střeše konzola s izolátory a v rohu před halou nabíjecí sloupek s kabelem. Displej: zelený = pod proudem, bliká při nabíjení, červený = bez proudu.
+const depotPt = (A, x, y, arm, o, z) => { const p = A.PZ(x + 0.35, y + 0.4), a = A.P(arm[0] * o * 0.15, arm[1] * o * 0.15); return [p[0] + a[0], p[1] + a[1] - z]; };
+export function drawCharger(A, x, y) {
+  const { box, wallL, wallR, P, line, circle, ctx } = A, s = depotPower({ x, y }), on = s === 'ok' && state.trucks.some(k => k.home.x === x && k.home.y === y && chargeMW(k) > 0), q = powerNet().poles.get(y * N + x), arm = q ? q.arm : [1, 0];
+  const l = depotPt(A, x, y, arm, -1.2, 17.6), r = depotPt(A, x, y, arm, 1.2, 17.6), m = depotPt(A, x, y, arm, 0, 13);
+  line(m, [m[0], m[1] - 4.8], DARK, 1.1); line(l, r, DARK, 1); [-1, 0, 1].forEach(i => { const c = depotPt(A, x, y, arm, i, 17.6); line(c, [c[0], c[1] - 1.4], '#8a4a2a', 1); });
+  const bx = x + 0.86, by = y + 0.88; box(bx - 0.02, by - 0.02, 0.15, 0.13, 0, 0.7, '#8d8f8a', '#a9aba5'); box(bx, by, 0.11, 0.09, 0.7, 7.6, '#e8edf0', '#f7fafb');
+  const lamp = s === 'ok' ? (on && performance.now() % 1000 < 400 ? '#d6ffe0' : '#35c46a') : '#ff4b3e';
+  wallL(bx, by, 0.11, 0.09, 0.15, 0.85, 5.2, 7.4, lamp); wallR(bx, by, 0.11, 0.09, 0.15, 0.85, 5.2, 7.4, lamp); wallL(bx, by, 0.11, 0.09, 0, 1, 1.4, 2.6, '#1f7fc0'); wallR(bx, by, 0.11, 0.09, 0, 1, 1.4, 2.6, '#1f7fc0');
+  const a = P(bx + 0.11, by + 0.05); ctx.beginPath(); ctx.moveTo(a[0], a[1] - 5); ctx.quadraticCurveTo(a[0] + 2.6, a[1] - 1, a[0] + 0.6, a[1] - 1.6); ctx.strokeStyle = '#22262b'; ctx.lineWidth = 0.6; ctx.stroke();   // kabel
+  if (on) circle(m[0], m[1] - 9, 1.1, 'rgba(120,255,160,.8)');
 }
 // Všechny dráty najednou (nad vlaky a stromy); s průvěsem. in = je bod (px mapy) na obrazovce?
 export function drawSpans(A, lod, seen) {

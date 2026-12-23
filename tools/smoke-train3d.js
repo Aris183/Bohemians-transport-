@@ -9,7 +9,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
     p.on('pageerror', e => bad.push(e.message)); if (block) await p.route('**/lab/**', r => r.abort());
     await p.goto('http://localhost:8765/'); await p.waitForTimeout(300);
     const go = t => p.evaluate(t => { const q = [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)); if (q) q.click(); return q ? q.textContent : ''; }, t);
-    await go('Nová hra'); for (let i = 0; i < 3; i++) await go('Rok pro test'); await go('Testovací'); await p.waitForTimeout(1500);
+    await go('Nová hra'); await go('Testovací'); await go('1970'); await go('Testovací'); await p.waitForTimeout(1500);
     await p.evaluate(async () => {   // tři vlaky na okruhu: 423.0 a 534.0 (3D), 556.0 (kreslená: test jí model schválně odebere, ať se hlídá souběh)
       window.M = n => import('/src/' + n + '.js'); const { state } = await M('state'), T = await M('trucks'), L = await M('gameLoop'), { view3d } = await M('renderer'); Object.assign(window, { st: state, V: view3d }); state.paused = true; state.money = 1e7;
       const d = state.depots.find(q => q.rail && q.x === 30 && q.y === 54), s = state.stations.filter(q => q.rail && ((q.x === 4 && q.y === 50) || (q.x === 33 && q.y === 47)));
