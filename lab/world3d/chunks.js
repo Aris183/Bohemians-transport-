@@ -46,7 +46,7 @@ export class World3 {
     syncCurves(railArmsAt); syncFields(); const o = this.objSig, n = this.n, add = (x, y, v) => { const i = Math.min(n - 1, y >> 4) * n + Math.min(n - 1, x >> 4); o[i] = Math.imul(o[i], 31) + v + x * 7 + y * 131 | 0; }; o.fill(7);
     for (const [key, code] of INDS) for (const m of state.inds[key] || []) add(m.x, m.y, code * 100 + plantLevel(code, m)); if (state.firm.hq) add(state.firm.hq.x, state.firm.hq.y, 5300 + hqKey(state.firm.hq)); for (const s of state.stations) add(s.x, s.y, (s.len || 1) * 7 + (s.tracks || 1) * 77 + (s.big ? 5 : 0) + (s.axis === 'y' ? 3 : 0) + (s.size || 0) * 1000 + s.kind.length * 9);
     for (const d of state.depots) add(d.x, d.y, 4000 + (d.face || 0)); for (const s of state.subs) add(s.x, s.y, 5000); for (const s of state.exports) add(s.x, s.y, 5001); for (const r of state.renew) add(r.x, r.y, 6000 + r.kind.length); for (const s of state.signals) add(s.x, s.y, 7000 + (s.dir || 0) * 10 + s.type.length + s.type.charCodeAt(0));
-    const net = powerNet(); if (net !== this.net) { this.net = net; const p = this.poleSig; p.fill(3); const at = (x, y, v) => { const i = Math.min(n - 1, y >> 4) * n + Math.min(n - 1, x >> 4); p[i] = Math.imul(p[i], 31) + v | 0; }; net.poles.forEach((q, k) => at(q.x, q.y, k * 3 + (q.arm[0] * 10 | 0) + q.term)); net.spans.forEach(s => at(s.a.x, s.a.y, s.b.x * 77 + s.b.y)); }
+    const lift = q => (state.hgt[q.y][q.x] + state.hgt[q.y + 1][q.x + 1] * 3) * 9001, net = powerNet(); if (net !== this.net || state.hgt !== this.hgt0 || this.land) { this.land = false; this.hgt0 = state.hgt; this.net = net; const p = this.poleSig; p.fill(3); const at = (x, y, v) => { const i = Math.min(n - 1, y >> 4) * n + Math.min(n - 1, x >> 4); p[i] = Math.imul(p[i], 31) + v | 0; }; net.poles.forEach((q, k) => at(q.x, q.y, k * 3 + (q.arm[0] * 10 | 0) + q.term + lift(q))); net.spans.forEach(s => at(s.a.x, s.a.y, s.b.x * 77 + s.b.y + lift(s.b))); }
   }
   sign(c) {
     let h = 17; const mixIn = v => { h = Math.imul(h, 31) + v | 0; }, x0 = Math.max(0, c.x0 - 1), x1 = Math.min(N, c.x1 + 1), farms = state.inds.farm && state.inds.farm.length;
@@ -59,7 +59,9 @@ export class World3 {
     }
     const i = c.j * this.n + c.i; mixIn(this.objSig[i]); mixIn(this.poleSig[i]); return h;
   }
-  treeSign(c) { let h = 5; for (let y = c.y0; y < c.y1; y++) { const m = state.map[y], s = state.stock[y], b = state.bld[y], r = state.road[y], l = state.rail[y]; for (let x = c.x0; x < c.x1; x++) h = Math.imul(h, 31) + m[x] * 11 + (m[x] === 1 ? Math.min(5, Math.ceil(s[x] / 4)) : 0) + (b[x] ? 97 : 0) + (r[x] || l[x] || state.bridge[y][x] ? 193 : 0) + state.hgt[y][x] * 389 + (state.pline[y][x] ? 7 : 0) + (state.regrow.length ? youngStage(x, y) + 1 : 0) * 1543 | 0; } return h; }
+  // Okolí za hranicí mapy navazuje na okraj: po úpravě terénu nebo vody na kraji se postaví znovu.
+  edge() { this.out.geometry.dispose(); this.out.geometry = outside(); }
+  treeSign(c) { let h = 5; for (let y = c.y0; y < c.y1; y++) { const m = state.map[y], s = state.stock[y], b = state.bld[y], r = state.road[y], l = state.rail[y]; for (let x = c.x0; x < c.x1; x++) h = Math.imul(h, 31) + m[x] * 11 + (m[x] === 1 ? Math.min(5, Math.ceil(s[x] / 4)) : 0) + (b[x] ? 97 : 0) + (r[x] || l[x] || state.bridge[y][x] ? 193 : 0) + state.hgt[y][x] * 389 + state.hgt[y][x + 1] * 7919 + state.hgt[y + 1][x] * 104729 + state.hgt[y + 1][x + 1] * 1299709 + (state.pline[y][x] ? 7 : 0) + (state.regrow.length ? youngStage(x, y) + 1 : 0) * 1543 | 0; } return h; }
   // Hráč právě stavěl v obdélníku polí: změněné bloky se postaví hned (nejvýš ms), zbytek má přednost v příštích snímcích. Okraj 4 pole: oblouk koleje mění i sousedy.
   rebuildNow(x0, y0, x1, y1, ms) {
     this.sync(); const t0 = performance.now(), hot = this.list.filter(c => c.mesh && c.x0 <= x1 + 4 && c.x1 > x0 - 4 && c.y0 <= y1 + 4 && c.y1 > y0 - 4).sort((a, b) => a.d - b.d);

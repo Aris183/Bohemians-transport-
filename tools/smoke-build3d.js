@@ -43,7 +43,7 @@ const { chromium } = require('playwright'); const URL0 = 'http://localhost:8765'
   const reb = await p.evaluate(() => window.reb); ok(reb.length === 1 && reb[0][1] > 0 && reb[0][2] === 0 && reb[0][0] < 100, 'přestavba po stavbě: ' + JSON.stringify(reb)); await wait(300); await shot('silnice-hotova');
   // 2. koleje: rovně myší (přes silnici přejezd), šikmo dotykem, obloukem dotykem
   await pick('rail'); await snap(); await mouse([P(3, 0), P(3, 8)]); await same('rovná kolej', 'rail', P(3, 0), P(3, 8)); ok(await p.evaluate(t => SVET.state.rail[t.y][t.x] && SVET.state.road[t.y][t.x], P(3, 2)), 'chybí přejezd');
-  await snap(); await touch([P(5, 4), P(10, 9)], 'sikmo'); await same('šikmá kolej', 'rail', P(5, 4), P(10, 9)); ok(await cnt('dg') >= 6, 'šikmá trať nevznikla');
+  await look(f.x + 8, f.y + 7); await snap(); await touch([P(5, 4), P(10, 9)], 'sikmo'); await same('šikmá kolej', 'rail', P(5, 4), P(10, 9)); ok(await cnt('dg') >= 6, 'šikmá trať nevznikla');
   await look(f.x + 8, f.y + 11, 300);   // u okraje obrazovky by se kamera posouvala
   const m2 = await snap(), c = await touch([P(1, 14), P(12, 14), P(12, 6)], 'oblouk'); const r3 = await same('oblouk', 'rail', P(1, 14), P(12, 6), P(12, 14)); ok(c.curve > 0 && /oblouk/.test(r3.msg), 'oblouk nevznikl: ' + JSON.stringify(c) + r3.msg); await wait(400); await shot('koleje-hotove');
   // 2b. totéž tažením na skutečné 2D mapě
@@ -57,7 +57,7 @@ const { chromium } = require('playwright'); const URL0 = 'http://localhost:8765'
   }, [text, [P(1, 14), P(12, 14), P(12, 6)]]); ok(q2.money === wants.money && q2.grid === wants.grid, '2D mapa dá stejným tahem jiný výsledek: ' + q2.money + ' / ' + wants.money); ok(m2 > r3.money, 'oblouk nic nestál'); await p2.close();
   // 3. zákaz: dům a voda
   await look(h.x, h.y, 140); await pick('road'); await snap(); await touch([h]); let q = await now(); ok(/lze stavět/.test(q.msg) && await p.evaluate(h => SVET.state.house[h.y][h.x] && !SVET.state.road[h.y][h.x], h), 'silnice na domě: ' + q.msg);
-  await look(w.x, w.y, 200); m0 = await snap(); const wt = await touch([{ x: w.x - 3, y: w.y }, { x: w.x + 1, y: w.y }], 'voda'); q = await now(); ok(/vodu/.test(wt.tip) && wt.ok === 3 && /most/.test(q.msg) && await p.evaluate(w => !SVET.state.road[w.y][w.x], w), 'voda: ' + JSON.stringify(wt) + q.msg);
+  await look(w.x, w.y, 200); m0 = await snap(); const wt = await touch([{ x: w.x - 3, y: w.y }, { x: w.x + 1, y: w.y }], 'voda'); q = await now(); ok(/nejde/.test(wt.tip) && /druhý břeh/.test(q.msg) && await p.evaluate(w => [0, 1, 2, 3].every(i => !SVET.state.road[w.y][w.x - i]), w), 'voda: ' + JSON.stringify(wt) + q.msg);
   // 4. bourání: klepnutím silnice, tahem obdélník; dům předem zvýrazní celý
   await look(f.x + 8, f.y + 8); await pick('bulldoze'); await snap(); await touch([P(8, 2)]); await same('bourání klepnutím', 'bulldoze', P(8, 2), P(8, 2)); ok(await p.evaluate(t => !SVET.state.road[t.y][t.x], P(8, 2)), 'pole silnice nezmizelo');
   await snap(); await touch([P(4, 3), P(11, 10)], 'bourani'); await same('bourání obdélníku', 'bulldoze', P(4, 3), P(11, 10)); ok(await p.evaluate(t => !SVET.state.dg[t.y][t.x], P(7, 6)), 'šikmá trať nezmizela'); await wait(300); await shot('bourani-hotove');

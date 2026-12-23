@@ -144,7 +144,7 @@ Seřazeno od nejdůležitějších.
 - **Postupný přechod do 3D světa (schváleno 23. 12. 2026):** 3D dostane po krocích všechno, co umí 2D, a pak se stane hlavním světem. **Vývoj 2D světa je od 23. 12. 2026 zastavený:** nové věci se dělají jen ve 3D, ve 2D se opravují jen chyby. 2D zůstane jako záloha pro slabé telefony, pravidla a výpočet hry mají oba světy společné.
   1. ~~Silnice, koleje a bourání~~ (hotovo, 0.142: `lab/world3d/build.js`, `src/linetool.js`). *Známé:* ve 3D chybí zprávy ze simulace a zvuky provozu, zvuk úplně první stavby může chybět.
   2. ~~Nádraží, zastávky, depa, nákup vozidel a příkazy~~ (hotovo, 0.145: `ops.js`, `place.js`, `src/route.js`). *Známé:* hláška po nákupu chvíli překrývá spodek okna; noviny a nápověda ve 3D chybí.
-  3. Mosty, tunely, úpravy terénu, semafory a elektřina (na řadě).
+  3. ~~Mosty, tunely, úpravy terénu a elektřina~~ (hotovo, 0.147: `spans.js`, `corner.js`). *Zbývá:* semafory (rozpracováno), vodojem, barva troleje a vedení podle proudu, vyznačení odběratelů při tahu vedení. *Návrh ke schválení:* při tahu kolejí přes kopec nabídnout „Po povrchu / Tunelem“ s oběma cenami (bez dotazu by se tunel nikdy nenabídl, hra na svazích staví základy).
   4. Letiště, přístavy, minimapa, počasí a zvuky.
   5. 3D jako výchozí svět a převod uložených her, až ho autor s testerem vyzkoušejí a potvrdí.
 - **Optimalizace 2D a simulace (0.144, hotovo):** hledání cest, semafory, cestující, měsíční součty, start a posouvání; měří `tools/measure-perf.js`. *Známé:* rychlé oddálení a skok na jiné místo velké mapy se na zpomaleném procesoru zadrží až na 1–2 s, na skutečném telefonu nezměřeno. *Návrh:* automatická kvalita ve 2D a postupné dokreslení mapy po oddálení (bylo by vidět, nutné schválit).
