@@ -6,7 +6,7 @@
 // Co je s čím spojené, se počítá jen po změně staveb (mezipaměť s podpisem), výkon a spotřeba jednou za ekonomický krok (1 s při ×1).
 import { state, notify } from './state.js';
 import { N, T, B, SIZE, COST, DEMOLISH_COST, POWER, EXPORT, RATE, RENEW, renewOf, MWH_PER_COAL, POWER_USE, DAY_TICKS, INDUSTRY_TYPES, industryOfCode, levelOf } from './config.js';
-import { DOORS, inMap, depotDoor, dgLinks, rectDist } from './world.js';
+import { DOORS, inMap, depotDoor, dgLinks, rectDist, countTiles } from './world.js';
 import { isElectric, locoOf } from './trucks.js';
 import { chargeMW, chargeStep, evOn } from './ebus.js';
 import { spend } from './buildings.js';
@@ -210,7 +210,7 @@ export function tileNote(x, y) {
   const w = state.wire[y][x] ? powerNet().wireAt(x, y) : null, l = state.pline[y][x] ? powerNet().lineAt(x, y) : null;
   return (w ? ' · trolej' + (state.powerRule ? ' ' + levelName(w.level) : '') : '') + (l ? ' · vedení ' + (!l.plants.length ? 'bez elektrárny' : linked(l) ? 'z elektrárny ' + [l.subs.length && 'do měnírny', l.inds.length && 'k podnikům', l.towns.length && 'do města', l.depots.length && 'do depa', l.exports.length && 'k sousedům'].filter(Boolean).join(', ') : 'z elektrárny (zatím nikam)') : '');
 }
-export const powerUpkeepTiles = () => state.pline.reduce((n, r) => n + r.reduce((a, v) => a + (v ? 1 : 0), 0), 0) * POWER.lineUpkeep + (state.subs.length + state.exports.length) * POWER.subUpkeep + state.renew.reduce((a, r) => a + RENEW[r.kind].upkeep, 0);   // v „polích silnice“ (economy.js)
+export const powerUpkeepTiles = () => countTiles(state.pline) * POWER.lineUpkeep + (state.subs.length + state.exports.length) * POWER.subUpkeep + state.renew.reduce((a, r) => a + RENEW[r.kind].upkeep, 0);   // v „polích silnice“ (economy.js)
 
 // ---- stožáry a dráty ----
 // Stožár smí stát na trávě nebo v lese bez cesty, kolejí a budovy. Dráty smějí nad vším kromě budov (nad zastávkou a nádražím ano).

@@ -38,27 +38,31 @@ function destinations(home) {
 
 // Která města jsou ze zastávky st obsluhovaná: některé vozidlo (autobus, poštovní auto, vlak) má v trase st a zároveň zastávku v tom městě.
 // Lidé (pošta) chtějí jen tam, kam něco jezdí; jinak by čekali věčně a zaplnili zastávku těm, které autobus odveze.
-function servedTowns(st, pool) {
-  const out = new Set(), town = s => townReach(s).town;
-  state.trucks.forEach(k => {
+// near(st) = domy v dosahu zastávky, lines = vozidla podle zastávky (připraví dailyPassengers jednou za krok, domy ani trasy se během něj nemění).
+function servedTowns(st, pool, near, lines) {
+  const out = new Set();
+  (lines.get(st.id) || []).forEach(k => {
     const ok = k.type === 'train' || (pool === 'pax' ? k.type === 'bus' : k.type !== 'bus' && k.cargo === 'mail');
-    if (!ok || !(k.orders || []).some(o => o.id === st.id)) return;
-    (k.orders || []).forEach(o => { const t = state.stations.find(q => q.id === o.id); if (t && t.id !== st.id) { const id = town(t); if (id !== null && id !== undefined) out.add(id); } });
+    if (!ok) return;
+    k.orders.forEach(o => { const t = lines.stop(o.id); if (t && t.id !== st.id) { const id = near(t).town; if (id !== null && id !== undefined) out.add(id); } });
   });
   return out;
 }
 // Jednou za den: na každou osobní zastávku přijdou noví cestující. Na plnou zastávku (PAX_WAIT_MAX) už další nepřijdou.
 export function dailyPassengers() {
+  const reach = new Map(), near = st => { let c = reach.get(st); if (!c) reach.set(st, c = townReach(st)); return c; };
+  const lines = new Map(), stops = new Map(state.stations.map(s => [s.id, s])); lines.stop = id => stops.get(id);
+  state.trucks.forEach(k => new Set((k.orders || []).map(o => o.id)).forEach(id => { const l = lines.get(id); if (l) l.push(k); else lines.set(id, [k]); }));
   state.stations.forEach(st => {
     if (st.kind !== 'pax' && st.kind !== 'rail') return;   // osobní zastávky a nádraží
-    const c = townReach(st);
+    const c = near(st);
     st.town = c.town;   // město zastávky (pro panel a pro autobusy)
     st.pax = st.pax || {}; st.mail = st.mail || {};
     const home = townById(c.town);
     if (!home || state.towns.length < 2) return;
     const all = destinations(home);
     Object.entries(POOLS).forEach(([pool, P]) => {
-      const served = servedTowns(st, pool), dest = all.filter(d => served.has(d.id)), sum = dest.reduce((q, d) => q + d.w, 0);
+      const served = servedTowns(st, pool, near, lines), dest = all.filter(d => served.has(d.id)), sum = dest.reduce((q, d) => q + d.w, 0);
       for (const id of Object.keys(st[pool])) if (!served.has(+id)) delete st[pool][id];   // kam nic nejezdí, tam nikdo nečeká (uvolní se místo na zastávce)
       if (!sum) return;
       st[P.acc] = (st[P.acc] || 0) + c.pop / P.per / 30;
