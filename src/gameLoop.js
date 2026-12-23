@@ -18,7 +18,7 @@ export const currentSpeed = () => SPEEDS[state.speedIndex];
 // 1. ledna: state.newsYear řekne rozhraní, že vyšly noviny (newspaper.js); zpráva s novými modely a obdobím (data v eras.js) se ukáže, jen když jsou noviny vypnuté.
 export function newYear() {
   const y = yearOf(state.day, state.startYear), news = introducedIn(y), msg = [];
-  state.newsYear = y;
+  state.newsYear = y; state.autosave = true;   // uloží až main.js, simulace o úložišti neví
   if (news.length) msg.push('Nové modely: <b>' + news.map(v => v.name).join(', ') + '</b>.');
   if (eraOf(y) !== eraOf(y - 1)) msg.unshift('Nová doba: <b>' + eraOf(y).name + '</b>. ' + eraOf(y).tone);
   if (y === state.powerFrom) notify('⚡ <b>Začíná elektrizace.</b> Podniky přecházejí na elektrické stroje. Bez proudu budou během ' + POWER.bareYears + ' let pomalu zpomalovat až na ' + Math.round(POWER.bare * 100) + ' %, nikdy se ale nezastaví. Natáhni k nim vedení z elektrárny (Infrastruktura → Vedení). Města za proud platí a rychleji rostou.');

@@ -2,6 +2,42 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.128', d: '23. 12. 2026', name: 'Města rostou pomaleji', items: [
+    'Města stavěla domy moc rychle. Tempo je teď podle OpenTTD: bez obsluhy přibude dům jednou za několik let, s autobusem asi dva až čtyři domy za rok, s plným zásobováním až osm.',
+    'Nová volba v Nastavení: <b>Růst měst</b> (pomalý, normální, rychlý).',
+    'Autobus mezi malými vesnicemi první rok prodělá, od druhého roku začne vydělávat.' ] },
+  { v: '0.127', d: '23. 12. 2026', name: 'Hra v souboru a vztahy s městem', items: [
+    '<b>Hra z telefonu na PC i zpátky:</b> ☰ → Uložit hru → <b>Uložit do souboru</b>. V telefonu jde soubor rovnou poslat. Na druhém zařízení dej Nahrát hru → Nahrát ze souboru.',
+    'Klepni na dům a zlepši si hodnocení města: <b>🌳 Vysadit stromy</b>, nebo <b>🤝 Podplatit město</b>. Úplatek ale může prasknout.',
+    '<b>⚖️ Vyvlastnění:</b> dům jde zbourat i proti vůli města. Stojí desetkrát víc než výkup a hodnocení hodně klesne.' ] },
+  { v: '0.126', d: '23. 12. 2026', name: 'Roční období a počasí', items: [
+    'Krajina se mění podle data: jaro, léto, barevný podzim a <b>zima se sněhem</b> na zemi, střechách, stromech i vlacích. Nová hra začíná 1. ledna, tedy pod sněhem.',
+    '<b>Prší a sněží</b>, na mapě i v pohledu z kabiny. Znak počasí je u data.',
+    'Na sněhu jezdí auta a autobusy pomaleji, nejvíc v čerstvém. Vlakům sníh nevadí a cestující se za zdržení nezlobí.',
+    'V Nastavení jde vypnout Roční období i Počasí na obrazovce.',
+    'Testovací svět: v Nastavení jsou tlačítka 🧪 pro skok na další období, déšť nebo sněžení.' ] },
+  { v: '0.125', d: '23. 12. 2026', name: 'Opravy podle testera', items: [
+    'Opraveno překrývání domů: když za nimi projíždí auto nebo vlak, domy se už nepřekreslují ve špatném pořadí. Semafory, troleje a závory už neprosvítají přes domy, které stojí před nimi.',
+    'Opraveno problikávání domů v pohledu z kabiny.',
+    'Nový panel <b>Průhlednost</b> (tlačítko 🏠 na dolní liště nebo klávesa X), jako v OpenTTD: domy, stromy, podniky, nádraží, mosty, vedení a popisky jdou zprůhlednit nebo úplně skrýt. Ve městě pak vidíš silnice a snadno stavíš.',
+    'Zpráva o výmolu má tlačítko <b>📍 Ukázat</b>, které tě na něj přenese. Výmol je vidět i z kabiny.',
+    '<b>Města tě hodnotí</b> (jako v OpenTTD): doprava lidí a zboží hodnocení zlepšuje, kácení lesa u města a bourání domů zhoršuje. S dobrým hodnocením můžeš dům <b>vykoupit a zbourat</b>. Hodnocení najdeš po klepnutí na dům.',
+    'Když něco zbouráš, město na tom místě rok nic nepostaví.',
+    'V kabině slyšíš okolí vozidla, ne místo, odkud ses do ní přepnul. Oči řidiče jsou níž nad silnicí.' ] },
+  { v: '0.124', d: '22. 12. 2026', name: 'Automatické ukládání a volba vody', items: [
+    'Hra se <b>sama uloží každý Nový rok</b>. Najdeš ji v Nahrát hru jako „Automaticky“; tvoje tři pozice se nepřepisují. Vypnout jde v Nastavení.',
+    'Ve Volné hře si vybereš <b>množství vody</b>: Skoro žádná, Středně, Hodně, nebo Ostrovy.' ] },
+  { v: '0.123', d: '22. 12. 2026', name: 'Elektrobusy a elektrická auta', items: [
+    'V silničním depu jde koupit <b>elektrobus</b> (SOR EBN 10,5 od roku 2010, později Škoda Perun a Škoda E’City 12) a od roku 2023 <b>elektrické auto Tesla Semi</b>. Naftové modely se prodávají dál, v okně Nové vozidlo přepneš Naftu a Elektřinu.',
+    'Depo spoj <b>vedením s elektrárnou</b>, jinak se vozidla nenabijí. U připojeného depa stojí nabíjecí sloupek.',
+    'Se slabou baterií zajede vozidlo samo do svého depa, nabije se a pokračuje v trase. S prázdnou baterií jede jen pomalu.',
+    'Elektrická vozidla stojí víc, ale mají levnější provoz a rychlejší rozjezd.',
+    'V panelu vozidla vidíš nabití a dojezd, v panelu depa kolik proudu nabíjení bere.' ] },
+  { v: '0.122', d: '22. 12. 2026', name: 'Přehlednější nová hra', items: [
+    'V nabídce Nová hra nejdřív vybereš druh hry: <b>Volná hra</b>, <b>Testovací svět</b>, <b>3D svět (beta)</b> nebo Příběh. Pak se otevře <b>okno s tabulkou</b>, kde vidíš všechny možnosti najednou: velikost mapy, krajinu, města a průmysl, u Testovacího světa rok.',
+    '<b>Méně továren:</b> nová volba Průmysl (Málo, Středně, Hodně). Výchozí je Středně, tedy zhruba polovina podniků co dřív. Každý druh je na mapě vždy aspoň jednou.',
+    'Příběh je zatím šedý, připravuje se: průběh historie na skutečné mapě.',
+    'Tlačítko Test 3D se teď jmenuje 3D svět (beta).' ] },
   { v: '0.121', d: '22. 12. 2026', name: 'Nižší jízdné a méně cestujících', items: [
     'Autobusy a osobní vlaky vydělávaly příliš snadno. <b>Jízdné a pošta jsou proto asi o 60 % nižší</b> a z každého města cestuje polovina lidí. Plný autobus se zaplatí zhruba za 7 až 13 měsíců místo za 3.',
     '<b>Autobus mezi malými vesnicemi teď zpočátku prodělává.</b> Vesnice ale díky němu rostou stejně rychle jako dřív a za rok až dva už trasa vydělává.',

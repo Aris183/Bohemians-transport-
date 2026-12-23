@@ -5,10 +5,11 @@ import { settings } from './settings.js';
 import { cam } from './camera.js';
 import { TW, TH } from './config.js';
 import { isTrain, locoOf } from './trucks.js';
-import { cabOpen } from './cabview.js';
+import { cabOpen, cabTruck } from './cabview.js';
 import { PACE } from './eras.js';
+import { weatherNow } from './weatherart.js';
 
-let ctx = null, master = null, noise = null, hum = null, humGain = null, eng = null, engGain = null;
+let ctx = null, master = null, noise = null, hum = null, humGain = null, eng = null, engGain = null, rainGain = null;
 let chuffT = 0, lastBuild = 0, lastHorn = 0, lastCoin = 0, wasAt = new Map();
 
 // Hlasitost 0–100 % (zvolená v Nastavení) se přepočítá na zisk; zvuk vypnutý = 0.
@@ -24,6 +25,8 @@ function unlock() {
     // stálé tóny: motor vlaku (nafta / elektrika) a motor auta; hlasitost se mění podle okolí
     const mk = (type, f, cut) => { const o = ctx.createOscillator(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = type; o.frequency.value = f; fl.type = 'lowpass'; fl.frequency.value = cut; g.gain.value = 0; o.connect(fl); fl.connect(g); g.connect(master); o.start(); return [o, g]; };
     [hum, humGain] = mk('sawtooth', 70, 260); [eng, engGain] = mk('square', 50, 220);
+    // déšť: tichý šum dokola
+    const s = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(); rainGain = ctx.createGain(); s.buffer = noise; s.loop = true; hp.type = 'highpass'; hp.frequency.value = 900; lp.type = 'lowpass'; lp.frequency.value = 5200; rainGain.gain.value = 0; s.connect(hp); hp.connect(lp); lp.connect(rainGain); rainGain.connect(master); s.start();
   }
   if (ctx.state === 'suspended') ctx.resume();
   applyVolume();
@@ -66,24 +69,24 @@ const centre = () => { const wx = (innerWidth / 2 - cam.x) / cam.z, wy = (innerH
 // Volá se z hlavní smyčky každých 50 ms (dt v sekundách): události, mince, píšťaly, šum vlaku a aut podle blízkosti.
 export function soundTick(dt) {
   const q = state.sfxQ; if (q && q.length) { const names = q.splice(0); if (ctx) names.forEach(n => sfx(n)); }
-  if (!ctx || settings.sound === false) { if (humGain) { humGain.gain.value = 0; engGain.gain.value = 0; } return; }
+  if (!ctx || settings.sound === false) { if (humGain) { humGain.gain.value = 0; engGain.gain.value = 0; rainGain.gain.value = 0; } return; }
   for (const p of state.pops) if (!p.heard) { p.heard = true; if (/^\+/.test(p.text || '')) sfx('coin'); }
-  const [cx, cy] = centre(), cab = cabOpen();
+  const cab = cabOpen(), own = cab ? cabTruck() : null, [cx, cy] = own ? [own.x, own.y] : centre();   // v kabině je slyšet okolí vozidla, ne místo na mapě, odkud se do ní vstoupilo
   let bestTrain = null, bestD = 1e9, bestCar = 1e9;
   for (const k of state.trucks) {
     if (!k.out) continue;
     const d = Math.hypot(k.x - cx, k.y - cy);
-    if (isTrain(k)) { if (d < bestD) { bestD = d; bestTrain = k; } const at = !!k.at, was = wasAt.get(k); if (at && !was && (cab || d < 14)) sfx('horn', cab ? 1.2 : Math.max(0.3, 1 - d / 16)); wasAt.set(k, at); }
+    if (isTrain(k)) { if (d < bestD) { bestD = d; bestTrain = k; } const at = !!k.at, was = wasAt.get(k); if (at && !was && d < 14) sfx('horn', k === own ? 1.2 : Math.max(0.3, 1 - d / 16)); wasAt.set(k, at); }
     else if (d < bestCar && (k.v || 0) > 0) bestCar = d;
   }
   const zoom = Math.min(1.3, Math.max(0.5, cam.z / 2));   // blíž přiblížená mapa = hlasitěji
   let hv = 0, chuff = 0, rate = 0.3;
   if (bestTrain && (bestTrain.v || 0) > 0) {
-    const loco = locoOf(bestTrain), sp = bestTrain.v / loco.speed, near = cab ? 1.5 : Math.max(0, 1 - bestD / 22) * zoom;
+    const loco = locoOf(bestTrain), sp = bestTrain.v / loco.speed, near = bestTrain === own ? 1.5 : Math.max(0, 1 - bestD / (cab ? 7 : 22)) * (cab ? 0.7 : zoom);   // v kabině vlastní vlak naplno, cizí jen zblízka
     if (loco.kind === 'steam') { chuff = near * 0.6; rate = 0.32 / Math.max(0.3, bestTrain.v / (0.1 * PACE)); }
     else { hv = near * 0.09 * (0.5 + sp); if (hum) hum.frequency.value = 55 + 40 * sp; }
   }
   chuffT += dt; if (chuff > 0.02 && chuffT >= rate) { chuffT = 0; burst(0.08, chuff * 0.45, 'bandpass', 380, 0.8); tone(70, 0.07, 'sine', chuff * 0.3, 0, 45); }
   const ev = bestCar < 12 ? Math.max(0, 1 - bestCar / 12) * zoom * 0.035 : 0;
-  if (humGain) humGain.gain.value = hv; if (engGain) engGain.gain.value = ev;
+  if (humGain) humGain.gain.value = hv; if (engGain) engGain.gain.value = ev; if (rainGain) rainGain.gain.value = weatherNow().rain * (cab ? 0.075 : 0.045);   // déšť jen tiše v pozadí
 }

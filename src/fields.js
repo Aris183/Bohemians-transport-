@@ -6,6 +6,7 @@ import { N, TW, TH, T, B, SIZE, HSTEP } from './config.js';
 import { state } from './state.js';
 import { hash, makeRng } from './generation.js';
 import { rawCorners } from './world.js';
+import { look, snowVeil } from './seasons.js';
 
 const HW = TW / 2, HH = TH / 2, R = 4, inM = (x, y) => x >= 0 && y >= 0 && x < N && y < N;   // R = jak daleko od farmy pole sahají
 
@@ -124,10 +125,11 @@ export function paintFields(g, S, each, lod) {
       else { part(clip(box, p => p[0] - p[1] + o), c[1] - c[0], c[2] - c[1], 0, 0); part(clip(box, p => p[1] - p[0]), c[2] - c[3], c[3] - c[0], 0, 0); }
       const k = 0.1 * (c[1] + c[2] - c[0] - c[3]) - 0.065 * (c[2] + c[3] - c[0] - c[1]), Q = (u, v) => { const p = at(x, y, c, u, v); return [p[0], p[1] - h]; };
       if (k) { g.beginPath(); box.forEach(p => g.lineTo(...Q(...p))); g.closePath(); g.fillStyle = k > 0 ? 'rgba(255,246,190,' + Math.min(0.24, k * 0.75).toFixed(3) + ')' : 'rgba(20,24,16,' + Math.min(0.32, -k).toFixed(3) + ')'; g.fill(); }   // osvětlení svahu jako u louky
+      if (look.level) { g.beginPath(); box.forEach(p => g.lineTo(...Q(...p))); g.closePath(); g.fillStyle = snowVeil(0.8); g.fill(); }   // sníh; brázdy pod ním prosvítají
       const P2 = (u, v) => at(x, y, c, Math.max(0, Math.min(1, u)), Math.max(0, Math.min(1, v)));
       if (h) { const [cl, cr] = st === 'y' ? ['#a87d30', '#8a6526'] : ['#55792d', '#456425']; if (!e[3]) quad(g, P2(u0, v1), P2(u1, v1), h, cl); if (!e[1]) quad(g, P2(u1, v1), P2(u1, v0), h, cr); if (!lod && st !== 'l') { if (!e[3]) stalks(g, P2(u0, v1), P2(u1, v1), h, st); if (!e[1]) stalks(g, P2(u1, v1), P2(u1, v0), h, st); } }   // okraj porostu
       if (!lod && (st === 'p' || st === 'm')) for (let i = 0; i < 4; i++) { const a = 0.27 + 0.46 * (i & 1), b = 0.27 + 0.46 * (i >> 1); if (st === 'm' && (i + x + y) & 1) continue; const p = P2(a + (hash(x + i, y) - 0.5) * 0.12, b + (hash(x, y + i) - 0.5) * 0.12); stook(g, p[0], p[1], st === 'm'); }
-    } else {
+    } else if (look.level < 3) {
       g.beginPath(); box.forEach(p => g.lineTo(...at(x, y, c, Math.max(0, Math.min(1, p[0])), Math.max(0, Math.min(1, p[1]))))); g.closePath(); g.fillStyle = 'rgba(166,196,92,.26)'; g.fill();   // spasená tráva
       if (!lod) for (let i = 0; i < 2; i++) { const p = at(x, y, c, 0.25 + hash(x * 5 + i, y) * 0.5, 0.25 + hash(x, y * 5 + i) * 0.5); g.fillStyle = 'rgba(130,104,66,.2)'; g.beginPath(); g.ellipse(p[0], p[1], 3 + i, 1.5, 0, 0, 6.2832); g.fill(); }   // vyšlapaná místa
     }
@@ -182,6 +184,7 @@ function sprites(S) {
 }
 // Zvířata na dlaždici pastviny (stojí uvnitř, dál od plotu). Kreslí se v pořadí polí spolu se stromy a domy.
 export function herd(g, x, y, S, lod) {
+  if (look.level > 1) return;   // na sněhu je dobytek ve stáji
   const id = fieldAt(x, y); if (!id) return; const f = fields[id]; if (!isPasture(f)) return;
   const cow = f.kind === 'cow', h = hash(x * 13 + 5, y * 17 + 3), n = cow ? (h < 0.25 ? 0 : h < 0.75 ? 1 : 2) : h < 0.2 ? 0 : 1 + Math.floor(h * 3), c = rawCorners(x, y), l = [];
   for (let i = 0; i < n; i++) l.push([0.28 + 0.44 * hash(x * 3 + i * 5, y * 7 + i), 0.28 + 0.44 * hash(x * 9 + i, y * 2 + i * 11), hash(x + i * 3, y * 5 + i)]);

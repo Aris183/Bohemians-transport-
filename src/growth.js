@@ -1,11 +1,13 @@
 // Růst měst: město dostává nové domy a větší domy podle toho, jak splňuje své potřeby (NEEDS v config.js).
 // Dnes se počítají cestující (autobusy). Zboží (prkna, jídlo, voda, elektřina) se přidá zapnutím potřeby a voláním noteTown.
-import { B, T, DAY_TICKS, TOWN_R_MAX, TOWN_SIZES, NEEDS, GROWTH_DECAY, GROWTH_BASE_DAYS, GROWTH_MIN_DAYS, GROWTH_AMOUNT_CAP, GROWTH_NEW_HOUSE, BRICK_HOUSE } from './config.js';
+import { B, N, T, DAY_TICKS, TOWN_R_MAX, TOWN_SIZES, NEEDS, GROWTH_DECAY, GROWTH_IDLE_DAYS, GROWTH_BASE_DAYS, GROWTH_MIN_DAYS, GROWTH_AMOUNT_CAP, GROWTH_AMOUNT_W, GROWTH_SIZE, GROWTH_SPEED, GROWTH_NEW_HOUSE, BRICK_HOUSE } from './config.js';
 import { state, notify } from './state.js';
+import { settings } from './settings.js';
 import { inMap, isFlat, setBuilding, tileCorners } from './world.js';
 import { housePop, pickType, usable, street, setHouseYear } from './towns.js';
 import { yearOf } from './eras.js';
 import { needsPower } from './power.js';
+import { monthlyRating } from './rating.js';
 
 const needs = () => NEEDS.filter(n => n.on && (!n.from || needsPower()));
 // Dodávky: do města id se dovezlo / z něj odvezlo n kusů potřeby need (ukládá se za měsíc).
@@ -20,11 +22,13 @@ export const served = (t, need) => amountOf(t, need) >= 1;
 // Za kolik ekonomických kroků (DAY_TICKS na den) město udělá další krok růstu.
 export function growthInterval(t) {
   let f = 1;
-  needs().forEach(n => { const a = amountOf(t, n.id); if (a > 0) f += n.w * (1 + Math.min(a / n.step, GROWTH_AMOUNT_CAP)); });
-  return Math.max(GROWTH_MIN_DAYS, Math.round(GROWTH_BASE_DAYS / f));
+  needs().forEach(n => { const a = amountOf(t, n.id); if (a > 0) f += n.w * (1 + GROWTH_AMOUNT_W * Math.min(a / n.step, GROWTH_AMOUNT_CAP)); });
+  const days = f > 1 ? Math.max(GROWTH_MIN_DAYS, GROWTH_BASE_DAYS / f) : GROWTH_IDLE_DAYS;
+  return Math.max(1, Math.round(days * DAY_TICKS * (GROWTH_SPEED[settings.growth] || GROWTH_SPEED.normal).k / (Math.floor((t.houses || 0) / GROWTH_SIZE) + 1)));
 }
 // Jednou za měsíc: tento měsíc se přičte k dřívějším (ty se zmenší) a počítá se znovu.
 export function rollGrowthMonth() {
+  monthlyRating();   // hodnocení firmy podle dodávek za tento měsíc
   state.towns.forEach(t => {
     const last = {}; NEEDS.forEach(n => { const v = amountOf(t, n.id); if (v >= 0.5) last[n.id] = v; });
     t.last = last; t.got = {};
@@ -53,6 +57,7 @@ function growTown(t) {
     const d = Math.hypot(a - t.x, b - t.y);
     if (state.bld[b][a] === B.HOUSE) { const v = state.house[b][a]; if (Math.floor(v / 8) === t.id) houses.push({ x: a, y: b, type: v % 8, d }); continue; }
     if (d > R || !usable(a, b) || state.road[b][a] || state.pline[b][a] || state.map[b][a] === T.FOREST) continue;   // les město nekácí (zůstane lesníkovi)
+    if (state.keepClear[b * N + a] > state.day) continue;   // hráč tu nedávno boural, ať má čas postavit znovu
     const c = tileCorners(a, b); if (Math.max(...c) - Math.min(...c) > 1) continue;
     if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => inMap(a + dx, b + dy) && state.road[b + dy][a + dx])) continue;   // u ulice města nebo hráčovy silnice
     spots.push({ x: a, y: b, d });
@@ -144,6 +149,6 @@ export function growthLines(t) {
   const iv = growthInterval(t), left = Math.max(1, Math.ceil((1 - (t.gp || 0)) * iv / DAY_TICKS));   // iv je v ekonomických krocích, ukázat se mají dny
   if (t.kind >= 2 && (!served(t, 'bricks') || !served(t, 'water'))) lines.push('🏢 Činžáky potřebují cihly i vodu (' + [served(t, 'bricks') ? '' : 'chybí cihly', served(t, 'water') ? '' : 'chybí voda'].filter(Boolean).join(', ') + ').');
   const any = needs().some(n => served(t, n.id));
-  lines.unshift('<b>Růst:</b> ' + (any ? 'obsluhováno' : 'bez obsluhy, roste jen pomalu') + ' · další krok asi za ' + left + ' d.');
+  lines.unshift('<b>Růst:</b> ' + (any ? 'obsluhováno' : 'bez obsluhy, roste jen pomalu') + ' · další krok asi za ' + (left > 360 ? (left / 360).toFixed(1).replace('.', ',') + ' roku' : left + ' d.'));
   return lines;
 }
