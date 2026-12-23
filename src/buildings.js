@@ -463,7 +463,7 @@ export function confirmGhost() {
 
 // ---- buldozer: budovy, silnice, mosty a les ----
 // Zjistí, co by se zbouralo, bez jakékoli změny. fromDrag = true: budovy se přeskakují (aby se nezbouraly omylem).
-function inspectDemolish(t, fromDrag) {
+export function inspectDemolish(t, fromDrag) {
   if (!inMap(t.x, t.y)) return { ok: false, msg: '' };
   const b = state.bld[t.y][t.x], o = state.org[t.y][t.x];
   let kind;
