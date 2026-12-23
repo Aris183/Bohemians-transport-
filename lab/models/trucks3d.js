@@ -28,14 +28,15 @@ const TRUCKS = {
     t.lamps(0.34, 0.92, 0.55, 0.13); t.box(0.02, 0.08, 0.46, 0.56, -0.72, 0.72, M.chrome);
     t.cab({ a: [1.33, 2.24], y: [0.5, 1.28, 1.88], w: 0.76, m: P, roof: paint(mail ? 0x3a3428 : 0x2c3832), rake: 0.1, tuck: 0.03, rf: 0.07, dome: 0.12, win: [[1.55, 2.06, 0.06]], front: [[-0.88, 0.88]], door: [1.45, 2.14] });
     t.tail(4.88, 0.6, 0.6); return t.done(); } },
-  // Tatra 27 (1930–1946): třítunový kapotový valník se svislým chladičem.
-  tatra_27: { L: 6.5, bed: { a: [2.85, 6.46], w: 1.05, y: 1.02, h: 0.48, side: 0x4f5a45, boxH: 2.6 }, make(mail) {
+  // Tatra 27 (1930–1946) podle fotky T 27: svislý chladič daleko před nápravou, mezi kapotou a kabinou rozšiřující se díl s nádrží, hranatá kabina se dvěma svislými skly.
+  tatra_27: { L: 6.5, bed: { a: [2.98, 6.46], w: 1.05, y: 1.02, h: 0.48, side: 0x4f5a45, boxH: 2.6 }, make(mail) {
     const t = road(6.5), P = paint(mail ? 0xd9a62b : 0x4c5b3e), D = mail ? M.frame : paint(0x2f3a29); t.frame(0.2, 6.4, 0.62, 0.8, 0.42);
-    t.axle({ a: 0.98, r: 0.44, w: 0.18, z: 0.86, rim: 'disc', c: 0x8f8a72 }); t.axle({ a: 4.95, r: 0.46, w: 0.2, z: 1.0, dual: true, rim: 'disc', c: 0x8f8a72 });
-    oldFront(t, { m: P, fm: D, hood: [{ a: 0.42, w: 0.42, y0: 0.7, y1: 1.5, r: 0.14 }, { a: 1.75, w: 0.56, y0: 0.7, y1: 1.6, r: 0.16 }], louvres: 11, lv: [0.72, 1.55, 0.92, 1.3], lw: 0.5, ax: 0.98, r: 0.44, fz: [0.62, 0.98], g0: 8, g1: 158, step: [1.45, 2.75, 0.5] });
-    t.box(0.33, 0.45, 0.66, 1.58, -0.45, 0.45, M.chrome); t.box(0.315, 0.34, 0.74, 1.48, -0.38, 0.38, M.dark); t.h.cylY(0.05, 1.58, 1.66, t.X(0.39), 0, M.chrome, 10); t.lamps(0.36, 1.12, 0.66, 0.15); t.box(0.02, 0.1, 0.52, 0.66, -0.98, 0.98, D);
-    t.cab({ a: [1.75, 2.78], y: [0.62, 1.58, 2.2], w: 0.9, m: P, roof: P, rake: 0.05, tuck: 0.04, rf: 0.09, dome: 0.16, win: [[1.95, 2.58, 0.04]], door: [1.88, 2.68] });
-    t.mirror(1.85, 1.9, 0.88); t.tail(6.48, 0.75, 0.75); return t.done(); } },
+    t.axle({ a: 1.52, r: 0.46, w: 0.2, z: 0.88, rim: 'disc', c: 0x8f8a72 }); t.axle({ a: 5.1, r: 0.46, w: 0.2, z: 1.0, dual: true, rim: 'disc', c: 0x8f8a72 });
+    oldFront(t, { m: P, fm: D, hood: [{ a: 0.4, w: 0.44, y0: 0.66, y1: 1.5, r: 0.08 }, { a: 1.3, w: 0.52, y0: 0.66, y1: 1.56, r: 0.1 }], louvres: 11, lv: [0.6, 1.15, 0.95, 1.32], lw: 0.485, ax: 1.52, r: 0.46, fz: [0.62, 1.02], g0: 4, g1: 172, step: [2.0, 2.95, 0.52] });
+    t.loft([{ a: 1.31, w: 0.53, y0: 0.66, y1: 1.58, r: 0.12 }, { a: 1.6, w: 0.7, y0: 0.66, y1: 1.66, r: 0.16 }, { a: 1.9, w: 0.86, y0: 0.66, y1: 1.7, r: 0.14 }], P);
+    t.box(0.3, 0.42, 0.64, 1.56, -0.46, 0.46, P); t.box(0.285, 0.31, 0.72, 1.4, -0.37, 0.37, M.dark); for (let i = 0; i < 5; i++) t.box(0.275, 0.3, 0.72, 1.4, -0.36 + i * 0.18 - 0.012, -0.36 + i * 0.18 + 0.012, P); t.h.cylY(0.05, 1.56, 1.64, t.X(0.36), 0, M.chrome, 10); t.lamps(0.92, 1.2, 0.68, 0.14); t.box(0.16, 0.24, 0.52, 0.66, -0.98, 0.98, D);
+    t.cab({ a: [1.86, 2.9], y: [0.62, 1.58, 2.28], w: 0.92, m: P, roof: P, rake: 0.0, tuck: 0.02, rf: 0.04, rb: 0.04, dome: 0.1, win: [[2.12, 2.66]], front: [[-0.84, -0.03], [0.03, 0.84]], door: [2.0, 2.78], r: 0.03 });
+    t.mirror(1.95, 1.95, 0.9); t.tail(6.48, 0.75, 0.75); return t.done(); } },
   // Tatra 111 (1942–1962): dlouhá oblá kapota s velkou maskou, dvě hnané nápravy vzadu.
   tatra_111: { L: 8.55, bed: { a: [3.35, 8.5], w: 1.22, y: 1.28, h: 0.55, side: 0x55683f, boxH: 3.0 }, make(mail) {
     const t = road(8.55), P = paint(mail ? 0xd9a62b : 0x4f6b3a), W = { r: 0.53, w: 0.27, rim: 'star', c: mail ? 0x8d2a20 : 0x4f6b3a, n: 5 }; t.frame(0.3, 8.4, 0.74, 0.95, 0.4);
