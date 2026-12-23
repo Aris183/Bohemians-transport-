@@ -54,9 +54,9 @@ const { chromium } = require('playwright');
     const fl = planes().filter(q => q.out), o2 = fl.map(q => q.odo); seen.landings = 0; ok(fl.length >= 6 && fl.every(q => q.smallOk), 'převod staré hry'); run(400); out.stara = { letadel: fl.length, pristani: seen.landings, ujeto: fl.map((q, j) => Math.round(q.odo - o2[j])) }; ok(fl.every((q, j) => q.odo > o2[j] + 60), 'letadlo ze staré hry uvázlo: ' + fl.map(q => q.ph));
     // 5) velké letadlo: malý hangár ho nenabídne, na malé letiště nesmí, mezi velkými létá
     state.trucks = state.trucks.filter(q => !q.air); last.clear(); state.startYear = 1995 - Math.floor(state.day / 360); ok(!R.planeFor(hang(small[0]), 1995).big, 'malý hangár nabízí velké letadlo');
-    const [j] = buy(big[0], 1); out.velke = j.model; out.odmitnuto = send(j, big[0], small[0]); ok(!j.out && /velké letiště/.test(out.odmitnuto), 'velké letadlo pustilo na malé letiště');
-    send(j, big[0], big[1]); ok(j.out, 'velké letadlo nevyjelo'); for (let q = 0; q < 7; q++) send(buy(big[q % 2], 1)[0], big[q % 2], big[(q + 1) % 2]); feed();
-    seen.landings = 0; seen.circle = 0; run(400); out.osmVelkych = { pristani: seen.landings, krouzeni: seen.circle, vydelek: planes().map(q => q.earned) }; ok(planes().every(q => q.earned > 0), 'některé velké letadlo nevydělalo: ' + planes().map(q => q.ph));
+    const [j] = buy(big[0], 1); out.velke = j.model; out.odmitnuto = send(j, big[0], small[0]); ok(j.out && /nevzlétne.*velké letiště/.test(out.odmitnuto), 'velké letadlo na malé letiště: ' + out.odmitnuto);
+    { let up = false; for (let i = 0; i < 2400; i++) { L.simStep(); if (['take', 'cruise', 'short', 'out'].includes(j.ph)) up = true; } ok(!up && j.ph === 'stand', 'velké letadlo odlétá na malé letiště: ' + j.ph); T.recallTruck(j); for (let i = 0; i < 2400 && j.out; i++) L.simStep(); ok(!j.out, 'letadlo ze stání se nevrátilo do hangáru'); }
+    send(j, big[0], big[1]); ok(j.out, 'velké letadlo nevyjelo'); for (let q = 0; q < 7; q++) send(buy(big[q % 2], 1)[0], big[q % 2], big[(q + 1) % 2]); feed(); seen.landings = 0; seen.circle = 0; run(400); out.osmVelkych = { pristani: seen.landings, krouzeni: seen.circle, vydelek: planes().map(q => q.earned) }; ok(planes().every(q => q.earned > 0), 'některé velké letadlo nevydělalo: ' + planes().map(q => q.ph));
     planes().forEach(q => T.recallTruck(q)); run(400); ok(planes().every(q => !q.out), 'do hangáru se nevrátila všechna: ' + planes().map(q => q.ph));
     return { out, bad: [...new Set(bad)] };
   });

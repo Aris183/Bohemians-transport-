@@ -279,7 +279,7 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *K rozhodnutí:* varianta A/B/C; hrát jen proti AI, nebo i s „tichým“ obchodem mezi firmami?
 
 **6. Nápady autora (neschváleno, jen poznamenáno)**
-- **Ruční řízení:** posadit se do vozidla (auto, vlak, letadlo), sám ho řídit, naložit a dovézt náklad. Navazuje na pohled z kabiny; nejjednodušší začátek je vlak (plyn a brzda po kolejích), pak auto, nakonec letadlo.
+- **Ruční řízení:** *hotovo (0.129):* auta, autobusy i vlaky z kabiny (plyn a brzda), úplná kontrola se zatáčením, nehody, volná jízda bez příkazů (`drive.js`, `roamStep`). *Zbývá:* pilotování letadla s havárií (viz `NAVRH-rizeni.md`).
 - **Maglev:** zvláštní druh trati pro období „Současnost a budoucnost“ (2020 a dál). V Česku nikdy nebyl, takže by šlo o smyšlenou budoucnost; doporučený začátek kolem roku 2035. Vlastní koleje, vlastní vlaky, velmi drahá stavba. Nejdřív elektrické napájení (bod 2B).
 
 ### Další dopravní prostředky

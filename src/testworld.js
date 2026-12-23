@@ -22,7 +22,7 @@ import { rainNow, snowfallNow } from './weather.js';
 import { STYLES, styleAt } from './houseart.js';
 import { canPlace, commitLine, startGhost, confirmGhost, planBridge, buildBridge, lineTiles } from './buildings.js';
 import { catchment } from './passengers.js';
-import { buyEv, buyPlane, buyTrain, currentYear } from './trucks.js';
+import { buyBus, buyEv, buyPlane, buyTrain, currentYear } from './trucks.js';
 import { placeBorder } from './import.js';
 import { placePlant, shiftFor } from './nuclear.js';
 import { vehicleById } from './eras.js';
@@ -57,6 +57,8 @@ export function buildTestWorld() {
   bridge('most silnice', { x: 59, y: 14 }, { x: 62, y: 14 }, false);
   const stopNear = cx => { for (let d = 1; d < 12; d++) for (const x of [cx + d, cx - d]) if (!state.road[13][x] && !state.road[15][x] && state.road[14][x]) { const m = put('paxStop', x, 14); if (/postav/i.test(m)) return m; } return 'bez zastávky'; };
   [16, 44, 78].forEach(cx => note('zastávka města', stopNear(cx))); note('silniční depo', put('depot', 32, 15));
+  // autobus na trase Alfov–Betov: hned se dá vyslat a řídit z kabiny (drive.js)
+  { const l = state.stations.filter(s => s.kind === 'pax').slice(0, 2), m = l.length > 1 ? buyBus(state.depots[0]) : 'bez zastávek'; note('autobus', /koupen/.test(m) ? 'Postaveno do depa.' : m); if (state.trucks[0]) state.trucks[0].orders = l.map(s => ({ id: s.id, full: false })); }
   // letiště: velká (8×5) u měst Alfov a Cetov, malá (4×4) u měst Alfov a Betov; první rovné volné místo, odkud dosáhnou domy města (hangár je součástí letiště)
   [['airportBig', 1, 16, 8, 5], ['airportBig', 3, 78, 8, 5], ['airport', 1, 16, 4, 4], ['airport', 2, 44, 4, 4]].forEach(([mode, id, cx, w, h]) => { let done = false; const n = (h > 4 ? 'velké letiště ' : 'letiště ') + id;
     for (let d = 0; d < 30 && !done; d++) for (let y = 0; y < 40 && !done; y++) for (const x of [cx + d, cx - d]) if (!done && canPlace(mode, x, y).ok && catchment(x, y, w, h).town === id) { note(n, put(mode, x, y)); done = true; }

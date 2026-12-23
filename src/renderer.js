@@ -15,11 +15,12 @@ import { waitingTotal } from './passengers.js';
 import { state } from './state.js';
 import { cam } from './camera.js';
 import { hash } from './generation.js';
-import { effWagons, locoOf, capOf } from './trucks.js';
+import { LANE, effWagons, locoOf, capOf } from './trucks.js';
 import { signalLights, signalAxis, consistTrail } from './traffic.js';
 import { signalPost } from './icons.js';
 import { isPathSignal } from './signals.js';
-import { isCrossing, crossingRailAxis, gateDown } from './crossing.js';
+import { isCrossing, crossingRailAxis, gateDown, gateBroken } from './crossing.js';
+import { offRoad, headingOf, SINK_STEPS } from './drive.js';
 import { canPlace } from './buildings.js';
 import { nearOf } from './config.js';
 import { bridgeRun, deckHeight, DECK_H, btype, bridgeBase, isWired, rectDist, DOORS, depotDoor, doorFaces, bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, foundLevel, maxHeight, inTunnel, stationAtTile, stW, stH, dgLinks } from './world.js';
@@ -457,11 +458,15 @@ function drawGates(x, y, front) {
   const ax = crossingRailAxis(x, y), k = front ? 1 : -1, [rx, ry] = ax === 'x' ? [0, 1] : [1, 0], [tx, ty] = ax === 'x' ? [1, 0] : [0, 1];   // r = po silnici, t = podél koleje
   if (isCrossing(x + rx * k, y + ry * k) && crossingRailAxis(x + rx * k, y + ry * k) === ax) return;
   onGround(x, y, () => {
-    const cx = x + 0.5 + rx * 0.36 * k - tx * 0.4, cy = y + 0.5 + ry * 0.36 * k - ty * 0.4, p = gateDown(x, y), a = (1 - p) * 1.4, L = 0.8, H = 17;   // a = úhel břevna (0 = vodorovně), H = výška 1 pole v pixelech
+    const cx = x + 0.5 + rx * 0.36 * k - tx * 0.4, cy = y + 0.5 + ry * 0.36 * k - ty * 0.4, bad = gateBroken(x, y), p = bad ? 0 : gateDown(x, y), a = (1 - p) * 1.4, L = 0.8, H = 17;   // a = úhel břevna (0 = vodorovně), H = výška 1 pole v pixelech
     const at = s => { const q = P(cx + tx * s * Math.cos(a), cy + ty * s * Math.cos(a)); return [q[0], q[1] - 4.2 - s * Math.sin(a) * H]; };
     const s0 = P(cx, cy);
     if (p > 0.5) { ctx.globalAlpha *= 0.25; line(P(cx, cy), P(cx + tx * L, cy + ty * L), '#000', 1.6); ctx.globalAlpha /= 0.25; }   // stín spuštěného břevna
-    const n = 6; for (let i = 0; i < n; i++) line(at(L * i / n), at(L * (i + 1) / n), i % 2 ? '#f4f2ea' : '#d3302a', 1.7);
+    const n = 6; for (let i = 0; i < (bad ? 2 : n); i++) line(at(L * i / n), at(L * (i + 1) / n), i % 2 ? '#f4f2ea' : '#d3302a', 1.7);
+    if (bad) {   // zlomené břevno leží na zemi, nad přejezdem svítí výstraha
+      const lay = s => P(cx + tx * (0.2 + s * 0.45) + rx * k * (0.05 + s * 0.3), cy + ty * (0.2 + s * 0.45) + ry * k * (0.05 + s * 0.3)); for (let i = 0; i < 4; i++) line(lay(i / 4), lay((i + 1) / 4), i % 2 ? '#d3302a' : '#f4f2ea', 1.7);
+      if (front) { const q = P(x + 0.5, y + 0.5), t = q[1] - 24; poly([[q[0], t - 8], [q[0] + 8, t + 6], [q[0] - 8, t + 6]], '#e23b2e'); poly([[q[0], t - 5], [q[0] + 5.4, t + 4.4], [q[0] - 5.4, t + 4.4]], '#fff6d8'); line([q[0], t - 2], [q[0], t + 1.4], '#222', 1.5); circle(q[0], t + 3.2, 0.8, '#222'); }
+    }
     line(at(0), at(-0.13), '#3a3f46', 2.4);                                        // protizávaží
     box(cx - 0.035, cy - 0.035, 0.07, 0.07, 0, 5.5, '#d8d8d2', '#f0f0ea');         // sloupek
     line([s0[0], s0[1] - 5], [s0[0], s0[1] - 11], '#8a8f96', 0.9);                 // tyč s výstražným křížem
@@ -698,15 +703,21 @@ function townLabels() {
 // Auto jede v pravém pruhu: posun od středu silnice doprava od směru jízdy (LANE polí).
 // Směr k.face: 0 = +x, 1 = +y, 2 = −x, 3 = −y. Vpravo od směru (dx, dy) je na mapě (−dy, dx).
 const BUS_M = 10, TRUCK_M = 7.2;
-const LANE = 0.15, FACE = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+const FACE = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+// Kruhy na vodě a bubliny nad potápějícím se autem.
+function sinkRings(x, y, n) {
+  ctx.lineWidth = 0.9; for (let i = 0; i < 3; i++) { const t = (n / 26 + i / 3) % 1; ctx.strokeStyle = 'rgba(235,248,255,' + (0.7 * (1 - t)).toFixed(2) + ')'; ctx.beginPath(); ctx.ellipse(x, y, 6 + t * 20, 3 + t * 10, 0, 0, 6.2832); ctx.stroke(); }
+  for (let i = 0; i < 6; i++) { const t = (n / 15 + i * 0.37) % 1; circle(x - 7 + (i * 5) % 15, y - t * 5, 0.7 + t * 1.1, 'rgba(240,250,255,' + (0.8 * (1 - t)).toFixed(2) + ')'); }
+}
 function truck(k) {
   const bus = k.type === 'bus', f = k.face || 0;
-  const [fx, fy] = FACE[f];
+  const off = offRoad(k), hd = off ? headingOf(k) : 0, sunk = k.sink ? k.sink.n / SINK_STEPS : 0, fx = off ? 0 : FACE[f][0], fy = off ? 0 : FACE[f][1];   // mimo trasu (drive.js) je poloha přesná a auto může být natočené jakkoli
   const cx = k.x + 0.5 - fy * LANE, cy = k.y + 0.5 + fx * LANE, gz = GZ(cx, cy), sp = P(cx, cy), lift = truckLift(k.x + 0.5, k.y + 0.5) + gz;
-  ellipse(sp[0], sp[1] + 1 - gz, bus ? 11 : 9, 3.5, 'rgba(0,0,0,.25)');
-  ctx.save(); ctx.translate(0, -lift);   // na mostě jede auto po mostovce (i po rampě)
+  if (k.sink) sinkRings(sp[0], sp[1] - gz, k.sink.n); else ellipse(sp[0], sp[1] + 1 - gz, bus ? 11 : 9, 3.5, 'rgba(0,0,0,.25)');
+  ctx.save(); if (sunk) { ctx.beginPath(); ctx.rect(sp[0] - 40, sp[1] - gz - 60, 80, 62); ctx.clip(); ctx.globalAlpha *= 1 - sunk * 0.4; } ctx.translate(0, -lift + sunk * 19);   // na mostě jede auto po mostovce (i po rampě)
   const cap = capOf(k) || 20, look = k.cargo === 'wood' ? Object.assign({ log: 1 }, cargoLook(k)) : cargoLook(k);
-  drawCar(ART, { x: cx - 0.5, y: cy - 0.5, face: f }, { kind: bus ? 'bus' : 'truck', lenM: bus ? BUS_M : TRUCK_M, widthM: 2.4, look, full: Math.min(1, (k.load || 0) / cap), cab: k.cargo === 'mail' ? '#d9ae30' : undefined, mail: false, ev: k.bat !== undefined, running: false, now });
+  if (off) { const a = hd - f * Math.PI / 2; if (Math.abs(Math.sin(a)) > 0.03) ROT = { cx, cy, c: Math.cos(a), s: Math.sin(a) }; }
+  try { drawCar(ART, { x: cx - 0.5, y: cy - 0.5, face: f }, { kind: bus ? 'bus' : 'truck', lenM: bus ? BUS_M : TRUCK_M, widthM: 2.4, look, full: Math.min(1, (k.load || 0) / cap), cab: k.cargo === 'mail' ? '#d9ae30' : undefined, mail: false, ev: k.bat !== undefined, running: false, now }); } finally { ROT = null; }
   if (k.broken > 0) {   // porucha: kouř z kapoty a výstražný trojúhelník
     for (let i = 0; i < 3; i++) { const ph = (now * 0.8 + i / 3) % 1; ctx.globalAlpha = 0.7 * (1 - ph); circle(sp[0] + ph * 6 - 2, sp[1] - 9 - ph * 14, 2 + ph * 4, '#9a9a9a'); }
     ctx.globalAlpha = 1;
