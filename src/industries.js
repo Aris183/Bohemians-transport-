@@ -1,7 +1,8 @@
 // Náhodné vytvoření podniků při vzniku mapy: lesní těžba (3×3, zdroj dřeva) a pila (4×4, cíl dopravy).
-import { INDUSTRY_COUNTS, N, T, B, SIZE, IND_PAIRS, IND_MIN_DIST, IND_MAX_DIST, IND_SPACING, COAL_PAIRS, COAL_RESERVE, QUARRY_PAIRS, FARM_PAIRS, IRON_PAIRS, WELL_PER_MAP, INDUSTRY_TYPES } from './config.js';
+import { INDUSTRY_COUNTS, IRON_END, N, T, B, SIZE, IND_PAIRS, IND_MIN_DIST, IND_MAX_DIST, IND_SPACING, COAL_PAIRS, COAL_RESERVE, QUARRY_PAIRS, FARM_PAIRS, IRON_PAIRS, WELL_PER_MAP, INDUSTRY_TYPES } from './config.js';
 import { state } from './state.js';
-import { setBuilding, flattenArea, smoothHeights } from './world.js';
+import { setBuilding, flattenArea, smoothHeights, tileCorners } from './world.js';
+import { fresh as crops } from './brewery.js';
 
 const dist = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
@@ -33,6 +34,11 @@ function place(x, y, code) {
 
 export function generateIndustries(rng, level = 'many') {
   const amount = per => Math.max(1, Math.round(per * (INDUSTRY_COUNTS[level] || INDUSTRY_COUNTS.many).k * N * N / (64 * 64)));   // počet podniků (dvojic) podle plochy mapy a volby Průmysl, od každého druhu aspoň jeden
+  // Celkový počet podniků je stejný jako před chmelnicí, pivovarem a vinohradem (total); řetězce se o něj dělí: nejdřív každý jeden, pak po řadě ORDER, dokud zbývá místo.
+  const ironMine = state.startYear < IRON_END, SIZE_OF = { well: 1, lumber: 2, farm: 2, coal: 2, vine: 1, hop: 2, quarry: 2, iron: ironMine ? 3 : 2 }, ORDER = ['well', 'lumber', 'farm', 'coal', 'vine', 'hop', 'well', 'quarry', 'iron'];
+  const total = 2 * (amount(IND_PAIRS) + amount(COAL_PAIRS) + amount(QUARRY_PAIRS) + amount(FARM_PAIRS)) + 3 * amount(IRON_PAIRS) + amount(WELL_PER_MAP), plan = {};
+  let used = 0; const more = k => { plan[k] = (plan[k] || 0) + 1; used += SIZE_OF[k]; }; Object.keys(SIZE_OF).forEach(more);
+  for (let go = true; go;) { go = false; for (const k of ORDER) if (used + SIZE_OF[k] <= total) { more(k); go = true; } }
   const all = [], rnd = s => ({ x: Math.floor(rng() * (N - s + 1)), y: Math.floor(rng() * (N - s + 1)) });
   let gap = IND_SPACING, loose = false;   // na ostrovech bývá málo místa: když se železný důl s hutí nevejde, smí stát podniky blíž u sebe a s menším volným okolím
   const spaced = (p, others) => others.every(o => dist(o, p) >= gap);
@@ -58,7 +64,7 @@ export function generateIndustries(rng, level = 'many') {
   };
   const findSawmill = lum => findPartner(lum, SS);
 
-  const pairs = amount(IND_PAIRS);   // počet dvojic podle plochy mapy
+  const pairs = plan.lumber;   // počet dvojic podle plochy mapy
   for (let pair = 0; pair < pairs; pair++) {
     let done = false;
     for (const minForest of [20, 12, 4]) {
@@ -73,7 +79,7 @@ export function generateIndustries(rng, level = 'many') {
     }
   }
   // uhelný důl (na trávě) a elektrárna daleko od něj
-  const CS = SIZE[B.COAL], PS = SIZE[B.POWER], coalPairs = amount(COAL_PAIRS);
+  const CS = SIZE[B.COAL], PS = SIZE[B.POWER], coalPairs = plan.coal;
   for (let pair = 0; pair < coalPairs; pair++) {
     let done = false;
     for (let attempt = 0; attempt < 300 && !done; attempt++) {
@@ -88,7 +94,7 @@ export function generateIndustries(rng, level = 'many') {
     }
   }
   // lom (na trávě) a cihelna daleko od něj
-  const QS = SIZE[B.QUARRY], BS = SIZE[B.BRICK], quarryPairs = amount(QUARRY_PAIRS);
+  const QS = SIZE[B.QUARRY], BS = SIZE[B.BRICK], quarryPairs = plan.quarry;
   for (let pair = 0; pair < quarryPairs; pair++) {
     let done = false;
     for (let attempt = 0; attempt < 300 && !done; attempt++) {
@@ -103,7 +109,7 @@ export function generateIndustries(rng, level = 'many') {
     }
   }
   // farma (na trávě) a mlýn daleko od ní
-  const FS = SIZE[B.FARM], MS = SIZE[B.MILL], farmPairs = amount(FARM_PAIRS);
+  const FS = SIZE[B.FARM], MS = SIZE[B.MILL], farmPairs = plan.farm;
   for (let pair = 0; pair < farmPairs; pair++) {
     let done = false;
     for (let attempt = 0; attempt < 300 && !done; attempt++) {
@@ -117,8 +123,23 @@ export function generateIndustries(rng, level = 'many') {
       done = true;
     }
   }
+  // chmelnice (na trávě) a pivovar daleko od ní
+  const add = (key, code, p) => { place(p.x, p.y, code); state.inds[key].push({ x: p.x, y: p.y, lv: 1, ...crops[key] }); };
+  for (let pair = 0; pair < plan.hop; pair++) for (let attempt = 0; attempt < 500; attempt++) {
+    const h = rnd(SIZE[B.HOPYARD]);
+    if (!tilesOk(h.x, h.y, SIZE[B.HOPYARD], false) || !spaced(h, all) || count(h.x, h.y, SIZE[B.HOPYARD], T.GRASS, 3) < 20) continue;
+    all.push(h); const br = findPartner(h, SIZE[B.BREWERY]); if (!br) { all.pop(); continue; }
+    all.push(br); add('hopyard', B.HOPYARD, h); add('brewery', B.BREWERY, br); break;
+  }
+  // vinohrad: nejradši v jižní (teplejší) polovině mapy ve svahu, pak kdekoli na jihu, nakonec kdekoli
+  const VS = SIZE[B.VINEYARD], hilly = p => { const h = [[-2, -2], [VS + 1, -2], [-2, VS + 1], [VS + 1, VS + 1]].map(([i, j]) => tileCorners(Math.max(0, Math.min(N - 1, p.x + i)), Math.max(0, Math.min(N - 1, p.y + j)))[0]); return Math.max(...h) > Math.min(...h); };
+  for (let v = 0; v < plan.vine; v++) for (let attempt = 0; attempt < 900; attempt++) {
+    const p = rnd(VS); if (attempt < 600 && p.y < N / 2 || attempt < 300 && !hilly(p)) continue;
+    if (!tilesOk(p.x, p.y, VS, false) || !spaced(p, all) || count(p.x, p.y, VS, T.GRASS, 3) < 16) continue;
+    all.push(p); add('vineyard', B.VINEYARD, p); break;
+  }
   // studny: samostatně po mapě na trávě, nejdřív poblíž vody, když se nedaří, kdekoli
-  const WS = SIZE[B.WELL], wells = amount(WELL_PER_MAP);
+  const WS = SIZE[B.WELL], wells = plan.well;
   for (let w = 0; w < wells; w++) {
     let done = false;
     for (const nearWater of [true, false]) {
@@ -131,7 +152,7 @@ export function generateIndustries(rng, level = 'many') {
     }
   }
   // železný důl (na trávě), huť daleko od něj a továrna daleko od hutě
-  const IS = SIZE[B.IRON], SMS = SIZE[B.SMELTER], FCS = SIZE[B.FACTORY], ironPairs = amount(IRON_PAIRS);
+  const IS = SIZE[B.IRON], SMS = SIZE[B.SMELTER], FCS = SIZE[B.FACTORY], ironPairs = plan.iron;
   for (let pair = 0; pair < ironPairs; pair++) {
     let done = false;
     for (let attempt = 0; attempt < (pair ? 300 : 900) && !done; attempt++) {
@@ -144,7 +165,7 @@ export function generateIndustries(rng, level = 'many') {
       all.push(sm);
       const fc = findPartner(sm, FCS);
       if (!fc) { all.pop(); all.pop(); continue; }
-      place(m.x, m.y, B.IRON); state.inds.iron.push({ x: m.x, y: m.y, lv: 1, ore: 0, mined: 0 });
+      if (ironMine) { place(m.x, m.y, B.IRON); state.inds.iron.push({ x: m.x, y: m.y, lv: 1, ore: 0, mined: 0 }); }   // od roku IRON_END jen huť a továrna, ruda je z dovozu
       place(sm.x, sm.y, B.SMELTER); state.inds.smelter.push({ x: sm.x, y: sm.y, lv: 1, n: 0, ore: 0, coal: 0, steel: 0 });
       place(fc.x, fc.y, B.FACTORY); state.inds.factory.push({ x: fc.x, y: fc.y, lv: 1, n: 0, steel: 0, goods: 0 }); all.push(fc);
       done = true;
