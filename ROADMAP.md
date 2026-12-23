@@ -136,7 +136,11 @@ Seřazeno od nejdůležitějších.
 - **Zastávky u cesty a depa 1×1** (hotovo): všechna depa a zastávky aut mají 1×1, zastávka vedle cesty (auto zajede a otočí se) i průjezdná; uložení VERSION 21 (starší uložené hry se nenačtou, depa měla 2×2).
 
 ## 3. Plány (zatím neimplementovat bez schválení)
-- **Zvuk a hudba (pracuje se na tom):** volné nahrávky (jen CC0 nebo volné dílo) místo syntetických zvuků a hudba v duchu TTD; skladby vybere autor.
+- **Zvuk a hudba (0.139, rozpracováno):** hotové je přehrávání nahrávek, šest nahrávek (zdroje v `audio/ZDROJE.md`) a přehrávač hudby. *Zbývá:* nahrávky pro kola vlaku, naftovou a elektrickou lokomotivu, auta, letadla, vrtulník, lodě, přejezd, podniky, vodu, les a město; ve hře je pro ně místo připravené (kromě lodí). Hudbu vybere autor z `NAVRH-hudba.md`. *Známé:* nahrávky vybral program podle průběhu zvuku, nikdo je zatím neposlouchal.
+- **Seskok padákem (nápad autora, zatím jen myšlenka, neschváleno):** z letadla v pohledu z kabiny vyskočíš, letíš volným pádem, otevřeš padák, řídíš ho a někde přistaneš. Jen zábava, na ekonomiku nemá vliv.
+  - *Potřebuje:* 3D model postavy a padáku, pohled z výšky dolů (nejspíš v 3D krajině `lab/world3d/`, ne v kabině) a ovládání dotykem.
+  - *Možné kroky:* 1. skok, padák a přistání s bodováním podle přesnosti (třeba terč na poli nebo letišti); 2. vítr podle počasí, přistání do vody nebo na strom; 3. chůze po krajině po přistání, případně nasednutí do vlastního vozidla.
+  - *Doporučení:* začít krokem 1, chůze je samostatná větší věc.
 - **Sídlo společnosti (hotovo, 0.137, `hq.js`):** budova 2×2 v pěti stupních podle hodnoty firmy, název, logo, barva, záložka Přehled → Firma. *K doladění podle hraní:* meze `HQ.value`. *Plán (neschváleno):* vozidla v barvě firmy, vlastní hodnocení firmy jako v TTD místo hodnoty.
 
 Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
