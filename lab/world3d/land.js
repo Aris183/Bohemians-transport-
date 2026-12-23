@@ -2,7 +2,7 @@
 // (krajina, vozidla, klepnutí) a mají je používat i budoucí ruční řízení auta a pilotování letadla.
 import { N, T, B, TILE_M, HSTEP, isRoadBld } from '../../src/config.js';
 import { state } from '../../src/state.js';
-import { tileCorners, foundLevel, inTunnel, tunnelAxis, bridgeAxis, bridgeRun, bridgeBase, deckHeight, btype, doorFaces, stopAxis, laneAxis, slopeAxis, dgLinks, isWired } from '../../src/world.js';
+import { isMouth, tileCorners, foundLevel, inTunnel, tunnelAxis, bridgeAxis, bridgeRun, bridgeBase, deckHeight, btype, doorFaces, stopAxis, laneAxis, slopeAxis, dgLinks, isWired } from '../../src/world.js';
 import { curveTile } from '../../src/curves.js';
 
 export const M = TILE_M;                               // metrů na pole
@@ -18,10 +18,12 @@ export function noise(x, y) { const i = Math.floor(x), j = Math.floor(y), u = x 
 
 // Povrch terénu v metrech v bodě (fx, fy) v polích; stejné dva trojúhelníky, jaké kreslí ground.js. Nad vodou vrací 0 (břeh).
 export const flip = c => Math.abs(c[0] - c[2]) > Math.abs(c[1] - c[3]);   // úhlopříčka vede mezi rohy s menším rozdílem výšek
+export const CUT = 0.36;   // polovina šířky zářezu u vjezdu do tunelu (v polích)
 let c0 = 0, c1 = 0, c2 = 0, c3 = 0;   // rohy naposledy čteného pole (bez vytváření polí v paměti: volá se i při každém snímku)
 function corners(x, y) { if (state.fnd[y][x]) { const f = foundLevel(x, y); if (f >= 0) { c0 = c1 = c2 = c3 = f; return; } } const a = state.hgt[y], b = state.hgt[y + 1]; c0 = a[x]; c1 = a[x + 1]; c2 = b[x + 1]; c3 = b[x]; }
 export function groundY(fx, fy) {
   const x = Math.max(0, Math.min(N - 1, Math.floor(fx))), y = Math.max(0, Math.min(N - 1, Math.floor(fy))), u = Math.max(0, Math.min(1, fx - x)), v = Math.max(0, Math.min(1, fy - y)); corners(x, y);
+  if (state.tunnel[y][x] && isMouth(x, y) && Math.abs((state.tunnel[y][x] % 2 ? v : u) - 0.5) < CUT) return LEV * Math.min(c0, c1, c2, c3);   // vjezd: rovné dno zářezu, po stranách zůstává svah
   if (Math.abs(c0 - c2) > Math.abs(c1 - c3)) return LEV * (u + v <= 1 ? c0 + u * (c1 - c0) + v * (c3 - c0) : c2 + (1 - u) * (c3 - c2) + (1 - v) * (c1 - c2));
   return LEV * (v <= u ? c0 + u * (c1 - c0) + v * (c2 - c1) : c0 + v * (c3 - c0) + u * (c2 - c3));
 }

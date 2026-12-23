@@ -1,11 +1,11 @@
 // Povrch krajiny: tráva, les, pole, dvory podniků, břehy a dno řek, zářezy u portálů tunelů, základy na svahu a okolí za hranicí mapy.
 import { N, T, B } from '../../src/config.js';
 import { state } from '../../src/state.js';
-import { tileCorners, foundLevel, inTunnel, tunnelAxis } from '../../src/world.js';
+import { isMouth, rawCorners, tileCorners, foundLevel, inTunnel, tunnelAxis } from '../../src/world.js';
 import { fieldAt, cropStage } from '../../src/fields.js';
 import { Buf, FAR, BASE } from './buf.js';
 import { LAY } from './tex.js';
-import { M, LEV, BED, inM, isWater, noise, hash, groundY, flip } from './land.js';
+import { CUT, M, LEV, BED, inM, isWater, noise, hash, groundY, flip } from './land.js';
 
 const mix = (c, r, g, b, t) => { c[0] += (r - c[0]) * t; c[1] += (g - c[1]) * t; c[2] += (b - c[2]) * t; };
 const hgt = (x, y) => state.hgt[Math.max(0, Math.min(N, y))][Math.max(0, Math.min(N, x))];
@@ -31,8 +31,16 @@ const TOWN_GRASS = [124, 154, 80];
 const C = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], NN = [[0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]], CX = [0, 1, 1, 0], CY = [0, 0, 1, 1];
 // Vjezdy do tunelu na poli uvnitř kopce: směry, kterými je hned vedle volná trať.
 export function portals(x, y) { if (!inTunnel(x, y)) return []; const ax = tunnelAxis(x, y); return (ax === 'x' ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]]).filter(([dx, dy]) => inM(x + dx, y + dy) && !inTunnel(x + dx, y + dy)); }
-export const CUT = 0.36;   // polovina šířky zářezu v portálu (v polích)
+export { CUT };
 
+// Vjezd do tunelu: rovný zářez ve svahu. Po stranách pokračuje svah a drží ho kamenné zdi.
+function mouth(b, x, y, lay) {
+  const ax = state.tunnel[y][x] % 2 === 1, h = Math.min(...rawCorners(x, y)) * LEV, e = 1e-4, P = (u, s, y0) => ax ? [(x + u) * M, y0, (y + s) * M] : [(x + s) * M, y0, (y + u) * M], g = (u, s) => ax ? groundY(x + u * 0.9998 + e, y + s) : groundY(x + s, y + u * 0.9998 + e);
+  const c = i => C[i], idx = (u, s) => ax ? (u ? (s ? 2 : 1) : s ? 3 : 0) : u ? (s ? 2 : 3) : s ? 1 : 0;
+  for (const [p, q] of [[0, 0.5 - CUT], [0.5 + CUT, 1]]) { const i0 = b.n; for (const [u, s] of [[0, p], [1, p], [1, q], [0, q]]) { const o = idx(u, s > 0.5 ? 1 : 0); b.v(...P(u, s, g(u, s < 0.5 ? Math.max(0, s - e) : Math.min(1, s + e))), ...NN[o], ...c(o), u, s, lay); } if (ax) { b.tri(i0, i0 + 2, i0 + 1); b.tri(i0, i0 + 3, i0 + 2); } else { b.tri(i0, i0 + 1, i0 + 2); b.tri(i0, i0 + 2, i0 + 3); } }
+  b.poly([P(0, 0.5 - CUT, h - 0.02), P(1, 0.5 - CUT, h - 0.02), P(1, 0.5 + CUT, h - 0.02), P(0, 0.5 + CUT, h - 0.02)], [0, 1, 0], '#7d7a62', LAY.gravel);
+  for (const k of [-1, 1]) { const s = 0.5 + k * CUT, a = g(0, s + k * e), d = g(1, s + k * e); if (Math.max(a, d) < h + 0.1) continue; b.poly([P(0, s, h - 0.3), P(1, s, h - 0.3), P(1, s, d + 0.12), P(0, s, a + 0.12)], ax ? [0, 0, -k] : [-k, 0, 0], '#b9ae98', LAY.stone); b.beam(...P(0, s, a + 0.15), ...P(1, s, d + 0.15), 0.42, '#cfc5ae'); }
+}
 function tile(b, x, y) {
   const bl = state.bld[y][x], f = foundLevel(x, y), c = tileCorners(x, y), forest = state.map[y][x] === T.FOREST && !bl, flat = f >= 0; let lay = forest ? LAY.forest : LAY.grass, own = null, turn = false;
   for (let i = 0; i < 4; i++) { cornerColor(x + CX[i], y + CY[i], C[i]); if (flat) { NN[i][0] = 0; NN[i][1] = 1; NN[i][2] = 0; } else cornerNormal(x + CX[i], y + CY[i], NN[i]); }
@@ -40,8 +48,10 @@ function tile(b, x, y) {
   else if (!bl) { const id = fieldAt(x, y); if (id) { const k = CROP[String.fromCharCode(cropStage(id))] || CROP.g; lay = LAY[k[0]]; own = k[1]; turn = id % 2 === 1; } }
   if (own) { const q = parseInt(own.slice(1), 16), s = 0.95 + hash(x, y) * 0.08; for (let i = 0; i < 4; i++) { C[i][0] = (q >> 16) * s; C[i][1] = ((q >> 8) & 255) * s; C[i][2] = (q & 255) * s; } }
   const cut = inTunnel(x, y) && portals(x, y).length ? tunnelAxis(x, y) : null;
+  if (isMouth(x, y)) return mouth(b, x, y, lay);
   if (cut) {   // zářez: uprostřed pole terén chybí, je tam tunel (ways.js)
-    for (const [p, q] of [[0, 0.5 - CUT], [0.5 + CUT, 1]]) { const P = cut === 'x' ? [[0, p], [1, p], [1, q], [0, q]] : [[p, 0], [q, 0], [q, 1], [p, 1]], i0 = b.n; P.forEach(([u, v], i) => b.v((x + u) * M, groundY(x + u, y + v), (y + v) * M, ...NN[i], ...C[i], u, v, lay)); b.tri(i0, i0 + 2, i0 + 1); b.tri(i0, i0 + 3, i0 + 2); }
+    const X = cut === 'x', G = (u, s) => groundY(x + Math.max(1e-4, Math.min(0.9999, X ? u : s)), y + Math.max(1e-4, Math.min(0.9999, X ? s : u)));
+    for (const [p, q] of [[0, 0.5 - CUT], [0.5 + CUT, 1]]) { let l = 0, m = 0; for (let i = 0; i <= 4; i++) { const u = i / 4, V = s => { const U = X ? u : s, W = X ? s : u, w = k => (CX[k] ? U : 1 - U) * (CY[k] ? W : 1 - W), sum = (A, z) => A.reduce((t, a, k) => t + a[z] * w(k), 0); return b.v((x + U) * M, G(u, s), (y + W) * M, sum(NN, 0), sum(NN, 1), sum(NN, 2), sum(C, 0), sum(C, 1), sum(C, 2), U, W, lay); }, a = V(p), c = V(q); if (i) { if (X) { b.tri(l, m, c); b.tri(l, c, a); } else { b.tri(l, c, m); b.tri(l, a, c); } } l = a; m = c; } }   // po kouscích, protože úhlopříčka pole láme i hranu zářezu
     return;
   }
   const i0 = b.n; for (let i = 0; i < 4; i++) { const u = CX[i], v = CY[i]; b.v((x + u) * M, c[i] * LEV, (y + v) * M, ...NN[i], ...C[i], turn ? v : u, turn ? u : v, lay); }
