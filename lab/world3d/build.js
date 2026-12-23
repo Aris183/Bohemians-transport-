@@ -46,7 +46,7 @@ export const TOOLS = [
     { key: 'plant', name: 'Vysadit les', help: () => 'Táhni <b>obdélník</b> přes volnou trávu, ' + COST.plant + ' Kč za pole. Les doroste za ' + REGROW_DAYS / DAY_TICKS + ' dní.' },
   ] },
   { group: 'power', name: 'Energie', icon: 'pline', tools: [
-    ...[['wire', 'Trolej'], ['pline', 'Vedení']].map(([key, name]) => ({ key, name, help: () => modeHelp()[key] })),
+    ...[['wire', 'Trolej'], ['pline', 'Vedení']].map(([key, name]) => ({ key, name, help: () => modeHelp()[key] + (key === 'pline' ? ' <b>Stavby:</b> 🔵 zdroj, 🟢 připojeno, 🟠 ještě ne.' : '') })),
     ...[['subst', 'Měnírna'], ['wind', 'Větrná'], ['solar', 'Solární'], ['store', 'Úložiště'], ['exportSub', 'Hraniční rozvodna']].map(([key, name]) => ({ key, name, place: true, help: () => modeHelp()[key] })),
     { key: 'tower', name: 'Vodojem', help: () => modeHelp().tower },
   ] },

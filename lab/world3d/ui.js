@@ -66,7 +66,7 @@ function showMenu(note) {
 }
 // Zvuk, hudba a počasí: stejné řádky a stejné nastavení jako ve 2D (src/settings.js).
 function showAmbient() {
-  const again = showAmbient, flip = k => () => { settings[k] = settings[k] === false; saveSettings(); syncSeason(); again(); }, on = k => settings[k] === false ? 'vypnuto' : 'zapnuto', jump = f => () => { f(); syncSeason(); again(); };
+  const again = showAmbient, flip = k => () => { settings[k] = settings[k] === false; saveSettings(); syncSeason(); again(); }, on = k => settings[k] === false ? 'vypnuto' : 'zapnuto', jump = f => () => { f(); syncSeason(); state.hudDirty = true; again(); };
   open('Zvuk, hudba a počasí', 'Dnes je ve hře: ' + weatherInfo().text + '. Zvuk provozu je slyšet, když hra běží; čím výš je kamera, tím je tišší.', w => list(w, [...soundRows(again), ...musicRows(again), ['Počasí na obrazovce: ' + on('weather'), flip('weather')], ['Roční období: ' + on('seasons'), flip('seasons')],
     ...(isTestWorld() ? [['🧪 Skočit na: ' + seasonName(), jump(jumpSeason)], ['🧪 Skočit na déšť', jump(() => jumpWeather(false))], ['🧪 Skočit na sněžení', jump(() => jumpWeather(true))]] : []), ['Zpět', () => showMenu(), false, true]]));
 }

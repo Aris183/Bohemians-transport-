@@ -18,7 +18,7 @@ function make() {
   const m = new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: { mid: { value: at }, off: { value: off }, axis: { value: new Vector3(0, 1, 0) }, box: { value: 50 }, px: { value: 0.001 }, snow: { value: 0 }, amount: { value: 0 }, time: { value: 0 } },
     vertexShader: `attribute vec4 seed; uniform vec3 mid, off, axis; uniform float box, px, snow, time; varying vec2 q; varying float a;
       void main() { vec3 r = fract( seed.xyz + off ) - 0.5; if ( snow > 0.5 ) r.xz += 0.012 * vec2( sin( time * 1.3 + seed.w * 40.0 ), cos( time * 1.1 + seed.w * 70.0 ) ); vec3 p = mid + r * box, v = p - cameraPosition; float d = length( v ); v /= d; vec3 e = abs( r ); a = smoothstep( 0.5, 0.38, max( e.x, max( e.y, e.z ) ) ); q = position.xy;
-        if ( snow > 0.5 ) { float z = max( box * 0.0034 * ( 0.45 + seed.w ), d * px * 1.6 ); vec3 s = normalize( cross( v, vec3( 0.0, 1.0, 0.0001 ) ) ), u = cross( s, v ); p += ( s * position.x + u * ( position.y - 0.5 ) ) * z; }
+        if ( snow > 0.5 ) { float z = max( box * 0.0034 * ( 0.45 + seed.w ), d * px * 2.0 ); vec3 s = normalize( cross( v, vec3( 0.0, 1.0, 0.0001 ) ) ), u = cross( s, v ); p += ( s * position.x + u * ( position.y - 0.5 ) ) * z; }
         else { vec3 s = normalize( cross( v, axis ) ); p += s * position.x * max( box * 0.0011, d * px * 1.15 ) + axis * position.y * box * ( 0.022 + 0.022 * seed.w ); a *= 0.55 + 0.45 * seed.w; }
         gl_Position = projectionMatrix * viewMatrix * vec4( p, 1.0 ); }`,
     fragmentShader: `uniform float snow, amount; varying vec2 q; varying float a;
@@ -35,7 +35,7 @@ export function weatherFrame(dt, rig, quality, Qn) {
   const w = weatherShown(), on = settings.weather !== false, sky = clearSky(state.day), wet = Math.max(w.rain, w.snow), a = fresh ? 1 : 1 - Math.exp(-dt * 0.9); fresh = false;
   const cloud = on ? Math.max(Math.min(1, wet * 1.6), Math.max(0, Math.min(1, (0.55 - sky) / 0.4)) * 0.55) : 0; mood.cloud += (cloud - mood.cloud) * a; mood.mist += ((on ? Math.min(1, w.rain * 0.8 + w.snow) : 0) - mood.mist) * a; mood.snowy += ((on ? Math.min(1, w.snow * 1.4) : 0) - mood.snowy) * a; mood.rain = w.rain; mood.snow = w.snow;
   blend(FOG, C.fog); blend(skyU.high.value, C.high); blend(seaU.skyc.value, C.sea); blend(seaU.deep.value, C.deep); skyU.cloud.value = mood.cloud; seaU.glint.value = 1 - mood.cloud; fog.color.copy(FOG);
-  L.sun.intensity = 2.5 * (1 - 0.62 * mood.cloud); L.sun.color.copy(C.sun[0]).lerp(C.sun[1], mood.cloud); L.hemi.intensity = 1.75 * (1 - 0.08 * mood.cloud);
+  L.sun.intensity = 2.5 * (1 - 0.7 * mood.cloud); L.sun.color.copy(C.sun[0]).lerp(C.sun[1], mood.cloud); L.hemi.intensity = 1.75 * (1 - 0.16 * mood.cloud);
   if (mood.mist > 0.01) { Qn.far = Math.max(rig.d * 1.5 + 420, Qn.far * (1 - 0.5 * mood.mist)); fog.far = Qn.far; fog.near = Qn.far * (0.42 - 0.24 * mood.mist); Qn.far += 60; }
   const snow = w.snow > w.rain, k = snow ? w.snow : w.rain, u = drops.material.uniforms, n = k < 0.06 ? 0 : Math.round(COUNT[quality] * (0.3 + 0.7 * k)); mood.drops = n; drops.visible = n > 0; if (!n) return; drops.geometry.instanceCount = n;
   // krychle roste s nejbližší vykreslovanou vzdáleností, takže kapky vypadají stejně hustě zblízka i zdálky
