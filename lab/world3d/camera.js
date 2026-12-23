@@ -61,6 +61,7 @@ export class Rig {
     const el = this.el, P = this.ptr, at = e => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }; let start = null, two = null, mode = null;
     const pair = () => { const [a, b] = [...P.values()]; return { mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, len: Math.hypot(a.x - b.x, a.y - b.y), ang: Math.atan2(b.y - a.y, b.x - a.x), ya: a.y, yb: b.y }; };
     el.addEventListener('contextmenu', e => e.preventDefault());
+    el.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });   // jinak by klepnutí stisklo i tlačítko panelu, který se právě pod prstem otevřel
     el.addEventListener('pointerdown', e => { const [x, y] = at(e); try { el.setPointerCapture(e.pointerId); } catch (q) { /* syntetická událost */ } P.set(e.pointerId, { x, y, b: e.button });
       if (P.size === 1 && this.tool && !e.button && !e.shiftKey) { start = null; P.get(e.pointerId).tool = true; this.tool.down(x, y, e.pointerType !== 'mouse'); } else if (P.size === 1) start = { x, y, t: performance.now(), far: false }; else { for (const q of P.values()) q.tool = false; if (this.tool) this.tool.cancel();   // druhý prst tah nástroje zruší
          start = null; two = pair(); two.sum = { tilt: 0, rot: 0, zoom: 0 }; mode = null; } });

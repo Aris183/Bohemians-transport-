@@ -1,0 +1,100 @@
+// Provoz ve 3D světě: panely hry (depo a nákup, vozidlo a jeho trasa, stavba, výmol, banka, přehled a finance) jsou tytéž jako na 2D mapě (src/interface.js, src/depotui.js).
+// Tady se k nim připojí 3D svět: klepnutí, sledování kamerou, výběr zastávek trasy klepnutím, zvýrazněná trasa s čísly, zprávy ze simulace a bankrot.
+import { Mesh, BufferGeometry, BufferAttribute, RingGeometry, MeshBasicMaterial, DoubleSide } from '../vendor/three.min.js';
+import { SIZE, bldH } from '../../src/config.js';
+import { state } from '../../src/state.js';
+import { stationAtTile, stW, stH } from '../../src/world.js';
+import { initUI as initPanels, openPanel, refreshHud, refreshPanels, syncUI, say, formatDate } from '../../src/interface.js';
+import { vehName, orderStops, pickOrder, ordersOf, stationById, MAX_ORDERS } from '../../src/trucks.js';
+import { describeTile } from '../../src/buildings.js';
+import { gateBroken } from '../../src/crossing.js';
+import { bankruptOffer } from '../../src/bankrupt.js';
+import { tripLegs, middleOf } from '../../src/route.js';
+import { S3, project } from './main.js';
+import { hint, height, showTile, message, closeWindow } from './ui.js';
+import { pickTool, openGroup } from './build.js';
+import { showReach } from './place.js';
+import { paint } from './tiles.js';
+import { M, groundY, rideY } from './land.js';
+
+const el = id => document.getElementById(id), PANELS = ['lp', 'fp', 'tp', 'bp', 'hp'];
+let pick = null, line = null, ring = null, key = '', tags = [];   // pick = právě se klepnutím vybírá zastávka trasy { k, i, add }
+export const news = [];   // poslední zprávy ze simulace (☰ → Zprávy)
+
+// ---------- klepnutí do světa ----------
+export function tapped(px, py) {
+  if (pick) return pickTap(px, py);
+  const v = S3.fleet.hit(px, py, 26, project); if (v) return openFor('truck', v.k);
+  const h = S3.rig.pick(px, py, height); S3.lastPick = h; if (!h) return closePanels();
+  if (state.bld[h.y][h.x]) return openFor('info', state.org[h.y][h.x]);
+  if (gateBroken(h.x, h.y) || state.hole[h.y][h.x]) { openFor('hole', { x: h.x, y: h.y }); return; }
+  closePanels(); showTile(h, describeTile(h));
+}
+function openFor(kind, o) { pickTool(null); openGroup(null); showTile(null); if (kind) openPanel(kind, o); hint(''); sync(); }
+export function closePanels() { if (!line) return; endPick(false); showTile(null); openPanel(null); sync(); }
+const see = (x, y) => { S3.rig.follow = null; S3.rig.look(x, y, Math.min(S3.rig.gd, 260)); };
+
+// ---------- výběr zastávky trasy klepnutím ----------
+function startPick(k, i) { openPanel(null); hint(''); pick = { k, i, add: i >= ordersOf(k).length }; el('pick').hidden = false; ask(); sync(); }
+function ask(msg) { const k = pick.k, n = orderStops(k, pick.i).length; el('pickT').innerHTML = (msg ? msg + ' ' : '') + '<b>' + vehName(k) + '</b>: ' + (n ? 'klepni na ' + (pick.i + 1) + '. zastávku trasy (svítí modře).' : 'pro ' + (pick.i + 1) + '. zastávku trasy tu žádná vhodná nestojí.'); }
+function endPick(back) { if (!pick) return; const k = pick.k; pick = null; el('pick').hidden = true; if (back && state.trucks.includes(k)) openPanel('truck', k); sync(); }
+function pickTap(px, py) {
+  const { k, i, add } = pick, fit = orderStops(k, i), h = S3.rig.pick(px, py, height); let st = h && stationAtTile(h.x, h.y);
+  if (!st) { let best = 46; const o = {}; for (const s of fit) { const c = middleOf(s); project(c.x * M, groundY(c.x, c.y) + 2, c.y * M, o); const d = Math.hypot(o.x - px, o.y - py); if (o.z < 1 && d < best) { best = d; st = s; } } }   // prst nemusí trefit přesně
+  if (!st) return ask('Tady žádná zastávka není.'); const good = fit.includes(st), msg = pickOrder(k, i, st); if (!good) return ask(msg);
+  if (add && i + 1 < MAX_ORDERS) { pick.i++; ask(msg); key = ''; sync(); } else { say(msg); endPick(true); }
+}
+
+// ---------- trasa vybraného vozidla ----------
+function drawRoute(legs) {
+  const P = [], C = [], W = 1.3, quad = (a, b, c) => { const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1, nx = -dz / l * W, nz = dx / l * W; P.push(a[0] + nx, a[1], a[2] + nz, a[0] - nx, a[1], a[2] - nz, b[0] - nx, b[1], b[2] - nz, a[0] + nx, a[1], a[2] + nz, b[0] - nx, b[1], b[2] - nz, b[0] + nx, b[1], b[2] + nz); for (let i = 0; i < 6; i++) C.push(...c); };
+  const at = (x, y) => [x * M, rideY(x, y) + 0.55, y * M];
+  for (const q of legs) {
+    if (q.ok && q.tiles) { const pts = []; q.tiles.forEach((t, i) => { const n = q.tiles[i + 1]; pts.push(at(t.x + 0.5, t.y + 0.5)); if (n) pts.push(at((t.x + n.x) / 2 + 0.5, (t.y + n.y) / 2 + 0.5)); }); for (let i = 1; i < pts.length; i++) quad(pts[i - 1], pts[i], [1, 0.72, 0.05]); continue; }
+    const a = middleOf(q.a), b = middleOf(q.b), n = Math.max(2, Math.round(Math.hypot(b.x - a.x, b.y - a.y))), p = i => { const x = a.x + (b.x - a.x) * i / n, y = a.y + (b.y - a.y) * i / n; return [x * M, groundY(x, y) + 1, y * M]; };   // letí, pluje, nebo tudy cesta nevede (červeně, přerušovaně)
+    for (let i = 0; i < n; i += q.ok ? 1 : 2) quad(p(i), p(i + 1), q.ok ? [1, 0.72, 0.05] : [0.9, 0.08, 0.04]);
+  }
+  line.geo.dispose(); line.geo = new BufferGeometry(); line.geo.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); line.geo.setAttribute('color', new BufferAttribute(new Float32Array(C), 3)); for (const m of line.list) { m.geometry = line.geo; m.visible = P.length > 0; }
+}
+function setTags(list) {   // list = [[zastávka, text, třída]]
+  el('marks').textContent = ''; tags = list.map(([st, text, cls]) => { const e = document.createElement('div'), c = middleOf(st); e.className = cls; e.textContent = text; el('marks').append(e); return { e, x: c.x, y: c.y, w: e.offsetWidth }; });
+}
+// Srovná zvýraznění s tím, co je vybrané. Přepočítává se, jen když se změní výběr, trasa nebo síť (net).
+let net = 0; export const netChanged = () => { net++; };
+export function sync() {
+  if (!line) return; const k = pick ? pick.k : state.truckSel, o = state.infoSel, now = net + '|' + (k ? k.id + ':' + ordersOf(k).map(q => q.id).join() + (pick ? '?' + pick.i : '') : '') + '|' + (o ? o.x + ',' + o.y : ''); if (now === key) return; key = now;
+  const legs = k ? tripLegs(k) : [], nums = new Map(); if (k) ordersOf(k).forEach((q, i) => { const s = stationById(q.id); if (s) nums.set(s, (nums.has(s) ? nums.get(s) + ', ' : '') + (i + 1)); }); drawRoute(legs);
+  const list = [...nums].map(([s, t]) => [s, t, 'num']); if (pick) for (const s of orderStops(k, pick.i)) list.push([s, (nums.has(s) ? nums.get(s) + ' · ' : '') + s.name, 'can']);
+  setTags(pick ? list.filter(q => q[2] === 'can' || !orderStops(k, pick.i).includes(q[0])) : list);
+  if (state.ghost || state.line) return; const b = o && state.bld[o.y][o.x], st = b && stationAtTile(o.x, o.y), foot = []; if (b) { const w = st ? stW(st) : SIZE[b], h = st ? stH(st) : bldH(b); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) foot.push({ x: o.x + x, y: o.y + y, c: '#ffe27a' }); }
+  showReach(st ? { x: st.x, y: st.y, w: stW(st), h: stH(st), pax: st.kind === 'pax' } : null, foot);
+}
+const Q = { x: 0, y: 0, z: 0 };
+export function opsFrame() {
+  const k = state.truckSel, r = k && k.out && S3.fleet.list.find(q => q.k === k); ring.visible = !!r; if (r) { ring.position.set(r.x, r.y + 0.6, r.z); ring.scale.setScalar(Math.max(1, S3.rig.d / 160)); }
+  for (const t of tags) { project(t.x * M, groundY(t.x, t.y) + 9, t.y * M, Q); const on = Q.z < 1 && Q.x > -50 && Q.x < S3.rig.w + 50 && Q.y > 0 && Q.y < S3.rig.h + 20; t.e.style.visibility = on ? '' : 'hidden'; if (on) t.e.style.transform = 'translate(' + Math.round(Q.x - t.w / 2) + 'px,' + Math.round(Q.y - 24) + 'px)'; }
+}
+
+// ---------- po kroku simulace ----------
+export function opsTick() {
+  if (state.notice) { news.unshift([formatDate(state.day), state.notice]); news.length = Math.min(news.length, 30); say(state.notice); state.notice = null; }
+  if (state.bankrupt && !state.paused) { state.paused = true; closePanels(); pickTool(null); bankrupt(); }
+  if (state.truckSel && !state.trucks.includes(state.truckSel)) openPanel(null); if (pick && !state.trucks.includes(pick.k)) endPick(false);
+  if (state.hudDirty) { state.hudDirty = false; refreshHud(); } sync();
+  const p = PANELS.find(id => el(id).style.display === 'flex'), x = el('px'); if (x.hidden === !!p) x.hidden = !p; if (p && !el('info').hidden) showTile(null); if (!p && el('nv').style.display === 'flex') el('nv').style.display = 'none';
+}
+function bankrupt(note) { const q = bankruptOffer(msg => { closeWindow(); say(msg); }, bankrupt, note); message('Bankrot', q.text, q.items); }
+export function openFleet() { const open = el('fp').style.display === 'flex'; closePanels(); if (!open) document.querySelector('#bar button[aria-label="Přehled"]').click(); }
+// Nová nebo nahraná hra.
+export function resetOps() { endPick(false); news.length = 0; key = ''; syncUI(); sync(); }
+
+export function initOps(scene) {
+  initPanels({
+    say: html => hint(html, 9), find: see, show: see, build: mode => { openGroup(null); pickTool(mode); }, pickStop: startPick,
+    ride: k => { const r = S3.rig, on = r.follow && r.follow.k === k; return [on ? '■ Přestat sledovat' : '🎥 Sledovat', () => { r.follow = on ? null : S3.fleet.list.find(q => q.k === k) || null; if (r.follow && r.gd > 160) r.gd = 130; }]; },
+  });
+  const geo = new BufferGeometry(); line = { geo, list: [[0.95, true], [0.35, false]].map(([a, d], i) => { const m = new Mesh(geo, paint(a, d)); m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = 10 + i; scene.add(m); return m; }) };
+  ring = new Mesh(new RingGeometry(6.5, 8, 32).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: '#ffe27a', transparent: true, opacity: 0.9, depthTest: false, side: DoubleSide, fog: false })); ring.renderOrder = 12; ring.visible = false; scene.add(ring);
+  el('px').onclick = () => { closePanels(); refreshPanels(); }; el('pickOk').onclick = () => endPick(true);
+  el('hint').addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (!g) return; const [x, y] = g.dataset.go.split(',').map(Number); see(x + 0.5, y + 0.5); if (state.hole[y][x]) openFor('hole', { x, y }); });   // zpráva s místem na mapě
+}

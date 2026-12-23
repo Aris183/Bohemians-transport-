@@ -283,10 +283,11 @@ function autoRoute(k) {
   const r = suggestRoute(k.home, wagList(k).map(w => w.cargo));
   k.orders = r ? [{ id: r.a.id, full: false }, { id: r.b.id, full: false }] : []; k.oi = 0; k.auto = true;
 }
+const placeNames = t => [].concat(t).map(q => q === 'town' ? 'domy města' : (INDUSTRY_TYPES[q] || { name: q }).name).join(' nebo ');
 // Věta o trase nového vlaku pro hlášku po nákupu.
 function routeNote(k) {
   const o = ordersOf(k).map(q => stationById(q.id)); if (o.length > 1 && o.every(Boolean)) return ' Trasa: <b>' + o.map(s => s.name).join(' → ') + '</b> (jde změnit).';
-  const c = (wagList(k)[0] || {}).cargo, place = t => [].concat(t).map(q => q === 'town' ? 'domy města' : (INDUSTRY_TYPES[q] || { name: q }).name).join(' nebo ');
+  const c = (wagList(k)[0] || {}).cargo, place = placeNames;
   return c ? ' Trasu zatím nemá: ' + (c === 'pax' || c === 'mail' ? 'potřebuje nádraží ve dvou městech' : 'potřebuje nádraží u podniků: ' + place(CARGO[c].from) + ' → ' + place(CARGO[c].to)) + ', spojená kolejí s depem.' : '';
 }
 const edited = k => { delete k.auto; delete k.lost; };   // trasu upravil hráč
@@ -337,6 +338,15 @@ export function addOrder(k) {
   const list = candidates(k, o.length), last = o[o.length - 1], s = list.find(t => !last || t.id !== last.id) || list[0];
   if (!s) return 'Nemáš žádnou vhodnou zastávku.';
   o.push({ id: s.id, full: false }); edited(k); fitAct(k, o.length - 1); return 'Příkaz ' + o.length + ' přidán.';
+}
+// Zastávky, které smějí být i-tým příkazem (i = počet příkazů: nový na konci).
+export const orderStops = candidates;
+// Nastaví i-tý příkaz na zastávku st, nebo ji přidá na konec (výběr klepnutím do mapy). Nevhodnou odmítne s vysvětlením.
+export function pickOrder(k, i, st) {
+  const o = ordersOf(k), c = CARGO[k.cargo], from = i % 2 === 0; if (i >= MAX_ORDERS) return 'Víc než ' + MAX_ORDERS + ' příkazů nejde.';
+  if (!candidates(k, i).some(s => s.id === st.id)) return '<b>' + st.name + '</b> sem nepatří: ' + (isTrain(k) ? 'vlak staví jen na nádražích.' : isPax(k) || !c ? 'vozidlo potřebuje osobní zastávku svého druhu.' : (from ? 'tady se nakládá ' : 'tady se vykládá ') + c.name + ', zastávka musí stát blízko místa: ' + placeNames(from ? c.from : c.to) + '.');
+  if (i < o.length) { o[i].id = st.id; k.path = []; k.at = null; } else o.push({ id: st.id, full: false });
+  edited(k); fitAct(k, i); return (i + 1) + '. zastávka: <b>' + st.name + '</b>.';
 }
 // Změní druh příkazu: obvyklý → složit do skladu → naložit ze skladu (jen zboží; cestující a pošta překládku nemají).
 export const ACTS = ['auto', 'drop', 'pick'];
