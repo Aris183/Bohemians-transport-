@@ -15,7 +15,7 @@ import { drain, evForce } from './ebus.js';
 import { roadGrip } from './weather.js';
 import { destroyVehicle, breakGates, playSound } from './wreck.js';
 import { spend } from './buildings.js';
-import { isTrain, isPlane, isPax, isBus, curStop, ordersOf, stationById, advance, vehName, lenOf, LANE } from './trucks.js';
+import { isTrain, isPlane, isPax, isBus, curStop, ordersOf, stationById, advance, vehName, lenOf, hasRoute, LANE } from './trucks.js';
 
 const LEAVE = 8;        // kolik kroků se musí držet plyn, aby vozidlo odjelo z rozdělané nakládky (ťuknutí ji nepřeruší)
 const WHEEL = 0.65, WHEEL_STEP = 0.05;   // největší natočení kol (rad) a jeho změna za krok
@@ -26,11 +26,12 @@ export const DEAD_AT = 5, SINK_STEPS = 70;   // pod tímto stavem (%) je auto ne
 const FACE = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const faceOf = hd => ((Math.round(hd / (Math.PI / 2)) % 4) + 4) % 4, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, m) => Math.max(-m, Math.min(m, v));
 const tileOf = k => ({ x: Math.round(k.x), y: Math.round(k.y) });
-const belongs = (o, x, y) => { const q = inMap(x, y) && state.org[y][x]; return !!q && q.x === o.x && q.y === o.y; };
+const belongs = (o, x, y) => { if (o.tile) return o.x === x && o.y === y;   // cíl volné jízdy je jedno pole (roamStep v trucks.js)
+  const q = inMap(x, y) && state.org[y][x]; return !!q && q.x === o.x && q.y === o.y; };
 export const offRoad = k => !!(k.back || k.sink || (k.drive && k.drive.free));   // jede mimo síť silnic (poloha je skutečná)
 export const headingOf = k => (k.sink || k.back || k.drive).hd;
-const goalOf = k => k.returning || k.service ? k.home : curStop(k);   // kam má vozidlo dojet: další zastávka, nebo depo
-const navFrom = (a, goal) => belongs(goal, a.x, a.y) ? [] : bfs(a.x, a.y, (x, y) => belongs(goal, x, y), false);
+const goalOf = k => k.returning || k.service ? k.home : hasRoute(k) ? curStop(k) : k.roam || null;   // kam má vozidlo dojet: další zastávka, nebo depo
+const navFrom = (a, goal) => goal.tile ? [] : belongs(goal, a.x, a.y) ? [] : bfs(a.x, a.y, (x, y) => belongs(goal, x, y), false);
 
 // ---- kam se smí ----
 // Smí auto po silnici z pole (x, y) směrem (dx, dy)? Stejná pravidla jako hledání cesty (pathfinding.js).
@@ -132,7 +133,7 @@ function serve(k, go) {
   if (D.free && goal !== k.home && !inPlace(k, goal) && !go) {   // při úplné kontrole smí hráč obsloužit zastávky trasy v libovolném pořadí
     const i = ordersOf(k).findIndex(o => { const s = stationById(o.id); return s && s.id !== D.done && belongs(s, t.x, t.y); }); if (i >= 0) { k.oi = i; k.at = null; k.wait = 0; goal = goalOf(k); }
   }
-  if (!inPlace(k, goal)) return false;
+  if ((goal && goal.tile) || !inPlace(k, goal)) return false;
   D.hold = go ? (D.hold || 0) + 1 : 0;
   if (D.hold < LEAVE || (goal === k.home && !D.free)) { D.serve = true; D.red = null; D.done = goal === k.home ? null : goal.id; k.path = []; return true; }
   if (goal !== k.home && (!D.free || k.at === goal.id || k.load > 0)) { k.at = null; k.ldw = 0; advance(k); }   // odjezd dřív, než je naloženo: jede se na další zastávku
@@ -193,6 +194,7 @@ const key = (x, y) => y * 4096 + x;
 // Cesta terénem na nejbližší silnici, odkud se dá dojet do cíle goal: { path: body, nav: pole po silnici }, nebo null. Kolejím se vyhne, jde-li to; do vody nikdy.
 export function wayBack(k, goal = goalOf(k)) {
   if (!goal) return null;
+  if (goal.tile) { const any = { has: n => isPassable(n % 4096, Math.floor(n / 4096)) && !state.bld[Math.floor(n / 4096)][n % 4096] }; return search(k, goal, any, false) || search(k, goal, any, true); }   // bez trasy: stačí nejbližší silnice
   const roads = new Set(), q = [], add = (x, y) => { if (!roads.has(key(x, y))) { roads.add(key(x, y)); q.push([x, y]); } };
   for (let y = goal.y; y < goal.y + 3; y++) for (let x = goal.x; x < goal.x + 3; x++) if (belongs(goal, x, y)) add(x, y);
   for (let i = 0; i < q.length; i++) for (const [dx, dy] of FACE) if (link(q[i][0], q[i][1], dx, dy)) add(q[i][0] + dx, q[i][1] + dy);   // silnice spojené s cílem
@@ -264,7 +266,7 @@ export function handOver(k) {
 }
 // Údaje pro obrazovku (jen čte): vzdálenosti v polích, turn = kterým směrem od čela auta leží cíl (rad), water = jak daleko před autem je voda.
 export function driveInfo(k) {
-  const D = k.drive || {}, goal = goalOf(k), g = k.path[0], t = tileOf(k), off = offRoad(k), out = { name: goal ? goal.name || 'depo' : null, serve: !!D.serve, here: !!goal && belongs(goal, t.x, t.y), red: D.red ?? null, guard: !!D.guard, gate: null, dist: null, turn: null, water: null, hit: D.hit || null, cond: Math.round(k.cond ?? 100), rails: off && onTrack(t.x, t.y) && !isCrossing(t.x, t.y) };
+  const D = k.drive || {}, goal = goalOf(k), g = k.path[0], t = tileOf(k), off = offRoad(k), out = { name: goal && !goal.tile ? goal.name || 'depo' : null, serve: !!D.serve, here: !!goal && belongs(goal, t.x, t.y), red: D.red ?? null, guard: !!D.guard, gate: null, dist: null, turn: null, water: null, hit: D.hit || null, cond: Math.round(k.cond ?? 100), rails: off && onTrack(t.x, t.y) && !isCrossing(t.x, t.y) };
   if (off) {
     const h = headingOf(k); if (goal) { out.dist = Math.hypot(goal.x - k.x, goal.y - k.y); out.turn = wrap(Math.atan2(goal.y - k.y, goal.x - k.x) - h); }
     for (let s = 0.4, a = t; s < 6; s += 0.3) { const n = { x: Math.round(k.x + Math.cos(h) * s), y: Math.round(k.y + Math.sin(h) * s) }, r = between(a, n); if (r) { if (r === 'voda') out.water = s; break; } a = n; }

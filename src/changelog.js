@@ -2,7 +2,8 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
-  { v: '0.128', d: '23. 12. 2026', name: 'Řízení z kabiny', items: [
+  { v: '0.129', d: '23. 12. 2026', name: 'Řízení z kabiny a volná jízda', items: [
+    '<b>Vozidla vyjedou i bez příkazů a zastávek</b>: stačí depo u silnice nebo kolejí a jezdí náhodně po síti, vlak i bez vagónů. Letadlo bez trasy jen vyjede na stání a nevzlétne.',
     'V pohledu z kabiny klepni na <b>🎮 Řídit</b>: máš plyn a brzdu, vozidlo drží trasu. Jde to s auty, autobusy i vlaky.',
     '<b>🕹 Úplná kontrola</b> (auta a autobusy): zatáčíš sám a smíš i mimo silnici. Tlačítko <b>Vrátit na trasu</b> předá auto zpátky řidiči.',
     'Náraz auto poškodí, ve vodě se potopí, vlak ho zničí. Závory jdou prorazit; opravíš je klepnutím na přejezd.',
