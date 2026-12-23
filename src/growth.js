@@ -6,6 +6,7 @@ import { inMap, isFlat, setBuilding, tileCorners } from './world.js';
 import { housePop, pickType, usable, street, setHouseYear } from './towns.js';
 import { yearOf } from './eras.js';
 import { needsPower } from './power.js';
+import { monthlyRating } from './rating.js';
 
 const needs = () => NEEDS.filter(n => n.on && (!n.from || needsPower()));
 // Dodávky: do města id se dovezlo / z něj odvezlo n kusů potřeby need (ukládá se za měsíc).
@@ -25,6 +26,7 @@ export function growthInterval(t) {
 }
 // Jednou za měsíc: tento měsíc se přičte k dřívějším (ty se zmenší) a počítá se znovu.
 export function rollGrowthMonth() {
+  monthlyRating();   // hodnocení firmy podle dodávek za tento měsíc
   state.towns.forEach(t => {
     const last = {}; NEEDS.forEach(n => { const v = amountOf(t, n.id); if (v >= 0.5) last[n.id] = v; });
     t.last = last; t.got = {};

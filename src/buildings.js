@@ -18,6 +18,7 @@ import { stationGone, stationBack } from './trucks.js';
 import { borderInfo, importStationLines } from './import.js';
 import { nuclearInfo } from './nuclear.js';
 import { growthLines } from './growth.js';
+import { houseDemolition, houseGone, noteTrees, ratingLine } from './rating.js';
 import { catchment, paxPerMonth, townById, waitingText } from './passengers.js';
 
 export const BUILDING_TYPES = {
@@ -420,7 +421,7 @@ function inspectDemolish(t, fromDrag) {
     if (fromDrag) return { ok: false, msg: '' };
     if (b === B.TOWER) { if (fromDrag) return { ok: false, msg: '' }; return { ok: true, kind: 'tower', cost: 0, b, o }; }
     if (industryOfCode(b)) return { ok: false, msg: 'Průmyslový podnik zbourat nejde.' };
-    if (b === B.HOUSE) return { ok: false, msg: 'Domy města zatím zbourat nejde.' };
+    if (b === B.HOUSE) { const h = houseDemolition(t.x, t.y); return h.ok ? { ok: true, kind: 'house', cost: h.cost, b, o: { x: t.x, y: t.y } } : h; }
     kind = b === B.SUBST ? 'subst' : b === B.EXPORT ? 'exportSub' : renewOf(b) ? renewOf(b) : isAirport(b) ? 'airport' : b === B.DEPOT || b === B.RDEPOT ? 'depot' : 'station';
   } else if (state.tunnel[t.y][t.x]) kind = 'tunnel';
   else if (state.rail[t.y][t.x]) kind = 'rail';  // i šikmá (rail 2)
@@ -465,6 +466,7 @@ function doDemolish(t, fromDrag, quiet) {
   const wired = b === B.RSTOP && stationAtTile(t.x, t.y) || null, freed = wired ? [] : run ? run.slice() : [t];
   if (wired) for (let a = 0; a < stW(wired); a++) for (let c = 0; c < stH(wired); c++) freed.push({ x: wired.x + a, y: wired.y + c });
   freed.forEach(q => { state.keepClear[q.y * N + q.x] = state.day + KEEP_CLEAR_DAYS; }); if (b && !wired) for (let y = o.y; y < o.y + bldH(b); y++) for (let x = o.x; x < o.x + SIZE[b]; x++) state.keepClear[y * N + x] = state.day + KEEP_CLEAR_DAYS;   // město tu chvíli nestaví (growth.js)
+  if (kind === 'house') { const msg = houseGone(o.x, o.y); clearBuilding(o.x, o.y); touchPower(); state.redraw = true; state.hudDirty = true; return { ok: true, msg: msg + ' Zaplaceno ' + cost + ' Kč.' }; }
   if (b) {
     const rs = b === B.RSTOP ? stationAtTile(t.x, t.y) : null, gone = rs || state.stations.find(s => s.x === o.x && s.y === o.y);
     if (rs) { for (let a = 0; a < stW(rs); a++) for (let c = 0; c < stH(rs); c++) { state.bld[rs.y + c][rs.x + a] = 0; state.org[rs.y + c][rs.x + a] = null; } }   // celé nástupiště
@@ -484,7 +486,7 @@ function doDemolish(t, fromDrag, quiet) {
   else if (kind === 'road') { state.road[t.y][t.x] = 0; state.hole[t.y][t.x] = 0; }
   else if (kind === 'pline') removeLineAt(t.x, t.y);
   else if (kind === 'bridge') run.forEach(q => { state.bridge[q.y][q.x] = 0; state.fnd[q.y][q.x] = 0; });
-  else { state.map[t.y][t.x] = T.GRASS; state.stock[t.y][t.x] = 0; }   // zbouraný les už nenaroste
+  else { noteTrees(t.x, t.y, -1); state.map[t.y][t.x] = T.GRASS; state.stock[t.y][t.x] = 0; }   // zbouraný les už nenaroste
   dropWire(freed);   // trolej zmizí s kolejí
   state.trucks.forEach(k => { if (k.out) k.path = []; });   // jedoucí auta si najdou cestu znovu
   touchPower(); state.redraw = true;
@@ -669,7 +671,7 @@ function infoOf(o) {
     lines.push('<b>Postaveno:</b> ' + year + ', ' + look.text);
     if (type !== 5) lines.push('<b>Obyvatel:</b> ' + housePop(o.x, o.y, type));
     if (town) lines.push('<b>Město:</b> ' + town.name + ' (' + TOWN_SIZES[town.kind].name + ')', '<b>Obyvatel města:</b> ' + town.pop.toLocaleString('cs-CZ') + ' v ' + town.houses + ' budovách');
-    if (town) lines.push(...townPower(town), ...growthLines(town));
+    if (town) lines.push(ratingLine(town), ...townPower(town), ...growthLines(town));
     return { title: look.name || HOUSE_NAMES[type], lines };
   }
   if (isAirport(b)) {
@@ -981,6 +983,6 @@ export function plantForest(o) {
   const n = Math.min(PLANT_BATCH, cand.length, Math.floor(state.money / COST.plant));
   if (!cand.length) return 'V dosahu není volná tráva.';
   if (n <= 0) return 'Na sázení chybí peníze.';
-  for (let i = 0; i < n; i++) state.regrow.push({ x: cand[i].x, y: cand[i].y, t: REGROW_DAYS });
+  for (let i = 0; i < n; i++) { state.regrow.push({ x: cand[i].x, y: cand[i].y, t: REGROW_DAYS }); noteTrees(cand[i].x, cand[i].y, 1); }
   spend(n * COST.plant, m.x, m.y); return null;
 }
