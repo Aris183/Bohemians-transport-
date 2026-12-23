@@ -10,7 +10,7 @@ import { downloadGame, shareGame, canShare, pickGame } from './savefile.js';
 import { formatDate } from './interface.js';
 import { syncTrains3d, trains3dState } from './train3d.js';
 import { CHANGELOG, GAME_VERSION } from './changelog.js';
-import { applyVolume, sfx } from './sound.js';
+import { soundRows } from './sound.js';
 import { musicRows } from './music.js';
 import { openNews } from './newspaper.js';
 import { openHelp } from './help.js';
@@ -122,9 +122,7 @@ function showSettings() {
   show('Nastavení', [
     ['Nápověda: ' + (settings.hints ? 'zapnuta' : 'vypnuta'), toggle('hints')],
     ['Tlačítka: ' + (settings.bigButtons ? 'velká' : 'normální'), toggle('bigButtons')],
-    ['Zvuk: ' + (settings.sound === false ? 'vypnut' : 'zapnut'), () => { settings.sound = settings.sound === false; saveSettings(); applyVolume(); showSettings(); }],
-    ['Hlasitost: ' + (settings.volume ?? 60) + ' %', () => { settings.volume = ((settings.volume ?? 60) + 20) % 120 > 100 ? 0 : ((settings.volume ?? 60) + 20) % 120; saveSettings(); applyVolume(); showSettings(); sfx('coin'); }],
-    ['Zvuky: ' + (settings.recorded === false ? 'jednoduché' : 'nahrávky'), () => { settings.recorded = settings.recorded === false; saveSettings(); showSettings(); }],
+    ...soundRows(showSettings),
     ...musicRows(showSettings),
     ['Kvalita grafiky: ' + QUALITY_NAME[settings.quality || 'medium'], () => { settings.quality = QUALITY_NEXT[settings.quality || 'medium']; saveSettings(); resize(); showSettings(); }],
     ...(window.BT_LAB ? [] : [['Vozidla: ' + trains3dState(), () => { settings.trains3d = settings.trains3d === false; saveSettings(); syncTrains3d(); showSettings(); }]]),
