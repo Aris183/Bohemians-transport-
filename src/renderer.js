@@ -6,7 +6,7 @@ import { hasPlantArt, drawPlant, plantFrame, plantsWaiting } from './factoryart.
 import { TREE_H, clearTrees, setTreeScale, drawTree, treeShadow, forestTrees, plantedTrees, farTrees, bushFor } from './treeart.js';
 import { drawHouseArt, styleAt, houseShadow, houseBushes, houseScale, houseFrame, houseVisible, clearHouses } from './houseart.js';
 import { houseYear } from './towns.js';
-import { paintGround, paintWater, texture } from './groundart.js';
+import { paintGround, paintWater, texture, roadTex } from './groundart.js';
 import { drawTracks, drawStrip } from './railart.js';
 import { bridgeParts, DECK, PIER } from './bridgeart.js';
 import { syncCurves, curvePoint, curveTile, curveSig } from './curves.js';
@@ -28,6 +28,8 @@ import { airportGround, airportBuildings, planeArt } from './airart.js';
 import { drawPole, drawCharger, drawSpans, drawGantry, drawSubst, drawExport, drawBorderLines, drawFeeders, powerTint, poleKeys, gantryAt } from './powerart.js';
 import { drawWind, drawSolar, drawStore } from './renewart.js';
 import { drawBorder } from './importart.js';
+import { look, syncLook, snowOn } from './seasons.js';
+import { drawWeather } from './weatherart.js';
 
 const HW = TW / 2, HH = TH / 2;
 let ROT = null;   // otočení kreslení vozidla o ±45° (šikmé koleje): { cx, cy, c, s } – body se otočí kolem středu vozidla
@@ -87,7 +89,7 @@ function box(x0, y0, w, d, z0, h, col, topCol) {
   const zt = z0 + h, A = P(x0, y0), Bb = P(x0 + w, y0), C = P(x0 + w, y0 + d), D = P(x0, y0 + d);
   poly([[D[0], D[1] - z0], [C[0], C[1] - z0], [C[0], C[1] - zt], [D[0], D[1] - zt]], shade(col, 0.82));    // levá stěna
   poly([[Bb[0], Bb[1] - z0], [C[0], C[1] - z0], [C[0], C[1] - zt], [Bb[0], Bb[1] - zt]], shade(col, 0.62)); // pravá stěna
-  poly([[A[0], A[1] - zt], [Bb[0], Bb[1] - zt], [C[0], C[1] - zt], [D[0], D[1] - zt]], topCol || shade(col, 1.12)); // horní plocha
+  poly([[A[0], A[1] - zt], [Bb[0], Bb[1] - zt], [C[0], C[1] - zt], [D[0], D[1] - zt]], snowOn(topCol || shade(col, 1.12), 0.9)); // horní plocha (v zimě se sněhem)
 }
 // Obdélník na levé stěně kvádru (okna, dveře): u0..u1 = část šířky (0 až 1), z0..z1 = výška.
 function wallL(x0, y0, w, d, u0, u1, z0, z1, col) {
@@ -196,7 +198,7 @@ function railLayer(each, lod, part) {
 // Vnitřek velké zastávky: asfaltová plocha přes celé pole, po okrajích zastávky obrubník (kromě vjezdů).
 function stationYard(x, y) {
   const o = state.org[y][x];
-  poly(lifted([[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]], 0), texture('road', texS));
+  poly(lifted([[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]], 0), roadTex('road', texS));
   DIRS.forEach(([dx, dy]) => {
     const nx = x + dx, ny = y + dy, no = inM(nx, ny) && state.org[ny][nx];
     if ((no && no.x === o.x && no.y === o.y) || roadLink(nx, ny, dx, dy)) return;   // uvnitř zastávky nebo vjezd
@@ -209,11 +211,11 @@ function roadLayer(x, y, edge) {
   if (!state.road[y][x]) { if (!edge) stationYard(x, y); return; }
   const sa = laneAxis(x, y);   // průjezdná zastávka nebo svah: silnice jen jedním směrem
   const arms = DIRS.filter(([dx, dy]) => roadLink(x + dx, y + dy, dx, dy) && (!sa || sa === (dx ? 'x' : 'y')));
-  if (edge) { band(x, y, arms, 0.41, texture('scatter', texS)); band(x, y, arms, 0.35, texture('verge', texS)); return; }
-  band(x, y, arms, 0.3, texture('road', texS));    // vozovka
+  if (edge) { if (look.level < 2) band(x, y, arms, 0.41, texture('scatter', texS)); band(x, y, arms, 0.35, roadTex('verge', texS)); return; }
+  band(x, y, arms, 0.3, roadTex('road', texS));    // vozovka
   arms.forEach(([dx, dy]) => {   // vjezd do velké zastávky přes celou šířku pole, aby mezi vjezdy nezůstala tráva
     const b = inM(x + dx, y + dy) && state.bld[y + dy][x + dx];
-    if (b === B.LOAD || b === B.UNLOAD || b === B.PAX) poly(lifted(armPts(x, y, dx, dy, 0.5).map(([a, c], i) => i === 0 || i === 3 ? [a + dx * 0.5, c + dy * 0.5] : [a, c]), 0), texture('road', texS));
+    if (b === B.LOAD || b === B.UNLOAD || b === B.PAX) poly(lifted(armPts(x, y, dx, dy, 0.5).map(([a, c], i) => i === 0 || i === 3 ? [a + dx * 0.5, c + dy * 0.5] : [a, c]), 0), roadTex('road', texS));
   });
   ctx.setLineDash([3, 3]);
   arms.forEach(([dx, dy]) => line(PZ(x + 0.5, y + 0.5), PZ(x + 0.5 + dx * 0.5, y + 0.5 + dy * 0.5), '#e6dfae', 0.9));
@@ -283,7 +285,7 @@ function depotStub(ox, oy, face, rail) {
   if (rail) {
     drawStrip(ctx, (t, o, z) => { const p = q(t * 0.5, o); return [p[0], p[1] - z]; }, 0.5, gauge, texS, dotK, true);
   } else {
-    poly([q(0, 0.3), q(0.5, 0.3), q(0.5, -0.3), q(0, -0.3)], texture('road', texS));
+    poly([q(0, 0.3), q(0.5, 0.3), q(0.5, -0.3), q(0, -0.3)], roadTex('road', texS));
     ctx.setLineDash([3, 3]); line(q(0, 0), q(0.5, 0), '#e6dfae', 0.9); ctx.setLineDash([]);
   }
 }
@@ -657,8 +659,8 @@ function stonePlinth(x, y, c, lo, lod) {
       }
     });
   }
-  poly([pt(x, y, T), pt(x + 1, y, T), pt(x + 1, y + 1, T), pt(x, y + 1, T)], '#b0a78f');                    // štěrková plocha
-  if (!lod) { const r = (k) => hash(x * 7 + k, y * 5 + k * 3); for (let k = 0; k < 7; k++) { const p = P(x + 0.06 + 0.88 * r(k), y + 0.06 + 0.88 * r(k + 9)); ellipse(p[0], p[1] - T, 0.9, 0.45, k % 2 ? '#c4bba3' : '#948b77'); } }
+  poly([pt(x, y, T), pt(x + 1, y, T), pt(x + 1, y + 1, T), pt(x, y + 1, T)], snowOn('#b0a78f'));                    // štěrková plocha
+  if (!lod && look.level < 2) { const r = (k) => hash(x * 7 + k, y * 5 + k * 3); for (let k = 0; k < 7; k++) { const p = P(x + 0.06 + 0.88 * r(k), y + 0.06 + 0.88 * r(k + 9)); ellipse(p[0], p[1] - T, 0.9, 0.45, k % 2 ? '#c4bba3' : '#948b77'); } }
   line(pt(x, y + 1, T), pt(x + 1, y + 1, T), '#d0c8b2', 1.1); line(pt(x + 1, y + 1, T), pt(x + 1, y, T), '#a89f8c', 1.1);   // koruna zdi
 }
 // Dům ve výšce terénu; na svahu stojí na kamenné podezdívce (jako v OpenTTD).
@@ -721,7 +723,7 @@ const chunks = new Map();
 let usedPixels = 0, frameNo = 0, vignette = null, pending = false;   // pending = některé obdélníky jsou ještě ze starého přiblížení
 
 function clearCache() {
-  chunks.forEach(c => { if (c.cv) c.cv.width = 0; });
+  chunks.forEach(c => { dropOld(c); if (c.cv) c.cv.width = 0; });
   chunks.clear(); clearTrees(); clearHouses(); usedPixels = 0; vignette = null;
 }
 // Měřítko, ve kterém se kreslí do mezipaměti: zvětšení zaokrouhlené nahoru na stupně po √2 (0 = kreslit přímo).
@@ -784,9 +786,13 @@ function renderChunk(c, S, lod, q, only) {
   ctx = main; dotK = k0; c.S = S; c.lod = lod;
 }
 // Nakreslí podklad viditelné části mapy z mezipaměti (chybějící a změněné obdélníky hned, po změně přiblížení postupně).
+const FADE = 700;               // za kolik ms se blok prolne do nového ročního období (při nízké kvalitě se přepne hned)
+function dropOld(c) { if (c.old) { usedPixels -= c.old.width * c.old.height; c.old.width = 0; c.old = null; } }
+// Pro měření: kolik bloků a bodů zabírá mezipaměť podkladu a kolik bloků ještě čeká na nové období.
+export const groundStats = () => ({ chunks: [...chunks.values()].filter(c => c.cv && c.cv.width).length, pixels: usedPixels, waiting: [...chunks.values()].filter(c => c.used === frameNo && (c.look !== look.key || c.old)).length });
 function drawGround(S, lod, q, only) {
-  frameNo++; const seen = []; pending = false;
-  const z = cam.z, t0 = performance.now();
+  frameNo++; const seen = []; pending = false; let turned = 0;   // turned = kolik bloků se tento snímek překreslilo kvůli období (nejvýš jeden)
+  const z = cam.z, t0 = performance.now(), fades = q.vignette;   // nízká kvalita: bez prolínání
   const wx0 = Math.max(-cam.x / z, -N * HW), wx1 = Math.min((vw - cam.x) / z, N * HW);   // viditelná část mapy (v pixelech mapy)
   const wy0 = Math.max(-cam.y / z, -24 - maxLift), wy1 = Math.min((vh - cam.y) / z, N * TH + 24);   // 24 px: stromy a stíny u okraje mapy
   for (let iy = Math.floor(wy0 / RH); iy <= Math.floor(wy1 / RH); iy++) for (let ix = Math.floor(wx0 / RW); ix <= Math.floor(wx1 / RW); ix++) {
@@ -794,15 +800,21 @@ function drawGround(S, lod, q, only) {
     let c = chunks.get(k);
     if (!c) { c = { ix, iy }; chunks.set(k, c); }
     const sig = chunkSig(ix, iy) + (only ? 0.5 : 0);
-    if (!c.cv || !c.cv.width || c.sig !== sig || ((c.S !== S || c.lod !== lod || c.crops !== crops) && performance.now() - t0 < REBUILD_MS)) { renderChunk(c, S, lod, q, only); c.sig = sig; c.crops = crops; }
+    if (c.old && t0 - c.t > FADE) dropOld(c);
+    if (!c.cv || !c.cv.width || c.sig !== sig || ((c.S !== S || c.lod !== lod || c.crops !== crops) && performance.now() - t0 < REBUILD_MS)) { dropOld(c); renderChunk(c, S, lod, q, only); c.sig = sig; c.crops = crops; c.look = look.key; }
     else if (c.S !== S || c.lod !== lod || c.crops !== crops) pending = true;
+    else if (c.look !== look.key) {   // jiné roční období: jeden blok za snímek, starý obrázek se chvíli prolíná přes nový
+      pending = true;
+      if (!turned && !c.old) { turned = 1; if (fades) { c.old = c.cv; c.cv = null; c.t = t0; } renderChunk(c, S, lod, q, only); c.look = look.key; }
+    }
     c.used = frameNo; seen.push(c);
     ctx.drawImage(c.cv, ix * RW - M, iy * RH - M, c.cv.width / c.S, c.cv.height / c.S);
+    if (c.old) { pending = true; ctx.globalAlpha = Math.max(0, 1 - (t0 - c.t) / FADE); ctx.drawImage(c.old, ix * RW - M, iy * RH - M, RW + 2 * M, RH + 2 * M); ctx.globalAlpha = 1; }
   }
   if (!lod) paintWater(ctx, seen.map(c => c.waves), now, S);   // zdálky vlnky nejsou vidět
   if (usedPixels > MAX_PIXELS) {   // málo paměti: zahodit nejdéle nepoužité obdélníky
     const old = [...chunks.values()].filter(c => c.cv && c.cv.width && c.used !== frameNo).sort((a, b) => a.used - b.used);
-    for (const c of old) { if (usedPixels <= MAX_PIXELS) break; usedPixels -= c.cv.width * c.cv.height; c.cv.width = 0; }
+    for (const c of old) { if (usedPixels <= MAX_PIXELS) break; dropOld(c); usedPixels -= c.cv.width * c.cv.height; c.cv.width = 0; }
   }
 }
 
@@ -843,7 +855,7 @@ function forestTile(x, y, lod, l, clips, tr) {
     if (clips) { for (const t of l) for (const c of clips) drawTree(ctx, t, cx + t.x, cy + t.y, c); return; }
     ctx.setTransform(1, 0, 0, 1, 0, 0); for (const t of l) drawTree(ctx, t, cx + t.x, cy + t.y, null, tr); ctx.setTransform(tr.a, 0, 0, tr.a, tr.e, tr.f); return;
   }
-  if (state.map[y][x] !== T.FOREST) { circle(cx, cy - 1, 1.6 + plantedStage(x, y) * 0.6, '#3f7038'); return; }
+  if (state.map[y][x] !== T.FOREST) { circle(cx, cy - 1, 1.6 + plantedStage(x, y) * 0.6, snowOn('#3f7038', 0.6)); return; }
   farTrees(x, y, state.stock[y][x]).forEach(([dx, dy, r, dark, light]) => { circle(cx + dx, cy + dy, r, dark); circle(cx + dx - r * 0.24, cy + dy - r * 0.28, r * 0.64, light); });
 }
 // Pole lesa, jejichž stromy stojí před vozidlem nebo budovou a musí se nakreslit znovu přes ně (stromy jsou jinak v mezipaměti).
@@ -891,7 +903,7 @@ function footprint(ox, oy, s, col, w, h = s) {
 
 // Vrací true, když ještě není vše dokreslené (po změně přiblížení) a je potřeba další snímek.
 export function draw() {
-  pending = false; plantFrame();
+  pending = false; plantFrame(); syncLook();
   const q = Q();
   now = q.anim ? Date.now() / 1000 : 0; vw = canvas.clientWidth; vh = canvas.clientHeight;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1d2b2a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -1015,6 +1027,8 @@ export function draw() {
     ctx.beginPath(); ctx.arc(p[0], p[1], 3.5, 0, Math.PI * 2); ctx.fillStyle = '#ffe27a'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#3a2a00'; ctx.stroke();
   }
 
+  if (drawWeather(ctx, canvas.width, canvas.height, dpr, !q.vignette)) pending = true;   // déšť nebo sněžení; popisky zůstanou nad ním
+  ctx.setTransform(s, 0, 0, s, cam.x * dpr, cam.y * dpr);
   townLabels();
   // jemné ztmavení okrajů obrazovky (v nízké kvalitě se vynechává)
   if (q.vignette) drawVignette();

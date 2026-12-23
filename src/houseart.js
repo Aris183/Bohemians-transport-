@@ -3,6 +3,8 @@
 // Každá podoba (× 3 barvy × 2 natočení) se v daném měřítku nakreslí jen jednou do vlastního obrázku a pak se kopíruje.
 // Souřadnice domu jsou v METRECH na poli 12 × 12: a = podél ulice, b = od zadního okraje k ulici (průčelí je na větším b), z = výška.
 // Vidět je průčelí (F) a bok na větším a (E). Průčelí je vlevo dole, při natočení (flip) vpravo dole. Světlo jde zleva: levá stěna je světlejší.
+import { look, snowOn, snowVeil, snowHold } from './seasons.js';
+
 const PX = 4 / 3, PY = 2 / 3, PZ = 1.67;                    // metr → pixely mapy (do stran, dolů, nahoru)
 const BOX = { x: -18.5, y: -47, w: 37, h: 65 };              // místo pro dům v obrázku, od horního rohu pole
 const VIEW = [1, 1, 0.8];                                    // směr k pozorovateli: plocha je vidět, když k němu míří
@@ -10,7 +12,7 @@ let g = null, flip = false, L = 1, seed = 1;
 const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 
 // ---------- barvy a textury ----------
-const cache = {};
+const cache = {}, hexOf = c => c[0] === '#' ? c : '#' + c.match(/\d+/g).slice(0, 3).map(v => (+v).toString(16).padStart(2, '0')).join('');
 function shade(hex, f) {
   f = Math.round(f * 50) / 50; const k = hex + f; if (cache[k]) return cache[k];
   const n = parseInt(hex.slice(1), 16), c = v => Math.max(0, Math.min(255, v * f)) | 0;
@@ -44,6 +46,7 @@ function tex(name) {
 
 // ---------- roviny v prostoru: na každou stěnu i plochu střechy se kreslí v metrech ----------
 const pt = (a, b, z) => [(flip ? b - a : a - b) * PX, (a + b) * PY - z * PZ];
+let flat = 0;   // kreslí se vodorovná plocha? (kolik sněhu na ní zůstane; stěny 0)
 const lit = (na, nb, nz) => 0.8 + 0.22 * (flip ? na : nb) - 0.06 * (flip ? nb : na) + 0.15 * nz;   // jas podle toho, kam plocha míří
 // Kreslení v rovině: o = počátek, u a v = směry o délce 1 m, l = jas; uvnitř fn platí R, Q, X, win, …
 function on(o, u, v, l, fn) {
@@ -52,12 +55,13 @@ function on(o, u, v, l, fn) {
 }
 const F = (a, b, z, fn) => on([a, b, z], [1, 0, 0], [0, 0, 1], lit(0, 1, 0), fn);     // svislá rovina průčelí
 const E = (a, b, z, fn) => on([a, b, z], [0, -1, 0], [0, 0, 1], lit(1, 0, 0), fn);    // boční stěna, u = 0 je u průčelí
-const T = (a, b, z, fn) => on([a, b, z], [1, 0, 0], [0, 1, 0], lit(0, 0, 1), fn);     // vodorovná plocha
-const R = (u, v, w, h, col, k = 1) => { g.fillStyle = shade(col, L * k); g.fillRect(u, v, w, h); };
+const T = (a, b, z, fn) => { const old = flat; flat = z > 0.05 ? 1 : 0.86; on([a, b, z], [1, 0, 0], [0, 1, 0], lit(0, 0, 1), fn); flat = old; };     // vodorovná plocha
+const paint = (col, k) => flat && look.snow ? snowOn(shade(col, k), flat) : shade(col, k);
+const R = (u, v, w, h, col, k = 1) => { g.fillStyle = paint(col, L * k); g.fillRect(u, v, w, h); };
 const D = (u, v, w, h, a) => { g.fillStyle = dark(0, a); g.fillRect(u, v, w, h); };   // stín na ploše
 const X = (name, u, v, w, h) => { g.fillStyle = tex(name); g.fillRect(u, v, w, h); };
 const Q = (pts, col, k = 1) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fillStyle = shade(col, L * k); g.fill(); };
-const O = (u, v, r, col, k = 1, half = false) => { g.beginPath(); g.arc(u, v, r, 0, half ? Math.PI : 6.2832); g.closePath(); g.fillStyle = shade(col, L * k); g.fill(); };
+const O = (u, v, r, col, k = 1, half = false) => { g.beginPath(); g.arc(u, v, r, 0, half ? Math.PI : 6.2832); g.closePath(); g.fillStyle = paint(col, L * k); g.fill(); };
 const ln = (p, q, col, w) => { const a = pt(...p), b = pt(...q); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = col; g.lineWidth = w; g.stroke(); };
 // Kvádr: průčelí, bok a vršek. t = textura stěn, top = barva vršku (false = nekreslit), base = tmavý proužek u země
 function box(a, b, w, d, z, h, col, o = {}) {
@@ -84,7 +88,8 @@ function slope(ps, col, t) {
   if (dot(n, VIEW) < 0.02) return;
   on(ps[0], u, v, lit(...n), () => {
     const p2 = ps.map(p => { const s = sub(p, ps[0]); return [dot(s, u), dot(s, v)]; }); Q(p2, col);
-    if (!t) return; g.clip(); const us = p2.map(p => p[0]), vs = p2.map(p => p[1]), u0 = Math.min(...us), v0 = Math.min(...vs); X(t, u0, v0, Math.max(...us) - u0, Math.max(...vs) - v0); D(u0, v0, Math.max(...us) - u0, 0.16, 0.3);
+    const sn = look.snow * snowHold(n[2]), veil = () => { if (sn) { g.fillStyle = snowVeil(0.93 * sn / look.snow, Math.min(1.02, 0.62 + 0.36 * L)); g.fill(); } }; if (!t) { veil(); return; } g.clip(); const us = p2.map(p => p[0]), vs = p2.map(p => p[1]), u0 = Math.min(...us), v0 = Math.min(...vs); X(t, u0, v0, Math.max(...us) - u0, Math.max(...vs) - v0); D(u0, v0, Math.max(...us) - u0, 0.16, 0.3);
+    if (sn) { g.beginPath(); p2.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); veil(); }
   });
 }
 const quad = (ps, col, k) => { g.beginPath(); ps.forEach((p, i) => { const q = pt(...p); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); g.fillStyle = shade(col, k); g.fill(); };
@@ -118,14 +123,14 @@ function hip(a, b, w, d, z, r, rl, dir, o) {
 function taper(a, b, w, d, z, h, ins, col, t, cap) {
   const q = [[a, b, z], [a + w, b, z], [a + w, b + d, z], [a, b + d, z]], i = ins, u = [[a + i, b + i, z + h], [a + w - i, b + i, z + h], [a + w - i, b + d - i, z + h], [a + i, b + d - i, z + h]];
   slope([q[0], q[1], u[1], u[0]], col, t); slope([q[3], q[0], u[0], u[3]], col, t); slope([q[2], q[1], u[1], u[2]], col, t); slope([q[3], q[2], u[2], u[3]], col, t);
-  if (cap) quad(u, cap, lit(0, 0, 1)); ln(q[2], u[2], shade(col, 0.7), 0.5);
+  if (cap) quad(u, look.snow ? hexOf(snowOn(cap)) : cap, lit(0, 0, 1)); ln(q[2], u[2], shade(col, 0.7), 0.5);
 }
 // Rotační těleso (věžička, báň, sloup, jehla): prof = [[poloměr, výška], …] odspodu, n = počet stěn
 function lathe(a, b, z, prof, col, n = 12) {
   g.lineWidth = 0.25;
   for (let i = 0; i < prof.length - 1; i++) { const [r0, h0] = prof[i], [r1, h1] = prof[i + 1], c = prof[i][2] || col; for (let j = 0; j < n; j++) {
     const t0 = (j + 0.5) / n * 6.2832, t1 = (j + 1.5) / n * 6.2832, tm = (t0 + t1) / 2, m = Math.hypot(h1 - h0, r0 - r1) || 1, nn = [Math.cos(tm) * (h1 - h0) / m, Math.sin(tm) * (h1 - h0) / m, (r0 - r1) / m];
-    if (dot(nn, VIEW) < 0) continue; const f = (r, t, h) => [a + Math.cos(t) * r, b + Math.sin(t) * r, z + h]; quad([f(r0, t0, h0), f(r0, t1, h0), f(r1, t1, h1), f(r1, t0, h1)], c, lit(...nn)); g.strokeStyle = g.fillStyle; g.stroke(); } }
+    if (dot(nn, VIEW) < 0) continue; const f = (r, t, h) => [a + Math.cos(t) * r, b + Math.sin(t) * r, z + h]; quad([f(r0, t0, h0), f(r0, t1, h0), f(r1, t1, h1), f(r1, t0, h1)], look.snow ? hexOf(snowOn(c, snowHold(nn[2]))) : c, lit(...nn)); g.strokeStyle = g.fillStyle; g.stroke(); } }
 }
 const cross = (a, b, z, h = 1.5) => { ln([a, b, z], [a, b, z + h], '#d8bd6a', 0.6); const p = pt(a, b, z + h * 0.68); g.fillStyle = '#d8bd6a'; g.fillRect(p[0] - 0.75, p[1] - 0.3, 1.5, 0.6); };
 
@@ -562,7 +567,7 @@ export function houseFrame(d) { direct = d; if (d) frame++; }   // volá se na z
 export const houseVisible = (st, sx, sy, z, w, h) => sx + 19 * z > 0 && sx - 19 * z < w && sy + 18 * z > 0 && sy + TOP[st.type] * z < h;   // je z domu na obrazovce aspoň kousek? (sx, sy) = horní roh pole
 export const houseScale = s => Math.min(8, Math.pow(2, Math.ceil(Math.log2(s) * 2 - 1e-6) / 2));   // stupně po √2, ať se při přibližování nekreslí pořád znovu
 function sprite(st, v, fl, S) {
-  const key = st.i * 6 + v * 2 + (fl ? 1 : 0) + ':' + S.toFixed(3); let cv = ready.get(key);
+  const key = look.level + ':' + (st.i * 6 + v * 2 + (fl ? 1 : 0)) + ':' + S.toFixed(3); let cv = ready.get(key);
   if (cv) { ready.delete(key); ready.set(key, cv); cv.f = frame; return cv; }
   cv = document.createElement('canvas'); cv.width = Math.ceil(BOX.w * S); cv.height = Math.ceil((BOX.y + BOX.h - TOP[st.type]) * S); used += cv.width * cv.height;
   g = cv.getContext('2d'); g.setTransform(S, 0, 0, S, -BOX.x * S, -TOP[st.type] * S); g.lineJoin = 'round'; g.lineCap = 'butt'; flip = !!fl; L = 1; seed = 101 + st.i * 7919 + v * 104729; st.draw(v); g = null;
