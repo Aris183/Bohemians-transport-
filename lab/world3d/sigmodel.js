@@ -30,7 +30,8 @@ export function signalModel(b, p, s) {
   if (path) { for (const o of [0.2, -0.2]) { disc(ROUND, 1.12, o, '#f2f6fc'); disc(ROUND, 0.96, o * 1.15, one ? '#1f5fd0' : '#4a5f86'); } disc(ROUND, 0.62, 0.26, '#0d1220'); }
   else {
     const w = 0.72, t = HEAD + 2.7; b.poly([q(-w, t, 0.2), q(w, t, 0.2), q(w, t, -0.2), q(-w, t, -0.2)], [0, 1, 0], '#e4e4de'); for (const e of [-w, w]) b.poly([q(e, HEAD, 0.2), q(e, HEAD, -0.2), q(e, t, -0.2), q(e, t, 0.2)], [px * e, 0, pz * e], '#d8d8d2');
-    for (const o of [0.2, -0.2]) { rect(w, HEAD, t, o, o > 0 ? '#e4e4de' : '#8d949b'); if (o > 0) rect(w - 0.12, HEAD + 0.12, t - 0.12, o * 1.12, '#181b1f'); }   // černé čelo jen vpředu, zezadu holý plech disc(HEAD + 1.95, 0.42, 0.25, '#4a1512', 10); disc(HEAD + 0.75, 0.42, 0.25, '#143d1b', 10);
+    for (const o of [0.2, -0.2]) { rect(w, HEAD, t, o, o > 0 ? '#e4e4de' : '#8d949b'); if (o > 0) rect(w - 0.12, HEAD + 0.12, t - 0.12, o * 1.12, '#181b1f'); }   // černé čelo jen vpředu, zezadu holý plech
+    disc(HEAD + 1.95, 0.42, 0.25, '#4a1512', 10); disc(HEAD + 0.75, 0.42, 0.25, '#143d1b', 10);   // zhasnutá světla
     const tri = (h0, h1, c) => { for (const o of [0.12, -0.12]) plate([[-0.95, h0], [0.95, h0], [0, h1]], o, c); }; if (s.type === 'exit' || s.type === 'combo') tri(t + 0.15, t + 1.55, '#ffffff'); if (s.type === 'entry') tri(t + 1.55, t + 0.15, '#ffd21f'); if (s.type === 'combo') tri(t + 3.15, t + 1.75, '#ffd21f');
   }
   const c = DIR_C(s); if (c) arrow(b, p, 1, 3.6, SIDE * M, 0.12, c, '#22262a');

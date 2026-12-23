@@ -288,6 +288,12 @@ export function redAhead(k, d, reach) {
   }
   return Infinity;
 }
+// Přístroje v kabině: nejbližší semafor na trase, který pro vlak platí: { s, mv, d: vzdálenost v polích }, nebo null. Jen čte.
+export function nextSignal(k, reach = 12) {
+  if (!state.signals.length || !k.path || !k.path.length || k.rev) return null; const { sig } = network(); let d = Math.hypot(k.path[0].x - k.x, k.path[0].y - k.y);
+  for (let i = 0; i < k.path.length - 1 && d <= reach; i++) { const t = k.path[i], n = k.path[i + 1], s = sig.get(keyOf(t)), mv = s && dirOf(t, n); if (s && controls(s, mv)) return { s, mv, d }; d += Math.hypot(n.x - t.x, n.y - t.y); }
+  return null;
+}
 const pass = k => { k.sigWait = 0; k.hold = null; return false; };
 // Za semaforem se trať větví a další semafor na trase svítí červeně: vlak zkusí kolej, kde svítí zelená.
 function pickGreen(k, s, mv) {

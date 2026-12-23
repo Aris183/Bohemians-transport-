@@ -87,7 +87,7 @@ Stejný stroj bez grafické karty, zpomalený procesor 4×. **Platí jen poměr 
 ## Další etapy (návrh)
 1. **Měření na telefonu** a doladění kvality. Bez něj nemá smysl přidávat.
 2. **Stavění ve 3D:** krok 1 (silnice, koleje, bourání) a krok 2 (zastávky, nádraží, depa, nákup a řízení vozidel, zprávy) a krok 3 (mosty, tunely, terén, elektřina) a krok 4 (letiště, heliporty, přístavy, vodojem, noviny a nápověda) hotové. Dál semafory.
-3. **Řízení auta a pilotování letadla:** simulace ručního řízení, nárazů, vody a závor už je ve hře (`src/drive.js`, `wreck.js`) a 3D krajina ji kreslí (auto mimo silnici, potápění, vyvrácené závory). Chybí tlačítka a kamera za vozidlem; letadlo potřebuje i vlastní řízení letu. Terén (`groundY`) i jízdní plocha (`rideY`) jsou připravené jako funkce bez alokací.
+3. **Řízení auta a pilotování letadla:** simulace ručního řízení, nárazů, vody a závor už je ve hře (`src/drive.js`, `wreck.js`) a 3D krajina ji kreslí (auto mimo silnici, potápění, vyvrácené závory). **Hotovo:** pohled z kabiny, zezadu a volná kamera, pedály, úplná kontrola a přístroje (`ride.js`), společné s 2D (`driveui.js`). Zbývá pilotování letadla a kormidlování lodi, na to potřebuje simulace vlastní řízení (ve 2D taky není). Terén (`groundY`) i jízdní plocha (`rideY`) jsou připravené jako funkce bez alokací.
 4. Rozhraní hry už je pro 2D i 3D společné (panely). Zbývá volba „2D / 3D“ v nastavení.
 
 ## Rizika
