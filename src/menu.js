@@ -47,10 +47,10 @@ function showNewGame() {
   show('Nová hra', [
     ['🚂 Volná hra', () => showFreeGame()],
     ['🧪 Testovací svět', () => showTestWorld()],
-    window.BT_LAB ? BACK_HOME : ['🏔️ 3D svět (beta)', () => { location.href = new URL('../lab/', import.meta.url).href; }],   // adresa podle umístění tohoto souboru, ne podle otevřené stránky (z lab/ by vedla na lab/lab/ = 404)
+    window.BT_LAB ? BACK_HOME : ['🏔️ 3D svět (beta)', () => { location.href = new URL('../lab/svet.html', import.meta.url).href; }],   // adresa podle umístění tohoto souboru, ne podle otevřené stránky (z lab/ by vedla na lab/lab/ = 404)
     ['📖 Příběh (připravujeme)', () => {}, true],   // průběh historie na skutečné mapě, viz ROADMAP
     ['Zpět', state.bankrupt ? showBankrupt : showMain],
-  ], '<b>Volná hra:</b> vlastní firma od roku ' + START_YEAR + ' na náhodné mapě.<br><b>Testovací svět:</b> malá mapa, kde je všechno postavené, na zkoušení novinek.<br><b>3D svět:</b> zkušební 3D vzhled s vlastními uloženými hrami.');
+  ], '<b>Volná hra:</b> vlastní firma od roku ' + START_YEAR + ' na náhodné mapě.<br><b>Testovací svět:</b> malá mapa, kde je všechno postavené, na zkoušení novinek.<br><b>3D svět:</b> celá mapa ve 3D s otáčením pohledu, zatím na prohlížení, s vlastními uloženými hrami.');
 }
 // Okno s parametry nové hry: tabulka, kde jsou všechny možnosti vidět najednou a vybraná je zvýrazněná.
 // rows = [název, [[hodnota, popisek], …], vybraná hodnota, co udělat po výběru]. Nový parametr = nový řádek.

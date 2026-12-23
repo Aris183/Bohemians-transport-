@@ -77,11 +77,11 @@ export function canopy(b, x, y) {
 }
 
 // Okolí za hranicí mapy: prstence, které od okraje plynule klesají do roviny a mizí v mlze. Řeky pokračují rovně ven.
-const RINGS = [0, 3, 9, 22, 60, 260];
+const RINGS = [0, 2, 6, 14, 30, 70, 260];
 export function outside() {
-  const b = new Buf(16384), c = [0, 0, 0], dim = 0.12;
+  const b = new Buf(16384), c = [0, 0, 0];
   const at = (x, y, r) => {   // roh mapy (x, y) posunutý o r polí ven
-    const w = wetOrOut(x - 1, y - 1) || wetOrOut(x, y - 1) || wetOrOut(x - 1, y) || wetOrOut(x, y), k = Math.max(0, 1 - r / 22), h = hgt(x, y) * LEV; cornerColor(x, y, c); if (r && !w) { c[0] = 122; c[1] = 152; c[2] = 82; } mix(c, 150, 160, 140, r ? dim + Math.min(0.25, r / 300) : 0); return w && allWet(x, y) ? BED : h * k * k * (3 - 2 * k);
+    const w = wetOrOut(x - 1, y - 1) || wetOrOut(x, y - 1) || wetOrOut(x - 1, y) || wetOrOut(x, y), k = Math.max(0, 1 - r / 22), h = hgt(x, y) * LEV; cornerColor(x, y, c); if (r && !w) mix(c, 119, 154, 73, Math.min(1, r / 14)); mix(c, 142, 160, 120, Math.min(0.35, r / 200)); return w && allWet(x, y) ? BED : h * k * k * (3 - 2 * k);
   };
   const allWet = (x, y) => wetOrOut(x - 1, y - 1) && wetOrOut(x, y - 1) && wetOrOut(x - 1, y) && wetOrOut(x, y);
   const sides = [[0, 0, 1, 0, 0, -1], [N, 0, 0, 1, 1, 0], [N, N, -1, 0, 0, 1], [0, N, 0, -1, -1, 0]];

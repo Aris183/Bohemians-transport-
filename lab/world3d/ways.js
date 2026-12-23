@@ -11,7 +11,7 @@ import { isWired } from '../../src/world.js';
 import { BASE, FINE } from './buf.js';
 import { LAY } from './tex.js';
 import { M, LEV, PX, BED, DIRS, inM, isWater, groundY, rideY, deckY, roadArms, trackAt, wireArms, railBridgeAxis, tunnelFloor } from './land.js';
-import { portals, CUT } from './ground.js';
+import { portals, CUT, cornerColor } from './ground.js';
 
 const WHITE = '#ffffff', ROAD_W = 0.35 * M, UP = 0.09, RAIL_UP = 0.13;   // o kolik leží vozovka a kolejové lože nad trávou (aby neblikaly)
 const TRACK_W = 2.1, GAUGE = 0.7175, RAIL_H = 0.17;
@@ -21,7 +21,7 @@ const tileY = (x, y, u, v, up) => groundY(x + u, y + v) + up;
 // Čtvrtkruh v poli mezi dvěma kolmými rameny (poloměr půl pole kolem rohu pole): body pro pás, s = doprava od směru jízdy.
 export function arc(x, y, d1, d2, n = 7, up = UP) {
   const cx = 0.5 + 0.5 * (d1[0] + d2[0]), cy = 0.5 + 0.5 * (d1[1] + d2[1]), out = [], sg = d1[0] * d2[1] - d1[1] * d2[0] > 0 ? 1 : -1;
-  for (let i = 0; i <= n; i++) { const t = i / n * Math.PI / 2, c = Math.cos(t), s = Math.sin(t), px = -d2[0] * c - d1[0] * s, py = -d2[1] * c - d1[1] * s; out.push([(x + cx + px * 0.5) * M, tileY(x, y, 0.5, 0.5, up), (y + cy + py * 0.5) * M, px * -sg, py * -sg]); }   // p = od středu oblouku ven
+  for (let i = 0; i <= n; i++) { const t = i / n * Math.PI / 2, c = Math.cos(t), s = Math.sin(t), px = -d2[0] * c - d1[0] * s, py = -d2[1] * c - d1[1] * s; out.push([(x + cx + px * 0.5) * M, tileY(x, y, 0.5, 0.5, up), (y + cy + py * 0.5) * M, px * sg, py * sg]); }   // p = od středu oblouku ven
   return out;
 }
 const straight = (x, y, u0, v0, u1, v1, up) => { const L = Math.hypot(u1 - u0, v1 - v0), sx = -(v1 - v0) / L, sz = (u1 - u0) / L; return [[(x + u0) * M, tileY(x, y, u0, v0, up), (y + v0) * M, sx, sz], [(x + u1) * M, tileY(x, y, u1, v1, up), (y + v1) * M, sx, sz]]; };
@@ -124,10 +124,17 @@ export function portal(b, x, y) {
     const fs = [0, D].map(t => [...at(t, 0, fl(t) + (isRail ? RAIL_UP : UP)), -dy, dx]); if (isRail) { b.strip([...fs].map(q => q), TRACK_W, '#c9c4bc', LAY.track); rails(b, fs); } else b.strip(fs, wi * M, '#c4c4c4', LAY.road);
     { const k = 0.02; b.poly([at(0, -CUT, f0 - k), at(0, CUT, f0 - k), at(D, CUT, f0 - k), at(D, -CUT, f0 - k)], [0, 1, 0], '#5a554c', LAY.gravel); }
     // strop a boky nad terénem: po kouscích, dokud je střecha výš než svah (nejvýš přes dvě pole)
+    const free = k => { const X = x - dy * k, Y = y + dx * k; return inM(X, Y) && !state.bld[Y][X] && !state.road[Y][X] && !state.rail[Y][X] && !inTunnel(X, Y) && !isWater(X, Y); };
     const STEP = 0.25; for (let t = 0; t < 2.2; t += STEP) {
       const e = t + STEP, roof = f0 + H, ok = q => { const p = at(q, 0, 0); return inM(Math.floor(p[0] / M - dx * 1e-4), Math.floor(p[2] / M - dy * 1e-4)); }; if (!ok(e)) break; const gh = [[t, -w], [t, w], [e, w], [e, -w]].map(([a, s]) => g(a, s)); if (Math.min(...gh) > roof) break;
-      const tone = [128, 158, 80]; b.poly([[t, -w], [e, -w], [e, w], [t, w]].map(([a, s]) => at(a, s, roof)), [0, 1, 0], tone, LAY.grass);
-      for (const s of [-w, w]) { const a = g(t, s), c = g(e, s); if (Math.min(a, c) < roof) b.poly([at(t, s, Math.min(a, roof) - 0.4), at(e, s, Math.min(c, roof) - 0.4), at(e, s, roof), at(t, s, roof)], side(s), STONE, LAY.stone); }
+      const tone = [0, 0, 0], tc = at(t + 0.5, 0, 0); cornerColor(Math.round(tc[0] / M), Math.round(tc[2] / M), tone); b.poly([[t, -w], [e, -w], [e, w], [t, w]].map(([a, s]) => at(a, s, roof)), [0, 1, 0], tone, LAY.grass);
+      // boky: travnatý násep od okraje střechy dolů do svahu; kde vedle něco stojí, jen kamenná zeď
+      for (const s of [-w, w]) {
+        const a = g(t, s), c = g(e, s), k = Math.sign(s); if (Math.min(a, c) >= roof) continue; const oa = Math.max(0, roof - a) / M, oc = Math.max(0, roof - c) / M;
+        if (!free(k)) { b.poly([at(t, s, Math.min(a, roof) - 0.4), at(e, s, Math.min(c, roof) - 0.4), at(e, s, roof), at(t, s, roof)], side(s), STONE, LAY.stone); continue; }
+        const sl = [side(s)[0] * 0.66, 0.75, side(s)[2] * 0.66]; b.poly([at(t, s, roof), at(e, s, roof), at(e, s + k * oc, g(e, s + k * oc) - 0.1), at(t, s + k * oa, g(t, s + k * oa) - 0.1)], sl, tone, LAY.grass);
+        if (!t && oa > 0.05) { const W = k * W2, o = s + k * oa, q = g(0, o); b.poly([P(W, f0 - 0.6), P(o, q - 0.3), P(o, q + 0.1), P(W, top)], nrm, STONE, LAY.stone); b.beam(...at(F - 0.02, W, top + 0.2), ...at(F - 0.02, o, q + 0.15), 0.55, '#cfc5ae'); }   // křídlo čela podél náspu
+      }
     }
     if (list.length > 1) continue;
   }

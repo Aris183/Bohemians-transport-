@@ -12,6 +12,7 @@ import { layers, worldMaterial } from './tex.js';
 import { World3, stats } from './chunks.js';
 import { Fleet } from './vehicles.js';
 import { Moving } from './moving.js';
+import { demoTraffic, DEMO_YEAR } from './demo.js';
 import { Rig, HOME } from './camera.js';
 import { sky, lights, water, FOG, SUN } from './sky.js';
 import { M } from './land.js';
@@ -45,7 +46,7 @@ function resize() { const w = innerWidth, h = innerHeight; gl.setSize(w, h, fals
 // ---------- spuštění hry ----------
 export function start(o) {
   let msg = null;
-  if (o.slot !== undefined) msg = loadGame(o.slot); else if (o.test) { setMapSize(TEST_SIZE); resetGame(); if (o.year) state.startYear = o.year; generateWorld(7, 'flat', 'none'); buildTestWorld(); } else { setMapSize(o.size); resetGame(); generateWorld(o.seed, o.terrain, o.towns, o.industry, o.water); }
+  if (o.slot !== undefined) msg = loadGame(o.slot); else if (o.test) { setMapSize(TEST_SIZE); resetGame(); state.startYear = o.year || DEMO_YEAR; generateWorld(7, 'flat', 'none'); buildTestWorld(); syncPrices(); demoTraffic(); } else { setMapSize(o.size); resetGame(); generateWorld(o.seed, o.terrain, o.towns, o.industry, o.water); }
   if (msg) return msg; syncPrices(); state.pops = []; state.paused = false; state.newsYear = null; if (state.speedIndex === 3) state.speedIndex = 0; fleet.reset(); world.reset(); moving.reset(); waterM.userData.fit(); fleet.tick(performance.now());
   const t = state.towns.slice().sort((a, b) => b.pop - a.pop)[0], c = o.test ? [30, 38, 430] : t ? [t.x, t.y, 420] : [N / 2, N / 2, 520]; rig.follow = null; rig.look(c[0], c[1], c[2], HOME.az, HOME.tilt, true); rig.step(0); world.lod(rig.cam.position, lodNow(), 0); view.ready = false; document.getElementById('busy').className = ''; names(true); refresh(true); return null;
 }
