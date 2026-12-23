@@ -74,7 +74,7 @@ function corners(k, x, y, hd) {
 // Body ostatních vozidel poblíž: [x, y, vozidlo].
 function bodies(k) {
   const out = []; for (const v of state.trucks) {
-    if (v === k || !v.out || isPlane(v)) continue;
+    if (v === k || !v.out || isPlane(v) || v.heli) continue;
     if (isTrain(v)) { const p = trainPoints(v); p.forEach((q, i) => { out.push([q.x, q.y, v]); const r = p[i + 1]; if (r) for (const t of [0.25, 0.5, 0.75]) out.push([q.x + (r.x - q.x) * t, q.y + (r.y - q.y) * t, v]); }); continue; }
     if (Math.abs(v.x - k.x) > 3 || Math.abs(v.y - k.y) > 3) continue;
     const off = offRoad(v), f = FACE[v.face || 0], c = off ? Math.cos(headingOf(v)) : f[0], s = off ? Math.sin(headingOf(v)) : f[1], x = v.x - (off ? 0 : s * LANE), y = v.y + (off ? 0 : c * LANE), l = lenOf(v) * 0.35;
@@ -248,8 +248,8 @@ export function towHome(k) {
 }
 
 // ---- ovládání ----
-export const canDrive = k => !isPlane(k) && k.out && !k.rev && !k.back && !k.sink && !k.dead;   // vlak, který právě couvá do výhybny, nejdřív dojede
-export const canFree = k => !isPlane(k) && !isTrain(k) && k.out && !k.sink && !k.dead;
+export const canDrive = k => !isPlane(k) && !k.heli && k.out && !k.rev && !k.back && !k.sink && !k.dead;   // vlak, který právě couvá do výhybny, nejdřív dojede
+export const canFree = k => !isPlane(k) && !k.heli && !isTrain(k) && k.out && !k.sink && !k.dead;
 const giveTime = k => { if (k.drive.sp >= 0) state.speedIndex = k.drive.sp; };
 const begin = k => { state.trucks.forEach(t => { if (t !== k && t.drive) handOver(t); }); if (!k.drive) { k.drive = { gas: 0, brake: 0, steer: 0, sp: state.speedIndex }; state.speedIndex = 0; } state.hudDirty = true; };   // řídí se při rychlosti hry ×1
 export function takeOver(k) { if (!canDrive(k)) return false; begin(k); return true; }
