@@ -49,9 +49,9 @@ const BUSES = {
     const H = busBody(t, { w: 1.25, y: [0.42, 1.36, 2.44, 2.9], low: R, belt: 0.1, mid: C, up: C, roof: C, rake: 0.42, back: 0.3, rf: [0.75, 0.75], rb: 0.45, bow: 0.16, chin: 0.18, win: [[0.62, 1.08], [1.24, 1.88], ...panes(2.0, 9.95, 6, 0.12)], doors: [[2.35, 3.5, 2], [8.7, 9.85, 2]], driver: [0.56, 1.14], ax, r: 0.51, arch: 0.12, wr: 0.14, frame: M.chrome, edge: 0.025 });
     frontGlass(t, H, [[-1.02, -0.025], [0.025, 1.02]], 1.44, 2.36, { r: 0.16 }); rearGlass(t, H, [[-0.85, 0.85]], 1.5, 2.25);
     t.decal(H, 'F', -0.42, 0.42, 0.66, 0.98, M.chrome, { nu: 4 }); t.decal(H, 'F', -0.37, 0.37, 0.7, 0.94, M.dark, { nu: 4, k: 2 }); eyes(t, H, 0.84, 0.74); t.box(-0.02, 0.2, 0.4, 0.52, -0.9, 0.9, M.chrome); t.decal(H, 'F', -0.5, 0.5, 2.48, 2.66, M.sign, { nu: 5, r: 0.02 }); t.tail(10.75, 0.75, 0.8); return t.done(); } },
-  // Karosa ŠM 11 (1964–1981): hranatá panelová skříň, troje dveře.
+  // Karosa ŠM 11 (1964–1981) podle fotky pražského vozu 7135: krémové čelo s děleným oknem, dvojice kulatých světel a mřížka, červený nárazník, pás pod okny a spodek boků.
   karosa_sm11: { L: 10.985, make() {
-    const R = 0xb52a1f; return box3(10.985, { R, C: 0xeae4d4, y: [0.4, 1.3, 2.52, 2.98], rake: 0.14, bow: 0.1, rf: 0.18, ax: [2.22, 7.72], win: panes(1.45, 10.75, 7, 0.1), doors: [[0.5, 1.5, 3], [4.7, 5.95, 4], [9.2, 10.45, 4]], round: true, ov: 0.14 }); } },
+    const R = 0xb52a1f; return box3(10.985, { R, C: 0xeae4d4, y: [0.4, 1.3, 2.52, 2.98], rake: 0.14, bow: 0.1, rf: 0.24, ax: [2.22, 7.72], win: panes(1.45, 10.75, 7, 0.1), doors: [[0.5, 1.5, 3], [4.7, 5.95, 4], [9.2, 10.45, 4]], round: true, cream: true }); } },
   // Karosa B 731 (1981–1996).
   karosa_b731: { L: 11.055, make() { return box3(11.055, { R: 0xb0261c, C: 0xece7da, y: [0.38, 1.26, 2.62, 3.1], rake: 0.1, bow: 0.06, rf: 0.1, ax: [2.29, 7.89], win: panes(1.7, 10.85, 6, 0.09), doors: [[0.45, 1.5, 2], [4.75, 6.0, 2], [9.3, 10.55, 2]], mask: true }); } },
   // Karosa B 931 (1995–2002): jako B 731, novější oblejší čelo.
@@ -66,10 +66,16 @@ const BUSES = {
 // Hranaté Karosy (ŠM 11, B 731, B 931): společná skříň, liší se čelem, okny a dveřmi.
 function box3(L, o) {
   const t = road(L), R = paint(o.R, 0.45), C = paint(o.C, 0.5), W = { r: 0.51, w: 0.27, rim: 'disc', c: 0xb9bcbf }; t.axle({ a: o.ax[0], z: 1.27, ...W }); t.axle({ a: o.ax[1], z: 1.27, dual: true, ...W });
-  const [y0, y1, y2] = o.y, H = busBody(t, { w: 1.25, y: o.y, low: R, up: C, roof: C, belt: o.belt ?? 0.14, mid: C, rake: o.rake, back: 0.08, rf: o.rf, rb: 0.14, bow: o.bow, tuck: 0.06, win: [[0.55, o.win[0][0] - 0.1], ...o.win], doors: o.doors, doorGlass: o.glassDoor, doorM: R, ax: o.ax, r: 0.51, arch: 0.11, wr: o.round ? 0.1 : 0.06, head: 0.14, vent: true });
+  const [y0, y1, y2] = o.y, H = busBody(t, { w: 1.25, y: o.y, low: o.cream ? C : R, up: C, roof: C, belt: o.belt ?? 0.14, mid: C, rake: o.rake, back: 0.08, rf: o.rf, rb: 0.14, bow: o.bow, tuck: 0.06, win: [[0.55, o.win[0][0] - 0.1], ...o.win], doors: o.doors, doorGlass: o.glassDoor, doorM: R, ax: o.ax, r: 0.51, arch: 0.11, wr: o.round ? 0.1 : 0.06, head: 0.14, vent: true });
   frontGlass(t, H, o.round ? [[-1.08, -0.02], [0.02, 1.08]] : [[-1.1, 1.1]], y1 - (o.low || 0.02), y2 - 0.2, { r: 0.1 }); rearGlass(t, H, [[-0.9, 0.9]], y1 + 0.2, y2 - 0.2);
   t.decal(H, 'F', -0.62, 0.62, y2 - 0.12, y2 + 0.1, M.dark, { nu: 5, r: 0.02 }); t.decal(H, 'F', -0.55, 0.55, y2 - 0.09, y2 + 0.07, M.sign, { nu: 5, r: 0.01, k: 2 });
-  if (o.mask) t.decal(H, 'F', -0.98, 0.98, 0.66, 0.94, M.dark, { nu: 6, r: 0.04 }); both(s => { t.decal(H, 'F', s * 0.78 - 0.14, s * 0.78 + 0.14, 0.67, 0.93, M.lamp, { nu: 2, r: o.round ? 0.12 : 0.05, k: 2 }); t.decal(H, 'B', s * 1.0 - 0.09, s * 1.0 + 0.09, 0.75, 1.05, M.red, { r: 0.02 }); });
+  if (o.cream) {   // ŠM 11: červené pruhy na bocích, mřížka a čtyři kulatá světla
+    t.decal(H, 'S', 0.32, L - 0.2, y1 - 0.36, y1 - 0.04, R, { r: 0, k: 0.4, nu: 8 }); t.decal(H, 'S', 0.32, L - 0.2, y0 + 0.02, y0 + 0.36, R, { r: 0, k: 0.4, nu: 8 });
+    t.decal(H, 'F', -0.52, 0.52, 0.66, 0.96, M.chrome, { nu: 5, r: 0.03 }); t.decal(H, 'F', -0.48, 0.48, 0.69, 0.93, M.dark, { nu: 5, r: 0.02, k: 2 }); for (let i = 0; i < 4; i++) t.decal(H, 'F', -0.48, 0.48, 0.725 + i * 0.055, 0.74 + i * 0.055, M.chrome, { nu: 5, r: 0, k: 3 });
+    eyes(t, H, 0.82, 0.71, 0.09); eyes(t, H, 0.82, 0.94, 0.09); t.decal(H, 'S', 0.3, 0.52, y1 - 0.1, y1 - 0.02, M.orange, { r: 0.01, k: 2 }); both(s => t.decal(H, 'B', s * 1.0 - 0.09, s * 1.0 + 0.09, 0.75, 1.05, M.red, { r: 0.02 }));
+    t.box(-0.04, 0.2, y0 + 0.02, y0 + 0.24, -1.2, 1.2, R); t.mirror(0.2, 2.05, 1.12); return t.done();
+  }
+  if (o.mask) t.decal(H, 'F', -0.98, 0.98, 0.66, 0.94, M.dark, { nu: 6, r: 0.04 }); both(s => { t.decal(H, 'F', s * 0.78 - 0.14, s * 0.78 + 0.14, 0.67, 0.93, M.lamp, { nu: 2, r: 0.05, k: 2 }); t.decal(H, 'B', s * 1.0 - 0.09, s * 1.0 + 0.09, 0.75, 1.05, M.red, { r: 0.02 }); });
   t.box(-0.03, 0.14, y0 + 0.02, y0 + 0.16, -1.1, 1.1, o.glassDoor ? R : M.chrome); t.mirror(0.2, 2.05, 1.12); return t.done();
 }
 
