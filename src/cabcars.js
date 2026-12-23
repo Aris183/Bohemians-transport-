@@ -1,6 +1,7 @@
 // Vozidla v pohledu z kabiny: 3D modely ve skutečných rozměrech (metry) a jejich poloha na silnici, na kolejích nebo ve vzduchu. Jen čte stav hry.
 import { state } from './state.js';
 import { CARGO, WAGONS, WAGON_M, COUPLE_M, LOCO_M, TILE_M } from './config.js';
+import { offRoad, headingOf } from './drive.js';
 import { effWagons, locoOf, isTrain, isBus, isMail, isPlane, capOf } from './trucks.js';
 import { isEv } from './ebus.js';
 import { consistTrail } from './traffic.js';
@@ -213,8 +214,8 @@ export function posesOf(k, dt, warp) {
   const a = 1 - Math.exp(-dt * 9), at = i => t.p[i] || (t.p[i] = {}), len0 = modelOfCar(k, 0).len;
   if (!isTrain(k)) {
     const o = at(0); ease(o, k.x, k.y, a);
-    const want = isPlane(k) ? k.hd || 0 : FACE_A[k.face || 0]; if (t.ang === undefined) t.ang = want; else t.ang += Math.atan2(Math.sin(want - t.ang), Math.cos(want - t.ang)) * (1 - Math.exp(-dt * 7));
-    const L = isPlane(k) ? 0 : LANE; if (isPlane(k)) { t.z = t.z === undefined ? k.z || 0 : t.z + ((k.z || 0) - t.z) * a; }
+    const off = !isPlane(k) && offRoad(k), want = isPlane(k) ? k.hd || 0 : off ? headingOf(k) : FACE_A[k.face || 0]; if (t.ang === undefined) t.ang = want; else t.ang += Math.atan2(Math.sin(want - t.ang), Math.cos(want - t.ang)) * (1 - Math.exp(-dt * 7));
+    const L = isPlane(k) || off ? 0 : LANE; if (isPlane(k)) { t.z = t.z === undefined ? k.z || 0 : t.z + ((k.z || 0) - t.z) * a; }
     return [{ k, i: 0, x: o.x + 0.5 - Math.sin(t.ang) * L, y: o.y + 0.5 + Math.cos(t.ang) * L, ang: t.ang, len: len0, z: t.z || 0 }];
   }
   const tr = consistTrail(k), ahead = k.rev ? (k.hist || []).slice().reverse() : k.path || [], n = effWagons(k).length, wl = WAGON_M / TILE_M, gap = COUPLE_M / TILE_M, out = [];
