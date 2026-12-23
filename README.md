@@ -447,6 +447,12 @@ Kreslit celou mapu tvar po tvaru každý snímek je na telefonu pomalé. Proto `
 
 Při velkém přiblížení (`S_MAX`) je vidět málo polí, takže se kreslí přímo postaru, bez mezipaměti.
 
+**Aby se obraz necukal:** při posouvání se blok těsně za okrajem obrazovky připraví předem, jeden za snímek (`ahead`). Otisk se za běhu kontroluje u každého bloku v každém druhém snímku, při pauze vždy. Letadla, letiště, popisky a hledání stromů „před stavbou“ mimo obrazovku se přeskočí (`outside`).
+
+**Měření rychlosti:** `node tools/measure-perf.js [velka|test] [zpomalení] [profil]` změří na zpomaleném procesoru snímky, krok simulace, hledání cest, změnu měsíce, uložení, start a paměť. `node tools/measure-perf.js shoda <složka>` uloží otisk stavu hry a snímky při zastaveném čase: spusť před úpravou a po ní a složky porovnej.
+
+**Koleje a semafory:** když nová stavba mění koleje jinak než přes `spend` nebo `commitLine` v `buildings.js`, zavolej `railsTouched()` z `traffic.js`. Bez toho si úseky mezi semafory změny všimnou až do 16 průchodů smyčky (0,8 s).
+
 **Stromy:** kopírují se z jednoho společného plátna (`treeart.js`), otisk `chunkSig()` obsahuje i vysázené stromky (`state.regrow`) a tunely. Před vozidlem, budovou a stožárem se znovu kreslí jen kus stromu, který je kryje (`treesInFront`).
 
 **Důležité:** když přidáš do podkladu něco, co závisí na novém údaji ve `state` (např. koleje nebo nový druh terénu), přidej ho i do otisku v `chunkSig()`. Jinak se změna na mapě neukáže, dokud se obdélník nepřekreslí z jiného důvodu.
