@@ -8,7 +8,7 @@ const shot = process.argv[2];
   const go = async re => { const l = p.locator('#menu button', { hasText: re }).first(); await l.click(); await p.waitForTimeout(80); };   // skutečné klepnutí
   await go(/Nová hra/); ok(await p.locator('#menu button', { hasText: 'Příběh' }).isDisabled(), 'Příběh má být šedý');
   await go(/Volná hra/); for (const r of [/^64 × 64/, /^Hory/, /^Ostrovy/]) await go(r);
-  const on = await p.evaluate(() => [...document.querySelectorAll('#menu .setup .on')].map(x => x.textContent).join()); ok(on.split(',').length === 5, 'zvýrazněné volby: ' + on);
+  const on = await p.evaluate(() => [...document.querySelectorAll('#menu .setup .on')].map(x => x.textContent).join()); ok(on.split(',').length === 6, 'zvýrazněné volby: ' + on);
   const box = await p.locator('#menu .setup').boundingBox();  ok(box.y >= 0 && box.height <= 320, 'okno se nevejde na telefon: ' + box.height); console.log('okno', JSON.stringify(box)); if (shot) await p.screenshot({ path: shot });
   await go(/Začít/); await p.waitForTimeout(900);
   const r = await p.evaluate(async () => {

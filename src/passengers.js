@@ -5,6 +5,7 @@ import { AIR, NEAR, B, DAY_TICKS, PAX_PER_POP, PAX_WAIT_MAX, MAIL_PER_POP, MAIL_
 import { state } from './state.js';
 import { inMap, stW, stH } from './world.js';
 import { housePop } from './towns.js';
+import { rivalTakes, rivalOverflow } from './rivals.js';
 
 export const townById = id => state.towns.find(t => t.id === id) || null;
 
@@ -62,10 +63,11 @@ export function dailyPassengers() {
       if (!sum) return;
       st[P.acc] = (st[P.acc] || 0) + c.pop / P.per / 30;
       let n = Math.floor(st[P.acc]); if (!n) return;
-      st[P.acc] -= n; n = Math.min(n, P.max - waitingTotal(st, pool));
+      const asked = n, rival = pool === 'pax' && !!state.rivals; st[P.acc] -= n; n = Math.min(n, P.max - waitingTotal(st, pool)); if (rival) rivalOverflow(home.id, dest, sum, asked - Math.max(0, n));
       for (; n > 0; n--) {   // každý cestující (kus pošty) si vylosuje cíl podle vah
         let r = Math.random() * sum, d = 0;
         while (d < dest.length - 1 && r >= dest[d].w) { r -= dest[d].w; d++; }
+        if (rival && rivalTakes(home.id, dest[d].id)) continue;   // jede s konkurencí
         st[pool][dest[d].id] = (st[pool][dest[d].id] || 0) + 1;
       }
     });

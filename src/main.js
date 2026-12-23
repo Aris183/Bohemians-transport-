@@ -20,6 +20,7 @@ import { initMenu, showPause, hideMenu, showBankrupt } from './menu.js';
 import { initSeeThrough } from './seethrough.js';
 import { loadGame, loadText, saveGame } from './saves.js';
 import { syncPrices } from './economy.js';
+import { initRivals } from './rivals.js';
 import { vehName } from './trucks.js';
 import { N, setMapSize } from './config.js';
 import { initMinimap } from './minimap.js';
@@ -56,7 +57,7 @@ matchMedia('(orientation: portrait)').addEventListener('change', syncRotate);
 // opts = { size, terrain, towns, industry, water } z obrazovky Nová hra
 export function startNew(opts) {
   if (opts.test) { setMapSize(TEST_SIZE); resetGame(); if (opts.year) state.startYear = opts.year; generateWorld(7, 'flat', 'none'); buildTestWorld(); enterGame(); cam.z = 0.5; cam.x = window.innerWidth / 2 - (40 - 40) * 16 * cam.z; cam.y = window.innerHeight / 2 - (40 + 40) * 8 * cam.z; state.redraw = true; return; }   // testovací svět (vývoj)
-  setMapSize(opts.size); resetGame(); generateWorld(undefined, opts.terrain, opts.towns, opts.industry, opts.water); enterGame(); state.newsYear = state.startYear;
+  setMapSize(opts.size); resetGame(); generateWorld(undefined, opts.terrain, opts.towns, opts.industry, opts.water); enterGame(); initRivals(opts.rivals); state.newsYear = state.startYear;
 }
 function startLoad(slot, text) { const msg = text !== undefined ? loadText(text) : loadGame(slot); if (msg) return msg; enterGame(); return null; }
 

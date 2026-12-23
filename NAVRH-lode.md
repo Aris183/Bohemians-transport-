@@ -1,4 +1,13 @@
-# Návrh: lodě a přístavy – K SCHVÁLENÍ (v kódu zatím nic není)
+# Návrh: lodě a přístavy – varianta A je HOTOVÁ
+
+**Stav:** varianta A je v kódu (`src/ships.js`, `src/shipart.js`, háčky v `trucks.js` a `buildings.js`), s doporučenými odpověďmi z části 8. Popis současného chování je v README („Lodě a přístavy“). Text níže je původní návrh a zůstává kvůli důvodům a variantám B a C.
+
+Co je jinak než v návrhu:
+- Přístav má **2×2 pole** místo 3×2 (snáz se vejde na břeh) a loď stojí na vodním poli vedle něj, ne uvnitř budovy.
+- Osobní loď je hotová hned, protože přístav je stejná společná stanice jako nádraží.
+- Navíc je **překládka** mezi auty/vlaky a loděmi přes společný sklad do 3 polí.
+- Mapa má řeku vždy, hlášku o chybějící vodě generátor nepotřebuje.
+- Zvuk lodí a pohled z kabiny nejsou.
 
 Podle pravidel projektu je to velká změna, proto nejdřív varianty a doporučení. Vzorem je schválený a implementovaný návrh letadel (`NAVRH-letadla.md`, kód v `src/air.js` a `trucks.js`). V ROADMAPU jsou lodě v sekci „Další dopravní prostředky“, bod 3.
 

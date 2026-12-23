@@ -7,6 +7,7 @@ import { saveGame, slotInfo, SLOTS } from '../../src/saves.js';
 import { S3, start, project, view, keepView, applyQuality } from './main.js';
 import { syncSeason } from './season.js';
 import { settings } from '../../src/settings.js';
+import { HQ_TOP } from '../../src/hqart.js';
 import { M, groundY } from './land.js';
 
 const el = id => document.getElementById(id), MONTHS = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'];
@@ -14,8 +15,8 @@ const dateText = (day, y0) => Math.floor(day % 30) + 1 + '. ' + MONTHS[Math.floo
 let sel = null, hintT = 0, nTick = 0, lastDate = '', lastMoney = '';
 
 // ---------- výška staveb pro klepnutí ----------
-const TALL = { [B.HOUSE]: 7, [B.DEPOT]: 6, [B.RDEPOT]: 7, [B.TOWER]: 16, [B.WIND]: 40, [B.POWER]: 14, [B.NUCLEAR]: 20, [B.SMELTER]: 10, [B.MILL]: 13, [B.HOPYARD]: 7, [B.BREWERY]: 14, [B.VINEYARD]: 3, [B.FACTORY]: 9, [B.AIRPORT]: 1, [B.AIRPORT_L]: 1, [B.STOP]: 0.6, [B.RSTOP]: 0.6 };
-const height = (x, y) => { const b = state.bld[y][x]; if (b === B.HELIPORT) return state.org[y][x].y === y ? 5 : 0.4; return b ? TALL[b] ?? 5 : 0; };
+const TALL = { [B.HOUSE]: 7, [B.DEPOT]: 6, [B.RDEPOT]: 7, [B.TOWER]: 16, [B.WIND]: 40, [B.POWER]: 14, [B.NUCLEAR]: 20, [B.SMELTER]: 10, [B.MILL]: 13, [B.HOPYARD]: 7, [B.BREWERY]: 14, [B.VINEYARD]: 3, [B.FACTORY]: 9, [B.AIRPORT]: 1, [B.AIRPORT_L]: 1, [B.PORT]: 6, [B.STOP]: 0.6, [B.RSTOP]: 0.6 };
+const height = (x, y) => { const b = state.bld[y][x]; if (b === B.HELIPORT) return state.org[y][x].y === y ? 5 : 0.4; if (b === B.HQ) return HQ_TOP[(state.firm.hq || { lv: 1 }).lv - 1]; return b ? TALL[b] ?? 5 : 0; };
 // Klepnutí: nejdřív vozidlo, pak stavba, jinak pole. Místo pro budoucí stavění: hit = { x, y } pole pod prstem.
 export function tapped(px, py) {
   const v = S3.fleet.hit(px, py, 26, project); if (v) { sel = { car: v }; return panel(); }

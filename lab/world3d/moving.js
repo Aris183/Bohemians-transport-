@@ -4,7 +4,8 @@ import { N, SIZE, B } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { gateDown, gateBroken } from '../../src/crossing.js';
 import { windNow } from '../../src/renew.js';
-import { isTrain, locoOf } from '../../src/trucks.js';
+import { isTrain, locoOf, modelOf } from '../../src/trucks.js';
+import { boatModel } from '../../src/ship3d.js';
 import { modelOfCar } from '../../src/cabcars.js';
 import { gateSpots, signalSpots } from './ways.js';
 import { INDS, plantModel, plantLevel, bladeModel } from './objects.js';
@@ -41,6 +42,7 @@ export class Moving {
     const W = state.wrecks || [], w = this.room('wreck', W.length); W.forEach((k, i) => { const y = rideY(k.x + 0.5, k.y + 0.5); dummy.position.set((k.x + 0.5) * M, y, (k.y + 0.5) * M); dummy.rotation.set(0, k.x * 2 + k.y, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); w.setMatrixAt(i, dummy.matrix); if (Math.random() < 0.7) this.emit((k.x + 0.5) * M, y + 2, (k.y + 0.5) * M, Math.random() < 0.5 ? 3 : 2, 2.4); }); w.count = W.length; if (W.length) w.instanceMatrix.needsUpdate = true;
     if (state.paused || state.speedIndex === 3) return; this.acc++;
     for (const r of fleet.list) if (r.n && isTrain(r.k) && (r.k.id + this.acc) % 3 === 0 && this.close(r.x, r.z, 700)) { const k = r.k, l = locoOf(k), md = modelOfCar(k, 0), c = md.chimney || md.exhaust; if (!c || l.kind === 'electric' || !k.v && this.acc % 4) continue; const a = r.b[3]; this.emit(r.b[0] + Math.cos(a) * c[0], r.b[1] + c[2], r.b[2] + Math.sin(a) * c[0], l.kind === 'steam' ? 0 : 2, l.kind === 'steam' ? 1.9 : 0.8); }
+    for (const r of fleet.list) if (r.n && r.k.ship && r.k.model && modelOf(r.k).steam && (r.k.id + this.acc) % 4 === 0 && this.close(r.x, r.z, 700)) { const c = boatModel(r.k).chimney, a = r.b[3]; this.emit(r.b[0] + Math.cos(a) * c[0], r.b[1] + c[2], r.b[2] + Math.sin(a) * c[0], 1, 1.8); }
     this.stacks.forEach((s, i) => { if ((i * 5 + this.acc) % 9 === 0 && this.close(s.x, s.z, 900)) this.emit(s.x, s.y, s.z, s.big ? 0 : 1, s.big ? 3.4 : 2.2); });
   }
   close(x, z, d) { return Math.abs(x - this.cx) < d && Math.abs(z - this.cz) < d; }

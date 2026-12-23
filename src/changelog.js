@@ -2,6 +2,32 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.138', d: '23. 12. 2026', name: 'Lodě a přístavy', items: [
+    '<b>🚢 Lodě</b> mají vlastní nabídku. Postav dva přístavy na stejné vodě, klepni na přístav a kup loď.',
+    'Nákladní parník, motorová loď a tlačný remorkér uvezou hodně za levný provoz. Osobní lodě vozí lidi.',
+    '<b>Překládka:</b> auto nebo vlak přiveze náklad k přístavu, loď ho odveze dál a výdělek se rozdělí.',
+    'Lodě proplouvají pod mosty a v řece se vyhnou. Loď bez trasy zakotví u břehu.',
+    'Na nových mapách teče řeka, jen u volby Voda „Skoro žádná“ ne. V rozehrané hře záleží na tom, kolik je tam vody.',
+    'Přístav stojí malou měsíční údržbu. Přístavy i lodě jsou vidět také ve 3D krajině.',
+  ] },
+  { v: '0.137', d: '23. 12. 2026', name: 'Sídlo společnosti', items: [
+    '<b>🏢 Sídlo firmy:</b> postavíš ho v nabídce Krajina nebo v Přehledu na záložce Firma. První je zdarma, přestěhování stojí 1 % hodnoty firmy.',
+    'Budova <b>roste s hodnotou firmy</b> v pěti stupních, od malé kanceláře po výškovou budovu. Vzhled odpovídá době, ve které vyrostla.',
+    'Klepnutím na sídlo uvidíš hodnotu firmy, zisk za rok, počet vozidel a svůj podíl.',
+    'Firmě dáš <b>název, logo a barvu</b>. Ukážou se na budově, vlajce, v panelu a v novinách.',
+    'Přehled má novou záložku <b>Firma</b>, funguje i bez sídla. Vozidla se zatím nepřebarvují.' ] },
+  { v: '0.136', d: '23. 12. 2026', name: 'Auta a autobusy ve 3D', items: [
+    '<b>🚚 3D modely</b> mají nákladní a poštovní auta i autobusy, od Pragy L po Citaro. Každý typ má svoji délku a tvar. Tvary jsou zatím odhad, s fotkami je teprve porovnáme.',
+    '<b>Na autě vidíš, co veze a kolik:</b> uhlí, klády, prkna, cihly, cisternu s vodou, jutové žoky s chmelem, sudy piva nebo vína.',
+    'Auta plynule zatáčejí, na svahu a mostě se naklánějí a v zimě mají na střeše sníh.',
+    'Modely uvidíš zblízka i v krajině <b>3D svět (beta)</b>.',
+    'V Nastavení je místo „Vlaky“ přepínač <b>Vozidla: 3D modely / kreslené</b>. Elektrická auta a elektrobusy zůstávají zatím kreslené.' ] },
+  { v: '0.135', d: '23. 12. 2026', name: 'Konkurence', items: [
+    '<b>🏢 Konkurenční firmy:</b> ve Volné hře zapneš klidnou nebo tvrdou konkurenci (výchozí je vypnutá). Firmy vozí lidi mezi městy, rostou i krachují. Vozidla na mapě zatím nemají.',
+    'Když nestíháš odvážet cestující, část ti vezmou. Přidej autobusy a firma linku zruší.',
+    '<b>Přehled → Konkurence</b> ukáže hodnotu firem, jejich linky a zprávy. Podíly v nich kupuješ a prodáváš po 10 %, až do úplného převzetí.',
+    'V nouzi můžeš konkurenci prodat až 40 % své firmy a později je odkoupit zpět.',
+    'Dopravní firmy mají rubriku v novinách. Hodnota tvé firmy nově počítá i stavby a zisk.' ] },
   { v: '0.134', d: '23. 12. 2026', name: 'Pivovar, vinohrad a jednodušší růst měst', items: [
     '<b>Města rostou podle tří skupin:</b> Doprava, Zásobování a Stavby. Z každé stačí jedna věc a nic není povinné. Činžákům stačí prkna nebo cihly.',
     '<b>Chmelnice a pivovar:</b> z chmele a obilí se vaří pivo pro města. Farma tak vozí do mlýna i do pivovaru.',
