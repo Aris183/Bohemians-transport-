@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1000, height: 560 } }), errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
   await p.goto('http://localhost:8765/'); await p.waitForTimeout(400);
-  for (const t of ['Nová hra', 'Testovací']) await p.evaluate(t => [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)).click(), t); await p.waitForTimeout(900);
+  for (const t of ['Nová hra', 'Testovací', 'Testovací']) await p.evaluate(t => [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)).click(), t); await p.waitForTimeout(900);
   await p.evaluate(() => [...document.querySelectorAll('#bar button')].find(x => /Infrastruktura/.test(x.textContent)).click()); const lock = [];
   for (const [n, y, k] of [['Větrná elektrárna', 1993, 'wind'], ['Solární elektrárna', 1998, 'solar'], ['Úložiště', 2017, 'store']]) { const tap = async year => { await p.evaluate(async y => { const { state: s } = await import('/src/state.js'); s.startYear = y; s.day = 1; }, year); await p.click('#tb button[aria-label="' + n + '"]'); return p.evaluate(async () => (await import('/src/state.js')).state.mode); }; const a = await tap(y - 1), c = await tap(y); lock.push(a !== k && c === k); }
   const r = await p.evaluate(async () => {

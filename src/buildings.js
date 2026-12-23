@@ -1,6 +1,6 @@
 // Stavění, bourání a popis budov.
 // BUILDING_TYPES je připravená na budoucí výrobní řetězce: inputs = co budova spotřebuje, outputs = co vyrobí.
-import { B, T, DAY_TICKS, COST, CARGO, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, bldH, isAirport, STATION_TYPES, HOLE_CHANCE, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, INDUSTRY_TYPES, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, QUARRY_STOCK_MAX, FARM_STOCK_MAX, IRON_STOCK_MAX, STEEL_STOCK_MAX, GOODS_STOCK_MAX, WELL_STOCK_MAX, TOWER_STOCK_MAX, WATER_PER_POP, shaftCost, industryOfCode, wagonsFit, POWER_USE, RENEW, renewOf } from './config.js';
+import { B, T, DAY_TICKS, COST, CARGO, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, bldH, isAirport, STATION_TYPES, HOLE_CHANCE, KEEP_CLEAR_DAYS, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, INDUSTRY_TYPES, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, QUARRY_STOCK_MAX, FARM_STOCK_MAX, IRON_STOCK_MAX, STEEL_STOCK_MAX, GOODS_STOCK_MAX, WELL_STOCK_MAX, TOWER_STOCK_MAX, WATER_PER_POP, shaftCost, industryOfCode, wagonsFit, POWER_USE, RENEW, renewOf } from './config.js';
 import { state, notify } from './state.js';
 import { book } from './finance.js';
 import { planWire, commitWire, dropWire } from './wire.js';
@@ -17,6 +17,7 @@ import { stationGone, stationBack } from './trucks.js';
 import { borderInfo, importStationLines } from './import.js';
 import { nuclearInfo } from './nuclear.js';
 import { growthLines } from './growth.js';
+import { houseDemolition, houseGone, noteTrees, ratingLine, plantTown, bribeTown } from './rating.js';
 import { catchment, paxPerMonth, townById, waitingText } from './passengers.js';
 
 export const BUILDING_TYPES = {
@@ -437,7 +438,7 @@ function inspectDemolish(t, fromDrag) {
     if (fromDrag) return { ok: false, msg: '' };
     if (b === B.TOWER) { if (fromDrag) return { ok: false, msg: '' }; return { ok: true, kind: 'tower', cost: 0, b, o }; }
     if (industryOfCode(b)) return { ok: false, msg: 'Průmyslový podnik zbourat nejde.' };
-    if (b === B.HOUSE) return { ok: false, msg: 'Domy města zatím zbourat nejde.' };
+    if (b === B.HOUSE) { const h = houseDemolition(t.x, t.y); return h.ok ? { ok: true, kind: 'house', cost: h.cost, b, o: { x: t.x, y: t.y } } : h; }
     kind = b === B.SUBST ? 'subst' : b === B.EXPORT ? 'exportSub' : renewOf(b) ? renewOf(b) : isAirport(b) ? 'airport' : b === B.DEPOT || b === B.RDEPOT ? 'depot' : 'station';
   } else if (state.tunnel[t.y][t.x]) kind = 'tunnel';
   else if (state.rail[t.y][t.x]) kind = 'rail';  // i šikmá (rail 2)
@@ -481,6 +482,8 @@ function doDemolish(t, fromDrag, quiet) {
   else spend(cost, t.x, t.y, quiet);
   const wired = b === B.RSTOP && stationAtTile(t.x, t.y) || null, freed = wired ? [] : run ? run.slice() : [t];
   if (wired) for (let a = 0; a < stW(wired); a++) for (let c = 0; c < stH(wired); c++) freed.push({ x: wired.x + a, y: wired.y + c });
+  freed.forEach(q => { state.keepClear[q.y * N + q.x] = state.day + KEEP_CLEAR_DAYS; }); if (b && !wired) for (let y = o.y; y < o.y + bldH(b); y++) for (let x = o.x; x < o.x + SIZE[b]; x++) state.keepClear[y * N + x] = state.day + KEEP_CLEAR_DAYS;   // město tu chvíli nestaví (growth.js)
+  if (kind === 'house') return { ok: true, msg: razeHouse(o, cost, false) };
   if (b) {
     const rs = b === B.RSTOP ? stationAtTile(t.x, t.y) : null, gone = rs || state.stations.find(s => s.x === o.x && s.y === o.y);
     if (rs) { for (let a = 0; a < stW(rs); a++) for (let c = 0; c < stH(rs); c++) { state.bld[rs.y + c][rs.x + a] = 0; state.org[rs.y + c][rs.x + a] = null; } }   // celé nástupiště
@@ -491,7 +494,7 @@ function doDemolish(t, fromDrag, quiet) {
     else if (kind === 'tower') state.inds.tower = state.inds.tower.filter(w => !(w.x === o.x && w.y === o.y));
     else if (rs) state.stations = state.stations.filter(q => q !== rs);
     else if (kind === 'airport') { state.depots = state.depots.filter(d => !(d.x === o.x && d.y === o.y)); state.stations = state.stations.filter(s => !(s.x === o.x && s.y === o.y)); }
-    else if (kind === 'depot') state.depots = state.depots.filter(d => !(d.x === o.x && d.y === o.y));
+    else if (kind === 'depot') { state.depots = state.depots.filter(d => !(d.x === o.x && d.y === o.y)); removeLineAt(o.x, o.y); }
     else state.stations = state.stations.filter(s => !(s.x === o.x && s.y === o.y));
     if (gone) stationGone(gone);   // vozidla, která na ni jezdila
   } else if (kind === 'tunnel') {   // zboří se celý tunel včetně silnice/koleje na vjezdech
@@ -500,7 +503,7 @@ function doDemolish(t, fromDrag, quiet) {
   else if (kind === 'road') { state.road[t.y][t.x] = 0; state.hole[t.y][t.x] = 0; }
   else if (kind === 'pline') removeLineAt(t.x, t.y);
   else if (kind === 'bridge') run.forEach(q => { state.bridge[q.y][q.x] = 0; state.fnd[q.y][q.x] = 0; });
-  else { state.map[t.y][t.x] = T.GRASS; state.stock[t.y][t.x] = 0; }   // zbouraný les už nenaroste
+  else { noteTrees(t.x, t.y, -1); state.map[t.y][t.x] = T.GRASS; state.stock[t.y][t.x] = 0; }   // zbouraný les už nenaroste
   dropWire(freed);   // trolej zmizí s kolejí
   state.trucks.forEach(k => { if (k.out) k.path = []; });   // jedoucí auta si najdou cestu znovu
   touchPower(); state.redraw = true;
@@ -512,13 +515,13 @@ export const demolish = t => doDemolish(t, false).msg;
 // Jednou za měsíc: na náhodných polích silnice (ne pod zastávkou) vznikne výmol. Silnice města (road 2) se o sebe stará samo.
 export const allHoles = () => { const out = []; state.hole.forEach((r, y) => r.forEach((v, x) => { if (v) out.push({ x, y }); })); return out; };
 export function monthlyHoles() {
-  let n = 0; const had = allHoles().length;
+  let n = 0, at = null; const had = allHoles().length, go = () => ' <button data-go="' + at.x + ',' + at.y + '">📍 Ukázat</button>';
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++)
-    if (state.road[y][x] === 1 && !state.rail[y][x] && !state.bld[y][x] && !state.hole[y][x] && Math.random() < HOLE_CHANCE) { state.hole[y][x] = 1; n++; }
+    if (state.road[y][x] === 1 && !state.rail[y][x] && !state.bld[y][x] && !state.hole[y][x] && Math.random() < HOLE_CHANCE) { state.hole[y][x] = 1; n++; at = { x, y }; }
   if (n) state.redraw = true;
   // zpráva u prvního výmolu a pak po každých deseti, ať neruší každý měsíc
-  if (n && !had) notify('🕳️ Na silnici vznikl <b>výmol</b> a ničí auta. Klepni na něj a oprav ho.');
-  else if (n && Math.floor(had / 10) !== Math.floor((had + n) / 10)) notify('🕳️ Na silnicích už je <b>' + (had + n) + '</b> výmolů a auta se kvůli nim kazí. Klepni na kterýkoli a dej Opravit všechny.');
+  if (n && !had) notify('🕳️ Na silnici vznikl <b>výmol</b> a ničí auta. Klepni na něj a oprav ho.' + go());
+  else if (n && Math.floor(had / 10) !== Math.floor((had + n) / 10)) notify('🕳️ Na silnicích už je <b>' + (had + n) + '</b> výmolů a auta se kvůli nim kazí. Klepni na kterýkoli a dej Opravit všechny.' + go());
   return n;
 }
 // Oprava výmolu (klepnutí na výmol → Opravit).
@@ -685,7 +688,7 @@ function infoOf(o) {
     lines.push('<b>Postaveno:</b> ' + year + ', ' + look.text);
     if (type !== 5) lines.push('<b>Obyvatel:</b> ' + housePop(o.x, o.y, type));
     if (town) lines.push('<b>Město:</b> ' + town.name + ' (' + TOWN_SIZES[town.kind].name + ')', '<b>Obyvatel města:</b> ' + town.pop.toLocaleString('cs-CZ') + ' v ' + town.houses + ' budovách');
-    if (town) lines.push(...townPower(town), ...growthLines(town));
+    if (town) lines.push(ratingLine(town), ...townPower(town), ...growthLines(town));
     return { title: look.name || HOUSE_NAMES[type], lines };
   }
   if (isAirport(b)) {
@@ -977,6 +980,17 @@ export function upgradeIndustry(o) {
   return null;
 }
 // Prohloubí novou šachtu uhelného dolu: za SHAFT_COST přibude SHAFT_RESERVE uhlí v ložisku.
+function razeHouse(o, cost, force) {   // peníze už jsou odečtené
+  const msg = houseGone(o.x, o.y, force); clearBuilding(o.x, o.y); touchPower(); state.redraw = true; state.hudDirty = true; return msg + ' Zaplaceno ' + cost + ' Kč.';
+}
+// Vyvlastnění domu: jde i proti vůli města, ale je velmi drahé a hodnocení hodně klesne.
+export function seizeHouse(o) {
+  const q = houseDemolition(o.x, o.y, true); if (!q.ok) return q.msg; if (state.money < q.cost) return 'Na vyvlastnění chybí peníze (' + q.cost + ' Kč).';
+  spend(q.cost, o.x, o.y); state.keepClear[o.y * N + o.x] = state.day + KEEP_CLEAR_DAYS; return razeHouse(o, q.cost, true);
+}
+// Stromy pro město a úplatek (rating.js); o = dům, u kterého hráč klepl.
+const favour = fn => o => { const r = fn(townOfHouse(o.x, o.y)); if (r.cost) { spend(r.cost, o.x, o.y); state.redraw = true; state.hudDirty = true; } return r.msg; };
+export const giveTrees = favour(plantTown), giveBribe = favour(t => bribeTown(t));
 export function digShaft(o) {
   const m = state.inds.coal.find(l => l.x === o.x && l.y === o.y); if (!m) return 'Šachtu lze hloubit u uhelného dolu.';
   const c = shaftCost();
@@ -996,6 +1010,6 @@ export function plantForest(o) {
   const n = Math.min(PLANT_BATCH, cand.length, Math.floor(state.money / COST.plant));
   if (!cand.length) return 'V dosahu není volná tráva.';
   if (n <= 0) return 'Na sázení chybí peníze.';
-  for (let i = 0; i < n; i++) state.regrow.push({ x: cand[i].x, y: cand[i].y, t: REGROW_DAYS });
+  for (let i = 0; i < n; i++) { state.regrow.push({ x: cand[i].x, y: cand[i].y, t: REGROW_DAYS }); noteTrees(cand[i].x, cand[i].y, 1); }
   spend(n * COST.plant, m.x, m.y); return null;
 }

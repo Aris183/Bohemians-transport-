@@ -9,10 +9,12 @@ const clamp = v => Math.max(0, Math.min(1, v));
 const rnd = i => { let h = Math.imul((i | 0) ^ ((state.seed || 1) * 7919), 2654435761); h = Math.imul(h ^ (h >>> 15), 2246822519); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
 // Plynulá náhoda: každých per dní nová hodnota, mezi nimi hladký přechod.
 const noise = (day, per, salt) => { const t = day / per, i = Math.floor(t), f = t - i, s = f * f * (3 - 2 * f); return rnd(i * 3 + salt) * (1 - s) + rnd(i * 3 + 3 + salt) * s; };
+export const dayNoise = noise;
+export const clearSky = day => noise(day, 5, 3e5);   // 0 = zataženo, 1 = jasno; pod mrakem prší nebo sněží (weather.js)
 const season = day => Math.cos((day % 360 - 10) / 360 * 2 * Math.PI);            // +1 = polovina ledna, −1 = polovina července
 // Síla větru a slunce 0 až 1. Vítr je silnější v zimě, slunce v létě. Slunce je denní průměr, noc už je v něm započtená.
 export const windNow = (day = state.day) => clamp((noise(day, 6, 1e5) * 0.65 + noise(day, 19, 2e5) * 0.35) * 1.7 - 0.5 + 0.12 * season(day));
-export const sunNow = (day = state.day) => (0.36 - 0.24 * season(day)) * (0.45 + 0.9 * noise(day, 5, 3e5));
+export const sunNow = (day = state.day) => (0.36 - 0.24 * season(day)) * (0.45 + 0.9 * clearSky(day));
 
 export const renewList = kind => state.renew.filter(r => r.kind === kind);
 export const renewAt = o => state.renew.find(r => r.x === o.x && r.y === o.y);

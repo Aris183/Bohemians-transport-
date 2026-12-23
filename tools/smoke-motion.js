@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(), p = await b.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://localhost:8765/'); await p.waitForTimeout(400); await p.click('#menu button'); await p.waitForTimeout(200);
-  await p.evaluate(() => [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click()); await p.waitForTimeout(1000);
+  await p.evaluate(() => { for (let i = 0; i < 2; i++) [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click(); }); await p.waitForTimeout(1000);
   const r = await p.evaluate(async () => {
     const M = n => import('/src/' + n + '.js'), { state: s } = await M('state'), T = await M('trucks'), L = await M('gameLoop'), Tr = await M('traffic'), U = await M('buildings'), Mo = await M('motion'), { B } = await M('config'), out = {}, ok = (n, v, i) => { out[n] = [!!v, i]; };
     s.speedIndex = 3; s.startYear = 2015; s.money = 1e8; s.powerRule = false; const ring = s.signals; s.signals = []; s.trucks = [];

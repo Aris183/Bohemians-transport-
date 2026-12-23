@@ -6,7 +6,8 @@
 import { N, TW, TH, HSTEP } from './config.js';
 import { state } from './state.js';
 import { inTunnel, rawCorners, tileCorners } from './world.js';
-import { texture, meadow } from './groundart.js';
+import { meadowLayers } from './groundart.js';
+import { look, snowOn } from './seasons.js';
 
 const HW = TW / 2, HH = TH / 2;
 const inM = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
@@ -84,7 +85,7 @@ function shape(m, o, R, x0, y0, W, H, bank, s0, s1, t0, t1) {
       const q = Z(s, t); if (q < z - 0.02) { first = false; continue; }
       let k, al; if (first && q - z > step * HH * 1.5) { if (t > t1 - 0.06 && t1 === 1) { if (s0 < 0 ? h[1] <= 0 : h[1] + h[3] <= 0) break; k = lit(s0 < 0 ? wall : hill, 0); al = +road; } else if (s0 >= 0 && s < 0.06) { if (m.front) { k = lit(-1.5, 0); al = 1; } else break; } else if (bank && s > -0.06) { k = lit(hill, 0); al = +road; } else break; }   // bok: pokračuje tu sousední terén
       else { const d = 0.02, s2 = Math.min(s1 - 1e-6, s + d), s3 = Math.max(s0, s - d); k = lit((Z(s2, t) - Z(s3, t)) / (s2 - s3) / HSTEP * m.k, (Z(s, t + d) - Z(s, t - d)) / (2 * d) / HSTEP); al = bank && h[0] + h[1] > 0 ? ss(q / 0.25) : ss((q - T(s, t)) / 1.8); if (!bank && !m.front && (road || body(gs, gt))) al = 1; }
-      const n = (j * W + i) * 4; K.data[n + 3] = 255 * al; const l = k > 0; D.data[n] = l ? 255 : 12; D.data[n + 1] = l ? 246 : 38; D.data[n + 2] = l ? 170 : 16; D.data[n + 3] = 255 * (l ? Math.min(0.24, k * 1.15) : Math.min(0.34, -k * 1.5)); break;
+      const n = (j * W + i) * 4; K.data[n + 3] = 255 * al; const l = k > 0, c = look.level === 3 ? l ? [255, 255, 255] : [62, 84, 128] : l ? [255, 246, 170] : [12, 38, 16]; D.data[n] = c[0]; D.data[n + 1] = c[1]; D.data[n + 2] = c[2]; D.data[n + 3] = 255 * (l ? Math.min(0.24, k * 1.15) : Math.min(0.34, -k * 1.5)); break;
     }
   }
   return [K, D].map(d => { const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').putImageData(d, 0, 0); return c; });
@@ -92,11 +93,11 @@ function shape(m, o, R, x0, y0, W, H, bank, s0, s1, t0, t1) {
 // Tráva podle tvaru země, s texturou v plném rozlišení.
 function ground(g, m, o, S, lod, s0, s1, t0, t1) {
   const bank = s0 < 0; if (bank) s1 = 0.04;   // svah podél cesty (s malým přesahem, aby u portálu nebyla vidět spára)
-  const R = lod ? 1 : 2, b = partBox(m, bank ? 'far' : 'all'), x0 = Math.floor(b[0]), y0 = Math.floor(b[1]), W = Math.ceil((b[2] - x0) * R), H = Math.ceil((b[3] - y0) * R), id = [m.rail, m.ax, m.front, m.h.join('.'), s0, t0, t1, R].join();
+  const R = lod ? 1 : 2, b = partBox(m, bank ? 'far' : 'all'), x0 = Math.floor(b[0]), y0 = Math.floor(b[1]), W = Math.ceil((b[2] - x0) * R), H = Math.ceil((b[3] - y0) * R), id = [m.rail, m.ax, m.front, m.h.join('.'), s0, t0, t1, R, look.level === 3].join();
   let sh = shapes.get(id); if (!sh) { if (shapes.size > 200) shapes.clear(); shapes.set(id, sh = shape(m, o, R, x0, y0, W, H, bank, s0, s1, t0, t1)); }   // tvar je pro stejný svah všude stejný, počítá se jen jednou
   const cv = document.createElement('canvas'), e = cv.getContext('2d'); cv.width = g.canvas.width; cv.height = g.canvas.height; e.setTransform(g.getTransform());
   const all = c => { e.fillStyle = c; e.fillRect(x0 - 2, y0 - 2, W / R + 4, H / R + 4); };
-  e.drawImage(sh[0], x0, y0, W / R, H / R); e.globalCompositeOperation = 'source-in'; all(meadow() || '#6a9a48'); e.globalCompositeOperation = 'source-atop'; if (!lod) all(texture('grass', S > 4 ? 4 : S)); if (s1 > 0.5 && state.map[m.iy][m.ix] === 1) all('rgba(42,72,28,.4)');
+  e.drawImage(sh[0], x0, y0, W / R, H / R); e.globalCompositeOperation = 'source-atop'; meadowLayers(e, S, lod, (c, a) => { e.globalAlpha = a; all(c); }); e.globalAlpha = 1; if (s1 > 0.5 && state.map[m.iy][m.ix] === 1 && look.level < 3) all('rgba(42,72,28,.4)');
   e.drawImage(sh[1], x0, y0, W / R, H / R); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cv, 0, 0); g.restore();
 }
 const mound = (g, m, o, S, lod) => ground(g, m, o, S, lod, 0, 0.9, 0, 1);
@@ -115,7 +116,7 @@ const DEPTH = 0.09, BACK = 0.15;   // o kolik oblouk vystupuje před svah (v pol
 const blocks = (g, m, A, sA, B, sB) => { g.strokeStyle = 'rgba(50,44,34,.55)'; g.lineWidth = 0.35; g.beginPath(); for (let i = 1; i < A.length - 1; i++) { const a = at(m, sA, ...A[i]), b = at(m, sB, ...B[i]); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); } g.stroke(); };
 function hoop(g, m, o, lod, from, to) { const DP = m.front ? DEPTH : BACK; if (!m.front) while (to > 5 && rim(o)[to][1] < Math.min(4, m.h[1])) to--;   // bližší patu oblouku zakrývá svah
     // vnější hřbet oblouku (jeho tloušťka), vidět shora i zezadu
-  const R = rim(o); for (let i = from; i < to; i++) { const a = R[i], b = R[i + 1], up = 1 - Math.abs((a[0] + b[0]) / 2 - 0.5) * 1.1; poly(g, [at(m, -DP, ...a), at(m, -DP, ...b), at(m, 0.01, ...b), at(m, 0.01, ...a)], tone(o.cap, 0.62 + 0.55 * up)); }
+  const R = rim(o); for (let i = from; i < to; i++) { const a = R[i], b = R[i + 1], up = 1 - Math.abs((a[0] + b[0]) / 2 - 0.5) * 1.1; poly(g, [at(m, -DP, ...a), at(m, -DP, ...b), at(m, 0.01, ...b), at(m, 0.01, ...a)], snowOn(tone(o.cap, 0.62 + 0.55 * up), m.front ? Math.max(0, 1.6 * up - 0.7) : 0.15)); }
   if (!lod) { blocks(g, m, R, -DP, R, 0.01); if (!m.front) { g.beginPath(); R.slice(from, to + 1).forEach((q, i) => { const a = at(m, -DP, ...q); i ? g.lineTo(a[0], a[1]) : g.moveTo(a[0], a[1]); }); g.strokeStyle = 'rgba(40,34,26,.5)'; g.lineWidth = 0.5; g.stroke(); } }
 }
 function face(g, m, o, lod) {   // čelo oblouku z klenáků a tmavý otvor
@@ -145,7 +146,7 @@ export function drawMouth(ctx, m, S, lod, gauge, model) {   // model = funkce, k
 let held = 0;   // kolik bodů obrázky drží (hlídá paměť telefonu)
 function sprite(ctx, m, S, lod, gauge, part) {
   m.gauge = gauge; S = Math.min(12, Math.max(1, S));
-  const id = [m.x, m.y, m.v, m.k, m.base, m.h.join('.'), +!!lod, part, S, gauge, state.map[m.iy][m.ix]].join(); let c = cache.get(id); const b = partBox(m, part), x0 = Math.floor(b[0]), y0 = Math.floor(b[1]);
+  const id = [look.key, m.x, m.y, m.v, m.k, m.base, m.h.join('.'), +!!lod, part, S, gauge, state.map[m.iy][m.ix]].join(); let c = cache.get(id); const b = partBox(m, part), x0 = Math.floor(b[0]), y0 = Math.floor(b[1]);
   if (!c) {
     c = document.createElement('canvas'); c.width = Math.ceil((b[2] - x0) * S); c.height = Math.ceil((b[3] - y0) * S); const g = c.getContext('2d'); g.setTransform(S, 0, 0, S, -x0 * S, -y0 * S); paint(g, m, S, lod, part);
     held += c.width * c.height; for (const [k, v] of cache) { if (held < 14e6) break; held -= v.width * v.height; cache.delete(k); } cache.set(id, c);

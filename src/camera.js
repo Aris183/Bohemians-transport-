@@ -52,4 +52,5 @@ export function nearestCorner(t, px, py) {
   return best;
 }
 
+export function lookAt(x, y) { cam.z = Math.max(cam.z, 1.2); cam.x = innerWidth / 2 - (x - y) * TW / 2 * cam.z; cam.y = innerHeight / 2 - ((x + y) * TH / 2 + TH / 2) * cam.z; }   // pole doprostřed obrazovky
 export function centerCamera(w, h) { cam.x = w / 2; cam.y = h / 2 - N * (TH / 2) * cam.z; }

@@ -7,9 +7,9 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   await p.goto('http://localhost:' + (process.env.PORT || 8765) + '/'); await p.waitForTimeout(300);
   await p.evaluate(async () => {   // svět se staví skriptem (bez klikání v nabídce, která se mění)
     const M = n => import('/src/' + n + '.js'); Object.assign(window, { M, s: (await M('state')).state, B: await M('buildings'), T: await M('trucks'), W: await M('world'), A: await M('portalart'), C: await M('cabview'), R: await M('renderer') }); window.cam = (await M('camera')).cam;
-    const set = (await M('settings')).settings; set.trains3d = false; set.quality = 'low';   // bez animace, aby šly snímky porovnávat
+    const set = (await M('settings')).settings; set.trains3d = false; set.quality = 'low'; set.seasons = false;   // bez animace, aby šly snímky porovnávat
     (await M('main')).startNew({ size: 64, terrain: 'flat', towns: 'none' }); await new Promise(r => setTimeout(r, 400)); R.resize();
-    s.money = 1e7; s.startYear = 1980; s.paused = true; for (const g of ['map', 'bld', 'stock', 'road', 'rail', 'dg', 'tunnel', 'bridge', 'wire', 'fnd']) s[g].forEach(r => r.fill(0)); s.hgt.forEach(r => r.fill(0)); Object.keys(s.inds).forEach(k => { s.inds[k] = []; }); s.towns = [];
+    s.money = 1e7; s.startYear = 1980; s.paused = true; const We = await M('weather'); s.day = 190; while (We.rainNow() || We.snowfallNow() || We.cloudCover?.() > 0.5) s.day++; for (const g of ['map', 'bld', 'stock', 'road', 'rail', 'dg', 'tunnel', 'bridge', 'wire', 'fnd']) s[g].forEach(r => r.fill(0)); s.hgt.forEach(r => r.fill(0)); Object.keys(s.inds).forEach(k => { s.inds[k] = []; }); s.towns = [];
     window.hill = (x0, y0, x1, y1, h) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) s.hgt[y][x] = Math.max(s.hgt[y][x], Math.min(h, x - x0, x1 - x, y - y0, y1 - y)); W.heightsChanged(); };
     window.look = (x, y, z) => { cam.z = z; cam.x = 422 - (x - y) * 16 * z; cam.y = 195 - (x + y + 1) * 8 * z; s.redraw = true; };
     window.tun = (rail, a, b) => { const h0 = JSON.stringify(s.hgt), msg = B.commitLine(rail ? 'railTunnel' : 'tunnel', a, b), dx = Math.sign(b.x - a.x), dy = Math.sign(b.y - a.y), m = rail ? 'rail' : 'road'; B.commitLine(m, { x: a.x - 3 * dx, y: a.y - 3 * dy }, { x: a.x - dx, y: a.y - dy }); B.commitLine(m, { x: b.x + dx, y: b.y + dy }, { x: b.x + 3 * dx, y: b.y + 3 * dy }); return [/ostaven/.test(msg) ? '' : msg, h0 === JSON.stringify(s.hgt)]; };
@@ -73,6 +73,18 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
     const h = await cab(i, 6, y, 2); if (OUT) await p.screenshot({ path: OUT + 'kabina-kopec-' + (i ? 'silnice' : 'trat') + '.png' });
     const flat = await p.evaluate(() => { window.H0 = s.hgt.map(r => r.slice()); s.hgt.forEach(r => r.fill(0)); W.heightsChanged(); }) || await cab(i, 6, y, 2); ok(differ(h, flat) > 1500, nm + ': z kabiny není vidět kopec nad tunelem (' + differ(h, flat) + ')'); await p.evaluate(() => { s.hgt.splice(0, s.hgt.length, ...H0); W.heightsChanged(); });
   }
+  // 6b) autobus projede silniční tunel oběma směry: volná jízda bez trasy, plyn z kabiny i úplná kontrola (rovně, bez zatáčení)
+  bad.push(...await p.evaluate(async () => {
+    C.closeCab(); const D = await M('drive'), L = await M('gameLoop'), Tr = await M('traffic'), out = [], k = s.trucks[1]; s.trucks = [k]; s.pops = [];
+    const start = (x, dir) => { Object.assign(k, { x, y: 15, out: true, v: 0, rot: 0, path: [], wait: 0, broken: 0, cond: 100, returning: false, noRoute: false, orders: [], face: dir > 0 ? 0 : 2 }); delete k.drive; delete k.back; delete k.roam; }, step = () => { Tr.trafficFrame(); L.simStep(); s.pops = []; k.broken = 0; };
+    start(5, 1); let lo = 99, hi = 0, off = 0; for (let i = 0; i < 9000 && !(lo < 9 && hi > 28 && k.x < 9); i++) { step(); lo = Math.min(lo, k.x); hi = Math.max(hi, k.x); if (Math.abs(k.y - 15) > 0.01) off++; } if (hi < 28 || k.x > 9 || off) out.push('volná jízda neprojela tunelem tam a zpět: x ' + [lo, hi, k.x, off]);
+    start(6, 1); D.takeOver(k); lo = 99; hi = 0; for (let i = 0; i < 9000 && !(lo < 9 && hi > 28); i++) { if (!k.drive) D.takeOver(k); D.setPedals(k, 1, 0); step(); lo = Math.min(lo, k.x); hi = Math.max(hi, k.x); } if (lo > 9 || hi < 28 || k.cond < 99) out.push('řízení plynem neprojelo tunelem: x ' + [lo, hi, k.cond]);
+    for (const dir of [1, -1]) {   // úplná kontrola: hráč jen drží plyn a volant rovně
+      delete k.drive; start(dir > 0 ? 6 : 23, dir); D.takeFree(k); k.drive.hd = dir > 0 ? 0 : Math.PI; let n = 0; while (n++ < 2500 && (dir > 0 ? k.x < 23 : k.x > 8)) { D.setPedals(k, 1, 0); step(); }
+      if ((dir > 0 ? k.x < 23 : k.x > 8) || k.cond < 99) out.push('úplná kontrola neprojela tunelem (' + dir + '): x ' + k.x.toFixed(1) + ', stav ' + k.cond);
+    }
+    delete k.drive; return out;
+  }));
   // 7) 3D model portálu: paprsek osou otvoru zdí neprojde nikde kromě otvoru
   await p.goto('http://localhost:' + (process.env.PORT || 8765) + '/lab/'); await p.waitForTimeout(500);
   const m3 = await p.evaluate(async () => { const { THREE } = await import('/lab/models/common.js'), { buildPortal, PORTAL_M } = await import('/lab/models/portal.js'), out = [];
