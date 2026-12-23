@@ -1,7 +1,7 @@
 // Cestující: domy v dosahu osobní zastávky posílají na zastávku lidi, kteří chtějí do jiného města.
 // Na zastávce čekají podle cíle (st.pax = { číslo města: počet }). Odvezou je autobusy (trucks.js).
 // Kam chtějí: do ostatních měst, víc do velkých a blízkých (váha = obyvatelé / vzdálenost²).
-import { NEAR, B, DAY_TICKS, PAX_PER_POP, PAX_WAIT_MAX, MAIL_PER_POP, MAIL_WAIT_MAX } from './config.js';
+import { AIR, NEAR, B, DAY_TICKS, PAX_PER_POP, PAX_WAIT_MAX, MAIL_PER_POP, MAIL_WAIT_MAX } from './config.js';
 import { state } from './state.js';
 import { inMap, stW, stH } from './world.js';
 import { housePop } from './towns.js';
@@ -10,9 +10,9 @@ export const townById = id => state.towns.find(t => t.id === id) || null;
 
 // Domy v dosahu NEAR polí od zastávky (x, y) velikosti s. Vrací { houses, pop, town }:
 // town = číslo města, které má v dosahu nejvíc obyvatel (null = v dosahu nejsou domy).
-export function catchment(x, y, s, h = s) {
+export function catchment(x, y, s, h = s, R = NEAR) {
   let houses = 0, pop = 0, town = null, best = 0; const per = {};
-  for (let b = y - NEAR; b < y + h + NEAR; b++) for (let a = x - NEAR; a < x + s + NEAR; a++) {
+  for (let b = y - R; b < y + h + R; b++) for (let a = x - R; a < x + s + R; a++) {
     if (!inMap(a, b) || state.bld[b][a] !== B.HOUSE) continue;
     const v = state.house[b][a], type = v % 8, id = Math.floor(v / 8);
     if (type === 5) continue;   // v kostele nikdo nebydlí
@@ -21,6 +21,9 @@ export function catchment(x, y, s, h = s) {
   for (const id in per) if (per[id] > best) { best = per[id]; town = +id; }
   return { houses, pop, town };
 }
+// Totéž pro postavenou zastávku; na letiště se chodí z větší dálky.
+export const reachOf = st => st.air ? st.big ? AIR.reach.big : AIR.reach.small : NEAR;
+export const townReach = st => catchment(st.x, st.y, stW(st), stH(st), reachOf(st));
 // Kolik cestujících měsíčně zastávka (přibližně) dostane.
 export const paxPerMonth = c => Math.round(c.pop / PAX_PER_POP * DAY_TICKS);   // měsíc má DAY_TICKS× víc ekonomických kroků
 export const waitingTotal = (st, pool = 'pax') => Object.values(st[pool] || {}).reduce((s, n) => s + n, 0);
@@ -35,7 +38,7 @@ function destinations(home) {
 // Která města jsou ze zastávky st obsluhovaná: některé vozidlo (autobus, poštovní auto, vlak) má v trase st a zároveň zastávku v tom městě.
 // Lidé (pošta) chtějí jen tam, kam něco jezdí; jinak by čekali věčně a zaplnili zastávku těm, které autobus odveze.
 function servedTowns(st, pool) {
-  const out = new Set(), town = s => catchment(s.x, s.y, stW(s), stH(s)).town;
+  const out = new Set(), town = s => townReach(s).town;
   state.trucks.forEach(k => {
     const ok = k.type === 'train' || (pool === 'pax' ? k.type === 'bus' : k.type !== 'bus' && k.cargo === 'mail');
     if (!ok || !(k.orders || []).some(o => o.id === st.id)) return;
@@ -47,7 +50,7 @@ function servedTowns(st, pool) {
 export function dailyPassengers() {
   state.stations.forEach(st => {
     if (st.kind !== 'pax' && st.kind !== 'rail') return;   // osobní zastávky a nádraží
-    const c = catchment(st.x, st.y, stW(st), stH(st));
+    const c = townReach(st);
     st.town = c.town;   // město zastávky (pro panel a pro autobusy)
     st.pax = st.pax || {}; st.mail = st.mail || {};
     const home = townById(c.town);

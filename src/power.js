@@ -21,7 +21,7 @@ const nuke = p => !!p.id;   // jaderná (má jméno: Dukovany, Temelín), jinak 
 const green = p => !!p.kind, coalP = p => !nuke(p) && !green(p);   // vítr nebo slunce (renew.js); uhelná elektrárna
 const useKind = b => { const k = b && industryOfCode(b); return POWER_USE[k] ? k : null; };   // podnik, který bere proud
 const townAt = (x, y) => state.bld[y][x] === B.HOUSE ? state.towns.find(t => t.id === Math.floor(state.house[y][x] / 8)) || null : null;
-const isStation = b => b === B.SUBST || b === B.EXPORT, isDepot = b => b === B.DEPOT, roadDepots = () => state.depots.filter(d => !d.rail && !d.air), isBig = b => isPlant(b) || b === B.STORE || !!useKind(b);   // isBig = velká budova, vedení z ní vychází portálem
+const isStation = b => b === B.SUBST || b === B.EXPORT, isDepot = b => b === B.DEPOT, roadDepots = () => state.depots.filter(d => !d.rail && !d.air && !d.heli), isBig = b => isPlant(b) || b === B.STORE || !!useKind(b);   // isBig = velká budova, vedení z ní vychází portálem
 const termAtTile = (x, y) => { const b = state.bld[y][x]; return isBig(b) || isStation(b) || isDepot(b) || (b === B.HOUSE && !!townAt(x, y)); };   // na těchto budovách vedení začíná a končí
 const bits = m => (m & 1) + (m >> 1 & 1) + (m >> 2 & 1) + (m >> 3 & 1);
 const straight = m => m === 5 || m === 10;            // vedení polem jen prochází po ose x nebo y

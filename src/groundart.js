@@ -183,7 +183,7 @@ function landPath(L, Sh, x, y, X, Y, c) {
 // Měkké plochy: barva půdy a stínování svahu se kreslí do malinkého plátna (1 bod = LOW px mapy) a zvětší se, tím se mezi poli plynule rozmažou.
 const LOW = 8, PAD = 2; let low = null, mud = null;
 const soilOf = (x, y) => look.level === 3 ? null : LITTER[look.leaf] && !state.bld[y][x] && state.map[y][x] === T.FOREST ? LITTER[look.leaf][hash(x, y) < 0.5 ? 0 : 1] : state.bld[y][x] === B.HOUSE ? 'rgba(120,122,80,.5)' : !state.bld[y][x] && state.map[y][x] === T.FOREST ? (hash(x, y) < 0.5 ? 'rgba(38,70,28,.62)' : 'rgba(48,76,30,.55)') : null;   // hrabanka v lese, udupaná tráva u domů
-const mudOf = b => !b || b === B.HOUSE || b === B.STOP || b === B.RSTOP || b === B.AIRPORT || b === B.AIRPORT_L ? null : snowOn(isRoadBld(b) ? 'rgba(150,145,128,.92)' : 'rgba(136,120,90,.95)', 0.55);   // holá zem pod podniky a zastávkami (zakryje i stébla)
+const mudOf = b => !b || b === B.HOUSE || b === B.STOP || b === B.RSTOP || b === B.AIRPORT || b === B.AIRPORT_L || b === B.HELIPORT ? null : snowOn(isRoadBld(b) ? 'rgba(150,145,128,.92)' : 'rgba(136,120,90,.95)', 0.55);   // holá zem pod podniky a zastávkami (zakryje i stébla)
 
 // Nakreslí podklad obdélníku { x, y, w, h } (px mapy, x a y násobky LOW). each(fn) projde pole, která do něj zasahují.
 // Voda je v obdélníku celá (i s mělčinou a pěnou), jen stojí; vrací plochu, na které ji paintWater() každý snímek rozvlní (null = žádná).

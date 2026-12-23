@@ -10,10 +10,11 @@
 //  - dovoz (y 64): hraniční nádraží na východním okraji, trať přes řeku k elektrárně Dukovany; v depu (54, 65) čeká vlak s vagóny na palivo. Dukovany tu běží v každém roce, Temelín (66, 66) je do roku 2000 staveniště, které se asi za rok dostaví
 //  - okruh se všemi typy semaforů (x 3–39, y 46–54)
 //  - letiště: velké (8×5) u Alfova a u Cetova, malé (4×4) u Alfova a u Betova; v hangárech je připravených sedm letadel
+//  - heliporty (2×2) u Betova a u Cetova, linka přes řeku; v hangáru jsou dva vrtulníky (cestující a pošta)
 //  - ukázka domů (x 66–94, y 44–56): všechny podoby podle doby stavby, řada = typ (chalupy, domky, patrové, činžovní, kostely a kulturní dům), zleva od nejstarší; nepatří žádnému městu
 //  - tunely se vjezdem ve svahu a mostem hned za výjezdem (x 44–65, y 2 silnice, y 5 kolej)
 //  - jih: železniční tunel (x 12–19) a silniční tunel (x 40–47) pod kopcem, svahy podél osy (x 64–78) a kopcovitý terén (x 80–94)
-import { T, B, SIZE, COAL_RESERVE, FOREST_STOCK, LOCOS } from './config.js';
+import { AIR, T, B, SIZE, COAL_RESERVE, FOREST_STOCK, LOCOS } from './config.js';
 import { state } from './state.js';
 import { setBuilding } from './world.js';
 import { makeRng } from './generation.js';
@@ -23,6 +24,7 @@ import { rainNow, snowfallNow } from './weather.js';
 import { STYLES, styleAt } from './houseart.js';
 import { canPlace, commitLine, startGhost, confirmGhost, planBridge, buildBridge, lineTiles } from './buildings.js';
 import { catchment } from './passengers.js';
+import { buyHeli } from './heli.js';
 import { buyBus, buyEv, buyPlane, buyTrain, currentYear } from './trucks.js';
 import { placeBorder } from './import.js';
 import { placePlant, shiftFor } from './nuclear.js';
@@ -62,11 +64,11 @@ export function buildTestWorld() {
   { const l = state.stations.filter(s => s.kind === 'pax').slice(0, 2), m = l.length > 1 ? buyBus(state.depots[0]) : 'bez zastávek'; note('autobus', /koupen/.test(m) ? 'Postaveno do depa.' : m); if (state.trucks[0]) state.trucks[0].orders = l.map(s => ({ id: s.id, full: false })); }
   // letiště: velká (8×5) u měst Alfov a Cetov, malá (4×4) u měst Alfov a Betov; první rovné volné místo, odkud dosáhnou domy města (hangár je součástí letiště)
   [['airportBig', 1, 16, 8, 5], ['airportBig', 3, 78, 8, 5], ['airport', 1, 16, 4, 4], ['airport', 2, 44, 4, 4]].forEach(([mode, id, cx, w, h]) => { let done = false; const n = (h > 4 ? 'velké letiště ' : 'letiště ') + id;
-    for (let d = 0; d < 30 && !done; d++) for (let y = 0; y < 40 && !done; y++) for (const x of [cx + d, cx - d]) if (!done && canPlace(mode, x, y).ok && catchment(x, y, w, h).town === id) { note(n, put(mode, x, y)); done = true; }
+    for (let d = 0; d < 30 && !done; d++) for (let y = 0; y < 40 && !done; y++) for (const x of [cx + d, cx - d]) if (!done && canPlace(mode, x, y).ok && catchment(x, y, w, h, AIR.reach[w > 4 ? 'big' : 'small']).town === id) { note(n, put(mode, x, y)); done = true; }
     if (!done) note(n, 'nenašlo se místo'); });
   // letadla připravená v hangárech (v tomto světě bez ohledu na rok), stačí je vyslat: velká létají mezi velkými letišti, malá mezi malými
   const ports = big => state.stations.filter(s => s.air && !!s.big === big), hangar = s => state.depots.find(d => d.air && d.x === s.x && d.y === s.y);
-  if (!(typeof window !== 'undefined' && window.BT_LAB)) [[true, 0, 'il62'], [true, 0, 'a320'], [true, 1, 'il18'], [true, 1, 'tu134'], [false, 0, 'a10'], [false, 0, 'f7'], [false, 1, 'dc3']].forEach(([big, i, id]) => { const l = ports(big); if (l.length < 2) return; const m = buyPlane(hangar(l[i]), vehicleById('plane_' + id)); note('letadlo ' + id, /koupeno/.test(m) ? 'Postaveno do hangáru.' : m); state.trucks[state.trucks.length - 1].orders = [{ id: l[i].id, full: false }, { id: l[1 - i].id, full: false }]; });
+  if (!(typeof window !== 'undefined' && window.BT_LAB)) [[true, 0, 'il62'], [true, 0, 'a320'], [true, 1, 'il18'], [true, 1, 'tu134'], [false, 0, 'a10'], [false, 0, 'f7'], [false, 1, 'dc3'], [false, 0, 'an2'], [false, 1, 'l200'], [false, 0, 'l410'], [false, 1, 'c208']].forEach(([big, i, id]) => { const l = ports(big); if (l.length < 2) return; const m = buyPlane(hangar(l[i]), vehicleById('plane_' + id)); note('letadlo ' + id, /koupeno/.test(m) ? 'Postaveno do hangáru.' : m); state.trucks[state.trucks.length - 1].orders = [{ id: l[i].id, full: false }, { id: l[1 - i].id, full: false }]; });
   // ---- hlavní trať (y 40): západní řetězec, most, východní podniky ----
   const ry = 40, S = code => SIZE[code];
   ind('coal', B.COAL, 8, ry - S(B.COAL), { coal: 0, reserve: COAL_RESERVE, mined: 0 });
@@ -141,7 +143,7 @@ export function buildTestWorld() {
   note('proud Cetov', commitLine('pline', { x: 80, y: 32 }, (([x, y]) => ({ x, y }))(home(3))));
   // ---- elektrobus a elektrické poštovní auto (bez ohledu na rok): stojí v silničním depu, kam vede proud z Betova; stačí je vyslat ----
   note('proud depo', commitLine('pline', (([x, y]) => ({ x, y }))(home(2)), { x: 32, y: 15 }));
-  { const d = state.depots.find(q => q.x === 32 && q.y === 15), l = state.stations.filter(s => s.kind === 'pax' && !s.air && !s.rail);
+  { const d = state.depots.find(q => q.x === 32 && q.y === 15), l = state.stations.filter(s => s.kind === 'pax' && !s.air && !s.heli && !s.rail);
     [['bus', 'skoda_ecity'], ['mail', 'tesla_semi'], ['wood', 'tesla_semi']].forEach(([c, id]) => { const m = buyEv(d, c, vehicleById(id)); note('elektro ' + c, /koupen/.test(m) ? 'Postaveno do depa.' : m); if (c !== 'wood' && l.length > 2) state.trucks[state.trucks.length - 1].orders = [{ id: l[0].id, full: false }, { id: l[1].id, full: false }]; }); }
   note('rozvodna', put('exportSub', 42, N - 1)); note('vedení k rozvodně', commitLine('pline', { x: 48, y: ry - 4 }, { x: 42, y: N - 1 }));   // prodej přebytku sousedům
   note('rozvodna Dukovany', put('exportSub', 59, N - 1)); note('vedení Dukovany', commitLine('pline', { x: 53, y: iy - 4 }, { x: 59, y: N - 1 }));
@@ -150,6 +152,9 @@ export function buildTestWorld() {
     all.forEach(st => { for (; x < 95; x++) { let year = Math.max(1701, st.from); const to = Math.min(2025, st.to); while (year <= to && styleAt(type, year, x, y) !== st) year++;
       if (year > to || state.bld[y][x] || state.pline[y][x] || state.road[y][x] || state.rail[y][x] || state.map[y][x] !== T.GRASS) continue; setBuilding(x, y, B.HOUSE); state.house[y][x] = type; setHouseYear(x, y, year); n++; x += 2; break; } });
     note('ukázka domů typ ' + type, n === all.length ? 'postaveno ' + n : 'chybí podoby: ' + (all.length - n)); });
+  // ---- vrtulníky: heliporty co nejblíž středu měst Betov a Cetov (linka přes řeku), dva připravené vrtulníky; bez ohledu na rok ----
+  [[2, 44], [3, 78]].forEach(([id, cx]) => { let best = null; for (let y = 2; y < 30; y++) for (let x = cx - 14; x < cx + 14; x++) { const d = Math.hypot(x - cx, y - 14); if ((!best || d < best[2]) && canPlace('heliport', x, y).ok && catchment(x, y, 2, 2).town === id) best = [x, y, d]; } note('heliport ' + id, best ? put('heliport', best[0], best[1]) : 'nenašlo se místo'); });
+  { const hp = state.stations.filter(s => s.heli); if (hp.length > 1) [['mi8', 0], ['mi2', 1]].forEach(([id, mail]) => { const m = buyHeli(state.depots.find(d => d.heli), vehicleById('heli_' + id), !!mail); note('vrtulník ' + id, /koupen/.test(m) ? 'Postaveno do hangáru.' : m); }); }
   state.money = 800000;
   state.pops = [];   // cedulky s cenami staveb by po spuštění zakryly mapu
   lastLog = log;
