@@ -19,6 +19,7 @@ import { GOOD, BAD, PALE, initSpans, spanOf, spanOfBridge, drawSpan, clearSpan, 
 import { initCorner, cornerTool, cornerFrame, clearCorner } from './corner.js';
 import { M, LEV, groundY, rideY } from './land.js';
 import { signalPlan, signalTiles, signalTip, signalGhost, signalCommit, signalBar, signalHelp, closeSignalMenu } from './signals3d.js';
+import { soundForMessage, warm } from '../../src/sound.js';
 
 // Nástroje ve skupinách jako na 2D mapě; položka se jménem group se otevře vedle sloupce. place = staví se náhledem s potvrzením (place.js), ostatní tahem.
 export const TOOLS = [
@@ -47,7 +48,7 @@ export const TOOLS = [
     { key: 'plant', name: 'Vysadit les', help: () => 'Táhni <b>obdélník</b> přes volnou trávu, ' + COST.plant + ' Kč za pole. Les doroste za ' + REGROW_DAYS / DAY_TICKS + ' dní.' },
   ] },
   { group: 'power', name: 'Energie', icon: 'pline', tools: [
-    ...[['wire', 'Trolej'], ['pline', 'Vedení']].map(([key, name]) => ({ key, name, help: () => modeHelp()[key] })),
+    ...[['wire', 'Trolej'], ['pline', 'Vedení']].map(([key, name]) => ({ key, name, help: () => modeHelp()[key] + (key === 'pline' ? ' <b>Stavby:</b> 🔵 zdroj, 🟢 připojeno, 🟠 ještě ne.' : '') })),
     ...[['subst', 'Měnírna'], ['wind', 'Větrná'], ['solar', 'Solární'], ['store', 'Úložiště'], ['exportSub', 'Hraniční rozvodna']].map(([key, name]) => ({ key, name, place: true, help: () => modeHelp()[key] })),
     { key: 'tower', name: 'Vodojem', help: () => modeHelp().tower },
   ] },
@@ -56,7 +57,7 @@ export const TOOLS = [
 const toolOf = key => TOOLS.flatMap(t => t.tools || t).find(t => t.key === key);
 const el = id => document.getElementById(id), kc = v => Math.round(v).toLocaleString('cs-CZ') + ' Kč';
 const EDGE = 46, GRID = 7;   // okraj obrazovky, u kterého se kamera při tahu posouvá (px); dosah mřížky (pole)
-let drag = null, over = null, touch = true, camAt = 0, sound = null;   // over = pole pod myší bez stisku
+let drag = null, over = null, touch = true, camAt = 0;   // over = pole pod myší bez stisku
 
 // ---------- náhled: pole ležící přesně na terénu a mřížka okolo prstu ----------
 let area = null, grid = null, gridAt = '';
@@ -152,9 +153,7 @@ export function built(tiles, land) {   // land = změnil se terén nebo voda
   gridAt = ''; if (land) S3.world.land = true; if (land && (low(X) <= 1 || low(Y) <= 1 || top(X) >= N - 2 || top(Y) >= N - 2)) S3.world.edge();
   S3.world.rebuildNow(low(X), low(Y), top(X), top(Y), 30); S3.moving.scan(); refresh(true);
 }
-export function soundOf(msg) {
-  if (sound) { const q = (state.sfxQ || []).splice(0); if (q.length) sound.sfx(q.includes('raze') ? 'raze' : q[0]); sound.soundForMessage(msg); }
-}
+export const soundOf = msg => soundForMessage(msg);   // chyba zabzučí; samotnou stavbu a bourání přehraje soundTick z fronty state.sfxQ
 
 // Každý snímek před krokem kamery: posun u okraje obrazovky a pole pod prstem, když se pohnula kamera; pole pod myší nejvýš jednou za snímek.
 export function buildFrame(dt) {
@@ -167,15 +166,14 @@ export function buildFrame(dt) {
 }
 
 // ---------- výběr nástroje ----------
-let open = null;   // otevřená skupina nástrojů
+let open = null; export const groupOpen = () => open;   // otevřená skupina nástrojů
 export function openGroup(g) {
   open = g; const sub = el('subtools'), G = TOOLS.find(t => t.group === g), two = !!G && G.tools.length > 5; sub.textContent = ''; sub.classList.toggle('two', two); document.body.classList.toggle('wide', two); document.body.classList.toggle('five', !!G && G.tools.length === 5); sub.hidden = !G; if (G) G.tools.forEach(t => { const b = button(t.key, t.name, toolIcon(t.key)); if (lockText(t.key)) b.classList.add('lock'); sub.append(b); }); marks();
 }
 function marks() { for (const b of document.querySelectorAll('#tools button, #subtools button')) { const on = b.dataset.g ? b.dataset.g === open : b.dataset.k !== undefined && (b.dataset.k || null) === state.mode && !(open && !b.dataset.k); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } }
 export function pickTool(key) {
   if (!area) return; closeAsk(); clear(); clearCorner(); endPlace(); if (key) closePanels(); if (key && lockText(key)) { hint(lockText(key), 7); key = null; } const t = toolOf(key); state.mode = key; S3.rig.tool = !key ? null : t && t.corner ? cornerTool : t && !t.place ? tool : placer; gridAt = ''; marks(); signalBar(key);
-  if (!key) return; if (S3.rig.tool === placer) startPlace(key); if (t) hint(t.help(), 7); refresh(false);
-  if (!sound) import('../../src/sound.js').then(m => { if (!sound) { sound = m; m.initSound(); } }).catch(() => { /* bez zvuku */ });   // zvuky hry se zapnou až se stavěním
+  if (!key) return; if (S3.rig.tool === placer) startPlace(key); if (t) hint(t.help(), 7); refresh(false); if (key === 'bulldoze') warm('raze');
 }
 function button(key, name, icon) { const b = document.createElement('button'); b.dataset.k = key; b.append(icon || '', name); b.setAttribute('aria-label', name); b.onclick = () => { b.blur(); if (!key) openGroup(null); pickTool(key && state.mode !== key ? key : null); }; return b; }   // druhé klepnutí nástroj vypne
 export function initBuild(scene, fleetPanel) {
