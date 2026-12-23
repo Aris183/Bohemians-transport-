@@ -358,7 +358,7 @@ function truckDetails(k) {
     ...(isEv(k) ? [batLine(k)] : []),
     (old ? '⚠️ <b class="neg">' : '') + 'Stáří ' + years(age) + ' z ' + TRUCK_LIFE + (old ? ' – dosloužilé</b>' : '') + ' · poruch ' + (k.breaks || 0) +
       ' · <small>servis sám pod ' + SERVICE_AT + ' % (' + COST.service + ' Kč)</small>',
-    'Ujeto ' + (k.heli ? Math.round(k.odo || 0) : k.odo || 0) + ' polí · provoz ' + Math.round(r.truck * (k.air || k.heli ? modelOf(k).run || 4 : 1)) + ' Kč/měs.' + (r.perTile ? ' + ' + r.perTile + ' Kč/pole' : '') + ' (tento měsíc ' + truckMonthCost(k) + ' Kč)' + (!isTrain(k) && !k.air && !k.heli && weatherInfo().slow > 0 ? '<br>❄️ Sníh na silnici: o <b>' + weatherInfo().slow + ' %</b> pomaleji' : ''),
+    'Ujeto ' + (k.heli ? Math.round(k.odo || 0) : k.odo || 0) + ' polí · provoz ' + Math.round(r.truck * (k.air || k.heli ? modelOf(k).run || 4 : 1)) + ' Kč/měs.' + (r.perTile ? ' + ' + (Math.round(r.perTile * ((modelOf(k) || {}).tile || 1) * 10) / 10).toLocaleString('cs-CZ') + ' Kč/pole' : '') + ' (tento měsíc ' + truckMonthCost(k) + ' Kč)' + (!isTrain(k) && !k.air && !k.heli && weatherInfo().slow > 0 ? '<br>❄️ Sníh na silnici: o <b>' + weatherInfo().slow + ' %</b> pomaleji' : ''),
     (isBus(k) || isTrain(k) ? 'Vydělal' : 'Vydělalo') + ' <b>' + (k.earned || 0) + ' Kč</b> · provoz a servis celkem ' + (k.costs || 0) + ' Kč' +
       (isPax(k) ? '<br>Převezl ' + (k.carried || 0) + (isMail(k) ? ' ks pošty' : ' lidí') + (k.lastTrip ? ' · poslední jízda: ' + k.lastTrip.n + (isMail(k) ? ' ks, ' : ' lidí, ') + k.lastTrip.days + ' d., ' + k.lastTrip.gain + ' Kč (' + k.lastTrip.pct + ' % ceny)' : '') : ''),
   ].join('<br>');
