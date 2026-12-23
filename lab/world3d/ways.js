@@ -167,6 +167,7 @@ export function power(b, x0, y0, x1, y1) {
     for (const [sx, sz, h] of [[ax, az, ARM], [cx, cz, ARM], [ex, ez, ARM + 2.2], [fx, fz, ARM + 2.2]]) b.beam(sx, g + h, sz, sx, g + h - 0.9, sz, 0.16, '#7a4a34');
   });
   b.sec = FINE; for (const s of net.spans) {
+    if (b.span) b.span(s);   // barva podle proudu (powerview.js)
     if (s.a.x < x0 || s.a.y < y0 || s.a.x >= x1 || s.a.y >= y1) continue; const A = s.a, C = s.b, ga = base(A) + arm(A) - 0.9, gc = base(C) + arm(C) - 0.9;
     for (const [w, up] of [[-0.27, 0], [0.27, 0], [-0.18, 2.2], [0.18, 2.2]]) { const dot = A.arm[0] * C.arm[0] + A.arm[1] * C.arm[1] < -0.01 ? -1 : 1, p = at(A, w), q = at(C, w * dot), L = Math.hypot(p[0] - q[0], p[1] - q[1]), sag = Math.min(3, L * 0.035), n = Math.max(2, Math.min(6, Math.round(L / 12))), ua = A.term ? 0 : up, uc = C.term ? 0 : up; let o = null; for (let i = 0; i <= n; i++) { const t = i / n, h = (ga + ua) * (1 - t) + (gc + uc) * t - sag * 4 * t * (1 - t), r = [p[0] + (q[0] - p[0]) * t, h, p[1] + (q[1] - p[1]) * t]; if (o) b.beam(...o, ...r, 0.07, '#3a3e44', true); o = r; } }
   } b.sec = BASE;
