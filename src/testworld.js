@@ -6,6 +6,7 @@
 //  - druhá trať (y 62): farma a mlýn; u každé trati železniční depo, u každého podniku nádraží
 //  - trolej (elektrické lokomotivy, od roku 1978): trať 2, úsek přes železniční most, široké nádraží, železniční tunel a svah
 //  - napájení (power.js): měnírny u hlavní trati, trati 2, širokého nádraží a na svahu, vedení na stožárech z elektrárny (přes koleje, řeku i do svahu); trolej v tunelu je bez proudu; hraniční rozvodna na jižním okraji prodává přebytek
+//  - nabíjení (ebus.js): silniční depo (32, 15) je připojené k elektřině přes Betov, stojí v něm elektrobus, elektrické poštovní a nákladní auto
 //  - dovoz (y 64): hraniční nádraží na východním okraji, trať přes řeku k elektrárně Dukovany; v depu (54, 65) čeká vlak s vagóny na palivo. Dukovany tu běží v každém roce, Temelín (66, 66) je do roku 2000 staveniště, které se asi za rok dostaví
 //  - okruh se všemi typy semaforů (x 3–39, y 46–54)
 //  - letiště: velké (8×5) u Alfova a u Cetova, malé (4×4) u Alfova a u Betova; v hangárech je připravených sedm letadel
@@ -21,7 +22,7 @@ import { STYLES, styleAt } from './houseart.js';
 import { canPlace, commitLine, startGhost, confirmGhost, planBridge, buildBridge, lineTiles } from './buildings.js';
 import { catchment } from './passengers.js';
 import { waterChanged } from './ships.js';
-import { buyShip, buyPlane, buyTrain, currentYear } from './trucks.js';
+import { buyShip, buyEv, buyPlane, buyTrain, currentYear } from './trucks.js';
 import { placeBorder } from './import.js';
 import { placePlant, shiftFor } from './nuclear.js';
 import { vehicleById } from './eras.js';
@@ -133,6 +134,10 @@ export function buildTestWorld() {
   // ---- vítr, slunce a úložiště (bez ohledu na rok): tři větrníky, slunce a úložiště živí město Cetov, takže je vidět, jak úložiště vyrovnává počasí; větrník na kopci zůstává schválně nepřipojený ----
   [['wind', 80, 32], ['wind', 83, 32], ['wind', 86, 32], ['store', 88, 33], ['solar', 90, 31], ['wind', 74, 83]].forEach(([k, x, y]) => note(k + ' ' + x + ',' + y, put(k, x, y)));
   note('proud Cetov', commitLine('pline', { x: 80, y: 32 }, (([x, y]) => ({ x, y }))(home(3))));
+  // ---- elektrobus a elektrické poštovní auto (bez ohledu na rok): stojí v silničním depu, kam vede proud z Betova; stačí je vyslat ----
+  note('proud depo', commitLine('pline', (([x, y]) => ({ x, y }))(home(2)), { x: 32, y: 15 }));
+  { const d = state.depots.find(q => q.x === 32 && q.y === 15), l = state.stations.filter(s => s.kind === 'pax' && !s.air && !s.rail);
+    [['bus', 'skoda_ecity'], ['mail', 'tesla_semi'], ['wood', 'tesla_semi']].forEach(([c, id]) => { const m = buyEv(d, c, vehicleById(id)); note('elektro ' + c, /koupen/.test(m) ? 'Postaveno do depa.' : m); if (c !== 'wood' && l.length > 2) state.trucks[state.trucks.length - 1].orders = [{ id: l[0].id, full: false }, { id: l[1].id, full: false }]; }); }
   note('rozvodna', put('exportSub', 42, N - 1)); note('vedení k rozvodně', commitLine('pline', { x: 48, y: ry - 4 }, { x: 42, y: N - 1 }));   // prodej přebytku sousedům
   note('rozvodna Dukovany', put('exportSub', 59, N - 1)); note('vedení Dukovany', commitLine('pline', { x: 53, y: iy - 4 }, { x: 59, y: N - 1 }));
   // ---- lodě: dřevo od lesní těžby po proudu k druhé pile a osobní linka mezi nábřežími dvou měst ----

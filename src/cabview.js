@@ -21,7 +21,7 @@ import { settings } from './settings.js';
 import { vehName, stationById, locoOf, isTrain, isBus, isMail, isPlane, curStop } from './trucks.js';
 
 const LEV = 0.22;            // výška jedné hladiny terénu v polích
-const EYE = 0.26;            // výška očí strojvedoucího nad terénem (v polích)
+const EYE = 0.21;            // výška očí strojvedoucího nad terénem (v polích)
 let LOOK_MAX = 1.7;         // jak daleko se lze rozhlédnout do strany (rad, asi 97°)
 let maxD = 34;               // dohled (pole)
 const FOV_F = 0.9;           // ohnisková vzdálenost jako násobek šířky obrazu
@@ -38,7 +38,7 @@ let fly = null, vw = 0, vh = 0, vhz = 0, hz0 = 0, hTop = 0, lookV = 0, dragY = 0
 let cam = null;              // kamera snímku: poloha, směr dopředu (fx, fy) a doprava (rx, ry); používají ji i 3D modely
 let look = 0, lookHold = 0, dragging = false, dragX = 0, steer = 0, yaw = 0, bob = 0, px0 = 0, py0 = 0, pInit = false;
 
-export const cabOpen = () => open;
+export const cabOpen = () => open, cabTruck = () => open ? k : null;   // je kabina otevřená, a kterého vozidla
 export let cabCost = 0;   // kolik ms trvalo poslední vykreslení (ladění výkonu)
 
 const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >> 13)) * 1274126177 | 0; return ((h ^ (h >> 16)) >>> 0) / 4294967296; };
@@ -131,6 +131,7 @@ function colorAt(ix, iy, u, v, d, fog) {
           if (q < Math.max(0.014, 0.8 * d / FL) && ((tt * 6 + 100) % 1) < 0.5) { const w = 1 - lod * 0.85; r += (230 - r) * w; g += (226 - g) * w; b += (200 - b) * w; } }
       }
     }
+    if (road && state.hole[iy][ix]) { const e = Math.hypot(px - 0.02, py + 0.03) * (1 + 0.16 * Math.sin(Math.atan2(py, px) * 5 + hh * 9)), e2 = Math.hypot(px + 0.13, py - 0.12); if (e < 0.125 || e2 < 0.045) { const k = e < 0.085 || e2 < 0.028 ? 0.36 : 0.66; r = r * k; g = g * k * 0.97; b = b * k * 0.92; } }   // výmol: stejné místo jako na mapě
     if (rm) {   // koleje: štěrk, pražce a dvě kolejnice podél každého ramena
       const rw = Math.max(0.024, 1.2 * d / FL);   // kolejnice nikdy tenčí než ~1 pixel, jinak by na dálku blikaly
       let ballast = false, sleeper = false, rail = false, shoulder = false;
@@ -224,7 +225,7 @@ function frame(ts) {
   else { const a = 1 - Math.exp(-dt * 9), w = isTrain(k) ? warpCurve(k.x, k.y) : k; px0 += (w.x - px0) * a; py0 += (w.y - py0) * a; }   // simulace posouvá vlak po krocích; kamera jede plynule
   const gx = Math.cos(yaw), gy = Math.sin(yaw), road = !isTrain(k), cx = px0 + 0.5 + gx * (road ? 0.1 : 0.2) - (road ? gy * 0.15 : 0), cy = py0 + 0.5 + gy * (road ? 0.1 : 0.2) + (road ? gx * 0.15 : 0), spd = k.out ? (k.v || 0) : 0;
   tun = tunnelAhead(cx, cy, gx, gy, LEV);
-  bob += spd * 420 * dt; const eye = (tun && tun.inside ? tun.base : hAt(cx, cy) * LEV) + (road ? (isBus(k) ? 0.24 : 0.2) : EYE) + Math.sin(bob) * 0.004 * Math.min(1, spd * 10);
+  bob += spd * 420 * dt; const eye = (tun && tun.inside ? tun.base : hAt(cx, cy) * LEV) + (road ? (isBus(k) ? 0.165 : 0.16) : EYE) + Math.sin(bob) * 0.004 * Math.min(1, spd * 10);
   now = ts / 1000; drawSky(now, vyaw);
   cam = { cx, cy, eye, fx, fy, rx, ry, FL, HZ: HZl, W: LW, half: LW / 2 / FL, mix };
   renderTerrain(cx, cy, fx, fy, rx, ry, eye);
@@ -371,10 +372,14 @@ function addBox(x, y, h, ang, o) {
 // Je bod (x, y) z pohledu kabiny před kvádrem b? (podle roviny stěny, která je odděluje)
 function inFront(x, y, b) {
   const dx = x - b.x, dy = y - b.y, a = dx * b.c + dy * b.s, l = -dx * b.s + dy * b.c, l0 = b.l0 ?? -b.hl, l1 = b.l1 ?? b.hl;
-  if (l > l1) return b.cl > l1; if (l < l0) return b.cl < l0;
-  if (a > b.ha) return b.ca > b.ha; if (a < -b.ha) return b.ca < -b.ha;
-  return true;
+  const vl = l > l1 ? b.cl > l1 : l < l0 ? b.cl < l0 : null, va = a > b.ha ? b.ca > b.ha : a < -b.ha ? b.ca < -b.ha : null;
+  if (vl === null && va === null) return true; if (vl === null || va === null || vl === va) return vl ?? va;
+  return cells(x, y) < cells(b.x, b.y);   // předměty se nepřekrývají; pořadí musí být jednoznačné, jinak by se do sebe zapletly i ostatní domy
 }
+// Vzdálenost od kabiny po polích (|dx| + |dy|): co stojí na poli s menším číslem, nemůže být zakryté polem s větším. Podle ní se řadí domy.
+const cells = (x, y) => Math.abs(Math.floor(x) - Math.floor(cam.cx)) + Math.abs(Math.floor(y) - Math.floor(cam.cy));
+// Kreslí se q až po kvádru b? null = nerozhodne pole, ale stěny kvádru.
+const cellOrder = (q, b) => { if (!b.cell || q.car || q.kind === 'bridge' || (q.ha !== undefined && !q.cell)) return null; const n = cells(q.wx ?? q.x, q.wy ?? q.y) - cells(b.x, b.y); return n ? n < 0 : null; };
 const model = (o, m) => drawModel(gW, cam, m, o, o);
 const groundUnder = (x, y) => hAt(x, y) * LEV;
 function collect(cx, cy, dt) {
@@ -387,7 +392,7 @@ function collect(cx, cy, dt) {
     else if (!inside && dd < 18 && isCrossing(x, y)) [-1, 1].forEach(q => { const w = crossSide(x, y, q); if (w) addPoint(w.px + (w.ax === 'x' ? 0.35 : 0), w.py + (w.ax === 'x' ? 0 : 0.35), -1, { kind: 'gate', g: w, gx: x, gy: y }); });
     else if (hs && bl === B.HOUSE) {
       const c = (y * n + x) * 4, hi = Math.max(corners[c], corners[c + 1], corners[c + 2], corners[c + 3]), lo = Math.min(corners[c], corners[c + 1], corners[c + 2], corners[c + 3]), v = Math.floor(hash(x, y) * 97), md = houseModel(hs % 8, v % 3);
-      addBox(x + 0.5, y + 0.5, hi * LEV, (v % 4) * Math.PI / 2, { ha: md.ha, hl: md.hl, H: md.H, draw: o => { if (hi > lo) model({ ...o, c: 1, s: 0 }, plinth((hi - lo) * LEV)); model(o, md); if (o.d < 16 && v % 3 && md.chimney) puffs(gW, cam, pointOf(o, ...md.chimney), now + v, { n: 3, rate: 0.35, wx: 0.5, wy: 0.2, a: 0.4 }); } });
+      addBox(x + 0.5, y + 0.5, hi * LEV, (v % 4) * Math.PI / 2, { cell: true, ha: md.ha, hl: md.hl, H: md.H, draw: o => { if (hi > lo) model({ ...o, c: 1, s: 0 }, plinth((hi - lo) * LEV)); model(o, md); if (o.d < 16 && v % 3 && md.chimney) puffs(gW, cam, pointOf(o, ...md.chimney), now + v, { n: 3, rate: 0.35, wx: 0.5, wy: 0.2, a: 0.4 }); } });
     }
     else if (t === T.FOREST && !bl && !state.road[y][x] && !state.rail[y][x]) { const hh = hash(x, y), h2 = hash(y, x), far = fly ? 28 : TREE_R; if (dd < far) addPoint(x + 0.2 + 0.6 * h2, y + 0.2 + 0.6 * hh, 0.8, { kind: speciesOf(hh, hash(x + 71, y + 13), hash((x >> 2) + 5, (y >> 2) + 9), corners[(y * n + x) * 4]), h: h2, sc: 0.76 + 0.5 * hash(x + 31, y * 3), far }); }
     else if (t === T.GRASS && !bl && !state.road[y][x] && !state.rail[y][x]) { const hh = hash(x * 3 + 1, y * 5 + 2); const far = fly ? 24 : 16; if (hh < 0.06 && dd < far) addPoint(x + 0.15 + 0.7 * hash(y + 9, x), y + 0.15 + 0.7 * hash(x + 4, y), 1.2, { kind: hh < 0.015 ? 'kámen' : 'keř', h: hh * 16, sc: 0.35 + 0.45 * hash(x + 3, y + 8), far }); }
@@ -397,10 +402,10 @@ function collect(cx, cy, dt) {
     if (st.port) return;   // přístav a lodě zatím prostorový model nemají
     if (st.air) { const h = hAt(st.x + 2, st.y + 2) * LEV; airportParts(!!st.big).forEach(([ax, ay, md, ang]) => addBox(st.x + ax, st.y + ay, h, ang || 0, { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) })); return; }
     if (st.rail) { const len = st.len || 1, yx = st.axis === 'y', md = platformModel(len); for (let i = 0; i < (st.tracks || 1); i++) addBox(yx ? st.x + i + 0.5 : st.x + len / 2, yx ? st.y + len / 2 : st.y + i + 0.5, hAt(st.x + 0.5, st.y + 0.5) * LEV, yx ? Math.PI / 2 : 0, { ha: md.ha, hl: md.hl, l0: md.l0, l1: md.l1, H: md.H, draw: o => model(o, md) }); }
-    else { const md = stopModel(!!st.pax || st.kind === 'pax'), ax = st.axis === 'y' ? Math.PI / 2 : 0; addBox(st.x + 0.5, st.y + 0.5, hAt(st.x + 0.5, st.y + 0.5) * LEV, ax, { ha: md.ha, hl: md.hl, l0: md.l0, l1: md.l1, H: md.H, draw: o => model(o, md) }); }
+    else { const md = stopModel(!!st.pax || st.kind === 'pax'), ax = st.axis === 'y' ? Math.PI / 2 : 0; addBox(st.x + 0.5, st.y + 0.5, hAt(st.x + 0.5, st.y + 0.5) * LEV, ax, { cell: true, ha: md.ha, hl: md.hl, l0: md.l0, l1: md.l1, H: md.H, draw: o => model(o, md) }); }
   });
   state.renew.forEach(r => { const z = SIZE[RENEW[r.kind].code] / 2, md = renewModel(r.kind, now * (0.5 + 3 * windNow()) + r.x); addBox(r.x + z, r.y + z, hAt(r.x + z, r.y + z) * LEV, r.kind === 'wind' ? 0.6 : 0, { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) }); });
-  state.depots.forEach(d => { if (d.air || d.port) return; const md = depotModel(!!d.rail), f = DOORS[d.face >= 0 ? d.face : 1]; addBox(d.x + 0.5, d.y + 0.5, hAt(d.x + 0.5, d.y + 0.5) * LEV, Math.atan2(f[1], f[0]), { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) }); });
+  state.depots.forEach(d => { if (d.air || d.port) return; const md = depotModel(!!d.rail), f = DOORS[d.face >= 0 ? d.face : 1]; addBox(d.x + 0.5, d.y + 0.5, hAt(d.x + 0.5, d.y + 0.5) * LEV, Math.atan2(f[1], f[0]), { cell: true, ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) }); });
   // vozidla: jen ta, která mohou být vidět
   const far = maxD + 24;
   const cars = [];
@@ -439,7 +444,7 @@ function drawObjects(cx, cy, dt) {
   let list = points; const big = boxes.filter(b => !b.car).sort((a, b) => b.d - a.d), cars = boxes.filter(b => b.car && !b.inTun).sort((a, b) => b.d - a.d);
   const place = b => {
     const behind = [], front = [];
-    for (const q of list) { const d = q.d + (q.off || 0), f = q.ha !== undefined && !q.car ? (d > b.d1 + 4 ? false : d < b.d0 - 4 ? true : !inFront(b.x, b.y, q)) : d > b.d1 + 0.3 ? false : d < b.d0 - 0.3 ? true : q.kind === 'bridge' ? d < b.d : q.cid && q.cid === b.cid ? d < b.d : inFront(q.wx ?? q.x, q.wy ?? q.y, b); (f ? front : behind).push(q); }
+    for (const q of list) { const d = q.d + (q.off || 0), f = cellOrder(q, b) ?? (q.ha !== undefined && !q.car ? (d > b.d1 + 4 ? false : d < b.d0 - 4 ? true : !inFront(b.x, b.y, q)) : d > b.d1 + 0.3 ? false : d < b.d0 - 0.3 ? true : q.kind === 'bridge' ? d < b.d : q.cid && q.cid === b.cid ? d < b.d : inFront(q.wx ?? q.x, q.wy ?? q.y, b)); (f ? front : behind).push(q); }
     list = behind.concat(b, front);
   };
   big.forEach(place); cars.forEach(place);
@@ -519,7 +524,7 @@ function drawFrame(time, spd) {
   gauge(CX - 150, 362, 24, (k.out ? 0.5 : 0.1) + 0.04 * Math.sin(time * 3), steam ? 'tlak' : 'olej'); gauge(CX - 90, 362, 24, spd / (loco.speed * 1.0), 'km/h'); gauge(CX + 90, 362, 24, 0.7, steam ? 'voda' : 'palivo');
   g.strokeStyle = '#8a8d94'; g.lineWidth = 6; g.beginPath(); g.moveTo(CX + 190, 370); g.lineTo(CX + 215, 298); g.stroke(); g.fillStyle = '#b3261e'; g.beginPath(); g.arc(CX + 215, 296, 9, 0, 7); g.fill();
   } else {   // auto: rychloměr a palivo vpravo od volantu, volant vlevo (natáčí se podle zatáčení)
-    gauge(CX + 70, 362, 24, spd / TRUCK_SPEED, 'km/h'); gauge(CX + 130, 362, 22, 0.65, 'palivo');
+    gauge(CX + 70, 362, 24, spd / TRUCK_SPEED, 'km/h'); gauge(CX + 130, 362, 22, k.bat === undefined ? 0.65 : k.bat, k.bat === undefined ? 'palivo' : 'baterie');
     g.save(); g.translate(CX - 120, 380); g.rotate(steer * 0.7);
     g.strokeStyle = '#17171a'; g.lineWidth = 10; g.beginPath(); g.ellipse(0, 0, 74, 52, 0, 0, 7); g.stroke();
     g.lineWidth = 7; g.beginPath(); g.moveTo(-70, 0); g.lineTo(70, 0); g.moveTo(0, 0); g.lineTo(0, -50); g.stroke();

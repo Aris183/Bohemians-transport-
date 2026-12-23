@@ -4,7 +4,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
 (async () => {
   const b = await chromium.launch(), bad = [], ok = (c, t) => { if (!c) bad.push(t); }, p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true })).newPage(); p.setDefaultTimeout(5000);
   p.on('pageerror', e => bad.push(e.message)); await p.goto('http://localhost:8765/'); await p.waitForTimeout(400);
-  for (const t of ['Nová hra', 'Testovací']) await p.evaluate(t => [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)).click(), t); await p.waitForTimeout(900);
+  for (const t of ['Nová hra', 'Testovací', 'Testovací']) await p.evaluate(t => [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)).click(), t); await p.waitForTimeout(900);
   const at = (x, y) => p.evaluate(async ([x, y]) => { const { cam } = await import('/src/camera.js'), { state } = await import('/src/state.js'); state.paused = true; cam.z = 2; cam.x = 422 - (60 - 50) * 32; cam.y = 190 - (60 + 50) * 16; state.redraw = true; return [(x - y) * 32 + cam.x, (x + y + 1) * 16 + cam.y]; }, [x, y]);
   const drag = async (a, c) => { const [x0, y0] = await at(...a), [x1, y1] = await at(...c); await p.mouse.move(x0, y0); await p.mouse.down(); for (let i = 1; i <= 6; i++) { await p.mouse.move(x0 + (x1 - x0) * i / 6, y0 + (y1 - y0) * i / 6); await p.waitForTimeout(25); } await p.mouse.up(); await p.waitForTimeout(200); };
   const get = () => p.evaluate(async () => { const { state: s } = await import('/src/state.js'); return { money: s.money, wet: [48, 49, 50, 51, 52].map(y => [60, 61].map(x => s.map[y][x]).join('')).join(' ') }; });

@@ -5,6 +5,7 @@ export const state = {
   // mapa (pole [y][x]); bld = kód budovy, org = levý horní roh budovy, bw = dřevo v lesní těžbě
   map: [], stock: [], bld: [], org: [], bw: [], road: [], rail: [], dg: [], wire: [], pline: [], bridge: [], tunnel: [],
   fnd: [],    // základ pod stavbou na svahu: 0 = žádný, jinak výška plochy + 1 (platí jen, dokud na poli něco stojí)
+  keepClear: {},   // číslo pole → den, do kterého tam město nestaví (hráč tu boural); neukládá se
   hole: [],   // výmoly na silnici (1 = výmol)
   house: [],  // domy měst: číslo města * 8 + typ domu (0 = žádný dům)
   hyr: [],    // rok stavby domu − 1700 (0 = žádný dům nebo neznámý rok); podle něj se kreslí podoba domu, viz houseart.js
@@ -35,7 +36,7 @@ export const state = {
 export function resetGame() {
   Object.assign(state, {
     money: START_MONEY, loan: 0, day: 0, startYear: START_YEAR, tick: 0, speedIndex: 0, acc: 0, redMonths: 0, lastCosts: null, fin: { cur: {}, hist: [], total: {} }, powerRule: true, powerFrom: WIRE_YEAR, bankrupt: false, notice: null,
-    mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, holeSel: null, bridgePlan: null, pops: [], hudDirty: true, redraw: true,
+    keepClear: {}, mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, holeSel: null, bridgePlan: null, pops: [], hudDirty: true, redraw: true,
   });
 }
 

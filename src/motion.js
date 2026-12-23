@@ -1,7 +1,7 @@
 // Rozjezd a brzdění aut, autobusů a vlaků. Simulace, nezná obrazovku. (Letadla mají vlastní v airtraffic.js.)
 // Tady se jen počítá rychlost pro další krok. Kde vozidlo opravdu MUSÍ stát (semafor, závory, kolona), dál rozhoduje stepTruck v trucks.js;
 // vozidlo na to jen včas přibrzdí. Nikdy nejede pomaleji než „popojíždění“ (MOTION.creep), takže na místo zastavení vždy dojede.
-import { MOTION } from './config.js';
+import { MOTION, EV } from './config.js';
 import { isTrain, locoOf, modelOf, wagList, capOf, wagonOf } from './trucks.js';
 import { PACE } from './eras.js';
 import { redAhead } from './traffic.js';
@@ -14,7 +14,7 @@ export function motionOf(k) {
     return { up: (m.up + m.load * w) * (MOTION.drive[l.kind] || 1) * f ** 0.8, down: (m.down + m.brake * w) * f ** 0.5 };
   }
   const m = k.ship ? MOTION.ship : k.type === 'bus' ? MOTION.bus : MOTION.truck, w = Math.min(1, (k.load || 0) / capOf(k));
-  return { up: m.up + m.load * w, down: m.down + m.brake * w };
+  return { up: (m.up + m.load * w) * (k.bat !== undefined ? EV.start : 1), down: m.down + m.brake * w };   // elektromotor (k.bat, ebus.js) táhne naplno hned od stání
 }
 // Rychlost pro další krok: sp = nejvyšší povolená právě teď, d = vzdálenost do prvního pole trasy, ahead = vozidlo před autem { gap, v }, force = kolik síly motor má (elektrická při slabém proudu méně).
 export function driveSpeed(k, sp, d, ahead, force = 1) {

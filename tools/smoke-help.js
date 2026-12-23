@@ -8,7 +8,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
     await p.goto('http://localhost:8765/'); await p.waitForTimeout(300); if (port) await p.click('#rp').catch(() => {});
     const go = t => p.evaluate(t => { const q = [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)); if (q) q.click(); return !!q; }, t), shown = () => p.evaluate(() => { const e = document.getElementById('hl'); return e.style.display === 'flex' ? e.querySelector('h2').textContent : ''; });
     ok(await go('Nápověda') && await shown(), 'nejde z hlavního menu'); await p.click('#hl .hx'); ok(!await shown(), 'nejde zavřít');
-    await go('Nová hra'); await go('Testovací'); await p.waitForTimeout(900);
+    await go('Nová hra'); await go('Testovací'); await go('Testovací'); await p.waitForTimeout(900);
     for (const [cat, title] of [['Silnice', 'Silnice'], ['Železnice', 'Železnice'], ['Lodě', 'Lodě'], ['Letadla', 'Letadla'], ['Infrastruktura', 'Elektřina'], ['Krajina', 'Krajina']]) {   // ❓ otevře kapitolu k zapnuté nabídce a hra stojí
       await p.locator('#bar button', { hasText: cat }).tap(); await p.locator('#hb').tap(); ok((await shown()).includes(title), w + ': ❓ u ' + cat + ' ukáže ' + await shown());
       ok(await p.evaluate(async () => (await import('/src/state.js')).state.paused), 'hra při čtení běží'); await p.locator('#hl .hx').tap(); ok(!await p.evaluate(async () => (await import('/src/state.js')).state.paused), 'hra po zavření stojí');
