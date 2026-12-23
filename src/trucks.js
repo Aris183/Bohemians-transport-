@@ -12,6 +12,7 @@ import { airGeom } from './air.js';
 import { gateHolds } from './crossing.js';
 import { driveSpeed } from './motion.js';
 import { isEv, evModel, drain, evForce, wantsCharge, plugIn, parkText, driveNote, depotPower, depotFix } from './ebus.js';
+import { roadGrip } from './weather.js';
 import { spend } from './buildings.js';
 import { book } from './finance.js';
 import { rectDist, groundAt, stW, stH, isWired } from './world.js';
@@ -659,7 +660,7 @@ export function trainRoute(k, avoid) {
 }
 export function stepTruck(k) {
   if (!k.out) return;   // auto stojí v depu
-  if (k.load > 0 && isPax(k)) k.trip = (k.trip || 0) + 1;
+  if (k.load > 0 && isPax(k)) k.trip = (k.trip || 0) + (isTrain(k) || isPlane(k) ? 1 : roadGrip());   // na sněhu cestující se zdržením počítají: čas jízdy běží pomaleji
   if (isTrain(k)) wagList(k).forEach(w => { if (w.load > 0 && (w.cargo === 'pax' || w.cargo === 'mail')) w.trip = (w.trip || 0) + 1; });   // jak dlouho už cestující jedou (20 kroků = 1 den)
   if (isPlane(k)) return stepPlane(k);
   if (k.broken > 0) { k.broken--; k.v = 0; return; }   // porucha: auto stojí
@@ -682,7 +683,7 @@ export function stepTruck(k) {
     const br = state.bridge[Math.round(k.y)][Math.round(k.x)], up = !state.tunnel[Math.round(k.y)][Math.round(k.x)] && !br && groundAt(g.x + 0.5, g.y + 0.5) > groundAt(k.x + 0.5, k.y + 0.5) + 0.01;   // v tunelu se do kopce nezpomaluje
     const upF = isTrain(k) ? Math.max(0.25, UPHILL_SPEED - TRAIN_UPHILL_FULL * wagCount(k) / locoOf(k).power) : UPHILL_SPEED;   // vlak do kopce zpomalí tím víc, čím víc vagónů táhne
     const force = isElectric(k) ? isWired(Math.round(k.x), Math.round(k.y)) ? powerFactor(k) : 0.3 : evForce(k);
-    const max = (isTrain(k) ? locoOf(k).speed : modelOf(k).speed) * (br ? bridgeType(br).speed : 1) * force * (up ? upF : 1);   // na dřevěném mostě a do kopce pomaleji
+    const max = (isTrain(k) ? locoOf(k).speed : modelOf(k).speed) * (br ? bridgeType(br).speed : 1) * force * (up ? upF : 1) * (isTrain(k) ? 1 : roadGrip());   // na dřevěném mostě a do kopce pomaleji
     const sp = k.v = driveSpeed(k, max, d, see, force);   // rozjezd, brzdění (motion.js)
     if (k.bat !== undefined) drain(k, Math.min(d, sp), up);   // baterie (ebus.js)
     if (d <= sp) {

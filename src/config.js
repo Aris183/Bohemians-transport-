@@ -14,6 +14,8 @@ export const HSTEP = 8;         // o kolik pixelů je výš jedna hladina terén
 // Krajina nové hry: max = nejvyšší hladina terénu (0 = rovina)
 export const TERRAINS = { flat: { name: 'Rovina', max: 2 }, hills: { name: 'Mírné kopce', max: 4 }, mountains: { name: 'Hory', max: 8 } };
 export const UPHILL_SPEED = 0.7;  // rychlost auta do kopce (1 = stejně jako po rovině)
+// Sníh na silnici zpomalí auta a autobusy (vlaky ne): packed = o kolik na uježděném sněhu (celá zima), fresh = o kolik navíc v čerstvém, clearDays = za kolik dní se čerstvý rozjezdí, pile = jak rychle při sněžení přibývá (weather.js)
+export const SNOW = { packed: 0.05, fresh: 0.27, clearDays: 3, pile: 0.5 };
 export const TERRA_MAX = 10;     // nejvyšší výška, kam jde terén nástrojem Krajina zvednout (cena za roh je COST.terra)
 
 // Množství vody v nové hře: level = šum pod touto hodnotou je voda, size = velikost jezer a ostrovů v polích (víc = větší celky).
