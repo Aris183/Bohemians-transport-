@@ -6,9 +6,10 @@ import { state } from '../../src/state.js';
 import { DOORS, rectDist } from '../../src/world.js';
 import { canPlace, startGhost, moveGhost, rotateGhost, confirmGhost, cancelGhost, reachType } from '../../src/buildings.js';
 import { S3, project } from './main.js';
-import { height, hint } from './ui.js';
+import { height, hint, inWorld } from './ui.js';
 import { Tiles } from './tiles.js';
-import { GOOD, BAD, built, soundOf, drawGrid, pickTool } from './build.js';
+import { GOOD, BAD } from './spans.js';
+import { built, soundOf, drawGrid, pickTool } from './build.js';
 import { ghostModels } from './objects.js';
 import { toGeometry } from './model.js';
 import { M, groundY, inM } from './land.js';
@@ -16,6 +17,7 @@ import { M, groundY, inM } from './land.js';
 const el = id => document.getElementById(id), kc = v => Math.round(v).toLocaleString('cs-CZ') + ' Kč';
 // Nástroj → druh stavby na poli: zastávka na silnici je průjezdná, vedle ní zastávka u cesty (na 2D mapě se vybírají zvlášť).
 const VARIANT = { stGoods: ['stop', 'station'], stPax: ['paxStop', 'paxStation'] };
+const SNAP = { subst: 1, exportSub: 1 };   // klepnutí poblíž si hra sama přichytí na vhodné místo
 const modeAt = (key, x, y) => VARIANT[key] ? VARIANT[key][state.road[y][x] ? 0 : 1] : key;
 let key = null, area = null, reach = null, body = [], press = null, mat = null, turn = 0;
 
@@ -28,7 +30,7 @@ export function reachTiles(r) {
   return [...out.values()];
 }
 export const showReach = (r, marked = []) => { if (reach) reach.show((r && state.reachOn !== false ? reachTiles(r) : []).concat(marked), 0.03); };
-export function note(html, bad) { const e = el('note'); if (e.dataset.h !== html) { e.dataset.h = html; e.innerHTML = html; e.scrollTop = 0; } e.className = bad ? 'bad' : ''; e.hidden = !html; }
+export function note(html, bad) { html = html && inWorld(html); const e = el('note'); if (e.dataset.h !== html) { e.dataset.h = html; e.innerHTML = html; e.scrollTop = 0; } e.className = bad ? 'bad' : ''; e.hidden = !html; }
 
 // ---------- náhled ----------
 function show(msg) {
@@ -37,24 +39,24 @@ function show(msg) {
   const c = canPlace(g.mode, g.x, g.y), tiles = []; for (let y = 0; y < (g.h || g.size); y++) for (let x = 0; x < g.size; x++) tiles.push({ x: g.x + x, y: g.y + y, c: c.ok ? GOOD : BAD });
   if (g.face >= 0) { const d = DOORS[g.face], x = g.x + d[0], y = g.y + d[1]; if (inM(x, y)) tiles.push({ x, y, c: '#4696ff' }); }   // modré pole = kam vedou vrata
   area.show(tiles); drawGrid(g); showReach(c.ok && c.kind ? { x: g.x, y: g.y, w: g.size, h: g.h || g.size, pax: c.kind === 'pax', R: reachType(g.mode) } : null);
-  if (c.ok) for (const [t, a] of ghostModels(g, c)) { const m = new Mesh(toGeometry(t), mat); m.position.set((g.x + 0.5) * M, groundY(g.x + 0.5, g.y + 0.5) + 0.05, (g.y + 0.5) * M); m.rotation.y = -a; m.renderOrder = 4; S3.scene.add(m); body.push(m); }
+  if (c.ok) for (const [t, a] of ghostModels(g, c)) { const m = new Mesh(toGeometry(t), mat); const z = g.size / 2; m.position.set((g.x + z) * M, groundY(g.x + z, g.y + z) + 0.05, (g.y + z) * M); m.rotation.y = -a; m.renderOrder = 4; S3.scene.add(m); body.push(m); }
   note(msg, !c.ok); el('pOk').disabled = !c.ok; el('pOk').innerHTML = '✓<small>' + (c.ok ? kc((COST[g.mode] || 0) + c.fcost) : 'nejde') + '</small>'; el('pRot').style.visibility = g.face >= 0 ? '' : 'hidden';
 }
 // Posune (nebo teprve ukáže) náhled na pole; přechod ze silnice na trávu změní druh zastávky.
-function put(x, y) {
+function put(x, y, tap) {
   const g = state.ghost; x = Math.max(0, Math.min(N - 1, x)); y = Math.max(0, Math.min(N - 1, y)); if (g && g.x === x && g.y === y) return; const m = modeAt(key, x, y);
-  show(g && g.mode === m ? moveGhost(x - g.x, y - g.y) : startGhost(m, { x, y }));
+  show(g && g.mode === m && !(tap && SNAP[m]) ? moveGhost(x - g.x, y - g.y) : startGhost(m, { x, y }));
 }
 // Náhled, který by zakryl popis nebo tlačítka, se s mapou posune do volného místa.
 function uncover() {
   const g = state.ghost, r = S3.rig; if (!g) return; const o = project((g.x + g.size / 2) * M, groundY(g.x + 0.5, g.y + 0.5), (g.y + g.size / 2) * M, {}), wide = r.w > r.h, x0 = wide ? el('note').getBoundingClientRect().right + 40 : 40, x1 = wide ? r.w - 230 : r.w - 40, y0 = wide ? 80 : r.h * 0.42, y1 = wide ? r.h - 40 : r.h - 250;
-  if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) return; const a = {}, b = {}; if (!r.plane(o.x, o.y, a) || !r.plane((x0 + x1) / 2, (y0 + y1) / 2, b)) return; r.follow = null; r.gx += a.x - b.x; r.gz += a.z - b.z; r.limit(); r.moved++;
+  r.bring([o], x0, y0, x1, y1);
 }
 export const placer = {
   down(px, py) { press = { px, py, far: false }; },
   move(px, py) { if (!press) return; if (Math.hypot(px - press.px, py - press.py) > 8) press.far = true; if (press.far) this.to(px, py); },
   up(px, py) { if (!press) return; press = null; this.to(px, py); uncover(); },
-  to(px, py) { const t = S3.rig.pick(px, py, null); if (t) { put(t.x, t.y); el('hint').className = 'off'; } },
+  to(px, py) { const t = S3.rig.pick(px, py, null); if (t) { put(t.x, t.y, true); el('hint').className = 'off'; } },
   cancel() { press = null; }, hover() { /* myš bez stisku náhled neposouvá */ },
 };
 export function startPlace(k) { key = k; }

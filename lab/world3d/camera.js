@@ -51,6 +51,11 @@ export class Rig {
     }
     return null;
   }
+  // Posune (a když je potřeba, oddálí) mapu, aby body obrazovky pts ležely uvnitř obdélníku. Když v něm už jsou, nic nedělá.
+  bring(pts, x0, y0, x1, y1) {
+    if (pts.every(p => p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1)) return; const X = pts.map(p => p.x), Y = pts.map(p => p.y), lx = Math.min(...X), hx = Math.max(...X), ly = Math.min(...Y), hy = Math.max(...Y), f = Math.max((hx - lx) / (x1 - x0), (hy - ly) / (y1 - y0)), k = f > 0.9 ? f * 1.15 : 1;
+    const a = {}, b = {}, c = {}; if (!this.plane((lx + hx) / 2, (ly + hy) / 2, a) || !this.plane((x0 + x1) / 2, (y0 + y1) / 2, b) || !this.plane(this.w / 2, this.h / 2, c)) return; this.follow = null; this.gx = this.x + a.x - c.x - (b.x - c.x) * k; this.gz = this.z + a.z - c.z - (b.z - c.z) * k; this.gd = this.d * k; this.limit(); this.moved++;
+  }
   zoom(f, px, py) { const ok = px !== undefined && this.plane(px, py, this.p0), d0 = this.gd; this.gd = clamp(this.gd * f, 22, this.maxD); const k = 1 - this.gd / d0; if (ok && !this.follow) { this.gx += (this.p0.x - this.gx) * k; this.gz += (this.p0.z - this.gz) * k; } this.limit(); this.moved++; }
   // Posun mapy tahem z bodu obrazovky (x0, y0) do (x1, y1): místo pod prstem zůstane pod prstem.
   pan(x0, y0, x1, y1) {
