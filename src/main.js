@@ -5,7 +5,7 @@ import { initSound, soundTick } from './sound.js';
 import { initDrag } from './drag.js';
 import { state, resetGame } from './state.js';
 import { generateWorld } from './generation.js';
-import { centerCamera, cam } from './camera.js';
+import { centerCamera, lookAt, cam } from './camera.js';
 import { initRenderer, draw } from './renderer.js';
 import { initControls } from './controls.js';
 import { initUI, say, sayHint, refreshHud, refreshButtons, refreshPanels, syncUI, openInfo, openPanel, openMenu } from './interface.js';
@@ -16,6 +16,7 @@ import { syncTrains3d } from './train3d.js';
 import { newsYear } from './newspaper.js';
 import { settings, loadSettings, applySettings } from './settings.js';
 import { initMenu, showPause, hideMenu, showBankrupt } from './menu.js';
+import { initSeeThrough } from './seethrough.js';
 import { loadGame, saveGame } from './saves.js';
 import { syncPrices } from './economy.js';
 import { vehName } from './trucks.js';
@@ -63,6 +64,8 @@ document.getElementById('mn').addEventListener('click', () => {
   state.paused = true; state.ghost = null; state.mode = null;
   refreshButtons(); refreshPanels(); showPause();
 });
+initSeeThrough(say);
+document.getElementById('i').addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (!g) return; const [x, y] = g.dataset.go.split(',').map(Number); lookAt(x, y); if (state.hole[y][x]) openPanel('hole', { x, y }); state.redraw = true; });   // zpráva s místem na mapě
 document.getElementById('hb').addEventListener('click', () => { if (helpOpen()) closeHelp(); else openHelp(openMenu()); });   // nápověda k právě otevřené nabídce
 document.getElementById('rp').addEventListener('click', () => document.documentElement.classList.add('portrait-ok')); document.getElementById('rp').addEventListener('click', syncRotate);
 

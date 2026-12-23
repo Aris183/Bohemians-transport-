@@ -230,7 +230,16 @@ html.portrait-ok #rotate{display:none !important}
 #mm .mmlg{display:flex;flex-wrap:wrap;gap:2px 8px;margin-top:5px;font-size:10px;color:var(--mut);line-height:1.2}
 #mm .mmlg span{display:flex;align-items:center;gap:3px;white-space:nowrap}
 #mm .mmlg i{display:inline-block;width:9px;height:9px;border-radius:2px;border:1px solid rgba(255,255,255,.35)}
-#mmb.on{background:linear-gradient(#d9a53a,#b8892b)}
+#i [data-go]{pointer-events:auto;padding:5px 10px;font-size:13px}
+/* panel Průhlednost (seethrough.js) */
+#sth{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 36px);background:var(--hud);border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:6px 8px 8px;z-index:6;box-shadow:0 4px 16px rgba(0,0,0,.45)}
+#sth.open{display:block}
+#sth .sh{display:flex;align-items:center;gap:6px;font-size:14px;margin-bottom:5px}#sth .sh b{flex:1}#sth .sh button{flex:none;width:auto;padding:4px 9px;font-size:12px}
+#sth .sg{display:grid;grid-template-columns:repeat(7,44px);gap:4px}
+#sth .sg button{padding:0;height:40px;font-size:20px;background:rgba(255,255,255,.08);box-shadow:none}
+#sth .sg button[data-row=inv]{height:26px;font-size:11px;color:var(--mut)}
+#sth .sg button.on{background:#d9a93a;color:#1d1a10}
+#mmb.on,#see.on{background:linear-gradient(#d9a53a,#b8892b)}
 
 /* okno depa a okno Nová vozidla (OpenTTD): seznam vozidel, podrobnosti a tlačítko Postavit */
 #nv{position:fixed;left:12px;right:12px;bottom:60px;max-height:50vh;overflow-y:auto;background:var(--hud);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.35;display:none;flex-wrap:wrap;gap:5px;z-index:6;box-shadow:0 2px 10px rgba(0,0,0,.45)}

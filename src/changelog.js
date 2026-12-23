@@ -2,12 +2,20 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
-  { v: '0.125', d: '23. 12. 2026', name: 'Roční období a počasí', items: [
+  { v: '0.126', d: '23. 12. 2026', name: 'Roční období a počasí', items: [
     'Krajina se mění podle data: jaro, léto, barevný podzim a <b>zima se sněhem</b> na zemi, střechách, stromech i vlacích. Nová hra začíná 1. ledna, tedy pod sněhem.',
     '<b>Prší a sněží</b>, na mapě i v pohledu z kabiny. Znak počasí je u data.',
     'Na sněhu jezdí auta a autobusy pomaleji, nejvíc v čerstvém. Vlakům sníh nevadí a cestující se za zdržení nezlobí.',
     'V Nastavení jde vypnout Roční období i Počasí na obrazovce.',
     'Testovací svět: v Nastavení jsou tlačítka 🧪 pro skok na další období, déšť nebo sněžení.' ] },
+  { v: '0.125', d: '23. 12. 2026', name: 'Opravy podle testera', items: [
+    'Opraveno překrývání domů: když za nimi projíždí auto nebo vlak, domy se už nepřekreslují ve špatném pořadí. Semafory, troleje a závory už neprosvítají přes domy, které stojí před nimi.',
+    'Opraveno problikávání domů v pohledu z kabiny.',
+    'Nový panel <b>Průhlednost</b> (tlačítko 🏠 na dolní liště nebo klávesa X), jako v OpenTTD: domy, stromy, podniky, nádraží, mosty, vedení a popisky jdou zprůhlednit nebo úplně skrýt. Ve městě pak vidíš silnice a snadno stavíš.',
+    'Zpráva o výmolu má tlačítko <b>📍 Ukázat</b>, které tě na něj přenese. Výmol je vidět i z kabiny.',
+    '<b>Města tě hodnotí</b> (jako v OpenTTD): doprava lidí a zboží hodnocení zlepšuje, kácení lesa u města a bourání domů zhoršuje. S dobrým hodnocením můžeš dům <b>vykoupit a zbourat</b>. Hodnocení najdeš po klepnutí na dům.',
+    'Když něco zbouráš, město na tom místě rok nic nepostaví.',
+    'V kabině slyšíš okolí vozidla, ne místo, odkud ses do ní přepnul. Oči řidiče jsou níž nad silnicí.' ] },
   { v: '0.124', d: '22. 12. 2026', name: 'Automatické ukládání a volba vody', items: [
     'Hra se <b>sama uloží každý Nový rok</b>. Najdeš ji v Nahrát hru jako „Automaticky“; tvoje tři pozice se nepřepisují. Vypnout jde v Nastavení.',
     'Ve Volné hře si vybereš <b>množství vody</b>: Skoro žádná, Středně, Hodně, nebo Ostrovy.' ] },

@@ -1,7 +1,7 @@
 // Nastavení hráče (ukládá se do prohlížeče, nezávisle na uložených hrách).
 const KEY = 'bohemian-transport-settings';
 
-export const settings = { hints: true, bigButtons: false, fullscreen: true, quality: 'medium', sound: true, volume: 60, fps: false, costs: 'medium', inflation: 'mid', news: 'notice', trains3d: true, autosave: true, seasons: true, weather: true };   // news (noviny na Nový rok): full / notice / off; quality: low / medium / high; seasons = roční období (vzhled), weather = déšť a sníh na obrazovce; costs = výše provozních nákladů (RUNNING v config.js)
+export const settings = { hints: true, bigButtons: false, fullscreen: true, quality: 'medium', sound: true, volume: 60, fps: false, costs: 'medium', inflation: 'mid', news: 'notice', trains3d: true, autosave: true, see: {}, seasons: true, weather: true };   // news (noviny na Nový rok): full / notice / off; quality: low / medium / high; seasons = roční období (vzhled), weather = déšť a sníh na obrazovce; costs = výše provozních nákladů (RUNNING v config.js)
 
 export function loadSettings() {
   try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* použije se výchozí */ }
