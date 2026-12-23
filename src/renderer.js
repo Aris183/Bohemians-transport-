@@ -581,7 +581,7 @@ const airGround = k => k.apt != null && (k.z || 0) < 0.13 && k.ph !== 'cruise'; 
 function drawBuilding(code, ox, oy) { onGround(ox, oy, () => drawBuilding0(code, ox, oy)); }
 // Podniky kreslí factoryart.js (hotové obrázky + kouř a točící se části); tady se jen najdou jejich údaje.
 function plant(code, ox, oy) {
-  const o = (state.inds[industryOfCode(code)] || []).find(m => m.x === ox && m.y === oy);
+  const o = code === B.HQ ? state.firm.hq : (state.inds[industryOfCode(code)] || []).find(m => m.x === ox && m.y === oy);
   const m = code === B.LUMBER ? { lv: o && o.lv, wood: o && state.bw[oy][ox] } : o;
   if (view3d.plant && view3d.plant(ctx, code, ox, oy, m || {}, now)) return;   // Test 3D (lab/): podnik nakreslí 3D model
   drawPlant(ctx, code, ox, oy, m, now, cam.z * dpr);
@@ -630,7 +630,7 @@ function houseLook(x, y) {
 const SEE = 0.28;   // síla průhlednosti (panel Průhlednost, seethrough.js)
 // Nakreslí věc daného druhu normálně, průhledně, nebo vůbec.
 function veil(kind, fn) { const m = seeOf(kind); if (!m) { fn(); return; } if (m === 2) return; const a = ctx.globalAlpha; ctx.globalAlpha = a * SEE; fn(); ctx.globalAlpha = a; }
-const kindOf = code => hasPlantArt(code) || code === B.BORDER ? 'industry' : code === B.SUBST || code === B.EXPORT || code === B.WIND || code === B.SOLAR || code === B.STORE ? 'power' : 'stations';
+const kindOf = code => code === B.HQ ? 'stations' : hasPlantArt(code) || code === B.BORDER ? 'industry' : code === B.SUBST || code === B.EXPORT || code === B.WIND || code === B.SOLAR || code === B.STORE ? 'power' : 'stations';
 const treesFull = (x, y) => !seeOf('trees') && hasTrees(x, y);
 let houseS = 1, houseCut = false;   // měřítko hotových obrázků domů (nastavuje draw a renderChunk); houseCut = kreslí se rovnou na obrazovku, domy mimo ni se vynechají
 // Nakreslí dům; stín je zvlášť (houseShadows). tr = posun a měřítko plátna, když se kreslí do mezipaměti (obrázek pak sedí přesně na body plátna).
@@ -904,7 +904,7 @@ function treesInFront(byTile, vis, mouths) {
     const p = PZ(q.x + 0.5, q.y + 0.5), r = [p[0] - 12, p[1] - 48, p[0] + 12, p[1] + 6], k = q.y * N + q.x; mark(q.x, q.y, 1, 1, ...r);
     if (treesFull(q.x, q.y)) { const l = front.get(k); if (l) l.push(r); else front.set(k, [r]); }
   });
-  [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER], [state.inds.quarry, B.QUARRY], [state.inds.brick, B.BRICK], [state.inds.farm, B.FARM], [state.inds.mill, B.MILL], [state.inds.well, B.WELL], [state.inds.tower, B.TOWER], [state.inds.iron, B.IRON], [state.inds.smelter, B.SMELTER], [state.inds.factory, B.FACTORY], [state.inds.hopyard, B.HOPYARD], [state.inds.brewery, B.BREWERY], [state.inds.vineyard, B.VINEYARD], [state.inds.border, B.BORDER], [state.inds.nuclear, B.NUCLEAR], [state.depots, B.DEPOT], [state.subs, B.SUBST], [state.exports, B.EXPORT], ...['wind', 'solar', 'store'].map(k => [state.renew.filter(r => r.kind === k), RENEW[k].code]), [state.stations, B.LOAD]].forEach(([list, code]) =>
+  [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER], [state.inds.quarry, B.QUARRY], [state.inds.brick, B.BRICK], [state.inds.farm, B.FARM], [state.inds.mill, B.MILL], [state.inds.well, B.WELL], [state.inds.tower, B.TOWER], [state.inds.iron, B.IRON], [state.inds.smelter, B.SMELTER], [state.inds.factory, B.FACTORY], [state.inds.hopyard, B.HOPYARD], [state.inds.brewery, B.BREWERY], [state.inds.vineyard, B.VINEYARD], [state.inds.border, B.BORDER], [state.inds.nuclear, B.NUCLEAR], [state.firm.hq ? [state.firm.hq] : [], B.HQ], [state.depots, B.DEPOT], [state.subs, B.SUBST], [state.exports, B.EXPORT], ...['wind', 'solar', 'store'].map(k => [state.renew.filter(r => r.kind === k), RENEW[k].code]), [state.stations, B.LOAD]].forEach(([list, code]) =>
     list.forEach(o => {
       const s = o.size || SIZE[code], w = o.rail && code === B.LOAD ? stW(o) : s, h = o.rail && code === B.LOAD ? stH(o) : o.sizeH || s;   // nádraží může být dlouhé a s víc kolejemi
       const top = P(o.x, o.y), y0 = top[1] - tileBase(o.x, o.y) * HSTEP; mark(o.x, o.y, w, h, top[0] - h * HW - 4, y0 - 90, top[0] + w * HW + 4, y0 + (w + h) * HH + 3, top[0] + (w - h) * HW);

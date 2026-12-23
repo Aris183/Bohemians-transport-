@@ -136,7 +136,7 @@ Seřazeno od nejdůležitějších.
 
 ## 3. Plány (zatím neimplementovat bez schválení)
 - **Zvuk a hudba (pracuje se na tom):** volné nahrávky (jen CC0 nebo volné dílo) místo syntetických zvuků a hudba v duchu TTD; skladby vybere autor.
-- **Sídlo společnosti (čeká na schválení):** jedna budova 2×2 jako v TTD, která roste s firmou; název, logo, barva a základní údaje.
+- **Sídlo společnosti (hotovo, 0.137, `hq.js`):** budova 2×2 v pěti stupních podle hodnoty firmy, název, logo, barva, záložka Přehled → Firma. *K doladění podle hraní:* meze `HQ.value`. *Plán (neschváleno):* vozidla v barvě firmy, vlastní hodnocení firmy jako v TTD místo hodnoty.
 
 Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
 

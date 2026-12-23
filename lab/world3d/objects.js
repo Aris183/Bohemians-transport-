@@ -3,7 +3,8 @@
 import { N, T, B, SIZE, RENEW, REGROW_DAYS } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { tileCorners } from '../../src/world.js';
-import { heliportParts, houseModel, industryModel, plantLv, renewModel, platformModel, stopModel, depotModel, airportParts } from '../../src/cabtown.js';
+import { heliportParts, houseModel, industryModel, plantLv, renewModel, platformModel, stopModel, depotModel, airportParts, hqModel } from '../../src/cabtown.js';
+import { hqKey } from '../../src/hqart.js';
 import { block, post, mark } from '../../src/cab3d.js';
 import { PADS } from '../../src/heli.js';
 import { layoutOf, pavedRects } from '../../src/air.js';
@@ -82,6 +83,7 @@ export function objects(b, x0, y0, x1, y1) {
   const here = o => o.x >= x0 && o.y >= y0 && o.x < x1 && o.y < y1; b.sec = BASE;
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (state.bld[y][x] === B.HOUSE && state.house[y][x]) house(b, x, y);
   for (const [key, code] of INDS) for (const m of state.inds[key] || []) if (here(m)) { const z = SIZE[code] / 2; b.model(code === B.BORDER ? borderModel() : plantModel(code, plantLevel(code, m)), (m.x + z) * M, groundY(m.x + z, m.y + z), (m.y + z) * M, 0); }
+  { const q = state.firm.hq; if (q && here(q)) { const k = hqKey(q); b.model(once('hq' + k, () => compile(hqModel(k), { kind: 'plant' })), (q.x + 1) * M, groundY(q.x + 1, q.y + 1), (q.y + 1) * M, 0); } }   // sídlo firmy
   for (const s of state.stations) if (here(s)) station(b, s);
   for (const d of state.depots) if (!d.air && !d.heli && here(d)) { const f = [[1, 0], [0, 1], [-1, 0], [0, -1]][d.face >= 0 ? d.face : 1]; stub(b, d.x, d.y, d.face, d.rail); b.model(once('dp' + !!d.rail, () => compile(depotModel(!!d.rail), { kind: 'house' })), (d.x + 0.5) * M, groundY(d.x + 0.5, d.y + 0.5), (d.y + 0.5) * M, angOf(...f)); }
   for (const s of state.subs) if (here(s)) b.model(substModel(), (s.x + 0.5) * M, groundY(s.x + 0.5, s.y + 0.5), (s.y + 0.5) * M, 0);

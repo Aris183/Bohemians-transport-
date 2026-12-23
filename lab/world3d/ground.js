@@ -22,7 +22,7 @@ export function cornerNormal(x, y, o) { const a = (hgt(x + 1, y) - hgt(x - 1, y)
 // Dvory a zpevněné plochy podle budovy: [vrstva, barva]
 const YARD = {
   [B.COAL]: ['gravel', '#6e6860'], [B.IRON]: ['gravel', '#94705a'], [B.QUARRY]: ['gravel', '#b9b4a4'], [B.BRICK]: ['gravel', '#b08468'], [B.FARM]: ['sand', '#a99a6c'], [B.MILL]: ['gravel', '#b3a88e'], [B.LUMBER]: ['sand', '#9a8460'], [B.SAWMILL]: ['sand', '#b39c70'],
-  [B.POWER]: ['gravel', '#8f8e88'], [B.SMELTER]: ['gravel', '#7f766e'], [B.FACTORY]: ['concrete', '#a5a297'], [B.HOPYARD]: ['field', '#a08058'], [B.BREWERY]: ['concrete', '#a39c8e'], [B.VINEYARD]: ['field', '#a58c60'], [B.NUCLEAR]: ['concrete', '#aeb0aa'], [B.BORDER]: ['gravel', '#a39d8d'], [B.SUBST]: ['gravel', '#a8a69c'], [B.EXPORT]: ['gravel', '#a8a69c'], [B.STORE]: ['gravel', '#b0aea2'],
+  [B.POWER]: ['gravel', '#8f8e88'], [B.SMELTER]: ['gravel', '#7f766e'], [B.FACTORY]: ['concrete', '#a5a297'], [B.HOPYARD]: ['field', '#a08058'], [B.BREWERY]: ['concrete', '#a39c8e'], [B.VINEYARD]: ['field', '#a58c60'], [B.NUCLEAR]: ['concrete', '#aeb0aa'], [B.HQ]: ['concrete', '#aba89c'], [B.BORDER]: ['gravel', '#a39d8d'], [B.SUBST]: ['gravel', '#a8a69c'], [B.EXPORT]: ['gravel', '#a8a69c'], [B.STORE]: ['gravel', '#b0aea2'],
   [B.LOAD]: ['asphalt', '#77787a'], [B.UNLOAD]: ['asphalt', '#77787a'], [B.PAX]: ['asphalt', '#77787a'], [B.DEPOT]: ['gravel', '#a09a8a'], [B.RDEPOT]: ['gravel', '#8f887b'], [B.RSTOP]: ['gravel', '#9c968a'],
 };
 const CROP = { o: ['field', '#8e6f52'], s: ['field', '#8c9150'], g: ['corn', '#86a94c'], y: ['corn', '#dcb458'], p: ['corn', '#d2b26c'], t: ['field', '#cdb276'], l: ['field', '#5f8240'], m: ['corn', '#aabd68'] };

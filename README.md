@@ -291,6 +291,7 @@ src/           veškerý kód hry (jedna plochá složka)
 **Ovládání a rozhraní**
 | Soubor | K čemu slouží |
 |---|---|
+| `hq.js`, `hqart.js`, `hqui.js` | Firma hráče a sídlo: název, logo, barva, růst budovy (`HQ`); kresba znaků a pěti stupňů ve třech slozích; panel. |
 | `rivalui.js` | Záložka Přehled → Konkurence: žebříček hodnoty, linky, tlačítka podílů a zprávy. |
 | `drag.js` | Posouvání oken za úchyt ⠿ (pointer události, poloha v paměti, dvojklepnutí = zpět) a zákaz posouvání stránky. |
 | `controls.js` | Dotykové ovládání: jeden prst, dva prsty, tah čáry (a obdélníku u Srovnat), výběr rohu u Zvednout/Snížit, klepnutí na pole nebo auto, kolečko myši. |
@@ -385,6 +386,7 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 | **Startovní peníze a rok** | `config.js` → `START_MONEY`, `START_YEAR` |
 | **Inflace** | `config.js` → `INFLATION` (vypnutá / nízká 2 % / střední 3 % / vysoká 5 % ročně), `priceFactor()`, `econ.factor`, `priceOf()`; přepočet `economy.js` → `syncPrices()` (každý měsíc, při nové hře a načtení); volba v Nastavení (`settings.inflation`) |
 | **Výdělek za dřevo** | `config.js` → `RATE.wood`, `RATE.plank` (základ pro rok 1930, s inflací rostou), `FREIGHT_DIST` (koeficient vzdálenosti) |
+| **Sídlo firmy (hodnoty stupňů, cena stěhování, barvy)** | `hq.js` → `HQ`, `FIRM_COLORS` |
 | **Konkurence (obtížnost, podíly, jména)** | `rivals.js` → `RIVAL_LEVELS`, `RIVAL_DEFAULT`, `STAKE`, `FIRM`, `SERVICE`, `RIVAL_NAMES` |
 | **Půjčky a úrok** | `config.js` → `LOAN.step`, `LOAN.max`, `INTEREST`; výpočet v `economy.js` |
 | **Les a výroba** | `config.js` → `FOREST_STOCK`, `REGROW_DAYS`, `REGROW_STOCK`, `INDUSTRY_LEVELS` (výroba, dosah lesa, dosah zastávky a cena každé úrovně továren), `PLANT_BATCH`; logika v `production.js`, tlačítka vylepšení a výsadby `upgradeIndustry`/`plantForest` v `buildings.js` |
@@ -508,7 +510,14 @@ Postup: **Železnice**. Postav koleje (🚆), po rovné koleji **natáhni nádra
 **Nabídka staveb:** tlačítka mají velkou ikonu, název a malý popisek, bez cen (cena je v nápovědě po výběru nástroje a v náhledu stavby).
 
 ### Přehled: vozidla a finance
-Tlačítko **📊 Přehled** v hlavní nabídce otevře panel se třemi záložkami. **🚚 Vozidla**: seznam všech vozidel (filtr podle druhu, řazení podle čísla, zisku a stáří), u každého stav, stáří a zisk; **Najít** přesune mapu k vozidlu, **Nastavit** otevře jeho panel. Depo už vozidla nevypisuje, jen počty a hromadné příkazy. **💶 Finance** (jako v OpenTTD): příjmy podle druhu nákladu, výkup železa, výdaje (provoz vozidel, servis, údržba cest, úroky, nákup vozidel, stavby), sloupce tento měsíc / minulý / před 2 měsíci / celkem a hodnota firmy (peníze − dluh + vozidla + 30 % ceny staveb + zisk za tři roky + podíly). **🏢 Konkurence** viz níže. Účetní kniha je v `finance.js` (`state.fin`, volání `book()`), uložení VERSION 27.
+Tlačítko **📊 Přehled** v hlavní nabídce otevře panel se čtyřmi záložkami (Vozidla, Finance, Firma, Konkurence). **🚚 Vozidla**: seznam všech vozidel (filtr podle druhu, řazení podle čísla, zisku a stáří), u každého stav, stáří a zisk; **Najít** přesune mapu k vozidlu, **Nastavit** otevře jeho panel. Depo už vozidla nevypisuje, jen počty a hromadné příkazy. **💶 Finance** (jako v OpenTTD): příjmy podle druhu nákladu, výkup železa, výdaje (provoz vozidel, servis, údržba cest, úroky, nákup vozidel, stavby), sloupce tento měsíc / minulý / před 2 měsíci / celkem a hodnota firmy (peníze − dluh + vozidla + 30 % ceny staveb + zisk za tři roky + podíly). **🏢 Konkurence** viz níže. Účetní kniha je v `finance.js` (`state.fin`, volání `book()`), uložení VERSION 27.
+
+### Sídlo firmy (`hq.js`, kresba `hqart.js`, panel `hqui.js`)
+Jedna budova 2×2 (`B.HQ` = 53), staví se v nabídce Krajina nebo přes Přehled → Firma. Vzor je OpenTTD: první sídlo zdarma, přestěhování za 1 % hodnoty firmy, zbourat nejde, budova nikdy neklesne na nižší stupeň.
+- **Růst:** OpenTTD má pět velikostí podle hodnocení firmy (170 / 350 / 520 / 720 z 1000). Tady rozhoduje hodnota firmy (`playerValue`, meze `HQ.value` se zdražují s inflací), jednou za měsíc nejvýš o stupeň (`hqMonthly`).
+- **Vzhled:** `hqKey` spojí stupeň, sloh (do 1947, 1948–1989, od 1990 podle roku, kdy stupeň vyrostl), logo a barvu do jednoho čísla. Stejný klíč používá kresba na mapě (přes `factoryart.js`, tedy i sníh a stíny), kabina a 3D krajina (`hqModel` v `cabtown.js`).
+- **Název** hlídá `nameError` (nejvýš 24 znaků, bez `< > \ "`, ne jméno konkurenta) a do stránky jde jen přes `esc()` nebo `textContent`. Barvy se liší od `RIVAL_COLORS`.
+- Uložení: pole `firm` (VERSION 51); starší hry mají výchozí název a sídlo si postaví. Test `tools/smoke-hq.js`.
 
 ### Konkurence (`rivals.js`, panel `rivalui.js`)
 Počítačové dopravní firmy (varianta A z `NAVRH-ai-konkurence.md`: bez vozidel na mapě). Zapínají se v Nové hře (vypnutá / klidná / tvrdá, předvolba je `RIVAL_DEFAULT`); vypnutá = `state.rivals` je `null` a nic se nepočítá.

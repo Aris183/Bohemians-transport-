@@ -7,6 +7,8 @@ import { introducedIn, eraOf } from './eras.js';
 import { currentYear } from './trucks.js';
 import { cabOpen } from './cabview.js';
 import { firmNews } from './rivals.js';
+import { firmName, firmColor, ownNews } from './hq.js';
+import { paintEmblem } from './hqart.js';
 
 export const PAPER_NAME = 'Bohemský Návěstník';   // vymyšlený název
 const NOTICE_MS = 12000;   // jak dlouho visí malé upozornění
@@ -26,7 +28,7 @@ async function load() {
   try { const [d, a] = await Promise.all([import('./newsdata.js'), import('./newsart.js')]); NEWS = d.NEWS; drawNewsArt = a.drawNewsArt; } catch (e) { NEWS = null; }
 }
 const eventsOf = year => (NEWS && NEWS[year]) || [];
-const hasNews = year => eventsOf(year).length > 0 || introducedIn(year).length > 0 || firmNews(year).length > 0;
+const hasNews = year => eventsOf(year).length > 0 || introducedIn(year).length > 0 || firmNews(year).length > 0 || ownNews(year).length > 0;
 const archiveYears = () => { const list = []; for (let y = state.startYear; y <= currentYear(); y++) if (hasNews(y)) list.push(y); return list; };
 
 // Nový rok (volá main.js). Vrací false, když jsou noviny vypnuté (pak stačí hláška dole). Nikdy se nehromadí: nové upozornění nahradí staré a otevřené noviny se nepřepínají.
@@ -81,6 +83,7 @@ function paintPaper(nw, year) {
   const era = eraOf(year), fresh = era !== eraOf(year - 1);
   if (fresh || events.length < 2 && events.length) { const b = add(side, 'div', '', 'nbox'); add(b, 'h4', (fresh ? 'Nová doba: ' : 'Doba: ') + era.name); add(b, 'div', era.tone); }
   const firms = firmNews(year); if (firms.length) { const b = add(paper, 'div', '', 'nfirms'); add(b, 'b', 'Z dopravních firem za loňský rok: '); b.append(firms.join(' ')); }
+  if (ownNews(year).length || state.firm.hq && state.firm.hq.y0 < year) { const b = add(paper, 'div', '', 'nfirms nown'), t = ownNews(year); paintEmblem(add(b, 'canvas', '', 'flogo'), state.firm.logo, firmColor(), 34); const s = add(b, 'div'); add(s, 'b', firmName()); s.append(t.length ? ': ' + t.slice(-3).join(' ') : ' vozí lidi i zboží po celém kraji. Dotazy přijímá sídlo firmy.'); }   // znak a zprávy hráčovy firmy
   if (drawNewsArt) pics.forEach(([cv, ev]) => { if (cv.clientWidth) drawNewsArt(cv, ev, year, print, ink, cv.clientWidth, Math.min(3, window.devicePixelRatio || 1)); });   // až po rozvržení: rastr sedí na displej; skrytý obrázek (malý displej) se nekreslí
 }
 // Rubrika „Nové stroje v prodeji“ (data z eras.js). Cena se píše jen v letošních novinách, dřívější ceny by neplatily.

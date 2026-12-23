@@ -1,6 +1,7 @@
 // Záložka Přehled → Konkurence: žebříček firem, jejich linky a obchod s podíly. Data a pravidla jsou v rivals.js, tady se jen kreslí tlačítka.
 import { state } from './state.js';
 import { STAKE, RIVAL_LEVELS, rivalsOn, rivalValue, playerValue, controlled, lineName, cutOf, buyPrice, sellStakePrice, takeoverCash, buyStake, sellStake, ownSold, ownPrice, backPrice, whyNotSellOwn, sellOwn, buyBack, buyers, ownerName, inNeed } from './rivals.js';
+import { firmName, firmColor, esc } from './hq.js';
 import { yearOf } from './eras.js';
 
 const kc = n => Math.round(n).toLocaleString('cs-CZ') + ' Kč', plural = (n, a, b, c) => n + ' ' + (n === 1 ? a : n > 1 && n < 5 ? b : c);
@@ -9,7 +10,7 @@ let sure = null, buyer = 0;   // sure = nevratnější krok čeká na druhé kle
 export function showRivals(p, { h, btn, say, refresh }) {
   const act = fn => () => { sure = null; say(fn()); refresh(); }, small = (box, html) => box.appendChild(h('small', html, 'rvt'));
   if (!rivalsOn()) { p.appendChild(h('div', '<b>🏢 Konkurence je v této hře vypnutá.</b><br><small>Zapneš ji v Nové hře (volba Konkurence). Starší uložené hry pokračují bez ní.</small>', 'full')); return; }
-  const R = state.rivals, sold = ownSold(), all = [{ name: 'Tvoje firma', color: '#eef2e6', v: playerValue(), me: true }, ...R.firms.map(f => ({ name: f.name, color: f.color, v: rivalValue(f) }))].sort((a, b) => b.v - a.v), top = Math.max(1, ...all.map(q => q.v));
+  const R = state.rivals, sold = ownSold(), all = [{ name: esc(firmName()), color: firmColor(), v: playerValue(), me: true }, ...R.firms.map(f => ({ name: f.name, color: f.color, v: rivalValue(f) }))].sort((a, b) => b.v - a.v), top = Math.max(1, ...all.map(q => q.v));
   p.appendChild(h('div', '<b>Hodnota firem</b> <small>(konkurence ' + RIVAL_LEVELS[R.level].name + ')</small>' + all.map(q => '<div class="rvb' + (q.me ? ' me' : '') + '"><span>' + q.name + '</span><i><u style="width:' + Math.max(1, Math.round(Math.max(0, q.v) / top * 100)) + '%;background:' + q.color + '"></u></i><b' + (q.v < 0 ? ' class="neg"' : '') + '>' + kc(q.v) + '</b></div>').join(''), 'full'));
   if (!R.firms.length) p.appendChild(h('div', '<small>Zatím tu žádný konkurent není. Časem nějaký vznikne.</small>', 'full'));
   R.firms.forEach(f => {
@@ -26,8 +27,8 @@ export function showRivals(p, { h, btn, say, refresh }) {
     box.appendChild(row); p.appendChild(box);
   });
   // vlastní firma
-  const own = h('div', '', 'rv'), why = whyNotSellOwn(), list = buyers(); own.style.borderLeftColor = '#eef2e6';
-  own.appendChild(h('div', '<b>Tvoje firma</b> <small>patří ti ' + (100 - sold) + ' %</small>'));
+  const own = h('div', '', 'rv'), why = whyNotSellOwn(), list = buyers(); own.style.borderLeftColor = firmColor();
+  own.appendChild(h('div', '<b>' + esc(firmName()) + '</b> <small>patří ti ' + (100 - sold) + ' %</small>'));
   if (sold) small(own, 'Zbytek drží: ' + [...new Set(R.sold.map(s => s.id))].map(id => ownerName(id) + ' ' + R.sold.filter(s => s.id === id).length * STAKE.step + ' %').join(', ') + '. Dostávají ' + Math.round(sold * STAKE.pay) + ' % tvého měsíčního zisku.');
   small(own, why || 'Prodej podílu přinese peníze hned. Za každých 10 % pak odevzdáš 5 % měsíčního zisku, dokud podíl neodkoupíš.');
   const row = h('div', '', 'rvr');

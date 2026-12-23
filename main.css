@@ -185,6 +185,7 @@ html.portrait-ok #rotate{display:none !important}
 #fp .fr .fi small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #fp .fr button{flex:none;padding:5px 10px}
 #fp .tabs{display:flex;flex-wrap:wrap;gap:4px;width:100%}
+#fp .tabs button{padding:7px 9px}
 #fp .tabs button.on{background:#3f7d4a}
 #fp .ft{width:100%;border-collapse:collapse;font-size:12px}
 #fp .ft th{color:var(--mut);font-weight:normal;text-align:right;padding:2px 3px}
@@ -295,6 +296,19 @@ body{position:fixed;inset:0;width:100%}
 .nvtop span{overflow:hidden;text-overflow:ellipsis}
 .tbstrip.none{min-height:0;padding:3px 6px}
 @media (min-height:600px){.nvlist{max-height:250px}}
+/* panel firmy (hqui.js) */
+canvas.flogo{display:block;flex:none;width:40px;height:40px;touch-action:auto}
+.firmh{display:flex;align-items:center;gap:9px;padding-bottom:5px;border-bottom:3px solid;font-size:16px;overflow-wrap:anywhere;line-height:1.2}
+.firmn{display:flex;gap:6px}
+.firmn input{flex:1;min-width:0;font:inherit;font-size:16px;padding:6px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.3);color:var(--tx)}
+#bp .firmn button,#fp .firmn button{flex:none;padding:6px 10px}
+.firmg{display:flex;flex-wrap:wrap;gap:4px}
+#bp .firmg button,#fp .firmg button{flex:none;width:36px;height:36px;min-width:0;padding:2px;display:flex;align-items:center;justify-content:center;border:2px solid transparent;border-radius:7px;background:rgba(0,0,0,.25)}
+#bp .firmg button.on,#fp .firmg button.on{border-color:#ffe27a}
+#bp .firmg button.fcol,#fp .firmg button.fcol{height:30px;border-color:rgba(255,255,255,.35);font-weight:bold}
+#bp .firmg button.fcol.on,#fp .firmg button.fcol.on{border-color:#ffe27a}
+#nw .nown{display:flex;align-items:center;gap:8px}
+#nw .nown canvas{float:none;width:34px;height:34px;aspect-ratio:1;border:0;margin:0}
 /* Přehled → Konkurence (rivalui.js) */
 #fp .rvb{display:flex;align-items:center;gap:6px;font-size:12px;line-height:1.5;color:var(--mut)}
 #fp .rvb.me{color:var(--tx)}
