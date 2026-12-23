@@ -23,7 +23,7 @@ export const TOOLS = [
     { key: 'depot', name: 'Depo', place: true, help: () => 'Klepni na <b>volnou trávu vedle silnice</b>. Auta a autobusy pak koupíš klepnutím na hotové depo.' },
   ] },
   { group: 'rails', name: 'Železnice', icon: 'rail', tools: [
-    { key: 'rail', name: 'Koleje', help: () => 'Táhni jedním prstem rovně, šikmo nebo za roh (vznikne oblouk), ' + COST.rail + ' Kč za pole. Dva prsty hýbou mapou a tah zruší.' },
+    { key: 'rail', name: 'Koleje', help: () => 'Táhni jedním prstem rovně, šikmo nebo za roh (vznikne oblouk), ' + COST.rail + ' Kč za pole. Souběžné koleje spojíš tahem z jedné na druhou. Dva prsty hýbou mapou a tah zruší.' },
     { key: 'railStation', name: 'Nádraží', help: () => 'Táhni <b>po rovné koleji nebo po trávě</b> tolik polí, jak dlouhé má být nádraží. Obdélníkem vznikne víc kolejí vedle sebe. ' + COST.railStation + ' Kč za pole.' },
     { key: 'railDepot', name: 'Žel. depo', place: true, help: () => 'Klepni na <b>volnou trávu vedle koleje</b>. Vlaky pak koupíš klepnutím na hotové depo.' },
   ] },

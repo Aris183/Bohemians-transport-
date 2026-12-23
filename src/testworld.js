@@ -110,6 +110,10 @@ export function buildTestWorld() {
   const jy = 92;
   note('trať s výhybnou', commitLine('rail', { x: 34, y: jy }, { x: 58, y: jy })); note('nádraží výhybna W', commitLine('railStation', { x: 34, y: jy }, { x: 36, y: jy })); note('nádraží výhybna E', commitLine('railStation', { x: 56, y: jy }, { x: 58, y: jy }));
   note('výhybna (z kolejí)', commitLine('rail', { x: 45, y: jy + 2 }, { x: 48, y: jy + 2 })); note('spojka W', commitLine('rail', { x: 45, y: jy }, { x: 45, y: jy + 2 })); note('spojka E', commitLine('rail', { x: 48, y: jy }, { x: 48, y: jy + 2 })); [41, 52].forEach(x => note('semafor výhybna ' + x, commitLine('signal', { x, y: jy }, { x, y: jy })));
+  // ---- souběžné koleje (y 75–77): dvě samostatné tratě těsně vedle sebe se nespojují, třetí kolej je s druhou propojená dvěma tahy napříč ----
+  [75, 76].forEach(y => { note('souběh ' + y, commitLine('rail', { x: 4, y }, { x: 36, y })); [[4, 7], [33, 36]].forEach(([a, b]) => note('nádraží souběh ' + a + ',' + y, commitLine('railStation', { x: a, y }, { x: b, y }))); });
+  note('souběh 77', commitLine('rail', { x: 17, y: 77 }, { x: 28, y: 77 })); [17, 28].forEach(x => note('propojení ' + x, commitLine('rail', { x, y: 76 }, { x, y: 77 })));
+  note('depo souběh A', put('railDepot', 12, 74)); note('depo souběh B', put('railDepot', 12, 77));
   // ---- ukázka všech typů semaforů (x 3–39, y 46–54): okruh, po kterém vlaky jezdí jedním směrem (nahoře doprava, dole zpátky) ----
   const sg = (type, x, y, dir) => { state.sigType = type; note('semafor ' + type + ' ' + x + ',' + y, commitLine('signal', { x, y }, { x, y })); state.signals.find(s => s.x === x && s.y === y).dir = dir; };
   const rl = (ax, ay, bx, by) => note('okruh ' + ax + ',' + ay, commitLine('rail', { x: ax, y: ay }, { x: bx, y: by }));
