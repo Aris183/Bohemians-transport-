@@ -1,12 +1,15 @@
 // Ukládání a načítání hry do prohlížeče (localStorage), 3 pozice.
 // Uloží se celý stav hry, ne jen semínko mapy. Číslo verze umožní později poznat staré uložení.
+import { CROP_INDS } from './brewery.js';
+import { tellOldGame } from './airecon.js';
 import { N, setMapSize, WIRE_YEAR } from './config.js';
 import { state } from './state.js';
 import { bornBefore } from './towns.js';
 import { bodyLine } from './traffic.js';
+import { handOver } from './drive.js';
 
 export const SLOTS = 3;
-const VERSION = 48, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'bohemian-transport-lab-save-' : 'bohemian-transport-save-');   // grafická laboratoř (lab/) má vlastní uložené hry
+const VERSION = 50, KEY = (typeof window !== 'undefined' && window.BT_LAB ? window.BT_LAB === 'svet' ? 'bohemian-transport-svet-save-' : 'bohemian-transport-lab-save-' : 'bohemian-transport-save-');   // grafická laboratoř (lab/) má vlastní uložené hry
 // Starší verze, které jde ještě nahrát: chybějící údaje se doplní výchozí hodnotou.
 // Každý krok převede o jednu verzi výš (3 -> 4 -> 5).
 // 3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné.
@@ -21,6 +24,8 @@ const VERSION = 48, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'boh
 // 14 -> 15: vozidla mají price (cena nákupu); ceny a inflace viz config.js.
 // 10 -> 11: osobní zastávky mají čekající cestující (pax = { město: počet }), zatím prázdné.
 const UPGRADE = {
+  49: d => { d.rivals = null; },   // přibyla konkurence (rivals.js): starší hra pokračuje bez ní
+  48: d => { d.badGates = []; },   // přibyly zničené závory (crossing.js)
   47: d => { d.renew = []; },   // přibyly větrné a solární elektrárny a úložiště (renew.js)
   46: d => { d.powerFrom = Math.max(WIRE_YEAR, d.startYear + Math.floor((d.day || 0) / 360)); },   // přibyla spotřeba podniků a měst (power.js): ve starší hře začne elektrizace až teď, podniky tedy nezpomalí naráz
   45: d => {   // přibyly jaderné elektrárny (nuclear.js): hra je začne stavět nejbližší Nový rok. Zkušební sklad paliva z Testovacího světa (budova 27) zmizel, zůstane po něm tráva
@@ -83,8 +88,8 @@ const UPGRADE = {
   33: d => { d.signals = []; d.wrecks = []; },   // přibyly semafory a vraky po srážkách vlaků
   11: d => { (d.trucks || []).forEach(k => { k.type = k.type || 'truck'; }); },   // vozidla dostala druh (auto / autobus)
 };
-const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'wire', 'pline', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house', 'hyr', 'towns', 'inds', 'depots', 'stations', 'trucks', 'regrow', 'signals', 'wrecks', 'subs', 'exports', 'renew', 'powerRule', 'powerFrom',
-  'seed', 'nextStationId', 'nextTruckId', 'money', 'loan', 'day', 'startYear', 'speedIndex', 'acc', 'redMonths', 'lastCosts', 'fin'];
+const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'wire', 'pline', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house', 'hyr', 'towns', 'inds', 'depots', 'stations', 'trucks', 'regrow', 'signals', 'wrecks', 'subs', 'exports', 'renew', 'badGates', 'powerRule', 'powerFrom',
+  'seed', 'nextStationId', 'nextTruckId', 'money', 'loan', 'day', 'startYear', 'speedIndex', 'acc', 'redMonths', 'lastCosts', 'fin', 'rivals'];
 
 const GRIDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'wire', 'pline', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house', 'hyr'];   // mřížky [y][x], ukládají se zkráceně
 
@@ -110,26 +115,36 @@ const orgOut = o => o ? o.y * N + o.x : -1, orgIn = size => v => v < 0 ? null : 
 
 function read(slot) { try { return JSON.parse(localStorage.getItem(KEY + slot)); } catch (e) { return null; } }
 
-// Vrací true, když se uložení povedlo.
-export function saveGame(slot) {
+// Celá hra jako text (do prohlížeče i do souboru).
+export function gameText() {
   const data = { version: VERSION, time: Date.now(), size: N };
   FIELDS.forEach(f => { data[f] = GRIDS.includes(f) ? pack(state[f], f === 'org' ? orgOut : null) : state[f]; });
   data.trucks = state.trucks.map(k => k.type === 'train' && k.out && !k.rev ? { ...k, tail: bodyLine(k).filter((p, i, l) => !i || i === l.length - 1 || (Number.isInteger(p.x) && Number.isInteger(p.y))).reverse() } : k);   // polohy vagónů od konce: po načtení musí vlak stát celou délkou tam, kde stál (kvůli semaforům)
-  try { localStorage.setItem(KEY + slot, JSON.stringify(data)); return true; } catch (e) { return false; }
+  return JSON.stringify(data);
 }
+// Vrací true, když se uložení povedlo.
+export function saveGame(slot) { try { localStorage.setItem(KEY + slot, gameText()); return true; } catch (e) { return false; } }
 
 // Vrací text chyby, nebo null při úspěchu.
-export function loadGame(slot) {
-  const d = read(slot);
-  if (!d) return 'Tato pozice je prázdná.';
+export function loadGame(slot) { const d = read(slot); return d ? restore(d) : 'Tato pozice je prázdná.'; }
+// Hra ze souboru. Soubor může být od kohokoli a hra ukazuje jména z něj jako HTML, proto nesmí obsahovat značky (<) ani zapsané znaky (\u003c); uložená hra je nemá.
+export function loadText(text) {
+  const bad = 'Tohle není soubor s uloženou hrou Bohemian Transport.';
+  if (text.length > 3e7 || /[<\\]/.test(text)) return bad;
+  try { const d = JSON.parse(text.trim()); return d && typeof d === 'object' && d.version ? d.version > VERSION ? 'Hra je z novější verze. Obnov stránku, ať máš taky nejnovější.' : restore(d) : bad; } catch (e) { return bad; }
+}
+function restore(d) {
   while (UPGRADE[d.version]) { UPGRADE[d.version](d); d.version++; }
   if (d.version !== VERSION || !(d.size >= 8) || !FIELDS.every(f => f in d)) return 'Uložená hra je poškozená nebo ze starší verze.';
   GRIDS.forEach(f => { d[f] = unpack(d[f], f === 'hgt' ? d.size + 1 : d.size, f === 'org' ? orgIn(d.size) : null); });
   if (d.map.length !== d.size || d.hgt.length !== d.size + 1) return 'Uložená hra je poškozená.';
   setMapSize(d.size);   // hra se nahraje ve své velikosti mapy
   FIELDS.forEach(f => { state[f] = d[f]; });
+  CROP_INDS.forEach(k => { state.inds[k] = state.inds[k] || []; });   // starší hra chmelnice, pivovar a vinohrad nemá (VERSION se kvůli tomu nezvyšuje)
   state.trucks.forEach(k => { if (k.tail) { Object.defineProperty(k, 'hist', { value: k.tail, writable: true, enumerable: false }); delete k.tail; } });   // stopa, po které jedou vagóny (viz trail v trucks.js)
+  state.trucks.forEach(handOver);   // uloženo během řízení z kabiny: po načtení jede řidič
   Object.assign(state, { keepClear: {}, mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, holeSel: null, bridgePlan: null, bankrupt: false, notice: null, pops: [], hudDirty: true, redraw: true });
+  tellOldGame();   // starší hra s letišti: jednou zpráva o údržbě
   return null;
 }
 

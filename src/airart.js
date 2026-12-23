@@ -1,9 +1,10 @@
 // Kresba letišť a letadel. Nic nemění, jen kreslí; kreslicí funkce (P, box, …) dostane od renderer.js jako první parametr (PW).
 // Letadla jsou malé prostorové modely v metrech (a = dopředu, l = doprava, u = nahoru) promítnuté stejně jako mapa. Proto se otáčejí plynule do všech směrů a naklánějí se v zatáčkách.
 import { LAYOUT, pavedRects } from './air.js';
+import { snowOn } from './seasons.js';
 
 const UNIT = 22.627, UP = 19.6;   // kolik pixelů mapy má 1 pole ve vodorovném směru (poloměr kružnice) a ve svislém
-// Délka a rozpětí (m) jsou skutečné (cs.wikipedia.org, 22. 12. 2026), ostatní tvary jsou od oka podle typu letadla.
+// Délka a rozpětí (m) jsou skutečné (cs.wikipedia.org, 22. 12. 2026), ostatní tvary jsou od oka podle typu letadla; u Ae-45, L-200, An-2 a Cessny jsou odhad i rozměry.
 // L délka, S rozpětí, r poloměr trupu; wing: at = náběžná hrana u trupu (část délky od přídě), c0/c1 = hloubka křídla u trupu a na konci, sw = šíp ve stupních, u = výška křídla (násobek r), dih = vzepětí;
 // eng: motory [vzdálenost od osy, posun dopředu od náběžné hrany, délka, poloměr], jet = proudové, rear = u zádě; tail: rozpětí a hloubka vodorovných ploch, T = nahoře na kýlovce; fin = výška kýlovky; pitch = sklon na zemi (ostruhové podvozky).
 const RED = '#c23a2e', BLUE = '#2a62a8', PROP = { prop: 1 };
@@ -14,6 +15,12 @@ export const PLANES = {
   plane_dc3:     { L: 19.7, S: 29, r: 1.3, col: '#d6dade', wingCol: '#bfc5cc', stripe: BLUE, fin: 3.0, finC: 3.4, tail: [8.6, 2.4], pitch: 0.16, gear: 1.1, wing: { at: 0.27, c0: 4.6, c1: 1.6, sw: 10, u: -0.7, dih: 0.09 }, eng: [[2.95, 1.4, 3.4, 0.7]], prop: 1 },
   plane_il12:    { L: 21.3, S: 31.7, r: 1.45, col: '#dadde0', wingCol: '#c2c7cd', stripe: '#3f7a5a', fin: 3.6, finC: 3.6, tail: [9.6, 2.4], pitch: 0, gear: 1.4, wing: { at: 0.31, c0: 4.6, c1: 1.6, sw: 5, u: -0.7, dih: 0.08 }, eng: [[3.3, 1.6, 4.4, 0.75]], prop: 1 },
   plane_il14:    { L: 22.31, S: 31.7, r: 1.45, col: '#eceef0', wingCol: '#c6cbd1', stripe: BLUE, fin: 4.0, finC: 4.0, tail: [9.8, 2.5], pitch: 0, gear: 1.4, wing: { at: 0.31, c0: 4.7, c1: 1.7, sw: 5, u: -0.7, dih: 0.08 }, eng: [[3.3, 1.6, 4.6, 0.75]], prop: 1 },
+  plane_ae45:    { L: 7.77, S: 12.25, r: 0.62, col: '#e8e4da', wingCol: '#d3cfc4', stripe: RED, fin: 1.3, finC: 1.4, tail: [4.0, 1.0], pitch: 0.12, gear: 0.7, wing: { at: 0.3, c0: 1.9, c1: 0.9, sw: 5, u: -0.6, dih: 0.1 }, eng: [[1.6, 0.9, 1.7, 0.34]], prop: 1 },
+  plane_l200:    { L: 8.61, S: 12.31, r: 0.66, col: '#f0f1f2', wingCol: '#cfd4da', stripe: BLUE, fin: 1.4, finC: 1.6, tail: [4.4, 1.1], pitch: 0, gear: 0.75, wing: { at: 0.32, c0: 2.0, c1: 1.0, sw: 4, u: -0.6, dih: 0.1 }, eng: [[1.7, 0.9, 1.9, 0.36]], prop: 1 },
+  plane_an2:     { L: 12.4, S: 18.18, r: 1.05, col: '#d9d2a8', wingCol: '#cdc598', stripe: '#3f7a5a', fin: 2.2, finC: 2.4, tail: [6.8, 1.8], pitch: 0.18, gear: 1.0, wing: { at: 0.22, c0: 2.4, c1: 2.3, sw: 0, u: -0.8, dih: 0.03 }, bi: 2.4, nose: PROP },
+  plane_l410:    { L: 14.42, S: 19.98, r: 1.0, col: '#f3f4f5', wingCol: '#c9ced4', stripe: RED, fin: 3.0, finC: 2.6, tail: [6.7, 1.7], pitch: 0, gear: 0.7, wing: { at: 0.3, c0: 2.5, c1: 1.3, sw: 1, u: 0.9, dih: 0.03 }, high: 1, eng: [[2.6, 1.3, 2.9, 0.42]], prop: 1, engU: 0.3 },
+  plane_c208:    { L: 11.5, S: 15.9, r: 0.85, col: '#f4f5f6', wingCol: '#d2d7dc', stripe: BLUE, fin: 2.3, finC: 2.0, tail: [6.2, 1.5], pitch: 0, gear: 0.9, wing: { at: 0.3, c0: 2.0, c1: 1.3, sw: 1, u: 1.0, dih: 0.03 }, high: 1, nose: PROP },
+  plane_l410ng:  { L: 14.42, S: 19.98, r: 1.0, col: '#f5f7f8', wingCol: '#c9ced4', stripe: BLUE, fin: 3.0, finC: 2.6, tail: [6.7, 1.7], pitch: 0, gear: 0.7, wing: { at: 0.32, c0: 2.5, c1: 1.3, sw: 1, u: 0.9, dih: 0.03 }, high: 1, eng: [[2.6, 1.4, 3.1, 0.45]], prop: 1, engU: 0.3, tailCol: BLUE },
   plane_il18:    { L: 35.9, S: 37.42, r: 1.95, col: '#eef0f2', wingCol: '#c3c9cf', stripe: RED, fin: 5.6, finC: 5.4, tail: [11.8, 3.2], pitch: 0, gear: 1.9, wing: { at: 0.35, c0: 5.6, c1: 2.0, sw: 6, u: -0.65, dih: 0.05 }, eng: [[4.4, 2.4, 5.4, 0.8], [9.0, 2.4, 4.8, 0.75]], prop: 1 },
   plane_il62:    { L: 53.12, S: 43.2, r: 2.3, col: '#f1f3f5', wingCol: '#c2c8cf', stripe: RED, fin: 6.4, finC: 7.4, finSw: 5, tail: [12.4, 3.8, 1], pitch: 0, gear: 2.0, wing: { at: 0.36, c0: 9.4, c1: 2.8, sw: 35, u: -0.7, dih: 0.03 }, rear: [[3.4, 6.2, 0.95, 2]] },
   plane_tu134:   { L: 37.1, S: 29, r: 1.7, col: '#f1f3f5', wingCol: '#c2c8cf', stripe: RED, fin: 5.0, finC: 5.8, finSw: 4, tail: [10.6, 3.2, 1], pitch: 0, gear: 1.8, wing: { at: 0.4, c0: 7.0, c1: 2.2, sw: 35, u: -0.7, dih: -0.03 }, rear: [[2.6, 5.0, 0.95, 1]], glassNose: 1 },
@@ -105,10 +112,10 @@ const RUN = { grass: '#8aa65c', grassEdge: '#7c9a50', field: '#6f9a4e', field2: 
 export function airportGround(PW, ox, oy, big, lod) {
   const L = big ? LAYOUT.big : LAYOUT.small, ctx = PW.ctx, P = PW.P, F = (x0, y0, x1, y1, col) => { const q = [P(ox + x0, oy + y0), P(ox + x1, oy + y0), P(ox + x1, oy + y1), P(ox + x0, oy + y1)]; ctx.beginPath(); q.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); };
   const ln = (x0, y0, x1, y1, col, w) => PW.line(P(ox + x0, oy + y0), P(ox + x1, oy + y1), col, w);
-  F(0, 0, L.w, L.h, RUN.field); for (let i = 0; i < L.w * 2; i += 2) F(i / 2, 0, i / 2 + 0.5, L.h, RUN.field2);   // posekaná tráva v pruzích
+  F(0, 0, L.w, L.h, snowOn(RUN.field, 0.95)); for (let i = 0; i < L.w * 2; i += 2) F(i / 2, 0, i / 2 + 0.5, L.h, snowOn(RUN.field2, 0.95));   // posekaná tráva v pruzích
   const pave = big ? '#a4a7a8' : '#a99b78', rim = big ? '#8b8f90' : '#94875f';
   pavedRects(L).forEach(r => F(r[0] - 0.05, r[1] - 0.05, r[2] + 0.05, r[3] + 0.05, rim)); pavedRects(L).forEach(r => F(r[0], r[1], r[2], r[3], pave));
-  F(L.x0 - 0.06, L.rwY - L.rwH - 0.06, L.x1 + 0.06, L.rwY + L.rwH + 0.06, big ? '#8d9091' : RUN.grassEdge); F(L.x0, L.rwY - L.rwH, L.x1, L.rwY + L.rwH, big ? '#565b62' : RUN.grass);
+  F(L.x0 - 0.06, L.rwY - L.rwH - 0.06, L.x1 + 0.06, L.rwY + L.rwH + 0.06, big ? '#8d9091' : snowOn(RUN.grassEdge, 0.8)); F(L.x0, L.rwY - L.rwH, L.x1, L.rwY + L.rwH, big ? '#565b62' : snowOn(RUN.grass, 0.55));
   if (big) {
     if (!lod) for (let x = 1; x < L.x1; x++) ln(x, L.rwY - L.rwH, x, L.rwY + L.rwH, 'rgba(0,0,0,.12)', 0.6);   // spáry betonových desek
     for (let x = L.x0 + 0.75; x < L.x1 - 0.7; x += 0.7) F(x, L.rwY - 0.022, x + 0.38, L.rwY + 0.022, '#f2f2ea');
@@ -131,7 +138,7 @@ export function airportBuildings(PW, ox, oy, big, t = 0) {
   // hangár s obloukovou střechou, vrata do plochy (+y)
   const hangar = (x, y, w, d, h, rise, wall, roof) => {
     box(ox + x, oy + y, w, d, 0, h, wall); const n = 10, arc = yy => { const l = []; for (let i = 0; i <= n; i++) { const f = i / n; l.push(at(x + w * f, yy, h + rise * Math.sin(f * Math.PI))); } return l; }, a = arc(y), b = arc(y + d);
-    for (let i = 0; i < n; i++) quad([a[i], a[i + 1], b[i + 1], b[i]], shadeOf(roof, 1.12 - i / n * 0.45));
+    for (let i = 0; i < n; i++) quad([a[i], a[i + 1], b[i + 1], b[i]], snowOn(shadeOf(roof, 1.12 - i / n * 0.45), i && i < n - 1 ? 0.9 : 0.35, 1 - i / n * 0.2));
     quad([...b, at(x + w, y + d, h), at(x, y + d, h)], shadeOf(wall, 0.8)); wallL(ox + x, oy + y, w, d, 0.1, 0.9, 0, h + rise * 0.35, '#2b3036'); [0.3, 0.5, 0.7].forEach(u => wallL(ox + x, oy + y, w, d, u - 0.008, u + 0.008, 0, h + rise * 0.35, '#59616a')); wallL(ox + x, oy + y, w, d, 0.1, 0.24, 0, h + rise * 0.35, '#7d868f'); wallL(ox + x, oy + y, w, d, 0.76, 0.9, 0, h + rise * 0.35, '#7d868f');
     for (let i = 0; i < 4; i++) wallR(ox + x, oy + y, w, d, 0.12 + i * 0.22, 0.24 + i * 0.22, h * 0.45, h * 0.78, '#a8c4d4');
   };
@@ -153,7 +160,7 @@ export function airportBuildings(PW, ox, oy, big, t = 0) {
   } else {
     // dřevěná odbavovací budova s vyhlídkou
     const x = 0.35, y = 0.2, w = 1.35, d = 0.6; box(ox + x, oy + y, w, d, 0, 7.5, '#d9c9a3', '#8c4a36'); for (let i = 0; i < 6; i++) if (i !== 2) wallL(ox + x, oy + y, w, d, 0.05 + i * 0.16, 0.14 + i * 0.16, 2.6, 5.6, '#5d7f92'); wallL(ox + x, oy + y, w, d, 0.375, 0.46, 0, 5.2, '#6a4a30'); wallR(ox + x, oy + y, w, d, 0.3, 0.7, 2.6, 5.6, '#4a6a7c');
-    { const A = at(x - 0.05, y - 0.05, 7.5), B = at(x + w + 0.05, y - 0.05, 7.5), C = at(x + w + 0.05, y + d + 0.05, 7.5), D = at(x - 0.05, y + d + 0.05, 7.5), r0 = at(x - 0.05, y + d / 2, 12), r1 = at(x + w + 0.05, y + d / 2, 12); quad([A, B, r1, r0], '#7c3f2d'); quad([D, C, r1, r0], '#a3543c'); quad([B, C, r1], '#cbb990'); }
+    { const A = at(x - 0.05, y - 0.05, 7.5), B = at(x + w + 0.05, y - 0.05, 7.5), C = at(x + w + 0.05, y + d + 0.05, 7.5), D = at(x - 0.05, y + d + 0.05, 7.5), r0 = at(x - 0.05, y + d / 2, 12), r1 = at(x + w + 0.05, y + d / 2, 12); quad([A, B, r1, r0], snowOn('#7c3f2d', 0.9, 0.88)); quad([D, C, r1, r0], snowOn('#a3543c', 0.9)); quad([B, C, r1], '#cbb990'); }
     box(ox + 0.86, oy + 0.36, 0.34, 0.3, 9, 6.5, '#e6dcc0', '#8c4a36'); wallL(ox + 0.86, oy + 0.36, 0.34, 0.3, 0.1, 0.9, 11.4, 14.2, '#5d8aa2'); wallR(ox + 0.86, oy + 0.36, 0.34, 0.3, 0.1, 0.9, 11.4, 14.2, '#4a7088');
     hangar(2.92, 0.08, 1.0, 0.9, 6.5, 5.5, '#b7ab8e', '#8f5a42'); sock(2.45, 0.5, 11);
     box(ox + 1.95, oy + 0.55, 0.16, 0.16, 0, 3.4, '#c23a2e'); box(ox + 2.14, oy + 0.6, 0.12, 0.12, 0, 2.6, '#6d7278');   // sudy s benzínem

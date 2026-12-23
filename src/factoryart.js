@@ -3,7 +3,9 @@
 // natočení ke slunci, textury a vržené stíny se starají pomůcky níže, takže stejné rozměry půjde použít i pro 3D modely.
 // Nehybná část se nakreslí jednou do obrázku (podle druhu, úrovně a zvětšení), zásoby jsou samostatné malé obrázky
 // a každý snímek se kreslí jen kouř a točící se části.
+import { look, snowOn, snowVeil, snowHold } from './seasons.js';
 import { B, SIZE } from './config.js';
+import { breweryArt } from './breweryart.js';
 import { nuclearArt } from './nuclearart.js';
 
 const KX = 16 / 12, KY = 8 / 12, KZ = 1.667;             // metr → pixely mapy: do stran, dolů, nahoru
@@ -15,6 +17,7 @@ let K = null;   // stavebnice 3D modelů (lab/models/industry.js): když je nast
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const rr = (a, b) => a + (b - a) * rnd();
 const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const hex = c => c[0] === '#' ? c : '#' + c.match(/\d+/g).slice(0, 3).map(v => (+v).toString(16).padStart(2, '0')).join('');
 const mul = (h, f) => 'rgb(' + rgb(h).map(v => Math.max(0, Math.min(255, Math.round(v * f)))).join(',') + ')';
 let VIEW = null;   // [cos, sin] natočení mapy pro kouř a pohyb (animate); zatím ho používá jen zkouška, v běžné hře je vždy null
 const proj = (x, y, z = 0) => { if (VIEW) [x, y] = [x * VIEW[0] + y * VIEW[1], y * VIEW[0] - x * VIEW[1]]; const q = [(x - y) * KX, (x + y) * KY - z * KZ]; if (K) q.p = [x, y, z]; return q; };
@@ -90,17 +93,18 @@ function castShadows(alpha = 0.27) {
 }
 const lit = (nx, ny, nz) => { const l = Math.hypot(nx, ny, nz) || 1; return 0.66 + 0.5 * Math.max(0, (-0.15 * nx + 0.43 * ny + nz) / l / 1.1); };
 // Rovina s počátkem o a směry u, v (na metr); uvnitř fn se kreslí v metrech (a podél u, b podél v).
+let hold = 0;   // kolik sněhu udrží rovina, na kterou se právě kreslí (0 = stěna)
 function plane(o, u, v, fn) {
   if (mode !== 'draw') return;
   if (K) { const G = g; g = K.open(o, u, v); fn(g); g = G; return K.close(); }   // 3D: obrázek stěny se maluje do textury
-  const O = proj(...o), U = proj(...u), V = proj(...v); g.save(); g.transform(U[0], U[1], V[0], V[1], O[0], O[1]); fn(g); g.restore();
+  const O = proj(...o), U = proj(...u), V = proj(...v); g.save(); g.transform(U[0], U[1], V[0], V[1], O[0], O[1]); const h0 = hold; hold = look.snow ? snowHold(Math.abs(u[0] * v[1] - u[1] * v[0])) : 0; fn(g); hold = h0; g.restore();
 }
 function dim(f) { if (K) return 'rgba(0,0,0,0)'; return f < 1 ? 'rgba(14,12,18,' + (1 - f).toFixed(3) + ')' : 'rgba(255,246,225,' + Math.min(0.4, (f - 1) * 1.2).toFixed(3) + ')'; }
 function shape(pts) { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); }
 // Mnohoúhelník v rovině stěny: textura + osvětlení + jemné ztmavení dole.
 function fillShape(pts, m, f, low = true) {
   if (K) K.face(pts, g, paint(m));
-  shape(pts); g.fillStyle = paint(m); g.fill(); g.fillStyle = dim(f); g.fill();
+  shape(pts); g.fillStyle = paint(m); g.fill(); g.fillStyle = dim(f); g.fill(); if (hold && !K) { g.fillStyle = snowVeil(0.92 * hold, Math.min(1.02, 0.5 + 0.48 * f)); g.fill(); }
   if (low) { const h = Math.max(...pts.map(p => p[1])), gr = g.createLinearGradient(0, 0, 0, Math.min(h, 3)); gr.addColorStop(0, 'rgba(20,14,10,.3)'); gr.addColorStop(1, 'rgba(20,14,10,0)'); g.fillStyle = gr; g.fill(); }
 }
 const rect = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(a, b, w, h); };
@@ -183,12 +187,13 @@ function cyl(x, y, z, h, r0, r1, c, o = {}) {
   (o.bands || []).forEach(([a, b, col]) => { const q0 = a / h, q1 = b / h; g.beginPath(); g.ellipse(cx, by - h * KZ * q0, prof(q0), prof(q0) / 2, 0, 0, Math.PI); g.ellipse(cx, by - h * KZ * q1, prof(q1), prof(q1) / 2, 0, Math.PI, 0, true); g.closePath(); g.fillStyle = roundGrad(cx, prof(q0), col); g.fill(); });
   if (o.soot) { const gr = g.createLinearGradient(0, ty, 0, ty + o.soot * KZ); gr.addColorStop(0, 'rgba(15,12,12,.65)'); gr.addColorStop(1, 'rgba(15,12,12,0)'); g.fillStyle = gr; g.fillRect(cx - 40, ty, 80, o.soot * KZ); }
   if (o.after) o.after(cx, by, prof); g.restore();
-  if (o.top !== null) { const p = prof(1); g.beginPath(); g.ellipse(cx, ty, p, p / 2, 0, 0, 6.3); g.fillStyle = o.top || mul(c, 1.05); g.fill(); if (o.hole) { g.beginPath(); g.ellipse(cx, ty, p * 0.72, p * 0.36, 0, 0, 6.3); g.fillStyle = o.hole === true ? '#1b1816' : o.hole; g.fill(); } }
+  if (o.top !== null) { const p = prof(1); g.beginPath(); g.ellipse(cx, ty, p, p / 2, 0, 0, 6.3); g.fillStyle = snowOn(o.top || mul(c, 1.05), o.hole ? 0.3 : 1); g.fill(); if (o.hole) { g.beginPath(); g.ellipse(cx, ty, p * 0.72, p * 0.36, 0, 0, 6.3); g.fillStyle = o.hole === true ? '#1b1816' : o.hole; g.fill(); } }
 }
 // Kuželová střecha
 function cone(x, y, z, h, r, c, o = {}) {
   if (mode === 'shadow') { hull([[x - r, y, z], [x + r, y, z], [x, y - r, z], [x, y + r, z], [x, y, z + h]]); return; }
   if (K) return K.cone(x, y, z, h, r, c, o);
+  if (look.snow) c = hex(snowOn(c, snowHold(r / Math.hypot(r, h))));
   const [cx, by] = proj(x, y, z), p = r * EL; g.beginPath(); g.ellipse(cx, by, p, p / 2, 0, 0, 6.3); g.fillStyle = mul(c, 0.8); g.fill(); g.beginPath(); g.moveTo(cx - p, by); g.lineTo(cx, by - h * KZ); g.lineTo(cx + p, by); g.ellipse(cx, by, p, p / 2, 0, 0, Math.PI); g.closePath(); g.fillStyle = roundGrad(cx, p, c); g.fill();
   if (o.ribs) { g.strokeStyle = 'rgba(15,12,12,.3)'; g.lineWidth = 0.2; for (let i = 1; i < o.ribs; i++) { const a = Math.PI * i / o.ribs; g.beginPath(); g.moveTo(cx, by - h * KZ); g.lineTo(cx + Math.cos(a) * p, by + Math.sin(a) * p / 2); g.stroke(); } }
 }
@@ -217,6 +222,7 @@ function truss(p, q, r, s, n, c, w = 0.28, x = true) {
 function heap(x, y, rx, ry, h, cols, lump = 0.45, sd = 7) {
   if (mode === 'shadow') { const P = [[x, y, h]]; for (let i = 0; i < 10; i++) P.push([x + Math.cos(i * 0.628) * rx, y + Math.sin(i * 0.628) * ry, 0]); hull(P); return; }
   if (K) return K.heap(x, y, rx, ry, h, cols, lump, sd);
+  if (look.snow) cols = [cols[0], hex(snowOn(cols[1], 0.3)), hex(snowOn(cols[2], 0.75))];   // na haldě sníh jen na osvětlené straně
   seed = sd * 131 + 17; const [cx, cy] = proj(x, y), N = 26, pts = [], top = h * KZ;
   const surf = (a, q) => { const X = x + Math.cos(a) * rx * q, Y = y + Math.sin(a) * ry * q, z = h * Math.pow(Math.max(0, Math.cos(Math.min(1, q) * 1.5708)), 1.15); return proj(X, Y, z); };
   const rim = []; for (let i = 0; i < N; i++) rim.push(surf(i / N * 6.2832, 1 + rr(-0.06, 0.07)));
@@ -258,9 +264,9 @@ function drum(x, y, z = 0, c = '#5d6e78') { cyl(x, y, z, 0.95, 0.32, 0.32, c, { 
 const yard = (n, m, o = {}) => floor(0, 0, 0, () => {   // dvůr s měkkým nerovným okrajem
   const L = n * 12, e = o.pad === undefined ? 0.9 : o.pad; seed = n * 53 + m.length; g.beginPath(); const st = L / 1.5 | 0, p = [];
   for (let k = 0; k < 4; k++) for (let i = 0; i < st; i++) { const t = e + (L - 2 * e) * i / st, j = rr(-0.45, 0.45) + e; p.push(k === 0 ? [t, j] : k === 1 ? [L - j, t] : k === 2 ? [L - t, L - j] : [j, L - t]); }
-  p.forEach((q, i) => { const r = p[(i + 1) % p.length], x = (q[0] + r[0]) / 2, y = (q[1] + r[1]) / 2; if (i) g.quadraticCurveTo(q[0], q[1], x, y); else g.moveTo(x, y); }); g.closePath(); g.fillStyle = paint(m); g.fill(); g.strokeStyle = 'rgba(60,70,35,.35)'; g.lineWidth = 0.5; g.stroke();
+  p.forEach((q, i) => { const r = p[(i + 1) % p.length], x = (q[0] + r[0]) / 2, y = (q[1] + r[1]) / 2; if (i) g.quadraticCurveTo(q[0], q[1], x, y); else g.moveTo(x, y); }); g.closePath(); g.fillStyle = paint(m); g.fill(); if (hold && !K) { g.fillStyle = snowVeil(0.55); g.fill(); } g.strokeStyle = hold && !K ? 'rgba(150,160,175,.4)' : 'rgba(60,70,35,.35)'; g.lineWidth = 0.5; g.stroke();
 });
-const area = (x, y, w, d, m, a = 1) => floor(x, y, 0, () => { g.globalAlpha = a; rect(0, 0, w, d, paint(m)); g.globalAlpha = 1; });
+const area = (x, y, w, d, m, a = 1) => floor(x, y, 0, () => { g.globalAlpha = a; rect(0, 0, w, d, paint(m)); if (hold && !K) rect(0, 0, w, d, snowVeil(0.6)); g.globalAlpha = 1; });
 const ruts = (pts, w = 1.5) => floor(0, 0, 0, () => { g.lineJoin = 'round'; for (const o of [-w / 2, w / 2]) { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0] + o, p[1] + o) : g.moveTo(p[0] + o, p[1] + o)); g.strokeStyle = 'rgba(50,40,30,.28)'; g.lineWidth = 0.45; g.stroke(); } });   // vyjeté koleje od vozů
 const puddle = (x, y, r) => floor(x, y, 0, () => { g.beginPath(); g.ellipse(0, 0, r, r * 0.6, 0.4, 0, 6.3); g.fillStyle = 'rgba(70,85,95,.5)'; g.fill(); });
 // Úzkorozchodná nebo vlečková kolej podél x ('x') nebo y; gauge v metrech
@@ -295,7 +301,7 @@ function taper(x, y, w, d, z, h, ins, m, o = {}) {
   if (mode === 'shadow') { hull([[x, y, z], [x + w, y, z], [x + w, y + d, z], [x, y + d, z], [x + ins, y + ins, z + h], [x + w - ins, y + ins, z + h], [x + w - ins, y + d - ins, z + h], [x + ins, y + d - ins, z + h]]); return; }
   plane([x, y + d, z], [1, 0, 0], [0, -ins / h, 1], () => { fillShape([[0, 0], [w, 0], [w - ins, h], [ins, h]], m, fL, z < 1); if (o.l) o.l(w, h); });
   plane([x + w, y + d, z], [0, -1, 0], [-ins / h, 0, 1], () => { fillShape([[0, 0], [d, 0], [d - ins, h], [ins, h]], m, fR, z < 1); if (o.r) o.r(d, h); });
-  if (o.top) floor(x + ins, y + ins, z + h, () => rect(0, 0, w - 2 * ins, d - 2 * ins, o.top));
+  if (o.top) floor(x + ins, y + ins, z + h, () => rect(0, 0, w - 2 * ins, d - 2 * ins, snowOn(o.top)));
 }
 // Valbová střecha (čtyři šikmé plochy) s hřebenem podél x nebo stan (rl = délka hřebene)
 function hip(x, y, w, d, z, h, m, ov = 0.5, rl = Math.max(0, w - d)) {
@@ -346,12 +352,13 @@ function straw(cx, by, r) { if (K) return; seed = 71; for (let i = 0; i < 70; i+
 function vault(x, y, w, d, z, t, h) {
   [[x, y + d], [x + w, y], [x + w, y + d]].forEach(([a, b]) => beam([a, b, z], [a, b, t], '#6c6f70', 0.24));
   if (K) return K.vault(x, y, w, d, t, h);
-  for (let i = 0; i < 6; i++) { const p = q => [x - 0.4 + (w + 0.8) * q, t + h * Math.sin(Math.PI * (0.12 + 0.76 * q)) - h * 0.37], a = p(i / 6), b = p((i + 1) / 6), P = [proj(a[0], y + d + 0.6, a[1]), proj(b[0], y + d + 0.6, b[1]), proj(b[0], y - 0.6, b[1]), proj(a[0], y - 0.6, a[1])]; shape(P); g.fillStyle = mul('#85705f', [0.95, 1.08, 1.15, 1.05, 0.88, 0.7][i]); g.fill(); seg(P[0], P[1], '#4d4038', 0.3); }
+  for (let i = 0; i < 6; i++) { const p = q => [x - 0.4 + (w + 0.8) * q, t + h * Math.sin(Math.PI * (0.12 + 0.76 * q)) - h * 0.37], a = p(i / 6), b = p((i + 1) / 6), P = [proj(a[0], y + d + 0.6, a[1]), proj(b[0], y + d + 0.6, b[1]), proj(b[0], y - 0.6, b[1]), proj(a[0], y - 0.6, a[1])]; shape(P); g.fillStyle = mul(hex(snowOn('#85705f', 0.85)), [0.95, 1.08, 1.15, 1.05, 0.88, 0.7][i]); g.fill(); seg(P[0], P[1], '#4d4038', 0.3); }
 }
 const at3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 function dome(x, y, z, r, h, c) {
   if (mode === 'shadow') { hull([[x - r, y, z], [x + r, y, z], [x, y - r, z], [x, y + r, z], [x, y, z + h]]); return; }
   if (K) return K.dome(x, y, z, r, h, c);
+  if (look.snow) c = hex(snowOn(c, 0.6));
   const [cx, by] = proj(x, y, z), p = r * EL; g.beginPath(); g.moveTo(cx - p, by); g.bezierCurveTo(cx - p, by - h * KZ * 1.1, cx + p, by - h * KZ * 1.1, cx + p, by); g.ellipse(cx, by, p, p / 2, 0, 0, Math.PI); g.fillStyle = roundGrad(cx, p, c); g.fill(); g.strokeStyle = 'rgba(15,12,12,.25)'; g.lineWidth = 0.2; g.beginPath(); g.ellipse(cx, by, p, p / 2, 0, 0, Math.PI); g.stroke();
 }
 // Kruhová lávka se zábradlím kolem pece; čtvercové zábradlí plošiny
@@ -395,17 +402,17 @@ function strips(cv) {
 // key = co je na obrázku, box = [x0, y0, x1, y1] v pixelech mapy, want = zvětšení, fn = kreslení. ctx má počátek na celém bodu obrazovky.
 function sprite(ctx, key, box, want, fn) {
   let s = sprites.get(key); const S = want.S;
-  if (!s || (s.S !== S && (want.calm || s.S < S * 0.6 || s.S > S * 2.2))) {
+  if (!s || s.lk !== look.level || (s.S !== S && (want.calm || s.S < S * 0.6 || s.S > S * 2.2))) {
     if (spent > (s ? BUDGET : 40)) { waiting = true; if (!s) return; }   // nový podnik smí snímek zdržet víc, ale ne všechny naráz (dokreslí se v dalším snímku)
     else {
       const t0 = performance.now(), cv = s ? s.cv : document.createElement('canvas'), x0 = Math.floor(box[0] * S), y0 = Math.floor(box[1] * S); if (s) px -= cv.width * cv.height;
       cv.width = Math.ceil(box[2] * S) - x0; cv.height = Math.ceil(box[3] * S) - y0; px += cv.width * cv.height;
       const c = cv.getContext('2d'); patCtx = patCtx || document.createElement('canvas').getContext('2d'); c.setTransform(S, 0, 0, S, -x0, -y0);
       g = c; res = Math.max(4, Math.min(20, Math.round(S * 1.9 / 2) * 2)); hulls = []; mode = 'draw'; fn(); g = null;
-      s = { cv, S, x0, y0, used: frame, parts: strips(cv) }; sprites.set(key, s); spent += performance.now() - t0;
+      s = { cv, S, x0, y0, lk: look.level, used: frame, parts: strips(cv) }; sprites.set(key, s); spent += performance.now() - t0;
     }
   }
-  if (s.S !== S) waiting = true;   // ještě se dokreslí v přesném zvětšení
+  if (s.S !== S || s.lk !== look.level) waiting = true;   // ještě se dokreslí v přesném zvětšení
   s.used = frame; const k = 1 / s.S; if (s.S !== S) ctx.drawImage(s.cv, s.x0 * k, s.y0 * k, s.cv.width * k, s.cv.height * k);   // jiné zvětšení: vcelku, mezi pruhy by byly vidět švy
   else for (const [x, y, w, h] of s.parts) ctx.drawImage(s.cv, x, y, w, h, (s.x0 + x) * k, (s.y0 + y) * k, w * k, h * k);
 }
@@ -877,3 +884,4 @@ const PLANTS = {
   },
   [B.NUCLEAR]: nuclearArt({ proj, seg, block, cyl, dome, beam, area, yard, track, fence, lamp, rect, wins, gate, plinth, cornice, floor, heap, crate, smoke, EL, KZ, mode: () => mode, g: () => g }),
 };
+{ const A = breweryArt({ proj, seg, block, gable, hip, lean, cyl, cone, stack, beam, area, ruts, fence, bush, lamp, drum, sack, crate, cart, rect, win, wins, gate, plinth, cornice, floor, smoke, step, mode: () => mode, g: () => g, kit: () => K }); PLANTS[B.HOPYARD] = A.hopyard; PLANTS[B.BREWERY] = A.brewery; PLANTS[B.VINEYARD] = A.vineyard; }   // chmelnice, pivovar, vinohrad

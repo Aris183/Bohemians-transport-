@@ -6,12 +6,15 @@ import { INFLATION, RUNNING, TERRAINS, MAP_SIZES, DEFAULT_SIZE, TOWN_COUNTS, IND
 import { syncPrices, borrow } from './economy.js';
 import { fireSaleValue, fireSale } from './trucks.js';
 import { saveGame, slotInfo, SLOTS } from './saves.js';
+import { downloadGame, shareGame, canShare, pickGame } from './savefile.js';
 import { formatDate } from './interface.js';
 import { syncTrains3d, trains3dState } from './train3d.js';
 import { CHANGELOG, GAME_VERSION } from './changelog.js';
 import { applyVolume, sfx } from './sound.js';
 import { openNews } from './newspaper.js';
 import { openHelp } from './help.js';
+import { RIVAL_LEVELS, RIVAL_DEFAULT, STAKE, whyNotSellOwn, ownPrice, sellOwn, buyers } from './rivals.js';
+import { isTestWorld, seasonName, jumpSeason, jumpWeather } from './testworld.js';
 
 const el = id => document.getElementById(id);
 const h = (tag, html, cls) => { const e = document.createElement(tag); if (html !== undefined) e.innerHTML = html; if (cls) e.className = cls; return e; };
@@ -37,7 +40,7 @@ export function showMain() {
   context = 'main';
   show('Bohemian Transport', [['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()], ['❓ Nápověda', () => openHelp()], ['Nastavení', showSettings]], 'verze ' + GAME_VERSION);
 }
-const newGame = { size: DEFAULT_SIZE, terrain: 'hills', towns: 'mid', industry: 'mid', water: 'mid' };
+const newGame = { size: DEFAULT_SIZE, terrain: 'hills', towns: 'mid', industry: 'mid', water: 'mid', rivals: RIVAL_DEFAULT };
 const TEST_YEARS = [1918, 1930, 1950, 1970, 1990, 2005, 2020];   // rok začátku Testovacího světa (běžná hra začíná vždy v START_YEAR)
 let testYear = TEST_YEARS[0];
 // Nová hra: nejdřív druh hry, jeho volby až na další obrazovce (aby seznam nebyl dlouhý).
@@ -45,10 +48,10 @@ function showNewGame() {
   show('Nová hra', [
     ['🚂 Volná hra', () => showFreeGame()],
     ['🧪 Testovací svět', () => showTestWorld()],
-    window.BT_LAB ? BACK_HOME : ['🏔️ 3D svět (beta)', () => { location.href = new URL('../lab/', import.meta.url).href; }],   // adresa podle umístění tohoto souboru, ne podle otevřené stránky (z lab/ by vedla na lab/lab/ = 404)
+    window.BT_LAB ? BACK_HOME : ['🏔️ 3D svět (beta)', () => { location.href = new URL('../lab/svet.html', import.meta.url).href; }],   // adresa podle umístění tohoto souboru, ne podle otevřené stránky (z lab/ by vedla na lab/lab/ = 404)
     ['📖 Příběh (připravujeme)', () => {}, true],   // průběh historie na skutečné mapě, viz ROADMAP
     ['Zpět', state.bankrupt ? showBankrupt : showMain],
-  ], '<b>Volná hra:</b> vlastní firma od roku ' + START_YEAR + ' na náhodné mapě.<br><b>Testovací svět:</b> malá mapa, kde je všechno postavené, na zkoušení novinek.<br><b>3D svět:</b> zkušební 3D vzhled s vlastními uloženými hrami.');
+  ], '<b>Volná hra:</b> vlastní firma od roku ' + START_YEAR + ' na náhodné mapě.<br><b>Testovací svět:</b> malá mapa, kde je všechno postavené, na zkoušení novinek.<br><b>3D svět:</b> celá mapa ve 3D s otáčením pohledu, zatím na prohlížení, s vlastními uloženými hrami.');
 }
 // Okno s parametry nové hry: tabulka, kde jsou všechny možnosti vidět najednou a vybraná je zvýrazněná.
 // rows = [název, [[hodnota, popisek], …], vybraná hodnota, co udělat po výběru]. Nový parametr = nový řádek.
@@ -72,6 +75,7 @@ function showFreeGame() {
     ['Voda', Object.entries(WATER_COUNTS).map(([k, q]) => [k, q.name]), newGame.water, v => { newGame.water = v; }],
     ['Města', Object.entries(TOWN_COUNTS).map(([k, q]) => [k, q.name]), newGame.towns, v => { newGame.towns = v; }],
     ['Průmysl', Object.entries(INDUSTRY_COUNTS).map(([k, q]) => [k, q.name]), newGame.industry, v => { newGame.industry = v; }],
+    ['Konkurence', Object.entries(RIVAL_LEVELS).map(([k, q]) => [k, q.name[0].toUpperCase() + q.name.slice(1)]), newGame.rivals, v => { newGame.rivals = v; }],
   ], 'Začít hru', () => handlers.onNew({ ...newGame }));
 }
 function showTestWorld() {
@@ -89,6 +93,7 @@ export function showBankrupt(note) {
   items.push(['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()]);
   const hint = room < LOAN.step ? (items.length > 2 ? 'Půjčka je vyčerpaná, ale prodej vozidel firmu zachrání.' : 'Půjčka je vyčerpaná a prodej vozidel by firmu nezachránil.') :
     after >= 0 ? 'Půjčka by firmu mohla zachránit.' : 'I s plnou půjčkou zůstane firma v mínusu (' + after + ' Kč); dál zkus prodat vozidla.';
+  if (!whyNotSellOwn()) items.splice(items.length - 2, 0, ['🏢 Prodat ' + STAKE.step + ' % firmy konkurenci (+' + ownPrice() + ' Kč)', () => { const msg = sellOwn(buyers()[0].id); state.money >= 0 ? rescue(msg) : showBankrupt(msg); }]);   // podíly viz rivals.js
   show('Bankrot', items, (note ? note + '<br>' : '') + 'Firma byla příliš dlouho v mínusu (' + state.money + ' Kč).<br>' + hint + '<br>Datum: ' + formatDate(state.day));
 }
 const BACK_HOME = ['← Zpět do běžné hry', () => { location.href = new URL('../', import.meta.url).href; }];   // jen v Testu 3D
@@ -105,12 +110,14 @@ function slotText(i) {
 function showLoad(note) {
   const items = [];
   for (const i of ['auto', ...Array.from({ length: SLOTS }, (q, n) => n + 1)]) items.push([slotText(i), () => { const msg = handlers.onLoad(i); if (msg) showLoad(msg); }, slotInfo(i).empty || slotInfo(i).old]);
-  items.push(['Zpět', back]);
+  items.push(['📂 Nahrát ze souboru', () => pickGame(text => { const msg = handlers.onLoad(null, text); if (msg) showLoad(msg); })], ['Zpět', back]);
   show('Nahrát hru', items, note);
 }
 function showSave(note, sure) {   // sure = pozice se starou hrou, kterou už hráč klepnutím potvrdil
   const items = [];
   for (let i = 1; i <= SLOTS; i++) items.push([slotText(i), () => showSave(slotInfo(i).old && sure !== i ? 'V pozici ' + i + ' je hra ze starší verze. Nahrát nejde, ale uložením ji <b>nenávratně přepíšeš</b>. Klepni znovu pro potvrzení.' : saveGame(i) ? 'Uloženo do pozice ' + i + '.' : 'Uložení se nepodařilo (prohlížeč zakázal úložiště).', i)]);
+  items.push(['💾 Uložit do souboru', () => showSave('Uloženo jako <b>' + downloadGame() + '</b> mezi stažené soubory. Na jiném zařízení dej Nahrát hru → Nahrát ze souboru.')]);
+  if (canShare()) items.push(['📤 Poslat jinam (e-mail, Disk…)', () => shareGame().then(msg => { if (msg) showSave(msg); })]);
   items.push(['Zpět', back]);
   show('Uložit hru', items, note);
 }
@@ -128,6 +135,9 @@ function showSettings() {
     ['Kvalita grafiky: ' + QUALITY_NAME[settings.quality || 'medium'], () => { settings.quality = QUALITY_NEXT[settings.quality || 'medium']; saveSettings(); resize(); showSettings(); }],
     ...(window.BT_LAB ? [] : [['Vozidla: ' + trains3dState(), () => { settings.trains3d = settings.trains3d === false; saveSettings(); syncTrains3d(); showSettings(); }]]),
     ['Automatické ukládání: ' + (settings.autosave === false ? 'vypnuto' : 'každý rok'), () => { settings.autosave = settings.autosave === false; saveSettings(); showSettings(); }],
+    ['Roční období: ' + (settings.seasons === false ? 'vypnuto' : 'zapnuto'), () => { settings.seasons = settings.seasons === false; saveSettings(); state.redraw = true; showSettings(); }],
+    ['Počasí na obrazovce: ' + (settings.weather === false ? 'vypnuto' : 'zapnuto'), () => { settings.weather = settings.weather === false; saveSettings(); state.redraw = true; showSettings(); }],
+    ...(isTestWorld() ? [['🧪 Skočit na: ' + seasonName(), () => { jumpSeason(); showSettings(); }], ['🧪 Skočit na déšť', () => { jumpWeather(false); showSettings(); }], ['🧪 Skočit na sněžení', () => { jumpWeather(true); showSettings(); }]] : []),   // jen Testovací svět
     ['Celá obrazovka: ' + (settings.fullscreen ? 'zapnuta' : 'vypnuta'), toggle('fullscreen')],
     ['Ukazatel FPS: ' + (settings.fps ? 'zapnut' : 'vypnut'), toggle('fps')],
     ['Noviny: ' + (NEWS_NAME[settings.news] || NEWS_NAME.notice), () => { settings.news = NEWS_NEXT[settings.news] || 'off'; saveSettings(); showSettings(); }],

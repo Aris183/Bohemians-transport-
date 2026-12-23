@@ -1,8 +1,37 @@
 // Měření výdělků: na prázdné mapě postaví trasy různých délek (auto, autobus, nákladní a osobní vlak, 4 auta na jednom dole) a spočítá čistý roční zisk a návratnost.
 // Není to kontrola, jen vypíše tabulku; hodí se před změnou rychlosti nebo cen a po ní. Použití: python3 -m http.server 8765 & a node tools/measure-economy.js [port]
+// Letiště: node tools/measure-economy.js [port] air = malé, střední a velké město (100, 450 a 1500 obyvatel), trasy 20, 40 a 80 polí, všechna letadla prodávaná v daném roce, 1 až 4 letadla.
 const { chromium } = require('playwright');
-(async () => {
+// Jeden rok letecké sady: na prázdné mapě vždy několik nezávislých linek pod sebou. zisk = příjem − provoz − údržba obou letišť, odpis = zisk po odpisu letišť (20 let), návrat = (letadla + obě letiště) ÷ zisk.
+const airSet = async ([year, rows]) => {
+  const im = n => import('/src/' + n + '.js'), { state: s } = await im('state'), S = await im('state'), C = await im('config'), U = await im('buildings'), T = await im('trucks'), L = await im('gameLoop'), E = await im('airecon'), V = await im('eras'), P = await im('passengers'), { settings } = await im('settings'), B = C.B, out = [];
+  settings.inflation = 'off'; settings.costs = 'medium'; settings.weather = false; let q = 7; Math.random = () => (q = q * 16807 % 2147483647) / 2147483647;
+  for (let i0 = 0; i0 < rows.length; i0 += 5) {
+    C.setMapSize(128); S.resetGame(); const N = C.N; for (let y = 0; y <= N; y++) for (let x = 0; x <= N; x++) s.hgt[y][x] = 0;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { s.map[y][x] = 0; s.stock[y][x] = 0; s.bld[y][x] = 0; s.road[y][x] = 0; s.rail[y][x] = 0; s.org[y][x] = null; s.house[y][x] = 0; s.bridge[y][x] = 0; }
+    Object.keys(s.inds).forEach(k => { s.inds[k] = []; }); Object.assign(s, { towns: [], trucks: [], stations: [], depots: [], startYear: year, day: 1, money: 1e8, powerRule: false, powerFrom: 3000, loan: 0 }); let tid = 1;
+    // Město: domy v kruhu s hustotou jako u vygenerovaných měst, letiště stojí těsně na jeho jižním okraji.
+    const town = (cx, bottom, pop) => { const id = tid++, r = pop < 200 ? 2.6 : pop < 800 ? 4.6 : 6.4, cy = bottom - Math.ceil(r), spots = []; for (let y = Math.ceil(cy - r); y <= bottom; y++) for (let x = Math.ceil(cx - r); x <= cx + r; x++) if ((x * 7 + y * 3) % 9 < 4 && Math.hypot(x - cx, y - cy) <= r) spots.push([x, y]); spots.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy)); const each = pop / spots.length; let sum = 0, h = 0;
+      spots.forEach(([x, y], i) => { const want = each * (i + 1) - sum, t = [1, 2, 3, 4].reduce((a, b) => Math.abs(C.HOUSE_POP[b] - want) < Math.abs(C.HOUSE_POP[a] - want) ? b : a); sum += C.HOUSE_POP[t]; h++; s.bld[y][x] = B.HOUSE; s.org[y][x] = { x, y }; s.house[y][x] = id * 8 + t; }); s.towns.push({ id, name: 'T' + id, x: cx, y: cy, r: 5, pop: sum, kind: 1, houses: h }); };
+    const lines = rows.slice(i0, i0 + 5).map((o, j) => { const y = 14 + j * 24, x0 = 12, mode = o.big ? 'airportBig' : 'airport', a = s.stations.length, w = o.big ? 8 : 4; [x0, x0 + o.D].forEach(x => { town(x, y, o.pop); s.mode = mode; U.startGhost(mode, { x: x - w / 2, y: y + 1 }); U.confirmGhost(); });
+      const st = s.stations.slice(a); if (st.length !== 2) return { ...o, chyba: 'letiště ' + st.length }; const d = s.depots.find(d => d.x === st[0].x && d.y === st[0].y), t0 = s.trucks.length; for (let i = 0; i < o.n; i++) T.buyPlane(d, V.vehicleById(o.id)); const v = s.trucks.slice(t0); v.forEach(k => { k.orders = st.map(z => ({ id: z.id })); T.dispatchTruck(k); }); return { ...o, v, st }; });
+    const days = n => { for (let i = 0; i < n * 2; i++) { s.speedIndex = 0; s.acc = 1; L.update(); for (let j = 0; j < 19; j++) L.simStep(); s.pops = []; s.sfxQ = []; s.towns.forEach(t => { t.gp = 0; }); s.trucks.forEach(k => { k.cond = 100; k.broken = 0; }); } }, sum = (o, f) => o.v.reduce((a, k) => a + (k[f] || 0), 0);
+    const ok = lines.filter(o => o.v); days(120); ok.forEach(o => { o.e = sum(o, 'earned'); o.c = sum(o, 'costs'); o.p = sum(o, 'carried'); }); days(360);
+    lines.forEach(o => { if (!o.v) { out.push(o); return; } const inc = sum(o, 'earned') - o.e, run = sum(o, 'costs') - o.c, up = 12 * o.st.reduce((a, z) => a + E.airportUpkeep(z), 0), price = o.v.reduce((a, k) => a + k.price, 0), port = 2 * C.COST[o.big ? 'airportBig' : 'airport'], net = inc - run - up;
+      out.push({ let: o.id.slice(6) + (o.n > 1 ? ' ×' + o.n : ''), big: !!o.big, n: o.n, pop: o.pop, D: o.D, dosah: Math.round((P.townReach ? P.townReach(o.st[0]) : P.catchment(o.st[0].x, o.st[0].y, o.big ? 8 : 4, o.big ? 5 : 4)).pop), lidi: sum(o, 'carried') - o.p, prijem: Math.round(inc), provoz: Math.round(run), udrzba: up, zisk: Math.round(net), odpis: Math.round(net - port / 20), invest: price + port, navrat: net > 0 ? Math.round((price + port) / net * 10) / 10 : null }); });
+  }
+  return out;
+};
+const airYear = async (b, port, year) => {
+  const p = await b.newPage(); p.on('pageerror', e => console.log('CHYBA', e.message)); await p.goto('http://localhost:' + port + '/'); await p.waitForTimeout(400);
+  const models = await p.evaluate(async year => { const V = await import('/src/eras.js'), A = await import('/src/airtraffic.js'); return A.planesIn ? A.planesIn({ big: true }, year).map(m => [m.id, !!m.big]) : [false, true].map(big => { const st = { x: 0, y: 0 }, l = V.VEHICLES.filter(v => v.kind === 'plane' && v.from <= year && !!v.big === big); return l.length && [l.pop().id, big]; }).filter(Boolean); }, year);
+  const rows = []; for (const [id, needBig] of models) for (const pop of [100, 450, 1500]) for (const D of [20, 40, 80]) for (const n of D === 40 ? [1, 2, 4] : D === 80 && needBig ? [1, 4] : [1]) { if (!needBig) rows.push({ id, pop, D, n, big: 0 }); if (needBig && year >= 1937) rows.push({ id, pop, D, n, big: 1 }); }
+  const r = await p.evaluate(airSet, [year, rows]); await p.close(); return r;
+};
+module.exports = { airSet };
+if (require.main === module) (async () => {
   const b = await chromium.launch(), port = process.argv[2] || 8765;
+  if (process.argv[3] === 'air') { for (const { year, r } of await Promise.all([1930, 1960, 1990, 2012].map(async y => ({ year: y, r: await airYear(b, port, y) })))) { console.log('== ' + year); r.forEach(o => console.log(o.chyba ? JSON.stringify(o) : [o.let, o.big ? 'velké' : 'malé', o.pop + ' ob.', o.D + ' polí', 'v dosahu ' + o.dosah, 'lidí ' + o.lidi, 'příjem ' + o.prijem, 'provoz ' + o.provoz, 'údržba ' + o.udrzba, 'zisk ' + o.zisk, 'po odpisu ' + o.odpis, 'návrat ' + (o.navrat || '–')].join(' | '))); } await b.close(); return; }
   const one = async (year, set) => {   // set: 0 = různé délky tras (plná nabídka), 1 = malá a větší města bez růstu, 2 = dvě vesnice, které díky autobusu rostou
     const p = await b.newPage(); p.on('pageerror', e => console.log('CHYBA', e.message)); await p.goto('http://localhost:' + port + '/'); await p.waitForTimeout(400);
     const r = await p.evaluate(async ([year, set]) => {

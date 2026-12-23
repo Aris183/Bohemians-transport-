@@ -19,6 +19,8 @@ import { buildBus, BUS_LEN } from './models/buses3d.js';
 import { buildHouse, buildForest } from './models/scenery.js';
 import { locoOf, modelOf } from '../src/trucks.js';
 import { WAGONS, CARGO } from '../src/config.js';
+import { offRoad, headingOf } from '../src/drive.js';
+import { look } from '../src/seasons.js';
 
 export const LOCO_MODELS = { 8: buildCsd310, 1: buildCsd423, 2: buildCsd534, 4: buildCsd720, 7: buildCsd475, 5: buildCsd751, 3: buildCsd556, 9: buildCsd363, 6: buildCsd150, 10: buildCsd380 };   // číslo lokomotivy ve hře (legacyId v eras.js) → funkce, která postaví model; nový model stačí přidat sem
 
@@ -45,6 +47,15 @@ function init() {
   camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 200);
   const d = 80, e = Math.PI / 6; camera.position.set(d * Math.cos(e) * Math.SQRT1_2, d * Math.sin(e), d * Math.cos(e) * Math.SQRT1_2); camera.lookAt(0, 0, 0);   // izometrie 2 : 1 = pohled shora pod úhlem 30°
 }
+// Sníh na vozech: model se nakreslí podruhé jen bílou barvou, a to na plochy otočené nahoru (střecha, kotel, uhlí v tendru), ne na podvozek. Žádný model se kvůli zimě nemění.
+let snowMat = null;
+function snowPass(k) {
+  snowMat ??= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, uniforms: { k: { value: 0 } },
+    vertexShader: 'varying float up, hy; void main() { vec4 p = vec4(position, 1.0); vec3 n = normal;\n#ifdef USE_INSTANCING\np = instanceMatrix * p; n = mat3(instanceMatrix) * n;\n#endif\nup = normalize(mat3(modelMatrix) * n).y; hy = (modelMatrix * p).y; gl_Position = projectionMatrix * (modelViewMatrix * p); }',
+    fragmentShader: 'uniform float k; varying float up, hy; void main() { gl_FragColor = vec4(vec3(0.94, 0.96, 0.98) * (0.84 + 0.16 * up), k * smoothstep(0.45, 0.8, up) * smoothstep(1.1, 1.7, hy)); }' });
+  snowMat.uniforms.k.value = k; const vis = floor.visible; floor.visible = false; scene.overrideMaterial = snowMat; R3.autoClear = false;
+  try { R3.render(scene, camera); } finally { R3.autoClear = true; scene.overrideMaterial = null; floor.visible = vis; }
+}
 let reach = 13;   // kam až sahá stín (m od středu); velké podniky ho potřebují dál a jemněji
 function aim(r) { reach = r; const s = sun.shadow, k = r / 13; Object.assign(s.camera, { left: -r, right: r, top: r, bottom: -r, far: 70 * k }); s.camera.updateProjectionMatrix(); sun.position.set(-6 * k, 27 * k, 13 * k); s.normalBias = 0.02 * k; const n = r > 20 ? 2048 : 1024; if (s.mapSize.x !== n) { s.mapSize.set(n, n); if (s.map) { s.map.dispose(); s.map = null; } } shadowOf = ''; }
 export function forget(key) { models.delete(key); }   // model už není potřeba (jeho obrázky zůstávají)
@@ -62,7 +73,7 @@ function motion(it, heading, radius) {
   const ds = Math.hypot(it.x - p.x, it.y - p.y); p.h = heading;
   p.w -= Math.min(0.7, ds * 12 / radius); p.x = it.x; p.y = it.y; return p;
 }
-function sprite(key, m, heading, pitch, wheel, scale) {
+function sprite(key, m, heading, pitch, wheel, scale, snow = 0) {
   let s = sprites.get(key);
   if (s) { stats.hits++; sprites.delete(key); sprites.set(key, s); return s; }
   stats.renders++;
@@ -71,7 +82,7 @@ function sprite(key, m, heading, pitch, wheel, scale) {
   Object.assign(camera, { left: -w, right: w, top: up, bottom: -down }); camera.updateProjectionMatrix();
   R3.setSize(W, H, false); m.update(wheel); m.group.rotation.set(0, 0, pitch); m.root.rotation.y = -heading; m.group.add(floor); floor.visible = m.ground !== false; scene.add(m.root);
   const sh = m.root.uuid + heading + '|' + pitch; if (sh !== shadowOf) { shadowOf = sh; R3.shadowMap.needsUpdate = true; }   // stín se počítá znovu jen pro jiný vůz nebo směr, ne pro každé pootočení kol
-  const t0 = performance.now(); R3.render(scene, camera); scene.remove(m.root);
+  const t0 = performance.now(); R3.render(scene, camera); if (snow) snowPass(snow); scene.remove(m.root);
   if (R3.getContext().isContextLost()) { stats.lost = true; return null; }
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.getContext('2d').drawImage(R3.domElement, 0, 0);
   s = { cv, scale, w: 2 * w * PX, h: (up + down) * PX, ox: w * PX, oy: up * PX, n: W * H }; sprites.set(key, s); used += s.n; spent += performance.now() - t0;
@@ -95,14 +106,14 @@ export const drawForest3d = (ctx, n, h, x, y) => { const v = Math.floor(h * 9); 
 export function warm3d() { if (stats.failed || R3) return; try { init(); sprite('warm', model('L1', LOCO_MODELS[1]), 0, 0, 0, 2); } catch (e) { stats.failed = String(e && e.message || e); console.warn('3D: ' + stats.failed); } }
 const q = (v, step) => Math.round(v / step) * step;
 
-const keyOf = (id, h, pitch, wheel, scale) => [id, h.toFixed(2), pitch.toFixed(2), wheel.toFixed(2), scale.toFixed(1)].join('|');
+const keyOf = (id, h, pitch, wheel, scale) => [id, h.toFixed(2), pitch.toFixed(2), wheel.toFixed(2), scale.toFixed(1), look.level].join('|');   // look.level: sníh (seasons.js), při změně období se obrázky udělají znovu
 const paste = (ctx, sp, x, y) => { ctx.imageSmoothingQuality = 'high'; ctx.drawImage(sp.cv, x - sp.ox, y - sp.oy, sp.w, sp.h); };
 // Vloží obrázek vozidla na mapu; nový kreslí jen, když na něj v tomhle snímku zbývá čas. mo = pohyb vozidla (pamatuje si minulý obrázek).
-function put(ctx, id, m, mo, h, pitch, wheel, scale, x, y, now) {
+function put(ctx, id, m, mo, h, pitch, wheel, scale, snow, x, y, now) {
   const key = keyOf(id, h, pitch, wheel, scale);
   if (frame !== now) { frame = now; spent = 0; }
   const late = spent > BUDGET && !sprites.has(key) && mo.sp && mo.sp.id === id && mo.sp.scale === scale;   // snímek už trvá dlouho: vůz zůstane při minulém obrázku, nový přijde příště
-  const sp = late ? mo.sp : sprite(key, m, h, pitch, wheel, scale); if (!sp) return false;
+  const sp = late ? mo.sp : sprite(key, m, h, pitch, wheel, scale, snow); if (!sp) return false;
   sp.id = id; mo.sp = sp; paste(ctx, sp, x, y); return true;
 }
 // ---- Auta a autobusy (háček view3d.road) ----
@@ -112,9 +123,9 @@ const turns = new WeakMap();
 // Plynulé zatáčení: simulace otočí auto naráz uprostřed křižovatky, model se dotočí během další půlky pole. Vrací úhel jízdy; hra podle něj posune auto i do pruhu. Jen kresba, stav hry se nemění.
 export function roadHeading(k) {
   if (stats.failed || stats.lost || !hasRoad3d(modelOf(k).id)) return null;   // bez modelu: poloha i kresba po staru
-  const to = (k.face || 0) * Math.PI / 2; let a = turns.get(k); if (!a) turns.set(k, a = { x: k.x, y: k.y, h: to, w: 0.6 });
+  const off = offRoad(k), to = off ? headingOf(k) : (k.face || 0) * Math.PI / 2; let a = turns.get(k); if (!a) turns.set(k, a = { x: k.x, y: k.y, h: to, w: 0.6 });
   const ds = Math.hypot(k.x - a.x, k.y - a.y), left = Math.atan2(Math.sin(to - a.h), Math.cos(to - a.h)); a.x = k.x; a.y = k.y; if (Math.abs(left) > 1.8) a.fast = 3; else if (!left) a.fast = 1;   // otočení zpátky na zastávce proběhne rychleji
-  if (ds > 1) a.h = to; else { const st = ds * Math.PI * (a.fast || 1); a.h = Math.abs(left) <= st + 1e-6 ? to : a.h + Math.sign(left) * st; a.w -= Math.min(0.7, ds * 12 / 0.5); } return a.h;
+  if (ds > 1) a.h = to; else if (off) { a.h = to; a.w -= Math.min(0.7, ds * 12 / 0.5); } else { const st = ds * Math.PI * (a.fast || 1); a.h = Math.abs(left) <= st + 1e-6 ? to : a.h + Math.sign(left) * st; a.w -= Math.min(0.7, ds * 12 / 0.5); } return a.h;
 }
 // v = { id modelu, cargo, load, cap, heading, rise = o kolik px výš je předek než zadek na délku pole }
 export function drawRoad3d(ctx, k, v, x, y, s, now) {
@@ -128,7 +139,7 @@ export function drawRoad3d(ctx, k, v, x, y, s, now) {
     const TAU = Math.PI * 2, deg = Math.PI / 180, h = ((q(v.heading, 10 * deg) % TAU) + TAU) % TAU, pitch = q(Math.atan2(v.rise / (PX * Math.cos(Math.PI / 6)), 12), 2 * deg), scale = scaleOf(s);
     const period = TAU / m.spokes, n = scale > 5 ? 4 : scale > 2.5 ? 2 : 1, wheel = n === 1 ? 0 : (((Math.round(mo.w / period * n) % n) + n) % n) * period / n;   // kola: stačí pootočení v rámci jedné loukotě, z dálky se neotáčejí
     const key = keyOf(id, h, pitch, wheel, scale); if (spent > BUDGET && !sprites.has(key)) return wait();
-    return put(ctx, id, m, mo, h, pitch, wheel, scale, x, y, now);
+    return put(ctx, id, m, mo, h, pitch, wheel, scale, look.snow * (!truck || v.cargo === 'mail' || v.cargo === 'water' ? 0.95 : 0.5), x, y, now);
   } catch (e) { stats.failed = String(e && e.message || e); console.warn('3D: ' + stats.failed); return false; }
 }
 
@@ -144,7 +155,7 @@ export function drawCar3d(ctx, it, x, y, s, pose, now) {
     }
     const mo = motion(it, pose.heading, m.radius), TAU = Math.PI * 2, deg = Math.PI / 180;
     const h = ((q(mo.h, 3 * deg) % TAU) + TAU) % TAU, pitch = q(Math.atan2(pose.rise / (PX * Math.cos(Math.PI / 6)), 12), 2 * deg), scale = scaleOf(s), wheel = loco ? ((q(mo.w, TAU / (scale > 4 ? 16 : 8)) % TAU) + TAU) % TAU : 0;   // z dálky stačí 8 poloh kol
-    if (!put(ctx, id, m, mo, h, pitch, wheel, scale, x, y, now)) return false;
+    if (!put(ctx, id, m, mo, h, pitch, wheel, scale, look.snow * (loco ? 0.62 : /^W(pax|mail)/.test(id) ? 0.95 : 0.5), x, y, now)) return false;   // náklad musí zůstat i pod sněhem poznat
     if (loco && m.chimney && k.v > 0) {   // kouř z komína
       const c = m.chimney, cx = c.x * Math.cos(h), cz = c.x * Math.sin(h), px = x + (cx - cz) * PX * Math.SQRT1_2, py = y + (cx + cz) * PX * Math.SQRT1_2 / 2 - c.y * PX * 0.866 - Math.sin(pitch) * c.x * PX * 0.866;
       ctx.save(); for (let j = 0; j < 7; j++) { const t = (now * 0.55 + j / 7) % 1, r = 0.8 + t * 4.2; ctx.globalAlpha = 0.5 * (1 - t) ** 1.4; ctx.fillStyle = j % 2 ? '#d9d9d6' : '#bfc0be'; ctx.beginPath(); ctx.arc(px - Math.cos(h - Math.PI / 4) * t * 9 + Math.sin(j * 5 + t * 5) * t * 1.6, py - t * 15, r, 0, 6.2832); ctx.fill(); } ctx.restore();

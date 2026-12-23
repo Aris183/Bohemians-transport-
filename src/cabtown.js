@@ -1,4 +1,5 @@
 // Stavby v pohledu z kabiny: domy, podniky, zastávky, depa a letiště jako jednoduché 3D modely (metry, a = podél, l = napříč, z = výška). Jen kreslení.
+import { hopStage, vineStage, VINE_COL } from './breweryart.js';
 import { B, SIZE, TILE_M } from './config.js';
 import { block, mark, deco, loft, tube, post } from './cab3d.js';
 
@@ -46,8 +47,11 @@ const hall = (a0, a1, l0, l1, h, r, col, roof, o = {}) => { const b = block(a0, 
 const heap = (a, l, r, h, col) => post(a, l, 0, h, r, col, { r1: r * 0.12, n: 9 });
 const logs = (a, l, len) => [[0, 0], [1, 0], [2, 0], [0.5, 1], [1.5, 1], [1, 2]].map(([q, v]) => tube(a, a + len, l + q * 1.15, 0.6 + v * 1.0, 0.58, '#7a5a36', { end: '#dcb986', n: 8 }));
 const headframe = (a, l, h, col) => [block(a - 2.2, a + 2.2, l - 2.2, l + 2.2, 0, h, col, { ta: [a - 0.7, a + 0.7], tl: [l - 0.7, l + 0.7] }), block(a - 1.3, a + 1.3, l - 1.0, l + 1.0, h, h + 1.6, '#3c3e42')];
-export function industryModel(code, lv) {
-  return once('i' + code + '_' + lv, () => {
+// Úroveň modelu pro industryModel: chmelnice a vinohrad k ní přidají roční podobu plodin (desítky), aby se model obnovil se změnou období.
+export const plantLv = (code, m) => Math.min(3, m.lv || 1) + (code === B.HOPYARD ? hopStage() * 10 : code === B.VINEYARD ? '0abcde'.indexOf(vineStage()) * 10 : 0);
+export function industryModel(code, lvs) {
+  const crop = code === B.HOPYARD || code === B.VINEYARD ? Math.floor(lvs / 10) : 0, lv = lvs - crop * 10;
+  return once('i' + code + '_' + lvs, () => {
     const s = SIZE[code] * TILE_M, p = [], add = (...q) => q.forEach(x => Array.isArray(x) ? p.push(...x) : p.push(x)); let H = 10, stacks = [];
     if (code === B.TOWER) { [-3, 3].forEach(a => [-3, 3].forEach(l => add(block(a - 0.3, a + 0.3, l - 0.3, l + 0.3, 0, 9, '#4a4e54', { ta: [a * 0.75 - 0.25, a * 0.75 + 0.25], tl: [l * 0.75 - 0.25, l * 0.75 + 0.25] })))); add(post(0, 0, 9, 15, 4, '#6f93b4', { n: 12 }), post(0, 0, 15, 17, 4.2, '#5a6670', { n: 12, r1: 0.4 }), post(0, 0, 0, 9, 0.35, '#5a6670')); return done(p, 8, 8, 17); }
     if (code === B.WELL) { add(hall(-8, -1, -7, -1, 3.6, 2.2, '#a59a84', '#5a4430', { cols: 2 }), post(5, 4, 0, 1.4, 1.8, '#8a8a82', { n: 10, top: '#26425a' }), block(3.2, 3.5, 3.8, 4.2, 0, 4, '#6a4a30'), block(6.5, 6.8, 3.8, 4.2, 0, 4, '#6a4a30'), gable(2.8, 7.2, 2.2, 5.8, 4, 1.6, '#7a4a30', '#7a4a30', 0)); H = 6; }
@@ -66,6 +70,19 @@ export function industryModel(code, lv) {
     else if (code === B.FARM) { add(hall(-14, 4, -13, -2, 6, 5, '#a83a2a', '#5a2a22', { cols: 4 }), post(9, -8, 0, 12, 2.6, '#c3c7ca', { n: 12 }), post(9, -8, 12, 13.8, 2.7, '#8e969c', { r1: 0.5, n: 12 }), hall(-13, -4, 5, 12, 3.4, 2.6, '#e6dabc', '#a8492e', { cols: 3 }), block(3, 13, 4, 13, 0, 0.8, '#c9ab46')); H = 14; }
     else if (code === B.MILL) { add(hall(-18, 0, -16, -3, 13, 4, '#e3d6b8', '#7a4b30', { cols: 6 }), hall(2, 17, -14, -5, 6, 3, '#d6c6a2', '#7a4b30'), [6, 12].map(a => post(a, 8, 0, 14, 3, '#d4d1c6', { n: 12 })), [6, 12].map(a => post(a, 8, 14, 15.6, 3.1, '#9aa0a4', { n: 12, r1: 0.6 }))); H = 17; }
     else if (code === B.FACTORY) { for (let i = 0; i < 3; i++) add(block(-20 + i * 10, -10 + i * 10, -17, 3, 0, 7, '#b8ad98'), block(-20 + i * 10, -10 + i * 10, -17, 3, 7, 10.5, '#7a4b30', { ta: [-10.4 + i * 10, -10 + i * 10], end: '#8fb4c6' })); p.filter((_, i) => i % 2 === 0).forEach(b => windows(b, 1, 5, { v: 0.4 })); add(chimney(15, -10, 25), hall(-16, 2, 8, 16, 5, 2, '#a89c86', '#5a5048', { cols: 5 })); stacks = [[15, -10, 25]]; H = 25; }
+    else if (code === B.HOPYARD) {   // sušárna, řady tyčí s dráty a mezi nimi chmel podle období
+      add(hall(-15, 0, -15.6, -7.4, 6.2, 5.2, '#9b4a36', '#8a4030', { cols: 5 })); for (const a of [-11, -4.6]) add(block(a - 0.9, a + 0.9, -12.4, -10.6, 10.4, 12.8, '#8a6a4a', { top: '#5a5f63' }));
+      if (lv >= 2) add(hall(2.4, 13, -15, -8.4, 3.8, 2.6, '#8a6a4a', '#5a5f63', { cols: 3 })); add(post(2.4, -6, 0, 1.3, 1.1, '#7f939c', { n: 10, top: '#4a88ac' }));
+      for (let r = 0; r < 6; r++) { const l = -3 + r * 3.8; for (let i = 0; i < 5; i++) add(post(-15.8 + i * 7.9, l, 0, 6.8, 0.16, '#6b5138', { n: 5 })); add(block(-15.8, 15.8, l - 0.04, l + 0.04, 6.3, 6.4, '#3a3633', { bottom: true }));
+        if (crop) for (let i = 0; i < 4; i++) { const a = -15.2 + i * 7.9, h = crop === 1 ? 2 : 6.1; add(block(a, a + 6.8, l - 0.7, l + 0.7, 0, h, (r + i) % 2 ? '#527c33' : '#47702c', { top: '#88ad4e', ta: [a + 0.4, a + 6.4], tl: [l - 0.3, l + 0.3] })); } } H = 12; }
+    else if (code === B.BREWERY) {   // varna s parníky, sladovna s hvozdem, komín, sklep s rampou a sudy
+      add(hall(-21, 0, -21, -9, 11, 5.4, '#d9ccab', '#a8492e', { cols: 6 }), [-16, -7].map(a => [post(a, -15, 15.4, 17.4, 0.75, '#b8703a', { n: 10 }), post(a, -15, 17.4, 18.4, 1.1, '#8d5a34', { r1: 0.1, n: 10 })]).flat());
+      const malt = block(3, 12, -21, -12, 0, 13, '#9b4a36'); windows(malt, 3, 3, { v: 0.3 }); add(malt, block(2.6, 12.4, -21.4, -11.6, 13, 19.4, '#5a5f63', { ta: [7.2, 7.8], tl: [-16.8, -16.2] }), post(7.5, -16.5, 18.4, 21, 0.8, '#c9c4b4', { n: 8 }), chimney(17, -16, 27)); stacks = [[17, -16, 27]];
+      add(hall(-21, -5, -5, 4, 5, 3.6, '#e0d4b8', '#a8492e', { cols: 4 }), block(-21, -5, 4, 6.4, 0, 0.9, '#b9b2a2')); for (let i = 0; i < 7; i++) add(post(-19 + (i % 4) * 1.3, 9.6 + Math.floor(i / 4) * 1.2, 0, 1, 0.5, '#9a6a3c', { n: 8 }));
+      if (lv >= 2) for (let i = 0; i < 4; i++) add(post(0.6 + i * 4.6, -4, 0, 10.6, 1.9, '#c3cbce', { n: 12 })); if (lv >= 3) add(hall(3, 20, 3, 11, 6, 3, '#9b4a36', '#5a5f63', { cols: 5 })); H = 27; }
+    else if (code === B.VINEYARD) {   // lisovna s modrou podezdívkou, sklep pod hlínou a řádky révy podle období
+      add(hall(-15, -6, -16, -9.6, 3.6, 3.2, '#f0ece0', '#a8492e', { cols: 3 }), block(-15.1, -5.9, -16.1, -9.5, 0, 0.9, '#3f6fa3')); for (let i = 0; i < lv; i++) { const a = -4.6 + i * 7.2, c = block(a, a + 6, -15.4, -10.4, 0, 2.7, '#ece6d8'); mark(c, 'side', a + 1.9, a + 4.1, 0, 2.2, '#5b4630'); add(c, block(a, a + 6, -15.4, -10.4, 2.7, 4.2, '#6d9a4c', { ta: [a + 2.6, a + 3.4] })); }
+      const col = VINE_COL['0abcde'[crop]]; for (let r = 0; r < 10; r++) { const l = -5.4 + r * 2.35; for (let i = 0; i < 4; i++) add(post(-15.6 + i * 10.4, l, 0, 1.9, 0.09, '#8a7458', { n: 4 })); if (col) for (let i = 0; i < 3; i++) { const a = -15.4 + i * 10.4; add(block(a, a + 10, l - 0.5, l + 0.5, 0.3, 1.8, col[0], { top: col[1], tl: [l - 0.25, l + 0.25] })); } else add(block(-15.6, 15.6, l - 0.06, l + 0.06, 0.7, 0.95, '#5a4636')); } H = 6; }
     else if (code === B.LUMBER) { add(hall(-13, -3, -12, -4, 4, 3, '#8b5a2b', '#5a3a1c', { cols: 3 }), logs(2, -11, 11), logs(-12, 4, 11), logs(3, 6, 9)); H = 7; }
     else if (code === B.SAWMILL) { add(hall(-20, 2, -17, -4, 7, 5, '#b98a52', '#6a4a2c', { cols: 6 }), logs(6, -15, 13), logs(6, -8, 13), chimney(-16, 1, 16)); for (let i = 0; i < 6; i++) add(block(-17 + (i % 3) * 9, -11 + (i % 3) * 9, 6 + Math.floor(i / 3) * 6, 9.5 + Math.floor(i / 3) * 6, 0, 2.6, '#dcb67e', { top: '#ecd09a' })); stacks = [[-16, 1, 16]]; H = 16; }
     else add(hall(-s * 0.4, s * 0.4, -s * 0.3, s * 0.3, 7, 3, '#b0a898', '#7a4b30'));
@@ -111,3 +128,6 @@ export const airportParts = big => once('air' + big, () => {
   const t = block(-2.6, 2.6, -2.6, 2.6, 0, 15, '#e4e0d4'), c = block(-3.4, 3.4, -3.4, 3.4, 15.5, 18.3, '#e6e2d6', { ta: [-3.9, 3.9], tl: [-3.9, 3.9] }); windows(t, 4, 2, { v: 0.4 }); ['left', 'right', 'front', 'back'].forEach(s => { for (let i = 0; i < 4; i++) deco(c, s, 0.03 + i * 0.245, 0.25 + i * 0.245, 0.15, 0.9, '#5aa0c8'); });
   return [[2.78, 0.54, done([b, m], 10, 60, 10.6), Q], [5.84, 0.5, done([t, block(-3.7, 3.7, -3.7, 3.7, 15, 15.5, '#8d8f8c', { bottom: true }), c, block(-4.1, 4.1, -4.1, 4.1, 18.3, 18.9, '#c23a2e', { bottom: true }), post(0, 0, 18.9, 22.5, 0.08, '#c0392b', { fine: true })], 8, 8, 22)], [7.27, 0.52, hang(1.3, 0.92, 6, 4, '#b9bec3', '#7c868f'), Q], [6.35, 0.62, sock]];
 });
+// Heliport: hangár se dvěma vraty a kabina řízení (rozmístění jako v heliart.js).
+export const heliportParts = () => once('heliport', () => { const T = TILE_M, D = 0.31 * T, W = 0.92 * T, b = block(-D, D, -W, W, 0, 5, '#d9d4c6', { top: '#8b9298' }), c = block(-0.2 * T, 0.2 * T, -0.21 * T, 0.21 * T, 5, 7.8, '#e9e5da', { top: '#c23a2e' });
+  [-0.48, 0.48].forEach(q => mark(b, 'front', (q - 0.36) * T, (q + 0.36) * T, 0, 3.9, '#2b3036')); ['front', 'left', 'right', 'back'].forEach(s => deco(c, s, 0.06, 0.94, 0.3, 0.85, '#5b9ab8')); return [[1, 0.41, done([b, c], 2 * D, 2 * W, 7.8), Math.PI / 2]]; });

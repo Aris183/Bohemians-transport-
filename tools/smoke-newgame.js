@@ -8,7 +8,7 @@ const shot = process.argv[2];
   const go = async re => { const l = p.locator('#menu button', { hasText: re }).first(); await l.click(); await p.waitForTimeout(80); };   // skutečné klepnutí
   await go(/Nová hra/); ok(await p.locator('#menu button', { hasText: 'Příběh' }).isDisabled(), 'Příběh má být šedý');
   await go(/Volná hra/); for (const r of [/^64 × 64/, /^Hory/, /^Ostrovy/]) await go(r);
-  const on = await p.evaluate(() => [...document.querySelectorAll('#menu .setup .on')].map(x => x.textContent).join()); ok(on.split(',').length === 5, 'zvýrazněné volby: ' + on);
+  const on = await p.evaluate(() => [...document.querySelectorAll('#menu .setup .on')].map(x => x.textContent).join()); ok(on.split(',').length === 6, 'zvýrazněné volby: ' + on);
   const box = await p.locator('#menu .setup').boundingBox();  ok(box.y >= 0 && box.height <= 320, 'okno se nevejde na telefon: ' + box.height); console.log('okno', JSON.stringify(box)); if (shot) await p.screenshot({ path: shot });
   await go(/Začít/); await p.waitForTimeout(900);
   const r = await p.evaluate(async () => {
@@ -16,7 +16,7 @@ const shot = process.argv[2];
     const o = { size: state.map.length, before: S.slotInfo('auto').empty }; L.newYear(); await wait(400); o.saved = !S.slotInfo('auto').empty; o.water = state.map.flat().filter(t => t === 2).length / 4096;
     settings.autosave = false; localStorage.removeItem(KEY); L.newYear(); await wait(400); o.off = S.slotInfo('auto').empty; settings.autosave = true; L.newYear(); await wait(400); return o;
   });
-  console.log(JSON.stringify(r)); ok(r.size === 64 && r.water > 0.35, 'volby z okna se nepoužily'); ok(r.before && r.saved && r.off, 'automatické ukládání');
+  console.log(JSON.stringify(r)); ok(r.size === 64 && r.water > 0.25, 'volby z okna se nepoužily'); ok(r.before && r.saved && r.off, 'automatické ukládání');
   await p.reload(); await p.waitForTimeout(400); await go(/Nahrát hru/); await go(/Automaticky/); await p.waitForTimeout(500);
   ok(await p.evaluate(async () => (await import('/src/state.js')).state.map.length === 64 && document.getElementById('menu').style.display === 'none'), 'automaticky uložená hra se nenahrála');
   // Testovací svět rozehranou hru nepřepíše

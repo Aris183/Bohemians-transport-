@@ -60,8 +60,8 @@ export function buildWagon(cargo, full, look) {
     both(e => box(e * h - 0.06, e * h + 0.06, 2.6, 2.67, -1.4, 1.4, M.iron));
     if (full > 0) {
       const top = mat(new THREE.Color(look.color).getHex(), 0.95, 0), y1 = 1.25 + 1.2 * full; box(-h + 0.05, h - 0.05, 1.22, y1, -1.33, 1.33, top);
-      if (['planks', 'bricks', 'steel', 'goods', 'food'].includes(cargo)) {   // kusový náklad: srovnané hranoly
-        const n = cargo === 'goods' || cargo === 'food' ? 9 : 5, alt = mat(new THREE.Color(look.top).getHex(), 0.9, 0); for (let i = 0; i < n; i++) both(s => { const w = (L - 0.6) / n, x = -h + 0.3 + w * i; box(x + 0.06, x + w - 0.06, y1, y1 + 0.35 + ((i + (s > 0 ? 1 : 0)) % 2) * 0.12, s > 0 ? 0.05 : -1.25, s > 0 ? 1.25 : -0.05, i % 2 ? top : alt); });
+      if (['planks', 'bricks', 'steel', 'goods', 'food', 'beer', 'wine', 'hops'].includes(cargo)) {   // kusový náklad: srovnané hranoly
+        const n = ['planks', 'bricks', 'steel'].includes(cargo) ? 5 : 9, alt = mat(new THREE.Color(look.top).getHex(), 0.9, 0); for (let i = 0; i < n; i++) both(s => { const w = (L - 0.6) / n, x = -h + 0.3 + w * i; box(x + 0.06, x + w - 0.06, y1, y1 + 0.35 + ((i + (s > 0 ? 1 : 0)) % 2) * 0.12, s > 0 ? 0.05 : -1.25, s > 0 ? 1.25 : -0.05, i % 2 ? top : alt); });
       } else {   // sypký náklad: nerovná hromada
         const geo = new THREE.PlaneGeometry(L - 0.12, 2.64, 44, 12), p = geo.attributes.position; let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
         for (let i = 0; i < p.count; i++) { const u = p.getX(i) / h, v = p.getY(i) / 1.32, edge = Math.max(0, 1 - v * v) * Math.max(0, 1 - u ** 8); p.setZ(i, edge * (0.42 + 0.12 * Math.sin(u * 14)) + (rnd() - 0.5) * 0.13 * edge); }
