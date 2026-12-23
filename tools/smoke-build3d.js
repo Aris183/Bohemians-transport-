@@ -34,8 +34,9 @@ const { chromium } = require('playwright'); const URL0 = 'http://localhost:8765'
     ok(r.money === q.money && r.grid === q.grid && r.msg === q.msg, name + ': jiný výsledek než commitLine: ' + r.money + ' / ' + q.money + ' ' + r.msg + ' | ' + q.msg); return r; };
   const P = (i, j) => ({ x: f.x + i, y: f.y + j }), cnt = k => p.evaluate(k => SVET.state[k].flat().filter(Boolean).length, k);
 
+  // (tah nesmí začínat těsně pod horní lištou: prohlížeč dotyk do pár pixelů od tlačítka přisoudí tlačítku)
   // 1. silnice dotykem: cena u prstu a ne pod ním, postavený blok je hned vidět
-  await look(f.x + 8, f.y + 8); await pick('road'); let m0 = await snap(), n0 = await cnt('road');
+  await look(f.x + 6, f.y + 6); await pick('road'); let m0 = await snap(), n0 = await cnt('road');
   await p.evaluate(() => { const w = SVET.world, o = w.rebuildNow; window.reb = []; w.rebuildNow = function (...a) { const t = performance.now(), n = SVET.stats.builds; o.apply(this, a); window.reb.push([performance.now() - t, SVET.stats.builds - n, this.list.filter(c => c.hot).length]); }; });
   const t1 = await touch([P(1, 2), P(11, 2)], 'silnice'); ok(t1.n === 11 && t1.ok === 11 && /11 polí/.test(t1.tip) && /Kč/.test(t1.tip), 'náhled silnice: ' + JSON.stringify(t1)); const [ex, ey] = t1.end, bx = t1.box; ok(!(ex > bx[0] - 6 && ex < bx[2] + 6 && ey > bx[1] - 6 && ey < bx[3] + 6), 'cena je pod prstem ' + JSON.stringify([t1.end, bx]));
   const r1 = await same('silnice', 'road', P(1, 2), P(11, 2)); ok(m0 - r1.money === t1.cost && await cnt('road') === n0 + 11, 'silnice: cena náhledu nesedí nebo chybí pole');
