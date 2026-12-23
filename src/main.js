@@ -109,7 +109,9 @@ function handlePreview(plan, mode) {
   if (txt !== lastPreview) { lastPreview = txt; say(txt); }
 }
 // Kreslení: žádost o překreslení se sloučí na jedno kreslení na snímek obrazovky (tah prstem posílá víc událostí než snímků).
-let queued = false, skip = 0;
+// Mapa za hlavním menu se poprvé nakreslí až potom, co je menu vidět (na slabém telefonu trvá i přes dvě vteřiny a menu na ni dřív čekalo).
+let queued = true, skip = 0;
+requestAnimationFrame(() => setTimeout(() => { queued = false; requestDraw(); }));
 // Ukazatel FPS (zapíná se v Nastavení): kolik snímků za vteřinu se nakreslilo a kolik ms průměrně trvalo jedno kreslení.
 let fpsFrames = 0, fpsMs = 0, fpsStart = performance.now();
 function countFrame(cost) {

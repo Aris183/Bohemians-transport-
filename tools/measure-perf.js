@@ -57,12 +57,12 @@ const start = async (b, world, throttle) => {
   const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 3 })).newPage(), cdp = await p.context().newCDPSession(p), errs = [];
   p.on('pageerror', e => errs.push(e.message)); await p.addInitScript(prelude); await cdp.send('Emulation.setCPUThrottlingRate', { rate: throttle });
   await p.addInitScript(no3d => localStorage.setItem('bohemian-transport-settings', JSON.stringify({ trains3d: !no3d, news: 'off', music: false, sound: false })), !!process.env.BEZ3D || SAME);
-  const t0 = Date.now(); await p.goto(BASE); await p.waitForSelector('#menu button'); await p.evaluate(() => nextFrame()); const boot = Date.now() - t0;
+  const t0 = Date.now(); await p.goto(BASE); await p.waitForSelector('#menu button'); await p.evaluate(() => nextFrame()); const boot = Date.now() - t0, seen = Math.round(await p.evaluate(() => performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd));
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }); const click = async (...l) => { for (const x of l) await p.evaluate(x => [...document.querySelectorAll('#menu button')].find(q => q.textContent.includes(x)).click(), x); };
   await p.evaluate(async () => { const s = (await import('/src/state.js')).state; window.stop1 = () => { s.paused = true; }; }); await click('Nová hra', 'Testovací', 'Testovací'); await p.evaluate(() => stop1()); await p.waitForTimeout(1500); await p.evaluate(tools);
   await p.evaluate(() => { ST.paused = true; }); const info = await (world === 'velka' ? p.evaluate(buildBig) : p.evaluate(async () => { const C = await import('/src/config.js'), W = await import('/src/testworld.js'); reseed(4242); C.setMapSize(W.TEST_SIZE); (await import('/src/state.js')).resetGame(); GS.generateWorld(7, 'flat', 'none'); W.buildTestWorld(); ST.paused = true; ST.day = 170; ST.trucks.forEach(k => { if (!k.out) T.dispatchTruck(k); }); return { vozidel: ST.trucks.length, vyjelo: ST.trucks.filter(k => k.out).length }; }));
   await p.evaluate(async () => { reseed(77); ST.tick = 0; ST.acc = 0; const { syncPrices } = await import('/src/economy.js'); syncPrices(); for (let i = 0; i < 1600; i++) { sim(1); if (i % 200 === 0) await nextFrame(); } });   // rozjezd: 80 s hry
-  return { p, cdp, errs, boot, info };
+  return { p, cdp, errs, boot: seen + ' ms menu, ' + boot, info };
 };
 const stat = t => { const s = [...t].sort((a, b) => a - b), q = f => s[Math.min(s.length - 1, Math.floor(s.length * f))]; return [q(0.5), q(0.95), s[s.length - 1]]; };
 
@@ -97,7 +97,7 @@ const stat = t => { const s = [...t].sort((a, b) => a - b), q = f => s[Math.min(
       const top = o => Object.entries(o).filter(([k]) => /js:/.test(k) || o === self).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, v]) => (v / sum * 100).toFixed(1) + ' % ' + k).join(' | '); console.log('   S: ' + top(self)); console.log('   C: ' + top(tot));
     }
   };
-  console.log('spuštění po menu'.padEnd(30), String(boot).padStart(7), 'ms'); console.log('ms'.padEnd(30), 'medián   95 % nejhorší');
+  console.log('spuštění po menu'.padEnd(30), boot, 'ms i s mapou'); console.log('ms'.padEnd(30), 'medián   95 % nejhorší');
   await mem('po rozjezdu');
   await part('krok simulace', async () => { const t = []; for (let i = 0; i < 400; i++) { const a = performance.now(); sim(1); t.push(performance.now() - a); if (i % 20 === 0) await nextFrame(); } return t; }, 'simulace');
   await part('hledání cest', async () => { const t = [], l = ST.trucks.filter(k => k.out && k.path && k.path.length > 5 && !k.air && !k.ship).slice(0, 25); for (const k of l) { const g = k.path[k.path.length - 1], a = performance.now(); PF.bfs(Math.round(k.x), Math.round(k.y), (x, y) => x === g.x && y === g.y, k.type === 'train'); t.push(performance.now() - a); } return t; }, 'simulace');
@@ -110,7 +110,7 @@ const stat = t => { const s = [...t].sort((a, b) => a - b), q = f => s[Math.min(
   await part('klid, nejvíc vozidel', async () => { const v = busy(); eye(v.x, v.y, 1.5); await run(40); return run(100); });
   await part('posouvání', () => { const t = town(); eye(t.x, t.y, 1.5); return run(140, i => { CAM.x -= 14; CAM.y -= (i % 70 < 35 ? 5 : -5); }); });
   await part('posouvání oddálené', () => { const t = town(); eye(t.x, t.y, 0.8); return run(100, () => { CAM.x += 14; CAM.y -= 3; }); });
-  await part('přiblížení a oddálení', async () => { const { zoomAt } = await import('/src/camera.js'); const t = town(); eye(t.x, t.y, 1.5); return run(160, i => { const u = i % 80; zoomAt(422, 195, CAM.z * (u < 40 ? 1.035 : 1 / 1.035)); }); });
+  await part('přiblížení a oddálení', async () => { const { zoomAt } = await import('/src/camera.js'); const t = town(); eye(t.x, t.y, 1.5); return run(80, i => { zoomAt(422, 195, CAM.z * (i < 40 ? 1.035 : 1 / 1.035)); }); });
   await part('velké přiblížení (4,5×)', async () => { const v = busy(); eye(v.x, v.y, 4.5); await run(10); return run(60); });
   await part('změna období', async () => { const v = busy(); eye(v.x, v.y, 1.5); await run(10); const d = ST.day; ST.day = d - d % 360 + 285; const t = await run(90); ST.day = d - d % 360 + 372; t.push(...await run(90)); ST.day = d; await settle(); return t; });
   await part('kabina', async () => { const C = await import('/src/cabview.js'), k = ST.trucks.find(k => k.type === 'train' && k.out && k.path && k.path.length > 20) || ST.trucks.find(k => k.out && !k.air && !k.ship); C.openCab(k); const c = []; for (let i = 0; i < 110; i++) { await nextFrame(); if (i % 2) sim(1); if (i > 5) c.push(C.cabCost); } C.closeCab(); return c; });
