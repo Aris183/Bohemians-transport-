@@ -19,10 +19,11 @@ export function snapRail(t) {
 // Prodlouží (nebo zkrátí, když se prst vrací) cestu tahu po kolejích na pole pod prstem. Pokračuje se od posledního pole, takže na smyčce vede tah tudy, kudy jel prst. Prst mimo kolej cestu nemění.
 export function trackPath(path, t) {
   const e = snapRail(t); if (!e) return path || []; if (!path || !path.length) return [e];
-  const i = path.findIndex(p => p.x === e.x && p.y === e.y); if (i >= 0) return path.slice(0, i + 1);
-  const a = path[path.length - 1], goal = (x, y) => x === e.x && y === e.y, far = Math.max(Math.abs(a.x - e.x), Math.abs(a.y - e.y));
-  const q = bfs(a.x, a.y, goal, true, new Set(path.slice(0, -1).map(p => p.x + ',' + p.y))); if (q && q.length <= 3 * far + 6) return path.concat(q);
-  const w = bfs(path[0].x, path[0].y, goal, true); return w ? [path[0], ...w] : path;
+  const a = path[path.length - 1], seen = new Set(path.slice(0, -1).map(p => p.x + ',' + p.y)), way = (from, e, no) => { const q = bfs(from.x, from.y, (x, y) => x === e.x && y === e.y, true, no); return q && q.length <= 3 * Math.max(Math.abs(from.x - e.x), Math.abs(from.y - e.y)) + 6 ? q : null; };
+  const to = e => { const i = path.findIndex(p => p.x === e.x && p.y === e.y); if (i >= 0) return path.slice(0, i + 1); const q = way(a, e, seen); return q && path.concat(q); };
+  let r = to(e); if (r) return r;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (rail(e.x + dx, e.y + dy) && (r = to({ x: e.x + dx, y: e.y + dy }))) return r;   // prst sklouzl na souběžnou kolej: drží se té, po které tah začal
+  const w = way(path[0], e); return w ? [path[0], ...w] : path;
 }
 // Směr (1 / −1), kterým tah přes pole i cesty projede.
 function dirOn(path, i) { const t = path[i], l = signalLinks(t), n = path[i + 1], p = path[i - 1], is = (q, d) => q.x === t.x + d[0] && q.y === t.y + d[1]; return n ? (is(n, l.minus) ? -1 : 1) : p && is(p, l.plus) ? -1 : 1; }

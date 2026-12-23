@@ -41,7 +41,7 @@ function roomD(v, x, y, armsOf) {
 }
 function hash() {
   let h = state.map.length;
-  for (let y = 0; y < state.rail.length; y++) { const r = state.rail[y], d = state.dg[y], o = state.road[y], c = state.bld[y], b = state.bridge[y], t = state.tunnel[y]; for (let x = 0; x < r.length; x++) if (r[x] || c[x] || b[x] || t[x]) h = Math.imul(h, 31) + x + r[x] * 7 + d[x] * 331 + (o[x] ? 17 : 0) + c[x] * 5003 + b[x] * 5 + t[x] * 41 | 0; }
+  for (let y = 0; y < state.rail.length; y++) { const r = state.rail[y], d = state.dg[y], o = state.road[y], c = state.bld[y], b = state.bridge[y], t = state.tunnel[y], u = state.cut[y]; for (let x = 0; x < r.length; x++) if (r[x] || c[x] || b[x] || t[x]) h = Math.imul(h, 31) + x + r[x] * 7 + d[x] * 331 + (o[x] ? 17 : 0) + c[x] * 5003 + b[x] * 5 + t[x] * 41 + u[x] * 70001 | 0; }
   return h;
 }
 // Volá se na začátku kreslení; oblouky se počítají znovu, jen když se koleje změnily. armsOf(x, y) = rovná ramena koleje na poli.

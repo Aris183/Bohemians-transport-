@@ -38,3 +38,5 @@ Zdroj: wiki.openttd.org, stránky *Manual/Signals* a *Manual/Building signals* (
 ## Co zbývá (jen se schválením autora)
 - Mechanická návěstidla do poloviny 50. let. Hra vzhled podle doby nerozlišuje.
 - Tah i na 2D mapě: pravidla jsou společná (`src/siglay.js`), chybí jen ovládání. Vývoj 2D je zastavený.
+
+Po sloučení se souběžnými kolejemi: napojení kolejí určuje jen `railJoined` (world.js), takže dvě koleje těsně vedle sebe mají vlastní úseky i směr. Když prst při tahu sklouzne na sousední kolej, řada zůstane na té, kde tah začal.

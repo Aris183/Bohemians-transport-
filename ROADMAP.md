@@ -20,6 +20,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - Les má zásobu dřeva (20 ks na pole). Vytěžené pole se změní na trávu a za 90 dní doroste (12 ks). Les vykácený buldozerem už nedoroste.
 
 ### Stavění
+- **Souběžné koleje se samy nespojují (0.148):** spoje drží `state.cut`, ptá se na ně jediná funkce `railJoined`, nastavuje je `raillinks.js`. *Otázka pro autora:* mají se stejně chovat i silnice? Zatím se sousední silnice spojují samy.
 - **Šikmé koleje 45° (hotovo, etapa 1):** tah nástrojem Koleje šikmo, jen na rovině bez silnic a budov; vlak jede pod 45° a vozidla se kreslí otočená. Mosty, tunely a šikmé koleje na svahu se stavět nebudou (rozhodnuto). Zbývá: nádraží, depa a přejezdy na šikmých kolejích, plynulé 45° zatáčky (zatím se rovná a šikmá kolej potkají v ostrém úhlu ve středu pole); čelní pohled na vozidla při jízdě nahoru/dolů je první verze; vagón stojící přesně na zlomu (rovná → šikmá) se na okamžik nakreslí celý pod 45°.
 - **Čtyři druhy zastávek** (podnabídka Cesty → Zastávky): nákladní a osobní, každá **průjezdná** (1 pole na rovné silnici, 60 Kč, auto jí projede a z boku na ni nevjede) nebo **velká** (2×2 na trávě, 100 Kč, uvnitř asfaltová plocha, silnice do ní vjíždějí, nástupiště jen na okrajích bez vjezdu). Nákladní podle polohy sama pozná nakládku (u lesní těžby) nebo vykládku (u pily), smí stát nejdál 3 pole od podniku. Osobní stojí kdekoli a zatím ji nic nevyužívá (pro budoucí město).
 - **Depo** (2×2, 200 Kč).
@@ -57,6 +58,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - Kalendář: 12 měsíců po 30 dnech. Rychlost ×1, ×2, ×4 a pauza.
 
 ### Rozhraní a ovládání
+- **3D svět (0.146):** přehledová mapa s filtrem podniků a zboží, popisky podniků v krajině (`mapa.js`, `mapdata.js`, `labels.js`).
 - Ovládání pro dotyk: jeden prst posouvá mapu nebo staví, dva prsty vždy posouvají a přibližují, klepnutí otevírá pole, budovu nebo auto. Na počítači myš a kolečko.
 - Panely: budova (sklad, výroba, les v okolí), depo (nákup aut, seznam aut), auto (trasa, stav, vlaječky, prodej), banka, výběr mostu. Vlevo nahoře je vždy jen jeden panel.
 - Hlavní menu, pauza, 3 pozice pro uložení (localStorage, verze formátu 14, mapy se ukládají zkráceně; hry uložené ve verzi 3 až 13 se převedou (starší hry bez výšek jsou rovina, staré hry mají mapu 56 × 56, hry starší než verze 10 nemají města, starší než 11 mají prázdné osobní zastávky, ve starších než 12 jsou všechna vozidla nákladní auta, ve starších než 13 jsou města bez obsluhy, v nákladních autech ze starších než 14 se vozí dřevo)), Nastavení (nápověda, velká tlačítka, kvalita grafiky, celá obrazovka).
@@ -92,6 +94,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Dva druhy vozidel** (nákladní auto na dřevo a autobus). Údaje o nich jsou zatím v samostatných konstantách v `config.js`, ne v jednom seznamu vozidel.
 
 ### Známé chyby a nedostatky
+- **Přehledová mapa ve 3D (0.146):** na mapě 256 s volbou „Hodně“ podniků se značky při zobrazení všech druhů překrývají (pomůže filtr nebo přiblížení). Popisek podniku může ležet pod tlačítky u okraje.
 - **Menu na telefonu ujíždělo doleva (opraveno, neověřeno na telefonu):** pravděpodobná příčina je přiblížení nebo posun celé stránky při dvojklepnutí a štípnutí na tlačítku či panelu (jen plátno mělo `touch-action: none`). Přidáno `maximum-scale=1, user-scalable=no`, `touch-action: pan-x pan-y` na rozhraní, `position: fixed` na `body` a návrat posunu stránky na 0. Nešlo to vyzkoušet na skutečném telefonu, tak se po sloučení ověří.
 - **Posouvání oken (hotovo):** úchyt ⠿ nahoře v každém panelu (`drag.js`), dvojklepnutím zpět. Zbývá: minimapa a nová tabulka zpráv se neposouvají, poloha se neukládá do uložené hry.
 - Vozidla jedou po kolejích rovně, nákladní vagón bez nákladu má tmavé dno; vzhled budov a továren zatím není ve stylu vlaků (další kroky grafiky).
@@ -139,10 +142,10 @@ Seřazeno od nejdůležitějších.
 - **Plynulost 3D mapy (0.140, hotovo):** modely aut se staví ve vedlejším vlákně, podrobná auta se kreslí jen zblízka, stíny jsou levnější a automatická kvalita je otestovaná (`autoq.js`, měření v `NAVRH-3d-krajina.md`). *Známé:* na skutečném telefonu nezměřeno; mapa 256 má ve vysoké kvalitě dál přes 300 tis. trojúhelníků.
 - **Ověření údajů vozidel (0.143, hotovo):** lodě, malá letadla, auta a autobusy, zdroje v `NAVRH-overeni-udaju.md`. *Zbývá:* porovnat s fotkou Pragu L, Tatry 24, 43, 111, 148 a 815, Pragu NDO, Škody 706 RO a RTO, Karosy B 731 a B 931 a Citaro; najít zdroj k nákladním lodím.
 - **Elektrická vozidla ve 3D (0.140, hotovo):** `electric3d.js`, `evlook.js`. *Zbývá:* ověřit rozměry a tvary podle fotek, Tesla Semi má tuhý návěs.
-- **Postupný přechod do 3D světa (schváleno 23. 12. 2026):** 3D dostane po krocích všechno, co umí 2D, a pak se stane hlavním světem. 2D zůstane jako záloha pro slabé telefony, nové kreslení už se do ní nepřidává.
+- **Postupný přechod do 3D světa (schváleno 23. 12. 2026):** 3D dostane po krocích všechno, co umí 2D, a pak se stane hlavním světem. **Vývoj 2D světa je od 23. 12. 2026 zastavený:** nové věci se dělají jen ve 3D, ve 2D se opravují jen chyby. 2D zůstane jako záloha pro slabé telefony, pravidla a výpočet hry mají oba světy společné.
   1. ~~Silnice, koleje a bourání~~ (hotovo, 0.142: `lab/world3d/build.js`, `src/linetool.js`). *Známé:* ve 3D chybí zprávy ze simulace a zvuky provozu, zvuk úplně první stavby může chybět.
   2. ~~Nádraží, zastávky, depa, nákup vozidel a příkazy~~ (hotovo, 0.145: `ops.js`, `place.js`, `src/route.js`). *Známé:* hláška po nákupu chvíli překrývá spodek okna; noviny a nápověda ve 3D chybí.
-  3. Mosty, tunely, úpravy terénu, semafory a elektřina (na řadě).
+  3. ~~Mosty, tunely, úpravy terénu a elektřina~~ (hotovo, 0.147: `spans.js`, `corner.js`). *Zbývá:* semafory (rozpracováno), vodojem, barva troleje a vedení podle proudu, vyznačení odběratelů při tahu vedení. *Návrh ke schválení:* při tahu kolejí přes kopec nabídnout „Po povrchu / Tunelem“ s oběma cenami (bez dotazu by se tunel nikdy nenabídl, hra na svazích staví základy).
   4. Letiště, přístavy, minimapa, počasí a zvuky.
   5. 3D jako výchozí svět a převod uložených her, až ho autor s testerem vyzkoušejí a potvrdí.
 - **Optimalizace 2D a simulace (0.144, hotovo):** hledání cest, semafory, cestující, měsíční součty, start a posouvání; měří `tools/measure-perf.js`. *Známé:* rychlé oddálení a skok na jiné místo velké mapy se na zpomaleném procesoru zadrží až na 1–2 s, na skutečném telefonu nezměřeno. *Návrh:* automatická kvalita ve 2D a postupné dokreslení mapy po oddálení (bylo by vidět, nutné schválit).

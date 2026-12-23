@@ -26,7 +26,7 @@ import { isCrossing, crossingRailAxis, gateDown, gateBroken } from './crossing.j
 import { offRoad, headingOf, SINK_STEPS } from './drive.js';
 import { reachType, canPlace } from './buildings.js';
 import { nearOf } from './config.js';
-import { isMouth, bridgeRun, deckHeight, DECK_H, btype, bridgeBase, isWired, rectDist, DOORS, depotDoor, doorFaces, bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, foundLevel, maxHeight, inTunnel, stationAtTile, stW, stH, dgLinks } from './world.js';
+import { isMouth, bridgeRun, deckHeight, DECK_H, btype, bridgeBase, isWired, rectDist, DOORS, depotDoor, doorFaces, bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, foundLevel, maxHeight, inTunnel, stationAtTile, stW, stH, dgLinks, railJoined, stubY } from './world.js';
 import { settings } from './settings.js';
 import { seeOf } from './seethrough.js';
 import { airportGround, airportBuildings, planeArt } from './airart.js';
@@ -154,15 +154,12 @@ const hasRoadLayer = (x, y) => { const b = state.bld[y][x]; return state.road[y]
 // ---- koleje: ke každému sousednímu poli s kolejí vede rameno, na svahu jen po jeho směru; samotné kreslení je v railart.js ----
 let gauge = 0.09;   // kolejnice od osy koleje (v polích); 3D modely mají skutečný rozchod 1 435 mm = 0,06
 let texS = 4, dotK = 2;   // měřítko textur silnic a kolejí a kolik bodů má pixel mapy na plátně, na které se právě kreslí
-// Ramena kolejí z pole (x, y): ke každému sousedovi s kolejí (nebo vratům železničního depa, nebo železničnímu mostu); na svahu jen po jeho směru.
-function railArmsAt(x, y, sa) {
-  const across = (a, b, dx) => state.tunnel[b][a] && (state.tunnel[b][a] % 2 === 1) !== !!dx;   // vjezd tunelu se s kolejí vedle sebe nespojuje
-  return DIRS.filter(([dx, dy]) => inM(x + dx, y + dy) && !across(x, y, dx) && !across(x + dx, y + dy, dx) && (state.rail[y + dy][x + dx] === 1 || (state.tunnel[y + dy][x + dx] === (dx ? 3 : 4) && inTunnel(x + dx, y + dy)) || (state.bld[y + dy][x + dx] === B.RDEPOT && doorFaces(x + dx, y + dy, -dx, -dy)) || (state.bridge[y + dy][x + dx] > 3 && bridgeAxis(x + dx, y + dy) === (dx ? 'x' : 'y'))) && (!sa || sa === 'bad' || sa === (dx ? 'x' : 'y')));
-}
+// Ramena kolejí z pole (x, y): ke každému sousedovi, se kterým se kolej spojuje (stejné pravidlo, podle jakého jezdí vlaky).
+const railArmsAt = (x, y) => DIRS.filter(([dx, dy]) => railJoined(x, y, dx, dy));
 // Zatáčka kolejí: rovná kolej se dvěma kolmými rameny bez přejezdu, budovy, mostu a svahu – vrací [rameno1, rameno2], jinak null. Kreslí se jako oblouk a vlaky po něm jedou.
 function curveOf(x, y) {
   if (!inM(x, y) || !state.rail[y][x] || state.road[y][x] || state.bld[y][x] || state.bridge[y][x] || state.tunnel[y][x] || state.dg[y][x] || slopeAxis(x, y)) return null;
-  const arms = railArmsAt(x, y, null);
+  const arms = railArmsAt(x, y);
   return arms.length === 2 && arms[0][0] * arms[1][0] + arms[0][1] * arms[1][1] === 0 ? arms : null;
 }
 // Oblouk uvnitř pole: čtvrtkružnice o poloměru půl pole kolem rohu mezi rameny (stejný tvar kreslí railart.js).
@@ -200,8 +197,8 @@ function wideConcrete(x, y) {
 // Ramena koleje na poli pro railart.js. Koleje nádraží vedou jen po jeho délce (sousední koleje se nepropojují křížem), osamělé pole má krátký kus koleje.
 function trackAt(x, y) {
   const station = state.bld[y][x] === B.RSTOP, dg = state.dg[y][x], sa = dg ? null : slopeAxis(x, y) || (station ? stopAxis(x, y) : null);
-  const dirs = [...(state.rail[y][x] === 2 ? [] : railArmsAt(x, y, sa)), ...(dg ? dgLinks(x, y) : [])];
-  return { x, y, dirs: dirs.length ? dirs : sa === 'y' ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]], cross: !!state.road[y][x], bare: station, curve: curveTile(x, y) };
+  const dirs = [...railArmsAt(x, y), ...(dg ? dgLinks(x, y) : [])];
+  return { x, y, dirs: dirs.length ? dirs : sa === 'y' || (!sa && stubY(x, y)) ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]], cross: !!state.road[y][x], bare: station, curve: curveTile(x, y) };
 }
 // Koleje všech polí najednou (each projde pole): beton nádraží, pak lože, pražce a kolejnice. Závory přejezdu se hýbou, kreslí se každý snímek (drawGates).
 function railLayer(each, lod, part) {
@@ -412,13 +409,9 @@ function drawSignal(s) {
 const WIRE_Z = 10.6, CATEN_Z = 13.2, MAST_Z = 15;
 const wireOver = (fx, fy, z) => { const p = PZ(fx, fy); return [p[0], p[1] - truckLift(fx, fy) - z]; };
 function wireArms(x, y) {   // spoje do sousedních polí s trolejí: [dx, dy], i šikmé
-  const own = stopAxis(x, y) || bridgeAxisAt(x, y) || slopeAxis(x, y);
-  const ok = (dx, dy) => { const a = x + dx, b = y + dy; if (!inM(a, b) || !isWired(a, b) || state.rail[b][a] === 2) return false; const s = stopAxis(a, b) || bridgeAxisAt(a, b); const ax = dx ? 'x' : 'y';
-    return (!s || s === ax) && (!own || own === ax || own === 'bad') && (state.bld[b][a] !== B.RDEPOT || doorFaces(a, b, -dx, -dy)); };
-  return [...(state.rail[y][x] === 2 ? [] : DIRS.filter(([dx, dy]) => ok(dx, dy))), ...dgLinks(x, y).filter(([dx, dy]) => isWired(x + dx, y + dy))];
+  return [...railArmsAt(x, y).filter(([dx, dy]) => isWired(x + dx, y + dy)), ...dgLinks(x, y).filter(([dx, dy]) => isWired(x + dx, y + dy))];
 }
 const mastU = (x, y) => state.bld[y][x] === B.RSTOP && !wideAt(x, y) ? 0.95 : 0.5;   // v jednoduchém nádraží stojí stožár na kraji pole, aby nestál v domku
-const bridgeAxisAt = (x, y) => state.bridge[y][x] > 3 ? bridgeAxis(x, y) : null;
 const mastAt = (x, y, arms) => {   // osa trati v poli se stožárem, jinak null
   if (state.road[y][x] || state.tunnel[y][x] || !arms.length || arms.length > 2 || arms.some(a => a[0] && a[1])) return null;
   const ax = arms[0][0] ? 'x' : 'y'; if (arms.some(a => (a[0] ? 'x' : 'y') !== ax)) return null;
@@ -797,7 +790,7 @@ function chunkSig(ix, iy) {
   rectTiles(ix, iy, 2, (x, y) => {
     const c = tileCorners(x, y);
     const v = state.map[y][x] + 1299709 * state.rail[y][x] + 15485863 * state.dg[y][x] + 3 * (state.road[y][x] + 2 * (state.bridge[y][x] + 4 * (state.bld[y][x] + 8 * Math.min(4, Math.ceil(state.stock[y][x] / 5))))) + 997 * state.hole[y][x] + 104729 * (state.house[y][x] % 8 + 8 * state.hyr[y][x])
-      + 7919 * (c[0] + 9 * c[1] + 81 * c[2] + 729 * c[3]) + 15731 * doorSig(x, y) + 611953 * (plantedStage(x, y) + 1) + 52711 * state.tunnel[y][x] + 32452843 * curveSig(x, y);   // výšky rohů, vrata depa v okolí, vysázené stromky
+      + 7919 * (c[0] + 9 * c[1] + 81 * c[2] + 729 * c[3]) + 15731 * doorSig(x, y) + 611953 * (plantedStage(x, y) + 1) + 52711 * state.tunnel[y][x] + 32452843 * curveSig(x, y) + 49979687 * state.cut[y][x];   // výšky rohů, vrata depa v okolí, vysázené stromky
     const f = fieldAt(x, y); if (f) crops = (Math.imul(crops, 31) + cropStage(f)) | 0;   // políčka kolem farem
     h = (Math.imul(h, 31) + v + 86028121 * f) | 0;
   });

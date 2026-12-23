@@ -7,7 +7,7 @@ import { state } from './state.js';
 import { LAYOUT, surfaceAt } from './air.js';
 import { PADS } from './heli.js';
 import { TILE_M, T, B, SIZE, RENEW, isAirport, HSTEP, TRUCK_SPEED } from './config.js';
-import { tileCorners, isRailPassable, isPassable, railLaneAxis, laneAxis, inTunnel, bridgeAxis, bridgeRun, bridgeBase, deckHeight, btype, DOORS } from './world.js';
+import { tileCorners, isRailPassable, isPassable, railLaneAxis, railJoined, stubY, laneAxis, inTunnel, bridgeAxis, bridgeRun, bridgeBase, deckHeight, btype, DOORS } from './world.js';
 import { bridgeParts, DECK } from './bridgeart.js';
 import { offRoad, headingOf, SINK_STEPS } from './drive.js';
 import { isCrossing, crossingRailAxis, gateDown, gateBroken } from './crossing.js';
@@ -63,7 +63,6 @@ function prepare() {
   mnd = new Array(n * n); mouths = [];
   br = new Array(n * n); hasBr = new Uint8Array(n * n); hTop = 0;
   const inn = (x, y) => x >= 0 && y >= 0 && x < n && y < n;
-  const rp = (x, y, ax) => { if (!inn(x, y) || state.rail[y][x] === 2 || !isRailPassable(x, y)) return false; const l = railLaneAxis(x, y); return !l || l === ax; };
   const dp = (x, y, ax) => { if (!inn(x, y) || !(state.road[y][x] || (state.bridge[y][x] && state.bridge[y][x] < 4) || state.tunnel[y][x] === 1 || state.tunnel[y][x] === 2)) return false; const l = laneAxis(x, y); return !l || l === ax; };
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const c = tileCorners(x, y), i = (y * n + x) * 4; corners[i] = c[0]; corners[i + 1] = c[1]; corners[i + 2] = c[2]; corners[i + 3] = c[3]; hTop = Math.max(hTop, c[0] * LEV, c[1] * LEV, c[2] * LEV, c[3] * LEV);
@@ -77,9 +76,9 @@ function prepare() {
     if (inTunnel(x, y)) { arms[(y * n + x) * 2] = 0; continue; }   // nad tunelem je jen kopec
     if (isRailPassable(x, y)) {
       const own = railLaneAxis(x, y);
-      if (state.rail[y][x] !== 2) DIRS8.slice(0, 4).forEach(([dx, dy], j) => { const ax = dx ? 'x' : 'y'; if ((!own || own === ax) && rp(x + dx, y + dy, ax)) rm |= 1 << j; });
+      if (state.rail[y][x] !== 2) DIRS8.slice(0, 4).forEach(([dx, dy], j) => { if (railJoined(x, y, dx, dy, own)) rm |= 1 << j; });
       const g = state.dg[y] && state.dg[y][x] || 0; DIRS8.slice(4).forEach((_, j) => { if (g & (1 << j)) rm |= 1 << (4 + j); });
-      if (!rm) rm = own === 'y' ? 10 : 5;   // osamělé pole: koleje vodorovně
+      if (!rm) rm = own === 'y' || stubY(x, y) ? 10 : 5;   // osamělé pole: koleje vodorovně
       if ((rm === 3 || rm === 6 || rm === 12 || rm === 9) && !own && !state.road[y][x] && !state.bld[y][x] && !state.bridge[y][x] && c[0] === c[1] && c[1] === c[2] && c[2] === c[3]) curve[y * n + x] = 1;   // zatáčka: koleje i vlaky vedou obloukem (jako v renderer.js)
     }
     if (dp(x, y, 'x') || dp(x, y, 'y')) {

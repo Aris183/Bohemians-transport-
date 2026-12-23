@@ -1,7 +1,7 @@
 // Hledání nejkratší cesty po silnici (prohledávání do šířky).
 import { N } from './config.js';
 import { state } from './state.js';
-import { isPassable, laneAxis, isRailPassable, isWired, railLaneAxis, depotDoor, dgLinks } from './world.js';
+import { isPassable, laneAxis, isRailPassable, isWired, railLaneAxis, railJoined, depotDoor, dgLinks } from './world.js';
 
 // Vrací seznam polí od startu k nejbližšímu poli, pro které isGoal(x, y) platí, nebo null.
 // rail = true: hledá po kolejích (vlak), jinak po silnicích.
@@ -27,9 +27,9 @@ export function bfs(sx, sy, isGoal, rail, avoid, elec, gate) {
       const k = y * N + x;
       if (seen[k] === run || !pass(x, y) || (avoid && avoid.has(x + ',' + y)) || (gate && i && !gate(cx, cy, d[0], d[1]))) continue;
       const diag = d[0] && d[1];
-      if (rail && !diag && (state.rail[y][x] === 2 || state.rail[cy][cx] === 2)) continue;   // pole jen se šikmou kolejí se s rovnými sousedy nespojuje
       if (a0 === undefined) a0 = lane(cx, cy);
       if (diag) { if (lane(x, y) || a0) continue; }   // šikmo se nevjíždí na nádraží, most ani do tunelu
+      else if (rail) { if (!railJoined(cx, cy, d[0], d[1], a0)) continue; }   // spojené koleje (world.js): i nádraží, most, tunel a vrata depa
       else {
         const dc = depotDoor(cx, cy), dn = depotDoor(x, y);   // do depa a z něj jen vraty
         if ((dc && (dc[0] !== d[0] || dc[1] !== d[1])) || (dn && (dn[0] !== -d[0] || dn[1] !== -d[1]))) continue;
