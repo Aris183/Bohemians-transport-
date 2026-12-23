@@ -2,6 +2,14 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.138', d: '23. 12. 2026', name: 'Lodě a přístavy', items: [
+    '<b>🚢 Lodě</b> mají vlastní nabídku. Postav dva přístavy na stejné vodě, klepni na přístav a kup loď.',
+    'Nákladní parník, motorová loď a tlačný remorkér uvezou hodně za levný provoz. Osobní lodě vozí lidi.',
+    '<b>Překládka:</b> auto nebo vlak přiveze náklad k přístavu, loď ho odveze dál a výdělek se rozdělí.',
+    'Lodě proplouvají pod mosty a v řece se vyhnou. Loď bez trasy zakotví u břehu.',
+    'Na nových mapách teče řeka, jen u volby Voda „Skoro žádná“ ne. V rozehrané hře záleží na tom, kolik je tam vody.',
+    'Přístav stojí malou měsíční údržbu. Přístavy i lodě jsou vidět také ve 3D krajině.',
+  ] },
   { v: '0.136', d: '23. 12. 2026', name: 'Auta a autobusy ve 3D', items: [
     '<b>🚚 3D modely</b> mají nákladní a poštovní auta i autobusy, od Pragy L po Citaro. Každý typ má svoji délku a tvar. Tvary jsou zatím odhad, s fotkami je teprve porovnáme.',
     '<b>Na autě vidíš, co veze a kolik:</b> uhlí, klády, prkna, cihly, cisternu s vodou, jutové žoky s chmelem, sudy piva nebo vína.',

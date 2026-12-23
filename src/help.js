@@ -1,7 +1,7 @@
 // Nápověda (tlačítko ❓ dole na liště, v menu i v pauze): popis celé hry po kapitolách.
 // Ceny, seznamy zboží, podniků, vozidel, semaforů a období se berou přímo z dat hry, takže nový řádek v config.js nebo eras.js se tu objeví sám.
 // Nový nástroj nebo pravidlo popiš v příslušné kapitole níže; tools/smoke-help.js hlídá, že tu žádný nástroj z nabídek nechybí.
-import { airportUpkeep } from './airecon.js';
+import { airportUpkeep, portUpkeep } from './airecon.js';
 import { BEER, GROWTH_GROUPS, IRON_END, SHIP, DAY_TICKS, AIR, BANKRUPT_MONTHS, BIG_AIRPORT_YEAR, BRICK_HOUSE, BRIDGES, CARGO, COST, DEMOLISH_COST, EXPORT, FREIGHT_DIST, HOLE_DAMAGE, HELI, HOUSE_NAMES, IMPORT, INDUSTRY_LEVELS, INDUSTRY_TYPES, INTEREST, LOAN, LOAD_WAIT_DAYS, LOCOS, MAIL_CAP, EV, MWH_PER_COAL, NEAR, NEEDS, POWER, POWER_USE, RENEW, RATE, RATING, SNOW, SELL_FLOOR, SERVICE_AT, START_YEAR, TILE_M, TRUCK_LIFE, WAGONS, WIRE_YEAR, priceOf } from './config.js';
 import { ERAS, VEHICLES } from './eras.js';
 import { SIGNAL_TYPES } from './signals.js';
@@ -96,7 +96,7 @@ export const HELP = [
     const ships = VEHICLES.filter(v => v.kind === 'ship' || v.kind === 'shipPax');
     return '<p>Loď je pomalá, ale uveze hodně a má levný provoz. Na nové mapě teče aspoň jedna řeka přes celou mapu, jen u volby Voda „Skoro žádná“ ne. Na mapě „Ostrovy“ jsou lodě hlavní doprava.</p>' +
     ol(['🚢 Lodě → <b>Přístav</b> (' + kc(COST.port) + '): klepni na břeh, hra najde nejbližší místo (2×2 pole rovné trávy u hladiny). Modré pole v náhledu ukazuje, kde bude loď stát, <b>↻</b> změní stranu.', 'Postav druhý přístav na <b>stejné vodě</b>. Nejlépe jeden u dolu, lesa nebo lomu a druhý u elektrárny, pily či cihelny (do 3 polí).', 'Klepni na přístav → <b>Nové vozidlo</b> a vyber zboží nebo osobní loď. Přístav je zároveň loděnice.', 'Zkontroluj trasu a dej Vyslat.']) +
-    '<h3>Dobré vědět</h3>' + ul(['Přístav slouží zboží i lidem, silnici nepotřebuje.', '<b>Překládka:</b> nákladní zastávka nebo nádraží do 3 polí od přístavu má s ním společný sklad. Auto přiveze uhlí k přístavu, loď ho odveze dál a výdělek se rozdělí.', 'U mola stojí nejvýš <b>' + SHIP.berths + ' lodě</b> vedle sebe, další počkají na vodě.', 'Pod mosty lodě proplují. Lodě se nerozbíjejí a nemusí do servisu.', 'Osobní loď vozí lidi mezi městy, která mají domy do 3 polí od přístavu.', 'Pohled z kabiny lodě zatím nemají.']) +
+    '<h3>Dobré vědět</h3>' + ul(['Přístav slouží zboží i lidem, silnici nepotřebuje.', '<b>Údržba přístavu</b> je malá: ' + kc(portUpkeep()) + ' měsíčně.', '<b>Loď bez trasy</b> odpluje kousek stranou a zakotví u břehu. Jakmile jí v panelu dáš dva přístavy, vypluje.', '<b>Překládka:</b> nákladní zastávka nebo nádraží do 3 polí od přístavu má s ním společný sklad. Auto přiveze uhlí k přístavu, loď ho odveze dál a výdělek se rozdělí.', 'U mola stojí nejvýš <b>' + SHIP.berths + ' lodě</b> vedle sebe, další počkají na vodě.', 'Pod mosty lodě proplují. Lodě se nerozbíjejí a nemusí do servisu.', 'Osobní loď vozí lidi mezi městy, která mají domy do 3 polí od přístavu.', 'Pohled z kabiny lodě zatím nemají.']) +
     table(['Loď', 'Prodej', 'Uveze'], ships.map(v => [v.name, years(v), v.cap + (v.kind === 'ship' ? ' ks' : ' lidí')])); } },
 
   { id: 'air', menu: 'air', icon: '✈️', title: 'Letadla', html: () => {

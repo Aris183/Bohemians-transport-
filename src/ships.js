@@ -98,7 +98,7 @@ function settle(k, st) {   // natočení a posun (k.ox, k.oy = odchylka od stře
 }
 const moored = (st, me) => state.trucks.filter(v => v !== me && v.ship && v.out && v.moor === st.id);
 // Loď před lodí k (stejný směr, na stejné dráze): vrací mezeru a rychlost, aby k včas přibrzdila. Stojící u mola se nepočítají, ty se objíždějí.
-function shipAhead(k) {
+export function shipAhead(k) {
   const cx = Math.cos(k.hd), cy = Math.sin(k.hd); let see = null;
   for (const v of state.trucks) {
     if (v === k || !v.out || v.moor || !(v.sink || v.ship && cx * Math.cos(v.hd) + cy * Math.sin(v.hd) >= 0.5)) continue;   // i auto, které se právě potápí (drive.js)

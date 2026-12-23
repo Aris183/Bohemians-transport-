@@ -117,7 +117,6 @@ export const FARE = { freight: 1.9, people: 0.75 };
 const fr = v => priceOf(v * FARE.freight);
 export const RATE = {
   get wood() { return fr(14); }, get plank() { return fr(20); }, get coal() { return fr(16); }, get power() { return 0.75 * econ.factor; }, /* Kč za 1 MWh prodanou sousedům */ get stone() { return fr(15); }, get brick() { return fr(22); }, get grain() { return fr(15); }, get food() { return fr(22); }, get ore() { return fr(16); }, get steel() { return fr(20); }, get goods() { return fr(22); }, get water() { return fr(18); }, get hops() { return fr(16); }, get beer() { return fr(24); }, get wine() { return fr(20); },   // víno má jediný krok, proto je levnější než pivo
- 
   get fuel() { return fr(300); },   // jaderné palivo: málo kusů, vysoká cena (odhad podle vyváženosti hry, ne skutečná cena)
   get paxBase() { return 4 * FARE.people * econ.factor; }, get paxTile() { return 0.55 * FARE.people * econ.factor; },
   get mailBase() { return 6 * FARE.people * econ.factor; }, get mailTile() { return 0.75 * FARE.people * econ.factor; },   // pošta: za kus víc než za cestujícího

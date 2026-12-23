@@ -214,6 +214,7 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
 - **Přístav** (menu Lodě): 2×2 pole rovné trávy u hladiny, přímo u vody s aspoň 12 spojenými poli. Klepnutí na břeh nebo do vody najde nejbližší vhodné místo, ↻ změní stranu k vodě. V `state.stations` je to stanice `kind: 'rail'` s příznakem `port` (`face` = strana k vodě, `dock` = pole, kde loď stojí), takže výroba, cestující i pošta fungují jako u nádraží. V `state.depots` je zároveň loděnice.
 - **Loď** je `type: 'truck'` nebo `'bus'` s příznakem `ship`. Zboží nakládá a vykládá u podniků do 3 polí. Kde podnik není, nastaví hra příkaz „složit do skladu“ / „naložit ze skladu“ sama (`o.via`), protože přístav sdílí sklad se zastávkami a nádražími do 3 polí (`portLinks`).
 - **Plavba:** A* osmi směry po vodě (`waterPath`), mosty jsou průjezdné, u břehu je pole dražší. Loď se drží vpravo, takže se v úzké řece minou dvě. U mola stojí nejvýš 2, další čekají nejdéle `SHIP.patience` kroků a pak proplují, aby se nic nezablokovalo natrvalo. Lodě se nerozbíjejí a pohled z kabiny nemají.
+- **Bez trasy** loď odpluje od mola a zakotví u břehu (`anchorSpot`). **Údržba** přístavu je `SHIP.upkeep` (stejné jednotky jako letiště, `portUpkeep` v `airecon.js`) a účtuje se mezi infrastrukturu. Lodě nejdou řídit z kabiny.
 - **Řeka:** nová mapa má řeku přes celou délku (kromě volby Voda „Skoro žádná“) (od 192 polí i přítok napříč) s rovnou nivou pro přístavy (`rivers()` v `generation.js`). Staré uložené mapy se nemění, tam záleží na jezerech.
 - **Modely** (`kind: 'ship'` a `'shipPax'` v `eras.js`) mají v poli `look` podobu ze `shipart.js`. Ekonomiku lodí změří `node tools/measure-economy.js 8765 3`.
 - Test: `tools/smoke-ships.js`.
@@ -374,6 +375,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `heliart.js` | Kresba vrtulníků a heliportu. |
 | `ships.js` | Lodě a přístavy: souvislá voda, místo přístavu, cesta po vodě, pohyb lodi a sdílený sklad. |
 | `shipart.js` | Kresba lodí, brázdy a přístavu, ikona lodi. |
+| `ship3d.js` | Prostorové tvary lodí (z rozměrů v `shipart.js`) a přístavu pro 3D krajinu a pohled z kabiny. |
 | `sound.js` | Zvuky (Web Audio, bez souborů): klepnutí, stavba, mince, píšťala, šum parního/motorového vlaku a aut podle vzdálenosti od středu obrazovky. Nastavení: zvuk a hlasitost. |
 | `changelog.js` | Seznam změn s číslem verze a datem (Nastavení → Co je nového; verze i v hlavním menu). Při větší změně sem přidej záznam. |
 | `settings.js` | Nastavení hráče, které se ukládá do prohlížeče zvlášť od uložených her. |
