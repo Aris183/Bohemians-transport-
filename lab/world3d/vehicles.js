@@ -85,7 +85,8 @@ export class Fleet {
   }
   // Letadlo i vrtulník: poloha, výška nad hladinou k.g, směr, sklon a náklon rovnou ze simulace. V hangáru se nekreslí. Ostruhová letadla stojí na zemi se zdviženou přídí.
   plane(r) {
-    const k = r.k, z = k.z || 0, up = Math.min(1, z / 0.25); if (k.ph === 'hangar') { r.fresh = true; return 0; }
+    const k = r.k, z = k.z || 0, up = Math.min(1, z / 0.25); if (k.ph === 'hangar') { r.fresh = true; r.x = (k.x + 0.5) * M; r.y = (k.g || 0) * LEV; r.z = (k.y + 0.5) * M; return 0; }   // kamera, která ho sleduje, čeká u hangáru
+   
     this.put(r, 0, k.x, k.y, (k.g || 0) * LEV + 0.15 + z * M, k.hd || 0, k.heli ? k.pt || 0 : (z > 0.05 ? k.pt || 0 : 0) + (airModel(k).pitch || 0) * (1 - up), k.bk || 0); return 1;
   }
   // Loď: poloha včetně odchylky k molu nebo k pravému břehu, ponor podle nákladu.

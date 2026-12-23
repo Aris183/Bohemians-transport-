@@ -9,6 +9,7 @@ import { vehName, orderStops, pickOrder, ordersOf, stationById, MAX_ORDERS } fro
 import { describeTile } from '../../src/buildings.js';
 import { gateBroken } from '../../src/crossing.js';
 import { bankruptOffer } from '../../src/bankrupt.js';
+import { reachOf } from '../../src/passengers.js';
 import { tripLegs, middleOf } from '../../src/route.js';
 import { S3, project } from './main.js';
 import { hint, height, showTile, message, closeWindow } from './ui.js';
@@ -69,7 +70,7 @@ export function sync() {
   const list = [...nums].map(([s, t]) => [s, t, 'num']); if (pick) for (const s of orderStops(k, pick.i)) list.push([s, (nums.has(s) ? nums.get(s) + ' · ' : '') + s.name, 'can']);
   setTags(pick ? list.filter(q => q[2] === 'can' || !orderStops(k, pick.i).includes(q[0])) : list);
   if (state.ghost || state.line) return; const b = o && state.bld[o.y][o.x], st = b && stationAtTile(o.x, o.y), foot = []; if (b) { const w = st ? stW(st) : SIZE[b], h = st ? stH(st) : bldH(b); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) foot.push({ x: o.x + x, y: o.y + y, c: '#ffe27a' }); }
-  showReach(st ? { x: st.x, y: st.y, w: stW(st), h: stH(st), pax: st.kind === 'pax' } : null, foot);
+  showReach(st ? { x: st.x, y: st.y, w: stW(st), h: stH(st), pax: st.kind === 'pax', R: reachOf(st) } : null, foot);
 }
 const Q = { x: 0, y: 0, z: 0 };
 export function opsFrame() {

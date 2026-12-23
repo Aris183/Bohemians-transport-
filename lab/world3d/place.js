@@ -1,7 +1,7 @@
 // Stavby s náhledem a potvrzením ve 3D světě (zastávky, depa, sídlo firmy): klepnutí ukáže náhled, prst nebo šipky ho posunou, ✓ postaví.
 // Náhled drží hra (state.ghost, src/buildings.js) i s pravidly, cenou a texty; tady je jen kreslení a tlačítka.
 import { Mesh, MeshLambertMaterial } from '../vendor/three.min.js';
-import { N, COST, NEAR, SIZE, INDUSTRY_TYPES, nearOf } from '../../src/config.js';
+import { N, COST, NEAR, SIZE, STATION_TYPES, INDUSTRY_TYPES, nearOf } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { DOORS, rectDist } from '../../src/world.js';
 import { canPlace, startGhost, moveGhost, rotateGhost, confirmGhost, cancelGhost, reachType } from '../../src/buildings.js';
@@ -10,14 +10,14 @@ import { height, hint, inWorld } from './ui.js';
 import { Tiles } from './tiles.js';
 import { GOOD, BAD } from './spans.js';
 import { built, soundOf, drawGrid, pickTool } from './build.js';
-import { ghostModels } from './objects.js';
+import { ghostModels, ghostSite } from './objects.js';
 import { toGeometry } from './model.js';
 import { M, groundY, inM } from './land.js';
 
 const el = id => document.getElementById(id), kc = v => Math.round(v).toLocaleString('cs-CZ') + ' Kč';
 // Nástroj → druh stavby na poli: zastávka na silnici je průjezdná, vedle ní zastávka u cesty (na 2D mapě se vybírají zvlášť).
 const VARIANT = { stGoods: ['stop', 'station'], stPax: ['paxStop', 'paxStation'] };
-const SNAP = { subst: 1, exportSub: 1 };   // klepnutí poblíž si hra sama přichytí na vhodné místo
+const SNAP = { subst: 1, exportSub: 1, port: 1 };   // klepnutí poblíž si hra sama přichytí na vhodné místo
 const modeAt = (key, x, y) => VARIANT[key] ? VARIANT[key][state.road[y][x] ? 0 : 1] : key;
 let key = null, area = null, reach = null, body = [], press = null, mat = null, turn = 0;
 
@@ -38,18 +38,25 @@ function show(msg) {
   if (!g) { area.show([]); showReach(null); note(''); drawGrid(null); return; }
   const c = canPlace(g.mode, g.x, g.y), tiles = []; for (let y = 0; y < (g.h || g.size); y++) for (let x = 0; x < g.size; x++) tiles.push({ x: g.x + x, y: g.y + y, c: c.ok ? GOOD : BAD });
   if (g.face >= 0) { const d = DOORS[g.face], x = g.x + d[0], y = g.y + d[1]; if (inM(x, y)) tiles.push({ x, y, c: '#4696ff' }); }   // modré pole = kam vedou vrata
-  area.show(tiles); drawGrid(g); showReach(c.ok && c.kind ? { x: g.x, y: g.y, w: g.size, h: g.h || g.size, pax: c.kind === 'pax', R: reachType(g.mode) } : null);
+  if (c.dock) tiles.push({ x: c.dock.x, y: c.dock.y, c: '#4696ff' });   // u přístavu místo, kde bude stát loď
+  area.show(tiles); drawGrid({ x: g.x + (g.size >> 1), y: g.y + ((g.h || g.size) >> 1) }); showReach(c.ok && c.kind ? { x: g.x, y: g.y, w: g.size, h: g.h || g.size, pax: c.kind === 'pax', R: reachType(g.mode) } : null);
   if (c.ok) for (const [t, a] of ghostModels(g, c)) { const m = new Mesh(toGeometry(t), mat); const z = g.size / 2; m.position.set((g.x + z) * M, groundY(g.x + z, g.y + z) + 0.05, (g.y + z) * M); m.rotation.y = -a; m.renderOrder = 4; S3.scene.add(m); body.push(m); }
-  note(msg, !c.ok); el('pOk').disabled = !c.ok; el('pOk').innerHTML = '✓<small>' + (c.ok ? kc((COST[g.mode] || 0) + c.fcost) : 'nejde') + '</small>'; el('pRot').style.visibility = g.face >= 0 ? '' : 'hidden';
+  const site = c.ok && ghostSite(g, c); if (site) { const m = new Mesh(site, mat); m.position.y = 0.05; m.renderOrder = 4; S3.scene.add(m); body.push(m); }
+  note(msg, !c.ok); el('pOk').disabled = !c.ok; el('pOk').innerHTML = '✓<small>' + (c.ok ? kc((COST[g.mode] || 0) + c.fcost) : 'nejde') + '</small>'; el('pRot').style.visibility = g.face >= 0 || c.sides && c.sides.length > 1 ? '' : 'hidden';
 }
 // Posune (nebo teprve ukáže) náhled na pole; přechod ze silnice na trávu změní druh zastávky.
 function put(x, y, tap) {
-  const g = state.ghost; x = Math.max(0, Math.min(N - 1, x)); y = Math.max(0, Math.min(N - 1, y)); if (g && g.x === x && g.y === y) return; const m = modeAt(key, x, y);
+  const g = state.ghost, t = tap && STATION_TYPES[key]; if (t && t.air) { x -= t.size - 1 >> 1; y -= (t.sizeH || t.size) - 1 >> 1; }   // velká plocha má střed pod prstem
+  x = Math.max(0, Math.min(N - 1, x)); y = Math.max(0, Math.min(N - 1, y)); if (g && g.x === x && g.y === y) return; const m = modeAt(key, x, y);
   show(g && g.mode === m && !(tap && SNAP[m]) ? moveGhost(x - g.x, y - g.y) : startGhost(m, { x, y }));
 }
 // Náhled, který by zakryl popis nebo tlačítka, se s mapou posune do volného místa.
 function uncover() {
-  const g = state.ghost, r = S3.rig; if (!g) return; const o = project((g.x + g.size / 2) * M, groundY(g.x + 0.5, g.y + 0.5), (g.y + g.size / 2) * M, {}), wide = r.w > r.h, x0 = wide ? el('note').getBoundingClientRect().right + 40 : 40, x1 = wide ? r.w - 230 : r.w - 40, y0 = wide ? 80 : r.h * 0.42, y1 = wide ? r.h - 40 : r.h - 250;
+  const g = state.ghost, r = S3.rig; if (!g) return;
+  if (g.size > 2) {   // letiště: do záběru se musí vejít celé, popis smí zakrýt jen kraj
+    const W = g.size, H = g.h || W, pts = [[0, 0], [W, 0], [W, H], [0, H]].map(([a, b]) => project((g.x + a) * M, groundY(g.x + W / 2, g.y + H / 2), (g.y + b) * M, {})), n = el('note').getBoundingClientRect(); return r.w > r.h ? r.bring(pts, n.right - 30, 66, r.w - 212, r.h - 12) : r.bring(pts, 72, r.h * 0.38, r.w - 12, r.h - 220);
+  }
+  const o = project((g.x + g.size / 2) * M, groundY(g.x + 0.5, g.y + 0.5), (g.y + g.size / 2) * M, {}), wide = r.w > r.h, x0 = wide ? el('note').getBoundingClientRect().right + 40 : 40, x1 = wide ? r.w - 230 : r.w - 40, y0 = wide ? 80 : r.h * 0.42, y1 = wide ? r.h - 40 : r.h - 250;
   r.bring([o], x0, y0, x1, y1);
 }
 export const placer = {
@@ -72,7 +79,7 @@ const turned = ([, x, y]) => { for (let i = 0; i < turn; i++) [x, y] = [-y, x]; 
 export function initPlace(scene) {
   area = new Tiles(scene, 0.6, 0.28, 8); reach = new Tiles(scene, 0.3, 0.1, 3); mat = new MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.72 });
   const box = el('place'), add = (id, html, name, fn) => { const b = document.createElement('button'); b.id = id; b.innerHTML = html; b.setAttribute('aria-label', name); b.onclick = () => { b.blur(); fn(); }; box.append(b); return b; };
-  add('pNo', '✕', 'Zrušit', () => pickTool(null)); add('pOk', '✓', 'Potvrdit', confirm); add('pRot', '⟳', 'Otočit vrata', () => show(rotateGhost()));
+  add('pNo', '✕', 'Zrušit', () => pickTool(null)); add('pOk', '✓', 'Potvrdit', confirm); add('pRot', '⟳', 'Otočit', () => show(rotateGhost()));
   STEP.forEach((s, i) => add('p' + i, '<span>➜</span>', 'Posunout', () => { const g = state.ghost, [x, y] = turned(s); if (g) { put(g.x + x, g.y + y); uncover(); } }));
 }
 // Šipky ukazují tam, kam se náhled na obrazovce opravdu pohne, i když je kamera otočená.

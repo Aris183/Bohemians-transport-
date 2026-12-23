@@ -36,6 +36,7 @@ export const TOOLS = [
     { key: 'railStation', name: 'Nádraží', help: () => 'Táhni <b>po rovné koleji nebo po trávě</b> tolik polí, jak dlouhé má být nádraží. Obdélníkem vznikne víc kolejí vedle sebe. ' + COST.railStation + ' Kč za pole.' },
     { key: 'railDepot', name: 'Žel. depo', place: true, help: () => 'Klepni na <b>volnou trávu vedle koleje</b>. Vlaky pak koupíš klepnutím na hotové depo.' },
   ] },
+  { group: 'airsea', name: 'Lety, lodě', icon: 'airport', tools: [['airport', 'Letiště'], ['airportBig', 'Velké letiště'], ['heliport', 'Heliport'], ['port', 'Přístav']].map(([key, name]) => ({ key, name, place: true, help: () => modeHelp()[key] })) },
   { group: 'land', name: 'Krajina', icon: 'raise', tools: [
     { key: 'raise', name: 'Zvednout', corner: true, help: () => 'Klepni k <b>rohu pole</b>, který chceš zvednout: ukazatel ho vyznačí. ' + COST.terra + ' Kč za každý změněný roh, okolí se dorovná.' },
     { key: 'lower', name: 'Snížit', corner: true, help: () => 'Klepni k <b>rohu pole</b>, který chceš snížit: ukazatel ho vyznačí. ' + COST.terra + ' Kč za každý změněný roh, okolí se dorovná.' },
@@ -46,6 +47,7 @@ export const TOOLS = [
   { group: 'power', name: 'Energie', icon: 'pline', tools: [
     ...[['wire', 'Trolej'], ['pline', 'Vedení']].map(([key, name]) => ({ key, name, help: () => modeHelp()[key] })),
     ...[['subst', 'Měnírna'], ['wind', 'Větrná'], ['solar', 'Solární'], ['store', 'Úložiště'], ['exportSub', 'Hraniční rozvodna']].map(([key, name]) => ({ key, name, place: true, help: () => modeHelp()[key] })),
+    { key: 'tower', name: 'Vodojem', help: () => modeHelp().tower },
   ] },
   { key: 'bulldoze', name: 'Bourat', help: () => 'Klepni na stavbu, nebo táhni obdélník přes silnice, koleje a les (' + DEMOLISH_COST.forest + ' Kč). Budovy tahem nezmizí. Dva prsty tah zruší.' },
 ];

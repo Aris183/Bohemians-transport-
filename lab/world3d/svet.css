@@ -48,6 +48,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #c9dcea; fon
 /* čísla zastávek na trase a zastávky, které jdou vybrat */
 #marks { position: fixed; inset: 0; overflow: hidden; pointer-events: none; } #marks div { position: absolute; left: 0; top: 0; min-width: 25px; padding: 2px 7px; border-radius: 13px; text-align: center; font-weight: 700; font-size: 14px; background: #ffc21a; color: #2a2000; border: 2px solid #2a2000; white-space: nowrap; will-change: transform; } #marks .can { background: #2f7fe0; color: #fff; border-color: #fff; }
 #pick { position: fixed; left: calc(70px + env(safe-area-inset-left)); top: calc(56px + env(safe-area-inset-top)); width: min(520px, calc(100vw - 78px)); display: flex; gap: 10px; align-items: center; background: rgba(20, 28, 26, .93); border: 1px solid #5aa2f0; border-radius: 12px; padding: 8px 10px; font-size: 14px; } #pick span { flex: 1; } #pick button { flex: none; background: #2f8a42; min-height: 48px; }
+/* upozornění na noviny pod horní lištou, ne přes ni */
+#nt { left: auto; right: calc(8px + env(safe-area-inset-right)); top: calc(58px + env(safe-area-inset-top)); } #nt button { min-height: 44px; }
 #hint [data-go] { pointer-events: auto; } #hint { z-index: 7; background: rgba(27, 36, 34, .94); }
 @media (orientation: landscape) { body:has(#px:not([hidden])) #hint { left: calc(418px + env(safe-area-inset-left)); right: calc(110px + env(safe-area-inset-right)); max-width: none; transform: none; } }  /* vedle otevřeného panelu, ne přes něj */
  #hint .st { display: inline-table; text-align: left; } #ov .news { max-height: 60vh; overflow: auto; font-size: 14px; margin-bottom: 10px; }
@@ -56,7 +58,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #c9dcea; fon
   #note { left: 138px; width: auto; right: 8px; max-height: 32vh; } #nv { left: 8px; top: auto; bottom: 8px; max-height: 46%; } #lp, #fp, #tp, #bp, #hp { max-height: 46%; }
 }
 /* telefon na šířku s lištou prohlížeče (výška kolem 350): nižší tlačítka a podnabídka ve dvou sloupcích, aby nic nebylo uříznuté */
-@media (orientation: landscape) and (max-height: 385px) {
+@media (orientation: landscape) and (max-height: 445px) {   /* sedm nástrojů pod horní lištou nestačí místo: sloupec začíná hned nahoře a lišta se mu uhne */
+  #tools { top: calc(8px + env(safe-area-inset-top)); max-height: calc(100% - 16px); } #top { left: calc(68px + env(safe-area-inset-left)); }
+}
+@media (orientation: landscape) and (max-height: 389px) {
   #tools button { height: 44px; font-size: 10px; } #tools canvas { width: 27px; height: 27px; } #tools i { font-size: 20px; line-height: 27px; }
   .five #subtools { display: grid; grid-template-columns: 62px 62px; width: 130px; } .five #note { left: calc(206px + env(safe-area-inset-left)); }
 }
