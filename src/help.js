@@ -9,6 +9,7 @@ import { CS_MAX, MAX_ORDERS } from './trucks.js';
 import { SLOTS } from './saves.js';
 import { cargoOn, wagonsOn } from './import.js';
 import { PLANT_SITES } from './nuclear.js';
+import { DEAD_AT } from './drive.js';
 import { state } from './state.js';
 
 const kc = n => Math.round(n).toLocaleString('cs-CZ') + ' Kč', pct = n => Math.round(n * 100) + ' %';
@@ -99,8 +100,12 @@ export const HELP = [
 
   { id: 'vehicles', icon: '🚚', title: 'Auta, autobusy, údržba', html: () => {
     const row = v => [v.name, years(v), v.cap];
-    return ul(['Depo nabízí vždy <b>nejnovější model</b> daného roku. Koupená starší vozidla jezdí dál.', 'Vozidlo se opotřebovává. Pod <b>' + SERVICE_AT + ' %</b> samo zajede do depa na servis (' + kc(COST.service) + ').', 'Životnost je <b>' + TRUCK_LIFE + ' let</b>. Potom se vozidlo častěji porouchá, je lepší ho vyměnit.', 'Prodejní cena klesá s věkem až na ' + pct(SELL_FLOOR) + '. Nepoužité vozidlo vrátíš za plnou cenu.', '<b>👁 Z kabiny</b> v panelu jedoucího vozidla ukáže pohled řidiče.', 'Poštovní auto uveze ' + MAIL_CAP + ' kusů pošty.']) +
+    return ul(['Depo nabízí vždy <b>nejnovější model</b> daného roku. Koupená starší vozidla jezdí dál.', 'Vozidlo se opotřebovává. Pod <b>' + SERVICE_AT + ' %</b> samo zajede do depa na servis (' + kc(COST.service) + ').', 'Životnost je <b>' + TRUCK_LIFE + ' let</b>. Potom se vozidlo častěji porouchá, je lepší ho vyměnit.', 'Prodejní cena klesá s věkem až na ' + pct(SELL_FLOOR) + '. Nepoužité vozidlo vrátíš za plnou cenu.', '<b>👁 Z kabiny</b> v panelu jedoucího vozidla ukáže pohled řidiče. Odtud ho můžeš i řídit (viz Řízení z kabiny).', 'Poštovní auto uveze ' + MAIL_CAP + ' kusů pošty.']) +
     '<h3>Nákladní auta</h3>' + table(['Model', 'Prodej', 'Uveze'], VEHICLES.filter(v => v.kind === 'truck').map(row)) + '<h3>Autobusy</h3>' + table(['Model', 'Prodej', 'Míst'], VEHICLES.filter(v => v.kind === 'bus').map(row)); } },
+
+  { id: 'drive', icon: '🎮', title: 'Řízení z kabiny', html: () =>
+    ul(['Klepni na jedoucí vozidlo a dej <b>👁 Z kabiny</b>. Řídí se vždy při rychlosti hry ×1.', '<b>🎮 Řídit</b> (auta, autobusy i vlaky): máš plyn a brzdu, vozidlo samo drží trasu. V zastávce zastav a počkej, až se naloží. Před závorami, kolonou a červenou pomůže záchranná brzda.', '<b>🕹 Úplná kontrola</b> (jen auta a autobusy): zatáčíš sám a smíš i mimo silnici. V trávě a na kolejích jedeš pomaleji. Couváš druhým sešlápnutím brzdy. Zastávky své trasy obsloužíš v libovolném pořadí.', '<b>↩ Vrátit na trasu</b> nebo zavření kabiny: řidič dojede na nejbližší silnici a pokračuje v trase. Když odtud cesta nevede, jde auto odtáhnout do depa (' + kc(COST.service) + ').', 'Na počítači: W a S (nebo ↑ ↓) plyn a brzda, A a D (nebo ← →) zatáčení.']) +
+    '<h3>Co se může stát</h3>' + ul(['<b>Náraz</b> do domu, stromů, zábradlí nebo auta sníží stav vozidla podle rychlosti. Pod ' + SERVICE_AT + ' % potřebuje servis, pod ' + DEAD_AT + ' % je nepojízdné a musí se odtáhnout.', '<b>Voda:</b> auto se potopí. Přijdeš o něj i o náklad.', '<b>Vlak</b> auto na kolejích zničí, sám se jen odře.', '<b>Závory</b> jde prorazit. Dokud je neopravíš (klepni na přejezd, ' + kc(COST.gateRepair) + '), auta tam zastavují a rozhlížejí se.', 'Vozidla, která řídí hra, tohle nikdy neudělají.']) },
 
   { id: 'money', icon: '💰', title: 'Peníze', html: () =>
     ul(['<b>Zboží</b> se platí za kus podle vzdálenosti: na 10 polí ' + pct(FREIGHT_DIST(10)) + ' základu, na 30 polí ' + pct(FREIGHT_DIST(30)) + ', na 60 polí ' + pct(FREIGHT_DIST(60)) + '.', '<b>Cestující a pošta</b> platí podle vzdálenosti a rychlosti. Když cesta trvá dlouho, dostaneš míň.', '<b>Provoz:</b> platí se jednou za měsíc za vozidla, silnice a elektrické vedení. Výši zvolíš v Nastavení.', '<b>Banka</b> (klepni na peníze): půjčka po ' + kc(LOAN.step) + ', nejvýš ' + kc(LOAN.max) + '. Úrok je ' + pct(INTEREST) + ' měsíčně.', '<b>Bankrot</b> přijde, když je firma ' + BANKRUPT_MONTHS + ' měsíce po sobě v mínusu. Hra nabídne půjčku nebo nouzový prodej vozidel.', '<b>Inflace:</b> ceny i výdělky každý rok rostou. Vypnout ji jde v Nastavení.', 'Kolik co vydělává, ukáže 📊 Přehled → Finance.']) },

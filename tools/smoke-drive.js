@@ -139,8 +139,12 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
     }
     await p.evaluate(() => { C.openCab(K); D.takeFree(K); }); await p.tap('#cabx'); ok('zavření kabiny předá řízení', await p.evaluate(() => !K.drive));
     // mapa: natočené auto mimo silnici, potápějící se auto a zničené závory
-    if (OUT && w === 844) for (const [n, fn] of [['mapa-auta', () => { S.trucks = []; const a = [0.4, 1.1, 2, 2.8, -0.7, -2].map((hd, i) => { const c = car(12); D.takeFree(c); Object.assign(c, { x: 18 + i * 1.5, y: Y - 1.6 }); c.drive.hd = hd; c.face = ((Math.round(hd / (Math.PI / 2)) % 4) + 4) % 4; c.back = { hd, path: null, to: '', wait: 1e9 }; delete c.drive; return c; }); return [21, Y - 1]; }], ['mapa-zavory', () => { WR.breakGates(38, Y); return [38, Y]; }], ['mapa-potapeni', () => { const c = car(12); D.takeFree(c); Object.assign(c, { x: 60.3, y: 21, face: 0 }); c.sink = { n: 25, hd: 0.3 }; delete c.drive; return [60, 21]; }]]) {
+    if (w === 844) for (const [n, fn] of [['mapa-auta', () => { S.trucks = []; const a = [0.4, 1.1, 2, 2.8, -0.7, -2].map((hd, i) => { const c = car(12); D.takeFree(c); Object.assign(c, { x: 18 + i * 1.5, y: Y - 1.6 }); c.drive.hd = hd; c.face = ((Math.round(hd / (Math.PI / 2)) % 4) + 4) % 4; c.back = { hd, path: null, to: '', wait: 1e9 }; delete c.drive; return c; }); return [21, Y - 1]; }], ['mapa-zavory', () => { WR.breakGates(38, Y); return [38, Y]; }], ['mapa-potapeni', () => { const c = car(12); D.takeFree(c); Object.assign(c, { x: 60.3, y: 21, face: 0 }); c.sink = { n: 25, hd: 0.3 }; delete c.drive; return [60, 21]; }]]) {
       await p.evaluate(`(async () => { S.paused = true; const [x, y] = (${fn})(), c = (await import('/src/camera.js')).cam; c.z = 3.6; c.x = 422 - (x - y) * 16 * c.z; c.y = 180 - (x + y) * 8 * c.z; S.redraw = true; })()`); await p.waitForTimeout(500); await shot(n);
+      if (n === 'mapa-zavory') {
+        await p.evaluate(() => { S.pops = []; }); await p.touchscreen.tap(422, 209); await p.waitForTimeout(300); await shot('panel-zavory'); ok('klepnutí na přejezd nabídne opravu', await p.locator('#hp', { hasText: 'Opravit závory' }).isVisible()); await p.locator('#hp button').first().tap(); ok('oprava závor z panelu', await p.evaluate(() => !X.gateBroken(38, Y)) && !await p.locator('#hp').isVisible());
+        await p.evaluate(() => { WR.breakGates(38, Y); S.trucks = []; K = car(36.2); C.openCab(K); }); await p.waitForTimeout(500); await shot('kabina-zavory'); await p.evaluate(() => { C.closeCab(); });
+      }
     }
   }
   console.log(bad.length || errs.length ? 'CHYBA řízení: ' + [...bad, ...errs].join('; ') : 'OK: ruční řízení'); await b.close(); process.exit(bad.length || errs.length ? 1 : 0);
