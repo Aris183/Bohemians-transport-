@@ -35,14 +35,14 @@ const { chromium } = require('playwright'); const URL0 = 'http://localhost:8765'
   const P = (i, j) => ({ x: f.x + i, y: f.y + j }), cnt = k => p.evaluate(k => SVET.state[k].flat().filter(Boolean).length, k);
 
   // 1. silnice dotykem: cena u prstu a ne pod ním, postavený blok je hned vidět
-  await look(f.x + 8, f.y + 8); await pick('road'); let m0 = await snap(), n0 = await cnt('road');
+  await look(f.x + 5, f.y + 5); await pick('road'); let m0 = await snap(), n0 = await cnt('road');
   await p.evaluate(() => { const w = SVET.world, o = w.rebuildNow; window.reb = []; w.rebuildNow = function (...a) { const t = performance.now(), n = SVET.stats.builds; o.apply(this, a); window.reb.push([performance.now() - t, SVET.stats.builds - n, this.list.filter(c => c.hot).length]); }; });
   const t1 = await touch([P(1, 2), P(11, 2)], 'silnice'); ok(t1.n === 11 && t1.ok === 11 && /11 polí/.test(t1.tip) && /Kč/.test(t1.tip), 'náhled silnice: ' + JSON.stringify(t1)); const [ex, ey] = t1.end, bx = t1.box; ok(!(ex > bx[0] - 6 && ex < bx[2] + 6 && ey > bx[1] - 6 && ey < bx[3] + 6), 'cena je pod prstem ' + JSON.stringify([t1.end, bx]));
   const r1 = await same('silnice', 'road', P(1, 2), P(11, 2)); ok(m0 - r1.money === t1.cost && await cnt('road') === n0 + 11, 'silnice: cena náhledu nesedí nebo chybí pole');
   const reb = await p.evaluate(() => window.reb); ok(reb.length === 1 && reb[0][1] > 0 && reb[0][2] === 0 && reb[0][0] < 100, 'přestavba po stavbě: ' + JSON.stringify(reb)); await wait(300); await shot('silnice-hotova');
   // 2. koleje: rovně myší (přes silnici přejezd), šikmo dotykem, obloukem dotykem
   await pick('rail'); await snap(); await mouse([P(3, 0), P(3, 8)]); await same('rovná kolej', 'rail', P(3, 0), P(3, 8)); ok(await p.evaluate(t => SVET.state.rail[t.y][t.x] && SVET.state.road[t.y][t.x], P(3, 2)), 'chybí přejezd');
-  await snap(); await touch([P(5, 4), P(10, 9)], 'sikmo'); await same('šikmá kolej', 'rail', P(5, 4), P(10, 9)); ok(await cnt('dg') >= 6, 'šikmá trať nevznikla');
+  await look(f.x + 8, f.y + 7); await snap(); await touch([P(5, 4), P(10, 9)], 'sikmo'); await same('šikmá kolej', 'rail', P(5, 4), P(10, 9)); ok(await cnt('dg') >= 6, 'šikmá trať nevznikla');
   await look(f.x + 8, f.y + 11, 300);   // u okraje obrazovky by se kamera posouvala
   const m2 = await snap(), c = await touch([P(1, 14), P(12, 14), P(12, 6)], 'oblouk'); const r3 = await same('oblouk', 'rail', P(1, 14), P(12, 6), P(12, 14)); ok(c.curve > 0 && /oblouk/.test(r3.msg), 'oblouk nevznikl: ' + JSON.stringify(c) + r3.msg); await wait(400); await shot('koleje-hotove');
   // 2b. totéž tažením na skutečné 2D mapě

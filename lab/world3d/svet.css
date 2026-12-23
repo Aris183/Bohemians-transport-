@@ -54,3 +54,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #c9dcea; fon
   #subtools.two { display: flex; width: 62px; } .wide #note { left: 138px; } #span { left: 8px; right: 8px; width: auto; }
   #note { left: 138px; width: auto; right: 8px; max-height: 32vh; } #nv { left: 8px; top: auto; bottom: 8px; max-height: 46%; } #lp, #fp, #tp, #bp, #hp { max-height: 46%; }
 }
+/* telefon na šířku s lištou prohlížeče (výška kolem 350): nižší tlačítka a podnabídka ve dvou sloupcích, aby nic nebylo uříznuté */
+@media (orientation: landscape) and (max-height: 385px) {
+  #tools button { height: 44px; font-size: 10px; } #tools canvas { width: 27px; height: 27px; } #tools i { font-size: 20px; line-height: 27px; }
+  .five #subtools { display: grid; grid-template-columns: 62px 62px; width: 130px; } .five #note { left: calc(206px + env(safe-area-inset-left)); }
+}

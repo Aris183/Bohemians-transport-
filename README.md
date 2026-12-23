@@ -343,7 +343,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `../tools/smoke-fill.js` | Kontrola zasypání vody: tah prstem, cena, zákaz pod mostem, stavba na nové půdě, uložení. |
 | `../tools/smoke-controls.js` | Kontrola ovládání: zbouraná a znovu postavená zastávka v trase, výkup kolejí v mínusu, zpráva nezakrývá panel, trasa a délka hotového vlaku, nechtěný oblouk. |
 | `../tools/smoke-build3d.js` | Stavění ve 3D světě: tahy dotykem i myší, stejný výsledek jako ve 2D, zákazy, bourání, kamera dvěma prsty, zrušení tahu, uložení. |
-| `../tools/smoke-land3d.js` | Mosty, tunely, krajina a energie ve 3D světě: dotykem, stejný stav a cena jako ve 2D, zákazy, vlak přes most a tunel a na červené, uložení. |
+| `../tools/smoke-land3d.js` | Mosty, tunely, krajina a energie ve 3D světě: dotykem, nabídky na 800 × 350, stejný stav a cena jako ve 2D, zákazy, vlak přes most a tunel a na červené, uložení. |
 | `../tools/smoke-ops3d.js` | Provoz ve 3D světě: dotykem postavená linka s autem a s vlakem vydělává, stejný stav a cena jako ve 2D, trasa, zprávy, banka, bankrot, uložení. |
 | `../tools/smoke-airbalance.js` | Kontrola vyvážení letišť: meze zisku, malé letadlo v každém roce, údržba, varování, zpráva ve staré hře. |
 | `../tools/smoke-nuclear.js` | Kontrola jaderných elektráren: umístění na náhodných mapách, časová osa 1974–2003, palivo, uložení, kresba. |

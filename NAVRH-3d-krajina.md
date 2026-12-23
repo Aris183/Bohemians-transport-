@@ -22,7 +22,7 @@ Celá mapa jako skutečný 3D svět s volnou kamerou. Samostatná stránka `lab/
 - **Nový nástroj** = řádek v `TOOLS`. Nástroje s potvrzením mají `place: true` (`place.js`), rohové `corner: true`.
 
 ## Mosty, tunely, terén a energie (`spans.js`, `corner.js`)
-- **Trasa přes vodu:** `spanOf()` rozdělí rovný tah na souš a vodní úseky. Každý úsek posoudí `planBridge`, jako by trať na souši už stála (na okamžik se zapíše do mapy a hned vrátí), takže cena i zákazy jsou přesně z hry. `buildSpan()` trasu i peníze ověří znovu a pak zavolá `commitLine` a `buildBridge` pro každý úsek. Vše, nebo nic.
+- **Trasa přes vodu:** `spanOf()` rozdělí rovný tah na souš a vodní úseky. Každý úsek posoudí `planBridge`, jako by les na trase už byl vykácený, takže cena i zákazy jsou přesně z hry. `buildSpan()` trasu i peníze ověří znovu a pak zavolá `commitLine` a `buildBridge` pro každý úsek. Vše, nebo nic.
 - **Náhled** mostu používá stejný výpočet výšky jako hotový most (`deckProfile` v `land.js`), tunel rovnou podlahu mezi vjezdy. Obojí je druhý objekt `Tiles`, který prosvítá i pod terénem. Pole `at` v `Tiles` = vlastní výška, používá ho i náhled nového terénu.
 - **Po úpravě terénu** se hned přestaví i sousední bloky (otisk stromů zná všechny rohy pole, otisk vedení výšku stožárů) a na kraji mapy i okolí za hranicí (`World3.edge()`).
 - **Automatický tunel z tahu silnice: návrh, neuděláno.** Hra na svazích staví základy, takže tah přes kopec skoro vždy projde a tunel nemá kdy zaskočit: ze 2 436 přerušených tahů na pěti hornatých mapách by ho hra dovolila v 0 případech. Spolehlivá varianta: když tah vede přes kopec, nabídnout po puštění „Po povrchu / Tunelem“ s oběma cenami. Přidá ale jedno klepnutí při každé cestě přes kopec, proto až po schválení.
