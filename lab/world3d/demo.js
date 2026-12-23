@@ -8,7 +8,7 @@ export const DEMO_YEAR = 1980;
 const depot = (x, y) => state.depots.find(d => d.x === x && d.y === y), rail = (x, y) => state.stations.find(s => s.rail && s.x === x && s.y === y);
 const TRAINS = [   // depo, nádraží trasy, druh lokomotivy, vagóny
   [[30, 41], [[8, 40], [46, 40]], 'steam', ['coal', 'coal', 'coal']], [[90, 41], [[84, 40], [66, 40]], 'diesel', ['wood', 'wood', 'wood']], [[30, 54], [[4, 50], [33, 47]], 'steam', ['pax', 'pax', 'mail']], [[30, 54], [[33, 47], [4, 50]], 'diesel', ['pax', 'pax', 'pax']],
-  [[30, 63], [[8, 62], [20, 62]], 'steam', ['grain', 'grain']], [[79, 21], [[74, 20], [80, 29]], 'diesel', ['pax', 'pax']], [[8, 87], [[4, 86], [26, 86]], 'electric', ['pax', 'pax']],
+  [[30, 63], [[8, 62], [20, 62]], 'steam', ['grain', 'grain']], [[79, 21], [[74, 20], [80, 29]], 'diesel', ['pax', 'pax']], [[8, 87], [[4, 86], [26, 86]], 'diesel', ['pax', 'pax']],
 ];
 export function demoTraffic() {
   state.day = 132; const money = state.money, y = currentYear();   // začíná v květnu, ať je krajina zelená

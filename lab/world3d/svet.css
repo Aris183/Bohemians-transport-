@@ -20,3 +20,5 @@ button:active { background: #4d6a52; }
 #ov .list { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; } #ov .list button { min-height: 46px; background: #33443d; } #ov .list button.main { background: #3f7a4a; } #ov button:disabled { opacity: .45; }
 #ov .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; } #ov .row b { width: 74px; font-weight: 600; } #ov .row button.on { background: #3f7a4a; border-color: #9fd8a4; }
 #busy { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; background: #c9dcea; color: #2c3a3a; transition: opacity .4s; } #busy.off { opacity: 0; pointer-events: none; }
+#top button, #top a { white-space: nowrap; }
+@media (max-width: 480px) { #top { gap: 5px; } #top span { padding: 9px 7px; font-size: 13px; } #top button { padding: 0 8px; font-size: 13px; } #back { display: none; } #hint { bottom: auto; top: 62px; max-width: calc(100vw - 24px); } }
