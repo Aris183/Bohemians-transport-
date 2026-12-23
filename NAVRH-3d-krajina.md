@@ -27,7 +27,22 @@ Mapa hornatá, hodně měst a podniků, záběr 844 × 390. Volání a trojúhel
 
 - Stavba bloku průměrně 1–3 ms, nejhorší 30 ms (první blok, než se program zahřeje, na vytíženém stroji). Přestavba po změně jednoho pole: 1 blok, 1–1,5 ms, vidět je do 0,5–1,5 s.
 - Práce programu na snímek (bez grafické karty) 2–6 ms, celá mapa 256 zhruba 11 ms.
-- Cíl 150 volání je splněný všude. Cíl 300 tis. trojúhelníků je překročený na největší mapě a ve vysoké kvalitě.
+- Cíl 150 volání je splněný všude. Cíl 300 tis. trojúhelníků je na mapě 256 překročený při pohledu na celou mapu a ve vysoké kvalitě (novější čísla níže).
+
+### Měření plynulosti (před → po)
+Stejný stroj bez grafické karty, zpomalený procesor 4×. **Platí jen poměr před/po, ne hodnoty pro telefon.** Tis. trojúhelníků (volání):
+
+| Záběr | střední | vysoká |
+|---|---|---|
+| Testovací svět, 140 m | 126 (112) → 72 (79) | 221 (126) → 78 (82) |
+| Testovací svět + 120 aut, 420 m | 489 (158) → 115 (117) | 1244 (182) → 120 (118) |
+| Testovací svět + 120 aut, 60 m | 577 (87) → 131 (98) | 1206 (168) → 180 (96) |
+| Mapa 256, 140 m | 277 (90) → 230 (90) | 334 (100) → 244 (100) |
+| Mapa 256, 420 m | 288 (98) → 240 (98) | 484 (181) → 347 (181) |
+| Mapa 256 celá | 458 (67) → 382 (67) | 458 (71) → 382 (67) |
+
+- **Příčina záseků:** podrobný model auta (~4 500 trojúhelníků) se stavěl v hlavním vlákně, na zpomaleném procesoru 85–90 ms na každou podobu (typ × zboží × zatížení), a to v každém kroku, dokud nebyly všechny hotové. Navíc stačilo jedno blízké auto a podrobně se kreslila všechna téže podoby, i mimo záběr, a ještě jednou do stínů. Překlad shaderů to nebyl (během jízdy žádný nový nevznikl).
+- **Automatická kvalita** dřív počítala průměr za sekundu, takže jeden lepší úsek počítadlo vynuloval, a po ručním přepnutí a novém otevření hry volbu zapomněla. Teď `autoq.js` (medián, 24/45 snímků, nejvýš dva pokusy na stupeň).
 
 ## Co chybí, aby 3D nahradilo 2D mapu
 1. Stavění, bourání, úpravy terénu, příkazy vozidlům, depa, statistiky, zprávy a zvuky. Rozhraní hry (`interface.js`, `depotui.js`) je svázané s `main.js`, musí se nejdřív oddělit od 2D mapy.
@@ -42,7 +57,7 @@ Mapa hornatá, hodně měst a podniků, záběr 844 × 390. Volání a trojúhel
 4. Oddělené rozhraní hry nad 3D mapou, pak teprve volba „2D / 3D“ v nastavení.
 
 ## Rizika
-- **Výkon a zahřívání telefonu.** Pojistka: kvalita se sama sníží, když je pod 20 snímků za sekundu, a jde zvolit ručně.
+- **Výkon a zahřívání telefonu.** Pojistka: kvalita se sama sníží, když je pod 24 snímků za sekundu (`autoq.js`), a jde zvolit ručně.
 - **Paměť** na mapě 256: podrobné sítě všech bloků zůstávají načtené. Kdyby to nestačilo, vzdálené bloky půjde zahazovat.
 - **Dvojí údržba:** nová stavba ve 2D se ve 3D sama neobjeví, musí dostat tvar (`objects.js`) a řádek v otisku bloku (`chunks.js`).
 - Mosty mají ve 3D nižší oblouk než na 2D mapě; ve skutečném měřítku by byly hrbaté.
