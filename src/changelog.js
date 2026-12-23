@@ -2,6 +2,14 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.132', d: '23. 12. 2026', name: 'Vrtulníky a poctivá letiště', items: [
+    '<b>🚁 Heliport a vrtulníky:</b> plocha 2×2 pole se vejde i do města. Vrtulník vozí cestující, nebo poštu.',
+    '<b>Každé letiště stojí měsíční údržbu</b>, i když z něj nic nelétá. Malé letiště a heliport jsou levné, velké je drahé a uživí ho jen velká města a víc letadel.',
+    '<b>Malá letadla až do dneška:</b> Aero Ae-45, L-200 Morava, An-2, L-410 Turbolet, Cessna Caravan a L-410 NG. Il-14 se prodává do roku 1977.',
+    'Na velkém letišti si vybereš z malých i velkých letadel.',
+    'Před stavbou vidíš údržbu a varování, když v okolí bydlí málo lidí. Klepnutím na letiště zjistíš, jestli vydělává a co s tím.',
+    'Lidé chodí na letiště z větší dálky: na malé ze 4 polí, na velké z 8.',
+    'Letenka má vyšší základ a nižší cenu za vzdálenost. Velká letadla mají dražší nákup i provoz.' ] },
   { v: '0.129', d: '23. 12. 2026', name: 'Řízení z kabiny a volná jízda', items: [
     '<b>Vozidla vyjedou i bez příkazů a zastávek</b>: stačí depo u silnice nebo kolejí a jezdí náhodně po síti, vlak i bez vagónů. Letadlo bez trasy jen vyjede na stání a nevzlétne.',
     'V pohledu z kabiny klepni na <b>🎮 Řídit</b>: máš plyn a brzdu, vozidlo drží trasu. Jde to s auty, autobusy i vlaky.',

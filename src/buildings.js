@@ -1,13 +1,13 @@
 // Stavění, bourání a popis budov.
 // BUILDING_TYPES je připravená na budoucí výrobní řetězce: inputs = co budova spotřebuje, outputs = co vyrobí.
-import { B, T, DAY_TICKS, COST, CARGO, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, bldH, isAirport, STATION_TYPES, HOLE_CHANCE, KEEP_CLEAR_DAYS, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, INDUSTRY_TYPES, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, QUARRY_STOCK_MAX, FARM_STOCK_MAX, IRON_STOCK_MAX, STEEL_STOCK_MAX, GOODS_STOCK_MAX, WELL_STOCK_MAX, TOWER_STOCK_MAX, WATER_PER_POP, shaftCost, industryOfCode, wagonsFit, POWER_USE, RENEW, renewOf } from './config.js';
+import { AIR, B, T, DAY_TICKS, COST, CARGO, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, bldH, isAirport, STATION_TYPES, HOLE_CHANCE, KEEP_CLEAR_DAYS, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, INDUSTRY_TYPES, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, QUARRY_STOCK_MAX, FARM_STOCK_MAX, IRON_STOCK_MAX, STEEL_STOCK_MAX, GOODS_STOCK_MAX, WELL_STOCK_MAX, TOWER_STOCK_MAX, WATER_PER_POP, shaftCost, industryOfCode, wagonsFit, POWER_USE, RENEW, renewOf } from './config.js';
 import { state, notify } from './state.js';
 import { book } from './finance.js';
 import { planTerra, setHeights } from './terraform.js';
 import { planWire, commitWire, dropWire } from './wire.js';
 import { airportUsed, airportNote } from './airtraffic.js';
 import { heliportLines, heliportUsed } from './heli.js';
-import { airportUpkeep } from './economy.js';
+import { airportAdvice, airportBooks } from './airecon.js';
 import { planPline, commitPline, subSpot, snapSub, addSub, removeSub, removeLineAt, lineBlocks, subLines, plantLines, tileNote, touchPower, SUB_HELP, exportSpot, snapExport, addExport, removeExport, exportLines, exportHint, EXPORT_HELP, useLines, townPower, addRenew, removeRenew, renewLines, RENEW_HELP } from './power.js';
 import { renewSpot, renewHint } from './renew.js';
 import { planSignal, toggleSignal, removeSignalAt } from './traffic.js';
@@ -20,7 +20,7 @@ import { borderInfo, importStationLines } from './import.js';
 import { nuclearInfo } from './nuclear.js';
 import { growthLines } from './growth.js';
 import { houseDemolition, houseGone, noteTrees, ratingLine, plantTown, bribeTown } from './rating.js';
-import { catchment, paxPerMonth, townById, waitingText } from './passengers.js';
+import { catchment, townReach, paxPerMonth, townById, waitingText } from './passengers.js';
 
 export const BUILDING_TYPES = {
   lumber:  { code: B.LUMBER,  name: 'Lesní těžba', inputs: [],        outputs: ['dřevo'] },
@@ -273,7 +273,7 @@ function railNote(x, y, w, h) {
 }
 // Tabulka k náhledu zastávky: co přijímá (podle okolí) a cena. opt = { rail } nebo { pax } nebo nic (nákladní u silnice).
 export function stationInfo(x, y, w, h, opt, cost) {
-  const rows = [], near = (list, code) => isNear(list, code, x, y, w, h), c = catchment(x, y, w, h), t = townById(c.town);
+  const rows = [], near = (list, code) => isNear(list, code, x, y, w, h), c = catchment(x, y, w, h, opt.R), t = townById(c.town);
   if (!opt.pax) {
     if (near(state.inds.lumber, B.LUMBER)) rows.push(['🪵 Dřevo', 'nakládka (les)']);
     if (near(state.inds.sawmill, B.SAWMILL)) rows.push(['🪵 Dřevo', 'vykládka (pila)'], ['🪚 Prkna', 'nakládka (pila)']);
@@ -297,8 +297,8 @@ export function stationInfo(x, y, w, h, opt, cost) {
   return '<table class="st">' + rows.map(r => '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('') + '<tr><td><b>Cena</b></td><td><b>' + cost + ' Kč</b></td></tr></table>';
 }
 // Krátká poznámka k osobní zastávce: kolik obyvatel je v dosahu a z jakého města.
-function paxNote(x, y, s, h = s) {
-  const c = catchment(x, y, s, h), t = townById(c.town);
+function paxNote(x, y, s, h = s, R) {
+  const c = catchment(x, y, s, h, R), t = townById(c.town);
   return t ? ' · v dosahu ' + c.pop + ' obyvatel (' + t.name + '), asi ' + paxPerMonth(c) + ' cestujících měsíčně' : ' · <b>v dosahu nejsou domy</b>, cestující nepřijdou';
 }
 // Směr rovné silnice na poli (x, y) pro průjezdnou zastávku: 'x', 'y', nebo null (křižovatka, zatáčka).
@@ -341,16 +341,17 @@ export function canPlace(mode, x, y) {
   return { ok: true, code: st.bay ? (nearSrc ? B.LOAD : B.UNLOAD) : B.STOP, kind: nearSrc ? 'load' : 'unload', axis, found, fcost, cut };
 }
 
+export const reachType = mode => { const t = STATION_TYPES[mode]; return t && t.air ? t.big ? AIR.reach.big : t.heli ? AIR.reach.heli : AIR.reach.small : undefined; };   // dosah podle nástroje (undefined = běžná zastávka)
 function ghostMessage() {
   const g = state.ghost, c = canPlace(g.mode, g.x, g.y);
   if (!c.ok) return c.msg;
   if (g.mode === 'exportSub') return EXPORT_HELP + exportHint(g.x, g.y) + ' Cena <b>' + (COST.exportSub + c.fcost) + ' Kč</b>' + (c.cut ? ' (z toho kácení lesa ' + c.cut + ' Kč)' : '') + '. Pak <b>Potvrdit</b>.';
   if (RENEW[g.mode]) return RENEW_HELP[g.mode] + renewHint(g.mode, g.x, g.y) + ' Cena <b>' + (COST[g.mode] + c.fcost) + ' Kč</b>' + (c.cut ? ' (z toho kácení lesa ' + c.cut + ' Kč)' : '') + '. Šipkami posuň místo, pak <b>Potvrdit</b>.';
   if (g.mode === 'subst') return SUB_HELP + ' Cena <b>' + (COST.subst + c.fcost) + ' Kč</b>' + (c.cut ? ' (z toho kácení lesa ' + c.cut + ' Kč)' : '') + '. Šipkami posuň místo, pak <b>Potvrdit</b>.';
-  const what = STATION_TYPES[g.mode] && STATION_TYPES[g.mode].air ? STATION_TYPES[g.mode].name.toLowerCase() + ' (silnici nepotřebuje)' + paxNote(g.x, g.y, g.size, g.h) : c.kind === 'pax' ? STATION_TYPES[g.mode].name.toLowerCase() + ' zastávka' + paxNote(g.x, g.y, g.size) : c.kind ? STATION_TYPES[g.mode].name.toLowerCase() + (STATION_TYPES[g.mode].rail ? '' : ' zastávka') + ' (' + KIND_NAMES[c.kind] + ')' : g.mode === 'railDepot' ? 'železniční depo (napoj ho kolejí)' : 'depo';
+  const what = STATION_TYPES[g.mode] && STATION_TYPES[g.mode].air ? STATION_TYPES[g.mode].name.toLowerCase() + ' (silnici nepotřebuje)' + paxNote(g.x, g.y, g.size, g.h, reachType(g.mode)) : c.kind === 'pax' ? STATION_TYPES[g.mode].name.toLowerCase() + ' zastávka' + paxNote(g.x, g.y, g.size) : c.kind ? STATION_TYPES[g.mode].name.toLowerCase() + (STATION_TYPES[g.mode].rail ? '' : ' zastávka') + ' (' + KIND_NAMES[c.kind] + ')' : g.mode === 'railDepot' ? 'železniční depo (napoj ho kolejí)' : 'depo';
  const rot = g.face === undefined ? '' : doorNote(g);
-  const tbl = STATION_TYPES[g.mode] ? stationInfo(g.x, g.y, g.size, g.h || g.size, { pax: c.kind === 'pax' }, COST[g.mode] + c.fcost) : '';
-  return 'Náhled: <b>' + what + '</b>. Šipkami posuň místo' + (g.face === undefined ? '' : ', <b>↻</b> otočí vrata') + ', pak <b>Potvrdit</b>' + (c.found ? ' (základ na svahu ' + (c.fcost - c.cut) + ' Kč' + woodNote(c.cut) + ')' : c.cut ? ' (kácení lesa ' + c.cut + ' Kč)' : '') + '.' + rot + tbl;
+  const tbl = STATION_TYPES[g.mode] ? stationInfo(g.x, g.y, g.size, g.h || g.size, { pax: c.kind === 'pax', R: reachType(g.mode) }, COST[g.mode] + c.fcost) : '', fly = STATION_TYPES[g.mode] && STATION_TYPES[g.mode].air ? airportAdvice(g.mode, g.x, g.y) : '';
+  return 'Náhled: <b>' + what + '</b>. Šipkami posuň místo' + (g.face === undefined ? '' : ', <b>↻</b> otočí vrata') + ', pak <b>Potvrdit</b>' + (c.found ? ' (základ na svahu ' + (c.fcost - c.cut) + ' Kč' + woodNote(c.cut) + ')' : c.cut ? ' (kácení lesa ' + c.cut + ' Kč)' : '') + '.' + fly + rot + tbl;
 }
 function doorNote(g) {
   const [dx, dy] = DOORS[g.face], x = g.x + dx, y = g.y + dy, rail = g.mode === 'railDepot';
@@ -396,9 +397,9 @@ export function confirmGhost() {
   if (STATION_TYPES[g.mode] && STATION_TYPES[g.mode].air) {
     const id = state.nextStationId++, ty = STATION_TYPES[g.mode], big = ty.big ? { big: true } : {}, fly = ty.heli ? { heli: true } : { air: true };
     state.depots.push({ x: g.x, y: g.y, rail: false, ...fly, face: -1, ...big });
-    state.stations.push({ id, x: g.x, y: g.y, kind: 'pax', size: ty.size, ...(ty.sizeH ? { sizeH: ty.sizeH } : {}), axis: null, rail: false, ...fly, ...big, name: ty.name + ' ' + id });
-    msg = 'Postaveno <b>' + ty.name + ' ' + id + '</b>' + paxNote(g.x, g.y, ty.size, ty.sizeH) + '. Letadla se kupují klepnutím na letiště. K lince potřebuješ druhé letiště v jiném městě' + (ty.big ? '; velká letadla potřebují velké letiště na obou koncích.' : '.');
-    if (ty.heli) msg = 'Postaven <b>Heliport ' + id + '</b>' + paxNote(g.x, g.y, ty.size) + '. Vrtulníky se kupují klepnutím na heliport. K lince potřebuješ druhý heliport v jiném městě.';
+    state.stations.push({ id, x: g.x, y: g.y, kind: 'pax', size: ty.size, ...(ty.sizeH ? { sizeH: ty.sizeH } : {}), axis: null, rail: false, ...fly, ...big, bk: [], name: ty.name + ' ' + id });
+    msg = 'Postaveno <b>' + ty.name + ' ' + id + '</b>' + paxNote(g.x, g.y, ty.size, ty.sizeH, reachType(g.mode)) + '.' + airportAdvice(g.mode, g.x, g.y) + ' Letadla se kupují klepnutím na letiště. K lince potřebuješ druhé letiště v jiném městě' + (ty.big ? '; velká letadla potřebují velké letiště na obou koncích.' : '.');
+    if (ty.heli) msg = 'Postaven <b>Heliport ' + id + '</b>' + paxNote(g.x, g.y, ty.size) + '.' + airportAdvice(g.mode, g.x, g.y) + ' Vrtulníky se kupují klepnutím na heliport. K lince potřebuješ druhý heliport v jiném městě.';
   } else if (g.mode === 'subst') msg = addSub(g.x, g.y);
   else if (g.mode === 'exportSub') msg = addExport(g.x, g.y);
   else if (RENEW[g.mode]) msg = addRenew(g.mode, g.x, g.y);
@@ -540,6 +541,7 @@ export function describeTile(t) {
 }
 
 // Údaje pro panel budovy: { title, lines } nebo null, když budova už neexistuje.
+const reachLine = st => { const c = townReach(st), t = townById(c.town); return [t ? '<b>V dosahu:</b> ' + c.pop + ' obyvatel (' + t.name + '), asi ' + paxPerMonth(c) + ' cestujících měsíčně · čeká ' + waitingText(st) : '<b class="neg">V dosahu nejsou domy</b>, cestující nepřijdou.']; };
 export function buildingInfo(o) {
   const r = infoOf(o), k = r && industryOfCode(state.bld[o.y][o.x]), m = POWER_USE[k] && state.inds[k].find(q => q.x === o.x && q.y === o.y);
   if (m) r.lines.push(...useLines(m));   // proud podniku
@@ -679,9 +681,9 @@ function infoOf(o) {
   }
   if (isAirport(b)) {
     const mine = state.trucks.filter(k => k.home && k.home.x === o.x && k.home.y === o.y), inside = mine.filter(k => !k.out).length, st = state.stations.find(s => s.x === o.x && s.y === o.y);
-    return { title: st ? st.name : 'Letiště', lines: ['<b>Letadel tohoto hangáru:</b> ' + mine.length + ' (v hangáru ' + inside + ', na lince ' + (mine.length - inside) + ')', ...(st ? airportNote(st) : []), st && st.big ? '<b>Zpevněná dráha:</b> smí sem všechna letadla. Údržba ' + airportUpkeep(st) + ' Kč měsíčně.' : '<b>Travnatá dráha:</b> jen menší letadla. Velká (Il-18 a všechna proudová) potřebují velké letiště.'] };
+    return { title: st ? st.name : 'Letiště', lines: ['<b>Letadel tohoto hangáru:</b> ' + mine.length + ' (v hangáru ' + inside + ', na lince ' + (mine.length - inside) + ')', ...(st ? [...reachLine(st), ...airportBooks(st), ...airportNote(st)] : []), st && st.big ? '<b>Zpevněná dráha:</b> smí sem všechna letadla.' : '<b>Travnatá dráha:</b> jen menší letadla. Velká (Il-18 a všechna proudová) potřebují velké letiště.'] };
   }
-  if (b === B.HELIPORT) { const st = stationAt(o); return { title: st.name, lines: heliportLines(st) }; }
+  if (b === B.HELIPORT) { const st = stationAt(o); return { title: st.name, lines: [...reachLine(st), ...airportBooks(st), ...heliportLines(st)] }; }
   if (b === B.DEPOT || b === B.RDEPOT) {
     const mine = state.trucks.filter(k => k.home && k.home.x === o.x && k.home.y === o.y), inside = mine.filter(k => !k.out).length;
     return { title: b === B.RDEPOT ? 'Železniční depo' : 'Depo', lines: ['<b>Vozidel tohoto depa:</b> ' + mine.length + ' (v depu ' + inside + ', na cestě ' + (mine.length - inside) + ')'] };
@@ -689,7 +691,7 @@ function infoOf(o) {
   const st = stationAt(o), using = state.trucks.filter(k => (k.orders || []).some(o => o.id === st.id)).length, sz = st.size || 2;
   const lines = ['<b>Druh:</b> ' + (st.kind === 'rail' ? 'společné (zboží, cestující, pošta)' : st.kind === 'pax' ? 'osobní' : 'nákladní') + ', ' + (st.rail ? 'nádraží (na koleji)' : sz === 1 ? 'průjezdná (na silnici)' : 'velká 2×2')];
   if (st.kind === 'pax') {
-    const c = catchment(st.x, st.y, stW(st), stH(st)), t = townById(c.town);
+    const c = townReach(st), t = townById(c.town);
     if (st.rail) lines.push('<b>Délka:</b> ' + fields(st.len || 1) + ((st.len || 1) > 1 ? ' – vejde se parní lokomotiva a ' + wagonsFit(st.len, { kind: 'steam' }) + ' vagónů' : ''));
     if (!t) lines.push('<b>Město:</b> žádné – v dosahu 3 polí nejsou domy, cestující nepřijdou.');
     else {

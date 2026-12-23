@@ -143,7 +143,7 @@ function wagonModel(cargo, full) {
 }
 // Letadlo (zmenšené jako v pohledu shora, ať se vejde na letiště): trup, křídla (u nejstarších dvojplošník), ocas, motory. Vrtule = jen průsvitný kotouč.
 export function planeLook(id) {
-  return ({ plane_a10: { bi: 1, nose: 1, col: '#d9d2b4', band: '#a33428' }, plane_goliath: { bi: 1, eng: 1, col: '#c8c2a4', band: '#2f5f45' }, plane_f7: { high: 1, nose: 1, eng: 1, col: '#d5d8dc', band: '#a33428' } })[id]
+  return ({ plane_a10: { bi: 1, nose: 1, col: '#d9d2b4', band: '#a33428' }, plane_goliath: { bi: 1, eng: 1, col: '#c8c2a4', band: '#2f5f45' }, plane_f7: { high: 1, nose: 1, eng: 1, col: '#d5d8dc', band: '#a33428' }, plane_an2: { bi: 1, nose: 1, col: '#d9d2a8', band: '#3f7a5a' }, plane_l410: { high: 1, eng: 1, col: '#f3f4f5', band: '#c0392b' }, plane_l410ng: { high: 1, eng: 1, col: '#f5f7f8', band: '#2a5fa8' }, plane_c208: { high: 1, nose: 1, col: '#f4f5f6', band: '#2a5fa8' } })[id]
     || (['plane_il62', 'plane_tu134'].includes(id) ? { jet: 2, col: '#eef0f3', band: '#c0392b' } : ['plane_a310', 'plane_b737', 'plane_a320'].includes(id) ? { jet: 1, col: '#f2f4f7', band: '#2a5fa8' } : { eng: id === 'plane_il18' ? 2 : 1, col: '#d3d7dc', band: '#2a5fa8' });
 }
 function planeModel(id) {

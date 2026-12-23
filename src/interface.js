@@ -1,7 +1,7 @@
 // Horní lišta, tlačítka dole (hlavní nabídka a podnabídka Cesty), panel náhledu stavby, panely nahoře (budova, auto, banka, výběr mostu).
 import { weatherInfo } from './weather.js';
 import { initDepotUI, buildDepot, closeNew, refreshNew, depotSigOf } from './depotui.js';
-import { AIR, EXPORT, HELI, RENEW, BIG_AIRPORT_YEAR, isAirport, WIRE_YEAR, TW, TH, DAY_TICKS, INTEREST, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, RATING, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode, INDUSTRY_TYPES } from './config.js';
+import { EXPORT, HELI, RENEW, BIG_AIRPORT_YEAR, isAirport, WIRE_YEAR, TW, TH, DAY_TICKS, INTEREST, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, RATING, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode, INDUSTRY_TYPES } from './config.js';
 import { wagonsOn } from './import.js';
 import { state } from './state.js';
 import { stationIcon, toolIcon, signalIcon } from './icons.js';
@@ -12,6 +12,7 @@ import { wagText, buyTruck, buyBus, buyPlankTruck, buyCoalTruck, buyStoneTruck, 
 import { houseDemolition, bribeCost, ratingOf } from './rating.js';
 import { townOfHouse } from './towns.js';
 import { seizeHouse, giveTrees, giveBribe, demolish, rotateGhost, rotateDepot, moveGhost, confirmGhost, cancelGhost, upgradeIndustry, plantForest, digShaft, buildingInfo, buildBridge, fields, repairHole, repairAllHoles, allHoles } from './buildings.js';
+import { airFare, airportsMonthCost } from './airecon.js';
 import { borrow, repay, monthlyInterest, running, runningOf, truckMonthCost, roadMonthCost } from './economy.js';
 import { cycleSpeed } from './gameLoop.js';
 import { cam } from './camera.js';
@@ -71,8 +72,8 @@ const modeHelp = () => ({
   pline: 'Táhni prstem <b>od elektrárny k podniku, k domu ve městě, k měnírně nebo rozvodně</b> (' + COST.pline + ' Kč za pole). Trasu a stožáry si hra najde sama: dráty vedou i přes silnice, koleje, vodu a les, jen ne nad budovami. ' + POWER_KEY + ' Tah po stojícím vedení ho odstraní.',
   signal: 'Klepni na <b>rovnou kolej</b>: postaví se semafor (' + COST.signal + ' Kč). Klepnutím na hotový semafor ho změníš na vybraný typ, další klepnutí ho otočí a nakonec odstraní.',
   tower: 'Klepni (nebo táhni a pusť) na <b>rovnou trávu ve městě</b> (1×1, ' + COST.tower + ' Kč). Každé město má nejvýš jeden vodojem. Vodu mu pak vozí auta ze <b>studny</b> (nákladní zastávka u studny a u vodojemu). Činžáky potřebují vodu i cihly.',
-  airport: 'Klepni na <b>rovnou volnou plochu</b> (4×4 polí, les se vykácí). Letadla se prodávají od roku 1923. Letiště je zároveň osobní zastávka a hangár: letadla kupuješ klepnutím na něj. Lety potřebují dvě letiště v různých městech. Má <b>2 stání</b> a travnatou dráhu, takže jen pro menší letadla.',
-  airportBig: 'Klepni na <b>rovnou volnou plochu</b> (8×5 polí, les se vykácí, ' + COST.airportBig + ' Kč). Zpevněná dráha a <b>5 stání</b>. Létají odtud i velká letadla (Il-18 a všechna proudová), ta ale potřebují <b>velké letiště na obou koncích</b> trasy. Malá letadla smějí na obě. Každý měsíc stojí údržbu.',
+  airport: 'Klepni na <b>rovnou volnou plochu</b> (4×4 polí, les se vykácí). Letadla se prodávají od roku 1923. Letiště je zároveň osobní zastávka a hangár: letadla kupuješ klepnutím na něj. Lety potřebují dvě letiště v různých městech. Má <b>2 stání</b> a travnatou dráhu, takže jen pro menší letadla. Platí se nízká měsíční údržba.',
+  airportBig: 'Klepni na <b>rovnou volnou plochu</b> (8×5 polí, les se vykácí, ' + COST.airportBig + ' Kč). Zpevněná dráha a <b>5 stání</b>. Létají odtud i velká letadla (Il-18 a všechna proudová), ta ale potřebují <b>velké letiště na obou koncích</b> trasy. Malá letadla smějí na obě. Měsíční <b>údržba je vysoká</b>: uživí ji až několik letadel mezi velkými městy.',
   heliport: 'Klepni na <b>rovnou volnou trávu</b> (2×2 pole, i uprostřed města, ' + COST.heliport + ' Kč). Je to zároveň zastávka i hangár: vrtulníky kupuješ klepnutím na něj. Má <b>2 plochy</b>. Potřebuješ dva heliporty v různých městech; na letiště vrtulníky nelétají.',
   depot: 'Klepni na <b>trávu</b> (1×1) vedle silnice, kde má stát depo. Náhled pak šipkami doladíš.',
   road: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> silnice (' + COST.road + ' Kč za pole), postaví se po puštění prstu. Mapu posouváš <b>dvěma prsty</b>.',
@@ -398,7 +399,7 @@ function showTruck(k) {
     const bad = busRouteProblem(k), a = curStop(k), b = nextStop(k);
     const dist = a && b ? Math.abs(a.x - b.x) + Math.abs(a.y - b.y) : 0;
     tp.appendChild(h('div', bad ? '⚠️ <b class="neg">' + bad + '</b>' :
-      '<small>Vzdálenost ' + dist + ' polí · ' + (isMail(k) ? 'platba' : 'jízdné') + ' až ' + Math.round((isMail(k) ? RATE.mailBase + RATE.mailTile * dist : RATE.paxBase + RATE.paxTile * dist) * (k.heli ? (isMail(k) ? HELI.mailFare : HELI.fare) : k.air ? AIR.fare : 1)) + ' Kč za ' + (isMail(k) ? 'kus pošty' : 'člověka') + ' (při pomalé jízdě méně)</small>', 'full'));
+      '<small>Vzdálenost ' + dist + ' polí · ' + (isMail(k) ? 'platba' : 'jízdné') + ' až ' + Math.round(k.air || k.heli ? airFare(k, dist) : isMail(k) ? RATE.mailBase + RATE.mailTile * dist : RATE.paxBase + RATE.paxTile * dist) + ' Kč za ' + (isMail(k) ? 'kus pošty' : 'člověka') + ' (při pomalé jízdě méně)</small>', 'full'));
   }
   // vlaječka: zelená = jede podle trasy, červená = stojí v depu (jedoucí auto se pošle zpět)
   if (k.out && !k.heli) tp.appendChild(btn('👁 Z kabiny', () => { state.truckSel = null; refreshPanels(); openCab(k); }, 'wide'));   // pohled z kabiny vlaku i auta (cabview.js)
@@ -476,8 +477,8 @@ function showLoan() {
   const lp = el('lp');
   lp.innerHTML = '<div style="width:100%;margin-bottom:6px">Dluh: <b>' + state.loan + ' Kč</b> · úrok ' + Math.round(INTEREST * 1000) / 10 + ' % měsíčně' +
     (state.loan ? ' (≈ ' + monthlyInterest() + ' Kč)' : '') + '<br>Limit půjčky: ' + LOAN.max + ' Kč' +
-    '<br><small>Provoz (' + running().name + ', změníš v Nastavení): auta ' + state.trucks.reduce((a, k) => a + truckMonthCost(k), 0) + ' Kč a silnice ' + roadMonthCost() + ' Kč tento měsíc' +
-    (state.lastCosts ? '; minulý měsíc auta ' + state.lastCosts.trucks + ' Kč, silnice ' + state.lastCosts.roads + ' Kč' : '') + '<br>Ceny: ' + (econ.factor >= 1.005 ? '+' + Math.round((econ.factor - 1) * 100) + ' % oproti roku ' + START_YEAR : 'jako v roce ' + START_YEAR) + ' (inflaci změníš v Nastavení)</small></div>' +
+    '<br><small>Provoz (' + running().name + ', změníš v Nastavení): auta ' + state.trucks.reduce((a, k) => a + truckMonthCost(k), 0) + ' Kč, silnice ' + roadMonthCost() + ' Kč a letiště ' + airportsMonthCost() + ' Kč tento měsíc' +
+    (state.lastCosts ? '; minulý měsíc auta ' + state.lastCosts.trucks + ' Kč, silnice ' + state.lastCosts.roads + ' Kč' + (state.lastCosts.airports ? ', letiště ' + state.lastCosts.airports + ' Kč' : '') : '') + '<br>Ceny: ' + (econ.factor >= 1.005 ? '+' + Math.round((econ.factor - 1) * 100) + ' % oproti roku ' + START_YEAR : 'jako v roce ' + START_YEAR) + ' (inflaci změníš v Nastavení)</small></div>' +
     '<button id="lb">Půjčit ' + LOAN.step + '</button><button id="lr">Splatit ' + LOAN.step + '</button><button id="lc">Zavřít</button>';
   el('lb').onclick = () => { const msg = borrow(); if (msg) say(msg); refreshHud(); showLoan(); };
   el('lr').onclick = () => { repay(); refreshHud(); showLoan(); };

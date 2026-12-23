@@ -21,7 +21,7 @@ import { signalPost } from './icons.js';
 import { isPathSignal } from './signals.js';
 import { isCrossing, crossingRailAxis, gateDown, gateBroken } from './crossing.js';
 import { offRoad, headingOf, SINK_STEPS } from './drive.js';
-import { canPlace } from './buildings.js';
+import { reachType, canPlace } from './buildings.js';
 import { nearOf } from './config.js';
 import { bridgeRun, deckHeight, DECK_H, btype, bridgeBase, isWired, rectDist, DOORS, depotDoor, doorFaces, bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, foundLevel, maxHeight, inTunnel, stationAtTile, stW, stH, dgLinks } from './world.js';
 import { settings } from './settings.js';
@@ -624,8 +624,8 @@ function reach(x, y, s, h = s, R = NEAR, col = '90,170,255') {
   footprint(x - R, y - R, s + 2 * R, 'rgba(' + col + ',.9)', 1.2, h + 2 * R);
 }
 // Dosah zastávky (cestující: domy do NEAR polí, zboží: podniky do jejich dosahu): plocha a zvýrazněné podniky, které zastávka obslouží.
-function stationReach(x, y, w, h, pax) {
-  reach(x, y, w, h, pax ? NEAR : 3, pax ? '90,170,255' : '255,170,60');
+function stationReach(x, y, w, h, pax, R = NEAR) {
+  reach(x, y, w, h, pax ? R : 3, pax ? '90,170,255' : '255,170,60');
   if (pax) return;
   [[state.inds.lumber, B.LUMBER], [state.inds.sawmill, B.SAWMILL], [state.inds.coal, B.COAL], [state.inds.power, B.POWER], [state.inds.quarry, B.QUARRY], [state.inds.brick, B.BRICK], [state.inds.farm, B.FARM], [state.inds.mill, B.MILL], [state.inds.well, B.WELL], [state.inds.tower, B.TOWER], [state.inds.iron, B.IRON], [state.inds.smelter, B.SMELTER], [state.inds.factory, B.FACTORY], [state.inds.border, B.BORDER], [state.inds.nuclear, B.NUCLEAR]].forEach(([list, code]) => list.forEach(m => { if (rectDist(x, y, w, m.x, m.y, SIZE[code], h) <= nearOf(m)) footprint(m.x, m.y, SIZE[code], '#ffe27a', 2); }));
 }
@@ -1055,7 +1055,7 @@ export function draw() {
     const g = state.ghost, c = canPlace(g.mode, g.x, g.y);
     for (let i = 0; i < g.size; i++) for (let j = 0; j < (g.h || g.size); j++) poly(tileQuad(g.x + i, g.y + j), c.ok ? 'rgba(80,230,80,.55)' : 'rgba(235,70,60,.55)');
     if (c.ok) { ctx.globalAlpha = 0.65; if (c.code === B.HELIPORT) onGround(g.x, g.y, () => heliportGround(PW, g.x, g.y, lod)); if (isAirport(c.code)) onGround(g.x, g.y, () => airportGround(PW, g.x, g.y, c.code === B.AIRPORT_L, lod)); drawBuilding(c.code, g.x, g.y); ctx.globalAlpha = 1; }
-    if (c.ok && state.reachOn !== false && STATION_TYPES_KEYS.includes(g.mode)) stationReach(g.x, g.y, g.size, g.h || g.size, c.kind === 'pax');
+    if (c.ok && state.reachOn !== false && STATION_TYPES_KEYS.includes(g.mode)) stationReach(g.x, g.y, g.size, g.h || g.size, c.kind === 'pax', reachType(g.mode));
   }
   if (state.infoSel) { const o = state.infoSel, b = state.bld[o.y][o.x]; if (b) footprint(o.x, o.y, SIZE[b], '#ffe27a', 1.6, bldH(b)); const st = b && state.stations.find(s => s.x === o.x && s.y === o.y); if (st && st.rail) for (let i = 0; i < stW(st); i++) for (let j = 0; j < stH(st); j++) footprint(st.x + i, st.y + j, 1, '#ffe27a', 1.6); if (st && st.kind === 'pax') reach(st.x, st.y, stW(st), stH(st)); }
   if (state.holeSel) footprint(state.holeSel.x, state.holeSel.y, 1, '#ffe27a', 1.6);

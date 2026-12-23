@@ -1,5 +1,6 @@
 // Ukládání a načítání hry do prohlížeče (localStorage), 3 pozice.
 // Uloží se celý stav hry, ne jen semínko mapy. Číslo verze umožní později poznat staré uložení.
+import { tellOldGame } from './airecon.js';
 import { N, setMapSize, WIRE_YEAR } from './config.js';
 import { state } from './state.js';
 import { bornBefore } from './towns.js';
@@ -140,6 +141,7 @@ function restore(d) {
   state.trucks.forEach(k => { if (k.tail) { Object.defineProperty(k, 'hist', { value: k.tail, writable: true, enumerable: false }); delete k.tail; } });   // stopa, po které jedou vagóny (viz trail v trucks.js)
   state.trucks.forEach(handOver);   // uloženo během řízení z kabiny: po načtení jede řidič
   Object.assign(state, { keepClear: {}, mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, holeSel: null, bridgePlan: null, bankrupt: false, notice: null, pops: [], hudDirty: true, redraw: true });
+  tellOldGame();   // starší hra s letišti: jednou zpráva o údržbě
   return null;
 }
 

@@ -2,7 +2,7 @@
 // Depo: seznam vozidel, která jsou právě v depu nebo k němu patří (železniční depo = řádek je vlak z malých obrázků lokomotivy a vagónů).
 // Nová vozidla: seznam druhů (lokomotivy a vagóny, nebo auta), podrobnosti vybraného a tlačítko Postavit. Vagón se připojí na konec vybraného vlaku v depu.
 import { VEHICLES } from './eras.js';
-import { planeFor } from './airtraffic.js';
+import { planesIn } from './airtraffic.js';
 import { buyHeli, helisIn } from './heli.js';
 import { DAY_TICKS, HELI, LOCOS, WAGONS, CARGO, COST, TRUCK_CAP, BUS_CAP, MAIL_CAP, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, TRAIN_RUN } from './config.js';
 import { state } from './state.js';
@@ -65,7 +65,7 @@ let evTab = false;   // okno Nová vozidla: záložka elektrických aut a autobu
 const evSold = () => !!(evModel('bus') || evModel('truck'));
 function listFor(depot) {
   if (depot.air && window.BT_LAB) return [{ head: 'Test 3D: letadla zatím nemají 3D model. Zkus železniční depo.' }];
-  if (depot.air) { const m = planeFor(depot, currentYear()); return m ? [{ kind: 'road', r: { id: 'plane', buy: buyPlane, cap: m.cap + ' míst', route: m.big ? 'mezi velkými letišti v různých městech' : 'mezi letišti v různých městech' }, m, name: 'Letadlo (' + m.name + ')', icon: '✈️', price: modelPrice(m), ok: true }] : [{ head: noPlaneText() }]; }
+  if (depot.air) { const l = planesIn(depot, currentYear()); return l.length ? l.map(m => ({ kind: 'road', r: { id: 'plane', buy: d => buyPlane(d, m), cap: m.cap + ' míst', route: m.big ? 'mezi velkými letišti v různých městech' : 'mezi letišti v různých městech (malými i velkými)' }, m, name: m.name + (m.big ? ' – velké' : ' – malé'), icon: m.big ? '✈️' : '🛩️', price: modelPrice(m), ok: true })) : [{ head: noPlaneText() }]; }
   if (depot.heli) { const l = helisIn(currentYear()); return l.length ? l.flatMap(m => [0, 1].map(mail => ({ kind: 'road', r: { id: 'plane', buy: d => buyHeli(d, m, mail), cap: m.cap + (mail ? ' ks pošty' : ' míst'), route: 'mezi heliporty v různých městech' }, m, name: m.name + (mail ? ' – pošta' : ' – cestující'), icon: mail ? '✉️' : '🚁', price: modelPrice(m), ok: true })))
     : [{ head: '🚁 Je rok ' + currentYear() + ' a vrtulníky se neprodávají. První přijde v roce ' + HELI.year + '.' }]; }
   if (!depot.rail && window.BT_LAB) return [{ head: 'Test 3D: auta zatím nemají 3D model. Zkus železniční depo.' }];

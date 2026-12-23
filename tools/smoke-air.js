@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
   const r = await p.evaluate(async () => {
     const { state } = await import('/src/state.js'), T = await import('/src/trucks.js'), L = await import('/src/gameLoop.js'), S = await import('/src/saves.js'), A = await import('/src/air.js'), R = await import('/src/airtraffic.js'), D = await import('/src/buildings.js');
     const bad = [], out = {}, ok = (c, m) => { if (!c) bad.push(m); }, planes0 = () => state.trucks.filter(t => t.air), plain = s => String(s).replace(/<[^>]+>/g, '');
-    ok(planes0().length === 7, 'v Testovacím světě nejsou připravená letadla'); state.trucks = []; state.startYear = 1930; state.money = 1e7; state.paused = true;
+    ok(planes0().length === 11, 'v Testovacím světě nejsou připravená letadla'); state.trucks = []; state.startYear = 1930; state.money = 1e7; state.paused = true;
     const ap = state.stations.filter(s => s.air), big = ap.filter(s => s.big), small = ap.filter(s => !s.big); out.letiste = ap.map(s => s.name + ' [' + s.x + ',' + s.y + ']');
     if (big.length < 2 || small.length < 2) return { out, bad: ['v Testovacím světě chybí letiště'] };
     const hang = s => state.depots.find(d => d.air && d.x === s.x && d.y === s.y), planes = () => state.trucks.filter(t => t.air);

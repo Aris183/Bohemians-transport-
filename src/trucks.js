@@ -6,6 +6,7 @@ import { fuelCap } from './nuclear.js';
 import { priceOf } from './config.js';
 import { yearOf, vehicleById, newestIn } from './eras.js';
 import { airStep, departTo, mustHurry, canLand, planeFor, planeNote, toHangar } from './airtraffic.js';
+import { airFare, noteFlight } from './airecon.js';
 import { heliNote, heliProblem, stepHeli } from './heli.js';
 import { state, notify } from './state.js';
 import { bfs } from './pathfinding.js';
@@ -18,7 +19,7 @@ import { driveStep, offRoad, headingOf, newGoal, backLost } from './drive.js';
 import { spend } from './buildings.js';
 import { book } from './finance.js';
 import { rectDist, groundAt, stW, stH, isWired } from './world.js';
-import { catchment, townById } from './passengers.js';
+import { townReach, townById } from './passengers.js';
 import { noteTown } from './growth.js';
 import { signalHolds, depotBlocked, trainPoints, holdText, oneWayGate, oneWayRoute } from './traffic.js';
 import { powerFactor, unpowered, powerNote, waitText } from './power.js';
@@ -85,8 +86,8 @@ export const capOf = k => isTrain(k) ? effWagons(k).reduce((a, w) => a + wagonOf
 export const valueShare = k => k.firstOut == null ? 1 : Math.max(SELL_FLOOR, 1 - (state.day - k.firstOut) / (TRUCK_LIFE * 360) * (1 - SELL_FLOOR));
 export const sellPrice = k => Math.round((k.price || (isBus(k) ? 250 : 150)) * valueShare(k));
 // Město osobní zastávky (to, které má v dosahu nejvíc obyvatel), null = v dosahu nejsou domy.
-export const townOfStop = st => townById(catchment(st.x, st.y, stW(st), stH(st)).town);   // město, jehož domy jsou u zastávky
-export const stationTown = st => st.town !== undefined ? st.town : catchment(st.x, st.y, stW(st), stH(st)).town;
+export const townOfStop = st => townById(townReach(st).town);   // město, jehož domy jsou u zastávky
+export const stationTown = st => st.town !== undefined ? st.town : townReach(st).town;
 // Vzdálenost dvou zastávek v polích (po osách, jako po silnici bez objížďek).
 const stDist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
@@ -457,7 +458,8 @@ function busAtStop(k, st, other) {
       if (k.dest === stationTown(st)) {
         const dist = stDist(st, k.board || st), days = (k.trip || 0) / 20, ontime = PAX_ONTIME_DAYS + dist / PAX_ONTIME_SPEED;
         const f = Math.max(PAX_MIN_FACTOR, Math.min(1, ontime / Math.max(days, 0.01)));
-        const mail = isMail(k), gain = Math.round(k.load * (mail ? RATE.mailBase + RATE.mailTile * dist : RATE.paxBase + RATE.paxTile * dist) * f * (isPlane(k) ? AIR.fare : isHeli(k) ? (isMail(k) ? HELI.mailFare : HELI.fare) : 1));
+        const mail = isMail(k), gain = Math.round(k.load * (flies(k) ? airFare(k, dist) : mail ? RATE.mailBase + RATE.mailTile * dist : RATE.paxBase + RATE.paxTile * dist) * f);
+        if (flies(k)) noteFlight(k, st, k.board, gain);
         if (gain) pop(k, '+' + gain + ' Kč', f < 1 ? '#f0d35a' : undefined);
         state.money += gain; book(mail ? 'mail' : 'pax', gain); k.earned = (k.earned || 0) + gain;
         k.lastTrip = { n: k.load, gain, days: Math.round(days * 10) / 10, pct: Math.round(f * 100) };

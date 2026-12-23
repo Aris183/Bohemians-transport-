@@ -105,7 +105,7 @@ export const DEMOLISH_COST = scaled({ house: 1500, airport: 800, airportBig: 300
 // Dřevo a prkna se platí za kus × FREIGHT_DIST(vzdálenost): krátká trasa vydělá málo, dlouhá víc (aby se nevyplatilo vozit přes cestu).
 export const FREIGHT_DIST = d => 0.2 + d / 30;
 // Výdělky: dřevo a prkna za kus, jízdné = (paxBase + paxTile × vzdálenost v polích) × rychlost (viz autobus níže)
-// FARE = náhrada za pomalejší jízdu (PACE v eras.js): vozidlo za rok ujede polovinu cest, proto se za kus platí víc. people (lidé a pošta) je nižší: plný autobus se dřív zaplatil za 0,25 roku, cíl je zhruba 0,5–1 rok jako u auta. Letadlům to vyrovnává AIR.fare. Změřeno tools/measure-economy.js.
+// FARE = náhrada za pomalejší jízdu (PACE v eras.js): vozidlo za rok ujede polovinu cest, proto se za kus platí víc. people (lidé a pošta) je nižší: plný autobus se dřív zaplatil za 0,25 roku, cíl je zhruba 0,5–1 rok jako u auta. Letadla mají vlastní násobky (AIR). Změřeno tools/measure-economy.js.
 export const FARE = { freight: 1.9, people: 0.75 };
 const fr = v => priceOf(v * FARE.freight);
 export const RATE = {
@@ -297,9 +297,9 @@ export const shaftCost = () => priceOf(SHAFT_COST);   // cena nové šachty dnes
 // Rychlost modelu (eras.js) je v polích za krok; výška z je v polích (1 = 12 m). Cestovní výška a délky stoupání / klesání:
 // Od kdy se staví velké letiště: Praha-Ruzyně byla otevřena 5. 4. 1937 a do konce téhož roku dostala zpevněné dráhy a pojezdovou dráhu (NAVRH-letadla-historie.md, cs.wikipedia.org).
 export const BIG_AIRPORT_YEAR = 1937;
-export const AIR = { cruiseZ: 3, gateZ: 1.9, approach: 6, fare: 4.25, bigUpkeep: 600 };   // cruiseZ = základní cestovní výška, gateZ = výška, ze které se začíná klesat na dráhu, approach = o kolik polí dřív; bigUpkeep = měsíční údržba velkého letiště v „polích silnice“; fare = násobek jízdného proti autobusu
+export const AIR = { cruiseZ: 3, gateZ: 1.9, approach: 6, fareBase: 8, fareTile: 2.5, upkeep: { small: 800, big: 4200, heli: 200 }, reach: { small: 4, big: 8, heli: NEAR } };   // cruiseZ = základní cestovní výška, gateZ = výška, ze které se začíná klesat na dráhu, approach = o kolik polí dřív; upkeep = měsíční údržba v „polích silnice“; reach = z jak daleka chodí cestující (OpenTTD: malé 4, velké 8, zastávka 3); fareBase a fareTile = násobek nástupní částky a sazby za pole proti autobusu (airecon.js)
 
 // ---- Vrtulníky (heli.js) ----
 // year = od kdy se staví heliport (první vrtulník v prodeji, eras.js). Výšky a vzdálenosti jsou v polích: hoverZ = výška nad plochou, cruiseZ = cestovní výška, ring = poloměr čekacího kroužku, claim = odkud si zamlouvá plochu.
 // accel = za kolik kroků (20 = 1 s při ×1) se rozletí naplno, climb a tow = stoupání a tažení na plochu za krok při PACE 1, fare = násobek jízdného proti autobusu, mailFare = násobek platby za poštu proti poštovnímu autu.
-export const HELI = { year: 1958, hoverZ: 0.9, cruiseZ: 1.8, ring: 2, claim: 5, accel: 60, climb: 0.035, tow: 0.016, fare: 3, mailFare: 2.1 };
+export const HELI = { year: 1958, hoverZ: 0.9, cruiseZ: 1.8, ring: 2, claim: 5, accel: 60, climb: 0.035, tow: 0.016, fare: 4, mailFare: 2.8 };
