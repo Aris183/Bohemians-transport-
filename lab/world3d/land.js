@@ -2,7 +2,7 @@
 // (krajina, vozidla, klepnutí) a mají je používat i budoucí ruční řízení auta a pilotování letadla.
 import { N, T, B, TILE_M, HSTEP, isRoadBld } from '../../src/config.js';
 import { state } from '../../src/state.js';
-import { isMouth, tileCorners, foundLevel, inTunnel, tunnelAxis, bridgeAxis, bridgeRun, bridgeBase, deckHeight, btype, doorFaces, stopAxis, laneAxis, slopeAxis, dgLinks, isWired } from '../../src/world.js';
+import { isMouth, tileCorners, foundLevel, inTunnel, tunnelAxis, bridgeAxis, bridgeRun, bridgeBase, deckHeight, btype, doorFaces, stopAxis, laneAxis, slopeAxis, dgLinks, isWired, railJoined, stubY } from '../../src/world.js';
 import { curveTile } from '../../src/curves.js';
 
 export const M = TILE_M;                               // metrů na pole
@@ -38,20 +38,16 @@ export function roadLink(x, y, dx, dy) {
   return !!(state.road[y][x] || isRoadBld(b) || (state.bridge[y][x] && state.bridge[y][x] < 4 && bridgeAxis(x, y) === ax));
 }
 export function roadArms(x, y) { const sa = laneAxis(x, y); return DIRS.filter(([dx, dy]) => (!sa || sa === (dx ? 'x' : 'y')) && roadLink(x + dx, y + dy, dx, dy)); }
-export function railArmsAt(x, y, sa) {
-  return DIRS.filter(([dx, dy]) => { const a = x + dx, b = y + dy, ax = dx ? 'x' : 'y'; return inM(a, b) && (!sa || sa === 'bad' || sa === ax) && (state.rail[b][a] === 1 || (state.tunnel[b][a] === (dx ? 3 : 4) && inTunnel(a, b)) || (state.bld[b][a] === B.RDEPOT && doorFaces(a, b, -dx, -dy)) || (state.bridge[b][a] > 3 && bridgeAxis(a, b) === ax)); });
-}
+export const railArmsAt = (x, y) => DIRS.filter(([dx, dy]) => railJoined(x, y, dx, dy));
 // Ramena koleje na poli { dirs, curve }: rovná i šikmá.
 export function trackAt(x, y) {
   const station = state.bld[y][x] === B.RSTOP, dg = state.dg[y][x], sa = dg ? null : slopeAxis(x, y) || (station ? stopAxis(x, y) : null);
-  const dirs = [...(state.rail[y][x] === 2 ? [] : railArmsAt(x, y, sa)), ...(dg ? dgLinks(x, y) : [])];
-  return { dirs: dirs.length ? dirs : sa === 'y' ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]], curve: curveTile(x, y) };
+  const dirs = [...railArmsAt(x, y), ...(dg ? dgLinks(x, y) : [])];
+  return { dirs: dirs.length ? dirs : sa === 'y' || (!sa && stubY(x, y)) ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]], curve: curveTile(x, y) };
 }
 export const railBridgeAxis = (x, y) => state.bridge[y][x] > 3 ? bridgeAxis(x, y) : null;
 export function wireArms(x, y) {
-  const own = stopAxis(x, y) || railBridgeAxis(x, y) || slopeAxis(x, y);
-  const ok = (dx, dy) => { const a = x + dx, b = y + dy; if (!inM(a, b) || !isWired(a, b) || state.rail[b][a] === 2) return false; const s = stopAxis(a, b) || railBridgeAxis(a, b), ax = dx ? 'x' : 'y'; return (!s || s === ax) && (!own || own === ax || own === 'bad') && (state.bld[b][a] !== B.RDEPOT || doorFaces(a, b, -dx, -dy)); };
-  return [...(state.rail[y][x] === 2 ? [] : DIRS.filter(([dx, dy]) => ok(dx, dy))), ...dgLinks(x, y).filter(([dx, dy]) => isWired(x + dx, y + dy))];
+  return [...railArmsAt(x, y).filter(([dx, dy]) => isWired(x + dx, y + dy)), ...dgLinks(x, y).filter(([dx, dy]) => isWired(x + dx, y + dy))];
 }
 
 // ---- výška jízdní dráhy (vozovka nebo koleje) v metrech v bodě (fx, fy) ----
