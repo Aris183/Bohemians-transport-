@@ -2,6 +2,7 @@
 // Délky a šířky jsou z cs.wikipedia.org, kde je stránka uvádí (viz NAVRH-fotky-modelu.md); ostatní míry, tvary a barvy jsou odhad bez porovnání s fotkou.
 import { both } from './common.js';
 import { road, paint, spin, cargoBody, M } from './road.js';
+import { E_TRUCKS } from './electric3d.js';
 
 // Starší auta s úzkou kapotou a volnými blatníky: kapota, chladič, blatníky s nášlapem.
 function oldFront(t, o) {
@@ -12,6 +13,7 @@ function oldFront(t, o) {
 }
 
 const TRUCKS = {
+  ...E_TRUCKS,   // elektrická auta (electric3d.js)
   // Praga L (1912–1936): dřevěná kabina, hranatý stojatý chladič, loukoťová kola.
   praga_l: { L: 5.7, bed: { a: [2.5, 5.65], w: 0.98, y: 0.98, h: 0.42, side: 0x6f7a52, boxH: 2.45 }, make(mail) {
     const t = road(5.7), P = paint(mail ? 0xd9a62b : 0x5f6b48), D = M.frame; t.frame(0.15, 5.6, 0.62, 0.78, 0.4);

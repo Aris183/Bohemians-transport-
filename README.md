@@ -231,6 +231,7 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
   - Auto s modelem v zatáčce plynule natáčí (`roadHeading` v `lab/car3d.js`) a sklápí se podle svahu a mostu. Je to jen kresba, simulace dál zná čtyři směry.
   - Tvary a barvy jsou zatím odhad bez porovnání s fotkami (stav u každého typu v `NAVRH-fotky-modelu.md`).
   - Obrázky závisí i na stupni sněhu (`look.level`). Ořez v portálu, jízda mimo silnici a potápění řeší `truck()` v `renderer.js` stejně pro 2D i 3D.
+  - **Elektrická auta a elektrobusy** (SOR EBN 10,5, Škoda Perun, Škoda E’City 12, Tesla Semi) jsou v `lab/models/electric3d.js`, `trucks3d.js` a `buses3d.js` si je jen připojí. Tesla Semi je tahač, náklad proto veze krátký návěs (herní odhad, celek 12,1 m jako autobus). Zjednodušenou podobu pro pohled z kabiny a pro 3D mapu z dálky mají v `src/evlook.js` (délka, barvy, schránky na střeše) a kreslí ji `cabcars.js`.
   - Test: `tools/smoke-car3d.js`.
 - **Podniky ve 3D:** `lab/models/industry.js` staví modely ze stejných popisů v metrech jako 2D kresba (`src/factoryart.js`), takže změna popisu se projeví v obou. Háček `view3d.plant`, mezipaměť v `lab/plant3d.js`. Kouř, těžní kola a křídla mlýna jsou dál 2D přes model.
 - **Dopravní stavby ve 3D:** `lab/models/transport.js` (depa, nádraží, zastávky, letiště, měnírna, rozvodna) kreslí `lab/build3d.js` přes háček `view3d.building` v `renderer.js`. Hraniční nádraží je zatím kreslené.
@@ -357,6 +358,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `cab3d.js`, `cabcars.js`, `cabtown.js`, `cabplane.js`, `cabtrees.js` | Díly pohledu z kabiny: prostorové kreslení, vozidla, stavby, kabina letadla, stromy. |
 | `power.js`, `powerart.js` | Napájení troleje: sítě, výkon a stavba vedení a měníren; jejich kreslení. |
 | `renew.js`, `renewart.js` | Vítr, slunce a úložiště: počasí, výkon a pravidla stavby; jejich kreslení. |
+| `evlook.js` | Délky, barvy a střešní schránky elektrických vozidel pro zjednodušené modely v kabině a na 3D mapě. |
 | `ebus.js` | Elektrobusy a elektrická auta: baterie, cesta na nabití, nabíjení v depu a texty. Sloupek u depa kreslí `powerart.js` (`drawCharger`). |
 | `weather.js` | Déšť, sníh a sjízdnost silnic (`roadGrip()`). Simulace, nic neukládá. Návrh stoupání vody je v `NAVRH-pocasi.md`. |
 | `seasons.js` | Vzhled podle období: `look` (podoba listí, stupeň sněhu 0–3 a otisk `key` pro mezipaměti), barvy a pomůcka `snowOn` pro plochy otočené nahoru. Bloky podkladu se při změně `look.key` překreslují po jednom za snímek a prolnou se. |
