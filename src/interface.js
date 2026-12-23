@@ -1,4 +1,5 @@
 // Horní lišta, tlačítka dole (hlavní nabídka a podnabídka Cesty), panel náhledu stavby, panely nahoře (budova, auto, banka, výběr mostu).
+import { weatherInfo } from './weather.js';
 import { initDepotUI, buildDepot, closeNew, refreshNew, depotSigOf } from './depotui.js';
 import { priceOf, EXPORT, RENEW, BIG_AIRPORT_YEAR, isAirport, WIRE_YEAR, TW, TH, DAY_TICKS, INTEREST, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode, INDUSTRY_TYPES } from './config.js';
 import { wagonsOn } from './import.js';
@@ -107,7 +108,7 @@ export function refreshHud() {
   if (barYear !== currentYear()) { barYear = currentYear(); refreshButtons(); }   // nový rok může odemknout nástroj
   if (econ.factor !== shownFactor) { shownFactor = econ.factor; buildBar(); }   // ceny na tlačítkách se po zdražení přepíšou
   el('m').innerHTML = '<b' + (state.money < 0 ? ' class="neg"' : '') + '>' + state.money + ' Kč</b>' + (state.loan ? ' · dluh ' + state.loan : '') + ' ▾';   // v mínusu červeně
-  el('d').textContent = formatDate(state.day); el('d').title = eraOfDay(state.day).name;
+  const wi = weatherInfo(); el('d').textContent = formatDate(state.day) + ' ' + wi.icon; el('d').title = eraOfDay(state.day).name + ', ' + wi.text;
   if (el('fp').style.display === 'flex' && Date.now() - fleetAt > 1500) showFleet();   // přehled vozidel se průběžně obnovuje
   if (state.truckSel) {
     if (sigOf(state.truckSel) !== truckSig) showTruck(state.truckSel);   // vlaječka se změnila (auto dojelo do depa)
@@ -337,7 +338,7 @@ function truckDetails(k) {
     ...(isEv(k) ? [batLine(k)] : []),
     (old ? '⚠️ <b class="neg">' : '') + 'Stáří ' + years(age) + ' z ' + TRUCK_LIFE + (old ? ' – dosloužilé</b>' : '') + (k.ship ? '' : ' · poruch ' + (k.breaks || 0) +
       ' · <small>servis sám pod ' + SERVICE_AT + ' % (' + COST.service + ' Kč)</small>'),
-    'Ujeto ' + (k.odo || 0) + ' polí · provoz ' + (k.ship ? priceOf(r.truck * modelOf(k).run) : r.truck) + ' Kč/měs.' + (r.perTile ? ' + ' + r.perTile + ' Kč/pole' : '') + ' (tento měsíc ' + truckMonthCost(k) + ' Kč)',
+    'Ujeto ' + (k.odo || 0) + ' polí · provoz ' + (k.ship ? priceOf(r.truck * modelOf(k).run) : r.truck) + ' Kč/měs.' + (r.perTile ? ' + ' + r.perTile + ' Kč/pole' : '') + ' (tento měsíc ' + truckMonthCost(k) + ' Kč)' + (!isTrain(k) && !k.air && weatherInfo().slow > 0 ? '<br>❄️ Sníh na silnici: o <b>' + weatherInfo().slow + ' %</b> pomaleji' : ''),
     (k.ship ? 'Vydělala' : isBus(k) || isTrain(k) ? 'Vydělal' : 'Vydělalo') + ' <b>' + (k.earned || 0) + ' Kč</b> · provoz a servis celkem ' + (k.costs || 0) + ' Kč' +
       (isPax(k) ? (k.ship ? '<br>Převezla ' : '<br>Převezl ') + (k.carried || 0) + (isMail(k) ? ' ks pošty' : ' lidí') + (k.lastTrip ? ' · poslední jízda: ' + k.lastTrip.n + (isMail(k) ? ' ks, ' : ' lidí, ') + k.lastTrip.days + ' d., ' + k.lastTrip.gain + ' Kč (' + k.lastTrip.pct + ' % ceny)' : '') : ''),
   ].join('<br>');

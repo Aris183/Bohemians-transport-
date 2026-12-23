@@ -1,6 +1,7 @@
 // Kresba lodí a přístavů. Nic nemění, jen kreslí; kreslicí funkce (P, box, …) dostane od renderer.js jako první parametr (PW).
 // Loď je malý prostorový model v polích (a = dopředu, l = doprava, u = nahoru v pixelech) promítnutý stejně jako mapa, takže se otáčí plynule do všech směrů.
 import { DOORS } from './world.js';
+import { snowOn } from './seasons.js';
 
 const tint = (hex, f) => { const n = parseInt(hex.slice(1), 16), q = v => Math.max(0, Math.min(255, Math.round(v * f))); return 'rgb(' + q(n >> 16) + ',' + q(n >> 8 & 255) + ',' + q(n & 255) + ')'; };
 // Podoby lodí: L délka, W šířka (v polích, kvůli úzkým řekám zmenšené), hull/deck barvy, fb = výška boku prázdné lodi (px),
@@ -54,7 +55,7 @@ export function shipArt(PW, look, pose, k) {
     const q = [[a0, -w / 2], [a1, -w / 2], [a1, w / 2], [a0, w / 2]], b = fb + z;
     q.forEach(([a, l], i) => { const [c, e] = q[(i + 1) % 4], na = e - l, nl = -(c - a), L = Math.hypot(na, nl) || 1, wx = (na * ch - nl * sh) / L, wy = (na * sh + nl * ch) / L; if (wx + wy <= 0.02) return; PW.poly([S(a, l, b), S(c, e, b), S(c, e, b + h), S(a, l, b + h)], tint(col, 0.66 + 0.26 * Math.max(0, wy)));
       if (m.win && a1 - a0 > 0.3 && Math.abs(a - c) > 0.1) for (let j = 0, n = Math.round((a1 - a0) / 0.13); j < n; j++) { const f = (j + 0.2) / n, g = (j + 0.75) / n; PW.poly([S(a + (c - a) * f, l, b + h * 0.35), S(a + (c - a) * g, l, b + h * 0.35), S(a + (c - a) * g, l, b + h * 0.8), S(a + (c - a) * f, l, b + h * 0.8)], '#42606f'); } });
-    PW.poly(q.map(([a, l]) => S(a * 1 + (a > (a0 + a1) / 2 ? 0.015 : -0.015), l * 1.08, b + h)), top);
+    PW.poly(q.map(([a, l]) => S(a * 1 + (a > (a0 + a1) / 2 ? 0.015 : -0.015), l * 1.08, b + h)), snowOn(top, 0.85));
   };
   const parts = [], add = (d, fn) => parts.push([d, fn]);
   const deckOf = (a0, a1, w) => [[a0, -w / 2], [a1, -w / 2], [a1, w / 2], [a0, w / 2]];
@@ -91,7 +92,7 @@ export function portArt(PW, ox, oy, face, info, t) {
   const R = (u0, v0, u1, v1) => { const f = v => (dx + dy > 0 ? v : 2 - v), [a, b] = [f(v0), f(v1)].sort((p, q) => p - q); return dx ? [ox + a, oy + u0, b - a, u1 - u0] : [ox + u0, oy + a, u1 - u0, b - a]; };
   const flat = (r, c, z = 0) => { const [x, y, w, d] = r; PW.poly([PW.P(x, y), PW.P(x + w, y), PW.P(x + w, y + d), PW.P(x, y + d)].map(p => [p[0], p[1] - z]), c); };
   // plocha: štěrk, dlážděné nábřeží s kamennou hranou, spáry
-  flat(R(0, 0, 2, 2), '#a39b88'); flat(R(0.04, 0.04, 1.96, 1.2), '#b0a893'); PW.box(...R(0, 1.2, 2, 2), 0, 1.6, '#8f8a7e', '#c2bcae');
+  flat(R(0, 0, 2, 2), snowOn('#a39b88', 0.8)); flat(R(0.04, 0.04, 1.96, 1.2), snowOn('#b0a893', 0.8)); PW.box(...R(0, 1.2, 2, 2), 0, 1.6, '#8f8a7e', snowOn('#c2bcae', 0.55));
   const Q = (u, v, z = 1.6) => { const r = R(u, v, u, v), p = PW.P(r[0], r[1]); return [p[0], p[1] - z]; };
   for (let i = 1; i < 8; i++) PW.line(Q(i / 4, 1.24), Q(i / 4, 1.9), 'rgba(90,84,74,.35)', 0.5); PW.line(Q(0, 1.55), Q(2, 1.55), 'rgba(90,84,74,.35)', 0.5); PW.line(Q(0, 1.9), Q(2, 1.9), '#ddd8cb', 1.4);
   [0.12, 0.7, 1.3, 1.88].forEach(u => { const p = Q(u, 1.82); PW.ellipse(p[0], p[1], 1.5, 0.8, '#2c2e31'); PW.ellipse(p[0], p[1] - 1.6, 1.8, 0.9, '#44474b'); });   // pachole na uvazování
@@ -102,11 +103,11 @@ export function portArt(PW, ox, oy, face, info, t) {
     for (const [a, b] of [[0.08, 0.26], [0.41, 0.59], [0.74, 0.92]]) (L ? PW.wallL : PW.wallR)(x, y, w, d, a, b, 0, 6.6, '#4d3a2c');
     (L ? PW.wallL : PW.wallR)(x, y, w, d, 0, 1, 7.6, 8.4, '#e6dcc4');
     const e = 0.06, h = 9, p = (a, b, z) => { const q = PW.P(a, b); return [q[0], q[1] - z]; }, X0 = x - e, X1 = x + w + e, Y0 = y - e, Y1 = y + d + e, z = 10;
-    if (L) { const m = y + d / 2; PW.poly([p(x + w, y, z), p(x + w, y + d, z), p(x + w, m, z + h)], '#8f4c39'); PW.poly([p(X0, Y0, z), p(X1, Y0, z), p(X1, m, z + h), p(X0, m, z + h)], '#4c5058'); PW.poly([p(X0, Y1, z), p(X1, Y1, z), p(X1, m, z + h), p(X0, m, z + h)], '#6b7079'); for (let i = 1; i < 8; i++) PW.line(p(X0 + (X1 - X0) * i / 8, Y1, z), p(X0 + (X1 - X0) * i / 8, m, z + h), 'rgba(40,44,50,.35)', 0.5); PW.line(p(X0, m, z + h), p(X1, m, z + h), '#878d96', 1); }
-    else { const m = x + w / 2; PW.poly([p(x, y + d, z), p(x + w, y + d, z), p(m, y + d, z + h)], '#a85c45'); PW.poly([p(X0, Y0, z), p(X0, Y1, z), p(m, Y1, z + h), p(m, Y0, z + h)], '#6b7079'); PW.poly([p(X1, Y0, z), p(X1, Y1, z), p(m, Y1, z + h), p(m, Y0, z + h)], '#50545c'); for (let i = 1; i < 8; i++) PW.line(p(X1, Y0 + (Y1 - Y0) * i / 8, z), p(m, Y0 + (Y1 - Y0) * i / 8, z + h), 'rgba(40,44,50,.35)', 0.5); PW.line(p(m, Y0, z + h), p(m, Y1, z + h), '#878d96', 1); }
+    if (L) { const m = y + d / 2; PW.poly([p(x + w, y, z), p(x + w, y + d, z), p(x + w, m, z + h)], '#8f4c39'); PW.poly([p(X0, Y0, z), p(X1, Y0, z), p(X1, m, z + h), p(X0, m, z + h)], snowOn('#4c5058', 1, 0.88)); PW.poly([p(X0, Y1, z), p(X1, Y1, z), p(X1, m, z + h), p(X0, m, z + h)], snowOn('#6b7079', 1, 1)); for (let i = 1; i < 8; i++) PW.line(p(X0 + (X1 - X0) * i / 8, Y1, z), p(X0 + (X1 - X0) * i / 8, m, z + h), 'rgba(40,44,50,.35)', 0.5); PW.line(p(X0, m, z + h), p(X1, m, z + h), '#878d96', 1); }
+    else { const m = x + w / 2; PW.poly([p(x, y + d, z), p(x + w, y + d, z), p(m, y + d, z + h)], '#a85c45'); PW.poly([p(X0, Y0, z), p(X0, Y1, z), p(m, Y1, z + h), p(m, Y0, z + h)], snowOn('#6b7079', 1, 1)); PW.poly([p(X1, Y0, z), p(X1, Y1, z), p(m, Y1, z + h), p(m, Y0, z + h)], snowOn('#50545c', 1, 0.88)); for (let i = 1; i < 8; i++) PW.line(p(X1, Y0 + (Y1 - Y0) * i / 8, z), p(m, Y0 + (Y1 - Y0) * i / 8, z + h), 'rgba(40,44,50,.35)', 0.5); PW.line(p(m, Y0, z + h), p(m, Y1, z + h), '#878d96', 1); }
   });
   // přístavní domek s čekárnou a vlajkou
-  add(1.48, 0.2, 1.88, 0.74, r => { PW.box(...r, 0, 7, '#e8dcb8', '#d8caa2'); PW.wallL(...r, 0.15, 0.42, 2.6, 5.4, '#5a7f92'); PW.wallL(...r, 0.58, 0.86, 0, 5.2, '#5a4030'); PW.wallR(...r, 0.2, 0.44, 2.6, 5.4, '#4a6b7c'); PW.wallR(...r, 0.58, 0.82, 2.6, 5.4, '#4a6b7c'); PW.box(r[0] - 0.05, r[1] - 0.05, r[2] + 0.1, r[3] + 0.1, 7, 1.4, '#8a4a38', '#a85a44');
+  add(1.48, 0.2, 1.88, 0.74, r => { PW.box(...r, 0, 7, '#e8dcb8', '#d8caa2'); PW.wallL(...r, 0.15, 0.42, 2.6, 5.4, '#5a7f92'); PW.wallL(...r, 0.58, 0.86, 0, 5.2, '#5a4030'); PW.wallR(...r, 0.2, 0.44, 2.6, 5.4, '#4a6b7c'); PW.wallR(...r, 0.58, 0.82, 2.6, 5.4, '#4a6b7c'); PW.box(r[0] - 0.05, r[1] - 0.05, r[2] + 0.1, r[3] + 0.1, 7, 1.4, '#8a4a38', snowOn('#a85a44'));
     const p = PW.P(r[0] + r[2] / 2, r[1] + r[3] / 2), y = p[1] - 19, s = Math.sin((t || 0) * 3) * 0.7; PW.line([p[0], p[1] - 8], [p[0], y], '#d8d8d2', 0.8); PW.poly([[p[0], y], [p[0] + 7, y + 1 + s], [p[0] + 7, y + 4 + s], [p[0], y + 4]], '#2a62a8'); PW.poly([[p[0] + 2, y + 2 + s * 0.3], [p[0] + 5, y + 2 + s * 0.6], [p[0] + 5, y + 3 + s * 0.6], [p[0] + 2, y + 3 + s * 0.3]], '#f4f4f0'); });
   // zboží na nábřeží: podle skladu překládky, jinak pár beden
   const goods = info.goods && info.goods.length ? info.goods : [null];
