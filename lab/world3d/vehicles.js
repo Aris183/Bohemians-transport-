@@ -3,11 +3,12 @@
 import { InstancedMesh, Group, DynamicDrawUsage } from '../vendor/three.min.js';
 import { WAGON_M, COUPLE_M, TILE_M } from '../../src/config.js';
 import { state } from '../../src/state.js';
-import { effWagons, isTrain, isPlane } from '../../src/trucks.js';
+import { effWagons, isTrain, isPlane, isHeli } from '../../src/trucks.js';
 import { slopeAxis } from '../../src/world.js';
 import { curvePoint } from '../../src/curves.js';
 import { offRoad, headingOf, SINK_STEPS } from '../../src/drive.js';
 import { modelOfCar } from '../../src/cabcars.js';
+import { airModel, Spinners } from './aircraft.js';
 import { compile, toGeometry } from './model.js';
 import { M, LEV, inM, rideY } from './land.js';
 
@@ -25,10 +26,10 @@ function warp(px, py, seq, i, n) {
 }
 
 export class Fleet {
-  constructor(scene, material) { this.mat = material; this.group = new Group(); scene.add(this.group); this.rec = new Map(); this.kinds = new Map(); this.list = []; this.tickNo = 0; this.t1 = 0; this.seq = new Int16Array(2 * (KEEP + 130)); this.shown = 0; }
+  constructor(scene, material) { this.mat = material; this.group = new Group(); scene.add(this.group); this.spin = new Spinners(this.group, material); this.rec = new Map(); this.kinds = new Map(); this.list = []; this.tickNo = 0; this.t1 = 0; this.seq = new Int16Array(2 * (KEEP + 130)); this.shown = 0; }
   reset() { this.rec.clear(); this.list.length = 0; for (const q of this.kinds.values()) { this.group.remove(q.mesh); q.mesh.geometry.dispose(); q.mesh.dispose(); } this.kinds.clear(); }
   kind(model, train) {
-    let q = this.kinds.get(model); if (q) return q; const t = compile(model, { kind: 'car', gauge: train }); q = { t, n: 0, near: 1e9, used: this.tickNo, mesh: null, cap: 0 }; this.grow(q, 8, toGeometry(t)); this.kinds.set(model, q); return q;
+    let q = this.kinds.get(model); if (q) return q; const t = compile(model, { kind: 'car', gauge: train }); q = { t, n: 0, near: 1e9, used: this.tickNo, mesh: null, cap: 0, spin: model.spin }; this.grow(q, 8, toGeometry(t)); this.kinds.set(model, q); return q;
   }
   grow(q, cap, geo) { if (q.mesh) { this.group.remove(q.mesh); q.mesh.dispose(); } const m = q.mesh = new InstancedMesh(geo || q.geo, this.mat, cap); q.geo = m.geometry; q.cap = cap; m.instanceMatrix.setUsage(DynamicDrawUsage); m.frustumCulled = false; m.matrixAutoUpdate = false; m.castShadow = true; m.count = 0; this.group.add(m); }
   // Po kroku simulace. now = čas v ms.
@@ -38,8 +39,8 @@ export class Fleet {
       let r = this.rec.get(k); if (!r) this.rec.set(k, r = { k, n: 0, a: new Float32Array(STRIDE), b: new Float32Array(STRIDE), kinds: [], tiles: new Int16Array(KEEP * 2), nt: 0, yaw: null, seen: 0, fresh: true, x: 0, y: 0, z: 0 }); r.seen = this.tickNo;
       if (!k.out) { r.n = 0; r.fresh = true; r.nt = 0; r.yaw = null; continue; }
       const parts = isTrain(k) ? 1 + effWagons(k).length : 1; if (r.b.length < parts * STRIDE) { const a = new Float32Array(parts * STRIDE), b = new Float32Array(parts * STRIDE); b.set(r.b); r.a = a; r.b = b; }
-      const old = r.n; r.a.set(r.b); this.track(r); r.n = isPlane(k) ? this.plane(r) : isTrain(k) ? this.train(r) : this.car(r);
-      for (let i = 0; i < r.n; i++) { const o = i * STRIDE; if (r.fresh || i >= old || Math.abs(r.b[o] - r.a[o]) + Math.abs(r.b[o + 2] - r.a[o + 2]) > 60) for (let j = 0; j < STRIDE; j++) r.a[o + j] = r.b[o + j]; r.kinds[i] = this.kind(modelOfCar(k, i), isTrain(k)); r.kinds[i].used = this.tickNo; }
+      const old = r.n; r.a.set(r.b); this.track(r); r.n = isPlane(k) || isHeli(k) ? this.plane(r) : isTrain(k) ? this.train(r) : this.car(r);
+      for (let i = 0; i < r.n; i++) { const o = i * STRIDE; if (r.fresh || i >= old || Math.abs(r.b[o] - r.a[o]) + Math.abs(r.b[o + 2] - r.a[o + 2]) > 60) for (let j = 0; j < STRIDE; j++) r.a[o + j] = r.b[o + j]; r.kinds[i] = this.kind(isPlane(k) || isHeli(k) ? airModel(k) : modelOfCar(k, i), isTrain(k)); r.kinds[i].used = this.tickNo; }
       r.fresh = false; this.list.push(r);
     }
     if (this.tickNo % 100 === 0) { for (const [k, r] of this.rec) if (r.seen !== this.tickNo) this.rec.delete(k); for (const [m, q] of this.kinds) if (this.tickNo - q.used > 1200) { this.group.remove(q.mesh); q.geo.dispose(); q.mesh.dispose(); this.kinds.delete(m); } }
@@ -71,7 +72,11 @@ export class Fleet {
     const d = wrap(want - r.yaw); r.yaw += Math.max(-0.42, Math.min(0.42, d));   // otočka na konci cesty netrvá jediný krok
     const c = Math.cos(r.yaw), s = Math.sin(r.yaw), X = x - s * LANE, Y = y + c * LANE, f = rideY(X + 0.5 + c * L * 0.7, Y + 0.5 + s * L * 0.7), b = rideY(X + 0.5 - c * L * 0.7, Y + 0.5 - s * L * 0.7); this.put(r, 0, X, Y, (f + b) / 2 + ROAD_TOP, r.yaw, Math.atan2(f - b, L * 1.4 * M), 0); return 1;
   }
-  plane(r) { const k = r.k, z = k.z || 0; this.put(r, 0, k.x, k.y, (k.g || 0) * LEV + 0.15 + z * M, k.hd || 0, z > 0.05 ? k.pt || 0 : 0, k.bk || 0); return 1; }
+  // Letadlo i vrtulník: poloha, výška nad hladinou k.g, směr, sklon a náklon rovnou ze simulace. V hangáru se nekreslí. Ostruhová letadla stojí na zemi se zdviženou přídí.
+  plane(r) {
+    const k = r.k, z = k.z || 0, up = Math.min(1, z / 0.25); if (k.ph === 'hangar') { r.fresh = true; return 0; }
+    this.put(r, 0, k.x, k.y, (k.g || 0) * LEV + 0.15 + z * M, k.hd || 0, k.heli ? k.pt || 0 : (z > 0.05 ? k.pt || 0 : 0) + (airModel(k).pitch || 0) * (1 - up), k.bk || 0); return 1;
+  }
   // Vlak: každý vůz sedí na kolejích dvěma body (podvozky). Lokomotiva kolem k.x, k.y, vagóny po její stopě (k.hist), při couvání po trase před ní.
   train(r) {
     const k = r.k, n = this.sequence(r, k.rev ? 128 : 4), wag = effWagons(k).length, L0 = modelOfCar(k, 0).len, b = 0.32 * L0, W = this; let cx = k.x, cy = k.y, done = 0, j = 0, cur = this.at, ok = true;
@@ -89,7 +94,7 @@ export class Fleet {
   }
   // Každý snímek: dopočítá polohy mezi kroky a zapíše je do instancí. cam = poloha kamery, far = dohled vozidel.
   frame(now, cam, far, fine, shadow) {
-    const t = Math.min(1, Math.max(0, (now - this.t1) / 50)); this.shown = 0; for (const q of this.kinds.values()) { q.n = 0; q.near = 1e9; }
+    const t = Math.min(1, Math.max(0, (now - this.t1) / 50)); this.shown = 0; this.spin.begin(); const dt = Math.min(0.1, Math.max(0, (now - (this.t0 || now)) / 1000)); this.t0 = now; for (const q of this.kinds.values()) { q.n = 0; q.near = 1e9; }
     for (let e = 0; e < this.list.length; e++) {
       const r = this.list[e], a = r.a, b = r.b;
       for (let i = 0; i < r.n; i++) {
@@ -98,9 +103,11 @@ export class Fleet {
         let dy = b[o + 3] - a[o + 3]; if (dy > Math.PI) dy -= 2 * Math.PI; else if (dy < -Math.PI) dy += 2 * Math.PI; const yaw = a[o + 3] + dy * t, pit = a[o + 4] + (b[o + 4] - a[o + 4]) * t, rol = a[o + 5] + (b[o + 5] - a[o + 5]) * t; if (!i) r.dir = yaw;
         const c = Math.cos(yaw), s = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit), cr = Math.cos(rol), sr = Math.sin(rol), m = q.mesh.instanceMatrix.array, g = q.n * 16;   // osy modelu: X dopředu, Y nahoru, Z doprava
         m[g] = c * cp; m[g + 1] = sp; m[g + 2] = s * cp; m[g + 3] = 0; const ux = -c * sp, uy = cp, uz = -s * sp, wx = -s, wz = c; m[g + 4] = ux * cr + wx * sr; m[g + 5] = uy * cr; m[g + 6] = uz * cr + wz * sr; m[g + 7] = 0; m[g + 8] = wx * cr - ux * sr; m[g + 9] = -uy * sr; m[g + 10] = wz * cr - uz * sr; m[g + 11] = 0; m[g + 12] = x; m[g + 13] = y; m[g + 14] = z; m[g + 15] = 1;
+        if (q.spin) { const w = r.k.heli ? r.k.rpm || 0 : r.k.z > 0.02 || r.k.v ? 1 : 0; if (state.speedIndex !== 3 && !state.paused) r.ang = ((r.ang || 0.5) + dt * w * 26) % 6.2832; this.spin.add(m, g, q.spin, w, r.ang || 0.5); }
         q.n++; this.shown++; if (d < q.near) q.near = d;
       }
     }
+    this.spin.end();
     for (const q of this.kinds.values()) { const m = q.mesh, p = q.geo.userData.part; m.visible = q.n > 0; if (!q.n) continue; m.count = q.n; m.instanceMatrix.needsUpdate = true; m.castShadow = q.near < shadow; q.geo.setDrawRange(0, q.near < fine ? p[1] + p[2] : p[1]); }
   }
   // Nejbližší vozidlo k bodu obrazovky (do r bodů). project(x, y, z, out) → out.x, out.y, out.z (hloubka).

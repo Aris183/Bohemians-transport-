@@ -3,8 +3,9 @@
 import { N, T, B, SIZE, RENEW, REGROW_DAYS } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { tileCorners } from '../../src/world.js';
-import { houseModel, industryModel, renewModel, platformModel, stopModel, depotModel, airportParts } from '../../src/cabtown.js';
+import { heliportParts, houseModel, industryModel, renewModel, platformModel, stopModel, depotModel, airportParts } from '../../src/cabtown.js';
 import { block, post, mark } from '../../src/cab3d.js';
+import { PADS } from '../../src/heli.js';
 import { layoutOf, pavedRects } from '../../src/air.js';
 import { cabLook } from '../../src/nuclear.js';
 import { exportOut } from '../../src/power.js';
@@ -55,7 +56,16 @@ function airport(b, st) {
   }
   airportParts(big).forEach(([dx, dy, md, turn], i) => b.model(once('ap' + big + i, () => compile(md, { kind: 'plant' })), X(dx), g, Y(dy), turn || 0));
 }
+// Heliport 2 × 2: beton, dvě přistávací plochy s kruhem a písmenem H (rozmístění jako src/heliart.js), vzadu hangár s kabinou řízení a větrný rukáv.
+function heliport(b, st) {
+  const g = groundY(st.x + 1, st.y + 1), X = v => (st.x + v) * M, Y = v => (st.y + v) * M, rect = (x0, y0, x1, y1, h, c, lay = 0) => b.poly([[X(x0), g + h, Y(y0)], [X(x1), g + h, Y(y0)], [X(x1), g + h, Y(y1)], [X(x0), g + h, Y(y1)]], [0, 1, 0], c, lay), disc = (x, y, r, h, c) => b.poly(Array.from({ length: 20 }, (_, i) => [X(x + Math.cos(i * 0.31416) * r), g + h, Y(y + Math.sin(i * 0.31416) * r)]), [0, 1, 0], c, 0);
+  rect(0.04, 0.04, 1.96, 1.96, 0.08, '#a4a8a8', LAY.concrete);
+  for (const [x, y] of PADS) { rect(x - 0.012, 0.76, x + 0.012, y, 0.1, '#e8bc3a'); disc(x, y, 0.42, 0.12, '#f2f2ea'); disc(x, y, 0.375, 0.15, '#5b6166'); for (const q of [[-0.13, -0.17, -0.07, 0.17], [0.07, -0.17, 0.13, 0.17], [-0.07, -0.03, 0.07, 0.03]]) rect(x + q[0], y + q[1], x + q[2], y + q[3], 0.18, '#f2f2ea'); b.sec = FINE; for (let i = 0; i < 8; i++) { const a = i * 0.7854 + 0.39, lx = X(x + Math.cos(a) * 0.465), lz = Y(y + Math.sin(a) * 0.465); b.box(lx - 0.14, lx + 0.14, g, g + 0.3, lz - 0.14, lz + 0.14, '#ffe27a'); } b.sec = BASE; }
+  heliportParts().forEach(([dx, dy, md, turn], i) => b.model(once('hp' + i, () => compile(md, { kind: 'plant' })), X(dx), g, Y(dy), turn || 0));
+  const px = X(1.9), pz = Y(0.86); b.beam(px, g, pz, px, g + 5.2, pz, 0.14, '#d8dade'); for (let i = 0; i < 4; i++) b.beam(px + i * 0.6, g + 5 - i * 0.12, pz, px + (i + 1) * 0.6, g + 4.88 - i * 0.12, pz, 0.62 - i * 0.1, i % 2 ? '#f2f2ea' : '#e0562e');
+}
 function station(b, st) {
+  if (st.heli) return heliport(b, st);
   const pax = st.kind === 'pax' || !!st.pax, g = groundY(st.x + 0.5, st.y + 0.5), sm = once('st' + pax, () => compile(stopModel(pax), { kind: 'plant', lay: f => f.n[2] > 0.9 ? LAY.concrete : LAY.plain }));
   if (st.air) return airport(b, st);
   if (st.rail) {
@@ -73,7 +83,7 @@ export function objects(b, x0, y0, x1, y1) {
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (state.bld[y][x] === B.HOUSE && state.house[y][x]) house(b, x, y);
   for (const [key, code] of INDS) for (const m of state.inds[key] || []) if (here(m)) { const z = SIZE[code] / 2; b.model(code === B.BORDER ? borderModel() : plantModel(code, plantLevel(code, m)), (m.x + z) * M, groundY(m.x + z, m.y + z), (m.y + z) * M, 0); }
   for (const s of state.stations) if (here(s)) station(b, s);
-  for (const d of state.depots) if (!d.air && here(d)) { const f = [[1, 0], [0, 1], [-1, 0], [0, -1]][d.face >= 0 ? d.face : 1]; stub(b, d.x, d.y, d.face, d.rail); b.model(once('dp' + !!d.rail, () => compile(depotModel(!!d.rail), { kind: 'house' })), (d.x + 0.5) * M, groundY(d.x + 0.5, d.y + 0.5), (d.y + 0.5) * M, angOf(...f)); }
+  for (const d of state.depots) if (!d.air && !d.heli && here(d)) { const f = [[1, 0], [0, 1], [-1, 0], [0, -1]][d.face >= 0 ? d.face : 1]; stub(b, d.x, d.y, d.face, d.rail); b.model(once('dp' + !!d.rail, () => compile(depotModel(!!d.rail), { kind: 'house' })), (d.x + 0.5) * M, groundY(d.x + 0.5, d.y + 0.5), (d.y + 0.5) * M, angOf(...f)); }
   for (const s of state.subs) if (here(s)) b.model(substModel(), (s.x + 0.5) * M, groundY(s.x + 0.5, s.y + 0.5), (s.y + 0.5) * M, 0);
   for (const s of state.exports) if (here(s)) { const d = exportOut(s.x, s.y) || [1, 0]; b.model(substModel(), (s.x + 0.5) * M, groundY(s.x + 0.5, s.y + 0.5), (s.y + 0.5) * M, angOf(...d)); }
   for (const r of state.renew) if (here(r)) { const z = SIZE[RENEW[r.kind].code] / 2; b.model(rotorless(r.kind), (r.x + z) * M, groundY(r.x + z, r.y + z), (r.y + z) * M, r.kind === 'wind' ? 0.6 : 0); }
