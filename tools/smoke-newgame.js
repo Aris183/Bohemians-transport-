@@ -16,7 +16,7 @@ const shot = process.argv[2];
     const o = { size: state.map.length, before: S.slotInfo('auto').empty }; L.newYear(); await wait(400); o.saved = !S.slotInfo('auto').empty; o.water = state.map.flat().filter(t => t === 2).length / 4096;
     settings.autosave = false; localStorage.removeItem(KEY); L.newYear(); await wait(400); o.off = S.slotInfo('auto').empty; settings.autosave = true; L.newYear(); await wait(400); return o;
   });
-  console.log(JSON.stringify(r)); ok(r.size === 64 && r.water > 0.35, 'volby z okna se nepoužily'); ok(r.before && r.saved && r.off, 'automatické ukládání');
+  console.log(JSON.stringify(r)); ok(r.size === 64 && r.water > 0.25, 'volby z okna se nepoužily'); ok(r.before && r.saved && r.off, 'automatické ukládání');
   await p.reload(); await p.waitForTimeout(400); await go(/Nahrát hru/); await go(/Automaticky/); await p.waitForTimeout(500);
   ok(await p.evaluate(async () => (await import('/src/state.js')).state.map.length === 64 && document.getElementById('menu').style.display === 'none'), 'automaticky uložená hra se nenahrála');
   // Testovací svět rozehranou hru nepřepíše

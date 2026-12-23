@@ -2,6 +2,16 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.127', d: '23. 12. 2026', name: 'Hra v souboru a vztahy s městem', items: [
+    '<b>Hra z telefonu na PC i zpátky:</b> ☰ → Uložit hru → <b>Uložit do souboru</b>. V telefonu jde soubor rovnou poslat. Na druhém zařízení dej Nahrát hru → Nahrát ze souboru.',
+    'Klepni na dům a zlepši si hodnocení města: <b>🌳 Vysadit stromy</b>, nebo <b>🤝 Podplatit město</b>. Úplatek ale může prasknout.',
+    '<b>⚖️ Vyvlastnění:</b> dům jde zbourat i proti vůli města. Stojí desetkrát víc než výkup a hodnocení hodně klesne.' ] },
+  { v: '0.126', d: '23. 12. 2026', name: 'Roční období a počasí', items: [
+    'Krajina se mění podle data: jaro, léto, barevný podzim a <b>zima se sněhem</b> na zemi, střechách, stromech i vlacích. Nová hra začíná 1. ledna, tedy pod sněhem.',
+    '<b>Prší a sněží</b>, na mapě i v pohledu z kabiny. Znak počasí je u data.',
+    'Na sněhu jezdí auta a autobusy pomaleji, nejvíc v čerstvém. Vlakům sníh nevadí a cestující se za zdržení nezlobí.',
+    'V Nastavení jde vypnout Roční období i Počasí na obrazovce.',
+    'Testovací svět: v Nastavení jsou tlačítka 🧪 pro skok na další období, déšť nebo sněžení.' ] },
   { v: '0.125', d: '23. 12. 2026', name: 'Opravy podle testera', items: [
     'Opraveno překrývání domů: když za nimi projíždí auto nebo vlak, domy se už nepřekreslují ve špatném pořadí. Semafory, troleje a závory už neprosvítají přes domy, které stojí před nimi.',
     'Opraveno problikávání domů v pohledu z kabiny.',

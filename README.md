@@ -59,6 +59,7 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 - **Vítr, slunce a úložiště (`renew.js`, kreslení `renewart.js`, čísla `RENEW`):** větrník 1×1 (od 1993, nejvýš 3 MW × 80–130 % podle výšky terénu, rozestup 2 pole), solární pole 3×3 (od 1998, 5 MW), úložiště 1×1 (od 2017, 60 MWh, 6 MW, při nabíjení se ztratí 10 %). Počasí se počítá z čísla mapy a dne, neukládá se. Co stojí do 3 polí od sebe, propojí se samo. Pořadí: vlaky → podniky → města → nabíjení → prodej; co elektrárny nestačí, přidá úložiště. Při prodeji sousedům se větrník zaplatí asi za 26 let, solární pole asi za 30 (ceny 15 000 a 25 000 Kč, úložiště 20 000 Kč, vše v cenách roku 1930). Stavějí se tedy hlavně kvůli vlastním podnikům, městům a vlakům.
 - **Elektrobusy a elektrická auta (`ebus.js`, čísla `EV` v `config.js`, modely s `electric` v `eras.js`):** SOR EBN 10,5 (2010), Škoda Perun (2013), Škoda E’City 12 (2021) a Tesla Semi (2023, i jako poštovní auto). V okně Nová vozidla mají vlastní záložku **⚡ Elektřina**, naftové modely se prodávají dál (`newestIn` elektrické vynechává). Vozidlo má baterii `k.bat` (0 až 1), která ubývá ujetými poli (plné +40 %, do kopce dvojnásob). Se slabou baterií zajede samo do svého depa (`k.service` + `k.chg`), tam se nabije (`k.recharge`) a vyjede dál. **Depo musí být spojené vedením s elektrárnou**, pak u něj stojí nabíjecí sloupek. Bez proudu vozidlo jezdí dál a s prázdnou baterií jede na 30 % rychlosti, nikdy neuvázne. Pořadí odběru: vlaky → podniky → města → nabíjení → úložiště → prodej. Provoz stojí 80 % měsíčně a 40 % za pole proti naftě, rozjezd trvá 60 % času.
   - *Naměřeno (2025, plné vozidlo, bez inflace, trasy 30 / 60 / 95 polí):* elektrobus se zaplatí za 0,83 / 0,89 / 0,96 roku (naftový 0,56 / 0,60 / 0,65), elektrické auto za 1,02 / 1,04 / 1,20 (naftové 0,71 / 0,79 / 0,77). Ročně vydělá elektrobus asi o 1 100 Kč víc a elektrické auto o 1 500 až 3 700 Kč víc než naftové, vyšší cena se tedy vrátí zhruba za 5 let, resp. 2 až 4 roky.
+- **Roční období a počasí (`weather.js`, vzhled `seasons.js` a `weatherart.js`, čísla `SNOW`):** sníh leží zhruba od prosince do února, prší nebo sněží asi čtvrtinu dnů, a to jen když je zataženo (proto při dešti dávají solární elektrárny méně). Auta a autobusy jedou na uježděném sněhu o 5 % pomaleji, v čerstvém až o 32 %; vlaky a letadla sníh nezpomalí a cestujícím se zdržení nepočítá. Naměřený dopad na roční zisk aut a autobusů je průměrně asi 1–4 %. Počasí se počítá z čísla mapy a dne, neukládá se. Znak počasí je u data, zpomalení v panelu vozidla.
 - Do mínusu se dostaneš jen úrokem a provozními náklady. Pak nejde nic stavět ani kupovat a hra varuje. Když jsi v mínusu **3 měsíce po sobě**, přijde **bankrot** a hra končí (Nová hra / Nahrát hru).
 - **Období a modely vozidel (`src/eras.js`, rozpracované):** čistá data bez závislostí: `ERAS` (devět období od 1918, 1939, 1945, 1948, 1969, 1989, 1993, 2004 a 2020 s názvem a krátkým popisem; jen text, nemění pravidla), `VEHICLES` (id, jméno, druh, od/do, rychlost, nosnost, cena: Soda N1–N3, Karoza K1–B3 a lokomotivy 1–6) a `BUILDINGS` (zatím jen data). Dotazy `vehiclesIn / newestIn / buildingsIn / canBuild / introducedIn (rok)`. Rok = `START_YEAR` + `state.day`. V depu se nabízí nejnovější model, vozidlo si ho pamatuje (`k.model`, uložení VERSION 36). Obrázek se k záznamu připojí polem `art`, bez něj se kreslí dnešní tvary. Jména jsou vymyšlená. Kontrola: `tools/smoke-eras.js`.
 
@@ -208,11 +209,12 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
 Když auto nenajde cestu, napíše to v panelu („nenašlo cestu – spoj zastávky silnicí“). Auta jezdí po silnicích, mostech, zastávkách a depech.
 
 ### Ukládání a nastavení
-- **Hodnocení městem (`rating.js`, čísla `RATING`):** −1000 až 1000, uložené u města (`t.rate`). Zlepšuje ho každá plněná potřeba města za měsíc a stromy v okolí, zhoršuje kácení a bourání domů. Od 200 (Dobré) smí hráč dům vykoupit a zbourat (cena podle druhu domu); kostel a poslední tři domy ne.
+- **Hodnocení městem (`rating.js`, čísla `RATING`):** −1000 až 1000, uložené u města (`t.rate`). Zlepšuje ho každá plněná potřeba města za měsíc a stromy v okolí, zhoršuje kácení a bourání domů. Od 200 (Dobré) smí hráč dům vykoupit a zbourat (cena podle druhu domu); kostel a poslední tři domy ne. Tlačítka po klepnutí na dům: vysadit stromy (jen do 250), podplatit (+200, 12 % že praskne, jednou za půl roku) a vyvlastnit (10× cena, hodnocení klesne 2,5× víc). Test: `tools/smoke-savefile.js`.
 - **Průhlednost (`seethrough.js`, 🏠 na dolní liště nebo klávesa X):** panel jako v OpenTTD. Horní řada zprůhlední druh věcí (popisky, stromy, domy, podniky, nádraží a depa, mosty, vedení), spodní řada „skrýt“ je úplně schová. Je to jen vzhled, uložené hry se to netýká.
 - **Automatické ukládání:** každý Nový rok do zvláštní pozice „Automaticky“ (v Nahrát hru nahoře), vypíná se v Nastavení. Testovací svět se neukládá.
 - **Uložit hru / Nahrát hru:** 3 pozice v úložišti prohlížeče (localStorage). Uložená hra zůstává jen v tom prohlížeči a na tom zařízení. V seznamu pozic je vidět i velikost mapy; hra se nahraje ve své velikosti.
 - **Nastavení:** nápověda zapnuto/vypnuto, velká tlačítka, kvalita grafiky (nízká / střední / vysoká), celá obrazovka, **ukazatel FPS**, **inflace cen** (vypnutá / nízká / střední / vysoká), **provozní náklady** (ceny pro začátek hry; nízké: auto 15 Kč/měsíc, silnice zdarma; střední: auto 30 Kč/měsíc + 1 Kč za pole, silnice 2 Kč za 10 polí; vysoké: auto 75 Kč + 3 Kč za pole, silnice 5 Kč za 10 polí). Nastavení je v hlavním menu i v menu pauzy.
+- **Roční období** a **Počasí na obrazovce** (výchozí zapnuto) jsou jen vzhled; simulace běží stejně i po vypnutí. V Testovacím světě jsou v Nastavení tlačítka 🧪 Skočit na další období, déšť nebo sněžení (datum se posune dopředu).
 - **Ukazatel FPS:** v horní liště ukazuje, kolik snímků za vteřinu se kreslí a kolik ms trvá jeden snímek. Hodí se ke kontrole plynulosti na telefonu. Když hra běží, kreslí se nejvýš 20 snímků za vteřinu (to stačí na animace). Při posouvání mapy prstem až tolik, kolik zvládne obrazovka.
 
 ## Soubory projektu
@@ -269,6 +271,8 @@ src/           veškerý kód hry (jedna plochá složka)
 | `controls.js` | Dotykové ovládání: jeden prst, dva prsty, tah čáry (a obdélníku u Srovnat), výběr rohu u Zvednout/Snížit, klepnutí na pole nebo auto, kolečko myši. |
 | `depotui.js` | Okno depa (seznam vozidel, vyslání, prodej) a okno Nová vozidla (seznam druhů, podrobnosti, Postavit) podle OpenTTD; platí pro silniční i železniční depo. |
 | `interface.js` | Horní lišta, tlačítka nástrojů a podnabídka Cesty (`MENUS`), panel náhledu stavby, panel budovy a depa, panel auta, banka, výběr mostu, nápovědy. Panely vlevo nahoře otevírá `openPanel()`. |
+| `savefile.js` | Uložená hra jako soubor `.txt`: stažení, sdílení, výběr k nahrání. Cizí soubor se značkou `<` nebo `\` se odmítne (`loadText` v `saves.js`), protože hra jména vypisuje jako HTML. |
+| `../tools/smoke-savefile.js` | Kontrola uložení do souboru mezi dvěma prohlížeči, odmítnutí podvrženého souboru a tlačítek města. |
 | `rating.js` | Hodnocení firmy městem a vykoupení domů. |
 | `seethrough.js` | Panel Průhlednost; kreslení se ptá funkce `seeOf()`. |
 | `menu.js` | Hlavní menu, pauza, uložení a nahrání (3 pozice), Nastavení, obrazovka bankrotu. |
@@ -286,6 +290,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `../tools/smoke-consume.js` | Kontrola spotřeby proudu: rychlost podniků podle roku, pořadí odběratelů, platba a růst města, stavba tahem, uložení. |
 | `../tools/smoke-renew.js` | Kontrola větru, slunce a úložiště: počasí, stavba, propojení, nabíjení a vybíjení, vlaky, prodej, uložení. |
 | `../tools/smoke-ebus.js` | Kontrola elektrobusů a elektrických aut: nabídka, vybíjení, nabíjení, depo bez proudu, pořadí odběrů, provoz, uložení, okna a vzhled. |
+| `../tools/smoke-seasons.js` | Kontrola období a počasí: stejné počasí pro stejnou mapu, sníh jen v zimě, postupné překreslení, stejná simulace se vzhledem i bez něj, kabina. |
 | `../tools/smoke-overlap.js` | Kontrola pořadí domů: rychlé kreslení se porovná s úplným překreslením; průhledné domy, zpráva o výmolu, ochrana zbouraného místa. |
 | `../tools/smoke-newgame.js` | Kontrola nabídky Nová hra: okno s volbami, všechny druhy podniků na každé mapě, automatické ukládání. |
 | `../tools/smoke-shop.js` | Kontrola obchodu: v každém roce se okno Nové vozidlo otevře, i když není co koupit; koupené letadlo je v hangáru. |
@@ -301,6 +306,9 @@ src/           veškerý kód hry (jedna plochá složka)
 | `power.js`, `powerart.js` | Napájení troleje: sítě, výkon a stavba vedení a měníren; jejich kreslení. |
 | `renew.js`, `renewart.js` | Vítr, slunce a úložiště: počasí, výkon a pravidla stavby; jejich kreslení. |
 | `ebus.js` | Elektrobusy a elektrická auta: baterie, cesta na nabití, nabíjení v depu a texty. Sloupek u depa kreslí `powerart.js` (`drawCharger`). |
+| `weather.js` | Déšť, sníh a sjízdnost silnic (`roadGrip()`). Simulace, nic neukládá. Návrh stoupání vody je v `NAVRH-pocasi.md`. |
+| `seasons.js` | Vzhled podle období: `look` (podoba listí, stupeň sněhu 0–3 a otisk `key` pro mezipaměti), barvy a pomůcka `snowOn` pro plochy otočené nahoru. Bloky podkladu se při změně `look.key` překreslují po jednom za snímek a prolnou se. |
+| `weatherart.js` | Kapky a vločky přes obraz mapy i kabiny. |
 | `treeart.js` | Vzhled stromů na mapě: druhy, barvy, stíny a jejich rozmístění na poli. |
 | `houseart.js` | Podoby domů podle roku stavby (38 stylů, hotové obrázky v mezipaměti). Rok stavby je v mřížce `state.hyr` (rok − 1700), předlohy v `NAVRH-fotky-domu.md`. |
 | `curves.js` | Tvar velkých kolejových oblouků, společný pro kolejnice, vlaky a trolej. |

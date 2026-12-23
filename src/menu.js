@@ -6,6 +6,7 @@ import { INFLATION, RUNNING, TERRAINS, MAP_SIZES, DEFAULT_SIZE, TOWN_COUNTS, IND
 import { syncPrices, borrow } from './economy.js';
 import { fireSaleValue, fireSale } from './trucks.js';
 import { saveGame, slotInfo, SLOTS } from './saves.js';
+import { downloadGame, shareGame, canShare, pickGame } from './savefile.js';
 import { formatDate } from './interface.js';
 import { syncTrains3d, trains3dState } from './train3d.js';
 import { CHANGELOG, GAME_VERSION } from './changelog.js';
@@ -13,6 +14,7 @@ import { applyVolume, sfx } from './sound.js';
 import { openNews } from './newspaper.js';
 import { openHelp } from './help.js';
 import { RIVAL_LEVELS, RIVAL_DEFAULT, STAKE, whyNotSellOwn, ownPrice, sellOwn, buyers } from './rivals.js';
+import { isTestWorld, seasonName, jumpSeason, jumpWeather } from './testworld.js';
 
 const el = id => document.getElementById(id);
 const h = (tag, html, cls) => { const e = document.createElement(tag); if (html !== undefined) e.innerHTML = html; if (cls) e.className = cls; return e; };
@@ -108,12 +110,14 @@ function slotText(i) {
 function showLoad(note) {
   const items = [];
   for (const i of ['auto', ...Array.from({ length: SLOTS }, (q, n) => n + 1)]) items.push([slotText(i), () => { const msg = handlers.onLoad(i); if (msg) showLoad(msg); }, slotInfo(i).empty || slotInfo(i).old]);
-  items.push(['Zpět', back]);
+  items.push(['📂 Nahrát ze souboru', () => pickGame(text => { const msg = handlers.onLoad(null, text); if (msg) showLoad(msg); })], ['Zpět', back]);
   show('Nahrát hru', items, note);
 }
 function showSave(note, sure) {   // sure = pozice se starou hrou, kterou už hráč klepnutím potvrdil
   const items = [];
   for (let i = 1; i <= SLOTS; i++) items.push([slotText(i), () => showSave(slotInfo(i).old && sure !== i ? 'V pozici ' + i + ' je hra ze starší verze. Nahrát nejde, ale uložením ji <b>nenávratně přepíšeš</b>. Klepni znovu pro potvrzení.' : saveGame(i) ? 'Uloženo do pozice ' + i + '.' : 'Uložení se nepodařilo (prohlížeč zakázal úložiště).', i)]);
+  items.push(['💾 Uložit do souboru', () => showSave('Uloženo jako <b>' + downloadGame() + '</b> mezi stažené soubory. Na jiném zařízení dej Nahrát hru → Nahrát ze souboru.')]);
+  if (canShare()) items.push(['📤 Poslat jinam (e-mail, Disk…)', () => shareGame().then(msg => { if (msg) showSave(msg); })]);
   items.push(['Zpět', back]);
   show('Uložit hru', items, note);
 }
@@ -131,6 +135,9 @@ function showSettings() {
     ['Kvalita grafiky: ' + QUALITY_NAME[settings.quality || 'medium'], () => { settings.quality = QUALITY_NEXT[settings.quality || 'medium']; saveSettings(); resize(); showSettings(); }],
     ...(window.BT_LAB ? [] : [['Vlaky: ' + trains3dState(), () => { settings.trains3d = settings.trains3d === false; saveSettings(); syncTrains3d(); showSettings(); }]]),
     ['Automatické ukládání: ' + (settings.autosave === false ? 'vypnuto' : 'každý rok'), () => { settings.autosave = settings.autosave === false; saveSettings(); showSettings(); }],
+    ['Roční období: ' + (settings.seasons === false ? 'vypnuto' : 'zapnuto'), () => { settings.seasons = settings.seasons === false; saveSettings(); state.redraw = true; showSettings(); }],
+    ['Počasí na obrazovce: ' + (settings.weather === false ? 'vypnuto' : 'zapnuto'), () => { settings.weather = settings.weather === false; saveSettings(); state.redraw = true; showSettings(); }],
+    ...(isTestWorld() ? [['🧪 Skočit na: ' + seasonName(), () => { jumpSeason(); showSettings(); }], ['🧪 Skočit na déšť', () => { jumpWeather(false); showSettings(); }], ['🧪 Skočit na sněžení', () => { jumpWeather(true); showSettings(); }]] : []),   // jen Testovací svět
     ['Celá obrazovka: ' + (settings.fullscreen ? 'zapnuta' : 'vypnuta'), toggle('fullscreen')],
     ['Ukazatel FPS: ' + (settings.fps ? 'zapnut' : 'vypnut'), toggle('fps')],
     ['Noviny: ' + (NEWS_NAME[settings.news] || NEWS_NAME.notice), () => { settings.news = NEWS_NEXT[settings.news] || 'off'; saveSettings(); showSettings(); }],
