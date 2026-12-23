@@ -71,6 +71,7 @@ const bayAng = (x, y) => { const d = DIRS.find(([dx, dy]) => roadLink(x + dx, y 
 // Tvar náhledu stavby (place.js): [model, natočení] pro zastávku a depo, ostatní jen zvýrazněná pole.
 export function ghostModels(g, plan) {
   if (g.face >= 0) return [[depotMd(g.mode === 'railDepot'), Math.atan2(...[[0, 1], [1, 0], [0, -1], [-1, 0]][g.face])]];
+  if (g.mode === 'subst' || g.mode === 'exportSub') return [[substModel(), 0]]; if (RENEW[g.mode]) return [[rotorless(g.mode), g.mode === 'wind' ? 0.6 : 0]];
   if (!plan.kind || g.size > 1) return []; const m = stopMd(plan.kind === 'pax'), a = plan.axis === 'y' ? Q : 0; return plan.code === B.STOP ? [[m, a], [m, a + Math.PI]] : [[m, bayAng(g.x, g.y)]];
 }
 function station(b, st) {

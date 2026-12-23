@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.147', d: '23. 12. 2026', name: 'Mosty, tunely a krajina ve 3D', items: [
+    'Táhni silnici nebo koleje <b>přes vodu</b> a hra sama nabídne <b>most</b>. Ty jen vybereš typ.',
+    'Ve 3D postavíš <b>mosty i tunely</b>. Náhled tunelu je vidět i pod kopcem.',
+    'Nová nabídka <b>Krajina</b>: zvednout, snížit, srovnat, zasypat vodu a vysadit les.',
+    'Nová nabídka <b>Energie</b>: trolej, vedení, měnírna, elektrárny a úložiště.',
+    'Nabídky se vejdou i na nízký displej s lištou prohlížeče. Přehled vozidel je nahoře pod 📊.',
+  ] },
   { v: '0.146', d: '23. 12. 2026', name: 'Mapa a filtr průmyslu ve 3D', items: [
     'Tlačítko <b>🗺️ Mapa</b> ve 3D světě ukáže celou krajinu. Klepnutím se na místo přesuneš.',
     '<b>Filtr podniků:</b> zapni si jen druhy, které hledáš.',
