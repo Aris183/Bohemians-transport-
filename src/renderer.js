@@ -829,9 +829,9 @@ function renderChunk(c, S, lod, q, only) {
 }
 // Nakreslí podklad viditelné části mapy z mezipaměti (chybějící a změněné obdélníky hned, po změně přiblížení postupně).
 // Při posouvání se připraví bloky těsně za okrajem obrazovky ve směru pohybu, jeden za snímek. Jinak by se při přejetí hranice kreslila celá řada bloků naráz a obraz by cukl.
-let lastX = 0, lastY = 0, dirX = 0, dirY = 0, calm = 0;
+let lastX = 0, lastY = 0, lastZ = 0, dirX = 0, dirY = 0, calm = 0;
 function ahead(ix0, iy0, ix1, iy1, wx, wy, visible, built, extra, S, lod, q, only) {
-  const dx = wx - lastX, dy = wy - lastY; lastX = wx; lastY = wy;
+  const dx = wx - lastX, dy = wy - lastY; lastX = wx; lastY = wy; if (cam.z !== lastZ) { lastZ = cam.z; dirX = dirY = 0; return; }   // při přibližování se okraj hýbe také, ale bloky navíc by jen brzdily
   if (dx || dy) { calm = 0; if (dx) dirX = Math.sign(dx); if (dy) dirY = Math.sign(dy); } else if (++calm > 30) { dirX = dirY = 0; return; }
   const list = [], x = dirX > 0 ? ix1 + 1 : ix0 - 1, y = dirY > 0 ? iy1 + 1 : iy0 - 1;
   if (dirX && x * RW < N * HW && (x + 1) * RW > -N * HW) for (let j = iy0; j <= iy1; j++) list.push([x, j]);

@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.144', d: '23. 12. 2026', name: 'Rychlejší hra', items: [
+    '<b>Hra se spustí rychleji:</b> hlavní menu se ukáže dřív a mapa za ním se dokreslí potom.',
+    '<b>Plynulejší posouvání mapy</b> a méně práce pro telefon, když je na mapě hodně vozidel a letišť.',
+    'Velké mapy s mnoha vlaky a zastávkami se počítají rychleji. Pravidla ani výdělky se nemění.',
+  ] },
   { v: '0.143', d: '23. 12. 2026', name: 'Ověřené údaje vozidel', items: [
     'Osobní motorová loď se prodává už od roku 1957, kolesový parník do roku 1956.',
     'L-200 Morava má správné roky, rychlost a dvojitou svislou ocasní plochu.',

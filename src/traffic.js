@@ -59,11 +59,11 @@ const dirOf = (a, b) => Math.sign((b.x - a.x) + (b.y - a.y));   // směr jízdy 
 const reset = () => { net = null; gen++; };
 // Otisk kolejí: úseky se počítají znovu, jen když se koleje, depa nebo semafory změnily. Po stavbě a bourání (railsTouched, volá buildings.js) se projde celá mapa,
 // jinak v každém průchodu smyčky jen každý 16. řádek: celá velká mapa pokaždé stála čtvrtinu času simulace a kontrola po částech zachytí i zásah odjinud.
-let touched = true, turn = 0, rows = [];
+let touched = true, turn = 0, rows = [], grid = null;   // grid = mřížka kolejí při poslední kontrole; po načtení nebo nové hře je to jiný objekt
 export const railsTouched = () => { touched = true; };
 function rowHash(y) { let h = 0; const r = state.rail[y], b = state.bridge[y], t = state.tunnel[y], d = state.dg[y], c = state.bld[y]; for (let x = 0; x < N; x++) h = Math.imul(h, 31) + r[x] + b[x] * 5 + t[x] * 41 + d[x] * 331 + c[x] * 5003 | 0; return h; }
 function railsChanged() {
-  let h = state.depots.length, diff = false; const all = touched || rows.length !== N; if (all) rows.length = N; touched = false; turn = (turn + 1) % 16;
+  let h = state.depots.length, diff = false; const all = touched || rows.length !== N || grid !== state.rail; grid = state.rail; if (all) rows.length = N; touched = false; turn = (turn + 1) % 16;
   for (const o of state.depots) h = Math.imul(h, 31) + (o.face || 0) | 0;
   if (h !== netSig) { netSig = h; diff = true; }
   for (let y = all ? 0 : turn; y < N; y += all ? 1 : 16) { const v = rowHash(y); if (rows[y] !== v) { rows[y] = v; diff = true; } }

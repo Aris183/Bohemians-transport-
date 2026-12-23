@@ -145,7 +145,7 @@ Seřazeno od nejdůležitějších.
   3. Mosty, tunely, úpravy terénu, semafory a elektřina.
   4. Letiště, přístavy, minimapa, počasí a zvuky.
   5. 3D jako výchozí svět a převod uložených her, až ho autor s testerem vyzkoušejí a potvrdí.
-- **Preventivní optimalizace 2D hry (na řadě):** změřit velkou rozehranou mapu, zrychlit nejdražší místa beze změny vzhledu a pravidel.
+- **Optimalizace 2D a simulace (0.144, hotovo):** hledání cest, semafory, cestující, měsíční součty, start a posouvání; měří `tools/measure-perf.js`. *Známé:* rychlé oddálení a skok na jiné místo velké mapy se na zpomaleném procesoru zadrží až na 1–2 s, na skutečném telefonu nezměřeno. *Návrh:* automatická kvalita ve 2D a postupné dokreslení mapy po oddálení (bylo by vidět, nutné schválit).
 - **Zvuk a hudba (0.139, rozpracováno):** hotové je přehrávání nahrávek, šest nahrávek (zdroje v `audio/ZDROJE.md`) a přehrávač hudby. *Zbývá:* nahrávky pro kola vlaku, naftovou a elektrickou lokomotivu, auta, letadla, vrtulník, lodě, přejezd, podniky, vodu, les a město; ve hře je pro ně místo připravené (kromě lodí). Hudba (0.141): 19 skladeb na zkoušku z Wikimedia Commons, autor s testerem vyberou, které se stáhnou natrvalo (`NAVRH-hudba.md`). *Známé:* nahrávky vybral program podle průběhu zvuku, nikdo je zatím neposlouchal.
 - **Seskok padákem (nápad autora, zatím jen myšlenka, neschváleno):** z letadla v pohledu z kabiny vyskočíš, letíš volným pádem, otevřeš padák, řídíš ho a někde přistaneš. Jen zábava, na ekonomiku nemá vliv.
   - *Potřebuje:* 3D model postavy a padáku, pohled z výšky dolů (nejspíš v 3D krajině `lab/world3d/`, ne v kabině) a ovládání dotykem.
