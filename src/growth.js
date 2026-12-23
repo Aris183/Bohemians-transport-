@@ -1,11 +1,12 @@
 // Růst měst: město dostává nové domy a větší domy podle toho, jak splňuje své potřeby (NEEDS v config.js).
 // Dnes se počítají cestující (autobusy). Zboží (prkna, jídlo, voda, elektřina) se přidá zapnutím potřeby a voláním noteTown.
-import { B, T, DAY_TICKS, TOWN_R_MAX, TOWN_SIZES, NEEDS, GROWTH_DECAY, GROWTH_BASE_DAYS, GROWTH_MIN_DAYS, GROWTH_AMOUNT_CAP, GROWTH_NEW_HOUSE, BRICK_HOUSE } from './config.js';
+import { B, N, T, DAY_TICKS, TOWN_R_MAX, TOWN_SIZES, NEEDS, GROWTH_DECAY, GROWTH_BASE_DAYS, GROWTH_MIN_DAYS, GROWTH_AMOUNT_CAP, GROWTH_NEW_HOUSE, BRICK_HOUSE } from './config.js';
 import { state, notify } from './state.js';
 import { inMap, isFlat, setBuilding, tileCorners } from './world.js';
 import { housePop, pickType, usable, street, setHouseYear } from './towns.js';
 import { yearOf } from './eras.js';
 import { needsPower } from './power.js';
+import { monthlyRating } from './rating.js';
 
 const needs = () => NEEDS.filter(n => n.on && (!n.from || needsPower()));
 // Dodávky: do města id se dovezlo / z něj odvezlo n kusů potřeby need (ukládá se za měsíc).
@@ -25,6 +26,7 @@ export function growthInterval(t) {
 }
 // Jednou za měsíc: tento měsíc se přičte k dřívějším (ty se zmenší) a počítá se znovu.
 export function rollGrowthMonth() {
+  monthlyRating();   // hodnocení firmy podle dodávek za tento měsíc
   state.towns.forEach(t => {
     const last = {}; NEEDS.forEach(n => { const v = amountOf(t, n.id); if (v >= 0.5) last[n.id] = v; });
     t.last = last; t.got = {};
@@ -53,6 +55,7 @@ function growTown(t) {
     const d = Math.hypot(a - t.x, b - t.y);
     if (state.bld[b][a] === B.HOUSE) { const v = state.house[b][a]; if (Math.floor(v / 8) === t.id) houses.push({ x: a, y: b, type: v % 8, d }); continue; }
     if (d > R || !usable(a, b) || state.road[b][a] || state.pline[b][a] || state.map[b][a] === T.FOREST) continue;   // les město nekácí (zůstane lesníkovi)
+    if (state.keepClear[b * N + a] > state.day) continue;   // hráč tu nedávno boural, ať má čas postavit znovu
     const c = tileCorners(a, b); if (Math.max(...c) - Math.min(...c) > 1) continue;
     if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => inMap(a + dx, b + dy) && state.road[b + dy][a + dx])) continue;   // u ulice města nebo hráčovy silnice
     spots.push({ x: a, y: b, d });

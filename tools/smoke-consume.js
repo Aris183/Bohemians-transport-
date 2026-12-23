@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1000, height: 560 } }), errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
   await p.goto('http://localhost:8765/'); await p.waitForTimeout(400);
-  for (const t of ['Nová hra', 'Testovací']) await p.evaluate(t => [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)).click(), t); await p.waitForTimeout(900);
+  for (const t of ['Nová hra', 'Testovací', 'Testovací']) await p.evaluate(t => [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)).click(), t); await p.waitForTimeout(900);
   const r = await p.evaluate(async () => {
     const im = n => import('/src/' + n + '.js'), { state: s } = await im('state'), W = await im('power'), P = await im('production'), G = await im('growth'), B = await im('buildings'), C = await im('config'), S = await im('saves'), out = {}, ok = (n, v, i) => { out[n] = [!!v, i]; }, near = (a, b, e = 0.011) => Math.abs(a - b) < e, clean = l => l.join(' | ').replace(/<[^>]+>/g, '');
     s.speedIndex = 3; s.day = 1; s.money = 1e7; s.trucks.forEach(k => { k.out = false; });

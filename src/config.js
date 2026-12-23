@@ -16,7 +16,8 @@ export const TERRAINS = { flat: { name: 'Rovina', max: 2 }, hills: { name: 'Mír
 export const UPHILL_SPEED = 0.7;  // rychlost auta do kopce (1 = stejně jako po rovině)
 export const TERRA_MAX = 10;     // nejvyšší výška, kam jde terén nástrojem Krajina zvednout (cena za roh je COST.terra)
 
-export const WATER_LEVEL = 0.22;   // šum pod touto hodnotou je voda (0,3 dávalo ~20 % mapy, 0,22 asi 10 %)
+// Množství vody v nové hře: level = šum pod touto hodnotou je voda, size = velikost jezer a ostrovů v polích (víc = větší celky).
+export const WATER_COUNTS = { none: { name: 'Skoro žádná', level: 0.08, size: 7 }, mid: { name: 'Středně', level: 0.22, size: 7 }, many: { name: 'Hodně', level: 0.36, size: 11 }, isles: { name: 'Ostrovy', level: 0.57, size: 11 } };
 export const T = { GRASS: 0, FOREST: 1, WATER: 2 };                                   // druhy terénu
 // Druhy budov (všechny dopravní budovy mají 1×1). LOAD a UNLOAD = nákladní zastávka vedle cesty (nakládka / vykládka), PAX = osobní zastávka vedle cesty,
 // STOP = průjezdná zastávka na silnici (1 pole; nákladní nebo osobní, druh je u zastávky v state.stations).
@@ -93,7 +94,9 @@ export const COST = scaled({ airport: 6000, airportBig: 30000, road: 40, rail: 6
   railDepot: 1200, railStation: 200, tower: 1500, signal: 150, wire: 90, subst: 3000, exportSub: 22000, wind: 15000, solar: 25000, store: 20000, pline: 50, crash: 3000,    // nádraží = cena za pole (lokomotivy a vagóny viz LOCOS a WAGONS)
   foundation: 30, service: 100, holeRepair: 100, tunnel: 300, railTunnel: 450 });   // ceny staveb a vozidel (terra = 1 roh terénu; fill = zasypání 1 pole vody, dražší než dřevěný i ocelový most, aby měly mosty smysl; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
 // Ceny bourání (mosty viz BRIDGES): bourání je levnější než stavba; koleje mají zápornou cenu = výkup železa, hráč dostane peníze.
-export const DEMOLISH_COST = scaled({ airport: 800, airportBig: 3000, road: 10, rail: -20, wire: -10, pline: -5, subst: 200, exportSub: 1500, wind: 1500, solar: 1800, store: 1400, station: 60, depot: 120, forest: 60, tunnel: 50, railTunnel: 75 });
+// Hodnocení firmy městem (rating.js): začátek, hranice pro bourání domů, zisk za měsíc a potřebu, zapomínání za měsíc, strom vysázený / pokácený, okolí města v polích, kolik domů musí zůstat
+export const RATING = { start: 50, demolish: 200, need: 8, forget: 3, plant: 4, cut: 12, near: 3, minHouses: 3 };
+export const DEMOLISH_COST = scaled({ house: 1500, airport: 800, airportBig: 3000, road: 10, rail: -20, wire: -10, pline: -5, subst: 200, exportSub: 1500, wind: 1500, solar: 1800, store: 1400, station: 60, depot: 120, forest: 60, tunnel: 50, railTunnel: 75 });
 // Dřevo a prkna se platí za kus × FREIGHT_DIST(vzdálenost): krátká trasa vydělá málo, dlouhá víc (aby se nevyplatilo vozit přes cestu).
 export const FREIGHT_DIST = d => 0.2 + d / 30;
 // Výdělky: dřevo a prkna za kus, jízdné = (paxBase + paxTile × vzdálenost v polích) × rychlost (viz autobus níže)
@@ -165,6 +168,7 @@ export const PLANT_BATCH = 20;    // kolik polí lesa osadí jedno klepnutí na 
 export const SPEEDS = [1, 2, 4, 0]; // rychlosti času (0 = pauza)
 
 // Města: počet na každých 64 × 64 polí podle volby v Nové hře
+export const INDUSTRY_COUNTS = { few: { name: 'Málo', k: 0.25 }, mid: { name: 'Středně', k: 0.5 }, many: { name: 'Hodně', k: 1 } };   // k = díl plného počtu podniků (do 0.121 byl vždy plný)
 export const TOWN_COUNTS = { none: { name: 'Žádná', n: 0 }, few: { name: 'Málo', n: 1 }, mid: { name: 'Středně', n: 2 }, many: { name: 'Hodně', n: 4 } };
 // Velikosti měst: r = poloměr (pole), dens = jak hustě stojí domy, w = jak často se tato velikost vylosuje
 export const TOWN_SIZES = [
@@ -232,6 +236,9 @@ export const WAGONS = [
 // Rozjezd a brzdění (motion.js), v sekundách při ×1: up = na plnou rychlost naprázdno, load = o kolik déle s plným nákladem, down/brake = totéž pro zastavení.
 // drive = násobek podle pohonu, empty = kolik váží prázdný vagón proti plnému, creep = nejpomalejší popojíždění (část plné rychlosti).
 export const MOTION = { truck: { up: 1.6, load: 1.8, down: 1, brake: 0.4 }, bus: { up: 1.7, load: 0.8, down: 1.1, brake: 0.2 }, train: { up: 2.5, load: 6, down: 1.8, brake: 2 }, drive: { steam: 1.15, diesel: 1, electric: 0.75 }, empty: 0.4, creep: 0.15 };
+// Elektrická auta a autobusy (ebus.js): load = o kolik víc bere plné vozidlo, hill = kolikrát víc do kopce, low = pod tímto nabitím jede do depa vždy, top a margin = dřív, když by zbytek nestačil na další zastávku a pak do depa (s rezervou), empty = rychlost s prázdnou baterií,
+// start = doba rozjezdu proti naftovému, fix a tile = provozní náklady proti naftovému (měsíční a za ujeté pole), patience = kolik dní čeká na nabíječce bez proudu, repairAt = při nabíjení se opraví jen vozidlo s horším stavem (%).
+export const EV = { load: 0.4, hill: 2, low: 0.2, top: 0.8, margin: 1.15, empty: 0.3, start: 0.6, fix: 0.8, tile: 0.4, patience: 10, repairAt: 75 };
 export const TRAIN_RUN = { base: 2, perWagon: 0.5, tileWagon: 0.15 };   // pevný provoz vlaku = provoz auta × (base + perWagon × vagóny); za ujeté pole × (1 + tileWagon × vagóny)
 // Jízdné za 1 cestujícího = (RATE.paxBase + RATE.paxTile × vzdálenost v polích) × rychlost.
 // Rychlost: dojede-li autobus včas (do PAX_ONTIME_DAYS + vzdálenost / PAX_ONTIME_SPEED dní od nástupu), dostane plnou cenu;
@@ -263,6 +270,7 @@ export const OLD_FACTOR = 2;       // kolikrát rychleji se opotřebuje a čast�
 export const BREAKDOWN_CHANCE = 0.04;   // denní šance na poruchu při stavu 0 % (při 50 % čtvrtina, při 100 % nula)
 export const BREAKDOWN_DAYS = 3;   // kolik dní porouchané auto stojí
 export const SERVICE_AT = 50;      // pod tímto stavem (%) zajede auto samo do svého depa do servisu
+export const KEEP_CLEAR_DAYS = 360;   // kolik dní město nepostaví dům na místě, které hráč zboural
 // Výmoly na silnicích
 export const HOLE_CHANCE = 0.004 * DAY_TICKS;  // měsíční šance, že se na poli silnice udělá výmol
 export const HOLE_DAMAGE = 8;      // o kolik % zhorší stav auta přejetí výmolu
