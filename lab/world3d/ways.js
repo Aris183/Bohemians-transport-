@@ -107,9 +107,9 @@ export function bridge(b, x, y) {
 // Pole tunelu uvnitř kopce: tmavý tubus viditelný jen zevnitř (z kabiny a průhledem od portálu), podlaha s kolejemi nebo vozovkou a slabá světla na stěnách.
 function bore(b, x, y) {
   b.sec = BASE; const isRail = state.tunnel[y][x] > 2, X = state.tunnel[y][x] % 2 === 1, H = isRail ? 7.4 : 6.2, sp = H * 0.5, wi = isRail ? 0.25 : 0.29, n = 8, e = 1e-3, at = (t, s, h) => X ? [(x + t) * M, h, (y + 0.5 + s) * M] : [(x + 0.5 - s) * M, h, (y + t) * M], fl = t => tunnelFloor(X ? x + Math.max(e, Math.min(1 - e, t)) : x + 0.5, X ? y + 0.5 : y + Math.max(e, Math.min(1 - e, t)));
-  const f = [fl(0), fl(1)], prof = [[-wi, 0]]; for (let i = 0; i <= n; i++) { const a = Math.PI * i / n; prof.push([-Math.cos(a) * wi, sp + Math.sin(a) * (H - 1 - sp)]); } prof.push([wi, 0]);
+  const f = [fl(0), fl(1)], prof = [[-wi, -0.15]]; for (let i = 0; i <= n; i++) { const a = Math.PI * i / n; prof.push([-Math.cos(a) * wi, sp + Math.sin(a) * (H - 1 - sp)]); } prof.push([wi, -0.15]);
   for (let i = 0; i + 1 < prof.length; i++) { const [s0, h0] = prof[i], [s1, h1] = prof[i + 1], m = -(s0 + s1), v = sp - (h0 + h1) / 2, nn = X ? [0, Math.min(0, v), m * M] : [-m * M, Math.min(0, v), 0]; b.poly([at(0, s0, f[0] + h0), at(1, s0, f[1] + h0), at(1, s1, f[1] + h1), at(0, s1, f[0] + h1)], nn, i % 2 ? '#1d1b19' : '#211f1c', LAY.stone); }
-  const s = X ? [0, 1] : [-1, 0], fs = up => [[...at(0, 0, f[0] + up), ...s], [...at(1, 0, f[1] + up), ...s]]; b.poly([at(0, -wi, f[0] - 0.02), at(1, -wi, f[1] - 0.02), at(1, wi, f[1] - 0.02), at(0, wi, f[0] - 0.02)], [0, 1, 0], '#1b1916', LAY.gravel);
+  const s = X ? [0, 1] : [-1, 0], fs = up => [[...at(0, 0, f[0] + up), ...s], [...at(1, 0, f[1] + up), ...s]]; b.poly([at(0, -wi - 0.02, f[0] - 0.02), at(1, -wi - 0.02, f[1] - 0.02), at(1, wi + 0.02, f[1] - 0.02), at(0, wi + 0.02, f[0] - 0.02)], [0, 1, 0], '#1b1916', LAY.gravel);
   if (isRail) { b.strip(fs(RAIL_UP), TRACK_W, '#4a4642', LAY.track); rails(b, fs(RAIL_UP)); } else b.strip(fs(UP), wi * M, '#4a4a4a', LAY.road);
   b.sec = FINE; const k = wi - 0.012, h = (f[0] + f[1]) / 2 + sp * 0.95; for (const q of [-k, k]) b.poly([at(0.45, q, h), at(0.55, q, h), at(0.55, q, h + 0.3), at(0.45, q, h + 0.3)], X ? [0, 0, -q] : [q, 0, 0], '#ffe9b0', 0); b.sec = BASE;
 }
