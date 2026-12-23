@@ -19,7 +19,8 @@ const buf = new Buf(65536), lists = { con: [], leaf: [] }, dummy = new Object3D(
 export const stats = { builds: 0, ms: 0, max: 0, last: 0, treeBuilds: 0 };   // přestavby bloků (měření výkonu)
 
 export class World3 {
-  constructor(scene, material) {
+  constructor(scene, material, con = material, leaf = material) {
+    this.treeMat = { con, leaf };
     this.group = new Group(); scene.add(this.group); this.mat = material; this.shapes = treeShapes(); this.list = []; this.cursor = 0; this.queue = []; this.objSig = new Int32Array(0); this.poleSig = new Int32Array(0); this.net = null;
   }
   // Nová nebo nahraná hra: bloky se zahodí a postaví znovu.
@@ -71,7 +72,7 @@ export class World3 {
     c.tsig = this.treeSign(c); trees(lists, c.x0, c.y0, c.x1, c.y1); stats.treeBuilds++;
     for (const k of ['con', 'leaf']) {
       const l = lists[k], n = l.length / 6; let m = c[k]; if (m && (n > m.instanceMatrix.count || !n)) { this.group.remove(m); m.dispose(); m = c[k] = null; } if (!n) continue;
-      if (!m) { m = c[k] = new InstancedMesh(this.shapes[k][0], this.mat, n + 4); m.matrixAutoUpdate = false; m.receiveShadow = false; this.group.add(m); m.setColorAt(0, col); } m.count = n;
+      if (!m) { m = c[k] = new InstancedMesh(this.shapes[k][0], this.treeMat[k], n + 4); m.matrixAutoUpdate = false; m.receiveShadow = false; this.group.add(m); m.setColorAt(0, col); } m.count = n;
       for (let i = 0; i < n; i++) { const q = i * 6, s = l[q + 3]; dummy.position.set(l[q], l[q + 1], l[q + 2]); dummy.rotation.set(0, l[q + 4], 0); dummy.scale.set(s, s * (0.92 + (l[q + 5] * 7 % 1) * 0.2), s); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); shade(k, l[q + 5], col); m.setColorAt(i, col); }
       m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; m.boundingSphere = c.sphere; m.userData.near = -1;
     }

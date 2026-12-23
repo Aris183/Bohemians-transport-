@@ -11,7 +11,8 @@ const TRAINS = [   // depo, nádraží trasy, druh lokomotivy, vagóny
   [[30, 63], [[8, 62], [20, 62]], 'steam', ['grain', 'grain']], [[79, 21], [[74, 20], [80, 29]], 'diesel', ['pax', 'pax']], [[8, 87], [[4, 86], [26, 86]], 'electric', ['pax', 'pax']],
 ];
 export function demoTraffic() {
-  const money = state.money, y = currentYear(); state.money = 1e8;
+  state.day = 132; const money = state.money, y = currentYear();   // začíná v květnu, ať je krajina zelená
+  state.money = 1e8;
   const last = () => state.trucks[state.trucks.length - 1], add = fn => { const n = state.trucks.length; fn(); return state.trucks.length > n ? last() : null; };
   for (const [d, st, kind, wag] of TRAINS) { const home = depot(...d), s = st.map(q => rail(...q)), l = LOCOS.filter(l => l.kind === kind && l.year <= y && (!l.to || l.to >= y)).pop(); if (!home || !l || s.some(q => !q)) continue; const k = add(() => buyTrain(home, l.id, wag)); if (k) k.orders = s.map(q => ({ id: q.id })); }
   const road = depot(32, 15); if (road) for (const buy of [buyBus, buyBus, buyMailTruck, buyCoalTruck, buyGoodsTruck, buyBus]) add(() => buy(road));

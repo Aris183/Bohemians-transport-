@@ -5,6 +5,8 @@ import { buildingInfo, describeTile } from '../../src/buildings.js';
 import { vehName, truckStatus, trainStatus, isTrain } from '../../src/trucks.js';
 import { saveGame, slotInfo, SLOTS } from '../../src/saves.js';
 import { S3, start, project, view, keepView, applyQuality } from './main.js';
+import { syncSeason } from './season.js';
+import { settings } from '../../src/settings.js';
 import { M, groundY } from './land.js';
 
 const el = id => document.getElementById(id), MONTHS = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'];
@@ -59,7 +61,7 @@ function showMine(key, title) {
 }
 function showMenu(note) {
   state.paused = true; const Q = { low: 'nízká', medium: 'střední', high: 'vysoká' }, next = { low: 'medium', medium: 'high', high: 'low' };
-  open('Pozastaveno', note || '', w => list(w, [['▶ Pokračovat', () => { close(); state.paused = false; }, false, true], ['Kvalita: ' + Q[view.quality], () => { view.quality = next[view.quality]; view.fixed = true; applyQuality(); keepView(); showMenu(); }], ['Ukazatel výkonu: ' + (view.fps ? 'zapnut' : 'vypnut'), () => { view.fps = !view.fps; keepView(); showMenu(); }],
+  open('Pozastaveno', note || '', w => list(w, [['▶ Pokračovat', () => { close(); state.paused = false; }, false, true], ['Kvalita: ' + Q[view.quality], () => { view.quality = next[view.quality]; view.fixed = true; applyQuality(); keepView(); showMenu(); }], ['Roční období: ' + (settings.seasons === false ? 'ne' : 'ano'), () => { view.seasons = settings.seasons = settings.seasons === false; syncSeason(); keepView(); showMenu(); }], ['Ukazatel výkonu: ' + (view.fps ? 'zapnut' : 'vypnut'), () => { view.fps = !view.fps; keepView(); showMenu(); }],
     ...Array.from({ length: SLOTS }, (_, i) => ['💾 Uložit do pozice ' + (i + 1) + (slotInfo(i + 1).empty ? '' : ' (přepsat)'), () => showMenu(saveGame(i + 1) ? 'Uloženo do pozice ' + (i + 1) + '.' : 'Uložení se nepodařilo.')]), ['Jiná krajina…', () => showStart()], ['← Zpět do hry', () => { location.href = '../'; }]]));
 }
 // Bez WebGL: srozumitelná zpráva a cesta zpět.

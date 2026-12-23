@@ -7,8 +7,9 @@ import { buildTestWorld, TEST_SIZE } from '../../src/testworld.js';
 import { update } from '../../src/gameLoop.js';
 import { syncPrices } from '../../src/economy.js';
 import { loadGame } from '../../src/saves.js';
-import { loadSettings } from '../../src/settings.js';
+import { settings, loadSettings } from '../../src/settings.js';
 import { layers, worldMaterial } from './tex.js';
+import { SETS, syncSeason, flow } from './season.js';
 import { World3, stats } from './chunks.js';
 import { Fleet } from './vehicles.js';
 import { Moving } from './moving.js';
@@ -26,20 +27,20 @@ export const QUALITY = {
 };
 export const view = { quality: 'medium', fps: false, ready: false };
 try { Object.assign(view, JSON.parse(localStorage.getItem('bohemian-transport-svet-view') || '{}')); } catch (e) { /* výchozí */ } view.ready = false; if (!QUALITY[view.quality]) view.quality = 'medium';
-export const keepView = () => { try { localStorage.setItem('bohemian-transport-svet-view', JSON.stringify({ quality: view.quality, fps: view.fps })); } catch (e) { /* zakázané úložiště */ } };
+export const keepView = () => { try { localStorage.setItem('bohemian-transport-svet-view', JSON.stringify({ quality: view.quality, fps: view.fps, seasons: view.seasons })); } catch (e) { /* zakázané úložiště */ } };
 
-const canvas = document.getElementById('v'); let gl = null, scene, rig, world, fleet, moving, sun, skyM, waterM, mat, lostTimer = 0;
+const canvas = document.getElementById('v'); let gl = null, scene, rig, world, fleet, moving, sun, skyM, waterM, mat, mats = [], lostTimer = 0;
 export const S3 = { get rig() { return rig; }, get world() { return world; }, get fleet() { return fleet; }, get moving() { return moving; }, get gl() { return gl; }, stats, state, view, frame: { calls: 0, tris: 0, ms: 0, fps: 0 } }; window.SVET = S3;   // pro testy a ladění
 
 function setup() {
   try { gl = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { gl = null; } if (!gl) return false;
-  scene = new Scene(); scene.fog = new Fog(FOG, 400, 2500); mat = worldMaterial(layers(Math.min(4, gl.capabilities.getMaxAnisotropy()))); const l = lights(scene); sun = l.sun; scene.add(skyM = sky()); scene.add(waterM = water());
-  world = new World3(scene, mat); fleet = new Fleet(scene, mat); moving = new Moving(scene, mat); rig = new Rig(canvas, { tap: (x, y) => tapped(x, y), unfollow: () => { if (rig.follow) { rig.follow = null; refresh(true); } } });
+  scene = new Scene(); scene.fog = new Fog(FOG, 400, 2500); const tex = layers(Math.min(4, gl.capabilities.getMaxAnisotropy())), car = worldMaterial(tex, SETS.car); mat = worldMaterial(tex); mats = [mat, car, worldMaterial(tex, SETS.con), worldMaterial(tex, SETS.leaf)]; const l = lights(scene); sun = l.sun; scene.add(skyM = sky()); scene.add(waterM = water());
+  world = new World3(scene, mat, mats[2], mats[3]); fleet = new Fleet(scene, car); moving = new Moving(scene, car); rig = new Rig(canvas, { tap: (x, y) => tapped(x, y), unfollow: () => { if (rig.follow) { rig.follow = null; refresh(true); } } });
   gl.info.autoReset = false; gl.shadowMap.autoUpdate = false; gl.shadowMap.type = 1; applyQuality(); addEventListener('resize', resize); resize();
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lostTimer = setTimeout(() => noWebGL('Prohlížeč 3D kreslení ukončil (nejspíš došla paměť grafiky).'), 4000); }); canvas.addEventListener('webglcontextrestored', () => { clearTimeout(lostTimer); }); return true;
 }
 export function applyQuality() {
-  const q = QUALITY[view.quality]; gl.setPixelRatio(Math.min(q.px, devicePixelRatio || 1)); const on = q.shadow > 0; if (gl.shadowMap.enabled !== on) { gl.shadowMap.enabled = on; mat.needsUpdate = true; } sun.castShadow = on; if (on && sun.shadow.mapSize.x !== q.map) { sun.shadow.mapSize.set(q.map, q.map); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } if (rig) resize();
+  const q = QUALITY[view.quality]; gl.setPixelRatio(Math.min(q.px, devicePixelRatio || 1)); const on = q.shadow > 0; if (gl.shadowMap.enabled !== on) { gl.shadowMap.enabled = on; mats.forEach(m => { m.needsUpdate = true; }); } sun.castShadow = on; if (on && sun.shadow.mapSize.x !== q.map) { sun.shadow.mapSize.set(q.map, q.map); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } if (rig) resize();
 }
 function resize() { const w = innerWidth, h = innerHeight; gl.setSize(w, h, false); rig.size(w, h); }
 
@@ -47,7 +48,7 @@ function resize() { const w = innerWidth, h = innerHeight; gl.setSize(w, h, fals
 export function start(o) {
   let msg = null;
   if (o.slot !== undefined) msg = loadGame(o.slot); else if (o.test) { setMapSize(TEST_SIZE); resetGame(); state.startYear = o.year || DEMO_YEAR; generateWorld(7, 'flat', 'none'); buildTestWorld(); syncPrices(); demoTraffic(); } else { setMapSize(o.size); resetGame(); generateWorld(o.seed, o.terrain, o.towns, o.industry, o.water); }
-  if (msg) return msg; syncPrices(); state.pops = []; state.paused = false; state.newsYear = null; if (state.speedIndex === 3) state.speedIndex = 0; fleet.reset(); world.reset(); moving.reset(); waterM.userData.fit(); fleet.tick(performance.now());
+  if (msg) return msg; if (view.seasons !== undefined) settings.seasons = view.seasons; syncSeason(true); syncPrices(); state.pops = []; state.paused = false; state.newsYear = null; if (state.speedIndex === 3) state.speedIndex = 0; fleet.reset(); world.reset(); moving.reset(); waterM.userData.fit(); fleet.tick(performance.now());
   const t = state.towns.slice().sort((a, b) => b.pop - a.pop)[0], c = o.test ? [30, 38, 430] : t ? [t.x, t.y, 420] : [N / 2, N / 2, 520]; rig.follow = null; rig.look(c[0], c[1], c[2], HOME.az, HOME.tilt, true); rig.step(0); world.lod(rig.cam.position, lodNow(), 0); view.ready = false; document.getElementById('busy').className = ''; names(true); refresh(true); return null;
 }
 
@@ -61,14 +62,14 @@ function shadows(q) {   // slunce svítí na okolí cíle kamery; mapa stínů s
 }
 function frame(t) {
   requestAnimationFrame(frame); const dt = Math.min(0.1, (t - last) / 1000), t0 = performance.now(); last = t; if (document.hidden || !world.list.length) return; const q = QUALITY[view.quality], p = rig.cam.position;
-  rig.step(dt); const L = lodNow(); world.lod(p, L, q.shadow ? Math.min(q.shadow, rig.d + 200) : 0); const left = world.work(view.ready ? 7 : 40, L.far);
+  rig.step(dt); flow(dt); const L = lodNow(); world.lod(p, L, q.shadow ? Math.min(q.shadow, rig.d + 200) : 0); const left = world.work(view.ready ? 7 : 40, L.far);
   if (!view.ready && !left) { view.ready = true; document.getElementById('busy').className = 'off'; }
   fleet.frame(performance.now(), p, Math.min(L.far * 0.75, 2600), q.fine * 1.2, q.shadow); moving.frame(dt, rig, state.paused || state.speedIndex === 3 ? 0 : 1, q); waterM.material.uniforms.time.value = t / 1000 % 1000; shadows(q); names(false);
   gl.info.reset(); gl.render(scene, rig.cam); const F = S3.frame, ms = performance.now() - t0; F.calls = gl.info.render.calls; F.tris = gl.info.render.triangles; F.ms = ms; nFrame++; sumMs += ms;
   if (t - tF > 1000) { F.fps = nFrame * 1000 / (t - tF); F.avg = sumMs / nFrame; document.getElementById('fps').textContent = view.fps ? Math.round(F.fps) + ' FPS · ' + F.calls + ' volání · ' + Math.round(F.tris / 1000) + ' tis.' : ''; if (view.ready && F.fps < 20 && !view.fixed) { if (++slow > 4 && view.quality !== 'low') { slow = 0; view.quality = view.quality === 'high' ? 'medium' : 'low'; applyQuality(); } } else slow = 0; nFrame = 0; sumMs = 0; tF = t; }
 }
 function tick() {
-  if (!world.list.length) return; if (!state.paused) update(); state.newsYear = null; state.notice = null; fleet.tick(performance.now()); moving.tick(fleet); const done = world.check(2.5); if (done) moving.scan(); refresh(false);
+  if (!world.list.length) return; if (!state.paused) update(); state.newsYear = null; state.notice = null; syncSeason(); fleet.tick(performance.now()); moving.tick(fleet); const done = world.check(2.5); if (done) moving.scan(); refresh(false);
 }
 
 loadSettings();

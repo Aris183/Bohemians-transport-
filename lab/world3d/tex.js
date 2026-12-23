@@ -1,6 +1,7 @@
 // Textury krajiny: malé čtvercové vzory nakreslené programem, všechny v jednom „sešitu“ (texture array), takže celý blok krajiny stačí nakreslit jedním voláním.
 // Vzory jsou většinou šedé a barvu dává barva vrcholu; neutrální odstín je zhruba 205.
 import { DataArrayTexture, RGBAFormat, SRGBColorSpace, RepeatWrapping, LinearMipmapLinearFilter, LinearFilter, MeshLambertMaterial } from '../vendor/three.min.js';
+import { SETS } from './season.js';
 
 const NAMES = ['plain', 'grass', 'forest', 'sand', 'field', 'road', 'asphalt', 'track', 'concrete', 'stone', 'roof', 'plaster', 'wood', 'brick', 'gravel', 'sheet', 'corn', 'dirtroad'];
 export const LAY = Object.fromEntries(NAMES.map((n, i) => [n, i]));
@@ -41,12 +42,17 @@ export function layers(aniso = 4) {
   const t = new DataArrayTexture(data, S, S, NAMES.length); t.format = RGBAFormat; t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = RepeatWrapping; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t;
 }
 // Materiál celé krajiny a vozidel: barva vrcholu (zadaná jako běžná barva na obrazovce) × vzor z texture array. Tentýž program shaderu slouží všem.
-export function worldMaterial(tex) {
-  const m = new MeshLambertMaterial({ vertexColors: true });
+export function worldMaterial(tex, set = SETS.land) {
+  const m = new MeshLambertMaterial({ vertexColors: true }), leafy = set === SETS.leaf;
   m.onBeforeCompile = s => {
-    s.uniforms.uLay = { value: tex };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 uvl; varying vec3 vUvl;').replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb = pow( vColor.rgb, vec3( 2.2 ) ); vUvl = uvl;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform mediump sampler2DArray uLay; varying vec3 vUvl;').replace('#include <map_fragment>', 'diffuseColor.rgb *= texture( uLay, vUvl ).rgb * 1.65;');
+    s.uniforms.uLay = { value: tex }; Object.assign(s.uniforms, set);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 uvl; varying vec3 vUvl; varying float vUp;').replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb = pow( vColor.rgb, vec3( 2.2 ) ); vUvl = uvl; vUp = normal.y;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform mediump sampler2DArray uLay; uniform vec3 uGrass; uniform vec3 uWood; uniform float uSnow; uniform float uBare; varying vec3 vUvl; varying float vUp;')
+      .replace('#include <map_fragment>', 'diffuseColor.rgb *= texture( uLay, vUvl ).rgb * 1.65;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (leafy
+        ? 'if ( vColor.g > vColor.r ) { if ( fract( sin( dot( floor( vUvl.xy * 9.0 ), vec2( 12.99, 78.23 ) ) ) * 437.5 ) < uBare * 0.5 ) discard; diffuseColor.rgb *= uWood; }'
+        : 'if ( abs( vUvl.z - ' + LAY.grass + '.0 ) < 0.5 ) diffuseColor.rgb *= mix( vec3( 1.0 ), uGrass, clamp( ( 1.0 - vColor.r / max( vColor.g, 0.01 ) ) * 2.4, 0.0, 1.0 ) ); else if ( abs( vUvl.z - ' + LAY.forest + '.0 ) < 0.5 ) diffuseColor.rgb *= uWood;')
+        + '\nif ( uSnow > 0.0 ) { float w = abs( vUvl.z - ' + LAY.road + '.0 ) < 0.5 || abs( vUvl.z - ' + LAY.asphalt + '.0 ) < 0.5 ? 0.12 : abs( vUvl.z - ' + LAY.track + '.0 ) < 0.5 ? 0.3 : ' + (set === SETS.land ? '0.88' : '0.62') + '; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.84, 0.89, 0.95 ), uSnow * w * smoothstep( 0.25, 0.65, vUp ) ); }');
   };
-  m.customProgramCacheKey = () => 'svet'; return m;
+  m.customProgramCacheKey = () => leafy ? 'svet-list' : set === SETS.land ? 'svet' : 'svet-vec'; return m;
 }
