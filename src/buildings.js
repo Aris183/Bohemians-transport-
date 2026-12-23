@@ -19,7 +19,7 @@ import { stationGone, stationBack } from './trucks.js';
 import { borderInfo, importStationLines } from './import.js';
 import { nuclearInfo } from './nuclear.js';
 import { growthLines } from './growth.js';
-import { houseDemolition, houseGone, noteTrees, ratingLine } from './rating.js';
+import { houseDemolition, houseGone, noteTrees, ratingLine, plantTown, bribeTown } from './rating.js';
 import { catchment, paxPerMonth, townById, waitingText } from './passengers.js';
 
 export const BUILDING_TYPES = {
@@ -483,7 +483,7 @@ function doDemolish(t, fromDrag, quiet) {
   const wired = b === B.RSTOP && stationAtTile(t.x, t.y) || null, freed = wired ? [] : run ? run.slice() : [t];
   if (wired) for (let a = 0; a < stW(wired); a++) for (let c = 0; c < stH(wired); c++) freed.push({ x: wired.x + a, y: wired.y + c });
   freed.forEach(q => { state.keepClear[q.y * N + q.x] = state.day + KEEP_CLEAR_DAYS; }); if (b && !wired) for (let y = o.y; y < o.y + bldH(b); y++) for (let x = o.x; x < o.x + SIZE[b]; x++) state.keepClear[y * N + x] = state.day + KEEP_CLEAR_DAYS;   // město tu chvíli nestaví (growth.js)
-  if (kind === 'house') { const msg = houseGone(o.x, o.y); clearBuilding(o.x, o.y); touchPower(); state.redraw = true; state.hudDirty = true; return { ok: true, msg: msg + ' Zaplaceno ' + cost + ' Kč.' }; }
+  if (kind === 'house') return { ok: true, msg: razeHouse(o, cost, false) };
   if (b) {
     const rs = b === B.RSTOP ? stationAtTile(t.x, t.y) : null, gone = rs || state.stations.find(s => s.x === o.x && s.y === o.y);
     if (rs) { for (let a = 0; a < stW(rs); a++) for (let c = 0; c < stH(rs); c++) { state.bld[rs.y + c][rs.x + a] = 0; state.org[rs.y + c][rs.x + a] = null; } }   // celé nástupiště
@@ -994,6 +994,17 @@ export function upgradeIndustry(o) {
   return null;
 }
 // Prohloubí novou šachtu uhelného dolu: za SHAFT_COST přibude SHAFT_RESERVE uhlí v ložisku.
+function razeHouse(o, cost, force) {   // peníze už jsou odečtené
+  const msg = houseGone(o.x, o.y, force); clearBuilding(o.x, o.y); touchPower(); state.redraw = true; state.hudDirty = true; return msg + ' Zaplaceno ' + cost + ' Kč.';
+}
+// Vyvlastnění domu: jde i proti vůli města, ale je velmi drahé a hodnocení hodně klesne.
+export function seizeHouse(o) {
+  const q = houseDemolition(o.x, o.y, true); if (!q.ok) return q.msg; if (state.money < q.cost) return 'Na vyvlastnění chybí peníze (' + q.cost + ' Kč).';
+  spend(q.cost, o.x, o.y); state.keepClear[o.y * N + o.x] = state.day + KEEP_CLEAR_DAYS; return razeHouse(o, q.cost, true);
+}
+// Stromy pro město a úplatek (rating.js); o = dům, u kterého hráč klepl.
+const favour = fn => o => { const r = fn(townOfHouse(o.x, o.y)); if (r.cost) { spend(r.cost, o.x, o.y); state.redraw = true; state.hudDirty = true; } return r.msg; };
+export const giveTrees = favour(plantTown), giveBribe = favour(t => bribeTown(t));
 export function digShaft(o) {
   const m = state.inds.coal.find(l => l.x === o.x && l.y === o.y); if (!m) return 'Šachtu lze hloubit u uhelného dolu.';
   const c = shaftCost();
