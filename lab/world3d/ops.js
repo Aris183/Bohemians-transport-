@@ -14,6 +14,7 @@ import { tripLegs, middleOf } from '../../src/route.js';
 import { S3, project } from './main.js';
 import { hint, height, showTile, message, closeWindow } from './ui.js';
 import { pickTool, openGroup } from './build.js';
+import { openRide } from './ride.js';
 import { showReach } from './place.js';
 import { labelAt } from './labels.js';
 import { paint } from './tiles.js';
@@ -96,6 +97,7 @@ export function initOps(scene) {
   initPanels({
     say: html => hint(html, 9), find: see, show: see, build: mode => { openGroup(null); pickTool(mode); }, pickStop: startPick,
     ride: k => { const r = S3.rig, on = r.follow && r.follow.k === k; return [on ? '■ Přestat sledovat' : '🎥 Sledovat', () => { r.follow = on ? null : S3.fleet.list.find(q => q.k === k) || null; if (r.follow && r.gd > 160) r.gd = 130; }]; },
+    cab: k => ['👁 Z kabiny a řízení', () => { closePanels(); openRide(k); }],
   });
   const geo = new BufferGeometry(); line = { geo, list: [[0.95, true], [0.35, false]].map(([a, d], i) => { const m = new Mesh(geo, paint(a, d)); m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = 10 + i; scene.add(m); return m; }) };
   ring = new Mesh(new RingGeometry(6.5, 8, 32).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: '#ffe27a', transparent: true, opacity: 0.9, depthTest: false, side: DoubleSide, fog: false })); ring.renderOrder = 12; ring.visible = false; scene.add(ring);

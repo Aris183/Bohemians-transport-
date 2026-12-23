@@ -1,0 +1,25 @@
+/* Jízda s vozidlem ve 3D světě (ride.js): průhledná vrstva nad krajinou. Pedály a tlačítka řízení mají vzhled ze src/driveui.js. */
+body.ride :is(#top, #ctl, #tools, #subtools, #note, #sig, #place, #pick, #info, #names, #marks, #plants, #px, #tip, #span, #lp, #fp, #tp, #bp, #hp, #nv, #mapa) { display: none !important; }
+body.ride #hint { z-index: 46; bottom: auto; top: calc(60px + env(safe-area-inset-top)); left: 58%; max-width: min(380px, 44vw); pointer-events: none; font-size: 13.5px; padding: 6px 11px; }
+#cab { position: fixed; inset: 0; z-index: 45; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; color: #fff; }
+#cab.free { pointer-events: none; } #cab.free > * { pointer-events: auto; }
+#cab button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#cabx, #rdmode button { min-height: 0; margin: 0; flex: none; height: 42px; border: 0; border-radius: 8px; box-shadow: none; color: #fff; background: rgba(0, 0, 0, .62); font: 600 15px sans-serif; padding: 0 9px; }
+#cabx { position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); width: 96px; }
+#rdmode { position: absolute; z-index: 3; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); display: flex; gap: 6px; } #rdmode button.on { background: #f2cf6a; color: #20261f; }
+#rdname { position: absolute; z-index: 1; left: max(10px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 48px); padding: 3px 9px; border-radius: 8px; background: rgba(0, 0, 0, .5); font: 13px/1.3 sans-serif; pointer-events: none; max-width: 270px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#cab #dvinfo { left: max(10px, env(safe-area-inset-left)) !important; margin-top: env(safe-area-inset-top); }
+#rddash { position: absolute; z-index: 1; left: 47%; bottom: max(4px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 8px; align-items: center; padding: 3px 12px 3px 6px; border-radius: 18px; background: rgba(16, 20, 22, .72); pointer-events: none; }
+#cab:not(.cab) #rddash { left: max(10px, env(safe-area-inset-left)); transform: none; } #cab:not(.cab):has(#dvl.go) #rddash { left: 47%; transform: translateX(-50%) scale(.86); transform-origin: 50% 100%; }   /* zezadu stranou, ať není přes vozidlo */
+#rdspeed svg { display: block; width: 88px; height: 81px; } #rdspeed text { fill: #dfe6e2; font: 12px sans-serif; text-anchor: middle; } #rdspeed .n { font: 700 30px sans-serif; fill: #fff; font-variant-numeric: tabular-nums; }
+#rdlim, #rdsig { min-width: 58px; display: flex; flex-direction: column; align-items: center; gap: 3px; font: 12px/1.2 sans-serif; text-align: center; font-variant-numeric: tabular-nums; } #rdlim b { font-size: 18px; } #rddash small { opacity: .85; font-size: 11.5px; }
+#rddash .lim { font: 700 17px/36px sans-serif; width: 46px; height: 46px; border-radius: 50%; border: 5px solid #d8382c; background: #fff; color: #16181a; }
+#rddash .sig { width: 24px; height: 46px; border-radius: 7px; background: #14171a; border: 2px solid #cfd4d2; position: relative; } #rddash .sig::before, #rddash .sig::after { content: ''; position: absolute; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #3a3f42; } #rddash .sig::before { top: 4px; } #rddash .sig::after { bottom: 4px; }
+#rddash .sig.r::before { background: #ff3b28; box-shadow: 0 0 9px #ff3b28; } #rddash .sig.g::after { background: #2dff5e; box-shadow: 0 0 9px #2dff5e; }
+/* kabina: jen úzká palubní deska dole a rám okna, výhled zůstává volný */
+#rdhood { display: none; position: absolute; inset: 0; pointer-events: none; } #cab.cab #rdhood { display: block; border: solid #1d2022; border-width: 5px 7px 0; }
+#cab.cab #rdhood::after { content: ''; position: absolute; left: -7px; right: -7px; bottom: 0; height: 34px; background: linear-gradient(#34393b, #15181a 30%); border-top: 2px solid #4a5154; border-radius: 50% 50% 0 0 / 14px 14px 0 0; }
+#cab.sunk { background: linear-gradient(rgba(40, 110, 165, .55), rgba(20, 70, 115, .8)); }
+.cablook { position: absolute; top: 44%; width: 46px; height: 58px; font-size: 22px; border: 0; border-radius: 12px; color: #fff; background: rgba(0, 0, 0, .4); touch-action: none; padding: 0; margin: 0; box-shadow: none; } #rdl { left: max(10px, env(safe-area-inset-left)); top: 52%; } #rdr { right: max(10px, env(safe-area-inset-right)); top: 52%; }
+#cab:not(.cab) .cablook { display: none !important; }
+@media (orientation: portrait) { #rdmode { top: calc(max(10px, env(safe-area-inset-top)) + 50px); } #rdname { top: calc(max(10px, env(safe-area-inset-top)) + 98px); } #cab #dvinfo { margin-top: 48px; } #cab .cablook { top: 40%; } #rddash { left: 50%; bottom: calc(clamp(92px, 31vh, 130px) + 22px); } #rdname { max-width: 70vw; } }
