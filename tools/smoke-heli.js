@@ -20,7 +20,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
       const grounded = ['stand', 'roll', 'back', 'spin'].includes(k.ph); if (grounded && k.z > 0.02) bad.push('na ploše ve vzduchu: ' + k.ph); if (k.v > 0.02 && k.z < 0.5) bad.push('letí vodorovně u země: ' + k.ph + ' z ' + k.z.toFixed(2));
       last.set(k.id, Object.assign(l, { ph: k.ph, x: k.x, y: k.y, z: k.z, v: k.v || 0 })); });
       Object.entries(pads).forEach(([s, n]) => n > 1 && bad.push('plocha ' + s + ' má ' + n + ' vrtulníky')); };
-    const run = (days, until) => { for (let d = 0; d < days * 2 && bad.length < 20; d++) { state.speedIndex = 0; state.acc = 1; L.update(); check(); for (let s = 0; s < 19; s++) { L.simStep(); check(); if (until && until()) { state.pops = []; return true; } } state.pops = []; } return false; };
+    const run = (days, until) => { for (let d = 0; d < days * 2 && bad.length < 20; d++) { state.towns.forEach(q => { q.gp = 0; });   /* města nerostou, ať nezastaví zbouraný heliport */ state.speedIndex = 0; state.acc = 1; L.update(); check(); for (let s = 0; s < 19; s++) { L.simStep(); check(); if (until && until()) { state.pops = []; return true; } } state.pops = []; } return false; };
     const ports = state.stations.filter(s => s.heli), hang = s => state.depots.find(d => d.heli && d.x === s.x && d.y === s.y);
     const buy = (s, id, mail) => { const m = H.buyHeli(hang(s), E.vehicleById('heli_' + id), mail); ok(/koupen/.test(m), m); return helis().pop(); }, send = (k, a, c) => { k.orders = [{ id: a.id }, { id: c.id }]; k.oi = 0; return plain(T.dispatchTruck(k)); };
     return { state, T, L, S, H, D, E, C, bad, ok, last, seen, helis, plain, run, ports, hang, buy, send };
@@ -61,8 +61,9 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
     ok(run(60, () => k.ph === 'cruise' && !k.pad && !k.from), 'neletí'); out.domovsky = plain(D.demolish(xy(P[0]))); ok(state.stations.includes(P[0]), 'domovský heliport šel zbourat za letu'); state.notice = null; out.cilovy = plain(D.demolish(xy(P[1]))); ok(!state.stations.includes(P[1]) && !state.depots.some(q => q.x === P[1].x && q.y === P[1].y) && !state.bld[P[1].y][P[1].x], 'cílový heliport nešel zbourat za letu: ' + out.cilovy); out.zprava = plain(state.notice);
     ok(k.returning, 'vrtulník bez cíle se nevrací'); ok(run(90, () => !k.out), 'vrtulník se po zbourání cíle nevrátil: ' + k.ph); ok(/dva heliporty/.test(plain(T.dispatchTruck(k))), 'vyjel bez druhého heliportu');
     // znovu postavený heliport na stejném místě se vrátí do trasy
-    for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (state.bld[P[1].y + j][P[1].x + i]) D.demolish({ x: P[1].x + i, y: P[1].y + j });   // město mezitím mohlo místo zastavět
     D.startGhost('heliport', P[1]); out.znovu = plain(D.confirmGhost()); ok(k.orders.length === 2 && /Zpátky v trase/.test(out.znovu), 'heliport se nevrátil do trasy: ' + out.znovu); T.dispatchTruck(k); const e0 = k.earned; run(200); ok(k.earned > e0, 'po obnovení nevydělává: ' + k.ph);
+    // odvolání hned po vzletu z domovského heliportu: sedne zpátky
+    ok(run(200, () => k.ph === 'cruise' && k.from && k.from.id === P[0].id), 'nevzlétl z domova'); T.recallTruck(k); ok(run(60, () => !k.out), 'odvolaný po vzletu se nevrátil: ' + k.ph); T.dispatchTruck(k);
     // změna trasy a odvolání za letu
     run(60, () => k.ph === 'cruise'); T.recallTruck(k); ok(run(60, () => !k.out), 'odvolaný vrtulník nedoletěl: ' + k.ph); ok(/prodán za/.test(plain(T.sellTruck(k))), 'nejde prodat'); out.bezVrt = plain(D.demolish(xy(P[0]))); ok(!state.stations.includes(P[0]), 'prázdný heliport nejde zbourat: ' + out.bezVrt); return out; });
   console.log(JSON.stringify(d, null, 1));

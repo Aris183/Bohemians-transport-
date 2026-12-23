@@ -33,7 +33,8 @@ const turn = (k, want) => { const d = Math.atan2(Math.sin(want - k.hd), Math.cos
 // Smí si vrtulník ve vzduchu zamluvit plochu? Kdo krouží déle, má přednost.
 function claim(k, st) {
   const free = freePads(st, k); if (!free.length || waitingAir(st).some(t => t !== k && (t.hold || 0) > (k.ph === 'circle' ? k.hold || 0 : 0))) return false;
-  k.pad = { id: st.id, n: free[0] }; return true;
+  k.pad = { id: st.id, n: free[0] }; if (k.from && k.from.id === st.id && k.from.n === free[0]) k.from = null;   // vrací se na plochu, ze které právě vzlétl
+  return true;
 }
 // Musí vrtulník k uvolnit plochu? Někdo dlouho čeká a k tu stojí nejdéle.
 export function mustHurry(k, st) {
