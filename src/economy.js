@@ -4,6 +4,7 @@ import { EV, TRAIN_RUN, LOCOS, LOAN, INTEREST, BANKRUPT_MONTHS, RUNNING, econ, p
 import { state, notify } from './state.js';
 import { closeAirMonth, portsMonthCost } from './airecon.js';
 import { settings } from './settings.js';
+import { countTiles } from './world.js';
 import { book, closeMonth } from './finance.js';
 import { powerUpkeepTiles } from './power.js';
 import { rivalsMonthly, rivalsOn, whyNotSellOwn } from './rivals.js';
@@ -14,7 +15,7 @@ export function syncPrices() { econ.factor = priceFactor(state.day, settings.inf
 export const running = () => RUNNING[settings.costs] || RUNNING.medium;
 export const runningOf = ev => { const r = running(); return ev ? { truck: Math.round(r.truck * EV.fix), perTile: Math.round(r.perTile * EV.tile * 10) / 10 } : r; };   // auto nebo autobus: elektrický (ev) má levnější provoz
 // Kolik polí silnice má hráč (do údržby se počítá i most). Silnice města (hodnota 2) se neplatí.
-export const roadTiles = () => { let n = 0; state.road.forEach(r => r.forEach(v => { n += v === 1 ? 1 : 0; })); state.bridge.forEach(r => r.forEach(v => { n += v ? 1 : 0; })); state.rail.forEach(r => r.forEach(v => { n += v ? 1 : 0; })); return n; };
+export const roadTiles = () => countTiles(state.road, 1) + countTiles(state.bridge) + countTiles(state.rail);
 // Měsíční náklad jednoho auta: pevná částka + ujetá pole za tento měsíc.
 // Vlak: pevná část = provoz auta × (TRAIN_RUN.base + TRAIN_RUN.perWagon × vagóny); část za ujetá pole roste s vagóny pomaleji (TRAIN_RUN.tileWagon).
 export const truckMonthCost = k => {
@@ -24,7 +25,7 @@ export const truckMonthCost = k => {
   if (k.bat !== undefined) return priceOf(running().truck * EV.fix + (k.driven || 0) * running().perTile * EV.tile);   // elektrické auto nebo autobus (ebus.js)
   return priceOf(running().truck * fix + (k.driven || 0) * running().perTile * (1 + TRAIN_RUN.tileWagon * w));
 };
-export const wireTiles = () => state.wire.reduce((n, r) => n + r.reduce((a, v) => a + (v ? 1 : 0), 0), 0);
+export const wireTiles = () => countTiles(state.wire);
 export const roadMonthCost = () => priceOf(Math.round((roadTiles() + wireTiles() + powerUpkeepTiles()) / 10 * running().road));   // trolej se udržuje stejně draze jako kolej (elektrifikované pole platí dvakrát), vedení za polovic, měnírna jako POWER.subUpkeep polí
 
 // Vrací zprávu při neúspěchu, jinak null.

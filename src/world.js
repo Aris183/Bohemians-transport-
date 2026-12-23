@@ -3,6 +3,11 @@ import { N, T, B, SIZE, bldH, isRoadBld, isRailBld, nearOf } from './config.js';
 import { state } from './state.js';
 
 export const inMap = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
+// Kolik polí mřížky není prázdných (only = jen pole s touto hodnotou). Obyčejná smyčka: volá se na celou mapu každý měsíc.
+export function countTiles(grid, only) {
+  let n = 0; for (let y = 0; y < grid.length; y++) { const r = grid[y]; for (let x = 0; x < r.length; x++) if (only === undefined ? r[x] : r[x] === only) n++; }
+  return n;
+}
 
 // ---- výšky terénu ----
 // Každý roh pole má výšku (hladinu). Rohy pole (x, y): 0 = horní (x, y), 1 = pravý (x+1, y), 2 = dolní (x+1, y+1), 3 = levý (x, y+1).

@@ -97,11 +97,12 @@ const GRIDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'wire',
 // Zkrácený zápis mřížky: hodnoty po řádcích za sebou, opakování se zapíše jako „hodnota*počet“ (např. 0*50,2,2,0*7).
 // Mapa je hlavně tráva a nuly, takže je uložení mnohonásobně menší a vejde se i velká mapa.
 function pack(grid, conv) {
-  const out = []; let last, n = 0;
-  const flush = () => { if (n) out.push(n > 1 ? last + '*' + n : '' + last); };
-  for (const row of grid) for (const cell of row) { const v = conv ? conv(cell) : cell; if (v === last) n++; else { flush(); last = v; n = 1; } }
-  flush();
-  return out.join(',');
+  let out = '', last, n = 0;
+  for (let y = 0; y < grid.length; y++) {
+    const row = grid[y];
+    for (let x = 0; x < row.length; x++) { const v = conv ? conv(row[x]) : row[x]; if (v === last) n++; else { if (n) out += (out && ',') + (n > 1 ? last + '*' + n : last); last = v; n = 1; } }
+  }
+  return n ? out + (out && ',') + (n > 1 ? last + '*' + n : last) : out;
 }
 // Opak pack(): text -> mřížka s šířkou w. Starší uložení (už pole) vrátí beze změny.
 function unpack(text, w, conv) {

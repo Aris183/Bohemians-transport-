@@ -10,8 +10,8 @@ import { airportAdvice, airportBooks, portUpkeep } from './airecon.js';
 import { portSpot, snapPort, nearPort, dockOf, portStation, portLinks, portsReachable, waterChanged, isWater } from './ships.js';
 import { planPline, commitPline, subSpot, snapSub, addSub, removeSub, removeLineAt, lineBlocks, subLines, plantLines, tileNote, touchPower, SUB_HELP, exportSpot, snapExport, addExport, removeExport, exportLines, exportHint, EXPORT_HELP, useLines, townPower, addRenew, removeRenew, renewLines, RENEW_HELP } from './power.js';
 import { renewSpot, renewHint } from './renew.js';
-import { planSignal, toggleSignal, removeSignalAt } from './traffic.js';
-import { DOORS, tileCorners, stationAtTile, stW, stH, inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, isFlat, tileBase, dgBit, slopeAxis, roadSlopeOk, rawCorners, canFound, foundCost, foundLevel, bridgeAxis } from './world.js';
+import { planSignal, toggleSignal, removeSignalAt, railsTouched } from './traffic.js';
+import { DOORS, tileCorners, stationAtTile, stW, stH, inMap, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, isFlat, tileBase, dgBit, slopeAxis, roadSlopeOk, rawCorners, canFound, foundCost, foundLevel, bridgeAxis, countTiles } from './world.js';
 import { forestNear, hasLoadStop } from './production.js';
 import { townOfHouse, houseType, housePop, houseYear } from './towns.js';
 import { styleAt } from './houseart.js';
@@ -55,7 +55,7 @@ export const stationAt = o => state.stations.find(s => s.x === o.x && s.y === o.
 export function spend(amount, x, y, quiet, cat) {
   state.money -= amount; book(cat || 'build', -amount); if (!cat || cat === 'build') (state.sfxQ || (state.sfxQ = [])).push('build');   // zvuk stavby (sound.js)
   if (!quiet) state.pops.push({ x, y, t: 0, text: '-' + amount + ' Kč', color: '#ff8d8d' });
-  state.hudDirty = true; state.redraw = true;
+  railsTouched(); state.hudDirty = true; state.redraw = true;
 }
 
 // ---- silnice (staví se hned, po jedné dlaždici, tahem prstu) ----
@@ -545,7 +545,7 @@ function doDemolish(t, fromDrag, quiet) {
   else { noteTrees(t.x, t.y, -1); state.map[t.y][t.x] = T.GRASS; state.stock[t.y][t.x] = 0; }   // zbouraný les už nenaroste
   dropWire(freed);   // trolej zmizí s kolejí
   state.trucks.forEach(k => { if (k.out) k.path = []; });   // jedoucí auta si najdou cestu znovu
-  touchPower(); state.redraw = true;
+  touchPower(); railsTouched(); state.redraw = true;
   return { ok: true, msg: (kind === 'tunnel' ? 'Tunel zbourán' : kind === 'bridge' ? 'Most zbourán' : kind === 'forest' ? 'Les vykácen' : kind === 'pline' ? 'Vedení odstraněno' : kind === 'subst' ? 'Měnírna zbourána' : kind === 'exportSub' ? 'Rozvodna zbourána' : 'Zbouráno') + (cost < 0 ? ' – výkup ' + (kind === 'pline' ? 'drátu' : 'železa') + ' +' + (-cost) + ' Kč.' : ' (' + cost + ' Kč).') };
 }
 export const demolish = t => doDemolish(t, false).msg;
@@ -554,9 +554,9 @@ export const demolish = t => doDemolish(t, false).msg;
 // Jednou za měsíc: na náhodných polích silnice (ne pod zastávkou) vznikne výmol. Silnice města (road 2) se o sebe stará samo.
 export const allHoles = () => { const out = []; state.hole.forEach((r, y) => r.forEach((v, x) => { if (v) out.push({ x, y }); })); return out; };
 export function monthlyHoles() {
-  let n = 0, at = null; const had = allHoles().length, go = () => ' <button data-go="' + at.x + ',' + at.y + '">📍 Ukázat</button>';
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++)
-    if (state.road[y][x] === 1 && !state.rail[y][x] && !state.bld[y][x] && !state.hole[y][x] && Math.random() < HOLE_CHANCE) { state.hole[y][x] = 1; n++; at = { x, y }; }
+  let n = 0, at = null; const had = countTiles(state.hole), go = () => ' <button data-go="' + at.x + ',' + at.y + '">📍 Ukázat</button>';
+  for (let y = 0; y < N; y++) { const road = state.road[y]; for (let x = 0; x < N; x++)
+    if (road[x] === 1 && !state.rail[y][x] && !state.bld[y][x] && !state.hole[y][x] && Math.random() < HOLE_CHANCE) { state.hole[y][x] = 1; n++; at = { x, y }; } }
   if (n) state.redraw = true;
   // zpráva u prvního výmolu a pak po každých deseti, ať neruší každý měsíc
   if (n && !had) notify('🕳️ Na silnici vznikl <b>výmol</b> a ničí auta. Klepni na něj a oprav ho.' + go());
@@ -918,7 +918,7 @@ function commitCorner(a, b, c) {
   if (before === state.money && have && !plan.poor) return 'Koleje tu už jsou.';
   if (!last || before === state.money) return plan.poor ? 'Nemáš dost peněz: pole koleje stojí ' + COST.rail + ' Kč.' : 'Tady koleje postavit nejdou (jen na trávu a les, na kopci jen do směru svahu, přes silnici jen kolmý přejezd).';
   const spent = before - state.money, cut = w0 - wood(), bad = plan.tiles.length - plan.ok;
-  state.pops.push({ x: last.x, y: last.y, t: 0, text: '-' + spent + ' Kč', color: '#ff8d8d' }); touchPower(); state.trucks.forEach(k => { if (k.out && k.type === 'train') k.path = []; }); state.hudDirty = true; state.redraw = true;
+  state.pops.push({ x: last.x, y: last.y, t: 0, text: '-' + spent + ' Kč', color: '#ff8d8d' }); touchPower(); railsTouched(); state.trucks.forEach(k => { if (k.out && k.type === 'train') k.path = []; }); state.hudDirty = true; state.redraw = true;
   return (round ? 'Koleje s obloukem: ' : diag ? 'Koleje bez oblouku: ' : 'Koleje s ostrou zatáčkou (na oblouk tu není rovné volné místo): ') + plan.ok + ' polí za ' + spent + ' Kč.' + (cut ? ' Vykáceno ' + fields(cut) + ' lesa.' : '') + skipped(bad, plan.poor);
 }
 function planDiag(tiles) {
@@ -1019,7 +1019,7 @@ export function commitLine(mode, a, b, corner) {   // corner = roh tahu (jen kol
   if (!last && plan.poor) return 'Nemáš dost peněz: ' + (build ? 'jedno pole stojí ' + COST[mode] + ' Kč.' : 'na bourání nestačí.');
   if (!last) return mode === 'road' ? 'Tady silnici postavit nejde (jen na trávu a les, na kopci jen do směru svahu).' : mode === 'rail' ? 'Tady koleje postavit nejdou (jen na trávu a les, na kopci jen do směru svahu, přes silnici jen kolmý přejezd).' : 'Tady není co bourat.';
   state.pops.push(spent < 0 ? { x: last.x, y: last.y, t: 0, text: '+' + (-spent) + ' Kč' } : { x: last.x, y: last.y, t: 0, text: '-' + spent + ' Kč', color: '#ff8d8d' });
-  touchPower(); state.hudDirty = true; state.redraw = true;
+  touchPower(); railsTouched(); state.hudDirty = true; state.redraw = true;
   const word = mode === 'road' ? 'Silnice' : mode === 'rail' ? 'Koleje' : 'Zbouráno';
   const bad = plan.tiles.length - plan.ok;
   return word + ': ' + plan.ok + ' polí ' + (spent < 0 ? '(výkup železa +' + (-spent) + ' Kč)' : 'za ' + spent + ' Kč') + '.' + (cut ? ' Vykáceno ' + fields(cut) + ' lesa.' : '') + skipped(bad, plan.poor);
