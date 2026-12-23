@@ -17,6 +17,7 @@ const URL0 = 'http://localhost:8765';
   // 1. běžná hra
   const { p, got } = await open();
   ok(!got.length, 'nahrávky se stahují před klepnutím: ' + got);
+  const wiki = []; p.on('request', q => { if (/wikimedia/.test(q.url())) wiki.push(q.url()); });
   await p.mouse.click(5, 5); await p.waitForTimeout(100); ok(await p.evaluate(() => !!window.AC), 'po klepnutí chybí AudioContext');
   await p.evaluate(async () => { go('Nová hra'); await wait(100); go('Testovací'); await wait(100); go('Testovací'); await wait(900); });
   const files = await p.evaluate(async () => {
@@ -47,15 +48,16 @@ const URL0 = 'http://localhost:8765';
   console.log('jednorázové:', JSON.stringify(one));
   ok(one.shots > 0 && one.shots <= 6 && one.after === 0, 'počet krátkých zvuků: ' + one.shots + '/' + one.after); ok(one.queue === 0, 'fronta událostí se nevyprázdnila'); ok(one.simple === 0 && one.simpleLevel > 0.005, 'jednoduché zvuky: ' + JSON.stringify(one)); ok(one.loud < 1, 'víc zvuků naráz přebuzuje: ' + one.loud); ok(one.off < 1e-4, 'vypnutý zvuk je slyšet: ' + one.off);
   // menu: přepínač, hudba skrytá
-  const menu = await p.evaluate(async () => { document.getElementById('mn').click(); await wait(100); go('Nastavení'); const t = () => document.getElementById('menu').textContent, o = { rec: t().includes('Zvuky: nahrávky'), music: t().includes('Hudba') }; go('Zvuky: '); o.simple = t().includes('Zvuky: jednoduché'); go('Zvuky: '); return o; });
-  ok(menu.rec && menu.simple, 'přepínač zvuků: ' + JSON.stringify(menu)); ok(!menu.music, 'hudba je vidět, i když nejsou skladby'); if (OUT) await p.screenshot({ path: OUT + '/nastaveni.png' });
+  const menu = await p.evaluate(async () => { document.getElementById('mn').click(); await wait(100); go('Nastavení'); const t = () => document.getElementById('menu').textContent, o = { rec: t().includes('Zvuky: nahrávky'), music: t().includes('Hudba: vypnuta'), next: t().includes('Další skladba'), def: (await M('settings')).settings.musicOn }; go('Zvuky: '); o.simple = t().includes('Zvuky: jednoduché'); go('Zvuky: '); return o; });
+  ok(menu.rec && menu.simple, 'přepínač zvuků: ' + JSON.stringify(menu)); ok(menu.music && menu.next === false && menu.def !== true, 'hudba v Nastavení: ' + JSON.stringify(menu)); ok(!wiki.length, 'vypnutá hudba stahuje: ' + wiki);
+  const tr = await p.evaluate(async () => (await M('music')).TRACKS); ok(tr.length && new Set(tr.map(q => q.file)).size === tr.length && tr.every(q => q.name && q.author && (/^https:\/\/upload\.wikimedia\.org\//.test(q.file) || /^[\w-]+\.mp3$/.test(q.file))), 'seznam skladeb'); if (OUT) await p.screenshot({ path: OUT + '/nastaveni.png' });
   // 2. přehrávač na vygenerovaném tónu
   const music = await p.evaluate(async () => {
     const X = await M('music'), { settings } = await M('settings'), o = {}, wav = (f, s) => { const n = 8000 * s, d = new DataView(new ArrayBuffer(44 + n)), w = (i, t) => [...t].forEach((c, j) => d.setUint8(i + j, c.charCodeAt(0))); w(0, 'RIFF'); d.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); w(36, 'data'); d.setUint32(40, n, true); for (let i = 0; i < n; i++) d.setUint8(44 + i, 128 + 60 * Math.sin(i / 8000 * f * 6.283)); return URL.createObjectURL(new Blob([d.buffer], { type: 'audio/wav' })); };
     const l = [300, 400, 500].map(f => ({ file: wav(f, 1), name: 'Tón ' + f })); let max = 0; for (let i = 0; i < 200; i++) { const s = X.shuffled(l, l[0]); if (s[0] === l[0] || new Set(s).size !== 3) max++; } o.shuffle = max;
     const A = window.Audio, made = []; window.Audio = function (...a) { const e = new A(...a); made.push(e); return e; };
-    X.setTracks(l); await wait(300); o.first = X.nowPlaying() && X.nowPlaying().name; const seen = new Set([o.first]); for (let i = 0; i < 28; i++) { await wait(100); if (X.nowPlaying()) seen.add(X.nowPlaying().name); } o.seen = seen.size; o.players = made.length; o.vol = made[0] && made[0].volume;
-    X.nextTrack(); await wait(200); o.next = !!X.nowPlaying(); settings.music = false; X.syncMusic(); o.off = X.nowPlaying(); settings.music = true; X.syncMusic(); await wait(200); o.on = !!X.nowPlaying();
+    settings.musicOn = true; X.setTracks(l); await wait(300); o.first = X.nowPlaying() && X.nowPlaying().name; const seen = new Set([o.first]); for (let i = 0; i < 28; i++) { await wait(100); if (X.nowPlaying()) seen.add(X.nowPlaying().name); } o.seen = seen.size; o.players = made.length; o.vol = made[0] && made[0].volume;
+    X.nextTrack(); await wait(200); o.next = !!X.nowPlaying(); settings.musicOn = false; X.syncMusic(); o.off = X.nowPlaying(); settings.musicOn = true; X.syncMusic(); await wait(200); o.on = !!X.nowPlaying();
     Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); await wait(100); o.hidden = X.nowPlaying(); o.ctx = AC.state; delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); await wait(200); o.back = !!X.nowPlaying(); o.ctx2 = AC.state;
     go('Zpět'); await wait(50); go('Nastavení'); const t = document.getElementById('menu').textContent; o.rows = ['Hudba: zapnuta', 'Hlasitost hudby: 40 %', 'Další skladba (hraje Tón'].every(q => t.includes(q));
     X.setTracks([{ file: 'neni-1.mp3', name: 'a' }, { file: 'neni-2.mp3', name: 'b' }]); await wait(800); o.broken = X.nowPlaying(); X.setTracks([]); o.empty = X.hasMusic(); return o;

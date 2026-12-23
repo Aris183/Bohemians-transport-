@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.141', d: '23. 12. 2026', name: 'Hudba na zkoušku', items: [
+    '<b>🎵 Hudba:</b> zapneš ji v Nastavení. Na zkoušku je tu 19 skladeb: dixieland, ragtime, blues a jazz. Napiš nám čísla těch, které mají zůstat.',
+    'Skladby hrají v náhodném pořadí a mají vlastní hlasitost. Číslo a název té, která hraje, ukazuje tlačítko Další skladba.',
+    'Hudba se přehrává z internetu a jedna skladba má 2–14 MB, proto je na začátku vypnutá. Zapni si ji raději na Wi-Fi.',
+  ] },
   { v: '0.140', d: '23. 12. 2026', name: 'Plynulejší 3D svět a elektrická auta ve 3D', items: [
     '<b>3D svět běží plynuleji:</b> s mnoha auty kreslí mnohem méně tvarů a nová auta už obraz nezasekávají.',
     'Když se 3D svět trhá, <b>sám sníží kvalitu</b> a po zklidnění ji vrátí. V ☰ → Kvalita ji nastavíš napevno a hra si to pamatuje.',
