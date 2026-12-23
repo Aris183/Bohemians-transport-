@@ -57,7 +57,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
   await p.click('#mn'); await go(p, 'Hlavní menu'); await go(p, 'Nová hra'); await go(p, 'Testovací'); await go(p, 'Spustit'); await p.waitForTimeout(700);
   const t = await p.evaluate(async () => {
     const im = n => import('/src/' + n + '.js'), { state: s } = await im('state'), R = await im('rivals'), T = await im('trucks'), P = await im('passengers'), out = {}; s.paused = true;
-    s.trucks = s.trucks.filter(k => !k.heli && !k.air);   // vrtulník hráče mezi městy 2 a 3 by se počítal jako obsluha
+    s.trucks = s.trucks.filter(k => !k.heli && !k.air && !k.ship);   // vrtulník a loď hráče mezi městy 2 a 3 by se počítaly jako obsluha
     const f = s.rivals.firms[0], stop = id => s.stations.find(q => q.kind === 'pax' && !q.air && P.catchment(q.x, q.y, 1, 1).town === id), a = stop(1), c = stop(2);
     out.lines = f.lines.length; const share = () => (f.lines.find(l => l.a === 1 && l.b === 2) || { share: 0 }).share;
     T.buyBus(s.depots.find(d => !d.rail && !d.air)); const k = s.trucks[s.trucks.length - 1]; k.orders = [{ id: a.id }, { id: c.id }];

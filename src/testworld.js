@@ -12,7 +12,7 @@
 //  - okruh se všemi typy semaforů (x 3–39, y 46–54)
 //  - letiště: velké (8×5) u Alfova a u Cetova, malé (4×4) u Alfova a u Betova; v hangárech je připravených sedm letadel
 //  - heliporty (2×2) u Betova a u Cetova, linka přes řeku; v hangáru jsou dva vrtulníky (cestující a pošta)
-//  - lodě: přístav u lesní těžby (62, 37) a u druhé pily na jihu řeky (62, 72), osobní přístavy u nábřeží Betova (y 5) a Cetova (y 24); nákladní i osobní loď kotví připravená, stačí je vyslat (proplují pod mosty)
+//  - lodě: přístav u lesní těžby (62, 37) a u druhé pily na jihu řeky (62, 72), osobní přístavy u nábřeží Betova (y 7) a Cetova (y 24); nákladní i osobní loď kotví připravená, stačí je vyslat (proplují pod mosty)
 //  - ukázka domů (x 66–94, y 44–56): všechny podoby podle doby stavby, řada = typ (chalupy, domky, patrové, činžovní, kostely a kulturní dům), zleva od nejstarší; nepatří žádnému městu
 //  - tunely se vjezdem ve svahu a mostem hned za výjezdem (x 44–65, y 2 silnice, y 5 kolej)
 //  - jih: železniční tunel (x 12–19) a silniční tunel (x 40–47) pod kopcem, svahy podél osy (x 64–78) a kopcovitý terén (x 80–94)
@@ -155,8 +155,8 @@ export function buildTestWorld() {
   note('rozvodna Dukovany', put('exportSub', 59, N - 1)); note('vedení Dukovany', commitLine('pline', { x: 53, y: iy - 4 }, { x: 59, y: N - 1 }));
   // ---- lodě: dřevo od lesní těžby po proudu k druhé pile a osobní linka mezi nábřežími dvou měst ----
   ind('sawmill', B.SAWMILL, 62, 68, { n: 0, wood: 0, planks: 0 });
-  [[2, 55, 4], [3, 65, 23]].forEach(([id, hx, hy]) => { for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) { setBuilding(hx + i, hy + j, B.HOUSE); state.house[hy + j][hx + i] = id * 8 + 3; setHouseYear(hx + i, hy + j, 1900 + 3 * i + j); } });
-  const docks = [[62, 37], [62, 72], [58, 5], [62, 24]].map(([x, y]) => { note('přístav ' + x + ',' + y, put('port', x, y)); return state.stations[state.stations.length - 1]; });
+  [[2, 56, 9, 4, 2], [3, 65, 23, 2, 4]].forEach(([id, hx, hy, w, h]) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { setBuilding(hx + i, hy + j, B.HOUSE); state.house[hy + j][hx + i] = id * 8 + 3; setHouseYear(hx + i, hy + j, 1900 + 3 * i + j); } });
+  const docks = [[62, 37], [62, 72], [58, 7], [62, 24]].map(([x, y]) => { note('přístav ' + x + ',' + y, put('port', x, y)); return state.stations[state.stations.length - 1]; });
   if (docks.every(s => s.port) && !(typeof window !== 'undefined' && window.BT_LAB === true)) [[0, 1, 'wood'], [2, 3, 'pax']].forEach(([a, b, c]) => { const m = buyShip(state.depots.find(d => d.port && d.x === docks[a].x && d.y === docks[a].y), c); note('loď ' + c, /koupena/.test(m) ? 'Postaveno a kotví.' : m); state.trucks[state.trucks.length - 1].orders = [{ id: docks[a].id, full: false }, { id: docks[b].id, full: false }]; });
   // ---- ukázka domů všech podob (houseart.js): pole se vybere tak, aby na něm v některém roce vyšla právě tato podoba ----
   [1, 2, 3, 4, 5].forEach((type, r) => { let x = 66, n = 0; const y = 44 + r * 3, all = STYLES.filter(s => s.type === type);
