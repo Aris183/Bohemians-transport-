@@ -1,7 +1,7 @@
 // Horní lišta, tlačítka dole (hlavní nabídka a podnabídka Cesty), panel náhledu stavby, panely nahoře (budova, auto, banka, výběr mostu).
 import { weatherInfo } from './weather.js';
 import { initDepotUI, buildDepot, closeNew, refreshNew, depotSigOf } from './depotui.js';
-import { priceOf, EXPORT, HELI, RENEW, BIG_AIRPORT_YEAR, isAirport, WIRE_YEAR, TW, TH, DAY_TICKS, INTEREST, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, RATING, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode, INDUSTRY_TYPES } from './config.js';
+import { priceOf, EXPORT, HELI, RENEW, BIG_AIRPORT_YEAR, isAirport, WIRE_YEAR, DAY_TICKS, INTEREST, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, RATING, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode, INDUSTRY_TYPES } from './config.js';
 import { wagonsOn } from './import.js';
 import { state } from './state.js';
 import { stationIcon, toolIcon, signalIcon } from './icons.js';
@@ -15,13 +15,11 @@ import { seizeHouse, giveTrees, giveBribe, demolish, rotateGhost, rotateDepot, m
 import { airFare, airportsMonthCost, portsMonthCost } from './airecon.js';
 import { borrow, repay, monthlyInterest, running, runningOf, truckMonthCost, roadMonthCost } from './economy.js';
 import { cycleSpeed } from './gameLoop.js';
-import { cam, lookAt } from './camera.js';
 import { eraOf, yearOf } from './eras.js';
 import { FIN_INCOME, FIN_EXPENSE, sumOf } from './finance.js';
 import { playerParts, playerValue } from './rivals.js';
 import { showRivals } from './rivalui.js';
 import { townById } from './passengers.js';
-import { openCab } from './cabview.js';
 import { gateBroken } from './crossing.js';
 import { repairGates } from './wreck.js';
 import { backLost, towHome } from './drive.js';
@@ -30,6 +28,10 @@ import { showFirm, editingFirm, closeFirmEdit } from './hqui.js';
 import { hqCost, hqHere } from './hq.js';
 import { SUB_HELP, EXPORT_HELP, RENEW_HELP } from './power.js';
 
+// Co panely potřebují od stránky, která kreslí svět: 2D mapa (main.js) a 3D svět (lab/world3d/ops.js) předají při initUI své funkce, texty a pravidla panelů jsou společné.
+// find(x, y) = ukázat vozidlo, show(x, y) = ukázat stavbu, ride(k) = [text, funkce] tlačítka jízdy s vozidlem nebo null; nepovinné: say(html) = kam psát hlášky,
+// build(nástroj) = zapnout stavění z panelu, pickStop(k, i) = vybrat i-tou zastávku trasy klepnutím do světa.
+let page = { find() {}, show() {}, ride: () => null };
 const el = id => document.getElementById(id);
 const h = (tag, html, cls) => { const e = document.createElement(tag); if (html !== undefined) e.innerHTML = html; if (cls) e.className = cls; return e; };
 const btn = (text, fn, cls) => { const b = h('button', text, cls); b.addEventListener('click', fn); return b; };
@@ -102,7 +104,7 @@ let menu = 'main';
 const SPEED_LABELS = ['▶ ×1', '▶▶ ×2', '▶▶▶ ×4', '⏸'];
 const btns = {};
 let rotBtn, confirmBtn, shownTruck = null, shownInfo = null, shownBridge = null, shownHole = null, truckSig = '', depotSig = '';
-const sigOf = k => k.id + ':' + k.out + ':' + k.returning + ':' + !!k.service + ':' + !!k.recharge + ':' + (k.oi || 0) + ':' + (k.orders || []).length;
+const sigOf = k => k.id + ':' + k.out + ':' + k.returning + ':' + !!k.service + ':' + !!k.recharge + ':' + (k.oi || 0) + ':' + (k.orders || []).length + ':' + (page.ride(k) || '')[0];
 
 // Datum z čísla dne (rok má 12 měsíců po 30 dnech).
 export function formatDate(day, startYear = state.startYear) {
@@ -111,7 +113,7 @@ export function formatDate(day, startYear = state.startYear) {
 }
 
 const eraOfDay = day => eraOf(yearOf(day, state.startYear));   // období podle data hry
-export const say = html => { el('i').innerHTML = html; soundForMessage(html); };
+export const say = html => { if (page.say) page.say(html); else el('i').innerHTML = html; soundForMessage(html); };
 // Nápověda se zobrazí jen když je zapnutá v Nastavení. Důležité hlášky (chyby, výsledky) jdou přes say().
 export const sayHint = html => say(settings.hints ? html : '');
 
@@ -161,7 +163,7 @@ function consistStrip(ids, onTap) {
   return strip;
 }
 // Co panel firmy potřebuje od rozhraní: překreslení, stavba sídla (otevře nabídku Krajina s nástrojem) a případně ukázání na mapě.
-const firmUi = (refresh, show) => ({ h, btn, say, refresh: () => { refreshHud(); refresh(); }, show, build: () => { openPanel(null); menu = 'land'; buildBar(); selectTool('hq'); say(modeHelp().hq); } });
+const firmUi = (refresh, show) => ({ h, btn, say, refresh: () => { refreshHud(); refresh(); }, show, build: () => { openPanel(null); if (page.build) return page.build('hq'); menu = 'land'; buildBar(); selectTool('hq'); say(modeHelp().hq); } });
 function showInfo() {
   const bp = el('bp'), info = buildingInfo(state.infoSel);
   bp.replaceChildren();
@@ -370,7 +372,7 @@ function truckDetails(k) {
     ...(isEv(k) ? [batLine(k)] : []),
     (old ? '⚠️ <b class="neg">' : '') + 'Stáří ' + years(age) + ' z ' + TRUCK_LIFE + (old ? ' – dosloužilé</b>' : '') + (k.ship ? '' : ' · poruch ' + (k.breaks || 0) +
       ' · <small>servis sám pod ' + SERVICE_AT + ' % (' + COST.service + ' Kč)</small>'),
-    'Ujeto ' + (k.heli ? Math.round(k.odo || 0) : k.odo || 0) + ' polí · provoz ' + Math.round(r.truck * (k.air || k.heli || k.ship ? modelOf(k).run || 4 : 1)) + ' Kč/měs.' + (r.perTile ? ' + ' + (Math.round(r.perTile * ((modelOf(k) || {}).tile || 1) * 10) / 10).toLocaleString('cs-CZ') + ' Kč/pole' : '') + ' (tento měsíc ' + truckMonthCost(k) + ' Kč)' + (!isTrain(k) && !k.air && !k.heli && weatherInfo().slow > 0 ? '<br>❄️ Sníh na silnici: o <b>' + weatherInfo().slow + ' %</b> pomaleji' : ''),
+    'Ujeto ' + Math.round(k.odo || 0) + ' polí · provoz ' + Math.round(r.truck * (k.air || k.heli || k.ship ? modelOf(k).run || 4 : 1)) + ' Kč/měs.' + (r.perTile ? ' + ' + (Math.round(r.perTile * ((modelOf(k) || {}).tile || 1) * 10) / 10).toLocaleString('cs-CZ') + ' Kč/pole' : '') + ' (tento měsíc ' + truckMonthCost(k) + ' Kč)' + (!isTrain(k) && !k.air && !k.heli && weatherInfo().slow > 0 ? '<br>❄️ Sníh na silnici: o <b>' + weatherInfo().slow + ' %</b> pomaleji' : ''),
     (k.ship ? 'Vydělala' : isBus(k) || isTrain(k) ? 'Vydělal' : 'Vydělalo') + ' <b>' + (k.earned || 0) + ' Kč</b> · provoz a servis celkem ' + (k.costs || 0) + ' Kč' +
       (isPax(k) ? (k.ship ? '<br>Převezla ' : '<br>Převezl ') + (k.carried || 0) + (isMail(k) ? ' ks pošty' : ' lidí') + (k.lastTrip ? ' · poslední jízda: ' + k.lastTrip.n + (isMail(k) ? ' ks, ' : ' lidí, ') + k.lastTrip.days + ' d., ' + k.lastTrip.gain + ' Kč (' + k.lastTrip.pct + ' % ceny)' : '') : ''),
   ].join('<br>');
@@ -390,6 +392,7 @@ function showTruck(k) {
     if (!isPax(k)) { const lab = { drop: '📥 složit do skladu', pick: '📤 naložit ze skladu' }[o.act] || 'obvyklý příkaz'; row.appendChild(btn(lab, () => { cycleAct(k, i); showTruck(k); }, o.act ? 'on' : '')); }   // překládka (zboží)
     row.appendChild(btn('◀', () => { cycleOrder(k, i, -1); showTruck(k); }));
     row.appendChild(btn('▶', () => { cycleOrder(k, i, 1); showTruck(k); }));
+    if (page.pickStop) row.appendChild(btn('📍 Vybrat', () => page.pickStop(k, i)));
     if (isPax(k) || isTrain(k) || i % 2 === 0) {   // příkaz „plný náklad“ jako v TTD: vozidlo na zastávce čeká, dokud se nenaplní (nejezdí poloprázdné)
       row.appendChild(btn(o.full ? '⏳ plno: ANO' : '⏳ plno: NE', () => { o.full = !o.full; showTruck(k); }, o.full ? 'on' : ''));
     }
@@ -397,7 +400,7 @@ function showTruck(k) {
     if (orders.length > 2) row.appendChild(btn('✖', () => { say(removeOrder(k, i)); showTruck(k); }));
     tp.appendChild(row);
   });
-  if (orders.length < MAX_ORDERS) tp.appendChild(btn('➕ Přidat zastávku', () => { say(addOrder(k)); showTruck(k); }, 'wide'));
+  if (orders.length < MAX_ORDERS) tp.appendChild(btn('➕ Přidat zastávku', () => { if (page.pickStop) return page.pickStop(k, orders.length); say(addOrder(k)); showTruck(k); }, 'wide'));
   if (isTrain(k)) {   // vlak: vagóny se přidávají a odebírají jen v depu
     const ws = (k.wagons || []).map(w => (WAGONS.find(q => q.cargo === w.cargo) || WAGONS[0]).id);
     tp.appendChild(h('div', '<b>' + wagText(wagCount(k)) + '</b> · kapacita ' + capOf(k) + ' <small>(' + (maxWagons(k) < locoOf(k).power ? 'na nástupiště trasy se vejde ' + maxWagons(k) : 'lokomotiva utáhne ' + maxWagons(k)) + ')</small>', 'full'));
@@ -414,7 +417,7 @@ function showTruck(k) {
       '<small>Vzdálenost ' + dist + ' polí · ' + (isMail(k) ? 'platba' : 'jízdné') + ' až ' + Math.round(k.air || k.heli ? airFare(k, dist) : isMail(k) ? RATE.mailBase + RATE.mailTile * dist : RATE.paxBase + RATE.paxTile * dist) + ' Kč za ' + (isMail(k) ? 'kus pošty' : 'člověka') + ' (při pomalé jízdě méně)</small>', 'full'));
   }
   // vlaječka: zelená = jede podle trasy, červená = stojí v depu (jedoucí auto se pošle zpět)
-  if (k.out && !k.heli && !k.ship) tp.appendChild(btn('👁 Z kabiny', () => { state.truckSel = null; refreshPanels(); openCab(k); }, 'wide'));   // pohled z kabiny vlaku i auta (cabview.js)
+  const ride = k.out && page.ride(k); if (ride) tp.appendChild(btn(ride[0], () => { ride[1](); if (state.truckSel === k) showTruck(k); }, 'wide'));   // 2D: pohled z kabiny, 3D: sledování kamerou
   if (k.out && backLost(k)) tp.appendChild(btn('🛻 Odtáhnout do depa (' + COST.service + ' Kč)', () => { say(towHome(k)); refreshHud(); showTruck(k); }, 'wide ok'));   // nepojízdné, nebo mimo silnici bez cesty (drive.js)
   if (k.out && !k.dead && !k.sink) {
     tp.appendChild(btn(k.ship ? (k.returning ? '🔴 Vrací se do přístavu' : '🔴 Poslat domů do přístavu') : k.returning ? '🔴 Vrací se do depa' : '🔴 Poslat do depa', () => { say(recallTruck(k)); showTruck(k); }, 'wide'));
@@ -461,7 +464,7 @@ const closeFleet = () => { openPanel(null); refreshButtons(); };
 function showFleet() {
   const p = el('fp'), keep = p.scrollTop; fleetAt = Date.now();
   p.replaceChildren(); viewTabs(p);
-  if (fleetView === 'firm') { showFirm(p, firmUi(showFleet, () => { const q = state.firm.hq; openPanel('info', q); lookAt(q.x + 0.5, q.y + 0.5); state.redraw = true; })); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; p.scrollTop = keep; return; }
+  if (fleetView === 'firm') { showFirm(p, firmUi(showFleet, () => { const q = state.firm.hq; openPanel('info', q); page.show(q.x + 0.5, q.y + 0.5); state.redraw = true; })); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; p.scrollTop = keep; return; }
   if (fleetView === 'rivals') { showRivals(p, { h, btn, say, refresh: () => { refreshHud(); showFleet(); } }); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; p.scrollTop = keep; return; }
   if (fleetView === 'money') { showMoney(p); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; p.scrollTop = keep; return; }
   const all = state.trucks, list = all.filter(FLEET_KINDS[fleetFilter][1]);
@@ -479,7 +482,7 @@ function showFleet() {
   list.forEach(k => {
     const pr = profitOf(k), row = h('div', '', 'fr');
     row.appendChild(h('span', '<b>' + vehIcon(k) + ' ' + vehName(k) + '</b> ' + (k.out ? '🟢' : '🔴') + (k.broken > 0 ? ' 🔧' : '') + (isOld(k) ? ' ⚠️' : '') + '<br><small>' + truckStatus(k).replace(/<[^>]+>/g, '') + '</small><small>stáří ' + years(truckAge(k)) + ' · zisk <b' + (pr < 0 ? ' class="neg"' : '') + '>' + pr + ' Kč</b></small>', 'fi'));
-    if (k.out) row.appendChild(btn('Najít', () => { cam.x = innerWidth / 2 - (k.x - k.y) * TW / 2 * cam.z; cam.y = innerHeight / 2 - ((k.x + k.y) * TH / 2 + TH / 2) * cam.z; state.redraw = true; openPanel('truck', k); }));
+    if (k.out) row.appendChild(btn('Najít', () => { page.find(k.x, k.y); state.redraw = true; openPanel('truck', k); }));
     row.appendChild(btn('Nastavit', () => openPanel('truck', k)));
     box.appendChild(row);
   });
@@ -499,7 +502,8 @@ function showLoan() {
   el('lc').onclick = () => { lp.style.display = 'none'; };
 }
 
-export function initUI() {
+export function initUI(p) {
+  page = { ...page, ...p };
   initDepotUI({ h, btn, el, say, refresh: () => { refreshHud(); showInfo(); }, openTruck: k => openPanel('truck', k) });
   buildBar();
   // panel náhledu: šipky (po směru os izometrické mapy) + potvrdit/zrušit

@@ -137,14 +137,15 @@ Seřazeno od nejdůležitějších.
 
 ## 3. Plány (zatím neimplementovat bez schválení)
 - **Plynulost 3D mapy (0.140, hotovo):** modely aut se staví ve vedlejším vlákně, podrobná auta se kreslí jen zblízka, stíny jsou levnější a automatická kvalita je otestovaná (`autoq.js`, měření v `NAVRH-3d-krajina.md`). *Známé:* na skutečném telefonu nezměřeno; mapa 256 má ve vysoké kvalitě dál přes 300 tis. trojúhelníků.
+- **Ověření údajů vozidel (0.143, hotovo):** lodě, malá letadla, auta a autobusy, zdroje v `NAVRH-overeni-udaju.md`. *Zbývá:* porovnat s fotkou Pragu L, Tatry 24, 43, 111, 148 a 815, Pragu NDO, Škody 706 RO a RTO, Karosy B 731 a B 931 a Citaro; najít zdroj k nákladním lodím.
 - **Elektrická vozidla ve 3D (0.140, hotovo):** `electric3d.js`, `evlook.js`. *Zbývá:* ověřit rozměry a tvary podle fotek, Tesla Semi má tuhý návěs.
-- **Postupný přechod do 3D světa (schváleno 23. 12. 2026):** 3D dostane po krocích všechno, co umí 2D, a pak se stane hlavním světem. 2D zůstane jako záloha pro slabé telefony, nové kreslení už se do ní nepřidává.
+- **Postupný přechod do 3D světa (schváleno 23. 12. 2026):** 3D dostane po krocích všechno, co umí 2D, a pak se stane hlavním světem. **Vývoj 2D světa je od 23. 12. 2026 zastavený:** nové věci se dělají jen ve 3D, ve 2D se opravují jen chyby. 2D zůstane jako záloha pro slabé telefony, pravidla a výpočet hry mají oba světy společné.
   1. ~~Silnice, koleje a bourání~~ (hotovo, 0.142: `lab/world3d/build.js`, `src/linetool.js`). *Známé:* ve 3D chybí zprávy ze simulace a zvuky provozu, zvuk úplně první stavby může chybět.
-  2. Nádraží, zastávky, depa, nákup vozidel a příkazy (na řadě).
-  3. Mosty, tunely, úpravy terénu, semafory a elektřina.
+  2. ~~Nádraží, zastávky, depa, nákup vozidel a příkazy~~ (hotovo, 0.145: `ops.js`, `place.js`, `src/route.js`). *Známé:* hláška po nákupu chvíli překrývá spodek okna; noviny a nápověda ve 3D chybí.
+  3. Mosty, tunely, úpravy terénu, semafory a elektřina (na řadě).
   4. Letiště, přístavy, minimapa, počasí a zvuky.
   5. 3D jako výchozí svět a převod uložených her, až ho autor s testerem vyzkoušejí a potvrdí.
-- **Preventivní optimalizace 2D hry (na řadě):** změřit velkou rozehranou mapu, zrychlit nejdražší místa beze změny vzhledu a pravidel.
+- **Optimalizace 2D a simulace (0.144, hotovo):** hledání cest, semafory, cestující, měsíční součty, start a posouvání; měří `tools/measure-perf.js`. *Známé:* rychlé oddálení a skok na jiné místo velké mapy se na zpomaleném procesoru zadrží až na 1–2 s, na skutečném telefonu nezměřeno. *Návrh:* automatická kvalita ve 2D a postupné dokreslení mapy po oddálení (bylo by vidět, nutné schválit).
 - **Zvuk a hudba (0.139, rozpracováno):** hotové je přehrávání nahrávek, šest nahrávek (zdroje v `audio/ZDROJE.md`) a přehrávač hudby. *Zbývá:* nahrávky pro kola vlaku, naftovou a elektrickou lokomotivu, auta, letadla, vrtulník, lodě, přejezd, podniky, vodu, les a město; ve hře je pro ně místo připravené (kromě lodí). Hudba (0.141): 19 skladeb na zkoušku z Wikimedia Commons, autor s testerem vyberou, které se stáhnou natrvalo (`NAVRH-hudba.md`). *Známé:* nahrávky vybral program podle průběhu zvuku, nikdo je zatím neposlouchal.
 - **Seskok padákem (nápad autora, zatím jen myšlenka, neschváleno):** z letadla v pohledu z kabiny vyskočíš, letíš volným pádem, otevřeš padák, řídíš ho a někde přistaneš. Jen zábava, na ekonomiku nemá vliv.
   - *Potřebuje:* 3D model postavy a padáku, pohled z výšky dolů (nejspíš v 3D krajině `lab/world3d/`, ne v kabině) a ovládání dotykem.

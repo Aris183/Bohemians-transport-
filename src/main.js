@@ -1,6 +1,6 @@
 // Spuštění hry: propojí menu, simulaci, grafiku a ovládání.
 import { buildTestWorld, TEST_SIZE } from './testworld.js';
-import { cabOpen } from './cabview.js';
+import { cabOpen, openCab } from './cabview.js';
 import { gateBroken } from './crossing.js';
 import { initSound, soundTick } from './sound.js';
 import { initMusic } from './music.js';
@@ -23,7 +23,7 @@ import { loadGame, loadText, saveGame } from './saves.js';
 import { syncPrices } from './economy.js';
 import { initRivals } from './rivals.js';
 import { vehName } from './trucks.js';
-import { N, setMapSize } from './config.js';
+import { N, TW, TH, setMapSize } from './config.js';
 import { initMinimap } from './minimap.js';
 import { raiseCorner, commitLevel, corners } from './terraform.js';
 
@@ -32,7 +32,12 @@ const canvas = document.getElementById('c');
 generateWorld();   // mapa, která je vidět za hlavním menu
 centerCamera(window.innerWidth, window.innerHeight);
 initRenderer(canvas);
-initUI(); initMinimap(); initDrag();
+initUI({   // co panely potřebují od 2D mapy (3D svět předává své funkce v lab/world3d/ops.js)
+  find: (x, y) => { cam.x = innerWidth / 2 - (x - y) * TW / 2 * cam.z; cam.y = innerHeight / 2 - ((x + y) * TH / 2 + TH / 2) * cam.z; },
+  show: lookAt,
+  ride: k => k.heli || k.ship ? null : ['👁 Z kabiny', () => { state.truckSel = null; refreshPanels(); openCab(k); }],
+});
+initMinimap(); initDrag();
 
 // Zkusí celou obrazovku a zamknout šířku (Android to povolí jen po klepnutí hráče).
 function tryFullscreen() {
@@ -109,7 +114,9 @@ function handlePreview(plan, mode) {
   if (txt !== lastPreview) { lastPreview = txt; say(txt); }
 }
 // Kreslení: žádost o překreslení se sloučí na jedno kreslení na snímek obrazovky (tah prstem posílá víc událostí než snímků).
-let queued = false, skip = 0;
+// Mapa za hlavním menu se poprvé nakreslí až potom, co je menu vidět (na slabém telefonu trvá i přes dvě vteřiny a menu na ni dřív čekalo).
+let queued = true, skip = 0;
+requestAnimationFrame(() => setTimeout(() => { queued = false; requestDraw(); }));
 // Ukazatel FPS (zapíná se v Nastavení): kolik snímků za vteřinu se nakreslilo a kolik ms průměrně trvalo jedno kreslení.
 let fpsFrames = 0, fpsMs = 0, fpsStart = performance.now();
 function countFrame(cost) {

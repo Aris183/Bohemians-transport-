@@ -2,9 +2,9 @@
 import { state } from './state.js';
 import { settings, saveSettings, applySettings } from './settings.js';
 import { resize } from './renderer.js';
-import { INFLATION, RUNNING, TERRAINS, MAP_SIZES, DEFAULT_SIZE, TOWN_COUNTS, INDUSTRY_COUNTS, WATER_COUNTS, LOAN, START_YEAR } from './config.js';
-import { syncPrices, borrow } from './economy.js';
-import { fireSaleValue, fireSale } from './trucks.js';
+import { INFLATION, RUNNING, TERRAINS, MAP_SIZES, DEFAULT_SIZE, TOWN_COUNTS, INDUSTRY_COUNTS, WATER_COUNTS, START_YEAR } from './config.js';
+import { syncPrices } from './economy.js';
+import { bankruptOffer } from './bankrupt.js';
 import { saveGame, slotInfo, SLOTS } from './saves.js';
 import { downloadGame, shareGame, canShare, pickGame } from './savefile.js';
 import { formatDate } from './interface.js';
@@ -14,7 +14,7 @@ import { applyVolume, sfx } from './sound.js';
 import { musicRows } from './music.js';
 import { openNews } from './newspaper.js';
 import { openHelp } from './help.js';
-import { RIVAL_LEVELS, RIVAL_DEFAULT, STAKE, whyNotSellOwn, ownPrice, sellOwn, buyers } from './rivals.js';
+import { RIVAL_LEVELS, RIVAL_DEFAULT } from './rivals.js';
 import { isTestWorld, seasonName, jumpSeason, jumpWeather } from './testworld.js';
 
 const el = id => document.getElementById(id);
@@ -85,17 +85,8 @@ function showTestWorld() {
 // Bankrot: firma je moc dlouho v mínusu. Zachránit ji může půjčka v bance, a když je půjčka vyčerpaná, nouzový výprodej vozidel (jen když by to pomohlo).
 // Nepomůže-li nic, hra končí.
 export function showBankrupt(note) {
-  context = 'main';
-  const items = [], room = Math.max(0, LOAN.max - state.loan), after = state.money + room, fire = fireSaleValue();
-  const rescue = msg => { state.bankrupt = false; state.redMonths = 0; state.paused = false; hideMenu(); state.notice = msg; state.hudDirty = true; };
-  if (room >= LOAN.step) items.push(['🏦 Půjčit si v bance ' + LOAN.step + ' Kč', () => { borrow(); state.money >= 0 ? rescue('Banka půjčila a firma je zpátky v plusu (' + state.money + ' Kč).') : showBankrupt('Půjčka nestačila, stále chybí ' + (-state.money) + ' Kč.'); }]);
-  if (room < LOAN.step && state.trucks.length && state.money + fire >= 0)
-    items.push(['🚚 Nouzově prodat všechna vozidla (+' + fire + ' Kč)', () => { const msg = fireSale(); state.money >= 0 ? rescue(msg + ' Firma je zpátky v plusu, ale bez vozidel.') : showBankrupt(msg); }]);
-  items.push(['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()]);
-  const hint = room < LOAN.step ? (items.length > 2 ? 'Půjčka je vyčerpaná, ale prodej vozidel firmu zachrání.' : 'Půjčka je vyčerpaná a prodej vozidel by firmu nezachránil.') :
-    after >= 0 ? 'Půjčka by firmu mohla zachránit.' : 'I s plnou půjčkou zůstane firma v mínusu (' + after + ' Kč); dál zkus prodat vozidla.';
-  if (!whyNotSellOwn()) items.splice(items.length - 2, 0, ['🏢 Prodat ' + STAKE.step + ' % firmy konkurenci (+' + ownPrice() + ' Kč)', () => { const msg = sellOwn(buyers()[0].id); state.money >= 0 ? rescue(msg) : showBankrupt(msg); }]);   // podíly viz rivals.js
-  show('Bankrot', items, (note ? note + '<br>' : '') + 'Firma byla příliš dlouho v mínusu (' + state.money + ' Kč).<br>' + hint + '<br>Datum: ' + formatDate(state.day));
+  context = 'main'; const q = bankruptOffer(msg => { hideMenu(); if (msg) state.notice = msg; }, showBankrupt, note);
+  show('Bankrot', [...q.items, ['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()]], q.text + '<br>Datum: ' + formatDate(state.day));
 }
 const BACK_HOME = ['← Zpět do běžné hry', () => { location.href = new URL('../', import.meta.url).href; }];   // jen v Testu 3D
 export function showPause() {

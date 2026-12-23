@@ -74,7 +74,7 @@ let evTab = false;   // okno Nová vozidla: záložka elektrických aut a autobu
 const evSold = () => !!(evModel('bus') || evModel('truck'));
 function listFor(depot) {
   if (depot.port) return shipsFor();
-  if (depot.air && window.BT_LAB) return [{ head: 'Test 3D: letadla zatím nemají 3D model. Zkus železniční depo.' }];
+  if (depot.air && window.BT_LAB === true) return [{ head: 'Test 3D: letadla zatím nemají 3D model. Zkus železniční depo.' }];
   if (depot.air) { const l = planesIn(depot, currentYear()); return l.length ? l.map(m => ({ kind: 'road', r: { id: 'plane', buy: d => buyPlane(d, m), cap: m.cap + ' míst', route: m.big ? 'mezi velkými letišti v různých městech' : 'mezi letišti v různých městech (malými i velkými)' }, m, name: m.name + (m.big ? ' – velké' : ' – malé'), icon: m.big ? '✈️' : '🛩️', price: modelPrice(m), ok: true })) : [{ head: noPlaneText() }]; }
   if (depot.heli) { const l = helisIn(currentYear()); return l.length ? l.flatMap(m => [0, 1].map(mail => ({ kind: 'road', r: { id: 'plane', buy: d => buyHeli(d, m, mail), cap: m.cap + (mail ? ' ks pošty' : ' míst'), route: 'mezi heliporty v různých městech' }, m, name: m.name + (mail ? ' – pošta' : ' – cestující'), icon: mail ? '✉️' : '🚁', price: modelPrice(m), ok: true })))
     : [{ head: '🚁 Je rok ' + currentYear() + ' a vrtulníky se neprodávají. První přijde v roce ' + HELI.year + '.' }]; }

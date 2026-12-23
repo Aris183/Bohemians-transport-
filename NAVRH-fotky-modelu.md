@@ -72,6 +72,8 @@ Ke každému vozidlu ze `src/eras.js`: stránka na cs.wikipedia.org, vhodné sou
 
 ## Nákladní auta
 
+**Stav 23. 12. 2026:** s fotkou jsou porovnané Tatra 27, Tatra 138 a Karosa ŠM 11; u autobusů Škoda a Karosa a u Citara jsou podle stránek opravené nápravy a dveře. Podrobnosti jsou v `NAVRH-overeni-udaju.md`. Starší stav:
+
 **Stav 22. 12. 2026: 3D model mají všechna auta i autobusy níže** (`lab/models/trucks3d.js`, `buses3d.js`), ale **žádný zatím není porovnaný s fotografií**. Server s obrázky (upload.wikimedia.org) stahování odmítl (chyba 429, pravidla pro roboty), takže se fotky nepodařilo otevřít. Délka, šířka, výška a rozvor jsou z údajů níže; kde chybí, i všechny ostatní tvary, okna a barvy jsou **odhad z paměti**. Až budou fotky k dispozici, stačí upravit čísla v příslušném záznamu.
 
 ### Praga L (`praga_l`)
@@ -90,7 +92,7 @@ Ke každému vozidlu ze `src/eras.js`: stránka na cs.wikipedia.org, vhodné sou
 - Stránka: [Tatra 27](https://cs.wikipedia.org/wiki/Tatra_27)
 - Soubory: `Tatra T27.jpg`; `Fotothek df pk 0000300 026.jpg`; `Brno, Řečkovice, depozitář TMB, DOD 2016, Tatra 27 (1) (cropped).JPG`; `Lešany - vojenské muzeum, Tatra 27B, 2024-08, obr01.jpg`
 - Rozměry: na stránce nejsou
-- Vzhled: **3D model hotový, odhad bez porovnání s fotkou** (délka 6,5 m odhad). Kapotový valník se svislým chladičem (neověřeno).
+- Vzhled: **3D model hotový podle fotky `Tatra T27.jpg`** (délka 6,5 m a rozvor odhad). Kapotový valník se svislým chladičem.
 
 ### Tatra 111 (`tatra_111`)
 - Stránka: [Tatra 111](https://cs.wikipedia.org/wiki/Tatra_111)
@@ -102,7 +104,7 @@ Ke každému vozidlu ze `src/eras.js`: stránka na cs.wikipedia.org, vhodné sou
 - Stránka: [Tatra 138](https://cs.wikipedia.org/wiki/Tatra_138)
 - Soubory: `Kopřivnice - Muzeum nákladních automobilů Tatra, Tatra 138 obr01.jpg`; `Tatra 138 VN.JPG`; `T138 fire1.jpg`
 - Rozměry: rozvor 6×6 4 260 + 1 320 nebo 3 690 + 1 320 mm; 4×4 4 550 mm; délka na stránce není
-- Vzhled: **3D model hotový, odhad bez porovnání s fotkou** (délka 8,56 m odhad, rozvor zadní dvojice ze stránky; valník). Krátká zaoblená kapota se světlomety v blatnících (neověřeno).
+- Vzhled: **3D model hotový podle fotky z muzea v Kopřivnici** (délka 8,56 m odhad, rozvor zadní dvojice ze stránky; valník). Krátká zaoblená kapota se světlomety v blatnících.
 
 ### Tatra 148 (`tatra_148`)
 - Stránka: [Tatra 148](https://cs.wikipedia.org/wiki/Tatra_148)
@@ -152,7 +154,7 @@ Ke každému vozidlu ze `src/eras.js`: stránka na cs.wikipedia.org, vhodné sou
 - Stránka: [Karosa ŠM 11](https://cs.wikipedia.org/wiki/Karosa_%C5%A0M_11)
 - Soubory: `Bus ŠM11 Brno(1).jpg`; `Bus ŠM11 Brno(2).jpg`; `Střešovice, Karosa ŠM 11, levá přední strana.jpg`
 - Rozměry: délka 10 985 (11 135) mm, šířka 2 500 mm, výška 2 985 / 3 120 mm, rozvor 5 500 mm
-- Vzhled: **3D model hotový, odhad bez porovnání s fotkou** (rozměry ze stránky). Hranatá panelová karoserie, tři dveře; barvy podle města.
+- Vzhled: **3D model hotový podle fotky vozu 7135** (rozměry ze stránky). Hranatá panelová karoserie, tři dveře; barvy podle města.
 
 ### Karosa B 731 (`karosa_b731`)
 - Stránka: [Karosa B 731](https://cs.wikipedia.org/wiki/Karosa_B_731)

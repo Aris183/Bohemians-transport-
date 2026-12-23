@@ -2,6 +2,25 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.145', d: '23. 12. 2026', name: 'První linka ve 3D světě', items: [
+    'Ve <b>3D světě</b> postavíš <b>zastávky, nádraží i depa</b>. Náhled ukáže cenu, dosah a co se bude vozit.',
+    'Klepnutím na depo koupíš auta, autobusy i vlaky, klepnutím na vozidlo mu nastavíš trasu.',
+    'Zastávky trasy vybereš <b>klepnutím přímo ve 3D</b>. Trasa vybraného vozidla je zvýrazněná i s čísly zastávek.',
+    '3D svět ukazuje zprávy ze hry, finance a banku.',
+    'Oprava: ujetá vzdálenost letadla se v panelu ukazuje jako celé číslo.',
+  ] },
+  { v: '0.144', d: '23. 12. 2026', name: 'Rychlejší hra', items: [
+    '<b>Hra se spustí rychleji:</b> hlavní menu se ukáže dřív a mapa za ním se dokreslí potom.',
+    '<b>Plynulejší posouvání mapy</b> a méně práce pro telefon, když je na mapě hodně vozidel a letišť.',
+    'Velké mapy s mnoha vlaky a zastávkami se počítají rychleji. Pravidla ani výdělky se nemění.',
+  ] },
+  { v: '0.143', d: '23. 12. 2026', name: 'Ověřené údaje vozidel', items: [
+    'Osobní motorová loď se prodává už od roku 1957, kolesový parník do roku 1956.',
+    'L-200 Morava má správné roky, rychlost a dvojitou svislou ocasní plochu.',
+    'Karty malých letadel, vrtulníku EC 135 a lodí mají ověřené nebo doplněné údaje. U sedmi aut a autobusů přibyl počet vyrobených kusů.',
+    'Tatra 27, Tatra 138 a Karosa ŠM 11 vypadají ve 3D podle fotografií.',
+    'Autobusy Škoda, Karosa a Citaro mají kola na správném místě.',
+  ] },
   { v: '0.142', d: '23. 12. 2026', name: 'Stavění ve 3D světě', items: [
     'Ve <b>3D světě</b> jde stavět <b>silnice a koleje</b> (rovně, šikmo i obloukem) a <b>bourat</b>. Ikony jsou vlevo, druhé klepnutí nástroj vypne.',
     'Zelený náhled ukáže, kde to jde, červený kde ne. Cena je u prstu a je stejná jako na 2D mapě.',

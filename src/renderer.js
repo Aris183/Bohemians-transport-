@@ -61,13 +61,13 @@ const QUALITY = {
 const Q = () => QUALITY[settings.quality] || QUALITY.medium;
 let canvas, ctx, dpr = 1, now = 0, vw = 0, vh = 0;
 
-export function initRenderer(c) { canvas = c; ctx = c.getContext('2d'); resize(); window.addEventListener('resize', resize); }
+export function initRenderer(c) { canvas = c; ctx = c.getContext('2d'); size(); window.addEventListener('resize', resize); }
 // Přepočítá rozlišení plátna (volá se i po změně kvality v Nastavení).
-export function resize() {
+function size() {
   dpr = Math.min(window.devicePixelRatio || 1, Q().dpr);
   canvas.width = Math.round(canvas.clientWidth * dpr); canvas.height = Math.round(canvas.clientHeight * dpr);
-  clearCache(); draw();
 }
+export function resize() { size(); clearCache(); draw(); }
 
 // ---------- pomocné kreslení ----------
 const cache = {};
@@ -107,7 +107,10 @@ function wallR(x0, y0, w, d, u0, u1, z0, z1, col) {
   const a = P(x0 + w, y0 + d * u0), b = P(x0 + w, y0 + d * u1);
   poly([[a[0], a[1] - z0], [b[0], b[1] - z0], [b[0], b[1] - z1], [a[0], a[1] - z1]], col);
 }
+// Je obdélník v pixelech mapy celý mimo obrazovku? (co není vidět, se nekreslí)
+const outside = (x0, y0, x1, y1) => x1 * cam.z + cam.x < 0 || y1 * cam.z + cam.y < 0 || x0 * cam.z + cam.x > vw || y0 * cam.z + cam.y > vh;
 function label(text, sx, sy, color) {
+  if (outside(sx - 150, sy - 40, sx + 150, sy + 40)) return;
   const w = text.length * 5.6 + 8;   // tmavý podklad, aby byl text čitelný na čemkoli
   ctx.fillStyle = 'rgba(20,28,27,.72)'; ctx.fillRect(sx - w / 2, sy - 9, w, 12);
   ctx.fillStyle = color; ctx.fillText(text, sx, sy);
@@ -340,7 +343,7 @@ function railPitch(it) {
   const h = headOf(it), dx = Math.cos(h) * 0.35, dy = Math.sin(h) * 0.35, z = s => { const x = it.x + 0.5 + dx * s, y = it.y + 0.5 + dy * s; return GV(x, y) + truckLift(x, y); };
   return { heading: h, rise: (z(1) - z(-1)) / 0.7 };
 }
-export const view3d = { train: null, car: null, road: null, heading: null, house: null, plant: null, building: null, forest: null, portal: null, gauge: v => { gauge = v; clearCache(); } };   // háček pro grafickou laboratoř: (ctx, vůz, x, y, měřítko, sklon, čas) → true = nakresleno
+export const view3d = { train: null, car: null, road: null, heading: null, house: null, plant: null, building: null, forest: null, portal: null, gauge: v => { if (v === gauge) return; gauge = v; clearPortals(); chunks.forEach(c => { let rail = false; rectTiles(c.ix, c.iy, 2, (x, y) => { if (state.rail[y][x] || state.bridge[y][x] || state.tunnel[y][x]) rail = true; }); if (rail) c.sig = null; }); } };   // gauge: jiný rozchod, znovu jen kusy mapy s kolejemi; háček pro grafickou laboratoř: (ctx, vůz, x, y, měřítko, sklon, čas) → true = nakresleno
 // Šikmý pohyb (45°): vrací -45 / 45 (jinak 0) – vozidlo se pak kreslí otočené, viz ROT
 const rotOf = (dx, dy, def) => { const a = Math.abs(dx), b = Math.abs(dy); return a < 1e-6 && b < 1e-6 ? def : Math.min(a, b) > 0.5 * Math.max(a, b) ? (dx * dy > 0 ? 45 : -45) : 0; };
 const faceOf = (dx, dy, def) => Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6 ? def : Math.abs(dx) >= Math.abs(dy) - 1e-3 ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);
@@ -567,7 +570,8 @@ function airportFloor(ox, oy, lod) { onGround(ox, oy, () => state.bld[oy][ox] ==
 // Letadlo: k.g = hladina, od které se měří výška letu (nad kopci se mění plynule, viz airtraffic.js).
 function drawPlane(k) {
   if (k.heli) return drawHeli(k);
-  const cx = k.x + 0.5, cy = k.y + 0.5, g = (k.g ?? groundAt(cx, cy)) * HSTEP, z = k.z || 0, run = (k.v || 0) > 0.001 || ['out', 'short', 'take'].includes(k.ph);
+  const cx = k.x + 0.5, cy = k.y + 0.5, g = (k.g ?? groundAt(cx, cy)) * HSTEP, z = k.z || 0, p0 = P(cx, cy); if (outside(p0[0] - 90, p0[1] - g - z * 14 - 90, p0[0] + 90 + z * 5, p0[1] + 90 + z * 5)) return;
+  const run = (k.v || 0) > 0.001 || ['out', 'short', 'take'].includes(k.ph);
   planeArt(PW, k.model, { x: cx, y: cy, gz: g, z, hd: k.hd || 0, bk: k.bk || 0, pt: Math.max(-0.12, Math.min(0.2, z > 0.05 ? (k.pt || 0) : 0)), run, t: now, shadow: GZ(cx, cy) });
   if (state.truckSel === k) { const sp = P(cx, cy); ctx.beginPath(); ctx.ellipse(sp[0], sp[1] - 3 - g - z * 14, 17, 8.5, 0, 0, 6.2832); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 1.5; ctx.stroke(); }
 }
@@ -824,6 +828,21 @@ function renderChunk(c, S, lod, q, only) {
   ctx = main; dotK = k0; c.S = S; c.lod = lod;
 }
 // Nakreslí podklad viditelné části mapy z mezipaměti (chybějící a změněné obdélníky hned, po změně přiblížení postupně).
+// Při posouvání se připraví bloky těsně za okrajem obrazovky ve směru pohybu, jeden za snímek. Jinak by se při přejetí hranice kreslila celá řada bloků naráz a obraz by cukl.
+let lastX = 0, lastY = 0, lastZ = 0, dirX = 0, dirY = 0, calm = 0;
+function ahead(ix0, iy0, ix1, iy1, wx, wy, visible, built, extra, S, lod, q, only) {
+  const dx = wx - lastX, dy = wy - lastY; lastX = wx; lastY = wy; if (cam.z !== lastZ) { lastZ = cam.z; dirX = dirY = 0; return; }   // při přibližování se okraj hýbe také, ale bloky navíc by jen brzdily
+  if (dx || dy) { calm = 0; if (dx) dirX = Math.sign(dx); if (dy) dirY = Math.sign(dy); } else if (++calm > 30) { dirX = dirY = 0; return; }
+  const list = [], x = dirX > 0 ? ix1 + 1 : ix0 - 1, y = dirY > 0 ? iy1 + 1 : iy0 - 1;
+  if (dirX && x * RW < N * HW && (x + 1) * RW > -N * HW) for (let j = iy0; j <= iy1; j++) list.push([x, j]);
+  if (dirY && y * RH < N * TH + 24 && (y + 1) * RH > -24 - maxLift) for (let i = ix0; i <= ix1; i++) list.push([i, y]);
+  if ((visible + list.length) * (RW + 2 * M) * (RH + 2 * M) * S * S > MAX_PIXELS) return;   // nevešly by se do paměti vedle viditelných
+  for (const [ix, iy] of list) {
+    const k = iy * 100 + ix + 50; let c = chunks.get(k); if (c && c.cv && c.cv.width && c.S === S && c.lod === lod && c.sig === c.base + extra) { c.used = frameNo; continue; }
+    if (built) continue;
+    built = 1; if (!c) { c = { ix, iy }; chunks.set(k, c); } dropOld(c); c.base = chunkSig(ix, iy); renderChunk(c, S, lod, q, only); c.sig = c.base + extra; c.crops = crops; c.look = look.key; c.used = frameNo;
+  }
+}
 const FADE = 700;               // za kolik ms se blok prolne do nového ročního období (při nízké kvalitě se přepne hned)
 function dropOld(c) { if (c.old) { usedPixels -= c.old.width * c.old.height; c.old.width = 0; c.old = null; } }
 // Pro měření: kolik bloků a bodů zabírá mezipaměť podkladu a kolik bloků ještě čeká na nové období.
@@ -833,13 +852,16 @@ function drawGround(S, lod, q, only) {
   const z = cam.z, t0 = performance.now(), fades = q.vignette;   // nízká kvalita: bez prolínání
   const wx0 = Math.max(-cam.x / z, -N * HW), wx1 = Math.min((vw - cam.x) / z, N * HW);   // viditelná část mapy (v pixelech mapy)
   const wy0 = Math.max(-cam.y / z, -24 - maxLift), wy1 = Math.min((vh - cam.y) / z, N * TH + 24);   // 24 px: stromy a stíny u okraje mapy
-  for (let iy = Math.floor(wy0 / RH); iy <= Math.floor(wy1 / RH); iy++) for (let ix = Math.floor(wx0 / RW); ix <= Math.floor(wx1 / RW); ix++) {
+  const extra = (only ? 0.5 : 0) + (seeOf('houses') * 3 + seeOf('trees')) / 32; let built = 0;   // built = kolik bloků se tento snímek kreslilo
+  const ix0 = Math.floor(wx0 / RW), ix1 = Math.floor(wx1 / RW), iy0 = Math.floor(wy0 / RH), iy1 = Math.floor(wy1 / RH);
+  for (let iy = iy0; iy <= iy1; iy++) for (let ix = ix0; ix <= ix1; ix++) {
     const k = iy * 100 + ix + 50;
     let c = chunks.get(k);
     if (!c) { c = { ix, iy }; chunks.set(k, c); }
-    const sig = chunkSig(ix, iy) + (only ? 0.5 : 0) + (seeOf('houses') * 3 + seeOf('trees')) / 32;
+    if (state.paused || c.sig == null || !c.cv || !c.cv.width || (ix + iy + frameNo) & 1) c.base = chunkSig(ix, iy); else crops = c.crops;   // otisk je drahý: za běhu se každý blok kontroluje v každém druhém snímku
+    const sig = c.base + extra;
     if (c.old && t0 - c.t > FADE) dropOld(c);
-    if (!c.cv || !c.cv.width || c.sig !== sig || ((c.S !== S || c.lod !== lod || c.crops !== crops) && performance.now() - t0 < REBUILD_MS)) { dropOld(c); renderChunk(c, S, lod, q, only); c.sig = sig; c.crops = crops; c.look = look.key; }
+    if (!c.cv || !c.cv.width || c.sig !== sig || ((c.S !== S || c.lod !== lod || c.crops !== crops) && performance.now() - t0 < REBUILD_MS)) { dropOld(c); built++; renderChunk(c, S, lod, q, only); c.sig = sig; c.crops = crops; c.look = look.key; }
     else if (c.S !== S || c.lod !== lod || c.crops !== crops) pending = true;
     else if (c.look !== look.key) {   // jiné roční období: jeden blok za snímek, starý obrázek se chvíli prolíná přes nový
       pending = true;
@@ -849,6 +871,7 @@ function drawGround(S, lod, q, only) {
     ctx.drawImage(c.cv, ix * RW - M, iy * RH - M, c.cv.width / c.S, c.cv.height / c.S);
     if (c.old) { pending = true; ctx.globalAlpha = Math.max(0, 1 - (t0 - c.t) / FADE); ctx.drawImage(c.old, ix * RW - M, iy * RH - M, RW + 2 * M, RH + 2 * M); ctx.globalAlpha = 1; }
   }
+  if (!pending) ahead(ix0, iy0, ix1, iy1, wx0, wy0, seen.length, built, extra, S, lod, q, only);
   if (!lod) paintWater(ctx, seen.map(c => c.waves), now, S);   // zdálky vlnky nejsou vidět
   if (usedPixels > MAX_PIXELS) {   // málo paměti: zahodit nejdéle nepoužité obdélníky
     const old = [...chunks.values()].filter(c => c.cv && c.cv.width && c.used !== frameNo).sort((a, b) => a.used - b.used);
@@ -907,7 +930,7 @@ function treesInFront(byTile, vis, mouths, ships) {
   const front = new Map(), homes = !seeOf('houses') && !view3d.house;
   const add = (k, r) => { const l = front.get(k); if (!l) front.set(k, [r]); else if (!l.some(q => q[0] <= r[0] && q[1] <= r[1] && q[2] >= r[2] && q[3] >= r[3])) l.push(r); };
   const homeOver = (x, y, r) => { const p = P(x, y), c = tileCorners(x, y); return houseVisible(houseLook(x, y).st, p[0] - r[0], p[1] - Math.max(...c) * HSTEP - r[1], 1, r[2] - r[0], r[3] - r[1]); };
-  const mark = (ox, oy, w, h, x0, y0, x1, y1, vx) => {   // pole ox, oy a velikost w × h; obdélník v pixelech mapy (u budovy vx = kde má přední roh, od něj se spodní hrana do stran zvedá)
+  const mark = (ox, oy, w, h, x0, y0, x1, y1, vx) => { if (outside(x0, y0, x1, y1)) return;   // pole ox, oy a velikost w × h; obdélník v pixelech mapy (u budovy vx = kde má přední roh, od něj se spodní hrana do stran zvedá)
     for (let y = oy - 1; y <= oy + h + FAR; y++) for (let x = ox - 1; x <= ox + w + FAR; x++) {
       if (!inM(x, y) || (x <= ox && y <= oy) || (x < ox && y - oy < 2) || (y < oy && x - ox < 2)) continue;
       const home = homes && state.bld[y][x] === B.HOUSE; if (x > ox + w + 1 || y > oy + h + 1) { if (!home || !homeOver(x, y, [x0, y0, x1, y1])) continue; } else if (!home && !treesFull(x, y)) continue;
@@ -994,6 +1017,7 @@ export function draw() {
   const mouths = []; for (let i = 0; i < vis.length; i += 2) { const m = state.tunnel[vis[i + 1]][vis[i]] && mouthAt(vis[i], vis[i + 1]); if (m) mouths.push(m); }   // viditelné vjezdy tunelů
   const airports = state.stations.filter(st => st.air || st.heli), onApron = new Map(airports.map(st => [st.id, []])); state.trucks.forEach(k => { if (k.out && (k.air || k.heli) && k.ph !== 'hangar' && airGround(k) && onApron.has(k.apt)) onApron.get(k.apt).push(k); }); onApron.forEach(l => l.sort((a, b) => a.x + a.y - b.x - b.y));
   const near = new Map();   // při velkém přiblížení: stromy viditelných polí
+  const farPort = st => { const p = P(st.x, st.y), w = stW(st), h = stH(st); return outside(p[0] - h * HW - 90, p[1] - maxLift - 110, p[0] + w * HW + 90, p[1] + (w + h) * HH + 90); };   // letiště i s budovami mimo obrazovku
   // 1. průchod: celý podklad (terén, silnice, mosty), aby nic plochého nepřekrylo auto ani budovu
   dotK = s;
   if (S) {
@@ -1009,7 +1033,7 @@ export function draw() {
       const c = tileCorners(x, y), sx = (x - y) * HW * z + cam.x, sy = (x + y) * HH * z + cam.y, m = 8 * z;
       if (sx > -HW * z - m && sx < vw + HW * z + m && sy - Math.min(...c) * HSTEP * z > -TH * z - m && sy - Math.max(...c) * HSTEP * z < vh + m) fn(x, y);
     } };
-    airports.forEach(st => airportFloor(st.x, st.y, lod));
+    airports.forEach(st => { if (!farPort(st)) airportFloor(st.x, st.y, lod); });
     flat((x, y) => { if (hasRoadLayer(x, y)) roadLayer(x, y, false); });   // krajnice a štěrkové lože jsou už v podkladu
     railLayer(flat, lod, 'top'); low.forEach(drawShip);
     for (let i = 0; i < vis.length; i += 2) { const x = vis[i], y = vis[i + 1]; if (state.bridge[y][x]) bridgeLayer(x, y); }
@@ -1069,7 +1093,7 @@ export function draw() {
   veil('bridges', () => spans.forEach(l => l.forEach(p => bridgeLayer(p[0], p[1], 'front'))));   // mosty, jejichž konec je mimo obrazovku
   if (!lod) mouths.forEach(m => { if (!m.front && covered(m)) ghostMouth(ctx, m); });
   veil('power', () => { drawFeeders(PW, wireOver, WIRE_Z); drawBorderLines(PW, lod); drawSpans(PW, lod, p => { const sx = p[0] * z + cam.x, sy = p[1] * z + cam.y; return sx > -99 * z && sx < vw + 99 * z && sy > -60 * z && sy < vh + (60 + maxLift) * z; }); });   // dráty vedení nad vlaky a stromy
-  airports.forEach(st => { if (!doneB.has(st.y * N + st.x)) building(st.x, st.y); });   // letiště, jehož budovy jsou mimo obrazovku, ale plocha je vidět
+  airports.forEach(st => { if (!farPort(st) && !doneB.has(st.y * N + st.x)) building(st.x, st.y); });   // letiště, jehož budovy jsou mimo obrazovku, ale plocha je vidět
   state.trucks.filter(k => k.out && (k.air || k.heli) && k.ph !== 'hangar' && !(airGround(k) && onApron.has(k.apt))).sort((a, b) => a.x + a.y - b.x - b.y).forEach(drawPlane);   // letící letadla jsou nad vším
   // náhled stavby (zelený = lze postavit, červený = nelze)
   if (state.ghost) {
