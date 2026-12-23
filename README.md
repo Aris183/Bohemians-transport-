@@ -208,6 +208,7 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
 Když auto nenajde cestu, napíše to v panelu („nenašlo cestu – spoj zastávky silnicí“). Auta jezdí po silnicích, mostech, zastávkách a depech.
 
 ### Ukládání a nastavení
+- **Průhledné domy (🏠 na dolní liště):** domy měst se kreslí průhledně a pod vozidly i stavbami (`seeThrough` v nastavení).
 - **Automatické ukládání:** každý Nový rok do zvláštní pozice „Automaticky“ (v Nahrát hru nahoře), vypíná se v Nastavení. Testovací svět se neukládá.
 - **Uložit hru / Nahrát hru:** 3 pozice v úložišti prohlížeče (localStorage). Uložená hra zůstává jen v tom prohlížeči a na tom zařízení. V seznamu pozic je vidět i velikost mapy; hra se nahraje ve své velikosti.
 - **Nastavení:** nápověda zapnuto/vypnuto, velká tlačítka, kvalita grafiky (nízká / střední / vysoká), celá obrazovka, **ukazatel FPS**, **inflace cen** (vypnutá / nízká / střední / vysoká), **provozní náklady** (ceny pro začátek hry; nízké: auto 15 Kč/měsíc, silnice zdarma; střední: auto 30 Kč/měsíc + 1 Kč za pole, silnice 2 Kč za 10 polí; vysoké: auto 75 Kč + 3 Kč za pole, silnice 5 Kč za 10 polí). Nastavení je v hlavním menu i v menu pauzy.
@@ -280,6 +281,8 @@ src/           veškerý kód hry (jedna plochá složka)
 | `../tools/smoke-consume.js` | Kontrola spotřeby proudu: rychlost podniků podle roku, pořadí odběratelů, platba a růst města, stavba tahem, uložení. |
 | `../tools/smoke-renew.js` | Kontrola větru, slunce a úložiště: počasí, stavba, propojení, nabíjení a vybíjení, vlaky, prodej, uložení. |
 | `../tools/smoke-ebus.js` | Kontrola elektrobusů a elektrických aut: nabídka, vybíjení, nabíjení, depo bez proudu, pořadí odběrů, provoz, uložení, okna a vzhled. |
+| `../tools/smoke-overlap.js` | Kontrola pořadí domů: rychlé kreslení se porovná s úplným překreslením; průhledné domy, zpráva o výmolu, ochrana zbouraného místa. |
+| `../tools/smoke-newgame.js` | Kontrola nabídky Nová hra: okno s volbami, všechny druhy podniků na každé mapě, automatické ukládání. |
 | `../tools/smoke-shop.js` | Kontrola obchodu: v každém roce se okno Nové vozidlo otevře, i když není co koupit; koupené letadlo je v hangáru. |
 | `../tools/smoke-testworld.js` | Kontrolní běh v Playwrightu: postaví testovací svět, zkontroluje hlášky staveb, koupí vlak a autobus, nechá je jet 300 dní a hlásí chyby v konzoli. Spouští se po každé větší změně. |
 | `cabtunnel.js` | Vnitřek tunelu v pohledu z kabiny (stěny, klenba, trubky, světla); `../tools/smoke-cab.js` udělá snímky tunelu a mostů. |

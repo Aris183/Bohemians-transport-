@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.125', d: '23. 12. 2026', name: 'Opravy podle testera', items: [
+    'Opraveno překrývání domů: když za nimi projíždí auto nebo vlak, domy se už nepřekreslují ve špatném pořadí. Semafory, troleje a závory už neprosvítají přes domy, které stojí před nimi.',
+    'Opraveno problikávání domů v pohledu z kabiny.',
+    'Nové tlačítko <b>🏠 na dolní liště</b> zprůhlední domy, takže ve městě vidíš silnice a snadno postavíš zastávku.',
+    'Zpráva o výmolu má tlačítko <b>📍 Ukázat</b>, které tě na něj přenese. Výmol je vidět i z kabiny.',
+    'Když něco zbouráš, město na tom místě rok nic nepostaví.',
+    'V kabině slyšíš okolí vozidla, ne místo, odkud ses do ní přepnul. Oči řidiče jsou níž nad silnicí.' ] },
   { v: '0.124', d: '22. 12. 2026', name: 'Automatické ukládání a volba vody', items: [
     'Hra se <b>sama uloží každý Nový rok</b>. Najdeš ji v Nahrát hru jako „Automaticky“; tvoje tři pozice se nepřepisují. Vypnout jde v Nastavení.',
     'Ve Volné hře si vybereš <b>množství vody</b>: Skoro žádná, Středně, Hodně, nebo Ostrovy.' ] },

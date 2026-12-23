@@ -268,6 +268,7 @@ export const OLD_FACTOR = 2;       // kolikrát rychleji se opotřebuje a čast�
 export const BREAKDOWN_CHANCE = 0.04;   // denní šance na poruchu při stavu 0 % (při 50 % čtvrtina, při 100 % nula)
 export const BREAKDOWN_DAYS = 3;   // kolik dní porouchané auto stojí
 export const SERVICE_AT = 50;      // pod tímto stavem (%) zajede auto samo do svého depa do servisu
+export const KEEP_CLEAR_DAYS = 360;   // kolik dní město nepostaví dům na místě, které hráč zboural
 // Výmoly na silnicích
 export const HOLE_CHANCE = 0.004 * DAY_TICKS;  // měsíční šance, že se na poli silnice udělá výmol
 export const HOLE_DAMAGE = 8;      // o kolik % zhorší stav auta přejetí výmolu
