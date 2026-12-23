@@ -10,6 +10,7 @@ Celá mapa jako skutečný 3D svět s volnou kamerou. Samostatná stránka `lab/
 - **Přestavba po změně:** otisk bloku hlídá všechno, na čem vzhled závisí. Kontroluje se průběžně (do 2,5 ms na krok) a staví se jen změněné bloky (do 7 ms na snímek).
 - **Vozidla** (`vehicles.js`): po každém kroku simulace se uloží poloha, sklon a směr každého vozu, mezi kroky se dopočítává. Oblouky, svahy, mosty a tunely mají stejnou geometrii jako koleje a silnice.
 - **Modely** domů, podniků, stromů a vozidel jsou převedené popisy z pohledu z kabiny (`src/cab*.js`), ne druhá sada. Změna popisu se projeví i tady.
+- **Letadla a vrtulníky** (`aircraft.js`) se staví z rozměrů, podle kterých je kreslí 2D mapa. Nový typ v `PLANES` nebo `HELIS` se tu objeví sám. Listy rotoru jsou instance, roztočený rotor a vrtule průsvitný kotouč.
 - **Roční období** (`season.js`) jen mění čísla v materiálu, bloky se nepřestavují.
 - **Klepnutí:** `Rig.pick()` vede paprsek do terénu a vrací pole, přesné místo v poli, výšku a jestli narazil do stavby. Na to naváže stavění.
 
