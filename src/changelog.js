@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.146', d: '23. 12. 2026', name: 'Mapa a filtr průmyslu ve 3D', items: [
+    'Tlačítko <b>🗺️ Mapa</b> ve 3D světě ukáže celou krajinu. Klepnutím se na místo přesuneš.',
+    '<b>Filtr podniků:</b> zapni si jen druhy, které hledáš.',
+    '<b>Filtr zboží:</b> vyber třeba uhlí a uvidíš, kde se nakládá, kam se vozí a jak je to daleko.',
+    '<b>Popisky podniků</b> přímo v krajině ukazují sklad a jestli má podnik zastávku. Jdou vypnout.',
+    'Hra si zvolený filtr pamatuje.',
+  ] },
   { v: '0.145', d: '23. 12. 2026', name: 'První linka ve 3D světě', items: [
     'Ve <b>3D světě</b> postavíš <b>zastávky, nádraží i depa</b>. Náhled ukáže cenu, dosah a co se bude vozit.',
     'Klepnutím na depo koupíš auta, autobusy i vlaky, klepnutím na vozidlo mu nastavíš trasu.',
