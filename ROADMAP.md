@@ -138,6 +138,12 @@ Seřazeno od nejdůležitějších.
 ## 3. Plány (zatím neimplementovat bez schválení)
 - **Plynulost 3D mapy (0.140, hotovo):** modely aut se staví ve vedlejším vlákně, podrobná auta se kreslí jen zblízka, stíny jsou levnější a automatická kvalita je otestovaná (`autoq.js`, měření v `NAVRH-3d-krajina.md`). *Známé:* na skutečném telefonu nezměřeno; mapa 256 má ve vysoké kvalitě dál přes 300 tis. trojúhelníků.
 - **Elektrická vozidla ve 3D (0.140, hotovo):** `electric3d.js`, `evlook.js`. *Zbývá:* ověřit rozměry a tvary podle fotek, Tesla Semi má tuhý návěs.
+- **Postupný přechod do 3D světa (schváleno 23. 12. 2026):** 3D dostane po krocích všechno, co umí 2D, a pak se stane hlavním světem. 2D zůstane jako záloha pro slabé telefony, nové kreslení už se do ní nepřidává.
+  1. Silnice, koleje a bourání (**pracuje se na tom**), potom nákup vozidel.
+  2. Nádraží, zastávky, depa a příkazy vozidlům.
+  3. Mosty, tunely, úpravy terénu, semafory a elektřina.
+  4. Letiště, přístavy, minimapa, počasí a zvuky.
+  5. 3D jako výchozí svět a převod uložených her, až ho autor s testerem vyzkoušejí a potvrdí.
 - **Preventivní optimalizace 2D hry (na řadě):** změřit velkou rozehranou mapu, zrychlit nejdražší místa beze změny vzhledu a pravidel.
 - **Zvuk a hudba (0.139, rozpracováno):** hotové je přehrávání nahrávek, šest nahrávek (zdroje v `audio/ZDROJE.md`) a přehrávač hudby. *Zbývá:* nahrávky pro kola vlaku, naftovou a elektrickou lokomotivu, auta, letadla, vrtulník, lodě, přejezd, podniky, vodu, les a město; ve hře je pro ně místo připravené (kromě lodí). Hudbu vybere autor z `NAVRH-hudba.md`. *Známé:* nahrávky vybral program podle průběhu zvuku, nikdo je zatím neposlouchal.
 - **Seskok padákem (nápad autora, zatím jen myšlenka, neschváleno):** z letadla v pohledu z kabiny vyskočíš, letíš volným pádem, otevřeš padák, řídíš ho a někde přistaneš. Jen zábava, na ekonomiku nemá vliv.
