@@ -20,29 +20,33 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
     return { 'x železnice, rovina': tun(1, { x: 9, y: 14 }, { x: 22, y: 14 }), 'x silnice, svah': tun(0, { x: 10, y: 18 }, { x: 21, y: 18 }), 'y železnice, svah': tun(1, { x: 38, y: 10 }, { x: 38, y: 21 }), 'y silnice, rovina': tun(0, { x: 44, y: 9 }, { x: 44, y: 22 }), 'souběžný': tun(1, { x: 9, y: 15 }, { x: 22, y: 15 }), 'nízký krátký': tun(1, { x: 11, y: 41 }, { x: 16, y: 41 }) };
   });
   for (const [n, [msg, same]] of Object.entries(built)) { ok(!msg, 'nepostaven ' + n + ': ' + msg); ok(same, 'stavba změnila kopec: ' + n); }
-  // šikmý svah před vjezdem se srovnat musí: jen pár rohů a náhled to řekne předem
-  const skew = await p.evaluate(() => { hill(50, 34, 60, 50, 3); s.hgt[41][50] = 1; W.heightsChanged(); const n = B.planLine('tunnel', B.lineTiles({ x: 50, y: 40 }, { x: 59, y: 40 })), h = s.hgt.map(r => r.slice()), t = tun(0, { x: 50, y: 40 }, { x: 59, y: 40 }); let c = 0; h.forEach((r, y) => r.forEach((v, x) => { if (v !== s.hgt[y][x]) c++; })); return { t, c, terra: n.tunnel.terra }; });
-  ok(!skew.t[0] && skew.c > 0 && skew.c <= 3, 'šikmý svah: ' + JSON.stringify(skew)); ok(skew.terra === skew.c, 'náhled hlásí jinou úpravu terénu ' + JSON.stringify(skew));
+  // kde svah nesedí, stavba se odmítne s radou a terén zůstane
+  const no = await p.evaluate(() => { hill(50, 34, 60, 50, 3); s.hgt[41][50] = 1; hill(24, 36, 32, 44, 2); s.hgt[40][32] = 1; W.heightsChanged(); const h = JSON.stringify(s.hgt), m = s.money, r = [tun(0, { x: 50, y: 40 }, { x: 59, y: 40 })[0], B.commitLine('tunnel', { x: 50, y: 40 }, { x: 50, y: 40 }), B.commitLine('tunnel', { x: 24, y: 40 }, { x: 24, y: 40 }), B.commitLine('tunnel', { x: 2, y: 2 }, { x: 2, y: 2 })]; return { r, same: h === JSON.stringify(s.hgt), t: s.tunnel[40].some(v => v) }; });
+  ok(no.r.every(t => /Krajina/.test(t)) && no.same && !no.t, 'nevhodný svah: ' + JSON.stringify(no));
+  // klepnutí na svah: hra sama najde výjezd a náhled ukáže celou trasu
+  const tap = await p.evaluate(() => { const q = { x: 24, y: 42 }, pl = B.planLine('railTunnel', [q]), h = JSON.stringify(s.hgt), m0 = s.money, msg = B.commitLine('railTunnel', q, q); return { n: pl.tiles.length, ok: pl.tiles.every(t => t.ok), run: B.tunnelRun(24, 42).length, paid: m0 - s.money === pl.cost, msg, same: h === JSON.stringify(s.hgt) }; });
+  ok(tap.n === 8 && tap.ok && tap.run === 8 && tap.paid && tap.same, 'klepnutí na svah: ' + JSON.stringify(tap));
+  await p.evaluate(() => { for (let x = 24; x < 32; x++) { s.tunnel[42][x] = 0; s.rail[42][x] = 0; } });
   // 2) portály po pixelech: koruna zdi (světlý kámen) musí být vidět u každého vjezdu
-  const portals = where => p.evaluate(async where => {
+  const portals = (where, need = 3) => p.evaluate(async ([where, need]) => {
     const cv = document.querySelector('canvas'), out = [], list = []; for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const m = A.mouthAt(x, y); if (m) list.push(m); }
     for (const z of [0.9, 2, 4.5]) for (const m of list) {
       look(m.x, m.y, z); await new Promise(r => setTimeout(r, 60)); while (R.draw()) ; const g = cv.getContext('2d'), o = m.rail ? A.PORTAL.rail : A.PORTAL.road, k = cv.width / cv.clientWidth; let hit = 0, dark = 0;
-      for (let i = 0; i < 9; i++) { const q = A.at(m, 0, 0.3 + 0.05 * i, o.top + 1.6); let best = 0; for (const d of [-1, 0, 1, 2]) { const c = g.getImageData(Math.round((q[0] * z + cam.x) * k), Math.round((q[1] * z + cam.y) * k) + d, 1, 1).data; if (c[1] > 105 && Math.abs(c[1] - c[0]) < 24 && c[1] - c[2] < 40) best = 1; } hit += best; }
+      for (const q of A.crownLine(m)) { let best = 0; for (const d of [-2, -1, 0, 1, 2]) { const c = g.getImageData(Math.round((q[0] * z + cam.x) * k), Math.round((q[1] * z + cam.y) * k) + d, 1, 1).data; if (c[1] > 105 && Math.abs(c[1] - c[0]) < 24 && c[1] - c[2] < 40) best = 1; } hit += best; }
       if (m.front) { const q = A.at(m, 0, 0.5, o.crown * 0.7), c = g.getImageData(Math.round((q[0] * z + cam.x) * k), Math.round((q[1] * z + cam.y) * k), 1, 1).data; dark = c[0] + c[1] + c[2] < 200; }
-      if (hit < 6 || (m.front && !dark)) out.push(where + ' ' + (m.rail ? 'vlak' : 'silnice') + ' ' + (m.ax ? 'x' : 'y') + (m.front ? ' přední' : ' zadní') + ' ' + m.x + ',' + m.y + ' zoom ' + z + ': koruna ' + hit + '/9' + (m.front ? ', otvor ' + dark : ''));
+      if (hit < need || (m.front && !dark)) out.push(where + ' ' + (m.rail ? 'vlak' : 'silnice') + ' ' + (m.ax ? 'x' : 'y') + (m.front ? ' přední' : ' zadní') + ' ' + m.x + ',' + m.y + ' zoom ' + z + ': koruna ' + hit + '/' + A.crownLine(m).length + (m.front ? ', otvor ' + dark : ''));
     }
     return { n: list.length, out, sorts: new Set(list.map(m => [m.rail, m.ax, m.front].join())).size };
-  }, where);
-  const a = await portals('nová hra'); ok(a.n === 14 && a.sorts === 8, 'počet vjezdů ' + a.n + ', druhů ' + a.sorts); bad.push(...a.out);
+  }, [where, need]);
+  const a = await portals('nová hra'); ok(a.n === 12 && a.sorts === 8, 'počet vjezdů ' + a.n + ', druhů ' + a.sorts); bad.push(...a.out);
   if (OUT) for (const [n, x, y, z] of [['x', 16, 16, 2.2], ['y', 41, 16, 2.2]]) { await p.evaluate(q => look(...q), [x, y, z]); await p.waitForTimeout(300); await p.screenshot({ path: OUT + 'tunel-' + n + '.png' }); }
   // souběžné koleje se u vjezdu nespojují do strany
   ok(await p.evaluate(() => W.tileCorners(10, 18).every(v => v === 0) && s.hgt[18][11] === 1), 'vjezd na svahu není zářez');
   // 3) uložení a načtení
   await p.evaluate(async () => { const S = await M('saves'); S.saveGame(1); s.tunnel.forEach(r => r.fill(0)); S.loadGame(1); s.paused = true; W.heightsChanged(); });
-  const c = await portals('po načtení'); ok(c.n === 14, 'po načtení je vjezdů ' + c.n); bad.push(...c.out);
+  const c = await portals('po načtení'); ok(c.n === 12, 'po načtení je vjezdů ' + c.n); bad.push(...c.out);
   // 4) les na kopci portál nezakryje celý
-  await p.evaluate(() => { for (let y = 11; y < 26; y++) for (let x = 11; x < 21; x++) if (!s.road[y][x] && !s.rail[y][x]) { s.map[y][x] = 1; s.stock[y][x] = 20; } }); bad.push(...(await portals('les')).out.filter(t => !/ y /.test(t)));
+  await p.evaluate(() => { for (let y = 11; y < 26; y++) for (let x = 11; x < 21; x++) if (!s.road[y][x] && !s.rail[y][x]) { s.map[y][x] = 1; s.stock[y][x] = 20; } }); bad.push(...(await portals('les', 1)).out.filter(t => !/ y /.test(t)));
   // 5) vozidla ve vjezdech: hluboko v tunelu nejsou vidět, v rovině portálu ano a nikdy nepřekreslí násep
   const veh = await p.evaluate(async () => {
     s.map.forEach(r => r.fill(0)); const put = (m, x, y) => { B.startGhost(m, { x, y }); return B.confirmGhost(); }; put('railDepot', 7, 13); put('depot', 8, 19); T.buyTrain(s.depots.find(d => d.rail), 5, ['pax']); T.buyBus(s.depots.find(d => !d.rail)); s.pops = [];
@@ -51,7 +55,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
     for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
       const m = A.mouthAt(x, y); if (!m) continue; const k = s.trucks[m.rail ? 0 : 1], z = 4; s.trucks.forEach(t => { t.out = false; }); look(m.x, m.y, z); const base = (await snap()).slice(), o = m.rail ? A.PORTAL.rail : A.PORTAL.road, id = (m.rail ? 'vlak ' : 'auto ') + x + ',' + y;
       const diff = async d => { place(k, m, d); s.redraw = true; const q = await snap(); let n = 0, above = 0; for (let i = 0; i < q.length; i += 4) if (Math.abs(q[i] - base[i]) + Math.abs(q[i + 1] - base[i + 1]) + Math.abs(q[i + 2] - base[i + 2]) > 30) { n++; const w = cv.width / cv.clientWidth, X = ((i / 4 % cv.width) / w - cam.x) / z, Y = ((i / 4 / cv.width | 0) / w - cam.y) / z;
-        for (const [s1, t, h] of [[0.12, 0.5, o.top - 1], [0.3, 0.5, o.top - 3], [0.08, 0.3, o.top - 1]]) { const p = A.at(m, s1, t, h); if (Math.abs(p[0] - X) < 1 && Math.abs(p[1] - Y) < 1) above++; } } return [n, above]; };
+        for (const [s1, t, h] of [[0.25, 0.5], [0.4, 0.5], [0.3, 0.6]].map(q => [...q, A.relief(o, m.h, ...q) - 1])) { const p = A.at(m, s1, t, h); if (Math.abs(p[0] - X) < 1 && Math.abs(p[1] - Y) < 1) above++; } } return [n, above]; };
       const half = await diff(-0.2), deep = m.rail ? [0, 0] : await diff(0.9);
       if (half[0] < 60) out.push(id + ' není ve vjezdu vidět (' + half + ')'); if (half[1] || deep[1]) out.push(id + ' se kreslí přes kopec'); if (deep[0] > 4) out.push(id + ' je vidět i v tunelu (' + deep + ')');
     }
@@ -69,5 +73,10 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
     const h = await cab(i, 6, y, 2); if (OUT) await p.screenshot({ path: OUT + 'kabina-kopec-' + (i ? 'silnice' : 'trat') + '.png' });
     const flat = await p.evaluate(() => { window.H0 = s.hgt.map(r => r.slice()); s.hgt.forEach(r => r.fill(0)); W.heightsChanged(); }) || await cab(i, 6, y, 2); ok(differ(h, flat) > 1500, nm + ': z kabiny není vidět kopec nad tunelem (' + differ(h, flat) + ')'); await p.evaluate(() => { s.hgt.splice(0, s.hgt.length, ...H0); W.heightsChanged(); });
   }
+  // 7) 3D model portálu: paprsek osou otvoru zdí neprojde nikde kromě otvoru
+  await p.goto('http://localhost:' + (process.env.PORT || 8765) + '/lab/'); await p.waitForTimeout(500);
+  const m3 = await p.evaluate(async () => { const { THREE } = await import('/lab/models/common.js'), { buildPortal, PORTAL_M } = await import('/lab/models/portal.js'), out = [];
+    for (const rail of [false, true]) for (const earth of ['mask', true]) { const g = buildPortal({ rail, earth }), d = rail ? PORTAL_M.rail : PORTAL_M.road; g.updateMatrixWorld(true); const wall = (y, z) => new THREE.Raycaster(new THREE.Vector3(-5, y, z), new THREE.Vector3(1, 0, 0), 0, 5.7).intersectObject(g, true).length > 0; if (wall(d.spring * 0.6, 0) || wall(d.crown - 0.5, 0) || wall(d.spring * 0.5, d.hw - 0.3)) out.push((rail ? 'železniční' : 'silniční') + ' 3D portál má zakrytý otvor (' + earth + ')'); if (!wall(d.crown + 0.4, 0) || !wall(1.5, d.hw + 0.4)) out.push('3D portálu chybí zeď (' + earth + ')'); g.userData.free(); } return out; });
+  bad.push(...m3);
   console.log(bad.length ? 'CHYBA tunely: ' + bad.join('; ') : 'OK: tunely'); await b.close(); process.exit(bad.length ? 1 : 0);
 })();

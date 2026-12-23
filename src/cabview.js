@@ -64,7 +64,7 @@ function prepare() {
       hasBr[y * n + x] = 1; br[y * n + x] = { x, y, ax, i: q.i, len: q.len, type, rail: state.bridge[y][x] > 3, base: bridgeBase(x, y), half: 0.36 };
     }
     if (state.bridge[y][x] || state.bld[y][x]) sort[y * n + x] = 2;
-    const mo = state.tunnel[y][x] ? mouthAt(x, y) : null; if (mo) { const t = mo.iy * n + mo.ix; (mnd[t] = mnd[t] || []).push(mo); hasBr[t] = 1; mouths.push(mo); hTop = Math.max(hTop, mo.base * LEV + CREST); }
+    const mo = state.tunnel[y][x] ? mouthAt(x, y) : null; if (mo) { const t = mo.iy * n + mo.ix; (mnd[t] = mnd[t] || []).push(mo); hasBr[t] = 1; if (mo.h[0] + mo.h[1] > 0) { const q = y * n + x; (mnd[q] = mnd[q] || []).push({ ...mo, cut: true }); hasBr[q] = 1; } mouths.push(mo); hTop = Math.max(hTop, mo.base * LEV + CREST); }
     if (inTunnel(x, y)) { arms[(y * n + x) * 2] = 0; continue; }   // nad tunelem je jen kopec
     if (isRailPassable(x, y)) {
       const own = railLaneAxis(x, y);
@@ -105,8 +105,10 @@ function hAt(px, py) {
   const x = px | 0, y = py | 0, u = px - x, v = py - y, i = (y * n + x) * 4, m = br[i >> 2];
   if (m && Math.abs((m.ax === 'x' ? v : u) - 0.5) < m.half) return deckLev(m, u, v);
   let h = corners[i] * (1 - u) * (1 - v) + corners[i + 1] * u * (1 - v) + corners[i + 2] * u * v + corners[i + 3] * (1 - u) * v;
-  const l = mnd[i >> 2]; if (l) for (const o of l) {   // násep nad portálem: od koruny zdi klesá k terénu na druhé straně pole (jako v pohledu shora)
-    const along = o.ax ? u : v, s = o.k > 0 ? along : 1 - along, t = Math.abs((o.ax ? v : u) - 0.5), top = o.base + CREST / LEV, r = Math.min(1, Math.max(0, (0.5 - t) / 0.13)); h = Math.max(h, h + (top - h) * r * (1 - s * s * (3 - 2 * s)));
+  const l = mnd[i >> 2]; if (l) for (const o of l) {   // hrbol nad obloukem a svahy podél cesty u vjezdu (jako v pohledu shora)
+    const along = o.ax ? u : v, a = 2 * Math.abs((o.ax ? v : u) - 0.5);
+    if (o.cut) { const s = o.k > 0 ? along : 1 - along, r = Math.min(1, Math.max(0, (a - 0.86) / 0.1)), t = o.ax ? v : u; h = Math.max(h, o.base + r * s * (o.h[0] + (o.h[1] - o.h[0]) * t) / HSTEP); continue; }
+    const s = Math.min(1, (o.k > 0 ? along : 1 - along) / 0.75), top = o.base + CREST / LEV * (1 - a ** 7); h = Math.max(h, h + (top - h) * (1 - s * s * (3 - 2 * s)));
   }
   return h;
 }

@@ -1,8 +1,8 @@
 // Portály tunelů v běžné hře (2D izometrie). Jen kreslí.
 // Místní souřadnice vjezdu: s = do kopce (0 = hrana mezi vjezdovým polem a prvním polem pod kopcem), t = napříč (0 až 1, větší = blíž k divákovi), z = výška v pixelech nad kolejí.
-// Terén u vjezdu stoupá nejvýš o 1 hladinu (8 px = 4,9 m) na pole, tunel pro vlak je ale vysoký 7 m. Portál by proto na hraně pole vždy čněl ze svahu:
-// první pole pod kopcem se dosype zemním náspem, který jde od koruny zdi přesně na rohy terénu na druhé straně pole. Zeď, násep i svah na sebe tak navazují bez mezer.
-// Sklon terénu na obrazovce nikdy nezakryje, co leží za ním (8 px výšky = 8 px hloubky pole), takže odvrácený výjezd je vidět zezadu: násep, koruna zdi a za ní vozidla.
+// Vzor je OpenTTD: kamenný oblouk zasazený přímo do svahu. Terén stoupá nejvýš o 8 px na pole a tunel je vyšší, proto se nad obloukem zvedá oblý travnatý hrbol,
+// který do svahu plynule přechází (relief); svah po stranách vjezdu pokračuje a sklání se až k cestě. Skutečná výška terénu (state.hgt) se nemění.
+// Sklon terénu na obrazovce nikdy nezakryje, co leží za ním, takže odvrácený výjezd je vidět zezadu: hrbol, horní hrana oblouku a před ní kousek cesty s vozidly.
 import { N, TW, TH, HSTEP } from './config.js';
 import { state } from './state.js';
 import { inTunnel, rawCorners, tileCorners } from './world.js';
@@ -10,9 +10,9 @@ import { texture, meadow } from './groundart.js';
 
 const HW = TW / 2, HH = TH / 2;
 const inM = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
-export const PORTAL = {   // hw = půlka šířky otvoru (v polích), spring = výška rovné stěny, crown = vrchol klenby, top = koruna zdi (px; 1 px = 0,61 m), a = kde začínají šikmá ramena zdi
-  rail: { hw: 0.23, spring: 6.4, crown: 11.8, top: 14, a: 0.17, wall: '#a79f8d', cap: '#c9c2b0' },
-  road: { hw: 0.31, spring: 4.4, crown: 8.6, top: 10.8, a: 0.1, wall: '#a6a59d', cap: '#cbcac2' },
+export const PORTAL = {   // hw = půlka šířky otvoru (v polích), spring = výška rovné stěny, crown = vrchol klenby, top = vršek trávy nad obloukem (px; 1 px = 0,61 m)
+  rail: { hw: 0.23, spring: 6.4, crown: 11.8, top: 14.4, cap: '#c9c2b0' },
+  road: { hw: 0.31, spring: 4.4, crown: 8.6, top: 11.2, cap: '#cbcac2' },
 };
 
 // Vjezd na poli (x, y), jinak null. front = otvor je k divákovi (kopec je na straně −x nebo −y).
@@ -25,7 +25,6 @@ export function mouthAt(x, y) {
   const base = tileCorners(x, y)[0];   // vjezdové pole je zářez ve svahu
   return { x, y, ix, iy, ax, k, front, rail: v > 2, base, h: h.map(q => (q - base) * HSTEP), v };
 }
-const near = (m, d) => { const n = mouthAt(m.x + (m.ax ? 0 : d), m.y + (m.ax ? d : 0)); return !!n && n.ax === m.ax && n.front === m.front && n.base === m.base; };   // souběžný tunel hned vedle: zeď pokračuje bez přerušení
 // Pole pod kopcem hned za vjezdem (nestojí na něm stromy)
 export const behindMouth = (x, y) => { const v = state.tunnel[y][x]; if (!v || !inTunnel(x, y)) return false; const dx = v % 2, dy = 1 - dx; return [1, -1].some(k => { const a = x + dx * k, b = y + dy * k; return inM(a, b) && state.tunnel[b][a] === v && !inTunnel(a, b); }); };
 // Místní bod → bod mapy v pixelech
@@ -34,7 +33,14 @@ export const at = (m, s, t, z) => {
   return [(X - Y) * HW, (X + Y) * HH - m.base * HSTEP - z];
 };
 const arch = (o, g = 0) => { const p = [[0.5 - o.hw - g, 0]], n = 10; for (let i = 0; i <= n; i++) { const a = Math.PI * i / n; p.push([0.5 - (o.hw + g) * Math.cos(a), o.spring + (o.crown - o.spring + g * 22) * Math.sin(a)]); } p.push([0.5 + o.hw + g, 0]); return p; };
-const profile = (m, o, up = 0) => [[0, m.jl ? o.top + up : m.h[0] + 1 + up], [m.jl ? 0 : o.a, o.top + up], [m.jr ? 1 : 1 - o.a, o.top + up], [1, m.jr ? o.top + up : m.h[1] + 1 + up]];
+const RING = 0.06, rim = o => arch(o, RING);   // vnější obrys kamenného oblouku
+const ss = v => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); };
+// Tvar země kolem portálu (sdílí ho i 3D model): o.hw a o.top jako v PORTAL, h = výšky rohů [hrana t0, t1, zadní t0, t1]. s ≥ 0 = pole pod kopcem s hrbolem, s < 0 = svahy podél cesty ve vjezdovém poli.
+export function relief(o, h, s, t) {
+  const u = Math.abs(t - 0.5), T0 = h[0] + (h[1] - h[0]) * t, D = Math.max(0, o.top * (1 - (2 * u) ** 2.6) - T0);
+  if (s >= 0) return T0 + (h[2] + (h[3] - h[2]) * t - T0) * s + D * (1 - ss(s / 0.7));
+  return ss((u - o.hw - 0.04) / 0.1) * (T0 * (1 + s) + D * Math.max(0, 1 + s / 0.3) ** 2);
+}
 
 // ---- vozidlo ve vjezdu ----
 // Ke kterému vjezdu patří vozidlo na (fx, fy) (střed pole = celé číslo) s délkou 2 × half polí: vrací vjezd, jehož rovinou vozidlo právě prochází, nebo null.
@@ -62,30 +68,30 @@ export function clipMouth(ctx, m) {
 // ---- kresba ----
 const poly = (g, p, c) => { g.beginPath(); p.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); if (c) { g.fillStyle = c; g.fill(); } };
 const tone = (hex, f) => { const n = parseInt(hex.slice(1), 16), c = v => Math.min(255, v * f) | 0; return 'rgb(' + c(n >> 16) + ',' + c((n >> 8) & 255) + ',' + c(n & 255) + ')'; };
-// Tráva na plošce náspu: stejný odstín, stébla a stínování podle sklonu jako okolní terén.
-function turf(g, m, S, pts, lod, foot, soft) {
-  const q = pts.map(([s, t, z]) => at(m, s, t, z)); poly(g, q, meadow() || '#6a9a48'); if (!lod) { g.fillStyle = texture('grass', S > 4 ? 4 : S); g.fill(); }
-  if (state.map[m.iy][m.ix] === 1) { g.fillStyle = 'rgba(42,72,28,.5)'; g.fill(); }
-  const [a, b, c] = [pts[0], pts[1], pts[2]], u = b.map((v, i) => v - a[i]), w = c.map((v, i) => v - a[i]), nx = u[1] * w[2] - u[2] * w[1], ny = u[2] * w[0] - u[0] * w[2], nz = u[0] * w[1] - u[1] * w[0]; if (!nz) return;
-  const gs = -nx / nz / HSTEP * m.k, gt = -ny / nz / HSTEP, lit = (s, q) => m.ax ? 0.2 * s - 0.13 * q : 0.2 * q - 0.13 * s, slope = m.k * (m.h[2] + m.h[3] - m.h[0] - m.h[1]) / 2 / HSTEP, k = 0.75 * lit(gs, gt) + 0.25 * lit(slope, 0);   // zčásti podle okolního svahu, aby násep nesvítil jako cizí klín
-  g.fillStyle = k > 0 ? 'rgba(255,246,170,' + Math.min(0.26, k * 1.15) + ')' : 'rgba(12,38,16,' + Math.min(0.36, -k * 1.5) + ')'; g.fill();
-  // pata náspu se rozplyne do okolní trávy (foot = hrana, soft = do jaké části plošky)
-  const A = q[foot], B = q[foot + 1], O = q[foot === 2 ? 0 : foot - 1], ux = B[0] - A[0], uy = B[1] - A[1], l = Math.hypot(ux, uy), d = ((O[0] - A[0]) * -uy + (O[1] - A[1]) * ux) / l * soft; if (!(l > 0.5) || Math.abs(d) < 0.3) return;
-  const e = g.createLinearGradient(A[0], A[1], A[0] - uy / l * d, A[1] + ux / l * d); e.addColorStop(0, 'rgba(0,0,0,1)'); e.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = g.strokeStyle = e; g.lineWidth = 0.5; g.fill(); g.stroke(); g.globalCompositeOperation = 'source-over';
+// Země podle relief(), spočítaná bod po bodu (paprsek od diváka), stínovaná stejně jako okolní terén. Kde se od terénu neliší, je průhledná.
+function ground(g, m, o, S, lod, s0, s1, t0, t1) {
+  const bank = s0 < 0; if (bank) s1 = 0.04;   // svah podél cesty (s malým přesahem, aby u portálu nebyla vidět spára)
+  const R = lod ? 1 : Math.min(3, Math.max(1.5, S)), b = partBox(m, bank ? 'far' : 'all'), x0 = Math.floor(b[0]), y0 = Math.floor(b[1]), W = Math.ceil((b[2] - x0) * R), H = Math.ceil((b[3] - y0) * R), K = new ImageData(W, H), D = new ImageData(W, H);
+  const h = m.h, Z = (s, t) => relief(o, h, bank ? Math.min(s, -1e-6) : s, t), lit = (gs, gt) => m.ax ? 0.2 * gs - 0.13 * gt : 0.2 * gt - 0.13 * gs, e0 = (m.ax ? m.x : m.y) + (m.front ? 0 : 1), across = m.ax ? m.y : m.x, step = 0.035, hill = m.k * (h[2] + h[3] - h[0] - h[1]) / 2 / HSTEP, wall = m.k * h[1] / HSTEP;
+  const T = (s, t) => { const a = h[0] + (h[1] - h[0]) * t; return bank ? 0 : a + (h[2] + (h[3] - h[2]) * t - a) * s; };
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const px = (x0 + (i + 0.5) / R) / HW, py = (y0 + (j + 0.5) / R + m.base * HSTEP) / HH; let first = true;
+    const gs = ((m.ax ? py + px : py - px) / 2 - e0) * m.k, gt = (m.ax ? py - px : py + px) / 2 - across, road = gs < 0.06 && gs > -1.05 && Math.abs(gt - 0.5) < (m.rail ? 0.34 : 0.44);   // pod bodem leží cesta nakreslená v podkladu: země před ní ji musí zakrýt
+    // bod (a, c) na ose vjezdu a napříč leží na paprsku: X − Y = px, X + Y = py + z / HH; jde se od diváka dozadu
+    for (let z = Math.max(16, ...h) + 1; z > -0.5; z -= step * HH) {
+      const X = (py + z / HH + px) / 2, Y = (py + z / HH - px) / 2, s = ((m.ax ? X : Y) - e0) * m.k, t = (m.ax ? Y : X) - across; if (s < s0 || s >= s1 || t < t0 || t > t1) { if (first) continue; break; }
+      const q = Z(s, t); if (q < z - 0.02) { first = false; continue; }
+      let k, al; if (first && q - z > step * HH * 1.5) { if (t > t1 - 0.06 && t1 === 1) { if (s0 < 0 ? h[1] <= 0 : h[1] + h[3] <= 0) break; k = lit(s0 < 0 ? wall : hill, 0); al = +road; } else if (s0 >= 0 && s < 0.06) { if (m.front) { k = lit(-1.5, 0); al = 1; } else break; } else if (bank && s > -0.06) { k = lit(hill, 0); al = +road; } else break; }   // bok: pokračuje tu sousední terén
+      else { const d = 0.02, s2 = Math.min(s1 - 1e-6, s + d), s3 = Math.max(s0, s - d); k = lit((Z(s2, t) - Z(s3, t)) / (s2 - s3) / HSTEP * m.k, (Z(s, t + d) - Z(s, t - d)) / (2 * d) / HSTEP); al = bank && h[0] + h[1] > 0 ? ss(q / 0.25) : ss((q - T(s, t)) / 1.8); if (road && !bank && !m.front) al = 1; }
+      const n = (j * W + i) * 4; K.data[n + 3] = 255 * al; const l = k > 0; D.data[n] = l ? 255 : 12; D.data[n + 1] = l ? 246 : 38; D.data[n + 2] = l ? 170 : 16; D.data[n + 3] = 255 * (l ? Math.min(0.24, k * 1.15) : Math.min(0.34, -k * 1.5)); break;
+    }
+  }
+  const put = d => { const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').putImageData(d, 0, 0); return c; }, cv = document.createElement('canvas'), e = cv.getContext('2d'); cv.width = g.canvas.width; cv.height = g.canvas.height; e.setTransform(g.getTransform());
+  const all = c => { e.fillStyle = c; e.fillRect(x0 - 2, y0 - 2, W / R + 4, H / R + 4); };
+  e.drawImage(put(K), x0, y0, W / R, H / R); e.globalCompositeOperation = 'source-in'; all(meadow() || '#6a9a48'); e.globalCompositeOperation = 'source-atop'; if (!lod) all(texture('grass', S > 4 ? 4 : S)); if (s1 > 0.5 && state.map[m.iy][m.ix] === 1) all('rgba(42,72,28,.4)');
+  e.drawImage(put(D), x0, y0, W / R, H / R); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cv, 0, 0); g.restore();
 }
-function grass(g, m, S, lod, pts, rise) {   // kus trávy se stínováním svahu, který po ose stoupá o rise px na pole
-  poly(g, pts.map(q => at(m, ...q)), meadow() || '#6a9a48'); if (!lod) { g.fillStyle = texture('grass', S > 4 ? 4 : S); g.fill(); }
-  const s = m.k * rise / HSTEP, k = m.ax ? 0.2 * s : -0.13 * s; g.fillStyle = k > 0 ? 'rgba(255,246,170,' + Math.min(0.34, k * 1.15) + ')' : 'rgba(12,38,16,' + Math.min(0.42, -k * 1.5) + ')'; g.fill();
-}
-function mound(g, m, o, S, lod) {
-  const other = mouthAt(m.ix + (m.ix - m.x), m.iy + (m.iy - m.y)), far = other ? (other.rail ? PORTAL.rail : PORTAL.road).top + (other.base - m.base) * HSTEP : null;   // tunel s jediným polem pod kopcem: násep jde od portálu k portálu
-  const p = profile(m, o), e = 0.015; if (m.jl) p[1] = [-e, p[1][1]]; if (m.jr) p[2] = [1 + e, p[2][1]];
-  const z = t => far ?? m.h[2] + (m.h[3] - m.h[2]) * t, a = p[1], b = p[2];
-  if (!m.front && m.h[0] + m.h[1] > 0) grass(g, m, S, lod, [[0, 0, -1.4], [0, 0, m.h[0]], [0, 1, m.h[1]], [0, 1, -1.4]], (m.h[2] + m.h[3] - m.h[0] - m.h[1]) / 2);   // za odvráceným vjezdem začíná svah výš než kolej: jeho tráva zakryje konec zářezu
-  if (!m.jl) turf(g, m, S, [[0, a[0], a[1]], [0, 0, m.h[0]], [1, 0, m.h[2]], [1, a[0], z(a[0])]], lod, 1, 0.3);
-  turf(g, m, S, [[0, a[0], a[1]], [0, b[0], b[1]], [1, b[0], z(b[0])], [1, a[0], z(a[0])]], lod, 2, far == null ? 0.35 : 0);
-  if (!m.jr) turf(g, m, S, [[0, b[0], b[1]], [0, 1, m.h[1]], [1, 1, m.h[3]], [1, b[0], z(b[0])]], lod, 1, m.front ? 0.3 : 0);
-}
+const mound = (g, m, o, S, lod) => ground(g, m, o, S, lod, 0, 0.9, 0, 1);
 function inside(g, m, o, lod) {   // tmavý otvor: podlaha s kolejí nebo silnicí a boční zeď, které mizí ve tmě
   g.save(); poly(g, arch(o).map(([t, z]) => at(m, 0, t, z)), '#0d0b0a'); g.clip();
   if (!lod) {
@@ -97,67 +103,50 @@ function inside(g, m, o, lod) {   // tmavý otvor: podlaha s kolejí nebo silnic
   }
   const s = at(m, 0, 0.5, o.crown), e = at(m, 0, 0.5, o.crown * 0.35), q = g.createLinearGradient(s[0], s[1], e[0], e[1]); q.addColorStop(0, 'rgba(5,4,4,.85)'); q.addColorStop(1, 'rgba(5,4,4,0)'); g.fillStyle = q; g.fill(); g.restore();   // stín pod klenbou
 }
-const TH_W = 0.08;   // tloušťka koruny zdi (v polích)
-function wall(g, m, o, lod) {   // čelní zeď s otvorem
-  const f = m.ax ? 0.74 : 0.92, col = tone(o.wall, f), P = profile(m, o, 1.6), face = [[0, -0.3], ...P, [1, -0.3]].map(([t, z]) => at(m, 0, t, z));
-  poly(g, face, col);
-  if (!lod) {   // řádky kvádrů, u silnice jen pracovní spáry betonu
-    g.save(); poly(g, face); g.clip(); g.strokeStyle = 'rgba(50,44,34,.34)'; g.lineWidth = 0.32; g.beginPath(); const dz = m.rail ? 2 : 4.2, du = m.rail ? 0.16 : 0.3;
-    for (let r = 0, z = 0; z < o.top + 2; z += dz, r++) { const a = at(m, 0, 0, z), b = at(m, 0, 1, z); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); for (let t = m.rail && r % 2 ? du / 2 : 0; t < 1; t += du) { const c = at(m, 0, t, z), d = at(m, 0, t, z + dz); g.moveTo(c[0], c[1]); g.lineTo(d[0], d[1]); } }
-    g.stroke(); g.fillStyle = 'rgba(40,52,24,.22)'; poly(g, [at(m, 0, 0, 0), at(m, 0, 1, 0), at(m, 0, 1, 1.4), at(m, 0, 0, 1.4)], 'rgba(40,52,24,.25)'); g.restore();   // vlhký pruh u země
-  }
-  const ring = arch(o, 0.055), inner = arch(o); poly(g, ring.map(([t, z]) => at(m, 0, t, z)), tone(o.cap, f));   // věnec z klenáků
-  if (!lod) { g.strokeStyle = 'rgba(50,44,34,.5)'; g.lineWidth = 0.35; g.beginPath(); for (let i = 1; i < ring.length - 1; i++) { const a = at(m, 0, ...ring[i]), b = at(m, 0, ...inner[i]); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); } g.stroke(); }
-  inside(g, m, o, lod);
+const DEPTH = 0.09, BACK = 0.15;   // o kolik oblouk vystupuje před svah (v polích)
+const blocks = (g, m, A, sA, B, sB) => { g.strokeStyle = 'rgba(50,44,34,.55)'; g.lineWidth = 0.35; g.beginPath(); for (let i = 1; i < A.length - 1; i++) { const a = at(m, sA, ...A[i]), b = at(m, sB, ...B[i]); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); } g.stroke(); };
+function hoop(g, m, o, lod, from, to) { const DP = m.front ? DEPTH : BACK; if (!m.front) while (to > 5 && rim(o)[to][1] < Math.min(4, m.h[1])) to--;   // bližší patu oblouku zakrývá svah
+    // vnější hřbet oblouku (jeho tloušťka), vidět shora i zezadu
+  const R = rim(o); for (let i = from; i < to; i++) { const a = R[i], b = R[i + 1], up = 1 - Math.abs((a[0] + b[0]) / 2 - 0.5) * 1.1; poly(g, [at(m, -DP, ...a), at(m, -DP, ...b), at(m, 0.01, ...b), at(m, 0.01, ...a)], tone(o.cap, 0.62 + 0.55 * up)); }
+  if (!lod) { blocks(g, m, R, -DP, R, 0.01); if (!m.front) { g.beginPath(); R.slice(from, to + 1).forEach((q, i) => { const a = at(m, -DP, ...q); i ? g.lineTo(a[0], a[1]) : g.moveTo(a[0], a[1]); }); g.strokeStyle = 'rgba(40,34,26,.5)'; g.lineWidth = 0.5; g.stroke(); } }
 }
-function coping(g, m, o, lod) {   // koruna zdi: světlé krycí desky, vidět i zezadu
-  const P = profile(m, o, 1.6), s0 = m.front ? -0.02 : -TH_W, s1 = m.front ? TH_W : 0.01;
-  for (let i = 0; i < 3; i++) { const [a, b] = [P[i], P[i + 1]]; if (a[0] === b[0]) continue;
-    const s = Math.max(s0, s1) === s1 && m.front ? s0 : s1;   // hrana koruny blíž k divákovi
-    poly(g, [at(m, s, a[0], a[1]), at(m, s, b[0], b[1]), at(m, s, b[0], b[1] - 1.7), at(m, s, a[0], a[1] - 1.7)], tone(o.cap, m.ax ? 0.78 : 0.92));
-    poly(g, [at(m, s0, a[0], a[1]), at(m, s0, b[0], b[1]), at(m, s1, b[0], b[1]), at(m, s1, a[0], a[1])], tone(o.cap, i === 1 ? 1.12 : i ? 0.95 : 1.05)); }
-  if (lod) return;
-  g.strokeStyle = 'rgba(60,54,44,.45)'; g.lineWidth = 0.3; g.beginPath(); for (let t = P[1][0] + 0.12; t < P[2][0]; t += 0.13) { const a = at(m, s0, t, o.top + 1.6), b = at(m, s1, t, o.top + 1.6); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); } g.stroke();
+function face(g, m, o, lod) {   // čelo oblouku z klenáků a tmavý otvor
+  const f = m.ax ? 0.8 : 0.96, R = rim(o), I = arch(o); g.save(); g.translate(...at(m, -DEPTH, 0, 0).map((v, i) => v - at(m, 0, 0, 0)[i]));
+  poly(g, R.map(q => at(m, 0, ...q)), tone(o.cap, f)); if (!lod) { blocks(g, m, R, 0, I, 0); for (const i of [0, 1]) { const [p, q] = i ? [R[R.length - 1], I[I.length - 1]] : [R[0], I[0]]; g.beginPath(); for (let z = 1.8; z < o.spring; z += 1.8) { const a = at(m, 0, p[0], z), b = at(m, 0, q[0], z); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); } g.stroke(); } }
+  inside(g, m, o, lod); g.restore();
 }
-function paint(g, m, S, lod, only) {
-  const o = m.rail ? PORTAL.rail : PORTAL.road, cv = document.createElement('canvas'), e = cv.getContext('2d'); g.lineJoin = 'round';
-  cv.width = g.canvas.width; cv.height = g.canvas.height; e.setTransform(g.getTransform()); mound(e, m, o, S, lod);   // násep zvlášť, protože se mu změkčuje pata
-  const earth = () => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cv, 0, 0); g.restore(); };
-  if (only) { earth(); return; }   // čelo nakreslí 3D model
-  if (m.front) { earth(); wall(g, m, o, lod); coping(g, m, o, lod); } else { coping(g, m, o, lod); earth(); }
+function paint(g, m, S, lod, part) {   // part: 'all' = hrbol a oblouk, 'earth' = jen hrbol (oblouk nakreslí 3D model), 'far' a 'near' = svah podél cesty na vzdálenější a bližší straně
+  const o = m.rail ? PORTAL.rail : PORTAL.road; g.lineJoin = 'round';
+  if (part === 'far') return ground(g, m, o, S, lod, -1, 0, -0.03, 0.5);
+  if (part === 'near') return ground(g, m, o, S, lod, -1, 0, 0.5, 1);
+  const n = arch(o).length - 1;
+  if (m.front) { mound(g, m, o, S, lod); if (part === 'all') { hoop(g, m, o, lod, 1, n - 1); face(g, m, o, lod); } } else { if (part === 'all') hoop(g, m, o, lod, 1, n); mound(g, m, o, S, lod); }
 }
-
-// Boky zářezu ve vjezdovém poli, když okolní svah stoupá: vzdálenější bok je opěrná zeď (před vozidly), přes bližší převisá tráva sousedního svahu (kreslí se až po vozidlech).
-function cutSide(g, m, S, lod, near) {
-  const o = m.rail ? PORTAL.rail : PORTAL.road, t = near ? 1 : 0, h = m.h[t], a = at(m, -1, t, 0), b = at(m, 0, t, h), c = at(m, 0, t, 0), tri = [a, b, c];
-  if (near) {
-    grass(g, m, S, lod, [[-1, 1, 0], [0, 1, h], [0, 1, 0]], h);
-  } else {
-    poly(g, tri, tone(o.wall, m.ax ? 0.92 : 0.74));
-    if (!lod) { g.save(); g.clip(); g.strokeStyle = 'rgba(50,44,34,.34)'; g.lineWidth = 0.32; g.beginPath(); for (let z = 2; z < h; z += 2) { const p = at(m, -1, t, z), q = at(m, 0, t, z); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); } for (let s = -0.94; s < 0; s += 0.16) { const p = at(m, s, t, 0), q = at(m, s, t, h); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); } g.stroke(); g.restore(); }
-  }
-  g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = tone(o.cap, near ? 0.95 : 1.08); g.lineWidth = 0.9; g.lineCap = 'round'; g.stroke();   // krycí desky podél zářezu
-}
-export function drawCut(ctx, m, S, lod, side) { if (m.h[side ? 1 : 0] > 0 && !near(m, side ? 1 : -1)) cutSide(ctx, m, S, lod, side); }
+// Svah podél cesty ve vjezdovém poli: side 0 = vzdálenější (před vozidly), side 1 = bližší (až po vozidlech, zakryje jim spodek kol).
+export function drawCut(ctx, m, S, lod, side) { sprite(ctx, m, S, lod, 0, side ? 'near' : 'far'); }
 
 // Hotové portály v malých plátnech (kreslí se každý snímek ve správném pořadí s vozidly, ale jen jako obrázek).
 const cache = new Map();
-export const clearPortals = () => cache.clear();
-export const portalBox = m => { const c = at(m, 0.5, 0.5, 0), up = Math.max(16, ...m.h); return [c[0] - 26, c[1] - up - 12, c[0] + 26, c[1] + 18]; };
+export const clearPortals = () => { cache.clear(); held = 0; };
+const partBox = (m, part) => { const c = at(m, part === 'far' || part === 'near' ? -0.5 : 0.5, 0.5, 0), up = Math.max(16, ...m.h); return [c[0] - 19, c[1] - up - 10, c[0] + 19, c[1] + 11]; };
+export const portalBox = m => { const a = partBox(m, 'far'), b = partBox(m, 'all'); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]; };
 export function drawMouth(ctx, m, S, lod, gauge, model) {   // model = funkce, která nakreslí čelo ve 3D (vrací false, když to nejde)
-  if (model && !lod) { m.jl = near(m, -1); m.jr = near(m, 1); sprite(ctx, m, S, lod, gauge, true); if (model(ctx, m)) return; }
-  sprite(ctx, m, S, lod, gauge, false);
+  if (model && !lod) { sprite(ctx, m, S, lod, gauge, 'earth'); if (model(ctx, m)) return; }
+  sprite(ctx, m, S, lod, gauge, 'all');
 }
-function sprite(ctx, m, S, lod, gauge, only) {
-  m.jl = near(m, -1); m.jr = near(m, 1); m.gauge = gauge; S = Math.min(12, Math.max(1, S));
-  const id = [m.x, m.y, m.v, m.k, m.base, m.h.join('.'), +m.jl, +m.jr, +!!lod, +only, S, gauge, state.map[m.iy][m.ix]].join(); let c = cache.get(id); const b = portalBox(m), x0 = Math.floor(b[0]), y0 = Math.floor(b[1]);
+let held = 0;   // kolik bodů obrázky drží (hlídá paměť telefonu)
+function sprite(ctx, m, S, lod, gauge, part) {
+  m.gauge = gauge; S = Math.min(12, Math.max(1, S));
+  const id = [m.x, m.y, m.v, m.k, m.base, m.h.join('.'), +!!lod, part, S, gauge, state.map[m.iy][m.ix]].join(); let c = cache.get(id); const b = partBox(m, part), x0 = Math.floor(b[0]), y0 = Math.floor(b[1]);
   if (!c) {
-    c = document.createElement('canvas'); c.width = Math.ceil((b[2] - x0) * S); c.height = Math.ceil((b[3] - y0) * S); const g = c.getContext('2d'); g.setTransform(S, 0, 0, S, -x0 * S, -y0 * S); paint(g, m, S, lod, only);
-    if (cache.size > 40) cache.delete(cache.keys().next().value); cache.set(id, c);
+    c = document.createElement('canvas'); c.width = Math.ceil((b[2] - x0) * S); c.height = Math.ceil((b[3] - y0) * S); const g = c.getContext('2d'); g.setTransform(S, 0, 0, S, -x0 * S, -y0 * S); paint(g, m, S, lod, part);
+    held += c.width * c.height; for (const [k, v] of cache) { if (held < 14e6) break; held -= v.width * v.height; cache.delete(k); } cache.set(id, c);
   }
   ctx.drawImage(c, x0, y0, c.width / S, c.height / S);
 }
+// Horní hrana oblouku na obrazovce (pro prosvítání a pro kontrolu tools/smoke-tunnel.js)
+export const crownLine = m => rim(m.rail ? PORTAL.rail : PORTAL.road).slice(3, -3).map(([t, z]) => at(m, -(m.front ? DEPTH : BACK) / 2, t, z));
 // Odvrácený portál zakrytý lesem nebo stavbou: jeho koruna jemně prosvítá, aby hráč věděl, kde tunel končí.
 export function ghostMouth(ctx, m) {
-  const p = profile(m, m.rail ? PORTAL.rail : PORTAL.road, 1.6).slice(1).map(([t, z]) => at(m, 0, t, z)); ctx.save(); ctx.beginPath(); p.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(40,34,24,.2)'; ctx.lineWidth = 2.4; ctx.stroke(); ctx.strokeStyle = 'rgba(255,246,214,.4)'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore();
+  const p = crownLine(m); ctx.save(); ctx.beginPath(); p.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(40,34,24,.2)'; ctx.lineWidth = 2.4; ctx.stroke(); ctx.strokeStyle = 'rgba(255,246,214,.4)'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore();
 }
