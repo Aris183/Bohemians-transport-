@@ -7,6 +7,7 @@ import { HQ, NAME_MAX } from './hq.js';
 import { LOGOS } from './hqart.js';
 import { ERAS, VEHICLES } from './eras.js';
 import { SIGNAL_TYPES } from './signals.js';
+import { GAPS } from './siglay.js';
 import { BUILDING_TYPES, CURVE_MIN, MAX_TRACKS } from './buildings.js';
 import { CS_MAX, MAX_ORDERS } from './trucks.js';
 import { SLOTS } from './saves.js';
@@ -78,6 +79,7 @@ export const HELP = [
 
   { id: 'signals', icon: '🚦', title: 'Semafory', html: () =>
     '<p>Bez semaforů se vlaky na jedné koleji <b>srazí</b> a platíš pokutu ' + kc(COST.crash) + '. Začni blokovým semaforem, na většinu tratí stačí.</p>' +
+    ul(['<b>Kam:</b> na obyčejnou kolej, rovnou, šikmou i do oblouku. Ne na výhybku, křížení, přejezd, most, do tunelu a na nádraží.', '<b>Klepnutí</b> na stejné místo mění směr dokola: oba směry → po šipce → proti šipce → oba směry. Cestové se jen otáčejí. Jiný vybraný typ semafor zdarma přestaví.', '<b>Odebrání:</b> buldozerem klepni na semafor, kolej zůstane. Další klepnutí zboří i ji.', '<b>Ve 3D světě</b> táhni prstem <b>po trati</b>: řada semaforů vznikne po zvoleném rozestupu (' + GAPS.join(', ') + ' polí) a všechny platí <b>ve směru tahu</b>. Tahem přes hotové semafory je otočíš, 🗑 je tahem odebere. Tlačítko ➜ / ⇄ přepíná jeden nebo oba směry.', '<b>Semafor svítí vlaku, který přijíždí.</b> Ve 3D stojí vpravo od koleje a šipka na zemi ukazuje směr jízdy: žlutá a modrá = z druhé strany je zavřeno, bílá = z druhé strany se smí.', '<b>Dvojkolejka:</b> na každé koleji táhni jiným směrem, nejlépe s cestovým jednosměrným.']) +
     SIGNAL_TYPES.map(t => '<h3>' + t.name + ' (' + t.short + ')</h3><p>' + t.what + '</p>' + ul(['🔴 <b>Červená:</b> ' + t.red, '📍 <b>Kam:</b> ' + t.where, '💡 <b>Příklad:</b> ' + t.example])).join('') +
     '<p>Potkají-li se dva vlaky u semaforů, jeden umí <b>couvnout do výhybny</b> (vedlejší koleje), pokud ji má za sebou.</p>' },
 

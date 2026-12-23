@@ -33,6 +33,7 @@ import { buyShip, buyWaterTruck, buyHopTruck, buyGrainTruck, buyBeerTruck, buyWi
 import { placeBorder } from './import.js';
 import { placePlant, shiftFor } from './nuclear.js';
 import { vehicleById } from './eras.js';
+import { trackPath, planSignals, commitSignals } from './siglay.js';
 import { initRivals, foundFirm, openRivalLine } from './rivals.js';
 
 export const TEST_SIZE = 96;
@@ -126,6 +127,8 @@ export function buildTestWorld() {
   const arc = (a, c, b) => note('oblouk ' + c, commitLine('rail', { x: a[0], y: a[1] }, { x: b[0], y: b[1] }, { x: c[0], y: c[1] }));
   arc([78, 20], [90, 20], [90, 24]); arc([90, 24], [90, 29], [78, 29]); arc([78, 29], [66, 29], [66, 24]); arc([66, 24], [66, 20], [78, 20]);
   note('nádraží okruh S', commitLine('railStation', { x: 74, y: 20 }, { x: 77, y: 20 })); note('nádraží okruh J', commitLine('railStation', { x: 80, y: 29 }, { x: 83, y: 29 })); note('depo okruh', put('railDepot', 79, 21));
+  // semafory postavené tahem: jednosměrné cestové po 6 polích kolem celého okruhu, i v obloucích a na šikmé koleji
+  { state.sigType = 'path1'; let way = null; [[78, 20], [87, 20], [90, 24], [86, 29], [70, 29], [66, 24], [70, 20], [73, 20]].forEach(([x, y]) => { way = trackPath(way, { x, y }); }); note('semafory okruh', commitSignals(planSignals(way, { gap: 6 }))); state.sigType = 'block'; }
   // ---- jih: tunely a svahy ----
   const ty = 86;
   note('trať k tunelu W', commitLine('rail', { x: 4, y: ty }, { x: 11, y: ty })); note('železniční tunel', commitLine('railTunnel', { x: 12, y: ty }, { x: 19, y: ty })); note('trať k tunelu E', commitLine('rail', { x: 20, y: ty }, { x: 28, y: ty }));

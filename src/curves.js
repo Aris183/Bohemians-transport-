@@ -9,9 +9,8 @@ const TAN = Math.tan(Math.PI / 8), S2 = Math.SQRT2, R2 = Math.SQRT1_2;
 let bends = [], byTile = new Map(), near = new Map(), sig = null, size = 0;
 const key = (x, y) => y * 4096 + x, push = (m, x, y, v) => { const k = key(x, y), l = m.get(k); if (!l) m.set(k, [v]); else if (!l.includes(v)) l.push(v); };
 
-// Obyčejná kolej na rovině: bez silnice, budovy, mostu, tunelu a semaforu (tam musí kolej zůstat uprostřed pole).
-let lights = new Set();
-const plain = (x, y) => inMap(x, y) && state.rail[y][x] && !state.road[y][x] && !state.bld[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && !lights.has(key(x, y)) && isFlat(x, y);
+// Obyčejná kolej na rovině: bez silnice, budovy, mostu a tunelu (tam musí kolej zůstat uprostřed pole). Semafor oblouku nevadí, stojí podle něj (sigpose.js).
+const plain = (x, y) => inMap(x, y) && state.rail[y][x] && !state.road[y][x] && !state.bld[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && isFlat(x, y);
 const bit = (dx, dy) => 1 << DG.findIndex(d => d[0] === dx && d[1] === dy);
 // Zlom na poli: jedno rovné rameno A a jeden šikmý spoj D, které svírají tupý úhel.
 function vertex(x, y, armsOf) {
@@ -43,13 +42,12 @@ function roomD(v, x, y, armsOf) {
 function hash() {
   let h = state.map.length;
   for (let y = 0; y < state.rail.length; y++) { const r = state.rail[y], d = state.dg[y], o = state.road[y], c = state.bld[y], b = state.bridge[y], t = state.tunnel[y]; for (let x = 0; x < r.length; x++) if (r[x] || c[x] || b[x] || t[x]) h = Math.imul(h, 31) + x + r[x] * 7 + d[x] * 331 + (o[x] ? 17 : 0) + c[x] * 5003 + b[x] * 5 + t[x] * 41 | 0; }
-  for (const s of state.signals) h = Math.imul(h, 31) + key(s.x, s.y) | 0;
   return h;
 }
 // Volá se na začátku kreslení; oblouky se počítají znovu, jen když se koleje změnily. armsOf(x, y) = rovná ramena koleje na poli.
 export function syncCurves(armsOf) {
   const h = hash(); if (h === sig && size === state.rail.length) return; sig = h; size = state.rail.length;
-  bends = []; byTile = new Map(); near = new Map(); lights = new Set(state.signals.map(s => key(s.x, s.y)));
+  bends = []; byTile = new Map(); near = new Map();
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (state.dg[y][x]) {
     const v = vertex(x, y, armsOf); if (!v) continue;
     const t = Math.min(T_MAX, roomA(v, x, y, armsOf), roomD(v, x, y, armsOf)), m0 = [-v.A[0], -v.A[1]], m1 = [v.D[0] * R2, v.D[1] * R2], th = Math.atan2(m0[0] * m1[1] - m0[1] * m1[0], m0[0] * m1[0] + m0[1] * m1[1]);

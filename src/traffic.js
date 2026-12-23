@@ -55,7 +55,8 @@ export function trainPoints(k) {
 let net = null, netSig = 0, netFor = null, gen = 0;   // gen = číslo kroku (kvůli mezipaměti světel)
 const keyOf = t => t.x + ',' + t.y, tileKey = p => Math.round(p.x) + ',' + Math.round(p.y);
 const atTile = k => Math.abs(k.x - Math.round(k.x)) < 1e-6 && Math.abs(k.y - Math.round(k.y)) < 1e-6;   // stojí vlak přesně uprostřed pole?
-const dirOf = (a, b) => Math.sign((b.x - a.x) + (b.y - a.y));   // směr jízdy po ose koleje (1 / −1)
+// Směr jízdy přes semafor na poli a, když vlak pokračuje na pole b (1 / −1, viz signalLinks).
+const rank = (dx, dy) => dx + dy + dx / 10, dirOf = (a, b) => { const e = net && net.at.get(keyOf(a)); if (e) { if (b.x === e.plus.x && b.y === e.plus.y) return 1; if (b.x === e.minus.x && b.y === e.minus.y) return -1; } return Math.sign(rank(b.x - a.x, b.y - a.y)); };
 const reset = () => { net = null; gen++; };
 // Otisk kolejí: úseky se počítají znovu, jen když se koleje, depa nebo semafory změnily. Po stavbě a bourání (railsTouched, volá buildings.js) se projde celá mapa,
 // jinak v každém průchodu smyčky jen každý 16. řádek: celá velká mapa pokaždé stála čtvrtinu času simulace a kontrola po částech zachytí i zásah odjinud.
@@ -69,6 +70,23 @@ function railsChanged() {
   for (let y = all ? 0 : turn; y < N; y += all ? 1 : 16) { const v = rowHash(y); if (rows[y] !== v) { rows[y] = v; diff = true; } }
   return diff;
 }
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+// Dá se z koleje (x, y) dojet na sousední pole ve směru d? (Stejná pravidla jako hledání cesty.) Jediné místo, odkud úseky i směr semaforů berou napojení kolejí.
+function joined(x, y, d) {
+  const a = x + d[0], b = y + d[1]; if (!inMap(a, b) || !isRailPassable(a, b)) return false; if (d[0] && d[1]) return true;
+  if (state.rail[b][a] === 2 || state.rail[y][x] === 2) return false;
+  const ax = d[0] ? 'x' : 'y', la = railLaneAxis(x, y), lb = railLaneAxis(a, b); if ((la && la !== ax) || (lb && lb !== ax)) return false;   // nádraží, most a tunel se spojují jen po své ose (koleje nádraží vedle sebe jsou samostatné)
+  const da = depotDoor(x, y), db = depotDoor(a, b); return !((da && (da[0] !== d[0] || da[1] !== d[1])) || (db && (db[0] !== -d[0] || db[1] !== -d[1])));   // depo jen vraty
+}
+// Kříží šikmý spoj z pole (x, y) směrem d jiná šikmá kolej?
+const crossed = (x, y, d) => inMap(x + d[0], y + d[1]) && dgLinks(x + d[0], y).some(q => q[0] === -d[0] && q[1] === d[1]);
+// Kam vede kolej z pole: rovné i šikmé směry [dx, dy].
+export const trackLinks = (x, y) => [...SIDES, ...dgLinks(x, y)].filter(d => joined(x, y, d));
+// Kolej pod semaforem má dva konce: plus (dir 1) a minus (dir −1). plus = k vyšším souřadnicím, u šikmé koleje napříč (x roste, y klesá) k vyššímu x.
+export function signalLinks(s) {
+  const l = trackLinks(s.x, s.y); if (l.length === 2) { const [a, b] = l; return rank(...a) > rank(...b) ? { plus: a, minus: b } : { plus: b, minus: a }; }
+  return !l.length || l.some(d => d[0] && !d[1]) ? { plus: [1, 0], minus: [-1, 0] } : { plus: [0, 1], minus: [0, -1] };   // odbočka nebo konec koleje postavené až po semaforu
+}
 function network() {
   if (net && netFor === state.signals) return net;
   const block = new Map(), sig = new Map(state.signals.map(s => [keyOf(s), s])); let id = 0;
@@ -78,14 +96,10 @@ function network() {
     const q = [[x, y]]; block.set(key, id);
     for (let i = 0; i < q.length; i++) {
       const [cx, cy] = q[i];
-      for (const d of [[1, 0], [-1, 0], [0, 1], [0, -1], ...dgLinks(cx, cy)]) {
+      for (const d of [...SIDES, ...dgLinks(cx, cy)]) {
         const nx = cx + d[0], ny = cy + d[1], nk = nx + ',' + ny;
-        if (!inMap(nx, ny) || block.has(nk) || sig.has(nk) || !isRailPassable(nx, ny)) continue;
-        if (!(d[0] && d[1])) {
-          if (state.rail[ny][nx] === 2 || state.rail[cy][cx] === 2) continue;
-          const ax = d[0] ? 'x' : 'y', la = railLaneAxis(cx, cy), lb = railLaneAxis(nx, ny); if ((la && la !== ax) || (lb && lb !== ax)) continue;   // nádraží, most a tunel se spojují jen po své ose (koleje nádraží vedle sebe jsou samostatné)
-          const da = depotDoor(cx, cy), db = depotDoor(nx, ny); if ((da && (da[0] !== d[0] || da[1] !== d[1])) || (db && (db[0] !== -d[0] || db[1] !== -d[1]))) continue;   // depo jen vraty
-        }
+        if (d[0] && d[1] && crossed(cx, cy, d)) for (const [px, py] of [[nx, cy], [cx, ny]]) { const pk = px + ',' + py; if (!block.has(pk) && !sig.has(pk)) { block.set(pk, id); q.push([px, py]); } }   // křížení dvou šikmých kolejí je jeden úsek, i když nemají společné pole
+        if (!inMap(nx, ny) || block.has(nk) || sig.has(nk) || !joined(cx, cy, d)) continue;
         block.set(nk, id); q.push([nx, ny]);
       }
     }
@@ -93,26 +107,30 @@ function network() {
   }
   // semafory a úseky po obou stranách; pbs = úseky s cestovým semaforem (vlak v nich jede jen po zamluvené cestě), signed = úseky, u kterých stojí aspoň jeden semafor
   const pbs = new Set(), signed = new Set(), edges = state.signals.map(s => {
-    const dx = signalAxis(s) === 'x' ? 1 : 0, minus = { x: s.x - dx, y: s.y - 1 + dx }, plus = { x: s.x + dx, y: s.y + 1 - dx }, e = { s, minus, plus, bm: block.get(keyOf(minus)), bp: block.get(keyOf(plus)) };
+    const l = signalLinks(s), minus = { x: s.x + l.minus[0], y: s.y + l.minus[1] }, plus = { x: s.x + l.plus[0], y: s.y + l.plus[1] }, e = { s, minus, plus, bm: block.get(keyOf(minus)), bp: block.get(keyOf(plus)) };
     [e.bm, e.bp].forEach(b => { if (b !== undefined) { signed.add(b); if (isPathSignal(s)) pbs.add(b); } });
     return e;
   });
-  net = { block, sig, edges, pbs, signed, oneWay: state.signals.some(s => s.dir && s.type !== 'path') }; netFor = state.signals;
+  net = { block, sig, edges, at: new Map(edges.map(e => [keyOf(e.s), e])), pbs, signed, oneWay: state.signals.some(s => s.dir && s.type !== 'path') }; netFor = state.signals;
   return net;
 }
 // Osa koleje, na které semafor stojí ('x' / 'y').
-export const signalAxis = s => (inMap(s.x - 1, s.y) && isRailPassable(s.x - 1, s.y)) || (inMap(s.x + 1, s.y) && isRailPassable(s.x + 1, s.y)) ? 'x' : 'y';
+export const signalAxis = s => signalLinks(s).plus[0] ? 'x' : 'y';
 // Pro hledání cesty (bfs): vlak nesmí proti šipce jednosměrného semaforu. null = žádný takový na mapě není.
 export function oneWayGate() {
   if (!state.signals.length || !network().oneWay) return null;
   const { sig } = network();
-  return (x, y, dx, dy) => { const s = sig.get(x + ',' + y); return !s || !wrongWay(s, Math.sign(dx + dy)); };
+  return (x, y, dx, dy) => { const s = sig.get(x + ',' + y); return !s || !wrongWay(s, dirOf(s, { x: x + dx, y: y + dy })); };
 }
 // Vede trasa přes jednosměrný semafor (po šipce)? Takovou tratí jezdí vlaky jen jedním směrem.
 export const oneWayRoute = path => { if (!state.signals.length) return false; const { sig } = network(); return path.some((t, i) => { const s = sig.get(keyOf(t)); return s && s.dir && s.type !== 'path' && path[i + 1] && dirOf(t, path[i + 1]) === s.dir; }); };
 
 // Volá se jednou za průchod herní smyčky (koleje se mohly změnit) a po každém kroku vozidel.
-export function trafficFrame() { if (state.signals.length && railsChanged()) reset(); trafficStep(); }
+export function trafficFrame() {
+  if (state.signals.length && railsChanged()) { if (state.signals.some(lost)) state.signals = state.signals.filter(s => !lost(s)); reset(); }
+  trafficStep();
+}
+const lost = s => !state.rail[s.y][s.x] || !!state.bld[s.y][s.x];   // kolej pod semaforem zmizela (zbytek šikmé trati), nebo na ní vzniklo nádraží
 export function trafficStep() {
   gen++; updateYields();
   for (const k of state.trucks) if (k.rsv && !granted(k)) k.rsv = null;   // povolený kus cesty je projetý, nebo se trasa změnila
@@ -149,8 +167,8 @@ const keysOf = t => { const n = granted(t); return n ? [...bodyKeys(t), ...pathK
 function waitsFor(t, k) { for (let i = 0; t && t.sigWait > 0 && i < 20; i++) { const id = t.sigBy; if (id === k.id) return true; t = state.trucks.find(q => q.id === id); } return false; }
 // První vlak, který vlaku k překáží; přednost má ten, který sám čeká na k.
 function worst(k, test) { const l = otherTrains(k).filter(test); return (k && l.length > 1 && l.find(t => waitsFor(t, k))) || l[0] || null; }
-// Je vlak t v úseku b (nebo na poli tile), nebo tam má zamluvenou cestu?
-const inBlock = (t, b, tile) => { const { block } = network(); for (const key of keysOf(t)) if (key === tile || (b !== undefined && block.get(key) === b)) return true; return false; };
+// Je vlak t v úseku b (nebo na poli tile), nebo tam má zamluvenou cestu? Pole se semaforem patří k oběma sousedním úsekům: dokud na něm stojí poslední vagón, další vlak by na poli před semaforem narazil do něj.
+const inBlock = (t, b, tile) => { const { block, at } = network(); for (const key of keysOf(t)) { if (key === tile || (b !== undefined && block.get(key) === b)) return true; const e = b !== undefined && at.get(key); if (e && (e.bm === b || e.bp === b)) return true; } return false; };
 // Který jiný vlak než k je v úseku b (nebo na poli tile)? Vlak, který vlaku k uhnul do výhybny a nestojí mu v cestě, nepočítá.
 function occupant(b, tile, k) {
   return worst(k, t => {
@@ -203,7 +221,8 @@ function safeCount(k) {
 // Zamluví cestu k dalšímu bezpečnému místu. Vrací vlak, který překáží, nebo null (povedlo se).
 function tryReserve(k) {
   const n = safeCount(k), want = new Set(pathKeys(k, n));
-  const by = worst(k, t => { for (const key of keysOf(t)) if (want.has(key)) return true; return false; });
+  const end = n < k.path.length ? keyOf(k.path[n]) : null;   // semafor, před kterým vlak zastaví: nesmí na něm ještě stát konec vlaku před ním
+  const by = worst(k, t => { if (end && bodyKeys(t).has(end)) return true; for (const key of keysOf(t)) if (want.has(key)) return true; return false; });
   if (by) return by;
   k.rsv = keyOf(k.path[n - 1]); return null;
 }
@@ -267,7 +286,7 @@ export function redAhead(k, d, reach) {
     const t = k.path[i], q = sig.get(keyOf(t)), mv = q && dirOf(t, k.path[i + 1]); if (!q || !(controls(q, mv) || wrongWay(q, mv))) continue;
     let red = wrongWay(q, mv) || (!isPathSignal(q) && !!closed(q, mv, k));
     if (!red && (isPathSignal(q) || pbs.has(block.get(keyOf(k.path[i + 1]))))) {   // cestový: je volná celá cesta k dalšímu semaforu?
-      const want = new Set(); for (let j = i; j < k.path.length; j++) { const p = k.path[j], z = j > i && k.path[j + 1] && sig.get(keyOf(p)), zm = z && dirOf(p, k.path[j + 1]); if (z && (controls(z, zm) || wrongWay(z, zm))) break; const m = midKey(k.path[j - 1], p); if (m) want.add(m); want.add(keyOf(p)); }
+      const want = new Set(); for (let j = i; j < k.path.length; j++) { const p = k.path[j], z = j > i && k.path[j + 1] && sig.get(keyOf(p)), zm = z && dirOf(p, k.path[j + 1]); if (z && (controls(z, zm) || wrongWay(z, zm))) { want.add(keyOf(p)); break; } const m = midKey(k.path[j - 1], p); if (m) want.add(m); want.add(keyOf(p)); }
       red = otherTrains(k).some(o => { for (const key of keysOf(o)) if (want.has(key)) return true; return false; });
     }
     if (red) { c.at = k.path[i - 1]; return dist[i - 1]; }
@@ -352,38 +371,48 @@ export function depotBlocked(k) {
 }
 
 // ---- stavba semaforu (typ podle state.sigType) ----
-const ARROW = ' Šipka u koleje ukazuje směr, pro který platí.';
-// Co se stane po klepnutí na pole t: nový semafor, výměna za jiný typ, otočení, nebo odstranění.
-export function planSignal(t) {
-  const { x, y } = t, T = signalType(state.sigType), name = '<b>' + T.name + ' semafor</b>';
-  const ex = state.signals.find(q => q.x === x && q.y === y);
-  if (ex && ex.type !== T.id) return { ok: true, act: 'change', cost: 0, msg: 'Semafor se zdarma změní na ' + name + '. Pusť prst.' };
-  if (ex) {   // stejný typ: oba směry → po šipce → proti šipce → odstranit (cestové mají směr vždy)
-    const act = !ex.dir ? 'one' : ex.dir > 0 ? 'turn' : 'remove';
-    return { ok: true, act, cost: 0, msg: name + ': pusť prst a ' + (act === 'one' ? 'bude jednosměrný' : act === 'turn' ? 'otočí se' : 'odstraní se') + '.' };
-  }
-  if (state.rail[y][x] !== 1 || state.bld[y][x] || state.bridge[y][x] || state.tunnel[y][x] || state.dg[y][x] || state.road[y][x]) return { ok: false, msg: 'Semafor jde jen na obyčejnou kolej (ne na nádraží, depo, most, tunel, přejezd ani šikmou kolej).' };
-  const ax = isRailAt(x - 1, y) || isRailAt(x + 1, y), ay = isRailAt(x, y - 1) || isRailAt(x, y + 1);
-  if (ax === ay) return { ok: false, msg: 'Semafor jde jen na rovnou kolej, ne do zatáčky, odbočky ani na konec koleje.' };
-  if (state.money < COST.signal) return { ok: false, msg: 'Na semafor chybí peníze (' + COST.signal + ' Kč).' };
-  return { ok: true, act: 'build', cost: COST.signal, msg: name + ': ' + COST.signal + ' Kč. Pusť prst a postaví se.' };
+const ARROW = ' Šipka ukazuje směr, pro který platí.';
+// Proč na poli semafor stát nemůže (null = může): jen obyčejná kolej, která má právě dva konce – rovná, šikmá i oblouk.
+export function signalSpot(x, y) {
+  if (!inMap(x, y) || !state.rail[y][x] || state.bld[y][x] || state.bridge[y][x] || state.tunnel[y][x] || state.road[y][x]) return 'Semafor jde jen na obyčejnou kolej (ne na nádraží, depo, most, tunel ani přejezd).';
+  const l = trackLinks(x, y);
+  if (l.length !== 2 || l[0][0] * l[1][0] + l[0][1] * l[1][1] > 0) return 'Semafor nejde na výhybku, křížení ani na konec koleje. Dej ho aspoň o pole dál.';
+  return l.some(d => d[0] && d[1] && crossed(x, y, d)) ? 'Tady se kříží dvě šikmé koleje. Dej semafor aspoň o pole dál.' : null;
 }
-const isRailAt = (x, y) => inMap(x, y) && !!isRailPassable(x, y);
+// Co se stane po klepnutí na pole t: nový semafor, výměna za jiný typ, nebo další poloha. Pořadí jako v OpenTTD: oba směry → po šipce → proti → oba směry; cestové mají směr vždy, jen se otáčejí. Odstraní ho buldozer.
+export function planSignal(t) {
+  const { x, y } = t, T = signalType(state.sigType), name = '<b>' + T.name + ' semafor</b>', path = isPathSignal({ type: T.id });
+  const ex = state.signals.find(q => q.x === x && q.y === y);
+  if (ex && ex.type !== T.id) return { ok: true, act: 'change', type: T.id, dir: ex.dir || (path ? 1 : 0), cost: 0, msg: 'Semafor se zdarma změní na ' + name + '. Pusť prst.' };
+  if (ex) {
+    const dir = path ? (ex.dir > 0 ? -1 : 1) : !ex.dir ? 1 : ex.dir > 0 ? -1 : 0;
+    return { ok: true, act: !dir ? 'both' : ex.dir ? 'turn' : 'one', type: T.id, dir, cost: 0, msg: name + ': pusť prst a ' + (!dir ? 'bude platit pro oba směry' : ex.dir ? 'otočí se' : 'bude jednosměrný') + '.' };
+  }
+  const no = signalSpot(x, y); if (no) return { ok: false, msg: no };
+  if (state.money < COST.signal) return { ok: false, msg: 'Na semafor chybí peníze (' + COST.signal + ' Kč).' };
+  return { ok: true, act: 'build', type: T.id, dir: path ? 1 : 0, cost: COST.signal, msg: name + ': ' + COST.signal + ' Kč. Pusť prst a postaví se.' };
+}
+// Postaví nebo přenastaví semafory [{ x, y, type, dir }]; stojící zdarma. Vrací { n: nových, cost }. Vlak, kterému se tím zavřela cesta, si hned hledá jinou.
+export function placeSignals(list) {
+  let n = 0, last = null;
+  for (const t of list) {
+    const ex = state.signals.find(s => s.x === t.x && s.y === t.y); if (!ex && (signalSpot(t.x, t.y) || state.money < COST.signal)) continue;
+    const s = ex || { x: t.x, y: t.y }; s.type = t.type; if (t.dir) s.dir = t.dir; else delete s.dir;
+    if (!ex) { state.signals.push(s); state.money -= COST.signal; n++; last = s; }
+  }
+  reset(); state.redraw = true; const { sig } = network();
+  for (const k of state.trucks) if (k.out && !k.rev && isTrain(k) && k.path && k.path.some((p, i) => { const s = i && sig.get(keyOf(p)), q = k.path[i + 1]; return s && q && wrongWay(s, dirOf(p, q)); })) k.path = k.path.slice(0, 1);
+  if (n) { book('build', -n * COST.signal); state.pops.push({ x: last.x, y: last.y, t: 0, text: '-' + n * COST.signal + ' Kč', color: '#ff8d8d' }); state.hudDirty = true; }
+  return { n, cost: n * COST.signal };
+}
 export function toggleSignal(t) {
   const p = planSignal(t); if (!p.ok) return p.msg;
-  const T = signalType(state.sigType), name = '<b>' + T.name + ' semafor</b>', directed = T.id === 'path' || T.id === 'path1', ex = state.signals.find(q => q.x === t.x && q.y === t.y);
-  state.redraw = true;
-  if (p.act === 'remove') { removeSignalAt(t.x, t.y); return 'Semafor odstraněn.'; }
-  if (p.act === 'one' || p.act === 'turn') {
-    ex.dir = p.act === 'one' ? 1 : -1; reset();
-    if (T.id === 'path') return name + ' otočen.' + ARROW + ' Z druhé strany ho vlaky projíždějí volně. Dalším klepnutím ho odstraníš.';
-    return p.act === 'one' ? name + ' je teď <b>jednosměrný</b>.' + ARROW + ' V protisměru za něj vlak nesmí. Dalším klepnutím ho otočíš, pak odstraníš.' : name + ' otočen.' + ARROW + ' Dalším klepnutím ho odstraníš.';
-  }
-  if (p.act === 'change') { ex.type = T.id; if (directed && !ex.dir) ex.dir = 1; reset(); return 'Semafor změněn na ' + name + '.' + (ex.dir ? ARROW : ''); }
-  state.signals.push({ x: t.x, y: t.y, type: T.id, ...(directed ? { dir: 1 } : {}) }); reset();
-  state.money -= p.cost; book('build', -p.cost); state.pops.push({ x: t.x, y: t.y, t: 0, text: '-' + p.cost + ' Kč', color: '#ff8d8d' });
-  state.hudDirty = true;
-  return name + ' postaven za ' + p.cost + ' Kč.' + (directed ? ARROW + ' Klepnutím na něj ho otočíš, dalším odstraníš.' : ' Platí pro oba směry. Klepnutím na něj ho změníš na jednosměrný, dalšími ho otočíš a odstraníš.');
+  const name = '<b>' + signalType(p.type).name + ' semafor</b>', both = p.type === 'path' ? ' Z druhé strany ho vlaky projíždějí volně.' : ''; placeSignals([{ x: t.x, y: t.y, type: p.type, dir: p.dir }]);
+  if (p.act === 'one') return name + ' je teď <b>jednosměrný</b>.' + ARROW + ' V protisměru za něj vlak nesmí. Dalším klepnutím ho otočíš.';
+  if (p.act === 'turn') return name + ' otočen.' + ARROW + both + (isPathSignal(p) ? '' : ' Dalším klepnutím bude platit pro oba směry.');
+  if (p.act === 'both') return name + ' platí zase pro <b>oba směry</b>. Odstraníš ho buldozerem.';
+  if (p.act === 'change') return 'Semafor změněn na ' + name + '.' + (p.dir ? ARROW : '');
+  return name + ' postaven za ' + p.cost + ' Kč.' + (p.dir ? ARROW + ' Klepnutím na něj ho otočíš.' : ' Platí pro oba směry. Klepnutím na něj ho změníš na jednosměrný, dalším ho otočíš.');
 }
 export const removeSignalAt = (x, y) => { if (state.signals.some(s => s.x === x && s.y === y)) { state.signals = state.signals.filter(s => !(s.x === x && s.y === y)); reset(); } };
 

@@ -53,9 +53,10 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
     for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) for (const a of list[i]) for (const b of list[j]) { const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d < 0.3) { n++; worst = Math.max(worst, d, Math.abs(a[2] * b[3] - a[3] * b[2])); } }
     return [n, worst]; });
   ok(gap[0] >= 5 && gap[1] < 1e-3, 'kolejnice na hranici polí nenavazují ' + gap);
-  // 7) semafor hned u oblouku: kolej pod ním zůstane uprostřed pole
+  // 7) semafor hned u oblouku: oblouk zůstane, jaký byl, a návěstidlo stojí podle něj (sigpose.js)
+  const bow = () => p.evaluate(() => JSON.stringify(C.curveList().map(b => [b.x, b.y, b.t]))), was = await bow();
   const sig = await p.evaluate(() => { s.sigType = 'block'; const m = B.commitLine('signal', { x: 26, y: 20 }, { x: 26, y: 20 }); return m; }); await p.waitForTimeout(200);
-  ok(await p.evaluate(() => !C.curveTile(26, 20) && C.curveList().some(b => b.t === 0.5)), 'oblouk posouvá kolej pod semaforem ' + sig);
+  ok(await bow() === was && await p.evaluate(async () => { const P = await import('/src/sigpose.js'), q = P.signalPose(s.signals.find(z => z.x === 26 && z.y === 20), 1); return Math.abs(Math.hypot(q.tx, q.ty) - 1) < 1e-6 && Math.abs(q.x - 26.2) < 0.2 && Math.abs(q.y - 20.5) < 0.3; }), 'semafor rozbil oblouk nebo stojí mimo kolej ' + sig);
   if (OUT) { await p.evaluate(() => { s.signals = []; look(28, 23, 3); const k = s.trucks[0]; for (let i = 0; i < 6000 && !(k.v && C.curvePoint(k.x, k.y) && k.y > 21.5); i++) L.simStep(); }); await p.waitForTimeout(500); await p.screenshot({ path: OUT + 'curve-b.png' }); }
   console.log(bad.length ? 'CHYBA: ' + bad.join('; ') : 'OK: kolejové oblouky'); await b.close(); process.exit(bad.length ? 1 : 0);
 })();

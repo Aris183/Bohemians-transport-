@@ -1,11 +1,9 @@
-// Cesty: silnice, koleje, přejezdy, mosty, portály tunelů, trolej, elektrické vedení a návěstidla. Vše se zapisuje do geometrie bloku krajiny (buf.js).
+// Cesty: silnice, koleje, přejezdy, mosty, portály tunelů, trolej, elektrické vedení a závory. Návěstidla jsou v sigmodel.js. Vše se zapisuje do geometrie bloku krajiny (buf.js).
 import { N, B } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { inTunnel, tunnelAxis, bridgeAxis, bridgeRun, bridgeBase, btype, laneAxis, slopeAxis, stopAxis, DOORS } from '../../src/world.js';
 import { bridgeParts, DECK, PIER } from '../../src/bridgeart.js';
 import { isCrossing, crossingRailAxis } from '../../src/crossing.js';
-import { signalAxis, signalLights } from '../../src/traffic.js';
-import { isPathSignal } from '../../src/signals.js';
 import { powerNet } from '../../src/power.js';
 import { isWired } from '../../src/world.js';
 import { BASE, FINE } from './buf.js';
@@ -172,16 +170,7 @@ export function power(b, x0, y0, x1, y1) {
   } b.sec = BASE;
 }
 
-// ---------- návěstidla a závory (sloupky; světla a břevna se hýbou, viz moving.js) ----------
-// Místa světel návěstidla: [{ x, y, z, mv }] v metrech.
-export function signalSpots(s) { const ax = signalAxis(s) === 'x', g = groundY(s.x + 0.5, s.y + 0.5); return signalLights(s).map(({ mv, green }) => { const u = 0.5 - 0.3 * mv, X = ax ? s.x + u : s.x + 0.12, Y = ax ? s.y + 0.12 : s.y + u; return { x: X * M, y: g, z: Y * M, dx: ax ? mv : 0, dz: ax ? 0 : mv, green }; }); }
-export function signal(b, s) {
-  b.sec = BASE; const one = !!s.dir && s.type !== 'path'; for (const p of signalSpots(s)) {
-    b.box(p.x - 0.35, p.x + 0.35, p.y, p.y + 0.35, p.z - 0.35, p.z + 0.35, '#b4b4ae'); b.beam(p.x, p.y, p.z, p.x, p.y + 5.2, p.z, 0.2, '#d8d8d4'); const px = -p.dz, pz = p.dx, w = 0.42, F = [-p.dx, 0, -p.dz], q = (s0, h, o) => [p.x + px * s0 - p.dx * o, p.y + h, p.z + pz * s0 - p.dz * o];
-    for (const o of [0.16, -0.16]) b.poly([q(-w, 4.1, o), q(w, 4.1, o), q(w, 6, o), q(-w, 6, o)], o > 0 ? F : [p.dx, 0, p.dz], '#1f2226'); for (const e of [-w, w]) b.poly([q(e, 4.1, 0.16), q(e, 4.1, -0.16), q(e, 6, -0.16), q(e, 6, 0.16)], [px * e, 0, pz * e], '#1f2226'); b.poly([q(-w, 6, 0.16), q(w, 6, 0.16), q(w, 6, -0.16), q(-w, 6, -0.16)], [0, 1, 0], '#33373c');
-    b.poly([q(-0.35, 2.4, 0.12), q(0.35, 2.4, 0.12), q(0.35, 3.2, 0.12), q(-0.35, 3.2, 0.12)], F, !one ? '#6a7078' : isPathSignal(s) ? '#2f6fd0' : '#f2c824');
-  }
-}
+// ---------- závory (sloupky; břevna se hýbou, viz moving.js) ----------
 // Závory přejezdu: [{ x, y, z, tx, tz }] sloupky; břevno vede ve směru t přes silnici.
 export function gateSpots(x, y) {
   if (!isCrossing(x, y)) return []; const ax = crossingRailAxis(x, y), [rx, ry] = ax === 'x' ? [0, 1] : [1, 0], [tx, ty] = ax === 'x' ? [1, 0] : [0, 1], out = [];

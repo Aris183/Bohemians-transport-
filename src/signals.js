@@ -4,7 +4,7 @@ export const SIGNAL_TYPES = [
   { id: 'block', name: 'Blokový', short: 'základní',
     what: 'Dělí trať na <b>úseky</b> (od semaforu k semaforu). Do úseku pustí vždy jen <b>jeden vlak</b>.',
     red: 'v úseku za ním je jiný vlak, třeba jen poslední vagón.',
-    where: 'na rovnou kolej, obvykle v odstupu aspoň délky vlaku. Na jednokolejce před nádraží a výhybnu, na dlouhé trati každých 8–15 polí.',
+    where: 'na kolej mezi výhybkami, obvykle v odstupu aspoň délky vlaku. Na jednokolejce před nádraží a výhybnu, na dlouhé trati každých 8–15 polí.',
     example: 'Dva vlaky jedou za sebou. První minul semafor, ten zčervená a druhý čeká, dokud první neodjede za další semafor.' },
   { id: 'entry', name: 'Vjezdový', short: 'před rozvětvení',
     what: 'Hlídá <b>místo, kde se trať větví</b>. Dívá se dopředu na výjezdové semafory úseku za sebou a pustí vlak, jen když má kam pokračovat.',

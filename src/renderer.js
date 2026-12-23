@@ -18,7 +18,8 @@ import { state } from './state.js';
 import { cam } from './camera.js';
 import { hash } from './generation.js';
 import { LANE, effWagons, locoOf, capOf, modelOf } from './trucks.js';
-import { signalLights, signalAxis, consistTrail } from './traffic.js';
+import { signalLights, consistTrail } from './traffic.js';
+import { signalPose } from './sigpose.js';
 import { signalPost } from './icons.js';
 import { isPathSignal } from './signals.js';
 import { isCrossing, crossingRailAxis, gateDown, gateBroken } from './crossing.js';
@@ -397,9 +398,9 @@ const covered = m => [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2], [2, 2]].some(([a, 
 // Semafor: pro každý směr, pro který platí, jeden sloupek vedle koleje – stojí na tom konci pole, odkud vlak přijíždí, a svítí jemu (vzhled typů viz signalPost v icons.js).
 // Cedulka se šipkou na sloupku ukazuje směr: žlutá = jednosměrný, modrá = jednosměrný cestový, malá šedá = z druhé strany se smí taky.
 function drawSignal(s) {
-  const ax = signalAxis(s) === 'x', one = !!s.dir && s.type !== 'path';
+  const one = !!s.dir && s.type !== 'path';
   onGround(s.x, s.y, () => signalLights(s).forEach(({ mv, green }) => {
-    const u = 0.5 - 0.3 * mv, cx = ax ? s.x + u : s.x + 0.08, cy = ax ? s.y + 0.08 : s.y + u, at = (a, z) => { const p = ax ? P(cx + a * mv, cy) : P(cx, cy + a * mv); return [p[0], p[1] - z]; };
+    const q = signalPose(s, mv), back = q.tx > q.ty || (q.tx === q.ty && q.tx > 0) ? 0.42 : -0.42, cx = q.x + q.ty * back, cy = q.y - q.tx * back, at = (a, z) => { const p = P(cx + a * q.tx, cy + a * q.ty); return [p[0], p[1] - z]; };   // na mapě vždy na odvrácené straně koleje, aby ho vlak nezakryl
     box(cx - 0.065, cy - 0.065, 0.13, 0.13, 0, 1.6, '#9a9a94', '#b4b4ae');   // betonový základ
     const [x, y] = at(0, 0); ctx.save(); ctx.translate(x, y); signalPost(ctx, s.type, green); ctx.restore();
     const w = one ? 0.2 : 0.13, h = one ? 5.4 : 3.6, z = 4.2, m = z + h / 2, plate = !one ? '#4a5058' : isPathSignal(s) ? '#2f6fd0' : '#f2c824';

@@ -466,7 +466,7 @@ export function confirmGhost() {
 export function inspectDemolish(t, fromDrag) {
   if (!inMap(t.x, t.y)) return { ok: false, msg: '' };
   const b = state.bld[t.y][t.x], o = state.org[t.y][t.x];
-  let kind;
+  let kind; if (!fromDrag && state.signals.some(s => s.x === t.x && s.y === t.y)) return { ok: true, kind: 'signal', cost: 0, msg: 'Zmizí jen semafor, kolej zůstane.' };   // klepnutí odstraní nejdřív semafor, další až kolej
   if (b) {
     if (fromDrag) return { ok: false, msg: '' };
     if (b === B.TOWER) { if (fromDrag) return { ok: false, msg: '' }; return { ok: true, kind: 'tower', cost: 0, b, o }; }
@@ -514,6 +514,7 @@ function doDemolish(t, fromDrag, quiet) {
   const i = inspectDemolish(t, fromDrag);
   if (!i.ok) return i;
   const { kind, cost, b, o } = i;
+  if (kind === 'signal') { removeSignalAt(t.x, t.y); (state.sfxQ || (state.sfxQ = [])).push('raze'); state.redraw = true; return { ok: true, msg: 'Semafor odstraněn, kolej zůstala. Dalším klepnutím zbouráš i ji.' }; }
   const run = i.run;
   if (cost > 0 && state.money < cost) return { ok: false, msg: 'Bourání stojí ' + cost + ' Kč, nemáš dost peněz.' };
   if (cost < 0) { state.money -= cost; book('scrap', -cost); state.hudDirty = true; state.redraw = true; if (!quiet) state.pops.push({ x: t.x, y: t.y, t: 0, text: '+' + (-cost) + ' Kč' }); }   // výkup železa z kolejí

@@ -75,7 +75,7 @@ const { chromium } = require('playwright');
     clear(); s = sig('path1', 12, Y, 1); k = go(18, Y, 'A'); run(600); ok('jednosmerny cestovy: protismer nepusti, i kdyz jinudy cesta nevede', k.x >= 13, [k.x, T.truckStatus(k)]); a = go(6, Y, 'B'); state.trucks = [a]; run(500, () => a.x > 14); ok('jednosmerny cestovy: po sipce pusti', a.x > 14, a.x);
     // ---- stavba klepáním ----
     clear(); const tap = type => { state.sigType = type; Bu.commitLine('signal', { x: 14, y: Y }, { x: 14, y: Y }); const q = state.signals[0]; return q ? q.type + (q.dir || 0) : '-'; };
-    const taps = [tap('block'), tap('block'), tap('block'), tap('entry'), tap('entry'), tap('path'), tap('path'), tap('path')]; ok('klepani: smer, vymena typu, odstraneni', taps.join() === 'block0,block1,block-1,entry-1,-,path1,path-1,-', taps.join());
+    const taps = [tap('block'), tap('block'), tap('block'), tap('entry'), tap('entry'), tap('path'), tap('path'), tap('path')]; ok('klepani: smer dokola a vymena typu', taps.join() === 'block0,block1,block-1,entry-1,entry0,path1,path-1,path1', taps.join()); Bu.commitLine('bulldoze', { x: 26, y: Y }, { x: 26, y: Y });
 
     // ---- dlouhý provoz na okruhu se všemi typy ----
     clear(); state.signals = ringSignals; const RW = st(4, 50), RE = st(33, 47), rd = state.depots.find(d => d.x === 30 && d.y === 54), trips = {};
