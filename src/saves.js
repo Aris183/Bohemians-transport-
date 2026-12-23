@@ -110,18 +110,25 @@ const orgOut = o => o ? o.y * N + o.x : -1, orgIn = size => v => v < 0 ? null : 
 
 function read(slot) { try { return JSON.parse(localStorage.getItem(KEY + slot)); } catch (e) { return null; } }
 
-// Vrací true, když se uložení povedlo.
-export function saveGame(slot) {
+// Celá hra jako text (do prohlížeče i do souboru).
+export function gameText() {
   const data = { version: VERSION, time: Date.now(), size: N };
   FIELDS.forEach(f => { data[f] = GRIDS.includes(f) ? pack(state[f], f === 'org' ? orgOut : null) : state[f]; });
   data.trucks = state.trucks.map(k => k.type === 'train' && k.out && !k.rev ? { ...k, tail: bodyLine(k).filter((p, i, l) => !i || i === l.length - 1 || (Number.isInteger(p.x) && Number.isInteger(p.y))).reverse() } : k);   // polohy vagónů od konce: po načtení musí vlak stát celou délkou tam, kde stál (kvůli semaforům)
-  try { localStorage.setItem(KEY + slot, JSON.stringify(data)); return true; } catch (e) { return false; }
+  return JSON.stringify(data);
 }
+// Vrací true, když se uložení povedlo.
+export function saveGame(slot) { try { localStorage.setItem(KEY + slot, gameText()); return true; } catch (e) { return false; } }
 
 // Vrací text chyby, nebo null při úspěchu.
-export function loadGame(slot) {
-  const d = read(slot);
-  if (!d) return 'Tato pozice je prázdná.';
+export function loadGame(slot) { const d = read(slot); return d ? restore(d) : 'Tato pozice je prázdná.'; }
+// Hra ze souboru. Soubor může být od kohokoli a hra ukazuje jména z něj jako HTML, proto nesmí obsahovat značky (<) ani zapsané znaky (\u003c); uložená hra je nemá.
+export function loadText(text) {
+  const bad = 'Tohle není soubor s uloženou hrou Bohemian Transport.';
+  if (text.length > 3e7 || /[<\\]/.test(text)) return bad;
+  try { const d = JSON.parse(text.trim()); return d && typeof d === 'object' && d.version ? d.version > VERSION ? 'Hra je z novější verze. Obnov stránku, ať máš taky nejnovější.' : restore(d) : bad; } catch (e) { return bad; }
+}
+function restore(d) {
   while (UPGRADE[d.version]) { UPGRADE[d.version](d); d.version++; }
   if (d.version !== VERSION || !(d.size >= 8) || !FIELDS.every(f => f in d)) return 'Uložená hra je poškozená nebo ze starší verze.';
   GRIDS.forEach(f => { d[f] = unpack(d[f], f === 'hgt' ? d.size + 1 : d.size, f === 'org' ? orgIn(d.size) : null); });

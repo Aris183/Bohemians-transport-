@@ -37,6 +37,8 @@ const { chromium } = require('playwright');
     out.bourani = plain(D.demolish({ x: small[0].x, y: small[0].y })); ok(state.stations.includes(small[0]), 'letiště s letadlem šlo zbourat');
     T.recallTruck(k); run(240); ok(!k.out, 'letadlo se nevrátilo do hangáru: ' + plain(T.truckStatus(k)));
     T.buyBus(state.depots.find(d => !d.rail && !d.air)); const bus = state.trucks.find(t => !t.air && t.type === 'bus'); ok(bus && !bus.orders.some(o => ap.some(s => s.id === o.id)), 'autobus dostal letiště');
+    // dost cestujících na všech letištích: zkouší se provoz, ne velikost měst (objekty letišť se po načtení hry mění, proto z aktuálního stavu)
+    const feed = () => state.stations.filter(q => q.air).forEach(q => { q.pax = {}; state.towns.forEach(w => { q.pax[w.id] = 50000; }); }); feed();
     // 2) šest letadel mezi dvěma malými letišti (2 stání na každém), jedno z nich čeká na plno
     const six = buy(small[0], 3).concat(buy(small[1], 3)); six.forEach((q, i) => send(q, small[i < 3 ? 0 : 1], small[i < 3 ? 1 : 0])); six[1].orders[0].full = six[1].orders[1].full = true;
     const c0 = six.map(() => 0), odo = six.map(q => q.odo); seen.landings = 0; run(800); six.forEach((q, i) => { c0[i] = Math.round(q.odo - odo[i]); }); out.sest = { pristani: seen.landings, ujeto: c0, krouzeni: seen.circle, cekaniNaDrahu: seen.short, nejdelsiFaze: seen.maxStill };
@@ -53,7 +55,8 @@ const { chromium } = require('playwright');
     // 5) velké letadlo: malý hangár ho nenabídne, na malé letiště nesmí, mezi velkými létá
     state.trucks = state.trucks.filter(q => !q.air); last.clear(); state.startYear = 1995 - Math.floor(state.day / 360); ok(!R.planeFor(hang(small[0]), 1995).big, 'malý hangár nabízí velké letadlo');
     const [j] = buy(big[0], 1); out.velke = j.model; out.odmitnuto = send(j, big[0], small[0]); ok(!j.out && /velké letiště/.test(out.odmitnuto), 'velké letadlo pustilo na malé letiště');
-    send(j, big[0], big[1]); ok(j.out, 'velké letadlo nevyjelo'); for (let q = 0; q < 7; q++) send(buy(big[q % 2], 1)[0], big[q % 2], big[(q + 1) % 2]); seen.landings = 0; seen.circle = 0; run(400); out.osmVelkych = { pristani: seen.landings, krouzeni: seen.circle, vydelek: planes().map(q => q.earned) }; ok(planes().every(q => q.earned > 0), 'některé velké letadlo nevydělalo: ' + planes().map(q => q.ph));
+    send(j, big[0], big[1]); ok(j.out, 'velké letadlo nevyjelo'); for (let q = 0; q < 7; q++) send(buy(big[q % 2], 1)[0], big[q % 2], big[(q + 1) % 2]); feed();
+    seen.landings = 0; seen.circle = 0; run(400); out.osmVelkych = { pristani: seen.landings, krouzeni: seen.circle, vydelek: planes().map(q => q.earned) }; ok(planes().every(q => q.earned > 0), 'některé velké letadlo nevydělalo: ' + planes().map(q => q.ph));
     planes().forEach(q => T.recallTruck(q)); run(400); ok(planes().every(q => !q.out), 'do hangáru se nevrátila všechna: ' + planes().map(q => q.ph));
     return { out, bad: [...new Set(bad)] };
   });

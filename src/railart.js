@@ -1,6 +1,7 @@
 // Koleje kreslené kódem: štěrkové lože s měkkým okrajem, dřevěné pražce a ocelové kolejnice.
 // Všechna viditelná pole se kreslí po vrstvách (nejdřív všechna lože, pak pražce, pak kolejnice), takže sousední pole nepřekryje cizí kolejnice a trať je souvislá.
 // Tvar koleje v poli (rovná, oblouk, zlom 45°, výhybka, křížení) závisí jen na tom, kam vedou její ramena; spočítá se jednou a pamatuje si ho SHAPES.
+import { look, snowVeil } from './seasons.js';
 import { TW, TH, HSTEP } from './config.js';
 import { tileCorners } from './world.js';
 import { texture } from './groundart.js';
@@ -62,8 +63,8 @@ export function drawTracks(g, tiles, gauge, S, k, lod, part) {
   const key = keep && gauge + '|' + tiles.map(t => [t.x, t.y, t.dirs, +t.cross, +t.bare, t.curve ? t.curve.key : '', tileCorners(t.x, t.y)].join()).join(';');
   const p = keep && key === last.key ? last.p : buildTracks(tiles, gauge, lod, part); if (keep) last = { key, p };
   const { edge, bed, ties, sh, rails, planks, plank, beds } = p;
-  if (!lod && !keep) { g.fillStyle = texture('scatter', S); g.fill(edge); }
-  if (beds) { g.fillStyle = lod ? '#7b7468' : texture('ballast', S); g.fill(bed); }
+  if (!lod && !keep) { g.fillStyle = texture('scatter', S); g.fill(edge); if (look.level) { g.fillStyle = snowVeil(0.6); g.fill(edge); } }
+  if (beds) { g.fillStyle = lod ? '#7b7468' : texture('ballast', S); g.fill(bed); if (look.level) { g.fillStyle = snowVeil(0.3); g.fill(bed); } }
   if (part === 'bed') return;
   if (!lod) { g.fillStyle = 'rgba(34,28,20,.42)'; g.fill(sh); }
   g.fillStyle = '#66503c'; g.fill(ties[0]); g.fillStyle = '#7d6a56'; g.fill(ties[1]);

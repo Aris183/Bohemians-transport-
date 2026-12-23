@@ -1,6 +1,7 @@
 // Kresba letišť a letadel. Nic nemění, jen kreslí; kreslicí funkce (P, box, …) dostane od renderer.js jako první parametr (PW).
 // Letadla jsou malé prostorové modely v metrech (a = dopředu, l = doprava, u = nahoru) promítnuté stejně jako mapa. Proto se otáčejí plynule do všech směrů a naklánějí se v zatáčkách.
 import { LAYOUT, pavedRects } from './air.js';
+import { snowOn } from './seasons.js';
 
 const UNIT = 22.627, UP = 19.6;   // kolik pixelů mapy má 1 pole ve vodorovném směru (poloměr kružnice) a ve svislém
 // Délka a rozpětí (m) jsou skutečné (cs.wikipedia.org, 22. 12. 2026), ostatní tvary jsou od oka podle typu letadla.
@@ -105,10 +106,10 @@ const RUN = { grass: '#8aa65c', grassEdge: '#7c9a50', field: '#6f9a4e', field2: 
 export function airportGround(PW, ox, oy, big, lod) {
   const L = big ? LAYOUT.big : LAYOUT.small, ctx = PW.ctx, P = PW.P, F = (x0, y0, x1, y1, col) => { const q = [P(ox + x0, oy + y0), P(ox + x1, oy + y0), P(ox + x1, oy + y1), P(ox + x0, oy + y1)]; ctx.beginPath(); q.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); };
   const ln = (x0, y0, x1, y1, col, w) => PW.line(P(ox + x0, oy + y0), P(ox + x1, oy + y1), col, w);
-  F(0, 0, L.w, L.h, RUN.field); for (let i = 0; i < L.w * 2; i += 2) F(i / 2, 0, i / 2 + 0.5, L.h, RUN.field2);   // posekaná tráva v pruzích
+  F(0, 0, L.w, L.h, snowOn(RUN.field, 0.95)); for (let i = 0; i < L.w * 2; i += 2) F(i / 2, 0, i / 2 + 0.5, L.h, snowOn(RUN.field2, 0.95));   // posekaná tráva v pruzích
   const pave = big ? '#a4a7a8' : '#a99b78', rim = big ? '#8b8f90' : '#94875f';
   pavedRects(L).forEach(r => F(r[0] - 0.05, r[1] - 0.05, r[2] + 0.05, r[3] + 0.05, rim)); pavedRects(L).forEach(r => F(r[0], r[1], r[2], r[3], pave));
-  F(L.x0 - 0.06, L.rwY - L.rwH - 0.06, L.x1 + 0.06, L.rwY + L.rwH + 0.06, big ? '#8d9091' : RUN.grassEdge); F(L.x0, L.rwY - L.rwH, L.x1, L.rwY + L.rwH, big ? '#565b62' : RUN.grass);
+  F(L.x0 - 0.06, L.rwY - L.rwH - 0.06, L.x1 + 0.06, L.rwY + L.rwH + 0.06, big ? '#8d9091' : snowOn(RUN.grassEdge, 0.8)); F(L.x0, L.rwY - L.rwH, L.x1, L.rwY + L.rwH, big ? '#565b62' : snowOn(RUN.grass, 0.55));
   if (big) {
     if (!lod) for (let x = 1; x < L.x1; x++) ln(x, L.rwY - L.rwH, x, L.rwY + L.rwH, 'rgba(0,0,0,.12)', 0.6);   // spáry betonových desek
     for (let x = L.x0 + 0.75; x < L.x1 - 0.7; x += 0.7) F(x, L.rwY - 0.022, x + 0.38, L.rwY + 0.022, '#f2f2ea');
@@ -131,7 +132,7 @@ export function airportBuildings(PW, ox, oy, big, t = 0) {
   // hangár s obloukovou střechou, vrata do plochy (+y)
   const hangar = (x, y, w, d, h, rise, wall, roof) => {
     box(ox + x, oy + y, w, d, 0, h, wall); const n = 10, arc = yy => { const l = []; for (let i = 0; i <= n; i++) { const f = i / n; l.push(at(x + w * f, yy, h + rise * Math.sin(f * Math.PI))); } return l; }, a = arc(y), b = arc(y + d);
-    for (let i = 0; i < n; i++) quad([a[i], a[i + 1], b[i + 1], b[i]], shadeOf(roof, 1.12 - i / n * 0.45));
+    for (let i = 0; i < n; i++) quad([a[i], a[i + 1], b[i + 1], b[i]], snowOn(shadeOf(roof, 1.12 - i / n * 0.45), i && i < n - 1 ? 0.9 : 0.35, 1 - i / n * 0.2));
     quad([...b, at(x + w, y + d, h), at(x, y + d, h)], shadeOf(wall, 0.8)); wallL(ox + x, oy + y, w, d, 0.1, 0.9, 0, h + rise * 0.35, '#2b3036'); [0.3, 0.5, 0.7].forEach(u => wallL(ox + x, oy + y, w, d, u - 0.008, u + 0.008, 0, h + rise * 0.35, '#59616a')); wallL(ox + x, oy + y, w, d, 0.1, 0.24, 0, h + rise * 0.35, '#7d868f'); wallL(ox + x, oy + y, w, d, 0.76, 0.9, 0, h + rise * 0.35, '#7d868f');
     for (let i = 0; i < 4; i++) wallR(ox + x, oy + y, w, d, 0.12 + i * 0.22, 0.24 + i * 0.22, h * 0.45, h * 0.78, '#a8c4d4');
   };
@@ -153,7 +154,7 @@ export function airportBuildings(PW, ox, oy, big, t = 0) {
   } else {
     // dřevěná odbavovací budova s vyhlídkou
     const x = 0.35, y = 0.2, w = 1.35, d = 0.6; box(ox + x, oy + y, w, d, 0, 7.5, '#d9c9a3', '#8c4a36'); for (let i = 0; i < 6; i++) if (i !== 2) wallL(ox + x, oy + y, w, d, 0.05 + i * 0.16, 0.14 + i * 0.16, 2.6, 5.6, '#5d7f92'); wallL(ox + x, oy + y, w, d, 0.375, 0.46, 0, 5.2, '#6a4a30'); wallR(ox + x, oy + y, w, d, 0.3, 0.7, 2.6, 5.6, '#4a6a7c');
-    { const A = at(x - 0.05, y - 0.05, 7.5), B = at(x + w + 0.05, y - 0.05, 7.5), C = at(x + w + 0.05, y + d + 0.05, 7.5), D = at(x - 0.05, y + d + 0.05, 7.5), r0 = at(x - 0.05, y + d / 2, 12), r1 = at(x + w + 0.05, y + d / 2, 12); quad([A, B, r1, r0], '#7c3f2d'); quad([D, C, r1, r0], '#a3543c'); quad([B, C, r1], '#cbb990'); }
+    { const A = at(x - 0.05, y - 0.05, 7.5), B = at(x + w + 0.05, y - 0.05, 7.5), C = at(x + w + 0.05, y + d + 0.05, 7.5), D = at(x - 0.05, y + d + 0.05, 7.5), r0 = at(x - 0.05, y + d / 2, 12), r1 = at(x + w + 0.05, y + d / 2, 12); quad([A, B, r1, r0], snowOn('#7c3f2d', 0.9, 0.88)); quad([D, C, r1, r0], snowOn('#a3543c', 0.9)); quad([B, C, r1], '#cbb990'); }
     box(ox + 0.86, oy + 0.36, 0.34, 0.3, 9, 6.5, '#e6dcc0', '#8c4a36'); wallL(ox + 0.86, oy + 0.36, 0.34, 0.3, 0.1, 0.9, 11.4, 14.2, '#5d8aa2'); wallR(ox + 0.86, oy + 0.36, 0.34, 0.3, 0.1, 0.9, 11.4, 14.2, '#4a7088');
     hangar(2.92, 0.08, 1.0, 0.9, 6.5, 5.5, '#b7ab8e', '#8f5a42'); sock(2.45, 0.5, 11);
     box(ox + 1.95, oy + 0.55, 0.16, 0.16, 0, 3.4, '#c23a2e'); box(ox + 2.14, oy + 0.6, 0.12, 0.12, 0, 2.6, '#6d7278');   // sudy s benzínem

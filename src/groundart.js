@@ -8,6 +8,7 @@ import { hash, makeRng } from './generation.js';
 import { tileCorners, foundLevel, maxHeight } from './world.js';
 import { drawTree, bushFor, TREE_H } from './treeart.js';
 import { paintFields, isCrop } from './fields.js';
+import { look, inSeason, snowOn, snowVeil, SNOW_RGB, GRASS_VEIL, LITTER } from './seasons.js';
 
 const HW = TW / 2, HH = TH / 2, TAU = 6.2832;
 const inM = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
@@ -70,6 +71,18 @@ function waveTile(R) {
       for (let i = 0; i < n; i++) { const x = r() * 192, y = r() * 96, w = 2 + r() * 4.5; put(x, y, 8, (X, Y) => { g.moveTo(X - w, Y); g.quadraticCurveTo(X - w / 2, Y - 1.1, X, Y); g.quadraticCurveTo(X + w / 2, Y + 0.9, X + w, Y); }); } g.stroke(); });
   });
 }
+// Sníh na zemi: v prvních stupních jen místy (1 a 2), při plném sněhu jemné závěje. Jeden bod = 2 px mapy, stačí pro všechna přiblížení.
+const patches = [];
+function snowPatches(g) {
+  const lv = look.level; if (patches[lv]) return patches[lv];
+  const w = 256, h = 128, cv = canvasOf(w, h), c = cv.getContext('2d'), im = c.createImageData(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const n = 0.55 * noise(x / 16, y / 8, 16, 16) + 0.3 * noise(x / 6.4 + 50, y / 3.2, 40, 40) + 0.15 * noise(x / 2 + 90, y, 128, 128), k = (y * w + x) * 4;
+    if (lv === 3) { const q = clamp((n - 0.5) * 3, -1, 1); im.data[k] = q > 0 ? 255 : 176; im.data[k + 1] = q > 0 ? 255 : 194; im.data[k + 2] = q > 0 ? 255 : 220; im.data[k + 3] = Math.abs(q) * (q > 0 ? 110 : 62); continue; }
+    SNOW_RGB.forEach((v, i) => { im.data[k + i] = v; }); im.data[k + 3] = 235 * smooth(clamp((n - (lv === 1 ? 0.5 : 0.36)) / 0.12, 0, 1));
+  }
+  c.putImageData(im, 0, 0); const p = g.createPattern(cv, 'repeat'); p.setTransform(new DOMMatrix().scale(2)); return (patches[lv] = p);
+}
 const MAKE = {
   grass: grassTile, wave: waveTile,
   ballast: R => gravelTile(R, '#857e72', ['#aea696', '#9a9183', '#746d62', '#8e8374', '#bdb5a7', '#807769'], 1500, 0.42, 0.85, 21, 'rgba(48,42,34,.55)'),
@@ -77,7 +90,12 @@ const MAKE = {
   soil: R => gravelTile(R, null, ['rgba(92,76,52,.5)', 'rgba(176,160,126,.5)', 'rgba(120,102,72,.5)', 'rgba(150,140,118,.55)'], 520, 0.25, 0.6, 27, null),
   road: R => gravelTile(R, '#8f8a7b', ['rgba(255,250,230,.1)', 'rgba(60,54,42,.11)', 'rgba(255,250,230,.07)', 'rgba(40,36,28,.08)'], 1500, 0.2, 0.5, 31, null),
   verge: R => gravelTile(R, '#77705f', ['#8b8370', '#655e4e', '#7d8558', '#968d79'], 900, 0.35, 0.8, 33, null),
+  // zasněžená silnice: uježděný sníh prosvítá šedou vozovkou, krajnice je bílá (vlastní textury, protože pásy sousedních polí se překrývají)
+  roadSnow: R => gravelTile(R, '#b9babb', ['rgba(255,255,255,.3)', 'rgba(110,108,104,.16)', 'rgba(255,255,255,.22)', 'rgba(90,88,84,.12)'], 1500, 0.2, 0.6, 31, null),
+  vergeSnow: R => gravelTile(R, '#e2e7ec', ['#f2f5f8', '#d3dae2', '#eef2f6', '#c4c8c8'], 900, 0.35, 0.8, 33, null),
 };
+// Textura vozovky a krajnice podle toho, jestli leží sníh.
+export const roadTex = (name, S) => texture(look.level > 1 ? name + 'Snow' : name, S);
 const sets = new Map();   // měřítko -> textury (nejvýš tři měřítka)
 export function texture(name, S) {
   let s = sets.get(S); if (!s) { if (sets.size > 2) sets.delete(sets.keys().next().value); sets.set(S, s = {}); }
@@ -105,8 +123,9 @@ const SPRITES = [
   g => stone(g, 0, 0, 1), g => { stone(g, -1.6, -0.6, 0.75); stone(g, 0.8, 0.5, 1.05); },
   (g, r) => { for (let i = 0; i < 9; i++) dot(g, (r() - 0.5) * 6, (r() - 0.5) * 2.4, 2.1, 'rgba(140,116,78,.17)', 0.5); for (let i = 0; i < 10; i++) dot(g, (r() - 0.5) * 7, (r() - 0.5) * 3, 0.32, i % 2 ? '#a5916b' : '#7c6848'); blades(g, r, 3.4, 0.8, 5, 1.2, 1.8, GREEN); },
   (g, r) => { for (let i = 0; i < 5; i++) blades(g, r, (r() - 0.5) * 7, (r() - 0.5) * 3, 5, 1.3, 1.9, FERN); },
+  (g, r) => { for (let i = 0; i < 4; i++) blades(g, r, (r() - 0.5) * 6, (r() - 0.5) * 2.4, 4, 0.9, 2.5, ['#a08f62', '#b8a878', '#8a7a52', '#c9bb8e']); },   // suchá tráva (zima)
 ];
-const [TUFT, TUFT2, TALL, WHITE, , , , , , , , , , , , STONE, STONES, BARE, FERNS] = SPRITES.map((_, i) => i);
+const [TUFT, TUFT2, TALL, WHITE, , , , , , , , , , , , STONE, STONES, BARE, FERNS, STRAW] = SPRITES.map((_, i) => i);
 let atlas = null, atlasS = 0;
 function sprite(g, i, x, y, S) {
   if (!atlas || atlasS !== S) {
@@ -118,13 +137,15 @@ function sprite(g, i, x, y, S) {
 }
 function details(g, S, x, y, X, Y, z) {
   const put = (i, k) => { const u = 0.12 + 0.76 * hash(x * 3 + k * 7, y * 5 + k), v = 0.12 + 0.76 * hash(x * 11 + k, y * 13 + k * 5); sprite(g, i, X + (u - v) * HW, Y + (u + v) * HH - z(u, v), S); };
-  if (state.map[y][x] === T.FOREST) { if (hash(x * 9, y * 4) < 0.7) put(FERNS, 1); if (hash(x * 4, y * 9) < 0.35) put(TUFT2, 2); return; }
+  if (state.map[y][x] === T.FOREST) { if (look.level === 3) return; if (hash(x * 9, y * 4) < 0.7) put(FERNS, 1); if (hash(x * 4, y * 9) < 0.35) put(TUFT2, 2); return; }
   const h = hash(x * 3 + 1, y * 7 + 2), h2 = hash(x * 5 + 3, y * 2 + 9), wild = noise(x / 5 + 7, y / 5 + 3);
-  if (h < 0.72) put(h < 0.36 ? TUFT : TUFT2, 1); if (h2 < 0.4) put(TUFT, 2);
-  if (wild > 0.6 && h2 > 0.35) { const k = Math.floor(noise(x / 9 + 40, y / 9) * 7.9) % 4; put(WHITE + k + 4 * (h * 2.99 | 0), 3); if (h > 0.6) put(WHITE + (h2 > 0.65 ? 1 : 0) + 4 * (h2 * 2.99 | 0), 4); }
+  const warm = inSeason(), snow = look.level === 3;
+  if (!snow) { if (h < 0.72) put(!warm ? (look.leaf === 'bare' ? STRAW : TALL) : h < 0.36 ? TUFT : TUFT2, 1); if (h2 < 0.4) put(warm ? TUFT : STRAW, 2); }
+  if (!warm) { if (snow && h < 0.14) put(STRAW, 5); }   // na podzim a v zimě jen suchá tráva, žádné květy
+  else if (wild > 0.6 && h2 > 0.35) { const k = Math.floor(noise(x / 9 + 40, y / 9) * 7.9) % 4; put(WHITE + k + 4 * (h * 2.99 | 0), 3); if (h > 0.6) put(WHITE + (h2 > 0.65 ? 1 : 0) + 4 * (h2 * 2.99 | 0), 4); }
   else if (h2 > 0.965) put(WHITE + (h * 4 | 0), 3);
-  if (wild < 0.32 && h < 0.4) put(TALL, 5);
-  if (h > 0.955) put(STONE, 6); else if (h > 0.935) put(STONES, 6); else if (h > 0.9) put(BARE, 6); else if (h > 0.87) { const u = 0.3 + 0.4 * h2, t = bushFor(x, y, 1.7 + h2 * 0.7); g.fillStyle = 'rgba(14,34,14,.25)'; g.beginPath(); g.ellipse(X + (u - 0.5) * HW + 1, Y + (u + 0.5) * HH - z(u, 0.5) - 0.2, 3.4 * t.s, 1.3 * t.s, 0, 0, TAU); g.fill(); drawTree(g, t, X + (u - 0.5) * HW, Y + (u + 0.5) * HH - z(u, 0.5)); }
+  if (wild < 0.32 && h < 0.4) put(warm ? TALL : STRAW, 5);
+  if (h > 0.955) put(STONE, 6); else if (h > 0.935) put(STONES, 6); else if (h > 0.9) { if (!snow) put(BARE, 6); } else if (h > 0.87) { const u = 0.3 + 0.4 * h2, t = bushFor(x, y, 1.7 + h2 * 0.7); g.fillStyle = 'rgba(14,34,14,.25)'; g.beginPath(); g.ellipse(X + (u - 0.5) * HW + 1, Y + (u + 0.5) * HH - z(u, 0.5) - 0.2, 3.4 * t.s, 1.3 * t.s, 0, 0, TAU); g.fill(); drawTree(g, t, X + (u - 0.5) * HW, Y + (u + 0.5) * HH - z(u, 0.5)); }
 }
 
 // ---------- pole a břehy ----------
@@ -155,8 +176,8 @@ function landPath(L, Sh, x, y, X, Y, c) {
 }
 // Měkké plochy: barva půdy a stínování svahu se kreslí do malinkého plátna (1 bod = LOW px mapy) a zvětší se, tím se mezi poli plynule rozmažou.
 const LOW = 8, PAD = 2; let low = null, mud = null;
-const soilOf = (x, y) => state.bld[y][x] === B.HOUSE ? 'rgba(120,122,80,.5)' : !state.bld[y][x] && state.map[y][x] === T.FOREST ? (hash(x, y) < 0.5 ? 'rgba(38,70,28,.62)' : 'rgba(48,76,30,.55)') : null;   // hrabanka v lese, udupaná tráva u domů
-const mudOf = b => !b || b === B.HOUSE || b === B.STOP || b === B.RSTOP || b === B.AIRPORT || b === B.AIRPORT_L ? null : isRoadBld(b) ? 'rgba(150,145,128,.92)' : 'rgba(136,120,90,.95)';   // holá zem pod podniky a zastávkami (zakryje i stébla)
+const soilOf = (x, y) => look.level === 3 ? null : LITTER[look.leaf] && !state.bld[y][x] && state.map[y][x] === T.FOREST ? LITTER[look.leaf][hash(x, y) < 0.5 ? 0 : 1] : state.bld[y][x] === B.HOUSE ? 'rgba(120,122,80,.5)' : !state.bld[y][x] && state.map[y][x] === T.FOREST ? (hash(x, y) < 0.5 ? 'rgba(38,70,28,.62)' : 'rgba(48,76,30,.55)') : null;   // hrabanka v lese, udupaná tráva u domů
+const mudOf = b => !b || b === B.HOUSE || b === B.STOP || b === B.RSTOP || b === B.AIRPORT || b === B.AIRPORT_L ? null : snowOn(isRoadBld(b) ? 'rgba(150,145,128,.92)' : 'rgba(136,120,90,.95)', 0.55);   // holá zem pod podniky a zastávkami (zakryje i stébla)
 
 // Nakreslí podklad obdélníku { x, y, w, h } (px mapy, x a y násobky LOW). each(fn) projde pole, která do něj zasahují.
 // Voda je v obdélníku celá (i s mělčinou a pěnou), jen stojí; vrací plochu, na které ji paintWater() každý snímek rozvlní (null = žádná).
@@ -166,6 +187,7 @@ export function paintGround(g, S, rect, each, lod) {
   const lw = rect.w / LOW + 2 * PAD, lh = rect.h / LOW + 2 * PAD, prep = cv => { cv.width = lw; cv.height = lh; const l = cv.getContext('2d'); l.setTransform(1 / LOW, 0, 0, 1 / LOW, PAD - rect.x / LOW, PAD - rect.y / LOW); return l; }, l = prep(low), bare = [];
   if (!tintP) { tintP = g.createPattern(tint(), 'repeat'); tintP.setTransform(new DOMMatrix().scale(TINT_PX)); }
   l.fillStyle = tintP; l.fillRect(rect.x - PAD * LOW, rect.y - PAD * LOW, rect.w + 2 * PAD * LOW, rect.h + 2 * PAD * LOW);
+  const lv = look.level; if (lv) { l.fillStyle = snowVeil([0, 0.3, 0.6, 0.96][lv] / look.snow); l.fillRect(rect.x - PAD * LOW, rect.y - PAD * LOW, rect.w + 2 * PAD * LOW, rect.h + 2 * PAD * LOW); }   // sníh pod stínováním svahů
   each((x, y) => {
     const X = (x - y) * HW, Y = (x + y) * HH; if (X < rect.x - 34 || X > rect.x + rect.w + 34 || Y < rect.y - 34) return;   // dál už do obdélníku nic nezasáhne
     if (state.map[y][x] === T.WATER) {   // o kousek větší než pole: pod zaoblené břehy
@@ -176,7 +198,7 @@ export function paintGround(g, S, rect, each, lod) {
     const fill = p => { p.moveTo(q[0][0], q[0][1]); for (let i = 1; i < 4; i++) p.lineTo(q[i][0], q[i][1]); p.closePath(); };
     if (fnd) { found.push([x, y, c, q]); fill(F); anyF = true; } else if (isW(x - 1, y) || isW(x + 1, y) || isW(x, y - 1) || isW(x, y + 1)) landPath(L, Sh, x, y, X, Y, c); else fill(L);
     const soil = soilOf(x, y), gx = (c[1] + c[2] - c[0] - c[3]) / 2, gy = (c[2] + c[3] - c[0] - c[1]) / 2, k = 0.2 * gx - 0.13 * gy;   // plocha natočená doleva nahoru (ke světlu) je světlejší, opačná tmavší
-    if (soil || k) { l.beginPath(); for (let i = 0; i < 4; i++) l.lineTo(q[i][0], q[i][1]); l.closePath(); if (soil) { l.fillStyle = soil; l.fill(); } if (k) { l.fillStyle = k > 0 ? 'rgba(255,246,170,' + Math.min(0.34, k * 1.15).toFixed(3) + ')' : 'rgba(12,38,16,' + Math.min(0.42, -k * 1.5).toFixed(3) + ')'; l.fill(); } }
+    if (soil || k) { l.beginPath(); for (let i = 0; i < 4; i++) l.lineTo(q[i][0], q[i][1]); l.closePath(); if (soil) { l.fillStyle = soil; l.fill(); } if (k) { l.fillStyle = k > 0 ? (lv === 3 ? 'rgba(255,255,255,' : 'rgba(255,246,170,') + Math.min(0.34, k * 1.15).toFixed(3) + ')' : (lv === 3 ? 'rgba(62,84,128,' : 'rgba(12,38,16,') + Math.min(0.42, -k * 1.5).toFixed(3) + ')'; l.fill(); } }
     const m = mudOf(state.bld[y][x]); if (m) { fill(D); bare.push([m, q]); }
     if (!lod && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x] && !state.tunnel[y][x]) open.push([x, y, X, Y, c]);
     if ((x === N - 1 && (c[1] || c[2])) || (y === N - 1 && (c[3] || c[2]))) edges.push([x, y, X, Y, q]);
@@ -186,18 +208,20 @@ export function paintGround(g, S, rect, each, lod) {
   const inside = (a, b) => { const x = (a / HW + b / HH) / 2, y = (b / HH - a / HW) / 2; return x > 0 && y > 0 && x < N && y < N; }, low1 = rect.y + rect.h + maxHeight() * HSTEP + 8;
   const full = !wet && inside(rect.x - 8, rect.y - 8) && inside(rect.x + rect.w + 8, rect.y - 8) && inside(rect.x - 8, low1) && inside(rect.x + rect.w + 8, low1);   // samá souš uvnitř mapy: tvar pevniny není potřeba
   if (!full) { g.fillStyle = '#6a9a48'; g.fill(L); if (anyF) g.fill(F); g.globalCompositeOperation = 'source-atop'; }   // dál se kreslí jen na pevninu, voda zůstane průhledná
-  spread(low); all(texture('grass', S));
+  spread(low); g.globalAlpha = lv === 3 ? 0.13 : 1; all(texture('grass', S)); g.globalAlpha = 1;
+  if (lv < 3 && GRASS_VEIL[look.leaf]) all(GRASS_VEIL[look.leaf]); if (lv) all(snowPatches(g));
   if (bare.length) {
     const d = prep(mud), bx = [lw, lh, 0, 0]; bare.forEach(([m, q]) => { q.forEach(([X, Y]) => { const a = (X - rect.x) / LOW + PAD, b = (Y - rect.y) / LOW + PAD; bx[0] = Math.min(bx[0], a - 2); bx[1] = Math.min(bx[1], b - 2); bx[2] = Math.max(bx[2], a + 2); bx[3] = Math.max(bx[3], b + 2); }); d.beginPath(); q.forEach(p => d.lineTo(p[0], p[1])); d.fillStyle = m; d.fill(); });
     const [a, b, c, e] = [Math.max(0, Math.floor(bx[0])), Math.max(0, Math.floor(bx[1])), Math.min(lw, Math.ceil(bx[2])), Math.min(lh, Math.ceil(bx[3]))]; if (c > a && e > b) spread(mud, a, b, c, e);   // jen kus plátna, kde nějaká holá zem je
     g.fillStyle = texture('soil', S); g.fill(D);
   }
   g.lineJoin = g.lineCap = 'round';   // břeh: suchý písek, světlý pruh a mokrý okraj
-  const line = (c, w) => { g.strokeStyle = c; g.lineWidth = w; g.stroke(Sh); };
+  const line = (c, w, k = 0) => { g.strokeStyle = snowOn(c, k); g.lineWidth = w; g.stroke(Sh); };
   if (wet) {
-    if (!lod) { line('rgba(196,178,120,.28)', 9); line('rgba(208,190,136,.6)', 5.4); } line('rgba(222,206,156,.85)', 3); if (!lod) line('rgba(150,128,84,.8)', 1.1);
+    if (!lod) { line('rgba(196,178,120,.28)', 9, 0.9); line('rgba(208,190,136,.6)', 5.4, 0.9); } line('rgba(222,206,156,.85)', 3, 0.75); if (!lod) line('rgba(150,128,84,.8)', 1.1);
     g.globalCompositeOperation = 'destination-over'; if (rim) { g.save(); g.clip(W); }   // voda se podloží pod břeh (co se kreslí dřív, je nahoře); na okraji mapy nesmí mělčina přetéct ven
-    if (!lod) { line('rgba(236,248,248,.5)', 2.8); g.fillStyle = texture('wave', S); g.fill(W); line('rgba(118,186,184,.36)', 9); line('rgba(82,160,176,.3)', 17); } g.fillStyle = '#34759f'; g.fill(W); if (rim) g.restore();
+    if (!lod) { line('rgba(236,248,248,.5)', 2.8); g.fillStyle = texture('wave', S); g.fill(W); line('rgba(118,186,184,.36)', 9, 0.7);   // v zimě led u břehu
+      line('rgba(82,160,176,.3)', 17); } g.fillStyle = '#34759f'; g.fill(W); if (rim) g.restore();
   }
   g.globalCompositeOperation = 'source-over'; g.lineJoin = 'miter'; g.lineCap = 'butt';
   paintFields(g, S, each, lod);   // políčka kolem farem

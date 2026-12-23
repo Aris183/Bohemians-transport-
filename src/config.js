@@ -14,6 +14,8 @@ export const HSTEP = 8;         // o kolik pixelů je výš jedna hladina terén
 // Krajina nové hry: max = nejvyšší hladina terénu (0 = rovina)
 export const TERRAINS = { flat: { name: 'Rovina', max: 2 }, hills: { name: 'Mírné kopce', max: 4 }, mountains: { name: 'Hory', max: 8 } };
 export const UPHILL_SPEED = 0.7;  // rychlost auta do kopce (1 = stejně jako po rovině)
+// Sníh na silnici zpomalí auta a autobusy (vlaky ne): packed = o kolik na uježděném sněhu (celá zima), fresh = o kolik navíc v čerstvém, clearDays = za kolik dní se čerstvý rozjezdí, pile = jak rychle při sněžení přibývá (weather.js)
+export const SNOW = { packed: 0.05, fresh: 0.27, clearDays: 3, pile: 0.5 };
 export const TERRA_MAX = 10;     // nejvyšší výška, kam jde terén nástrojem Krajina zvednout (cena za roh je COST.terra)
 
 // Množství vody v nové hře: level = šum pod touto hodnotou je voda, size = velikost jezer a ostrovů v polích (víc = větší celky).
@@ -95,7 +97,9 @@ export const COST = scaled({ airport: 6000, airportBig: 30000, road: 40, rail: 6
   foundation: 30, service: 100, holeRepair: 100, tunnel: 300, railTunnel: 450 });   // ceny staveb a vozidel (terra = 1 roh terénu; fill = zasypání 1 pole vody, dražší než dřevěný i ocelový most, aby měly mosty smysl; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
 // Ceny bourání (mosty viz BRIDGES): bourání je levnější než stavba; koleje mají zápornou cenu = výkup železa, hráč dostane peníze.
 // Hodnocení firmy městem (rating.js): začátek, hranice pro bourání domů, zisk za měsíc a potřebu, zapomínání za měsíc, strom vysázený / pokácený, okolí města v polích, kolik domů musí zůstat
-export const RATING = { start: 50, demolish: 200, need: 8, forget: 3, plant: 4, cut: 12, near: 3, minHouses: 3 };
+export const RATING = { start: 50, demolish: 200, need: 8, forget: 3, plant: 4, cut: 12, near: 3, minHouses: 3,
+  trees: 10, bribe: 200, bribeTop: 800, caught: 0.12, bribeWait: 180, seize: 10, seizeLoss: 2.5 };   // stromů na klepnutí; úplatek: zisk, strop, šance na prozrazení, za kolik dní znovu; vyvlastnění: kolikrát dražší než výkup a kolikrát víc zhorší hodnocení
+export const TOWN_COST = scaled({ bribe: 4000 });   // úplatek městu nejmenší velikosti, větší chtějí víc
 export const DEMOLISH_COST = scaled({ house: 1500, airport: 800, airportBig: 3000, road: 10, rail: -20, wire: -10, pline: -5, subst: 200, exportSub: 1500, wind: 1500, solar: 1800, store: 1400, station: 60, depot: 120, forest: 60, tunnel: 50, railTunnel: 75 });
 // Dřevo a prkna se platí za kus × FREIGHT_DIST(vzdálenost): krátká trasa vydělá málo, dlouhá víc (aby se nevyplatilo vozit přes cestu).
 export const FREIGHT_DIST = d => 0.2 + d / 30;
@@ -185,11 +189,12 @@ export const PAX_PER_POP = 16;   // od 0.121 dvojnásobek: spojení dvou vesnic 
 export const PAX_WAIT_MAX = 100;
 export const MAIL_PER_POP = 20, MAIL_WAIT_MAX = 60, MAIL_CAP = 20;   // obyvatel na 1 kus pošty měsíčně; nejvíc čeká na zastávce; kapacita poštovního auta
 // Růst měst. Město má „potřeby“ (NEEDS). Potřeba je splněná, když se v ní v poslední době něco dodalo (množství = tento měsíc + GROWTH_DECAY × dřívější).
-// Rychlost růstu: počet dní mezi dvěma kroky růstu = GROWTH_BASE_DAYS / (1 + součet přínosů splněných potřeb).
-// Přínos potřeby = w × (1 + min(množství za měsíc / step, GROWTH_AMOUNT_CAP)); nejméně GROWTH_MIN_DAYS dní.
+// Počet herních dní mezi dvěma kroky růstu: bez obsluhy GROWTH_IDLE_DAYS, jinak GROWTH_BASE_DAYS / (1 + součet přínosů splněných potřeb), nejméně GROWTH_MIN_DAYS.
+// Přínos potřeby = w × (1 + GROWTH_AMOUNT_W × min(množství / step, GROWTH_AMOUNT_CAP)). Za každých GROWTH_SIZE domů se čas ještě zkrátí (1×, 1/2, 1/3…). Tempo je pevné, hráč ho ovlivní jen obsluhou a dodávkami.
+// Čísla jsou podle OpenTTD (rychlost „Normal“): nový dům bez obsluhy asi za 5 let, s 1 zastávkou za 200 dní, se 3 za 104, s 5 a více za 47. U nás je novým domem jen 60 % kroků (GROWTH_NEW_HOUSE), proto jsou kroky o to častější.
 // on: false = potřeba je jen připravená pro budoucí zboží (zatím se nepočítá ani neukazuje).
 export const GROWTH_DECAY = 0.5;   // z dřívějších dodávek se do dalšího měsíce počítá tento díl (autobus přijede třeba jen jednou za 40 dní)
-export const GROWTH_BASE_DAYS = 180, GROWTH_MIN_DAYS = 10, GROWTH_AMOUNT_CAP = 5, GROWTH_NEW_HOUSE = 0.6;   // poslední: šance, že krok růstu postaví nový dům (jinak přestavba)
+export const GROWTH_IDLE_DAYS = 1200, GROWTH_BASE_DAYS = 360, GROWTH_MIN_DAYS = 28, GROWTH_AMOUNT_CAP = 5, GROWTH_AMOUNT_W = 0.3, GROWTH_SIZE = 50, GROWTH_NEW_HOUSE = 0.6;   // poslední: šance, že krok růstu postaví nový dům (jinak přestavba)
 export const BRICK_HOUSE = 4;   // od tohoto typu domu (činžák) musí město v poslední době dostávat cihly, jinak se větší domy nestaví ani nepřestavují (stávající zůstanou)
 export const NEEDS = ([
   { id: 'pax',    name: 'Cestující',  icon: '🚌', w: 2, step: 10, on: true },    // step: kolik za měsíc zrychlí růst o další „w“
