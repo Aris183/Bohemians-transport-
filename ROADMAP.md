@@ -132,6 +132,10 @@ Seřazeno od nejdůležitějších.
 - **Zastávky u cesty a depa 1×1** (hotovo): všechna depa a zastávky aut mají 1×1, zastávka vedle cesty (auto zajede a otočí se) i průjezdná; uložení VERSION 21 (starší uložené hry se nenačtou, depa měla 2×2).
 
 ## 3. Plány (zatím neimplementovat bez schválení)
+- **Zvuk a hudba (pracuje se na tom):** volné nahrávky (jen CC0 nebo volné dílo) místo syntetických zvuků a hudba v duchu TTD; skladby vybere autor.
+- **Revize podniků (čeká na schválení):** vyřadit studnu a vodojem, přidat chmelnici, pivovar a vinohrad (pivo a víno do měst); železný důl po roce 1990 nahradit dovozem rudy.
+- **Jednodušší růst měst (čeká na schválení):** místo osmi potřeb tři skupiny (Doprava, Zásobování, Stavby), u každé stačí jedna věc; ostatní jen jako bonus, bez červených křížků.
+- **Sídlo společnosti (čeká na schválení):** jedna budova 2×2 jako v TTD, která roste s firmou; název, logo, barva a základní údaje.
 
 Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
 
