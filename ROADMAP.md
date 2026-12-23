@@ -79,6 +79,8 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Rozjezdy a brzdění (0.120):** auta, autobusy a vlaky zrychlují a brzdí podle nákladu a výkonu, sazby zvýšené asi o 5 %. *K doladění podle hraní:* `MOTION`. *Známé:* na úplně zaplněné trati se semafory projede asi o 15 % vlaků méně; v zatáčkách vlaky nezpomalují. Porucha zastaví vozidlo naráz.
 - **Nižší jízdné (0.121, připomínka hráče):** lidé a pošta × 0,75 místo × 2. Cestujících na obyvatele je polovina, růst měst z obsluhy zůstal stejný. Trasa mezi vesnicemi nejdřív prodělává a zaplatí se růstem (přání hráče). Plný autobus se zaplatí za 0,5–1,1 roku. *Známé:* moderní elektrický osobní vlak mezi středními městy se splácí 8–18 let, vyplatí se jen u velkých měst a na delší trati. *K doladění podle hraní:* `FARE.people`, moderní elektrické vlaky a nejnovější letadla.
 
+- **0.134:** revize podniků (chmelnice, pivovar, vinohrad, voda na chmelnice, dovoz rudy od 1992) a růst měst ve třech skupinách. *Ověřit hraním:* jestli nevadí méně ostatních řetězců na mapě a rychlejší přestavba na činžáky.
+
 ## 2. Rozpracováno a známé chyby
 
 ### Rozpracováno (začaté, ale nedokončené)
@@ -133,8 +135,6 @@ Seřazeno od nejdůležitějších.
 
 ## 3. Plány (zatím neimplementovat bez schválení)
 - **Zvuk a hudba (pracuje se na tom):** volné nahrávky (jen CC0 nebo volné dílo) místo syntetických zvuků a hudba v duchu TTD; skladby vybere autor.
-- **Revize podniků (pracuje se na tom):** přidat chmelnici, pivovar a vinohrad (pivo a víno do měst); voda zůstává a jde vozit i na chmelnice (nepovinné, zvýší úrodu); železný důl zhruba po roce 1990 nahradit dovozem rudy.
-- **Jednodušší růst měst (pracuje se na tom):** místo osmi potřeb tři skupiny (Doprava, Zásobování, Stavby), u každé stačí jedna věc; ostatní jen jako bonus, bez červených křížků.
 - **Sídlo společnosti (čeká na schválení):** jedna budova 2×2 jako v TTD, která roste s firmou; název, logo, barva a základní údaje.
 
 Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.

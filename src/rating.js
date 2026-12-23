@@ -1,6 +1,6 @@
 // Hodnocení firmy městem (jako v OpenTTD): −1000 až 1000, u města v t.rate (chybí = RATING.start, proto se VERSION ukládání nemění).
 // Zlepšuje ho doprava, zboží a sázení stromů, zhoršuje kácení lesa a bourání domů. S dobrým hodnocením smí hráč vykoupit a zbourat dům.
-import { COST, DEMOLISH_COST, HOUSE_NAMES, N, NEEDS, RATING, REGROW_DAYS, T, TOWN_COST } from './config.js';
+import { COST, DEMOLISH_COST, HOUSE_NAMES, N, NEEDS, GROWTH_GROUPS, RATING, REGROW_DAYS, T, TOWN_COST } from './config.js';
 import { state } from './state.js';
 import { townOfHouse, houseType, housePop } from './towns.js';
 
@@ -9,11 +9,11 @@ export const ratingOf = t => t.rate ?? RATING.start;
 export const ratingName = t => NAMES.find(([to]) => ratingOf(t) < to)[1];
 const change = (t, d, top = 1000) => { const r = ratingOf(t); t.rate = Math.round(d > 0 ? Math.max(r, Math.min(top, r + d)) : Math.max(-1000, r + d)); };
 
-// Jednou za měsíc, ještě než se dodávky měsíce uzavřou (growth.js): každá potřeba, kterou firma tento měsíc plnila, zlepší hodnocení, víc při větší dodávce.
+// Jednou za měsíc, ještě než se dodávky měsíce uzavřou (growth.js): každá skupina (doprava, zásobování, stavby), do které firma tento měsíc něco přivezla, zlepší hodnocení, víc při větší dodávce.
 // Města, o která se nikdo nestará, pomalu zapomínají na dobré i na špatné.
 export function monthlyRating() {
   state.towns.forEach(t => {
-    let up = 0; NEEDS.forEach(n => { const a = (t.got || {})[n.id] || 0; if (n.on && a > 0) up += RATING.need * (1 + Math.min(1, a / (n.step * 2))); });
+    let up = 0; GROWTH_GROUPS.forEach(g => { const a = NEEDS.reduce((s, n) => s + (n.group === g.id ? ((t.got || {})[n.id] || 0) / n.step : 0), 0); if (a > 0) up += RATING.need * (g.bonus ? 0.5 : 1) * (1 + Math.min(1, a / 2)); });
     if (up) change(t, up); else { const r = ratingOf(t), goal = RATING.start; if (r !== goal) t.rate = r + Math.sign(goal - r) * Math.min(RATING.forget, Math.abs(goal - r)); }
   });
 }

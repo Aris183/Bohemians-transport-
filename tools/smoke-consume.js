@@ -20,7 +20,7 @@ const { chromium } = require('playwright');
     // město: proud, platba a růst
     town.mwh = 0; const need = W.townMW(town), money = s.money, iv = G.growthInterval(town); step(60); const mwh = town.mwh; W.payExport(); const paid = s.money - money;
     ok('mesto plati', near(mwh, need * 60, 0.3) && town.paid === Math.round(mwh * C.RATE.power) && paid === s.towns.reduce((a, t) => a + (t.paid || 0), 0) + s.exports.reduce((a, e) => a + (e.last ? e.last.kc : 0), 0) && town.paid > 0 && !alone.paid, [need, mwh, paid, town.paid]);
-    ok('mesto roste', G.served(town, 'power') && G.growthInterval(town) < iv && !G.served(alone, 'power') && /✅ ⚡ Elektřina/.test(G.growthLines(town).join()) && /❌ ⚡ Elektřina – bez proudu/.test(G.growthLines(alone).join()), [iv, G.growthInterval(town)]);
+    ok('mesto roste', G.served(town, 'power') && G.growthInterval(town) < iv && !G.served(alone, 'power') && /🟢 ⚡ <b>Elektřina/.test(G.growthLines(town).join()) && /⚪ ⚡ <b>Elektřina/.test(G.growthLines(alone).join()), [iv, G.growthInterval(town)]);
     // pořadí: vlaky, podniky, města, sousedé; bez uhlí město nedostane (a nezaplatí) nic
     const pop = town.pop; town.pop = 5000; step(3); ok('mesta az po podnicich', near(isl.indUsed, isl.indNeed) && isl.townUsed < isl.townNeed && isl.townUsed > 1 && isl.sale < 0.05 && W.workRate(fac) === 1, [isl.supply, isl.indUsed, isl.townUsed, isl.sale]);
     town.pop = pop; plant.coal = 0; plant.heat = 0; step(3); feed(); plant.coal = 0; step(1); ok('bez uhli', near(isl.supply, C.POWER.base) && isl.townUsed === 0 && isl.indUsed > 0 && W.workRate(fac) >= 0.7 && /na město nic nezbývá/.test(clean(W.townPower(town))), [isl.supply, isl.indUsed, W.workRate(fac), clean(W.townPower(town))]);

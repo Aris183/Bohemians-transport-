@@ -5,6 +5,7 @@
 // a každý snímek se kreslí jen kouř a točící se části.
 import { look, snowOn, snowVeil, snowHold } from './seasons.js';
 import { B, SIZE } from './config.js';
+import { breweryArt } from './breweryart.js';
 import { nuclearArt } from './nuclearart.js';
 
 const KX = 16 / 12, KY = 8 / 12, KZ = 1.667;             // metr → pixely mapy: do stran, dolů, nahoru
@@ -883,3 +884,4 @@ const PLANTS = {
   },
   [B.NUCLEAR]: nuclearArt({ proj, seg, block, cyl, dome, beam, area, yard, track, fence, lamp, rect, wins, gate, plinth, cornice, floor, heap, crate, smoke, EL, KZ, mode: () => mode, g: () => g }),
 };
+{ const A = breweryArt({ proj, seg, block, gable, hip, lean, cyl, cone, stack, beam, area, ruts, fence, bush, lamp, drum, sack, crate, cart, rect, win, wins, gate, plinth, cornice, floor, smoke, step, mode: () => mode, g: () => g, kit: () => K }); PLANTS[B.HOPYARD] = A.hopyard; PLANTS[B.BREWERY] = A.brewery; PLANTS[B.VINEYARD] = A.vineyard; }   // chmelnice, pivovar, vinohrad

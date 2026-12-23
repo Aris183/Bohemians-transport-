@@ -3,7 +3,7 @@
 import { N, T, B, SIZE, RENEW, REGROW_DAYS } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { tileCorners } from '../../src/world.js';
-import { heliportParts, houseModel, industryModel, renewModel, platformModel, stopModel, depotModel, airportParts } from '../../src/cabtown.js';
+import { heliportParts, houseModel, industryModel, plantLv, renewModel, platformModel, stopModel, depotModel, airportParts } from '../../src/cabtown.js';
 import { block, post, mark } from '../../src/cab3d.js';
 import { PADS } from '../../src/heli.js';
 import { layoutOf, pavedRects } from '../../src/air.js';
@@ -16,13 +16,13 @@ import { compile } from './model.js';
 import { M, LEV, DIRS, inM, hash, noise, groundY, roadLink } from './land.js';
 import { stub } from './ways.js';
 
-export const INDS = [['lumber', B.LUMBER], ['sawmill', B.SAWMILL], ['coal', B.COAL], ['power', B.POWER], ['quarry', B.QUARRY], ['brick', B.BRICK], ['farm', B.FARM], ['mill', B.MILL], ['well', B.WELL], ['tower', B.TOWER], ['iron', B.IRON], ['smelter', B.SMELTER], ['factory', B.FACTORY], ['border', B.BORDER], ['nuclear', B.NUCLEAR]];
+export const INDS = [['lumber', B.LUMBER], ['sawmill', B.SAWMILL], ['coal', B.COAL], ['power', B.POWER], ['quarry', B.QUARRY], ['brick', B.BRICK], ['farm', B.FARM], ['mill', B.MILL], ['well', B.WELL], ['tower', B.TOWER], ['iron', B.IRON], ['smelter', B.SMELTER], ['factory', B.FACTORY], ['hopyard', B.HOPYARD], ['brewery', B.BREWERY], ['vineyard', B.VINEYARD], ['border', B.BORDER], ['nuclear', B.NUCLEAR]];
 const cache = new Map(), once = (k, fn) => { let m = cache.get(k); if (!m) cache.set(k, m = fn()); return m; };
 const angOf = (dx, dy) => Math.atan2(dy, dx);
 const parts = (...p) => ({ parts: p, H: 0 });
 const Q = Math.PI / 2;
 
-export const plantLevel = (code, m) => code === B.NUCLEAR ? cabLook(m) : Math.min(3, m.lv || 1);
+export const plantLevel = (code, m) => code === B.NUCLEAR ? cabLook(m) : plantLv(code, m);
 export const plantModel = (code, lv) => once('p' + code + '_' + lv, () => compile(industryModel(code, lv), { kind: 'plant' }));
 // Rozvodna a měnírna (vlastní jednoduchý model): domek, transformátor s izolátory a plot.
 const substModel = () => once('subst', () => {

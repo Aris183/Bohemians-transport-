@@ -8,6 +8,7 @@
 //  - napájení (power.js): měnírny u hlavní trati, trati 2, širokého nádraží a na svahu, vedení na stožárech z elektrárny (přes koleje, řeku i do svahu); trolej v tunelu je bez proudu; hraniční rozvodna na jižním okraji prodává přebytek
 //  - nabíjení (ebus.js): silniční depo (32, 15) je připojené k elektřině přes Betov, stojí v něm elektrobus, elektrické poštovní a nákladní auto
 //  - dovoz (y 64): hraniční nádraží na východním okraji, trať přes řeku k elektrárně Dukovany; v depu (54, 65) čeká vlak s vagóny na palivo. Dukovany tu běží v každém roce, Temelín (66, 66) je do roku 2000 staveniště, které se asi za rok dostaví
+//  - pivovar (x 3–33, y 14–29): studna, chmelnice, farma, pivovar a vinohrad u silnice do Alfova; v depu (28, 29) čeká auto na vodu, chmel, obilí, pivo a víno s hotovou trasou
 //  - okruh se všemi typy semaforů (x 3–39, y 46–54)
 //  - letiště: velké (8×5) u Alfova a u Cetova, malé (4×4) u Alfova a u Betova; v hangárech je připravených sedm letadel
 //  - heliporty (2×2) u Betova a u Cetova, linka přes řeku; v hangáru jsou dva vrtulníky (cestující a pošta)
@@ -25,7 +26,8 @@ import { STYLES, styleAt } from './houseart.js';
 import { canPlace, commitLine, startGhost, confirmGhost, planBridge, buildBridge, lineTiles } from './buildings.js';
 import { catchment } from './passengers.js';
 import { buyHeli } from './heli.js';
-import { buyBus, buyEv, buyPlane, buyTrain, currentYear } from './trucks.js';
+import { fresh as crops } from './brewery.js';
+import { buyWaterTruck, buyHopTruck, buyGrainTruck, buyBeerTruck, buyWineTruck, buyBus, buyEv, buyPlane, buyTrain, currentYear } from './trucks.js';
 import { placeBorder } from './import.js';
 import { placePlant, shiftFor } from './nuclear.js';
 import { vehicleById } from './eras.js';
@@ -42,7 +44,7 @@ export function buildTestWorld() {
     state.bridge[y][x] = 0; state.tunnel[y][x] = 0; state.org[y][x] = null; state.house[y][x] = 0; state.hyr[y][x] = 0; state.hole[y][x] = 0;
     if (state.bw) state.bw[y][x] = 0; if (state.fnd) state.fnd[y][x] = 0;
   }
-  state.inds = { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [], border: [], nuclear: [] };
+  state.inds = { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [], hopyard: [], brewery: [], vineyard: [], border: [], nuclear: [] };
   state.trucks = []; state.subs = []; state.exports = []; state.renew = []; state.stations = []; state.depots = []; state.towns = []; state.nextStationId = 1; state.nextTruckId = 1;
   // ---- terén: řeka, kopce, svahy ----
   for (let y = 0; y < N; y++) for (let x = 60; x <= 61; x++) state.map[y][x] = T.WATER;
@@ -155,6 +157,11 @@ export function buildTestWorld() {
   // ---- vrtulníky: heliporty co nejblíž středu měst Betov a Cetov (linka přes řeku), dva připravené vrtulníky; bez ohledu na rok ----
   [[2, 44], [3, 78]].forEach(([id, cx]) => { let best = null; for (let y = 2; y < 30; y++) for (let x = cx - 14; x < cx + 14; x++) { const d = Math.hypot(x - cx, y - 14); if ((!best || d < best[2]) && canPlace('heliport', x, y).ok && catchment(x, y, 2, 2).town === id) best = [x, y, d]; } note('heliport ' + id, best ? put('heliport', best[0], best[1]) : 'nenašlo se místo'); });
   { const hp = state.stations.filter(s => s.heli); if (hp.length > 1) [['mi8', 0], ['mi2', 1]].forEach(([id, mail]) => { const m = buyHeli(state.depots.find(d => d.heli), vehicleById('heli_' + id), !!mail); note('vrtulník ' + id, /koupen/.test(m) ? 'Postaveno do hangáru.' : m); }); }
+  // ---- pivovar (y 28): celý řetězec po silnici, auta s hotovou trasou v depu ----
+  { ind('well', B.WELL, 3, 25, { water: 0, mined: 0 }); ind('hopyard', B.HOPYARD, 9, 25, { ...crops.hopyard }); ind('farm', B.FARM, 15, 25, { grain: 0, mined: 0 }); ind('brewery', B.BREWERY, 22, 24, { ...crops.brewery }); ind('vineyard', B.VINEYARD, 30, 25, { ...crops.vineyard });
+    note('silnice pivovar', commitLine('road', { x: 3, y: 28 }, { x: 33, y: 28 })); note('silnice k pivovaru', commitLine('road', { x: 26, y: 15 }, { x: 26, y: 27 })); note('depo pivovar', put('depot', 28, 29));
+    const depot = state.depots[state.depots.length - 1], at = [4, 10, 16, 24, 31].map(x => [x, 28]).concat([[20, 14]]).map(([x, y]) => { note('zastávka pivovar ' + x, put('stop', x, y)); return state.stations[state.stations.length - 1].id; });
+    [[buyWaterTruck, 0, 1, 'voda'], [buyHopTruck, 1, 3, 'chmel'], [buyGrainTruck, 2, 3, 'obilí'], [buyBeerTruck, 3, 5, 'pivo'], [buyWineTruck, 4, 5, 'víno']].forEach(([buy, a, b, n]) => { note('auto ' + n, buy(depot)); state.trucks[state.trucks.length - 1].orders = [{ id: at[a] }, { id: at[b] }]; }); }
   state.money = 800000;
   state.pops = [];   // cedulky s cenami staveb by po spuštění zakryly mapu
   lastLog = log;
