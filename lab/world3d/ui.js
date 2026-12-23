@@ -16,8 +16,8 @@ let sel = null, hintT = 0, nTick = 0, lastDate = '', lastMoney = '';
 
 // ---------- výška staveb pro klepnutí ----------
 const TALL = { [B.HOUSE]: 7, [B.DEPOT]: 6, [B.RDEPOT]: 7, [B.TOWER]: 16, [B.WIND]: 40, [B.POWER]: 14, [B.NUCLEAR]: 20, [B.SMELTER]: 10, [B.MILL]: 13, [B.HOPYARD]: 7, [B.BREWERY]: 14, [B.VINEYARD]: 3, [B.FACTORY]: 9, [B.AIRPORT]: 1, [B.AIRPORT_L]: 1, [B.PORT]: 6, [B.STOP]: 0.6, [B.RSTOP]: 0.6 };
-const height = (x, y) => { const b = state.bld[y][x]; if (b === B.HELIPORT) return state.org[y][x].y === y ? 5 : 0.4; if (b === B.HQ) return HQ_TOP[(state.firm.hq || { lv: 1 }).lv - 1]; return b ? TALL[b] ?? 5 : 0; };
-// Klepnutí: nejdřív vozidlo, pak stavba, jinak pole. Místo pro budoucí stavění: hit = { x, y } pole pod prstem.
+export const height = (x, y) => { const b = state.bld[y][x]; if (b === B.HELIPORT) return state.org[y][x].y === y ? 5 : 0.4; if (b === B.HQ) return HQ_TOP[(state.firm.hq || { lv: 1 }).lv - 1]; return b ? TALL[b] ?? 5 : 0; };
+// Klepnutí při prohlížení: nejdřív vozidlo, pak stavba, jinak pole. Se zapnutým nástrojem patří prst stavění (build.js).
 export function tapped(px, py) {
   const v = S3.fleet.hit(px, py, 26, project); if (v) { sel = { car: v }; return panel(); }
   const h = S3.rig.pick(px, py, height); if (!h) { sel = null; return panel(); } const o = state.org[h.y][h.x]; sel = o ? { o } : { t: h }; S3.lastPick = h; panel();
@@ -39,25 +39,26 @@ export function names(again) {
   if (again) { el('names').textContent = ''; tags = state.towns.slice().sort((a, b) => b.pop - a.pop).map(t => { const e = document.createElement('div'); e.textContent = t.name; el('names').append(e); return { t, e, w: e.offsetWidth, on: true, x: 0, y: 0 }; }); }
   const far = Math.max(900, S3.rig.d * 2.6), c = S3.rig.cam.position; nBox = 0; for (const g of tags) { const X = (g.t.x + 0.5) * M, Z = (g.t.y + 0.5) * M; project(X, groundY(g.t.x, g.t.y) + 26, Z, P); let on = P.z < 1 && P.x > -60 && P.x < S3.rig.w + 60 && P.y > 40 && P.y < S3.rig.h && Math.hypot(X - c.x, Z - c.z) < far && S3.rig.d > 60; if (on) { const l = P.x - g.w / 2, t = P.y - 22; for (let i = 0; i < nBox; i += 3) if (l < BOX[i + 1] && l + g.w > BOX[i] && Math.abs(t - BOX[i + 2]) < 25) { on = false; break; } if (on && nBox < 594) { BOX[nBox] = l; BOX[nBox + 1] = l + g.w; BOX[nBox + 2] = t; nBox += 3; } } if (on !== g.on) { g.on = on; g.e.style.display = on ? '' : 'none'; } if (!on) continue; const x = Math.round(P.x - g.w / 2), y = Math.round(P.y - 22); if (x !== g.x || y !== g.y) { g.x = x; g.y = y; g.e.style.transform = 'translate(' + x + 'px,' + y + 'px)'; } }
 }
-export function hint(t, s = 6) { const e = el('hint'); e.textContent = t; e.className = ''; clearTimeout(hintT); hintT = setTimeout(() => { e.className = 'off'; }, s * 1000); }
+// Hláška dole. Text je z hry (smí mít značky <b>), nikdy od hráče.
+export function hint(t, s = 6) { const e = el('hint'); e.innerHTML = t; e.className = ''; clearTimeout(hintT); hintT = setTimeout(() => { e.className = 'off'; }, s * 1000); }
 
 // ---------- nabídka ----------
 const opt = { size: 128, terrain: 'hills', towns: 'mid', industry: 'mid', water: 'mid' };
 function open(title, note, body) { const o = el('ov'); o.textContent = ''; const w = document.createElement('div'); w.className = 'win'; w.innerHTML = '<h2>' + title + '</h2>' + (note ? '<p>' + note + '</p>' : ''); body(w); o.append(w); o.hidden = false; }
 const close = () => { el('ov').hidden = true; };
 function list(w, items) { const d = document.createElement('div'); d.className = 'list'; items.forEach(([t, fn, off, main]) => { const b = document.createElement('button'); b.textContent = t; b.disabled = !!off; if (main) b.className = 'main'; b.onclick = fn; d.append(b); }); w.append(d); }
-function run(o) { el('busy').className = ''; setTimeout(() => { const m = start(o); if (m) { el('busy').className = 'off'; showStart(m); return; } close(); state.paused = false; hint('Prst posouvá, dva prsty přibližují a otáčejí, oba prsty nahoru nebo dolů naklánějí. Klepni na vozidlo nebo stavbu.', 8); }, 30); }
+function run(o) { el('busy').className = ''; setTimeout(() => { const m = start(o); if (m) { el('busy').className = 'off'; showStart(m); return; } close(); state.paused = false; hint('Prst posouvá, dva prsty přibližují a otáčejí, oba prsty nahoru nebo dolů naklánějí. Klepni na vozidlo nebo stavbu. Stavíš ikonami vlevo.', 8); }, 30); }
 export function showStart(note) {
-  open('🏔️ 3D krajina (beta)', (note ? '<b>' + note + '</b><br>' : '') + 'Celá mapa jako skutečný 3D svět. Zatím se v ní dívá: čas běží a vozidla jezdí stejně jako ve hře, stavět se bude až v další verzi. Má vlastní uložené hry, tvoje běžná hra se nemění.', w => list(w, [
+  open('🏔️ 3D krajina (beta)', (note ? '<b>' + note + '</b><br>' : '') + 'Celá mapa jako skutečný 3D svět. Jde v ní stavět silnice a koleje a bourat (ikony vlevo), další stavby přibudou. Má vlastní uložené hry, tvoje běžná hra se nemění.', w => list(w, [
     ['🧪 Testovací svět', () => run({ test: true }), false, true], ['🌄 Nová krajina', showNew], ['📂 Moje hry z běžné hry (kopie)', () => showMine('bohemian-transport-save-', 'Kopie z běžné hry')], ['💾 Uložené 3D krajiny', () => showMine('bohemian-transport-svet-save-', 'Uložené 3D krajiny')], ['🚂 3D modely na dnešní mapě', () => { location.href = './'; }], ['← Zpět do hry', () => { location.href = '../'; }]]));
 }
 function showNew() {
   const rows = [['Mapa', 'size', MAP_SIZES.map(s => [s, s + '×' + s])], ['Terén', 'terrain', Object.entries(TERRAINS).map(([k, v]) => [k, v.name])], ['Města', 'towns', Object.entries(TOWN_COUNTS).map(([k, v]) => [k, v.name])]];
-  open('Nová krajina', 'Nová mapa je bez dopravy: uvidíš krajinu, města a podniky. Provoz je v Testovacím světě a ve tvých hrách.', w => { rows.forEach(([n, k, vs]) => { const r = document.createElement('div'); r.className = 'row'; r.innerHTML = '<b>' + n + '</b>'; vs.forEach(([v, t]) => { const b = document.createElement('button'); b.textContent = t; b.className = opt[k] === v ? 'on' : ''; b.onclick = () => { opt[k] = v; showNew(); }; r.append(b); }); w.append(r); }); list(w, [['▶ Vytvořit', () => run({ ...opt }), false, true], ['Zpět', () => showStart()]]); });
+  open('Nová krajina', 'Nová mapa je bez dopravy: krajina, města a podniky. Silnice a koleje si postavíš, vozidla se zatím kupují jen v běžné hře. Provoz je v Testovacím světě a ve tvých hrách.', w => { rows.forEach(([n, k, vs]) => { const r = document.createElement('div'); r.className = 'row'; r.innerHTML = '<b>' + n + '</b>'; vs.forEach(([v, t]) => { const b = document.createElement('button'); b.textContent = t; b.className = opt[k] === v ? 'on' : ''; b.onclick = () => { opt[k] = v; showNew(); }; r.append(b); }); w.append(r); }); list(w, [['▶ Vytvořit', () => run({ ...opt }), false, true], ['Zpět', () => showStart()]]); });
 }
 // Hra se vždy nahraje z vlastní pozice téhle stránky; hra odjinud se do ní nejdřív zkopíruje (pozice „kopie“), originál zůstane, jak je.
 function showMine(key, title) {
-  const own = key.includes('svet'), slots = [1, 2, 3, ...(own ? [] : ['auto'])], items = slots.map(i => { let raw = null; try { raw = localStorage.getItem(key + i); } catch (e) { /* zakázané úložiště */ } let t = 'prázdná', ok = false; if (raw) try { localStorage.setItem('bohemian-transport-svet-save-kopie', raw); const s = slotInfo('kopie'); ok = !s.old && !s.empty; t = s.old ? 'stará hra, nejde nahrát' : dateText(s.day, s.startYear) + ' · ' + s.size + '×' + s.size; } catch (e) { t = 'nejde přečíst'; } return [(i === 'auto' ? 'Automaticky' : 'Pozice ' + i) + ' – ' + t, () => { if (own) return run({ slot: i }); localStorage.setItem('bohemian-transport-svet-save-kopie', raw); run({ slot: 'kopie' }); }, !ok]; });
+  const own = key.includes('svet'), slots = [1, 2, 3, 'auto'], items = slots.map(i => { let raw = null; try { raw = localStorage.getItem(key + i); } catch (e) { /* zakázané úložiště */ } let t = 'prázdná', ok = false; if (raw) try { localStorage.setItem('bohemian-transport-svet-save-kopie', raw); const s = slotInfo('kopie'); ok = !s.old && !s.empty; t = s.old ? 'stará hra, nejde nahrát' : dateText(s.day, s.startYear) + ' · ' + s.size + '×' + s.size; } catch (e) { t = 'nejde přečíst'; } return [(i === 'auto' ? 'Automaticky' : 'Pozice ' + i) + ' – ' + t, () => { if (own) return run({ slot: i }); localStorage.setItem('bohemian-transport-svet-save-kopie', raw); run({ slot: 'kopie' }); }, !ok]; });
   try { localStorage.removeItem('bohemian-transport-svet-save-kopie'); } catch (e) { /* nic */ } open(title, own ? '' : 'Otevře se kopie, tvoje uložená hra zůstane beze změny.', w => list(w, [...items, ['Zpět', () => showStart()]]));
 }
 function showMenu(note) {
@@ -67,7 +68,7 @@ function showMenu(note) {
 }
 // Bez WebGL: srozumitelná zpráva a cesta zpět.
 export function noWebGL(why) {
-  el('busy').className = 'off'; for (const i of ['top', 'ctl', 'hint', 'info']) el(i).style.display = 'none';
+  el('busy').className = 'off'; for (const i of ['top', 'ctl', 'tools', 'hint', 'info']) el(i).style.display = 'none';
   open('3D krajina tady nejde spustit', (why || 'Tenhle prohlížeč nebo telefon neumí 3D kreslení (WebGL 2), nebo ho má vypnuté.') + '<br>Běžná hra funguje dál bez něj. Zkus případně novější Chrome nebo Firefox, nebo zavři ostatní karty.', w => list(w, [['← Zpět do hry', () => { location.href = '../'; }, false, true], ['Zkusit znovu', () => location.reload()]]));
 }
 export function initUI() {

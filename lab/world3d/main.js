@@ -6,7 +6,7 @@ import { generateWorld } from '../../src/generation.js';
 import { buildTestWorld, TEST_SIZE } from '../../src/testworld.js';
 import { update } from '../../src/gameLoop.js';
 import { syncPrices } from '../../src/economy.js';
-import { loadGame } from '../../src/saves.js';
+import { loadGame, saveGame } from '../../src/saves.js';
 import { settings, loadSettings } from '../../src/settings.js';
 import { layers, worldMaterial } from './tex.js';
 import { SETS, syncSeason, flow } from './season.js';
@@ -18,7 +18,8 @@ import { Rig, HOME } from './camera.js';
 import { sky, lights, water, FOG, SUN } from './sky.js';
 import { M } from './land.js';
 import { AutoQuality } from './autoq.js';
-import { initUI, showStart, refresh, names, tapped, noWebGL } from './ui.js';
+import { initUI, showStart, refresh, names, tapped, noWebGL, hint } from './ui.js';
+import { initBuild, buildFrame, pickTool } from './build.js';
 
 // Kvalita: pixely, dohled podrobností (m; car = podrobná auta), stíny. Bez ruční volby (view.fixed) začne na střední a stupeň hlídá autoq.js.
 export const QUALITY = {
@@ -49,7 +50,7 @@ function resize() { const w = innerWidth, h = innerHeight; gl.setSize(w, h, fals
 export function start(o) {
   let msg = null;
   if (o.slot !== undefined) msg = loadGame(o.slot); else if (o.test) { setMapSize(TEST_SIZE); resetGame(); state.startYear = o.year || DEMO_YEAR; generateWorld(7, 'flat', 'none'); buildTestWorld(); syncPrices(); demoTraffic(); } else { setMapSize(o.size); resetGame(); generateWorld(o.seed, o.terrain, o.towns, o.industry, o.water); }
-  if (msg) return msg; if (view.seasons !== undefined) settings.seasons = view.seasons; syncSeason(true); syncPrices(); state.pops = []; state.paused = false; state.newsYear = null; if (state.speedIndex === 3) state.speedIndex = 0; fleet.reset(); world.reset(); moving.reset(); waterM.userData.fit(); fleet.tick(performance.now());
+  if (msg) return msg; if (view.seasons !== undefined) settings.seasons = view.seasons; syncSeason(true); syncPrices(); state.pops = []; state.paused = false; state.newsYear = null; if (state.speedIndex === 3) state.speedIndex = 0; fleet.reset(); world.reset(); moving.reset(); pickTool(null); waterM.userData.fit(); fleet.tick(performance.now());
   const t = state.towns.slice().sort((a, b) => b.pop - a.pop)[0], c = o.test ? [30, 38, 430] : t ? [t.x, t.y, 420] : [N / 2, N / 2, 520]; rig.follow = null; rig.look(c[0], c[1], c[2], HOME.az, HOME.tilt, true); rig.step(0); world.lod(rig.cam.position, lodNow(), 0); view.ready = false; document.getElementById('busy').className = ''; names(true); refresh(true); return null;
 }
 
@@ -63,7 +64,7 @@ function shadows(q) {   // slunce svítí na okolí cíle kamery; mapa stínů s
 }
 function frame(t) {
   requestAnimationFrame(frame); const gap = t - last, dt = Math.min(0.1, gap / 1000), t0 = performance.now(); last = t; if (document.hidden || !world.list.length) return; const q = QUALITY[view.quality], p = rig.cam.position;
-  rig.step(dt); flow(dt); const L = lodNow(); world.lod(p, L, q.shadow ? Math.min(q.shadow, rig.d + 200) : 0); const left = world.work(view.ready ? 7 : 40, L.far);
+  buildFrame(dt); rig.step(dt); flow(dt); const L = lodNow(); world.lod(p, L, q.shadow ? Math.min(q.shadow, rig.d + 200) : 0); const left = world.work(view.ready ? 7 : 40, L.far);
   if (!view.ready && !left) { view.ready = true; document.getElementById('busy').className = 'off'; }
   fleet.frame(performance.now(), rig.cam, Math.min(L.far * 0.75, 2600), q.fine * 1.2, q.shadow, q.car); moving.frame(dt, rig, state.paused || state.speedIndex === 3 ? 0 : 1, q); waterM.material.uniforms.time.value = t / 1000 % 1000; shadows(q); names(false);
   gl.info.reset(); gl.render(scene, rig.cam); const F = S3.frame, ms = performance.now() - t0; F.calls = gl.info.render.calls; F.tris = gl.info.render.triangles; F.ms = ms; nFrame++; sumMs += ms;
@@ -71,10 +72,11 @@ function frame(t) {
   if (t - tF > 1000) { F.fps = nFrame * 1000 / (t - tF); F.avg = sumMs / nFrame; document.getElementById('fps').textContent = view.fps ? Math.round(F.fps) + ' FPS · ' + F.calls + ' volání · ' + Math.round(F.tris / 1000) + ' tis.' : ''; nFrame = 0; sumMs = 0; tF = t; }
 }
 function tick() {
-  if (!world.list.length) return; if (!state.paused) update(); state.newsYear = null; state.notice = null; syncSeason(); fleet.tick(performance.now()); moving.tick(fleet); const done = world.check(2.5); if (done) moving.scan(); refresh(false);
+  if (!world.list.length) return; if (!state.paused) update(); state.newsYear = null; state.notice = null; syncSeason(); if (state.autosave) { state.autosave = false; if (settings.autosave !== false && N !== TEST_SIZE && !saveGame('auto')) hint('Automatické uložení se nepodařilo, úložiště prohlížeče je plné nebo zakázané.'); }   // jako v main.js, ale do pozic 3D světa
+  fleet.tick(performance.now()); moving.tick(fleet); const done = world.check(2.5); if (done) moving.scan(); refresh(false);
 }
 
 loadSettings();
 if (new URLSearchParams(location.search).has('bezgl') || !setup()) noWebGL(); else {
-  initUI(); const u = new URLSearchParams(location.search); start({ test: true }); if (!u.has('hned')) showStart(); setInterval(tick, 50); requestAnimationFrame(frame);
+  initUI(); initBuild(scene); const u = new URLSearchParams(location.search); start({ test: true }); if (!u.has('hned')) showStart(); setInterval(tick, 50); requestAnimationFrame(frame);
 }

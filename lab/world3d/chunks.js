@@ -60,6 +60,11 @@ export class World3 {
     const i = c.j * this.n + c.i; mixIn(this.objSig[i]); mixIn(this.poleSig[i]); return h;
   }
   treeSign(c) { let h = 5; for (let y = c.y0; y < c.y1; y++) { const m = state.map[y], s = state.stock[y], b = state.bld[y], r = state.road[y], l = state.rail[y]; for (let x = c.x0; x < c.x1; x++) h = Math.imul(h, 31) + m[x] * 11 + (m[x] === 1 ? Math.min(5, Math.ceil(s[x] / 4)) : 0) + (b[x] ? 97 : 0) + (r[x] || l[x] || state.bridge[y][x] ? 193 : 0) + state.hgt[y][x] * 389 + (state.pline[y][x] ? 7 : 0) + (state.regrow.length ? youngStage(x, y) + 1 : 0) * 1543 | 0; } return h; }
+  // Hráč právě stavěl v obdélníku polí: změněné bloky se postaví hned (nejvýš ms), zbytek má přednost v příštích snímcích. Okraj 4 pole: oblouk koleje mění i sousedy.
+  rebuildNow(x0, y0, x1, y1, ms) {
+    this.sync(); const t0 = performance.now(), hot = this.list.filter(c => c.mesh && c.x0 <= x1 + 4 && c.x1 > x0 - 4 && c.y0 <= y1 + 4 && c.y1 > y0 - 4).sort((a, b) => a.d - b.d);
+    for (const c of hot) { if (this.sign(c) !== c.sig) c.dirty = true; if (this.treeSign(c) !== c.tsig) c.tdirty = true; c.hot = c.dirty || c.tdirty; if (!c.hot || performance.now() - t0 > ms) continue; if (c.dirty) this.build(c); if (c.tdirty) this.buildTrees(c); c.hot = false; }
+  }
   // Projde další bloky a najde ty, které se změnily. Vrací true po dokončení celého průchodu.
   check(ms) {
     const t0 = performance.now(); do { if (!this.cursor) this.sync(); const c = this.list[this.cursor]; if (c.mesh) { if (!c.dirty && this.sign(c) !== c.sig) c.dirty = true; if (!c.tdirty && this.treeSign(c) !== c.tsig) c.tdirty = true; } this.cursor = (this.cursor + 1) % this.list.length; } while (this.cursor && performance.now() - t0 < ms); return !this.cursor;
@@ -83,7 +88,7 @@ export class World3 {
   }
   // Postaví bloky, které chybějí nebo se změnily: nejdřív ty nejblíž kameře. Vrací počet zbývajících.
   work(ms, maxD) {
-    const t0 = performance.now(); let left = 0; for (;;) { let best = null, bd = maxD; left = 0; for (const c of this.list) if ((c.dirty || c.tdirty) && c.d < maxD) { left++; if (c.d < bd) { bd = c.d; best = c; } } if (!best || performance.now() - t0 >= ms) return left; if (best.dirty) this.build(best); if (best.tdirty) this.buildTrees(best); }
+    const t0 = performance.now(); let left = 0; for (;;) { let best = null, bd = maxD; left = 0; for (const c of this.list) if ((c.dirty || c.tdirty) && c.d < maxD) { left++; const d = c.hot ? -1 : c.d; if (d < bd) { bd = d; best = c; } } if (!best || performance.now() - t0 >= ms) return left; if (best.dirty) this.build(best); if (best.tdirty) this.buildTrees(best); best.hot = false; }
   }
   // Podrobnost podle vzdálenosti od kamery. q = kvalita { fine, tree, mid } v metrech.
   lod(cam, q, shadow) {
