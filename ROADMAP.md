@@ -139,8 +139,8 @@ Seřazeno od nejdůležitějších.
 - **Plynulost 3D mapy (0.140, hotovo):** modely aut se staví ve vedlejším vlákně, podrobná auta se kreslí jen zblízka, stíny jsou levnější a automatická kvalita je otestovaná (`autoq.js`, měření v `NAVRH-3d-krajina.md`). *Známé:* na skutečném telefonu nezměřeno; mapa 256 má ve vysoké kvalitě dál přes 300 tis. trojúhelníků.
 - **Elektrická vozidla ve 3D (0.140, hotovo):** `electric3d.js`, `evlook.js`. *Zbývá:* ověřit rozměry a tvary podle fotek, Tesla Semi má tuhý návěs.
 - **Postupný přechod do 3D světa (schváleno 23. 12. 2026):** 3D dostane po krocích všechno, co umí 2D, a pak se stane hlavním světem. 2D zůstane jako záloha pro slabé telefony, nové kreslení už se do ní nepřidává.
-  1. Silnice, koleje a bourání (**pracuje se na tom**), potom nákup vozidel.
-  2. Nádraží, zastávky, depa a příkazy vozidlům.
+  1. ~~Silnice, koleje a bourání~~ (hotovo, 0.142: `lab/world3d/build.js`, `src/linetool.js`). *Známé:* ve 3D chybí zprávy ze simulace a zvuky provozu, zvuk úplně první stavby může chybět.
+  2. Nádraží, zastávky, depa, nákup vozidel a příkazy (na řadě).
   3. Mosty, tunely, úpravy terénu, semafory a elektřina.
   4. Letiště, přístavy, minimapa, počasí a zvuky.
   5. 3D jako výchozí svět a převod uložených her, až ho autor s testerem vyzkoušejí a potvrdí.

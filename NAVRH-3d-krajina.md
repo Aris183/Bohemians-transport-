@@ -1,6 +1,6 @@
 # 3D krajina: první etapa
 
-Celá mapa jako skutečný 3D svět s volnou kamerou. Samostatná stránka `lab/svet.html`, běžná hra z ní nic nenačítá. Zatím se v ní dívá a řídí čas; stavět se bude až v další etapě.
+Celá mapa jako skutečný 3D svět s volnou kamerou. Samostatná stránka `lab/svet.html`, běžná hra z ní nic nenačítá. Jde se v ní dívat, řídit čas, stavět silnice a koleje a bourat; ostatní stavby jsou v dalších krocích.
 
 ## Architektura
 - **Stejná hra, jiné kreslení.** `lab/world3d/main.js` volá stejnou simulaci (`src/gameLoop.js`, jeden krok za 50 ms) nad stejným stavem (`src/state.js`). `src/main.js` ani `renderer.js` se nenačítají.
@@ -12,7 +12,14 @@ Celá mapa jako skutečný 3D svět s volnou kamerou. Samostatná stránka `lab/
 - **Modely** domů, podniků, stromů a vozidel jsou převedené popisy z pohledu z kabiny (`src/cab*.js`), ne druhá sada. Změna popisu se projeví i tady.
 - **Letadla a vrtulníky** (`aircraft.js`) se staví z rozměrů, podle kterých je kreslí 2D mapa. Nový typ v `PLANES` nebo `HELIS` se tu objeví sám. Listy rotoru jsou instance, roztočený rotor a vrtule průsvitný kotouč.
 - **Roční období** (`season.js`) jen mění čísla v materiálu, bloky se nepřestavují.
-- **Klepnutí:** `Rig.pick()` vede paprsek do terénu a vrací pole, přesné místo v poli, výšku a jestli narazil do stavby. Na to naváže stavění.
+- **Klepnutí:** `Rig.pick()` vede paprsek do terénu a vrací pole, přesné místo v poli, výšku a jestli narazil do stavby.
+
+## Stavění (`build.js`)
+- `Rig.tool` dostane jeden prst (levé tlačítko), dva prsty zůstávají kameře. Tah → `dragPlan()` (`src/linetool.js`, společné s 2D mapou) → náhled; puštění → `commitLine()`. Pravidla, ceny ani hlášky ve 3D žádné vlastní nejsou.
+- **Náhled** je jedna síť polí ležící na trojúhelnících terénu, podruhé slabě nakreslená i přes domy a les. Mřížka 15 × 15 polí okolo prstu. Bez zapnutého nástroje se nekreslí nic.
+- **Bourání jednoho pole** zvýrazní celou stavbu, most nebo tunel (`inspectDemolish`), protože by zmizely celé.
+- **Vidět hned:** `World3.rebuildNow()` po položení postaví změněné bloky ve stejném kroku (nejvýš 30 ms, zbytek má přednost v dalších snímcích). Naměřeno na mapě 256 v počítači s procesorem zpomaleným 4×: 20–50 ms včetně společné kontroly mapy. Na telefonu se neměřilo.
+- **Nový nástroj** = řádek v `TOOLS`. Nástroje s potvrzením (zastávka, depo) a s výběrem (most) budou potřebovat ještě panel.
 
 ## Naměřené hodnoty
 Mapa hornatá, hodně měst a podniků, záběr 844 × 390. Volání a trojúhelníky včetně stínů. Měřeno v počítači se softwarovým kreslením; **na skutečném telefonu se neměřilo**.
@@ -45,14 +52,14 @@ Stejný stroj bez grafické karty, zpomalený procesor 4×. **Platí jen poměr 
 - **Automatická kvalita** dřív počítala průměr za sekundu, takže jeden lepší úsek počítadlo vynuloval, a po ručním přepnutí a novém otevření hry volbu zapomněla. Teď `autoq.js` (medián, 24/45 snímků, nejvýš dva pokusy na stupeň).
 
 ## Co chybí, aby 3D nahradilo 2D mapu
-1. Stavění, bourání, úpravy terénu, příkazy vozidlům, depa, statistiky, zprávy a zvuky. Rozhraní hry (`interface.js`, `depotui.js`) je svázané s `main.js`, musí se nejdřív oddělit od 2D mapy.
+1. Mosty, tunely, nádraží, zastávky, depa a nákup vozidel (silnice, koleje a bourání už jsou), úpravy terénu, příkazy vozidlům, depa, statistiky, zprávy a zvuky. Rozhraní hry (`interface.js`, `depotui.js`) je svázané s `main.js`, musí se nejdřív oddělit od 2D mapy.
 2. Ukazatele z mapy: zóny, dosah zastávek, chybějící proud, bubliny s výdělky, minimapa.
 3. Déšť, noc, provoz osob na nástupištích, lodě a další novinky, které přibývají ve 2D.
 4. Podrobnější modely zblízka (stroje z `lab/models`), dnes se používají jednodušší tvary z kabiny.
 
 ## Další etapy (návrh)
 1. **Měření na telefonu** a doladění kvality. Bez něj nemá smysl přidávat.
-2. **Stavění ve 3D:** `pick()` → pole → stejné funkce `src/buildings.js` jako 2D mapa, průhledný náhled stavby nad terénem.
+2. **Stavění ve 3D:** krok 1 (silnice, koleje, bourání) hotový. Dál mosty a tunely, potom nádraží, zastávky, depa a nákup vozidel.
 3. **Řízení auta a pilotování letadla:** simulace ručního řízení, nárazů, vody a závor už je ve hře (`src/drive.js`, `wreck.js`) a 3D krajina ji kreslí (auto mimo silnici, potápění, vyvrácené závory). Chybí tlačítka a kamera za vozidlem; letadlo potřebuje i vlastní řízení letu. Terén (`groundY`) i jízdní plocha (`rideY`) jsou připravené jako funkce bez alokací.
 4. Oddělené rozhraní hry nad 3D mapou, pak teprve volba „2D / 3D“ v nastavení.
 

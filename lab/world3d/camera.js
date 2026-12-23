@@ -1,6 +1,7 @@
 // Volná kamera nad krajinou: obíhá kolem bodu na zemi (cíl). Jeden prst posouvá, dva prsty přibližují, otáčejí a (společným tahem nahoru a dolů) naklánějí.
 // Myš: levé tlačítko posun, pravé otáčení a náklon, kolečko přiblížení. Klávesy: šipky nebo WASD posun, Q a E otáčení, R a F náklon, + a − přiblížení, Home výchozí pohled.
-// Také převádí bod obrazovky na místo na mapě (paprsek do terénu, pick): na tom má později stát stavění.
+// Se zapnutým nástrojem stavby (this.tool, viz build.js) patří jeden prst a levé tlačítko nástroji; dva prsty posouvají, přibližují a otáčejí, na PC pravé tlačítko otáčí a prostřední posouvá.
+// Také převádí bod obrazovky na místo na mapě (paprsek do terénu, pick): na tom stojí stavění.
 import { PerspectiveCamera, Vector3 } from '../vendor/three.min.js';
 import { N } from '../../src/config.js';
 import { M, groundY } from './land.js';
@@ -11,7 +12,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => Math.atan2(Mat
 
 export class Rig {
   constructor(el, on = {}) {
-    this.cam = new PerspectiveCamera(FOV, 1, 1, 5000); this.el = el; this.on = on; this.w = 1; this.h = 1; this.follow = null; this.moved = 0;
+    this.cam = new PerspectiveCamera(FOV, 1, 1, 5000); this.el = el; this.on = on; this.w = 1; this.h = 1; this.follow = null; this.tool = null; this.moved = 0;
     this.x = this.gx = N * M / 2; this.z = this.gz = N * M / 2; this.d = this.gd = 420; this.az = this.gaz = HOME.az; this.tilt = this.gtilt = HOME.tilt; this.y = 0; this.dir = new Vector3(); this.p0 = { x: 0, y: 0, z: 0 }; this.p1 = { x: 0, y: 0, z: 0 }; this.keys = new Set(); this.ptr = new Map(); this.under = 0; this.bind();
   }
   get maxD() { return Math.max(900, N * M * 1.25); }
@@ -51,23 +52,33 @@ export class Rig {
     return null;
   }
   zoom(f, px, py) { const ok = px !== undefined && this.plane(px, py, this.p0), d0 = this.gd; this.gd = clamp(this.gd * f, 22, this.maxD); const k = 1 - this.gd / d0; if (ok && !this.follow) { this.gx += (this.p0.x - this.gx) * k; this.gz += (this.p0.z - this.gz) * k; } this.limit(); this.moved++; }
+  // Posun mapy tahem z bodu obrazovky (x0, y0) do (x1, y1): místo pod prstem zůstane pod prstem.
+  pan(x0, y0, x1, y1) {
+    if (!this.plane(x0, y0, this.p0) || !this.plane(x1, y1, this.p1)) return; if (this.follow) { this.on.unfollow && this.on.unfollow(); this.follow = null; }
+    const mx = this.p0.x - this.p1.x, mz = this.p0.z - this.p1.z; this.gx += mx; this.gz += mz; this.x += mx * 0.999; this.z += mz * 0.999; this.x = clamp(this.x, 0, N * M); this.z = clamp(this.z, 0, N * M); this.step(0);
+  }
   bind() {
     const el = this.el, P = this.ptr, at = e => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }; let start = null, two = null, mode = null;
     const pair = () => { const [a, b] = [...P.values()]; return { mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, len: Math.hypot(a.x - b.x, a.y - b.y), ang: Math.atan2(b.y - a.y, b.x - a.x), ya: a.y, yb: b.y }; };
     el.addEventListener('contextmenu', e => e.preventDefault());
-    el.addEventListener('pointerdown', e => { const [x, y] = at(e); try { el.setPointerCapture(e.pointerId); } catch (q) { /* syntetická událost */ } P.set(e.pointerId, { x, y, b: e.button }); if (P.size === 1) start = { x, y, t: performance.now(), far: false }; else { start = null; two = pair(); two.sum = { tilt: 0, rot: 0, zoom: 0 }; mode = null; } });
+    el.addEventListener('pointerdown', e => { const [x, y] = at(e); try { el.setPointerCapture(e.pointerId); } catch (q) { /* syntetická událost */ } P.set(e.pointerId, { x, y, b: e.button });
+      if (P.size === 1 && this.tool && !e.button && !e.shiftKey) { start = null; P.get(e.pointerId).tool = true; this.tool.down(x, y, e.pointerType !== 'mouse'); } else if (P.size === 1) start = { x, y, t: performance.now(), far: false }; else { for (const q of P.values()) q.tool = false; if (this.tool) this.tool.cancel();   // druhý prst tah nástroje zruší
+         start = null; two = pair(); two.sum = { tilt: 0, rot: 0, zoom: 0 }; mode = null; } });
     el.addEventListener('pointermove', e => {
-      const q = P.get(e.pointerId); if (!q) return; const [x, y] = at(e), dx = x - q.x, dy = y - q.y;
+      const q = P.get(e.pointerId), [x, y] = at(e); if (!q) { if (this.tool && e.pointerType === 'mouse') this.tool.hover(x, y); return; } const dx = x - q.x, dy = y - q.y;
+      if (q.tool && e.buttons & 6) { q.tool = false; q.b = e.buttons & 2 ? 2 : 1; this.tool && this.tool.cancel(); }   // pravé nebo prostřední tlačítko během tahu ho zruší
+      if (q.tool) { q.x = x; q.y = y; if (this.tool) this.tool.move(x, y); return; }
       if (P.size === 1) {
         if (start && !start.far && Math.hypot(x - start.x, y - start.y) < 7) return; if (start) start.far = true;
-        if (q.b === 2 || q.b === 1 || e.shiftKey) { this.gaz += dx * 0.006; this.gtilt += dy * 0.005; } else if (this.plane(q.x, q.y, this.p0) && this.plane(x, y, this.p1)) { if (this.follow) { this.on.unfollow && this.on.unfollow(); this.follow = null; } const mx = this.p0.x - this.p1.x, mz = this.p0.z - this.p1.z; this.gx += mx; this.gz += mz; this.x += mx * 0.999; this.z += mz * 0.999; this.x = clamp(this.x, 0, N * M); this.z = clamp(this.z, 0, N * M); this.step(0); }
+        if (q.b === 2 || (q.b === 1 && !this.tool) || e.shiftKey) { this.gaz += dx * 0.006; this.gtilt += dy * 0.005; } else this.pan(q.x, q.y, x, y);
         q.x = x; q.y = y; this.limit(); this.moved++; return;
       }
       q.x = x; q.y = y; if (P.size !== 2 || !two) return; const n = pair(), s = two.sum, da = wrap(n.ang - two.ang), dt = n.my - two.my, f = n.len > 10 && two.len > 10 ? two.len / n.len : 1;
+      if (this.tool) { this.pan(two.mx, two.my, n.mx, n.my); s.rot += da; this.zoom(f, n.mx, n.my); if (Math.abs(s.rot) > 0.12) this.gaz -= da; n.sum = s; two = n; this.limit(); this.moved++; return; }   // při stavbě mapu posouvají dva prsty, naklání se tlačítky
       s.tilt += dt; s.rot += da; s.zoom += Math.log(f); if (!mode) { if (Math.abs(s.tilt) > 18 && Math.abs(s.zoom) < 0.07 && Math.abs(s.rot) < 0.09) mode = 'tilt'; else if (Math.abs(s.zoom) > 0.07 || Math.abs(s.rot) > 0.09) mode = 'turn'; }   // buď náklon, nebo přiblížení s otáčením; najednou by se to pralo
       if (mode === 'tilt') this.gtilt += dt * 0.0055; else if (mode === 'turn') { this.gaz -= da; this.zoom(f, n.mx, n.my); } n.sum = s; two = n; this.limit(); this.moved++;
     });
-    const up = e => { const q = P.get(e.pointerId); P.delete(e.pointerId); if (P.size) { start = null; two = null; } else if (q && start && !start.far && performance.now() - start.t < 600 && e.type === 'pointerup' && q.b === 0) this.on.tap && this.on.tap(start.x, start.y); if (!P.size) start = null; };
+    const up = e => { const q = P.get(e.pointerId); P.delete(e.pointerId); if (q && q.tool) { if (this.tool) { if (e.type === 'pointerup') this.tool.up(...at(e)); else this.tool.cancel(); } return; } if (P.size) { start = null; two = null; } else if (q && start && !start.far && performance.now() - start.t < 600 && e.type === 'pointerup' && q.b === 0) this.on.tap && this.on.tap(start.x, start.y); if (!P.size) start = null; };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', e => { e.preventDefault(); this.zoom(Math.exp(clamp(e.deltaY, -120, 120) * 0.0016), ...at(e)); }, { passive: false });
     const K = { ArrowUp: 'w', ArrowDown: 's', ArrowLeft: 'a', ArrowRight: 'd', '=': '+', _: '-' }, key = e => K[e.key] || e.key.toLowerCase();
