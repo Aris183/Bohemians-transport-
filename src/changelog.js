@@ -8,6 +8,10 @@ export const CHANGELOG = [
     '<b>🕹 Úplná kontrola</b> (auta a autobusy): zatáčíš sám a smíš i mimo silnici. Tlačítko <b>Vrátit na trasu</b> předá auto zpátky řidiči.',
     'Náraz auto poškodí, ve vodě se potopí, vlak ho zničí. Závory jdou prorazit; opravíš je klepnutím na přejezd.',
     'Na sněhu auto hůř zatáčí a elektrickým vozidlům ubývá baterie i při ručním řízení.' ] },
+  { v: '0.128', d: '23. 12. 2026', name: 'Města rostou pomaleji', items: [
+    'Města stavěla domy moc rychle. Tempo je teď podle OpenTTD: bez obsluhy přibude dům jednou za několik let, s autobusem asi dva až čtyři domy za rok, s plným zásobováním až osm.',
+    'Nová volba v Nastavení: <b>Růst měst</b> (pomalý, normální, rychlý).',
+    'Autobus mezi malými vesnicemi první rok prodělá, od druhého roku začne vydělávat.' ] },
   { v: '0.127', d: '23. 12. 2026', name: 'Hra v souboru a vztahy s městem', items: [
     '<b>Hra z telefonu na PC i zpátky:</b> ☰ → Uložit hru → <b>Uložit do souboru</b>. V telefonu jde soubor rovnou poslat. Na druhém zařízení dej Nahrát hru → Nahrát ze souboru.',
     'Klepni na dům a zlepši si hodnocení města: <b>🌳 Vysadit stromy</b>, nebo <b>🤝 Podplatit město</b>. Úplatek ale může prasknout.',
