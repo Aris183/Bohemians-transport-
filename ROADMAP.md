@@ -349,7 +349,11 @@ Ve hře jen lokomotivy ČSD 363 a řada 380. Zbytek (Avia A20–A31, Škoda 1203
 - **Podněty od testera (0.110):** *hotovo* zasypání vody (`COST.fill`, `commitFill`), most není vidět skrz kopec, závory a panely přejezdu v kabině, stejné mosty shora i z kabiny (`bridgeart.js`). *Hotovo (0.115):* úzký sloupec ikon vpravo a název nástroje nad ikonami. Samostatné tlačítko Nákup autor nechce, vozidla se kupují klepnutím na depo. *Další na řadě:* doladit podle ohlasu z telefonu.
 - **Opravy ovládání (0.111):** *hotovo* zbouraná zastávka v trase, výkup kolejí v mínusu, zpráva přes panel, trasa a délka nového vlaku, nechtěný oblouk, důvod při málo penězích. *Hotovo (0.112):* výmoly vznikají (22 za 3 roky na 35 polích; s opravami stojí asi 3 % výdělku, bez oprav ho sníží asi o 40 %), hra stojí pod výzvou k otočení, stará uložení jsou poznat. *Známé:* hry verzí 3–26 (20.–21. 12.) nejdou převést.
 - **Větší kolejové oblouky:** *hotovo (0.108)* tah za roh a kreslení přes víc polí (varianta A). *Známé:* v pohledu z kabiny má šikmá kolej dál zlomy místo oblouku. *Možný další krok (nerozhodnuto):* v ostré zatáčce vlak zpomalí, ve velkém oblouku jede naplno; změní výdělky, proto zvlášť a s měřením.
-- **Celá mapa ve 3D a otáčení pohledu:** možné, až budou mít 3D model domy, podniky, stanice a terén. Mezikrok bez přepisu hry: otáčení po čtvrtinách (4 pohledy). Stejný 3D svět by pak sloužil i pro **ruční řízení vozidel** (dnešní kabina kreslí okolí zvlášť a zjednodušeně).
+- **Celá mapa ve 3D (0.133, `lab/svet.html`, návrh a měření v `NAVRH-3d-krajina.md`):**
+  - *Hotovo, 1. etapa:* prohlížení, provoz včetně letadel a vrtulníků, volná kamera, roční období, vlastní uložené hry a kopie běžné hry.
+  - *Plány:* změřit na telefonu; stavění ve 3D; tlačítka řízení auta a letadla ve 3D; oddělit rozhraní hry od 2D mapy.
+  - *Známé:* na telefonu nezměřeno; na mapě 256 a ve vysoké kvalitě víc než 300 tis. trojúhelníků; chybí déšť, noc, lidé na nástupištích, lodě, minimapa a zvuky; vlaky mají jednodušší tvary z pohledu z kabiny; nová stavba ve 2D potřebuje ve 3D vlastní tvar.
+  - *Původní úvaha:* možné, až budou mít 3D model domy, podniky, stanice a terén. Mezikrok bez přepisu hry: otáčení po čtvrtinách (4 pohledy). Stejný 3D svět by pak sloužil i pro **ruční řízení vozidel** (dnešní kabina kreslí okolí zvlášť a zjednodušeně).
 - **Lodě** mají zatím jen návrh (`NAVRH-lode.md`), tlačítko v nabídce přibude s nimi.
 
 ### Reálné mapy

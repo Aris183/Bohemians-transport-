@@ -8,7 +8,7 @@ import { bodyLine } from './traffic.js';
 import { handOver } from './drive.js';
 
 export const SLOTS = 3;
-const VERSION = 49, KEY = (typeof window !== 'undefined' && window.BT_LAB ? 'bohemian-transport-lab-save-' : 'bohemian-transport-save-');   // grafická laboratoř (lab/) má vlastní uložené hry
+const VERSION = 49, KEY = (typeof window !== 'undefined' && window.BT_LAB ? window.BT_LAB === 'svet' ? 'bohemian-transport-svet-save-' : 'bohemian-transport-lab-save-' : 'bohemian-transport-save-');   // grafická laboratoř (lab/) má vlastní uložené hry
 // Starší verze, které jde ještě nahrát: chybějící údaje se doplní výchozí hodnotou.
 // Každý krok převede o jednu verzi výš (3 -> 4 -> 5).
 // 3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné.
