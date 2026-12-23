@@ -57,8 +57,11 @@ export function wireArms(x, y) {
 // ---- výška jízdní dráhy (vozovka nebo koleje) v metrech v bodě (fx, fy) ----
 // Most: výška mostovky v poli (x, y) v místě t (0 až 1 podél mostu).
 export function deckY(x, y, t) {
-  const dx = bridgeAxis(x, y) === 'x' ? 1 : 0, r = bridgeRun(x, y, dx, 1 - dx), base = bridgeBase(x, y); if (base) return base * LEV;
-  const ramp = Math.min(2, r.len / 2), k = Math.max(0, Math.min(1, Math.min(r.i + t, r.len - r.i - t) / ramp)); return deckHeight(btype(state.bridge[y][x]), r.len / 2, Math.max(2, r.len), false) * PX * 0.16 * (1 + ramp) * k * k * (3 - 2 * k);   // nižší a delší oblouk než na 2D mapě, ve skutečném měřítku by jinak byl hrbatý
+  const dx = bridgeAxis(x, y) === 'x' ? 1 : 0, r = bridgeRun(x, y, dx, 1 - dx); return deckProfile(btype(state.bridge[y][x]), bridgeBase(x, y), r.i, r.len, t);
+}
+// Totéž pro most, který ještě nestojí (náhled): typ 1 až 3, výška konců base, i-té pole z len.
+export function deckProfile(type, base, i, len, t) {
+  if (base) return base * LEV; const ramp = Math.min(2, len / 2), k = Math.max(0, Math.min(1, Math.min(i + t, len - i - t) / ramp)); return deckHeight(type, len / 2, Math.max(2, len), false) * PX * 0.16 * (1 + ramp) * k * k * (3 - 2 * k);   // nižší a delší oblouk než na 2D mapě, ve skutečném měřítku by jinak byl hrbatý
 }
 // Tunel: podlaha vede rovně mezi oběma vjezdy.
 export function tunnelFloor(fx, fy) {

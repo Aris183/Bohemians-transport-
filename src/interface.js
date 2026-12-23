@@ -65,7 +65,7 @@ const menuHelp = () => ({
   rails: 'Koleje, železniční depo a nádraží. Nejdřív postav koleje, na nich <b>nádraží</b> (1 pole na rovné koleji) a vedle nich <b>depo</b>, napojené kolejí. 🚜 Buldozer je po ruce i tady.',
 });
 const POWER_KEY = '<b>Barvy:</b> 🟢 pod proudem, 🟡 málo proudu, 🔴 bez proudu.';
-const modeHelp = () => ({
+export const modeHelp = () => ({
   hq: (state.firm.hq ? 'Sídlo firmy už stojí, tady ho <b>přestěhuješ</b> (' + hqCost() + ' Kč). ' : 'Sídlo firmy (první je <b>zdarma</b>). ') + 'Klepni na <b>rovnou volnou trávu</b> (2×2 pole).',
   stop: 'Klepni na <b>rovnou silnici</b> nejdál 3 pole od lesní těžby nebo pily. Náhled pak šipkami doladíš.',
   station: 'Klepni na <b>volnou trávu vedle silnice</b> (1×1) nejdál 3 pole od lesní těžby nebo pily. Auto do ní zajede z cesty a otočí se. Náhled pak šipkami doladíš.',
@@ -208,10 +208,11 @@ function showToolName() { const t = el('tbh'), k = sigOpen ? 'signal' : stGroup 
 // Zapne nástroj key (null = vypne). Klepnutí na už zapnutý nástroj ho vypne (to řeší volající).
 const POWER_TOOL = { wire: 'Trolej', subst: 'Měnírnu', pline: 'Vedení', exportSub: 'Hraniční rozvodnu', wind: 'Větrnou elektrárnu', solar: 'Solární elektrárnu', store: 'Úložiště' };
 const lockedTill = key => key === 'heliport' ? (currentYear() < HELI.year ? HELI.year : 0) : key === 'airportBig' ? (currentYear() < BIG_AIRPORT_YEAR ? BIG_AIRPORT_YEAR : 0) : key === 'exportSub' ? (currentYear() < EXPORT.year ? EXPORT.year : 0) : RENEW[key] ? (currentYear() < RENEW[key].year ? RENEW[key].year : 0) : POWER_TOOL[key] && currentYear() < WIRE_YEAR ? WIRE_YEAR : 0;   // nástroj, který se odemkne až od nějakého roku
+export const lockText = key => POWER_TOOL[key] && lockedTill(key) ? '⚡ ' + POWER_TOOL[key] + ' půjde stavět až <b>od roku ' + lockedTill(key) + '</b>.' : '';   // proč nástroj ještě nejde (i pro 3D svět), jinak nic
 function selectTool(key, keep) {
   if (key === 'airportBig' && lockedTill(key)) { say('🛫 Velké letiště půjde stavět až <b>od roku ' + BIG_AIRPORT_YEAR + '</b> (tehdy začala létat Praha-Ruzyně).'); return; }
   if (key === 'heliport' && lockedTill(key)) { say('🚁 Heliport půjde stavět až <b>od roku ' + HELI.year + '</b> (tehdy se začal sériově vyrábět československý vrtulník HC-2 Heli Baby).'); return; }
-  if (lockedTill(key)) { say('⚡ ' + POWER_TOOL[key] + ' půjde stavět až <b>od roku ' + lockedTill(key) + '</b>.'); return; }
+  if (lockedTill(key)) { say(lockText(key)); return; }
   cancelGhost();
   if (key !== 'signal') sigOpen = false;
   stGroup = keep ? stGroup : groupOf(key); showStationPanel();   // zruší i náhled stavby a nastaví mode = null
