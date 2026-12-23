@@ -386,7 +386,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `sound.js` | Zvuky: kdy co zazní, hlasitost, jednoduché zvuky z Web Audio jako náhrada. |
 | `samples.js` | Nahrávky z `audio/sfx/`: seznam souborů, stahování až při potřebě, smyčky, omezení počtu. |
 | `ambience.js` | Které smyčky jsou slyšet kolem středu obrazovky (vlak, auta, letadla, přejezd, podniky, les, voda, město). |
-| `music.js` | Přehrávač hudby: skladby z pole `TRACKS` po jedné v náhodném pořadí. Dokud je pole prázdné, ve hře se neukáže. |
+| `music.js` | Přehrávač hudby: skladby z pole `TRACKS` po jedné v náhodném pořadí. Výchozí stav je vypnuto; na zkoušku hrají skladby z Wikimedia Commons. |
 | `changelog.js` | Seznam změn s číslem verze a datem (Nastavení → Co je nového; verze i v hlavním menu). Při větší změně sem přidej záznam. |
 | `settings.js` | Nastavení hráče, které se ukládá do prohlížeče zvlášť od uložených her. |
 | `signals.js` | Typy semaforů: názvy, popisy pro hráče a pravidla, pro který směr semafor platí. |

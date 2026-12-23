@@ -1,6 +1,6 @@
 # Návrh hudby do hry
 
-Přehrávač je hotový (`src/music.js`), ale seznam skladeb je zatím prázdný a ve hře se proto nic neukazuje. **Skladby vybíráš ty.** Klepni na odkaz, poslechni si je a napiš čísla, která chceš.
+**Stav 0.141:** všech 19 skladeb je ve hře na zkoušku (Nastavení → Hudba, na začátku vypnutá). Hrají přímo z Wikimedia Commons, do repozitáře se zmenšené uloží jen ty vybrané. **Skladby vybíráš ty.** Klepni na odkaz, poslechni si je a napiš čísla, která chceš.
 
 Důležité:
 - **Nikdo je zatím neposlouchal.** Styl a poznámky jsou jen podle názvu, popisu a štítků na stránce skladby. Jak opravdu znějí, posoudíš až ty.
