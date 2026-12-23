@@ -10,9 +10,18 @@
 <body>
 <canvas id="v" aria-label="3D krajina"></canvas>
 <div id="names"></div>
-<div id="top"><button id="menuB" aria-label="Menu">☰</button><span id="date"></span><span id="money"></span><button id="speed">▶ ×1</button><span id="fps"></span><a id="back" href="../">← hra</a></div>
-<div id="ctl"><button id="home" aria-label="Výchozí pohled">🧭</button><button id="rl" aria-label="Otočit doleva">⟲</button><button id="rr" aria-label="Otočit doprava">⟳</button><button id="tu" aria-label="Víc shora">⤒</button><button id="td" aria-label="Víc z boku">⤓</button><button id="zi" aria-label="Přiblížit">＋</button><button id="zo" aria-label="Oddálit">－</button></div>
+<div id="marks"></div>
+<div id="top"><button id="menuB" aria-label="Menu">☰</button><span id="d"></span><button id="m" aria-label="Banka"></button><button id="sp">▶ ×1</button><span id="fps"></span><a id="back" href="../">← hra</a></div>
+<div id="ctl"><button id="home" aria-label="Výchozí pohled">🧭</button><button id="rl" aria-label="Otočit doleva">⟲</button><button id="rr" aria-label="Otočit doprava">⟳</button><button id="tiltU" aria-label="Víc shora">⤒</button><button id="tiltD" aria-label="Víc z boku">⤓</button><button id="zi" aria-label="Přiblížit">＋</button><button id="zo" aria-label="Oddálit">－</button></div>
 <div id="tools"></div>
+<div id="subtools" hidden></div>
+<div id="note" hidden></div>
+<div id="place" hidden></div>
+<div id="pick" hidden><span id="pickT"></span><button id="pickOk">✓ Hotovo</button></div>
+<!-- panely hry: plní je src/interface.js a src/depotui.js stejně jako na 2D mapě -->
+<div id="lp"></div><div id="fp"></div><div id="tp"></div><div id="bp"></div><div id="hp"></div><button id="px" aria-label="Zavřít" hidden>✕</button><div id="nv"></div>
+<!-- lišta nástrojů 2D hry: panely ji potřebují, ve 3D ji nahrazují #tools a #place -->
+<div id="ui" hidden><div id="i"></div><div id="gp"></div><div id="tb"></div><div id="bar"></div><div id="stp"></div><div id="brp"></div></div>
 <div id="tip" hidden></div>
 <div id="info" hidden></div>
 <div id="hint"></div>

@@ -1,6 +1,6 @@
 // Stavění ve 3D světě: sloupec nástrojů, tah prstem nebo myší, náhled na terénu s cenou a položení. Pravidla, ceny i hlášky jsou z hry (src/buildings.js), tvar tahu z src/linetool.js jako na 2D mapě.
-// Nový nástroj tažený po polích = řádek v TOOLS (klíč je režim z planLine / commitLine, ikona podle klíče z src/icons.js).
-import { Mesh, LineSegments, BufferGeometry, BufferAttribute, MeshBasicMaterial, LineBasicMaterial, Color, DoubleSide } from '../vendor/three.min.js';
+// Nový nástroj = řádek v TOOLS (tažený po polích: klíč je režim z planLine / commitLine; s potvrzením: place a režim v place.js; ikona podle klíče z src/icons.js).
+import { LineSegments, BufferGeometry, BufferAttribute, LineBasicMaterial } from '../vendor/three.min.js';
 import { N, SIZE, COST, DEMOLISH_COST, bldH } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { stationAtTile, stW, stH } from '../../src/world.js';
@@ -8,42 +8,42 @@ import { commitLine, inspectDemolish, fields } from '../../src/buildings.js';
 import { dragPlan } from '../../src/linetool.js';
 import { toolIcon } from '../../src/icons.js';
 import { S3, project } from './main.js';
-import { height, hint, refresh, tapped } from './ui.js';
+import { height, hint, refresh } from './ui.js';
+import { Tiles } from './tiles.js';
+import { tapped, closePanels } from './ops.js';
+import { placer, startPlace, endPlace, showReach, note } from './place.js';
 import { M, LEV, groundY, rideY, isWater } from './land.js';
 
+// Nástroje ve skupinách jako na 2D mapě; položka se jménem group se otevře vedle sloupce. place = staví se náhledem s potvrzením (place.js), ostatní tahem.
 export const TOOLS = [
-  { key: 'road', name: 'Silnice', help: () => 'Táhni jedním prstem: rovná silnice, ' + COST.road + ' Kč za pole. Dva prsty hýbou mapou a tah zruší.' },
-  { key: 'rail', name: 'Koleje', help: () => 'Táhni jedním prstem rovně, šikmo nebo za roh (vznikne oblouk), ' + COST.rail + ' Kč za pole. Dva prsty hýbou mapou a tah zruší.' },
+  { group: 'roads', name: 'Silnice', icon: 'road', tools: [
+    { key: 'road', name: 'Silnice', help: () => 'Táhni jedním prstem: rovná silnice, ' + COST.road + ' Kč za pole. Dva prsty hýbou mapou a tah zruší.' },
+    { key: 'stGoods', name: 'Nákladní zastávka', place: true, help: () => 'Klepni na <b>rovnou silnici</b> (průjezdná zastávka) nebo <b>vedle ní</b> (zastávka u cesty), nejdál 3 pole od podniku.' },
+    { key: 'stPax', name: 'Osobní zastávka', place: true, help: () => 'Klepni ve městě na <b>rovnou silnici</b> (průjezdná zastávka) nebo <b>vedle ní</b> (zastávka u cesty). Cestující chodí z domů do 3 polí.' },
+    { key: 'depot', name: 'Depo', place: true, help: () => 'Klepni na <b>volnou trávu vedle silnice</b>. Auta a autobusy pak koupíš klepnutím na hotové depo.' },
+  ] },
+  { group: 'rails', name: 'Železnice', icon: 'rail', tools: [
+    { key: 'rail', name: 'Koleje', help: () => 'Táhni jedním prstem rovně, šikmo nebo za roh (vznikne oblouk), ' + COST.rail + ' Kč za pole. Dva prsty hýbou mapou a tah zruší.' },
+    { key: 'railStation', name: 'Nádraží', help: () => 'Táhni <b>po rovné koleji nebo po trávě</b> tolik polí, jak dlouhé má být nádraží. Obdélníkem vznikne víc kolejí vedle sebe. ' + COST.railStation + ' Kč za pole.' },
+    { key: 'railDepot', name: 'Žel. depo', place: true, help: () => 'Klepni na <b>volnou trávu vedle koleje</b>. Vlaky pak koupíš klepnutím na hotové depo.' },
+  ] },
   { key: 'bulldoze', name: 'Bourat', help: () => 'Klepni na stavbu, nebo táhni obdélník přes silnice, koleje a les (' + DEMOLISH_COST.forest + ' Kč). Budovy tahem nezmizí. Dva prsty tah zruší.' },
 ];
+const toolOf = key => TOOLS.flatMap(t => t.tools || t).find(t => t.key === key);
 const el = id => document.getElementById(id), kc = v => Math.round(v).toLocaleString('cs-CZ') + ' Kč';
 const EDGE = 46, GRID = 7;   // okraj obrazovky, u kterého se kamera při tahu posouvá (px); dosah mřížky (pole)
 let drag = null, over = null, touch = true, camAt = 0, sound = null;   // over = pole pod myší bez stisku
 
 // ---------- náhled: pole ležící přesně na terénu a mřížka okolo prstu ----------
-const GOOD = new Color('#46e05a'), BAD = new Color('#f0412f'), LIFT = 0.3, INSET = 0.05;
-let area = null, veil = null, grid = null, gridAt = '';
+export const GOOD = '#46e05a', BAD = '#f0412f';
+let area = null, grid = null, gridAt = '';
 function meshes(scene) {
-  const mk = (opacity, depthTest) => new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity, depthTest, depthWrite: false, side: DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const g = new BufferGeometry(); area = new Mesh(g, mk(0.5, true)); veil = new Mesh(g, mk(0.22, false));   // veil: slabě prosvítá i pod domem a lesem
+  area = new Tiles(scene, 0.5, 0.22, 5);
   const l = new BufferGeometry(), n = (2 * GRID + 1) * (2 * GRID + 2) * 4; l.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3)); l.setAttribute('color', new BufferAttribute(new Float32Array(n * 4), 4));
-  grid = new LineSegments(l, new LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false }));
-  [area, veil, grid].forEach((m, i) => { m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = 5 + i; scene.add(m); });
+  grid = new LineSegments(l, new LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false })); grid.frustumCulled = false; grid.matrixAutoUpdate = false; grid.visible = false; grid.renderOrder = 7; scene.add(grid);
 }
-function drawTiles(tiles) {
-  const g = area.geometry, n = tiles.length; area.visible = veil.visible = n > 0; if (!n) return; let p = g.attributes.position;
-  if (!p || p.count < n * 4) {   // zásobník roste po dvojnásobcích; dva trojúhelníky pole mají stejnou úhlopříčku jako terén
-    const cap = Math.max(64, 2 ** Math.ceil(Math.log2(n))); g.dispose(); g.setAttribute('position', p = new BufferAttribute(new Float32Array(cap * 12), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(cap * 12), 3)); g.setIndex(new BufferAttribute(new Uint32Array(cap * 6), 1));
-  }
-  const c = g.attributes.color, I = g.index, y = [0, 0, 0, 0], U = [INSET, 1 - INSET, 1 - INSET, INSET], V = [INSET, INSET, 1 - INSET, 1 - INSET];
-  tiles.forEach((t, i) => {
-    const at = state.bridge[t.y][t.x] ? rideY : groundY, col = t.ok ? GOOD : BAD, v = i * 4;
-    for (let k = 0; k < 4; k++) { y[k] = at(t.x + U[k], t.y + V[k]); p.setXYZ(v + k, (t.x + U[k]) * M, y[k] + LIFT, (t.y + V[k]) * M); c.setXYZ(v + k, col.r, col.g, col.b); }
-    const o = Math.abs(y[0] - y[2]) > Math.abs(y[1] - y[3]) + 1e-6 ? 1 : 0, q = [0, 1, 2, 0, 2, 3]; for (let k = 0; k < 6; k++) I.setX(i * 6 + k, v + (q[k] + o) % 4);
-  });
-  p.needsUpdate = c.needsUpdate = I.needsUpdate = true; g.setDrawRange(0, n * 6);
-}
-function drawGrid(t) {
+const drawTiles = tiles => area.show(tiles.map(t => ({ x: t.x, y: t.y, c: t.ok ? GOOD : BAD })));
+export function drawGrid(t) {
   const k = t ? t.x + ',' + t.y : ''; grid.visible = !!t; if (!t || k === gridAt) return; gridAt = k;
   const p = grid.geometry.attributes.position, c = grid.geometry.attributes.color, R = GRID; let n = 0;
   const pt = (x, y) => { p.setXYZ(n, x * M, state.hgt[y][x] * LEV + 0.35, y * M); c.setXYZW(n++, 0.01, 0.03, 0.03, Math.max(0, 0.6 * (1 - Math.hypot(x - t.x - 0.5, y - t.y - 0.5) / (R + 0.6)))); };
@@ -66,7 +66,8 @@ function preview(d) {
   let plan = dragPlan(state.mode, d, tilePx(d.end)); if (state.mode === 'bulldoze' && plan.tiles.length === 1) plan = target(d.end, plan);
   state.line = plan; drawTiles(plan.tiles); drawGrid(d.end);
   const bad = plan.count ? 1 - plan.ok : plan.tiles.length - plan.ok, tip = el('tip'), cost = plan.cost < 0 ? '+' + kc(-plan.cost) : kc(plan.cost);
-  const text = plan.ok ? '<b>' + cost + '</b> · ' + fields(plan.count ? plan.tiles.length : plan.ok) + (plan.curve ? ' · oblouk' : '') : '', no = wet(plan) ? 'přes vodu to nejde' : plan.why || (plan.poor ? 'nemáš dost peněz' : plan.ok ? fields(bad) + ' nejde' : 'tady to nejde');
+  const st = plan.station; showReach(st && st.ok ? { ...st.o, w: st.w, h: st.h } : null); note(st && st.ok ? st.info : '');
+  const text = plan.ok ? '<b>' + cost + '</b> · ' + fields(plan.count ? plan.tiles.length : plan.ok) + (plan.curve ? ' · oblouk' : '') : '', no = wet(plan) ? 'přes vodu to nejde' : plan.why || (st && st.msg) || (plan.poor ? 'nemáš dost peněz' : plan.ok ? fields(bad) + ' nejde' : 'tady to nejde');
   tip.innerHTML = text + (bad ? (text ? '<br>' : '') + '<em>' + no + '</em>' : ''); tip.className = plan.ok ? '' : 'bad'; tip.hidden = false; place(d.px, d.py);
 }
 // Cena je nad prstem, u horního okraje vedle něj: nikdy ne pod ním.
@@ -74,7 +75,7 @@ function place(px, py) {
   const tip = el('tip'), w = tip.offsetWidth, h = tip.offsetHeight, up = touch ? 62 : 22, r = S3.rig; let x = px - w / 2, y = py - up - h; if (y < 54) { y = Math.max(54, py - h / 2); x = px + up + w > r.w - 4 ? px - up - w : px + up; }
   tip.style.transform = 'translate(' + Math.round(Math.max(4, Math.min(r.w - w - 4, x))) + 'px,' + Math.round(y) + 'px)';
 }
-function clear() { drag = over = null; state.line = null; drawTiles([]); drawGrid(null); el('tip').hidden = true; }
+function clear() { drag = over = null; showReach(null); note(''); state.line = null; drawTiles([]); drawGrid(null); el('tip').hidden = true; }
 
 // ---------- tah ----------
 const solid = (x, y) => height(x, y) || (state.bridge[y][x] ? Math.max(0, rideY(x + 0.5, y + 0.5) - groundY(x + 0.5, y + 0.5)) : 0);
@@ -96,15 +97,21 @@ const tool = {
 };
 function commit(mode, d, plan) {
   if (state.sfxQ) state.sfxQ.length = 0; const water = wet(plan), msg = commitLine(mode, d.start, d.end, d.corner); state.line = null;
-  const X = plan.tiles.map(t => t.x), Y = plan.tiles.map(t => t.y), low = a => a.reduce((p, q) => Math.min(p, q)), top = a => a.reduce((p, q) => Math.max(p, q));
+  built(plan.tiles.concat(plan.station ? plan.station.ladder || [] : []));
+  hint(msg + (water ? ' Přes vodu vede jen most a ten se ve 3D zatím stavět nedá, zkus ji objet.' : ''), 7); soundOf(msg);
+}
+// Po každé stavbě: změněné bloky se postaví hned a rozhraní se srovná. tiles = pole, kterých se stavba týkala.
+export function built(tiles) {
+  const X = tiles.map(t => t.x), Y = tiles.map(t => t.y), low = a => a.reduce((p, q) => Math.min(p, q)), top = a => a.reduce((p, q) => Math.max(p, q));
   S3.world.rebuildNow(low(X), low(Y), top(X), top(Y), 30); S3.moving.scan(); refresh(true);
-  hint(msg + (water ? ' Přes vodu vede jen most a ten se ve 3D zatím stavět nedá, zkus ji objet.' : ''), 7);
+}
+export function soundOf(msg) {
   if (sound) { const q = (state.sfxQ || []).splice(0); if (q.length) sound.sfx(q.includes('raze') ? 'raze' : q[0]); sound.soundForMessage(msg); }
 }
 
 // Každý snímek před krokem kamery: posun u okraje obrazovky a pole pod prstem, když se pohnula kamera; pole pod myší nejvýš jednou za snímek.
 export function buildFrame(dt) {
-  const r = S3.rig; if (!r.tool) return;
+  const r = S3.rig; if (r.tool !== tool) return;
   if (drag) {
     const push = (v, max) => v < EDGE ? v / EDGE - 1 : v > max - EDGE ? 1 - (max - v) / EDGE : 0, ex = drag.far ? push(drag.px, r.w) : 0, ey = drag.far ? push(drag.py, r.h) : 0;
     if (ex || ey) { const v = r.gd * 0.8 * dt, c = Math.cos(r.az), s = Math.sin(r.az); r.gx += (c * ey + s * ex) * v; r.gz += (s * ey - c * ex) * v; r.limit(); r.moved++; }
@@ -113,16 +120,23 @@ export function buildFrame(dt) {
 }
 
 // ---------- výběr nástroje ----------
-export function pickTool(key) {
-  if (!area) return; clear(); state.mode = key; S3.rig.tool = key ? tool : null; gridAt = '';
-  for (const b of el('tools').children) { const on = (b.dataset.k || null) === key; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
-  if (!key) return; hint(TOOLS.find(t => t.key === key).help(), 7); refresh(false);
-  if (!sound) import('../../src/sound.js').then(m => { if (!sound) { sound = m; m.initSound(); } }).catch(() => { /* bez zvuku */ });   // zvuky hry se stahují až se stavěním
+let open = null;   // otevřená skupina nástrojů
+export function openGroup(g) {
+  open = g; const sub = el('subtools'), G = TOOLS.find(t => t.group === g); sub.textContent = ''; sub.hidden = !G; if (G) G.tools.forEach(t => sub.append(button(t.key, t.name, toolIcon(t.key)))); marks();
 }
-export function initBuild(scene) {
-  meshes(scene); const box = el('tools');
-  const add = (key, name, icon) => { const b = document.createElement('button'); b.dataset.k = key; b.append(icon, name); b.setAttribute('aria-label', name); b.onclick = () => { b.blur(); pickTool(key && state.mode !== key ? key : null); }; box.append(b); };   // druhé klepnutí nástroj vypne
-  const eye = document.createElement('i'); eye.textContent = '👁'; add('', 'Prohlížet', eye); for (const t of TOOLS) add(t.key, t.name, toolIcon(t.key) || ''); pickTool(null);
-  addEventListener('keydown', e => { if (e.key !== 'Escape' || !el('ov').hidden) return; if (drag) clear(); else pickTool(null); });   // Esc: nejdřív zruší tah, podruhé vypne nástroj
+function marks() { for (const b of document.querySelectorAll('#tools button, #subtools button')) { const on = b.dataset.g ? b.dataset.g === open : b.dataset.k !== undefined && (b.dataset.k || null) === state.mode && !(open && !b.dataset.k); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } }
+export function pickTool(key) {
+  if (!area) return; clear(); endPlace(); if (key) closePanels(); const t = toolOf(key); state.mode = key; S3.rig.tool = !key ? null : t && !t.place ? tool : placer; gridAt = ''; marks();
+  if (!key) return; if (S3.rig.tool === placer) startPlace(key); if (t) hint(t.help(), 7); refresh(false);
+  if (!sound) import('../../src/sound.js').then(m => { if (!sound) { sound = m; m.initSound(); } }).catch(() => { /* bez zvuku */ });   // zvuky hry se zapnou až se stavěním
+}
+function button(key, name, icon) { const b = document.createElement('button'); b.dataset.k = key; b.append(icon || '', name); b.setAttribute('aria-label', name); b.onclick = () => { b.blur(); if (!key) openGroup(null); pickTool(key && state.mode !== key ? key : null); }; return b; }   // druhé klepnutí nástroj vypne
+export function initBuild(scene, fleetPanel) {
+  meshes(scene); const box = el('tools'), pic = t => { const e = document.createElement('i'); e.textContent = t; return e; };
+  box.append(button('', 'Prohlížet', pic('👁')));
+  for (const t of TOOLS) { if (!t.group) { const b = button(t.key, t.name, toolIcon(t.key)); b.addEventListener('click', () => openGroup(null)); box.append(b); continue; }
+    const b = document.createElement('button'); b.dataset.g = t.group; b.append(toolIcon(t.icon), t.name); b.onclick = () => { b.blur(); const g = open === t.group ? null : t.group; pickTool(null); closePanels(); openGroup(g); }; box.append(b); }
+  const all = document.createElement('button'); all.append(pic('📊'), 'Přehled'); all.onclick = () => { all.blur(); openGroup(null); pickTool(null); fleetPanel(); }; box.append(all); pickTool(null);
+  addEventListener('keydown', e => { if (e.key !== 'Escape' || !el('ov').hidden) return; if (drag) clear(); else if (state.mode) pickTool(null); else { openGroup(null); closePanels(); } });   // Esc: nejdřív zruší tah, potom nástroj, potom zavře panel
   el('v').addEventListener('pointerleave', () => { if (!drag && over) clear(); });
 }
