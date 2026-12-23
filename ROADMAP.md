@@ -141,8 +141,8 @@ Seřazeno od nejdůležitějších.
 - **Elektrická vozidla ve 3D (0.140, hotovo):** `electric3d.js`, `evlook.js`. *Zbývá:* ověřit rozměry a tvary podle fotek, Tesla Semi má tuhý návěs.
 - **Postupný přechod do 3D světa (schváleno 23. 12. 2026):** 3D dostane po krocích všechno, co umí 2D, a pak se stane hlavním světem. 2D zůstane jako záloha pro slabé telefony, nové kreslení už se do ní nepřidává.
   1. ~~Silnice, koleje a bourání~~ (hotovo, 0.142: `lab/world3d/build.js`, `src/linetool.js`). *Známé:* ve 3D chybí zprávy ze simulace a zvuky provozu, zvuk úplně první stavby může chybět.
-  2. Nádraží, zastávky, depa, nákup vozidel a příkazy (na řadě).
-  3. Mosty, tunely, úpravy terénu, semafory a elektřina.
+  2. ~~Nádraží, zastávky, depa, nákup vozidel a příkazy~~ (hotovo, 0.145: `ops.js`, `place.js`, `src/route.js`). *Známé:* hláška po nákupu chvíli překrývá spodek okna; noviny a nápověda ve 3D chybí.
+  3. Mosty, tunely, úpravy terénu, semafory a elektřina (na řadě).
   4. Letiště, přístavy, minimapa, počasí a zvuky.
   5. 3D jako výchozí svět a převod uložených her, až ho autor s testerem vyzkoušejí a potvrdí.
 - **Optimalizace 2D a simulace (0.144, hotovo):** hledání cest, semafory, cestující, měsíční součty, start a posouvání; měří `tools/measure-perf.js`. *Známé:* rychlé oddálení a skok na jiné místo velké mapy se na zpomaleném procesoru zadrží až na 1–2 s, na skutečném telefonu nezměřeno. *Návrh:* automatická kvalita ve 2D a postupné dokreslení mapy po oddálení (bylo by vidět, nutné schválit).
