@@ -38,5 +38,5 @@ export function showRivals(p, { h, btn, say, refresh }) {
   }
   if (sold) { const b = btn('+10 % zpět za ' + kc(backPrice()), act(buyBack), 'ok'); b.disabled = state.money < backPrice(); row.appendChild(b); }
   if (row.firstChild) own.appendChild(row); p.appendChild(own);
-  if (R.news.length) p.appendChild(h('div', '<b>Zprávy z dopravy</b>' + R.news.slice(-6).reverse().map(n => '<br><small>' + n.y + ' · ' + n.t + '</small>').join(''), 'full'));
+  if (R.news.length) p.appendChild(h('div', '<b>Zprávy z dopravy</b>' + R.news.slice(-6).reverse().map(n => '<br><small>' + n.y + ' · <b>' + n.n + '</b>: ' + n.t + '</small>').join(''), 'full'));
 }

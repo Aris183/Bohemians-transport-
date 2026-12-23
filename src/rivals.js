@@ -39,17 +39,17 @@ export const controlled = f => f.pct > 50;   // hráč má rozhodující vliv: f
 export const lineName = l => ((town(l.a) || {}).name || '?') + ' – ' + ((town(l.b) || {}).name || '?');
 function rnd() { const R = state.rivals, a = R.rng = (R.rng + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
 // Zpráva o firmě: vždy do novin (rubrika v newspaper.js), důležitá i hned dole v hlášce.
-function news(text, now) { const R = state.rivals; R.news.push({ y: year(), t: text }); if (R.news.length > NEWS_MAX) R.news.shift(); if (now) notify('🏢 ' + text); }
+function news(f, text, now) { const R = state.rivals; R.news.push({ y: year(), n: f.name, t: text }); if (R.news.length > NEWS_MAX) R.news.shift(); if (now) notify('🏢 <b>' + f.name + '</b>: ' + text); }   // v uložené hře nesmí být HTML (loadText v saves.js)
 
 // Zapne konkurenci v nové hře. level 'off' = state.rivals zůstane null a nic dalšího se nepočítá.
 export function initRivals(lv) {
   state.rivals = RIVAL_LEVELS[lv] && lv !== 'off' ? { level: lv, rng: (state.seed ^ 0x5bd1e995) >>> 0, nextId: 1, next: state.day + RIVAL_LEVELS[lv].start, firms: [], pairs: {}, sold: [], news: [] } : null;
 }
 export function foundFirm(name) {
-  const R = state.rivals, used = new Set(R.firms.map(f => f.name).concat(R.news.map(n => n.t.split('</b>')[0].slice(3)))), free = RIVAL_NAMES.filter(n => !used.has(n)), list = free.length ? free : RIVAL_NAMES.filter(n => !R.firms.some(f => f.name === n));
+  const R = state.rivals, used = new Set(R.firms.map(f => f.name).concat(R.news.map(n => n.n))), free = RIVAL_NAMES.filter(n => !used.has(n)), list = free.length ? free : RIVAL_NAMES.filter(n => !R.firms.some(f => f.name === n));
   const cols = RIVAL_COLORS.filter(c => !R.firms.some(f => f.color === c)), pick = l => l[Math.floor(rnd() * l.length)];
   const f = { id: R.nextId++, name: name || pick(list), color: cols[0] || pick(RIVAL_COLORS), founded: state.day, money: Math.round(START_MONEY * level().money * econ.factor), loan: 0, infra: 0, lines: [], hist: [], red: 0, pct: 0, paid: 0, months: 0, mood: 1, crisis: 0, tried: [] };
-  R.firms.push(f); R.next = state.day + level().gap; news('<b>' + f.name + '</b>: vznikla nová dopravní firma.', true); return f;
+  R.firms.push(f); R.next = state.day + level().gap; news(f, 'vznikla nová dopravní firma.', true); return f;
 }
 
 // ---- hodnota firem a podíly ----
@@ -77,10 +77,10 @@ export function buyStake(id) {
   state.money -= p; book('stakeBuy', -p); f.pct += STAKE.step; f.paid += p;   // peníze dostanou dosavadní majitelé, ne firma (jinak by se levným převzetím zadlužené firmy dalo vydělat)
   dirty();
   if (f.pct >= 100) {
-    const c = takeoverCash(f); state.money += c; if (c) book('stakeSell', c); close(f); news('<b>' + f.name + '</b>: firmu převzala tvoje společnost.');
+    const c = takeoverCash(f); state.money += c; if (c) book('stakeSell', c); close(f); news(f, 'firmu převzala tvoje společnost.');
     return '<b>' + f.name + '</b> je celá tvoje. Její autobusy se prodaly a s hotovostí ti připadlo ' + c + ' Kč.';
   }
-  if (f.pct > 50 && f.pct - STAKE.step <= 50) { news('<b>' + f.name + '</b>: rozhodující podíl získala tvoje společnost.'); computeCut(); return 'Máš ' + f.pct + ' % a rozhodující vliv. <b>' + f.name + '</b> ti přestala konkurovat.'; }
+  if (f.pct > 50 && f.pct - STAKE.step <= 50) { news(f, 'rozhodující podíl získala tvoje společnost.'); computeCut(); return 'Máš ' + f.pct + ' % a rozhodující vliv. <b>' + f.name + '</b> ti přestala konkurovat.'; }
   return 'Koupeno za ' + p + ' Kč. Ve firmě <b>' + f.name + '</b> máš ' + f.pct + ' %.';
 }
 export function sellStake(id) {
@@ -104,7 +104,7 @@ export function sellOwn(id) {
   const bad = whyNotSellOwn(); if (bad) return bad;
   const f = buyers().find(q => q.id === id) || buyers()[0], p = ownPrice(), own = Math.min(p, Math.max(0, f.money * 0.5)) / p;   // část zaplatí firma ze svého, zbytek její společníci; dividendy se dělí stejně
   f.money -= Math.round(p * own); state.rivals.sold.push({ id: f.id, paid: p / econ.factor, own }); state.money += p; book('stakeSell', p); dirty();
-  news('<b>' + f.name + '</b>: firma koupila ' + STAKE.step + ' % tvojí společnosti.');
+  news(f, 'firma koupila ' + STAKE.step + ' % tvojí společnosti.');
   return '<b>' + f.name + '</b> koupila ' + STAKE.step + ' % tvojí firmy za ' + p + ' Kč. Bude dostávat díl zisku, dokud podíl neodkoupíš.';
 }
 export const backPrice = () => { const s = state.rivals && state.rivals.sold[state.rivals.sold.length - 1]; return s ? Math.round(Math.max(s.paid * econ.factor, playerValue() * STAKE.step / 100) * STAKE.back) : 0; };   // nikdy ne levněji, než za kolik se prodal
@@ -159,10 +159,10 @@ const setupCost = (f, D) => Math.round(D * COST.road / 2) + 2 * COST.paxStop + (
 function openLine(f, a, b, n) {
   const m = roadModel('bus'), D = Math.abs(a.x - b.x) + Math.abs(a.y - b.y), s = setupCost(f, D), p = activePair(a.id, b.id), l = { a: a.id, b: b.id, kind: 'bus', since: state.day, cars: Array.from({ length: n }, () => newCar(m)), share: p ? 0 : 1, profit: 0, loss: 0, out: 0, room: 1 };
   f.money -= s + n * priceOf(m.cost); f.infra += s; f.lines.push(l);
-  news('<b>' + f.name + '</b>: nová autobusová linka ' + lineName(l) + '.', !!p); return l;
+  news(f, 'nová autobusová linka ' + lineName(l) + '.', !!p); return l;
 }
 export { openLine as openRivalLine };
-function closeLine(f, l, why, part = 1) { f.lines = f.lines.filter(q => q !== l); f.money += Math.round(part * l.cars.reduce((s, c) => s + sellPrice(c), 0)); f.infra *= f.lines.length / (f.lines.length + 1); if (why) news('<b>' + f.name + '</b>: ' + why, !!activePair(l.a, l.b)); }
+function closeLine(f, l, why, part = 1) { f.lines = f.lines.filter(q => q !== l); f.money += Math.round(part * l.cars.reduce((s, c) => s + sellPrice(c), 0)); f.infra *= f.lines.length / (f.lines.length + 1); if (why) news(f, why, !!activePair(l.a, l.b)); }
 // Hledá novou linku: nejlepší poměr výdělku a ceny. Klidná firma se občas splete.
 function expand(f) {
   const lv = level(), R = state.rivals, m = roadModel('bus'), price = priceOf(m.cost), T = state.towns, list = [], taken = new Set(R.firms.flatMap(q => q.lines.map(l => key(l.a, l.b))));
@@ -183,8 +183,8 @@ function close(f) { const R = state.rivals; R.firms = R.firms.filter(q => q !== 
 // Měsíc jedné firmy: výdělek a náklady linek, úrok, dividendy, obnova autobusů, rušení a otevírání linek, krach.
 function monthFirm(f) {
   const lv = level(), K = FIRM.crisis; let profit = 0; f.months++;
-  if (f.crisis > 0) { if (--f.crisis === 0) { f.mood = 1; news('<b>' + f.name + '</b>: firma se zvedá z krize.'); } }
-  else if (f.months > 24 && rnd() < K.chance) { f.crisis = K.min + Math.floor(rnd() * (K.max - K.min)); f.mood = K.low + rnd() * (K.high - K.low); f.money -= Math.round(Math.max(0, f.money) * K.hole * rnd()); news('<b>' + f.name + '</b>: firma má potíže, ubývají jí zákazníci.', f.pct > 0); }
+  if (f.crisis > 0) { if (--f.crisis === 0) { f.mood = 1; news(f, 'firma se zvedá z krize.'); } }
+  else if (f.months > 24 && rnd() < K.chance) { f.crisis = K.min + Math.floor(rnd() * (K.max - K.min)); f.mood = K.low + rnd() * (K.high - K.low); f.money -= Math.round(Math.max(0, f.money) * K.hole * rnd()); news(f, 'firma má potíže, ubývají jí zákazníci.', f.pct > 0); }
   f.lines = f.lines.filter(l => town(l.a) && town(l.b));
   f.lines.slice().forEach(l => {
     const a = town(l.a), b = town(l.b), p = activePair(l.a, l.b), goal = !p ? 1 : controlled(f) ? 0 : lv.take * clamp((lv.good - pairService(p)) / (lv.good - SERVICE.bad));
@@ -198,7 +198,7 @@ function monthFirm(f) {
     if (l.cars.length > 1 && r.full * l.cars.length < (l.cars.length - 1) * 0.7) f.money += sellPrice(l.cars.pop());   // zbytečný autobus prodá
   });
   profit -= priceOf(FIRM.office + FIRM.staff * f.lines.reduce((s, l) => s + l.cars.length, 0)) + Math.round(f.loan * INTEREST);
-  if (f.lines.length && rnd() < FIRM.accident) { const c = roadModel('bus'), loss = Math.round(priceOf(c.cost) * (0.5 + rnd())), t = ['nehoda autobusu', 'stávka řidičů', 'požár v garáži'][Math.floor(rnd() * 3)]; profit -= loss; news('<b>' + f.name + '</b>: ' + t + ', škoda ' + loss + ' Kč.'); }
+  if (f.lines.length && rnd() < FIRM.accident) { const c = roadModel('bus'), loss = Math.round(priceOf(c.cost) * (0.5 + rnd())), t = ['nehoda autobusu', 'stávka řidičů', 'požár v garáži'][Math.floor(rnd() * 3)]; profit -= loss; news(f, t + ', škoda ' + loss + ' Kč.'); }
   f.money += profit; f.profit = profit; f.hist.unshift(profit); f.hist.length = Math.min(12, f.hist.length);
   if (profit > 0 && f.money > 0) {   // dividendy všem majitelům; bohatá firma vyplatí i přebytek
     const all = Math.min(f.money, profit * STAKE.pay + Math.max(0, f.money - START_MONEY * FIRM.cash * lv.money * econ.factor) / FIRM.spread), mine = Math.round(all * f.pct / 100); f.money -= Math.round(all); f.div = mine;
@@ -210,7 +210,7 @@ function monthFirm(f) {
     else if (f.lines.length) closeLine(f, f.lines.slice().sort((p, q) => p.profit - q.profit)[0], 'kvůli dluhům prodala linku.', 0.5);
   }
   f.red = f.money < 0 ? f.red + 1 : 0; f.empty = f.lines.length ? 0 : (f.empty || 0) + 1;
-  if (f.red >= BANKRUPT_MONTHS || f.empty > 36) { news('<b>' + f.name + '</b>: ' + (f.red ? 'firma zkrachovala.' : 'firma ukončila činnost.') + (f.pct ? ' Tvůj podíl ' + f.pct + ' % propadl.' : ''), true); close(f); return; }
+  if (f.red >= BANKRUPT_MONTHS || f.empty > 36) { news(f, (f.red ? 'firma zkrachovala.' : 'firma ukončila činnost.') + (f.pct ? ' Tvůj podíl ' + f.pct + ' % propadl.' : ''), true); close(f); return; }
   if (f.months % lv.pause === f.id % lv.pause && f.money > 0 && !f.crisis) {
     const m = roadModel('bus'), pr = priceOf(m.cost), l = f.lines.find(q => q.cars.length < lv.cars && q.profit > 0 && q.room < 0.9 && linePlan(f, town(q.a), town(q.b), q.cars.length + 1, m, q.share).profit > q.profit + pr / 30 + priceOf(FIRM.staff));
     if (l && f.money > pr * 1.2) { l.cars.push(newCar(m)); f.money -= pr; } else if (f.lines.length < lv.lines) expand(f);
@@ -231,7 +231,7 @@ export function rivalsMonthly() {
 }
 
 // Zprávy pro noviny vydané 1. ledna roku y: nejvýš tři z loňska, bez značek.
-export const firmNews = y => (state.rivals ? state.rivals.news.filter(n => n.y === y - 1).slice(-3).map(n => n.t.replace(/<[^>]+>/g, '')) : []);
+export const firmNews = y => (state.rivals ? state.rivals.news.filter(n => n.y === y - 1).slice(-3).map(n => n.n + ': ' + n.t) : []);
 
 // ---- texty do panelů budov ----
 export function rivalTownLines(t) {
