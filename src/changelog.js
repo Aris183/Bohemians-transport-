@@ -2,6 +2,14 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.152', d: '24. 12. 2026', name: 'Z kabiny a řízení ve 3D', items: [
+    'V panelu jedoucího vozidla ve 3D světě je <b>👁 Z kabiny a řízení</b>. Svezeš se autem, vlakem, letadlem, vrtulníkem i lodí.',
+    'Přepínáš pohled <b>z kabiny, zezadu a volnou kameru</b>, tahem se rozhlížíš.',
+    'Auta, autobusy a vlaky <b>řídíš plynem a brzdou</b>, silniční vozidla i v úplné kontrole.',
+    'Vidíš rychlost, povolenou rychlost, nejbližší semafor a u letadel výšku.',
+    'Tunely mají vnitřek se světly a je jimi vidět skrz.',
+    '✕ nebo Zpět v telefonu tě vrátí tam, kde jsi byl.',
+  ] },
   { v: '0.151', d: '24. 12. 2026', name: 'Zvuky a počasí ve 3D', items: [
     'Ve 3D světě slyšíš <b>provoz</b> podle toho, kam se díváš. Čím výš je kamera, tím je tišší, při sledování zní hlavně tvoje vozidlo.',
     'Ve 3D <b>prší a sněží</b>, obloha se zatáhne a v dálce je mlha.',

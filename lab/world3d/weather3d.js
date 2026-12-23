@@ -9,6 +9,7 @@ import { FOG } from './sky.js';
 
 const COUNT = { low: 500, medium: 1300, high: 2200 }, MAX = 2200;
 const C = { fog: [new Color('#c9dcea'), new Color('#9ba7b2'), new Color('#ccd4dc')], high: [new Color('#6ea3d8'), new Color('#76838f'), new Color('#aab6c2')], sea: [new Color('#a9cbe6'), new Color('#8c9aa6'), new Color('#b4c0ca')], deep: [new Color('#2c6f8e'), new Color('#2f5563'), new Color('#3b6272')], sun: [new Color('#fff1d6'), new Color('#e6ebf0')] };
+export const cover = { on: false };   // kamera je pod střechou (tunel): nekape
 export const mood = { cloud: 0, mist: 0, snowy: 0, rain: 0, snow: 0, drops: 0 };   // co je právě vidět (i pro test)
 let drops = null, L = null, skyU = null, seaU = null, fog = null, fresh = true; const at = new Vector3(), was = new Vector3(), dir = new Vector3(), off = new Vector3(), vel = new Vector3();
 
@@ -37,7 +38,7 @@ export function weatherFrame(dt, rig, quality, Qn) {
   blend(FOG, C.fog); blend(skyU.high.value, C.high); blend(seaU.skyc.value, C.sea); blend(seaU.deep.value, C.deep); skyU.cloud.value = mood.cloud; seaU.glint.value = 1 - mood.cloud; fog.color.copy(FOG);
   L.sun.intensity = 2.5 * (1 - 0.7 * mood.cloud); L.sun.color.copy(C.sun[0]).lerp(C.sun[1], mood.cloud); L.hemi.intensity = 1.75 * (1 - 0.16 * mood.cloud);
   if (mood.mist > 0.01) { Qn.far = Math.max(rig.d * 1.5 + 420, Qn.far * (1 - 0.5 * mood.mist)); fog.far = Qn.far; fog.near = Qn.far * (0.42 - 0.24 * mood.mist); Qn.far += 60; }
-  const snow = w.snow > w.rain, k = snow ? w.snow : w.rain, u = drops.material.uniforms, n = k < 0.06 ? 0 : Math.round(COUNT[quality] * (0.3 + 0.7 * k)); mood.drops = n; drops.visible = n > 0; if (!n) return; drops.geometry.instanceCount = n;
+  const snow = w.snow > w.rain, k = snow ? w.snow : w.rain, u = drops.material.uniforms, n = k < 0.06 ? 0 : Math.round(COUNT[quality] * (0.3 + 0.7 * k)); mood.drops = n; drops.visible = n > 0 && !cover.on; if (!n) return; drops.geometry.instanceCount = n;
   // krychle roste s nejbližší vykreslovanou vzdáleností, takže kapky vypadají stejně hustě zblízka i zdálky
   const box = Math.max(46, rig.cam.near * 7.5), c = rig.cam, wind = windNow(); c.getWorldDirection(dir); at.copy(c.position).addScaledVector(dir, box * 0.56); dt = Math.min(dt, 0.1);
   if (snow) vel.set(-0.05 - wind * 0.1, -0.13, 0.03); else vel.set(-0.1 - wind * 0.28, -1.15, 0.05); if (Math.abs(at.x - was.x) + Math.abs(at.z - was.z) > box * 3) was.copy(at);

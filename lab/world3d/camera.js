@@ -12,12 +12,12 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => Math.atan2(Mat
 
 export class Rig {
   constructor(el, on = {}) {
-    this.cam = new PerspectiveCamera(FOV, 1, 1, 5000); this.el = el; this.on = on; this.w = 1; this.h = 1; this.follow = null; this.tool = null; this.moved = 0; this.off = null; this.sx = this.sy = 0;   // off = o kolik bodů má být cíl vedle středu obrazovky (otevřený panel), sx a sy = kde právě je
+    this.cam = new PerspectiveCamera(FOV, 1, 1, 5000); this.el = el; this.on = on; this.w = 1; this.h = 1; this.follow = null; this.tool = null; this.auto = null; this.lens = 0; this.moved = 0; this.off = null; this.sx = this.sy = 0;   // auto(dt) = kameru vede jízda s vozidlem (ride.js), lens = její zorný úhel; off = o kolik bodů má být cíl vedle středu obrazovky (otevřený panel), sx a sy = kde právě je
    
     this.x = this.gx = N * M / 2; this.z = this.gz = N * M / 2; this.d = this.gd = 420; this.az = this.gaz = HOME.az; this.tilt = this.gtilt = HOME.tilt; this.y = 0; this.dir = new Vector3(); this.p0 = { x: 0, y: 0, z: 0 }; this.p1 = { x: 0, y: 0, z: 0 }; this.keys = new Set(); this.ptr = new Map(); this.under = 0; this.bind();
   }
   get maxD() { return Math.max(900, N * M * 1.25); }
-  size(w, h) { this.w = w; this.h = h; this.cam.aspect = w / h; this.cam.fov = h > w ? FOV * 1.35 : FOV; this.cam.updateProjectionMatrix(); this.shift(1); }
+  size(w, h) { this.w = w; this.h = h; this.cam.aspect = w / h; this.cam.fov = this.lens ? (h > w ? Math.min(80, this.lens * 1.5) : this.lens) : h > w ? FOV * 1.35 : FOV; this.cam.updateProjectionMatrix(); this.shift(1); }
   shift(a) {
     const [x, y] = this.off || ZERO; if (x === this.sx && y === this.sy && a < 1) return; this.sx = Math.abs(x - this.sx) < 0.5 ? x : this.sx + (x - this.sx) * a; this.sy = Math.abs(y - this.sy) < 0.5 ? y : this.sy + (y - this.sy) * a; this.moved++;
     if (this.sx || this.sy) this.cam.setViewOffset(this.w, this.h, -this.sx, -this.sy, this.w, this.h); else this.cam.clearViewOffset();
@@ -31,7 +31,7 @@ export class Rig {
   }
   // Každý snímek: plynulé dojetí k cíli, výška nad terénem, blízká a vzdálená rovina.
   step(dt) {
-    this.shift(1 - Math.exp(-dt * 8));
+    if (this.auto && this.auto(dt)) return; this.shift(1 - Math.exp(-dt * 8));
     const k = this.keys; if (k.size) { const v = this.gd * 0.9 * dt, c = Math.cos(this.az), s = Math.sin(this.az), f = (k.has('w') ? 1 : 0) - (k.has('s') ? 1 : 0), r = (k.has('d') ? 1 : 0) - (k.has('a') ? 1 : 0); if (f || r) { this.follow = null; this.gx += (-c * f + s * r) * v; this.gz += (-s * f - c * r) * v; } this.gaz += ((k.has('q') ? 1 : 0) - (k.has('e') ? 1 : 0)) * 1.4 * dt; this.gtilt += ((k.has('r') ? 1 : 0) - (k.has('f') ? 1 : 0)) * 0.9 * dt; this.gd *= Math.exp(((k.has('-') ? 1 : 0) - (k.has('+') ? 1 : 0)) * 1.4 * dt); this.moved++; this.limit(); }
     if (this.follow) { const p = this.follow; this.gx = p.x; this.gz = p.z; }
     const a = 1 - Math.exp(-dt * (this.follow ? 18 : 14)); this.x += (this.gx - this.x) * a; this.z += (this.gz - this.z) * a; this.d *= Math.exp(Math.log(this.gd / this.d) * a); this.az += (this.gaz - this.az) * a; this.tilt += (this.gtilt - this.tilt) * a;

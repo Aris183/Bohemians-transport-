@@ -30,7 +30,7 @@ function warp(px, py, seq, i, n) {
 }
 
 export class Fleet {
-  constructor(scene, material) { this.mat = material; this.group = new Group(); scene.add(this.group); this.spin = new Spinners(this.group, material); this.rec = new Map(); this.kinds = new Map(); this.list = []; this.tickNo = 0; this.t1 = 0; this.seq = new Int16Array(2 * (KEEP + 130)); this.shown = 0; this.cx = 0; this.cz = 0; this.ask = 0; }
+  constructor(scene, material) { this.mat = material; this.group = new Group(); scene.add(this.group); this.spin = new Spinners(this.group, material); this.rec = new Map(); this.kinds = new Map(); this.list = []; this.tickNo = 0; this.t1 = 0; this.seq = new Int16Array(2 * (KEEP + 130)); this.shown = 0; this.cx = 0; this.cz = 0; this.ask = 0; this.hide = null; this.per = 50; }   // hide = vozidlo, z jehož kabiny se kouká (jeho první vůz se nekreslí)
   reset() { this.rec.clear(); this.list.length = 0; for (const q of this.kinds.values()) { this.group.remove(q.mesh); q.mesh.geometry.dispose(); q.mesh.dispose(); } this.kinds.clear(); }
   kind(model, train) {
     let q = this.kinds.get(model); if (q) return q; const t = compile(model, { kind: 'car', gauge: train }); q = { t, n: 0, near: 1e9, used: this.tickNo, mesh: null, cap: 0, spin: model.spin }; this.grow(q, 8, toGeometry(t)); this.kinds.set(model, q); return q;
@@ -44,7 +44,9 @@ export class Fleet {
   grow(q, cap, geo) { if (q.mesh) { this.group.remove(q.mesh); q.mesh.dispose(); } const m = q.mesh = new InstancedMesh(geo || q.geo, this.mat, cap); q.geo = m.geometry; q.r = q.geo.boundingSphere.radius + q.geo.boundingSphere.center.length(); thinShadow(m, plain); q.cap = cap; m.instanceMatrix.setUsage(DynamicDrawUsage); m.frustumCulled = false; m.matrixAutoUpdate = false; m.castShadow = true; m.count = 0; this.group.add(m); }
   // Po kroku simulace. now = čas v ms.
   tick(now) {
-    this.tickNo++; this.t1 = now; this.list.length = 0;
+    // Kroky nechodí přesně po 50 ms (prohlížeč je zdrží o snímek). Hodiny vozidel se proto srovnávají pozvolna, jinak by se obraz z kabiny cukal.
+    const gap = now - this.t1; if (gap > 25 && gap < 130) { this.per += (gap - this.per) * 0.08; const e = gap - this.per; this.t1 = Math.abs(e) < this.per * 0.7 ? this.t1 + this.per + e * 0.12 : now; } else this.t1 = now;
+    this.tickNo++; this.list.length = 0;
     for (const k of state.trucks) {
       let r = this.rec.get(k); if (!r) this.rec.set(k, r = { k, n: 0, a: new Float32Array(STRIDE), b: new Float32Array(STRIDE), kinds: [], det: null, tiles: new Int16Array(KEEP * 2), nt: 0, yaw: null, seen: 0, fresh: true, x: 0, y: 0, z: 0 }); r.seen = this.tickNo;
       if (!k.out) { r.n = 0; r.fresh = true; r.nt = 0; r.yaw = null; continue; }
@@ -108,16 +110,19 @@ export class Fleet {
     if (k.rev && hasF && hasR) { /* couvá: přední bod leží na stopě, zadní na trase */ } place(0); cx = kx; cy = ky; done = kd; j = kj; cur = kc;
     let s = L0 / 2 + GAP, m = 1; for (let i = 0; i < wag; i++, s += WL + GAP) { ok = go(s + WL * 0.18); if (!ok) break; seat(F); if (!go(s + WL * 0.82)) break; seat(R); place(m++); } return m;
   }
+  part(now) { const t = (now - this.t1) / this.per; return t < -0.3 ? -0.3 : t > 1.35 ? 1.35 : t; }   // kde mezi minulým a posledním krokem (malý přesah vyrovná zdržený krok)
+  // Poloha prvního vozu v čase now do o (x, y, z, yaw, pit, rol); false = není venku. Stejný výpočet jako ve frame(), aby kamera a vozidlo seděly.
+  pose(r, now, o) { if (!r || !r.n) return false; const a = r.a, b = r.b, t = this.part(now), f = i => a[i] + (b[i] - a[i]) * t; o.x = f(0); o.y = f(1); o.z = f(2); o.yaw = a[3] + wrap(b[3] - a[3]) * t; o.pit = f(4); o.rol = f(5); return true; }
   // Každý snímek: dopočítá polohy mezi kroky a zapíše je do instancí; vozy mimo záběr vynechá. camera = kamera, far = dohled vozidel, near = odkud jsou auta podrobná.
   frame(now, camera, far, fine, shadow, near) {
     const cam = camera.position, edge = shadow ? 14 : 1; this.cx = cam.x; this.cz = cam.z; this.ask = Math.min(far, fine * 2.5); frus.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));   // edge = o kolik metrů za okrajem ještě vůz vrhá stín do záběru
-    const t = Math.min(1, Math.max(0, (now - this.t1) / 50)); this.shown = 0; this.spin.begin(); const dt = Math.min(0.1, Math.max(0, (now - (this.t0 || now)) / 1000)); this.t0 = now; for (const q of this.kinds.values()) { q.n = 0; q.near = 1e9; }
+    const t = this.part(now); this.shown = 0; this.spin.begin(); const dt = Math.min(0.1, Math.max(0, (now - (this.t0 || now)) / 1000)); this.t0 = now; for (const q of this.kinds.values()) { q.n = 0; q.near = 1e9; }
     for (let e = 0; e < this.list.length; e++) {
       const r = this.list[e], a = r.a, b = r.b;
       for (let i = 0; i < r.n; i++) {
         const o = i * STRIDE, x = a[o] + (b[o] - a[o]) * t, y = a[o + 1] + (b[o + 1] - a[o + 1]) * t, z = a[o + 2] + (b[o + 2] - a[o + 2]) * t; if (!i) { r.x = x; r.y = y; r.z = z; }
         const d = Math.hypot(x - cam.x, y - cam.y, z - cam.z); if (d > far) continue; const q = r.det ? d < near ? r.det : r.det.lo : r.kinds[i];
-        let dy = b[o + 3] - a[o + 3]; if (dy > Math.PI) dy -= 2 * Math.PI; else if (dy < -Math.PI) dy += 2 * Math.PI; const yaw = a[o + 3] + dy * t, pit = a[o + 4] + (b[o + 4] - a[o + 4]) * t, rol = a[o + 5] + (b[o + 5] - a[o + 5]) * t; if (!i) r.dir = yaw;
+        let dy = b[o + 3] - a[o + 3]; if (dy > Math.PI) dy -= 2 * Math.PI; else if (dy < -Math.PI) dy += 2 * Math.PI; const yaw = a[o + 3] + dy * t, pit = a[o + 4] + (b[o + 4] - a[o + 4]) * t, rol = a[o + 5] + (b[o + 5] - a[o + 5]) * t; if (!i) { r.dir = yaw; if (r.k === this.hide) continue; }
         ball.center.set(x, y, z); ball.radius = q.r + edge + (shadow ? (r.k.z || 0) * M * 2 : 0); if (!frus.intersectsSphere(ball)) continue; if (q.n >= q.cap) { this.grow(q, q.cap * 2); return this.frame(now, camera, far, fine, shadow, near); }
         const c = Math.cos(yaw), s = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit), cr = Math.cos(rol), sr = Math.sin(rol), m = q.mesh.instanceMatrix.array, g = q.n * 16;   // osy modelu: X dopředu, Y nahoru, Z doprava
         m[g] = c * cp; m[g + 1] = sp; m[g + 2] = s * cp; m[g + 3] = 0; const ux = -c * sp, uy = cp, uz = -s * sp, wx = -s, wz = c; m[g + 4] = ux * cr + wx * sr; m[g + 5] = uy * cr; m[g + 6] = uz * cr + wz * sr; m[g + 7] = 0; m[g + 8] = wx * cr - ux * sr; m[g + 9] = -uy * sr; m[g + 10] = wz * cr - uz * sr; m[g + 11] = 0; m[g + 12] = x; m[g + 13] = y; m[g + 14] = z; m[g + 15] = 1;
