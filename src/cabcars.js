@@ -4,6 +4,7 @@ import { CARGO, WAGONS, WAGON_M, COUPLE_M, LOCO_M, TILE_M } from './config.js';
 import { offRoad, headingOf } from './drive.js';
 import { effWagons, locoOf, isTrain, isBus, isMail, isPlane, isHeli, capOf } from './trucks.js';
 import { isEv } from './ebus.js';
+import { EV_LOOK } from './evlook.js';
 import { consistTrail } from './traffic.js';
 import { part, block, mark, deco, loft, ring, tube, post, wheel } from './cab3d.js';
 
@@ -22,8 +23,8 @@ const both = fn => [-1, 1].forEach(fn);
 const axles = (list, l, r, out, rim = TIRE, thick = 0.16, o) => list.forEach(a => both(s => out.push(wheel(a, s, l, r, thick, rim, o))));
 
 function truckModel(cab, look, full, mail, ev) {
-  const L = TRUCK_M, W = 1.2, p = [], bed = L - 3.5, wood = '#7a5638', rim = '#94704e';
-  p.push(block(0.2, L - 0.5, -0.45, 0.45, 0.55, 0.85, '#222226'));                                                       // rám
+  const L = ev ? ev.L : TRUCK_M, W = 1.2, p = [], bed = ev ? ev.bed : L - 3.5, wood = '#7a5638', rim = '#94704e';
+  p.push(block(ev ? 1 : 0.2, ev ? bed + 0.1 : L - 0.5, -0.45, 0.45, 0.55, 0.85, '#222226'));                                                       // rám
   if (mail) {   // poštovní skříň
     const b = block(0, bed + 0.1, -W, W, 0.95, 2.75, '#e0b83a', { top: '#c9a433' }); mark(b, 'side', 0.15, bed, 1.5, 1.75, '#c0392b'); mark(b, 'side', bed * 0.35, bed * 0.65, 1.95, 2.4, '#f4ead0', { fine: true });
     mark(b, 'back', -0.85, 0.85, 1.05, 2.6, '#c49b2c'); mark(b, 'back', -0.03, 0.03, 1.05, 2.6, '#7d6219'); p.push(b);
@@ -37,12 +38,13 @@ function truckModel(cab, look, full, mail, ev) {
       else { const h = 1.25 + 0.95 * full; p.push(block(0.14, bed - 0.14, -W + 0.14, W - 0.14, 1.1, h, look.color, { top: look.top, ta: [0.6, bed - 0.6], tl: [-W + 0.55, W - 0.55] })); }
     }
   }
-  if (ev) {   // elektrický tahač: hladká kabina bez kapoty a výfuku, baterie pod korbou
-    const e0 = bed + 0.12, lo = block(e0, L, -W, W, 0.45, 1.75, cab, { ta: [e0, L - 0.18] }), md = block(e0, L - 0.18, -W, W, 1.75, 2.7, '#26313b', { ta: [e0, L - 1.0], tl: [-W + 0.12, W - 0.12] });
-    deco(md, 'front', 0.04, 0.96, 0.05, 0.92, GLASS); ['left', 'right'].forEach(s => deco(md, s, 0.35, 0.95, 0.1, 0.85, GLASS_D)); mark(lo, 'side', e0, L - 0.2, 0.5, 0.68, '#35c46a'); mark(lo, 'front', -W + 0.1, W - 0.1, 1.42, 1.54, LAMP, CLEAR);
-    p.push(block(1.9, bed - 0.1, -W + 0.1, W - 0.1, 0.35, 0.9, '#3b4650'), lo, md, block(e0, L - 1.0, -W + 0.12, W - 0.12, 2.7, 3.1, cab, { ta: [e0, L - 1.9], tl: [-W + 0.3, W - 0.3] }));
+  if (ev) {   // elektrický tahač s krátkým návěsem: špičatá příď, tmavé sklo přes celé čelo, za kabinou hladká záda
+    const e0 = bed + 0.3, lo = block(e0, L, -W, W, 0.4, 1.7, cab, { ta: [e0, L - 0.45], tl: [-W + 0.04, W - 0.04] }), up = block(e0, L - 0.45, -W + 0.04, W - 0.04, 1.7, 2.95, cab, { ta: [e0, L - 1.65], tl: [-W + 0.14, W - 0.14] });
+    mark(lo, 'front', -W + 0.1, W - 0.1, 1.05, 1.16, LAMP, CLEAR); mark(lo, 'side', e0 + 0.4, e0 + 0.44, 0.6, 1.7, '#2b3036', { fine: true }); deco(up, 'front', 0.05, 0.95, 0.04, 0.94, '#26313b', { glow: true });   // glow: na šikmém skle nedrží sníh
+    ['left', 'right'].forEach(s => deco(up, s, 0.3, 0.72, 0.06, 0.72, '#26313b'));
+    p.push(block(bed + 0.12, e0, -W + 0.1, W - 0.1, 0.42, 1.1, '#3b4650'), lo, up, block(e0, L - 1.65, -W + 0.14, W - 0.14, 2.95, 3.7, cab, { ta: [e0 + 0.05, L - 2.75], tl: [-W + 0.35, W - 0.35] }));
     const t = block(-0.06, 0, -1.1, 1.1, 0.7, 0.8, '#5a1512', { fine: true }); deco(t, 'back', 0, 1, 0.1, 0.9, RED, CLEAR); p.push(t);
-    axles([1.0, 2.15, L - 0.95], W, 0.48, p, '#d5dade', 0.32, { fine: false }); return finish(p, L, 2 * W);
+    axles([1.7, L - 6.05, L - 4.75, L - 1.4], W, 0.47, p, '#4a5057', 0.32, { fine: false }); return finish(p, L, 2 * W);
   }
   const c0 = bed + 0.15, c1 = L - 1.25, cb = block(c0, c1, -W + 0.05, W - 0.05, 0.75, 1.75, cab), up = block(c0, c1, -W + 0.05, W - 0.05, 1.75, 2.6, cab, { ta: [c0 + 0.05, c1 - 0.4], tl: [-W + 0.15, W - 0.15] });
   mark(cb, 'side', c0 + 0.45, c0 + 0.49, 0.8, 1.75, '#2a1a16', { fine: true }); deco(cb, 'left', 0.1, 0.2, 0.74, 0.82, '#ddd', { fine: true }); deco(cb, 'right', 0.1, 0.2, 0.74, 0.82, '#ddd', { fine: true });
@@ -59,17 +61,17 @@ function truckModel(cab, look, full, mail, ev) {
   return finish(p, L, 2 * W);
 }
 function busModel(mail, ev) {
-  const L = BUS_M, W = 1.25, p = [], body = mail ? '#e0b83a' : ev ? '#eef3f6' : '#e9e3c9', band = mail ? '#c0392b' : ev ? '#1f7fc0' : '#2e7d5b';
-  const lo = block(0, L, -W, W, 0.45, 1.6, body), up = block(0, L, -W, W, 1.6, 2.7, body, { ta: [0.12, L - 0.35], tl: [-W + 0.1, W - 0.1] });
+  const L = ev ? ev.L : BUS_M, W = 1.25, p = [], body = mail ? '#e0b83a' : ev ? ev.body : '#e9e3c9', band = mail ? '#c0392b' : ev ? ev.band : '#2e7d5b';
+  const lo = block(0, L, -W, W, 0.45, 1.6, body), up = block(0, L, -W, W, 1.6, 2.7, ev ? ev.upper : body, { ta: [0.12, L - 0.35], tl: [-W + 0.1, W - 0.1] });
   mark(lo, 'side', 0, L, 1.12, 1.45, band); mark(lo, 'front', -W, W, 1.12, 1.45, band); mark(lo, 'back', -W, W, 1.12, 1.45, band);
   [1.8, L - 2].forEach(a => mark(lo, 'side', a - 0.62, a + 0.62, 0.45, 0.98, '#1a1a1c'));
-  for (let i = 0; i < 7; i++) { const a = 0.5 + i * 1.2; ['left', 'right'].forEach(s => { if (i < 6 || s === 'left') deco(up, s, a / L, (a + 1.02) / L, 0.12, 0.82, GLASS_D); }); }
+  const nw = Math.round((L - 1.6) / 1.2); for (let i = 0; i < nw; i++) { const a = 0.5 + i * 1.2; ['left', 'right'].forEach(s => { if (i < nw - 1 || s === 'left') deco(up, s, a / L, (a + 1.02) / L, 0.12, 0.82, GLASS_D); }); }
   deco(up, 'right', 0.86, 0.93, 0.02, 0.86, GLASS_D); mark(lo, 'side', L - 1.42, L - 0.72, 0.5, 1.1, '#d6cfb2', { fine: true }); deco(up, 'left', 0.9, 0.97, 0.12, 0.82, GLASS_D);
   deco(up, 'front', 0.05, 0.49, 0.1, 0.78, GLASS); deco(up, 'front', 0.51, 0.95, 0.1, 0.78, GLASS); deco(up, 'front', 0.25, 0.75, 0.83, 0.97, '#26282c', { fine: true }); deco(up, 'front', 0.3, 0.7, 0.86, 0.95, '#f3d36a', { fine: true, glow: true }); deco(up, 'back', 0.15, 0.85, 0.15, 0.78, GLASS_D);
   [-0.95, 0.95].forEach(l => { mark(lo, 'front', l - 0.2, l + 0.2, 0.72, 1.08, LAMP, { round: true, ...CLEAR }); mark(lo, 'back', l - 0.14, l + 0.14, 0.75, 1.05, RED, CLEAR); });
   mark(lo, 'front', -0.55, 0.55, 0.72, 1.05, '#3a3d42'); mark(lo, 'back', -0.35, 0.35, 0.6, 0.85, '#f0ede0', { fine: true });
-  p.push(lo, up, block(0.2, L - 0.5, -W + 0.15, W - 0.15, 2.7, 2.92, '#dcd5b8', { ta: [0.5, L - 0.9], tl: [-W + 0.5, W - 0.5] }), block(L, L + 0.1, -W + 0.05, W - 0.05, 0.42, 0.65, '#c4c8cc'));
-  if (ev) p.push(block(1, L - 3.2, -W + 0.35, W - 0.35, 2.92, 3.4, '#56646f', { top: '#73838f' }));   // baterie na střeše
+  p.push(lo, up, block(0.2, L - 0.5, -W + 0.15, W - 0.15, 2.7, 2.92, ev ? ev.roof : '#dcd5b8', { ta: [0.5, L - 0.9], tl: [-W + 0.5, W - 0.5] }), block(L, L + 0.1, -W + 0.05, W - 0.05, 0.42, 0.65, '#c4c8cc'));
+  if (ev) ev.bat.forEach(([a, b, h]) => p.push(block(a, b, -W + 0.35, W - 0.35, 2.92, 2.92 + h, '#8d979f', { top: ev.roof })));   // baterie na střeše
   axles([1.8, L - 2], W + 0.02, 0.5, p, '#b8b8bc', 0.3, { fine: false });
   return finish(p, L, 2 * W);
 }
@@ -186,9 +188,9 @@ export function modelOfCar(k, i) {
   if (isPlane(k)) { const m = once('p' + k.model, () => planeModel(k.model)); return (k.z || 0) > 0.3 ? m.air : m.ground; }
   if (isHeli(k)) { const big = k.model === 'heli_mi8'; return once('v' + big, () => heliModel(big)); }
   if (!isTrain(k)) {
-    if (isBus(k)) return once('bus' + isEv(k), () => busModel(false, isEv(k)));
-    const mail = isMail(k), f = quart((k.load || 0) / (capOf(k) || 20) + (k.load > 0 ? 0.12 : 0)), cargo = k.cargo || 'wood', cab = mail ? '#d9ae30' : isEv(k) ? '#e9edf0' : ['#b23a2c', '#2f5f8f', '#3f7a4a', '#a8762c'][(k.id || 0) % 4];
-    return once('t' + cargo + f + cab + isEv(k), () => truckModel(cab, cargo === 'wood' ? { log: 1 } : CARGO[cargo] || CARGO.wood, f, mail, isEv(k)));
+    if (isBus(k)) { const ev = isEv(k) && (EV_LOOK[k.model] || EV_LOOK.skoda_ecity); return once('bus' + (ev ? k.model : ''), () => busModel(false, ev)); }
+    const ev = isEv(k) && (EV_LOOK[k.model] || EV_LOOK.tesla_semi), mail = isMail(k), f = quart((k.load || 0) / (capOf(k) || 20) + (k.load > 0 ? 0.12 : 0)), cargo = k.cargo || 'wood', cab = mail ? '#d9ae30' : ev ? '#e9edf0' : ['#b23a2c', '#2f5f8f', '#3f7a4a', '#a8762c'][(k.id || 0) % 4];
+    return once('t' + cargo + f + cab + (ev ? k.model : ''), () => truckModel(cab, cargo === 'wood' ? { log: 1 } : CARGO[cargo] || CARGO.wood, f, mail, ev));
   }
   if (!i) { const l = locoOf(k); return once('l' + l.id, () => l.kind === 'steam' ? steamModel(l.id) : boxLoco(l.id, l.kind === 'electric')); }
   const w = effWagons(k)[i - 1] || { cargo: 'wood', load: 0 }, cap = (WAGONS.find(q => q.cargo === w.cargo) || WAGONS[0]).cap, f = ['pax', 'mail', 'water'].includes(w.cargo) ? 0 : quart((w.load || 0) / cap + (w.load > 0 ? 0.12 : 0));
