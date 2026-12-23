@@ -9,8 +9,9 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   const click = t => p.evaluate(t => { const q = [...document.querySelectorAll('button')].find(x => x.offsetParent && x.textContent.includes(t)); if (q) q.click(); return !!q; }, t);
   await p.goto('http://localhost:8765/'); await p.waitForTimeout(300);
   const all = await p.evaluate(async () => (await import('/src/config.js')).LOCOS.length);
-  await p.click('#menu button'); await p.waitForTimeout(150); ok(await click('3D svět'), 'v nabídce chybí Test 3D');
-  await p.waitForURL('**/lab/'); await p.waitForTimeout(1200); await shot('start');
+  await p.click('#menu button'); await p.waitForTimeout(150); ok(await click('3D svět'), 'v nabídce chybí 3D svět');
+  await p.waitForURL('**/lab/svet.html'); await p.waitForFunction(() => [...document.querySelectorAll('button')].some(q => q.textContent.includes('3D modely na dnešní mapě')), null, { timeout: 30000 }); await click('3D modely na dnešní mapě');   // Test 3D je teď pod 3D krajinou
+  await p.waitForURL(u => u.pathname === '/lab/'); await p.waitForTimeout(1200); await shot('start');
   const r = await p.evaluate(async () => { const c = await import('/src/config.js'), { cam } = await import('/src/camera.js'), { LOCO_MODELS } = await import('/lab/car3d.js'); window.S = (await import('/src/state.js')).state; return { locos: c.LOCOS.map(l => l.id), models: Object.keys(LOCO_MODELS).map(Number), tap: [cam.x + (30 - 41) * 16 * cam.z, cam.y + (30 + 41 + 1) * 8 * cam.z] }; });
   ok(r.locos.length && r.locos.every(i => r.models.includes(i)), 'v depu je lokomotiva bez 3D modelu');
   await p.mouse.click(...r.tap); await p.waitForTimeout(200); ok(await click('Nové vozidlo'), 'depo se neotevřelo'); await p.waitForTimeout(150);

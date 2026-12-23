@@ -24,9 +24,9 @@ export const T = { GRASS: 0, FOREST: 1, WATER: 2 };                             
 // Druhy budov (všechny dopravní budovy mají 1×1). LOAD a UNLOAD = nákladní zastávka vedle cesty (nakládka / vykládka), PAX = osobní zastávka vedle cesty,
 // STOP = průjezdná zastávka na silnici (1 pole; nákladní nebo osobní, druh je u zastávky v state.stations).
 // RDEPOT = železniční depo (1×1), RSTOP = nádraží (1 pole na rovné koleji; nákladní nebo osobní, druh je u zastávky v state.stations).
-export const B = { LUMBER: 1, DEPOT: 2, LOAD: 3, UNLOAD: 4, SAWMILL: 5, PAX: 6, STOP: 7, HOUSE: 8, RDEPOT: 9, RSTOP: 10, COAL: 11, POWER: 12, QUARRY: 13, BRICK: 14, FARM: 15, MILL: 16, WELL: 17, TOWER: 18, IRON: 19, SMELTER: 20, FACTORY: 21, AIRPORT: 22, EXPORT: 25, SUBST: 23, BORDER: 26, NUCLEAR: 28, AIRPORT_L: 30, WIND: 31, SOLAR: 32, STORE: 33, HELIPORT: 40 };
+export const B = { LUMBER: 1, DEPOT: 2, LOAD: 3, UNLOAD: 4, SAWMILL: 5, PAX: 6, STOP: 7, HOUSE: 8, RDEPOT: 9, RSTOP: 10, COAL: 11, POWER: 12, QUARRY: 13, BRICK: 14, FARM: 15, MILL: 16, WELL: 17, TOWER: 18, IRON: 19, SMELTER: 20, FACTORY: 21, AIRPORT: 22, EXPORT: 25, SUBST: 23, BORDER: 26, NUCLEAR: 28, AIRPORT_L: 30, WIND: 31, SOLAR: 32, STORE: 33, HELIPORT: 40, HOPYARD: 50, BREWERY: 51, VINEYARD: 52 };
 // Velikost budov (strana čtverce v polích)
-export const SIZE = { [B.LUMBER]: 3, [B.SAWMILL]: 4, [B.COAL]: 3, [B.POWER]: 4, [B.QUARRY]: 3, [B.BRICK]: 4, [B.FARM]: 3, [B.MILL]: 4, [B.WELL]: 2, [B.TOWER]: 1, [B.IRON]: 3, [B.SMELTER]: 4, [B.FACTORY]: 4, [B.DEPOT]: 1, [B.LOAD]: 1, [B.UNLOAD]: 1, [B.PAX]: 1, [B.STOP]: 1, [B.HOUSE]: 1, [B.RDEPOT]: 1, [B.RSTOP]: 1, [B.AIRPORT]: 4, [B.AIRPORT_L]: 8, [B.EXPORT]: 1, [B.SUBST]: 1, [B.BORDER]: 3, [B.NUCLEAR]: 6, [B.WIND]: 1, [B.SOLAR]: 3, [B.STORE]: 1, [B.HELIPORT]: 2 };
+export const SIZE = { [B.LUMBER]: 3, [B.SAWMILL]: 4, [B.COAL]: 3, [B.POWER]: 4, [B.QUARRY]: 3, [B.BRICK]: 4, [B.FARM]: 3, [B.MILL]: 4, [B.WELL]: 2, [B.TOWER]: 1, [B.IRON]: 3, [B.SMELTER]: 4, [B.FACTORY]: 4, [B.DEPOT]: 1, [B.LOAD]: 1, [B.UNLOAD]: 1, [B.PAX]: 1, [B.STOP]: 1, [B.HOUSE]: 1, [B.RDEPOT]: 1, [B.RSTOP]: 1, [B.AIRPORT]: 4, [B.AIRPORT_L]: 8, [B.EXPORT]: 1, [B.SUBST]: 1, [B.BORDER]: 3, [B.NUCLEAR]: 6, [B.WIND]: 1, [B.SOLAR]: 3, [B.STORE]: 1, [B.HELIPORT]: 2, [B.HOPYARD]: 3, [B.BREWERY]: 4, [B.VINEYARD]: 3 };
 export const SIZE_H = { [B.AIRPORT_L]: 5 };   // jen budovy, které nejsou čtverec: výška (osa y)
 export const bldH = code => SIZE_H[code] || SIZE[code];
 export const isAirport = code => code === B.AIRPORT || code === B.AIRPORT_L;
@@ -45,6 +45,9 @@ export const INDUSTRY_TYPES = {
   factory: { code: B.FACTORY, name: 'Továrna' },
   well:    { code: B.WELL,    name: 'Studna' },
   tower:   { code: B.TOWER,   name: 'Vodojem' },
+  hopyard: { code: B.HOPYARD, name: 'Chmelnice' },   // brewery.js
+  brewery: { code: B.BREWERY, name: 'Pivovar' },
+  vineyard: { code: B.VINEYARD, name: 'Vinohrad' },
   border:    { code: B.BORDER,    name: 'Hraniční nádraží', fixed: true },   // staví je hra na okraji mapy (import.js); fixed = nedá se vylepšit
   nuclear:   { code: B.NUCLEAR,   name: 'Jaderná elektrárna', fixed: true },   // Dukovany a Temelín (nuclear.js), staví je hra podle skutečných let
 };
@@ -56,12 +59,15 @@ export const CARGO = {
   coal:   { name: 'uhlí',   from: 'coal',    to: ['power', 'smelter'],   color: '#2b2b2e', top: '#45454a' },
   stone:  { name: 'kámen',  from: 'quarry',  to: 'brick',   color: '#8d8d8a', top: '#a9a9a4' },
   bricks: { name: 'cihly',  from: 'brick',   to: 'town',    color: '#b5502f', top: '#c9663f' },
-  grain:  { name: 'obilí',  from: 'farm',    to: 'mill',    color: '#d6b44a', top: '#ecd070' },
-  water:  { name: 'voda',   from: 'well',    to: 'tower',   color: '#3f8fd0', top: '#6fb4ea' },
+  grain:  { name: 'obilí',  from: 'farm',    to: ['mill', 'brewery'], color: '#d6b44a', top: '#ecd070' },
+  water:  { name: 'voda',   from: 'well',    to: ['tower', 'hopyard'], color: '#3f8fd0', top: '#6fb4ea' },
   food:   { name: 'jídlo',  from: 'mill',    to: 'town',    color: '#e8dcc0', top: '#f5ecd6' },
-  ore:    { name: 'ruda',   from: 'iron',    to: 'smelter', color: '#8a4a32', top: '#a8603f' },
+  ore:    { name: 'ruda',   from: ['iron', 'border'], to: 'smelter', color: '#8a4a32', top: '#a8603f' },
   steel:  { name: 'ocel',   from: 'smelter', to: 'factory', color: '#6f7f90', top: '#9aaabb' },
   goods:  { name: 'výrobky', from: 'factory', to: 'town',   color: '#c9a24a', top: '#e0be6a' },
+  hops:   { name: 'chmel',  from: 'hopyard', to: 'brewery', color: '#7f9a3c', top: '#a3bd58' },
+  beer:   { name: 'pivo',   from: 'brewery', to: 'town',    color: '#8a5a2c', top: '#c08a4a' },   // sudy
+  wine:   { name: 'víno',   from: 'vineyard', to: 'town',   color: '#6e2f3a', top: '#94505a' },
   fuel:   { name: 'jaderné palivo', from: 'border', to: ['nuclear'], color: '#c8cdd2', top: '#e6eaed' },   // dovoz (from: 'border'); nabízí se, až když má na mapě odběratele (cargoOn v import.js)
 };
 export const isStationBld = b => b === B.LOAD || b === B.UNLOAD || b === B.PAX || b === B.STOP;   // je to zastávka?
@@ -109,7 +115,8 @@ export const FREIGHT_DIST = d => 0.2 + d / 30;
 export const FARE = { freight: 1.9, people: 0.75 };
 const fr = v => priceOf(v * FARE.freight);
 export const RATE = {
-  get wood() { return fr(14); }, get plank() { return fr(20); }, get coal() { return fr(16); }, get power() { return 0.75 * econ.factor; }, /* Kč za 1 MWh prodanou sousedům */ get stone() { return fr(15); }, get brick() { return fr(22); }, get grain() { return fr(15); }, get food() { return fr(22); }, get ore() { return fr(16); }, get steel() { return fr(20); }, get goods() { return fr(22); }, get water() { return fr(18); },
+  get wood() { return fr(14); }, get plank() { return fr(20); }, get coal() { return fr(16); }, get power() { return 0.75 * econ.factor; }, /* Kč za 1 MWh prodanou sousedům */ get stone() { return fr(15); }, get brick() { return fr(22); }, get grain() { return fr(15); }, get food() { return fr(22); }, get ore() { return fr(16); }, get steel() { return fr(20); }, get goods() { return fr(22); }, get water() { return fr(18); }, get hops() { return fr(16); }, get beer() { return fr(24); }, get wine() { return fr(20); },   // víno má jediný krok, proto je levnější než pivo
+ 
   get fuel() { return fr(300); },   // jaderné palivo: málo kusů, vysoká cena (odhad podle vyváženosti hry, ne skutečná cena)
   get paxBase() { return 4 * FARE.people * econ.factor; }, get paxTile() { return 0.55 * FARE.people * econ.factor; },
   get mailBase() { return 6 * FARE.people * econ.factor; }, get mailTile() { return 0.75 * FARE.people * econ.factor; },   // pošta: za kus víc než za cestujícího
@@ -137,12 +144,12 @@ export const WIRE_YEAR = 1950;   // od kterého roku jde stavět trolej (elektri
 // bare = jak rychle pracuje podnik bez proudu po dokončené elektrizaci, bareYears = za kolik let od jejího začátku (state.powerFrom) na to klesne, popPerMW = kolik obyvatel spotřebuje 1 MW.
 export const POWER = { bare: 0.7, bareYears: 10, popPerMW: 100, base: 2, loco: 0.3, min: 3.6, weak: 0.5, coast: 0.3, step: 3, span: 6, heatUp: 10, heatDown: 40, lineUpkeep: 0.5, subUpkeep: 40 };
 // Odběr podniků v MW na úrovni 1 (vyšší úroveň bere úměrně víc). Kdo tu není, proud nepotřebuje (lesní těžba, vodojem, elektrárny). Odhad podle vyváženosti hry.
-export const POWER_USE = { sawmill: 1, coal: 1.5, quarry: 1, brick: 1, farm: 0.5, mill: 1, iron: 1.5, smelter: 3, factory: 2, well: 0.5 };
+export const POWER_USE = { sawmill: 1, coal: 1.5, quarry: 1, brick: 1, farm: 0.5, mill: 1, iron: 1.5, smelter: 3, factory: 2, well: 0.5, hopyard: 0.5, brewery: 1.5, vineyard: 0.5 };
 // Prodej proudu sousedům (hraniční rozvodna): cap = nejvíc MW přes jednu rozvodnu, snap = jak daleko od okraje mapy smí být klepnutí při stavbě. Cena za MWh je RATE.power.
 // year: v roce 1962 vznikla v Praze Centrální dispečerská organizace propojené energetické soustavy Mír (ČSSR, Polsko, NDR, Maďarsko; budovaná od 1959) – cs.wikipedia.org, Vysoké napětí.
-// Dovoz (import.js), všechna čísla jsou odhad kvůli vyváženosti hry: start = palivo na hranici při vzniku nádraží, stock = nejvíc paliva na hranici, perYear = kolik kusů ročně přijede,
+// Dovoz (import.js), všechna čísla jsou odhad kvůli vyváženosti hry: ore = kolik rudy ročně přijede na jednu hranici (jako důl úrovně 1), oreMax = nejvíc rudy na hranici, start = palivo na hranici při vzniku nádraží, stock = nejvíc paliva na hranici, perYear = kolik kusů ročně přijede,
 // useYear = roční spotřeba elektrárny se všemi bloky, storeMax = nejvíc paliva v elektrárně, twoFrom = od jaké velikosti mapy jsou hraniční nádraží dvě.
-export const IMPORT = { start: 8, stock: 24, perYear: 48, useYear: 24, storeMax: 24, twoFrom: 128 };
+export const IMPORT = { ore: 1440, oreMax: 300, start: 8, stock: 24, perYear: 48, useYear: 24, storeMax: 24, twoFrom: 128 };
 // Jaderné elektrárny (nuclear.js): mw = výkon se všemi bloky (odhad podle vyváženosti hry, skutečné bloky jsou mnohem silnější), ramp = za kolik kroků reaktor najede nebo dojede,
 // fuelAhead = kolik dní před spuštěním bere palivo, minYears = nejkratší stavba, když se začne později než ve skutečnosti.
 export const NUCLEAR = { mw: { dukovany: 80, temelin: 120 }, ramp: 20, fuelAhead: 360, minYears: 5 };
@@ -189,24 +196,33 @@ export const HOUSE_POP = [0, 4, 10, 24, 60, 0];
 export const PAX_PER_POP = 16;   // od 0.121 dvojnásobek: spojení dvou vesnic se samo nezaplatí (staví se kvůli růstu města), velké město uživí víc autobusů
 export const PAX_WAIT_MAX = 100;
 export const MAIL_PER_POP = 20, MAIL_WAIT_MAX = 60, MAIL_CAP = 20;   // obyvatel na 1 kus pošty měsíčně; nejvíc čeká na zastávce; kapacita poštovního auta
-// Růst měst. Město má „potřeby“ (NEEDS). Potřeba je splněná, když se v ní v poslední době něco dodalo (množství = tento měsíc + GROWTH_DECAY × dřívější).
-// Počet herních dní mezi dvěma kroky růstu: bez obsluhy GROWTH_IDLE_DAYS, jinak GROWTH_BASE_DAYS / (1 + součet přínosů splněných potřeb), nejméně GROWTH_MIN_DAYS.
-// Přínos potřeby = w × (1 + GROWTH_AMOUNT_W × min(množství / step, GROWTH_AMOUNT_CAP)). Za každých GROWTH_SIZE domů se čas ještě zkrátí (1×, 1/2, 1/3…). Tempo je pevné, hráč ho ovlivní jen obsluhou a dodávkami.
+// Růst měst. Co se do města vozí, patří do tří skupin (GROWTH_GROUPS) a v každé stačí jedna věc. Nic není povinné, každá skupina růst zrychlí.
+// Počet herních dní mezi dvěma kroky růstu: bez obsluhy GROWTH_IDLE_DAYS, jinak GROWTH_BASE_DAYS / (1 + součet přínosů skupin), nejméně GROWTH_MIN_DAYS.
+// Přínos skupiny = w × (1 + GROWTH_AMOUNT_W × min(součet množství / step, GROWTH_AMOUNT_CAP)), když se v ní v poslední době něco dodalo (množství = tento měsíc + GROWTH_DECAY × dřívější).
+// Za každých GROWTH_SIZE domů se čas ještě zkrátí (1×, 1/2, 1/3…). Tempo je pevné, hráč ho ovlivní jen obsluhou a dodávkami.
 // Čísla jsou podle OpenTTD (rychlost „Normal“): nový dům bez obsluhy asi za 5 let, s 1 zastávkou za 200 dní, se 3 za 104, s 5 a více za 47. U nás je novým domem jen 60 % kroků (GROWTH_NEW_HOUSE), proto jsou kroky o to častější.
-// on: false = potřeba je jen připravená pro budoucí zboží (zatím se nepočítá ani neukazuje).
 export const GROWTH_DECAY = 0.5;   // z dřívějších dodávek se do dalšího měsíce počítá tento díl (autobus přijede třeba jen jednou za 40 dní)
 export const GROWTH_IDLE_DAYS = 1200, GROWTH_BASE_DAYS = 360, GROWTH_MIN_DAYS = 28, GROWTH_AMOUNT_CAP = 5, GROWTH_AMOUNT_W = 0.3, GROWTH_SIZE = 50, GROWTH_NEW_HOUSE = 0.6;   // poslední: šance, že krok růstu postaví nový dům (jinak přestavba)
-export const BRICK_HOUSE = 4;   // od tohoto typu domu (činžák) musí město v poslední době dostávat cihly, jinak se větší domy nestaví ani nepřestavují (stávající zůstanou)
+export const BRICK_HOUSE = 4;   // od tohoto typu domu (činžák) musí město v poslední době dostávat něco ze skupiny Stavby, jinak se větší domy nestaví ani nepřestavují (stávající zůstanou)
+export const GROWTH_GROUPS = [
+  { id: 'move',   name: 'Doprava',    icon: '🚌', w: 2 },
+  { id: 'supply', name: 'Zásobování', icon: '🍞', w: 1.5 },
+  { id: 'build',  name: 'Stavby',     icon: '🧱', w: 1.5 },
+  { id: 'power',  name: 'Elektřina',  icon: '⚡', w: 0.3, bonus: true },   // malý bonus navíc, počítá se až od elektrizace (state.powerFrom)
+];
+// Co se ve městech počítá: group = skupina, what = jak se to píše v panelu města, step = kolik za měsíc zrychlí růst o další díl.
 export const NEEDS = ([
-  { id: 'pax',    name: 'Cestující',  icon: '🚌', w: 2, step: 10, on: true },    // step: kolik za měsíc zrychlí růst o další „w“
-  { id: 'mail',   name: 'Pošta',      icon: '✉️', w: 1, step: 15, on: true },
-  { id: 'planks', name: 'Prkna',      icon: '🪵', w: 1, step: 20, on: true },
-  { id: 'bricks', name: 'Cihly',      icon: '🧱', w: 1, step: 20, on: true },
-  { id: 'food',   name: 'Jídlo',      icon: '🌾', w: 1, step: 20, on: true },
-  { id: 'goods',  name: 'Výrobky',    icon: '📦', w: 1, step: 20, on: true },
-  { id: 'water',  name: 'Voda',       icon: '💧', w: 1, step: 15, on: true },
-  { id: 'power',  name: 'Elektřina',  icon: '⚡', w: 0.5, step: 100, on: true, from: true },   // v procentech (100 = plný proud celý měsíc); from = počítá se až od elektrizace (state.powerFrom)
-]).map(n => ({ ...n, step: n.step * DAY_TICKS * (n.from ? 1 : PACE) }));   // PACE: pomalejší vozidla dovezou za měsíc méně, město kvůli tomu růst nezpomalí
+  { id: 'pax',    group: 'move',   name: 'Cestující', what: 'cestující', step: 10 },
+  { id: 'mail',   group: 'move',   name: 'Pošta',     what: 'poštu',     step: 15 },
+  { id: 'food',   group: 'supply', name: 'Jídlo',     what: 'jídlo',     step: 20 },
+  { id: 'water',  group: 'supply', name: 'Voda',      what: 'vodu',      step: 15 },
+  { id: 'beer',   group: 'supply', name: 'Pivo',      what: 'pivo',      step: 20 },
+  { id: 'wine',   group: 'supply', name: 'Víno',      what: 'víno',      step: 20 },
+  { id: 'goods',  group: 'supply', name: 'Výrobky',   what: 'výrobky',   step: 20 },
+  { id: 'planks', group: 'build',  name: 'Prkna',     what: 'prkna',     step: 20 },
+  { id: 'bricks', group: 'build',  name: 'Cihly',     what: 'cihly',     step: 20 },
+  { id: 'power',  group: 'power',  name: 'Elektřina', what: 'proud',     step: 100, from: true },   // v procentech (100 = plný proud celý měsíc); from = až od elektrizace
+]).map(n => ({ ...n, on: true, step: n.step * DAY_TICKS * (n.from ? 1 : PACE) }));   // PACE: pomalejší vozidla dovezou za měsíc méně, město kvůli tomu růst nezpomalí
 // Autobus: veze cestující mezi dvěma osobními zastávkami (jezdí stejně rychle jako nákladní auto).
 export const LOAD_WAIT_DAYS = 12;   // nákladní vozidlo na nakládce čeká na plný náklad nejvýš tolik dní, pak odjede aspoň s tím, co má
 export const BUS_CAP = vehicleById('tatra_24b').cap;   // míst k sezení
@@ -235,6 +251,9 @@ export const WAGONS = [
   { id: 'steel',  name: 'Vagón na ocel',   cargo: 'steel',  cap: 20, cost: 1700, icon: '🔩' },
   { id: 'goods',  name: 'Vagón na výrobky', cargo: 'goods', cap: 20, cost: 1700, icon: '📦' },
   { id: 'water',  name: 'Cisternový vagón', cargo: 'water', cap: 20, cost: 1700, icon: '💧' },
+  { id: 'hops',   name: 'Vagón na chmel',  cargo: 'hops',   cap: 20, cost: 1700, icon: '🌿' },
+  { id: 'beer',   name: 'Vagón na pivo',   cargo: 'beer',   cap: 20, cost: 1700, icon: '🍺' },
+  { id: 'wine',   name: 'Vagón na víno',   cargo: 'wine',   cap: 20, cost: 1700, icon: '🍷' },
   { id: 'mail',   name: 'Poštovní vagón',  cargo: 'mail',   cap: 25, cost: 1800, icon: '✉️' },
   { id: 'pax',    name: 'Osobní vagón',    cargo: 'pax',    cap: 30, cost: 1900, icon: '🧍' },
   { id: 'fuel',   name: 'Vagón na jaderné palivo', cargo: 'fuel', cap: 4, cost: 3400, icon: '☢️' },
@@ -262,6 +281,10 @@ export const IRON_PAIRS = 1, IRON_STOCK_MAX = 300, STEEL_STOCK_MAX = 300, GOODS_
 export const WELL_PER_MAP = 3, WELL_STOCK_MAX = 300;   // studny po mapě (na každých 64 × 64 polí); nejvíc vody ve studni (studna je nevyčerpatelná)
 export const TOWER_STOCK_MAX = 200, WATER_PER_POP = 1 / 120;   // nejvíc vody ve vodojemu; spotřeba města za den = obyvatelé × WATER_PER_POP (ks)
 export const MWH_PER_COAL = 8;   // kolik MWh vyrobí 1 ks uhlí (a kolik MW dá elektrárna, když spálí 1 ks za krok)
+// Chmelnice, pivovar a vinohrad (brewery.js): sklady, voda = o kolik víc dá zalévaná chmelnice (za každý kus navíc spotřebuje 1 ks vody), waterMax = nejvíc vody v nádrži chmelnice
+export const BEER = { stock: 300, input: 300, water: 0.5, waterMax: 100 };
+// Od tohoto roku nemá nová mapa železný důl a rudu nabízí hraniční nádraží (import.js), i v rozehrané hře; stojící doly těží dál. Důl Měděnec v Krušných horách těžil magnetit v letech 1968–1992 (cs.wikipedia.org, Měděnec).
+export const IRON_END = 1992;
 export const IND_PAIRS = 1;       // kolik dvojic se vytvoří na každých 64 × 64 polí (větší mapa jich má víc)
 export const IND_MIN_DIST = 12;   // nejmenší vzdálenost pily od její lesní těžby (v polích)
 export const IND_MAX_DIST = 30;   // největší vzdálenost

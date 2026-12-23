@@ -79,6 +79,8 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Rozjezdy a brzdění (0.120):** auta, autobusy a vlaky zrychlují a brzdí podle nákladu a výkonu, sazby zvýšené asi o 5 %. *K doladění podle hraní:* `MOTION`. *Známé:* na úplně zaplněné trati se semafory projede asi o 15 % vlaků méně; v zatáčkách vlaky nezpomalují. Porucha zastaví vozidlo naráz.
 - **Nižší jízdné (0.121, připomínka hráče):** lidé a pošta × 0,75 místo × 2. Cestujících na obyvatele je polovina, růst měst z obsluhy zůstal stejný. Trasa mezi vesnicemi nejdřív prodělává a zaplatí se růstem (přání hráče). Plný autobus se zaplatí za 0,5–1,1 roku. *Známé:* moderní elektrický osobní vlak mezi středními městy se splácí 8–18 let, vyplatí se jen u velkých měst a na delší trati. *K doladění podle hraní:* `FARE.people`, moderní elektrické vlaky a nejnovější letadla.
 
+- **0.134:** revize podniků (chmelnice, pivovar, vinohrad, voda na chmelnice, dovoz rudy od 1992) a růst měst ve třech skupinách. *Ověřit hraním:* jestli nevadí méně ostatních řetězců na mapě a rychlejší přestavba na činžáky.
+
 ## 2. Rozpracováno a známé chyby
 
 ### Rozpracováno (začaté, ale nedokončené)
@@ -132,6 +134,8 @@ Seřazeno od nejdůležitějších.
 - **Zastávky u cesty a depa 1×1** (hotovo): všechna depa a zastávky aut mají 1×1, zastávka vedle cesty (auto zajede a otočí se) i průjezdná; uložení VERSION 21 (starší uložené hry se nenačtou, depa měla 2×2).
 
 ## 3. Plány (zatím neimplementovat bez schválení)
+- **Zvuk a hudba (pracuje se na tom):** volné nahrávky (jen CC0 nebo volné dílo) místo syntetických zvuků a hudba v duchu TTD; skladby vybere autor.
+- **Sídlo společnosti (čeká na schválení):** jedna budova 2×2 jako v TTD, která roste s firmou; název, logo, barva a základní údaje.
 
 Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
 
@@ -345,7 +349,11 @@ Ve hře jen lokomotivy ČSD 363 a řada 380. Zbytek (Avia A20–A31, Škoda 1203
 - **Podněty od testera (0.110):** *hotovo* zasypání vody (`COST.fill`, `commitFill`), most není vidět skrz kopec, závory a panely přejezdu v kabině, stejné mosty shora i z kabiny (`bridgeart.js`). *Hotovo (0.115):* úzký sloupec ikon vpravo a název nástroje nad ikonami. Samostatné tlačítko Nákup autor nechce, vozidla se kupují klepnutím na depo. *Další na řadě:* doladit podle ohlasu z telefonu.
 - **Opravy ovládání (0.111):** *hotovo* zbouraná zastávka v trase, výkup kolejí v mínusu, zpráva přes panel, trasa a délka nového vlaku, nechtěný oblouk, důvod při málo penězích. *Hotovo (0.112):* výmoly vznikají (22 za 3 roky na 35 polích; s opravami stojí asi 3 % výdělku, bez oprav ho sníží asi o 40 %), hra stojí pod výzvou k otočení, stará uložení jsou poznat. *Známé:* hry verzí 3–26 (20.–21. 12.) nejdou převést.
 - **Větší kolejové oblouky:** *hotovo (0.108)* tah za roh a kreslení přes víc polí (varianta A). *Známé:* v pohledu z kabiny má šikmá kolej dál zlomy místo oblouku. *Možný další krok (nerozhodnuto):* v ostré zatáčce vlak zpomalí, ve velkém oblouku jede naplno; změní výdělky, proto zvlášť a s měřením.
-- **Celá mapa ve 3D a otáčení pohledu:** možné, až budou mít 3D model domy, podniky, stanice a terén. Mezikrok bez přepisu hry: otáčení po čtvrtinách (4 pohledy). Stejný 3D svět by pak sloužil i pro **ruční řízení vozidel** (dnešní kabina kreslí okolí zvlášť a zjednodušeně).
+- **Celá mapa ve 3D (0.133, `lab/svet.html`, návrh a měření v `NAVRH-3d-krajina.md`):**
+  - *Hotovo, 1. etapa:* prohlížení, provoz včetně letadel a vrtulníků, volná kamera, roční období, vlastní uložené hry a kopie běžné hry.
+  - *Plány:* změřit na telefonu; stavění ve 3D; tlačítka řízení auta a letadla ve 3D; oddělit rozhraní hry od 2D mapy.
+  - *Známé:* na telefonu nezměřeno; na mapě 256 a ve vysoké kvalitě víc než 300 tis. trojúhelníků; chybí déšť, noc, lidé na nástupištích, lodě, minimapa a zvuky; vlaky mají jednodušší tvary z pohledu z kabiny; nová stavba ve 2D potřebuje ve 3D vlastní tvar.
+  - *Původní úvaha:* možné, až budou mít 3D model domy, podniky, stanice a terén. Mezikrok bez přepisu hry: otáčení po čtvrtinách (4 pohledy). Stejný 3D svět by pak sloužil i pro **ruční řízení vozidel** (dnešní kabina kreslí okolí zvlášť a zjednodušeně).
 - **Lodě** mají zatím jen návrh (`NAVRH-lode.md`), tlačítko v nabídce přibude s nimi.
 
 ### Reálné mapy

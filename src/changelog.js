@@ -2,6 +2,19 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.134', d: '23. 12. 2026', name: 'Pivovar, vinohrad a jednodušší růst měst', items: [
+    '<b>Města rostou podle tří skupin:</b> Doprava, Zásobování a Stavby. Z každé stačí jedna věc a nic není povinné. Činžákům stačí prkna nebo cihly.',
+    '<b>Chmelnice a pivovar:</b> z chmele a obilí se vaří pivo pro města. Farma tak vozí do mlýna i do pivovaru.',
+    'Chmelnici můžeš <b>zalévat vodou ze studny</b>, dá pak o polovinu víc. Povinné to není.',
+    '<b>Vinohrad se sklepem:</b> víno vozíš rovnou do města.',
+    'Od roku 1992 už na nových mapách není železný důl, rudu vozí vlak z hraničního nádraží.',
+    'Chmel a réva se mění podle ročního období. Všechno je hned v Testovacím světě u Alfova.' ] },
+  { v: '0.133', d: '23. 12. 2026', name: 'Celá mapa ve 3D', items: [
+    '<b>🏔️ Nová hra → 3D svět (beta)</b> ukáže celou krajinu ve 3D. Prst posouvá, dva prsty přibližují, otáčejí a naklánějí, 🧭 vrátí výchozí pohled.',
+    'Jezdí v ní vlaky, auta a autobusy, létají letadla i <b>vrtulníky s točícím se rotorem</b>. Klepnutím zjistíš údaje a vozidlo můžeš sledovat.',
+    'Svoji uloženou hru si v ní prohlédneš jako kopii, původní se nezmění.',
+    'Střídají se roční období, jdou vypnout v nabídce. Když telefon nestíhá, kvalita se sama sníží.',
+    'Stavět se ve 3D zatím nedá.' ] },
   { v: '0.132', d: '23. 12. 2026', name: 'Vrtulníky a poctivá letiště', items: [
     '<b>🚁 Heliport a vrtulníky:</b> plocha 2×2 pole se vejde i do města. Vrtulník vozí cestující, nebo poštu.',
     '<b>Každé letiště stojí měsíční údržbu</b>, i když z něj nic nelétá. Malé letiště a heliport jsou levné, velké je drahé a uživí ho jen velká města a víc letadel.',
