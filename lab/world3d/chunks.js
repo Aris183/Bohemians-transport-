@@ -20,7 +20,7 @@ export const stats = { builds: 0, ms: 0, max: 0, last: 0, treeBuilds: 0 };   // 
 
 export class World3 {
   constructor(scene, material) {
-    this.group = new Group(); scene.add(this.group); this.mat = material; this.shapes = treeShapes(); this.list = []; this.cursor = 0; this.queue = []; this.objSig = new Int32Array(0); this.poleSig = new Int32Array(0); this.net = null; this.reset();
+    this.group = new Group(); scene.add(this.group); this.mat = material; this.shapes = treeShapes(); this.list = []; this.cursor = 0; this.queue = []; this.objSig = new Int32Array(0); this.poleSig = new Int32Array(0); this.net = null;
   }
   // Nová nebo nahraná hra: bloky se zahodí a postaví znovu.
   reset() {

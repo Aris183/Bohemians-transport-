@@ -1,0 +1,76 @@
+// 3D krajina: spustí stejnou simulaci jako hra (src/gameLoop.js nad src/state.js) a kreslí ji celou ve 3D. Tady je jen složení scény, hlavní smyčka a kvalita; rozhraní je v ui.js.
+import { WebGLRenderer, Scene, Fog, Vector3 } from '../vendor/three.min.js';
+import { N, setMapSize } from '../../src/config.js';
+import { state, resetGame } from '../../src/state.js';
+import { generateWorld } from '../../src/generation.js';
+import { buildTestWorld, TEST_SIZE } from '../../src/testworld.js';
+import { update } from '../../src/gameLoop.js';
+import { syncPrices } from '../../src/economy.js';
+import { loadGame } from '../../src/saves.js';
+import { loadSettings } from '../../src/settings.js';
+import { layers, worldMaterial } from './tex.js';
+import { World3, stats } from './chunks.js';
+import { Fleet } from './vehicles.js';
+import { Moving } from './moving.js';
+import { Rig, HOME } from './camera.js';
+import { sky, lights, water, FOG, SUN } from './sky.js';
+import { M } from './land.js';
+import { initUI, showStart, refresh, names, tapped, noWebGL } from './ui.js';
+
+// Kvalita: pixely, dohled podrobností (m), stíny. „auto“ začne na střední a podle rychlosti snímků uhne o stupeň dolů.
+export const QUALITY = {
+  low:    { px: 1,   fine: 90,  mid: 70,  tree: 420,  shadow: 0,    map: 0,    every: 1 },
+  medium: { px: 1.5, fine: 220, mid: 170, tree: 800,  shadow: 420,  map: 1024, every: 2 },
+  high:   { px: 2,   fine: 420, mid: 320, tree: 1300, shadow: 800,  map: 2048, every: 1 },
+};
+export const view = { quality: 'medium', fps: false, ready: false };
+try { Object.assign(view, JSON.parse(localStorage.getItem('bohemian-transport-svet-view') || '{}')); } catch (e) { /* výchozí */ } view.ready = false; if (!QUALITY[view.quality]) view.quality = 'medium';
+export const keepView = () => { try { localStorage.setItem('bohemian-transport-svet-view', JSON.stringify({ quality: view.quality, fps: view.fps })); } catch (e) { /* zakázané úložiště */ } };
+
+const canvas = document.getElementById('v'); let gl = null, scene, rig, world, fleet, moving, sun, skyM, waterM, mat, lostTimer = 0;
+export const S3 = { get rig() { return rig; }, get world() { return world; }, get fleet() { return fleet; }, get moving() { return moving; }, get gl() { return gl; }, stats, state, view, frame: { calls: 0, tris: 0, ms: 0, fps: 0 } }; window.SVET = S3;   // pro testy a ladění
+
+function setup() {
+  try { gl = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { gl = null; } if (!gl) return false;
+  scene = new Scene(); scene.fog = new Fog(FOG, 400, 2500); mat = worldMaterial(layers(Math.min(4, gl.capabilities.getMaxAnisotropy()))); const l = lights(scene); sun = l.sun; scene.add(skyM = sky()); scene.add(waterM = water());
+  world = new World3(scene, mat); fleet = new Fleet(scene, mat); moving = new Moving(scene, mat); rig = new Rig(canvas, { tap: (x, y) => tapped(x, y), unfollow: () => { if (rig.follow) { rig.follow = null; refresh(true); } } });
+  gl.info.autoReset = false; gl.shadowMap.autoUpdate = false; gl.shadowMap.type = 1; applyQuality(); addEventListener('resize', resize); resize();
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lostTimer = setTimeout(() => noWebGL('Prohlížeč 3D kreslení ukončil (nejspíš došla paměť grafiky).'), 4000); }); canvas.addEventListener('webglcontextrestored', () => { clearTimeout(lostTimer); }); return true;
+}
+export function applyQuality() {
+  const q = QUALITY[view.quality]; gl.setPixelRatio(Math.min(q.px, devicePixelRatio || 1)); const on = q.shadow > 0; if (gl.shadowMap.enabled !== on) { gl.shadowMap.enabled = on; mat.needsUpdate = true; } sun.castShadow = on; if (on && sun.shadow.mapSize.x !== q.map) { sun.shadow.mapSize.set(q.map, q.map); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } if (rig) resize();
+}
+function resize() { const w = innerWidth, h = innerHeight; gl.setSize(w, h, false); rig.size(w, h); }
+
+// ---------- spuštění hry ----------
+export function start(o) {
+  let msg = null;
+  if (o.slot !== undefined) msg = loadGame(o.slot); else if (o.test) { setMapSize(TEST_SIZE); resetGame(); if (o.year) state.startYear = o.year; generateWorld(7, 'flat', 'none'); buildTestWorld(); } else { setMapSize(o.size); resetGame(); generateWorld(o.seed, o.terrain, o.towns, o.industry, o.water); }
+  if (msg) return msg; syncPrices(); state.pops = []; state.paused = false; state.newsYear = null; if (state.speedIndex === 3) state.speedIndex = 0; fleet.reset(); world.reset(); moving.reset(); waterM.userData.fit(); fleet.tick(performance.now());
+  const t = state.towns.slice().sort((a, b) => b.pop - a.pop)[0], c = o.test ? [30, 38, 430] : t ? [t.x, t.y, 420] : [N / 2, N / 2, 520]; rig.follow = null; rig.look(c[0], c[1], c[2], HOME.az, HOME.tilt, true); rig.step(0); world.lod(rig.cam.position, lodNow(), 0); view.ready = false; document.getElementById('busy').className = ''; names(true); refresh(true); return null;
+}
+
+// ---------- smyčka ----------
+const Qn = { fine: 0, mid: 0, tree: 0, far: 0 }, v3 = new Vector3(); let last = performance.now(), nFrame = 0, sumMs = 0, tF = last, slow = 0, shN = 0;
+function lodNow() { const q = QUALITY[view.quality]; Qn.fine = q.fine; Qn.mid = q.mid; Qn.tree = q.tree; Qn.far = Math.min(7000, rig.d * 3.2 + 900); scene.fog.near = Qn.far * 0.42; scene.fog.far = Qn.far; return Qn; }
+export function project(x, y, z, o) { v3.set(x, y, z).project(rig.cam); o.x = (v3.x + 1) / 2 * rig.w; o.y = (1 - v3.y) / 2 * rig.h; o.z = v3.z; return o; }
+function shadows(q) {   // slunce svítí na okolí cíle kamery; mapa stínů se posouvá po celých bodech, aby se okraje nechvěly
+  if (!q.shadow) return; const c = sun.shadow.camera, R = Math.min(q.shadow, Math.max(70, rig.d * 0.75)); if (Math.abs(c.right - R) > R * 0.12) { c.left = c.bottom = -R; c.right = c.top = R; c.near = 10; c.far = 2200; c.updateProjectionMatrix(); }
+  const s = 2 * c.right / q.map * 4, f = rig.d * 0.12, x = Math.round((rig.x - Math.cos(rig.az) * f) / s) * s, z = Math.round((rig.z - Math.sin(rig.az) * f) / s) * s; sun.target.position.set(x, 0, z); sun.position.set(x + SUN.x * 1000, SUN.y * 1000, z + SUN.z * 1000); sun.target.updateMatrixWorld(); if (shN++ % q.every === 0) gl.shadowMap.needsUpdate = true;
+}
+function frame(t) {
+  requestAnimationFrame(frame); const dt = Math.min(0.1, (t - last) / 1000), t0 = performance.now(); last = t; if (document.hidden || !world.list.length) return; const q = QUALITY[view.quality], p = rig.cam.position;
+  rig.step(dt); const L = lodNow(); world.lod(p, L, q.shadow ? Math.min(q.shadow, rig.d + 200) : 0); const left = world.work(view.ready ? 7 : 40, L.far);
+  if (!view.ready && !left) { view.ready = true; document.getElementById('busy').className = 'off'; }
+  fleet.frame(performance.now(), p, Math.min(L.far * 0.75, 2600), q.fine * 1.2, q.shadow); moving.frame(dt, rig, state.paused || state.speedIndex === 3 ? 0 : 1, q); waterM.material.uniforms.time.value = t / 1000 % 1000; shadows(q); names(false);
+  gl.info.reset(); gl.render(scene, rig.cam); const F = S3.frame, ms = performance.now() - t0; F.calls = gl.info.render.calls; F.tris = gl.info.render.triangles; F.ms = ms; nFrame++; sumMs += ms;
+  if (t - tF > 1000) { F.fps = nFrame * 1000 / (t - tF); F.avg = sumMs / nFrame; document.getElementById('fps').textContent = view.fps ? Math.round(F.fps) + ' FPS · ' + F.calls + ' volání · ' + Math.round(F.tris / 1000) + ' tis.' : ''; if (view.ready && F.fps < 20 && !view.fixed) { if (++slow > 4 && view.quality !== 'low') { slow = 0; view.quality = view.quality === 'high' ? 'medium' : 'low'; applyQuality(); } } else slow = 0; nFrame = 0; sumMs = 0; tF = t; }
+}
+function tick() {
+  if (!world.list.length) return; if (!state.paused) update(); state.newsYear = null; state.notice = null; fleet.tick(performance.now()); moving.tick(fleet); const done = world.check(2.5); if (done) moving.scan(); refresh(false);
+}
+
+loadSettings();
+if (new URLSearchParams(location.search).has('bezgl') || !setup()) noWebGL(); else {
+  initUI(); const u = new URLSearchParams(location.search); start({ test: true }); if (!u.has('hned')) showStart(); setInterval(tick, 50); requestAnimationFrame(frame);
+}
