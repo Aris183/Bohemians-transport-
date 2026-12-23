@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.128', d: '23. 12. 2026', name: 'Řízení z kabiny', items: [
+    'V pohledu z kabiny klepni na <b>🎮 Řídit</b>: máš plyn a brzdu, vozidlo drží trasu. Jde to s auty, autobusy i vlaky.',
+    '<b>🕹 Úplná kontrola</b> (auta a autobusy): zatáčíš sám a smíš i mimo silnici. Tlačítko <b>Vrátit na trasu</b> předá auto zpátky řidiči.',
+    'Náraz auto poškodí, ve vodě se potopí, vlak ho zničí. Závory jdou prorazit; opravíš je klepnutím na přejezd.',
+    'Na sněhu auto hůř zatáčí a elektrickým vozidlům ubývá baterie i při ručním řízení.' ] },
   { v: '0.126', d: '23. 12. 2026', name: 'Roční období a počasí', items: [
     'Krajina se mění podle data: jaro, léto, barevný podzim a <b>zima se sněhem</b> na zemi, střechách, stromech i vlacích. Nová hra začíná 1. ledna, tedy pod sněhem.',
     '<b>Prší a sněží</b>, na mapě i v pohledu z kabiny. Znak počasí je u data.',

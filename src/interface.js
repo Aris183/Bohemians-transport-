@@ -17,6 +17,9 @@ import { eraOf, yearOf } from './eras.js';
 import { FIN_INCOME, FIN_EXPENSE, sumOf } from './finance.js';
 import { townById } from './passengers.js';
 import { openCab } from './cabview.js';
+import { gateBroken } from './crossing.js';
+import { repairGates } from './wreck.js';
+import { backLost, towHome } from './drive.js';
 import { soundForMessage } from './sound.js';
 import { SUB_HELP, EXPORT_HELP, RENEW_HELP } from './power.js';
 
@@ -284,7 +287,11 @@ export function refreshPanels() {
 // Panel výmolu: oprava za peníze.
 function showHole() {
   const p = el('hp'), t = state.holeSel;
-  p.replaceChildren();
+  p.replaceChildren(); p.style.display = 'flex';
+  if (gateBroken(t.x, t.y)) {
+    p.appendChild(h('div', '🚧 <b>Zničené závory</b><br><small>Auta tu zastaví, rozhlédnou se a vlak pustí. Přejezd je pomalejší, ale bezpečný.</small>', 'full'));
+    p.appendChild(btn('🔧 Opravit závory (' + COST.gateRepair + ' Kč)', () => { say(repairGates(t)); if (!gateBroken(t.x, t.y)) openPanel(null); refreshHud(); }, 'ok')); p.appendChild(btn('Zavřít', () => openPanel(null))); return;
+  }
   p.appendChild(h('div', '🕳️ <b>Výmol na silnici</b><br><small>Každé auto, které přes něj přejede, se poškodí o ' + HOLE_DAMAGE + ' %.</small>', 'full'));
   const b = btn('Opravit (' + COST.holeRepair + ' Kč)', () => { say(repairHole(t)); openPanel(null); refreshHud(); }, 'ok');
   b.disabled = state.money < COST.holeRepair;
@@ -380,12 +387,13 @@ function showTruck(k) {
   }
   // vlaječka: zelená = jede podle trasy, červená = stojí v depu (jedoucí auto se pošle zpět)
   if (k.out) tp.appendChild(btn('👁 Z kabiny', () => { state.truckSel = null; refreshPanels(); openCab(k); }, 'wide'));   // pohled z kabiny vlaku i auta (cabview.js)
-  if (k.out) {
+  if (k.out && backLost(k)) tp.appendChild(btn('🛻 Odtáhnout do depa (' + COST.service + ' Kč)', () => { say(towHome(k)); refreshHud(); showTruck(k); }, 'wide ok'));   // nepojízdné, nebo mimo silnici bez cesty (drive.js)
+  if (k.out && !k.dead && !k.sink) {
     tp.appendChild(btn(k.returning ? '🔴 Vrací se do depa' : '🔴 Poslat do depa', () => { say(recallTruck(k)); showTruck(k); }, 'wide'));
     if (!k.returning && !k.service && (k.cond ?? 100) < 100) tp.appendChild(btn('🔧 Do servisu', () => { say(sendToService(k)); showTruck(k); }, 'wide'));
     if (isEv(k) && !k.returning && !k.service && k.bat < 0.95) tp.appendChild(btn('🔌 Nabít v depu', () => { say(sendToCharge(k)); showTruck(k); }, 'wide'));
   }
-  else {
+  else if (!k.out) {
     if (k.recharge) tp.appendChild(btn('🔴 Po nabití nechat v depu', () => { k.recharge = false; showTruck(k); }, 'wide'));
     tp.appendChild(btn('🟢 Poslat na cestu', () => { say(dispatchTruck(k)); showTruck(k); }, 'wide ok'));
     tp.appendChild(btn((isTrain(k) ? 'Prodat vlak (+' : isBus(k) ? 'Prodat autobus (+' : 'Prodat auto (+') + sellPrice(k) + ' Kč)', () => { say(sellTruck(k)); state.truckSel = null; refreshHud(); refreshPanels(); }, 'wide'));
