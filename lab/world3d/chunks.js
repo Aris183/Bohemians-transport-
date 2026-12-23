@@ -10,6 +10,7 @@ import { powerNet } from '../../src/power.js';
 import { Buf } from './buf.js';
 import { ground, canopy, outside } from './ground.js';
 import { road, rail, bridge, portal, wire, power, signal, gate } from './ways.js';
+import { hqKey } from '../../src/hqart.js';
 import { objects, trees, youngStage, INDS, plantLevel } from './objects.js';
 import { treeShapes, shade } from './trees.js';
 import { M, railArmsAt } from './land.js';
@@ -41,7 +42,7 @@ export class World3 {
   // Údaje společné pro celou mapu, jednou za průchod: oblouky kolejí, pole, otisky seznamů staveb a vedení.
   sync() {
     syncCurves(railArmsAt); syncFields(); const o = this.objSig, n = this.n, add = (x, y, v) => { const i = Math.min(n - 1, y >> 4) * n + Math.min(n - 1, x >> 4); o[i] = Math.imul(o[i], 31) + v + x * 7 + y * 131 | 0; }; o.fill(7);
-    for (const [key, code] of INDS) for (const m of state.inds[key] || []) add(m.x, m.y, code * 100 + plantLevel(code, m)); for (const s of state.stations) add(s.x, s.y, (s.len || 1) * 7 + (s.tracks || 1) * 77 + (s.big ? 5 : 0) + (s.axis === 'y' ? 3 : 0) + (s.size || 0) * 1000 + s.kind.length * 9);
+    for (const [key, code] of INDS) for (const m of state.inds[key] || []) add(m.x, m.y, code * 100 + plantLevel(code, m)); if (state.firm.hq) add(state.firm.hq.x, state.firm.hq.y, 5300 + hqKey(state.firm.hq)); for (const s of state.stations) add(s.x, s.y, (s.len || 1) * 7 + (s.tracks || 1) * 77 + (s.big ? 5 : 0) + (s.axis === 'y' ? 3 : 0) + (s.size || 0) * 1000 + s.kind.length * 9);
     for (const d of state.depots) add(d.x, d.y, 4000 + (d.face || 0)); for (const s of state.subs) add(s.x, s.y, 5000); for (const s of state.exports) add(s.x, s.y, 5001); for (const r of state.renew) add(r.x, r.y, 6000 + r.kind.length); for (const s of state.signals) add(s.x, s.y, 7000 + (s.dir || 0) * 10 + s.type.length + s.type.charCodeAt(0));
     const net = powerNet(); if (net !== this.net) { this.net = net; const p = this.poleSig; p.fill(3); const at = (x, y, v) => { const i = Math.min(n - 1, y >> 4) * n + Math.min(n - 1, x >> 4); p[i] = Math.imul(p[i], 31) + v | 0; }; net.poles.forEach((q, k) => at(q.x, q.y, k * 3 + (q.arm[0] * 10 | 0) + q.term)); net.spans.forEach(s => at(s.a.x, s.a.y, s.b.x * 77 + s.b.y)); }
   }

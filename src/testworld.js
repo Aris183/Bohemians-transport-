@@ -165,6 +165,8 @@ export function buildTestWorld() {
     note('silnice pivovar', commitLine('road', { x: 3, y: 28 }, { x: 33, y: 28 })); note('silnice k pivovaru', commitLine('road', { x: 26, y: 15 }, { x: 26, y: 27 })); note('depo pivovar', put('depot', 28, 29));
     const depot = state.depots[state.depots.length - 1], at = [4, 10, 16, 24, 31].map(x => [x, 28]).concat([[20, 14]]).map(([x, y]) => { note('zastávka pivovar ' + x, put('stop', x, y)); return state.stations[state.stations.length - 1].id; });
     [[buyWaterTruck, 0, 1, 'voda'], [buyHopTruck, 1, 3, 'chmel'], [buyGrainTruck, 2, 3, 'obilí'], [buyBeerTruck, 3, 5, 'pivo'], [buyWineTruck, 4, 5, 'víno']].forEach(([buy, a, b, n]) => { note('auto ' + n, buy(depot)); state.trucks[state.trucks.length - 1].orders = [{ id: at[a] }, { id: at[b] }]; }); }
+  // ---- sídlo firmy (hq.js): třetí stupeň, každý další měsíc o stupeň vyroste (hodnota firmy na to stačí) ----
+  { let best = null; for (let y = 2; y < 30; y++) for (let x = 2; x < 40; x++) { const d = Math.hypot(x - 24, y - 11); if ((!best || d < best[2]) && canPlace('hq', x, y).ok) best = [x, y, d]; } note('sídlo firmy', best ? put('hq', best[0], best[1]) : 'nenašlo se místo'); if (state.firm.hq) state.firm.hq.lv = 3; state.firm.name = 'Bohemia Trans'; state.firm.logo = 3; state.firm.color = 1; }
   state.money = 800000;
   state.pops = [];   // cedulky s cenami staveb by po spuštění zakryly mapu
   lastLog = log;

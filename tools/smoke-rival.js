@@ -46,7 +46,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
     if (!s.rivals.firms.length) R.foundFirm(); s.money = -500; s.loan = 60000; s.fin.total = { build: -100000 }; const h = s.rivals.firms.find(q => q.pct <= 50); ok(h, 'není komu prodat'); if (h) { R.sellOwn(h.id); h.money = -1e7; h.loan = 1e6; h.lines = []; month(); month(); month(); ok(!R.firmById(h.id) && s.rivals.sold[0].id === 0 && R.ownerName(0) === 'bankovní dům', 'krach firmy nepřevedl podíl na banku'); ok(s.rivals.news.some(n => n.t.includes('zkrachovala')), 'krach není v novinách'); s.money = 1e6; R.buyBack(); ok(R.ownSold() === 0, 'podíl od banky nejde odkoupit'); }
     // uložení, načtení a převod starší hry
     const before = JSON.stringify(s.rivals), slot = 3, K = 'bohemian-transport-save-3'; V.saveGame(slot); s.rivals = null; ok(V.loadGame(slot) === null && JSON.stringify(s.rivals) === before, 'konkurence se neuložila'); ok(V.loadText(V.gameText()) === null && JSON.stringify(s.rivals) === before, 'konkurence neprošla souborem');
-    const d = JSON.parse(localStorage.getItem(K)); d.version--; delete d.rivals; localStorage.setItem(K, JSON.stringify(d)); ok(V.loadGame(slot) === null && s.rivals === null, 'starší hra se nenačte bez konkurence'); localStorage.removeItem(K);
+    const d = JSON.parse(localStorage.getItem(K)); d.version = 49; delete d.rivals; localStorage.setItem(K, JSON.stringify(d)); ok(V.loadGame(slot) === null && s.rivals === null, 'starší hra se nenačte bez konkurence'); localStorage.removeItem(K);
     return { out: [...new Set(out)], info: 'založeno ' + founded + ', zaniklo ' + crash + ', převzetí hned: ' + worst + ' Kč' };
   });
   r.out.forEach(m => ok(false, m)); console.log(r.info);

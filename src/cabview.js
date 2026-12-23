@@ -17,7 +17,8 @@ import { drawModel, drawDisc, pointOf, puffs } from './cab3d.js';
 import { modelOfCar, posesOf, resetPoses, forgetGone } from './cabcars.js';
 import { cabLook } from './nuclear.js';
 import { windNow } from './renew.js';
-import { houseModel, plinth, industryModel, plantLv, renewModel, platformModel, stopModel, depotModel, airportParts, heliportParts } from './cabtown.js';
+import { hqKey } from './hqart.js';
+import { houseModel, plinth, industryModel, plantLv, renewModel, platformModel, stopModel, depotModel, airportParts, heliportParts, hqModel } from './cabtown.js';
 import { VIEW, startFlight, stepFlight, drawCockpit, planeLabel } from './cabplane.js';
 import { drawTree, drawShade, speciesOf, litSide, warmTrees, seasonTrees } from './cabtrees.js';
 import { look as season, syncLook, inSeason, snowOn, SNOW_RGB, CAB_GRASS, CAB_FOREST } from './seasons.js';
@@ -449,6 +450,7 @@ function collect(cx, cy, dt) {
   mouths.forEach(m => { if (tun && m.ix === tun.mx && m.iy === tun.my && (m.ax ? m.k * tun.dx : m.k * tun.dy) > 0) return;   // vjezd před kabinou kreslí castTunnel
     const e = (m.ax ? m.x : m.y) + (m.k > 0 ? 1 : 0), wx = m.ax ? e : m.x + 0.5, wy = m.ax ? m.y + 0.5 : e; if (((m.ax ? cx : cy) - e) * m.k < -0.1 && Math.hypot(wx - cx, wy - cy) < 22) addPoint(wx, wy, 0.6, { kind: 'portal', m, e, off: 0.05 }); });   // čela ostatních tunelů
   INDS.forEach(([key, code]) => (state.inds[key] || []).forEach(m => { const z = SIZE[code] / 2, md = industryModel(code, code === B.NUCLEAR ? cabLook(m) : plantLv(code, m)); addBox(m.x + z, m.y + z, hAt(m.x + z, m.y + z) * LEV, 0, { ha: md.ha, hl: md.hl, H: md.H, draw: o => { model(o, md); (md.stacks || []).forEach((q, i) => puffs(gW, cam, pointOf(o, q[0], q[1], q[2]), now + i, { n: 5, rate: 0.3, wx: 1.2, wy: 0.5, up: 1.1, size: q[3] || 1.6, a: 0.45 })); } }); }));
+  if (state.firm.hq) { const q = state.firm.hq, md = hqModel(hqKey(q)); addBox(q.x + 1, q.y + 1, hAt(q.x + 1, q.y + 1) * LEV, 0, { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) }); }   // sídlo firmy
   state.stations.forEach(st => {
     if (st.heli) { const h = hAt(st.x + 1, st.y + 1) * LEV; heliportParts().forEach(([ax, ay, md, ang]) => addBox(st.x + ax, st.y + ay, h, ang, { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) })); return; }
     if (st.air) { const h = hAt(st.x + 2, st.y + 2) * LEV; airportParts(!!st.big).forEach(([ax, ay, md, ang]) => addBox(st.x + ax, st.y + ay, h, ang || 0, { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) })); return; }

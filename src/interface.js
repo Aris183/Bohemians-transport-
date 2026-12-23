@@ -15,7 +15,7 @@ import { seizeHouse, giveTrees, giveBribe, demolish, rotateGhost, rotateDepot, m
 import { airFare, airportsMonthCost } from './airecon.js';
 import { borrow, repay, monthlyInterest, running, runningOf, truckMonthCost, roadMonthCost } from './economy.js';
 import { cycleSpeed } from './gameLoop.js';
-import { cam } from './camera.js';
+import { cam, lookAt } from './camera.js';
 import { eraOf, yearOf } from './eras.js';
 import { FIN_INCOME, FIN_EXPENSE, sumOf } from './finance.js';
 import { playerParts, playerValue } from './rivals.js';
@@ -26,6 +26,8 @@ import { gateBroken } from './crossing.js';
 import { repairGates } from './wreck.js';
 import { backLost, towHome } from './drive.js';
 import { soundForMessage } from './sound.js';
+import { showFirm, editingFirm, closeFirmEdit } from './hqui.js';
+import { hqCost, hqHere } from './hq.js';
 import { SUB_HELP, EXPORT_HELP, RENEW_HELP } from './power.js';
 
 const el = id => document.getElementById(id);
@@ -36,6 +38,7 @@ const IDLE_TEXT = '';   // ve volném stavu se nic nepíše (hláška překáže
 const TOOLS = {   // [ikona, název, malý popisek]
   wire: ['⚡', 'Trolej', 'po trati'], subst: ['🔌', 'Měnírna', 'vedle troleje'], pline: ['🗼', 'Vedení', 'z elektrárny k odběratelům'], exportSub: ['🌍', 'Hraniční rozvodna', 'prodej proudu'], wind: ['🌬️', 'Větrná elektrárna', 'nejlépe na kopec'], solar: ['☀️', 'Solární elektrárna', '3×3 pole'], store: ['🔋', 'Úložiště', 'schová přebytek proudu'],
   road: ['🛣️', 'Silnice', 'rovná čára'], rail: ['🚆', 'Koleje', 'rovně i za roh'], railDepot: ['🏭', 'Žel. depo', 'u koleje'], railStation: ['🚉', 'Nádraží', 'po koleji'], bridge: ['🌉', 'Most', 'přes vodu'], railBridge: ['🌉', 'Žel. most', 'přes vodu'], tunnel: ['⛰️', 'Tunel', 'pod kopcem'], railTunnel: ['⛰️', 'Žel. tunel', 'pod kopcem'], depot: ['🏠', 'Depo', 'u silnice'], tower: ['🚰', 'Vodojem', 've městě'], signal: ['🚦', 'Semafor', 'na rovné koleji'], bulldoze: ['🚜', 'Buldozer', 'bourání'], plant: ['🌲', 'Vysadit stromy', 'tažením plochy'],
+  hq: ['🏢', 'Sídlo firmy', '2×2 pole'],
   raise: ['⬆️', 'Zvednout', 'roh pole'], lower: ['⬇️', 'Snížit', 'roh pole'], level: ['▬', 'Srovnat', 'obdélník'], fill: ['🪨', 'Zasypat vodu', 'obdélník'],
   airport: ['✈️', 'Letiště', 'malé, 4×4 pole'], airportBig: ['🛫', 'Velké letiště', '8×5 polí'], heliport: ['🚁', 'Heliport', '2×2 pole, vrtulníky'], stGoods: ['🚚', 'Nákladní zastávka', ''], stPax: ['🚌', 'Osobní zastávka', ''],
   stop: ['🚚', 'Nákl. průjezdná', 'na silnici'], station: ['🚚', 'Nákl. u cesty', 'vedle silnice'], paxStop: ['🚌', 'Osob. průjezdná', 'na silnici'], paxStation: ['🚌', 'Osob. u cesty', 'vedle silnice'],
@@ -43,8 +46,8 @@ const TOOLS = {   // [ikona, název, malý popisek]
 // Tlačítko lišty: jen ikona. Název (.tn) je skrytý pro oči, čtou ho čtečky a testy; hráč ho uvidí v záhlaví nástrojů, v otevřeném panelu a v bublině.
 const barBtn = ([, icon, name, desc], fn) => { const b = btn('<span class="ti">' + icon + '</span><span class="tn">' + name + '</span>', fn); b.title = name + ' – ' + desc; b.setAttribute('aria-label', name); return b; };
 const MENUS = {
-  main: [['menu:roads', '🛣️', 'Silnice', 'cesty, mosty, zastávky'], ['menu:rails', '🚆', 'Železnice', 'koleje, nádraží, depo'], ['menu:air', '✈️', 'Letadla', 'letiště, heliport'], ['menu:infra', '⚡', 'Infrastruktura', 'elektřina a voda'], ['menu:land', '⛰️', 'Krajina', 'terén a bourání'], ['fleet', '📊', 'Přehled', 'vozidla a finance']],
-  land: ['raise', 'lower', 'level', 'fill', 'plant', 'bulldoze', ['menu:main', '◀', 'Zpět']],
+  main: [['menu:roads', '🛣️', 'Silnice', 'cesty, mosty, zastávky'], ['menu:rails', '🚆', 'Železnice', 'koleje, nádraží, depo'], ['menu:air', '✈️', 'Letadla', 'letiště, heliport'], ['menu:infra', '⚡', 'Infrastruktura', 'elektřina a voda'], ['menu:land', '⛰️', 'Krajina', 'terén, bourání, sídlo'], ['fleet', '📊', 'Přehled', 'vozidla a finance']],
+  land: ['raise', 'lower', 'level', 'fill', 'plant', 'hq', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   roads: ['road', 'bridge', 'tunnel', 'stGoods', 'stPax', 'depot', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   rails: ['rail', 'railBridge', 'railTunnel', 'railStation', 'railDepot', 'signal', 'wire', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   air: ['airport', 'airportBig', 'heliport', 'bulldoze', ['menu:main', '◀', 'Zpět']],
@@ -59,6 +62,7 @@ const menuHelp = () => ({
 });
 const POWER_KEY = '<b>Barvy:</b> 🟢 pod proudem, 🟡 málo proudu, 🔴 bez proudu.';
 const modeHelp = () => ({
+  hq: (state.firm.hq ? 'Sídlo firmy už stojí, tady ho <b>přestěhuješ</b> (' + hqCost() + ' Kč). ' : 'Sídlo firmy (první je <b>zdarma</b>). ') + 'Klepni na <b>rovnou volnou trávu</b> (2×2 pole).',
   stop: 'Klepni na <b>rovnou silnici</b> nejdál 3 pole od lesní těžby nebo pily. Náhled pak šipkami doladíš.',
   station: 'Klepni na <b>volnou trávu vedle silnice</b> (1×1) nejdál 3 pole od lesní těžby nebo pily. Auto do ní zajede z cesty a otočí se. Náhled pak šipkami doladíš.',
   paxStation: 'Klepni na <b>volnou trávu vedle silnice</b> (1×1) ve městě. Cestující chodí z domů do 3 polí (modrá plocha v náhledu). Auto do ní zajede z cesty a otočí se. Náhled pak šipkami doladíš.',
@@ -115,7 +119,7 @@ export function refreshHud() {
   if (econ.factor !== shownFactor) { shownFactor = econ.factor; buildBar(); }   // ceny na tlačítkách se po zdražení přepíšou
   el('m').innerHTML = '<b' + (state.money < 0 ? ' class="neg"' : '') + '>' + state.money + ' Kč</b>' + (state.loan ? ' · dluh ' + state.loan : '') + ' ▾';   // v mínusu červeně
   const wi = weatherInfo(); el('d').textContent = formatDate(state.day) + ' ' + wi.icon; el('d').title = eraOfDay(state.day).name + ', ' + wi.text;
-  if (el('fp').style.display === 'flex' && Date.now() - fleetAt > 1500) showFleet();   // přehled vozidel se průběžně obnovuje
+  if (el('fp').style.display === 'flex' && Date.now() - fleetAt > 1500 && !(fleetView === 'firm' && editingFirm())) showFleet();   // přehled vozidel se průběžně obnovuje
   if (state.truckSel) {
     if (sigOf(state.truckSel) !== truckSig) showTruck(state.truckSel);   // vlaječka se změnila (auto dojelo do depa)
     else { el('ts').innerHTML = truckStatus(state.truckSel); el('td').innerHTML = truckDetails(state.truckSel); }
@@ -132,7 +136,7 @@ export function refreshHud() {
 // Panely nahoře vlevo jsou na stejném místě, proto je otevřený vždy nejvýš jeden:
 // kind = 'info' (budova o), 'truck' (auto o), 'bridge' (plán mostu o), 'loan' (banka) nebo null (zavřít vše).
 export function openPanel(kind, o) {
-  shownPanel = kind;
+  shownPanel = kind; closeFirmEdit();
   state.infoSel = kind === 'info' ? { x: o.x, y: o.y } : null;
   state.truckSel = kind === 'truck' ? o : null;
   state.bridgePlan = kind === 'bridge' ? o : null;
@@ -153,10 +157,13 @@ function consistStrip(ids, onTap) {
   if (!ids.length) strip.appendChild(h('small', ' zatím žádný vagón – přidej níže'));
   return strip;
 }
+// Co panel firmy potřebuje od rozhraní: překreslení, stavba sídla (otevře nabídku Krajina s nástrojem) a případně ukázání na mapě.
+const firmUi = (refresh, show) => ({ h, btn, say, refresh: () => { refreshHud(); refresh(); }, show, build: () => { openPanel(null); menu = 'land'; buildBar(); selectTool('hq'); say(modeHelp().hq); } });
 function showInfo() {
   const bp = el('bp'), info = buildingInfo(state.infoSel);
   bp.replaceChildren();
   if (!info) { state.infoSel = null; shownInfo = null; bp.style.display = 'none'; return; }
+  if (hqHere(state.infoSel)) { const keep = bp.scrollTop; showFirm(bp, firmUi(showInfo)); bp.appendChild(btn('Zavřít', () => openPanel(null))); bp.style.display = 'flex'; bp.scrollTop = keep; return; }   // sídlo firmy (hqui.js)
   bp.appendChild(h('div', '<b>' + info.title + '</b>', 'full'));
   const depot = isDepotBld(state.bld[state.infoSel.y][state.infoSel.x]) ? depotAt(state.infoSel) : null;
   const s0 = state.infoSel; if (state.bld[s0.y][s0.x] === B.HOUSE && townOfHouse(s0.x, s0.y)) townButtons(bp, { x: s0.x, y: s0.y });   // nahoře, aby byla na telefonu vidět bez posouvání
@@ -427,7 +434,7 @@ const vehIcon = k => k.heli ? '🚁' : isTrain(k) ? '🚂' : isBus(k) ? '🚌' :
 const profitOf = k => (k.earned || 0) - (k.costs || 0);
 function viewTabs(p) {
   const t = h('div', '', 'tabs');
-  [['cars', '🚚 Vozidla'], ['money', '💶 Finance'], ['rivals', '🏢 Konkurence']].forEach(([key, name]) => { const b = btn(name, () => { fleetView = key; showFleet(); }); if (key === fleetView) b.className = 'on'; t.appendChild(b); });
+  [['cars', '🚚 Vozidla'], ['money', '💶 Finance'], ['firm', '🏢 Firma'], ['rivals', '⚔️ Konkurence']].forEach(([key, name]) => { const b = btn(name, () => { fleetView = key; closeFirmEdit(); showFleet(); }); if (key === fleetView) b.className = 'on'; t.appendChild(b); });
   p.appendChild(t);
 }
 // Finance (jako v OpenTTD): příjmy podle druhu nákladu, výdaje podle druhu; sloupce = běžný a dva uzavřené měsíce a celkem od začátku.
@@ -451,6 +458,7 @@ const closeFleet = () => { openPanel(null); refreshButtons(); };
 function showFleet() {
   const p = el('fp'), keep = p.scrollTop; fleetAt = Date.now();
   p.replaceChildren(); viewTabs(p);
+  if (fleetView === 'firm') { showFirm(p, firmUi(showFleet, () => { const q = state.firm.hq; openPanel('info', q); lookAt(q.x + 0.5, q.y + 0.5); state.redraw = true; })); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; p.scrollTop = keep; return; }
   if (fleetView === 'rivals') { showRivals(p, { h, btn, say, refresh: () => { refreshHud(); showFleet(); } }); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; p.scrollTop = keep; return; }
   if (fleetView === 'money') { showMoney(p); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; p.scrollTop = keep; return; }
   const all = state.trucks, list = all.filter(FLEET_KINDS[fleetFilter][1]);

@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.137', d: '23. 12. 2026', name: 'Sídlo společnosti', items: [
+    '<b>🏢 Sídlo firmy:</b> postavíš ho v nabídce Krajina nebo v Přehledu na záložce Firma. První je zdarma, přestěhování stojí 1 % hodnoty firmy.',
+    'Budova <b>roste s hodnotou firmy</b> v pěti stupních, od malé kanceláře po výškovou budovu. Vzhled odpovídá době, ve které vyrostla.',
+    'Klepnutím na sídlo uvidíš hodnotu firmy, zisk za rok, počet vozidel a svůj podíl.',
+    'Firmě dáš <b>název, logo a barvu</b>. Ukážou se na budově, vlajce, v panelu a v novinách.',
+    'Přehled má novou záložku <b>Firma</b>, funguje i bez sídla. Vozidla se zatím nepřebarvují.' ] },
   { v: '0.136', d: '23. 12. 2026', name: 'Auta a autobusy ve 3D', items: [
     '<b>🚚 3D modely</b> mají nákladní a poštovní auta i autobusy, od Pragy L po Citaro. Každý typ má svoji délku a tvar. Tvary jsou zatím odhad, s fotkami je teprve porovnáme.',
     '<b>Na autě vidíš, co veze a kolik:</b> uhlí, klády, prkna, cihly, cisternu s vodou, jutové žoky s chmelem, sudy piva nebo vína.',
