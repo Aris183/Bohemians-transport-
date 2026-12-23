@@ -4,7 +4,7 @@ import { state } from '../../src/state.js';
 import { currentYear, buyTrain, buyBus, buyCoalTruck, buyGoodsTruck, buyMailTruck, dispatchTruck } from '../../src/trucks.js';
 import { simStep } from '../../src/gameLoop.js';
 
-export const DEMO_YEAR = 1970;
+export const DEMO_YEAR = 1980;
 const depot = (x, y) => state.depots.find(d => d.x === x && d.y === y), rail = (x, y) => state.stations.find(s => s.rail && s.x === x && s.y === y);
 const TRAINS = [   // depo, nádraží trasy, druh lokomotivy, vagóny
   [[30, 41], [[8, 40], [46, 40]], 'steam', ['coal', 'coal', 'coal']], [[90, 41], [[84, 40], [66, 40]], 'diesel', ['wood', 'wood', 'wood']], [[30, 54], [[4, 50], [33, 47]], 'steam', ['pax', 'pax', 'mail']], [[30, 54], [[33, 47], [4, 50]], 'diesel', ['pax', 'pax', 'pax']],

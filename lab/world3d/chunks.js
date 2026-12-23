@@ -1,6 +1,6 @@
 // Krajina rozdělená na bloky 16 × 16 polí. Každý blok je jedna síť (terén, cesty, stavby) a dvě sady stromů; mimo záběr se nekreslí a podle vzdálenosti ubírá podrobností.
 // Otisk bloku (signature) hlídá, na čem jeho vzhled závisí: po stavbě, růstu města nebo kácení se přestaví jen dotčené bloky, a to po kouscích, aby se obraz nezasekl.
-import { Mesh, InstancedMesh, Object3D, Color, Group } from '../vendor/three.min.js';
+import { BufferGeometry, BufferAttribute, Mesh, InstancedMesh, Object3D, Color, Group } from '../vendor/three.min.js';
 import { N } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { bridgeAxis, bridgeRun, inTunnel } from '../../src/world.js';
@@ -24,10 +24,18 @@ export class World3 {
   }
   // Nová nebo nahraná hra: bloky se zahodí a postaví znovu.
   reset() {
-    for (const c of this.list) this.drop(c); this.list = []; this.n = Math.ceil(N / SIZE_C); this.cursor = 0; this.net = null; this.objSig = new Int32Array(this.n * this.n); this.poleSig = new Int32Array(this.n * this.n);
+    for (const c of this.list) this.drop(c); for (const g of this.supers || []) this.split(g); this.supers = []; this.list = []; this.n = Math.ceil(N / SIZE_C); this.cursor = 0; this.net = null; this.objSig = new Int32Array(this.n * this.n); this.poleSig = new Int32Array(this.n * this.n);
     if (this.out) { this.group.remove(this.out); this.out.geometry.dispose(); } this.sync(); this.out = new Mesh(outside(), this.mat); this.out.receiveShadow = false; this.group.add(this.out);
     for (let j = 0; j < this.n; j++) for (let i = 0; i < this.n; i++) this.list.push({ i, j, x0: i * SIZE_C, y0: j * SIZE_C, x1: Math.min(N, (i + 1) * SIZE_C), y1: Math.min(N, (j + 1) * SIZE_C), sig: null, tsig: null, dirty: true, tdirty: true, mesh: null, con: null, leaf: null, cx: (i + 0.5) * SIZE_C * M, cz: (j + 0.5) * SIZE_C * M, d: 0 });
+    if (this.n > 8) for (let j = 0; j < this.n; j += 2) for (let i = 0; i < this.n; i += 2) { const g = { mesh: null, list: this.list.filter(c => c.i >> 1 === i >> 1 && c.j >> 1 === j >> 1) }; g.list.forEach(c => { c.g = g; }); this.supers.push(g); }
   }
+  // Čtyři vzdálené bloky (jen hrubá podrobnost) se na velkých mapách kreslí jako jeden: čtvrtina volání při pohledu na celou krajinu.
+  join(g) {
+    const parts = g.list.map(c => ({ a: c.mesh.geometry.attributes, i: c.mesh.geometry.index.array, n: c.mesh.geometry.userData.part[0] + c.mesh.geometry.userData.part[1] })), nv = parts.reduce((s, p) => s + p.a.position.count, 0), ni = parts.reduce((s, p) => s + p.n, 0), geo = new BufferGeometry(), idx = new Uint32Array(ni); let at = 0;
+    for (const [k, w, T, norm] of [['position', 3, Float32Array, false], ['normal', 4, Int8Array, true], ['color', 4, Uint8Array, true], ['uvl', 3, Float32Array, false]]) { const o = new T(nv * w); at = 0; for (const p of parts) { o.set(p.a[k].array, at); at += p.a[k].array.length; } geo.setAttribute(k, new BufferAttribute(o, w, norm)); }
+    at = 0; let v0 = 0; for (const p of parts) { for (let i = 0; i < p.n; i++) idx[at++] = p.i[i] + v0; v0 += p.a.position.count; } geo.setIndex(new BufferAttribute(idx, 1)); geo.computeBoundingSphere(); g.mesh = new Mesh(geo, this.mat); g.mesh.matrixAutoUpdate = false; this.group.add(g.mesh); stats.joins = (stats.joins || 0) + 1;
+  }
+  split(g) { if (!g.mesh) return; this.group.remove(g.mesh); g.mesh.geometry.dispose(); g.mesh = null; }
   drop(c) { for (const k of ['mesh', 'con', 'leaf']) if (c[k]) { this.group.remove(c[k]); if (k === 'mesh') c[k].geometry.dispose(); else c[k].dispose(); c[k] = null; } }
   // Údaje společné pro celou mapu, jednou za průchod: oblouky kolejí, pole, otisky seznamů staveb a vedení.
   sync() {
@@ -53,7 +61,7 @@ export class World3 {
     const t0 = performance.now(); do { if (!this.cursor) this.sync(); const c = this.list[this.cursor]; if (c.mesh) { if (!c.dirty && this.sign(c) !== c.sig) c.dirty = true; if (!c.tdirty && this.treeSign(c) !== c.tsig) c.tdirty = true; } this.cursor = (this.cursor + 1) % this.list.length; } while (this.cursor && performance.now() - t0 < ms); return !this.cursor;
   }
   build(c) {
-    const t0 = performance.now(), b = buf.reset(); c.sig = this.sign(c); ground(b, c.x0, c.y0, c.x1, c.y1);
+    const t0 = performance.now(), b = buf.reset(); if (c.g) this.split(c.g); c.sig = this.sign(c); ground(b, c.x0, c.y0, c.x1, c.y1);
     for (let y = c.y0; y < c.y1; y++) for (let x = c.x0; x < c.x1; x++) { if (state.road[y][x]) road(b, x, y); if (state.rail[y][x]) rail(b, x, y); if (state.bridge[y][x]) bridge(b, x, y); if (state.tunnel[y][x] && inTunnel(x, y)) portal(b, x, y); if (state.wire[y][x]) wire(b, x, y); if (state.rail[y][x] && state.road[y][x]) gate(b, x, y); if (state.map[y][x] === 1 && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x]) canopy(b, x, y); }
     objects(b, c.x0, c.y0, c.x1, c.y1); power(b, c.x0, c.y0, c.x1, c.y1); for (const s of state.signals) if (s.x >= c.x0 && s.y >= c.y0 && s.x < c.x1 && s.y < c.y1) signal(b, s);
     const g = b.geometry(); if (c.mesh) { c.mesh.geometry.dispose(); c.mesh.geometry = g; } else { c.mesh = new Mesh(g, this.mat); c.mesh.matrixAutoUpdate = false; c.mesh.receiveShadow = true; c.mesh.userData.c = c; this.group.add(c.mesh); } c.dirty = false; c.lod = -1; c.sphere = g.boundingSphere;
@@ -81,5 +89,6 @@ export class World3 {
       if (lod !== c.lod) { c.lod = lod; const [a, b, f] = c.mesh.geometry.userData.part; if (lod === 0) c.mesh.geometry.setDrawRange(a, b + f); else if (lod === 1) c.mesh.geometry.setDrawRange(a, b); else c.mesh.geometry.setDrawRange(0, a + b); }
       for (let i = 0; i < 2; i++) { const k = i ? 'leaf' : 'con', m = c[k]; if (!m) continue; m.visible = lod < 2; m.castShadow = sh; if (m.userData.near !== near) { m.userData.near = near; m.geometry = this.shapes[k][near]; } }
     }
+    let budget = 3; for (const g of this.supers) { let on = true; for (const c of g.list) if (!c.mesh || c.dirty || c.lod !== 2 || c.d >= q.far) { on = false; break; } if (!on) { this.split(g); continue; } if (!g.mesh && budget-- > 0) this.join(g); if (g.mesh) for (const c of g.list) c.mesh.visible = false; }
   }
 }
