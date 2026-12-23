@@ -185,7 +185,7 @@ html.portrait-ok #rotate{display:none !important}
 #fp .fr .fi small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #fp .fr button{flex:none;padding:5px 10px}
 #fp .tabs{display:flex;flex-wrap:wrap;gap:4px;width:100%}
-#fp .tabs button{padding:7px 9px}
+#fp .tabs button{padding:7px 6px;font-size:12px}
 #fp .tabs button.on{background:#3f7d4a}
 #fp .ft{width:100%;border-collapse:collapse;font-size:12px}
 #fp .ft th{color:var(--mut);font-weight:normal;text-align:right;padding:2px 3px}
@@ -307,8 +307,7 @@ canvas.flogo{display:block;flex:none;width:40px;height:40px;touch-action:auto}
 #bp .firmg button.on,#fp .firmg button.on{border-color:#ffe27a}
 #bp .firmg button.fcol,#fp .firmg button.fcol{height:30px;border-color:rgba(255,255,255,.35);font-weight:bold}
 #bp .firmg button.fcol.on,#fp .firmg button.fcol.on{border-color:#ffe27a}
-#nw .nown{display:flex;align-items:center;gap:8px}
-#nw .nown canvas{float:none;width:34px;height:34px;aspect-ratio:1;border:0;margin:0}
+#nw .nfirms canvas{display:inline-block;float:none;width:16px;height:16px;aspect-ratio:1;border:0;margin:0 4px 0 0;vertical-align:-3px}
 /* Přehled → Konkurence (rivalui.js) */
 #fp .rvb{display:flex;align-items:center;gap:6px;font-size:12px;line-height:1.5;color:var(--mut)}
 #fp .rvb.me{color:var(--tx)}

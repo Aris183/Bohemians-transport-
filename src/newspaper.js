@@ -82,8 +82,12 @@ function paintPaper(nw, year) {
   if (models.length) machines(side, models, year);
   const era = eraOf(year), fresh = era !== eraOf(year - 1);
   if (fresh || events.length < 2 && events.length) { const b = add(side, 'div', '', 'nbox'); add(b, 'h4', (fresh ? 'Nová doba: ' : 'Doba: ') + era.name); add(b, 'div', era.tone); }
-  const firms = firmNews(year); if (firms.length) { const b = add(paper, 'div', '', 'nfirms'); add(b, 'b', 'Z dopravních firem za loňský rok: '); b.append(firms.join(' ')); }
-  if (ownNews(year).length || state.firm.hq && state.firm.hq.y0 < year) { const b = add(paper, 'div', '', 'nfirms nown'), t = ownNews(year); paintEmblem(add(b, 'canvas', '', 'flogo'), state.firm.logo, firmColor(), 34); const s = add(b, 'div'); add(s, 'b', firmName()); s.append(t.length ? ': ' + t.slice(-3).join(' ') : ' vozí lidi i zboží po celém kraji. Dotazy přijímá sídlo firmy.'); }   // znak a zprávy hráčovy firmy
+  const firms = firmNews(year), own = ownNews(year).slice(-2);   // rubrika o firmách: nejdřív hráčova se znakem, za ní konkurence (vše v jednom odstavci, ať se noviny vejdou na telefon)
+  if (firms.length || own.length) {
+    const b = add(paper, 'div', '', 'nfirms'); add(b, 'b', 'Z dopravních firem za loňský rok: ');
+    if (own.length) { paintEmblem(add(b, 'canvas', '', 'flogo'), state.firm.logo, firmColor(), 16, 3); add(b, 'b', firmName()); b.append(': ' + own.join(' ') + ' '); }
+    b.append(firms.slice(own.length ? -1 : -3).join(' '));
+  }
   if (drawNewsArt) pics.forEach(([cv, ev]) => { if (cv.clientWidth) drawNewsArt(cv, ev, year, print, ink, cv.clientWidth, Math.min(3, window.devicePixelRatio || 1)); });   // až po rozvržení: rastr sedí na displej; skrytý obrázek (malý displej) se nekreslí
 }
 // Rubrika „Nové stroje v prodeji“ (data z eras.js). Cena se píše jen v letošních novinách, dřívější ceny by neplatily.
