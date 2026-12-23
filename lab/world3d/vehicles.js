@@ -1,6 +1,6 @@
 // Vozidla: po každém kroku simulace (20× za sekundu) se spočítá poloha každého vozu na silnici, na kolejích nebo ve vzduchu a mezi dvěma kroky se plynule dopočítává.
 // Vozy stejné podoby kreslí jedno volání (instance). Za snímek se nevytváří žádné nové objekty, jen se přepisují připravená pole čísel.
-import { InstancedMesh, Group, DynamicDrawUsage } from '../vendor/three.min.js';
+import { InstancedMesh, Group, DynamicDrawUsage, Frustum, Matrix4, Sphere } from '../vendor/three.min.js';
 import { WAGON_M, COUPLE_M, TILE_M } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { effWagons, isTrain, isPlane, isHeli } from '../../src/trucks.js';
@@ -10,13 +10,15 @@ import { offRoad, headingOf, SINK_STEPS } from '../../src/drive.js';
 import { modelOfCar } from '../../src/cabcars.js';
 import { airModel, Spinners } from './aircraft.js';
 import { compile, toGeometry } from './model.js';
-import { roadSpec, roadGeometry } from './roadcars.js';
+import { roadSpec, roadReady, roadGeometry } from './roadcars.js';
+import { thinShadow } from './buf.js';
 import { M, LEV, inM, rideY, WATER_Y } from './land.js';
 import { boatModel } from '../../src/ship3d.js';
 
 const STRIDE = 6, FACE = [0, Math.PI / 2, Math.PI, -Math.PI / 2], LANE = 0.15, RAIL_TOP = 0.3, ROAD_TOP = 0.1, KEEP = 64;   // na vůz: x, y, z, směr, sklon, náklon
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), WL = WAGON_M / TILE_M, GAP = COUPLE_M / TILE_M;
 
+const frus = new Frustum(), pv = new Matrix4(), ball = new Sphere(), plain = g => { const p = g.userData.part; return p ? [p[0], p[1]] : null; };
 const P = { x: 0, y: 0, a: 0, turn: false };   // výsledek warp()
 // Bod na lomené dráze (středy polí) převedený na oblouk. seq = navštívená pole za sebou [x, y, x, y, …], i = které z nich obsahuje bod.
 function warp(px, py, seq, i, n) {
@@ -28,26 +30,28 @@ function warp(px, py, seq, i, n) {
 }
 
 export class Fleet {
-  constructor(scene, material) { this.mat = material; this.group = new Group(); scene.add(this.group); this.spin = new Spinners(this.group, material); this.rec = new Map(); this.kinds = new Map(); this.list = []; this.tickNo = 0; this.t1 = 0; this.seq = new Int16Array(2 * (KEEP + 130)); this.shown = 0; }
+  constructor(scene, material) { this.mat = material; this.group = new Group(); scene.add(this.group); this.spin = new Spinners(this.group, material); this.rec = new Map(); this.kinds = new Map(); this.list = []; this.tickNo = 0; this.t1 = 0; this.seq = new Int16Array(2 * (KEEP + 130)); this.shown = 0; this.cx = 0; this.cz = 0; this.ask = 0; }
   reset() { this.rec.clear(); this.list.length = 0; for (const q of this.kinds.values()) { this.group.remove(q.mesh); q.mesh.geometry.dispose(); q.mesh.dispose(); } this.kinds.clear(); }
   kind(model, train) {
     let q = this.kinds.get(model); if (q) return q; const t = compile(model, { kind: 'car', gauge: train }); q = { t, n: 0, near: 1e9, used: this.tickNo, mesh: null, cap: 0, spin: model.spin }; this.grow(q, 8, toGeometry(t)); this.kinds.set(model, q); return q;
   }
-  // Auto nebo autobus s podrobným modelem (roadcars.js). Za jeden krok se postaví nejvýš jeden nový, do té doby jede jednoduchý.
-  roadKind(k) {
-    const m = modelOfCar(k, 0), spec = roadSpec(k); if (!spec) return this.kind(m, false); let q = this.kinds.get(spec); if (q) return q; if (this.built === this.tickNo) return this.kind(m, false);
-    this.built = this.tickNo; q = { t: { n: 0 }, n: 0, near: 1e9, used: this.tickNo, mesh: null, cap: 0 }; this.grow(q, 8, roadGeometry(spec, toGeometry(compile(m, { kind: 'car' })))); this.kinds.set(spec, q); return q;
+  // Podrobný model auta nebo autobusu (roadcars.js), nebo null. Jeho síť má i jednoduchou část ve stejných barvách pro dálku (q.lo). Žádá se jen o auta v okolí kamery a za jeden krok se zařadí nejvýš jeden nový; do té doby jede jednoduchý nebo minulá podoba (jiný náklad).
+  detail(r) {
+    const k = r.k, spec = roadSpec(k); if (!spec) return null; let q = this.kinds.get(spec); if (q) return q; const old = r.det && r.det.id === spec.id && this.kinds.has(r.det.spec) ? r.det : null;
+    if (Math.hypot(r.b[0] - this.cx, r.b[2] - this.cz) > this.ask || this.built === this.tickNo || !roadReady(spec, r.kinds[0].geo)) return old;
+    this.built = this.tickNo; const make = geo => { const o = { t: { n: 0 }, n: 0, near: 1e9, used: this.tickNo, mesh: null, cap: 0, fixed: true }; this.grow(o, 8, geo); return o; }; q = make(roadGeometry(spec, r.kinds[0].geo)); q.id = spec.id; q.spec = spec; q.lo = make(q.geo.userData.lo); this.kinds.set(spec, q); this.kinds.set(q.lo, q.lo); return q;
   }
-  grow(q, cap, geo) { if (q.mesh) { this.group.remove(q.mesh); q.mesh.dispose(); } const m = q.mesh = new InstancedMesh(geo || q.geo, this.mat, cap); q.geo = m.geometry; q.cap = cap; m.instanceMatrix.setUsage(DynamicDrawUsage); m.frustumCulled = false; m.matrixAutoUpdate = false; m.castShadow = true; m.count = 0; this.group.add(m); }
+  grow(q, cap, geo) { if (q.mesh) { this.group.remove(q.mesh); q.mesh.dispose(); } const m = q.mesh = new InstancedMesh(geo || q.geo, this.mat, cap); q.geo = m.geometry; q.r = q.geo.boundingSphere.radius + q.geo.boundingSphere.center.length(); thinShadow(m, plain); q.cap = cap; m.instanceMatrix.setUsage(DynamicDrawUsage); m.frustumCulled = false; m.matrixAutoUpdate = false; m.castShadow = true; m.count = 0; this.group.add(m); }
   // Po kroku simulace. now = čas v ms.
   tick(now) {
     this.tickNo++; this.t1 = now; this.list.length = 0;
     for (const k of state.trucks) {
-      let r = this.rec.get(k); if (!r) this.rec.set(k, r = { k, n: 0, a: new Float32Array(STRIDE), b: new Float32Array(STRIDE), kinds: [], tiles: new Int16Array(KEEP * 2), nt: 0, yaw: null, seen: 0, fresh: true, x: 0, y: 0, z: 0 }); r.seen = this.tickNo;
+      let r = this.rec.get(k); if (!r) this.rec.set(k, r = { k, n: 0, a: new Float32Array(STRIDE), b: new Float32Array(STRIDE), kinds: [], det: null, tiles: new Int16Array(KEEP * 2), nt: 0, yaw: null, seen: 0, fresh: true, x: 0, y: 0, z: 0 }); r.seen = this.tickNo;
       if (!k.out) { r.n = 0; r.fresh = true; r.nt = 0; r.yaw = null; continue; }
       const parts = isTrain(k) ? 1 + effWagons(k).length : 1; if (r.b.length < parts * STRIDE) { const a = new Float32Array(parts * STRIDE), b = new Float32Array(parts * STRIDE); b.set(r.b); r.a = a; r.b = b; }
       const old = r.n; r.a.set(r.b); this.track(r); r.n = isPlane(k) || isHeli(k) ? this.plane(r) : k.ship ? this.boat(r) : isTrain(k) ? this.train(r) : this.car(r);
-      for (let i = 0; i < r.n; i++) { const o = i * STRIDE; if (r.fresh || i >= old || Math.abs(r.b[o] - r.a[o]) + Math.abs(r.b[o + 2] - r.a[o + 2]) > 60) for (let j = 0; j < STRIDE; j++) r.a[o + j] = r.b[o + j]; r.kinds[i] = isPlane(k) || isHeli(k) ? this.kind(airModel(k), false) : k.ship ? this.kind(boatModel(k), false) : isTrain(k) ? this.kind(modelOfCar(k, i), true) : this.roadKind(k); r.kinds[i].used = this.tickNo; }
+      for (let i = 0; i < r.n; i++) { const o = i * STRIDE; if (r.fresh || i >= old || Math.abs(r.b[o] - r.a[o]) + Math.abs(r.b[o + 2] - r.a[o + 2]) > 60) for (let j = 0; j < STRIDE; j++) r.a[o + j] = r.b[o + j]; r.kinds[i] = isPlane(k) || isHeli(k) ? this.kind(airModel(k), false) : k.ship ? this.kind(boatModel(k), false) : isTrain(k) ? this.kind(modelOfCar(k, i), true) : this.kind(modelOfCar(k, 0), false); r.kinds[i].used = this.tickNo; }
+      r.det = r.n && (k.type === 'bus' || k.type === 'truck') ? this.detail(r) : null; if (r.det) r.det.used = r.det.lo.used = this.tickNo;
       r.fresh = false; this.list.push(r);
     }
     if (this.tickNo % 100 === 0) { for (const [k, r] of this.rec) if (r.seen !== this.tickNo) this.rec.delete(k); for (const [m, q] of this.kinds) if (this.tickNo - q.used > 1200) { this.group.remove(q.mesh); q.geo.dispose(); q.mesh.dispose(); this.kinds.delete(m); } }
@@ -101,15 +105,17 @@ export class Fleet {
     if (k.rev && hasF && hasR) { /* couvá: přední bod leží na stopě, zadní na trase */ } place(0); cx = kx; cy = ky; done = kd; j = kj; cur = kc;
     let s = L0 / 2 + GAP, m = 1; for (let i = 0; i < wag; i++, s += WL + GAP) { ok = go(s + WL * 0.18); if (!ok) break; seat(F); if (!go(s + WL * 0.82)) break; seat(R); place(m++); } return m;
   }
-  // Každý snímek: dopočítá polohy mezi kroky a zapíše je do instancí. cam = poloha kamery, far = dohled vozidel.
-  frame(now, cam, far, fine, shadow) {
+  // Každý snímek: dopočítá polohy mezi kroky a zapíše je do instancí; vozy mimo záběr vynechá. camera = kamera, far = dohled vozidel, near = odkud jsou auta podrobná.
+  frame(now, camera, far, fine, shadow, near) {
+    const cam = camera.position, edge = shadow ? 14 : 1; this.cx = cam.x; this.cz = cam.z; this.ask = Math.min(far, fine * 2.5); frus.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));   // edge = o kolik metrů za okrajem ještě vůz vrhá stín do záběru
     const t = Math.min(1, Math.max(0, (now - this.t1) / 50)); this.shown = 0; this.spin.begin(); const dt = Math.min(0.1, Math.max(0, (now - (this.t0 || now)) / 1000)); this.t0 = now; for (const q of this.kinds.values()) { q.n = 0; q.near = 1e9; }
     for (let e = 0; e < this.list.length; e++) {
       const r = this.list[e], a = r.a, b = r.b;
       for (let i = 0; i < r.n; i++) {
         const o = i * STRIDE, x = a[o] + (b[o] - a[o]) * t, y = a[o + 1] + (b[o + 1] - a[o + 1]) * t, z = a[o + 2] + (b[o + 2] - a[o + 2]) * t; if (!i) { r.x = x; r.y = y; r.z = z; }
-        const d = Math.hypot(x - cam.x, y - cam.y, z - cam.z); if (d > far) continue; const q = r.kinds[i]; if (q.n >= q.cap) { this.grow(q, q.cap * 2); return this.frame(now, cam, far, fine, shadow); }
+        const d = Math.hypot(x - cam.x, y - cam.y, z - cam.z); if (d > far) continue; const q = r.det ? d < near ? r.det : r.det.lo : r.kinds[i];
         let dy = b[o + 3] - a[o + 3]; if (dy > Math.PI) dy -= 2 * Math.PI; else if (dy < -Math.PI) dy += 2 * Math.PI; const yaw = a[o + 3] + dy * t, pit = a[o + 4] + (b[o + 4] - a[o + 4]) * t, rol = a[o + 5] + (b[o + 5] - a[o + 5]) * t; if (!i) r.dir = yaw;
+        ball.center.set(x, y, z); ball.radius = q.r + edge + (shadow ? (r.k.z || 0) * M * 2 : 0); if (!frus.intersectsSphere(ball)) continue; if (q.n >= q.cap) { this.grow(q, q.cap * 2); return this.frame(now, camera, far, fine, shadow, near); }
         const c = Math.cos(yaw), s = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit), cr = Math.cos(rol), sr = Math.sin(rol), m = q.mesh.instanceMatrix.array, g = q.n * 16;   // osy modelu: X dopředu, Y nahoru, Z doprava
         m[g] = c * cp; m[g + 1] = sp; m[g + 2] = s * cp; m[g + 3] = 0; const ux = -c * sp, uy = cp, uz = -s * sp, wx = -s, wz = c; m[g + 4] = ux * cr + wx * sr; m[g + 5] = uy * cr; m[g + 6] = uz * cr + wz * sr; m[g + 7] = 0; m[g + 8] = wx * cr - ux * sr; m[g + 9] = -uy * sr; m[g + 10] = wz * cr - uz * sr; m[g + 11] = 0; m[g + 12] = x; m[g + 13] = y; m[g + 14] = z; m[g + 15] = 1;
         if (q.spin) { const w = r.k.heli ? r.k.rpm || 0 : r.k.z > 0.02 || r.k.v ? 1 : 0; if (state.speedIndex !== 3 && !state.paused) r.ang = ((r.ang || 0.5) + dt * w * 26) % 6.2832; this.spin.add(m, g, q.spin, w, r.ang || 0.5); }
@@ -117,7 +123,7 @@ export class Fleet {
       }
     }
     this.spin.end();
-    for (const q of this.kinds.values()) { const m = q.mesh, p = q.geo.userData.part; m.visible = q.n > 0; if (!q.n) continue; m.count = q.n; m.instanceMatrix.needsUpdate = true; m.castShadow = q.near < shadow; if (q.geo.userData.swap && q.near < fine) q.geo.setDrawRange(p[1], p[2]); else q.geo.setDrawRange(0, q.near < fine ? p[1] + p[2] : p[1]); }
+    for (const q of this.kinds.values()) { const m = q.mesh, p = q.geo.userData.part; m.visible = q.n > 0; if (!q.n) continue; m.count = q.n; m.instanceMatrix.needsUpdate = true; m.castShadow = q.near < shadow; if (!q.fixed) q.geo.setDrawRange(0, q.near < fine ? p[1] + p[2] : p[1]); }
   }
   // Nejbližší vozidlo k bodu obrazovky (do r bodů). project(x, y, z, out) → out.x, out.y, out.z (hloubka).
   hit(px, py, r, project) { let best = null, bd = r; const o = { x: 0, y: 0, z: 0 }; for (const e of this.list) for (let i = 0; i < e.n; i++) { const q = i * STRIDE; project(e.b[q], e.b[q + 1] + 2, e.b[q + 2], o); if (o.z > 1) continue; const d = Math.hypot(o.x - px, o.y - py); if (d < bd) { bd = d; best = e; } } return best; }

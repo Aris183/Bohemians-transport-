@@ -17,17 +17,18 @@ import { demoTraffic, DEMO_YEAR } from './demo.js';
 import { Rig, HOME } from './camera.js';
 import { sky, lights, water, FOG, SUN } from './sky.js';
 import { M } from './land.js';
+import { AutoQuality } from './autoq.js';
 import { initUI, showStart, refresh, names, tapped, noWebGL } from './ui.js';
 
-// Kvalita: pixely, dohled podrobností (m), stíny. „auto“ začne na střední a podle rychlosti snímků uhne o stupeň dolů.
+// Kvalita: pixely, dohled podrobností (m; car = podrobná auta), stíny. Bez ruční volby (view.fixed) začne na střední a stupeň hlídá autoq.js.
 export const QUALITY = {
-  low:    { px: 1,   fine: 90,  mid: 70,  tree: 420,  shadow: 0,    map: 0,    every: 1 },
-  medium: { px: 1.5, fine: 220, mid: 170, tree: 800,  shadow: 420,  map: 1024, every: 2 },
-  high:   { px: 2,   fine: 420, mid: 320, tree: 1300, shadow: 800,  map: 2048, every: 1 },
+  low:    { px: 1,   fine: 90,  mid: 70,  tree: 420,  shadow: 0,    map: 0,    every: 1, car: 60 },
+  medium: { px: 1.5, fine: 220, mid: 170, tree: 800,  shadow: 420,  map: 1024, every: 2, car: 130 },
+  high:   { px: 2,   fine: 420, mid: 240, tree: 1300, shadow: 800,  map: 2048, every: 1, car: 200 },
 };
-export const view = { quality: 'medium', fps: false, ready: false };
-try { Object.assign(view, JSON.parse(localStorage.getItem('bohemian-transport-svet-view') || '{}')); } catch (e) { /* výchozí */ } view.ready = false; if (!QUALITY[view.quality]) view.quality = 'medium';
-export const keepView = () => { try { localStorage.setItem('bohemian-transport-svet-view', JSON.stringify({ quality: view.quality, fps: view.fps, seasons: view.seasons })); } catch (e) { /* zakázané úložiště */ } };
+export const view = { quality: 'medium', fixed: false, fps: false, ready: false };
+try { Object.assign(view, JSON.parse(localStorage.getItem('bohemian-transport-svet-view') || '{}')); } catch (e) { /* výchozí */ } view.ready = false; if (!QUALITY[view.quality]) view.quality = 'medium'; if (view.quality === 'high') view.fixed = true;   // vysokou vybírá jen hráč
+export const keepView = () => { try { localStorage.setItem('bohemian-transport-svet-view', JSON.stringify({ quality: view.quality, fixed: view.fixed, fps: view.fps, seasons: view.seasons })); } catch (e) { /* zakázané úložiště */ } };
 
 const canvas = document.getElementById('v'); let gl = null, scene, rig, world, fleet, moving, sun, skyM, waterM, mat, mats = [], lostTimer = 0;
 export const S3 = { get rig() { return rig; }, get world() { return world; }, get fleet() { return fleet; }, get moving() { return moving; }, get gl() { return gl; }, stats, state, view, frame: { calls: 0, tris: 0, ms: 0, fps: 0 } }; window.SVET = S3;   // pro testy a ladění
@@ -53,7 +54,7 @@ export function start(o) {
 }
 
 // ---------- smyčka ----------
-const Qn = { fine: 0, mid: 0, tree: 0, far: 0 }, v3 = new Vector3(); let last = performance.now(), nFrame = 0, sumMs = 0, tF = last, slow = 0, shN = 0;
+const Qn = { fine: 0, mid: 0, tree: 0, far: 0 }, v3 = new Vector3(); let last = performance.now(), nFrame = 0, sumMs = 0, tF = last, shN = 0; const auto = new AutoQuality('medium');
 function lodNow() { const q = QUALITY[view.quality]; Qn.fine = q.fine; Qn.mid = q.mid; Qn.tree = q.tree; Qn.far = Math.min(7000, rig.d * 3.2 + 900); scene.fog.near = Qn.far * 0.42; scene.fog.far = Qn.far; return Qn; }
 export function project(x, y, z, o) { v3.set(x, y, z).project(rig.cam); o.x = (v3.x + 1) / 2 * rig.w; o.y = (1 - v3.y) / 2 * rig.h; o.z = v3.z; return o; }
 function shadows(q) {   // slunce svítí na okolí cíle kamery; mapa stínů se posouvá po celých bodech, aby se okraje nechvěly
@@ -61,12 +62,13 @@ function shadows(q) {   // slunce svítí na okolí cíle kamery; mapa stínů s
   const s = 2 * c.right / q.map * 4, f = rig.d * 0.12, x = Math.round((rig.x - Math.cos(rig.az) * f) / s) * s, z = Math.round((rig.z - Math.sin(rig.az) * f) / s) * s; sun.target.position.set(x, 0, z); sun.position.set(x + SUN.x * 1000, SUN.y * 1000, z + SUN.z * 1000); sun.target.updateMatrixWorld(); if (shN++ % q.every === 0) gl.shadowMap.needsUpdate = true;
 }
 function frame(t) {
-  requestAnimationFrame(frame); const dt = Math.min(0.1, (t - last) / 1000), t0 = performance.now(); last = t; if (document.hidden || !world.list.length) return; const q = QUALITY[view.quality], p = rig.cam.position;
+  requestAnimationFrame(frame); const gap = t - last, dt = Math.min(0.1, gap / 1000), t0 = performance.now(); last = t; if (document.hidden || !world.list.length) return; const q = QUALITY[view.quality], p = rig.cam.position;
   rig.step(dt); flow(dt); const L = lodNow(); world.lod(p, L, q.shadow ? Math.min(q.shadow, rig.d + 200) : 0); const left = world.work(view.ready ? 7 : 40, L.far);
   if (!view.ready && !left) { view.ready = true; document.getElementById('busy').className = 'off'; }
-  fleet.frame(performance.now(), p, Math.min(L.far * 0.75, 2600), q.fine * 1.2, q.shadow); moving.frame(dt, rig, state.paused || state.speedIndex === 3 ? 0 : 1, q); waterM.material.uniforms.time.value = t / 1000 % 1000; shadows(q); names(false);
+  fleet.frame(performance.now(), rig.cam, Math.min(L.far * 0.75, 2600), q.fine * 1.2, q.shadow, q.car); moving.frame(dt, rig, state.paused || state.speedIndex === 3 ? 0 : 1, q); waterM.material.uniforms.time.value = t / 1000 % 1000; shadows(q); names(false);
   gl.info.reset(); gl.render(scene, rig.cam); const F = S3.frame, ms = performance.now() - t0; F.calls = gl.info.render.calls; F.tris = gl.info.render.triangles; F.ms = ms; nFrame++; sumMs += ms;
-  if (t - tF > 1000) { F.fps = nFrame * 1000 / (t - tF); F.avg = sumMs / nFrame; document.getElementById('fps').textContent = view.fps ? Math.round(F.fps) + ' FPS · ' + F.calls + ' volání · ' + Math.round(F.tris / 1000) + ' tis.' : ''; if (view.ready && F.fps < 20 && !view.fixed) { if (++slow > 4 && view.quality !== 'low') { slow = 0; view.quality = view.quality === 'high' ? 'medium' : 'low'; applyQuality(); } } else slow = 0; nFrame = 0; sumMs = 0; tF = t; }
+  if (!view.ready || view.fixed) auto.reset(); else { const to = auto.feed(gap, view.quality); if (to) { view.quality = to; applyQuality(); keepView(); } }
+  if (t - tF > 1000) { F.fps = nFrame * 1000 / (t - tF); F.avg = sumMs / nFrame; document.getElementById('fps').textContent = view.fps ? Math.round(F.fps) + ' FPS · ' + F.calls + ' volání · ' + Math.round(F.tris / 1000) + ' tis.' : ''; nFrame = 0; sumMs = 0; tF = t; }
 }
 function tick() {
   if (!world.list.length) return; if (!state.paused) update(); state.newsYear = null; state.notice = null; syncSeason(); fleet.tick(performance.now()); moving.tick(fleet); const done = world.check(2.5); if (done) moving.scan(); refresh(false);

@@ -73,6 +73,12 @@ export class Buf {
     g.userData.part = [a, b, c]; return bound(g);
   }
 }
+// Stín ze zjednodušené části sítě: part(g) vrátí [začátek, počet] indexů, které se mají kreslit do mapy stínů. V obraze zůstane síť beze změny.
+export function thinShadow(mesh, part) {
+  let s = 0, n = 0, on = false;
+  mesh.onBeforeShadow = (r, o, cam, light, g) => { const p = part(g); on = !!p; if (!on) return; s = g.drawRange.start; n = g.drawRange.count; g.setDrawRange(p[0], p[1]); };
+  mesh.onAfterShadow = (r, o, cam, light, g) => { if (on) g.setDrawRange(s, n); };
+}
 const ONE = [1, 1, 1], UV0 = [[0, 0], [0, 0], [0, 0], [0, 0]];
 function bound(g) {
   const p = g.attributes.position.array, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < p.length; i += 3) for (let k = 0; k < 3; k++) { const v = p[i + k]; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; }

@@ -7,7 +7,7 @@ import { bridgeAxis, bridgeRun, inTunnel } from '../../src/world.js';
 import { syncCurves, curveSig } from '../../src/curves.js';
 import { syncFields, fieldAt, cropStage } from '../../src/fields.js';
 import { powerNet } from '../../src/power.js';
-import { Buf } from './buf.js';
+import { Buf, thinShadow } from './buf.js';
 import { ground, canopy, outside } from './ground.js';
 import { road, rail, bridge, portal, wire, power, signal, gate } from './ways.js';
 import { hqKey } from '../../src/hqart.js';
@@ -16,7 +16,8 @@ import { treeShapes, shade } from './trees.js';
 import { M, railArmsAt } from './land.js';
 
 export const SIZE_C = 16;
-const buf = new Buf(65536), lists = { con: [], leaf: [] }, dummy = new Object3D(), col = new Color();
+const FAN = [0, 4, 2, 2, 4, 8, 8, 4, 6, 6, 4, 0], buf = new Buf(65536), lists = { con: [], leaf: [] }, dummy = new Object3D(), col = new Color();
+const treeShade = g => g.userData.shade;
 export const stats = { builds: 0, ms: 0, max: 0, last: 0, treeBuilds: 0 };   // přestavby bloků (měření výkonu)
 
 export class World3 {
@@ -32,10 +33,11 @@ export class World3 {
     if (this.n > 8) for (let j = 0; j < this.n; j += 2) for (let i = 0; i < this.n; i += 2) { const g = { mesh: null, list: this.list.filter(c => c.i >> 1 === i >> 1 && c.j >> 1 === j >> 1) }; g.list.forEach(c => { c.g = g; }); this.supers.push(g); }
   }
   // Čtyři vzdálené bloky (jen hrubá podrobnost) se na velkých mapách kreslí jako jeden: čtvrtina volání při pohledu na celou krajinu.
+  // Koruny lesa mají na pole 8 trojúhelníků, na tuhle dálku stačí 4 (FAN: rohy a střed mřížky 3 × 3 z canopy()).
   join(g) {
-    const parts = g.list.map(c => ({ a: c.mesh.geometry.attributes, i: c.mesh.geometry.index.array, n: c.mesh.geometry.userData.part[0] + c.mesh.geometry.userData.part[1] })), nv = parts.reduce((s, p) => s + p.a.position.count, 0), ni = parts.reduce((s, p) => s + p.n, 0), geo = new BufferGeometry(), idx = new Uint32Array(ni); let at = 0;
+    const parts = g.list.map(c => ({ a: c.mesh.geometry.attributes, i: c.mesh.geometry.index.array, far: c.mesh.geometry.userData.part[0], n: c.mesh.geometry.userData.part[0] + c.mesh.geometry.userData.part[1] })), nv = parts.reduce((s, p) => s + p.a.position.count, 0), ni = parts.reduce((s, p) => s + p.n - p.far / 2, 0), geo = new BufferGeometry(), idx = new Uint32Array(ni); let at = 0;
     for (const [k, w, T, norm] of [['position', 3, Float32Array, false], ['normal', 4, Int8Array, true], ['color', 4, Uint8Array, true], ['uvl', 3, Float32Array, false]]) { const o = new T(nv * w); at = 0; for (const p of parts) { o.set(p.a[k].array, at); at += p.a[k].array.length; } geo.setAttribute(k, new BufferAttribute(o, w, norm)); }
-    at = 0; let v0 = 0; for (const p of parts) { for (let i = 0; i < p.n; i++) idx[at++] = p.i[i] + v0; v0 += p.a.position.count; } geo.setIndex(new BufferAttribute(idx, 1)); geo.computeBoundingSphere(); g.mesh = new Mesh(geo, this.mat); g.mesh.matrixAutoUpdate = false; this.group.add(g.mesh); stats.joins = (stats.joins || 0) + 1;
+    at = 0; let v0 = 0; for (const p of parts) { for (let i = 0; i < p.far; i += 24) { const o = p.i[i] + v0; for (const k of FAN) idx[at++] = o + k; } for (let i = p.far; i < p.n; i++) idx[at++] = p.i[i] + v0; v0 += p.a.position.count; } geo.setIndex(new BufferAttribute(idx, 1)); geo.computeBoundingSphere(); g.mesh = new Mesh(geo, this.mat); g.mesh.matrixAutoUpdate = false; this.group.add(g.mesh); stats.joins = (stats.joins || 0) + 1;
   }
   split(g) { if (!g.mesh) return; this.group.remove(g.mesh); g.mesh.geometry.dispose(); g.mesh = null; }
   drop(c) { for (const k of ['mesh', 'con', 'leaf']) if (c[k]) { this.group.remove(c[k]); if (k === 'mesh') c[k].geometry.dispose(); else c[k].dispose(); c[k] = null; } }
@@ -73,7 +75,7 @@ export class World3 {
     c.tsig = this.treeSign(c); trees(lists, c.x0, c.y0, c.x1, c.y1); stats.treeBuilds++;
     for (const k of ['con', 'leaf']) {
       const l = lists[k], n = l.length / 6; let m = c[k]; if (m && (n > m.instanceMatrix.count || !n)) { this.group.remove(m); m.dispose(); m = c[k] = null; } if (!n) continue;
-      if (!m) { m = c[k] = new InstancedMesh(this.shapes[k][0], this.treeMat[k], n + 4); m.matrixAutoUpdate = false; m.receiveShadow = false; this.group.add(m); m.setColorAt(0, col); } m.count = n;
+      if (!m) { m = c[k] = new InstancedMesh(this.shapes[k][0], this.treeMat[k], n + 4); m.matrixAutoUpdate = false; m.receiveShadow = false; thinShadow(m, treeShade); this.group.add(m); m.setColorAt(0, col); } m.count = n;
       for (let i = 0; i < n; i++) { const q = i * 6, s = l[q + 3]; dummy.position.set(l[q], l[q + 1], l[q + 2]); dummy.rotation.set(0, l[q + 4], 0); dummy.scale.set(s, s * (0.92 + (l[q + 5] * 7 % 1) * 0.2), s); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); shade(k, l[q + 5], col); m.setColorAt(i, col); }
       m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; m.boundingSphere = c.sphere; m.userData.near = -1;
     }

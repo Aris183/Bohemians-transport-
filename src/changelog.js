@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.140', d: '23. 12. 2026', name: 'Plynulejší 3D svět a elektrická auta ve 3D', items: [
+    '<b>3D svět běží plynuleji:</b> s mnoha auty kreslí mnohem méně tvarů a nová auta už obraz nezasekávají.',
+    'Když se 3D svět trhá, <b>sám sníží kvalitu</b> a po zklidnění ji vrátí. V ☰ → Kvalita ji nastavíš napevno a hra si to pamatuje.',
+    'Elektrobusy SOR EBN 10,5, Škoda Perun a Škoda E’City 12 a nákladní i poštovní Tesla Semi mají <b>3D modely</b>. Poznáš je i z kabiny.',
+    'Oprava: výletní loď má ve 3D československou vlajku, předtím jí chyběl modrý klín.',
+    'Oprava: v Testovacím světě u přístavu nestojí domy na kolejích.',
+  ] },
   { v: '0.139', d: '23. 12. 2026', name: 'Zvuky z nahrávek', items: [
     '<b>Skutečné nahrávky</b> mají parní lokomotiva, píšťala, houkačka elektrické lokomotivy, výdělek, bourání a pád auta do vody. Ostatní zvuky zatím dál vytváří počítač.',
     'V Nastavení → <b>Zvuky</b> přepneš mezi nahrávkami a jednoduchými zvuky. Nahrávky jsou malé a stáhnou se, až když jsou potřeba.',
