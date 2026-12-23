@@ -57,6 +57,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - Kalendář: 12 měsíců po 30 dnech. Rychlost ×1, ×2, ×4 a pauza.
 
 ### Rozhraní a ovládání
+- **3D svět (0.146):** přehledová mapa s filtrem podniků a zboží, popisky podniků v krajině (`mapa.js`, `mapdata.js`, `labels.js`).
 - Ovládání pro dotyk: jeden prst posouvá mapu nebo staví, dva prsty vždy posouvají a přibližují, klepnutí otevírá pole, budovu nebo auto. Na počítači myš a kolečko.
 - Panely: budova (sklad, výroba, les v okolí), depo (nákup aut, seznam aut), auto (trasa, stav, vlaječky, prodej), banka, výběr mostu. Vlevo nahoře je vždy jen jeden panel.
 - Hlavní menu, pauza, 3 pozice pro uložení (localStorage, verze formátu 14, mapy se ukládají zkráceně; hry uložené ve verzi 3 až 13 se převedou (starší hry bez výšek jsou rovina, staré hry mají mapu 56 × 56, hry starší než verze 10 nemají města, starší než 11 mají prázdné osobní zastávky, ve starších než 12 jsou všechna vozidla nákladní auta, ve starších než 13 jsou města bez obsluhy, v nákladních autech ze starších než 14 se vozí dřevo)), Nastavení (nápověda, velká tlačítka, kvalita grafiky, celá obrazovka).
@@ -92,6 +93,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Dva druhy vozidel** (nákladní auto na dřevo a autobus). Údaje o nich jsou zatím v samostatných konstantách v `config.js`, ne v jednom seznamu vozidel.
 
 ### Známé chyby a nedostatky
+- **Přehledová mapa ve 3D (0.146):** na mapě 256 s volbou „Hodně“ podniků se značky při zobrazení všech druhů překrývají (pomůže filtr nebo přiblížení). Popisek podniku může ležet pod tlačítky u okraje.
 - **Menu na telefonu ujíždělo doleva (opraveno, neověřeno na telefonu):** pravděpodobná příčina je přiblížení nebo posun celé stránky při dvojklepnutí a štípnutí na tlačítku či panelu (jen plátno mělo `touch-action: none`). Přidáno `maximum-scale=1, user-scalable=no`, `touch-action: pan-x pan-y` na rozhraní, `position: fixed` na `body` a návrat posunu stránky na 0. Nešlo to vyzkoušet na skutečném telefonu, tak se po sloučení ověří.
 - **Posouvání oken (hotovo):** úchyt ⠿ nahoře v každém panelu (`drag.js`), dvojklepnutím zpět. Zbývá: minimapa a nová tabulka zpráv se neposouvají, poloha se neukládá do uložené hry.
 - Vozidla jedou po kolejích rovně, nákladní vagón bez nákladu má tmavé dno; vzhled budov a továren zatím není ve stylu vlaků (další kroky grafiky).
