@@ -32,7 +32,7 @@ export function signalGhost(plan) {   // plan = null: uklidit
 }
 
 // ---------- lišta ----------
-const button = (cls, html, name, fn) => { const b = document.createElement('button'); b.className = cls; b.innerHTML = html; b.setAttribute('aria-label', name); b.onclick = () => { b.blur(); fn(); draw(); }; return b; };
+const button = (cls, html, name, fn) => { const b = document.createElement('button'); b.className = cls; b.innerHTML = html; b.setAttribute('aria-label', name); b.onclick = () => { b.blur(); el('hint').className = 'off'; fn(); draw(); }; return b; };   // hláška dole nesmí zakrýt výběr
 function tell() { const t = signalType(state.sigType); return '<b>' + t.name + ' semafor</b><br>' + t.what + '<br>🔴 <b>Červená:</b> ' + t.red + '<br>📍 <b>Kam:</b> ' + t.where; }
 function draw() {
   const box = el('sig'), T = signalType(state.sigType); box.textContent = ''; const bar = document.createElement('div'); bar.className = 'bar'; box.append(bar);
