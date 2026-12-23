@@ -9,7 +9,7 @@ import { state } from './state.js';
 import { runningOf } from './economy.js';
 import { evModel, isEv, depotLines, depotPower, depotFix, batIcon } from './ebus.js';
 import { wagonsOn } from './import.js';
-import { buyEv, buyPlane, buyTruck, buyPlankTruck, buyCoalTruck, buyStoneTruck, buyBrickTruck, buyGrainTruck, buyFoodTruck, buyOreTruck, buySteelTruck, buyGoodsTruck, buyWaterTruck, buyMailTruck, buyBus, buyTrain, addWagon, removeWagon, sellTruck, dispatchTruck, recallTruck,
+import { buyEv, buyPlane, buyTruck, buyPlankTruck, buyCoalTruck, buyStoneTruck, buyBrickTruck, buyGrainTruck, buyFoodTruck, buyOreTruck, buySteelTruck, buyGoodsTruck, buyWaterTruck, buyHopTruck, buyBeerTruck, buyWineTruck, buyMailTruck, buyBus, buyTrain, addWagon, removeWagon, sellTruck, dispatchTruck, recallTruck,
   trucksOf, suggestRoute, wagonsForRoute, vehName, isTrain, isBus, isMail, locoOf, wagCount, maxWagons, capOf, truckStatus, currentYear, sellPrice, roadModel, modelPrice } from './trucks.js';
 
 let api = null;                       // { h, btn, el, say, refresh, openTruck } (z interface.js)
@@ -44,8 +44,11 @@ const ROAD = [
   { id: 'coal',   icon: '⚫', name: 'Nákladní auto – uhlí',   buy: buyCoalTruck,  price: () => COST.truck, cap: TRUCK_CAP + ' ks', route: 'z dolu do elektrárny' },
   { id: 'stone',  icon: '🪨', name: 'Nákladní auto – kámen',  buy: buyStoneTruck, price: () => COST.truck, cap: TRUCK_CAP + ' ks', route: 'z lomu do cihelny' },
   { id: 'bricks', icon: '🧱', name: 'Nákladní auto – cihly',  buy: buyBrickTruck, price: () => COST.truck, cap: TRUCK_CAP + ' ks', route: 'z cihelny do města' },
-  { id: 'grain',  icon: '🌾', name: 'Nákladní auto – obilí',  buy: buyGrainTruck, price: () => COST.truck, cap: TRUCK_CAP + ' ks', route: 'z farmy do mlýna' },
-  { id: 'water',  icon: '💧', name: 'Nákladní auto – voda',   buy: buyWaterTruck, price: () => COST.truck, cap: TRUCK_CAP + ' ks', route: 'ze studny do vodojemu' },
+  { id: 'grain',  icon: '🌾', name: 'Nákladní auto – obilí',  buy: buyGrainTruck, price: () => COST.truck, cap: TRUCK_CAP + ' ks', route: 'z farmy do mlýna nebo pivovaru' },
+  { id: 'hops',   icon: '🌿', name: 'Nákladní auto – chmel',  buy: buyHopTruck, price: () => COST.truck, cap: TRUCK_CAP + ' ks', route: 'z chmelnice do pivovaru' },
+  { id: 'beer',   icon: '🍺', name: 'Nákladní auto – pivo',   buy: buyBeerTruck, price: () => COST.truck, cap: TRUCK_CAP + ' ks', route: 'z pivovaru do města' },
+  { id: 'wine',   icon: '🍷', name: 'Nákladní auto – víno',   buy: buyWineTruck, price: () => COST.truck, cap: TRUCK_CAP + ' ks', route: 'z vinohradu do města' },
+  { id: 'water',  icon: '💧', name: 'Nákladní auto – voda',   buy: buyWaterTruck, price: () => COST.truck, cap: TRUCK_CAP + ' ks', route: 'ze studny do vodojemu nebo chmelnice' },
   { id: 'food',   icon: '🍞', name: 'Nákladní auto – jídlo',  buy: buyFoodTruck, price: () => COST.truck, cap: TRUCK_CAP + ' ks', route: 'z mlýna do města' },
   { id: 'ore',    icon: '🟤', name: 'Nákladní auto – ruda',   buy: buyOreTruck, price: () => COST.truck, cap: TRUCK_CAP + ' ks', route: 'ze železného dolu do hutě' },
   { id: 'steel',  icon: '🔩', name: 'Nákladní auto – ocel',   buy: buySteelTruck, price: () => COST.truck, cap: TRUCK_CAP + ' ks', route: 'z hutě do továrny' },

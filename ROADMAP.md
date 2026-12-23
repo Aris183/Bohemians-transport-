@@ -52,7 +52,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Stav auta, poruchy a servis:** stav 0–100 % klesá opotřebením (dosloužilé auto 2× rychleji) a přejetím výmolu (−8 %). Čím horší stav, tím častější porucha (auto 3 dny stojí, kouří a má výstražný trojúhelník). Pod 50 % zajede auto samo do svého depa do servisu (20 Kč, oprava na 100 %) a pokračuje; ručně tlačítkem Do servisu.
 - **Výmoly:** náhodně vznikají na silnicích (ne pod zastávkou), kreslí se na silnici, klepnutím se otevře panel s opravou (100 Kč). Zbouráním silnice výmol zmizí.
 - **Bankrot jako v OpenTTD:** do mínusu se jde jen úrokem a provozními náklady, v mínusu nic nepostavíš ani nekoupíš, hra každý měsíc varuje. Po 3 měsících v mínusu po sobě je bankrot a konec hry.
-- **Konkurence (0.134, `rivals.js`, panel `rivalui.js`):** volba ve Volné hře (výchozí vypnutá), virtuální firmy s autobusovými linkami, krizemi a krachy, podíly po 10 % až do převzetí, prodej nejvýš 40 % vlastní firmy. *Změřeno (10 let, 3 mapy, před 0.129):* klidná mění tržby z cestujících v průměru o +1 až −2 %, nejhorší mapa −15 %; rozptyl mezi běhy je ale desítky procent. *K doladění podle hraní:* `RIVAL_LEVELS`, `FIRM`, `STAKE`. *Plán (neschváleno):* konkurence o poštu a zboží, nabídky převzetí, skutečná vozidla firem na mapě (číslo firmy = číslo vlastníka, hráč = 0).
+- **Konkurence (0.135, `rivals.js`, panel `rivalui.js`):** volba ve Volné hře (výchozí vypnutá), virtuální firmy s autobusovými linkami, krizemi a krachy, podíly po 10 % až do převzetí, prodej nejvýš 40 % vlastní firmy. *Změřeno (10 let, 3 mapy, před 0.129):* klidná mění tržby z cestujících v průměru o +1 až −2 %, nejhorší mapa −15 %; rozptyl mezi běhy je ale desítky procent. *K doladění podle hraní:* `RIVAL_LEVELS`, `FIRM`, `STAKE`. *Plán (neschváleno):* konkurence o poštu a zboží, nabídky převzetí, skutečná vozidla firem na mapě (číslo firmy = číslo vlastníka, hráč = 0).
 - Kalendář: 12 měsíců po 30 dnech. Rychlost ×1, ×2, ×4 a pauza.
 
 ### Rozhraní a ovládání
@@ -79,6 +79,8 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Klidnější tempo (0.118, přání testera):** všechna vozidla jedou po mapě poloviční rychlostí (`PACE`), sazby a růst měst přepočítané, větrník, solární pole a úložiště zdražené. *K doladění podle hraní:* `PACE`, `FARE`. *Známé:* silné vlaky a víc aut na jednom podniku vydělají až dvojnásobek proti dřívějšku (dřív čekaly na náklad); jízda z kabiny je proti ukazateli km/h pomalejší. *Neudělaná varianta:* zpomalit i kalendář (rok 24 minut).
 - **Rozjezdy a brzdění (0.120):** auta, autobusy a vlaky zrychlují a brzdí podle nákladu a výkonu, sazby zvýšené asi o 5 %. *K doladění podle hraní:* `MOTION`. *Známé:* na úplně zaplněné trati se semafory projede asi o 15 % vlaků méně; v zatáčkách vlaky nezpomalují. Porucha zastaví vozidlo naráz.
 - **Nižší jízdné (0.121, připomínka hráče):** lidé a pošta × 0,75 místo × 2. Cestujících na obyvatele je polovina, růst měst z obsluhy zůstal stejný. Trasa mezi vesnicemi nejdřív prodělává a zaplatí se růstem (přání hráče). Plný autobus se zaplatí za 0,5–1,1 roku. *Známé:* moderní elektrický osobní vlak mezi středními městy se splácí 8–18 let, vyplatí se jen u velkých měst a na delší trati. *K doladění podle hraní:* `FARE.people`, moderní elektrické vlaky a nejnovější letadla.
+
+- **0.134:** revize podniků (chmelnice, pivovar, vinohrad, voda na chmelnice, dovoz rudy od 1992) a růst měst ve třech skupinách. *Ověřit hraním:* jestli nevadí méně ostatních řetězců na mapě a rychlejší přestavba na činžáky.
 
 ## 2. Rozpracováno a známé chyby
 
@@ -134,8 +136,6 @@ Seřazeno od nejdůležitějších.
 
 ## 3. Plány (zatím neimplementovat bez schválení)
 - **Zvuk a hudba (pracuje se na tom):** volné nahrávky (jen CC0 nebo volné dílo) místo syntetických zvuků a hudba v duchu TTD; skladby vybere autor.
-- **Revize podniků (pracuje se na tom):** přidat chmelnici, pivovar a vinohrad (pivo a víno do měst); voda zůstává a jde vozit i na chmelnice (nepovinné, zvýší úrodu); železný důl zhruba po roce 1990 nahradit dovozem rudy.
-- **Jednodušší růst měst (pracuje se na tom):** místo osmi potřeb tři skupiny (Doprava, Zásobování, Stavby), u každé stačí jedna věc; ostatní jen jako bonus, bez červených křížků.
 - **Sídlo společnosti (čeká na schválení):** jedna budova 2×2 jako v TTD, která roste s firmou; název, logo, barva a základní údaje.
 
 Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
@@ -241,7 +241,7 @@ Navržený postup: (a) malý „Test spojení“ v menu (předání kódů, ping
 
 ### Záchrana firmy (nápad od hráče, splněno)
 - Hotovo (0.77): při bankrotu půjčka v bance, potom nouzový výprodej vozidel.
-- Hotovo (0.134): v nouzi jde konkurenci prodat po 10 % nejvýš 40 % firmy a podíl zase odkoupit (viz Konkurence).
+- Hotovo (0.135): v nouzi jde konkurenci prodat po 10 % nejvýš 40 % firmy a podíl zase odkoupit (viz Konkurence).
 
 ### Návrhy na příště (připraveno k rozhodnutí, nic z toho zatím neimplementujeme)
 Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5) AI protivník.** Každý bod bude samostatný pull request po malých krocích; nejdřív se schválí varianta. Z kódu je ověřeno jen to, co je uvedeno jako „dnes“; zbytek jsou odhady.
@@ -277,7 +277,7 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *Rizika:* velká plocha letiště vs. kopce (nutné vyrovnání terénu, `foundLevel`); kreslení vysoko letícího vozidla nad všemi budovami (pořadí kreslení).
 - *K rozhodnutí:* jedna třída letadel, nebo od začátku vrtulové/proudové?
 
-**5. AI protivník** – *varianta A bez vozidel je hotová (0.134, viz Konkurence); dál platí text pro skutečná vozidla:*
+**5. AI protivník** – *varianta A bez vozidel je hotová (0.135, viz Konkurence); dál platí text pro skutečná vozidla:*
 - *Dnes:* hra nezná vlastníka budov a vozidel (všechno patří hráči); simulace je oddělená od kreslení, takže AI může volat stejné příkazy jako hráč (~20 funkcí v `buildings.js`/`trucks.js`).
 - *Návrh (varianta A, doporučeno):* **jednoduchý AI hráč bez hádání.** Kroky: (1) *vlastnictví* (`state.owner[y][x]`, `k.owner`, vlastní peníze a účty firem; barva firmy na vozidlech a budovách; `chunkSig()`, `saves.js`); (2) *AI staví*: najde dvojici podnik–cíl z `CARGO`, postaví silnici nebo kolej (stejné `commitLine`), zastávky, depo, koupí vozidla a pošle je na trasu; po nějakém čase hledá další trasu; (3) *pravidla fair play*: AI nesmí bourat hráčovy stavby, platí stejné ceny, dělá chyby (zdržení mezi akcemi). *Varianta B:* AI s vlastní „osobností“ (agresivní/opatrná) a konkurencí o stejné podniky (nutné sdílení nakládky). *Varianta C:* jen „přeprava na pozadí“ bez viditelné stavby (levné, ale nezábavné).
 - *Rizika:* největší zásah z celého seznamu (vlastnictví se dotkne skoro všeho); výkon (AI plánuje cesty); nutná dobrá hlášení „firma X postavila …“. Základ vlastnictví je společný s multiplayerem (viz výše), dělá se jednou.

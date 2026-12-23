@@ -2,12 +2,19 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
-  { v: '0.134', d: '23. 12. 2026', name: 'Konkurence', items: [
+  { v: '0.135', d: '23. 12. 2026', name: 'Konkurence', items: [
     '<b>🏢 Konkurenční firmy:</b> ve Volné hře zapneš klidnou nebo tvrdou konkurenci (výchozí je vypnutá). Firmy vozí lidi mezi městy, rostou i krachují. Vozidla na mapě zatím nemají.',
     'Když nestíháš odvážet cestující, část ti vezmou. Přidej autobusy a firma linku zruší.',
     '<b>Přehled → Konkurence</b> ukáže hodnotu firem, jejich linky a zprávy. Podíly v nich kupuješ a prodáváš po 10 %, až do úplného převzetí.',
     'V nouzi můžeš konkurenci prodat až 40 % své firmy a později je odkoupit zpět.',
     'Dopravní firmy mají rubriku v novinách. Hodnota tvé firmy nově počítá i stavby a zisk.' ] },
+  { v: '0.134', d: '23. 12. 2026', name: 'Pivovar, vinohrad a jednodušší růst měst', items: [
+    '<b>Města rostou podle tří skupin:</b> Doprava, Zásobování a Stavby. Z každé stačí jedna věc a nic není povinné. Činžákům stačí prkna nebo cihly.',
+    '<b>Chmelnice a pivovar:</b> z chmele a obilí se vaří pivo pro města. Farma tak vozí do mlýna i do pivovaru.',
+    'Chmelnici můžeš <b>zalévat vodou ze studny</b>, dá pak o polovinu víc. Povinné to není.',
+    '<b>Vinohrad se sklepem:</b> víno vozíš rovnou do města.',
+    'Od roku 1992 už na nových mapách není železný důl, rudu vozí vlak z hraničního nádraží.',
+    'Chmel a réva se mění podle ročního období. Všechno je hned v Testovacím světě u Alfova.' ] },
   { v: '0.133', d: '23. 12. 2026', name: 'Celá mapa ve 3D', items: [
     '<b>🏔️ Nová hra → 3D svět (beta)</b> ukáže celou krajinu ve 3D. Prst posouvá, dva prsty přibližují, otáčejí a naklánějí, 🧭 vrátí výchozí pohled.',
     'Jezdí v ní vlaky, auta a autobusy, létají letadla i <b>vrtulníky s točícím se rotorem</b>. Klepnutím zjistíš údaje a vozidlo můžeš sledovat.',
