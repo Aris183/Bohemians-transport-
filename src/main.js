@@ -3,6 +3,7 @@ import { buildTestWorld, TEST_SIZE } from './testworld.js';
 import { cabOpen } from './cabview.js';
 import { gateBroken } from './crossing.js';
 import { initSound, soundTick } from './sound.js';
+import { initMusic } from './music.js';
 import { initDrag } from './drag.js';
 import { state, resetGame } from './state.js';
 import { generateWorld } from './generation.js';
@@ -25,7 +26,7 @@ import { N, setMapSize } from './config.js';
 import { initMinimap } from './minimap.js';
 import { raiseCorner, commitLevel, corners } from './terraform.js';
 
-loadSettings(); applySettings(); initSound();
+loadSettings(); applySettings(); initSound(); initMusic();
 const canvas = document.getElementById('c');
 generateWorld();   // mapa, která je vidět za hlavním menu
 centerCamera(window.innerWidth, window.innerHeight);

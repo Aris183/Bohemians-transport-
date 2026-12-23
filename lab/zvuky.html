@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Bohemian Transport – zvuky</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body { margin: 0; padding: 16px; background: #1d2a1f; color: #eee; font: 16px/1.45 system-ui, sans-serif; }
+main { max-width: 760px; margin: auto; } h1 { font-size: 22px; } a { color: #ffd76a; }
+.z { display: flex; gap: 12px; align-items: center; background: #2b3b2d; border-radius: 10px; padding: 10px; margin: 8px 0; }
+.z button { flex: none; min-width: 64px; min-height: 52px; font-size: 20px; border: 0; border-radius: 10px; background: #ffd76a; color: #222; } .z.on button { background: #ff8b5c; }
+.z small { color: #b9c7ba; overflow-wrap: anywhere; } #chyba { color: #ff9b8b; }
+</style>
+</head>
+<body><main>
+<h1>Zvuky ve hře</h1>
+<p>Klepnutím zvuk pustíš, dalším zastavíš. Smyčky (🔁) hrají dokola jako ve hře, poslouchej, jestli na spoji nelupne. <a href="../">← hra</a></p>
+<p id="chyba"></p><div id="s"></div>
+</main>
+<!-- Zdroje čte z audio/ZDROJE.md (tabulka), takže se seznam píše jen na jednom místě. -->
+<script type="module">
+import { SAMPLES, initSamples, sample, sampleState } from '../src/samples.js';
+const box = document.getElementById('s'), err = document.getElementById('chyba'); let ctx = null, cur = null, wanted = null;
+const src = {}; try { for (const l of (await (await fetch('../audio/ZDROJE.md')).text()).split('\n')) { const c = l.split('|').map(q => q.trim()); if (c[1] && c[1].endsWith('.mp3')) src[c[1]] = c; } } catch (e) { err.textContent = 'Seznam zdrojů se nenačetl.'; }
+const stop = () => { if (cur) { const c = cur; cur = null; c.s.onended = null; c.s.stop(); c.row.classList.remove('on'); c.row.querySelector('button').textContent = '▶'; } };
+for (const [name, q] of Object.entries(SAMPLES)) {
+  const c = src[q.file] || [], row = document.createElement('div'), b = document.createElement('button'), t = document.createElement('div'); row.className = 'z'; b.textContent = '▶'; b.setAttribute('aria-label', 'Přehrát ' + (c[2] || name));
+  const h = document.createElement('b'), i = document.createElement('small'), a = document.createElement('a'); h.textContent = (c[2] || name) + (q.loop ? ' 🔁' : ''); i.textContent = 'Původně „' + (c[3] || '?') + '“, autor ' + (c[4] || '?') + ', licence ' + (c[6] || '?') + '. '; if (/^https:/.test(c[5] || '')) { a.href = c[5]; a.textContent = 'stránka zdroje'; a.rel = 'noopener'; }
+  t.append(h, document.createElement('br'), i, a); row.append(b, t); box.append(row);
+  b.onclick = async () => {
+    const same = cur && cur.row === row; stop(); wanted = name; if (same) return;
+    if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); initSamples(ctx, ctx.destination); } if (ctx.state === 'suspended') ctx.resume();
+    b.textContent = '…'; let d; while (!(d = sample(name)) && sampleState(name) !== 'bad') await new Promise(r => setTimeout(r, 40));
+    b.textContent = '▶'; if (!d) { err.textContent = 'Soubor ' + q.file + ' se nenačetl.'; return; } if (wanted !== name) return;
+    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = d; g.gain.value = q.vol; if (q.loop) { s.loop = true; s.loopStart = q.loop[0]; s.loopEnd = q.loop[0] + q.loop[1]; } s.connect(g); g.connect(ctx.destination); s.start();
+    cur = { s, row }; s.onended = stop; row.classList.add('on'); b.textContent = '■';
+  };
+}
+</script>
+</body>
+</html>

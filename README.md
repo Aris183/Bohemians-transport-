@@ -52,6 +52,7 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
   - **↩ Vrátit na trasu**, zavření kabiny, načtení hry i odvolání do depa předají auto řidiči: `k.back` ho dovede terénem na nejbližší silnici s cestou k cíli (`wayBack`). Když cesta není, jde odtáhnout za `COST.service`.
   - Nárazy snižují `k.cond` (do 20 % rychlosti nic, plná rychlost 38 %), pod 5 % je auto nepojízdné (`k.dead`). Ve vodě se potopí (`k.sink`), na kolejích ho zničí vlak. Vozidlo ze hry odstraňuje jen `destroyVehicle()` ve `wreck.js`.
   - Návrh, proč to tak je a co dál: `NAVRH-rizeni.md`. Test: `tools/smoke-drive.js`.
+- **Zvuky z nahrávek** (Nastavení → Zvuky: nahrávky / jednoduché): malé soubory v `audio/sfx/`, jen CC0 nebo volné dílo (seznam v `audio/ZDROJE.md`, poslech v `lab/zvuky.html`). Stahují se až po prvním klepnutí a jen ty, které jsou potřeba; když soubor chybí, zazní jednoduchý zvuk popsaný níže. Slyšet je okolí středu obrazovky (nejvýš 5 smyček a 6 krátkých zvuků naráz), při pauze a na pozadí je ticho.
 - **Zvuk** (Nastavení → Zvuk, Hlasitost 0–100 %, výchozí zapnuto 60 %): klepnutí na tlačítko, stavba, cinknutí při výdělku, chybové bzučení („Nemáš dost peněz“), píšťala vlaku při příjezdu na nádraží, šum parního vlaku (výdechy podle rychlosti), hukot motorového a elektrického vlaku a tichý motor aut. Hlasitost závisí na vzdálenosti od středu obrazovky a na přiblížení, v pohledu z kabiny je vlak slyšet naplno. Prohlížeč pustí zvuk až po prvním klepnutí.
 - Postavíš **zastávku** u lesní těžby (nakládka) a u pily (vykládka), spojíš je **silnicí** (přes vodu **mostem**), postavíš **depo** a koupíš **nákladní auto**.
 - Auto vozí dřevo a za každý kus dodaný do pily dostaneš základ 27 Kč × koeficient vzdálenosti (viz Ekonomika a inflace).
@@ -344,7 +345,10 @@ src/           veškerý kód hry (jedna plochá složka)
 | `airart.js` | Kresba letišť a letadel. |
 | `heli.js` | Vrtulníky: plochy, let, čekání, nákup, kontrola trasy. |
 | `heliart.js` | Kresba vrtulníků a heliportu. |
-| `sound.js` | Zvuky (Web Audio, bez souborů): klepnutí, stavba, mince, píšťala, šum parního/motorového vlaku a aut podle vzdálenosti od středu obrazovky. Nastavení: zvuk a hlasitost. |
+| `sound.js` | Zvuky: kdy co zazní, hlasitost, jednoduché zvuky z Web Audio jako náhrada. |
+| `samples.js` | Nahrávky z `audio/sfx/`: seznam souborů, stahování až při potřebě, smyčky, omezení počtu. |
+| `ambience.js` | Které smyčky jsou slyšet kolem středu obrazovky (vlak, auta, letadla, přejezd, podniky, les, voda, město). |
+| `music.js` | Přehrávač hudby: skladby z pole `TRACKS` po jedné v náhodném pořadí. Dokud je pole prázdné, ve hře se neukáže. |
 | `changelog.js` | Seznam změn s číslem verze a datem (Nastavení → Co je nového; verze i v hlavním menu). Při větší změně sem přidej záznam. |
 | `settings.js` | Nastavení hráče, které se ukládá do prohlížeče zvlášť od uložených her. |
 | `signals.js` | Typy semaforů: názvy, popisy pro hráče a pravidla, pro který směr semafor platí. |
