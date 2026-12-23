@@ -4,7 +4,7 @@ import { LAYOUT, pavedRects } from './air.js';
 import { snowOn } from './seasons.js';
 
 const UNIT = 22.627, UP = 19.6;   // kolik pixelů mapy má 1 pole ve vodorovném směru (poloměr kružnice) a ve svislém
-// Délka a rozpětí (m) jsou skutečné (cs.wikipedia.org, 22. 12. 2026), ostatní tvary jsou od oka podle typu letadla.
+// Délka a rozpětí (m) jsou skutečné (cs.wikipedia.org, 22. 12. 2026), ostatní tvary jsou od oka podle typu letadla; u Ae-45, L-200, An-2 a Cessny jsou odhad i rozměry.
 // L délka, S rozpětí, r poloměr trupu; wing: at = náběžná hrana u trupu (část délky od přídě), c0/c1 = hloubka křídla u trupu a na konci, sw = šíp ve stupních, u = výška křídla (násobek r), dih = vzepětí;
 // eng: motory [vzdálenost od osy, posun dopředu od náběžné hrany, délka, poloměr], jet = proudové, rear = u zádě; tail: rozpětí a hloubka vodorovných ploch, T = nahoře na kýlovce; fin = výška kýlovky; pitch = sklon na zemi (ostruhové podvozky).
 const RED = '#c23a2e', BLUE = '#2a62a8', PROP = { prop: 1 };
@@ -15,6 +15,12 @@ export const PLANES = {
   plane_dc3:     { L: 19.7, S: 29, r: 1.3, col: '#d6dade', wingCol: '#bfc5cc', stripe: BLUE, fin: 3.0, finC: 3.4, tail: [8.6, 2.4], pitch: 0.16, gear: 1.1, wing: { at: 0.27, c0: 4.6, c1: 1.6, sw: 10, u: -0.7, dih: 0.09 }, eng: [[2.95, 1.4, 3.4, 0.7]], prop: 1 },
   plane_il12:    { L: 21.3, S: 31.7, r: 1.45, col: '#dadde0', wingCol: '#c2c7cd', stripe: '#3f7a5a', fin: 3.6, finC: 3.6, tail: [9.6, 2.4], pitch: 0, gear: 1.4, wing: { at: 0.31, c0: 4.6, c1: 1.6, sw: 5, u: -0.7, dih: 0.08 }, eng: [[3.3, 1.6, 4.4, 0.75]], prop: 1 },
   plane_il14:    { L: 22.31, S: 31.7, r: 1.45, col: '#eceef0', wingCol: '#c6cbd1', stripe: BLUE, fin: 4.0, finC: 4.0, tail: [9.8, 2.5], pitch: 0, gear: 1.4, wing: { at: 0.31, c0: 4.7, c1: 1.7, sw: 5, u: -0.7, dih: 0.08 }, eng: [[3.3, 1.6, 4.6, 0.75]], prop: 1 },
+  plane_ae45:    { L: 7.77, S: 12.25, r: 0.62, col: '#e8e4da', wingCol: '#d3cfc4', stripe: RED, fin: 1.3, finC: 1.4, tail: [4.0, 1.0], pitch: 0.12, gear: 0.7, wing: { at: 0.3, c0: 1.9, c1: 0.9, sw: 5, u: -0.6, dih: 0.1 }, eng: [[1.6, 0.9, 1.7, 0.34]], prop: 1 },
+  plane_l200:    { L: 8.61, S: 12.31, r: 0.66, col: '#f0f1f2', wingCol: '#cfd4da', stripe: BLUE, fin: 1.4, finC: 1.6, tail: [4.4, 1.1], pitch: 0, gear: 0.75, wing: { at: 0.32, c0: 2.0, c1: 1.0, sw: 4, u: -0.6, dih: 0.1 }, eng: [[1.7, 0.9, 1.9, 0.36]], prop: 1 },
+  plane_an2:     { L: 12.4, S: 18.18, r: 1.05, col: '#d9d2a8', wingCol: '#cdc598', stripe: '#3f7a5a', fin: 2.2, finC: 2.4, tail: [6.8, 1.8], pitch: 0.18, gear: 1.0, wing: { at: 0.22, c0: 2.4, c1: 2.3, sw: 0, u: -0.8, dih: 0.03 }, bi: 2.4, nose: PROP },
+  plane_l410:    { L: 14.42, S: 19.98, r: 1.0, col: '#f3f4f5', wingCol: '#c9ced4', stripe: RED, fin: 3.0, finC: 2.6, tail: [6.7, 1.7], pitch: 0, gear: 0.7, wing: { at: 0.3, c0: 2.5, c1: 1.3, sw: 1, u: 0.9, dih: 0.03 }, high: 1, eng: [[2.6, 1.3, 2.9, 0.42]], prop: 1, engU: 0.3 },
+  plane_c208:    { L: 11.5, S: 15.9, r: 0.85, col: '#f4f5f6', wingCol: '#d2d7dc', stripe: BLUE, fin: 2.3, finC: 2.0, tail: [6.2, 1.5], pitch: 0, gear: 0.9, wing: { at: 0.3, c0: 2.0, c1: 1.3, sw: 1, u: 1.0, dih: 0.03 }, high: 1, nose: PROP },
+  plane_l410ng:  { L: 14.42, S: 19.98, r: 1.0, col: '#f5f7f8', wingCol: '#c9ced4', stripe: BLUE, fin: 3.0, finC: 2.6, tail: [6.7, 1.7], pitch: 0, gear: 0.7, wing: { at: 0.32, c0: 2.5, c1: 1.3, sw: 1, u: 0.9, dih: 0.03 }, high: 1, eng: [[2.6, 1.4, 3.1, 0.45]], prop: 1, engU: 0.3, tailCol: BLUE },
   plane_il18:    { L: 35.9, S: 37.42, r: 1.95, col: '#eef0f2', wingCol: '#c3c9cf', stripe: RED, fin: 5.6, finC: 5.4, tail: [11.8, 3.2], pitch: 0, gear: 1.9, wing: { at: 0.35, c0: 5.6, c1: 2.0, sw: 6, u: -0.65, dih: 0.05 }, eng: [[4.4, 2.4, 5.4, 0.8], [9.0, 2.4, 4.8, 0.75]], prop: 1 },
   plane_il62:    { L: 53.12, S: 43.2, r: 2.3, col: '#f1f3f5', wingCol: '#c2c8cf', stripe: RED, fin: 6.4, finC: 7.4, finSw: 5, tail: [12.4, 3.8, 1], pitch: 0, gear: 2.0, wing: { at: 0.36, c0: 9.4, c1: 2.8, sw: 35, u: -0.7, dih: 0.03 }, rear: [[3.4, 6.2, 0.95, 2]] },
   plane_tu134:   { L: 37.1, S: 29, r: 1.7, col: '#f1f3f5', wingCol: '#c2c8cf', stripe: RED, fin: 5.0, finC: 5.8, finSw: 4, tail: [10.6, 3.2, 1], pitch: 0, gear: 1.8, wing: { at: 0.4, c0: 7.0, c1: 2.2, sw: 35, u: -0.7, dih: -0.03 }, rear: [[2.6, 5.0, 0.95, 1]], glassNose: 1 },

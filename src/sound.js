@@ -80,7 +80,7 @@ export function soundTick(dt) {
     if (!k.out) continue;
     const d = Math.hypot(k.x - cx, k.y - cy);
     if (isTrain(k)) { if (d < bestD) { bestD = d; bestTrain = k; } const at = !!k.at, was = wasAt.get(k); if (at && !was && d < 14) sfx('horn', k === own ? 1.2 : Math.max(0.3, 1 - d / 16)); wasAt.set(k, at); }
-    else if (d < bestCar && (k.v || 0) > 0) bestCar = d;
+    else if (d < bestCar && !k.heli && (k.v || 0) > 0) bestCar = d;
   }
   const zoom = Math.min(1.3, Math.max(0.5, cam.z / 2));   // blíž přiblížená mapa = hlasitěji
   let hv = 0, chuff = 0, rate = 0.3;
