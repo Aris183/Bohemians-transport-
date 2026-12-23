@@ -4,7 +4,7 @@
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage();
-  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const errs = [], bad = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://localhost:8765/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(500);
   await p.click('#menu button'); await p.waitForTimeout(300);
   await p.evaluate(() => { for (let i = 0; i < 2; i++) [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click(); }); await p.waitForTimeout(1000);
@@ -16,7 +16,7 @@ const { chromium } = require('playwright');
       const rd = state.depots.find(d => d.rail && d.x === 30 && d.y === 41);
       const A = state.stations.find(s => s.x === 46 && s.y === 40).id, Bst = state.stations.find(s => s.x === 8 && s.y === 40).id;
       const out = { sig: [] };
-      if (withSig) for (const x of [22, 27, 33, 38, 42]) out.sig.push(TR.toggleSignal({ x, y: 40 }).replace(/<[^>]+>/g, '').slice(0, 50));
+      if (withSig) for (const x of [22, 33, 38, 42]) out.sig.push(TR.toggleSignal({ x, y: 40 }).replace(/<[^>]+>/g, '').slice(0, 50));
       for (let i = 0; i < 2; i++) T.buyTrain(rd, 1, ['coal', 'coal']);
       state.trucks.forEach((k, i) => { k.orders = [{ id: A, full: false }, { id: Bst, full: false }]; k.oi = 0; });
       out.d0 = T.dispatchTruck(state.trucks[0]); out.buy = state.trucks.length;
@@ -29,6 +29,7 @@ const { chromium } = require('playwright');
       out.trucks = state.trucks.map(k => k.id + ':' + k.earned + ' ' + T.truckStatus(k).replace(/<[^>]+>/g, '') + ' @' + k.x.toFixed(1) + ',' + k.y.toFixed(1));
       out.wrecks = state.wrecks.length; out.notice = (state.notice || '').replace(/<[^>]+>/g, '').slice(0, 160); out.money = state.money; return out;
     }, withSig);
+    const crash = /Srážka/.test(r.notice) || r.trucks.length < 2; if (crash === withSig) bad.push(withSig ? 'vlaky se srazily i se semafory' : 'bez semaforů se vlaky nesrazily'); if (withSig && r.sig.filter(m => /postaven/.test(m)).length !== 4) bad.push('semafory nestojí');
     console.log(withSig ? 'S SEMAFORY' : 'BEZ SEMAFORŮ', JSON.stringify(r));
   }
-  console.log(errs); await b.close(); })();
+  if (errs.length) bad.push('konzole: ' + errs.join('; ')); console.log(bad.length ? 'CHYBA: ' + bad.join('; ') : 'OK: semafory a srážky'); await b.close(); process.exit(bad.length ? 1 : 0); })();
