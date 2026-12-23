@@ -26,6 +26,12 @@ function noise(x, y, px = 0, py = 0) {
 const TINT_W = 256, TINT_H = 128, TINT_PX = 8;   // odstíny louky: obrázek 256 × 128, jeden bod = 8 px mapy (opakuje se po 64 polích)
 const MEADOW = [[86, 137, 58], [101, 154, 66], [122, 168, 76], [150, 172, 86]];   // od svěží po suchou trávu
 let tintCv = null, tintP = null;
+// Tráva jako vrstvy výplní zdola nahoru, stejně jako ji skládá paintGround (hrbol a svahy u portálu tunelu): louka, sníh, stébla, závoj období, sněhové skvrny. Volá se pro každou vrstvu fill(výplň, krytí).
+export function meadowLayers(g, S, lod, fill) {
+  const lv = look.level; fill(tintP || '#6a9a48', 1); if (lv) fill(snowVeil([0, 0.3, 0.6, 0.96][lv] / look.snow), 1);
+  if (!lod) fill(texture('grass', S > 4 ? 4 : S), lv === 3 ? 0.13 : 1);
+  if (lv < 3 && GRASS_VEIL[look.leaf]) fill(GRASS_VEIL[look.leaf], 1); if (lv) fill(snowPatches(g), 1);
+}
 function tint() {
   if (tintCv) return tintCv;
   tintCv = canvasOf(TINT_W, TINT_H); const g = tintCv.getContext('2d'), im = g.createImageData(TINT_W, TINT_H);

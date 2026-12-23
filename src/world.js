@@ -10,7 +10,9 @@ const hg = (x, y) => (state.hgt[y] && state.hgt[y][x]) || 0;
 export const rawCorners = (x, y) => [hg(x, y), hg(x + 1, y), hg(x + 1, y + 1), hg(x, y + 1)];   // skutečné výšky rohů terénu
 // Základ (jako v OpenTTD): stavba na svahu stojí na rovné plošině ve výšce nejvyššího rohu. Platí, jen když na poli něco stojí.
 export const foundLevel = (x, y) => { const f = state.fnd && state.fnd[y] && state.fnd[y][x]; return f && (state.road[y][x] || state.rail[y][x] || state.bld[y][x]) && !state.bridge[y][x] && !state.tunnel[y][x] ? f - 1 : -1; };
-export const tileCorners = (x, y) => { const f = state.fnd && state.fnd[y] && state.fnd[y][x] ? foundLevel(x, y) : -1; return f >= 0 ? [f, f, f, f] : rawCorners(x, y); };
+// Vjezd tunelu je zářez ve svahu: pole je rovné ve výšce svého nejnižšího rohu, terén kolem (state.hgt) zůstává, jaký byl.
+export const isMouth = (x, y) => !!(state.tunnel[y] && state.tunnel[y][x]) && !!(state.road[y][x] || state.rail[y][x]);
+export const tileCorners = (x, y) => { if (isMouth(x, y)) { const m = Math.min(...rawCorners(x, y)); return [m, m, m, m]; } const f = state.fnd && state.fnd[y] && state.fnd[y][x] ? foundLevel(x, y) : -1; return f >= 0 ? [f, f, f, f] : rawCorners(x, y); };
 // Dá se pole srovnat základem? (tráva nebo les, bez mostu a tunelu, rohy se liší nejvýš o 2 výšky)
 export function canFound(x, y) {
   if (!inMap(x, y) || (state.map[y][x] !== T.GRASS && state.map[y][x] !== T.FOREST) || state.bridge[y][x] || state.tunnel[y][x]) return false;
