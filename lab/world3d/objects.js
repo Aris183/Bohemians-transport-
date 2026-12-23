@@ -1,6 +1,6 @@
 // Stavby a stromy: domy, podniky, zastávky, nádraží, depa, letiště, elektrárny. Modely jsou z pohledu z kabiny (src/cabtown.js), zapisují se rovnou do geometrie bloku krajiny.
 // Stromy se kreslí zvlášť jako instance (jeden tvar mnohokrát), viz trees().
-import { N, T, B, SIZE, RENEW, REGROW_DAYS } from '../../src/config.js';
+import { N, T, B, SIZE, RENEW, REGROW_DAYS, STATION_TYPES } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { tileCorners } from '../../src/world.js';
 import { heliportParts, houseModel, industryModel, plantLv, renewModel, platformModel, stopModel, depotModel, airportParts, hqModel } from '../../src/cabtown.js';
@@ -12,7 +12,7 @@ import { layoutOf, pavedRects } from '../../src/air.js';
 import { cabLook } from '../../src/nuclear.js';
 import { exportOut } from '../../src/power.js';
 import { fieldAt } from '../../src/fields.js';
-import { BASE, FINE } from './buf.js';
+import { BASE, FINE, Buf } from './buf.js';
 import { LAY } from './tex.js';
 import { compile } from './model.js';
 import { M, LEV, DIRS, inM, hash, noise, groundY, roadLink } from './land.js';
@@ -73,6 +73,12 @@ export function ghostModels(g, plan) {
   if (g.face >= 0) return [[depotMd(g.mode === 'railDepot'), Math.atan2(...[[0, 1], [1, 0], [0, -1], [-1, 0]][g.face])]];
   if (g.mode === 'subst' || g.mode === 'exportSub') return [[substModel(), 0]]; if (RENEW[g.mode]) return [[rotorless(g.mode), g.mode === 'wind' ? 0.6 : 0]];
   if (!plan.kind || g.size > 1) return []; const m = stopMd(plan.kind === 'pax'), a = plan.axis === 'y' ? Q : 0; return plan.code === B.STOP ? [[m, a], [m, a + Math.PI]] : [[m, bayAng(g.x, g.y)]];
+}
+// Náhled letiště, heliportu a přístavu je celá stavba (síť rovnou v souřadnicích mapy), null = stavba má jen model nebo pole.
+let work = null;
+export function ghostSite(g, plan) {
+  const t = STATION_TYPES[g.mode]; if (!t || !t.air && !t.port) return null; work = (work || new Buf(8192)).reset();
+  station(work, { x: g.x, y: g.y, size: t.size, sizeH: t.sizeH, kind: plan.kind, air: t.air && !t.heli, heli: t.heli, big: t.big, port: t.port, face: plan.dock ? plan.dock.face : 0 }); return work.geometry();
 }
 function station(b, st) {
   if (st.heli) return heliport(b, st);

@@ -1,6 +1,6 @@
 # 3D krajina: první etapa
 
-Celá mapa jako skutečný 3D svět s volnou kamerou. Samostatná stránka `lab/svet.html`, běžná hra z ní nic nenačítá. Jde se v ní dívat, řídit čas, stavět silnice, koleje, mosty, tunely, zastávky, nádraží, depa a elektřinu, upravovat terén, kupovat vozidla a řídit provoz; ostatní stavby jsou v dalších krocích.
+Celá mapa jako skutečný 3D svět s volnou kamerou. Samostatná stránka `lab/svet.html`, běžná hra z ní nic nenačítá. Jde se v ní dívat, řídit čas, stavět silnice, koleje, mosty, tunely, zastávky, nádraží, depa, letiště, přístavy a elektřinu, upravovat terén, kupovat vozidla a řídit provoz. Z nástrojů 2D hry chybí semafory.
 
 ## Architektura
 - **Stejná hra, jiné kreslení.** `lab/world3d/main.js` volá stejnou simulaci (`src/gameLoop.js`, jeden krok za 50 ms) nad stejným stavem (`src/state.js`). `src/main.js` ani `renderer.js` se nenačítají.
@@ -26,7 +26,7 @@ Celá mapa jako skutečný 3D svět s volnou kamerou. Samostatná stránka `lab/
 - **Náhled** mostu používá stejný výpočet výšky jako hotový most (`deckProfile` v `land.js`), tunel rovnou podlahu mezi vjezdy. Obojí je druhý objekt `Tiles`, který prosvítá i pod terénem. Pole `at` v `Tiles` = vlastní výška, používá ho i náhled nového terénu.
 - **Po úpravě terénu** se hned přestaví i sousední bloky (otisk stromů zná všechny rohy pole, otisk vedení výšku stožárů) a na kraji mapy i okolí za hranicí (`World3.edge()`).
 - **Automatický tunel z tahu silnice: návrh, neuděláno.** Hra na svazích staví základy, takže tah přes kopec skoro vždy projde a tunel nemá kdy zaskočit: ze 2 436 přerušených tahů na pěti hornatých mapách by ho hra dovolila v 0 případech. Spolehlivá varianta: když tah vede přes kopec, nabídnout po puštění „Po povrchu / Tunelem“ s oběma cenami. Přidá ale jedno klepnutí při každé cestě přes kopec, proto až po schválení.
-- **Energie, co zbývá:** barva troleje a vedení podle proudu, vyznačení odběratelů při tahu vedení a vodojem.
+- **Energie, co zbývá:** barva troleje a vedení podle proudu a vyznačení odběratelů při tahu vedení.
 
 ## Provoz (`place.js`, `ops.js`)
 
@@ -34,6 +34,13 @@ Celá mapa jako skutečný 3D svět s volnou kamerou. Samostatná stránka `lab/
 - **Panely** jsou z `src/interface.js` a `src/depotui.js`. Logika ani texty se nekopírují: `initUI(page)` dostane od stránky několik funkcí. Prvky 2D lišty, které panely čekají, jsou v `svet.html` skryté v `#ui`. Vzhled je z `main.css` ve vlastní vrstvě (`@layer`), takže pravidla ze `svet.css` mají přednost.
 - **Trasa** (`src/route.js`) se přepočítá, jen když se změní výběr, příkazy nebo síť. Úsek, kudy se projet nedá, je červený a přerušovaný.
 - **Klepnutí** ruší náhradní klik prohlížeče (`touchend` v `camera.js`), jinak by stisklo i tlačítko panelu, který se pod prstem právě otevřel.
+
+## Letiště, přístavy a vodojem
+- **Náhled celé stavby:** `ghostSite()` v `objects.js` postaví letiště, heliport nebo přístav stejnou funkcí `station()` jako hotový blok krajiny, jen do vlastní sítě. Druhá sada tvarů není. Přístav přidá pole lodi (`dock`) a ⟳ jen tam, kde má `canPlace` víc stran.
+- **Kamera a panel:** `Rig.off` posune střed obrazu do volného místa vedle otevřeného panelu (`setViewOffset`), takže sedí i klepnutí a popisky. Zapíná se jen při sledování vozidla.
+- **Letadlo v hangáru** se nekreslí, ale má polohu, aby na něj kamera nejela do rohu mapy. **Ponor lodi** se při překládce mění plynule, ne skokem.
+- **Trasa lodi** používá `waterPath` z `src/ships.js`.
+- **Noviny a nápověda** (`press.js`) se importují až při prvním otevření nebo na Nový rok.
 
 ## Naměřené hodnoty
 Mapa hornatá, hodně měst a podniků, záběr 844 × 390. Volání a trojúhelníky včetně stínů. Měřeno v počítači se softwarovým kreslením; **na skutečném telefonu se neměřilo**.
@@ -66,16 +73,16 @@ Stejný stroj bez grafické karty, zpomalený procesor 4×. **Platí jen poměr 
 - **Automatická kvalita** dřív počítala průměr za sekundu, takže jeden lepší úsek počítadlo vynuloval, a po ručním přepnutí a novém otevření hry volbu zapomněla. Teď `autoq.js` (medián, 24/45 snímků, nejvýš dva pokusy na stupeň).
 
 ## Co chybí, aby 3D nahradilo 2D mapu
-1. Semafory (připravují se zvlášť), vodojem, letiště, přístavy, minimapa, noviny a zvuky.
+1. Semafory (připravují se zvlášť), zvuky provozu a hudba (ve 3D zní jen stavba).
 2. Ukazatele z mapy: zóny, chybějící proud, bubliny s výdělky, minimapa.
-3. Déšť, noc, provoz osob na nástupištích, lodě a další novinky, které přibývají ve 2D.
+3. Déšť, noc, provoz osob na nástupištích a další novinky, které přibývají ve 2D.
 4. Podrobnější modely zblízka (stroje z `lab/models`), dnes se používají jednodušší tvary z kabiny.
 
 ## Další etapy (návrh)
 1. **Měření na telefonu** a doladění kvality. Bez něj nemá smysl přidávat.
-2. **Stavění ve 3D:** krok 1 (silnice, koleje, bourání) a krok 2 (zastávky, nádraží, depa, nákup a řízení vozidel, zprávy) a krok 3 (mosty, tunely, terén, elektřina) hotové. Dál semafory, letiště a přístavy.
+2. **Stavění ve 3D:** krok 1 (silnice, koleje, bourání) a krok 2 (zastávky, nádraží, depa, nákup a řízení vozidel, zprávy) a krok 3 (mosty, tunely, terén, elektřina) a krok 4 (letiště, heliporty, přístavy, vodojem, noviny a nápověda) hotové. Dál semafory.
 3. **Řízení auta a pilotování letadla:** simulace ručního řízení, nárazů, vody a závor už je ve hře (`src/drive.js`, `wreck.js`) a 3D krajina ji kreslí (auto mimo silnici, potápění, vyvrácené závory). Chybí tlačítka a kamera za vozidlem; letadlo potřebuje i vlastní řízení letu. Terén (`groundY`) i jízdní plocha (`rideY`) jsou připravené jako funkce bez alokací.
-4. Rozhraní hry už je pro 2D i 3D společné (panely). Zbývá minimapa, noviny a nápověda ve 3D, pak teprve volba „2D / 3D“ v nastavení.
+4. Rozhraní hry už je pro 2D i 3D společné (panely). Zbývá volba „2D / 3D“ v nastavení.
 
 ## Rizika
 - **Výkon a zahřívání telefonu.** Pojistka: kvalita se sama sníží, když je pod 24 snímků za sekundu (`autoq.js`), a jde zvolit ručně.

@@ -7,6 +7,7 @@ import { syncSeason } from './season.js';
 import { settings } from '../../src/settings.js';
 import { HQ_TOP } from '../../src/hqart.js';
 import { M, groundY } from './land.js';
+import { openGuide, openPaper } from './press.js';
 import { netChanged, news } from './ops.js';
 
 const el = id => document.getElementById(id), MONTHS = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'];
@@ -42,7 +43,7 @@ export const closeWindow = close, message = (title, text, items) => open(title, 
 function list(w, items) { const d = document.createElement('div'); d.className = 'list'; items.forEach(([t, fn, off, main]) => { const b = document.createElement('button'); b.textContent = t; b.disabled = !!off; if (main) b.className = 'main'; b.onclick = fn; d.append(b); }); w.append(d); }
 function run(o) { el('busy').className = ''; setTimeout(() => { const m = start(o); if (m) { el('busy').className = 'off'; showStart(m); return; } close(); state.paused = false; hint('Prst posouvá, dva prsty přibližují a otáčejí, oba prsty nahoru nebo dolů naklánějí. Klepni na vozidlo nebo stavbu. Stavíš ikonami vlevo.', 8); }, 30); }
 export function showStart(note) {
-  open('🏔️ 3D krajina (beta)', (note ? '<b>' + note + '</b><br>' : '') + 'Celá mapa jako skutečný 3D svět. Postavíš v ní silnice, koleje, mosty, tunely, zastávky, nádraží a depa (ikony vlevo), upravíš terén, natáhneš elektřinu, koupíš vozidla a vyděláváš. Má vlastní uložené hry, tvoje běžná hra se nemění.', w => list(w, [
+  open('🏔️ 3D krajina (beta)', (note ? '<b>' + note + '</b><br>' : '') + 'Celá mapa jako skutečný 3D svět. Postavíš v ní silnice, koleje, mosty, tunely, zastávky, nádraží, depa, letiště a přístavy (ikony vlevo), upravíš terén, natáhneš elektřinu, koupíš vozidla a vyděláváš. Má vlastní uložené hry, tvoje běžná hra se nemění.', w => list(w, [
     ['🧪 Testovací svět', () => run({ test: true }), false, true], ['🌄 Nová krajina', showNew], ['📂 Moje hry z běžné hry (kopie)', () => showMine('bohemian-transport-save-', 'Kopie z běžné hry')], ['💾 Uložené 3D krajiny', () => showMine('bohemian-transport-svet-save-', 'Uložené 3D krajiny')], ['🚂 3D modely na dnešní mapě', () => { location.href = './'; }], ['← Zpět do hry', () => { location.href = '../'; }]]));
 }
 function showNew() {
@@ -57,7 +58,7 @@ function showMine(key, title) {
 function showMenu(note) {
   state.paused = true; const Q = { low: 'nízká', medium: 'střední', high: 'vysoká' };
   open('Pozastaveno', note || '', w => list(w, [['▶ Pokračovat', () => { close(); state.paused = false; }, false, true], ['Kvalita: ' + (view.fixed ? '' : 'automaticky, teď ') + Q[view.quality], () => { if (!view.fixed) { view.fixed = true; view.quality = 'low'; } else if (view.quality === 'high') { view.fixed = false; view.quality = 'medium'; } else view.quality = view.quality === 'low' ? 'medium' : 'high'; applyQuality(); keepView(); showMenu(); }], ['Roční období: ' + (settings.seasons === false ? 'ne' : 'ano'), () => { view.seasons = settings.seasons = settings.seasons === false; syncSeason(); keepView(); showMenu(); }], ['Ukazatel výkonu: ' + (view.fps ? 'zapnut' : 'vypnut'), () => { view.fps = !view.fps; keepView(); showMenu(); }],
-    ...Array.from({ length: SLOTS }, (_, i) => ['💾 Uložit do pozice ' + (i + 1) + (slotInfo(i + 1).empty ? '' : ' (přepsat)'), () => showMenu(saveGame(i + 1) ? 'Uloženo do pozice ' + (i + 1) + '.' : 'Uložení se nepodařilo.')]), ['📜 Zprávy (' + news.length + ')', showNews, !news.length], ['Jiná krajina…', () => showStart()], ['← Zpět do hry', () => { location.href = '../'; }]]));
+    ...Array.from({ length: SLOTS }, (_, i) => ['💾 Uložit do pozice ' + (i + 1) + (slotInfo(i + 1).empty ? '' : ' (přepsat)'), () => showMenu(saveGame(i + 1) ? 'Uloženo do pozice ' + (i + 1) + '.' : 'Uložení se nepodařilo.')]), ['📜 Zprávy (' + news.length + ')', showNews, !news.length], ['❓ Nápověda', openGuide], ['📰 Archiv novin', openPaper], ['Jiná krajina…', () => showStart()], ['← Zpět do hry', () => { location.href = '../'; }]]));
 }
 function showNews() { open('Zprávy', '', w => { const d = document.createElement('div'); d.className = 'news'; d.innerHTML = news.map(([t, m]) => '<p><b>' + t + '</b><br>' + m + '</p>').join(''); w.append(d); list(w, [['Zpět', () => showMenu()]]); }); }
 // Bez WebGL: srozumitelná zpráva a cesta zpět.

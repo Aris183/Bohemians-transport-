@@ -21,6 +21,7 @@ import { AutoQuality } from './autoq.js';
 import { initUI, showStart, refresh, names, noWebGL, hint } from './ui.js';
 import { initBuild, buildFrame, pickTool, openGroup } from './build.js';
 import { initPlace, placeFrame } from './place.js';
+import { pressTick } from './press.js';
 import { initMap, mapFrame } from './mapa.js';
 import { initOps, opsTick, opsFrame, resetOps, tapped, openFleet } from './ops.js';
 
@@ -75,7 +76,7 @@ function frame(t) {
   if (t - tF > 1000) { F.fps = nFrame * 1000 / (t - tF); F.avg = sumMs / nFrame; document.getElementById('fps').textContent = view.fps ? Math.round(F.fps) + ' FPS · ' + F.calls + ' volání · ' + Math.round(F.tris / 1000) + ' tis.' : ''; nFrame = 0; sumMs = 0; tF = t; }
 }
 function tick() {
-  if (!world.list.length) return; if (!state.paused) update(); state.newsYear = null; syncSeason(); if (state.autosave) { state.autosave = false; if (settings.autosave !== false && N !== TEST_SIZE && !saveGame('auto')) hint('Automatické uložení se nepodařilo, úložiště prohlížeče je plné nebo zakázané.'); }   // jako v main.js, ale do pozic 3D světa
+  if (!world.list.length) return; if (!state.paused) update(); pressTick(); syncSeason(); if (state.autosave) { state.autosave = false; if (settings.autosave !== false && N !== TEST_SIZE && !saveGame('auto')) hint('Automatické uložení se nepodařilo, úložiště prohlížeče je plné nebo zakázané.'); }   // jako v main.js, ale do pozic 3D světa
   fleet.tick(performance.now()); moving.tick(fleet); const done = world.check(2.5); if (done) moving.scan(); opsTick();
 }
 
