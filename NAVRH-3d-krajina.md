@@ -37,7 +37,7 @@ Mapa hornatá, hodně měst a podniků, záběr 844 × 390. Volání a trojúhel
 ## Další etapy (návrh)
 1. **Měření na telefonu** a doladění kvality. Bez něj nemá smysl přidávat.
 2. **Stavění ve 3D:** `pick()` → pole → stejné funkce `src/buildings.js` jako 2D mapa, průhledný náhled stavby nad terénem.
-3. **Řízení auta a pilotování letadla:** kamera umí sledovat vozidlo; přibude ovládání a kolize s domy, vodou a kolejemi. Terén (`groundY`) i jízdní plocha (`rideY`) jsou připravené jako funkce bez alokací.
+3. **Řízení auta a pilotování letadla:** simulace ručního řízení, nárazů, vody a závor už je ve hře (`src/drive.js`, `wreck.js`) a 3D krajina ji kreslí (auto mimo silnici, potápění, vyvrácené závory). Chybí tlačítka a kamera za vozidlem; letadlo potřebuje i vlastní řízení letu. Terén (`groundY`) i jízdní plocha (`rideY`) jsou připravené jako funkce bez alokací.
 4. Oddělené rozhraní hry nad 3D mapou, pak teprve volba „2D / 3D“ v nastavení.
 
 ## Rizika

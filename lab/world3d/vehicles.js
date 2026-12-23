@@ -6,6 +6,7 @@ import { state } from '../../src/state.js';
 import { effWagons, isTrain, isPlane } from '../../src/trucks.js';
 import { slopeAxis } from '../../src/world.js';
 import { curvePoint } from '../../src/curves.js';
+import { offRoad, headingOf, SINK_STEPS } from '../../src/drive.js';
 import { modelOfCar } from '../../src/cabcars.js';
 import { compile, toGeometry } from './model.js';
 import { M, LEV, inM, rideY } from './land.js';
@@ -59,7 +60,13 @@ export class Fleet {
     if (n > 1 && this.at > 0 && n === this.at + 1 && r.back) r.back = 0; return n;
   }
   put(r, i, x, y, h, yaw, pitch, roll) { const o = i * STRIDE, b = r.b; b[o] = (x + 0.5) * M; b[o + 1] = h; b[o + 2] = (y + 0.5) * M; b[o + 3] = yaw; b[o + 4] = pitch; b[o + 5] = roll; }
+  // Auto mimo trasu (ruční řízení, drive.js): poloha a směr jsou skutečné, ve vodě se zanoří přídí napřed.
+  freeCar(r) {
+    const k = r.k, a = headingOf(k) || 0, c = Math.cos(a), s = Math.sin(a), L = 0.3, f = rideY(k.x + 0.5 + c * L, k.y + 0.5 + s * L), b = rideY(k.x + 0.5 - c * L, k.y + 0.5 - s * L), z = k.sink ? k.sink.n / SINK_STEPS : 0; r.yaw = a; r.nt = 0;
+    this.put(r, 0, k.x, k.y, (f + b) / 2 + ROAD_TOP - (k.sink ? 0.7 + z * 3 : 0), a, Math.atan2(f - b, L * 2 * M) - z * 0.35, 0); return 1;
+  }
   car(r) {
+    if (offRoad(r.k)) return this.freeCar(r);
     const k = r.k, n = this.sequence(r, 3), q = warp(k.x, k.y, this.seq, this.at, n), face = FACE[k.face || 0], L = (k.type === 'bus' ? 10 : 7.2) / 2 / M; let want = q.turn ? q.a : face; const x = q.x, y = q.y; if (r.yaw === null) r.yaw = want;
     const d = wrap(want - r.yaw); r.yaw += Math.max(-0.42, Math.min(0.42, d));   // otočka na konci cesty netrvá jediný krok
     const c = Math.cos(r.yaw), s = Math.sin(r.yaw), X = x - s * LANE, Y = y + c * LANE, f = rideY(X + 0.5 + c * L * 0.7, Y + 0.5 + s * L * 0.7), b = rideY(X + 0.5 - c * L * 0.7, Y + 0.5 - s * L * 0.7); this.put(r, 0, X, Y, (f + b) / 2 + ROAD_TOP, r.yaw, Math.atan2(f - b, L * 1.4 * M), 0); return 1;

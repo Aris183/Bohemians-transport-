@@ -2,7 +2,7 @@
 import { InstancedMesh, InstancedBufferAttribute, PlaneGeometry, SphereGeometry, BoxGeometry, MeshBasicMaterial, ShaderMaterial, Object3D, Color, DynamicDrawUsage, Group, UniformsUtils, UniformsLib, InstancedBufferGeometry, Mesh } from '../vendor/three.min.js';
 import { N, SIZE, B } from '../../src/config.js';
 import { state } from '../../src/state.js';
-import { gateDown } from '../../src/crossing.js';
+import { gateDown, gateBroken } from '../../src/crossing.js';
 import { windNow } from '../../src/renew.js';
 import { isTrain, locoOf } from '../../src/trucks.js';
 import { modelOfCar } from '../../src/cabcars.js';
@@ -35,8 +35,8 @@ export class Moving {
     this.stacks = []; for (const [key, code] of INDS) if (code !== B.BORDER) for (const m of state.inds[key] || []) { const z = SIZE[code] / 2, X = (m.x + z) * M, Z = (m.y + z) * M, g = groundY(m.x + z, m.y + z); for (const s of plantModel(code, plantLevel(code, m)).stacks || []) this.stacks.push({ x: X + s[0], y: g + s[2], z: Z + s[1], big: s[3] || 0, m }); }
   }
   tick(fleet) {
-    let sig = this.gates.length; for (const g of this.gates) sig = sig * 31 + Math.round(gateDown(g.gx, g.gy) * 14) | 0;
-    if (sig !== this.gateSig) { this.gateSig = sig; const m = this.room('arm', this.gates.length); this.gates.forEach((g, i) => { const a = (1 - gateDown(g.gx, g.gy)) * 1.4; dummy.position.set(g.x + g.nx * 0.35, g.y + 1.05, g.z + g.nz * 0.35); dummy.rotation.set(0, Math.atan2(-g.tz, g.tx), a, 'YXZ'); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); }); m.count = this.gates.length; m.instanceMatrix.needsUpdate = true; }
+    let sig = this.gates.length; for (const g of this.gates) sig = sig * 31 + (gateBroken(g.gx, g.gy) ? 99 : Math.round(gateDown(g.gx, g.gy) * 14)) | 0;
+    if (sig !== this.gateSig) { this.gateSig = sig; const m = this.room('arm', this.gates.length); this.gates.forEach((g, i) => { const bad = gateBroken(g.gx, g.gy), a = bad ? -0.05 : (1 - gateDown(g.gx, g.gy)) * 1.4; dummy.position.set(g.x + g.nx * 0.35, g.y + (gateBroken(g.gx, g.gy) ? 0.3 : 1.05), g.z + g.nz * 0.35); dummy.rotation.set(0, Math.atan2(-g.tz, g.tx) + (bad ? 1.25 : 0), a, 'YXZ')   /* zničená závora leží vyvrácená */; dummy.scale.set(1, 1, 1); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); }); m.count = this.gates.length; m.instanceMatrix.needsUpdate = true; }
     let n = 0; if (state.signals.length) { const m = this.room('lamp', state.signals.length * 2); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); for (const s of state.signals) for (const p of signalSpots(s)) { dummy.position.set(p.x - p.dx * 0.12, p.y + (p.green ? 4.6 : 5.45), p.z - p.dz * 0.12); dummy.updateMatrix(); m.setMatrixAt(n, dummy.matrix); m.setColorAt(n++, col.set(p.green ? '#46ff6a' : '#ff3524')); } m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } this.lamp.count = n;
     const W = state.wrecks || [], w = this.room('wreck', W.length); W.forEach((k, i) => { const y = rideY(k.x + 0.5, k.y + 0.5); dummy.position.set((k.x + 0.5) * M, y, (k.y + 0.5) * M); dummy.rotation.set(0, k.x * 2 + k.y, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); w.setMatrixAt(i, dummy.matrix); if (Math.random() < 0.7) this.emit((k.x + 0.5) * M, y + 2, (k.y + 0.5) * M, Math.random() < 0.5 ? 3 : 2, 2.4); }); w.count = W.length; if (W.length) w.instanceMatrix.needsUpdate = true;
     if (state.paused || state.speedIndex === 3) return; this.acc++;
