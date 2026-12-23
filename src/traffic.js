@@ -6,7 +6,7 @@
 import { state, notify } from './state.js';
 import { N, B, COST, wagonLen, vehGap, locoLen } from './config.js';
 import { bfs } from './pathfinding.js';
-import { inMap, isRailPassable, dgLinks, railLaneAxis, depotDoor } from './world.js';
+import { inMap, isRailPassable, dgLinks, railJoined } from './world.js';
 import { effWagons, locoOf, isTrain, vehName, trainRoute } from './trucks.js';
 import { signalType, isPathSignal, isEntry, isExit, controls, wrongWay } from './signals.js';
 import { book } from './finance.js';
@@ -61,7 +61,7 @@ const reset = () => { net = null; gen++; };
 // jinak v každém průchodu smyčky jen každý 16. řádek: celá velká mapa pokaždé stála čtvrtinu času simulace a kontrola po částech zachytí i zásah odjinud.
 let touched = true, turn = 0, rows = [], grid = null;   // grid = mřížka kolejí při poslední kontrole; po načtení nebo nové hře je to jiný objekt
 export const railsTouched = () => { touched = true; };
-function rowHash(y) { let h = 0; const r = state.rail[y], b = state.bridge[y], t = state.tunnel[y], d = state.dg[y], c = state.bld[y]; for (let x = 0; x < N; x++) h = Math.imul(h, 31) + r[x] + b[x] * 5 + t[x] * 41 + d[x] * 331 + c[x] * 5003 | 0; return h; }
+function rowHash(y) { let h = 0; const r = state.rail[y], b = state.bridge[y], t = state.tunnel[y], d = state.dg[y], c = state.bld[y], u = state.cut[y]; for (let x = 0; x < N; x++) h = Math.imul(h, 31) + r[x] + u[x] * 70001 + b[x] * 5 + t[x] * 41 + d[x] * 331 + c[x] * 5003 | 0; return h; }
 function railsChanged() {
   let h = state.depots.length, diff = false; const all = touched || rows.length !== N || grid !== state.rail; grid = state.rail; if (all) rows.length = N; touched = false; turn = (turn + 1) % 16;
   for (const o of state.depots) h = Math.imul(h, 31) + (o.face || 0) | 0;
@@ -81,11 +81,7 @@ function network() {
       for (const d of [[1, 0], [-1, 0], [0, 1], [0, -1], ...dgLinks(cx, cy)]) {
         const nx = cx + d[0], ny = cy + d[1], nk = nx + ',' + ny;
         if (!inMap(nx, ny) || block.has(nk) || sig.has(nk) || !isRailPassable(nx, ny)) continue;
-        if (!(d[0] && d[1])) {
-          if (state.rail[ny][nx] === 2 || state.rail[cy][cx] === 2) continue;
-          const ax = d[0] ? 'x' : 'y', la = railLaneAxis(cx, cy), lb = railLaneAxis(nx, ny); if ((la && la !== ax) || (lb && lb !== ax)) continue;   // nádraží, most a tunel se spojují jen po své ose (koleje nádraží vedle sebe jsou samostatné)
-          const da = depotDoor(cx, cy), db = depotDoor(nx, ny); if ((da && (da[0] !== d[0] || da[1] !== d[1])) || (db && (db[0] !== -d[0] || db[1] !== -d[1]))) continue;   // depo jen vraty
-        }
+        if (!(d[0] && d[1]) && !railJoined(cx, cy, d[0], d[1])) continue;   // jen spojené koleje: souběžné tratě, koleje nádraží vedle sebe a depo mimo vrata jsou zvlášť
         block.set(nk, id); q.push([nx, ny]);
       }
     }
@@ -101,7 +97,7 @@ function network() {
   return net;
 }
 // Osa koleje, na které semafor stojí ('x' / 'y').
-export const signalAxis = s => (inMap(s.x - 1, s.y) && isRailPassable(s.x - 1, s.y)) || (inMap(s.x + 1, s.y) && isRailPassable(s.x + 1, s.y)) ? 'x' : 'y';
+export const signalAxis = s => railJoined(s.x, s.y, -1, 0) || railJoined(s.x, s.y, 1, 0) ? 'x' : 'y';
 // Pro hledání cesty (bfs): vlak nesmí proti šipce jednosměrného semaforu. null = žádný takový na mapě není.
 export function oneWayGate() {
   if (!state.signals.length || !network().oneWay) return null;
@@ -313,7 +309,7 @@ function tryYield(k, other) {
   // dojede se dál do vedlejší koleje, aby celý vlak (i vagóny) stál mimo trasu protijedoucího
   const pts = trainPoints(k), len = Math.ceil(Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].y - pts[pts.length - 1].y)) + 1, seen = new Set(p.map(t => t.x + ',' + t.y)), ext = [];
   for (let i = 0; i < len; i++) {
-    const l = p[p.length - 1], nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(d => ({ x: l.x + d[0], y: l.y + d[1] })).find(t => t.x >= 0 && t.y >= 0 && t.x < N && t.y < N && isRailPassable(t.x, t.y) && state.bld[t.y][t.x] !== B.RDEPOT && !seen.has(t.x + ',' + t.y) && !near(t.x, t.y) && !body.has(t.x + ',' + t.y));
+    const l = p[p.length - 1], nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(d => ({ x: l.x + d[0], y: l.y + d[1] })).find(t => t.x >= 0 && t.y >= 0 && t.x < N && t.y < N && railJoined(l.x, l.y, t.x - l.x, t.y - l.y) && state.bld[t.y][t.x] !== B.RDEPOT && !seen.has(t.x + ',' + t.y) && !near(t.x, t.y) && !body.has(t.x + ',' + t.y));
     if (!nb) break; ext.push(nb); seen.add(nb.x + ',' + nb.y);
   }
   // couvá se jen do volného: v jiném úseku nesmí být nikdo, ve vlastním nesmí nikdo stát v cestě
@@ -363,12 +359,11 @@ export function planSignal(t) {
     return { ok: true, act, cost: 0, msg: name + ': pusť prst a ' + (act === 'one' ? 'bude jednosměrný' : act === 'turn' ? 'otočí se' : 'odstraní se') + '.' };
   }
   if (state.rail[y][x] !== 1 || state.bld[y][x] || state.bridge[y][x] || state.tunnel[y][x] || state.dg[y][x] || state.road[y][x]) return { ok: false, msg: 'Semafor jde jen na obyčejnou kolej (ne na nádraží, depo, most, tunel, přejezd ani šikmou kolej).' };
-  const ax = isRailAt(x - 1, y) || isRailAt(x + 1, y), ay = isRailAt(x, y - 1) || isRailAt(x, y + 1);
+  const ax = railJoined(x, y, -1, 0) || railJoined(x, y, 1, 0), ay = railJoined(x, y, 0, -1) || railJoined(x, y, 0, 1);
   if (ax === ay) return { ok: false, msg: 'Semafor jde jen na rovnou kolej, ne do zatáčky, odbočky ani na konec koleje.' };
   if (state.money < COST.signal) return { ok: false, msg: 'Na semafor chybí peníze (' + COST.signal + ' Kč).' };
   return { ok: true, act: 'build', cost: COST.signal, msg: name + ': ' + COST.signal + ' Kč. Pusť prst a postaví se.' };
 }
-const isRailAt = (x, y) => inMap(x, y) && !!isRailPassable(x, y);
 export function toggleSignal(t) {
   const p = planSignal(t); if (!p.ok) return p.msg;
   const T = signalType(state.sigType), name = '<b>' + T.name + ' semafor</b>', directed = T.id === 'path' || T.id === 'path1', ex = state.signals.find(q => q.x === t.x && q.y === t.y);

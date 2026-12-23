@@ -168,6 +168,8 @@ Tlačítko **🗺** v dolní liště zapne mapku celého světa s legendou barev
 ### Koleje
 Zatáčky kolejí se kreslí jako **oblouk** uvnitř pole (čtvrtkruh) a vlaky po něm jedou; na svahu, u přejezdu a u mostu zůstávají pravoúhlé.
 
+**Souběžné koleje:** tratě vedené těsně vedle sebe se samy nespojí. Nová kolej se spojí jen podél tahu, dál tam, kde tah na hotové koleji začne nebo skončí (výhybka, propojení napříč, i zdarma mezi dvěma hotovými kolejemi), kde ji přejde (křížení), a čelně s koncem trati, s nádražím, mostem nebo tunelem v téže ose a s vraty depa. Klepnutí na jedno pole spojí jen konce tratí. Tratě ze starších her zůstaly propojené; oddělíš je tak, že jednu zbouráš a položíš znovu.
+
 **Šikmé koleje (45°):** nástrojem **Koleje** táhni prstem **šikmo** (zhruba 27°–63° od os) a položí se šikmá kolej; táhneš-li rovně, položí se rovná jako dřív. Šikmé koleje jdou jen na **rovnou trávu a les**, ne přes silnice, budovy, mosty ani svahy. Spoj se napojí na rovnou kolej, když čáru začneš nebo skončíš na rovné koleji (krajní pole čáry zůstane rovné a navazuje na sousedy). Vlak jede po šikmé koleji pod 45° a **vozidla se kreslí otočená** (boční pohled při jízdě doleva/doprava na obrazovce, čelní při jízdě nahoru/dolů). Šikmé koleje se bourají buldozerem jako ostatní; nádraží a depa se šikmo stavět nedají.
 
 ### Zastávky a nádraží
@@ -382,6 +384,8 @@ src/           veškerý kód hry (jedna plochá složka)
 | `weatherart.js` | Kapky a vločky přes obraz mapy i kabiny. |
 | `treeart.js` | Vzhled stromů na mapě: druhy, barvy, stíny a jejich rozmístění na poli. |
 | `houseart.js` | Podoby domů podle roku stavby (38 stylů, hotové obrázky v mezipaměti). Rok stavby je v mřížce `state.hyr` (rok − 1700), předlohy v `NAVRH-fotky-domu.md`. |
+| `raillinks.js` | Které sousední koleje se po stavbě spojí a které ne (souběžné tratě). |
+| `../tools/smoke-parallel.js` | Kontrola souběžných kolejí: nespojí se samy, propojení tahem, výhybky, nádraží, mosty, tunely, vlaky, starší hra. |
 | `curves.js` | Tvar velkých kolejových oblouků, společný pro kolejnice, vlaky a trolej. |
 | `import.js`, `importart.js` | Dovoz: hraniční nádraží na okraji mapy, jaderné palivo a jeho odběratelé; kresba nádraží a skladu. |
 | `factoryart.js` | Kresba podniků v metrech s mezipamětí obrázků; předlohy a co je ověřené v `NAVRH-fotky-podniku.md`. |
@@ -553,6 +557,8 @@ Postup: **Železnice**. Postav koleje (🚆), po rovné koleji **natáhni nádra
 **Vlaky (technicky):** `trucks.js` (`buyTrain(depo, lokomotiva, [vagóny])`, `addWagon`, `removeWagon`, `trainAtStop`, `railLoad`, `railUnload`; vlak má `wagons: [{ cargo, load, … }]`), `config.js` (`STATION_TYPES.railStation`, `COST.railStation`, `LOCOS`, `WAGONS`), `renderer.js` (`trainCar` kreslí každý vagón podle jeho nákladu), `interface.js` (`trainShop`, `consistStrip`). Uložená hra VERSION 26.
 
 **Koleje (technicky):** mřížka `state.rail` (1 = kolej, stejná pole jako `road`; pole se silnicí i kolejí je přejezd). Stavba a pravidla v `buildings.js` (`railOk`, `crossOk`, `placeRail`), kreslení `renderer.js` → `railLayer()` (podklad, součást `chunkSig`), uložení `saves.js` (VERSION 16).
+
+**Spojení kolejí (technicky):** přerušené spoje drží mřížka `state.cut` (bit 1 = není spojeno s východním sousedem, bit 2 = s jižním; 0 = spojeno, ukládá se). Jestli se dvě rovně sousedící pole spojují, říká jen `railJoined(x, y, dx, dy)` ve `world.js`: ptá se jí hledání cest, úseky semaforů, přejezdy, kreslení kolejí a troleje ve 2D, 3D i z kabiny. Nové místo, které potřebuje vědět, kam kolej vede, se má ptát taky jí. Spoje nastavuje `raillinks.js`: po každé stavbě kolejí `joinRails(čára, nová pole)`, po nádraží `joinStation`, při bourání `clearCuts`. Elektricky jsou troleje na sousedních polích spojené dál (souběžné tratě napájí jedna měnírna).
 
 **Šikmé koleje (technicky):** mřížka `state.dg[y][x]` = maska spojů do čtyř diagonálních sousedů (`DG` ve `world.js`, bit i = `DG[i]`, ukládá se symetricky na obou polích). Pole jen se šikmou kolejí má `state.rail === 2` (s rovnými sousedy se nespojuje: `gridAxis`, `railArmsAt`, `bfs` ho přeskakují), pole s `rail === 1` a bity `dg` je křižovatka rovné a šikmé. `lineTiles(a, b, true)` vrací při šikmém tahu seznam s `diag`; stavba `planDiag`/`commitDiag`, bourání `clearDiag` (`buildings.js`). `bfs` přidává diagonální kroky (`dgLinks`). Vozidlo má `k.rot` (±45 při šikmém kroku); `renderer.js` kreslí otočené vozidlo přes `ROT` v `P()` a `trainart.js` bere směr kol a válců z `P` (`pv`).
 
