@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.139', d: '23. 12. 2026', name: 'Zvuky z nahrávek', items: [
+    '<b>Skutečné nahrávky</b> mají parní lokomotiva, píšťala, houkačka elektrické lokomotivy, výdělek, bourání a pád auta do vody. Ostatní zvuky zatím dál vytváří počítač.',
+    'V Nastavení → <b>Zvuky</b> přepneš mezi nahrávkami a jednoduchými zvuky. Nahrávky jsou malé a stáhnou se, až když jsou potřeba.',
+    'V kabině slyšíš okolí svého vozidla, ne místo na mapě, odkud ses do ní přepnul.',
+    'Když zní víc zvuků najednou, už nepřebuzují reproduktor.',
+  ] },
   { v: '0.138', d: '23. 12. 2026', name: 'Lodě a přístavy', items: [
     '<b>🚢 Lodě</b> mají vlastní nabídku. Postav dva přístavy na stejné vodě, klepni na přístav a kup loď.',
     'Nákladní parník, motorová loď a tlačný remorkér uvezou hodně za levný provoz. Osobní lodě vozí lidi.',
