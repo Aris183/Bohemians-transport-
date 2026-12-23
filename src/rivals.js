@@ -12,11 +12,11 @@ import { roadModel, sellPrice } from './trucks.js';
 
 // Obtížnost (volí se v Nové hře). firms = firem najednou, lines / cars = nejvíc linek firmy / autobusů na lince, start = za kolik dní vznikne první firma,
 // gap = za jak dlouho vznikne další (i po krachu), pause = měsíců mezi rozhodnutími, error = jak často vybere špatnou linku, money = násobek startovních peněz hráče,
-// eff = jak dobře vozidla využije, take = nejvíc cestujících, které hráči na jeho lince přebere, enter = na linku hráče vstoupí, jen když jeho obsluha klesne pod tuto hodnotu, loan = díl limitu půjčky.
+// eff = jak dobře vozidla využije, take = nejvíc cestujících, které hráči na jeho lince přebere, enter = na linku hráče vstoupí, jen když jeho obsluha klesne pod tuto hodnotu, good = od jaké obsluhy hráče už nebere nic (0–1), grow = díl jejích cestujících, který pomáhá růstu měst (u tvrdé nic: rostoucí města by hráči přidala víc, než mu firma vezme), loan = díl limitu půjčky.
 export const RIVAL_LEVELS = {
   off:  { name: 'vypnutá' },
-  calm: { name: 'klidná', firms: 1, lines: 3, cars: 3, start: 720, gap: 900, pause: 6, error: 0.35, money: 1,   eff: 0.75, take: 0.25, enter: 0.35, loan: 0.2 },
-  hard: { name: 'tvrdá',  firms: 2, lines: 8, cars: 6, start: 180, gap: 540, pause: 2, error: 0.12, money: 1.5, eff: 1,    take: 0.5,  enter: 0.65, loan: 0.5 },
+  calm: { name: 'klidná', firms: 1, lines: 3, cars: 3, start: 720, gap: 900, pause: 6, error: 0.35, money: 1,   eff: 0.75, take: 0.25, enter: 0.35, good: 0.85, grow: 0.4, loan: 0.2 },
+  hard: { name: 'tvrdá',  firms: 2, lines: 8, cars: 6, start: 180, gap: 540, pause: 2, error: 0.12, money: 1.5, eff: 1,    take: 0.5,  enter: 0.7,  good: 0.95, grow: 0,   loan: 0.5 },
 };
 export const RIVAL_DEFAULT = 'off';   // co je předvolené v Nové hře
 export const RIVAL_NAMES = ['Šumavské autobusy', 'Povltavská dopravní', 'Modrá linka', 'Beskydské spoje', 'Hanácký expres', 'Polabská autodoprava', 'Krušnohorské linky', 'Vysočina Bus', 'Sokolí doprava', 'Podyjské autobusy', 'Rychlá vozba', 'Zlaté kolo'];
@@ -24,12 +24,11 @@ export const RIVAL_COLORS = ['#e07a3f', '#4f9fd8', '#c86bc0', '#d8b93c', '#5fb58
 // Obchod s podíly: step = krok v %, rise = o kolik je dražší každý další krok, sell = kolik z ceny dostane prodávající, back = přirážka zpětného odkupu, own = nejvíc % vlastní firmy, které jde prodat,
 // pay = jaká část zisku se vyplácí všem majitelům, years = kolik let zisku se počítá do hodnoty firmy, infra = díl peněz vložených do staveb.
 export const STAKE = { step: 10, rise: 0.04, sell: 0.85, back: 1.2, own: 40, pay: 0.5, years: 3, infra: 0.3, floor: 5000 };
-// Obsluha hráče na dvojici měst (0–1 = jaký díl lidí, kteří chtěli jet, odvezl): od good výš konkurence nebere nic, od bad níž bere take.
-const SERVICE = { good: 0.85, bad: 0.4, start: 0.75, keep: 0.75 };
+// Obsluha hráče na dvojici měst (0–1 = jaký díl lidí, kteří chtěli jet, odvezl): od good (viz obtížnost) výš konkurence nebere nic, od bad níž bere take.
+const SERVICE = { bad: 0.4, start: 0.75, keep: 0.75 };
 // Provoz firmy navíc k tomu, co platí hráč: kancelář, lidé na 1 autobus (Kč měsíčně, ceny začátku hry) a krize = špatné roky, kdy firmě ubude zákazníků (chance za měsíc, délka v měsících, low / high = kolik zákazníků zbude, hole = nejvyšší ztráta na začátku jako násobek pokladny).
 // Díky nim firmy rostou i chudnou a některé zkrachují. cash = kolik si firma nechává v pokladně (násobek startovních peněz), zbytek vyplatí.
 const FIRM = { office: 100, staff: 70, crisis: { chance: 1 / 110, min: 12, max: 36, low: 0.05, high: 0.6, hole: 1.5 }, cash: 1.2, spread: 18, accident: 0.012 };
-const GROW = 0.4;   // díl cestujících konkurence, který se počítá do růstu měst (plný by dal hráči větší výhodu, než kolik mu konkurence vezme)
 const REACH = 0.6, OUT_SHARE = 0.03, OUT_MONTHS = 6, LOSS_MONTHS = 24, MAX_DIST = 110, NEWS_MAX = 60;
 
 const level = () => RIVAL_LEVELS[state.rivals.level], key = (a, b) => (a < b ? a + '-' + b : b + '-' + a);
@@ -188,10 +187,10 @@ function monthFirm(f) {
   else if (f.months > 24 && rnd() < K.chance) { f.crisis = K.min + Math.floor(rnd() * (K.max - K.min)); f.mood = K.low + rnd() * (K.high - K.low); f.money -= Math.round(Math.max(0, f.money) * K.hole * rnd()); news('<b>' + f.name + '</b>: firma má potíže, ubývají jí zákazníci.', f.pct > 0); }
   f.lines = f.lines.filter(l => town(l.a) && town(l.b));
   f.lines.slice().forEach(l => {
-    const a = town(l.a), b = town(l.b), p = activePair(l.a, l.b), goal = !p ? 1 : controlled(f) ? 0 : lv.take * clamp((SERVICE.good - pairService(p)) / (SERVICE.good - SERVICE.bad));
+    const a = town(l.a), b = town(l.b), p = activePair(l.a, l.b), goal = !p ? 1 : controlled(f) ? 0 : lv.take * clamp((lv.good - pairService(p)) / (lv.good - SERVICE.bad));
     l.share = p ? Math.min(l.share, lv.take) + (goal - Math.min(l.share, lv.take)) * 0.3 : Math.min(1, l.share + 0.25);
     const r = linePlan(f, a, b, l.cars.length, vehicleById(l.cars[0].model), l.share, f.mood); l.profit = r.profit; l.room = r.room; l.pax = Math.round((r.pa + r.pb) * f.mood); profit += r.profit;
-    noteTown(a.id, 'pax', l.pax * GROW); noteTown(b.id, 'pax', l.pax * GROW);   // obsluhovaná města rostou, ať je obslouží kdokoli
+    noteTown(a.id, 'pax', l.pax * lv.grow); noteTown(b.id, 'pax', l.pax * lv.grow);   // obsluhovaná města rostou i díky konkurenci (podle obtížnosti)
     l.loss = r.profit < 0 ? l.loss + 1 : 0; l.out = p && l.share < OUT_SHARE ? l.out + 1 : 0;
     if (l.out >= OUT_MONTHS) { closeLine(f, l, 'linka ' + lineName(l) + ' zrušena, cestující jezdí s tebou.'); return; }
     if (l.loss >= LOSS_MONTHS && !f.crisis) { f.tried.push(key(l.a, l.b)); closeLine(f, l, 'prodělečná linka ' + lineName(l) + ' zrušena.'); return; }
