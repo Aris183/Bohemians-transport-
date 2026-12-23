@@ -10,7 +10,8 @@ import { tileCorners, isRailPassable, isPassable, railLaneAxis, laneAxis, inTunn
 import { bridgeParts, DECK } from './bridgeart.js';
 import { offRoad, headingOf, SINK_STEPS } from './drive.js';
 import { isCrossing, crossingRailAxis, gateDown, gateBroken } from './crossing.js';
-import { tunnelAhead, castTunnel } from './cabtunnel.js';
+import { tunnelAhead, castTunnel, CREST, faceParts } from './cabtunnel.js';
+import { mouthAt } from './portalart.js';
 import { drawModel, drawDisc, pointOf, puffs } from './cab3d.js';
 import { modelOfCar, posesOf, resetPoses, forgetGone } from './cabcars.js';
 import { cabLook } from './nuclear.js';
@@ -36,6 +37,7 @@ function setRange(far, a = 0.05, b = 0.014) { maxD = far; DS = []; for (let d = 
 
 let open = false, k = null, root, cvSky, cvWorld, cvFrame, gS, gW, gF, raf = 0, last = 0, t0 = 0;
 let W = 0, H = 0, LW = 0, LH = 0, HZl = 0, FL = 0, scale = 1, ox = 0, oy = 0;
+let mnd = [], mouths = [], far2 = null;   // mnd = násep nad portálem podle pole, mouths = všechny vjezdy, far2 = obraz krajiny za výjezdem tunelu
 let br = [], tun = null, tImg = null, tBuf = null, tCv = null;   // br = mosty podle pole, tun = tunel před kabinou nebo kolem ní
 let img, buf32, ytop, occ, corners, arms, curve, tint, sort, hasBr, n = 0;   // tint = základní barva pole (3 čísla), sort = druh pole pro rychlé kreslení: 0 voda a les, 1 tráva, 2 tráva s kresbou navíc (cesta, kolej, stavba, most)
 let tinted = '';   // pro jaké roční období jsou barvy polí
@@ -55,6 +57,7 @@ function prepare() {
   syncLook(); tinted = season.key;
   n = state.map.length;
   corners = new Float32Array(n * n * 4); arms = new Uint8Array(n * n * 2); curve = new Uint8Array(n * n); tint = new Float32Array(n * n * 3); sort = new Uint8Array(n * n);
+  mnd = new Array(n * n); mouths = [];
   br = new Array(n * n); hasBr = new Uint8Array(n * n); hTop = 0;
   const inn = (x, y) => x >= 0 && y >= 0 && x < n && y < n;
   const rp = (x, y, ax) => { if (!inn(x, y) || state.rail[y][x] === 2 || !isRailPassable(x, y)) return false; const l = railLaneAxis(x, y); return !l || l === ax; };
@@ -67,6 +70,7 @@ function prepare() {
       hasBr[y * n + x] = 1; br[y * n + x] = { x, y, ax, i: q.i, len: q.len, type, rail: state.bridge[y][x] > 3, base: bridgeBase(x, y), half: 0.36 };
     }
     if (state.bridge[y][x] || state.bld[y][x]) sort[y * n + x] = 2;
+    const mo = state.tunnel[y][x] ? mouthAt(x, y) : null; if (mo) { const t = mo.iy * n + mo.ix; (mnd[t] = mnd[t] || []).push(mo); hasBr[t] = 1; if (mo.h[0] + mo.h[1] > 0) { const q = y * n + x; (mnd[q] = mnd[q] || []).push({ ...mo, cut: true }); hasBr[q] = 1; } mouths.push(mo); hTop = Math.max(hTop, mo.base * LEV + CREST); }
     if (inTunnel(x, y)) { arms[(y * n + x) * 2] = 0; continue; }   // nad tunelem je jen kopec
     if (isRailPassable(x, y)) {
       const own = railLaneAxis(x, y);
@@ -88,7 +92,7 @@ function baseTint(x, y) {
   const t = state.map[y][x], hh = hash(x, y), i = (y * n + x) * 4, j = (y * n + x) * 3; let r, g, b;
   if (t === T.WATER) { r = 48; g = 120; b = 186; }
   else {
-    const sx = (corners[i + 1] + corners[i + 2] - corners[i] - corners[i + 3]) / 2, sy = (corners[i + 2] + corners[i + 3] - corners[i] - corners[i + 1]) / 2, sh = 1 - 0.07 * (sx + 0.5 * sy), k2 = hh * 12;
+    const sx = (corners[i + 1] + corners[i + 2] - corners[i] - corners[i + 3]) / 2, sy = (corners[i + 2] + corners[i + 3] - corners[i] - corners[i + 1]) / 2, sh = 1 - 0.13 * (sx + 0.5 * sy), k2 = hh * 12;
     const wood = t === T.FOREST, q = (wood ? CAB_FOREST : CAB_GRASS)[season.leaf], w = season.snow * (season.level === 3 ? 0.94 : 0.5 + 0.5 * hh) * (wood ? 0.88 : 1);   // roční období: barva trávy, přes ni sníh
     if (wood) { r = q[0] + hh * 14; g = q[1] + hh * 18; b = q[2]; } else { r = q[0] + k2; g = q[1] + k2 * 1.2; b = q[2] + k2 * 0.5; }
     r = (r + (SNOW_RGB[0] - r) * w) * sh; g = (g + (SNOW_RGB[1] - g) * w) * sh; b = (b + (SNOW_RGB[2] - b) * w) * sh;
@@ -110,7 +114,13 @@ function hAt(px, py) {
   if (px < 0 || py < 0 || px >= n || py >= n) return 0;
   const x = px | 0, y = py | 0, u = px - x, v = py - y, i = (y * n + x) * 4, m = br[i >> 2];
   if (m && Math.abs((m.ax === 'x' ? v : u) - 0.5) < m.half) return deckLev(m, u, v);
-  return corners[i] * (1 - u) * (1 - v) + corners[i + 1] * u * (1 - v) + corners[i + 2] * u * v + corners[i + 3] * (1 - u) * v;
+  let h = corners[i] * (1 - u) * (1 - v) + corners[i + 1] * u * (1 - v) + corners[i + 2] * u * v + corners[i + 3] * (1 - u) * v;
+  const l = mnd[i >> 2]; if (l) for (const o of l) {   // hrbol nad obloukem a svahy podél cesty u vjezdu (jako v pohledu shora)
+    const along = o.ax ? u : v, a = 2 * Math.abs((o.ax ? v : u) - 0.5);
+    if (o.cut) { const s = o.k > 0 ? along : 1 - along, r = Math.min(1, Math.max(0, (a - 0.86) / 0.1)), t = o.ax ? v : u; h = Math.max(h, o.base + r * s * (o.h[0] + (o.h[1] - o.h[0]) * t) / HSTEP); continue; }
+    const s = Math.min(1, (o.k > 0 ? along : 1 - along) / 0.75), top = o.base + CREST / LEV * (1 - a ** 7); h = Math.max(h, h + (top - h) * (1 - s * s * (3 - 2 * s)));
+  }
+  return h;
 }
 
 // Barva bodu terénu s kresbou navíc; obyčejnou trávu, les a vodu počítá rovnou renderTerrain (u, v = poloha uvnitř pole, d = vzdálenost pro mlhu a ubývání detailu).
@@ -242,10 +252,19 @@ function frame(ts) {
   bob += spd * 420 * dt; const eye = (tun && tun.inside ? tun.base : hAt(cx, cy) * LEV) + (road ? (isBus(k) ? 0.165 : 0.16) : EYE) + Math.sin(bob) * 0.004 * Math.min(1, spd * 10) - (k.sink ? 0.13 * k.sink.n / SINK_STEPS : 0);
   syncSeason(); now = ts / 1000; drawSky(now, vyaw);
   cam = { cx, cy, eye, fx, fy, rx, ry, FL, HZ: HZl, W: LW, half: LW / 2 / FL, mix };
-  renderTerrain(cx, cy, fx, fy, rx, ry, eye);
+  collect(cx, cy, dt); const list = order(), out = tun && !tun.inside, along = q => ((q.wx ?? q.x) - cx) * tun.dx + ((q.wy ?? q.y) - cy) * tun.dy;
+  const hole = out && tun.dIn < 11 ? exitHole(eye) : null;   // kde je na obrazovce výjezd tunelu, do kterého se díváme zvenku
+  if (hole) { const b0 = buf32, i0 = img, y0 = ytop, o0 = occ; far2 = far2 && far2.img.width === LW && far2.img.height === LH ? far2 : { img: new ImageData(LW, LH), ytop: new Int16Array(LW), occ: new Int16Array(DS.length * LW), cv: Object.assign(document.createElement('canvas'), { width: LW, height: LH }) };
+    img = far2.img; buf32 = far2.buf || (far2.buf = new Uint32Array(img.data.buffer)); ytop = far2.ytop; occ = far2.occ; renderTerrain(cx, cy, fx, fy, rx, ry, eye, tun.dOut, hole.c0, hole.c1); far2.cv.getContext('2d').putImageData(img, 0, 0, hole.c0, 0, hole.c1 - hole.c0 + 1, LH); img = i0; buf32 = b0; ytop = y0; occ = o0; }
+  renderTerrain(cx, cy, fx, fy, rx, ry, eye, tun && tun.inside ? tun.dOut : -1, 0, LW - 1);
   gW.putImageData(img, 0, 0);
-  drawObjects(cx, cy, dt); if (!tun || !tun.inside) rain(spd);
-  if (tun) { drawTunnel(eye, vyaw); boxes.filter(b => b.inTun).sort((a, b) => b.d - a.d).forEach(o => o.draw(o)); }
+  if (!out) drawList(list); else drawList(list.filter(q => along(q) >= tun.dIn));   // co je za rovinou portálu, patří za tunel
+  if (tun) {
+    if (hole) { gW.save(); gW.beginPath(); hole.pts.forEach(([x, y], i) => i ? gW.lineTo(x, y) : gW.moveTo(x, y)); gW.clip(); gW.clearRect(0, 0, LW, LH); gW.drawImage(far2.cv, 0, 0); const o0 = occ; occ = far2.occ; drawList(list.filter(q => along(q) >= tun.dOut)); occ = o0; gW.restore(); }   // výjezdem je vidět krajina, trať, most i stavby za kopcem
+    drawTunnel(eye, vyaw); boxes.filter(b => b.inTun).sort((a, b) => b.d - a.d).forEach(o => o.draw(o));
+    if (out) drawList(list.filter(q => along(q) < tun.dIn));   // most, stromy a vozidla před portálem jsou až před ním
+  }
+  if (!tun || !tun.inside) rain(spd);
   drawFrame(now, spd); if (k.sink) drawSink(k.sink.n);
   cabCost = performance.now() - t1;
 }
@@ -285,17 +304,24 @@ function drawSky(time, yaw) {
   g.globalAlpha = 1;
 }
 
-function renderTerrain(cx, cy, fx, fy, rx, ry, eye) {
+// Kam na obrazovce padne výjezd tunelu (obrys klenby na jeho konci), nebo null, když vidět není.
+function exitHole(eye) {
+  const f = tun.dOut, pts = [], ex = tun.dx * f, ey = tun.dy * f, nx = -tun.dy, ny = tun.dx; let c0 = LW, c1 = -1;
+  for (let i = -1; i <= 13; i++) { const a = Math.PI * Math.max(0, Math.min(12, i)) / 12, l = -0.45 * Math.cos(a), z = i < 0 || i > 12 ? -0.02 : 0.3 + 0.29 * Math.sin(a), wx = ex + nx * (l - tun.side), wy = ey + ny * (l - tun.side), d = wx * cam.fx + wy * cam.fy; if (d < 0.2) return null;
+    const sx = LW / 2 + (wx * cam.rx + wy * cam.ry) / d * FL, sy = HZl + (eye - tun.end - z) / d * FL; pts.push([sx, sy]); c0 = Math.min(c0, sx); c1 = Math.max(c1, sx); }
+  c0 = Math.max(0, Math.floor(c0) - 1); c1 = Math.min(LW - 1, Math.ceil(c1) + 1); return c1 > c0 ? { pts, c0, c1 } : null;
+}
+// skip > 0: kreslí se až krajina za výjezdem tunelu (v této vzdálenosti po jeho ose); c0 až c1 = sloupce obrazu.
+function renderTerrain(cx, cy, fx, fy, rx, ry, eye, skip = -1, c0 = 0, c1 = LW - 1) {
   buf32.fill(0); ytop.fill(LH);
-  const half = LW / 2, skip = tun && tun.inside ? tun.dOut : -1;   // z tunelu je vidět až krajina za výjezdem
-  const W1 = LW, wat = [46, 118, 180], flowers = inSeason() && !season.level, gs = 1 - season.snow * 0.65;
+  const half = LW / 2, W1 = LW, wat = [46, 118, 180], flowers = inSeason() && !season.level, gs = 1 - season.snow * 0.65;
   let i0 = 0; const below = LH - HZl; if (fly) while (i0 < DS.length - 1 && (eye - hTop - 0.35) * FL / DS[i0] > below) i0++;   // z výšky: co je pod spodním okrajem obrazu, se nepočítá
   if (i0) occ.fill(LH, 0, i0 * LW);
   for (let i = i0; i < DS.length; i++) {
     const d = DS[i], ex = rx * d / FL, ey = ry * d / FL, kz = FL / d, fog = fogOf(d), nf = 1 - fog, f0 = FOG[0] * fog, f1 = FOG[1] * fog, f2 = FOG[2] * fog, grain = d < 12 ? 14 * (1 - d / 12) : 0, tufts = d > 2 && d < 8;
     occ.set(ytop, i * LW);
-    let px = cx + fx * d + ex * (0.5 - half) - ex, py = cy + fy * d + ey * (0.5 - half) - ey;
-    for (let c = 0; c < W1; c++) {
+    let px = cx + fx * d + ex * (0.5 - half + c0) - ex, py = cy + fy * d + ey * (0.5 - half + c0) - ey;
+    for (let c = c0; c <= c1; c++) {
       px += ex; py += ey;
       const yt = ytop[c]; if (yt <= 0) continue;
       if (skip > 0 && (px - cx) * tun.dx + (py - cy) * tun.dy < skip) continue;
@@ -407,8 +433,8 @@ function collect(cx, cy, dt) {
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const ddx = x + 0.5 - cx, ddy = y + 0.5 - cy, dd = ddx * fx + ddy * fy; if (dd < -1 || dd > maxD || Math.abs(ddx * rx + ddy * ry) > (dd + 1) * half + 1) continue;
     const t = state.map[y][x], bl = state.bld[y][x], hs = state.house[y][x], m = br[y * n + x];
-    if (m) { if (!inside && dd < 18) { const lc = m.ax === 'x' ? cy - y - 0.5 : cx - x - 0.5; [-1, 0, 1].forEach(sd => addPoint(x + 0.5, y + 0.5, -1, { kind: 'bridge', m, sd, off: sd === 0 || lc * sd > 0.35 ? -0.7 : 0.7 })); } }   // strana mostu dál od kabiny se kreslí před vozidly na mostě, bližší po nich
-    else if (!inside && dd < 18 && isCrossing(x, y)) [-1, 1].forEach(q => { const w = crossSide(x, y, q); if (w) addPoint(w.px + (w.ax === 'x' ? 0.35 : 0), w.py + (w.ax === 'x' ? 0 : 0.35), -1, { kind: 'gate', g: w, gx: x, gy: y }); });
+    if (m) { if (dd < 18) { const lc = m.ax === 'x' ? cy - y - 0.5 : cx - x - 0.5; [-1, 0, 1].forEach(sd => addPoint(x + 0.5, y + 0.5, -1, { kind: 'bridge', m, sd, off: sd === 0 || lc * sd > 0.35 ? -0.7 : 0.7 })); } }   // strana mostu dál od kabiny se kreslí před vozidly na mostě, bližší po nich
+    else if (dd < 18 && isCrossing(x, y)) [-1, 1].forEach(q => { const w = crossSide(x, y, q); if (w) addPoint(w.px + (w.ax === 'x' ? 0.35 : 0), w.py + (w.ax === 'x' ? 0 : 0.35), -1, { kind: 'gate', g: w, gx: x, gy: y }); });
     else if (hs && bl === B.HOUSE) {
       const c = (y * n + x) * 4, hi = Math.max(corners[c], corners[c + 1], corners[c + 2], corners[c + 3]), lo = Math.min(corners[c], corners[c + 1], corners[c + 2], corners[c + 3]), v = Math.floor(hash(x, y) * 97), md = houseModel(hs % 8, v % 3);
       addBox(x + 0.5, y + 0.5, hi * LEV, (v % 4) * Math.PI / 2, { cell: true, ha: md.ha, hl: md.hl, H: md.H, draw: o => { if (hi > lo) model({ ...o, c: 1, s: 0 }, plinth((hi - lo) * LEV)); model(o, md); if (o.d < 16 && v % 3 && md.chimney) puffs(gW, cam, pointOf(o, ...md.chimney), now + v, { n: 3, rate: 0.35, wx: 0.5, wy: 0.2, a: 0.4 }); } });
@@ -416,6 +442,8 @@ function collect(cx, cy, dt) {
     else if (t === T.FOREST && !bl && !state.road[y][x] && !state.rail[y][x]) { const hh = hash(x, y), h2 = hash(y, x), far = fly ? 28 : TREE_R; if (dd < far) addPoint(x + 0.2 + 0.6 * h2, y + 0.2 + 0.6 * hh, 0.8, { kind: speciesOf(hh, hash(x + 71, y + 13), hash((x >> 2) + 5, (y >> 2) + 9), corners[(y * n + x) * 4]), h: h2, sc: 0.76 + 0.5 * hash(x + 31, y * 3), far }); }
     else if (t === T.GRASS && !bl && !state.road[y][x] && !state.rail[y][x]) { const hh = hash(x * 3 + 1, y * 5 + 2); const far = fly ? 24 : 16; if (hh < 0.06 && dd < far) addPoint(x + 0.15 + 0.7 * hash(y + 9, x), y + 0.15 + 0.7 * hash(x + 4, y), 1.2, { kind: hh < 0.015 ? 'kámen' : 'keř', h: hh * 16, sc: 0.35 + 0.45 * hash(x + 3, y + 8), far }); }
   }
+  mouths.forEach(m => { if (tun && m.ix === tun.mx && m.iy === tun.my && (m.ax ? m.k * tun.dx : m.k * tun.dy) > 0) return;   // vjezd před kabinou kreslí castTunnel
+    const e = (m.ax ? m.x : m.y) + (m.k > 0 ? 1 : 0), wx = m.ax ? e : m.x + 0.5, wy = m.ax ? m.y + 0.5 : e; if (((m.ax ? cx : cy) - e) * m.k < -0.1 && Math.hypot(wx - cx, wy - cy) < 22) addPoint(wx, wy, 0.6, { kind: 'portal', m, e, off: 0.05 }); });   // čela ostatních tunelů
   INDS.forEach(([key, code]) => (state.inds[key] || []).forEach(m => { const z = SIZE[code] / 2, md = industryModel(code, code === B.NUCLEAR ? cabLook(m) : Math.min(3, m.lv || 1)); addBox(m.x + z, m.y + z, hAt(m.x + z, m.y + z) * LEV, 0, { ha: md.ha, hl: md.hl, H: md.H, draw: o => { model(o, md); (md.stacks || []).forEach((q, i) => puffs(gW, cam, pointOf(o, q[0], q[1], q[2]), now + i, { n: 5, rate: 0.3, wx: 1.2, wy: 0.5, up: 1.1, size: q[3] || 1.6, a: 0.45 })); } }); }));
   state.stations.forEach(st => {
     if (st.air) { const h = hAt(st.x + 2, st.y + 2) * LEV; airportParts(!!st.big).forEach(([ax, ay, md, ang]) => addBox(st.x + ax, st.y + ay, h, ang || 0, { ha: md.ha, hl: md.hl, H: md.H, draw: o => model(o, md) })); return; }
@@ -454,10 +482,16 @@ function extras(o, q, md) {
   if (md.props && run) md.props.forEach(w => drawDisc(gW, cam, o, w, 1.1, 'rgba(40,44,50,.16)'));
   if (v.broken > 0 && !q.i) puffs(gW, cam, pointOf(o, md.len * 4.5, 0, 1.8), now, { n: 4, rate: 0.7, up: 0.5, col: '120,120,120' });
 }
-const drawPoint = o => { if (o.kind === 'bridge') drawBridge(o.m, o.sd); else if (o.kind === 'gate') drawGate(o); else sprite(o); };
+// Čelo jiného tunelu ve svahu: zeď, světlá koruna a tmavý otvor.
+function drawFace(o) {
+  const { m, e } = o, base = m.base * LEV, S = ([l, z]) => { const v = view(m.ax ? e : m.x + 0.5 + l, m.ax ? m.y + 0.5 + l : e, base + z); return v[0] < NEAR ? null : [LW / 2 + v[1] / v[0] * FL, HZl - v[2] / v[0] * FL]; };
+  behindHills(o.wx, o.wy, 0.5, base, base + CREST, () => faceParts(m.rail).forEach(([pts, col]) => { const q = pts.map(S); if (q.some(p => !p)) return; gW.fillStyle = mix(col, o.d); gW.beginPath(); q.forEach((p, i) => i ? gW.lineTo(p[0], p[1]) : gW.moveTo(p[0], p[1])); gW.fill(); }));
+}
+const drawPoint = o => { if (o.kind === 'bridge') drawBridge(o.m, o.sd); else if (o.kind === 'portal') drawFace(o); else if (o.kind === 'gate') drawGate(o); else sprite(o); };
 // Pořadí: bodové předměty podle vzdálenosti, mezi ně se zařadí kvádry (co je za jejich stěnou, kreslí se dřív, co před ní, později).
-function drawObjects(cx, cy, dt) {
-  collect(cx, cy, dt);
+function drawObjects(cx, cy, dt) { collect(cx, cy, dt); drawList(order()); }
+const drawList = l => { for (const o of l) { if (o.ha !== undefined) drawBox(o); else drawPoint(o); } };
+function order() {
   points.sort((a, b) => (b.d + (b.off || 0)) - (a.d + (a.off || 0)));
   let list = points; const big = boxes.filter(b => !b.car).sort((a, b) => b.d - a.d), cars = boxes.filter(b => b.car && !b.inTun).sort((a, b) => b.d - a.d);
   const place = b => {
@@ -466,7 +500,7 @@ function drawObjects(cx, cy, dt) {
     list = behind.concat(b, front);
   };
   big.forEach(place); cars.forEach(place);
-  for (const o of list) { if (o.ha !== undefined) drawBox(o); else drawPoint(o); }
+  return list;
 }
 const stepAt = d => { let lo = 0, hi = DS.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (DS[m] < d) lo = m + 1; else hi = m; } return lo; };
 // Kvádr zakrytý bližším kopcem se ořízne podle obrysu terénu před ním.
