@@ -22,7 +22,7 @@ const { chromium } = require('playwright');
     const clear = () => { state.trucks = []; state.signals = []; state.wrecks = []; state.sigType = 'block'; };
     const sig = (type, x, y, dir) => { state.sigType = type; const m = Bu.commitLine('signal', { x, y }, { x, y }), s = state.signals.find(q => q.x === x && q.y === y); if (!s) throw new Error('semafor ' + x + ',' + y + ': ' + m); if (dir) s.dir = dir; return s; };
     const train = (x, y, to, loco = 1, wag = ['pax']) => {   // vlak na poli x,y, který jede do nádraží to; to = null: stojí (porucha)
-      T.buyTrain(depot, loco, wag); const k = state.trucks[state.trucks.length - 1]; k.orders = [{ id: (to || B).id }, { id: (to === A ? B : A).id }];
+      T.buyTrain(depot, loco, wag); const k = state.trucks[state.trucks.length - 1]; k.orders = [{ id: (to || B).id }, { id: (to && to.id === A.id ? B : A).id }];
       if (x !== null) { k.out = true; k.x = x; k.y = y; k.path = []; if (!to) k.broken = 1e9; } return k; };
     const red = (s, mv = 1) => !Tr.signalGreen(s, mv), safe = () => !state.wrecks.length;
 

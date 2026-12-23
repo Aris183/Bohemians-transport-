@@ -11,6 +11,7 @@
 //  - okruh se všemi typy semaforů (x 3–39, y 46–54)
 //  - letiště: velké (8×5) u Alfova a u Cetova, malé (4×4) u Alfova a u Betova; v hangárech je připravených sedm letadel
 //  - ukázka domů (x 66–94, y 44–56): všechny podoby podle doby stavby, řada = typ (chalupy, domky, patrové, činžovní, kostely a kulturní dům), zleva od nejstarší; nepatří žádnému městu
+//  - tunely se vjezdem ve svahu a mostem hned za výjezdem (x 44–65, y 2 silnice, y 5 kolej)
 //  - jih: železniční tunel (x 12–19) a silniční tunel (x 40–47) pod kopcem, svahy podél osy (x 64–78) a kopcovitý terén (x 80–94)
 import { T, B, SIZE, COAL_RESERVE, FOREST_STOCK, LOCOS } from './config.js';
 import { state } from './state.js';
@@ -22,7 +23,7 @@ import { rainNow, snowfallNow } from './weather.js';
 import { STYLES, styleAt } from './houseart.js';
 import { canPlace, commitLine, startGhost, confirmGhost, planBridge, buildBridge, lineTiles } from './buildings.js';
 import { catchment } from './passengers.js';
-import { buyEv, buyPlane, buyTrain, currentYear } from './trucks.js';
+import { buyBus, buyEv, buyPlane, buyTrain, currentYear } from './trucks.js';
 import { placeBorder } from './import.js';
 import { placePlant, shiftFor } from './nuclear.js';
 import { vehicleById } from './eras.js';
@@ -57,6 +58,8 @@ export function buildTestWorld() {
   bridge('most silnice', { x: 59, y: 14 }, { x: 62, y: 14 }, false);
   const stopNear = cx => { for (let d = 1; d < 12; d++) for (const x of [cx + d, cx - d]) if (!state.road[13][x] && !state.road[15][x] && state.road[14][x]) { const m = put('paxStop', x, 14); if (/postav/i.test(m)) return m; } return 'bez zastávky'; };
   [16, 44, 78].forEach(cx => note('zastávka města', stopNear(cx))); note('silniční depo', put('depot', 32, 15));
+  // autobus na trase Alfov–Betov: hned se dá vyslat a řídit z kabiny (drive.js)
+  { const l = state.stations.filter(s => s.kind === 'pax').slice(0, 2), m = l.length > 1 ? buyBus(state.depots[0]) : 'bez zastávek'; note('autobus', /koupen/.test(m) ? 'Postaveno do depa.' : m); if (state.trucks[0]) state.trucks[0].orders = l.map(s => ({ id: s.id, full: false })); }
   // letiště: velká (8×5) u měst Alfov a Cetov, malá (4×4) u měst Alfov a Betov; první rovné volné místo, odkud dosáhnou domy města (hangár je součástí letiště)
   [['airportBig', 1, 16, 8, 5], ['airportBig', 3, 78, 8, 5], ['airport', 1, 16, 4, 4], ['airport', 2, 44, 4, 4]].forEach(([mode, id, cx, w, h]) => { let done = false; const n = (h > 4 ? 'velké letiště ' : 'letiště ') + id;
     for (let d = 0; d < 30 && !done; d++) for (let y = 0; y < 40 && !done; y++) for (const x of [cx + d, cx - d]) if (!done && canPlace(mode, x, y).ok && catchment(x, y, w, h).town === id) { note(n, put(mode, x, y)); done = true; }
@@ -120,6 +123,9 @@ export function buildTestWorld() {
   note('trať k tunelu W', commitLine('rail', { x: 4, y: ty }, { x: 11, y: ty })); note('železniční tunel', commitLine('railTunnel', { x: 12, y: ty }, { x: 19, y: ty })); note('trať k tunelu E', commitLine('rail', { x: 20, y: ty }, { x: 28, y: ty }));
   note('nádraží tunel W', commitLine('railStation', { x: 4, y: ty }, { x: 6, y: ty })); note('nádraží tunel E', commitLine('railStation', { x: 26, y: ty }, { x: 28, y: ty })); note('depo tunel', put('railDepot', 8, ty + 1));
   note('silnice k tunelu', commitLine('road', { x: 34, y: ty }, { x: 39, y: ty })); note('silniční tunel', commitLine('tunnel', { x: 40, y: ty }, { x: 47, y: ty })); note('silnice za tunelem', commitLine('road', { x: 48, y: ty }, { x: 54, y: ty }));
+  // tunely se vjezdem přímo ve svahu a s mostem hned za výjezdem (x 44–65, y 2 silnice, y 5 kolej): pohled z kabiny výjezdem na most
+  for (let y = 0; y <= 8; y++) for (let x = 49; x <= 58; x++) state.hgt[y][x] = Math.min(2, x - 49, 58 - x, y, 8 - y);
+  [['silnice', 'road', 'tunnel', 2, 'depot'], ['trať', 'rail', 'railTunnel', 5, 'railDepot']].forEach(([n, m, tn, y, dp]) => { note('tunel ve svahu ' + n, commitLine(tn, { x: 49, y }, { x: 57, y })); note(n + ' ke svahu', commitLine(m, { x: 44, y }, { x: 48, y })); note(n + ' k mostu', commitLine(m, { x: 58, y }, { x: 59, y })); bridge('most za tunelem ' + n, { x: 59, y }, { x: 62, y }, m === 'rail'); note(n + ' za mostem', commitLine(m, { x: 63, y }, { x: 65, y })); note('depo u svahu ' + n, put(dp, 46, y + 1)); });
   note('trať na svahu', commitLine('rail', { x: 62, y: 80 }, { x: 78, y: 80 })); note('silnice na svahu', commitLine('road', { x: 62, y: 84 }, { x: 78, y: 84 }));
   [66, 72].forEach(x => { state.hole[84][x] = 1; });   // dva výmoly na vyzkoušení oprav
   const home = id => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (state.bld[y][x] === B.HOUSE && Math.floor(state.house[y][x] / 8) === id) return [x, y]; return [0, 0]; };   // některý dům města

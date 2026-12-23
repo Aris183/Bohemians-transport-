@@ -25,7 +25,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
     out.again = k.orders.length === 2 && k.orders[1].id === n.id && k.orders[1].full && !k.returning && !k.lost; k.orders[1].full = false;
     let earned = 0; for (let i = 0; i < 40000 && !k.earned; i++) { T.stepTruck(k); s.inds.coal.forEach(q => { q.coal = 50; }); } out.earned = k.earned;
     for (let i = 0; i < 3000 && s.trucks.some(t => t.out && Math.round(t.x) >= n.x && Math.round(t.x) <= n.x + 3); i++) T.stepTruck(k);
-    B.commitLine('bulldoze', { x: 35, y: Y }, { x: 35, y: Y }); B.commitLine('rail', { x: 33, y: Y }, { x: 38, y: Y }); for (let i = 0; i < 9000 && k.out; i++) T.stepTruck(k); out.home = !k.out; T.resolveOrders(k); out.stay = k.orders.length === 1; out.why = T.dispatchTruck(k); out.still = !k.out; T.addOrder(k); out.edit = !k.lost && k.orders.length === 2; s.notice = null;
+    B.commitLine('bulldoze', { x: 35, y: Y }, { x: 35, y: Y }); B.commitLine('rail', { x: 33, y: Y }, { x: 38, y: Y }); for (let i = 0; i < 9000 && k.out; i++) T.stepTruck(k); out.home = !k.out; T.resolveOrders(k); out.stay = k.orders.length === 1; out.why = T.dispatchTruck(k); out.still = k.out; for (let i = 0; i < 400; i++) T.stepTruck(k); out.roam = /volně/.test(T.truckStatus(k)); T.recallTruck(k); for (let i = 0; i < 9000 && k.out; i++) T.stepTruck(k); T.addOrder(k); out.edit = !k.lost && k.orders.length === 2; s.notice = null;
     // mínus
     s.money = -500; const p1 = B.planLine('bulldoze', B.rectTiles({ x: 40, y: Y }, { x: 42, y: Y })); out.sold = B.commitLine('bulldoze', { x: 40, y: Y }, { x: 42, y: Y }); out.plan = p1.ok; out.got = s.money; out.one = B.commitLine('bulldoze', { x: 43, y: Y }, { x: 43, y: Y }); out.got1 = s.money;
     s.money = 10; out.poor = B.commitLine('rail', { x: 10, y: Y - 6 }, { x: 18, y: Y - 2 }, { x: 18, y: Y - 6 }); s.money = 500; out.half = B.commitLine('rail', { x: 10, y: Y - 7 }, { x: 24, y: Y - 2 }, { x: 24, y: Y - 7 }); s.money = 1e6;
@@ -34,7 +34,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   if (process.env.DBG) console.log(r);
   if (r.err) { console.log('CHYBA: ' + r.err); process.exit(1); } {
     ok(r.route && r.noRoute, 'návrh trasy'); ok(r.fit === r.max && r.fit < 5 && r.fit > 0, 'počet vagónů ' + r.fit + ' / ' + r.max); ok(r.orders && /Trasa/.test(r.buy), 'trasa po nákupu: ' + r.buy); ok(r.grainEmpty && /potřebuje nádraží/.test(r.grain), 'bez vhodného nádraží: ' + r.grain); ok(r.later && r.keep, 'trasa podle prvního vagónu / ruční úprava zůstane');
-    ok(r.moving && r.back && /vrací se do depa/.test(r.gone), 'zbourané nádraží: ' + r.gone); ok(r.again, 'znovu postavené nádraží se nevrátilo do trasy'); ok(r.earned > 0, 'vlak po opravě trasy nevydělal'); ok(r.home && r.stay && r.still && /zbourána/.test(r.why), 'bez trasy: ' + r.why); ok(r.edit, 'ruční oprava trasy');
+    ok(r.moving && r.back && /vrací se do depa/.test(r.gone), 'zbourané nádraží: ' + r.gone); ok(r.again, 'znovu postavené nádraží se nevrátilo do trasy'); ok(r.earned > 0, 'vlak po opravě trasy nevydělal'); ok(r.home && r.stay && r.still && r.roam && /volně/.test(r.why), 'bez trasy: ' + r.why); ok(r.edit, 'ruční oprava trasy');
     ok(r.plan === 3 && r.got > -500 && r.got1 > r.got, 'výkup v mínusu: ' + r.sold + ' ' + r.one); ok(/Nemáš dost peněz/.test(r.poor), 'málo peněz: ' + r.poor); ok(/chybí peníze/.test(r.half) && !/s obloukem/.test(r.half), 'půl oblouku: ' + r.half);
   }
   // hláška a tlačítka panelu: poslední tlačítko jde po odrolování klepnout i pod třířádkovou zprávou

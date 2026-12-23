@@ -19,6 +19,9 @@ import { eraOf, yearOf } from './eras.js';
 import { FIN_INCOME, FIN_EXPENSE, sumOf } from './finance.js';
 import { townById } from './passengers.js';
 import { openCab } from './cabview.js';
+import { gateBroken } from './crossing.js';
+import { repairGates } from './wreck.js';
+import { backLost, towHome } from './drive.js';
 import { soundForMessage } from './sound.js';
 import { SUB_HELP, EXPORT_HELP, RENEW_HELP } from './power.js';
 
@@ -75,8 +78,8 @@ const modeHelp = () => ({
   rail: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> kolejí (' + COST.rail + ' Kč za pole, les +' + DEMOLISH_COST.forest + ' Kč). Táhni <b>za roh</b> a vznikne <b>oblouk</b>. Přes <b>rovnou silnici</b> vznikne přejezd (táhni kolmo na silnici).',
   railBridge: 'Táhni jedním prstem od <b>trávy</b> (nebo koleje) přes vodu nebo údolí na druhou stranu. Po puštění vybereš typ mostu (stejné jako u silnic); na mostovce jsou koleje. Konce mostu dostanou kousek koleje, napojíš je později.',
   bridge: 'Táhni jedním prstem od <b>trávy</b> přes vodu nebo údolí na <b>trávu</b> na druhé straně (přes souš musí mít konce rovinu ve stejné výšce). Po puštění vybereš typ mostu. Mapu posouváš <b>dvěma prsty</b>.',
-  tunnel: 'Táhni jedním prstem <b>rovnou čáru</b> od úpatí kopce přes kopec na druhou stranu (' + COST.tunnel + ' Kč za pole, délka bez omezení). Nad tunelem pak nejde stavět ani upravovat terén. Mapu posouváš <b>dvěma prsty</b>.',
-  railTunnel: 'Táhni jedním prstem <b>rovnou čáru</b> od úpatí kopce přes kopec na druhou stranu (' + COST.railTunnel + ' Kč za pole, délka bez omezení). Mapu posouváš <b>dvěma prsty</b>.',
+  tunnel: 'Táhni jedním prstem <b>rovnou čáru</b> přes kopec, nebo jen <b>klepni na svah</b> a výjezd se najde sám (' + COST.tunnel + ' Kč za pole, délka bez omezení). Terén se stavbou nemění. Nad tunelem pak nejde stavět ani upravovat terén. Mapu posouváš <b>dvěma prsty</b>.',
+  railTunnel: 'Táhni jedním prstem <b>rovnou čáru</b> přes kopec, nebo jen <b>klepni na svah</b> a výjezd se najde sám (' + COST.railTunnel + ' Kč za pole, délka bez omezení). Mapu posouváš <b>dvěma prsty</b>.',
   raise: 'Klepni na pole blízko <b>rohu</b>, který chceš zvednout (' + COST.terra + ' Kč za roh; okolí se dorovná). Mapu posouváš <b>dvěma prsty</b>.',
   lower: 'Klepni na pole blízko <b>rohu</b>, který chceš snížit (' + COST.terra + ' Kč za roh; okolí se dorovná). Mapu posouváš <b>dvěma prsty</b>.',
   level: 'Táhni jedním prstem: vytyčíš <b>obdélník</b>, který se srovná na výšku pole, kde jsi začal (' + COST.terra + ' Kč za roh). Mapu posouváš <b>dvěma prsty</b>.',
@@ -297,7 +300,11 @@ export function refreshPanels() {
 // Panel výmolu: oprava za peníze.
 function showHole() {
   const p = el('hp'), t = state.holeSel;
-  p.replaceChildren();
+  p.replaceChildren(); p.style.display = 'flex';
+  if (gateBroken(t.x, t.y)) {
+    p.appendChild(h('div', '🚧 <b>Zničené závory</b><br><small>Auta tu zastaví, rozhlédnou se a vlak pustí. Přejezd je pomalejší, ale bezpečný.</small>', 'full'));
+    p.appendChild(btn('🔧 Opravit závory (' + COST.gateRepair + ' Kč)', () => { say(repairGates(t)); if (!gateBroken(t.x, t.y)) openPanel(null); refreshHud(); }, 'ok')); p.appendChild(btn('Zavřít', () => openPanel(null))); return;
+  }
   p.appendChild(h('div', '🕳️ <b>Výmol na silnici</b><br><small>Každé auto, které přes něj přejede, se poškodí o ' + HOLE_DAMAGE + ' %.</small>', 'full'));
   const b = btn('Opravit (' + COST.holeRepair + ' Kč)', () => { say(repairHole(t)); openPanel(null); refreshHud(); }, 'ok');
   b.disabled = state.money < COST.holeRepair;
@@ -393,12 +400,13 @@ function showTruck(k) {
   }
   // vlaječka: zelená = jede podle trasy, červená = stojí v depu (jedoucí auto se pošle zpět)
   if (k.out) tp.appendChild(btn('👁 Z kabiny', () => { state.truckSel = null; refreshPanels(); openCab(k); }, 'wide'));   // pohled z kabiny vlaku i auta (cabview.js)
-  if (k.out) {
+  if (k.out && backLost(k)) tp.appendChild(btn('🛻 Odtáhnout do depa (' + COST.service + ' Kč)', () => { say(towHome(k)); refreshHud(); showTruck(k); }, 'wide ok'));   // nepojízdné, nebo mimo silnici bez cesty (drive.js)
+  if (k.out && !k.dead && !k.sink) {
     tp.appendChild(btn(k.returning ? '🔴 Vrací se do depa' : '🔴 Poslat do depa', () => { say(recallTruck(k)); showTruck(k); }, 'wide'));
     if (!k.returning && !k.service && (k.cond ?? 100) < 100) tp.appendChild(btn('🔧 Do servisu', () => { say(sendToService(k)); showTruck(k); }, 'wide'));
     if (isEv(k) && !k.returning && !k.service && k.bat < 0.95) tp.appendChild(btn('🔌 Nabít v depu', () => { say(sendToCharge(k)); showTruck(k); }, 'wide'));
   }
-  else {
+  else if (!k.out) {
     if (k.recharge) tp.appendChild(btn('🔴 Po nabití nechat v depu', () => { k.recharge = false; showTruck(k); }, 'wide'));
     tp.appendChild(btn('🟢 Poslat na cestu', () => { say(dispatchTruck(k)); showTruck(k); }, 'wide ok'));
     tp.appendChild(btn((isTrain(k) ? 'Prodat vlak (+' : isBus(k) ? 'Prodat autobus (+' : 'Prodat auto (+') + sellPrice(k) + ' Kč)', () => { say(sellTruck(k)); state.truckSel = null; refreshHud(); refreshPanels(); }, 'wide'));

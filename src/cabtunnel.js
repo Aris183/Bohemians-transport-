@@ -4,7 +4,8 @@ import { state } from './state.js';
 import { inMap, inTunnel, tunnelAxis, tileCorners } from './world.js';
 
 const HALF = 0.43, SPRING = 0.3, RISE = 0.27;   // půlka šířky, výška rovné stěny a výška klenby (v polích)
-const RIM = 0.13;                                // šířka kamenného portálu
+const RIM = 0.09;                                // šířka kamenného oblouku kolem otvoru
+export const CREST = 0.7;                        // výška trávy nad obloukem; tvar hrbolu (cabview.js hAt)
 const LAMP_STEP = 1.5;                           // po kolika polích je lampa na stropě
 const SEE = 12;                                  // odkud (v polích) je portál před vlakem vidět
 
@@ -19,7 +20,7 @@ export function tunnelAhead(cx, cy, gx, gy, lev) {
   const level = q => { const x = x0 + dx * q, y = y0 + dy * q; return inMap(x, y) ? Math.min(...tileCorners(x, y)) * lev : 0; };
   const mx = x0 + dx * i, my = y0 + dy * i, dIn = (edge(i) - along) * s, dOut = (edge(e + 1) - along) * s, l0 = level(i - 1), l1 = level(e + 1);
   const base = dIn >= 0 ? l0 : l0 + (l1 - l0) * (-dIn / (dOut - dIn));
-  return { dIn, dOut, base, side: dx ? (cy - my - 0.5) * dx : -(cx - mx - 0.5) * dy, pos: along * s, dx, dy, rail: state.tunnel[my][mx] > 2, inside: dIn < 0 };
+  return { mx, my, dIn, dOut, end: l1, base, side: dx ? (cy - my - 0.5) * dx : -(cx - mx - 0.5) * dy, pos: along * s, dx, dy, rail: state.tunnel[my][mx] > 2, inside: dIn < 0 };
 }
 
 const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >> 13)) * 1274126177 | 0; return ((h ^ (h >> 16)) >>> 0) / 4294967296; };
@@ -31,7 +32,7 @@ export function castTunnel(buf, LW, LH, HZl, FL, t, ang, z0, hidden) {
   for (let c = 0; c < LW; c++) {
     const o = (c + 0.5 - half) / FL, da = cosA - sinA * o, dl = sinA + cosA * o;
     if (out && da < 0.05) continue;
-    const tIn = out ? t.dIn / da : 0, lIn = l0 + dl * tIn; if (out && Math.abs(lIn) > HALF + RIM) continue;
+    const tIn = out ? t.dIn / da : 0, lIn = l0 + dl * tIn; if (out && Math.abs(lIn) > 0.5) continue;
     const tWall = Math.abs(dl) < 1e-5 ? 1e6 : ((dl > 0 ? HALF : -HALF) - l0) / dl, lim = out ? Math.min(LH, hidden(c)) : LH;
     for (let y = 0; y < lim; y++) {
       const dz = (HZl - y - 0.5) / FL, i = y * LW + c;
@@ -90,4 +91,9 @@ function shadeAt(part, a, l, z, dist, t) {
   const e1 = a - t.dIn, e2 = t.dOut - a, day = 0.75 * (Math.exp(-Math.max(0, e1) * 1.5) + Math.exp(-Math.max(0, e2) * 1.3)), k = Math.exp(-dist * 0.035);
   const L = (0.07 + metal + head + lamp * 0.8) * k + day;
   return rgb(r * (L + 0.1 * lamp), g * L, b * (L - 0.16 * lamp * k));
+}
+// Čelo tunelu jako plošky [obrys (napříč, výška), barva] pro portály, do kterých kabina právě nemíří.
+export function faceParts(rail) {
+  const arch = g => { const p = [[-HALF - g, 0]]; for (let i = 0; i <= 12; i++) { const a = Math.PI * i / 12; p.push([-(HALF + g) * Math.cos(a), SPRING + (RISE + g) * Math.sin(a)]); } return [...p, [HALF + g, 0]]; };
+  return [[arch(RIM), rail ? [168, 160, 142] : [180, 179, 170]], [arch(0), [24, 21, 19]]];
 }
