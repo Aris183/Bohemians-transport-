@@ -18,6 +18,7 @@ import { placer, startPlace, endPlace, showReach, note } from './place.js';
 import { GOOD, BAD, PALE, initSpans, spanOf, spanOfBridge, drawSpan, clearSpan, askBridge, asking, closeAsk, buildSpan } from './spans.js';
 import { initCorner, cornerTool, cornerFrame, clearCorner } from './corner.js';
 import { M, LEV, groundY, rideY } from './land.js';
+import { signalPlan, signalTiles, signalTip, signalGhost, signalCommit, signalBar, signalHelp, closeSignalMenu } from './signals3d.js';
 
 // Nástroje ve skupinách jako na 2D mapě; položka se jménem group se otevře vedle sloupce. place = staví se náhledem s potvrzením (place.js), ostatní tahem.
 export const TOOLS = [
@@ -35,6 +36,7 @@ export const TOOLS = [
     { key: 'railTunnel', name: 'Tunel', help: () => 'Klepni na <b>rovný svah</b> u paty kopce a výjezd se najde sám, nebo táhni přes kopec. ' + COST.railTunnel + ' Kč za pole, modře vidíš trasu pod kopcem.' },
     { key: 'railStation', name: 'Nádraží', help: () => 'Táhni <b>po rovné koleji nebo po trávě</b> tolik polí, jak dlouhé má být nádraží. Obdélníkem vznikne víc kolejí vedle sebe. ' + COST.railStation + ' Kč za pole.' },
     { key: 'railDepot', name: 'Žel. depo', place: true, help: () => 'Klepni na <b>volnou trávu vedle koleje</b>. Vlaky pak koupíš klepnutím na hotové depo.' },
+    { key: 'signal', name: 'Semafor', help: signalHelp },
   ] },
   { group: 'airsea', name: 'Lety, lodě', icon: 'airport', tools: [['airport', 'Letiště'], ['airportBig', 'Velké letiště'], ['heliport', 'Heliport'], ['port', 'Přístav']].map(([key, name]) => ({ key, name, place: true, help: () => modeHelp()[key] })) },
   { group: 'land', name: 'Krajina', icon: 'raise', tools: [
@@ -97,6 +99,7 @@ function words(plan, span) {
 const A = { x: 0, y: 0, z: 0 }, C = { x: 0, y: 0, z: 0 };
 function tilePx(t) { const h = groundY(t.x + 0.5, t.y + 0.5); project(t.x * M, h, t.y * M, A); project((t.x + 1) * M, h, t.y * M, C); const a = Math.hypot(C.x - A.x, C.y - A.y); project(t.x * M, h, (t.y + 1) * M, C); return Math.max(1, (a + Math.hypot(C.x - A.x, C.y - A.y)) / 2); }
 function preview(d) {
+  if (state.mode === 'signal') { const p = state.line = signalPlan(d), t = el('tip'); area.show(signalTiles(p)); signalGhost(p); drawGrid(d.end); t.innerHTML = signalTip(p); t.className = p.ok ? '' : 'bad'; t.hidden = false; return place(d.px, d.py); }
   let plan = dragPlan(state.mode, d, tilePx(d.end)); if (state.mode === 'bulldoze' && plan.tiles.length === 1) plan = target(d.end, plan);
   state.line = plan; d.span = plan.bridge ? spanOfBridge(plan.bridge) : spanOf(state.mode, plan); drawPlan(plan, d.span); drawGrid(d.end);
   const st = plan.station, w = words(plan, d.span); showReach(st && st.ok ? { ...st.o, w: st.w, h: st.h } : null); note(w.note || '', w.bad); showTip(w.tip, w.bad, d.px, d.py);
@@ -108,7 +111,7 @@ function place(px, py) {
   const tip = el('tip'), w = tip.offsetWidth, h = tip.offsetHeight, up = touch ? 62 : 22, r = S3.rig; let x = px - w / 2, y = py - up - h; if (y < 54) { y = Math.max(54, py - h / 2); x = px + up + w > r.w - 4 ? px - up - w : px + up; }
   tip.style.transform = 'translate(' + Math.round(Math.max(4, Math.min(r.w - w - 4, x))) + 'px,' + Math.round(y) + 'px)';
 }
-function clear() { drag = over = null; showReach(null); note(''); state.line = null; area.show([]); clearSpan(); drawGrid(null); el('tip').hidden = true; }
+function clear() { drag = over = null; showReach(null); note(''); state.line = null; area.show([]); clearSpan(); signalGhost(null); drawGrid(null); el('tip').hidden = true; }
 
 // ---------- tah ----------
 const solid = (x, y) => height(x, y) || (state.bridge[y][x] ? Math.max(0, rideY(x + 0.5, y + 0.5) - groundY(x + 0.5, y + 0.5)) : 0);
@@ -119,11 +122,11 @@ function follow() {   // tah dojel na nové pole (posunul se prst, nebo pod ním
 }
 const tool = {
   down(px, py, finger) { clear(); touch = finger; el('hint').className = 'off';   // stará hláška nezakrývá náhled
-     const t = tileAt(px, py, state.mode === 'bulldoze'); if (!t) return; drag = { start: t, end: t, trace: [t], px, py, x0: px, y0: py, far: false }; S3.rig.follow = null; preview(drag); },
+     if (state.mode === 'signal') closeSignalMenu(); const t = tileAt(px, py, state.mode === 'bulldoze'); if (!t) return; drag = { start: t, end: t, trace: [t], px, py, x0: px, y0: py, far: false }; S3.rig.follow = null; preview(drag); },
   move(px, py) { if (!drag) return; drag.px = px; drag.py = py; if (Math.hypot(px - drag.x0, py - drag.y0) > 10) drag.far = true; follow(); if (drag) place(px, py); },
   up(px, py) {
     if (!drag) return; this.move(px, py); const d = drag, plan = state.line; clear();
-    if (d.start.x === d.end.x && d.start.y === d.end.y && S3.fleet.hit(px, py, 22, project)) return tapped(px, py);   // klepnutí na vozidlo otevře jeho panel i s nástrojem
+    if (state.mode !== 'signal' && d.start.x === d.end.x && d.start.y === d.end.y && S3.fleet.hit(px, py, 22, project)) return tapped(px, py);   // klepnutí na vozidlo otevře jeho panel i s nástrojem
     if (d.span && d.span.ok) return choose(d, plan);   // most: nejdřív výběr
     commit(state.mode, d, plan);
   },
@@ -132,7 +135,7 @@ const tool = {
 };
 function commit(mode, d, plan) {
   if (d.span) return hint(d.span.msg, 8);   // přes vodu se staví celá trasa, nebo nic
-  if (state.sfxQ) state.sfxQ.length = 0; const msg = mode === 'level' ? commitLevel(d.start, d.end) : commitLine(mode, d.start, d.end, d.corner), t = plan.terra; state.line = null;
+  if (state.sfxQ) state.sfxQ.length = 0; const msg = mode === 'level' ? commitLevel(d.start, d.end) : mode === 'signal' ? signalCommit(plan) : commitLine(mode, d.start, d.end, d.corner), t = plan.terra; state.line = null;
   built(plan.tiles.concat(plan.station ? plan.station.ladder || [] : [], t && t.ok ? t.changes : []), t && t.ok || mode === 'fill'); hint(msg, 7); soundOf(msg);
 }
 // Výběr typu mostu: náhled zůstane, nic zatím nestojí. Během výběru jeden prst posouvá mapu.
@@ -170,7 +173,7 @@ export function openGroup(g) {
 }
 function marks() { for (const b of document.querySelectorAll('#tools button, #subtools button')) { const on = b.dataset.g ? b.dataset.g === open : b.dataset.k !== undefined && (b.dataset.k || null) === state.mode && !(open && !b.dataset.k); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } }
 export function pickTool(key) {
-  if (!area) return; closeAsk(); clear(); clearCorner(); endPlace(); if (key) closePanels(); if (key && lockText(key)) { hint(lockText(key), 7); key = null; } const t = toolOf(key); state.mode = key; S3.rig.tool = !key ? null : t && t.corner ? cornerTool : t && !t.place ? tool : placer; gridAt = ''; marks();
+  if (!area) return; closeAsk(); clear(); clearCorner(); endPlace(); if (key) closePanels(); if (key && lockText(key)) { hint(lockText(key), 7); key = null; } const t = toolOf(key); state.mode = key; S3.rig.tool = !key ? null : t && t.corner ? cornerTool : t && !t.place ? tool : placer; gridAt = ''; marks(); signalBar(key);
   if (!key) return; if (S3.rig.tool === placer) startPlace(key); if (t) hint(t.help(), 7); refresh(false);
   if (!sound) import('../../src/sound.js').then(m => { if (!sound) { sound = m; m.initSound(); } }).catch(() => { /* bez zvuku */ });   // zvuky hry se zapnou až se stavěním
 }
