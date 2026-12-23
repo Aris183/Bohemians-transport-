@@ -214,7 +214,7 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
 Když auto nenajde cestu, napíše to v panelu („nenašlo cestu – spoj zastávky silnicí“). Auta jezdí po silnicích, mostech, zastávkách a depech.
 
 ### Ukládání a nastavení
-- **Hodnocení městem (`rating.js`, čísla `RATING`):** −1000 až 1000, uložené u města (`t.rate`). Zlepšuje ho každá plněná potřeba města za měsíc a stromy v okolí, zhoršuje kácení a bourání domů. Od 200 (Dobré) smí hráč dům vykoupit a zbourat (cena podle druhu domu); kostel a poslední tři domy ne.
+- **Hodnocení městem (`rating.js`, čísla `RATING`):** −1000 až 1000, uložené u města (`t.rate`). Zlepšuje ho každá plněná potřeba města za měsíc a stromy v okolí, zhoršuje kácení a bourání domů. Od 200 (Dobré) smí hráč dům vykoupit a zbourat (cena podle druhu domu); kostel a poslední tři domy ne. Tlačítka po klepnutí na dům: vysadit stromy (jen do 250), podplatit (+200, 12 % že praskne, jednou za půl roku) a vyvlastnit (10× cena, hodnocení klesne 2,5× víc). Test: `tools/smoke-savefile.js`.
 - **Průhlednost (`seethrough.js`, 🏠 na dolní liště nebo klávesa X):** panel jako v OpenTTD. Horní řada zprůhlední druh věcí (popisky, stromy, domy, podniky, nádraží a depa, mosty, vedení), spodní řada „skrýt“ je úplně schová. Je to jen vzhled, uložené hry se to netýká.
 - **Automatické ukládání:** každý Nový rok do zvláštní pozice „Automaticky“ (v Nahrát hru nahoře), vypíná se v Nastavení. Testovací svět se neukládá.
 - **Uložit hru / Nahrát hru:** 3 pozice v úložišti prohlížeče (localStorage). Uložená hra zůstává jen v tom prohlížeči a na tom zařízení. V seznamu pozic je vidět i velikost mapy; hra se nahraje ve své velikosti.
@@ -274,6 +274,8 @@ src/           veškerý kód hry (jedna plochá složka)
 | `controls.js` | Dotykové ovládání: jeden prst, dva prsty, tah čáry (a obdélníku u Srovnat), výběr rohu u Zvednout/Snížit, klepnutí na pole nebo auto, kolečko myši. |
 | `depotui.js` | Okno depa (seznam vozidel, vyslání, prodej) a okno Nová vozidla (seznam druhů, podrobnosti, Postavit) podle OpenTTD; platí pro silniční i železniční depo. |
 | `interface.js` | Horní lišta, tlačítka nástrojů a podnabídka Cesty (`MENUS`), panel náhledu stavby, panel budovy a depa, panel auta, banka, výběr mostu, nápovědy. Panely vlevo nahoře otevírá `openPanel()`. |
+| `savefile.js` | Uložená hra jako soubor `.txt`: stažení, sdílení, výběr k nahrání. Cizí soubor se značkou `<` nebo `\` se odmítne (`loadText` v `saves.js`), protože hra jména vypisuje jako HTML. |
+| `../tools/smoke-savefile.js` | Kontrola uložení do souboru mezi dvěma prohlížeči, odmítnutí podvrženého souboru a tlačítek města. |
 | `rating.js` | Hodnocení firmy městem a vykoupení domů. |
 | `seethrough.js` | Panel Průhlednost; kreslení se ptá funkce `seeOf()`. |
 | `menu.js` | Hlavní menu, pauza, uložení a nahrání (3 pozice), Nastavení, obrazovka bankrotu. |
