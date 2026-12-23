@@ -200,8 +200,16 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
 - Vyvážení měří `node tools/measure-economy.js 8765 air`, meze hlídá `tools/smoke-airbalance.js`.
 - Testy: `tools/smoke-air.js`, `tools/smoke-airbalance.js`.
 
+### 3D krajina (`lab/svet.html`)
+- Nová hra → **🏔️ 3D svět (beta)** otevře celou mapu jako skutečný 3D svět s volnou kamerou. Běžná hra z něj nic nestahuje a její uložené hry se nemění; 3D krajina má vlastní pozice a běžnou hru umí otevřít jen jako kopii.
+- **Ovládání:** jeden prst posouvá, dva prsty přibližují a otáčejí, oba prsty nahoru nebo dolů naklánějí. Myš: tažení, kolečko, pravé tlačítko otáčí. Klávesy WASD nebo šipky, Q/E otočení, R/F náklon, +/− přiblížení, Home výchozí pohled (stejný úhel jako 2D mapa). Klepnutí na vozidlo nebo stavbu ukáže údaje, vozidlo jde sledovat.
+- Zatím je na prohlížení: čas běží a vozidla jezdí, stavět nejde. V Testovacím světě se provoz nakoupí sám (`demo.js`).
+- **Jak to funguje:** stejná simulace nad stejným stavem, kreslí Three.js. Mapa je rozdělená na bloky 16 × 16 polí a po změně se přestaví jen dotčené. Nová stavba nebo údaj na mapě potřebuje tvar v `objects.js` nebo `ways.js` a položku v otisku bloku (`sign()` v `chunks.js`). Podrobnosti, měření a další etapy: `NAVRH-3d-krajina.md`.
+- Soubory v `lab/world3d/`: `main.js` (scéna, smyčka, kvalita), `ui.js` a `svet.css` (rozhraní), `camera.js`, `chunks.js` (bloky), `land.js` (výšky), `ground.js` (terén), `ways.js` (cesty, mosty, tunely, vedení), `objects.js` (stavby), `trees.js`, `vehicles.js`, `moving.js` (závory, návěstidla, vrtule, kouř), `season.js` (roční období), `sky.js` (obloha, slunce, voda), `tex.js` a `buf.js` (vzory a stavba sítí), `model.js` (převod modelů z kabiny), `demo.js`.
+- Test: `tools/smoke-world3d.js`. Bez WebGL 2 se ukáže vysvětlení a cesta zpět.
+
 ### Test 3D (`lab/`)
-- V menu Nová hra je tlačítko **🏔️ 3D svět (beta)** (dřív Test 3D): samostatná stránka `lab/index.html`, která načte stejnou hru (`../src/main.js`), hned otevře Testovací svět a vozidla, domy a les kreslí z 3D modelů. Má vlastní uložené hry (`window.BT_LAB`, klíč v `saves.js`), takže hru v kořeni neovlivňuje.
+- Z úvodní nabídky 3D krajiny (**🚂 3D modely na dnešní mapě**) vede cesta na samostatnou stránku `lab/index.html`, která načte stejnou hru (`../src/main.js`), hned otevře Testovací svět a vozidla, domy a les kreslí z 3D modelů. Má vlastní uložené hry (`window.BT_LAB`, klíč v `saves.js`), takže hru v kořeni neovlivňuje.
 - **Jak to funguje:** `lab/car3d.js` vykreslí model knihovnou Three.js do skrytého plátna přesně pod úhlem mapy (izometrie 2 : 1, 30°) a hra ten obrázek vloží na jeho místo v pořadí zezadu dopředu. Hotové obrázky se ukládají do mezipaměti podle směru, sklonu, natočení kol a přiblížení. Háčky jsou v `view3d` (`src/renderer.js`): `car`, `house`, `forest`, `gauge`. Bez WebGL se kreslí 2D.
 - **3D modely lokomotiv** mají od 0.119 všechny stroje ve hře (`lab/models/csd*.js`; společné díly parních strojů 475.1 a 556.0 jsou v `skoda.js`, elektrických v `elektro.js`). Tvary 556.0 a 150 jsou zatím odhad bez porovnání s fotkou.
 - **Nový 3D model lokomotivy:** soubor do `lab/models/`, řádek do `LOCO_MODELS` v `car3d.js` a skutečná délka do `LEN` v `lab/lab.js`. Lokomotiva se pak sama objeví v depu.

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Bohemian Transport – 3D krajina</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="stylesheet" href="world3d/svet.css">
+<script>window.BT_LAB = 'svet';</script>
+</head>
+<body>
+<canvas id="v" aria-label="3D krajina"></canvas>
+<div id="names"></div>
+<div id="top"><button id="menuB" aria-label="Menu">☰</button><span id="date"></span><span id="money"></span><button id="speed">▶ ×1</button><span id="fps"></span><a id="back" href="../">← hra</a></div>
+<div id="ctl"><button id="home" aria-label="Výchozí pohled">🧭</button><button id="rl" aria-label="Otočit doleva">⟲</button><button id="rr" aria-label="Otočit doprava">⟳</button><button id="tu" aria-label="Víc shora">⤒</button><button id="td" aria-label="Víc z boku">⤓</button><button id="zi" aria-label="Přiblížit">＋</button><button id="zo" aria-label="Oddálit">－</button></div>
+<div id="info" hidden></div>
+<div id="hint"></div>
+<div id="ov" hidden></div>
+<div id="busy">Připravuji krajinu…</div>
+<noscript>3D krajina potřebuje JavaScript. <a href="../">Zpět do hry</a></noscript>
+<!-- Samostatná stránka: stejný stav a stejná simulace jako hra (../src), ale kreslí ji Three.js. Běžná hra tyhle soubory nenačítá. -->
+<script type="module" src="world3d/main.js"></script>
+</body>
+</html>
