@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.128', d: '23. 12. 2026', name: 'Města rostou pomaleji', items: [
+    'Města stavěla domy moc rychle. Tempo je teď podle OpenTTD: bez obsluhy přibude dům jednou za několik let, s autobusem asi dva až čtyři domy za rok, s plným zásobováním až osm.',
+    'Nová volba v Nastavení: <b>Růst měst</b> (pomalý, normální, rychlý).',
+    'Autobus mezi malými vesnicemi první rok prodělá, od druhého roku začne vydělávat.' ] },
   { v: '0.127', d: '23. 12. 2026', name: 'Hra v souboru a vztahy s městem', items: [
     '<b>Hra z telefonu na PC i zpátky:</b> ☰ → Uložit hru → <b>Uložit do souboru</b>. V telefonu jde soubor rovnou poslat. Na druhém zařízení dej Nahrát hru → Nahrát ze souboru.',
     'Klepni na dům a zlepši si hodnocení města: <b>🌳 Vysadit stromy</b>, nebo <b>🤝 Podplatit město</b>. Úplatek ale může prasknout.',
