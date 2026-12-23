@@ -85,11 +85,14 @@ export class Fleet {
   }
   // Letadlo i vrtulník: poloha, výška nad hladinou k.g, směr, sklon a náklon rovnou ze simulace. V hangáru se nekreslí. Ostruhová letadla stojí na zemi se zdviženou přídí.
   plane(r) {
-    const k = r.k, z = k.z || 0, up = Math.min(1, z / 0.25); if (k.ph === 'hangar') { r.fresh = true; return 0; }
+    const k = r.k, z = k.z || 0, up = Math.min(1, z / 0.25); if (k.ph === 'hangar') { r.fresh = true; r.x = (k.x + 0.5) * M; r.y = (k.g || 0) * LEV; r.z = (k.y + 0.5) * M; return 0; }   // kamera, která ho sleduje, čeká u hangáru
+   
     this.put(r, 0, k.x, k.y, (k.g || 0) * LEV + 0.15 + z * M, k.hd || 0, k.heli ? k.pt || 0 : (z > 0.05 ? k.pt || 0 : 0) + (airModel(k).pitch || 0) * (1 - up), k.bk || 0); return 1;
   }
   // Loď: poloha včetně odchylky k molu nebo k pravému břehu, ponor podle nákladu.
-  boat(r) { const k = r.k; this.put(r, 0, k.x + (k.ox || 0), k.y + (k.oy || 0), WATER_Y + boatModel(k).deep, k.hd || 0, 0, 0); return 1; }
+  boat(r) {   // překládka loď zvedne nebo potopí plynule
+    const k = r.k, want = boatModel(k).deep; r.deep = r.fresh || r.deep === undefined ? want : r.deep + Math.max(-0.03, Math.min(0.03, want - r.deep)); this.put(r, 0, k.x + (k.ox || 0), k.y + (k.oy || 0), WATER_Y + r.deep, k.hd || 0, 0, 0); return 1;
+  }
   // Vlak: každý vůz sedí na kolejích dvěma body (podvozky). Lokomotiva kolem k.x, k.y, vagóny po její stopě (k.hist), při couvání po trase před ní.
   train(r) {
     const k = r.k, n = this.sequence(r, k.rev ? 128 : 4), wag = effWagons(k).length, L0 = modelOfCar(k, 0).len, b = 0.32 * L0, W = this; let cx = k.x, cy = k.y, done = 0, j = 0, cur = this.at, ok = true;

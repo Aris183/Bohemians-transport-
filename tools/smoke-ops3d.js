@@ -28,7 +28,7 @@ const { chromium } = require('playwright'); const URL0 = 'http://localhost:8765'
   const start = await txt();
 
   // 0. tlačítka se vejdou na výšku 390 a dají se trefit
-  await p.locator('#tools button[data-g="roads"]').tap(); const fit = await p.evaluate(() => [...document.querySelectorAll('#tools button, #subtools button')].map(e => { const r = e.getBoundingClientRect(); return [e.innerText, r.width, r.height, r.bottom]; })); ok(fit.length === 12 && fit.every(q => q[1] >= 50 && q[2] >= 50 && q[3] <= 390), 'tlačítka se nevejdou: ' + JSON.stringify(fit));
+  await p.locator('#tools button[data-g="roads"]').tap(); const fit = await p.evaluate(() => [...document.querySelectorAll('#tools button, #subtools button')].map(e => { const r = e.getBoundingClientRect(); return [e.innerText, r.width, r.height, r.bottom]; })); ok(fit.length === 13 && fit.every(q => q[1] >= 50 && q[2] >= 50 && q[3] <= 390), 'tlačítka se nevejdou: ' + JSON.stringify(fit));
   // 1. silnice tahem, nákladní zastávky s náhledem
   await look(20, 13, 520); await tool('road'); await drag([6, 13], [32, 13]); ok(await p.evaluate(() => SVET.state.road[13].slice(6, 33).every(Boolean)), 'silnice není celá');
   await look(15, 11, 330); await tool('stGoods'); await tapAt(20, 17); ok(/vedle silnice/.test(await text('note')) && await p.evaluate(() => document.getElementById('pOk').disabled && SVET.state.ghost.mode === 'station'), 'místo daleko od silnice není odmítnuté: ' + await text('note'));

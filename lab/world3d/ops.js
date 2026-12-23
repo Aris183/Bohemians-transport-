@@ -9,6 +9,7 @@ import { vehName, orderStops, pickOrder, ordersOf, stationById, MAX_ORDERS } fro
 import { describeTile } from '../../src/buildings.js';
 import { gateBroken } from '../../src/crossing.js';
 import { bankruptOffer } from '../../src/bankrupt.js';
+import { reachOf } from '../../src/passengers.js';
 import { tripLegs, middleOf } from '../../src/route.js';
 import { S3, project } from './main.js';
 import { hint, height, showTile, message, closeWindow } from './ui.js';
@@ -16,7 +17,7 @@ import { pickTool, openGroup } from './build.js';
 import { showReach } from './place.js';
 import { labelAt } from './labels.js';
 import { paint } from './tiles.js';
-import { M, groundY, rideY } from './land.js';
+import { M, groundY, rideY, WATER_Y } from './land.js';
 
 const el = id => document.getElementById(id), PANELS = ['lp', 'fp', 'tp', 'bp', 'hp'];
 let pick = null, line = null, ring = null, key = '', tags = [];   // pick = právě se klepnutím vybírá zastávka trasy { k, i, add }
@@ -50,8 +51,8 @@ function pickTap(px, py) {
 // ---------- trasa vybraného vozidla ----------
 function drawRoute(legs) {
   const P = [], C = [], W = 1.3, quad = (a, b, c) => { const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1, nx = -dz / l * W, nz = dx / l * W; P.push(a[0] + nx, a[1], a[2] + nz, a[0] - nx, a[1], a[2] - nz, b[0] - nx, b[1], b[2] - nz, a[0] + nx, a[1], a[2] + nz, b[0] - nx, b[1], b[2] - nz, b[0] + nx, b[1], b[2] + nz); for (let i = 0; i < 6; i++) C.push(...c); };
-  const at = (x, y) => [x * M, rideY(x, y) + 0.55, y * M];
   for (const q of legs) {
+    const at = (x, y) => [x * M, (q.water ? WATER_Y : rideY(x, y)) + 0.55, y * M];
     if (q.ok && q.tiles) { const pts = []; q.tiles.forEach((t, i) => { const n = q.tiles[i + 1]; pts.push(at(t.x + 0.5, t.y + 0.5)); if (n) pts.push(at((t.x + n.x) / 2 + 0.5, (t.y + n.y) / 2 + 0.5)); }); for (let i = 1; i < pts.length; i++) quad(pts[i - 1], pts[i], [1, 0.72, 0.05]); continue; }
     const a = middleOf(q.a), b = middleOf(q.b), n = Math.max(2, Math.round(Math.hypot(b.x - a.x, b.y - a.y))), p = i => { const x = a.x + (b.x - a.x) * i / n, y = a.y + (b.y - a.y) * i / n; return [x * M, groundY(x, y) + 1, y * M]; };   // letí, pluje, nebo tudy cesta nevede (červeně, přerušovaně)
     for (let i = 0; i < n; i += q.ok ? 1 : 2) quad(p(i), p(i + 1), q.ok ? [1, 0.72, 0.05] : [0.9, 0.08, 0.04]);
@@ -69,7 +70,7 @@ export function sync() {
   const list = [...nums].map(([s, t]) => [s, t, 'num']); if (pick) for (const s of orderStops(k, pick.i)) list.push([s, (nums.has(s) ? nums.get(s) + ' · ' : '') + s.name, 'can']);
   setTags(pick ? list.filter(q => q[2] === 'can' || !orderStops(k, pick.i).includes(q[0])) : list);
   if (state.ghost || state.line) return; const b = o && state.bld[o.y][o.x], st = b && stationAtTile(o.x, o.y), foot = []; if (b) { const w = st ? stW(st) : SIZE[b], h = st ? stH(st) : bldH(b); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) foot.push({ x: o.x + x, y: o.y + y, c: '#ffe27a' }); }
-  showReach(st ? { x: st.x, y: st.y, w: stW(st), h: stH(st), pax: st.kind === 'pax' } : null, foot);
+  showReach(st ? { x: st.x, y: st.y, w: stW(st), h: stH(st), pax: st.kind === 'pax', R: reachOf(st) } : null, foot);
 }
 const Q = { x: 0, y: 0, z: 0 };
 export function opsFrame() {
@@ -83,7 +84,8 @@ export function opsTick() {
   if (state.bankrupt && !state.paused) { state.paused = true; closePanels(); pickTool(null); bankrupt(); }
   if (state.truckSel && !state.trucks.includes(state.truckSel)) openPanel(null); if (pick && !state.trucks.includes(pick.k)) endPick(false);
   if (state.hudDirty) { state.hudDirty = false; refreshHud(); } sync();
-  const p = PANELS.find(id => el(id).style.display === 'flex'), x = el('px'); if (x.hidden === !!p) x.hidden = !p; if (p && !el('info').hidden) showTile(null); if (!p && el('nv').style.display === 'flex') el('nv').style.display = 'none';
+  const p = PANELS.find(id => el(id).style.display === 'flex'), x = el('px'), R = S3.rig, B = p && (R.follow || R.off) ? el(p).getBoundingClientRect() : null; R.off = B ? R.w > R.h ? [B.right / 2, 0] : [0, (Math.min(B.bottom, R.h * 0.7) + 30) / 2] : null;   // sledované vozidlo je uprostřed volného místa vedle panelu, ne pod ním
+   if (x.hidden === !!p) x.hidden = !p; if (p && !el('info').hidden) showTile(null); if (!p && el('nv').style.display === 'flex') el('nv').style.display = 'none';
 }
 function bankrupt(note) { const q = bankruptOffer(msg => { closeWindow(); say(msg); }, bankrupt, note); message('Bankrot', q.text, q.items); }
 export function openFleet() { const open = el('fp').style.display === 'flex'; closePanels(); if (!open) document.querySelector('#bar button[aria-label="Přehled"]').click(); }

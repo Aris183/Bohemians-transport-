@@ -6,17 +6,22 @@ import { PerspectiveCamera, Vector3 } from '../vendor/three.min.js';
 import { N } from '../../src/config.js';
 import { M, groundY } from './land.js';
 
-const RAD = Math.PI / 180, FOV = 32;
+const RAD = Math.PI / 180, FOV = 32, ZERO = [0, 0];
 export const HOME = { az: 45 * RAD, tilt: 30 * RAD };      // směr a sklon dnešní izometrické mapy (kosočtverec 2 : 1 = pohled 30° shora)
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class Rig {
   constructor(el, on = {}) {
-    this.cam = new PerspectiveCamera(FOV, 1, 1, 5000); this.el = el; this.on = on; this.w = 1; this.h = 1; this.follow = null; this.tool = null; this.moved = 0;
+    this.cam = new PerspectiveCamera(FOV, 1, 1, 5000); this.el = el; this.on = on; this.w = 1; this.h = 1; this.follow = null; this.tool = null; this.moved = 0; this.off = null; this.sx = this.sy = 0;   // off = o kolik bodů má být cíl vedle středu obrazovky (otevřený panel), sx a sy = kde právě je
+   
     this.x = this.gx = N * M / 2; this.z = this.gz = N * M / 2; this.d = this.gd = 420; this.az = this.gaz = HOME.az; this.tilt = this.gtilt = HOME.tilt; this.y = 0; this.dir = new Vector3(); this.p0 = { x: 0, y: 0, z: 0 }; this.p1 = { x: 0, y: 0, z: 0 }; this.keys = new Set(); this.ptr = new Map(); this.under = 0; this.bind();
   }
   get maxD() { return Math.max(900, N * M * 1.25); }
-  size(w, h) { this.w = w; this.h = h; this.cam.aspect = w / h; this.cam.fov = h > w ? FOV * 1.35 : FOV; this.cam.updateProjectionMatrix(); }
+  size(w, h) { this.w = w; this.h = h; this.cam.aspect = w / h; this.cam.fov = h > w ? FOV * 1.35 : FOV; this.cam.updateProjectionMatrix(); this.shift(1); }
+  shift(a) {
+    const [x, y] = this.off || ZERO; if (x === this.sx && y === this.sy && a < 1) return; this.sx = Math.abs(x - this.sx) < 0.5 ? x : this.sx + (x - this.sx) * a; this.sy = Math.abs(y - this.sy) < 0.5 ? y : this.sy + (y - this.sy) * a; this.moved++;
+    if (this.sx || this.sy) this.cam.setViewOffset(this.w, this.h, -this.sx, -this.sy, this.w, this.h); else this.cam.clearViewOffset();
+  }
   look(fx, fy, d, az = this.gaz, tilt = this.gtilt, now) { this.gx = fx * M; this.gz = fy * M; if (d) this.gd = d; this.gaz = az; this.gtilt = tilt; this.limit(); if (now) { this.x = this.gx; this.z = this.gz; this.d = this.gd; this.az = this.gaz; this.tilt = this.gtilt; this.y = groundY(this.x / M, this.z / M); } this.moved++; }
   home() { this.gaz = this.az + wrap(HOME.az - this.az); this.gtilt = HOME.tilt; this.moved++; }
   turn(da) { this.gaz += da; this.moved++; }
@@ -26,6 +31,7 @@ export class Rig {
   }
   // Každý snímek: plynulé dojetí k cíli, výška nad terénem, blízká a vzdálená rovina.
   step(dt) {
+    this.shift(1 - Math.exp(-dt * 8));
     const k = this.keys; if (k.size) { const v = this.gd * 0.9 * dt, c = Math.cos(this.az), s = Math.sin(this.az), f = (k.has('w') ? 1 : 0) - (k.has('s') ? 1 : 0), r = (k.has('d') ? 1 : 0) - (k.has('a') ? 1 : 0); if (f || r) { this.follow = null; this.gx += (-c * f + s * r) * v; this.gz += (-s * f - c * r) * v; } this.gaz += ((k.has('q') ? 1 : 0) - (k.has('e') ? 1 : 0)) * 1.4 * dt; this.gtilt += ((k.has('r') ? 1 : 0) - (k.has('f') ? 1 : 0)) * 0.9 * dt; this.gd *= Math.exp(((k.has('-') ? 1 : 0) - (k.has('+') ? 1 : 0)) * 1.4 * dt); this.moved++; this.limit(); }
     if (this.follow) { const p = this.follow; this.gx = p.x; this.gz = p.z; }
     const a = 1 - Math.exp(-dt * (this.follow ? 18 : 14)); this.x += (this.gx - this.x) * a; this.z += (this.gz - this.z) * a; this.d *= Math.exp(Math.log(this.gd / this.d) * a); this.az += (this.gaz - this.az) * a; this.tilt += (this.gtilt - this.tilt) * a;
@@ -54,7 +60,7 @@ export class Rig {
   // Posune (a když je potřeba, oddálí) mapu, aby body obrazovky pts ležely uvnitř obdélníku. Když v něm už jsou, nic nedělá.
   bring(pts, x0, y0, x1, y1) {
     if (pts.every(p => p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1)) return; const X = pts.map(p => p.x), Y = pts.map(p => p.y), lx = Math.min(...X), hx = Math.max(...X), ly = Math.min(...Y), hy = Math.max(...Y), f = Math.max((hx - lx) / (x1 - x0), (hy - ly) / (y1 - y0)), k = f > 0.9 ? f * 1.15 : 1;
-    const a = {}, b = {}, c = {}; if (!this.plane((lx + hx) / 2, (ly + hy) / 2, a) || !this.plane((x0 + x1) / 2, (y0 + y1) / 2, b) || !this.plane(this.w / 2, this.h / 2, c)) return; this.follow = null; this.gx = this.x + a.x - c.x - (b.x - c.x) * k; this.gz = this.z + a.z - c.z - (b.z - c.z) * k; this.gd = this.d * k; this.limit(); this.moved++;
+    const a = {}, b = {}, c = {}; if (!this.plane((lx + hx) / 2, (ly + hy) / 2, a) || !this.plane((x0 + x1) / 2, (y0 + y1) / 2, b) || !this.plane(this.w / 2 + this.sx, this.h / 2 + this.sy, c)) return; this.follow = null; this.gx = this.x + a.x - c.x - (b.x - c.x) * k; this.gz = this.z + a.z - c.z - (b.z - c.z) * k; this.gd = this.d * k; this.limit(); this.moved++;
   }
   zoom(f, px, py) { const ok = px !== undefined && this.plane(px, py, this.p0), d0 = this.gd; this.gd = clamp(this.gd * f, 22, this.maxD); const k = 1 - this.gd / d0; if (ok && !this.follow) { this.gx += (this.p0.x - this.gx) * k; this.gz += (this.p0.z - this.gz) * k; } this.limit(); this.moved++; }
   // Posun mapy tahem z bodu obrazovky (x0, y0) do (x1, y1): místo pod prstem zůstane pod prstem.
