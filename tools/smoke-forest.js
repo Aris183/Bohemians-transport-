@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'); const OUT = process.argv[2];
 (async () => {
   const b = await chromium.launch(), bad = []; const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true })).newPage(); p.on('pageerror', e => bad.push(e.message));
-  await p.goto('http://localhost:8765/'); await p.waitForTimeout(300);
+  await p.goto('http://localhost:8765/?2d'); await p.waitForTimeout(300);
   for (const t of ['Nová hra', 'Testovací', '1950', 'Testovací']) await p.evaluate(t => [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)).click(), t); await p.waitForTimeout(800);
   const r = await p.evaluate(async () => {
     const M = n => import('/src/' + n + '.js'), { state: s } = await M('state'), A = await M('buildings'), { COST, DEMOLISH_COST, T, N } = await M('config'), { isFlat } = await M('world'), bad = []; s.paused = true; s.money = 1e7;

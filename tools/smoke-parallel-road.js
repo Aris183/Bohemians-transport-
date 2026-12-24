@@ -77,7 +77,7 @@ const { chromium } = require('playwright'); const URL0 = 'http://localhost:8765'
   if (demo.ab || !demo.bc || demo.side || !demo.brew || demo.buses !== 2) bad.push('Testovací svět: ' + JSON.stringify(demo));
   if (OUT) for (const [n, x, y, d, t] of [['3d-souběh', 78, 60, 150, 0.8], ['3d-propojení', 72, 60.5, 60, 0.9]]) { await p.evaluate(([x, y, d, t]) => { const r = SVET.rig; r.follow = null; r.look(x, y, d, Math.PI / 4, t, true); r.step(0); r.step(3); r.step(3); }, [x, y, d, t]); await p.waitForTimeout(1500); await p.screenshot({ path: OUT + '/' + n + '.png' }); }
   // totéž na 2D mapě: kabina má stejná ramena jako mapa, náhled tahu ukáže radu
-  const q = await b.newPage({ viewport: { width: 844, height: 390 } }); watch(q); await q.goto(URL0 + '/'); await q.waitForTimeout(500); await q.click('#menu button'); await q.waitForTimeout(300);
+  const q = await b.newPage({ viewport: { width: 844, height: 390 } }); watch(q); await q.goto(URL0 + '/?2d'); await q.waitForTimeout(500); await q.click('#menu button'); await q.waitForTimeout(300);
   await q.evaluate(() => { for (let i = 0; i < 2; i++) [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click(); }); await q.waitForTimeout(1000);
   await q.evaluate(async () => { (await import('/src/state.js')).state.paused = true; });
   for (const [n, z, cx, cy] of [['2d-souběh', 2.4, 78, 60], ['2d-propojení', 5, 72, 60.5]]) { await q.evaluate(async ([z, cx, cy]) => { const { cam } = await import('/src/camera.js'), { state } = await import('/src/state.js'); cam.z = z; cam.x = 422 - (cx - cy) * 16 * z; cam.y = 195 - (cx + cy) * 8 * z; state.redraw = true; }, [z, cx, cy]); await q.waitForTimeout(700); if (OUT) await q.screenshot({ path: OUT + '/' + n + '.png' }); }

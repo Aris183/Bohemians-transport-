@@ -5,7 +5,7 @@ const URL = 'http://localhost:8765/', SHOTDIR = process.env.SHOTDIR;
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); } };
 (async () => {
   const b = await chromium.launch(), errs = [];
-  const open = async (width, height) => { const p = await (await b.newContext({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true })).newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); await p.goto(URL); await p.waitForTimeout(400); return p; };
+  const open = async (width, height) => { const p = await (await b.newContext({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true })).newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); await p.goto(URL + '?2d'); await p.waitForTimeout(400); return p; };
   const p = await open(844, 390);
   const r = await p.evaluate(async () => {
     const im = n => import('/src/' + n + '.js'), S = await im('state'), s = S.state, C = await im('config'), G = await im('generation'), R = await im('rivals'), E = await im('economy'), V = await im('saves'), P = await im('passengers');
@@ -89,9 +89,9 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
   }
   // 3D svět otevře kopii uložené hry s konkurencí a běží v ní i měsíc hospodaření
   { const g = await (await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })).newPage({ viewport: { width: 844, height: 390 } }); g.on('pageerror', e => errs.push('3D: ' + e.message));
-    await g.goto(URL); await g.waitForTimeout(400); await go(g, 'Nová hra'); await go(g, 'Testovací'); await go(g, 'Spustit'); await g.waitForTimeout(800); const was = await g.evaluate(async () => { const { state: s } = await import('/src/state.js'); s.paused = true; s.rivals.firms[0].name = 'Zkušební'; (await import('/src/saves.js')).saveGame(1); return localStorage.getItem('bohemian-transport-save-1'); });
+    await g.goto(URL + '?2d'); await g.waitForTimeout(400); await go(g, 'Nová hra'); await go(g, 'Testovací'); await go(g, 'Spustit'); await g.waitForTimeout(800); const was = await g.evaluate(async () => { const { state: s } = await import('/src/state.js'); s.paused = true; s.rivals.firms[0].name = 'Zkušební'; (await import('/src/saves.js')).saveGame(1); return localStorage.getItem('bohemian-transport-save-1'); });
     const click = t => g.evaluate(t => { const q = [...document.querySelectorAll('button')].find(x => x.offsetParent && !x.disabled && x.textContent.includes(t)); if (q) q.click(); return !!q; }, t), ready = () => g.waitForFunction(() => window.SVET && SVET.view.ready, null, { timeout: 60000 });
-    await g.goto(URL + 'lab/svet.html'); await ready(); if (!await click('Pozice 1')) { await click('Moje hry'); await g.waitForTimeout(200); ok(await click('Pozice 1'), '3D svět hru nenabízí'); } await g.waitForTimeout(800); await ready();
+    await g.goto(URL + '?hry'); await g.waitForTimeout(400); ok(await click('2D Pozice 1'), 'seznam her 2D hru nenabízí'); await g.waitForTimeout(200); ok(await click('Otevřít kopii'), '3D svět hru nenabízí'); await g.waitForURL('**/lab/svet.html*'); await g.waitForTimeout(800); await ready();
     const o = await g.evaluate(async () => { const s = SVET.state, R = await import('/src/rivals.js'), E = await import('/src/economy.js'); const f = s.rivals && s.rivals.firms[0], n = f && f.months; if (f) { s.day += 30; E.chargeRunningCosts(); } return { name: f && f.name, month: f && f.months === n + 1, v: f && Number.isFinite(R.rivalValue(f)) && Number.isFinite(R.playerValue()), same: localStorage.getItem('bohemian-transport-save-1') }; });
     ok(o.name === 'Zkušební' && o.month && o.v, '3D svět neotevřel hru s konkurencí: ' + o.name); ok(o.same === was, '3D svět změnil původní uložení'); await g.context().browser().close(); }
   ok(!errs.length, 'chyby v konzoli: ' + errs.join('; ')); console.log(bad ? 'CHYB: ' + bad : 'OK: konkurence'); await b.close(); process.exit(bad ? 1 : 0);

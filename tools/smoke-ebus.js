@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'); const OUT = process.argv[2];
 (async () => {
   const b = await chromium.launch(), bad = [], p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true })).newPage(); p.on('pageerror', e => bad.push('chyba stránky: ' + e.message));
-  const open = async () => { await p.goto('http://localhost:8765/'); await p.waitForTimeout(400); };
+  const open = async () => { await p.goto('http://localhost:8765/?2d'); await p.waitForTimeout(400); };
   await open();
   const r = await p.evaluate(async () => {
     const im = n => import('/src/' + n + '.js'), { state: s } = await im('state'), S = await im('state'), C = await im('config'), W = await im('world'), U = await im('buildings'), T = await im('trucks'), L = await im('gameLoop'), E = await im('ebus'), Y = await im('eras'), M = await im('motion'), O = await im('power'), G = await im('generation'), K = await im('economy'), V = await im('saves'), bad = [], log = [], ok = (n, c, x) => { log.push((c ? 'ok ' : 'CHYBA ') + n + (x === undefined ? '' : ' ' + JSON.stringify(x))); if (!c) bad.push(n + ' ' + JSON.stringify(x)); };

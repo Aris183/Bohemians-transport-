@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage(), err = [];
   p.on('pageerror', e => err.push(e.message));
-  await p.goto('http://localhost:' + (process.env.PORT || 8765) + '/'); await p.waitForTimeout(300);
+  await p.goto('http://localhost:' + (process.env.PORT || 8765) + '/?2d'); await p.waitForTimeout(300);
   const r = await p.evaluate(async () => {
     const { startNew } = await import('/src/main.js'), { state } = await import('/src/state.js'), { TRUCK_LIFE } = await import('/src/config.js'), G = await import('/src/gameLoop.js'), { settings } = await import('/src/settings.js');
     startNew({ size: 64, terrain: 'flat', towns: 'none' });

@@ -2,16 +2,17 @@
 <html lang="cs">
 <head>
 <meta charset="utf-8">
-<title>Bohemian Transport – 3D krajina</title>
+<title>Bohemian Transport</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="stylesheet" href="world3d/svet.css">
+<link rel="modulepreload" href="vendor/three.min.js">
 <script>window.BT_LAB = 'svet';</script>
 </head>
 <body>
-<canvas id="v" aria-label="3D krajina"></canvas>
+<canvas id="v" aria-label="3D svět"></canvas>
 <div id="names"></div>
 <div id="marks"></div>
-<div id="top"><button id="menuB" aria-label="Menu">☰</button><span id="d"></span><button id="m" aria-label="Banka"></button><button id="sp">▶ ×1</button><span id="fps"></span><a id="back" href="../">← hra</a></div>
+<div id="top"><button id="menuB" aria-label="Menu">☰</button><span id="d"></span><button id="m" aria-label="Banka"></button><button id="sp">▶ ×1</button><span id="fps"></span></div>
 <div id="ctl"><button id="home" aria-label="Výchozí pohled">🧭</button><button id="rl" aria-label="Otočit doleva">⟲</button><button id="rr" aria-label="Otočit doprava">⟳</button><button id="tiltU" aria-label="Víc shora">⤒</button><button id="tiltD" aria-label="Víc z boku">⤓</button><button id="zi" aria-label="Přiblížit">＋</button><button id="zo" aria-label="Oddálit">－</button></div>
 <div id="tools"></div>
 <div id="subtools" hidden></div>
@@ -30,9 +31,10 @@
 <div id="ov" hidden></div>
 <!-- noviny, upozornění na ně a nápověda: src/newspaper.js a src/help.js -->
 <div id="nw"></div><div id="nt"></div><div id="hl"></div>
-<div id="busy">Připravuji krajinu…</div>
-<noscript>3D krajina potřebuje JavaScript. <a href="../">Zpět do hry</a></noscript>
-<!-- Samostatná stránka: stejný stav a stejná simulace jako hra (../src), ale kreslí ji Three.js. Běžná hra tyhle soubory nenačítá. -->
-<script type="module" src="world3d/main.js"></script>
+<div id="busy"><div><b id="busyT">Načítám 3D svět…</b><i><u id="busyP"></u></i><p id="busyE" hidden>Trvá to moc dlouho? Zkontroluj připojení a <a href="">zkus to znovu</a>, nebo hraj na <a href="../?2d">záložní 2D mapě</a>.</p></div></div>
+<script>setTimeout(function () { document.getElementById('busyE').hidden = false; }, 25000);</script>
+<noscript>Hra potřebuje JavaScript.</noscript>
+<!-- Hlavní svět hry: stejný stav a stejná simulace jako záložní 2D mapa (../src), ale kreslí ji Three.js. Otevírá ho hlavní menu v ../index.html. -->
+<script type="module" src="world3d/main.js" onerror="document.getElementById('busyE').hidden = false"></script>
 </body>
 </html>

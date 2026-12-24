@@ -8,7 +8,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
     const p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage();
     p.on('pageerror', e => bad.push(e.message)); p.on('console', m => { if (m.type() === 'error') bad.push(m.text()); });
     await p.addInitScript(() => { let s = 12345; Math.random = () => (s = s * 16807 % 2147483647) / 2147483647; let q = 777; const free = Math.random, mine = () => (q = q * 16807 % 2147483647) / 2147483647; window.sim = fn => { Math.random = mine; fn(); Math.random = free; }; });   // náhoda vždy stejná; sim() má vlastní řadu (Three.js si při kreslení bere náhodná čísla taky)
-    await p.goto('http://localhost:8765/'); await p.waitForTimeout(300);
+    await p.goto('http://localhost:8765/?2d'); await p.waitForTimeout(300);
     const go = t => p.evaluate(t => { const q = [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)); if (q) q.click(); return q ? q.textContent : ''; }, t);
     await go('Nová hra'); await p.evaluate(async () => { const { state } = await import('/src/state.js'); setInterval(() => { state.paused = true; }, 1); }); await go('Testovací'); await go('Testovací');   // hra stojí od začátku, kroky počítá jen test
     await p.waitForTimeout(900);
