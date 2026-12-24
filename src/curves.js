@@ -14,7 +14,7 @@ const SHAPES = EASE.map(E => [0, 1, 2, 3].map(f => {
   for (let i = 0; i < N; i++) { const a = (th[i] + th[i + 1]) / 2 * q; x += Math.cos(a) / N; y += Math.sin(a) / N; if ((i + 1) % 8 === 0) pts.push([x, y, th[i + 1] * q]); }
   return { pts, ta: x - y, td: y * S2 };
 }));
-let bends = [], byTile = new Map(), near = new Map(), sig = null, size = 0;
+let bends = [], byTile = new Map(), near = new Map(), edge = new Set(), sig = null, size = 0;
 const key = (x, y) => y * 4096 + x, push = (m, x, y, v) => { const k = key(x, y), l = m.get(k); if (!l) m.set(k, [v]); else if (!l.includes(v)) l.push(v); };
 
 // Obyčejná kolej na rovině: bez silnice, budovy, mostu a tunelu (tam musí kolej zůstat uprostřed pole). Semafor oblouku nevadí, stojí podle něj (sigpose.js).
@@ -64,7 +64,7 @@ function hash() {
 // Volá se na začátku kreslení; oblouky se počítají znovu, jen když se koleje změnily. armsOf(x, y) = rovná ramena koleje na poli.
 export function syncCurves(armsOf) {
   const h = hash(); if (h === sig && size === state.rail.length) return; sig = h; size = state.rail.length;
-  bends = []; byTile = new Map(); near = new Map();
+  bends = []; byTile = new Map(); near = new Map(); edge = new Set();
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (state.dg[y][x]) {
     const v = vertex(x, y, armsOf); if (!v) continue;
     const [ra, va] = roomA(v, x, y, armsOf), [rd, vd] = roomD(v, x, y, armsOf), m0 = [-v.A[0], -v.A[1]], m1 = [v.D[0] * R2, v.D[1] * R2], th = Math.atan2(m0[0] * m1[1] - m0[1] * m1[0], m0[0] * m1[0] + m0[1] * m1[1]);
@@ -75,6 +75,7 @@ export function syncCurves(armsOf) {
     }
     bends.push(b);
   }
+  for (const b of bends) if (b.t > T_NEAR) for (let i = 1; i < 24; i++) { const p = arcAt(b, (b.ta + b.td) * i / 24 - b.ta); for (const o of [-0.4, 0.4]) edge.add(key(Math.round(b.x + p[0] - Math.sin(p[2]) * o), Math.round(b.y + p[1] + Math.cos(p[2]) * o))); }
   bends.forEach(b => {   // která pole oblouk mění: u = vzdálenost od zlomu podél trati (záporná na rovné straně, kladná na šikmé)
     push(byTile, b.x, b.y, b); push(near, b.x, b.y, b);
     for (let i = 1; i - 0.5 < b.ta; i++) { push(byTile, b.x + b.A[0] * i, b.y + b.A[1] * i, b); push(near, b.x + b.A[0] * i, b.y + b.A[1] * i, b); }
@@ -119,4 +120,5 @@ export function curveTile(x, y) {
 }
 // Otisk pro mezipaměť podkladu (chunkSig): mění se, když se oblouk na poli změní.
 export function curveSig(x, y) { const l = byTile.get(key(x, y)); return l ? l.reduce((h, b) => h * 31 + Math.round(b.ta * 100) + 17 * Math.round(b.td * 100) + 7 * (x - b.x + 4) + 53 * (y - b.y + 4) + 977 * (b.D[0] + 2 * b.D[1] + 3 * b.A[0] + 5 * b.A[1] + 12), 1) | 0 : 0; }
+export const arcEdge = (x, y) => edge.size > 0 && edge.has(key(x, y));   // pole, na které zasahuje štěrk velkého oblouku (nesmí tam stát strom)
 export const curveList = () => bends;
