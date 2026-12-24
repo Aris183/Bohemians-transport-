@@ -19,8 +19,13 @@ export function noise(x, y) { const i = Math.floor(x), j = Math.floor(y), u = x 
 // Povrch terénu v metrech v bodě (fx, fy) v polích; stejné dva trojúhelníky, jaké kreslí ground.js. Nad vodou vrací 0 (břeh).
 export const flip = c => Math.abs(c[0] - c[2]) > Math.abs(c[1] - c[3]);   // úhlopříčka vede mezi rohy s menším rozdílem výšek
 export const CUT = 0.36;   // polovina šířky zářezu u vjezdu do tunelu (v polích)
+// Výška podlahy stavby (hladina), nebo −1 = pole kopíruje terén. Základ ze hry (foundLevel), a kde ho dům města ve svahu nemá, podezdívka po nejvyšší roh: jen vzhled ve 3D, pravidla ani výšky se nemění.
+export function floorLevel(x, y) {
+  const f = foundLevel(x, y); if (f >= 0 || !state.bld[y][x] || state.road[y][x] || state.rail[y][x]) return f; const a = state.hgt[y], b = state.hgt[y + 1], p = a[x], q = a[x + 1], r = b[x + 1], s = b[x];
+  return p === q && q === r && r === s ? -1 : Math.max(p, q, r, s);
+}
 let c0 = 0, c1 = 0, c2 = 0, c3 = 0;   // rohy naposledy čteného pole (bez vytváření polí v paměti: volá se i při každém snímku)
-function corners(x, y) { if (state.fnd[y][x]) { const f = foundLevel(x, y); if (f >= 0) { c0 = c1 = c2 = c3 = f; return; } } const a = state.hgt[y], b = state.hgt[y + 1]; c0 = a[x]; c1 = a[x + 1]; c2 = b[x + 1]; c3 = b[x]; }
+function corners(x, y) { const a = state.hgt[y], b = state.hgt[y + 1]; if (state.fnd[y][x] || state.bld[y][x]) { const f = floorLevel(x, y); if (f >= 0) { c0 = c1 = c2 = c3 = f; return; } } c0 = a[x]; c1 = a[x + 1]; c2 = b[x + 1]; c3 = b[x]; }
 export function groundY(fx, fy) {
   const x = Math.max(0, Math.min(N - 1, Math.floor(fx))), y = Math.max(0, Math.min(N - 1, Math.floor(fy))), u = Math.max(0, Math.min(1, fx - x)), v = Math.max(0, Math.min(1, fy - y)); corners(x, y);
   if (state.tunnel[y][x] && isMouth(x, y) && Math.abs((state.tunnel[y][x] % 2 ? v : u) - 0.5) < CUT) return LEV * Math.min(c0, c1, c2, c3);   // vjezd: rovné dno zářezu, po stranách zůstává svah

@@ -1,7 +1,6 @@
 // Stavění ve 3D světě: sloupec nástrojů, tah prstem nebo myší, náhled na terénu s cenou a položení. Pravidla, ceny i hlášky jsou z hry (src/buildings.js), tvar tahu z src/linetool.js jako na 2D mapě.
 // Nový nástroj = řádek v TOOLS (tažený po polích: klíč je režim z planLine / commitLine; s potvrzením: place a režim v place.js; ikona podle klíče z src/icons.js).
 // Mosty a tunely jsou ve spans.js, rohy terénu v corner.js.
-import { LineSegments, BufferGeometry, BufferAttribute, LineBasicMaterial } from '../vendor/three.min.js';
 import { N, SIZE, COST, DEMOLISH_COST, REGROW_DAYS, DAY_TICKS, bldH } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { stationAtTile, stW, stH } from '../../src/world.js';
@@ -13,6 +12,7 @@ import { toolIcon } from '../../src/icons.js';
 import { S3, project } from './main.js';
 import { height, hint, refresh } from './ui.js';
 import { Tiles } from './tiles.js';
+import { focus } from './gridview.js';
 import { tapped, closePanels } from './ops.js';
 import { placer, startPlace, endPlace, showReach, note } from './place.js';
 import { GOOD, BAD, PALE, initSpans, spanOf, spanOfBridge, drawSpan, clearSpan, askBridge, asking, closeAsk, buildSpan } from './spans.js';
@@ -56,23 +56,15 @@ export const TOOLS = [
 ];
 const toolOf = key => TOOLS.flatMap(t => t.tools || t).find(t => t.key === key);
 const el = id => document.getElementById(id), kc = v => Math.round(v).toLocaleString('cs-CZ') + ' Kč';
-const EDGE = 46, GRID = 7;   // okraj obrazovky, u kterého se kamera při tahu posouvá (px); dosah mřížky (pole)
+const EDGE = 46;   // okraj obrazovky, u kterého se kamera při tahu posouvá (px)
 let drag = null, over = null, touch = true, camAt = 0;   // over = pole pod myší bez stisku
 
-// ---------- náhled: pole ležící přesně na terénu a mřížka okolo prstu ----------
-let area = null, grid = null, gridAt = '';
+// ---------- náhled: pole ležící přesně na terénu ----------
+let area = null;
 function meshes(scene) {
   area = new Tiles(scene, 0.5, 0.22, 5);
-  const l = new BufferGeometry(), n = (2 * GRID + 1) * (2 * GRID + 2) * 4; l.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3)); l.setAttribute('color', new BufferAttribute(new Float32Array(n * 4), 4));
-  grid = new LineSegments(l, new LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false })); grid.frustumCulled = false; grid.matrixAutoUpdate = false; grid.visible = false; grid.renderOrder = 7; scene.add(grid);
 }
-export function drawGrid(t) {
-  const k = t ? t.x + ',' + t.y : ''; grid.visible = !!t; if (!t || k === gridAt) return; gridAt = k;
-  const p = grid.geometry.attributes.position, c = grid.geometry.attributes.color, R = GRID; let n = 0;
-  const pt = (x, y) => { p.setXYZ(n, x * M, state.hgt[y][x] * LEV + 0.35, y * M); c.setXYZW(n++, 0.01, 0.03, 0.03, Math.max(0, 0.6 * (1 - Math.hypot(x - t.x - 0.5, y - t.y - 0.5) / (R + 0.6)))); };
-  for (let y = Math.max(0, t.y - R); y <= Math.min(N, t.y + R + 1); y++) for (let x = Math.max(0, t.x - R); x <= Math.min(N, t.x + R + 1); x++) { if (x < Math.min(N, t.x + R + 1)) { pt(x, y); pt(x + 1, y); } if (y < Math.min(N, t.y + R + 1)) { pt(x, y); pt(x, y + 1); } }
-  p.needsUpdate = c.needsUpdate = true; grid.geometry.setDrawRange(0, n);
-}
+export const drawGrid = focus;   // mřížku kreslí materiál krajiny (gridview.js), tady jen kde je prst
 
 // ---------- náhled a cena ----------
 // Bourání jednoho pole: zvýrazní se celá stavba, most nebo tunel, který by zmizel.
@@ -150,7 +142,7 @@ function choose(d, plan) {
 // Po každé stavbě: změněné bloky se postaví hned a rozhraní se srovná. tiles = pole, kterých se stavba týkala.
 export function built(tiles, land) {   // land = změnil se terén nebo voda
   const X = tiles.map(t => t.x), Y = tiles.map(t => t.y), low = a => a.reduce((p, q) => Math.min(p, q)), top = a => a.reduce((p, q) => Math.max(p, q));
-  gridAt = ''; if (land) S3.world.land = true; if (land && (low(X) <= 1 || low(Y) <= 1 || top(X) >= N - 2 || top(Y) >= N - 2)) S3.world.edge();
+  if (land) S3.world.land = true; if (land && (low(X) <= 1 || low(Y) <= 1 || top(X) >= N - 2 || top(Y) >= N - 2)) S3.world.edge();
   S3.world.rebuildNow(low(X), low(Y), top(X), top(Y), 30); S3.moving.scan(); refresh(true);
 }
 export const soundOf = msg => soundForMessage(msg);   // chyba zabzučí; samotnou stavbu a bourání přehraje soundTick z fronty state.sfxQ
@@ -170,9 +162,9 @@ let open = null; export const groupOpen = () => open;   // otevřená skupina n�
 export function openGroup(g) {
   open = g; const sub = el('subtools'), G = TOOLS.find(t => t.group === g), two = !!G && G.tools.length > 5; sub.textContent = ''; sub.classList.toggle('two', two); document.body.classList.toggle('wide', two); document.body.classList.toggle('five', !!G && G.tools.length === 5); sub.hidden = !G; if (G) G.tools.forEach(t => { const b = button(t.key, t.name, toolIcon(t.key)); if (lockText(t.key)) b.classList.add('lock'); sub.append(b); }); marks();
 }
-function marks() { for (const b of document.querySelectorAll('#tools button, #subtools button')) { const on = b.dataset.g ? b.dataset.g === open : b.dataset.k !== undefined && (b.dataset.k || null) === state.mode && !(open && !b.dataset.k); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } }
+function marks() { for (const b of document.querySelectorAll('#tools button, #subtools button')) { const on = b.dataset.g ? b.dataset.g === open : b.dataset.k !== undefined && (b.dataset.k || null) === state.mode && !(open && !b.dataset.k); b.classList.toggle('on', on); b.classList.toggle('has', on && !!b.dataset.g && !!state.mode); b.setAttribute('aria-pressed', on); } }
 export function pickTool(key) {
-  if (!area) return; closeAsk(); clear(); clearCorner(); endPlace(); if (key) closePanels(); if (key && lockText(key)) { hint(lockText(key), 7); key = null; } const t = toolOf(key); state.mode = key; S3.rig.tool = !key ? null : t && t.corner ? cornerTool : t && !t.place ? tool : placer; gridAt = ''; marks(); signalBar(key);
+  if (!area) return; closeAsk(); clear(); clearCorner(); endPlace(); if (key) closePanels(); if (key && lockText(key)) { hint(lockText(key), 7); key = null; } const t = toolOf(key); state.mode = key; S3.rig.tool = !key ? null : t && t.corner ? cornerTool : t && !t.place ? tool : placer; marks(); signalBar(key);
   if (!key) return; if (S3.rig.tool === placer) startPlace(key); if (t) hint(t.help(), 7); refresh(false); if (key === 'bulldoze') warm('raze');
 }
 function button(key, name, icon) { const b = document.createElement('button'); b.dataset.k = key; b.append(icon || '', name); b.setAttribute('aria-label', name); b.onclick = () => { b.blur(); if (!key) openGroup(null); pickTool(key && state.mode !== key ? key : null); }; return b; }   // druhé klepnutí nástroj vypne

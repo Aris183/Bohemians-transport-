@@ -2,7 +2,6 @@
 // Stromy se kreslí zvlášť jako instance (jeden tvar mnohokrát), viz trees().
 import { N, T, B, SIZE, RENEW, REGROW_DAYS, STATION_TYPES } from '../../src/config.js';
 import { state } from '../../src/state.js';
-import { tileCorners } from '../../src/world.js';
 import { heliportParts, houseModel, industryModel, plantLv, renewModel, platformModel, stopModel, depotModel, airportParts, hqModel } from '../../src/cabtown.js';
 import { hqKey } from '../../src/hqart.js';
 import { block, post, mark } from '../../src/cab3d.js';
@@ -15,8 +14,9 @@ import { fieldAt } from '../../src/fields.js';
 import { BASE, FINE, Buf } from './buf.js';
 import { LAY } from './tex.js';
 import { compile } from './model.js';
-import { M, LEV, DIRS, inM, hash, noise, groundY, roadLink } from './land.js';
+import { M, LEV, DIRS, inM, hash, noise, groundY, roadLink, floorLevel } from './land.js';
 import { stub } from './ways.js';
+import { steps, frontDrop } from './plinth.js';
 
 export const INDS = [['lumber', B.LUMBER], ['sawmill', B.SAWMILL], ['coal', B.COAL], ['power', B.POWER], ['quarry', B.QUARRY], ['brick', B.BRICK], ['farm', B.FARM], ['mill', B.MILL], ['well', B.WELL], ['tower', B.TOWER], ['iron', B.IRON], ['smelter', B.SMELTER], ['factory', B.FACTORY], ['hopyard', B.HOPYARD], ['brewery', B.BREWERY], ['vineyard', B.VINEYARD], ['border', B.BORDER], ['nuclear', B.NUCLEAR]];
 const cache = new Map(), once = (k, fn) => { let m = cache.get(k); if (!m) cache.set(k, m = fn()); return m; };
@@ -40,12 +40,13 @@ const rotorless = kind => once('rn' + kind, () => { const m = renewModel(kind, 0
 export const bladeModel = () => once('blade', () => { const m = renewModel('wind', 0), t = compile({ ...m, parts: m.parts.slice(4) }, { kind: 'plant', lay: () => LAY.plain }); for (let i = 0; i < t.n; i++) t.pos[i * 3 + 1] -= 40; return t; });   // vrtule: osa otáčení v počátku
 
 function house(b, x, y) {
-  const type = state.house[y][x] % 8, v = Math.floor(hash(x, y) * 97), md = once('h' + type + v % 3, () => compile(houseModel(type, v % 3), { kind: 'house' })), g = Math.max(...tileCorners(x, y)) * LEV;
-  const near = DIRS.filter(([dx, dy]) => inM(x + dx, y + dy) && state.road[y + dy][x + dx]), d = near.length ? near[v % near.length] : DIRS[v % 4], ang = angOf(...d), h2 = hash(x + 31, y + 7), h3 = hash(x + 3, y + 77), tint = [0.9 + h2 * 0.16, 0.9 + (h2 * 0.6 + h3 * 0.4) * 0.15, 0.88 + h3 * 0.18];
-  b.model(md, (x + 0.5) * M, g, (y + 0.5) * M, ang, tint, v % 2 === 1);
+  const type = state.house[y][x] % 8, v = Math.floor(hash(x, y) * 97), md = once('h' + type + v % 3, () => compile(houseModel(type, v % 3), { kind: 'house' })), lv = floorLevel(x, y), g = (lv >= 0 ? lv : state.hgt[y][x]) * LEV;
+  const near = DIRS.filter(([dx, dy]) => inM(x + dx, y + dy) && state.road[y + dy][x + dx]); if (lv >= 0 && near.length > 1) near.splice(0, 9, near.reduce((a, q) => frontDrop(x, y, q, g) < frontDrop(x, y, a, g) - 0.5 ? q : a));   // ve svahu vchod ze strany, kde je silnice nejvýš
+  const d = near.length ? near[v % near.length] : DIRS[v % 4], ang = angOf(...d), h2 = hash(x + 31, y + 7), h3 = hash(x + 3, y + 77), tint = [0.9 + h2 * 0.16, 0.9 + (h2 * 0.6 + h3 * 0.4) * 0.15, 0.88 + h3 * 0.18];
+  b.model(md, (x + 0.5) * M, g, (y + 0.5) * M, ang, tint, v % 2 === 1); const door = (type === 4 ? 1.9 : type === 1 ? -1.5 : type === 2 || type === 0 || type > 5 ? -1.8 : 0) * (v % 2 ? -1 : 1); if (lv >= 0) steps(b, x, y, d, door, g);
   // chodník k silnici a plot zahrady
   const at = (a, l, h) => [(x + 0.5) * M + a * Math.cos(ang) - l * Math.sin(ang), g + h, (y + 0.5) * M + a * Math.sin(ang) + l * Math.cos(ang)];
-  if (type < 4) { b.poly([at(3, -2.4, 0.05), at(6, -2.4, 0.05), at(6, -0.9, 0.05), at(3, -0.9, 0.05)], [0, 1, 0], '#b8b2a2', LAY.concrete); b.sec = FINE; const c = ['#e9e4d4', '#8a6a48', '#6f8a5a'][v % 3]; for (const l of [-5.8, 5.8]) b.poly([at(-5.8, l, 0), at(5.8, l, 0), at(5.8, l, 1), at(-5.8, l, 1)], [-Math.sin(ang), 0, Math.cos(ang)], c, LAY.wood), b.poly([at(-5.8, l, 0), at(5.8, l, 0), at(5.8, l, 1), at(-5.8, l, 1)], [Math.sin(ang), 0, -Math.cos(ang)], c, LAY.wood); b.sec = BASE; }
+  if (type < 4) { b.poly([at(3, door - 0.75, 0.05), at(6, door - 0.75, 0.05), at(6, door + 0.75, 0.05), at(3, door + 0.75, 0.05)], [0, 1, 0], '#b8b2a2', LAY.concrete); b.sec = FINE; const c = ['#e9e4d4', '#8a6a48', '#6f8a5a'][v % 3]; for (const l of [-5.8, 5.8]) b.poly([at(-5.8, l, 0), at(5.8, l, 0), at(5.8, l, 1), at(-5.8, l, 1)], [-Math.sin(ang), 0, Math.cos(ang)], c, LAY.wood), b.poly([at(-5.8, l, 0), at(5.8, l, 0), at(5.8, l, 1), at(-5.8, l, 1)], [Math.sin(ang), 0, -Math.cos(ang)], c, LAY.wood); b.sec = BASE; }
 }
 function airport(b, st) {
   const L = layoutOf(st), big = !!st.big, g = groundY(st.x + 1.5, st.y + 1.5), X = v => (st.x + v) * M, Y = v => (st.y + v) * M, rect = (x0, y0, x1, y1, h, c, lay) => b.poly([[X(x0), g + h, Y(y0)], [X(x1), g + h, Y(y0)], [X(x1), g + h, Y(y1)], [X(x0), g + h, Y(y1)]], [0, 1, 0], c, lay), pave = L.grass ? '#a99c78' : '#93959a', pl = L.grass ? LAY.dirtroad : LAY.concrete;
@@ -125,7 +126,7 @@ export function trees(out, x0, y0, x1, y1) {
     if (t === T.FOREST && !bl && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x]) { const n = Math.max(1, Math.min(5, Math.ceil(state.stock[y][x] / 4))), gap = hash(x * 5, y * 11) < 0.25 ? 1 : 0; for (let j = 0; j < Math.max(1, n - gap); j++) put(x, y, j, conifer(x, y, j), 1); continue; }
     if (t !== T.GRASS) continue; const s = youngStage(x, y); if (s >= 0) { for (let j = 0; j < 4; j++) put(x, y, j, conifer(x, y, j), [0.24, 0.38, 0.55][s]); continue; }
     const h = hash(x * 3 + 1, y * 5 + 2);
-    if (bl === B.HOUSE) { const type = state.house[y][x] % 8; if (type < 4 && h < 0.6) { const c = Math.floor(h * 1000) % 4; const u = c & 1 ? 0.9 : 0.1, v = c & 2 ? 0.9 : 0.1; out.leaf.push((x + u) * M, Math.max(...tileCorners(x, y)) * LEV, (y + v) * M, 0.32 + h * 0.5, h * 40, h * 1.6 % 1); } }
+    if (bl === B.HOUSE) { const type = state.house[y][x] % 8; if (type < 4 && h < 0.6) { const c = Math.floor(h * 1000) % 4; const u = c & 1 ? 0.9 : 0.1, v = c & 2 ? 0.9 : 0.1; out.leaf.push((x + u) * M, groundY(x + u, y + v), (y + v) * M, 0.32 + h * 0.5, h * 40, h * 1.6 % 1); } }
     else if (!busy(x, y) && h < 0.055 && !fieldAt(x, y) && !state.pline[y][x]) put(x, y, Math.floor(h * 1000) % 5, h < 0.012, h < 0.02 ? 0.95 : 0.3 + h * 4);
   }
 }
