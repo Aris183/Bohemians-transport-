@@ -37,7 +37,7 @@ export { CUT };
 function mouth(b, x, y, lay) {
   const ax = state.tunnel[y][x] % 2 === 1, h = Math.min(...rawCorners(x, y)) * LEV, e = 1e-4, P = (u, s, y0) => ax ? [(x + u) * M, y0, (y + s) * M] : [(x + s) * M, y0, (y + u) * M], g = (u, s) => ax ? groundY(x + u * 0.9998 + e, y + s) : groundY(x + s, y + u * 0.9998 + e);
   const c = i => C[i], idx = (u, s) => ax ? (u ? (s ? 2 : 1) : s ? 3 : 0) : u ? (s ? 2 : 3) : s ? 1 : 0;
-  for (const [p, q] of [[0, 0.5 - CUT], [0.5 + CUT, 1]]) { const i0 = b.n; for (const [u, s] of [[0, p], [1, p], [1, q], [0, q]]) { const o = idx(u, s > 0.5 ? 1 : 0); b.v(...P(u, s, g(u, s < 0.5 ? Math.max(0, s - e) : Math.min(1, s + e))), ...NN[o], ...c(o), u, s, lay); } if (ax) { b.tri(i0, i0 + 2, i0 + 1); b.tri(i0, i0 + 3, i0 + 2); } else { b.tri(i0, i0 + 1, i0 + 2); b.tri(i0, i0 + 2, i0 + 3); } }
+  for (const [p, q] of [[0, 0.5 - CUT], [0.5 + CUT, 1]]) { const i0 = b.n; for (const [u, s] of [[0, p], [1, p], [1, q], [0, q]]) { const o = idx(u, s > 0.5 ? 1 : 0); b.v(...P(u, s, g(u, s < 0.5 ? Math.max(0, s - e) : Math.min(1 - e, s + e))), ...NN[o], ...c(o), u, s, lay); } if (ax) { b.tri(i0, i0 + 2, i0 + 1); b.tri(i0, i0 + 3, i0 + 2); } else { b.tri(i0, i0 + 1, i0 + 2); b.tri(i0, i0 + 2, i0 + 3); } }
   b.poly([P(0, 0.5 - CUT, h - 0.02), P(1, 0.5 - CUT, h - 0.02), P(1, 0.5 + CUT, h - 0.02), P(0, 0.5 + CUT, h - 0.02)], [0, 1, 0], '#7d7a62', LAY.gravel);
   for (const k of [-1, 1]) { const s = 0.5 + k * CUT, a = g(0, s + k * e), d = g(1, s + k * e); if (Math.max(a, d) < h + 0.1) continue; b.poly([P(0, s, h - 0.3), P(1, s, h - 0.3), P(1, s, d + 0.12), P(0, s, a + 0.12)], ax ? [0, 0, -k] : [-k, 0, 0], '#b9ae98', LAY.stone); b.beam(...P(0, s, a + 0.15), ...P(1, s, d + 0.15), 0.42, '#cfc5ae'); }
 }

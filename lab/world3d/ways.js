@@ -1,7 +1,7 @@
 // Cesty: silnice, koleje, přejezdy, mosty, portály tunelů, trolej, elektrické vedení a závory. Návěstidla jsou v sigmodel.js. Vše se zapisuje do geometrie bloku krajiny (buf.js).
 import { N, B } from '../../src/config.js';
 import { state } from '../../src/state.js';
-import { isRamp, tileCorners, onRamp, inTunnel, tunnelAxis, bridgeAxis, bridgeRun, bridgeBase, btype, laneAxis, slopeAxis, stopAxis, DOORS } from '../../src/world.js';
+import { isRamp, railJoined, tileCorners, onRamp, inTunnel, tunnelAxis, bridgeAxis, bridgeRun, bridgeBase, btype, laneAxis, slopeAxis, stopAxis, DOORS } from '../../src/world.js';
 import { bridgeParts, DECK, PIER } from '../../src/bridgeart.js';
 import { isCrossing, crossingRailAxis } from '../../src/crossing.js';
 import { powerNet } from '../../src/power.js';
@@ -42,7 +42,7 @@ export function road(b, x, y) {
   if (rail && bl === 0) {   // přejezd: panely mezi kolejnicemi
     const ax = crossingRailAxis(x, y), d = ax === 'x' ? [1, 0] : [0, 1]; b.strip(straight(x, y, 0.5 - d[0] * w, 0.5 - d[1] * w, 0.5 + d[0] * w, 0.5 + d[1] * w, UP + 0.03), 1.6, '#8c8d8a', LAY.wood);
   }
-  if (state.hole[y][x]) { b.sec = BASE; for (const [u, v, r] of [[0.62, 0.4, 1.5], [0.42, 0.62, 0.9]]) { const g = tileY(x, y, u, v, UP + 0.03), ring = (q, h) => Array.from({ length: 8 }, (_, i) => [(x + u) * M + Math.cos(i * 0.785) * q * (0.85 + (i % 3) * 0.12), g + h, (y + v) * M + Math.sin(i * 0.785) * q]); b.poly(ring(r, 0), [0, 1, 0], '#8b8674', LAY.gravel); b.poly(ring(r * 0.72, 0.012), [0, 1, 0], '#38342c', LAY.gravel); } }
+  if (state.hole[y][x]) { b.sec = BASE; for (const [u, v, r] of [[0.62, 0.4, 1.5], [0.42, 0.62, 0.9]]) { const ring = (q, h) => Array.from({ length: 8 }, (_, i) => { const a = u + Math.cos(i * 0.785) * q * (0.85 + (i % 3) * 0.12) / M, c = v + Math.sin(i * 0.785) * q / M; return [(x + a) * M, tileY(x, y, a, c, UP + 0.03) + h, (y + c) * M]; }); b.poly(ring(r, 0), [0, 1, 0], '#8b8674', LAY.gravel); b.poly(ring(r * 0.72, 0.012), [0, 1, 0], '#38342c', LAY.gravel); } }
 }
 
 // Dvě kolejnice podél bodů pásu (jen zblízka; z dálky je nahrazuje kresba v textuře lože).
@@ -78,17 +78,27 @@ export function trackLines(x, y, up = RAIL_UP) {
 }
 // Násep: od okraje lože klesá svah až k terénu. Kreslí se u každé šikmé koleje a rampy, takže kolej nikde nevisí ve vzduchu (ani v rohu, kde lože přesahuje na vedlejší pole).
 const TOP_W = TRACK_W + 0.25, SPREAD = 3.4;   // půlka šířky koruny a nejdelší svah v metrech (u vyššího náspu je strmější)
-function bank(b, p, tone) {
-  b.sec = BASE; for (const k of [-1, 1]) {
+// open = [volný začátek čáry, volný konec]: tam násep uzavře zatravněné čelo, jinak by bylo vidět dovnitř.
+function bank(b, p, tone, open) {
+  const S = []; b.sec = BASE; for (const k of [-1, 1]) {
     const E = p.map(q => { const X = q[0] + q[3] * k * TOP_W, Z = q[2] + q[4] * k * TOP_W, h = q[1] - 0.05, d = Math.max(0, h - groundY(X / M, Z / M)), o = Math.min(SPREAD, d * 1.1) + 0.15, x2 = X + q[3] * k * o, z2 = Z + q[4] * k * o; return { a: [X, h, Z], e: [q[0] + q[3] * k * (TRACK_W - 0.3), h, q[2] + q[4] * k * (TRACK_W - 0.3)], b: [x2, Math.min(h - 0.1, groundY(x2 / M, z2 / M) - 0.25), z2], n: [q[3] * k, 0.75, q[4] * k], d }; });
-    for (let i = 1; i < E.length; i++) { const u = E[i - 1], v = E[i]; if (u.d < 0.16 && v.d < 0.16) continue; b.poly([u.a, v.a, v.b, u.b], [(u.n[0] + v.n[0]) / 2, 0.75, (u.n[2] + v.n[2]) / 2], tone, LAY.grass); b.poly([u.e, v.e, v.a, u.a], [0, 1, 0], '#8f8a7c', LAY.gravel); }
+    S.push(E); for (let i = 1; i < E.length; i++) { const u = E[i - 1], v = E[i]; if (u.d < 0.16 && v.d < 0.16) continue; b.poly([u.a, v.a, v.b, u.b], [(u.n[0] + v.n[0]) / 2, 0.75, (u.n[2] + v.n[2]) / 2], tone, LAY.grass); b.poly([u.e, v.e, v.a, u.a], [0, 1, 0], '#8f8a7c', LAY.gravel); }
   }
+  [0, p.length - 1].forEach((i, z) => {
+    if (!open[z]) return; const L = S[0][i], R = S[1][i]; if (L.d < 0.16 && R.d < 0.16) return; const q = p[i], w = p[z ? i - 1 : 1], l = Math.hypot(q[0] - w[0], q[2] - w[2]) || 1, tx = (q[0] - w[0]) / l, tz = (q[2] - w[2]) / l;
+    const foot = E => { const o = Math.min(SPREAD, E.d * 1.1) + 0.15, X = E.a[0] + tx * o, Z = E.a[2] + tz * o; return [X, Math.min(E.a[1] - 0.1, groundY(X / M, Z / M) - 0.25), Z]; }, l0 = foot(L), r0 = foot(R);
+    b.poly([L.a, R.a, r0, l0], [tx, 0.75, tz], tone, LAY.grass); for (const [E, f] of [[L, l0], [R, r0]]) b.poly([E.a, f, E.b], [tx + E.n[0], 0.75, tz + E.n[2]], tone, LAY.grass);
+  });
+}
+// Končí čára koleje v bodě q volně? Střed pole = slepý konec jediného ramene, hrana pole = soused se nepřipojuje, roh = šikmý spoj (vždy připojený).
+function openEnd(x, y, q, arms) {
+  const u = Math.round((q[0] / M - x - 0.5) * 2), v = Math.round((q[2] / M - y - 0.5) * 2); return !u && !v ? arms < 2 : !(u && v) && !railJoined(x, y, u, v);
 }
 export function rail(b, x, y) {
   if (!state.rail[y][x]) return; const cross = !!state.road[y][x] && !state.bld[y][x]; b.sec = BASE;
-  const slope = (state.dg[y][x] || isRamp(x, y)) && !cross; let tone = null; if (slope) cornerColor(x, y, tone = [0, 0, 0]);
+  const slope = (state.dg[y][x] || isRamp(x, y)) && !cross; let tone = null; if (slope) cornerColor(x, y, tone = [0, 0, 0]); const arms = slope ? trackAt(x, y).dirs.length : 0;
   for (const p of trackLines(x, y)) {
-    if (slope) bank(b, p, tone);
+    if (slope) bank(b, p, tone, [p[0], p[p.length - 1]].map(q => openEnd(x, y, q, arms)));
     if (cross) { const ends = p.length === 2 ? [[0, 0.15], [0.85, 1]] : []; for (const [s, t] of ends) { const q = f => [p[0][0] + (p[1][0] - p[0][0]) * f, p[0][1] + (p[1][1] - p[0][1]) * f, p[0][2] + (p[1][2] - p[0][2]) * f, p[0][3], p[0][4]]; b.strip([q(s), q(t)], TRACK_W, WHITE, LAY.track, s * 2); } }
     else b.strip(p, TRACK_W, WHITE, LAY.track);
     rails(b, p, cross ? -0.02 : 0);

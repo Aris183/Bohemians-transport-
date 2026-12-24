@@ -60,6 +60,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 
 ### Rozhraní a ovládání
 - **Připomínky z telefonu (0.154):** výrazný aktivní nástroj, podezdívky domů ve svahu (`plinth.js`), plynulá dráha aut na křižovatkách (`cartrack.js`), mřížka terénu při stavění (`gridview.js`). *Zbývá ověřit* na telefonu plynulost mřížky a čitelnost na slunci.
+- **Opravy vzhledu ve 3D (0.157):** čelo nedokončeného náspu a výmol ve svahu (`lab/world3d/ways.js`), díra mezi vjezdem do tunelu a podezdívkou domu (`lab/world3d/ground.js`). *Zbývá ověřit* na telefonu.
 - **3D svět (0.146):** přehledová mapa s filtrem podniků a zboží, popisky podniků v krajině (`mapa.js`, `mapdata.js`, `labels.js`).
 - Ovládání pro dotyk: jeden prst posouvá mapu nebo staví, dva prsty vždy posouvají a přibližují, klepnutí otevírá pole, budovu nebo auto. Na počítači myš a kolečko.
 - Panely: budova (sklad, výroba, les v okolí), depo (nákup aut, seznam aut), auto (trasa, stav, vlaječky, prodej), banka, výběr mostu. Vlevo nahoře je vždy jen jeden panel.
