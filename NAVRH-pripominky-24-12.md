@@ -3,11 +3,11 @@
 Úplný seznam, aby se nic neztratilo. Stav: ☐ čeká, 🔧 dělá se, ✅ hotovo. Vše se dělá pro 3D svět, pravidla jsou společná s 2D.
 
 ## 1. Telefon a rozhraní
-- 🔧 Dlouhé podržení prstu nesmí vyvolat nabídky telefonu (překlad, výběr textu, mapy).
-- 🔧 Celá obrazovka sama od sebe, aby zmizela lišta prohlížeče.
-- 🔧 Obrazovka telefonu při hraní nezhasíná.
-- 🔧 Seznam vagónů v depu při posouvání skáče zpět nahoru.
-- 🔧 Náhledy skutečného vzhledu vozidel a vagónů při nákupu v depu, jako v TTD.
+- ✅ Dlouhé podržení prstu nesmí vyvolat nabídky telefonu (překlad, výběr textu, mapy).
+- ✅ Celá obrazovka sama od sebe, aby zmizela lišta prohlížeče.
+- ✅ Obrazovka telefonu při hraní nezhasíná.
+- ✅ Seznam vagónů v depu při posouvání skáče zpět nahoru.
+- ✅ Náhledy skutečného vzhledu vozidel a vagónů při nákupu v depu, jako v TTD.
 
 ## 2. Koleje a vlaky
 - 🔧 Po šikmém výjezdu do kopce se nedá napojit na hotové koleje, hra nutí pokračovat šikmo.
