@@ -92,7 +92,7 @@ export function curvePoint(x, y) {
   const l = near.get(key(Math.round(x), Math.round(y))); if (!l) return null;
   for (const b of l) {
     const qx = x - b.x, qy = y - b.y, da = qx * b.A[0] + qy * b.A[1], dd = qx * b.m1[0] + qy * b.m1[1];
-    const u = da > -1e-4 && Math.abs(qx * b.A[1] - qy * b.A[0]) < 1e-3 ? -da : dd > -1e-4 && Math.abs(qx * b.m1[1] - qy * b.m1[0]) < 1e-3 ? dd : null;
+    const pa = Math.abs(qx * b.A[1] - qy * b.A[0]), pd = Math.abs(qx * b.m1[1] - qy * b.m1[0]), u = da > -1e-4 && pa < 1e-3 ? -da : dd > -1e-4 && pd < 1e-3 ? dd : Math.min(pa, pd) < 0.05 && Math.max(da, dd) > 0 && Math.hypot(qx, qy) < 0.2 ? (pa < pd ? -Math.max(0, da) : Math.max(0, dd)) : null;   // stopa vlaku krok přes zlom o kousek zkrátí: bod těsně vedle osy patří pořád na oblouk
     if (u !== null && u > -b.ta && u < b.td) { const p = arcAt(b, u); return { x: b.x + p[0], y: b.y + p[1], a: p[2] }; }
   }
   return null;

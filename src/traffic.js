@@ -334,9 +334,9 @@ function tryYield(k, other) {
   const on = own.length > 1 && own.every((q, i) => !body.has(keyOf(q)) && (!i || Math.max(Math.abs(q.x - own[i - 1].x), Math.abs(q.y - own[i - 1].y)) === 1)) && bfs(tail.x, tail.y, spot, true, ban, elec, oneWayGate()), p = on ? [...own.slice(1), ...on] : bfs(sx, sy, spot, true, body, elec, oneWayGate());
   if (!p || !p.length || (k.path && k.path[0] && p[0].x === k.path[0].x && p[0].y === k.path[0].y)) return false;   // jen couváním (výhybna je ZA vlakem); dopředu by vlak projel semaforem
   // dojede se dál do vedlejší koleje, aby celý vlak (i vagóny) stál mimo trasu protijedoucího
-  const pts = trainPoints(k), len = Math.ceil(Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].y - pts[pts.length - 1].y)) + 1, seen = new Set(p.map(t => t.x + ',' + t.y)), ext = [];
+  const len = Math.ceil((locoLen(locoOf(k)) + wagonLen) / 2 + vehGap + (effWagons(k).length - 1) * (wagonLen + vehGap) - 1e-6), seen = new Set(p.map(t => t.x + ',' + t.y)), ext = [];
   for (let i = 0; i < len; i++) {
-    const l = p[p.length - 1], nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(d => ({ x: l.x + d[0], y: l.y + d[1] })).find(t => t.x >= 0 && t.y >= 0 && t.x < N && t.y < N && railJoined(l.x, l.y, t.x - l.x, t.y - l.y) && state.bld[t.y][t.x] !== B.RDEPOT && !seen.has(t.x + ',' + t.y) && !near(t.x, t.y) && !body.has(t.x + ',' + t.y));
+    const l = ext[i - 1] || p[p.length - 1], nbs = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(d => railJoined(l.x, l.y, ...d)).concat(dgLinks(l.x, l.y)).map(d => ({ x: l.x + d[0], y: l.y + d[1] })).filter(t => t.x >= 0 && t.y >= 0 && t.x < N && t.y < N && state.bld[t.y][t.x] !== B.RDEPOT && !seen.has(t.x + ',' + t.y) && !route.has(t.x + ',' + t.y) && !body.has(t.x + ',' + t.y)), nb = nbs.find(t => !near(t.x, t.y)) || nbs[0];   // konec vlaku smí stát i těsně vedle trasy, jen ne na ní
     if (!nb) break; ext.push(nb); seen.add(nb.x + ',' + nb.y);
   }
   // couvá se jen do volného: v jiném úseku nesmí být nikdo, ve vlastním nesmí nikdo stát v cestě

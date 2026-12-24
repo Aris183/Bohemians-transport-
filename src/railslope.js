@@ -130,9 +130,9 @@ export function railProfile(path, kind, opt) {
   }
   const tiles = [], link = []; let key = null; for (const [k, v] of rows[n - 1]) if (key === null || v.cost < rows[n - 1].get(key).cost) key = k;
   for (let i = n - 1; i >= 0; i--) { const r = rows[i].get(key), o = r.o, t = path[i]; link[i] = r.h !== ''; tiles[i] = { x: t.x, y: t.y, ok: !o.no, old: !!o.old, f: o.f || 0, cost: o.no ? 0 : o.cost - (o.miss || 0), s: o.c, dout: link[i] ? dir[i] : null, h: r.h }; key = r.from; }
-  let up = 0, down = 0, fill = 0; tiles.forEach((t, i) => { t.din = i && link[i - 1] ? neg(dir[i - 1]) : null; if (t.cost) fill++; if (i && link[i - 1]) { const mid = c => onRamp(c, 0.5, 0.5), d = mid(t.s) - mid(tiles[i - 1].s); if (d > 0) up += d; else down -= d; } });
+  const stop = link.findIndex((l, i) => i < n - 1 && !l && !!use[i] && !!use[i + 1]), steep = stop >= 0, long = steep && !free && !railProfile(path, kind, { anyClimb: true }).steep;   // long = vadí jen moc dlouhé stoupání: postaví se jen kus před ním
+  let up = 0, down = 0, fill = 0; tiles.forEach((t, i) => { t.din = i && link[i - 1] ? neg(dir[i - 1]) : null; if (steep && i > stop) return; if (t.cost) fill++; if (i && link[i - 1]) { const mid = c => onRamp(c, 0.5, 0.5), d = mid(t.s) - mid(tiles[i - 1].s); if (d > 0) up += d; else down -= d; } });
   up = Math.round(up * 2) / 2; down = Math.round(down * 2) / 2;
-  const stop = link.findIndex((l, i) => i < n - 1 && !l && !!use[i] && !!use[i + 1]), steep = stop >= 0, long = steep && !free && !railProfile(path, kind, { anyClimb: true }).steep;   // long = vadí jen moc dlouhé stoupání
   return { tiles, link, steep, long, stop, reason: steep && !long ? whyBreak(path, use, dir, stop) : null, blocked: use.some(u => !u), fill, up, down };
 }
 // Proč se pole kolem přerušení i nedají spojit: { kind: 'switch' (hotová kolej tu leží ve svahu), 'height' (koleje v jiné výšce), 'near' (moc málo místa k hotové koleji), by }.

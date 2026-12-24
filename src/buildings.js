@@ -900,8 +900,8 @@ const steepMsg = pr => { const r = pr.reason; return pr.long ? LONG : !r ? STEEP
 function planProfile(pr) {
   let money = state.money, cost = 0, ok = 0, poor = false, fill = 0; const lone = i => !pr.link[i] && !(i && pr.link[i - 1]) && isDiagTile(pr, i);
   const tiles = pr.tiles.map((t, i) => {
-    let good = t.ok && !lone(i) && !(pr.long && i > pr.stop); const c = !good || t.old ? 0 : COST.rail + t.cost + (state.map[t.y][t.x] === T.FOREST ? DEMOLISH_COST.forest : 0);
-    if (c > money) { good = false; poor = true; } if (good) { money -= c; cost += c; ok++; fill += t.old ? 0 : t.cost; } return { x: t.x, y: t.y, ok: good, c, s: good && !t.old ? t.s : undefined };
+    let good = t.ok && !lone(i) && !(pr.steep && i > pr.stop); const c = !good || t.old ? 0 : COST.rail + t.cost + (state.map[t.y][t.x] === T.FOREST ? DEMOLISH_COST.forest : 0);
+    if (c && (poor || c > money)) { good = false; poor = true; } if (good) { money -= c; cost += c; ok++; fill += t.old ? 0 : t.cost; } return { x: t.x, y: t.y, ok: good, c, s: good && !t.old ? t.s : undefined };
   });
   const steep = pr.steep && !poor, hill = [fill ? 'násep ' + fields(pr.fill) + ' (' + fill + ' Kč)' : '', pr.up ? 'stoupá o ' + num(pr.up) : '', pr.down ? 'klesá o ' + num(pr.down) : ''].filter(Boolean).join(', ');
   return { mode: 'rail', tiles, cost, ok, poor, fill, up: pr.up, down: pr.down, hill, steep, why: !steep ? '' : pr.long ? 'moc dlouhé stoupání' : pr.reason ? WHY[pr.reason.kind] : 'moc prudké', msg: steep ? steepMsg(pr) : '' };
