@@ -1,7 +1,7 @@
 // Cesty: silnice, koleje, přejezdy, mosty, portály tunelů, trolej, elektrické vedení a závory. Návěstidla jsou v sigmodel.js. Vše se zapisuje do geometrie bloku krajiny (buf.js).
 import { N, B } from '../../src/config.js';
 import { state } from '../../src/state.js';
-import { inTunnel, tunnelAxis, bridgeAxis, bridgeRun, bridgeBase, btype, laneAxis, slopeAxis, stopAxis, DOORS } from '../../src/world.js';
+import { isRamp, tileCorners, onRamp, inTunnel, tunnelAxis, bridgeAxis, bridgeRun, bridgeBase, btype, laneAxis, slopeAxis, stopAxis, DOORS } from '../../src/world.js';
 import { bridgeParts, DECK, PIER } from '../../src/bridgeart.js';
 import { isCrossing, crossingRailAxis } from '../../src/crossing.js';
 import { powerNet } from '../../src/power.js';
@@ -61,24 +61,34 @@ function rails(b, pts, up = 0) {
 }
 // Kolejové pásy na poli: seznam čar. Rovná trať vcelku, kolmá ramena obloukem, zlom o 45° podle velkého oblouku (curves.js).
 export function trackLines(x, y, up = RAIL_UP) {
-  const { dirs, curve } = trackAt(x, y), out = [], e = d => [0.5 + d[0] / 2, 0.5 + d[1] / 2];
-  if (curve && dirs.length === 2) { const n = Math.max(4, Math.ceil(curve.len * 5)), g = tileY(x, y, 0.5, 0.5, up); out.push(Array.from({ length: n + 1 }, (_, i) => { const q = curve.at(curve.len * i / n); return [(x + 0.5 + q[0]) * M, g, (y + 0.5 + q[1]) * M, -q[3], q[2]]; })); return out; }
-  const used = new Set(), key = d => d[0] + ',' + d[1], flat = !slopeAxis(x, y);
+  const { dirs, curve } = trackAt(x, y), out = [], e = d => [0.5 + d[0] / 2, 0.5 + d[1] / 2], ramp = isRamp(x, y) ? tileCorners(x, y) : null, H = (u, v, k = 0) => ramp ? onRamp(ramp, u, v) * LEV + up + k : tileY(x, y, 0.5, 0.5, up + k);   // na náspu se výška bere z bodu (u, v) na ose trati, proto je kolej napříč vždy vodorovná
+  if (curve && dirs.length === 2) { const n = Math.max(4, Math.ceil(curve.len * 5)); out.push(Array.from({ length: n + 1 }, (_, i) => { const q = curve.at(curve.len * i / n), m = curve.mid(curve.len * i / n); return [(x + 0.5 + q[0]) * M, H(0.5 + m[0], 0.5 + m[1]), (y + 0.5 + q[1]) * M, -q[3], q[2]]; })); return out; }
+  const used = new Set(), key = d => d[0] + ',' + d[1], flat = !!ramp || !slopeAxis(x, y), way = (A, C, k, n = 1) => ramp ? Array.from({ length: n + 1 }, (_, i) => { const u = A[0] + (C[0] - A[0]) * i / n, v = A[1] + (C[1] - A[1]) * i / n, L = Math.hypot(C[0] - A[0], C[1] - A[1]); return [(x + u) * M, H(u, v, k), (y + v) * M, (A[1] - C[1]) / L, (C[0] - A[0]) / L]; }) : straight(x, y, ...A, ...C, up + k);
   for (let i = 0; i < dirs.length; i++) for (let j = i + 1; j < dirs.length; j++) {
     const a = dirs[i], c = dirs[j], k = out.length * 0.006;
-    if (opposite(a, c)) { out.push(straight(x, y, ...e(c), ...e(a), up + k)); used.add(key(a)); used.add(key(c)); }
-    else if (perp(a, c) && flat) { out.push(arc(x, y, a, c, 7, up + k)); used.add(key(a)); used.add(key(c)); }
+    if (opposite(a, c)) { out.push(way(e(c), e(a), k, 6)); used.add(key(a)); used.add(key(c)); }
+    else if (perp(a, c) && flat) { const p = arc(x, y, a, c, 7, up + k); if (ramp) p.forEach((q, i) => { const t = 0.5 - i / 7; q[1] = H(...(t > 0 ? [0.5 + a[0] * t, 0.5 + a[1] * t] : [0.5 - c[0] * t, 0.5 - c[1] * t]), k); }); out.push(p); used.add(key(a)); used.add(key(c)); }
     else if (a[0] * c[0] + a[1] * c[1] < 0 && flat) {   // výhybka do šikmé koleje: ohyb přes střed pole
-      const A = e(a), C = e(c), n = 6, pts = []; for (let q = 0; q <= n; q++) { const t = q / n, s = 1 - t, u = s * s * A[0] + 2 * s * t * 0.5 + t * t * C[0], v = s * s * A[1] + 2 * s * t * 0.5 + t * t * C[1], du = s * (0.5 - A[0]) + t * (C[0] - 0.5), dv = s * (0.5 - A[1]) + t * (C[1] - 0.5), L = Math.hypot(du, dv); pts.push([(x + u) * M, tileY(x, y, 0.5, 0.5, up + k), (y + v) * M, -dv / L, du / L]); }
+      const A = e(a), C = e(c), n = 6, pts = []; for (let q = 0; q <= n; q++) { const t = q / n, s = 1 - t, u = s * s * A[0] + 2 * s * t * 0.5 + t * t * C[0], v = s * s * A[1] + 2 * s * t * 0.5 + t * t * C[1], du = s * (0.5 - A[0]) + t * (C[0] - 0.5), dv = s * (0.5 - A[1]) + t * (C[1] - 0.5), L = Math.hypot(du, dv); pts.push([(x + u) * M, t < 0.5 ? H(A[0] + (0.5 - A[0]) * 2 * t, A[1] + (0.5 - A[1]) * 2 * t, k) : H(0.5 + (C[0] - 0.5) * (2 * t - 1), 0.5 + (C[1] - 0.5) * (2 * t - 1), k), (y + v) * M, -dv / L, du / L]); }
       out.push(pts); used.add(key(a)); used.add(key(c));
     }
   }
-  dirs.forEach(d => { if (!used.has(key(d))) out.push(straight(x, y, 0.5, 0.5, ...e(d), up + out.length * 0.006)); });
+  dirs.forEach(d => { if (!used.has(key(d))) out.push(way([0.5, 0.5], e(d), out.length * 0.006, 3)); });
   return out;
+}
+// Násep: od okraje lože klesá svah až k terénu. Kreslí se u každé šikmé koleje a rampy, takže kolej nikde nevisí ve vzduchu (ani v rohu, kde lože přesahuje na vedlejší pole).
+const TOP_W = TRACK_W + 0.25, SPREAD = 3.4;   // půlka šířky koruny a nejdelší svah v metrech (u vyššího náspu je strmější)
+function bank(b, p, tone) {
+  b.sec = BASE; for (const k of [-1, 1]) {
+    const E = p.map(q => { const X = q[0] + q[3] * k * TOP_W, Z = q[2] + q[4] * k * TOP_W, h = q[1] - 0.05, d = Math.max(0, h - groundY(X / M, Z / M)), o = Math.min(SPREAD, d * 1.1) + 0.15, x2 = X + q[3] * k * o, z2 = Z + q[4] * k * o; return { a: [X, h, Z], e: [q[0] + q[3] * k * (TRACK_W - 0.3), h, q[2] + q[4] * k * (TRACK_W - 0.3)], b: [x2, Math.min(h - 0.1, groundY(x2 / M, z2 / M) - 0.25), z2], n: [q[3] * k, 0.75, q[4] * k], d }; });
+    for (let i = 1; i < E.length; i++) { const u = E[i - 1], v = E[i]; if (u.d < 0.16 && v.d < 0.16) continue; b.poly([u.a, v.a, v.b, u.b], [(u.n[0] + v.n[0]) / 2, 0.75, (u.n[2] + v.n[2]) / 2], tone, LAY.grass); b.poly([u.e, v.e, v.a, u.a], [0, 1, 0], '#8f8a7c', LAY.gravel); }
+  }
 }
 export function rail(b, x, y) {
   if (!state.rail[y][x]) return; const cross = !!state.road[y][x] && !state.bld[y][x]; b.sec = BASE;
+  const slope = (state.dg[y][x] || isRamp(x, y)) && !cross; let tone = null; if (slope) cornerColor(x, y, tone = [0, 0, 0]);
   for (const p of trackLines(x, y)) {
+    if (slope) bank(b, p, tone);
     if (cross) { const ends = p.length === 2 ? [[0, 0.15], [0.85, 1]] : []; for (const [s, t] of ends) { const q = f => [p[0][0] + (p[1][0] - p[0][0]) * f, p[0][1] + (p[1][1] - p[0][1]) * f, p[0][2] + (p[1][2] - p[0][2]) * f, p[0][3], p[0][4]]; b.strip([q(s), q(t)], TRACK_W, WHITE, LAY.track, s * 2); } }
     else b.strip(p, TRACK_W, WHITE, LAY.track);
     rails(b, p, cross ? -0.02 : 0);
@@ -152,8 +162,8 @@ const WIRE = 6.05, CATEN = 7.3, MAST = 8.3, DARK = '#2b2f35', STEEL = '#8b929a';
 const wideAt = (x, y) => { const o = state.bld[y][x] === B.RSTOP && state.org[y][x], s = o && state.stations.find(q => q.x === o.x && q.y === o.y); return !!s && (s.tracks || 1) > 1; };
 export function wire(b, x, y) {
   if (!isWired(x, y) || state.bld[y][x] === B.RDEPOT || inTunnel(x, y)) return; const arms = wireArms(x, y); if (!arms.length) return; b.sec = FINE;
-  const lines = state.rail[y][x] ? trackLines(x, y, 0) : [bridgeAxis(x, y) === 'x' ? [[x * M, 0, (y + 0.5) * M, 0, 1], [(x + 1) * M, 0, (y + 0.5) * M, 0, 1]] : [[(x + 0.5) * M, 0, y * M, -1, 0], [(x + 0.5) * M, 0, (y + 1) * M, -1, 0]]], h = q => rideY(Math.min(x + 0.999, Math.max(x + 0.001, q[0] / M)), Math.min(y + 0.999, Math.max(y + 0.001, q[2] / M)));
-  for (const p of lines) for (let i = 0; i + 1 < p.length; i += p.length > 3 ? 2 : 1) { const a = p[i], c = p[Math.min(p.length - 1, i + (p.length > 3 ? 2 : 1))], ha = h(a), hc = h(c); b.beam(a[0], ha + WIRE, a[2], c[0], hc + WIRE, c[2], 0.06, DARK, true); b.beam(a[0], ha + CATEN, a[2], c[0], hc + CATEN, c[2], 0.05, '#4a4f56', true); }
+  const lines = state.rail[y][x] ? trackLines(x, y, 0) : [bridgeAxis(x, y) === 'x' ? [[x * M, 0, (y + 0.5) * M, 0, 1], [(x + 1) * M, 0, (y + 0.5) * M, 0, 1]] : [[(x + 0.5) * M, 0, y * M, -1, 0], [(x + 0.5) * M, 0, (y + 1) * M, -1, 0]]], h = q => rideY(Math.min(x + 0.999, Math.max(x + 0.001, q[0] / M)), Math.min(y + 0.999, Math.max(y + 0.001, q[2] / M))), up = isRamp(x, y);   // na náspu nese výšku už sama čára
+  for (const p of lines) for (let i = 0; i + 1 < p.length; i += p.length > 3 ? 2 : 1) { const a = p[i], c = p[Math.min(p.length - 1, i + (p.length > 3 ? 2 : 1))], ha = up ? a[1] : h(a), hc = up ? c[1] : h(c); b.beam(a[0], ha + WIRE, a[2], c[0], hc + WIRE, c[2], 0.06, DARK, true); b.beam(a[0], ha + CATEN, a[2], c[0], hc + CATEN, c[2], 0.05, '#4a4f56', true); }
   // stožár na každém třetím poli rovné trati, u souběžných kolejí společná brána
   if (state.road[y][x] || state.tunnel[y][x] || arms.length > 2 || arms.some(a => a[0] && a[1])) return; const ax = arms[0][0] ? 'x' : 'y'; if (arms.some(a => (a[0] ? 'x' : 'y') !== ax)) return; if (!((ax === 'x' ? x : y) % 3 === 0 || arms.length === 1)) return;
   if (lines[0].length > 2) return; const u = state.bld[y][x] === B.RSTOP && !wideAt(x, y) ? 0.95 : 0.5, P = (s, z) => { const X = ax === 'x' ? x + u : x + 0.5 + s, Y = ax === 'x' ? y + 0.5 + s : y + u; return [X * M, z, Y * M]; }, g = h(P(0, 0)), bx = ax === 'x' ? x : x - 1, by = ax === 'x' ? y - 1 : y, back = inM(bx, by) && isWired(bx, by) && state.bld[by][bx] !== B.RDEPOT && !inTunnel(bx, by);

@@ -1,0 +1,25 @@
+# Šikmé koleje a oblouky ve svahu
+
+Schválená varianta B: násep **a** skutečné stoupání. Stav: hotovo.
+
+## Jedna funkce pro výšku koleje
+Výšku jízdní plochy v libovolném bodě dává jen `src/world.js`: `groundAt(x, y)`, která se na náspu ptá `rampLevel` / `onRamp`. Používá ji simulace (zpomalení do kopce), 2D, 3D, kabina i semafory. Na oblouku se výška bere z bodu na ose trati, ze kterého oblouk vychází (`curveTile().mid`), takže kolej je napříč vždy vodorovná. Holý terén bez náspu vrací `landCorners` / `landAt`.
+
+Šikmý spoj vede ze středu pole přes společný roh do středu souseda. Obě pole tam mají stejnou výšku rohu, a proto nevznikne schod.
+
+## Povolené tvary pole
+Výšky jsou v polovinách hladiny a ukládají se do `state.fnd` (číslo od 4096 výš). Menší čísla jsou dosavadní rovný základ, staré hry se proto nemění a verze uložené hry zůstává.
+
+- rovné pole (jako dřív),
+- rampa po ose x nebo y,
+- rampa po úhlopříčce,
+- pole s jedním jiným rohem: zlom, konec a výhybka. Do středu pole je vodorovné a teprve pak stoupá k rohu, takže rovná větev leží rovně.
+
+## Pravidla
+- **Jen násep, žádný zářez:** kolej je ve všech rozích nejmíň ve výšce terénu a nejvýš 2 hladiny nad ním (`FILL_MAX`).
+- **Stoupání** nejvýš 1 hladina na pole. Šikmé pole je delší, sklon je tam mírnější než na rovné trati.
+- **Výhybka** jen v rovině, na hotovou kolej se navazuje ve stejné výšce.
+- **Cena:** 30 Kč (`COST.foundation`) za každý roh a zvednutou hladinu, stejně jako základ rovné koleje.
+- Průběh vybírá `railProfile()` (`src/railslope.js`): nejlevnější násep, který splní pravidla. Když žádný není, tah se v tom místě přeruší a náhled napíše, že je to moc prudké.
+- Rovný tah se staví jako dřív, pokud se nedotýká šikmé koleje nebo náspu.
+- Na náspu nejde nádraží, přejezd ani vjezd do tunelu, most jen ve stejné výšce. Terén pod kolejí nejde měnit, bourání násep odstraní.

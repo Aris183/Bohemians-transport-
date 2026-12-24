@@ -1,7 +1,7 @@
 // Povrch krajiny: tráva, les, pole, dvory podniků, břehy a dno řek, zářezy u portálů tunelů, základy na svahu a okolí za hranicí mapy.
 import { N, T, B } from '../../src/config.js';
 import { state } from '../../src/state.js';
-import { isMouth, rawCorners, tileCorners, inTunnel, tunnelAxis } from '../../src/world.js';
+import { isMouth, rawCorners, landCorners, inTunnel, tunnelAxis } from '../../src/world.js';
 import { fieldAt, cropStage } from '../../src/fields.js';
 import { Buf, FAR, BASE } from './buf.js';
 import { LAY } from './tex.js';
@@ -42,7 +42,7 @@ function mouth(b, x, y, lay) {
   for (const k of [-1, 1]) { const s = 0.5 + k * CUT, a = g(0, s + k * e), d = g(1, s + k * e); if (Math.max(a, d) < h + 0.1) continue; b.poly([P(0, s, h - 0.3), P(1, s, h - 0.3), P(1, s, d + 0.12), P(0, s, a + 0.12)], ax ? [0, 0, -k] : [-k, 0, 0], '#b9ae98', LAY.stone); b.beam(...P(0, s, a + 0.15), ...P(1, s, d + 0.15), 0.42, '#cfc5ae'); }
 }
 function tile(b, x, y) {
-  const bl = state.bld[y][x], f = floorLevel(x, y), c = f >= 0 ? [f, f, f, f] : tileCorners(x, y), forest = state.map[y][x] === T.FOREST && !bl, flat = f >= 0; let lay = forest ? LAY.forest : LAY.grass, own = null, turn = false;
+  const bl = state.bld[y][x], f = floorLevel(x, y), c = f >= 0 ? [f, f, f, f] : landCorners(x, y), forest = state.map[y][x] === T.FOREST && !bl, flat = f >= 0; let lay = forest ? LAY.forest : LAY.grass, own = null, turn = false;
   for (let i = 0; i < 4; i++) { cornerColor(x + CX[i], y + CY[i], C[i]); if (flat) { NN[i][0] = 0; NN[i][1] = 1; NN[i][2] = 0; } else cornerNormal(x + CX[i], y + CY[i], NN[i]); }
   if (bl && YARD[bl]) { lay = LAY[YARD[bl][0]]; own = YARD[bl][1]; } else if (bl === B.HOUSE) { if (state.house[y][x] % 8 === 4 || state.house[y][x] % 8 === 5) { lay = LAY.concrete; own = '#a8a496'; } else for (let i = 0; i < 4; i++) mix(C[i], ...TOWN_GRASS, 0.5); }
   else if (!bl) { const id = fieldAt(x, y); if (id) { const k = CROP[String.fromCharCode(cropStage(id))] || CROP.g; lay = LAY[k[0]]; own = k[1]; turn = id % 2 === 1; } }

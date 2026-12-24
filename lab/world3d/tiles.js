@@ -1,6 +1,7 @@
 // Zvýrazněná pole ležící přesně na terénu (náhled stavby, dosah zastávky, vybraná stavba) a barevný pruh trasy. Jen kreslí, co dostane.
 import { Mesh, BufferGeometry, BufferAttribute, MeshBasicMaterial, Color, DoubleSide } from '../vendor/three.min.js';
 import { state } from '../../src/state.js';
+import { isRamp } from '../../src/world.js';
 import { M, groundY, rideY } from './land.js';
 
 const LIFT = 0.3, U = [0, 1, 1, 0], V = [0, 0, 1, 1], names = new Map(), rgb = c => { let q = names.get(c); if (!q) names.set(c, q = new Color(c)); return q; };
@@ -19,7 +20,7 @@ export class Tiles {
     }
     const c = g.attributes.color, I = g.index, y = [0, 0, 0, 0];
     tiles.forEach((t, i) => {
-      const at = t.at || (state.bridge[t.y][t.x] ? rideY : groundY), col = rgb(t.c), v = i * 4;
+      const at = t.at || (state.bridge[t.y][t.x] || isRamp(t.x, t.y) ? rideY : groundY), col = rgb(t.c), v = i * 4;
       for (let k = 0; k < 4; k++) { const X = t.x + (t.q ? t.q[k][0] : U[k] ? 1 - inset : inset), Z = t.y + (t.q ? t.q[k][1] : V[k] ? 1 - inset : inset); y[k] = at(X, Z); p.setXYZ(v + k, X * M, y[k] + LIFT, Z * M); c.setXYZ(v + k, col.r, col.g, col.b); }
       const o = Math.abs(y[0] - y[2]) > Math.abs(y[1] - y[3]) + 1e-6 ? 1 : 0, q = [0, 1, 2, 0, 2, 3]; for (let k = 0; k < 6; k++) I.setX(i * 6 + k, v + (q[k] + o) % 4);
     });

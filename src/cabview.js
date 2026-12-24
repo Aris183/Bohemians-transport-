@@ -7,7 +7,7 @@ import { state } from './state.js';
 import { LAYOUT, surfaceAt } from './air.js';
 import { PADS } from './heli.js';
 import { TILE_M, T, B, SIZE, RENEW, isAirport, HSTEP, TRUCK_SPEED } from './config.js';
-import { tileCorners, isRailPassable, isPassable, railLaneAxis, railJoined, roadJoined, stubY, laneAxis, inTunnel, bridgeAxis, bridgeRun, bridgeBase, deckHeight, btype, DOORS } from './world.js';
+import { tileCorners, rampLevel, isRailPassable, isPassable, railLaneAxis, railJoined, roadJoined, stubY, laneAxis, inTunnel, bridgeAxis, bridgeRun, bridgeBase, deckHeight, btype, DOORS } from './world.js';
 import { bridgeParts, DECK } from './bridgeart.js';
 import { offRoad, headingOf, SINK_STEPS } from './drive.js';
 import { isCrossing, crossingRailAxis, gateDown, gateBroken } from './crossing.js';
@@ -113,7 +113,7 @@ function warpCurve(x, y) {
 // Výška mostovky (v hladinách) v místě u, v pole mostu m.
 const deckLev = (m, u, v) => m.base + deckHeight(m.type, m.i + (m.ax === 'x' ? u : v), m.len, !!m.base) / HSTEP;
 function hAt(px, py) {
-  if (px < 0 || py < 0 || px >= n || py >= n) return 0;
+  if (px < 0 || py < 0 || px >= n || py >= n) return 0; const lv = rampLevel(px, py); if (lv !== null) return lv;   // šikmý násep
   const x = px | 0, y = py | 0, u = px - x, v = py - y, i = (y * n + x) * 4, m = br[i >> 2];
   if (m && Math.abs((m.ax === 'x' ? v : u) - 0.5) < m.half) return deckLev(m, u, v);
   let h = corners[i] * (1 - u) * (1 - v) + corners[i + 1] * u * (1 - v) + corners[i + 2] * u * v + corners[i + 3] * (1 - u) * v;
