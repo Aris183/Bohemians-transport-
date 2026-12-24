@@ -86,7 +86,7 @@ function words(plan, span) {
   if (why) return { tip: '<em>tady to nejde</em>', bad: true, note: why };
   const bad = plan.count ? 1 - plan.ok : plan.tiles.length - plan.ok, no = plan.why || (plan.poor ? 'nemáš dost peněz' : plan.ok ? fields(bad) + ' nejde' : 'tady to nejde');
   const n = plan.need ? plan.need.length : plan.count ? plan.tiles.length : plan.ok, cost = plan.cost < 0 ? '+' + kc(-plan.cost) : kc(plan.cost), text = plan.ok ? '<b>' + cost + '</b> · ' + fields(n) + (plan.curve ? ' · oblouk' : '') + (plan.hill ? '<br>' + plan.hill : '') + (plan.terra ? '<br>srovnat na výšku ' + plan.height : '') + (plan.gap ? '<br><em>nespojí se</em>' : '') : '';
-  return { tip: text + (bad ? (text ? '<br>' : '') + '<em>' + no + '</em>' : ''), bad: !plan.ok, note: st ? st.info : plan.gap ? GAP_NOTE[plan.mode] : plan.msg || '' };
+  return { tip: text + (bad || plan.steep ? (text ? '<br>' : '') + '<em>' + no + '</em>' : ''), bad: !plan.ok, note: st ? st.info : plan.gap ? GAP_NOTE[plan.mode] : plan.msg || '' };
 }
 // Délka strany pole na obrazovce pod prstem (jak daleko za roh musí prst ujet, aby vznikl oblouk).
 const A = { x: 0, y: 0, z: 0 }, C = { x: 0, y: 0, z: 0 };
