@@ -177,9 +177,14 @@ export function buildTestWorld() {
   { const hp = state.stations.filter(s => s.heli); if (hp.length > 1) [['mi8', 0], ['mi2', 1]].forEach(([id, mail]) => { const m = buyHeli(state.depots.find(d => d.heli), vehicleById('heli_' + id), !!mail); note('vrtulník ' + id, /koupen/.test(m) ? 'Postaveno do hangáru.' : m); }); }
   // ---- pivovar (y 28): celý řetězec po silnici, auta s hotovou trasou v depu ----
   { ind('well', B.WELL, 3, 25, { water: 0, mined: 0 }); ind('hopyard', B.HOPYARD, 9, 25, { ...crops.hopyard }); ind('farm', B.FARM, 15, 25, { grain: 0, mined: 0 }); ind('brewery', B.BREWERY, 22, 24, { ...crops.brewery }); ind('vineyard', B.VINEYARD, 30, 25, { ...crops.vineyard });
-    note('silnice pivovar', commitLine('road', { x: 3, y: 28 }, { x: 33, y: 28 })); note('silnice k pivovaru', commitLine('road', { x: 26, y: 15 }, { x: 26, y: 27 })); note('depo pivovar', put('depot', 28, 29));
+    note('silnice pivovar', commitLine('road', { x: 3, y: 28 }, { x: 33, y: 28 })); note('silnice k pivovaru', commitLine('road', { x: 26, y: 14 }, { x: 26, y: 28 })); note('depo pivovar', put('depot', 28, 29));
     const depot = state.depots[state.depots.length - 1], at = [4, 10, 16, 24, 31].map(x => [x, 28]).concat([[20, 14]]).map(([x, y]) => { note('zastávka pivovar ' + x, put('stop', x, y)); return state.stations[state.stations.length - 1].id; });
     [[buyWaterTruck, 0, 1, 'voda'], [buyHopTruck, 1, 3, 'chmel'], [buyGrainTruck, 2, 3, 'obilí'], [buyBeerTruck, 3, 5, 'pivo'], [buyWineTruck, 4, 5, 'víno']].forEach(([buy, a, b, n]) => { note('auto ' + n, buy(depot)); state.trucks[state.trucks.length - 1].orders = [{ id: at[a] }, { id: at[b] }]; }); }
+  // ---- souběžné silnice (x 64–92, y 98–100): dvě silnice těsně vedle sebe, každá se svým autobusem; třetí je s druhou propojená tahem (raillinks.js) ----
+  { [98, 99].forEach(y => { note('souběžná silnice ' + y, commitLine('road', { x: 64, y }, { x: 92, y })); [66, 90].forEach(x => note('zastávka souběh ' + x + ',' + y, put('paxStop', x, y))); });
+    note('souběžná silnice 100', commitLine('road', { x: 72, y: 100 }, { x: 84, y: 100 })); [72, 84].forEach(x => note('propojení silnic ' + x, commitLine('road', { x, y: 99 }, { x, y: 100 })));
+    note('depo souběh S', put('depot', 69, 97)); note('depo souběh J', put('depot', 69, 100));
+    [[97, 98], [100, 99]].forEach(([dy, y]) => { note('autobus souběh ' + y, buyBus(state.depots.find(d => d.x === 69 && d.y === dy))); state.trucks[state.trucks.length - 1].orders = [66, 90].map(x => ({ id: state.stations.find(s => s.x === x && s.y === y).id })); }); }
   // ---- sídlo firmy (hq.js): třetí stupeň, každý další měsíc o stupeň vyroste (hodnota firmy na to stačí) ----
   { let best = null; for (let y = 2; y < 30; y++) for (let x = 2; x < 40; x++) { const d = Math.hypot(x - 24, y - 11); if ((!best || d < best[2]) && canPlace('hq', x, y).ok) best = [x, y, d]; } note('sídlo firmy', best ? put('hq', best[0], best[1]) : 'nenašlo se místo'); if (state.firm.hq) state.firm.hq.lv = 3; state.firm.name = 'Bohemia Trans'; state.firm.logo = 3; state.firm.color = 1; }
   state.money = 800000;

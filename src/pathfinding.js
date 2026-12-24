@@ -1,7 +1,7 @@
 // Hledání nejkratší cesty po silnici (prohledávání do šířky).
 import { N } from './config.js';
 import { state } from './state.js';
-import { isPassable, laneAxis, isRailPassable, isWired, railLaneAxis, railJoined, depotDoor, dgLinks } from './world.js';
+import { isPassable, laneAxis, isRailPassable, isWired, railLaneAxis, railJoined, roadJoined, dgLinks } from './world.js';
 
 // Vrací seznam polí od startu k nejbližšímu poli, pro které isGoal(x, y) platí, nebo null.
 // rail = true: hledá po kolejích (vlak), jinak po silnicích.
@@ -29,13 +29,7 @@ export function bfs(sx, sy, isGoal, rail, avoid, elec, gate) {
       const diag = d[0] && d[1];
       if (a0 === undefined) a0 = lane(cx, cy);
       if (diag) { if (lane(x, y) || a0) continue; }   // šikmo se nevjíždí na nádraží, most ani do tunelu
-      else if (rail) { if (!railJoined(cx, cy, d[0], d[1], a0)) continue; }   // spojené koleje (world.js): i nádraží, most, tunel a vrata depa
-      else {
-        const dc = depotDoor(cx, cy), dn = depotDoor(x, y);   // do depa a z něj jen vraty
-        if ((dc && (dc[0] !== d[0] || dc[1] !== d[1])) || (dn && (dn[0] !== -d[0] || dn[1] !== -d[1]))) continue;
-        const ax = d[0] ? 'x' : 'y', a1 = lane(x, y);   // na most a průjezdnou zastávku se jezdí jen po jejich délce, ne ze strany
-        if ((a1 && a1 !== ax) || (a0 && a0 !== ax)) continue;
-      }
+      else if (!(rail ? railJoined : roadJoined)(cx, cy, d[0], d[1], a0)) continue;   // spojené koleje nebo silnice (world.js): i zastávka, most, tunel a vrata depa
       seen[k] = run; prev[k] = c; queue[len++] = k;
     }
   }

@@ -7,7 +7,7 @@
 import { T, B, COST, UPHILL_SPEED, HOLE_DAMAGE, bridgeType } from './config.js';
 import { state, notify } from './state.js';
 import { bfs } from './pathfinding.js';
-import { isPassable, laneAxis, railLaneAxis, depotDoor, inMap, rawCorners, groundAt } from './world.js';
+import { isPassable, laneAxis, railLaneAxis, roadJoined, inMap, rawCorners, groundAt } from './world.js';
 import { trainPoints, redAhead } from './traffic.js';
 import { gateClosed, gateDown, gateBroken, isCrossing, crossingRailAxis } from './crossing.js';
 import { forces } from './motion.js';
@@ -34,13 +34,8 @@ const goalOf = k => k.returning || k.service ? k.home : hasRoute(k) ? curStop(k)
 const navFrom = (a, goal) => goal.tile ? [] : belongs(goal, a.x, a.y) ? [] : bfs(a.x, a.y, (x, y) => belongs(goal, x, y), false);
 
 // ---- kam se smí ----
-// Smí auto po silnici z pole (x, y) směrem (dx, dy)? Stejná pravidla jako hledání cesty (pathfinding.js).
-function link(x, y, dx, dy) {
-  const a = x + dx, b = y + dy; if (!inMap(a, b) || !isPassable(x, y) || !isPassable(a, b)) return false;
-  const dc = depotDoor(x, y), dn = depotDoor(a, b), ax = dx ? 'x' : 'y', l0 = laneAxis(x, y), l1 = laneAxis(a, b);
-  if ((dc && (dc[0] !== dx || dc[1] !== dy)) || (dn && (dn[0] !== -dx || dn[1] !== -dy))) return false;
-  return !((l0 && l0 !== ax) || (l1 && l1 !== ax));
-}
+// Smí auto po silnici z pole (x, y) směrem (dx, dy)? Stejné pravidlo jako hledání cesty (world.js).
+const link = roadJoined;
 const platform = (x, y) => state.bld[y][x] === B.RSTOP;
 const onTrack = (x, y) => inMap(x, y) && (!!state.rail[y][x] || platform(x, y));   // pole, po kterém jezdí vlaky
 // Proč se na pole vůbec nedá vjet (null = dá).

@@ -26,7 +26,7 @@ import { isCrossing, crossingRailAxis, gateDown, gateBroken } from './crossing.j
 import { offRoad, headingOf, SINK_STEPS } from './drive.js';
 import { reachType, canPlace } from './buildings.js';
 import { nearOf } from './config.js';
-import { isMouth, bridgeRun, deckHeight, DECK_H, btype, bridgeBase, isWired, rectDist, DOORS, depotDoor, doorFaces, bridgeAxis, stopAxis, laneAxis, slopeAxis, tileCorners, tileBase, groundAt, foundLevel, maxHeight, inTunnel, stationAtTile, stW, stH, dgLinks, railJoined, stubY } from './world.js';
+import { isMouth, bridgeRun, deckHeight, DECK_H, btype, bridgeBase, isWired, rectDist, DOORS, depotDoor, bridgeAxis, stopAxis, slopeAxis, tileCorners, tileBase, groundAt, foundLevel, maxHeight, inTunnel, stationAtTile, stW, stH, dgLinks, railJoined, roadJoined, stubY } from './world.js';
 import { settings } from './settings.js';
 import { seeOf } from './seethrough.js';
 import { airportGround, airportBuildings, planeArt } from './airart.js';
@@ -138,17 +138,6 @@ function band(x, y, arms, w, col) {
   poly(lifted([[cx - w, cy - w], [cx + w, cy - w], [cx + w, cy + w], [cx - w, cy + w]], 0, z), col);
   arms.forEach(([dx, dy]) => poly(lifted(armPts(x, y, dx, dy, w), 0, z), col));
 }
-// Napojí se silnice na sousední pole? (silnice, zastávka, depo, nebo most, který vede tímto směrem)
-function roadLink(x, y, dx, dy = 0) {   // (dx, dy) = směr od vlastního pole k sousednímu (x, y)
-  if (!inM(x, y)) return false;
-  const b = state.bld[y][x];
-  const ax = dx ? 'x' : 'y';
-  if (b === B.DEPOT) return doorFaces(x, y, -dx, -dy);   // do depa vedou silnice jen k vratům
-  if (b === B.STOP) return stopAxis(x, y) === ax;   // na průjezdnou zastávku jen po její délce
-  const la = state.road[y][x] && laneAxis(x, y); if (la && la !== ax) return false;   // na silnici na svahu jen po směru svahu
-  if (state.tunnel[y][x] === (dx ? 1 : 2) && inTunnel(x, y)) return true;   // vjezd do silničního tunelu: silnice vede až k otvoru
-  return state.road[y][x] || isRoadBld(b) || (state.bridge[y][x] && state.bridge[y][x] < 4 && bridgeAxis(x, y) === ax);
-}
 // Má pole silnici nakreslenou v podkladu? (silnice a vnitřek velkých zastávek)
 const hasRoadLayer = (x, y) => { const b = state.bld[y][x]; return state.road[y][x] || b === B.LOAD || b === B.UNLOAD || b === B.PAX; };
 // ---- koleje: ke každému sousednímu poli s kolejí vede rameno, na svahu jen po jeho směru; samotné kreslení je v railart.js ----
@@ -211,7 +200,7 @@ function stationYard(x, y) {
   poly(lifted([[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]], 0), roadTex('road', texS));
   DIRS.forEach(([dx, dy]) => {
     const nx = x + dx, ny = y + dy, no = inM(nx, ny) && state.org[ny][nx];
-    if ((no && no.x === o.x && no.y === o.y) || roadLink(nx, ny, dx, dy)) return;   // uvnitř zastávky nebo vjezd
+    if ((no && no.x === o.x && no.y === o.y) || roadJoined(x, y, dx, dy)) return;   // uvnitř zastávky nebo vjezd
     const ex = x + 0.5 + dx * 0.5, ey = y + 0.5 + dy * 0.5;
     line(PZ(ex - dy * 0.5, ey - dx * 0.5), PZ(ex + dy * 0.5, ey + dx * 0.5), '#5f5c52', 1.6);
   });
@@ -219,8 +208,7 @@ function stationYard(x, y) {
 // Silnice na poli: edge = jen krajnice (kreslí se nejdřív na všech polích, aby nepřekryla vozovku sousedního pole), jinak vozovka.
 function roadLayer(x, y, edge) {
   if (!state.road[y][x]) { if (!edge) stationYard(x, y); return; }
-  const sa = laneAxis(x, y);   // průjezdná zastávka nebo svah: silnice jen jedním směrem
-  const arms = DIRS.filter(([dx, dy]) => roadLink(x + dx, y + dy, dx, dy) && (!sa || sa === (dx ? 'x' : 'y')));
+  const arms = DIRS.filter(([dx, dy]) => roadJoined(x, y, dx, dy));   // stejné pravidlo, podle jakého jezdí auta
   if (edge) { if (look.level < 2) band(x, y, arms, 0.41, texture('scatter', texS)); band(x, y, arms, 0.35, roadTex('verge', texS)); return; }
   band(x, y, arms, 0.3, roadTex('road', texS));    // vozovka
   arms.forEach(([dx, dy]) => {   // vjezd do velké zastávky přes celou šířku pole, aby mezi vjezdy nezůstala tráva
@@ -483,7 +471,7 @@ const stationOf = (ox, oy) => stationAtTile(ox, oy) || { kind: 'load', axis: 'x'
 // stojí nástupiště s průhlednou střechou; vjezdy zůstanou volné.
 function drawStation(ox, oy) {
   const st = stationOf(ox, oy), roof = ROOF[st.kind] || ROOF.load;
-  const open = (x, y) => inM(x, y) && (state.road[y][x] || state.bridge[y][x] || isRoadBld(state.bld[y][x]));
+  const open = (x, y) => roadJoined(ox, oy, x - ox, y - oy);
   const segs = [];   // úseky nástupiště: [x, y, w, d]
   if (!open(ox, oy - 1)) segs.push([ox + 0.02, oy + 0.02, 0.96, 0.14]);   // vzadu vpravo
   if (!open(ox - 1, oy)) segs.push([ox + 0.02, oy + 0.02, 0.14, 0.96]);   // vzadu vlevo
