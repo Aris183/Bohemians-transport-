@@ -284,7 +284,7 @@ Když auto nenajde cestu, napíše to v panelu („nenašlo cestu – spoj zast�
 - **Průhlednost (`seethrough.js`, 🏠 na dolní liště nebo klávesa X):** panel jako v OpenTTD. Horní řada zprůhlední druh věcí (popisky, stromy, domy, podniky, nádraží a depa, mosty, vedení), spodní řada „skrýt“ je úplně schová. Je to jen vzhled, uložené hry se to netýká.
 - **Automatické ukládání:** každý Nový rok do zvláštní pozice „Automaticky“ (v Nahrát hru nahoře), vypíná se v Nastavení. Testovací svět se neukládá.
 - **Uložit hru / Nahrát hru:** 3 pozice v úložišti prohlížeče (localStorage). Uložená hra zůstává jen v tom prohlížeči a na tom zařízení. V seznamu pozic je vidět i velikost mapy; hra se nahraje ve své velikosti.
-- **Nastavení:** nápověda zapnuto/vypnuto, velká tlačítka, kvalita grafiky (nízká / střední / vysoká), celá obrazovka, **ukazatel FPS**, **inflace cen** (vypnutá / nízká / střední / vysoká), **provozní náklady** (ceny pro začátek hry; nízké: auto 15 Kč/měsíc, silnice zdarma; střední: auto 30 Kč/měsíc + 1 Kč za pole, silnice 2 Kč za 10 polí; vysoké: auto 75 Kč + 3 Kč za pole, silnice 5 Kč za 10 polí). Nastavení je v hlavním menu i v menu pauzy.
+- **Nastavení:** nápověda zapnuto/vypnuto, velká tlačítka, kvalita grafiky (nízká / střední / vysoká), celá obrazovka, **nezhasínat displej**, **ukazatel FPS**, **inflace cen** (vypnutá / nízká / střední / vysoká), **provozní náklady** (ceny pro začátek hry; nízké: auto 15 Kč/měsíc, silnice zdarma; střední: auto 30 Kč/měsíc + 1 Kč za pole, silnice 2 Kč za 10 polí; vysoké: auto 75 Kč + 3 Kč za pole, silnice 5 Kč za 10 polí). Nastavení je v hlavním menu i v menu pauzy.
 - **Roční období** a **Počasí na obrazovce** (výchozí zapnuto) jsou jen vzhled; simulace běží stejně i po vypnutí. V Testovacím světě jsou v Nastavení tlačítka 🧪 Skočit na další období, déšť nebo sněžení (datum se posune dopředu).
 - **Ukazatel FPS:** v horní liště ukazuje, kolik snímků za vteřinu se kreslí a kolik ms trvá jeden snímek. Hodí se ke kontrole plynulosti na telefonu. Když hra běží, kreslí se nejvýš 20 snímků za vteřinu (to stačí na animace). Při posouvání mapy prstem až tolik, kolik zvládne obrazovka.
 
@@ -345,6 +345,9 @@ src/           veškerý kód hry (jedna plochá složka)
 | `linetool.js` | Co vznikne z tahu nástrojem (čára, obdélník, oblouk kolejí): společné pro 2D mapu i 3D svět. |
 | `route.js` | Úseky trasy vozidla po polích pro zvýraznění ve 3D světě. |
 | `bankrupt.js` | Volby při bankrotu (půjčka, prodej, konec): společné pro 2D hru i 3D svět. |
+| `phone.js` | Chování na telefonu: ruší nabídky prohlížeče nad textem, obnovuje celou obrazovku při dotyku, drží rozsvícený displej (Screen Wake Lock), nabízí přidání na plochu (`manifest.webmanifest`, `icon.svg` v kořeni; bez service workeru). |
+| `keepscroll.js` | Posun panelů a seznamů přežije překreslení (`keep`); dokud je na panelu prst nebo seznam dojíždí, samovolné překreslení počká (`touching`, `whenFree`). Nový panel, který se sám obnovuje, kresli přes `keep`. |
+| `thumbs.js` | Obrázky vozidel v depu. Kreslí je vedlejší vlákno `lab/thumbworker.js` z 3D modelů (`lab/thumb3d.js`, softwarově bez WebGL); hotové zůstanou v paměti. |
 | `depotui.js` | Okno depa (seznam vozidel, vyslání, prodej) a okno Nová vozidla (seznam druhů, podrobnosti, Postavit) podle OpenTTD; platí pro silniční i železniční depo. |
 | `interface.js` | Horní lišta, tlačítka nástrojů a podnabídka Cesty (`MENUS`), panel náhledu stavby, panel budovy a depa, panel auta, banka, výběr mostu, nápovědy. Panely vlevo nahoře otevírá `openPanel()`. |
 | `savefile.js` | Uložená hra jako soubor `.txt`: stažení, sdílení, výběr k nahrání. Cizí soubor se značkou `<` nebo `\` se odmítne (`loadText` v `saves.js`), protože hra jména vypisuje jako HTML. |

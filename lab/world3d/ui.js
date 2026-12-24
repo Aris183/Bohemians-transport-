@@ -32,7 +32,7 @@ export const inWorld = t => t.replaceAll('Infrastruktura', 'Energie');   // tak 
 export function hint(t, s = 6) { const e = el('hint'); e.innerHTML = inWorld(t); e.className = t ? '' : 'off'; clearTimeout(hintT); hintT = setTimeout(() => { e.className = 'off'; }, s * 1000); }
 
 // ---------- okno s nabídkou (obsah je v menu3.js) ----------
-export function open(title, note, body) { const o = el('ov'); o.textContent = ''; const w = document.createElement('div'); w.className = 'win'; w.innerHTML = '<h2>' + title + '</h2>' + (note ? '<p>' + note + '</p>' : ''); body(w); o.append(w); o.hidden = false; }
+export function open(title, note, body) { const o = el('ov'), was = !o.hidden && o.firstChild, top = was && was.dataset.t === title ? was.scrollTop : 0; o.textContent = ''; const w = document.createElement('div'); w.className = 'win'; w.dataset.t = title; w.innerHTML = '<h2>' + title + '</h2>' + (note ? '<p>' + note + '</p>' : ''); body(w); o.append(w); o.hidden = false; w.scrollTop = top; }   // přepnutí volby na stejné obrazovce neodskočí nahoru
 export const close = () => { el('ov').hidden = true; };
 export const closeWindow = close, message = (title, text, items) => open(title, text, w => list(w, [...items, ['🚂 Nová hra', () => { location.href = '../?nova'; }], ['📂 Uložené hry', () => { location.href = '../?hry'; }]]));   // okno se zprávou a volbami (bankrot)
 export function list(w, items) { const d = document.createElement('div'); d.className = 'list'; items.forEach(([t, fn, off, main]) => { const b = document.createElement('button'); b.textContent = t; b.disabled = !!off; if (main) b.className = 'main'; b.onclick = fn; d.append(b); }); w.append(d); }
