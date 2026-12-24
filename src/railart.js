@@ -3,7 +3,7 @@
 // Tvar koleje v poli (rovná, oblouk, zlom 45°, výhybka, křížení) závisí jen na tom, kam vedou její ramena; spočítá se jednou a pamatuje si ho SHAPES.
 import { look, snowVeil, snowOn } from './seasons.js';
 import { TW, TH, HSTEP } from './config.js';
-import { tileCorners, isRamp, inTile, rawCorners, landAt } from './world.js';
+import { tileCorners, isRamp, onRamp, rawCorners, landAt } from './world.js';
 import { texture } from './groundart.js';
 
 const HW = TW / 2, HH = TH / 2, R2 = Math.SQRT1_2;
@@ -81,7 +81,7 @@ function buildTracks(tiles, gauge, lod, part) {
     const q = shapeOf(t.dirs, t.cross, gauge, t.curve), c = tileCorners(t.x, t.y), X = (t.x - t.y) * HW, Y = (t.x + t.y + 1) * HH, flat = c[0] === c[1] && c[1] === c[2] && c[2] === c[3], ramp = isRamp(t.x, t.y);
     if (ramp && part !== 'top') bankOf(banks, t, q.sides, c);
     const put = (p, pts, dy, close) => pts.forEach(([a, b, ma, mb], i) => {
-      let z = c[0]; if (ramp) z = inTile(c, ma + 0.5, mb + 0.5); else if (!flat) { const u = Math.max(0, Math.min(1, a + 0.5)), v = Math.max(0, Math.min(1, b + 0.5)); z = c[0] * (1 - u) * (1 - v) + c[1] * u * (1 - v) + c[2] * u * v + c[3] * (1 - u) * v; }
+      let z = c[0]; if (ramp) z = onRamp(c, ma + 0.5, mb + 0.5); else if (!flat) { const u = Math.max(0, Math.min(1, a + 0.5)), v = Math.max(0, Math.min(1, b + 0.5)); z = c[0] * (1 - u) * (1 - v) + c[1] * u * (1 - v) + c[2] * u * v + c[3] * (1 - u) * v; }
       const px = X + (a - b) * HW, py = Y + (a + b) * HH - z * HSTEP + dy; if (i) p.lineTo(px, py); else p.moveTo(px, py); if (close && i === pts.length - 1) p.closePath();
     });
     if (!lod && !t.bare && part !== 'top') q.edge.forEach(l => put(edge, l, 0, true));
@@ -97,8 +97,8 @@ function buildTracks(tiles, gauge, lod, part) {
 function bankOf(out, t, sides, c) {
   const at = (x, y, z) => [(x - y) * HW, (x + y) * HH - z * HSTEP];
   for (const l of sides) {
-    const P = l.map(([a, b, ma, mb, nx, ny]) => { const x = t.x + 0.5 + a, y = t.y + 0.5 + b, z = inTile(c, ma + 0.5, mb + 0.5), h = z - landAt(x, y), o = Math.min(BANK, Math.max(0, h) * 0.33); return { a: at(x, y, z), b: at(x + nx * o, y + ny * o, Math.min(z, landAt(x + nx * o, y + ny * o))), h }; });
-    for (let i = 1; i < P.length; i++) { const p = P[i - 1], q = P[i], n = l[i]; if (p.h < 0.02 && q.h < 0.02) continue; out.push([[p.a, q.a, q.b, p.b], snowOn(n[4] + n[5] < 0 ? '#8f9560' : n[4] > n[5] ? '#6f7747' : '#96a062', 0.8)]); }
+    const P = l.map(([a, b, ma, mb, nx, ny]) => { const x = t.x + 0.5 + a, y = t.y + 0.5 + b, z = onRamp(c, ma + 0.5, mb + 0.5), h = z - landAt(x, y), o = Math.min(BANK, Math.max(0, h) * 0.33); return { a: at(x, y, z), b: at(x + nx * o, y + ny * o, Math.min(z, landAt(x + nx * o, y + ny * o))), h }; });
+    for (let i = 1; i < P.length; i++) { const p = P[i - 1], q = P[i], n = l[i]; if (p.h < 0.02 && q.h < 0.02) continue; out.push([[p.a, q.a, q.b, p.b], snowOn(n[4] + n[5] < 0 ? '#7c9a45' : n[4] > n[5] ? '#587636' : '#86a44c', 0.8)]); }
   }
 }
 // Kolejnice: tmavý rezavý bok a lesklé temeno. k = body obrazovky na pixel mapy (zdálky musí být čára silnější, aby nezmizela).

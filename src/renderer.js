@@ -26,7 +26,7 @@ import { isCrossing, crossingRailAxis, gateDown, gateBroken } from './crossing.j
 import { offRoad, headingOf, SINK_STEPS } from './drive.js';
 import { reachType, canPlace } from './buildings.js';
 import { nearOf } from './config.js';
-import { isMouth, isRamp, rampLevel, bridgeRun, deckHeight, DECK_H, btype, bridgeBase, isWired, rectDist, DOORS, depotDoor, bridgeAxis, stopAxis, slopeAxis, tileCorners, tileBase, groundAt, foundLevel, maxHeight, inTunnel, stationAtTile, stW, stH, dgLinks, railJoined, roadJoined, stubY } from './world.js';
+import { isMouth, isRamp, rampLevel, onRamp, bridgeRun, deckHeight, DECK_H, btype, bridgeBase, isWired, rectDist, DOORS, depotDoor, bridgeAxis, stopAxis, slopeAxis, tileCorners, tileBase, groundAt, foundLevel, maxHeight, inTunnel, stationAtTile, stW, stH, dgLinks, railJoined, roadJoined, stubY } from './world.js';
 import { settings } from './settings.js';
 import { seeOf } from './seethrough.js';
 import { airportGround, airportBuildings, planeArt } from './airart.js';
@@ -417,7 +417,7 @@ function drawWire(x, y, front, lod) {
   }
   const cv = curveOf(x, y), seg = (a, b, w) => { line(wireOver(a[0], a[1], WIRE_Z, a[2]), wireOver(b[0], b[1], WIRE_Z, b[2]), '#23262b', w); if (!lod) line(wireOver(a[0], a[1], CATEN_Z, a[2]), wireOver(b[0], b[1], CATEN_Z, b[2]), 'rgba(50,54,60,.7)', 0.4); };
   if (cv && arms.length === 2) { let p = null; for (let i = 0; i <= 5; i++) { const q = arcPoint(x, y, cv[0], cv[1], Math.PI / 2 * i / 5, 1); if (p) seg(p, q, 0.7); p = q; } }
-  else if (big && arms.length === 2) { let p = null; for (let i = 0; i <= 6; i++) { const [a, b] = big.at(big.len * i / 6), m = isRamp(x, y) && big.mid(big.len * i / 6), q = [x + 0.5 + a, y + 0.5 + b, m ? rampLevel(x + 0.5 + m[0], y + 0.5 + m[1]) * HSTEP : undefined]; if (p) seg(p, q, 0.7); p = q; } }   // velký oblouk
+  else if (big && arms.length === 2) { let p = null; for (let i = 0; i <= 6; i++) { const [a, b] = big.at(big.len * i / 6), m = isRamp(x, y) && big.mid(big.len * i / 6), q = [x + 0.5 + a, y + 0.5 + b, m ? onRamp(tileCorners(x, y), 0.5 + m[0], 0.5 + m[1]) * HSTEP : undefined]; if (p) seg(p, q, 0.7); p = q; } }   // velký oblouk
   else arms.forEach(([dx, dy]) => seg([x + 0.5, y + 0.5], [x + 0.5 + dx / 2, y + 0.5 + dy / 2], 0.7));
   if (ax) {
     line(at(mu, back ? -0.5 : 0.07, MAST_Z - 1), at(mu, 0.56, MAST_Z - 1), '#7d848c', 1); line(at(mu, 0.5, MAST_Z - 1), at(mu, 0.5, WIRE_Z), '#8a4a2a', 0.7);

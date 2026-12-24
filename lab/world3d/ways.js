@@ -1,7 +1,7 @@
 // Cesty: silnice, koleje, přejezdy, mosty, portály tunelů, trolej, elektrické vedení a závory. Návěstidla jsou v sigmodel.js. Vše se zapisuje do geometrie bloku krajiny (buf.js).
 import { N, B } from '../../src/config.js';
 import { state } from '../../src/state.js';
-import { isRamp, tileCorners, inTile, inTunnel, tunnelAxis, bridgeAxis, bridgeRun, bridgeBase, btype, laneAxis, slopeAxis, stopAxis, DOORS } from '../../src/world.js';
+import { isRamp, tileCorners, onRamp, inTunnel, tunnelAxis, bridgeAxis, bridgeRun, bridgeBase, btype, laneAxis, slopeAxis, stopAxis, DOORS } from '../../src/world.js';
 import { bridgeParts, DECK, PIER } from '../../src/bridgeart.js';
 import { isCrossing, crossingRailAxis } from '../../src/crossing.js';
 import { powerNet } from '../../src/power.js';
@@ -61,7 +61,7 @@ function rails(b, pts, up = 0) {
 }
 // Kolejové pásy na poli: seznam čar. Rovná trať vcelku, kolmá ramena obloukem, zlom o 45° podle velkého oblouku (curves.js).
 export function trackLines(x, y, up = RAIL_UP) {
-  const { dirs, curve } = trackAt(x, y), out = [], e = d => [0.5 + d[0] / 2, 0.5 + d[1] / 2], ramp = isRamp(x, y) ? tileCorners(x, y) : null, H = (u, v, k = 0) => ramp ? inTile(ramp, u, v) * LEV + up + k : tileY(x, y, 0.5, 0.5, up + k);   // na náspu se výška bere z bodu (u, v) na ose trati, proto je kolej napříč vždy vodorovná
+  const { dirs, curve } = trackAt(x, y), out = [], e = d => [0.5 + d[0] / 2, 0.5 + d[1] / 2], ramp = isRamp(x, y) ? tileCorners(x, y) : null, H = (u, v, k = 0) => ramp ? onRamp(ramp, u, v) * LEV + up + k : tileY(x, y, 0.5, 0.5, up + k);   // na náspu se výška bere z bodu (u, v) na ose trati, proto je kolej napříč vždy vodorovná
   if (curve && dirs.length === 2) { const n = Math.max(4, Math.ceil(curve.len * 5)); out.push(Array.from({ length: n + 1 }, (_, i) => { const q = curve.at(curve.len * i / n), m = curve.mid(curve.len * i / n); return [(x + 0.5 + q[0]) * M, H(0.5 + m[0], 0.5 + m[1]), (y + 0.5 + q[1]) * M, -q[3], q[2]]; })); return out; }
   const used = new Set(), key = d => d[0] + ',' + d[1], flat = !!ramp || !slopeAxis(x, y), way = (A, C, k, n = 1) => ramp ? Array.from({ length: n + 1 }, (_, i) => { const u = A[0] + (C[0] - A[0]) * i / n, v = A[1] + (C[1] - A[1]) * i / n, L = Math.hypot(C[0] - A[0], C[1] - A[1]); return [(x + u) * M, H(u, v, k), (y + v) * M, (A[1] - C[1]) / L, (C[0] - A[0]) / L]; }) : straight(x, y, ...A, ...C, up + k);
   for (let i = 0; i < dirs.length; i++) for (let j = i + 1; j < dirs.length; j++) {

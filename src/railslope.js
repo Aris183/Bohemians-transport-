@@ -2,7 +2,7 @@
 // Hledá se nejlevnější průběh po celé délce tahu tak, aby výška na hranici dvou polí byla pro obě stejná. Počítá se v půlkách hladiny.
 import { COST } from './config.js';
 import { state } from './state.js';
-import { rampCode, rampCorners, rawCorners, tileCorners, inMap, isRamp, isRailPassable, railLaneAxis, edgeLevel } from './world.js';
+import { rampCode, rampCorners, rawCorners, tileCorners, onRamp, inMap, isRamp, foundLevel, isRailPassable, railLaneAxis, edgeLevel } from './world.js';
 
 export const FILL_MAX = 2;   // nejvyšší násep nad terénem (hladiny), stejně jako základy staveb
 const FILL = FILL_MAX * 2, STEP = 2;   // STEP = o kolik smí kolej vystoupat na jednom poli (půlky hladiny); šikmé pole je delší, takže je tam stoupání mírnější než na rovné koleji
@@ -35,7 +35,7 @@ function shapes(x, y, din, dout, axis, cross) {
     for (let p = raw[a] * 2; p <= raw[a] * 2 + FILL; p++) for (let q = Math.max(raw[b] * 2, p - STEP); q <= Math.min(raw[b] * 2 + FILL, p + STEP); q++) { if (flat && p === q && p === top * 2) continue; const f = rampCode(2 + k, p, q); add(rampCorners(f), f); }
     return out;
   }
-  // Zlom z rovné koleje do šikmé nebo konec šikmé: tři rohy v jedné celé výšce (navazuje na rovnou kolej), roh šikmého spoje nejvýš o půl hladiny jinak.
+  // Zlom z rovné koleje do šikmé nebo konec šikmé: tři rohy v jedné celé výšce (navazuje na rovnou kolej), roh šikmého spoje nejvýš o půl hladiny jinak: od středu pole k němu je stejný sklon jako na průběžném poli.
   const i = cornerOf(diag(din) ? din : dout); let e0 = 0; raw.forEach((h, j) => { if (j !== i) e0 = Math.max(e0, h); });
   for (let e = e0; e <= e0 + FILL_MAX; e++) for (let h = e * 2 - 1; h <= e * 2 + 1; h++) { if (h < 0 || (flat && h === e * 2 && e === top)) continue; const f = rampCode(4 + i, h, e * 2); add(rampCorners(f), f); }
   return out;
@@ -45,6 +45,8 @@ function crossingAt(p, q) {
   const dx = q.x - p.x, dy = q.y - p.y; if (!dx || !dy || !inMap(q.x, p.y) || !(state.dg[p.y][q.x] & (1 << [[1, 1], [1, -1], [-1, -1], [-1, 1]].findIndex(d => d[0] === -dx && d[1] === dy)))) return null;
   return tileCorners(q.x, p.y)[cornerOf([-dx, dy])] * 2;
 }
+// Základ stavby hned vedle rohu, přes který kolej přechází: níž než on by lože vedlo skrz jeho zeď.
+const wallAt = (p, q) => Math.max(...[[q.x, p.y], [p.x, q.y]].map(([x, y]) => inMap(x, y) ? foundLevel(x, y) : -1)) * 2;
 // Hotová kolej těsně za koncem tahu, ke které by se konec připojil: její výška, aby na ni násep navázal bez schodu.
 function meets(x, y, d) {
   const a = x + d[0], b = y + d[1]; if (!inMap(a, b) || !isRailPassable(a, b) || state.rail[b][a] === 2) return null;
@@ -56,7 +58,7 @@ const BREAK = 1e6, MISS = 400;
 export function railProfile(path, kind) {
   const n = path.length, dir = path.map((t, i) => { const q = path[i + 1]; return q ? [q.x - t.x, q.y - t.y] : null; });
   const use = path.map((t, i) => { const a = dir[i - 1], b = dir[i], st = [a, b].find(d => d && !diag(d)); return kind(t, st ? (st[0] ? 'x' : 'y') : null, diag(a) || diag(b)); });
-  const cr = path.map((t, i) => path[i + 1] && diag(dir[i]) ? crossingAt(t, path[i + 1]) : null), rows = [];
+  const cr = path.map((t, i) => path[i + 1] && diag(dir[i]) ? crossingAt(t, path[i + 1]) : null), wall = path.map((t, i) => path[i + 1] && diag(dir[i]) ? wallAt(t, path[i + 1]) : -2), rows = [];
   const lay = (i, li, lo) => {   // tvary pole i, když se spojuje s předchozím (li) a s dalším (lo)
     const t = path[i], din = li ? neg(dir[i - 1]) : null, dout = lo ? dir[i] : null;
     if (!use[i]) return li || lo ? [] : [{ cost: 0, no: true }];
@@ -75,7 +77,7 @@ export function railProfile(path, kind) {
       if ((li && !use[i - 1]) || (lo && !use[i + 1])) continue;
       for (const o of lay(i, li, lo)) {
         const a = li ? portOf(o.c, neg(dir[i - 1])) : '', b = lo ? portOf(o.c, dir[i]) : ''; if (a !== a || b !== b || (lo && cr[i] !== null && cr[i] !== b)) continue;
-        const p = prev.get(a); if (!p) continue; const cost = p.cost + o.cost + (lo || i === n - 1 ? 0 : BREAK) + (a !== '' && b !== '' ? Math.abs(a - b) * 0.01 : 0), was = row.get(b);
+        const p = prev.get(a); if (!p) continue; const cost = p.cost + o.cost + (lo || i === n - 1 ? 0 : BREAK) + (a !== '' && b !== '' ? Math.abs(a - b) * 0.01 : 0) + (b !== '' && b < wall[i] ? MISS : 0), was = row.get(b);
         if (!was || cost < was.cost - 1e-9) row.set(b, { cost, o, from: a });
       }
     }
@@ -83,7 +85,7 @@ export function railProfile(path, kind) {
   }
   const tiles = [], link = []; let key = '';
   for (let i = n - 1; i >= 0; i--) { const r = rows[i].get(key), o = r.o, t = path[i]; link[i] = key !== ''; tiles[i] = { x: t.x, y: t.y, ok: !o.no, old: !!o.old, f: o.f || 0, cost: o.no ? 0 : o.cost - (o.miss || 0), s: o.c, dout: key === '' ? null : dir[i], h: key }; key = r.from; }
-  let up = 0, down = 0, fill = 0; tiles.forEach((t, i) => { t.din = i && link[i - 1] ? neg(dir[i - 1]) : null; if (t.cost) fill++; if (i && link[i - 1]) { const mid = c => (c[0] + c[1] + c[2] + c[3]) / 4, d = mid(t.s) - mid(tiles[i - 1].s); if (d > 0) up += d; else down -= d; } });
+  let up = 0, down = 0, fill = 0; tiles.forEach((t, i) => { t.din = i && link[i - 1] ? neg(dir[i - 1]) : null; if (t.cost) fill++; if (i && link[i - 1]) { const mid = c => onRamp(c, 0.5, 0.5), d = mid(t.s) - mid(tiles[i - 1].s); if (d > 0) up += d; else down -= d; } });
   up = Math.round(up * 2) / 2; down = Math.round(down * 2) / 2;
   return { tiles, link, steep: link.some((l, i) => i < n - 1 && !l && !!use[i] && !!use[i + 1]), blocked: use.some(u => !u), fill, up, down };
 }
