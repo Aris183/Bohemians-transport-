@@ -10,6 +10,7 @@
 //  - dovoz (y 64): hraniční nádraží na východním okraji, trať přes řeku k elektrárně Dukovany; v depu (54, 65) čeká vlak s vagóny na palivo. Dukovany tu běží v každém roce, Temelín (66, 66) je do roku 2000 staveniště, které se asi za rok dostaví
 //  - pivovar (x 3–33, y 14–29): studna, chmelnice, farma, pivovar a vinohrad u silnice do Alfova; v depu (28, 29) čeká auto na vodu, chmel, obilí, pivo a víno s hotovou trasou
 //  - šikmá trať a oblouk ve svahu (x 64–88, y 74–91): náspy, stoupání, dvě nádraží a vlak
+//  - spojka mezi dvěma kolejemi ve svahu (x 68–69, y 80–81)
 //  - okruh se všemi typy semaforů (x 3–39, y 46–54)
 //  - letiště: velké (8×5) u Alfova a u Cetova, malé (4×4) u Alfova a u Betova; v hangárech je připravených sedm letadel
 //  - heliporty (2×2) u Betova a u Cetova, linka přes řeku; v hangáru jsou dva vrtulníky (cestující a pošta)
@@ -142,7 +143,7 @@ export function buildTestWorld() {
   // tunely se vjezdem přímo ve svahu a s mostem hned za výjezdem (x 44–65, y 2 silnice, y 5 kolej): pohled z kabiny výjezdem na most
   for (let y = 0; y <= 8; y++) for (let x = 49; x <= 58; x++) state.hgt[y][x] = Math.min(2, x - 49, 58 - x, y, 8 - y);
   [['silnice', 'road', 'tunnel', 2, 'depot'], ['trať', 'rail', 'railTunnel', 5, 'railDepot']].forEach(([n, m, tn, y, dp]) => { note('tunel ve svahu ' + n, commitLine(tn, { x: 49, y }, { x: 57, y })); note(n + ' ke svahu', commitLine(m, { x: 44, y }, { x: 48, y })); note(n + ' k mostu', commitLine(m, { x: 58, y }, { x: 59, y })); bridge('most za tunelem ' + n, { x: 59, y }, { x: 62, y }, m === 'rail'); note(n + ' za mostem', commitLine(m, { x: 63, y }, { x: 65, y })); note('depo u svahu ' + n, put(dp, 46, y + 1)); });
-  note('trať na svahu', commitLine('rail', { x: 62, y: 80 }, { x: 78, y: 80 })); note('silnice na svahu', commitLine('road', { x: 62, y: 84 }, { x: 78, y: 84 }));
+  note('trať na svahu', commitLine('rail', { x: 62, y: 80 }, { x: 78, y: 80 })); note('druhá trať na svahu', commitLine('rail', { x: 62, y: 81 }, { x: 78, y: 81 })); note('spojka ve svahu', commitLine('rail', { x: 68, y: 80 }, { x: 69, y: 81 })); note('silnice na svahu', commitLine('road', { x: 62, y: 84 }, { x: 78, y: 84 }));
   // ---- šikmá trať a oblouk ve svahu (x 64–88, y 74–91): náspy, stoupání a vlak (až 4 vagóny podle roku), který tu jezdí tam i zpět ----
   note('trať k nádraží S', commitLine('rail', { x: 72, y: 74 }, { x: 78, y: 74 })); note('šikmá trať přes kopce', commitLine('rail', { x: 78, y: 74 }, { x: 88, y: 84 })); note('rovně k nádraží J', commitLine('rail', { x: 88, y: 84 }, { x: 88, y: 91 }));
   note('oblouk ve svahu', commitLine('rail', { x: 64, y: 89 }, { x: 73, y: 85 }, { x: 73, y: 89 }));

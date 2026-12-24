@@ -19,6 +19,7 @@ Výšky jsou v polovinách hladiny a ukládají se do `state.fnd` (číslo od 40
 - **Jen násep, žádný zářez:** kolej je ve všech rozích nejmíň ve výšce terénu a nejvýš 2 hladiny nad ním (`FILL_MAX`).
 - **Stoupání** nejvýš 1 hladina na pole. Šikmé pole je delší, sklon je tam mírnější než na rovné trati.
 - **Výhybka** jen v rovině, na hotovou kolej se navazuje ve stejné výšce.
+- **Výjimka: spojka ve svahu.** Šikmý spoj mezi dvěma hotovými kolejemi těsně vedle sebe smí vést i z rovného svahu (`portOf` v `railslope.js`). Obě pole mají ve společném rohu stejnou výšku, takže spojka leží přímo na svahu, nic se nenasypává a není strmější než koleje vedle. Odbočka ze svahu na nové pole ani spojka různě vysokých kolejí nejde.
 - **Cena:** 30 Kč (`COST.foundation`) za každý roh a zvednutou hladinu, stejně jako základ rovné koleje.
 - Průběh vybírá `railProfile()` (`src/railslope.js`): nejlevnější násep, který splní pravidla. Když žádný není, tah se v tom místě přeruší a náhled napíše, že je to moc prudké.
 - Rovný tah se staví jako dřív, pokud se nedotýká šikmé koleje nebo náspu.

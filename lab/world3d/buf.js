@@ -48,12 +48,12 @@ export class Buf {
     if (thin) { const s = uy < 0 ? -1 : 1; q(ux * s, uy * s, uz * s, sx * r, 0, sz * r, 0, 0, 0); q(sx, 0, sz, ux * r, uy * r, uz * r, 0, 0, 0); q(-sx, 0, -sz, ux * r, uy * r, uz * r, 0, 0, 0); return; }
     q(ux, uy, uz, sx * r, 0, sz * r, ux * r, uy * r, uz * r); q(-ux, -uy, -uz, sx * r, 0, sz * r, -ux * r, -uy * r, -uz * r); q(sx, 0, sz, ux * r, uy * r, uz * r, sx * r, 0, sz * r); q(-sx, 0, -sz, ux * r, uy * r, uz * r, -sx * r, 0, -sz * r);
   }
-  // Pás podél čáry: pts = [[x, y, z, sx, sz], …] (s = jednotkový směr doprava), hw = půlka šířky; v textuře jde u napříč (0 až 1) a v podél (v0 + ujetá délka / délka vzoru).
+  // Pás podél čáry: pts = [[x, y, z, sx, sz, dl, dr], …] (s = jednotkový směr doprava, dl a dr = o kolik na metr stoupá levý a pravý okraj, nepovinné), hw = půlka šířky; v textuře jde u napříč (0 až 1) a v podél (v0 + ujetá délka / délka vzoru).
   strip(pts, hw, c, lay, v0 = 0, hr = hw) {
     c = rgb(c); const k = 1 / LAY_M[lay]; let s = 0, a = -1, b = -1, p = null;
     for (const q of pts) {
       if (p) s += Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
-      const A = this.v(q[0] - q[3] * hw, q[1], q[2] - q[4] * hw, 0, 1, 0, c[0], c[1], c[2], 0, v0 + s * k, lay), B = this.v(q[0] + q[3] * hr, q[1], q[2] + q[4] * hr, 0, 1, 0, c[0], c[1], c[2], 1, v0 + s * k, lay);
+      const A = this.v(q[0] - q[3] * hw, q[1] + (q[5] || 0) * hw, q[2] - q[4] * hw, 0, 1, 0, c[0], c[1], c[2], 0, v0 + s * k, lay), B = this.v(q[0] + q[3] * hr, q[1] + (q[6] || 0) * hr, q[2] + q[4] * hr, 0, 1, 0, c[0], c[1], c[2], 1, v0 + s * k, lay);
       if (p) { this.tri(a, b, B); this.tri(a, B, A); } a = A; b = B; p = q;
     }
   }

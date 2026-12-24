@@ -886,7 +886,7 @@ const profileOf = tiles => railProfile(tiles, (t, axis, diag) => {
   if (diag) return !diagOk(t.x, t.y) ? null : state.rail[t.y][t.x] ? 'old' : 'new';
   if (inMap(t.x, t.y) && (state.rail[t.y][t.x] === 1 || railThere(t.x, t.y, axis))) return 'old'; return !railOk(t.x, t.y, axis) ? null : state.road[t.y][t.x] ? 'cross' : 'new';
 });
-export const STEEP = 'Kolej by tu byla <b>moc prudká</b>: na pole smí stoupat nejvýš o 1 výšku, násep smí být nejvýš o ' + FILL_MAX + ' výšky nad zemí a na hotovou kolej musí navázat ve stejné výšce (výhybka jen v rovině). Zkus delší tah, jiné místo, nebo srovnej terén nástrojem <b>Krajina</b>.';
+export const STEEP = 'Kolej by tu byla <b>moc prudká</b>: na pole smí stoupat nejvýš o 1 výšku, násep smí být nejvýš o ' + FILL_MAX + ' výšky nad zemí a na hotovou kolej musí navázat ve stejné výšce. Výhybka jde jen v rovině, ve svahu jen <b>spojka mezi dvěma hotovými kolejemi těsně vedle sebe</b>. Zkus delší tah, jiné místo, nebo srovnej terén nástrojem <b>Krajina</b>.';
 // Náhled tahu s výškami: cena včetně náspu a u každého pole tvar jízdní plochy (s), aby šel násep ukázat předem.
 function planProfile(pr) {
   let money = state.money, cost = 0, ok = 0, poor = false, fill = 0; const lone = i => !pr.link[i] && !(i && pr.link[i - 1]) && isDiagTile(pr, i);
