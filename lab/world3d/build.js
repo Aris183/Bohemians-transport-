@@ -1,7 +1,7 @@
 // Stavění ve 3D světě: sloupec nástrojů, tah prstem nebo myší, náhled na terénu s cenou a položení. Pravidla, ceny i hlášky jsou z hry (src/buildings.js), tvar tahu z src/linetool.js jako na 2D mapě.
 // Nový nástroj = řádek v TOOLS (tažený po polích: klíč je režim z planLine / commitLine; s potvrzením: place a režim v place.js; ikona podle klíče z src/icons.js).
 // Mosty a tunely jsou ve spans.js, rohy terénu v corner.js.
-import { N, SIZE, COST, DEMOLISH_COST, REGROW_DAYS, DAY_TICKS, bldH } from '../../src/config.js';
+import { N, SIZE, COST, DEMOLISH_COST, RATING, REGROW_DAYS, DAY_TICKS, bldH } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { stationAtTile, stW, stH, inTile } from '../../src/world.js';
 import { commitLine, inspectDemolish, fields, GAP_NOTE } from '../../src/buildings.js';
@@ -52,7 +52,7 @@ export const TOOLS = [
     ...[['subst', 'Měnírna'], ['wind', 'Větrná'], ['solar', 'Solární'], ['store', 'Úložiště'], ['exportSub', 'Hraniční rozvodna']].map(([key, name]) => ({ key, name, place: true, help: () => modeHelp()[key] })),
     { key: 'tower', name: 'Vodojem', help: () => modeHelp().tower },
   ] },
-  { key: 'bulldoze', name: 'Bourat', help: () => 'Klepni na stavbu, nebo táhni obdélník přes silnice, koleje a les (' + DEMOLISH_COST.forest + ' Kč). Budovy tahem nezmizí. Dva prsty tah zruší.' },
+  { key: 'bulldoze', name: 'Bourat', help: () => 'Klepni na stavbu, nebo táhni obdélník přes silnice, koleje a les (' + DEMOLISH_COST.forest + ' Kč). Budovy tahem nezmizí. <b>Ulici města</b> zbouráš klepnutím nebo rovným tahem po ní (' + DEMOLISH_COST.street + ' Kč, hodnocení −' + RATING.street + ' za pole). Dva prsty tah zruší.' },
 ];
 const toolOf = key => TOOLS.flatMap(t => t.tools || t).find(t => t.key === key);
 const el = id => document.getElementById(id), kc = v => Math.round(v).toLocaleString('cs-CZ') + ' Kč';

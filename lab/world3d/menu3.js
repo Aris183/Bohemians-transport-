@@ -1,6 +1,6 @@
 // Nabídka ☰ ve 3D světě: pauza, ukládání a načítání, nastavení, odchod do hlavního menu, první kroky a nabídka záložní 2D mapy na pomalém telefonu.
 // Výběr nové hry a kopie z 2D mapy jsou v hlavním menu (src/menu.js), sem se hráč dostane adresou svet.html?…
-import { START_MONEY, N, INFLATION, RUNNING } from '../../src/config.js';
+import { START_MONEY, N, INFLATION, RUNNING, BREAKDOWNS, HOLES } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { saveGame, slotInfo, SLOTS, gameText } from '../../src/saves.js';
 import { carry, placeName, PLACES, rawOf } from '../../src/gamelist.js';
@@ -68,12 +68,14 @@ function firstSteps() {
 
 // ---------- nastavení ----------
 const Q = { low: 'nízká', medium: 'střední', high: 'vysoká' }, NEWS = { full: ['vždy ukázat', 'notice'], notice: ['jen upozornění', 'off'], off: ['vypnuto', 'full'] }, COSTS = { low: 'medium', medium: 'high', high: 'low' }, INFL = { off: 'low', low: 'mid', mid: 'high', high: 'off' };
+const after = (all, k) => { const l = Object.keys(all); return l[(l.indexOf(k) + 1) % l.length]; };
 function showSet() {
   const set = f => () => { f(); saveSettings(); showSet(); }, n = NEWS[settings.news] ? settings.news : 'notice', c = RUNNING[settings.costs] ? settings.costs : 'medium', f = INFLATION[settings.inflation] ? settings.inflation : 'mid';
   open('Nastavení', '', w => list(w, [
     ['Kvalita: ' + (view.fixed ? '' : 'automaticky, teď ') + Q[view.quality], () => { if (!view.fixed) { view.fixed = true; view.quality = 'low'; } else if (view.quality === 'high') { view.fixed = false; view.quality = 'medium'; } else view.quality = view.quality === 'low' ? 'medium' : 'high'; applyQuality(); keepView(); showSet(); }],
     ['🔊 Zvuk, hudba a počasí', showAmbient], ['Automatické ukládání: ' + (settings.autosave === false ? 'vypnuto' : 'každý rok'), set(() => { settings.autosave = settings.autosave === false; })], ['Noviny: ' + NEWS[n][0], set(() => { settings.news = NEWS[n][1]; })],
-    ['Provozní náklady: ' + RUNNING[c].name, set(() => { settings.costs = COSTS[c]; })], ['Inflace cen: ' + INFLATION[f].name, set(() => { settings.inflation = INFL[f]; syncPrices(); })], ['Celá obrazovka: ' + (settings.fullscreen ? 'zapnuta' : 'vypnuta'), set(() => { settings.fullscreen = !settings.fullscreen; if (settings.fullscreen) goFull(); else if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); })],
+    ['Provozní náklady: ' + RUNNING[c].name, set(() => { settings.costs = COSTS[c]; })], ['Inflace cen: ' + INFLATION[f].name, set(() => { settings.inflation = INFL[f]; syncPrices(); })], ['Poruchy vozidel: ' + (BREAKDOWNS[settings.breakdowns] || BREAKDOWNS.low).name, set(() => { settings.breakdowns = after(BREAKDOWNS, settings.breakdowns); })], ['Výmoly: ' + (HOLES[settings.holes] || HOLES.low).name, set(() => { settings.holes = after(HOLES, settings.holes); })],
+    ['Celá obrazovka: ' + (settings.fullscreen ? 'zapnuta' : 'vypnuta'), set(() => { settings.fullscreen = !settings.fullscreen; if (settings.fullscreen) goFull(); else if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); })],
     ['Ukazatel výkonu: ' + (view.fps ? 'zapnut' : 'vypnut'), () => { view.fps = !view.fps; keepView(); showSet(); }], ['Mřížka terénu: ' + (MODES[view.grid] || MODES.build), () => { view.grid = nextMode(view.grid); keepView(); showSet(); }], ['🆕 Co je nového', showLog], ['🗺️ Přejít s touhle hrou na 2D mapu', to2d], ['Zpět', () => showMenu(), false, true]]));
 }
 function showLog() { import('../../src/changelog.js').then(m => open('Co je nového', 'Verze ' + m.GAME_VERSION, w => { const d = document.createElement('div'); d.className = 'news'; d.innerHTML = m.CHANGELOG.slice(0, 25).map(e => '<p><b>v' + e.v + ' – ' + e.name + '</b> ' + (e.d || '') + '</p><ul>' + e.items.map(i => '<li>' + i + '</li>').join('') + '</ul>').join(''); w.append(d); list(w, [['Zpět', () => showSet()]]); })).catch(() => hint('Nepodařilo se to načíst. Zkontroluj připojení.')); }

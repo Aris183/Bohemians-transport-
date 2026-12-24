@@ -7,6 +7,7 @@ import { housePop, pickType, usable, street, setHouseYear } from './towns.js';
 import { yearOf } from './eras.js';
 import { rivalTownLines } from './rivals.js';
 import { monthlyRating } from './rating.js';
+import { fundStep, monthlyTowns } from './townwork.js';
 
 const inGroup = g => NEEDS.filter(n => n.group === g.id && n.on);
 const groups = () => GROWTH_GROUPS.filter(g => inGroup(g).length);
@@ -31,6 +32,7 @@ export function growthInterval(t) {
 }
 // Jednou za měsíc: tento měsíc se přičte k dřívějším (ty se zmenší) a počítá se znovu.
 export function rollGrowthMonth() {
+  monthlyTowns();   // obnova ulic a konec reklamy
   monthlyRating();   // hodnocení firmy podle dodávek za tento měsíc
   state.towns.forEach(t => {
     const last = {}; NEEDS.forEach(n => { const v = amountOf(t, n.id); if (v >= 0.5) last[n.id] = v; });
@@ -40,6 +42,7 @@ export function rollGrowthMonth() {
 // Jednou za den: postup růstu každého města; při dosažení 1 přibude dům nebo se něco přestaví.
 export function dailyGrowth() {
   state.towns.forEach(t => {
+    fundStep(t, growTown);   // domy z dotace hráče
     t.gp = (t.gp || 0) + 1 / growthInterval(t);
     if (t.gp < 1) return;
     t.gp = growTown(t) ? 0 : 0.8;   // nebylo kam růst: zkusí to za pětinu času

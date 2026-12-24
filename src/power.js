@@ -388,7 +388,7 @@ const saleKc = mwh => Math.round(mwh * RATE.power);
 export const exportOut = (x, y) => x === 0 ? [-1, 0] : y === 0 ? [0, -1] : x === N - 1 ? [1, 0] : y === N - 1 ? [0, 1] : null;
 // Soused podle strany mapy (jen text). Sever je na obrazovce nahoře, a to je roh (0, 0): strana x = 0 je severozápad, y = 0 severovýchod, x = N−1 jihovýchod, y = N−1 jihozápad.
 export function neighbour(x, y) {
-  const o = exportOut(x, y), year = state.startYear + Math.floor(state.day / 360), split = year >= 1949 && year <= 1990; if (!o) return null;
+  const o = exportOut(x, y), year = state.startYear + Math.floor(state.day / 360), split = year >= 1949 && year <= 1990; if (!o) return null; if (year < EXPORT.abroad) return 'sousední kraj';
   if (o[0] < 0) return split ? 'NDR' : 'Německo';                                       // Sasko
   if (o[1] < 0) return 'Polsko';
   if (o[1] > 0 && x < N / 2) return split ? 'NSR' : 'Německo';                          // Bavorsko
