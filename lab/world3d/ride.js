@@ -50,6 +50,7 @@ const under = (fx, fy) => { const x = Math.floor(fx), y = Math.floor(fy); return
 function step(dt) {
   const g = S3.rig, k = R.k, cab = R.mode === 'cab', r = record(), a = q => C.fresh ? 1 : 1 - Math.exp(-dt * q); if (!S3.fleet.pose(r, now, P) && C.fresh && r) { P.x = r.x; P.y = r.y; P.z = r.z; P.yaw = r.dir || 0; P.pit = P.rol = 0; }   // v depu nebo hangáru kamera stojí, kde byla
   if (hold) look = clamp(look + hold * 1.9 * dt, -2.3, 2.3); else if (!drag && cab) { look *= Math.exp(-dt * 3.2); lookV *= Math.exp(-dt * 2.4); }   // po puštění se pohled z kabiny vrátí dopředu
+  if (r && r.turned !== C.turned) { C.turned = r.turned; C.fresh = true; }   // vlak se otočil: kamera je rovnou na druhém konci
   const air = isPlane(k) || isHeli(k), rail = isTrain(k); C.yaw += wrap(P.yaw - C.yaw) * a(cab ? (rail || air ? 9 : 7) : 3.2); C.pit += (P.pit - C.pit) * a(5); C.rol += (P.rol - C.rol) * a(6);
   if (Math.hypot(P.x - C.x, P.z - C.z) > 60) C.fresh = true; C.x = P.x; C.z = P.z; C.y += (P.y - C.y) * a(air ? 20 : 11);
   const c = Math.cos(C.yaw), s = Math.sin(C.yaw), p = g.cam.position, fx = P.x / M, fy = P.z / M, ahead = 1.6; let tx, ty, tz;

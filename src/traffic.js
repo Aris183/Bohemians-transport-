@@ -224,7 +224,7 @@ function tryReserve(k) {
 // Jiná trasa do stejného cíle, která se vyhne polím avoid. Nesmí být o moc delší a u semaforu (sameStart) musí začínat stejně.
 const DETOUR = 20;
 function detour(k, avoid, sameStart) {
-  if (!atTile(k) || k.rev) return false;
+  if (k.rev || (!atTile(k) && k.v > 0)) return false; if (!atTile(k)) sameStart = true;   // po otočení (trainturn.js) stojí vlak i mezi poli
   const g = k.path[0], own = bodyKeys(k), here = tileKey(k), ban = new Set(avoid);
   if (!own.has(keyOf(g))) own.forEach(q => { if (q !== here) ban.add(q); });   // vlak se neotočí přes vlastní vagóny (jen když by se vracel tak jako tak)
   const r = trainRoute(k, ban), p = r && r.path;
@@ -325,10 +325,13 @@ export const holdText = k => HOLD_TEXT[k.hold] || HOLD_TEXT.block;
 function tryYield(k, other) {
   if (k.drive) return false;   // vlak, který řídí hráč, sám necouvá
   const body = new Set(trainPoints(other).map(tileKey)), route = new Set((other.path || []).map(t => t.x + ',' + t.y));   // body = kde protijedoucí vlak stojí (tudy se nejede), route = kudy pojede (tam se nečeká)
-  if (!atTile(k)) return false;
+  if (!atTile(k) && k.v > 0) return false;
   const sx = Math.round(k.x), sy = Math.round(k.y), mine = new Set(trainPoints(k).map(tileKey));
   const near = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (route.has((x + dx) + ',' + (y + dy)) || body.has((x + dx) + ',' + (y + dy))) return true; return false; };   // vedlejší kolej: aspoň o pole dál od trasy protijedoucího vlaku
-  const p = bfs(sx, sy, (x, y) => !near(x, y) && !mine.has(x + ',' + y) && state.bld[y][x] !== B.RDEPOT, true, body, locoOf(k).kind === 'electric', oneWayGate());
+  const spot = (x, y) => !near(x, y) && !mine.has(x + ',' + y) && state.bld[y][x] !== B.RDEPOT, elec = locoOf(k).kind === 'electric';
+  // couvá se nejdřív po vlastní stopě až za poslední vagón, teprve odtud se hledá kam: vagóny tak nikdy neodbočí pod sebou
+  const own = bodyLine(k).map(q => ({ x: Math.round(q.x), y: Math.round(q.y) })).filter((q, i, l) => !i || q.x !== l[i - 1].x || q.y !== l[i - 1].y), tail = own[own.length - 1], ban = new Set([...body, ...own.slice(0, -1).map(keyOf)]);
+  const on = own.length > 1 && own.every((q, i) => !body.has(keyOf(q)) && (!i || Math.max(Math.abs(q.x - own[i - 1].x), Math.abs(q.y - own[i - 1].y)) === 1)) && bfs(tail.x, tail.y, spot, true, ban, elec, oneWayGate()), p = on ? [...own.slice(1), ...on] : bfs(sx, sy, spot, true, body, elec, oneWayGate());
   if (!p || !p.length || (k.path && k.path[0] && p[0].x === k.path[0].x && p[0].y === k.path[0].y)) return false;   // jen couváním (výhybna je ZA vlakem); dopředu by vlak projel semaforem
   // dojede se dál do vedlejší koleje, aby celý vlak (i vagóny) stál mimo trasu protijedoucího
   const pts = trainPoints(k), len = Math.ceil(Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].y - pts[pts.length - 1].y)) + 1, seen = new Set(p.map(t => t.x + ',' + t.y)), ext = [];
@@ -340,7 +343,7 @@ function tryYield(k, other) {
   const { block } = network(), home = new Set([...mine].map(q => block.get(q))), back = [...p, ...ext].map(keyOf);
   if (back.some(q => !home.has(block.get(q)) && occupant(block.get(q), q, k)) || otherTrains(k).some(t => { const o = new Set(keysOf(t)); return back.some(q => o.has(q)); })) return false;
   k.rsv = keyOf(p[p.length - 1]);
-  k.yieldTo = other.id; k.yieldN = 0; k.yieldSeen = false; k.path = p; k.ext = ext; k.rev = true; k.sigWait = 0; k.wait = 0; state.hudDirty = true;
+  k.yieldTo = other.id; k.yieldN = 0; k.yieldSeen = false; k.path = atTile(k) ? p : [{ x: sx, y: sy }, ...p]; k.ext = ext; k.rev = true; k.sigWait = 0; k.wait = 0; state.hudDirty = true;
   state.pops.push({ x: k.x, y: k.y, t: 0, text: '↩ uhýbá do výhybny', color: '#ffd37a' });
   return true;
 }

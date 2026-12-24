@@ -15,6 +15,7 @@ import { planSignal, toggleSignal, removeSignalAt, railsTouched } from './traffi
 import { DOORS, tileCorners, stationAtTile, stW, stH, inMap, isCut, isRailPassable, railLaneAxis, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, laneAxis, roadJoined, isFlat, tileBase, dgBit, slopeAxis, roadSlopeOk, rawCorners, canFound, foundCost, foundLevel, bridgeAxis, countTiles, isRamp, edgeLevel } from './world.js';
 import { railProfile, isDiag, nearSlope, longClimb, FILL_MAX, CLIMB_MAX } from './railslope.js';
 import { railPath } from './railpath.js';
+import { T_MAX } from './curves.js';
 import { forestNear, hasLoadStop } from './production.js';
 import { townOfHouse, houseType, housePop, houseYear } from './towns.js';
 import { styleAt } from './houseart.js';
@@ -924,7 +925,7 @@ function layProfile(pr) {
   return { last, cut, built: made.filter(Boolean).length, plan, turned };
 }
 // ---- oblouk: tah „do rohu“ položí rovně – šikmo – rovně (kreslí se jako jeden plynulý oblouk, viz curves.js) ----
-export const CURVE_MIN = 3, CURVE_DIAG = 3;   // nejkratší rameno tahu a nejdelší šikmá část (v polích)
+export const CURVE_MIN = 3, CURVE_DIAG = 5;   // nejkratší rameno tahu a nejdelší šikmá část (v polích)
 // Kudy vedl prst: přímo, nebo za roh? trace = pole, přes která tah šel. Vrací roh { x, y }, nebo null (přímý tah jako dřív).
 // min = nejkratší rameno v polích (na oddálené mapě víc polí, aby oblouk nevznikl pouhým ujetím prstu, viz controls.js).
 export function dragCorner(a, b, trace, min = CURVE_MIN) {
@@ -943,11 +944,12 @@ export function addTrace(trace, t) {
   }
   return trace;
 }
-// Rozdělí tah a → roh c → b na rovnou část, šikmou část a rovnou část. Šikmá část je tak dlouhá, jak dovolí místo (nejvýš CURVE_DIAG); když nejde ani nejkratší, zbude ostrá zatáčka.
+// Rozdělí tah a → roh c → b na rovnou část, šikmou část a rovnou část. Šikmá část je tak dlouhá, aby oblouk vyšel co největší (nejvýš CURVE_DIAG, na obou stranách zbude i rovný kus); když nejde ani nejkratší, zbude ostrá zatáčka.
 function cornerParts(a, b, c) {
   const legA = Math.abs(c.x - a.x) + Math.abs(c.y - a.y), legB = Math.abs(b.x - c.x) + Math.abs(b.y - c.y), ua = { x: Math.sign(c.x - a.x), y: Math.sign(c.y - a.y) }, ub = { x: Math.sign(b.x - c.x), y: Math.sign(b.y - c.y) };
   let spare = null;   // oblouk, který jde jen zčásti (někde je moc prudko): použije se, až když nejde žádný kratší
-  for (let d = Math.min(CURVE_DIAG, legA - 1, legB - 1); d > 0; d--) {
+  const round = d => Math.min(T_MAX, d * Math.SQRT1_2, legA - d + 0.5, legB - d + 0.5), order = []; for (let d = Math.min(CURVE_DIAG, legA - 1, legB - 1); d > 0; d--) order.push(d);   // round = poloměr, který z délky šikmé části vyjde (curves.js)
+  for (const d of order.sort((p, q) => round(q) - round(p) || q - p)) {
     const p = { x: c.x - ua.x * d, y: c.y - ua.y * d }, q = { x: c.x + ub.x * d, y: c.y + ub.y * d }, diag = lineTiles(p, q, true), one = lineTiles(a, p), two = lineTiles(q, b); if (!diag.every(t => diagOk(t.x, t.y))) continue;
     const pr = profileOf([...one, ...diag.slice(1), ...two.slice(1)]), r = { one, diag, two, pr }; if (!diag.slice(1).every((t, i) => pr.link[one.length - 1 + i])) continue;
     if (!pr.steep) return r; spare = spare || r;
