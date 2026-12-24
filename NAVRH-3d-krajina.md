@@ -1,6 +1,6 @@
-# 3D krajina: první etapa
+# 3D svět: jak je udělaný
 
-Celá mapa jako skutečný 3D svět s volnou kamerou. Samostatná stránka `lab/svet.html`, běžná hra z ní nic nenačítá. Jde se v ní dívat, řídit čas, stavět silnice, koleje, mosty, tunely, zastávky, nádraží, depa, letiště, přístavy a elektřinu, upravovat terén, kupovat vozidla a řídit provoz. Z nástrojů 2D hry chybí semafory.
+Hlavní svět hry: celá mapa ve 3D s volnou kamerou, stránka `lab/svet.html`. Otevírá ho hlavní menu v kořeni, 2D mapa zůstala jako záloha a z 3D nic nenačítá. Umí všechno, co 2D: stavět, kupovat, řídit provoz i firmu. Vstup z menu, uložené hry a rozdíly proti 2D popisuje `NAVRH-hlavni-3d.md`.
 
 ## Architektura
 - **Stejná hra, jiné kreslení.** `lab/world3d/main.js` volá stejnou simulaci (`src/gameLoop.js`, jeden krok za 50 ms) nad stejným stavem (`src/state.js`). `src/main.js` ani `renderer.js` se nenačítají.
@@ -79,16 +79,15 @@ Stejný stroj bez grafické karty, zpomalený procesor 4×. **Platí jen poměr 
 - **Automatická kvalita** dřív počítala průměr za sekundu, takže jeden lepší úsek počítadlo vynuloval, a po ručním přepnutí a novém otevření hry volbu zapomněla. Teď `autoq.js` (medián, 24/45 snímků, nejvýš dva pokusy na stupeň).
 
 ## Co chybí, aby 3D nahradilo 2D mapu
-1. Semafory (připravují se zvlášť).
-2. Ukazatele z mapy: zóny, chybějící proud, bubliny s výdělky, minimapa.
-3. Noc, provoz osob na nástupištích a další novinky, které přibývají ve 2D.
-4. Podrobnější modely zblízka (stroje z `lab/models`), dnes se používají jednodušší tvary z kabiny.
+Aktuální seznam je v `NAVRH-hlavni-3d.md`. Z tohoto dokumentu dál platí:
+1. Noc a provoz osob na nástupištích.
+2. Podrobnější modely zblízka (stroje z `lab/models`), dnes se používají jednodušší tvary z kabiny.
 
 ## Další etapy (návrh)
 1. **Měření na telefonu** a doladění kvality. Bez něj nemá smysl přidávat.
-2. **Stavění ve 3D:** krok 1 (silnice, koleje, bourání) a krok 2 (zastávky, nádraží, depa, nákup a řízení vozidel, zprávy) a krok 3 (mosty, tunely, terén, elektřina) a krok 4 (letiště, heliporty, přístavy, vodojem, noviny a nápověda) hotové. Dál semafory.
+2. **Stavění ve 3D:** krok 1 (silnice, koleje, bourání) a krok 2 (zastávky, nádraží, depa, nákup a řízení vozidel, zprávy) a krok 3 (mosty, tunely, terén, elektřina) a krok 4 (letiště, heliporty, přístavy, vodojem, noviny a nápověda) hotové. Semafory také.
 3. **Řízení auta a pilotování letadla:** simulace ručního řízení, nárazů, vody a závor už je ve hře (`src/drive.js`, `wreck.js`) a 3D krajina ji kreslí (auto mimo silnici, potápění, vyvrácené závory). **Hotovo:** pohled z kabiny, zezadu a volná kamera, pedály, úplná kontrola a přístroje (`ride.js`), společné s 2D (`driveui.js`). Zbývá pilotování letadla a kormidlování lodi, na to potřebuje simulace vlastní řízení (ve 2D taky není). Terén (`groundY`) i jízdní plocha (`rideY`) jsou připravené jako funkce bez alokací.
-4. Rozhraní hry už je pro 2D i 3D společné (panely). Zbývá volba „2D / 3D“ v nastavení.
+4. Rozhraní hry už je pro 2D i 3D společné (panely). Hotový je i vstup z hlavního menu a přechod mezi 3D a 2D (☰ → Nastavení).
 
 ## Rizika
 - **Výkon a zahřívání telefonu.** Pojistka: kvalita se sama sníží, když je pod 24 snímků za sekundu (`autoq.js`), a jde zvolit ručně.

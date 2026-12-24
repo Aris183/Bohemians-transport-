@@ -42,7 +42,9 @@ export function showMenu(note) {
   open('Pozastaveno', note || '', w => list(w, [['▶ Pokračovat', play, false, true], ['💾 Uložit hru', () => showSave()], ['📂 Nahrát hru', () => showLoad()], ['⚙️ Nastavení', () => showSet()], ['❓ Nápověda', openGuide], ['📰 Archiv novin', openPaper], ['📜 Zprávy (' + news.length + ')', showNews, !news.length], ['🚂 Nová hra', () => leave(HOME + '?nova')], ['🏠 Hlavní menu', () => leave()]]));
 }
 function showSave(note) {
-  const items = Array.from({ length: SLOTS }, (_, q) => q + 1).map(i => ['Uložit do pozice ' + i + ' – ' + about(i) + (slotInfo(i).empty ? '' : ' (přepsat)'), () => showSave(saveGame(i) ? 'Uloženo do pozice ' + i + '.' : 'Uložení se nepodařilo. ' + FULL + 'Použij Uložit do souboru, nebo v hlavním menu → Uložené hry smaž 3D pozici, kterou nepotřebuješ.')]);
+  const put = i => showSave(saveGame(i) ? 'Uloženo do pozice ' + i + '.' : 'Uložení se nepodařilo. ' + FULL + 'Použij Uložit do souboru, nebo v hlavním menu → Uložené hry smaž 3D pozici, kterou nepotřebuješ.');
+  const ask = i => open('Přepsat pozici ' + i + '?', 'Je v ní hra: <b>' + about(i) + '</b>. Přepsáním se nahradí tou, kterou teď hraješ.', w => list(w, [['Ano, přepsat pozici ' + i, () => put(i)], ['Ne, zpět', () => showSave(), false, true]]));
+  const items = Array.from({ length: SLOTS }, (_, q) => q + 1).map(i => ['Uložit do pozice ' + i + ' – ' + about(i) + (slotInfo(i).empty ? '' : ' (přepsat)'), () => (rawOf('d3', i) === null ? put(i) : ask(i))]);
   items.push(['📄 Uložit do souboru', () => showSave('Uloženo jako <b>' + downloadGame() + '</b> mezi stažené soubory.')]); if (canShare()) items.push(['📤 Poslat jinam (e-mail, Disk…)', () => shareGame().then(m => { if (m) showSave(m); })]);
   open('Uložit hru', note || 'Hra se ukládá i sama: každý Nový rok a když odejdeš.', w => list(w, [...items, ['Zpět', () => showMenu(), false, true]]));
 }
