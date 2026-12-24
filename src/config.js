@@ -108,7 +108,7 @@ export const COST = scaled({ port: 3500, airport: 6000, airportBig: 30000, helip
 export const RATING = { start: 50, demolish: 200, need: 8, forget: 3, plant: 4, cut: 12, near: 3, minHouses: 3,
   street: 30, streetMin: -200, streetMax: 12, streetDays: 90, mend: 720,   // městské ulice: ztráta hodnocení za pole, nejhorší hodnocení, při kterém město bourání dovolí, nejvíc polí za streetDays dní, za kolik dní město důležitou ulici obnoví
   trees: 10, bribe: 200, bribeTop: 800, caught: 0.12, bribeWait: 180, seize: 10, seizeLoss: 2.5 };   // stromů na klepnutí; úplatek: zisk, strop, šance na prozrazení, za kolik dní znovu; vyvlastnění: kolikrát dražší než výkup a kolikrát víc zhorší hodnocení
-export const TOWN_COST = scaled({ bribe: 4000, adSmall: 150, adMid: 400, adBig: 900, fund: 2500 });   // úplatek městu nejmenší velikosti, větší chtějí víc
+export const TOWN_COST = scaled({ bribe: 4000, adSmall: 400, adMid: 1000, adBig: 2200, fund: 2500 });   // úplatek městu nejmenší velikosti, větší chtějí víc
 // Reklamní kampaň (townwork.js): reach = zastávky do kolika polí od středu města, more = o kolik víc lidí a pošty na ně přijde, shield = kolik zákazníků na hráčových linkách vrátí od konkurence. Cena × (velikost města + 1).
 export const ADS = [{ name: 'malá', cost: 'adSmall', reach: 5, more: 0.4, days: 90, shield: 0.3 }, { name: 'střední', cost: 'adMid', reach: 10, more: 0.7, days: 120, shield: 0.6 }, { name: 'velká', cost: 'adBig', reach: 20, more: 1, days: 180, shield: 1 }];
 export const FUND = { steps: 6, gap: 15, rate: 60 };   // dotace na domy: kolik kroků růstu navíc, po kolika dnech, zisk hodnocení
