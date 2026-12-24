@@ -3,7 +3,7 @@
 // Mosty a tunely jsou ve spans.js, rohy terénu v corner.js.
 import { N, SIZE, COST, DEMOLISH_COST, REGROW_DAYS, DAY_TICKS, bldH } from '../../src/config.js';
 import { state } from '../../src/state.js';
-import { stationAtTile, stW, stH } from '../../src/world.js';
+import { stationAtTile, stW, stH, inTile } from '../../src/world.js';
 import { commitLine, inspectDemolish, fields, GAP_NOTE } from '../../src/buildings.js';
 import { dragPlan } from '../../src/linetool.js';
 import { commitLevel } from '../../src/terraform.js';
@@ -77,7 +77,7 @@ function target(t, plan) {
 function drawPlan(plan, span) {
   const skip = drawSpan(plan, span), flat = plan.height * LEV, no = span && !span.ok && !plan.bridge ? new Set(span.bad.map(t => t.x + ',' + t.y)) : null, good = span && span.ok;
   const col = t => no ? no.has(t.x + ',' + t.y) ? BAD : PALE : t.ok || good ? GOOD : BAD;
-  area.show(plan.tiles.filter(t => !skip.has(t.x + ',' + t.y)).map(t => ({ x: t.x, y: t.y, c: col(t), at: plan.mode === 'level' ? () => flat : plan.mode === 'wire' ? rideY : undefined })));
+  area.show(plan.tiles.filter(t => !skip.has(t.x + ',' + t.y)).map(t => ({ x: t.x, y: t.y, c: col(t), at: t.s ? (X, Z) => inTile(t.s, X - t.x, Z - t.y) * LEV : plan.mode === 'level' ? () => flat : plan.mode === 'wire' ? rideY : undefined })));
 }
 // Co je u prstu (krátce) a v popisu vlevo (důvod nebo podrobnosti z hry).
 function words(plan, span) {
@@ -85,7 +85,7 @@ function words(plan, span) {
   if (span && span.ok) return { tip: '<b>od ' + kc(span.min) + '</b> · ' + fields(plan.tiles.length) + '<br>🌉 most přes ' + span.runs.map(r => fields(r.len)).join(' a ') };
   if (why) return { tip: '<em>tady to nejde</em>', bad: true, note: why };
   const bad = plan.count ? 1 - plan.ok : plan.tiles.length - plan.ok, no = plan.why || (plan.poor ? 'nemáš dost peněz' : plan.ok ? fields(bad) + ' nejde' : 'tady to nejde');
-  const n = plan.need ? plan.need.length : plan.count ? plan.tiles.length : plan.ok, cost = plan.cost < 0 ? '+' + kc(-plan.cost) : kc(plan.cost), text = plan.ok ? '<b>' + cost + '</b> · ' + fields(n) + (plan.curve ? ' · oblouk' : '') + (plan.terra ? '<br>srovnat na výšku ' + plan.height : '') + (plan.gap ? '<br><em>nespojí se</em>' : '') : '';
+  const n = plan.need ? plan.need.length : plan.count ? plan.tiles.length : plan.ok, cost = plan.cost < 0 ? '+' + kc(-plan.cost) : kc(plan.cost), text = plan.ok ? '<b>' + cost + '</b> · ' + fields(n) + (plan.curve ? ' · oblouk' : '') + (plan.hill ? '<br>' + plan.hill : '') + (plan.terra ? '<br>srovnat na výšku ' + plan.height : '') + (plan.gap ? '<br><em>nespojí se</em>' : '') : '';
   return { tip: text + (bad ? (text ? '<br>' : '') + '<em>' + no + '</em>' : ''), bad: !plan.ok, note: st ? st.info : plan.gap ? GAP_NOTE[plan.mode] : plan.msg || '' };
 }
 // Délka strany pole na obrazovce pod prstem (jak daleko za roh musí prst ujet, aby vznikl oblouk).

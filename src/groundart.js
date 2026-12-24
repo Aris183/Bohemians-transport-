@@ -5,7 +5,7 @@
 import { N, TW, TH, T, B, HSTEP, isRoadBld } from './config.js';
 import { state } from './state.js';
 import { hash, makeRng } from './generation.js';
-import { tileCorners, foundLevel, maxHeight } from './world.js';
+import { tileCorners, foundLevel, maxHeight, landCorners } from './world.js';
 import { drawTree, bushFor, TREE_H } from './treeart.js';
 import { paintFields, isCrop } from './fields.js';
 import { look, inSeason, snowOn, snowVeil, SNOW_RGB, GRASS_VEIL, LITTER } from './seasons.js';
@@ -200,7 +200,7 @@ export function paintGround(g, S, rect, each, lod) {
       const e = 0.36, a = Math.max(0, x - e), b = Math.min(N, x + 1 + e), c = Math.max(0, y - e), d = Math.min(N, y + 1 + e); W.moveTo((a - c) * HW, (a + c) * HH); W.lineTo((b - c) * HW, (b + c) * HH); W.lineTo((b - d) * HW, (b + d) * HH); W.lineTo((a - d) * HW, (a + d) * HH); W.closePath(); wet = true; rim = rim || !x || !y || x === N - 1 || y === N - 1;
       if (X >= rect.x && X < rect.x + rect.w && Y + HH >= rect.y && Y + HH < rect.y + rect.h && waves(M, x, y)) live = true; return;
     }
-    const c = tileCorners(x, y), fnd = foundLevel(x, y) >= 0, q = [[X, Y - c[0] * HSTEP], [X + HW, Y + HH - c[1] * HSTEP], [X, Y + TH - c[2] * HSTEP], [X - HW, Y + HH - c[3] * HSTEP]];
+    const c = landCorners(x, y), fnd = foundLevel(x, y) >= 0, q = [[X, Y - c[0] * HSTEP], [X + HW, Y + HH - c[1] * HSTEP], [X, Y + TH - c[2] * HSTEP], [X - HW, Y + HH - c[3] * HSTEP]];
     const fill = p => { p.moveTo(q[0][0], q[0][1]); for (let i = 1; i < 4; i++) p.lineTo(q[i][0], q[i][1]); p.closePath(); };
     if (fnd) { found.push([x, y, c, q]); fill(F); anyF = true; } else if (isW(x - 1, y) || isW(x + 1, y) || isW(x, y - 1) || isW(x, y + 1)) landPath(L, Sh, x, y, X, Y, c); else fill(L);
     const soil = soilOf(x, y), gx = (c[1] + c[2] - c[0] - c[3]) / 2, gy = (c[2] + c[3] - c[0] - c[1]) / 2, k = 0.2 * gx - 0.13 * gy;   // plocha natočená doleva nahoru (ke světlu) je světlejší, opačná tmavší
@@ -234,7 +234,7 @@ export function paintGround(g, S, rect, each, lod) {
   open.forEach(([x, y, X, Y, c]) => isCrop(x, y) || details(g, S, x, y, X, Y, (u, v) => (c[0] * (1 - u) * (1 - v) + c[1] * u * (1 - v) + c[2] * u * v + c[3] * (1 - u) * v) * HSTEP));
   if (anyF) {   // základy staveb na svahu: opěrné zdi od rovné plošiny dolů k terénu souseda na východní a jižní hraně
     found.forEach(([x, y, c, q]) => {
-      const e = inM(x + 1, y) ? tileCorners(x + 1, y) : [0, 0, 0, 0], s = inM(x, y + 1) ? tileCorners(x, y + 1) : [0, 0, 0, 0];
+      const e = inM(x + 1, y) ? landCorners(x + 1, y) : [0, 0, 0, 0], s = inM(x, y + 1) ? landCorners(x, y + 1) : [0, 0, 0, 0];
       const wall = (a, b, da, db, col, joint) => { if (da <= 0 && db <= 0) return; const A = q[a], C = q[b], ha = Math.max(0, da) * HSTEP, hb = Math.max(0, db) * HSTEP; quad(A, C, [C[0], C[1] + hb], [A[0], A[1] + ha], col);
         if (lod) return; g.strokeStyle = joint; g.lineWidth = 0.35; g.beginPath(); for (let z = 2.6; z < Math.max(ha, hb); z += 2.6) { const t0 = ha >= z ? 0 : (z - ha) / (hb - ha), t1 = hb >= z ? 1 : (ha - z) / (ha - hb); g.moveTo(A[0] + (C[0] - A[0]) * t0, A[1] + (C[1] - A[1]) * t0 + z); g.lineTo(A[0] + (C[0] - A[0]) * t1, A[1] + (C[1] - A[1]) * t1 + z); } g.stroke(); };
       wall(1, 2, c[1] - e[0], c[2] - e[3], '#7f7a6c', '#6a6558'); wall(3, 2, c[3] - s[0], c[2] - s[1], '#a09a88', '#8a8474');
