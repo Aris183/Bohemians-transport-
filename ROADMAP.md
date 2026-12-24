@@ -88,6 +88,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ## 2. Rozpracováno a známé chyby
 
 ### Rozpracováno (začaté, ale nedokončené)
+- **Šikmé koleje a oblouky ve svahu (schváleno 24. 12. 2026, varianta B):** násep i skutečné stoupání a klesání, vlak do kopce zpomalí jako na rovné trati, příliš prudký svah zůstane zakázaný. Začne po dokončení souběžných silnic a křižovatek.
 - **Prkna jdou jen do měst.** Pila prkna vyrábí a auto je vozí do měst, jinam se nedají využít. Další zboží a podniky navážou na tabulku `NEEDS`.
 - **`BUILDING_TYPES`** v `buildings.js` má připravené `inputs` a `outputs` pro výrobní řetězce, ale zatím ho žádná část hry nepoužívá.
 - **`src/iso.js`** (funkce `tileTop`, `blockCenter`) se nikde neimportuje. `renderer.js` má vlastní přepočet `P()`. Soubor zůstal z dřívější verze. Lze ho smazat, nebo začít používat.
