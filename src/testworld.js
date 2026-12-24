@@ -9,6 +9,7 @@
 //  - nabíjení (ebus.js): silniční depo (32, 15) je připojené k elektřině přes Betov, stojí v něm elektrobus, elektrické poštovní a nákladní auto
 //  - dovoz (y 64): hraniční nádraží na východním okraji, trať přes řeku k elektrárně Dukovany; v depu (54, 65) čeká vlak s vagóny na palivo. Dukovany tu běží v každém roce, Temelín (66, 66) je do roku 2000 staveniště, které se asi za rok dostaví
 //  - pivovar (x 3–33, y 14–29): studna, chmelnice, farma, pivovar a vinohrad u silnice do Alfova; v depu (28, 29) čeká auto na vodu, chmel, obilí, pivo a víno s hotovou trasou
+//  - šikmá trať a oblouk ve svahu (x 64–88, y 74–91): náspy, stoupání, dvě nádraží a vlak
 //  - okruh se všemi typy semaforů (x 3–39, y 46–54)
 //  - letiště: velké (8×5) u Alfova a u Cetova, malé (4×4) u Alfova a u Betova; v hangárech je připravených sedm letadel
 //  - heliporty (2×2) u Betova a u Cetova, linka přes řeku; v hangáru jsou dva vrtulníky (cestující a pošta)
@@ -56,7 +57,7 @@ export function buildTestWorld() {
   const H = [0, 1, 2, 3, 3, 3, 2, 1, 0];   // profil kopce (ve výšce rohů)
   for (let y = 82; y <= 90; y++) for (let i = 0; i < H.length; i++) { state.hgt[y][12 + i] = H[i]; state.hgt[y][40 + i] = H[i]; }   // dva kopce pro tunely
   for (let y = 76; y <= 90; y++) for (let x = 64; x <= 78; x++) state.hgt[y][x] = Math.min(4, Math.floor((x - 64) / 3));       // pozvolný svah po ose x
-  for (let y = 76; y <= 90; y++) for (let x = 80; x <= 94; x++) state.hgt[y][x] = Math.max(0, Math.round(1 + Math.sin(x / 2.2) * Math.cos(y / 2.2) * 1.5));   // kopcovitý terén
+  for (let y = 76; y <= 90; y++) for (let x = 80; x <= 94; x++) state.hgt[y][x] = Math.min((y - 74) >> 1, Math.max(0, Math.round(1 + Math.sin(x / 2.2) * Math.cos(y / 2.2) * 1.5)));   // kopcovitý terén
   for (let y = 30; y <= 36; y++) for (let x = 63; x <= 72; x++) { state.map[y][x] = T.FOREST; state.stock[y][x] = FOREST_STOCK; }   // les u lesní těžby
   const rng = makeRng(7), put = (mode, x, y) => { startGhost(mode, { x, y }); return confirmGhost(); };
   const ind = (key, code, x, y, extra) => { setBuilding(x, y, code); state.inds[key].push({ x, y, lv: 1, ...extra }); };
@@ -142,6 +143,12 @@ export function buildTestWorld() {
   for (let y = 0; y <= 8; y++) for (let x = 49; x <= 58; x++) state.hgt[y][x] = Math.min(2, x - 49, 58 - x, y, 8 - y);
   [['silnice', 'road', 'tunnel', 2, 'depot'], ['trať', 'rail', 'railTunnel', 5, 'railDepot']].forEach(([n, m, tn, y, dp]) => { note('tunel ve svahu ' + n, commitLine(tn, { x: 49, y }, { x: 57, y })); note(n + ' ke svahu', commitLine(m, { x: 44, y }, { x: 48, y })); note(n + ' k mostu', commitLine(m, { x: 58, y }, { x: 59, y })); bridge('most za tunelem ' + n, { x: 59, y }, { x: 62, y }, m === 'rail'); note(n + ' za mostem', commitLine(m, { x: 63, y }, { x: 65, y })); note('depo u svahu ' + n, put(dp, 46, y + 1)); });
   note('trať na svahu', commitLine('rail', { x: 62, y: 80 }, { x: 78, y: 80 })); note('silnice na svahu', commitLine('road', { x: 62, y: 84 }, { x: 78, y: 84 }));
+  // ---- šikmá trať a oblouk ve svahu (x 64–88, y 74–91): náspy, stoupání a vlak (až 4 vagóny podle roku), který tu jezdí tam i zpět ----
+  note('trať k nádraží S', commitLine('rail', { x: 72, y: 74 }, { x: 78, y: 74 })); note('šikmá trať přes kopce', commitLine('rail', { x: 78, y: 74 }, { x: 88, y: 84 })); note('rovně k nádraží J', commitLine('rail', { x: 88, y: 84 }, { x: 88, y: 91 }));
+  note('oblouk ve svahu', commitLine('rail', { x: 64, y: 89 }, { x: 73, y: 85 }, { x: 73, y: 89 }));
+  note('nádraží svah S', commitLine('railStation', { x: 72, y: 74 }, { x: 74, y: 74 })); note('nádraží svah J', commitLine('railStation', { x: 88, y: 89 }, { x: 88, y: 91 })); note('depo svah', put('railDepot', 76, 73));
+  { const loco = LOCOS.filter(l => l.kind !== 'electric' && l.year <= currentYear()).sort((a, b) => b.year - a.year)[0], ends = [[72, 74], [88, 89]].map(([x, y]) => state.stations.find(s => s.rail && s.x === x && s.y === y));
+    if (loco && ends.every(Boolean)) { note('vlak přes svah', buyTrain(state.depots.find(d => d.x === 76 && d.y === 73), loco.id, Array(Math.min(4, loco.power)).fill('coal'))); const k = state.trucks[state.trucks.length - 1]; if (k.type === 'train') k.orders = ends.map(s => ({ id: s.id })); } }
   [66, 72].forEach(x => { state.hole[84][x] = 1; });   // dva výmoly na vyzkoušení oprav
   const home = id => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (state.bld[y][x] === B.HOUSE && Math.floor(state.house[y][x] / 8) === id) return [x, y]; return [0, 0]; };   // některý dům města
   // ---- trolej: hlavní trať u mostu, trať 2, široké nádraží, tunel a svah (v tomto světě bez ohledu na rok) ----
