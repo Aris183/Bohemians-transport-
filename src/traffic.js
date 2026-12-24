@@ -224,12 +224,13 @@ function tryReserve(k) {
 // Jiná trasa do stejného cíle, která se vyhne polím avoid. Nesmí být o moc delší a u semaforu (sameStart) musí začínat stejně.
 const DETOUR = 20;
 function detour(k, avoid, sameStart) {
-  if (k.rev || (!atTile(k) && k.v > 0)) return false; if (!atTile(k)) sameStart = true;   // po otočení (trainturn.js) stojí vlak i mezi poli
-  const g = k.path[0], own = bodyKeys(k), here = tileKey(k), ban = new Set(avoid);
-  if (!own.has(keyOf(g))) own.forEach(q => { if (q !== here) ban.add(q); });   // vlak se neotočí přes vlastní vagóny (jen když by se vracel tak jako tak)
+  if (k.rev || (!atTile(k) && k.v > 0)) return false;   // po otočení (trainturn.js) stojí vlak i mezi poli: střed svého pole má pak v trase první a nová trasa začíná taky jím
+  const here = tileKey(k), lead = !atTile(k) && keyOf(k.path[0]) === here ? [k.path[0]] : [], g = k.path[lead.length], own = bodyKeys(k), ban = new Set(avoid);
+  if (g && !own.has(keyOf(g))) own.forEach(q => { if (q !== here) ban.add(q); });   // vlak se neotočí přes vlastní vagóny (jen když by se vracel tak jako tak)
+  if (!g) return false; if (!atTile(k) && !lead.length) sameStart = true;
   const r = trainRoute(k, ban), p = r && r.path;
   if (!p || p.length < 2 || p.length > k.path.length + DETOUR || (sameStart && keyOf(p[0]) !== keyOf(g))) return false;
-  k.path = p; k.rsv = null; if (r.resv) k.resv = r.resv; return true;
+  k.path = [...lead, ...p]; k.rsv = null; if (r.resv) k.resv = r.resv; return true;
 }
 // Zamluví cestu; když překáží jiný vlak, zkusí (občas) i cestu jinudy, třeba na vedlejší kolej.
 function reserveOrDetour(k, sameStart) {
@@ -244,7 +245,10 @@ export function signalHolds(k) {
   if (!state.signals.length || !k.path.length) return pass(k);
   if (granted(k)) return pass(k);
   const { sig, block, pbs, signed } = network(), here = { x: Math.round(k.x), y: Math.round(k.y) }, g = k.path[0];
-  if (g.x === here.x && g.y === here.y) return pass(k);   // dojíždí na střed pole
+  if (g.x === here.x && g.y === here.y) {   // dojíždí na střed pole; vlak, který se právě otočil a stojí mezi poli, si nejdřív zamluví cestu jako při odjezdu ze středu
+    if (k.v > 0 || !pbs.has(block.get(keyOf(here))) || state.bld[here.y][here.x] === B.RDEPOT) return pass(k);
+    const by = reserveOrDetour(k); return by ? hold(k, by, 'path') : pass(k);
+  }
   let s = sig.get(keyOf(g)), at = g, n = k.path[1];
   if (s && !n) { if (atTile(k)) { k.path = []; return true; } return pass(k); }   // zkrácená trasa (návrat do depa, nová trolej) končí na semaforu: najde se nová, na červenou se nejede
   if (!s) { s = sig.get(keyOf(here)); at = here; n = g; }   // vlak stojí přímo na semaforu
