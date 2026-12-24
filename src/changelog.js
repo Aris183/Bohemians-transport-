@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.153', d: '24. 12. 2026', name: 'Silnice vedle sebe', items: [
+    '<b>Silnice vedené těsně vedle sebe</b> se samy nespojí, ani podél ulice ve městě. Platí ve 2D i 3D.',
+    '<b>Křižovatka</b> vznikne, když tah na hotové silnici začne, skončí, nebo ji přejede.',
+    'Dvě silnice vedle sebe propojíš <b>tahem z jedné na druhou</b>, zdarma.',
+    'Když tah skončí kousek před silnicí nebo kolejí a nespojí se, hra to řekne už v náhledu.',
+    'Silnice ze starších her zůstaly propojené. Oddělíš je tak, že jednu zbouráš a položíš znovu.',
+  ] },
   { v: '0.152', d: '24. 12. 2026', name: 'Z kabiny a řízení ve 3D', items: [
     'V panelu jedoucího vozidla ve 3D světě je <b>👁 Z kabiny a řízení</b>. Svezeš se autem, vlakem, letadlem, vrtulníkem i lodí.',
     'Přepínáš pohled <b>z kabiny, zezadu a volnou kameru</b>, tahem se rozhlížíš.',
