@@ -115,7 +115,7 @@ function unpack(text, w, conv) {
 // org (levý horní roh budovy) se ukládá jako číslo pole y * size + x, prázdné jako -1.
 const orgOut = o => o ? o.y * N + o.x : -1, orgIn = size => v => v < 0 ? null : { x: v % size, y: Math.floor(v / size) };
 
-function read(slot) { try { return JSON.parse(localStorage.getItem(KEY + slot)); } catch (e) { return null; } }
+function read(slot, key = KEY) { try { return JSON.parse(localStorage.getItem(key + slot)); } catch (e) { return null; } }
 
 // Celá hra jako text (do prohlížeče i do souboru).
 export function gameText() {
@@ -151,8 +151,8 @@ function restore(d) {
 }
 
 // Krátké informace o pozici pro menu.
-export function slotInfo(slot) {
-  const d = read(slot);
+export function slotInfo(slot, key) {   // key = pozice druhého světa (gamelist.js)
+  const d = read(slot, key);
   if (!d) return { empty: true };
   let v = d.version; while (UPGRADE[v]) v++;   // vede od ní převod až k dnešní verzi? (kroky 20 až 26 chybí: hry z prvních dvou dnů vývoje nejdou převést)
   if (v !== VERSION) return { empty: false, old: true };

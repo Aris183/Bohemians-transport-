@@ -5,7 +5,7 @@ import { resize } from './renderer.js';
 import { INFLATION, RUNNING, TERRAINS, MAP_SIZES, DEFAULT_SIZE, TOWN_COUNTS, INDUSTRY_COUNTS, WATER_COUNTS, START_YEAR } from './config.js';
 import { syncPrices } from './economy.js';
 import { bankruptOffer } from './bankrupt.js';
-import { saveGame, slotInfo, SLOTS } from './saves.js';
+import { saveGame, slotInfo, SLOTS, gameText } from './saves.js';
 import { downloadGame, shareGame, canShare, pickGame } from './savefile.js';
 import { formatDate } from './interface.js';
 import { syncTrains3d, trains3dState } from './train3d.js';
@@ -15,31 +15,63 @@ import { musicRows } from './music.js';
 import { openNews } from './newspaper.js';
 import { openHelp } from './help.js';
 import { RIVAL_LEVELS, RIVAL_DEFAULT } from './rivals.js';
+import { rawOf, infoOf, newest, freePlace, copyTo3d, drop3d, carry, takeCarry, hasGL, PLACES, placeName } from './gamelist.js';
 import { isTestWorld, seasonName, jumpSeason, jumpWeather } from './testworld.js';
 
 const el = id => document.getElementById(id);
 const h = (tag, html, cls) => { const e = document.createElement(tag); if (html !== undefined) e.innerHTML = html; if (cls) e.className = cls; return e; };
+let flat = !!window.BT_LAB;   // true = hráč je na záložní 2D mapě: nabídky pak zakládají a otevírají hry na ní, jinak ve 3D světě (lab/svet.html)
 let handlers, context = 'main';   // context: 'main' (hlavní menu) nebo 'pause' (☰ ve hře)
 
 // Vykreslí obrazovku menu: nadpis, volitelný text a tlačítka [text, funkce, vypnuto?].
-function show(title, items, note) {
-  const menu = el('menu'), panel = h('div', '', 'panel'), old = menu.firstChild, keep = old && old.dataset.title === title ? [menu.scrollTop, old.scrollTop] : [0, 0];   // přepnutí volby na stejné obrazovce neodskočí nahoru
+// Položka bez funkce je nadpis skupiny. two = dva sloupce (telefon na šířku má málo výšky).
+function show(title, items, note, two) {
+  const menu = el('menu'), panel = h('div', '', two ? 'panel two' : 'panel'), old = menu.firstChild, keep = old && old.dataset.title === title ? [menu.scrollTop, old.scrollTop] : [0, 0];   // přepnutí volby na stejné obrazovce neodskočí nahoru
   panel.dataset.title = title; menu.replaceChildren();
   panel.appendChild(h('h1', title));
   if (note) panel.appendChild(h('div', note, 'note'));
-  items.forEach(([text, fn, disabled]) => {
-    const b = h('button', text); if (disabled) b.disabled = true;
+  items.forEach(([text, fn, disabled, cls]) => {
+    if (!fn) { panel.appendChild(h('div', text, 'sec')); return; }
+    const b = h('button', text, cls); if (disabled) b.disabled = true;
     b.addEventListener('click', fn); panel.appendChild(b);
   });
   menu.appendChild(panel); menu.style.display = 'flex'; [menu.scrollTop, panel.scrollTop] = keep;
 }
 
 export function hideMenu() { el('menu').style.display = 'none'; }
-export function initMenu(h2) { handlers = h2; showMain(); }
+// Adresa: ?2d = rovnou záložní 2D mapa, ?prenos = 2D mapa s hrou předanou ze 3D světa, ?nova a ?hry = obrazovky pro tlačítka ve 3D světě.
+export function initMenu(h2) {
+  handlers = h2; const q = new URLSearchParams(location.search); if (flat) return showMain();
+  if (q.has('prenos')) { setFlat(true); const t = takeCarry(), msg = t ? handlers.onLoad(null, t) : ''; if (!t || msg) show2d(msg); return; }
+  if (q.has('2d')) return show2d(); showMain(); if (q.has('nova')) showNewGame(); else if (q.has('hry')) showLoad(); warm();
+}
+function setFlat(on) { flat = on; try { history.replaceState(null, '', location.pathname + (on ? '?2d' : '')); } catch (e) { /* jen adresa */ } }
+// Návrat tlačítkem Zpět z telefonu: stránka může být v paměti i s nápisem „Načítám“, menu se vykreslí znovu.
+addEventListener('pageshow', e => { if (e.persisted && handlers && !flat && state.paused) showMain(); });
+// Dokud hráč čte menu, stáhne se na pozadí největší soubor 3D světa, ať se pak nečeká.
+function warm() { setTimeout(() => { if (flat || !hasGL()) return; for (const f of ['vendor/three.min.js', 'world3d/main.js']) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = new URL('../lab/' + f, import.meta.url).href; document.head.append(l); } }, 1200); }
 
+const when = s => formatDate(s.day, s.startYear) + ' · ' + s.size + '×' + s.size;
 export function showMain() {
-  context = 'main';
-  show('Bohemian Transport', [['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()], ['❓ Nápověda', () => openHelp()], ['Nastavení', showSettings]], 'verze ' + GAME_VERSION);
+  context = 'main'; if (window.BT_LAB) { show('Bohemian Transport', [['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()], ['❓ Nápověda', () => openHelp()], ['Nastavení', showSettings]], 'verze ' + GAME_VERSION); return; }
+  if (flat) return show2d(); const last = newest('d3'), old = last ? null : newest('d2');
+  show('Bohemian Transport', [
+    ...(last ? [['▶ Pokračovat <small>' + when(last.s) + '</small>', () => go3d('hra=' + last.i), false, 'main full']] : old ? [['▶ Pokračovat <small>hra z 2D mapy: ' + when(old.s) + '</small>', () => showCopy(old.i), false, 'main full']] : []),
+    ['🚂 Nová hra', () => showNewGame(), false, last || old ? '' : 'main'], ['📂 Uložené hry', () => showLoad()], ['❓ Nápověda', () => openHelp()], ['⚙️ Nastavení', showSettings], ['🗺️ Záložní 2D mapa <small>pro telefony, kde je 3D pomalé</small>', () => show2d(), false, 'full quiet'],
+  ], 'verze ' + GAME_VERSION, true);
+}
+// Záložní 2D mapa: stejná hra kreslená ploše. Má vlastní pozice a nic nového do ní nepřibývá.
+export function show2d(note) {
+  if (!flat) setFlat(true); context = 'main'; const last = newest('d2');
+  show('Záložní 2D mapa', [
+    ...(last ? [['▶ Pokračovat <small>' + when(last.s) + '</small>', () => { const msg = handlers.onLoad(last.i); if (msg) show2d(msg); }, false, 'full']] : []),
+    ['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()], ['❓ Nápověda', () => openHelp()], ['Nastavení', showSettings], ['🏔️ Zpět do 3D světa', () => { setFlat(false); showMain(); warm(); }, false, 'full main'],
+  ], note || 'Stejná hra, jen nakreslená ploše. Hodí se pro telefon, kde je 3D svět pomalý nebo nejde spustit. Má vlastní uložené hry a nové věci už přibývají jen ve 3D.', true);
+}
+// Přechod do 3D světa. plain = [text, funkce] co nabídnout na 2D mapě, když prohlížeč neumí WebGL 2.
+function go3d(query, plain) {
+  if (!hasGL()) { show('3D svět tady nejde spustit', [...(plain ? [[...plain, false, 'main']] : []), ['🗺️ Záložní 2D mapa', () => show2d(), false, plain ? '' : 'main'], ['Zpět', () => (flat ? showPause() : showMain())]], 'Tenhle prohlížeč nebo telefon neumí 3D kreslení (WebGL 2), nebo ho má vypnuté. Pomoci může novější Chrome nebo Firefox.<br>Hrát můžeš i tak: na <b>záložní 2D mapě</b> je stejná hra, jen nakreslená ploše.'); return; }
+  const w = h('div', '<b>Načítám 3D svět…</b><i></i>', 'load'); el('menu').replaceChildren(w); el('menu').style.display = 'flex'; const url = new URL('../lab/svet.html?' + query, import.meta.url).href; requestAnimationFrame(() => setTimeout(() => { location.href = url; }, 0));
 }
 const newGame = { size: DEFAULT_SIZE, terrain: 'hills', towns: 'mid', industry: 'mid', water: 'mid', rivals: RIVAL_DEFAULT };
 const TEST_YEARS = [1918, 1930, 1950, 1970, 1990, 2005, 2020];   // rok začátku Testovacího světa (běžná hra začíná vždy v START_YEAR)
@@ -49,10 +81,10 @@ function showNewGame() {
   show('Nová hra', [
     ['🚂 Volná hra', () => showFreeGame()],
     ['🧪 Testovací svět', () => showTestWorld()],
-    window.BT_LAB ? BACK_HOME : ['🏔️ 3D svět (beta)', () => { location.href = new URL('../lab/svet.html', import.meta.url).href; }],   // adresa podle umístění tohoto souboru, ne podle otevřené stránky (z lab/ by vedla na lab/lab/ = 404)
+    ...(window.BT_LAB ? [BACK_HOME] : flat ? [['🚂 2D mapa s 3D modely', () => { location.href = new URL('../lab/', import.meta.url).href; }]] : []),   // adresa podle umístění tohoto souboru, ne podle otevřené stránky (z lab/ by vedla na lab/lab/ = 404)
     ['📖 Příběh (připravujeme)', () => {}, true],   // průběh historie na skutečné mapě, viz ROADMAP
     ['Zpět', state.bankrupt ? showBankrupt : showMain],
-  ], '<b>Volná hra:</b> vlastní firma od roku ' + START_YEAR + ' na náhodné mapě.<br><b>Testovací svět:</b> malá mapa, kde je všechno postavené, na zkoušení novinek.<br><b>3D svět:</b> celá mapa ve 3D s otáčením pohledu, staví se a jezdí v ní, má vlastní uložené hry.');
+  ], '<b>Volná hra:</b> vlastní firma od roku ' + START_YEAR + ' na náhodné mapě.<br><b>Testovací svět:</b> malá mapa, kde je všechno postavené, na zkoušení novinek.' + (flat ? '' : '<br>Hraje se ve 3D světě.'), !flat);
 }
 // Okno s parametry nové hry: tabulka, kde jsou všechny možnosti vidět najednou a vybraná je zvýrazněná.
 // rows = [název, [[hodnota, popisek], …], vybraná hodnota, co udělat po výběru]. Nový parametr = nový řádek.
@@ -77,10 +109,10 @@ function showFreeGame() {
     ['Města', Object.entries(TOWN_COUNTS).map(([k, q]) => [k, q.name]), newGame.towns, v => { newGame.towns = v; }],
     ['Průmysl', Object.entries(INDUSTRY_COUNTS).map(([k, q]) => [k, q.name]), newGame.industry, v => { newGame.industry = v; }],
     ['Konkurence', Object.entries(RIVAL_LEVELS).map(([k, q]) => [k, q.name[0].toUpperCase() + q.name.slice(1)]), newGame.rivals, v => { newGame.rivals = v; }],
-  ], 'Začít hru', () => handlers.onNew({ ...newGame }));
+  ], 'Začít hru', () => (flat ? handlers.onNew({ ...newGame }) : go3d('nova&' + new URLSearchParams(newGame), ['▶ Začít tuhle hru na 2D mapě', () => { setFlat(true); handlers.onNew({ ...newGame }); }])));
 }
 function showTestWorld() {
-  showSetup('Testovací svět', [['Rok', TEST_YEARS.map(y => [y, y]), testYear, v => { testYear = v; }]], 'Spustit Testovací svět', () => handlers.onNew({ test: true, year: testYear }));
+  showSetup('Testovací svět', [['Rok', TEST_YEARS.map(y => [y, y]), testYear, v => { testYear = v; }]], 'Spustit Testovací svět', () => (flat ? handlers.onNew({ test: true, year: testYear }) : go3d('test=' + testYear, ['▶ Spustit ho na 2D mapě', () => { setFlat(true); handlers.onNew({ test: true, year: testYear }); }])));
 }
 // Bankrot: firma je moc dlouho v mínusu. Zachránit ji může půjčka v bance, a když je půjčka vyčerpaná, nouzový výprodej vozidel (jen když by to pomohlo).
 // Nepomůže-li nic, hra končí.
@@ -91,7 +123,7 @@ export function showBankrupt(note) {
 const BACK_HOME = ['← Zpět do běžné hry', () => { location.href = new URL('../', import.meta.url).href; }];   // jen v Testu 3D
 export function showPause() {
   context = 'pause';
-  show('Pozastaveno', [['Pokračovat', () => { hideMenu(); state.paused = false; }], ['Uložit hru', () => showSave()], ['Nahrát hru', () => showLoad()], ['❓ Nápověda', () => openHelp()], ['📰 Archiv novin', () => openNews()], ['Nastavení', showSettings], window.BT_LAB ? BACK_HOME : ['Hlavní menu', showMain]]);
+  show('Pozastaveno', [['Pokračovat', () => { hideMenu(); state.paused = false; }], ['Uložit hru', () => showSave()], ['Nahrát hru', () => showLoad()], ['❓ Nápověda', () => openHelp()], ['📰 Archiv novin', () => openNews()], ['Nastavení', showSettings], ...(window.BT_LAB ? [BACK_HOME] : [['🏔️ Pokračovat ve 3D světě (kopie)', () => offerCopy(gameText(), 'Rozehraná hra', showPause)], ['Hlavní menu', showMain]])]);
 }
 const back = () => (context === 'pause' ? showPause() : showMain());
 
@@ -99,7 +131,34 @@ function slotText(i) {
   const s = slotInfo(i);
   return (i === 'auto' ? '🕒 Automaticky' : 'Pozice ' + i) + ' – ' + (s.empty ? 'prázdná' : s.old ? 'stará hra, nejde nahrát' : formatDate(s.day, s.startYear) + ' · ' + s.money + ' Kč' + (s.size ? ' · ' + s.size + '×' + s.size : ''));
 }
+// Kopie hry z 2D mapy do 3D světa. Původní pozice zůstává, jak je; do obsazené 3D pozice se zapíše až po potvrzení.
+const showCopy = i => offerCopy(rawOf('d2', i), 'Hra z 2D mapy (' + placeName(i) + ', ' + when(infoOf('d2', i)) + ')', () => showLoad(), ['🗺️ Hrát ji dál na 2D mapě', () => { setFlat(true); const msg = handlers.onLoad(i); if (msg) show2d(msg); }]);
+const KEEP = '<b>Otevře se kopie.</b> Původní hra na 2D mapě zůstane beze změny a můžeš se k ní kdykoli vrátit.';
+function offerCopy(raw, name, no, plain) {
+  const free = freePlace(), put = i => { if (copyTo3d(raw, i)) go3d('hra=' + i, plain); else showFull(raw, no); }, once = () => { if (carry(raw)) go3d('prenos', plain); else showFull(raw, no); };
+  if (!hasGL()) return go3d('', plain);
+  if (free) return show('Otevřít ve 3D světě', [['🏔️ Otevřít kopii ve 3D <small>uloží se do volné 3D pozice ' + free + '</small>', () => put(free), false, 'main'], ...(plain ? [plain] : []), ['Zpět', no]], name + '.<br>' + KEEP);
+  show('Všechny 3D pozice jsou obsazené', [...PLACES.d3.filter(Number).map(i => ['Přepsat 3D pozici ' + i + ' <small>' + slotWhat('d3', i) + '</small>', () => show('Opravdu přepsat 3D pozici ' + i + '?', [['Ano, přepsat 3D pozici ' + i, () => put(i), false, 'danger'], ['Ne, zpět', () => offerCopy(raw, name, no, plain), false, 'main']], 'Je v ní: <b>' + slotWhat('d3', i) + '</b>. Tahle 3D hra se <b>nenávratně ztratí</b>.<br>Hry na 2D mapě zůstanou beze změny.')]),
+    ['🏔️ Otevřít kopii bez uložení <small>pozici vybereš až ve hře</small>', once], ...(plain ? [plain] : []), ['Zpět', no]], name + '. Kam uložit kopii?<br>' + KEEP, true);
+}
+function showFull(raw, no) {
+  show('Úložiště prohlížeče je plné', [['🏔️ Otevřít bez uložení kopie', () => { if (carry(raw)) go3d('prenos'); else showFull(raw, no); }], ['🗑 Uvolnit místo (smazat 3D pozici)', () => showDrop()], ['Zpět', no]], 'Kopie se nevešla. <b>Nic se nesmazalo ani nepřepsalo</b>, všechny uložené hry jsou, jak byly.<br>Místo uvolníš smazáním některé 3D pozice. Hru si předtím můžeš schovat do souboru: otevři ji a dej ☰ → Uložit hru → Uložit do souboru.');
+}
+// Mazat jdou jen pozice 3D světa, a to až po potvrzení.
+function showDrop(note) {
+  show('Smazat 3D pozici', [...PLACES.d3.filter(i => rawOf('d3', i) !== null).map(i => [placeName(i) + ' <small>' + slotWhat('d3', i) + '</small>', () => show('Opravdu smazat?', [['Ano, smazat', () => { drop3d(i); showDrop('Smazáno: 3D ' + placeName(i) + '.'); }, false, 'danger'], ['Ne, zpět', () => showDrop(), false, 'main']], '3D svět, ' + placeName(i) + ': <b>' + slotWhat('d3', i) + '</b>. Smazaná hra nejde vrátit.')]), ['Zpět', () => showLoad()]], note || 'Hry na 2D mapě se odtud smazat nedají.', true);
+}
+const slotWhat = (w, i) => { const s = infoOf(w, i); return s.empty ? 'prázdná' : s.old ? 'stará nebo poškozená hra, nejde nahrát' : when(s) + ' · ' + Math.round(s.money).toLocaleString('cs-CZ') + ' Kč'; };
+// Jeden seznam: pozice světa, ve kterém hráč je, a pod nimi pozice toho druhého (z něj se otevírá kopie).
 function showLoad(note) {
+  if (window.BT_LAB) return showLoadHere(note);
+  const fail = msg => { if (msg) showLoad(msg); }, pick = { d3: i => (flat ? fail(handlers.onLoad(null, rawOf('d3', i))) : go3d('hra=' + i, ['▶ Otevřít ji na 2D mapě', () => { setFlat(true); const msg = handlers.onLoad(null, rawOf('d3', i)); if (msg) show2d(msg); }])), d2: i => (flat ? fail(handlers.onLoad(i)) : showCopy(i)) };
+  const part = w => PLACES[w].filter(i => i !== 'odchod' || rawOf(w, i)).map(i => { const s = infoOf(w, i); return ['<b class="tag ' + w + '">' + (w === 'd3' ? '3D' : '2D') + '</b> ' + placeName(i) + ' <small>' + slotWhat(w, i) + '</small>', () => pick[w](i), s.empty || s.old]; });
+  const H = { d3: ['🏔️ <b>3D svět</b>' + (flat ? ' (na 2D mapě se otevře kopie, 3D pozice zůstane)' : '')], d2: ['🗺️ <b>Záložní 2D mapa</b>' + (flat ? '' : ' (ve 3D se otevře kopie, původní hra zůstane beze změny)')] }, [a, b] = flat ? ['d2', 'd3'] : ['d3', 'd2'];
+  const file = text => { if (flat) return fail(handlers.onLoad(null, text)); let ok = false; try { ok = JSON.parse(text).version > 0; } catch (e) { /* není to hra */ } if (!ok) return showLoad('Tohle není soubor s uloženou hrou Bohemian Transport.'); if (carry(text)) go3d('prenos'); else showLoad('Soubor je moc velký na předání do 3D světa.'); };
+  show(flat ? 'Nahrát hru' : 'Uložené hry', [H[a], ...part(a), H[b], ...part(b), ['📂 Nahrát ze souboru', () => pickGame(file), false, flat ? 'full' : ''], ...(flat ? [] : [['🗑 Smazat 3D pozici…', () => showDrop(), !PLACES.d3.some(i => rawOf('d3', i) !== null)]]), ['Zpět', back, false, 'full']], note, true);
+}
+function showLoadHere(note) {   // jen Test 3D (lab/): vlastní pozice
   const items = [];
   for (const i of ['auto', ...Array.from({ length: SLOTS }, (q, n) => n + 1)]) items.push([slotText(i), () => { const msg = handlers.onLoad(i); if (msg) showLoad(msg); }, slotInfo(i).empty || slotInfo(i).old]);
   items.push(['📂 Nahrát ze souboru', () => pickGame(text => { const msg = handlers.onLoad(null, text); if (msg) showLoad(msg); })], ['Zpět', back]);
@@ -107,7 +166,7 @@ function showLoad(note) {
 }
 function showSave(note, sure) {   // sure = pozice se starou hrou, kterou už hráč klepnutím potvrdil
   const items = [];
-  for (let i = 1; i <= SLOTS; i++) items.push([slotText(i), () => showSave(slotInfo(i).old && sure !== i ? 'V pozici ' + i + ' je hra ze starší verze. Nahrát nejde, ale uložením ji <b>nenávratně přepíšeš</b>. Klepni znovu pro potvrzení.' : saveGame(i) ? 'Uloženo do pozice ' + i + '.' : 'Uložení se nepodařilo (prohlížeč zakázal úložiště).', i)]);
+  for (let i = 1; i <= SLOTS; i++) items.push([slotText(i), () => showSave(slotInfo(i).old && sure !== i ? 'V pozici ' + i + ' je hra ze starší verze. Nahrát nejde, ale uložením ji <b>nenávratně přepíšeš</b>. Klepni znovu pro potvrzení.' : saveGame(i) ? 'Uloženo do pozice ' + i + '.' : 'Uložení se nepodařilo: úložiště prohlížeče je plné nebo zakázané. Co v pozici bylo, zůstalo beze změny. Použij Uložit do souboru.', i)]);
   items.push(['💾 Uložit do souboru', () => showSave('Uloženo jako <b>' + downloadGame() + '</b> mezi stažené soubory. Na jiném zařízení dej Nahrát hru → Nahrát ze souboru.')]);
   if (canShare()) items.push(['📤 Poslat jinam (e-mail, Disk…)', () => shareGame().then(msg => { if (msg) showSave(msg); })]);
   items.push(['Zpět', back]);
@@ -121,23 +180,23 @@ function showSettings() {
   const toggle = key => () => { settings[key] = !settings[key]; saveSettings(); applySettings(); showSettings(); };
   show('Nastavení', [
     ['Nápověda: ' + (settings.hints ? 'zapnuta' : 'vypnuta'), toggle('hints')],
-    ['Tlačítka: ' + (settings.bigButtons ? 'velká' : 'normální'), toggle('bigButtons')],
+    ...(flat ? [['Tlačítka: ' + (settings.bigButtons ? 'velká' : 'normální'), toggle('bigButtons')]] : []),
     ...soundRows(showSettings),
     ...musicRows(showSettings),
-    ['Kvalita grafiky: ' + QUALITY_NAME[settings.quality || 'medium'], () => { settings.quality = QUALITY_NEXT[settings.quality || 'medium']; saveSettings(); resize(); showSettings(); }],
-    ...(window.BT_LAB ? [] : [['Vozidla: ' + trains3dState(), () => { settings.trains3d = settings.trains3d === false; saveSettings(); syncTrains3d(); showSettings(); }]]),
+    ...(flat ? [['Kvalita grafiky: ' + QUALITY_NAME[settings.quality || 'medium'], () => { settings.quality = QUALITY_NEXT[settings.quality || 'medium']; saveSettings(); resize(); showSettings(); }]] : []),
+    ...(window.BT_LAB || !flat ? [] : [['Vozidla: ' + trains3dState(), () => { settings.trains3d = settings.trains3d === false; saveSettings(); syncTrains3d(); showSettings(); }]]),
     ['Automatické ukládání: ' + (settings.autosave === false ? 'vypnuto' : 'každý rok'), () => { settings.autosave = settings.autosave === false; saveSettings(); showSettings(); }],
     ['Roční období: ' + (settings.seasons === false ? 'vypnuto' : 'zapnuto'), () => { settings.seasons = settings.seasons === false; saveSettings(); state.redraw = true; showSettings(); }],
     ['Počasí na obrazovce: ' + (settings.weather === false ? 'vypnuto' : 'zapnuto'), () => { settings.weather = settings.weather === false; saveSettings(); state.redraw = true; showSettings(); }],
     ...(isTestWorld() ? [['🧪 Skočit na: ' + seasonName(), () => { jumpSeason(); showSettings(); }], ['🧪 Skočit na déšť', () => { jumpWeather(false); showSettings(); }], ['🧪 Skočit na sněžení', () => { jumpWeather(true); showSettings(); }]] : []),   // jen Testovací svět
     ['Celá obrazovka: ' + (settings.fullscreen ? 'zapnuta' : 'vypnuta'), toggle('fullscreen')],
-    ['Ukazatel FPS: ' + (settings.fps ? 'zapnut' : 'vypnut'), toggle('fps')],
+    ...(flat ? [['Ukazatel FPS: ' + (settings.fps ? 'zapnut' : 'vypnut'), toggle('fps')]] : []),
     ['Noviny: ' + (NEWS_NAME[settings.news] || NEWS_NAME.notice), () => { settings.news = NEWS_NEXT[settings.news] || 'off'; saveSettings(); showSettings(); }],
     ['Provozní náklady: ' + (RUNNING[settings.costs] || RUNNING.medium).name, () => { settings.costs = COSTS_NEXT[settings.costs] || 'high'; saveSettings(); showSettings(); }],
     ['Inflace cen: ' + (INFLATION[settings.inflation] || INFLATION.mid).name, () => { settings.inflation = INFL_NEXT[settings.inflation] || 'high'; saveSettings(); syncPrices(); showSettings(); }],
     ['Co je nového (seznam změn)', showChangelog],
     ['Zpět', back],
-  ], costsNote());
+  ], (flat ? '' : 'Kvalitu 3D grafiky a ukazatel výkonu najdeš přímo ve hře: ☰ → Nastavení.<br>') + costsNote());
 }
 // Seznam změn: nejnovější nahoře.
 function showChangelog() {
