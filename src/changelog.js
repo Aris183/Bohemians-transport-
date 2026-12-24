@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.157', d: '24. 12. 2026', name: 'Opravy náspů, výmolů a tunelů ve 3D', items: [
+    'Oprava: <b>násep</b>, na který ještě nenavazuje další kolej, je na konci uzavřený.',
+    'Oprava: <b>výmol na silnici ve svahu</b> leží na silnici a nezabořuje se do ní.',
+    'Oprava: mezi <b>vjezdem do tunelu a podezdívkou domu</b> nezůstává díra.',
+  ] },
   { v: '0.156', d: '24. 12. 2026', name: 'Šikmé koleje ve svahu', items: [
     '<b>Šikmé koleje a oblouky</b> jdou stavět i ve svahu, přes hřeben a do kopce. Kde je potřeba, nasype se násep.',
     'Náhled ukáže cenu, stoupání a důvod, když je trať moc prudká.',
