@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 const out = process.argv[2];
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 844, height: 390 } }), bad = [], ok = (v, m) => { if (!v) bad.push(m); };
-  p.on('pageerror', e => bad.push(e.message)); await p.goto('http://localhost:8765/'); await p.waitForTimeout(400);
+  p.on('pageerror', e => bad.push(e.message)); await p.goto('http://localhost:8765/?2d'); await p.waitForTimeout(400);
   await p.evaluate(() => { for (const t of ['Nová hra', 'Testovací', 'Testovací']) [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)).click(); }); await p.waitForTimeout(900);
   const r = await p.evaluate(async () => {
     const { state } = await import('/src/state.js'), W = await import('/src/world.js'), C = await import('/src/config.js'), T = await import('/src/towns.js'), R = await import('/src/renderer.js'), { cam, lookAt } = await import('/src/camera.js'), { settings } = await import('/src/settings.js');

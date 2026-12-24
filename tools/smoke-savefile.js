@@ -3,7 +3,7 @@ const { chromium } = require('playwright'), fs = require('fs'), os = require('os
 const shot = process.argv[2];
 (async () => {
   const b = await chromium.launch(), bad = [], ok = (v, m) => { if (!v) bad.push(m); }, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bt-'));
-  const open = async () => { const p = await (await b.newContext({ viewport: { width: 740, height: 320 }, acceptDownloads: true })).newPage(); p.on('pageerror', e => bad.push(e.stack.slice(0, 400))); await p.goto('http://localhost:8765/'); await p.waitForTimeout(400); return p; };
+  const open = async () => { const p = await (await b.newContext({ viewport: { width: 740, height: 320 }, acceptDownloads: true })).newPage(); p.on('pageerror', e => bad.push(e.stack.slice(0, 400))); await p.goto('http://localhost:8765/?2d'); await p.waitForTimeout(400); return p; };
   const go = async (p, re) => { await p.locator('#menu button', { hasText: re }).first().click(); await p.waitForTimeout(150); };
   const sum = p => p.evaluate(async () => { const { state: s } = await import('/src/state.js'); return JSON.stringify([s.map, s.bld, s.house, s.rail, s.road, s.hgt, s.towns, s.stations, s.trucks.map(k => [k.id, k.x, k.y, k.load, k.orders]), s.day, s.seed]); });
   const a = await open(); await go(a, /Nová hra/); await go(a, /Testovací/); await go(a, /Testovací/); await a.waitForTimeout(2500);

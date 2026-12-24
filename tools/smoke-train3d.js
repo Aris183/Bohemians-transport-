@@ -7,7 +7,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   const open = async block => {
     const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 })).newPage();
     p.on('pageerror', e => bad.push(e.message)); if (block) await p.route('**/lab/**', r => r.abort());
-    await p.goto('http://localhost:8765/'); await p.waitForTimeout(300);
+    await p.goto('http://localhost:8765/?2d'); await p.waitForTimeout(300);
     const go = t => p.evaluate(t => { const q = [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)); if (q) q.click(); return q ? q.textContent : ''; }, t);
     await go('Nová hra'); await go('Testovací'); await go('1970'); await go('Testovací'); await p.waitForTimeout(1500);
     await p.evaluate(async () => {   // tři vlaky na okruhu: 423.0 a 534.0 (3D), 556.0 (kreslená: test jí model schválně odebere, ať se hlídá souběh)

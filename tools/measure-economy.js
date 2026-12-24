@@ -23,7 +23,7 @@ const airSet = async ([year, rows]) => {
   return out;
 };
 const airYear = async (b, port, year) => {
-  const p = await b.newPage(); p.on('pageerror', e => console.log('CHYBA', e.message)); await p.goto('http://localhost:' + port + '/'); await p.waitForTimeout(400);
+  const p = await b.newPage(); p.on('pageerror', e => console.log('CHYBA', e.message)); await p.goto('http://localhost:' + port + '/?2d'); await p.waitForTimeout(400);
   const models = await p.evaluate(async year => { const V = await import('/src/eras.js'), A = await import('/src/airtraffic.js'); return A.planesIn ? A.planesIn({ big: true }, year).map(m => [m.id, !!m.big]) : [false, true].map(big => { const st = { x: 0, y: 0 }, l = V.VEHICLES.filter(v => v.kind === 'plane' && v.from <= year && !!v.big === big); return l.length && [l.pop().id, big]; }).filter(Boolean); }, year);
   const rows = []; for (const [id, needBig] of models) for (const pop of [100, 450, 1500]) for (const D of [20, 40, 80]) for (const n of D === 40 ? [1, 2, 4] : D === 80 && needBig ? [1, 4] : [1]) { if (!needBig) rows.push({ id, pop, D, n, big: 0 }); if (needBig && year >= 1937) rows.push({ id, pop, D, n, big: 1 }); }
   const r = await p.evaluate(airSet, [year, rows]); await p.close(); return r;
@@ -33,7 +33,7 @@ if (require.main === module) (async () => {
   const b = await chromium.launch(), port = process.argv[2] || 8765, only = process.argv[3];   // druhý parametr: jen jedna sada (např. 3 = lodě)
   if (process.argv[3] === 'air') { for (const { year, r } of await Promise.all([1930, 1960, 1990, 2012].map(async y => ({ year: y, r: await airYear(b, port, y) })))) { console.log('== ' + year); r.forEach(o => console.log(o.chyba ? JSON.stringify(o) : [o.let, o.big ? 'velké' : 'malé', o.pop + ' ob.', o.D + ' polí', 'v dosahu ' + o.dosah, 'lidí ' + o.lidi, 'příjem ' + o.prijem, 'provoz ' + o.provoz, 'údržba ' + o.udrzba, 'zisk ' + o.zisk, 'po odpisu ' + o.odpis, 'návrat ' + (o.navrat || '–')].join(' | '))); } await b.close(); return; }
   const one = async (year, set) => {   // set: 3 = lodě, 0 = různé délky tras (plná nabídka), 1 = malá a větší města bez růstu, 2 = dvě vesnice, které díky autobusu rostou
-    const p = await b.newPage(); p.on('pageerror', e => console.log('CHYBA', e.message)); await p.goto('http://localhost:' + port + '/'); await p.waitForTimeout(400);
+    const p = await b.newPage(); p.on('pageerror', e => console.log('CHYBA', e.message)); await p.goto('http://localhost:' + port + '/?2d'); await p.waitForTimeout(400);
     const r = await p.evaluate(async ([year, set]) => {
       const im = n => import('/src/' + n + '.js'), { state: s } = await im('state'), S = await im('state'), C = await im('config'), W = await im('world'), U = await im('buildings'), T = await im('trucks'), L = await im('gameLoop'), E = await im('economy'), G = await im('generation'), { settings } = await im('settings'), WS = await im('ships');
       settings.inflation = 'off'; settings.costs = 'medium'; C.setMapSize(128); S.resetGame(); let q = 7; Math.random = () => (q = q * 16807 % 2147483647) / 2147483647; G.generateWorld(5, 'flat', 'mid'); const N = C.N, B = C.B;

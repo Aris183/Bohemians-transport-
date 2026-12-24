@@ -9,7 +9,7 @@ const shot = process.argv[2];
     I.openPanel(null); const o = kind === 'air' ? state.stations.find(s => s.air) : state.depots.find(d => !!d.rail === (kind === 'rail')); I.openPanel('info', o);
     const nv = document.getElementById('nv'); if (nv.getClientRects().length) [...nv.querySelectorAll('button')].find(q => q.textContent === '✕').click();
     const x = [...document.querySelectorAll('#bp button')].find(q => q.textContent.includes('Nové vozidlo')); if (x) x.click(); return nv.getClientRects().length ? nv.innerText : ''; }, [kind, year]);
-  await p.goto('http://localhost:8765/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
+  await p.goto('http://localhost:8765/?2d'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
   await p.click('#menu button'); await p.waitForTimeout(300); await p.evaluate(() => { for (let i = 0; i < 2; i++) [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click(); }); await p.waitForTimeout(900);
   const none = await open('air', 1918); ok(/ještě neprodávají/.test(none) && /1923/.test(none), 'hangár 1918: ' + none); if (shot) await p.screenshot({ path: shot });
   for (const y of [1918, 1921, 1930, 1945, 1950, 1975, 2000, 2025]) for (const k of ['road', 'rail', 'air']) { if (k === 'air' && y < 1923) continue; const t = await open(k, y); ok(/Postavit/.test(t), k + ' ' + y + ': okno bez tlačítka Postavit: ' + t.slice(0, 80)); }

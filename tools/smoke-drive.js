@@ -5,7 +5,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   const b = await chromium.launch(), errs = [], bad = []; let p;
   const world = async (w, h) => {
     p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: true })).newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
-    await p.goto('http://localhost:8765/'); await p.waitForTimeout(400); await p.click('#menu button'); await p.waitForTimeout(200);
+    await p.goto('http://localhost:8765/?2d'); await p.waitForTimeout(400); await p.click('#menu button'); await p.waitForTimeout(200);
     for (let i = 0; i < 2; i++) { await p.evaluate(() => [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click()); await p.waitForTimeout(i ? 1000 : 200); }
     await p.evaluate(async () => {
       const M = n => import('/src/' + n + '.js'), { state: s } = await M('state'), T = await M('trucks'), L = await M('gameLoop'), Tr = await M('traffic'), U = await M('buildings'), D = await M('drive'), W = await M('world'), { B } = await M('config');

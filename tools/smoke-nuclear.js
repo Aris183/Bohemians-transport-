@@ -3,7 +3,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
-  await p.goto('http://localhost:8765/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(500);
+  await p.goto('http://localhost:8765/?2d'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(500);
   const load = async () => { const M = {}; for (const n of ['state', 'trucks', 'gameLoop', 'buildings', 'saves', 'import', 'nuclear', 'power', 'production', 'config', 'generation', 'world', 'camera', 'cabtown']) M[n] = await import('/src/' + n + '.js'); window.M = M; window.S = M.state.state; window.clean = s => String(s).replace(/<[^>]+>/g, ''); };
   await p.evaluate('(' + load + ')()');
   const show = r => Object.entries(r).forEach(([n, [v, i]]) => line(n, v, i)); let bad = 0; const line = (n, v, i) => { if (!v) bad++; console.log((v ? 'OK   ' : 'CHYBA ') + n + (i === undefined ? '' : ' ' + JSON.stringify(i))); };

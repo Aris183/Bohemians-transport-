@@ -6,7 +6,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), bad = [], ok = (c, t) => { if (!c) bad.push(t); };
   const open = async block => {
     const p = await (await b.newContext({ viewport: { width: 900, height: 500 }, deviceScaleFactor: OUT ? 2 : 1 })).newPage(); p.on('pageerror', e => bad.push(e.message)); p.on('console', m => { if (/3D: /.test(m.text())) console.log(m.text()); }); if (block) await p.route('**/lab/**', r => r.abort());
-    await p.goto('http://localhost:8765/'); await p.waitForTimeout(300); await p.click('#menu button'); await p.waitForTimeout(150);
+    await p.goto('http://localhost:8765/?2d'); await p.waitForTimeout(300); await p.click('#menu button'); await p.waitForTimeout(150);
     for (let i = 0; i < 2; i++) await p.evaluate(() => { const q = [...document.querySelectorAll('#menu button')].find(x => x.offsetParent && /Testovací/.test(x.textContent)); if (q) q.click(); }); if (!block) await p.waitForFunction(async () => (await import('/src/renderer.js')).view3d.road, null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(block ? 1500 : 300);
     await p.evaluate(async () => {   // rovná plocha se dvěma silnicemi do kříže, na ní stojí nebo jezdí vozidla
       window.M = n => import('/src/' + n + '.js'); const { state: s } = await M('state'), T = await M('trucks'), U = await M('buildings'), L = await M('gameLoop'), E = await M('eras'), { view3d } = await M('renderer'); s.paused = true; s.money = 1e8; s.powerRule = false; s.trucks = []; s.signals = [];

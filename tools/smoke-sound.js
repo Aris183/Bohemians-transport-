@@ -10,7 +10,7 @@ const URL0 = 'http://localhost:8765';
     p.on('pageerror', e => bad.push(e.message)); p.on('request', r => { if (/audio\//.test(r.url())) got.push(r.url().split('/').pop()); });
     if (block) await p.route('**/audio/sfx/*', r => r.fulfill({ status: 404, body: '' }));
     await p.addInitScript(() => { window.AN = null; const C = window.AudioContext; window.AudioContext = class extends C { constructor(...a) { super(...a); window.AC = this; } createDynamicsCompressor() { const g = super.createDynamicsCompressor(); window.AN = this.createAnalyser(); AN.fftSize = 16384; g.connect(AN); return g; } }; });   // měří hlasitost celé hry (za omezovačem špiček)
-    await p.goto(URL0 + '/'); await p.waitForTimeout(400);
+    await p.goto(URL0 + '/?2d'); await p.waitForTimeout(400);
     await p.evaluate(() => { window.M = n => import('/src/' + n + '.js'); window.wait = ms => new Promise(r => setTimeout(r, ms)); window.level = async ms => { let m = 0; const d = new Float32Array(16384), t = performance.now(); while (performance.now() - t < ms) { AN.getFloatTimeDomainData(d); for (const v of d) m = Math.max(m, Math.abs(v)); await wait(100); } return m; }; window.go = t => { const q = [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)); if (q) q.click(); return !!q; }; });
     return { p, got };
   };

@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), OUT = process.argv[2];
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 915, height: 412 } }), bad = [];
   const ok = (name, v, info = '') => { console.log((v ? 'OK    ' : 'CHYBA ') + name, v ? '' : info); if (!v) bad.push(name); };
   p.on('pageerror', e => ok('chyba stránky', false, e.message));
-  await p.goto('http://localhost:8765/'); await p.waitForTimeout(500);
+  await p.goto('http://localhost:8765/?2d'); await p.waitForTimeout(500);
   const click = t => p.evaluate(t => { const q = [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)); if (q) q.click(); }, t);
   await click('Nová hra'); await click('Testovací'); await click('Testovací'); await p.waitForTimeout(900);
   const r = await p.evaluate(async () => {
