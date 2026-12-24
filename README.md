@@ -170,7 +170,7 @@ Tlačítko **🗺** v dolní liště zapne mapku celého světa s legendou barev
 ### Koleje
 Zatáčky kolejí se kreslí jako **oblouk** uvnitř pole (čtvrtkruh) a vlaky po něm jedou; na svahu, u přejezdu a u mostu zůstávají pravoúhlé.
 
-**Souběžné koleje:** tratě vedené těsně vedle sebe se samy nespojí. Nová kolej se spojí jen podél tahu, dál tam, kde tah na hotové koleji začne nebo skončí (výhybka, propojení napříč, i zdarma mezi dvěma hotovými kolejemi), kde ji přejde (křížení), a čelně s koncem trati, s nádražím, mostem nebo tunelem v téže ose a s vraty depa. Klepnutí na jedno pole spojí jen konce tratí. Tratě ze starších her zůstaly propojené; oddělíš je tak, že jednu zbouráš a položíš znovu.
+**Souběžné koleje:** tratě vedené těsně vedle sebe se samy nespojí. Nová kolej se spojí jen podél tahu, dál tam, kde tah na hotové koleji začne nebo skončí (výhybka, propojení napříč, i zdarma mezi dvěma hotovými kolejemi), kde ji přejde (křížení), a čelně s koncem trati, s nádražím, mostem nebo tunelem v téže ose a s vraty depa. Klepnutí na jedno pole spojí jen konce tratí. **Ve svahu** se dvě koleje těsně vedle sebe propojí šikmým tahem z jedné na druhou. Tratě ze starších her zůstaly propojené; oddělíš je tak, že jednu zbouráš a položíš znovu.
 
 **Souběžné silnice** mají stejná pravidla: silnice vedená těsně vedle jiné (i podél městské ulice) se s ní samo nespojí. Křižovatka vznikne, když tah na hotové silnici nebo ulici začne, skončí, nebo ji přejde; dvě hotové silnice vedle sebe propojí tah z jedné na druhou zdarma. Depo se napojí vraty a zastávka u cesty na všechny přilehlé silnice jako dosud. Když tah skončí jedno pole před cizí silnicí nebo kolejí a nespojí se, řekne to náhled i hláška („Silnice se nespojí: dotáhni až na druhou“; ne u oblouků a šikmých kolejí). Ulice, které staví samo město, a silnice ze starších her jsou propojené se vším kolem.
 
@@ -409,6 +409,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `houseart.js` | Podoby domů podle roku stavby (38 stylů, hotové obrázky v mezipaměti). Rok stavby je v mřížce `state.hyr` (rok − 1700), předlohy v `NAVRH-fotky-domu.md`. |
 | `railslope.js` | Výškový průběh kolejí ve svahu: násep, stoupání, cena, zákaz prudkých míst (šikmé koleje, oblouky a rovné koleje, které na ně navazují). |
 | `raillinks.js` | Které sousední koleje a silnice se po stavbě spojí a které ne (souběžné tratě a silnice), rada při nespojeném tahu. |
+| `../tools/smoke-slopecross.js` | Kontrola spojky mezi dvěma kolejemi ve svahu: všechny směry svahu, kříž, zákazy, výška lože ve 3D, trolej, bourání, uložení a jízda vlaku tam i zpět. |
 | `../tools/smoke-parallel.js` | Kontrola souběžných kolejí: nespojí se samy, propojení tahem, výhybky, nádraží, mosty, tunely, vlaky, starší hra. |
 | `../tools/smoke-parallel-road.js` | Totéž pro silnice: křižovatky, zatáčky, zastávky, depa, mosty, tunely, přejezdy, město a jeho růst, auta, starší hra. |
 | `curves.js` | Tvar velkých kolejových oblouků, společný pro kolejnice, vlaky a trolej. |

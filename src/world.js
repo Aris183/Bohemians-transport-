@@ -180,6 +180,8 @@ export function railLaneAxis(x, y) {
   const s = stopAxis(x, y); if (s) return s;
   const sl = slopeAxis(x, y); return sl === 'x' || sl === 'y' ? sl : null;
 }
+// Smí z pole vést šikmý spoj? Na nádraží, mostě a v tunelu ne; na rovném svahu ano (spojka mezi souběžnými kolejemi, railslope.js).
+export const dgAllowed = (x, y) => !state.tunnel[y][x] && !state.bridge[y][x] && !stopAxis(x, y);
 // Je spoj z pole (x, y) k rovnému sousedovi (dx, dy) přerušený? (koleje vedle sebe, road = silnice vedle sebe; viz raillinks.js)
 export function isCut(x, y, dx, dy, road) { const r = state.cut[dy < 0 ? y - 1 : y]; return !!r && (r[dx < 0 ? x - 1 : x] & (dx ? 1 : 2) << (road ? 2 : 0)) !== 0; }
 // Spojuje se kolej na poli (x, y) rovně se sousedem (dx, dy)? Jediné místo s tímto pravidlem: ptá se hledání cest, semafory, kreslení i stavba. lane = osa pole (x, y), když ji volající už zná.

@@ -1,7 +1,7 @@
 // Hledání nejkratší cesty po silnici (prohledávání do šířky).
 import { N } from './config.js';
 import { state } from './state.js';
-import { isPassable, laneAxis, isRailPassable, isWired, railLaneAxis, railJoined, roadJoined, dgLinks } from './world.js';
+import { isPassable, laneAxis, isRailPassable, isWired, railLaneAxis, dgAllowed, railJoined, roadJoined, dgLinks } from './world.js';
 
 // Vrací seznam polí od startu k nejbližšímu poli, pro které isGoal(x, y) platí, nebo null.
 // rail = true: hledá po kolejích (vlak), jinak po silnicích.
@@ -28,7 +28,7 @@ export function bfs(sx, sy, isGoal, rail, avoid, elec, gate) {
       if (seen[k] === run || !pass(x, y) || (avoid && avoid.has(x + ',' + y)) || (gate && i && !gate(cx, cy, d[0], d[1]))) continue;
       const diag = d[0] && d[1];
       if (a0 === undefined) a0 = lane(cx, cy);
-      if (diag) { if (lane(x, y) || a0) continue; }   // šikmo se nevjíždí na nádraží, most ani do tunelu
+      if (diag) { if (!dgAllowed(x, y) || !dgAllowed(cx, cy)) continue; }   // šikmo se nevjíždí na nádraží, most ani do tunelu
       else if (!(rail ? railJoined : roadJoined)(cx, cy, d[0], d[1], a0)) continue;   // spojené koleje nebo silnice (world.js): i zastávka, most, tunel a vrata depa
       seen[k] = run; prev[k] = c; queue[len++] = k;
     }

@@ -8,10 +8,12 @@ export const FILL_MAX = 2;   // nejvyšší násep nad terénem (hladiny), stejn
 const FILL = FILL_MAX * 2, STEP = 2;   // STEP = o kolik smí kolej vystoupat na jednom poli (půlky hladiny); šikmé pole je delší, takže je tam stoupání mírnější než na rovné koleji
 const cornerOf = ([dx, dy]) => dx > 0 ? (dy > 0 ? 2 : 1) : dy > 0 ? 3 : 0, diag = d => !!(d && d[0] && d[1]), neg = d => [-d[0], -d[1]];
 const EDGE = ([dx, dy]) => dx > 0 ? [1, 2] : dx < 0 ? [0, 3] : dy > 0 ? [2, 3] : [0, 1];
+const onAxis = c => (c[0] === c[3] && c[1] === c[2]) || (c[0] === c[1] && c[3] === c[2]);   // rovina nebo rovný svah podél osy x či y
 // Výška povrchu c (rohy v hladinách) tam, kudy kolej opouští pole směrem d, v půlkách hladiny. NaN = napříč ke koleji není rovný, kolej tudy vést nemůže.
-function portOf(c, d) {
+// beside = spojka mezi dvěma hotovými kolejemi vedle sebe: ta smí vést i z rovného svahu, protože leží přímo na něm a v rohu mají obě pole stejnou výšku.
+function portOf(c, d, beside) {
   if (!d) return undefined;
-  if (diag(d)) { const i = cornerOf(d); return c[(i + 1) % 4] === c[(i + 3) % 4] ? c[i] * 2 : NaN; }
+  if (diag(d)) { const i = cornerOf(d); return c[(i + 1) % 4] === c[(i + 3) % 4] || (beside && onAxis(c)) ? c[i] * 2 : NaN; }
   const [p, q] = EDGE(d); return c[p] === c[q] ? c[p] * 2 : NaN;
 }
 // Cena náspu: každý roh se platí podle toho, o kolik hladin se zvedá (jako základ u rovné koleje).
@@ -59,6 +61,7 @@ export function railProfile(path, kind) {
   const n = path.length, dir = path.map((t, i) => { const q = path[i + 1]; return q ? [q.x - t.x, q.y - t.y] : null; });
   const use = path.map((t, i) => { const a = dir[i - 1], b = dir[i], st = [a, b].find(d => d && !diag(d)); return kind(t, st ? (st[0] ? 'x' : 'y') : null, diag(a) || diag(b)); });
   const cr = path.map((t, i) => path[i + 1] && diag(dir[i]) ? crossingAt(t, path[i + 1]) : null), wall = path.map((t, i) => path[i + 1] && diag(dir[i]) ? wallAt(t, path[i + 1]) : -2), rows = [];
+  const beside = i => use[i] === 'old' && use[i + 1] === 'old';   // spoj mezi poli i a i + 1 vede mezi dvěma hotovými kolejemi
   const lay = (i, li, lo) => {   // tvary pole i, když se spojuje s předchozím (li) a s dalším (lo)
     const t = path[i], din = li ? neg(dir[i - 1]) : null, dout = lo ? dir[i] : null;
     if (!use[i]) return li || lo ? [] : [{ cost: 0, no: true }];
@@ -76,7 +79,7 @@ export function railProfile(path, kind) {
     for (const li of i ? [true, false] : [false]) for (const lo of i < n - 1 ? [true, false] : [false]) {
       if ((li && !use[i - 1]) || (lo && !use[i + 1])) continue;
       for (const o of lay(i, li, lo)) {
-        const a = li ? portOf(o.c, neg(dir[i - 1])) : '', b = lo ? portOf(o.c, dir[i]) : ''; if (a !== a || b !== b || (lo && cr[i] !== null && cr[i] !== b)) continue;
+        const a = li ? portOf(o.c, neg(dir[i - 1]), beside(i - 1)) : '', b = lo ? portOf(o.c, dir[i], beside(i)) : ''; if (a !== a || b !== b || (lo && cr[i] !== null && cr[i] !== b)) continue;
         const p = prev.get(a); if (!p) continue; const cost = p.cost + o.cost + (lo || i === n - 1 ? 0 : BREAK) + (a !== '' && b !== '' ? Math.abs(a - b) * 0.01 : 0) + (b !== '' && b < wall[i] ? MISS : 0), was = row.get(b);
         if (!was || cost < was.cost - 1e-9) row.set(b, { cost, o, from: a });
       }
