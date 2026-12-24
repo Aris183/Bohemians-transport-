@@ -12,7 +12,7 @@ import { TAG } from './gridview.js';
 import { ground, canopy, outside } from './ground.js';
 import { road, rail, bridge, portal, wire, power, gate } from './ways.js';
 import { signal } from './sigmodel.js';
-import { KIND, hiddenMark } from './see3d.js';
+import { KIND, hiddenMark } from './seekind.js';
 import { seeOf } from '../../src/seethrough.js';
 import { hqKey } from '../../src/hqart.js';
 import { objects, trees, youngStage, INDS, plantLevel } from './objects.js';

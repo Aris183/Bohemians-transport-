@@ -17,7 +17,7 @@ import { compile } from './model.js';
 import { M, LEV, DIRS, inM, hash, noise, groundY, roadArms, floorLevel } from './land.js';
 import { stub } from './ways.js';
 import { steps, frontDrop } from './plinth.js';
-import { KIND, outlined } from './see3d.js';
+import { KIND, outlined } from './seekind.js';
 
 export const INDS = [['lumber', B.LUMBER], ['sawmill', B.SAWMILL], ['coal', B.COAL], ['power', B.POWER], ['quarry', B.QUARRY], ['brick', B.BRICK], ['farm', B.FARM], ['mill', B.MILL], ['well', B.WELL], ['tower', B.TOWER], ['iron', B.IRON], ['smelter', B.SMELTER], ['factory', B.FACTORY], ['hopyard', B.HOPYARD], ['brewery', B.BREWERY], ['vineyard', B.VINEYARD], ['border', B.BORDER], ['nuclear', B.NUCLEAR]];
 const cache = new Map(), once = (k, fn) => { let m = cache.get(k); if (!m) cache.set(k, m = fn()); return m; };

@@ -6,7 +6,7 @@ import { HQ_TOP } from '../../src/hqart.js';
 import { M, groundY } from './land.js';
 import { netChanged } from './ops.js';
 import { covered } from './screen.js';
-import { solid } from './see3d.js';
+import { solid } from './seekind.js';
 
 export const el = id => document.getElementById(id);
 let hintT = 0;

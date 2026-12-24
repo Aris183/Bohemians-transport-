@@ -2,7 +2,7 @@
 // Vzory jsou většinou šedé a barvu dává barva vrcholu; neutrální odstín je zhruba 205.
 import { DataArrayTexture, RGBAFormat, SRGBColorSpace, RepeatWrapping, LinearMipmapLinearFilter, LinearFilter, MeshLambertMaterial } from '../vendor/three.min.js';
 import { SETS } from './season.js';
-import { seeUniforms, seeCode as SC } from './see3d.js';
+import { seeUniforms, seeCode as SC } from './seekind.js';
 import { GRID, gridCode as GC } from './gridview.js';
 
 const NAMES = ['plain', 'grass', 'forest', 'sand', 'field', 'road', 'asphalt', 'track', 'concrete', 'stone', 'roof', 'plaster', 'wood', 'brick', 'gravel', 'sheet', 'corn', 'dirtroad'];
