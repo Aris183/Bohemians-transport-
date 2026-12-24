@@ -5,19 +5,20 @@ import { signalLights } from '../../src/traffic.js';
 import { signalPose } from '../../src/sigpose.js';
 import { controls, isPathSignal } from '../../src/signals.js';
 import { BASE, FINE } from './buf.js';
-import { M, groundY } from './land.js';
+import { rampLevel } from '../../src/world.js';
+import { M, LEV, groundY } from './land.js';
 
 const SIDE = 0.36, HEAD = 5, ROUND = 6.1;   // odstup od osy koleje v polích (vpravo od koleje po směru jízdy jako na skutečné trati); spodek hranaté hlavy a střed kulaté v metrech
 // Místa návěstidel semaforu (po jednom pro každý směr, pro který platí): x, y, z v metrech a směr jízdy dx, dz. Svítí proti směru jízdy, tedy vlaku, který přijíždí.
 let rev = 0; const spots = new WeakMap(); export const signalsMoved = () => { rev++; };   // koleje se mohly změnit (oblouky, odbočky)
 export function signalSpots(s) {
   let c = spots.get(s); if (c && c.rev === rev && c.dir === s.dir && c.type === s.type) return c.list;
-  const list = [1, -1].filter(mv => controls(s, mv)).map(mv => { const p = signalPose(s, mv), X = p.x - p.ty * SIDE, Y = p.y + p.tx * SIDE; return { mv, x: X * M, y: groundY(X, Y), z: Y * M, dx: p.tx, dz: p.ty, cx: p.x * M, cz: p.y * M }; });
+  const list = [1, -1].filter(mv => controls(s, mv)).map(mv => { const p = signalPose(s, mv), X = p.x - p.ty * SIDE, Y = p.y + p.tx * SIDE, g = groundY(X, Y), up = p.lv !== null ? Math.max(0, p.lv * LEV - g) : 0; return { mv, x: X * M, y: g + up, up, high: p.lv !== null, z: Y * M, dx: p.tx, dz: p.ty, cx: p.x * M, cz: p.y * M }; });
   spots.set(s, { rev, dir: s.dir, type: s.type, list }); return list;
 }
 // Šipka na zemi: k = velikost, side = posun doprava od osy koleje v metrech, f = o kolik metrů dál po směru jízdy.
 export function arrow(b, p, k, f, side, up, c, edge) {
-  const px = -p.dz, pz = p.dx, put = (w, u, col) => { for (const P of [[[-1.5, -0.55], [0.7, -0.55], [0.7, 0.55], [-1.5, 0.55]], [[0.7, -1.35], [2.8, 0], [0.7, 1.35]]]) b.poly(P.map(([a, v]) => { const l = f + (a + (w ? (a > 2 ? 0.6 : -0.3) : 0)) * k, r = side + v * k * (w ? 1.35 : 1), X = p.cx + p.dx * l + px * r, Z = p.cz + p.dz * l + pz * r; return [X, groundY(X / M, Z / M) + u, Z]; }), [0, 1, 0], col); };
+  const px = -p.dz, pz = p.dx, put = (w, u, col) => { for (const P of [[[-1.5, -0.55], [0.7, -0.55], [0.7, 0.55], [-1.5, 0.55]], [[0.7, -1.35], [2.8, 0], [0.7, 1.35]]]) b.poly(P.map(([a, v]) => { const l = f + (a + (w ? (a > 2 ? 0.6 : -0.3) : 0)) * k, r = side + v * k * (w ? 1.35 : 1), X = p.cx + p.dx * l + px * r, Z = p.cz + p.dz * l + pz * r; return [X, (p.high ? rampLevel((p.cx + p.dx * l) / M, (p.cz + p.dz * l) / M) ?? p.y / LEV : groundY(X / M, Z / M) / LEV) * LEV + u, Z]; }), [0, 1, 0], col); };
   if (edge) put(true, up, edge); put(false, up + 0.05, c);
 }
 const DIR_C = s => !s.dir ? null : s.type === 'path1' ? '#3f8dff' : s.type === 'path' ? '#e8eef6' : '#ffd21f';   // barva šipky: modrá a žlutá = z druhé strany zavřeno, bílá = z druhé strany se smí
@@ -25,7 +26,7 @@ const DIR_C = s => !s.dir ? null : s.type === 'path1' ? '#3f8dff' : s.type === '
 export function signalModel(b, p, s) {
   b.sec = BASE; const px = -p.dz, pz = p.dx, F = [-p.dx, 0, -p.dz], R = [p.dx, 0, p.dz], q = (r, h, o) => [p.x + px * r - p.dx * o, p.y + h, p.z + pz * r - p.dz * o], path = isPathSignal(s), one = !!s.dir && s.type !== 'path';
   const plate = (P, o, c) => b.poly(P.map(([r, h]) => q(r, h, o)), o > 0 ? F : R, c), disc = (h, r, o, c, n = 14) => plate(Array.from({ length: n }, (_, i) => [Math.cos(i / n * 6.2832) * r, h + Math.sin(i / n * 6.2832) * r]), o, c), rect = (w, a, c, o, col) => plate([[-w, a], [w, a], [w, c], [-w, c]], o, col);
-  b.box(p.x - 0.45, p.x + 0.45, p.y - 0.4, p.y + 0.4, p.z - 0.45, p.z + 0.45, '#b4b4ae'); b.beam(p.x, p.y, p.z, p.x, p.y + (path ? ROUND : HEAD + 0.2), p.z, 0.24, '#e4e4de');
+  b.box(p.x - 0.45, p.x + 0.45, p.y - 0.4 - (p.up || 0), p.y + 0.4, p.z - 0.45, p.z + 0.45, '#b4b4ae'); b.beam(p.x, p.y, p.z, p.x, p.y + (path ? ROUND : HEAD + 0.2), p.z, 0.24, '#e4e4de');
   b.sec = FINE; for (const h of [1.4, 2.8]) b.beam(p.x, p.y + h, p.z, p.x, p.y + h + 0.7, p.z, 0.27, '#c8352b'); b.sec = BASE;   // červenobílý stožár
   if (path) { for (const o of [0.2, -0.2]) { disc(ROUND, 1.12, o, '#f2f6fc'); disc(ROUND, 0.96, o * 1.15, one ? '#1f5fd0' : '#4a5f86'); } disc(ROUND, 0.62, 0.26, '#0d1220'); }
   else {

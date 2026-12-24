@@ -2,7 +2,7 @@
 // Jen vzhled: simulace jede po středech polí, nic se neukládá. Kolejnice (railart.js), vlaky i trolej (renderer.js) berou tvar odsud, proto do sebe sedí.
 // Dva zlomy blízko sebe (rovně – šikmo – rovně) se spojí do jednoho čtvrtkruhu; přesně takovou trať pokládá tah „do rohu“ (cornerParts v buildings.js).
 import { state } from './state.js';
-import { DG, dgLinks, isFlat, inMap } from './world.js';
+import { DG, dgLinks, isFlat, inMap, isRamp } from './world.js';
 
 export const T_MAX = 1.5;                       // jak daleko od zlomu smí oblouk nejvýš začít (v polích); větší by kolej vytlačil do sousedních polí
 const TAN = Math.tan(Math.PI / 8), S2 = Math.SQRT2, R2 = Math.SQRT1_2;
@@ -10,7 +10,7 @@ let bends = [], byTile = new Map(), near = new Map(), sig = null, size = 0;
 const key = (x, y) => y * 4096 + x, push = (m, x, y, v) => { const k = key(x, y), l = m.get(k); if (!l) m.set(k, [v]); else if (!l.includes(v)) l.push(v); };
 
 // Obyčejná kolej na rovině: bez silnice, budovy, mostu a tunelu (tam musí kolej zůstat uprostřed pole). Semafor oblouku nevadí, stojí podle něj (sigpose.js).
-const plain = (x, y) => inMap(x, y) && state.rail[y][x] && !state.road[y][x] && !state.bld[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && isFlat(x, y);
+const plain = (x, y) => inMap(x, y) && state.rail[y][x] && !state.road[y][x] && !state.bld[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && (isRamp(x, y) || isFlat(x, y));   // na náspu (rampě) se oblouk kreslí taky, výška se bere podle osy tratě (mid)
 const bit = (dx, dy) => 1 << DG.findIndex(d => d[0] === dx && d[1] === dy);
 // Zlom na poli: jedno rovné rameno A a jeden šikmý spoj D, které svírají tupý úhel.
 function vertex(x, y, armsOf) {
@@ -41,7 +41,7 @@ function roomD(v, x, y, armsOf) {
 }
 function hash() {
   let h = state.map.length;
-  for (let y = 0; y < state.rail.length; y++) { const r = state.rail[y], d = state.dg[y], o = state.road[y], c = state.bld[y], b = state.bridge[y], t = state.tunnel[y], u = state.cut[y]; for (let x = 0; x < r.length; x++) if (r[x] || c[x] || b[x] || t[x]) h = Math.imul(h, 31) + x + r[x] * 7 + d[x] * 331 + (o[x] ? 17 : 0) + c[x] * 5003 + b[x] * 5 + t[x] * 41 + u[x] * 70001 | 0; }
+  for (let y = 0; y < state.rail.length; y++) { const r = state.rail[y], d = state.dg[y], o = state.road[y], c = state.bld[y], b = state.bridge[y], t = state.tunnel[y], u = state.cut[y], f = state.fnd[y]; for (let x = 0; x < r.length; x++) if (r[x] || c[x] || b[x] || t[x]) h = Math.imul(h, 31) + x + r[x] * 7 + d[x] * 331 + (o[x] ? 17 : 0) + c[x] * 5003 + b[x] * 5 + t[x] * 41 + u[x] * 70001 + (f[x] >= 4096 ? f[x] * 13 : 0) | 0; }
   return h;
 }
 // Volá se na začátku kreslení; oblouky se počítají znovu, jen když se koleje změnily. armsOf(x, y) = rovná ramena koleje na poli.
@@ -75,7 +75,7 @@ export function curvePoint(x, y) {
   }
   return null;
 }
-// Kolej na poli, kterým oblouk prochází: { key, len, at(s) → [x, y vůči středu pole, směr x, y] }, jinak null.
+// Kolej na poli, kterým oblouk prochází: { key, len, mid(s), at(s) → [x, y vůči středu pole, směr x, y] }, jinak null.
 export function curveTile(x, y) {
   const l = byTile.get(key(x, y)); if (!l) return null;
   if (l.track) return l.track;
@@ -92,7 +92,8 @@ export function curveTile(x, y) {
     }
     return [p[0] - x, p[1] - y, p[2], p[3]];
   };
-  return l.track = { key: 'c' + l.map(c => [x - c.x, y - c.y, c.A, c.D, c.t.toFixed(3)].join()).join('/'), len, at };
+  const mid = s => { const p = base(u0 + s); return [p[0] - x, p[1] - y]; };   // bod na lomené ose tratě, odkud oblouk vychází: podle něj se bere výška
+  return l.track = { key: 'c' + l.map(c => [x - c.x, y - c.y, c.A, c.D, c.t.toFixed(3)].join()).join('/'), len, at, mid };
 }
 // Otisk pro mezipaměť podkladu (chunkSig): mění se, když se oblouk na poli změní.
 export function curveSig(x, y) { const l = byTile.get(key(x, y)); return l ? l.reduce((h, b) => h * 31 + Math.round(b.t * 100) + 7 * (x - b.x + 4) + 53 * (y - b.y + 4) + 977 * (b.D[0] + 2 * b.D[1] + 3 * b.A[0] + 5 * b.A[1] + 12), 1) | 0 : 0; }

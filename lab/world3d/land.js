@@ -2,7 +2,7 @@
 // (krajina, vozidla, klepnutí) a mají je používat i budoucí ruční řízení auta a pilotování letadla.
 import { N, T, B, TILE_M, HSTEP } from '../../src/config.js';
 import { state } from '../../src/state.js';
-import { isMouth, tileCorners, foundLevel, inTunnel, tunnelAxis, bridgeAxis, bridgeRun, bridgeBase, deckHeight, btype, stopAxis, slopeAxis, dgLinks, isWired, railJoined, roadJoined, stubY } from '../../src/world.js';
+import { isMouth, tileCorners, foundLevel, inTunnel, tunnelAxis, bridgeAxis, bridgeRun, bridgeBase, deckHeight, btype, stopAxis, slopeAxis, dgLinks, isWired, railJoined, roadJoined, stubY, rampLevel } from '../../src/world.js';
 import { curveTile } from '../../src/curves.js';
 
 export const M = TILE_M;                               // metrů na pole
@@ -67,6 +67,6 @@ export function tunnelFloor(fx, fy) {
 export function rideY(fx, fy) {
   const x = Math.floor(fx), y = Math.floor(fy); if (!inM(x, y)) return 0;
   if (state.bridge[y][x]) return deckY(x, y, bridgeAxis(x, y) === 'x' ? fx - x : fy - y);
-  if (inTunnel(x, y)) return tunnelFloor(fx, fy);
+  if (inTunnel(x, y)) return tunnelFloor(fx, fy); const r = rampLevel(fx, fy); if (r !== null) return r * LEV;   // kolej na šikmém náspu
   return groundY(fx, fy);
 }

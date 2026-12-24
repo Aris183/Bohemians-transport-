@@ -4,7 +4,7 @@ import { InstancedMesh, Group, DynamicDrawUsage, Frustum, Matrix4, Sphere } from
 import { WAGON_M, COUPLE_M, TILE_M } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { effWagons, isTrain, isPlane, isHeli } from '../../src/trucks.js';
-import { slopeAxis } from '../../src/world.js';
+import { slopeAxis, isRamp, rampLevel } from '../../src/world.js';
 import { curvePoint } from '../../src/curves.js';
 import { offRoad, headingOf, SINK_STEPS } from '../../src/drive.js';
 import { modelOfCar } from '../../src/cabcars.js';
@@ -20,12 +20,13 @@ const STRIDE = 6, FACE = [0, Math.PI / 2, Math.PI, -Math.PI / 2], RAIL_TOP = 0.3
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), WL = WAGON_M / TILE_M, GAP = COUPLE_M / TILE_M;
 
 const frus = new Frustum(), pv = new Matrix4(), ball = new Sphere(), plain = g => { const p = g.userData.part; return p ? [p[0], p[1]] : null; };
+const high = (x, y, q) => { const r = rampLevel(x + 0.5, y + 0.5); return r !== null ? r * LEV : rideY(q.x + 0.5, q.y + 0.5); };   // výška koleje pod bodem trasy (x, y); na náspu podle osy trati, q = bod posunutý na oblouk
 const P = { x: 0, y: 0, a: 0, turn: false };   // výsledek warp()
 // Bod na lomené dráze (středy polí) převedený na oblouk. seq = navštívená pole za sebou [x, y, x, y, …], i = které z nich obsahuje bod.
 function warp(px, py, seq, i, n) {
   P.x = px; P.y = py; P.turn = false; const c = curvePoint(px, py); if (c) { P.x = c.x; P.y = c.y; P.a = c.a; P.turn = true; return P; }
   if (i < 1 || i + 1 >= n) return P; const tx = seq[i * 2], ty = seq[i * 2 + 1], ax = seq[i * 2 - 2] - tx, ay = seq[i * 2 - 1] - ty, bx = seq[i * 2 + 2] - tx, by = seq[i * 2 + 3] - ty;
-  if (ax * bx + ay * by !== 0 || Math.abs(ax) + Math.abs(ay) !== 1 || Math.abs(bx) + Math.abs(by) !== 1 || !inM(tx, ty) || state.bridge[ty][tx] || state.tunnel[ty][tx] || slopeAxis(tx, ty)) return P;
+  if (ax * bx + ay * by !== 0 || Math.abs(ax) + Math.abs(ay) !== 1 || Math.abs(bx) + Math.abs(by) !== 1 || !inM(tx, ty) || state.bridge[ty][tx] || state.tunnel[ty][tx] || (slopeAxis(tx, ty) && !isRamp(tx, ty))) return P;
   const lx = px - tx, ly = py - ty, a = lx * ax + ly * ay, b = lx * bx + ly * by, th = (a > 0 ? 0.5 - Math.min(0.5, a) : 0.5 + Math.min(0.5, Math.max(0, b))) * Math.PI / 2, C = Math.cos(th), S = Math.sin(th);
   P.x = tx + 0.5 * (ax + bx) - 0.5 * bx * C - 0.5 * ax * S; P.y = ty + 0.5 * (ay + by) - 0.5 * by * C - 0.5 * ay * S; P.a = Math.atan2(by * S - ay * C, bx * S - ax * C); P.turn = true; return P;
 }
@@ -102,11 +103,11 @@ export class Fleet {
     const h = k.hist, list = k.rev ? k.path : h, len = list ? list.length : 0, ext = k.rev && k.ext ? k.ext : null, all = len + (ext ? ext.length : 0), step = k.rev ? 1 : -1;
     const pt = i => k.rev ? (i < len ? list[i] : ext[i - len]) : list[len - 1 - i];
     const go = s => { for (; j < all; j++) { const q = pt(j), dx = q.x - cx, dy = q.y - cy, d = Math.hypot(dx, dy); if (done + d >= s) { const t = d ? (s - done) / d : 0; cx += dx * t; cy += dy * t; done = s; return true; } done += d; cx = q.x; cy = q.y; } return false; };
-    const seat = o => { const tx = Math.round(cx), ty = Math.round(cy); for (let i = cur, m = 0; i >= 0 && i < n && m < KEEP; i += step, m++) if (W.seq[i * 2] === tx && W.seq[i * 2 + 1] === ty) { cur = i; break; } const q = warp(cx, cy, W.seq, W.seq[cur * 2] === tx && W.seq[cur * 2 + 1] === ty ? cur : -1, n); o.x = q.x; o.y = q.y; o.h = rideY(q.x + 0.5, q.y + 0.5); };
+    const seat = o => { const tx = Math.round(cx), ty = Math.round(cy); for (let i = cur, m = 0; i >= 0 && i < n && m < KEEP; i += step, m++) if (W.seq[i * 2] === tx && W.seq[i * 2 + 1] === ty) { cur = i; break; } const q = warp(cx, cy, W.seq, W.seq[cur * 2] === tx && W.seq[cur * 2 + 1] === ty ? cur : -1, n); o.x = q.x; o.y = q.y; o.h = high(cx, cy, q); };
     const place = i => { const dx = F.x - R.x, dy = F.y - R.y, d = Math.hypot(dx, dy) || 1; this.put(r, i, (F.x + R.x) / 2, (F.y + R.y) / 2, (F.h + R.h) / 2 + RAIL_TOP, Math.atan2(dy, dx), Math.atan2(F.h - R.h, d * M), 0); };
     // lokomotiva: zadní bod po stopě, přední po trase; když chybí, dopočítá se podle směru jízdy
     const face = FACE[k.face || 0] + (k.rot || 0) * Math.PI / 180, fwd = k.rev ? h : k.path; let hasR = go(b) && Math.hypot(cx - k.x, cy - k.y) > 0.05; if (hasR) seat(R); const kx = cx, ky = cy, kd = done, kj = j, kc = cur; let hasF = false;
-    if (fwd && fwd.length) { let x = k.x, y = k.y, s = 0; for (let i = 0; i < fwd.length; i++) { const q = k.rev ? fwd[fwd.length - 1 - i] : fwd[i], d = Math.hypot(q.x - x, q.y - y); if (s + d >= b) { const t = d ? (b - s) / d : 0; cx = x + (q.x - x) * t; cy = y + (q.y - y) * t; hasF = true; break; } s += d; x = q.x; y = q.y; } if (hasF) { cur = this.at; const tx = Math.round(cx), ty = Math.round(cy); let best = -1; for (let i = Math.max(0, cur - 3); i < Math.min(n, cur + 4); i++) if (this.seq[i * 2] === tx && this.seq[i * 2 + 1] === ty) best = i; const q = warp(cx, cy, this.seq, best, n); F.x = q.x; F.y = q.y; F.h = rideY(q.x + 0.5, q.y + 0.5); } }
+    if (fwd && fwd.length) { let x = k.x, y = k.y, s = 0; for (let i = 0; i < fwd.length; i++) { const q = k.rev ? fwd[fwd.length - 1 - i] : fwd[i], d = Math.hypot(q.x - x, q.y - y); if (s + d >= b) { const t = d ? (b - s) / d : 0; cx = x + (q.x - x) * t; cy = y + (q.y - y) * t; hasF = true; break; } s += d; x = q.x; y = q.y; } if (hasF) { cur = this.at; const tx = Math.round(cx), ty = Math.round(cy); let best = -1; for (let i = Math.max(0, cur - 3); i < Math.min(n, cur + 4); i++) if (this.seq[i * 2] === tx && this.seq[i * 2 + 1] === ty) best = i; const q = warp(cx, cy, this.seq, best, n); F.x = q.x; F.y = q.y; F.h = high(cx, cy, q); } }
     if (!hasF || !hasR) { const q = warp(k.x, k.y, this.seq, this.at, n), x = q.x, y = q.y; if (!hasF && !hasR) { F.x = x + Math.cos(face) * b; F.y = y + Math.sin(face) * b; R.x = x - Math.cos(face) * b; R.y = y - Math.sin(face) * b; F.h = rideY(F.x + 0.5, F.y + 0.5); R.h = rideY(R.x + 0.5, R.y + 0.5); } else if (hasR) { F.x = 2 * x - R.x; F.y = 2 * y - R.y; F.h = rideY(F.x + 0.5, F.y + 0.5); } else { R.x = 2 * x - F.x; R.y = 2 * y - F.y; R.h = rideY(R.x + 0.5, R.y + 0.5); } }
     if (k.rev && hasF && hasR) { /* couvá: přední bod leží na stopě, zadní na trase */ } place(0); cx = kx; cy = ky; done = kd; j = kj; cur = kc;
     let s = L0 / 2 + GAP, m = 1; for (let i = 0; i < wag; i++, s += WL + GAP) { ok = go(s + WL * 0.18); if (!ok) break; seat(F); if (!go(s + WL * 0.82)) break; seat(R); place(m++); } return m;
