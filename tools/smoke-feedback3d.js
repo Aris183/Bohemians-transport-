@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), OUT = process.argv[2];
 async function turns() {
   const I = n => import('/src/' + n + '.js'), W = await import('/lab/world3d/main.js'), T = await I('trucks'), s = SVET.state, FL = SVET.fleet, { B } = await I('config'), out = {};
   W.start({ size: 64, seed: 3, terrain: 'flat', towns: 'low', industry: 'low', water: 'none' }); s.paused = true; s.startYear = 1918;
-  const clear = () => { for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { s.map[y][x] = 0; s.bld[y][x] = 0; s.road[y][x] = 0; s.rail[y][x] = 0; s.fnd[y][x] = 0; s.org[y][x] = null; s.bridge[y][x] = s.tunnel[y][x] = 0; s.hole[y][x] = 0; } for (let y = 0; y <= 64; y++) for (let x = 0; x <= 64; x++) s.hgt[y][x] = 0; for (const k in s.inds) s.inds[k].length = 0; s.towns.length = 0; s.stations.length = 0; s.depots.length = 0; s.trucks.length = 0; };
+  const clear = () => { for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { s.map[y][x] = 0; s.bld[y][x] = 0; s.road[y][x] = 0; s.rail[y][x] = 0; s.cut[y][x] = 0; s.fnd[y][x] = 0; s.org[y][x] = null; s.bridge[y][x] = s.tunnel[y][x] = 0; s.hole[y][x] = 0; } for (let y = 0; y <= 64; y++) for (let x = 0; x <= 64; x++) s.hgt[y][x] = 0; for (const k in s.inds) s.inds[k].length = 0; s.towns.length = 0; s.stations.length = 0; s.depots.length = 0; s.trucks.length = 0; };
   const road = (x0, y0, x1, y1) => { for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) s.road[y][x] = 1; };
   let id = 900; const stop = (x, y, axis) => { const st = { id: ++id, x, y, kind: 'pax', size: 1, axis, name: 'S' + id, pax: {}, mail: {} }; s.stations.push(st); s.bld[y][x] = B.STOP; s.org[y][x] = { x, y }; return st; };
   const bus = (home, list) => { const d = { id: 1, x: home.x, y: home.y, face: 1 }; s.depots.push(d); s.money = 1e9; T.buyBus(d); const k = s.trucks[s.trucks.length - 1]; Object.assign(k, { x: home.x, y: home.y, out: true, orders: list.map(q => ({ id: q.id })), oi: 0, path: [], wait: 0, v: 0, cond: 100 }); return k; };
@@ -29,6 +29,8 @@ async function turns() {
       if (pre) { const e = arms.find(q => q !== i && q !== o); if (e === undefined) continue; Object.assign(k, at(e, 4)); k.path = [at(e, 3), at(e, 2), at(e, 1), at(e, 0), at(i, 1)]; } else k.path = [at(i, 3), at(i, 2), at(i, 1)];
       let phase = 0; const m = run(k, 700, () => { if (!k.path.length) { if (!phase) { phase = 1; if (pre || !pauza) { k.path = (i === o ? [at(i, 0)] : [at(i, 0), at(o, 1), at(o, 2), at(o, 3)]); } else { k.path = [at(i, 0)]; phase = 2; } } else if (phase === 2) { phase = 1; k.path = [at(o, 1), at(o, 2), at(o, 3)]; } else k.broken = 1; } });
       for (const q in w) if (m[q] > w[q]) { w[q] = m[q]; w[q + '_'] = [i, o, pre, pauza, m.at]; } } out[name] = w; }
+  // --- dvě souběžné silnice vedle sebe, spojené jen na konci (prace-silnice): autobus smí přejet jen tam, a to plynule
+  { const { roadJoined } = await I('world'); clear(); road(24, 32, 38, 33); for (let x = 24; x < 38; x++) s.cut[32][x] |= 8; road(30, 28, 30, 32); const a = stop(26, 32, 'x'), c = stop(26, 33, 'x'), d = stop(30, 30, 'y'), k = bus({ x: 25, y: 32 }, [a, c, d]); let px = 25, py = 32, zkratka = 0; const m = run(k, 3200, k => { const x = Math.round(k.x), y = Math.round(k.y); if ((x !== px || y !== py) && !roadJoined(px, py, x - px, y - py)) zkratka++; px = x; py = y; }); out['souběžné silnice'] = { ...m, odo: k.odo, zkratka }; }
   // --- odvolání do depa v libovolném místě jízdy křižovatkou
   { let w = { skok: 0, couvani: 0, natoceni: 0 }; for (let n = 20; n < 420; n += 7) { clear(); road(26, 32, 38, 32); road(32, 32, 32, 38); const a = stop(28, 32, 'x'), c = stop(32, 36, 'y'), k = bus({ x: 27, y: 32 }, [c, a]); s.bld[32][38] = B.DEPOT; s.org[32][38] = { x: 38, y: 32 }; s.depots[0].x = 38; s.depots[0].y = 32; s.depots[0].face = 2; k.home = s.depots[0]; const m = run(k, n + 200, (k, i) => { if (i === n) T.recallTruck(k); }); for (const q in w) if (m[q] > w[q]) { w[q] = m[q]; w[q + '_'] = [n, m.at]; } } out.odvolani = w; }
   return out;
@@ -41,7 +43,7 @@ async function turns() {
   await p.goto('http://localhost:8765/lab/svet.html?hned'); await p.evaluate(() => { SVET.view.fixed = true; SVET.view.fps = true; }); await ready();
 
   // 3. dráha autobusu: skok polohy, couvání, natočení za krok (rad) a vzdálenost od pravého pruhu na hraně pole
-  for (const [n, q] of Object.entries(await p.evaluate(turns))) ok(q.skok < 0.05 && q.couvani < 0.01 && q.natoceni <= 0.31 && !(q.protismer > 0.02) && !(q.odo < 60), 'dráha: ' + n, q);
+  for (const [n, q] of Object.entries(await p.evaluate(turns))) ok(q.skok < 0.05 && q.couvani < 0.01 && q.natoceni <= 0.31 && !(q.protismer > 0.02) && !(q.odo < 60) && !q.zkratka, 'dráha: ' + n, q);
 
   // 2. domy ve svahu
   const F = await p.evaluate(async () => {

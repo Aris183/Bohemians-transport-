@@ -14,7 +14,7 @@ import { fieldAt } from '../../src/fields.js';
 import { BASE, FINE, Buf } from './buf.js';
 import { LAY } from './tex.js';
 import { compile } from './model.js';
-import { M, LEV, DIRS, inM, hash, noise, groundY, roadLink, floorLevel } from './land.js';
+import { M, LEV, DIRS, inM, hash, noise, groundY, roadArms, floorLevel } from './land.js';
 import { stub } from './ways.js';
 import { steps, frontDrop } from './plinth.js';
 
@@ -68,7 +68,7 @@ function heliport(b, st) {
   const px = X(1.9), pz = Y(0.86); b.beam(px, g, pz, px, g + 5.2, pz, 0.14, '#d8dade'); for (let i = 0; i < 4; i++) b.beam(px + i * 0.6, g + 5 - i * 0.12, pz, px + (i + 1) * 0.6, g + 4.88 - i * 0.12, pz, 0.62 - i * 0.1, i % 2 ? '#f2f2ea' : '#e0562e');
 }
 const stopMd = pax => once('st' + pax, () => compile(stopModel(pax), { kind: 'plant', lay: f => f.n[2] > 0.9 ? LAY.concrete : LAY.plain })), depotMd = rail => once('dp' + rail, () => compile(depotModel(rail), { kind: 'house' }));
-const bayAng = (x, y) => { const d = DIRS.find(([dx, dy]) => roadLink(x + dx, y + dy, dx, dy)) || [0, 1]; return Math.atan2(d[0], -d[1]); };   // zastávka u cesty míří k silnici
+const bayAng = (x, y) => { const d = roadArms(x, y)[0] || [0, 1]; return Math.atan2(d[0], -d[1]); };   // zastávka u cesty míří k silnici
 // Tvar náhledu stavby (place.js): [model, natočení] pro zastávku a depo, ostatní jen zvýrazněná pole.
 export function ghostModels(g, plan) {
   if (g.face >= 0) return [[depotMd(g.mode === 'railDepot'), Math.atan2(...[[0, 1], [1, 0], [0, -1], [-1, 0]][g.face])]];

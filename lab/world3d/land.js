@@ -1,8 +1,8 @@
 // Tvar krajiny: výšky v metrech, napojení silnic a kolejí a poloha vozovky (mosty, tunely, oblouky). Jen čte stav hry; na těchhle funkcích stojí vše ostatní ve 3D světě
 // (krajina, vozidla, klepnutí) a mají je používat i budoucí ruční řízení auta a pilotování letadla.
-import { N, T, B, TILE_M, HSTEP, isRoadBld } from '../../src/config.js';
+import { N, T, B, TILE_M, HSTEP } from '../../src/config.js';
 import { state } from '../../src/state.js';
-import { isMouth, tileCorners, foundLevel, inTunnel, tunnelAxis, bridgeAxis, bridgeRun, bridgeBase, deckHeight, btype, doorFaces, stopAxis, laneAxis, slopeAxis, dgLinks, isWired, railJoined, stubY } from '../../src/world.js';
+import { isMouth, tileCorners, foundLevel, inTunnel, tunnelAxis, bridgeAxis, bridgeRun, bridgeBase, deckHeight, btype, stopAxis, slopeAxis, dgLinks, isWired, railJoined, roadJoined, stubY } from '../../src/world.js';
 import { curveTile } from '../../src/curves.js';
 
 export const M = TILE_M;                               // metrů na pole
@@ -34,15 +34,7 @@ export function groundY(fx, fy) {
 }
 
 // ---- silnice a koleje: kam z pole vedou (stejná pravidla jako mapa v renderer.js) ----
-export function roadLink(x, y, dx, dy) {
-  if (!inM(x, y)) return false; const b = state.bld[y][x], ax = dx ? 'x' : 'y';
-  if (b === B.DEPOT) return doorFaces(x, y, -dx, -dy);
-  if (b === B.STOP) return stopAxis(x, y) === ax;
-  const la = state.road[y][x] && laneAxis(x, y); if (la && la !== ax) return false;
-  if (state.tunnel[y][x] === (dx ? 1 : 2) && inTunnel(x, y)) return true;
-  return !!(state.road[y][x] || isRoadBld(b) || (state.bridge[y][x] && state.bridge[y][x] < 4 && bridgeAxis(x, y) === ax));
-}
-export function roadArms(x, y) { const sa = laneAxis(x, y); return DIRS.filter(([dx, dy]) => (!sa || sa === (dx ? 'x' : 'y')) && roadLink(x + dx, y + dy, dx, dy)); }
+export const roadArms = (x, y) => DIRS.filter(([dx, dy]) => roadJoined(x, y, dx, dy));
 export const railArmsAt = (x, y) => DIRS.filter(([dx, dy]) => railJoined(x, y, dx, dy));
 // Ramena koleje na poli { dirs, curve }: rovná i šikmá.
 export function trackAt(x, y) {

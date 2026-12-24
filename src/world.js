@@ -92,7 +92,7 @@ export function clearBuilding(x, y) {
 // (konce mostu jsou vždy na silnici). U starých uložených her bez silnic na koncích stačí souš.
 export function bridgeAxis(x, y) {
   const rail = state.bridge[y][x] > 3, own = rail ? state.rail : state.road;   // železniční most navazuje na koleje, silniční na silnice
-  const link = (a, b, landOk) => inMap(a, b) && !(rail && isCut(x, y, a - x, b - y)) && ((state.bridge[b][a] && (state.bridge[b][a] > 3) === rail) || own[b][a] || (landOk && state.map[b][a] !== T.WATER));
+  const link = (a, b, landOk) => inMap(a, b) && !isCut(x, y, a - x, b - y, !rail) && ((state.bridge[b][a] && (state.bridge[b][a] > 3) === rail) || own[b][a] || (landOk && state.map[b][a] !== T.WATER));
   for (const landOk of [false, true]) {
     if (link(x - 1, y, landOk) && link(x + 1, y, landOk)) return 'x';
     if (link(x, y - 1, landOk) && link(x, y + 1, landOk)) return 'y';
@@ -148,8 +148,8 @@ export function railLaneAxis(x, y) {
   const s = stopAxis(x, y); if (s) return s;
   const sl = slopeAxis(x, y); return sl === 'x' || sl === 'y' ? sl : null;
 }
-// Je spoj z pole (x, y) k rovnému sousedovi (dx, dy) přerušený? (koleje vedle sebe, viz raillinks.js)
-export function isCut(x, y, dx, dy) { const r = state.cut[dy < 0 ? y - 1 : y]; return !!r && (r[dx < 0 ? x - 1 : x] & (dx ? 1 : 2)) !== 0; }
+// Je spoj z pole (x, y) k rovnému sousedovi (dx, dy) přerušený? (koleje vedle sebe, road = silnice vedle sebe; viz raillinks.js)
+export function isCut(x, y, dx, dy, road) { const r = state.cut[dy < 0 ? y - 1 : y]; return !!r && (r[dx < 0 ? x - 1 : x] & (dx ? 1 : 2) << (road ? 2 : 0)) !== 0; }
 // Spojuje se kolej na poli (x, y) rovně se sousedem (dx, dy)? Jediné místo s tímto pravidlem: ptá se hledání cest, semafory, kreslení i stavba. lane = osa pole (x, y), když ji volající už zná.
 export function railJoined(x, y, dx, dy, lane = railLaneAxis(x, y)) {
   const a = x + dx, b = y + dy;
@@ -166,6 +166,15 @@ export function laneAxis(x, y) {
   if (state.bridge[y][x] && state.bridge[y][x] < 4) return bridgeAxis(x, y);
   const s = stopAxis(x, y); if (s) return s;
   const sl = slopeAxis(x, y); return sl === 'x' || sl === 'y' ? sl : null;
+}
+
+// Spojuje se silnice na poli (x, y) se sousedem (dx, dy)? Jediné místo s tímto pravidlem (jako railJoined u kolejí): ptá se hledání cest, řízení, stavba, přejezdy i kreslení. lane = osa pole (x, y), když ji volající už zná.
+export function roadJoined(x, y, dx, dy, lane = laneAxis(x, y)) {
+  const a = x + dx, b = y + dy;
+  if (!inMap(a, b) || !isPassable(a, b) || !isPassable(x, y) || isCut(x, y, dx, dy, true)) return false;
+  const ax = dx ? 'x' : 'y'; if (lane && lane !== ax) return false;   // na most, do tunelu, na průjezdnou zastávku a na svah jen po jejich ose
+  const other = laneAxis(a, b); if (other && other !== ax) return false;
+  return (state.bld[y][x] !== B.DEPOT || doorFaces(x, y, dx, dy)) && (state.bld[b][a] !== B.DEPOT || doorFaces(a, b, -dx, -dy));   // depo jen vraty
 }
 
 // Vzdálenost dvou čtverců (strany aw a bw) v polích: 1 = těsně vedle sebe.
