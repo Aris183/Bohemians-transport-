@@ -22,7 +22,7 @@ export class WheelTags {
   part(b, p, from) {
     const f = p.faces.find(q => q.name === 'face'); if (!f) return; const v = f.v, T = TILE_M, cx = (Math.min(...v.map(q => q[0])) + Math.max(...v.map(q => q[0]))) / 2 * T, cy = (Math.min(...v.map(q => q[2])) + Math.max(...v.map(q => q[2]))) / 2 * T, r = Math.max(...v.map(q => Math.hypot(q[0] * T - cx, q[2] * T - cy)));
     const s = f.n[1] < 0 ? -1 : 1; let out = b.pos[from * 3 + 2]; for (let i = from; i < b.n; i++) out = s < 0 ? Math.min(out, b.pos[i * 3 + 2]) : Math.max(out, b.pos[i * 3 + 2]);
-    const n = r > 0.6 ? 9 : 5, sec = b.sec; b.sec = FINE; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, d = 6.2832 / n * (r > 0.6 ? 0.34 : 0.22), P = (q, k) => [cx + Math.cos(a + k * d) * r * q, cy + Math.sin(a + k * d) * r * q, out + s * 0.012]; b.poly([P(0.3, -0.7), P(0.6, -1), P(0.6, 1), P(0.3, 0.7)], [0, 0, s], '#1c1c20', 0); } b.sec = sec;
+    const n = r > 0.6 ? 8 : 3, sec = b.sec; b.sec = FINE; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, d = 6.2832 / n * (r > 0.6 ? 0.34 : 0.2), P = (q, k) => [cx + Math.cos(a + k * d) * r * q, cy + Math.sin(a + k * d) * r * q, out + s * 0.012]; b.poly([P(0.3, -0.7), P(0.6, -1), P(0.6, 1), P(0.3, 0.7)], [0, 0, s], '#1c1c20', 0); } b.sec = sec;
     this.w.push([from, b.n, cx, cy, r, 1]); this.list.push({ x: cx, y: cy, r, z: out, s });
   }
   // Pevná tyč přes hnací kola (parní lokomotiva)? Vrátí hnací nápravy na její straně; compile() ji pak vynechá a rod() postaví pohyblivou.

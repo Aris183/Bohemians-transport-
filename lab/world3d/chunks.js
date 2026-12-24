@@ -7,7 +7,7 @@ import { bridgeAxis, bridgeRun, inTunnel } from '../../src/world.js';
 import { syncCurves, curveSig } from '../../src/curves.js';
 import { syncLand, sigs, alleyAt, shrineAt } from '../../src/countryside.js';
 import { powerNet } from '../../src/power.js';
-import { Buf } from './buf.js';
+import { Buf, thinShadow } from './buf.js';
 import { TAG } from './gridview.js';
 import { ground, canopy, outside } from './ground.js';
 import { road, rail, bridge, portal, wire, power, gate } from './ways.js';
@@ -22,6 +22,7 @@ import { M, railArmsAt } from './land.js';
 
 export const SIZE_C = 16;
 const FAN = [0, 4, 2, 2, 4, 8, 8, 4, 6, 6, 4, 0], buf = new Buf(65536), spots = [], col = new Color();
+const solid = g => { const p = g.userData.part; return [p[0], p[1]]; };   // stín vrhá jen základ bloku; okna, kolejnice a ploty (oddíl FINE) ne
 export const stats = { builds: 0, ms: 0, max: 0, last: 0, treeBuilds: 0 };   // přestavby bloků (měření výkonu)
 
 export class World3 {
@@ -80,7 +81,7 @@ export class World3 {
     for (let y = c.y0; y < c.y1; y++) for (let x = c.x0; x < c.x1; x++) { if (state.road[y][x]) road(b, x, y); if (state.rail[y][x]) rail(b, x, y); if (state.bridge[y][x]) bridge(b, x, y); if (state.tunnel[y][x] && inTunnel(x, y)) portal(b, x, y); if (state.wire[y][x]) wire(b, x, y); if (state.rail[y][x] && state.road[y][x]) gate(b, x, y); if (state.map[y][x] === 1 && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x]) canopy(b, x, y); }
     b.tag = 0;
     objects(b, c.x0, c.y0, c.x1, c.y1); power(b, c.x0, c.y0, c.x1, c.y1); for (const s of state.signals) if (s.x >= c.x0 && s.y >= c.y0 && s.x < c.x1 && s.y < c.y1) signal(b, s); rural(b, c.x0, c.y0, c.x1, c.y1);
-    const g = b.geometry(); if (c.mesh) { c.mesh.geometry.dispose(); c.mesh.geometry = g; } else { c.mesh = new Mesh(g, this.mat); c.mesh.matrixAutoUpdate = false; c.mesh.receiveShadow = true; c.mesh.userData.c = c; this.group.add(c.mesh); } c.dirty = false; c.lod = -1; c.sphere = g.boundingSphere;
+    const g = b.geometry(); if (c.mesh) { c.mesh.geometry.dispose(); c.mesh.geometry = g; } else { c.mesh = new Mesh(g, this.mat); c.mesh.matrixAutoUpdate = false; c.mesh.receiveShadow = true; c.mesh.userData.c = c; thinShadow(c.mesh, solid); this.group.add(c.mesh); } c.dirty = false; c.lod = -1; c.sphere = g.boundingSphere;
     const ms = performance.now() - t0; stats.builds++; stats.ms += ms; stats.last = ms; stats.max = Math.max(stats.max, ms);
   }
   buildTrees(c) {

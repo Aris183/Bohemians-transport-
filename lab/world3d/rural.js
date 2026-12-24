@@ -6,12 +6,12 @@ import { LAY } from './tex.js';
 import { M, hash, groundY } from './land.js';
 
 const WOOD = '#8a6d4c', POST = '#6f5438';
-// Ohrada: kůly po 3 m a dvě příčky, z obou stran jedna tenká deska.
+// Ohrada: kůly po 4 m a dvě příčky, z obou stran jedna tenká deska.
 function fence(b, x, y, e) {
   const m = 0.05, u0 = e[0] ? m : 0, u1 = e[1] ? 1 - m : 1, v0 = e[2] ? m : 0, v1 = e[3] ? 1 - m : 1, side = (a, c, n) => {
     const P = t => { const fx = x + a[0] + (c[0] - a[0]) * t, fy = y + a[1] + (c[1] - a[1]) * t; return [fx * M, groundY(fx, fy), fy * M]; };
-    for (let i = 0; i < 2; i++) { const p = P(i / 2), q = P((i + 1) / 2); for (const h of [0.5, 1.0]) for (const s of [1, -1]) b.poly([[p[0], p[1] + h, p[2]], [q[0], q[1] + h, q[2]], [q[0], q[1] + h + 0.14, q[2]], [p[0], p[1] + h + 0.14, p[2]]], [n[0] * s, 0.25, n[1] * s], WOOD); }
-    for (let i = 0; i < 4; i++) { const p = P(i / 4); b.box(p[0] - 0.07, p[0] + 0.07, p[1] - 0.1, p[1] + 1.3, p[2] - 0.07, p[2] + 0.07, POST); }
+    const k = Math.abs(P(0)[1] + P(1)[1] - 2 * P(0.5)[1]) > 0.05 ? 2 : 1; for (let i = 0; i < k; i++) { const p = P(i / k), q = P((i + 1) / k); for (const h of [0.5, 1.0]) for (const s of [1, -1]) b.poly([[p[0], p[1] + h, p[2]], [q[0], q[1] + h, q[2]], [q[0], q[1] + h + 0.14, q[2]], [p[0], p[1] + h + 0.14, p[2]]], [n[0] * s, 0.25, n[1] * s], WOOD); }
+    for (let i = 0; i < 3; i++) { const p = P(i / 3); b.box(p[0] - 0.08, p[0] + 0.08, p[1] - 0.1, p[1] + 1.3, p[2] - 0.08, p[2] + 0.08, POST, { noTop: true }); }
   };
   if (e[2]) side([u0, v0], [u1, v0], [0, 1]); if (e[3]) side([u0, v1], [u1, v1], [0, 1]); if (e[0]) side([u0, v0], [u0, v1], [1, 0]); if (e[1]) side([u1, v0], [u1, v1], [1, 0]);
 }

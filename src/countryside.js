@@ -42,9 +42,10 @@ export function syncLand() {
 }
 const codeOf = f => (CROPS.indexOf(f.kind) + 1) * 2 + f.late, raw = (x, y) => { if (!inM(x, y)) return 0; const f = fieldRaw(x, y); return f ? -f : cell[y * N + x]; };
 const same = (x, y, id) => raw(x, y) === id && freeField(x, y);
+const yard = (x, y) => { for (let j = Math.max(0, y - 1); j <= Math.min(N - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(N - 1, x + 1); i++) if (state.bld[j][i] === B.HOUSE) return true; return false; };
 // Co na poli roste, nebo null: { id, kind, ax = směr řádků, late, v, past = pastvina, copse = remízek }. Osamocený zbytek po stavbě už pole není.
 export function landAt(x, y) {
-  const id = raw(x, y); if (!id || !freeField(x, y)) return null; const f = id < 0 ? farm(-id) : info[id];
+  const id = raw(x, y); if (!id || !freeField(x, y)) return null; const f = id < 0 ? farm(-id) : info[id]; if (id > 0 && yard(x, y)) return null;   // hned u domu je zahrada, ne pole
   return f.copse || same(x - 1, y, id) || same(x + 1, y, id) || same(x, y - 1, id) || same(x, y + 1, id) ? f : null;
 }
 const farm = id => { const f = fieldInfo(id); if (f.past === undefined) { f.past = f.kind === 'cow' || f.kind === 'sheep'; f.late = 0; f.big = true; f.farm = true; } return f; };
@@ -52,7 +53,7 @@ const farm = id => { const f = fieldInfo(id); if (f.past === undefined) { f.past
 export const edges = (x, y) => { const id = raw(x, y); return [!same(x - 1, y, id), !same(x + 1, y, id), !same(x, y - 1, id), !same(x, y + 1, id)]; };
 
 // ---------- aleje a rozcestí ----------
-const built = (x, y) => !inM(x, y) || state.bld[y][x] || state.rail[y][x] || state.road[y][x] || state.bridge[y][x] || state.tunnel[y][x], homes = (x, y) => { for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (inM(x + i, y + j) && state.bld[y + j][x + i] === B.HOUSE) return true; return false; };
+const built = (x, y) => !inM(x, y) || state.bld[y][x] || state.rail[y][x] || state.road[y][x] || state.bridge[y][x] || state.tunnel[y][x], homes = (x, y, any) => { for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (inM(x + i, y + j)) { const b = state.bld[y + j][x + i]; if (b === B.HOUSE || any && b) return true; } return false; };
 const straight = (x, y) => { if (!inM(x, y) || !state.road[y][x] || state.rail[y][x] || state.bridge[y][x] || state.tunnel[y][x] || state.bld[y][x]) return 0; const e = roadJoined(x, y, 1, 0) + roadJoined(x, y, -1, 0) * 1, s = roadJoined(x, y, 0, 1) + roadJoined(x, y, 0, -1) * 1; return e === 2 && !s ? 1 : s === 2 && !e ? 2 : 0; };
 // Alej na poli silnice: 0 = žádná, jinak bity 1 = směr x, 2 = směr y, 4 a 8 = strana (vlevo nebo nahoře, vpravo nebo dole). Rovný úsek mimo město dlouhý aspoň 6 polí, třetina úseků.
 export function alleyAt(x, y) {
@@ -64,7 +65,7 @@ const wet = (x, y) => state.map[y][x] === T.WATER;
 // Boží muka nebo kříž v rohu rozcestí mimo město: 0 = nic, 1 = sloupek, 2 = kříž; roh = kvadrant podle hash.
 export function shrineAt(x, y) {
   if (!state.road[y][x] || state.rail[y][x] || state.bridge[y][x] || state.bld[y][x] || hash(x * 7 + salt, y * 11 + 3) > 0.34) return 0; let n = 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (roadJoined(x, y, a, b)) n++;
-  if (n < 3 || homes(x, y)) return 0; const [i, j] = shrineCorner(x, y); return built(x + i, y + j) || wet(x + i, y + j) ? 0 : 1 + Math.floor(hash(x + 3, y + 9) * 2);
+  if (n < 3 || homes(x, y, true)) return 0; const [i, j] = shrineCorner(x, y); return built(x + i, y + j) || wet(x + i, y + j) ? 0 : 1 + Math.floor(hash(x + 3, y + 9) * 2);
 }
 export const shrineCorner = (x, y) => { const h = Math.floor(hash(x * 3, y * 5 + 1) * 4); return [h & 1 ? 1 : -1, h & 2 ? 1 : -1]; };
 // Drobnosti u lesa a na louce: 1 = posed, 2 = seník, 3 = včelín; asi jedna na 20 × 20 polí.
