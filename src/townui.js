@@ -1,7 +1,7 @@
 // Panel města (klepnutí na dům): co všechno může firma ve městě udělat. U každé volby je předem cena i účinek. Pravidla jsou v townwork.js, rating.js a buildings.js.
 import { ADS, COST, RATING } from './config.js';
 import { state } from './state.js';
-import { houseDemolition, bribeCost, bribeWait } from './rating.js';
+import { houseDemolition, bribeCost, bribeWait, ratingLine } from './rating.js';
 import { townOfHouse } from './towns.js';
 import { adCost, adEffect, adOf, adStops, fundCost, FUND_EFFECT } from './townwork.js';
 import { seizeHouse, giveTrees, giveBribe, giveAd, giveFund, demolish } from './buildings.js';
@@ -15,6 +15,7 @@ export function townButtons(bp, o, { h, btn, say, redraw, done }) {
     const on = sureOf === key + id, b = btn(on ? sure : text + ' (' + kc(cost) + ')', () => { if (sure && !on) { sureOf = key + id; return redraw(); } sureOf = ''; say(fn(o)); done(); }, on ? 'on' : '');
     b.disabled = state.money < cost; box.appendChild(b); if (note) box.appendChild(h('small', note));
   };
+  box.appendChild(h('div', ratingLine(t)));
   const run = adOf(t), n = adStops(t, adLv), pick = h('div', '', 'twp'); pick.appendChild(h('span', '📣 Reklama:'));
   ADS.forEach((a, i) => pick.appendChild(btn(a.name, () => { adLv = i; redraw(); }, adLv === i ? 'on' : ''))); box.appendChild(pick);
   act('r', 'Spustit ' + ADS[adLv].name.replace(/á$/, 'ou').replace(/í$/, 'í') + ' kampaň', adCost(t, adLv), adEffect(adLv) + '. ' + (run ? 'Teď běží ' + run.name + '.' : n ? 'Zasáhne tvých zastávek: ' + n + '. Vyplatí se, když mají vozidla volná místa.' : '<b class="neg">Zatím tu v dosahu nemáš osobní zastávku.</b>'), '', q => giveAd(q, adLv));

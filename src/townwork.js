@@ -5,6 +5,7 @@ import { state, notify } from './state.js';
 import { inMap, roadSlopeOk } from './world.js';
 import { change, ratingName, ratingOf } from './rating.js';
 
+export const months = d => d / 30 + (d < 150 ? ' měsíce' : ' měsíců');
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 // ---- městské ulice ----
@@ -16,7 +17,7 @@ export function streetDemolition(x, y, ahead = 0) {
   const t = townOfStreet(x, y); if (!t) return { ok: true, t: null };
   const r = ratingOf(t) - ahead * RATING.street, n = '<b>' + t.name + '</b>';
   if (r < RATING.streetMin) return { ok: false, msg: n + ' ti ulici zbourat nedovolí. Hodnocení firmy je <b>' + ratingName(t) + '</b> (' + Math.round(r) + '), nejmíň musí být ' + RATING.streetMin + '. Zlepšíš ho dopravou, stromy nebo dotací (klepni na dům).' };
-  if (razedNow(t) + ahead >= RATING.streetMax) return { ok: false, msg: n + ' povolí zbourat nejvýš <b>' + RATING.streetMax + ' polí ulic za ' + RATING.streetDays / 30 + ' měsíce</b>. Další až za ' + Math.max(1, t.razed ? t.razed.d + RATING.streetDays - state.day : RATING.streetDays) + ' dní.' };
+  if (razedNow(t) + ahead >= RATING.streetMax) return { ok: false, msg: n + ' povolí zbourat nejvýš <b>' + RATING.streetMax + ' polí ulic za ' + months(RATING.streetDays) + '</b>. Další až za ' + Math.max(1, t.razed ? t.razed.d + RATING.streetDays - state.day : RATING.streetDays) + ' dní.' };
   return { ok: true, t };
 }
 // Ulice právě zmizela z mapy.
@@ -48,7 +49,7 @@ export function adBoost(t, st) { const a = adOf(t); return a && adReaches(a, t, 
 // Jaký díl zákazníků, které by konkurence hráči vzala mezi městy a a b, si kampaň vezme zpátky (0 až 1).
 export const adShield = (a, b) => { const p = adOf(a), q = adOf(b); return p || q ? Math.max(p ? p.shield : 0, q ? q.shield : 0) : 0; };
 export const adStops = (t, lv) => state.stations.filter(s => s.town === t.id && (s.kind === 'pax' || s.kind === 'rail') && adReaches(ADS[lv], t, s)).length;
-export const adEffect = lv => { const a = ADS[lv]; return '+' + Math.round(a.more * 100) + ' % lidí a pošty na tvých zastávkách do ' + a.reach + ' polí od středu, ' + a.days / 30 + ' měsíce' + (state.rivals ? ', konkurenci vezme ' + Math.round(a.shield * 100) + ' % zákazníků, které ti přebírá' : ''); };
+export const adEffect = lv => { const a = ADS[lv]; return '+' + Math.round(a.more * 100) + ' % lidí a pošty na tvých zastávkách do ' + a.reach + ' polí od středu, ' + months(a.days) + (state.rivals ? ', konkurenci vezme ' + Math.round(a.shield * 100) + ' % zákazníků, které ti přebírá' : ''); };
 export function advertise(t, lv) {
   const c = adCost(t, lv), n = '<b>' + t.name + '</b>', cur = adOf(t), a = ADS[lv];
   if (cur && ADS.indexOf(cur) >= lv) return { msg: 'V ' + n + ' už běží ' + cur.name + ' kampaň, ještě ' + (t.ad.to - state.day) + ' dní.' };
