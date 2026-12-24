@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 915, height: 412 } }), bad = [];
   const ok = (name, v, info = '') => { console.log((v ? 'OK    ' : 'CHYBA ') + name, info); if (!v) bad.push(name); };
   p.on('pageerror', e => ok('chyba stránky', false, e.message));
-  await p.goto('http://localhost:8765/'); await p.waitForTimeout(500);
+  await p.goto('http://localhost:8765/?2d'); await p.waitForTimeout(500);
   const r = await p.evaluate(async () => {
     const im = n => import('/src/' + n + '.js'), S = await im('state'), s = S.state, C = await im('config'), G = await im('generation'), W = await im('growth');
     const real = Math.random, FULL = { pax: 150, mail: 50, planks: 60, bricks: 60, food: 60, goods: 60, water: 60 };

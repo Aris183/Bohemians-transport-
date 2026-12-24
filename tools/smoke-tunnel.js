@@ -4,7 +4,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
 (async () => {
   const b = await chromium.launch(), bad = [], ok = (c, t) => { if (!c) bad.push(t); };
   const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 })).newPage(); p.on('pageerror', e => bad.push(e.message)); p.on('console', m => m.type() === 'error' && bad.push(m.text()));
-  await p.goto('http://localhost:' + (process.env.PORT || 8765) + '/'); await p.waitForTimeout(300);
+  await p.goto('http://localhost:' + (process.env.PORT || 8765) + '/?2d'); await p.waitForTimeout(300);
   await p.evaluate(async () => {   // svět se staví skriptem (bez klikání v nabídce, která se mění)
     const M = n => import('/src/' + n + '.js'); Object.assign(window, { M, s: (await M('state')).state, B: await M('buildings'), T: await M('trucks'), W: await M('world'), A: await M('portalart'), C: await M('cabview'), R: await M('renderer') }); window.cam = (await M('camera')).cam;
     const set = (await M('settings')).settings; set.trains3d = false; set.quality = 'low'; set.seasons = false;   // bez animace, aby šly snímky porovnávat

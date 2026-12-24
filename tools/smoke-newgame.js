@@ -4,7 +4,7 @@ const shot = process.argv[2];
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 740, height: 320 } }), bad = [], ok = (v, m) => { if (!v) bad.push(m); };
   p.on('pageerror', e => bad.push(e.message));
-  await p.goto('http://localhost:8765/'); await p.waitForTimeout(400);
+  await p.goto('http://localhost:8765/?2d'); await p.waitForTimeout(400);
   const go = async re => { const l = p.locator('#menu button', { hasText: re }).first(); await l.click(); await p.waitForTimeout(80); };   // skutečné klepnutí
   await go(/Nová hra/); ok(await p.locator('#menu button', { hasText: 'Příběh' }).isDisabled(), 'Příběh má být šedý');
   await go(/Volná hra/); for (const r of [/^64 × 64/, /^Hory/, /^Ostrovy/]) await go(r);

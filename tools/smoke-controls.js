@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'); const OUT = process.argv[2];
 (async () => {
   const b = await chromium.launch(), bad = [], ok = (c, t) => { if (!c) bad.push(t); }, p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true })).newPage(); p.setDefaultTimeout(5000);
-  p.on('pageerror', e => bad.push(e.message)); await p.goto('http://localhost:8765/'); await p.waitForTimeout(400);
+  p.on('pageerror', e => bad.push(e.message)); await p.goto('http://localhost:8765/?2d'); await p.waitForTimeout(400);
   for (const t of ['Nová hra', 'Testovací', 'Testovací']) await p.evaluate(t => [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)).click(), t); await p.waitForTimeout(900);
   // vlastní trať na y = 80: depo, nádraží u ničeho, u dolu, u elektrárny
   const r = await p.evaluate(async () => {
