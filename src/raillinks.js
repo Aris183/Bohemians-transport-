@@ -1,44 +1,56 @@
-// Spojení kolejí (jako v OpenTTD): nová kolej se spojí jen podél tahu, s kolejí vedle sebe ne. Simulace, nezná obrazovku.
-// Přerušené spoje drží mřížka state.cut (bit 1 = není spojeno s východním sousedem, bit 2 = s jižním; 0 = spojeno, tak jsou i všechny koleje ze starších her).
-// Jestli se dvě sousední pole spojují, říká jediná funkce railJoined ve world.js. Tady se spoje jen nastavují: po stavbě joinRails, po nádraží joinStation, při bourání clearCuts a splitStation.
+// Spojení kolejí a silnic (jako v OpenTTD): nová kolej nebo silnice se spojí jen podél tahu, s tou vedle sebe ne. Simulace, nezná obrazovku.
+// Přerušené spoje drží mřížka state.cut (koleje: bit 1 = není spojeno s východním sousedem, bit 2 = s jižním; silnice: totéž bity 4 a 8; 0 = spojeno, tak jsou i všechny koleje a silnice ze starších her a ulice, které staví město).
+// Jestli se dvě sousední pole spojují, říkají jediné funkce railJoined a roadJoined ve world.js. Tady se spoje jen nastavují: po stavbě joinRails a joinRoads, po nádraží joinStation, při bourání clearCuts a splitStation.
 import { B } from './config.js';
 import { state } from './state.js';
-import { inMap, isRailPassable, railJoined, railLaneAxis, doorFaces, dgLinks } from './world.js';
+import { inMap, isRailPassable, isPassable, railJoined, roadJoined, railLaneAxis, laneAxis, doorFaces, dgLinks } from './world.js';
 
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]], keyOf = t => t.x + ',' + t.y;
-// Pole, které se umí spojovat s rovnými sousedy. Depo sem nepatří: má jediná vrata a spojí se vždy s kolejí, na kterou míří.
-const track = (x, y) => inMap(x, y) && !!isRailPassable(x, y) && state.rail[y][x] !== 2 && state.bld[y][x] !== B.RDEPOT;
-function setCut(x, y, dx, dy, on) { const r = state.cut[dy < 0 ? y - 1 : y], a = dx < 0 ? x - 1 : x, bit = dx ? 1 : 2; if (r && a >= 0) r[a] = on ? r[a] | bit : r[a] & ~bit; }
-const cutAround = tiles => tiles.forEach(({ x, y }) => { if (track(x, y)) SIDES.forEach(([dx, dy]) => { if (track(x + dx, y + dy)) setCut(x, y, dx, dy, true); }); });
+// Koleje a silnice mají stejná pravidla, liší se jen tímhle. track = pole, které se umí spojovat s rovnými sousedy. Depo sem nepatří: má jediná vrata a spojí se vždy s tím, na co míří. Zastávka u cesty taky ne: vjíždí se do ní ze všech přilehlých silnic.
+const RAIL = { shift: 0, depot: B.RDEPOT, joined: railJoined, lane: railLaneAxis, pass: (x, y) => inMap(x, y) && !!isRailPassable(x, y) && state.rail[y][x] !== 2 }, ROAD = { shift: 2, depot: B.DEPOT, joined: roadJoined, lane: laneAxis, pass: (x, y) => inMap(x, y) && !!isPassable(x, y) };
+const isTrack = (K, x, y) => K.pass(x, y) && state.bld[y][x] !== K.depot && (K === RAIL || !state.bld[y][x] || state.bld[y][x] === B.STOP), track = (x, y) => isTrack(RAIL, x, y);
+function setCut(x, y, dx, dy, on, K = RAIL) { const r = state.cut[dy < 0 ? y - 1 : y], a = dx < 0 ? x - 1 : x, bit = (dx ? 1 : 2) << K.shift; if (r && a >= 0) r[a] = on ? r[a] | bit : r[a] & ~bit; }
+const cutAround = (tiles, K = RAIL) => tiles.forEach(({ x, y }) => { if (isTrack(K, x, y)) SIDES.forEach(([dx, dy]) => { if (isTrack(K, x + dx, y + dy)) setCut(x, y, dx, dy, true, K); }); });
 
-// Spojí se konec tahu s polem (x, y), které leží hned před ním ve směru (dx, dy)? Jen čelně: vrata depa, nádraží, most nebo tunel v téže ose, trať, která dál vede stejným směrem, nebo volný konec koleje.
+// Spojí se konec tahu s polem (x, y), které leží hned před ním ve směru (dx, dy)? Jen čelně: vrata depa, nádraží (zastávka), most nebo tunel v téže ose, trať nebo silnice, která dál vede stejným směrem, nebo její volný konec.
 // strict = klepnutí na jedno pole a konec šikmé čáry: s průběžnou tratí ani s výhybkou v oblouku ne.
-function faces(x, y, dx, dy, strict) {
-  if (!inMap(x, y) || !isRailPassable(x, y) || state.rail[y][x] === 2) return false;
-  if (state.bld[y][x] === B.RDEPOT) return doorFaces(x, y, -dx, -dy);
-  const lane = railLaneAxis(x, y); if (lane) return lane === (dx ? 'x' : 'y');
-  const side = [[dy, dx], [-dy, -dx]].filter(d => railJoined(x, y, ...d)).length, bend = dgLinks(x, y).some(g => g[0] * dx + g[1] * dy < 0);
-  if (railJoined(x, y, dx, dy)) return !strict || (side < 2 && !bend);
+function faces(x, y, dx, dy, strict, K = RAIL) {
+  if (!K.pass(x, y)) return false;
+  if (state.bld[y][x] === K.depot) return doorFaces(x, y, -dx, -dy);
+  const lane = K.lane(x, y); if (lane) return lane === (dx ? 'x' : 'y');
+  const side = [[dy, dx], [-dy, -dx]].filter(d => K.joined(x, y, ...d)).length, bend = K === RAIL && dgLinks(x, y).some(g => g[0] * dx + g[1] * dy < 0);
+  if (K.joined(x, y, dx, dy)) return !strict || (side < 2 && !bend);
   return !side && !bend;
 }
-// Spojí pole čáry za sebou a její konce s tím, na co míří čelem. fresh = množina „x,y“ polí s novou kolejí. Vrací, kolik spojů vzniklo mezi kolejemi, které tu už byly.
-function linkLine(line, fresh) {
-  let made = 0; const join = (t, d) => { const was = railJoined(t.x, t.y, ...d); setCut(t.x, t.y, ...d, false); if (!was && railJoined(t.x, t.y, ...d)) made++; };
+// Konce tahu: [pole, směr ven, šikmo?]. K oběma se spojení hledá před polem v tomto směru; built(x, y) = na poli kolej nebo silnice je (konec tahu, který nešel postavit, se nepočítá).
+function tips(line, built) {
+  if (line.length === 1) return SIDES.map(d => [line[0], d, true]);
+  return [line, [...line].reverse()].flatMap(l => {
+    let i = l.length - 1; while (i >= 0 && !built(l[i].x, l[i].y)) i--; if (i < 0) return [];
+    const p = i ? l[i - 1] : l[0], q = i ? l[i] : l[1], dx = q.x - p.x, dy = q.y - p.y; return dx && dy ? [[l[i], [dx, 0], true], [l[i], [0, dy], true]] : [[l[i], [dx, dy], false]];
+  });
+}
+// Spojí pole čáry za sebou a její konce s tím, na co míří čelem. fresh = množina „x,y“ polí s novou kolejí nebo silnicí. Vrací, kolik spojů vzniklo mezi těmi, které tu už byly.
+function linkLine(line, fresh, K = RAIL) {
+  const on = (x, y) => isTrack(K, x, y);
+  let made = 0; const join = (t, d) => { const was = K.joined(t.x, t.y, ...d); setCut(t.x, t.y, ...d, false, K); if (!was && K.joined(t.x, t.y, ...d)) made++; };
   for (let i = 1; i < line.length; i++) {
     const a = line[i - 1], b = line[i], d = [b.x - a.x, b.y - a.y];
-    if (Math.abs(d[0]) + Math.abs(d[1]) === 1 && track(a.x, a.y) && track(b.x, b.y)) join(a, d);
+    if (Math.abs(d[0]) + Math.abs(d[1]) === 1 && on(a.x, a.y) && on(b.x, b.y)) join(a, d);
   }
-  const front = (t, d, strict) => { if (fresh.has(keyOf(t)) && track(t.x + d[0], t.y + d[1]) && faces(t.x + d[0], t.y + d[1], ...d, strict)) setCut(t.x, t.y, ...d, false); };
-  if (line.length === 1) { SIDES.filter(d => faces(line[0].x + d[0], line[0].y + d[1], ...d, true)).forEach(d => { if (fresh.has(keyOf(line[0]))) setCut(line[0].x, line[0].y, ...d, false); }); return made; }
-  [line, [...line].reverse()].forEach(l => {
-    let i = l.length - 1; while (i >= 0 && !track(l[i].x, l[i].y)) i--; if (i < 0) return;   // konec tahu, který nešel postavit, se nepočítá
-    const p = i ? l[i - 1] : l[0], q = i ? l[i] : l[1], dx = q.x - p.x, dy = q.y - p.y;
-    if (dx && dy) { front(l[i], [dx, 0], true); front(l[i], [0, dy], true); } else front(l[i], [dx, dy]);
-  });
+  const ends = tips(line, on).filter(([t, d, strict]) => fresh.has(keyOf(t)) && on(t.x + d[0], t.y + d[1]) && faces(t.x + d[0], t.y + d[1], ...d, strict, K));
+  ends.forEach(([t, d]) => setCut(t.x, t.y, ...d, false, K));
   return made;
 }
-// Po položení kolejí, mostu nebo tunelu. line = pole tahu za sebou, laid = pole, na kterých před tahem kolej nebyla.
-export function joinRails(line, laid) { cutAround(laid); return linkLine(line.filter((t, i) => !i || keyOf(t) !== keyOf(line[i - 1])), new Set(laid.map(keyOf))); }
+// Po položení kolejí (silnice), mostu nebo tunelu. line = pole tahu za sebou, laid = pole, na kterých před tahem kolej (silnice) nebyla.
+function joinLine(line, laid, K) { cutAround(laid, K); return linkLine(line.filter((t, i) => !i || keyOf(t) !== keyOf(line[i - 1])), new Set(laid.map(keyOf)), K); }
+export const joinRails = (line, laid) => joinLine(line, laid, RAIL), joinRoads = (line, laid) => joinLine(line, laid, ROAD);
+// Skončí tah jedno pole vedle hotové silnice nebo koleje, aniž se s ní spojí? (nápověda v náhledu, před stavbou) free(x, y) = na poli zatím nic není a postavit tam jde. Klepnutí na jedno pole: jen když se nespojí s ničím.
+export function nearMiss(line, road, free) {
+  const K = road ? ROAD : RAIL, near = tips(line, (x, y) => free(x, y) || isTrack(K, x, y)).filter(([t, d]) => free(t.x, t.y) && isTrack(K, t.x + d[0], t.y + d[1]));
+  const miss = near.filter(([t, d, strict]) => { const l = K.lane(t.x + d[0], t.y + d[1]); return (!l || l === (d[0] ? 'x' : 'y')) && !faces(t.x + d[0], t.y + d[1], ...d, strict, K); });
+  return line.length === 1 ? miss.length > 0 && !SIDES.some(d => faces(line[0].x + d[0], line[0].y + d[1], ...d, true, K)) : miss.length > 0;
+}
 // Nádraží p (plán z planStation): koleje se spojí podél, na koncích čelně s tratí a u širokého nádraží s rozjezdy (sloupec koleje napříč). Dvě tratě, které tudy už vedly odděleně, zůstanou oddělené.
 export function joinStation(p, laid) {
   cutAround(laid); const fresh = new Set(laid.map(keyOf)), X = p.axis === 'x', at = (i, r) => X ? { x: p.o.x + i, y: p.o.y + r } : { x: p.o.x + r, y: p.o.y + i }, rows = [...Array(p.tracks).keys()];
@@ -51,7 +63,7 @@ export function joinStation(p, laid) {
   });
 }
 // Bourání: na prázdném poli žádné přerušení nezůstane.
-export const clearCuts = tiles => tiles.forEach(t => SIDES.forEach(d => setCut(t.x, t.y, ...d, false)));
+export const clearCuts = (tiles, road) => tiles.forEach(t => SIDES.forEach(d => setCut(t.x, t.y, ...d, false, road ? ROAD : RAIL)));
 // Po zbourání nádraží jeho koleje zůstanou: dál jsou každá zvlášť, i když nádraží pochází ze starší hry.
 export function splitStation(st, w, h) {
   const d = st.axis === 'y' ? [1, 0] : [0, 1];

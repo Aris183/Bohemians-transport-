@@ -35,7 +35,7 @@ export function spanOf(mode, plan) {
   const dry = l.filter(t => t.ok), old = dry.map(t => state.map[t.y][t.x]), runs = []; let no = null;
   dry.forEach(t => { state.map[t.y][t.x] = T.GRASS; });
   try { for (let i = 1; i < l.length && !no; i++) if (wet(l[i])) { let j = i; while (wet(l[j + 1])) j++; const bp = planBridge(l.slice(i - 1, j + 2).map(({ x, y }) => ({ x, y })), rail); if (bp.ok) runs.push(bp); else no = fail(bp.msg, l.slice(i - 1, j + 2)); i = j + 1; } } finally { dry.forEach((t, i) => { state.map[t.y][t.x] = old[i]; }); }
-  return no || choose({ mode, rail, runs, land: plan.cost - runs.reduce((s, r) => s + r.ends.length, 0) * COST[mode], fresh: dry.length, a: { x: l[0].x, y: l[0].y }, b: { x: l[l.length - 1].x, y: l[l.length - 1].y } });
+  return no || choose({ mode, rail, runs, land: plan.cost - runs.reduce((s, r) => s + r.ends.length, 0) * COST[mode], fresh: dry.filter(t => !own[t.y][t.x] && !state.bridge[t.y][t.x]).length, a: { x: l[0].x, y: l[0].y }, b: { x: l[l.length - 1].x, y: l[l.length - 1].y } });
 }
 
 // ---------- náhled ----------
@@ -74,6 +74,6 @@ export function buildSpan(o, id) {
   if (!last || !last.ok) return { ok: false, msg: 'Nic se nepostavilo. ' + (last ? last.msg : 'Trasa se mezitím změnila.') };
   const q = last.options.find(p => p.id === id); if (!q.fits || q.total > state.money) return { ok: false, msg: 'Nic se nepostavilo. ' + (q.fits ? 'Nemáš dost peněz (' + kc(q.total) + ').' : br.name + ' most je sem krátký.') };
   if (!o.a) return { ok: true, msg: buildBridge(last.runs[0], id) };
-  const before = state.money; if (last.fresh) commitLine(o.mode, o.a, o.b); last.runs.forEach(r => buildBridge(r, id));
+  const before = state.money; commitLine(o.mode, o.a, o.b); last.runs.forEach(r => buildBridge(r, id));
   return { ok: true, msg: 'Postaveno: ' + (last.fresh ? (o.rail ? 'koleje ' : 'silnice ') + fields(last.fresh) + ' a ' : '') + '<b>' + (last.runs.length > 1 ? last.runs.length + '× ' : '') + br.name.toLowerCase() + ' most</b> přes ' + last.runs.map(r => fields(r.len)).join(' a ') + ' vody, celkem ' + (before - state.money) + ' Kč.' };
 }
