@@ -2,7 +2,7 @@
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 740, height: 320 } }), errs = []; p.on('pageerror', e => errs.push(e.stack.slice(0, 300)));
-  await p.goto('http://localhost:8765/'); await p.waitForTimeout(300);
+  await p.goto('http://localhost:8765/?2d'); await p.waitForTimeout(300);
   const r = await p.evaluate(async () => {
     const im = n => import('/src/' + n + '.js'), { state: s } = await im('state'), S = await im('state'), C = await im('config'), U = await im('buildings'), T = await im('trucks'), L = await im('gameLoop'), G = await im('generation'), D = await im('drive'), V = await im('saves'), Tr = await im('traffic'), bad = [], out = {}, ok = (c, m) => { if (!c) bad.push(m); }, plain = t => String(t).replace(/<[^>]*>/g, '');
     C.setMapSize(64); S.resetGame(); G.generateWorld(5, 'flat', 'mid'); const N = C.N;

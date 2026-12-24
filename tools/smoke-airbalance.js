@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'), { airSet } = require('./measure-economy.js');
 (async () => {
   const b = await chromium.launch(), bad = [], ok = (c, m) => { if (!c) bad.push(m); };
-  const open = async () => { const p = await b.newPage(); p.on('pageerror', e => bad.push(e.message)); await p.goto('http://localhost:8765/'); await p.waitForTimeout(500); return p; };
+  const open = async () => { const p = await b.newPage(); p.on('pageerror', e => bad.push(e.message)); await p.goto('http://localhost:8765/?2d'); await p.waitForTimeout(500); return p; };
   const set = async (year, rows) => { const p = await open(), r = await p.evaluate(airSet, [year, rows.map(([id, pop, D, n, big]) => ({ id: 'plane_' + id, pop, D, n, big }))]); await p.close(); r.forEach(o => ok(!o.chyba, JSON.stringify(o))); return r; };
   const say = o => o.let + ' ' + o.pop + ' ob. ' + o.D + ' polí: zisk ' + o.zisk + ', návrat ' + (o.zisk > 0 ? (o.invest / o.zisk).toFixed(1) : '–');
   // malá letadla: jedno mezi městy asi 450 obyvatel se zaplatí za 2,5 až 8 let, ve vesnici se nezaplatí nikdy (víc než 25 let)

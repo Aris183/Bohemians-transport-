@@ -4,7 +4,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
 (async () => {
   const b = await chromium.launch(), bad = [], ok = (c, t) => { if (!c) bad.push(t); };
   const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: OUT ? 2 : 1, hasTouch: true }), p = await ctx.newPage(); p.on('pageerror', e => bad.push(e.message));
-  await p.goto('http://localhost:' + (process.env.PORT || 8765) + '/'); await p.waitForTimeout(300);
+  await p.goto('http://localhost:' + (process.env.PORT || 8765) + '/?2d'); await p.waitForTimeout(300);
   await p.evaluate(async () => {
     const M = n => import('/src/' + n + '.js'); Object.assign(window, { M, s: (await M('state')).state, B: await M('buildings'), C: await M('curves'), T: await M('trucks'), L: await M('gameLoop') }); const { cam } = await M('camera');
     (await M('settings')).settings.trains3d = false;

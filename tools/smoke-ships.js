@@ -4,7 +4,7 @@
 const { chromium } = require('playwright'); const shot = process.argv[2];
 (async () => {
   const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true })).newPage(), bad = [], ok = (v, n) => { if (!v) bad.push(n); }; p.on('pageerror', e => bad.push('chyba stránky: ' + e.message));
-  await p.goto('http://localhost:8765/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
+  await p.goto('http://localhost:8765/?2d'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(400);
   await p.click('#menu button'); await p.waitForTimeout(200); await p.evaluate(() => { for (let i = 0; i < 2; i++) [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click(); }); await p.waitForTimeout(900);
   await p.evaluate(async () => { const M = {}; for (const n of ['config', 'state', 'ships', 'trucks', 'buildings', 'gameLoop', 'generation', 'saves', 'interface', 'testworld', 'camera', 'drive', 'airecon', 'rivals']) M[n] = await import('/src/' + n + '.js'); window.M = M; const s = window.S = M.state.state;
     window.run = d => { for (let i = 0; i < d * 2; i++) { s.speedIndex = 0; s.acc = 1; M.gameLoop.update(); for (let j = 0; j < 19; j++) M.gameLoop.simStep(); s.pops = []; s.sfxQ = []; } }; window.put = (m, x, y) => { s.mode = m; M.buildings.startGhost(m, { x, y }); const r = M.buildings.confirmGhost(); s.mode = null; return r; }; s.money = 5e6; });

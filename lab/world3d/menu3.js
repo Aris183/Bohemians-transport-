@@ -84,8 +84,8 @@ function showNews() { open('Zprávy', '', w => { const d = document.createElemen
 
 // ---------- pomalý telefon: jednou za život prohlížeče malá nabídka dole, hra běží dál ----------
 export function offer2d() {
-  if (view.asked || riding() || !el('ov').hidden || el('slow')) return; view.asked = true; keepView();
-  const d = document.createElement('div'); d.id = 'slow'; d.innerHTML = '<span><b>Jede to trhaně?</b> Tenhle telefon 3D svět těžko stíhá. Stejnou hru můžeš hrát na jednodušší 2D mapě.</span>'; const b = (t, f) => { const q = document.createElement('button'); q.textContent = t; q.onclick = () => { d.remove(); f(); }; d.append(q); };
+  if (view.asked || document.hidden || riding() || !el('ov').hidden || el('slow')) return; view.asked = true; keepView();
+  hint(''); const d = document.createElement('div'); d.id = 'slow'; d.innerHTML = '<span><b>Jede to trhaně?</b> Tenhle telefon 3D svět těžko stíhá. Stejnou hru můžeš hrát na jednodušší 2D mapě.</span>'; const b = (t, f) => { const q = document.createElement('button'); q.textContent = t; q.onclick = () => { d.remove(); f(); }; d.append(q); };
   b('Zkusit 2D', to2d); b('Zůstat ve 3D', () => hint('Dobře. Na 2D mapu můžeš přejít kdykoli: ☰ → Nastavení.')); document.body.append(d);
 }
 

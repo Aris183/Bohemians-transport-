@@ -75,7 +75,7 @@ function go3d(query, plain) {
 }
 const newGame = { size: DEFAULT_SIZE, terrain: 'hills', towns: 'mid', industry: 'mid', water: 'mid', rivals: RIVAL_DEFAULT };
 const TEST_YEARS = [1918, 1930, 1950, 1970, 1990, 2005, 2020];   // rok začátku Testovacího světa (běžná hra začíná vždy v START_YEAR)
-let testYear = TEST_YEARS[0];
+let testYear = 0;   // 0 = hráč nevybral: ve 3D světě 1970 (jezdí všechny druhy vozidel), na 2D mapě první rok
 // Nová hra: nejdřív druh hry, jeho volby až na další obrazovce (aby seznam nebyl dlouhý).
 function showNewGame() {
   show('Nová hra', [
@@ -112,6 +112,7 @@ function showFreeGame() {
   ], 'Začít hru', () => (flat ? handlers.onNew({ ...newGame }) : go3d('nova&' + new URLSearchParams(newGame), ['▶ Začít tuhle hru na 2D mapě', () => { setFlat(true); handlers.onNew({ ...newGame }); }])));
 }
 function showTestWorld() {
+  testYear = testYear || (flat ? TEST_YEARS[0] : 1970);
   showSetup('Testovací svět', [['Rok', TEST_YEARS.map(y => [y, y]), testYear, v => { testYear = v; }]], 'Spustit Testovací svět', () => (flat ? handlers.onNew({ test: true, year: testYear }) : go3d('test=' + testYear, ['▶ Spustit ho na 2D mapě', () => { setFlat(true); handlers.onNew({ test: true, year: testYear }); }])));
 }
 // Bankrot: firma je moc dlouho v mínusu. Zachránit ji může půjčka v bance, a když je půjčka vyčerpaná, nouzový výprodej vozidel (jen když by to pomohlo).
@@ -123,7 +124,7 @@ export function showBankrupt(note) {
 const BACK_HOME = ['← Zpět do běžné hry', () => { location.href = new URL('../', import.meta.url).href; }];   // jen v Testu 3D
 export function showPause() {
   context = 'pause';
-  show('Pozastaveno', [['Pokračovat', () => { hideMenu(); state.paused = false; }], ['Uložit hru', () => showSave()], ['Nahrát hru', () => showLoad()], ['❓ Nápověda', () => openHelp()], ['📰 Archiv novin', () => openNews()], ['Nastavení', showSettings], ...(window.BT_LAB ? [BACK_HOME] : [['🏔️ Pokračovat ve 3D světě (kopie)', () => offerCopy(gameText(), 'Rozehraná hra', showPause)], ['Hlavní menu', showMain]])]);
+  show('Pozastaveno', [['Pokračovat', () => { hideMenu(); state.paused = false; }], ['Uložit hru', () => showSave()], ['Nahrát hru', () => showLoad()], ['❓ Nápověda', () => openHelp()], ['📰 Archiv novin', () => openNews()], ['Nastavení', showSettings], ...(window.BT_LAB ? [BACK_HOME] : [['🏔️ Pokračovat ve 3D světě (kopie)', () => offerCopy(gameText(), 'Rozehraná hra', showPause)], ['Hlavní menu', showMain]])], '', !window.BT_LAB);
 }
 const back = () => (context === 'pause' ? showPause() : showMain());
 
@@ -156,7 +157,7 @@ function showLoad(note) {
   const part = w => PLACES[w].filter(i => i !== 'odchod' || rawOf(w, i)).map(i => { const s = infoOf(w, i); return ['<b class="tag ' + w + '">' + (w === 'd3' ? '3D' : '2D') + '</b> ' + placeName(i) + ' <small>' + slotWhat(w, i) + '</small>', () => pick[w](i), s.empty || s.old]; });
   const H = { d3: ['🏔️ <b>3D svět</b>' + (flat ? ' (na 2D mapě se otevře kopie, 3D pozice zůstane)' : '')], d2: ['🗺️ <b>Záložní 2D mapa</b>' + (flat ? '' : ' (ve 3D se otevře kopie, původní hra zůstane beze změny)')] }, [a, b] = flat ? ['d2', 'd3'] : ['d3', 'd2'];
   const file = text => { if (flat) return fail(handlers.onLoad(null, text)); let ok = false; try { ok = JSON.parse(text).version > 0; } catch (e) { /* není to hra */ } if (!ok) return showLoad('Tohle není soubor s uloženou hrou Bohemian Transport.'); if (carry(text)) go3d('prenos'); else showLoad('Soubor je moc velký na předání do 3D světa.'); };
-  show(flat ? 'Nahrát hru' : 'Uložené hry', [H[a], ...part(a), H[b], ...part(b), ['📂 Nahrát ze souboru', () => pickGame(file), false, flat ? 'full' : ''], ...(flat ? [] : [['🗑 Smazat 3D pozici…', () => showDrop(), !PLACES.d3.some(i => rawOf('d3', i) !== null)]]), ['Zpět', back, false, 'full']], note, true);
+  show(flat ? 'Nahrát hru' : 'Uložené hry', [H[a], ...part(a), H[b], ...part(b), ['📂 Nahrát ze souboru', () => pickGame(file), false, flat ? '' : 'third'], ...(flat ? [] : [['🗑 Smazat 3D pozici…', () => showDrop(), !PLACES.d3.some(i => rawOf('d3', i) !== null), 'third']]), ['Zpět', back, false, flat ? '' : 'third']], note, true);
 }
 function showLoadHere(note) {   // jen Test 3D (lab/): vlastní pozice
   const items = [];
