@@ -38,8 +38,8 @@
 - ☐ Praha na každé mapě, s kostely a památkami.
 - ☐ Políčka, louky a pastviny s dobytkem jako dekorace, ne jako továrna.
 - ☐ Několik druhů hradů podle skutečných předloh, ve městě i v přírodě, s turistickou autobusovou linkou.
-- 🔧 Seznam podniků, které máme, a které jsou pro Česko typické.
-- ☐ Pískovna: zvětšující se jáma s vodou, těžební loďka, dokupování pozemků v okolí.
+- 🔧 Seznam podniků, které máme, a které jsou pro Česko typické. **Jen seznam: nové podniky se zatím nepřidávají (rozhodnutí autora).**
+- ☐ (až úplně poslední) Pískovna: zvětšující se jáma s vodou, těžební loďka, dokupování pozemků v okolí.
 
 ## 7. Létání
 - ☐ Řízení letadla.
