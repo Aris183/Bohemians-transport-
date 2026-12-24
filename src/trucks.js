@@ -1,10 +1,11 @@
 // Vozidla: nákladní auto (dřevo) a autobus (cestující). Obě žijí v state.trucks, autobus má type = 'bus'.
 // Nákup, trasa (odkud/kam) a chování. Vozidlo má vlastní stav (poloha, náklad, trasa, úkol).
 import { BEER, B, AIR, EV, DAY_TICKS, SIZE, CARGO, INDUSTRY_TYPES, COST, TRUCK_CAP, TRUCK_SPEED, TRAIN_UPHILL_FULL, WAGON_CAP, LOCOS, WAGONS, wagonsFit, START_YEAR, RATE, FREIGHT_DIST, SHIP, SELL_FLOOR, nearOf, TRUCK_KMH, TRUCK_LIFE, bridgeType,
-  HELI, UPHILL_SPEED, LOAD_WAIT_DAYS, BUS_CAP, MAIL_CAP, BUS_DWELL, PAX_MIN_FACTOR, PAX_ONTIME_SPEED, PAX_ONTIME_DAYS, WEAR_PER_DAY, OLD_FACTOR, BREAKDOWN_CHANCE, BREAKDOWN_DAYS, SERVICE_AT, HOLE_DAMAGE, TOWER_STOCK_MAX, SMELTER_STOCK_MAX } from './config.js';
+  HELI, UPHILL_SPEED, LOAD_WAIT_DAYS, BUS_CAP, MAIL_CAP, BUS_DWELL, PAX_MIN_FACTOR, PAX_ONTIME_SPEED, PAX_ONTIME_DAYS, OLD_FACTOR, BREAKDOWN_DAYS, SERVICE_AT, HOLE_DAMAGE, TOWER_STOCK_MAX, SMELTER_STOCK_MAX } from './config.js';
 import { fuelCap } from './nuclear.js';
 import { priceOf } from './config.js';
 import { yearOf, vehicleById, newestIn } from './eras.js';
+import { wearRule, roadPass } from './upkeep.js';
 import { airStep, departTo, mustHurry, canLand, planeFor, planeNote, toHangar } from './airtraffic.js';
 import { airFare, noteFlight } from './airecon.js';
 import { heliNote, heliProblem, stepHeli } from './heli.js';
@@ -215,12 +216,13 @@ function repairTruck(k) {
 const pop = (k, text, color) => state.pops.push({ x: k.x, y: k.y, t: 0, text, color });
 // Jednou za den: opotřebení a náhodné poruchy jedoucích aut. Dosloužilé auto se opotřebí i porouchá OLD_FACTOR× víc.
 export function dailyTrucks() {
+  const rule = wearRule();   // četnost poruch z Nastavení (upkeep.js)
   state.trucks.forEach(k => {
     if (!k.out || flies(k) || isShip(k)) return;   // letadla a vrtulníky a lodě se neopotřebují a nerozbíjejí
     const f = isOld(k) ? OLD_FACTOR : 1;
-    k.cond = Math.max(0, (k.cond ?? 100) - WEAR_PER_DAY * f);
+    k.cond = Math.max(0, (k.cond ?? 100) - rule.wear * f);
     const bad = 1 - k.cond / 100;
-    if (!k.broken && k.v > 0 && Math.random() < BREAKDOWN_CHANCE * bad * bad * f) {
+    if (!k.broken && k.v > 0 && Math.random() < rule.chance * bad * bad * f) {
       k.broken = BREAKDOWN_DAYS * 20; k.breaks = (k.breaks || 0) + 1;   // 20 kroků auta = 1 den při ×1
       pop(k, '🔧 porucha!', '#ffb35c'); state.hudDirty = true;
     }
@@ -830,6 +832,7 @@ export function stepTruck(k) {
     if (d <= sp) {
       k.x = g.x; k.y = g.y; k.path.shift(); k.odo = (k.odo || 0) + 1; k.driven = (k.driven || 0) + 1;   // ujeté pole (platí se v provozu)
       if (isTrain(k)) trail(k);
+      if (!isTrain(k)) roadPass(g.x, g.y);   // provoz silnici opotřebuje (upkeep.js)
       if (!isTrain(k) && state.hole[g.y][g.x]) { k.cond = Math.max(0, (k.cond ?? 100) - HOLE_DAMAGE); pop(k, '−' + HOLE_DAMAGE + ' % výmol', '#ffb35c'); }
     }
     else { k.x += dx / d * sp; k.y += dy / d * sp; if (isTrain(k)) trail(k); }

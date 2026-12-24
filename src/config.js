@@ -102,7 +102,7 @@ export const INFLATION = {   // rate = roční růst všech cen (vozidla, stavby
 export const priceFactor = (day, level) => Math.pow(1 + (INFLATION[level] || INFLATION.mid).rate, Math.floor(day / 30) / 12);   // roste po měsících
 export const COST = scaled({ port: 3500, airport: 6000, airportBig: 30000, heliport: 2500, road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: vehicleById('tatra_43').cost, bus: vehicleById('tatra_24b').cost, terra: 60, plant: 40, fill: 800,
   railDepot: 1200, railStation: 200, tower: 1500, signal: 150, wire: 90, subst: 3000, exportSub: 22000, wind: 15000, solar: 25000, store: 20000, hq: 0, pline: 50, crash: 3000,    // nádraží = cena za pole (lokomotivy a vagóny viz LOCOS a WAGONS)
-  foundation: 30, service: 100, holeRepair: 100, gateRepair: 300, tunnel: 300, railTunnel: 450 });   // ceny staveb a vozidel (terra = 1 roh terénu; fill = zasypání 1 pole vody, dražší než dřevěný i ocelový most, aby měly mosty smysl; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
+  foundation: 30, service: 100, holeRepair: 100, gateRepair: 300, autoRepair: 150, tunnel: 300, railTunnel: 450 });   // ceny staveb a vozidel (terra = 1 roh terénu; fill = zasypání 1 pole vody, dražší než dřevěný i ocelový most, aby měly mosty smysl; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
 // Ceny bourání (mosty viz BRIDGES): bourání je levnější než stavba; koleje mají zápornou cenu = výkup železa, hráč dostane peníze.
 // Hodnocení firmy městem (rating.js): začátek, hranice pro bourání domů, zisk za měsíc a potřebu, zapomínání za měsíc, strom vysázený / pokácený, okolí města v polích, kolik domů musí zůstat
 export const RATING = { start: 50, demolish: 200, need: 8, forget: 3, plant: 4, cut: 12, near: 3, minHouses: 3,
@@ -297,15 +297,17 @@ export const SELL_FLOOR = 0.2;     // prodejní cena vozidla po celé životnost
 export const TRUCK_KMH = 40;       // nejvyšší rychlost nákladního auta (km/h), jen pro panel auta
 export const TRUCK_LIFE = 15;      // životnost auta v letech; dosloužilé auto se rychleji opotřebuje a častěji porouchá
 // Stav auta (0–100 %), poruchy a servis
-export const WEAR_PER_DAY = 0.12;  // o kolik % se auto denně opotřebuje (dosloužilé OLD_FACTOR× víc)
+// Četnost poruch (volí se v Nové hře a v Nastavení, upkeep.js): wear = o kolik % klesne stav za ekonomický krok (720 za rok), chance = šance na poruchu za krok při stavu 0 % (při 50 % čtvrtina, při 100 % nula).
+// low (výchozí): z nového na SERVICE_AT za 2,3 roku a zhruba jedna porucha za 4 až 5 let. normal: dvakrát rychleji a asi jedna porucha za rok. off: vozidla se neopotřebují a neporouchají.
+export const BREAKDOWNS = { off: { name: 'žádné', wear: 0, chance: 0 }, low: { name: 'méně', wear: 0.03, chance: 0.004 }, normal: { name: 'normální', wear: 0.06, chance: 0.015 } };
 export const OLD_FACTOR = 2;       // kolikrát rychleji se opotřebuje a častěji porouchá dosloužilé auto
-export const BREAKDOWN_CHANCE = 0.04;   // denní šance na poruchu při stavu 0 % (při 50 % čtvrtina, při 100 % nula)
 export const BREAKDOWN_DAYS = 3;   // kolik dní porouchané auto stojí
 export const SERVICE_AT = 50;      // pod tímto stavem (%) zajede auto samo do svého depa do servisu
 export const KEEP_CLEAR_DAYS = 360;   // kolik dní město nepostaví dům na místě, které hráč zboural
 // Výmoly na silnicích
-export const HOLE_CHANCE = 0.004 * DAY_TICKS;  // měsíční šance, že se na poli silnice udělá výmol
-export const HOLE_DAMAGE = 8;      // o kolik % zhorší stav auta přejetí výmolu
+// pass = šance, že po jednom přejetí pole vznikne výmol. Závisí tedy jen na provozu: prázdná silnice se nerozbije nikdy.
+export const HOLES = { off: { name: 'žádné', pass: 0 }, low: { name: 'málo', pass: 0.0001 }, normal: { name: 'normálně', pass: 0.0004 } };
+export const HOLE_DAMAGE = 3;      // o kolik % zhorší stav auta přejetí výmolu
 
 // Provozní náklady (strhávají se jednou za měsíc). Výši volí hráč v Nastavení.
 // truck = Kč měsíčně za každé auto, perTile = Kč za každé ujeté pole (od 0.118 dvojnásobek, vozidla ujedou za rok polovinu), road = Kč měsíčně za 10 polí silnice

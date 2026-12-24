@@ -5,7 +5,7 @@ import { state, notify } from './state.js';
 import { hqMonthly } from './hq.js';
 import { syncPrices, chargeInterest, chargeRunningCosts, checkBankruptcy } from './economy.js';
 import { checkTruckAges, dailyTrucks } from './trucks.js';
-import { monthlyHoles } from './buildings.js';
+import { dailyUpkeep } from './upkeep.js';
 import { dailyProduction } from './production.js';
 import { dailyPassengers } from './passengers.js';
 import { dailyGrowth, rollGrowthMonth } from './growth.js';
@@ -43,7 +43,7 @@ function econTick() {
   dailyGrowth();                                 // růst měst podle obsluhy
   dailyTrucks();                                 // opotřebení a poruchy aut
   dailyTraffic();                                // vraky po srážkách dohoří
-  if (newDay && state.day % 30 === 0) monthlyHoles();     // nové výmoly
+  if (newDay) dailyUpkeep();                     // automatické opravy a zprávy o výmolech
   state.hudDirty = true;
 }
 
