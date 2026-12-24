@@ -7,6 +7,8 @@ import { state } from './state.js';
 import { stationIcon, toolIcon, signalIcon } from './icons.js';
 import { SIGNAL_TYPES, signalType } from './signals.js';
 import { settings } from './settings.js';
+import { keep, touching, whenFree } from './keepscroll.js';
+import { th } from './thumbs.js';
 import { isEv, batLine, sendToCharge } from './ebus.js';
 import { wagText, buyTruck, buyBus, buyPlankTruck, buyCoalTruck, buyStoneTruck, buyBrickTruck, buyMailTruck, isMail, buyTrain, addWagon, removeWagon, maxWagons, currentYear, locoOf, wagonOf, isTrain, isPax, wagCount, trainLoad, trainStatus, capOf, isBus, isPlanks, modelOf, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, addOrder, removeOrder, cycleAct, moveOrder, ordersOf, curStop, nextStop, MAX_ORDERS, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
 import { houseDemolition, bribeCost, ratingOf } from './rating.js';
@@ -120,10 +122,12 @@ export const sayHint = html => say(settings.hints ? html : '');
 let shownFactor = 1;
 let barYear = 0;
 export function refreshHud() {
+  const hold = touching(); if (hold) whenFree(refreshHud);   // na panelu je prst nebo dojíždí posunutý seznam: samovolné překreslení počká (keepscroll.js)
   if (barYear !== currentYear()) { barYear = currentYear(); refreshButtons(); }   // nový rok může odemknout nástroj
-  if (econ.factor !== shownFactor) { shownFactor = econ.factor; buildBar(); }   // ceny na tlačítkách se po zdražení přepíšou
-  el('m').innerHTML = '<b' + (state.money < 0 ? ' class="neg"' : '') + '>' + state.money + ' Kč</b>' + (state.loan ? ' · dluh ' + state.loan : '') + ' ▾';   // v mínusu červeně
+  if (econ.factor !== shownFactor && !hold) { shownFactor = econ.factor; buildBar(); }   // ceny na tlačítkách se po zdražení přepíšou
+  const cash = '<b' + (state.money < 0 ? ' class="neg"' : '') + '>' + state.money + ' Kč</b>' + (state.loan ? ' · dluh ' + state.loan : '') + ' ▾'; if (!hold || !el('m').firstChild) el('m').innerHTML = cash;   // v mínusu červeně
   const wi = weatherInfo(); el('d').textContent = formatDate(state.day) + ' ' + wi.icon; el('d').title = eraOfDay(state.day).name + ', ' + wi.text;
+  if (hold) return;
   if (el('fp').style.display === 'flex' && Date.now() - fleetAt > 1500 && !(fleetView === 'firm' && editingFirm())) showFleet();   // přehled vozidel se průběžně obnovuje
   if (state.truckSel) {
     if (sigOf(state.truckSel) !== truckSig) showTruck(state.truckSel);   // vlaječka se změnila (auto dojelo do depa)
@@ -155,20 +159,21 @@ export function openPanel(kind, o) {
 export function openInfo(o) { openPanel('info', o); say(''); }
 // Okno depa a okno „Nová vozidla“ (seznam vlaků a aut, koupě lokomotiv, vagónů a aut) je v depotui.js.
 // Proužek vagónů: lokomotiva a za ní vagóny; klepnutím na vagón ho odebereš (onTap(index)).
-function consistStrip(ids, onTap) {
+function consistStrip(ids, loco, onTap) {
   const strip = h('div', '', 'full strip');
-  strip.appendChild(h('span', '🚂', 'car'));
-  ids.forEach((id, i) => { const w = WAGONS.find(q => q.id === id) || WAGONS[0]; const c = btn(w.icon, () => onTap(i), 'car'); c.title = w.name + ' – klepnutím odebereš'; strip.appendChild(c); });
+  strip.appendChild(h('span', th('L' + loco, '🚂'), 'car'));
+  ids.forEach((id, i) => { const w = WAGONS.find(q => q.id === id) || WAGONS[0]; const c = btn(th('W' + w.cargo, w.icon), () => onTap(i), 'car'); c.title = w.name + ' – klepnutím odebereš'; strip.appendChild(c); });
   if (!ids.length) strip.appendChild(h('small', ' zatím žádný vagón – přidej níže'));
   return strip;
 }
 // Co panel firmy potřebuje od rozhraní: překreslení, stavba sídla (otevře nabídku Krajina s nástrojem) a případně ukázání na mapě.
 const firmUi = (refresh, show) => ({ h, btn, say, refresh: () => { refreshHud(); refresh(); }, show, build: () => { openPanel(null); if (page.build) return page.build('hq'); menu = 'land'; buildBar(); selectTool('hq'); say(modeHelp().hq); } });
-function showInfo() {
+function showInfo() { const o = state.infoSel; keep(el('bp'), o ? o.x + ',' + o.y : '', drawInfo); }
+function drawInfo() {
   const bp = el('bp'), info = buildingInfo(state.infoSel);
   bp.replaceChildren();
   if (!info) { state.infoSel = null; shownInfo = null; bp.style.display = 'none'; return; }
-  if (hqHere(state.infoSel)) { const keep = bp.scrollTop; showFirm(bp, firmUi(showInfo)); bp.appendChild(btn('Zavřít', () => openPanel(null))); bp.style.display = 'flex'; bp.scrollTop = keep; return; }   // sídlo firmy (hqui.js)
+  if (hqHere(state.infoSel)) { showFirm(bp, firmUi(showInfo)); bp.appendChild(btn('Zavřít', () => openPanel(null))); bp.style.display = 'flex'; return; }   // sídlo firmy (hqui.js)
   bp.appendChild(h('div', '<b>' + info.title + '</b>', 'full'));
   const depot = isDepotBld(state.bld[state.infoSel.y][state.infoSel.x]) ? depotAt(state.infoSel) : null;
   const s0 = state.infoSel; if (state.bld[s0.y][s0.x] === B.HOUSE && townOfHouse(s0.x, s0.y)) townButtons(bp, { x: s0.x, y: s0.y });   // nahoře, aby byla na telefonu vidět bez posouvání
@@ -378,7 +383,8 @@ function truckDetails(k) {
       (isPax(k) ? (k.ship ? '<br>Převezla ' : '<br>Převezl ') + (k.carried || 0) + (isMail(k) ? ' ks pošty' : ' lidí') + (k.lastTrip ? ' · poslední jízda: ' + k.lastTrip.n + (isMail(k) ? ' ks, ' : ' lidí, ') + k.lastTrip.days + ' d., ' + k.lastTrip.gain + ' Kč (' + k.lastTrip.pct + ' % ceny)' : '') : ''),
   ].join('<br>');
 }
-function showTruck(k) {
+function showTruck(k) { keep(el('tp'), k.id, () => drawTruck(k)); }
+function drawTruck(k) {
   truckSig = sigOf(k);
   const tp = el('tp'); tp.replaceChildren(); resolveOrders(k);
   tp.appendChild(h('div', '<b>' + vehName(k) + '</b> · <span id="ts"></span>', 'full'));
@@ -405,7 +411,7 @@ function showTruck(k) {
   if (isTrain(k)) {   // vlak: vagóny se přidávají a odebírají jen v depu
     const ws = (k.wagons || []).map(w => (WAGONS.find(q => q.cargo === w.cargo) || WAGONS[0]).id);
     tp.appendChild(h('div', '<b>' + wagText(wagCount(k)) + '</b> · kapacita ' + capOf(k) + ' <small>(' + (maxWagons(k) < locoOf(k).power ? 'na nástupiště trasy se vejde ' + maxWagons(k) : 'lokomotiva utáhne ' + maxWagons(k)) + ')</small>', 'full'));
-    tp.appendChild(consistStrip(ws, i => { say(removeWagon(k, i)); refreshHud(); showTruck(k); }));
+    tp.appendChild(consistStrip(ws, locoOf(k).id, i => { say(removeWagon(k, i)); refreshHud(); showTruck(k); }));
     const addRow = h('div', '', 'orow');
     wagonsOn().forEach(w => { const b = btn('➕ ' + w.icon, () => { say(addWagon(k, w.id)); refreshHud(); showTruck(k); }); b.title = w.name; b.disabled = k.out || wagCount(k) >= Math.min(maxWagons(k), locoOf(k).power); addRow.appendChild(b); });
     tp.appendChild(addRow);
@@ -463,12 +469,13 @@ function showMoney(p) {
   p.appendChild(h('div', '<small>Peníze ' + w.money + ' Kč − dluh ' + w.loan + ' Kč + vozidla (prodejní cena) ' + w.cars + ' Kč + stavby (30 % ceny) ' + w.infra + ' Kč + zisk za tři roky ' + w.good + ' Kč' + (w.stakes ? ' + podíly v konkurenci ' + w.stakes + ' Kč' : '') + '</small><br><b>Hodnota firmy: <span class="' + (worth < 0 ? 'neg' : '') + '">' + worth + ' Kč</span></b>', 'full'));
 }
 const closeFleet = () => { openPanel(null); refreshButtons(); };
-function showFleet() {
-  const p = el('fp'), keep = p.scrollTop; fleetAt = Date.now();
+function showFleet() { keep(el('fp'), fleetView + fleetFilter, drawFleet); }
+function drawFleet() {
+  const p = el('fp'); fleetAt = Date.now();
   p.replaceChildren(); viewTabs(p);
-  if (fleetView === 'firm') { showFirm(p, firmUi(showFleet, () => { const q = state.firm.hq; openPanel('info', q); page.show(q.x + 0.5, q.y + 0.5); state.redraw = true; })); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; p.scrollTop = keep; return; }
-  if (fleetView === 'rivals') { showRivals(p, { h, btn, say, refresh: () => { refreshHud(); showFleet(); } }); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; p.scrollTop = keep; return; }
-  if (fleetView === 'money') { showMoney(p); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; p.scrollTop = keep; return; }
+  if (fleetView === 'firm') { showFirm(p, firmUi(showFleet, () => { const q = state.firm.hq; openPanel('info', q); page.show(q.x + 0.5, q.y + 0.5); state.redraw = true; })); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; return; }
+  if (fleetView === 'rivals') { showRivals(p, { h, btn, say, refresh: () => { refreshHud(); showFleet(); } }); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; return; }
+  if (fleetView === 'money') { showMoney(p); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; return; }
   const all = state.trucks, list = all.filter(FLEET_KINDS[fleetFilter][1]);
   list.sort(fleetSort === 'profit' ? (a, b) => profitOf(b) - profitOf(a) : fleetSort === 'age' ? (a, b) => (a.built || 0) - (b.built || 0) : (a, b) => a.id - b.id);
   const total = all.reduce((s, k) => s + profitOf(k), 0), run = all.filter(k => k.out).length, old = all.filter(isOld).length;
@@ -490,7 +497,7 @@ function showFleet() {
   });
   p.appendChild(box);
   p.appendChild(btn('Zavřít', closeFleet));
-  p.style.display = 'flex'; p.scrollTop = keep;
+  p.style.display = 'flex';
 }
 function showLoan() {
   const lp = el('lp');

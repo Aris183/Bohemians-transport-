@@ -7,6 +7,7 @@ import { carry, placeName, PLACES, rawOf } from '../../src/gamelist.js';
 import { downloadGame, shareGame, canShare, pickGame } from '../../src/savefile.js';
 import { settings, saveSettings } from '../../src/settings.js';
 import { syncPrices } from '../../src/economy.js';
+import { initPhone, goFull, setFull, awake, canInstall, install } from '../../src/phone.js';
 import { formatDate } from '../../src/interface.js';
 import { soundRows } from '../../src/sound.js';
 import { musicRows } from '../../src/music.js';
@@ -73,7 +74,7 @@ function showSet() {
   open('Nastavení', '', w => list(w, [
     ['Kvalita: ' + (view.fixed ? '' : 'automaticky, teď ') + Q[view.quality], () => { if (!view.fixed) { view.fixed = true; view.quality = 'low'; } else if (view.quality === 'high') { view.fixed = false; view.quality = 'medium'; } else view.quality = view.quality === 'low' ? 'medium' : 'high'; applyQuality(); keepView(); showSet(); }],
     ['🔊 Zvuk, hudba a počasí', showAmbient], ['Automatické ukládání: ' + (settings.autosave === false ? 'vypnuto' : 'každý rok'), set(() => { settings.autosave = settings.autosave === false; })], ['Noviny: ' + NEWS[n][0], set(() => { settings.news = NEWS[n][1]; })],
-    ['Provozní náklady: ' + RUNNING[c].name, set(() => { settings.costs = COSTS[c]; })], ['Inflace cen: ' + INFLATION[f].name, set(() => { settings.inflation = INFL[f]; syncPrices(); })], ['Celá obrazovka: ' + (settings.fullscreen ? 'zapnuta' : 'vypnuta'), set(() => { settings.fullscreen = !settings.fullscreen; if (settings.fullscreen) goFull(); else if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); })],
+    ['Provozní náklady: ' + RUNNING[c].name, set(() => { settings.costs = COSTS[c]; })], ['Inflace cen: ' + INFLATION[f].name, set(() => { settings.inflation = INFL[f]; syncPrices(); })], ['Celá obrazovka: ' + (settings.fullscreen ? 'zapnuta' : 'vypnuta'), set(() => setFull(!settings.fullscreen))], ['Nezhasínat displej: ' + (settings.awake === false ? 'vypnuto' : 'zapnuto'), set(() => { settings.awake = settings.awake === false; awake.check(); })], ...(canInstall() ? [['📲 Přidat hru na plochu', set(install)]] : []),
     ['Ukazatel výkonu: ' + (view.fps ? 'zapnut' : 'vypnut'), () => { view.fps = !view.fps; keepView(); showSet(); }], ['Mřížka terénu: ' + (MODES[view.grid] || MODES.build), () => { view.grid = nextMode(view.grid); keepView(); showSet(); }], ['🆕 Co je nového', showLog], ['🗺️ Přejít s touhle hrou na 2D mapu', to2d], ['Zpět', () => showMenu(), false, true]]));
 }
 function showLog() { import('../../src/changelog.js').then(m => open('Co je nového', 'Verze ' + m.GAME_VERSION, w => { const d = document.createElement('div'); d.className = 'news'; d.innerHTML = m.CHANGELOG.slice(0, 25).map(e => '<p><b>v' + e.v + ' – ' + e.name + '</b> ' + (e.d || '') + '</p><ul>' + e.items.map(i => '<li>' + i + '</li>').join('') + '</ul>').join(''); w.append(d); list(w, [['Zpět', () => showSet()]]); })).catch(() => hint('Nepodařilo se to načíst. Zkontroluj připojení.')); }
@@ -92,10 +93,8 @@ export function offer2d() {
   b('Zkusit 2D', to2d); b('Zůstat ve 3D', () => hint('Dobře. Na 2D mapu můžeš přejít kdykoli: ☰ → Nastavení.')); document.body.append(d);
 }
 
-// Celá obrazovka a zámek na šířku: prohlížeč je povolí jen po klepnutí, proto až při prvním dotyku.
-function goFull() { try { const e = document.documentElement; if (e.requestFullscreen && !document.fullscreenElement) e.requestFullscreen().then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (x) { /* nepodporováno */ } }).catch(() => {}); } catch (x) { /* hra běží i bez toho */ } }
 export function initMenu3(byMenu) {
   el('menuB').onclick = () => showMenu();
   document.addEventListener('visibilitychange', () => { if (document.hidden && view.ready) keepGame(); }); addEventListener('pagehide', () => { if (view.ready) keepGame(); });
-  if (byMenu) addEventListener('pointerup', () => { if (settings.fullscreen) goFull(); }, { once: true });
+  initPhone({ game: () => view.ready, full: byMenu }); if (byMenu) addEventListener('pointerup', goFull, { once: true });   // první kliknutí myší; dotyky hlídá phone.js pořád
 }

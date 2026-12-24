@@ -1,0 +1,18 @@
+{
+  "name": "Bohemian Transport",
+  "short_name": "Bohemian Transport",
+  "description": "Dopravní firma v Česku od roku 1918.",
+  "lang": "cs",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1d2b2a",
+  "theme_color": "#1d2b2a",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
