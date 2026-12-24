@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.156', d: '24. 12. 2026', name: 'Šikmé koleje ve svahu', items: [
+    '<b>Šikmé koleje a oblouky</b> jdou stavět i ve svahu, přes hřeben a do kopce. Kde je potřeba, nasype se násep.',
+    'Náhled ukáže cenu, stoupání a důvod, když je trať moc prudká.',
+    'Vlaky po šikmé trati plynule stoupají a <b>do kopce zpomalí</b>.',
+    'Testovací svět má novou šikmou trať přes kopce s vlakem.',
+  ] },
   { v: '0.155', d: '24. 12. 2026', name: '3D je hlavní svět hry', items: [
     '<b>Nová hra i Pokračovat</b> vedou rovnou do 3D světa. Při načítání vidíš průběh.',
     'Nová 3D hra má <b>všechny volby</b> včetně vody, průmyslu a konkurence. Nového hráče provedou První kroky.',

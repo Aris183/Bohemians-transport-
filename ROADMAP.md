@@ -20,6 +20,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - Les má zásobu dřeva (20 ks na pole). Vytěžené pole se změní na trávu a za 90 dní doroste (12 ks). Les vykácený buldozerem už nedoroste.
 
 ### Stavění
+- **Šikmé koleje a oblouky ve svahu (0.156):** násep nejvýš 2 výšky, stoupání nejvýš 1 výška na pole, výhybka jen v rovině (`src/railslope.js`, `NAVRH-sikme-svahy.md`). *Možná později:* výhybka ve svahu, zářez do terénu, zaoblené zlomy sklonu.
 - **Souběžné koleje se samy nespojují (0.148):** spoje drží `state.cut`, ptá se na ně jediná funkce `railJoined`, nastavuje je `raillinks.js`. Stejně se chovají i **silnice (0.153):** `roadJoined`, `joinRoads`. *Známé:* rada při nespojeném tahu se neukazuje u oblouků a šikmých kolejí; zastávka u cesty mezi dvěma souběžnými silnicemi je propojí.
 - **Šikmé koleje 45° (hotovo, etapa 1):** tah nástrojem Koleje šikmo, jen na rovině bez silnic a budov; vlak jede pod 45° a vozidla se kreslí otočená. Mosty, tunely a šikmé koleje na svahu se stavět nebudou (rozhodnuto). Zbývá: nádraží, depa a přejezdy na šikmých kolejích, plynulé 45° zatáčky (zatím se rovná a šikmá kolej potkají v ostrém úhlu ve středu pole); čelní pohled na vozidla při jízdě nahoru/dolů je první verze; vagón stojící přesně na zlomu (rovná → šikmá) se na okamžik nakreslí celý pod 45°.
 - **Čtyři druhy zastávek** (podnabídka Cesty → Zastávky): nákladní a osobní, každá **průjezdná** (1 pole na rovné silnici, 60 Kč, auto jí projede a z boku na ni nevjede) nebo **velká** (2×2 na trávě, 100 Kč, uvnitř asfaltová plocha, silnice do ní vjíždějí, nástupiště jen na okrajích bez vjezdu). Nákladní podle polohy sama pozná nakládku (u lesní těžby) nebo vykládku (u pily), smí stát nejdál 3 pole od podniku. Osobní stojí kdekoli a zatím ji nic nevyužívá (pro budoucí město).
@@ -89,7 +90,6 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ## 2. Rozpracováno a známé chyby
 
 ### Rozpracováno (začaté, ale nedokončené)
-- **Šikmé koleje a oblouky ve svahu (schváleno 24. 12. 2026, varianta B):** násep i skutečné stoupání a klesání, vlak do kopce zpomalí jako na rovné trati, příliš prudký svah zůstane zakázaný. Začne po dokončení souběžných silnic a křižovatek.
 - **Prkna jdou jen do měst.** Pila prkna vyrábí a auto je vozí do měst, jinam se nedají využít. Další zboží a podniky navážou na tabulku `NEEDS`.
 - **`BUILDING_TYPES`** v `buildings.js` má připravené `inputs` a `outputs` pro výrobní řetězce, ale zatím ho žádná část hry nepoužívá.
 - **`src/iso.js`** (funkce `tileTop`, `blockCenter`) se nikde neimportuje. `renderer.js` má vlastní přepočet `P()`. Soubor zůstal z dřívější verze. Lze ho smazat, nebo začít používat.
