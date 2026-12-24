@@ -23,7 +23,7 @@ function add(p, t) {
   if (list.length >= MAX) { popInfo.dropped++; return; }
   const e = free.pop() || box.appendChild(document.createElement('div')), b = { e, x: X, y, z: Z, col, at: t, text: p.text, sum: m ? +m[3] : null, sign: m && m[2], pre: m && m[1], n: 1, up: 0, w: 0, l: 0, t: 0, on: true, o: 1 }; e.style.display = ''; e.style.opacity = 1; e.style.visibility = ''; e.style.color = col; write(b);
   const l = P.x - b.w / 2; for (; b.up < 5; b.up++) if (!list.some(q => hits(q, l, P.y - H - b.up * H, b.w))) break; if (b.up > 4) { popInfo.dropped++; drop(b); return; }   // obsazené místo: o řádek výš, nejvýš pět řádků
-  popInfo.made++; list.push(b);
+  b.l = Math.round(l); b.t = Math.round(P.y - H - b.up * H); popInfo.made++; list.push(b);
 }
 export function popsFrame() {
   const on = settings.pops !== false && !document.body.classList.contains('ride'); if (!on) { if (list.length) clear(); return; }
