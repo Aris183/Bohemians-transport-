@@ -3,6 +3,8 @@
 import { DataArrayTexture, RGBAFormat, SRGBColorSpace, RepeatWrapping, LinearMipmapLinearFilter, LinearFilter, MeshLambertMaterial } from '../vendor/three.min.js';
 import { SETS } from './season.js';
 import { GRID, gridCode as GC } from './gridview.js';
+import { WHEEL } from './wheels3d.js';
+import { CROP_U, cropGLSL } from './crops.js';
 
 const NAMES = ['plain', 'grass', 'forest', 'sand', 'field', 'road', 'asphalt', 'track', 'concrete', 'stone', 'roof', 'plaster', 'wood', 'brick', 'gravel', 'sheet', 'corn', 'dirtroad'];
 export const LAY = Object.fromEntries(NAMES.map((n, i) => [n, i]));
@@ -42,18 +44,22 @@ export function layers(aniso = 4) {
   NAMES.forEach((n, i) => { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; M[n](g, rng(1234 + i * 77)); data.set(g.getImageData(0, 0, S, S).data, i * S * S * 4); });
   const t = new DataArrayTexture(data, S, S, NAMES.length); t.format = RGBAFormat; t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = RepeatWrapping; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t;
 }
+// Ovocný strom (modrá odstínu instance je o 8 větší, trees.js) v květnu zbělá; barva květu není zelená, takže ji období dál nebarví.
+const BLOOM_GLSL = '\n#ifdef USE_INSTANCING_COLOR\nif ( instanceColor.b > 4.0 ) { vColor.b *= ( instanceColor.b - 8.0 ) / instanceColor.b; if ( vColor.g > vColor.r ) vColor.rgb = mix( vColor.rgb, vec3( 0.98, 0.9, 0.93 ) * clamp( vColor.g * 1.8, 0.62, 1.0 ), uBloom * 0.9 ); }\n#endif\n';
 // Materiál celé krajiny a vozidel: barva vrcholu (zadaná jako běžná barva na obrazovce) × vzor z texture array. Tentýž program shaderu slouží všem.
 export function worldMaterial(tex, set = SETS.land) {
-  const m = new MeshLambertMaterial({ vertexColors: true }), leafy = set === SETS.leaf, land = set === SETS.land;
+  const m = new MeshLambertMaterial({ vertexColors: true }), leafy = set === SETS.leaf, land = set === SETS.land, car = set === SETS.car;
   m.onBeforeCompile = s => {
-    s.uniforms.uLay = { value: tex }; Object.assign(s.uniforms, set, land ? GRID : {});
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 uvl; varying vec3 vUvl; varying float vUp;' + (land ? GC.head : '')).replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb = pow( vColor.rgb, vec3( 2.2 ) ); vUvl = uvl; vUp = normal.y;' + (land ? GC.vert : ''));
+    s.uniforms.uLay = { value: tex }; Object.assign(s.uniforms, set, land ? GRID : {}, land ? CROP_U : {});
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 uvl; varying vec3 vUvl; varying float vUp;' + (land ? GC.head + cropGLSL.head : car ? WHEEL.head : '')).replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb = pow( vColor.rgb, vec3( 2.2 ) ); vUvl = uvl; vUp = normal.y;' + (land ? cropGLSL.vert + GC.vert : ''));
+    if (leafy) s.vertexShader = s.vertexShader.replace('attribute vec3 uvl;', 'attribute vec3 uvl; uniform float uBloom;').replace('vColor.rgb = pow(', BLOOM_GLSL + 'vColor.rgb = pow(');
+    if (car) s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>' + WHEEL.normal).replace('#include <begin_vertex>', '#include <begin_vertex>' + WHEEL.vert);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform mediump sampler2DArray uLay; uniform vec3 uGrass; uniform vec3 uWood; uniform float uSnow; uniform float uBare; varying vec3 vUvl; varying float vUp;' + (land ? GC.uni + GC.head : ''))
       .replace('#include <map_fragment>', 'diffuseColor.rgb *= texture( uLay, vUvl ).rgb * 1.65;')
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (leafy
-        ? 'if ( vColor.g > vColor.r ) { if ( fract( sin( dot( floor( vUvl.xy * 9.0 ), vec2( 12.99, 78.23 ) ) ) * 437.5 ) < uBare * 0.5 ) discard; diffuseColor.rgb *= uWood; }'
+        ? 'if ( vColor.g > vColor.r ) { if ( fract( sin( dot( floor( vUvl.xy * 9.0 ), vec2( 12.99, 78.23 ) ) ) * 437.5 ) < uBare * 0.7 ) discard; diffuseColor.rgb *= uWood; }'
         : 'if ( abs( vUvl.z - ' + LAY.grass + '.0 ) < 0.5 ) diffuseColor.rgb *= mix( vec3( 1.0 ), uGrass, clamp( ( 1.0 - vColor.r / max( vColor.g, 0.01 ) ) * 2.4, 0.0, 1.0 ) ); else if ( abs( vUvl.z - ' + LAY.forest + '.0 ) < 0.5 ) diffuseColor.rgb *= uWood;')
         + '\nif ( uSnow > 0.0 ) { float w = abs( vUvl.z - ' + LAY.road + '.0 ) < 0.5 || abs( vUvl.z - ' + LAY.asphalt + '.0 ) < 0.5 ? 0.12 : abs( vUvl.z - ' + LAY.track + '.0 ) < 0.5 ? 0.3 : ' + (set === SETS.land ? '0.88' : '0.62') + '; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.84, 0.89, 0.95 ), uSnow * w * smoothstep( 0.25, 0.65, vUp ) ); }' + (land ? GC.frag : ''));
   };
-  m.customProgramCacheKey = () => leafy ? 'svet-list' : set === SETS.land ? 'svet' : 'svet-vec'; return m;
+  m.customProgramCacheKey = () => leafy ? 'svet-list' : land ? 'svet' : car ? 'svet-auto' : 'svet-vec'; return m;
 }
