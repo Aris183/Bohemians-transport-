@@ -530,7 +530,7 @@ export function inspectDemolish(t, fromDrag) {
   return { ok: true, kind, cost, b, o };
 }
 // Rovný tah buldozerem, který začal na ulici města, bourá i ulice; n = kolik jich v náhledu už prošlo.
-const razeDrag = tiles => (state.road[tiles[0].y][tiles[0].x] === 2 && (tiles.every(t => t.x === tiles[0].x) || tiles.every(t => t.y === tiles[0].y)) ? { street: true, n: 0 } : true);
+const razeDrag = tiles => (tiles.length && state.road[(tiles.from || tiles[0]).y][(tiles.from || tiles[0]).x] === 2 && (tiles.every(t => t.x === tiles[0].x) || tiles.every(t => t.y === tiles[0].y)) ? { street: true, n: 0 } : true);
 function doDemolish(t, fromDrag, quiet) {
   const i = inspectDemolish(t, fromDrag);
   if (!i.ok) return i;
@@ -827,7 +827,7 @@ export function lineTiles(a, b, canDiag) {
 export function rectTiles(a, b) {
   const out = [], x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (inMap(x, y)) out.push({ x, y });
-  return out;
+  out.from = a; return out;   // from = kde tah začal
 }
 // Výsadba stromů (nástroj Vysadit stromy v Krajině): jen volná tráva bez budovy, cesty a mostu; stromky dospějí za REGROW_DAYS dní (stejně jako sázení u lesní těžby).
 const plantOk = t => inMap(t.x, t.y) && state.map[t.y][t.x] === T.GRASS && !state.bld[t.y][t.x] && !state.road[t.y][t.x] && !state.rail[t.y][t.x] && !state.bridge[t.y][t.x] && !state.tunnel[t.y][t.x] && !state.regrow.some(r => r.x === t.x && r.y === t.y);

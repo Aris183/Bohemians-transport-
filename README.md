@@ -350,6 +350,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `depotui.js` | Okno depa (seznam vozidel, vyslání, prodej) a okno Nová vozidla (seznam druhů, podrobnosti, Postavit) podle OpenTTD; platí pro silniční i železniční depo. |
 | `interface.js` | Horní lišta, tlačítka nástrojů a podnabídka Cesty (`MENUS`), panel náhledu stavby, panel budovy a depa, panel auta, banka, výběr mostu, nápovědy. Panely vlevo nahoře otevírá `openPanel()`. |
 | `savefile.js` | Uložená hra jako soubor `.txt`: stažení, sdílení, výběr k nahrání. Cizí soubor se značkou `<` nebo `\` se odmítne (`loadText` v `saves.js`), protože hra jména vypisuje jako HTML. |
+| `../tools/oldlocos.js` | Pomůcka testů: lokomotivy zůstanou v prodeji bez ohledu na rok. |
 | `../tools/smoke-upkeep.js` | Kontrola poruch, výmolů, automatických oprav, prodeje starých modelů, elektřiny od roku 1918, zamčených staveb, bourání ulic, reklamy a dotace, i ve staré uložené hře. |
 | `../tools/smoke-savefile.js` | Kontrola uložení do souboru mezi dvěma prohlížeči, odmítnutí podvrženého souboru a tlačítek města. |
 | `rating.js` | Hodnocení firmy městem a vykoupení domů. |
