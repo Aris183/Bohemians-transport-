@@ -2,7 +2,7 @@
 // Hledá se nejlevnější průběh po celé délce tahu tak, aby výška na hranici dvou polí byla pro obě stejná. Počítá se v půlkách hladiny.
 import { COST } from './config.js';
 import { state } from './state.js';
-import { rampCode, rampCorners, rawCorners, tileCorners, onRamp, inMap, isRamp, foundLevel, isRailPassable, railLaneAxis, edgeLevel } from './world.js';
+import { rampCode, rampCorners, rawCorners, tileCorners, onRamp, inMap, isRamp, foundLevel, isRailPassable, railLaneAxis, edgeLevel, railJoined, dgLinks } from './world.js';
 
 export const FILL_MAX = 2;   // nejvyšší násep nad terénem (hladiny), stejně jako základy staveb
 const FILL = FILL_MAX * 2, STEP = 2;   // STEP = o kolik smí kolej vystoupat na jednom poli (půlky hladiny); šikmé pole je delší, takže je tam stoupání mírnější než na rovné koleji
@@ -28,7 +28,8 @@ function shapes(x, y, din, dout, axis, cross) {
     const slope = axis === 'x' ? raw[0] === raw[3] && raw[1] === raw[2] : raw[0] === raw[1] && raw[3] === raw[2];
     if (slope) out.push({ c: raw, f: 0, cost: 0 }); if (!slope || !flat) add([top, top, top, top], top + 1); if (cross) return out;   // přejezd jen jako dosud
     for (let h = top + 1; h <= top + FILL_MAX; h++) add([h, h, h, h], h + 1);
-    for (let a = 0; a <= top + FILL_MAX; a++) for (const b of [a - 1, a + 1]) if (b >= 0) { const f = rampCode(axis === 'x' ? 0 : 1, a * 2, b * 2); add(rampCorners(f), f); }
+    const X = axis === 'x', a0 = Math.max(raw[0], raw[X ? 3 : 1]), a1 = Math.min(raw[0], raw[X ? 3 : 1]) + FILL_MAX;   // jen hrany, které terén dovolí
+    for (let a = a0; a <= a1; a++) for (const b of [a - 1, a + 1]) if (b >= 0) { const f = rampCode(X ? 0 : 1, a * 2, b * 2); add(rampCorners(f), f); }
     return out;
   }
   if (flat) out.push({ c: raw, f: 0, cost: 0 });
@@ -54,10 +55,42 @@ function meets(x, y, d) {
   const a = x + d[0], b = y + d[1]; if (!inMap(a, b) || !isRailPassable(a, b) || state.rail[b][a] === 2) return null;
   const l = railLaneAxis(a, b); if (l && l !== (d[0] ? 'x' : 'y')) return null; const h = edgeLevel(a, b, -d[0], -d[1]); return h === h ? h * 2 : null;
 }
+// ---- dlouhé stoupání: v kuse nejvýš CLIMB_MAX hladin (dvě prudká pole za sebou), pak aspoň jedno rovné pole ----
+export const CLIMB_MAX = 2;
+const RUN = CLIMB_MAX * 2, same = (a, b) => a * b > 0;   // v půlkách hladiny
+// Výška, ve které kolej tvaru c opouští pole směrem d; bez směru (konec trati) na protější straně než other, u šikmé uprostřed pole.
+const endOf = (c, d, other) => { if (d) return portOf(c, d, true); if (!other) return NaN; return diag(other) ? onRamp(c, 0.5, 0.5) * 2 : portOf(c, neg(other)); };
+const links = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(d => railJoined(x, y, ...d)).concat(dgLinks(x, y)), at = (x, y) => state.bridge[y][x] || state.tunnel[y][x] ? null : tileCorners(x, y);
+// O kolik hotová kolej v kuse stoupá (+) nebo klesá (−), když se jede z pole (x, y) směrem d. V půlkách hladiny, končí na prvním rovném poli.
+function climbFrom(x, y, d) {
+  let sum = 0;
+  for (let i = 0; i < 12; i++) {
+    x += d[0]; y += d[1]; if (!inMap(x, y) || !isRailPassable(x, y)) return sum; const c = at(x, y); if (!c) return sum;
+    const on = links(x, y).filter(q => q[0] * d[0] + q[1] * d[1] > 0), out = on.find(q => q[0] === d[0] && q[1] === d[1]) || on[0], r = endOf(c, out, neg(d)) - portOf(c, neg(d), true);
+    if (!r || (sum && !same(r, sum))) return sum; sum += r; if (!out) return sum; d = out;
+  }
+  return sum;
+}
+// Stoupání hotové trati za koncem tahu (pole x, y), kterou tah prodlužuje směrem d (od konce ven). Vrací největší.
+const beyond = (x, y, d, old, c) => {
+  let best = 0; const dirs = old ? links(x, y).filter(q => q[0] * d[0] + q[1] * d[1] > 0) : diag(d) ? [] : meets(x, y, d) === portOf(c, d) ? [d] : [];
+  for (const q of dirs) { const own = old ? endOf(c, q) - onRamp(c, 0.5, 0.5) * 2 : 0, on = climbFrom(x, y, q), v = own && on && !same(own, on) ? 0 : on; if (Math.abs(v) > Math.abs(best)) best = v; } return best;
+};
+// Vede rovný tah po terénu tak, že by stoupal moc dlouho? (počítá i hotovou trať na obou koncích)
+export function longClimb(tiles) {
+  if (!tiles.length) return false; const a = tiles[0], b = tiles[1], z = tiles[tiles.length - 1], d = b ? [b.x - a.x, b.y - a.y] : null; if (diag(d)) return false;
+  const go = d => {
+    const [p, q] = EDGE(d), m = EDGE(neg(d))[0]; let run = -climbFrom(a.x, a.y, neg(d)) / 2, fresh = false;
+    for (const t of tiles) { if (!inMap(t.x, t.y)) return false; const c = at(t.x, t.y), r = c && c[p] === c[q] ? c[p] - c[m] : 0; if (!r) { run = 0; fresh = false; } else { run = same(r, run) ? run + r : r; fresh = !isRailPassable(t.x, t.y) || (fresh && same(r, run)); if (fresh && Math.abs(run) > CLIMB_MAX) return true; } }
+    const on = climbFrom(z.x, z.y, d) / 2; return fresh && same(on, run) && Math.abs(on + run) > CLIMB_MAX;
+  };
+  return d ? go(d) : [[1, 0], [0, 1]].some(q => { const l = railLaneAxis(a.x, a.y); return l === (q[0] ? 'x' : 'y') && go(q); });
+}
 const BREAK = 1e6, MISS = 400;
 // path = pole tahu za sebou; kind(i, axis, šikmo) → 'old' (kolej už tam je a dá se použít), 'cross' (kolmý přejezd), 'new', nebo null (nejde).
+// Dlouhé souvislé stoupání (víc než CLIMB_MAX hladin bez rovného pole) nové části nepovolí; umí si pomoct náspem, když je před svahem místo.
 // Vrací { tiles: [{ x, y, ok, old, f, cost, s: rohy jízdní plochy, din, dout }], link: [spojí se pole i a i + 1?], steep: přerušeno kvůli výšce, fill: polí na náspu, up, down: hladiny }.
-export function railProfile(path, kind) {
+export function railProfile(path, kind, opt) {
   const n = path.length, dir = path.map((t, i) => { const q = path[i + 1]; return q ? [q.x - t.x, q.y - t.y] : null; });
   const use = path.map((t, i) => { const a = dir[i - 1], b = dir[i], st = [a, b].find(d => d && !diag(d)); return kind(t, st ? (st[0] ? 'x' : 'y') : null, diag(a) || diag(b)); });
   const cr = path.map((t, i) => path[i + 1] && diag(dir[i]) ? crossingAt(t, path[i + 1]) : null), wall = path.map((t, i) => path[i + 1] && diag(dir[i]) ? wallAt(t, path[i + 1]) : -2), rows = [];
@@ -74,23 +107,41 @@ export function railProfile(path, kind) {
     if (i && i < n - 1) return l; const want = ends.map(d => [d, meets(t.x, t.y, d)]).filter(q => q[1] !== null);
     return want.length ? l.map(o => ({ ...o, cost: o.cost + want.filter(([d, h]) => portOf(o.c, d) !== h).length * MISS, miss: want.filter(([d, h]) => portOf(o.c, d) !== h).length * MISS })) : l;
   };
+  const free = opt && opt.anyClimb, dirAt = (i, on) => i >= 0 && i < n ? on ? dir[i] : null : null;
   for (let i = 0; i < n; i++) {
-    const row = new Map(), prev = i ? rows[i - 1] : new Map([['', { cost: 0 }]]);
+    const row = new Map(), prev = new Map(), old = use[i] === 'old', t = path[i];   // prev = stavy předchozího pole podle výšky na společné hranici
+    if (i) for (const [k, v] of rows[i - 1]) { const l = prev.get(v.h); if (l) l.push([k, v]); else prev.set(v.h, [[k, v]]); } else prev.set('', [['', { cost: 0, run: 0, fresh: false }]]);
     for (const li of i ? [true, false] : [false]) for (const lo of i < n - 1 ? [true, false] : [false]) {
       if ((li && !use[i - 1]) || (lo && !use[i + 1])) continue;
+      const din = li ? neg(dir[i - 1]) : null, dout = dirAt(i, lo);
       for (const o of lay(i, li, lo)) {
-        const a = li ? portOf(o.c, neg(dir[i - 1]), beside(i - 1)) : '', b = lo ? portOf(o.c, dir[i], beside(i)) : ''; if (a !== a || b !== b || (lo && cr[i] !== null && cr[i] !== b)) continue;
-        const p = prev.get(a); if (!p) continue; const cost = p.cost + o.cost + (lo || i === n - 1 ? 0 : BREAK) + (a !== '' && b !== '' ? Math.abs(a - b) * 0.01 : 0) + (b !== '' && b < wall[i] ? MISS : 0), was = row.get(b);
-        if (!was || cost < was.cost - 1e-9) row.set(b, { cost, o, from: a });
+        const a = li ? portOf(o.c, din, beside(i - 1)) : '', b = lo ? portOf(o.c, dout, beside(i)) : ''; if (a !== a || b !== b || (lo && cr[i] !== null && cr[i] !== b)) continue;
+        const l = prev.get(a); if (!l) continue; const add = o.cost + (lo || i === n - 1 ? 0 : BREAK) + (a !== '' && b !== '' ? Math.abs(a - b) * 0.01 : 0) + (b !== '' && b < wall[i] ? MISS : 0);
+        let rise = 0, before = 0, after = 0;
+        if (!free && (din || dout)) { rise = endOf(o.c, dout, din) - endOf(o.c, din, dout) || 0; if (!i) before = -beyond(t.x, t.y, neg(dout), old, o.c); if (i === n - 1) after = beyond(t.x, t.y, neg(din), old, o.c); }
+        for (const [from, p] of l) {
+          const was = i ? p.run : before, on = rise && same(was, rise), run = rise ? Math.max(-RUN - 1, Math.min(RUN + 1, on ? was + rise : rise)) : i || din ? 0 : before, fresh = rise ? !old || (on && p.fresh) : false;
+          if (fresh && (Math.abs(run) > RUN || (same(after, run) && Math.abs(run + after) > RUN))) continue;   // hotová trať smí stoupat, jak stoupala, nová část ne
+          const cost = p.cost + add, key = b + (rise ? '|' + run + (fresh ? 'n' : '') : ''), q = row.get(key); if (!q || cost < q.cost - 1e-9) row.set(key, { cost, o, from, h: b, run, fresh });
+        }
       }
     }
     rows.push(row);
   }
-  const tiles = [], link = []; let key = '';
-  for (let i = n - 1; i >= 0; i--) { const r = rows[i].get(key), o = r.o, t = path[i]; link[i] = key !== ''; tiles[i] = { x: t.x, y: t.y, ok: !o.no, old: !!o.old, f: o.f || 0, cost: o.no ? 0 : o.cost - (o.miss || 0), s: o.c, dout: key === '' ? null : dir[i], h: key }; key = r.from; }
+  const tiles = [], link = []; let key = null; for (const [k, v] of rows[n - 1]) if (key === null || v.cost < rows[n - 1].get(key).cost) key = k;
+  for (let i = n - 1; i >= 0; i--) { const r = rows[i].get(key), o = r.o, t = path[i]; link[i] = r.h !== ''; tiles[i] = { x: t.x, y: t.y, ok: !o.no, old: !!o.old, f: o.f || 0, cost: o.no ? 0 : o.cost - (o.miss || 0), s: o.c, dout: link[i] ? dir[i] : null, h: r.h }; key = r.from; }
   let up = 0, down = 0, fill = 0; tiles.forEach((t, i) => { t.din = i && link[i - 1] ? neg(dir[i - 1]) : null; if (t.cost) fill++; if (i && link[i - 1]) { const mid = c => onRamp(c, 0.5, 0.5), d = mid(t.s) - mid(tiles[i - 1].s); if (d > 0) up += d; else down -= d; } });
   up = Math.round(up * 2) / 2; down = Math.round(down * 2) / 2;
-  return { tiles, link, steep: link.some((l, i) => i < n - 1 && !l && !!use[i] && !!use[i + 1]), blocked: use.some(u => !u), fill, up, down };
+  const stop = link.findIndex((l, i) => i < n - 1 && !l && !!use[i] && !!use[i + 1]), steep = stop >= 0, long = steep && !free && !railProfile(path, kind, { anyClimb: true }).steep;   // long = vadí jen moc dlouhé stoupání
+  return { tiles, link, steep, long, stop, reason: steep && !long ? whyBreak(path, use, dir, stop) : null, blocked: use.some(u => !u), fill, up, down };
+}
+// Proč se pole kolem přerušení i nedají spojit: { kind: 'switch' (hotová kolej tu leží ve svahu), 'height' (koleje v jiné výšce), 'near' (moc málo místa k hotové koleji), by }.
+function whyBreak(path, use, dir, i) {
+  for (const j of [i, i - 1, i + 1]) if (dir[j] && use[j] && use[j + 1]) {
+    const p = path[j], q = path[j + 1], a = use[j] === 'old' ? portOf(tileCorners(p.x, p.y), dir[j], use[j + 1] === 'old') : null, b = use[j + 1] === 'old' ? portOf(tileCorners(q.x, q.y), neg(dir[j]), use[j] === 'old') : null;
+    if (a !== a || b !== b) return { kind: 'switch', at: a !== a ? p : q }; if (a !== null && b !== null && a !== b) return { kind: 'height', by: Math.abs(a - b) / 2 };
+  }
+  return use.includes('old') ? { kind: 'near' } : null;
 }
 export const isDiag = diag;
 // Musí se tah po rovině řešit i s výškami? Ano, když se dotýká šikmé koleje nebo náspu (obyčejné rovné koleje se staví jako dosud).
