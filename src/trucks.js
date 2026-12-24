@@ -1,10 +1,10 @@
 // Vozidla: nákladní auto (dřevo) a autobus (cestující). Obě žijí v state.trucks, autobus má type = 'bus'.
 // Nákup, trasa (odkud/kam) a chování. Vozidlo má vlastní stav (poloha, náklad, trasa, úkol).
-import { BEER, B, AIR, EV, DAY_TICKS, SIZE, CARGO, INDUSTRY_TYPES, COST, TRUCK_CAP, TRUCK_SPEED, TRAIN_UPHILL_FULL, WAGON_CAP, LOCOS, WAGONS, wagonsFit, START_YEAR, RATE, FREIGHT_DIST, SHIP, SELL_FLOOR, nearOf, TRUCK_KMH, TRUCK_LIFE, bridgeType,
+import { BEER, B, AIR, AIR_YEAR, EV, DAY_TICKS, SIZE, CARGO, INDUSTRY_TYPES, COST, TRUCK_CAP, TRUCK_SPEED, TRAIN_UPHILL_FULL, WAGON_CAP, LOCOS, WAGONS, wagonsFit, START_YEAR, RATE, FREIGHT_DIST, SHIP, SELL_FLOOR, nearOf, TRUCK_KMH, TRUCK_LIFE, bridgeType,
   HELI, UPHILL_SPEED, LOAD_WAIT_DAYS, BUS_CAP, MAIL_CAP, BUS_DWELL, PAX_MIN_FACTOR, PAX_ONTIME_SPEED, PAX_ONTIME_DAYS, OLD_FACTOR, BREAKDOWN_DAYS, SERVICE_AT, HOLE_DAMAGE, TOWER_STOCK_MAX, SMELTER_STOCK_MAX } from './config.js';
 import { fuelCap } from './nuclear.js';
 import { priceOf } from './config.js';
-import { yearOf, vehicleById, newestIn } from './eras.js';
+import { yearOf, vehicleById, newestIn, inSellout, SELLOUT } from './eras.js';
 import { wearRule, roadPass } from './upkeep.js';
 import { airStep, departTo, mustHurry, canLand, planeFor, planeNote, toHangar } from './airtraffic.js';
 import { airFare, noteFlight } from './airecon.js';
@@ -60,6 +60,7 @@ export const currentYear = () => yearOf(state.day, state.startYear);
 export const modelOf = k => vehicleById(k.model) || vehicleById(isBus(k) ? 'tatra_24b' : 'tatra_43');
 export const roadModel = (kind, ev) => ev ? evModel(kind) : newestIn(currentYear(), kind) || vehicleById(kind === 'bus' ? 'tatra_24b' : 'tatra_43');   // co se dnes prodává
 export const modelPrice = m => priceOf(m.cost);
+export const locoSold = (l, year = currentYear()) => year >= l.year && (l.to == null || year <= l.to || inSellout(l, year));   // je v prodeji (i v doprodeji)?
 export const locoOf = k => LOCOS.find(l => l.id === k.loco) || LOCOS[0];
 export const wagonOf = cargo => WAGONS.find(w => w.cargo === cargo) || WAGONS[0];
 const platformLimit = (st, loco) => st && st.rail && st.len > 1 ? wagonsFit(st.len, loco) : 99;   // kolik vagónů se vejde na nástupiště (viz config.js, skutečné délky)
@@ -122,6 +123,7 @@ export function buyTrain(d, locoId, wagonIds) {
   const loco = LOCOS.find(l => l.id === locoId), ids = [].concat(wagonIds || []);
   if (!loco || ids.some(id => !WAGONS.find(w => w.id === id))) return 'Vyber lokomotivu a vagóny.';
   if (currentYear() < loco.year) return 'Lokomotiva ' + loco.name + ' se prodává až od roku ' + loco.year + '.';
+  if (!locoSold(loco)) return 'Lokomotiva ' + loco.name + ' se už neprodává (naposledy v roce ' + (loco.to + SELLOUT) + '). Vyber novější.';
   if (ids.length > loco.power) return 'Lokomotiva ' + loco.name + ' utáhne nejvýš ' + loco.power + ' vagónů.';
   const wagons = ids.map(id => { const w = WAGONS.find(q => q.id === id); return { cargo: w.cargo, load: 0, price: w.cost }; });
   const price = loco.cost + wagons.reduce((a, w) => a + w.price, 0);
@@ -632,7 +634,7 @@ const airStation = h => state.stations.find(s => s.air && s.x === h.x && s.y ===
 // Koupí letadlo v hangáru letiště d (model, který se tam v tomto roce prodává; model m zadává jen Testovací svět).
 export function buyPlane(d, m = d && d.air ? planeFor(d, currentYear()) : null) {
   if (!d || !d.air) return 'Letadlo koupíš na <b>letišti</b>.';
-  if (!m) return 'Letadla ještě nelétají (od roku 1923).';
+  if (!m) return 'Letadla ještě nelétají (od roku ' + AIR_YEAR + ').';
   const price = modelPrice(m);
   if (state.money < price) return 'Letadlo stojí ' + price + ' Kč, nemáš dost peněz.';
   spend(price, d.x, d.y, false, 'vehicles');

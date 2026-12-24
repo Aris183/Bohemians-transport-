@@ -1,5 +1,5 @@
 // Jediné místo, kde je uložený celý stav hry. Ostatní soubory ho čtou a mění.
-import { START_MONEY, START_YEAR, WIRE_YEAR } from './config.js';
+import { START_MONEY, START_YEAR, STEAM_END } from './config.js';
 
 export const state = {
   // mapa (pole [y][x]); bld = kód budovy, org = levý horní roh budovy, bw = dřevo v lesní těžbě
@@ -12,7 +12,7 @@ export const state = {
   hyr: [],    // rok stavby domu − 1700 (0 = žádný dům nebo neznámý rok); podle něj se kreslí podoba domu, viz houseart.js
   hgt: [],    // výšky ROHŮ polí, mřížka (N+1) × (N+1): roh [y][x] je horní roh pole (x, y)
   // objekty ve hře
-  reachOn: true, sfxQ: [], inds: { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [], border: [], nuclear: [] }, depots: [], stations: [], trucks: [], regrow: [], pops: [], signals: [], wrecks: [], subs: [], exports: [], renew: [], powerRule: true, powerFrom: WIRE_YEAR,   // subs = [{x,y}] měnírny, powerRule = trolej potřebuje elektrárnu (power.js);  signals = [{x,y,type,dir}] semafory na kolejích (typy viz signals.js), wrecks = [{x,y,day}] vraky po srážkách
+  reachOn: true, sfxQ: [], inds: { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [], border: [], nuclear: [] }, depots: [], stations: [], trucks: [], regrow: [], pops: [], signals: [], wrecks: [], subs: [], exports: [], renew: [], powerRule: true, powerFrom: STEAM_END,   // subs = [{x,y}] měnírny, powerRule = trolej potřebuje elektrárnu (power.js);  signals = [{x,y,type,dir}] semafory na kolejích (typy viz signals.js), wrecks = [{x,y,day}] vraky po srážkách
  
   towns: [],   // města { id, name, x, y, r, kind, pop, houses }
   seed: 0, nextStationId: 1, nextTruckId: 1,
@@ -39,7 +39,7 @@ export const state = {
 // Vrátí peníze, čas a ovládání na začátek (před vytvořením nové mapy).
 export function resetGame() {
   Object.assign(state, {
-    money: START_MONEY, loan: 0, day: 0, startYear: START_YEAR, tick: 0, speedIndex: 0, acc: 0, redMonths: 0, lastCosts: null, fin: { cur: {}, hist: [], total: {} }, powerRule: true, powerFrom: WIRE_YEAR, badGates: [], rivals: null, firm: { name: '', logo: 0, color: 0, hq: null, log: [] }, bankrupt: false, notice: null,
+    money: START_MONEY, loan: 0, day: 0, startYear: START_YEAR, tick: 0, speedIndex: 0, acc: 0, redMonths: 0, lastCosts: null, fin: { cur: {}, hist: [], total: {} }, powerRule: true, powerFrom: STEAM_END, badGates: [], rivals: null, firm: { name: '', logo: 0, color: 0, hq: null, log: [] }, bankrupt: false, notice: null,
     keepClear: {}, mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, holeSel: null, bridgePlan: null, pops: [], hudDirty: true, redraw: true,
   });
 }

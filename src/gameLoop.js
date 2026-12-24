@@ -1,6 +1,6 @@
 // Herní čas a hlavní krok simulace. Nezná nic o kreslení ani o stránce.
-import { SPEEDS, START_YEAR, DAY_TICKS, POWER, RENEW } from './config.js';
-import { yearOf, introducedIn, eraOf } from './eras.js';
+import { SPEEDS, START_YEAR, DAY_TICKS, POWER, RENEW, WIRE_YEAR } from './config.js';
+import { yearOf, introducedIn, eraOf, VEHICLES, SELLOUT } from './eras.js';
 import { state, notify } from './state.js';
 import { hqMonthly } from './hq.js';
 import { syncPrices, chargeInterest, chargeRunningCosts, checkBankruptcy } from './economy.js';
@@ -22,7 +22,9 @@ export function newYear() {
   state.newsYear = y; state.autosave = true;   // uloží až main.js, simulace o úložišti neví
   if (news.length) msg.push('Nové modely: <b>' + news.map(v => v.name).join(', ') + '</b>.');
   if (eraOf(y) !== eraOf(y - 1)) msg.unshift('Nová doba: <b>' + eraOf(y).name + '</b>. ' + eraOf(y).tone);
-  if (y === state.powerFrom) notify('⚡ <b>Začíná elektrizace.</b> Podniky přecházejí na elektrické stroje. Bez proudu budou během ' + POWER.bareYears + ' let pomalu zpomalovat až na ' + Math.round(POWER.bare * 100) + ' %, nikdy se ale nezastaví. Natáhni k nim vedení z elektrárny (Infrastruktura → Vedení). Města za proud platí a rychleji rostou.');
+  if (y === state.powerFrom) notify('⚡ <b>Parní stroje v podnicích dosluhují.</b> Podniky bez proudu budou během ' + POWER.bareYears + ' let pomalu zpomalovat až na ' + Math.round(POWER.bare * 100) + ' %, nikdy se ale nezastaví. Natáhni k nim vedení z elektrárny (Infrastruktura → Vedení). Města za proud platí a rychleji rostou.');
+  const ends = VEHICLES.filter(v => v.kind === 'loco' && v.to === y - 1); if (ends.length) msg.push('Už se nevyrábí: <b>' + ends.map(v => v.name).join(', ') + '</b>, doprodej do konce roku ' + (y - 1 + SELLOUT) + '.');
+  if (y === WIRE_YEAR) msg.push('Nově jde elektrifikovat tratě: <b>trolej a měnírna</b> (Železnice, Infrastruktura).');
   ['wind', 'solar', 'store'].forEach(k => { if (y === RENEW[k].year) msg.push('Nově jde stavět <b>' + RENEW[k].name.toLowerCase() + '</b> (Infrastruktura).'); });
   if (msg.length) notify('📰 Rok ' + y + '. ' + msg.join(' '));
 }

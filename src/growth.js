@@ -5,11 +5,10 @@ import { state, notify } from './state.js';
 import { inMap, isFlat, setBuilding, tileCorners } from './world.js';
 import { housePop, pickType, usable, street, setHouseYear } from './towns.js';
 import { yearOf } from './eras.js';
-import { needsPower } from './power.js';
 import { rivalTownLines } from './rivals.js';
 import { monthlyRating } from './rating.js';
 
-const inGroup = g => NEEDS.filter(n => n.group === g.id && n.on && (!n.from || needsPower()));
+const inGroup = g => NEEDS.filter(n => n.group === g.id && n.on);
 const groups = () => GROWTH_GROUPS.filter(g => inGroup(g).length);
 // Dodávky: do města id se dovezlo / z něj odvezlo n kusů potřeby need (ukládá se za měsíc).
 export function noteTown(id, need, n) {

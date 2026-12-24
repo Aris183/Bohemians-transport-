@@ -137,16 +137,20 @@ export const INTEREST = 0.01 * DAY_TICKS;   // úrok za měsíc (měsíc je dvak
 export const BANKRUPT_MONTHS = 2;   // po kolika měsících v mínusu po sobě firma zkrachuje (měsíc trvá 1 min při ×1)
 export const TOWN_R_MAX = 16;     // nejvyšší poloměr, na který město vyroste (ulice se prodlužují, dokud je kde)
 export const TRUCK_CAP = vehicleById('tatra_43').cap, TRUCK_SPEED = vehicleById('tatra_43').speed;   // dnešní auto je první záznam v eras.js
-export const WIRE_YEAR = 1950;   // od kterého roku jde stavět trolej (elektrizace hlavních tratí začala v 50. letech)
+const firstOf = f => Math.min(...VEHICLES.filter(f).map(v => v.from));   // rok prvního modelu v nabídce (eras.js)
+export const WIRE_YEAR = firstOf(v => v.kind === 'loco' && v.drive === 'electric');   // trolej a měnírna: až je v prodeji první elektrická lokomotiva
+export const POWER_YEAR = 1918;   // vedení, prodej sousedům a proud pro města: od začátku hry (elektrizační zákon platí od roku 1919)
+export const STEAM_END = 1950;   // do té doby mají podniky vlastní parní stroje: bez proudu pracují naplno, s proudem o POWER.early rychleji. Potom bez proudu pomalu zpomalují (state.powerFrom, POWER.bareYears)
+export const AIR_YEAR = firstOf(v => v.kind === 'plane');   // letiště nejde stavět, dokud není v prodeji první letadlo
 // Napájení troleje (power.js), výkony v MW: base = výkon elektrárny bez uhlí, loco = odběr na 1 vagón tažné síly lokomotivy, min = pod tímto výkonem síť neutáhne ani jeden vlak naplno,
 // weak / coast = násobek rychlosti při nedostatku proudu / při výpadku za jízdy, step = rozestup stožárů, span = nejvíc polí bez místa pro stožár,
 // heatUp / heatDown = za kolik kroků se kotle roztopí / vychladnou, lineUpkeep / subUpkeep = měsíční údržba 1 pole vedení / 1 měnírny v „polích silnice“.
-// bare = jak rychle pracuje podnik bez proudu po dokončené elektrizaci, bareYears = za kolik let od jejího začátku (state.powerFrom) na to klesne, popPerMW = kolik obyvatel spotřebuje 1 MW.
-export const POWER = { bare: 0.7, bareYears: 10, popPerMW: 100, base: 2, loco: 0.3, min: 3.6, weak: 0.5, coast: 0.3, step: 3, span: 6, heatUp: 10, heatDown: 40, lineUpkeep: 0.5, subUpkeep: 40 };
+// early = o kolik rychleji pracuje podnik s proudem v době parních strojů (po jejím konci bonus během bareYears vyprchá), bare = jak rychle pracuje podnik bez proudu po dokončené elektrizaci, bareYears = za kolik let od jejího začátku (state.powerFrom) na to klesne, popPerMW = kolik obyvatel spotřebuje 1 MW.
+export const POWER = { early: 0.1, bare: 0.7, bareYears: 10, popPerMW: 100, base: 2, loco: 0.3, min: 3.6, weak: 0.5, coast: 0.3, step: 3, span: 6, heatUp: 10, heatDown: 40, lineUpkeep: 0.5, subUpkeep: 40 };
 // Odběr podniků v MW na úrovni 1 (vyšší úroveň bere úměrně víc). Kdo tu není, proud nepotřebuje (lesní těžba, vodojem, elektrárny). Odhad podle vyváženosti hry.
 export const POWER_USE = { sawmill: 1, coal: 1.5, quarry: 1, brick: 1, farm: 0.5, mill: 1, iron: 1.5, smelter: 3, factory: 2, well: 0.5, hopyard: 0.5, brewery: 1.5, vineyard: 0.5 };
 // Prodej proudu sousedům (hraniční rozvodna): cap = nejvíc MW přes jednu rozvodnu, snap = jak daleko od okraje mapy smí být klepnutí při stavbě. Cena za MWh je RATE.power.
-// year: v roce 1962 vznikla v Praze Centrální dispečerská organizace propojené energetické soustavy Mír (ČSSR, Polsko, NDR, Maďarsko; budovaná od 1959) – cs.wikipedia.org, Vysoké napětí.
+// year = od kdy ji jde stavět, abroad = do té doby kupuje proud sousední kraj, potom zahraničí: v roce 1962 vznikla v Praze Centrální dispečerská organizace propojené energetické soustavy Mír (ČSSR, Polsko, NDR, Maďarsko; budovaná od 1959) – cs.wikipedia.org, Vysoké napětí.
 // Dovoz (import.js), všechna čísla jsou odhad kvůli vyváženosti hry: ore = kolik rudy ročně přijede na jednu hranici (jako důl úrovně 1), oreMax = nejvíc rudy na hranici, start = palivo na hranici při vzniku nádraží, stock = nejvíc paliva na hranici, perYear = kolik kusů ročně přijede,
 // useYear = roční spotřeba elektrárny se všemi bloky, storeMax = nejvíc paliva v elektrárně, twoFrom = od jaké velikosti mapy jsou hraniční nádraží dvě.
 export const IMPORT = { ore: 1440, oreMax: 300, start: 8, stock: 24, perYear: 48, useYear: 24, storeMax: 24, twoFrom: 128 };
@@ -163,7 +167,7 @@ export const RENEW = {
   store: { code: B.STORE, name: 'Bateriové úložiště', year: 2017, mw: 6, mwh: 60, eff: 0.9, upkeep: 20 },
 };
 export const renewOf = code => ['wind', 'solar', 'store'].find(k => RENEW[k].code === code) || null;   // B.WIND -> 'wind'
-export const EXPORT = { year: 1962, cap: 20, snap: 8 };
+export const EXPORT = { year: POWER_YEAR, abroad: 1962, cap: 20, snap: 8 };
 export const FOREST_STOCK = 20, REGROW_DAYS = 90, REGROW_STOCK = 12;
 export const NEAR = 3;            // jak daleko (v polích) od domů smí stát osobní zastávka (dosah cestujících)
 // Úrovně lesní těžby a pily (podnik má m.lv = 1–3). out = kusů za den (těžba dřeva / zpracování na prkna), radius = dosah lesa (polí) pro těžbu,
@@ -208,7 +212,7 @@ export const GROWTH_GROUPS = [
   { id: 'move',   name: 'Doprava',    icon: '🚌', w: 2 },
   { id: 'supply', name: 'Zásobování', icon: '🍞', w: 1.5 },
   { id: 'build',  name: 'Stavby',     icon: '🧱', w: 1.5 },
-  { id: 'power',  name: 'Elektřina',  icon: '⚡', w: 0.3, bonus: true },   // malý bonus navíc, počítá se až od elektrizace (state.powerFrom)
+  { id: 'power',  name: 'Elektřina',  icon: '⚡', w: 0.3, bonus: true },   // malý bonus navíc
 ];
 // Co se ve městech počítá: group = skupina, what = jak se to píše v panelu města, step = kolik za měsíc zrychlí růst o další díl.
 export const NEEDS = ([
@@ -221,7 +225,7 @@ export const NEEDS = ([
   { id: 'goods',  group: 'supply', name: 'Výrobky',   what: 'výrobky',   step: 20 },
   { id: 'planks', group: 'build',  name: 'Prkna',     what: 'prkna',     step: 20 },
   { id: 'bricks', group: 'build',  name: 'Cihly',     what: 'cihly',     step: 20 },
-  { id: 'power',  group: 'power',  name: 'Elektřina', what: 'proud',     step: 100, from: true },   // v procentech (100 = plný proud celý měsíc); from = až od elektrizace
+  { id: 'power',  group: 'power',  name: 'Elektřina', what: 'proud',     step: 100, from: true },   // v procentech (100 = plný proud celý měsíc); from = krok nezávisí na tempu vozidel
 ]).map(n => ({ ...n, on: true, step: n.step * DAY_TICKS * (n.from ? 1 : PACE) }));   // PACE: pomalejší vozidla dovezou za měsíc méně, město kvůli tomu růst nezpomalí
 // Autobus: veze cestující mezi dvěma osobními zastávkami (jezdí stejně rychle jako nákladní auto).
 export const LOAD_WAIT_DAYS = 12;   // nákladní vozidlo na nakládce čeká na plný náklad nejvýš tolik dní, pak odjede aspoň s tím, co má

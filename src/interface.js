@@ -1,7 +1,7 @@
 // Horní lišta, tlačítka dole (hlavní nabídka a podnabídka Cesty), panel náhledu stavby, panely nahoře (budova, auto, banka, výběr mostu).
 import { weatherInfo } from './weather.js';
 import { initDepotUI, buildDepot, closeNew, refreshNew, depotSigOf } from './depotui.js';
-import { priceOf, EXPORT, HELI, RENEW, BIG_AIRPORT_YEAR, isAirport, WIRE_YEAR, DAY_TICKS, INTEREST, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, RATING, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode, INDUSTRY_TYPES } from './config.js';
+import { priceOf, AIR_YEAR, POWER_YEAR, EXPORT, HELI, RENEW, BIG_AIRPORT_YEAR, isAirport, WIRE_YEAR, DAY_TICKS, INTEREST, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, RATING, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode, INDUSTRY_TYPES } from './config.js';
 import { wagonsOn } from './import.js';
 import { state } from './state.js';
 import { stationIcon, toolIcon, signalIcon } from './icons.js';
@@ -15,7 +15,7 @@ import { seizeHouse, giveTrees, giveBribe, demolish, rotateGhost, rotateDepot, m
 import { airFare, airportsMonthCost, portsMonthCost } from './airecon.js';
 import { borrow, repay, monthlyInterest, running, runningOf, truckMonthCost, roadMonthCost } from './economy.js';
 import { cycleSpeed } from './gameLoop.js';
-import { eraOf, yearOf } from './eras.js';
+import { eraOf, yearOf, VEHICLES } from './eras.js';
 import { FIN_INCOME, FIN_EXPENSE, sumOf } from './finance.js';
 import { playerParts, playerValue } from './rivals.js';
 import { showRivals } from './rivalui.js';
@@ -60,8 +60,8 @@ const menuHelp = () => ({
   main: IDLE_TEXT, roads: 'Silnice, mosty, tunely, zastávky (všechny 1×1: průjezdná na silnici, nebo vedle cesty) a depo (1×1). 🚜 Buldozer je i tady, když se spleteš. Klepnutím na zapnutý nástroj ho zase vypneš.',
   land: 'Úprava terénu, ' + COST.terra + ' Kč za každý změněný roh (nejde pod budovami, silnicemi, mosty ani u vody). Vodu jde <b>zasypat</b> (' + COST.fill + ' Kč za pole). Buldozer je na bourání.',
   ships: 'Postav <b>dva přístavy na stejné vodě</b> (řeka, jezero), nejlépe jeden u dolu nebo lesa a druhý u elektrárny či pily. Loď pak koupíš <b>klepnutím na hotový přístav</b> → <b>Nové vozidlo</b>. Pod mosty lodě proplují.',
-  air: 'Postav <b>dvě letiště</b> v různých městech (malé, nebo velké od roku ' + BIG_AIRPORT_YEAR + '). Letadlo pak koupíš klepnutím na hotové letiště → <b>Nové vozidlo</b>. Prodávají se od roku 1923. Na kratší cesty přes hory a řeky je od roku ' + HELI.year + ' <b>🚁 heliport</b> (2×2) s vrtulníky.',
-  infra: '<b>Elektřina</b> (od roku ' + WIRE_YEAR + '): vedení z elektrárny dotáhni k <b>podnikům</b> (pracují naplno) a k <b>městům</b> (platí za proud a rychleji rostou). Pro vlaky natáhni trolej a vedle ní postav měnírnu. Přebytek proudu prodá <b>hraniční rozvodna</b> na okraji mapy (od roku ' + EXPORT.year + '). <b>Voda:</b> vodojem ve městě zásobují auta ze studny.',
+  air: 'Postav <b>dvě letiště</b> v různých městech (malé, nebo velké od roku ' + BIG_AIRPORT_YEAR + '). Letadlo pak koupíš klepnutím na hotové letiště → <b>Nové vozidlo</b>. Prodávají se od roku ' + AIR_YEAR + ', dřív letiště postavit nejde. Na kratší cesty přes hory a řeky je od roku ' + HELI.year + ' <b>🚁 heliport</b> (2×2) s vrtulníky.',
+  infra: '<b>Elektřina:</b> vedení z elektrárny dotáhni k <b>podnikům</b> (pracují rychleji) a k <b>městům</b> (platí za proud a rychleji rostou). Pro elektrické vlaky (od roku ' + WIRE_YEAR + ') natáhni trolej a vedle ní postav měnírnu. Přebytek proudu prodá <b>hraniční rozvodna</b> na okraji mapy. <b>Voda:</b> vodojem ve městě zásobují auta ze studny.',
   rails: 'Koleje, železniční depo a nádraží. Nejdřív postav koleje, na nich <b>nádraží</b> (1 pole na rovné koleji) a vedle nich <b>depo</b>, napojené kolejí. 🚜 Buldozer je po ruce i tady.',
 });
 const POWER_KEY = '<b>Barvy:</b> 🟢 pod proudem, 🟡 málo proudu, 🔴 bez proudu.';
@@ -83,7 +83,7 @@ export const modeHelp = () => ({
   signal: 'Klepni na <b>kolej</b>: postaví se semafor (' + COST.signal + ' Kč). Klepnutím na hotový semafor ho změníš na vybraný typ, další klepnutí mění směr dokola. Odstraní ho buldozer.',
   tower: 'Klepni (nebo táhni a pusť) na <b>rovnou trávu ve městě</b> (1×1, ' + COST.tower + ' Kč). Každé město má nejvýš jeden vodojem. Vodu mu pak vozí auta ze <b>studny</b> (nákladní zastávka u studny a u vodojemu).',
   port: 'Klepni <b>na břeh nebo do vody u břehu</b>, hra najde nejbližší místo (2×2 pole rovné trávy u hladiny). Přístav slouží zboží i lidem a zároveň je to loděnice: lodě kupuješ klepnutím na něj. Obslouží podniky a domy do 3 polí; se zastávkami aut a nádražím do 3 polí má společný sklad překládky.',
-  airport: 'Klepni na <b>rovnou volnou plochu</b> (4×4 polí, les se vykácí). Letadla se prodávají od roku 1923. Letiště je zároveň osobní zastávka a hangár: letadla kupuješ klepnutím na něj. Lety potřebují dvě letiště v různých městech. Má <b>2 stání</b> a travnatou dráhu, takže jen pro menší letadla. Platí se nízká měsíční údržba.',
+  airport: 'Klepni na <b>rovnou volnou plochu</b> (4×4 polí, les se vykácí). Letiště je zároveň osobní zastávka a hangár: letadla kupuješ klepnutím na něj. Lety potřebují dvě letiště v různých městech. Má <b>2 stání</b> a travnatou dráhu, takže jen pro menší letadla. Platí se nízká měsíční údržba.',
   airportBig: 'Klepni na <b>rovnou volnou plochu</b> (8×5 polí, les se vykácí, ' + COST.airportBig + ' Kč). Zpevněná dráha a <b>5 stání</b>. Létají odtud i velká letadla (Il-18 a všechna proudová), ta ale potřebují <b>velké letiště na obou koncích</b> trasy. Malá letadla smějí na obě. Měsíční <b>údržba je vysoká</b>: uživí ji až několik letadel mezi velkými městy.',
   heliport: 'Klepni na <b>rovnou volnou trávu</b> (2×2 pole, i uprostřed města, ' + COST.heliport + ' Kč). Je to zároveň zastávka i hangár: vrtulníky kupuješ klepnutím na něj. Má <b>2 plochy</b>. Potřebuješ dva heliporty v různých městech; na letiště vrtulníky nelétají.',
   depot: 'Klepni na <b>trávu</b> (1×1) vedle silnice, kde má stát depo. Náhled pak šipkami doladíš.',
@@ -201,16 +201,24 @@ function townButtons(bp, o) {
   if (q.ok) act('d', (buy.ok ? '🏚 Vykoupit a zbourat (' : '⚖️ Vyvlastnit a zbourat (') + q.cost + ' Kč)', 'Opravdu zbourat dům? (' + q.cost + ' Kč)', buy.ok ? demolish : seizeHouse);
   bp.appendChild(row);
 }
-export function refreshButtons() { for (const k in btns) { btns[k].className = k === state.mode || k === stGroup || (k === 'signal' && sigOpen) ? 'on' : ''; btns[k].style.opacity = lockedTill(k) ? 0.4 : ''; } for (const k in catBtns) catBtns[k].className = k === menu || k === shownPanel ? 'on' : ''; showToolName(); }
+export function refreshButtons() { for (const k in btns) { btns[k].className = k === state.mode || k === stGroup || (k === 'signal' && sigOpen) ? 'on' : ''; const y = lockedTill(k); btns[k].style.opacity = y ? 0.4 : ''; if (y) btns[k].dataset.till = y; else delete btns[k].dataset.till; } for (const k in catBtns) catBtns[k].className = k === menu || k === shownPanel ? 'on' : ''; showToolName(); }
 // Záhlaví nástrojů: název zapnutého nástroje, jinak název otevřené nabídky (na ikonách popisky nejsou).
 function showToolName() { const t = el('tbh'), k = sigOpen ? 'signal' : stGroup || (btns[state.mode] ? state.mode : null); if (t) t.textContent = k ? TOOLS[k][1] : (MENUS.main.find(q => q[0] === 'menu:' + menu) || [])[2] || ''; }
 
 // Zapne nástroj key (null = vypne). Klepnutí na už zapnutý nástroj ho vypne (to řeší volající).
 const POWER_TOOL = { wire: 'Trolej', subst: 'Měnírnu', pline: 'Vedení', exportSub: 'Hraniční rozvodnu', wind: 'Větrnou elektrárnu', solar: 'Solární elektrárnu', store: 'Úložiště' };
-const lockedTill = key => key === 'heliport' ? (currentYear() < HELI.year ? HELI.year : 0) : key === 'airportBig' ? (currentYear() < BIG_AIRPORT_YEAR ? BIG_AIRPORT_YEAR : 0) : key === 'exportSub' ? (currentYear() < EXPORT.year ? EXPORT.year : 0) : RENEW[key] ? (currentYear() < RENEW[key].year ? RENEW[key].year : 0) : POWER_TOOL[key] && currentYear() < WIRE_YEAR ? WIRE_YEAR : 0;   // nástroj, který se odemkne až od nějakého roku
-export const lockText = key => key === 'airportBig' && lockedTill(key) ? '🛫 Velké letiště půjde stavět až <b>od roku ' + BIG_AIRPORT_YEAR + '</b> (tehdy začala létat Praha-Ruzyně).'
-  : key === 'heliport' && lockedTill(key) ? '🚁 Heliport půjde stavět až <b>od roku ' + HELI.year + '</b> (tehdy se začal sériově vyrábět československý vrtulník HC-2 Heli Baby).'
-  : POWER_TOOL[key] && lockedTill(key) ? '⚡ ' + POWER_TOOL[key] + ' půjde stavět až <b>od roku ' + lockedTill(key) + '</b>.' : '';   // proč nástroj ještě nejde (i pro 3D svět), jinak nic
+// Od kterého roku jde nástroj použít a proč (stavba bez použitelného vozidla by hráči byla k ničemu); platí pro 2D i 3D. Rok je podle nabídky v eras.js.
+const YEARS = { airport: AIR_YEAR, airportBig: BIG_AIRPORT_YEAR, heliport: HELI.year, exportSub: EXPORT.year, wire: WIRE_YEAR, subst: WIRE_YEAR, pline: POWER_YEAR };
+const firstName = f => { const l = VEHICLES.filter(f).sort((a, b) => a.from - b.from)[0]; return l ? l.name : ''; };
+export const lockedTill = key => { const y = YEARS[key] || (RENEW[key] ? RENEW[key].year : 0); return currentYear() < y ? y : 0; };   // 0 = nástroj už jde použít
+const LOCK_WHY = {
+  airport: () => '✈️ Letiště půjde stavět až <b>od roku ' + AIR_YEAR + '</b>. Letadla se ještě neprodávají, první bude ' + firstName(v => v.kind === 'plane') + '.',
+  airportBig: () => '🛫 Velké letiště půjde stavět až <b>od roku ' + BIG_AIRPORT_YEAR + '</b> (tehdy začala létat Praha-Ruzyně).',
+  heliport: () => '🚁 Heliport půjde stavět až <b>od roku ' + HELI.year + '</b>. Vrtulníky se ještě neprodávají, první bude československý ' + firstName(v => v.kind === 'heli') + '.',
+  wire: () => '⚡ Trolej půjde stavět až <b>od roku ' + WIRE_YEAR + '</b>. Elektrické lokomotivy se ještě neprodávají, první bude ' + firstName(v => v.drive === 'electric') + '.',
+  subst: () => '⚡ Měnírnu půjde stavět až <b>od roku ' + WIRE_YEAR + '</b>. Napájí jen trolej a elektrické lokomotivy se ještě neprodávají.',
+};
+export const lockText = key => (lockedTill(key) ? LOCK_WHY[key] ? LOCK_WHY[key]() : '⚡ ' + (POWER_TOOL[key] || 'Tohle') + ' půjde stavět až <b>od roku ' + lockedTill(key) + '</b>.' : '');   // proč nástroj ještě nejde (i pro 3D svět), jinak nic
 function selectTool(key, keep) {
   if (lockedTill(key)) { say(lockText(key)); return; }
   cancelGhost();

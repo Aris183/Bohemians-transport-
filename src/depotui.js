@@ -1,7 +1,7 @@
 // Okno depa a okno „Nová vozidla“ podle OpenTTD.
 // Depo: seznam vozidel, která jsou právě v depu nebo k němu patří (železniční depo = řádek je vlak z malých obrázků lokomotivy a vagónů).
 // Nová vozidla: seznam druhů (lokomotivy a vagóny, nebo auta), podrobnosti vybraného a tlačítko Postavit. Vagón se připojí na konec vybraného vlaku v depu.
-import { VEHICLES } from './eras.js';
+import { VEHICLES, inSellout } from './eras.js';
 import { planesIn } from './airtraffic.js';
 import { buyHeli, helisIn } from './heli.js';
 import { DAY_TICKS, HELI, LOCOS, WAGONS, CARGO, COST, TRUCK_CAP, BUS_CAP, MAIL_CAP, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, TRAIN_RUN } from './config.js';
@@ -10,7 +10,7 @@ import { runningOf } from './economy.js';
 import { evModel, isEv, depotLines, depotPower, depotFix, batIcon } from './ebus.js';
 import { wagonsOn } from './import.js';
 import { buyShip, shipModel, buyEv, buyPlane, buyTruck, buyPlankTruck, buyCoalTruck, buyStoneTruck, buyBrickTruck, buyGrainTruck, buyFoodTruck, buyOreTruck, buySteelTruck, buyGoodsTruck, buyWaterTruck, buyHopTruck, buyBeerTruck, buyWineTruck, buyMailTruck, buyBus, buyTrain, addWagon, removeWagon, sellTruck, dispatchTruck, recallTruck,
-  trucksOf, suggestRoute, wagonsForRoute, vehName, isTrain, isBus, isMail, locoOf, wagCount, maxWagons, capOf, truckStatus, currentYear, sellPrice, roadModel, modelPrice } from './trucks.js';
+  trucksOf, suggestRoute, wagonsForRoute, vehName, isTrain, isBus, isMail, locoOf, wagCount, maxWagons, capOf, truckStatus, currentYear, sellPrice, roadModel, modelPrice, locoSold } from './trucks.js';
 
 let api = null;                       // { h, btn, el, say, refresh, openTruck } (z interface.js)
 let selId = null, newIdx = 0, shownMoney = null;
@@ -63,7 +63,7 @@ function histCard(v) {
   const i = v && v.info; if (!i) return '';
   return '<details class="hist"><summary>ⓘ Historie modelu</summary><small>Výrobce: <b>' + i.maker + '</b> (' + i.country + ')<br>Vyráběno: <b>' + i.made + '</b><br>Vyrobeno kusů: <b>' + (i.units == null ? 'neznámo' : (i.more ? 'přes ' : '') + i.units.toLocaleString('cs-CZ')) + '</b><br>' + i.text + '<br><i>' + (i.verified ? 'Ověřeno: ' : 'Pozor: ') + i.source + '</i></small></details>';
 }
-const locoOn = (l, year) => year >= l.year && (l.to == null || year <= l.to);   // lokomotiva je v prodeji
+const locoOn = (l, year) => locoSold(l, year), saleNote = l => (inSellout(l, currentYear()) ? ' · <b>doprodej</b>' : '');   // lokomotiva je v prodeji; poslední dva roky označená jako doprodej
 function noPlaneText() { const f = VEHICLES.filter(v => v.kind === 'plane').sort((x, y) => x.from - y.from)[0]; return '✈️ Je rok ' + currentYear() + ' a letadla se ještě neprodávají. První bude ' + f.name + ' od roku ' + f.from + '.'; }
 // Přístav: nákladní loď pro každé zboží a osobní loď, vždy nejnovější model roku.
 function shipsFor() {
@@ -129,13 +129,14 @@ export function closeNew() { const nv = api && api.el('nv'); if (nv) nv.style.di
 export const newOpen = () => api && api.el('nv').style.display === 'flex';
 export function openNew(depot) { const nv = api.el('nv'); if (nv.style.display === 'flex' && nv.dataset.d === depot.x + ',' + depot.y) { closeNew(); return; } nv.dataset.d = depot.x + ',' + depot.y; renderNew(depot); }
 // Obnoví okno, když se změnily peníze (tlačítko Postavit se zapne nebo vypne).
-export function refreshNew(depot) { if (newOpen() && state.money !== shownMoney) renderNew(depot); }
+export function refreshNew(depot) { if (newOpen() && shopKey() !== shownMoney) renderNew(depot); }
+const shopKey = () => state.money + '|' + currentYear();   // nový rok může přinést nebo ukončit prodej modelu
 function renderNew(depot) { if (depot.rail) renderBuilder(depot); else renderRoadNew(depot); }
 
 // ---- Sestavovač vlaku (železniční depo): nahoře sestava vlaku, pod ní záložky Lokomotivy / Vagóny, detail a tlačítka ----
 let tab = 'loco', selLoco = 1, selWag = 'coal', chip = -1;
 function renderBuilder(depot) {
-  const { h, btn, el } = api, nv = el('nv'); shownMoney = state.money; nv.replaceChildren();
+  const { h, btn, el } = api, nv = el('nv'); shownMoney = shopKey(); nv.replaceChildren();
   const year = currentYear(), tg = wagonTarget(depot), rr = runningOf(false);
   const top = h('div', '', 'orow dbtn'); top.appendChild(h('span', '<b>Sestavovač</b>'));
   top.appendChild(btn('🚂 Lokomotivy', () => { tab = 'loco'; renderNew(depot); }, tab === 'loco' ? 'ok' : '')); top.appendChild(btn('🚃 Vagóny', () => { tab = 'wagon'; renderNew(depot); }, tab === 'wagon' ? 'ok' : ''));
@@ -159,7 +160,7 @@ function renderBuilder(depot) {
   }
   const list = h('div', '', 'full nvlist nvs');
   if (tab === 'loco') LOCOS.filter(q => locoOn(q, year)).forEach(l => {   // lokomotivy, které ještě nejsou v prodeji, se vůbec neukazují
-    const ok = true, r = h('div', '<span class="nvic">' + LOCO_ICON[l.kind] + '</span><span class="nvn">' + l.name + '</span><small>' + (ok ? kmhOf(l.speed) + ' km/h · ' + l.power + ' vag. · ' + l.cost + ' Kč' : 'od roku ' + l.year) + '</small>', 'nvrow' + (l.id === selLoco ? ' sel' : '') + (ok ? '' : ' off'));
+    const ok = true, r = h('div', '<span class="nvic">' + LOCO_ICON[l.kind] + '</span><span class="nvn">' + l.name + '</span><small>' + (ok ? kmhOf(l.speed) + ' km/h · ' + l.power + ' vag. · ' + l.cost + ' Kč' + saleNote(l) : 'od roku ' + l.year) + '</small>', 'nvrow' + (l.id === selLoco ? ' sel' : '') + (ok ? '' : ' off'));
     r.addEventListener('click', () => { selLoco = l.id; renderNew(depot); }); list.appendChild(r);
   });
   else wagonsOn().forEach(w => {
@@ -189,7 +190,7 @@ const limitText = k => { const m = maxWagons(k), p = locoOf(k).power; return m <
 const wagChipName = (k, i) => cargoName(k.wagons[i].cargo);
 
 function renderRoadNew(depot) {
-  const { h, btn, el } = api, nv = el('nv'), items = listFor(depot); shownMoney = state.money;
+  const { h, btn, el } = api, nv = el('nv'), items = listFor(depot); shownMoney = shopKey();
   if (!items[newIdx] || !isItem(items[newIdx])) newIdx = items.findIndex(isItem);
   nv.replaceChildren();
   const top = h('div', '', 'orow'); top.appendChild(h('span', '<b>Nová vozidla</b> <small>· ' + (depot.rail ? 'železniční depo' : depot.air || depot.heli ? 'hangár' : depot.port ? 'přístav' : 'depo') + '</small>')); if (!depot.rail && !depot.air && !depot.heli && evSold()) { top.replaceChildren(); top.classList.add('dbtn'); [[false, '⛽ Nafta'], [true, '⚡ Elektřina']].forEach(([v, t]) => top.appendChild(btn(t, () => { evTab = v; newIdx = 0; renderNew(depot); }, evTab === v ? 'ok' : ''))); }   // přepínač místo nadpisu, ať se vejde i na malý telefon
