@@ -8,6 +8,7 @@ import { syncCurves, curveSig } from '../../src/curves.js';
 import { syncFields, fieldAt, cropStage } from '../../src/fields.js';
 import { powerNet } from '../../src/power.js';
 import { Buf, thinShadow } from './buf.js';
+import { TAG } from './gridview.js';
 import { ground, canopy, outside } from './ground.js';
 import { road, rail, bridge, portal, wire, power, gate } from './ways.js';
 import { signal } from './sigmodel.js';
@@ -73,8 +74,9 @@ export class World3 {
     const t0 = performance.now(); do { if (!this.cursor) this.sync(); const c = this.list[this.cursor]; if (c.mesh) { if (!c.dirty && this.sign(c) !== c.sig) c.dirty = true; if (!c.tdirty && this.treeSign(c) !== c.tsig) c.tdirty = true; } this.cursor = (this.cursor + 1) % this.list.length; } while (this.cursor && performance.now() - t0 < ms); return !this.cursor;
   }
   build(c) {
-    const t0 = performance.now(), b = buf.reset(); if (c.g) this.split(c.g); c.sig = this.sign(c); ground(b, c.x0, c.y0, c.x1, c.y1);
+    const t0 = performance.now(), b = buf.reset(); if (c.g) this.split(c.g); c.sig = this.sign(c); b.tag = TAG; ground(b, c.x0, c.y0, c.x1, c.y1);
     for (let y = c.y0; y < c.y1; y++) for (let x = c.x0; x < c.x1; x++) { if (state.road[y][x]) road(b, x, y); if (state.rail[y][x]) rail(b, x, y); if (state.bridge[y][x]) bridge(b, x, y); if (state.tunnel[y][x] && inTunnel(x, y)) portal(b, x, y); if (state.wire[y][x]) wire(b, x, y); if (state.rail[y][x] && state.road[y][x]) gate(b, x, y); if (state.map[y][x] === 1 && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x]) canopy(b, x, y); }
+    b.tag = 0;
     objects(b, c.x0, c.y0, c.x1, c.y1); power(b, c.x0, c.y0, c.x1, c.y1); for (const s of state.signals) if (s.x >= c.x0 && s.y >= c.y0 && s.x < c.x1 && s.y < c.y1) signal(b, s);
     const g = b.geometry(); if (c.mesh) { c.mesh.geometry.dispose(); c.mesh.geometry = g; } else { c.mesh = new Mesh(g, this.mat); c.mesh.matrixAutoUpdate = false; c.mesh.receiveShadow = true; c.mesh.userData.c = c; this.group.add(c.mesh); } c.dirty = false; c.lod = -1; c.sphere = g.boundingSphere;
     const ms = performance.now() - t0; stats.builds++; stats.ms += ms; stats.last = ms; stats.max = Math.max(stats.max, ms);
