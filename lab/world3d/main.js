@@ -10,6 +10,7 @@ import { loadGame, saveGame } from '../../src/saves.js';
 import { settings, loadSettings } from '../../src/settings.js';
 import { layers, worldMaterial } from './tex.js';
 import { SETS, syncSeason, flow } from './season.js';
+import { gridFrame } from './gridview.js';
 import { World3, stats } from './chunks.js';
 import { Fleet } from './vehicles.js';
 import { Moving } from './moving.js';
@@ -35,9 +36,9 @@ export const QUALITY = {
   medium: { px: 1.5, fine: 220, mid: 170, tree: 800,  shadow: 420,  map: 1024, every: 2, car: 130 },
   high:   { px: 2,   fine: 420, mid: 240, tree: 1300, shadow: 800,  map: 2048, every: 1, car: 200 },
 };
-export const view = { quality: 'medium', fixed: false, fps: false, ready: false };
+export const view = { quality: 'medium', fixed: false, fps: false, grid: 'build', ready: false };
 try { Object.assign(view, JSON.parse(localStorage.getItem('bohemian-transport-svet-view') || '{}')); } catch (e) { /* výchozí */ } view.ready = false; if (!QUALITY[view.quality]) view.quality = 'medium'; if (view.quality === 'high') view.fixed = true;   // vysokou vybírá jen hráč
-export const keepView = () => { try { localStorage.setItem('bohemian-transport-svet-view', JSON.stringify({ quality: view.quality, fixed: view.fixed, fps: view.fps, map: view.map })); } catch (e) { /* zakázané úložiště */ } };
+export const keepView = () => { try { localStorage.setItem('bohemian-transport-svet-view', JSON.stringify({ quality: view.quality, fixed: view.fixed, fps: view.fps, grid: view.grid, map: view.map })); } catch (e) { /* zakázané úložiště */ } };
 
 const canvas = document.getElementById('v'); let gl = null, scene, rig, world, fleet, moving, sun, skyM, waterM, mat, mats = [], lostTimer = 0;
 export const S3 = { get rig() { return rig; }, get world() { return world; }, get fleet() { return fleet; }, get moving() { return moving; }, get gl() { return gl; }, get scene() { return scene; }, stats, state, view, frame: { calls: 0, tris: 0, ms: 0, fps: 0 } }; window.SVET = S3;   // pro testy a ladění
@@ -75,7 +76,7 @@ function frame(t) {
   requestAnimationFrame(frame); const gap = t - last, dt = Math.min(0.1, gap / 1000), t0 = performance.now(); last = t; if (document.hidden || !world.list.length) return; const q = QUALITY[view.quality], p = rig.cam.position;
   now = t0; buildFrame(dt); rig.step(dt); placeFrame(); flow(dt); const L = lodNow(); weatherFrame(dt, rig, view.quality, L); rideFrame(); world.lod(p, L, q.shadow ? Math.min(q.shadow, rig.d + 200) : 0); const left = world.work(view.ready ? 7 : 40, L.far);
   if (!view.ready && !left) { view.ready = true; document.getElementById('busy').className = 'off'; }
-  fleet.frame(now, rig.cam, Math.min(L.far * 0.75, 2600), q.fine * 1.2, q.shadow, q.car); moving.frame(dt, rig, state.paused || state.speedIndex === 3 ? 0 : 1, q); waterM.material.uniforms.time.value = t / 1000 % 1000; shadows(q); names(false); mapFrame(t); opsFrame(); powerFrame(t, rig);
+  fleet.frame(now, rig.cam, Math.min(L.far * 0.75, 2600), q.fine * 1.2, q.shadow, q.car); moving.frame(dt, rig, state.paused || state.speedIndex === 3 ? 0 : 1, q); waterM.material.uniforms.time.value = t / 1000 % 1000; shadows(q); names(false); gridFrame(dt, rig, view, project); mapFrame(t); opsFrame(); powerFrame(t, rig);
   gl.info.reset(); gl.render(scene, rig.cam); const F = S3.frame, ms = performance.now() - t0; F.calls = gl.info.render.calls; F.tris = gl.info.render.triangles; F.ms = ms; nFrame++; sumMs += ms;
   if (!view.ready || view.fixed) auto.reset(); else { const to = auto.feed(gap, view.quality); if (to) { view.quality = to; applyQuality(); keepView(); } }
   if (t - tF > 1000) { F.fps = nFrame * 1000 / (t - tF); F.avg = sumMs / nFrame; document.getElementById('fps').textContent = view.fps ? Math.round(F.fps) + ' FPS · ' + F.calls + ' volání · ' + Math.round(F.tris / 1000) + ' tis.' : ''; nFrame = 0; sumMs = 0; tF = t; }

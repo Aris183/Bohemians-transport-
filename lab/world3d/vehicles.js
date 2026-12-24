@@ -13,9 +13,10 @@ import { compile, toGeometry } from './model.js';
 import { roadSpec, roadReady, roadGeometry } from './roadcars.js';
 import { thinShadow } from './buf.js';
 import { M, LEV, inM, rideY, WATER_Y } from './land.js';
+import { carPose } from './cartrack.js';
 import { boatModel } from '../../src/ship3d.js';
 
-const STRIDE = 6, FACE = [0, Math.PI / 2, Math.PI, -Math.PI / 2], LANE = 0.15, RAIL_TOP = 0.3, ROAD_TOP = 0.1, KEEP = 64;   // na vůz: x, y, z, směr, sklon, náklon
+const STRIDE = 6, FACE = [0, Math.PI / 2, Math.PI, -Math.PI / 2], RAIL_TOP = 0.3, ROAD_TOP = 0.1, KEEP = 64;   // na vůz: x, y, z, směr, sklon, náklon
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), WL = WAGON_M / TILE_M, GAP = COUPLE_M / TILE_M;
 
 const frus = new Frustum(), pv = new Matrix4(), ball = new Sphere(), plain = g => { const p = g.userData.part; return p ? [p[0], p[1]] : null; };
@@ -49,7 +50,7 @@ export class Fleet {
     this.tickNo++; this.list.length = 0;
     for (const k of state.trucks) {
       let r = this.rec.get(k); if (!r) this.rec.set(k, r = { k, n: 0, a: new Float32Array(STRIDE), b: new Float32Array(STRIDE), kinds: [], det: null, tiles: new Int16Array(KEEP * 2), nt: 0, yaw: null, seen: 0, fresh: true, x: 0, y: 0, z: 0 }); r.seen = this.tickNo;
-      if (!k.out) { r.n = 0; r.fresh = true; r.nt = 0; r.yaw = null; continue; }
+      if (!k.out) { r.n = 0; r.fresh = true; r.nt = 0; r.yaw = null; r.way = null; continue; }
       const parts = isTrain(k) ? 1 + effWagons(k).length : 1; if (r.b.length < parts * STRIDE) { const a = new Float32Array(parts * STRIDE), b = new Float32Array(parts * STRIDE); b.set(r.b); r.a = a; r.b = b; }
       const old = r.n; r.a.set(r.b); this.track(r); r.n = isPlane(k) || isHeli(k) ? this.plane(r) : k.ship ? this.boat(r) : isTrain(k) ? this.train(r) : this.car(r);
       for (let i = 0; i < r.n; i++) { const o = i * STRIDE; if (r.fresh || i >= old || Math.abs(r.b[o] - r.a[o]) + Math.abs(r.b[o + 2] - r.a[o + 2]) > 60) for (let j = 0; j < STRIDE; j++) r.a[o + j] = r.b[o + j]; r.kinds[i] = isPlane(k) || isHeli(k) ? this.kind(airModel(k), false) : k.ship ? this.kind(boatModel(k), false) : isTrain(k) ? this.kind(modelOfCar(k, i), true) : this.kind(modelOfCar(k, 0), false); r.kinds[i].used = this.tickNo; }
@@ -58,11 +59,12 @@ export class Fleet {
     }
     if (this.tickNo % 100 === 0) { for (const [k, r] of this.rec) if (r.seen !== this.tickNo) this.rec.delete(k); for (const [m, q] of this.kinds) if (this.tickNo - q.used > 1200) { this.group.remove(q.mesh); q.geo.dispose(); q.mesh.dispose(); this.kinds.delete(m); } }
   }
-  // Pamatuje si posledních pár polí, přes která vozidlo jelo (nejnovější první): podle nich se pozná, kudy vede zatáčka.
+  // Pamatuje si posledních pár polí, přes která vozidlo jelo (nejnovější první): podle nich se pozná, kudy vede zatáčka. Návrat na minulé pole stopu zkrátí jen u couvajícího vlaku;
+  // auto otočené v zastávce přijíždí do křižovatky odjinud než poprvé, stopa se zkrátit nesmí (jinak by jelo obloukem z původního směru).
   track(r) {
     const k = r.k, x = Math.round(k.x), y = Math.round(k.y), t = r.tiles;
     if (!r.nt) { t[0] = x; t[1] = y; r.nt = 1; const h = k.hist; if (h) for (let i = h.length - 1; i >= 0 && r.nt < KEEP; i--) this.pushBack(r, Math.round(h[i].x), Math.round(h[i].y)); return; }
-    if (t[0] === x && t[1] === y) return; if (r.nt > 1 && t[2] === x && t[3] === y) { t.copyWithin(0, 2); r.nt--; r.back = 1; return; }
+    if (t[0] === x && t[1] === y) return; if (k.rev && r.nt > 1 && t[2] === x && t[3] === y) { t.copyWithin(0, 2); r.nt--; r.back = 1; return; }
     if (Math.abs(t[0] - x) > 1 || Math.abs(t[1] - y) > 1) { r.nt = 0; return this.track(r); } t.copyWithin(2, 0, KEEP * 2 - 2); t[0] = x; t[1] = y; r.nt = Math.min(KEEP, r.nt + 1);
   }
   pushBack(r, x, y) { const n = r.nt, t = r.tiles; if (t[n * 2 - 2] === x && t[n * 2 - 1] === y || Math.abs(t[n * 2 - 2] - x) > 1 || Math.abs(t[n * 2 - 1] - y) > 1) return; t[n * 2] = x; t[n * 2 + 1] = y; r.nt++; }
@@ -76,14 +78,13 @@ export class Fleet {
   put(r, i, x, y, h, yaw, pitch, roll) { const o = i * STRIDE, b = r.b; b[o] = (x + 0.5) * M; b[o + 1] = h; b[o + 2] = (y + 0.5) * M; b[o + 3] = yaw; b[o + 4] = pitch; b[o + 5] = roll; }
   // Auto mimo trasu (ruční řízení, drive.js): poloha a směr jsou skutečné, ve vodě se zanoří přídí napřed.
   freeCar(r) {
-    const k = r.k, a = headingOf(k) || 0, c = Math.cos(a), s = Math.sin(a), L = 0.3, f = rideY(k.x + 0.5 + c * L, k.y + 0.5 + s * L), b = rideY(k.x + 0.5 - c * L, k.y + 0.5 - s * L), z = k.sink ? k.sink.n / SINK_STEPS : 0; r.yaw = a; r.nt = 0;
+    const k = r.k, a = headingOf(k) || 0, c = Math.cos(a), s = Math.sin(a), L = 0.3, f = rideY(k.x + 0.5 + c * L, k.y + 0.5 + s * L), b = rideY(k.x + 0.5 - c * L, k.y + 0.5 - s * L), z = k.sink ? k.sink.n / SINK_STEPS : 0; r.yaw = a; r.nt = 0; r.way = null;
     this.put(r, 0, k.x, k.y, (f + b) / 2 + ROAD_TOP - (k.sink ? 0.7 + z * 3 : 0), a, Math.atan2(f - b, L * 2 * M) - z * 0.35, 0); return 1;
   }
   car(r) {
     if (offRoad(r.k)) return this.freeCar(r);
-    const k = r.k, n = this.sequence(r, 3), q = warp(k.x, k.y, this.seq, this.at, n), face = FACE[k.face || 0], L = (k.type === 'bus' ? 10 : 7.2) / 2 / M; let want = q.turn ? q.a : face; const x = q.x, y = q.y; if (r.yaw === null) r.yaw = want;
-    const d = wrap(want - r.yaw); r.yaw += Math.max(-0.42, Math.min(0.42, d));   // otočka na konci cesty netrvá jediný krok
-    const c = Math.cos(r.yaw), s = Math.sin(r.yaw), X = x - s * LANE, Y = y + c * LANE, f = rideY(X + 0.5 + c * L * 0.7, Y + 0.5 + s * L * 0.7), b = rideY(X + 0.5 - c * L * 0.7, Y + 0.5 - s * L * 0.7); this.put(r, 0, X, Y, (f + b) / 2 + ROAD_TOP, r.yaw, Math.atan2(f - b, L * 1.4 * M), 0); return 1;
+    const k = r.k, n = this.sequence(r, 3), L = (k.type === 'bus' ? 10 : 7.2) / 2 / M, { X, Y } = carPose(r, k, FACE[k.face || 0], warp(k.x, k.y, this.seq, this.at, n));   // cartrack.js
+    const c = Math.cos(r.yaw), s = Math.sin(r.yaw), f = rideY(X + 0.5 + c * L * 0.7, Y + 0.5 + s * L * 0.7), b = rideY(X + 0.5 - c * L * 0.7, Y + 0.5 - s * L * 0.7); this.put(r, 0, X, Y, (f + b) / 2 + ROAD_TOP, r.yaw, Math.atan2(f - b, L * 1.4 * M), 0); return 1;
   }
   // Letadlo i vrtulník: poloha, výška nad hladinou k.g, směr, sklon a náklon rovnou ze simulace. V hangáru se nekreslí. Ostruhová letadla stojí na zemi se zdviženou přídí.
   plane(r) {

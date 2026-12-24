@@ -13,6 +13,8 @@ import { HQ_TOP } from '../../src/hqart.js';
 import { M, groundY } from './land.js';
 import { openGuide, openPaper } from './press.js';
 import { netChanged, news } from './ops.js';
+import { covered } from './screen.js';
+import { MODES, nextMode } from './gridview.js';
 
 const el = id => document.getElementById(id), MONTHS = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'];
 const dateText = (day, y0) => Math.floor(day % 30) + 1 + '. ' + MONTHS[Math.floor(day % 360 / 30)] + ' ' + (y0 + Math.floor(day / 360));
@@ -33,7 +35,7 @@ const P = { x: 0, y: 0, z: 0 };
 export const nameTags = () => tags;   // jménům měst se vyhýbají popisky podniků (labels.js)
 export function names(again) {
   if (again) { el('names').textContent = ''; tags = state.towns.slice().sort((a, b) => b.pop - a.pop).map(t => { const e = document.createElement('div'); e.textContent = t.name; el('names').append(e); return { t, e, w: e.offsetWidth, on: true, x: 0, y: 0 }; }); }
-  const far = Math.max(900, S3.rig.d * 2.6), c = S3.rig.cam.position; nBox = 0; for (const g of tags) { const X = (g.t.x + 0.5) * M, Z = (g.t.y + 0.5) * M; project(X, groundY(g.t.x, g.t.y) + 26, Z, P); let on = P.z < 1 && P.x > -60 && P.x < S3.rig.w + 60 && P.y > 40 && P.y < S3.rig.h && Math.hypot(X - c.x, Z - c.z) < far && S3.rig.d > 60; if (on) { const l = P.x - g.w / 2, t = P.y - 22; for (let i = 0; i < nBox; i += 3) if (l < BOX[i + 1] && l + g.w > BOX[i] && Math.abs(t - BOX[i + 2]) < 25) { on = false; break; } if (on && nBox < 594) { BOX[nBox] = l; BOX[nBox + 1] = l + g.w; BOX[nBox + 2] = t; nBox += 3; } } if (on !== g.on) { g.on = on; g.e.style.display = on ? '' : 'none'; } if (!on) continue; const x = Math.round(P.x - g.w / 2), y = Math.round(P.y - 22); if (x !== g.x || y !== g.y) { g.x = x; g.y = y; g.e.style.transform = 'translate(' + x + 'px,' + y + 'px)'; } }
+  const far = Math.max(900, S3.rig.d * 2.6), c = S3.rig.cam.position; nBox = 0; for (const g of tags) { const X = (g.t.x + 0.5) * M, Z = (g.t.y + 0.5) * M; project(X, groundY(g.t.x, g.t.y) + 26, Z, P); let on = P.z < 1 && P.x > -60 && P.x < S3.rig.w + 60 && P.y > 10 && P.y < S3.rig.h && Math.hypot(X - c.x, Z - c.z) < far && S3.rig.d > 60; if (on) { const l = P.x - g.w / 2, t = P.y - 22; if (covered(l, t, l + g.w, t + 21)) on = false; for (let i = 0; i < nBox; i += 3) if (l < BOX[i + 1] && l + g.w > BOX[i] && Math.abs(t - BOX[i + 2]) < 25) { on = false; break; } if (on && nBox < 594) { BOX[nBox] = l; BOX[nBox + 1] = l + g.w; BOX[nBox + 2] = t; nBox += 3; } } if (on !== g.on) { g.on = on; g.e.style.display = on ? '' : 'none'; } if (!on) continue; const x = Math.round(P.x - g.w / 2), y = Math.round(P.y - 22); if (x !== g.x || y !== g.y) { g.x = x; g.y = y; g.e.style.transform = 'translate(' + x + 'px,' + y + 'px)'; } }
 }
 // Hláška dole. Text je z hry (smí mít značky <b>), nikdy od hráče.
 export const inWorld = t => t.replaceAll('Infrastruktura', 'Energie');   // tak se ta nabídka jmenuje ve 3D
@@ -61,7 +63,7 @@ function showMine(key, title) {
 }
 function showMenu(note) {
   state.paused = true; const Q = { low: 'nízká', medium: 'střední', high: 'vysoká' };
-  open('Pozastaveno', note || '', w => list(w, [['▶ Pokračovat', () => { close(); state.paused = false; }, false, true], ['Kvalita: ' + (view.fixed ? '' : 'automaticky, teď ') + Q[view.quality], () => { if (!view.fixed) { view.fixed = true; view.quality = 'low'; } else if (view.quality === 'high') { view.fixed = false; view.quality = 'medium'; } else view.quality = view.quality === 'low' ? 'medium' : 'high'; applyQuality(); keepView(); showMenu(); }], ['🔊 Zvuk, hudba a počasí', showAmbient], ['Ukazatel výkonu: ' + (view.fps ? 'zapnut' : 'vypnut'), () => { view.fps = !view.fps; keepView(); showMenu(); }],
+  open('Pozastaveno', note || '', w => list(w, [['▶ Pokračovat', () => { close(); state.paused = false; }, false, true], ['Kvalita: ' + (view.fixed ? '' : 'automaticky, teď ') + Q[view.quality], () => { if (!view.fixed) { view.fixed = true; view.quality = 'low'; } else if (view.quality === 'high') { view.fixed = false; view.quality = 'medium'; } else view.quality = view.quality === 'low' ? 'medium' : 'high'; applyQuality(); keepView(); showMenu(); }], ['🔊 Zvuk, hudba a počasí', showAmbient], ['Ukazatel výkonu: ' + (view.fps ? 'zapnut' : 'vypnut'), () => { view.fps = !view.fps; keepView(); showMenu(); }], ['Mřížka terénu: ' + (MODES[view.grid] || MODES.build), () => { view.grid = nextMode(view.grid); keepView(); showMenu(); }],
     ...Array.from({ length: SLOTS }, (_, i) => ['💾 Uložit do pozice ' + (i + 1) + (slotInfo(i + 1).empty ? '' : ' (přepsat)'), () => showMenu(saveGame(i + 1) ? 'Uloženo do pozice ' + (i + 1) + '.' : 'Uložení se nepodařilo.')]), ['📜 Zprávy (' + news.length + ')', showNews, !news.length], ['❓ Nápověda', openGuide], ['📰 Archiv novin', openPaper], ['Jiná krajina…', () => showStart()], ['← Zpět do hry', () => { location.href = '../'; }]]));
 }
 // Zvuk, hudba a počasí: stejné řádky a stejné nastavení jako ve 2D (src/settings.js).

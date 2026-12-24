@@ -1,5 +1,6 @@
 // Provoz ve 3D světě: panely hry (depo a nákup, vozidlo a jeho trasa, stavba, výmol, banka, přehled a finance) jsou tytéž jako na 2D mapě (src/interface.js, src/depotui.js).
 // Tady se k nim připojí 3D svět: klepnutí, sledování kamerou, výběr zastávek trasy klepnutím, zvýrazněná trasa s čísly, zprávy ze simulace a bankrot.
+import { covered } from './screen.js';
 import { Mesh, BufferGeometry, BufferAttribute, RingGeometry, MeshBasicMaterial, DoubleSide } from '../vendor/three.min.js';
 import { SIZE, bldH } from '../../src/config.js';
 import { state } from '../../src/state.js';
@@ -76,7 +77,7 @@ export function sync() {
 const Q = { x: 0, y: 0, z: 0 };
 export function opsFrame() {
   const k = state.truckSel, r = k && k.out && S3.fleet.list.find(q => q.k === k); ring.visible = !!r; if (r) { ring.position.set(r.x, r.y + 0.6, r.z); ring.scale.setScalar(Math.max(1, S3.rig.d / 160)); }
-  for (const t of tags) { project(t.x * M, groundY(t.x, t.y) + 9, t.y * M, Q); const on = Q.z < 1 && Q.x > -50 && Q.x < S3.rig.w + 50 && Q.y > 0 && Q.y < S3.rig.h + 20; t.e.style.visibility = on ? '' : 'hidden'; if (on) t.e.style.transform = 'translate(' + Math.round(Q.x - t.w / 2) + 'px,' + Math.round(Q.y - 24) + 'px)'; }
+  for (const t of tags) { project(t.x * M, groundY(t.x, t.y) + 9, t.y * M, Q); const on = Q.z < 1 && Q.x > -50 && Q.x < S3.rig.w + 50 && Q.y > 0 && Q.y < S3.rig.h + 20 && !covered(Q.x - t.w / 2, Q.y - 24, Q.x + t.w / 2, Q.y + 1); t.e.style.visibility = on ? '' : 'hidden'; if (on) t.e.style.transform = 'translate(' + Math.round(Q.x - t.w / 2) + 'px,' + Math.round(Q.y - 24) + 'px)'; }
 }
 
 // ---------- po kroku simulace ----------
