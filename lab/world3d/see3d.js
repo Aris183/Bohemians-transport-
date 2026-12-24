@@ -21,7 +21,7 @@ export const seeCode = {
   vert: tree => '\n{ int k = ' + (tree ? '1' : 'int( 255.5 - color.a * 255.0 )') + '; float s = uSee[ k ]; vSeeA = s > 0.5 ? 0.3 : 1.0; vSeeC = k > 0 && k < 5 ? 1.0 : 0.0; if ( s > 1.5 ) gl_Position = vec4( 0.0, 0.0, 2.0, 1.0 ); }',
   fHead: ' uniform vec3 uCut; uniform float uCutP; uniform float uSmooth; varying float vSeeA; varying float vSeeC;',
   // výřez: kužel od kamery (v počátku) k vozidlu uCut
-  frag: '{ float a = vSeeA; if ( uCutP > 0.0 && vSeeC > 0.5 ) { vec3 p = - vViewPosition; float t = dot( p, uCut ) / dot( uCut, uCut ); if ( t < 0.9 && length( p - uCut * t ) < ( 2.0 + 8.0 * max( t, 0.0 ) ) * uCutP ) a = min( a, 0.3 ); } if ( uSmooth < 0.5 && a < 0.9 && ( mod( gl_FragCoord.x, 2.0 ) > 1.0 || mod( gl_FragCoord.y, 2.0 ) > 1.0 ) ) discard; diffuseColor.a = a; }\n',
+  frag: '{ float a = vSeeA; if ( uCutP > 0.0 && vSeeC > 0.5 ) { vec3 p = - vViewPosition; float t = dot( p, uCut ) / dot( uCut, uCut ); if ( t < 0.9 && length( p - uCut * t ) < ( 4.0 + 7.0 * max( t, 0.0 ) ) * uCutP ) a = min( a, 0.3 ); } if ( uSmooth < 0.5 && a < 0.9 && ( mod( gl_FragCoord.x, 2.0 ) > 1.0 || mod( gl_FragCoord.y, 2.0 ) > 1.0 ) ) discard; diffuseColor.a = a; }\n',
 };
 // Průhledné stavby nevrhají stín (jako ve 2D).
 const depth = new MeshDepthMaterial(); depth.onBeforeCompile = s => { s.uniforms.uSee = see; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; uniform float uSee[' + KINDS.length + '];').replace('#include <project_vertex>', '#include <project_vertex>\nif ( uSee[ int( 255.5 - color.a * 255.0 ) ] > 0.5 ) gl_Position = vec4( 0.0, 0.0, 2.0, 1.0 );'); };
