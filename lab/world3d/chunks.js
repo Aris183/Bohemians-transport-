@@ -12,6 +12,8 @@ import { TAG } from './gridview.js';
 import { ground, canopy, outside } from './ground.js';
 import { road, rail, bridge, portal, wire, power, gate } from './ways.js';
 import { signal } from './sigmodel.js';
+import { KIND, hiddenMark } from './see3d.js';
+import { seeOf } from '../../src/seethrough.js';
 import { hqKey } from '../../src/hqart.js';
 import { objects, trees, youngStage, INDS, plantLevel } from './objects.js';
 import { treeShapes, shade } from './trees.js';
@@ -42,12 +44,17 @@ export class World3 {
     at = 0; let v0 = 0; for (const p of parts) { for (let i = 0; i < p.far; i += 24) { const o = p.i[i] + v0; for (const k of FAN) idx[at++] = o + k; } for (let i = p.far; i < p.n; i++) idx[at++] = p.i[i] + v0; v0 += p.a.position.count; } geo.setIndex(new BufferAttribute(idx, 1)); geo.computeBoundingSphere(); g.mesh = new Mesh(geo, this.mat); g.mesh.matrixAutoUpdate = false; this.group.add(g.mesh); stats.joins = (stats.joins || 0) + 1;
   }
   split(g) { if (!g.mesh) return; this.group.remove(g.mesh); g.mesh.geometry.dispose(); g.mesh = null; }
+  // Jiná sada materiálů { land, con, leaf } (průhlednost staveb), depth = materiál mapy stínů. Bloky se nepřestavují.
+  setMaterials(q, depth) {
+    if (this.mat === q.land && this.depth === depth) return; this.mat = q.land; this.treeMat = q; this.depth = depth; this.see = !!depth || q.land.alphaToCoverage;
+    for (const c of this.list) { if (c.mesh) { c.mesh.material = q.land; c.mesh.customDepthMaterial = depth; } for (const k of ['con', 'leaf']) if (c[k]) c[k].material = q[k]; } for (const g of this.supers || []) if (g.mesh) g.mesh.material = q.land; if (this.out) this.out.material = q.land;
+  }
   drop(c) { for (const k of ['mesh', 'con', 'leaf']) if (c[k]) { this.group.remove(c[k]); if (k === 'mesh') c[k].geometry.dispose(); else c[k].dispose(); c[k] = null; } }
   // Údaje společné pro celou mapu, jednou za průchod: oblouky kolejí, pole, otisky seznamů staveb a vedení.
   sync() {
     syncCurves(railArmsAt); syncFields(); const o = this.objSig, n = this.n, add = (x, y, v) => { const i = Math.min(n - 1, y >> 4) * n + Math.min(n - 1, x >> 4); o[i] = Math.imul(o[i], 31) + v + x * 7 + y * 131 | 0; }; o.fill(7);
-    for (const [key, code] of INDS) for (const m of state.inds[key] || []) add(m.x, m.y, code * 100 + plantLevel(code, m)); if (state.firm.hq) add(state.firm.hq.x, state.firm.hq.y, 5300 + hqKey(state.firm.hq)); for (const s of state.stations) add(s.x, s.y, (s.len || 1) * 7 + (s.tracks || 1) * 77 + (s.big ? 5 : 0) + (s.axis === 'y' ? 3 : 0) + (s.size || 0) * 1000 + s.kind.length * 9 + (s.port ? 50000 + s.face * 10000 : 0));
-    for (const d of state.depots) add(d.x, d.y, 4000 + (d.face || 0)); for (const s of state.subs) add(s.x, s.y, 5000); for (const s of state.exports) add(s.x, s.y, 5001); for (const r of state.renew) add(r.x, r.y, 6000 + r.kind.length); for (const s of state.signals) add(s.x, s.y, 7000 + (s.dir || 0) * 10 + s.type.length + s.type.charCodeAt(0));
+    const hi = hiddenMark('industry'), hs = hiddenMark('stations'), hp = hiddenMark('power'); for (const [key, code] of INDS) for (const m of state.inds[key] || []) add(m.x, m.y, code * 100 + plantLevel(code, m) + hi); if (state.firm.hq) add(state.firm.hq.x, state.firm.hq.y, 5300 + hqKey(state.firm.hq) + hs); for (const s of state.stations) add(s.x, s.y, (s.len || 1) * 7 + (s.tracks || 1) * 77 + (s.big ? 5 : 0) + (s.axis === 'y' ? 3 : 0) + (s.size || 0) * 1000 + s.kind.length * 9 + (s.port ? 50000 + s.face * 10000 : 0) + hs);
+    for (const d of state.depots) add(d.x, d.y, 4000 + (d.face || 0) + hs); for (const s of state.subs) add(s.x, s.y, 5000 + hp); for (const s of state.exports) add(s.x, s.y, 5001 + hp); for (const r of state.renew) add(r.x, r.y, 6000 + r.kind.length + hp); for (const s of state.signals) add(s.x, s.y, 7000 + (s.dir || 0) * 10 + s.type.length + s.type.charCodeAt(0));
     const lift = q => (state.hgt[q.y][q.x] + state.hgt[q.y + 1][q.x + 1] * 3) * 9001, net = powerNet(); if (net !== this.net || state.hgt !== this.hgt0 || this.land) { this.land = false; this.hgt0 = state.hgt; this.net = net; const p = this.poleSig; p.fill(3); const at = (x, y, v) => { const i = Math.min(n - 1, y >> 4) * n + Math.min(n - 1, x >> 4); p[i] = Math.imul(p[i], 31) + v | 0; }; net.poles.forEach((q, k) => at(q.x, q.y, k * 3 + (q.arm[0] * 10 | 0) + q.term + lift(q))); net.spans.forEach(s => at(s.a.x, s.a.y, s.b.x * 77 + s.b.y + lift(s.b))); }
   }
   sign(c) {
@@ -75,10 +82,10 @@ export class World3 {
   }
   build(c) {
     const t0 = performance.now(), b = buf.reset(); if (c.g) this.split(c.g); c.sig = this.sign(c); b.tag = TAG; ground(b, c.x0, c.y0, c.x1, c.y1);
-    for (let y = c.y0; y < c.y1; y++) for (let x = c.x0; x < c.x1; x++) { if (state.road[y][x]) road(b, x, y); if (state.rail[y][x]) rail(b, x, y); if (state.bridge[y][x]) bridge(b, x, y); if (state.tunnel[y][x] && inTunnel(x, y)) portal(b, x, y); if (state.wire[y][x]) wire(b, x, y); if (state.rail[y][x] && state.road[y][x]) gate(b, x, y); if (state.map[y][x] === 1 && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x]) canopy(b, x, y); }
+    for (let y = c.y0; y < c.y1; y++) for (let x = c.x0; x < c.x1; x++) { if (state.road[y][x]) road(b, x, y); if (state.rail[y][x]) rail(b, x, y); if (state.bridge[y][x]) bridge(b, x, y, KIND.bridges); if (state.tunnel[y][x] && inTunnel(x, y)) portal(b, x, y); if (state.wire[y][x]) { b.kind = KIND.power; wire(b, x, y); b.kind = 0; } if (state.rail[y][x] && state.road[y][x]) gate(b, x, y); if (state.map[y][x] === 1 && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x]) { b.kind = KIND.trees; canopy(b, x, y); b.kind = 0; } }
     b.tag = 0;
-    objects(b, c.x0, c.y0, c.x1, c.y1); power(b, c.x0, c.y0, c.x1, c.y1); for (const s of state.signals) if (s.x >= c.x0 && s.y >= c.y0 && s.x < c.x1 && s.y < c.y1) signal(b, s);
-    const g = b.geometry(); if (c.mesh) { c.mesh.geometry.dispose(); c.mesh.geometry = g; } else { c.mesh = new Mesh(g, this.mat); c.mesh.matrixAutoUpdate = false; c.mesh.receiveShadow = true; c.mesh.userData.c = c; this.group.add(c.mesh); } c.dirty = false; c.lod = -1; c.sphere = g.boundingSphere;
+    objects(b, c.x0, c.y0, c.x1, c.y1); b.kind = KIND.power; power(b, c.x0, c.y0, c.x1, c.y1); b.kind = 0; for (const s of state.signals) if (s.x >= c.x0 && s.y >= c.y0 && s.x < c.x1 && s.y < c.y1) signal(b, s);
+    const g = b.geometry(); if (c.mesh) { c.mesh.geometry.dispose(); c.mesh.geometry = g; } else { c.mesh = new Mesh(g, this.mat); c.mesh.customDepthMaterial = this.depth; c.mesh.matrixAutoUpdate = false; c.mesh.receiveShadow = true; c.mesh.userData.c = c; this.group.add(c.mesh); } c.dirty = false; c.lod = -1; c.sphere = g.boundingSphere;
     const ms = performance.now() - t0; stats.builds++; stats.ms += ms; stats.last = ms; stats.max = Math.max(stats.max, ms);
   }
   buildTrees(c) {
@@ -97,11 +104,12 @@ export class World3 {
   }
   // Podrobnost podle vzdálenosti od kamery. q = kvalita { fine, tree, mid } v metrech.
   lod(cam, q, shadow) {
+    const tr = seeOf('trees');
     for (const c of this.list) {
       const r = c.sphere ? c.sphere.radius : SIZE_C * M * 0.7, dx = cam.x - c.cx, dz = cam.z - c.cz, dy = cam.y - (c.sphere ? c.sphere.center.y : 0); c.d = Math.max(0, Math.sqrt(dx * dx + dy * dy + dz * dz) - r * 0.75); if (!c.mesh) continue;
       const on = c.d < q.far, lod = !on ? 3 : c.d < q.fine ? 0 : c.d < q.tree ? 1 : 2, near = c.d < q.mid ? 0 : 1; c.mesh.visible = on; const sh = shadow > 0 && c.d < shadow; c.mesh.castShadow = sh;
       if (lod !== c.lod) { c.lod = lod; const [a, b, f] = c.mesh.geometry.userData.part; if (lod === 0) c.mesh.geometry.setDrawRange(a, b + f); else if (lod === 1) c.mesh.geometry.setDrawRange(a, b); else c.mesh.geometry.setDrawRange(0, a + b); }
-      for (let i = 0; i < 2; i++) { const k = i ? 'leaf' : 'con', m = c[k]; if (!m) continue; m.visible = lod < 2; m.castShadow = sh; if (m.userData.near !== near) { m.userData.near = near; m.geometry = this.shapes[k][near]; } }
+      for (let i = 0; i < 2; i++) { const k = i ? 'leaf' : 'con', m = c[k]; if (!m) continue; m.visible = lod < 2 && tr < 2; m.castShadow = sh && !tr; if (m.userData.near !== near) { m.userData.near = near; m.geometry = this.shapes[k][near]; } }
     }
     let budget = 3; for (const g of this.supers) { let on = true; for (const c of g.list) if (!c.mesh || c.dirty || c.lod !== 2 || c.d >= q.far) { on = false; break; } if (!on) { this.split(g); continue; } if (!g.mesh && budget-- > 0) this.join(g); if (g.mesh) for (const c of g.list) c.mesh.visible = false; }
   }

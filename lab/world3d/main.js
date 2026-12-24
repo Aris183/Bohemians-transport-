@@ -30,7 +30,9 @@ import { initMap, mapFrame } from './mapa.js';
 import { initSound3, soundTick } from './sound3d.js';
 import { initWeather, weatherFrame, resetWeather } from './weather3d.js';
 import { initPower, powerFrame } from './powerview.js';
-import { initRide, rideFrame, closeRide } from './ride.js';
+import { initRide, rideFrame, closeRide, behind } from './ride.js';
+import { initSee, cutFrame } from './see3d.js';
+import { initPops, popsFrame } from './pops.js';
 import { initOps, opsTick, opsFrame, resetOps, tapped, openFleet } from './ops.js';
 
 // Kvalita: pixely, dohled podrobností (m; car = podrobná auta), stíny. Bez ruční volby (view.fixed) začne na střední a stupeň hlídá autoq.js.
@@ -48,8 +50,9 @@ const canvas = document.getElementById('v'); let gl = null, scene, rig, world, f
 export const S3 = { get rig() { return rig; }, get world() { return world; }, get fleet() { return fleet; }, get moving() { return moving; }, get gl() { return gl; }, get scene() { return scene; }, stats, state, view, frame: { calls: 0, tris: 0, ms: 0, fps: 0 } }; window.SVET = S3;   // pro testy a ladění
 
 function setup() {
-  try { gl = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { gl = null; } if (!gl) return false;
-  scene = new Scene(); scene.fog = new Fog(FOG, 400, 2500); const tex = layers(Math.min(4, gl.capabilities.getMaxAnisotropy())), car = worldMaterial(tex, SETS.car); mat = worldMaterial(tex); mats = [mat, car, worldMaterial(tex, SETS.con), worldMaterial(tex, SETS.leaf)]; const l = lights(scene); sun = l.sun; scene.add(skyM = sky()); scene.add(waterM = water()); initWeather(scene, l, skyM, waterM);
+  const opt = { alpha: false, antialias: true, powerPreference: 'high-performance' };   // plátno bez průhlednosti: průhledné stavby (see3d.js) zapisují krytí i do obrazu
+  try { gl = new WebGLRenderer({ canvas, context: canvas.getContext('webgl2', opt), ...opt }); } catch (e) { gl = null; } if (!gl) return false;
+  scene = new Scene(); scene.fog = new Fog(FOG, 400, 2500); const tex = layers(Math.min(4, gl.capabilities.getMaxAnisotropy())), car = worldMaterial(tex, SETS.car); mat = worldMaterial(tex); mats = [mat, car, worldMaterial(tex, SETS.con), worldMaterial(tex, SETS.leaf), worldMaterial(tex, SETS.land, true), worldMaterial(tex, SETS.con, true), worldMaterial(tex, SETS.leaf, true)]; const l = lights(scene); sun = l.sun; scene.add(skyM = sky()); scene.add(waterM = water()); initWeather(scene, l, skyM, waterM);
   world = new World3(scene, mat, mats[2], mats[3]); fleet = new Fleet(scene, car); moving = new Moving(scene, car); rig = new Rig(canvas, { tap: (x, y) => tapped(x, y), unfollow: () => { rig.follow = null; state.hudDirty = true; } });
   gl.info.autoReset = false; gl.shadowMap.autoUpdate = false; gl.shadowMap.type = 1; applyQuality(); addEventListener('resize', resize); resize();
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lostTimer = setTimeout(() => noWebGL('Prohlížeč 3D kreslení ukončil (nejspíš došla paměť grafiky).'), 4000); }); canvas.addEventListener('webglcontextrestored', () => { clearTimeout(lostTimer); }); return true;
@@ -78,10 +81,10 @@ function shadows(q) {   // slunce svítí na okolí cíle kamery; mapa stínů s
 }
 function frame(t) {
   requestAnimationFrame(frame); const gap = t - last, dt = Math.min(0.1, gap / 1000), t0 = performance.now(); last = t; if (document.hidden || !world.list.length) return; const q = QUALITY[view.quality], p = rig.cam.position;
-  now = t0; buildFrame(dt); rig.step(dt); placeFrame(); flow(dt); const L = lodNow(); weatherFrame(dt, rig, view.quality, L); rideFrame(); world.lod(p, L, q.shadow ? Math.min(q.shadow, rig.d + 200) : 0); const left = world.work(view.ready ? 7 : 40, L.far);
+  now = t0; buildFrame(dt); rig.step(dt); placeFrame(); flow(dt); const L = lodNow(); weatherFrame(dt, rig, view.quality, L); rideFrame(); cutFrame(dt, behind()); world.lod(p, L, q.shadow ? Math.min(q.shadow, rig.d + 200) : 0); const left = world.work(view.ready ? 7 : 40, L.far);
   if (!view.ready && left) { todo = Math.max(todo, left); const pc = Math.round(100 * (1 - left / todo)); document.getElementById('busyT').textContent = 'Stavím krajinu… ' + pc + ' %'; document.getElementById('busyP').style.width = pc + '%'; }
   if (!view.ready && !left) { view.ready = true; document.getElementById('busy').className = 'off'; }
-  fleet.frame(now, rig.cam, Math.min(L.far * 0.75, 2600), q.fine * 1.2, q.shadow, q.car); moving.frame(dt, rig, state.paused || state.speedIndex === 3 ? 0 : 1, q); waterM.material.uniforms.time.value = t / 1000 % 1000; shadows(q); names(false); gridFrame(dt, rig, view, project); mapFrame(t); opsFrame(); powerFrame(t, rig);
+  fleet.frame(now, rig.cam, Math.min(L.far * 0.75, 2600), q.fine * 1.2, q.shadow, q.car); moving.frame(dt, rig, state.paused || state.speedIndex === 3 ? 0 : 1, q); waterM.material.uniforms.time.value = t / 1000 % 1000; shadows(q); names(false); gridFrame(dt, rig, view, project); mapFrame(t); opsFrame(); popsFrame(t); powerFrame(t, rig);
   gl.info.reset(); gl.render(scene, rig.cam); const F = S3.frame, ms = performance.now() - t0; F.calls = gl.info.render.calls; F.tris = gl.info.render.triangles; F.ms = ms; nFrame++; sumMs += ms;
   if (!view.ready || view.fixed && view.quality !== 'low') auto.reset(); else { const to = auto.feed(gap, view.quality); if (auto.stuck) offer2d(); if (to && !view.fixed) { view.quality = to; applyQuality(); keepView(); } }
   if (t - tF > 1000) { F.fps = nFrame * 1000 / (t - tF); F.avg = sumMs / nFrame; document.getElementById('fps').textContent = view.fps ? Math.round(F.fps) + ' FPS · ' + F.calls + ' volání · ' + Math.round(F.tris / 1000) + ' tis.' : ''; nFrame = 0; sumMs = 0; tF = t; }
@@ -99,6 +102,6 @@ function wanted(u) {
 }
 loadSettings();
 if (new URLSearchParams(location.search).has('bezgl') || !setup()) noWebGL(); else {
-  const u = new URLSearchParams(location.search), o = wanted(u); initUI(); initMenu3(!u.has('hned')); initPlace(scene); initOps(scene); initBuild(scene, openFleet); initMap(); initPower(scene, groupOpen); initSound3(); initRide(); setInterval(tick, 50); requestAnimationFrame(frame);
+  const u = new URLSearchParams(location.search), o = wanted(u); initUI(); initMenu3(!u.has('hned')); initPlace(scene); initOps(scene); initBuild(scene, openFleet); initMap(); initPower(scene, groupOpen); initSound3(); initRide(); initPops(); initSee([[0, 2, 3], [4, 5, 6]].map(([a, b, c]) => ({ land: mats[a], con: mats[b], leaf: mats[c] })), gl.getContext().getParameter(gl.getContext().SAMPLES)); setInterval(tick, 50); requestAnimationFrame(frame);
   if (u.has('hned')) { view.asked = true; start({ test: true }); } else if (!o) location.replace('../'); else { try { history.replaceState(null, '', location.pathname); } catch (e) { /* jen adresa */ } run(o, cannot); }   // po obnovení stránky se hra neotevře znovu od začátku, hlavní menu nabídne Pokračovat
 }

@@ -4,6 +4,7 @@ import { S3, project } from './main.js';
 import { nameTags } from './ui.js';
 import { M, groundY } from './land.js';
 import { covered, controls } from './screen.js';
+import { seeOf } from '../../src/seethrough.js';
 import { CARGO } from '../../src/config.js';
 import { plants, role, filter, activeCargo, goods, stock, served, kindIcon, kindCol, kindName } from './mapdata.js';
 
@@ -39,9 +40,9 @@ function layout(now) {
   for (const [m, r] of shown) if (!next.has(m)) r.e.remove(); shown = next;
 }
 export function labelsFrame(t) {
-  if (!filter().labels) return hideLabels(); if (t - last > 200) { last = t; layout(t); }
+  if (!filter().labels || seeOf('labels') === 2) return hideLabels(); if (t - last > 200) { last = t; layout(t); }
   for (const r of shown.values()) { project(r.p.x * M, r.h, r.p.y * M, P); const x = Math.round(P.x), y = Math.round(P.y), hid = covered(x - r.w / 2 - 8, y - r.bh - 7, x + r.w / 2 + 8, y); if (hid !== r.hid) { r.hid = hid; r.e.style.visibility = hid ? 'hidden' : ''; } if (x !== r.x || y !== r.y) { r.x = x; r.y = y; r.e.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%,-100%)'; } }
 }
 // Podnik, na jehož popisek hráč klepl (klepnutí jde skrz popisky na krajinu, aby nebránily posouvání).
-export function labelAt(px, py) { for (const r of shown.values()) if (!r.hid && Math.abs(px - r.x) <= r.w / 2 + 3 && py <= r.y + 3 && py >= r.y - r.bh - 3) return r.p.m; return null; }
+export function labelAt(px, py) { if (seeOf('labels')) return null; for (const r of shown.values()) if (!r.hid && Math.abs(px - r.x) <= r.w / 2 + 3 && py <= r.y + 3 && py >= r.y - r.bh - 3) return r.p.m; return null; }
 export function initLabels() { document.getElementById('names').after(box); }

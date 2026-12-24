@@ -113,7 +113,7 @@ export function rail(b, x, y) {
 // Kousek silnice nebo koleje od středu pole k vratům depa.
 export function stub(b, x, y, face, isRail) { const d = DOORS[face >= 0 ? face : 1]; b.sec = BASE; const p = straight(x, y, 0.5, 0.5, 0.5 + d[0] / 2, 0.5 + d[1] / 2, isRail ? RAIL_UP : UP); if (isRail) { b.strip(p, TRACK_W, WHITE, LAY.track); rails(b, p); } else b.strip(p, ROAD_W * 0.85, ASPHALT, LAY.asphalt); }
 
-export function bridge(b, x, y) {
+export function bridge(b, x, y, kind = 0) {   // kind = druh pilířů a nosníků pro průhlednost; mostovka zůstane vidět vždy
   const v = state.bridge[y][x]; if (!v) return; const type = btype(v), isRail = v > 3, dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx, r = bridgeRun(x, y, dx, dy), flat = !!bridgeBase(x, y), deck = DECK[type], pier = PIER[type], side = deck.map(q => q * 0.68), T = type === 3 ? 0.9 : 0.55;
   const at = (t, s, h) => dx ? [(x + t) * M, h, (y + 0.5 + s) * M] : [(x + 0.5 + s) * M, h, (y + t) * M], y0 = t => deckY(x, y, t), TS = flat ? [0, 1] : [0, 0.2, 0.4, 0.6, 0.8, 1], W = 0.37; b.sec = BASE;
   const pts = up => TS.map(t => { const q = at(t, 0, y0(t) + up); return [...q, dx ? 0 : -1, dx ? 1 : 0]; });
@@ -122,12 +122,12 @@ export function bridge(b, x, y) {
   }
   b.strip(pts(0.1), W * M, deck, type === 1 ? LAY.wood : LAY.concrete);
   if (isRail) { b.strip(pts(0.16), TRACK_W, WHITE, LAY.track, 0); rails(b, pts(0.16)); } else b.strip(pts(0.15), 0.3 * M, type === 1 ? '#b08a5c' : WHITE, type === 1 ? LAY.wood : LAY.road);
-  // pilíře
+  b.kind = kind;   // pilíře a konstrukce
   const foot = isWater(x, y) ? BED : groundY(x + 0.5, y + 0.5) - 0.3, H = y0(0.5), high = flat || H > 2, post = (t, s, w, d, c = pier, lay = LAY.stone) => { const q = at(t, s, 0), hx = dx ? d : w, hz = dx ? w : d; b.box(q[0] - hx, q[0] + hx, foot, y0(t) - T + 0.05, q[2] - hz, q[2] + hz, c, { lay, noTop: true }); };
   if (type === 1) for (const t of [0.1, 0.6]) { for (const s of [-0.3, 0.3]) post(t, s, 0.22, 0.22, pier, LAY.wood); const c = at(t, -0.33, y0(t) - T - 0.3), d = at(t, 0.33, y0(t) - T - 0.3); b.beam(...c, ...d, 0.35, pier); }
   else if (type === 2) { if (high) post(0.5, 0, 2.6, 0.9); } else for (const t of [r.i === 0 && 0.15, r.i === r.len - 1 && 0.85]) if (t) for (const s of [-0.35, 0.35]) post(t, s, 0.75, 0.75);
   const parts = bridgeParts(type, r.i, r.len), Z = M, bar = (q, s) => { b.sec = q[8] >= 0.026 ? BASE : FINE; b.beam(...at(q[0], s * q[1], y0(q[3]) + 0.1 + q[2] * Z), ...at(q[4], s * q[5], y0(q[7]) + 0.1 + q[6] * Z), Math.max(0.09, q[8] * M * 0.8), q[9], q[8] < 0.012); };
-  parts.side.forEach(q => { bar(q, 1); bar(q, -1); }); parts.over.forEach(q => bar(q, 1)); b.sec = BASE;
+  parts.side.forEach(q => { bar(q, 1); bar(q, -1); }); parts.over.forEach(q => bar(q, 1)); b.sec = BASE; b.kind = 0;
 }
 
 // Pole tunelu uvnitř kopce: tmavý tubus viditelný jen zevnitř (z kabiny a průhledem od portálu), podlaha s kolejemi nebo vozovkou a slabá světla na stěnách.

@@ -1,0 +1,10 @@
+/* Průhlednost staveb (panel ze src/seethrough.js) a bubliny s částkami (pops.js) */
+#top #see { padding: 0; font-size: 19px; flex: none; }
+#sth { left: auto; transform: none; bottom: auto; right: calc(8px + env(safe-area-inset-right)); top: calc(56px + env(safe-area-inset-top)); z-index: 7; background: rgba(20, 28, 27, .95); padding: 8px 9px 9px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .22); }
+#sth button { font: inherit; color: #f2efe4; border: 1px solid rgba(255, 255, 255, .16); border-radius: 9px; cursor: pointer; margin: 0; min-width: 0; -webkit-tap-highlight-color: transparent; }
+#sth .sh button { min-height: 40px; min-width: 44px; background: #33443d; font-size: 14px; } #sth .sh [data-x] { background: #6b3b32; }
+#sth .sg { grid-template-columns: repeat(7, 48px); gap: 5px; } #sth .sg button { height: 46px; font-size: 22px; background: #2b3a35; } #sth .sg button[data-row=inv] { height: 40px; font-size: 12.5px; color: #dfe6e2; }
+html body #sth .sg button.on { background: #ffd23c; color: #161a12; font-weight: 700; border-color: #161a12; }
+.lab1 :is(#names, #plants) { opacity: .4; } .lab2 :is(#names, #plants) { display: none; }
+#pops { position: fixed; inset: 0; overflow: hidden; pointer-events: none; } #pops div { position: absolute; left: 0; top: 0; height: 21px; padding: 0 8px; border-radius: 7px; background: rgba(16, 24, 22, .86); font: 700 14px/21px system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; will-change: transform; }
+@media (orientation: portrait) and (max-width: 480px) { #top #see { position: fixed; right: 8px; top: calc(72px + env(safe-area-inset-top)); } #sth { top: calc(118px + env(safe-area-inset-top)); } #sth .sg { grid-template-columns: repeat(7, 42px); } }

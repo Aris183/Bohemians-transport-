@@ -1,6 +1,6 @@
 // Co na obrazovce právě zakrývají ovládací prvky. Popisky krajiny (jména měst, podniky, čísla zastávek) se tam nekreslí: tlačítka jsou průhledná a text by pod nimi prosvítal.
 // Rozměry se čtou nejvýš 5× za vteřinu (a hned po klepnutí na tlačítko), mezi tím jen porovnání čísel.
-const WHAT = '#top > *, #tools, #subtools, #ctl, #note, #sig > *, #place, #pick, #info, #span, #px, #lp, #fp, #tp, #bp, #hp, #nv, #nt button, #tip';
+const WHAT = '#top > *, #tools, #subtools, #ctl, #note, #sig > *, #place, #pick, #info, #span, #px, #lp, #fp, #tp, #bp, #hp, #nv, #nt button, #tip, #sth';
 let rects = [], at = -1e9;
 export function controls() {
   const t = performance.now(); if (t - at < 200) return rects; at = t; rects = [];
