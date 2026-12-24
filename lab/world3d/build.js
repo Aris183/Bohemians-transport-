@@ -32,7 +32,7 @@ export const TOOLS = [
     { key: 'depot', name: 'Depo', place: true, help: () => 'Klepni na <b>volnou trávu vedle silnice</b>. Auta a autobusy pak koupíš klepnutím na hotové depo.' },
   ] },
   { group: 'rails', name: 'Železnice', icon: 'rail', tools: [
-    { key: 'rail', name: 'Koleje', help: () => 'Táhni jedním prstem rovně, šikmo nebo za roh (vznikne oblouk), ' + COST.rail + ' Kč za pole. Tah <b>přes vodu</b> nabídne most, tah z jedné koleje na druhou je spojí. Dva prsty hýbou mapou a tah zruší.' },
+    { key: 'rail', name: 'Koleje', help: () => 'Táhni jedním prstem rovně, šikmo nebo za roh (vznikne oblouk), k hotové koleji i šikmo a rovně najednou, ' + COST.rail + ' Kč za pole. Tah <b>přes vodu</b> nabídne most, tah z jedné koleje na druhou je spojí. Dva prsty hýbou mapou a tah zruší.' },
     { key: 'railBridge', name: 'Most', help: () => 'Táhni od <b>břehu</b> přes vodu nebo údolí na druhou stranu. Po puštění vybereš typ mostu.' },
     { key: 'railTunnel', name: 'Tunel', help: () => 'Klepni na <b>rovný svah</b> u paty kopce a výjezd se najde sám, nebo táhni přes kopec. ' + COST.railTunnel + ' Kč za pole, modře vidíš trasu pod kopcem.' },
     { key: 'railStation', name: 'Nádraží', help: () => 'Táhni <b>po rovné koleji nebo po trávě</b> tolik polí, jak dlouhé má být nádraží. Obdélníkem vznikne víc kolejí vedle sebe. ' + COST.railStation + ' Kč za pole.' },
