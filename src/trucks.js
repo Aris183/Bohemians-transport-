@@ -736,6 +736,11 @@ function stepShip(k) {
 const inBld = o => (x, y) => { const q = state.org[y][x]; return q && q.x === o.x && q.y === o.y; };   // pole patří budově (depu, zastávce) o
 // Vlak se vyhýbá protisměru jednosměrných semaforů; když jinudy cesta nevede, vezme i takovou (a před semaforem zůstane stát). S avoid jen povolenou cestou.
 const ways = (k, avoid) => { const g = isTrain(k) ? oneWayGate() : null; return g && !avoid ? [g, null] : [g]; };
+// Nová trasa auta: když stojí mimo střed pole a má odbočit, dojede nejdřív na střed (ne šikmo přes trávu); když se vrací, rozjíždí se z místa.
+function setOut(k, p, v0) {
+  k.v = v0; const g = p[0]; if (isTrain(k) || !g) return p; const x = Math.round(k.x), y = Math.round(k.y), f = FACE_V[k.face || 0];
+  if (Math.abs(g.x - k.x) > 1e-3 && Math.abs(g.y - k.y) > 1e-3) p.unshift({ x, y }); if ((p[0].x - k.x) * f[0] + (p[0].y - k.y) * f[1] < -1e-3) k.v = 0; return p;
+}
 function routeHome(k, rx, ry, avoid) {
   for (const g of ways(k, avoid)) { const path = bfs(rx, ry, inBld(k.home), isTrain(k), avoid, isElectric(k) && isWired(rx, ry), g); if (path) return { path }; }   // elektrická bez troleje pod sebou dojede do depa na setrvačnost (pomalu)
   return { path: null };
@@ -782,7 +787,7 @@ function roamStep(k, v0) {
   if (st.length && Math.random() < 0.7) { const r = routeToStation(k, st[Math.floor(Math.random() * st.length)], rx, ry); if (r.path) { p = r.path; k.resv = r.resv; } }   // vlak se nejradši zastaví v nádraží
   if (!p && spots.length) { const q = spots[Math.floor(spots.length * (0.3 + 0.7 * Math.random()))]; p = bfs(rx, ry, (x, y) => x === q.x && y === q.y, isTrain(k), null, isElectric(k), ways(k)[0]); }
   if (!p || !p.length) { k.wait = 20; k.noRoute = true; return; }
-  const e = p[p.length - 1]; k.roam = { x: e.x, y: e.y, tile: true }; k.path = p; k.rsv = null; k.noRoute = false; k.noWire = false; k.at = null; k.v = v0;
+  const e = p[p.length - 1]; k.roam = { x: e.x, y: e.y, tile: true }; k.path = setOut(k, p, v0); k.rsv = null; k.noRoute = false; k.noWire = false; k.at = null;
 }
 // Elektrický vlak bez troleje nebo bez proudu: true = dál se nejede (už je zařízeno, co s ním).
 function noCurrent(k, rx, ry) {
@@ -844,7 +849,7 @@ export function stepTruck(k) {
       k.out = false; k.returning = false; k.path = []; k.x = h.x; k.y = h.y; state.hudDirty = true; state.redraw = true; return;
     }
     const { path: p } = routeHome(k, rx, ry);
-    if (p) { k.path = p; k.rsv = null; k.noRoute = false; k.noWire = false; }
+    if (p) { k.path = setOut(k, p, isTrain(k) ? k.v : v0); k.rsv = null; k.noRoute = false; k.noWire = false; }
     else if (k.service && !k.returning) { k.service = false; k.skipService = k.skipChg = state.day + 30; }   // do servisu nevede cesta: zkusí to za měsíc, zatím jezdí dál
     else { k.wait = 20; k.noRoute = true; }
     return;
@@ -864,5 +869,5 @@ export function stepTruck(k) {
   k.noTrack = !!r.full; if (r.full) { k.wait = 20; k.resv = null; return; }   // všechny koleje jsou obsazené: čeká na volnou
   k.resv = r.resv || null;
   k.noWire = !p && elec && !!bfs(rx, ry, inBld(st), true);   // koleje tam vedou, ale někde chybí trolej
-  if (p) { k.path = p; k.rsv = null; k.noRoute = false; k.v = v0; } else { k.wait = 20; k.noRoute = true; }   // v0: při změně trasy za jízdy se nezastavuje; noRoute: do zastávky nevede souvislá cesta
+  if (p) { k.path = setOut(k, p, v0); k.rsv = null; k.noRoute = false; } else { k.wait = 20; k.noRoute = true; }   // v0: při změně trasy za jízdy se nezastavuje; noRoute: do zastávky nevede souvislá cesta
 }
