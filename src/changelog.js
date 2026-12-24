@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.154', d: '24. 12. 2026', name: 'Připomínky z testování 3D', items: [
+    '<b>Zapnutý nástroj</b> ve 3D je celý žlutý s ✓, jeho skupina také.',
+    '<b>Domy ve svahu</b> stojí na kamenné podezdívce a mají schody k silnici.',
+    'Oprava: autobusy a auta projíždějí <b>křižovatku plynule</b> i po otočení v zastávce.',
+    'Při stavění je vidět <b>mřížka terénu</b> se sklonem svahů, u úprav terénu i čísla výšek. Vypneš ji v ☰.',
+    'Jména měst neprosvítají pod tlačítky a ukazatel FPS je pod lištou.',
+  ] },
   { v: '0.153', d: '24. 12. 2026', name: 'Silnice vedle sebe', items: [
     '<b>Silnice vedené těsně vedle sebe</b> se samy nespojí, ani podél ulice ve městě. Platí ve 2D i 3D.',
     '<b>Křižovatka</b> vznikne, když tah na hotové silnici začne, skončí, nebo ji přejede.',

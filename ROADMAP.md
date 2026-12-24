@@ -58,6 +58,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - Kalendář: 12 měsíců po 30 dnech. Rychlost ×1, ×2, ×4 a pauza.
 
 ### Rozhraní a ovládání
+- **Připomínky z telefonu (0.154):** výrazný aktivní nástroj, podezdívky domů ve svahu (`plinth.js`), plynulá dráha aut na křižovatkách (`cartrack.js`), mřížka terénu při stavění (`gridview.js`). *Zbývá ověřit* na telefonu plynulost mřížky a čitelnost na slunci.
 - **3D svět (0.146):** přehledová mapa s filtrem podniků a zboží, popisky podniků v krajině (`mapa.js`, `mapdata.js`, `labels.js`).
 - Ovládání pro dotyk: jeden prst posouvá mapu nebo staví, dva prsty vždy posouvají a přibližují, klepnutí otevírá pole, budovu nebo auto. Na počítači myš a kolečko.
 - Panely: budova (sklad, výroba, les v okolí), depo (nákup aut, seznam aut), auto (trasa, stav, vlaječky, prodej), banka, výběr mostu. Vlevo nahoře je vždy jen jeden panel.
