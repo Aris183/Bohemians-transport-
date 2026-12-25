@@ -16,13 +16,13 @@
 - ✅ Zakázat koleje na velmi prudkém a dlouhém svahu.
 
 ## 3. Ekonomika, údržba a města
-- 🔧 Vozidla se kazí a opotřebovávají moc rychle; srovnat s TTD, četnost poruch do nastavení.
-- 🔧 Výmolů je moc a moc často; automatické opravy zapínané v sídle firmy.
-- 🔧 Vyřazovat stará vozidla z nabídky depa.
-- 🔧 Elektrické vedení jde stavět až od roku 1950, i když továrny fungovaly dřív.
-- 🔧 Letiště zašedlé, dokud není první letadlo.
-- 🔧 Bourat silnice města (zhorší hodnocení, ale musí to jít).
-- 🔧 Reklamní kampaně a další volby ve městě, které fungují proti konkurenci.
+- ✅ Vozidla se kazí a opotřebovávají moc rychle; srovnat s TTD, četnost poruch do nastavení.
+- ✅ Výmolů je moc a moc často; automatické opravy zapínané v sídle firmy.
+- ✅ Vyřazovat stará vozidla z nabídky depa.
+- ✅ Elektrické vedení jde stavět až od roku 1950, i když továrny fungovaly dřív.
+- ✅ Letiště zašedlé, dokud není první letadlo.
+- ✅ Bourat silnice města (zhorší hodnocení, ale musí to jít).
+- ✅ Reklamní kampaně a další volby ve městě, které fungují proti konkurenci.
 
 ## 4. Mosty a lodě
 - ☐ Loď proplouvá mostem: vyšší most, nebo zvedací most, který zastaví vlak.
