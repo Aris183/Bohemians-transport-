@@ -25,7 +25,6 @@ export const CHANGELOG = [
     '<b>Uvítací obrazovka</b> s názvem hry a dobovou fotografií je hned na šířku, i když držíš telefon na výšku. Tlačítko <b>Hrát</b> zapne celou obrazovku a hru otočí.',
     '<b>Tlačítko ⛶</b> nahoře se ukáže, když není zapnutá celá obrazovka. Zbavíš se jím lišty prohlížeče po návratu do hry.',
     '<b>Ukončit hru</b> v nabídce ☰ i v hlavním menu hru uloží a vypne celou obrazovku.',
-    'Oprava: při rychlém otočení pohledu občas zmizely vzdálenější stromy a zůstal po nich jen stín.',
   ] },
   { v: '0.163', d: '25. 12. 2026', name: 'Česká krajina, stromy a točící se kola ve 3D', items: [
     '<b>Česká krajina ve 3D:</b> úzká políčka, od 50. let velké lány, od roku 1995 kvetoucí řepka. Plodiny se mění podle měsíce.',
