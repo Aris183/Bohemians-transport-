@@ -625,12 +625,24 @@ export function trail(k) {
 }
 // Kolona: auto čeká, když je těsně před ním (těsně za jeho nárazníkem, ve stejném pruhu a stejným směrem) jiné auto nebo autobus.
 export const LANE = 0.15;   // auto jede o tolik polí vpravo od středu silnice
-export const lenOf = k => (k.type === 'bus' ? (modelOf(k) || {}).len || 10 : 7.2) / 12;   // délka auta v polích (jako ve vykreslení)
+export const lenOf = k => ((modelOf(k) || {}).len || (k.type === 'bus' ? 10 : 7.2)) / 12;   // délka auta v polích (len v eras.js = délka 3D modelu v metrech)
 const QUEUE_MAX = 800, FACE_V = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+// Nejbližší odbočení na trase (do 2 polí): roh { x, y }, směr za ním a vzdálenost k němu; null = jede se rovně.
+function turnAhead(k) {
+  let x = k.x, y = k.y, s = 0; for (let i = 0; i < k.path.length - 1 && s < 2; i++) {
+    const c = k.path[i], n = k.path[i + 1], f = FACE_V.findIndex(q => q[0] === n.x - c.x && q[1] === n.y - c.y); s += Math.hypot(c.x - x, c.y - y); x = c.x; y = c.y; if (f >= 0 && f !== k.face) return { x, y, s, face: f };
+  }
+  return null;
+}
 function blockedAhead(k, see) {   // see.gap, see.v = mezera k nejbližšímu vozidlu vpředu (do 3 polí) a jeho rychlost, aby auto včas přibrzdilo
-  const [fx, fy] = FACE_V[k.face || 0]; let hit = null;
+  const [fx, fy] = FACE_V[k.face || 0], turn = turnAhead(k); let hit = null;
   for (const v of state.trucks) {
-    if (v === k || !v.out || v.air || v.ship || v.heli || isTrain(v)) continue; const off = offRoad(v); if (!off && v.face !== k.face) continue;   // auto mimo trasu (drive.js) překáží, ať stojí jakkoli
+    if (v === k || !v.out || v.air || v.ship || v.heli || isTrain(v)) continue; const off = offRoad(v);   // auto mimo trasu (drive.js) překáží, ať stojí jakkoli
+    if (!off && v.face !== k.face) {   // za rohem, kam auto právě odbočí, jede jiné stejným směrem: vzdálenost se měří po silnici
+      if (!turn || v.face !== turn.face) continue; const [gx, gy] = FACE_V[turn.face], ax = v.x - turn.x, ay = v.y - turn.y, on = ax * gx + ay * gy; if (on < -1 || on > 2 || Math.abs(-ax * gy + ay * gx) >= 0.3 || (on < 0.05 && -on >= turn.s)) continue;
+      const gap = turn.s + Math.max(0, on) - (lenOf(k) + lenOf(v)) / 2 - 0.12;   // kdo jede rovně a je k rohu blíž, projede první
+      if (gap < see.gap) { see.gap = gap; see.v = v.v || 0; } if (gap <= 0 && !hit) hit = v; continue;
+    }
     const rx = v.x - k.x + (off ? fy * LANE : 0), ry = v.y - k.y - (off ? fx * LANE : 0); if (Math.abs(rx) > 3 || Math.abs(ry) > 3) continue;
     const sn = off ? Math.abs(-Math.sin(headingOf(v)) * fx + Math.cos(headingOf(v)) * fy) : 0;   // stojí napříč?
     const along = rx * fx + ry * fy, across = Math.abs(-rx * fy + ry * fx);
