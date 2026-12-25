@@ -20,6 +20,7 @@
 //  - lodě: přístav u lesní těžby (62, 37) a u druhé pily na jihu řeky (62, 72), osobní přístavy u nábřeží Betova (y 7) a Cetova (y 24); nákladní i osobní loď kotví připravená, stačí je vyslat (proplují pod mosty)
 //  - ukázka domů (x 66–94, y 44–56): všechny podoby podle doby stavby, řada = typ (chalupy, domky, patrové, činžovní, kostely a kulturní dům), zleva od nejstarší; nepatří žádnému městu
 //  - tunely se vjezdem ve svahu a mostem hned za výjezdem (x 44–65, y 2 silnice, y 5 kolej)
+//  - Kunětická hora a Orlík (x 2–9, y 90–92): ukázka hradů ze skutečné mapy
 //  - jih: železniční tunel (x 12–19) a silniční tunel (x 40–47) pod kopcem, svahy podél osy (x 64–78) a kopcovitý terén (x 80–94)
 import { AIR, SAND, T, B, SIZE, COAL_RESERVE, FOREST_STOCK, LOCOS } from './config.js';
 import { state } from './state.js';
@@ -239,6 +240,8 @@ export function buildTestWorld() {
   // ---- pískovna (x 24–26, y 88–90) s jezírkem a plovoucím bagrem, cihelna a auto na písek; kolem volné pozemky na dokoupení ----
   { const x = 24, y = 88; ind('sandpit', B.SANDPIT, x, y, { ...freshPit(x, y), mined: 1900 }); Object.assign(state.inds.sandpit[0].cells[0], { dug: 1900, res: SAND.first - 1900 }); ind('brick', B.BRICK, 34, 87, { n: 0, stone: 0, sand: 0, bricks: 0 }); note('silnice pískovna', commitLine('road', { x: 28, y: 91 }, { x: 38, y: 91 })); note('nakládka písku', put('stop', 29, 91)); note('vykládka písku', put('stop', 36, 91)); note('depo pískovna', put('depot', 32, 90));
     const d = state.depots.find(q => q.x === 32 && q.y === 90), l = [29, 36].map(a => state.stations.find(q => q.x === a && q.y === 91)); if (d && l.every(Boolean)) { note('auto písek', buySandTruck(d)); state.trucks[state.trucks.length - 1].orders = l.map(q => ({ id: q.id })); } }
+  // ---- dva z hradů, které jinak stojí jen na skutečné mapě (hrady.js): levý dolní roh (x 2–9, y 90–92) ----
+  { let n = 0; for (const [k, x, y] of [['kunetice', 2, 90], ['orlik', 7, 90]]) { let ok = true; for (let b = y; b < y + 3; b++) for (let a = x; a < x + 3; a++) if (!bareTile(a, b)) ok = false; if (ok) { placeSight(k, x, y, 3); n++; } } note('hrady ze skutečné mapy', 'postaveno ' + n); }
   state.money = 800000;
   // ohlášená přehrada na břehu řeky (x 62–64, y 48–50, dams.js): 21. 7. se začne napouštět
   state.dams = [{ name: 'Zkušební', year: state.startYear, due: 200, run: [48, 49, 50].map(y => y * N + 62 + '+3').join(), st: 1, told: 2 }];

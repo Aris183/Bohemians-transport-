@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.203', d: '26. 12. 2026', name: 'Další české hrady na skutečné mapě', items: [
+    'Na skutečné mapě Česka i Československa přibylo <b>osm hradů a zámků</b> zhruba na svých místech: Konopiště, Zvíkov, Orlík, Český Šternberk, Kunětická hora, Pernštejn, Bouzov a Helfštýn.',
+    'Jezdí k nim turisté jako k ostatním hradům, stačí osobní zastávka hned vedle.',
+    'Náhodných map se to netýká. V Testovacím světě si prohlédneš Kunětickou horu a Orlík.',
+  ] },
   { v: '0.202', d: '26. 12. 2026', name: 'Drobné opravy vzhledu aut', items: [
     'Nárazníky Tatry 24, 43 a 111 a autobusu Praga NDO <b>už nevisí ve vzduchu</b>, drží je konzoly.',
     'Elektrobus <b>Škoda Perun</b> má čelní sklo s hladkým šikmým spodním okrajem, dřív byl zubatý.',

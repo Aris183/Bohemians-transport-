@@ -8,6 +8,7 @@ import { isKarluv } from '../../src/praha.js';
 import { SUCHDOL } from '../../src/suchdol.js';
 import { CASTLE3D as CZECH3D, visitors } from './castles3d.js';
 import { SLOVAK3D } from './castlessk3d.js';
+import { REAL3D } from './hrady3d.js';
 import { BASE, FINE } from './buf.js';
 import { LAY } from './tex.js';
 import { WALLS, TRIM, SLATE, COPPER } from './houses3d.js';
@@ -75,7 +76,7 @@ function centre(s, w, h, q) {
 
 const cache = new Map(), once = (k, fn) => { let m = cache.get(k); if (!m) cache.set(k, m = make(fn)); return m; };
 // Podoba závislá na roce: Vít má do roku 1929 lešení (věže západního průčelí ještě nejsou hotové), vysílač se staví 1985–1991.
-const CASTLE3D = { ...CZECH3D, ...SLOVAK3D };
+const CASTLE3D = { ...CZECH3D, ...SLOVAK3D, ...REAL3D };
 const stageOf = (s, y) => s.k === 'hradcany' ? (y < 1929 ? 1 : 0) : s.k === 'vysilac' ? (y < 1985 ? -1 : y < 1992 ? 0 : 1) : CITY3D[s.k] ? (y < (sightDef(s).from || 0) ? -1 : s.k === 'dvorec' ? s.id % 4 : s.k === 'hotel' && y >= sightDef(s).to ? 1 : s.k === 'vitkovice' && y < 1998 ? 1 : 0) : isCastle(s) ? (y >= (sightDef(s).late || 1960) ? 1 : 0) : s.id % 7;
 const onSquare = t => state.sights.some(s => s.town === t.id && sightDef(s).square);   // stavba přímo na náměstí (Olomouc, Cheb): sloup se vynechá a kašna uhne do rohu
 const squareKind = (t, y) => { const own = onSquare(t), q = t.sq[0], h = hash(q.x + 3, q.y + 8), village = q.plan === 1; return { village, own, memo: t.name === SUCHDOL && y >= 2017, fountain: !village && t.name !== SUCHDOL && (t.kind > 1 || t.name === 'Praha' || h < 0.5), column: !village && !own && t.name !== SUCHDOL && (t.name === 'Praha' || hash(q.x, q.y + 41) < (t.kind > 1 ? 0.6 : 0.4) || h >= 0.5 && t.kind < 2), big: t.name === 'Praha', y: village ? (y >= 1950 ? 1950 : 0) : y >= 1960 && y < 1995 ? 1960 : 0, v: Math.floor(h * 60), xmas: !village && december() }; };
