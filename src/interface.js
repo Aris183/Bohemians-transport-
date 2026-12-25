@@ -10,6 +10,7 @@ import { settings } from './settings.js';
 import { keep, touching, whenFree } from './keepscroll.js';
 import { th } from './thumbs.js';
 import { isEv, batLine, sendToCharge } from './ebus.js';
+import { closeStopEdit, stopTitle } from './stopui.js';
 import { cityBus, cityFare } from './mhd.js';
 import { wagText, buyTruck, buyBus, buyPlankTruck, buyCoalTruck, buyStoneTruck, buyBrickTruck, buyMailTruck, isMail, buyTrain, addWagon, removeWagon, maxWagons, currentYear, locoOf, wagonOf, isTrain, isPax, wagCount, trainLoad, trainStatus, capOf, isBus, isPlanks, modelOf, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, addOrder, removeOrder, cycleAct, moveOrder, ordersOf, curStop, nextStop, MAX_ORDERS, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
 import { townButtons } from './townui.js';
@@ -148,7 +149,7 @@ export function refreshHud() {
 // Panely nahoře vlevo jsou na stejném místě, proto je otevřený vždy nejvýš jeden:
 // kind = 'info' (budova o), 'truck' (auto o), 'bridge' (plán mostu o), 'loan' (banka) nebo null (zavřít vše).
 export function openPanel(kind, o) {
-  shownPanel = kind; closeFirmEdit();
+  shownPanel = kind; closeFirmEdit(); closeStopEdit();
   state.infoSel = kind === 'info' ? { x: o.x, y: o.y } : null;
   state.truckSel = kind === 'truck' ? o : null;
   state.bridgePlan = kind === 'bridge' ? o : null;
@@ -177,7 +178,7 @@ function drawInfo() {
   bp.replaceChildren();
   if (!info) { state.infoSel = null; shownInfo = null; bp.style.display = 'none'; return; }
   if (hqHere(state.infoSel)) { showFirm(bp, firmUi(showInfo)); bp.appendChild(btn('Zavřít', () => openPanel(null))); bp.style.display = 'flex'; return; }   // sídlo firmy (hqui.js)
-  bp.appendChild(h('div', '<b>' + info.title + '</b>', 'full'));
+  const own = state.stations.find(q => q.x === state.infoSel.x && q.y === state.infoSel.y); if (own) stopTitle(bp, own, { h, btn, say, refresh: showInfo }); else bp.appendChild(h('div', '<b>' + info.title + '</b>', 'full'));
   const depot = isDepotBld(state.bld[state.infoSel.y][state.infoSel.x]) ? depotAt(state.infoSel) : null;
   const s0 = state.infoSel; if (state.bld[s0.y][s0.x] === B.HOUSE && townOfHouse(s0.x, s0.y)) townButtons(bp, { x: s0.x, y: s0.y }, { h, btn, say, redraw: () => showInfo(), done: () => { refreshHud(); state.infoSel ? showInfo() : refreshPanels(); } });   // nahoře, aby byla na telefonu vidět bez posouvání
   const l = h('div', info.lines.join('<br>'), 'full'); l.id = 'bl'; if (!depot || depot.air || depot.heli || depot.port) bp.appendChild(l);   // u depa stačí seznam vozidel níže; letiště ukáže i stání a dráhu

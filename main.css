@@ -309,6 +309,8 @@ canvas.flogo{display:block;flex:none;width:40px;height:40px;touch-action:auto}
 .firmh{display:flex;align-items:center;gap:9px;padding-bottom:5px;border-bottom:3px solid;font-size:16px;overflow-wrap:anywhere;line-height:1.2}
 .firmn{display:flex;gap:6px}
 .firmn input{flex:1;min-width:0;font:inherit;font-size:16px;padding:6px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.3);color:var(--tx)}
+.stopn{display:flex;align-items:center;gap:6px}.stopn b{flex:1;min-width:0}
+#bp .stopn button{flex:none;padding:4px 10px}
 #bp .firmn button,#fp .firmn button{flex:none;padding:6px 10px}
 .firmg{display:flex;flex-wrap:wrap;gap:4px}
 #bp .firmg button,#fp .firmg button{flex:none;width:36px;height:36px;min-width:0;padding:2px;display:flex;align-items:center;justify-content:center;border:2px solid transparent;border-radius:7px;background:rgba(0,0,0,.25)}

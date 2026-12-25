@@ -26,6 +26,7 @@ import { rectDist, groundAt, stW, stH, isWired } from './world.js';
 import { townReach, townById } from './passengers.js';
 import { castleArrived } from './castles.js';
 import { cityArrive, cityBoard, cityBus, cityLoad, cityProblem } from './mhd.js';
+import { isStopWord } from './stopname.js';
 import { noteTown } from './growth.js';
 import { turnTrain, setTrail, nextCentre } from './trainturn.js';
 import { signalHolds, depotBlocked, trainPoints, holdText, oneWayGate, oneWayRoute } from './traffic.js';
@@ -318,7 +319,7 @@ export function stationGone(st) {
   });
   if (!home.length && !cut.length && !idle.length) return;
   const one = home.length === 1;
-  notify('🚏 <b>' + st.name + '</b> ' + (st.port ? 'zbourán' : st.name.startsWith('Zastávka') ? 'zbourána' : st.heli ? 'zbourán' : 'zbouráno') + '.' + (home.length ? ' ' + listOf(home) + (one ? ' nemá kam jet a vrací se' : ' nemají kam jet a vracejí se') + (st.heli ? ' do hangáru.' : st.port ? ' domů.' : ' do depa.') : '') +
+  notify('🚏 ' + (isStopWord(st) && !st.name.startsWith('Zastávka') ? 'Zastávka ' : '') + '<b>' + st.name + '</b> ' + (st.port ? 'zbourán' : isStopWord(st) ? 'zbourána' : st.heli ? 'zbourán' : 'zbouráno') + '.' + (home.length ? ' ' + listOf(home) + (one ? ' nemá kam jet a vrací se' : ' nemají kam jet a vracejí se') + (st.heli ? ' do hangáru.' : st.port ? ' domů.' : ' do depa.') : '') +
     (idle.length ? ' V depu bez trasy: ' + listOf(idle) + '.' : '') + (cut.length ? ' Zkrácená trasa: ' + listOf(cut) + '.' : '') + ' Postav ' + (st.port ? 'přístav' : 'zastávku') + ' znovu na stejném místě, nebo nastav novou trasu.');
 }
 // Nová zastávka st: stojí-li na místě zbourané, vrátí se do tras, kde byla. Vrací větu do hlášky.
@@ -406,13 +407,13 @@ export function busRouteProblem(k) {
   const o = ordersOf(k).map(q => stationById(q.id));
   if (o.length < 2 || o.some(q => !q)) return 'Postav dvě osobní zastávky, v různých městech nebo na dvou koncích jednoho města.';
   if (new Set(o).size < 2) return 'Všechny příkazy mají stejnou zastávku.';
-  for (const a of o) if (stationTown(a) === null) return 'Zastávka ' + a.id + ' nemá v dosahu žádné domy ani hrad.';
+  for (const a of o) if (stationTown(a) === null) return (isStopWord(a) && !a.name.startsWith('Zastávka') ? 'Zastávka ' : '') + a.name + ' nemá v dosahu žádné domy ani hrad.';
   if (new Set(o.map(stationTown)).size < 2) return !cityBus(k) ? 'Všechny zastávky jsou ve stejném městě – sem ' + (isMail(k) ? 'pošta nejezdí, chce do jiných měst.' : 'tudy lidé jezdí jen do jiných měst.') : stationTown(o[0]) < 0 ? 'Všechny zastávky jsou u stejného hradu, spoj ho s městem.' : cityProblem(o);
   return null;
 }
 function busStatus(k) {
   const st = curStop(k);
-  if (k.at && k.path.length === 0) return 'na zastávce ' + k.at + ': ' + (isMail(k) ? 'nakládá se pošta (' : 'nastupují lidé (') + '' + k.load + '/' + capOf(k) + ')';
+  if (k.at && k.path.length === 0) return 'na zastávce ' + ((stationById(k.at) || {}).name || k.at).replace(/^Zastávka /, '') + ': ' + (isMail(k) ? 'nakládá se pošta (' : 'nastupují lidé (') + '' + k.load + '/' + capOf(k) + ')';
   const t = townById(k.dest), city = cityLoad(k), own = city && st && townById(stationTown(st));
   if (city) return 'veze ' + k.load + ' ' + people(k.load) + ' po městě' + (own ? ' ' + own.name : '') + (st ? ', příští zastávka ' + st.name : '');
   return k.load ? 'veze ' + k.load + ' ' + (isMail(k) ? 'ks pošty' : people(k.load)) + (t ? (t.castle ? ' k hradu ' : ' do města ') + t.name : '') : 'jede prázdný na zastávku ' + (st ? st.name.replace(/^Zastávka /, '') : '?');

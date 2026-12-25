@@ -18,6 +18,7 @@ import { pickTool, openGroup, groupOpen } from './build.js';
 import { openRide } from './ride.js';
 import { showReach } from './place.js';
 import { labelAt } from './labels.js';
+import { stopLabelAt } from './stoplabels.js';
 import { paint } from './tiles.js';
 import { M, groundY, rideY, WATER_Y } from './land.js';
 
@@ -30,6 +31,7 @@ export function tapped(px, py) {
   if (pick) return pickTap(px, py);
   const v = S3.fleet.hit(px, py, 26, project); if (v) return openFor('truck', v.k);
   const lb = labelAt(px, py); if (lb) return openFor('info', state.org[lb.y][lb.x]);   // popisek podniku
+  const sl = stopLabelAt(px, py); if (sl) return openFor('info', state.org[sl.y][sl.x]);   // název zastávky
   const h = S3.rig.pick(px, py, height); S3.lastPick = h; if (!h) return closePanels();
   if (state.bld[h.y][h.x]) return openFor('info', state.org[h.y][h.x]);
   if (gateBroken(h.x, h.y) || state.hole[h.y][h.x]) { openFor('hole', { x: h.x, y: h.y }); return; }

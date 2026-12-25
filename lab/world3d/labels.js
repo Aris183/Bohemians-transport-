@@ -45,4 +45,5 @@ export function labelsFrame(t) {
 }
 // Podnik, na jehož popisek hráč klepl (klepnutí jde skrz popisky na krajinu, aby nebránily posouvání).
 export function labelAt(px, py) { if (seeOf('labels')) return null; for (const r of shown.values()) if (!r.hid && Math.abs(px - r.x) <= r.w / 2 + 3 && py <= r.y + 3 && py >= r.y - r.bh - 3) return r.p.m; return null; }
+export const labelBoxes = () => [...shown.values()].map(r => [r.x - r.w / 2 - 2, r.y - r.bh - 2, r.x + r.w / 2 + 2, r.y + 2]);   // kde právě jsou, aby se jim názvy zastávek vyhnuly (stoplabels.js)
 export function initLabels() { document.getElementById('names').after(box); }

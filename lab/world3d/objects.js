@@ -4,6 +4,8 @@ import { N, T, B, SIZE, RENEW, STATION_TYPES } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { heliportParts, industryModel, plantLv, renewModel, platformModel, stopModel, depotModel, airportParts, hqModel } from '../../src/cabtown.js';
 import { hqKey } from '../../src/hqart.js';
+import { signKey } from '../../src/stopsign.js';
+import { yearOf } from '../../src/eras.js';
 import { block, post, mark } from '../../src/cab3d.js';
 import { PADS } from '../../src/heli.js';
 import { portParts } from '../../src/ship3d.js';
@@ -69,7 +71,7 @@ function heliport(b, st) {
   b.kind = KIND.stations; heliportParts().forEach(([dx, dy, md, turn], i) => b.model(once('hp' + i, () => compile(md, { kind: 'plant' })), X(dx), g, Y(dy), turn || 0));
   const px = X(1.9), pz = Y(0.86); b.beam(px, g, pz, px, g + 5.2, pz, 0.14, '#d8dade'); for (let i = 0; i < 4; i++) b.beam(px + i * 0.6, g + 5 - i * 0.12, pz, px + (i + 1) * 0.6, g + 4.88 - i * 0.12, pz, 0.62 - i * 0.1, i % 2 ? '#f2f2ea' : '#e0562e');
 }
-const stopMd = pax => once('st' + pax, () => compile(stopModel(pax), { kind: 'plant', lay: f => f.n[2] > 0.9 ? LAY.concrete : LAY.plain })), depotMd = rail => once('dp' + rail, () => compile(depotModel(rail), { kind: 'house' }));
+const stopMd = pax => { const own = signKey(yearOf(state.day, state.startYear)); return once('st' + pax + own, () => compile(stopModel(pax, own), { kind: 'plant', lay: f => f.n[2] > 0.9 ? LAY.concrete : LAY.plain })); }, depotMd = rail => once('dp' + rail, () => compile(depotModel(rail), { kind: 'house' }));
 const bayAng = (x, y) => { const d = roadArms(x, y)[0] || [0, 1]; return Math.atan2(d[0], -d[1]); };   // zastávka u cesty míří k silnici
 // Tvar náhledu stavby (place.js): [model, natočení] pro zastávku a depo, ostatní jen zvýrazněná pole.
 export function ghostModels(g, plan) {

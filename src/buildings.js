@@ -32,6 +32,7 @@ import { houseDemolition, houseGone, noteTrees, ratingLine, plantTown, bribeTown
 import { castleRows } from './castles.js';
 import { cityBridge } from './praha.js';
 import { sightInfo, sightTitle } from './sightinfo.js';
+import { defaultName } from './stopname.js';
 import { cityMonth, cityText, roadStop } from './mhd.js';
 import { catchment, townReach, paxPerMonth, townById, waitingText } from './passengers.js';
 
@@ -477,8 +478,9 @@ export function confirmGhost() {
   else if (g.mode === 'depot' || g.mode === 'railDepot') state.depots.push({ x: g.x, y: g.y, rail: g.mode === 'railDepot', face: g.face });
   else {
     const id = state.nextStationId++, st = STATION_TYPES[g.mode];
-    state.stations.push({ id, x: g.x, y: g.y, kind: c.kind, size: st.size, axis: c.axis || null, rail: !!st.rail, name: (st.rail ? 'Nádraží ' : 'Zastávka ') + id });
-    msg = 'Postavena <b>' + (st.rail ? 'Nádraží ' : 'Zastávka ') + id + '</b> (' + st.name.toLowerCase() + (c.kind === 'pax' ? ')' + paxNote(g.x, g.y, st.size) + '.' : ', ' + KIND_NAMES[c.kind] + ').');
+    state.stations.push({ id, x: g.x, y: g.y, kind: c.kind, size: st.size, axis: c.axis || null, rail: !!st.rail, name: '' });
+    const ns = state.stations[state.stations.length - 1]; ns.name = defaultName(ns, c.kind === 'pax' ? townById(townReach(ns).town) : null);
+    msg = (st.rail ? 'Postaveno <b>' : /^Zastávka/.test(ns.name) ? 'Postavena <b>' : 'Postavena zastávka <b>') + ns.name + '</b> (' + st.name.toLowerCase() + (c.kind === 'pax' ? ')' + paxNote(g.x, g.y, st.size) + '.' : ', ' + KIND_NAMES[c.kind] + ').');
   }
   if (STATION_TYPES[g.mode]) msg += stationBack(state.stations[state.stations.length - 1]);
   touchPower(); state.ghost = null; state.mode = null; state.redraw = true;
