@@ -1,6 +1,6 @@
 /* Jízda s vozidlem ve 3D světě (ride.js): průhledná vrstva nad krajinou. Pedály a tlačítka řízení mají vzhled ze src/driveui.js. */
 body.ride :is(#top, #ctl, #tools, #subtools, #note, #sig, #place, #pick, #info, #names, #marks, #plants, #stops, #px, #tip, #span, #lp, #fp, #tp, #bp, #hp, #nv, #mapa, #sth, #pops) { display: none !important; }
-body.ride #hint { z-index: 46; bottom: auto; top: calc(60px + env(safe-area-inset-top)); left: 58%; max-width: min(380px, 44vw); pointer-events: none; font-size: 13.5px; padding: 6px 11px; }
+body.ride #hint { z-index: 46; bottom: auto; top: calc(55px + env(safe-area-inset-top)); left: 58%; max-width: min(380px, 44vw); pointer-events: none; font-size: 13.5px; padding: 6px 11px; }
 #cab { position: fixed; inset: 0; z-index: 45; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; color: #fff; }
 #cab.free { pointer-events: none; } #cab.free > * { pointer-events: auto; }
 #cab button { cursor: pointer; -webkit-tap-highlight-color: transparent; }

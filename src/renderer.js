@@ -19,7 +19,7 @@ import { portSpot, portLinks } from './ships.js';
 import { state } from './state.js';
 import { cam } from './camera.js';
 import { hash } from './generation.js';
-import { LANE, laneOf, lenOf, effWagons, locoOf, capOf, modelOf } from './trucks.js';
+import { LANE, laneOf, lenOf, effWagons, locoOf, capOf, haul, modelOf } from './trucks.js';
 import { signalLights, consistTrail } from './traffic.js';
 import { signalPose } from './sigpose.js';
 import { signalPost } from './icons.js';
@@ -729,14 +729,14 @@ function truck(k) {
   const cx = k.x + 0.5 - fy * laneOf(k), cy = k.y + 0.5 + fx * laneOf(k), gz = GV(cx, cy), sp = P(cx, cy), lift = truckLift(k.x + 0.5, k.y + 0.5) + gz;
   if (k.sink) sinkRings(sp[0], sp[1] - gz, k.sink.n);
   ctx.save(); if (sunk) { ctx.beginPath(); ctx.rect(sp[0] - 40, sp[1] - gz - 60, 80, 62); ctx.clip(); ctx.globalAlpha *= 1 - sunk * 0.4; }
-  const cap = capOf(k) || 20, v = v3 !== null && { id: modelOf(k).id, cargo: k.cargo || 'wood', load: k.load || 0, cap, heading: v3, rise: k.sink ? 0 : roadRise(k.x + 0.5, k.y + 0.5, dx, dy) };
+  const hl = haul(k), cap = hl.cap || 20, v = v3 !== null && { id: modelOf(k).id, cargo: hl.cargo || 'wood', load: hl.load, cap, heading: v3, rise: k.sink ? 0 : roadRise(k.x + 0.5, k.y + 0.5, dx, dy) };
   const done3 = v && view3d.road(ctx, k, v, sp[0], sp[1] - lift + sunk * 10, cam.z * dpr, now); if (v && v.wait) pending = true;   // obrázek modelu se ještě připravuje: překreslit i při pauze
   if (!done3 && !k.sink) ellipse(sp[0], sp[1] + 1 - gz, bus ? 11 : 9, 3.5, 'rgba(0,0,0,.25)');
   ctx.translate(0, -lift + sunk * 19);   // na mostě jede auto po mostovce (i po rampě)
   if (!done3) {
-    const look = k.cargo === 'wood' ? Object.assign({ log: 1 }, cargoLook(k)) : cargoLook(k);
+    const look = hl.cargo === 'wood' ? Object.assign({ log: 1 }, cargoLook(hl)) : cargoLook(hl);
     if (off) { const a = hd - f * Math.PI / 2; if (Math.abs(Math.sin(a)) > 0.03) ROT = { cx, cy, c: Math.cos(a), s: Math.sin(a) }; }
-    try { drawCar(ART, { x: cx - 0.5, y: cy - 0.5, face: f }, { kind: bus ? 'bus' : 'truck', lenM: bus ? lenOf(k) * 12 : TRUCK_M, widthM: 2.4, look, full: Math.min(1, (k.load || 0) / cap), cab: k.cargo === 'mail' ? '#d9ae30' : undefined, mail: false, ev: k.bat !== undefined, running: false, now }); } finally { ROT = null; }
+    try { drawCar(ART, { x: cx - 0.5, y: cy - 0.5, face: f }, { kind: bus ? 'bus' : 'truck', lenM: bus ? lenOf(k) * 12 : TRUCK_M, widthM: 2.4, look, full: Math.min(1, hl.load / cap), cab: k.cargo === 'mail' ? '#d9ae30' : undefined, mail: false, ev: k.bat !== undefined, running: false, now }); } finally { ROT = null; }
   }
   if (k.broken > 0) {   // porucha: kouř z kapoty a výstražný trojúhelník
     for (let i = 0; i < 3; i++) { const ph = (now * 0.8 + i / 3) % 1; ctx.globalAlpha = 0.7 * (1 - ph); circle(sp[0] + ph * 6 - 2, sp[1] - 9 - ph * 14, 2 + ph * 4, '#9a9a9a'); }

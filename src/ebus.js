@@ -5,13 +5,13 @@
 import { state, notify } from './state.js';
 import { EV, DAY_TICKS } from './config.js';
 import { VEHICLES, newestIn } from './eras.js';
-import { modelOf, capOf, curStop, vehName, isPax, currentYear, dispatchTruck } from './trucks.js';
+import { modelOf, haul, curStop, vehName, isPax, currentYear, dispatchTruck } from './trucks.js';
 import { powerNet } from './power.js';
 
 export const isEv = k => k.bat !== undefined;
 export const evModel = kind => newestIn(currentYear(), kind, true);        // elektrický model, který se dnes prodává (null = ještě žádný)
 export const evOn = () => currentYear() >= Math.min(...VEHICLES.filter(v => v.electric).map(v => v.from));
-const heavy = k => 1 + EV.load * Math.min(1, (k.load || 0) / (capOf(k) || 1));   // plné vozidlo spotřebuje víc
+const heavy = k => { const c = haul(k); return 1 + EV.load * Math.min(1, c.load / (c.cap || 1)); };   // plné vozidlo spotřebuje víc
 export const rangeLeft = k => Math.round(k.bat * modelOf(k).electric.range / heavy(k));   // na kolik polí po rovině ještě vystačí
 export const drain = (k, d, up) => { k.bat = Math.max(0, k.bat - d / modelOf(k).electric.range * heavy(k) * (up ? EV.hill : 1)); };
 export const evForce = k => isEv(k) && k.bat <= 0 ? EV.empty : 1;          // prázdná baterie: nouzová jízda

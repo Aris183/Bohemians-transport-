@@ -21,6 +21,7 @@ import { liftHolds, nearBridge } from './lift.js';
 import { isShip, sail, settleShip, moorShip, launchShip, waterPath, portStation, portLinks, shipProblem, anchorSpot } from './ships.js';
 import { isEv, evModel, drain, evForce, wantsCharge, plugIn, parkText, driveNote, depotPower, depotFix } from './ebus.js';
 import { roadGrip } from './weather.js';
+import { dropJob } from './jobs.js';
 import { driveStep, offRoad, headingOf, newGoal, backLost, parkedOut } from './drive.js';
 import { spend } from './buildings.js';
 import { book } from './finance.js';
@@ -44,16 +45,16 @@ export const isMail = k => !isTrain(k) && k.cargo === 'mail';   // poštovní au
 export const isPax = k => isBus(k) || (!isTrain(k) && isMail(k));   // jezdí mezi osobními zastávkami (lidé nebo pošta)   // veze cestující (autobus nebo osobní vlak)
 export const isPlanks = k => !isPax(k) && !!CARGO[k.cargo] && CARGO[k.cargo].to === 'town';   // vozidlo, které veze zboží do města (prkna, cihly)
 // Odkud se zboží nakládá (druh podniku, druh budovy, pole se zásobou) a kam se vykládá (podnik, který zboží spotřebuje; n = počet dodaných kusů).
-const SOURCE = { planks: ['sawmill', B.SAWMILL, 'planks'], coal: ['coal', B.COAL, 'coal'], stone: ['quarry', B.QUARRY, 'stone'], sand: ['sandpit', B.SANDPIT, 'sand'], bricks: ['brick', B.BRICK, 'bricks'], grain: ['farm', B.FARM, 'grain'], food: ['mill', B.MILL, 'food'], water: ['well', B.WELL, 'water'], ore: ['iron', B.IRON, 'ore'], steel: ['smelter', B.SMELTER, 'steel'], goods: ['factory', B.FACTORY, 'goods'], fuel: ['border', B.BORDER, 'fuel'], hops: ['hopyard', B.HOPYARD, 'hops'], beer: ['brewery', B.BREWERY, 'beer'], wine: ['vineyard', B.VINEYARD, 'wine'] };
-const SINK = { wood: [['sawmill', B.SAWMILL, 'wood']], coal: [['power', B.POWER, 'coal'], ['smelter', B.SMELTER, 'coal']], stone: [['brick', B.BRICK, 'stone']], sand: [['brick', B.BRICK, 'sand']], grain: [['mill', B.MILL, 'grain'], ['brewery', B.BREWERY, 'grain']], hops: [['brewery', B.BREWERY, 'hops']], water: [['tower', B.TOWER, 'water'], ['hopyard', B.HOPYARD, 'water']], ore: [['smelter', B.SMELTER, 'ore']], steel: [['factory', B.FACTORY, 'steel']], fuel: [['nuclear', B.NUCLEAR, 'fuel']] };   // kam se náklad vykládá (jeden druh může mít víc odběratelů)
-const RATE_KEY = { planks: 'plank', bricks: 'brick' };   // klíč sazby v RATE, když se liší od jména zboží
-const topSource = (cargo, st) => { const S = SOURCE[cargo], L = (list, code) => list.filter(m => m[S[2]] >= 0 && isNearOf(m, code, st)); return [...L(state.inds[S[0]], S[1]), ...(cargo === 'ore' ? L(state.inds.border, B.BORDER) : [])].sort((a, b) => b[S[2]] - a[S[2]])[0]; };   // rudu dává důl i hraniční nádraží (import.js)
+export const SOURCE = { planks: ['sawmill', B.SAWMILL, 'planks'], coal: ['coal', B.COAL, 'coal'], stone: ['quarry', B.QUARRY, 'stone'], sand: ['sandpit', B.SANDPIT, 'sand'], bricks: ['brick', B.BRICK, 'bricks'], grain: ['farm', B.FARM, 'grain'], food: ['mill', B.MILL, 'food'], water: ['well', B.WELL, 'water'], ore: ['iron', B.IRON, 'ore'], steel: ['smelter', B.SMELTER, 'steel'], goods: ['factory', B.FACTORY, 'goods'], fuel: ['border', B.BORDER, 'fuel'], hops: ['hopyard', B.HOPYARD, 'hops'], beer: ['brewery', B.BREWERY, 'beer'], wine: ['vineyard', B.VINEYARD, 'wine'] };
+export const SINK = { wood: [['sawmill', B.SAWMILL, 'wood']], coal: [['power', B.POWER, 'coal'], ['smelter', B.SMELTER, 'coal']], stone: [['brick', B.BRICK, 'stone']], sand: [['brick', B.BRICK, 'sand']], grain: [['mill', B.MILL, 'grain'], ['brewery', B.BREWERY, 'grain']], hops: [['brewery', B.BREWERY, 'hops']], water: [['tower', B.TOWER, 'water'], ['hopyard', B.HOPYARD, 'water']], ore: [['smelter', B.SMELTER, 'ore']], steel: [['factory', B.FACTORY, 'steel']], fuel: [['nuclear', B.NUCLEAR, 'fuel']] };   // kam se náklad vykládá (jeden druh může mít víc odběratelů)
+export const RATE_KEY = { planks: 'plank', bricks: 'brick' };   // klíč sazby v RATE, když se liší od jména zboží
+export const topSource = (cargo, st) => { const S = SOURCE[cargo], L = (list, code) => list.filter(m => m[S[2]] >= 0 && isNearOf(m, code, st)); return [...L(state.inds[S[0]], S[1]), ...(cargo === 'ore' ? L(state.inds.border, B.BORDER) : [])].sort((a, b) => b[S[2]] - a[S[2]])[0]; };   // rudu dává důl i hraniční nádraží (import.js)
 const sinkAt = (cargo, st) => {
   if (cargo === 'grain' || cargo === 'water') { const l = SINK[cargo].flatMap(D => state.inds[D[0]].filter(q => isNearOf(q, D[1], st)).map(q => [q, D])); return l.sort((a, b) => a[0][cargo] - b[0][cargo])[0] || null; }   // víc odběratelů u jedné zastávky (mlýn a pivovar): dostane ten, kdo má míň
   for (const D of SINK[cargo] || []) { const m = state.inds[D[0]].find(q => isNearOf(q, D[1], st)); if (m) return [m, D]; } return null; };   // odběratel nákladu u zastávky st
 const deliver = (cargo, st, n) => { const f = sinkAt(cargo, st); if (f) { f[0].n += n; f[0][f[1][2]] = (f[0][f[1][2]] || 0) + n; } };
 // Kolik zboží cargo ještě přijme příjemce u zastávky st (vodojem a huť mají omezený sklad; ostatní podniky berou vše).
-const SINK_MAX = { tower: TOWER_STOCK_MAX, smelter: SMELTER_STOCK_MAX, brewery: BEER.input, hopyard: BEER.waterMax, nuclear: p => fuelCap(p) };   // vodojem, huť a jaderná elektrárna mají omezený sklad vstupu; ostatní podniky berou vše
+export const SINK_MAX = { tower: TOWER_STOCK_MAX, smelter: SMELTER_STOCK_MAX, brewery: BEER.input, hopyard: BEER.waterMax, nuclear: p => fuelCap(p) };   // vodojem, huť a jaderná elektrárna mají omezený sklad vstupu; ostatní podniky berou vše
 const sinkRoom = (cargo, st) => { if (!SINK[cargo]) return Infinity; const f = sinkAt(cargo, st); if (!f) return 0; const max = SINK_MAX[f[1][0]], cap = typeof max === 'function' ? max(f[0]) : max; return cap === undefined ? Infinity : Math.max(0, cap - f[0][f[1][2]]); };
 const CARGO_NAME = { pax: 'osobní', mail: 'pošta', ...Object.fromEntries(Object.entries(CARGO).map(([id, c]) => [id, c.name])) };
 const cargoName = k => CARGO_NAME[k.cargo] || k.cargo;
@@ -93,7 +94,9 @@ export const wagList = k => k.wagons || [];
 export const wagCount = k => wagList(k).length;
 export const effWagons = k => wagList(k).slice(0, maxWagons(k));   // vagóny, které se vejdou na nástupiště trasy a za lokomotivu
 export const trainLoad = k => wagList(k).reduce((a, w) => a + (w.load || 0), 0);
-export const capOf = k => isTrain(k) ? effWagons(k).reduce((a, w) => a + wagonOf(w.cargo).cap, 0) : isMail(k) && !isHeli(k) ? MAIL_CAP : modelOf(k).cap;
+export const capOf = k => isTrain(k) ? effWagons(k).reduce((a, w) => a + wagonOf(w.cargo).cap, 0) : isMail(k) && !isHeli(k) ? MAIL_CAP : k.job && k.job.got ? 0 : modelOf(k).cap;   // se zakázkou na korbě (jobs.js) se už nic jiného nevejde
+// Co auto opravdu veze (váha a kresba nákladu): náklad zakázky, jinak běžný.
+export const haul = k => k.job && k.job.got ? { cargo: k.job.c, load: k.job.got, cap: modelOf(k).cap } : { cargo: k.cargo, load: k.load || 0, cap: capOf(k) };
 // Zůstatková hodnota: dokud vozidlo nevyjelo na trať, je to celá cena nákupu (můžeš ho vrátit, když sis spletl sestavu); od prvního výjezdu klesá
 // plynule s časem po celou životnost až na SELL_FLOOR ceny.
 export const valueShare = k => k.firstOut == null ? 1 : Math.max(SELL_FLOOR, 1 - (state.day - k.firstOut) / (TRUCK_LIFE * 360) * (1 - SELL_FLOOR));
@@ -183,7 +186,7 @@ function buyVehicle(d, type, cargo = 'wood', model = roadModel(type === 'bus' ? 
 // Prodá auto, které stojí v depu (vrátí polovinu ceny).
 export function sellTruck(k) {
   if (k.out) return vehName(k) + ' je na cestě. Nejdřív ho pošli do depa.';
-  const p = sellPrice(k);
+  const p = sellPrice(k); if (k.job) dropJob(k);
   state.trucks = state.trucks.filter(t => t !== k);
   state.money += p; book('sale', p); state.hudDirty = true; state.redraw = true;
   state.pops.push({ x: k.home.x, y: k.home.y, t: 0, text: '+' + p + ' Kč' });
@@ -436,7 +439,7 @@ export function checkTruckAges() {
 }
 
 // Je podnik m (druh budovy code) dost blízko zastávky st?
-const isNearOf = (m, code, st) => rectDist(st.x, st.y, stW(st), m.x, m.y, SIZE[code], stH(st)) <= nearOf(m);
+export const isNearOf = (m, code, st) => rectDist(st.x, st.y, stW(st), m.x, m.y, SIZE[code], stH(st)) <= nearOf(m);
 
 // ---- překládka: sklad zboží v zastávce ----
 // Příkaz „složit“ (act 'drop') vyloží náklad do skladu zastávky st.cs[zboží] = [dávka]; příkaz „naložit ze skladu“ (act 'pick') ho naloží.
