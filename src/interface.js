@@ -4,7 +4,7 @@ import { SAND } from './config.js';
 import { canGrow, plotCost, plotsAround } from './sandpit.js';
 import { weatherInfo } from './weather.js';
 import { initDepotUI, buildDepot, closeNew, refreshNew, depotSigOf } from './depotui.js';
-import { priceOf, AIR_YEAR, POWER_YEAR, EXPORT, HELI, RENEW, BIG_AIRPORT_YEAR, isAirport, WIRE_YEAR, DAY_TICKS, INTEREST, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode, INDUSTRY_TYPES } from './config.js';
+import { priceOf, AIR_YEAR, POWER_YEAR, EXPORT, HELI, RENEW, BIG_AIRPORT_YEAR, isAirport, WIRE_YEAR, DAY_TICKS, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode, INDUSTRY_TYPES } from './config.js';
 import { wagonsOn } from './import.js';
 import { state } from './state.js';
 import { stationIcon, toolIcon, signalIcon } from './icons.js';
@@ -25,6 +25,7 @@ import { borrow, repay, monthlyInterest, running, runningOf, truckMonthCost, roa
 import { cycleSpeed } from './gameLoop.js';
 import { eraOf, yearOf, VEHICLES } from './eras.js';
 import { FIN_INCOME, FIN_EXPENSE, sumOf } from './finance.js';
+import { level, monthRate } from './difficulty.js';
 import { monthBill, billSum, trend, monthsLeft, losers } from './outlook.js';
 import { playerParts, playerValue } from './rivals.js';
 import { showRivals } from './rivalui.js';
@@ -550,8 +551,8 @@ function drawFleet() {
 }
 function showLoan() {
   const lp = el('lp');
-  lp.innerHTML = '<div style="width:100%;margin-bottom:6px">Dluh: <b>' + state.loan + ' Kč</b> · úrok ' + Math.round(INTEREST * 1000) / 10 + ' % měsíčně' +
-    (state.loan ? ' (≈ ' + monthlyInterest() + ' Kč)' : '') + '<br>Limit půjčky: ' + LOAN.max + ' Kč' +
+  lp.innerHTML = '<div style="width:100%;margin-bottom:6px">Dluh: <b>' + state.loan + ' Kč</b> · úrok ' + Math.round(monthRate() * 1000) / 10 + ' % měsíčně' +
+    (state.loan ? ' (≈ ' + monthlyInterest() + ' Kč)' : '') + '<br>Limit půjčky: ' + LOAN.max + ' Kč · obtížnost ' + level().name + ' (bankrot po ' + level().red + ' měsících v mínusu)' +
     '<br><small>Provoz (' + running().name + ', změníš v Nastavení): auta ' + state.trucks.reduce((a, k) => a + truckMonthCost(k), 0) + ' Kč, silnice ' + roadMonthCost() + ' Kč, přístavy ' + portsMonthCost() + ' Kč a letiště ' + airportsMonthCost() + ' Kč tento měsíc' +
     (state.lastCosts ? '; minulý měsíc auta ' + state.lastCosts.trucks + ' Kč, silnice ' + state.lastCosts.roads + ' Kč' + (state.lastCosts.airports ? ', letiště ' + state.lastCosts.airports + ' Kč' : '') : '') + '<br>Ceny: ' + (econ.factor >= 1.005 ? '+' + Math.round((econ.factor - 1) * 100) + ' % oproti roku ' + START_YEAR : 'jako v roce ' + START_YEAR) + ' (inflaci změníš v Nastavení)</small></div>' +
     '<button id="lb">Půjčit ' + LOAN.step + '</button><button id="lr">Splatit ' + LOAN.step + '</button><button id="lc">Zavřít</button>';

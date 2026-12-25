@@ -1,5 +1,6 @@
 // Výhled firmy: co a za co se bude platit příští měsíc, jak dlouho vydrží peníze a která vozidla prodělávají. Jen počítá ze stavu hry, nezná obrazovku.
-import { BANKRUPT_MONTHS, priceOf } from './config.js';
+import { priceOf } from './config.js';
+import { level } from './difficulty.js';
 import { state, notify } from './state.js';
 import { running, truckMonthCost, monthlyInterest, wireTiles } from './economy.js';
 import { cityBridgeTiles } from './praha.js';
@@ -33,5 +34,5 @@ export function closeVehicle(k) { const net = (k.earned || 0) - (k.costs || 0); 
 // Včasné varování, dřív než firma spadne do mínusu; nejvýš jednou za čtvrt roku.
 export function warnAhead() {
   const n = monthsLeft(); if (n === null || n >= 4 || state.day - (state.firm.warned ?? -999) < 90) return; state.firm.warned = state.day;
-  const l = losers(); notify('📉 <b>Firma měsíčně prodělává ' + -trend() + ' Kč.</b> Peníze takhle dojdou ' + (n < 1 ? 'už příští měsíc' : 'asi za ' + n + (n === 1 ? ' měsíc' : ' měsíce')) + ' a po ' + BANKRUPT_MONTHS + ' měsících v mínusu firma zkrachuje.' + (l.length ? ' Prodělává vozidel: ' + l.length + '.' : '') + ' Rozpis je v Přehledu → Finance.');
+  const l = losers(); notify('📉 <b>Firma měsíčně prodělává ' + -trend() + ' Kč.</b> Peníze takhle dojdou ' + (n < 1 ? 'už příští měsíc' : 'asi za ' + n + (n === 1 ? ' měsíc' : ' měsíce')) + ' a po ' + level().red + ' měsících v mínusu firma zkrachuje.' + (l.length ? ' Prodělává vozidel: ' + l.length + '.' : '') + ' Rozpis je v Přehledu → Finance.');
 }
