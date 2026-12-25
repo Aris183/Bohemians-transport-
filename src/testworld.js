@@ -210,7 +210,7 @@ export function buildTestWorld() {
   // ---- historické město s náměstím, turistická linka na Karlštejn a ukázka pražských památek (x 1–44, y 71–80) ----
   { const t = buildTown(4, 'Telč', 1, 8, 75, makeRng(7), { plan: 3, r: 4 }); const q = t && t.sq && t.sq[0]; note('město s náměstím', t ? 'postaveno, náměstí ' + (q ? q.w + ' × ' + q.h : 'chybí') : 'nevešlo se');
     if (q) { state.towns.push(t); const Y = q.y + q.h, x0 = q.x + q.w, c = placeSight('karlstejn', 40, Y - 3, 1); note('hrad', c ? 'postaven' : 'nevešel se');
-      note('silnice k hradu', commitLine('road', { x: x0, y: Y }, { x: 43, y: Y })); note('zastávka náměstí', put('paxStop', q.x + 1, Y)); note('zastávka hrad', put('paxStop', 39, Y)); const st = state.stations.slice(-2); note('depo hrad', put('depot', 35, Y + 1));
+      [[x0, q.y - 1, x0 + 4, q.y - 1], [x0 + 4, q.y - 1, x0 + 4, Y], [x0 + 4, Y, 43, Y]].forEach(([ax, ay, bx, by]) => note('silnice k hradu', commitLine('road', { x: ax, y: ay }, { x: bx, y: by }))); note('zastávka náměstí', put('paxStop', q.x + 1, Y)); note('zastávka hrad', put('paxStop', 39, Y)); const st = state.stations.slice(-2); note('depo hrad', put('depot', 35, Y + 1));
       note('autobus hrad', buyBus(state.depots[state.depots.length - 1])); state.trucks[state.trucks.length - 1].orders = st.map(q => ({ id: q.id }));
       [['tyn', 18], ['orloj', 21], ['prasna', 23], ['vysilac', 25], ['hradcany', 29]].forEach(([k, x]) => { const [w, h] = spanOf(k, 1); placeSight(k, x, Y - h, 1); }); note('pražské památky', 'postaveno ' + (state.sights.filter(q => q.x >= 18 && q.x < 36).length)); } }
   state.money = 800000;

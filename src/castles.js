@@ -43,7 +43,7 @@ export function generateCastles(rng) {
 }
 
 // ---------- turisté ----------
-const FULL = 400;   // tolik obyvatel v dosahu městské zastávky dá hradu plný počet turistů
+export const TOUR_FULL = 400, CASTLE_COUNTS = '2 až 4';   // tolik obyvatel v dosahu městské zastávky dá hradu plný počet turistů
 const SEASON = [0.2, 0.2, 0.2, 0.6, 0.9, 1.3, 1.3, 1.3, 0.9, 0.6, 0.2, 0.2];
 export const seasonNow = () => SEASON[Math.floor((state.day % 360) / 30)];
 export const castleEra = y => y < 1930 ? 0.6 : y < 1939 ? 0.8 : y < 1946 ? 0.3 : y < 1960 ? 0.8 : y < 1990 ? 1 : 1.3;
@@ -69,7 +69,7 @@ export function castleHome(st, c, served, max) {
 export function touristStep(stops, max) {
   for (const c of castles()) {
     const list = stops(c); if (!list.length) continue; const n = touristsPerMonth(c) / 30 / DAY_TICKS / list.length;
-    for (const { st, pop } of list) { st.tur = (st.tur || 0) + n * Math.min(1, pop / FULL); let k = Math.floor(st.tur); if (!k) continue; st.tur -= k; st.pax = st.pax || {}; k = Math.min(k, max - Object.values(st.pax).reduce((s, q) => s + q, 0)); if (k > 0) st.pax[-c.id] = (st.pax[-c.id] || 0) + k; }
+    for (const { st, pop } of list) { st.tur = (st.tur || 0) + n * Math.min(1, pop / TOUR_FULL); let k = Math.floor(st.tur); if (!k) continue; st.tur -= k; st.pax = st.pax || {}; k = Math.min(k, max - Object.values(st.pax).reduce((s, q) => s + q, 0)); if (k > 0) st.pax[-c.id] = (st.pax[-c.id] || 0) + k; }
   }
 }
 const f1 = n => Math.round(n).toLocaleString('cs-CZ');
