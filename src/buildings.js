@@ -533,20 +533,14 @@ export function inspectDemolish(t, fromDrag) {
 }
 // Rovný tah buldozerem, který začal na ulici města, bourá i ulice; n = kolik jich v náhledu už prošlo.
 const razeDrag = tiles => (tiles.length && state.road[(tiles.from || tiles[0]).y][(tiles.from || tiles[0]).x] === 2 && (tiles.every(t => t.x === tiles[0].x) || tiles.every(t => t.y === tiles[0].y)) ? { street: true, n: 0 } : true);
-function doDemolish(t, fromDrag, quiet) {
-  const i = inspectDemolish(t, fromDrag);
-  if (!i.ok) return i;
-  const { kind, cost, b, o } = i;
-  if (kind === 'signal') { removeSignalAt(t.x, t.y); (state.sfxQ || (state.sfxQ = [])).push('raze'); state.redraw = true; return { ok: true, msg: 'Semafor odstraněn, kolej zůstala. Dalším klepnutím zbouráš i ji.' }; }
-  const run = i.run;
-  if (cost > 0 && state.money < cost) return { ok: false, msg: 'Bourání stojí ' + cost + ' Kč, nemáš dost peněz.' };
-  if (cost < 0) { state.money -= cost; book('scrap', -cost); state.hudDirty = true; state.redraw = true; if (!quiet) state.pops.push({ x: t.x, y: t.y, t: 0, text: '+' + (-cost) + ' Kč' }); }   // výkup železa z kolejí
-  else spend(cost, t.x, t.y, quiet);
+// Odstraní z mapy to, co popisuje i (viz inspectDemolish): stavbu, cestu, most, tunel nebo les i s vazbami na ně. Peníze ani oprávnění neřeší. Vrací text pro hráče.
+function raze(t, i) {
+  const { kind, cost, b, o, run } = i;
   (state.sfxQ || (state.sfxQ = [])).push('raze'); let more = '';   // zvuk bourání (sound.js)
   const wired = b === B.RSTOP && stationAtTile(t.x, t.y) || null, freed = wired ? [] : run ? run.slice() : [t];
   if (wired) for (let a = 0; a < stW(wired); a++) for (let c = 0; c < stH(wired); c++) freed.push({ x: wired.x + a, y: wired.y + c });
   freed.forEach(q => { state.keepClear[q.y * N + q.x] = state.day + KEEP_CLEAR_DAYS; }); if (b && !wired) for (let y = o.y; y < o.y + bldH(b); y++) for (let x = o.x; x < o.x + SIZE[b]; x++) state.keepClear[y * N + x] = state.day + KEEP_CLEAR_DAYS;   // město tu chvíli nestaví (growth.js)
-  if (kind === 'house') return { ok: true, msg: razeHouse(o, cost, false) };
+  if (kind === 'house') return razeHouse(o, cost, false);
   if (b) {
     const rs = b === B.RSTOP ? stationAtTile(t.x, t.y) : null, gone = rs || state.stations.find(s => s.x === o.x && s.y === o.y);
     if (rs) splitStation(rs, stW(rs), stH(rs));
@@ -571,7 +565,33 @@ function doDemolish(t, fromDrag, quiet) {
   else { noteTrees(t.x, t.y, -1); state.map[t.y][t.x] = T.GRASS; state.stock[t.y][t.x] = 0; }   // zbouraný les už nenaroste
   dropWire(freed);   // trolej zmizí s kolejí
   state.trucks.forEach(k => { if (k.out) k.path = []; });   // jedoucí auta si najdou cestu znovu
-  touchPower(); railsTouched(); state.redraw = true;
+  touchPower(); railsTouched(); state.redraw = true; return more;
+}
+// Zboří, co na poli zbylo, bez placení a povolení (pád letadla, crash.js); jedno volání = jedna vrstva. busy(pole) = stojí na některém z nich ještě někdo?
+// Vrací druh (house, depot, station, tunnel, bridge, rail, road, street, forest, pline), nebo null: nic tu není, nebo to vydrží (podniky, elektrárny, sídlo, letiště, přístav, tunel, kostel).
+export function crashRaze(t, busy) {
+  const b = state.bld[t.y][t.x], o = b ? { ...state.org[t.y][t.x] } : null; let kind, run;
+  if (b === B.HOUSE) { if (!houseDemolition(t.x, t.y, true).ok) return null; kind = 'house'; }
+  else if (b === B.DEPOT || b === B.RDEPOT) kind = 'depot';
+  else if ([B.LOAD, B.UNLOAD, B.PAX, B.STOP, B.RSTOP].includes(b)) {
+    kind = 'station'; const s = b === B.RSTOP && stationAtTile(t.x, t.y), all = []; if (s) { for (let x = 0; x < stW(s); x++) for (let y = 0; y < stH(s); y++) all.push({ x: s.x + x, y: s.y + y }); if (busy(all)) return null; }
+  } else if (b || state.tunnel[t.y][t.x]) return null;
+  else if (state.bridge[t.y][t.x]) {
+    kind = 'bridge'; const id = state.bridge[t.y][t.x], dx = bridgeAxis(t.x, t.y) === 'x' ? 1 : 0, dy = 1 - dx, same = q => inMap(q.x, q.y) && state.bridge[q.y][q.x] === id; let a = t; while (same({ x: a.x - dx, y: a.y - dy })) a = { x: a.x - dx, y: a.y - dy };
+    run = []; for (let q = { x: a.x, y: a.y }; same(q); q = { x: q.x + dx, y: q.y + dy }) run.push(q); if (busy(run)) return null;
+  } else kind = state.rail[t.y][t.x] ? 'rail' : state.road[t.y][t.x] === 2 ? 'street' : state.road[t.y][t.x] ? 'road' : state.map[t.y][t.x] === T.FOREST ? 'forest' : state.pline[t.y][t.x] ? 'pline' : null;
+  if (kind) raze(t, { kind, cost: 0, b, o, run }); return kind;
+}
+function doDemolish(t, fromDrag, quiet) {
+  const i = inspectDemolish(t, fromDrag);
+  if (!i.ok) return i;
+  const { kind, cost, b, o } = i;
+  if (kind === 'signal') { removeSignalAt(t.x, t.y); (state.sfxQ || (state.sfxQ = [])).push('raze'); state.redraw = true; return { ok: true, msg: 'Semafor odstraněn, kolej zůstala. Dalším klepnutím zbouráš i ji.' }; }
+  const run = i.run;
+  if (cost > 0 && state.money < cost) return { ok: false, msg: 'Bourání stojí ' + cost + ' Kč, nemáš dost peněz.' };
+  if (cost < 0) { state.money -= cost; book('scrap', -cost); state.hudDirty = true; state.redraw = true; if (!quiet) state.pops.push({ x: t.x, y: t.y, t: 0, text: '+' + (-cost) + ' Kč' }); }   // výkup železa z kolejí
+  else spend(cost, t.x, t.y, quiet);
+  const more = raze(t, i); if (kind === 'house') return { ok: true, msg: more };
   return { ok: true, msg: (kind === 'tunnel' ? 'Tunel zbourán' : kind === 'bridge' ? 'Most zbourán' : kind === 'forest' ? 'Les vykácen' : kind === 'pline' ? 'Vedení odstraněno' : kind === 'subst' ? 'Měnírna zbourána' : kind === 'exportSub' ? 'Rozvodna zbourána' : kind === 'street' ? 'Ulice města zbourána' : 'Zbouráno') + (cost < 0 ? ' – výkup ' + (kind === 'pline' ? 'drátu' : 'železa') + ' +' + (-cost) + ' Kč.' : ' (' + cost + ' Kč).') + more };
 }
 export const demolish = t => doDemolish(t, false).msg;

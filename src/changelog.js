@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.165', d: '25. 12. 2026', name: 'Řízení letadla a parašutista', items: [
+    '<b>Letadlo i vrtulník jde ve 3D řídit</b> z kabiny: vzlet, let i přistání, s pomocí u dráhy. V panelu letadla dej Z kabiny a řízení → Řídit.',
+    '<b>Parašutista:</b> z letadla jde vyskočit, otevřít padák a mířit na terč. Za přesnost jsou body.',
+    '<b>Pád letadla</b> zboří, co je pod ním: dům, silnici, depo, koleje, zastávku i les. Podniky a letiště vydrží, lidé vždy vyváznou.',
+    'Nastavení → Náklady, poruchy a nehody: <b>bezpečný režim</b> bez škod.',
+  ] },
   { v: '0.164', d: '25. 12. 2026', name: 'Uvítací obrazovka, celá obrazovka a ukončení hry', items: [
     '<b>Uvítací obrazovka</b> s názvem hry a dobovou fotografií je hned na šířku, i když držíš telefon na výšku. Tlačítko <b>Hrát</b> zapne celou obrazovku a hru otočí.',
     '<b>Tlačítko ⛶</b> nahoře se ukáže, když není zapnutá celá obrazovka. Zbavíš se jím lišty prohlížeče po návratu do hry.',

@@ -34,9 +34,9 @@ const standsTaken = st => state.trucks.filter(t => t.out && t.stand && t.stand.i
 export const freeStands = st => { const n = standCount(st), used = standsTaken(st).map(t => t.stand.n), l = []; for (let i = 0; i < n; i++) if (!used.includes(i)) l.push(i); return l; };
 export const circling = st => planes().filter(t => t.ph === 'circle' && t.toId === st.id);
 export const onAirport = st => planes().filter(t => near(t, st));
-function takeStand(k, st, force) { const l = freeStands(st); if (!l.length && !force) return false; k.stand = { id: st.id, n: l.length ? l[0] : -1 }; return true; }
+export function takeStand(k, st, force) { const l = freeStands(st); if (!l.length && !force) return false; k.stand = { id: st.id, n: l.length ? l[0] : -1 }; return true; }
 
-function go(k, ph, fp) { k.ph = ph; k.fp = fp; k.fs = 0; k.tw = 0; state.hudDirty = true; }
+export function go(k, ph, fp) { k.ph = ph; k.fp = fp; k.fs = 0; k.tw = 0; state.hudDirty = true; }
 // Letadlo ze starší hry (nebo právě koupené) fázi nemá: ve vzduchu pokračuje k cíli, na zemi se postaví na stání.
 function setup(k) {
   k.fs = 0; k.tw = 0; k.hold = 0; k.rw = null; k.stand = null; delete k.seg; delete k.wasFlying;
@@ -112,6 +112,7 @@ export function departTo(k, m, here, to) {
 }
 // Letadlo na stání musí uvolnit místo: někdo už dlouho krouží a stojí tu nejdéle.
 export function mustHurry(k, st) {
+  if (k.drive && k.drive.go) { k.drive.go = 0; return true; }   // hráč v kabině nechce čekat na naložení (fly.js)
   if (!circling(st).some(t => t.hold > HURRY && !t.returning) || freeStands(st).length) return false;
   return !standsTaken(st).some(t => t !== k && t.ph === 'stand' && (t.stay || 0) > (k.stay || 0));
 }

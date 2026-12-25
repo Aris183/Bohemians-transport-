@@ -42,9 +42,9 @@
 - ☐ (až úplně poslední) Pískovna: zvětšující se jáma s vodou, těžební loďka, dokupování pozemků v okolí.
 
 ## 7. Létání
-- ☐ Řízení letadla.
-- ☐ Parašutista: výskok, padák, přistání.
-- ☐ Pád letadla rozbije dům, silnici, depo, koleje, vlak, zastávku nebo stromy; továrny vydrží.
+- ✅ Řízení letadla.
+- ✅ Parašutista: výskok, padák, přistání.
+- ✅ Pád letadla rozbije dům, silnici, depo, koleje, vlak, zastávku nebo stromy; továrny vydrží.
 
 ## 8. Spuštění hry (25. 12. ráno)
 - ✅ Tlačítko „Ukončit hru“ (uloží a zavře).

@@ -208,6 +208,7 @@ function showSettings() {
     ['Inflace cen: ' + (INFLATION[settings.inflation] || INFLATION.mid).name, () => { settings.inflation = INFL_NEXT[settings.inflation] || 'high'; saveSettings(); syncPrices(); showSettings(); }],
     ['Poruchy vozidel: ' + (BREAKDOWNS[settings.breakdowns] || BREAKDOWNS.low).name, () => { settings.breakdowns = after(BREAKDOWNS, settings.breakdowns); saveSettings(); showSettings(); }],
     ['Výmoly na silnicích: ' + (HOLES[settings.holes] || HOLES.low).name, () => { settings.holes = after(HOLES, settings.holes); saveSettings(); showSettings(); }],
+    ['Nehody letadel: ' + (settings.crashDamage === false ? 'bezpečný režim' : 'se škodami'), () => { settings.crashDamage = settings.crashDamage === false; saveSettings(); showSettings(); }],
     ['Co je nového (seznam změn)', showChangelog],
     ['Zpět', back],
   ], (flat ? '' : 'Kvalitu 3D grafiky a ukazatel výkonu najdeš přímo ve hře: ☰ → Nastavení.<br>') + costsNote());
