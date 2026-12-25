@@ -1,5 +1,5 @@
 // Hlavní menu, pauza (☰), výběr pozice pro ukládání a načítání, Nastavení.
-import { CESKO_SIZE } from './cesko.js';
+import { REAL_MAPS } from './cesko.js';
 import { state } from './state.js';
 import { settings, saveSettings, applySettings } from './settings.js';
 import { resize } from './renderer.js';
@@ -87,12 +87,12 @@ let testYear = 0;   // 0 = hráč nevybral: ve 3D světě 1970 (jezdí všechny 
 function showNewGame() {
   show('Nová hra', [
     ['🚂 Volná hra', () => showFreeGame()],
-    ['🗺️ Skutečné Česko', () => showCesko()],
+    ['🗺️ Skutečná mapa (Česko, Československo)', () => showCesko()],
     ['🧪 Testovací svět', () => showTestWorld()],
     ...(window.BT_LAB ? [BACK_HOME] : flat ? [['🚂 2D mapa s 3D modely', () => { location.href = new URL('../lab/', import.meta.url).href; }]] : []),   // adresa podle umístění tohoto souboru, ne podle otevřené stránky (z lab/ by vedla na lab/lab/ = 404)
     ['📖 Příběh (připravujeme)', () => {}, true],   // průběh historie na skutečné mapě, viz ROADMAP
     ['Zpět', state.bankrupt ? showBankrupt : showMain],
-  ], '<b>Volná hra:</b> vlastní firma od roku ' + START_YEAR + ' na náhodné mapě.<br><b>Skutečné Česko:</b> totéž na velké mapě se skutečným terénem, řekami, městy a průmyslem.<br><b>Testovací svět:</b> malá mapa, kde je všechno postavené, na zkoušení novinek.' + (flat ? '' : '<br>Hraje se ve 3D světě.'), !flat);
+  ], '<b>Volná hra:</b> vlastní firma od roku ' + START_YEAR + ' na náhodné mapě.<br><b>Skutečná mapa:</b> totéž na Česku nebo celém Československu se skutečným terénem, řekami, městy a průmyslem.<br><b>Testovací svět:</b> malá mapa, kde je všechno postavené, na zkoušení novinek.' + (flat ? '' : '<br>Hraje se ve 3D světě.'), !flat);
 }
 // Okno s parametry nové hry: tabulka, kde jsou všechny možnosti vidět najednou a vybraná je zvýrazněná.
 // rows = [název, [[hodnota, popisek], …], vybraná hodnota, co udělat po výběru]. Nový parametr = nový řádek.
@@ -122,9 +122,10 @@ function showFreeGame() {
     ['Výmoly', Object.entries(HOLES).map(([k, q]) => [k, cap(q.name)]), HOLES[settings.holes] ? settings.holes : 'low', v => { settings.holes = v; saveSettings(); }],
   ], 'Začít hru', () => (flat ? handlers.onNew({ ...newGame }) : go3d('nova&' + new URLSearchParams(newGame), ['▶ Začít tuhle hru na 2D mapě', () => { setFlat(true); handlers.onNew({ ...newGame }); }])));
 }
-const real = { terrain: 'cesko', size: CESKO_SIZE, towns: 'mid', industry: 'mid', water: 'mid', rivals: RIVAL_DEFAULT };
+const real = { terrain: 'cesko', size: REAL_MAPS.cesko.size, towns: 'mid', industry: 'mid', water: 'mid', rivals: RIVAL_DEFAULT };
 function showCesko() {
-  showSetup('Skutečné Česko', [
+  showSetup('Skutečná mapa', [
+    ['Mapa', Object.entries(REAL_MAPS).map(([k, m]) => [k, m.name + ' ' + sizeName(...String(m.size).split('x'))]), real.terrain, v => { real.terrain = v; real.size = REAL_MAPS[v].size; }],
     ['Města', [['mid', 'Všechna'], ['few', 'Jen větší']], real.towns, v => { real.towns = v; }],
     ['Průmysl', Object.entries(INDUSTRY_COUNTS).map(([k, q]) => [k, q.name]), real.industry, v => { real.industry = v; }],
     ['Konkurence', Object.entries(RIVAL_LEVELS).map(([k, q]) => [k, q.name[0].toUpperCase() + q.name.slice(1)]), real.rivals, v => { real.rivals = v; }],

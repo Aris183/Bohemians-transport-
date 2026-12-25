@@ -147,7 +147,7 @@ function restore(d) {
   GRIDS.forEach(f => { d[f] = unpack(d[f], f === 'hgt' ? d.size + 1 : d.size, f === 'org' ? orgIn(d.size) : null); });
   if (d.map.length !== (d.sizeY || d.size) || d.hgt.length !== (d.sizeY || d.size) + 1) return 'Uložená hra je poškozená.';
   setMapSize(d.size, d.sizeY);   // hra se nahraje ve své velikosti mapy
-  FIELDS.forEach(f => { state[f] = d[f]; }); state.real = d.real === 'cesko' ? 'cesko' : null;
+  FIELDS.forEach(f => { state[f] = d[f]; }); state.real = d.real === 'cesko' || d.real === 'csr' ? d.real : null;
   CROP_INDS.forEach(k => { state.inds[k] = state.inds[k] || []; });   // starší hra chmelnice, pivovar a vinohrad nemá (VERSION se kvůli tomu nezvyšuje)
   state.trucks.forEach(k => { if (k.tail) { Object.defineProperty(k, 'hist', { value: k.tail, writable: true, enumerable: false }); delete k.tail; } });   // stopa, po které jedou vagóny (viz trail v trucks.js)
   state.trucks.forEach(k => handOver(k, true));   // uloženo během řízení z kabiny: po načtení jede řidič
