@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.179', d: '25. 12. 2026', name: 'Třeboň a České Budějovice', items: [
+    '<b>Třeboň</b> má na nových mapách bílý renesanční zámek, nejraději u vody.',
+    '<b>České Budějovice</b> mají vedle Černé věže i modrou radnici a uprostřed náměstí Samsonovu kašnu.',
+  ] },
   { v: '0.178', d: '25. 12. 2026', name: 'Výměna starých lokomotiv', items: [
     'Tlačítko <b>♻️ Vyměnit stará za nová</b> umí i <b>lokomotivy</b>. Vlak zajede do depa, dostane novější lokomotivu, aspoň tak silnou a rychlou, a s <b>původními vagóny</b> pokračuje ve své trase.',
     'Elektrická lokomotiva se mění za elektrickou. Parní se vymění za novější parní nebo naftovou.',
