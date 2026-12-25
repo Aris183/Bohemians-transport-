@@ -6,13 +6,15 @@ import { HQ_TOP } from '../../src/hqart.js';
 import { M, groundY } from './land.js';
 import { netChanged } from './ops.js';
 import { covered } from './screen.js';
+import { solid } from './seekind.js';
 
 export const el = id => document.getElementById(id);
 let hintT = 0;
 
 // ---------- výška staveb pro klepnutí ----------
 const TALL = { [B.HOUSE]: 7, [B.DEPOT]: 6, [B.RDEPOT]: 7, [B.TOWER]: 16, [B.WIND]: 40, [B.POWER]: 14, [B.NUCLEAR]: 20, [B.SMELTER]: 10, [B.MILL]: 13, [B.HOPYARD]: 7, [B.BREWERY]: 14, [B.VINEYARD]: 3, [B.FACTORY]: 9, [B.AIRPORT]: 1, [B.AIRPORT_L]: 1, [B.PORT]: 6, [B.STOP]: 0.6, [B.RSTOP]: 0.6 };
-export const height = (x, y) => { const b = state.bld[y][x]; if (b === B.HELIPORT) return state.org[y][x].y === y ? 5 : 0.4; if (b === B.HQ) return HQ_TOP[(state.firm.hq || { lv: 1 }).lv - 1]; return b ? TALL[b] ?? 5 : 0; };
+export const tall = (x, y) => { const b = state.bld[y][x]; if (b === B.HELIPORT) return state.org[y][x].y === y ? 5 : 0.4; if (b === B.HQ) return HQ_TOP[(state.firm.hq || { lv: 1 }).lv - 1]; return b ? TALL[b] ?? 5 : 0; };
+export const height = (x, y) => { const b = state.bld[y][x]; return b && solid(b) ? tall(x, y) : 0; };   // skrz průhlednou nebo skrytou stavbu míří prst na zem
 // Klepnutí na holé pole: krátký popis. Stavby a vozidla mají panely hry (ops.js).
 export function showTile(t, text) {
   const box = el('info'); if (box.hidden && !t) return; box.hidden = !t; if (t) box.innerHTML = '<h3>Pole ' + t.x + ', ' + t.y + '</h3><button class="x" data-a="x" aria-label="Zavřít">✕</button><div>' + text + '</div>';
