@@ -29,6 +29,7 @@ import { rural } from './rural.js';
 import { M, railArmsAt } from './land.js';
 import { houseSig } from './houses3d.js';
 import { sightSig } from './sights3d.js';
+import { Lamps, lampList } from './lamps3d.js';
 
 export const SIZE_C = 16;
 const FAN = [0, 4, 2, 2, 4, 8, 8, 4, 6, 6, 4, 0], buf = new Buf(65536), spots = [], col = new Color();
@@ -38,13 +39,13 @@ export const stats = { builds: 0, ms: 0, max: 0, last: 0, treeBuilds: 0 };   // 
 export class World3 {
   constructor(scene, material, con = material, leaf = material) {
     this.treeMat = { con, leaf };
-    this.group = new Group(); scene.add(this.group); this.mat = material; this.shapes = treeShapes(); this.grove = new Grove(this.group, this.shapes, this.treeMat); this.close = []; this.list = []; this.cursor = 0; this.queue = []; this.objSig = new Int32Array(0); this.poleSig = new Int32Array(0); this.net = null;
+    this.group = new Group(); scene.add(this.group); this.mat = material; this.shapes = treeShapes(); this.grove = new Grove(this.group, this.shapes, this.treeMat); this.lamps = new Lamps(this.group, con); this.close = []; this.list = []; this.cursor = 0; this.queue = []; this.objSig = new Int32Array(0); this.poleSig = new Int32Array(0); this.net = null;
   }
   // Nová nebo nahraná hra: bloky se zahodí a postaví znovu.
   reset() {
     for (const c of this.list) this.drop(c); for (const g of this.supers || []) this.split(g); this.supers = []; this.list = []; this.n = Math.ceil(N / SIZE_C); this.rows = Math.ceil(NY / SIZE_C); this.cursor = 0; this.net = null; this.objSig = new Int32Array(this.n * this.rows); this.poleSig = new Int32Array(this.n * this.rows);
     if (this.out) { this.group.remove(this.out); this.out.geometry.dispose(); } this.sync(); this.out = new Mesh(outside(), this.mat); this.out.receiveShadow = false; this.group.add(this.out);
-    for (let j = 0; j < this.rows; j++) for (let i = 0; i < this.n; i++) this.list.push({ i, j, x0: i * SIZE_C, y0: j * SIZE_C, x1: Math.min(N, (i + 1) * SIZE_C), y1: Math.min(NY, (j + 1) * SIZE_C), sig: null, tsig: null, dirty: true, tdirty: true, mesh: null, con: null, leaf: null, trees: new Float32Array(0), tver: 0, cx: (i + 0.5) * SIZE_C * M, cz: (j + 0.5) * SIZE_C * M, d: 0 });
+    for (let j = 0; j < this.rows; j++) for (let i = 0; i < this.n; i++) this.list.push({ i, j, x0: i * SIZE_C, y0: j * SIZE_C, x1: Math.min(N, (i + 1) * SIZE_C), y1: Math.min(NY, (j + 1) * SIZE_C), sig: null, tsig: null, dirty: true, tdirty: true, mesh: null, con: null, leaf: null, trees: new Float32Array(0), tver: 0, lamps: null, lver: 0, cx: (i + 0.5) * SIZE_C * M, cz: (j + 0.5) * SIZE_C * M, d: 0 });
     if (Math.max(this.n, this.rows) > 8) for (let j = 0; j < this.rows; j += 2) for (let i = 0; i < this.n; i += 2) { const g = { mesh: null, list: this.list.filter(c => c.i >> 1 === i >> 1 && c.j >> 1 === j >> 1) }; g.list.forEach(c => { c.g = g; }); this.supers.push(g); }
   }
   // Čtyři vzdálené bloky (jen hrubá podrobnost) se na velkých mapách kreslí jako jeden: čtvrtina volání při pohledu na celou krajinu.
@@ -73,7 +74,7 @@ export class World3 {
     for (let y = Math.max(0, c.y0 - 1), ye = Math.min(NY, c.y1 + 1); y < ye; y++) {
       const m = state.map[y], b = state.bld[y], r = state.road[y], l = state.rail[y], g = state.dg[y], u = state.cut[y], w = state.wire[y], br = state.bridge[y], t = state.tunnel[y], f = state.fnd[y], hs = state.house[y], hl = state.hole[y], h0 = state.hgt[y], h1 = state.hgt[y + 1];
       for (let x = x0; x < x1; x++) {
-        h = Math.imul(h, 31) + m[x] + b[x] * 5 + (r[x] ? 211 : 0) + l[x] * 431 + g[x] * 863 + u[x] * 70001 | 0; h = Math.imul(h, 31) + (w[x] ? 3 : 0) + br[x] * 7 + t[x] * 61 + f[x] * 307 + hs[x] * 4099 + (hl[x] ? 13 : 0) | 0; h = Math.imul(h, 31) + h0[x] + h1[x + 1] * 17 | 0;
+        h = Math.imul(h, 31) + m[x] + b[x] * 5 + (r[x] ? 211 + (r[x] === 2 ? 1009 : 0) : 0) + l[x] * 431 + g[x] * 863 + u[x] * 70001 | 0; h = Math.imul(h, 31) + (w[x] ? 3 : 0) + br[x] * 7 + t[x] * 61 + f[x] * 307 + hs[x] * 4099 + (hl[x] ? 13 : 0) | 0; h = Math.imul(h, 31) + h0[x] + h1[x + 1] * 17 | 0;
         if (hs[x]) mixIn(houseSig(x, y)); if (l[x]) mixIn(curveSig(x, y)); if (br[x]) { const ax = bridgeAxis(x, y) === 'x' ? 1 : 0, q = bridgeRun(x, y, ax, 1 - ax); mixIn(q.i * 64 + q.len + ax * 5000 + (bridgeKind(x, y) === 'lift' ? 9000 : 0)); } if (r[x]) mixIn(shrineAt(x, y));
       }
     }
@@ -96,6 +97,7 @@ export class World3 {
     for (let y = c.y0; y < c.y1; y++) for (let x = c.x0; x < c.x1; x++) { if (state.road[y][x]) road(b, x, y); if (state.rail[y][x]) rail(b, x, y); const lift = state.bridge[y][x] && bridgeKind(x, y) === 'lift'; if (lift) towers(b, x, y, KIND.bridges); else if (state.bridge[y][x]) bridge(b, x, y, KIND.bridges); if (state.tunnel[y][x] && inTunnel(x, y)) portal(b, x, y); if (state.wire[y][x] && !lift) { b.kind = KIND.power; wire(b, x, y); b.kind = 0; } if (state.rail[y][x] && state.road[y][x]) gate(b, x, y); if (state.map[y][x] === 1 && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x]) { b.kind = KIND.trees; canopy(b, x, y); b.kind = 0; } }
     b.tag = 0;
     objects(b, c.x0, c.y0, c.x1, c.y1); b.kind = KIND.power; power(b, c.x0, c.y0, c.x1, c.y1); b.kind = 0; for (const s of state.signals) if (s.x >= c.x0 && s.y >= c.y0 && s.x < c.x1 && s.y < c.y1) signal(b, s); rural(b, c.x0, c.y0, c.x1, c.y1);
+    c.lamps = lampList(c.x0, c.y0, c.x1, c.y1); c.lver++;
     const g = b.geometry(); if (c.mesh) { c.mesh.geometry.dispose(); c.mesh.geometry = g; } else { c.mesh = new Mesh(g, this.mat); c.mesh.customDepthMaterial = this.depth; c.mesh.matrixAutoUpdate = false; c.mesh.receiveShadow = true; c.mesh.userData.c = c; thinShadow(c.mesh, solid); this.group.add(c.mesh); } c.dirty = false; c.lod = -1; c.sphere = g.boundingSphere;
     const ms = performance.now() - t0; stats.builds++; stats.ms += ms; stats.last = ms; stats.max = Math.max(stats.max, ms);
   }
@@ -113,8 +115,8 @@ export class World3 {
   work(ms, maxD) {
     const t0 = performance.now(); let left = 0; for (;;) { let best = null, bd = maxD; left = 0; for (const c of this.list) if ((c.dirty || c.tdirty) && c.d < maxD) { left++; const d = c.hot ? -1 : c.d; if (d < bd) { bd = d; best = c; } } if (!best || performance.now() - t0 >= ms) return left; if (best.dirty) this.build(best); if (best.tdirty) this.buildTrees(best); best.hot = false; }
   }
-  // Stromy kolem kamery, po lod(). q = kvalita { hero, mid, shadow }
-  trees(camera, q) { const tr = seeOf('trees'); this.grove.frame(tr === 2 ? [] : this.close, camera, q.hero, q.mid, q.shadow > 0 && !tr); }
+  // Stromy a pouliční lampy kolem kamery, po lod(). q = kvalita { hero, mid, shadow }
+  trees(camera, q) { const tr = seeOf('trees'); this.grove.frame(tr === 2 ? [] : this.close, camera, q.hero, q.mid, q.shadow > 0 && !tr); this.lamps.frame(this.list, camera, q.tree * 0.4, q.shadow > 0); }
   // Podrobnost podle vzdálenosti od kamery. q = kvalita { fine, tree, mid } v metrech.
   lod(cam, q, shadow) {
     const tr = seeOf('trees');

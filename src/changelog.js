@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.204', d: '26. 12. 2026', name: 'Pouliční lampy', items: [
+    'V ulicích měst stojí ve 3D <b>lampy</b>. Mění se s dobou: plynové lucerny, od roku 1930 litinové elektrické, od roku 1962 sloupy s výložníkem a od roku 2010 LED.',
+    'Ve vesnicích jsou řidší. Na křižovatkách, mostech, přejezdech, u zastávek a před depy nestojí, takže ničemu nepřekážejí.',
+    'V noci <b>svítí</b>, každý druh svou barvou: lucerny teple, LED skoro bíle.',
+  ] },
   { v: '0.203', d: '26. 12. 2026', name: 'Další české hrady na skutečné mapě', items: [
     'Na skutečné mapě Česka i Československa přibylo <b>osm hradů a zámků</b> zhruba na svých místech: Konopiště, Zvíkov, Orlík, Český Šternberk, Kunětická hora, Pernštejn, Bouzov a Helfštýn.',
     'Jezdí k nim turisté jako k ostatním hradům, stačí osobní zastávka hned vedle.',
