@@ -485,6 +485,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `boat3d.js` | Prostorové modely lodí s nákladem a jejich pohyblivé díly (čluny, komín, kolesa). |
 | `lift.js` | Mosty nad plavební cestou: vysoký, zvedací nebo nízký most, jeho otevírání a čekání lodí, aut a vlaků. |
 | `../tools/smoke-lifts.js` | Zvedací a vysoké mosty: hustý provoz několik let bez průniku a uváznutí, prostorová kontrola lodí proti mostům, starší hra, cena. |
+| `../tools/zvuk.py` | Výroba herních smyček z původních nahrávek (`audio/ZDROJE.md`) a tří vlastních zvuků. |
 | `sound.js` | Zvuky: kdy co zazní, hlasitost, jednoduché zvuky z Web Audio jako náhrada. |
 | `samples.js` | Nahrávky z `audio/sfx/`: seznam souborů, stahování až při potřebě, smyčky, omezení počtu. |
 | `ambience.js` | Které smyčky jsou slyšet kolem středu obrazovky (vlak, auta, letadla, přejezd, podniky, les, voda, město). |

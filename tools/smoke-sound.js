@@ -25,7 +25,7 @@ const URL0 = 'http://localhost:8765';
   });
   const names = Object.keys(files), src = fs.readFileSync(ROOT + '/audio/ZDROJE.md', 'utf8'), disk = fs.readdirSync(ROOT + '/audio/sfx').filter(f => f !== '.gitkeep');
   ok(names.length >= 6, 'málo nahrávek: ' + names.length);
-  for (const n of names) { const f = files[n]; if (!f) { bad.push('nenačetl se ' + n); continue; } const row = src.split('\n').find(l => l.startsWith('| ' + f.file + ' ')) || ''; ok(/CC0|volné dílo/.test(row) && /https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(row), 'zdroj nebo licence chybí: ' + f.file); ok(!f.loop || f.loop[0] + f.loop[1] <= f.len, n + ': smyčka je delší než soubor'); ok(disk.includes(f.file), 'chybí soubor ' + f.file); ok(f.ch === 1, n + ' není mono'); }
+  for (const n of names) { const f = files[n]; if (!f) { bad.push('nenačetl se ' + n); continue; } const row = src.split('\n').find(l => l.startsWith('| ' + f.file + ' ')) || ''; ok((/CC0|volné dílo/.test(row) && /https:\/\/(commons\.wikimedia\.org\/wiki\/File:|opengameart\.org\/content\/)/.test(row) || /vlastní dílo/.test(row)), 'zdroj nebo licence chybí: ' + f.file); ok(!f.loop || f.loop[0] + f.loop[1] <= f.len, n + ': smyčka je delší než soubor'); ok(disk.includes(f.file), 'chybí soubor ' + f.file); ok(f.ch === 1, n + ' není mono'); }
   disk.forEach(d => ok(names.some(n => files[n] && files[n].file === d), 'nepoužitý soubor ' + d));
   const size = disk.reduce((a, f) => a + fs.statSync(ROOT + '/audio/sfx/' + f).size, 0); ok(size < 1.2e6, 'zvuky mají ' + size + ' B');
   // smyčky v Testovacím světě: najede na každý vlak, auto a letadlo
@@ -36,7 +36,10 @@ const URL0 = 'http://localhost:8765';
     o.level = await level(600); st.paused = true; await wait(1800); o.paused = S.playing().loops.length; o.quiet = await level(400); return o;
   });
   console.log('smyčky slyšené v Testovacím světě:', JSON.stringify(heard));
-  ok(Object.keys(heard.all).length >= Math.min(4, names.filter(n => files[n] && files[n].loop).length), 'smyčky nehrají'); ok(heard.max <= 5, 'hraje moc smyček: ' + heard.max); ok(heard.level > 0.003, 'hra je tichá: ' + heard.level); ok(heard.level < 1, 'hra přebuzuje: ' + heard.level); ok(!heard.paused && heard.quiet < 0.01, 'při pauze není ticho: ' + heard.quiet);
+  ok(Object.keys(heard.all).length >= Math.min(4, names.filter(n => files[n] && files[n].loop).length), 'smyčky nehrají'); for (const n of ['car', 'rails', 'prop']) ok(heard.all[n], 'není slyšet ' + n); ok(heard.max <= 5, 'hraje moc smyček: ' + heard.max); ok(heard.level > 0.003, 'hra je tichá: ' + heard.level); ok(heard.level < 1, 'hra přebuzuje: ' + heard.level); ok(!heard.paused && heard.quiet < 0.01, 'při pauze není ticho: ' + heard.quiet);
+  // motorová lokomotiva a loď: smyčka patří správnému vozidlu a z dálky mlčí
+  const kinds = await p.evaluate(async () => { const { state: st } = await M('state'), T = await M('trucks'), A = await M('ambience'), S = await M('samples'), dl = (await M('config')).LOCOS.find(l => l.kind === 'diesel'), one = st.trucks.find(k => T.isTrain(k)), tr = one && dl && { ...one, loco: dl.id }, sh = st.trucks.find(k => k.ship), o = {}; if (tr) o.diesel = !!A.trainLoops({ ...tr, v: 0.05 }, 1).diesel; if (sh) { const old = st.trucks; st.trucks = [{ ...sh, out: true, v: 0.05 }]; o.ship = !!A.shipLoops(sh.x, sh.y, 1).ship && !A.shipLoops(sh.x + 40, sh.y, 1).ship; st.trucks = old; } o.have = !!S.SAMPLES.diesel && !!S.SAMPLES.ship; return o; });
+  console.log('druhy:', JSON.stringify(kinds)); ok(kinds.diesel === true && kinds.ship === true && kinds.have, 'motorová lokomotiva nebo loď nemá zvuk: ' + JSON.stringify(kinds));
   // jednorázové zvuky, omezení počtu, bourání, vypnutí, jednoduché zvuky
   const one = await p.evaluate(async () => {
     const S = await M('samples'), Z = await M('sound'), { settings } = await M('settings'), { state: st } = await M('state'), o = {};
@@ -70,7 +73,7 @@ const URL0 = 'http://localhost:8765';
   ok(miss.s === 'bad' && miss.l > 0.003 && miss.shots === 0, 'chybějící soubor: ' + JSON.stringify(miss));
   // 4. stránka na poslech
   const z = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true })).newPage(); z.on('pageerror', e => bad.push('zvuky.html: ' + e.message)); await z.goto(URL0 + '/lab/zvuky.html'); await z.waitForTimeout(500);
-  const rows = await z.evaluate(() => [...document.querySelectorAll('.z')].map(r => r.textContent)); ok(rows.length === names.length && rows.every(r => !r.includes('?') && r.includes('stránka zdroje')), 'zvuky.html: ' + rows.filter(r => r.includes('?'))); ok(await z.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'zvuky.html přetéká');
+  const rows = await z.evaluate(() => [...document.querySelectorAll('.z')].map(r => r.textContent)); ok(rows.length === names.length && rows.every(r => !r.includes('?') && /stránka zdroje|Vlastní zvuk/.test(r)), 'zvuky.html: ' + rows.filter(r => r.includes('?'))); ok(await z.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'zvuky.html přetéká');
   for (let i = 0; i < rows.length; i++) { await z.locator('.z button').nth(i).tap(); await z.waitForTimeout(250); } ok(await z.evaluate(() => document.querySelectorAll('.on').length <= 1 && !document.getElementById('chyba').textContent), 'zvuky.html: přehrávání'); if (OUT) await z.screenshot({ path: OUT + '/zvuky.png' });
   console.log('nahrávek ' + names.length + ', celkem ' + Math.round(size / 1024) + ' kB'); console.log(bad.length ? 'CHYBA: ' + bad.join('; ') : 'OK: zvuk a hudba'); await b.close(); process.exit(bad.length ? 1 : 0);
 })();

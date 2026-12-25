@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.182', d: '25. 12. 2026', name: 'Zvuky motorů, letadel, lodí a přírody', items: [
+    'Nahrané zvuky mají nově <b>auta a autobusy, motorové lokomotivy, vrtulová letadla, vrtulník a lodě</b>. Lodě předtím nebyly slyšet vůbec.',
+    'V lese zpívají ptáci (v zimě ne) a u vody je slyšet voda.',
+    'Nové je také proudové letadlo, klapání kol na kolejích a zvonek na přejezdu se závorami.',
+    'Vypnout nebo ztišit je můžeš v Nastavení → Zvuk.',
+  ] },
   { v: '0.181', d: '25. 12. 2026', name: 'Vozidla v barvě firmy', items: [
     'V 📊 Přehledu → <b>Firma a sídlo</b> zapneš <b>🎨 Vozidla v barvě firmy</b>. Všechna auta a autobusy pak jezdí ve tvojí barvě.',
     'Poštovní auta zůstávají žlutá. Vlaky, letadla a lodě mají dál svůj lak.',

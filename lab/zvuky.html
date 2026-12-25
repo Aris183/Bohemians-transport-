@@ -25,7 +25,7 @@ const src = {}; try { for (const l of (await (await fetch('../audio/ZDROJE.md'))
 const stop = () => { if (cur) { const c = cur; cur = null; c.s.onended = null; c.s.stop(); c.row.classList.remove('on'); c.row.querySelector('button').textContent = '▶'; } };
 for (const [name, q] of Object.entries(SAMPLES)) {
   const c = src[q.file] || [], row = document.createElement('div'), b = document.createElement('button'), t = document.createElement('div'); row.className = 'z'; b.textContent = '▶'; b.setAttribute('aria-label', 'Přehrát ' + (c[2] || name));
-  const h = document.createElement('b'), i = document.createElement('small'), a = document.createElement('a'); h.textContent = (c[2] || name) + (q.loop ? ' 🔁' : ''); i.textContent = 'Původně „' + (c[3] || '?') + '“, autor ' + (c[4] || '?') + ', licence ' + (c[6] || '?') + '. '; if (/^https:/.test(c[5] || '')) { a.href = c[5]; a.textContent = 'stránka zdroje'; a.rel = 'noopener'; }
+  const h = document.createElement('b'), i = document.createElement('small'), a = document.createElement('a'); h.textContent = (c[2] || name) + (q.loop ? ' 🔁' : ''); i.textContent = c[6] === 'vlastní dílo' ? 'Vlastní zvuk hry, spočítaný skriptem ' + c[5] + '.' : 'Původně „' + (c[3] || '?') + '“, autor ' + (c[4] || '?') + ', licence ' + (c[6] || '?') + '. '; if (/^https:/.test(c[5] || '')) { a.href = c[5]; a.textContent = 'stránka zdroje'; a.rel = 'noopener'; }
   t.append(h, document.createElement('br'), i, a); row.append(b, t); box.append(row);
   b.onclick = async () => {
     const same = cur && cur.row === row; stop(); wanted = name; if (same) return;

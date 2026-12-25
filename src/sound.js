@@ -10,7 +10,7 @@ import { PACE } from './eras.js';
 import { inMap } from './world.js';
 import { weatherNow } from './weatherart.js';
 import { initSamples, shot, sample, setLoops } from './samples.js';
-import { trainLoops, roadLoops, airLoops, placeLoops, setSide } from './ambience.js';
+import { trainLoops, roadLoops, airLoops, shipLoops, placeLoops, setSide } from './ambience.js';
 
 let ctx = null, master = null, noise = null, hum = null, humGain = null, eng = null, engGain = null, rainGain = null, humPan = null, engPan = null;
 const lastAt = {}, stuck = new WeakMap();   // stuck: auto → od kdy stojí
@@ -110,7 +110,7 @@ export function soundTick(dt) {
   }
   const zoom = E ? E.zoom : Math.min(1.3, Math.max(0.5, cam.z / 2)), around = cab ? 0.7 * far : zoom, mine = 1.2 * far;   // blíž přiblížená mapa = hlasitěji
   let hv = 0, chuff = 0, rate = 0.3, on = null;
-  if (recorded()) on = setLoops(state.paused ? {} : { ...trainLoops(bestTrain, bestTrain === own ? 1.3 * far : Math.max(0, 1 - bestD / (cab ? 7 : 22)) * around), ...roadLoops(cx, cy, E ? around : zoom, own, mine), ...airLoops(cx, cy, E ? around : zoom, own, mine), ...placeLoops(cx, cy, around) });
+  if (recorded()) on = setLoops(state.paused ? {} : { ...trainLoops(bestTrain, bestTrain === own ? 1.3 * far : Math.max(0, 1 - bestD / (cab ? 7 : 22)) * around), ...roadLoops(cx, cy, E ? around : zoom, own, mine), ...airLoops(cx, cy, E ? around : zoom, own, mine), ...shipLoops(cx, cy, E ? around : zoom, own, mine), ...placeLoops(cx, cy, around) });
   else setLoops({});
   const simple = name => !on || !on.has(name);   // nahrávka hraje = syntetická náhrada mlčí
   if (!state.paused && bestTrain && (bestTrain.v || 0) > 0) {
