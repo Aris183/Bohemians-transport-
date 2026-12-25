@@ -160,6 +160,8 @@ b{color:var(--tx)}
 #rotate button{flex:none;padding:12px 20px;font-size:15px;background:#2c3f3d}
 @media (orientation:portrait){#rotate{display:flex}}
 html.portrait-ok #rotate{display:none !important}
+#full{position:fixed;right:max(10px,env(safe-area-inset-right));top:10px;z-index:60;width:44px;height:44px;padding:0;font-size:20px}
+#full[hidden],#menu[style*="none"]~#full{display:none}
 
 /* rozložení pro šířku: tlačítka ve sloupci vpravo, hlášky vlevo dole */
 @media (orientation:landscape){

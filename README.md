@@ -353,6 +353,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `linetool.js` | Co vznikne z tahu nástrojem (čára, obdélník, oblouk kolejí): společné pro 2D mapu i 3D svět. |
 | `route.js` | Úseky trasy vozidla po polích pro zvýraznění ve 3D světě. |
 | `bankrupt.js` | Volby při bankrotu (půjčka, prodej, konec): společné pro 2D hru i 3D svět. |
+| `intro.js` | Uvítací obrazovka na šířku (obrázek `intro.webp`, vzhled `intro.css`; na výšku drženém telefonu je pootočená). Hrát zapne celou obrazovku a otočí displej, kde to nejde, poprosí o otočení. Test `tools/smoke-intro.js`. |
 | `phone.js` | Chování na telefonu: ruší nabídky prohlížeče nad textem, obnovuje celou obrazovku při dotyku, drží rozsvícený displej (Screen Wake Lock), nabízí přidání na plochu (`manifest.webmanifest`, `icon.svg` v kořeni; bez service workeru). |
 | `keepscroll.js` | Posun panelů a seznamů přežije překreslení (`keep`); dokud je na panelu prst nebo seznam dojíždí, samovolné překreslení počká (`touching`, `whenFree`). Nový panel, který se sám obnovuje, kresli přes `keep`. |
 | `thumbs.js` | Obrázky vozidel v depu. Kreslí je vedlejší vlákno `lab/thumbworker.js` z 3D modelů (`lab/thumb3d.js`, softwarově bez WebGL); hotové zůstanou v paměti. |

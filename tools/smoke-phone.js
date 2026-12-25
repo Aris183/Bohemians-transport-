@@ -24,7 +24,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2], URL0 = 
     }, where);
 
     // ---- hlavní menu ----
-    await p.goto(URL0); await wait(700); bad.push(...(await popups('menu')).map(q => w + q)); ok(await p.evaluate(() => PH.full) === 0, w + 'celá obrazovka bez dotyku');
+    await p.addInitScript(() => { try { sessionStorage.setItem('bt-uvod', 1); } catch (e) { /* prázdná stránka */ } }); await p.goto(URL0); await wait(700); bad.push(...(await popups('menu')).map(q => w + q)); ok(await p.evaluate(() => PH.full) === 0, w + 'celá obrazovka bez dotyku');
     const man = await p.evaluate(async () => { const l = document.querySelector('link[rel=manifest]'), m = await (await fetch(l.href)).json(), i = await fetch(new URL(m.icons[0].src, l.href)); return [m.display, m.orientation, i.ok, (await i.text()).includes('<svg'), new URL(m.start_url, l.href).href]; }); ok(man[0] === 'fullscreen' && man[1] === 'landscape' && man[2] && man[3] && man[4] === URL0, w + 'manifest ' + man);
     await p.locator('#menu button', { hasText: 'Nová hra' }).tap(); await wait(100); ok(await p.evaluate(() => PH.full) === 1, w + 'klepnutí na Nová hra nezapnulo celou obrazovku');
     await wait(2300); ok(await p.evaluate(() => PH.live) === 0, w + 'displej je zamčený i v hlavním menu'); await shot('menu');
