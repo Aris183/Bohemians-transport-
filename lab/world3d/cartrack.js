@@ -1,7 +1,7 @@
 // Dráha auta a autobusu ve 3D: poloha v pravém pruhu a natočení po každém kroku simulace. Bez Three.js, aby šla přímo zkoušet (tools/smoke-feedback3d.js).
 // Zatáčka, o které se ví už při vjezdu do pole, je plynulý oblouk (warp ve vehicles.js). Kdo vyjíždí ze zastávky nebo mění trasu na místě, stáčí se podle ujeté vzdálenosti
 // kolem svého středu; zpátky se vždy otáčí doleva, tedy dopředu přes druhý pruh, nikdy couváním.
-import { LANE } from '../../src/trucks.js';
+import { LANE, laneOf } from '../../src/trucks.js';
 
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), OUT = { X: 0, Y: 0 }, STEP = 0.3;   // STEP = největší natočení za krok (rad)
 // r = záznam vozidla (r.yaw = natočení, r.way = stav dráhy), face = směr jízdy ze simulace, q = bod na oblouku { x, y, a, turn }.
@@ -15,7 +15,7 @@ export function carPose(r, k, face, q) {
     if (w.piv) want = w.piv.from + w.piv.d * Math.sqrt(Math.min(1, Math.hypot(k.x - w.piv.x, k.y - w.piv.y) / w.piv.len));
   }
   const d = w.piv && !arc ? want - r.yaw : wrap(want - r.yaw); r.yaw += Math.max(-STEP, Math.min(STEP, d));
-  let X = (arc ? q.x : k.x) - Math.sin(r.yaw) * LANE, Y = (arc ? q.y : k.y) + Math.cos(r.yaw) * LANE;
+  const lane = laneOf(k); let X = (arc ? q.x : k.x) - Math.sin(r.yaw) * lane, Y = (arc ? q.y : k.y) + Math.cos(r.yaw) * lane;
   if (w.piv && w.piv.right && !arc) {   // z místa doprava: pruh za rohem je kousek za vozidlem, proto se do něj sjede až po otočení (jinak by couvalo)
     const p = w.piv, t = Math.max(0, Math.min(1, (Math.hypot(k.x - p.x, k.y - p.y) - 0.06) / 0.4)), h = 1 - t * t * (3 - 2 * t), a = -Math.sin(face) * LANE, b = Math.cos(face) * LANE; X = k.x + a + (p.X - p.x - a) * h; Y = k.y + b + (p.Y - p.y - b) * h;
   }

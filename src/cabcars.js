@@ -2,7 +2,7 @@
 import { state } from './state.js';
 import { CARGO, WAGONS, WAGON_M, COUPLE_M, LOCO_M, TILE_M } from './config.js';
 import { offRoad, headingOf } from './drive.js';
-import { effWagons, locoOf, isTrain, isBus, isMail, isPlane, isHeli, capOf } from './trucks.js';
+import { effWagons, locoOf, isTrain, isBus, isMail, isPlane, isHeli, capOf, laneOf } from './trucks.js';
 import { isEv } from './ebus.js';
 import { EV_LOOK, MINI_LOOK } from './evlook.js';
 import { consistTrail } from './traffic.js';
@@ -224,7 +224,7 @@ export function posesOf(k, dt, warp) {
   if (!isTrain(k)) {
     const o = at(0); ease(o, k.x, k.y, a);
     const fly = isPlane(k) || isHeli(k), off = !fly && offRoad(k), want = fly ? k.hd || 0 : off ? headingOf(k) : FACE_A[k.face || 0]; if (t.ang === undefined) t.ang = want; else t.ang += Math.atan2(Math.sin(want - t.ang), Math.cos(want - t.ang)) * (1 - Math.exp(-dt * 7));
-    const L = fly || off ? 0 : LANE; if (fly) { t.z = t.z === undefined ? k.z || 0 : t.z + ((k.z || 0) - t.z) * a; }
+    const L = fly || off ? 0 : laneOf(k); if (fly) { t.z = t.z === undefined ? k.z || 0 : t.z + ((k.z || 0) - t.z) * a; }
     return [{ k, i: 0, x: o.x + 0.5 - Math.sin(t.ang) * L, y: o.y + 0.5 + Math.cos(t.ang) * L, ang: t.ang, len: len0, z: t.z || 0 }];
   }
   if (t.h !== k.hist) { t.h = k.hist; t.p.length = 0; }   // vlak se otočil (trainturn.js): vozy se nepřesouvají plynule
