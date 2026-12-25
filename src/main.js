@@ -17,6 +17,7 @@ import { openHelp, closeHelp, helpOpen } from './help.js';
 import { syncTrains3d } from './train3d.js';
 import { newsYear } from './newspaper.js';
 import { settings, loadSettings, applySettings } from './settings.js';
+import { initPhone, goFull } from './phone.js';
 import { initMenu, showPause, hideMenu, showBankrupt } from './menu.js';
 import { initSeeThrough } from './seethrough.js';
 import { loadGame, loadText, saveGame } from './saves.js';
@@ -28,6 +29,7 @@ import { initMinimap } from './minimap.js';
 import { raiseCorner, commitLevel, corners } from './terraform.js';
 
 loadSettings(); applySettings(); initSound(); initMusic();
+initPhone({ game: () => document.getElementById('menu').style.display === 'none' || !!(document.querySelector('#menu [data-title="Pozastaveno"]')) });
 const canvas = document.getElementById('c');
 generateWorld();   // mapa, která je vidět za hlavním menu
 centerCamera(window.innerWidth, window.innerHeight);
@@ -39,19 +41,9 @@ initUI({   // co panely potřebují od 2D mapy (3D svět předává své funkce 
 });
 initMinimap(); initDrag();
 
-// Zkusí celou obrazovku a zamknout šířku (Android to povolí jen po klepnutí hráče).
-function tryFullscreen() {
-  if (!settings.fullscreen) return;
-  try {
-    const de = document.documentElement;
-    if (de.requestFullscreen && !document.fullscreenElement) {
-      de.requestFullscreen().then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* nepodporováno */ } }).catch(() => {});
-    }
-  } catch (e) { /* nevadí, hra běží i bez toho */ }
-}
 function enterGame() {
   syncPrices(); centerCamera(window.innerWidth, window.innerHeight);
-  syncUI(); hideMenu(); state.paused = false; rotPaused = false; state.redraw = true; tryFullscreen(); syncTrains3d(); syncRotate();
+  syncUI(); hideMenu(); state.paused = false; rotPaused = false; state.redraw = true; goFull(); syncTrains3d(); syncRotate();
 }
 // Pod výzvou „Otoč telefon na šířku“ hra stojí; po otočení (nebo „Hrát i na výšku“) jede dál, pokud ji mezitím nezastavilo něco jiného (menu, nápověda, noviny).
 let rotPaused = false;

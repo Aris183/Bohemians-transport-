@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.159', d: '25. 12. 2026', name: 'Pohodlí na telefonu a obrázky vozidel', items: [
+    'Při podržení prstu nemají vyskakovat <b>nabídky telefonu</b> (překlad, mapy, hledání).',
+    '<b>Celá obrazovka</b> se zapne sama prvním dotykem a obnoví se i po přepnutí aplikace. Hru jde přidat na <b>plochu telefonu</b>, pak se otevírá bez lišty a na šířku.',
+    'Displej při hraní <b>nezhasne</b> (dá se vypnout v Nastavení).',
+    'Oprava: <b>seznam vagónů</b> a ostatní panely při posouvání neskáčou zpět nahoru a klepnutí nepropadne.',
+    'V depu má každé <b>vozidlo a vagón svůj obrázek</b>, stejně tak vlak v Sestavovači. Na malém telefonu je vidět víc řádků.',
+  ] },
   { v: '0.158', d: '24. 12. 2026', name: 'Spojka kolejí ve svahu', items: [
     'Dvě koleje těsně vedle sebe jdou <b>propojit i ve svahu</b>: táhni šikmo z jedné na druhou, je to zdarma. Vlak pak může přejet.',
     'Hláška u moc prudké koleje říká, jaká výhybka ve svahu jde a jaká ne.',

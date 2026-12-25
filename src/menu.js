@@ -2,6 +2,7 @@
 import { state } from './state.js';
 import { settings, saveSettings, applySettings } from './settings.js';
 import { resize } from './renderer.js';
+import { setFull, awake, canInstall, install } from './phone.js';
 import { INFLATION, RUNNING, TERRAINS, MAP_SIZES, DEFAULT_SIZE, TOWN_COUNTS, INDUSTRY_COUNTS, WATER_COUNTS, START_YEAR } from './config.js';
 import { syncPrices } from './economy.js';
 import { bankruptOffer } from './bankrupt.js';
@@ -190,7 +191,9 @@ function showSettings() {
     ['Roční období: ' + (settings.seasons === false ? 'vypnuto' : 'zapnuto'), () => { settings.seasons = settings.seasons === false; saveSettings(); state.redraw = true; showSettings(); }],
     ['Počasí na obrazovce: ' + (settings.weather === false ? 'vypnuto' : 'zapnuto'), () => { settings.weather = settings.weather === false; saveSettings(); state.redraw = true; showSettings(); }],
     ...(isTestWorld() ? [['🧪 Skočit na: ' + seasonName(), () => { jumpSeason(); showSettings(); }], ['🧪 Skočit na déšť', () => { jumpWeather(false); showSettings(); }], ['🧪 Skočit na sněžení', () => { jumpWeather(true); showSettings(); }]] : []),   // jen Testovací svět
-    ['Celá obrazovka: ' + (settings.fullscreen ? 'zapnuta' : 'vypnuta'), toggle('fullscreen')],
+    ['Celá obrazovka: ' + (settings.fullscreen ? 'zapnuta' : 'vypnuta'), () => { setFull(!settings.fullscreen); saveSettings(); showSettings(); }],
+    ['Nezhasínat displej při hraní: ' + (settings.awake === false ? 'vypnuto' : 'zapnuto'), () => { settings.awake = settings.awake === false; saveSettings(); awake.check(); showSettings(); }],
+    ...(canInstall() ? [['📲 Přidat hru na plochu telefonu', () => { install(); showSettings(); }]] : []),
     ...(flat ? [['Ukazatel FPS: ' + (settings.fps ? 'zapnut' : 'vypnut'), toggle('fps')]] : []),
     ['Noviny: ' + (NEWS_NAME[settings.news] || NEWS_NAME.notice), () => { settings.news = NEWS_NEXT[settings.news] || 'off'; saveSettings(); showSettings(); }],
     ['Provozní náklady: ' + (RUNNING[settings.costs] || RUNNING.medium).name, () => { settings.costs = COSTS_NEXT[settings.costs] || 'high'; saveSettings(); showSettings(); }],

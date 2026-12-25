@@ -325,3 +325,18 @@ canvas.flogo{display:block;flex:none;width:40px;height:40px;touch-action:auto}
 #fp .rvr button{padding:7px 10px}
 #nw .nfirms{clear:both;margin-top:7px;padding-top:3px;border-top:1px solid var(--ink);font-size:12px;line-height:1.3}
 @media (max-height:350px){#menu .setup{position:relative}#menu .setup .go{position:absolute;top:4px;right:60px;width:auto;min-height:32px;margin:0;padding:3px 18px;font-size:15px}}   /* nízký telefon: Začít hru je v záhlaví, aby se vešel i řádek Konkurence */
+/* obrázky vozidel v depu (thumbs.js): světlá kartička, ať je vidět i černá lokomotiva; než se obrázek nakreslí, je na ní ikonka */
+.th{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:60px;height:28px;padding:1px 2px;border-radius:4px;background:linear-gradient(#e8eee3,#b9c5b1);color:#222;font-style:normal;font-size:17px;line-height:1;overflow:hidden;pointer-events:none}
+.th canvas{display:block;width:100%;height:100%;pointer-events:none}
+.nvic:has(.th){width:60px}
+.th.big{float:right;width:104px;height:50px;margin:0 0 4px 8px;font-size:30px}
+.wg.pic{padding:0 1px 1px}.wg.pic .th{width:46px;height:23px;border-radius:2px}.wg.pic.sm .th{width:34px;height:17px;font-size:12px}.wg.pic.loco .th{width:56px}.wg.pic.loco.sm .th{width:40px}
+.strip .car .th{width:40px;height:19px}.strip .car:has(.th){padding:2px 3px}
+@media (max-height:389px){.nvs{max-height:98px}}
+/* telefon: žádný výběr textu, nabídky prohlížeče ani stažení stránky dolů (phone.js); psát a vybírat jde jen v textových polích */
+html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+html *{-webkit-tap-highlight-color:transparent}
+input,textarea{-webkit-user-select:text;user-select:text}
+body:focus{outline:none}
+#lp,#fp,#tp,#bp,#nv,#brp,#hp,#stp,#menu,#hl,.dlist,.nvlist{overscroll-behavior:contain}
+:is(#nv,#bp,#tp) .wg small{color:#444}:is(#nv,#bp,#tp) .wg.loco small{color:#d5d9dc}:is(#nv,#bp,#tp) .wg.empty small{color:rgba(255,255,255,.6)}

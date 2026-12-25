@@ -82,3 +82,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #c9dcea; fon
 /* čísla výšek rohů u prstu (gridview.js) */
 #levels { position: fixed; inset: 0; overflow: hidden; pointer-events: none; } #levels div { position: absolute; left: 0; top: 0; min-width: 19px; padding: 0 4px; border-radius: 9px; text-align: center; font: 700 12px/17px system-ui, sans-serif; background: #f4f1e2; color: #1d2422; border: 1px solid #1d2422; will-change: transform; } #levels .up { background: #ffb13b; } #levels .down { background: #8fd0ff; } #levels .mid { font-size: 15px; line-height: 20px; border-width: 2px; }
 .ride #levels { display: none; }
+/* okno Nová vozidla na nízkém telefonu: sahá až nahoru a Sestavovač se neposouvá celý, jen jeho seznam (dřív z něj byl vidět jediný řádek a prst posouval střídavě okno a seznam) */
+@media (orientation: landscape) and (max-height: 445px) {
+  #nv { top: calc(8px + env(safe-area-inset-top)); max-height: calc(100% - 16px); background: #141c1b; }
+  #nv.build { flex-direction: column; flex-wrap: nowrap; overflow: hidden; padding: 6px 10px; } #nv.build > * { flex: none; } #nv.build > .nvlist { flex: 1 1 auto; min-height: 72px; max-height: none; }
+  #nv.build .tbstrip { flex-wrap: nowrap; overflow-x: auto; min-height: 0; padding: 4px; } #nv.build .tbstrip > * { flex: none; }
+  #nv.build .nvinfo { flex-wrap: nowrap; } #nv.build .nvinfo small { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #nv.build .nvinfo button { min-height: 34px; padding: 3px 10px; }
+  #nv.build .nvdet { max-height: 42%; overflow-y: auto; padding: 3px 7px; } #nv.build .nvact { position: static; flex-flow: row wrap; background: none; padding: 0; } #nv.build .nvact button.wide { flex: 1 1 0; width: 0; padding: 3px 6px; font-size: 12.5px; line-height: 1.2; } #nv.build .nvroute { flex: 1 1 100%; }
+}
