@@ -17,7 +17,7 @@ const CSS = `#cab .dv{position:absolute;z-index:2;border:0;border-radius:14px;co
 #cab.hit canvas{animation:dvhit .35s}@keyframes dvhit{20%{translate:-9px 5px}40%{translate:8px -6px}60%{translate:-5px 3px}80%{translate:3px -2px}}`;
 let k = null, root = null, el = {}, looks = [], text = '', bumps = 0, note = '', noteEnd = 0, stuck = false;   // stuck = nevede odtud cesta ani do depa
 const held = { gas: new Set(), brake: new Set(), l: new Set(), r: new Set() };   // čím vším se právě co drží (prst, klávesa)
-const driving = () => !!(k && k.drive), free = () => driving() && !!k.drive.free;
+const driving = () => !!(k && k.drive && !k.drive.fly), free = () => driving() && !!k.drive.free;
 
 export function mountDrive(r) {
   root = r; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);

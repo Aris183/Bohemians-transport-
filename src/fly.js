@@ -96,17 +96,18 @@ function airStep(k, m) {
   D.idle = 0; D.assist = !!(A && A.on && D.help && D.gas < 0.8 && !D.up);
   if (D.up) { D.up--; if (p > -0.2) p = Math.max(p, 0.55); }
   if (D.assist) {   // pomoc s přistáním: s puštěnou pákou se srovná na osu dráhy a drží sestupovou čáru
-    if (Math.abs(s) < 0.15) s = clamp(wrap(clamp(-A.dy * 0.5, -0.75, 0.75) - k.hd) * 3, -1, 1);
+    if (Math.abs(s) < 0.15) s = clamp(wrap(clamp(-(A.dy + Math.sin(k.hd) * k.v * 9) * 0.55, -0.75, 0.75) - k.hd) * 3, -1, 1);   // počítá s tím, kam letadlo ještě dojede, než se srovná
     if (Math.abs(p) < 0.15) { const vz = A.off < -0.12 && A.u > 0.5 ? 0 : -k.v * SLOPE * (A.u > 0 ? 1 : 0.6) - A.off * 0.06; p = clamp(Math.asin(clamp(vz / Math.max(k.v, 0.01), -0.6, 0.6)) / 0.45, -1, 1); soft = true; }
     if (!runwayBusy(st, k) && A.u < 8) k.rw = st.id;   // dráha je zamluvená, ostatní počkají
   } else k.rw = null;
   if (k.x < -EDGE || k.y < -EDGE || k.x > N + EDGE || k.y > N + EDGE) { D.edge = 30; } if (D.edge) { const w = wrap(Math.atan2(N / 2 - k.y, N / 2 - k.x) - k.hd); D.edge = Math.abs(w) < 0.3 ? 0 : D.edge; if (D.edge) s = clamp(w * 2, -1, 1); }   // okraj mapy letadlo otočí
-  const want = vn * (0.45 + 0.65 * (D.assist ? Math.min(D.gas, 0.55) : D.gas)); k.v += clamp(want - k.v, -vn / 110, vn / 60) - Math.sin(k.pt || 0) * vn * 0.008;
+  const want = vn * (0.45 + 0.65 * (D.assist ? Math.min(D.gas, 0.38) : D.gas)); k.v += clamp(want - k.v, -vn / 110, vn / 60) - Math.sin(k.pt || 0) * vn * 0.008;
   const lack = Math.max(0, (vs - k.v) / vs); D.stall = k.v < vs * 1.12;
   if (lack > 0) p = Math.min(p, -0.5);   // přetažení: příď klesne a letadlo znovu nabere rychlost
   const top = D.h - level(k.x, k.y) * HL; if (top > CEIL - 1) p = Math.min(p, CEIL - top);
   k.bk = (k.bk || 0) + (s * 0.75 - (k.bk || 0)) * 0.1; k.pt = (k.pt || 0) + (p * 0.45 - (k.pt || 0)) * (soft ? 0.2 : 0.09); k.hd = wrap(k.hd + k.bk / 0.75 * 0.036 * clamp(vn / Math.max(k.v, 0.01), 0.8, 1.4));
   let vz = k.v * Math.sin(k.pt) - lack * vn * 0.3; const over = portAt(k.x, k.y); if (over && canLand(k, m, over)) { const z = D.h - tileBase(over.x, over.y) * HL; if (z < 0.7 && D.pitch > -0.6) vz = Math.max(vz, -0.012 - z * 0.05); }   // podrovnání nad dráhou
+  if (D.assist && over && over.id === st.id) k.y -= clamp(A.dy, -0.6, 0.6) * 0.06;   // nad dráhou ho jemně stáhne k ose
   D.vz = vz; D.h += vz; move(k, k.v * Math.cos(k.pt)); settle(k, over);
   if (over && k.z <= 0) return arrive(k, m, over);
   if (k.z <= tall(Math.round(k.x), Math.round(k.y)) && !over || k.z <= 0) impact(k);
@@ -124,7 +125,10 @@ function arrive(k, m, st) {
 function touch(k, st, landed) {
   const L = layoutOf(st), X = v => st.x + v - 0.5, Y = v => st.y + v - 0.5; if (k.drive.sp >= 0) state.speedIndex = k.drive.sp; const grade = k.drive.grade; delete k.drive; if (landed) k.landed = { n: grade, at: state.tick, id: st.id };
   const p = { x: k.x, y: clamp(k.y, Y(L.rwY - 0.2), Y(L.h) - 0.1), h: k.hd }; k.y = p.y; k.stand = null; takeStand(k, st, true);
-  Object.assign(k, { apt: st.id, rw: st.id, loc: null, toHangar: false, z: 0, zp: 0, bk: 0, g: tileBase(st.x, st.y) }); go(k, 'land', flyPath(p, { x: X(L.exit), y: Y(L.taxiY + L.r), h: -Math.PI / 2 }, L.r, { v: L.taxi, ac: 0.007, z: 0 })); k.fp[k.fp.length - 1].n = 'rel'; order(k, st);
+  Object.assign(k, { apt: st.id, rw: st.id, loc: null, toHangar: false, z: 0, zp: 0, bk: 0, g: tileBase(st.x, st.y) }); const run = X(L.exit) - L.r - p.x, o = { v: L.taxi, ac: clamp(k.v * k.v / 2 / Math.max(0.4, run * 0.7), 0.004, 0.03), z: 0 };   // brzdí tak, aby do odbočky zpomalilo
+  if (run > 0.8 && Math.cos(k.hd) > 0.7) { const a = Math.atan2(Y(L.rwY) - p.y, run), q = pen(p.x, p.y, a).line(Math.hypot(run, Y(L.rwY) - p.y), o).turn(-Math.PI / 2 - a, L.r, o); go(k, 'land', q.line(q.y - Y(L.taxiY + L.r), o).list); }   // dojede po dráze k odbočce
+  else go(k, 'land', flyPath(p, { x: X(L.exit), y: Y(L.taxiY + L.r), h: -Math.PI / 2 }, L.r, o));
+  k.fp[k.fp.length - 1].n = 'rel'; order(k, st);
 }
 // Přistálo se jinde, než kam velela trasa: když je letiště v trase (a cestující sem jedou), platí to za obsloužení této zastávky.
 function order(k, st) { const o = ordersOf(k), i = o.findIndex(q => q.id === st.id), s = curStop(k); if (i >= 0 && s && s.id !== st.id && (!k.load || k.dest === stationTown(st))) { k.oi = i; k.at = null; } }

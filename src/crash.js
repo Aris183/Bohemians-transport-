@@ -43,21 +43,21 @@ function moveOut(t) {
 }
 
 export function crashPlane(k) {
-  const x = Math.round(k.x), y = Math.round(k.y), big = !!modelOf(k).big, heli = isHeli(k), here = inMap(x, y), water = here && state.map[y][x] === T.WATER && !state.bridge[y][x] && !state.bld[y][x], tiles = water ? [{ x, y }] : blast(x, y, big), name = vehName(k), list = [], n = {};
+  const x = Math.round(k.x), y = Math.round(k.y), big = !!modelOf(k).big, heli = isHeli(k), here = inMap(x, y), water = here && state.map[y][x] === T.WATER && !state.bridge[y][x] && !state.bld[y][x], tiles = water ? [{ x, y }] : blast(x, y, big), name = vehName(k), list = [], gone = [], n = {};
   const lost = destroyVehicle(k, { text: '', quiet: true, sound: water ? 'splash' : 'boom', pop: water ? '🌊 žbluňk' : '💥 pád letadla' }), town = here ? townOfStreet(x, y) : null, rate = town && ratingOf(town);
-  const hit = state.trucks.filter(v => on(v, tiles)); let value = 0; hit.forEach(v => { list.push('zničeno: ' + vehName(v)); value += destroyVehicle(v, { text: '', quiet: true, pop: '💥 ' + vehName(v) }); });
+  const hit = state.trucks.filter(v => on(v, tiles)); let value = 0; hit.forEach(v => { gone.push(vehName(v)); value += destroyVehicle(v, { text: '', quiet: true, pop: '💥 ' + vehName(v) }); });
   const busy = l => state.trucks.some(v => on(v, l)); let saved = false;
   if (!water) for (const t of tiles) for (let i = 0; i < 6; i++) {   // na poli může být víc vrstev: zastávka na silnici, silnice s kolejí
     const b = state.bld[t.y][t.x]; if (b === B.DEPOT || b === B.RDEPOT) { const r = moveOut(t); if (r) list.push(r.text); if (r && r.keep) { saved = true; break; } }
     const kind = crashRaze(t, busy); if (!kind) { if (b || state.bridge[t.y][t.x] || state.tunnel[t.y][t.x]) saved = true; break; } n[kind] = (n[kind] || 0) + 1;
   }
-  Object.keys(WHAT).forEach(q => { if (n[q]) list.unshift('zbořeno: ' + count(n[q], WHAT[q])); }); state.badGates = state.badGates.filter(q => isCrossing(q.x, q.y));
+  const fell = Object.keys(WHAT).filter(q => n[q]).map(q => count(n[q], WHAT[q])); if (gone.length) list.unshift('zničeno: ' + gone.join(', ')); if (fell.length) list.unshift('zbořeno: ' + fell.join(', ')); state.badGates = state.badGates.filter(q => isCrossing(q.x, q.y));
   const near = town && Math.hypot(town.x - x, town.y - y) <= town.r + 4; if (near) { change(town, -TOWN_LOSS); town.rate = Math.max(ratingOf(town), rate - TOWN_MAX, -1000); }
   const fine = COST.crash * (big ? 2 : 1); state.money -= fine; book('crash', -fine);
   if (here && !water) state.wrecks.push({ x, y, day: state.day, air: 1, big: big ? 1 : 0 });
   if (saved && !list.length) list.push('stavba náraz vydržela');
   crashed.last = { x: k.x, y: k.y, id: k.id, big, water, lost, value, fine, list, town: near ? town.name : null, tiles };
-  notify('📰 <b>Bohemský Návěstník:</b> ' + name + (heli ? ' spadl ' : ' spadlo ') + (water ? 'do vody. Všichni vystoupili do člunů' : near ? 'u města <b>' + town.name + '</b>. Všichni vyvázli' : 'do krajiny. Všichni vyvázli') + ' jen s leknutím.' + (list.length ? '<br>💥 ' + list.join(', ') + '.' : '') +
+  notify('📰 <b>Bohemský Návěstník:</b> ' + name + (heli ? ' spadl ' : ' spadlo ') + (water ? 'do vody. Všichni vystoupili do člunů' : near ? 'u města <b>' + town.name + '</b>. Všichni vyvázli' : 'do krajiny. Všichni vyvázli') + ' jen s leknutím.' + (list.length ? '<br>💥 ' + list.join('; ') + '.' : '') +
     '<br>Přišel jsi o ' + (heli ? 'vrtulník' : 'letadlo') + ' za ' + kc(lost) + (value ? ' a o další vozidla za ' + kc(value) : '') + ', pokuta ' + kc(fine) + '.' + (near ? ' Hodnocení ve městě: ' + ratingName(town) + ' (' + ratingOf(town) + ').' : ''));
   firmNews((heli ? 'vrtulník firmy spadl' : 'letadlo firmy spadlo') + (water ? ' do vody' : near ? ' u města ' + town.name : '') + ', všichni vyvázli bez zranění.'); state.redraw = true; state.hudDirty = true; return true;
 }
