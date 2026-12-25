@@ -6,6 +6,7 @@
 // Mimo trasu (offRoad) je k.x, k.y skutečná poloha auta; na trase je to střed silnice a auto se kreslí o LANE vpravo.
 import { T, B, COST, UPHILL_SPEED, HOLE_DAMAGE, bridgeType } from './config.js';
 import { state, notify } from './state.js';
+import { jobSpot, atSpot, placeOf } from './jobs.js';
 import { bfs } from './pathfinding.js';
 import { isPassable, laneAxis, railLaneAxis, roadJoined, inMap, rawCorners, groundAt } from './world.js';
 import { trainPoints, redAhead } from './traffic.js';
@@ -17,7 +18,7 @@ import { destroyVehicle, breakGates, playSound } from './wreck.js';
 import { spend } from './buildings.js';
 import { flyOver } from './fly.js';
 import { liftUp } from './lift.js';
-import { isTrain, isPlane, isPax, isBus, capOf, curStop, ordersOf, stationById, advance, vehName, lenOf, hasRoute, LANE, laneOf } from './trucks.js';
+import { isTrain, isPlane, isPax, isBus, haul, curStop, ordersOf, stationById, advance, vehName, lenOf, hasRoute, LANE, laneOf } from './trucks.js';
 
 const LEAVE = 8;        // kolik kroků se musí držet plyn, aby vozidlo odjelo z rozdělané nakládky (ťuknutí ji nepřeruší)
 const WHEEL = 0.65, WHEEL_STEP = 0.05;   // největší natočení kol (rad) a jeho změna za krok
@@ -129,6 +130,7 @@ function inPlace(k, goal) {
 function serve(k, go) {
   const D = k.drive; let goal = goalOf(k); const t = tileOf(k), done = D.done && stationById(D.done); D.serve = false; if (!done || !belongs(done, t.x, t.y)) D.done = null;
   if (k.v > 0) return false;
+  if (D.free && k.job && goal !== k.home) return false;   // jede se zakázkou, zastávky trasy si nevšímá
   if (D.free && goal !== k.home && !inPlace(k, goal) && !go) {   // při úplné kontrole smí hráč obsloužit zastávky trasy v libovolném pořadí
     const i = ordersOf(k).findIndex(o => { const s = stationById(o.id); return s && s.id !== D.done && belongs(s, t.x, t.y); }); if (i >= 0) { k.oi = i; k.at = null; k.wait = 0; goal = goalOf(k); }
   }
@@ -166,7 +168,7 @@ function freeStep(k) {
   const D = k.drive, hand = !!D.hand, gas = !!D.gas && !D.brake && !hand; if (!(k.v > 0)) D.sv = D.sl = 0;
   if (!D.brake) D.bh = 0; else if (D.sv > 0) D.bh = 1;   // couvá se až dalším sešlápnutím brzdy: brzdění do zastavení samo nepřejde do couvání
   if (serve(k, gas || (D.brake && !D.bh && !hand))) return false;
-  const wet = tyreGrip(), hold = wet * (1 - HEAVY * Math.min(1, (k.load || 0) / capOf(k)));   // kolik drží pneumatiky: počasí a váha nákladu (ta zpomaluje i rozjezd a brzdění, viz motionOf)
+  const wet = tyreGrip(), full = haul(k), hold = wet * (1 - HEAVY * Math.min(1, full.load / full.cap));   // kolik drží pneumatiky: počasí a váha nákladu (ta zpomaluje i rozjezd a brzdění, viz motionOf)
   k.path = []; const t = tileOf(k), sg = D.sv < 0 ? -1 : 1, F = forces(k, Math.abs(D.sv)), top = F.top, a = F.a * (0.4 + 0.6 * wet), b = F.b * (0.3 + 0.7 * wet), g = ground(t.x, t.y) * evForce(k), max = top * g * uphill(k, Math.cos(D.hd) * sg, Math.sin(D.hd) * sg);
   D.wh += clamp(clamp(D.steer || 0, 1) * WHEEL / (1 + 1.5 * Math.abs(D.sv) / top) - D.wh, WHEEL_STEP);
   let v = D.sv;
@@ -284,7 +286,7 @@ export function handOver(k, force) {   // force = po načtení hry
 export function driveInfo(k) {
   const D = k.drive || {}, goal = goalOf(k), g = k.path[0], t = tileOf(k), off = offRoad(k), out = { name: goal && !goal.tile ? goal.name || 'depo' : null, serve: !!D.serve, here: !!goal && belongs(goal, t.x, t.y), red: D.red ?? null, guard: !!D.guard, gate: null, dist: null, turn: null, water: null, hit: D.hit || null, cond: Math.round(k.cond ?? 100), slip: Math.abs(D.sl || 0) > SLIP && k.v > 0, slick: !!D.free && tyreGrip() < 0.82, rails: off && onTrack(t.x, t.y) && !isCrossing(t.x, t.y) };
   if (off) {
-    const h = headingOf(k); if (goal) { out.dist = Math.hypot(goal.x - k.x, goal.y - k.y); out.turn = wrap(Math.atan2(goal.y - k.y, goal.x - k.x) - h); }
+    const h = headingOf(k); if (k.job && k.drive) { const p = jobSpot(k); Object.assign(out, { name: placeOf(p), here: atSpot(k), dist: Math.hypot(p.x - k.x, p.y - k.y), turn: wrap(Math.atan2(p.y - k.y, p.x - k.x) - h) }); } else if (goal) { out.dist = Math.hypot(goal.x - k.x, goal.y - k.y); out.turn = wrap(Math.atan2(goal.y - k.y, goal.x - k.x) - h); }
     for (let s = 0.4, a = t; s < 6; s += 0.3) { const n = { x: Math.round(k.x + Math.cos(h) * s), y: Math.round(k.y + Math.sin(h) * s) }, r = between(a, n); if (r) { if (r === 'voda') out.water = s; break; } a = n; }
     return out;
   }

@@ -30,6 +30,8 @@ import { showRivals } from './rivalui.js';
 import { townById } from './passengers.js';
 import { gateBroken } from './crossing.js';
 import { repairGates } from './wreck.js';
+import { jobLine } from './jobui.js';
+import { dropJob } from './jobs.js';
 import { backLost, towHome, parkedOut, callDriver } from './drive.js';
 import { soundForMessage } from './sound.js';
 import { autoOn, wearRule } from './upkeep.js';
@@ -406,6 +408,7 @@ function drawTruck(k) {
   const tp = el('tp'); tp.replaceChildren(); resolveOrders(k);
   tp.appendChild(h('div', '<b>' + vehName(k) + '</b> · <span id="ts"></span>', 'full'));
   const det = h('div', truckDetails(k), 'full'); det.id = 'td'; tp.appendChild(det);
+  if (k.job) { tp.appendChild(h('div', jobLine(k), 'full')); tp.appendChild(btn('📦 Zrušit zakázku', () => { dropJob(k); showTruck(k); }, 'wide')); }
   // příkazy (trasa): seznam zastávek, které vozidlo objíždí dokola (až MAX_ORDERS, jako v TTD)
   const orders = ordersOf(k);
   tp.appendChild(h('div', '<b>Trasa</b> · ' + orders.length + '/' + MAX_ORDERS + ' zastávek <small>(vozidlo je objíždí dokola; ▶ značí, kam jede)</small>', 'full'));

@@ -2,7 +2,7 @@
 // Tady se jen počítá rychlost pro další krok. Kde vozidlo opravdu MUSÍ stát (semafor, závory, kolona), dál rozhoduje stepTruck v trucks.js;
 // vozidlo na to jen včas přibrzdí. Nikdy nejede pomaleji než „popojíždění“ (MOTION.creep), takže na místo zastavení vždy dojede.
 import { MOTION, EV } from './config.js';
-import { isTrain, locoOf, modelOf, wagList, capOf, wagonOf } from './trucks.js';
+import { isTrain, locoOf, modelOf, wagList, haul, wagonOf } from './trucks.js';
 import { PACE } from './eras.js';
 import { redAhead } from './traffic.js';
 import { gateClosed, mustPeek } from './crossing.js';
@@ -15,7 +15,7 @@ export function motionOf(k) {
     const l = locoOf(k), w = Math.min(1, wagList(k).reduce((a, q) => a + MOTION.empty + (1 - MOTION.empty) * (q.load || 0) / wagonOf(q.cargo).cap, 0) / l.power), m = MOTION.train, f = l.speed / PACE / 0.12;   // f = kolikrát je stroj rychlejší než běžná parní lokomotiva: na vyšší rychlost se rozjíždí i brzdí déle
     return { up: (m.up + m.load * w) * (MOTION.drive[l.kind] || 1) * f ** 0.8, down: (m.down + m.brake * w) * f ** 0.5 };
   }
-  const m = k.ship ? MOTION.ship : k.type === 'bus' ? MOTION.bus : MOTION.truck, w = Math.min(1, (k.load || 0) / capOf(k));
+  const m = k.ship ? MOTION.ship : k.type === 'bus' ? MOTION.bus : MOTION.truck, c = haul(k), w = Math.min(1, c.load / c.cap);
   return { up: (m.up + m.load * w) * (k.bat !== undefined ? EV.start : 1), down: m.down + m.brake * w };   // elektromotor (k.bat, ebus.js) táhne naplno hned od stání
 }
 // Základní síly při rychlosti v: top = nejvyšší rychlost, a = zrychlení, b = brzdění (za krok), force = kolik síly motor má.

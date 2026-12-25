@@ -2,7 +2,7 @@
 import { state } from './state.js';
 import { CARGO, WAGONS, WAGON_M, COUPLE_M, LOCO_M, TILE_M } from './config.js';
 import { offRoad, headingOf } from './drive.js';
-import { effWagons, locoOf, isTrain, isBus, isMail, isPlane, isHeli, capOf, laneOf } from './trucks.js';
+import { effWagons, locoOf, isTrain, isBus, isMail, isPlane, isHeli, haul, laneOf } from './trucks.js';
 import { isEv } from './ebus.js';
 import { firmPaint } from './hq.js';
 import { EV_LOOK, MINI_LOOK } from './evlook.js';
@@ -191,7 +191,7 @@ export function modelOfCar(k, i) {
   if (isHeli(k)) { const big = k.model === 'heli_mi8'; return once('v' + big, () => heliModel(big)); }
   if (!isTrain(k)) {
     if (isBus(k)) { const ev = MINI_LOOK[k.model] || isEv(k) && (EV_LOOK[k.model] || EV_LOOK.skoda_ecity), own = firmPaint(); return once('bus' + (ev ? k.model : '') + (own || ''), () => busModel(false, ev, own)); }
-    const ev = isEv(k) && (EV_LOOK[k.model] || EV_LOOK.tesla_semi), mail = isMail(k), f = quart((k.load || 0) / (capOf(k) || 20) + (k.load > 0 ? 0.12 : 0)), cargo = k.cargo || 'wood', cab = mail ? '#d9ae30' : firmPaint() ? firmPaint() : ev ? '#e9edf0' : ['#b23a2c', '#2f5f8f', '#3f7a4a', '#a8762c'][(k.id || 0) % 4];
+    const ev = isEv(k) && (EV_LOOK[k.model] || EV_LOOK.tesla_semi), mail = isMail(k), hl = haul(k), f = quart(hl.load / (hl.cap || 20) + (hl.load > 0 ? 0.12 : 0)), cargo = hl.cargo || 'wood', cab = mail ? '#d9ae30' : firmPaint() ? firmPaint() : ev ? '#e9edf0' : ['#b23a2c', '#2f5f8f', '#3f7a4a', '#a8762c'][(k.id || 0) % 4];
     return once('t' + cargo + f + cab + (ev ? k.model : ''), () => truckModel(cab, cargo === 'wood' ? { log: 1 } : CARGO[cargo] || CARGO.wood, f, mail, ev));
   }
   if (!i) { const l = locoOf(k); return once('l' + l.id, () => l.kind === 'steam' ? steamModel(l.id) : boxLoco(l.id, l.kind === 'electric')); }

@@ -4,6 +4,7 @@ import { state } from './state.js';
 import { COST, SERVICE_AT, TILE_M } from './config.js';
 import { settings, saveSettings } from './settings.js';
 import { isTrain, recallTruck } from './trucks.js';
+import { mountJobs, openJobs, closeJobs, jobsFrame } from './jobui.js';
 import { canDrive, canFree, takeOver, takeFree, handOver, setPedals, driveInfo, wayBack, towHome, DEAD_AT } from './drive.js';
 
 const PEDAL = 'clamp(92px,31vh,130px)', LOW = 'max(10px,env(safe-area-inset-bottom))', RIGHT = 'max(10px,env(safe-area-inset-right))', LEFT = 'max(10px,env(safe-area-inset-left))';
@@ -41,6 +42,7 @@ export function mountDrive(r) {
   const key = (e, down) => { let n = KEY[e.key.toLowerCase()]; if (n === 'hand' && !free()) n = 'brake'; if (!n || !driving() || (!free() && (n === 'l' || n === 'r'))) return; e.preventDefault(); e.stopImmediatePropagation(); if (down) held[n].add(e.key.toLowerCase()); else held[n].delete(e.key.toLowerCase()); push(); };
   addEventListener('keydown', e => key(e, true), true); addEventListener('keyup', e => key(e, false), true);
   addEventListener('blur', drop); document.addEventListener('visibilitychange', drop);   // hra ztratila pozornost: nohy z pedálů
+  mountJobs(root, () => el.free.click());   // zakázky jezdí hráč v úplné kontrole
   looks = root.getElementsByClassName('cablook');
 }
 const drop = () => { for (const n in held) held[n].clear(); push(); };
@@ -53,8 +55,8 @@ function ask() {
   const row = el.ask.querySelector('.row'), add = (t, cls, fn) => { const b = document.createElement('button'); b.textContent = t; b.className = cls; b.addEventListener('click', () => { el.ask.style.display = 'none'; state.paused = was; fn(); }); row.appendChild(b); };
   add('Rozumím, převzít', 'ok', () => { settings.freeOk = true; saveSettings(); goFree(); }); add('Zrušit', '', () => {}); el.ask.style.display = 'flex';
 }
-export function openDrive(v) { k = v; bumps = (k.drive && k.drive.bumps) || 0; note = ''; drop(); el.ask.style.display = 'none'; sync(); }
-export function closeDrive() { if (el.ask && el.ask.style.display === 'flex') { el.ask.style.display = 'none'; state.paused = false; } if (driving()) handOver(k); k = null; }
+export function openDrive(v) { k = v; bumps = (k.drive && k.drive.bumps) || 0; note = ''; drop(); el.ask.style.display = 'none'; openJobs(k); sync(); }
+export function closeDrive() { closeJobs(); if (el.ask && el.ask.style.display === 'flex') { el.ask.style.display = 'none'; state.paused = false; } if (driving()) handOver(k); k = null; }
 const show = (b, on) => b.classList.toggle('go', !!on);
 function sync() {
   if (!k) return; const on = driving(), fr = free(); text = '';
@@ -66,11 +68,11 @@ const m = d => { const v = d * TILE_M; return (v < 100 ? Math.round(v / 5) * 5 :
 const ARROW = ['⬆', '↗', '➡', '↘', '⬇', '↙', '⬅', '↖'];
 // Každý snímek kabiny: přepíše tabulku, jen když se něco změnilo, a při nárazu zatřese obrazem.
 export function driveFrame(ox, oy, scale) {
-  if (!k) return;
+  if (!k) return; const job = jobsFrame();
   if (k.drive && !k.out) { handOver(k); sync(); }   // dojelo do depa
   if (!k.drive) {
     if (el.gas.classList.contains('go')) sync(); show(el.take, canDrive(k)); show(el.free, canFree(k));
-    const t = k.sink ? '<b class="bad">🌊 Auto se potápí!</b>' : k.back ? (k.back.park ? '🅿️ Auto tu stojí zaparkované.' : k.back.path ? 'Řidič se vrací na trasu.' : '<b class="bad">Řidič nemá kudy na trasu.</b> Zavři kabinu a v panelu auta zvol odtah.') : ''; if (t !== text) { text = t; el.info.innerHTML = t; el.info.style.display = t ? 'block' : 'none'; place(ox, oy, scale); } return;
+    const t = k.sink ? '<b class="bad">🌊 Auto se potápí!</b>' : k.back ? (k.back.park ? '🅿️ Auto tu stojí zaparkované.' : k.back.path ? 'Řidič se vrací na trasu.' : '<b class="bad">Řidič nemá kudy na trasu.</b> Zavři kabinu a v panelu auta zvol odtah.') : job || ''; if (t !== text) { text = t; el.info.innerHTML = t; el.info.style.display = t ? 'block' : 'none'; place(ox, oy, scale); } return;
   }
   const q = driveInfo(k), l = [], fr = free();
   if ((k.drive.bumps || 0) > bumps) { root.classList.remove('hit'); void root.offsetWidth; root.classList.add('hit'); } bumps = k.drive.bumps || 0;
@@ -80,6 +82,7 @@ export function driveFrame(ox, oy, scale) {
   else if (q.serve) l.push('<b class="ok">Stojíš v cíli: ' + q.name + '</b>', 'Nakládá se a vykládá. Podržením plynu odjedeš dřív.');
   else {
     if (q.name) l.push(q.here ? '<b class="ok">' + q.name + ': zastav tady</b>' : '📍 ' + q.name + (q.dist === null ? '' : ' <b>' + m(q.dist) + (q.turn === null ? '' : ' ' + ARROW[(Math.round(q.turn / (Math.PI / 4)) + 8) % 8]) + '</b>'));
+    if (job) l.push(job);
     if (q.red !== null) l.push(q.red < 0.1 ? '<b class="bad">🔴 Stůj, červená</b>' : '<b class="bad">🔴 Červená za ' + m(q.red) + '</b>');
     if (q.gate !== null) l.push('<b class="bad">🚧 Závory dole za ' + m(q.gate) + '</b>');
     if (q.water !== null) l.push('<b class="bad">🌊 Voda za ' + m(q.water) + '</b>'); if (q.slip) l.push('<b class="bad">Smyk!</b> Pusť plyn a srovnej kola.'); else if (q.slick) l.push('Silnice klouže, brzdi dřív.'); if (q.rails) l.push('<b class="bad">Jsi na kolejích, pozor na vlak</b>');

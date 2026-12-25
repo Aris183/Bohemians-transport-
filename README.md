@@ -68,6 +68,10 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
 - **Chůze a přesedání (`walk.js`, jen 3D svět, ovládání `lab/world3d/walkui.js`, postava `walk3d.js`):** z řízeného a stojícího auta tlačítko **Vystoupit** (E), pak páka nebo WASD a **Nastoupit** do jiného vlastního silničního vozidla. `state.walk` se neukládá. Zdi a voda používají `barrier()` z `drive.js`, stromy a svah pěšky nevadí.
   - **Co s vystoupeným autem:** když `canPark()` řekne, že celé stojí mimo silnici a koleje, dostane `k.back.park` a čeká (uloží se s vozidlem). Jinak ho `handOver()` hned předá řidiči. Řízené dopravě tedy nikdy nic nestojí v cestě.
   - **Mávnutí** je obyčejné převzetí `takeOver()` s nohou na brzdě. Když hráč odejde, řidič jede dál. Test: `tools/smoke-chuze.js`.
+- **Zakázky (`jobs.js`, okno a tlačítko `jobui.js`, cesta ve 3D `lab/world3d/jobs3d.js`):** tlačítko **📦 Zakázky** v kabině nákladního auta, ve 2D i ve 3D. Rozjetá zakázka je `k.job` (nepovinné pole vozidla, `VERSION` se neměnila) a smí být jen jedna.
+  - **Zboží nevzniká dvakrát:** podnik ho odkládá ze skladu a hned po denní výrobě (`jobsDaily()`), dřív než ho naberou jiná auta. Odběratel nebo město ho dostane jako od běžného auta. Zrušení i propadnutí ho vrátí.
+  - **Vyvážení:** odměna je `BONUS` (1,5) × `RATE` × `FREIGHT_DIST`, tedy o polovinu víc, než by za stejnou cestu dostalo běžné auto. To ale zatím nevydělává na své trase, řídí se jen při rychlosti ×1 a víc, než podniky vyrobí, se odvézt nedá. Nabídka se zavřením okna nemění.
+  - **Náklad zakázky** je mimo `k.load`: `haul()` v `trucks.js` říká, co auto opravdu veze (kresba, váha, spotřeba), a `capOf()` je zatím 0, takže řidič firmy nic nepřiloží ani nevyloží. Test: `tools/smoke-zakazky.js`.
 - **Řízení letadla a vrtulníku (`fly.js`, jen 3D svět, ovládání `lab/world3d/flyui.js`):** páka vlevo (zatáčení, ▲ stoupat, ▼ klesat), plyn vpravo, klávesy šipky nebo A/D a W/S. Požadavek je v `k.drive` (`fly: true`, `mode`: `wait` řídí ještě pilot, `roll` rozjezd, `air` let, `lost` bez pilota); krok letu volá `stepPlane` a `stepHeli` před vlastním krokem.
   - Převzít jde kdykoli: ve vzduchu hned, na zemi až na začátku dráhy (dráha je po tu dobu obsazená, po minutě stání odletí pilot sám). **👤 Předat pilotovi** (`flyOver`) vrátí letadlo do běžného letu `cruise`, na dráze dokončí rozjezd.
   - Model odpouští: s puštěnou pákou drží směr i výšku, z přetažení (pod polovinou cestovní rychlosti) se samo dostane, nejvýš je `CEIL` polí, za okrajem mapy se otočí. Blízko dráhy ho s puštěnou pákou a ubraným plynem vede pomoc s přistáním. Po dosednutí ho převezme stejná cesta jako každé přistání (`takeStand`, fáze `land`), takže náklad se zaplatí v `busAtStop` jako obvykle.
@@ -448,11 +452,13 @@ src/           veškerý kód hry (jedna plochá složka)
 | `crossing.js` | Závory na železničních přejezdech. |
 | `drive.js`, `driveui.js` | Ruční řízení z kabiny: jízda a návrat na trasu; tlačítka a klávesy. |
 | `walk.js` | Chůze hráče, vystoupení, mávnutí na auto a přesednutí. |
+| `jobs.js`, `jobui.js` | Zakázky pro auto řízené hráčem: pravidla; nabídka a rozjetá zakázka v kabině. |
 | `fly.js`, `jump.js`, `crash.js` | Ruční řízení letadla a vrtulníku; parašutista; pád letadla a jeho škody. |
 | `wreck.js` | Zničení vozidla (společné pro vodu a srážku s vlakem), zničené závory a jejich oprava. |
 | `../tools/smoke-drive.js` | Kontrola ručního řízení: pedály, volná jízda, nárazy, voda, vlak, závory, návrat, uložení, 20 000 kroků náhodného řízení, dotyk a klávesy. |
 | `../tools/smoke-jizda.js` | Lepší jízda: smyk podle počasí, ruční brzda, váha nákladu, náklon karoserie, otáčky motoru, tlačítka na 844 × 390 a 640 × 360. |
 | `../tools/smoke-chuze.js` | Vystoupení a chůze: zdi, voda, zaparkované auto, řidič, mávnutí, přesednutí, uložení, páka a klávesy na 844 × 390 a 640 × 360. |
+| `../tools/smoke-zakazky.js` | Zakázky: nabídka, odložení zboží, naložení, vyložení, odměna, zpoždění, poškození, zrušení, uložení, klepání na 844 × 390 a 640 × 360. |
 | `cabview.js` | Pohled z kabiny strojvedoucího (pseudo-3D: terén metodou voxel space, předměty jako plochy, rám kabiny); jen čte stav. |
 | `bridgeart.js` | Jediný popis konstrukce mostů (zábradlí, příhradovina, pylony a lana), podle kterého kreslí pohled shora i kabina. |
 | `nuclear.js` | Jaderné elektrárny Dukovany a Temelín: roky, umístění, bloky, palivo a výkon. |

@@ -5,6 +5,7 @@ import { state, notify } from './state.js';
 import { hqMonthly } from './hq.js';
 import { jumpStep } from './jump.js';
 import { walkStep } from './walk.js';
+import { jobStep, jobsDaily } from './jobs.js';
 import { syncPrices, chargeInterest, chargeRunningCosts, checkBankruptcy } from './economy.js';
 import { checkTruckAges, dailyTrucks } from './trucks.js';
 import { dailyUpkeep } from './upkeep.js';
@@ -42,7 +43,7 @@ function econTick() {
     if (state.day % 30 === 0) { syncPrices(); chargeInterest(); payExport(); chargeRunningCosts(); hqMonthly(); checkBankruptcy(); }   // jednou za měsíc úrok, provoz a kontrola bankrotu
     if (state.day % 360 === 0) { checkTruckAges(); newYear(); nuclearYear(); }   // 1. ledna
   }
-  dailyProduction();
+  dailyProduction(); jobsDaily();
   dailyPassengers();                             // noví cestující na osobních zastávkách
   if (newDay && state.day % 30 === 0) rollGrowthMonth();   // měsíční dodávky městům se uzavřou
   dailyGrowth();                                 // růst měst podle obsluhy
@@ -53,7 +54,7 @@ function econTick() {
 }
 
 // Jeden krok všech vozidel a kontrola srážek vlaků.
-export function simStep() { state.trucks.forEach(stepTruck); jumpStep(); walkStep(); trafficStep(); crossingStep(); liftStep(); checkCrashes(); powerStep(); }
+export function simStep() { state.trucks.forEach(stepTruck); jumpStep(); walkStep(); for (const k of state.trucks) if (k.job) jobStep(k); trafficStep(); crossingStep(); liftStep(); checkCrashes(); powerStep(); }
 
 // Volá se každých 50 ms. Při rychlosti ×1 trvá jeden ekonomický krok 1 s a herní den DAY_TICKS s (rok 12 min).
 export function update() {
