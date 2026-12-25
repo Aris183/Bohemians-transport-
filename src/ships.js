@@ -106,7 +106,7 @@ export function shipAhead(k) {
     if (v === k || !v.out || v.moor || !(v.sink || v.ship && cx * Math.cos(v.hd) + cy * Math.sin(v.hd) >= 0.5)) continue;   // i auto, které se právě potápí (drive.js)
     const rx = v.x - k.x, ry = v.y - k.y, a = rx * cx + ry * cy, l = Math.abs(ry * cx - rx * cy);
     if (a > 4 || l > 0.4 || !(a > 0.05 || (a > -0.05 && v.id < k.id))) continue;
-    const gap = a - SHIP.len - 0.1; if (!see || gap < see.gap) see = { gap, v: v.sink ? 0 : v.v || 0, lift: !!v.lift && !v.v };
+    const gap = a - SHIP.hull - 0.1; if (!see || gap < see.gap) see = { gap, v: v.sink ? 0 : v.v || 0, lift: !!v.lift && !v.v };
   }
   return see;
 }
