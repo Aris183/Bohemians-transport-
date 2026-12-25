@@ -17,7 +17,7 @@ import { carPose } from './cartrack.js';
 import { boatModel } from '../../src/ship3d.js';
 import { rollAttribute, rolled, WHEEL_FAR } from './wheels3d.js';
 
-const STRIDE = 7, FACE = [0, Math.PI / 2, Math.PI, -Math.PI / 2], RAIL_TOP = 0.3, ROAD_TOP = 0.1, KEEP = 64;   // na vůz: x, y, z, směr, sklon, náklon, ujetá dráha (kvůli kolům)
+const STRIDE = 6, FACE = [0, Math.PI / 2, Math.PI, -Math.PI / 2], RAIL_TOP = 0.3, ROAD_TOP = 0.1, KEEP = 64;   // na vůz: x, y, z, směr, sklon, náklon; ujetou dráhu kvůli kolům drží zvlášť r.run (před tikem, po tiku)
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), WL = WAGON_M / TILE_M, GAP = COUPLE_M / TILE_M;
 
 const frus = new Frustum(), pv = new Matrix4(), ball = new Sphere(), plain = g => { const p = g.userData.part; return p ? [p[0], p[1]] : null; };
@@ -51,11 +51,11 @@ export class Fleet {
     const gap = now - this.t1; if (gap > 25 && gap < 130) { this.per += (gap - this.per) * 0.08; const e = gap - this.per; this.t1 = Math.abs(e) < this.per * 0.7 ? this.t1 + this.per + e * 0.12 : now; } else this.t1 = now;
     this.tickNo++; this.list.length = 0;
     for (const k of state.trucks) {
-      let r = this.rec.get(k); if (!r) this.rec.set(k, r = { k, n: 0, a: new Float32Array(STRIDE), b: new Float32Array(STRIDE), kinds: [], det: null, tiles: new Int16Array(KEEP * 2), nt: 0, yaw: null, seen: 0, fresh: true, x: 0, y: 0, z: 0 }); r.seen = this.tickNo;
+      let r = this.rec.get(k); if (!r) this.rec.set(k, r = { k, n: 0, a: new Float32Array(STRIDE), b: new Float32Array(STRIDE), run: new Float32Array(2), kinds: [], det: null, tiles: new Int16Array(KEEP * 2), nt: 0, yaw: null, seen: 0, fresh: true, x: 0, y: 0, z: 0 }); r.seen = this.tickNo;
       if (!k.out) { r.n = 0; r.fresh = true; r.nt = 0; r.yaw = null; r.way = null; continue; }
-      const parts = isTrain(k) ? 1 + effWagons(k).length : 1; if (r.b.length < parts * STRIDE) { const a = new Float32Array(parts * STRIDE), b = new Float32Array(parts * STRIDE); b.set(r.b); r.a = a; r.b = b; }
+      const parts = isTrain(k) ? 1 + effWagons(k).length : 1; if (r.b.length < parts * STRIDE) { const a = new Float32Array(parts * STRIDE), b = new Float32Array(parts * STRIDE); b.set(r.b); r.a = a; r.b = b; const run = new Float32Array(parts * 2); run.set(r.run); r.run = run; }
       const old = r.n; r.a.set(r.b); this.track(r); r.n = isPlane(k) || isHeli(k) ? this.plane(r) : k.ship ? this.boat(r) : isTrain(k) ? this.train(r) : this.car(r);
-      for (let i = 0; i < r.n; i++) { const o = i * STRIDE; if (r.fresh || i >= old || Math.abs(r.b[o] - r.a[o]) + Math.abs(r.b[o + 2] - r.a[o + 2]) > 60) for (let j = 0; j < STRIDE; j++) r.a[o + j] = r.b[o + j]; r.b[o + 6] = r.a[o + 6] = r.a[o + 6] % 5000 || 0; if (!(k.z > 0.02)) r.b[o + 6] += rolled(r.a, r.b, o); r.kinds[i] = isPlane(k) || isHeli(k) ? this.kind(airModel(k), false) : k.ship ? this.kind(boatModel(k), false) : isTrain(k) ? this.kind(modelOfCar(k, i), true) : this.kind(modelOfCar(k, 0), false); r.kinds[i].used = this.tickNo; }
+      for (let i = 0; i < r.n; i++) { const o = i * STRIDE; if (r.fresh || i >= old || Math.abs(r.b[o] - r.a[o]) + Math.abs(r.b[o + 2] - r.a[o + 2]) > 60) for (let j = 0; j < STRIDE; j++) r.a[o + j] = r.b[o + j]; const w = r.run, w0 = w[i * 2] = w[i * 2 + 1] % 5000; w[i * 2 + 1] = w0 + (k.z > 0.02 ? 0 : rolled(r.a, r.b, o)); r.kinds[i] = isPlane(k) || isHeli(k) ? this.kind(airModel(k), false) : k.ship ? this.kind(boatModel(k), false) : isTrain(k) ? this.kind(modelOfCar(k, i), true) : this.kind(modelOfCar(k, 0), false); r.kinds[i].used = this.tickNo; }
       r.det = r.n && (k.type === 'bus' || k.type === 'truck') ? this.detail(r) : null; if (r.det) r.det.used = r.det.lo.used = this.tickNo;
       r.fresh = false; this.list.push(r);
     }
@@ -128,7 +128,7 @@ export class Fleet {
         let dy = b[o + 3] - a[o + 3]; if (dy > Math.PI) dy -= 2 * Math.PI; else if (dy < -Math.PI) dy += 2 * Math.PI; const yaw = a[o + 3] + dy * t, pit = a[o + 4] + (b[o + 4] - a[o + 4]) * t, rol = a[o + 5] + (b[o + 5] - a[o + 5]) * t; if (!i) { r.dir = yaw; if (r.k === this.hide) continue; }
         ball.center.set(x, y, z); ball.radius = q.r + edge + (shadow ? (r.k.z || 0) * M * 2 : 0); if (!frus.intersectsSphere(ball)) continue; if (q.n >= q.cap) { this.grow(q, q.cap * 2); return this.frame(now, camera, far, fine, shadow, near); }
         const c = Math.cos(yaw), s = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit), cr = Math.cos(rol), sr = Math.sin(rol), m = q.mesh.instanceMatrix.array, g = q.n * 16;   // osy modelu: X dopředu, Y nahoru, Z doprava
-        m[g] = c * cp; m[g + 1] = sp; m[g + 2] = s * cp; m[g + 3] = 0; const ux = -c * sp, uy = cp, uz = -s * sp, wx = -s, wz = c; m[g + 4] = ux * cr + wx * sr; m[g + 5] = uy * cr; m[g + 6] = uz * cr + wz * sr; m[g + 7] = 0; m[g + 8] = wx * cr - ux * sr; m[g + 9] = -uy * sr; m[g + 10] = wz * cr - uz * sr; m[g + 11] = 0; m[g + 12] = x; m[g + 13] = y; m[g + 14] = z; m[g + 15] = 1; if (q.roll) q.roll.array[q.n] = a[o + 6] + (b[o + 6] - a[o + 6]) * t;
+        m[g] = c * cp; m[g + 1] = sp; m[g + 2] = s * cp; m[g + 3] = 0; const ux = -c * sp, uy = cp, uz = -s * sp, wx = -s, wz = c; m[g + 4] = ux * cr + wx * sr; m[g + 5] = uy * cr; m[g + 6] = uz * cr + wz * sr; m[g + 7] = 0; m[g + 8] = wx * cr - ux * sr; m[g + 9] = -uy * sr; m[g + 10] = wz * cr - uz * sr; m[g + 11] = 0; m[g + 12] = x; m[g + 13] = y; m[g + 14] = z; m[g + 15] = 1; if (q.roll) q.roll.array[q.n] = r.run[i * 2] + (r.run[i * 2 + 1] - r.run[i * 2]) * t;
         if (q.spin) { const w = r.k.heli ? r.k.rpm || 0 : r.k.z > 0.02 || r.k.v ? 1 : 0; if (state.speedIndex !== 3 && !state.paused) r.ang = ((r.ang || 0.5) + dt * w * 26) % 6.2832; this.spin.add(m, g, q.spin, w, r.ang || 0.5); }
         q.n++; this.shown++; if (d < q.near) q.near = d;
       }
