@@ -320,7 +320,7 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 
 **6. Nápady autora (neschváleno, jen poznamenáno)**
 - **Ruční řízení:** *hotovo (0.129):* auta, autobusy i vlaky z kabiny (plyn a brzda), úplná kontrola se zatáčením, nehody, volná jízda bez příkazů (`drive.js`, `roamStep`). *Zbývá:* pilotování letadla s havárií (viz `NAVRH-rizeni.md`).
-- **Režim Řidič (`NAVRH-ridic.md`, schválené kroky 1 až 3):** *krok 1 hotov (0.185):* náklon a houpání karoserie, ruční brzda, smyk na mokru a sněhu, váha nákladu, otáčky motoru. *K doladění podle hraní:* `HAND`, `SLIDE` a `HEAVY` v `drive.js`.
+- **Režim Řidič (`NAVRH-ridic.md`, schválené kroky 1 až 3):** *krok 1 hotov (0.185):* náklon a houpání karoserie, ruční brzda, smyk na mokru a sněhu, váha nákladu, otáčky motoru. *Krok 2 hotov (0.186):* vystoupit, chodit a přesednout (`walk.js`). *K doladění podle hraní:* `HAND`, `SLIDE` a `HEAVY` v `drive.js`, rychlost chůze `WALK`. *Známé:* pěšky se nedá do vlaku, lodi ani letadla a tunelem se neprojde.
 - **Maglev:** zvláštní druh trati pro období „Současnost a budoucnost“ (2020 a dál). V Česku nikdy nebyl, takže by šlo o smyšlenou budoucnost; doporučený začátek kolem roku 2035. Vlastní koleje, vlastní vlaky, velmi drahá stavba. Nejdřív elektrické napájení (bod 2B).
 
 ### Další dopravní prostředky

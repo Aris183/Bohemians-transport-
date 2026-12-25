@@ -70,7 +70,7 @@ export function driveFrame(ox, oy, scale) {
   if (k.drive && !k.out) { handOver(k); sync(); }   // dojelo do depa
   if (!k.drive) {
     if (el.gas.classList.contains('go')) sync(); show(el.take, canDrive(k)); show(el.free, canFree(k));
-    const t = k.sink ? '<b class="bad">🌊 Auto se potápí!</b>' : k.back ? (k.back.path ? 'Řidič se vrací na trasu.' : '<b class="bad">Řidič nemá kudy na trasu.</b> Zavři kabinu a v panelu auta zvol odtah.') : ''; if (t !== text) { text = t; el.info.innerHTML = t; el.info.style.display = t ? 'block' : 'none'; place(ox, oy, scale); } return;
+    const t = k.sink ? '<b class="bad">🌊 Auto se potápí!</b>' : k.back ? (k.back.park ? '🅿️ Auto tu stojí zaparkované.' : k.back.path ? 'Řidič se vrací na trasu.' : '<b class="bad">Řidič nemá kudy na trasu.</b> Zavři kabinu a v panelu auta zvol odtah.') : ''; if (t !== text) { text = t; el.info.innerHTML = t; el.info.style.display = t ? 'block' : 'none'; place(ox, oy, scale); } return;
   }
   const q = driveInfo(k), l = [], fr = free();
   if ((k.drive.bumps || 0) > bumps) { root.classList.remove('hit'); void root.offsetWidth; root.classList.add('hit'); } bumps = k.drive.bumps || 0;

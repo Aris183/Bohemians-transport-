@@ -151,7 +151,7 @@ function restore(d) {
   CROP_INDS.forEach(k => { state.inds[k] = state.inds[k] || []; });   // starší hra chmelnice, pivovar a vinohrad nemá (VERSION se kvůli tomu nezvyšuje)
   state.trucks.forEach(k => { if (k.tail) { Object.defineProperty(k, 'hist', { value: k.tail, writable: true, enumerable: false }); delete k.tail; } });   // stopa, po které jedou vagóny (viz trail v trucks.js)
   state.trucks.forEach(k => handOver(k, true));   // uloženo během řízení z kabiny: po načtení jede řidič
-  Object.assign(state, { keepClear: {}, mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, holeSel: null, bridgePlan: null, bankrupt: false, notice: null, jump: null, pops: [], hudDirty: true, redraw: true });
+  Object.assign(state, { keepClear: {}, mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, holeSel: null, bridgePlan: null, bankrupt: false, notice: null, jump: null, walk: null, pops: [], hudDirty: true, redraw: true });
   tellOldGame();   // starší hra s letišti: jednou zpráva o údržbě
   return null;
 }

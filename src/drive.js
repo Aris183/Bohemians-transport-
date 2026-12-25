@@ -1,7 +1,7 @@
 // Ruční řízení vozidla z kabiny. Simulace, nezná obrazovku: tlačítka (driveui.js) jen nastaví požadavek ve stavu vozidla a stepTruck podle něj v krocích hry jede.
 //   „Řídit“ (všechna vozidla kromě letadel): hráč má plyn a brzdu, vozidlo samo drží trasu (k.path) a zastávky.   k.drive = { gas, brake, steer, hand: ruční brzda, sp: rychlost hry před převzetím }
 //   „Úplná kontrola“ (jen silniční vozidla): hráč i zatáčí a smí mimo trasu a silnici.                           k.drive.free = true, hd = směr (rad), wh = natočení kol, sv = rychlost (couvání záporná), sl = smyk: o kolik (rad) míří příď víc doprava, než kam auto opravdu jede
-//   Návrat z úplné kontroly: auto bez hráče dojede na nejbližší silnici, odkud vede cesta dál, a jede v trase.   k.back = { hd, path, nav, to, wait, risk: ještě nesjelo z kolejí }
+//   Návrat z úplné kontroly: auto bez hráče dojede na nejbližší silnici, odkud vede cesta dál, a jede v trase.   k.back = { hd, path, nav, to, wait, risk: ještě nesjelo z kolejí, park: hráč ho tu nechal stát (walk.js) }
 //   Potápění ve vodě: k.sink = { n: kolikátý krok, hd, sp }. Nepojízdné auto po nárazech: k.dead = true (jde jen odtáhnout).
 // Mimo trasu (offRoad) je k.x, k.y skutečná poloha auta; na trase je to střed silnice a auto se kreslí o LANE vpravo.
 import { T, B, COST, UPHILL_SPEED, HOLE_DAMAGE, bridgeType } from './config.js';
@@ -52,7 +52,7 @@ export function solid(x, y) {
   const c = rawCorners(x, y); return Math.max(...c) - Math.min(...c) > 1 && !state.rail[y][x] ? 'prudký svah' : null;
 }
 // Proč se nedá přejet z pole a na sousední pole b (null = dá): na most, do tunelu a do depa jen po silnici, na nádraží jen po koleji.
-function barrier(ax, ay, bx, by) {
+export function barrier(ax, ay, bx, by) {
   if (!inMap(bx, by)) return 'okraj mapy';
   if (!solid(ax, ay)) for (const [x, y] of [[ax, ay], [bx, by]]) {
     const what = state.tunnel[y][x] ? 'stěna tunelu' : state.bridge[y][x] ? 'zábradlí mostu' : state.bld[y][x] === B.DEPOT ? 'budova' : null;
@@ -223,11 +223,12 @@ const goalKey = k => { const g = goalOf(k); return g ? g.x + ',' + g.y : ''; };
 function rejoin(k) {
   const t = tileOf(k), o = k.back || k.drive || {}, w = k.dead ? null : wayBack(k); k.back = { hd: headingOf(k), dst: o.dst || 0, to: goalKey(k), wait: 200, risk: onTrack(t.x, t.y), path: null, ...w }; k.path = []; return !!w;
 }
-export const backLost = k => !!k.dead || (!!k.back && !k.back.path);   // stojí mimo silnici a nemá kudy, nebo je nepojízdné
+export const parkedOut = k => !!(k.back && k.back.park);   // stojí mimo silnici, protože ho tam hráč zaparkoval
+export const backLost = k => !!k.dead || (!!k.back && !k.back.path && !k.back.park);   // stojí mimo silnici a nemá kudy, nebo je nepojízdné
 // Jede k poli (x, y) na kolejích vlak? Auto, které se vrací, na něj počká.
 const trainNear = (x, y) => state.trucks.some(v => v.out && isTrain(v) && (trainPoints(v).some(p => Math.hypot(p.x - x, p.y - y) < 1.6) || (v.v > 0 && (v.path || []).slice(0, 14).some(p => p.x === x && p.y === y))));
 function backStep(k) {
-  let R = k.back; if (R.to !== goalKey(k) || (!R.path && --R.wait <= 0)) { rejoin(k); R = k.back; }   // změnila se trasa, nebo zkouší cestu znovu (hráč mohl postavit silnici)
+  let R = k.back; if (R.park && !k.returning && !k.service) { k.v = 0; return true; } if (R.to !== goalKey(k) || (!R.path && --R.wait <= 0)) { rejoin(k); R = k.back; }   // změnila se trasa, nebo zkouší cestu znovu (hráč mohl postavit silnici)
   if (!R.path) { k.v = 0; return true; }
   const g = R.path[0], dx = g.x - k.x, dy = g.y - k.y, d = Math.hypot(dx, dy), t = tileOf(k), { a, b, top } = forces(k, k.v || 0), last = R.path.length === 1;
   if (d < 0.02 || (last && d <= k.v)) {
@@ -250,6 +251,16 @@ export function towHome(k) {
   if (k.drive) giveTime(k); spend(COST.service, k.x, k.y, false, 'service'); k.costs = (k.costs || 0) + COST.service; ['drive', 'back', 'dead'].forEach(f => delete k[f]); if (isPax(k)) k.load = 0;
   Object.assign(k, { x: k.home.x, y: k.home.y, v: 0, path: [], wait: 0, at: null, out: false, returning: false, service: false, noRoute: false, broken: 0 }); state.hudDirty = true; state.redraw = true; return vehName(k) + ' odtaženo do depa za ' + COST.service + ' Kč.';
 }
+
+// ---- parkování ----
+// Smí tu auto zůstat bez řidiče? Jen když celé stojí mimo silnici, zastávku i koleje, aby nikomu nepřekáželo.
+export function canPark(k) {
+  if (!k.drive || !k.drive.free || k.v > 0 || k.returning || k.service) return false; const c = Math.cos(k.drive.hd), s = Math.sin(k.drive.hd), h = lenOf(k) / 2, w = 0.11;
+  return [[0, 0], [h, w], [h, -w], [-h, w], [-h, -w]].every(([u, v]) => { const x = Math.round(k.x + c * u - s * v), y = Math.round(k.y + s * u + c * v); return !inMap(x, y) || (!isPassable(x, y) && !onTrack(x, y)); });
+}
+export function park(k) { giveTime(k); k.back = { hd: k.drive.hd, path: null, to: '', wait: 0, risk: false, park: true }; k.path = []; k.v = 0; delete k.drive; state.hudDirty = true; }
+// Zaparkované auto si vyzvedne řidič firmy a jede dál po trase (z panelu vozidla).
+export function callDriver(k) { if (!parkedOut(k)) return ''; const ok = rejoin(k); if (!ok) lostNote(k); state.hudDirty = true; return ok ? '👤 Pro <b>' + vehName(k) + '</b> přišel řidič a jede dál.' : ''; }
 
 // ---- ovládání ----
 export const canDrive = k => !isPlane(k) && !k.heli && !k.ship && k.out && !k.rev && !k.back && !k.sink && !k.dead;   // vlak, který právě couvá do výhybny, nejdřív dojede

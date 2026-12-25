@@ -23,6 +23,7 @@ export const state = {
   firm: { name: '', logo: 0, color: 0, hq: null, log: [] },   // firma hráče a její sídlo (hq.js)
   rivals: null,     // konkurenční firmy (rivals.js); null = vypnuto
   jump: null,       // parašutista (jump.js); neukládá se
+  walk: null,       // hráč jde pěšky (walk.js); neukládá se
   redMonths: 0,     // kolik měsíců po sobě je firma v mínusu (po BANKRUPT_MONTHS bankrot)
   bankrupt: false,  // true = firma zkrachovala, hra skončila
   notice: null,     // důležitá zpráva ze simulace pro hráče (rozhraní ji ukáže a smaže)
@@ -40,7 +41,7 @@ export const state = {
 // Vrátí peníze, čas a ovládání na začátek (před vytvořením nové mapy).
 export function resetGame() {
   Object.assign(state, {
-    money: START_MONEY, loan: 0, day: 0, startYear: START_YEAR, tick: 0, speedIndex: 0, acc: 0, redMonths: 0, lastCosts: null, fin: { cur: {}, hist: [], total: {} }, powerRule: true, powerFrom: STEAM_END, badGates: [], rivals: null, firm: { name: '', logo: 0, color: 0, hq: null, log: [] }, bankrupt: false, notice: null, jump: null,
+    money: START_MONEY, loan: 0, day: 0, startYear: START_YEAR, tick: 0, speedIndex: 0, acc: 0, redMonths: 0, lastCosts: null, fin: { cur: {}, hist: [], total: {} }, powerRule: true, powerFrom: STEAM_END, badGates: [], rivals: null, firm: { name: '', logo: 0, color: 0, hq: null, log: [] }, bankrupt: false, notice: null, jump: null, walk: null,
     real: null, keepClear: {}, mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, holeSel: null, bridgePlan: null, pops: [], hudDirty: true, redraw: true,
   });
 }

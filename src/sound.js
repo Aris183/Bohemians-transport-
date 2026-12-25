@@ -76,6 +76,8 @@ export function sfx(name, vol = 1, as = SHOT[name] || name, pan = undefined) {
   else if (name === 'bump') { burst(0.18, 0.8, 'lowpass', 700); tone(110, 0.16, 'square', 0.25, 0, 45); }
   else if (name === 'boom') { burst(1.4, 1, 'lowpass', 420); burst(0.5, 0.7, 'lowpass', 1400); tone(58, 1.1, 'sawtooth', 0.5, 0, 24); }
   else if (name === 'chute') { burst(0.35, 0.5, 'bandpass', 1500, 0.6); burst(0.5, 0.4, 'lowpass', 500, 1, 0.22); }
+  else if (name === 'door') { burst(0.07, 0.4, 'lowpass', 900); tone(130, 0.09, 'square', 0.12, 0, 60); burst(0.05, 0.18, 'bandpass', 2400, 2, 0.05); }
+  else if (name === 'step') burst(0.06, 0.07, 'lowpass', 620);   // krok (walk.js)
   else if (name === 'skid') { burst(0.32, 0.16, 'bandpass', 1150, 5); burst(0.3, 0.1, 'bandpass', 1700, 7, 0.03); }   // pneumatiky ve smyku
   else if (name === 'stall') { tone(620, 0.12, 'square', 0.1); tone(620, 0.12, 'square', 0.1, 0.2); }
   else if (name === 'splash') { burst(0.9, 0.8, 'bandpass', 900, 0.6); burst(0.5, 0.5, 'highpass', 2600, 0.7, 0.05); }
@@ -106,7 +108,7 @@ export function soundTick(dt) {
     if (isTrain(k)) { if (d < bestD) { bestD = d; bestTrain = k; } const at = !!k.at, was = wasAt.get(k); if (at && !was && d < 14 && far > 0.02) sfx('horn', (k === own ? 1.2 : Math.max(0.3, 1 - d / 16)) * far, HORN[locoOf(k).kind], side(k)); wasAt.set(k, at); }
     else if (d < bestCar && !k.air && !k.heli && !k.ship && (k.v || 0) > 0) { bestCar = d; carK = k; }
     if (!isTrain(k) && !k.air && !k.heli && !k.ship) {   // auto, které stojí na silnici mimo zastávku déle než 4 s, zatroubí (jednou za zastavení)
-      if (k.v > 0 || k.at || state.paused || k.dead || !inMap(Math.round(k.x), Math.round(k.y)) || state.bld[Math.round(k.y)][Math.round(k.x)]) stuck.delete(k); else if (!stuck.has(k)) stuck.set(k, t0); else if (d < 8 && t0 - stuck.get(k) > 4000 && t0 - (lastAt.carHorn || -1e9) > 15000 && recorded()) { stuck.set(k, Infinity); if (shot('carHorn', (1 - d / 10) * far, 1, side(k))) lastAt.carHorn = t0; }
+      if (k.v > 0 || k.at || state.paused || k.dead || k.back && k.back.park || !inMap(Math.round(k.x), Math.round(k.y)) || state.bld[Math.round(k.y)][Math.round(k.x)]) stuck.delete(k); else if (!stuck.has(k)) stuck.set(k, t0); else if (d < 8 && t0 - stuck.get(k) > 4000 && t0 - (lastAt.carHorn || -1e9) > 15000 && recorded()) { stuck.set(k, Infinity); if (shot('carHorn', (1 - d / 10) * far, 1, side(k))) lastAt.carHorn = t0; }
     }
   }
   const zoom = E ? E.zoom : Math.min(1.3, Math.max(0.5, cam.z / 2)), around = cab ? 0.7 * far : zoom, mine = 1.2 * far;   // blíž přiblížená mapa = hlasitěji
