@@ -21,3 +21,4 @@ body.flcrash #hint, body.flcrash #rdmode, body.flcrash #rdname, body.flcrash #rd
 body:has(#flask.go) #hint { display: none !important; }
 body.jumping #cab #flp { bottom: auto; top: max(10px, env(safe-area-inset-top)); } body.jumping #cab #fltip { bottom: auto; top: calc(max(10px, env(safe-area-inset-top)) + 64px); } body.jumping #cab #flwarn { top: 34%; } body.jumping #hint { top: 112px; }   /* při skoku údaje nahoře, ať je vidět terč pod nohama */
 @media (orientation: portrait) { body.jumping #cab #flp { top: 62px; } body.jumping #cab #fltip { top: 128px; } body.jumping #hint, body.flying #hint { top: 200px; } }
+#ov .list:has(> :nth-child(16)) { gap: 5px 8px; } #ov .list:has(> :nth-child(16)) button { min-height: 44px; }   /* dlouhá nabídka (Nastavení) se vejde bez posouvání */
