@@ -49,6 +49,12 @@ export const SIGHTS = {
   litomysl: { name: 'Zámek Litomyšl', dl: 3, dp: 2, text: 'renesanční zámek se sgrafity, malými štíty po celém obvodu a arkádami, památka UNESCO', yard: ['gravel', '#b3a78e'] },
   bazilika: { name: 'Bazilika sv. Prokopa', dl: 3, dp: 1, text: 'dlouhý žulový chrám se dvěma věžemi a oblou apsidou, památka UNESCO', church: true, yard: null },
   karvina: { name: 'Šikmý kostel', dl: 2, dp: 1, text: 'kostel sv. Petra z Alkantary, který se kvůli těžbě uhlí pod ním propadl a naklonil', church: true, yard: null },
+  marianky: { name: 'Hlavní kolonáda', dl: 5, dp: 1, text: 'dlouhá litinová kolonáda s prosklenými oblouky, před ní velká kruhová fontána', yard: ['dlazba', '#a79f8e'] },
+  jurkovic: { name: 'Jurkovičův dům', dl: 2, dp: 1, text: 'lázeňský dům s barevným hrázděním od architekta Dušana Jurkoviče', yard: null },
+  mostkostel: { name: 'Přesunutý kostel', dl: 3, dp: 2, text: 'kostel Nanebevzetí Panny Marie, který roku 1975 celý přejel po kolejích, aby ustoupil těžbě uhlí', church: true, from: 1975, yard: null, before: 'Louka', wait: 'Louka na kraji města' },
+  klatovy: { name: 'Černá věž a jezuitský kostel', dl: 2, dp: 2, text: 'vysoká kamenná věž s ochozem a vedle ní bílý barokní kostel se dvěma věžemi', church: true },
+  kotnov: { name: 'Kotnov', dl: 1, dp: 1, text: 'kulatá hradní věž a vedle ní Bechyňská brána', yard: ['gravel', '#a39a80'] },
+  podebrady: { name: 'Zámek Poděbrady', dl: 3, dp: 2, text: 'zámek u řeky s kulatou věží, podle kterého se město pozná už zdálky', yard: null },
   domazlice: { name: 'Šikmá věž', dl: 1, dp: 1, text: 'vysoká kulatá věž u náměstí, která se od svislice viditelně naklání' },
 };
 // Hrady: base = turistů za měsíc v běžné době, top = jak vysoko stojí (kolik hladin nad okolím se hledá).
