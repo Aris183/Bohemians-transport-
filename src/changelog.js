@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.174', d: '25. 12. 2026', name: 'Devět nových měst se svou stavbou', items: [
+    'Na nových mapách poznáš další města: <b>Lednice</b> (zámek, skleník a minaret), <b>Žďár nad Sázavou</b> (Zelená hora), <b>Mikulov</b>, <b>Děčín</b>, <b>Kroměříž</b>, <b>Litomyšl</b>, <b>Třebíč</b> (bazilika), <b>Karviná</b> (šikmý kostel) a <b>Domažlice</b> (šikmá věž).',
+    'Vlastní stavbu má teď vedle Prahy a Suchdola 24 měst.',
+  ] },
   { v: '0.173', d: '25. 12. 2026', name: 'Pískovna', items: [
     '<b>Nový podnik Pískovna</b> a nový náklad písek. V cihelně nahradí kámen, s obojím pracuje cihelna o polovinu rychleji.',
     '<b>Jáma se těžbou zvětšuje a zatápí:</b> písčitá plocha, tůň, jezírko a nakonec jezero s pláží.',
