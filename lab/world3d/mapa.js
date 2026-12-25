@@ -3,6 +3,7 @@
 import { N, CARGO } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { tileColor } from '../../src/minimap.js';
+import { BORDER, toMap } from '../../src/places.js';
 import { S3, keepView } from './main.js';
 import { M } from './land.js';
 import { filter, filtered, activeCargo, plants, townList, kinds, cargos, sources, targets, links, goods, stock, served, role, kindIcon, kindCol, kindName, cargoIcon, up, FROM, TO } from './mapdata.js';
@@ -38,9 +39,14 @@ function text(t, x, y, col, size, back, taken) {   // vrací false, když by se 
 function view() {   // co vidí kamera: průsečíky rohů obrazovky se zemí; nad obzorem se hledá níž
   const r = S3.rig, o = { x: 0, z: 0 }, out = []; for (const [px, py] of [[0, 0], [r.w, 0], [r.w, r.h], [0, r.h]]) for (let y = py, n = 0; n < 12; n++, y += r.h / 12) if (r.plane(px, y, o)) { out.push([U(o.x / M, o.z / M), V(o.x / M, o.z / M)]); break; } return out;
 }
+let edge = null;   // hranice Česka na skutečné mapě (cesko.js): cizina je tmavší
+function abroad() {
+  if (!edge || edge.n !== N) { edge = { n: N, a: new Path2D(), l: new Path2D() }; edge.a.rect(0, 0, N, N); BORDER.forEach(([la, lo], i) => { const q = toMap(la, lo, N); for (const p of [edge.a, edge.l]) i ? p.lineTo(q.x, q.y) : p.moveTo(q.x, q.y); }); edge.a.closePath(); edge.l.closePath(); }
+  g.fillStyle = 'rgba(13,21,20,.55)'; g.fill(edge.a, 'evenodd'); g.lineWidth = 2 / k; g.strokeStyle = '#ff8b6a'; g.stroke(edge.l);
+}
 function draw(t) {
   if (t - baseAt > 3000) { baseAt = t; ground(); fill(); } fit(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0d1514'; g.fillRect(0, 0, cv.width, cv.height);
-  g.imageSmoothingEnabled = k < 2; g.setTransform(dpr * k, dpr * k / 2, -dpr * k, dpr * k / 2, dpr * ox, dpr * oy); g.drawImage(base, 0, 0); if (filtered()) { g.fillStyle = 'rgba(13,21,20,.5)'; g.fillRect(0, 0, N, N); } g.setTransform(dpr, 0, 0, dpr, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.imageSmoothingEnabled = k < 2; g.setTransform(dpr * k, dpr * k / 2, -dpr * k, dpr * k / 2, dpr * ox, dpr * oy); g.drawImage(base, 0, 0); if (state.real) abroad(); if (filtered()) { g.fillStyle = 'rgba(13,21,20,.5)'; g.fillRect(0, 0, N, N); } g.setTransform(dpr, 0, 0, dpr, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillStyle = '#ffffff'; for (const q of state.trucks) if (q.out) g.fillRect(U(q.x, q.y) - 1, V(q.x, q.y) - 1, 2, 2);
   const c = activeCargo(), all = plants().map(p => ({ p, how: role(p) })), lit = all.filter(q => q.how !== 'dim'), fair = 0.26 * Math.sqrt(W * H / 2 * zoom * zoom / Math.max(1, lit.length)), tiny = fair < 4.5, r = tiny ? clamp(fair, 2, 3.5) : Math.round(clamp(fair, 7, 12)), towns = townList(), toTown = c && CARGO[c].to === 'town', taken = []; dots = [];
   for (const { p, how } of all) if (how === 'dim') { const u = U(p.x, p.y), v = V(p.x, p.y); g.globalAlpha = 0.6; g.fillStyle = kindCol(p.key); g.beginPath(); g.arc(u, v, 3, 0, 7); g.fill(); g.globalAlpha = 1; dots.push({ p, u, v, r: 5 }); }

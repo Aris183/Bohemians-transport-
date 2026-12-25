@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.184', d: '25. 12. 2026', name: 'Skutečné Česko', items: [
+    'V Nové hře je <b>🗺️ Skutečné Česko</b>: mapa 512 × 512 s opravdovým terénem. Krkonoše, Šumava i Jeseníky jsou tam, kde mají být, a stejně tak Vltava, Labe, Otava, Lužnice, Morava nebo Dyje.',
+    'Přes 140 měst a vesnic stojí na svých místech, i se svými památkami a hrady.',
+    'Průmysl odpovídá krajům: <b>uhlí</b> na Mostecku a Ostravsku, <b>písek</b> na Třeboňsku, <b>chmel</b> na Žatecku, <b>víno</b> na jižní Moravě, hutě v Ostravě, Třinci a Kladně.',
+    'Přehrady jako Lipno, Orlík nebo Nechranice se objeví jen ve hře, která začíná po jejich postavení. Temelín a Dukovany vyrostou na svých místech.',
+    'Polohy podniků a roky přehrad jsou přibližné. Podklad terénu: EU-DEM, Copernicus.',
+  ] },
   { v: '0.183', d: '25. 12. 2026', name: 'Velké mapy 512 × 512 a 1024 × 1024', items: [
     'V <b>Nové hře</b> přibyly velikosti <b>512 × 512</b> a na zkoušku <b>1024 × 1024</b> polí. Největší mapa vzniká déle, na telefonu může trvat i přes půl minuty.',
     'Podniků je na velkých mapách řidčeji (512 × 512 asi polovina), aby zbylo místo na města a tratě. Počet dál měníš volbou Průmysl.','Velké hry se ukládají zhuštěné, takže se jich do prohlížeče vejde víc.',

@@ -8,7 +8,8 @@ import { DOORS, inMap, isFlat, roadSlopeOk, setBuilding, tileCorners } from './w
 import { placeSight } from './sights.js';
 import { makeRng } from './generation.js';
 import { dress, laySquare, lowerTown, mains, planOf, squareSide } from './squares.js';
-import { foundSuchdol, keptFree } from './suchdol.js';
+import { foundSuchdol, keptFree, SUCHDOL } from './suchdol.js';
+import { placeTowns } from './cesko.js';
 import { cityCore, cityEdge, namer } from './cities.js';
 import { PRAHA, prahaCore, prahaEdge, prahaSites } from './praha.js';
 
@@ -164,8 +165,17 @@ export function generateTowns(rng, level) {
     }
   }
 }
-function foundPraha(rng) {
-  for (const r of [N < 100 ? 10 : 12, 9, 7]) for (const s of prahaSites().slice(0, 40)) { const t = buildTown(1, PRAHA, 3, s.x, s.y, rng, { plan: 3, praha: true, r }); if (t) { state.towns.push(t); return; } }
+// Skutečná mapa: každé město na svých souřadnicích (cesko.js).
+export function generateReal(rng, level) {
+  state.towns = []; return placeTowns(level, (p, x, y) => {
+    const id = state.towns.length + 1; let t = null;
+    if (p.name === PRAHA) { foundPraha(rng, { x, y }); return state.towns.length; }
+    if (p.name === SUCHDOL) t = foundSuchdol(id, rng, { housePop, setHouseYear, bornBefore }, { x, y });
+    t = t || buildTown(id, p.name, p.size, x, y, rng, { plan: p.plan }); if (t) state.towns.push(t); return t;
+  });
+}
+function foundPraha(rng, near) {
+  for (const r of [N < 100 ? 10 : 12, 9, 7]) for (const s of prahaSites(near).slice(0, 40)) { const t = buildTown(1, PRAHA, 3, s.x, s.y, rng, { plan: 3, praha: true, r }); if (t) { state.towns.push(t); return; } }
 }
 // Najde střed města: rovné místo na trávě (nebo v lese), daleko od podniků a jiných měst; z několika pokusů to s nejvíc rovinou.
 function findSite(kind, rng) {

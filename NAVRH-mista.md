@@ -58,6 +58,7 @@ Velikosti: 0 vesnice, 1 městys, 2 město, 3 velké město. Půdorys: 1 náves, 
 | **Třeboň** | 2 město, vzor 4 | 8 862 | 1871 | Třeboňský zámek, Rybník Svět, Pivovar Regent, Masarykovo náměstí | pivovar | Město rybníkářů, kapři, rašelinové lázně a pivovar. |
 | **Prachatice** | 2 město, vzor 3 | 11 803 | 1893 | Písecká brána, Stará radnice se sgrafity, Kostel sv. Jakuba | lesní těžba, pila | Okrouhlé renesanční město na Zlaté stezce, po které se vozila sůl. |
 | **Hluboká nad Vltavou**<br>Vltava | 1 městys, vzor 4 | 4 682 | 1868 | Hluboká* | – | Bílý zámek s cimbuřím nad řekou, předloha je už ve hře. |
+| **Suchdol nad Lužnicí**<br>Lužnice | 1 městys, vzor 3 | neuvedeno | neuvedeno | Kostel sv. Mikuláše, Radnice | pískovna, lesní těžba | Městečko u Lužnice s pískovnami v okolí, vlastní plán má v `suchdol.js`. |
 | **České Velenice**<br>Lužnice | 1 městys, vzor 2 | 3 479 | 1869 | Pohraniční nádraží, Železniční dílny | továrna | Vyrostly kolem nádraží a dílen dráhy císaře Františka Josefa, hned za hranicí je Gmünd. |
 | **Holašovice** ? | 0 vesnice, vzor 1 | – | – | Statky ve stylu selského baroka, Kaplička sv. Jana Nepomuckého | farma | Nejznámější česká vesnice se zvlněnými bílými štíty kolem návsi, památka UNESCO. |
 | **Temelín** | 0 vesnice, vzor 1 | 766 | – | Jaderná elektrárna se čtyřmi chladicími věžemi* | jaderná elektrárna, farma | Čtyři chladicí věže viditelné z půlky jižních Čech. |

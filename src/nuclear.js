@@ -2,6 +2,7 @@
 // Místo hledá na volné souši, nejradši u vody a na jihu mapy. Nikdy kvůli nim nezbourá nic hráčova ani dům; když místo není, zkusí to další Nový rok.
 // Palivo vozí vlaky z hraničního nádraží (import.js). Bez paliva reaktor bezpečně stojí a dává 0 MW; nehody nejsou. Rozvod a prodej proudu řeší power.js.
 // Elektrárna = { id, x, y, lv, start: den začátku stavby, shift: o kolik dní je proti skutečnosti opožděná, run: kolik bloků už běží, fuel, n: dodáno, frac, heat: 0–1 (rozjezd výkonu), mwh }.
+import { isReal, tileAt } from './cesko.js';
 import { N, T, B, SIZE, IMPORT, NUCLEAR, DAY_TICKS, nearOf } from './config.js';
 import { state, notify } from './state.js';
 import { rawCorners, setBuilding, inMap } from './world.js';
@@ -11,8 +12,8 @@ import { plantLines, touchPower } from './power.js';
 const S = SIZE[B.NUCLEAR], YEAR = 360, STEPS = YEAR * DAY_TICKS;
 // start = začátek stavby, units = první připojení bloků k síti [rok, měsíc, den], at = kde na mapě asi leží (díl šířky mapy; sever je roh 0, 0). Data: cs.wikipedia.org (viz NAVRH-jadro-dovoz-vyvoz.md).
 export const PLANT_SITES = {
-  dukovany: { name: 'Dukovany', mw: NUCLEAR.mw.dukovany, start: 1975, units: [[1985, 2, 24], [1986, 1, 30], [1986, 11, 14], [1987, 6, 11]], at: [0.85, 0.65] },
-  temelin:  { name: 'Temelín',  mw: NUCLEAR.mw.temelin,  start: 1987, units: [[2000, 12, 21], [2003, 4, 18]], at: [0.6, 0.9] },   // 2. blok: komerční provoz
+  dukovany: { name: 'Dukovany', mw: NUCLEAR.mw.dukovany, start: 1975, units: [[1985, 2, 24], [1986, 1, 30], [1986, 11, 14], [1987, 6, 11]], at: [0.85, 0.65], geo: [49.085, 16.149] },
+  temelin:  { name: 'Temelín',  mw: NUCLEAR.mw.temelin,  start: 1987, units: [[2000, 12, 21], [2003, 4, 18]], at: [0.6, 0.9], geo: [49.180, 14.376] },   // 2. blok: komerční provoz
 };
 const dayOf = (y, m = 1, d = 1) => (y - state.startYear) * YEAR + (m - 1) * 30 + Math.min(d, 30) - 1;
 const yearNow = () => state.startYear + Math.floor(state.day / YEAR);
@@ -39,13 +40,13 @@ function nearHouse(x, y) {
   return false;
 }
 export function findSite(id) {
-  const [ax, ay] = PLANT_SITES[id].at; let best = null;
+  const real = isReal(), [ax, ay] = real ? tileAt(...PLANT_SITES[id].geo).map(v => v / N) : PLANT_SITES[id].at, pull = real ? 25 : 0.9; let best = null;
   for (const min of [0.6, 0.35]) {   // kolik okolí má být volná souš: k elektrárně musí jít dovést kolej a vedení
     for (let y = 2; y <= N - S - 2; y++) for (let x = 2; x <= N - S - 2; x++) {
       const lv = siteLevel(x, y, true, S); if (lv === null || nearHouse(x, y)) continue;
       const r = siteRoom(x, y, S); if (r < min) continue;
       const flat = siteLevel(x, y, false, S) !== null, w = waterDist(x, y);
-      const score = (flat ? 0.5 : 0) + (1 - w / (NEAR_WATER + 2)) * 0.9 + r * 0.3 - Math.hypot((x + S / 2) / N - ax, (y + S / 2) / N - ay) * 0.9;
+      const score = (flat ? 0.5 : 0) + (1 - w / (NEAR_WATER + 2)) * 0.9 + r * 0.3 - Math.hypot((x + S / 2) / N - ax, (y + S / 2) / N - ay) * pull;
       if (!best || score > best.score) best = { x, y, lv, score };
     }
     if (best) break;

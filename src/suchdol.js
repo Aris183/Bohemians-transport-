@@ -27,27 +27,28 @@ function crossing(q, P) {
 }
 // Možné polohy křižovatky u kostela od nejlepší: volná plocha, co nejméně kopání, řeka tam, kde má být, a skutečné natočení.
 // loose = pole podniků nevadí, jen zhoršují pořadí (podniky se pak přestěhují).
-function sites(P, loose) {
+function sites(P, loose, near) {   // near = { x, y }: jen poblíž (skutečná mapa)
   const W = N + 1, S = [0, 1, 2, 3, 4].map(() => new Float64Array(W * W)), out = [], step = N > 100 ? 2 : 1;   // součty: překážky, výšky, čtverce výšek, voda, podniky
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const h = state.hgt[y][x], ind = loose && plantAt(x, y), v = [bareTile(x, y) || ind ? 0 : 1, h, h * h, water(x, y) ? 1 : 0, ind ? 1 : 0]; for (let k = 0; k < 5; k++) S[k][(y + 1) * W + x + 1] = v[k] + S[k][y * W + x + 1] + S[k][(y + 1) * W + x] - S[k][y * W + x]; }
   const sum = (k, x, y, a, b) => { const x0 = Math.max(0, x), y0 = Math.max(0, y), x1 = Math.min(N, x + a), y1 = Math.min(N, y + b); return S[k][y1 * W + x1] - S[k][y0 * W + x1] - S[k][y1 * W + x0] + S[k][y0 * W + x0]; };
-  TURNS.forEach((g, turn) => { for (let y = 3; y < N - 3; y += step) for (let x = 3; x < N - 3; x += step) {
+  TURNS.forEach((g, turn) => { for (let y = near ? Math.max(3, near.y - 16) : 3; y < (near ? Math.min(N - 3, near.y + 16) : N - 3); y += step) for (let x = near ? Math.max(3, near.x - 16) : 3; x < (near ? Math.min(N - 3, near.x + 16) : N - 3); x += step) {
     const q = { x, y, g, turn }, [X, Y, w, h] = area(q, -P.W, P.top, P.sx + P.sw + P.E - 1, P.bot); if (X < 2 || Y < 2 || X + w > N - 2 || Y + h > N - 2 || sum(0, X, Y, w, h)) continue;
     const [cx, cy] = spot(q, 0, P.top >> 1); if (state.towns.some(t => Math.hypot(t.x - cx, t.y - cy) < t.r + P.r + (loose ? -1 : 2))) continue;
     const n = w * h, avg = sum(1, X, Y, w, h) / n, rough = Math.sqrt(Math.max(0, sum(2, X, Y, w, h) / n - avg * avg)), way = sum(3, X - 9, Y - 9, w + 18, h + 18) ? crossing(q, P) : null;
-    out.push({ ...q, way, s: (way ? 6 - way.gap * 0.2 : 0) + (sum(3, X - 4, Y - 4, w + 8, h + 8) ? 0.6 : 0) + (turn ? turn < 4 ? 0.4 : 0 : 3) - rough * 2.5 - avg * 0.2 - sum(4, X, Y, w, h) * 0.12 - Math.hypot(cx - N / 2, cy - N / 2) / N });
+    out.push({ ...q, way, s: (way ? 6 - way.gap * 0.2 : 0) + (sum(3, X - 4, Y - 4, w + 8, h + 8) ? 0.6 : 0) + (turn ? turn < 4 ? 0.4 : 0 : 3) - rough * 2.5 - avg * 0.2 - sum(4, X, Y, w, h) * 0.12 - (near ? Math.hypot(cx - near.x, cy - near.y) * 0.1 : Math.hypot(cx - N / 2, cy - N / 2) / N) });
   } });
   return out.sort((a, b) => b.s - a.s);
 }
 // Postaví městečko. tools = { housePop, setHouseYear, bornBefore } z towns.js (ať se soubory neimportují do kruhu). Vrací záznam města, nebo null, když není kde.
-export function foundSuchdol(id, rng, tools) {
+export function foundSuchdol(id, rng, tools, near) {
   for (const P of N < 100 ? [SMALL] : [FULL, SMALL]) {
-    const all = sites(P), some = all.slice(0, 40).concat(all.filter((q, i) => i >= 40 && i % 40 === 0).slice(0, 40));
+    const all = sites(P, false, near), some = all.slice(0, 40).concat(all.filter((q, i) => i >= 40 && i % 40 === 0).slice(0, 40));
     for (const [cap, must] of [[320, true], [320, false], [900, false]]) for (const q of some) {
       if (must && !q.way) continue; const r = area(q, -P.W, P.top, P.sx + P.sw + P.E - 1, P.bot), m = midLevel(...r); let run = null; for (const L of new Set([m, m - 1, m + 1, 0])) if ((run = terrace(...r, L, cap))) break; if (!run) continue;
       const old = must ? state.hgt.map(l => l.slice()) : null; run(); q.way = wayDone(q, P); if (must && !q.way) { state.hgt = old; q.way = null; continue; } return build(id, P, q, rng, tools);
     }
   }
+  if (near) return null;
   for (const P of [FULL, SMALL]) for (const q of N < 100 && P === FULL ? [] : sites(P, true).slice(0, 150)) {   // malá nebo hornatá mapa: podniky v cestě se přestěhují jinam
     const r = area(q, -P.W, P.top, P.sx + P.sw + P.E - 1, P.bot), old = { hgt: state.hgt.map(l => l.slice()), bld: state.bld.map(l => l.slice()), org: state.org.map(l => l.slice()) }, moved = [];
     if (clearPlants(r, moved)) { q.way = wayDone(q, P); return build(id, P, q, rng, tools); }
