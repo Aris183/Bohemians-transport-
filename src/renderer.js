@@ -9,6 +9,7 @@ import { houseYear } from './towns.js';
 import { paintGround, paintWater, texture, roadTex } from './groundart.js';
 import { drawTracks, drawStrip } from './railart.js';
 import { bridgeParts, DECK, PIER } from './bridgeart.js';
+import { liftUp } from './lift.js';
 import { syncCurves, curvePoint, curveTile, curveSig } from './curves.js';
 import { syncFields, fieldAt, cropStage, herd } from './fields.js';
 import { waitingTotal } from './passengers.js';
@@ -237,7 +238,9 @@ function truckLift(fx, fy) {
 // Most na poli (x, y): typ 1 dřevěný, 2 ocelový (příhradový), 3 lanový.
 const css = c => 'rgb(' + c.map(Math.round) + ')';
 // part = 'front': jen přední strana a příčníky (kreslí se až po vozidlech na mostě); jinak vše ostatní.
-function bridgeLayer(x, y, part) {
+// Zvedací most (lift.js): před lodí vyjede celá mostovka nahoru, jinak se kreslí stejně.
+function bridgeLayer(x, y, part) { const up = liftUp(x, y); if (!up) return bridgeSpan(x, y, part); ctx.save(); ctx.translate(0, -18 * up); const r = bridgeSpan(x, y, part); ctx.restore(); return r; }
+function bridgeSpan(x, y, part) {
   const type = btype(state.bridge[y][x]), isRail = state.bridge[y][x] > 3, dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx;
   const r = bridgeRun(x, y, dx, dy), H = DECK_H[type] || 5, shift = bridgeBase(x, y) * HSTEP, fl = GZ(x + 0.5, y + 0.5) - shift - (state.map[y][x] === T.WATER ? 4 : 0);   // shift: výška mostu nad hladinou 0 (most přes údolí), fl: kde končí pilíře
   const flat = !!bridgeBase(x, y), Hd = flat ? 0 : H;

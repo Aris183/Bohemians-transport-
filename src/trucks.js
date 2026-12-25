@@ -14,6 +14,7 @@ import { bfs } from './pathfinding.js';
 import { airGeom } from './air.js';
 import { gateHolds } from './crossing.js';
 import { driveSpeed } from './motion.js';
+import { liftHolds, nearBridge } from './lift.js';
 import { isShip, sail, settleShip, moorShip, launchShip, waterPath, portStation, portLinks, shipProblem, anchorSpot } from './ships.js';
 import { isEv, evModel, drain, evForce, wantsCharge, plugIn, parkText, driveNote, depotPower, depotFix } from './ebus.js';
 import { roadGrip } from './weather.js';
@@ -375,6 +376,7 @@ export function truckStatus(k) {
   if (isPlane(k)) { const to = stationById(k.toId), n = planeNote(k), who = k.load ? ' (' + k.load + ' ' + people(k.load) + ')' : ''; return n ? n + who : k.ph === 'cruise' ? '✈️ letí ' + (k.returning ? 'zpět do hangáru' : 'na ' + (to ? to.name : 'letiště')) + who : k.returning ? '🔴 vrací se do hangáru' : planeProblem(k) || busStatus(k); }
   if (k.broken > 0) return '🔧 <b class="neg">porucha</b>, stojí ještě ' + Math.ceil(k.broken / (20 * DAY_TICKS)) + ' d.';
   if (isTrain(k) && k.noTrack && !k.v) return '🚉 čeká na volnou kolej nádraží';
+  if (k.lift && !k.v) return '🌉 čeká, až zvedacím mostem propluje loď';
   if (isTrain(k) && (k.sigWait || 0) > 0 && !k.v) return holdText(k);
   if (((k.gate || 0) > 0 || k.gateQ) && !k.v && !isTrain(k)) return '🚧 čeká před závorami';
   if ((k.queue || 0) > 0 && !k.v) return '🚦 stojí v koloně za vozidlem';
@@ -710,6 +712,7 @@ function shipStatus(k) {
   const st = curStop(k), what = isBus(k) ? (k.load || 0) + ' ' + people(k.load || 0) : cargoName(k) + ' ' + (k.load || 0) + '/' + capOf(k), here = st && k.moor === st.id && !k.path.length;
   if (!k.out) return '🔴 kotví v přístavu' + (k.lost ? ' (chybí jí přístav)' : '');
   if (k.noRoute) return '<b>nemá kudy plout</b> – přístavy nespojuje voda';
+  if (k.lift && !k.v) return '⚓ čeká, až se zvedne most';
   if (k.anchor && !k.v) return '⚓ čeká na místo u mola';
   if ((k.queue || 0) > 0 && !k.v) return '⚓ čeká za jinou lodí';
   if (k.returning) return '🔴 vrací se do svého přístavu';
@@ -724,6 +727,7 @@ function stepShip(k) {
   if (k.wait > 0) { k.wait--; return; }
   if (!k.returning) resolveOrders(k);
   if (!k.returning && !hasRoute(k)) {   // bez trasy jen odpluje stranou a kotví u břehu, ať nezabírá molo
+    if (k.berth && k.moor && nearBridge(k.berth.x, k.berth.y)) { const a = anchorSpot(k); if (a && !nearBridge(a.x, a.y)) delete k.berth; }   // u nového mostu nekotví
     const b = k.berth; if (b && Math.hypot(k.x - b.x, k.y - b.y) < 1e-3) { k.moor = 'kotva'; const l = b.land, f = (v, w) => v + Math.max(-0.012, Math.min(0.012, w - v)); k.ox = f(k.ox || 0, l[0] * 0.22); k.oy = f(k.oy || 0, l[1] * 0.22); return; }
     const a = anchorSpot(k), p = a && waterPath(Math.round(k.x), Math.round(k.y), a.x, a.y); if (p && p.length) { k.berth = a; k.path = p; } else k.wait = 40; return;
   }
@@ -818,14 +822,15 @@ export function stepTruck(k) {
       k.face = Math.abs(dx) >= Math.abs(dy) - 1e-3 ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);   // směr jízdy pro kreslení
     }
     if (!isTrain(k)) {   // auta jedou v koloně: za vozidlem, které je těsně před nimi ve stejném pruhu, počkají (kolona; po QUEUE_MAX krocích projedou, aby nikdy neuvázla)
+      if (liftHolds(k)) { k.v = 0; k.queue = 0; return; }   // zvedací most je otevřený pro loď (lift.js)
       if (gateHolds(k, lenOf(k))) { k.v = 0; k.queue = 0; return; }   // zavřené závory
       see = { gap: 9, v: 0 }; const blk = blockedAhead(k, see); if (see.gap > 8) see = null;
-      k.gateQ = !!blk && !blk.v && ((blk.gate || 0) > 0 || !!blk.gateQ);   // kolona před závorami čeká, dokud se neotevřou (nepočítá se do QUEUE_MAX)
+      k.gateQ = !!blk && !blk.v && ((blk.gate || 0) > 0 || !!blk.lift || !!blk.gateQ);   // kolona před závorami čeká, dokud se neotevřou (nepočítá se do QUEUE_MAX)
       if (k.gateQ) { k.v = 0; return; }
       if (blk && (k.queue || 0) < QUEUE_MAX) { k.queue = (k.queue || 0) + 1; k.v = 0; return; }
       if (!blk) k.queue = 0;
     }
-    if (isTrain(k) && (depotBlocked(k) || signalHolds(k))) { k.v = 0; return; }   // před vraty depa je jiný vlak, nebo semafor   // semafor: úsek za ním je obsazený jiným vlakem
+    if (isTrain(k) && (depotBlocked(k) || signalHolds(k) || liftHolds(k))) { k.v = 0; return; }   // před vraty depa je jiný vlak, nebo semafor   // semafor: úsek za ním je obsazený jiným vlakem
     const br = state.bridge[Math.round(k.y)][Math.round(k.x)], up = !state.tunnel[Math.round(k.y)][Math.round(k.x)] && !br && groundAt(g.x + 0.5, g.y + 0.5) > groundAt(k.x + 0.5, k.y + 0.5) + 0.01;   // v tunelu se do kopce nezpomaluje
     const upF = isTrain(k) ? Math.max(0.25, UPHILL_SPEED - TRAIN_UPHILL_FULL * wagCount(k) / locoOf(k).power) : UPHILL_SPEED;   // vlak do kopce zpomalí tím víc, čím víc vagónů táhne
     const force = isElectric(k) ? isWired(Math.round(k.x), Math.round(k.y)) ? powerFactor(k) : 0.3 : evForce(k);
