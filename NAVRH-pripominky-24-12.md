@@ -53,7 +53,8 @@
 
 ## 9. Skutečná místa (25. 12.)
 - ✅ Nejen Praha: podklady k víc českým městům a vesnicím (`src/places.js`, `NAVRH-mista.md`), hlavně pro budoucí příběhovou část se skutečnou mapou.
-- ☐ Další města s vlastní poznatelnou stavbou ve hře (podle pořadí z podkladů).
+- ✅ Suchdol nad Lužnicí a prvních 15 staveb dalších měst.
+- ☐ Další stavby z `NAVRH-mista.md`.
 
 ## 10. Městská doprava (25. 12.)
 - ☐ Autobus vozí lidi i v rámci jednoho města.
