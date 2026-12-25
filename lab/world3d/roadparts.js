@@ -4,13 +4,14 @@ import { Vector3, Matrix3, SRGBColorSpace } from '../vendor/three.min.js';
 import { CARGO } from '../../src/config.js';
 import { buildTruck, TRUCK_LEN } from '../models/trucks3d.js';
 import { buildBus, BUS_LEN } from '../models/buses3d.js';
+import { bodyTest, liveryColor } from '../models/livery.js';
 
 export { TRUCK_LEN, BUS_LEN };
-// s = { id, truck, cargo, full }, far = pole jednoduchého modelu téhož auta. Vrací { pos, nor, col, idx } podrobného modelu a far = barvy pro jednoduchý.
+// s = { id, truck, cargo, full, paint = barva firmy nebo null }, far = pole jednoduchého modelu téhož auta. Vrací { pos, nor, col, idx } podrobného modelu a far = barvy pro jednoduchý.
 export function roadArrays(s, far) {
-  const root = (s.truck ? buildTruck(s.id, s.cargo, s.full, CARGO[s.cargo] || CARGO.wood) : buildBus(s.id)).group; root.updateMatrixWorld(true); const pos = [], nor = [], col = [], idx = [], whl = [], v = new Vector3(), nm = new Matrix3(), c = { r: 0, g: 0, b: 0 };
+  const root = (s.truck ? buildTruck(s.id, s.cargo, s.full, CARGO[s.cargo] || CARGO.wood) : buildBus(s.id)).group; root.updateMatrixWorld(true); const pos = [], nor = [], col = [], idx = [], whl = [], v = new Vector3(), nm = new Matrix3(), c = { r: 0, g: 0, b: 0 }, isBody = s.paint ? bodyTest(s.id) : null, own = s.paint && liveryColor(s.paint);
   root.traverse(o => {
-    if (!o.isMesh) return; const p = o.geometry.attributes.position, n = o.geometry.attributes.normal, base = pos.length / 3, q = o.geometry.index, cnt = q ? q.count : p.count, flip = o.matrixWorld.determinant() < 0; nm.getNormalMatrix(o.matrixWorld); o.material.color.getRGB(c, SRGBColorSpace); let w = o; while (w && w.name !== 'kolo') w = w.parent; const W = w ? [w.matrixWorld.elements[12], w.matrixWorld.elements[13], 1 / w.matrixWorld.elements[13], 1] : [0, 0, 0, 0];   // střed a poloměr kola (stojí na zemi)
+    if (!o.isMesh) return; const p = o.geometry.attributes.position, n = o.geometry.attributes.normal, base = pos.length / 3, q = o.geometry.index, cnt = q ? q.count : p.count, flip = o.matrixWorld.determinant() < 0; nm.getNormalMatrix(o.matrixWorld); (isBody && isBody(o.material) ? own : o.material.color).getRGB(c, SRGBColorSpace); let w = o; while (w && w.name !== 'kolo') w = w.parent; const W = w ? [w.matrixWorld.elements[12], w.matrixWorld.elements[13], 1 / w.matrixWorld.elements[13], 1] : [0, 0, 0, 0];   // střed a poloměr kola (stojí na zemi)
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); nor.push(v.x * 127, v.y * 127, v.z * 127, 0); col.push(c.r * 255, c.g * 255, c.b * 255, 255); whl.push(...W); }
     for (let i = 0; i < cnt; i += 3) { const a = q ? q.getX(i) : i, b = q ? q.getX(i + 1) : i + 1, d = q ? q.getX(i + 2) : i + 2; idx.push(base + a, base + (flip ? d : b), base + (flip ? b : d)); } o.geometry.dispose();
   });

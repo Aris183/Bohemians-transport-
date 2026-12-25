@@ -21,6 +21,9 @@ export const newFirm = () => ({ name: '', logo: 0, color: 0, hq: null, log: [] }
 const firm = () => state.firm || (state.firm = newFirm());
 export const firmName = () => firm().name || DEFAULT_NAME;
 export const firmColor = () => (FIRM_COLORS[firm().color] || FIRM_COLORS[0])[1];
+// Barva vozidel: null = každý typ ve svém historickém laku, jinak barva firmy (state.firm.paint zapíná hráč v panelu firmy).
+export const firmPaint = () => (firm().paint ? firmColor() : null);
+export function setPaint(v) { if (v) firm().paint = true; else delete firm().paint; state.redraw = true; }
 // Text od hráče se do stránky vypisuje jen přes esc() nebo textContent.
 export const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 // Proč název nejde použít ('' = jde). Znaky < > \ " by rozbily uložené hry (loadText v saves.js je odmítá).
