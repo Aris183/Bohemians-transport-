@@ -2,13 +2,13 @@
 // Hráč na poli normálně staví; zastavěná dlaždice prostě zmizí (fieldAt() pro ni vrátí 0).
 // Kreslí se do mezipaměti podkladu: paintFields() volá groundart.js, dobytek (herd) renderer.js spolu se stromy.
 // Na čem to závisí: rozvržení a zastavěnost jsou v chunkSig(), vzhled plodiny podle měsíce v cropStage() (mění se postupně).
-import { N, TW, TH, T, B, SIZE, HSTEP } from './config.js';
+import { N, NY, TW, TH, T, B, SIZE, HSTEP } from './config.js';
 import { state } from './state.js';
 import { hash, makeRng } from './generation.js';
 import { rawCorners } from './world.js';
 import { look, snowVeil } from './seasons.js';
 
-const HW = TW / 2, HH = TH / 2, R = 4, inM = (x, y) => x >= 0 && y >= 0 && x < N && y < N;   // R = jak daleko od farmy pole sahají
+const HW = TW / 2, HH = TH / 2, R = 4, inM = (x, y) => x >= 0 && y >= 0 && x < N && y < NY;   // R = jak daleko od farmy pole sahají
 
 // ---------- rozvržení ----------
 // Čtyři pruhy kolem farmy se rozdělí na lány přes několik dlaždic. kind: druh pole, ax: směr řádků (0 = podél x, 1 = podél y), v: obměna.
@@ -22,7 +22,7 @@ function split(r, rnd, out) {
 function layout() {
   const farms = state.inds.farm || [];
   if (sigOf === state.map && farmsOf === farms && farmsN === farms.length) return;
-  sigOf = state.map; farmsOf = farms; farmsN = farms.length; fields = [null]; grid = new Uint16Array(N * N); const s = SIZE[B.FARM];
+  sigOf = state.map; farmsOf = farms; farmsN = farms.length; fields = [null]; grid = new Uint16Array(N * NY); const s = SIZE[B.FARM];
   farms.forEach(f => {
     const rnd = makeRng(f.x * 7919 + f.y * 104729 + 5), list = [], near = r => Math.abs(r[0] + r[2] / 2 - s / 2) + Math.abs(r[1] + r[3] / 2 - s / 2);
     [[-R, -R, R + s - 1, R], [s, -R, R, R + s - 1], [1, s, R + s - 1, R], [-R, 1, R, R + s - 1]].forEach(r => split(r, rnd, list));

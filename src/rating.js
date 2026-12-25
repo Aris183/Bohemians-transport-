@@ -1,6 +1,6 @@
 // Hodnocení firmy městem (jako v OpenTTD): −1000 až 1000, u města v t.rate (chybí = RATING.start, proto se VERSION ukládání nemění).
 // Zlepšuje ho doprava, zboží a sázení stromů, zhoršuje kácení lesa a bourání domů. S dobrým hodnocením smí hráč vykoupit a zbourat dům.
-import { COST, DEMOLISH_COST, HOUSE_NAMES, N, NEEDS, GROWTH_GROUPS, RATING, REGROW_DAYS, T, TOWN_COST } from './config.js';
+import { COST, DEMOLISH_COST, HOUSE_NAMES, N, NY, NEEDS, GROWTH_GROUPS, RATING, REGROW_DAYS, T, TOWN_COST } from './config.js';
 import { state } from './state.js';
 import { townOfHouse, houseType, housePop } from './towns.js';
 
@@ -43,7 +43,7 @@ export const ratingLine = t => '<b>Hodnocení firmy:</b> ' + ratingName(t) + ' (
 // Místa pro stromy: volná tráva na okraji města, ob jedno pole a ne u silnice, aby město mělo kam růst.
 function treeSpots(t) {
   const out = [], busy = new Set(state.regrow.map(r => r.y * N + r.x)), R = Math.ceil(t.r + RATING.near), road = (x, y) => state.road[y] && state.road[y][x];
-  for (let y = Math.max(0, t.y - R); y <= Math.min(N - 1, t.y + R); y++) for (let x = Math.max(0, t.x - R); x <= Math.min(N - 1, t.x + R); x++) {
+  for (let y = Math.max(0, t.y - R); y <= Math.min(NY - 1, t.y + R); y++) for (let x = Math.max(0, t.x - R); x <= Math.min(N - 1, t.x + R); x++) {
     const d = Math.hypot(x - t.x, y - t.y); if (d > t.r + RATING.near || d < t.r - 1 || (x + y) % 2 || busy.has(y * N + x) || state.map[y][x] !== T.GRASS) continue;
     if (state.bld[y][x] || state.road[y][x] || state.rail[y][x] || state.bridge[y][x] || state.tunnel[y][x] || state.pline[y][x] || road(x + 1, y) || road(x - 1, y) || road(x, y + 1) || road(x, y - 1)) continue;
     out.push({ x, y, d: (x * 7919 + y * 104729) % 101 });

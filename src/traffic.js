@@ -4,7 +4,7 @@
 //  - cestový pustí vlak, když si zamluví cestu (k.rsv), která se nekříží s jinými vlaky; z druhé strany se projíždí volně (jednosměrný cestový ne).
 // Kde semafor není, nebo když rychlejší vlak dojede pomalejší, vlaky se srazí a oba se zničí (pokuta, vrak).
 import { state, notify } from './state.js';
-import { N, B, COST, wagonLen, vehGap, locoLen } from './config.js';
+import { N, NY, B, COST, wagonLen, vehGap, locoLen } from './config.js';
 import { bfs } from './pathfinding.js';
 import { inMap, isRailPassable, dgLinks, railJoined } from './world.js';
 import { effWagons, locoOf, isTrain, vehName, trainRoute } from './trucks.js';
@@ -65,10 +65,10 @@ let touched = true, turn = 0, rows = [], grid = null;   // grid = mřížka kole
 export const railsTouched = () => { touched = true; };
 function rowHash(y) { let h = 0; const r = state.rail[y], b = state.bridge[y], t = state.tunnel[y], d = state.dg[y], c = state.bld[y], u = state.cut[y]; for (let x = 0; x < N; x++) h = Math.imul(h, 31) + r[x] + u[x] * 70001 + b[x] * 5 + t[x] * 41 + d[x] * 331 + c[x] * 5003 | 0; return h; }
 function railsChanged() {
-  let h = state.depots.length, diff = false; const all = touched || rows.length !== N || grid !== state.rail; grid = state.rail; if (all) rows.length = N; touched = false; turn = (turn + 1) % 16;
+  let h = state.depots.length, diff = false; const all = touched || rows.length !== NY || grid !== state.rail; grid = state.rail; if (all) rows.length = NY; touched = false; turn = (turn + 1) % 16;
   for (const o of state.depots) h = Math.imul(h, 31) + (o.face || 0) | 0;
   if (h !== netSig) { netSig = h; diff = true; }
-  for (let y = all ? 0 : turn; y < N; y += all ? 1 : 16) { const v = rowHash(y); if (rows[y] !== v) { rows[y] = v; diff = true; } }
+  for (let y = all ? 0 : turn; y < NY; y += all ? 1 : 16) { const v = rowHash(y); if (rows[y] !== v) { rows[y] = v; diff = true; } }
   return diff;
 }
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -86,7 +86,7 @@ export function signalLinks(s) {
 function network() {
   if (net && netFor === state.signals) return net;
   const block = new Map(), sig = new Map(state.signals.map(s => [keyOf(s), s])); let id = 0;
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+  for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++) {
     const key = x + ',' + y;
     if (!isRailPassable(x, y) || block.has(key) || sig.has(key)) continue;
     const q = [[x, y]]; block.set(key, id);
@@ -341,7 +341,7 @@ function tryYield(k, other) {
   // dojede se dál do vedlejší koleje, aby celý vlak (i vagóny) stál mimo trasu protijedoucího
   const len = Math.ceil((locoLen(locoOf(k)) + wagonLen) / 2 + vehGap + (effWagons(k).length - 1) * (wagonLen + vehGap) - 1e-6), seen = new Set(p.map(t => t.x + ',' + t.y)), ext = [];
   for (let i = 0; i < len; i++) {
-    const l = ext[i - 1] || p[p.length - 1], nbs = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(d => railJoined(l.x, l.y, ...d)).concat(dgLinks(l.x, l.y)).map(d => ({ x: l.x + d[0], y: l.y + d[1] })).filter(t => t.x >= 0 && t.y >= 0 && t.x < N && t.y < N && state.bld[t.y][t.x] !== B.RDEPOT && !seen.has(t.x + ',' + t.y) && !route.has(t.x + ',' + t.y) && !body.has(t.x + ',' + t.y)), nb = nbs.find(t => !near(t.x, t.y)) || nbs[0];   // konec vlaku smí stát i těsně vedle trasy, jen ne na ní
+    const l = ext[i - 1] || p[p.length - 1], nbs = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(d => railJoined(l.x, l.y, ...d)).concat(dgLinks(l.x, l.y)).map(d => ({ x: l.x + d[0], y: l.y + d[1] })).filter(t => t.x >= 0 && t.y >= 0 && t.x < N && t.y < NY && state.bld[t.y][t.x] !== B.RDEPOT && !seen.has(t.x + ',' + t.y) && !route.has(t.x + ',' + t.y) && !body.has(t.x + ',' + t.y)), nb = nbs.find(t => !near(t.x, t.y)) || nbs[0];   // konec vlaku smí stát i těsně vedle trasy, jen ne na ní
     if (!nb) break; ext.push(nb); seen.add(nb.x + ',' + nb.y);
   }
   // couvá se jen do volného: v jiném úseku nesmí být nikdo, ve vlastním nesmí nikdo stát v cestě

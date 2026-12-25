@@ -1,6 +1,6 @@
 // Hrady a turisté. Umístění na nové mapě (2 až 4 hrady podle velikosti, jeden u města, ostatní osaměle na kopcích) a turistická linka:
 // osobní zastávka u hradu má jako cíl záporné číslo hradu, turisté čekají na zastávkách měst, odkud k němu něco jezdí, a po 3 dnech se vracejí.
-import { N, T, DAY_TICKS } from './config.js';
+import { mapSide, N, NY, T, DAY_TICKS } from './config.js';
 import { state, notify } from './state.js';
 import { freeArea, inMap } from './world.js';
 import { yearOf } from './eras.js';
@@ -8,11 +8,11 @@ import { cityOf } from './cities.js';
 import { isReal, tileAt } from './cesko.js';
 import { CASTLES, bareTile, castles, levelled, midLevel, placeSight, spanOf, terrace } from './sights.js';
 
-export const castleCount = () => N < 100 ? 2 : N < 200 ? 3 : 4;
+export const castleCount = () => mapSide() < 100 ? 2 : mapSide() < 200 ? 3 : 4;
 const TOWN_GAP = 6, BACK_DAYS = 3;   // odstup od okraje města a za kolik dní se návštěvník vrací
 const clearRect = (x, y, w, h) => { for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) if (!bareTile(a, b)) return false; return true; };
 // Kde by u hradu stála zastávka: volná rovina 2 × 2 do 3 polí.
-export function stopRoom(s) { for (let y = s.y - 4; y < s.y + s.h + 3; y++) for (let x = s.x - 4; x < s.x + s.w + 3; x++) if (x > 0 && y > 0 && x < N - 2 && y < N - 2 && (x + 2 <= s.x || x >= s.x + s.w || y + 2 <= s.y || y >= s.y + s.h) && freeArea(x, y, 2)) return true; return false; }
+export function stopRoom(s) { for (let y = s.y - 4; y < s.y + s.h + 3; y++) for (let x = s.x - 4; x < s.x + s.w + 3; x++) if (x > 0 && y > 0 && x < N - 2 && y < NY - 2 && (x + 2 <= s.x || x >= s.x + s.w || y + 2 <= s.y || y >= s.y + s.h) && freeArea(x, y, 2)) return true; return false; }
 function toward(x, y, w, h) { let t = null, m = Infinity; for (const q of state.towns) { const d = Math.hypot(q.x - x, q.y - y); if (d < m) { m = d; t = q; } } if (!t) return 1; const vx = t.x - x - w / 2, vy = t.y - y - h / 2; return Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 0 : 2) : vy > 0 ? 1 : 3; }
 function around(x, y, w, h, R) { let forest = 0, water = 0, sum = 0, n = 0; for (let b = y - R; b < y + h + R; b++) for (let a = x - R; a < x + w + R; a++) { if (!inMap(a, b)) continue; n++; sum += state.hgt[b][a]; if (state.map[b][a] === T.FOREST) forest++; else if (state.map[b][a] === T.WATER) water++; } return { forest: forest / n, water: water / n, low: sum / n }; }
 const WANT = { karlstejn: [1, 2, 1], krivoklat: [0.8, 3, 1], bezdez: [2, 2, 0], trosky: [1.6, 0.5, 0], kost: [0.2, 1.5, 6], hluboka: [0.7, 0.5, 4] };   // na čem druhu záleží: výška, les, voda
@@ -21,7 +21,7 @@ const GEO = { karlstejn: [49.939, 14.188], krivoklat: [50.038, 13.872], bezdez: 
 function wild(k, rng, gap, at) {   // at = [x, y]: jen poblíž skutečného místa   // osamocený hrad v přírodě
   const list = [], [ph, pf, pw] = WANT[k];
   for (let i = 0; i < 400; i++) {
-    const x = at ? at[0] - 11 + Math.floor(rng() * 22) : 4 + Math.floor(rng() * (N - 12)), y = at ? at[1] - 11 + Math.floor(rng() * 22) : 4 + Math.floor(rng() * (N - 12)), d = toward(x, y, 3, 3), [w, h] = spanOf(k, d); if (!clearRect(x, y, w, h)) continue;
+    const x = at ? at[0] - 11 + Math.floor(rng() * 22) : 4 + Math.floor(rng() * (N - 12)), y = at ? at[1] - 11 + Math.floor(rng() * 22) : 4 + Math.floor(rng() * (NY - 12)), d = toward(x, y, 3, 3), [w, h] = spanOf(k, d); if (!clearRect(x, y, w, h)) continue;
     if (state.towns.some(t => Math.hypot(t.x - x - 1, t.y - y - 1) < t.r + TOWN_GAP) || castles().some(c => Math.hypot(c.x - x, c.y - y) < gap)) continue;
     if (Object.values(state.inds).some(l => l.some(m => Math.abs(m.x - x) < 7 && Math.abs(m.y - y) < 7))) continue;
     const a = around(x, y, w, h, 6); list.push({ x, y, w, h, d, s: (midLevel(x, y, w, h) - a.low) * ph + a.forest * pf + Math.min(0.25, a.water) * pw + rng() * 0.4 - (at ? Math.hypot(x - at[0], y - at[1]) * 0.15 : 0) });
@@ -43,7 +43,7 @@ export function generateCastles(rng) {
   const list = state.towns.filter(t => t.name !== 'Praha' && t.kind >= 1 && !cityOf(t) && !t.free).sort((a, b) => (b.name === 'Český Krumlov') - (a.name === 'Český Krumlov') || b.kind - a.kind);
   for (const t of list) if (atTown('krumlov', t)) { if (t.name !== 'Český Krumlov') { const o = state.towns.find(q => q.name === 'Český Krumlov'); if (o) o.name = t.name; t.name = 'Český Krumlov'; } break; }
   if (isReal()) { for (const k of kinds) wild(k, rng, 4, tileAt(...GEO[k])); return; }   // všechny hrady na svých místech
-  for (const gap of [25, 16, 9]) for (const k of kinds) { if (castles().length >= want) return; if (!castles().some(c => c.k === k)) wild(k, rng, Math.min(gap, N / 4)); }
+  for (const gap of [25, 16, 9]) for (const k of kinds) { if (castles().length >= want) return; if (!castles().some(c => c.k === k)) wild(k, rng, Math.min(gap, mapSide() / 4)); }
 }
 
 // ---------- turisté ----------

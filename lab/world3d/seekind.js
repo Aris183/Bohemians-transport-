@@ -1,6 +1,6 @@
 // Průhlednost ve 3D: druh stavby v každém vrcholu krajiny, část shaderu a obrys skryté stavby. Bez vazby na hlavní smyčku, aby šly materiály použít i samostatně (Test 3D, měření). Přepínání je v see3d.js.
 import { Vector3 } from '../vendor/three.min.js';
-import { N, B, RENEW, SIZE } from '../../src/config.js';
+import { N, NY, B, RENEW, SIZE } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { seeOf } from '../../src/seethrough.js';
 import { M, groundY } from './land.js';
@@ -28,7 +28,7 @@ export const solid = code => !seeOf(kindOf(code));   // skrz průhlednou stavbu 
 // Úplně skrytá stavba (kromě domů) má na zemi bílý obrys jako ve 2D.
 export const hiddenMark = kind => seeOf(kind) === 2 ? 77777 : 0;
 export function outline(b, o, w, h = w) {
-  const y = (x, z) => groundY(Math.min(N - 1e-3, x), Math.min(N - 1e-3, z)) + 0.35, k = 0.04, q = (x0, z0, x1, z1, dx, dz) => b.poly([[x0 * M, y(x0, z0), z0 * M], [x1 * M, y(x1, z1), z1 * M], [(x1 + dx) * M, y(x1 + dx, z1 + dz), (z1 + dz) * M], [(x0 + dx) * M, y(x0 + dx, z0 + dz), (z0 + dz) * M]], [0, 1, 0], '#ffffff', LAY.plain), X = o.x + w - 1e-3, Z = o.y + h - 1e-3, s = b.sec, n = b.kind;
+  const y = (x, z) => groundY(Math.min(N - 1e-3, x), Math.min(NY - 1e-3, z)) + 0.35, k = 0.04, q = (x0, z0, x1, z1, dx, dz) => b.poly([[x0 * M, y(x0, z0), z0 * M], [x1 * M, y(x1, z1), z1 * M], [(x1 + dx) * M, y(x1 + dx, z1 + dz), (z1 + dz) * M], [(x0 + dx) * M, y(x0 + dx, z0 + dz), (z0 + dz) * M]], [0, 1, 0], '#ffffff', LAY.plain), X = o.x + w - 1e-3, Z = o.y + h - 1e-3, s = b.sec, n = b.kind;
   b.sec = BASE; b.kind = 0; for (let i = 0; i < w; i++) { q(o.x + i, o.y, Math.min(X, o.x + i + 1), o.y, 0, k); q(o.x + i, Z, Math.min(X, o.x + i + 1), Z, 0, -k); } for (let i = 0; i < h; i++) { q(o.x, o.y + i, o.x, Math.min(Z, o.y + i + 1), k, 0); q(X, o.y + i, X, Math.min(Z, o.y + i + 1), -k, 0); } b.sec = s; b.kind = n;
 }
 export const outlined = (b, o, w, h) => { const c = state.bld[o.y][o.x]; if (seeOf(kindOf(c)) === 2) outline(b, o, w || SIZE[c], h); };

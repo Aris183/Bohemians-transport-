@@ -2,7 +2,7 @@
 // Záznam m = { x, y, lv, sand: ve skladu, mined: celkem, sf: zbytek po zaokrouhlení, warn: která zpráva o zásobě už padla, cells: [{ x, y, res: zbývá v ložisku, dug: vytěženo tady }] }.
 // První ložisko je sama pískovna (3 × 3), další jsou dokoupené pozemky 3 × 3 v téže mřížce. Všechna jejich pole mají B.SANDPIT a org ukazuje na pískovnu,
 // takže na nich nic jiného nevznikne a klepnutí otevře panel pískovny. Jáma nikdy nepřesáhne koupená pole. Jezero není T.WATER: lodě, mosty ani přístavy se ho netýkají.
-import { B, DAY_TICKS, IND_MIN_DIST, INDUSTRY_COUNTS, N, SAND, T, levelOf, nearOf, priceOf } from './config.js';
+import { B, DAY_TICKS, IND_MIN_DIST, INDUSTRY_COUNTS, mapSide, N, NY, SAND, T, levelOf, nearOf, priceOf } from './config.js';
 import { state, notify } from './state.js';
 import { inMap, setBuilding } from './world.js';
 import { yearOf } from './eras.js';
@@ -106,12 +106,12 @@ export function sandInfo(o, hasLoadStop) {
 // Až po městech a hradech a s vlastní náhodou, takže zbytek mapy vyjde pro stejné semínko jako dřív. Hledá rovinu u hladiny, borový les a vodu poblíž, cihelnu v dojezdu a volno pro pozemky.
 // První pískovna se zkusí vejít do okolí Suchdola nad Lužnicí, jako ve skutečnosti (mimo město, jeho louky, pruh pro trať i místo pro sídlo).
 export function generateSandpits(rng, level) {
-  state.inds.sandpit = []; const want = Math.max(1, Math.round(SAND.perMap * (INDUSTRY_COUNTS[level] || INDUSTRY_COUNTS.many).k * (N > 256 ? (256 / N) ** 0.9 : 1) * N * N / 4096)), bricks = state.inds.brick, home = state.towns.find(t => t.name === SUCHDOL), pit = state.inds.sandpit;
+  state.inds.sandpit = []; const want = Math.max(1, Math.round(SAND.perMap * (INDUSTRY_COUNTS[level] || INDUSTRY_COUNTS.many).k * (mapSide() > 256 ? (256 / mapSide()) ** 0.9 : 1) * N * NY / 4096)), bricks = state.inds.brick, home = state.towns.find(t => t.name === SUCHDOL), pit = state.inds.sandpit;
   const others = [].concat(...Object.values(state.inds)), gapTo = (x, y, l) => l.reduce((d, o) => Math.min(d, Math.max(Math.abs(o.x - x), Math.abs(o.y - y))), 1e9), count = (x, y, r, t) => { let n = 0; for (let b = y - r; b < y + S + r; b++) for (let a = x - r; a < x + S + r; a++) if (inMap(a, b) && state.map[b][a] === t && !state.bld[b][a]) n++; return n; };
   // stupeň přísnosti: 0 = rovina u hladiny a volno kolem, 1 = i o hladinu výš, 2 = srovná se terén, 3 = kamkoli, hlavně ať na mapě je
   const spot = (hard, near) => { let best = null; const tries = near || hard < 3 ? 900 : 4000;
     for (let k = 0; k < tries; k++) {
-      const a = rng() * 6.283, r = near ? near.r + 4 + rng() * 15 : 0, x = near ? Math.round(near.x + Math.cos(a) * r) : 2 + Math.floor(rng() * (N - S - 4)), y = near ? Math.round(near.y + Math.sin(a) * r) : 2 + Math.floor(rng() * (N - S - 4)); if (x < 2 || y < 2 || x > N - S - 2 || y > N - S - 2) continue;
+      const a = rng() * 6.283, r = near ? near.r + 4 + rng() * 15 : 0, x = near ? Math.round(near.x + Math.cos(a) * r) : 2 + Math.floor(rng() * (N - S - 4)), y = near ? Math.round(near.y + Math.sin(a) * r) : 2 + Math.floor(rng() * (NY - S - 4)); if (x < 2 || y < 2 || x > N - S - 2 || y > NY - S - 2) continue;
       let ok = true; const L = state.hgt[y][x], ring = hard > 2 ? 0 : 1; for (let b = y - ring; ok && b < y + S + ring; b++) for (let q = x - ring; q < x + S + ring; q++) if (!bareTile(q, b) || keptFree(q, b)) { ok = false; break; } if (!ok) continue;
       if (hard < 2) { if (L > hard) continue; for (let b = y - 1; ok && b <= y + S + 1; b++) for (let q = x - 1; q <= x + S + 1; q++) if (state.hgt[b][q] !== L) { ok = false; break; } if (!ok) continue; }
       const gap = gapTo(x, y, others.concat(pit)), town = state.towns.reduce((d, t) => Math.min(d, Math.hypot(t.x - x - 1, t.y - y - 1) - t.r), 1e9), sight = state.sights.reduce((d, q) => Math.min(d, Math.max(x - q.x - q.w, q.x - x - S, y - q.y - q.h, q.y - y - S)), 1e9); if (gap < (hard > 2 ? 4 : 6) || town < (hard > 2 ? 2 : 4) || sight < 5) continue;   // u hradů a památek zůstane místo na zastávku

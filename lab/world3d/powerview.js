@@ -1,7 +1,7 @@
 // Proud ve 3D: se zapnutým nástrojem z nabídky Energie (nebo otevřenou nabídkou) svítí trolej a vedení barvou podle proudu, stejně jako na 2D mapě: zelená pod proudem, žlutá málo, červená bez proudu.
 // Při nástroji Vedení jsou navíc vyznačené elektrárny (modře) a odběratelé (zeleně připojení, oranžově bez vedení od elektrárny). Dráty jsou vlastní vrstva nad krajinou, takže se kvůli změně proudu nepřestavuje žádný blok.
 import { Mesh, InstancedBufferGeometry, BufferAttribute, InstancedBufferAttribute, ShaderMaterial, Color, Vector3, DoubleSide } from '../vendor/three.min.js';
-import { N, SIZE, B, POWER_USE } from '../../src/config.js';
+import { N, NY, SIZE, B, POWER_USE } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { powerNet, lineLevel } from '../../src/power.js';
 import { wire, power } from './ways.js';
@@ -16,7 +16,7 @@ let mesh = null, users = null, net = null, seen = -1e9, segs = [], key = '', mar
 const pen = { sec: 0, isl: null, line: false, box() { /* jen dráty */ }, poly() { /* jen dráty */ }, span(s) { this.isl = powerNet().lineAt(s.a.x, s.a.y) || powerNet().lineAt(s.b.x, s.b.y); this.line = true; },
   beam(x0, y0, z0, x1, y1, z1, w, c, thin) { if (thin && this.isl && w < 0.08) segs.push([x0, y0, z0, x1, y1, z1, this.isl, this.line]); } };
 function collect() {
-  segs.length = 0; pen.line = false; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (state.wire[y][x]) { pen.isl = net.wireAt(x, y); wire(pen, x, y); } pen.isl = null; power(pen, 0, 0, N, N);
+  segs.length = 0; pen.line = false; for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++) if (state.wire[y][x]) { pen.isl = net.wireAt(x, y); wire(pen, x, y); } pen.isl = null; power(pen, 0, 0, N, NY);
   const g = mesh.geometry, n = segs.length; if (!g.attributes.a || g.attributes.a.count < n) { const cap = Math.max(256, 2 ** Math.ceil(Math.log2(n + 1))); g.dispose(); for (const k of ['a', 'b', 'c']) g.setAttribute(k, new InstancedBufferAttribute(new Float32Array(cap * 3), 3)); }
   const { a, b } = g.attributes; segs.forEach((s, i) => { a.setXYZ(i, s[0], s[1], s[2]); b.setXYZ(i, s[3], s[4], s[5]); }); a.needsUpdate = b.needsUpdate = true; g.instanceCount = n; key = '';
 }
@@ -26,7 +26,7 @@ function paint() { const now = [...net.islands.values()].map(i => i.level[0] + l
 function marks() {
   const out = [], fed = o => { const i = net.termAt(o); return i && i.plants.length ? ON : OFF; }, put = (o, c) => { const s = SIZE[state.bld[o.y][o.x]] || 1; for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) out.push({ x: o.x + x, y: o.y + y, c }); };
   for (const o of [...state.inds.power, ...state.inds.nuclear, ...state.renew]) put(o, SOURCE); for (const k of Object.keys(POWER_USE)) for (const o of state.inds[k] || []) put(o, fed(o)); for (const o of [...state.subs, ...state.exports, ...state.depots.filter(d => !d.rail && !d.air && !d.heli)]) put(o, fed(o));
-  const town = new Map(state.towns.map(t => [t.id, fed(t)])); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (state.bld[y][x] === B.HOUSE) { const c = town.get(Math.floor(state.house[y][x] / 8)); if (c) out.push({ x, y, c }); }
+  const town = new Map(state.towns.map(t => [t.id, fed(t)])); for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++) if (state.bld[y][x] === B.HOUSE) { const c = town.get(Math.floor(state.house[y][x] / 8)); if (c) out.push({ x, y, c }); }
   return out;
 }
 // Každý snímek; přepočítá se nejvýš dvakrát za sekundu a jen když je to vidět.

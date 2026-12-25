@@ -2,7 +2,7 @@
 // renderer.js zavolá paintGround() pro jeden obdélník mezipaměti; vodu pod ním kreslí každý snímek paintWater().
 // Vše vychází jen z polohy (hash), takže se při posunu ani překreslení nic nezmění.
 // Souřadnice: pixely mapy (pole 32 × 16). Textury se nakreslí jednou pro dané měřítko S (bodů plátna na pixel mapy) a pak se jen vkládají.
-import { N, TW, TH, T, B, HSTEP, isRoadBld } from './config.js';
+import { N, NY, TW, TH, T, B, HSTEP, isRoadBld } from './config.js';
 import { state } from './state.js';
 import { hash, makeRng } from './generation.js';
 import { tileCorners, foundLevel, maxHeight, landCorners } from './world.js';
@@ -11,7 +11,7 @@ import { paintFields, isCrop } from './fields.js';
 import { look, inSeason, snowOn, snowVeil, SNOW_RGB, GRASS_VEIL, LITTER } from './seasons.js';
 
 const HW = TW / 2, HH = TH / 2, TAU = 6.2832;
-const inM = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
+const inM = (x, y) => x >= 0 && y >= 0 && x < N && y < NY;
 const isW = (x, y) => inM(x, y) && state.map[y][x] === T.WATER;
 const smooth = t => t * t * (3 - 2 * t), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 function canvasOf(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
@@ -197,7 +197,7 @@ export function paintGround(g, S, rect, each, lod) {
   each((x, y) => {
     const X = (x - y) * HW, Y = (x + y) * HH; if (X < rect.x - 34 || X > rect.x + rect.w + 34 || Y < rect.y - 34) return;   // dál už do obdélníku nic nezasáhne
     if (state.map[y][x] === T.WATER) {   // o kousek větší než pole: pod zaoblené břehy
-      const e = 0.36, a = Math.max(0, x - e), b = Math.min(N, x + 1 + e), c = Math.max(0, y - e), d = Math.min(N, y + 1 + e); W.moveTo((a - c) * HW, (a + c) * HH); W.lineTo((b - c) * HW, (b + c) * HH); W.lineTo((b - d) * HW, (b + d) * HH); W.lineTo((a - d) * HW, (a + d) * HH); W.closePath(); wet = true; rim = rim || !x || !y || x === N - 1 || y === N - 1;
+      const e = 0.36, a = Math.max(0, x - e), b = Math.min(N, x + 1 + e), c = Math.max(0, y - e), d = Math.min(NY, y + 1 + e); W.moveTo((a - c) * HW, (a + c) * HH); W.lineTo((b - c) * HW, (b + c) * HH); W.lineTo((b - d) * HW, (b + d) * HH); W.lineTo((a - d) * HW, (a + d) * HH); W.closePath(); wet = true; rim = rim || !x || !y || x === N - 1 || y === NY - 1;
       if (X >= rect.x && X < rect.x + rect.w && Y + HH >= rect.y && Y + HH < rect.y + rect.h && waves(M, x, y)) live = true; return;
     }
     const c = landCorners(x, y), fnd = foundLevel(x, y) >= 0, q = [[X, Y - c[0] * HSTEP], [X + HW, Y + HH - c[1] * HSTEP], [X, Y + TH - c[2] * HSTEP], [X - HW, Y + HH - c[3] * HSTEP]];
@@ -207,11 +207,11 @@ export function paintGround(g, S, rect, each, lod) {
     if (soil || k) { l.beginPath(); for (let i = 0; i < 4; i++) l.lineTo(q[i][0], q[i][1]); l.closePath(); if (soil) { l.fillStyle = soil; l.fill(); } if (k) { l.fillStyle = k > 0 ? (lv === 3 ? 'rgba(255,255,255,' : 'rgba(255,246,170,') + Math.min(0.34, k * 1.15).toFixed(3) + ')' : (lv === 3 ? 'rgba(62,84,128,' : 'rgba(12,38,16,') + Math.min(0.42, -k * 1.5).toFixed(3) + ')'; l.fill(); } }
     const m = mudOf(state.bld[y][x]); if (m) { fill(D); bare.push([m, q]); }
     if (!lod && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x] && !state.tunnel[y][x]) open.push([x, y, X, Y, c]);
-    if ((x === N - 1 && (c[1] || c[2])) || (y === N - 1 && (c[3] || c[2]))) edges.push([x, y, X, Y, q]);
+    if ((x === N - 1 && (c[1] || c[2])) || (y === NY - 1 && (c[3] || c[2]))) edges.push([x, y, X, Y, q]);
   });
   const all = p => { g.fillStyle = p; g.fillRect(rect.x - 4, rect.y - 4, rect.w + 8, rect.h + 8); };
   const spread = (cv, a = 0, b = 0, c = lw, d = lh) => g.drawImage(cv, a, b, c - a, d - b, rect.x + (a - PAD) * LOW, rect.y + (b - PAD) * LOW, (c - a) * LOW, (d - b) * LOW), quad = (a, b, c, d, col) => { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.lineTo(d[0], d[1]); g.closePath(); g.fillStyle = col; g.fill(); };
-  const inside = (a, b) => { const x = (a / HW + b / HH) / 2, y = (b / HH - a / HW) / 2; return x > 0 && y > 0 && x < N && y < N; }, low1 = rect.y + rect.h + maxHeight() * HSTEP + 8;
+  const inside = (a, b) => { const x = (a / HW + b / HH) / 2, y = (b / HH - a / HW) / 2; return x > 0 && y > 0 && x < N && y < NY; }, low1 = rect.y + rect.h + maxHeight() * HSTEP + 8;
   const full = !wet && inside(rect.x - 8, rect.y - 8) && inside(rect.x + rect.w + 8, rect.y - 8) && inside(rect.x - 8, low1) && inside(rect.x + rect.w + 8, low1);   // samá souš uvnitř mapy: tvar pevniny není potřeba
   if (!full) { g.fillStyle = '#6a9a48'; g.fill(L); if (anyF) g.fill(F); g.globalCompositeOperation = 'source-atop'; }   // dál se kreslí jen na pevninu, voda zůstane průhledná
   spread(low); g.globalAlpha = lv === 3 ? 0.13 : 1; all(texture('grass', S)); g.globalAlpha = 1;
@@ -241,7 +241,7 @@ export function paintGround(g, S, rect, each, lod) {
     });
   }
   edges.forEach(([x, y, X, Y, q]) => {   // okraj mapy: boční stěna hlíny dolů k hladině 0
-    if (x === N - 1) quad(q[1], q[2], [X, Y + TH + 3], [X + HW, Y + HH + 3], '#6b5a3f'); if (y === N - 1) quad(q[3], q[2], [X, Y + TH + 3], [X - HW, Y + HH + 3], '#866f4e');
+    if (x === N - 1) quad(q[1], q[2], [X, Y + TH + 3], [X + HW, Y + HH + 3], '#6b5a3f'); if (y === NY - 1) quad(q[3], q[2], [X, Y + TH + 3], [X - HW, Y + HH + 3], '#866f4e');
   });
   return live ? M : null;
 }

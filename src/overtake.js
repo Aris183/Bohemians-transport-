@@ -1,7 +1,7 @@
 // Předjíždění aut a autobusů. Simulace, nezná obrazovku. k.side = kde v silnici auto jede (0 = svůj pruh, 1 = protisměr), k.pass = číslo vozidla, které právě předjíždí.
 // Předjíždí se stojící auto (nakládá, porucha) i výrazně pomalejší za jízdy, a to jen na rovném úseku bez přejezdu, mostu a tunelu, když je protisměr dost daleko volný
 // a za předjížděným je místo na zařazení. Kdo z kterého auta vidí překážku, řeší blockedAhead v trucks.js.
-import { N } from './config.js';
+import { N, NY } from './config.js';
 import { state } from './state.js';
 import { isTrain, modelOf, lenOf } from './trucks.js';
 import { offRoad } from './drive.js';
@@ -21,7 +21,7 @@ function clearRoad(k, need, stop) {
   const [fx, fy] = FACE[k.face || 0]; let x = Math.round(k.x), y = Math.round(k.y), s = 0;
   for (const p of k.path) {
     if ((p.x - x || p.y - y) && (p.x - x !== fx || p.y - y !== fy)) return false; x = p.x; y = p.y;
-    if (x < 0 || y < 0 || x >= N || y >= N || !(state.road[y][x] || state.bld[y][x]) || state.rail[y][x] || state.bridge[y][x] || state.tunnel[y][x]) return false;
+    if (x < 0 || y < 0 || x >= N || y >= NY || !(state.road[y][x] || state.bld[y][x]) || state.rail[y][x] || state.bridge[y][x] || state.tunnel[y][x]) return false;
     s = (x - k.x) * fx + (y - k.y) * fy; if (s >= need) return true;
   }
   return stop;

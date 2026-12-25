@@ -5,10 +5,14 @@ import { VEHICLES, vehicleById, PACE } from './eras.js';
 // Při ×1 tedy trvá den 2 s, měsíc (30 dní) 1 min a rok (360 dní) 12 min, podobně jako v OpenTTD. Rychlost jízdy a výroby za sekundu se tím nemění:
 // částky počítané „za měsíc“ (provoz, úrok, výmoly, růst měst) jsou DAY_TICKS× větší, údaje „za den“ v panelech se zobrazují DAY_TICKS× větší.
 export const DAY_TICKS = 2;
-export const MAP_SIZES = [64, 128, 256, 512, 1024];   // nabídka v Nové hře
+export const MAP_SIZES = [64, 128, '256x128', 256, '512x256', 512, '1024x512', 1024];   // nabídka v Nové hře
 export const DEFAULT_SIZE = 128;
-export let N = DEFAULT_SIZE;
-export function setMapSize(n) { N = n; }
+// Mapa smí být obdélník: N = šířka (pole ve směru x), NY = výška (ve směru y). Pole se číslují y * N + x.
+export let N = DEFAULT_SIZE, NY = DEFAULT_SIZE;
+// Velikost je číslo (čtverec) nebo text 'šířka x výška', třeba '512x256'.
+export function setMapSize(n, m) { const [a, b] = String(n).split('x').map(Number); N = a; NY = m || b || a; }
+export const sizeName = (w, h = w) => w + ' × ' + h;
+export const mapSide = () => Math.sqrt(N * NY);   // strana stejně velkého čtverce: pro počty měst a podniků a jiná měřítka
 export const TW = 32, TH = 16;  // šířka a výška jedné izometrické dlaždice (pixely)
 export const HSTEP = 8;         // o kolik pixelů je výš jedna hladina terénu
 // Krajina nové hry: max = nejvyšší hladina terénu (0 = rovina)

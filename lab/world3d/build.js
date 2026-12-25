@@ -1,7 +1,7 @@
 // Stavění ve 3D světě: sloupec nástrojů, tah prstem nebo myší, náhled na terénu s cenou a položení. Pravidla, ceny i hlášky jsou z hry (src/buildings.js), tvar tahu z src/linetool.js jako na 2D mapě.
 // Nový nástroj = řádek v TOOLS (tažený po polích: klíč je režim z planLine / commitLine; s potvrzením: place a režim v place.js; ikona podle klíče z src/icons.js).
 // Mosty a tunely jsou ve spans.js, rohy terénu v corner.js.
-import { N, SIZE, COST, DEMOLISH_COST, RATING, REGROW_DAYS, DAY_TICKS, bldH } from '../../src/config.js';
+import { N, NY, SIZE, COST, DEMOLISH_COST, RATING, REGROW_DAYS, DAY_TICKS, bldH } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { stationAtTile, stW, stH, inTile } from '../../src/world.js';
 import { commitLine, inspectDemolish, fields, GAP_NOTE } from '../../src/buildings.js';
@@ -143,7 +143,7 @@ function choose(d, plan) {
 // Po každé stavbě: změněné bloky se postaví hned a rozhraní se srovná. tiles = pole, kterých se stavba týkala.
 export function built(tiles, land) {   // land = změnil se terén nebo voda
   const X = tiles.map(t => t.x), Y = tiles.map(t => t.y), low = a => a.reduce((p, q) => Math.min(p, q)), top = a => a.reduce((p, q) => Math.max(p, q));
-  if (land) S3.world.land = true; if (land && (low(X) <= 1 || low(Y) <= 1 || top(X) >= N - 2 || top(Y) >= N - 2)) S3.world.edge();
+  if (land) S3.world.land = true; if (land && (low(X) <= 1 || low(Y) <= 1 || top(X) >= N - 2 || top(Y) >= NY - 2)) S3.world.edge();
   S3.world.rebuildNow(low(X), low(Y), top(X), top(Y), 30); S3.moving.scan(); refresh(true);
 }
 export const soundOf = msg => soundForMessage(msg);   // chyba zabzučí; samotnou stavbu a bourání přehraje soundTick z fronty state.sfxQ

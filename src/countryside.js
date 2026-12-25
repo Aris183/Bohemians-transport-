@@ -1,7 +1,7 @@
 // Česká krajina kolem měst: úzká políčka (do padesátých let), po kolektivizaci velké lány, od roku 1995 řepka, dále pastviny, remízky a aleje podél silnic.
 // Jen vzhled pro 3D svět: rozvržení se počítá z polohy, měst a roku, nic se neukládá a na pravidla to nemá vliv. Na zastavěném poli prostě zmizí.
 // Pole a pastviny u farem počítá dál fields.js a mají přednost; landAt() vrací obojí stejně.
-import { N, T, B } from './config.js';
+import { N, NY, T, B } from './config.js';
 import { state } from './state.js';
 import { hash } from './generation.js';
 import { currentYear } from './trucks.js';
@@ -14,7 +14,7 @@ const TABLE = { ...YEAR, rape: 'ggggRgytsggg' };   // R = kvetoucí řepka (kvě
 export const stageOf = (kind, day, late = 0) => TABLE[kind][Math.floor(((day - late * 10) % 360 + 360) % 360 / 30)];
 export const RAPE_YEAR = 1995, MERGE = [1950, 1960];
 const NEAR = 15, STRIP = ['wheat', 'potato', 'barley', 'beet', 'hay', 'wheat', 'plough', 'hay', 'barley', 'wheat'], LAN = ['wheat', 'barley', 'wheat', 'beet', 'wheat', 'hay', 'potato', 'barley', 'plough', 'wheat'];
-const inM = (x, y) => x >= 0 && y >= 0 && x < N && y < N, pick = (l, h) => l[Math.min(l.length - 1, Math.floor(h * l.length))];
+const inM = (x, y) => x >= 0 && y >= 0 && x < N && y < NY, pick = (l, h) => l[Math.min(l.length - 1, Math.floor(h * l.length))];
 
 let cell = new Int32Array(0), info = [null], key = [], salt = 0; export let sigs = new Int32Array(0);   // sigs = otisk rozvržení každého bloku 16 × 16 (chunks.js)
 export const townDist = (x, y) => { let d = 1e9; for (const t of state.towns) d = Math.min(d, Math.hypot(t.x - x, t.y - y)); return d; };
@@ -35,14 +35,14 @@ function block(bx, by, year, put) {
 // Volá se jednou za průchod mapou; přepočítá se jen pro jinou mapu, města, farmy nebo první den roku, ve kterém se krajina mění.
 export function syncLand() {
   syncFields(); const y = currentYear(), farms = state.inds.farm || [], epoch = Math.max(MERGE[0] - 1, Math.min(MERGE[1], y)) + (y >= RAPE_YEAR ? 100 : 0), k = [state.map, state.towns.length, farms, farms.length, epoch]; if (key.length && k.every((v, i) => v === key[i])) return false; key = k;
-  const t = state.towns[0]; salt = t ? (t.x * 31 + t.y * 17) % 997 : 11; cell = new Int32Array(N * N); info = [null];
-  const put = (f, x, y, w, d) => { const id = info.length; info.push(f); f.id = id; f.sg = codeOf(f) + f.ax * 64 + (x & 127) * 128 + (y & 127) * 16384 + (w + d * 9) * 2097152; for (let j = Math.max(0, y); j < Math.min(N, y + d); j++) for (let i = Math.max(0, x); i < Math.min(N, x + w); i++) cell[j * N + i] = id; };
-  for (let by = 0; by <= row(N - 1); by++) for (let bx = 0; bx * 8 - shift(by) < N; bx++) block(bx, by, y, put);
-  const n = Math.ceil(N / 16); sigs = new Int32Array(n * n); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (y >> 4) * n + (x >> 4), f = fieldRaw(x, y); sigs[i] = Math.imul(sigs[i], 31) + (f ? 7000000 + f * 9 : cell[y * N + x] ? info[cell[y * N + x]].sg : 0) | 0; } return true;
+  const t = state.towns[0]; salt = t ? (t.x * 31 + t.y * 17) % 997 : 11; cell = new Int32Array(N * NY); info = [null];
+  const put = (f, x, y, w, d) => { const id = info.length; info.push(f); f.id = id; f.sg = codeOf(f) + f.ax * 64 + (x & 127) * 128 + (y & 127) * 16384 + (w + d * 9) * 2097152; for (let j = Math.max(0, y); j < Math.min(NY, y + d); j++) for (let i = Math.max(0, x); i < Math.min(N, x + w); i++) cell[j * N + i] = id; };
+  for (let by = 0; by <= row(NY - 1); by++) for (let bx = 0; bx * 8 - shift(by) < N; bx++) block(bx, by, y, put);
+  const n = Math.ceil(N / 16); sigs = new Int32Array(n * Math.ceil(NY / 16)); for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++) { const i = (y >> 4) * n + (x >> 4), f = fieldRaw(x, y); sigs[i] = Math.imul(sigs[i], 31) + (f ? 7000000 + f * 9 : cell[y * N + x] ? info[cell[y * N + x]].sg : 0) | 0; } return true;
 }
 const codeOf = f => (CROPS.indexOf(f.kind) + 1) * 2 + f.late, raw = (x, y) => { if (!inM(x, y)) return 0; const f = fieldRaw(x, y); return f ? -f : cell[y * N + x]; };
 const same = (x, y, id) => raw(x, y) === id && freeField(x, y);
-const yard = (x, y) => { for (let j = Math.max(0, y - 1); j <= Math.min(N - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(N - 1, x + 1); i++) if (state.bld[j][i] === B.HOUSE) return true; return false; };
+const yard = (x, y) => { for (let j = Math.max(0, y - 1); j <= Math.min(NY - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(N - 1, x + 1); i++) if (state.bld[j][i] === B.HOUSE) return true; return false; };
 // Co na poli roste, nebo null: { id, kind, ax = směr řádků, late, v, past = pastvina, copse = remízek }. Osamocený zbytek po stavbě už pole není.
 export function landAt(x, y) {
   const id = raw(x, y); if (!id || !freeField(x, y)) return null; const f = id < 0 ? farm(-id) : info[id]; if (id > 0 && yard(x, y)) return null;   // hned u domu je zahrada, ne pole

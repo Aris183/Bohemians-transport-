@@ -4,7 +4,7 @@ import { state } from './state.js';
 import { settings, saveSettings, applySettings } from './settings.js';
 import { resize } from './renderer.js';
 import { goFull, setFull, awake, canInstall, install } from './phone.js';
-import { INFLATION, RUNNING, BREAKDOWNS, HOLES, TERRAINS, MAP_SIZES, DEFAULT_SIZE, TOWN_COUNTS, INDUSTRY_COUNTS, WATER_COUNTS, START_YEAR } from './config.js';
+import { INFLATION, RUNNING, BREAKDOWNS, HOLES, TERRAINS, MAP_SIZES, sizeName, DEFAULT_SIZE, TOWN_COUNTS, INDUSTRY_COUNTS, WATER_COUNTS, START_YEAR } from './config.js';
 import { syncPrices } from './economy.js';
 import { bankruptOffer } from './bankrupt.js';
 import { saveGame, slotInfo, SLOTS, gameText } from './saves.js';
@@ -53,7 +53,7 @@ addEventListener('pageshow', e => { if (e.persisted && handlers && !flat && stat
 // Dokud hráč čte menu, stáhne se na pozadí největší soubor 3D světa, ať se pak nečeká.
 function warm() { setTimeout(() => { if (flat || !hasGL()) return; for (const f of ['vendor/three.min.js', 'world3d/main.js']) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = new URL('../lab/' + f, import.meta.url).href; document.head.append(l); } }, 1200); }
 
-const when = s => formatDate(s.day, s.startYear) + ' · ' + s.size + '×' + s.size;
+const when = s => formatDate(s.day, s.startYear) + ' · ' + sizeName(s.size, s.sizeY);
 export function showMain() {
   context = 'main'; if (window.BT_LAB) { show('Bohemian Transport', [['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()], ['❓ Nápověda', () => openHelp()], ['Nastavení', showSettings]], 'verze ' + GAME_VERSION); return; }
   if (flat) return show2d(); const last = newest('d3'), old = last ? null : newest('d2');
@@ -112,7 +112,7 @@ function showSetup(title, rows, start, run) {
 const cap = t => t[0].toUpperCase() + t.slice(1), after = (all, k) => { const l = Object.keys(all); return l[(l.indexOf(k) + 1) % l.length]; };   // další volba v pořadí
 function showFreeGame() {
   showSetup('Volná hra', [
-    ['Velikost mapy', MAP_SIZES.map(s => [s, s + ' × ' + s + (s > 512 ? ' (na zkoušku)' : s > 256 ? ' (velká)' : '')]), newGame.size, v => { newGame.size = v; }],
+    ['Velikost mapy', MAP_SIZES.map(s => { const [w, h = w] = String(s).split('x').map(Number); return [s, sizeName(w, h) + (w * h > 512 * 512 ? ' (na zkoušku)' : w * h > 256 * 256 ? ' (velká)' : '')]; }), newGame.size, v => { newGame.size = v; }],
     ['Krajina', Object.entries(TERRAINS).map(([k, q]) => [k, q.name]), newGame.terrain, v => { newGame.terrain = v; }],
     ['Voda', Object.entries(WATER_COUNTS).map(([k, q]) => [k, q.name]), newGame.water, v => { newGame.water = v; }],
     ['Města', Object.entries(TOWN_COUNTS).map(([k, q]) => [k, q.name]), newGame.towns, v => { newGame.towns = v; }],
@@ -151,7 +151,7 @@ const back = () => (context === 'pause' ? showPause() : showMain());
 
 function slotText(i) {
   const s = slotInfo(i);
-  return (i === 'auto' ? '🕒 Automaticky' : 'Pozice ' + i) + ' – ' + (s.empty ? 'prázdná' : s.old ? 'stará hra, nejde nahrát' : formatDate(s.day, s.startYear) + ' · ' + s.money + ' Kč' + (s.size ? ' · ' + s.size + '×' + s.size : ''));
+  return (i === 'auto' ? '🕒 Automaticky' : 'Pozice ' + i) + ' – ' + (s.empty ? 'prázdná' : s.old ? 'stará hra, nejde nahrát' : formatDate(s.day, s.startYear) + ' · ' + s.money + ' Kč' + (s.size ? ' · ' + sizeName(s.size, s.sizeY) : ''));
 }
 // Kopie hry z 2D mapy do 3D světa. Původní pozice zůstává, jak je; do obsazené 3D pozice se zapíše až po potvrzení.
 const showCopy = i => offerCopy(rawOf('d2', i), 'Hra z 2D mapy (' + placeName(i) + ', ' + when(infoOf('d2', i)) + ')', () => showLoad(), ['🗺️ Hrát ji dál na 2D mapě', () => { setFlat(true); const msg = handlers.onLoad(i); if (msg) show2d(msg); }]);

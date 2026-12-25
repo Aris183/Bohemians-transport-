@@ -1,7 +1,7 @@
 // Pamětihodnosti: stavby, které patří k městu nebo krajině a nejdou zbourat ani koupit (radnice, kostely, kaplička, pražské stavby, hrady).
 // Záznam state.sights = [{ id, k, x, y, w, h, d, town, … }]: k = druh ze SIGHTS nebo CASTLES, d = směr průčelí (index do DOORS), town = číslo města nebo 0.
 // Na mapě mají všechna pole B.SIGHT a org ukazuje na levý horní roh. Staré uložené hry mají seznam prázdný.
-import { B, N, T } from './config.js';
+import { B, N, NY, T } from './config.js';
 import { state } from './state.js';
 import { DOORS, inMap } from './world.js';
 
@@ -92,14 +92,14 @@ export function behind(k, x, y, d) { const [w, h] = spanOf(k, d), [dx, dy] = DOO
 export function terrace(x0, y0, w, h, L, cap = 140) {
   const ch = new Map(), W = N + 1, get = (x, y) => { const v = ch.get(y * W + x); return v === undefined ? state.hgt[y][x] : v; };
   const locked = (x, y) => { for (let b = y - 1; b <= y; b++) for (let a = x - 1; a <= x; a++) if (inMap(a, b) && (state.map[b][a] === T.WATER || state.bld[b][a] || state.road[b][a] || state.rail[b][a] || state.bridge[b][a] || state.tunnel[b][a])) return true; return false; };
-  if (x0 < 1 || y0 < 1 || x0 + w > N - 1 || y0 + h > N - 1 || L < 0) return null;
+  if (x0 < 1 || y0 < 1 || x0 + w > N - 1 || y0 + h > NY - 1 || L < 0) return null;
   for (let b = y0; b < y0 + h; b++) for (let a = x0; a < x0 + w; a++) if (!bareTile(a, b)) return null;
   const queue = [], inside = (x, y) => x >= x0 && x <= x0 + w && y >= y0 && y <= y0 + h;
   for (let y = y0; y <= y0 + h; y++) for (let x = x0; x <= x0 + w; x++) { if (state.hgt[y][x] !== L) { if (locked(x, y)) return null; ch.set(y * W + x, L); } queue.push([x, y]); }
   for (let i = 0; i < queue.length; i++) {
     const [x, y] = queue[i], v = get(x, y);
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      const a = x + dx, b = y + dy; if ((!dx && !dy) || a < 0 || b < 0 || a > N || b > N || inside(a, b)) continue;
+      const a = x + dx, b = y + dy; if ((!dx && !dy) || a < 0 || b < 0 || a > N || b > NY || inside(a, b)) continue;
       const q = get(a, b), n = Math.max(v - 1, Math.min(v + 1, q)); if (n === q) continue;
       if (locked(a, b) || ch.size > cap) return null; ch.set(b * W + a, n); queue.push([a, b]);
     }

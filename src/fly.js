@@ -3,7 +3,7 @@
 //   mode: 'wait' = ještě řídí pilot (nakládka, pojíždění), hráč dostane řízení na dráze · 'roll' = rozjezd po dráze · 'air' = let · 'lost' = nikdo v něm není a padá (jump.js)
 // Model je zjednodušený a odpouští: s puštěnou pákou letadlo drží výšku i směr, po rozjezdu samo stoupne, z přetažení se samo dostane, nad letištěm samo podrovná a na dráze samo brzdí.
 // Letadlo řízené hrou nikdy nehavaruje, náraz (impact) nastává jen tady. S vypnutými škodami (settings.crashDamage) ho pilot na poslední chvíli zvedne.
-import { AIR, B, HELI, N, T } from './config.js';
+import { AIR, B, HELI, N, NY, T } from './config.js';
 import { state, notify } from './state.js';
 import { settings } from './settings.js';
 import { PACE } from './eras.js';
@@ -100,7 +100,7 @@ function airStep(k, m) {
     if (Math.abs(p) < 0.15) { const vz = A.off < -0.12 && A.u > 0.5 ? 0 : -k.v * SLOPE * (A.u > 0 ? 1 : 0.6) - A.off * 0.06; p = clamp(Math.asin(clamp(vz / Math.max(k.v, 0.01), -0.6, 0.6)) / 0.45, -1, 1); soft = true; }
     if (!runwayBusy(st, k) && A.u < 8) k.rw = st.id;   // dráha je zamluvená, ostatní počkají
   } else k.rw = null;
-  if (k.x < -EDGE || k.y < -EDGE || k.x > N + EDGE || k.y > N + EDGE) { D.edge = 30; } if (D.edge) { const w = wrap(Math.atan2(N / 2 - k.y, N / 2 - k.x) - k.hd); D.edge = Math.abs(w) < 0.3 ? 0 : D.edge; if (D.edge) s = clamp(w * 2, -1, 1); }   // okraj mapy letadlo otočí
+  if (k.x < -EDGE || k.y < -EDGE || k.x > N + EDGE || k.y > NY + EDGE) { D.edge = 30; } if (D.edge) { const w = wrap(Math.atan2(NY / 2 - k.y, N / 2 - k.x) - k.hd); D.edge = Math.abs(w) < 0.3 ? 0 : D.edge; if (D.edge) s = clamp(w * 2, -1, 1); }   // okraj mapy letadlo otočí
   const want = vn * (0.45 + 0.65 * (D.assist ? Math.min(D.gas, 0.38) : D.gas)); k.v += clamp(want - k.v, -vn / 110, vn / 60) - Math.sin(k.pt || 0) * vn * 0.008;
   const lack = Math.max(0, (vs - k.v) / vs); D.stall = k.v < vs * 1.12;
   if (lack > 0) p = Math.min(p, -0.5);   // přetažení: příď klesne a letadlo znovu nabere rychlost
@@ -136,7 +136,7 @@ function order(k, st) { const o = ordersOf(k), i = o.findIndex(q => q.id === st.
 // ---- vrtulník ----
 // Plyn = rychlost dopředu, páka do stran otáčí, nahoru a dolů stoupá a klesá. S puštěnou pákou visí na místě a nad zemí se sám zastaví.
 function heliStep(k, m) {
-  const D = k.drive, vn = m.speed; let s = D.steer || 0; if (k.x < -EDGE || k.y < -EDGE || k.x > N + EDGE || k.y > N + EDGE) D.edge = 30; if (D.edge) { const w = wrap(Math.atan2(N / 2 - k.y, N / 2 - k.x) - k.hd); if (Math.abs(w) < 0.3) D.edge = 0; else s = clamp(w * 2, -1, 1); }
+  const D = k.drive, vn = m.speed; let s = D.steer || 0; if (k.x < -EDGE || k.y < -EDGE || k.x > N + EDGE || k.y > NY + EDGE) D.edge = 30; if (D.edge) { const w = wrap(Math.atan2(NY / 2 - k.y, N / 2 - k.x) - k.hd); if (Math.abs(w) < 0.3) D.edge = 0; else s = clamp(w * 2, -1, 1); }
   const f = D.gas * vn, dv = clamp(f - k.v, -vn / 45, vn / 60); k.v = Math.max(0, k.v + dv); k.rpm = 1; D.stall = false; D.assist = false;
   D.vz = (D.vz || 0) + ((D.pitch || 0) * HELI.climb * 0.8 - (D.vz || 0)) * 0.12; const st = portAt(k.x, k.y, true), x = Math.round(k.x), y = Math.round(k.y), top = D.h - level(k.x, k.y) * HL; if (top > CEIL - 2 && D.vz > 0) D.vz = 0;
   k.bk = (k.bk || 0) + (s * 0.35 * (0.3 + k.v / vn) - (k.bk || 0)) * 0.1; k.pt = (k.pt || 0) + (-0.12 * k.v / vn - dv / vn * 2.5 - (k.pt || 0)) * 0.1; D.turn = (D.turn || 0) + (s * 0.042 - (D.turn || 0)) * 0.15; k.hd = wrap(k.hd + D.turn);

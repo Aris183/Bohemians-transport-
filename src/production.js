@@ -1,5 +1,5 @@
 // Denní výroba: lesní těžby kácejí les, pily dřevo zpracují na prkna, vykácený les znovu roste.
-import { N, T, B, SIZE, levelOf, nearOf, MWH_PER_COAL, COAL_STOCK_MAX, QUARRY_STOCK_MAX, BRICK_STOCK_MAX, FARM_STOCK_MAX, MILL_STOCK_MAX, IRON_STOCK_MAX, STEEL_STOCK_MAX, GOODS_STOCK_MAX, WELL_STOCK_MAX, TOWER_STOCK_MAX, WATER_PER_POP, REGROW_DAYS, REGROW_STOCK } from './config.js';
+import { N, NY, T, B, SIZE, levelOf, nearOf, MWH_PER_COAL, COAL_STOCK_MAX, QUARRY_STOCK_MAX, BRICK_STOCK_MAX, FARM_STOCK_MAX, MILL_STOCK_MAX, IRON_STOCK_MAX, STEEL_STOCK_MAX, GOODS_STOCK_MAX, WELL_STOCK_MAX, TOWER_STOCK_MAX, WATER_PER_POP, REGROW_DAYS, REGROW_STOCK } from './config.js';
 import { state } from './state.js';
 import { rectDist, stW, stH } from './world.js';
 import { noteTown } from './growth.js';
@@ -21,7 +21,7 @@ function distTo(m, x, y) {
 export function forestNear(m) {
   const s = SIZE[B.LUMBER], R = levelOf(m).radius; let tiles = 0, wood = 0;
   for (let y = m.y - R; y < m.y + s + R; y++) for (let x = m.x - R; x < m.x + s + R; x++)
-    if (x >= 0 && y >= 0 && x < N && y < N && state.stock[y][x] > 0) { tiles++; wood += state.stock[y][x]; }
+    if (x >= 0 && y >= 0 && x < N && y < NY && state.stock[y][x] > 0) { tiles++; wood += state.stock[y][x]; }
   return { tiles, wood };
 }
 
@@ -33,7 +33,7 @@ export function dailyProduction() {
     for (let n = levelOf(m).out; n > 0; n--) {   // úroveň určuje, kolik kusů dřeva se vytěží za den
     let best = null, bd = 99;
     for (let y = m.y - R; y < m.y + s + R; y++) for (let x = m.x - R; x < m.x + s + R; x++) {
-      if (x < 0 || y < 0 || x >= N || y >= N || state.stock[y][x] <= 0) continue;
+      if (x < 0 || y < 0 || x >= N || y >= NY || state.stock[y][x] <= 0) continue;
       const d = distTo(m, x, y);
       if (d < bd) { bd = d; best = { x, y }; }
     }

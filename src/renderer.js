@@ -1,7 +1,7 @@
 // Kreslení na canvas. Jen čte stav hry, nic nepočítá. Vše je kreslené kódem (žádné obrázky).
 // Kvůli rychlosti na telefonu se nepohyblivé věci kreslí jednou do mezipaměti (viz část "mezipaměť").
 import { sightDef } from './sights.js';
-import { N, TW, TH, T, B, SIZE, RENEW, bldH, isAirport, HSTEP, NEAR, isRoadBld, WAGONS, WAGON_M, LOCO_M, wagonLen, vehGap, locoLen, CARGO, REGROW_DAYS, industryOfCode } from './config.js';
+import { N, NY, TW, TH, T, B, SIZE, RENEW, bldH, isAirport, HSTEP, NEAR, isRoadBld, WAGONS, WAGON_M, LOCO_M, wagonLen, vehGap, locoLen, CARGO, REGROW_DAYS, industryOfCode } from './config.js';
 import { drawCar } from './trainart.js';
 import { hasPlantArt, drawPlant, plantFrame, plantsWaiting } from './factoryart.js';
 import { TREE_H, clearTrees, setTreeScale, drawTree, treeShadow, forestTrees, plantedTrees, farTrees, bushFor } from './treeart.js';
@@ -121,7 +121,7 @@ function label(text, sx, sy, color) {
 
 // ---------- terén ----------
 const STATION_TYPES_KEYS = ['stop', 'station', 'paxStop', 'paxStation', 'airport', 'airportBig', 'heliport', 'port'], hasFloor = c => isAirport(c) || c === B.HELIPORT;
-const inM = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
+const inM = (x, y) => x >= 0 && y >= 0 && x < N && y < NY;
 
 // ---------- silnice a mosty ----------
 // Kreslí se v souřadnicích mapy (pole 1 × 1): okraje vedou podél os mapy a konce přesně po hraně pole,
@@ -771,7 +771,7 @@ function rectTiles(ix, iy, extra, fn) {
   const rx = ix * RW, ry = iy * RH, pad = M + 40;   // 40 px: stromy, domy (věž kostela), čáry a stíny mostů přečnívají přes okraj pole
   const v0 = Math.floor((ry - pad - TH) / HH) - extra, v1 = Math.ceil((ry + RH + pad + maxLift) / HH) + extra;   // pole níž na mapě může kopec zvednout až sem
   const u0 = Math.floor((rx - pad) / HW) - 1 - extra, u1 = Math.ceil((rx + RW + pad) / HW) + 1 + extra;
-  for (let v = Math.max(0, v0); v <= Math.min(2 * N - 2, v1); v++) for (let u = u0; u <= u1; u++) {
+  for (let v = Math.max(0, v0); v <= Math.min(N + NY - 2, v1); v++) for (let u = u0; u <= u1; u++) {
     if ((u + v) & 1) continue;   // u = x - y a v = x + y mají vždy stejnou paritu
     const x = (u + v) / 2, y = (v - u) / 2;
     if (inM(x, y)) fn(x, y);
@@ -829,8 +829,8 @@ function ahead(ix0, iy0, ix1, iy1, wx, wy, visible, built, extra, S, lod, q, onl
   const dx = wx - lastX, dy = wy - lastY; lastX = wx; lastY = wy; if (cam.z !== lastZ) { lastZ = cam.z; dirX = dirY = 0; return; }   // při přibližování se okraj hýbe také, ale bloky navíc by jen brzdily
   if (dx || dy) { calm = 0; if (dx) dirX = Math.sign(dx); if (dy) dirY = Math.sign(dy); } else if (++calm > 30) { dirX = dirY = 0; return; }
   const list = [], x = dirX > 0 ? ix1 + 1 : ix0 - 1, y = dirY > 0 ? iy1 + 1 : iy0 - 1;
-  if (dirX && x * RW < N * HW && (x + 1) * RW > -N * HW) for (let j = iy0; j <= iy1; j++) list.push([x, j]);
-  if (dirY && y * RH < N * TH + 24 && (y + 1) * RH > -24 - maxLift) for (let i = ix0; i <= ix1; i++) list.push([i, y]);
+  if (dirX && x * RW < N * HW && (x + 1) * RW > -NY * HW) for (let j = iy0; j <= iy1; j++) list.push([x, j]);
+  if (dirY && y * RH < (N + NY) * HH + 24 && (y + 1) * RH > -24 - maxLift) for (let i = ix0; i <= ix1; i++) list.push([i, y]);
   if ((visible + list.length) * (RW + 2 * M) * (RH + 2 * M) * S * S > MAX_PIXELS) return;   // nevešly by se do paměti vedle viditelných
   for (const [ix, iy] of list) {
     const k = iy * 100 + ix + 50; let c = chunks.get(k); if (c && c.cv && c.cv.width && c.S === S && c.lod === lod && c.sig === c.base + extra) { c.used = frameNo; continue; }
@@ -845,8 +845,8 @@ export const groundStats = () => ({ chunks: [...chunks.values()].filter(c => c.c
 function drawGround(S, lod, q, only) {
   frameNo++; const seen = []; pending = false; let turned = 0;   // turned = kolik bloků se tento snímek překreslilo kvůli období (nejvýš jeden)
   const z = cam.z, t0 = performance.now(), fades = q.vignette;   // nízká kvalita: bez prolínání
-  const wx0 = Math.max(-cam.x / z, -N * HW), wx1 = Math.min((vw - cam.x) / z, N * HW);   // viditelná část mapy (v pixelech mapy)
-  const wy0 = Math.max(-cam.y / z, -24 - maxLift), wy1 = Math.min((vh - cam.y) / z, N * TH + 24);   // 24 px: stromy a stíny u okraje mapy
+  const wx0 = Math.max(-cam.x / z, -NY * HW), wx1 = Math.min((vw - cam.x) / z, N * HW);   // viditelná část mapy (v pixelech mapy)
+  const wy0 = Math.max(-cam.y / z, -24 - maxLift), wy1 = Math.min((vh - cam.y) / z, (N + NY) * HH + 24);   // 24 px: stromy a stíny u okraje mapy
   const extra = (only ? 0.5 : 0) + (seeOf('houses') * 3 + seeOf('trees')) / 32; let built = 0;   // built = kolik bloků se tento snímek kreslilo
   const ix0 = Math.floor(wx0 / RW), ix1 = Math.floor(wx1 / RW), iy0 = Math.floor(wy0 / RH), iy1 = Math.floor(wy1 / RH);
   for (let iy = iy0; iy <= iy1; iy++) for (let ix = ix0; ix <= ix1; ix++) {
@@ -996,15 +996,15 @@ export function draw() {
   const inMouth = new Map();   // vozidla, která právě projíždějí rovinou portálu
   const put = v => { const m = mouthOf(v.x, v.y, v.seg ? v.i > 0 ? 0.6 : 0.95 : 0.55); if (m) inMouth.set(v, m); else if (inTunnel(Math.round(v.x), Math.round(v.y))) return; const key = m ? m.y * N + m.x : Math.round(v.y) * N + Math.round(v.x); (byTile[key] = byTile[key] || []).push(v); };
   const ships = state.trucks.filter(k => k.ship && k.out).sort((a, b) => a.x + a.y - b.x - b.y), low = ships.filter(underBridge); shipLod = lod;   // lodě u mostu se kreslí ještě před ním (mostovka je zakryje)
-  ships.forEach(k => { if (low.includes(k)) return; const f = k.moor ? 0 : 0.5, x = Math.min(N - 1, Math.round(k.x + Math.abs(Math.cos(k.hd)) * f)), y = Math.min(N - 1, Math.round(k.y + Math.abs(Math.sin(k.hd)) * f)); (shipAt[y * N + x] = shipAt[y * N + x] || []).push(k); });
+  ships.forEach(k => { if (low.includes(k)) return; const f = k.moor ? 0 : 0.5, x = Math.min(N - 1, Math.round(k.x + Math.abs(Math.cos(k.hd)) * f)), y = Math.min(NY - 1, Math.round(k.y + Math.abs(Math.sin(k.hd)) * f)); (shipAt[y * N + x] = shipAt[y * N + x] || []).push(k); });
   state.trucks.forEach(k => { if (!k.out || k.air || k.heli || k.ship) return; if (k.type === 'train') trainSegs(k).forEach(put); else put(k); });   // letadla se kreslí až nad vším
   for (const key in byTile) if (byTile[key].length > 1) byTile[key].sort((a, b) => (a.x + a.y) - (b.x + b.y));   // víc vozidel v jednom poli (vagóny vlaku): zadní první, jinak by vagón překryl lokomotivu
   // seznam viditelných polí v pořadí zezadu dopředu (x, y po dvojicích)
   const vis = [];
   // jen úhlopříčky d = x + y a sloupce u = x - y, které mohou být na obrazovce (na velké mapě se neprochází celá)
   const u0 = Math.floor((-90 * z - cam.x) / (HW * z)), u1 = Math.ceil((vw + 130 * z - cam.x) / (HW * z));   // vpravo víc: podnik 4×4 se kreslí od svého pravého rohu a sahá 112 px doleva
-  const d0 = Math.max(0, Math.floor((-140 * z - cam.y) / (HH * z))), d1 = Math.min(2 * N - 2, Math.ceil((vh + (100 + maxLift) * z - cam.y) / (HH * z)));
-  for (let d = d0; d <= d1; d++) for (let x = Math.max(0, d - N + 1, Math.ceil((d + u0) / 2)); x <= Math.min(d, N - 1, Math.floor((d + u1) / 2)); x++) {
+  const d0 = Math.max(0, Math.floor((-140 * z - cam.y) / (HH * z))), d1 = Math.min(N + NY - 2, Math.ceil((vh + (100 + maxLift) * z - cam.y) / (HH * z)));
+  for (let d = d0; d <= d1; d++) for (let x = Math.max(0, d - NY + 1, Math.ceil((d + u0) / 2)); x <= Math.min(d, N - 1, Math.floor((d + u1) / 2)); x++) {
     const y = d - x, px = (x - y) * HW * z + cam.x, py = (x + y) * HH * z + cam.y;
     if (px < -90 * z || px > vw + 130 * z || py < -140 * z || py > vh + (100 + maxLift) * z) continue;   // mimo obrazovku (kopce zvednou pole výš)
     vis.push(x, y);

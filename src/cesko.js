@@ -1,6 +1,6 @@
 // Skutečné Česko: hra na mapě s opravdovým terénem, řekami, městy a průmyslem. Terén a voda jsou v ceskodata.js (stáhne se, až když si ji hráč vybere), města v places.js.
 // Sever je v rohu mapy, ve výchozím pohledu tedy nahoře. Místo, kde podnik stál, je jen přibližné a z obecné znalosti (neověřeno); za hranicí nic nestojí, stavět se tam ale smí.
-import { INDUSTRY_COUNTS, IRON_END, N, T, SIZE, INDUSTRY_TYPES, COAL_RESERVE, FOREST_STOCK, TOWN_SIZES } from './config.js';
+import { INDUSTRY_COUNTS, IRON_END, N, NY, T, SIZE, INDUSTRY_TYPES, COAL_RESERVE, FOREST_STOCK, TOWN_SIZES } from './config.js';
 import { state } from './state.js';
 import { inMap, setBuilding } from './world.js';
 import { PLACES, inCzech, toMap, toGeo } from './places.js';
@@ -22,11 +22,11 @@ export function layCesko(noise, w) {   // w = čtyři náhodná čísla pro lesy
   state.real = 'cesko'; let i = 0; const W = N + 1;
   for (const t of D.HGT.split(',')) { const [v, n] = t.split('*'); for (let k = n ? +n : 1; k > 0; k--, i++) state.hgt[Math.floor(i / W)][i % W] = +v; }
   const wet = s => { if (s) for (const t of s.split(',')) { const [a, n] = t.split('+').map(Number); for (let k = a; k < a + n; k++) state.map[Math.floor(k / N)][k % N] = T.WATER; } };
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {   // lesa přibývá s výškou: v nížině pole, v horách hvozd
+  for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++) {   // lesa přibývá s výškou: v nížině pole, v horách hvozd
     const h = state.hgt[y][x], f = noise(x / 5 + w[0], y / 5 + w[1]) * 0.7 + noise(x / 17 + w[2], y / 17 + w[3]) * 0.3; state.map[y][x] = f > 0.66 - Math.min(6, h) * 0.045 ? T.FOREST : T.GRASS; state.stock[y][x] = state.map[y][x] === T.FOREST ? FOREST_STOCK : 0;
   }
   wet(D.RIVERS); for (const [, year, s] of D.LAKES) if (state.startYear >= year) wet(s);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (state.map[y][x] === T.WATER) state.stock[y][x] = 0;
+  for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++) if (state.map[y][x] === T.WATER) state.stock[y][x] = 0;
 }
 
 // ---------- města ----------
@@ -72,7 +72,7 @@ const span = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 function seat(key, X, Y, from, to) {
   const s = SIZE[INDUSTRY_TYPES[key].code], all = Object.values(state.inds).flat(), list = []; const forest = key === 'lumber', wood = (x, y) => { let n = 0; for (let b = y - 4; b < y + s + 4; b++) for (let a = x - 4; a < x + s + 4; a++) if (inMap(a, b) && state.map[b][a] === T.FOREST) n++; return n; };
   for (let j = -to; j <= to; j++) for (let i = -to; i <= to; i++) {
-    const x = X + i, y = Y + j, d = Math.hypot(i, j); if (d < from || d > to || x < 3 || y < 3 || x + s > N - 3 || y + s > N - 3 || !home(x, y) || !home(x + s, y + s)) continue;
+    const x = X + i, y = Y + j, d = Math.hypot(i, j); if (d < from || d > to || x < 3 || y < 3 || x + s > N - 3 || y + s > NY - 3 || !home(x, y) || !home(x + s, y + s)) continue;
     if (all.some(o => span(o, { x, y }) < s + 5) || state.towns.some(t => Math.hypot(t.x - x - s / 2, t.y - y - s / 2) < t.r + s / 2 + 2)) continue;
     let ok = true, lo = 99, hi = 0; for (let b = y - 1; ok && b <= y + s; b++) for (let a = x - 1; a <= x + s; a++) if (!bareTile(a, b)) { ok = false; break; } else { lo = Math.min(lo, state.hgt[b][a]); hi = Math.max(hi, state.hgt[b][a]); } if (!ok) continue;
     list.push({ x, y, q: d + (hi - lo) * 1.5 - (forest ? Math.min(40, wood(x, y)) * 0.3 : 0) });

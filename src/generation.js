@@ -2,7 +2,7 @@
 import { nuclearStart } from './nuclear.js';
 import { layCesko, placeIndustries } from './cesko.js';
 import { fresh as crops } from './brewery.js';
-import { N, T, FOREST_STOCK, TERRAINS, WATER_COUNTS } from './config.js';
+import { mapSide, N, NY, T, FOREST_STOCK, TERRAINS, WATER_COUNTS } from './config.js';
 import { generateReal, generateTowns } from './towns.js';
 import { generateCastles } from './castles.js';
 import { state } from './state.js';
@@ -28,13 +28,13 @@ function noise(x, y) {
 // Řeka přes celou mapu (na velkých mapách i přítok napříč), aby lodě měly vždy kudy plout. Je 2 až 3 pole široká, klikatí se a kolem má nivu:
 // rovný pruh u hladiny, kam se vejde přístav. Má vlastní náhodná čísla, takže zbytek mapy vyjde pro stejný seed jako dřív.
 function rivers(seed) {
-  const r = makeRng(seed ^ 0x51f15e), first = r() < 0.5, count = N >= 192 ? 2 : 1;
+  const r = makeRng(seed ^ 0x51f15e), first = r() < 0.5, count = mapSide() >= 192 ? 2 : 1;
   for (let i = 0; i < count; i++) {
-    const down = first === (i === 0), base = N * (0.3 + 0.4 * r()), a = N * (0.05 + 0.05 * r()), b = 2 + 2 * r(), p = r() * 6.28, q = r() * 6.28, u = 1 + r() * 0.8, v = N / (14 + 8 * r()), nw = r() * 1000;
-    const at = s => base + a * Math.sin(p + s / N * 6.28 * u) + b * Math.sin(q + s / N * 6.28 * v), put = (s, c, fn) => { if (c >= 0 && s >= 0 && c <= N && s <= N) down ? fn(c, s) : fn(s, c); };
-    for (let s = 0; s <= N; s++) {
+    const down = first === (i === 0), L = down ? NY : N, A = down ? N : NY, base = A * (0.3 + 0.4 * r()), a = A * (0.05 + 0.05 * r()), b = 2 + 2 * r(), p = r() * 6.28, q = r() * 6.28, u = 1 + r() * 0.8, v = L / (14 + 8 * r()), nw = r() * 1000;
+    const at = s => base + a * Math.sin(p + s / L * 6.28 * u) + b * Math.sin(q + s / L * 6.28 * v), put = (s, c, fn) => { if (c >= 0 && s >= 0 && c <= A && s <= L) down ? fn(c, s) : fn(s, c); };
+    for (let s = 0; s <= L; s++) {
       const lo = Math.round(Math.min(at(s), at(s + 1))), hi = Math.round(Math.max(at(s), at(s + 1))) + 1 + (noise(s / 6 + nw, 3) > 0.55 ? 1 : 0), side = 2 + Math.round(noise(s / 9, nw) * 3);
-      for (let c = lo; c <= hi; c++) put(s, c, (x, y) => { if (x < N && y < N) { state.map[y][x] = T.WATER; state.stock[y][x] = 0; } });
+      for (let c = lo; c <= hi; c++) put(s, c, (x, y) => { if (x < N && y < NY) { state.map[y][x] = T.WATER; state.stock[y][x] = 0; } });
       for (let c = lo - side; c <= hi + 1 + side; c++) put(s, c, (x, y) => { state.hgt[y][x] = 0; });
     }
   }
@@ -51,7 +51,7 @@ export function generateWorld(seed = Math.floor(Math.random() * 1e9), terrain = 
   state.nextStationId = 1; state.nextTruckId = 1;
   // nová pole (mapa mohla mít předtím jinou velikost)
   state.map = []; state.stock = []; state.bld = []; state.bw = []; state.road = []; state.rail = []; state.dg = []; state.cut = []; state.wire = []; state.pline = []; state.hyr = []; state.bridge = []; state.tunnel = []; state.org = []; state.hole = []; state.fnd = []; state.house = [];
-  for (let y = 0; y < N; y++) {
+  for (let y = 0; y < NY; y++) {
     state.map[y] = []; state.stock[y] = []; state.bld[y] = []; state.bw[y] = []; state.road[y] = []; state.rail[y] = []; state.dg[y] = []; state.cut[y] = []; state.wire[y] = []; state.pline[y] = []; state.hyr[y] = []; state.bridge[y] = []; state.tunnel[y] = []; state.org[y] = []; state.hole[y] = []; state.fnd[y] = []; state.house[y] = [];
     for (let x = 0; x < N; x++) {
       const w = noise(x / size + wx, y / size + wy), f = noise(x / 5 + fx, y / 5 + fy);
@@ -63,7 +63,7 @@ export function generateWorld(seed = Math.floor(Math.random() * 1e9), terrain = 
   }
   // výšky rohů: čím dál od vody (šum vody), tím výš; druhý, větší šum dělá kopce a roviny
   state.hgt = [];
-  for (let y = 0; y <= N; y++) {
+  for (let y = 0; y <= NY; y++) {
     state.hgt[y] = [];
     for (let x = 0; x <= N; x++) {
       const w = noise((x - 0.5) / size + wx, (y - 0.5) / size + wy), k = noise(x / 11 + hx, y / 11 + hy);
@@ -75,7 +75,7 @@ export function generateWorld(seed = Math.floor(Math.random() * 1e9), terrain = 
     layCesko(noise, [fx, fy, hx, hy]); smoothHeights(); generateReal(rng, towns); placeIndustries(industry, crops); generateCastles(makeRng(seed ^ 0x4a7d3)); nuclearStart(); return;
   }
   if (water !== 'none') rivers(seed);   // „Skoro žádná“ voda je bez řeky, tam lodě nejsou potřeba
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++)   // voda je vždy na hladině 0
+  for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++)   // voda je vždy na hladině 0
     if (state.map[y][x] === T.WATER) { state.hgt[y][x] = 0; state.hgt[y][x + 1] = 0; state.hgt[y + 1][x] = 0; state.hgt[y + 1][x + 1] = 0; }
   smoothHeights();
   generateIndustries(rng, industry);

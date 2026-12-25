@@ -1,6 +1,6 @@
 // Památky a náměstí ve 3D: radnice, kostely, vesnické stavby, Praha (seznam v src/sights.js) a výzdoba náměstí. Hrady jsou v castles3d.js.
 import { hqOnSquare } from '../../src/firmplace.js';
-import { N, B } from '../../src/config.js';
+import { N, NY, B } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { DOORS } from '../../src/world.js';
 import { isCastle, sightDef } from '../../src/sights.js';
@@ -82,7 +82,7 @@ export function sightModel(s, y = year()) {
   return once(s.k + v, m => { if (CASTLE3D[s.k]) { CASTLE3D[s.k](m); if (v) { const q = sightDef(s); if (s.k !== 'krumlov') visitors(m, q.dp * 6 + 2, -q.dl * 6 + 2, true); } } else (MODELS[s.k] || CITY3D[s.k])(m, v); });
 }
 export function sightSig(add, mark) {   // do otisku bloku: add(x, y, hodnota)
-  const y = year(); for (const s of state.sights) add(s.x, s.y, s.k.length * 7000 + s.id * 31 + s.d * 7 + stageOf(s, y) + mark); if (state.sights.length) for (const t of state.towns) if (t.sq) { const q = squareKind(t, y), v = 9000 + (q.y ? 1 : 0) + (q.xmas ? 2 : 0) + (q.fountain ? 4 : 0) + (q.column ? 8 : 0) + (q.memo ? 16 : 0) + mark; for (const z of t.sq) { const v1 = v + (hqOnSquare(z) ? 5000 : 0); for (let j = 0; j <= z.h; j += Math.max(1, z.h)) for (let i = 0; i <= z.w; i += Math.max(1, z.w)) add(Math.min(N - 1, z.x + i), Math.min(N - 1, z.y + j), v1); } }
+  const y = year(); for (const s of state.sights) add(s.x, s.y, s.k.length * 7000 + s.id * 31 + s.d * 7 + stageOf(s, y) + mark); if (state.sights.length) for (const t of state.towns) if (t.sq) { const q = squareKind(t, y), v = 9000 + (q.y ? 1 : 0) + (q.xmas ? 2 : 0) + (q.fountain ? 4 : 0) + (q.column ? 8 : 0) + (q.memo ? 16 : 0) + mark; for (const z of t.sq) { const v1 = v + (hqOnSquare(z) ? 5000 : 0); for (let j = 0; j <= z.h; j += Math.max(1, z.h)) for (let i = 0; i <= z.w; i += Math.max(1, z.w)) add(Math.min(N - 1, z.x + i), Math.min(NY - 1, z.y + j), v1); } }
 }
 // Barva země: náměstí je dlážděné (1960–1994 zčásti asfalt), náves travnatá, u hradu udusaná hlína.
 export function sightYard(x, y) {

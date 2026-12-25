@@ -2,7 +2,7 @@
 // Roste je growth.js (potřeby města); pravidla růstu viz config.js → NEEDS.
 // Silnice města mají v mapě silnic hodnotu 2 (hráčova silnice = 1): hráč je nezbourá a neplatí za ně údržbu.
 // Dům: bld = B.HOUSE, v mřížce house je číslo města * 8 + typ domu (typy viz HOUSE_NAMES v config.js).
-import { N, T, B, TOWN_COUNTS, TOWN_SIZES, HOUSE_POP } from './config.js';
+import { mapSide, N, NY, T, B, TOWN_COUNTS, TOWN_SIZES, HOUSE_POP } from './config.js';
 import { state } from './state.js';
 import { DOORS, inMap, isFlat, roadSlopeOk, setBuilding, tileCorners } from './world.js';
 import { placeSight } from './sights.js';
@@ -43,7 +43,7 @@ export function bornBefore(x, y, type, before) {
   return Math.min(before - 1, a + Math.floor((before - a) * (type === 5 ? r * r : Math.pow(r, 0.75))));   // kostely bývají starší, domy spíš mladší
 }
 // Kolik měst se vytvoří: podle volby (na každých 64 × 64 polí) a plochy mapy.
-export const townCount = level => Math.round((TOWN_COUNTS[level] || TOWN_COUNTS.mid).n * N * N / (64 * 64));
+export const townCount = level => Math.round((TOWN_COUNTS[level] || TOWN_COUNTS.mid).n * N * NY / (64 * 64));
 
 const isIndustry = b => b === B.LUMBER || b === B.SAWMILL;
 // Je v okolí d polí (čtverec) lesní těžba nebo pila?
@@ -144,7 +144,7 @@ const squareYear = (x, y, kind) => { const h = Math.sin(x * 71.3 + y * 29.7 + 1.
 const atCorner = (sq, s) => { const dx = Math.min(Math.abs(s.x - sq.x), Math.abs(s.x - sq.x - sq.w + 1)), dy = Math.min(Math.abs(s.y - sq.y), Math.abs(s.y - sq.y - sq.h + 1)); return s.x < sq.x || s.x >= sq.x + sq.w ? dy === 0 : dx === 0; };
 function undoTown(cx, cy, r, hgt, n) {   // město bez domů zase zmizí i s náměstím
   state.hgt = hgt; state.sights.length = n; const R = r + 8;
-  for (let y = Math.max(0, cy - R); y <= Math.min(N - 1, cy + R); y++) for (let x = Math.max(0, cx - R); x <= Math.min(N - 1, cx + R); x++) { const b = state.bld[y][x]; if (b === B.PLAZA || b === B.SIGHT || b === B.HOUSE) { state.bld[y][x] = 0; state.org[y][x] = null; state.house[y][x] = 0; state.hyr[y][x] = 0; } if (state.road[y][x] === 2) state.road[y][x] = 0; }
+  for (let y = Math.max(0, cy - R); y <= Math.min(NY - 1, cy + R); y++) for (let x = Math.max(0, cx - R); x <= Math.min(N - 1, cx + R); x++) { const b = state.bld[y][x]; if (b === B.PLAZA || b === B.SIGHT || b === B.HOUSE) { state.bld[y][x] = 0; state.org[y][x] = null; state.house[y][x] = 0; state.hyr[y][x] = 0; } if (state.road[y][x] === 2) state.road[y][x] = 0; }
 }
 
 // Vytvoří města na nové mapě (po podnicích). level = klíč z TOWN_COUNTS.
@@ -175,15 +175,15 @@ export function generateReal(rng, level) {
   });
 }
 function foundPraha(rng, near) {
-  for (const r of [N < 100 ? 10 : 12, 9, 7]) for (const s of prahaSites(near).slice(0, 40)) { const t = buildTown(1, PRAHA, 3, s.x, s.y, rng, { plan: 3, praha: true, r }); if (t) { state.towns.push(t); return; } }
+  for (const r of [mapSide() < 100 ? 10 : 12, 9, 7]) for (const s of prahaSites(near).slice(0, 40)) { const t = buildTown(1, PRAHA, 3, s.x, s.y, rng, { plan: 3, praha: true, r }); if (t) { state.towns.push(t); return; } }
 }
 // Najde střed města: rovné místo na trávě (nebo v lese), daleko od podniků a jiných měst; z několika pokusů to s nejvíc rovinou.
 function findSite(kind, rng) {
   const r = TOWN_SIZES[kind].r, m = r + 1;
-  if (N - 2 * m <= 0) return null;
+  if (Math.min(N, NY) - 2 * m <= 0) return null;
   let best = null;
   for (let k = 0; k < 80; k++) {
-    const x = m + Math.floor(rng() * (N - 2 * m)), y = m + Math.floor(rng() * (N - 2 * m));
+    const x = m + Math.floor(rng() * (N - 2 * m)), y = m + Math.floor(rng() * (NY - 2 * m));
     if (state.map[y][x] === T.WATER || state.bld[y][x] || !isFlat(x, y)) continue;
     if (state.towns.some(t => Math.hypot(t.x - x, t.y - y) < t.r + r + 3)) continue;
     if (nearIndustry(x, y, r + 7)) continue;   // les lesní těžby (do 5 polí) zůstane mimo město

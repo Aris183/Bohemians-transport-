@@ -3,7 +3,7 @@
 // Palivo vozí vlaky z hraničního nádraží (import.js). Bez paliva reaktor bezpečně stojí a dává 0 MW; nehody nejsou. Rozvod a prodej proudu řeší power.js.
 // Elektrárna = { id, x, y, lv, start: den začátku stavby, shift: o kolik dní je proti skutečnosti opožděná, run: kolik bloků už běží, fuel, n: dodáno, frac, heat: 0–1 (rozjezd výkonu), mwh }.
 import { isReal, tileAt } from './cesko.js';
-import { N, T, B, SIZE, IMPORT, NUCLEAR, DAY_TICKS, nearOf } from './config.js';
+import { N, NY, T, B, SIZE, IMPORT, NUCLEAR, DAY_TICKS, nearOf } from './config.js';
 import { state, notify } from './state.js';
 import { rawCorners, setBuilding, inMap } from './world.js';
 import { siteLevel, siteRoom, prepareSite } from './import.js';
@@ -40,13 +40,13 @@ function nearHouse(x, y) {
   return false;
 }
 export function findSite(id) {
-  const real = isReal(), [ax, ay] = real ? tileAt(...PLANT_SITES[id].geo).map(v => v / N) : PLANT_SITES[id].at, pull = real ? 25 : 0.9; let best = null;
+  const real = isReal(), [ax, ay] = real ? tileAt(...PLANT_SITES[id].geo).map((v, i) => v / (i ? NY : N)) : PLANT_SITES[id].at, pull = real ? 25 : 0.9; let best = null;
   for (const min of [0.6, 0.35]) {   // kolik okolí má být volná souš: k elektrárně musí jít dovést kolej a vedení
-    for (let y = 2; y <= N - S - 2; y++) for (let x = 2; x <= N - S - 2; x++) {
+    for (let y = 2; y <= NY - S - 2; y++) for (let x = 2; x <= N - S - 2; x++) {
       const lv = siteLevel(x, y, true, S); if (lv === null || nearHouse(x, y)) continue;
       const r = siteRoom(x, y, S); if (r < min) continue;
       const flat = siteLevel(x, y, false, S) !== null, w = waterDist(x, y);
-      const score = (flat ? 0.5 : 0) + (1 - w / (NEAR_WATER + 2)) * 0.9 + r * 0.3 - Math.hypot((x + S / 2) / N - ax, (y + S / 2) / N - ay) * pull;
+      const score = (flat ? 0.5 : 0) + (1 - w / (NEAR_WATER + 2)) * 0.9 + r * 0.3 - Math.hypot((x + S / 2) / N - ax, (y + S / 2) / NY - ay) * pull;
       if (!best || score > best.score) best = { x, y, lv, score };
     }
     if (best) break;
@@ -79,7 +79,7 @@ export function nuclearYear() {
 const yearOfDay = d => state.startYear + Math.floor(d / YEAR);
 // Kde na mapě stojí, slovy (sever je roh 0, 0).
 function whereIs(p) {
-  const e = (p.x - p.y) / N, s = (p.x + p.y + S) / N - 1, ns = s > 0.25 ? 'jihu' : s < -0.25 ? 'severu' : '', ew = e > 0.2 ? 'východě' : e < -0.2 ? 'západě' : '';
+  const half = (N + NY) / 2, e = (p.x - p.y - (N - NY) / 2) / half, s = (p.x + p.y + S) / half - 1, ns = s > 0.25 ? 'jihu' : s < -0.25 ? 'severu' : '', ew = e > 0.2 ? 'východě' : e < -0.2 ? 'západě' : '';
   return ns && ew ? 'na ' + ns.replace(/u$/, 'o') + ew + ' mapy' : ns || ew ? 'na ' + (ns || ew) + ' mapy' : 'uprostřed mapy';
 }
 

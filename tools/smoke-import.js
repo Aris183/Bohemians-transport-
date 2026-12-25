@@ -36,17 +36,17 @@ const { chromium } = require('playwright');
   });
   // běžná hra: nic se neukazuje; jakmile vznikne odběratel, hra nádraží postaví a nesáhne na hráčovy stavby
   const w = await p.evaluate(async () => {
-    const { B, T, N, setMapSize, MAP_SIZES, SIZE, TERRAINS } = M.config, C = await import('/src/config.js'), I = M.import, W = await import('/src/world.js'), bad = [], stat = {}; let n = 0, slope = 0;
+    const { B, T, N, setMapSize, MAP_SIZES, SIZE, TERRAINS } = M.config, C = await import('/src/config.js'), I = M.import, W = await import('/src/world.js'), bad = [], stat = {}, side = q => Math.max(...String(q).split('x').map(Number)); let n = 0, slope = 0;   // rozměr mapy: číslo, nebo 'šířkaxvýška'
     const plant = (x, y) => ({ id: 'dukovany', x, y, lv: 1, start: -9e5, shift: -9e5, run: 4, n: 0, fuel: 0, frac: 0, heat: 0, mwh: 0 }), prod = () => M.production.dailyProduction(), grids = ['road', 'rail', 'bridge', 'tunnel', 'pline'], snap = () => JSON.stringify([grids.map(g => S[g]), S.hgt]);
-    for (const size of MAP_SIZES) for (const ter of Object.keys(TERRAINS)) for (let seed = 1; seed <= (size > 200 ? 3 : 12); seed++) {
-      setMapSize(size); M.state.resetGame(); M.generation.generateWorld(seed * 97, ter, 'mid'); const id = size + ' ' + ter + ' ' + seed; n++;
+    for (const size of MAP_SIZES) for (const ter of Object.keys(TERRAINS)) for (let seed = 1; seed <= (side(size) > 300 ? 1 : side(size) > 200 ? 3 : 12); seed++) {
+      setMapSize(size); const X = C.N, Y = C.NY; M.state.resetGame(); M.generation.generateWorld(seed * 97, ter, 'mid'); const id = size + ' ' + ter + ' ' + seed; n++;
       prod(); if (S.inds.border.length || I.wagonsOn().some(q => q.cargo === 'fuel') || S.bld.flat().includes(B.BORDER)) bad.push(id + ': dovoz je vidět bez odběratele');
       // hráč má koleje podél celého východního okraje
-      for (let y = 0; y < size; y++) if (S.map[y][size - 2] !== T.WATER && !S.bld[y][size - 2]) S.rail[y][size - 2] = 1;
-      const before = snap(), blds = S.bld.map(q => q.slice()); S.inds.nuclear.push(plant(size >> 1, size >> 1)); prod();
-      const L = S.inds.border, want = size >= 128 ? 2 : 1; stat[ter + size] = (stat[ter + size] || 0) + L.length; if (L.length !== want) bad.push(id + ': nádraží ' + L.length);
+      for (let y = 0; y < Y; y++) if (S.map[y][X - 2] !== T.WATER && !S.bld[y][X - 2]) S.rail[y][X - 2] = 1;
+      const before = snap(), blds = S.bld.map(q => q.slice()); S.inds.nuclear.push(plant(X >> 1, Y >> 1)); prod();
+      const L = S.inds.border, want = C.mapSide() >= 128 ? 2 : 1; stat[ter + size] = (stat[ter + size] || 0) + L.length; if (L.length !== want) bad.push(id + ': nádraží ' + L.length);
       if (snap() !== before) bad.push(id + ': změnily se hráčovy stavby nebo terén');
-      L.forEach(m => { const [dx, dy] = I.borderOut(m), e = I.borderEdge(m); if (!(e.x + dx < 0 || e.y + dy < 0 || e.x + dx >= size || e.y + dy >= size) || e.x < m.x || e.x > m.x + 2 || e.y < m.y || e.y > m.y + 2 || !I.borderLand(m)) bad.push(id + ': není na okraji');
+      L.forEach(m => { const [dx, dy] = I.borderOut(m), e = I.borderEdge(m); if (!(e.x + dx < 0 || e.y + dy < 0 || e.x + dx >= X || e.y + dy >= Y) || e.x < m.x || e.x > m.x + 2 || e.y < m.y || e.y > m.y + 2 || !I.borderLand(m)) bad.push(id + ': není na okraji');
         let base = null; for (let y = m.y; y < m.y + 3; y++) for (let x = m.x; x < m.x + 3; x++) { if (S.map[y][x] !== T.GRASS || S.bld[y][x] !== B.BORDER || blds[y][x]) bad.push(id + ': špatné pole'); blds[y][x] = B.BORDER; const c = W.tileCorners(x, y); if (base === null) base = c[0]; if (c.some(h => h !== base)) bad.push(id + ': není rovně'); if (S.fnd[y][x]) slope++; } });
       if (JSON.stringify(blds) !== JSON.stringify(S.bld)) bad.push(id + ': přepsaná budova');
       if (L.length === 2 && I.borderOut(L[0]).join() === I.borderOut(L[1]).join()) bad.push(id + ': stejná strana');

@@ -1,5 +1,5 @@
 // Kamera: posun a přiblížení.
-import { N, TW, TH, HSTEP } from './config.js';
+import { N, NY, TW, TH, HSTEP } from './config.js';
 import { state } from './state.js';
 import { tileCorners, maxHeight } from './world.js';
 
@@ -35,7 +35,7 @@ export function screenToTile(px, py) {
     const f = flatTile(wx, wy + h * HSTEP);
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       const x = f.x + dx, y = f.y + dy;
-      if (x < 0 || y < 0 || x >= N || y >= N || (best && x + y <= best.x + best.y)) continue;
+      if (x < 0 || y < 0 || x >= N || y >= NY || (best && x + y <= best.x + best.y)) continue;
       if (insideTile(x, y, wx, wy)) best = { x, y };
     }
   }
@@ -53,4 +53,4 @@ export function nearestCorner(t, px, py) {
 }
 
 export function lookAt(x, y) { cam.z = Math.max(cam.z, 1.2); cam.x = innerWidth / 2 - (x - y) * TW / 2 * cam.z; cam.y = innerHeight / 2 - ((x + y) * TH / 2 + TH / 2) * cam.z; }   // pole doprostřed obrazovky
-export function centerCamera(w, h) { cam.x = w / 2; cam.y = h / 2 - N * (TH / 2) * cam.z; }
+export function centerCamera(w, h) { cam.x = w / 2; cam.x -= (N - NY) / 2 * (TW / 2) * cam.z; cam.y = h / 2 - (N + NY) / 2 * (TH / 2) * cam.z; }

@@ -1,5 +1,5 @@
 // Náhodné vytvoření podniků při vzniku mapy: lesní těžba (3×3, zdroj dřeva) a pila (4×4, cíl dopravy).
-import { INDUSTRY_COUNTS, IRON_END, N, T, B, SIZE, IND_PAIRS, IND_MIN_DIST, IND_MAX_DIST, IND_SPACING, COAL_PAIRS, COAL_RESERVE, QUARRY_PAIRS, FARM_PAIRS, IRON_PAIRS, WELL_PER_MAP, INDUSTRY_TYPES } from './config.js';
+import { INDUSTRY_COUNTS, IRON_END, mapSide, N, NY, T, B, SIZE, IND_PAIRS, IND_MIN_DIST, IND_MAX_DIST, IND_SPACING, COAL_PAIRS, COAL_RESERVE, QUARRY_PAIRS, FARM_PAIRS, IRON_PAIRS, WELL_PER_MAP, INDUSTRY_TYPES } from './config.js';
 import { state } from './state.js';
 import { setBuilding, flattenArea, smoothHeights, tileCorners } from './world.js';
 import { fresh as crops } from './brewery.js';
@@ -10,7 +10,7 @@ const dist = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 function tilesOk(x, y, s, allowForest) {
   for (let i = 0; i < s; i++) for (let j = 0; j < s; j++) {
     const a = x + i, b = y + j;
-    if (a >= N || b >= N || state.bld[b][a]) return false;
+    if (a >= N || b >= NY || state.bld[b][a]) return false;
     const t = state.map[b][a];
     if (t === T.WATER || (t === T.FOREST && !allowForest)) return false;
   }
@@ -20,27 +20,27 @@ function tilesOk(x, y, s, allowForest) {
 function count(x, y, s, type, r) {
   let c = 0;
   for (let b = y - r; b < y + s + r; b++) for (let a = x - r; a < x + s + r; a++)
-    if (a >= 0 && b >= 0 && a < N && b < N && state.map[b][a] === type && !state.bld[b][a]) c++;
+    if (a >= 0 && b >= 0 && a < N && b < NY && state.map[b][a] === type && !state.bld[b][a]) c++;
   return c;
 }
 // Postaví podnik a vyčistí kolem něj pás lesa o šířce 1 pole (místo na zastávky).
 function place(x, y, code) {
   const s = SIZE[code];
   for (let b = y - 1; b <= y + s; b++) for (let a = x - 1; a <= x + s; a++)
-    if (a >= 0 && b >= 0 && a < N && b < N && state.map[b][a] === T.FOREST) { state.map[b][a] = T.GRASS; state.stock[b][a] = 0; }
+    if (a >= 0 && b >= 0 && a < N && b < NY && state.map[b][a] === T.FOREST) { state.map[b][a] = T.GRASS; state.stock[b][a] = 0; }
   for (let b = y; b < y + s; b++) for (let a = x; a < x + s; a++) { state.map[b][a] = T.GRASS; state.stock[b][a] = 0; }
   setBuilding(x, y, code);
 }
 
 export function generateIndustries(rng, level = 'many') {
-  const thin = N > 256 ? (256 / N) ** 0.9 : 1;   // na velkých mapách jsou podniky řidší (512 asi polovina, 1024 necelá třetina), jinak by jich byly tisíce
-  const amount = per => Math.max(1, Math.round(per * (INDUSTRY_COUNTS[level] || INDUSTRY_COUNTS.many).k * thin * N * N / (64 * 64)));   // počet podniků (dvojic) podle plochy mapy a volby Průmysl, od každého druhu aspoň jeden
+  const thin = mapSide() > 256 ? (256 / mapSide()) ** 0.9 : 1;   // na velkých mapách jsou podniky řidší (512 asi polovina, 1024 necelá třetina), jinak by jich byly tisíce
+  const amount = per => Math.max(1, Math.round(per * (INDUSTRY_COUNTS[level] || INDUSTRY_COUNTS.many).k * thin * N * NY / (64 * 64)));   // počet podniků (dvojic) podle plochy mapy a volby Průmysl, od každého druhu aspoň jeden
   // Celkový počet podniků je stejný jako před chmelnicí, pivovarem a vinohradem (total); řetězce se o něj dělí: nejdřív každý jeden, pak po řadě ORDER, dokud zbývá místo.
   const ironMine = state.startYear < IRON_END, SIZE_OF = { well: 1, lumber: 2, farm: 2, coal: 2, vine: 1, hop: 2, quarry: 2, iron: ironMine ? 3 : 2 }, ORDER = ['well', 'lumber', 'farm', 'coal', 'vine', 'hop', 'well', 'quarry', 'iron'];
   const total = 2 * (amount(IND_PAIRS) + amount(COAL_PAIRS) + amount(QUARRY_PAIRS) + amount(FARM_PAIRS)) + 3 * amount(IRON_PAIRS) + amount(WELL_PER_MAP), plan = {};
   let used = 0; const more = k => { plan[k] = (plan[k] || 0) + 1; used += SIZE_OF[k]; }; Object.keys(SIZE_OF).forEach(more);
   for (let go = true; go;) { go = false; for (const k of ORDER) if (used + SIZE_OF[k] <= total) { more(k); go = true; } }
-  const all = [], rnd = s => ({ x: Math.floor(rng() * (N - s + 1)), y: Math.floor(rng() * (N - s + 1)) });
+  const all = [], rnd = s => ({ x: Math.floor(rng() * (N - s + 1)), y: Math.floor(rng() * (NY - s + 1)) });
   let gap = IND_SPACING, loose = false;   // na ostrovech bývá málo místa: když se železný důl s hutí nevejde, smí stát podniky blíž u sebe a s menším volným okolím
   const spaced = (p, others) => others.every(o => dist(o, p) >= gap);
   const LS = SIZE[B.LUMBER], SS = SIZE[B.SAWMILL];
@@ -57,7 +57,7 @@ export function generateIndustries(rng, level = 'many') {
   const findPartner = (anchor, s) => {
     for (const [minD, grass] of [[IND_MIN_DIST, 45], [10, 30], [8, 16], [5, 10], ...(loose ? [[gap, 4]] : [])]) {
       for (let k = 0; k < 600; k++) {
-        const p = N > 256 && !loose ? { x: Math.max(0, Math.min(N - s, anchor.x + Math.round((rng() * 2 - 1) * IND_MAX_DIST))), y: Math.max(0, Math.min(N - s, anchor.y + Math.round((rng() * 2 - 1) * IND_MAX_DIST))) } : rnd(s), d = dist(p, anchor);   // na velké mapě hledá rovnou v dojezdu, jinak by většina pokusů minula
+        const p = mapSide() > 256 && !loose ? { x: Math.max(0, Math.min(N - s, anchor.x + Math.round((rng() * 2 - 1) * IND_MAX_DIST))), y: Math.max(0, Math.min(NY - s, anchor.y + Math.round((rng() * 2 - 1) * IND_MAX_DIST))) } : rnd(s), d = dist(p, anchor);   // na velké mapě hledá rovnou v dojezdu, jinak by většina pokusů minula
         if (d >= minD && (d <= IND_MAX_DIST || loose) && tilesOk(p.x, p.y, s, false) && spaced(p, all) && d >= gap && count(p.x, p.y, s, T.GRASS, 3) >= grass) return p;
       }
     }
@@ -133,9 +133,9 @@ export function generateIndustries(rng, level = 'many') {
     all.push(br); add('hopyard', B.HOPYARD, h); add('brewery', B.BREWERY, br); break;
   }
   // vinohrad: nejradši v jižní (teplejší) polovině mapy ve svahu, pak kdekoli na jihu, nakonec kdekoli
-  const VS = SIZE[B.VINEYARD], hilly = p => { const h = [[-2, -2], [VS + 1, -2], [-2, VS + 1], [VS + 1, VS + 1]].map(([i, j]) => tileCorners(Math.max(0, Math.min(N - 1, p.x + i)), Math.max(0, Math.min(N - 1, p.y + j)))[0]); return Math.max(...h) > Math.min(...h); };
+  const VS = SIZE[B.VINEYARD], hilly = p => { const h = [[-2, -2], [VS + 1, -2], [-2, VS + 1], [VS + 1, VS + 1]].map(([i, j]) => tileCorners(Math.max(0, Math.min(N - 1, p.x + i)), Math.max(0, Math.min(NY - 1, p.y + j)))[0]); return Math.max(...h) > Math.min(...h); };
   for (let v = 0; v < plan.vine; v++) for (let attempt = 0; attempt < 900; attempt++) {
-    const p = rnd(VS); if (attempt < 600 && p.y < N / 2 || attempt < 300 && !hilly(p)) continue;
+    const p = rnd(VS); if (attempt < 600 && p.y < NY / 2 || attempt < 300 && !hilly(p)) continue;
     if (!tilesOk(p.x, p.y, VS, false) || !spaced(p, all) || count(p.x, p.y, VS, T.GRASS, 3) < 16) continue;
     all.push(p); add('vineyard', B.VINEYARD, p); break;
   }
