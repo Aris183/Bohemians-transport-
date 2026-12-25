@@ -38,7 +38,7 @@ function atTown(k, t) {   // zámek nad městem: na kraji zástavby, spíš vý�
 export function generateCastles(rng) {
   if (!state.towns.length) return;   // prázdná mapa bez měst zůstane prázdná
   const kinds = Object.keys(CASTLES).filter(k => k !== 'krumlov'), want = castleCount(); for (let i = kinds.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
-  const list = state.towns.filter(t => t.name !== 'Praha' && t.kind >= 1 && !cityOf(t)).sort((a, b) => (b.name === 'Český Krumlov') - (a.name === 'Český Krumlov') || b.kind - a.kind);
+  const list = state.towns.filter(t => t.name !== 'Praha' && t.kind >= 1 && !cityOf(t) && !t.free).sort((a, b) => (b.name === 'Český Krumlov') - (a.name === 'Český Krumlov') || b.kind - a.kind);
   for (const t of list) if (atTown('krumlov', t)) { if (t.name !== 'Český Krumlov') { const o = state.towns.find(q => q.name === 'Český Krumlov'); if (o) o.name = t.name; t.name = 'Český Krumlov'; } break; }
   for (const gap of [25, 16, 9]) for (const k of kinds) { if (castles().length >= want) return; if (!castles().some(c => c.k === k)) wild(k, rng, Math.min(gap, N / 4)); }
 }

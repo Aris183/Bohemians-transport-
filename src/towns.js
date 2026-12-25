@@ -8,6 +8,7 @@ import { DOORS, inMap, isFlat, roadSlopeOk, setBuilding, tileCorners } from './w
 import { placeSight } from './sights.js';
 import { makeRng } from './generation.js';
 import { dress, laySquare, lowerTown, mains, planOf, squareSide } from './squares.js';
+import { foundSuchdol, keptFree } from './suchdol.js';
 import { cityCore, cityEdge, namer } from './cities.js';
 import { PRAHA, prahaCore, prahaEdge, prahaSites } from './praha.js';
 
@@ -63,6 +64,7 @@ export function street(x, y, dx, dy, len, tiles, strict = false) {
     if (state.road[b][a]) { if (!isFlat(a, b)) return; continue; }   // křižovatka jen na rovině
     if (!roadSlopeOk(a, b, axis)) return;
     if (strict && state.towns.some(t => t.lost && t.lost.some(q => q.x === a && q.y === b))) return;   // ulice, kterou hráč zboural: město ji obnoví až později (townwork.js)
+    if (strict && keptFree(a, b)) return;   // volný pruh pro trať (suchdol.js)
     if (strict && (state.road[b + dx]?.[a + dy] || state.road[b - dx]?.[a - dy])) return;
     state.road[b][a] = 2; clearForest(a, b); tiles.push({ x: a, y: b });
   }
@@ -146,11 +148,11 @@ function undoTown(cx, cy, r, hgt, n) {   // město bez domů zase zmizí i s ná
 
 // Vytvoří města na nové mapě (po podnicích). level = klíč z TOWN_COUNTS.
 export function generateTowns(rng, level) {
-  state.towns = []; if (townCount(level)) foundPraha(rng);   // Praha je vždy první a právě jedna
+  state.towns = []; if (townCount(level)) { foundPraha(rng); const t = foundSuchdol(state.towns.length + 1, rng, { housePop, setHouseYear, bornBefore }); if (t) state.towns.push(t); }   // Praha je vždy první a právě jedna, hned po ní Suchdol (ten je navíc, ať nebere místo ostatním městům)
   const names = TOWN_NAMES.slice();
   for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
   const pick = namer(names, makeRng(1 + TOWN_NAMES.indexOf(names[0]) * 131 + TOWN_NAMES.indexOf(names[1])));   // velká města dostanou velká jména, vesnice jména vesnic
-  const want = townCount(level), wsum = TOWN_SIZES.reduce((s, z) => s + z.w, 0);
+  const want = townCount(level) + (state.towns.length > 1 ? 1 : 0), wsum = TOWN_SIZES.reduce((s, z) => s + z.w, 0);
   for (let n = state.towns.length; n < want; n++) {
     let roll = rng() * wsum, kind = 0;
     while (kind < TOWN_SIZES.length - 1 && roll >= TOWN_SIZES[kind].w) { roll -= TOWN_SIZES[kind].w; kind++; }

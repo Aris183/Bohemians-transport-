@@ -15,6 +15,16 @@ export const SIGHTS = {
   vysilac: { name: 'Žižkovský vysílač', dl: 1, dp: 1, text: 'televizní věž, stavěná v letech 1985 až 1992', from: 1985 }, petrin: { name: 'Petřínská rozhledna', dl: 1, dp: 1, text: 'ocelová rozhledna na kopci nad městem' },
   divadlo: { name: 'Národní divadlo', dl: 2, dp: 1, text: 'otevřeno roku 1881, po požáru znovu roku 1883' },
   karluv: { name: 'Karlův most', dl: 1, dp: 1, text: 'kamenný most, stavěný od roku 1357 do roku 1402', bridge: true },
+  // Suchdol nad Lužnicí (suchdol.js, tvary suchdol3d.js). to = rok, od kterého je na místě stavba after
+  mikulas: { name: 'Kostel sv. Mikuláše', dl: 2, dp: 3, text: 'gotický kostel z let 1361 až 1363, roku 1820 na západní straně prodloužený o hladkou část s mohutnou věží', church: true, yard: null },
+  nepomuk: { name: 'Kaple sv. Jana Nepomuckého', dl: 1, dp: 1, text: 'barokní kaple z roku 1728 u silnice k mostu', yard: null },
+  uradsuchdol: { name: 'Radnice', dl: 2, dp: 1, text: 'patrová radnice s trojúhelníkovým štítem a kamenným vchodem, před ní dlážděný plácek' },
+  kino: { name: 'Kino', dl: 2, dp: 1, text: 'městské kino s krytým vchodem na dvou pilířích', from: 1960, before: 'Zahrada', wait: 'Zahrada u náměstí' },   // rok otevření je odhad
+  skola: { name: 'Škola', dl: 2, dp: 1, text: 'měšťanská škola na konci hlavní ulice, otevřená roku 1923', from: 1923, before: 'Zahrada', wait: 'Zahrada s ovocnými stromy' },
+  hotel: { name: 'Hotel Bronec', dl: 2, dp: 1, text: 'hotel z roku 1933 s vedlejším domem', from: 1933, before: 'Zahrada', wait: 'Zahrada u hlavní ulice', to: 2018, after: 'Samoobsluha', then: 'Prodejna potravin na místě hotelu, který byl zbořen roku 2018' },
+  sklarna: { name: 'Sklárna', dl: 2, dp: 2, text: 'sklárna ve staré osadě Šmelcovna, kde se dřív tavilo stříbro. Dnes už jen připomíná místní řemeslo, nic se z ní neodváží', yard: ['gravel', '#8f8674'] },
+  dvorec: { name: 'Dvorec', dl: 1, dp: 1, text: 'uzavřený selský dvůr: obytný dům, sýpka a stodola kolem dvorku, do ulice vrata', yard: ['gravel', '#a08f70'] },
+  mostsuchdol: { name: 'Most na Tušť', dl: 1, dp: 1, text: 'silniční most přes řeku', bridge: true },
   // Stavby, podle kterých se pozná konkrétní město (které město má kterou: cities.js, tvary cities3d.js). square = stojí přímo na náměstí, from = rok, od kterého stojí (odhad, viz NAVRH-mista.md), yard = povrch pod stavbou (null = tráva)
   jested: { name: 'Ještěd', dl: 2, dp: 2, text: 'hotel a vysílač v jedné stříbrné věži, která plynule navazuje na vrchol hory', from: 1973, yard: null, before: 'Vyhlídka', wait: 'Dřevěná vyhlídka na kopci nad městem' },
   vitkovice: { name: 'Dolní Vítkovice', dl: 4, dp: 2, text: 'vysoké pece se šikmými mosty na rudu, ohříváky a plynojem uprostřed Ostravy', yard: ['gravel', '#7d746a'] },

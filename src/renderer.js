@@ -1,5 +1,6 @@
 // Kreslení na canvas. Jen čte stav hry, nic nepočítá. Vše je kreslené kódem (žádné obrázky).
 // Kvůli rychlosti na telefonu se nepohyblivé věci kreslí jednou do mezipaměti (viz část "mezipaměť").
+import { sightDef } from './sights.js';
 import { N, TW, TH, T, B, SIZE, RENEW, bldH, isAirport, HSTEP, NEAR, isRoadBld, WAGONS, WAGON_M, LOCO_M, wagonLen, vehGap, locoLen, CARGO, REGROW_DAYS, industryOfCode } from './config.js';
 import { drawCar } from './trainart.js';
 import { hasPlantArt, drawPlant, plantFrame, plantsWaiting } from './factoryart.js';
@@ -596,7 +597,7 @@ function plant(code, ox, oy) {
 // Náměstí a památky mají na záložní 2D mapě jen jednoduchou náhradu: dlažbu a kamenný kvádr se střechou. Skutečné modely jsou ve 3D světě.
 function plainSight(code, ox, oy) {
   if (code === B.PLAZA) { box(ox, oy, 1, 1, 0, 0.5, '#8f8778', '#a79f8e'); return; }
-  const s = state.sights.find(q => q.x === ox && q.y === oy && q.k !== 'karluv'); if (!s) return; const h = s.w * s.h > 1 ? 16 : 12;
+  const s = state.sights.find(q => q.x === ox && q.y === oy && !(sightDef(q) || {}).bridge); if (!s) return; const h = s.w * s.h > 1 ? 16 : 12;
   box(ox + 0.12, oy + 0.12, s.w - 0.24, s.h - 0.24, 0, h, '#c9b994', '#a84f35'); box(ox + s.w / 2 - 0.18, oy + s.h / 2 - 0.18, 0.36, 0.36, h, 14, '#d9c9a3', '#5b5e62');
 }
 function drawBuilding0(code, ox, oy) {

@@ -30,7 +30,7 @@ import { hqCost, hqInfo, placeHq } from './hq.js';
 import { streetDemolition, streetGone, advertise, fundTown, townWorks } from './townwork.js';
 import { houseDemolition, houseGone, noteTrees, ratingLine, plantTown, bribeTown } from './rating.js';
 import { castleRows } from './castles.js';
-import { cityBridge } from './praha.js';
+import { cityBridge, cityBridgeName } from './praha.js';
 import { sightInfo, sightTitle } from './sightinfo.js';
 import { catchment, townReach, paxPerMonth, townById, waitingText } from './passengers.js';
 
@@ -506,7 +506,7 @@ export function inspectDemolish(t, fromDrag) {
     const s = streetDemolition(t.x, t.y, fromDrag ? fromDrag.n || 0 : 0); if (!s.ok) return s; kind = 'street';
   }
   else if (state.road[t.y][t.x] === 1) kind = 'road';
-  else if (cityBridge(t.x, t.y)) return { ok: false, msg: '<b>Karlův most</b> patří městu, zbourat nejde.' };
+  else if (cityBridge(t.x, t.y)) return { ok: false, msg: '<b>' + cityBridgeName(t.x, t.y) + '</b> patří městu, zbourat nejde.' };
   else if (state.bridge[t.y][t.x]) kind = 'bridge';
   else if (state.map[t.y][t.x] === T.FOREST) kind = 'forest';
   else if (state.pline[t.y][t.x]) kind = 'pline';   // vedení nad cestou nebo lesem se boří až po nich (jinak by ho hráč zboural omylem)
@@ -626,7 +626,7 @@ export function repairAllHoles() {
 export function describeTile(t) {
   const b = state.bld[t.y][t.x];
   const town = b === B.HOUSE ? townOfHouse(t.x, t.y) : null;
-  let s = b === B.RSTOP ? 'Nádraží' : b === B.RDEPOT ? 'Železniční depo' : state.rail[t.y][t.x] ? (state.road[t.y][t.x] ? 'Železniční přejezd' : 'Kolej') : b === B.STOP ? 'Průjezdná zastávka na silnici' : town ? HOUSE_NAMES[houseType(t.x, t.y)] + ' (' + town.name + ')' : b === B.PLAZA ? 'Náměstí' : b === B.SIGHT ? sightTitle(t.x, t.y) || 'Památka' : b ? 'Budova' : state.road[t.y][t.x] === 2 ? 'Silnice města' : state.road[t.y][t.x] ? 'Silnice' : state.bridge[t.y][t.x] ? cityBridge(t.x, t.y) ? 'Karlův most' : ({ lift: 'Zvedací most (před lodí se otevře)', high: 'Vysoký most (lodě podjedou)' })[bridgeKind(t.x, t.y)] || 'Most' : TERRAIN_NAMES[state.map[t.y][t.x]];
+  let s = b === B.RSTOP ? 'Nádraží' : b === B.RDEPOT ? 'Železniční depo' : state.rail[t.y][t.x] ? (state.road[t.y][t.x] ? 'Železniční přejezd' : 'Kolej') : b === B.STOP ? 'Průjezdná zastávka na silnici' : town ? HOUSE_NAMES[houseType(t.x, t.y)] + ' (' + town.name + ')' : b === B.PLAZA ? 'Náměstí' : b === B.SIGHT ? sightTitle(t.x, t.y) || 'Památka' : b ? 'Budova' : state.road[t.y][t.x] === 2 ? 'Silnice města' : state.road[t.y][t.x] ? 'Silnice' : state.bridge[t.y][t.x] ? cityBridge(t.x, t.y) ? cityBridgeName(t.x, t.y) : ({ lift: 'Zvedací most (před lodí se otevře)', high: 'Vysoký most (lodě podjedou)' })[bridgeKind(t.x, t.y)] || 'Most' : TERRAIN_NAMES[state.map[t.y][t.x]];
   if (state.tunnel[t.y][t.x]) s = (state.tunnel[t.y][t.x] > 2 ? 'Železniční tunel' : 'Silniční tunel') + (state.road[t.y][t.x] || state.rail[t.y][t.x] ? ' (vjezd)' : ' (pod kopcem)');
   if (state.hole[t.y][t.x]) s += ' s <b>výmolem</b>';
   const sl = slopeAxis(t.x, t.y), hgt = Math.min(...[0, 1].flatMap(i => [0, 1].map(j => state.hgt[t.y + j][t.x + i])));
