@@ -11,6 +11,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="../icon.svg">
 <link rel="stylesheet" href="world3d/svet.css">
+<link rel="stylesheet" href="../intro.css">
 <link rel="modulepreload" href="vendor/three.min.js">
 <script>window.BT_LAB = 'svet';</script>
 </head>
@@ -37,6 +38,7 @@
 <div id="ov" hidden></div>
 <!-- noviny, upozornění na ně a nápověda: src/newspaper.js a src/help.js -->
 <div id="nw"></div><div id="nt"></div><div id="hl"></div>
+<div id="rotate"><div class="pic"><h1>Bohemian Transport</h1><p>Dopravní společnost, založeno 1918</p><p class="hand">Otoč telefon na šířku</p><button id="rp">▶ HRÁT</button></div></div>
 <div id="busy"><div><b id="busyT">Načítám 3D svět…</b><i><u id="busyP"></u></i><p id="busyE" hidden>Trvá to moc dlouho? Zkontroluj připojení a <a href="">zkus to znovu</a>, nebo hraj na <a href="../?2d">záložní 2D mapě</a>.</p></div></div>
 <script>setTimeout(function () { document.getElementById('busyE').hidden = false; }, 25000);</script>
 <noscript>Hra potřebuje JavaScript.</noscript>

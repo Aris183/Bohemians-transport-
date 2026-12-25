@@ -71,7 +71,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
   ok(await p.evaluate(async () => { const { state: s } = await import('/src/state.js'); return s.money > 0 && !s.bankrupt && s.rivals.sold.length === 1 && document.getElementById('menu').style.display === 'none'; }), 'prodej podílu při bankrotu firmu nezachránil');
   // panel a noviny
   for (const [w, h] of [[740, 320], [844, 390], [390, 844], [1280, 720]]) {
-    const q = await open(w, h), tag = w + '×' + h + ' '; if (w < h) await q.click('#rp').catch(() => {});
+    const q = await open(w, h), tag = w + '×' + h + ' '; if (w < h) for (const ms of [0, 2300]) { await q.waitForTimeout(ms); await q.click('#rp', { timeout: 3000 }).catch(() => {}); }
     await go(q, 'Nová hra'); await go(q, 'Testovací'); await go(q, 'Spustit'); await q.waitForTimeout(700); await q.evaluate(async () => { (await import('/src/state.js')).state.paused = true; });
     await q.locator('#bar button', { hasText: 'Přehled' }).tap(); await q.locator('#fp .tabs button', { hasText: 'Konkurence' }).tap();
     const m = await q.evaluate(() => { const p = document.getElementById('fp'); return { wide: p.scrollWidth > p.clientWidth + 1, out: [...p.querySelectorAll('button')].some(e => e.getBoundingClientRect().right > p.getBoundingClientRect().right), t: p.textContent }; });

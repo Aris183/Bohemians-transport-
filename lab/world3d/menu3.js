@@ -7,7 +7,8 @@ import { carry, placeName, PLACES, rawOf } from '../../src/gamelist.js';
 import { downloadGame, shareGame, canShare, pickGame } from '../../src/savefile.js';
 import { settings, saveSettings } from '../../src/settings.js';
 import { syncPrices } from '../../src/economy.js';
-import { initPhone, goFull, setFull, awake, canInstall, install } from '../../src/phone.js';
+import { initPhone, goFull, fullButton, setFull, awake, canInstall, install } from '../../src/phone.js';
+import { initIntro, wantsIntro, showIntro } from '../../src/intro.js';
 import { formatDate } from '../../src/interface.js';
 import { soundRows } from '../../src/sound.js';
 import { musicRows } from '../../src/music.js';
@@ -41,7 +42,7 @@ export function to2d() { state.paused = true; keepGame(); if (carry(gameText()))
 // ---------- pauza ----------
 export function showMenu(note) {
   state.paused = true;
-  open('Pozastaveno', note || '', w => list(w, [['▶ Pokračovat', play, false, true], ['💾 Uložit hru', () => showSave()], ['📂 Nahrát hru', () => showLoad()], ['⚙️ Nastavení', () => showSet()], ['❓ Nápověda', openGuide], ['📰 Archiv novin', openPaper], ['📜 Zprávy (' + news.length + ')', showNews, !news.length], ['🚂 Nová hra', () => leave(HOME + '?nova')], ['🏠 Hlavní menu', () => leave()]]));
+  open('Pozastaveno', note || '', w => list(w, [['▶ Pokračovat', play, false, true], ['💾 Uložit hru', () => showSave()], ['📂 Nahrát hru', () => showLoad()], ['⚙️ Nastavení', () => showSet()], ['❓ Nápověda', openGuide], ['📰 Archiv novin', openPaper], ['📜 Zprávy (' + news.length + ')', showNews, !news.length], ['🚂 Nová hra', () => leave(HOME + '?nova')], ['🏠 Hlavní menu', () => leave()], ['🚪 Ukončit hru', () => leave(HOME + '?konec')]]));
 }
 function showSave(note) {
   const put = i => showSave(saveGame(i) ? 'Uloženo do pozice ' + i + '.' : 'Uložení se nepodařilo. ' + FULL + 'Použij Uložit do souboru, nebo v hlavním menu → Uložené hry smaž 3D pozici, kterou nepotřebuješ.');
@@ -54,10 +55,12 @@ function showLoad(note) {
   open('Nahrát hru', note || 'Rozehraná hra se předtím sama uloží jako Naposledy hraná.', w => list(w, [...PLACES.d3.filter(i => i !== 'odchod' || rawOf('d3', i)).map(i => [placeName(i) + ' – ' + about(i), () => { if (i !== 'odchod') keepGame(); run({ slot: i }, showLoad); }, slotInfo(i).empty || slotInfo(i).old]),
     ['📄 Nahrát ze souboru', () => pickGame(text => { keepGame(); run({ text }, showLoad); })], ['📂 Hry z 2D mapy', () => leave(HOME + '?hry')], ['Zpět', () => showMenu(), false, true]]));
 }
+let afterIntro = null;   // telefon na výšku: hra počká na klepnutí na Hrát, které zapne celou obrazovku na šířku
+const introDone = () => { const f = afterIntro; afterIntro = null; if (f && el('ov').hidden) f(); };
 // Spustí hru; fail(zpráva) = co ukázat, když to nejde (původní hra pak běží dál).
 export function run(o, fail) {
   el('busyT').textContent = o.slot || o.text ? 'Nahrávám hru…' : 'Vytvářím krajinu…'; el('busy').className = '';
-  setTimeout(() => { let m; try { m = start(o); } catch (e) { console.error(e); m = 'Hru se nepodařilo otevřít, soubor nebo pozice je poškozená.'; } if (m) { el('busy').className = 'off'; fail(m); return; } close(); state.paused = false; if (o.nova && !settings.first3d) firstSteps(); else hint('Prst posouvá, dva prsty přibližují a otáčejí, oba prsty nahoru nebo dolů naklánějí. Klepni na vozidlo nebo stavbu. Stavíš ikonami vlevo.', 8); }, 30);
+  setTimeout(() => { let m; try { m = start(o); } catch (e) { console.error(e); m = 'Hru se nepodařilo otevřít, soubor nebo pozice je poškozená.'; } if (m) { el('busy').className = 'off'; fail(m); return; } close(); if (wantsIntro()) { state.paused = true; showIntro(); afterIntro = play; } else state.paused = false; if (o.nova && !settings.first3d) firstSteps(); else hint('Prst posouvá, dva prsty přibližují a otáčejí, oba prsty nahoru nebo dolů naklánějí. Klepni na vozidlo nebo stavbu. Stavíš ikonami vlevo.', 8); }, 30);
 }
 // Bez hry, která by šla otevřít: vysvětlení a cesta zpět.
 export const cannot = m => open('Hru nejde otevřít', m + ' Uložené hry zůstaly beze změny.', w => list(w, [['🏠 Hlavní menu', () => { location.href = HOME; }, false, true], ['📂 Uložené hry', () => { location.href = HOME + '?hry'; }]]));
@@ -104,5 +107,5 @@ export function offer2d() {
 export function initMenu3(byMenu) {
   el('menuB').onclick = () => showMenu();
   document.addEventListener('visibilitychange', () => { if (document.hidden && view.ready) keepGame(); }); addEventListener('pagehide', () => { if (view.ready) keepGame(); });
-  initPhone({ game: () => view.ready, full: byMenu }); if (byMenu) addEventListener('pointerup', goFull, { once: true });   // první kliknutí myší; dotyky hlídá phone.js pořád
+  initPhone({ game: () => view.ready, full: byMenu }); if (byMenu) addEventListener('pointerup', () => goFull(), { once: true }); initIntro(false, introDone); fullButton(b => el('top').append(b));   // první kliknutí myší; dotyky hlídá phone.js pořád
 }

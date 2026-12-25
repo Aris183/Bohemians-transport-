@@ -2,7 +2,7 @@
 import { state } from './state.js';
 import { settings, saveSettings, applySettings } from './settings.js';
 import { resize } from './renderer.js';
-import { setFull, awake, canInstall, install } from './phone.js';
+import { goFull, setFull, awake, canInstall, install } from './phone.js';
 import { INFLATION, RUNNING, BREAKDOWNS, HOLES, TERRAINS, MAP_SIZES, DEFAULT_SIZE, TOWN_COUNTS, INDUSTRY_COUNTS, WATER_COUNTS, START_YEAR } from './config.js';
 import { syncPrices } from './economy.js';
 import { bankruptOffer } from './bankrupt.js';
@@ -44,7 +44,7 @@ export function hideMenu() { el('menu').style.display = 'none'; }
 export function initMenu(h2) {
   handlers = h2; const q = new URLSearchParams(location.search); if (flat) return showMain();
   if (q.has('prenos')) { setFlat(true); const t = takeCarry(), msg = t ? handlers.onLoad(null, t) : ''; if (!t || msg) show2d(msg); return; }
-  if (q.has('2d')) return show2d(); showMain(); if (q.has('nova')) showNewGame(); else if (q.has('hry')) showLoad(); warm();
+  if (q.has('2d')) return show2d(); if (q.has('konec')) { setFlat(false); quit(); return; } showMain(); if (q.has('nova')) showNewGame(); else if (q.has('hry')) showLoad(); warm();
 }
 function setFlat(on) { flat = on; try { history.replaceState(null, '', location.pathname + (on ? '?2d' : '')); } catch (e) { /* jen adresa */ } }
 // Návrat tlačítkem Zpět z telefonu: stránka může být v paměti i s nápisem „Načítám“, menu se vykreslí znovu.
@@ -58,8 +58,13 @@ export function showMain() {
   if (flat) return show2d(); const last = newest('d3'), old = last ? null : newest('d2');
   show('Bohemian Transport', [
     ...(last ? [['▶ Pokračovat <small>' + when(last.s) + '</small>', () => go3d('hra=' + last.i), false, 'main full']] : old ? [['▶ Pokračovat <small>hra z 2D mapy: ' + when(old.s) + '</small>', () => showCopy(old.i), false, 'main full']] : []),
-    ['🚂 Nová hra', () => showNewGame(), false, last || old ? '' : 'main'], ['📂 Uložené hry', () => showLoad()], ['❓ Nápověda', () => openHelp()], ['⚙️ Nastavení', showSettings], ['🗺️ Záložní 2D mapa <small>pro telefony, kde je 3D pomalé</small>', () => show2d(), false, 'full quiet'],
+    ['🚂 Nová hra', () => showNewGame(), false, last || old ? '' : 'main'], ['📂 Uložené hry', () => showLoad()], ['❓ Nápověda', () => openHelp()], ['⚙️ Nastavení', showSettings], ['🗺️ Záložní 2D mapa <small>když je 3D pomalé</small>', () => show2d(), false, 'quiet'], ['🚪 Ukončit hru', quit, false, 'quiet'],
   ], 'verze ' + GAME_VERSION, true);
+}
+// Konec: vypne celou obrazovku a zkusí zavřít okno. Kartu, kterou otevřel hráč, prohlížeč stránce zavřít nedovolí, proto rozloučení. Hru uložil už odchod ze 3D světa.
+function quit() {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); const l = newest('d3'); window.close();
+  show('Na shledanou', [['▶ Zpět do hry', () => { goFull(); showMain(); }, false, 'main']], (l ? 'Hra je uložená: ' + when(l.s) + '.<br>' : '') + 'Teď můžeš zavřít kartu prohlížeče nebo aplikaci.');
 }
 // Záložní 2D mapa: stejná hra kreslená ploše. Má vlastní pozice a nic nového do ní nepřibývá.
 export function show2d(note) {

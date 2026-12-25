@@ -5,7 +5,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   const b = await chromium.launch(), bad = [], ok = (c, t) => { if (!c) bad.push(t); };
   for (const [w, h, port] of [[844, 390], [740, 320], [390, 844, 1], [1280, 720]]) {
     const p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: true })).newPage(); p.on('pageerror', e => bad.push(w + ': ' + e.message));
-    await p.goto('http://localhost:8765/?2d'); await p.waitForTimeout(300); if (port) await p.click('#rp').catch(() => {});
+    await p.goto('http://localhost:8765/?2d'); await p.waitForTimeout(300); if (port) for (const ms of [0, 2300]) { await p.waitForTimeout(ms); await p.click('#rp', { timeout: 3000 }).catch(() => {}); }   // Hrát, pak Hrát i na výšku
     const go = t => p.evaluate(t => { const q = [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)); if (q) q.click(); return !!q; }, t), shown = () => p.evaluate(() => { const e = document.getElementById('hl'); return e.style.display === 'flex' ? e.querySelector('h2').textContent : ''; });
     ok(await go('Nápověda') && await shown(), 'nejde z hlavního menu'); await p.click('#hl .hx'); ok(!await shown(), 'nejde zavřít');
     await go('Nová hra'); await go('Testovací'); await go('Testovací'); await p.waitForTimeout(900);

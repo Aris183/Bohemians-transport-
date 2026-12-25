@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.164', d: '25. 12. 2026', name: 'Uvítací obrazovka, celá obrazovka a ukončení hry', items: [
+    '<b>Uvítací obrazovka</b> s názvem hry a dobovou fotografií je hned na šířku, i když držíš telefon na výšku. Tlačítko <b>Hrát</b> zapne celou obrazovku a hru otočí.',
+    '<b>Tlačítko ⛶</b> nahoře se ukáže, když není zapnutá celá obrazovka. Zbavíš se jím lišty prohlížeče po návratu do hry.',
+    '<b>Ukončit hru</b> v nabídce ☰ i v hlavním menu hru uloží a vypne celou obrazovku.',
+  ] },
   { v: '0.163', d: '25. 12. 2026', name: 'Česká krajina, stromy a točící se kola ve 3D', items: [
     '<b>Česká krajina ve 3D:</b> úzká políčka, od 50. let velké lány, od roku 1995 kvetoucí řepka. Plodiny se mění podle měsíce.',
     '<b>Pastviny</b> s krávami a ovcemi, aleje, remízky, boží muka, posedy a seníky. Je to ozdoba, stavět přes ni můžeš.',
