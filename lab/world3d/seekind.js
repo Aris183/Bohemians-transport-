@@ -11,10 +11,12 @@ export const KINDS = ['', 'trees', 'houses', 'industry', 'stations', 'bridges', 
 export const KIND = Object.fromEntries(KINDS.map((k, i) => [k, i]));
 export const see = { value: new Float32Array(KINDS.length) }, cut = { value: new Vector3(0, 0, -1) }, power = { value: 0 }, smooth = { value: 1 };
 export const seeUniforms = { uSee: see, uCut: cut, uCutP: power, uSmooth: smooth };
+// Alfa vrcholu = 255 − druh; malá čísla patří plodinám polí (crops.js) a znamenají druh 0.
+export const kindGLSL = 'int k = int( 255.5 - color.a * 255.0 ); if ( k >= ' + KINDS.length + ' ) k = 0;';
 export const seeCode = {
   // tree = materiál stromů: druh je dán materiálem, ne vrcholem
   vHead: '\nuniform float uSee[' + KINDS.length + ']; varying float vSeeA; varying float vSeeC;',
-  vert: tree => '\n{ int k = ' + (tree ? '1' : 'int( 255.5 - color.a * 255.0 )') + '; float s = uSee[ k ]; vSeeA = s > 0.5 ? 0.3 : 1.0; vSeeC = k > 0 && k < 5 ? 1.0 : 0.0; if ( s > 1.5 ) gl_Position = vec4( 0.0, 0.0, 2.0, 1.0 ); }',
+  vert: tree => '\n{ ' + (tree ? 'int k = 1;' : kindGLSL) + ' float s = uSee[ k ]; vSeeA = s > 0.5 ? 0.3 : 1.0; vSeeC = k > 0 && k < 5 ? 1.0 : 0.0; if ( s > 1.5 ) gl_Position = vec4( 0.0, 0.0, 2.0, 1.0 ); }',
   fHead: ' uniform vec3 uCut; uniform float uCutP; uniform float uSmooth; varying float vSeeA; varying float vSeeC;',
   // výřez: kužel od kamery (v počátku) k vozidlu uCut
   frag: '{ float a = vSeeA; if ( uCutP > 0.0 && vSeeC > 0.5 ) { vec3 p = - vViewPosition; float t = dot( p, uCut ) / dot( uCut, uCut ); if ( t < 0.9 && length( p - uCut * t ) < ( 4.0 + 7.0 * max( t, 0.0 ) ) * uCutP ) a = min( a, 0.3 ); } if ( uSmooth < 0.5 && a < 0.9 && ( mod( gl_FragCoord.x, 2.0 ) > 1.0 || mod( gl_FragCoord.y, 2.0 ) > 1.0 ) ) discard; diffuseColor.a = a; }\n',

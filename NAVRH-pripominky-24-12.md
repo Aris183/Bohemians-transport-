@@ -30,13 +30,13 @@
 
 ## 5. Vzhled
 - ✅ Průhlednost staveb a bubliny s výdělky ve 3D.
-- ☐ Detailnější stromy, klidně méně kusů.
-- ☐ Otáčející se kola všech modelů za jízdy.
+- ✅ Detailnější stromy, klidně méně kusů.
+- ✅ Otáčející se kola všech modelů za jízdy.
 
 ## 6. Česká krajina a historie
 - ☐ Města a vesnice podle českých předloh: náměstí s kašnou, kostel, radnice.
 - ☐ Praha na každé mapě, s kostely a památkami.
-- ☐ Políčka, louky a pastviny s dobytkem jako dekorace, ne jako továrna.
+- ✅ Políčka, louky a pastviny s dobytkem jako dekorace, ne jako továrna.
 - ☐ Několik druhů hradů podle skutečných předloh, ve městě i v přírodě, s turistickou autobusovou linkou.
 - 🔧 Seznam podniků, které máme, a které jsou pro Česko typické. **Jen seznam: nové podniky se zatím nepřidávají (rozhodnutí autora).**
 - ☐ (až úplně poslední) Pískovna: zvětšující se jáma s vodou, těžební loďka, dokupování pozemků v okolí.

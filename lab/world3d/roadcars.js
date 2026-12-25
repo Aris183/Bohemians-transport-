@@ -29,7 +29,7 @@ export function roadReady(s, far) {
 export function roadGeometry(spec, far) {
   const p = spec.part, b0 = far.attributes.position.count, n = p.pos.length / 3, g = new BufferGeometry(); spec.part = null; spec.asked = false; spec.local = false;   // čísla už má síť; po jejím zahození se model postaví znovu
   const join = (name, more, T, size, norm) => { const a = far.attributes[name].array, r = new T(a.length + n * size); r.set(a); if (more) r.set(more, a.length); g.setAttribute(name, new BufferAttribute(r, size, norm)); return r; }, lo = new BufferGeometry();
-  join('position', p.pos, Float32Array, 3); join('normal', p.nor, Int8Array, 4, true); join('color', p.col, Uint8Array, 4, true).set(p.far); const u = join('uvl', null, Float32Array, 3); for (let i = b0 * 3 + 2; i < u.length; i += 3) u[i] = LAY.plain;
+  join('position', p.pos, Float32Array, 3); join('normal', p.nor, Int8Array, 4, true); join('color', p.col, Uint8Array, 4, true).set(p.far); join('whl', p.whl, Float32Array, 4); const u = join('uvl', null, Float32Array, 3); for (let i = b0 * 3 + 2; i < u.length; i += 3) u[i] = LAY.plain;
   const f = far.index.array, I = new (b0 + n < 65536 ? Uint16Array : Uint32Array)(f.length + p.idx.length); I.set(f); for (let i = 0; i < p.idx.length; i++) I[f.length + i] = p.idx[i] + b0;
   g.setIndex(new BufferAttribute(I, 1)); g.userData.part = [0, f.length, p.idx.length]; g.computeBoundingSphere(); for (const k in g.attributes) lo.setAttribute(k, g.attributes[k]); lo.setIndex(g.index); lo.boundingSphere = g.boundingSphere; lo.setDrawRange(0, f.length); g.setDrawRange(f.length, p.idx.length); g.userData.lo = lo; return g;
 }
