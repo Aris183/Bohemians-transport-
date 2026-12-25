@@ -9,7 +9,7 @@
 //  - nabíjení (ebus.js): silniční depo (32, 15) je připojené k elektřině přes Betov, stojí v něm elektrobus, elektrické poštovní a nákladní auto
 //  - dovoz (y 64): hraniční nádraží na východním okraji, trať přes řeku k elektrárně Dukovany; v depu (54, 65) čeká vlak s vagóny na palivo. Dukovany tu běží v každém roce, Temelín (66, 66) je do roku 2000 staveniště, které se asi za rok dostaví
 //  - pivovar (x 3–33, y 14–29): studna, chmelnice, farma, pivovar a vinohrad u silnice do Alfova; v depu (28, 29) čeká auto na vodu, chmel, obilí, pivo a víno s hotovou trasou
-//  - pískovna (24, 88) s jezírkem a plovoucím bagrem, cihelna (32, 87) a v depu (37, 90) auto na písek; okolní pozemky jdou dokoupit
+//  - pískovna (24, 88) s jezírkem a plovoucím bagrem, cihelna (34, 87) a v depu (32, 90) auto na písek; okolní pozemky jdou dokoupit
 //  - šikmá trať a oblouk ve svahu (x 64–88, y 74–91): náspy, stoupání, dvě nádraží a vlak
 //  - koleje 2 (x 3–54, y 42–45): šikmé napojení přesně na hotovou kolej, prudký svah s mezipodestami a vlak, který se na koncích otáčí celý najednou
 //  - spojka mezi dvěma kolejemi ve svahu (x 68–69, y 80–81)
@@ -232,8 +232,8 @@ export function buildTestWorld() {
     let best = null; for (const a of l) for (const b of l) for (const c of l) if (a.y * N + a.x < b.y * N + b.x && b.y * N + b.x < c.y * N + c.x && cityPair(a, b) && cityPair(b, c) && cityPair(a, c)) { const v = (a.pop + b.pop + c.pop) * Math.min(cityDist(a, b), cityDist(b, c), cityDist(a, c)); if (!best || v > best.v) best = { v, l: [a, b, c] }; }
     if (!best) note('městská linka', 'nenašlo se místo'); else { best.l.forEach((q, i) => note('městská zastávka ' + (i + 1), put('paxStop', q.x, q.y))); const st = state.stations.slice(-3); note('malý autobus', buyMinibus(state.depots.find(d => d.y > 70 && d.x === 83))); const k = state.trucks[state.trucks.length - 1]; k.orders = st.map(q => ({ id: q.id })); dispatchTruck(k); note('městská linka', k.out ? 'postavena, autobus jezdí' : 'autobus nevyjel'); } }
   // ---- pískovna (x 24–26, y 88–90) s jezírkem a plovoucím bagrem, cihelna a auto na písek; kolem volné pozemky na dokoupení ----
-  { const x = 24, y = 88; ind('sandpit', B.SANDPIT, x, y, { ...freshPit(x, y), mined: 1900 }); Object.assign(state.inds.sandpit[0].cells[0], { dug: 1900, res: SAND.first - 1900 }); ind('brick', B.BRICK, 32, 87, { n: 0, stone: 0, sand: 0, bricks: 0 }); note('silnice pískovna', commitLine('road', { x: 28, y: 91 }, { x: 38, y: 91 })); note('nakládka písku', put('stop', 29, 91)); note('vykládka písku', put('stop', 33, 91)); note('depo pískovna', put('depot', 37, 90));
-    const d = state.depots.find(q => q.x === 37 && q.y === 90), l = [29, 33].map(a => state.stations.find(q => q.x === a && q.y === 91)); if (d && l.every(Boolean)) { note('auto písek', buySandTruck(d)); state.trucks[state.trucks.length - 1].orders = l.map(q => ({ id: q.id })); } }
+  { const x = 24, y = 88; ind('sandpit', B.SANDPIT, x, y, { ...freshPit(x, y), mined: 1900 }); Object.assign(state.inds.sandpit[0].cells[0], { dug: 1900, res: SAND.first - 1900 }); ind('brick', B.BRICK, 34, 87, { n: 0, stone: 0, sand: 0, bricks: 0 }); note('silnice pískovna', commitLine('road', { x: 28, y: 91 }, { x: 38, y: 91 })); note('nakládka písku', put('stop', 29, 91)); note('vykládka písku', put('stop', 36, 91)); note('depo pískovna', put('depot', 32, 90));
+    const d = state.depots.find(q => q.x === 32 && q.y === 90), l = [29, 36].map(a => state.stations.find(q => q.x === a && q.y === 91)); if (d && l.every(Boolean)) { note('auto písek', buySandTruck(d)); state.trucks[state.trucks.length - 1].orders = l.map(q => ({ id: q.id })); } }
   state.money = 800000;
   state.pops = [];   // cedulky s cenami staveb by po spuštění zakryly mapu
   lastLog = log;

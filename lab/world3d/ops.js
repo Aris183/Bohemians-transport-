@@ -3,7 +3,7 @@
 import { canGrow, pitOf, plotsAround } from '../../src/sandpit.js';
 import { covered } from './screen.js';
 import { Mesh, BufferGeometry, BufferAttribute, RingGeometry, MeshBasicMaterial, DoubleSide } from '../vendor/three.min.js';
-import { SIZE, bldH } from '../../src/config.js';
+import { B, SIZE, bldH } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { stationAtTile, stW, stH } from '../../src/world.js';
 import { initUI as initPanels, openPanel, refreshHud, refreshPanels, syncUI, say, formatDate } from '../../src/interface.js';
