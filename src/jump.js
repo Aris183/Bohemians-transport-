@@ -11,8 +11,8 @@ import { playSound } from './wreck.js';
 import { firmNews } from './hq.js';
 import { isHeli, isPlane } from './trucks.js';
 
-export const JUMP_MIN = 2.2, OPEN_AT = 1;   // nejnižší výška pro výskok a výška, kde se padák otevře sám (pole nad zemí; 1 pole = 300 m na výškoměru)
-const FALL = 0.062, SINK = 0.015, GLIDE = 0.05, METRES = 12;
+export const JUMP_MIN = 1.8, OPEN_AT = 1;   // nejnižší výška pro výskok a výška, kde se padák otevře sám (pole nad zemí; 1 pole = 300 m na výškoměru)
+const FALL = 0.05, SINK = 0.011, GLIDE = 0.05, METRES = 12;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const canJump = k => (isPlane(k) || isHeli(k)) && k.out && (k.z || 0) >= JUMP_MIN && !state.jump && ['cruise', 'circle', 'fly', 'land'].includes(k.ph) && inMap(Math.round(k.x), Math.round(k.y));
 export const canLeave = k => canJump(k) && flying(k) && k.drive.mode === 'air' && settings.crashDamage !== false;   // vyskočit a nechat letadlo spadnout
@@ -35,7 +35,7 @@ export function endJump() { const J = state.jump; if (J && !J.done && J.sp >= 0)
 export function jumpStep() {
   const J = state.jump; if (!J) return; J.n++; if (J.done) return;
   const c = Math.cos(J.hd), s = Math.sin(J.hd); if (J.open) J.open = Math.min(40, J.open + 1);
-  const k = J.open / 40, vz = J.open ? -(SINK - J.pitch * (J.pitch > 0 ? 0.005 : 0.012)) : -FALL, v = J.open ? GLIDE * (1 - (J.pitch > 0 ? 0.55 : 0.25) * J.pitch) : 0.03 - J.pitch * 0.015;   // páka k sobě (+) brzdí a zpomalí klesání, od sebe klesá rychleji
+  const k = J.open / 40, vz = J.open ? -(SINK - J.pitch * (J.pitch > 0 ? 0.004 : 0.012)) : -FALL, v = J.open ? GLIDE * (1 - (J.pitch > 0 ? 0.55 : 0.25) * J.pitch) : 0.03 - J.pitch * 0.015;   // páka k sobě (+) brzdí a zpomalí klesání, od sebe klesá rychleji
   J.vz += clamp(vz - J.vz, -0.0025, 0.004); J.v += (v - J.v) * 0.05; J.bk += (J.steer * (J.open ? 0.5 : 0.25) - J.bk) * 0.1; J.hd += J.bk * (J.open ? 0.075 * k : 0.05);
   J.x = clamp(J.x + c * J.v, 0, N - 1); J.y = clamp(J.y + s * J.v, 0, N - 1); J.h += J.vz; J.g = groundAt(J.x + 0.5, J.y + 0.5); J.z = J.h - J.g * HL;
   const x = Math.round(J.x), y = Math.round(J.y), top = Math.min(0.9, tall(x, y)); if (!J.open && J.z < top + OPEN_AT) { openChute(); J.vz = Math.max(J.vz, -0.05); } if (J.z <= top) land(J, x, y, top);
