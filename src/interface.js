@@ -25,6 +25,7 @@ import { borrow, repay, monthlyInterest, running, runningOf, truckMonthCost, roa
 import { cycleSpeed } from './gameLoop.js';
 import { eraOf, yearOf, VEHICLES } from './eras.js';
 import { FIN_INCOME, FIN_EXPENSE, sumOf } from './finance.js';
+import { monthBill, billSum, trend, monthsLeft, losers } from './outlook.js';
 import { playerParts, playerValue } from './rivals.js';
 import { showRivals } from './rivalui.js';
 import { townById } from './passengers.js';
@@ -398,7 +399,7 @@ function truckDetails(k) {
     (old ? '⚠️ <b class="neg">' : '') + 'Stáří ' + years(age) + ' z ' + TRUCK_LIFE + (old ? ' – dosloužilé</b>' : '') + (k.ship ? '' : ' · poruch ' + (k.breaks || 0) +
       (k.air || k.heli ? '' : wearRule().wear ? ' · <small>servis sám pod ' + SERVICE_AT + ' % (' + COST.service + ' Kč)</small>' : ' · <small>poruchy vypnuté</small>')),
     'Ujeto ' + Math.round(k.odo || 0) + ' polí · provoz ' + Math.round(r.truck * (k.air || k.heli || k.ship ? modelOf(k).run || 4 : (modelOf(k) || {}).run || 1)) + ' Kč/měs.' + (r.perTile ? ' + ' + (Math.round(r.perTile * ((modelOf(k) || {}).tile || 1) * 10) / 10).toLocaleString('cs-CZ') + ' Kč/pole' : '') + ' (tento měsíc ' + truckMonthCost(k) + ' Kč)' + (!isTrain(k) && !k.air && !k.heli && weatherInfo().slow > 0 ? '<br>❄️ Sníh na silnici: o <b>' + weatherInfo().slow + ' %</b> pomaleji' : ''),
-    (k.ship ? 'Vydělala' : isBus(k) || isTrain(k) ? 'Vydělal' : 'Vydělalo') + ' <b>' + (k.earned || 0) + ' Kč</b> · provoz a servis celkem ' + (k.costs || 0) + ' Kč' +
+    (k.ship ? 'Vydělala' : isBus(k) || isTrain(k) ? 'Vydělal' : 'Vydělalo') + ' <b>' + (k.earned || 0) + ' Kč</b> · provoz a servis celkem ' + (k.costs || 0) + ' Kč' + (k.m1 === undefined ? '' : ' · minulý měsíc <b' + (k.m1 < 0 ? ' class="neg"' : '') + '>' + (k.m1 > 0 ? '+' : '') + k.m1 + ' Kč</b>') +
       (isPax(k) ? (k.ship ? '<br>Převezla ' : '<br>Převezl ') + (k.carried || 0) + (isMail(k) ? ' ks pošty' : ' lidí') + (k.lastTrip ? ' · poslední jízda: ' + k.lastTrip.n + (isMail(k) ? ' ks, ' : ' lidí, ') + k.lastTrip.days + ' d., ' + k.lastTrip.gain + ' Kč (' + k.lastTrip.pct + ' % ceny)' : '') : ''),
   ].join('<br>');
 }
@@ -467,15 +468,25 @@ function drawTruck(k) {
 // Přehled všech vozidel (jako seznam vozidel v OpenTTD): filtr podle druhu, řazení, stav, stáří a zisk; „Najít“ přesune mapu k vozidlu.
 let fleetFilter = 'all', fleetSort = 'id', fleetAt = 0, fleetView = 'cars';
 const FLEET_KINDS = { all: ['Vše', () => true], truck: ['🚚 Nákladní', k => !k.ship && !isTrain(k) && !isBus(k) && !isMail(k)], bus: ['🚌 Autobusy', k => isBus(k) && !k.heli && !k.ship], heli: ['🚁 Vrtulníky', k => !!k.heli], ship: ['🚢 Lodě', k => !!k.ship], mail: ['✉️ Pošta', isMail], train: ['🚂 Vlaky', isTrain] };
-const vehIcon = k => k.heli ? '🚁' : k.ship ? '🚢' : isTrain(k) ? '🚂' : isBus(k) ? '🚌' : isMail(k) ? '✉️' : isPlanks(k) ? '🚛' : '🚚';
+const vehIcon = k => k.heli ? '🚁' : k.air ? '✈️' : k.ship ? '🚢' : isTrain(k) ? '🚂' : isBus(k) ? '🚌' : isMail(k) ? '✉️' : isPlanks(k) ? '🚛' : '🚚';
 const profitOf = k => (k.earned || 0) - (k.costs || 0);
 function viewTabs(p) {
   const t = h('div', '', 'tabs');
   [['cars', '🚚 Vozidla'], ['money', '💶 Finance'], ['firm', '🏢 Firma a sídlo'], ['rivals', '⚔️ Konkurence']].forEach(([key, name]) => { const b = btn(name, () => { fleetView = key; closeFirmEdit(); showFleet(); }); if (key === fleetView) b.className = 'on'; t.appendChild(b); });
   p.appendChild(t);
 }
+// Výhled nad účetní knihou: co se zaplatí příští měsíc a za co, jak dlouho vydrží peníze, která vozidla prodělávají (outlook.js).
+function showOutlook(p) {
+  const bill = monthBill(), sum = billSum(bill), t = trend(), n = monthsLeft(), bad = losers(), box = h('div', '', 'full'); box.id = 'outlook';
+  const word = t === null ? 'Jak si firma vede, se ukáže po prvním celém měsíci.' : t >= 0 ? '📈 Provoz měsíčně <b>vydělává ' + t + ' Kč</b> (průměr, bez nákupů a staveb).' : '📉 <span class="neg">Provoz měsíčně <b>prodělává ' + -t + ' Kč</b></span> (průměr, bez nákupů a staveb).' + (n === null ? '' : n < 1 ? ' <b class="neg">Peníze dojdou už příští měsíc.</b>' : n < 24 ? ' Peníze vydrží asi <b' + (n < 4 ? ' class="neg"' : '') + '>' + n + (n === 1 ? ' měsíc' : n < 5 ? ' měsíce' : ' měsíců') + '</b>.' : '');
+  box.innerHTML = word + '<table class="ft" style="margin-top:6px"><tr class="sec"><td colspan="3">Příští měsíc zaplatíš asi</td></tr>' + bill.map(q => '<tr><td>' + q[0] + '</td><td>' + q[1] + '</td><td>' + (q[2] ? q[2] + ' Kč' : 'zdarma') + '</td></tr>').join('') + '<tr class="sum big"><td><b>Celkem</b></td><td></td><td><b>' + sum + ' Kč</b></td></tr></table><small>Opravy v depu a pokuty se platí zvlášť. Výši provozních nákladů změníš v Nastavení (teď ' + running().name + ').</small>';
+  p.appendChild(box); if (!bad.length) return;
+  p.appendChild(h('div', '<b class="neg">Minulý měsíc prodělalo vozidel: ' + bad.length + '</b>', 'full')); const l = h('div', '', 'fl');
+  bad.slice(0, 5).forEach(k => { const row = h('div', '', 'fr'); row.appendChild(h('span', '<b>' + vehIcon(k) + ' ' + vehName(k) + '</b> <b class="neg">' + k.m1 + ' Kč</b><br><small>' + truckStatus(k).replace(/<[^>]+>/g, '') + '</small>', 'fi')); row.appendChild(btn('Nastavit', () => openPanel('truck', k))); l.appendChild(row); }); p.appendChild(l);
+}
 // Finance (jako v OpenTTD): příjmy podle druhu nákladu, výdaje podle druhu; sloupce = běžný a dva uzavřené měsíce a celkem od začátku.
 function showMoney(p) {
+  showOutlook(p);
   const f = state.fin || { cur: {}, hist: [], total: {} }, cols = [['Tento měs.', f.cur], ['Minulý', f.hist[0] || {}], ['Před 2', f.hist[1] || {}], ['Celkem', f.total]];
   const num = v => v ? (v > 0 ? '+' : '') + v : '–';
   const row = (name, vals, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + name + '</td>' + vals.map(v => '<td class="' + (v < 0 ? 'neg' : '') + '">' + num(v) + '</td>').join('') + '</tr>';
@@ -514,21 +525,21 @@ function drawFleet() {
   if (fleetView === 'rivals') { showRivals(p, { h, btn, say, refresh: () => { refreshHud(); showFleet(); } }); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; return; }
   if (fleetView === 'money') { showMoney(p); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; return; }
   const all = state.trucks, list = all.filter(FLEET_KINDS[fleetFilter][1]);
-  list.sort(fleetSort === 'profit' ? (a, b) => profitOf(b) - profitOf(a) : fleetSort === 'age' ? (a, b) => (a.built || 0) - (b.built || 0) : (a, b) => a.id - b.id);
+  list.sort(fleetSort === 'month' ? (a, b) => (a.m1 ?? 0) - (b.m1 ?? 0) : fleetSort === 'profit' ? (a, b) => profitOf(b) - profitOf(a) : fleetSort === 'age' ? (a, b) => (a.built || 0) - (b.built || 0) : (a, b) => a.id - b.id);
   const total = all.reduce((s, k) => s + profitOf(k), 0), run = all.filter(k => k.out).length, old = all.filter(isOld).length;
   p.appendChild(h('div', '<b>🚚 Vozidla ' + all.length + '</b> <small>(na cestě ' + run + (old ? ', dosloužilých ' + old : '') + ')</small><br><small>Zisk všech celkem: <b' + (total < 0 ? ' class="neg"' : '') + '>' + total + ' Kč</b> (výdělky − provoz a opravy)</small>', 'full'));
   const tabs = h('div', '', 'tabs');
   Object.keys(FLEET_KINDS).forEach(key => { const n = all.filter(FLEET_KINDS[key][1]).length; if (key !== 'all' && !n) return; const b = btn(FLEET_KINDS[key][0] + ' ' + n, () => { fleetFilter = key; showFleet(); }); if (key === fleetFilter) b.className = 'on'; tabs.appendChild(b); });
   p.appendChild(tabs);
   const sorts = h('div', '', 'tabs'); sorts.appendChild(h('small', 'Řadit: '));
-  [['id', 'číslo'], ['profit', 'zisk'], ['age', 'stáří']].forEach(([key, name]) => { const b = btn(name, () => { fleetSort = key; showFleet(); }); if (key === fleetSort) b.className = 'on'; sorts.appendChild(b); });
+  [['id', 'číslo'], ['month', 'minulý měsíc'], ['profit', 'zisk celkem'], ['age', 'stáří']].forEach(([key, name]) => { const b = btn(name, () => { fleetSort = key; showFleet(); }); if (key === fleetSort) b.className = 'on'; sorts.appendChild(b); });
   p.appendChild(sorts);
   const sw = swapPlan(list); if (sw.all.length || sw.due) p.appendChild(swapBox(sw, list));
   const box = h('div', '', 'fl');
   if (!list.length) box.appendChild(h('small', all.length ? 'V tomto filtru nic není.' : 'Zatím nemáš žádné vozidlo. Kup ho v depu.'));
   list.forEach(k => {
     const pr = profitOf(k), row = h('div', '', 'fr');
-    row.appendChild(h('span', '<b>' + vehIcon(k) + ' ' + vehName(k) + '</b> ' + (k.out ? '🟢' : '🔴') + (k.broken > 0 ? ' 🔧' : '') + (isOld(k) ? ' ⚠️' : '') + '<br><small>' + truckStatus(k).replace(/<[^>]+>/g, '') + '</small><small>stáří ' + years(truckAge(k)) + ' · zisk <b' + (pr < 0 ? ' class="neg"' : '') + '>' + pr + ' Kč</b></small>', 'fi'));
+    row.appendChild(h('span', '<b>' + vehIcon(k) + ' ' + vehName(k) + '</b> ' + (k.out ? '🟢' : '🔴') + (k.broken > 0 ? ' 🔧' : '') + (isOld(k) ? ' ⚠️' : '') + '<br><small>' + truckStatus(k).replace(/<[^>]+>/g, '') + '</small><small>stáří ' + years(truckAge(k)) + ' · zisk <b' + (pr < 0 ? ' class="neg"' : '') + '>' + pr + ' Kč</b>' + (k.m1 === undefined ? '' : ', minulý měsíc <b' + (k.m1 < 0 ? ' class="neg"' : '') + '>' + k.m1 + ' Kč</b>') + '</small>', 'fi'));
     if (k.out) row.appendChild(btn('Najít', () => { page.find(k.x, k.y); state.redraw = true; openPanel('truck', k); }));
     row.appendChild(btn('Nastavit', () => openPanel('truck', k)));
     box.appendChild(row);
