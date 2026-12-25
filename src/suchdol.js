@@ -81,7 +81,7 @@ function build(id, P, q, rng, { housePop, setHouseYear, bornBefore }) {
   // ulice: hlavní, silnice na Jílovice a jeho protější konec, náměstí u radnice, souběžná ulice s domky, silnice k mostu
   for (let j = P.top; j <= 0; j++) road(0, j); for (let i = -P.W; i < P.sx; i++) road(i, 0); for (let i = -3; i <= 0; i++) { road(i, -5); road(i, -2); } for (let j = -5; j <= -2; j++) road(-3, j); for (let j = P.J; j <= -2; j++) road(3, j); for (let i = 0; i < e1; i++) road(i, P.J);
   const [sx, sy] = area(q, -2, -4, -1, -3), sq = { x: sx, y: sy, w: 2, h: 2, ax: 'x', plan: 3 }; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { state.bld[sy + j][sx + i] = B.PLAZA; state.org[sy + j][sx + i] = { x: sx + i, y: sy + j }; }
-  if (q.way) river(q, P, road, id);
+  if (q.way) { for (let j = P.J - 3; j <= P.bot; j++) for (let i = e1; i < e1 + q.way.gap; i++) { const [x, y] = spot(q, i, j); if (inMap(x, y)) clear(x, y); } river(q, P, road, id); }   // mezi městem a řekou jsou louky
   put('mikulas', 1, 1, 3, 2, 2); put('uradsuchdol', -2, -1, -1, -1, 3); put('kino', -2, -6, -1, -6, 1); put('skola', -1, P.J, -1, P.J + 1, 0); { const j = P === FULL ? P.top + 1 : P.J + 1; put('hotel', 1, j, 1, j + 1, 2); }
   if (year < GLASS_END) put('sklarna', e0, P.J - 2, e0 + 1, P.J - 1, 1); const last = e1 - 1 + (q.way ? q.way.gap : 0); if (!put('nepomuk', last, P.J - 1, last, P.J - 1, 1)) put('nepomuk', e1 - 1, P.J + 1, e1 - 1, P.J + 1, 3);
   for (let i = 1; i <= P.W; i++) { put('dvorec', -i, 1, -i, 1, 3); if (i > 2) put('dvorec', -i, -1, -i, -1, 1); }
