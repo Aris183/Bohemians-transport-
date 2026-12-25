@@ -62,6 +62,8 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
   - Tlačítka jen nastaví požadavek ve `k.drive`, jízda se počítá v krocích hry (`driveStep` volá `stepTruck`). Zrychlení a brzdění dává `forces()` v `motion.js`. Při úplné kontrole je `k.x, k.y` skutečná poloha auta (`offRoad(k)`), jinak střed silnice.
   - **↩ Vrátit na trasu**, zavření kabiny, načtení hry i odvolání do depa předají auto řidiči: `k.back` ho dovede terénem na nejbližší silnici s cestou k cíli (`wayBack`). Když cesta není, jde odtáhnout za `COST.service`.
   - Nárazy snižují `k.cond` (do 20 % rychlosti nic, plná rychlost 38 %), pod 5 % je auto nepojízdné (`k.dead`). Ve vodě se potopí (`k.sink`), na kolejích ho zničí vlak. Vozidlo ze hry odstraňuje jen `destroyVehicle()` ve `wreck.js`.
+  - **Přilnavost** (jen v úplné kontrole): `tyreGrip()` ve `weather.js` (déšť, sníh) krát váha nákladu (`HEAVY`). Příď se na kluzkém nebo s ruční brzdou (`k.drive.hand`) stáčí rychleji, než se ohýbá dráha; rozdíl je smyk `k.drive.sl`, který se srovná, až pneumatiky chytí. Na suchu a bez nákladu je jízda stejná jako dřív.
+  - **Pérování** je jen kresba: `Lean` ve `wheels3d.js` spočítá náklon auta, které řídí hráč, a shader (atribut `lean`) nakloní karoserii nad stojícími koly. Kouř od pneumatik a prach kreslí `moving.js`, otáčky a řazení počítá `engine()` v `ambience.js`. Test: `tools/smoke-jizda.js`.
   - Návrh, proč to tak je a co dál: `NAVRH-rizeni.md`. Test: `tools/smoke-drive.js`.
 - **Řízení letadla a vrtulníku (`fly.js`, jen 3D svět, ovládání `lab/world3d/flyui.js`):** páka vlevo (zatáčení, ▲ stoupat, ▼ klesat), plyn vpravo, klávesy šipky nebo A/D a W/S. Požadavek je v `k.drive` (`fly: true`, `mode`: `wait` řídí ještě pilot, `roll` rozjezd, `air` let, `lost` bez pilota); krok letu volá `stepPlane` a `stepHeli` před vlastním krokem.
   - Převzít jde kdykoli: ve vzduchu hned, na zemi až na začátku dráhy (dráha je po tu dobu obsazená, po minutě stání odletí pilot sám). **👤 Předat pilotovi** (`flyOver`) vrátí letadlo do běžného letu `cruise`, na dráze dokončí rozjezd.
@@ -445,6 +447,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `fly.js`, `jump.js`, `crash.js` | Ruční řízení letadla a vrtulníku; parašutista; pád letadla a jeho škody. |
 | `wreck.js` | Zničení vozidla (společné pro vodu a srážku s vlakem), zničené závory a jejich oprava. |
 | `../tools/smoke-drive.js` | Kontrola ručního řízení: pedály, volná jízda, nárazy, voda, vlak, závory, návrat, uložení, 20 000 kroků náhodného řízení, dotyk a klávesy. |
+| `../tools/smoke-jizda.js` | Lepší jízda: smyk podle počasí, ruční brzda, váha nákladu, náklon karoserie, otáčky motoru, tlačítka na 844 × 390 a 640 × 360. |
 | `cabview.js` | Pohled z kabiny strojvedoucího (pseudo-3D: terén metodou voxel space, předměty jako plochy, rám kabiny); jen čte stav. |
 | `bridgeart.js` | Jediný popis konstrukce mostů (zábradlí, příhradovina, pylony a lana), podle kterého kreslí pohled shora i kabina. |
 | `nuclear.js` | Jaderné elektrárny Dukovany a Temelín: roky, umístění, bloky, palivo a výkon. |

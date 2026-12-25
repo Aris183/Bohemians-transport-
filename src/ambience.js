@@ -19,11 +19,18 @@ export function trainLoops(k, vol) {
   put(o, 'rails', vol * 0.6 * sp, 0.75 + 0.35 * sp, k.x, k.y);
   return o;
 }
+// Motor auta, které řídí hráč: na každý ze čtyř stupňů otáčky vylétnou a po přeřazení spadnou, plyn je zvedne. Vrací [rychlost přehrávání, hlasitost]; stojící auto běží na volnoběh.
+const GEARS = [0.2, 0.42, 0.7, 1.3];
+export function engine(k) {
+  const sp = Math.min(1.25, (k.v || 0) / modelOf(k).speed), i = GEARS.findIndex(g => sp < g), lo = i > 0 ? GEARS[i - 1] * 0.55 : 0, rev = Math.min(1, (sp - lo) / ((i === 3 ? 1.05 : GEARS[i]) - lo)), gas = k.drive.gas && !k.drive.brake && !k.drive.hand;
+  return [(k.type === 'bus' ? 0.88 : 1) * (0.55 + 0.6 * rev + (gas ? 0.12 : 0)), 0.45 + 0.3 * rev + (gas ? 0.25 : 0)];
+}
 export function roadLoops(cx, cy, zoom, own, ownVol = 1.2) {
   const o = {};
   for (const k of state.trucks) {
-    if (!k.out || isTrain(k) || k.air || k.heli || k.ship || !(k.v > 0)) continue;
+    if (!k.out || isTrain(k) || k.air || k.heli || k.ship) continue; const my = k === own && k.drive && !k.dead && !(k.broken > 0); if (!(k.v > 0) && !my) continue;
     const m = modelOf(k), v = k === own ? ownVol : near(k, cx, cy, 10) * zoom * 0.7;
+    if (my) { const [rate, vol] = engine(k); put(o, m.electric ? 'electric' : 'car', v * vol * (m.electric ? 0.5 * Math.min(1, 0.1 + k.v / m.speed) : 1), m.electric ? 0.7 + 0.8 * k.v / m.speed : rate, k.x, k.y); continue; }
     put(o, m.electric ? 'electric' : 'car', m.electric ? v * 0.5 : v, (k.type === 'bus' ? 0.75 : 0.85) + 0.3 * Math.min(1.2, k.v / m.speed), k.x, k.y);
   }
   return o;

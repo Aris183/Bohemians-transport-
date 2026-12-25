@@ -2,6 +2,14 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.185', d: '25. 12. 2026', name: 'Lepší jízda, když řídíš sám', items: [
+    'V <b>🕹 Úplné kontrole</b> se karoserie naklání v zatáčce, při plynu zvedne příď a při brzdění ji skloní. V trávě se houpe.',
+    'Nové tlačítko <b>Ruční brzda</b> (na počítači mezerník): v zatáčce hodí auto do smyku, stojící auto udrží na místě.',
+    '<b>V dešti a na sněhu to klouže:</b> brzdná dráha je delší a rychlá zatáčka skončí smykem. Údaje vlevo to řeknou.',
+    'Plně naložené auto se hůř rozjíždí, déle brzdí a v zatáčce drží míň.',
+    'Motor je slyšet podle rychlosti a plynu, i se řazením.',
+    'Vozidel, která řídí hra, se nic z toho netýká.',
+  ] },
   { v: '0.184', d: '25. 12. 2026', name: 'Skutečné Česko', items: [
     'V Nové hře je <b>🗺️ Skutečné Česko</b>: mapa 512 × 512 s opravdovým terénem. Krkonoše, Šumava i Jeseníky jsou tam, kde mají být, a stejně tak Vltava, Labe, Otava, Lužnice, Morava nebo Dyje.',
     'Přes 140 měst a vesnic stojí na svých místech, i se svými památkami a hrady.',

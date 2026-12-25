@@ -15,7 +15,7 @@ import { M, WATER_Y, groundY, rideY, inM } from './land.js';
 
 const LENS = 48, NEAR = 0.25, METRES = 300;   // METRES: výškoměr stejně jako v kabině letadla ve 2D (1 pole výšky = 300 m)
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), el = id => document.getElementById(id);
-const P = { x: 0, y: 0, z: 0, yaw: 0, pit: 0, rol: 0 }, C = { x: 0, y: 0, z: 0, yaw: 0, pit: 0, rol: 0, h: 0, in: 0, fresh: true };   // P = vozidlo teď, C = vyhlazená kamera
+const P = { x: 0, y: 0, z: 0, yaw: 0, pit: 0, rol: 0, lean: 0, dive: 0 }, C = { x: 0, y: 0, z: 0, yaw: 0, pit: 0, rol: 0, h: 0, in: 0, fresh: true };   // P = vozidlo teď, C = vyhlazená kamera
 let R = null, root = null, look = 0, lookV = 0, hold = 0, drag = null, text = '', skip = 0, want = false;   // R = { k, mode, eye, back, was }; skip = kolik návratů v historii vyvolalo zavření křížkem
 export const riding = () => R && R.k;
 export const behind = () => R && R.mode === 'back' ? P : null;   // vozidlo, před kterým se v pohledu zezadu zprůhlední domy (see3d.js)
@@ -62,10 +62,10 @@ function step(dt) {
   if (cab) {
     const [f, h] = R.eye, up = h * Math.cos(C.pit) + f * Math.sin(C.pit); p.set(P.x + c * f, C.y + up, P.z + s * f);
     const floor = under(p.x / M, p.z / M) ? rideY(p.x / M, p.z / M) : air || k.ship || k.sink ? -9 : rideY(p.x / M, p.z / M); p.y = Math.max(p.y, floor + 1.3);
-    const v = C.yaw + look, pit = clamp((C.pit * (air ? 0.8 : 0.7)) * Math.cos(look) - lookV - (air ? 0.06 : k.ship ? 0.08 : 0.045), -1.2, 1.2), ce = Math.cos(pit); tx = p.x + Math.cos(v) * ce * 20; ty = p.y + Math.sin(pit) * 20; tz = p.z + Math.sin(v) * ce * 20;
-    const roll = air ? C.rol * 0.75 * Math.cos(look) : 0; g.cam.up.set(-Math.sin(v) * Math.sin(roll), Math.cos(roll), Math.cos(v) * Math.sin(roll));
+    const v = C.yaw + look, pit = clamp((C.pit * (air ? 0.8 : 0.7)) * Math.cos(look) - lookV + (air || rail ? 0 : (P.dive || 0) * Math.cos(look)) - (air ? 0.06 : k.ship ? 0.08 : 0.045), -1.2, 1.2), ce = Math.cos(pit); tx = p.x + Math.cos(v) * ce * 20; ty = p.y + Math.sin(pit) * 20; tz = p.z + Math.sin(v) * ce * 20;
+    const roll = air ? C.rol * 0.75 * Math.cos(look) : rail || k.ship ? 0 : (P.lean || 0) * Math.cos(look); g.cam.up.set(-Math.sin(v) * Math.sin(roll), Math.cos(roll), Math.cos(v) * Math.sin(roll));
   } else {   // zezadu; v tunelu a těsně před ním klesne pod strop a drží se v ose
-    const near = !air && !k.ship && (covered(fx, fy) || covered(fx + c * ahead, fy + s * ahead) || covered(p.x / M, p.z / M)); C.in += ((near ? 1 : 0) - C.in) * a(5); const [D, H] = R.back, q = C.in, w = C.yaw + look * (1 - q), d = D + ((rail ? D - 13 : 10) - D) * q, e = clamp(Math.atan2(H, D) + lookV, 0.06, 1.3) * (1 - q), dist = Math.hypot(d, H * (1 - q));
+    const near = !air && !k.ship && (covered(fx, fy) || covered(fx + c * ahead, fy + s * ahead) || covered(p.x / M, p.z / M)); C.in += ((near ? 1 : 0) - C.in) * a(5); const [D, H] = R.back, q = C.in, w = C.yaw + look * (1 - q), d = D * (1 + (k.drive && k.drive.free ? Math.min(1, k.v / modelOf(k).speed) * 0.14 - (P.dive || 0) * 1.2 : 0)) + ((rail ? D - 13 : 10) - D) * q, e = clamp(Math.atan2(H, D) + lookV, 0.06, 1.3) * (1 - q), dist = Math.hypot(d, H * (1 - q));
     const cx = P.x - Math.cos(w) * Math.cos(e) * dist, cz = P.z - Math.sin(w) * Math.cos(e) * dist, X = cx / M, Z = cz / M, tun = covered(X, Z), low = under(X, Z) ? rideY(X, Z) : groundY(X, Z), h = rail ? 5.1 : 3.7; let y = C.y + 1.6 + Math.sin(e) * dist, floor = low + 1.6;
     if (!tun) for (const [i, j] of [[0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]]) floor = Math.max(floor, groundY(X + i, Z + j) + 1 - q * 9);
     y = Math.max(y, floor); y += (low + h - y) * q; if (under(X, Z)) y = Math.min(y, Math.max(low + 2.6, Math.min(low + 5.6, groundY(X, Z) - 0.25))); C.h += (y - C.h) * (y > C.h ? a(12) : a(6)); if (C.fresh || tun) C.h = y; p.set(cx, C.h, cz);
