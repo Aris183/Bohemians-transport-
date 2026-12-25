@@ -50,6 +50,8 @@ export function dailyCity(near, stop) {
     for (; n > 0; n--) { let r = Math.random() * sum, d = 0; while (d < dest.length - 1 && r >= dest[d].w) { r -= dest[d].w; d++; } c[dest[d].id] = (c[dest[d].id] || 0) + 1; }
   }
 }
+// Jezdí ze zastávky st nějaký autobus na jinou zastávku téhož města? (stop, townOf jako u nástupu)
+export const hasCityLine = (st, stop, townOf) => state.trucks.some(k => cityBus(k) && routeOf(k, stop).includes(st) && routeOf(k, stop).some(t => cityPair(st, t) && townOf(t) === townOf(st)));
 export const cityWaiting = st => Object.values(st.city || {}).reduce((s, n) => s + n, 0);
 
 // ---- autobus na zastávce (volá trucks.js) ----

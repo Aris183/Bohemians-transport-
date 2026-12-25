@@ -20,7 +20,7 @@ import { T_MAX } from './curves.js';
 import { forestNear, hasLoadStop } from './production.js';
 import { townOfHouse, houseType, housePop, houseYear } from './towns.js';
 import { styleAt } from './houseart.js';
-import { stationGone, stationBack } from './trucks.js';
+import { stationById, stationGone, stationBack } from './trucks.js';
 import { borderInfo, importStationLines, cargoOn, oreAbroad } from './import.js';
 import { breweryInfo, breweryStation } from './brewery.js';
 import { nuclearInfo } from './nuclear.js';
@@ -33,7 +33,7 @@ import { castleRows } from './castles.js';
 import { cityBridge } from './praha.js';
 import { sightInfo, sightTitle } from './sightinfo.js';
 import { defaultName } from './stopname.js';
-import { cityMonth, cityText, roadStop } from './mhd.js';
+import { cityMonth, cityText, hasCityLine, roadStop } from './mhd.js';
 import { catchment, townReach, paxPerMonth, townById, waitingText } from './passengers.js';
 
 export const BUILDING_TYPES = {
@@ -803,7 +803,7 @@ function portInfo(o) {
   return r;
 }
 // Jízdy po městě (mhd.js): kdo čeká a kolik jich asi bývá; bez městské linky rada, jak ji založit.
-const cityLines = st => !roadStop(st) || !(townReach(st).town > 0) ? [] : ['<b>Po městě:</b> ' + (st.city ? 'čeká ' + cityText(st) + ' <small>(asi ' + cityMonth(st) + ' lidí měsíčně)</small>' : '<small>nikdo – městská linka tu nejezdí. Dej autobusu do trasy dvě nebo víc zastávek v tomhle městě, aspoň ' + CITY.minDist + ' pole od sebe.</small>')];
+const cityLines = st => !roadStop(st) || !(townReach(st).town > 0) ? [] : ['<b>Po městě:</b> ' + (st.city ? 'čeká ' + cityText(st) + ' <small>(asi ' + cityMonth(st) + ' lidí měsíčně)</small>' : hasCityLine(st, stationById, q => townReach(q).town) ? 'zatím nikdo <small>(linka tu jezdí, lidé se teprve začnou scházet)</small>' : '<small>nikdo – městská linka tu nejezdí. Dej autobusu do trasy dvě nebo víc zastávek v tomhle městě, aspoň ' + CITY.minDist + ' pole od sebe.</small>')];
 function stationLines(st) {
   const using = state.trucks.filter(k => (k.orders || []).some(o => o.id === st.id)).length, sz = st.size || 2;
   const lines = ['<b>Druh:</b> ' + (st.kind === 'rail' ? 'společné (zboží, cestující, pošta)' : st.kind === 'pax' ? 'osobní' : 'nákladní') + ', ' + (st.port ? 'přístav' : st.rail ? 'nádraží (na koleji)' : sz === 1 ? 'průjezdná (na silnici)' : 'velká 2×2')];

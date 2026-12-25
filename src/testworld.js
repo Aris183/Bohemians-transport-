@@ -15,13 +15,14 @@
 //  - okruh se všemi typy semaforů (x 3–39, y 46–54)
 //  - letiště: velké (8×5) u Alfova a u Cetova, malé (4×4) u Alfova a u Betova; v hangárech je připravených sedm letadel
 //  - heliporty (2×2) u Betova a u Cetova, linka přes řeku; v hangáru jsou dva vrtulníky (cestující a pošta)
+//  - městská doprava (mhd.js): v Telči (75, 67) tři zastávky a malý autobus, který hned jezdí po městě
 //  - lodě: přístav u lesní těžby (62, 37) a u druhé pily na jihu řeky (62, 72), osobní přístavy u nábřeží Betova (y 7) a Cetova (y 24); nákladní i osobní loď kotví připravená, stačí je vyslat (proplují pod mosty)
 //  - ukázka domů (x 66–94, y 44–56): všechny podoby podle doby stavby, řada = typ (chalupy, domky, patrové, činžovní, kostely a kulturní dům), zleva od nejstarší; nepatří žádnému městu
 //  - tunely se vjezdem ve svahu a mostem hned za výjezdem (x 44–65, y 2 silnice, y 5 kolej)
 //  - jih: železniční tunel (x 12–19) a silniční tunel (x 40–47) pod kopcem, svahy podél osy (x 64–78) a kopcovitý terén (x 80–94)
 import { AIR, T, B, SIZE, COAL_RESERVE, FOREST_STOCK, LOCOS } from './config.js';
 import { state } from './state.js';
-import { setBuilding } from './world.js';
+import { inMap, setBuilding } from './world.js';
 import { makeRng } from './generation.js';
 import { buildTown, setHouseYear } from './towns.js';
 import { syncPrices } from './economy.js';
@@ -33,7 +34,8 @@ import { catchment } from './passengers.js';
 import { buyHeli } from './heli.js';
 import { fresh as crops } from './brewery.js';
 import { waterChanged } from './ships.js';
-import { buyShip, buyWaterTruck, buyHopTruck, buyGrainTruck, buyBeerTruck, buyWineTruck, buyBus, buyEv, buyPlane, buyTrain, currentYear } from './trucks.js';
+import { buyShip, buyWaterTruck, buyHopTruck, buyGrainTruck, buyBeerTruck, buyWineTruck, buyBus, buyMinibus, dispatchTruck, buyEv, buyPlane, buyTrain, currentYear } from './trucks.js';
+import { cityDist, cityPair } from './mhd.js';
 import { placeBorder } from './import.js';
 import { placePlant, shiftFor } from './nuclear.js';
 import { vehicleById } from './eras.js';
@@ -217,6 +219,10 @@ export function buildTestWorld() {
       [[x0, q.y - 1, x0 + 4, q.y - 1], [x0 + 4, q.y - 1, x0 + 4, Y], [x0 + 4, Y, 94, Y]].forEach(([ax, ay, bx, by]) => note('silnice k hradu', commitLine('road', { x: ax, y: ay }, { x: bx, y: by }))); note('zastávka náměstí', put('paxStop', q.x + 1, Y)); note('zastávka hrad', put('paxStop', 90, Y)); const st = state.stations.slice(-2); note('depo hrad', put('depot', 83, Y + 1));
       note('autobus hrad', buyBus(state.depots[state.depots.length - 1])); state.trucks[state.trucks.length - 1].orders = st.map(q => ({ id: q.id }));
       [['tyn', 83, 1], ['orloj', 85, 1], ['prasna', 87, 1], ['vysilac', 89, 1], ['hradcany', 85, 3]].forEach(([k, x, d]) => placeSight(k, x, d === 1 ? Y - spanOf(k, d)[1] : Y + 1, d)); note('pražské památky', 'postaveno ' + (state.sights.filter(q => !q.town).length - 1)); } }
+  // ---- městská linka v Telči (mhd.js): tři zastávky co nejdál od sebe a malý autobus, který hned jezdí ----
+  { const t = state.towns.find(q => q.name === 'Telč'), l = []; if (t) for (let y = t.y - 7; y <= t.y + 7; y++) for (let x = t.x - 7; x <= t.x + 7; x++) if (inMap(x, y) && state.road[y][x] && canPlace('paxStop', x, y).ok) l.push({ x, y, size: 1, pop: catchment(x, y, 1, 1).pop });
+    let best = null; for (const a of l) for (const b of l) for (const c of l) if (a.y * N + a.x < b.y * N + b.x && b.y * N + b.x < c.y * N + c.x && cityPair(a, b) && cityPair(b, c) && cityPair(a, c)) { const v = (a.pop + b.pop + c.pop) * Math.min(cityDist(a, b), cityDist(b, c), cityDist(a, c)); if (!best || v > best.v) best = { v, l: [a, b, c] }; }
+    if (!best) note('městská linka', 'nenašlo se místo'); else { best.l.forEach((q, i) => note('městská zastávka ' + (i + 1), put('paxStop', q.x, q.y))); const st = state.stations.slice(-3); note('malý autobus', buyMinibus(state.depots.find(d => d.y > 70 && d.x === 83))); const k = state.trucks[state.trucks.length - 1]; k.orders = st.map(q => ({ id: q.id })); dispatchTruck(k); note('městská linka', k.out ? 'postavena, autobus jezdí' : 'autobus nevyjel'); } }
   state.money = 800000;
   state.pops = [];   // cedulky s cenami staveb by po spuštění zakryly mapu
   lastLog = log;
