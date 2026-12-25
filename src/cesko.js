@@ -8,6 +8,8 @@ import { PLACES, CESKO, CSR, BORDER, inside, toMap, toGeo } from './places.js';
 import { SLOVAK, SLOVAK_REAL, CSR_BORDER } from './slovensko.js';
 import { bareTile, levelled } from './sights.js';
 import { freshPit } from './sandpit.js';
+import { futureDams, lateDams } from './dams.js';
+import { tilesOf } from './zones.js';
 
 let D = null;
 export const REAL_MAPS = {
@@ -31,9 +33,15 @@ export function layReal(kind, noise, w) {   // w = čtyři náhodná čísla pro
   for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++) {   // lesa přibývá s výškou: v nížině pole, v horách hvozd
     const h = state.hgt[y][x], f = noise(x / 5 + w[0], y / 5 + w[1]) * 0.7 + noise(x / 17 + w[2], y / 17 + w[3]) * 0.3; state.map[y][x] = f > 0.66 - Math.min(6, h) * 0.045 ? T.FOREST : T.GRASS; state.stock[y][x] = state.map[y][x] === T.FOREST ? FOREST_STOCK : 0;
   }
-  wet(D.RIVERS); for (const [, year, s] of D.LAKES) if (state.startYear >= year) wet(s);
+  // Údolí budoucích přehrad je při rozmisťování měst a podniků taky pod vodou, ať v něm nic nevznikne; dryDams() ho pak vysuší.
+  state.dams = futureDams(D.LAKES); trees = new Set(state.dams.flatMap(tilesOf).filter(k => state.map[Math.floor(k / N)][k % N] === T.FOREST)); for (const [, , s] of D.LAKES) wet(s); state.dams.forEach(d => wet(d.run)); river = new Set(); rivers(D.RIVERS);
   for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++) if (state.map[y][x] === T.WATER) state.stock[y][x] = 0;
 }
+
+let trees = new Set(), river = new Set(); const rivers = s => { for (const t of s.split(',')) { const [a, n] = t.split('+').map(Number); for (let k = a; k < a + n; k++) { river.add(k); state.map[Math.floor(k / N)][k % N] = T.WATER; } } };
+export function dryDams() { for (const d of state.dams) for (const k of tilesOf(d)) if (!river.has(k)) { const y = Math.floor(k / N), x = k % N, wood = trees.has(k); state.map[y][x] = wood ? T.FOREST : T.GRASS; state.stock[y][x] = wood ? FOREST_STOCK : 0; } trees = river = new Set(); }
+// Hra uložená před zavedením budoucích přehrad: seznam se doplní, jakmile se stáhnou data mapy.
+export function fillDams() { const kind = state.real; if (kind && !state.dams) loadReal(kind).then(() => { if (state.real === kind && !state.dams) lateDams(D.LAKES); }, () => {}); }
 
 // ---------- města ----------
 // Od největších; co se nevejde na své místo, uhne nejvýš o pár polí, nebo se vynechá. build(místo, x, y) postaví město a vrátí jeho záznam (dodá towns.js).

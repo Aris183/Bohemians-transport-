@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.196', d: '25. 12. 2026', name: 'Přehrady vznikají ve svém roce', items: [
+    'Na skutečné mapě Česka a Československa se <b>přehrady objeví až během hry</b>: Vranov 1934, Orava 1953, Lipno 1960, Orlík 1961, Liptovská Mara 1975 a další.',
+    '<b>Dva roky předem</b> přijde zpráva a budoucí hladina se ohraničí v krajině i na mapě. Nic nového se tam už postavit nedá.',
+    'Pak se údolí během měsíce postupně <b>napustí</b> a můžou po něm jezdit lodě.',
+    'Co v údolí zůstane stát, voda zatím nezničí: zbude tam suchý ostrůvek a zaplaví se, až ho zbouráš.',
+    'V Testovacím světě je malá zkušební přehrada na břehu řeky, napouští se 21. července.',
+  ] },
   { v: '0.192', d: '25. 12. 2026', name: 'Nádraží jde rozšířit', items: [
     'Táhni nástrojem <b>Nádraží</b> na dotek hotového nádraží a <b>zvětší se</b>: do délky, nebo o další kolej vedle. Stačí i klepnout na jedno pole vedle něj.',
     'Nové nádraží přitom nevznikne. Zůstane název, čekající zboží i trasy vlaků a <b>zvětší se dosah</b>.',

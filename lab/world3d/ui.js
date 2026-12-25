@@ -1,4 +1,5 @@
 // Rozhraní 3D světa: tlačítka kamery, popis pole, hláška, jména měst a okno se zprávou nebo volbami. Nabídka ☰ je v menu3.js.
+import { damTags } from './floodzone.js';
 import { B } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { S3, project } from './main.js';
@@ -28,7 +29,7 @@ let tags = [], nBox = 0; const BOX = new Float32Array(600);   // obsazená míst
 const P = { x: 0, y: 0, z: 0 };
 export const nameTags = () => tags;   // jménům měst se vyhýbají popisky podniků (labels.js)
 export function names(again) {
-  if (again) { el('names').textContent = ''; tags = [...state.towns, ...castles().map(asPlace)].sort((a, b) => b.pop - a.pop).map(t => { const e = document.createElement('div'); e.textContent = (t.castle ? '🏰 ' : '') + t.name; el('names').append(e); return { t, e, w: e.offsetWidth, on: true, x: 0, y: 0 }; }); }
+  if (again) { el('names').textContent = ''; tags = [...state.towns, ...castles().map(asPlace), ...damTags()].sort((a, b) => b.pop - a.pop).map(t => { const e = document.createElement('div'); e.textContent = (t.castle ? '🏰 ' : t.dam ? '🌊 ' : '') + t.name; el('names').append(e); return { t, e, w: e.offsetWidth, on: true, x: 0, y: 0 }; }); }
   const far = Math.max(900, S3.rig.d * 2.6), c = S3.rig.cam.position; nBox = 0; for (const g of tags) { const X = (g.t.x + 0.5) * M, Z = (g.t.y + 0.5) * M; project(X, groundY(g.t.x, g.t.y) + 26, Z, P); let on = P.z < 1 && P.x > -60 && P.x < S3.rig.w + 60 && P.y > 10 && P.y < S3.rig.h && Math.hypot(X - c.x, Z - c.z) < far && S3.rig.d > 60; if (on) { const l = P.x - g.w / 2, t = P.y - 22; if (covered(l, t, l + g.w, t + 21)) on = false; for (let i = 0; i < nBox; i += 3) if (l < BOX[i + 1] && l + g.w > BOX[i] && Math.abs(t - BOX[i + 2]) < 25) { on = false; break; } if (on && nBox < 594) { BOX[nBox] = l; BOX[nBox + 1] = l + g.w; BOX[nBox + 2] = t; nBox += 3; } } if (on !== g.on) { g.on = on; g.e.style.display = on ? '' : 'none'; } if (!on) continue; const x = Math.round(P.x - g.w / 2), y = Math.round(P.y - 22); if (x !== g.x || y !== g.y) { g.x = x; g.y = y; g.e.style.transform = 'translate(' + x + 'px,' + y + 'px)'; } }
 }
 // Hláška dole. Text je z hry (smí mít značky <b>), nikdy od hráče.

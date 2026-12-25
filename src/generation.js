@@ -1,6 +1,6 @@
 // Vytvoření mapy (šum -> voda, les, tráva) a podniků. Každá mapa má své "semínko" (seed), podle něj se dá znovu vytvořit.
 import { nuclearStart } from './nuclear.js';
-import { layReal, isRealKind, placeIndustries } from './cesko.js';
+import { dryDams, layReal, isRealKind, placeIndustries } from './cesko.js';
 import { fresh as crops } from './brewery.js';
 import { mapSide, N, NY, T, FOREST_STOCK, TERRAINS, WATER_COUNTS } from './config.js';
 import { generateReal, generateTowns } from './towns.js';
@@ -72,7 +72,7 @@ export function generateWorld(seed = Math.floor(Math.random() * 1e9), terrain = 
     }
   }
   if (isRealKind(terrain)) {   // skutečná mapa: nejdřív města na svých místech, pak průmysl kolem nich (cesko.js; data musí být předem načtená)
-    layReal(terrain, noise, [fx, fy, hx, hy]); smoothHeights(); generateReal(rng, towns); placeIndustries(industry, crops); generateCastles(makeRng(seed ^ 0x4a7d3)); nuclearStart(); return;
+    layReal(terrain, noise, [fx, fy, hx, hy]); smoothHeights(); generateReal(rng, towns); placeIndustries(industry, crops); generateCastles(makeRng(seed ^ 0x4a7d3)); nuclearStart(); dryDams(); return;
   }
   if (water !== 'none') rivers(seed);   // „Skoro žádná“ voda je bez řeky, tam lodě nejsou potřeba
   for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++)   // voda je vždy na hladině 0

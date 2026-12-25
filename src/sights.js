@@ -3,6 +3,7 @@
 // Na mapě mají všechna pole B.SIGHT a org ukazuje na levý horní roh. Staré uložené hry mají seznam prázdný.
 import { B, N, NY, T } from './config.js';
 import { state } from './state.js';
+import { reserved } from './zones.js';
 import { DOORS, inMap } from './world.js';
 
 // name, dl × dp = šířka průčelí × hloubka v polích, text = věta do panelu. Roky a jména v textech jsou ověřené (cs.wikipedia.org), zbytek jen popisuje, co je vidět.
@@ -78,7 +79,7 @@ export const castleById = id => id < 0 ? castles().find(s => s.id === -id) || nu
 export function sightAt(x, y) { const o = state.bld[y] && state.bld[y][x] === B.SIGHT && state.org[y][x]; return o ? state.sights.find(s => s.x === o.x && s.y === o.y && !(sightDef(s) || {}).bridge) || null : null; }
 // Obdélník polí pro průčelí otočené směrem d.
 export const spanOf = (k, d) => { const q = SIGHTS[k] || CASTLES[k]; return DOORS[d][0] ? [q.dp, q.dl] : [q.dl, q.dp]; };
-export const bareTile = (x, y) => inMap(x, y) && state.map[y][x] !== T.WATER && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && !state.pline[y][x];
+export const bareTile = (x, y) => inMap(x, y) && !reserved(x, y) && state.map[y][x] !== T.WATER && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && !state.pline[y][x];
 export function placeSight(k, x, y, d, town = 0, more) {
   const [w, h] = spanOf(k, d), s = { id: state.sights.reduce((m, q) => Math.max(m, q.id), 0) + 1, k, x, y, w, h, d, town, ...more };
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = x + i, b = y + j; state.bld[b][a] = B.SIGHT; state.org[b][a] = { x, y }; if (state.map[b][a] === T.FOREST) { state.map[b][a] = T.GRASS; state.stock[b][a] = 0; } }

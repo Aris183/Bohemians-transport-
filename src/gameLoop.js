@@ -17,6 +17,7 @@ import { crossingStep } from './crossing.js';
 import { liftStep } from './lift.js';
 import { powerStep, payExport } from './power.js';
 import { nuclearYear } from './nuclear.js';
+import { damsDaily } from './dams.js';
 import { trafficFrame, trafficStep, checkCrashes, dailyTraffic } from './traffic.js';
 
 export const currentSpeed = () => SPEEDS[state.speedIndex];
@@ -42,6 +43,7 @@ function econTick() {
     state.day++;
     if (state.day % 30 === 0) { syncPrices(); chargeInterest(); payExport(); chargeRunningCosts(); hqMonthly(); checkBankruptcy(); }   // jednou za měsíc úrok, provoz a kontrola bankrotu
     if (state.day % 360 === 0) { checkTruckAges(); newYear(); nuclearYear(); }   // 1. ledna
+    damsDaily();
   }
   dailyProduction(); jobsDaily();
   dailyPassengers();                             // noví cestující na osobních zastávkách

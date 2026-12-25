@@ -1,6 +1,7 @@
 // Náhodné vytvoření podniků při vzniku mapy: lesní těžba (3×3, zdroj dřeva) a pila (4×4, cíl dopravy).
 import { INDUSTRY_COUNTS, IRON_END, mapSide, N, NY, T, B, SIZE, IND_PAIRS, IND_MIN_DIST, IND_MAX_DIST, IND_SPACING, COAL_PAIRS, COAL_RESERVE, QUARRY_PAIRS, FARM_PAIRS, IRON_PAIRS, WELL_PER_MAP, INDUSTRY_TYPES } from './config.js';
 import { state } from './state.js';
+import { reserved } from './zones.js';
 import { setBuilding, flattenArea, smoothHeights, tileCorners } from './world.js';
 import { fresh as crops } from './brewery.js';
 
@@ -10,7 +11,7 @@ const dist = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 function tilesOk(x, y, s, allowForest) {
   for (let i = 0; i < s; i++) for (let j = 0; j < s; j++) {
     const a = x + i, b = y + j;
-    if (a >= N || b >= NY || state.bld[b][a]) return false;
+    if (a >= N || b >= NY || state.bld[b][a] || reserved(a, b)) return false;
     const t = state.map[b][a];
     if (t === T.WATER || (t === T.FOREST && !allowForest)) return false;
   }
