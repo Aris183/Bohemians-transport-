@@ -18,7 +18,7 @@ import { portSpot, portLinks } from './ships.js';
 import { state } from './state.js';
 import { cam } from './camera.js';
 import { hash } from './generation.js';
-import { LANE, effWagons, locoOf, capOf, modelOf } from './trucks.js';
+import { LANE, lenOf, effWagons, locoOf, capOf, modelOf } from './trucks.js';
 import { signalLights, consistTrail } from './traffic.js';
 import { signalPose } from './sigpose.js';
 import { signalPost } from './icons.js';
@@ -712,7 +712,7 @@ function townLabels() {
 // ---------- nákladní auto ----------
 // Auto jede v pravém pruhu: posun od středu silnice doprava od směru jízdy (LANE polí).
 // Směr k.face: 0 = +x, 1 = +y, 2 = −x, 3 = −y. Vpravo od směru (dx, dy) je na mapě (−dy, dx).
-const BUS_M = 10, TRUCK_M = 7.2;
+const TRUCK_M = 7.2;
 const FACE = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 // Kruhy na vodě a bubliny nad potápějícím se autem.
 function sinkRings(x, y, n) {
@@ -735,7 +735,7 @@ function truck(k) {
   if (!done3) {
     const look = k.cargo === 'wood' ? Object.assign({ log: 1 }, cargoLook(k)) : cargoLook(k);
     if (off) { const a = hd - f * Math.PI / 2; if (Math.abs(Math.sin(a)) > 0.03) ROT = { cx, cy, c: Math.cos(a), s: Math.sin(a) }; }
-    try { drawCar(ART, { x: cx - 0.5, y: cy - 0.5, face: f }, { kind: bus ? 'bus' : 'truck', lenM: bus ? BUS_M : TRUCK_M, widthM: 2.4, look, full: Math.min(1, (k.load || 0) / cap), cab: k.cargo === 'mail' ? '#d9ae30' : undefined, mail: false, ev: k.bat !== undefined, running: false, now }); } finally { ROT = null; }
+    try { drawCar(ART, { x: cx - 0.5, y: cy - 0.5, face: f }, { kind: bus ? 'bus' : 'truck', lenM: bus ? lenOf(k) * 12 : TRUCK_M, widthM: 2.4, look, full: Math.min(1, (k.load || 0) / cap), cab: k.cargo === 'mail' ? '#d9ae30' : undefined, mail: false, ev: k.bat !== undefined, running: false, now }); } finally { ROT = null; }
   }
   if (k.broken > 0) {   // porucha: kouř z kapoty a výstražný trojúhelník
     for (let i = 0; i < 3; i++) { const ph = (now * 0.8 + i / 3) % 1; ctx.globalAlpha = 0.7 * (1 - ph); circle(sp[0] + ph * 6 - 2, sp[1] - 9 - ph * 14, 2 + ph * 4, '#9a9a9a'); }
