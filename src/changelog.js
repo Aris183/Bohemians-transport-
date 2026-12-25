@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.171', d: '25. 12. 2026', name: 'Létání: škody jdou přepnout kdykoli', items: [
+    'V okně letadla a vrtulníku je tlačítko <b>💥 Se škodami / 🛟 Bezpečně</b>. Přepneš jím režim i za letu.',
+    'Dřív se hra na bezpečný režim zeptala jen poprvé a změnit ho šlo jen v Nastavení.',
+  ] },
   { v: '0.170', d: '25. 12. 2026', name: 'Auta do sebe nezajíždějí', items: [
     'Oprava: kamiony a autobusy do sebe v koloně zajížděly, protože hra počítala s kratšími vozy, než jaké se kreslí. Každý typ má teď <b>skutečnou délku</b>.',
     'Auta si hlídají rozestup i <b>přes roh</b> a na křižovatce pustí toho, kdo je blíž.',
