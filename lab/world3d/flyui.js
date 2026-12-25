@@ -19,8 +19,8 @@ const jumping = () => !!state.jump, air = () => !!k && (isPlane(k) || isHeli(k))
 
 // ---------- stavba tlačítek ----------
 export function mountFly(r, ride) {
-  root = r; R = ride; const d = document.createElement('div'); d.id = 'fl'; d.innerHTML = '<div id="fltop"><button id="fltake">🎮 Řídit</button><button id="flgo">🛫 Odletět hned</button><button id="fljump">🪂 Vyskočit</button></div><div id="flstick"><i>▲</i><i>▼</i><i>◀</i><i>▶</i><b></b></div><div id="flgas"><span>Plyn</span><i></i><b></b></div><button id="flopen">🪂 Otevřít padák</button><div id="flp"></div><div id="flwarn"></div><div id="fltip"></div><div id="flask"></div>'; root.append(d);
-  $('fltake').onclick = () => { if (!k) return; if (flying(k)) handOver(k); else if (settings.flyOk) take(); else first(); }; $('flgo').onclick = () => { if (k && flying(k)) { k.drive.go = 1; state.paused = false; } }; $('fljump').onclick = askJump; $('flopen').onclick = () => openChute();
+  root = r; R = ride; const d = document.createElement('div'); d.id = 'fl'; d.innerHTML = '<button id="flsafe"></button><div id="fltop"><button id="fltake">🎮 Řídit</button><button id="flgo">🛫 Odletět hned</button><button id="fljump">🪂 Vyskočit</button></div><div id="flstick"><i>▲</i><i>▼</i><i>◀</i><i>▶</i><b></b></div><div id="flgas"><span>Plyn</span><i></i><b></b></div><button id="flopen">🪂 Otevřít padák</button><div id="flp"></div><div id="flwarn"></div><div id="fltip"></div><div id="flask"></div>'; root.append(d);
+  $('fltake').onclick = () => { if (!k) return; if (flying(k)) handOver(k); else if (settings.flyOk) take(); else first(); }; $('flgo').onclick = () => { if (k && flying(k)) { k.drive.go = 1; state.paused = false; } }; $('fljump').onclick = askJump; $('flsafe').onclick = () => { setSafe(settings.crashDamage !== false); note = t0() + 5000; last = ''; }; $('flopen').onclick = () => openChute();
   const st = $('flstick'), move = e => { const b = st.getBoundingClientRect(), q = b.width / 2 - 14; stick.x = (e.clientX - b.left - b.width / 2) / q; stick.y = -(e.clientY - b.top - b.height / 2) / q; const l = Math.hypot(stick.x, stick.y); if (l > 1) { stick.x /= l; stick.y /= l; } };
   st.addEventListener('pointerdown', e => { stick.id = e.pointerId; grab(st, e); move(e); }); st.addEventListener('pointermove', e => { if (stick.id === e.pointerId) move(e); }); free(st, e => { if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; } });
   const g = $('flgas'), lever = e => { const b = g.getBoundingClientRect(); gas = clamp((b.bottom - 12 - e.clientY) / (b.height - 50), 0, 1); };
@@ -34,7 +34,7 @@ const grab = (el, e) => { try { el.setPointerCapture(e.pointerId); } catch (q) {
 const free = (el, fn) => { for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, fn); el.addEventListener('contextmenu', e => e.preventDefault()); };
 
 export function openFly(v) { k = v; wreck = null; done = false; last = ''; tipEnd = 0; crashed.last = null; gas = 0; keys.clear(); if (flying(k)) gas = k.drive.gas; }
-export function closeFly() { if (!k) return; hideAsk(); if (flying(k)) handOver(k); if (state.jump) endJump(); R.see(null); k = null; crashed.last = null; document.body.classList.remove('flying', 'jumping', 'flair', 'flcrash'); for (const id of ['fltop', 'flp', 'flwarn', 'fltip', 'flopen']) show(id, false); }
+export function closeFly() { if (!k) return; hideAsk(); if (flying(k)) handOver(k); if (state.jump) endJump(); R.see(null); k = null; crashed.last = null; document.body.classList.remove('flying', 'jumping', 'flair', 'flcrash'); for (const id of ['fltop', 'flp', 'flwarn', 'fltip', 'flopen', 'flsafe']) show(id, false); }
 const show = (id, on) => $(id).classList.toggle('go', !!on);
 function take() { if (k && takeFly(k)) { state.paused = false; gas = k.drive.gas; last = ''; } }
 
@@ -45,13 +45,17 @@ function ask(html, buttons, stop = true) {
   for (const [t, cls, fn] of buttons) { const b = document.createElement('button'); b.textContent = t; b.className = cls; b.onclick = () => { hideAsk(); fn(); }; row.append(b); } show('flask', true);
 }
 function hideAsk() { if ($('flask').classList.contains('go')) { show('flask', false); state.paused = was; } }
+// Škody při pádu jdou přepnout kdykoli tlačítkem nahoře, i za letu.
+let note = 0;   // do kdy se ukazuje vysvětlení po přepnutí
+const isSafe = () => settings.crashDamage === false;
+function setSafe(on) { settings.crashDamage = !on; saveSettings(); }
 function first() {
-  const go = safe => () => { settings.flyOk = true; settings.crashDamage = !safe; saveSettings(); take(); };
-  ask('<b>🎮 Řízení ' + (isHeli(k) ? 'vrtulníku' : 'letadla') + '</b><br>Když do něčeho narazíš, přijdeš o stroj i náklad a dostaneš pokutu. Pád <b>zboří, co je pod ním</b>: dům, silnici, zastávku, depo, koleje i vozidla. Podniky a letiště vydrží, lidé vždy vyváznou bez zranění.<br>V <b>bezpečném režimu</b> stroj na poslední chvíli zvedne pilot a nic se nestane. Změníš to kdykoli v nastavení.', [['Létat se škodami', 'ok', go(false)], ['Bezpečný režim', '', go(true)], ['Zrušit', '', () => {}]]);
+  const go = safe => () => { settings.flyOk = true; setSafe(safe); take(); };
+  ask('<b>🎮 Řízení ' + (isHeli(k) ? 'vrtulníku' : 'letadla') + '</b><br>Když do něčeho narazíš, přijdeš o stroj i náklad a dostaneš pokutu. Pád <b>zboří, co je pod ním</b>: dům, silnici, zastávku, depo, koleje i vozidla. Podniky a letiště vydrží, lidé vždy vyváznou bez zranění.<br>V <b>bezpečném režimu</b> stroj na poslední chvíli zvedne pilot a nic se nestane. Změníš to kdykoli tlačítkem nahoře.', [['Létat se škodami', 'ok', go(false)], ['Bezpečný režim', '', go(true)], ['Zrušit', '', () => {}]]);
 }
 function askJump() {
-  if (!k || !canJump(k)) return; const b = [['Vyskočit', 'ok', () => go(false)]]; if (canLeave(k)) b.push(['Bez pilota…', 'bad', sure]); b.push(['Zpět', '', () => {}]);
-  ask('<b>🪂 Vyskočit s padákem?</b><br>' + (isHeli(k) ? 'Vrtulník' : 'Letadlo') + ' dál poletí s pilotem. Miř na červenobílý terč, padák otevři včas. Když zapomeneš, otevře se sám.' + (settings.jumpBest ? '<br>Tvůj nejlepší skok: <b>' + settings.jumpBest + ' bodů</b>.' : ''), b);
+  if (!k || !canJump(k)) return; const b = [['Vyskočit', 'ok', () => go(false)]]; if (canLeave(k)) b.push(['Bez pilota…', 'bad', sure]); else if (isSafe()) b.push(['Zapnout škody', 'bad', () => { setSafe(false); askJump(); }]); b.push(['Zpět', '', () => {}]);
+  ask('<b>🪂 Vyskočit s padákem?</b><br>' + (isHeli(k) ? 'Vrtulník' : 'Letadlo') + ' dál poletí s pilotem. Miř na červenobílý terč, padák otevři včas. Když zapomeneš, otevře se sám.' + (isSafe() ? '<br>Nechat stroj spadnout jde jen se zapnutými škodami.' : '') + (settings.jumpBest ? '<br>Tvůj nejlepší skok: <b>' + settings.jumpBest + ' bodů</b>.' : ''), b);
 }
 function sure() { ask('<b>⚠️ Opravdu nechat ' + (isHeli(k) ? 'vrtulník' : 'letadlo') + ' spadnout?</b><br>Nikdo v něm nezůstane. Přijdeš o něj (' + kc(k.price || modelOf(k).cost) + ') a zaplatíš pokutu. Co je pod ním, se zboří: dům, silnice, tvoje stavby i vozidla. Nikomu se nic nestane.', [['Ano, nechat spadnout', 'bad', () => go(true)], ['Ne, zpět', 'ok', () => {}]]); }
 function go(leave) { state.paused = false; bestWas = settings.jumpBest || 0; if (!jump(k, leave)) return; done = false; stick.x = stick.y = 0; keys.clear(); last = ''; R.see(jumperSee, [13, 6]); }
@@ -74,14 +78,14 @@ export function flyFrame(t) {
   if (J && J.done && !done && (done = true)) setTimeout(() => { if (state.jump === J && k) jumpCard(J); }, 900);
   B.toggle('flying', on || !!wreck); B.toggle('jumping', !!J); B.toggle('flcrash', !!wreck); const mode = on ? k.drive.mode : ''; B.toggle('flair', mode === 'air' || mode === 'roll');
   if (on) input(t); else if (J) { const s = axes(); steerJump(s[0], -s[1]); }
-  show('flopen', J && !J.open && !J.done); show('fltop', !J && !wreck); if (!J && !wreck) buttons(on, mode); draw(t, on, J); return !!(J || wreck);
+  show('flopen', J && !J.open && !J.done); show('fltop', !J && !wreck); show('flsafe', !J && !wreck && settings.flyOk); if (!J && !wreck) buttons(on, mode); draw(t, on, J); return !!(J || wreck);
 }
 const fields = d => { const n = Math.max(1, Math.round(d)); return n + (n < 5 ? ' pole' : ' polí'); };
 const t0 = () => performance.now();
 const axes = () => [clamp(stick.x + (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0), -1, 1), clamp(stick.y + (keys.has('u') ? 1 : 0) - (keys.has('d') ? 1 : 0), -1, 1)], soft = v => Math.abs(v) < 0.12 ? 0 : v * (0.35 + 0.65 * Math.abs(v));
 function input(t) { const q = Math.min(0.2, (t - (input.t || t)) / 1000) * 0.9; input.t = t; gas = clamp(gas + (keys.has('w') ? q : 0) - (keys.has('s') ? q : 0), 0, 1); const [x, y] = axes(); if (k.drive.mode === 'wait') gas = isHeli(k) ? 0.4 : 0; else if (k.drive.mode !== input.m && isHeli(k)) gas = k.drive.gas; else if (k.drive.mode === 'air' && input.m === 'wait') gas = k.drive.gas; input.m = k.drive.mode; setStick(k, soft(x), soft(y), gas); }
 function buttons(on, mode) {
-  const jumpOk = canJump(k), q = [on, mode, jumpOk, canFly(k), k.ph, isHeli(k)].join(); if (q === buttons.q && last) return; buttons.q = q; const b = $('fltake'); b.textContent = on ? '👤 Předat pilotovi' : '🎮 Řídit'; b.classList.toggle('start', !on); b.style.display = canFly(k) ? '' : 'none'; $('fljump').style.display = jumpOk ? '' : 'none'; $('flgo').style.display = on && mode === 'wait' && k.ph === 'stand' ? '' : 'none';
+  const jumpOk = canJump(k), q = [on, mode, jumpOk, canFly(k), k.ph, isHeli(k), isSafe()].join(); if (q === buttons.q && last) return; buttons.q = q; const b = $('fltake'); b.textContent = on ? '👤 Předat pilotovi' : '🎮 Řídit'; b.classList.toggle('start', !on); b.style.display = canFly(k) ? '' : 'none'; $('fljump').style.display = jumpOk ? '' : 'none'; $('flsafe').textContent = isSafe() ? '🛟 Bezpečně' : '💥 Se škodami'; $('flgo').style.display = on && mode === 'wait' && k.ph === 'stand' ? '' : 'none';
 }
 const arrow = a => '<svg viewBox="-20 -20 40 40" class="nav"><g transform="rotate(' + Math.round(a * 57.3) + ')"><path d="M0-15 10 11 0 5-10 11z" fill="#ffd35a"/></g></svg>';
 function draw(t, on, J) {
@@ -102,5 +106,6 @@ function draw(t, on, J) {
       if ((q.warn === 'stall' || q.warn === 'low') && t - beep > 900 && !state.paused) { beep = t; playSound('stall'); }
     }
   }
+  if (t < note) tip = isSafe() ? '🛟 Bezpečný režim: pilot stroj na poslední chvíli zvedne a nic se nezboří.' : '💥 Se škodami: při nárazu o stroj přijdeš a zboří se, co je pod ním.';
   const s = html + '|' + tip + '|' + warn; if (s === last) return; last = s; P.innerHTML = html; show('flp', html); $('flwarn').textContent = warn; show('flwarn', warn); $('fltip').textContent = tip; show('fltip', tip && !warn);
 }
