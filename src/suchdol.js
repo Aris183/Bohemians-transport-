@@ -99,7 +99,8 @@ function river(q, P, road, id) {   // silnice loukami, most přes Lužnici a kou
 }
 const inFree = (t, x, y) => t.free.l.some(([a, b, w, h]) => x >= a && y >= b && x < a + w && y < b + h);
 // Pole, které má zůstat volné pro hráče: město na něm nestaví domy ani ulice (hráč může cokoli).
-export function keptFree(x, y) { for (const t of state.towns) if (t.free && yearOf(state.day, state.startYear) < t.free.to && inFree(t, x, y)) return true; return false; }
+let towns = null, count = 0, kept = [];   // města s volným pruhem (jen pár z mnoha), hledají se znovu jen když přibude město
+export function keptFree(x, y) { if (towns !== state.towns || count !== towns.length) { towns = state.towns; count = towns.length; kept = towns.filter(t => t.free); } for (const t of kept) if (inFree(t, x, y) && yearOf(state.day, state.startYear) < t.free.to) return true; return false; }
 // Jednou za měsíc: zaniklá sklárna uvolní místo (tráva, kde může růst město).
 export function suchdolMonth() {
   if (yearOf(state.day, state.startYear) < GLASS_END) return; const i = (state.sights || []).findIndex(s => s.k === 'sklarna' && s.town); if (i < 0) return; const [s] = state.sights.splice(i, 1);

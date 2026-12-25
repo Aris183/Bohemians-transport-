@@ -106,7 +106,7 @@ export function sandInfo(o, hasLoadStop) {
 // Až po městech a hradech a s vlastní náhodou, takže zbytek mapy vyjde pro stejné semínko jako dřív. Hledá rovinu u hladiny, borový les a vodu poblíž, cihelnu v dojezdu a volno pro pozemky.
 // První pískovna se zkusí vejít do okolí Suchdola nad Lužnicí, jako ve skutečnosti (mimo město, jeho louky, pruh pro trať i místo pro sídlo).
 export function generateSandpits(rng, level) {
-  state.inds.sandpit = []; const want = Math.max(1, Math.round(SAND.perMap * (INDUSTRY_COUNTS[level] || INDUSTRY_COUNTS.many).k * N * N / 4096)), bricks = state.inds.brick, home = state.towns.find(t => t.name === SUCHDOL), pit = state.inds.sandpit;
+  state.inds.sandpit = []; const want = Math.max(1, Math.round(SAND.perMap * (INDUSTRY_COUNTS[level] || INDUSTRY_COUNTS.many).k * (N > 256 ? (256 / N) ** 0.9 : 1) * N * N / 4096)), bricks = state.inds.brick, home = state.towns.find(t => t.name === SUCHDOL), pit = state.inds.sandpit;
   const others = [].concat(...Object.values(state.inds)), gapTo = (x, y, l) => l.reduce((d, o) => Math.min(d, Math.max(Math.abs(o.x - x), Math.abs(o.y - y))), 1e9), count = (x, y, r, t) => { let n = 0; for (let b = y - r; b < y + S + r; b++) for (let a = x - r; a < x + S + r; a++) if (inMap(a, b) && state.map[b][a] === t && !state.bld[b][a]) n++; return n; };
   // stupeň přísnosti: 0 = rovina u hladiny a volno kolem, 1 = i o hladinu výš, 2 = srovná se terén, 3 = kamkoli, hlavně ať na mapě je
   const spot = (hard, near) => { let best = null; const tries = near || hard < 3 ? 900 : 4000;

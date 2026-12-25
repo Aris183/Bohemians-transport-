@@ -110,7 +110,7 @@ function showSetup(title, rows, start, run) {
 const cap = t => t[0].toUpperCase() + t.slice(1), after = (all, k) => { const l = Object.keys(all); return l[(l.indexOf(k) + 1) % l.length]; };   // další volba v pořadí
 function showFreeGame() {
   showSetup('Volná hra', [
-    ['Velikost mapy', MAP_SIZES.map(s => [s, s + ' × ' + s]), newGame.size, v => { newGame.size = v; }],
+    ['Velikost mapy', MAP_SIZES.map(s => [s, s + ' × ' + s + (s > 512 ? ' (na zkoušku)' : s > 256 ? ' (velká)' : '')]), newGame.size, v => { newGame.size = v; }],
     ['Krajina', Object.entries(TERRAINS).map(([k, q]) => [k, q.name]), newGame.terrain, v => { newGame.terrain = v; }],
     ['Voda', Object.entries(WATER_COUNTS).map(([k, q]) => [k, q.name]), newGame.water, v => { newGame.water = v; }],
     ['Města', Object.entries(TOWN_COUNTS).map(([k, q]) => [k, q.name]), newGame.towns, v => { newGame.towns = v; }],

@@ -33,7 +33,8 @@ function place(x, y, code) {
 }
 
 export function generateIndustries(rng, level = 'many') {
-  const amount = per => Math.max(1, Math.round(per * (INDUSTRY_COUNTS[level] || INDUSTRY_COUNTS.many).k * N * N / (64 * 64)));   // počet podniků (dvojic) podle plochy mapy a volby Průmysl, od každého druhu aspoň jeden
+  const thin = N > 256 ? (256 / N) ** 0.9 : 1;   // na velkých mapách jsou podniky řidší (512 asi polovina, 1024 necelá třetina), jinak by jich byly tisíce
+  const amount = per => Math.max(1, Math.round(per * (INDUSTRY_COUNTS[level] || INDUSTRY_COUNTS.many).k * thin * N * N / (64 * 64)));   // počet podniků (dvojic) podle plochy mapy a volby Průmysl, od každého druhu aspoň jeden
   // Celkový počet podniků je stejný jako před chmelnicí, pivovarem a vinohradem (total); řetězce se o něj dělí: nejdřív každý jeden, pak po řadě ORDER, dokud zbývá místo.
   const ironMine = state.startYear < IRON_END, SIZE_OF = { well: 1, lumber: 2, farm: 2, coal: 2, vine: 1, hop: 2, quarry: 2, iron: ironMine ? 3 : 2 }, ORDER = ['well', 'lumber', 'farm', 'coal', 'vine', 'hop', 'well', 'quarry', 'iron'];
   const total = 2 * (amount(IND_PAIRS) + amount(COAL_PAIRS) + amount(QUARRY_PAIRS) + amount(FARM_PAIRS)) + 3 * amount(IRON_PAIRS) + amount(WELL_PER_MAP), plan = {};
@@ -56,7 +57,7 @@ export function generateIndustries(rng, level = 'many') {
   const findPartner = (anchor, s) => {
     for (const [minD, grass] of [[IND_MIN_DIST, 45], [10, 30], [8, 16], [5, 10], ...(loose ? [[gap, 4]] : [])]) {
       for (let k = 0; k < 600; k++) {
-        const p = rnd(s), d = dist(p, anchor);
+        const p = N > 256 && !loose ? { x: Math.max(0, Math.min(N - s, anchor.x + Math.round((rng() * 2 - 1) * IND_MAX_DIST))), y: Math.max(0, Math.min(N - s, anchor.y + Math.round((rng() * 2 - 1) * IND_MAX_DIST))) } : rnd(s), d = dist(p, anchor);   // na velké mapě hledá rovnou v dojezdu, jinak by většina pokusů minula
         if (d >= minD && (d <= IND_MAX_DIST || loose) && tilesOk(p.x, p.y, s, false) && spaced(p, all) && d >= gap && count(p.x, p.y, s, T.GRASS, 3) >= grass) return p;
       }
     }
