@@ -13,7 +13,7 @@ const S = 3, W = S * M, K = 5;   // K = na kolik dílů se dělí strana pole
 const FULL = [0.34, 0.32, 0.46, 0.64, 0.8, 0.92, 1];   // velikost podle kroku; krok 0 = suchá mělká jáma
 const smooth = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
 // Jezírko ložiska: střed a půlky stran v metrech od rohu pískovny. Původní pískovna má vzadu dvůr s třídičkou, dokoupený pozemek se vytěží celý.
-export function lakeOf(m, c) { const k = FULL[stepOf(c)], first = c === m.cells[0], X = (c.x - m.x) * M, Z = (c.y - m.y) * M; return { x: X + W / 2, z: Z + (first ? 23.6 : W / 2), w: 16.4 * k, l: (first ? 10.8 : 16.4) * k, wet: stepOf(c) > 0 }; }
+export function lakeOf(m, c) { const k = FULL[stepOf(c)], first = c === m.cells[0], X = (c.x - m.x) * M, Z = (c.y - m.y) * M; return { x: X + W / 2, z: Z + (first ? 23.6 : W / 2), w: 15.4 * k, l: (first ? 9.9 : 15.4) * k, wet: stepOf(c) > 0 }; }
 const shapes = new WeakMap();   // vypočtený tvar pískovny; obnoví se, když se jáma zvětší nebo přibude pozemek
 const keyOf = m => m.cells.map(c => c.x + ',' + c.y + ':' + stepOf(c)).join(';');
 export const pitSig = m => { let h = m.lv * 7 + sandEra(); m.cells.forEach(c => { h = Math.imul(h, 31) + stepOf(c) + (c.res > 0 ? 10 : 0) + c.x * 7 + c.y | 0; }); return h; };
@@ -75,9 +75,9 @@ export function pitObjects(b, x0, y0, x1, y1) {
     if (c.x < x0 || c.y < y0 || c.x >= x1 || c.y >= y1) return; const q = lakeOf(m, c), n = stepOf(c), era = sandEra(), ox = m.x * M, oz = m.y * M, at = (X, Z) => [ox + X, pitY(m, m.x + X / M, m.y + Z / M), oz + Z]; b.sec = BASE;
     if (n < SAND.boat && c.res > 0) { const p = at(q.x - q.w - (n ? 5.6 : 1.5), q.z + (n ? 0 : 1)); digger(b, p[0], p[1], p[2], era, 1); const e = Math.min(q.x + q.w + 4.4, q.x + 13); for (const [dz, r] of [[-3.4, 2.4], [1.6, 3]]) { const s = at(e, q.z + dz); pile(b, s[0], s[1] - 0.1, s[2], r, r * 0.62); } }
     if (i && n < 5 && c.res > 0) { const s = at(q.x + 11.6, q.z - 11.8); pile(b, s[0], s[1] - 0.1, s[2], 3, 1.9); }
-    if (n < 6) return; const lx = q.x + q.w * 0.35, zl = q.z + q.l, y = groundY(m.x + lx / M, m.y + (zl - 1) / M) - 0.2;   // jezero s pláží: molo, převlékací kabinky a lavičky
-    b.box(ox + lx - 0.9, ox + lx + 0.9, y, y + 0.18, oz + zl - 8.4, oz + zl + 0.6, '#a98a5e', { lay: LAY.wood, bottom: true }); b.sec = MID; for (const d of [-8, -5, -2]) for (const s of [-0.75, 0.75]) b.box(ox + lx + s - 0.1, ox + lx + s + 0.1, y - 2.6, y + 0.7, oz + zl + d - 0.1, oz + zl + d + 0.1, '#6d5538'); b.sec = BASE;
-    for (let k = 0; k < 3; k++) { const X = q.x - 13.4, Z = q.z + q.l * 0.45 + k * 2, a = at(X, Z); b.box(a[0] - 0.8, a[0] + 0.8, a[1] - 0.6, a[1] + 2.2, a[2] - 0.8, a[2] + 0.8, k % 2 ? '#f1ead8' : '#4f86a6', { lay: LAY.wood }); b.box(a[0] - 1, a[0] + 1, a[1] + 2.2, a[1] + 2.4, a[2] - 1, a[2] + 1, '#8c4334', { bottom: true }); }
+    if (n < 6) return; const lx = q.x + q.w * 0.66, zl = q.z + q.l, y = groundY(m.x + lx / M, m.y + (zl - 1) / M) - 0.2;   // jezero s pláží: molo, u třídičky převlékací kabinky
+    b.box(ox + lx - 0.9, ox + lx + 0.9, y, y + 0.18, oz + zl - 5.4, oz + zl + 0.6, '#a98a5e', { lay: LAY.wood, bottom: true }); b.sec = MID; for (const d of [-5, -2.6, -0.4]) for (const s of [-0.75, 0.75]) b.box(ox + lx + s - 0.1, ox + lx + s + 0.1, y - 2.6, y + 0.7, oz + zl + d - 0.1, oz + zl + d + 0.1, '#6d5538'); b.sec = BASE;
+    if (!i) for (let k = 0; k < 3; k++) { const a = at(4.2 + k * 2.4, 9.4); b.box(a[0] - 0.8, a[0] + 0.8, a[1] - 0.6, a[1] + 2.2, a[2] - 0.8, a[2] + 0.8, k % 2 ? '#f1ead8' : '#4f86a6', { lay: LAY.wood }); b.box(a[0] - 1, a[0] + 1, a[1] + 2.2, a[1] + 2.4, a[2] - 1, a[2] + 1, '#8c4334', { bottom: true }); }
   });
 }
 
@@ -97,7 +97,7 @@ export class SandBoats {
   // Po každém průchodu krajinou: kde právě loďka plave. Rychlost se rozjíždí a zastavuje pomalu.
   scan() {
     const era = sandEra(), keep = this.old; this.list = []; this.old = new Map();
-    for (const m of state.inds.sandpit || []) { const i = boatCell(m); if (i < 0) continue; const q = lakeOf(m, m.cells[i]), k = m.x + ',' + m.y, o = keep.get(k) || { t: hash(m.x, m.y) * 200, v: 0 }; Object.assign(o, { m, x: m.x * M + q.x, z: m.y * M + q.z, y: state.hgt[m.y][m.x] * LEV + WATER_Y, a: Math.max(0, q.w - 9.5), b: Math.max(0, q.l - 5.2) }); this.old.set(k, o); this.list.push(o); }
+    for (const m of state.inds.sandpit || []) { const i = boatCell(m); if (i < 0) continue; const q = lakeOf(m, m.cells[i]), k = m.x + ',' + m.y, o = keep.get(k) || { t: hash(m.x, m.y) * 200, v: 0 }; Object.assign(o, { m, x: m.x * M + q.x, z: m.y * M + q.z, y: state.hgt[m.y][m.x] * LEV + WATER_Y, a: Math.max(0, q.w - 9.5), b: Math.max(0, q.l - 6.6) }); this.old.set(k, o); this.list.push(o); }
     if (era === this.era && this.mesh && this.list.length <= this.mesh.instanceMatrix.count) return; if (!this.list.length) { if (this.mesh) this.mesh.count = 0; return; }
     if (this.mesh) { this.group.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh.dispose(); } this.era = era; const w = this.mesh = new InstancedMesh(boatGeo(era), this.mat, this.list.length + 4); w.frustumCulled = false; w.matrixAutoUpdate = false; w.instanceMatrix.setUsage(DynamicDrawUsage); w.count = 0; this.group.add(w);
   }
