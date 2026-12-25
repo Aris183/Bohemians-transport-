@@ -1,7 +1,7 @@
 // Podklady pro skutečnou mapu Československa (cesko.js): slovenská města a podniky a vnější hranice. Jen data a čisté funkce.
 // ZDROJ měst: poloha a dnešní počet obyvatel z databáze GeoNames (https://www.geonames.org), licence CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), výtah v balíčku npm all-the-cities 3.1.0; za G je geonameid (0 lidí = databáze neuvádí).
 // Velikost ve hře a vzor půdorysu jsou návrh pro hru. HRANICE: Natural Earth 1:10m, volné dílo (balíček npm world-atlas 2.0.2), zjednodušeno na přesnost asi 1,3 km.
-// PODNIKY jsou z obecné znalosti, poloha i výběr přibližné a NEOVĚŘENÉ.
+// HRADY a PODNIKY jsou z obecné znalosti, poloha i výběr přibližné a NEOVĚŘENÉ.
 
 // [jméno, šířka, délka, obyvatel, velikost ve hře 0–3, vzor půdorysu 1–5 (squares.js), zdroj]
 const ROWS = [
@@ -146,3 +146,6 @@ export const SLOVAK_REAL = {
   sawmill: [[48.57, 19.13, 'Zvolen'], [49.04, 19.72, 'Liptovský Hrádok'], [49.11, 19.04, 'Turany'], [48.89, 21.68, 'Vranov nad Topľou'], [48.80, 19.62, 'Brezno'], [49.43, 18.80, 'Čadca'], [49.13, 20.43, 'Kežmarok'], [49.29, 21.27, 'Bardejov'], [48.68, 20.12, 'Revúca']],
   well: [[48.59, 17.83, 'Piešťany'], [48.79, 18.58, 'Bojnice'], [49.33, 21.27, 'Bardejovské Kúpele'], [48.61, 19.15, 'Sliač'], [49.13, 18.68, 'Rajecké Teplice'], [48.91, 18.17, 'Trenčianske Teplice'], [48.15, 18.77, 'Santovka'], [49.12, 20.07, 'Štrbské Pleso'], [49.30, 20.56, 'Vyšné Ružbachy'], [48.75, 22.18, 'Sobrance']],
 };
+
+// Hrady a zámky (CASTLES v sights.js): druh → [šířka, délka]. Pořadí = kdo si místo vybírá dřív (Bratislava má na výběr nejméně).
+export const SLOVAK_CASTLES = { blava: [48.142, 17.100], devin: [48.174, 16.978], bojnice: [48.780, 18.578], orava: [49.262, 19.359], spis: [48.999, 20.768] };

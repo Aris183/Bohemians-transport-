@@ -70,6 +70,12 @@ export const CASTLES = {
   kost: { name: 'Kost', dl: 2, dp: 2, base: 75, text: 'gotický hrad založený přibližně v polovině 14. století' },
   hluboka: { name: 'Hluboká', dl: 3, dp: 3, base: 90, text: 'bílý zámek s věžemi, obklopený zahradami a anglickým parkem' },
   krumlov: { name: 'Zámek Krumlov', dl: 4, dp: 1, base: 90, text: 'zámek nad městem, od roku 1992 i s městem na seznamu UNESCO', inTown: true },
+  // Slovenské (sk): jen na mapě Československa, polohy SLOVAK_CASTLES v slovensko.js, tvary castlessk3d.js. late = rok, od kterého má stavba pozdější podobu (jinak 1960). Roky v textech jsou z obecné znalosti, viz NAVRH-slovenske-stavby.md
+  spis: { name: 'Spišský hrad', dl: 5, dp: 3, base: 90, sk: true, text: 'zřícenina jednoho z největších hradů ve střední Evropě, který vyhořel roku 1780. Stojí na holém travertinovém kopci' },
+  orava: { name: 'Oravský hrad', dl: 3, dp: 3, base: 75, sk: true, text: 'hrad ve třech stupních na úzké skále nad řekou Oravou, poprvé připomínaný roku 1267' },
+  bojnice: { name: 'Bojnický zámek', dl: 3, dp: 3, base: 90, sk: true, text: 'zámek s vysokými věžemi, který na přelomu 19. a 20. století nechal romanticky přestavět hrabě Ján Pálfi' },
+  devin: { name: 'Děvín', dl: 3, dp: 2, base: 60, sk: true, text: 'zřícenina na skále nad soutokem Moravy a Dunaje, zničená Napoleonovým vojskem roku 1809. Na skalním zubu stojí úzká Panenská věž' },
+  blava: { name: 'Bratislavský hrad', dl: 3, dp: 3, base: 90, sk: true, late: 1968, text: 'hrad se čtyřmi věžemi v rozích nad Dunajem. Roku 1811 vyhořel a obnovený byl až v letech 1953 až 1968' },
 };
 export const sightDef = s => SIGHTS[s.k] || CASTLES[s.k];
 export const isCastle = s => !!s && !!CASTLES[s.k];
