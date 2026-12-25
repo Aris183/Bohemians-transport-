@@ -4,7 +4,7 @@ import { state } from '../../src/state.js';
 import { landAt, alleyAt, shrineAt, shrineCorner, townDist } from '../../src/countryside.js';
 import { arcEdge } from '../../src/curves.js';
 import { squareSide } from '../../src/squares.js';
-import { squareTrees } from './sights3d.js';
+import { sightTrees, squareTrees } from './sights3d.js';
 import { M, inM, hash, noise, groundY } from './land.js';
 
 const SPRUCE = 0, PINE = 1, BIRCH = 2, OAK = 3, LIME = 4, POPLAR = 5, FRUIT = 6, BUSH = 7;   // pořadí jako SPECIES v trees.js
@@ -30,6 +30,7 @@ export function treeSpots(out, x0, y0, x1, y1) {
     if (state.road[y][x]) { roadside(add, x, y); continue; } if (t !== T.GRASS) continue; const s = youngStage(x, y); if (s >= 0) { for (let j = 0; j < 4; j++) put(x, y, j, species(x, y, j), [0.24, 0.38, 0.55][s]); continue; }
     if (bl === B.HOUSE) { if (state.house[y][x] % 8 < 4 && h < 0.6 && squareSide(x, y) < 0) { const c = Math.floor(h * 1000) % 4; add(x + (c & 1 ? 0.9 : 0.1), y + (c & 2 ? 0.9 : 0.1), h < 0.42 ? 0.8 + h * 0.6 : 0.3 + h * 0.4, h < 0.42 ? FRUIT : h < 0.5 ? LIME : BIRCH, h, h * 1.6 % 1); } continue; }
     if (bl === B.PLAZA) { squareTrees(x, y, (u, v, z) => add(u, v, z * (0.85 + h * 0.3), LIME, h, h)); continue; }
+    if (bl === B.SIGHT) { sightTrees(x, y, (u, v, z) => add(u, v, z, LIME, h, h)); continue; }
     if (busy(x, y) || state.pline[y][x] || arcEdge(x, y)) continue; const f = landAt(x, y);
     if (f && f.copse) { for (let j = 0; j < 4; j++) put(x, y, j, [OAK, BIRCH, LIME, FRUIT][Math.floor(hash(x + j * 3, y - j) * 4)], j ? 0.72 : 0.9); put(x, y, 4, BUSH, 1.5); add(x + 0.05, y + 0.5, 1.3, BUSH, h, h); add(x + 0.95, y + 0.55, 1.2, BUSH, h * 0.7, 1 - h); continue; }
     if (f && f.past) { if (!f.farm && h < 0.12) put(x, y, 0, h < 0.05 ? OAK : LIME, 0.7); continue; }

@@ -3,7 +3,7 @@
 import { N, T } from './config.js';
 import { state } from './state.js';
 import { inMap, isFlat, tileCorners } from './world.js';
-import { bareTile, levelled, midLevel, placeSight, spanOf, terrace } from './sights.js';
+import { bareTile, levelled, midLevel, placeSight, sightDef, spanOf, terrace } from './sights.js';
 import { fronts, pave, putAt, squareSide, wayTo } from './squares.js';
 
 export const PRAHA = 'Praha', prahaR = () => N < 100 ? 10 : 12;
@@ -62,6 +62,7 @@ export function prahaEdge(t, spots, church) {
   const put = []; for (const s of open().filter(s => s.dist > 3).sort((a, b) => ((a.x * 31 + a.y * 17) % 23) - ((b.x * 31 + b.y * 17) % 23))) { if (put.length > 3) break; if (put.some(q => Math.hypot(q.x - s.x, q.y - s.y) < 4) || state.sights.some(q => q.town === id && !q.k.startsWith('kar') && dist(q, s.x, s.y) < 3.2)) continue; put.push(s); church(s); }
 }
 const streetDir = (x, y) => [[1, 0], [0, 1], [-1, 0], [0, -1]].findIndex(([dx, dy]) => inMap(x + dx, y + dy) && !!state.road[y + dy][x + dx]);
-// Most města: hráč za něj neplatí údržbu a nezbourá ho.
-export const cityBridge = (x, y) => !!state.bridge[y][x] && (state.sights || []).some(s => s.k === 'karluv' && x >= s.x && y >= s.y && x < s.x + s.w && y < s.y + s.h);
-export const cityBridgeTiles = () => (state.sights || []).reduce((n, s) => n + (s.k === 'karluv' ? s.w * s.h : 0), 0);
+// Most města (Karlův, v Suchdole): hráč za něj neplatí údržbu a nezbourá ho.
+const bridgeAt = (x, y) => state.bridge[y][x] ? (state.sights || []).find(s => sightDef(s).bridge && x >= s.x && y >= s.y && x < s.x + s.w && y < s.y + s.h) : null;
+export const cityBridge = (x, y) => !!bridgeAt(x, y), cityBridgeName = (x, y) => sightDef(bridgeAt(x, y)).name, isKarluv = (x, y) => (bridgeAt(x, y) || {}).k === 'karluv';
+export const cityBridgeTiles = () => (state.sights || []).reduce((n, s) => n + (sightDef(s).bridge ? s.w * s.h : 0), 0);
