@@ -14,8 +14,8 @@ import { roadSpec, roadReady, roadGeometry } from './roadcars.js';
 import { thinShadow } from './buf.js';
 import { M, LEV, inM, rideY, WATER_Y } from './land.js';
 import { carPose } from './cartrack.js';
-import { boatModel } from '../../src/ship3d.js';
 import { rollAttribute, rolled, WHEEL_FAR } from './wheels3d.js';
+import { boatPoses, boatPart } from './boats3d.js';
 
 const STRIDE = 6, FACE = [0, Math.PI / 2, Math.PI, -Math.PI / 2], RAIL_TOP = 0.3, ROAD_TOP = 0.1, KEEP = 64;   // na vůz: x, y, z, směr, sklon, náklon; ujetou dráhu kvůli kolům drží zvlášť r.run (před tikem, po tiku)
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), WL = WAGON_M / TILE_M, GAP = COUPLE_M / TILE_M;
@@ -53,10 +53,10 @@ export class Fleet {
     for (const k of state.trucks) {
       let r = this.rec.get(k); if (!r) this.rec.set(k, r = { k, n: 0, a: new Float32Array(STRIDE), b: new Float32Array(STRIDE), run: new Float32Array(2), kinds: [], det: null, tiles: new Int16Array(KEEP * 2), nt: 0, yaw: null, seen: 0, fresh: true, x: 0, y: 0, z: 0 }); r.seen = this.tickNo;
       if (!k.out) { r.n = 0; r.fresh = true; r.nt = 0; r.yaw = null; r.way = null; continue; }
-      const parts = isTrain(k) ? 1 + effWagons(k).length : 1; if (r.b.length < parts * STRIDE) { const a = new Float32Array(parts * STRIDE), b = new Float32Array(parts * STRIDE); b.set(r.b); r.a = a; r.b = b; const run = new Float32Array(parts * 2); run.set(r.run); r.run = run; }
+      const parts = isTrain(k) ? 1 + effWagons(k).length : k.ship ? 4 : 1; if (r.b.length < parts * STRIDE) { const a = new Float32Array(parts * STRIDE), b = new Float32Array(parts * STRIDE); b.set(r.b); r.a = a; r.b = b; const run = new Float32Array(parts * 2); run.set(r.run); r.run = run; }
       if (r.hist !== k.hist) { if (r.hist) { r.nt = 0; r.fresh = true; r.turned = (r.turned || 0) + 1; } r.hist = k.hist; }   // vlak se otočil (trainturn.js): souprava stojí na místě, lokomotiva je na druhém konci
       const old = r.n; r.a.set(r.b); this.track(r); r.n = isPlane(k) || isHeli(k) ? this.plane(r) : k.ship ? this.boat(r) : isTrain(k) ? this.train(r) : this.car(r);
-      for (let i = 0; i < r.n; i++) { const o = i * STRIDE; if (r.fresh || i >= old || Math.abs(r.b[o] - r.a[o]) + Math.abs(r.b[o + 2] - r.a[o + 2]) > 60) for (let j = 0; j < STRIDE; j++) r.a[o + j] = r.b[o + j]; const w = r.run, w0 = w[i * 2] = w[i * 2 + 1] % 5000; w[i * 2 + 1] = w0 + (k.z > 0.02 ? 0 : rolled(r.a, r.b, o)); r.kinds[i] = isPlane(k) || isHeli(k) ? this.kind(airModel(k), false) : k.ship ? this.kind(boatModel(k), false) : isTrain(k) ? this.kind(modelOfCar(k, i), true) : this.kind(modelOfCar(k, 0), false); r.kinds[i].used = this.tickNo; }
+      for (let i = 0; i < r.n; i++) { const o = i * STRIDE; if (r.fresh || i >= old || Math.abs(r.b[o] - r.a[o]) + Math.abs(r.b[o + 2] - r.a[o + 2]) > 60) for (let j = 0; j < STRIDE; j++) r.a[o + j] = r.b[o + j]; const w = r.run, w0 = w[i * 2] = w[i * 2 + 1] % 5000; w[i * 2 + 1] = w0 + (k.z > 0.02 ? 0 : rolled(r.a, r.b, o)); r.kinds[i] = isPlane(k) || isHeli(k) ? this.kind(airModel(k), false) : k.ship ? this.kind(boatPart(r, i), false) : isTrain(k) ? this.kind(modelOfCar(k, i), true) : this.kind(modelOfCar(k, 0), false); r.kinds[i].used = this.tickNo; }
       r.det = r.n && (k.type === 'bus' || k.type === 'truck') ? this.detail(r) : null; if (r.det) r.det.used = r.det.lo.used = this.tickNo;
       r.fresh = false; this.list.push(r);
     }
@@ -95,10 +95,7 @@ export class Fleet {
    
     this.put(r, 0, k.x, k.y, (k.g || 0) * LEV + 0.15 + z * M, k.hd || 0, k.heli ? k.pt || 0 : (z > 0.05 ? k.pt || 0 : 0) + (airModel(k).pitch || 0) * (1 - up), k.bk || 0); return 1;
   }
-  // Loď: poloha včetně odchylky k molu nebo k pravému břehu, ponor podle nákladu.
-  boat(r) {   // překládka loď zvedne nebo potopí plynule
-    const k = r.k, want = boatModel(k).deep; r.deep = r.fresh || r.deep === undefined ? want : r.deep + Math.max(-0.03, Math.min(0.03, want - r.deep)); this.put(r, 0, k.x + (k.ox || 0), k.y + (k.oy || 0), WATER_Y + r.deep, k.hd || 0, 0, 0); return 1;
-  }
+  boat(r) { return boatPoses(this, r); }   // boats3d.js
   // Vlak: každý vůz sedí na kolejích dvěma body (podvozky). Lokomotiva kolem k.x, k.y, vagóny po její stopě (k.hist), při couvání po trase před ní.
   train(r) {
     const k = r.k, n = this.sequence(r, k.rev ? 128 : 4), wag = effWagons(k).length, L0 = modelOfCar(k, 0).len, b = 0.32 * L0, W = this; let cx = k.x, cy = k.y, done = 0, j = 0, cur = this.at, ok = true;

@@ -100,7 +100,7 @@ export const INFLATION = {   // rate = roční růst všech cen (vozidla, stavby
   high: { name: 'vysoká',  rate: 0.05 },
 };
 export const priceFactor = (day, level) => Math.pow(1 + (INFLATION[level] || INFLATION.mid).rate, Math.floor(day / 30) / 12);   // roste po měsících
-export const COST = scaled({ port: 3500, airport: 6000, airportBig: 30000, heliport: 2500, road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: vehicleById('tatra_43').cost, bus: vehicleById('tatra_24b').cost, terra: 60, plant: 40, fill: 800,
+export const COST = scaled({ lift: 1200, port: 3500, airport: 6000, airportBig: 30000, heliport: 2500, road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: vehicleById('tatra_43').cost, bus: vehicleById('tatra_24b').cost, terra: 60, plant: 40, fill: 800,
   railDepot: 1200, railStation: 200, tower: 1500, signal: 150, wire: 90, subst: 3000, exportSub: 22000, wind: 15000, solar: 25000, store: 20000, hq: 0, pline: 50, crash: 3000,    // nádraží = cena za pole (lokomotivy a vagóny viz LOCOS a WAGONS)
   foundation: 30, service: 100, holeRepair: 100, gateRepair: 300, autoRepair: 150, tunnel: 300, railTunnel: 450 });   // ceny staveb a vozidel (terra = 1 roh terénu; fill = zasypání 1 pole vody, dražší než dřevěný i ocelový most, aby měly mosty smysl; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
 // Ceny bourání (mosty viz BRIDGES): bourání je levnější než stavba; koleje mají zápornou cenu = výkup železa, hráč dostane peníze.
@@ -271,7 +271,7 @@ export const WAGONS = [
 export const MOTION = { truck: { up: 1.6, load: 1.8, down: 1, brake: 0.4 }, bus: { up: 1.7, load: 0.8, down: 1.1, brake: 0.2 }, ship: { up: 5, load: 4, down: 3, brake: 1.5 }, train: { up: 2.5, load: 6, down: 1.8, brake: 2 }, drive: { steam: 1.15, diesel: 1, electric: 0.75 }, empty: 0.4, creep: 0.15 };
 // Lodě (ships.js): upkeep = měsíční údržba přístavu v „polích silnice“ (heliport 200, malé letiště 800), minWater = nejmenší souvislá voda pro přístav (polí), berths = lodí u jednoho mola, patience = kolik kroků nejdéle čeká za jinou lodí nebo na molo, wait = kolik kroků nakládky čeká na plný náklad (auto LOAD_WAIT_DAYS),
 // lane = o kolik polí se cestou drží vpravo, turn = nejrychlejší otáčení (rad za krok), len = délka lodi v polích pro rozestupy.
-export const SHIP = { upkeep: 100, minWater: 12, berths: 2, patience: 600, wait: 40, lane: 0.2, turn: 0.05, len: 1.7 };
+export const SHIP = { upkeep: 100, minWater: 12, berths: 2, patience: 600, wait: 40, lane: 0.2, turn: 0.05, len: 1.7, hull: 1.95 };
 // Elektrická auta a autobusy (ebus.js): load = o kolik víc bere plné vozidlo, hill = kolikrát víc do kopce, low = pod tímto nabitím jede do depa vždy, top a margin = dřív, když by zbytek nestačil na další zastávku a pak do depa (s rezervou), empty = rychlost s prázdnou baterií,
 // start = doba rozjezdu proti naftovému, fix a tile = provozní náklady proti naftovému (měsíční a za ujeté pole), patience = kolik dní čeká na nabíječce bez proudu, repairAt = při nabíjení se opraví jen vozidlo s horším stavem (%).
 export const EV = { load: 0.4, hill: 2, low: 0.2, top: 0.8, margin: 1.15, empty: 0.3, start: 0.6, fix: 0.8, tile: 0.4, patience: 10, repairAt: 75 };

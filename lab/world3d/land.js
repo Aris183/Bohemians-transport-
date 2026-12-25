@@ -1,5 +1,6 @@
 // Tvar krajiny: výšky v metrech, napojení silnic a kolejí a poloha vozovky (mosty, tunely, oblouky). Jen čte stav hry; na těchhle funkcích stojí vše ostatní ve 3D světě
 // (krajina, vozidla, klepnutí) a mají je používat i budoucí ruční řízení auta a pilotování letadla.
+import { HIGH_LEN } from '../../src/lift.js';
 import { N, T, B, TILE_M, HSTEP } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { isMouth, tileCorners, foundLevel, inTunnel, tunnelAxis, bridgeAxis, bridgeRun, bridgeBase, deckHeight, btype, stopAxis, slopeAxis, dgLinks, isWired, railJoined, roadJoined, stubY, rampLevel } from '../../src/world.js';
@@ -53,7 +54,11 @@ export function deckY(x, y, t) {
   const dx = bridgeAxis(x, y) === 'x' ? 1 : 0, r = bridgeRun(x, y, dx, 1 - dx); return deckProfile(btype(state.bridge[y][x]), bridgeBase(x, y), r.i, r.len, t);
 }
 // Totéž pro most, který ještě nestojí (náhled): typ 1 až 3, výška konců base, i-té pole z len.
+// Vysoký most (lift.js) má uprostřed mostovku aspoň HIGH_M metrů nad hladinou 0, aby pod ním proplula každá loď; nájezd je dlouhý 2,3 pole a má stálý sklon s plynulým začátkem a koncem.
+export const HIGH_M = 7;
+export const humped = (base, len) => len >= HIGH_LEN && base * LEV < HIGH_M;
 export function deckProfile(type, base, i, len, t) {
+  if (humped(base, len)) { const k = Math.max(0, Math.min(1, Math.min(i + t, len - i - t) / 2.3)), e = 0.25, q = 2 * e * (1 - e); return base * LEV + (HIGH_M - base * LEV) * (k < e ? k * k / q : k > 1 - e ? 1 - (1 - k) * (1 - k) / q : (k - e / 2) / (1 - e)); }
   if (base) return base * LEV; const ramp = Math.min(2, len / 2), k = Math.max(0, Math.min(1, Math.min(i + t, len - i - t) / ramp)); return deckHeight(type, len / 2, Math.max(2, len), false) * PX * 0.16 * (1 + ramp) * k * k * (3 - 2 * k);   // nižší a delší oblouk než na 2D mapě, ve skutečném měřítku by jinak byl hrbatý
 }
 // Tunel: podlaha vede rovně mezi oběma vjezdy.

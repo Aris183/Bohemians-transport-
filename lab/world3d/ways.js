@@ -8,7 +8,8 @@ import { powerNet } from '../../src/power.js';
 import { isWired } from '../../src/world.js';
 import { BASE, FINE } from './buf.js';
 import { LAY } from './tex.js';
-import { M, LEV, PX, BED, DIRS, inM, isWater, groundY, rideY, deckY, roadArms, trackAt, wireArms, railBridgeAxis, tunnelFloor } from './land.js';
+import { HIGH_LEN } from '../../src/lift.js';
+import { humped, M, LEV, PX, BED, DIRS, inM, isWater, groundY, rideY, deckY, roadArms, trackAt, wireArms, railBridgeAxis, tunnelFloor } from './land.js';
 import { portals, CUT, cornerColor } from './ground.js';
 
 const WHITE = '#ffffff', ROAD_W = 0.35 * M, UP = 0.09, RAIL_UP = 0.13;   // o kolik leží vozovka a kolejové lože nad trávou (aby neblikaly)
@@ -113,8 +114,9 @@ export function rail(b, x, y) {
 // Kousek silnice nebo koleje od středu pole k vratům depa.
 export function stub(b, x, y, face, isRail) { const d = DOORS[face >= 0 ? face : 1]; b.sec = BASE; const p = straight(x, y, 0.5, 0.5, 0.5 + d[0] / 2, 0.5 + d[1] / 2, isRail ? RAIL_UP : UP); if (isRail) { b.strip(p, TRACK_W, WHITE, LAY.track); rails(b, p); } else b.strip(p, ROAD_W * 0.85, ASPHALT, LAY.asphalt); }
 
-export function bridge(b, x, y, kind = 0) {   // kind = druh pilířů a nosníků pro průhlednost; mostovka zůstane vidět vždy
-  const v = state.bridge[y][x]; if (!v) return; const type = btype(v), isRail = v > 3, dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx, r = bridgeRun(x, y, dx, dy), flat = !!bridgeBase(x, y), deck = DECK[type], pier = PIER[type], side = deck.map(q => q * 0.68), T = type === 3 ? 0.9 : 0.55;
+// span = jen zdvižná část zvedacího mostu (lifts3d.js): mostovka a nosníky bez pilířů, pylonů a lan.
+export function bridge(b, x, y, kind = 0, span = false) {   // kind = druh pilířů a nosníků pro průhlednost; mostovka zůstane vidět vždy
+  const v = state.bridge[y][x]; if (!v) return; const type = btype(v), isRail = v > 3, dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx, r = bridgeRun(x, y, dx, dy), base = bridgeBase(x, y), flat = !!base && !humped(base, r.len), wet = isWater(x, y), deck = DECK[type], pier = PIER[type], side = deck.map(q => q * 0.68), T = type === 3 ? 0.9 : 0.55;
   const at = (t, s, h) => dx ? [(x + t) * M, h, (y + 0.5 + s) * M] : [(x + 0.5 + s) * M, h, (y + t) * M], y0 = t => deckY(x, y, t), TS = flat ? [0, 1] : [0, 0.2, 0.4, 0.6, 0.8, 1], W = 0.37; b.sec = BASE;
   const pts = up => TS.map(t => { const q = at(t, 0, y0(t) + up); return [...q, dx ? 0 : -1, dx ? 1 : 0]; });
   for (let i = 0; i + 1 < TS.length; i++) {   // boky a spodek mostovky
@@ -124,10 +126,11 @@ export function bridge(b, x, y, kind = 0) {   // kind = druh pilířů a nosník
   if (isRail) { b.strip(pts(0.16), TRACK_W, WHITE, LAY.track, 0); rails(b, pts(0.16)); } else b.strip(pts(0.15), 0.3 * M, type === 1 ? '#b08a5c' : WHITE, type === 1 ? LAY.wood : LAY.road);
   b.kind = kind;   // pilíře a konstrukce
   const foot = isWater(x, y) ? BED : groundY(x + 0.5, y + 0.5) - 0.3, H = y0(0.5), high = flat || H > 2, post = (t, s, w, d, c = pier, lay = LAY.stone) => { const q = at(t, s, 0), hx = dx ? d : w, hz = dx ? w : d; b.box(q[0] - hx, q[0] + hx, foot, y0(t) - T + 0.05, q[2] - hz, q[2] + hz, c, { lay, noTop: true }); };
-  if (type === 1) for (const t of [0.1, 0.6]) { for (const s of [-0.3, 0.3]) post(t, s, 0.22, 0.22, pier, LAY.wood); const c = at(t, -0.33, y0(t) - T - 0.3), d = at(t, 0.33, y0(t) - T - 0.3); b.beam(...c, ...d, 0.35, pier); }
-  else if (type === 2) { if (high) post(0.5, 0, 2.6, 0.9); } else for (const t of [r.i === 0 && 0.15, r.i === r.len - 1 && 0.85]) if (t) for (const s of [-0.35, 0.35]) post(t, s, 0.75, 0.75);
-  const parts = bridgeParts(type, r.i, r.len), Z = M, bar = (q, s) => { b.sec = q[8] >= 0.026 ? BASE : FINE; b.beam(...at(q[0], s * q[1], y0(q[3]) + 0.1 + q[2] * Z), ...at(q[4], s * q[5], y0(q[7]) + 0.1 + q[6] * Z), Math.max(0.09, q[8] * M * 0.8), q[9], q[8] < 0.012); };
-  parts.side.forEach(q => { bar(q, 1); bar(q, -1); }); parts.over.forEach(q => bar(q, 1)); b.sec = BASE; b.kind = 0;
+  const legs = t => r.len < HIGH_LEN && wet ? t === 0.15 ? 0.04 : t === 0.85 ? 0.96 : t : t;   // nad vodou stojí pilíře na hranicích polí, aby mezi nimi proplula loď
+  if (span) { /* nese ho lano z věží */ } else if (type === 1) for (const t of wet ? [0.03, 0.97] : [0.1, 0.6]) { for (const s of [-0.3, 0.3]) post(t, s, 0.22, 0.22, pier, LAY.wood); const c = at(t, -0.33, y0(t) - T - 0.3), d = at(t, 0.33, y0(t) - T - 0.3); b.beam(...c, ...d, 0.35, pier); }
+  else if (type === 2) { if (wet) { if (r.i && y0(0) > 2) post(0, 0, 2.6, 0.9); } else if (high) post(0.5, 0, 2.6, 0.9); } else for (const t of [r.i === 0 && 0.15, r.i === r.len - 1 && 0.85]) if (t) for (const s of [-0.35, 0.35]) post(legs(t), s, 0.75, 0.75);
+  const parts = bridgeParts(type, r.i, r.len), Z = M, bar = (q, s) => { b.sec = q[8] >= 0.026 ? BASE : FINE; b.beam(...at(type === 3 ? legs(q[0]) : q[0], s * q[1], y0(q[3]) + 0.1 + q[2] * Z), ...at(type === 3 ? legs(q[4]) : q[4], s * q[5], y0(q[7]) + 0.1 + q[6] * Z), Math.max(0.09, q[8] * M * 0.8), q[9], q[8] < 0.012); };
+  const low = q => !span || type !== 3 || Math.max(q[2], q[6]) < 0.2; parts.side.filter(low).forEach(q => { bar(q, 1); bar(q, -1); }); parts.over.filter(low).forEach(q => bar(q, 1)); b.sec = BASE; b.kind = 0;
 }
 
 // Pole tunelu uvnitř kopce: tmavý tubus viditelný jen zevnitř (z kabiny a průhledem od portálu), podlaha s kolejemi nebo vozovkou a slabá světla na stěnách.
@@ -176,13 +179,14 @@ export function portal(b, x, y) {
 // ---------- trolej ----------
 const WIRE = 6.05, CATEN = 7.3, MAST = 8.3, DARK = '#2b2f35', STEEL = '#8b929a';
 const wideAt = (x, y) => { const o = state.bld[y][x] === B.RSTOP && state.org[y][x], s = o && state.stations.find(q => q.x === o.x && q.y === o.y); return !!s && (s.tracks || 1) > 1; };
-export function wire(b, x, y) {
+export function wire(b, x, y, span = false) {   // span: jen dráty nad zdvižnou částí mostu, bez stožáru
   if (!isWired(x, y) || state.bld[y][x] === B.RDEPOT || inTunnel(x, y)) return; const arms = wireArms(x, y); if (!arms.length) return; b.sec = FINE;
   const lines = state.rail[y][x] ? trackLines(x, y, 0) : [bridgeAxis(x, y) === 'x' ? [[x * M, 0, (y + 0.5) * M, 0, 1], [(x + 1) * M, 0, (y + 0.5) * M, 0, 1]] : [[(x + 0.5) * M, 0, y * M, -1, 0], [(x + 0.5) * M, 0, (y + 1) * M, -1, 0]]], h = q => rideY(Math.min(x + 0.999, Math.max(x + 0.001, q[0] / M)), Math.min(y + 0.999, Math.max(y + 0.001, q[2] / M))), up = isRamp(x, y);   // na náspu nese výšku už sama čára
-  for (const p of lines) for (let i = 0; i + 1 < p.length; i += p.length > 3 ? 2 : 1) { const a = p[i], c = p[Math.min(p.length - 1, i + (p.length > 3 ? 2 : 1))], ha = up ? a[1] : h(a), hc = up ? c[1] : h(c); b.beam(a[0], ha + WIRE, a[2], c[0], hc + WIRE, c[2], 0.06, DARK, true); b.beam(a[0], ha + CATEN, a[2], c[0], hc + CATEN, c[2], 0.05, '#4a4f56', true); }
+  if (state.bridge[y][x]) lines.forEach((p, j) => { if (p.length === 2) { const [a, c] = p; lines[j] = [0, 0.25, 0.5, 0.75, 1].map(t => [a[0] + (c[0] - a[0]) * t, a[1], a[2] + (c[2] - a[2]) * t, a[3], a[4]]); } });   // drát kopíruje oblouk mostu
+  for (const p of lines) for (let i = 0; i + 1 < p.length; i += p.length > 3 && !state.bridge[y][x] ? 2 : 1) { const a = p[i], c = p[Math.min(p.length - 1, i + (p.length > 3 && !state.bridge[y][x] ? 2 : 1))], ha = up ? a[1] : h(a), hc = up ? c[1] : h(c); b.beam(a[0], ha + WIRE, a[2], c[0], hc + WIRE, c[2], 0.06, DARK, true); b.beam(a[0], ha + CATEN, a[2], c[0], hc + CATEN, c[2], 0.05, '#4a4f56', true); }
   // stožár na každém třetím poli rovné trati, u souběžných kolejí společná brána
-  if (state.road[y][x] || state.tunnel[y][x] || arms.length > 2 || arms.some(a => a[0] && a[1])) return; const ax = arms[0][0] ? 'x' : 'y'; if (arms.some(a => (a[0] ? 'x' : 'y') !== ax)) return; if (!((ax === 'x' ? x : y) % 3 === 0 || arms.length === 1)) return;
-  if (lines[0].length > 2) return; const u = state.bld[y][x] === B.RSTOP && !wideAt(x, y) ? 0.95 : 0.5, P = (s, z) => { const X = ax === 'x' ? x + u : x + 0.5 + s, Y = ax === 'x' ? y + 0.5 + s : y + u; return [X * M, z, Y * M]; }, g = h(P(0, 0)), bx = ax === 'x' ? x : x - 1, by = ax === 'x' ? y - 1 : y, back = inM(bx, by) && isWired(bx, by) && state.bld[by][bx] !== B.RDEPOT && !inTunnel(bx, by);
+  if (span || state.road[y][x] || state.tunnel[y][x] || arms.length > 2 || arms.some(a => a[0] && a[1])) return; const ax = arms[0][0] ? 'x' : 'y'; if (arms.some(a => (a[0] ? 'x' : 'y') !== ax)) return; if (!((ax === 'x' ? x : y) % 3 === 0 || arms.length === 1)) return;
+  if (lines[0].length > 2 && !state.bridge[y][x]) return; const u = state.bld[y][x] === B.RSTOP && !wideAt(x, y) ? 0.95 : 0.5, P = (s, z) => { const X = ax === 'x' ? x + u : x + 0.5 + s, Y = ax === 'x' ? y + 0.5 + s : y + u; return [X * M, z, Y * M]; }, g = h(P(0, 0)), bx = ax === 'x' ? x : x - 1, by = ax === 'x' ? y - 1 : y, back = inM(bx, by) && isWired(bx, by) && state.bld[by][bx] !== B.RDEPOT && !inTunnel(bx, by);
   b.sec = BASE; const s0 = -0.36; if (!back) { const q = P(s0, 0), foot = state.bridge[y][x] ? g : groundY(q[0] / M, q[2] / M); b.box(q[0] - 0.35, q[0] + 0.35, foot - 0.3, foot + 0.25, q[2] - 0.35, q[2] + 0.35, '#b4b4ae'); b.beam(q[0], foot, q[2], q[0], g + MAST, q[2], 0.26, STEEL); }
   b.sec = FINE; b.beam(...P(back ? -1 : s0, g + MAST - 0.5), ...P(0.06, g + MAST - 0.5), 0.13, STEEL); b.beam(...P(0, g + MAST - 0.5), ...P(0, g + WIRE), 0.08, '#8a4a2a'); if (!back) b.beam(...P(s0, g + WIRE + 0.1), ...P(0, g + MAST - 0.6), 0.09, STEEL);
 }

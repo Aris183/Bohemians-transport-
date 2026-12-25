@@ -12,6 +12,7 @@ import { planPline, commitPline, subSpot, snapSub, addSub, removeSub, removeLine
 import { renewSpot, renewHint } from './renew.js';
 import { joinRails, joinRoads, nearMiss, joinStation, clearCuts, splitStation } from './raillinks.js';
 import { planSignal, toggleSignal, removeSignalAt, railsTouched } from './traffic.js';
+import { planKind, bridgeKind } from './lift.js';
 import { DOORS, tileCorners, stationAtTile, stW, stH, inMap, isCut, isRailPassable, railLaneAxis, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, laneAxis, roadJoined, isFlat, tileBase, dgBit, slopeAxis, roadSlopeOk, rawCorners, canFound, foundCost, foundLevel, bridgeAxis, countTiles, isRamp, edgeLevel } from './world.js';
 import { railProfile, isDiag, nearSlope, longClimb, FILL_MAX, CLIMB_MAX } from './railslope.js';
 import { railPath } from './railpath.js';
@@ -151,8 +152,9 @@ export function planBridge(tiles, rail) {
   if (water.some(t => state.bridge[t.y][t.x])) return fail('Tudy už most vede.');
   const ends = [a, b].filter(t => !own[t.y][t.x]);   // na koncích mostu se postaví silnice nebo kolej
   const len = water.length;
-  const options = BRIDGES.map(br => ({ id: br.id, total: len * br.cost + ends.length * (rail ? COST.rail : COST.road), fits: len <= br.max }));
-  return { ok: true, a, b, water, ends, len, options, base, rail: !!rail };
+  const kind = planKind(water, base), extra = kind === 'lift' ? COST.lift : 0;   // zvedací most má věže a stroj navíc (lift.js)
+  const options = BRIDGES.map(br => ({ id: br.id, total: extra + len * br.cost + ends.length * (rail ? COST.rail : COST.road), fits: len <= br.max }));
+  return { ok: true, a, b, water, ends, len, options, base, rail: !!rail, kind };
 }
 // Postaví most typu id podle plánu (plán se znovu ověří, mapa se mezitím mohla změnit). Vrací hlášku.
 export function buildBridge(plan, id) {
@@ -166,7 +168,7 @@ export function buildBridge(plan, id) {
   p.ends.forEach(t => { (p.rail ? state.rail : state.road)[t.y][t.x] = 1; }); if (p.rail) joinRails(line, laidOf(bare)); else joinRoads(line, roadsOf(bareR));
   const mid = p.water[p.water.length >> 1];
   spend(o.total, mid.x, mid.y);
-  return 'Postaven <b>' + br.name.toLowerCase() + (p.rail ? ' železniční' : '') + ' most</b> přes ' + fields(p.len) + (p.base ? '' : ' vody') + ' za ' + o.total + ' Kč.';
+  return 'Postaven <b>' + br.name.toLowerCase() + (p.rail ? ' železniční' : '') + (p.kind === 'lift' ? ' zvedací' : '') + ' most</b> přes ' + fields(p.len) + (p.base ? '' : ' vody') + ' za ' + o.total + ' Kč.';
 }
 
 
@@ -618,7 +620,7 @@ export function repairAllHoles() {
 export function describeTile(t) {
   const b = state.bld[t.y][t.x];
   const town = b === B.HOUSE ? townOfHouse(t.x, t.y) : null;
-  let s = b === B.RSTOP ? 'Nádraží' : b === B.RDEPOT ? 'Železniční depo' : state.rail[t.y][t.x] ? (state.road[t.y][t.x] ? 'Železniční přejezd' : 'Kolej') : b === B.STOP ? 'Průjezdná zastávka na silnici' : town ? HOUSE_NAMES[houseType(t.x, t.y)] + ' (' + town.name + ')' : b ? 'Budova' : state.road[t.y][t.x] === 2 ? 'Silnice města' : state.road[t.y][t.x] ? 'Silnice' : state.bridge[t.y][t.x] ? 'Most' : TERRAIN_NAMES[state.map[t.y][t.x]];
+  let s = b === B.RSTOP ? 'Nádraží' : b === B.RDEPOT ? 'Železniční depo' : state.rail[t.y][t.x] ? (state.road[t.y][t.x] ? 'Železniční přejezd' : 'Kolej') : b === B.STOP ? 'Průjezdná zastávka na silnici' : town ? HOUSE_NAMES[houseType(t.x, t.y)] + ' (' + town.name + ')' : b ? 'Budova' : state.road[t.y][t.x] === 2 ? 'Silnice města' : state.road[t.y][t.x] ? 'Silnice' : state.bridge[t.y][t.x] ? ({ lift: 'Zvedací most (před lodí se otevře)', high: 'Vysoký most (lodě podjedou)' })[bridgeKind(t.x, t.y)] || 'Most' : TERRAIN_NAMES[state.map[t.y][t.x]];
   if (state.tunnel[t.y][t.x]) s = (state.tunnel[t.y][t.x] > 2 ? 'Železniční tunel' : 'Silniční tunel') + (state.road[t.y][t.x] || state.rail[t.y][t.x] ? ' (vjezd)' : ' (pod kopcem)');
   if (state.hole[t.y][t.x]) s += ' s <b>výmolem</b>';
   const sl = slopeAxis(t.x, t.y), hgt = Math.min(...[0, 1].flatMap(i => [0, 1].map(j => state.hgt[t.y + j][t.x + i])));
