@@ -60,7 +60,7 @@ const ROWS = [
   ['Stříbro', 49.75565, 12.997, 7689, 'M', 2, 3, 'P', 'Mže', 'most:Most s věží, radnice:Renesanční radnice', 'iron', 1872, 'G3064919', 'Bývalé hornické město, kamenný most s branou uprostřed.'],
   ['Železná Ruda', 49.13743, 13.2352, 2096, 'M', 1, 2, 'P', '', 'kostel:Kostel s cibulovou bání, nadrazi:Nádraží na státní hranici, rozhledna:Pancíř', 'lumber sawmill', 1877, 'G3061567', 'Šumavské středisko. Hranice kdysi vedla přímo nádražní budovou.'],
   ['Plasy', 49.93449, 13.39035, 2527, 'M', 1, 2, 'P', 'Střela', 'klaster:Cisterciácký klášter', 'farm', 1873, 'G3068222', 'Obrovský barokní klášter na dubových pilotách.'],
-  ['Rabí', 49.279, 13.618, 0, 'T', 0, 2, 'P', 'Otava', 'zricenina:Rabí', 'quarry', 0, '', 'Největší zřícenina hradu v Čechách nad městečkem u Otavy.'],
+  ['Rabí', 49.279, 13.618, 0, 'M', 0, 2, 'P', 'Otava', 'zricenina:Rabí', 'quarry', 0, '', 'Největší zřícenina hradu v Čechách nad městečkem u Otavy.'],
   ['Dobřív', 49.71566, 13.68681, 1110, 'V', 0, 2, 'P', 'Klabava', 'mlyn:Vodní hamr', 'iron lumber', 0, 'G3077023', 'Funkční vodní hamr na zpracování železa.'],
   ['Konstantinovy Lázně', 49.88115, 12.97787, 927, 'V', 0, 2, 'P', '', 'kolonada:Lázeňský dům a park', '', 1901, 'G3073276', 'Malé lázně v lesích západně od Plzně.'],
   // ---- K ----
@@ -170,7 +170,7 @@ const ROWS = [
   ['Hranice', 49.54796, 17.73469, 19582, 'M', 2, 3, 'M', 'Bečva', 'zamek:Hranický zámek, synagoga:Synagoga, viadukt:Hranické viadukty, skaly:Hranická propast', 'quarry brick factory', 1847, 'G3074893', 'Cementárna, viadukty severní dráhy a nejhlubší zatopená propast.'],
   ['Šternberk', 49.73044, 17.29889, 13967, 'M', 2, 5, 'M', 'Sitka', 'hrad:Šternberk, kostel:Kostel Zvěstování Páně', 'factory', 1870, 'G3065166', 'Hrad nad velkým barokním kostelem, hodiny a textil.'],
   ['Javorník', 50.39077, 17.00272, 2967, 'M', 1, 4, 'M', '', 'zamek:Jánský Vrch', 'quarry lumber', 1897, 'G3074398', 'Zámek na skále nad posledním slezským městečkem.'],
-  ['Bouzov', 49.70426, 16.89288, 1490, 'T', 0, 2, 'M', '', 'hrad:Bouzov, skaly:Javoříčské jeskyně', 'lumber farm', 0, 'G3078885', 'Pohádkový hrad s vysokou věží, přestavěný řádem německých rytířů.'],
+  ['Bouzov', 49.70426, 16.89288, 1490, 'V', 0, 2, 'M', '', 'hrad:Bouzov, skaly:Javoříčské jeskyně', 'lumber farm', 0, 'G3078885', 'Pohádkový hrad s vysokou věží, přestavěný řádem německých rytířů.'],
   ['Velké Losiny', 50.03197, 17.04058, 2862, 'V', 0, 2, 'M', 'Losinka', 'zamek:Zámek, tovarna:Ruční papírna', 'lumber', 1873, 'G3063197', 'Ruční papírna, renesanční zámek a termální lázně.'],
   ['Příkazy', 49.6436, 17.14337, 1224, 'V', 0, 1, 'M', '', 'skanzen:Hanácké muzeum v přírodě s velkými stodolami', 'farm', 1883, 'G3067514', 'Hanácká ves s nepálenými statky a obřími stodolami.'],
   // ---- T ----
@@ -260,7 +260,7 @@ export function arrange(n, view = CESKO, { sizes = null, kraj = '', radii = [3, 
 }
 // Navržené výřezy pro příběhové mapy (důvody v NAVRH-mista.md)
 export const VIEWS = {
-  stredni: { name: 'Střední Čechy', lat: 50.02, lon: 14.62, km: 110, n: 256 },
+  stredni: { name: 'Střední Čechy', lat: 49.98, lon: 14.55, km: 115, n: 256 },
   podkrkonosi: { name: 'Podkrkonoší a Český ráj', lat: 50.50, lon: 15.55, km: 95, n: 256 },
   ostravsko: { name: 'Ostravsko a Beskydy', lat: 49.68, lon: 18.20, km: 90, n: 256 },
   jizniMorava: { name: 'Jižní Morava', lat: 49.05, lon: 16.90, km: 130, n: 256 },
