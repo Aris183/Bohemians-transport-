@@ -13,7 +13,7 @@ export function tileColor(x, y) {
   if (state.road[y][x]) col = COL.road; if (state.rail[y][x]) col = COL.rail;
   if (state.bridge[y][x] || (state.tunnel[y][x] && (state.road[y][x] || state.rail[y][x]))) col = state.bridge[y][x] ? COL.bridge : col;
   const b = state.bld[y][x];
-  if (b === B.HOUSE) col = COL.house; else if (b === B.STOP || b === B.RSTOP || b === B.LOAD || b === B.UNLOAD || b === B.PAX || b === B.PORT) col = COL.station; else if (b === B.DEPOT || b === B.RDEPOT || isAirport(b) || b === B.HELIPORT || b === B.HQ) col = COL.depot; else if (renewOf(b)) col = COL.power;
+  if (b === B.HOUSE || b === B.SIGHT) col = COL.house; else if (b === B.PLAZA) col = COL.road; else if (b === B.STOP || b === B.RSTOP || b === B.LOAD || b === B.UNLOAD || b === B.PAX || b === B.PORT) col = COL.station; else if (b === B.DEPOT || b === B.RDEPOT || isAirport(b) || b === B.HELIPORT || b === B.HQ) col = COL.depot; else if (renewOf(b)) col = COL.power;
   return col;
 }
 let panel, cv, g, base, bg, visible = false, dragging = false;

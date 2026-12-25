@@ -52,5 +52,10 @@
 - ✅ Místo „Otoč telefon na šířku“ rovnou uvítací obrazovka na šířku s názvem a historickým obrázkem (zatím návrh 1, autor vybírá ze 4).
 
 ## 9. Skutečná místa (25. 12.)
-- 🔧 Nejen Praha: podklady k víc českým městům a vesnicím (`src/places.js`, `NAVRH-mista.md`), hlavně pro budoucí příběhovou část se skutečnou mapou.
+- ✅ Nejen Praha: podklady k víc českým městům a vesnicím (`src/places.js`, `NAVRH-mista.md`), hlavně pro budoucí příběhovou část se skutečnou mapou.
 - ☐ Další města s vlastní poznatelnou stavbou ve hře (podle pořadí z podkladů).
+
+## 10. Městská doprava (25. 12.)
+- ☐ Autobus vozí lidi i v rámci jednoho města.
+- ☐ Zastávky hráče jsou poznat: vlastní označník s názvem.
+- ☐ Menší autobusy pro méně lidí s nižšími provozními náklady, které se ve městě vyplatí.

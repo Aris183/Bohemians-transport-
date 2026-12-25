@@ -7,10 +7,12 @@ import { GRID, gridCode as GC } from './gridview.js';
 import { WHEEL } from './wheels3d.js';
 import { CROP_U, cropGLSL } from './crops.js';
 
-const NAMES = ['plain', 'grass', 'forest', 'sand', 'field', 'road', 'asphalt', 'track', 'concrete', 'stone', 'roof', 'plaster', 'wood', 'brick', 'gravel', 'sheet', 'corn', 'dirtroad'];
+import { FACES, FACE_M } from './facade.js';
+
+const NAMES = ['plain', 'grass', 'forest', 'sand', 'field', 'road', 'asphalt', 'track', 'concrete', 'stone', 'roof', 'plaster', 'wood', 'brick', 'gravel', 'sheet', 'corn', 'dirtroad', ...FACES];
 export const LAY = Object.fromEntries(NAMES.map((n, i) => [n, i]));
 //                    plain grass forest sand field road asph track conc stone roof plast wood brick gravel sheet corn dirt
-export const LAY_M = [4,    12,   12,    12,  12,   12,  8,   6,    6,   5,    4,   6,    3,   3,    8,     4,    12,  12];   // kolik metrů zabere jeden vzor
+export const LAY_M = [4,    12,   12,    12,  12,   12,  8,   6,    6,   5,    4,   6,    3,   3,    8,     4,    12,  12, ...FACES.map(() => 6)];   // kolik metrů zabere jeden vzor
 const S = 256;
 
 function rng(s) { return () => (s = (s * 48271) % 2147483647) / 2147483647; }
@@ -39,6 +41,7 @@ const M = {   // u = vodorovně (0 až S), v = svisle
   brick(g, r) { fill(g, 214); for (let y = 0; y < 32; y++) for (let x = -1; x < 12; x++) { g.fillStyle = grey(172 + r() * 52); const X = x * 21.33 + (y % 2) * 10.66; g.fillRect(X + 0.8, y * 8 + 0.8, 19.8, 6.4); } },
   gravel(g, r) { fill(g, 200); blobs(g, r, 24, 160, 230, 40, 0.35); speck(g, r, 3600, 140, 245, 4, 3, 0.4); },
   sheet(g, r) { for (let i = 0; i < 16; i++) { const k = g.createLinearGradient(i * 16, 0, i * 16 + 16, 0); k.addColorStop(0, grey(168)); k.addColorStop(0.35, grey(228)); k.addColorStop(1, grey(190)); g.fillStyle = k; g.fillRect(i * 16, 0, 16, S); } blobs(g, r, 10, 170, 225, 40, 0.25); },
+  ...FACE_M,
 };
 export function layers(aniso = 4) {
   const cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d', { willReadFrequently: true }), data = new Uint8Array(S * S * 4 * NAMES.length);

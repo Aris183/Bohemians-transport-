@@ -2,6 +2,7 @@
 import { N, B } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { isRamp, railJoined, dgLinks, tileCorners, onRamp, inTunnel, tunnelAxis, bridgeAxis, bridgeRun, bridgeBase, btype, laneAxis, slopeAxis, stopAxis, DOORS } from '../../src/world.js';
+import { stoneBridge } from './sights3d.js';
 import { bridgeParts, DECK, PIER } from '../../src/bridgeart.js';
 import { isCrossing, crossingRailAxis } from '../../src/crossing.js';
 import { powerNet } from '../../src/power.js';
@@ -117,7 +118,7 @@ export function stub(b, x, y, face, isRail) { const d = DOORS[face >= 0 ? face :
 // span = jen zdvižná část zvedacího mostu (lifts3d.js): mostovka a nosníky bez pilířů, pylonů a lan.
 export function bridge(b, x, y, kind = 0, span = false) {   // kind = druh pilířů a nosníků pro průhlednost; mostovka zůstane vidět vždy
   const v = state.bridge[y][x]; if (!v) return; const type = btype(v), isRail = v > 3, dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx, r = bridgeRun(x, y, dx, dy), base = bridgeBase(x, y), flat = !!base && !humped(base, r.len), wet = isWater(x, y), deck = DECK[type], pier = PIER[type], side = deck.map(q => q * 0.68), T = type === 3 ? 0.9 : 0.55;
-  const at = (t, s, h) => dx ? [(x + t) * M, h, (y + 0.5 + s) * M] : [(x + 0.5 + s) * M, h, (y + t) * M], y0 = t => deckY(x, y, t), TS = flat ? [0, 1] : [0, 0.2, 0.4, 0.6, 0.8, 1], W = 0.37; b.sec = BASE;
+  const at = (t, s, h) => dx ? [(x + t) * M, h, (y + 0.5 + s) * M] : [(x + 0.5 + s) * M, h, (y + t) * M], y0 = t => deckY(x, y, t), TS = flat ? [0, 1] : [0, 0.2, 0.4, 0.6, 0.8, 1], W = 0.37; b.sec = BASE; if (!isRail && !span && stoneBridge(b, x, y, dx, r.i, r.len)) return;
   const pts = up => TS.map(t => { const q = at(t, 0, y0(t) + up); return [...q, dx ? 0 : -1, dx ? 1 : 0]; });
   for (let i = 0; i + 1 < TS.length; i++) {   // boky a spodek mostovky
     const [p, q] = [TS[i], TS[i + 1]], a = y0(p), c = y0(q); for (const s of [-W, W]) b.poly([at(p, s, a - T), at(q, s, c - T), at(q, s, c + 0.12), at(p, s, a + 0.12)], dx ? [0, 0, s] : [s, 0, 0], side, type === 1 ? LAY.wood : LAY.plain); b.poly([at(p, -W, a - T), at(q, -W, c - T), at(q, W, c - T), at(p, W, a - T)], [0, -1, 0], side.map(z => z * 0.8), 0);

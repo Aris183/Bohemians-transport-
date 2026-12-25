@@ -2,7 +2,7 @@
 // Stromy se kreslí zvlášť jako instance (jeden tvar mnohokrát), viz treespots.js, trees.js a grove.js.
 import { N, T, B, SIZE, RENEW, STATION_TYPES } from '../../src/config.js';
 import { state } from '../../src/state.js';
-import { heliportParts, houseModel, industryModel, plantLv, renewModel, platformModel, stopModel, depotModel, airportParts, hqModel } from '../../src/cabtown.js';
+import { heliportParts, industryModel, plantLv, renewModel, platformModel, stopModel, depotModel, airportParts, hqModel } from '../../src/cabtown.js';
 import { hqKey } from '../../src/hqart.js';
 import { block, post, mark } from '../../src/cab3d.js';
 import { PADS } from '../../src/heli.js';
@@ -17,6 +17,8 @@ import { M, LEV, DIRS, inM, hash, groundY, roadArms, floorLevel } from './land.j
 import { stub } from './ways.js';
 import { steps, frontDrop } from './plinth.js';
 import { KIND, outlined } from './seekind.js';
+import { homeAt } from './houses3d.js';
+import { sights } from './sights3d.js';
 
 export const INDS = [['lumber', B.LUMBER], ['sawmill', B.SAWMILL], ['coal', B.COAL], ['power', B.POWER], ['quarry', B.QUARRY], ['brick', B.BRICK], ['farm', B.FARM], ['mill', B.MILL], ['well', B.WELL], ['tower', B.TOWER], ['iron', B.IRON], ['smelter', B.SMELTER], ['factory', B.FACTORY], ['hopyard', B.HOPYARD], ['brewery', B.BREWERY], ['vineyard', B.VINEYARD], ['border', B.BORDER], ['nuclear', B.NUCLEAR]];
 const cache = new Map(), once = (k, fn) => { let m = cache.get(k); if (!m) cache.set(k, m = fn()); return m; };
@@ -39,14 +41,14 @@ const borderModel = () => once('border', () => {   // hraniční nádraží: bud
 const rotorless = kind => once('rn' + kind, () => { const m = renewModel(kind, 0); return compile(kind === 'wind' ? { ...m, parts: m.parts.slice(0, 4) } : m, { kind: 'plant', lay: () => LAY.plain }); });
 export const bladeModel = () => once('blade', () => { const m = renewModel('wind', 0), t = compile({ ...m, parts: m.parts.slice(4) }, { kind: 'plant', lay: () => LAY.plain }); for (let i = 0; i < t.n; i++) t.pos[i * 3 + 1] -= 40; return t; });   // vrtule: osa otáčení v počátku
 
-function house(b, x, y) {
-  const type = state.house[y][x] % 8, v = Math.floor(hash(x, y) * 97), md = once('h' + type + v % 3, () => compile(houseModel(type, v % 3), { kind: 'house' })), lv = floorLevel(x, y), g = (lv >= 0 ? lv : state.hgt[y][x]) * LEV;
+function house(b, x, y) {   // podoby domů: houses3d.js
+  const o = homeAt(x, y), v = Math.floor(hash(x, y) * 97), lv = floorLevel(x, y), g = (lv >= 0 ? lv : state.hgt[y][x]) * LEV;
   const near = DIRS.filter(([dx, dy]) => inM(x + dx, y + dy) && state.road[y + dy][x + dx]); if (lv >= 0 && near.length > 1) near.splice(0, 9, near.reduce((a, q) => frontDrop(x, y, q, g) < frontDrop(x, y, a, g) - 0.5 ? q : a));   // ve svahu vchod ze strany, kde je silnice nejvýš
-  const d = near.length ? near[v % near.length] : DIRS[v % 4], ang = angOf(...d), h2 = hash(x + 31, y + 7), h3 = hash(x + 3, y + 77), tint = [0.9 + h2 * 0.16, 0.9 + (h2 * 0.6 + h3 * 0.4) * 0.15, 0.88 + h3 * 0.18];
-  b.model(md, (x + 0.5) * M, g, (y + 0.5) * M, ang, tint, v % 2 === 1); const door = (type === 4 ? 1.9 : type === 1 ? -1.5 : type === 2 || type === 0 || type > 5 ? -1.8 : 0) * (v % 2 ? -1 : 1); if (lv >= 0) steps(b, x, y, d, door, g);
+  const d = o.sq || (near.length ? near[v % near.length] : DIRS[v % 4]), ang = angOf(...d), door = o.md.door * (o.mirror ? -1 : 1);
+  b.model(o.md, (x + 0.5) * M, g, (y + 0.5) * M, ang, o.tint, o.mirror); if (lv >= 0) steps(b, x, y, d, door, g);
   // chodník k silnici a plot zahrady
   const at = (a, l, h) => [(x + 0.5) * M + a * Math.cos(ang) - l * Math.sin(ang), g + h, (y + 0.5) * M + a * Math.sin(ang) + l * Math.cos(ang)];
-  if (type < 4) { b.poly([at(3, door - 0.75, 0.05), at(6, door - 0.75, 0.05), at(6, door + 0.75, 0.05), at(3, door + 0.75, 0.05)], [0, 1, 0], '#b8b2a2', LAY.concrete); b.sec = FINE; const c = ['#e9e4d4', '#8a6a48', '#6f8a5a'][v % 3]; for (const l of [-5.8, 5.8]) b.poly([at(-5.8, l, 0), at(5.8, l, 0), at(5.8, l, 1), at(-5.8, l, 1)], [-Math.sin(ang), 0, Math.cos(ang)], c, LAY.wood), b.poly([at(-5.8, l, 0), at(5.8, l, 0), at(5.8, l, 1), at(-5.8, l, 1)], [Math.sin(ang), 0, -Math.cos(ang)], c, LAY.wood); b.sec = BASE; }
+  if (o.type < 4 && !o.row) { b.poly([at(3, door - 0.75, 0.05), at(6, door - 0.75, 0.05), at(6, door + 0.75, 0.05), at(3, door + 0.75, 0.05)], [0, 1, 0], '#b8b2a2', LAY.concrete); if (o.type > 2) return; b.sec = FINE; const c = ['#e9e4d4', '#8a6a48', '#6f8a5a'][v % 3]; for (const l of [-5.8, 5.8]) b.poly([at(-5.8, l, 0), at(5.8, l, 0), at(5.8, l, 1), at(-5.8, l, 1)], [-Math.sin(ang), 0, Math.cos(ang)], c, LAY.wood), b.poly([at(-5.8, l, 0), at(5.8, l, 0), at(5.8, l, 1), at(-5.8, l, 1)], [Math.sin(ang), 0, -Math.cos(ang)], c, LAY.wood); b.sec = BASE; }
 }
 function airport(b, st) {
   const L = layoutOf(st), big = !!st.big, g = groundY(st.x + 1.5, st.y + 1.5), X = v => (st.x + v) * M, Y = v => (st.y + v) * M, rect = (x0, y0, x1, y1, h, c, lay) => b.poly([[X(x0), g + h, Y(y0)], [X(x1), g + h, Y(y0)], [X(x1), g + h, Y(y1)], [X(x0), g + h, Y(y1)]], [0, 1, 0], c, lay), pave = L.grass ? '#a99c78' : '#93959a', pl = L.grass ? LAY.dirtroad : LAY.concrete; b.kind = 0;   // dráhy a plochy zůstanou vidět vždy
@@ -99,7 +101,7 @@ function station(b, st) {
 export function objects(b, x0, y0, x1, y1) {   // b.kind = druh pro průhlednost, outlined = obrys úplně skryté stavby (see3d.js)
   const here = o => o.x >= x0 && o.y >= y0 && o.x < x1 && o.y < y1; b.sec = BASE; b.kind = KIND.houses;
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (state.bld[y][x] === B.HOUSE && state.house[y][x]) house(b, x, y);
-  b.kind = KIND.industry; for (const [key, code] of INDS) for (const m of state.inds[key] || []) if (here(m)) { outlined(b, m); const z = SIZE[code] / 2; b.model(code === B.BORDER ? borderModel() : plantModel(code, plantLevel(code, m)), (m.x + z) * M, groundY(m.x + z, m.y + z), (m.y + z) * M, 0); }
+  sights(b, here); b.kind = KIND.industry; for (const [key, code] of INDS) for (const m of state.inds[key] || []) if (here(m)) { outlined(b, m); const z = SIZE[code] / 2; b.model(code === B.BORDER ? borderModel() : plantModel(code, plantLevel(code, m)), (m.x + z) * M, groundY(m.x + z, m.y + z), (m.y + z) * M, 0); }
   b.kind = KIND.stations; { const q = state.firm.hq; if (q && here(q)) { outlined(b, q); const k = hqKey(q); b.model(once('hq' + k, () => compile(hqModel(k), { kind: 'plant' })), (q.x + 1) * M, groundY(q.x + 1, q.y + 1), (q.y + 1) * M, 0); } }   // sídlo firmy
   for (const s of state.stations) if (here(s)) { if (!s.air && !s.heli && !s.rail) outlined(b, s, s.size || 1, s.sizeH); station(b, s); b.kind = KIND.stations; }
   for (const d of state.depots) if (!d.air && !d.heli && !d.port && here(d)) { const f = [[1, 0], [0, 1], [-1, 0], [0, -1]][d.face >= 0 ? d.face : 1]; b.kind = 0; stub(b, d.x, d.y, d.face, d.rail); b.kind = KIND.stations; outlined(b, d); b.model(depotMd(!!d.rail), (d.x + 0.5) * M, groundY(d.x + 0.5, d.y + 0.5), (d.y + 0.5) * M, angOf(...f)); }
