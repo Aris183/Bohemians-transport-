@@ -452,6 +452,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `seasons.js` | Vzhled podle období: `look` (podoba listí, stupeň sněhu 0–3 a otisk `key` pro mezipaměti), barvy a pomůcka `snowOn` pro plochy otočené nahoru. Bloky podkladu se při změně `look.key` překreslují po jednom za snímek a prolnou se. |
 | `weatherart.js` | Kapky a vločky přes obraz mapy i kabiny. |
 | `treeart.js` | Vzhled stromů na mapě: druhy, barvy, stíny a jejich rozmístění na poli. |
+| `overtake.js`, `swap.js` | Předjíždění a otáčení aut na konečné; výměna starých aut a autobusů za nové. |
 | `sights.js`, `squares.js`, `praha.js`, `suchdol.js`, `cities.js`, `castles.js`, `sightinfo.js` | Památky a jejich umístění, náměstí, Praha, Suchdol nad Lužnicí, stavby a jména měst, hrady s turisty, texty panelů. |
 | `houseart.js` | Podoby domů podle roku stavby (38 stylů, hotové obrázky v mezipaměti). Rok stavby je v mřížce `state.hyr` (rok − 1700), předlohy v `NAVRH-fotky-domu.md`. |
 | `railslope.js` | Výškový průběh kolejí ve svahu: násep, stoupání, cena, zákaz prudkých míst (šikmé koleje, oblouky a rovné koleje, které na ně navazují). |

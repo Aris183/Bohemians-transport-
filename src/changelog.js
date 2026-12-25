@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.176', d: '25. 12. 2026', name: 'Hromadná výměna starých vozidel', items: [
+    'V přehledu Vozidla je tlačítko <b>♻️ Vyměnit stará za nová</b>. Nejdřív ukáže, co se za co vymění a kolik to bude stát.',
+    'Auta a autobusy si samy zajedou do depa, vymění se za nejnovější model a <b>pokračují ve své trase</b>. Platíš jen rozdíl proti ceně starého.',
+    'Jedno vozidlo vyměníš v jeho panelu. Vlaků, letadel a lodí se to zatím netýká.',
+  ] },
   { v: '0.175', d: '25. 12. 2026', name: 'Auta se na konečné neprolínají', items: [
     'Když se auto na vytížené zastávce <b>otáčí zpátky</b> a vedlejší pruh je obsazený, vyjede ve svém pruhu a zařadí se až za stojícím autem, nebo chvíli počká. Dřív do stojícího auta občas vjelo.',
   ] },

@@ -1,5 +1,6 @@
 // Vozidla: nákladní auto (dřevo) a autobus (cestující). Obě žijí v state.trucks, autobus má type = 'bus'.
 // Nákup, trasa (odkud/kam) a chování. Vozidlo má vlastní stav (poloha, náklad, trasa, úkol).
+import { swapNow } from './swap.js';
 import { startPass, steerPass, turnPass, turnHolds, parked, ROOM } from './overtake.js';
 import { BEER, B, AIR, AIR_YEAR, EV, DAY_TICKS, SIZE, CARGO, INDUSTRY_TYPES, COST, TRUCK_CAP, TRUCK_SPEED, TRAIN_UPHILL_FULL, WAGON_CAP, LOCOS, WAGONS, wagonsFit, START_YEAR, RATE, FREIGHT_DIST, SHIP, SELL_FLOOR, nearOf, TRUCK_KMH, TRUCK_LIFE, bridgeType,
   HELI, UPHILL_SPEED, LOAD_WAIT_DAYS, BUS_CAP, MAIL_CAP, BUS_DWELL, PAX_MIN_FACTOR, PAX_ONTIME_SPEED, PAX_ONTIME_DAYS, OLD_FACTOR, BREAKDOWN_DAYS, SERVICE_AT, HOLE_DAMAGE, TOWER_STOCK_MAX, SMELTER_STOCK_MAX } from './config.js';
@@ -889,6 +890,7 @@ export function stepTruck(k) {
   if (k.returning || k.service) {   // cesta zpět do depa (na parkování nebo do servisu)
     const rx = Math.round(k.x), ry = Math.round(k.y), o = state.org[ry][rx], h = k.home;
     if (o && o.x === h.x && o.y === h.y) {
+      if (k.swap) swapNow(k);   // objednaná výměna za nový model (swap.js)
       if (!k.chg || (k.cond ?? 100) < EV.repairAt) repairTruck(k); k.noRoute = false; k.resv = null;   // kdo si jede jen pro proud, platí opravu až při horším stavu
       if (k.service) { k.service = false; if (plugIn(k)) return; k.wait = 20; return; }   // po servisu pokračuje v trase
       if (isPax(k)) { k.load = 0; k.at = null; }   // v depu cestující vystoupí (bez placení)

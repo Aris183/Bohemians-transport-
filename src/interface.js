@@ -1,4 +1,5 @@
 // Horní lišta, tlačítka dole (hlavní nabídka a podnabídka Cesty), panel náhledu stavby, panely nahoře (budova, auto, banka, výběr mostu).
+import { swapPlan, swapModel, swapPrice, swapFix, orderSwap, cancelSwap } from './swap.js';
 import { SAND } from './config.js';
 import { canGrow, plotCost, plotsAround } from './sandpit.js';
 import { weatherInfo } from './weather.js';
@@ -437,6 +438,8 @@ function drawTruck(k) {
     tp.appendChild(h('div', bad ? '⚠️ <b class="neg">' + bad + '</b>' :
       '<small>Vzdálenost ' + dist + ' polí · ' + (isMail(k) ? 'platba' : 'jízdné') + ' až ' + Math.round(k.air || k.heli ? airFare(k, dist) : isMail(k) ? RATE.mailBase + RATE.mailTile * dist : a && b && cityBus(k) && stationTown(a) === stationTown(b) ? cityFare(dist) : RATE.paxBase + RATE.paxTile * dist) + ' Kč za ' + (isMail(k) ? 'kus pošty' : 'člověka') + (a && b && cityBus(k) && stationTown(a) === stationTown(b) ? ' po městě' : '') + ' (při pomalé jízdě méně)</small>', 'full'));
   }
+  if (k.swap) tp.appendChild(btn('♻️ Zrušit výměnu', () => { cancelSwap(k); showTruck(k); }, 'wide'));
+  else if (swapModel(k) && !swapFix(k)) { const m = swapModel(k), p = swapPrice(k), b = btn('♻️ Vyměnit za ' + m.name + ' (' + p + ' Kč)', () => { const out = k.out; say(orderSwap(k) ? out ? vehName(k) + ' jede do depa na výměnu.' : vehName(k) + ' je teď <b>' + m.name + '</b>.' : 'Výměna se nepovedla, chybí peníze.'); refreshHud(); showTruck(k); }, 'wide'); b.disabled = state.money < p; tp.appendChild(b); }
   // vlaječka: zelená = jede podle trasy, červená = stojí v depu (jedoucí auto se pošle zpět)
   const ride = k.out && page.ride(k); if (ride) tp.appendChild(btn(ride[0], () => { ride[1](); if (state.truckSel === k) showTruck(k); }, 'wide'));   // 2D: pohled z kabiny, 3D: sledování kamerou
   const cab = k.out && page.cab && page.cab(k); if (cab) tp.appendChild(btn(cab[0], cab[1], 'wide ok'));
@@ -483,6 +486,20 @@ function showMoney(p) {
   p.appendChild(h('div', '<small>Peníze ' + w.money + ' Kč − dluh ' + w.loan + ' Kč + vozidla (prodejní cena) ' + w.cars + ' Kč + stavby (30 % ceny) ' + w.infra + ' Kč + zisk za tři roky ' + w.good + ' Kč' + (w.stakes ? ' + podíly v konkurenci ' + w.stakes + ' Kč' : '') + '</small><br><b>Hodnota firmy: <span class="' + (worth < 0 ? 'neg' : '') + '">' + worth + ' Kč</span></b>', 'full'));
 }
 const closeFleet = () => { openPanel(null); refreshButtons(); };
+// Hromadná výměna starých aut a autobusů (swap.js): nejdřív tlačítko s počtem, po klepnutí rozpis a potvrzení.
+let swapOpen = false;
+function swapBox(sw, list) {
+  const n = sw.can.length, box = h('div', '', 'full'), row = h('div', '', 'orow'); box.id = 'swapbox';
+  if (sw.due) { box.appendChild(h('small', '♻️ Na výměnu jede do depa: <b>' + sw.due + '</b>')); row.appendChild(btn('Zrušit objednané výměny', () => { list.forEach(cancelSwap); showFleet(); })); }
+  if (sw.all.length && !swapOpen) row.appendChild(btn('♻️ Vyměnit stará za nová (' + sw.all.length + ')', () => { swapOpen = true; showFleet(); }));
+  if (sw.all.length && swapOpen) {
+    const by = new Map(); sw.can.forEach(k => { const key = modelOf(k).name + ' → <b>' + swapModel(k).name + '</b>', q = by.get(key) || [0, 0]; q[0]++; q[1] += swapPrice(k); by.set(key, q); });
+    box.appendChild(h('div', (n ? [...by].map(([t, [c, p]]) => c + '× ' + t + ' <small>(' + p + ' Kč)</small>').join('<br>') : '<b class="neg">Na výměnu teď nemáš peníze.</b>') + '<br><small>Cena je po odečtení toho, co dostaneš za staré. ' + (n && n < sw.all.length ? 'Peníze stačí na ' + n + ' z ' + sw.all.length + ', začne se nejstaršími. ' : '') + 'Každé vozidlo si zajede do depa a pak pokračuje ve své trase.</small>'));
+    if (n) { const b = btn('Vyměnit ' + n + ' za ' + sw.cost + ' Kč', () => { let done = 0, go = 0; sw.can.forEach(k => { const out = k.out; if (orderSwap(k)) out ? go++ : done++; }); swapOpen = false; say('♻️ ' + (done ? 'Vyměněno v depu: ' + done + '. ' : '') + (go ? 'Do depa na výměnu jede: ' + go + '.' : '')); refreshHud(); showFleet(); }); b.className = 'ok'; row.appendChild(b); }
+    row.appendChild(btn('Zpět', () => { swapOpen = false; showFleet(); }));
+  }
+  box.appendChild(row); return box;
+}
 function showFleet() { keep(el('fp'), fleetView + fleetFilter, drawFleet); }
 function drawFleet() {
   const p = el('fp'); fleetAt = Date.now();
@@ -500,6 +517,7 @@ function drawFleet() {
   const sorts = h('div', '', 'tabs'); sorts.appendChild(h('small', 'Řadit: '));
   [['id', 'číslo'], ['profit', 'zisk'], ['age', 'stáří']].forEach(([key, name]) => { const b = btn(name, () => { fleetSort = key; showFleet(); }); if (key === fleetSort) b.className = 'on'; sorts.appendChild(b); });
   p.appendChild(sorts);
+  const sw = swapPlan(list); if (sw.all.length || sw.due) p.appendChild(swapBox(sw, list));
   const box = h('div', '', 'fl');
   if (!list.length) box.appendChild(h('small', all.length ? 'V tomto filtru nic není.' : 'Zatím nemáš žádné vozidlo. Kup ho v depu.'));
   list.forEach(k => {
