@@ -42,11 +42,15 @@
 - ☐ (až úplně poslední) Pískovna: zvětšující se jáma s vodou, těžební loďka, dokupování pozemků v okolí.
 
 ## 7. Létání
-- ☐ Řízení letadla.
-- ☐ Parašutista: výskok, padák, přistání.
-- ☐ Pád letadla rozbije dům, silnici, depo, koleje, vlak, zastávku nebo stromy; továrny vydrží.
+- ✅ Řízení letadla.
+- ✅ Parašutista: výskok, padák, přistání.
+- ✅ Pád letadla rozbije dům, silnici, depo, koleje, vlak, zastávku nebo stromy; továrny vydrží.
 
 ## 8. Spuštění hry (25. 12. ráno)
 - ✅ Tlačítko „Ukončit hru“ (uloží a zavře).
 - ✅ Tlačítko celé obrazovky; po odchodu ze hry a návratu nejde schovat lišta prohlížeče.
 - ✅ Místo „Otoč telefon na šířku“ rovnou uvítací obrazovka na šířku s názvem a historickým obrázkem (zatím návrh 1, autor vybírá ze 4).
+
+## 9. Skutečná místa (25. 12.)
+- 🔧 Nejen Praha: podklady k víc českým městům a vesnicím (`src/places.js`, `NAVRH-mista.md`), hlavně pro budoucí příběhovou část se skutečnou mapou.
+- ☐ Další města s vlastní poznatelnou stavbou ve hře (podle pořadí z podkladů).

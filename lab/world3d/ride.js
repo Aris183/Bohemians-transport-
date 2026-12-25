@@ -10,6 +10,7 @@ import { inTunnel, isMouth } from '../../src/world.js';
 import { S3, now } from './main.js';
 import { cover } from './weather3d.js';
 import { warmCut } from './see3d.js';
+import { mountFly, openFly, closeFly, flyFrame } from './flyui.js';
 import { M, WATER_Y, groundY, rideY, inM } from './land.js';
 
 const LENS = 48, NEAR = 0.25, METRES = 300;   // METRES: výškoměr stejně jako v kabině letadla ve 2D (1 pole výšky = 300 m)
@@ -33,16 +34,18 @@ function measure(k, r) {
 export function openRide(k) {
   if (R) closeRide(); if (!k.out || !state.trucks.includes(k)) return; const g = S3.rig;
   R = { k, mode: '', was: { x: g.gx, z: g.gz, d: g.gd, az: g.gaz, tilt: g.gtilt, follow: g.follow && g.follow.k }, ...measure(k, S3.fleet.rec.get(k)) };
-  g.follow = null; g.off = null; g.keys.clear(); watch.k = k; watch.sp = 0; text = ''; look = lookV = hold = 0; document.body.classList.add('ride'); root.style.display = 'block'; setMode('cab'); openDrive(k);
+  g.follow = null; g.off = null; g.keys.clear(); watch.k = k; watch.sp = 0; text = ''; look = lookV = hold = 0; document.body.classList.add('ride'); root.style.display = 'block'; setMode('cab'); openDrive(k); openFly(k);
   if (skip) want = true; else history.pushState({ kabina: 1 }, '');   // tlačítko Zpět v telefonu zavře kabinu, ne stránku
 }
 export function closeRide(back) {
-  if (!R) return; const g = S3.rig, w = R.was, f = w.follow && S3.fleet.list.find(q => q.k === w.follow); closeDrive(); R = null; watch.k = null; cover.on = false; S3.fleet.hide = null; g.auto = null; g.lens = 0; g.cam.up.set(0, 1, 0); g.size(g.w, g.h); g.look(w.x / M, w.z / M, w.d, w.az, w.tilt, true); g.follow = f || null; g.step(0);
+  if (!R) return; closeFly(); const g = S3.rig, w = R.was, f = w.follow && S3.fleet.list.find(q => q.k === w.follow); closeDrive(); R = null; watch.k = null; cover.on = false; S3.fleet.hide = null; g.auto = null; g.lens = 0; g.cam.up.set(0, 1, 0); g.size(g.w, g.h); g.look(w.x / M, w.z / M, w.d, w.az, w.tilt, true); g.follow = f || null; g.step(0);
   document.body.classList.remove('ride'); root.style.display = 'none'; state.hudDirty = true; if (!back) { if (want) want = false; else { skip++; history.back(); } }
 }
+// Kamera se místo vozidla dívá na skokana nebo na místo pádu (flyui.js); null = zpět do kabiny.
+function see(fn, back) { if (!R) return; R.over = fn; R.back = fn ? back : measure(R.k, record()).back; setMode(fn ? 'back' : 'cab'); }
 function setMode(m) {
   const g = S3.rig, r = record(); R.mode = m; C.fresh = true; look = lookV = 0; root.className = m; for (const b of el('rdmode').children) b.classList.toggle('on', b.dataset.m === m); S3.fleet.hide = m === 'cab' ? R.k : null; if (m === 'back') warmCut();
-  if (m === 'free') { g.auto = null; g.lens = 0; g.cam.up.set(0, 1, 0); g.size(g.w, g.h); S3.fleet.pose(r, now, P); g.look(P.x / M, P.z / M, clamp(R.back[0] * 4, 70, 160), P.yaw + Math.PI + 0.6, 0.5, true); g.follow = r || null; }
+  if (m === 'free') { g.auto = null; g.lens = 0; g.cam.up.set(0, 1, 0); g.size(g.w, g.h); (R.over ? R.over(P, now) : S3.fleet.pose(r, now, P)); g.look(P.x / M, P.z / M, clamp(R.back[0] * 4, 70, 160), P.yaw + Math.PI + 0.6, 0.5, true); g.follow = r || null; }
   else { g.follow = null; g.auto = step; g.lens = LENS; g.size(g.w, g.h); step(0); }
 }
 
@@ -50,9 +53,9 @@ function setMode(m) {
 const covered = (fx, fy) => { const x = Math.floor(fx), y = Math.floor(fy); return inM(x, y) && state.tunnel[y][x] > 0 && (inTunnel(x, y) || isMouth(x, y)); };
 const under = (fx, fy) => { const x = Math.floor(fx), y = Math.floor(fy); return inM(x, y) && inTunnel(x, y); };
 function step(dt) {
-  const g = S3.rig, k = R.k, cab = R.mode === 'cab', r = record(), a = q => C.fresh ? 1 : 1 - Math.exp(-dt * q); if (!S3.fleet.pose(r, now, P) && C.fresh && r) { P.x = r.x; P.y = r.y; P.z = r.z; P.yaw = r.dir || 0; P.pit = P.rol = 0; }   // v depu nebo hangáru kamera stojí, kde byla
+  const g = S3.rig, k = R.k, cab = R.mode === 'cab', r = record(), a = q => C.fresh ? 1 : 1 - Math.exp(-dt * q); if (R.over) R.over(P, now); else if (!S3.fleet.pose(r, now, P) && C.fresh && r) { P.x = r.x; P.y = r.y; P.z = r.z; P.yaw = r.dir || 0; P.pit = P.rol = 0; }   // v depu nebo hangáru kamera stojí, kde byla
   if (hold) look = clamp(look + hold * 1.9 * dt, -2.3, 2.3); else if (!drag && cab) { look *= Math.exp(-dt * 3.2); lookV *= Math.exp(-dt * 2.4); }   // po puštění se pohled z kabiny vrátí dopředu
-  if (r && r.turned !== C.turned) { C.turned = r.turned; C.fresh = true; }   // vlak se otočil: kamera je rovnou na druhém konci
+  if (r && !R.over && r.turned !== C.turned) { C.turned = r.turned; C.fresh = true; }   // vlak se otočil: kamera je rovnou na druhém konci
   const air = isPlane(k) || isHeli(k), rail = isTrain(k); C.yaw += wrap(P.yaw - C.yaw) * a(cab ? (rail || air ? 9 : 7) : 3.2); C.pit += (P.pit - C.pit) * a(5); C.rol += (P.rol - C.rol) * a(6);
   if (Math.hypot(P.x - C.x, P.z - C.z) > 60) C.fresh = true; C.x = P.x; C.z = P.z; C.y += (P.y - C.y) * a(air ? 20 : 11);
   const c = Math.cos(C.yaw), s = Math.sin(C.yaw), p = g.cam.position, fx = P.x / M, fy = P.z / M, ahead = 1.6; let tx, ty, tz;
@@ -86,12 +89,12 @@ function dash() {
 }
 // Každý snímek po kroku kamery.
 export function rideFrame() {
-  if (!R) return; if (!state.trucks.includes(R.k) || state.bankrupt) return closeRide(); driveFrame(10 - 84, 106 - 96, 1); dash(); root.classList.toggle('sunk', R.mode === 'cab' && S3.rig.cam.position.y < WATER_Y);
+  if (!R) return; const stay = flyFrame(performance.now()); if (!R) return; if (!stay && !state.trucks.includes(R.k) || state.bankrupt) return closeRide(); if (stay) return; driveFrame(10 - 84, 106 - 96, 1); dash(); root.classList.toggle('sunk', R.mode === 'cab' && S3.rig.cam.position.y < WATER_Y);
 }
 
 export function initRide() {
   root = document.createElement('div'); root.id = 'cab'; root.style.display = 'none'; root.innerHTML = '<div id="rdhood"></div><div id="rdmode"><button data-m="cab">👁 Kabina</button><button data-m="back">🚚 Zezadu</button><button data-m="free">🎥 Volná</button></div><button id="cabx">✕ Zavřít</button><div id="rdname"></div><div id="rddash"><div id="rdspeed"></div><div id="rdlim"></div><div id="rdsig"></div></div><button class="cablook" id="rdl" aria-label="Rozhlédnout se doleva">◀</button><button class="cablook" id="rdr" aria-label="Rozhlédnout se doprava">▶</button>';
-  document.body.append(root); mountDrive(root); el('cabx').onclick = () => closeRide(); el('rdmode').onclick = e => { const b = e.target.closest('button'); if (b && R) setMode(b.dataset.m); };
+  document.body.append(root); mountDrive(root); mountFly(root, { see, close: () => closeRide() }); el('cabx').onclick = () => closeRide(); el('rdmode').onclick = e => { const b = e.target.closest('button'); if (b && R) setMode(b.dataset.m); };
   for (const [id, d] of [['rdl', -1], ['rdr', 1]]) { const b = el(id); b.addEventListener('pointerdown', e => { hold = d; try { b.setPointerCapture(e.pointerId); } catch (q) { /* syntetická událost */ } }); for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, () => { hold = 0; }); b.addEventListener('contextmenu', e => e.preventDefault()); }
   root.addEventListener('pointerdown', e => { if (e.target !== root) return; drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { root.setPointerCapture(e.pointerId); } catch (q) { /* syntetická událost */ } });   // tah po krajině = rozhlížení, zezadu objíždění vozidla
   root.addEventListener('pointermove', e => { if (!drag || drag.id !== e.pointerId || !R) return; const m = R.mode === 'cab' ? 2.3 : 1e3, s = R.mode === 'cab' ? 1 : -1; look = clamp(look - (e.clientX - drag.x) / innerWidth * 2.6 * s, -m, m); lookV = clamp(lookV + (e.clientY - drag.y) / innerHeight * 1.2, R.mode === 'cab' ? -0.6 : -0.3, 1); drag.x = e.clientX; drag.y = e.clientY; });

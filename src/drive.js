@@ -15,6 +15,7 @@ import { drain, evForce } from './ebus.js';
 import { roadGrip } from './weather.js';
 import { destroyVehicle, breakGates, playSound } from './wreck.js';
 import { spend } from './buildings.js';
+import { flyOver } from './fly.js';
 import { isTrain, isPlane, isPax, isBus, curStop, ordersOf, stationById, advance, vehName, lenOf, hasRoute, LANE } from './trucks.js';
 
 const LEAVE = 8;        // kolik kroků se musí držet plyn, aby vozidlo odjelo z rozdělané nakládky (ťuknutí ji nepřeruší)
@@ -246,7 +247,7 @@ export function towHome(k) {
 export const canDrive = k => !isPlane(k) && !k.heli && !k.ship && k.out && !k.rev && !k.back && !k.sink && !k.dead;   // vlak, který právě couvá do výhybny, nejdřív dojede
 export const canFree = k => !isPlane(k) && !k.heli && !k.ship && !isTrain(k) && k.out && !k.sink && !k.dead;
 const giveTime = k => { if (k.drive.sp >= 0) state.speedIndex = k.drive.sp; };
-const begin = k => { state.trucks.forEach(t => { if (t !== k && t.drive) handOver(t); }); if (!k.drive) { k.drive = { gas: 0, brake: 0, steer: 0, sp: state.speedIndex }; state.speedIndex = 0; } state.hudDirty = true; };   // řídí se při rychlosti hry ×1
+export const begin = k => { state.trucks.forEach(t => { if (t !== k && t.drive) handOver(t); }); if (!k.drive) { k.drive = { gas: 0, brake: 0, steer: 0, sp: state.speedIndex }; state.speedIndex = 0; } state.hudDirty = true; };   // řídí se při rychlosti hry ×1
 export function takeOver(k) { if (!canDrive(k)) return false; begin(k); return true; }
 export function takeFree(k) {
   if (!canFree(k)) return false; if (k.drive && k.drive.free) return true;
@@ -256,7 +257,8 @@ export function takeFree(k) {
 }
 export function setPedals(k, gas, brake, steer = 0) { if (k.drive) { k.drive.gas = gas ? 1 : 0; k.drive.brake = brake ? 1 : 0; k.drive.steer = steer; } }
 // Vozidlo si vezme zpátky řidič. Vrací false, když z místa nevede cesta k zastávce (auto tam počká, viz backStep).
-export function handOver(k) {
+export function handOver(k, force) {   // force = po načtení hry
+  if (k.drive && k.drive.fly) return flyOver(k, force);
   const D = k.drive; if (!D) return true; let ok = true; giveTime(k); if (D.free) ok = rejoin(k); delete k.drive; state.hudDirty = true; if (!ok) lostNote(k); return ok;
 }
 // Údaje pro obrazovku (jen čte): vzdálenosti v polích, turn = kterým směrem od čela auta leží cíl (rad), water = jak daleko před autem je voda.
