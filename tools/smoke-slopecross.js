@@ -20,7 +20,8 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
       sync(); for (const t of tiles) for (const [dx, dy] of W.dgLinks(t.x, t.y)) { const X = t.x + 0.5, Y = t.y + 0.5, e = 1e-4, g = W.groundAt, q = [g(X + dx * (0.5 - e), Y + dy * (0.5 - e)), g(X + dx / 2, Y + dy / 2), g(X + dx * (0.5 + e), Y + dy * (0.5 + e))]; info.schod = Math.max(info.schod, Math.max(...q) - Math.min(...q)); }
       for (const t of tiles) for (const l of ways.trackLines(t.x, t.y)) for (const q of l) for (const k of [-2.1, -0.72, 0, 0.72, 2.1]) { const d = q[1] + (q[k < 0 ? 5 : 6] || 0) * Math.abs(k) - land.groundY((q[0] + q[3] * k) / 12, (q[2] + q[4] * k) / 12); if (-d > info.zanoreni) { info.zanoreni = -d; info.kdeZ = name; } if (d > info.vznaseni) { info.vznaseni = d; info.kdeV = name; } }
     };
-    const track = (ax, h) => { clean((x, y) => h(ax === 'x' ? x : y)); line(ax, 14, 30, 46, 30); line(ax, 14, 31, 46, 31); };
+    const old = (ax, v) => { for (let u = 14; u <= 46; u++) { const t = at(ax, u, v); S.rail[t.y][t.x] = 1; } };   // trať ze starší hry: vede přímo po svahu, i když stoupá déle, než dnes stavba dovolí
+    const track = (ax, h) => { clean((x, y) => h(ax === 'x' ? x : y)); old(ax, 30); old(ax, 31); for (let u = 14; u <= 46; u++) { const t = at(ax, u, 30); S.cut[t.y][t.x] |= ax === 'x' ? 2 : 1; } T.railsTouched(); };
     const way = (ax, a, z) => !!P.bfs(at(ax, 14, a).x, at(ax, 14, a).y, (x, y) => { const q = at(ax, 46, z); return x === q.x && y === q.y; }, true);
     for (const ax of ['x', 'y']) for (const [name, h] of Object.entries(ramp)) for (const d of [1, -1]) for (let u = 26; u <= 32; u++) {
       const id = [name, ax, u, d].join(' '); track(ax, h); ok(!way(ax, 30, 31), id + ': koleje jsou spojené už předem'); const m = S.money, a = at(ax, u, d > 0 ? 30 : 31), z = at(ax, u + 1, d > 0 ? 31 : 30), pl = B.planLine('rail', B.lineTiles(a, z, true)), sp = spans.spanOf('rail', pl), msg = B.commitLine('rail', a, z);
@@ -32,8 +33,8 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
     B.demolish(pt(28, 30)); ok(!S.dg[30][28] && !W.dgLinks(29, 31).length && S.rail[31][29] === 1, 'bourání nechalo zbytek spojky'); ok(way('x', 31, 30) === true, 'druhá spojka po bourání nejede');
     track('x', ramp['do kopce']); line('x', 28, 30, 29, 31); B.commitLine('wire', pt(14, 30), pt(46, 30)); B.commitLine('wire', pt(14, 31), pt(46, 31)); ok(!!P.bfs(14, 30, (x, y) => x === 46 && y === 31, true, null, true), 'elektrický vlak spojkou neprojede');
     // zákazy zůstávají: odbočka ze svahu na nové pole, kolej o jednu dál
-    clean(x => ramp['do kopce'](x)); line('x', 14, 30, 46, 30); { const m = B.commitLine('rail', pt(28, 30), pt(30, 32)); ok(/Výhybka jde jen v rovině/.test(m) && !S.dg[30][28], 'odbočka ze svahu na volné pole: ' + m); }
-    clean(x => ramp['do kopce'](x)); line('x', 14, 30, 46, 30); line('x', 14, 32, 46, 32); { const m = B.commitLine('rail', pt(28, 30), pt(30, 32)); ok(!S.dg[30][28], 'spojka přes pole ve svahu: ' + m); }
+    clean(x => ramp['do kopce'](x)); old('x', 30); { const m = B.commitLine('rail', pt(28, 30), pt(30, 32)); ok(/Výhybka tu nejde/.test(m) && !S.dg[30][28], 'odbočka ze svahu na volné pole: ' + m); }
+    clean(x => ramp['do kopce'](x)); old('x', 30); old('x', 32); { const m = B.commitLine('rail', pt(28, 30), pt(30, 32)); ok(!S.dg[30][28], 'spojka přes pole ve svahu: ' + m); }
     // jízda: nádraží na první koleji dole, na druhé nahoře; vlak musí přes spojku tam i zpět
     for (const ax of ['x', 'y']) for (const [name, d] of [['do kopce', 1], ['z kopce', -1]]) {
       track(ax, ramp[name]); const v0 = d > 0 ? 30 : 31, v1 = 61 - v0; line(ax, 28, v0, 29, v1); const st0 = B.commitLine('railStation', at(ax, 15, v0), at(ax, 18, v0)), st1 = B.commitLine('railStation', at(ax, 42, v1), at(ax, 45, v1)), dp = at(ax, 13, v0); B.startGhost('railDepot', dp); S.ghost.face = ax === 'x' ? 0 : 1; const dm = B.confirmGhost(), dep = S.depots[0], id = 'jízda ' + ax + ' ' + name; sync();

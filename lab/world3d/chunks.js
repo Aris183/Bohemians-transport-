@@ -4,7 +4,7 @@ import { BufferGeometry, BufferAttribute, Mesh, InstancedMesh, Object3D, Color, 
 import { N } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { bridgeAxis, bridgeRun, inTunnel } from '../../src/world.js';
-import { syncCurves, curveSig } from '../../src/curves.js';
+import { syncCurves, curveSig, arcEdge } from '../../src/curves.js';
 import { syncFields, fieldAt, cropStage } from '../../src/fields.js';
 import { powerNet } from '../../src/power.js';
 import { Buf, thinShadow } from './buf.js';
@@ -70,7 +70,7 @@ export class World3 {
   }
   // Okolí za hranicí mapy navazuje na okraj: po úpravě terénu nebo vody na kraji se postaví znovu.
   edge() { this.out.geometry.dispose(); this.out.geometry = outside(); }
-  treeSign(c) { let h = 5; for (let y = c.y0; y < c.y1; y++) { const m = state.map[y], s = state.stock[y], b = state.bld[y], r = state.road[y], l = state.rail[y]; for (let x = c.x0; x < c.x1; x++) h = Math.imul(h, 31) + m[x] * 11 + (m[x] === 1 ? Math.min(5, Math.ceil(s[x] / 4)) : 0) + (b[x] ? 97 : 0) + (r[x] || l[x] || state.bridge[y][x] ? 193 : 0) + state.hgt[y][x] * 389 + state.hgt[y][x + 1] * 7919 + state.hgt[y + 1][x] * 104729 + state.hgt[y + 1][x + 1] * 1299709 + (state.pline[y][x] ? 7 : 0) + (state.regrow.length ? youngStage(x, y) + 1 : 0) * 1543 | 0; } return h; }
+  treeSign(c) { let h = 5; for (let y = c.y0; y < c.y1; y++) { const m = state.map[y], s = state.stock[y], b = state.bld[y], r = state.road[y], l = state.rail[y]; for (let x = c.x0; x < c.x1; x++) h = Math.imul(h, 31) + m[x] * 11 + (m[x] === 1 ? Math.min(5, Math.ceil(s[x] / 4)) : 0) + (b[x] ? 97 : 0) + (r[x] || l[x] || state.bridge[y][x] ? 193 : 0) + state.hgt[y][x] * 389 + state.hgt[y][x + 1] * 7919 + state.hgt[y + 1][x] * 104729 + state.hgt[y + 1][x + 1] * 1299709 + (state.pline[y][x] ? 7 : 0) + (arcEdge(x, y) ? 3 : 0) + (state.regrow.length ? youngStage(x, y) + 1 : 0) * 1543 | 0; } return h; }
   // Hráč právě stavěl v obdélníku polí: změněné bloky se postaví hned (nejvýš ms), zbytek má přednost v příštích snímcích. Okraj 4 pole: oblouk koleje mění i sousedy.
   rebuildNow(x0, y0, x1, y1, ms) {
     this.sync(); const t0 = performance.now(), hot = this.list.filter(c => c.mesh && c.x0 <= x1 + 4 && c.x1 > x0 - 4 && c.y0 <= y1 + 4 && c.y1 > y0 - 4).sort((a, b) => a.d - b.d);

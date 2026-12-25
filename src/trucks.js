@@ -22,6 +22,7 @@ import { book } from './finance.js';
 import { rectDist, groundAt, stW, stH, isWired } from './world.js';
 import { townReach, townById } from './passengers.js';
 import { noteTown } from './growth.js';
+import { turnTrain, setTrail, nextCentre } from './trainturn.js';
 import { signalHolds, depotBlocked, trainPoints, holdText, oneWayGate, oneWayRoute } from './traffic.js';
 import { powerFactor, unpowered, powerNote, waitText } from './power.js';
 
@@ -190,7 +191,7 @@ export function dispatchTruck(k) {
   const wet = isShip(k) && shipReady(k); if (wet && !portStation(k.home)) return wet;
   if (free && !(isElectric(k) && unpowered(k.home.x, k.home.y)) && !roamSpots(k, k.home.x, k.home.y, 1).length) return isTrain(k) ? isElectric(k) ? 'Z depa nevede kolej s trolejí. Polož před vrata kolej a trolej.' : 'Z depa nevede kolej. Polož ji před vrata.' : 'Z depa nevede silnice. Postav ji před vrata.';
   if (k.firstOut == null) k.firstOut = state.day;   // od prvního výjezdu se vozidlu snižuje hodnota
-  k.recharge = false; delete k.auto; delete k.lostBack; delete k.drive; delete k.back; k.out = true; k.returning = false; k.resv = null; k.path = []; k.wait = 0; k.noRoute = false; k.at = null; state.hudDirty = true; state.redraw = true;
+  k.recharge = false; delete k.auto; delete k.lostBack; delete k.drive; delete k.back; k.out = true; if (isTrain(k)) setTrail(k, []); k.returning = false; k.resv = null; k.path = []; k.wait = 0; k.noRoute = false; k.at = null; state.hudDirty = true; state.redraw = true;
   k.noPower = isElectric(k) && unpowered(k.home.x, k.home.y); if (k.noPower) return vehName(k) + ' ' + waitText(k) + '.';
   if (isShip(k)) { launchShip(k, portStation(k.home)); return vehName(k) + ' vyplouvá z přístavu' + (wet ? ' a zakotví opodál. ' + wet : '.'); }
   return vehName(k) + (bad ? (isHeli(k) ? ' vyjíždí na plochu' : ' vyjíždí na stání') + ', ale nevzlétne. ' + bad : plane ? ' vyjíždí z hangáru.' : free ? ' vyjíždí z depa a jezdí volně, protože nemá trasu.' : ' vyjíždí z depa.');
@@ -738,7 +739,7 @@ const inBld = o => (x, y) => { const q = state.org[y][x]; return q && q.x === o.
 const ways = (k, avoid) => { const g = isTrain(k) ? oneWayGate() : null; return g && !avoid ? [g, null] : [g]; };
 // Nová trasa auta: když stojí mimo střed pole a má odbočit, dojede nejdřív na střed (ne šikmo přes trávu); když se vrací, rozjíždí se z místa.
 function setOut(k, p, v0) {
-  k.v = v0; const g = p[0]; if (isTrain(k) || !g) return p; const x = Math.round(k.x), y = Math.round(k.y), f = FACE_V[k.face || 0];
+  k.v = v0; if (isTrain(k)) return turnTrain(k, p); const g = p[0]; if (!g) return p; const x = Math.round(k.x), y = Math.round(k.y), f = FACE_V[k.face || 0];
   if (Math.abs(g.x - k.x) > 1e-3 && Math.abs(g.y - k.y) > 1e-3) p.unshift({ x, y }); if ((p[0].x - k.x) * f[0] + (p[0].y - k.y) * f[1] < -1e-3) k.v = 0; return p;
 }
 function routeHome(k, rx, ry, avoid) {
@@ -835,6 +836,7 @@ export function stepTruck(k) {
     else { k.x += dx / d * sp; k.y += dy / d * sp; if (isTrain(k)) trail(k); }
     return;
   }
+  if (isTrain(k) && v0 > 0 && !(k.wait > 0)) { const c = nextCentre(k); if (c) { k.path = [c]; return; } }   // změna trasy za jízdy (trainturn.js)
   k.v = 0;   // auto stojí (nakládá, čeká, nebo nemá cestu)
   if (k.wait > 0) { k.wait--; return; }
   if (!k.drive && !k.returning && !k.service && (k.cond ?? 100) < SERVICE_AT && !(k.skipService > state.day)) k.service = true;   // opotřebené auto samo zajede do servisu

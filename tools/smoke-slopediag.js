@@ -46,26 +46,27 @@ const { chromium } = require('playwright'); const URL0 = 'http://localhost:8765'
     const go = (name, a, z, c) => {   // postaví tah, porovná náhled se skutečností
       const m = S.money, tr = c ? { a, b: z, corner: c } : B.lineTiles(a, z, true), plan = B.planLine('rail', tr), msg = B.commitLine('rail', a, z, c); ok(m - S.money === plan.cost, name + ': cena ' + (m - S.money) + ' ≠ náhled ' + plan.cost + ' ' + msg); return { plan, msg };
     };
-    let cut = 0, all = 0; const D4 = [[1, 1], [1, -1], [-1, -1], [-1, 1]];
+    const long = new Set(); let cut = 0, all = 0; const D4 = [[1, 1], [1, -1], [-1, -1], [-1, 1]];
     for (const [name, h] of Object.entries(LAND)) for (const [dx, dy] of D4) for (const o of [0, 1]) {
-      clean(h); const a = pt(30 - dx * 6 + o, 30 - dy * 6), z = pt(30 + dx * 6 + o, 30 + dy * 6), r = go(name, a, z); all++; if (r.plan.steep || r.plan.ok !== 13) { cut++; out.push(name + ' ' + [dx, dy, o] + ': nejde ' + JSON.stringify([r.plan.ok, r.plan.steep])); }
+      clean(h); const a = pt(30 - dx * 6 + o, 30 - dy * 6), z = pt(30 + dx * 6 + o, 30 + dy * 6), r = go(name, a, z); all++; if (/dlouh/.test(r.plan.why)) { long.add(name); check(name); continue; } if (r.plan.steep || r.plan.ok !== 13) { cut++; out.push(name + ' ' + [dx, dy, o] + ': nejde ' + JSON.stringify([r.plan.ok, r.plan.steep])); }
       ok(check(name + ' ' + [dx, dy, o]) >= 12, name + ' ' + [dx, dy] + ': málo spojů'); if (!o) check3d(name); ok(P.bfs(a.x, a.y, (x, y) => x === z.x && y === z.y, true), name + ': neprojede');
     }
     for (const [name, h] of Object.entries(LAND)) for (const [dx, dy] of D4) for (const alongX of [true, false]) {   // tah za roh = oblouk
-      clean(h); const a = pt(30 - dx * 7, 30 - dy * 6), z = pt(30 + dx * 7, 30 + dy * 6), c = alongX ? pt(z.x, a.y) : pt(a.x, z.y), r = go('oblouk ' + name, a, z, c); all++;
-      if (r.plan.curve !== 3 || r.plan.steep || !/s obloukem/.test(r.msg)) { cut++; out.push('oblouk ' + name + ' ' + [dx, dy, alongX] + ': ' + r.msg.slice(0, 90)); } check('oblouk ' + name + ' ' + [dx, dy, alongX]); check3d(name); ok(P.bfs(a.x, a.y, (x, y) => x === z.x && y === z.y, true), 'oblouk ' + name + ': neprojede');
+      clean(h); const a = pt(30 - dx * 7, 30 - dy * 6), z = pt(30 + dx * 7, 30 + dy * 6), c = alongX ? pt(z.x, a.y) : pt(a.x, z.y), r = go('oblouk ' + name, a, z, c); all++; if (/dlouh/.test(r.plan.why)) { long.add('oblouk ' + name); check(name); continue; }
+      if (r.plan.curve < 3 || r.plan.curve > 5 || r.plan.steep || !/s obloukem/.test(r.msg)) { cut++; out.push('oblouk ' + name + ' ' + [dx, dy, alongX] + ': ' + r.msg.slice(0, 90)); } check('oblouk ' + name + ' ' + [dx, dy, alongX]); check3d(name); ok(P.bfs(a.x, a.y, (x, y) => x === z.x && y === z.y, true), 'oblouk ' + name + ': neprojede');
     }
     let rand = 0, broke = 0; for (let i = 0; i < 160; i++) {   // náhodný terén i tahy, i přes sebe
       const f = [rnd() * 0.5 + 0.1, rnd() * 0.5 + 0.1, rnd() * 6, rnd() * 6, rnd() * 3 + 1]; clean((x, y) => 2 + Math.sin(x * f[0] + f[2]) * Math.cos(y * f[1] + f[3]) * f[4]);
       for (let j = 0; j < 4; j++) { const a = pt(8 + Math.floor(rnd() * 40), 8 + Math.floor(rnd() * 40)), d = D4[Math.floor(rnd() * 4)], n = 4 + Math.floor(rnd() * 8), z = pt(Math.max(1, Math.min(N - 2, a.x + d[0] * n)), Math.max(1, Math.min(N - 2, a.y + d[1] * (n + (rnd() < 0.5 ? 0 : 3))))), c = rnd() < 0.4 ? pt(z.x, a.y) : null, r = go('náhodně ' + i, a, z, c); rand++; if (r.plan.steep) broke++; }
       check('náhodně ' + i); if (i % 4 === 0) check3d('náhodně ' + i);
     }
+    ok([...long].every(q => /svah|údolí|hřbet|kopec/.test(q)) && long.has('svah -x'), 'dlouhé stoupání (nejvýš 2 výšky v kuse) zakázalo i krátké svahy: ' + [...long]); info.long = [...long];
     Object.assign(info, { all, cut, rand, broke, worst });
     ok(worst.y3 < 0.03, '3D: kolejové pásy na sebe výškou nenavazují ' + worst.y3);
 
     // cena: na rovině jako dřív, násep 30 Kč za roh a hladinu
     clean(); let r = go('rovina', pt(20, 20), pt(28, 28)); ok(r.plan.cost === 9 * CF.COST.rail && !r.plan.fill && S.fnd.every(q => q.every(v => !v)), 'rovina stojí jinak než dřív ' + r.plan.cost);
-    clean(x => x - 24); r = go('svah', pt(20, 20), pt(30, 30)); ok(r.plan.fill > 0 && r.plan.fill === r.plan.cost - 11 * CF.COST.rail && /násep/.test(r.plan.hill) && /stoupá/.test(r.plan.hill) && /Násep/.test(r.msg), 'náhled neukáže násep a stoupání: ' + JSON.stringify([r.plan.hill, r.msg])); info.hill = r.plan.hill; info.msg = r.msg;
+    clean(x => (x - 22) / 2); r = go('svah', pt(20, 20), pt(30, 30)); ok(r.plan.fill > 0 && r.plan.fill === r.plan.cost - 11 * CF.COST.rail && /násep/.test(r.plan.hill) && /stoupá/.test(r.plan.hill) && /Násep/.test(r.msg), 'náhled neukáže násep a stoupání: ' + JSON.stringify([r.plan.hill, r.msg])); info.hill = r.plan.hill; info.msg = r.msg;
     { let f = 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (W.isRamp(x, y)) { const q = W.tileCorners(x, y), w = W.rawCorners(x, y); f += Math.ceil(q.reduce((s, h, i) => s + h - w[i], 0) * CF.COST.foundation - 1e-6); } ok(f === r.plan.fill, 'cena náspu nesedí s tvarem ' + f + ' ' + r.plan.fill); }
     // zákazy: hotová kolej o 3 výšky výš hned vedle, voda, silnice; málo peněz
     clean((x, y) => x > 26 ? 5 : 0); for (let y = 0; y <= N; y++) for (let x = 0; x <= N; x++) S.hgt[y][x] = x >= 26 ? 4 : 0; W.heightsChanged(); r = go('stěna', pt(20, 20), pt(30, 30)); ok(r.plan.steep && /moc prudk/.test(r.plan.msg) && /moc prudk/.test(r.msg), 'stěna 4 výšky není zakázaná ' + r.msg); check('stěna');

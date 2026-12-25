@@ -11,6 +11,7 @@ import { layoutOf, pavedRects } from '../../src/air.js';
 import { cabLook } from '../../src/nuclear.js';
 import { exportOut } from '../../src/power.js';
 import { fieldAt } from '../../src/fields.js';
+import { arcEdge } from '../../src/curves.js';
 import { BASE, FINE, Buf } from './buf.js';
 import { LAY } from './tex.js';
 import { compile } from './model.js';
@@ -129,6 +130,6 @@ export function trees(out, x0, y0, x1, y1) {
     if (t !== T.GRASS) continue; const s = youngStage(x, y); if (s >= 0) { for (let j = 0; j < 4; j++) put(x, y, j, conifer(x, y, j), [0.24, 0.38, 0.55][s]); continue; }
     const h = hash(x * 3 + 1, y * 5 + 2);
     if (bl === B.HOUSE) { const type = state.house[y][x] % 8; if (type < 4 && h < 0.6) { const c = Math.floor(h * 1000) % 4; const u = c & 1 ? 0.9 : 0.1, v = c & 2 ? 0.9 : 0.1; out.leaf.push((x + u) * M, groundY(x + u, y + v), (y + v) * M, 0.32 + h * 0.5, h * 40, h * 1.6 % 1); } }
-    else if (!busy(x, y) && h < 0.055 && !fieldAt(x, y) && !state.pline[y][x]) put(x, y, Math.floor(h * 1000) % 5, h < 0.012, h < 0.02 ? 0.95 : 0.3 + h * 4);
+    else if (h < 0.055 && !busy(x, y) && !arcEdge(x, y) && !fieldAt(x, y) && !state.pline[y][x]) put(x, y, Math.floor(h * 1000) % 5, h < 0.012, h < 0.02 ? 0.95 : 0.3 + h * 4);
   }
 }
