@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.178', d: '25. 12. 2026', name: 'Výměna starých lokomotiv', items: [
+    'Tlačítko <b>♻️ Vyměnit stará za nová</b> umí i <b>lokomotivy</b>. Vlak zajede do depa, dostane novější lokomotivu, aspoň tak silnou a rychlou, a s <b>původními vagóny</b> pokračuje ve své trase.',
+    'Elektrická lokomotiva se mění za elektrickou. Parní se vymění za novější parní nebo naftovou.',
+  ] },
   { v: '0.177', d: '25. 12. 2026', name: 'Dalších šest měst se svou stavbou', items: [
     'Na nových mapách poznáš i <b>Mariánské Lázně</b> (kolonáda), <b>Luhačovice</b> (Jurkovičův dům), <b>Most</b> (kostel, který roku 1975 přejel po kolejích), <b>Klatovy</b> (Černá věž), <b>Tábor</b> (Kotnov) a <b>Poděbrady</b> (zámek).',
     'Vlastní stavbu má teď vedle Prahy a Suchdola 30 měst.',
