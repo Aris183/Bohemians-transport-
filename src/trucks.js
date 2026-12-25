@@ -655,7 +655,8 @@ function blockedAhead(k, see) {   // see.gap, see.v = mezera k nejbližšímu vo
     const sn = off ? Math.abs(-Math.sin(headingOf(v)) * fx + Math.cos(headingOf(v)) * fy) : 0;   // stojí napříč?
     const along = rx * fx + ry * fy, across = Math.abs(-rx * fy + ry * fx);
     if (across >= (off ? 0.2 + sn * lenOf(v) / 2 : 0.3) || !(along > 0.05 || (along > -0.05 && v.id < k.id))) continue;   // i při stejné poloze (výjezd z depa) vpředu jede vozidlo s nižším číslem
-    const gap = along - (lenOf(k) + lenOf(v) * (1 - sn * 0.7)) / 2 - (!off && !k.drive && parked(v) ? ROOM : 0.12);
+    let gap = along - (lenOf(k) + lenOf(v) * (1 - sn * 0.7)) / 2 - 0.12; const wide = gap - ROOM + 0.12;
+    if (!off && !k.drive && wide > (k.v || 0) ** 2 * 150 - 0.05 && parked(v)) gap = wide;   // větší odstup na vybočení, jen když se do něj stihne plynule dobrzdit
     if (gap < see.gap) { see.gap = gap; see.v = v.v || 0; see.lead = off ? null : v; }
     if (gap <= 0 && !hit) hit = v;
   }
