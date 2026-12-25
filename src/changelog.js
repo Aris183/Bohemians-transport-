@@ -2,6 +2,9 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.191', d: '25. 12. 2026', name: 'Semafor svítí jen dopředu', items: [
+    'Světlo semaforu je ve 3D vidět <b>jen z přední strany</b>, tedy tak, jak ho vidí přijíždějící vlak. Zezadu je jen holá hlava, takže hned poznáš, kterým směrem semafor platí.',
+  ] },
   { v: '0.190', d: '25. 12. 2026', name: 'Československo na jedné mapě', items: [
     'V <b>Nové hře → Skutečná mapa</b> si vybereš Česko, nebo celé <b>Československo</b> (1024 × 512 polí).',
     'Opravdové hory a řeky od Šumavy po Tatry a od Labe po Dunaj, přes 110 slovenských měst a vesnic na svých místech.',
