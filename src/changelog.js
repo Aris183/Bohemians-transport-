@@ -4,7 +4,7 @@
 export const CHANGELOG = [
   { v: '0.183', d: '25. 12. 2026', name: 'Velké mapy 512 × 512 a 1024 × 1024', items: [
     'V <b>Nové hře</b> přibyly velikosti <b>512 × 512</b> a na zkoušku <b>1024 × 1024</b> polí. Největší mapa vzniká déle, na telefonu může trvat i přes půl minuty.',
-    'Velké hry se ukládají zhuštěné, takže se jich do prohlížeče vejde víc.',
+    'Podniků je na velkých mapách řidčeji (512 × 512 asi polovina), aby zbylo místo na města a tratě. Počet dál měníš volbou Průmysl.','Velké hry se ukládají zhuštěné, takže se jich do prohlížeče vejde víc.',
     'Na přehledové mapě jsou zdálky místo slepených ikon barevné tečky, ikony se ukážou po přiblížení.',
     'Na velkých mapách mají vesnice další česká jména, žádné se neopakuje.',
   ] },

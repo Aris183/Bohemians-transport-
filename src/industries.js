@@ -33,7 +33,8 @@ function place(x, y, code) {
 }
 
 export function generateIndustries(rng, level = 'many') {
-  const amount = per => Math.max(1, Math.round(per * (INDUSTRY_COUNTS[level] || INDUSTRY_COUNTS.many).k * N * N / (64 * 64)));   // počet podniků (dvojic) podle plochy mapy a volby Průmysl, od každého druhu aspoň jeden
+  const thin = N > 256 ? (256 / N) ** 0.9 : 1;   // na velkých mapách jsou podniky řidší (512 asi polovina, 1024 necelá třetina), jinak by jich byly tisíce
+  const amount = per => Math.max(1, Math.round(per * (INDUSTRY_COUNTS[level] || INDUSTRY_COUNTS.many).k * thin * N * N / (64 * 64)));   // počet podniků (dvojic) podle plochy mapy a volby Průmysl, od každého druhu aspoň jeden
   // Celkový počet podniků je stejný jako před chmelnicí, pivovarem a vinohradem (total); řetězce se o něj dělí: nejdřív každý jeden, pak po řadě ORDER, dokud zbývá místo.
   const ironMine = state.startYear < IRON_END, SIZE_OF = { well: 1, lumber: 2, farm: 2, coal: 2, vine: 1, hop: 2, quarry: 2, iron: ironMine ? 3 : 2 }, ORDER = ['well', 'lumber', 'farm', 'coal', 'vine', 'hop', 'well', 'quarry', 'iron'];
   const total = 2 * (amount(IND_PAIRS) + amount(COAL_PAIRS) + amount(QUARRY_PAIRS) + amount(FARM_PAIRS)) + 3 * amount(IRON_PAIRS) + amount(WELL_PER_MAP), plan = {};
