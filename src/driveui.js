@@ -14,15 +14,16 @@ const CSS = `#cab .dv{position:absolute;z-index:2;border:0;border-radius:14px;co
 #cab #dvl,#cab #dvr{width:clamp(84px,13vw,120px);font-size:38px}#cab #dvl{left:${LEFT}}#cab #dvr{left:calc(${LEFT} + clamp(84px,13vw,120px) + 10px)}
 #cab #dvinfo{position:absolute;z-index:1;display:none;padding:6px 10px;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font:14px/1.35 sans-serif;pointer-events:none;box-sizing:border-box}#cab #dvinfo b{color:#ffd35a}#cab #dvinfo b.ok{color:#8df09a}#cab #dvinfo b.bad{color:#ff9a8a}
 #cab #dvask{position:absolute;inset:0;z-index:4;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}#cab #dvask>div{max-width:min(520px,86vw);padding:16px 18px;border-radius:12px;background:#223226;color:#f2efe2;font:15px/1.45 sans-serif}#cab #dvask .row{display:flex;gap:10px;margin-top:12px}#cab #dvask button{min-height:46px;font-size:15px}
+#cab #dvhand{right:${RIGHT};bottom:calc(${LOW} + ${PEDAL} + 10px);width:clamp(104px,17vw,150px);height:46px;font-size:15px;background:rgba(176,112,20,.78)}
 #cab.hit canvas{animation:dvhit .35s}@keyframes dvhit{20%{translate:-9px 5px}40%{translate:8px -6px}60%{translate:-5px 3px}80%{translate:3px -2px}}`;
 let k = null, root = null, el = {}, looks = [], text = '', bumps = 0, note = '', noteEnd = 0, stuck = false;   // stuck = nevede odtud cesta ani do depa
-const held = { gas: new Set(), brake: new Set(), l: new Set(), r: new Set() };   // čím vším se právě co drží (prst, klávesa)
+const held = { gas: new Set(), brake: new Set(), hand: new Set(), l: new Set(), r: new Set() };   // čím vším se právě co drží (prst, klávesa)
 const driving = () => !!(k && k.drive && !k.drive.fly), free = () => driving() && !!k.drive.free;
 
 export function mountDrive(r) {
   root = r; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const mk = (id, t, to = root, cls = '') => { const b = document.createElement('button'); b.id = id; b.className = cls; b.innerHTML = t; to.appendChild(b); return b; }, box = id => { const d = document.createElement('div'); d.id = id; root.appendChild(d); return d; };
-  const top = box('dvtop'); el = { top, info: box('dvinfo'), ask: box('dvask'), take: mk('dvtake', '', top), free: mk('dvfree', '🕹 Úplná kontrola', top, 'start'), home: mk('dvhome', '', top), l: mk('dvl', '◀', root, 'dv'), r: mk('dvr', '▶', root, 'dv'), brake: mk('dvbrake', '■<br>Brzda', root, 'dv'), gas: mk('dvgas', '▲<br>Plyn', root, 'dv') };
+  const top = box('dvtop'); el = { top, info: box('dvinfo'), ask: box('dvask'), take: mk('dvtake', '', top), free: mk('dvfree', '🕹 Úplná kontrola', top, 'start'), home: mk('dvhome', '', top), l: mk('dvl', '◀', root, 'dv'), r: mk('dvr', '▶', root, 'dv'), brake: mk('dvbrake', '■<br>Brzda', root, 'dv'), gas: mk('dvgas', '▲<br>Plyn', root, 'dv'), hand: mk('dvhand', 'Ruční brzda', root, 'dv') };
   el.take.addEventListener('click', () => {
     if (!driving()) { if (k && takeOver(k)) state.paused = false; }
     else if (free() && !k.dead && !wayBack(k)) { stuck = !wayBack(k, k.home); tell('Odtud nevede cesta k další zastávce. Dojeď na silnici, nebo auto pošli do depa.'); }   // hráč řídí dál, dokud si nevybere
@@ -31,19 +32,19 @@ export function mountDrive(r) {
   });
   el.home.addEventListener('click', () => { if (driving()) { if (el.home.dataset.tow) towHome(k); else { recallTruck(k); } } sync(); });
   el.free.addEventListener('click', () => { if (!settings.freeOk) ask(); else goFree(); });
-  for (const n of ['gas', 'brake', 'l', 'r']) {
+  for (const n of ['gas', 'brake', 'hand', 'l', 'r']) {
     const b = el[n]; b.addEventListener('pointerdown', e => { held[n].add(e.pointerId); try { b.setPointerCapture(e.pointerId); } catch (_) { /* nevadí */ } e.preventDefault(); push(); });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => b.addEventListener(t, e => { held[n].delete(e.pointerId); push(); })); b.addEventListener('contextmenu', e => e.preventDefault());
   }
-  // klávesnice: W/S nebo šipky nahoru a dolů = plyn a brzda, A/D nebo šipky do stran = zatáčení. Při řízení se klávesy nedostanou k mapě ani k rozhlížení.
-  const KEY = { w: 'gas', arrowup: 'gas', s: 'brake', arrowdown: 'brake', ' ': 'brake', a: 'l', arrowleft: 'l', d: 'r', arrowright: 'r' };
-  const key = (e, down) => { const n = KEY[e.key.toLowerCase()]; if (!n || !driving() || (!free() && (n === 'l' || n === 'r'))) return; e.preventDefault(); e.stopImmediatePropagation(); if (down) held[n].add(e.key.toLowerCase()); else held[n].delete(e.key.toLowerCase()); push(); };
+  // klávesnice: W/S nebo šipky nahoru a dolů = plyn a brzda, A/D nebo šipky do stran = zatáčení, mezerník = ruční brzda (když vozidlo drží trasu, obyčejná). Při řízení se klávesy nedostanou k mapě ani k rozhlížení.
+  const KEY = { w: 'gas', arrowup: 'gas', s: 'brake', arrowdown: 'brake', ' ': 'hand', a: 'l', arrowleft: 'l', d: 'r', arrowright: 'r' };
+  const key = (e, down) => { let n = KEY[e.key.toLowerCase()]; if (n === 'hand' && !free()) n = 'brake'; if (!n || !driving() || (!free() && (n === 'l' || n === 'r'))) return; e.preventDefault(); e.stopImmediatePropagation(); if (down) held[n].add(e.key.toLowerCase()); else held[n].delete(e.key.toLowerCase()); push(); };
   addEventListener('keydown', e => key(e, true), true); addEventListener('keyup', e => key(e, false), true);
   addEventListener('blur', drop); document.addEventListener('visibilitychange', drop);   // hra ztratila pozornost: nohy z pedálů
   looks = root.getElementsByClassName('cablook');
 }
 const drop = () => { for (const n in held) held[n].clear(); push(); };
-const push = () => { if (driving()) setPedals(k, held.gas.size, held.brake.size, (held.r.size ? 1 : 0) - (held.l.size ? 1 : 0)); if (el.gas) for (const n in held) el[n].classList.toggle('on', held[n].size > 0); };
+const push = () => { if (driving()) setPedals(k, held.gas.size, held.brake.size, (held.r.size ? 1 : 0) - (held.l.size ? 1 : 0), free() && held.hand.size); if (el.gas) for (const n in held) el[n].classList.toggle('on', held[n].size > 0); };
 const tell = t => { note = t; noteEnd = performance.now() + 6000; };
 function goFree() { if (k && takeFree(k)) state.paused = false; drop(); sync(); }
 // První převzetí úplné kontroly: auto se dá zničit, hráč to jednou potvrdí.
@@ -58,7 +59,7 @@ const show = (b, on) => b.classList.toggle('go', !!on);
 function sync() {
   if (!k) return; const on = driving(), fr = free(); text = '';
   el.take.innerHTML = fr ? '↩ Vrátit na trasu' : on ? '👤 Předat řidiči' : '🎮 Řídit'; el.take.classList.toggle('start', !on); show(el.take, (on && !k.dead) || (!on && canDrive(k))); show(el.free, !fr && canFree(k)); show(el.home, false);
-  show(el.gas, on); show(el.brake, on); show(el.l, fr); show(el.r, fr);
+  show(el.gas, on); show(el.brake, on); show(el.l, fr); show(el.r, fr); show(el.hand, fr);
   for (const b of looks) b.style.display = on ? 'none' : ''; el.info.style.display = on ? 'block' : 'none';
 }
 const m = d => { const v = d * TILE_M; return (v < 100 ? Math.round(v / 5) * 5 : Math.round(v / 10) * 10) + ' m'; };
@@ -81,7 +82,7 @@ export function driveFrame(ox, oy, scale) {
     if (q.name) l.push(q.here ? '<b class="ok">' + q.name + ': zastav tady</b>' : '📍 ' + q.name + (q.dist === null ? '' : ' <b>' + m(q.dist) + (q.turn === null ? '' : ' ' + ARROW[(Math.round(q.turn / (Math.PI / 4)) + 8) % 8]) + '</b>'));
     if (q.red !== null) l.push(q.red < 0.1 ? '<b class="bad">🔴 Stůj, červená</b>' : '<b class="bad">🔴 Červená za ' + m(q.red) + '</b>');
     if (q.gate !== null) l.push('<b class="bad">🚧 Závory dole za ' + m(q.gate) + '</b>');
-    if (q.water !== null) l.push('<b class="bad">🌊 Voda za ' + m(q.water) + '</b>'); if (q.rails) l.push('<b class="bad">Jsi na kolejích, pozor na vlak</b>');
+    if (q.water !== null) l.push('<b class="bad">🌊 Voda za ' + m(q.water) + '</b>'); if (q.slip) l.push('<b class="bad">Smyk!</b> Pusť plyn a srovnej kola.'); else if (q.slick) l.push('Silnice klouže, brzdi dřív.'); if (q.rails) l.push('<b class="bad">Jsi na kolejích, pozor na vlak</b>');
     if (q.hit) l.push('<b class="bad">Náraz: ' + q.hit + '.</b> Couvej brzdou.'); if (q.guard) l.push(isTrain(k) ? '<b class="bad">Brzdí zabezpečovač</b>' : '<b class="bad">Záchranná brzda</b>');
     if (lost) l.push(note);
   }

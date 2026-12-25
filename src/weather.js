@@ -35,6 +35,8 @@ export function roadGrip() {
   if (gDay !== state.day || gSeed !== state.seed) { gDay = state.day; gSeed = state.seed; gVal = 1 - SNOW.packed * snowCover() - SNOW.fresh * freshSnow(state.day); }
   return gVal;
 }
+// Jak drží pneumatiky při ručním řízení (drive.js): 1 = suchá silnice, na mokru a hlavně na sněhu méně. Dopravy řízené hrou se netýká.
+export const tyreGrip = () => roadGrip() ** 2 * (1 - 0.3 * rainNow()) * (1 - 0.3 * snowCover());
 // Krátký popis pro lištu a panel vozidla: { icon, text }.
 export function weatherInfo(day = state.day) {
   const r = rainNow(day), s = snowfallNow(day), slow = Math.round((1 - roadGrip()) * 100), lying = snowCover(day) > 0.3;

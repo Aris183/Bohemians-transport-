@@ -6,10 +6,11 @@ import { FINE } from './buf.js';
 
 export const WHEEL_FAR = 150;   // m; dál se dráha do grafiky neposílá a kola stojí
 // whl = [střed x, střed y, 1 / poloměr, druh]: druh 0 = nic, 1 = kolo, 2 = konec ojnice (jen vodorovný pohyb), 3 = ojnice a spojnice (celý kruh); u ojnic jsou x a y poloha čepu proti ose. Bez atributu vyjde 0, 0, 0, 1, tedy klid.
+// lean = náklon karoserie (rad): x = na pravý bok, y = přídí vzhůru. Kola zůstávají na zemi. Počítá ho Lean níže jen pro auto, které řídí hráč.
 export const WHEEL = {
-  head: '\nattribute vec4 whl; attribute float roll;',
+  head: '\nattribute vec4 whl; attribute float roll; attribute vec2 lean;',
   normal: '\nfloat wA = - roll * whl.z; mat2 wR = mat2( cos( wA ), sin( wA ), - sin( wA ), cos( wA ) ); bool isW = whl.z > 0.0 && whl.w < 1.5;\nif ( isW ) objectNormal.xy = wR * objectNormal.xy;',
-  vert: '\nif ( isW ) transformed.xy = whl.xy + wR * ( transformed.xy - whl.xy ); else if ( whl.w > 1.5 ) { vec2 wP = wR * whl.xy; transformed.xy += vec2( wP.x, wP.y * ( whl.w - 2.0 ) ); }',
+  vert: '\nif ( isW ) transformed.xy = whl.xy + wR * ( transformed.xy - whl.xy ); else if ( whl.w > 1.5 ) { vec2 wP = wR * whl.xy; transformed.xy += vec2( wP.x, wP.y * ( whl.w - 2.0 ) ); }\nif ( whl.w < 0.5 ) { float lH = transformed.y - 0.55; transformed += vec3( - lH * lean.y, transformed.x * lean.y - transformed.z * lean.x, lH * lean.x ); }',
 };
 const put = (w, a, b, x, y, r, k) => { for (let i = a; i < b; i++) { w[i * 4] = x; w[i * 4 + 1] = y; w[i * 4 + 2] = 1 / r; w[i * 4 + 3] = k; } };
 // Úhel kola o poloměru r po ujetí s metrů (záporný = vpřed ve směru +X); stejný výpočet jako ve shaderu, pro testy.
@@ -40,6 +41,16 @@ export class WheelTags {
   array(n) { if (!this.w.length) return null; const o = new Float32Array(n * 4); for (const q of this.w) put(o, q[0], q[1], q[2], q[3], q[4], q[5]); return o; }
 }
 // Ujetá dráha instancí sítě: připojí se ke každé nové síti s koly.
-export function rollAttribute(geo, cap) { if (!geo.attributes.whl) return null; const a = new InstancedBufferAttribute(new Float32Array(cap), 1); a.setUsage(DynamicDrawUsage); geo.setAttribute('roll', a); return a; }
+export function rollAttribute(geo, cap) { if (!geo.attributes.whl) return null; const a = new InstancedBufferAttribute(new Float32Array(cap), 1); a.setUsage(DynamicDrawUsage); geo.setAttribute('roll', a); const l = new InstancedBufferAttribute(new Float32Array(cap * 2), 2); l.setUsage(DynamicDrawUsage); geo.setAttribute('lean', l); a.lean = l; return a; }
+// Pérování karoserie: tlumená pružina, kterou vychyluje zatáčka (ven z oblouku), plyn (příď nahoru) a brzda (příď dolů), v trávě i hrboly. Krok = 1 krok hry; a → b je minulý a poslední stav pro plynulé dopočítání.
+export class Lean {
+  constructor() { this.a = [0, 0]; this.b = [0, 0]; this.s = [0, 0]; this.v = 0; this.h = null; this.go = 0; this.live = false; }
+  step(v, yaw, rough) {   // v = rychlost (pole za krok, couvání záporné), yaw = směr jízdy (rad)
+    const c = (q, m) => Math.max(-m, Math.min(m, q)), turn = this.h === null ? 0 : Math.atan2(Math.sin(yaw - this.h), Math.cos(yaw - this.h)); this.go += Math.abs(v);
+    const want = [c(-v * turn * 42, 0.085), c((v - this.v) * 20, 0.05)]; if (rough && v) { const r = Math.min(1, Math.abs(v) / 0.012) * 0.02; want[0] += Math.sin(this.go * 17) * r; want[1] += Math.sin(this.go * 23 + 1) * r; } this.v = v; this.h = yaw;
+    for (let i = 0; i < 2; i++) { this.a[i] = this.b[i]; this.s[i] = this.s[i] * 0.7 + (want[i] - this.b[i]) * 0.16; this.b[i] += this.s[i]; } this.live = Math.abs(this.b[0]) + Math.abs(this.b[1]) + Math.abs(this.s[0]) + Math.abs(this.s[1]) > 1e-4;
+  }
+  at(i, t) { return this.a[i] + (this.b[i] - this.a[i]) * t; }
+}
 // O kolik metrů popojel vůz mezi dvěma kroky ve směru, kterým míří (couvání je záporné). a, b = pole poloh, o = místo vozu v nich (x, y, z, směr).
 export function rolled(a, b, o) { const dx = b[o] - a[o], dz = b[o + 2] - a[o + 2]; if (!dx && !dz) return 0; return dx * Math.cos(b[o + 3]) + dz * Math.sin(b[o + 3]); }
