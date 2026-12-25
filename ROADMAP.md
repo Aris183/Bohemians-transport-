@@ -174,7 +174,7 @@ Seřazeno od nejdůležitějších.
   - *Potřebuje:* 3D model postavy a padáku, pohled z výšky dolů (nejspíš v 3D krajině `lab/world3d/`, ne v kabině) a ovládání dotykem.
   - *Možné kroky:* 1. skok, padák a přistání s bodováním podle přesnosti (třeba terč na poli nebo letišti); 2. vítr podle počasí, přistání do vody nebo na strom; 3. chůze po krajině po přistání, případně nasednutí do vlastního vozidla.
   - *Doporučení:* začít krokem 1, chůze je samostatná větší věc.
-- **Sídlo společnosti (hotovo, 0.137, `hq.js`):** budova 2×2 v pěti stupních podle hodnoty firmy, název, logo, barva, záložka Přehled → Firma. *K doladění podle hraní:* meze `HQ.value`. *Plán (neschváleno):* vozidla v barvě firmy, vlastní hodnocení firmy jako v TTD místo hodnoty.
+- **Sídlo společnosti (hotovo, 0.137, `hq.js`):** budova 2×2 v pěti stupních podle hodnoty firmy, název, logo, barva, záložka Přehled → Firma. *K doladění podle hraní:* meze `HQ.value`. *Hotovo (0.181):* auta a autobusy v barvě firmy (`livery.js`, jen ve 3D; možné příště i vlaky a letadla). *Plán (neschváleno):* vlastní hodnocení firmy jako v TTD místo hodnoty.
 
 Pořadí je jen návrh. Každý bod před začátkem rozepsat a schválit.
 

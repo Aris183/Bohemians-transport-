@@ -371,6 +371,7 @@ src/           veškerý kód hry (jedna plochá složka)
 **Ovládání a rozhraní**
 | Soubor | K čemu slouží |
 |---|---|
+| `lab/models/livery.js` | Která barva modelu auta a autobusu je lak: nahradí ji barva firmy (`firmPaint` v `hq.js`, `state.firm.paint`). |
 | `firmplace.js` | Na kterých náměstích smí stát sídlo firmy. |
 | `hq.js`, `hqart.js`, `hqui.js` | Firma hráče a sídlo: název, logo, barva, růst budovy (`HQ`); kresba znaků a pěti stupňů ve třech slozích; panel. |
 | `rivalui.js` | Záložka Přehled → Konkurence: žebříček hodnoty, linky, tlačítka podílů a zprávy. |

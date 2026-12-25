@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.181', d: '25. 12. 2026', name: 'Vozidla v barvě firmy', items: [
+    'V 📊 Přehledu → <b>Firma a sídlo</b> zapneš <b>🎨 Vozidla v barvě firmy</b>. Všechna auta a autobusy pak jezdí ve tvojí barvě.',
+    'Poštovní auta zůstávají žlutá. Vlaky, letadla a lodě mají dál svůj lak.',
+    'Bez zapnutí se nic nemění, každý typ má svou historickou barvu.',
+  ] },
   { v: '0.180', d: '25. 12. 2026', name: 'Sídlo firmy se snáz najde i postaví', items: [
     'V 📊 Přehledu je záložka <b>🏢 Firma a sídlo</b> a stavba sídla je v ní hned nahoře.',
     'Tlačítko <b>Sídlo firmy</b> je teď i v nabídce ⛰️ Krajina, kde dřív ve 3D chybělo.',

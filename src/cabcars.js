@@ -4,6 +4,7 @@ import { CARGO, WAGONS, WAGON_M, COUPLE_M, LOCO_M, TILE_M } from './config.js';
 import { offRoad, headingOf } from './drive.js';
 import { effWagons, locoOf, isTrain, isBus, isMail, isPlane, isHeli, capOf, laneOf } from './trucks.js';
 import { isEv } from './ebus.js';
+import { firmPaint } from './hq.js';
 import { EV_LOOK, MINI_LOOK } from './evlook.js';
 import { consistTrail } from './traffic.js';
 import { part, block, mark, deco, loft, ring, tube, post, wheel } from './cab3d.js';
@@ -60,8 +61,8 @@ function truckModel(cab, look, full, mail, ev) {
   axles([1.0, 2.15, L - 0.95], W, 0.48, p, '#a8a094', 0.32, { fine: false });
   return finish(p, L, 2 * W);
 }
-function busModel(mail, ev) {
-  const L = ev ? ev.L : BUS_M, W = 1.25, p = [], body = mail ? '#e0b83a' : ev ? ev.body : '#e9e3c9', band = mail ? '#c0392b' : ev ? ev.band : '#2e7d5b';
+function busModel(mail, ev, own) {   // own = barva firmy místo pruhu
+  const L = ev ? ev.L : BUS_M, W = 1.25, p = [], body = mail ? '#e0b83a' : ev ? ev.body : '#e9e3c9', band = mail ? '#c0392b' : own ? own : ev ? ev.band : '#2e7d5b';
   const f0 = L < 9 ? 1.1 : 2, r0 = L < 9 ? 1.5 : 1.8;   // převisy: malý autobus má kola blíž ke krajům
   const lo = block(0, L, -W, W, 0.45, 1.6, body), up = block(0, L, -W, W, 1.6, 2.7, ev ? ev.upper : body, { ta: [0.12, L - 0.35], tl: [-W + 0.1, W - 0.1] });
   mark(lo, 'side', 0, L, 1.12, 1.45, band); mark(lo, 'front', -W, W, 1.12, 1.45, band); mark(lo, 'back', -W, W, 1.12, 1.45, band);
@@ -189,8 +190,8 @@ export function modelOfCar(k, i) {
   if (isPlane(k)) { const m = once('p' + k.model, () => planeModel(k.model)); return (k.z || 0) > 0.3 ? m.air : m.ground; }
   if (isHeli(k)) { const big = k.model === 'heli_mi8'; return once('v' + big, () => heliModel(big)); }
   if (!isTrain(k)) {
-    if (isBus(k)) { const ev = MINI_LOOK[k.model] || isEv(k) && (EV_LOOK[k.model] || EV_LOOK.skoda_ecity); return once('bus' + (ev ? k.model : ''), () => busModel(false, ev)); }
-    const ev = isEv(k) && (EV_LOOK[k.model] || EV_LOOK.tesla_semi), mail = isMail(k), f = quart((k.load || 0) / (capOf(k) || 20) + (k.load > 0 ? 0.12 : 0)), cargo = k.cargo || 'wood', cab = mail ? '#d9ae30' : ev ? '#e9edf0' : ['#b23a2c', '#2f5f8f', '#3f7a4a', '#a8762c'][(k.id || 0) % 4];
+    if (isBus(k)) { const ev = MINI_LOOK[k.model] || isEv(k) && (EV_LOOK[k.model] || EV_LOOK.skoda_ecity), own = firmPaint(); return once('bus' + (ev ? k.model : '') + (own || ''), () => busModel(false, ev, own)); }
+    const ev = isEv(k) && (EV_LOOK[k.model] || EV_LOOK.tesla_semi), mail = isMail(k), f = quart((k.load || 0) / (capOf(k) || 20) + (k.load > 0 ? 0.12 : 0)), cargo = k.cargo || 'wood', cab = mail ? '#d9ae30' : firmPaint() ? firmPaint() : ev ? '#e9edf0' : ['#b23a2c', '#2f5f8f', '#3f7a4a', '#a8762c'][(k.id || 0) % 4];
     return once('t' + cargo + f + cab + (ev ? k.model : ''), () => truckModel(cab, cargo === 'wood' ? { log: 1 } : CARGO[cargo] || CARGO.wood, f, mail, ev));
   }
   if (!i) { const l = locoOf(k); return once('l' + l.id, () => l.kind === 'steam' ? steamModel(l.id) : boxLoco(l.id, l.kind === 'electric')); }
