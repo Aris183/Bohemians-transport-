@@ -1,5 +1,6 @@
 // Ukládání a načítání hry do prohlížeče (localStorage), 3 pozice.
 // Uloží se celý stav hry, ne jen semínko mapy. Číslo verze umožní později poznat staré uložení.
+import { toStore, fromStore } from './zip.js';
 import { CROP_INDS } from './brewery.js';
 import { tellOldGame } from './airecon.js';
 import { N, setMapSize, STEAM_END } from './config.js';
@@ -119,7 +120,7 @@ function unpack(text, w, conv) {
 // org (levý horní roh budovy) se ukládá jako číslo pole y * size + x, prázdné jako -1.
 const orgOut = o => o ? o.y * N + o.x : -1, orgIn = size => v => v < 0 ? null : { x: v % size, y: Math.floor(v / size) };
 
-function read(slot, key = KEY) { try { return JSON.parse(localStorage.getItem(key + slot)); } catch (e) { return null; } }
+function read(slot, key = KEY) { try { return JSON.parse(fromStore(localStorage.getItem(key + slot))); } catch (e) { return null; } }
 
 // Celá hra jako text (do prohlížeče i do souboru).
 export function gameText() {
@@ -129,7 +130,7 @@ export function gameText() {
   return JSON.stringify(data);
 }
 // Vrací true, když se uložení povedlo.
-export function saveGame(slot) { try { localStorage.setItem(KEY + slot, gameText()); return true; } catch (e) { return false; } }
+export function saveGame(slot) { try { localStorage.setItem(KEY + slot, toStore(gameText())); return true; } catch (e) { return false; } }
 
 // Vrací text chyby, nebo null při úspěchu.
 export function loadGame(slot) { const d = read(slot); return d ? restore(d) : 'Tato pozice je prázdná.'; }

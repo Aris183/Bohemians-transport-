@@ -56,7 +56,7 @@ export function generateIndustries(rng, level = 'many') {
   const findPartner = (anchor, s) => {
     for (const [minD, grass] of [[IND_MIN_DIST, 45], [10, 30], [8, 16], [5, 10], ...(loose ? [[gap, 4]] : [])]) {
       for (let k = 0; k < 600; k++) {
-        const p = rnd(s), d = dist(p, anchor);
+        const p = N > 256 && !loose ? { x: Math.max(0, Math.min(N - s, anchor.x + Math.round((rng() * 2 - 1) * IND_MAX_DIST))), y: Math.max(0, Math.min(N - s, anchor.y + Math.round((rng() * 2 - 1) * IND_MAX_DIST))) } : rnd(s), d = dist(p, anchor);   // na velké mapě hledá rovnou v dojezdu, jinak by většina pokusů minula
         if (d >= minD && (d <= IND_MAX_DIST || loose) && tilesOk(p.x, p.y, s, false) && spaced(p, all) && d >= gap && count(p.x, p.y, s, T.GRASS, 3) >= grass) return p;
       }
     }

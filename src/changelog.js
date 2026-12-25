@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.183', d: '25. 12. 2026', name: 'Velké mapy 512 × 512 a 1024 × 1024', items: [
+    'V <b>Nové hře</b> přibyly velikosti <b>512 × 512</b> a na zkoušku <b>1024 × 1024</b> polí. Největší mapa vzniká déle, na telefonu může trvat i přes půl minuty.',
+    'Velké hry se ukládají zhuštěné, takže se jich do prohlížeče vejde víc.',
+    'Na přehledové mapě jsou zdálky místo slepených ikon barevné tečky, ikony se ukážou po přiblížení.',
+    'Na velkých mapách mají vesnice další česká jména, žádné se neopakuje.',
+  ] },
   { v: '0.182', d: '25. 12. 2026', name: 'Zvuky motorů, letadel, lodí a přírody', items: [
     'Nahrané zvuky mají nově <b>auta a autobusy, motorové lokomotivy, vrtulová letadla, vrtulník a lodě</b>. Lodě předtím nebyly slyšet vůbec.',
     'V lese zpívají ptáci (v zimě ne) a u vody je slyšet voda.',

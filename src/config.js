@@ -5,7 +5,7 @@ import { VEHICLES, vehicleById, PACE } from './eras.js';
 // Při ×1 tedy trvá den 2 s, měsíc (30 dní) 1 min a rok (360 dní) 12 min, podobně jako v OpenTTD. Rychlost jízdy a výroby za sekundu se tím nemění:
 // částky počítané „za měsíc“ (provoz, úrok, výmoly, růst měst) jsou DAY_TICKS× větší, údaje „za den“ v panelech se zobrazují DAY_TICKS× větší.
 export const DAY_TICKS = 2;
-export const MAP_SIZES = [64, 128, 256];   // nabídka v Nové hře
+export const MAP_SIZES = [64, 128, 256, 512, 1024];   // nabídka v Nové hře
 export const DEFAULT_SIZE = 128;
 export let N = DEFAULT_SIZE;
 export function setMapSize(n) { N = n; }
