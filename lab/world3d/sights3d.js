@@ -1,4 +1,5 @@
 // Památky a náměstí ve 3D: radnice, kostely, vesnické stavby, Praha (seznam v src/sights.js) a výzdoba náměstí. Hrady jsou v castles3d.js.
+import { hqOnSquare } from '../../src/firmplace.js';
 import { N, B } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { DOORS } from '../../src/world.js';
@@ -81,7 +82,7 @@ export function sightModel(s, y = year()) {
   return once(s.k + v, m => { if (CASTLE3D[s.k]) { CASTLE3D[s.k](m); if (v) { const q = sightDef(s); if (s.k !== 'krumlov') visitors(m, q.dp * 6 + 2, -q.dl * 6 + 2, true); } } else (MODELS[s.k] || CITY3D[s.k])(m, v); });
 }
 export function sightSig(add, mark) {   // do otisku bloku: add(x, y, hodnota)
-  const y = year(); for (const s of state.sights) add(s.x, s.y, s.k.length * 7000 + s.id * 31 + s.d * 7 + stageOf(s, y) + mark); if (state.sights.length) for (const t of state.towns) if (t.sq) { const q = squareKind(t, y), v = 9000 + (q.y ? 1 : 0) + (q.xmas ? 2 : 0) + (q.fountain ? 4 : 0) + (q.column ? 8 : 0) + (q.memo ? 16 : 0) + mark; for (const z of t.sq) { for (let j = 0; j <= z.h; j += Math.max(1, z.h)) for (let i = 0; i <= z.w; i += Math.max(1, z.w)) add(Math.min(N - 1, z.x + i), Math.min(N - 1, z.y + j), v); } }
+  const y = year(); for (const s of state.sights) add(s.x, s.y, s.k.length * 7000 + s.id * 31 + s.d * 7 + stageOf(s, y) + mark); if (state.sights.length) for (const t of state.towns) if (t.sq) { const q = squareKind(t, y), v = 9000 + (q.y ? 1 : 0) + (q.xmas ? 2 : 0) + (q.fountain ? 4 : 0) + (q.column ? 8 : 0) + (q.memo ? 16 : 0) + mark; for (const z of t.sq) { const v1 = v + (hqOnSquare(z) ? 5000 : 0); for (let j = 0; j <= z.h; j += Math.max(1, z.h)) for (let i = 0; i <= z.w; i += Math.max(1, z.w)) add(Math.min(N - 1, z.x + i), Math.min(N - 1, z.y + j), v1); } }
 }
 // Barva země: náměstí je dlážděné (1960–1994 zčásti asfalt), náves travnatá, u hradu udusaná hlína.
 export function sightYard(x, y) {
@@ -94,7 +95,7 @@ export function sights(b, here) {
   b.sec = BASE; const Y = year();
   for (const s of state.sights) if (!sightDef(s).bridge && here(s)) { const m = sightModel(s, Y); if (seeOf('houses') === 2) outline(b, s, s.w, s.h); if (m) b.model(m, (s.x + s.w / 2) * M, groundY(s.x + 0.5, s.y + 0.5), (s.y + s.h / 2) * M, angOf(s.d)); }
   for (const t of state.towns) if (t.sq) t.sq.forEach((q, i) => {
-    if (!here(q)) return; const k = squareKind(t, Y); if (i) { k.own = false; k.column = false; k.xmas = false; k.fountain = true; }
+    if (!here(q) || hqOnSquare(q)) return; const k = squareKind(t, Y); if (i) { k.own = false; k.column = false; k.xmas = false; k.fountain = true; }
     b.model(once('sq' + q.w + 'x' + q.h + JSON.stringify(k), s => centre(s, q.w, q.h, k)), (q.x + q.w / 2) * M, groundY(q.x + 0.5, q.y + 0.5), (q.y + q.h / 2) * M, 0);
   });
 }

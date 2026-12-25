@@ -28,6 +28,7 @@ import { nuclearInfo } from './nuclear.js';
 import { growthLines } from './growth.js';
 import { rivalStopLine } from './rivals.js';
 import { hqCost, hqInfo, placeHq } from './hq.js';
+import { firmSquareAt, squareFree } from './firmplace.js';
 import { streetDemolition, streetGone, advertise, fundTown, townWorks } from './townwork.js';
 import { houseDemolition, houseGone, noteTrees, ratingLine, plantTown, bribeTown } from './rating.js';
 import { castleRows } from './castles.js';
@@ -373,7 +374,7 @@ export function canPlace(mode, x, y) {
     return { ok: true, code: st.heli ? B.HELIPORT : st.big ? B.AIRPORT_L : B.AIRPORT, kind: 'pax', fcost: cut, cut };
   }
   if (mode === 'hq') {   // sídlo firmy: první zdarma, přestěhování za díl hodnoty firmy (hq.js)
-    const s = SIZE[B.HQ], cut = woodCost(x, y, s, s), cost = hqCost() + cut; if (!freeArea(x, y, s)) return { ok: false, msg: 'Sídlo firmy potřebuje <b>rovnou volnou trávu ' + s + '×' + s + ' pole</b>.' };
+    const s = SIZE[B.HQ], cut = woodCost(x, y, s, s), sq = firmSquareAt(x, y), town = sq && x === sq.x && y === sq.y && squareFree(sq), cost = hqCost() + cut; if (!town && !freeArea(x, y, s)) return { ok: false, msg: 'Sídlo firmy potřebuje <b>rovnou volnou trávu ' + s + '×' + s + ' pole</b>, nebo náměstí ve městě.' };
     if (cost && state.money < cost) return { ok: false, msg: 'Nemáš dost peněz (' + cost + ' Kč).' };
     return { ok: true, code: B.HQ, fcost: cost, cut };
   }
@@ -434,6 +435,7 @@ function autoFace(mode, x, y) {
 export function startGhost(mode, t) {
   if (mode === 'subst') t = snapSub(t, (x, y) => canPlace(mode, x, y).ok);
   if (mode === 'exportSub') t = snapExport(t, (x, y) => canPlace(mode, x, y).ok);
+  if (mode === 'hq') t = firmSquareAt(t.x, t.y) || t;   // na náměstí sedne jen přesně
   if (mode === 'port') t = snapPort(t, (x, y) => !portSpot(x, y).msg);
   const s = ghostSize(mode), sh = (STATION_TYPES[mode] || {}).sizeH || s, x = clamp(t.x, s), y = clamp(t.y, sh);
   state.ghost = { mode, size: s, h: sh, x, y, userFace: false }; if (mode === 'depot' || mode === 'railDepot') state.ghost.face = autoFace(mode, x, y);   // vrata mají jen depa

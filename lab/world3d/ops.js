@@ -17,7 +17,7 @@ import { S3, project } from './main.js';
 import { hint, height, showTile, message, closeWindow } from './ui.js';
 import { pickTool, openGroup, groupOpen } from './build.js';
 import { openRide } from './ride.js';
-import { showReach } from './place.js';
+import { showReach, placeAt } from './place.js';
 import { labelAt } from './labels.js';
 import { stopLabelAt } from './stoplabels.js';
 import { paint } from './tiles.js';
@@ -103,7 +103,7 @@ export function resetOps() { endPick(false); news.length = 0; key = ''; syncUI()
 
 export function initOps(scene) {
   initPanels({
-    say: html => hint(html, 9), find: see, show: see, build: mode => { openGroup(null); pickTool(mode); }, pickStop: startPick,
+    say: html => hint(html, 9), find: see, show: see, build: (mode, at) => { openGroup(null); pickTool(mode); if (at) { see(at.x + 1, at.y + 1); placeAt(at.x, at.y); } }, pickStop: startPick,
     ride: k => { const r = S3.rig, on = r.follow && r.follow.k === k; return [on ? '■ Přestat sledovat' : '🎥 Sledovat', () => { r.follow = on ? null : S3.fleet.list.find(q => q.k === k) || null; if (r.follow && r.gd > 160) r.gd = 130; }]; },
     cab: k => ['👁 Z kabiny a řízení', () => { closePanels(); openRide(k); }],
   });

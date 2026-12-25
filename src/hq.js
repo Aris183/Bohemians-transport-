@@ -5,6 +5,7 @@ import { B, N, SIZE, priceOf, KEEP_CLEAR_DAYS } from './config.js';
 import { state, notify } from './state.js';
 import { yearOf } from './eras.js';
 import { clearBuilding } from './world.js';
+import { firmSquareAt } from './firmplace.js';
 import { playerValue, operProfit, ownSold, RIVAL_NAMES } from './rivals.js';
 
 export const DEFAULT_NAME = 'Tvoje firma', NAME_MAX = 24;
@@ -40,7 +41,8 @@ export const hqLevelFor = value => HQ.value.reduce((lv, v, i) => (value >= price
 const log = t => { const l = firm().log || (firm().log = []); l.push({ y: year(), t }); if (l.length > LOG_MAX) l.shift(); };   // bez HTML (uložená hra)
 // Zapíše nové sídlo na (x, y); starou budovu zboří. Pole už obsadil confirmGhost v buildings.js, který také zaplatil hqCost().
 export function placeHq(x, y) {
-  const f = firm(), old = f.hq; if (old) { const s = SIZE[B.HQ]; clearBuilding(old.x, old.y); for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) state.keepClear[(old.y + j) * N + old.x + i] = state.day + KEEP_CLEAR_DAYS; }
+  const f = firm(), old = f.hq; if (old) { const s = SIZE[B.HQ]; clearBuilding(old.x, old.y); const back = firmSquareAt(old.x, old.y); if (back) for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { state.bld[old.y + j][old.x + i] = B.PLAZA; state.org[old.y + j][old.x + i] = { x: old.x + i, y: old.y + j }; }   // náměstí se vrátí městu
+    else for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) state.keepClear[(old.y + j) * N + old.x + i] = state.day + KEEP_CLEAR_DAYS; }
   f.hq = { x, y, lv: Math.max(old ? old.lv : 1, hqLevelFor(playerValue())), y0: year() }; log(old ? 'firma přestěhovala své sídlo.' : 'firma otevřela své sídlo.');
   return old ? '🏢 Sídlo je přestěhované.' : '🏢 <b>Sídlo postaveno.</b> Klepni na něj: zvolíš název, logo a barvu firmy. S hodnotou firmy poroste.';
 }

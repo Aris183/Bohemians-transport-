@@ -20,11 +20,15 @@ export function showFirm(p, { h, btn, say, refresh, build, show }) {
     const logos = h('div', '', 'full firmg'); LOGOS.forEach(([name], i) => logos.appendChild(pick('logo', i, 'Logo: ' + name, emblem(30, i)))); p.appendChild(logos);
     const cols = h('div', '', 'full firmg'); FIRM_COLORS.forEach(([name, c], i) => { const b = pick('color', i, 'Barva: ' + name); b.style.background = c; b.style.color = inkOn(c); b.textContent = state.firm.color === i ? '✓' : ''; b.classList.add('fcol'); cols.appendChild(b); }); p.appendChild(cols); return;
   }
+  if (!state.firm.hq) {   // bez sídla je stavba hned nahoře, ať se nehledá
+    const box = h('div', '<b>🏢 Sídlo firmy</b><br><small>Postav si ho, kde chceš: na rovné volné trávě (2×2 pole) nebo na náměstí ve městě. S hodnotou firmy poroste.</small>', 'full'); box.id = 'nohq'; p.appendChild(box);
+    p.appendChild(btn('🏢 Postavit sídlo (zdarma)', build, 'ok wide'));
+  }
   const l = h('div', firmLines().join('<br>'), 'full'); l.id = 'bl'; p.appendChild(l);
   const auto = autoOn(), fee = COST.autoRepair.toLocaleString('cs-CZ');   // automatické opravy (upkeep.js)
   p.appendChild(h('div', '🔧 <b>Automatické opravy: ' + (auto ? 'zapnuté' : 'vypnuté') + '</b><br><small>Samy opraví výmoly (' + COST.holeRepair + ' Kč) a zničené závory (' + COST.gateRepair + ' Kč). Navíc ' + fee + ' Kč měsíčně, takže malé firmě se nevyplatí.' + (state.firm.fixed ? ' Opraveno zatím: ' + state.firm.fixed + '.' : '') + '</small>', 'full'));
   p.appendChild(btn(auto ? '🔧 Vypnout opravy' : '🔧 Zapnout opravy (' + fee + ' Kč/měs.)', () => { setAuto(!auto); say(auto ? 'Automatické opravy vypnuty.' : 'Automatické opravy zapnuty. Paušál se platí na začátku měsíce.'); refresh(); }));
   p.appendChild(btn('✏️ Upravit', () => { edit = true; err = ''; refresh(); }, 'ok'));
   if (state.firm.hq && show) p.appendChild(btn('📍 Ukázat sídlo', show));
-  p.appendChild(btn(state.firm.hq ? 'Přestěhovat (' + hqCost().toLocaleString('cs-CZ') + ' Kč)' : '🏢 Postavit sídlo (zdarma)', build));
+  if (state.firm.hq) p.appendChild(btn('🏢 Přestěhovat sídlo (' + hqCost().toLocaleString('cs-CZ') + ' Kč)', build));
 }
