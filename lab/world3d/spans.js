@@ -4,6 +4,7 @@ import { BRIDGES, COST, bridgeType, T } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { bridgeAxis, rawCorners } from '../../src/world.js';
 import { planLine, commitLine, lineTiles, planBridge, buildBridge, fields } from '../../src/buildings.js';
+import { kindNote } from '../../src/lift.js';
 import { S3, project } from './main.js';
 import { Tiles } from './tiles.js';
 import { M, LEV, deckProfile, groundY, isWater } from './land.js';
@@ -64,7 +65,7 @@ function ask(title, rows, a, b, done) {
 // o = ověřená trasa; build(id) postaví, done() uklidí náhled. Čísla a dostupnost typů jsou z planBridge.
 export function askBridge(o, build, done) {
   const who = o.rail ? 'vlaky' : 'auta', n = o.runs.reduce((s, r) => s + r.len, 0), dry = o.runs.every(r => !r.base), many = o.runs.length > 1;
-  ask('<b>' + (many ? o.runs.length + ' mosty' : 'Most') + '</b> · ' + fields(n) + (dry ? ' vody' : '') + (o.fresh ? '<small>cena i s ' + (o.rail ? 'kolejí' : 'silnicí') + ' na souši</small>' : ''), o.options.map(q => { const br = bridgeType(q.id); return { id: q.id, icon: br.icon, name: br.name, cost: q.total, note: br.speed < 1 ? who + ' na ' + Math.round(br.speed * 100) + ' % rychlosti' : 'plná rychlost', off: !q.fits ? 'nejvýš ' + fields(br.max) + ', tady je ' + o.len : q.total > state.money ? 'chybí ' + kc(q.total - state.money) : '', go: () => build(q.id) }; }), o.a || o.runs[0].a, o.b || o.runs[0].b, done);
+  ask('<b>' + (many ? o.runs.length + ' mosty' : 'Most') + '</b> · ' + fields(n) + (dry ? ' vody' : '') + (o.fresh ? '<small>cena i s ' + (o.rail ? 'kolejí' : 'silnicí') + ' na souši</small>' : '') + (o.runs.some(r => r.water.some(t => isWater(t.x, t.y))) ? '<small>' + kindNote((o.runs.find(r => r.kind === 'lift') || o.runs[0]).kind, o.rail) + '</small>' : ''), o.options.map(q => { const br = bridgeType(q.id); return { id: q.id, icon: br.icon, name: br.name, cost: q.total, note: br.speed < 1 ? who + ' na ' + Math.round(br.speed * 100) + ' % rychlosti' : 'plná rychlost', off: !q.fits ? 'nejvýš ' + fields(br.max) + ', tady je ' + o.len : q.total > state.money ? 'chybí ' + kc(q.total - state.money) : '', go: () => build(q.id) }; }), o.a || o.runs[0].a, o.b || o.runs[0].b, done);
 }
 
 // ---------- stavba ----------

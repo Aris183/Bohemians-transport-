@@ -16,6 +16,7 @@ import { roadGrip } from './weather.js';
 import { destroyVehicle, breakGates, playSound } from './wreck.js';
 import { spend } from './buildings.js';
 import { flyOver } from './fly.js';
+import { liftUp } from './lift.js';
 import { isTrain, isPlane, isPax, isBus, curStop, ordersOf, stationById, advance, vehName, lenOf, hasRoute, LANE } from './trucks.js';
 
 const LEAVE = 8;        // kolik kroků se musí držet plyn, aby vozidlo odjelo z rozdělané nakládky (ťuknutí ji nepřeruší)
@@ -42,6 +43,7 @@ const onTrack = (x, y) => inMap(x, y) && (!!state.rail[y][x] || platform(x, y));
 // Proč se na pole vůbec nedá vjet (null = dá).
 export function solid(x, y) {
   if (!inMap(x, y)) return 'okraj mapy';
+  if (state.bridge[y][x] && liftUp(x, y) > 0) return 'zvednutý most';
   if (isPassable(x, y) || platform(x, y)) return null;
   if (state.bld[y][x]) return 'budova';
   if (state.tunnel[y][x]) return 'tunel'; if (state.bridge[y][x]) return 'most';

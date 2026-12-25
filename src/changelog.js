@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.166', d: '25. 12. 2026', name: 'Zvedací a vysoké mosty, nové lodě', items: [
+    '<b>Lodě už neprojíždějí skrz mosty.</b> Dlouhé mosty jsou vysoké a lodě pod nimi proplují. Krátký most se před lodí zvedne a auta i vlaky počkají u závor.',
+    '<b>Nové modely všech lodí</b> s nákladem podle zboží, zábradlím, světly a brázdou.',
+    'Tlačná souprava plynule zatáčí. Parníky před mostem sklápějí komín a kolesa se točí.',
+    'Hlavní trať veď raději přes vysoký most, zvedací je při hustém lodním provozu často otevřený.',
+  ] },
   { v: '0.165', d: '25. 12. 2026', name: 'Řízení letadla a parašutista', items: [
     '<b>Letadlo i vrtulník jde ve 3D řídit</b> z kabiny: vzlet, let i přistání, s pomocí u dráhy. V panelu letadla dej Z kabiny a řízení → Řídit.',
     '<b>Parašutista:</b> z letadla jde vyskočit, otevřít padák a mířit na terč. Za přesnost jsou body.',

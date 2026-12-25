@@ -25,8 +25,8 @@
 - ✅ Reklamní kampaně a další volby ve městě, které fungují proti konkurenci.
 
 ## 4. Mosty a lodě
-- ☐ Loď proplouvá mostem: vyšší most, nebo zvedací most, který zastaví vlak.
-- ☐ Loď vypadá nedodělaně, dokončit modely.
+- ✅ Loď proplouvá mostem: vyšší most, nebo zvedací most, který zastaví vlak.
+- ✅ Loď vypadá nedodělaně, dokončit modely.
 
 ## 5. Vzhled
 - ✅ Průhlednost staveb a bubliny s výdělky ve 3D.

@@ -13,6 +13,7 @@ import { isEv, batLine, sendToCharge } from './ebus.js';
 import { wagText, buyTruck, buyBus, buyPlankTruck, buyCoalTruck, buyStoneTruck, buyBrickTruck, buyMailTruck, isMail, buyTrain, addWagon, removeWagon, maxWagons, currentYear, locoOf, wagonOf, isTrain, isPax, wagCount, trainLoad, trainStatus, capOf, isBus, isPlanks, modelOf, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, addOrder, removeOrder, cycleAct, moveOrder, ordersOf, curStop, nextStop, MAX_ORDERS, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
 import { townButtons } from './townui.js';
 import { townOfHouse } from './towns.js';
+import { kindNote } from './lift.js';
 import { rotateGhost, rotateDepot, moveGhost, confirmGhost, cancelGhost, upgradeIndustry, plantForest, digShaft, buildingInfo, buildBridge, fields, repairHole, repairAllHoles, allHoles } from './buildings.js';
 import { airFare, airportsMonthCost, portsMonthCost } from './airecon.js';
 import { borrow, repay, monthlyInterest, running, runningOf, truckMonthCost, roadMonthCost } from './economy.js';
@@ -340,7 +341,7 @@ function showHole() {
 function showBridge() {
   const p = el('brp'), bp = state.bridgePlan;
   p.replaceChildren();
-  p.appendChild(h('div', '<b>' + (bp.rail ? 'Železniční most' : 'Most') + ' přes ' + fields(bp.len) + ' vody</b>' + (bp.ends.length ? '<br><small>v ceně je i ' + (bp.rail ? 'kolej' : 'silnice') + ' na ' + (bp.ends.length === 1 ? 'konci' : 'obou koncích') + '</small>' : ''), 'full'));
+  p.appendChild(h('div', '<b>' + (bp.rail ? 'Železniční most' : 'Most') + ' přes ' + fields(bp.len) + ' vody</b>' + (bp.ends.length ? '<br><small>v ceně je i ' + (bp.rail ? 'kolej' : 'silnice') + ' na ' + (bp.ends.length === 1 ? 'konci' : 'obou koncích') + '</small>' : '') + (bp.water.some(t => state.map[t.y][t.x] === 2) ? '<br><small>' + kindNote(bp.kind, bp.rail) + '</small>' : ''), 'full'));
   bp.options.forEach(o => {
     const br = bridgeType(o.id), row = h('div', '', 'orow');
     const len = br.max >= 99 ? 'libovolně dlouhý' : 'nejvýš ' + fields(br.max);

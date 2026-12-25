@@ -7,6 +7,7 @@ import { PACE } from './eras.js';
 import { redAhead } from './traffic.js';
 import { gateClosed, mustPeek } from './crossing.js';
 import { handSpeed } from './drive.js';
+import { liftAhead } from './lift.js';
 
 // Za kolik sekund (při ×1) se vozidlo rozjede na plnou rychlost a za kolik z ní zastaví: { up, down }.
 export function motionOf(k) {
@@ -36,6 +37,7 @@ export function driveSpeed(k, sp, d, ahead, force = 1) {
     s += Math.hypot(n.x - p.x, n.y - p.y);
   }
   const red = isTrain(k) ? redAhead(k, d, k.drive ? Math.max(8, reach) : reach) : Infinity;   // hráč se o červené dozví dřív
+  if (!k.ship) lim = Math.min(lim, stop(liftAhead(k, reach)));   // zavřený zvedací most
   if (isTrain(k)) lim = Math.min(lim, stop(red / E));
   else if (ahead) lim = Math.min(lim, Math.sqrt(ahead.v * ahead.v + 2 * E * b * Math.max(0, ahead.gap - 0.05)));
   if (k.drive) return handSpeed(k, { v, lim, a, b, sp, red, creep: Math.min(sp, top * MOTION.creep) });   // řídí hráč z kabiny (drive.js)
