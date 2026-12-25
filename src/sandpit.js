@@ -91,7 +91,7 @@ export function addPlot(m, x, y) {
 }
 
 // ---------- texty panelů ----------
-const HOW = ['Písek se nakládá lopatami a vozí kolečky', 'Písek bere parní rypadlo, z vody korečkový bagr', 'Písek saje ze dna plovoucí bagr a potrubím ho tlačí na břeh'];
+const HOW = ['Písek se nakládá lopatami a vozí vozíky, z větší vody ho bere korečkový bagr s parním strojem', 'Písek bere parní rypadlo, z vody korečkový bagr', 'Písek saje ze dna plovoucí bagr a potrubím ho tlačí na břeh'];
 export function sandInfo(o, hasLoadStop) {
   const m = pitOf(o); if (!m) return null; const left = reserveOf(m), n = m.cells.length - 1, l = live(m), day = levelOf(m).out * DAY_TICKS * paceOf(m), big = Math.max(...m.cells.map(stageOf));
   return { title: 'Pískovna (úroveň ' + (m.lv || 1) + ')', lines: [

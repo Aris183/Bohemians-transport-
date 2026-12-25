@@ -50,7 +50,7 @@ export function sandTile(b, x, y, grass) {
     b.v(X + m.x * M, L + h, Z + m.y * M, n3[0], n3[1], n3[2], c3[0], c3[1], c3[2], i / K, j / K, LAY.sand); lo.push(h);
   }
   for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) { const a = i0 + j * (K + 1) + i, p = K + 1; if ((i + j) % 2) { b.tri(a, a + p, a + 1); b.tri(a + 1, a + p, a + p + 1); } else { b.tri(a, a + p + 1, a + 1); b.tri(a, a + p, a + p + 1); } }
-  if (L > 0) for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) { const a = j * (K + 1) + i; if (Math.min(lo[a], lo[a + 1], lo[a + K + 1], lo[a + K + 2]) > WATER_Y) continue; const q = (u, v) => [(x + (i + u) / K) * M, L + WATER_Y, (y + (j + v) / K) * M]; b.poly([q(0, 0), q(1, 0), q(1, 1), q(0, 1)], [0, 1, 0], '#4f9399', LAY.plain); }   // pískovna výš než řeka má vlastní hladinu
+  if (L > 0) for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) { const a = j * (K + 1) + i; if (Math.min(lo[a], lo[a + 1], lo[a + K + 1], lo[a + K + 2]) > WATER_Y) continue; const q = (u, v) => [(x + (i + u) / K) * M, L + WATER_Y, (y + (j + v) / K) * M]; b.poly([q(0, 0), q(1, 0), q(1, 1), q(0, 1)], [0, 1, 0], '#47789f', LAY.plain); }   // pískovna výš než řeka má vlastní hladinu
   return true;
 }
 // Borovice v rozích pískovny; stojí jen tam, kam jáma nikdy nedosáhne.
