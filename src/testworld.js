@@ -207,12 +207,12 @@ export function buildTestWorld() {
     [[58, 59], [61, 60]].forEach(([dy, y]) => { note('autobus souběh ' + y, buyBus(state.depots.find(d => d.x === 69 && d.y === dy))); state.trucks[state.trucks.length - 1].orders = [66, 90].map(x => ({ id: state.stations.find(s => s.x === x && s.y === y).id })); }); }
   // ---- sídlo firmy (hq.js): třetí stupeň, každý další měsíc o stupeň vyroste (hodnota firmy na to stačí) ----
   { let best = null; for (let y = 2; y < 30; y++) for (let x = 2; x < 40; x++) { const d = Math.hypot(x - 24, y - 11); if ((!best || d < best[2]) && canPlace('hq', x, y).ok) best = [x, y, d]; } note('sídlo firmy', best ? put('hq', best[0], best[1]) : 'nenašlo se místo'); if (state.firm.hq) state.firm.hq.lv = 3; state.firm.name = 'Bohemia Trans'; state.firm.logo = 3; state.firm.color = 1; }
-  // ---- historické město s náměstím, turistická linka na Karlštejn a ukázka pražských památek (x 1–44, y 71–80) ----
-  { const t = buildTown(4, 'Telč', 1, 8, 75, makeRng(7), { plan: 3, r: 4 }); const q = t && t.sq && t.sq[0]; note('město s náměstím', t ? 'postaveno, náměstí ' + (q ? q.w + ' × ' + q.h : 'chybí') : 'nevešlo se');
-    if (q) { state.towns.push(t); const Y = q.y + q.h, x0 = q.x + q.w, c = placeSight('karlstejn', 40, Y - 3, 1); note('hrad', c ? 'postaven' : 'nevešel se');
-      [[x0, q.y - 1, x0 + 4, q.y - 1], [x0 + 4, q.y - 1, x0 + 4, Y], [x0 + 4, Y, 43, Y]].forEach(([ax, ay, bx, by]) => note('silnice k hradu', commitLine('road', { x: ax, y: ay }, { x: bx, y: by }))); note('zastávka náměstí', put('paxStop', q.x + 1, Y)); note('zastávka hrad', put('paxStop', 39, Y)); const st = state.stations.slice(-2); note('depo hrad', put('depot', 35, Y + 1));
+  // ---- historické město s náměstím, turistická linka na Karlštejn a ukázka pražských památek (x 70–94, y 62–72); x 1–53, y 71–81 musí zůstat volné pro testy ----
+  { const t = buildTown(4, 'Telč', 1, 75, 67, makeRng(7), { plan: 3, r: 4 }); const q = t && t.sq && t.sq[0]; note('město s náměstím', t ? 'postaveno, náměstí ' + (q ? q.w + ' × ' + q.h : 'chybí') : 'nevešlo se');
+    if (q) { state.towns.push(t); const Y = q.y + q.h, x0 = q.x + q.w, c = placeSight('karlstejn', 91, Y - 3, 1); note('hrad', c ? 'postaven' : 'nevešel se');
+      [[x0, q.y - 1, x0 + 4, q.y - 1], [x0 + 4, q.y - 1, x0 + 4, Y], [x0 + 4, Y, 94, Y]].forEach(([ax, ay, bx, by]) => note('silnice k hradu', commitLine('road', { x: ax, y: ay }, { x: bx, y: by }))); note('zastávka náměstí', put('paxStop', q.x + 1, Y)); note('zastávka hrad', put('paxStop', 90, Y)); const st = state.stations.slice(-2); note('depo hrad', put('depot', 83, Y + 1));
       note('autobus hrad', buyBus(state.depots[state.depots.length - 1])); state.trucks[state.trucks.length - 1].orders = st.map(q => ({ id: q.id }));
-      [['tyn', 18], ['orloj', 21], ['prasna', 23], ['vysilac', 25], ['hradcany', 29]].forEach(([k, x]) => { const [w, h] = spanOf(k, 1); placeSight(k, x, Y - h, 1); }); note('pražské památky', 'postaveno ' + (state.sights.filter(q => q.x >= 18 && q.x < 36).length)); } }
+      [['tyn', 83, 1], ['orloj', 85, 1], ['prasna', 87, 1], ['vysilac', 89, 1], ['hradcany', 85, 3]].forEach(([k, x, d]) => placeSight(k, x, d === 1 ? Y - spanOf(k, d)[1] : Y + 1, d)); note('pražské památky', 'postaveno ' + (state.sights.filter(q => !q.town).length - 1)); } }
   state.money = 800000;
   state.pops = [];   // cedulky s cenami staveb by po spuštění zakryly mapu
   lastLog = log;
