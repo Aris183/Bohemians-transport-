@@ -37,6 +37,11 @@ export function airLoops(cx, cy, zoom, own, ownVol = 1.2) {
   }
   return o;
 }
+export function shipLoops(cx, cy, zoom, own, ownVol = 1.2) {
+  const o = {};
+  for (const k of state.trucks) if (k.ship && k.out && k.v > 0) put(o, 'ship', k === own ? ownVol : near(k, cx, cy, 12) * zoom, 0.9 + 0.2 * Math.min(1.2, k.v / modelOf(k).speed), k.x, k.y);
+  return o;
+}
 // Místa: přejezd, podniky, voda, les, město. Mapu prochází jen dvakrát za sekundu.
 const WORKS = { lumber: 'saw', sawmill: 'saw', coal: 'mine', quarry: 'mine', sandpit: 'mine', iron: 'mine', smelter: 'factory', factory: 'factory', brick: 'factory', power: 'factory', mill: 'factory', brewery: 'factory' };
 let last = {}, at = 0, key = '';

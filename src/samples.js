@@ -5,6 +5,16 @@ const BASE = new URL('../audio/sfx/', import.meta.url).href;
 // vol = hlasitost v poměru k ostatním. loop = [začátek, délka] smyčky v sekundách: soubor je periodický s touto délkou a má přesah, takže nevadí ani tichý kousek, který na začátek přidává mp3.
 export const SAMPLES = {
   steam: { file: 'steam.mp3', vol: 0.5, loop: [0.1, 7.8150] },
+  diesel: { file: 'diesel.mp3', vol: 0.5, loop: [0.1, 8.4404] },
+  car: { file: 'car.mp3', vol: 0.3, loop: [0.1, 5.3335] },
+  ship: { file: 'ship.mp3', vol: 0.45, loop: [0.1, 6.5413] },
+  prop: { file: 'prop.mp3', vol: 0.45, loop: [0.1, 5.0180] },
+  heli: { file: 'heli.mp3', vol: 0.5, loop: [0.1, 6.0000] },
+  jet: { file: 'jet.mp3', vol: 0.4, loop: [0.1, 8.0000] },
+  rails: { file: 'rails.mp3', vol: 0.45, loop: [0.1, 6.4000] },
+  bell: { file: 'bell.mp3', vol: 0.3, loop: [0.1, 4.0000] },
+  forest: { file: 'forest.mp3', vol: 0.5, loop: [0.1, 16.0000] },
+  water: { file: 'water.mp3', vol: 0.35, loop: [0.1, 10.0000] },
   whistle: { file: 'whistle.mp3', vol: 0.4 },
   hornElectric: { file: 'hornElectric.mp3', vol: 0.45 },
   coin: { file: 'coin.mp3', vol: 0.35 },
