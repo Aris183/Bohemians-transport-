@@ -357,6 +357,8 @@ src/           veškerý kód hry (jedna plochá složka)
 | `production.js` | Denní výroba: lesní těžba kácí nejbližší les, pila mění dřevo na prkna, vykácený les po 90 dnech doroste. |
 | `trucks.js` | Vozidla (nákladní auta na dřevo a na prkna i autobusy, oba v `state.trucks`, autobus má `type: 'bus'`): nákup, prodej, trasa odkud/kam, vyslání a návrat do depa, nakládka, vykládka a výdělek, cestující v autobusu a jízdné (`busAtStop`), jízda. |
 | `economy.js` | Půjčka, splátka, měsíční úrok, provozní náklady aut a silnic a hlídání bankrotu. |
+| `difficulty.js` | Obtížnost nové hry: počáteční peníze, úrok, kdy přijde bankrot. |
+| `outlook.js` | Výhled financí: příští vyúčtování, kdy dojdou peníze, ztrátová vozidla a přeplněné linky, varování. |
 | `rivals.js` | Konkurenční firmy: měsíční hospodaření, linky, ubírání cestujících, hodnota firem a obchod s podíly. |
 | `pathfinding.js` | Hledání nejkratší cesty po silnicích (prohledávání do šířky). Na most se nesmí vjet z boku. |
 | `world.js` | Pomocné funkce mapy: je pole v mapě, je místo volné, zápis a smazání budovy, po čem se dá jezdit, vzdálenosti. |
@@ -383,6 +385,7 @@ src/           veškerý kód hry (jedna plochá složka)
 |---|---|
 | `lab/models/livery.js` | Která barva modelu auta a autobusu je lak: nahradí ji barva firmy (`firmPaint` v `hq.js`, `state.firm.paint`). |
 | `zip.js` | Zhuštění velké uložené hry (LZW, od 300 tisíc znaků), aby se do prohlížeče vešla i mapa 1024 × 1024. Malé hry zůstávají obyčejný text. |
+| `../tools/measure-start.js` | Měření: zkušební hráči (opatrný, chtivý, s půjčkou, autobusy, vlak) na všech obtížnostech; vypíše zisk, nejnižší stav peněz a krach. |
 | `../tools/smoke-obtiznost.js` | Zkouška obtížnosti: peníze, úrok a bankrot každé úrovně, volba v Nové hře, uložení, starší hra zůstává Těžká. |
 | `../tools/smoke-finance.js` | Zkouška výhledu financí: odhad příštího měsíce proti skutečně strženým penězům, zisk vozidel za měsíc, varování, panel ve 3D. |
 | `../tools/smoke-prehrady.js` | Zkouška přehrad na skutečné mapě: ohlášení, zákaz stavby, napouštění, ostrůvky, uložení, starší hra, hranice ve 3D a na mapě. |

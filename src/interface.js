@@ -24,9 +24,9 @@ import { airFare, airportsMonthCost, portsMonthCost } from './airecon.js';
 import { borrow, repay, monthlyInterest, running, runningOf, truckMonthCost, roadMonthCost } from './economy.js';
 import { cycleSpeed } from './gameLoop.js';
 import { eraOf, yearOf, VEHICLES } from './eras.js';
-import { FIN_INCOME, FIN_EXPENSE, sumOf } from './finance.js';
+import { FIN_INCOME, FIN_EXPENSE, DETAIL, lastYears, sumOf } from './finance.js';
 import { level, monthRate } from './difficulty.js';
-import { monthBill, billSum, trend, monthsLeft, losers } from './outlook.js';
+import { monthBill, billSum, trend, monthsLeft, losers, vehAvg, whyLoss } from './outlook.js';
 import { playerParts, playerValue } from './rivals.js';
 import { showRivals } from './rivalui.js';
 import { townById } from './passengers.js';
@@ -482,23 +482,24 @@ function showOutlook(p) {
   const word = t === null ? 'Jak si firma vede, se ukáže po prvním celém měsíci.' : t >= 0 ? '📈 Provoz měsíčně <b>vydělává ' + t + ' Kč</b> (průměr, bez nákupů a staveb).' : '📉 <span class="neg">Provoz měsíčně <b>prodělává ' + -t + ' Kč</b></span> (průměr, bez nákupů a staveb).' + (n === null ? '' : n < 1 ? ' <b class="neg">Peníze dojdou už příští měsíc.</b>' : n < 24 ? ' Peníze vydrží asi <b' + (n < 4 ? ' class="neg"' : '') + '>' + n + (n === 1 ? ' měsíc' : n < 5 ? ' měsíce' : ' měsíců') + '</b>.' : '');
   box.innerHTML = word + '<table class="ft" style="margin-top:6px"><tr class="sec"><td colspan="3">Příští měsíc zaplatíš asi</td></tr>' + bill.map(q => '<tr><td>' + q[0] + '</td><td>' + q[1] + '</td><td>' + (q[2] ? q[2] + ' Kč' : 'zdarma') + '</td></tr>').join('') + '<tr class="sum big"><td><b>Celkem</b></td><td></td><td><b>' + sum + ' Kč</b></td></tr></table><small>Opravy v depu a pokuty se platí zvlášť. Výši provozních nákladů změníš v Nastavení (teď ' + running().name + ').</small>';
   p.appendChild(box); if (!bad.length) return;
-  p.appendChild(h('div', '<b class="neg">Minulý měsíc prodělalo vozidel: ' + bad.length + '</b>', 'full')); const l = h('div', '', 'fl');
-  bad.slice(0, 5).forEach(k => { const row = h('div', '', 'fr'); row.appendChild(h('span', '<b>' + vehIcon(k) + ' ' + vehName(k) + '</b> <b class="neg">' + k.m1 + ' Kč</b><br><small>' + truckStatus(k).replace(/<[^>]+>/g, '') + '</small>', 'fi')); row.appendChild(btn('Nastavit', () => openPanel('truck', k))); l.appendChild(row); }); p.appendChild(l);
+  p.appendChild(h('div', '<b class="neg">Prodělávají vozidla: ' + bad.length + '</b> <small>(průměr za poslední měsíce)</small>', 'full')); const l = h('div', '', 'fl');
+  bad.slice(0, 5).forEach(k => { const row = h('div', '', 'fr'); row.appendChild(h('span', '<b>' + vehIcon(k) + ' ' + vehName(k) + '</b> <b class="neg">' + vehAvg(k) + ' Kč měsíčně</b><br><small>' + whyLoss(k) + '</small>', 'fi')); row.appendChild(btn('Nastavit', () => openPanel('truck', k))); l.appendChild(row); }); p.appendChild(l);
 }
 // Finance (jako v OpenTTD): příjmy podle druhu nákladu, výdaje podle druhu; sloupce = běžný a dva uzavřené měsíce a celkem od začátku.
+let moneyYears = false;
 function showMoney(p) {
-  showOutlook(p);
-  const f = state.fin || { cur: {}, hist: [], total: {} }, cols = [['Tento měs.', f.cur], ['Minulý', f.hist[0] || {}], ['Před 2', f.hist[1] || {}], ['Celkem', f.total]];
-  const num = v => v ? (v > 0 ? '+' : '') + v : '–';
+  showOutlook(p); const pickT = h('div', '', 'tabs'); [[false, 'Po měsících'], [true, 'Po rocích']].forEach(([v, name]) => { const b = btn(name, () => { moneyYears = v; showFleet(); }); if (v === moneyYears) b.className = 'on'; pickT.appendChild(b); }); p.appendChild(pickT);
+  const f = state.fin || { cur: {}, hist: [], total: {} }, cols = [...(moneyYears ? lastYears().map(q => [q.y, q.rec]) : [['Tento měs.', f.cur], ['Minulý', f.hist[0] || {}], ['Před 2', f.hist[1] || {}]]), ['Celkem', f.total]];
+  const num = v => v ? (v > 0 ? '+' : '−') + Math.abs(Math.round(v)).toLocaleString('cs-CZ').replace(/\s/g, '\u202f') : '–';
   const row = (name, vals, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + name + '</td>' + vals.map(v => '<td class="' + (v < 0 ? 'neg' : '') + '">' + num(v) + '</td>').join('') + '</tr>';
   const era = eraOfDay(state.day); let t = '<div class="era"><b>' + (state.startYear + Math.floor(state.day / 360)) + ' – ' + era.name + '</b><br><small>' + era.tone + '</small></div><table class="ft"><tr><th></th>' + cols.map(c => '<th>' + c[0] + '</th>').join('') + '</tr>';
   t += '<tr class="sec"><td colspan="5">Příjmy</td></tr>';
   FIN_INCOME.forEach(([k, n]) => { if (cols.some(c => c[1][k])) t += row(n, cols.map(c => c[1][k] || 0)); });
   t += row('<b>Příjmy celkem</b>', cols.map(c => sumOf(c[1], FIN_INCOME)), 'sum');
   t += '<tr class="sec"><td colspan="5">Výdaje</td></tr>';
-  FIN_EXPENSE.forEach(([k, n]) => { if (cols.some(c => c[1][k])) t += row(n, cols.map(c => c[1][k] || 0)); });
+  FIN_EXPENSE.forEach(([k, n]) => { if (cols.some(c => c[1][k])) t += row(n, cols.map(c => c[1][k] || 0)); (DETAIL[k] || []).forEach(([q, m]) => { if (cols.some(c => c[1][q])) t += row(m, cols.map(c => c[1][q] || 0), 'sub'); }); });
   t += row('<b>Výdaje celkem</b>', cols.map(c => sumOf(c[1], FIN_EXPENSE)), 'sum');
-  t += row('<b>Zisk</b>', cols.map(c => sumOf(c[1], FIN_INCOME) + sumOf(c[1], FIN_EXPENSE)), 'sum big') + '</table>';
+  t += row('<b>Zisk</b>', cols.map(c => sumOf(c[1], FIN_INCOME) + sumOf(c[1], FIN_EXPENSE)), 'sum big') + '</table><table class="ft"><tr class="sec"><td colspan="2">Účet</td></tr><tr><td>Peníze v bance</td><td' + (state.money < 0 ? ' class="neg"' : '') + '>' + Math.round(state.money).toLocaleString('cs-CZ') + ' Kč</td></tr><tr><td>Půjčka</td><td>' + state.loan.toLocaleString('cs-CZ') + ' Kč</td></tr><tr><td>Půjčit si ještě můžeš</td><td>' + Math.max(0, LOAN.max - state.loan).toLocaleString('cs-CZ') + ' Kč</td></tr></table>';
   const w = playerParts(), worth = playerValue();   // stejný výpočet jako u konkurence (rivals.js)
   p.appendChild(h('div', t, 'full'));
   p.appendChild(h('div', '<small>Peníze ' + w.money + ' Kč − dluh ' + w.loan + ' Kč + vozidla (prodejní cena) ' + w.cars + ' Kč + stavby (30 % ceny) ' + w.infra + ' Kč + zisk za tři roky ' + w.good + ' Kč' + (w.stakes ? ' + podíly v konkurenci ' + w.stakes + ' Kč' : '') + '</small><br><b>Hodnota firmy: <span class="' + (worth < 0 ? 'neg' : '') + '">' + worth + ' Kč</span></b>', 'full'));
