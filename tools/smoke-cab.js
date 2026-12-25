@@ -3,7 +3,7 @@
 const { chromium } = require('playwright');
 const dir = process.argv[2], only = process.argv[3];
 (async () => {
-  const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage();
+  const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage(); require('./oldlocos.js')(p);
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
   await p.goto('http://localhost:8765/?2d'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(500);
   await p.click('#menu button'); await p.waitForTimeout(300);

@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
     const step = n => { for (let i = 0; i < n; i++) { fac.goods = brick.bricks = 0; P.dailyProduction(); for (let q = 0; q < 20; q++) W.powerStep(); } };
     const feed = () => { plant.coal = 1e5; fac.steel = brick.stone = 1e5; fac.goods = brick.bricks = 0; }, make = n => { feed(); const a = fac.steel, c = brick.stone; step(n); return [(a - fac.steel) / n, (c - brick.stone) / n]; };
     I.nuclear.forEach(q => { q.fuel = 0; q.heat = 0; }); I.nuclear.length = 0; W.touchPower();
-    s.startYear = 1949; ok('pred elektrizaci', make(20).every(v => v === 2) && !/Proud/.test(info(brick)) && !G.growthLines(town).join().includes('Elektřina'), info(brick));
+    s.startYear = 1949; ok('pred elektrizaci', (v => near(v[0], 2.2, 0.06) && v[1] === 2)(make(20)) && /Proud: ⚪ nepotřebuje/.test(info(brick)) && G.growthLines(town).join().includes('Elektřina'), info(brick));
     s.startYear = 1955; ok('v pulce', near(W.bareRate(), 0.85) && /nepřipojeno, pracuje na 85 % \(do roku 1960 klesne na 70 %\)/.test(info(brick)), info(brick));
     s.startYear = 1990; const m = make(200); ok('rychlost', m[0] === 2 && near(m[1], 1.4) , m); ok('nezastavi se', W.workRate(brick) === 0.7, W.workRate(brick));
     const isl = W.powerNet().termAt(fac); ok('sit', isl.inds.includes(fac) && isl.towns.includes(town) && !isl.towns.includes(alone) && isl === W.powerNet().termAt(plant) && isl.level === 'ok', [isl.inds.length, isl.towns.length, isl.supply]);

@@ -5,7 +5,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), bad = [];
   const ok = (c, t) => { if (!c) bad.push(t); };
   const open = async block => {
-    const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 })).newPage();
+    const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 })).newPage(); require('./oldlocos.js')(p);
     p.on('pageerror', e => bad.push(e.message)); if (block) await p.route('**/lab/**', r => r.abort());
     await p.goto('http://localhost:8765/?2d'); await p.waitForTimeout(300);
     const go = t => p.evaluate(t => { const q = [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)); if (q) q.click(); return q ? q.textContent : ''; }, t);

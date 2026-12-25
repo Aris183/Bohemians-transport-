@@ -2,7 +2,7 @@
 // Spuštění: python3 -m http.server 8765 &   NODE_PATH=$(npm root -g) node tools/smoke-motion.js
 const { chromium } = require('playwright');
 (async () => {
-  const b = await chromium.launch(), p = await b.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+  const b = await chromium.launch(), p = await b.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); require('./oldlocos.js')(p);
   await p.goto('http://localhost:8765/?2d'); await p.waitForTimeout(400); await p.click('#menu button'); await p.waitForTimeout(200);
   await p.evaluate(() => { for (let i = 0; i < 2; i++) [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click(); }); await p.waitForTimeout(1000);
   const r = await p.evaluate(async () => {

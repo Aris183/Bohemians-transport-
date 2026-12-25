@@ -118,8 +118,8 @@ export function powerStep() {
 // Podnik bere proud, jen když pracuje. Bez proudu (nebo při jeho nedostatku) jede pomaleji, ale nikdy se nezastaví. Město proud platí a rychleji roste.
 export const WORK = 5;   // m.work: tolik kroků po poslední výrobě se podnik počítá jako pracující
 const yearNow = () => state.startYear + state.day / 360;
-export const needsPower = () => yearNow() > state.powerFrom;                      // elektrizace už začala
-export const bareRate = () => 1 - (1 - POWER.bare) * Math.max(0, Math.min(1, (yearNow() - state.powerFrom) / POWER.bareYears));   // rychlost podniku bez proudu: během let plynule klesá z 1 na POWER.bare
+const steamGone = () => Math.max(0, Math.min(1, (yearNow() - state.powerFrom) / POWER.bareYears));   // 0 = podniky mají parní stroje, 1 = už žádný
+export const bareRate = () => 1 - (1 - POWER.bare) * steamGone();   // rychlost podniku bez proudu: během let plynule klesá z 1 na POWER.bare
 const useMW = m => { const k = industryOfCode(state.bld[m.y][m.x]); return (POWER_USE[k] || 0) * levelOf(m).out / 2; };   // odběr podniku podle úrovně (úroveň 1 = údaj v tabulce)
 export const townMW = t => t.pop / POWER.popPerMW;
 function share(i) {
@@ -135,22 +135,22 @@ function storeFlow(i) {
   i.give = Math.max(0, Math.min(i.avail - i.gen, use - i.gen)); i.take = i.plants.length ? Math.max(0, Math.min(over, i.stores.reduce((a, r) => a + canTake(r), 0))) : 0; i.supply = i.gen + i.give;
 }
 const got = (i, m) => { const left = Math.max(0, i.avail - i.demand), need = m.work > 0 ? i.indNeed : i.indNeed + useMW(m); return !i.plants.length || !need ? 0 : Math.min(1, left / need); };   // díl proudu, který podnik dostane (0 až 1)
-export function workRate(m) { const b = bareRate(); if (b >= 1) return 1; const i = powerNet().termAt(m); return i ? b + (1 - b) * got(i, m) : b; }
+export const fullRate = () => 1 + POWER.early * (1 - steamGone());   // rychlost podniku s plným proudem: v době parních strojů s bonusem
+export function workRate(m) { const b = bareRate(), i = powerNet().termAt(m); return i ? b + (fullRate() - b) * got(i, m) : b; }
 // Kolik kusů podnik v tomto kroku zvládne; zlomky se střádají v m.ef.
 export function workOut(m) {
-  const n = levelOf(m).out, r = workRate(m); if (r >= 1) return n;
+  const n = levelOf(m).out, r = workRate(m); if (r === 1) return n;
   const e = (m.ef || 0) + n * r, k = Math.floor(e + 1e-6); m.ef = Math.round((e - k) * 1000) / 1000; return k;
 }
 const pctOf = v => Math.round(v * 100) + ' %';
 const HOW = 'Infrastruktura → Vedení: táhni od elektrárny ';
 export function useLines(m) {   // řádek do panelu podniku
-  if (!needsPower()) return [];
   const i = powerNet().termAt(m), r = workRate(m), s = i ? got(i, m) : 0, idle = !(m.work > 0);
+  if ((!i || !i.plants.length) && bareRate() >= 1) return ['<b>Proud:</b> ⚪ nepotřebuje, pracuje naplno na vlastní parní stroj (do roku ' + Math.ceil(state.powerFrom) + '). S vedením z elektrárny by vyráběl o ' + pctOf(POWER.early) + ' víc.'];
   if (!i || !i.plants.length) return ['<b>Proud:</b> 🔴 nepřipojeno, pracuje na ' + pctOf(r) + (bareRate() > POWER.bare + 0.001 ? ' (do roku ' + Math.ceil(state.powerFrom + POWER.bareYears) + ' klesne na ' + pctOf(POWER.bare) + ')' : '') + '. ' + HOW + 'k podniku.'];
-  return ['<b>Proud:</b> ' + (s >= 0.995 ? '🟢 připojeno, ' + (idle ? 'teď stojí a nic nebere' : 'bere ' + mw(useMW(m)) + ' MW a pracuje naplno') : s > 0.005 ? '🟡 málo proudu, pracuje na ' + pctOf(r) : '🔴 elektrárna nic nedává, pracuje na ' + pctOf(r))];
+  return ['<b>Proud:</b> ' + (s >= 0.995 ? '🟢 připojeno, ' + (idle ? 'teď stojí a nic nebere' : 'bere ' + mw(useMW(m)) + ' MW a pracuje ' + (r > 1.004 ? 'na ' + pctOf(r) : 'naplno')) : s > 0.005 ? '🟡 málo proudu, pracuje na ' + pctOf(r) : '🔴 elektrárna nic nedává, pracuje na ' + pctOf(r))];
 }
 export function townPower(t) {   // stav proudu ve městě pro panel domu
-  if (!needsPower()) return [];
   const i = powerNet().termAt(t), s = i && i.townNeed ? i.townUsed / i.townNeed : 0, last = t.paid ? ' · minulý měsíc zaplatilo ' + kcText(t.paid) : '';
   if (!i || !i.plants.length) return ['<b>Proud:</b> 🔴 nepřipojeno, chce ' + mw(townMW(t)) + ' MW. ' + HOW + 'ke kterémukoli domu, připojí se celé město.'];
   return ['<b>Proud:</b> ' + (s >= 0.995 ? '🟢 bere ' + mw(townMW(t)) + ' MW' : s > 0.005 ? '🟡 dostává ' + mw(townMW(t) * s) + ' z ' + mw(townMW(t)) + ' MW' : '🔴 na město nic nezbývá, chce ' + mw(townMW(t)) + ' MW') + last];
@@ -388,7 +388,7 @@ const saleKc = mwh => Math.round(mwh * RATE.power);
 export const exportOut = (x, y) => x === 0 ? [-1, 0] : y === 0 ? [0, -1] : x === N - 1 ? [1, 0] : y === N - 1 ? [0, 1] : null;
 // Soused podle strany mapy (jen text). Sever je na obrazovce nahoře, a to je roh (0, 0): strana x = 0 je severozápad, y = 0 severovýchod, x = N−1 jihovýchod, y = N−1 jihozápad.
 export function neighbour(x, y) {
-  const o = exportOut(x, y), year = state.startYear + Math.floor(state.day / 360), split = year >= 1949 && year <= 1990; if (!o) return null;
+  const o = exportOut(x, y), year = state.startYear + Math.floor(state.day / 360), split = year >= 1949 && year <= 1990; if (!o) return null; if (year < EXPORT.abroad) return 'sousední kraj';
   if (o[0] < 0) return split ? 'NDR' : 'Německo';                                       // Sasko
   if (o[1] < 0) return 'Polsko';
   if (o[1] > 0 && x < N / 2) return split ? 'NSR' : 'Německo';                          // Bavorsko

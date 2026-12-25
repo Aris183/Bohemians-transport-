@@ -3,7 +3,7 @@ import { state } from './state.js';
 import { settings, saveSettings, applySettings } from './settings.js';
 import { resize } from './renderer.js';
 import { setFull, awake, canInstall, install } from './phone.js';
-import { INFLATION, RUNNING, TERRAINS, MAP_SIZES, DEFAULT_SIZE, TOWN_COUNTS, INDUSTRY_COUNTS, WATER_COUNTS, START_YEAR } from './config.js';
+import { INFLATION, RUNNING, BREAKDOWNS, HOLES, TERRAINS, MAP_SIZES, DEFAULT_SIZE, TOWN_COUNTS, INDUSTRY_COUNTS, WATER_COUNTS, START_YEAR } from './config.js';
 import { syncPrices } from './economy.js';
 import { bankruptOffer } from './bankrupt.js';
 import { saveGame, slotInfo, SLOTS, gameText } from './saves.js';
@@ -102,6 +102,7 @@ function showSetup(title, rows, start, run) {
   });
   go.addEventListener('click', run); win.append(head, tab, go); menu.replaceChildren(win); menu.style.display = 'flex'; menu.scrollTop = 0;
 }
+const cap = t => t[0].toUpperCase() + t.slice(1), after = (all, k) => { const l = Object.keys(all); return l[(l.indexOf(k) + 1) % l.length]; };   // další volba v pořadí
 function showFreeGame() {
   showSetup('Volná hra', [
     ['Velikost mapy', MAP_SIZES.map(s => [s, s + ' × ' + s]), newGame.size, v => { newGame.size = v; }],
@@ -110,6 +111,8 @@ function showFreeGame() {
     ['Města', Object.entries(TOWN_COUNTS).map(([k, q]) => [k, q.name]), newGame.towns, v => { newGame.towns = v; }],
     ['Průmysl', Object.entries(INDUSTRY_COUNTS).map(([k, q]) => [k, q.name]), newGame.industry, v => { newGame.industry = v; }],
     ['Konkurence', Object.entries(RIVAL_LEVELS).map(([k, q]) => [k, q.name[0].toUpperCase() + q.name.slice(1)]), newGame.rivals, v => { newGame.rivals = v; }],
+    ['Poruchy', Object.entries(BREAKDOWNS).map(([k, q]) => [k, cap(q.name)]), BREAKDOWNS[settings.breakdowns] ? settings.breakdowns : 'low', v => { settings.breakdowns = v; saveSettings(); }],
+    ['Výmoly', Object.entries(HOLES).map(([k, q]) => [k, cap(q.name)]), HOLES[settings.holes] ? settings.holes : 'low', v => { settings.holes = v; saveSettings(); }],
   ], 'Začít hru', () => (flat ? handlers.onNew({ ...newGame }) : go3d('nova&' + new URLSearchParams(newGame), ['▶ Začít tuhle hru na 2D mapě', () => { setFlat(true); handlers.onNew({ ...newGame }); }])));
 }
 function showTestWorld() {
@@ -198,6 +201,8 @@ function showSettings() {
     ['Noviny: ' + (NEWS_NAME[settings.news] || NEWS_NAME.notice), () => { settings.news = NEWS_NEXT[settings.news] || 'off'; saveSettings(); showSettings(); }],
     ['Provozní náklady: ' + (RUNNING[settings.costs] || RUNNING.medium).name, () => { settings.costs = COSTS_NEXT[settings.costs] || 'high'; saveSettings(); showSettings(); }],
     ['Inflace cen: ' + (INFLATION[settings.inflation] || INFLATION.mid).name, () => { settings.inflation = INFL_NEXT[settings.inflation] || 'high'; saveSettings(); syncPrices(); showSettings(); }],
+    ['Poruchy vozidel: ' + (BREAKDOWNS[settings.breakdowns] || BREAKDOWNS.low).name, () => { settings.breakdowns = after(BREAKDOWNS, settings.breakdowns); saveSettings(); showSettings(); }],
+    ['Výmoly na silnicích: ' + (HOLES[settings.holes] || HOLES.low).name, () => { settings.holes = after(HOLES, settings.holes); saveSettings(); showSettings(); }],
     ['Co je nového (seznam změn)', showChangelog],
     ['Zpět', back],
   ], (flat ? '' : 'Kvalitu 3D grafiky a ukazatel výkonu najdeš přímo ve hře: ☰ → Nastavení.<br>') + costsNote());

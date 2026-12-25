@@ -1,4 +1,4 @@
-// Kontrola napájení, doplněk: zámek nástrojů do roku 1950, zapnutí napájení ve staré hře skutečným klepnutím, síť se dvěma elektrárnami.
+// Kontrola napájení, doplněk: zámek nástrojů podle roku, zapnutí napájení ve staré hře skutečným klepnutím, síť se dvěma elektrárnami.
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage();
@@ -10,9 +10,10 @@ const { chromium } = require('playwright');
   const mode = () => p.evaluate(async () => (await import('/src/state.js')).state.mode), text = () => p.evaluate(() => document.body.innerText);
   const year = y => p.evaluate(async y => { const { state } = await import('/src/state.js'); state.startYear = y; state.day = 1; state.speedIndex = 0; (await import('/src/interface.js')).refreshButtons(); }, y);
   // 1) zámek roku
-  await year(1949); await click('Infrastruktura'); await p.waitForTimeout(150);
-  for (const n of ['Měnírna', 'Vedení']) { ok(await click(n), 'chybí tlačítko ' + n); await p.waitForTimeout(80); ok(!['subst', 'pline'].includes(await mode()), n + ' jde vybrat v roce 1949'); ok(/od roku 1950/.test(await text()), n + ': chybí vysvětlení zámku'); }
-  await year(1950); await click('Měnírna'); await p.waitForTimeout(80); ok(await mode() === 'subst', 'měnírna v roce 1950 nejde vybrat', await mode());
+  const Y = await p.evaluate(async () => (await import('/src/config.js')).WIRE_YEAR); await year(Y - 1); await click('Infrastruktura'); await p.waitForTimeout(150);
+  ok(await click('Měnírna'), 'chybí tlačítko Měnírna'); await p.waitForTimeout(80); ok(await mode() !== 'subst', 'měnírna jde vybrat před první elektrickou lokomotivou'); ok((await text()).includes('od roku ' + Y), 'Měnírna: chybí vysvětlení zámku');
+  await year(1918); ok(await click('Vedení'), 'chybí tlačítko Vedení'); await p.waitForTimeout(80); ok(await mode() === 'pline', 'vedení nejde vybrat v roce 1918', await mode());
+  await year(Y); await click('Měnírna'); await p.waitForTimeout(80); ok(await mode() === 'subst', 'měnírna po zavedení nejde vybrat', await mode());
   // 2) stará hra: pravidlo vypnuté, vlak jede i bez proudu; po klepnutí na tlačítko v panelu měnírny začne čekat
   const old = await p.evaluate(async () => {
     const { state } = await import('/src/state.js'), T = await import('/src/trucks.js'), L = await import('/src/gameLoop.js'), I = await import('/src/interface.js'), W = await import('/src/power.js');

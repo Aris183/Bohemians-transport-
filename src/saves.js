@@ -2,7 +2,7 @@
 // Uloží se celý stav hry, ne jen semínko mapy. Číslo verze umožní později poznat staré uložení.
 import { CROP_INDS } from './brewery.js';
 import { tellOldGame } from './airecon.js';
-import { N, setMapSize, WIRE_YEAR } from './config.js';
+import { N, setMapSize, STEAM_END } from './config.js';
 import { state } from './state.js';
 import { bornBefore } from './towns.js';
 import { bodyLine } from './traffic.js';
@@ -30,7 +30,7 @@ const UPGRADE = {
   49: d => { d.rivals = null; },   // přibyla konkurence (rivals.js): starší hra pokračuje bez ní
   48: d => { d.badGates = []; },   // přibyly zničené závory (crossing.js)
   47: d => { d.renew = []; },   // přibyly větrné a solární elektrárny a úložiště (renew.js)
-  46: d => { d.powerFrom = Math.max(WIRE_YEAR, d.startYear + Math.floor((d.day || 0) / 360)); },   // přibyla spotřeba podniků a měst (power.js): ve starší hře začne elektrizace až teď, podniky tedy nezpomalí naráz
+  46: d => { d.powerFrom = Math.max(STEAM_END, d.startYear + Math.floor((d.day || 0) / 360)); },   // přibyla spotřeba podniků a měst (power.js): ve starší hře začne elektrizace až teď, podniky tedy nezpomalí naráz
   45: d => {   // přibyly jaderné elektrárny (nuclear.js): hra je začne stavět nejbližší Nový rok. Zkušební sklad paliva z Testovacího světa (budova 27) zmizel, zůstane po něm tráva
     d.inds.nuclear = []; delete d.inds.fuelstore; const w = d.size, b = unpack(d.bld, w), o = unpack(d.org, w, orgIn(w));
     if (b.some(r => r.includes(27))) { b.forEach((r, y) => r.forEach((v, x) => { if (v === 27) { r[x] = 0; o[y][x] = null; } })); d.bld = b; d.org = o; }

@@ -7,7 +7,7 @@ import { townOfHouse, houseType, housePop } from './towns.js';
 const NAMES = [[-400, 'Úděsné'], [-200, 'Velmi špatné'], [0, 'Špatné'], [RATING.demolish, 'Průměrné'], [400, 'Dobré'], [600, 'Velmi dobré'], [800, 'Vynikající'], [1e9, 'Skvělé']];
 export const ratingOf = t => t.rate ?? RATING.start;
 export const ratingName = t => NAMES.find(([to]) => ratingOf(t) < to)[1];
-const change = (t, d, top = 1000) => { const r = ratingOf(t); t.rate = Math.round(d > 0 ? Math.max(r, Math.min(top, r + d)) : Math.max(-1000, r + d)); };
+export const change = (t, d, top = 1000) => { const r = ratingOf(t); t.rate = Math.round(d > 0 ? Math.max(r, Math.min(top, r + d)) : Math.max(-1000, r + d)); };
 
 // Jednou za měsíc, ještě než se dodávky měsíce uzavřou (growth.js): každá skupina (doprava, zásobování, stavby), do které firma tento měsíc něco přivezla, zlepší hodnocení, víc při větší dodávce.
 // Města, o která se nikdo nestará, pomalu zapomínají na dobré i na špatné.
