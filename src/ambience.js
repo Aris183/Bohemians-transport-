@@ -38,7 +38,7 @@ export function airLoops(cx, cy, zoom, own, ownVol = 1.2) {
   return o;
 }
 // Místa: přejezd, podniky, voda, les, město. Mapu prochází jen dvakrát za sekundu.
-const WORKS = { lumber: 'saw', sawmill: 'saw', coal: 'mine', quarry: 'mine', iron: 'mine', smelter: 'factory', factory: 'factory', brick: 'factory', power: 'factory', mill: 'factory', brewery: 'factory' };
+const WORKS = { lumber: 'saw', sawmill: 'saw', coal: 'mine', quarry: 'mine', sandpit: 'mine', iron: 'mine', smelter: 'factory', factory: 'factory', brick: 'factory', power: 'factory', mill: 'factory', brewery: 'factory' };
 let last = {}, at = 0, key = '';
 export function placeLoops(cx, cy, zoom) {
   const now = performance.now(), here = Math.round(cx) + ',' + Math.round(cy); if (now - at < 500 && (here === key || now - at < 150)) return last;

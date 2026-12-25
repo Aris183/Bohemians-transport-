@@ -9,6 +9,7 @@
 //  - nabíjení (ebus.js): silniční depo (32, 15) je připojené k elektřině přes Betov, stojí v něm elektrobus, elektrické poštovní a nákladní auto
 //  - dovoz (y 64): hraniční nádraží na východním okraji, trať přes řeku k elektrárně Dukovany; v depu (54, 65) čeká vlak s vagóny na palivo. Dukovany tu běží v každém roce, Temelín (66, 66) je do roku 2000 staveniště, které se asi za rok dostaví
 //  - pivovar (x 3–33, y 14–29): studna, chmelnice, farma, pivovar a vinohrad u silnice do Alfova; v depu (28, 29) čeká auto na vodu, chmel, obilí, pivo a víno s hotovou trasou
+//  - pískovna (24, 88) s jezírkem a plovoucím bagrem, cihelna (34, 87) a v depu (32, 90) auto na písek; okolní pozemky jdou dokoupit
 //  - šikmá trať a oblouk ve svahu (x 64–88, y 74–91): náspy, stoupání, dvě nádraží a vlak
 //  - koleje 2 (x 3–54, y 42–45): šikmé napojení přesně na hotovou kolej, prudký svah s mezipodestami a vlak, který se na koncích otáčí celý najednou
 //  - spojka mezi dvěma kolejemi ve svahu (x 68–69, y 80–81)
@@ -20,7 +21,7 @@
 //  - ukázka domů (x 66–94, y 44–56): všechny podoby podle doby stavby, řada = typ (chalupy, domky, patrové, činžovní, kostely a kulturní dům), zleva od nejstarší; nepatří žádnému městu
 //  - tunely se vjezdem ve svahu a mostem hned za výjezdem (x 44–65, y 2 silnice, y 5 kolej)
 //  - jih: železniční tunel (x 12–19) a silniční tunel (x 40–47) pod kopcem, svahy podél osy (x 64–78) a kopcovitý terén (x 80–94)
-import { AIR, T, B, SIZE, COAL_RESERVE, FOREST_STOCK, LOCOS } from './config.js';
+import { AIR, SAND, T, B, SIZE, COAL_RESERVE, FOREST_STOCK, LOCOS } from './config.js';
 import { state } from './state.js';
 import { inMap, setBuilding } from './world.js';
 import { makeRng } from './generation.js';
@@ -33,8 +34,9 @@ import { canPlace, commitLine, startGhost, confirmGhost, planBridge, buildBridge
 import { catchment } from './passengers.js';
 import { buyHeli } from './heli.js';
 import { fresh as crops } from './brewery.js';
+import { freshPit } from './sandpit.js';
 import { waterChanged } from './ships.js';
-import { buyShip, buyWaterTruck, buyHopTruck, buyGrainTruck, buyBeerTruck, buyWineTruck, buyBus, buyMinibus, dispatchTruck, buyEv, buyPlane, buyTrain, currentYear } from './trucks.js';
+import { buyShip, buySandTruck, buyWaterTruck, buyHopTruck, buyGrainTruck, buyBeerTruck, buyWineTruck, buyBus, buyMinibus, dispatchTruck, buyEv, buyPlane, buyTrain, currentYear } from './trucks.js';
 import { cityDist, cityPair } from './mhd.js';
 import { placeBorder } from './import.js';
 import { placePlant, shiftFor } from './nuclear.js';
@@ -54,7 +56,7 @@ export function buildTestWorld() {
     state.bridge[y][x] = 0; state.tunnel[y][x] = 0; state.org[y][x] = null; state.house[y][x] = 0; state.hyr[y][x] = 0; state.hole[y][x] = 0;
     if (state.bw) state.bw[y][x] = 0; if (state.fnd) state.fnd[y][x] = 0;
   }
-  state.inds = { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [], hopyard: [], brewery: [], vineyard: [], border: [], nuclear: [] };
+  state.inds = { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [], hopyard: [], brewery: [], vineyard: [], sandpit: [], border: [], nuclear: [] };
   state.trucks = []; state.subs = []; state.exports = []; state.renew = []; state.stations = []; state.depots = []; state.towns = []; state.sights = []; state.nextStationId = 1; state.nextTruckId = 1;
   // ---- terén: řeka, kopce, svahy ----
   for (let y = 0; y < N; y++) for (let x = y > 28 && y < 36 ? 56 : 60; x <= 61; x++) state.map[y][x] = T.WATER;
@@ -229,6 +231,9 @@ export function buildTestWorld() {
   { const t = state.towns.find(q => q.name === 'Telč'), l = []; if (t) for (let y = t.y - 7; y <= t.y + 7; y++) for (let x = t.x - 7; x <= t.x + 7; x++) if (inMap(x, y) && state.road[y][x] && canPlace('paxStop', x, y).ok) l.push({ x, y, size: 1, pop: catchment(x, y, 1, 1).pop });
     let best = null; for (const a of l) for (const b of l) for (const c of l) if (a.y * N + a.x < b.y * N + b.x && b.y * N + b.x < c.y * N + c.x && cityPair(a, b) && cityPair(b, c) && cityPair(a, c)) { const v = (a.pop + b.pop + c.pop) * Math.min(cityDist(a, b), cityDist(b, c), cityDist(a, c)); if (!best || v > best.v) best = { v, l: [a, b, c] }; }
     if (!best) note('městská linka', 'nenašlo se místo'); else { best.l.forEach((q, i) => note('městská zastávka ' + (i + 1), put('paxStop', q.x, q.y))); const st = state.stations.slice(-3); note('malý autobus', buyMinibus(state.depots.find(d => d.y > 70 && d.x === 83))); const k = state.trucks[state.trucks.length - 1]; k.orders = st.map(q => ({ id: q.id })); dispatchTruck(k); note('městská linka', k.out ? 'postavena, autobus jezdí' : 'autobus nevyjel'); } }
+  // ---- pískovna (x 24–26, y 88–90) s jezírkem a plovoucím bagrem, cihelna a auto na písek; kolem volné pozemky na dokoupení ----
+  { const x = 24, y = 88; ind('sandpit', B.SANDPIT, x, y, { ...freshPit(x, y), mined: 1900 }); Object.assign(state.inds.sandpit[0].cells[0], { dug: 1900, res: SAND.first - 1900 }); ind('brick', B.BRICK, 34, 87, { n: 0, stone: 0, sand: 0, bricks: 0 }); note('silnice pískovna', commitLine('road', { x: 28, y: 91 }, { x: 38, y: 91 })); note('nakládka písku', put('stop', 29, 91)); note('vykládka písku', put('stop', 36, 91)); note('depo pískovna', put('depot', 32, 90));
+    const d = state.depots.find(q => q.x === 32 && q.y === 90), l = [29, 36].map(a => state.stations.find(q => q.x === a && q.y === 91)); if (d && l.every(Boolean)) { note('auto písek', buySandTruck(d)); state.trucks[state.trucks.length - 1].orders = l.map(q => ({ id: q.id })); } }
   state.money = 800000;
   state.pops = [];   // cedulky s cenami staveb by po spuštění zakryly mapu
   lastLog = log;

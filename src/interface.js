@@ -1,4 +1,6 @@
 // Horní lišta, tlačítka dole (hlavní nabídka a podnabídka Cesty), panel náhledu stavby, panely nahoře (budova, auto, banka, výběr mostu).
+import { SAND } from './config.js';
+import { canGrow, plotCost, plotsAround } from './sandpit.js';
 import { weatherInfo } from './weather.js';
 import { initDepotUI, buildDepot, closeNew, refreshNew, depotSigOf } from './depotui.js';
 import { priceOf, AIR_YEAR, POWER_YEAR, EXPORT, HELI, RENEW, BIG_AIRPORT_YEAR, isAirport, WIRE_YEAR, DAY_TICKS, INTEREST, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode, INDUSTRY_TYPES } from './config.js';
@@ -16,7 +18,7 @@ import { wagText, buyTruck, buyBus, buyPlankTruck, buyCoalTruck, buyStoneTruck, 
 import { townButtons } from './townui.js';
 import { townOfHouse } from './towns.js';
 import { kindNote } from './lift.js';
-import { rotateGhost, rotateDepot, moveGhost, confirmGhost, cancelGhost, upgradeIndustry, plantForest, digShaft, buildingInfo, buildBridge, fields, repairHole, repairAllHoles, allHoles } from './buildings.js';
+import { rotateGhost, rotateDepot, moveGhost, confirmGhost, cancelGhost, upgradeIndustry, plantForest, digShaft, buyPlot, buildingInfo, buildBridge, fields, repairHole, repairAllHoles, allHoles } from './buildings.js';
 import { airFare, airportsMonthCost, portsMonthCost } from './airecon.js';
 import { borrow, repay, monthlyInterest, running, runningOf, truckMonthCost, roadMonthCost } from './economy.js';
 import { cycleSpeed } from './gameLoop.js';
@@ -173,6 +175,15 @@ function consistStrip(ids, loco, onTap) {
 // Co panel firmy potřebuje od rozhraní: překreslení, stavba sídla (otevře nabídku Krajina s nástrojem) a případně ukázání na mapě.
 const firmUi = (refresh, show) => ({ h, btn, say, refresh: () => { refreshHud(); refresh(); }, show, build: () => { openPanel(null); if (page.build) return page.build('hq'); menu = 'land'; buildBar(); selectTool('hq'); say(modeHelp().hq); } });
 function showInfo() { const o = state.infoSel; keep(el('bp'), o ? o.x + ',' + o.y : '', drawInfo); }
+// Dokupování pozemků pískovny: číslo tlačítka odpovídá číslu pozemku v mapě. U pozemku, který koupit nejde, je napsáno proč.
+function plotRows(m, bp) {
+  if (!canGrow(m)) { bp.appendChild(h('div', '<small>Pískovna má všechny pozemky, které jdou dokoupit (' + SAND.plots + ').</small>', 'full')); return; }
+  const l = plotsAround(m), c = plotCost(m), ok = l.filter(q => !q.why), no = l.filter(q => q.why), kc = n => n.toLocaleString('cs-CZ') + ' Kč';
+  bp.appendChild(h('div', '<b>Dokoupit pozemek za ' + kc(c) + '</b> <small>(zbývá ' + (SAND.plots + 1 - m.cells.length) + ' ze ' + SAND.plots + ')<br>Přidá ' + SAND.plot.toLocaleString('cs-CZ') + ' ks písku, těžbu o ' + Math.round(SAND.more * 100) + ' % základu a místo pro jámu. Další pozemek bude o polovinu dražší.</small>', 'full'));
+  if (ok.length) { const row = h('div', '', 'full'); ok.forEach(q => { const e = btn('🏖️ ' + q.n + ' · ' + q.dir + (q.wood ? ' (les)' : ''), () => { say(buyPlot(state.infoSel, q.x, q.y) || 'Pozemek je tvůj, bagr na něm začne těžit.'); refreshHud(); showInfo(); }, 'ok'); e.dataset.plot = q.x + ',' + q.y; e.disabled = state.money < c; row.appendChild(e); }); bp.appendChild(row); }
+  if (ok.length && state.money < c) bp.appendChild(h('div', '<small class="neg">Na pozemek teď chybí ' + kc(c - state.money) + '.</small>', 'full'));
+  if (no.length) bp.appendChild(h('div', '<small><b>Koupit nejde:</b> ' + no.map(q => q.n + ' (' + q.dir + '): ' + q.why).join(' · ') + '.</small>', 'full'));
+}
 function drawInfo() {
   const bp = el('bp'), info = buildingInfo(state.infoSel);
   bp.replaceChildren();
@@ -189,7 +200,7 @@ function drawInfo() {
     if (m && (m.lv || 1) < INDUSTRY_LEVELS.length) row.appendChild(btn('⬆ Vylepšit na úroveň ' + ((m.lv || 1) + 1), () => { say(upgradeIndustry(state.infoSel) || 'Vylepšeno!'); refreshHud(); showInfo(); }, 'ok'));
     if (ib === B.LUMBER) row.appendChild(btn('🌲 Vysadit les', () => { say(plantForest(state.infoSel) || 'Vysazeno, stromky dospějí za ' + REGROW_DAYS / DAY_TICKS + ' dní.'); refreshHud(); showInfo(); }));
     if (ib === B.COAL) row.appendChild(btn('⛏ Hloubit novou šachtu (+' + SHAFT_RESERVE * ((m && m.lv) || 1) + ' uhlí)', () => { say(digShaft(state.infoSel) || 'Nová šachta hotová, zásoba se doplnila.'); refreshHud(); showInfo(); }));
-    bp.appendChild(row);
+    bp.appendChild(row); if (ib === B.SANDPIT && m) plotRows(m, bp);
     const costs = [m && (m.lv || 1) < INDUSTRY_LEVELS.length ? 'vylepšení ' + upgradeCost(m) + ' Kč' : '', ib === B.LUMBER ? 'sázení ' + COST.plant + ' Kč/pole' : '', ib === B.COAL ? 'šachta ' + shaftCost() + ' Kč' : ''].filter(Boolean);
     if (costs.length) bp.appendChild(h('div', '<small>Ceny: ' + costs.join(' · ') + '</small>', 'full'));
   }

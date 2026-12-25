@@ -1,8 +1,9 @@
 // Provoz ve 3D světě: panely hry (depo a nákup, vozidlo a jeho trasa, stavba, výmol, banka, přehled a finance) jsou tytéž jako na 2D mapě (src/interface.js, src/depotui.js).
 // Tady se k nim připojí 3D svět: klepnutí, sledování kamerou, výběr zastávek trasy klepnutím, zvýrazněná trasa s čísly, zprávy ze simulace a bankrot.
+import { canGrow, pitOf, plotsAround } from '../../src/sandpit.js';
 import { covered } from './screen.js';
 import { Mesh, BufferGeometry, BufferAttribute, RingGeometry, MeshBasicMaterial, DoubleSide } from '../vendor/three.min.js';
-import { SIZE, bldH } from '../../src/config.js';
+import { B, SIZE, bldH } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { stationAtTile, stW, stH } from '../../src/world.js';
 import { initUI as initPanels, openPanel, refreshHud, refreshPanels, syncUI, say, formatDate } from '../../src/interface.js';
@@ -20,7 +21,7 @@ import { showReach } from './place.js';
 import { labelAt } from './labels.js';
 import { stopLabelAt } from './stoplabels.js';
 import { paint } from './tiles.js';
-import { M, groundY, rideY, WATER_Y } from './land.js';
+import { inM, M, groundY, rideY, WATER_Y } from './land.js';
 
 const el = id => document.getElementById(id), PANELS = ['lp', 'fp', 'tp', 'bp', 'hp'];
 let pick = null, line = null, ring = null, key = '', tags = [];   // pick = právě se klepnutím vybírá zastávka trasy { k, i, add }
@@ -68,12 +69,14 @@ function setTags(list) {   // list = [[zastávka, text, třída]]
 }
 // Srovná zvýraznění s tím, co je vybrané. Přepočítává se, jen když se změní výběr, trasa nebo síť (net).
 let net = 0; export const netChanged = () => { net++; };
+const area3 = (l, q, c) => { for (let y = q.y; y < q.y + 3; y++) for (let x = q.x; x < q.x + 3; x++) if (inM(x, y)) l.push({ x, y, c }); };   // pozemek pískovny 3 × 3
 export function sync() {
-  if (!line) return; const k = pick ? pick.k : state.truckSel, o = state.infoSel, now = net + '|' + (k ? k.id + ':' + ordersOf(k).map(q => q.id).join() + (pick ? '?' + pick.i : '') : '') + '|' + (o ? o.x + ',' + o.y : ''); if (now === key) return; key = now;
+  if (!line) return; const k = pick ? pick.k : state.truckSel, o = state.infoSel, now = net + '|' + (k ? k.id + ':' + ordersOf(k).map(q => q.id).join() + (pick ? '?' + pick.i : '') : '') + '|' + (o ? o.x + ',' + o.y + (state.bld[o.y][o.x] === B.SANDPIT ? ',' + pitOf(o).cells.length : '') : ''); if (now === key) return; key = now;
   const legs = k ? tripLegs(k) : [], nums = new Map(); if (k) ordersOf(k).forEach((q, i) => { const s = stationById(q.id); if (s) nums.set(s, (nums.has(s) ? nums.get(s) + ', ' : '') + (i + 1)); }); drawRoute(legs);
-  const list = [...nums].map(([s, t]) => [s, t, 'num']); if (pick) for (const s of orderStops(k, pick.i)) list.push([s, (nums.has(s) ? nums.get(s) + ' · ' : '') + s.name, 'can']);
+  const pit = !k && o && pitOf(o), lots = pit && state.bld[o.y][o.x] === B.SANDPIT && canGrow(pit) ? plotsAround(pit) : [];
+  const list = [...nums].map(([s, t]) => [s, t, 'num']); for (const q of lots) list.push([{ ...q, size: 3 }, String(q.n), 'num']); if (pick) for (const s of orderStops(k, pick.i)) list.push([s, (nums.has(s) ? nums.get(s) + ' · ' : '') + s.name, 'can']);
   setTags(pick ? list.filter(q => q[2] === 'can' || !orderStops(k, pick.i).includes(q[0])) : list);
-  if (state.ghost || state.line) return; const b = o && state.bld[o.y][o.x], st = b && stationAtTile(o.x, o.y), foot = []; if (b) { const w = st ? stW(st) : SIZE[b], h = st ? stH(st) : bldH(b); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) foot.push({ x: o.x + x, y: o.y + y, c: '#ffe27a' }); }
+  if (state.ghost || state.line) return; const b = o && state.bld[o.y][o.x], st = b && stationAtTile(o.x, o.y), foot = []; if (b) { const w = st ? stW(st) : SIZE[b], h = st ? stH(st) : bldH(b); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) foot.push({ x: o.x + x, y: o.y + y, c: '#ffe27a' }); if (pit) pit.cells.slice(1).forEach(q => area3(foot, q, '#ffe27a')); lots.forEach(q => area3(foot, q, q.why ? '#eb463c' : '#50e650')); }
   showReach(st ? { x: st.x, y: st.y, w: stW(st), h: stH(st), pax: st.kind === 'pax', R: reachOf(st) } : null, foot);
 }
 const Q = { x: 0, y: 0, z: 0 };

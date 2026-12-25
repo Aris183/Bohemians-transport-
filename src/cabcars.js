@@ -139,7 +139,7 @@ function wagonModel(cargo, full) {
     [[0, T], [L - T, L]].forEach(([x, y]) => { const b = wall(x, y, -W + T, W - T); ['front', 'back'].forEach(e => [-0.8, 0.7].forEach(l => mark(b, e, l, l + 0.12, 1.35, z1, '#3a2a1e'))); p.push(b); });
     if (full > 0) {
       if (cargo === 'wood') { [-0.88, 0, 0.88].forEach(l => p.push(tube(0.3, L - 0.3, l, 1.78, 0.42, '#7a5a36', { end: '#d8b683', n: 8 }))); [-0.44, 0.44].forEach(l => p.push(tube(0.4, L - 0.4, l, 2.52, 0.4, '#86643c', { end: '#e0c08e', n: 8 }))); if (full > 0.6) p.push(tube(0.5, L - 0.5, 0, 3.22, 0.38, '#7f5f39', { end: '#d8b683', n: 8 })); }
-      else { const z = 1.5 + 1.35 * full, bulk = ['coal', 'stone', 'grain', 'ore'].includes(cargo); p.push(block(0.2, L - 0.2, -W + 0.18, W - 0.18, 1.35, z, look.color, bulk ? { top: look.top, ta: [1.3, L - 1.3], tl: [-0.6, 0.6] } : { top: look.top, ta: [0.35, L - 0.35], tl: [-W + 0.25, W - 0.25] })); }
+      else { const z = 1.5 + 1.35 * full, bulk = ['coal', 'stone', 'sand', 'grain', 'ore'].includes(cargo); p.push(block(0.2, L - 0.2, -W + 0.18, W - 0.18, 1.35, z, look.color, bulk ? { top: look.top, ta: [1.3, L - 1.3], tl: [-0.6, 0.6] } : { top: look.top, ta: [0.35, L - 0.35], tl: [-W + 0.25, W - 0.25] })); }
     }
   }
   return finish(p, L, 2.9);
