@@ -670,3 +670,6 @@ Nástroj **Žel. most** (nabídka Železnice) se táhne jako silniční most (p�
 - **Vlaky:** zadní sloupky a střecha nádraží se kreslí za vlakem; vozidla v jednom poli se řadí podle polohy (dřív mohl vagón překrýt lokomotivu).
 
 **Grafika vlaků (oprava):** kotel parní lokomotivy je hladký válec z pruhů (`cyl` v `trainart.js`), pojezdové lávky jsou jen po stranách; nákladní vagón je plošina s nízkými bočnicemi a čely, náklad (kulatina, uhlí, prkna) leží uvnitř, bočnice se kreslí před a za nákladem.
+
+## Podklady pro příběhové mapy
+- `src/places.js` (hra ho zatím nečte): 159 skutečných míst, zdroj poloh a počtu obyvatel GeoNames (CC BY 4.0). Přehled a návrh map je v `NAVRH-mista.md`, kontrola `node tools/check-places.js`.
