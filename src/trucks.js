@@ -1,6 +1,6 @@
 // Vozidla: nákladní auto (dřevo) a autobus (cestující). Obě žijí v state.trucks, autobus má type = 'bus'.
 // Nákup, trasa (odkud/kam) a chování. Vozidlo má vlastní stav (poloha, náklad, trasa, úkol).
-import { startPass, steerPass, turnPass, parked, ROOM } from './overtake.js';
+import { startPass, steerPass, turnPass, turnHolds, parked, ROOM } from './overtake.js';
 import { BEER, B, AIR, AIR_YEAR, EV, DAY_TICKS, SIZE, CARGO, INDUSTRY_TYPES, COST, TRUCK_CAP, TRUCK_SPEED, TRAIN_UPHILL_FULL, WAGON_CAP, LOCOS, WAGONS, wagonsFit, START_YEAR, RATE, FREIGHT_DIST, SHIP, SELL_FLOOR, nearOf, TRUCK_KMH, TRUCK_LIFE, bridgeType,
   HELI, UPHILL_SPEED, LOAD_WAIT_DAYS, BUS_CAP, MAIL_CAP, BUS_DWELL, PAX_MIN_FACTOR, PAX_ONTIME_SPEED, PAX_ONTIME_DAYS, OLD_FACTOR, BREAKDOWN_DAYS, SERVICE_AT, HOLE_DAMAGE, TOWER_STOCK_MAX, SMELTER_STOCK_MAX } from './config.js';
 import { fuelCap } from './nuclear.js';
@@ -853,7 +853,7 @@ export function stepTruck(k) {
     let see = null; const g = k.path[0], dx = g.x - k.x, dy = g.y - k.y, d = Math.hypot(dx, dy);
     if (d > 1e-3) {   // je-li cíl kroku (skoro) přesně tam, kde vozidlo stojí, směr se nemění (dřív se otočilo o 180° na jeden snímek – „blikání“)
       k.rot = Math.abs(dx) > 1e-3 && Math.abs(dy) > 1e-3 && Math.abs(Math.abs(dx) - Math.abs(dy)) < 1e-3 ? (dx * dy > 0 ? 45 : -45) : 0;   // šikmý krok (45°)
-      const was = k.face || 0; k.face = Math.abs(dx) >= Math.abs(dy) - 1e-3 ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); if (k.face !== was && !isTrain(k)) turnPass(k, was, k.face);   // směr jízdy pro kreslení
+      const was = k.face || 0, to = Math.abs(dx) >= Math.abs(dy) - 1e-3 ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); if (to !== was && !isTrain(k) && turnHolds(k, to)) { k.v = 0; return; } k.face = to; if (k.face !== was && !isTrain(k)) turnPass(k, was, k.face);   // směr jízdy pro kreslení
     }
     if (!isTrain(k)) {   // auta jedou v koloně: za vozidlem, které je těsně před nimi ve stejném pruhu, počkají (kolona; po QUEUE_MAX krocích projedou, aby nikdy neuvázla)
       if (liftHolds(k)) { k.v = 0; k.queue = 0; return; }   // zvedací most je otevřený pro loď (lift.js)

@@ -8,6 +8,7 @@ import { offRoad } from './drive.js';
 import { roadGrip } from './weather.js';
 
 const FACE = [[1, 0], [0, 1], [-1, 0], [0, -1]], MAX = 10, SHIFT = 0.9;   // MAX = nejdelší předjíždění v polích, SHIFT = na jaké dráze auto přejede do druhého pruhu
+const TURN_MAX = 300;
 export const ROOM = 0.55;   // takový odstup si nechá, kdo čeká na předjetí stojícího auta, aby mohl vybočit
 export const PATIENT = 300;   // po tolika krocích čekání na obsazenou zastávku auto zastaví vedle v protisměru, když je volno
 const onRoad = v => v.out && !v.air && !v.ship && !v.heli && !isTrain(v);
@@ -47,8 +48,21 @@ export function startPass(k, lead, max) {
 // Po každém kroku: kdo je v protisměru, zařadí se, jakmile je vedle něj volno. sp = ujetá dráha.
 export function steerPass(k, sp) {
   if (!k.pass && !k.side) return; const L = lenOf(k); let busy = false;
-  for (const v of state.trucks) { if (v === k || !onRoad(v) || offRoad(v) || v.side > 0.5) continue; const q = see(k, v), h = (L + lenOf(v)) / 2; if (q.rel === 0 && q.across < 0.3 && (v.id === k.pass ? q.along > -h - 0.12 && q.along < 6 : q.along > -h - 0.12 && q.along < h + 0.3)) { busy = true; break; } }
+  for (const v of state.trucks) { if (v === k || !onRoad(v) || offRoad(v)) continue; const q = see(k, v), h = (L + lenOf(v)) / 2; if (v.side > 0.5) { if (q.rel === 2 && q.across < 0.3 && Math.abs(q.along) < h + 0.3) { busy = true; break; } continue; } if (q.rel === 0 && q.across < 0.3 && (v.id === k.pass ? q.along > -h - 0.12 && q.along < 6 : q.along > -h - 0.12 && q.along < h + 0.3)) { busy = true; break; } }
   if (!busy) k.pass = 0; const want = k.pass || busy ? 1 : 0, s = (k.side || 0) + (want ? 1 : -1) * sp / SHIFT; k.side = Math.max(0, Math.min(1, s)); if (!k.pass && !k.side) { delete k.pass; delete k.side; }
+}
+// Auto se chce na místě otočit zpátky (z konečné), ale pruh, do kterého by přejelo, je obsazený: vyjede ve svém dnešním pruhu a zařadí se až za stojícím autem.
+// Když je obsazený i ten, počká (true), nejdéle TURN_MAX kroků, aby se provoz nezasekl.
+export function turnHolds(k, to) {
+  if (k.drive || k.side || (to + 2) % 4 !== (k.face || 0)) { delete k.turnQ; return false; }
+  let full = false, behind = false; for (const v of state.trucks) {
+    if (v === k || !onRoad(v) || offRoad(v) || Math.abs(v.x - k.x) > 4 || Math.abs(v.y - k.y) > 4) continue; const q = see(k, v), h = (lenOf(k) + lenOf(v)) / 2; if (q.rel % 2 || q.across >= 0.3) continue;
+    const mine = (q.rel === 0) === !(v.side > 0.5);   // stojí ve stejném pruhu jako k teď
+    if (!mine && Math.abs(q.along) < h + 0.1) full = true; if (mine && q.along < -0.05 && q.along > -3.5) behind = true;
+  }
+  if (!full || (k.turnQ || 0) >= TURN_MAX) { delete k.turnQ; return false; }
+  if (behind) { k.turnQ = (k.turnQ || 0) + 1; return true; }
+  delete k.turnQ; k.side = 1e-9; return false;   // turnPass z toho udělá 1 = jede dál v pruhu, kde stojí
 }
 // Auto se otočilo: zpátky = z protisměru je rázem jeho pruh.
 export function turnPass(k, from, to) { if (!k.side && !k.pass) return; k.pass = 0; if ((from + 2) % 4 === to) k.side = 1 - (k.side || 0); }
