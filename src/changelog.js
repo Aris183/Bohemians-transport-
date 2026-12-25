@@ -10,6 +10,7 @@ export const CHANGELOG = [
   ] },
   { v: '0.162', d: '25. 12. 2026', name: 'Údržba, elektřina a města', items: [
     '<b>Mnohem méně poruch a výmolů.</b> Četnost si zvolíš v nové hře i v Nastavení (Žádné / Méně / Normální).',
+    'Náklady, inflace, poruchy a výmoly mají v Nastavení 3D světa vlastní okno.',
     '<b>Automatické opravy</b> výmolů a závor zapneš v Přehled → Firma za měsíční paušál.',
     '<b>Staré lokomotivy</b> a další modely mizí z prodeje. Poslední 2 roky mají označení „doprodej“.',
     '<b>Elektřina od roku 1918:</b> vedení jde stavět hned. Do roku 1950 jedou podniky i bez proudu naplno na páru, s proudem vyrobí o 10 % víc. Trolej přijde s první elektrickou lokomotivou v roce 1978.',

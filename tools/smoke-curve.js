@@ -54,6 +54,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
     return [n, worst]; });
   ok(gap[0] >= 5 && gap[1] < 1e-3, 'kolejnice na hranici polí nenavazují ' + gap);
   // 7) semafor hned u oblouku: oblouk zůstane, jaký byl, a návěstidlo stojí podle něj (sigpose.js)
+  await p.evaluate(() => { s.redraw = true; return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))); });   // depo z předchozího kroku oblouk zmenšilo, přepočítá se až při kreslení
   const bow = () => p.evaluate(() => JSON.stringify(C.curveList().map(b => [b.x, b.y, b.t]))), was = await bow();
   const sig = await p.evaluate(() => { s.sigType = 'block'; const m = B.commitLine('signal', { x: 23, y: 20 }, { x: 23, y: 20 }); return m; }); await p.waitForTimeout(200);
   ok(await bow() === was && await p.evaluate(async () => { const P = await import('/src/sigpose.js'), q = P.signalPose(s.signals.find(z => z.x === 23 && z.y === 20), 1); return Math.abs(Math.hypot(q.tx, q.ty) - 1) < 1e-6 && Math.abs(q.x - 23.2) < 0.2 && Math.abs(q.y - 20.5) < 0.3; }), 'semafor rozbil oblouk nebo stojí mimo kolej ' + sig);
