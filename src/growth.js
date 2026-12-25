@@ -8,6 +8,7 @@ import { civic, hasChurch, mayRise, newType } from './squares.js';
 import { yearOf } from './eras.js';
 import { rivalTownLines } from './rivals.js';
 import { monthlyRating } from './rating.js';
+import { keptFree, suchdolMonth } from './suchdol.js';
 import { fundStep, monthlyTowns } from './townwork.js';
 
 const inGroup = g => NEEDS.filter(n => n.group === g.id && n.on);
@@ -33,7 +34,7 @@ export function growthInterval(t) {
 }
 // Jednou za měsíc: tento měsíc se přičte k dřívějším (ty se zmenší) a počítá se znovu.
 export function rollGrowthMonth() {
-  monthlyTowns();   // obnova ulic a konec reklamy
+  suchdolMonth(); monthlyTowns();   // obnova ulic a konec reklamy
   monthlyRating();   // hodnocení firmy podle dodávek za tento měsíc
   state.towns.forEach(t => {
     const last = {}; NEEDS.forEach(n => { const v = amountOf(t, n.id); if (v >= 0.5) last[n.id] = v; });
@@ -64,7 +65,7 @@ function growTown(t) {
     const d = Math.hypot(a - t.x, b - t.y);
     if (state.bld[b][a] === B.HOUSE) { const v = state.house[b][a]; if (Math.floor(v / 8) === t.id) houses.push({ x: a, y: b, type: v % 8, d }); continue; }
     if (d > R || !usable(a, b) || state.road[b][a] || state.pline[b][a] || state.map[b][a] === T.FOREST) continue;   // les město nekácí (zůstane lesníkovi)
-    if (state.keepClear[b * N + a] > state.day) continue;   // hráč tu nedávno boural, ať má čas postavit znovu
+    if (state.keepClear[b * N + a] > state.day || keptFree(a, b)) continue;   // hráč tu nedávno boural, ať má čas postavit znovu
     const c = tileCorners(a, b); if (Math.max(...c) - Math.min(...c) > 1) continue;
     if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => inMap(a + dx, b + dy) && state.road[b + dy][a + dx])) continue;   // u ulice města nebo hráčovy silnice
     spots.push({ x: a, y: b, d });

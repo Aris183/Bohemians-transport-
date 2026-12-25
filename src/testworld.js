@@ -27,7 +27,7 @@ import { buildTown, setHouseYear } from './towns.js';
 import { syncPrices } from './economy.js';
 import { rainNow, snowfallNow } from './weather.js';
 import { STYLES, styleAt } from './houseart.js';
-import { placeSight, spanOf } from './sights.js';
+import { bareTile, placeSight, spanOf } from './sights.js';
 import { canPlace, commitLine, startGhost, confirmGhost, planBridge, buildBridge, lineTiles, dragPath } from './buildings.js';
 import { catchment } from './passengers.js';
 import { buyHeli } from './heli.js';
@@ -217,6 +217,12 @@ export function buildTestWorld() {
       [[x0, q.y - 1, x0 + 4, q.y - 1], [x0 + 4, q.y - 1, x0 + 4, Y], [x0 + 4, Y, 94, Y]].forEach(([ax, ay, bx, by]) => note('silnice k hradu', commitLine('road', { x: ax, y: ay }, { x: bx, y: by }))); note('zastávka náměstí', put('paxStop', q.x + 1, Y)); note('zastávka hrad', put('paxStop', 90, Y)); const st = state.stations.slice(-2); note('depo hrad', put('depot', 83, Y + 1));
       note('autobus hrad', buyBus(state.depots[state.depots.length - 1])); state.trucks[state.trucks.length - 1].orders = st.map(q => ({ id: q.id }));
       [['tyn', 83, 1], ['orloj', 85, 1], ['prasna', 87, 1], ['vysilac', 89, 1], ['hradcany', 85, 3]].forEach(([k, x, d]) => placeSight(k, x, d === 1 ? Y - spanOf(k, d)[1] : Y + 1, d)); note('pražské památky', 'postaveno ' + (state.sights.filter(q => !q.town).length - 1)); } }
+  // ---- stavby, podle kterých se poznají česká města: u řeky a pod dvojitou silnicí (y 62–63, x 73–75 zůstává volné pro test silnic) a jižně od Hradčan (y 73–74) ----
+  { const l = [['mlynska', 62, 62, 3], ['jested', 67, 62, 3], ['truba', 70, 62, 3], ['trojice', 77, 62, 3], ['prazdroj', 79, 62, 3], ['spalicek', 81, 62, 3], ['cernavez', 83, 62, 3], ['zelena', 85, 62, 3], ['valdicka', 87, 62, 3], ['hlaska', 89, 62, 3], ['bata21', 92, 62, 3], ['vitkovice', 80, 73, 1], ['barbora', 85, 73, 1], ['petrov', 89, 73, 0], ['bilavez', 93, 73, 1]]; let n = 0;
+    for (const [k, x, y, d] of l) { const [w, h] = spanOf(k, d); let ok = true; for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) if (!bareTile(a, b)) ok = false; if (ok) { placeSight(k, x, y, d); n++; } else note('stavba ' + k, 'nevešla se'); } note('stavby měst', 'postaveno ' + n); }
+  // ---- stavby Suchdola nad Lužnicí u krátké slepé ulice (x 87–92, y 43–57); celé městečko s řekou, dvorci a místem pro sídlo je na každé nové mapě ----
+  { for (let y = 43; y < 58; y++) if (bareTile(89, y)) state.road[y][89] = 2; const l = [['mikulas', 90, 55, 2], ['uradsuchdol', 88, 54, 0], ['kino', 88, 51, 0], ['hotel', 90, 46, 2], ['skola', 88, 46, 0], ['nepomuk', 90, 44, 2], ['dvorec', 90, 51, 2], ['dvorec', 90, 52, 2], ['dvorec', 90, 53, 2]]; let n = 0;
+    for (const [k, x, y, d] of l) { const [w, h] = spanOf(k, d); let ok = true; for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) if (!bareTile(a, b)) ok = false; if (ok) { placeSight(k, x, y, d); n++; } else note('stavba ' + k, 'nevešla se'); } note('stavby Suchdola', 'postaveno ' + n); }
   state.money = 800000;
   state.pops = [];   // cedulky s cenami staveb by po spuštění zakryly mapu
   lastLog = log;

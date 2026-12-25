@@ -13,6 +13,7 @@ import { toGeometry } from './model.js';
 import { Buf } from './buf.js';
 import { M, groundY, rideY } from './land.js';
 import { seeOf } from '../../src/seethrough.js';
+import { sightSmoke } from './sights3d.js';
 
 const MAX = 420, dummy = new Object3D(), HUB = 40;
 export class Moving {
@@ -36,7 +37,7 @@ export class Moving {
     signalsMoved();
     this.gates.length = 0; for (let y = 0; y < N; y++) { const r = state.rail[y], o = state.road[y]; for (let x = 0; x < N; x++) if (r[x] === 1 && o[x]) for (const s of gateSpots(x, y)) { s.gx = x; s.gy = y; this.gates.push(s); } } this.gateSig = -1;
     this.mills = state.renew.filter(r => r.kind === 'wind').map(r => ({ x: (r.x + 0.5) * M, y: groundY(r.x + 0.5, r.y + 0.5) + HUB, z: (r.y + 0.5) * M, p: r.x * 1.7 })); this.room('rotor', this.mills.length);
-    this.stacks = []; for (const [key, code] of INDS) if (code !== B.BORDER) for (const m of state.inds[key] || []) { const z = SIZE[code] / 2, X = (m.x + z) * M, Z = (m.y + z) * M, g = groundY(m.x + z, m.y + z); for (const s of plantModel(code, plantLevel(code, m)).stacks || []) this.stacks.push({ x: X + s[0], y: g + s[2], z: Z + s[1], big: s[3] || 0, m }); }
+    this.stacks = []; for (const [key, code] of INDS) if (code !== B.BORDER) for (const m of state.inds[key] || []) { const z = SIZE[code] / 2, X = (m.x + z) * M, Z = (m.y + z) * M, g = groundY(m.x + z, m.y + z); for (const s of plantModel(code, plantLevel(code, m)).stacks || []) this.stacks.push({ x: X + s[0], y: g + s[2], z: Z + s[1], big: s[3] || 0, m }); } sightSmoke(q => this.stacks.push(q));
   }
   tick(fleet) {
     let sig = this.gates.length; for (const g of this.gates) sig = sig * 31 + (gateBroken(g.gx, g.gy) ? 99 : Math.round(gateDown(g.gx, g.gy) * 14)) | 0;

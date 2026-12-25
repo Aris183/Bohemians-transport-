@@ -7,7 +7,7 @@ import { DOORS, inMap, isFlat, roadSlopeOk } from './world.js';
 import { bareTile, behind, levelled, placeSight, sightDef } from './sights.js';
 
 // 1 náves, 2 ulicovka (bez náměstí), 3 čtvercové, 4 protáhlé, 5 horní a dolní město
-const FIXED = { 'Telč': 4, 'Litomyšl': 4, 'České Budějovice': 3, 'Tábor': 5, 'Kutná Hora': 5, 'Český Krumlov': 5 };
+const FIXED = { 'Telč': 4, 'Litomyšl': 4, 'České Budějovice': 3, 'Tábor': 5, 'Kutná Hora': 5, 'Český Krumlov': 5, 'Olomouc': 3, 'Cheb': 4 };
 export function planOf(kind, name, rng) {
   const r = rng(); if (kind >= 2 && FIXED[name]) return FIXED[name];
   return kind === 0 ? (r < 0.6 ? 1 : 2) : kind === 1 ? 4 : kind === 2 ? (r < 0.5 ? 3 : r < 0.8 ? 4 : 5) : r < 0.6 ? 3 : 5;
@@ -24,6 +24,7 @@ const OFFS = []; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) OFF
 const up = (cx, cy, [i, j]) => ((state.hgt[cy + j] || [])[cx + i] || 0) - Math.hypot(i, j) * 0.1;
 // Najde a postaví náměstí u bodu (cx, cy). Když se nevejde, zkusí druhou osu a menší vzor; jinak null (město pak má dnešní kříž ulic).
 export function laySquare(plan, kind, cx, cy, rng, roads, size) {
+  if (plan === 1 && !size && (cx * 7 + cy * 13) % 10 < 3) { const sq = laySquare(plan, kind, cx, cy, rng, roads, [3, 3]); if (sq) return sq; }   // některé vesnice mají náves čtvercovou
   const flip = rng() < 0.5; let [a, b] = size || dims(plan, kind);
   for (let n = 0; n < 3; n++) {
     for (const e of [2, 1]) for (const f of a === b ? [false] : [flip, !flip]) { const w = f ? b : a, h = f ? a : b;   // e = 2: rovina i pod domy kolem ulice, 1 = jen pod náměstím a ulicí
@@ -84,8 +85,9 @@ export function putAt(k, list, mark, id) {
 export function dress(t, kind, rng) {
   const sq = t.sq[0], f = fronts(sq), h = p => ((p.x * 7 + p.y * 13) % 10) / 100;
   if (kind === 0) { putAt('hospoda', f, p => p.end + h(p), t.id); return false; }
-  putAt(kind > 1 ? 'radnice' : 'radnicka', f, p => p.mid + (sq.w === sq.h || (sq.ax === 'x') === (p.d % 2 === 1) ? 0 : 5) + h(p), t.id);
-  return kind > 1 && rng() < 0.55 && !!putAt('gotika', f, p => p.end + h(p) + ((sq.ax === 'x') === (p.d % 2 === 0) ? 0 : 0.5), t.id);
+  if (!state.sights.some(q => q.town === t.id && q.k === 'hlaska')) putAt(kind > 1 ? 'radnice' : 'radnicka', f, p => p.mid + (sq.w === sq.h || (sq.ax === 'x') === (p.d % 2 === 1) ? 0 : 5) + h(p), t.id);
+  const own = hasChurch(t);   // Hradec má kostel už u Bílé věže
+  return (kind > 1 && rng() < 0.55 && !own && !!putAt('gotika', f, p => p.end + h(p) + ((sq.ax === 'x') === (p.d % 2 === 0) ? 0 : 0.5), t.id)) || own;
 }
 export const hasChurch = t => (state.sights || []).some(s => s.town === t.id && (sightDef(s) || {}).church);
 

@@ -35,7 +35,7 @@ const URL0 = 'http://localhost:8765', OUT = process.argv[2];
     s.startYear = C.AIR_YEAR; ok(!I.lockedTill('airport'), 'letiště nejde ani od ' + C.AIR_YEAR); s.startYear = 1918;
     ok(W.bareRate() === 1 && Math.abs(W.fullRate() - 1.1) < 1e-9, 'proud v roce 1918'); s.startYear = 1965; ok(Math.abs(W.bareRate() - 0.7) < 1e-9 && W.fullRate() === 1, 'proud v roce 1965'); s.startYear = 1918;
     // 6) ulice města
-    const t = s.towns.slice().sort((a, b) => b.pop - a.pop)[0], str = []; for (let y = 0; y < C.N; y++) for (let x = 0; x < C.N; x++) if (s.road[y][x] === 2 && !s.bld[y][x] && !s.rail[y][x] && T.townOfStreet(x, y) === t) str.push({ x, y }); s.trucks.forEach(k => { k.out = false; });
+    const t = s.towns.slice().sort((a, b) => b.pop - a.pop)[0], str = []; for (let y = 0; y < C.N; y++) for (let x = 0; x < C.N; x++) if (s.road[y][x] === 2 && !s.bld[y][x] && !s.rail[y][x] && T.townOfStreet(x, y) === t && !(x === 89 && y >= 43 && y < 58) /* slepá ulice se stavbami Suchdola: tu město podle pravidel neobnovuje */) str.push({ x, y }); s.trucks.forEach(k => { k.out = false; });
     t.rate = -300; let d = D.demolish(str[0]); ok(s.road[str[0].y][str[0].x] === 2 && /nedovolí/.test(d), 'ulice při špatném hodnocení: ' + plain(d));
     t.rate = 0; const c1 = s.money; d = D.demolish(str[0]); ok(!s.road[str[0].y][str[0].x] && c1 - s.money === C.DEMOLISH_COST.street && t.rate === -C.RATING.street, 'ulice: ' + plain(d));
     t.rate = 900; let done = 1; for (const q of str.slice(1)) { D.demolish(q); if (!s.road[q.y][q.x]) done++; } ok(done === C.RATING.streetMax, 'zbouráno ulic: ' + done); ok(t.lost.length === done, 'zbourané ulice se nepamatují');

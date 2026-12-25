@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.168', d: '25. 12. 2026', name: 'Suchdol nad Lužnicí a stavby českých měst', items: [
+    '<b>Suchdol nad Lužnicí</b> je na každé nové mapě s městy: kostel sv. Mikuláše, radnice, dvorce, škola, hotel Bronec a kaple u mostu, když je poblíž řeka.',
+    'V Suchdolu je <b>volné místo pro sídlo firmy</b> a pruh pro trať, město je 40 let nezastaví.',
+    '<b>15 českých měst má svou známou stavbu:</b> Ještěd, Vítkovice, svatá Barbora, Petrov, Brána Prazdroje a další.',
+    'Vesnice mají jména skutečných vesnic a nové podoby návsi.',
+    'Platí jen pro nové hry.',
+  ] },
   { v: '0.167', d: '25. 12. 2026', name: 'Česká města, Praha a hrady', items: [
     '<b>Domy ve 3D vypadají podle doby stavby</b>, od roubenky po panelák.',
     '<b>Nová města mají náměstí</b> s kašnou, radnicí a kostelem, vesnice často náves s kapličkou.',
