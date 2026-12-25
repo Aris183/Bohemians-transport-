@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.170', d: '25. 12. 2026', name: 'Auta do sebe nezajíždějí', items: [
+    'Oprava: kamiony a autobusy do sebe v koloně zajížděly, protože hra počítala s kratšími vozy, než jaké se kreslí. Každý typ má teď <b>skutečnou délku</b>.',
+    'Auta si hlídají rozestup i <b>přes roh</b> a na křižovatce pustí toho, kdo je blíž.',
+  ] },
   { v: '0.169', d: '25. 12. 2026', name: 'Městská doprava a malé autobusy', items: [
     '<b>Autobus vozí lidi i po jednom městě.</b> Stačí dvě nebo víc osobních zastávek aspoň 4 pole od sebe.',
     '<b>Šest malých autobusů</b> (🚐 v depu), od roku 1918 je vždy aspoň jeden v prodeji: méně míst, nižší cena a zhruba poloviční provoz.',
