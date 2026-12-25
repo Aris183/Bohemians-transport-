@@ -14,6 +14,10 @@ export const CITIES = {
   'Olomouc': { k: 'trojice', size: 3, at: 'square' }, 'Plzeň': { k: 'prazdroj', size: 3, at: 'edge', far: 2, road: 1 }, 'České Budějovice': { k: 'cernavez', size: 3, at: 'corner' },
   'Hradec Králové': { k: 'bilavez', size: 3, at: 'corner' }, 'Pardubice': { k: 'zelena', size: 3, at: 'corner' }, 'Zlín': { k: 'bata21', size: 3, at: 'edge', far: 2, road: 1 },
   'Karlovy Vary': { k: 'mlynska', size: 2, at: 'edge', wet: 2.5, far: 3, road: 1 }, 'Cheb': { k: 'spalicek', size: 2, at: 'square' }, 'Jičín': { k: 'valdicka', size: 2, at: 'corner' },
+  'Lednice': { k: 'lednice', size: 1, at: 'edge', up: -0.5, wet: 0.6, far: 5, road: 1 }, 'Žďár nad Sázavou': { k: 'zelenahora', size: 2, at: 'edge', up: 1.5, hill: 1, far: 5, road: 1 },
+  'Mikulov': { k: 'mikulov', size: 2, at: 'edge', up: 1.5, hill: 1, far: 2, road: 1 }, 'Děčín': { k: 'decin', size: 2, at: 'edge', up: 0.5, hill: 1, wet: 2.5, far: 4, road: 1 },
+  'Kroměříž': { k: 'kromeriz', size: 2, at: 'edge', far: 4, road: 1 }, 'Litomyšl': { k: 'litomysl', size: 2, at: 'edge', up: 0.8, far: 3, road: 1 },
+  'Třebíč': { k: 'bazilika', size: 2, at: 'edge', up: 0.3, wet: 2, far: 3, road: 1 }, 'Karviná': { k: 'karvina', size: 2, at: 'edge', up: -0.8, far: 6, out: 1, road: 1 }, 'Domažlice': { k: 'domazlice', size: 2, at: 'corner' },
   'Opava': { k: 'hlaska', size: 2, at: 'front' }, 'Štramberk': { k: 'truba', size: 1, at: 'edge', up: 2, hill: 1, far: 3 },
 };
 const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -57,9 +61,9 @@ const VILLAGES = ['Holašovice', 'Český Šternberk', 'Lány', 'Třebíz', 'Př
 // Vrací funkci pick(kind): jméno pro další město dané velikosti, každé jen jednou. names = zamíchaný běžný seznam, rng = vlastní náhoda (mapa se kvůli jménům nemění).
 export function namer(names, rng) {
   const mix = l => { const q = l.slice(); for (let i = q.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [q[i], q[j]] = [q[j], q[i]]; } return q; }, own = k => mix(Object.keys(CITIES).filter(n => CITIES[n].size === k));
-  const rest = names.concat(mix(MORE_TOWNS)), towns = rest.filter(n => !BIG.includes(n)), used = new Set(), big = own(3).concat('Ústí nad Labem'), mid = own(2), small = mix(SMALL), vil = mix(VILLAGES), all = [...big, ...towns, ...small, ...vil], free = l => l.find(n => !used.has(n));
+  const rest = names.concat(mix(MORE_TOWNS)), towns = rest.filter(n => !BIG.includes(n)), used = new Set(), big = own(3).concat('Ústí nad Labem'), mid = own(2), tiny = own(1), small = mix(SMALL), vil = mix(VILLAGES), all = [...big, ...towns, ...small, ...vil], free = l => l.find(n => !used.has(n));
   return kind => {
-    const r = rng(), from = kind === 3 ? [big, mid, towns] : kind === 2 ? (r < 0.6 ? [mid, towns] : [towns]) : kind === 1 ? (r < 0.2 ? [['Štramberk'], towns] : r < 0.45 ? [mid, towns] : r < 0.7 ? [small, towns] : [towns, small]) : [vil, small, towns]; let name = null;
+    const r = rng(), from = kind === 3 ? [big, mid, towns] : kind === 2 ? (r < 0.6 ? [mid, towns] : [towns]) : kind === 1 ? (r < 0.2 ? [tiny, towns] : r < 0.45 ? [mid, towns] : r < 0.7 ? [small, towns] : [towns, small]) : [vil, small, towns]; let name = null;
     for (const l of [...from, all]) if ((name = free(l))) break; name = name || names[used.size % names.length]; return { name, take: () => used.add(name) };
   };
 }

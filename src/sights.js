@@ -41,6 +41,15 @@ export const SIGHTS = {
   valdicka: { name: 'Valdická brána', dl: 1, dp: 1, text: 'městská brána s dřevěným ochozem a hodinami' },
   hlaska: { name: 'Hláska', dl: 2, dp: 1, text: 'radnice s vysokou hodinovou věží, ze které se kdysi hlásil požár' },
   truba: { name: 'Trúba', dl: 1, dp: 1, text: 'kulatá věž hradu na skále nad městem, dnes rozhledna', yard: null },
+  lednice: { name: 'Zámek Lednice', dl: 4, dp: 3, text: 'světlý zámek s cimbuřím a věžičkami, vedle něj dlouhý prosklený skleník a v parku minaret', yard: null },
+  zelenahora: { name: 'Zelená hora', dl: 2, dp: 2, text: 'poutní kostel sv. Jana Nepomuckého s půdorysem pěticípé hvězdy, památka UNESCO', church: true, yard: null },
+  mikulov: { name: 'Zámek Mikulov', dl: 3, dp: 2, text: 'zámek na skále uprostřed vinic, s kulatou věží nad střechami města', yard: null },
+  decin: { name: 'Zámek Děčín', dl: 3, dp: 2, text: 'dlouhý palác se štíhlou věží na skále nad řekou', yard: null },
+  kromeriz: { name: 'Zámek Kroměříž', dl: 3, dp: 3, text: 'arcibiskupský zámek s vysokou věží a zahradou s rotundou, památka UNESCO', yard: null },
+  litomysl: { name: 'Zámek Litomyšl', dl: 3, dp: 2, text: 'renesanční zámek se sgrafity, malými štíty po celém obvodu a arkádami, památka UNESCO', yard: ['gravel', '#b3a78e'] },
+  bazilika: { name: 'Bazilika sv. Prokopa', dl: 3, dp: 1, text: 'dlouhý žulový chrám se dvěma věžemi a oblou apsidou, památka UNESCO', church: true, yard: null },
+  karvina: { name: 'Šikmý kostel', dl: 2, dp: 1, text: 'kostel sv. Petra z Alkantary, který se kvůli těžbě uhlí pod ním propadl a naklonil', church: true, yard: null },
+  domazlice: { name: 'Šikmá věž', dl: 1, dp: 1, text: 'vysoká kulatá věž u náměstí, která se od svislice viditelně naklání' },
 };
 // Hrady: base = turistů za měsíc v běžné době, top = jak vysoko stojí (kolik hladin nad okolím se hledá).
 export const CASTLES = {
