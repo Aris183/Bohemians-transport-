@@ -22,7 +22,7 @@ export const seeCode = {
   frag: '{ float a = vSeeA; if ( uCutP > 0.0 && vSeeC > 0.5 ) { vec3 p = - vViewPosition; float t = dot( p, uCut ) / dot( uCut, uCut ); if ( t < 0.9 && length( p - uCut * t ) < ( 4.0 + 7.0 * max( t, 0.0 ) ) * uCutP ) a = min( a, 0.3 ); } if ( uSmooth < 0.5 && a < 0.9 && ( mod( gl_FragCoord.x, 2.0 ) > 1.0 || mod( gl_FragCoord.y, 2.0 ) > 1.0 ) ) discard; diffuseColor.a = a; }\n',
 };
 // ---------- druh stavby a její výška pro klepnutí ----------
-const POWER = new Set([B.SUBST, B.EXPORT, ...Object.values(RENEW).map(r => r.code)]), PLANT = new Set([B.LUMBER, B.SAWMILL, B.COAL, B.POWER, B.QUARRY, B.BRICK, B.FARM, B.MILL, B.WELL, B.TOWER, B.IRON, B.SMELTER, B.FACTORY, B.HOPYARD, B.BREWERY, B.VINEYARD, B.BORDER, B.NUCLEAR]);
+const POWER = new Set([B.SUBST, B.EXPORT, ...Object.values(RENEW).map(r => r.code)]), PLANT = new Set([B.LUMBER, B.SAWMILL, B.COAL, B.POWER, B.QUARRY, B.BRICK, B.FARM, B.MILL, B.WELL, B.TOWER, B.IRON, B.SMELTER, B.FACTORY, B.HOPYARD, B.BREWERY, B.VINEYARD, B.SANDPIT, B.BORDER, B.NUCLEAR]);
 export const kindOf = code => code === B.HOUSE || code === B.PLAZA || code === B.SIGHT ? 'houses' : PLANT.has(code) ? 'industry' : POWER.has(code) ? 'power' : 'stations';   // stejně jako renderer.js
 export const solid = code => !seeOf(kindOf(code));   // skrz průhlednou stavbu klepnutí projde na to, co je za ní (2D klepnutí míří vždy na zem)
 // Úplně skrytá stavba (kromě domů) má na zemi bílý obrys jako ve 2D.

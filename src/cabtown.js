@@ -1,12 +1,13 @@
 // Stavby v pohledu z kabiny: domy, podniky, zastávky, depa a letiště jako jednoduché 3D modely (metry, a = podél, l = napříč, z = výška). Jen kreslení.
 import { hqLook, inkOn, logoBits } from './hqart.js';
+import { sandEra } from './sandpit.js';
 import { hopStage, vineStage, VINE_COL } from './breweryart.js';
 import { B, SIZE, TILE_M } from './config.js';
 import { block, mark, deco, loft, tube, post } from './cab3d.js';
 import { ownSign } from './stopsign.js';
 
 const GLASS = '#7fa9c0', DOOR = '#5e3d26', LIT = '#e8cf8c';
-const cache = new Map(), once = (key, fn) => { let m = cache.get(key); if (!m) cache.set(key, m = fn()); return m; };
+const WOODY = '#6b5138', cache = new Map(), once = (key, fn) => { let m = cache.get(key); if (!m) cache.set(key, m = fn()); return m; };
 // Hotový model: ha, hl = půlka půdorysu a H = výška (v polích), kvůli řazení a zakrytí.
 const done = (parts, a, l, h, extra = {}) => ({ parts, ha: a / 2 / TILE_M, hl: l / 2 / TILE_M, H: h / TILE_M, shadow: [-a / 2 / TILE_M, a / 2 / TILE_M, -l / 2 / TILE_M, l / 2 / TILE_M], ...extra });
 // Sedlová střecha nad obdélníkem (hřeben podél a), štíty v barvě zdi.
@@ -50,9 +51,9 @@ const heap = (a, l, r, h, col) => post(a, l, 0, h, r, col, { r1: r * 0.12, n: 9 
 const logs = (a, l, len) => [[0, 0], [1, 0], [2, 0], [0.5, 1], [1.5, 1], [1, 2]].map(([q, v]) => tube(a, a + len, l + q * 1.15, 0.6 + v * 1.0, 0.58, '#7a5a36', { end: '#dcb986', n: 8 }));
 const headframe = (a, l, h, col) => [block(a - 2.2, a + 2.2, l - 2.2, l + 2.2, 0, h, col, { ta: [a - 0.7, a + 0.7], tl: [l - 0.7, l + 0.7] }), block(a - 1.3, a + 1.3, l - 1.0, l + 1.0, h, h + 1.6, '#3c3e42')];
 // Úroveň modelu pro industryModel: chmelnice a vinohrad k ní přidají roční podobu plodin (desítky), aby se model obnovil se změnou období.
-export const plantLv = (code, m) => Math.min(3, m.lv || 1) + (code === B.HOPYARD ? hopStage() * 10 : code === B.VINEYARD ? '0abcde'.indexOf(vineStage()) * 10 : 0);
+export const plantLv = (code, m) => Math.min(3, m.lv || 1) + (code === B.HOPYARD ? hopStage() * 10 : code === B.VINEYARD ? '0abcde'.indexOf(vineStage()) * 10 : code === B.SANDPIT ? sandEra() * 10 : 0);
 export function industryModel(code, lvs) {
-  const crop = code === B.HOPYARD || code === B.VINEYARD ? Math.floor(lvs / 10) : 0, lv = lvs - crop * 10;
+  const crop = code === B.HOPYARD || code === B.VINEYARD || code === B.SANDPIT ? Math.floor(lvs / 10) : 0, lv = lvs - crop * 10;
   return once('i' + code + '_' + lvs, () => {
     const s = SIZE[code] * TILE_M, p = [], add = (...q) => q.forEach(x => Array.isArray(x) ? p.push(...x) : p.push(x)); let H = 10, stacks = [];
     if (code === B.TOWER) { [-3, 3].forEach(a => [-3, 3].forEach(l => add(block(a - 0.3, a + 0.3, l - 0.3, l + 0.3, 0, 9, '#4a4e54', { ta: [a * 0.75 - 0.25, a * 0.75 + 0.25], tl: [l * 0.75 - 0.25, l * 0.75 + 0.25] })))); add(post(0, 0, 9, 15, 4, '#6f93b4', { n: 12 }), post(0, 0, 15, 17, 4.2, '#5a6670', { n: 12, r1: 0.4 }), post(0, 0, 0, 9, 0.35, '#5a6670')); return done(p, 8, 8, 17); }
@@ -85,6 +86,14 @@ export function industryModel(code, lvs) {
     else if (code === B.VINEYARD) {   // lisovna s modrou podezdívkou, sklep pod hlínou a řádky révy podle období
       add(hall(-15, -6, -16, -9.6, 3.6, 3.2, '#f0ece0', '#a8492e', { cols: 3 }), block(-15.1, -5.9, -16.1, -9.5, 0, 0.9, '#3f6fa3')); for (let i = 0; i < lv; i++) { const a = -4.6 + i * 7.2, c = block(a, a + 6, -15.4, -10.4, 0, 2.7, '#ece6d8'); mark(c, 'side', a + 1.9, a + 4.1, 0, 2.2, '#5b4630'); add(c, block(a, a + 6, -15.4, -10.4, 2.7, 4.2, '#6d9a4c', { ta: [a + 2.6, a + 3.4] })); }
       const col = VINE_COL['0abcde'[crop]]; for (let r = 0; r < 10; r++) { const l = -5.4 + r * 2.35; for (let i = 0; i < 4; i++) add(post(-15.6 + i * 10.4, l, 0, 1.9, 0.09, '#8a7458', { n: 4 })); if (col) for (let i = 0; i < 3; i++) { const a = -15.4 + i * 10.4; add(block(a, a + 10, l - 0.5, l + 0.5, 0.3, 1.8, col[0], { top: col[1], tl: [l - 0.25, l + 0.25] })); } else add(block(-15.6, 15.6, l - 0.06, l + 0.06, 0.7, 0.95, '#5a4636')); } H = 6; }
+    else if (code === B.SANDPIT) {   // dvůr jen v zadním pruhu, zbytek pozemku je jáma (sandpit3d.js); crop = čím se těží
+      add(hall(-15.6, -9.2, -16.4, -11.8, 3.2, 2.2, '#e6dcc2', '#a8492e', { cols: 2 }), heap(8.6, -11.6, 3.9, 2.9, '#e0cc96'), heap(14, -12.6, 2.9, 2, '#d6c088'));
+      if (!crop) add([-1.2, 2.6].map(a => [post(a, -14, 0, 3, 0.14, WOODY, { n: 5 }), post(a + 2.4, -14, 0, 1.2, 0.14, WOODY, { n: 5 }), loft(a - 0.2, [[-15.2, 3], [-12.8, 3], [-12.8, 3.15], [-15.2, 3.15]], a + 2.6, [[-15.2, 1.1], [-12.8, 1.1], [-12.8, 1.25], [-15.2, 1.25]], '#b89a68')]).flat(), heap(-4.6, -12.4, 1.9, 1.2, '#e0cc96'));   // ruční síta
+      else for (let i = 0; i < Math.min(2, lv); i++) {   // třídička na nohách, dopravní pás k hromadě
+        const a = -5 + i * 6.2, c = crop === 1 ? '#8a6a44' : '#7f9aa6'; add([0.3, 3.7].flatMap(q => [-15.6, -12.4].map(l => block(a + q - 0.2, a + q + 0.2, l - 0.2, l + 0.2, 0, 4.4, crop === 1 ? WOODY : '#4c5a62')))); const b = block(a, a + 4, -16, -12, 4.4, 7.6, c, { bottom: true, top: '#5a5f63' }); windows(b, 1, 2, { v: 0.35 }); add(b, block(a + 0.8, a + 3.2, -15.2, -12.8, 2.9, 4.4, '#5a5f63', { bottom: true }));
+      }
+      if (crop) add(loft(-3.6 + Math.min(2, lv) * 6.2 - 6.2, [[-12.4, 5.2], [-11.2, 5.2], [-11.2, 5.5], [-12.4, 5.5]], 8.4, [[-12.4, 3.2], [-11.2, 3.2], [-11.2, 3.5], [-12.4, 3.5]], '#3f474d')); if (crop === 1) add(chimney(-7, -13.6, 11)), stacks = [[-7, -13.6, 11]];
+      if (lv > 2) add([-8.2, 13.6].map(a => post(a + 0.6, -15.4, 0, 7.2, 1.5, '#c3cbce', { n: 12, top: '#8e969c' }))); H = crop === 1 ? 11 : 8; }
     else if (code === B.LUMBER) { add(hall(-13, -3, -12, -4, 4, 3, '#8b5a2b', '#5a3a1c', { cols: 3 }), logs(2, -11, 11), logs(-12, 4, 11), logs(3, 6, 9)); H = 7; }
     else if (code === B.SAWMILL) { add(hall(-20, 2, -17, -4, 7, 5, '#b98a52', '#6a4a2c', { cols: 6 }), logs(6, -15, 13), logs(6, -8, 13), chimney(-16, 1, 16)); for (let i = 0; i < 6; i++) add(block(-17 + (i % 3) * 9, -11 + (i % 3) * 9, 6 + Math.floor(i / 3) * 6, 9.5 + Math.floor(i / 3) * 6, 0, 2.6, '#dcb67e', { top: '#ecd09a' })); stacks = [[-16, 1, 16]]; H = 16; }
     else add(hall(-s * 0.4, s * 0.4, -s * 0.3, s * 0.3, 7, 3, '#b0a898', '#7a4b30'));

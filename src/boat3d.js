@@ -55,7 +55,7 @@ const fenders = (p, list, w) => { for (const a of list) for (const s of [-1, 1])
 function flag(p, a, z) { p.push(bar(a - 0.03, a + 0.03, -0.03, 0.03, z, z + 2.1, '#8a8274'), bar(a - 1.15, a - 0.03, -0.02, 0.02, z + 1.7, z + 2.05, '#f4f4f0'), bar(a - 1.15, a - 0.03, -0.02, 0.02, z + 1.35, z + 1.7, '#d0332a'), ...[0.55, 0.36, 0.18].map((l, i) => bar(a - 0.03 - l, a - 0.03, -0.035, 0.035, z + 1.7 - 0.115 * (i + 1), z + 1.7 + 0.115 * (i + 1), '#23468c'))); }
 
 // ---------- náklad ----------
-const HEAP = ['coal', 'stone', 'grain', 'ore', 'hops'], TANK = ['water', 'beer', 'wine', 'fuel'];
+const HEAP = ['coal', 'stone', 'sand', 'grain', 'ore', 'hops'], TANK = ['water', 'beer', 'wine', 'fuel'];
 // Nákladový prostor s obrubou; lvl 0 až 3 = jak je plný.
 function hold(p, a0, a1, w, id, lvl) {
   const z = F + 0.03, H = 0.62, c = id && CARGO[id], body = block(a0, a1, -w, w, z, z + H, '#5d646a', { top: '#3b4147' }); deco(body, 'top', 0.03, 0.97, 0.06, 0.94, lvl ? '#24282c' : '#2a2f33'); for (const s of ['left', 'right']) { const n = Math.round((a1 - a0) / 1.2); for (let i = 1; i < n; i++) deco(body, s, i / n - 0.012, i / n + 0.012, 0, 1, '#464c52', { fine: 1 }); } p.push(body); if (!c || !lvl) return;

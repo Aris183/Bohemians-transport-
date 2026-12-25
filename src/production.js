@@ -7,6 +7,7 @@ import { heatStep, workOut, WORK } from './power.js';
 import { importStep } from './import.js';
 import { nuclearStep } from './nuclear.js';
 import { breweryStep } from './brewery.js';
+import { brickStep, sandStep } from './sandpit.js';
 
 // Surovinu (les, uhlí) se těží do skladu, až když u podniku stojí nakládací zastávka nebo nádraží. Do té doby nic nevzniká ani se neskladuje.
 export const hasLoadStop = (m, code) => state.stations.some(st => (st.kind === 'load' || st.kind === 'rail') && rectDist(st.x, st.y, stW(st), m.x, m.y, SIZE[code], stH(st)) <= nearOf(m));
@@ -58,8 +59,7 @@ export function dailyProduction() {
     if (k > 0) { m.work = WORK; m.stone += k; m.mined = (m.mined || 0) + k; state.hudDirty = true; }
   });
   state.inds.brick.forEach(p => {   // cihelna vypaluje z kamene cihly (1 : 1); plný sklad cihel ji zastaví
-    const k = Math.min(workOut(p), p.stone, BRICK_STOCK_MAX - p.bricks);
-    if (k > 0) { p.work = WORK; p.stone -= k; p.bricks += k; state.hudDirty = true; }
+    if (brickStep(p, workOut(p), BRICK_STOCK_MAX) > 0) { p.work = WORK; state.hudDirty = true; }   // písek je druhá možnost místo kamene (sandpit.js)
   });
   state.inds.farm.forEach(m => {   // farma pěstuje obilí do skladu (nevyčerpatelná); plný sklad = nic nepřibývá
     if (!hasLoadStop(m, B.FARM)) return;
@@ -101,7 +101,7 @@ export function dailyProduction() {
     if (k > 0) { p.coal -= k; p.mwh += k * MWH_PER_COAL; state.hudDirty = true; }
     heatStep(p, k);
   });
-  breweryStep(hasLoadStop);   // chmelnice, pivovar a vinohrad
+  sandStep(hasLoadStop); breweryStep(hasLoadStop);   // chmelnice, pivovar a vinohrad
   importStep(); nuclearStep();   // dovoz na hraniční nádraží a spotřeba paliva
   state.regrow = state.regrow.filter(r => {
     if (--r.t > 0) return true;

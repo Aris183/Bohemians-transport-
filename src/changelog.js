@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.173', d: '25. 12. 2026', name: 'Pískovna', items: [
+    '<b>Nový podnik Pískovna</b> a nový náklad písek. V cihelně nahradí kámen, s obojím pracuje cihelna o polovinu rychleji.',
+    '<b>Jáma se těžbou zvětšuje a zatápí:</b> písčitá plocha, tůň, jezírko a nakonec jezero s pláží.',
+    'Na větší vodě těží <b>plovoucí bagr</b>, do roku 1960 parní korečkový.',
+    'V panelu pískovny <b>dokoupíš až čtyři sousední pozemky</b>. U těch, které koupit nejdou, je napsáno proč.',
+    'Pískovny jsou jen v nových hrách, často u Suchdola nad Lužnicí.',
+  ] },
   { v: '0.172', d: '25. 12. 2026', name: 'Předjíždění', items: [
     'Auta a autobusy <b>předjíždějí</b> pomalejší i stojící vozidla, když je v protisměru dost daleko volno. Nová rychlá auta tak nezdržují staré pomalé vozy.',
     'Protijedoucí má přednost. Přes přejezd, most, tunel a zatáčku se nepředjíždí.',

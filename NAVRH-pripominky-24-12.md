@@ -34,12 +34,12 @@
 - ✅ Otáčející se kola všech modelů za jízdy.
 
 ## 6. Česká krajina a historie
-- ☐ Města a vesnice podle českých předloh: náměstí s kašnou, kostel, radnice.
-- ☐ Praha na každé mapě, s kostely a památkami.
+- ✅ Města a vesnice podle českých předloh: náměstí s kašnou, kostel, radnice.
+- ✅ Praha na každé mapě, s kostely a památkami.
 - ✅ Políčka, louky a pastviny s dobytkem jako dekorace, ne jako továrna.
-- ☐ Několik druhů hradů podle skutečných předloh, ve městě i v přírodě, s turistickou autobusovou linkou.
+- ✅ Několik druhů hradů podle skutečných předloh, ve městě i v přírodě, s turistickou autobusovou linkou.
 - 🔧 Seznam podniků, které máme, a které jsou pro Česko typické. **Jen seznam: nové podniky se zatím nepřidávají (rozhodnutí autora).**
-- ☐ (až úplně poslední) Pískovna: zvětšující se jáma s vodou, těžební loďka, dokupování pozemků v okolí.
+- ✅ (až úplně poslední) Pískovna: zvětšující se jáma s vodou, těžební loďka, dokupování pozemků v okolí.
 
 ## 7. Létání
 - ✅ Řízení letadla.
@@ -60,3 +60,8 @@
 - ✅ Autobus vozí lidi i v rámci jednoho města.
 - ✅ Zastávky hráče jsou poznat: vlastní označník s názvem.
 - ✅ Menší autobusy pro méně lidí s nižšími provozními náklady, které se ve městě vyplatí.
+
+## 11. Hraní verze 0.169 (25. 12. odpoledne)
+- ✅ Kamiony se v koloně překrývají (0.170).
+- ✅ Bezpečný režim létání nešel podruhé přepnout na bourání (0.171).
+- ✅ Předjíždění stojících a pomalejších vozidel (0.172).
