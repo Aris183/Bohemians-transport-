@@ -87,7 +87,7 @@ const ship = {
     hull(p, [[-10.8, 1.25, 0.25, -9.7, 0.7], [-10.2, 1.72, 0.18, -9.5, 1.5], [-9, 1.92, 0.05], [6.6, 1.92, 0], [8.9, 1.6, 0.2, 8.6, 1.35], [10.2, 0.8, 0.5, 9.7, 0.5], [10.8, 0.08, 0.7, 10, 0.05]], c);
     hold(p, -4.2, 1.5, 1.45, id, lvl); hold(p, 2.1, 7.6, 1.45, id, lvl);
     house(p, -9.8, -5, 1.5, F, 1.9, '#eceae2', '#d4d2c8', { n: 5, round: 1, door: 3, doorCol: '#8a5a38', front: 2, ring: 0.5, over: 0.24 }); house(p, -7.6, -5.4, 1.28, F + 2.03, 1.9, '#eceae2', '#3f6a86', { n: 2, v: [0.42, 0.88], over: 0.3, visor: 1.6 }); lights(p, -6, 1.4, F + 2.7);
-    rail(p, -10, -7.8, 1.6, F + 2.03, { back: 1 }); rail(p, 7.8, 8.7, 1.42, F + 0.12); p.push(post(-6.2, 0, F + 4.06, F + 5, 0.05, '#8a9096', { n: 4, fine: true }), bar(-6.5, -5.9, -0.5, 0.5, F + 4.75, F + 4.85, '#c9ced2')); mast(p, 8.2, F + 0.1, 3.4, '#d9d5c8'); bowGear(p, 9.5, 1.32, F + 0.5); winch(p, 9.3, F + 0.4); bollards(p, [-10, 7.9], 1.4, F + 0.2); fenders(p, [-7, -1, 5], 1.86); flag(p, -10.4, F + 0.25);
+    rail(p, -10, -7.8, 1.6, F + 2.03, { back: 1 }); rail(p, 7.8, 8.7, 1.42, F + 0.12); p.push(post(-6.2, 0, F + 4.06, F + 4.6, 0.05, '#8a9096', { n: 4, fine: true }), bar(-6.5, -5.9, -0.5, 0.5, F + 4.42, F + 4.52, '#c9ced2')); mast(p, 8.2, F + 0.1, 3.4, '#d9d5c8'); bowGear(p, 9.5, 1.32, F + 0.5); winch(p, 9.3, F + 0.4); bollards(p, [-10, 7.9], 1.4, F + 0.2); fenders(p, [-7, -1, 5], 1.86); flag(p, -10.4, F + 0.25);
     p.push(loft(-9.6, [[-0.4, F + 2.35], [-0.4, F + 2.7], [0.4, F + 2.7], [0.4, F + 2.35]], -8.2, [[-0.55, F + 2.35], [-0.55, F + 2.9], [0.55, F + 2.9], [0.55, F + 2.35]], '#c8cdd0', { fine: true }));   // záchranný člun na kolébce
     return [{ parts: p, role: 'body' }, { parts: stack(1.7, 0.42, '#28506e', '#e0b030'), at: [-8.6, F + 2.1], role: 'stack', fix: 1 }];
   },
@@ -98,7 +98,7 @@ const ship = {
     const p = [], t = { hull: '#1f4f8a', band: '#8f3226', deck: '#6f7478', line: '#f0f0ec' }; hull(p, [[-2.85, 1.5, 0.12, -2.2, 1], [-2.3, 1.95, 0.06, -2, 1.7], [2.5, 1.95, 0], [2.75, 1.8, 0]], t);
     for (const s of [-1, 1]) p.push(block(2.65, 3, s * 1.1 - 0.28, s * 1.1 + 0.28, 0.3, F + 1, '#23272b'));   // tlačné opěry
     house(p, -2.1, 1.7, 1.55, F, 1.85, '#f0f0ec', '#d2d3cc', { n: 4, round: 1, door: 2, doorCol: '#1f4f8a', front: 3, ring: 0.36, over: 0.2 }); house(p, -0.5, 1.5, 1.3, F + 1.98, 1.95, '#f0f0ec', '#c23a2e', { n: 2, v: [0.4, 0.88], over: 0.3, visor: 1.5 }); lights(p, 0.8, 1.42, F + 2.7);
-    rail(p, -2.2, -0.6, 1.6, F + 1.98, { back: 1 }); bollards(p, [2.2], 1.65, F + 0.05); fenders(p, [-1, 1.2], 1.9); p.push(bar(0.4, 0.5, -0.05, 0.05, F + 4, F + 5, '#8a9096'), bar(0.2, 0.7, -0.6, 0.6, F + 4.8, F + 4.9, '#d5d9dc')); lamp(p, 0.62, 0, F + 5, '#fff6d8'); flag(p, -2.5, F + 0.15);
+    rail(p, -2.2, -0.6, 1.6, F + 1.98, { back: 1 }); bollards(p, [2.2], 1.65, F + 0.05); fenders(p, [-1, 1.2], 1.9); p.push(bar(0.4, 0.5, -0.05, 0.05, F + 4, F + 4.4, '#8a9096'), bar(0.2, 0.7, -0.6, 0.6, F + 4.3, F + 4.4, '#d5d9dc')); lamp(p, 0.45, 0, F + 4.4, '#fff6d8'); flag(p, -2.5, F + 0.15);
     for (const s of [-1, 1]) for (const [a0, l0, z0, a1, l1] of [[2.2, 1.66, F + 0.34, 3.6, 1.66], [2.2, 1.66, F + 0.28, 3.75, 0.7]]) p.push(rope(a0, s * l0, z0, a1, s * l1, F + 0.3));   // lana od remorkéru k člunu
     for (const s of [-1, 1]) B.push(rope(-3.75, s * 1.7, F + 0.36, -4.95, s * 1.7, F + 0.36), rope(-3.75, s * 1.7, F + 0.28, -4.95, -s * 0.6, F + 0.3));   // a mezi čluny
     return [{ parts: A, role: 'body', shift: -1.25 }, { parts: B, role: 'front', at: [3.28, 0], own: -4.3 }, { parts: p, role: 'tail', at: [-5.72, 0], own: 3.1 }, { parts: stack(1.9, 0.34, '#1f4f8a', '#e0b030'), at: [-1.4, F + 1.95], role: 'stack', on: 2, fix: 1 }];
@@ -128,7 +128,7 @@ const ship = {
     const D = F + 2.08; house(p, 1.7, 3.9, 1.25, D, 1.85, '#f4f6f7', '#2a62a8', { n: 2, v: [0.38, 0.88], ring: 0.24, over: 0.28, visor: 1.6 }); lights(p, 3.6, 1.36, D + 0.7); rail(p, -8.4, 1.5, 1.66, D, { back: 1 }); const zA = D + 2.05;
     p.push(block(-7.4, -0.4, -1.6, 1.6, zA, zA + 0.1, '#eef1f2', { bottom: '#cfd6d9', ta: [-7.2, -0.6], tl: [-1.45, 1.45] })); for (const a of [-7.2, -5, -2.8, -0.6]) for (const s of [-1, 1]) p.push(bar(a - 0.045, a + 0.045, s * 1.5 - 0.045, s * 1.5 + 0.045, D, zA, '#dfe3e5'));
     for (let i = 0; i < 6; i++) { const a = -6.8 + i * 1.1; for (const s of [-1, 1]) p.push(bar(a - 0.17, a + 0.17, s * 0.8 - 0.42, s * 0.8 + 0.42, D, D + 0.42, i % 2 ? '#d9862e' : '#2f77b8'), bar(a - 0.22, a - 0.14, s * 0.8 - 0.42, s * 0.8 + 0.42, D + 0.42, D + 0.85, i % 2 ? '#d9862e' : '#2f77b8')); }   // sedadla
-    rail(p, 5.5, 7, 1.48, F + 0.08); p.push(post(2.2, 0, D + 1.98, D + 2.9, 0.05, '#8a9096', { n: 4, fine: true }), bar(1.95, 2.45, -0.5, 0.5, D + 2.6, D + 2.7, '#c9ced2')); lamp(p, 2.3, 0, D + 2.9, '#fff6d8'); bowGear(p, 8.7, 1.22, F + 0.45); winch(p, 8.6, F + 0.35); bollards(p, [-9.2, 7], 1.45, F + 0.1); fenders(p, [-6, 0, 4], 1.88); flag(p, -9.8, F + 0.1);
+    rail(p, 5.5, 7, 1.48, F + 0.08); p.push(post(2.2, 0, D + 1.98, D + 2.45, 0.05, '#8a9096', { n: 4, fine: true }), bar(1.95, 2.45, -0.5, 0.5, D + 2.28, D + 2.38, '#c9ced2')); lamp(p, 2.2, 0, D + 2.45, '#fff6d8'); bowGear(p, 8.7, 1.22, F + 0.45); winch(p, 8.6, F + 0.35); bollards(p, [-9.2, 7], 1.45, F + 0.1); fenders(p, [-6, 0, 4], 1.88); flag(p, -9.8, F + 0.1);
     return [{ parts: p, role: 'body' }];
   },
 };

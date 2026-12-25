@@ -1,6 +1,6 @@
 // Testovací svět pro vývoj (Nová hra → Testovací svět): mapa 96×96, kde je všechno hned postavené,
 // aby se dalo rychle ověřit vozidlo, kreslení nebo ovládání. Není určen k hraní ani k ověřování ekonomiky.
-//  - svislá řeka (x 60–61) s mostem pro silnici (y 14) i kolej (y 40, y 62)
+//  - svislá řeka (x 60–61) s mostem pro silnici (y 14) i kolej (y 40, y 64): jezdí tu lodě, takže jsou zvedací; v širším místě (y 33) vysoký silniční most, pod kterým lodě proplují
 //  - tři města (Alfov, Betov, Cetov) spojená silnicí, v každém osobní zastávka; uprostřed silniční depo
 //  - železniční řetězec na západě (y 40): uhelný důl, železný důl, huť, továrna, elektrárna; na východě lesní těžba + pila, lom + cihelna
 //  - druhá trať (y 62): farma a mlýn; u každé trati železniční depo, u každého podniku nádraží
@@ -54,7 +54,7 @@ export function buildTestWorld() {
   state.inds = { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [], hopyard: [], brewery: [], vineyard: [], border: [], nuclear: [] };
   state.trucks = []; state.subs = []; state.exports = []; state.renew = []; state.stations = []; state.depots = []; state.towns = []; state.nextStationId = 1; state.nextTruckId = 1;
   // ---- terén: řeka, kopce, svahy ----
-  for (let y = 0; y < N; y++) for (let x = 60; x <= 61; x++) state.map[y][x] = T.WATER;
+  for (let y = 0; y < N; y++) for (let x = y > 28 && y < 36 ? 56 : 60; x <= 61; x++) state.map[y][x] = T.WATER;
   waterChanged();
   const H = [0, 1, 2, 3, 3, 3, 2, 1, 0];   // profil kopce (ve výšce rohů)
   for (let y = 82; y <= 90; y++) for (let i = 0; i < H.length; i++) { state.hgt[y][12 + i] = H[i]; state.hgt[y][40 + i] = H[i]; }   // dva kopce pro tunely
@@ -79,6 +79,9 @@ export function buildTestWorld() {
   // letadla připravená v hangárech (v tomto světě bez ohledu na rok), stačí je vyslat: velká létají mezi velkými letišti, malá mezi malými
   const ports = big => state.stations.filter(s => s.air && !!s.big === big), hangar = s => state.depots.find(d => d.air && d.x === s.x && d.y === s.y);
   if (!(typeof window !== 'undefined' && window.BT_LAB === true)) [[true, 0, 'il62'], [true, 0, 'a320'], [true, 1, 'il18'], [true, 1, 'tu134'], [false, 0, 'a10'], [false, 0, 'f7'], [false, 1, 'dc3'], [false, 0, 'an2'], [false, 1, 'l200'], [false, 0, 'l410'], [false, 1, 'c208']].forEach(([big, i, id]) => { const l = ports(big); if (l.length < 2) return; const m = buyPlane(hangar(l[i]), vehicleById('plane_' + id)); note('letadlo ' + id, /koupeno/.test(m) ? 'Postaveno do hangáru.' : m); state.trucks[state.trucks.length - 1].orders = [{ id: l[i].id, full: false }, { id: l[1 - i].id, full: false }]; });
+  // vysoký most přes širší místo řeky (y 33) s vlastním autobusem: lodě pod ním proplují a nikdo nečeká (lift.js)
+  note('silnice k vysokému mostu', commitLine('road', { x: 46, y: 33 }, { x: 55, y: 33 })); note('silnice za vysokým mostem', commitLine('road', { x: 62, y: 33 }, { x: 62, y: 27 })); bridge('vysoký most', { x: 55, y: 33 }, { x: 62, y: 33 }, false);
+  note('zastávka vysoký most Z', put('paxStop', 48, 33)); note('zastávka vysoký most V', put('paxStop', 62, 29)); note('depo vysoký most', put('depot', 51, 34));
   // ---- hlavní trať (y 40): západní řetězec, most, východní podniky ----
   const ry = 40, S = code => SIZE[code];
   ind('coal', B.COAL, 8, ry - S(B.COAL), { coal: 0, reserve: COAL_RESERVE, mined: 0 });
@@ -204,6 +207,7 @@ export function buildTestWorld() {
     note('souběžná silnice 61', commitLine('road', { x: 72, y: 61 }, { x: 84, y: 61 })); [72, 84].forEach(x => note('propojení silnic ' + x, commitLine('road', { x, y: 60 }, { x, y: 61 })));
     note('depo souběh S', put('depot', 69, 58)); note('depo souběh J', put('depot', 69, 61));
     [[58, 59], [61, 60]].forEach(([dy, y]) => { note('autobus souběh ' + y, buyBus(state.depots.find(d => d.x === 69 && d.y === dy))); state.trucks[state.trucks.length - 1].orders = [66, 90].map(x => ({ id: state.stations.find(s => s.x === x && s.y === y).id })); }); }
+  { const d = state.depots.find(d => d.x === 51 && d.y === 34), l = [48, 62].map(x => state.stations.find(q => q.x === x && q.y === (x > 60 ? 29 : 33))); if (d && l.every(Boolean)) { note('autobus vysoký most', buyBus(d)); state.trucks[state.trucks.length - 1].orders = l.map(q => ({ id: q.id })); } }   // jezdí přes vysoký most
   // ---- sídlo firmy (hq.js): třetí stupeň, každý další měsíc o stupeň vyroste (hodnota firmy na to stačí) ----
   { let best = null; for (let y = 2; y < 30; y++) for (let x = 2; x < 40; x++) { const d = Math.hypot(x - 24, y - 11); if ((!best || d < best[2]) && canPlace('hq', x, y).ok) best = [x, y, d]; } note('sídlo firmy', best ? put('hq', best[0], best[1]) : 'nenašlo se místo'); if (state.firm.hq) state.firm.hq.lv = 3; state.firm.name = 'Bohemia Trans'; state.firm.logo = 3; state.firm.color = 1; }
   state.money = 800000;

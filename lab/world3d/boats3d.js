@@ -13,11 +13,11 @@ function bridgeNear(k) {
 export const boatPart = (r, i) => r.boat.units[i].md;
 // Zapíše polohu všech dílů lodi, vrací jejich počet. První díl je trup (u soupravy prostřední člun) a drží přesnou polohu ze simulace.
 export function boatPoses(fleet, r) {
-  const k = r.k, m = r.boat = boatModel(k), hd = k.hd || 0, u = m.units; r.deep = r.fresh || r.deep === undefined ? m.deep : near(r.deep, m.deep, 0.03);   // překládka loď zvedne nebo potopí plynule
+  const k = r.k, was = r.boat, m = r.boat = boatModel(k), hd = k.hd || 0, u = m.units; r.deep = r.fresh || r.deep === undefined ? m.deep : near(r.deep, m.deep, 0.03);   // překládka loď zvedne nebo potopí plynule
   const X = k.x + (k.ox || 0), Y = k.y + (k.oy || 0), h = WATER_Y + r.deep, v = k.v || 0;
   // ohyb soupravy podle toho, jak rychle se loď otáčí na ujeté pole
   const turn = r.fresh || r.hd0 === undefined ? 0 : wrap(hd - r.hd0); r.hd0 = hd; const want = v > 0.004 ? clamp(turn / v * 0.62, 0.34) : k.moor ? 0 : r.bend || 0; if (r.fresh || r.bend === undefined) { r.bend = r.tail = 0; } r.bend += clamp((want - r.bend) * 0.07, 0.02); r.tail += clamp((want - r.tail) * 0.045, 0.014);
-  r.fold = r.fresh || r.fold === undefined ? (m.tall && bridgeNear(k) ? 1 : 0) : near(r.fold, m.tall && bridgeNear(k) ? 1 : 0, 0.02);
+  r.fold = r.fresh || !was || was.tall !== m.tall ? (m.tall && bridgeNear(k) ? 1 : 0) : near(r.fold, m.tall && bridgeNear(k) ? 1 : 0, 0.02);
   r.wheel = ((r.wheel || 0) - v * M / 1.6); r.smoke = null; const at = [];
   for (let i = 0; i < u.length; i++) {
     const q = u[i], host = at[q.on]; let yaw = hd, x = X, y = Y, z = h, pit = 0;
