@@ -6,10 +6,12 @@ import { N, T, B, TOWN_COUNTS, TOWN_SIZES, HOUSE_POP } from './config.js';
 import { state } from './state.js';
 import { DOORS, inMap, isFlat, roadSlopeOk, setBuilding, tileCorners } from './world.js';
 import { placeSight } from './sights.js';
+import { makeRng } from './generation.js';
 import { dress, laySquare, lowerTown, mains, planOf, squareSide } from './squares.js';
+import { cityCore, cityEdge, namer } from './cities.js';
 import { PRAHA, prahaCore, prahaEdge, prahaSites } from './praha.js';
 
-// Skutečná česká města (jména se na mapě náhodně rozdělí).
+// Skutečná česká města (jména se na mapě rozdělí náhodně podle velikosti, další jména a vesnice má cities.js).
 const TOWN_NAMES = ['Kolín', 'Tábor', 'Písek', 'Beroun', 'Kladno', 'Mělník', 'Benešov', 'Příbram', 'Rakovník', 'Slaný',
   'Kutná Hora', 'Čáslav', 'Nymburk', 'Poděbrady', 'Mladá Boleslav', 'Jičín', 'Hořice', 'Nová Paka', 'Semily', 'Turnov',
   'Liberec', 'Jablonec nad Nisou', 'Česká Lípa', 'Děčín', 'Ústí nad Labem', 'Litoměřice', 'Roudnice nad Labem', 'Louny', 'Žatec', 'Most',
@@ -89,6 +91,7 @@ export function buildTown(id, name, kind, cx, cy, rng, opt = {}) {
   if (sq) {   // hlavní ulice z rohů okružní ulice, pak velké stavby a boční ulice po 3 polích
     const arms = mains(sq, kind).map(([x, y, dx, dy]) => { const l = []; street(x, y, dx, dy, Math.max(2, r - Math.abs(dx ? x - cx : y - cy)), l); roads.push(...l); return { x, y, dx, dy, l }; });
     if (opt.plan === 5) { const low = lowerTown(sq, r, roads); if (low) stub.sq.push(low); }
+    cityCore(stub);
     if (opt.praha) prahaCore(stub, roads); else if (dress(stub, kind, rng)) stub.church = true;
     if (kind > 0) for (const m of arms) for (const p of m.l) {
       const k = Math.abs(m.dx ? p.x - m.x : p.y - m.y); if (k % 3 || !isFlat(p.x, p.y)) continue;
@@ -127,6 +130,7 @@ export function buildTown(id, name, kind, cx, cy, rng, opt = {}) {
     spots.forEach(s => { if (state.house[s.y][s.x]) { state.bld[s.y][s.x] = 0; state.org[s.y][s.x] = null; state.house[s.y][s.x] = 0; state.hyr[s.y][s.x] = 0; } });
     return null;
   }
+  if (opt.plan) cityEdge(stub, roads);   // Ještěd, Petrov, Vítkovice a další stavby na kraji
   // druh města podle toho, kolik domů opravdu vzniklo (v horách bývá menší, než se vylosovalo)
   const real = houses < 6 ? 0 : houses < 14 ? 1 : houses < 28 ? 2 : 3;
   if (church && real < churchKind) { state.house[church.y][church.x] = id * 8 + 3; pop += housePop(church.x, church.y, 3); }   // kostel jen ve městě
@@ -145,6 +149,7 @@ export function generateTowns(rng, level) {
   state.towns = []; if (townCount(level)) foundPraha(rng);   // Praha je vždy první a právě jedna
   const names = TOWN_NAMES.slice();
   for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
+  const pick = namer(names, makeRng(1 + TOWN_NAMES.indexOf(names[0]) * 131 + TOWN_NAMES.indexOf(names[1])));   // velká města dostanou velká jména, vesnice jména vesnic
   const want = townCount(level), wsum = TOWN_SIZES.reduce((s, z) => s + z.w, 0);
   for (let n = state.towns.length; n < want; n++) {
     let roll = rng() * wsum, kind = 0;
@@ -152,8 +157,8 @@ export function generateTowns(rng, level) {
     for (; kind >= 0; kind--) {   // když se velké město nevejde, zkusí se menší
       const site = findSite(kind, rng);
       if (!site) continue;
-      const id = state.towns.length + 1, name = names[(id - 1) % names.length], t = buildTown(id, name, kind, site.x, site.y, rng, { plan: planOf(kind, name, rng) });
-      if (t) { state.towns.push(t); break; }
+      const id = state.towns.length + 1, { name, take } = pick(kind), t = buildTown(id, name, kind, site.x, site.y, rng, { plan: planOf(kind, name, rng) });
+      if (t) { take(); state.towns.push(t); break; }
     }
   }
 }

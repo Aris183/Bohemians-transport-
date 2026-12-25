@@ -11,13 +11,11 @@ import { WALLS, TRIM, SLATE, COPPER } from './houses3d.js';
 import { M, LEV, deckY, groundY, hash } from './land.js';
 import { seeOf } from '../../src/seethrough.js';
 import { KIND, outline } from './seekind.js';
-import { make } from './shapes.js';
+import { butt, clock, make, spike } from './shapes.js';
+import { CITY3D } from './cities3d.js';
 
 const { fac, got, arc, band } = LAY, STONE = LAY.stone, RED = '#a84f35', GOLD = '#d8b04a', DARK = '#6f675a', BLACK = '#33363a';
 const year = () => state.startYear + Math.floor(state.day / 360), december = () => Math.floor((state.day % 360) / 30) === 11;
-const clock = (s, a0, a1, l0, l1, y, r = 1) => s.fine(() => { const a = (a0 + a1) / 2, l = (l0 + l1) / 2; for (const [q, x, at] of [['f', l, a1], ['b', l, a0], ['r', a, l1], ['q', a, l0]]) { s.disc(q, x, y, r, at, '#f7f3e4'); const e = q === 'f' || q === 'r' ? 0.05 : -0.05; s.rect(q, x - 0.08, x + 0.08, y, y + r * 0.8, at + e, '#2c2a28'); s.rect(q, x, x + r * 0.55, y - 0.08, y + 0.08, at + e, '#2c2a28'); } });
-const spike = (s, a, l, r, y, h, c) => s.lathe(a, l, [[r, y], [0.03, y + h]], 4, c, { turn: 0, lay: 0 });
-const butt = (s, a0, a1, n, l, y, c) => { for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * (i + 0.5) / n; for (const k of [1, -1]) s.box(a - 0.35, a + 0.35, k > 0 ? l : -l - 1.1, k > 0 ? l + 1.1 : -l, 0, y, c); } };
 
 const MODELS = {
   radnice(s, v) { const w = WALLS[v % 7]; s.walls(-5, 5.2, -6, 6, 0, 3.8, w, { f: [arc, 4, 1], b: [fac, 4, 1] }); s.walls(-5, 5.2, -6, 6, 3.8, 9.4, w, { f: [fac, 4, 2], b: [fac, 4, 2], s: [fac, 3, 2] }); s.box(-5.2, 5.6, -6, 6, 9.4, 9.9, TRIM); s.hip(-5, 5.2, -6, 6, 9.9, 4.2, 5, 'l', '#8a4a38', { ov: 0.2 }); s.walls(1.8, 6, -2.1, 2.1, 0, 20, w, { f: [fac, 1, 4], s: [fac, 1, 4] }); s.box(1.5, 6.3, -2.4, 2.4, 20, 20.5, TRIM); s.lathe(3.9, 0, [[2.9, 20.5], [2.7, 21.6], [1.6, 23.2], [1, 23.6], [1, 24.8, TRIM], [1.2, 25], [0.08, 28]], 8, COPPER, { lay: LAY.sheet }); clock(s, 1.8, 6, -2.1, 2.1, 18.2, 1.25); s.door(0, 6, 1.8, 3.2); s.fine(() => { s.b.beam(6, 5.4, 1.4, 8, 6.4, 1.4, 0.1, '#e8e4d8'); s.face([[7.9, 6.3, 1.4], [7.9, 4.2, 1.4], [6.7, 3.7, 1.4], [6.7, 5.7, 1.4]], [0, 0, 1], '#b8322c'); }); },
@@ -59,7 +57,7 @@ function centre(s, w, h, q) {
     return;
   }
   const stone = '#b8ae98', far = Math.max(W, H) * 0.42;
-  if (q.fountain) { const [a, l] = q.column ? P(-far * (w === h ? 0.5 : 1), 0) : [0, 0]; s.lathe(a, l, [[3.4, 0], [3.4, 0.35], [2.6, 0.35], [2.5, 1.1], [2.2, 1.1], [2.2, 0.75], [0.02, 0.75, '#6f9fb0']], 8, stone, { lay: 0 }); s.lathe(a, l, [[0.45, 0.7], [0.35, 2.8], [1.1, 3.1], [1.1, 3.35], [0.02, 3.35, '#6f9fb0']], 8, stone, { lay: 0 }); s.box(a - 0.35, a + 0.35, l - 0.25, l + 0.25, 3.3, 4.9, '#a39a86'); s.box(a - 0.2, a + 0.2, l - 0.2, l + 0.2, 4.9, 5.4, '#a39a86'); }
+  if (q.fountain) { const [a, l] = q.own ? P(-Math.max(W, H) + 7, Math.min(W, H) - Math.min(9, Math.min(W, H))) : q.column ? P(-far * (w === h ? 0.5 : 1), 0) : [0, 0]; s.lathe(a, l, [[3.4, 0], [3.4, 0.35], [2.6, 0.35], [2.5, 1.1], [2.2, 1.1], [2.2, 0.75], [0.02, 0.75, '#6f9fb0']], 8, stone, { lay: 0 }); s.lathe(a, l, [[0.45, 0.7], [0.35, 2.8], [1.1, 3.1], [1.1, 3.35], [0.02, 3.35, '#6f9fb0']], 8, stone, { lay: 0 }); s.box(a - 0.35, a + 0.35, l - 0.25, l + 0.25, 3.3, 4.9, '#a39a86'); s.box(a - 0.2, a + 0.2, l - 0.2, l + 0.2, 4.9, 5.4, '#a39a86'); }
   if (q.column) { const [a, l] = q.fountain ? P(far * (w === h ? 0.5 : 1), 0) : [0, 0], u = q.big ? 1.45 : 1; for (const [r, y] of [[2.4, 0], [1.8, 0.4], [1.3, 0.8]]) s.box(a - r * u, a + r * u, l - r * u, l + r * u, y * u, (y + 0.4) * u, stone); s.box(a - 0.75 * u, a + 0.75 * u, l - 0.75 * u, l + 0.75 * u, 1.2 * u, 3.2 * u, '#c9bfa8'); s.lathe(a, l, [[0.36 * u, 3.2 * u], [0.28 * u, 8 * u], [0.6 * u, 8.2 * u], [0.6 * u, 8.5 * u], [0.01, 8.5 * u]], 6, '#d3c9b2', { lay: 0 }); s.box(a - 0.25 * u, a + 0.25 * u, l - 0.25 * u, l + 0.25 * u, 8.5 * u, 10 * u, GOLD); s.fine(() => { for (const i of [-1, 1]) for (const j of [-1, 1]) s.box(a + i * 1.5 * u - 0.2, a + i * 1.5 * u + 0.2, l + j * 1.5 * u - 0.2, l + j * 1.5 * u + 0.2, 1 * u, 2.4 * u, '#d9d0bb'); }); }
   if (q.y >= 1960 && q.y < 1995) { const col = ['#b8483a', '#e0d6b8', '#5f7f9a', '#7f9a6a', '#d9a24a', '#8f8f8a'], e = Math.min(W, H); for (let i = 0; i < 6; i++) { const [a, l] = P(-W * 0 + (i - 2.5) * 2.7, e - 3); s.box(a - 0.85, a + 0.85, l - 2, l + 2, 0.35, 1, col[(i + q.v) % 6]); s.box(a - 0.72, a + 0.72, l - 1.1, l + 1, 1, 1.45, '#4f5a62', { top: col[(i + q.v) % 6] }); } }
   if (q.xmas) { const [a, l] = P(0, Math.min(W, H) * 0.45); s.lathe(a, l, [[0.25, 0], [0.25, 1], [2.4, 1, '#2f5a38'], [1.1, 4.6, '#3a6a42'], [1.7, 4.6, '#2f5a38'], [0.05, 9.2, '#3a6a42']], 7, '#5e4630', { lay: 0 }); s.box(a - 0.25, a + 0.25, l - 0.25, l + 0.25, 9.1, 9.7, GOLD); for (let i = 0; i < 4; i++) { const [c, d] = P((i < 2 ? -1 : 1) * (4 + (i % 2) * 3.4), -Math.min(W, H) * 0.5); s.box(c - 1.2, c + 1.2, d - 0.9, d + 0.9, 0, 2, '#9a7248', { top: '#a8322a' }); } }
@@ -68,18 +66,19 @@ function centre(s, w, h, q) {
 
 const cache = new Map(), once = (k, fn) => { let m = cache.get(k); if (!m) cache.set(k, m = make(fn)); return m; };
 // Podoba závislá na roce: Vít má do roku 1929 lešení (věže západního průčelí ještě nejsou hotové), vysílač se staví 1985–1991.
-const stageOf = (s, y) => s.k === 'hradcany' ? (y < 1929 ? 1 : 0) : s.k === 'vysilac' ? (y < 1985 ? -1 : y < 1992 ? 0 : 1) : isCastle(s) ? (y >= 1960 ? 1 : 0) : s.id % 7;
-const squareKind = (t, y) => { const q = t.sq[0], h = hash(q.x + 3, q.y + 8), village = q.plan === 1; return { village, fountain: !village && (t.kind > 1 || t.name === 'Praha' || h < 0.5), column: !village && (t.name === 'Praha' || hash(q.x, q.y + 41) < (t.kind > 1 ? 0.6 : 0.4) || h >= 0.5 && t.kind < 2), big: t.name === 'Praha', y: village ? (y >= 1950 ? 1950 : 0) : y >= 1960 && y < 1995 ? 1960 : 0, v: Math.floor(h * 60), xmas: !village && december() }; };
+const stageOf = (s, y) => s.k === 'hradcany' ? (y < 1929 ? 1 : 0) : s.k === 'vysilac' ? (y < 1985 ? -1 : y < 1992 ? 0 : 1) : CITY3D[s.k] ? (y < (sightDef(s).from || 0) ? -1 : s.k === 'vitkovice' && y < 1998 ? 1 : 0) : isCastle(s) ? (y >= 1960 ? 1 : 0) : s.id % 7;
+const onSquare = t => state.sights.some(s => s.town === t.id && sightDef(s).square);   // stavba přímo na náměstí (Olomouc, Cheb): sloup se vynechá a kašna uhne do rohu
+const squareKind = (t, y) => { const own = onSquare(t), q = t.sq[0], h = hash(q.x + 3, q.y + 8), village = q.plan === 1; return { village, own, fountain: !village && (t.kind > 1 || t.name === 'Praha' || h < 0.5), column: !village && !own && (t.name === 'Praha' || hash(q.x, q.y + 41) < (t.kind > 1 ? 0.6 : 0.4) || h >= 0.5 && t.kind < 2), big: t.name === 'Praha', y: village ? (y >= 1950 ? 1950 : 0) : y >= 1960 && y < 1995 ? 1960 : 0, v: Math.floor(h * 60), xmas: !village && december() }; };
 export function sightModel(s, y = year()) {
-  const v = stageOf(s, y); if (v < 0) return once('park', m => { m.lathe(0, 0, [[1.6, 0], [1.4, 0.7], [0.02, 0.7, '#7a5a42']], 8, '#b8ae98', { lay: 0 }); for (const [a, l] of [[-3.6, -3.6], [3.6, -3.6], [-3.6, 3.6], [3.6, 3.6]]) m.lathe(a, l, [[1.3, 0], [1.1, 1.3], [0.05, 1.9]], 6, '#5f8a48', { lay: 0 }); m.fine(() => { for (const l of [-3.6, 3.6]) m.box(-1.2, 1.2, l - 0.25, l + 0.25, 0.4, 0.5, '#7a5a3c'); }); });   // než se začne stavět, je tu parčík
-  return once(s.k + v, m => { if (CASTLE3D[s.k]) { CASTLE3D[s.k](m); if (v) { const q = sightDef(s); if (s.k !== 'krumlov') visitors(m, q.dp * 6 + 2, -q.dl * 6 + 2, true); } } else MODELS[s.k](m, v); });
+  const v = stageOf(s, y); if (v < 0 && s.k === 'jested') return once('vyhlidka', CITY3D.vyhlidka); if (v < 0) return once('park', m => { m.lathe(0, 0, [[1.6, 0], [1.4, 0.7], [0.02, 0.7, '#7a5a42']], 8, '#b8ae98', { lay: 0 }); for (const [a, l] of [[-3.6, -3.6], [3.6, -3.6], [-3.6, 3.6], [3.6, 3.6]]) m.lathe(a, l, [[1.3, 0], [1.1, 1.3], [0.05, 1.9]], 6, '#5f8a48', { lay: 0 }); m.fine(() => { for (const l of [-3.6, 3.6]) m.box(-1.2, 1.2, l - 0.25, l + 0.25, 0.4, 0.5, '#7a5a3c'); }); });   // než se začne stavět, je tu parčík
+  return once(s.k + v, m => { if (CASTLE3D[s.k]) { CASTLE3D[s.k](m); if (v) { const q = sightDef(s); if (s.k !== 'krumlov') visitors(m, q.dp * 6 + 2, -q.dl * 6 + 2, true); } } else (MODELS[s.k] || CITY3D[s.k])(m, v); });
 }
 export function sightSig(add, mark) {   // do otisku bloku: add(x, y, hodnota)
   const y = year(); for (const s of state.sights) add(s.x, s.y, s.k.length * 7000 + s.id * 31 + s.d * 7 + stageOf(s, y) + mark); if (state.sights.length) for (const t of state.towns) if (t.sq) { const q = squareKind(t, y), v = 9000 + (q.y ? 1 : 0) + (q.xmas ? 2 : 0) + (q.fountain ? 4 : 0) + (q.column ? 8 : 0) + mark; for (const z of t.sq) { for (let j = 0; j <= z.h; j += Math.max(1, z.h)) for (let i = 0; i <= z.w; i += Math.max(1, z.w)) add(Math.min(N - 1, z.x + i), Math.min(N - 1, z.y + j), v); } }
 }
 // Barva země: náměstí je dlážděné (1960–1994 zčásti asfalt), náves travnatá, u hradu udusaná hlína.
 export function sightYard(x, y) {
-  if (state.bld[y][x] === B.SIGHT) { const s = state.sights.find(q => q.k !== 'karluv' && x >= q.x && y >= q.y && x < q.x + q.w && y < q.y + q.h); return !s ? null : isCastle(s) ? (s.k === 'krumlov' ? ['gravel', '#a39a80'] : null) : s.k === 'petrin' || s.k === 'kaplicka' || stageOf(s, year()) < 0 ? null : ['concrete', '#a8a294']; }
+  if (state.bld[y][x] === B.SIGHT) { const s = state.sights.find(q => q.k !== 'karluv' && x >= q.x && y >= q.y && x < q.x + q.w && y < q.y + q.h); return !s ? null : isCastle(s) ? (s.k === 'krumlov' ? ['gravel', '#a39a80'] : null) : s.k === 'petrin' || s.k === 'kaplicka' || stageOf(s, year()) < 0 ? null : sightDef(s).yard !== undefined ? sightDef(s).yard : ['concrete', '#a8a294']; }
   const t = state.towns.find(q => q.sq && q.sq.some(s => x >= s.x && y >= s.y && x < s.x + s.w && y < s.y + s.h)); if (!t || t.sq[0].plan === 1) return null; const s = t.sq.find(q => x >= q.x && y >= q.y && x < q.x + q.w && y < q.y + q.h), Y = year();
   return Y >= 1960 && Y < 1995 && t.name !== 'Praha' && (s.w >= s.h ? y === s.y + s.h - 1 : x === s.x + s.w - 1) ? ['asphalt', '#77787a'] : ['dlazba', '#a79f8e'];
 }
@@ -88,7 +87,7 @@ export function sights(b, here) {
   b.sec = BASE; const Y = year();
   for (const s of state.sights) if (s.k !== 'karluv' && here(s)) { const m = sightModel(s, Y); if (seeOf('houses') === 2) outline(b, s, s.w, s.h); if (m) b.model(m, (s.x + s.w / 2) * M, groundY(s.x + 0.5, s.y + 0.5), (s.y + s.h / 2) * M, angOf(s.d)); }
   for (const t of state.towns) if (t.sq) t.sq.forEach((q, i) => {
-    if (!here(q)) return; const k = squareKind(t, Y); if (i) { k.column = false; k.xmas = false; k.fountain = true; }
+    if (!here(q)) return; const k = squareKind(t, Y); if (i) { k.own = false; k.column = false; k.xmas = false; k.fountain = true; }
     b.model(once('sq' + q.w + 'x' + q.h + JSON.stringify(k), s => centre(s, q.w, q.h, k)), (q.x + q.w / 2) * M, groundY(q.x + 0.5, q.y + 0.5), (q.y + q.h / 2) * M, 0);
   });
 }
@@ -118,3 +117,6 @@ export function stoneBridge(b, x, y, dx, i, len) {
     b.sec = FINE; const g = at(0, s * W * 0.96, y0(0) + 1); b.box(g[0] - 0.55, g[0] + 0.55, g[1], g[1] + 0.9, g[2] - 0.55, g[2] + 0.55, '#9a8d74'); b.box(g[0] - 0.4, g[0] + 0.4, g[1] + 0.9, g[1] + 2.5, g[2] - 0.35, g[2] + 0.35, '#5f584c'); b.box(g[0] - 0.2, g[0] + 0.2, g[1] + 2.5, g[1] + 3.1, g[2] - 0.2, g[2] + 0.2, '#5f584c'); b.sec = BASE; }
   b.kind = 0; return true;
 }
+// Komíny a pára staveb měst pro kouř (moving.js): Dolní Vítkovice kouří do roku 1998, u karlovarské kolonády stoupá pára z vřídla. Místa jsou v metrech od středu stavby [a, l, y].
+const STEAM = { vitkovice: [[-9.5, -21.5, 37, 0], [0, -9, 33, 0], [0, 2, 33, 0]], mlynska: [[1.5, 20.5, 7, 1]] };
+export function sightSmoke(add) { for (const s of state.sights) { const v = STEAM[s.k] && stageOf(s, year()); if (!STEAM[s.k] || s.k === 'vitkovice' && !v) continue; const t = angOf(s.d), g = groundY(s.x + 0.5, s.y + 0.5); for (const [a, l, y, big] of STEAM[s.k]) add({ x: (s.x + s.w / 2) * M + Math.cos(t) * a - Math.sin(t) * l, y: g + y, z: (s.y + s.h / 2) * M + Math.sin(t) * a + Math.cos(t) * l, big, m: s }); } }

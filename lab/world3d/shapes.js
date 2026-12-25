@@ -55,6 +55,10 @@ export class Shape {
   door(l, a, w = 1.2, h = 2.2, c = '#5e3d26') { this.rect('f', l - w / 2, l + w / 2, 0, h, a, c); }
   cross(a, l, y, h = 1.4, c = '#d8bd6a') { this.b.beam(a, y, l, a, y + h, l, 0.14, c); this.b.beam(a, y + h * 0.68, l - h * 0.27, a, y + h * 0.68, l + h * 0.27, 0.14, c); }
 }
+// Díly společné památkám a stavbám měst: hodiny na čtyřech stranách věže, štíhlý jehlan, řada opěrných pilířů.
+export const clock = (s, a0, a1, l0, l1, y, r = 1) => s.fine(() => { const a = (a0 + a1) / 2, l = (l0 + l1) / 2; for (const [q, x, at] of [['f', l, a1], ['b', l, a0], ['r', a, l1], ['q', a, l0]]) { s.disc(q, x, y, r, at, '#f7f3e4'); const e = q === 'f' || q === 'r' ? 0.05 : -0.05; s.rect(q, x - 0.08, x + 0.08, y, y + r * 0.8, at + e, '#2c2a28'); s.rect(q, x, x + r * 0.55, y - 0.08, y + 0.08, at + e, '#2c2a28'); } });
+export const spike = (s, a, l, r, y, h, c) => s.lathe(a, l, [[r, y], [0.03, y + h]], 4, c, { turn: 0, lay: 0 });
+export const butt = (s, a0, a1, n, l, y, c) => { for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * (i + 0.5) / n; for (const k of [1, -1]) s.box(a - 0.35, a + 0.35, k > 0 ? l : -l - 1.1, k > 0 ? l + 1.1 : -l, 0, y, c); } };
 // Úzké trojúhelníky (římsy, komíny, dveře, okna; výška do 1 m) z velké dálky nejsou vidět: oddíl MID.
 function split(b) {
   const big = [], small = [], p = b.pos, d = b.idx[BASE];

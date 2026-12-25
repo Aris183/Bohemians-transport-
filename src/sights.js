@@ -13,7 +13,24 @@ export const SIGHTS = {
   tyn: { name: 'Týnský chrám', dl: 1, dp: 2, text: 'kostel Panny Marie před Týnem, stavěný od poloviny 14. století', church: true }, orloj: { name: 'Staroměstská radnice', dl: 1, dp: 1, text: 'založena roku 1338, na věži je orloj' },
   hradcany: { name: 'Pražský hrad', dl: 5, dp: 2, text: 'sídlo prezidenta a katedrála sv. Víta, dokončená roku 1929', church: true }, prasna: { name: 'Prašná brána', dl: 1, dp: 1, text: 'pozdně gotická brána z roku 1475' },
   vysilac: { name: 'Žižkovský vysílač', dl: 1, dp: 1, text: 'televizní věž, stavěná v letech 1985 až 1992', from: 1985 }, petrin: { name: 'Petřínská rozhledna', dl: 1, dp: 1, text: 'ocelová rozhledna na kopci nad městem' },
-  divadlo: { name: 'Národní divadlo', dl: 2, dp: 1, text: 'otevřeno roku 1881, po požáru znovu roku 1883' }, karluv: { name: 'Karlův most', dl: 1, dp: 1, text: 'kamenný most, stavěný od roku 1357 do roku 1402', bridge: true },
+  divadlo: { name: 'Národní divadlo', dl: 2, dp: 1, text: 'otevřeno roku 1881, po požáru znovu roku 1883' },
+  karluv: { name: 'Karlův most', dl: 1, dp: 1, text: 'kamenný most, stavěný od roku 1357 do roku 1402', bridge: true },
+  // Stavby, podle kterých se pozná konkrétní město (které město má kterou: cities.js, tvary cities3d.js). square = stojí přímo na náměstí, from = rok, od kterého stojí (odhad, viz NAVRH-mista.md), yard = povrch pod stavbou (null = tráva)
+  jested: { name: 'Ještěd', dl: 2, dp: 2, text: 'hotel a vysílač v jedné stříbrné věži, která plynule navazuje na vrchol hory', from: 1973, yard: null, before: 'Vyhlídka', wait: 'Dřevěná vyhlídka na kopci nad městem' },
+  vitkovice: { name: 'Dolní Vítkovice', dl: 4, dp: 2, text: 'vysoké pece se šikmými mosty na rudu, ohříváky a plynojem uprostřed Ostravy', yard: ['gravel', '#7d746a'] },
+  barbora: { name: 'Chrám sv. Barbory', dl: 3, dp: 2, text: 'gotický chrám se třemi stanovými střechami, zasvěcený patronce horníků', church: true, yard: ['gravel', '#a39a80'] },
+  petrov: { name: 'Petrov', dl: 2, dp: 3, text: 'katedrála sv. Petra a Pavla se dvěma štíhlými věžemi na kopci nad městem', church: true, yard: ['gravel', '#a39a80'] },
+  trojice: { name: 'Sloup Nejsvětější Trojice', dl: 1, dp: 1, text: 'barokní sloup s kaplí, sochami světců a zlaceným vrcholem, památka UNESCO', square: true, yard: ['dlazba', '#a79f8e'] },
+  prazdroj: { name: 'Brána Prazdroje', dl: 1, dp: 2, text: 'brána se dvěma průjezdy do pivovaru, kde se vaří plzeňský ležák, za ní stojí vodárenská věž', yard: ['dlazba', '#a79f8e'] },
+  cernavez: { name: 'Černá věž', dl: 1, dp: 1, text: 'vysoká zvonice z tmavého kamene s ochozem, hned u náměstí' },
+  bilavez: { name: 'Bílá věž a chrám sv. Ducha', dl: 2, dp: 2, text: 'světlá kamenná zvonice a vedle ní cihlový gotický chrám se dvěma věžemi', church: true },
+  zelena: { name: 'Zelená brána', dl: 1, dp: 1, text: 'městská brána, jejíž strmá zelená střecha je vidět z celého města' },
+  bata21: { name: 'Baťův mrakodrap', dl: 3, dp: 1, text: 'správní budova obuvnické firmy Baťa číslo 21: betonová mřížka, cihly a pásy oken', from: 1938 },
+  mlynska: { name: 'Mlýnská kolonáda', dl: 4, dp: 1, text: 'dlouhá kamenná hala se sloupy, kde lázeňští hosté popíjejí horké prameny', yard: ['dlazba', '#a79f8e'] },
+  spalicek: { name: 'Špalíček', dl: 1, dp: 1, text: 'shluk úzkých hrázděných kupeckých domů uprostřed náměstí, prochází jím ulička', square: true, yard: ['dlazba', '#a79f8e'] },
+  valdicka: { name: 'Valdická brána', dl: 1, dp: 1, text: 'městská brána s dřevěným ochozem a hodinami' },
+  hlaska: { name: 'Hláska', dl: 2, dp: 1, text: 'radnice s vysokou hodinovou věží, ze které se kdysi hlásil požár' },
+  truba: { name: 'Trúba', dl: 1, dp: 1, text: 'kulatá věž hradu na skále nad městem, dnes rozhledna', yard: null },
 };
 // Hrady: base = turistů za měsíc v běžné době, top = jak vysoko stojí (kolik hladin nad okolím se hledá).
 export const CASTLES = {
