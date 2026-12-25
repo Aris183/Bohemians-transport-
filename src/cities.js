@@ -18,6 +18,8 @@ export const CITIES = {
   'Mikulov': { k: 'mikulov', size: 2, at: 'edge', up: 1.5, hill: 1, far: 2, road: 1 }, 'Děčín': { k: 'decin', size: 2, at: 'edge', up: 0.5, hill: 1, wet: 2.5, far: 4, road: 1 },
   'Kroměříž': { k: 'kromeriz', size: 2, at: 'edge', far: 4, road: 1 }, 'Litomyšl': { k: 'litomysl', size: 2, at: 'edge', up: 0.8, far: 3, road: 1 },
   'Třebíč': { k: 'bazilika', size: 2, at: 'edge', up: 0.3, wet: 2, far: 3, road: 1 }, 'Karviná': { k: 'karvina', size: 2, at: 'edge', up: -0.8, far: 6, out: 1, road: 1 }, 'Domažlice': { k: 'domazlice', size: 2, at: 'corner' },
+  'Mariánské Lázně': { k: 'marianky', size: 2, at: 'edge', far: 3, road: 1 }, 'Luhačovice': { k: 'jurkovic', size: 1, at: 'edge', wet: 1, far: 3, road: 1 }, 'Most': { k: 'mostkostel', size: 2, at: 'edge', far: 6, out: 1, road: 1 },
+  'Klatovy': { k: 'klatovy', size: 2, at: 'corner' }, 'Tábor': { k: 'kotnov', size: 2, at: 'edge', up: 1, hill: 1, far: 2, road: 1 }, 'Poděbrady': { k: 'podebrady', size: 2, at: 'edge', wet: 2.5, far: 3, road: 1 },
   'Opava': { k: 'hlaska', size: 2, at: 'front' }, 'Štramberk': { k: 'truba', size: 1, at: 'edge', up: 2, hill: 1, far: 3 },
 };
 const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
