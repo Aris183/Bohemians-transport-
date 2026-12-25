@@ -1,7 +1,7 @@
 // Nastavení hráče (ukládá se do prohlížeče, nezávisle na uložených hrách).
 const KEY = 'bohemian-transport-settings';
 
-export const settings = { hints: true, bigButtons: false, fullscreen: true, awake: true, quality: 'medium', sound: true, volume: 60, recorded: true, musicOn: false, musicVol: 40, fps: false, costs: 'medium', inflation: 'mid', news: 'notice', trains3d: true, autosave: true, see: {}, seasons: true, weather: true };   // awake = displej při hraní nezhasne; news (noviny na Nový rok): full / notice / off; quality: low / medium / high; recorded = zvuky z nahrávek (false = jednoduché), music a musicVol = hudba; seasons = roční období (vzhled), weather = déšť a sníh na obrazovce; costs = výše provozních nákladů (RUNNING v config.js)
+export const settings = { hints: true, bigButtons: false, fullscreen: true, awake: true, quality: 'medium', sound: true, volume: 60, recorded: true, musicOn: false, musicVol: 40, fps: false, costs: 'medium', inflation: 'mid', news: 'notice', trains3d: true, autosave: true, see: {}, pops: true, seasons: true, weather: true };   // awake = displej při hraní nezhasne; news (noviny na Nový rok): full / notice / off; quality: low / medium / high; recorded = zvuky z nahrávek (false = jednoduché), music a musicVol = hudba; seasons = roční období (vzhled), weather = déšť a sníh na obrazovce; costs = výše provozních nákladů (RUNNING v config.js); pops = bubliny s částkami ve 3D světě
 
 export function loadSettings() {
   try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* použije se výchozí */ }

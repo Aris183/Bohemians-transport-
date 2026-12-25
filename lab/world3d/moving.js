@@ -13,6 +13,7 @@ import { INDS, plantModel, plantLevel, bladeModel } from './objects.js';
 import { toGeometry } from './model.js';
 import { Buf } from './buf.js';
 import { M, groundY, rideY } from './land.js';
+import { seeOf } from '../../src/seethrough.js';
 
 const MAX = 420, dummy = new Object3D(), HUB = 40;
 export class Moving {
@@ -28,7 +29,8 @@ export class Moving {
     this.p = new Float32Array(MAX * 9); this.live = 0; this.acc = 0;   // částice: x, y, z, vx, vy, vz, stáří, délka života, druh (0 pára, 1 šedý kouř, 2 tmavý, 3 plamen)
   }
   make(geo, mat, cap) { const m = new InstancedMesh(geo, mat, cap); m.count = 0; m.frustumCulled = false; m.castShadow = true; m.matrixAutoUpdate = false; m.instanceMatrix.setUsage(DynamicDrawUsage); this.group.add(m); return m; }
-  room(name, n) { const m = this[name]; if (n <= m.instanceMatrix.count) return m; this.group.remove(m); m.dispose(); const k = this[name] = this.make(m.geometry, m.material, n * 2); k.castShadow = m.castShadow; return k; }
+  room(name, n) { const m = this[name]; if (n <= m.instanceMatrix.count) return m; this.group.remove(m); m.dispose(); const k = this[name] = this.make(m.geometry, m.material, n * 2); k.castShadow = m.castShadow; k.visible = m.visible; return k; }
+  see(mat, power) { this.rotor.material = mat && power ? mat : this.mat; this.rotor.visible = power < 2; this.rotor.castShadow = !power; }   // průhlednost (see3d.js): vrtule patří k druhu vedení a zdroje proudu
   reset() { this.live = 0; this.gates.length = 0; this.sigKey = ''; this.scan(); }
   // Jednou za průchod mapou: kde jsou přejezdy, větrníky a komíny.
   scan() {
@@ -45,7 +47,7 @@ export class Moving {
     if (state.paused || state.speedIndex === 3) return; this.acc++;
     for (const r of fleet.list) if (r.n && isTrain(r.k) && (r.k.id + this.acc) % 3 === 0 && this.close(r.x, r.z, 700)) { const k = r.k, l = locoOf(k), md = modelOfCar(k, 0), c = md.chimney || md.exhaust; if (!c || l.kind === 'electric' || !k.v && this.acc % 4) continue; const a = r.b[3]; this.emit(r.b[0] + Math.cos(a) * c[0], r.b[1] + c[2], r.b[2] + Math.sin(a) * c[0], l.kind === 'steam' ? 0 : 2, l.kind === 'steam' ? 1.9 : 0.8); }
     for (const r of fleet.list) if (r.n && r.k.ship && r.k.model && modelOf(r.k).steam && (r.k.id + this.acc) % 4 === 0 && this.close(r.x, r.z, 700)) { const c = boatModel(r.k).chimney, a = r.b[3]; this.emit(r.b[0] + Math.cos(a) * c[0], r.b[1] + c[2], r.b[2] + Math.sin(a) * c[0], 1, 1.8); }
-    this.stacks.forEach((s, i) => { if ((i * 5 + this.acc) % 9 === 0 && this.close(s.x, s.z, 900)) this.emit(s.x, s.y, s.z, s.big ? 0 : 1, s.big ? 3.4 : 2.2); });
+    if (!seeOf('industry')) this.stacks.forEach((s, i) => { if ((i * 5 + this.acc) % 9 === 0 && this.close(s.x, s.z, 900)) this.emit(s.x, s.y, s.z, s.big ? 0 : 1, s.big ? 3.4 : 2.2); });
   }
   close(x, z, d) { return Math.abs(x - this.cx) < d && Math.abs(z - this.cz) < d; }
   emit(x, y, z, kind, s) { if (this.live >= MAX) return; const o = this.live++ * 9, p = this.p; p[o] = x; p[o + 1] = y; p[o + 2] = z; p[o + 3] = 1.2 + Math.random() * 0.8; p[o + 4] = 3 + Math.random() * 1.6; p[o + 5] = s; p[o + 6] = 0; p[o + 7] = kind === 3 ? 0.5 : 2.6 + Math.random() * 1.4; p[o + 8] = kind; }

@@ -29,7 +29,7 @@
 - ☐ Loď vypadá nedodělaně, dokončit modely.
 
 ## 5. Vzhled
-- 🔧 Průhlednost staveb a bubliny s výdělky ve 3D.
+- ✅ Průhlednost staveb a bubliny s výdělky ve 3D.
 - ☐ Detailnější stromy, klidně méně kusů.
 - ☐ Otáčející se kola všech modelů za jízdy.
 

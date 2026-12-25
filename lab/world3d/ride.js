@@ -9,6 +9,7 @@ import { watch } from '../../src/motion.js';
 import { inTunnel, isMouth } from '../../src/world.js';
 import { S3, now } from './main.js';
 import { cover } from './weather3d.js';
+import { warmCut } from './see3d.js';
 import { M, WATER_Y, groundY, rideY, inM } from './land.js';
 
 const LENS = 48, NEAR = 0.25, METRES = 300;   // METRES: výškoměr stejně jako v kabině letadla ve 2D (1 pole výšky = 300 m)
@@ -16,6 +17,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => Math.atan2(Mat
 const P = { x: 0, y: 0, z: 0, yaw: 0, pit: 0, rol: 0 }, C = { x: 0, y: 0, z: 0, yaw: 0, pit: 0, rol: 0, h: 0, in: 0, fresh: true };   // P = vozidlo teď, C = vyhlazená kamera
 let R = null, root = null, look = 0, lookV = 0, hold = 0, drag = null, text = '', skip = 0, want = false;   // R = { k, mode, eye, back, was }; skip = kolik návratů v historii vyvolalo zavření křížkem
 export const riding = () => R && R.k;
+export const behind = () => R && R.mode === 'back' ? P : null;   // vozidlo, před kterým se v pohledu zezadu zprůhlední domy (see3d.js)
 export const rideMode = () => R && R.mode;
 
 // ---------- otevření a zavření ----------
@@ -39,7 +41,7 @@ export function closeRide(back) {
   document.body.classList.remove('ride'); root.style.display = 'none'; state.hudDirty = true; if (!back) { if (want) want = false; else { skip++; history.back(); } }
 }
 function setMode(m) {
-  const g = S3.rig, r = record(); R.mode = m; C.fresh = true; look = lookV = 0; root.className = m; for (const b of el('rdmode').children) b.classList.toggle('on', b.dataset.m === m); S3.fleet.hide = m === 'cab' ? R.k : null;
+  const g = S3.rig, r = record(); R.mode = m; C.fresh = true; look = lookV = 0; root.className = m; for (const b of el('rdmode').children) b.classList.toggle('on', b.dataset.m === m); S3.fleet.hide = m === 'cab' ? R.k : null; if (m === 'back') warmCut();
   if (m === 'free') { g.auto = null; g.lens = 0; g.cam.up.set(0, 1, 0); g.size(g.w, g.h); S3.fleet.pose(r, now, P); g.look(P.x / M, P.z / M, clamp(R.back[0] * 4, 70, 160), P.yaw + Math.PI + 0.6, 0.5, true); g.follow = r || null; }
   else { g.follow = null; g.auto = step; g.lens = LENS; g.size(g.w, g.h); step(0); }
 }

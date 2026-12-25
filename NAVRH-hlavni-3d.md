@@ -23,12 +23,12 @@
 | Rok, období, počasí | bylo (horní lišta) | beze změny |
 | Klávesnice | WASD, šipky, Q/E, R/F, +/−, Home, Esc | beze změny |
 | Bankrot | bylo | odkazy vedou do nového menu |
+| Průhlednost staveb (🏠, X) | nebyla | stejný panel a volby jako ve 2D (`see3d.js`), navíc výřez před vozidlem v pohledu zezadu |
+| Bubliny s částkami | nebyly | stejné částky a barvy jako ve 2D (`pops.js`), sčítají se a jdou vypnout |
 
 ## Co ve 3D pořád chybí (větší věci, jen popis)
-1. **Průhlednost (🏠, klávesa X):** ve 2D zprůhlední nebo skryje stromy, domy a podniky. Ve 3D to z části nahrazuje otočení kamery a filtr popisků; skrýt domy ve městě při stavbě zastávky by se hodilo. Vyžaduje zásah do bloků (`chunks.js`, `objects.js`).
-2. **Bubliny s výdělky** nad zastávkou. Výdělek je zatím vidět jen v panelu vozidla a v bance.
-3. **Velká tlačítka** (volba ze 2D) ve 3D nejsou, tlačítka mají stejně aspoň 40 px.
-4. **Příběh** se skutečnou mapou: viz ROADMAP.
+1. **Velká tlačítka** (volba ze 2D) ve 3D nejsou, tlačítka mají stejně aspoň 40 px.
+2. **Příběh** se skutečnou mapou: viz ROADMAP.
 
 ## Jak je to udělané
 - **Adresy:** kořen `/` je hlavní menu (`index.html`, `src/menu.js`). 3D svět dostane v adrese, co má otevřít: `lab/svet.html?nova&size=…`, `?test=rok`, `?hra=pozice`, `?prenos`. Po přečtení se adresa vyčistí. Bez údajů vrátí hráče do menu. Kořen umí `?2d` (záložní mapa), `?hry`, `?nova` a `?prenos`.

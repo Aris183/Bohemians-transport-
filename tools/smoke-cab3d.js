@@ -4,7 +4,7 @@
 const { chromium } = require('playwright'); const URL0 = 'http://localhost:8765', OUT = process.argv[2]; if (OUT) require('fs').mkdirSync(OUT, { recursive: true });
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), bad = [];
-  for (const [w, h] of [[844, 390], [800, 350]]) {
+  for (const [w, h] of [[844, 390], [800, 350]].filter(q => !process.env.OKNO || q[0] === +process.env.OKNO)) {
     const small = h < 380, ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true }), p = await ctx.newPage(), ok = (c, t) => { if (!c) { bad.push(w + ': ' + t); console.log('! ' + w + ' ' + t); } }, wait = ms => p.waitForTimeout(ms), shot = n => OUT ? p.screenshot({ path: OUT + '/' + n + '-' + w + '.png' }) : null;
     p.setDefaultTimeout(8000); p.on('pageerror', e => bad.push('chyba: ' + e.message)); p.on('console', m => { if (m.type() === 'error') bad.push('konzole: ' + m.text().slice(0, 200)); });
     const cdp = await ctx.newCDPSession(p), T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
