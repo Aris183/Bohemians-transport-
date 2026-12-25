@@ -9,7 +9,7 @@ import { bodyLine } from './traffic.js';
 import { handOver } from './drive.js';
 
 export const SLOTS = 3;
-const VERSION = 53, KEY = (typeof window !== 'undefined' && window.BT_LAB ? window.BT_LAB === 'svet' ? 'bohemian-transport-svet-save-' : 'bohemian-transport-lab-save-' : 'bohemian-transport-save-');   // grafická laboratoř (lab/) má vlastní uložené hry
+const VERSION = 54, KEY = (typeof window !== 'undefined' && window.BT_LAB ? window.BT_LAB === 'svet' ? 'bohemian-transport-svet-save-' : 'bohemian-transport-lab-save-' : 'bohemian-transport-save-');   // grafická laboratoř (lab/) má vlastní uložené hry
 // Starší verze, které jde ještě nahrát: chybějící údaje se doplní výchozí hodnotou.
 // Každý krok převede o jednu verzi výš (3 -> 4 -> 5).
 // 3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné.
@@ -24,6 +24,7 @@ const VERSION = 53, KEY = (typeof window !== 'undefined' && window.BT_LAB ? wind
 // 14 -> 15: vozidla mají price (cena nákupu); ceny a inflace viz config.js.
 // 10 -> 11: osobní zastávky mají čekající cestující (pax = { město: počet }), zatím prázdné.
 const UPGRADE = {
+  53: d => { d.sights = []; },   // přibyla náměstí, Praha a hrady (squares.js, sights.js): ve starší hře nic nevznikne, nesmí to zbourat, co hráč postavil
   52: () => {},   // mřížka cut nově drží i přerušené spoje silnic (bity 4 a 8, raillinks.js): ve starší hře zůstanou silnice spojené
   51: d => { d.cut = '0*' + d.size * d.size; },   // přibyly přerušené spoje kolejí (mřížka cut, raillinks.js): ve starší hře zůstane spojené, co spojené bylo
   50: d => { d.firm = { name: '', logo: 0, color: 0, hq: null, log: [] }; },   // přibyl název firmy a sídlo (hq.js): starší hra má výchozí název a sídlo si postaví
@@ -91,7 +92,7 @@ const UPGRADE = {
   33: d => { d.signals = []; d.wrecks = []; },   // přibyly semafory a vraky po srážkách vlaků
   11: d => { (d.trucks || []).forEach(k => { k.type = k.type || 'truck'; }); },   // vozidla dostala druh (auto / autobus)
 };
-const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'cut', 'wire', 'pline', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house', 'hyr', 'towns', 'inds', 'depots', 'stations', 'trucks', 'regrow', 'signals', 'wrecks', 'subs', 'exports', 'renew', 'badGates', 'powerRule', 'powerFrom',
+const FIELDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'cut', 'wire', 'pline', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house', 'hyr', 'towns', 'sights', 'inds', 'depots', 'stations', 'trucks', 'regrow', 'signals', 'wrecks', 'subs', 'exports', 'renew', 'badGates', 'powerRule', 'powerFrom',
   'seed', 'nextStationId', 'nextTruckId', 'money', 'loan', 'day', 'startYear', 'speedIndex', 'acc', 'redMonths', 'lastCosts', 'fin', 'rivals', 'firm'];
 
 const GRIDS = ['map', 'stock', 'bld', 'org', 'bw', 'road', 'rail', 'dg', 'cut', 'wire', 'pline', 'bridge', 'tunnel', 'hole', 'fnd', 'hgt', 'house', 'hyr'];   // mřížky [y][x], ukládají se zkráceně

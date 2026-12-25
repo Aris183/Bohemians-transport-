@@ -20,6 +20,8 @@ import { stub } from './ways.js';
 import { steps, frontDrop } from './plinth.js';
 import { KIND, outlined } from './seekind.js';
 import { homeAt } from './houses3d.js';
+import { sights, squareTrees } from './sights3d.js';
+import { squareSide } from '../../src/squares.js';
 
 export const INDS = [['lumber', B.LUMBER], ['sawmill', B.SAWMILL], ['coal', B.COAL], ['power', B.POWER], ['quarry', B.QUARRY], ['brick', B.BRICK], ['farm', B.FARM], ['mill', B.MILL], ['well', B.WELL], ['tower', B.TOWER], ['iron', B.IRON], ['smelter', B.SMELTER], ['factory', B.FACTORY], ['hopyard', B.HOPYARD], ['brewery', B.BREWERY], ['vineyard', B.VINEYARD], ['border', B.BORDER], ['nuclear', B.NUCLEAR]];
 const cache = new Map(), once = (k, fn) => { let m = cache.get(k); if (!m) cache.set(k, m = fn()); return m; };
@@ -102,7 +104,7 @@ function station(b, st) {
 export function objects(b, x0, y0, x1, y1) {   // b.kind = druh pro průhlednost, outlined = obrys úplně skryté stavby (see3d.js)
   const here = o => o.x >= x0 && o.y >= y0 && o.x < x1 && o.y < y1; b.sec = BASE; b.kind = KIND.houses;
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (state.bld[y][x] === B.HOUSE && state.house[y][x]) house(b, x, y);
-  b.kind = KIND.industry; for (const [key, code] of INDS) for (const m of state.inds[key] || []) if (here(m)) { outlined(b, m); const z = SIZE[code] / 2; b.model(code === B.BORDER ? borderModel() : plantModel(code, plantLevel(code, m)), (m.x + z) * M, groundY(m.x + z, m.y + z), (m.y + z) * M, 0); }
+  sights(b, here); b.kind = KIND.industry; for (const [key, code] of INDS) for (const m of state.inds[key] || []) if (here(m)) { outlined(b, m); const z = SIZE[code] / 2; b.model(code === B.BORDER ? borderModel() : plantModel(code, plantLevel(code, m)), (m.x + z) * M, groundY(m.x + z, m.y + z), (m.y + z) * M, 0); }
   b.kind = KIND.stations; { const q = state.firm.hq; if (q && here(q)) { outlined(b, q); const k = hqKey(q); b.model(once('hq' + k, () => compile(hqModel(k), { kind: 'plant' })), (q.x + 1) * M, groundY(q.x + 1, q.y + 1), (q.y + 1) * M, 0); } }   // sídlo firmy
   for (const s of state.stations) if (here(s)) { if (!s.air && !s.heli && !s.rail) outlined(b, s, s.size || 1, s.sizeH); station(b, s); b.kind = KIND.stations; }
   for (const d of state.depots) if (!d.air && !d.heli && !d.port && here(d)) { const f = [[1, 0], [0, 1], [-1, 0], [0, -1]][d.face >= 0 ? d.face : 1]; b.kind = 0; stub(b, d.x, d.y, d.face, d.rail); b.kind = KIND.stations; outlined(b, d); b.model(depotMd(!!d.rail), (d.x + 0.5) * M, groundY(d.x + 0.5, d.y + 0.5), (d.y + 0.5) * M, angOf(...f)); }
@@ -130,7 +132,8 @@ export function trees(out, x0, y0, x1, y1) {
     if (t === T.FOREST && !bl && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x]) { const n = Math.max(1, Math.min(5, Math.ceil(state.stock[y][x] / 4))), gap = hash(x * 5, y * 11) < 0.25 ? 1 : 0; for (let j = 0; j < Math.max(1, n - gap); j++) put(x, y, j, conifer(x, y, j), 1); continue; }
     if (t !== T.GRASS) continue; const s = youngStage(x, y); if (s >= 0) { for (let j = 0; j < 4; j++) put(x, y, j, conifer(x, y, j), [0.24, 0.38, 0.55][s]); continue; }
     const h = hash(x * 3 + 1, y * 5 + 2);
-    if (bl === B.HOUSE) { const type = state.house[y][x] % 8; if (type < 4 && h < 0.6) { const c = Math.floor(h * 1000) % 4; const u = c & 1 ? 0.9 : 0.1, v = c & 2 ? 0.9 : 0.1; out.leaf.push((x + u) * M, groundY(x + u, y + v), (y + v) * M, 0.32 + h * 0.5, h * 40, h * 1.6 % 1); } }
+    if (bl === B.HOUSE) { const type = state.house[y][x] % 8; if (type < 4 && h < 0.6 && squareSide(x, y) < 0) { const c = Math.floor(h * 1000) % 4; const u = c & 1 ? 0.9 : 0.1, v = c & 2 ? 0.9 : 0.1; out.leaf.push((x + u) * M, groundY(x + u, y + v), (y + v) * M, 0.32 + h * 0.5, h * 40, h * 1.6 % 1); } }
+    else if (bl === B.PLAZA) squareTrees(x, y, (u, v, z) => out.leaf.push(u * M, groundY(u, v) - 0.1, v * M, z * (0.85 + h * 0.3), h * 40, h));
     else if (h < 0.055 && !busy(x, y) && !arcEdge(x, y) && !fieldAt(x, y) && !state.pline[y][x]) put(x, y, Math.floor(h * 1000) % 5, h < 0.012, h < 0.02 ? 0.95 : 0.3 + h * 4);
   }
 }

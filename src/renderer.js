@@ -590,7 +590,14 @@ function plant(code, ox, oy) {
   if (view3d.plant && view3d.plant(ctx, code, ox, oy, m || {}, now)) return;   // Test 3D (lab/): podnik nakreslí 3D model
   drawPlant(ctx, code, ox, oy, m, now, cam.z * dpr);
 }
+// Náměstí a památky mají na záložní 2D mapě jen jednoduchou náhradu: dlažbu a kamenný kvádr se střechou. Skutečné modely jsou ve 3D světě.
+function plainSight(code, ox, oy) {
+  if (code === B.PLAZA) { box(ox, oy, 1, 1, 0, 0.5, '#8f8778', '#a79f8e'); return; }
+  const s = state.sights.find(q => q.x === ox && q.y === oy && q.k !== 'karluv'); if (!s) return; const h = s.w * s.h > 1 ? 16 : 12;
+  box(ox + 0.12, oy + 0.12, s.w - 0.24, s.h - 0.24, 0, h, '#c9b994', '#a84f35'); box(ox + s.w / 2 - 0.18, oy + s.h / 2 - 0.18, 0.36, 0.36, h, 14, '#d9c9a3', '#5b5e62');
+}
 function drawBuilding0(code, ox, oy) {
+  if (code === B.PLAZA || code === B.SIGHT) { plainSight(code, ox, oy); return; }
   if (hasPlantArt(code)) plant(code, ox, oy);
   else if (code === B.BORDER) drawBorder(PW, ox, oy, state.inds.border.find(q => q.x === ox && q.y === oy));
   else if (code === B.DEPOT) drawDepot(ox, oy);
@@ -635,7 +642,7 @@ function houseLook(x, y) {
 const SEE = 0.28;   // síla průhlednosti (panel Průhlednost, seethrough.js)
 // Nakreslí věc daného druhu normálně, průhledně, nebo vůbec.
 function veil(kind, fn) { const m = seeOf(kind); if (!m) { fn(); return; } if (m === 2) return; const a = ctx.globalAlpha; ctx.globalAlpha = a * SEE; fn(); ctx.globalAlpha = a; }
-const kindOf = code => code === B.HQ ? 'stations' : hasPlantArt(code) || code === B.BORDER ? 'industry' : code === B.SUBST || code === B.EXPORT || code === B.WIND || code === B.SOLAR || code === B.STORE ? 'power' : 'stations';
+const kindOf = code => code === B.HQ ? 'stations' : code === B.PLAZA || code === B.SIGHT ? 'houses' : hasPlantArt(code) || code === B.BORDER ? 'industry' : code === B.SUBST || code === B.EXPORT || code === B.WIND || code === B.SOLAR || code === B.STORE ? 'power' : 'stations';
 const treesFull = (x, y) => !seeOf('trees') && hasTrees(x, y);
 let houseS = 1, houseCut = false;   // měřítko hotových obrázků domů (nastavuje draw a renderChunk); houseCut = kreslí se rovnou na obrazovku, domy mimo ni se vynechají
 // Nakreslí dům; stín je zvlášť (houseShadows). tr = posun a měřítko plátna, když se kreslí do mezipaměti (obrázek pak sedí přesně na body plátna).

@@ -1,12 +1,12 @@
 // Domy ve 3D podle doby stavby: každá podoba z houseart.js (STYLES) má svůj úsporný model, u náměstí stojí řadové domy s podloubím a štíty.
 // Barva zdí se mění i s rokem hry: 1950–1989 oprýskané, po roce 1990 opravené; paneláky se od roku 1996 postupně zateplují.
 import { state } from '../../src/state.js';
-import { B } from '../../src/config.js';
 import { styleAt } from '../../src/houseart.js';
 import { houseYear } from '../../src/towns.js';
 import { make } from './shapes.js';
 import { LAY } from './tex.js';
-import { DIRS, inM, hash } from './land.js';
+import { squareSide } from '../../src/squares.js';
+import { hash } from './land.js';
 
 export const WALLS = ['#e3c27a', '#efe3c2', '#e2a98c', '#c3cfa6', '#b9c6cc', '#dcb4ac', '#d8b27c'], TRIM = '#f6f0e0', TILE = ['#a84f35', '#b8623f', '#8a4a38'], SLATE = '#5b5e62', COPPER = '#5f8f7a', SHINGLE = '#6a5844';
 const RURAL = ['#f2ead8', '#efe3c2', '#e9d39a'], { fac, pan, band, arc, shop, log, got } = LAY;
@@ -82,9 +82,8 @@ const model = (id, v) => once(id + v, () => { let door = 0; const m = make(s => 
 export const VARIANTS = id => id === 'panelak' || id === 'vezak' ? 6 : 6;
 export const styleModel = (id, v) => model(id, v), rowModel = (era, i) => once('row' + era + i, () => { const m = make(s => rowHouse(s, era, i)); m.door = 0; return m; });
 // Stojí dům u náměstí? Vrací směr k okružní ulici, nebo null.
-export function onSquare(x, y) {
-  for (const d of DIRS) { const a = x + d[0], b = y + d[1]; if (!inM(a, b) || !state.road[b][a]) continue; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (inM(a + i, b + j) && state.bld[b + j][a + i] === B.PLAZA) return d; } return null;
-}
+export const onSquare = (x, y) => DIRS_SQ[squareSide(x, y)] || null;
+const DIRS_SQ = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const year = () => state.startYear + Math.floor(state.day / 360);
 export const eraNow = () => { const y = year(); return y < 1950 ? 0 : y < 1990 ? 1 : 2; };
 const insulated = (x, y) => year() >= 1996 + Math.floor(hash(x + 13, y + 5) * 24);

@@ -39,7 +39,7 @@ export class Shape {
   // Rotační těleso: prof = [[poloměr, výška, barva], …]; n stěn, turn = pootočení, win = [vrstva, oken dokola, podlaží] pro první díl
   lathe(a, l, prof, n, c, o = {}) {
     const at = (r, i, y) => { const t = (i + (o.turn ?? 0.5)) / n * 6.28318; return [a + Math.cos(t) * r, y, l + Math.sin(t) * r]; };
-    for (let j = 0; j + 1 < prof.length; j++) { const [r0, y0] = prof[j], [r1, y1] = prof[j + 1], col = prof[j][2] || c, w = o.win && j === (o.at || 0) ? o.win : null, lay = w ? w[0] : prof[j][3] ?? o.lay ?? LAY.plaster; for (let i = 0; i < n; i++) {
+    for (let j = 0; j + 1 < prof.length; j++) { const [r0, y0] = prof[j], [r1, y1] = prof[j + 1], cap = r1 < 0.06, col = prof[j][2] || cap && prof[j + 1][2] || c, w = o.win && j === (o.at || 0) ? o.win : null, lay = w ? w[0] : prof[j][3] ?? (cap ? prof[j + 1][3] : undefined) ?? o.lay ?? LAY.plaster; for (let i = 0; i < n; i++) {
       const m = (i + 0.5 + (o.turn ?? 0.5)) / n * 6.28318, out = [Math.cos(m) * (y1 - y0 || 1e-3), Math.max(-1, Math.min(1, r0 - r1)) * 2, Math.sin(m) * (y1 - y0 || 1e-3)], u0 = w ? i * w[1] / n / 2 : 0, u1 = w ? (i + 1) * w[1] / n / 2 : 0;
       if (r1 < 0.02) this.face([at(r0, i, y0), at(r0, i + 1, y0), at(r1, i, y1)], out, col, lay, undefined, o.t ?? 0); else this.face(r0 < 0.02 ? [at(r0, i, y0), at(r1, i + 1, y1), at(r1, i, y1)] : [at(r0, i, y0), at(r0, i + 1, y0), at(r1, i + 1, y1), at(r1, i, y1)], out, col, lay, w ? [[u0, w[2] / 2], [u1, w[2] / 2], [u1, 0], [u0, 0]] : undefined, o.t ?? 0); } }
   }

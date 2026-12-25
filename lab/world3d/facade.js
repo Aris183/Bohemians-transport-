@@ -1,6 +1,6 @@
 // Vzory průčelí domů pro tex.js: v jednom vzoru jsou 2 × 2 díly (díl = jedno okno × jedno podlaží). Zeď je neutrální (barvu dá vrchol), šambrány světlejší, sklo tmavé.
-// fac = okno se šambránou, pan = panelák, band = pásová okna, arc = podloubí, shop = výkladce, log = roubení, got = vysoká gotická okna.
-export const FACES = ['fac', 'pan', 'band', 'arc', 'shop', 'log', 'got'];
+// fac = okno se šambránou, pan = panelák, band = pásová okna, arc = podloubí, shop = výkladce, log = roubení, got = vysoká gotická okna, dlazba = drobná dlažba náměstí.
+export const FACES = ['fac', 'pan', 'band', 'arc', 'shop', 'log', 'got', 'dlazba'];
 const S = 256, C = 128, GLASS = '#5b6b76', WALL = '#cfcdc9';
 const base = (g, r, c = WALL, n = 500) => { g.fillStyle = c; g.fillRect(0, 0, S, S); for (let i = 0; i < n; i++) { const v = 190 + r() * 36 | 0; g.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',.35)'; g.fillRect(r() * S, r() * S, 4, 4); } };
 const cells = fn => { for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) fn(i * C, j * C, i, j); };
@@ -13,5 +13,6 @@ export const FACE_M = {
   arc(g, r) { base(g, r); cells((x, y) => { arch(g, x + 13, y + 13, 102, 115, '#f3eee2'); arch(g, x + 20, y + 22, 88, 106, '#574c42'); arch(g, x + 32, y + 38, 74, 90, '#3f3731'); R(g, x + 52, y + 66, 30, 62, '#2b2622'); R(g, x + 88, y + 70, 16, 34, '#776c58'); R(g, x, y, C, 6, '#f0ece2'); R(g, x, y + 6, C, 3, 'rgba(60,50,40,.3)'); }); },
   shop(g, r) { base(g, r); cells((x, y, i) => { R(g, x, y + 2, C, 8, '#f0ece2'); R(g, x, y + 10, C, 3, 'rgba(60,50,40,.3)'); R(g, x + 8, y + 20, 112, 18, i ? '#6b7f74' : '#8a6a52'); R(g, x + 26, y + 26, 76, 6, '#f4efe0'); if (i) { R(g, x + 10, y + 42, 66, 66, '#e6dfcc'); R(g, x + 14, y + 46, 58, 58, GLASS); R(g, x + 82, y + 42, 36, 86, '#e6dfcc'); R(g, x + 86, y + 46, 28, 78, '#4a3a2e'); R(g, x + 90, y + 50, 20, 40, GLASS); } else { R(g, x + 10, y + 42, 108, 66, '#e6dfcc'); R(g, x + 14, y + 46, 100, 58, GLASS); R(g, x + 62, y + 46, 5, 58, '#e6dfcc'); R(g, x + 22, y + 82, 32, 22, 'rgba(230,200,150,.5)'); } }); },
   log(g, r) { base(g, r, '#c4c0b8', 300); for (let j = 0; j < 12; j++) { const y = j * S / 12; R(g, 0, y, S, 5, '#fbf7ea'); R(g, 0, y + 5, S, 3, 'rgba(20,14,10,.45)'); R(g, 0, y + 17, S, 4, 'rgba(20,14,10,.16)'); } },
+  dlazba(g, r) { g.fillStyle = '#8f8c86'; g.fillRect(0, 0, S, S); const n = 20, q = S / n; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = 186 + r() * 40 | 0; g.fillStyle = 'rgb(' + v + ',' + (v - 2) + ',' + (v - 6) + ')'; g.fillRect(i * q + (j % 2) * q / 2 + 0.8, j * q + 0.8, q - 1.6, q - 1.6); if (i === n - 1 && j % 2) g.fillRect(-q / 2 + 0.8, j * q + 0.8, q - 1.6, q - 1.6); } },
   got(g, r) { base(g, r, '#c9c7c2', 900); cells((x, y) => { R(g, x, y, 12, C, 'rgba(255,255,255,.2)'); R(g, x + 12, y, 5, C, 'rgba(30,26,22,.3)'); arch(g, x + 46, y + 28, 50, 92, '#e2ded4', true); arch(g, x + 51, y + 34, 40, 84, '#46535e', true); R(g, x + 69, y + 30, 4, 88, '#d8d4ca'); for (const k of [62, 88]) R(g, x + 51, y + k, 40, 3, '#d8d4ca'); }); },
 };

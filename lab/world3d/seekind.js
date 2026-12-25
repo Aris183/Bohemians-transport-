@@ -21,7 +21,7 @@ export const seeCode = {
 };
 // ---------- druh stavby a její výška pro klepnutí ----------
 const POWER = new Set([B.SUBST, B.EXPORT, ...Object.values(RENEW).map(r => r.code)]), PLANT = new Set([B.LUMBER, B.SAWMILL, B.COAL, B.POWER, B.QUARRY, B.BRICK, B.FARM, B.MILL, B.WELL, B.TOWER, B.IRON, B.SMELTER, B.FACTORY, B.HOPYARD, B.BREWERY, B.VINEYARD, B.BORDER, B.NUCLEAR]);
-export const kindOf = code => code === B.HOUSE ? 'houses' : PLANT.has(code) ? 'industry' : POWER.has(code) ? 'power' : 'stations';   // stejně jako renderer.js
+export const kindOf = code => code === B.HOUSE || code === B.PLAZA || code === B.SIGHT ? 'houses' : PLANT.has(code) ? 'industry' : POWER.has(code) ? 'power' : 'stations';   // stejně jako renderer.js
 export const solid = code => !seeOf(kindOf(code));   // skrz průhlednou stavbu klepnutí projde na to, co je za ní (2D klepnutí míří vždy na zem)
 // Úplně skrytá stavba (kromě domů) má na zemi bílý obrys jako ve 2D.
 export const hiddenMark = kind => seeOf(kind) === 2 ? 77777 : 0;

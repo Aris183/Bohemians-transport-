@@ -9,6 +9,7 @@ import { curvePoint } from '../../src/curves.js';
 import { offRoad, headingOf, SINK_STEPS } from '../../src/drive.js';
 import { modelOfCar } from '../../src/cabcars.js';
 import { airModel, Spinners } from './aircraft.js';
+import { towerLift } from './sights3d.js';
 import { compile, toGeometry } from './model.js';
 import { roadSpec, roadReady, roadGeometry } from './roadcars.js';
 import { thinShadow } from './buf.js';
@@ -92,7 +93,7 @@ export class Fleet {
   plane(r) {
     const k = r.k, z = k.z || 0, up = Math.min(1, z / 0.25); if (k.ph === 'hangar') { r.fresh = true; r.x = (k.x + 0.5) * M; r.y = (k.g || 0) * LEV; r.z = (k.y + 0.5) * M; return 0; }   // kamera, která ho sleduje, čeká u hangáru
    
-    this.put(r, 0, k.x, k.y, (k.g || 0) * LEV + 0.15 + z * M, k.hd || 0, k.heli ? k.pt || 0 : (z > 0.05 ? k.pt || 0 : 0) + (airModel(k).pitch || 0) * (1 - up), k.bk || 0); return 1;
+    const h = (k.g || 0) * LEV + 0.15 + z * M; this.put(r, 0, k.x, k.y, h + towerLift(k.x, k.y, h, z), k.hd || 0, k.heli ? k.pt || 0 : (z > 0.05 ? k.pt || 0 : 0) + (airModel(k).pitch || 0) * (1 - up), k.bk || 0); return 1;
   }
   // Loď: poloha včetně odchylky k molu nebo k pravému břehu, ponor podle nákladu.
   boat(r) {   // překládka loď zvedne nebo potopí plynule

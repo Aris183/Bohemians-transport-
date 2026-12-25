@@ -1,0 +1,65 @@
+// Pamětihodnosti: stavby, které patří k městu nebo krajině a nejdou zbourat ani koupit (radnice, kostely, kaplička, pražské stavby, hrady).
+// Záznam state.sights = [{ id, k, x, y, w, h, d, town, … }]: k = druh ze SIGHTS nebo CASTLES, d = směr průčelí (index do DOORS), town = číslo města nebo 0.
+// Na mapě mají všechna pole B.SIGHT a org ukazuje na levý horní roh. Staré uložené hry mají seznam prázdný.
+import { B, N, T } from './config.js';
+import { state } from './state.js';
+import { DOORS, inMap } from './world.js';
+
+// name, dl × dp = šířka průčelí × hloubka v polích, text = věta do panelu. Roky a jména v textech jsou ověřené (cs.wikipedia.org), zbytek jen popisuje, co je vidět.
+export const SIGHTS = {
+  radnice: { name: 'Radnice', dl: 1, dp: 1, text: 'radnice s věží a hodinami' }, radnicka: { name: 'Radnice', dl: 1, dp: 1, text: 'malá radnice s věžičkou' },
+  gotika: { name: 'Kostel', dl: 1, dp: 2, text: 'gotický kostel s vysokou věží', church: true }, kaplicka: { name: 'Kaplička', dl: 1, dp: 1, text: 'kaplička se zvoničkou' },
+  hospoda: { name: 'Hospoda', dl: 1, dp: 1, text: 'vesnická hospoda' }, hasici: { name: 'Hasičárna', dl: 1, dp: 1, text: 'hasičská zbrojnice s věží na sušení hadic' }, sokolovna: { name: 'Sokolovna', dl: 1, dp: 1, text: 'tělocvična místního Sokola, chodí se sem cvičit i tancovat' },
+  tyn: { name: 'Týnský chrám', dl: 1, dp: 2, text: 'kostel Panny Marie před Týnem, stavěný od poloviny 14. století', church: true }, orloj: { name: 'Staroměstská radnice', dl: 1, dp: 1, text: 'založena roku 1338, na věži je orloj' },
+  hradcany: { name: 'Pražský hrad', dl: 5, dp: 2, text: 'sídlo prezidenta a katedrála sv. Víta, dokončená roku 1929', church: true }, prasna: { name: 'Prašná brána', dl: 1, dp: 1, text: 'pozdně gotická brána z roku 1475' },
+  vysilac: { name: 'Žižkovský vysílač', dl: 1, dp: 1, text: 'televizní věž, stavěná v letech 1985 až 1992', from: 1985 }, petrin: { name: 'Petřínská rozhledna', dl: 1, dp: 1, text: 'ocelová rozhledna na kopci nad městem' },
+  divadlo: { name: 'Národní divadlo', dl: 2, dp: 1, text: 'otevřeno roku 1881, po požáru znovu roku 1883' }, karluv: { name: 'Karlův most', dl: 1, dp: 1, text: 'kamenný most, stavěný od roku 1357 do roku 1402', bridge: true },
+};
+// Hrady: base = turistů za měsíc v běžné době, top = jak vysoko stojí (kolik hladin nad okolím se hledá).
+export const CASTLES = {
+  karlstejn: { name: 'Karlštejn', dl: 3, dp: 3, base: 30, text: 'hrad založený okolo roku 1348 Karlem IV., který tu dal ukládat říšské korunovační klenoty' },
+  trosky: { name: 'Trosky', dl: 3, dp: 2, base: 14, text: 'zřícenina hradu ze 14. století na dvou skalách, Panně a Babě' },
+  bezdez: { name: 'Bezděz', dl: 3, dp: 2, base: 14, text: 'zřícenina hradu, který ve 13. století založil Přemysl Otakar II.' },
+  krivoklat: { name: 'Křivoklát', dl: 3, dp: 3, base: 20, text: 'jeden z nejstarších hradů českých knížat a králů' },
+  kost: { name: 'Kost', dl: 2, dp: 2, base: 20, text: 'gotický hrad založený přibližně v polovině 14. století' },
+  hluboka: { name: 'Hluboká', dl: 3, dp: 3, base: 30, text: 'bílý zámek s věžemi, obklopený zahradami a anglickým parkem' },
+  krumlov: { name: 'Zámek Krumlov', dl: 4, dp: 1, base: 30, text: 'zámek nad městem, od roku 1992 i s městem na seznamu UNESCO', inTown: true },
+};
+export const sightDef = s => SIGHTS[s.k] || CASTLES[s.k];
+export const isCastle = s => !!s && !!CASTLES[s.k];
+export const castles = () => (state.sights || []).filter(isCastle);
+// Místo v podobě, jakou znají zastávky a trasy: hrad má záporné číslo (−id), takže se neplete s městy.
+export const castleById = id => id < 0 ? castles().find(s => s.id === -id) || null : null;
+export function sightAt(x, y) { const o = state.bld[y] && state.bld[y][x] === B.SIGHT && state.org[y][x]; return o ? state.sights.find(s => s.x === o.x && s.y === o.y && !(sightDef(s) || {}).bridge) || null : null; }
+// Obdélník polí pro průčelí otočené směrem d.
+export const spanOf = (k, d) => { const q = SIGHTS[k] || CASTLES[k]; return DOORS[d][0] ? [q.dp, q.dl] : [q.dl, q.dp]; };
+export const bareTile = (x, y) => inMap(x, y) && state.map[y][x] !== T.WATER && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && !state.pline[y][x];
+export function placeSight(k, x, y, d, town = 0, more) {
+  const [w, h] = spanOf(k, d), s = { id: state.sights.reduce((m, q) => Math.max(m, q.id), 0) + 1, k, x, y, w, h, d, town, ...more };
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = x + i, b = y + j; state.bld[b][a] = B.SIGHT; state.org[b][a] = { x, y }; if (state.map[b][a] === T.FOREST) { state.map[b][a] = T.GRASS; state.stock[b][a] = 0; } }
+  state.sights.push(s); return s;
+}
+// Obdélník stavby k, která stojí za polem (x, y) u ulice a dívá se směrem d (pole (x, y) je uprostřed průčelí).
+export function behind(k, x, y, d) { const [w, h] = spanOf(k, d), [dx, dy] = DOORS[d]; return { x: dx > 0 ? x - w + 1 : dx < 0 ? x : x - (w >> 1), y: dy > 0 ? y - h + 1 : dy < 0 ? y : y - (h >> 1), w, h }; }
+
+// ---------- plošiny ----------
+// Srovná obdélník polí do hladiny L a okolí k němu dosvahuje (sousední rohy se smějí lišit nejvýš o 1). Vrací funkci, která úpravu provede, nebo null, když by se pohnulo vodou, stavbou nebo cestou.
+export function terrace(x0, y0, w, h, L, cap = 140) {
+  const ch = new Map(), W = N + 1, get = (x, y) => { const v = ch.get(y * W + x); return v === undefined ? state.hgt[y][x] : v; };
+  const locked = (x, y) => { for (let b = y - 1; b <= y; b++) for (let a = x - 1; a <= x; a++) if (inMap(a, b) && (state.map[b][a] === T.WATER || state.bld[b][a] || state.road[b][a] || state.rail[b][a] || state.bridge[b][a] || state.tunnel[b][a])) return true; return false; };
+  if (x0 < 1 || y0 < 1 || x0 + w > N - 1 || y0 + h > N - 1 || L < 0) return null;
+  for (let b = y0; b < y0 + h; b++) for (let a = x0; a < x0 + w; a++) if (!bareTile(a, b)) return null;
+  const queue = [], inside = (x, y) => x >= x0 && x <= x0 + w && y >= y0 && y <= y0 + h;
+  for (let y = y0; y <= y0 + h; y++) for (let x = x0; x <= x0 + w; x++) { if (state.hgt[y][x] !== L) { if (locked(x, y)) return null; ch.set(y * W + x, L); } queue.push([x, y]); }
+  for (let i = 0; i < queue.length; i++) {
+    const [x, y] = queue[i], v = get(x, y);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const a = x + dx, b = y + dy; if ((!dx && !dy) || a < 0 || b < 0 || a > N || b > N || inside(a, b)) continue;
+      const q = get(a, b), n = Math.max(v - 1, Math.min(v + 1, q)); if (n === q) continue;
+      if (locked(a, b) || ch.size > cap) return null; ch.set(b * W + a, n); queue.push([a, b]);
+    }
+  }
+  const run = () => ch.forEach((v, k) => { state.hgt[Math.floor(k / W)][k % W] = v; }); run.moved = ch.size; return run;
+}
+export function midLevel(x0, y0, w, h) { const l = []; for (let y = y0; y <= y0 + h; y++) for (let x = x0; x <= x0 + w; x++) if (state.hgt[y] && state.hgt[y][x] !== undefined) l.push(state.hgt[y][x]); l.sort((a, b) => a - b); return l[l.length >> 1]; }
+export function levelled(x0, y0, w, h, cap) { const m = midLevel(x0, y0, w, h); let best = null; for (const L of [m, m - 1, m + 1]) { const r = terrace(x0, y0, w, h, L, cap); if (r && (!best || r.moved < best.moved)) best = r; } return best; }
