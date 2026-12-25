@@ -8,7 +8,7 @@ import { takesFuel } from '../../src/nuclear.js';
 import { COL } from '../../src/minimap.js';
 import { view } from './main.js';
 
-const ICON = { lumber: '🌲', sawmill: '🪚', coal: '⛏️', power: '⚡', quarry: '🪨', brick: '🧱', farm: '🌾', mill: '🍞', iron: '⚒️', smelter: '🔥', factory: '🏭', well: '💧', tower: '🚰', hopyard: '🌿', brewery: '🍺', vineyard: '🍇', border: '🛂', nuclear: '☢️' };
+const ICON = { lumber: '🌲', sawmill: '🪚', coal: '⛏️', power: '⚡', quarry: '🪨', brick: '🧱', farm: '🌾', mill: '🍞', iron: '⚒️', smelter: '🔥', factory: '🏭', well: '💧', tower: '🚰', hopyard: '🌿', brewery: '🍺', vineyard: '🍇', sandpit: '🏖️', border: '🛂', nuclear: '☢️' };
 export const FROM = '#ffae2b', TO = '#58b8ff';   // nakládka oranžově (kolečko, šipka nahoru), vykládka modře (čtverec, šipka dolů)
 export const kindIcon = k => ICON[k] || '🏭', kindCol = k => COL[k] || '#cccccc', kindName = k => INDUSTRY_TYPES[k].name;
 export const cargoIcon = c => (WAGONS.find(w => w.cargo === c) || { icon: '📦' }).icon, up = s => s[0].toUpperCase() + s.slice(1);

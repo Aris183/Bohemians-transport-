@@ -9,7 +9,7 @@ import { bodyLine } from './traffic.js';
 import { handOver } from './drive.js';
 
 export const SLOTS = 3;
-const VERSION = 55, KEY = (typeof window !== 'undefined' && window.BT_LAB ? window.BT_LAB === 'svet' ? 'bohemian-transport-svet-save-' : 'bohemian-transport-lab-save-' : 'bohemian-transport-save-');   // grafická laboratoř (lab/) má vlastní uložené hry
+const VERSION = 56, KEY = (typeof window !== 'undefined' && window.BT_LAB ? window.BT_LAB === 'svet' ? 'bohemian-transport-svet-save-' : 'bohemian-transport-lab-save-' : 'bohemian-transport-save-');   // grafická laboratoř (lab/) má vlastní uložené hry
 // Starší verze, které jde ještě nahrát: chybějící údaje se doplní výchozí hodnotou.
 // Každý krok převede o jednu verzi výš (3 -> 4 -> 5).
 // 3 -> 4: přibylo redMonths; v mapě mostů je místo 1 číslo typu mostu, staré mosty 1 = dřevěné.
@@ -24,6 +24,7 @@ const VERSION = 55, KEY = (typeof window !== 'undefined' && window.BT_LAB ? wind
 // 14 -> 15: vozidla mají price (cena nákupu); ceny a inflace viz config.js.
 // 10 -> 11: osobní zastávky mají čekající cestující (pax = { město: počet }), zatím prázdné.
 const UPGRADE = {
+  55: d => { d.inds.sandpit = []; (d.inds.brick || []).forEach(p => { p.sand = 0; }); },   // přibyly pískovny (sandpit.js) a písek v cihelně: ve starší hře nová pískovna sama nevznikne, aby nezabrala místo hráči
   54: () => {},   // přibyla městská doprava (city, cityAcc a cityRate u zastávek, city u autobusu, mhd.js), malé autobusy a vlastní názvy zastávek (stopname.js): ve starší hře se lidé začnou scházet sami a zastávky si jména nechají
   53: d => { d.sights = []; },   // přibyla náměstí, Praha a hrady (squares.js, sights.js): ve starší hře nic nevznikne, nesmí to zbourat, co hráč postavil
   52: () => {},   // mřížka cut nově drží i přerušené spoje silnic (bity 4 a 8, raillinks.js): ve starší hře zůstanou silnice spojené

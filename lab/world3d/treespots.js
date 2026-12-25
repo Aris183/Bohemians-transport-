@@ -1,4 +1,5 @@
 // Kde a jaké stromy stojí: les, mladé stromky, zahrady, solitéry, aleje, remízky, keře na mezích, lípy u božích muk. Místo i druh závisí jen na poli, při kácení se zbylé stromy nehnou.
+import { pitTrees } from './sandpit3d.js';
 import { N, T, B, REGROW_DAYS } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { landAt, alleyAt, shrineAt, shrineCorner, townDist } from '../../src/countryside.js';
@@ -29,6 +30,7 @@ export function treeSpots(out, x0, y0, x1, y1) {
     }
     if (state.road[y][x]) { roadside(add, x, y); continue; } if (t !== T.GRASS) continue; const s = youngStage(x, y); if (s >= 0) { for (let j = 0; j < 4; j++) put(x, y, j, species(x, y, j), [0.24, 0.38, 0.55][s]); continue; }
     if (bl === B.HOUSE) { if (state.house[y][x] % 8 < 4 && h < 0.6 && squareSide(x, y) < 0) { const c = Math.floor(h * 1000) % 4; add(x + (c & 1 ? 0.9 : 0.1), y + (c & 2 ? 0.9 : 0.1), h < 0.42 ? 0.8 + h * 0.6 : 0.3 + h * 0.4, h < 0.42 ? FRUIT : h < 0.5 ? LIME : BIRCH, h, h * 1.6 % 1); } continue; }
+    if (bl === B.SANDPIT) { pitTrees(x, y, (u, v, z, q) => add(u, v, z, PINE, q, q)); continue; }
     if (bl === B.PLAZA) { squareTrees(x, y, (u, v, z) => add(u, v, z * (0.85 + h * 0.3), LIME, h, h)); continue; }
     if (bl === B.SIGHT) { sightTrees(x, y, (u, v, z) => add(u, v, z, LIME, h, h)); continue; }
     if (busy(x, y) || state.pline[y][x] || arcEdge(x, y)) continue; const f = landAt(x, y);

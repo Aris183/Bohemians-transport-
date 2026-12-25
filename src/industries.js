@@ -104,7 +104,7 @@ export function generateIndustries(rng, level = 'many') {
       const br = findPartner(q, BS);
       if (!br) { all.pop(); continue; }
       place(q.x, q.y, B.QUARRY); state.inds.quarry.push({ x: q.x, y: q.y, lv: 1, stone: 0, mined: 0 });
-      place(br.x, br.y, B.BRICK); state.inds.brick.push({ x: br.x, y: br.y, lv: 1, n: 0, stone: 0, bricks: 0 }); all.push(br);
+      place(br.x, br.y, B.BRICK); state.inds.brick.push({ x: br.x, y: br.y, lv: 1, n: 0, stone: 0, sand: 0, bricks: 0 }); all.push(br);
       done = true;
     }
   }

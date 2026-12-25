@@ -1,4 +1,5 @@
 // Povrch krajiny: tráva, les, pole, dvory podniků, břehy a dno řek, zářezy u portálů tunelů, základy na svahu a okolí za hranicí mapy.
+import { sandTile } from './sandpit3d.js';
 import { N, T, B } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { isMouth, rawCorners, landCorners, inTunnel, tunnelAxis } from '../../src/world.js';
@@ -23,6 +24,7 @@ export function cornerNormal(x, y, o) { const a = (hgt(x + 1, y) - hgt(x - 1, y)
 
 // Dvory a zpevněné plochy podle budovy: [vrstva, barva]
 const YARD = {
+  [B.SANDPIT]: ['sand', '#d9c795'],
   [B.COAL]: ['gravel', '#6e6860'], [B.IRON]: ['gravel', '#94705a'], [B.QUARRY]: ['gravel', '#b9b4a4'], [B.BRICK]: ['gravel', '#b08468'], [B.FARM]: ['sand', '#a99a6c'], [B.MILL]: ['gravel', '#b3a88e'], [B.LUMBER]: ['sand', '#9a8460'], [B.SAWMILL]: ['sand', '#b39c70'],
   [B.POWER]: ['gravel', '#8f8e88'], [B.SMELTER]: ['gravel', '#7f766e'], [B.FACTORY]: ['concrete', '#a5a297'], [B.HOPYARD]: ['field', '#a08058'], [B.BREWERY]: ['concrete', '#a39c8e'], [B.VINEYARD]: ['field', '#a58c60'], [B.NUCLEAR]: ['concrete', '#aeb0aa'], [B.HQ]: ['concrete', '#aba89c'], [B.BORDER]: ['gravel', '#a39d8d'], [B.SUBST]: ['gravel', '#a8a69c'], [B.EXPORT]: ['gravel', '#a8a69c'], [B.STORE]: ['gravel', '#b0aea2'],
   [B.LOAD]: ['asphalt', '#77787a'], [B.UNLOAD]: ['asphalt', '#77787a'], [B.PAX]: ['asphalt', '#77787a'], [B.DEPOT]: ['gravel', '#a09a8a'], [B.RDEPOT]: ['gravel', '#8f887b'], [B.RSTOP]: ['gravel', '#9c968a'],
@@ -45,6 +47,7 @@ function mouth(b, x, y, lay) {
 function tile(b, x, y) {
   const bl = state.bld[y][x], f = floorLevel(x, y), c = f >= 0 ? [f, f, f, f] : landCorners(x, y), forest = state.map[y][x] === T.FOREST && !bl, flat = f >= 0; let lay = forest ? LAY.forest : LAY.grass, own = null, turn = false, code = 255;
   for (let i = 0; i < 4; i++) { cornerColor(x + CX[i], y + CY[i], C[i]); if (flat) { NN[i][0] = 0; NN[i][1] = 1; NN[i][2] = 0; } else cornerNormal(x + CX[i], y + CY[i], NN[i]); }
+  if (bl === B.SANDPIT && sandTile(b, x, y, cornerColor)) return;   // jáma pískovny má vlastní povrch
   const sy = bl === B.PLAZA || bl === B.SIGHT ? sightYard(x, y) : null; if (sy) { lay = LAY[sy[0]]; own = sy[1]; } else if (bl && YARD[bl]) { lay = LAY[YARD[bl][0]]; own = YARD[bl][1]; } else if (bl === B.HOUSE) { if (state.house[y][x] % 8 === 4 || state.house[y][x] % 8 === 5) { lay = LAY.concrete; own = '#a8a496'; } else for (let i = 0; i < 4; i++) mix(C[i], ...TOWN_GRASS, 0.5); }
   else if (!bl) { const f = landAt(x, y); if (f && f.past) for (let i = 0; i < 4; i++) mix(C[i], 158, 186, 88, 0.55); else if (f && !f.copse) { code = cropCode(f); turn = f.ax === 1; const s = 187 + hash(f.id, f.late) * 22 + hash(x, y) * 7; for (let i = 0; i < 4; i++) C[i][0] = C[i][1] = C[i][2] = s; } }   // barvu plodiny dodá tabulka (crops.js), tady je jen odstín pole
   if (own) { const q = parseInt(own.slice(1), 16), s = 0.95 + hash(x, y) * 0.08; for (let i = 0; i < 4; i++) { C[i][0] = (q >> 16) * s; C[i][1] = ((q >> 8) & 255) * s; C[i][2] = (q & 255) * s; } }

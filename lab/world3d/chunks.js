@@ -21,6 +21,7 @@ import { signKey } from '../../src/stopsign.js';
 import { isStopWord } from '../../src/stopname.js';
 import { yearOf } from '../../src/eras.js';
 import { objects, INDS, plantLevel } from './objects.js';
+import { pitSig } from './sandpit3d.js';
 import { treeSpots, youngStage, ITEM } from './treespots.js';
 import { treeShapes, shade, CONIFERS } from './trees.js';
 import { Grove, write, REC, BUSH } from './grove.js';
@@ -63,7 +64,7 @@ export class World3 {
   // Údaje společné pro celou mapu, jednou za průchod: oblouky kolejí, pole, otisky seznamů staveb a vedení.
   sync() {
     syncCurves(railArmsAt); syncLand(); const o = this.objSig, n = this.n, add = (x, y, v) => { const i = Math.min(n - 1, y >> 4) * n + Math.min(n - 1, x >> 4); o[i] = Math.imul(o[i], 31) + v + x * 7 + y * 131 | 0; }; o.fill(7);
-    const hi = hiddenMark('industry'), hs = hiddenMark('stations'), hp = hiddenMark('power'); for (const [key, code] of INDS) for (const m of state.inds[key] || []) add(m.x, m.y, code * 100 + plantLevel(code, m) + hi); sightSig(add, hiddenMark('houses')); if (state.firm.hq) add(state.firm.hq.x, state.firm.hq.y, 5300 + hqKey(state.firm.hq) + hs); const own = Number('0x' + signKey(yearOf(state.day, state.startYear)).replace('#', '')); for (const s of state.stations) add(s.x, s.y, (isStopWord(s) ? own : 0) + (s.len || 1) * 7 + (s.tracks || 1) * 77 + (s.big ? 5 : 0) + (s.axis === 'y' ? 3 : 0) + (s.size || 0) * 1000 + s.kind.length * 9 + (s.port ? 50000 + s.face * 10000 : 0) + hs);
+    const hi = hiddenMark('industry'), hs = hiddenMark('stations'), hp = hiddenMark('power'); for (const [key, code] of INDS) for (const m of state.inds[key] || []) add(m.x, m.y, code * 100 + plantLevel(code, m) + hi); for (const m of state.inds.sandpit || []) { const q = pitSig(m) + hi; for (const c of m.cells) for (const [i, j] of [[0, 0], [2, 0], [0, 2], [2, 2]]) add(c.x + i, c.y + j, q); } sightSig(add, hiddenMark('houses')); if (state.firm.hq) add(state.firm.hq.x, state.firm.hq.y, 5300 + hqKey(state.firm.hq) + hs); const own = Number('0x' + signKey(yearOf(state.day, state.startYear)).replace('#', '')); for (const s of state.stations) add(s.x, s.y, (isStopWord(s) ? own : 0) + (s.len || 1) * 7 + (s.tracks || 1) * 77 + (s.big ? 5 : 0) + (s.axis === 'y' ? 3 : 0) + (s.size || 0) * 1000 + s.kind.length * 9 + (s.port ? 50000 + s.face * 10000 : 0) + hs);
     for (const d of state.depots) add(d.x, d.y, 4000 + (d.face || 0) + hs); for (const r of state.regrow) add(r.x, r.y, 9000); for (const s of state.subs) add(s.x, s.y, 5000 + hp); for (const s of state.exports) add(s.x, s.y, 5001 + hp); for (const r of state.renew) add(r.x, r.y, 6000 + r.kind.length + hp); for (const s of state.signals) add(s.x, s.y, 7000 + (s.dir || 0) * 10 + s.type.length + s.type.charCodeAt(0));
     const lift = q => (state.hgt[q.y][q.x] + state.hgt[q.y + 1][q.x + 1] * 3) * 9001, net = powerNet(); if (net !== this.net || state.hgt !== this.hgt0 || this.land) { this.land = false; this.hgt0 = state.hgt; this.net = net; const p = this.poleSig; p.fill(3); const at = (x, y, v) => { const i = Math.min(n - 1, y >> 4) * n + Math.min(n - 1, x >> 4); p[i] = Math.imul(p[i], 31) + v | 0; }; net.poles.forEach((q, k) => at(q.x, q.y, k * 3 + (q.arm[0] * 10 | 0) + q.term + lift(q))); net.spans.forEach(s => at(s.a.x, s.a.y, s.b.x * 77 + s.b.y + lift(s.b))); }
   }
