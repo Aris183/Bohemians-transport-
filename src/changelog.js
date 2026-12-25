@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.172', d: '25. 12. 2026', name: 'Předjíždění', items: [
+    'Auta a autobusy <b>předjíždějí</b> pomalejší i stojící vozidla, když je v protisměru dost daleko volno. Nová rychlá auta tak nezdržují staré pomalé vozy.',
+    'Protijedoucí má přednost. Přes přejezd, most, tunel a zatáčku se nepředjíždí.',
+    'U obsazené zastávky auto po chvíli čekání zastaví vedle, když je tam volno, a neprojede skrz.',
+  ] },
   { v: '0.171', d: '25. 12. 2026', name: 'Létání: škody jdou přepnout kdykoli', items: [
     'V okně letadla a vrtulníku je tlačítko <b>💥 Se škodami / 🛟 Bezpečně</b>. Přepneš jím režim i za letu.',
     'Dřív se hra na bezpečný režim zeptala jen poprvé a změnit ho šlo jen v Nastavení.',

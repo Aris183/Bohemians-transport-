@@ -17,7 +17,7 @@ import { destroyVehicle, breakGates, playSound } from './wreck.js';
 import { spend } from './buildings.js';
 import { flyOver } from './fly.js';
 import { liftUp } from './lift.js';
-import { isTrain, isPlane, isPax, isBus, curStop, ordersOf, stationById, advance, vehName, lenOf, hasRoute, LANE } from './trucks.js';
+import { isTrain, isPlane, isPax, isBus, curStop, ordersOf, stationById, advance, vehName, lenOf, hasRoute, LANE, laneOf } from './trucks.js';
 
 const LEAVE = 8;        // kolik kroků se musí držet plyn, aby vozidlo odjelo z rozdělané nakládky (ťuknutí ji nepřeruší)
 const WHEEL = 0.65, WHEEL_STEP = 0.05;   // největší natočení kol (rad) a jeho změna za krok
@@ -75,7 +75,7 @@ function bodies(k) {
     if (v === k || !v.out || isPlane(v) || v.heli || v.ship) continue;
     if (isTrain(v)) { const p = trainPoints(v); p.forEach((q, i) => { out.push([q.x, q.y, v]); const r = p[i + 1]; if (r) for (const t of [0.25, 0.5, 0.75]) out.push([q.x + (r.x - q.x) * t, q.y + (r.y - q.y) * t, v]); }); continue; }
     if (Math.abs(v.x - k.x) > 3 || Math.abs(v.y - k.y) > 3) continue;
-    const off = offRoad(v), f = FACE[v.face || 0], c = off ? Math.cos(headingOf(v)) : f[0], s = off ? Math.sin(headingOf(v)) : f[1], x = v.x - (off ? 0 : s * LANE), y = v.y + (off ? 0 : c * LANE), l = lenOf(v) * 0.35;
+    const off = offRoad(v), f = FACE[v.face || 0], c = off ? Math.cos(headingOf(v)) : f[0], s = off ? Math.sin(headingOf(v)) : f[1], x = v.x - (off ? 0 : s * laneOf(v)), y = v.y + (off ? 0 : c * laneOf(v)), l = lenOf(v) * 0.35;
     for (const u of [-l, 0, l]) out.push([x + c * u, y + s * u, v]);
   }
   return out;
@@ -254,7 +254,7 @@ export function takeOver(k) { if (!canDrive(k)) return false; begin(k); return t
 export function takeFree(k) {
   if (!canFree(k)) return false; if (k.drive && k.drive.free) return true;
   const f = FACE[k.face || 0], off = offRoad(k), hd = off ? headingOf(k) : (k.face || 0) * Math.PI / 2; begin(k);
-  if (!off) { k.x -= f[1] * LANE; k.y += f[0] * LANE; }
+  if (!off) { k.x -= f[1] * laneOf(k); k.y += f[0] * laneOf(k); delete k.side; delete k.pass; }
   delete k.back; Object.assign(k.drive, { free: true, hd: wrap(hd), wh: 0, sv: k.v || 0, done: null, bh: 1 }); Object.assign(k, { path: [], rot: 0, queue: 0, gate: 0, gateQ: false, noRoute: false, resv: null }); return true;
 }
 export function setPedals(k, gas, brake, steer = 0) { if (k.drive) { k.drive.gas = gas ? 1 : 0; k.drive.brake = brake ? 1 : 0; k.drive.steer = steer; } }

@@ -19,7 +19,7 @@ import { portSpot, portLinks } from './ships.js';
 import { state } from './state.js';
 import { cam } from './camera.js';
 import { hash } from './generation.js';
-import { LANE, lenOf, effWagons, locoOf, capOf, modelOf } from './trucks.js';
+import { LANE, laneOf, lenOf, effWagons, locoOf, capOf, modelOf } from './trucks.js';
 import { signalLights, consistTrail } from './traffic.js';
 import { signalPose } from './sigpose.js';
 import { signalPost } from './icons.js';
@@ -726,7 +726,7 @@ function truck(k) {
   const bus = k.type === 'bus', f = k.face || 0;
   const off = offRoad(k), hd = off ? headingOf(k) : 0, sunk = k.sink ? k.sink.n / SINK_STEPS : 0;   // mimo trasu (drive.js) je poloha přesná a auto může být natočené jakkoli
   const v3 = view3d.road && view3d.heading ? view3d.heading(k) : null, dx = v3 === null ? FACE[f][0] : Math.cos(v3), dy = v3 === null ? FACE[f][1] : Math.sin(v3), fx = off ? 0 : dx, fy = off ? 0 : dy;   // 3D model zatáčí plynule (jen kresba)
-  const cx = k.x + 0.5 - fy * LANE, cy = k.y + 0.5 + fx * LANE, gz = GV(cx, cy), sp = P(cx, cy), lift = truckLift(k.x + 0.5, k.y + 0.5) + gz;
+  const cx = k.x + 0.5 - fy * laneOf(k), cy = k.y + 0.5 + fx * laneOf(k), gz = GV(cx, cy), sp = P(cx, cy), lift = truckLift(k.x + 0.5, k.y + 0.5) + gz;
   if (k.sink) sinkRings(sp[0], sp[1] - gz, k.sink.n);
   ctx.save(); if (sunk) { ctx.beginPath(); ctx.rect(sp[0] - 40, sp[1] - gz - 60, 80, 62); ctx.clip(); ctx.globalAlpha *= 1 - sunk * 0.4; }
   const cap = capOf(k) || 20, v = v3 !== null && { id: modelOf(k).id, cargo: k.cargo || 'wood', load: k.load || 0, cap, heading: v3, rise: k.sink ? 0 : roadRise(k.x + 0.5, k.y + 0.5, dx, dy) };

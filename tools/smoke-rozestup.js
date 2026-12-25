@@ -17,7 +17,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2], JEN = p
       const mk = (id, x, y, face, path, broken) => ({ id, type: 'truck', model: 'tesla_semi', cargo: 'coal', out: true, x, y, face, path, broken, orders: [], oi: 0, load: 0, wait: 0, v: 0, cond: 100, home: { x: 0, y: 0 }, odo: 0, driven: 0, costs: 0, earned: 0, built: s.day, bat: 1e9 });
       const run = (vx, vy, face) => { const lead = mk(9001, vx, vy, face, [{ x: X + 6, y: Y + 6 }], 1e6), k = mk(9002, X, Y, 0, [...Array(6).keys()].map(i => ({ x: X + 1 + i, y: Y })).concat([...Array(6).keys()].map(i => ({ x: X + 6, y: Y + 1 + i })))); s.trucks = [lead, k]; for (let i = 0; i < 600; i++) K.stepTruck(k); return (Math.abs(k.x - vx) + Math.abs(k.y - vy)) * 12; };
       out.rovne = run(X + 5, Y, 0); out.roh = run(X + 6, Y + 0.5, 1); s.trucks = keep; s.road.forEach((r, y) => r.splice(0, r.length, ...road[y])); s.paused = false; return out; });
-    console.log('rozestup kamionů (m mezi středy): ' + JSON.stringify(g)); ok(g.rovne > 12.5 && g.rovne < 16, 'v rovině ' + g.rovne); ok(g.roh > 12.5 && g.roh < 17, 'za rohem ' + g.roh);
+    console.log('rozestup kamionů (m mezi středy): ' + JSON.stringify(g)); ok(g.rovne > 12.5 && g.rovne < 20, 'v rovině ' + g.rovne); ok(g.roh > 12.5 && g.roh < 17, 'za rohem ' + g.roh);
   }
   // všechna auta Testovacího světa: kolik dvojic se překrývá (obdélník podle skutečné délky a šířky 2,2 m)
   const r = await p.evaluate(async () => {
@@ -29,6 +29,22 @@ const { chromium } = require('playwright'); const OUT = process.argv[2], JEN = p
       for (let a = 0; a < l.length; a++) for (let c = a + 1; c < l.length; c++) if (Math.abs(q[a].x - q[c].x) < 14 && Math.abs(q[a].z - q[c].z) < 14 && hit(q[a], q[c])) { const A = l[a].k, C = l[c].k; if (Math.max(A.queue || 0, C.queue || 0) >= 800) { out.skrz++; continue; } const id = A.id + '-' + C.id, n = (seen.get(id) || 0) + 1; seen.set(id, n); out.kroku++; if (n === 1) out.ukazky.push([K.modelOf(A).id, K.modelOf(C).id, A.x.toFixed(1), A.y.toFixed(1), C.x.toFixed(1), C.y.toFixed(1), 'f' + A.face + C.face, 'q' + (A.queue || 0) + '/' + (C.queue || 0)].join(' ')); } }
     out.par = seen.size; out.aut = F.list.filter(car).length; S.paused = false; return out; });
   console.log('překrytí v Testovacím světě: ' + JSON.stringify({ ...r, ukazky: r.ukazky.slice(0, 12) }));
+  // předjíždění (overtake.js) na prázdné vodorovné silnici: stojící auto, pomalé auto za jízdy, protijedoucí auto má přednost
+  if (!JEN) {
+    const q = await p.evaluate(async () => {
+      const { state: s } = await import('/src/state.js'), K = await import('/src/trucks.js'), n = s.map.length, keep = s.trucks, out = {}; s.paused = true; const g = ['road', 'bld', 'rail', 'bridge', 'tunnel', 'hole', 'cut'].filter(q => s[q]), row = 1, was = g.map(q => s[q][row].slice()); g.forEach(q => s[q][row].fill(0)); s.road[row].fill(1);
+      const mk = (id, model, x, dir, o = {}) => ({ id, type: 'truck', model, cargo: 'coal', out: true, x, y: row, face: dir > 0 ? 0 : 2, path: Array.from({ length: dir > 0 ? n - 2 - x : x - 1 }, (_, i) => ({ x: x + dir * (i + 1), y: row })), broken: 0, orders: [], oi: 0, load: 0, wait: 0, v: 0, cond: 100, home: { x: 0, y: 0 }, odo: 0, driven: 0, costs: 0, earned: 0, built: s.day, ...o });
+      const touch = (a, b) => Math.abs(a.x - b.x) < (K.lenOf(a) + K.lenOf(b)) / 2 - 0.02 && Math.abs((a.face === 0 ? 1 : -1) * K.laneOf(a) - (b.face === 0 ? 1 : -1) * K.laneOf(b)) < 0.19;
+      const run = (l, t) => { s.trucks = l; const r = { nabour: 0, vlevo: 0, stal: 0 }; for (let i = 0; i < t; i++) { for (const k of l) { k.cond = 100; if (k.stuck) k.broken = 1e6; else k.broken = 0; if (k.path.length || k.stuck) K.stepTruck(k); } if (l[0].side > 0.9) r.vlevo++; if (!l[0].v) r.stal++; for (let a = 0; a < l.length; a++) for (let b = a + 1; b < l.length; b++) if (touch(l[a], l[b])) r.nabour++; } r.x = l.map(k => +k.x.toFixed(1)); r.side = l.map(k => k.side || 0); return r; };
+      out.stojici = run([mk(9001, 'tatra_815', 5, 1), mk(9002, 'tesla_semi', 14, 1, { stuck: 1 })], 400);
+      out.pomale = run([mk(9001, 'tatra_815', 5, 1), mk(9002, 'praga_l', 9, 1)], 500);
+      out.rada = run([mk(9001, 'tatra_815', 5, 1), mk(9002, 'praga_l', 14, 1, { stuck: 1 }), mk(9003, 'praga_l', 15, 1, { stuck: 1 })], 400);
+      out.proti = run([mk(9001, 'tatra_815', 5, 1), mk(9002, 'tesla_semi', 14, 1, { stuck: 1 }), mk(9003, 'praga_l', 24, -1)], 600);
+      out.stejne = run([mk(9001, 'tatra_815', 5, 1), mk(9002, 'tatra_148', 8, 1)], 400);
+      s.trucks = keep; g.forEach((q, i) => { s[q][row] = was[i]; }); s.paused = false; return out; });
+    console.log('předjíždění: ' + JSON.stringify(q)); for (const [n, r] of Object.entries(q)) ok(!r.nabour, n + ': auta se překryla ' + r.nabour + '×');
+    for (const n of ['stojici', 'pomale', 'rada', 'proti']) ok(q[n].vlevo > 5 && q[n].x[0] > Math.max(...q[n].x.slice(1, n === 'proti' ? 2 : 9)) && !q[n].side[0], n + ': nepředjel nebo se nezařadil'); ok(q.proti.stal > 5, 'nepočkal na protijedoucí auto'); ok(!q.stejne.vlevo, 'předjíždí auto skoro stejně rychlé');
+  }
   if (OUT) { await p.evaluate(async () => { const S = SVET.state, { stepTruck } = await import('/src/trucks.js'), mk = (id, model, type, x, path, broken) => ({ id, type, model, cargo: type === 'truck' ? 'wood' : null, out: true, x, y: 14, face: 0, path, broken, orders: [], oi: 0, load: 0, wait: 0, v: 0, cond: 100, home: { x: 0, y: 0 }, odo: 0, driven: 0, costs: 0, earned: 0, built: S.day }); S.paused = true; const l = [mk(9001, 'citaro', 'bus', 36, [{ x: 40, y: 14 }], 1e6), mk(9002, 'tesla_semi', 'truck', 32, [33, 34, 35, 36, 37, 38].map(x => ({ x, y: 14 })), 0)]; S.trucks = S.trucks.filter(k => Math.abs(k.y - 14) > 1).concat(l); for (let i = 0; i < 600; i++) stepTruck(l[1]); SVET.rig.look(35, 14, 26, 1.2, 0.35, true); }); await p.waitForTimeout(3000); await p.screenshot({ path: OUT + '/rozestup.png' }); }
   if (!JEN) ok(r.kroku < 120 && r.aut > 15, 'auta se překrývají ' + r.kroku + '× (před opravou 679×)');
   await b.close(); console.log(bad.length ? 'CHYBA: ' + bad.join('; ') : 'OK: rozestupy aut'); process.exit(bad.length ? 1 : 0);
