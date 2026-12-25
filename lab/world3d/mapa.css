@@ -19,3 +19,5 @@
 #mapCard.hintc { right: auto; max-width: 62%; border: 0; background: rgba(20, 28, 26, .75); padding: 5px 9px; font-size: 12.5px; pointer-events: none; } #mapCard .f { color: #ffae2b; } #mapCard .o { color: #58b8ff; }
 @media (orientation: portrait) { #mapa { flex-direction: column-reverse; } #mapSide { width: auto; height: 46%; border-right: 0; border-top: 1px solid rgba(255, 255, 255, .14); } #mapList { grid-template-columns: repeat(4, 1fr); } #mapB span { display: none; } }
 @media (max-width: 480px) { #mapB { padding: 0 6px; } }
+/* Názvy zastávek hráče (stoplabels.js): proužek vlevo v barvě firmy */
+#stops { position: fixed; inset: 0; overflow: hidden; pointer-events: none; } #stops div { position: absolute; left: 0; top: 0; height: 24px; padding: 0 9px 0 7px; border-left: 6px solid var(--f, #eef2e6); border-radius: 5px; background: rgba(16, 26, 36, .84); font: 600 13px/24px system-ui, sans-serif; white-space: nowrap; will-change: transform; }

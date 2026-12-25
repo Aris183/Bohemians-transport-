@@ -11,7 +11,7 @@ import { keep, touching } from './keepscroll.js';
 import { runningOf } from './economy.js';
 import { evModel, isEv, depotLines, depotPower, depotFix, batIcon } from './ebus.js';
 import { wagonsOn } from './import.js';
-import { buyShip, shipModel, buyEv, buyPlane, buyTruck, buyPlankTruck, buyCoalTruck, buyStoneTruck, buyBrickTruck, buyGrainTruck, buyFoodTruck, buyOreTruck, buySteelTruck, buyGoodsTruck, buyWaterTruck, buyHopTruck, buyBeerTruck, buyWineTruck, buyMailTruck, buyBus, buyTrain, addWagon, removeWagon, sellTruck, dispatchTruck, recallTruck,
+import { buyShip, shipModel, buyEv, buyPlane, buyTruck, buyPlankTruck, buyCoalTruck, buyStoneTruck, buyBrickTruck, buyGrainTruck, buyFoodTruck, buyOreTruck, buySteelTruck, buyGoodsTruck, buyWaterTruck, buyHopTruck, buyBeerTruck, buyWineTruck, buyMailTruck, buyBus, buyMinibus, buyTrain, addWagon, removeWagon, sellTruck, dispatchTruck, recallTruck,
   trucksOf, suggestRoute, wagonsForRoute, vehName, isTrain, isBus, isMail, locoOf, wagCount, maxWagons, capOf, truckStatus, currentYear, sellPrice, roadModel, modelPrice, locoSold } from './trucks.js';
 
 let api = null;                       // { h, btn, el, say, refresh, openTruck } (z interface.js)
@@ -59,8 +59,10 @@ const ROAD = [
   { id: 'goods',  icon: '📦', name: 'Nákladní auto – výrobky', buy: buyGoodsTruck, price: () => COST.truck, cap: TRUCK_CAP + ' ks', route: 'z továrny do města' },
   { id: 'planks', icon: '📦', name: 'Nákladní auto – prkna',  buy: buyPlankTruck, price: () => COST.truck, cap: TRUCK_CAP + ' ks', route: 'z pily do města' },
   { id: 'mail',   icon: '✉️', name: 'Poštovní auto',          buy: buyMailTruck,  price: () => COST.truck, cap: MAIL_CAP + ' ks pošty', route: 'mezi městy (pošta z osobních zastávek)' },
-  { id: 'bus',    icon: '🚌', name: 'Autobus',                buy: buyBus,        price: () => COST.bus,   cap: BUS_CAP + ' míst', route: 'mezi městy (cestující)' },
+  { id: 'bus',    icon: '🚌', name: 'Autobus',                buy: buyBus,        price: () => COST.bus,   cap: BUS_CAP + ' míst', route: 'mezi městy nebo po velkém městě (cestující)' },
+  { id: 'minibus', icon: '🚐', name: 'Malý autobus',          buy: buyMinibus,    price: () => COST.bus,   cap: 'míň míst', route: 'po městě nebo na slabé lince (cestující)' },
 ];
+const seats = id => id === 'bus' || id === 'minibus', soldAs = id => (seats(id) ? id : 'truck');   // autobusy mají místa, ostatní auta vozí náklad
 // Karta ⓘ „Historie“: skutečné údaje o modelu (výrobce, roky výroby, vyrobené kusy, popis, zdroj). Rozklikává se.
 function histCard(v) {
   const i = v && v.info; if (!i) return '';
@@ -81,15 +83,15 @@ function listFor(depot) {
   if (depot.air) { const l = planesIn(depot, currentYear()); return l.length ? l.map(m => ({ kind: 'road', r: { id: 'plane', buy: d => buyPlane(d, m), cap: m.cap + ' míst', route: m.big ? 'mezi velkými letišti v různých městech' : 'mezi letišti v různých městech (malými i velkými)' }, m, name: m.name + (m.big ? ' – velké' : ' – malé'), icon: m.big ? '✈️' : '🛩️', price: modelPrice(m), ok: true })) : [{ head: noPlaneText() }]; }
   if (depot.heli) { const l = helisIn(currentYear()); return l.length ? l.flatMap(m => [0, 1].map(mail => ({ kind: 'road', r: { id: 'plane', buy: d => buyHeli(d, m, mail), cap: m.cap + (mail ? ' ks pošty' : ' míst'), route: 'mezi heliporty v různých městech' }, m, name: m.name + (mail ? ' – pošta' : ' – cestující'), icon: mail ? '✉️' : '🚁', price: modelPrice(m), ok: true })))
     : [{ head: '🚁 Je rok ' + currentYear() + ' a vrtulníky se neprodávají. První přijde v roce ' + HELI.year + '.' }]; }
-  if (!depot.rail && evTab && evSold()) return ROAD.map(r => ({ r, m: evModel(r.id === 'bus' ? 'bus' : 'truck') })).filter(q => q.m).map(({ r, m }) => ({ kind: 'road', r, m, name: '⚡ ' + r.name + ' (' + m.name + ')', icon: r.icon, price: modelPrice(m), ok: true }));
-  if (!depot.rail) return ROAD.map(r => { const m = roadModel(r.id === 'bus' ? 'bus' : 'truck'); return { kind: 'road', r, m, name: r.name + ' (' + m.name + ')', icon: r.icon, price: modelPrice(m), ok: true }; });   // nabízí se nejnovější model, který se v tomto roce prodává (eras.js)
+  if (!depot.rail && evTab && evSold()) return ROAD.map(r => ({ r, m: evModel(soldAs(r.id)) })).filter(q => q.m).map(({ r, m }) => ({ kind: 'road', r, m, name: '⚡ ' + r.name + ' (' + m.name + ')', icon: r.icon, price: modelPrice(m), ok: true }));
+  if (!depot.rail) return ROAD.map(r => { const m = roadModel(soldAs(r.id)); return { kind: 'road', r, m, name: r.name + ' (' + m.name + ')', icon: r.icon, price: modelPrice(m), ok: true }; });   // nabízí se nejnovější model, který se v tomto roce prodává (eras.js)
   const year = currentYear();
   return [{ head: 'Lokomotivy' }, ...LOCOS.filter(l => locoOn(l, year)).map(l => ({ kind: 'loco', l, name: l.name, icon: LOCO_ICON[l.kind], price: l.cost, ok: year >= l.year, note: year < l.year ? 'od roku ' + l.year : kmhOf(l.speed) + ' km/h' })),
     { head: 'Vagóny' }, ...wagonsOn().map(w => ({ kind: 'wagon', w, name: w.name, icon: w.icon, price: w.cost, ok: true, note: w.cap + ' ' + (w.cargo === 'pax' ? 'míst' : 'ks') }))];
 }
 const isItem = e => !e.head;
 // Klíč obrázku (thumbs.js) položky v okně Nová vozidla.
-const picOf = (e, depot) => (depot.air ? 'A' + e.m.id : depot.heli ? 'H' + e.m.id : depot.port ? 'S' + e.m.id + '.' + (e.r.cargo || 'pax') : e.r.id === 'bus' ? 'B' + e.m.id : 'T' + e.m.id + '.' + e.r.id);
+const picOf = (e, depot) => (depot.air ? 'A' + e.m.id : depot.heli ? 'H' + e.m.id : depot.port ? 'S' + e.m.id + '.' + (e.r.cargo || 'pax') : seats(e.r.id) ? 'B' + e.m.id : 'T' + e.m.id + '.' + e.r.id);
 
 // Který vlak dostane nový vagón: vybraný v depu, jinak poslední koupený v depu.
 function wagonTarget(depot) {
@@ -212,7 +214,7 @@ function renderRoadNew(depot) {
   nv.appendChild(det);
   let label = 'Postavit', msg = '', can = state.money >= e.price && e.ok, act;
   if (e.kind === 'road') {
-    det.innerHTML = th(picOf(e, depot), e.icon, ' big') + '<b>' + e.name + '</b><br>Cena: <b>' + e.price + ' Kč</b> · Rychlost: ' + kmhOf(e.m.speed) + ' km/h<br>Kapacita: ' + (e.r.id === 'mail' || e.r.id === 'plane' ? e.r.cap : e.m.cap + (e.r.id === 'bus' || e.r.id === 'shipPax' ? ' míst' : ' ks')) + '<br>Provoz: ' + Math.round(r.truck * (e.m.run || 1)) + ' Kč/měs.' + (r.perTile ? ' + ' + (Math.round(r.perTile * (e.m.tile || 1) * 10) / 10).toLocaleString('cs-CZ') + ' Kč/pole' : '') + ' · životnost ' + TRUCK_LIFE + ' let<br>' + (el2 ? 'Dojezd: <b>' + el2.range + ' polí</b> · nabití ' + Math.ceil(el2.mwh / el2.mw / DAY_TICKS) + ' dny v depu, bere ' + el2.mw.toLocaleString('cs-CZ') + ' MW<br>' + (depotPower(depot) === 'ok' ? '🟢 V tomto depu se nabije.' : '🔴 <b class="neg">Tady se nenabije:</b> ' + depotFix(depot) + '.') + '<br>' : '') + '<small>' + (depot.port ? 'Pluje ' : 'Jezdí ') + e.r.route + '.</small>';
+    det.innerHTML = th(picOf(e, depot), e.icon, ' big') + '<b>' + e.name + '</b><br>Cena: <b>' + e.price + ' Kč</b> · Rychlost: ' + kmhOf(e.m.speed) + ' km/h<br>Kapacita: ' + (e.r.id === 'mail' || e.r.id === 'plane' ? e.r.cap : e.m.cap + (seats(e.r.id) || e.r.id === 'shipPax' ? ' míst' : ' ks')) + '<br>Provoz: ' + Math.round(r.truck * (e.m.run || 1)) + ' Kč/měs.' + (r.perTile ? ' + ' + (Math.round(r.perTile * (e.m.tile || 1) * 10) / 10).toLocaleString('cs-CZ') + ' Kč/pole' : '') + ' · životnost ' + TRUCK_LIFE + ' let<br>' + (el2 ? 'Dojezd: <b>' + el2.range + ' polí</b> · nabití ' + Math.ceil(el2.mwh / el2.mw / DAY_TICKS) + ' dny v depu, bere ' + el2.mw.toLocaleString('cs-CZ') + ' MW<br>' + (depotPower(depot) === 'ok' ? '🟢 V tomto depu se nabije.' : '🔴 <b class="neg">Tady se nenabije:</b> ' + depotFix(depot) + '.') + '<br>' : '') + '<small>' + (depot.port ? 'Pluje ' : 'Jezdí ') + e.r.route + '.</small>';
     det.insertAdjacentHTML('beforeend', histCard(e.m));
     act = () => el2 ? buyEv(depot, e.r.id) : e.r.buy(depot);
   } else if (e.kind === 'loco') {

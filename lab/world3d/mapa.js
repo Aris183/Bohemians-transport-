@@ -7,6 +7,7 @@ import { S3, keepView } from './main.js';
 import { M } from './land.js';
 import { filter, filtered, activeCargo, plants, townList, kinds, cargos, sources, targets, links, goods, stock, served, role, kindIcon, kindCol, kindName, cargoIcon, up, FROM, TO } from './mapdata.js';
 import { initLabels, labelsFrame, hideLabels, relabel } from './labels.js';
+import { initStopLabels, stopLabelsFrame, hideStopLabels } from './stoplabels.js';
 
 const el = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v, DARK = '#16211e';
 let win, cv, g, base = null, baseAt = 0, drawn = 0, open = false, W = 1, H = 1, dpr = 1, k = 1, ox = 0, oy = 0, zoom = 1, cx = 0.5, cy = 0.5, sel = null, dots = [], label = '';   // k = px na pole, (ox, oy) = roh mapy na plátně, (cx, cy) = střed výřezu v podílu mapy
@@ -78,7 +79,7 @@ function mark() {   // tlačítko nahoře připomíná zapnutý filtr
   const c = activeCargo(), t = c ? cargoIcon(c) + ' ' + up(CARGO[c].name) : filtered() ? 'Filtr' : 'Mapa', b = el('mapB'); if (t === label) return; label = t; b.innerHTML = '🗺️<span>&nbsp;' + t + '</span>'; b.classList.toggle('on', filtered());
 }
 // ---------- otevření, posun a klepnutí ----------
-export function toggleMap(on = !open) { open = on; win.hidden = !on; if (!on) { relabel(); return; } sel = null; zoom = 1; cx = cy = 0.5; baseAt = -1e9; drawn = 0; plants(true); hideLabels(); fill(); }
+export function toggleMap(on = !open) { open = on; win.hidden = !on; if (!on) { relabel(); return; } sel = null; zoom = 1; cx = cy = 0.5; baseAt = -1e9; drawn = 0; plants(true); hideLabels(); hideStopLabels(); fill(); }
 export const mapState = () => ({ open, zoom, sel, at: p => [U(p.x, p.y), V(p.x, p.y)] });   // pro testy
 function go(x, y, d) { const r = S3.rig; r.follow = null; r.look(x, y, Math.min(r.gd, d)); drawn = 0; }
 function tap(u, v) {
@@ -103,12 +104,12 @@ function bind() {
   addEventListener('keydown', e => { if (!open) return; if (e.key === 'Escape') toggleMap(false); e.stopImmediatePropagation(); }, true);   // na počítači: Esc zavře mapu a klávesy zatím nehýbou kamerou
 }
 export function mapFrame(t) {
-  if (!open) { labelsFrame(t); if (t - drawn > 1000) { drawn = t; mark(); } return; }
+  if (!open) { labelsFrame(t); stopLabelsFrame(t); if (t - drawn > 1000) { drawn = t; mark(); } return; }
   if (t - drawn < 100) return; if (sel && !sel.town && !(state.inds[sel.key] || []).includes(sel.m)) { sel = null; card(); } drawn = t; if (sel) sel = (sel.town ? townList() : plants()).find(p => p.m === sel.m) || null; draw(t);
 }
 export function initMap() {
   win = document.createElement('div'); win.id = 'mapa'; win.hidden = true; win.setAttribute('role', 'dialog'); win.setAttribute('aria-label', 'Přehledová mapa');
   win.innerHTML = '<div id="mapSide"><div class="r tabs"><button data-tab="kinds">🏭 Podniky</button><button data-tab="cargo">📦 Zboží</button></div><div id="mapList"></div><div class="r"><button id="mapAll">Vše</button><button id="mapNone">Nic</button><button id="mapClr">Zrušit výběr</button><button id="mapLab" aria-label="Popisky ve 3D krajině"></button></div></div><div id="mapView"><canvas></canvas><div id="mapZoom"><button id="mapX" aria-label="Zavřít mapu">✕</button><button id="mapIn" aria-label="Přiblížit mapu">＋</button><button id="mapOut" aria-label="Oddálit mapu">－</button></div><div id="mapCard"></div></div>';
-  document.body.append(win); cv = win.querySelector('canvas'); g = cv.getContext('2d'); initLabels(); bind();
+  document.body.append(win); cv = win.querySelector('canvas'); g = cv.getContext('2d'); initLabels(); initStopLabels(); bind();
   const b = document.createElement('button'); b.id = 'mapB'; b.setAttribute('aria-label', 'Přehledová mapa a filtr podniků'); b.onclick = () => { b.blur(); toggleMap(true); }; el('sp').after(b); mark();
 }

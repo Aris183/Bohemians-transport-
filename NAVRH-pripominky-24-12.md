@@ -57,6 +57,6 @@
 - ☐ Další stavby z `NAVRH-mista.md`.
 
 ## 10. Městská doprava (25. 12.)
-- ☐ Autobus vozí lidi i v rámci jednoho města.
-- ☐ Zastávky hráče jsou poznat: vlastní označník s názvem.
-- ☐ Menší autobusy pro méně lidí s nižšími provozními náklady, které se ve městě vyplatí.
+- ✅ Autobus vozí lidi i v rámci jednoho města.
+- ✅ Zastávky hráče jsou poznat: vlastní označník s názvem.
+- ✅ Menší autobusy pro méně lidí s nižšími provozními náklady, které se ve městě vyplatí.

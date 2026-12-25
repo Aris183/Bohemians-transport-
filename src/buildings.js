@@ -1,6 +1,6 @@
 // Stavění, bourání a popis budov.
 // BUILDING_TYPES je připravená na budoucí výrobní řetězce: inputs = co budova spotřebuje, outputs = co vyrobí.
-import { AIR, B, T, DAY_TICKS, COST, CARGO, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, bldH, isAirport, STATION_TYPES, KEEP_CLEAR_DAYS, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, INDUSTRY_TYPES, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, QUARRY_STOCK_MAX, FARM_STOCK_MAX, IRON_STOCK_MAX, STEEL_STOCK_MAX, GOODS_STOCK_MAX, WELL_STOCK_MAX, TOWER_STOCK_MAX, WATER_PER_POP, shaftCost, industryOfCode, wagonsFit, POWER_USE, RENEW, renewOf } from './config.js';
+import { AIR, B, CITY, T, DAY_TICKS, COST, CARGO, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, bldH, isAirport, STATION_TYPES, KEEP_CLEAR_DAYS, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, INDUSTRY_TYPES, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, QUARRY_STOCK_MAX, FARM_STOCK_MAX, IRON_STOCK_MAX, STEEL_STOCK_MAX, GOODS_STOCK_MAX, WELL_STOCK_MAX, TOWER_STOCK_MAX, WATER_PER_POP, shaftCost, industryOfCode, wagonsFit, POWER_USE, RENEW, renewOf } from './config.js';
 import { state, notify } from './state.js';
 import { book } from './finance.js';
 import { planWire, commitWire, dropWire } from './wire.js';
@@ -20,7 +20,7 @@ import { T_MAX } from './curves.js';
 import { forestNear, hasLoadStop } from './production.js';
 import { townOfHouse, houseType, housePop, houseYear } from './towns.js';
 import { styleAt } from './houseart.js';
-import { stationGone, stationBack } from './trucks.js';
+import { stationById, stationGone, stationBack } from './trucks.js';
 import { borderInfo, importStationLines, cargoOn, oreAbroad } from './import.js';
 import { breweryInfo, breweryStation } from './brewery.js';
 import { nuclearInfo } from './nuclear.js';
@@ -32,6 +32,8 @@ import { houseDemolition, houseGone, noteTrees, ratingLine, plantTown, bribeTown
 import { castleRows } from './castles.js';
 import { cityBridge, cityBridgeName } from './praha.js';
 import { sightInfo, sightTitle } from './sightinfo.js';
+import { defaultName } from './stopname.js';
+import { cityMonth, cityText, hasCityLine, roadStop } from './mhd.js';
 import { catchment, townReach, paxPerMonth, townById, waitingText } from './passengers.js';
 
 export const BUILDING_TYPES = {
@@ -476,8 +478,9 @@ export function confirmGhost() {
   else if (g.mode === 'depot' || g.mode === 'railDepot') state.depots.push({ x: g.x, y: g.y, rail: g.mode === 'railDepot', face: g.face });
   else {
     const id = state.nextStationId++, st = STATION_TYPES[g.mode];
-    state.stations.push({ id, x: g.x, y: g.y, kind: c.kind, size: st.size, axis: c.axis || null, rail: !!st.rail, name: (st.rail ? 'Nádraží ' : 'Zastávka ') + id });
-    msg = 'Postavena <b>' + (st.rail ? 'Nádraží ' : 'Zastávka ') + id + '</b> (' + st.name.toLowerCase() + (c.kind === 'pax' ? ')' + paxNote(g.x, g.y, st.size) + '.' : ', ' + KIND_NAMES[c.kind] + ').');
+    state.stations.push({ id, x: g.x, y: g.y, kind: c.kind, size: st.size, axis: c.axis || null, rail: !!st.rail, name: '' });
+    const ns = state.stations[state.stations.length - 1]; ns.name = defaultName(ns, c.kind === 'pax' ? townById(townReach(ns).town) : null);
+    msg = (st.rail ? 'Postaveno <b>' : /^Zastávka/.test(ns.name) ? 'Postavena <b>' : 'Postavena zastávka <b>') + ns.name + '</b> (' + st.name.toLowerCase() + (c.kind === 'pax' ? ')' + paxNote(g.x, g.y, st.size) + '.' : ', ' + KIND_NAMES[c.kind] + ').');
   }
   if (STATION_TYPES[g.mode]) msg += stationBack(state.stations[state.stations.length - 1]);
   touchPower(); state.ghost = null; state.mode = null; state.redraw = true;
@@ -799,6 +802,8 @@ function portInfo(o) {
   if (link.length) r.lines.push('<b>Překládka s auty a vlaky:</b> ' + link.map(s => s.name).join(', ') + (extra.length ? ' <small>(ve skladu ' + extra.map(([c, n]) => CARGO[c].name + ' ' + n).join(', ') + ')</small>' : ''));
   return r;
 }
+// Jízdy po městě (mhd.js): kdo čeká a kolik jich asi bývá; bez městské linky rada, jak ji založit.
+const cityLines = st => !roadStop(st) || !(townReach(st).town > 0) ? [] : ['<b>Po městě:</b> ' + (st.city ? 'čeká ' + cityText(st) + ' <small>(asi ' + cityMonth(st) + ' lidí měsíčně)</small>' : hasCityLine(st, stationById, q => townReach(q).town) ? 'zatím nikdo <small>(linka tu jezdí, lidé se teprve začnou scházet)</small>' : '<small>nikdo – městská linka tu nejezdí. Dej autobusu do trasy dvě nebo víc zastávek v tomhle městě, aspoň ' + CITY.minDist + ' pole od sebe.</small>')];
 function stationLines(st) {
   const using = state.trucks.filter(k => (k.orders || []).some(o => o.id === st.id)).length, sz = st.size || 2;
   const lines = ['<b>Druh:</b> ' + (st.kind === 'rail' ? 'společné (zboží, cestující, pošta)' : st.kind === 'pax' ? 'osobní' : 'nákladní') + ', ' + (st.port ? 'přístav' : st.rail ? 'nádraží (na koleji)' : sz === 1 ? 'průjezdná (na silnici)' : 'velká 2×2')];
@@ -811,7 +816,7 @@ function stationLines(st) {
       lines.push('<b>Město:</b> ' + t.name, '<b>V dosahu:</b> ' + c.houses + ' domů, ' + c.pop + ' obyvatel (asi ' + paxPerMonth(c) + ' cestujících měsíčně)');
       if (state.towns.length < 2) lines.push('Na mapě není jiné město, kam by se jezdilo.');
     }
-    lines.push('<b>Čeká:</b> ' + waitingText(st), '<b>Pošta čeká:</b> ' + waitingText(st, 'mail') + ' <small>(odveze ji poštovní auto nebo vagón)</small>', st.rail ? 'Odvezou je osobní vlaky (koupíš v železničním depu) – každý jen ty, kdo chtějí do města druhého nádraží jeho trasy.' : 'Odvezou je autobusy (koupíš v depu) – každý jen ty, kdo chtějí do města druhé zastávky jeho trasy.', ...rivalStopLine(st));
+    lines.push('<b>Čeká:</b> ' + waitingText(st), '<b>Pošta čeká:</b> ' + waitingText(st, 'mail') + ' <small>(odveze ji poštovní auto nebo vagón)</small>', st.rail ? 'Odvezou je osobní vlaky (koupíš v železničním depu) – každý jen ty, kdo chtějí do města druhého nádraží jeho trasy.' : 'Odvezou je autobusy (koupíš v depu) – každý jen ty, kdo chtějí do města druhé zastávky jeho trasy.', ...cityLines(st), ...rivalStopLine(st));
     return { title: st.name, lines };
   }
   const near = (type, code) => state.inds[type].filter(m => rectDist(st.x, st.y, stW(st), m.x, m.y, SIZE[code], stH(st)) <= nearOf(m));

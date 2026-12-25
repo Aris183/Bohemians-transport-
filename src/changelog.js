@@ -2,6 +2,14 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.169', d: '25. 12. 2026', name: 'Městská doprava a malé autobusy', items: [
+    '<b>Autobus vozí lidi i po jednom městě.</b> Stačí dvě nebo víc osobních zastávek aspoň 4 pole od sebe.',
+    '<b>Šest malých autobusů</b> (🚐 v depu), od roku 1918 je vždy aspoň jeden v prodeji: méně míst, nižší cena a zhruba poloviční provoz.',
+    '<b>Tvoje zastávky jsou poznat:</b> označník a stříška v barvě firmy a nad nimi název. Názvy vypneš v Nastavení.',
+    'Zastávky dostávají jména podle města a místa, třeba „Tábor, náměstí“. Přejmenuješ je tlačítkem ✏️.',
+    'Finance mají řádek <b>Městská doprava</b>.',
+    'V Testovacím světě jezdí městská linka v Telči.',
+  ] },
   { v: '0.168', d: '25. 12. 2026', name: 'Suchdol nad Lužnicí a stavby českých měst', items: [
     '<b>Suchdol nad Lužnicí</b> je na každé nové mapě s městy: kostel sv. Mikuláše, radnice, dvorce, škola, hotel Bronec a kaple u mostu, když je poblíž řeka.',
     'V Suchdolu je <b>volné místo pro sídlo firmy</b> a pruh pro trať, město je 40 let nezastaví.',

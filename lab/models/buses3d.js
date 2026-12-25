@@ -3,6 +3,7 @@
 import { both } from './common.js';
 import { road, paint, spin, busBody, M } from './road.js';
 import { E_BUSES } from './electric3d.js';
+import { MINI_BUSES } from './minibus3d.js';
 
 // Kulaté světlomety na oblém čele.
 const eyes = (t, H, y, z, r = 0.13) => both(s => { t.decal(H, 'F', s * z - r - 0.03, s * z + r + 0.03, y - r - 0.03, y + r + 0.03, M.chrome, { nu: 3, r: r * 0.62 }); t.decal(H, 'F', s * z - r, s * z + r, y - r, y + r, M.lamp, { nu: 3, r: r * 0.6, k: 2 }); });
@@ -13,7 +14,7 @@ const frontGlass = (t, H, list, y0, y1, o = {}) => list.forEach(([a, b]) => t.wi
 const rearGlass = (t, H, list, y0, y1, o = {}) => list.forEach(([a, b]) => t.window(H, 'B', a, b, y0, y1, { nu: 2, edge: 0.04, ...o }));
 
 const BUSES = {
-  ...E_BUSES,   // elektrobusy (electric3d.js)
+  ...E_BUSES, ...MINI_BUSES,   // elektrobusy (electric3d.js) a malé autobusy (minibus3d.js)
   // Autobus K1 (zástupný, předloha neexistuje): omnibus počátku 20. let na nákladním podvozku.
   bus_k1: { L: 7.2, make() {
     const t = road(7.2), R = paint(0x7a2a24), C = paint(0xe2d6b0), D = M.frame; t.frame(0.2, 7.0, 0.6, 0.76, 0.4);

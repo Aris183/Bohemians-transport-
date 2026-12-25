@@ -124,6 +124,7 @@ export const RATE = {
   get fuel() { return fr(300); },   // jaderné palivo: málo kusů, vysoká cena (odhad podle vyváženosti hry, ne skutečná cena)
   get paxBase() { return 4 * FARE.people * econ.factor; }, get paxTile() { return 0.55 * FARE.people * econ.factor; },
   get mailBase() { return 6 * FARE.people * econ.factor; }, get mailTile() { return 0.75 * FARE.people * econ.factor; },   // pošta: za kus víc než za cestujícího
+  get cityBase() { return CITY.fare * FARE.people * econ.factor; }, get cityTile() { return CITY.fareTile * FARE.people * econ.factor; },   // jízda po městě (mhd.js): skoro pevná cena
 };
 
 // Druhy mostů (číslo id se ukládá do mapy): cena za pole vody, nejdelší most (polí vody), rychlost aut na mostě (1 = plná), cena zbourání za pole
@@ -203,6 +204,10 @@ export const HOUSE_POP = [0, 4, 10, 24, 60, 0];
 // Cestující: kolik obyvatel v dosahu osobní zastávky (NEAR polí) dá 1 cestujícího měsíčně; kolik jich nejvýš čeká na zastávce
 export const PAX_PER_POP = 16;   // od 0.121 dvojnásobek: spojení dvou vesnic se samo nezaplatí (staví se kvůli růstu města), velké město uživí víc autobusů
 export const PAX_WAIT_MAX = 100;
+// Městská doprava (mhd.js): minDist = nejmenší vzdálenost zastávek v polích a overlap = největší společný díl dosahu, aby mezi nimi někdo jel (jinak dojde pěšky), walk = o kolik polí dál už jedou všichni,
+// perPop = obyvatel v dosahu na 1 cestu měsíčně (jako PAX_PER_POP), half = kolik obyvatel u cílových zastávek vzbudí polovinu zájmu, max = nejvíc lidí čeká (zvlášť od cest do jiných měst), fare a fareTile = jízdné (násobí se FARE.people),
+// patience = o kolik déle než u jiné linky smí jízda trvat za plnou cenu, grow = jakým dílem se cestující po městě počítá do růstu města a hodnocení.
+export const CITY = { minDist: 4, overlap: 0.5, walk: 6, perPop: 5, half: 150, max: 50, fare: 1.6, fareTile: 0.55, patience: 1.5, grow: 0.25 };
 export const MAIL_PER_POP = 20, MAIL_WAIT_MAX = 60, MAIL_CAP = 20;   // obyvatel na 1 kus pošty měsíčně; nejvíc čeká na zastávce; kapacita poštovního auta
 // Růst měst. Co se do města vozí, patří do tří skupin (GROWTH_GROUPS) a v každé stačí jedna věc. Nic není povinné, každá skupina růst zrychlí.
 // Počet herních dní mezi dvěma kroky růstu: bez obsluhy GROWTH_IDLE_DAYS, jinak GROWTH_BASE_DAYS / (1 + součet přínosů skupin), nejméně GROWTH_MIN_DAYS.

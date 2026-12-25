@@ -3,6 +3,7 @@ import { hqLook, inkOn, logoBits } from './hqart.js';
 import { hopStage, vineStage, VINE_COL } from './breweryart.js';
 import { B, SIZE, TILE_M } from './config.js';
 import { block, mark, deco, loft, tube, post } from './cab3d.js';
+import { ownSign } from './stopsign.js';
 
 const GLASS = '#7fa9c0', DOOR = '#5e3d26', LIT = '#e8cf8c';
 const cache = new Map(), once = (key, fn) => { let m = cache.get(key); if (!m) cache.set(key, m = fn()); return m; };
@@ -112,7 +113,7 @@ export function platformModel(n) {
 }
 function sign(a, l, h, w) { const b = block(a - w / 2, a + w / 2, l - 0.05, l + 0.05, h - 0.75, h, '#f2c14e', { bottom: true }); mark(b, 'side', a - w * 0.36, a + w * 0.36, h - 0.5, h - 0.25, '#3a3a3e'); return [post(a, l, 0.3, h - 0.75, 0.06, '#d8d8d8', { fine: true }), b]; }
 // Zastávka u silnice: označník, lavička a přístřešek.
-export const stopModel = pax => once('st' + pax, () => { const p = [...sign(3.8, 4.4, 3.0, 1.1), block(-4, 4.6, 3.2, 5.6, 0, 0.18, '#b9b4a4')]; if (pax) { const w = block(-3, 1.2, 5.2, 5.3, 0.2, 2.3, '#9dbac6', { bottom: true }); p.push(w, block(-3.2, 1.4, 3.9, 5.5, 2.3, 2.45, '#2e7d5b', { bottom: '#245f45' }), block(-2.4, 0.6, 4.7, 5.1, 0.55, 0.65, '#8a5f3a', { bottom: true })); } else p.push(block(-3, -1.4, 4, 5.4, 0.18, 1.2, '#a9834e'), block(-1, 0.4, 4.2, 5.4, 0.18, 0.95, '#94704a')); return done(p, 9, 12, 3, { shadow: null, l0: 3.2 / TILE_M, l1: 5.6 / TILE_M }); });
+export const stopModel = (pax, own = '') => once('st' + pax + own, () => { const p = [...(own ? ownSign(3.8, 4.4, own) : sign(3.8, 4.4, 3.0, 1.1)), block(-4, 4.6, 3.2, 5.6, 0, 0.18, '#b9b4a4')]; if (pax) { const w = block(-3, 1.2, 5.2, 5.3, 0.2, 2.3, '#9dbac6', { bottom: true }); p.push(w, block(-3.2, 1.4, 3.9, 5.5, 2.3, 2.45, own ? own.slice(1) : '#2e7d5b', { bottom: '#245f45' }), block(-2.4, 0.6, 4.7, 5.1, 0.55, 0.65, '#8a5f3a', { bottom: true })); } else p.push(block(-3, -1.4, 4, 5.4, 0.18, 1.2, '#a9834e'), block(-1, 0.4, 4.2, 5.4, 0.18, 0.95, '#94704a')); return done(p, 9, 12, 3, { shadow: null, l0: 3.2 / TILE_M, l1: 5.6 / TILE_M }); });
 // Depo: hala s vraty na přední straně (vozidlo jí projíždí, zevnitř stěny nejsou vidět).
 export const depotModel = rail => once('dp' + rail, () => { const c = rail ? '#9a4b36' : '#a59c88', b = block(-5.2, 4.6, -4.4, 4.4, 0, rail ? 5.4 : 4.4, c); mark(b, 'front', -2.4, 2.4, 0, rail ? 4.7 : 3.6, '#231e1b'); windows(b, 1, 4, { v: 0.4, skip: s => s === 'front' }); return done([b, gable(-5.2, 4.6, -4.4, 4.4, rail ? 5.4 : 4.4, 2.6, rail ? '#4a3b36' : '#6a5a50', c)], 10.4, 9.4, 8); });
 // Letiště: hangár, odbavovací budova, věž a větrný rukáv, rozmístění jako v pohledu shora (airart.js); [dx, dy, model, natočení]. Přední strana modelu (+a) míří po natočení o 90° na odbavovací plochu.
