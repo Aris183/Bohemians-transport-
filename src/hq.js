@@ -15,6 +15,7 @@ export const FIRM_COLORS = [['krémová', '#eef2e6'], ['tmavě zelená', '#2f6b3
 export const HQ = { value: [0, 60000, 150000, 400000, 1000000], move: 0.01, min: 200, eras: [1948, 1990], names: ['Malá kancelář', 'Kancelářský dům', 'Správní budova', 'Ústředí', 'Výšková budova'] };
 const LOG_MAX = 40, year = () => yearOf(state.day, state.startYear);
 
+export const firmNews = t => log(t);   // jiná událost firmy pro noviny (crash.js, jump.js)
 export const newFirm = () => ({ name: '', logo: 0, color: 0, hq: null, log: [] });
 const firm = () => state.firm || (state.firm = newFirm());
 export const firmName = () => firm().name || DEFAULT_NAME;

@@ -12,6 +12,7 @@ import { state } from './state.js';
 import { spend } from './buildings.js';
 import { groundAt, tileBase } from './world.js';
 import { VEHICLES, PACE } from './eras.js';
+import { flyStep } from './fly.js';
 import { currentYear, curStop, modelOf, modelPrice, nextStop, ordersOf, resolveOrders, stationById } from './trucks.js';
 
 export const PADS = [[0.52, 1.42], [1.48, 1.42]];   // středy ploch v polích od levého horního rohu heliportu; vzadu (y 0–0,75) stojí hangár
@@ -38,6 +39,7 @@ function claim(k, st) {
 }
 // Musí vrtulník k uvolnit plochu? Někdo dlouho čeká a k tu stojí nejdéle.
 export function mustHurry(k, st) {
+  if (k.drive && k.drive.go) { k.drive.go = 0; return true; }   // hráč v kabině nechce čekat na naložení (fly.js)
   if (freePads(st).length || !waitingAir(st).some(t => t.hold > HURRY) && !inHangar(st).some(t => t.tw > HURRY)) return false;
   return !out().some(t => t !== k && t.ph === 'stand' && t.apt === st.id && (t.stay || 0) > (k.stay || 0));
 }
@@ -109,6 +111,7 @@ function move(k, m, home, next) {
 // Jeden krok vrtulníku. Nakládku (atStop = busAtStop) a posun v příkazech (advance) půjčí trucks.js, aby platila stejná pravidla jako pro autobus.
 export function stepHeli(k, atStop, advance) {
   const m = modelOf(k), home = homeOf(k); if (!home) { k.wait = 20; return; }
+  if (k.drive && k.drive.fly && flyStep(k)) return;   // řídí hráč (fly.js)
   const next = () => { resolveOrders(k); const s = curStop(k); return s && s.heli ? s : null; };
   if ((k.ph === 'cruise' || k.ph === 'circle' || k.ph === 'spin' || k.ph === 'up') && !k.returning) { const s = curStop(k); if (s && s.heli && s.id !== k.toId) k.toId = s.id; }   // trasa se za letu změnila: letí jinam
   const moving = move(k, m, home, next);

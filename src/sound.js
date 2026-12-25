@@ -74,6 +74,9 @@ export function sfx(name, vol = 1, as = SHOT[name] || name, pan = undefined) {
   if (name === 'click') tone(880, 0.035, 'triangle', 0.12 * vol);
   else if (name === 'crash') { burst(0.5, 0.9, 'lowpass', 900); tone(70, 0.5, 'sawtooth', 0.5, 0, 30); }
   else if (name === 'bump') { burst(0.18, 0.8, 'lowpass', 700); tone(110, 0.16, 'square', 0.25, 0, 45); }
+  else if (name === 'boom') { burst(1.4, 1, 'lowpass', 420); burst(0.5, 0.7, 'lowpass', 1400); tone(58, 1.1, 'sawtooth', 0.5, 0, 24); }
+  else if (name === 'chute') { burst(0.35, 0.5, 'bandpass', 1500, 0.6); burst(0.5, 0.4, 'lowpass', 500, 1, 0.22); }
+  else if (name === 'stall') { tone(620, 0.12, 'square', 0.1); tone(620, 0.12, 'square', 0.1, 0.2); }
   else if (name === 'splash') { burst(0.9, 0.8, 'bandpass', 900, 0.6); burst(0.5, 0.5, 'highpass', 2600, 0.7, 0.05); }
   else if (name === 'bubble') [0, 0.09, 0.2].forEach((t, i) => tone(240 + i * 90, 0.09, 'sine', 0.16, t, 520 + i * 120));
   else if (name === 'build' || name === 'raze') { burst(0.12, 0.5, 'lowpass', 520); tone(120, 0.16, 'sine', 0.35, 0, 55); }

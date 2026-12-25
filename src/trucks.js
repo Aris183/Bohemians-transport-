@@ -9,6 +9,7 @@ import { wearRule, roadPass } from './upkeep.js';
 import { airStep, departTo, mustHurry, canLand, planeFor, planeNote, toHangar } from './airtraffic.js';
 import { airFare, noteFlight } from './airecon.js';
 import { heliNote, heliProblem, stepHeli } from './heli.js';
+import { flyNote, flyStep } from './fly.js';
 import { state, notify } from './state.js';
 import { bfs } from './pathfinding.js';
 import { airGeom } from './air.js';
@@ -367,6 +368,7 @@ export function moveOrder(k, i, dir) {
 export function truckStatus(k) {
   if (isShip(k)) return shipStatus(k);
   if (!k.out) return flies(k) ? '🔴 stojí v hangáru' : isEv(k) && parkText(k) || '🔴 stojí v depu';
+  if (k.drive && k.drive.fly) return flyNote(k);
   if (isHeli(k)) { const n = heliNote(k); return n ? n + (k.load ? ' (' + k.load + ' ' + (isMail(k) ? 'ks pošty' : people(k.load)) + ')' : '') : k.returning ? '🔴 vrací se do hangáru' : heliProblem(k) || busStatus(k); }
   if (k.sink) return '🌊 <b class="neg">potápí se</b>';
   if (k.dead) return '🔧 <b class="neg">nepojízdné po nárazu</b>, odtáhni ho do depa';
@@ -656,6 +658,7 @@ export function planeProblem(k) {
 function stepPlane(k) {
   const m = modelOf(k), home = airStation(k.home);
   if (!home) { k.wait = 20; return; }   // starý hangár bez letiště: letadlo počká
+  if (k.drive && k.drive.fly && flyStep(k)) return;   // řídí hráč (fly.js)
   const nextAir = () => { resolveOrders(k); const s = curStop(k); return s && s.air && canLand(k, m, s) ? s : null; };
   const target = stationById(k.toId); if (k.ph === 'cruise' && !k.returning && target) { const s = curStop(k); if (s && s.air && s !== target && canLand(k, m, s)) k.toId = null; }   // trasa se za letu změnila: letí jinam
   const moving = airStep(k, m, home, nextAir);
