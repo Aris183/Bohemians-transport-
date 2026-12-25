@@ -4,7 +4,7 @@
 const { chromium } = require('playwright'); const URL0 = 'http://localhost:8765', OUT = process.argv[2], K2 = 'bohemian-transport-save-', K3 = 'bohemian-transport-svet-save-';
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), bad = [], times = [];
-  for (const [w, h] of [[844, 390], [800, 350]]) {
+  for (const [w, h] of [[844, 390], [800, 350]].filter(q => !process.env.OKNO || q[0] === +process.env.OKNO)) {
     const at = w + ': ', ok = (c, t) => { if (!c) { bad.push(at + t); console.log('  ✗ ' + at + t); } };
     const fresh = async (init) => { const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, acceptDownloads: true }); if (init) await c.addInitScript(init); const p = await c.newPage(); p.on('pageerror', e => bad.push(at + e.message)); p.on('console', m => { if (m.type() === 'error' && !/Error creating WebGL/.test(m.text())) bad.push(at + m.text().slice(0, 200)); }); await p.goto(URL0 + '/'); await p.waitForSelector('#menu button'); return p; };
     const shot = async (p, n) => { if (OUT) await p.screenshot({ path: OUT + '/' + n + '-' + w + '.png' }); };

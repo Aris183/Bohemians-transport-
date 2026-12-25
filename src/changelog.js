@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.160', d: '25. 12. 2026', name: 'Průhledné stavby a bubliny s částkami ve 3D', items: [
+    '<b>Průhlednost i ve 3D:</b> tlačítko 🏠 nahoře (nebo klávesa X) zprůhlední nebo skryje domy, stromy, podniky, nádraží, mosty, vedení a popisky. Klepnutí pak míří na to, co je za stavbou.',
+    '<b>Pohled zezadu:</b> dům nebo les, který zakrývá tvoje vozidlo, se sám zprůhlední.',
+    '<b>Bubliny s částkami:</b> nad místem platby vystoupá zelený příjem nebo červený výdaj. Vypneš je v ☰ → Nastavení.',
+  ] },
   { v: '0.159', d: '25. 12. 2026', name: 'Pohodlí na telefonu a obrázky vozidel', items: [
     'Při podržení prstu nemají vyskakovat <b>nabídky telefonu</b> (překlad, mapy, hledání).',
     '<b>Celá obrazovka</b> se zapne sama prvním dotykem a obnoví se i po přepnutí aplikace. Hru jde přidat na <b>plochu telefonu</b>, pak se otevírá bez lišty a na šířku.',
