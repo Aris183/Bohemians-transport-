@@ -16,10 +16,10 @@ const A = { x: 0, y: 0, z: 0, yaw: 0, rol: 0 }, Z = { ...A }; let n0 = -1, t0 = 
 const still = b => { const m = new Mesh(b.geometry(), mv.mat); m.visible = false; m.frustumCulled = false; m.castShadow = true; G.add(m); return m; };
 const many = (b, n) => { const m = new InstancedMesh(b.geometry(), mv.mat, n); m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(DynamicDrawUsage); G.add(m); return m; };
 
-// Postava (metry, zvětšená o třetinu, ať je z dálky vidět): vpředu = +X. up = visí na padáku, jinak leží ve volném pádu s rozpaženýma rukama.
-function person(up) {
+// Postava (metry, zvětšená o třetinu, ať je z dálky vidět): vpředu = +X. up = visí na padáku, 'walk' = jen trup a hlava pro chůzi (nohy a ruce hýbe walk3d.js), jinak leží ve volném pádu s rozpaženýma rukama.
+export function person(up) {
   const b = new Buf(1024), S = '#e2592b', L = '#2a3a5c', H = '#f3f0e6', K = '#262a2e', o = { bottom: true };
-  if (up) { b.box(-0.2, 0.2, 0.95, 1.65, -0.3, 0.3, S, o); b.box(-0.16, 0.18, 1.7, 2.1, -0.18, 0.18, H, o); b.box(0.1, 0.2, 1.82, 1.98, -0.15, 0.15, K, o); b.box(-0.4, -0.2, 1, 1.6, -0.24, 0.24, K, o); for (const s of [-1, 1]) { b.beam(0, 1.5, s * 0.36, 0.05, 2.3, s * 0.5, 0.16, S); b.beam(0, 1, s * 0.15, 0.22, 0.45, s * 0.17, 0.2, L); b.beam(0.22, 0.45, s * 0.17, 0.05, 0, s * 0.17, 0.17, L); b.box(-0.05, 0.25, -0.08, 0.05, s * 0.17 - 0.09, s * 0.17 + 0.09, K, o); } }
+  if (up) { b.box(-0.2, 0.2, 0.95, 1.65, -0.3, 0.3, S, o); b.box(-0.16, 0.18, 1.7, 2.1, -0.18, 0.18, H, o); b.box(0.1, 0.2, 1.82, 1.98, -0.15, 0.15, K, o); if (up === 'walk') return b; b.box(-0.4, -0.2, 1, 1.6, -0.24, 0.24, K, o); for (const s of [-1, 1]) { b.beam(0, 1.5, s * 0.36, 0.05, 2.3, s * 0.5, 0.16, S); b.beam(0, 1, s * 0.15, 0.22, 0.45, s * 0.17, 0.2, L); b.beam(0.22, 0.45, s * 0.17, 0.05, 0, s * 0.17, 0.17, L); b.box(-0.05, 0.25, -0.08, 0.05, s * 0.17 - 0.09, s * 0.17 + 0.09, K, o); } }
   else { b.box(-0.35, 0.4, -0.15, 0.2, -0.3, 0.3, S, o); b.box(0.45, 0.85, -0.1, 0.28, -0.18, 0.18, H, o); b.box(0.78, 0.88, 0, 0.16, -0.15, 0.15, K, o); b.box(-0.25, 0.3, 0.2, 0.42, -0.24, 0.24, K, o); for (const s of [-1, 1]) { b.beam(0.25, 0.05, s * 0.3, 0.35, 0.15, s * 0.85, 0.17, S); b.beam(0.35, 0.15, s * 0.85, 0.75, 0.3, s * 0.9, 0.15, S); b.beam(-0.35, 0, s * 0.17, -0.85, 0, s * 0.35, 0.21, L); b.beam(-0.85, 0, s * 0.35, -1.15, 0.45, s * 0.38, 0.18, L); } }
   return b;
 }

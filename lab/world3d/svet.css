@@ -3,6 +3,7 @@
 @import url("mapa.css");
 @import url("ride.css");
 @import url("fly.css");
+@import url("walk.css");
 @import url("active.css");
 @import url("see3d.css");
 * { box-sizing: border-box; }

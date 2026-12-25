@@ -21,7 +21,7 @@ import { liftHolds, nearBridge } from './lift.js';
 import { isShip, sail, settleShip, moorShip, launchShip, waterPath, portStation, portLinks, shipProblem, anchorSpot } from './ships.js';
 import { isEv, evModel, drain, evForce, wantsCharge, plugIn, parkText, driveNote, depotPower, depotFix } from './ebus.js';
 import { roadGrip } from './weather.js';
-import { driveStep, offRoad, headingOf, newGoal, backLost } from './drive.js';
+import { driveStep, offRoad, headingOf, newGoal, backLost, parkedOut } from './drive.js';
 import { spend } from './buildings.js';
 import { book } from './finance.js';
 import { rectDist, groundAt, stW, stH, isWired } from './world.js';
@@ -381,6 +381,7 @@ export function truckStatus(k) {
   if (k.sink) return '🌊 <b class="neg">potápí se</b>';
   if (k.dead) return '🔧 <b class="neg">nepojízdné po nárazu</b>, odtáhni ho do depa';
   if (k.drive) return '🎮 řídíš z kabiny';
+  if (parkedOut(k)) return '🅿️ stojí zaparkované mimo silnici, zavolej mu řidiče nebo nastup';
   if (k.back) return backLost(k) ? '🧭 <b class="neg">stojí mimo silnici</b>, nevede odtud cesta ' + (k.returning ? 'do depa' : 'k další zastávce') : '🧭 vrací se ' + (k.returning ? 'do depa' : 'na trasu');
   if (isPlane(k)) { const to = stationById(k.toId), n = planeNote(k), who = k.load ? ' (' + k.load + ' ' + people(k.load) + ')' : ''; return n ? n + who : k.ph === 'cruise' ? '✈️ letí ' + (k.returning ? 'zpět do hangáru' : 'na ' + (to ? to.name : 'letiště')) + who : k.returning ? '🔴 vrací se do hangáru' : planeProblem(k) || busStatus(k); }
   if (k.broken > 0) return '🔧 <b class="neg">porucha</b>, stojí ještě ' + Math.ceil(k.broken / (20 * DAY_TICKS)) + ' d.';

@@ -19,6 +19,7 @@ import { Herds } from './farmlife.js';
 import { Fleet } from './vehicles.js';
 import { Moving } from './moving.js';
 import { initSky, resetSky, skyFrame, skyTick } from './skydive.js';
+import { initWalk, walkFrame } from './walk3d.js';
 import { Lifts } from './lifts3d.js';
 import { SandBoats } from './sandpit3d.js';
 import { Wakes } from './boats3d.js';
@@ -59,7 +60,7 @@ function setup() {
   const opt = { alpha: false, antialias: true, powerPreference: 'high-performance' };   // plátno bez průhlednosti: průhledné stavby (see3d.js) zapisují krytí i do obrazu
   try { gl = new WebGLRenderer({ canvas, context: canvas.getContext('webgl2', opt), ...opt }); } catch (e) { gl = null; } if (!gl) return false;
   scene = new Scene(); scene.fog = new Fog(FOG, 400, 2500); const tex = layers(Math.min(4, gl.capabilities.getMaxAnisotropy())), car = worldMaterial(tex, SETS.car); mat = worldMaterial(tex); mats = [mat, car, worldMaterial(tex, SETS.con), worldMaterial(tex, SETS.leaf), worldMaterial(tex, SETS.land, true), worldMaterial(tex, SETS.con, true), worldMaterial(tex, SETS.leaf, true)]; const l = lights(scene); sun = l.sun; scene.add(skyM = sky()); scene.add(waterM = water()); initWeather(scene, l, skyM, waterM);
-  world = new World3(scene, mat, mats[2], mats[3]); herds = new Herds(scene, mats[2]); fleet = new Fleet(scene, car); moving = new Moving(scene, car); initSky(scene, moving); lifts = new Lifts(scene, car, moving.arm.geometry); sandBoats = new SandBoats(scene, car); wakes = new Wakes(scene); rig = new Rig(canvas, { tap: (x, y) => tapped(x, y), unfollow: () => { rig.follow = null; state.hudDirty = true; } });
+  world = new World3(scene, mat, mats[2], mats[3]); herds = new Herds(scene, mats[2]); fleet = new Fleet(scene, car); moving = new Moving(scene, car); initSky(scene, moving); initWalk(scene, moving); lifts = new Lifts(scene, car, moving.arm.geometry); sandBoats = new SandBoats(scene, car); wakes = new Wakes(scene); rig = new Rig(canvas, { tap: (x, y) => tapped(x, y), unfollow: () => { rig.follow = null; state.hudDirty = true; } });
   gl.info.autoReset = false; gl.shadowMap.autoUpdate = false; gl.shadowMap.type = 1; applyQuality(); addEventListener('resize', resize); resize();
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lostTimer = setTimeout(() => noWebGL('Prohlížeč 3D kreslení ukončil (nejspíš došla paměť grafiky).'), 4000); }); canvas.addEventListener('webglcontextrestored', () => { clearTimeout(lostTimer); }); return true;
 }
@@ -90,7 +91,7 @@ function frame(t) {
   now = t0; buildFrame(dt); rig.step(dt); placeFrame(); flow(dt); const L = lodNow(); weatherFrame(dt, rig, view.quality, L); rideFrame(); cutFrame(dt, behind()); world.lod(p, L, q.shadow ? Math.min(q.shadow, rig.d + 200) : 0); world.trees(rig.cam, q); herds.frame(dt, rig.cam, q, state.paused || state.speedIndex === 3, stats.builds); const left = world.work(view.ready ? 7 : 40, L.far);
   if (!view.ready && left) { todo = Math.max(todo, left); const pc = Math.round(100 * (1 - left / todo)); document.getElementById('busyT').textContent = 'Stavím krajinu… ' + pc + ' %'; document.getElementById('busyP').style.width = pc + '%'; }
   if (!view.ready && !left) { view.ready = true; document.getElementById('busy').className = 'off'; }
-  fleet.frame(now, rig.cam, Math.min(L.far * 0.75, 2600), q.fine * 1.2, q.shadow, q.car); moving.frame(dt, rig, state.paused || state.speedIndex === 3 ? 0 : 1, q); skyFrame(dt, now, riding()); lifts.frame(fleet.part(now), world, rig.cam, L.far, q.shadow); sandBoats.frame(dt, !(state.paused || state.speedIndex === 3), rig.cam, L.far, q.shadow); wakes.frame(fleet, now, rig.cam); waterM.material.uniforms.time.value = t / 1000 % 1000; shadows(q); names(false); gridFrame(dt, rig, view, project); mapFrame(t); opsFrame(); popsFrame(t); powerFrame(t, rig);
+  fleet.frame(now, rig.cam, Math.min(L.far * 0.75, 2600), q.fine * 1.2, q.shadow, q.car); moving.frame(dt, rig, state.paused || state.speedIndex === 3 ? 0 : 1, q); skyFrame(dt, now, riding()); walkFrame(dt, now); lifts.frame(fleet.part(now), world, rig.cam, L.far, q.shadow); sandBoats.frame(dt, !(state.paused || state.speedIndex === 3), rig.cam, L.far, q.shadow); wakes.frame(fleet, now, rig.cam); waterM.material.uniforms.time.value = t / 1000 % 1000; shadows(q); names(false); gridFrame(dt, rig, view, project); mapFrame(t); opsFrame(); popsFrame(t); powerFrame(t, rig);
   gl.info.reset(); gl.render(scene, rig.cam); const F = S3.frame, ms = performance.now() - t0; F.calls = gl.info.render.calls; F.tris = gl.info.render.triangles; F.ms = ms; nFrame++; sumMs += ms;
   if (!view.ready || view.fixed && view.quality !== 'low') auto.reset(); else { const to = auto.feed(gap, view.quality); if (auto.stuck) offer2d(); if (to && !view.fixed) { view.quality = to; applyQuality(); keepView(); } }
   if (t - tF > 1000) { F.fps = nFrame * 1000 / (t - tF); F.avg = sumMs / nFrame; document.getElementById('fps').textContent = view.fps ? Math.round(F.fps) + ' FPS · ' + F.calls + ' volání · ' + Math.round(F.tris / 1000) + ' tis.' : ''; nFrame = 0; sumMs = 0; tF = t; }

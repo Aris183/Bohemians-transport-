@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.186', d: '25. 12. 2026', name: 'Vystup z auta a projdi se', items: [
+    'Ve 3D světě můžeš ze stojícího auta <b>vystoupit</b>: v kabině převezmi řízení, zastav a dej <b>Vystoupit</b> (klávesa E).',
+    'Chodí se pákou vlevo, na počítači WASD nebo šipkami. Budovy a voda tě zastaví, lesem projdeš.',
+    'Na svoje jedoucí auto mávni tlačítkem <b>✋ Zastavit auto</b>. U stojícího dej <b>🚪 Nastoupit</b> a jedeš dál jiným vozem.',
+    'Auto odstavené <b>celé mimo silnici</b> na tebe počká. Auto na silnici hned převezme řidič firmy, takže nikoho neblokuje.',
+    'Pro zaparkované auto pošleš řidiče tlačítkem <b>👤 Zavolat řidiče</b> v jeho panelu.',
+  ] },
   { v: '0.185', d: '25. 12. 2026', name: 'Lepší jízda, když řídíš sám', items: [
     'V <b>🕹 Úplné kontrole</b> se karoserie naklání v zatáčce, při plynu zvedne příď a při brzdění ji skloní. V trávě se houpe.',
     'Nové tlačítko <b>Ruční brzda</b> (na počítači mezerník): v zatáčce hodí auto do smyku, stojící auto udrží na místě.',

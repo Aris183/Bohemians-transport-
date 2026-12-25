@@ -30,7 +30,7 @@ import { showRivals } from './rivalui.js';
 import { townById } from './passengers.js';
 import { gateBroken } from './crossing.js';
 import { repairGates } from './wreck.js';
-import { backLost, towHome } from './drive.js';
+import { backLost, towHome, parkedOut, callDriver } from './drive.js';
 import { soundForMessage } from './sound.js';
 import { autoOn, wearRule } from './upkeep.js';
 import { showFirm, editingFirm, closeFirmEdit } from './hqui.js';
@@ -445,6 +445,7 @@ function drawTruck(k) {
   // vlaječka: zelená = jede podle trasy, červená = stojí v depu (jedoucí auto se pošle zpět)
   const ride = k.out && page.ride(k); if (ride) tp.appendChild(btn(ride[0], () => { ride[1](); if (state.truckSel === k) showTruck(k); }, 'wide'));   // 2D: pohled z kabiny, 3D: sledování kamerou
   const cab = k.out && page.cab && page.cab(k); if (cab) tp.appendChild(btn(cab[0], cab[1], 'wide ok'));
+  if (k.out && parkedOut(k)) tp.appendChild(btn('👤 Zavolat řidiče', () => { const t = callDriver(k); if (t) say(t); showTruck(k); }, 'wide ok'));   // hráč ho nechal stát a odešel (walk.js)
   if (k.out && backLost(k)) tp.appendChild(btn('🛻 Odtáhnout do depa (' + COST.service + ' Kč)', () => { say(towHome(k)); refreshHud(); showTruck(k); }, 'wide ok'));   // nepojízdné, nebo mimo silnici bez cesty (drive.js)
   if (k.out && !k.dead && !k.sink) {
     tp.appendChild(btn(k.ship ? (k.returning ? '🔴 Vrací se do přístavu' : '🔴 Poslat domů do přístavu') : k.returning ? '🔴 Vrací se do depa' : '🔴 Poslat do depa', () => { say(recallTruck(k)); showTruck(k); }, 'wide'));
