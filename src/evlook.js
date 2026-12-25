@@ -6,3 +6,12 @@ export const EV_LOOK = {
   skoda_ecity: { L: 12.1, body: '#b52a24', band: '#b52a24', upper: '#30383f', roof: '#d5d9dc', bat: [[2.2, 10.8, 0.36]] },
   tesla_semi: { L: 12.1, bed: 8 },   // tahač s krátkým návěsem
 };
+// Totéž pro malé autobusy (barvy podle lab/models/minibus3d.js, délky jako len v eras.js).
+export const MINI_LOOK = {
+  lk_omnibus: { L: 6.2, body: '#27513b', band: '#e6dbb8', upper: '#e6dbb8', roof: '#cdbf98', bat: [] },
+  praga_ao: { L: 5.8, body: '#2b4f7c', band: '#e7dcb9', upper: '#e7dcb9', roof: '#c9bd97', bat: [] },
+  praga_rn_bus: { L: 6.9, body: '#9a2b22', band: '#eae0c3', upper: '#eae0c3', roof: '#eae0c3', bat: [] },
+  robur_lo: { L: 6.4, body: '#3f7fa6', band: '#eeeade', upper: '#eeeade', roof: '#eeeade', bat: [] },
+  sor_c75: { L: 7.5, body: '#c6342a', band: '#f1f1ec', upper: '#f1f1ec', roof: '#f1f1ec', bat: [] },
+  sor_bn85: { L: 8.4, body: '#eceeed', band: '#b52a24', upper: '#2f353b', roof: '#eceeed', bat: [] },
+};

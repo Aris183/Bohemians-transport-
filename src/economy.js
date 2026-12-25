@@ -24,7 +24,8 @@ export const truckMonthCost = k => {
   if (k.ship) return priceOf(running().truck * ((vehicleById(k.model) || {}).run || 1.5) + (k.driven || 0) * running().perTile);   // loď: pevná část podle modelu + ujetá pole
   const w = k.type === 'train' ? (k.wagons || []).length : 0, fix = k.type === 'train' ? (TRAIN_RUN.base * (LOCOS.find(l => l.id === k.loco) || LOCOS[0]).run) + TRAIN_RUN.perWagon * w : 1;
   if (k.bat !== undefined) return priceOf(running().truck * EV.fix + (k.driven || 0) * running().perTile * EV.tile);   // elektrické auto nebo autobus (ebus.js)
-  return priceOf(running().truck * fix + (k.driven || 0) * running().perTile * (1 + TRAIN_RUN.tileWagon * w));
+  const m = k.type === 'bus' && vehicleById(k.model) || {};   // malý autobus má levnější provoz (eras.js, run a tile)
+  return priceOf(running().truck * fix * (m.run || 1) + (k.driven || 0) * running().perTile * (1 + TRAIN_RUN.tileWagon * w) * (m.tile || 1));
 };
 export const wireTiles = () => countTiles(state.wire);
 export const roadMonthCost = () => priceOf(Math.round((roadTiles() + wireTiles() + powerUpkeepTiles()) / 10 * running().road));   // trolej se udržuje stejně draze jako kolej (elektrifikované pole platí dvakrát), vedení za polovic, měnírna jako POWER.subUpkeep polí

@@ -3,7 +3,7 @@
 import { InstancedMesh, Group, DynamicDrawUsage, Frustum, Matrix4, Sphere } from '../vendor/three.min.js';
 import { WAGON_M, COUPLE_M, TILE_M } from '../../src/config.js';
 import { state } from '../../src/state.js';
-import { effWagons, isTrain, isPlane, isHeli } from '../../src/trucks.js';
+import { effWagons, isTrain, isPlane, isHeli, lenOf } from '../../src/trucks.js';
 import { slopeAxis, isRamp, rampLevel } from '../../src/world.js';
 import { curvePoint } from '../../src/curves.js';
 import { offRoad, headingOf, SINK_STEPS } from '../../src/drive.js';
@@ -87,7 +87,7 @@ export class Fleet {
   }
   car(r) {
     if (offRoad(r.k)) return this.freeCar(r);
-    const k = r.k, n = this.sequence(r, 3), L = (k.type === 'bus' ? 10 : 7.2) / 2 / M, { X, Y } = carPose(r, k, FACE[k.face || 0], warp(k.x, k.y, this.seq, this.at, n));   // cartrack.js
+    const k = r.k, n = this.sequence(r, 3), L = lenOf(k) / 2, { X, Y } = carPose(r, k, FACE[k.face || 0], warp(k.x, k.y, this.seq, this.at, n));   // cartrack.js
     const c = Math.cos(r.yaw), s = Math.sin(r.yaw), f = rideY(X + 0.5 + c * L * 0.7, Y + 0.5 + s * L * 0.7), b = rideY(X + 0.5 - c * L * 0.7, Y + 0.5 - s * L * 0.7); this.put(r, 0, X, Y, (f + b) / 2 + ROAD_TOP, r.yaw, Math.atan2(f - b, L * 1.4 * M), 0); return 1;
   }
   // Letadlo i vrtulník: poloha, výška nad hladinou k.g, směr, sklon a náklon rovnou ze simulace. V hangáru se nekreslí. Ostruhová letadla stojí na zemi se zdviženou přídí.

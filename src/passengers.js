@@ -9,6 +9,7 @@ import { adBoost } from './townwork.js';
 import { castles } from './sights.js';
 import { asPlace, castleHome, castleOf, touristStep } from './castles.js';
 import { rivalTakes, rivalOverflow } from './rivals.js';
+import { dailyCity } from './mhd.js';
 
 export const townById = id => id < 0 ? (c => c ? asPlace(c) : null)(castles().find(c => c.id === -id)) : state.towns.find(t => t.id === id) || null;   // záporné číslo = hrad (castles.js)
 
@@ -82,6 +83,7 @@ export function dailyPassengers() {
       }
     });
   });
+  dailyCity(near, lines.stop);   // cesty po městě (mhd.js)
   if (castles().length) { const all = state.stations.filter(st => (st.kind === 'pax' || st.kind === 'rail') && near(st).town > 0).map(st => ({ st, pop: near(st).pop, town: near(st).town, to: servedTowns(st, 'pax', near, lines) })); touristStep(c => all.filter(q => q.town !== c.town && q.to.has(-c.id)), PAX_WAIT_MAX); }
 }
 // Popis čekajících pro panel: „45 – Tábor 20, Písek 15, jinam 10“ (jména měst se neskloňují).
