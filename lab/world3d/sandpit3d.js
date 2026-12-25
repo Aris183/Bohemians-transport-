@@ -102,12 +102,12 @@ export class SandBoats {
     if (this.mesh) { this.group.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh.dispose(); } this.era = era; const w = this.mesh = new InstancedMesh(boatGeo(era), this.mat, this.list.length + 4); w.frustumCulled = false; w.matrixAutoUpdate = false; w.instanceMatrix.setUsage(DynamicDrawUsage); w.count = 0; this.group.add(w);
   }
   frame(dt, go, cam, far, shadow) {
-    const w = this.mesh; if (!w) return; let n = 0; const hide = seeOf('industry') > 1;
+    const w = this.mesh; if (!w) return; let n = 0, near = false; const hide = seeOf('industry') > 1, end = Math.min(far * 0.55, 650);   // dál by loďka měla pár bodů, ušetří se volání
     for (const o of this.list) {
-      const on = go && o.m.work > 0 ? 1 : 0; o.v += Math.max(-dt * 0.5, Math.min(dt * 0.5, on - o.v)); if (!go) o.v = 0; o.t += dt * o.v; if (hide || Math.hypot(o.x - cam.position.x, o.z - cam.position.z) > far * 0.55) continue;
+      const on = go && o.m.work > 0 ? 1 : 0; o.v += Math.max(-dt * 0.5, Math.min(dt * 0.5, on - o.v)); if (!go) o.v = 0; o.t += dt * o.v; const d = Math.hypot(o.x - cam.position.x, o.z - cam.position.z); if (hide || d > end) continue; if (d < shadow) near = true;
       const t = o.t; o.px = o.x + 1.5 + Math.sin(t * 0.075) * o.a; o.pz = o.z + Math.sin(t * 0.043 + 1) * o.b; dummy.position.set(o.px, o.y + Math.sin(t * 1.1) * 0.05, o.pz); dummy.rotation.set(0, Math.sin(t * 0.06 + 2) * 0.22 + 0.12, 0); dummy.updateMatrix(); w.setMatrixAt(n++, dummy.matrix);
     }
-    w.count = n; w.visible = n > 0; w.castShadow = shadow > 0; if (n) w.instanceMatrix.needsUpdate = true;
+    w.count = n; w.visible = n > 0; w.castShadow = near; if (n) w.instanceMatrix.needsUpdate = true;
   }
 }
 export const isPit = (x, y) => state.bld[y][x] === B.SANDPIT;
