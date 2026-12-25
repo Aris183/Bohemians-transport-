@@ -1,6 +1,6 @@
 // Stavby a stromy: domy, podniky, zastávky, nádraží, depa, letiště, elektrárny. Modely jsou z pohledu z kabiny (src/cabtown.js), zapisují se rovnou do geometrie bloku krajiny.
-// Stromy se kreslí zvlášť jako instance (jeden tvar mnohokrát), viz trees().
-import { N, T, B, SIZE, RENEW, REGROW_DAYS, STATION_TYPES } from '../../src/config.js';
+// Stromy se kreslí zvlášť jako instance (jeden tvar mnohokrát), viz treespots.js, trees.js a grove.js.
+import { N, T, B, SIZE, RENEW, STATION_TYPES } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { heliportParts, houseModel, industryModel, plantLv, renewModel, platformModel, stopModel, depotModel, airportParts, hqModel } from '../../src/cabtown.js';
 import { hqKey } from '../../src/hqart.js';
@@ -10,12 +10,10 @@ import { portParts } from '../../src/ship3d.js';
 import { layoutOf, pavedRects } from '../../src/air.js';
 import { cabLook } from '../../src/nuclear.js';
 import { exportOut } from '../../src/power.js';
-import { fieldAt } from '../../src/fields.js';
-import { arcEdge } from '../../src/curves.js';
 import { BASE, FINE, Buf } from './buf.js';
 import { LAY } from './tex.js';
 import { compile } from './model.js';
-import { M, LEV, DIRS, inM, hash, noise, groundY, roadArms, floorLevel } from './land.js';
+import { M, LEV, DIRS, inM, hash, groundY, roadArms, floorLevel } from './land.js';
 import { stub } from './ways.js';
 import { steps, frontDrop } from './plinth.js';
 import { KIND, outlined } from './seekind.js';
@@ -109,27 +107,4 @@ export function objects(b, x0, y0, x1, y1) {   // b.kind = druh pro průhlednost
   for (const s of state.exports) if (here(s)) { outlined(b, s); const d = exportOut(s.x, s.y) || [1, 0]; b.model(substModel(), (s.x + 0.5) * M, groundY(s.x + 0.5, s.y + 0.5), (s.y + 0.5) * M, angOf(...d)); }
   for (const r of state.renew) if (here(r)) { outlined(b, r); const z = SIZE[RENEW[r.kind].code] / 2; b.model(rotorless(r.kind), (r.x + z) * M, groundY(r.x + z, r.y + z), (r.y + z) * M, r.kind === 'wind' ? 0.6 : 0); }
   b.kind = 0;
-}
-
-// ---------- stromy ----------
-// Do polí out.con (jehličnany) a out.leaf (listnaté) zapíše [x, y, z, měřítko, natočení, odstín] každého stromu bloku. Místo i druh závisí jen na poli, při kácení se zbylé stromy nehnou.
-const SPOT = [[0.24, 0.26], [0.74, 0.7], [0.72, 0.22], [0.26, 0.75], [0.5, 0.49]];
-let regrowOf = null, regrowN = -1; const young = new Map();
-function syncYoung() { if (regrowOf === state.regrow && regrowN === state.regrow.length) return; regrowOf = state.regrow; regrowN = regrowOf.length; young.clear(); regrowOf.forEach(r => young.set(r.y * N + r.x, r)); }
-export function youngStage(x, y) { syncYoung(); const r = young.size && young.get(y * N + x); return !r || state.map[y][x] !== T.GRASS || busy(x, y) ? -1 : Math.max(0, Math.min(2, 2 - Math.floor((r.t - 1) * 3 / REGROW_DAYS))); }
-const busy = (x, y) => state.bld[y][x] || state.road[y][x] || state.rail[y][x] || state.bridge[y][x] || state.tunnel[y][x];
-const conifer = (x, y, j) => hash(x * 7 + j, y * 3 + j) > 0.1 + 0.8 * noise(x / 6 + 9, y / 6 + 4);
-export function trees(out, x0, y0, x1, y1) {
-  out.con.length = out.leaf.length = 0;
-  const put = (x, y, j, k, size) => {
-    const u = SPOT[j][0] + (hash(x * 19 + j, y * 23 + j * 3) - 0.5) * 0.34, v = SPOT[j][1] + (hash(x * 29 + j * 13, y * 31 + 7) - 0.5) * 0.34, h = hash(x * 3 + j * 11, y * 5 + j * 7); (k ? out.con : out.leaf).push((x + u) * M, groundY(x + u, y + v) - 0.15, (y + v) * M, size * (0.78 + h * 0.5), h * 40, hash(x * 41 + j, y * 13 + j));
-  };
-  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-    const t = state.map[y][x], bl = state.bld[y][x];
-    if (t === T.FOREST && !bl && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x]) { const n = Math.max(1, Math.min(5, Math.ceil(state.stock[y][x] / 4))), gap = hash(x * 5, y * 11) < 0.25 ? 1 : 0; for (let j = 0; j < Math.max(1, n - gap); j++) put(x, y, j, conifer(x, y, j), 1); continue; }
-    if (t !== T.GRASS) continue; const s = youngStage(x, y); if (s >= 0) { for (let j = 0; j < 4; j++) put(x, y, j, conifer(x, y, j), [0.24, 0.38, 0.55][s]); continue; }
-    const h = hash(x * 3 + 1, y * 5 + 2);
-    if (bl === B.HOUSE) { const type = state.house[y][x] % 8; if (type < 4 && h < 0.6) { const c = Math.floor(h * 1000) % 4; const u = c & 1 ? 0.9 : 0.1, v = c & 2 ? 0.9 : 0.1; out.leaf.push((x + u) * M, groundY(x + u, y + v), (y + v) * M, 0.32 + h * 0.5, h * 40, h * 1.6 % 1); } }
-    else if (h < 0.055 && !busy(x, y) && !arcEdge(x, y) && !fieldAt(x, y) && !state.pline[y][x]) put(x, y, Math.floor(h * 1000) % 5, h < 0.012, h < 0.02 ? 0.95 : 0.3 + h * 4);
-  }
 }

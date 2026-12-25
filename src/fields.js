@@ -55,6 +55,8 @@ function free(x, y) {   // volná tráva, rovná nebo mírný svah, ne na břehu
   if (state.map[y][x] !== T.GRASS || state.bld[y][x] || state.road[y][x] || state.rail[y][x] || state.bridge[y][x] || state.tunnel[y][x] || young.has(y * N + x)) return false;
   const c = rawCorners(x, y); return Math.max(...c) - Math.min(...c) <= 1 && !wet(x - 1, y) && !wet(x + 1, y) && !wet(x, y - 1) && !wet(x, y + 1);
 }
+// Pro krajinu 3D světa (countryside.js): číslo pole bez ohledu na zastavění, popis pole a zda je dlaždice volná.
+export const fieldRaw = (x, y) => grid[y * N + x], fieldInfo = id => fields[id], freeField = free;
 const same = (x, y, id) => inM(x, y) && grid[y * N + x] === id && free(x, y);
 // Číslo pole na dlaždici, 0 = žádné. Osamocená dlaždice (zbytek po stavbě) už pole není.
 export function fieldAt(x, y) {
@@ -66,7 +68,7 @@ export const isCrop = (x, y) => { const id = fieldAt(x, y); return !!id && !isPa
 
 // ---------- rok na poli ----------
 // Vzhled podle měsíce (leden = první znak): o oranice, s vzešlé řádky, g zelené, y zlaté, p posečené s panáky, t strniště, l řádky listů, m posekaná louka s kopkami.
-const YEAR = { wheat: 'ssgggyyptoos', barley: 'ooosggyyptoo', beet: 'ooossllllooo', potato: 'oooosllllooo', hay: 'gggggmggmggg', plough: 'oooooooooooo' };
+export const YEAR = { wheat: 'ssgggyyptoos', barley: 'ooosggyyptoo', beet: 'ooossllllooo', potato: 'oooosllllooo', hay: 'gggggmggmggg', plough: 'oooooooooooo' };
 const stage = f => isPasture(f) ? 'g' : YEAR[f.kind][Math.floor(state.day % 360 / 30)];
 export const cropStage = id => stage(fields[id]).charCodeAt(0);
 

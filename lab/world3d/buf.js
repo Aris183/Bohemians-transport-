@@ -12,7 +12,7 @@ export class Buf {
   constructor(cap = 4096) { this.cap = cap; this.pos = new Float32Array(cap * 3); this.nor = new Int8Array(cap * 4); this.col = new Uint8Array(cap * 4); this.uvl = new Float32Array(cap * 3); this.idx = [0, 1, 2].map(() => new Uint32Array(cap * 2)); this.reset(); }
   // kind = druh stavby pro průhlednost (see3d.js), ukládá se do čtvrté složky barvy
   // tag = přídavek k číslu vrstvy (gridview.js TAG): na zemi a cestách se kreslí mřížka, na stavbách ne
-  reset() { this.n = 0; this.ni = [0, 0, 0]; this.sec = BASE; this.tag = 0; this.kind = 0; return this; }
+  reset() { this.n = 0; this.ni = [0, 0, 0]; this.sec = BASE; this.tag = 0; this.kind = 0; this.alpha = 255; return this; }   // alpha = číslo plodiny pole (crops.js), 255 = obyčejná barva
   room(k) {
     if (this.n + k <= this.cap) return; this.cap = Math.max(this.cap * 2, this.n + k);
     const g = (a, T, m) => { const b = new T(this.cap * m); b.set(a); return b; };
@@ -21,7 +21,7 @@ export class Buf {
   v(x, y, z, nx, ny, nz, r, g, b, u, v, l) {
     if (this.n >= this.cap) this.room(1); const i = this.n++, p = i * 3, q = i * 4;
     this.pos[p] = x; this.pos[p + 1] = y; this.pos[p + 2] = z; this.nor[q] = nx * 127; this.nor[q + 1] = ny * 127; this.nor[q + 2] = nz * 127;
-    this.col[q] = r < 0 ? 0 : r > 255 ? 255 : r; this.col[q + 1] = g < 0 ? 0 : g > 255 ? 255 : g; this.col[q + 2] = b < 0 ? 0 : b > 255 ? 255 : b; this.col[q + 3] = 255 - this.kind; this.uvl[p] = u; this.uvl[p + 1] = v; this.uvl[p + 2] = l + this.tag; return i;
+    this.col[q] = r < 0 ? 0 : r > 255 ? 255 : r; this.col[q + 1] = g < 0 ? 0 : g > 255 ? 255 : g; this.col[q + 2] = b < 0 ? 0 : b > 255 ? 255 : b; this.col[q + 3] = this.alpha - this.kind; this.uvl[p] = u; this.uvl[p + 1] = v; this.uvl[p + 2] = l + this.tag; return i;
   }
   tri(a, b, c) { const s = this.sec; let n = this.ni[s]; if (n + 3 > this.idx[s].length) { const t = new Uint32Array(this.idx[s].length * 2); t.set(this.idx[s]); this.idx[s] = t; } const q = this.idx[s]; q[n++] = a; q[n++] = b; q[n++] = c; this.ni[s] = n; }
   // Vypuklý mnohoúhelník: P = [[x, y, z], …], normála n (nemusí mít délku 1), barva, vrstva textury. Souřadnice textury se odvodí z polohy (vodorovný směr a výška nebo spád).

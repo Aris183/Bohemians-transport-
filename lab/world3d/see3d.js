@@ -8,10 +8,10 @@ import { seeOf, initSeeThrough } from '../../src/seethrough.js';
 import { S3 } from './main.js';
 import { hint, tall } from './ui.js';
 import { M, groundY, inM } from './land.js';
-import { KINDS, see, cut, power, smooth } from './seekind.js';
+import { KINDS, kindGLSL, see, cut, power, smooth } from './seekind.js';
 
 // Průhledné stavby nevrhají stín (jako ve 2D).
-const depth = new MeshDepthMaterial(); depth.onBeforeCompile = s => { s.uniforms.uSee = see; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; uniform float uSee[' + KINDS.length + '];').replace('#include <project_vertex>', '#include <project_vertex>\nif ( uSee[ int( 255.5 - color.a * 255.0 ) ] > 0.5 ) gl_Position = vec4( 0.0, 0.0, 2.0, 1.0 );'); };
+const depth = new MeshDepthMaterial(); depth.onBeforeCompile = s => { s.uniforms.uSee = see; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; uniform float uSee[' + KINDS.length + '];').replace('#include <project_vertex>', '#include <project_vertex>\n{ ' + kindGLSL + ' if ( uSee[ k ] > 0.5 ) gl_Position = vec4( 0.0, 0.0, 2.0, 1.0 ); }'); };
 
 // ---------- přepnutí ----------
 let on = false, mats = null, fade = 0, warm = 0;

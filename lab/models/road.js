@@ -66,7 +66,7 @@ export function road(L) {
 
   // Náprava s koly. rim: 'spoke' = dřevěná loukoťová, 'disc' = plechový disk s otvory, 'star' = litá hvězdice, 'full' = plný disk. z = vnější okraj pneumatiky od osy vozu, dual = dvojmontáž, seg = počet hran kola (vozy s mnoha koly méně).
   t.axle = ({ a, r, w = 0.2, z, dual = false, rim = 'disc', c = 0x8a8d90, n = 8, seg = 20 }) => {
-    const o = group(X(a), r, 0), P = paint(c, 0.55), rr = r * 0.62; o.name = 'kolo'; cylZ(0.07, -z + w, z - w, 0, 0, M.frame, 8, o);
+    const o = group(X(a), r, 0), P = paint(c, 0.55), rr = r * 0.62; o.name = 'kolo'; o.userData.full = rim === 'full' ? z + 0.012 : 0; cylZ(0.07, -z + w, z - w, 0, 0, M.frame, 8, o);
     both(s => { const e = s * z, i = s * (z - w * 0.9); if (dual) cylZ(r, s * (z - w * 2.1), s * (z - w * 1.15), 0, 0, M.tire, Math.round(seg * 0.8), o);
       cylZ(r * 0.94, e, i, 0, 0, M.tire, seg, o); cylZ(r, s * (z - w * 0.12), s * (z - w * 0.8), 0, 0, M.tire, seg, o);
       if (rim === 'spoke') { cylZ(rr, s * (z - 0.03), s * (z + 0.004), 0, 0, M.dark, 20, o); const tr = h.add(new THREE.TorusGeometry(rr, 0.035, 4, 20), P, 0, 0, s * (z + 0.004), o); tr.scale.z = 0.6; for (let k = 0; k < n; k++) { const q = k / n * Math.PI * 2, b = h.add(new THREE.BoxGeometry(rr, 0.055, 0.035), P, Math.cos(q) * rr / 2, Math.sin(q) * rr / 2, s * (z + 0.012), o); b.rotation.z = q; } cylZ(rr * 0.27, e, s * (z + 0.05), 0, 0, P, 10, o); }

@@ -2,7 +2,8 @@
 import { N, T, B } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { isMouth, rawCorners, landCorners, inTunnel, tunnelAxis } from '../../src/world.js';
-import { fieldAt, cropStage } from '../../src/fields.js';
+import { landAt } from '../../src/countryside.js';
+import { cropCode } from './crops.js';
 import { Buf, FAR, BASE } from './buf.js';
 import { LAY } from './tex.js';
 import { CUT, M, LEV, BED, inM, isWater, noise, hash, groundY, flip, floorLevel } from './land.js';
@@ -25,7 +26,6 @@ const YARD = {
   [B.POWER]: ['gravel', '#8f8e88'], [B.SMELTER]: ['gravel', '#7f766e'], [B.FACTORY]: ['concrete', '#a5a297'], [B.HOPYARD]: ['field', '#a08058'], [B.BREWERY]: ['concrete', '#a39c8e'], [B.VINEYARD]: ['field', '#a58c60'], [B.NUCLEAR]: ['concrete', '#aeb0aa'], [B.HQ]: ['concrete', '#aba89c'], [B.BORDER]: ['gravel', '#a39d8d'], [B.SUBST]: ['gravel', '#a8a69c'], [B.EXPORT]: ['gravel', '#a8a69c'], [B.STORE]: ['gravel', '#b0aea2'],
   [B.LOAD]: ['asphalt', '#77787a'], [B.UNLOAD]: ['asphalt', '#77787a'], [B.PAX]: ['asphalt', '#77787a'], [B.DEPOT]: ['gravel', '#a09a8a'], [B.RDEPOT]: ['gravel', '#8f887b'], [B.RSTOP]: ['gravel', '#9c968a'],
 };
-const CROP = { o: ['field', '#8e6f52'], s: ['field', '#8c9150'], g: ['corn', '#86a94c'], y: ['corn', '#dcb458'], p: ['corn', '#d2b26c'], t: ['field', '#cdb276'], l: ['field', '#5f8240'], m: ['corn', '#aabd68'] };
 const TOWN_GRASS = [124, 154, 80];
 
 const C = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], NN = [[0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]], CX = [0, 1, 1, 0], CY = [0, 0, 1, 1];
@@ -42,10 +42,10 @@ function mouth(b, x, y, lay) {
   for (const k of [-1, 1]) { const s = 0.5 + k * CUT, a = g(0, s + k * e), d = g(1, s + k * e); if (Math.max(a, d) < h + 0.1) continue; b.poly([P(0, s, h - 0.3), P(1, s, h - 0.3), P(1, s, d + 0.12), P(0, s, a + 0.12)], ax ? [0, 0, -k] : [-k, 0, 0], '#b9ae98', LAY.stone); b.beam(...P(0, s, a + 0.15), ...P(1, s, d + 0.15), 0.42, '#cfc5ae'); }
 }
 function tile(b, x, y) {
-  const bl = state.bld[y][x], f = floorLevel(x, y), c = f >= 0 ? [f, f, f, f] : landCorners(x, y), forest = state.map[y][x] === T.FOREST && !bl, flat = f >= 0; let lay = forest ? LAY.forest : LAY.grass, own = null, turn = false;
+  const bl = state.bld[y][x], f = floorLevel(x, y), c = f >= 0 ? [f, f, f, f] : landCorners(x, y), forest = state.map[y][x] === T.FOREST && !bl, flat = f >= 0; let lay = forest ? LAY.forest : LAY.grass, own = null, turn = false, code = 255;
   for (let i = 0; i < 4; i++) { cornerColor(x + CX[i], y + CY[i], C[i]); if (flat) { NN[i][0] = 0; NN[i][1] = 1; NN[i][2] = 0; } else cornerNormal(x + CX[i], y + CY[i], NN[i]); }
   if (bl && YARD[bl]) { lay = LAY[YARD[bl][0]]; own = YARD[bl][1]; } else if (bl === B.HOUSE) { if (state.house[y][x] % 8 === 4 || state.house[y][x] % 8 === 5) { lay = LAY.concrete; own = '#a8a496'; } else for (let i = 0; i < 4; i++) mix(C[i], ...TOWN_GRASS, 0.5); }
-  else if (!bl) { const id = fieldAt(x, y); if (id) { const k = CROP[String.fromCharCode(cropStage(id))] || CROP.g; lay = LAY[k[0]]; own = k[1]; turn = id % 2 === 1; } }
+  else if (!bl) { const f = landAt(x, y); if (f && f.past) for (let i = 0; i < 4; i++) mix(C[i], 158, 186, 88, 0.55); else if (f && !f.copse) { code = cropCode(f); turn = f.ax === 1; const s = 187 + hash(f.id, f.late) * 22 + hash(x, y) * 7; for (let i = 0; i < 4; i++) C[i][0] = C[i][1] = C[i][2] = s; } }   // barvu plodiny dodá tabulka (crops.js), tady je jen odstín pole
   if (own) { const q = parseInt(own.slice(1), 16), s = 0.95 + hash(x, y) * 0.08; for (let i = 0; i < 4; i++) { C[i][0] = (q >> 16) * s; C[i][1] = ((q >> 8) & 255) * s; C[i][2] = (q & 255) * s; } }
   const cut = inTunnel(x, y) && portals(x, y).length ? tunnelAxis(x, y) : null;
   if (isMouth(x, y)) return mouth(b, x, y, lay);
@@ -54,7 +54,7 @@ function tile(b, x, y) {
     for (const [p, q] of [[0, 0.5 - CUT], [0.5 + CUT, 1]]) { let l = 0, m = 0; for (let i = 0; i <= 4; i++) { const u = i / 4, V = s => { const U = X ? u : s, W = X ? s : u, w = k => (CX[k] ? U : 1 - U) * (CY[k] ? W : 1 - W), sum = (A, z) => A.reduce((t, a, k) => t + a[z] * w(k), 0); return b.v((x + U) * M, G(u, s), (y + W) * M, sum(NN, 0), sum(NN, 1), sum(NN, 2), sum(C, 0), sum(C, 1), sum(C, 2), U, W, lay); }, a = V(p), c = V(q); if (i) { if (X) { b.tri(l, m, c); b.tri(l, c, a); } else { b.tri(l, c, m); b.tri(l, a, c); } } l = a; m = c; } }   // po kouscích, protože úhlopříčka pole láme i hranu zářezu
     return;
   }
-  const i0 = b.n; for (let i = 0; i < 4; i++) { const u = CX[i], v = CY[i]; b.v((x + u) * M, c[i] * LEV, (y + v) * M, ...NN[i], ...C[i], turn ? v : u, turn ? u : v, lay); }
+  b.alpha = code; const i0 = b.n; for (let i = 0; i < 4; i++) { const u = CX[i], v = CY[i]; b.v((x + u) * M, c[i] * LEV, (y + v) * M, ...NN[i], ...C[i], turn ? v : u, turn ? u : v, lay); } b.alpha = 255;
   if (flip(c)) { b.tri(i0, i0 + 3, i0 + 1); b.tri(i0 + 1, i0 + 3, i0 + 2); } else { b.tri(i0, i0 + 2, i0 + 1); b.tri(i0, i0 + 3, i0 + 2); }
   if (flat) for (let i = 0; i < 4; i++) {   // základ: kamenné stěny tam, kde plošina přečnívá terén
     const j = (i + 1) % 4, ax = x + CX[i], ay = y + CY[i], bx = x + CX[j], by = y + CY[j], ha = state.hgt[ay][ax], hb = state.hgt[by][bx]; if (ha >= f && hb >= f) continue;

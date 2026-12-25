@@ -8,13 +8,18 @@ import { buildBus, BUS_LEN } from '../models/buses3d.js';
 export { TRUCK_LEN, BUS_LEN };
 // s = { id, truck, cargo, full }, far = pole jednoduchého modelu téhož auta. Vrací { pos, nor, col, idx } podrobného modelu a far = barvy pro jednoduchý.
 export function roadArrays(s, far) {
-  const root = (s.truck ? buildTruck(s.id, s.cargo, s.full, CARGO[s.cargo] || CARGO.wood) : buildBus(s.id)).group; root.updateMatrixWorld(true); const pos = [], nor = [], col = [], idx = [], v = new Vector3(), nm = new Matrix3(), c = { r: 0, g: 0, b: 0 };
+  const root = (s.truck ? buildTruck(s.id, s.cargo, s.full, CARGO[s.cargo] || CARGO.wood) : buildBus(s.id)).group; root.updateMatrixWorld(true); const pos = [], nor = [], col = [], idx = [], whl = [], v = new Vector3(), nm = new Matrix3(), c = { r: 0, g: 0, b: 0 };
   root.traverse(o => {
-    if (!o.isMesh) return; const p = o.geometry.attributes.position, n = o.geometry.attributes.normal, base = pos.length / 3, q = o.geometry.index, cnt = q ? q.count : p.count, flip = o.matrixWorld.determinant() < 0; nm.getNormalMatrix(o.matrixWorld); o.material.color.getRGB(c, SRGBColorSpace);
-    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); nor.push(v.x * 127, v.y * 127, v.z * 127, 0); col.push(c.r * 255, c.g * 255, c.b * 255, 255); }
+    if (!o.isMesh) return; const p = o.geometry.attributes.position, n = o.geometry.attributes.normal, base = pos.length / 3, q = o.geometry.index, cnt = q ? q.count : p.count, flip = o.matrixWorld.determinant() < 0; nm.getNormalMatrix(o.matrixWorld); o.material.color.getRGB(c, SRGBColorSpace); let w = o; while (w && w.name !== 'kolo') w = w.parent; const W = w ? [w.matrixWorld.elements[12], w.matrixWorld.elements[13], 1 / w.matrixWorld.elements[13], 1] : [0, 0, 0, 0];   // střed a poloměr kola (stojí na zemi)
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); nor.push(v.x * 127, v.y * 127, v.z * 127, 0); col.push(c.r * 255, c.g * 255, c.b * 255, 255); whl.push(...W); }
     for (let i = 0; i < cnt; i += 3) { const a = q ? q.getX(i) : i, b = q ? q.getX(i + 1) : i + 1, d = q ? q.getX(i + 2) : i + 2; idx.push(base + a, base + (flip ? d : b), base + (flip ? b : d)); } o.geometry.dispose();
   });
-  return { pos: new Float32Array(pos), nor: new Int8Array(nor), col: new Uint8Array(col), idx: new Uint32Array(idx), far: paintFar(far, pos, col, idx) };
+  // Plný disk bez šroubů a paprsků by se točil neviditelně: dostane na každé straně pět tmavých otvorů.
+  root.traverse(o => {
+    if (o.name !== 'kolo' || !o.userData.full) return; const e = o.matrixWorld.elements, cx = e[12], cy = e[13], out = o.userData.full;
+    for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const b = pos.length / 3, a = i / 5 * 6.2832; for (const [q, k] of [[0.36, -0.2], [0.52, -0.2], [0.52, 0.2], [0.36, 0.2]]) { pos.push(cx + Math.cos(a + k) * cy * q, cy + Math.sin(a + k) * cy * q, e[14] + s * out); nor.push(0, 0, s * 127, 0); col.push(34, 35, 38, 255); whl.push(cx, cy, 1 / cy, 1); } idx.push(b, b + (s > 0 ? 1 : 2), b + (s > 0 ? 2 : 1), b, b + (s > 0 ? 2 : 3), b + (s > 0 ? 3 : 2)); }
+  });
+  return { pos: new Float32Array(pos), nor: new Int8Array(nor), col: new Uint8Array(col), whl: new Float32Array(whl), idx: new Uint32Array(idx), far: paintFar(far, pos, col, idx) };
 }
 const bounds = p => { const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let i = 0; i < p.length; i += 3) for (let k = 0; k < 3; k++) { b[k] = Math.min(b[k], p[i + k]); b[k + 3] = Math.max(b[k + 3], p[i + k]); } return b; };
 // Trojúhelníky jako střed, normála a plocha: 7 čísel na každý.

@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.163', d: '25. 12. 2026', name: 'Česká krajina, stromy a točící se kola ve 3D', items: [
+    '<b>Česká krajina ve 3D:</b> úzká políčka, od 50. let velké lány, od roku 1995 kvetoucí řepka. Plodiny se mění podle měsíce.',
+    '<b>Pastviny</b> s krávami a ovcemi, aleje, remízky, boží muka, posedy a seníky. Je to ozdoba, stavět přes ni můžeš.',
+    '<b>Nové podrobnější stromy:</b> smrk, borovice, bříza, dub, lípa, topol a ovocný strom. V lese jich stojí méně, zásoba dřeva je stejná.',
+    '<b>Kola se točí</b> podle jízdy u aut, vlaků i letadel na dráze, u parních lokomotiv i ojnice.',
+  ] },
   { v: '0.162', d: '25. 12. 2026', name: 'Údržba, elektřina a města', items: [
     '<b>Mnohem méně poruch a výmolů.</b> Četnost si zvolíš v nové hře i v Nastavení (Žádné / Méně / Normální).',
     'Náklady, inflace, poruchy a výmoly mají v Nastavení 3D světa vlastní okno.',
