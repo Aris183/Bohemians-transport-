@@ -83,6 +83,18 @@ Poloha náprav a počet dveří autobusů jsou z rozměrů a popisu na stránká
 | Tatra 43, 111, 148, 24 | rozměry ze stránek | rozměry sedí, fotka se nestáhla | tvar zůstává odhad |
 | Praga L, Tatra 815 | – | rozměry na stránce nejsou, fotka se nestáhla | tvar i rozměry zůstávají odhad |
 
+### Kontrola 25. 12. 2026 (0.194), bez fotek
+
+Commons dvakrát odpověděly chybou 429, takže se **nestáhla ani jedna fotka** a žádný tvar tím není nově ověřený. Modely byly jen prohlédnuté ve hře ze čtyř stran a opravily se vady, které jsou vidět i bez předlohy.
+
+| Model | Vada | Závěr |
+|---|---|---|
+| Tatra 24, 43, 111, Praga NDO | nárazník visel před vozem bez držáku | opraveno, dvě konzoly k rámu (`t.bumper` v `road.js`). Tvar a poloha konzol jsou odhad |
+| Škoda Perun | šikmý spodní okraj čelního skla byl složený ze zubatých pruhů | opraveno, jeden hladký oblouk (`drop` u `t.decal`). Průběh oblouku je odhad |
+| Praga L, Tatra 148 a 815, Škoda 706 RO a RTO, Karosa B 731 a B 931, Citaro, SOR EBN 10,5, E'City, Tesla Semi | žádná zjevná vada | beze změny, **tvar, maska, světla a barvy neověřené** |
+
+Soubory na Commons vybrané jen podle názvu, **neprohlédnuté**: `Lešany - vojenské muzeum, Praga L, 2024-08, obr01.jpg`; `Tatra 43.JPG`; `Tatra T24 bus.jpg`; `Brno, Řečkovice, depozitář TMB, Tatra 111 C (01).jpg`; `Tatra 148 valnik.jpg`; `Kopřivnice - Muzeum nákladních automobilů Tatra, Tatra 815 S1, obr01.jpg`; `PragaNDOVysokéMýto2009II.JPG`; `Brno, Řečkovice, depozitář TMB, Škoda 706 RO č. 22 (02).jpg`; `Ostrava, Škoda 706 RTO (1).jpg`; `Lešany, Vojenské muzeum, Karosa B 731.JPG`; `Karosa B 931 number 7458 in Brno.jpg`; `Pisek Citaro.jpg`. Pro elektrická vozidla se soubory ještě nehledaly.
+
 ## 5. Co zbývá
 
 - Fotky pro Pragu L, Tatry 43, 111, 148, 815 a 24, Pragu NDO, Škodu 706 RO a RTO, Karosy B 731 a B 931 a Citaro. Názvy souborů jsou v `NAVRH-fotky-modelu.md`.

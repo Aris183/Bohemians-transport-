@@ -161,7 +161,7 @@ Seřazeno od nejdůležitějších.
 
 ## 3. Plány (zatím neimplementovat bez schválení)
 - **Plynulost 3D mapy (0.140, hotovo):** modely aut se staví ve vedlejším vlákně, podrobná auta se kreslí jen zblízka, stíny jsou levnější a automatická kvalita je otestovaná (`autoq.js`, měření v `NAVRH-3d-krajina.md`). *Známé:* na skutečném telefonu nezměřeno; mapa 256 má ve vysoké kvalitě dál přes 300 tis. trojúhelníků.
-- **Ověření údajů vozidel (0.143, hotovo):** lodě, malá letadla, auta a autobusy, zdroje v `NAVRH-overeni-udaju.md`. *Zbývá:* porovnat s fotkou Pragu L, Tatry 24, 43, 111, 148 a 815, Pragu NDO, Škody 706 RO a RTO, Karosy B 731 a B 931 a Citaro; najít zdroj k nákladním lodím.
+- **Ověření údajů vozidel (0.143, hotovo):** lodě, malá letadla, auta a autobusy, zdroje v `NAVRH-overeni-udaju.md`. *Hotovo (0.202):* konzoly nárazníků a hladké sklo Perunu, bez fotek (Commons odpověděly 429). *Zbývá:* porovnat s fotkou Pragu L, Tatry 24, 43, 111, 148 a 815, Pragu NDO, Škody 706 RO a RTO, Karosy B 731 a B 931 a Citaro; najít zdroj k nákladním lodím.
 - **Elektrická vozidla ve 3D (0.140, hotovo):** `electric3d.js`, `evlook.js`. *Zbývá:* ověřit rozměry a tvary podle fotek, Tesla Semi má tuhý návěs.
 - **Postupný přechod do 3D světa (schváleno 23. 12. 2026):** 3D dostane po krocích všechno, co umí 2D, a pak se stane hlavním světem. **Vývoj 2D světa je od 23. 12. 2026 zastavený:** nové věci se dělají jen ve 3D, ve 2D se opravují jen chyby. 2D zůstane jako záloha pro slabé telefony, pravidla a výpočet hry mají oba světy společné.
   1. ~~Silnice, koleje a bourání~~ (hotovo, 0.142: `lab/world3d/build.js`, `src/linetool.js`).

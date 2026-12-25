@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.202', d: '26. 12. 2026', name: 'Drobné opravy vzhledu aut', items: [
+    'Nárazníky Tatry 24, 43 a 111 a autobusu Praga NDO <b>už nevisí ve vzduchu</b>, drží je konzoly.',
+    'Elektrobus <b>Škoda Perun</b> má čelní sklo s hladkým šikmým spodním okrajem, dřív byl zubatý.',
+  ] },
   { v: '0.201', d: '25. 12. 2026', name: 'Noc', items: [
     'Ve 3D světě přibylo vpravo tlačítko <b>🌙</b>: setmí se a <b>☀️</b> zase vrátí den.',
     'V noci <b>svítí okna domů</b>, ulice měst a <b>světlomety</b> vozidel, na obloze jsou hvězdy.',

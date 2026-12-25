@@ -5,10 +5,9 @@ import { road, paint, busBody, M } from './road.js';
 
 const TINT = mat(0x1f2a32, 0.4, 0.1);   // tmavší sklo: na šikmém čele by se obyčejné odlesky skoro ztratilo
 const panes = (a0, a1, n, g) => Array.from({ length: n }, (_, i) => { const w = (a1 - a0 + g) / n; return [a0 + i * w, a0 + (i + 1) * w - g]; });
-// Čelní sklo; slant = o kolik níž sahá na straně dveří (typický znak karoserie Solaris). Skládá se ze svislých pruhů, ať má šikmou spodní hranu.
+// Čelní sklo; slant = o kolik níž sahá na straně dveří (typický znak karoserie Solaris).
 function windscreen(t, H, z, y0, y1, slant) {
-  if (!slant) { t.window(H, 'F', -z, z, y0, y1, { nu: 12, edge: 0.05, r: 0.12 }); return; }
-  const n = 12; for (let i = 0; i < n; i++) { const a = -z + 2 * z * i / n, low = y0 - slant * (i / (n - 1)) ** 1.5; t.decal(H, 'F', a, a + 2 * z / n, low - 0.05, y1 + 0.05, M.rubber, { r: 0 }); t.decal(H, 'F', a, a + 2 * z / n, low, y1, M.glass, { r: 0, k: 2 }); }
+  t.window(H, 'F', -z, z, y0, y1, { nu: 14, edge: 0.05, r: 0.12, drop: slant ? u => slant * u ** 1.6 : undefined });
 }
 // Nízkopodlažní elektrobus: bez výfuku a mřížky chladiče, na střeše schránky s bateriemi a klimatizací.
 // o = { low, up, roof = barvy, y, ax, win, doors, bat: [[a0, a1, výška], …], slant, stripe = [od, do, barva] šikmý pruh vzadu, rail = lišty pro nabíjení přes střechu }

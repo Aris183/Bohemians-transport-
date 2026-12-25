@@ -27,7 +27,7 @@ const TRUCKS = {
     const t = road(4.9), P = paint(mail ? 0xd9a62b : 0x3f5a4a), D = M.frame; t.frame(0.2, 4.8, 0.5, 0.64, 0.36);
     t.axle({ a: 0.72, r: 0.37, w: 0.15, z: 0.74, rim: 'disc', c: 0xb9a878, n: 6 }); t.axle({ a: 4.0, r: 0.38, w: 0.17, z: 0.86, rim: 'disc', c: 0xb9a878, n: 6 });
     oldFront(t, { m: P, fm: D, hood: [{ a: 0.2, w: 0.33, y0: 0.55, y1: 0.98, r: 0.2 }, { a: 0.42, w: 0.42, y0: 0.52, y1: 1.13, r: 0.22 }, { a: 1.35, w: 0.58, y0: 0.52, y1: 1.3, r: 0.18 }], louvres: 6, lv: [0.75, 1.2, 0.74, 1.04], lw: 0.5, ax: 0.72, r: 0.37, fz: [0.52, 0.8], g0: 12, g1: 158, step: [1.2, 2.2, 0.42] });
-    t.lamps(0.34, 0.92, 0.55, 0.13); t.box(0.02, 0.08, 0.46, 0.56, -0.72, 0.72, M.chrome);
+    t.lamps(0.34, 0.92, 0.55, 0.13); t.bumper(0.02, 0.08, 0.46, 0.56, 0.72, M.chrome, 0.3, 0.3);
     t.cab({ a: [1.33, 2.24], y: [0.5, 1.28, 1.88], w: 0.76, m: P, roof: paint(mail ? 0x3a3428 : 0x2c3832), rake: 0.1, tuck: 0.03, rf: 0.07, dome: 0.12, win: [[1.55, 2.06, 0.06]], front: [[-0.88, 0.88]], door: [1.45, 2.14] });
     t.tail(4.88, 0.6, 0.6); return t.done(); } },
   // Tatra 27 (1930–1946) podle fotky T 27: svislý chladič daleko před nápravou, mezi kapotou a kabinou rozšiřující se díl s nádrží, hranatá kabina se dvěma svislými skly.
@@ -47,7 +47,7 @@ const TRUCKS = {
     for (let i = 0; i < 7; i++) t.box(0.255 + i * 0.006, 0.4, 0.86 + i * 0.09, 0.9 + i * 0.09, -0.34 + (i > 4 ? (i - 4) * 0.05 : 0), 0.34 - (i > 4 ? (i - 4) * 0.05 : 0), i % 2 ? P : M.dark);
     for (let i = 0; i < 9; i++) t.sides(0.95 + i * 0.1, 0.98 + i * 0.1, 1.12, 1.42, 0.58 + i * 0.011, 0.645 + i * 0.011, M.dark);
     t.fender({ a: 1.28, y: 0.53, r: 0.64, g0: 2, g1: 168, z0: 0.62, z1: 1.23, m: P, crown: 0.16, n: 11 }); t.sides(1.85, 3.1, 0.52, 0.58, 0.7, 1.2, M.frame);
-    t.lamps(0.62, 1.06, 0.86, 0.14, { pod: P }); t.box(0.04, 0.16, 0.6, 0.8, -1.16, 1.16, P);
+    t.lamps(0.62, 1.06, 0.86, 0.14, { pod: P }); t.bumper(0.04, 0.16, 0.6, 0.8, 1.16, P, 0.45, 0.36);
     t.cab({ a: [2.02, 3.22], y: [0.72, 1.78, 2.42], w: 1.08, m: P, rake: 0.08, tuck: 0.07, rf: 0.16, bow: 0.1, dome: 0.17, win: [[2.24, 2.98, 0.05]], door: [2.16, 3.06], front: [[-0.86, -0.04], [0.04, 0.86]] });
     t.h.cylZ(0.38, -1.02, -0.5, t.X(3.9), 0.85, M.frame, 18); t.sides(3.45, 4.5, 0.55, 1.0, 0.55, 1.05, M.frame); t.mirror(2.12, 2.1, 1.06); t.tail(8.53, 0.95, 0.95); return t.done(); } },
   // Tatra 138 (1959–1971) podle fotky sklápěče z muzea v Kopřivnici: oblá kapota, oválná mřížka se svislými lamelami, světlé blatníky a střecha, světlomety v blatnících.

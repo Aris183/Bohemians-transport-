@@ -72,6 +72,8 @@ Ke každému vozidlu ze `src/eras.js`: stránka na cs.wikipedia.org, vhodné sou
 
 ## Nákladní auta
 
+**Stav 25. 12. 2026:** další pokus o stažení fotek skončil chybou 429; opravené jsou jen nárazníky a čelní sklo Perunu (0.194), nic dalšího není porovnané.
+
 **Stav 23. 12. 2026:** s fotkou jsou porovnané Tatra 27, Tatra 138 a Karosa ŠM 11; u autobusů Škoda a Karosa a u Citara jsou podle stránek opravené nápravy a dveře. Podrobnosti jsou v `NAVRH-overeni-udaju.md`. Starší stav:
 
 **Stav 22. 12. 2026: 3D model mají všechna auta i autobusy níže** (`lab/models/trucks3d.js`, `buses3d.js`), ale **žádný zatím není porovnaný s fotografií**. Server s obrázky (upload.wikimedia.org) stahování odmítl (chyba 429, pravidla pro roboty), takže se fotky nepodařilo otevřít. Délka, šířka, výška a rozvor jsou z údajů níže; kde chybí, i všechny ostatní tvary, okna a barvy jsou **odhad z paměti**. Až budou fotky k dispozici, stačí upravit čísla v příslušném záznamu.
