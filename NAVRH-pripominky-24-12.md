@@ -10,10 +10,10 @@
 - ✅ Náhledy skutečného vzhledu vozidel a vagónů při nákupu v depu, jako v TTD.
 
 ## 2. Koleje a vlaky
-- 🔧 Po šikmém výjezdu do kopce se nedá napojit na hotové koleje, hra nutí pokračovat šikmo.
-- 🔧 Při otáčení na konečné se vagóny prolínají; otočit celou soupravu najednou.
-- 🔧 Větší oblouky, aby jízda vlaku působila přirozeně.
-- 🔧 Zakázat koleje na velmi prudkém a dlouhém svahu.
+- ✅ Po šikmém výjezdu do kopce se nedá napojit na hotové koleje, hra nutí pokračovat šikmo.
+- ✅ Při otáčení na konečné se vagóny prolínají; otočit celou soupravu najednou.
+- ✅ Větší oblouky, aby jízda vlaku působila přirozeně.
+- ✅ Zakázat koleje na velmi prudkém a dlouhém svahu.
 
 ## 3. Ekonomika, údržba a města
 - 🔧 Vozidla se kazí a opotřebovávají moc rychle; srovnat s TTD, četnost poruch do nastavení.
@@ -29,7 +29,7 @@
 - ☐ Loď vypadá nedodělaně, dokončit modely.
 
 ## 5. Vzhled
-- 🔧 Průhlednost staveb a bubliny s výdělky ve 3D.
+- ✅ Průhlednost staveb a bubliny s výdělky ve 3D.
 - ☐ Detailnější stromy, klidně méně kusů.
 - ☐ Otáčející se kola všech modelů za jízdy.
 
