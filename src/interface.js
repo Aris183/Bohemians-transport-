@@ -10,6 +10,7 @@ import { settings } from './settings.js';
 import { keep, touching, whenFree } from './keepscroll.js';
 import { th } from './thumbs.js';
 import { isEv, batLine, sendToCharge } from './ebus.js';
+import { cityBus, cityFare } from './mhd.js';
 import { wagText, buyTruck, buyBus, buyPlankTruck, buyCoalTruck, buyStoneTruck, buyBrickTruck, buyMailTruck, isMail, buyTrain, addWagon, removeWagon, maxWagons, currentYear, locoOf, wagonOf, isTrain, isPax, wagCount, trainLoad, trainStatus, capOf, isBus, isPlanks, modelOf, townOfStop, vehName, sellPrice, busRouteProblem, stationTown, sellTruck, dispatchTruck, recallTruck, trucksOf, depotAt, resolveOrders, cycleOrder, addOrder, removeOrder, cycleAct, moveOrder, ordersOf, curStop, nextStop, MAX_ORDERS, truckStatus, stationById, truckAge, truckKmh, isOld, sendToService } from './trucks.js';
 import { townButtons } from './townui.js';
 import { townOfHouse } from './towns.js';
@@ -379,7 +380,7 @@ function truckDetails(k) {
     ...(isEv(k) ? [batLine(k)] : []),
     (old ? '⚠️ <b class="neg">' : '') + 'Stáří ' + years(age) + ' z ' + TRUCK_LIFE + (old ? ' – dosloužilé</b>' : '') + (k.ship ? '' : ' · poruch ' + (k.breaks || 0) +
       (k.air || k.heli ? '' : wearRule().wear ? ' · <small>servis sám pod ' + SERVICE_AT + ' % (' + COST.service + ' Kč)</small>' : ' · <small>poruchy vypnuté</small>')),
-    'Ujeto ' + Math.round(k.odo || 0) + ' polí · provoz ' + Math.round(r.truck * (k.air || k.heli || k.ship ? modelOf(k).run || 4 : 1)) + ' Kč/měs.' + (r.perTile ? ' + ' + (Math.round(r.perTile * ((modelOf(k) || {}).tile || 1) * 10) / 10).toLocaleString('cs-CZ') + ' Kč/pole' : '') + ' (tento měsíc ' + truckMonthCost(k) + ' Kč)' + (!isTrain(k) && !k.air && !k.heli && weatherInfo().slow > 0 ? '<br>❄️ Sníh na silnici: o <b>' + weatherInfo().slow + ' %</b> pomaleji' : ''),
+    'Ujeto ' + Math.round(k.odo || 0) + ' polí · provoz ' + Math.round(r.truck * (k.air || k.heli || k.ship ? modelOf(k).run || 4 : (modelOf(k) || {}).run || 1)) + ' Kč/měs.' + (r.perTile ? ' + ' + (Math.round(r.perTile * ((modelOf(k) || {}).tile || 1) * 10) / 10).toLocaleString('cs-CZ') + ' Kč/pole' : '') + ' (tento měsíc ' + truckMonthCost(k) + ' Kč)' + (!isTrain(k) && !k.air && !k.heli && weatherInfo().slow > 0 ? '<br>❄️ Sníh na silnici: o <b>' + weatherInfo().slow + ' %</b> pomaleji' : ''),
     (k.ship ? 'Vydělala' : isBus(k) || isTrain(k) ? 'Vydělal' : 'Vydělalo') + ' <b>' + (k.earned || 0) + ' Kč</b> · provoz a servis celkem ' + (k.costs || 0) + ' Kč' +
       (isPax(k) ? (k.ship ? '<br>Převezla ' : '<br>Převezl ') + (k.carried || 0) + (isMail(k) ? ' ks pošty' : ' lidí') + (k.lastTrip ? ' · poslední jízda: ' + k.lastTrip.n + (isMail(k) ? ' ks, ' : ' lidí, ') + k.lastTrip.days + ' d., ' + k.lastTrip.gain + ' Kč (' + k.lastTrip.pct + ' % ceny)' : '') : ''),
   ].join('<br>');
@@ -422,7 +423,7 @@ function drawTruck(k) {
     const bad = busRouteProblem(k), a = curStop(k), b = nextStop(k);
     const dist = a && b ? Math.abs(a.x - b.x) + Math.abs(a.y - b.y) : 0;
     tp.appendChild(h('div', bad ? '⚠️ <b class="neg">' + bad + '</b>' :
-      '<small>Vzdálenost ' + dist + ' polí · ' + (isMail(k) ? 'platba' : 'jízdné') + ' až ' + Math.round(k.air || k.heli ? airFare(k, dist) : isMail(k) ? RATE.mailBase + RATE.mailTile * dist : RATE.paxBase + RATE.paxTile * dist) + ' Kč za ' + (isMail(k) ? 'kus pošty' : 'člověka') + ' (při pomalé jízdě méně)</small>', 'full'));
+      '<small>Vzdálenost ' + dist + ' polí · ' + (isMail(k) ? 'platba' : 'jízdné') + ' až ' + Math.round(k.air || k.heli ? airFare(k, dist) : isMail(k) ? RATE.mailBase + RATE.mailTile * dist : a && b && cityBus(k) && stationTown(a) === stationTown(b) ? cityFare(dist) : RATE.paxBase + RATE.paxTile * dist) + ' Kč za ' + (isMail(k) ? 'kus pošty' : 'člověka') + (a && b && cityBus(k) && stationTown(a) === stationTown(b) ? ' po městě' : '') + ' (při pomalé jízdě méně)</small>', 'full'));
   }
   // vlaječka: zelená = jede podle trasy, červená = stojí v depu (jedoucí auto se pošle zpět)
   const ride = k.out && page.ride(k); if (ride) tp.appendChild(btn(ride[0], () => { ride[1](); if (state.truckSel === k) showTruck(k); }, 'wide'));   // 2D: pohled z kabiny, 3D: sledování kamerou

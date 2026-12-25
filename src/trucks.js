@@ -25,6 +25,7 @@ import { book } from './finance.js';
 import { rectDist, groundAt, stW, stH, isWired } from './world.js';
 import { townReach, townById } from './passengers.js';
 import { castleArrived } from './castles.js';
+import { cityArrive, cityBoard, cityBus, cityLoad, cityProblem } from './mhd.js';
 import { noteTown } from './growth.js';
 import { turnTrain, setTrail, nextCentre } from './trainturn.js';
 import { signalHolds, depotBlocked, trainPoints, holdText, oneWayGate, oneWayRoute } from './traffic.js';
@@ -121,6 +122,7 @@ export const buyBeerTruck = d => buyVehicle(d, 'truck', 'beer');
 export const buyWineTruck = d => buyVehicle(d, 'truck', 'wine');
 export const buyMailTruck = d => buyVehicle(d, 'truck', 'mail');
 export const buyBus = d => buyVehicle(d, 'bus');
+export const buyMinibus = (d, m = roadModel('minibus')) => buyVehicle(d, 'bus', null, m);   // malý autobus (eras.js, kind 'minibus'); model m zadává jen Testovací svět
 // Koupí vlak v železničním depu: lokomotiva typu locoId a seznam vagónů (id druhů, v pořadí od lokomotivy; druhy se mohou míchat).
 export function buyTrain(d, locoId, wagonIds) {
   if (!d || !d.rail) return 'Vlak koupíš v <b>železničním depu</b> (postav ho a napoj kolejí).';
@@ -402,17 +404,18 @@ function freightStatus(k, nm) {
 // Varování k trase autobusu (null = trasa je v pořádku).
 export function busRouteProblem(k) {
   const o = ordersOf(k).map(q => stationById(q.id));
-  if (o.length < 2 || o.some(q => !q)) return 'Postav dvě osobní zastávky, každou v jiném městě.';
+  if (o.length < 2 || o.some(q => !q)) return 'Postav dvě osobní zastávky, v různých městech nebo na dvou koncích jednoho města.';
   if (new Set(o).size < 2) return 'Všechny příkazy mají stejnou zastávku.';
   for (const a of o) if (stationTown(a) === null) return 'Zastávka ' + a.id + ' nemá v dosahu žádné domy ani hrad.';
-  if (new Set(o.map(stationTown)).size < 2) return 'Všechny zastávky jsou ve stejném městě – lidé chtějí jen do jiných měst.';
+  if (new Set(o.map(stationTown)).size < 2) return !cityBus(k) ? 'Všechny zastávky jsou ve stejném městě – sem ' + (isMail(k) ? 'pošta nejezdí, chce do jiných měst.' : 'tudy lidé jezdí jen do jiných měst.') : stationTown(o[0]) < 0 ? 'Všechny zastávky jsou u stejného hradu, spoj ho s městem.' : cityProblem(o);
   return null;
 }
 function busStatus(k) {
   const st = curStop(k);
   if (k.at && k.path.length === 0) return 'na zastávce ' + k.at + ': ' + (isMail(k) ? 'nakládá se pošta (' : 'nastupují lidé (') + '' + k.load + '/' + capOf(k) + ')';
-  const t = townById(k.dest);
-  return k.load ? 'veze ' + k.load + ' ' + (isMail(k) ? 'ks pošty' : people(k.load)) + (t ? (t.castle ? ' k hradu ' : ' do města ') + t.name : '') : 'jede prázdný na zastávku ' + (st ? st.id : '?');
+  const t = townById(k.dest), city = cityLoad(k), own = city && st && townById(stationTown(st));
+  if (city) return 'veze ' + k.load + ' ' + people(k.load) + ' po městě' + (own ? ' ' + own.name : '') + (st ? ', příští zastávka ' + st.name : '');
+  return k.load ? 'veze ' + k.load + ' ' + (isMail(k) ? 'ks pošty' : people(k.load)) + (t ? (t.castle ? ' k hradu ' : ' do města ') + t.name : '') : 'jede prázdný na zastávku ' + (st ? st.name.replace(/^Zastávka /, '') : '?');
 }
 const people = n => n === 1 ? 'cestujícího' : 'cestujících';
 
@@ -494,7 +497,10 @@ function unload(k, st) {
 function busAtStop(k, st, other) {
   if (k.at !== st.id) {   // právě přijel
     k.at = st.id; k.dwell = BUS_DWELL;
-    if (k.load > 0) {
+    const city = cityArrive(k, st, k.oi || 0, stationById, stationTown);   // jízda po městě (mhd.js)
+    if (city.n) { pop(k, '+' + city.gain + ' Kč', city.pct < 100 ? '#f0d35a' : undefined); state.money += city.gain; book('city', city.gain); k.earned = (k.earned || 0) + city.gain; k.carried = (k.carried || 0) + city.n; k.lastTrip = { n: city.n, gain: city.gain, days: Math.round(city.days * 10) / 10, pct: city.pct, city: true }; state.hudDirty = true; }
+    if (k.load > cityLoad(k)) {
+      const inside = cityLoad(k); k.load -= inside;
       if (k.dest === stationTown(st)) {
         const dist = stDist(st, k.board || st), days = (k.trip || 0) / 20, ontime = PAX_ONTIME_DAYS + dist / PAX_ONTIME_SPEED;
         const f = Math.max(PAX_MIN_FACTOR, Math.min(1, ontime / Math.max(days, 0.01)));
@@ -505,7 +511,7 @@ function busAtStop(k, st, other) {
         k.lastTrip = { n: k.load, gain, days: Math.round(days * 10) / 10, pct: Math.round(f * 100) };
         k.carried = (k.carried || 0) + k.load; if (k.dest < 0) castleArrived(k.dest, k.load); else noteTown(stationTown(st), isMail(k) ? 'mail' : 'pax', k.load);   // město dostalo návštěvníky (obsluha → růst)
       }
-      k.load = 0; state.hudDirty = true;   // kdo nejel sem (změněná trasa), vystoupí bez placení
+      k.load = inside; state.hudDirty = true;   // kdo nejel sem (změněná trasa), vystoupí bez placení
     }
   }
   const dest = stationTown(other), pool = isMail(k) ? 'mail' : 'pax';
@@ -515,6 +521,7 @@ function busAtStop(k, st, other) {
     st[pool][dest] -= n; if (!st[pool][dest]) delete st[pool][dest];
     k.load += n; noteTown(stationTown(st), pool, n); state.hudDirty = true;   // město poslalo cestující (obsluha → růst)
   }
+  if (cityBus(k) && cityBoard(k, st, k.oi || 0, stationById, stationTown, capOf(k))) state.hudDirty = true;
   if (k.load < capOf(k) && (curOrder(k) || {}).full) { k.wait = 20; return; }   // čeká na plný vůz, dokud se nenaplní
   if (k.load < capOf(k) && k.dwell > 0) { k.dwell -= 20; k.wait = 20; return; }   // počká den, jestli nepřijdou další
   k.at = null; advance(k);
@@ -617,7 +624,7 @@ export function trail(k) {
 }
 // Kolona: auto čeká, když je těsně před ním (těsně za jeho nárazníkem, ve stejném pruhu a stejným směrem) jiné auto nebo autobus.
 export const LANE = 0.15;   // auto jede o tolik polí vpravo od středu silnice
-export const lenOf = k => (k.type === 'bus' ? 10 : 7.2) / 12;   // délka auta v polích (jako ve vykreslení)
+export const lenOf = k => (k.type === 'bus' ? (modelOf(k) || {}).len || 10 : 7.2) / 12;   // délka auta v polích (jako ve vykreslení)
 const QUEUE_MAX = 800, FACE_V = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 function blockedAhead(k, see) {   // see.gap, see.v = mezera k nejbližšímu vozidlu vpředu (do 3 polí) a jeho rychlost, aby auto včas přibrzdilo
   const [fx, fy] = FACE_V[k.face || 0]; let hit = null;
