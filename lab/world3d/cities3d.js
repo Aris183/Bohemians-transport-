@@ -25,8 +25,8 @@ const pipe = (s, p, q, w, c) => s.b.beam(p[0], p[1], p[2], q[0], q[1], q[2], w, 
 export const CITY3D = {
   // Ještěd: jediná hladká křivka od země až do špičky, v jejím širokém spodku dva prstence oken
   jested(s) {
-    const c = '#cfd4d8', d = '#aeb4b9'; s.lathe(0, 0, [[11.2, -1.5, '#7c7f78', STONE], [10.6, 0.6, d], [9.2, 2, GLASS], [8.1, 3.5, c], [7, 5, GLASS], [6.3, 6.3, c], [5, 9, c], [3.9, 12.5, c], [3, 17, c], [2.25, 23, c], [1.7, 28, c], [1.25, 33, d], [1.4, 33.3, d], [0.5, 33.8, '#c8463a'], [0.42, 36.4, '#eceff0'], [0.34, 39, '#c8463a'], [0.05, 42.5]], 14, c, { lay: 0 });
-    s.fine(() => { for (let i = 0; i < 14; i++) { const t = (i + 0.5) / 14 * 6.283, p = (r, y) => [Math.cos(t) * r, y, Math.sin(t) * r]; pipe(s, p(9.3, 2), p(8.2, 3.5), 0.14, c); pipe(s, p(7.1, 5), p(6.4, 6.3), 0.12, c); } for (const y of [10.5, 14.5, 20]) for (let i = 0; i < 4; i++) { const t = i * 1.571 + y, r = y < 12 ? 4.5 : y < 16 ? 3.45 : 2.65; s.box(Math.cos(t) * r - 0.25, Math.cos(t) * r + 0.25, Math.sin(t) * r - 0.25, Math.sin(t) * r + 0.25, y, y + 0.5, GLASS); } s.box(-0.3, 0.3, -0.3, 0.3, 42.2, 42.8, '#ff4a38'); s.box(9.4, 11.6, -2, 2, 0, 2.3, d); s.rect('f', -1.2, 1.2, 0, 2, 11.6, GLASS); });
+    const c = '#cfd4d8', d = '#aeb4b9'; s.lathe(0, 0, [[11.2, -1.5, '#7c7f78', STONE], [10.6, 0.6, d], [9.2, 2, GLASS], [8.1, 3.5, c], [7, 5, GLASS], [6.3, 6.3, c], [4.8, 9, c], [3.6, 12.5, c], [2.65, 17, c], [1.95, 23, c], [1.5, 28, c], [1.15, 33, d], [1.35, 33.3, d], [0.5, 33.8, '#c8463a'], [0.42, 36.4, '#eceff0'], [0.34, 39, '#c8463a'], [0.05, 42.5]], 14, c, { lay: 0 });
+    s.fine(() => { for (let i = 0; i < 14; i++) { const t = (i + 0.5) / 14 * 6.283, p = (r, y) => [Math.cos(t) * r, y, Math.sin(t) * r]; pipe(s, p(9.3, 2), p(8.2, 3.5), 0.14, c); pipe(s, p(7.1, 5), p(6.4, 6.3), 0.12, c); } s.box(-0.3, 0.3, -0.3, 0.3, 42.2, 42.8, '#ff4a38'); s.box(9.4, 11.6, -2, 2, 0, 2.3, d); s.rect('f', -1.2, 1.2, 0, 2, 11.6, GLASS); });
   },
   // Kopec, než se na něm začalo stavět: dřevěná vyhlídka s lavičkou
   vyhlidka(s) {
