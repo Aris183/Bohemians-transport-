@@ -382,6 +382,7 @@ src/           veškerý kód hry (jedna plochá složka)
 |---|---|
 | `lab/models/livery.js` | Která barva modelu auta a autobusu je lak: nahradí ji barva firmy (`firmPaint` v `hq.js`, `state.firm.paint`). |
 | `zip.js` | Zhuštění velké uložené hry (LZW, od 300 tisíc znaků), aby se do prohlížeče vešla i mapa 1024 × 1024. Malé hry zůstávají obyčejný text. |
+| `../tools/smoke-rozsireni.js` | Zkouška rozšíření nádraží: délka, další koleje, rozjezdy, dosah, trolej, provoz přes přestavbu, co nejde, tah ve 3D. |
 | `../tools/smoke-stena.js` | Zkouška opěrné stěny u silnice, nádraží a domu: zasypat, odkopat, co nejde, a totéž klepnutím ve 3D. |
 | `../tools/smoke-obdelnik.js` | Zkouška obdélníkových map na šířku i na výšku: vznik, stavba v zadním rohu, uložení, 2D, 3D, přehledová mapa. V kódu je `N` šířka, `NY` výška (`config.js`), pole má číslo `y * N + x`; počty měst a podniků se řídí `mapSide()`. |
 | `../tools/smoke-velka.js` | Zkouška map 512 a 1024: vznik, jména měst, rychlost kroku, uložení a načtení. |

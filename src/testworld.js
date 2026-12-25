@@ -107,7 +107,7 @@ export function buildTestWorld() {
   [[8, 10], [20, 23]].forEach(([a, b]) => note('nádraží 2 ' + a, commitLine('railStation', { x: a, y: r2 }, { x: b, y: r2 }))); note('depo 2', put('railDepot', 30, r2 + 1));
   // ---- široké nádraží (y 68–70, 3 koleje × 8 polí) s rozjezdy a přívody z obou stran ----
   const wy = 69;
-  note('široké nádraží', commitLine('railStation', { x: 20, y: 68 }, { x: 27, y: 70 }));
+  note('široké nádraží', commitLine('railStation', { x: 20, y: 68 }, { x: 25, y: 69 })); note('široké nádraží delší', commitLine('railStation', { x: 26, y: 68 }, { x: 27, y: 68 })); note('široké nádraží třetí kolej', commitLine('railStation', { x: 22, y: 70 }, { x: 24, y: 70 }));   // dvakrát rozšířené
   note('přívod W', commitLine('rail', { x: 8, y: wy }, { x: 18, y: wy })); note('přívod E', commitLine('rail', { x: 29, y: wy }, { x: 40, y: wy }));
   note('nádraží W', commitLine('railStation', { x: 8, y: wy }, { x: 10, y: wy })); note('nádraží E', commitLine('railStation', { x: 38, y: wy }, { x: 40, y: wy })); note('depo široké', put('railDepot', 30, wy + 1));
   [[28, 40], [40, 40], [43, 40], [14, r2], [17, r2]].forEach(([x, y]) => note('semafor ' + x + ',' + y, commitLine('signal', { x, y }, { x, y })));   // semafory na rovných úsecích obou tratí
@@ -122,8 +122,8 @@ export function buildTestWorld() {
   const jy = 92;
   note('trať s výhybnou', commitLine('rail', { x: 34, y: jy }, { x: 58, y: jy })); note('nádraží výhybna W', commitLine('railStation', { x: 34, y: jy }, { x: 36, y: jy })); note('nádraží výhybna E', commitLine('railStation', { x: 56, y: jy }, { x: 58, y: jy }));
   note('výhybna (z kolejí)', commitLine('rail', { x: 45, y: jy + 2 }, { x: 48, y: jy + 2 })); note('spojka W', commitLine('rail', { x: 45, y: jy }, { x: 45, y: jy + 2 })); note('spojka E', commitLine('rail', { x: 48, y: jy }, { x: 48, y: jy + 2 })); [41, 52].forEach(x => note('semafor výhybna ' + x, commitLine('signal', { x, y: jy }, { x, y: jy })));
-  // ---- souběžné koleje (x 62–94, y 92–94): dvě samostatné tratě těsně vedle sebe se nespojují, třetí kolej je s druhou propojená dvěma tahy napříč ----
-  [92, 93].forEach(y => { note('souběh ' + y, commitLine('rail', { x: 62, y }, { x: 94, y })); [[62, 65], [91, 94]].forEach(([a, b]) => note('nádraží souběh ' + a + ',' + y, commitLine('railStation', { x: a, y }, { x: b, y }))); });
+  // ---- souběžné koleje (x 62–94, y 92–94): dvě samostatné tratě těsně vedle sebe se nespojují (jejich nádraží stojí šikmo za sebou, na dotek by se spojila v jedno), třetí kolej je s druhou propojená dvěma tahy napříč ----
+  [92, 93].forEach(y => { note('souběh ' + y, commitLine('rail', { x: 62, y }, { x: 94, y })); (y === 92 ? [[62, 65], [91, 94]] : [[66, 69], [87, 90]]).forEach(([a, b]) => note('nádraží souběh ' + a + ',' + y, commitLine('railStation', { x: a, y }, { x: b, y }))); });
   note('souběh 94', commitLine('rail', { x: 75, y: 94 }, { x: 86, y: 94 })); [75, 86].forEach(x => note('propojení ' + x, commitLine('rail', { x, y: 93 }, { x, y: 94 })));
   note('depo souběh A', put('railDepot', 70, 91)); note('depo souběh B', put('railDepot', 70, 94));
   // ---- ukázka všech typů semaforů (x 3–39, y 46–54): okruh, po kterém vlaky jezdí jedním směrem (nahoře doprava, dole zpátky) ----

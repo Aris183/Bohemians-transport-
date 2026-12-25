@@ -61,15 +61,15 @@ const { chromium } = require('playwright'); const URL0 = 'http://localhost:8765'
     ok(!sym(), 'přerušení na poli bez koleje ' + sym());
 
     // 5. přejezd přes dvě souběžné koleje, semafory a dva vlaky
-    clean(); for (const y of [10, 11]) { rail(4, y, 34, y); st(4, y, 7, y); st(31, y, 34, y); } depot(10, 9, 1); depot(10, 12, 3); B.commitLine('road', pt(20, 5), pt(20, 16)); ok(S.road[10][20] && S.road[11][20], 'přejezd přes dvě koleje');
+    clean(); for (const y of [10, 11]) { rail(4, y, 34, y); st(y > 10 ? 8 : 4, y, y > 10 ? 11 : 7, y); st(y > 10 ? 27 : 31, y, y > 10 ? 30 : 34, y); } ok(S.stations.length === 4, 'nádraží šikmo za sebou se nemají spojit'); depot(10, 9, 1); depot(12, 12, 3); B.commitLine('road', pt(20, 5), pt(20, 16)); ok(S.road[10][20] && S.road[11][20], 'přejezd přes dvě koleje');
     S.sigType = 'block'; for (const y of [10, 11]) for (const x of [14, 26]) { ok(/postaven/.test(B.commitLine('signal', pt(x, y), pt(x, y))), 'semafor ' + x + ',' + y); } ok(S.signals.length === 4 && S.signals.every(s => T.signalAxis(s) === 'x'), 'osa semaforu u souběhu');
-    const id = (x, y) => S.stations.find(s => s.x === x && s.y === y).id, loco = 1; S.depots.forEach(d => K.buyTrain(d, loco, ['pax', 'pax'])); ok(S.trucks.length === 2, 'vlaky'); S.trucks.forEach((k, i) => { k.orders = [{ id: id(31, 10 + i) }, { id: id(4, 10 + i) }]; K.dispatchTruck(k); });
+    const id = (x, y) => S.stations.find(s => s.x === x && s.y === y).id, loco = 1; S.depots.forEach(d => K.buyTrain(d, loco, ['pax', 'pax'])); ok(S.trucks.length === 2, 'vlaky'); S.trucks.forEach((k, i) => { k.orders = [{ id: id(i ? 27 : 31, 10 + i) }, { id: id(i ? 8 : 4, 10 + i) }]; K.dispatchTruck(k); });
     const rows = S.trucks.map(() => new Set()), far = S.trucks.map(() => 0); let held = 0; step(9000, () => S.trucks.forEach((k, i) => { if (Math.abs(k.y - Math.round(k.y)) < 1e-6 && k.out && Math.round(k.y) > 9 && Math.round(k.y) < 12) rows[i].add(Math.round(k.y)); far[i] = Math.max(far[i], k.x); if (k.hold) held++; }));
-    ok(S.trucks.length === 2 && !S.wrecks.length, 'vlaky vedle sebe se srazily'); ok(rows.every((r, i) => r.size === 1 && r.has(10 + i)) && far.every(x => x > 30), 'vlaky vyjely ze své koleje ' + rows.map(r => [...r]) + ' ' + far); ok(!held, 'vlaky na sebe čekaly (' + held + ')');
+    ok(S.trucks.length === 2 && !S.wrecks.length, 'vlaky vedle sebe se srazily'); ok(rows.every((r, i) => r.size === 1 && r.has(10 + i)) && far.every(x => x > 28), 'vlaky vyjely ze své koleje ' + rows.map(r => [...r]) + ' ' + far); ok(!held, 'vlaky na sebe čekaly (' + held + ')');
 
     // 6. uložení, načtení a hra starší verze: ta zůstane propojená
     const text = V.gameText(), cut = JSON.stringify(S.cut); S.cut.forEach(r => r.fill(0)); ok(V.loadText(text) === null && JSON.stringify(SVET.state.cut) === cut && !J(20, 10, 0, 1), 'uložení a načtení'); const old = JSON.parse(text); old.version = 51; delete old.cut;
-    ok(V.loadText(JSON.stringify(old)) === null && S.cut.length === N && J(20, 10, 0, 1) && J(28, 11, 0, -1), 'starší hra má zůstat propojená'); ok(!J(5, 10, 0, 1), 'koleje nádraží vedle sebe'); raze(28, 11); rail(27, 11, 29, 11); ok(!J(28, 10, 0, 1) && J(27, 10, 0, 1) && J(28, 11, 1, 0), 'oddělení starší dvoukolejky');
+    ok(V.loadText(JSON.stringify(old)) === null && S.cut.length === N && J(20, 10, 0, 1) && J(23, 11, 0, -1), 'starší hra má zůstat propojená'); ok(!J(5, 10, 0, 1), 'koleje nádraží vedle sebe'); raze(23, 11); rail(22, 11, 24, 11); ok(!J(23, 10, 0, 1) && J(22, 10, 0, 1) && J(23, 11, 1, 0), 'oddělení starší dvoukolejky');
     S.trucks = []; raze(4, 10); ok(!J(5, 10, 0, 1), 'zbourané nádraží starší hry spojilo koleje');
     return out;
   });
