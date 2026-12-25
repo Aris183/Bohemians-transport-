@@ -20,7 +20,7 @@ export class Grove {
   make(g, mat, cap) { const m = new InstancedMesh(g, mat, cap); m.instanceColor = new InstancedBufferAttribute(new Float32Array(cap * 3), 3); m.instanceMatrix.setUsage(DynamicDrawUsage); m.instanceColor.setUsage(DynamicDrawUsage); m.count = 0; m.visible = false; m.frustumCulled = false; m.matrixAutoUpdate = false; this.group.add(m); return m; }
   // V obraze se kreslí jen stromy na začátku seznamu (ty vzdálenější), do mapy stínů všechny.
   shade(m) { m.userData.main = m.userData.all = 0; m.onBeforeShadow = () => { m.count = m.userData.all; }; m.onAfterShadow = () => { m.count = m.userData.main; }; }
-  room(list, i, n) { const m = list[i]; if (n < m.instanceMatrix.count) return m; const k = list[i] = this.make(m.geometry, m.material, m.instanceMatrix.count * 2); k.instanceMatrix.array.set(m.instanceMatrix.array); k.instanceColor.array.set(m.instanceColor.array); if (list === this.far) this.shade(k); k.count = m.count; this.group.remove(m); m.dispose(); return k; }
+  room(list, i, n) { const m = list[i]; if (n < m.instanceMatrix.count) return m; const k = list[i] = this.make(m.geometry, m.material, m.instanceMatrix.count * 2); k.instanceMatrix.array.set(m.instanceMatrix.array); k.instanceColor.array.set(m.instanceColor.array); if (list === this.far) { this.shade(k); k.userData.main = m.userData.main; } k.count = m.count; this.group.remove(m); m.dispose(); return k; }
   put(list, i, d, o, far) { const m = this.room(list, i, list[i].count); write(m, m.count++, d, o, far); }
   // chunks = bloky, jejichž stromy se kreslí tady; hero a mid = do kolika metrů který stupeň; shadow = stíny ano/ne
   frame(chunks, camera, hero, mid, shadow) {
