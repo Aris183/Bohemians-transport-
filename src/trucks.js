@@ -654,7 +654,8 @@ function blockedAhead(k, see) {   // see.gap, see.v = mezera k nejbližšímu vo
     if (!off && v.face === k.face && (k.pass ? !(v.side > 0.5) : Math.abs((k.side || 0) - (v.side || 0)) >= 0.5)) continue;   // jede druhým pruhem, nebo ho k právě předjíždí
     if (!off && v.face !== k.face) {   // za rohem, kam auto právě odbočí, jede jiné stejným směrem: vzdálenost se měří po silnici
       if (!turn || v.face !== turn.face) continue; const [gx, gy] = FACE_V[turn.face], ax = v.x - turn.x, ay = v.y - turn.y, on = ax * gx + ay * gy; if (on < -1 || on > 2 || Math.abs(-ax * gy + ay * gx) >= 0.3 || (on < 0.05 && -on >= turn.s)) continue;
-      const gap = turn.s + Math.max(0, on) - (lenOf(k) + lenOf(v)) / 2 - 0.12;   // kdo jede rovně a je k rohu blíž, projede první
+      let gap = turn.s + Math.max(0, on) - (lenOf(k) + lenOf(v)) / 2 - 0.12;   // kdo jede rovně a je k rohu blíž, projede první
+      if (turn.face === ((k.face || 0) + 1) % 4 && on - lenOf(v) / 2 < 0.26) gap = Math.min(gap, turn.s - lenOf(k) / 2 - 0.26);   // vpravo se roh řeže: dokud v křižovatce trčí něčí záď, počká auto před ní
       if (gap < see.gap) { see.gap = gap; see.v = v.v || 0; } if (gap <= 0 && !hit) hit = v; continue;
     }
     const rx = v.x - k.x + (off ? fy * LANE : 0), ry = v.y - k.y - (off ? fx * LANE : 0); if (Math.abs(rx) > 3 || Math.abs(ry) > 3) continue;
