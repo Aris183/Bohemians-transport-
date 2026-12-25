@@ -70,7 +70,7 @@ const MENUS = {
 };
 const menuHelp = () => ({
   main: IDLE_TEXT, roads: 'Silnice, mosty, tunely, zastávky (všechny 1×1: průjezdná na silnici, nebo vedle cesty) a depo (1×1). 🚜 Buldozer je i tady, když se spleteš. Klepnutím na zapnutý nástroj ho zase vypneš.',
-  land: 'Úprava terénu, ' + COST.terra + ' Kč za každý změněný roh (nejde pod budovami, silnicemi, mosty ani u vody). Vodu jde <b>zasypat</b> (' + COST.fill + ' Kč za pole). Buldozer je na bourání.',
+  land: 'Úprava terénu, ' + COST.terra + ' Kč za každý změněný roh (nejde u mostů a vody; u rovných staveb se mění opěrná stěna). Vodu jde <b>zasypat</b> (' + COST.fill + ' Kč za pole). Buldozer je na bourání.',
   ships: 'Postav <b>dva přístavy na stejné vodě</b> (řeka, jezero), nejlépe jeden u dolu nebo lesa a druhý u elektrárny či pily. Loď pak koupíš <b>klepnutím na hotový přístav</b> → <b>Nové vozidlo</b>. Pod mosty lodě proplují.',
   air: 'Postav <b>dvě letiště</b> v různých městech (malé, nebo velké od roku ' + BIG_AIRPORT_YEAR + '). Letadlo pak koupíš klepnutím na hotové letiště → <b>Nové vozidlo</b>. Prodávají se od roku ' + AIR_YEAR + ', dřív letiště postavit nejde. Na kratší cesty přes hory a řeky je od roku ' + HELI.year + ' <b>🚁 heliport</b> (2×2) s vrtulníky.',
   infra: '<b>Elektřina:</b> vedení z elektrárny dotáhni k <b>podnikům</b> (pracují rychleji) a k <b>městům</b> (platí za proud a rychleji rostou). Pro elektrické vlaky (od roku ' + WIRE_YEAR + ') natáhni trolej a vedle ní postav měnírnu. Přebytek proudu prodá <b>hraniční rozvodna</b> na okraji mapy. <b>Voda:</b> vodojem ve městě zásobují auta ze studny.',

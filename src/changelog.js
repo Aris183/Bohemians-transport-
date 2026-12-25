@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.189', d: '25. 12. 2026', name: 'Opěrné stěny jde zasypat i vytvořit', items: [
+    'Nástrojem <b>Krajina → Zvednout</b> zasypeš opěrnou stěnu u nádraží, trati, silnice nebo budovy, nejvýš po úroveň stavby.',
+    'Nástrojem <b>Snížit</b> naopak odkopeš svah u stavby a nahradí ho opěrná stěna.',
+    'Stavba se přitom nepohne. Aspoň jeden její roh musí zůstat na zemi, úplně podkopat ji nejde.',
+  ] },
   { v: '0.188', d: '25. 12. 2026', name: 'Obdélníkové mapy', items: [
     'V <b>Nové hře</b> si můžeš vybrat i obdélník: <b>256 × 128</b>, <b>512 × 256</b> a na zkoušku <b>1024 × 512</b> polí.',
     'Měst a podniků je podle plochy mapy, řeky tečou napříč i podél.',
