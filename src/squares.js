@@ -24,6 +24,7 @@ const OFFS = []; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) OFF
 const up = (cx, cy, [i, j]) => ((state.hgt[cy + j] || [])[cx + i] || 0) - Math.hypot(i, j) * 0.1;
 // Najde a postaví náměstí u bodu (cx, cy). Když se nevejde, zkusí druhou osu a menší vzor; jinak null (město pak má dnešní kříž ulic).
 export function laySquare(plan, kind, cx, cy, rng, roads, size) {
+  if (plan === 1 && !size && (cx * 7 + cy * 13) % 10 < 3) { const sq = laySquare(plan, kind, cx, cy, rng, roads, [3, 3]); if (sq) return sq; }   // některé vesnice mají náves čtvercovou
   const flip = rng() < 0.5; let [a, b] = size || dims(plan, kind);
   for (let n = 0; n < 3; n++) {
     for (const e of [2, 1]) for (const f of a === b ? [false] : [flip, !flip]) { const w = f ? b : a, h = f ? a : b;   // e = 2: rovina i pod domy kolem ulice, 1 = jen pod náměstím a ulicí

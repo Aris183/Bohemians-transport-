@@ -56,7 +56,10 @@ function centre(s, w, h, q) {
   const W = w * M / 2, H = h * M / 2, long = w >= h, P = (u, v) => long ? [u, v] : [v, u];
   if (q.village) {
     const e = Math.max(W, H), [a, l] = P(-e * 0.35, 0), [c, d] = P(e * 0.45, 0); chapel(s, a, l); const n = 9, R = (r, y) => Array.from({ length: n }, (_, i) => { const t = i / n * 6.283; const [k, m] = P(Math.cos(t) * r * 1.5, Math.sin(t) * r); return [c + k, y, d + m]; });
-    if (q.y >= 1950 && q.v % 3 === 0) { s.box(c - 4, c + 4, d - 3.4, d + 3.4, 0, 0.5, '#b8b6ae', { top: '#5f7f62' }); } else { s.face(R(5, 0.1), [0, 1, 0], '#8a8468', LAY.gravel); s.face(R(4.3, 0.16), [0, 1, 0], '#5f8b96'); s.fine(() => { for (let i = 0; i < 5; i++) { const t = i * 1.3 + 0.4, [k, m] = P(Math.cos(t) * 6.4, Math.sin(t) * 4.2); s.b.beam(c + k, 0, d + m, c + k, 1.1, d + m, 0.09, '#6f7f3f'); } }); }
+    if (q.v % 5 < 2) {   // zelená náves bez rybníčku: studna se stříškou, kamenný kříž a lavička
+      s.lathe(c, d, [[1.1, 0], [1.1, 1], [0.8, 1], [0.8, 0.5], [0.02, 0.5, '#46606a']], 8, '#a59d8c', { lay: STONE }); for (const g of [-1, 1]) s.box(c + g * 1.05 - 0.1, c + g * 1.05 + 0.1, d - 0.1, d + 0.1, 0.9, 2.7, '#6a4e36'); s.gable(c - 1.3, c + 1.3, d - 1, d + 1, 2.6, 0.9, 'a', RED, '#6a4e36', { wt: 0, ov: 0.15 });
+      const [i, j] = P(e * 0.12, h === w ? 0 : -Math.min(W, H) * 0.35); s.box(i - 0.6, i + 0.6, j - 0.6, j + 0.6, 0, 0.5, '#b8ae98'); s.box(i - 0.32, i + 0.32, j - 0.32, j + 0.32, 0.5, 1.7, '#c9bfa8'); s.cross(i, j, 1.7, 2.4); s.fine(() => { s.b.beam(c, 2.1, d - 1, c, 2.1, d + 1, 0.14, '#6a4e36'); s.box(c - 3.2, c - 2.8, d - 1.2, d + 1.2, 0.42, 0.52, '#7a5a3c'); });
+    } else if (q.y >= 1950 && q.v % 3 === 0) { s.box(c - 4, c + 4, d - 3.4, d + 3.4, 0, 0.5, '#b8b6ae', { top: '#5f7f62' }); } else { s.face(R(5, 0.1), [0, 1, 0], '#8a8468', LAY.gravel); s.face(R(4.3, 0.16), [0, 1, 0], '#5f8b96'); s.fine(() => { for (let i = 0; i < 5; i++) { const t = i * 1.3 + 0.4, [k, m] = P(Math.cos(t) * 6.4, Math.sin(t) * 4.2); s.b.beam(c + k, 0, d + m, c + k, 1.1, d + m, 0.09, '#6f7f3f'); } }); }
     return;
   }
   const stone = '#b8ae98', far = Math.max(W, H) * 0.42;
