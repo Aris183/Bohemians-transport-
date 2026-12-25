@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.180', d: '25. 12. 2026', name: 'Sídlo firmy se snáz najde i postaví', items: [
+    'V 📊 Přehledu je záložka <b>🏢 Firma a sídlo</b> a stavba sídla je v ní hned nahoře.',
+    'Tlačítko <b>Sídlo firmy</b> je teď i v nabídce ⛰️ Krajina, kde dřív ve 3D chybělo.',
+    'Sídlo smí stát i na <b>náměstí kteréhokoli města</b> (kromě Prahy, návsí a náměstí s památkou). Klepni na něj a vyber <b>🏢 Postavit tu sídlo firmy</b>. Když ho přestěhuješ, náměstí se městu vrátí.',
+  ] },
   { v: '0.179', d: '25. 12. 2026', name: 'Třeboň a České Budějovice', items: [
     '<b>Třeboň</b> má na nových mapách bílý renesanční zámek, nejraději u vody.',
     '<b>České Budějovice</b> mají vedle Černé věže i modrou radnici a uprostřed náměstí Samsonovu kašnu.',

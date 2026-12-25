@@ -46,6 +46,7 @@ export const TOOLS = [
     { key: 'level', name: 'Srovnat', help: () => 'Táhni <b>obdélník</b>: srovná se na výšku pole, kde jsi začal. ' + COST.terra + ' Kč za roh.' },
     { key: 'fill', name: 'Zasypat vodu', help: () => 'Táhni <b>obdélník</b> přes vodu: vznikne rovná tráva, ' + COST.fill + ' Kč za pole. Pod mostem to nejde.' },
     { key: 'plant', name: 'Vysadit les', help: () => 'Táhni <b>obdélník</b> přes volnou trávu, ' + COST.plant + ' Kč za pole. Les doroste za ' + REGROW_DAYS / DAY_TICKS + ' dní.' },
+    { key: 'hq', name: 'Sídlo firmy', place: true, help: () => modeHelp().hq },
   ] },
   { group: 'power', name: 'Energie', icon: 'pline', tools: [
     ...[['wire', 'Trolej'], ['pline', 'Vedení']].map(([key, name]) => ({ key, name, help: () => modeHelp()[key] + (key === 'pline' ? ' <b>Stavby:</b> 🔵 zdroj, 🟢 připojeno, 🟠 ještě ne.' : '') })),

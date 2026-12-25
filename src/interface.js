@@ -35,6 +35,7 @@ import { soundForMessage } from './sound.js';
 import { autoOn, wearRule } from './upkeep.js';
 import { showFirm, editingFirm, closeFirmEdit } from './hqui.js';
 import { hqCost, hqHere } from './hq.js';
+import { firmSquareAt, squareFree } from './firmplace.js';
 import { SUB_HELP, EXPORT_HELP, RENEW_HELP } from './power.js';
 
 // Co panely potřebují od stránky, která kreslí svět: 2D mapa (main.js) a 3D svět (lab/world3d/ops.js) předají při initUI své funkce, texty a pravidla panelů jsou společné.
@@ -75,7 +76,7 @@ const menuHelp = () => ({
 });
 const POWER_KEY = '<b>Barvy:</b> 🟢 pod proudem, 🟡 málo proudu, 🔴 bez proudu.';
 export const modeHelp = () => ({
-  hq: (state.firm.hq ? 'Sídlo firmy už stojí, tady ho <b>přestěhuješ</b> (' + hqCost() + ' Kč). ' : 'Sídlo firmy (první je <b>zdarma</b>). ') + 'Klepni na <b>rovnou volnou trávu</b> (2×2 pole).',
+  hq: (state.firm.hq ? 'Sídlo firmy už stojí, tady ho <b>přestěhuješ</b> (' + hqCost() + ' Kč). ' : 'Sídlo firmy (první je <b>zdarma</b>). ') + 'Klepni na <b>rovnou volnou trávu</b> (2×2 pole) nebo na náměstí ve městě.',
   stop: 'Klepni na <b>rovnou silnici</b> nejdál 3 pole od lesní těžby nebo pily. Náhled pak šipkami doladíš.',
   station: 'Klepni na <b>volnou trávu vedle silnice</b> (1×1) nejdál 3 pole od lesní těžby nebo pily. Auto do ní zajede z cesty a otočí se. Náhled pak šipkami doladíš.',
   paxStation: 'Klepni na <b>volnou trávu vedle silnice</b> (1×1) ve městě. Cestující chodí z domů do 3 polí (modrá plocha v náhledu). Auto do ní zajede z cesty a otočí se. Náhled pak šipkami doladíš.',
@@ -195,6 +196,7 @@ function drawInfo() {
   const s0 = state.infoSel; if (state.bld[s0.y][s0.x] === B.HOUSE && townOfHouse(s0.x, s0.y)) townButtons(bp, { x: s0.x, y: s0.y }, { h, btn, say, redraw: () => showInfo(), done: () => { refreshHud(); state.infoSel ? showInfo() : refreshPanels(); } });   // nahoře, aby byla na telefonu vidět bez posouvání
   const l = h('div', info.lines.join('<br>'), 'full'); l.id = 'bl'; if (!depot || depot.air || depot.heli || depot.port) bp.appendChild(l);   // u depa stačí seznam vozidel níže; letiště ukáže i stání a dráhu
   const ib = state.bld[state.infoSel.y][state.infoSel.x];
+  const sq0 = page.build && firmSquareAt(s0.x, s0.y); if (squareFree(sq0)) bp.appendChild(btn(state.firm.hq ? '🏢 Přestěhovat sem sídlo (' + hqCost().toLocaleString('cs-CZ') + ' Kč)' : '🏢 Postavit tu sídlo firmy (zdarma)', () => { openPanel(null); page.build('hq', sq0); }, 'wide ok'));
   const ik = industryOfCode(ib);
   if (ik && !INDUSTRY_TYPES[ik].fixed) {   // vylepšení podniku, výsadba lesa, nová šachta
     const m = state.inds[ik].find(q => q.x === state.infoSel.x && q.y === state.infoSel.y), row = h('div', '', 'full');
@@ -465,7 +467,7 @@ const vehIcon = k => k.heli ? '🚁' : k.ship ? '🚢' : isTrain(k) ? '🚂' : i
 const profitOf = k => (k.earned || 0) - (k.costs || 0);
 function viewTabs(p) {
   const t = h('div', '', 'tabs');
-  [['cars', '🚚 Vozidla'], ['money', '💶 Finance'], ['firm', '🏢 Firma'], ['rivals', '⚔️ Konkurence']].forEach(([key, name]) => { const b = btn(name, () => { fleetView = key; closeFirmEdit(); showFleet(); }); if (key === fleetView) b.className = 'on'; t.appendChild(b); });
+  [['cars', '🚚 Vozidla'], ['money', '💶 Finance'], ['firm', '🏢 Firma a sídlo'], ['rivals', '⚔️ Konkurence']].forEach(([key, name]) => { const b = btn(name, () => { fleetView = key; closeFirmEdit(); showFleet(); }); if (key === fleetView) b.className = 'on'; t.appendChild(b); });
   p.appendChild(t);
 }
 // Finance (jako v OpenTTD): příjmy podle druhu nákladu, výdaje podle druhu; sloupce = běžný a dva uzavřené měsíce a celkem od začátku.

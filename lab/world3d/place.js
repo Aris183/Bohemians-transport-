@@ -17,7 +17,7 @@ import { M, groundY, inM } from './land.js';
 const el = id => document.getElementById(id), kc = v => Math.round(v).toLocaleString('cs-CZ') + ' Kč';
 // Nástroj → druh stavby na poli: zastávka na silnici je průjezdná, vedle ní zastávka u cesty (na 2D mapě se vybírají zvlášť).
 const VARIANT = { stGoods: ['stop', 'station'], stPax: ['paxStop', 'paxStation'] };
-const SNAP = { subst: 1, exportSub: 1, port: 1 };   // klepnutí poblíž si hra sama přichytí na vhodné místo
+const SNAP = { hq: 1, subst: 1, exportSub: 1, port: 1 };   // klepnutí poblíž si hra sama přichytí na vhodné místo
 const modeAt = (key, x, y) => VARIANT[key] ? VARIANT[key][state.road[y][x] ? 0 : 1] : key;
 let key = null, area = null, reach = null, body = [], press = null, mat = null, turn = 0;
 
@@ -67,6 +67,7 @@ export const placer = {
   cancel() { press = null; }, hover() { /* myš bez stisku náhled neposouvá */ },
 };
 export function startPlace(k) { key = k; }
+export function placeAt(x, y) { if (key) put(x, y, true); }   // rovnou ukáže náhled na daném místě (sídlo na náměstí)
 export function endPlace() { key = null; press = null; if (state.ghost) cancelGhost(); if (area) show(); }
 function confirm() {
   const g = state.ghost; if (!g) return; if (state.sfxQ) state.sfxQ.length = 0; const msg = confirmGhost(); if (state.ghost) return show(msg);
