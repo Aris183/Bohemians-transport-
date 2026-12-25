@@ -27,6 +27,7 @@ import { buildTown, setHouseYear } from './towns.js';
 import { syncPrices } from './economy.js';
 import { rainNow, snowfallNow } from './weather.js';
 import { STYLES, styleAt } from './houseart.js';
+import { placeSight, spanOf } from './sights.js';
 import { canPlace, commitLine, startGhost, confirmGhost, planBridge, buildBridge, lineTiles, dragPath } from './buildings.js';
 import { catchment } from './passengers.js';
 import { buyHeli } from './heli.js';
@@ -52,7 +53,7 @@ export function buildTestWorld() {
     if (state.bw) state.bw[y][x] = 0; if (state.fnd) state.fnd[y][x] = 0;
   }
   state.inds = { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [], hopyard: [], brewery: [], vineyard: [], border: [], nuclear: [] };
-  state.trucks = []; state.subs = []; state.exports = []; state.renew = []; state.stations = []; state.depots = []; state.towns = []; state.nextStationId = 1; state.nextTruckId = 1;
+  state.trucks = []; state.subs = []; state.exports = []; state.renew = []; state.stations = []; state.depots = []; state.towns = []; state.sights = []; state.nextStationId = 1; state.nextTruckId = 1;
   // ---- terén: řeka, kopce, svahy ----
   for (let y = 0; y < N; y++) for (let x = 60; x <= 61; x++) state.map[y][x] = T.WATER;
   waterChanged();
@@ -206,6 +207,12 @@ export function buildTestWorld() {
     [[58, 59], [61, 60]].forEach(([dy, y]) => { note('autobus souběh ' + y, buyBus(state.depots.find(d => d.x === 69 && d.y === dy))); state.trucks[state.trucks.length - 1].orders = [66, 90].map(x => ({ id: state.stations.find(s => s.x === x && s.y === y).id })); }); }
   // ---- sídlo firmy (hq.js): třetí stupeň, každý další měsíc o stupeň vyroste (hodnota firmy na to stačí) ----
   { let best = null; for (let y = 2; y < 30; y++) for (let x = 2; x < 40; x++) { const d = Math.hypot(x - 24, y - 11); if ((!best || d < best[2]) && canPlace('hq', x, y).ok) best = [x, y, d]; } note('sídlo firmy', best ? put('hq', best[0], best[1]) : 'nenašlo se místo'); if (state.firm.hq) state.firm.hq.lv = 3; state.firm.name = 'Bohemia Trans'; state.firm.logo = 3; state.firm.color = 1; }
+  // ---- historické město s náměstím, turistická linka na Karlštejn a ukázka pražských památek (x 1–44, y 71–80) ----
+  { const t = buildTown(4, 'Telč', 1, 8, 75, makeRng(7), { plan: 3, r: 4 }); const q = t && t.sq && t.sq[0]; note('město s náměstím', t ? 'postaveno, náměstí ' + (q ? q.w + ' × ' + q.h : 'chybí') : 'nevešlo se');
+    if (q) { state.towns.push(t); const Y = q.y + q.h, x0 = q.x + q.w, c = placeSight('karlstejn', 40, Y - 3, 1); note('hrad', c ? 'postaven' : 'nevešel se');
+      note('silnice k hradu', commitLine('road', { x: x0, y: Y }, { x: 43, y: Y })); note('zastávka náměstí', put('paxStop', q.x + 1, Y)); note('zastávka hrad', put('paxStop', 39, Y)); const st = state.stations.slice(-2); note('depo hrad', put('depot', 35, Y + 1));
+      note('autobus hrad', buyBus(state.depots[state.depots.length - 1])); state.trucks[state.trucks.length - 1].orders = st.map(q => ({ id: q.id }));
+      [['tyn', 18], ['orloj', 21], ['prasna', 23], ['vysilac', 25], ['hradcany', 29]].forEach(([k, x]) => { const [w, h] = spanOf(k, 1); placeSight(k, x, Y - h, 1); }); note('pražské památky', 'postaveno ' + (state.sights.filter(q => q.x >= 18 && q.x < 36).length)); } }
   state.money = 800000;
   state.pops = [];   // cedulky s cenami staveb by po spuštění zakryly mapu
   lastLog = log;

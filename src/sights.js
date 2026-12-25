@@ -17,13 +17,13 @@ export const SIGHTS = {
 };
 // Hrady: base = turistů za měsíc v běžné době, top = jak vysoko stojí (kolik hladin nad okolím se hledá).
 export const CASTLES = {
-  karlstejn: { name: 'Karlštejn', dl: 3, dp: 3, base: 30, text: 'hrad založený okolo roku 1348 Karlem IV., který tu dal ukládat říšské korunovační klenoty' },
-  trosky: { name: 'Trosky', dl: 3, dp: 2, base: 14, text: 'zřícenina hradu ze 14. století na dvou skalách, Panně a Babě' },
-  bezdez: { name: 'Bezděz', dl: 3, dp: 2, base: 14, text: 'zřícenina hradu, který ve 13. století založil Přemysl Otakar II.' },
-  krivoklat: { name: 'Křivoklát', dl: 3, dp: 3, base: 20, text: 'jeden z nejstarších hradů českých knížat a králů' },
-  kost: { name: 'Kost', dl: 2, dp: 2, base: 20, text: 'gotický hrad založený přibližně v polovině 14. století' },
-  hluboka: { name: 'Hluboká', dl: 3, dp: 3, base: 30, text: 'bílý zámek s věžemi, obklopený zahradami a anglickým parkem' },
-  krumlov: { name: 'Zámek Krumlov', dl: 4, dp: 1, base: 30, text: 'zámek nad městem, od roku 1992 i s městem na seznamu UNESCO', inTown: true },
+  karlstejn: { name: 'Karlštejn', dl: 3, dp: 3, base: 90, text: 'hrad založený okolo roku 1348 Karlem IV., který tu dal ukládat říšské korunovační klenoty' },
+  trosky: { name: 'Trosky', dl: 3, dp: 2, base: 60, text: 'zřícenina hradu ze 14. století na dvou skalách, Panně a Babě' },
+  bezdez: { name: 'Bezděz', dl: 3, dp: 2, base: 60, text: 'zřícenina hradu, který ve 13. století založil Přemysl Otakar II.' },
+  krivoklat: { name: 'Křivoklát', dl: 3, dp: 3, base: 75, text: 'jeden z nejstarších hradů českých knížat a králů' },
+  kost: { name: 'Kost', dl: 2, dp: 2, base: 75, text: 'gotický hrad založený přibližně v polovině 14. století' },
+  hluboka: { name: 'Hluboká', dl: 3, dp: 3, base: 90, text: 'bílý zámek s věžemi, obklopený zahradami a anglickým parkem' },
+  krumlov: { name: 'Zámek Krumlov', dl: 4, dp: 1, base: 90, text: 'zámek nad městem, od roku 1992 i s městem na seznamu UNESCO', inTown: true },
 };
 export const sightDef = s => SIGHTS[s.k] || CASTLES[s.k];
 export const isCastle = s => !!s && !!CASTLES[s.k];
