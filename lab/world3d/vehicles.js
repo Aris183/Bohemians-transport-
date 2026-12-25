@@ -53,6 +53,7 @@ export class Fleet {
       let r = this.rec.get(k); if (!r) this.rec.set(k, r = { k, n: 0, a: new Float32Array(STRIDE), b: new Float32Array(STRIDE), kinds: [], det: null, tiles: new Int16Array(KEEP * 2), nt: 0, yaw: null, seen: 0, fresh: true, x: 0, y: 0, z: 0 }); r.seen = this.tickNo;
       if (!k.out) { r.n = 0; r.fresh = true; r.nt = 0; r.yaw = null; r.way = null; continue; }
       const parts = isTrain(k) ? 1 + effWagons(k).length : 1; if (r.b.length < parts * STRIDE) { const a = new Float32Array(parts * STRIDE), b = new Float32Array(parts * STRIDE); b.set(r.b); r.a = a; r.b = b; }
+      if (r.hist !== k.hist) { if (r.hist) { r.nt = 0; r.fresh = true; r.turned = (r.turned || 0) + 1; } r.hist = k.hist; }   // vlak se otočil (trainturn.js): souprava stojí na místě, lokomotiva je na druhém konci
       const old = r.n; r.a.set(r.b); this.track(r); r.n = isPlane(k) || isHeli(k) ? this.plane(r) : k.ship ? this.boat(r) : isTrain(k) ? this.train(r) : this.car(r);
       for (let i = 0; i < r.n; i++) { const o = i * STRIDE; if (r.fresh || i >= old || Math.abs(r.b[o] - r.a[o]) + Math.abs(r.b[o + 2] - r.a[o + 2]) > 60) for (let j = 0; j < STRIDE; j++) r.a[o + j] = r.b[o + j]; r.kinds[i] = isPlane(k) || isHeli(k) ? this.kind(airModel(k), false) : k.ship ? this.kind(boatModel(k), false) : isTrain(k) ? this.kind(modelOfCar(k, i), true) : this.kind(modelOfCar(k, 0), false); r.kinds[i].used = this.tickNo; }
       r.det = r.n && (k.type === 'bus' || k.type === 'truck') ? this.detail(r) : null; if (r.det) r.det.used = r.det.lo.used = this.tickNo;

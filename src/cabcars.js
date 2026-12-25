@@ -226,6 +226,7 @@ export function posesOf(k, dt, warp) {
     const L = fly || off ? 0 : LANE; if (fly) { t.z = t.z === undefined ? k.z || 0 : t.z + ((k.z || 0) - t.z) * a; }
     return [{ k, i: 0, x: o.x + 0.5 - Math.sin(t.ang) * L, y: o.y + 0.5 + Math.cos(t.ang) * L, ang: t.ang, len: len0, z: t.z || 0 }];
   }
+  if (t.h !== k.hist) { t.h = k.hist; t.p.length = 0; }   // vlak se otočil (trainturn.js): vozy se nepřesouvají plynule
   const tr = consistTrail(k), ahead = k.rev ? (k.hist || []).slice().reverse() : k.path || [], n = effWagons(k).length, wl = WAGON_M / TILE_M, gap = COUPLE_M / TILE_M, out = [];
   const list = [0.32 * len0]; let s = len0 / 2 + gap; for (let i = 0; i < n; i++) { list.push(s + wl * 0.18, s + wl * 0.82); s += wl + gap; }
   const back = along(k, tr, list), front = along(k, ahead, [0.32 * len0])[0];
