@@ -14,7 +14,7 @@ export const state = {
   // objekty ve hře
   reachOn: true, sfxQ: [], inds: { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [], border: [], nuclear: [] }, depots: [], stations: [], trucks: [], regrow: [], pops: [], signals: [], wrecks: [], subs: [], exports: [], renew: [], powerRule: true, powerFrom: STEAM_END,   // subs = [{x,y}] měnírny, powerRule = trolej potřebuje elektrárnu (power.js);  signals = [{x,y,type,dir}] semafory na kolejích (typy viz signals.js), wrecks = [{x,y,day}] vraky po srážkách
  
-  towns: [],   // města { id, name, x, y, r, kind, pop, houses }
+  sights: [], towns: [],   // města { id, name, x, y, r, kind, pop, houses }
   seed: 0, nextStationId: 1, nextTruckId: 1,
   // peníze a čas
   money: START_MONEY, loan: 0, day: 0, startYear: START_YEAR, tick: 0, speedIndex: 0, acc: 0,

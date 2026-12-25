@@ -23,6 +23,8 @@ import { treeShapes, shade, CONIFERS } from './trees.js';
 import { Grove, write, REC, BUSH } from './grove.js';
 import { rural } from './rural.js';
 import { M, railArmsAt } from './land.js';
+import { houseSig } from './houses3d.js';
+import { sightSig } from './sights3d.js';
 
 export const SIZE_C = 16;
 const FAN = [0, 4, 2, 2, 4, 8, 8, 4, 6, 6, 4, 0], buf = new Buf(65536), spots = [], col = new Color();
@@ -58,7 +60,7 @@ export class World3 {
   // Údaje společné pro celou mapu, jednou za průchod: oblouky kolejí, pole, otisky seznamů staveb a vedení.
   sync() {
     syncCurves(railArmsAt); syncLand(); const o = this.objSig, n = this.n, add = (x, y, v) => { const i = Math.min(n - 1, y >> 4) * n + Math.min(n - 1, x >> 4); o[i] = Math.imul(o[i], 31) + v + x * 7 + y * 131 | 0; }; o.fill(7);
-    const hi = hiddenMark('industry'), hs = hiddenMark('stations'), hp = hiddenMark('power'); for (const [key, code] of INDS) for (const m of state.inds[key] || []) add(m.x, m.y, code * 100 + plantLevel(code, m) + hi); if (state.firm.hq) add(state.firm.hq.x, state.firm.hq.y, 5300 + hqKey(state.firm.hq) + hs); for (const s of state.stations) add(s.x, s.y, (s.len || 1) * 7 + (s.tracks || 1) * 77 + (s.big ? 5 : 0) + (s.axis === 'y' ? 3 : 0) + (s.size || 0) * 1000 + s.kind.length * 9 + (s.port ? 50000 + s.face * 10000 : 0) + hs);
+    const hi = hiddenMark('industry'), hs = hiddenMark('stations'), hp = hiddenMark('power'); for (const [key, code] of INDS) for (const m of state.inds[key] || []) add(m.x, m.y, code * 100 + plantLevel(code, m) + hi); sightSig(add, hiddenMark('houses')); if (state.firm.hq) add(state.firm.hq.x, state.firm.hq.y, 5300 + hqKey(state.firm.hq) + hs); for (const s of state.stations) add(s.x, s.y, (s.len || 1) * 7 + (s.tracks || 1) * 77 + (s.big ? 5 : 0) + (s.axis === 'y' ? 3 : 0) + (s.size || 0) * 1000 + s.kind.length * 9 + (s.port ? 50000 + s.face * 10000 : 0) + hs);
     for (const d of state.depots) add(d.x, d.y, 4000 + (d.face || 0) + hs); for (const r of state.regrow) add(r.x, r.y, 9000); for (const s of state.subs) add(s.x, s.y, 5000 + hp); for (const s of state.exports) add(s.x, s.y, 5001 + hp); for (const r of state.renew) add(r.x, r.y, 6000 + r.kind.length + hp); for (const s of state.signals) add(s.x, s.y, 7000 + (s.dir || 0) * 10 + s.type.length + s.type.charCodeAt(0));
     const lift = q => (state.hgt[q.y][q.x] + state.hgt[q.y + 1][q.x + 1] * 3) * 9001, net = powerNet(); if (net !== this.net || state.hgt !== this.hgt0 || this.land) { this.land = false; this.hgt0 = state.hgt; this.net = net; const p = this.poleSig; p.fill(3); const at = (x, y, v) => { const i = Math.min(n - 1, y >> 4) * n + Math.min(n - 1, x >> 4); p[i] = Math.imul(p[i], 31) + v | 0; }; net.poles.forEach((q, k) => at(q.x, q.y, k * 3 + (q.arm[0] * 10 | 0) + q.term + lift(q))); net.spans.forEach(s => at(s.a.x, s.a.y, s.b.x * 77 + s.b.y + lift(s.b))); }
   }
@@ -68,7 +70,7 @@ export class World3 {
       const m = state.map[y], b = state.bld[y], r = state.road[y], l = state.rail[y], g = state.dg[y], u = state.cut[y], w = state.wire[y], br = state.bridge[y], t = state.tunnel[y], f = state.fnd[y], hs = state.house[y], hl = state.hole[y], h0 = state.hgt[y], h1 = state.hgt[y + 1];
       for (let x = x0; x < x1; x++) {
         h = Math.imul(h, 31) + m[x] + b[x] * 5 + (r[x] ? 211 : 0) + l[x] * 431 + g[x] * 863 + u[x] * 70001 | 0; h = Math.imul(h, 31) + (w[x] ? 3 : 0) + br[x] * 7 + t[x] * 61 + f[x] * 307 + hs[x] * 4099 + (hl[x] ? 13 : 0) | 0; h = Math.imul(h, 31) + h0[x] + h1[x + 1] * 17 | 0;
-        if (l[x]) mixIn(curveSig(x, y)); if (br[x]) { const ax = bridgeAxis(x, y) === 'x' ? 1 : 0, q = bridgeRun(x, y, ax, 1 - ax); mixIn(q.i * 64 + q.len + ax * 5000 + (bridgeKind(x, y) === 'lift' ? 9000 : 0)); } if (r[x]) mixIn(shrineAt(x, y));
+        if (hs[x]) mixIn(houseSig(x, y)); if (l[x]) mixIn(curveSig(x, y)); if (br[x]) { const ax = bridgeAxis(x, y) === 'x' ? 1 : 0, q = bridgeRun(x, y, ax, 1 - ax); mixIn(q.i * 64 + q.len + ax * 5000 + (bridgeKind(x, y) === 'lift' ? 9000 : 0)); } if (r[x]) mixIn(shrineAt(x, y));
       }
     }
     const i = c.j * this.n + c.i; mixIn(sigs[i] || 0); mixIn(this.objSig[i]); mixIn(this.poleSig[i]); return h;
@@ -116,7 +118,7 @@ export class World3 {
     for (const c of this.list) {
       const r = c.sphere ? c.sphere.radius : SIZE_C * M * 0.7, dx = cam.x - c.cx, dz = cam.z - c.cz, dy = cam.y - (c.sphere ? c.sphere.center.y : 0); c.d = Math.max(0, Math.sqrt(dx * dx + dy * dy + dz * dz) - r * 0.75); if (!c.mesh) continue;
       const on = c.d < q.far, lod = !on ? 3 : c.d < q.fine ? 0 : c.d < q.tree ? 1 : 2, near = c.d < q.mid && !c.tdirty; if (near && c.trees.length) this.close.push(c); c.mesh.visible = on; const sh = shadow > 0 && c.d < shadow; c.mesh.castShadow = sh;
-      if (lod !== c.lod) { c.lod = lod; const [a, b, f] = c.mesh.geometry.userData.part; if (lod === 0) c.mesh.geometry.setDrawRange(a, b + f); else if (lod === 1) c.mesh.geometry.setDrawRange(a, b); else c.mesh.geometry.setDrawRange(0, a + b); }
+      if (lod !== c.lod) { c.lod = lod; const [a, b, f] = c.mesh.geometry.userData.part, m = c.mesh.geometry.userData.mid || 0; if (lod === 0) c.mesh.geometry.setDrawRange(a, b + f); else if (lod === 1) c.mesh.geometry.setDrawRange(a, b + m); else c.mesh.geometry.setDrawRange(0, a + b); }
       for (let i = 0; i < 2; i++) { const m = i ? c.leaf : c.con; if (m) { m.visible = lod < 2 && tr < 2 && !near && (m.count > 8 || c.d < q.tree * 0.5); m.castShadow = sh && !tr; } }   // pár stromů daleko nestojí za volání navíc; blízké stromy skládá grove.js
     }
     let budget = 3; for (const g of this.supers) { let on = true; for (const c of g.list) if (!c.mesh || c.dirty || c.lod !== 2 || c.d >= q.far) { on = false; break; } if (!on) { this.split(g); continue; } if (!g.mesh && budget-- > 0) this.join(g); if (g.mesh) for (const c of g.list) c.mesh.visible = false; }

@@ -4,6 +4,7 @@ import { B, N, T, DAY_TICKS, TOWN_R_MAX, TOWN_SIZES, NEEDS, GROWTH_GROUPS, GROWT
 import { state, notify } from './state.js';
 import { inMap, isFlat, setBuilding, tileCorners } from './world.js';
 import { housePop, pickType, usable, street, setHouseYear } from './towns.js';
+import { civic, hasChurch, mayRise, newType } from './squares.js';
 import { yearOf } from './eras.js';
 import { rivalTownLines } from './rivals.js';
 import { monthlyRating } from './rating.js';
@@ -69,15 +70,16 @@ function growTown(t) {
     spots.push({ x: a, y: b, d });
   }
   const brick = groupServed(t, 'build');   // činžáky (BRICK_HOUSE) jen s dodávkou prken nebo cihel
-  const ups = houses.filter(h => h.type >= 1 && h.type < maxType(t.kind) && (brick || h.type + 1 < BRICK_HOUSE));
+  const ups = houses.filter(h => mayRise(t, h, year) && h.type >= 1 && h.type < maxType(t.kind) && (brick || h.type + 1 < BRICK_HOUSE));
   // skoro plné město si prodlouží ulici (poloměr města se tím zvětší); domy přibudou při dalších krocích
   if (spots.length < 3 && (Math.random() < 0.7 || !ups.length)) {
     const ok = Math.random() < 0.5 ? branchStreet(t) || extendStreet(t) : extendStreet(t) || branchStreet(t);   // nová boční ulice, nebo delší stávající
     if (ok) { state.redraw = true; state.hudDirty = true; return true; }
   }
   if (!spots.length && !ups.length) return false;
+  if (civic(t, year, houses.length, spots)) { state.redraw = true; return true; }   // hasičárna, sokolovna
   if (spots.length && (!ups.length || Math.random() < GROWTH_NEW_HOUSE)) {
-    const s = pick(spots, p => 1.3 - p.d / R), picked = pickType(t.kind, Math.min(1, s.d / t.r), Math.random), type = !brick && picked >= BRICK_HOUSE ? BRICK_HOUSE - 1 : picked;
+    const s = pick(spots, p => 1.3 - p.d / R), picked = pickType(t.kind, Math.min(1, s.d / t.r), Math.random), type = newType(t, s, !brick && picked >= BRICK_HOUSE ? BRICK_HOUSE - 1 : picked, year);
     setBuilding(s.x, s.y, B.HOUSE); state.house[s.y][s.x] = t.id * 8 + type; setHouseYear(s.x, s.y, year); houses.push({ x: s.x, y: s.y, type, d: s.d });
   } else {
     const h = pick(ups, p => 1.3 - p.d / R); h.type++; state.house[h.y][h.x] = t.id * 8 + h.type; setHouseYear(h.x, h.y, year);
@@ -86,7 +88,7 @@ function growTown(t) {
   const real = t.houses < 6 ? 0 : t.houses < 14 ? 1 : t.houses < 28 ? 2 : 3;
   if (real > t.kind) {
     t.kind = real; t.r = Math.max(t.r, TOWN_SIZES[real].r);   // větší město má větší poloměr
-    if (real >= 2 && !houses.some(h => h.type === 5)) {   // větší město má kostel u středu
+    if (real >= 2 && !houses.some(h => h.type === 5) && !hasChurch(t)) {   // větší město má kostel u středu
       const c = houses.filter(h => h.type >= 1 && h.type <= 3).sort((p, q) => p.d - q.d)[0];
       if (c) { c.type = 5; state.house[c.y][c.x] = t.id * 8 + 5; setHouseYear(c.x, c.y, year); t.pop = houses.reduce((s, h) => s + housePop(h.x, h.y, h.type), 0); }
     }

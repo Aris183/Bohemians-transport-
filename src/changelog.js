@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.167', d: '25. 12. 2026', name: 'Česká města, Praha a hrady', items: [
+    '<b>Domy ve 3D vypadají podle doby stavby</b>, od roubenky po panelák.',
+    '<b>Nová města mají náměstí</b> s kašnou, radnicí a kostelem, vesnice často náves s kapličkou.',
+    '<b>Praha</b> je na každé nové mapě s městy: Pražský hrad, Týnský chrám, orloj a podle místa i další památky.',
+    '<b>Hrady a turistická linka:</b> na mapě stojí 2 až 4 hrady. Postav u hradu osobní zastávku a voz turisty autobusem z města, sezóna je od dubna do října.',
+    'Ve starších uložených hrách nové stavby nepřibudou.',
+  ] },
   { v: '0.166', d: '25. 12. 2026', name: 'Zvedací a vysoké mosty, nové lodě', items: [
     '<b>Lodě už neprojíždějí skrz mosty.</b> Dlouhé mosty jsou vysoké a lodě pod nimi proplují. Krátký most se před lodí zvedne a auta i vlaky počkají u závor.',
     '<b>Nové modely všech lodí</b> s nákladem podle zboží, zábradlím, světly a brázdou.',

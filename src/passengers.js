@@ -6,13 +6,16 @@ import { state } from './state.js';
 import { inMap, stW, stH } from './world.js';
 import { housePop } from './towns.js';
 import { adBoost } from './townwork.js';
+import { castles } from './sights.js';
+import { asPlace, castleHome, castleOf, touristStep } from './castles.js';
 import { rivalTakes, rivalOverflow } from './rivals.js';
 
-export const townById = id => state.towns.find(t => t.id === id) || null;
+export const townById = id => id < 0 ? (c => c ? asPlace(c) : null)(castles().find(c => c.id === -id)) : state.towns.find(t => t.id === id) || null;   // záporné číslo = hrad (castles.js)
 
 // Domy v dosahu NEAR polí od zastávky (x, y) velikosti s. Vrací { houses, pop, town }:
 // town = číslo města, které má v dosahu nejvíc obyvatel (null = v dosahu nejsou domy).
 export function catchment(x, y, s, h = s, R = NEAR) {
+  const cs = castleOf(x, y, s, h, R); if (cs && cs.d <= 1) return { houses: 0, pop: 0, town: -cs.c.id };   // zastávka hned u hradu patří hradu
   let houses = 0, pop = 0, town = null, best = 0; const per = {};
   for (let b = y - R; b < y + h + R; b++) for (let a = x - R; a < x + s + R; a++) {
     if (!inMap(a, b) || state.bld[b][a] !== B.HOUSE) continue;
@@ -21,6 +24,7 @@ export function catchment(x, y, s, h = s, R = NEAR) {
     const p = housePop(a, b, type); houses++; pop += p; per[id] = (per[id] || 0) + p;
   }
   for (const id in per) if (per[id] > best) { best = per[id]; town = +id; }
+  if (town === null && cs) town = -cs.c.id;   // bez domů v dosahu patří zastávka hradu
   return { houses, pop, town };
 }
 // Totéž pro postavenou zastávku; na letiště se chodí z větší dálky.
@@ -59,6 +63,7 @@ export function dailyPassengers() {
     const c = near(st);
     st.town = c.town;   // město zastávky (pro panel a pro autobusy)
     st.pax = st.pax || {}; st.mail = st.mail || {};
+    if (c.town < 0) { const h = castles().find(q => q.id === -c.town); st.mail = {}; if (h) castleHome(st, h, servedTowns(st, 'pax', near, lines), PAX_WAIT_MAX); return; }
     const home = townById(c.town);
     if (!home || state.towns.length < 2) return;
     const all = destinations(home), boost = adBoost(home, st);   // reklama ve městě přivede víc lidí i pošty
@@ -77,6 +82,7 @@ export function dailyPassengers() {
       }
     });
   });
+  if (castles().length) { const all = state.stations.filter(st => (st.kind === 'pax' || st.kind === 'rail') && near(st).town > 0).map(st => ({ st, pop: near(st).pop, town: near(st).town, to: servedTowns(st, 'pax', near, lines) })); touristStep(c => all.filter(q => q.town !== c.town && q.to.has(-c.id)), PAX_WAIT_MAX); }
 }
 // Popis čekajících pro panel: „45 – Tábor 20, Písek 15, jinam 10“ (jména měst se neskloňují).
 export function waitingText(st, pool = 'pax') {

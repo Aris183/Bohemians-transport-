@@ -11,6 +11,7 @@ import { lakeAt, portStation } from './ships.js';
 import { trainPoints } from './traffic.js';
 import { isTrain, isPlane, lenOf, locoOf, effWagons } from './trucks.js';
 import { forces } from './motion.js';
+import { cityBridge } from './praha.js';
 
 export const HIGH_LEN = 5, RAMP_LEN = 2;     // od kolika polí je most vysoký a kolik polí má nájezd na každé straně
 const ASK = 5, RAISE = 50, OPEN_MAX = 500, REST = 240, HALF = SHIP.hull / 2, STOP = 0.5 + HALF + 0.12, FOLLOW = 2.2, AFTER = 700;   // ASK: na kolik polí předem se loď ohlásí; STOP: jak daleko od středu mostu loď čeká; FOLLOW, AFTER: odstup vlaku za vlakem, který kvůli mostu stál
@@ -37,7 +38,8 @@ export function kindFor(len, base, wet) {
   return any && bad ? 'lift' : len >= HIGH_LEN || base >= 2 ? 'high' : 'low';
 }
 export function spanKind(s) {
-  if (!s) return null; const ship = new Map(), wet = i => { const x = s.x0 + s.dx * i, y = s.y0 + s.dy * i, l = lakeAt(x, y); if (!l) return false; if (!ship.has(l)) ship.set(l, shipping(x, y)); return ship.get(l); }; return kindFor(s.len, s.base, wet);
+  if (!s) return null; if (cityBridge(s.x0, s.y0)) return 'high';   // Karlův most se nezvedá
+  const ship = new Map(), wet = i => { const x = s.x0 + s.dx * i, y = s.y0 + s.dy * i, l = lakeAt(x, y); if (!l) return false; if (!ship.has(l)) ship.set(l, shipping(x, y)); return ship.get(l); }; return kindFor(s.len, s.base, wet);
 }
 export const bridgeKind = (x, y) => spanKind(spanAt(x, y));
 // Jaký most vznikne z plánu (planBridge): přes pole tiles ve výšce base.
