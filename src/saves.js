@@ -127,6 +127,7 @@ export function gameText() {
   const data = { version: VERSION, time: Date.now(), size: N };
   FIELDS.forEach(f => { data[f] = GRIDS.includes(f) ? pack(state[f], f === 'org' ? orgOut : null) : state[f]; });
   data.trucks = state.trucks.map(k => k.type === 'train' && k.out && !k.rev ? { ...k, tail: bodyLine(k).filter((p, i, l) => !i || i === l.length - 1 || (Number.isInteger(p.x) && Number.isInteger(p.y))).reverse() } : k);   // polohy vagónů od konce: po načtení musí vlak stát celou délkou tam, kde stál (kvůli semaforům)
+  if (state.real) data.real = state.real;   // skutečná mapa (cesko.js); starší hry údaj nemají
   return JSON.stringify(data);
 }
 // Vrací true, když se uložení povedlo.
@@ -146,7 +147,7 @@ function restore(d) {
   GRIDS.forEach(f => { d[f] = unpack(d[f], f === 'hgt' ? d.size + 1 : d.size, f === 'org' ? orgIn(d.size) : null); });
   if (d.map.length !== d.size || d.hgt.length !== d.size + 1) return 'Uložená hra je poškozená.';
   setMapSize(d.size);   // hra se nahraje ve své velikosti mapy
-  FIELDS.forEach(f => { state[f] = d[f]; });
+  FIELDS.forEach(f => { state[f] = d[f]; }); state.real = d.real === 'cesko' ? 'cesko' : null;
   CROP_INDS.forEach(k => { state.inds[k] = state.inds[k] || []; });   // starší hra chmelnice, pivovar a vinohrad nemá (VERSION se kvůli tomu nezvyšuje)
   state.trucks.forEach(k => { if (k.tail) { Object.defineProperty(k, 'hist', { value: k.tail, writable: true, enumerable: false }); delete k.tail; } });   // stopa, po které jedou vagóny (viz trail v trucks.js)
   state.trucks.forEach(k => handOver(k, true));   // uloženo během řízení z kabiny: po načtení jede řidič

@@ -3,6 +3,7 @@ import { WebGLRenderer, Scene, Fog, Vector3 } from '../vendor/three.min.js';
 import { N, setMapSize, MAP_SIZES, DEFAULT_SIZE, TERRAINS, TOWN_COUNTS, INDUSTRY_COUNTS, WATER_COUNTS } from '../../src/config.js';
 import { state, resetGame } from '../../src/state.js';
 import { generateWorld } from '../../src/generation.js';
+import { loadCesko } from '../../src/cesko.js';
 import { buildTestWorld, TEST_SIZE } from '../../src/testworld.js';
 import { update } from '../../src/gameLoop.js';
 import { syncPrices } from '../../src/economy.js';
@@ -102,11 +103,11 @@ function tick() {
 // Co chce hráč spustit (adresu skládá src/menu.js): ?nova&size=…, ?test=rok, ?hra=pozice, ?prenos = hra předaná z hlavního menu, ?hned = Testovací svět pro testy. Nic z toho = zpět do hlavního menu.
 function wanted(u) {
   const one = (k, list, d) => (Object.keys(list).includes(u.get(k)) ? u.get(k) : d);
-  if (u.has('nova')) return { nova: true, size: MAP_SIZES.includes(+u.get('size')) ? +u.get('size') : DEFAULT_SIZE, terrain: one('terrain', TERRAINS, 'hills'), towns: one('towns', TOWN_COUNTS, 'mid'), industry: one('industry', INDUSTRY_COUNTS, 'mid'), water: one('water', WATER_COUNTS, 'mid'), rivals: one('rivals', RIVAL_LEVELS, RIVAL_DEFAULT) };
+  if (u.has('nova')) return { nova: true, size: MAP_SIZES.includes(+u.get('size')) ? +u.get('size') : DEFAULT_SIZE, terrain: u.get('terrain') === 'cesko' ? 'cesko' : one('terrain', TERRAINS, 'hills'), towns: one('towns', TOWN_COUNTS, 'mid'), industry: one('industry', INDUSTRY_COUNTS, 'mid'), water: one('water', WATER_COUNTS, 'mid'), rivals: one('rivals', RIVAL_LEVELS, RIVAL_DEFAULT) };
   if (u.has('test')) return { test: true, year: +u.get('test') || undefined }; if (u.has('hra')) return { slot: u.get('hra') }; if (u.has('prenos')) { const text = takeCarry(); return text ? { text } : null; } return null;
 }
 loadSettings();
 if (new URLSearchParams(location.search).has('bezgl') || !setup()) noWebGL(); else {
   const u = new URLSearchParams(location.search), o = wanted(u); initUI(); initMenu3(!u.has('hned')); initPlace(scene); initOps(scene); initBuild(scene, openFleet); initMap(); initPower(scene, groupOpen); initSound3(); initRide(); initPops(); initSee([[0, 2, 3], [4, 5, 6]].map(([a, b, c]) => ({ land: mats[a], con: mats[b], leaf: mats[c] })), gl.getContext().getParameter(gl.getContext().SAMPLES)); setInterval(tick, 50); requestAnimationFrame(frame);
-  if (u.has('hned')) { view.asked = true; start({ test: true }); } else if (!o) location.replace('../'); else { try { history.replaceState(null, '', location.pathname); } catch (e) { /* jen adresa */ } run(o, cannot); }   // po obnovení stránky se hra neotevře znovu od začátku, hlavní menu nabídne Pokračovat
+  if (u.has('hned')) { view.asked = true; start({ test: true }); } else if (!o) location.replace('../'); else { try { history.replaceState(null, '', location.pathname); } catch (e) { /* jen adresa */ } if (o.terrain === 'cesko') loadCesko().then(() => run(o, cannot), () => cannot('Mapu Česka se nepodařilo stáhnout. Zkontroluj připojení a zkus to znovu.')); else run(o, cannot); }   // po obnovení stránky se hra neotevře znovu od začátku, hlavní menu nabídne Pokračovat
 }

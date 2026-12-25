@@ -1,4 +1,6 @@
-# Skutečná mapa Česka (návrh, neschváleno)
+# Skutečná mapa Česka
+
+**Rozhodnuto: varianta C (celé Česko 512 × 512), hotovo v 0.184.** Mapa začíná bez silnic a tratí, za hranicí se smí stavět, nic tam ale nestojí. Dál: Československo na obdélníku 1024 × 512. Níže je původní návrh.
 
 Navazuje na `NAVRH-mista.md` a `src/places.js` (159 míst s polohou, velikostí a stavbami).
 

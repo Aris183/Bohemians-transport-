@@ -5,6 +5,7 @@ import { state, notify } from './state.js';
 import { freeArea, inMap } from './world.js';
 import { yearOf } from './eras.js';
 import { cityOf } from './cities.js';
+import { isReal, tileAt } from './cesko.js';
 import { CASTLES, bareTile, castles, levelled, midLevel, placeSight, spanOf, terrace } from './sights.js';
 
 export const castleCount = () => N < 100 ? 2 : N < 200 ? 3 : 4;
@@ -16,13 +17,14 @@ function toward(x, y, w, h) { let t = null, m = Infinity; for (const q of state.
 function around(x, y, w, h, R) { let forest = 0, water = 0, sum = 0, n = 0; for (let b = y - R; b < y + h + R; b++) for (let a = x - R; a < x + w + R; a++) { if (!inMap(a, b)) continue; n++; sum += state.hgt[b][a]; if (state.map[b][a] === T.FOREST) forest++; else if (state.map[b][a] === T.WATER) water++; } return { forest: forest / n, water: water / n, low: sum / n }; }
 const WANT = { karlstejn: [1, 2, 1], krivoklat: [0.8, 3, 1], bezdez: [2, 2, 0], trosky: [1.6, 0.5, 0], kost: [0.2, 1.5, 6], hluboka: [0.7, 0.5, 4] };   // na čem druhu záleží: výška, les, voda
 
-function wild(k, rng, gap) {   // osamocený hrad v přírodě
+const GEO = { karlstejn: [49.939, 14.188], krivoklat: [50.038, 13.872], bezdez: [50.539, 14.720], trosky: [50.516, 15.231], kost: [50.490, 15.135], hluboka: [49.051, 14.441] };   // skutečná poloha (cesko.js)
+function wild(k, rng, gap, at) {   // at = [x, y]: jen poblíž skutečného místa   // osamocený hrad v přírodě
   const list = [], [ph, pf, pw] = WANT[k];
   for (let i = 0; i < 400; i++) {
-    const x = 4 + Math.floor(rng() * (N - 12)), y = 4 + Math.floor(rng() * (N - 12)), d = toward(x, y, 3, 3), [w, h] = spanOf(k, d); if (!clearRect(x, y, w, h)) continue;
+    const x = at ? at[0] - 11 + Math.floor(rng() * 22) : 4 + Math.floor(rng() * (N - 12)), y = at ? at[1] - 11 + Math.floor(rng() * 22) : 4 + Math.floor(rng() * (N - 12)), d = toward(x, y, 3, 3), [w, h] = spanOf(k, d); if (!clearRect(x, y, w, h)) continue;
     if (state.towns.some(t => Math.hypot(t.x - x - 1, t.y - y - 1) < t.r + TOWN_GAP) || castles().some(c => Math.hypot(c.x - x, c.y - y) < gap)) continue;
     if (Object.values(state.inds).some(l => l.some(m => Math.abs(m.x - x) < 7 && Math.abs(m.y - y) < 7))) continue;
-    const a = around(x, y, w, h, 6); list.push({ x, y, w, h, d, s: (midLevel(x, y, w, h) - a.low) * ph + a.forest * pf + Math.min(0.25, a.water) * pw + rng() * 0.4 });
+    const a = around(x, y, w, h, 6); list.push({ x, y, w, h, d, s: (midLevel(x, y, w, h) - a.low) * ph + a.forest * pf + Math.min(0.25, a.water) * pw + rng() * 0.4 - (at ? Math.hypot(x - at[0], y - at[1]) * 0.15 : 0) });
   }
   list.sort((a, b) => b.s - a.s); const glade = s => { for (let b = s.y - 1; b <= s.y + s.h; b++) for (let a = s.x - 1; a <= s.x + s.w; a++) if (inMap(a, b) && state.map[b][a] === T.FOREST) { state.map[b][a] = T.GRASS; state.stock[b][a] = 0; } return s; };   // les těsně u hradu ustoupí, ať je vidět
   for (const r of list) { const L = midLevel(r.x, r.y, r.w, r.h), run = (k !== 'kost' && terrace(r.x, r.y, r.w, r.h, L + 1, 110)) || levelled(r.x, r.y, r.w, r.h, 110); if (!run) continue; const old = state.hgt.map(q => q.slice()); run(); if (!stopRoom(r)) { state.hgt = old; continue; } return glade(placeSight(k, r.x, r.y, r.d)); }
@@ -40,6 +42,7 @@ export function generateCastles(rng) {
   const kinds = Object.keys(CASTLES).filter(k => k !== 'krumlov'), want = castleCount(); for (let i = kinds.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
   const list = state.towns.filter(t => t.name !== 'Praha' && t.kind >= 1 && !cityOf(t) && !t.free).sort((a, b) => (b.name === 'Český Krumlov') - (a.name === 'Český Krumlov') || b.kind - a.kind);
   for (const t of list) if (atTown('krumlov', t)) { if (t.name !== 'Český Krumlov') { const o = state.towns.find(q => q.name === 'Český Krumlov'); if (o) o.name = t.name; t.name = 'Český Krumlov'; } break; }
+  if (isReal()) { for (const k of kinds) wild(k, rng, 4, tileAt(...GEO[k])); return; }   // všechny hrady na svých místech
   for (const gap of [25, 16, 9]) for (const k of kinds) { if (castles().length >= want) return; if (!castles().some(c => c.k === k)) wild(k, rng, Math.min(gap, N / 4)); }
 }
 
