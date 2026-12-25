@@ -1,7 +1,7 @@
 // Skládání úsporných modelů staveb (domy, kostely, hrady, pražské stavby) rovnou do trojúhelníků. Souřadnice v metrech: a = dopředu (k ulici), l = doprava, y = výška.
 // Okna jsou v textuře zdi (vrstvy fac, pan, band, arc, shop v tex.js), takže celá stěna má 2 trojúhelníky. Podrobnosti jen zblízka: s.fine(() => …).
 // tint = 1 u zdí: jejich barvu lze při vložení násobit (oprýskané fasády 1950–1989).
-import { Buf, BASE, FINE } from './buf.js';
+import { Buf, BASE, FINE, MID } from './buf.js';
 import { LAY } from './tex.js';
 
 const work = new Buf(8192), GLASS = '#5d7280';
@@ -55,8 +55,17 @@ export class Shape {
   door(l, a, w = 1.2, h = 2.2, c = '#5e3d26') { this.rect('f', l - w / 2, l + w / 2, 0, h, a, c); }
   cross(a, l, y, h = 1.4, c = '#d8bd6a') { this.b.beam(a, y, l, a, y + h, l, 0.14, c); this.b.beam(a, y + h * 0.68, l - h * 0.27, a, y + h * 0.68, l + h * 0.27, 0.14, c); }
 }
+// Úzké trojúhelníky (římsy, komíny, dveře, okna; výška do 1 m) z velké dálky nejsou vidět: oddíl MID.
+function split(b) {
+  const big = [], small = [], p = b.pos, d = b.idx[BASE];
+  for (let i = 0; i < b.ni[BASE]; i += 3) {
+    const [q, r, s] = [d[i] * 3, d[i + 1] * 3, d[i + 2] * 3], e = (m, n) => [p[m] - p[n], p[m + 1] - p[n + 1], p[m + 2] - p[n + 2]], u = e(r, q), v = e(s, q), w = e(s, r);
+    const area = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]), l = Math.max(Math.hypot(...u), Math.hypot(...v), Math.hypot(...w)); (area / l < 1 ? small : big).push(d[i], d[i + 1], d[i + 2]);
+  }
+  return [null, Uint32Array.from(big), b.idx[FINE].slice(0, b.ni[FINE]), Uint32Array.from(small)];
+}
 // Hotový model ve stejném tvaru jako compile() v model.js (vkládá ho Buf.model).
 export function make(fn) {
   const b = work.reset(), s = new Shape(b); b.sec = BASE; fn(s, b); const n = b.n; for (let i = 0; i < n; i++) s.tint[i] = s.tint[i] || 0;
-  return { n, pos: b.pos.slice(0, n * 3), nor: b.nor.slice(0, n * 4), col: b.col.slice(0, n * 4), uvl: b.uvl.slice(0, n * 3), idx: [null, b.idx[1].slice(0, b.ni[1]), b.idx[2].slice(0, b.ni[2])], tint: s.tint.slice(0, n), H: s.top };
+  return { n, pos: b.pos.slice(0, n * 3), nor: b.nor.slice(0, n * 4), col: b.col.slice(0, n * 4), uvl: b.uvl.slice(0, n * 3), idx: split(b), tint: s.tint.slice(0, n), H: s.top };
 }

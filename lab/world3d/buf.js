@@ -4,15 +4,15 @@
 import { BufferGeometry, BufferAttribute, Sphere, Vector3 } from '../vendor/three.min.js';
 import { LAY, LAY_M } from './tex.js';
 
-export const FAR = 0, BASE = 1, FINE = 2;
+export const FAR = 0, BASE = 1, FINE = 2, MID = 3;   // MID = drobné díly domů a památek: kreslí se zblízka i ze střední dálky, z velké už ne
 const hexes = new Map();
 export const rgb = c => { if (typeof c !== 'string') return c; let v = hexes.get(c); if (!v) { const q = parseInt(c.slice(1), 16); hexes.set(c, v = [(q >> 16) & 255, (q >> 8) & 255, q & 255]); } return v; };
 
 export class Buf {
-  constructor(cap = 4096) { this.cap = cap; this.pos = new Float32Array(cap * 3); this.nor = new Int8Array(cap * 4); this.col = new Uint8Array(cap * 4); this.uvl = new Float32Array(cap * 3); this.idx = [0, 1, 2].map(() => new Uint32Array(cap * 2)); this.reset(); }
+  constructor(cap = 4096) { this.cap = cap; this.pos = new Float32Array(cap * 3); this.nor = new Int8Array(cap * 4); this.col = new Uint8Array(cap * 4); this.uvl = new Float32Array(cap * 3); this.idx = [0, 1, 2, 3].map(() => new Uint32Array(cap * 2)); this.reset(); }
   // kind = druh stavby pro průhlednost (see3d.js), ukládá se do čtvrté složky barvy
   // tag = přídavek k číslu vrstvy (gridview.js TAG): na zemi a cestách se kreslí mřížka, na stavbách ne
-  reset() { this.n = 0; this.ni = [0, 0, 0]; this.sec = BASE; this.tag = 0; this.kind = 0; return this; }
+  reset() { this.n = 0; this.ni = [0, 0, 0, 0]; this.sec = BASE; this.tag = 0; this.kind = 0; return this; }
   room(k) {
     if (this.n + k <= this.cap) return; this.cap = Math.max(this.cap * 2, this.n + k);
     const g = (a, T, m) => { const b = new T(this.cap * m); b.set(a); return b; };
@@ -65,14 +65,14 @@ export class Buf {
       const p = i * 3, q = i * 4, a = m.pos[p], h = m.pos[p + 1], l = m.pos[p + 2] * w, na = m.nor[q] / 127, nl = m.nor[q + 2] / 127 * w, t = tint && m.tint[i] ? tint : ONE;
       this.v(x + a * c - l * s, y + h, z + a * s + l * c, na * c - nl * s, m.nor[q + 1] / 127, na * s + nl * c, m.col[q] * t[0], m.col[q + 1] * t[1], m.col[q + 2] * t[2], m.uvl[p], m.uvl[p + 1], m.uvl[p + 2]);
     }
-    const sec = this.sec; for (const k of [BASE, FINE]) { this.sec = k; const d = m.idx[k]; if (mirror) for (let i = 0; i < d.length; i += 3) this.tri(i0 + d[i], i0 + d[i + 2], i0 + d[i + 1]); else for (let i = 0; i < d.length; i += 3) this.tri(i0 + d[i], i0 + d[i + 1], i0 + d[i + 2]); } this.sec = sec;
+    const sec = this.sec; for (const k of [BASE, FINE, MID]) { this.sec = k; const d = m.idx[k]; if (!d) continue; if (mirror) for (let i = 0; i < d.length; i += 3) this.tri(i0 + d[i], i0 + d[i + 2], i0 + d[i + 1]); else for (let i = 0; i < d.length; i += 3) this.tri(i0 + d[i], i0 + d[i + 1], i0 + d[i + 2]); } this.sec = sec;
   }
   // Hotová síť. userData.part = počty indexů oddílů (viz hlavička).
   geometry(reuse) {
-    const g = reuse || new BufferGeometry(), n = this.n, [a, b, c] = this.ni, I = new (n < 65536 ? Uint16Array : Uint32Array)(a + b + c);
-    I.set(this.idx[0].subarray(0, a), 0); I.set(this.idx[1].subarray(0, b), a); I.set(this.idx[2].subarray(0, c), a + b);
+    const g = reuse || new BufferGeometry(), n = this.n, [a, b, c, m] = this.ni, I = new (n < 65536 ? Uint16Array : Uint32Array)(a + b + m + c);
+    I.set(this.idx[0].subarray(0, a), 0); I.set(this.idx[1].subarray(0, b), a); I.set(this.idx[3].subarray(0, m), a + b); I.set(this.idx[2].subarray(0, c), a + b + m);
     g.setAttribute('position', new BufferAttribute(this.pos.slice(0, n * 3), 3)); g.setAttribute('normal', new BufferAttribute(this.nor.slice(0, n * 4), 4, true)); g.setAttribute('color', new BufferAttribute(this.col.slice(0, n * 4), 4, true)); g.setAttribute('uvl', new BufferAttribute(this.uvl.slice(0, n * 3), 3)); g.setIndex(new BufferAttribute(I, 1));
-    g.userData.part = [a, b, c]; return bound(g);
+    g.userData.part = [a, b, m + c]; g.userData.mid = m; return bound(g);
   }
 }
 // Stín ze zjednodušené části sítě: part(g) vrátí [začátek, počet] indexů, které se mají kreslit do mapy stínů. V obraze zůstane síť beze změny.
