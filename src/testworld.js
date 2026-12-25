@@ -10,6 +10,7 @@
 //  - dovoz (y 64): hraniční nádraží na východním okraji, trať přes řeku k elektrárně Dukovany; v depu (54, 65) čeká vlak s vagóny na palivo. Dukovany tu běží v každém roce, Temelín (66, 66) je do roku 2000 staveniště, které se asi za rok dostaví
 //  - pivovar (x 3–33, y 14–29): studna, chmelnice, farma, pivovar a vinohrad u silnice do Alfova; v depu (28, 29) čeká auto na vodu, chmel, obilí, pivo a víno s hotovou trasou
 //  - šikmá trať a oblouk ve svahu (x 64–88, y 74–91): náspy, stoupání, dvě nádraží a vlak
+//  - koleje 2 (x 3–54, y 42–45): šikmé napojení přesně na hotovou kolej, prudký svah s mezipodestami a vlak, který se na koncích otáčí celý najednou
 //  - spojka mezi dvěma kolejemi ve svahu (x 68–69, y 80–81)
 //  - okruh se všemi typy semaforů (x 3–39, y 46–54)
 //  - letiště: velké (8×5) u Alfova a u Cetova, malé (4×4) u Alfova a u Betova; v hangárech je připravených sedm letadel
@@ -26,7 +27,7 @@ import { buildTown, setHouseYear } from './towns.js';
 import { syncPrices } from './economy.js';
 import { rainNow, snowfallNow } from './weather.js';
 import { STYLES, styleAt } from './houseart.js';
-import { canPlace, commitLine, startGhost, confirmGhost, planBridge, buildBridge, lineTiles } from './buildings.js';
+import { canPlace, commitLine, startGhost, confirmGhost, planBridge, buildBridge, lineTiles, dragPath } from './buildings.js';
 import { catchment } from './passengers.js';
 import { buyHeli } from './heli.js';
 import { fresh as crops } from './brewery.js';
@@ -143,7 +144,15 @@ export function buildTestWorld() {
   // tunely se vjezdem přímo ve svahu a s mostem hned za výjezdem (x 44–65, y 2 silnice, y 5 kolej): pohled z kabiny výjezdem na most
   for (let y = 0; y <= 8; y++) for (let x = 49; x <= 58; x++) state.hgt[y][x] = Math.min(2, x - 49, 58 - x, y, 8 - y);
   [['silnice', 'road', 'tunnel', 2, 'depot'], ['trať', 'rail', 'railTunnel', 5, 'railDepot']].forEach(([n, m, tn, y, dp]) => { note('tunel ve svahu ' + n, commitLine(tn, { x: 49, y }, { x: 57, y })); note(n + ' ke svahu', commitLine(m, { x: 44, y }, { x: 48, y })); note(n + ' k mostu', commitLine(m, { x: 58, y }, { x: 59, y })); bridge('most za tunelem ' + n, { x: 59, y }, { x: 62, y }, m === 'rail'); note(n + ' za mostem', commitLine(m, { x: 63, y }, { x: 65, y })); note('depo u svahu ' + n, put(dp, 46, y + 1)); });
-  note('trať na svahu', commitLine('rail', { x: 62, y: 80 }, { x: 78, y: 80 })); note('druhá trať na svahu', commitLine('rail', { x: 62, y: 81 }, { x: 78, y: 81 })); note('spojka ve svahu', commitLine('rail', { x: 68, y: 80 }, { x: 69, y: 81 })); note('silnice na svahu', commitLine('road', { x: 62, y: 84 }, { x: 78, y: 84 }));
+  // ---- koleje 2 (x 3–60, y 42–45): šikmo přesně na hotovou kolej o dvě řady výš, prudký svah o 5 výšek s náspem a mezipodestami a vlak, který se na obou koncích otočí ----
+  for (let y = 42; y <= 45; y++) for (let x = 46; x <= 60; x++) state.hgt[y][x] = Math.max(0, Math.min(5, x - 46, 60 - x, y === 42 || y === 45 ? 3 : 5));
+  { const p = (x, y) => ({ x, y }), a = p(9, 45), z = p(20, 43);
+    note('koleje 2 nádraží vlevo', commitLine('rail', p(3, 45), a)); note('koleje 2 hotová kolej', commitLine('rail', z, p(30, 43))); note('koleje 2 napojení', commitLine('rail', a, z, { path: dragPath(a, z, [a]) }));
+    note('koleje 2 prudký svah', commitLine('rail', p(30, 43), p(54, 43)));
+    note('koleje 2 nádraží W', commitLine('railStation', p(3, 45), p(8, 45))); note('koleje 2 nádraží E', commitLine('railStation', p(51, 43), p(54, 43))); note('koleje 2 depo', put('railDepot', 26, 44));
+    const loco = LOCOS.filter(l => l.kind !== 'electric' && l.year <= currentYear()).sort((q, w) => w.year - q.year)[0], ends = [[3, 45], [51, 43]].map(([x, y]) => state.stations.find(s => s.rail && s.x === x && s.y === y));
+    if (loco && ends.every(Boolean)) { note('koleje 2 vlak', buyTrain(state.depots.find(d => d.x === 26 && d.y === 44), loco.id, ['coal', 'coal'])); const k = state.trucks[state.trucks.length - 1]; if (k.type === 'train') k.orders = ends.map(s => ({ id: s.id })); } }
+  note('trať na svahu', commitLine('rail', { x: 62, y: 80 }, { x: 77, y: 80 })); note('druhá trať na svahu', commitLine('rail', { x: 62, y: 81 }, { x: 77, y: 81 })); note('spojka ve svahu', commitLine('rail', { x: 68, y: 80 }, { x: 69, y: 81 })); note('silnice na svahu', commitLine('road', { x: 62, y: 84 }, { x: 78, y: 84 }));
   // ---- šikmá trať a oblouk ve svahu (x 64–88, y 74–91): náspy, stoupání a vlak (až 4 vagóny podle roku), který tu jezdí tam i zpět ----
   note('trať k nádraží S', commitLine('rail', { x: 72, y: 74 }, { x: 78, y: 74 })); note('šikmá trať přes kopce', commitLine('rail', { x: 78, y: 74 }, { x: 88, y: 84 })); note('rovně k nádraží J', commitLine('rail', { x: 88, y: 84 }, { x: 88, y: 91 }));
   note('oblouk ve svahu', commitLine('rail', { x: 64, y: 89 }, { x: 73, y: 85 }, { x: 73, y: 89 }));
@@ -153,7 +162,7 @@ export function buildTestWorld() {
   [66, 72].forEach(x => { state.hole[84][x] = 1; });   // dva výmoly na vyzkoušení oprav
   const home = id => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (state.bld[y][x] === B.HOUSE && Math.floor(state.house[y][x] / 8) === id) return [x, y]; return [0, 0]; };   // některý dům města
   // ---- trolej: hlavní trať u mostu, trať 2, široké nádraží, tunel a svah (v tomto světě bez ohledu na rok) ----
-  [['trať 2', 8, r2, 40, r2], ['most', 46, ry, 75, ry], ['široké nádraží', 8, wy, 40, wy], ['tunel', 4, ty, 28, ty], ['svah', 62, 80, 78, 80]].forEach(([n, ax, ay, bx, by]) => note('trolej ' + n, commitLine('wire', { x: ax, y: ay }, { x: bx, y: by })));
+  [['trať 2', 8, r2, 40, r2], ['most', 46, ry, 75, ry], ['široké nádraží', 8, wy, 40, wy], ['tunel', 4, ty, 28, ty], ['svah', 62, 80, 77, 80]].forEach(([n, ax, ay, bx, by]) => note('trolej ' + n, commitLine('wire', { x: ax, y: ay }, { x: bx, y: by })));
   // ---- napájení troleje: měnírna u elektrárny (hlavní trať), vedení k trati 2, k širokému nádraží a přes řeku na svah; trolej v tunelu zůstává schválně bez proudu ----
   [['hlavní trať', 50, ry - 1], ['trať 2', 33, r2 - 1], ['široké nádraží', 33, wy - 1], ['svah', 70, 79]].forEach(([n, x, y]) => note('měnírna ' + n, put('subst', x, y)));
   [['trať 2', 46, ry - 2, 33, r2 - 1], ['široké nádraží', 33, r2 - 1, 33, wy - 1], ['svah', 49, ry - 3, 70, 79]].forEach(([n, ax, ay, bx, by]) => note('vedení ' + n, commitLine('pline', { x: ax, y: ay }, { x: bx, y: by })));

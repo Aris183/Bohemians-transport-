@@ -25,14 +25,14 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   await p.evaluate(() => look(26, 26, 1));
   // 1) tah doprava a pak dolů = oblouk; cena v náhledu sedí se skutečnou
   let r = await drag([[16, 20], [30, 20], [30, 32]]); if (OUT) { await p.evaluate(() => look(28, 23, 4)); await p.waitForTimeout(500); await p.screenshot({ path: OUT + 'curve-a.png' }); await p.evaluate(() => look(26, 26, 1)); }
-  ok(r.plan && r.plan.curve === 3, 'tah za roh nemá oblouk: ' + JSON.stringify(r.plan)); ok(r.plan && r.paid === r.plan.cost && r.paid > 0, 'cena oblouku nesedí: ' + r.paid); ok(/Koleje s obloukem/.test(r.say), 'chybí hláška o oblouku');
-  let g = await p.evaluate(() => ({ n: tiles(), corner: s.rail[20][30], bends: C.curveList().map(b => +b.t.toFixed(2)) })); ok(g.corner === 0 && g.n[1] === 4, 'roh není zkosený ' + JSON.stringify(g)); ok(g.bends.length === 2 && g.bends.every(t => t === 1.5), 'poloměr oblouku ' + g.bends);
+  ok(r.plan && r.plan.curve === 5, 'tah za roh nemá oblouk: ' + JSON.stringify(r.plan)); ok(r.plan && r.paid === r.plan.cost && r.paid > 0, 'cena oblouku nesedí: ' + r.paid); ok(/Koleje s obloukem/.test(r.say), 'chybí hláška o oblouku');
+  let g = await p.evaluate(() => ({ n: tiles(), corner: s.rail[20][30], bends: C.curveList().map(b => +b.t.toFixed(2)) })); ok(g.corner === 0 && g.n[1] === 6, 'roh není zkosený ' + JSON.stringify(g)); ok(g.bends.length === 2 && g.bends.every(t => t === 3), 'poloměr oblouku ' + g.bends);
   // 2) přímý, šikmý a mírně křivý tah jako dřív
   await p.evaluate(() => look(32, 44, 0.8)); r = await drag([[16, 40], [30, 41]]); ok(!r.plan.corner && r.plan.n === 15, 'rovný tah: ' + JSON.stringify(r.plan)); r = await drag([[36, 36], [44, 44]]); ok(!r.plan.corner && r.plan.n === 9, 'šikmý tah: ' + JSON.stringify(r.plan)); r = await drag([[16, 44], [30, 49]]); ok(!r.plan.corner, 'přímý tah šikmo přes pole nemá dělat oblouk');
   // 3) prst se vrátí: oblouk zmizí
   r = await drag([[16, 52], [28, 52], [28, 58], [28, 52]]); ok(!r.plan.corner && r.plan.n === 13, 'po návratu prstu zůstal oblouk ' + JSON.stringify(r.plan));
   // 4) voda v rohu: kratší oblouk; všude kolem rohu: ostrá zatáčka
-  await p.evaluate(() => { s.map[22][49] = 2; look(46, 24, 1); }); r = await drag([[40, 20], [50, 20], [50, 30]]); ok(r.plan.curve === 2, 'překážka nezkrátí oblouk ' + JSON.stringify(r.plan));
+  await p.evaluate(() => { s.map[23][48] = 2; look(46, 24, 1); }); r = await drag([[40, 20], [50, 20], [50, 30]]); ok(r.plan.curve === 4, 'překážka nezkrátí oblouk ' + JSON.stringify(r.plan));
   // 5) vlak projede obloukem tam i zpět, jede po kružnici a bez skoků
   const t = await p.evaluate(async () => {
     const R = await M('renderer'), out = {}, { DAY_TICKS } = await M('config'); 
@@ -55,8 +55,8 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   ok(gap[0] >= 5 && gap[1] < 1e-3, 'kolejnice na hranici polí nenavazují ' + gap);
   // 7) semafor hned u oblouku: oblouk zůstane, jaký byl, a návěstidlo stojí podle něj (sigpose.js)
   const bow = () => p.evaluate(() => JSON.stringify(C.curveList().map(b => [b.x, b.y, b.t]))), was = await bow();
-  const sig = await p.evaluate(() => { s.sigType = 'block'; const m = B.commitLine('signal', { x: 26, y: 20 }, { x: 26, y: 20 }); return m; }); await p.waitForTimeout(200);
-  ok(await bow() === was && await p.evaluate(async () => { const P = await import('/src/sigpose.js'), q = P.signalPose(s.signals.find(z => z.x === 26 && z.y === 20), 1); return Math.abs(Math.hypot(q.tx, q.ty) - 1) < 1e-6 && Math.abs(q.x - 26.2) < 0.2 && Math.abs(q.y - 20.5) < 0.3; }), 'semafor rozbil oblouk nebo stojí mimo kolej ' + sig);
+  const sig = await p.evaluate(() => { s.sigType = 'block'; const m = B.commitLine('signal', { x: 23, y: 20 }, { x: 23, y: 20 }); return m; }); await p.waitForTimeout(200);
+  ok(await bow() === was && await p.evaluate(async () => { const P = await import('/src/sigpose.js'), q = P.signalPose(s.signals.find(z => z.x === 23 && z.y === 20), 1); return Math.abs(Math.hypot(q.tx, q.ty) - 1) < 1e-6 && Math.abs(q.x - 23.2) < 0.2 && Math.abs(q.y - 20.5) < 0.3; }), 'semafor rozbil oblouk nebo stojí mimo kolej ' + sig);
   if (OUT) { await p.evaluate(() => { s.signals = []; look(28, 23, 3); const k = s.trucks[0]; for (let i = 0; i < 6000 && !(k.v && C.curvePoint(k.x, k.y) && k.y > 21.5); i++) L.simStep(); }); await p.waitForTimeout(500); await p.screenshot({ path: OUT + 'curve-b.png' }); }
   console.log(bad.length ? 'CHYBA: ' + bad.join('; ') : 'OK: kolejové oblouky'); await b.close(); process.exit(bad.length ? 1 : 0);
 })();
