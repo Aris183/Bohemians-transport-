@@ -79,6 +79,7 @@ body.fps #fps{display:inline}
 .strip{display:flex;flex-wrap:wrap;gap:3px;align-items:center;padding:3px;background:rgba(0,0,0,.25);border-radius:6px}
 .strip .car{flex:none;padding:3px 6px;font-size:16px;line-height:1.1;text-align:center}
 .shop button small{color:inherit;opacity:.85}
+#bp .twn{display:flex;flex-direction:column;gap:2px}#bp .twn>button{text-align:left;padding:6px 10px}#bp .twn>small{margin:0 4px 6px}#bp .twp{display:flex;align-items:center;gap:6px;margin:4px 0}#bp .twp button{padding:6px 10px;min-width:0}
 #bp .small{gap:4px}
 #bp .small button{padding:3px 10px;font-size:12px}
 .vlist{width:100%;max-height:min(30vh,170px);overflow-y:auto;display:flex;flex-direction:column;gap:4px}
@@ -93,6 +94,7 @@ body.fps #fps{display:inline}
 #tb button{position:relative;flex:none;width:46px;height:46px;padding:2px;display:flex;align-items:center;justify-content:center}
 #tb .tic{width:100%;height:100%;display:block;border-radius:6px}
 #tb .ti{font-size:24px;line-height:1}
+#tb button[data-till]::after{content:attr(data-till);position:absolute;left:0;right:0;bottom:0;font-size:11px;line-height:14px;text-align:center;background:rgba(0,0,0,.75);color:#fff;border-radius:0 0 6px 6px}
 #tb .bd{position:absolute;right:2px;bottom:1px;font-size:11px;line-height:1;background:rgba(0,0,0,.55);border-radius:4px;padding:1px 2px}
 #bar button.on,#tb button.on{outline:2px solid #ffe27a}
 #gp{display:none}
@@ -324,6 +326,7 @@ canvas.flogo{display:block;flex:none;width:40px;height:40px;touch-action:auto}
 #fp .rvr{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
 #fp .rvr button{padding:7px 10px}
 #nw .nfirms{clear:both;margin-top:7px;padding-top:3px;border-top:1px solid var(--ink);font-size:12px;line-height:1.3}
+@media (max-height:460px){#menu .setup table{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}#menu .setup tr{display:grid;grid-template-columns:minmax(62px,auto) 1fr;align-items:center;grid-column:1/3}#menu .setup tr:is(:nth-child(4),:nth-child(5),:nth-child(7),:nth-child(8)){grid-column:auto}#menu .setup tr:is(:nth-child(4),:nth-child(5),:nth-child(7),:nth-child(8)) :is(th,button){font-size:14px}#menu .setup td{gap:4px;flex-wrap:nowrap}#menu .setup td button{min-width:0;padding:4px 5px}}   /* nízký telefon: krátké volby jsou po dvou vedle sebe */
 @media (max-height:350px){#menu .setup{position:relative}#menu .setup .go{position:absolute;top:4px;right:60px;width:auto;min-height:32px;margin:0;padding:3px 18px;font-size:15px}}   /* nízký telefon: Začít hru je v záhlaví, aby se vešel i řádek Konkurence */
 /* obrázky vozidel v depu (thumbs.js): světlá kartička, ať je vidět i černá lokomotiva; než se obrázek nakreslí, je na ní ikonka */
 .th{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:60px;height:28px;padding:1px 2px;border-radius:4px;background:linear-gradient(#e8eee3,#b9c5b1);color:#222;font-style:normal;font-size:17px;line-height:1;overflow:hidden;pointer-events:none}

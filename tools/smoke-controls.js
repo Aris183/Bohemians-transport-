@@ -2,7 +2,7 @@
 // Spuštění: python3 -m http.server 8765 &   NODE_PATH=$(npm root -g) node tools/smoke-controls.js [složka na snímky]
 const { chromium } = require('playwright'); const OUT = process.argv[2];
 (async () => {
-  const b = await chromium.launch(), bad = [], ok = (c, t) => { if (!c) bad.push(t); }, p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true })).newPage(); p.setDefaultTimeout(5000);
+  const b = await chromium.launch(), bad = [], ok = (c, t) => { if (!c) bad.push(t); }, p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true })).newPage(); p.setDefaultTimeout(5000); require('./oldlocos.js')(p);
   p.on('pageerror', e => bad.push(e.message)); await p.goto('http://localhost:8765/?2d'); await p.waitForTimeout(400);
   for (const t of ['Nová hra', 'Testovací', 'Testovací']) await p.evaluate(t => [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)).click(), t); await p.waitForTimeout(900);
   // vlastní trať na y = 80: depo, nádraží u ničeho, u dolu, u elektrárny
@@ -55,7 +55,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   ok(await drag(0.6, 10, 3) === false, 'oddálená mapa: nechtěný oblouk'); ok(await drag(0.6, 8, 6), 'oddálená mapa: záměrný oblouk nevznikl'); ok(await drag(1.2, 8, 3), 'běžné přiblížení: oblouk za rohem 3 pole nevznikl');
   // výmoly: vznikají, panel opraví jeden i všechny, města se starají sama
   const holes = await p.evaluate(async () => {
-    const I = await import('/src/interface.js'), o = {}, rnd = Math.random; s.mode = null; s.truckSel = null; s.infoSel = null; s.money = 1e6; o.world = B.allHoles().length; s.hole.forEach(q => q.fill(0)); Math.random = () => 0; s.notice = null; B.monthlyHoles(); Math.random = rnd; const l = B.allHoles();
+    const I = await import('/src/interface.js'), o = {}, rnd = Math.random; s.mode = null; s.truckSel = null; s.infoSel = null; s.money = 1e6; o.world = B.allHoles().length; s.hole.forEach(q => q.fill(0)); Math.random = () => 0; s.notice = null; { const UP = await import('/src/upkeep.js'); s.road.forEach((r, y) => r.forEach((v, x) => UP.roadPass(x, y))); const d0 = s.day; s.day = 30; UP.dailyUpkeep(); s.day = d0; } Math.random = rnd; const l = B.allHoles();
     o.made = l.length; o.town = l.some(t => s.road[t.y][t.x] !== 1); o.note = s.notice; s.notice = null; const click = n => { s.holeSel = l[0]; I.refreshPanels(); [...document.querySelectorAll('#hp button')].find(q => q.textContent.startsWith(n)).click(); };
     let m = s.money; click('Opravit ('); o.one = B.allHoles().length === l.length - 1 && m - s.money === C.COST.holeRepair; m = s.money; click('Opravit všechny'); o.all = !B.allHoles().length && m - s.money === (l.length - 1) * C.COST.holeRepair; return o; });
   ok(holes.world === 2 && holes.made > 10 && !holes.town && /výmol/.test(holes.note) && holes.one && holes.all, 'výmoly ' + JSON.stringify(holes));

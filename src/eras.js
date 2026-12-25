@@ -22,6 +22,7 @@ export const ERAS = [
 // Okno from–to je doba NABÍDKY v depu ve hře (ne přesně doba výroby; skutečná výroba je v info.made). Model vybírá hra podle nejnovějšího from.
 // electric = { range (dojezd prázdného vozidla v polích), mwh (kapacita baterie), mw (příkon nabíječky) }: auto nebo autobus na baterie (ebus.js). Prodává se VEDLE naftového modelu, viz newestIn.
 // info = { maker, country, made (roky výroby), units (vyrobeno kusů, null = neznámo), verified, source, text (vlastními slovy) } pro kartu ⓘ v depu.
+// Lokomotivy: mají konec nabídky (dřív měly devět z deseti to: null, takže se parní 423.0 z roku 1921 prodávala i dnes). Motorová 751 zůstává bez konce, novější motorovou hra nemá a trať bez troleje ji potřebuje.
 // speed = polí za krok, cap = nosnost (kusů nebo míst), cost = cena. Pro každý druh (kind) má být v každém roce k dispozici aspoň jeden model.
 // Lokomotivy: legacyId = číslo ve starých uloženích (k.loco), drive = pohon (vzhled), power = kolik vagónů utáhne, run = násobek provozních nákladů. Letadla: tile = násobek nákladů za uletěné pole (malá spotřebují míň).
 // PACE = tempo všech vozidel na mapě (1 = jako do verze 0.117). Rychlosti v tabulce jsou v „polích za krok při PACE 1“, hned po načtení se jím vynásobí. Údaj v km/h, délka roku ani rychlost výroby se jím nemění.
@@ -130,21 +131,21 @@ export const VEHICLES = [
     info: { maker: 'různé loděnice', country: 'Československo', made: 'od 1957 (lodě pro Slapy)', units: null, verified: false, source: 'cs.wikipedia.org (22. 12. 2026) pro text a rok začátku; rychlost a kapacita ve hře jsou odhad', text: 'Obecný typ podle dvoupalubových motorových lodí, které od roku 1957 stavěl Dopravní podnik města Brna pro Slapskou přehradu (Mír, Gladius, Svoboda). Byly dlouhé asi 26 metrů, pluly 18 km/h a Gladius vezl 77 lidí.' } },
   { id: 'loco_8', legacyId: 8, drive: 'steam', power: 2, run: 0.8, name: 'ČSD 310.0', kind: 'loco', from: 1918, to: 1925, speed: 0.09, cap: 0, cost: 5000, art: null,
     info: { maker: 'různé továrny', country: 'Rakousko-Uhersko / Československo', made: '1878–1913', units: 228, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Typická parní lokomotiva bývalých československých drah: malá třívazná tendrová lokomotiva, u Rakouských státních drah řada 97. Počet 228 je jen rakouská řada, pro jiné místní dráhy se stavěl neurčitý počet dalších.' } },
-  { id: 'loco_1', legacyId: 1, drive: 'steam', power: 3, run: 1, name: 'ČSD 423.0', kind: 'loco', from: 1921, to: null, speed: 0.1, cap: 0, cost: 6500, art: null,
+  { id: 'loco_1', legacyId: 1, drive: 'steam', power: 3, run: 1, name: 'ČSD 423.0', kind: 'loco', from: 1921, to: 1950, speed: 0.1, cap: 0, cost: 6500, art: null,
     info: { maker: 'ČKD (První českomoravská)', country: 'Československo', made: '1921–1946', units: 231, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Tendrová parní lokomotiva pro místní dráhy. Stavěl ji hlavně ČKD v Praze a v menších počtech Adamovské strojírny a Škodovy závody.' } },
-  { id: 'loco_2', legacyId: 2, drive: 'steam', power: 5, run: 1.4, name: 'ČSD 534.0', kind: 'loco', from: 1923, to: null, speed: 0.125, cap: 0, cost: 11500, art: null,
+  { id: 'loco_2', legacyId: 2, drive: 'steam', power: 5, run: 1.4, name: 'ČSD 534.0', kind: 'loco', from: 1923, to: 1950, speed: 0.125, cap: 0, cost: 11500, art: null,
     info: { maker: 'Škoda (Plzeň)', country: 'Československo', made: '1923–1947', units: 377, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Pětispřežní dvojčitá nákladní parní lokomotiva s vlečným tendrem. Byla to první samostatná konstrukce Škodových závodů; nejvyšší rychlost 60 km/h.' } },
-  { id: 'loco_7', legacyId: 7, drive: 'steam', power: 6, run: 1.6, name: 'ČSD 475.1 Šlechtična', kind: 'loco', from: 1947, to: null, speed: 0.14, cap: 0, cost: 14500, art: null,
+  { id: 'loco_7', legacyId: 7, drive: 'steam', power: 6, run: 1.6, name: 'ČSD 475.1 Šlechtična', kind: 'loco', from: 1947, to: 1957, speed: 0.14, cap: 0, cost: 14500, art: null,
     info: { maker: 'Škoda (Plzeň)', country: 'Československo', made: '1947–1950', units: 172, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Univerzální parní lokomotiva s elegantním vzhledem, podle kterého dostala přezdívku Šlechtična. Posledních 25 kusů se dodalo do Severní Koreje.' } },
-  { id: 'loco_3', legacyId: 3, drive: 'steam', power: 8, run: 2, name: 'ČSD 556.0 „štokr“', kind: 'loco', from: 1951, to: null, speed: 0.15, cap: 0, cost: 19000, art: null,
+  { id: 'loco_3', legacyId: 3, drive: 'steam', power: 8, run: 2, name: 'ČSD 556.0 „štokr“', kind: 'loco', from: 1951, to: 1963, speed: 0.15, cap: 0, cost: 19000, art: null,
     info: { maker: 'Škoda (Plzeň)', country: 'Československo', made: '1951–1958', units: 510, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Parní lokomotiva pro těžkou nákladní dopravu, přezdívaná štokr. Vyrábělo se jich 510.' } },
-  { id: 'loco_4', legacyId: 4, drive: 'diesel', power: 6, run: 1.7, name: 'ČSD 720 (T 435.0)', kind: 'loco', from: 1958, to: null, speed: 0.18, cap: 0, cost: 24000, art: null,
+  { id: 'loco_4', legacyId: 4, drive: 'diesel', power: 6, run: 1.7, name: 'ČSD 720 (T 435.0)', kind: 'loco', from: 1958, to: 1970, speed: 0.18, cap: 0, cost: 24000, art: null,
     info: { maker: 'ČKD (Praha)', country: 'Československo', made: '1958–1962', units: 233, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Čtyřnápravová dieselová lokomotiva s elektrickým přenosem výkonu, vyráběná ve čtyřech sériích. Navázala na ni větší řada T 458.1 (721).' } },
   { id: 'loco_5', legacyId: 5, drive: 'diesel', power: 10, run: 2.4, name: 'ČSD 751 (T 478.1) Bardotka', kind: 'loco', from: 1964, to: null, speed: 0.21, cap: 0, cost: 38000, art: null,
     info: { maker: 'ČKD (Praha)', country: 'Československo', made: '1964–1971', units: 230, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Skříňová čtyřnápravová dieselelektrická lokomotiva, přezdívaná Zamračená nebo Bardotka. Patří k nejzdařilejším lokomotivám ČKD.' } },
-  { id: 'loco_6', legacyId: 6, drive: 'electric', power: 12, run: 2.2, name: 'ČSD 150', kind: 'loco', from: 1978, to: null, speed: 0.26, cap: 0, cost: 55000, art: null,
+  { id: 'loco_6', legacyId: 6, drive: 'electric', power: 12, run: 2.2, name: 'ČSD 150', kind: 'loco', from: 1978, to: 1983, speed: 0.26, cap: 0, cost: 55000, art: null,
     info: { maker: 'Škoda (Plzeň)', country: 'Československo', made: '1978', units: 27, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Elektrická lokomotiva (tovární typ 65E), vzniklá vypuštěním střídavé části z lokomotivy řady 350. Vyrobilo se jen 27 kusů; po rozdělení ČSD připadly Českým drahám.' } },
-  { id: 'loco_9', legacyId: 9, drive: 'electric', power: 14, run: 2.4, name: 'ČSD 363 („eso“)', kind: 'loco', from: 1984, to: null, speed: 0.27, cap: 0, cost: 70000, art: null,
+  { id: 'loco_9', legacyId: 9, drive: 'electric', power: 14, run: 2.4, name: 'ČSD 363 („eso“)', kind: 'loco', from: 1984, to: 2008, speed: 0.27, cap: 0, cost: 70000, art: null,
     info: { maker: 'Škoda (Plzeň)', country: 'Československo', made: '1980, 1984–1990', units: 181, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Dvousystémová elektrická lokomotiva, která jezdí pod stejnosměrným i střídavým napětím. Přezdívá se jí „eso“. Nejvyšší rychlost je 120 km/h.' } },
   { id: 'loco_10', legacyId: 10, drive: 'electric', power: 16, run: 2.6, name: 'Řada 380 (Škoda 109E)', kind: 'loco', from: 2009, to: null, speed: 0.33, cap: 0, cost: 120000, art: null,
     info: { maker: 'Škoda Transportation', country: 'Česko', made: '2008–2011', units: 20, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Třísystémová elektrická lokomotiva Českých drah (tovární typ 109E1) s nejvyšší rychlostí 200 km/h; při zkouškách dosáhla 220 km/h. Vyrobeno 20 kusů.' } },
@@ -172,6 +173,9 @@ export const eraOf = year => { let e = ERAS[0]; for (const q of ERAS) if (year >
 export const availableIn = (item, year) => (year >= item.from && (item.to == null || year <= item.to)) || (item.also || []).some(([a, b]) => year >= a && year <= b);   // also = další okna nabídky (např. zástupný autobus)
 export const vehiclesIn = (year, kind) => VEHICLES.filter(v => (!kind || v.kind === kind) && availableIn(v, year));
 export const newestIn = (year, kind, ev = false) => vehiclesIn(year, kind).filter(v => !!v.electric === ev).sort((a, b) => b.from - a.from)[0] || null;   // nejnovější model druhu v daném roce; elektrické (ev) jsou volba navíc, naftový model nikdy nenahradí
+// Lokomotiva jde po konci nabídky koupit ještě SELLOUT let jako „doprodej“. Auta, autobusy a lodě doprodej nemají: v prodeji je vždy jen nejnovější model.
+export const SELLOUT = 2;
+export const inSellout = (item, year) => item.to != null && year > item.to && year <= item.to + SELLOUT;
 export const vehicleById = id => VEHICLES.find(v => v.id === id) || null;
 export const introducedIn = year => VEHICLES.filter(v => v.from === year);   // co v daném roce přišlo do prodeje (1. ledna novinky)
 export const buildingsIn = year => BUILDINGS.filter(b => year >= b.from);

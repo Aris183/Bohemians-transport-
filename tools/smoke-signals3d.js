@@ -3,7 +3,7 @@
 // Spuštění: python3 -m http.server 8765 & ; NODE_PATH=$(npm root -g) node tools/smoke-signals3d.js [složka na snímky]
 const { chromium } = require('playwright'); const URL0 = 'http://localhost:8765', OUT = process.argv[2];
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), ctx = await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true }), p = await ctx.newPage(), bad = [];
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), ctx = await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true }), p = await ctx.newPage(), bad = []; require('./oldlocos.js')(p);
   p.on('pageerror', e => bad.push('chyba: ' + e.message)); p.on('console', m => { if (m.type() === 'error') bad.push('konzole: ' + m.text().slice(0, 200)); });
   const ok = (c, t) => { if (!c) bad.push(t); }, wait = ms => p.waitForTimeout(ms), shot = n => OUT ? p.screenshot({ path: OUT + '/' + n + '.png' }) : null;
   const cdp = await ctx.newCDPSession(p), T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });

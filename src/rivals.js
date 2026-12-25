@@ -8,6 +8,7 @@ import { yearOf, vehicleById } from './eras.js';
 import { book, FIN_INCOME, FIN_EXPENSE, sumOf } from './finance.js';
 import { running } from './economy.js';
 import { noteTown } from './growth.js';
+import { adShield } from './townwork.js';
 import { roadModel, sellPrice } from './trucks.js';
 
 // Obtížnost (volí se v Nové hře). firms = firem najednou, lines / cars = nejvíc linek firmy / autobusů na lince, start = za kolik dní vznikne první firma,
@@ -122,7 +123,7 @@ export function rivalOverflow(home, dest, sum, over) { if (over > 0) dest.forEac
 const pair = (a, b) => { const P = state.rivals.pairs, k = key(a, b); return P[k] || (P[k] = { in: 0, over: 0, got: 0, wait: 0, want: 0, done: 0, n: 0, idle: 0, cut: 0, acc: 0 }); };
 // Jeden cestující z home do dest: true = jede s konkurencí a na zastávku hráče nepřijde.
 export function rivalTakes(home, dest) {
-  const p = pair(home, dest); p.acc += p.cut; if (p.acc >= 1) { p.acc--; p.got++; return true; }
+  const p = pair(home, dest); p.acc += p.cut * (1 - (p.cut ? adShield(town(home), town(dest)) : 0)); if (p.acc >= 1) { p.acc--; p.got++; return true; }
   p.in++; return false;
 }
 export const pairService = p => (p.n < 3 || p.want < 2 ? SERVICE.start : clamp(p.done / p.want));   // první tři měsíce nové linky se nehodnotí
@@ -189,7 +190,7 @@ function monthFirm(f) {
   f.lines.slice().forEach(l => {
     const a = town(l.a), b = town(l.b), p = activePair(l.a, l.b), goal = !p ? 1 : controlled(f) ? 0 : lv.take * clamp((lv.good - pairService(p)) / (lv.good - SERVICE.bad));
     l.share = p ? Math.min(l.share, lv.take) + (goal - Math.min(l.share, lv.take)) * 0.3 : Math.min(1, l.share + 0.25);
-    const r = linePlan(f, a, b, l.cars.length, vehicleById(l.cars[0].model), l.share, f.mood); l.profit = r.profit; l.room = r.room; l.pax = Math.round((r.pa + r.pb) * f.mood); profit += r.profit;
+    const r = linePlan(f, a, b, l.cars.length, vehicleById(l.cars[0].model), l.share * (p ? 1 - adShield(a, b) : 1), f.mood); l.profit = r.profit; l.room = r.room; l.pax = Math.round((r.pa + r.pb) * f.mood); profit += r.profit;
     [a, b].forEach(t => { const n = l.pax * lv.grow; noteTown(t.id, 'pax', n); if (n > 0) t.rv = (t.rv || 0) + n; });   // obsluhovaná města rostou i díky konkurenci (podle obtížnosti)
     l.loss = r.profit < 0 ? l.loss + 1 : 0; l.out = p && l.share < OUT_SHARE ? l.out + 1 : 0;
     if (l.out >= OUT_MONTHS) { closeLine(f, l, 'linka ' + lineName(l) + ' zrušena, cestující jezdí s tebou.'); return; }

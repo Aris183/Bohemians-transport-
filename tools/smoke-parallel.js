@@ -2,7 +2,7 @@
 // nádraží, depo, most a tunel, tři a víc kolejí, bourání, uložení, načtení a převod starší hry. Spuštění: python3 -m http.server 8765 & ; NODE_PATH=$(npm root -g) node tools/smoke-parallel.js [složka na snímky]
 const { chromium } = require('playwright'); const URL0 = 'http://localhost:8765', OUT = process.argv[2];
 (async () => {
-  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 844, height: 390 } }), bad = [];
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 844, height: 390 } }), bad = []; require('./oldlocos.js')(p);
   const watch = q => { q.on('pageerror', e => bad.push('chyba: ' + e.message)); q.on('console', m => { if (m.type() === 'error') bad.push('konzole: ' + m.text().slice(0, 200)); }); }; watch(p);
   await p.goto(URL0 + '/lab/svet.html?hned'); await p.waitForFunction(() => window.SVET && SVET.view.ready, null, { timeout: 60000, polling: 200 });
   const run = await p.evaluate(async () => {
@@ -80,7 +80,7 @@ const { chromium } = require('playwright'); const URL0 = 'http://localhost:8765'
   if (demo.ab || !demo.bc || demo.side || demo.trains !== 2) bad.push('Testovací svět: ' + JSON.stringify(demo));
   if (OUT) for (const [n, x, y, d, t] of [['3d-souběh', 80, 93, 170, 0.8], ['3d-propojení', 75, 93.5, 70, 0.9], ['3d-nádraží', 65, 92.5, 90, 0.7]]) { await p.evaluate(([x, y, d, t]) => { const r = SVET.rig; r.follow = null; r.look(x, y, d, Math.PI / 4, t, true); r.step(0); r.step(3); r.step(3); }, [x, y, d, t]); await p.waitForTimeout(1500); await p.screenshot({ path: OUT + '/' + n + '.png' }); }
   // totéž na 2D mapě
-  const q = await b.newPage({ viewport: { width: 844, height: 390 } }); watch(q); await q.goto(URL0 + '/?2d'); await q.waitForTimeout(500); await q.click('#menu button'); await q.waitForTimeout(300);
+  const q = await b.newPage({ viewport: { width: 844, height: 390 } }); watch(q); await q.goto(URL0 + '/?2d'); await q.waitForTimeout(500); await q.click('#menu button'); await q.waitForTimeout(300); require('./oldlocos.js')(q);
   await q.evaluate(() => { for (let i = 0; i < 2; i++) [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click(); }); await q.waitForTimeout(1000);
   const map = await q.evaluate(async () => { const B = await import('/src/buildings.js'), { state: S } = await import('/src/state.js'); S.paused = true; S.money = 1e8; [92, 93].forEach(y => B.commitLine('wire', { x: 68, y }, { x: 88, y })); return !!S.wire[92][78] && !!S.wire[93][78]; }); if (!map) bad.push('trolej na souběhu ve 2D');
   if (OUT) for (const [n, z, cx, cy] of [['2d-souběh', 2.2, 80, 93], ['2d-propojení', 5, 75, 93.5], ['2d-nádraží', 4, 66, 92.5]]) { await q.evaluate(async ([z, cx, cy]) => { const { cam } = await import('/src/camera.js'), { state } = await import('/src/state.js'); cam.z = z; cam.x = 422 - (cx - cy) * 16 * z; cam.y = 195 - (cx + cy) * 8 * z; state.redraw = true; }, [z, cx, cy]); await q.waitForTimeout(700); await q.screenshot({ path: OUT + '/' + n + '.png' }); }

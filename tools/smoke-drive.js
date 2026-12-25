@@ -4,7 +4,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
 (async () => {
   const b = await chromium.launch(), errs = [], bad = []; let p;
   const world = async (w, h) => {
-    p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: true })).newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
+    p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: true })).newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text())); require('./oldlocos.js')(p);
     await p.goto('http://localhost:8765/?2d'); await p.waitForTimeout(400); await p.click('#menu button'); await p.waitForTimeout(200);
     for (let i = 0; i < 2; i++) { await p.evaluate(() => [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click()); await p.waitForTimeout(i ? 1000 : 200); }
     await p.evaluate(async () => {

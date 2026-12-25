@@ -57,6 +57,7 @@ export function street(x, y, dx, dy, len, tiles, strict = false) {
     if (!usable(a, b)) return;
     if (state.road[b][a]) { if (!isFlat(a, b)) return; continue; }   // křižovatka jen na rovině
     if (!roadSlopeOk(a, b, axis)) return;
+    if (strict && state.towns.some(t => t.lost && t.lost.some(q => q.x === a && q.y === b))) return;   // ulice, kterou hráč zboural: město ji obnoví až později (townwork.js)
     if (strict && (state.road[b + dx]?.[a + dy] || state.road[b - dx]?.[a - dy])) return;
     state.road[b][a] = 2; clearForest(a, b); tiles.push({ x: a, y: b });
   }

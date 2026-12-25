@@ -3,7 +3,7 @@
 // Použití: python3 -m http.server 8765 &, pak NODE_PATH=$(npm root -g) node tools/smoke-signaltypes.js
 const { chromium } = require('playwright');
 (async () => {
-  const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage();
+  const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage(); require('./oldlocos.js')(p);
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://localhost:8765/?2d'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(500);
   await p.click('#menu button'); await p.waitForTimeout(300);

@@ -102,13 +102,17 @@ export const INFLATION = {   // rate = roční růst všech cen (vozidla, stavby
 export const priceFactor = (day, level) => Math.pow(1 + (INFLATION[level] || INFLATION.mid).rate, Math.floor(day / 30) / 12);   // roste po měsících
 export const COST = scaled({ port: 3500, airport: 6000, airportBig: 30000, heliport: 2500, road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: vehicleById('tatra_43').cost, bus: vehicleById('tatra_24b').cost, terra: 60, plant: 40, fill: 800,
   railDepot: 1200, railStation: 200, tower: 1500, signal: 150, wire: 90, subst: 3000, exportSub: 22000, wind: 15000, solar: 25000, store: 20000, hq: 0, pline: 50, crash: 3000,    // nádraží = cena za pole (lokomotivy a vagóny viz LOCOS a WAGONS)
-  foundation: 30, service: 100, holeRepair: 100, gateRepair: 300, tunnel: 300, railTunnel: 450 });   // ceny staveb a vozidel (terra = 1 roh terénu; fill = zasypání 1 pole vody, dražší než dřevěný i ocelový most, aby měly mosty smysl; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
+  foundation: 30, service: 100, holeRepair: 100, gateRepair: 300, autoRepair: 150, tunnel: 300, railTunnel: 450 });   // ceny staveb a vozidel (terra = 1 roh terénu; fill = zasypání 1 pole vody, dražší než dřevěný i ocelový most, aby měly mosty smysl; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
 // Ceny bourání (mosty viz BRIDGES): bourání je levnější než stavba; koleje mají zápornou cenu = výkup železa, hráč dostane peníze.
 // Hodnocení firmy městem (rating.js): začátek, hranice pro bourání domů, zisk za měsíc a potřebu, zapomínání za měsíc, strom vysázený / pokácený, okolí města v polích, kolik domů musí zůstat
 export const RATING = { start: 50, demolish: 200, need: 8, forget: 3, plant: 4, cut: 12, near: 3, minHouses: 3,
+  street: 30, streetMin: -200, streetMax: 12, streetDays: 90, mend: 720,   // městské ulice: ztráta hodnocení za pole, nejhorší hodnocení, při kterém město bourání dovolí, nejvíc polí za streetDays dní, za kolik dní město důležitou ulici obnoví
   trees: 10, bribe: 200, bribeTop: 800, caught: 0.12, bribeWait: 180, seize: 10, seizeLoss: 2.5 };   // stromů na klepnutí; úplatek: zisk, strop, šance na prozrazení, za kolik dní znovu; vyvlastnění: kolikrát dražší než výkup a kolikrát víc zhorší hodnocení
-export const TOWN_COST = scaled({ bribe: 4000 });   // úplatek městu nejmenší velikosti, větší chtějí víc
-export const DEMOLISH_COST = scaled({ house: 1500, port: 500, airport: 800, airportBig: 3000, heliport: 300, road: 10, rail: -20, wire: -10, pline: -5, subst: 200, exportSub: 1500, wind: 1500, solar: 1800, store: 1400, station: 60, depot: 120, forest: 60, tunnel: 50, railTunnel: 75 });
+export const TOWN_COST = scaled({ bribe: 4000, adSmall: 400, adMid: 1000, adBig: 2200, fund: 2500 });   // úplatek městu nejmenší velikosti, větší chtějí víc
+// Reklamní kampaň (townwork.js): reach = zastávky do kolika polí od středu města, more = o kolik víc lidí a pošty na ně přijde, shield = kolik zákazníků na hráčových linkách vrátí od konkurence. Cena × (velikost města + 1).
+export const ADS = [{ name: 'malá', cost: 'adSmall', reach: 5, more: 0.4, days: 90, shield: 0.3 }, { name: 'střední', cost: 'adMid', reach: 10, more: 0.7, days: 120, shield: 0.6 }, { name: 'velká', cost: 'adBig', reach: 20, more: 1, days: 180, shield: 1 }];
+export const FUND = { steps: 6, gap: 15, rate: 60 };   // dotace na domy: kolik kroků růstu navíc, po kolika dnech, zisk hodnocení
+export const DEMOLISH_COST = scaled({ street: 120, house: 1500, port: 500, airport: 800, airportBig: 3000, heliport: 300, road: 10, rail: -20, wire: -10, pline: -5, subst: 200, exportSub: 1500, wind: 1500, solar: 1800, store: 1400, station: 60, depot: 120, forest: 60, tunnel: 50, railTunnel: 75 });
 // Dřevo a prkna se platí za kus × FREIGHT_DIST(vzdálenost): krátká trasa vydělá málo, dlouhá víc (aby se nevyplatilo vozit přes cestu).
 export const FREIGHT_DIST = d => 0.2 + d / 30;
 // Výdělky: dřevo a prkna za kus, jízdné = (paxBase + paxTile × vzdálenost v polích) × rychlost (viz autobus níže)
@@ -137,16 +141,20 @@ export const INTEREST = 0.01 * DAY_TICKS;   // úrok za měsíc (měsíc je dvak
 export const BANKRUPT_MONTHS = 2;   // po kolika měsících v mínusu po sobě firma zkrachuje (měsíc trvá 1 min při ×1)
 export const TOWN_R_MAX = 16;     // nejvyšší poloměr, na který město vyroste (ulice se prodlužují, dokud je kde)
 export const TRUCK_CAP = vehicleById('tatra_43').cap, TRUCK_SPEED = vehicleById('tatra_43').speed;   // dnešní auto je první záznam v eras.js
-export const WIRE_YEAR = 1950;   // od kterého roku jde stavět trolej (elektrizace hlavních tratí začala v 50. letech)
+const firstOf = f => Math.min(...VEHICLES.filter(f).map(v => v.from));   // rok prvního modelu v nabídce (eras.js)
+export const WIRE_YEAR = firstOf(v => v.kind === 'loco' && v.drive === 'electric');   // trolej a měnírna: až je v prodeji první elektrická lokomotiva
+export const POWER_YEAR = 1918;   // vedení, prodej sousedům a proud pro města: od začátku hry (elektrizační zákon platí od roku 1919)
+export const STEAM_END = 1950;   // do té doby mají podniky vlastní parní stroje: bez proudu pracují naplno, s proudem o POWER.early rychleji. Potom bez proudu pomalu zpomalují (state.powerFrom, POWER.bareYears)
+export const AIR_YEAR = firstOf(v => v.kind === 'plane');   // letiště nejde stavět, dokud není v prodeji první letadlo
 // Napájení troleje (power.js), výkony v MW: base = výkon elektrárny bez uhlí, loco = odběr na 1 vagón tažné síly lokomotivy, min = pod tímto výkonem síť neutáhne ani jeden vlak naplno,
 // weak / coast = násobek rychlosti při nedostatku proudu / při výpadku za jízdy, step = rozestup stožárů, span = nejvíc polí bez místa pro stožár,
 // heatUp / heatDown = za kolik kroků se kotle roztopí / vychladnou, lineUpkeep / subUpkeep = měsíční údržba 1 pole vedení / 1 měnírny v „polích silnice“.
-// bare = jak rychle pracuje podnik bez proudu po dokončené elektrizaci, bareYears = za kolik let od jejího začátku (state.powerFrom) na to klesne, popPerMW = kolik obyvatel spotřebuje 1 MW.
-export const POWER = { bare: 0.7, bareYears: 10, popPerMW: 100, base: 2, loco: 0.3, min: 3.6, weak: 0.5, coast: 0.3, step: 3, span: 6, heatUp: 10, heatDown: 40, lineUpkeep: 0.5, subUpkeep: 40 };
+// early = o kolik rychleji pracuje podnik s proudem v době parních strojů (po jejím konci bonus během bareYears vyprchá), bare = jak rychle pracuje podnik bez proudu po dokončené elektrizaci, bareYears = za kolik let od jejího začátku (state.powerFrom) na to klesne, popPerMW = kolik obyvatel spotřebuje 1 MW.
+export const POWER = { early: 0.1, bare: 0.7, bareYears: 10, popPerMW: 100, base: 2, loco: 0.3, min: 3.6, weak: 0.5, coast: 0.3, step: 3, span: 6, heatUp: 10, heatDown: 40, lineUpkeep: 0.5, subUpkeep: 40 };
 // Odběr podniků v MW na úrovni 1 (vyšší úroveň bere úměrně víc). Kdo tu není, proud nepotřebuje (lesní těžba, vodojem, elektrárny). Odhad podle vyváženosti hry.
 export const POWER_USE = { sawmill: 1, coal: 1.5, quarry: 1, brick: 1, farm: 0.5, mill: 1, iron: 1.5, smelter: 3, factory: 2, well: 0.5, hopyard: 0.5, brewery: 1.5, vineyard: 0.5 };
 // Prodej proudu sousedům (hraniční rozvodna): cap = nejvíc MW přes jednu rozvodnu, snap = jak daleko od okraje mapy smí být klepnutí při stavbě. Cena za MWh je RATE.power.
-// year: v roce 1962 vznikla v Praze Centrální dispečerská organizace propojené energetické soustavy Mír (ČSSR, Polsko, NDR, Maďarsko; budovaná od 1959) – cs.wikipedia.org, Vysoké napětí.
+// year = od kdy ji jde stavět, abroad = do té doby kupuje proud sousední kraj, potom zahraničí: v roce 1962 vznikla v Praze Centrální dispečerská organizace propojené energetické soustavy Mír (ČSSR, Polsko, NDR, Maďarsko; budovaná od 1959) – cs.wikipedia.org, Vysoké napětí.
 // Dovoz (import.js), všechna čísla jsou odhad kvůli vyváženosti hry: ore = kolik rudy ročně přijede na jednu hranici (jako důl úrovně 1), oreMax = nejvíc rudy na hranici, start = palivo na hranici při vzniku nádraží, stock = nejvíc paliva na hranici, perYear = kolik kusů ročně přijede,
 // useYear = roční spotřeba elektrárny se všemi bloky, storeMax = nejvíc paliva v elektrárně, twoFrom = od jaké velikosti mapy jsou hraniční nádraží dvě.
 export const IMPORT = { ore: 1440, oreMax: 300, start: 8, stock: 24, perYear: 48, useYear: 24, storeMax: 24, twoFrom: 128 };
@@ -163,7 +171,7 @@ export const RENEW = {
   store: { code: B.STORE, name: 'Bateriové úložiště', year: 2017, mw: 6, mwh: 60, eff: 0.9, upkeep: 20 },
 };
 export const renewOf = code => ['wind', 'solar', 'store'].find(k => RENEW[k].code === code) || null;   // B.WIND -> 'wind'
-export const EXPORT = { year: 1962, cap: 20, snap: 8 };
+export const EXPORT = { year: POWER_YEAR, abroad: 1962, cap: 20, snap: 8 };
 export const FOREST_STOCK = 20, REGROW_DAYS = 90, REGROW_STOCK = 12;
 export const NEAR = 3;            // jak daleko (v polích) od domů smí stát osobní zastávka (dosah cestujících)
 // Úrovně lesní těžby a pily (podnik má m.lv = 1–3). out = kusů za den (těžba dřeva / zpracování na prkna), radius = dosah lesa (polí) pro těžbu,
@@ -208,7 +216,7 @@ export const GROWTH_GROUPS = [
   { id: 'move',   name: 'Doprava',    icon: '🚌', w: 2 },
   { id: 'supply', name: 'Zásobování', icon: '🍞', w: 1.5 },
   { id: 'build',  name: 'Stavby',     icon: '🧱', w: 1.5 },
-  { id: 'power',  name: 'Elektřina',  icon: '⚡', w: 0.3, bonus: true },   // malý bonus navíc, počítá se až od elektrizace (state.powerFrom)
+  { id: 'power',  name: 'Elektřina',  icon: '⚡', w: 0.3, bonus: true },   // malý bonus navíc
 ];
 // Co se ve městech počítá: group = skupina, what = jak se to píše v panelu města, step = kolik za měsíc zrychlí růst o další díl.
 export const NEEDS = ([
@@ -221,7 +229,7 @@ export const NEEDS = ([
   { id: 'goods',  group: 'supply', name: 'Výrobky',   what: 'výrobky',   step: 20 },
   { id: 'planks', group: 'build',  name: 'Prkna',     what: 'prkna',     step: 20 },
   { id: 'bricks', group: 'build',  name: 'Cihly',     what: 'cihly',     step: 20 },
-  { id: 'power',  group: 'power',  name: 'Elektřina', what: 'proud',     step: 100, from: true },   // v procentech (100 = plný proud celý měsíc); from = až od elektrizace
+  { id: 'power',  group: 'power',  name: 'Elektřina', what: 'proud',     step: 100, from: true },   // v procentech (100 = plný proud celý měsíc); from = krok nezávisí na tempu vozidel
 ]).map(n => ({ ...n, on: true, step: n.step * DAY_TICKS * (n.from ? 1 : PACE) }));   // PACE: pomalejší vozidla dovezou za měsíc méně, město kvůli tomu růst nezpomalí
 // Autobus: veze cestující mezi dvěma osobními zastávkami (jezdí stejně rychle jako nákladní auto).
 export const LOAD_WAIT_DAYS = 12;   // nákladní vozidlo na nakládce čeká na plný náklad nejvýš tolik dní, pak odjede aspoň s tím, co má
@@ -297,15 +305,17 @@ export const SELL_FLOOR = 0.2;     // prodejní cena vozidla po celé životnost
 export const TRUCK_KMH = 40;       // nejvyšší rychlost nákladního auta (km/h), jen pro panel auta
 export const TRUCK_LIFE = 15;      // životnost auta v letech; dosloužilé auto se rychleji opotřebuje a častěji porouchá
 // Stav auta (0–100 %), poruchy a servis
-export const WEAR_PER_DAY = 0.12;  // o kolik % se auto denně opotřebuje (dosloužilé OLD_FACTOR× víc)
+// Četnost poruch (volí se v Nové hře a v Nastavení, upkeep.js): wear = o kolik % klesne stav za ekonomický krok (720 za rok), chance = šance na poruchu za krok při stavu 0 % (při 50 % čtvrtina, při 100 % nula).
+// low (výchozí): z nového na SERVICE_AT za 2,3 roku a zhruba jedna porucha za 4 až 5 let. normal: dvakrát rychleji a asi jedna porucha za rok. off: vozidla se neopotřebují a neporouchají.
+export const BREAKDOWNS = { off: { name: 'žádné', wear: 0, chance: 0 }, low: { name: 'méně', wear: 0.03, chance: 0.004 }, normal: { name: 'normální', wear: 0.06, chance: 0.015 } };
 export const OLD_FACTOR = 2;       // kolikrát rychleji se opotřebuje a častěji porouchá dosloužilé auto
-export const BREAKDOWN_CHANCE = 0.04;   // denní šance na poruchu při stavu 0 % (při 50 % čtvrtina, při 100 % nula)
 export const BREAKDOWN_DAYS = 3;   // kolik dní porouchané auto stojí
 export const SERVICE_AT = 50;      // pod tímto stavem (%) zajede auto samo do svého depa do servisu
 export const KEEP_CLEAR_DAYS = 360;   // kolik dní město nepostaví dům na místě, které hráč zboural
 // Výmoly na silnicích
-export const HOLE_CHANCE = 0.004 * DAY_TICKS;  // měsíční šance, že se na poli silnice udělá výmol
-export const HOLE_DAMAGE = 8;      // o kolik % zhorší stav auta přejetí výmolu
+// pass = šance, že po jednom přejetí pole vznikne výmol. Závisí tedy jen na provozu: prázdná silnice se nerozbije nikdy.
+export const HOLES = { off: { name: 'žádné', pass: 0 }, low: { name: 'málo', pass: 0.0001 }, normal: { name: 'normálně', pass: 0.0004 } };
+export const HOLE_DAMAGE = 3;      // o kolik % zhorší stav auta přejetí výmolu
 
 // Provozní náklady (strhávají se jednou za měsíc). Výši volí hráč v Nastavení.
 // truck = Kč měsíčně za každé auto, perTile = Kč za každé ujeté pole (od 0.118 dvojnásobek, vozidla ujedou za rok polovinu), road = Kč měsíčně za 10 polí silnice

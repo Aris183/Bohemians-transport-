@@ -5,6 +5,7 @@ import { AIR, NEAR, B, DAY_TICKS, PAX_PER_POP, PAX_WAIT_MAX, MAIL_PER_POP, MAIL_
 import { state } from './state.js';
 import { inMap, stW, stH } from './world.js';
 import { housePop } from './towns.js';
+import { adBoost } from './townwork.js';
 import { rivalTakes, rivalOverflow } from './rivals.js';
 
 export const townById = id => state.towns.find(t => t.id === id) || null;
@@ -60,12 +61,12 @@ export function dailyPassengers() {
     st.pax = st.pax || {}; st.mail = st.mail || {};
     const home = townById(c.town);
     if (!home || state.towns.length < 2) return;
-    const all = destinations(home);
+    const all = destinations(home), boost = adBoost(home, st);   // reklama ve městě přivede víc lidí i pošty
     Object.entries(POOLS).forEach(([pool, P]) => {
       const served = servedTowns(st, pool, near, lines), dest = all.filter(d => served.has(d.id)), sum = dest.reduce((q, d) => q + d.w, 0);
       for (const id of Object.keys(st[pool])) if (!served.has(+id)) delete st[pool][id];   // kam nic nejezdí, tam nikdo nečeká (uvolní se místo na zastávce)
       if (!sum) return;
-      st[P.acc] = (st[P.acc] || 0) + c.pop / P.per / 30;
+      st[P.acc] = (st[P.acc] || 0) + c.pop / P.per / 30 * boost;
       let n = Math.floor(st[P.acc]); if (!n) return;
       const asked = n, rival = pool === 'pax' && !!state.rivals; st[P.acc] -= n; n = Math.min(n, P.max - waitingTotal(st, pool)); if (rival) rivalOverflow(home.id, dest, sum, asked - Math.max(0, n));
       for (; n > 0; n--) {   // každý cestující (kus pošty) si vylosuje cíl podle vah

@@ -6,7 +6,7 @@ import { SIZE, bldH } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { stationAtTile, stW, stH } from '../../src/world.js';
 import { initUI as initPanels, openPanel, refreshHud, refreshPanels, syncUI, say, formatDate } from '../../src/interface.js';
-import { vehName, orderStops, pickOrder, ordersOf, stationById, MAX_ORDERS } from '../../src/trucks.js';
+import { vehName, orderStops, pickOrder, ordersOf, stationById, MAX_ORDERS, currentYear } from '../../src/trucks.js';
 import { describeTile } from '../../src/buildings.js';
 import { gateBroken } from '../../src/crossing.js';
 import { bankruptOffer } from '../../src/bankrupt.js';
@@ -14,7 +14,7 @@ import { reachOf } from '../../src/passengers.js';
 import { tripLegs, middleOf } from '../../src/route.js';
 import { S3, project } from './main.js';
 import { hint, height, showTile, message, closeWindow } from './ui.js';
-import { pickTool, openGroup } from './build.js';
+import { pickTool, openGroup, groupOpen } from './build.js';
 import { openRide } from './ride.js';
 import { showReach } from './place.js';
 import { labelAt } from './labels.js';
@@ -81,7 +81,9 @@ export function opsFrame() {
 }
 
 // ---------- po kroku simulace ----------
+let toolYear = 0;   // nový rok může odemknout nástroj v otevřené nabídce
 export function opsTick() {
+  const y = currentYear(); if (y !== toolYear) { toolYear = y; if (groupOpen()) openGroup(groupOpen()); }
   if (state.notice) { news.unshift([formatDate(state.day), state.notice]); news.length = Math.min(news.length, 30); say(state.notice); state.notice = null; }
   if (state.bankrupt && !state.paused) { state.paused = true; closePanels(); pickTool(null); bankrupt(); }
   if (state.truckSel && !state.trucks.includes(state.truckSel)) openPanel(null); if (pick && !state.trucks.includes(pick.k)) endPick(false);
