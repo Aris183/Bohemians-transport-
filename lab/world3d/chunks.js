@@ -107,7 +107,7 @@ export class World3 {
       const r = c.sphere ? c.sphere.radius : SIZE_C * M * 0.7, dx = cam.x - c.cx, dz = cam.z - c.cz, dy = cam.y - (c.sphere ? c.sphere.center.y : 0); c.d = Math.max(0, Math.sqrt(dx * dx + dy * dy + dz * dz) - r * 0.75); if (!c.mesh) continue;
       const on = c.d < q.far, lod = !on ? 3 : c.d < q.fine ? 0 : c.d < q.tree ? 1 : 2, near = c.d < q.mid && !c.tdirty; if (near && c.trees.length) this.close.push(c); c.mesh.visible = on; const sh = shadow > 0 && c.d < shadow; c.mesh.castShadow = sh;
       if (lod !== c.lod) { c.lod = lod; const [a, b, f] = c.mesh.geometry.userData.part; if (lod === 0) c.mesh.geometry.setDrawRange(a, b + f); else if (lod === 1) c.mesh.geometry.setDrawRange(a, b); else c.mesh.geometry.setDrawRange(0, a + b); }
-      for (let i = 0; i < 2; i++) { const m = i ? c.leaf : c.con; if (m) { m.visible = lod < 2 && !near; m.castShadow = sh; } }   // blízké stromy skládá grove.js
+      for (let i = 0; i < 2; i++) { const m = i ? c.leaf : c.con; if (m) { m.visible = lod < 2 && !near && (m.count > 8 || c.d < q.tree * 0.5); m.castShadow = sh; } }   // pár stromů daleko nestojí za volání navíc; blízké stromy skládá grove.js
     }
     let budget = 3; for (const g of this.supers) { let on = true; for (const c of g.list) if (!c.mesh || c.dirty || c.lod !== 2 || c.d >= q.far) { on = false; break; } if (!on) { this.split(g); continue; } if (!g.mesh && budget-- > 0) this.join(g); if (g.mesh) for (const c of g.list) c.mesh.visible = false; }
   }

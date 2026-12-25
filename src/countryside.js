@@ -62,10 +62,10 @@ export function alleyAt(x, y) {
   return d + (built(x - dy, y - dx) || wet(x - dy, y - dx) ? 0 : 4) + (built(x + dy, y + dx) || wet(x + dy, y + dx) ? 0 : 8);
 }
 const wet = (x, y) => state.map[y][x] === T.WATER;
-// Boží muka nebo kříž v rohu rozcestí mimo město: 0 = nic, 1 = sloupek, 2 = kříž; roh = kvadrant podle hash.
+// Boží muka nebo kříž u rozcestí nebo zatáčky mimo město: 0 = nic, 1 = sloupek, 2 = kříž; roh = kvadrant podle hash.
 export function shrineAt(x, y) {
   if (!state.road[y][x] || state.rail[y][x] || state.bridge[y][x] || state.bld[y][x] || hash(x * 7 + salt, y * 11 + 3) > 0.34) return 0; let n = 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (roadJoined(x, y, a, b)) n++;
-  if (n < 3 || homes(x, y, true)) return 0; const [i, j] = shrineCorner(x, y); return built(x + i, y + j) || wet(x + i, y + j) ? 0 : 1 + Math.floor(hash(x + 3, y + 9) * 2);
+  if (n < 2 || n === 2 && straight(x, y) || homes(x, y)) return 0; const [i, j] = shrineCorner(x, y); return built(x + i, y + j) || wet(x + i, y + j) ? 0 : 1 + Math.floor(hash(x + 3, y + 9) * 2);
 }
 export const shrineCorner = (x, y) => { const h = Math.floor(hash(x * 3, y * 5 + 1) * 4); return [h & 1 ? 1 : -1, h & 2 ? 1 : -1]; };
 // Drobnosti u lesa a na louce: 1 = posed, 2 = seník, 3 = včelín; asi jedna na 20 × 20 polí.

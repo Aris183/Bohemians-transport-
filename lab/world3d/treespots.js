@@ -39,5 +39,5 @@ function roadside(add, x, y) {
     const dx = a & 1, dy = 1 - dx, lane = dx ? y : x, seg = Math.floor(((dx ? x : y) + lane * 3) / 14), q = hash(lane * 3 + 8, seg), kind = q < 0.68 ? FRUIT : q < 0.85 ? LIME : POPLAR, size = kind === FRUIT ? 1.02 : kind === LIME ? 0.62 : 0.7;
     for (const s of [-1, 1]) { if (!(a & (s < 0 ? 4 : 8))) continue; for (const t of kind === FRUIT ? [0.25, 0.75] : [0.5]) { const h = hash(x * 17 + t * 8, y * 13 + s); if (h < 0.06) continue; const c = 0.5 + s * 0.435; add(x + (dx ? t : c), y + (dx ? c : t), size * (0.86 + h * 0.28), kind, h, hash(x + t * 40, y * 3 + s)); } }
   }
-  if (shrineAt(x, y)) { const [i, j] = shrineCorner(x, y), h = hash(x, y); add(x + 0.5 + i * 0.62, y + 0.5 + j * 0.62, 0.8, LIME, h, h); }
+  if (shrineAt(x, y)) { const [i, j] = shrineCorner(x, y), h = hash(x, y); add(x + 0.5 + i * 0.82, y + 0.5 + j * 0.62, 0.8, LIME, h, h); }
 }
