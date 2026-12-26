@@ -1,0 +1,6 @@
+// Společné číslo „jak moc je noc“ (0 až 1) pro shadery krajiny a vozidel a kód rozsvícených oken. Samostatně, ať si tex.js a night.js nepodávají moduly v kruhu.
+export const NIGHT = { uNight: { value: 0 } };
+// Okno se pozná podle barvy skla ve vzoru průčelí (facade.js: modřejší než zeď). Které svítí, rozhodne náhoda podle okna a místa domu, takže se nic nepočítá předem.
+// first, last = první a poslední vrstva průčelí, tile = kolik metrů má pole
+export const nightCode = (first, last, tile) => ({ vHead: 'varying vec3 vNw;', vert: '\n#ifdef USE_INSTANCING\nvNw = ( modelMatrix * instanceMatrix * vec4( transformed, 1.0 ) ).xyz;\n#else\nvNw = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\n#endif\n', fHead: 'uniform float uNight; varying vec3 vNw;',
+  frag: `if ( uNight > 0.0 && vUvl.z > ${first}.0 - 0.5 && vUvl.z < ${last}.0 + 0.5 ) { vec3 gl = texture( uLay, vUvl ).rgb; float gm = smoothstep( 0.012, 0.05, gl.b - gl.r ); vec2 gc = floor( vUvl.xy * 2.0 ) + floor( vNw.xz / ${tile}.0 ) * 3.7; float gh = fract( sin( dot( gc, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ), gt = fract( gh * 7.31 ); float on = step( gh, 0.58 ) * smoothstep( gt * 0.7, gt * 0.7 + 0.3, uNight ); totalEmissiveRadiance += mix( vec3( 1.0, 0.56, 0.2 ), vec3( 1.0, 0.8, 0.5 ), gt ) * gm * on * 0.9; }\n` });

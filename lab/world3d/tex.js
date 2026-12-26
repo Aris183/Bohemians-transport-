@@ -8,6 +8,7 @@ import { WHEEL } from './wheels3d.js';
 import { CROP_U, cropGLSL } from './crops.js';
 
 import { FACES, FACE_M } from './facade.js';
+import { NIGHT, nightCode } from './nightkind.js';
 
 const NAMES = ['plain', 'grass', 'forest', 'sand', 'field', 'road', 'asphalt', 'track', 'concrete', 'stone', 'roof', 'plaster', 'wood', 'brick', 'gravel', 'sheet', 'corn', 'dirtroad', ...FACES];
 export const LAY = Object.fromEntries(NAMES.map((n, i) => [n, i]));
@@ -54,8 +55,8 @@ const BLOOM_GLSL = '\n#ifdef USE_INSTANCING_COLOR\nif ( instanceColor.b > 4.0 ) 
 // see = varianta s průhledností staveb (see3d.js)
 export function worldMaterial(tex, set = SETS.land, see = false) {
   const m = new MeshLambertMaterial({ vertexColors: true, alphaToCoverage: see }), tree = set === SETS.con || set === SETS.leaf, leafy = set === SETS.leaf, land = set === SETS.land, car = set === SETS.car;
-  m.onBeforeCompile = s => {
-    s.uniforms.uLay = { value: tex }; Object.assign(s.uniforms, set, land ? GRID : {}, land ? CROP_U : {});
+  m.onBeforeCompile = s => { const nc = !tree && !car && nightCode(LAY.fac, LAY.got, 12);
+    s.uniforms.uLay = { value: tex }; Object.assign(s.uniforms, set, land ? GRID : {}, land ? CROP_U : {}, nc ? NIGHT : {});
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 uvl; varying vec3 vUvl; varying float vUp;' + (land ? GC.head + cropGLSL.head : car ? WHEEL.head : '')).replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb = pow( vColor.rgb, vec3( 2.2 ) ); vUvl = uvl; vUp = normal.y;' + (land ? cropGLSL.vert + GC.vert : ''));
     if (leafy) s.vertexShader = s.vertexShader.replace('attribute vec3 uvl;', 'attribute vec3 uvl; uniform float uBloom;').replace('vColor.rgb = pow(', BLOOM_GLSL + 'vColor.rgb = pow(');
     if (car) s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>' + WHEEL.normal).replace('#include <begin_vertex>', '#include <begin_vertex>' + WHEEL.vert);
@@ -65,6 +66,7 @@ export function worldMaterial(tex, set = SETS.land, see = false) {
         ? 'if ( vColor.g > vColor.r ) { if ( fract( sin( dot( floor( vUvl.xy * vec2( 34.0, 20.0 ) ), vec2( 12.99, 78.23 ) ) ) * 437.5 ) < uBare * 0.74 ) discard; diffuseColor.rgb *= uWood; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.2, 0.145, 0.11 ), uBare * 0.8 ); }'
         : 'if ( abs( vUvl.z - ' + LAY.grass + '.0 ) < 0.5 ) diffuseColor.rgb *= mix( vec3( 1.0 ), uGrass, clamp( ( 1.0 - vColor.r / max( vColor.g, 0.01 ) ) * 2.4, 0.0, 1.0 ) ); else if ( abs( vUvl.z - ' + LAY.forest + '.0 ) < 0.5 ) diffuseColor.rgb *= uWood;')
         + '\nif ( uSnow > 0.0 ) { float w = abs( vUvl.z - ' + LAY.road + '.0 ) < 0.5 || abs( vUvl.z - ' + LAY.asphalt + '.0 ) < 0.5 ? 0.12 : abs( vUvl.z - ' + LAY.track + '.0 ) < 0.5 ? 0.3 : ' + (set === SETS.land ? '0.88' : '0.62') + '; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.84, 0.89, 0.95 ), uSnow * w * smoothstep( 0.25, 0.65, vUp ) ); }' + (land ? GC.frag : ''));
+    if (nc) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + nc.vHead).replace('#include <fog_vertex>', '#include <fog_vertex>' + nc.vert); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + nc.fHead).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + nc.frag); }
     if (see) { Object.assign(s.uniforms, seeUniforms); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + SC.vHead).replace('#include <fog_vertex>', '#include <fog_vertex>' + SC.vert(tree)); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SC.fHead).replace('#include <opaque_fragment>', SC.frag + '#include <opaque_fragment>'); }
   };
   m.customProgramCacheKey = () => (leafy ? 'svet-list' : land ? 'svet' : car ? 'svet-auto' : 'svet-vec') + (see ? tree ? '-see1' : '-see' : ''); return m;

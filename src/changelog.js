@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.201', d: '25. 12. 2026', name: 'Noc', items: [
+    'Ve 3D světě přibylo vpravo tlačítko <b>🌙</b>: setmí se a <b>☀️</b> zase vrátí den.',
+    'V noci <b>svítí okna domů</b>, ulice měst a <b>světlomety</b> vozidel, na obloze jsou hvězdy.',
+    'Noc je jen vzhled, na výdělky ani na vozidla vliv nemá. Hra si volbu pamatuje.',
+  ] },
   { v: '0.200', d: '25. 12. 2026', name: 'Finance jako v TTD', items: [
     'Tabulku financí přepneš na <b>měsíce, nebo roky</b>.',
     'Provoz je rozepsaný na vlaky, autobusy, auta, letadla a lodě, údržba na silnice, koleje, trolej a přístavy. Dole vidíš peníze, půjčku a kolik si ještě můžeš půjčit.',
