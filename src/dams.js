@@ -35,6 +35,8 @@ function step(d) {
   const list = rising(all); flood(list.filter(canFlood)); d.left = all.filter(k => state.map[Math.floor(k / N)][k % N] !== T.WATER); d.st = 3; const n = d.left.length; if (!n) delete d.left;
   notify('🌊 <b>Přehrada ' + d.name + ' je napuštěná.</b>' + (n ? ' Suchých polí zůstalo ' + n + ': něco tam stojí, nebo je terén výš. Až se místo uvolní, zaplaví se taky.' : ' Mohou po ní jezdit lodě.'));
 }
+// Příběh: materiál je na místě, údolí se začne napouštět hned.
+export function damNow(name) { const d = (state.dams || []).find(q => q.name === name); if (d && d.st < 2) { d.st = 1; d.told = 2; d.due = state.day; state.redraw = true; } }
 // Jednou za herní den.
 export function damsDaily() {
   if (!state.dams) return;

@@ -11,7 +11,7 @@ import { makeRng } from './generation.js';
 import { dress, laySquare, lowerTown, mains, planOf, squareSide } from './squares.js';
 import { foundSuchdol, keptFree, SUCHDOL } from './suchdol.js';
 import { placeTowns } from './cesko.js';
-import { cityCore, cityEdge, namer } from './cities.js';
+import { CITIES, cityCore, cityEdge, namer } from './cities.js';
 import { PRAHA, prahaCore, prahaEdge, prahaSites } from './praha.js';
 
 // Skutečná česká města (jména se na mapě rozdělí náhodně podle velikosti, další jména a vesnice má cities.js).
@@ -134,7 +134,7 @@ export function buildTown(id, name, kind, cx, cy, rng, opt = {}) {
     spots.forEach(s => { if (state.house[s.y][s.x]) { state.bld[s.y][s.x] = 0; state.org[s.y][s.x] = null; state.house[s.y][s.x] = 0; state.hyr[s.y][s.x] = 0; } });
     return null;
   }
-  if (opt.plan) cityEdge(stub, roads);   // Ještěd, Petrov, Vítkovice a další stavby na kraji
+  if (opt.plan) { cityEdge(stub, roads); if ((CITIES[stub.name] || {}).more) cityEdge(stub, roads, CITIES[stub.name].more); }   // Ještěd, Petrov, Vítkovice a další stavby na kraji
   // druh města podle toho, kolik domů opravdu vzniklo (v horách bývá menší, než se vylosovalo)
   const real = houses < 6 ? 0 : houses < 14 ? 1 : houses < 28 ? 2 : 3;
   if (church && real < churchKind) { state.house[church.y][church.x] = id * 8 + 3; pop += housePop(church.x, church.y, 3); }   // kostel jen ve městě

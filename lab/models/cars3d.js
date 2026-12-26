@@ -1,5 +1,5 @@
 // 3D osobní auta do garáže (src/cars.js, klíč = id). Kola, plášť a okna staví road.js, zapojuje je buses3d.js.
-// Tatra 87 a Škoda 120 mají délku, šířku, výšku a rozvor z cs.wikipedia.org, Praga Alfa jen rozvor a rozchod kol. Ostatní rozměry, tvary a barvy jsou odhad bez porovnání s fotkou.
+// Tatra 87 a Škoda 120 mají délku, šířku, výšku a rozvor z cs.wikipedia.org, Wikov Kapka je celý odhad podle popisu, Praga Alfa má zdroj jen na rozvor a rozchod kol. Ostatní rozměry, tvary a barvy jsou odhad bez porovnání s fotkou.
 import { both, mat } from './common.js';
 import { road, paint, M } from './road.js';
 
@@ -26,6 +26,13 @@ export const CAR_MODELS = {
     t.fender({ a: 0.92, y: 0.35, r: 0.4, g0: -5, g1: 168, z0: 0.5, z1: 0.8, m: B, crown: 0.13, n: 12 }); t.fender({ a: 3.77, y: 0.35, r: 0.4, g0: 8, g1: 185, z0: 0.5, z1: 0.82, m: B, crown: 0.12, n: 12 }); t.sides(3.45, 4.1, 0.4, 0.68, 0.76, 0.8, B); eyes(t, H, 0.6, 0.5, 0.095); eyes(t, H, 0.6, 0, 0.085);
     t.box(-0.02, 0.1, 0.36, 0.43, -0.62, 0.62, M.chrome); t.box(4.64, 4.75, 0.36, 0.43, -0.6, 0.6, M.chrome); both(s => t.decal(H, 'B', s * 0.5 - 0.05, s * 0.5 + 0.05, 0.55, 0.64, M.red, { r: 0.02 })); t.decal(H, 'B', -0.17, 0.17, 0.5, 0.6, M.plate, { r: 0.01 }); return t.done(); } },
   // Škoda 120: hranatý sedan, kulatá světla v černé masce, motor vzadu.
+  // Wikov 35 Kapka 1931: vysoká kapkovitá karoserie bez stupaček, kryté blatníky splývají s bokem, záď se zužuje do špice.
+  wikov_kapka: { L: 4.3, make() {
+    const L = 4.3, t = road(L), B = paint(0x7a2230, 0.3), W = { r: 0.36, w: 0.15, z: 0.68, rim: 'full', c: 0xd8cfb8 }, o = { rf: [0.42, 0.36], rb: 0.42, bow: 0.14 }; t.axle({ a: 0.86, ...W }); t.axle({ a: 3.5, ...W });
+    const H = t.hull([{ y: 0.28, a: [0.16, 4.1], w: 0.6, ...o }, { y: 0.46, a: [0.03, 4.28], w: 0.68, ...o }, { y: 0.7, a: [0, 4.3], w: 0.7, ...o }, { y: 0.9, a: [0.16, 4.2], w: 0.69, ...o }, { y: 1.06, a: [0.9, 4.02], w: 0.67, rf: [0.32, 0.4], rb: 0.45, bow: 0.16 }, { y: 1.26, a: [1.22, 3.74], w: 0.64, rf: [0.3, 0.38], rb: 0.45, bow: 0.16 }, { y: 1.46, a: [1.5, 3.3], w: 0.55, rf: [0.26, 0.32], rb: 0.4, bow: 0.14 }, { y: 1.58, a: [1.8, 2.9], w: 0.4, rf: 0.2, rb: 0.3, bow: 0.1 }, { y: 1.63, a: [2.05, 2.6], w: 0.18, rf: 0.1, rb: 0.1, bow: 0.02 }], B);
+    [[-0.47, -0.02], [0.02, 0.47]].forEach(([a, b]) => t.window(H, 'F', a, b, 1.1, 1.4, { nu: 5, edge: 0.018, r: 0.03, frame: M.chrome })); t.window(H, 'S', 1.75, 2.5, 1.1, 1.4, { edge: 0.02, r: 0.05, lean: [0.18, 0], frame: M.chrome }); t.window(H, 'S', 2.58, 3.2, 1.1, 1.39, { edge: 0.02, r: 0.09, lean: [0, -0.22], frame: M.chrome });
+    [1.66, 2.54].forEach(a => t.decal(H, 'S', a - 0.007, a + 0.007, 0.42, 1.06, M.rubber, { r: 0 })); t.decal(H, 'S', 2.36, 2.5, 0.92, 0.95, M.chrome, { r: 0, k: 2 }); for (const z of [-0.12, 0.12]) t.decal(H, 'F', z - 0.09, z + 0.09, 0.5, 0.86, M.dark, { nu: 3, r: 0.05 }); eyes(t, H, 0.72, 0.42, 0.11);
+    t.fender({ a: 0.86, y: 0.36, r: 0.42, g0: 0, g1: 172, z0: 0.46, z1: 0.76, m: B, crown: 0.12, n: 12 }); t.fender({ a: 3.5, y: 0.36, r: 0.42, g0: 5, g1: 182, z0: 0.46, z1: 0.76, m: B, crown: 0.12, n: 12 }); t.box(-0.04, 0.1, 0.4, 0.47, -0.62, 0.62, M.chrome); both(s => t.decal(H, 'B', s * 0.2 - 0.05, s * 0.2 + 0.05, 0.6, 0.7, M.red, { r: 0.02 })); return t.done(); } },
   skoda_120: { L: 4.16, make() {
     const L = 4.16, t = road(L), R = paint(0xb3271f, 0.36), W = { r: 0.29, w: 0.16, z: 0.75, rim: 'disc', c: 0xb9bdc0 }, o = { rf: 0.09, rb: 0.09, bow: 0.04 }, ax = [0.78, 3.18]; ax.forEach(a => t.axle({ a, ...W }));
     const H = t.hull([{ y: 0.2, a: [0.12, 4.04], w: 0.74, ...o }, { y: 0.34, a: [0.05, 4.1], w: 0.78, ...o }, { y: 0.6, a: [0.02, 4.14], w: 0.797, ...o }, { y: 0.8, a: [0.06, 4.1], w: 0.775, ...o }, { y: 0.89, a: [1.12, 3.72], w: 0.73, rf: 0.1, rb: 0.1, bow: 0.05 }, { y: 1.31, a: [1.66, 3.22], w: 0.59, rf: 0.1, rb: 0.1, bow: 0.05 }, { y: 1.375, a: [1.78, 3.08], w: 0.53, rf: 0.1, rb: 0.1, bow: 0.04 }, { y: 1.4, a: [2.0, 2.86], w: 0.36, rf: 0.08, rb: 0.08, bow: 0.02 }], R);

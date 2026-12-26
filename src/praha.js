@@ -60,6 +60,7 @@ export function prahaEdge(t, spots, church) {
   const id = t.id, open = () => spots.filter(s => bareTile(s.x, s.y) && squareSide(s.x, s.y) < 0).map(s => ({ ...s, d: streetDir(s.x, s.y) }));
   const free = open(); putAt('vysilac', free.filter(s => s.x > t.x && s.d < 4 && s.dist > 0.55 * t.r), p => -(p.x - t.x) + Math.abs(p.y - t.y) * 0.6, id);
   const hrad = state.sights.find(q => q.town === id && q.k === 'hradcany'); putAt('petrin', open(), p => (hrad && dist(hrad, p.x, p.y) < 5 ? 9 : 0) - tileCorners(p.x, p.y)[0] * 3 + Math.abs(p.dist - 0.6 * t.r), id); putAt('divadlo', open(), p => (wetNear(p.x, p.y, 2) ? 0 : 20) + p.dist, id);
+  if (state.real) putAt('veletrh', open().filter(s => s.d < 4), p => (p.y < t.y ? 0 : 8) + Math.abs(p.dist - 0.7 * t.r), id);   // Holešovice: na severní straně města
   const put = []; for (const s of open().filter(s => s.dist > 3).sort((a, b) => ((a.x * 31 + a.y * 17) % 23) - ((b.x * 31 + b.y * 17) % 23))) { if (put.length > 3) break; if (put.some(q => Math.hypot(q.x - s.x, q.y - s.y) < 4) || state.sights.some(q => q.town === id && !q.k.startsWith('kar') && dist(q, s.x, s.y) < 3.2)) continue; put.push(s); church(s); }
 }
 const streetDir = (x, y) => [[1, 0], [0, 1], [-1, 0], [0, -1]].findIndex(([dx, dy]) => inMap(x + dx, y + dy) && !!state.road[y + dy][x + dx]);

@@ -7,9 +7,9 @@ import { bareTile, levelled, midLevel, placeSight, spanOf, terrace } from './sig
 import { fronts, pave, putAt, wayTo } from './squares.js';
 
 // at: square = uprostřed náměstí, front = v řadě domů u náměstí, corner = totéž, nejraději na nároží, edge = na kraji města.
-// core = další stavby na náměstí. size = velikost města, ke které jméno patří (0 vesnice až 3 velké město). U edge: up = jak moc láká výška, wet = voda, hill = o kolik hladin se místo smí zvednout, far = nejdál za okrajem města, road = dovést k ní ulici.
+// core = další stavby na náměstí, more = druhá stavba na kraji. size = velikost města, ke které jméno patří (0 vesnice až 3 velké město). U edge: up = jak moc láká výška, wet = voda, hill = o kolik hladin se místo smí zvednout, far = nejdál za okrajem města, road = dovést k ní ulici.
 export const CITIES = {
-  'Liberec': { k: 'jested', size: 3, at: 'edge', up: 3, hill: 2, far: 12, out: 2 }, 'Ostrava': { k: 'vitkovice', size: 3, at: 'edge', up: -0.3, wet: 2.5, far: 6, out: 0, road: 1 },
+  'Liberec': { k: 'jested', size: 3, at: 'edge', up: 3, hill: 2, far: 12, out: 2 }, 'Ostrava': { k: 'vitkovice', size: 3, at: 'edge', up: -0.3, wet: 2.5, far: 6, out: 0, road: 1, more: { k: 'novaradnice', at: 'edge', far: 3, road: 1 } },
   'Kutná Hora': { k: 'barbora', size: 2, at: 'edge', up: 1, hill: 1, far: 3, road: 1 }, 'Brno': { k: 'petrov', size: 3, at: 'edge', up: 1.6, hill: 1, far: 2, road: 1 },
   'Olomouc': { k: 'trojice', size: 3, at: 'square' }, 'Plzeň': { k: 'prazdroj', size: 3, at: 'edge', far: 2, road: 1 }, 'České Budějovice': { k: 'cernavez', size: 3, at: 'corner', core: [['samson', 'square'], ['cbradnice', 'front']] },
   'Hradec Králové': { k: 'bilavez', size: 3, at: 'corner' }, 'Pardubice': { k: 'zelena', size: 3, at: 'corner' }, 'Zlín': { k: 'bata21', size: 3, at: 'edge', far: 2, road: 1 },
@@ -34,8 +34,8 @@ function one(k, at, q, t) {
   putAt(k, fronts(q), p => at === 'corner' ? p.end : p.mid + (q.w === q.h || (q.ax === 'x') === (p.d % 2 === 1) ? 0 : 5), t.id);
 }
 // Město už má ulice i domy: stavba na kraji (kopec, řeka, konec ulice). roads = pole ulic města
-export function cityEdge(t, roads) {
-  const c = CITIES[t.name]; if (!c || c.at !== 'edge') return null;
+export function cityEdge(t, roads, c = CITIES[t.name]) {
+  if (!c || c.at !== 'edge') return null;
   const R = t.r + c.far, list = [], others = state.towns.filter(q => near(q, t) < R + q.r + 4);
   const wet = (x, y, w, h) => { let n = 0; for (let b = y - 2; b < y + h + 2; b++) for (let a = x - 2; a < x + w + 2; a++) if (inMap(a, b) && state.map[b][a] === T.WATER) n++; return Math.min(1, n / 8); };
   for (let d = 0; d < 4; d++) { const [w, h] = spanOf(c.k, d), [dx, dy] = DOORS[d];
