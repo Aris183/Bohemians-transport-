@@ -20,11 +20,11 @@ const { chromium } = require('playwright'); const OUT = process.argv[2], bad = [
     await gen('cesko', 512, 1995, 9); o.cz = [sk().length, Q.castles().length, s.inds.nuclear.map(m => m.id).join()]; o.rnd = []; for (const seed of [1, 2, 3, 4, 5, 6]) { await gen('hills', 128, 1995, seed); o.rnd.push(sk().length + s.inds.nuclear.filter(m => !['dukovany', 'temelin'].includes(m.id)).length); } resetGame(); return o;
   });
   for (const m of r.maps) {
-    console.log(JSON.stringify(m)); ok(m.k.join() === 'blava,bojnice,devin,orava,spis' && m.czech === 7, m.year + ': pět slovenských a sedm českých hradů'); ok(m.far.every(d => d <= 13), m.year + ': hrady nejvýš 13 polí (10 km) od skutečného místa ' + m.far);
+    console.log(JSON.stringify(m)); ok(m.k.join() === 'blava,bojnice,devin,orava,spis' && m.czech === 15, m.year + ': pět slovenských a patnáct českých hradů'); ok(m.far.every(d => d <= 13), m.year + ': hrady nejvýš 13 polí (10 km) od skutečného místa ' + m.far);
     ok(m.bad.every(n => !n), m.year + ': stojí na rovině, ne ve vodě ani na silnici, terén bez skoků ' + m.bad); ok(m.stop, m.year + ': u každého hradu je místo na zastávku'); ok(m.text.every(t => /hrad|zámek|Děvín/i.test(t) && /Turist/i.test(t) && !/undefined|NaN/.test(t)), m.year + ': panely hradů');
   }
   ok(r.maps[0].nuc.length === 0 && r.maps[1].nuc.length === 4 && r.maps[1].nuc.every(n => n[2] <= 25 && n[5]), 'čtyři jaderné elektrárny doma a u svých míst ' + JSON.stringify(r.maps[1].nuc)); ok(r.maps[1].nuc.some(n => n[0] === 'bohunice' && n[1] === 4 && n[3] === 80 && /Jaslovské Bohunice/.test(n[4])) && r.maps[1].nuc.some(n => n[0] === 'mochovce' && !n[1]), '1995: Bohunice běží, Mochovce se staví');
-  ok(r.time.join() === '-1,0,0,1,2,4', 'Bohunice za hry: staveniště 1972, bloky 1978 až 1985 ' + r.time); ok(r.load === 'stejné', 'uložení a načtení ' + r.load); ok(r.cz[0] === 0 && r.cz[1] === 7 && r.cz[2] === 'dukovany,temelin' && r.rnd.every(n => !n), 'Česko a náhodné mapy nic slovenského nemají ' + r.cz + ' | ' + r.rnd);
+  ok(r.time.join() === '-1,0,0,1,2,4', 'Bohunice za hry: staveniště 1972, bloky 1978 až 1985 ' + r.time); ok(r.load === 'stejné', 'uložení a načtení ' + r.load); ok(r.cz[0] === 0 && r.cz[1] === 15 && r.cz[2] === 'dukovany,temelin' && r.rnd.every(n => !n), 'Česko a náhodné mapy nic slovenského nemají ' + r.cz + ' | ' + r.rnd);
   // ---- 3D: slovenské hrady (zadní řada) vedle českých, na terasách na rovné louce ----
   await p.goto('http://localhost:8765/lab/svet.html?hned'); await p.waitForFunction(() => window.SVET && SVET.view.ready, null, { timeout: 90000 });
   for (const year of [1930, 2005]) {

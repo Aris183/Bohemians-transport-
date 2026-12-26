@@ -1,4 +1,4 @@
-// Hrady a zámky ve 3D. Souřadnice v metrech od středu stavby, a = dopředu k bráně (viz shapes.js). Velké hmoty jsou vidět i z dálky, cimbuří a okna jen zblízka.
+// Hrady a zámky ve 3D (další české jsou v hrady3d.js, používají stejné pomocné tvary). Souřadnice v metrech od středu stavby, a = dopředu k bráně (viz shapes.js). Velké hmoty jsou vidět i z dálky, cimbuří a okna jen zblízka.
 import { LAY } from './tex.js';
 
 export const STONE = LAY.stone;

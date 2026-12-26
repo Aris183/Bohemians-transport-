@@ -5,6 +5,7 @@ import { B, N, NY, T } from './config.js';
 import { state } from './state.js';
 import { reserved } from './zones.js';
 import { DOORS, inMap } from './world.js';
+import { REAL_CASTLES } from './hrady.js';
 
 // name, dl × dp = šířka průčelí × hloubka v polích, text = věta do panelu. Roky a jména v textech jsou ověřené (cs.wikipedia.org), zbytek jen popisuje, co je vidět.
 export const SIGHTS = {
@@ -76,6 +77,7 @@ export const CASTLES = {
   bojnice: { name: 'Bojnický zámek', dl: 3, dp: 3, base: 90, sk: true, text: 'zámek s vysokými věžemi, který na přelomu 19. a 20. století nechal romanticky přestavět hrabě Ján Pálfi' },
   devin: { name: 'Děvín', dl: 3, dp: 2, base: 60, sk: true, text: 'zřícenina na skále nad soutokem Moravy a Dunaje, zničená Napoleonovým vojskem roku 1809. Na skalním zubu stojí úzká Panenská věž' },
   blava: { name: 'Bratislavský hrad', dl: 3, dp: 3, base: 90, sk: true, late: 1968, text: 'hrad se čtyřmi věžemi v rozích nad Dunajem. Roku 1811 vyhořel a obnovený byl až v letech 1953 až 1968' },
+  ...REAL_CASTLES,   // jen na skutečné mapě (hrady.js)
 };
 export const sightDef = s => SIGHTS[s.k] || CASTLES[s.k];
 export const isCastle = s => !!s && !!CASTLES[s.k];
