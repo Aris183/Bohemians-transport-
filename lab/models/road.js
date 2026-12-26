@@ -44,11 +44,11 @@ export function road(L) {
     for (let j = 0; j < n; j++) { const p = P(j), q = P(j + 1), [p0, q0, p1, q1] = side ? [p[0], q[0], p[1], q[1]] : [p[1], q[1], p[0], q[0]]; if ((u - p0) * (u - q0) > 1e-9 || Math.abs(q0 - p0) < 1e-6) continue; const v = p1 + (q1 - p1) * (u - p0) / (q0 - p0); if (best === null || (dir === 'R' || dir === 'F' ? v > best : v < best)) best = v; }
     return best === null ? 0 : best;
   };
-  // Nálepka na plášti (okno, dveře, pruh, maska): dir = R, L, S (oba boky), F (čelo), B (záď). u = vzdálenost a od čela na bocích, z na čele. r = zaoblení rohů, nu = dělení podél (na oblém čele víc), lean = o kolik je horní hrana posunutá [začátek, konec], k = vrstva.
-  t.decal = (H, dir, u0, u1, y0, y1, m, { r = 0.06, nu = 1, k = 1, lean = [0, 0] } = {}) => {
-    if (dir === 'S') { t.decal(H, 'R', u0, u1, y0, y1, m, { r, nu, k, lean }); t.decal(H, 'L', u0, u1, y0, y1, m, { r, nu, k, lean }); return; }
+  // Nálepka na plášti (okno, dveře, pruh, maska): dir = R, L, S (oba boky), F (čelo), B (záď). u = vzdálenost a od čela na bocích, z na čele. r = zaoblení rohů, nu = dělení podél (na oblém čele víc), lean = o kolik je horní hrana posunutá [začátek, konec], k = vrstva, drop = funkce (0–1 napříč) o kolik metrů níž sahá spodní okraj.
+  t.decal = (H, dir, u0, u1, y0, y1, m, { r = 0.06, nu = 1, k = 1, lean = [0, 0], drop } = {}) => {
+    if (dir === 'S') { t.decal(H, 'R', u0, u1, y0, y1, m, { r, nu, k, lean, drop }); t.decal(H, 'L', u0, u1, y0, y1, m, { r, nu, k, lean, drop }); return; }
     const side = dir === 'R' || dir === 'L', w = u1 - u0, hh = y1 - y0, ru = r ? [0, r / w] : [0], us = [...ru, ...Array.from({ length: nu - 1 }, (_, i) => (i + 1) / nu).filter(v => v > r / w && v < 1 - r / w), ...(r ? [1 - r / w] : []), 1], kinks = H.ys.filter(y => y > y0 + r + 0.005 && y < y1 - r - 0.005).map(y => (y - y0) / hh), vs = r ? [0, r / hh, ...kinks, 1 - r / hh, 1] : [0, ...kinks, 1], pos = [], idx = [], off = 0.011 * k * (dir === 'R' || dir === 'F' ? 1 : -1);
-    vs.forEach((v, j) => us.forEach((u, i) => { let uu = u, vv = v; if (r && (i === 0 || i === us.length - 1) && (j === 0 || j === vs.length - 1)) { uu += (i ? -1 : 1) * 0.29 * r / w; vv += (j ? -1 : 1) * 0.29 * r / hh; } const y = y0 + hh * vv, q = u0 + w * uu + lean[0] * vv * (1 - uu) + lean[1] * vv * uu, s = side ? X(q) : q, o = onHull(H, dir, s, y) + off; pos.push(...(side ? [s, y, o] : [o, y, s])); }));
+    vs.forEach((v, j) => us.forEach((u, i) => { let uu = u, vv = v; if (r && (i === 0 || i === us.length - 1) && (j === 0 || j === vs.length - 1)) { uu += (i ? -1 : 1) * 0.29 * r / w; vv += (j ? -1 : 1) * 0.29 * r / hh; } const y = y0 + hh * vv - (drop ? drop(uu) * (1 - vv) : 0), q = u0 + w * uu + lean[0] * vv * (1 - uu) + lean[1] * vv * uu, s = side ? X(q) : q, o = onHull(H, dir, s, y) + off; pos.push(...(side ? [s, y, o] : [o, y, s])); }));
     const n = us.length, up = dir === 'R' || dir === 'F';
     for (let j = 0; j < vs.length - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; idx.push(...(up ? [a, d, b, a, c, d] : [a, b, d, a, d, c])); }
     const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setIndex(idx); ge.computeVertexNormals(); g.add(new THREE.Mesh(ge, m));
@@ -76,6 +76,8 @@ export function road(L) {
 
   t.frame = (a0, a1, y0 = 0.62, y1 = 0.8, z = 0.42) => t.sides(a0, a1, y0, y1, z - 0.05, z + 0.05, M.frame);
   t.lamps = (a, y, z, r = 0.12, { pod = M.frame, m = M.lamp, len = 0.14 } = {}) => both(s => { if (len) cylX(r * 0.7, X(a + len), X(a + 0.01), y, s * z, pod, 14, undefined, r * 1.08); cylX(r, X(a + 0.012), X(a), y, s * z, m, 14); });
+  // Nárazník a dvě konzoly, které ho drží na přídi (to = kam dozadu sahají, zb = jak daleko od osy), ať nevisí ve vzduchu.
+  t.bumper = (a0, a1, y0, y1, z, m, to, zb = 0.4) => { abox(a0, a1, y0, y1, -z, z, m); t.sides(a1 - 0.01, to, y0 + 0.02, y1 - 0.04, zb - 0.04, zb + 0.04, M.frame); };
   t.tail = (a, y, z) => both(s => abox(a - 0.02, a + 0.015, y, y + 0.14, s * (z - 0.1), s * (z + 0.1), M.red));
   t.mirror = (a, y, z, m = M.frame) => both(s => { abox(a - 0.02, a + 0.02, y - 0.02, y + 0.02, s * z, s * (z + 0.22), M.frame); abox(a - 0.02, a + 0.03, y - 0.16, y + 0.16, s * (z + 0.13), s * (z + 0.3), m); });
 

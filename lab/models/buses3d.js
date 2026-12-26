@@ -28,7 +28,7 @@ const BUSES = {
     const t = road(8.8), G = paint(0x2f5a3c), C = paint(0xe3d8b4), D = M.frame, W = { r: 0.5, w: 0.24, rim: 'disc', c: 0xb3a06a }; t.frame(0.3, 8.6, 0.62, 0.8, 0.42);
     t.axle({ a: 1.05, z: 1.04, ...W }); [5.39, 6.64].forEach(a => t.axle({ a, z: 1.1, dual: true, ...W }));
     t.loft([{ a: 0.28, w: 0.5, y0: 0.7, y1: 1.36, r: 0.2 }, { a: 0.5, w: 0.6, y0: 0.68, y1: 1.52, r: 0.22 }, { a: 1.2, w: 0.72, y0: 0.68, y1: 1.62, r: 0.22 }], G); for (let i = 0; i < 6; i++) t.box(0.262, 0.4, 0.82 + i * 0.09, 0.86 + i * 0.09, -0.36, 0.36, M.dark);
-    t.fender({ a: 1.05, y: 0.5, r: 0.6, g0: 8, g1: 160, z0: 0.7, z1: 1.08, m: D, crown: 0.08 }); t.lamps(0.42, 1.12, 0.78, 0.15); t.box(0.02, 0.1, 0.52, 0.66, -1.0, 1.0, M.chrome);
+    t.fender({ a: 1.05, y: 0.5, r: 0.6, g0: 8, g1: 160, z0: 0.7, z1: 1.08, m: D, crown: 0.08 }); t.lamps(0.42, 1.12, 0.78, 0.15); t.bumper(0.02, 0.1, 0.52, 0.66, 1.0, M.chrome, 0.5, 0.36);
     const H = busBody(t, { w: 1.1, front: 1.15, y: [0.62, 1.5, 2.42, 2.8], low: G, belt: 0.1, mid: C, up: C, roof: C, rake: 0.1, back: 0.1, rf: 0.16, rb: 0.3, bow: 0.06, win: [[1.5, 2.2], ...panes(2.36, 8.35, 6)], doors: [[1.42, 2.14, 1], [7.4, 8.1, 1]], ax: [5.39, 6.64], r: 0.5, arch: 0.08, wr: 0.08 });
     frontGlass(t, H, [[-0.94, -0.03], [0.03, 0.94]], 1.66, 2.32); rearGlass(t, H, [[-0.7, 0.7]], 1.65, 2.25); t.decal(H, 'F', -0.4, 0.4, 2.48, 2.66, M.sign, { nu: 4, r: 0.02 }); t.tail(8.76, 0.85, 0.8); return t.done(); } },
   // Praga NDO (1938–1948): karoserie Sodomka / Karosa, zaoblená, s krátkou kapotou.
@@ -36,7 +36,7 @@ const BUSES = {
     const t = road(9.86), R = paint(0x8f2a22), C = paint(0xe8dfc2), W = { r: 0.5, w: 0.25, rim: 'disc', c: 0xc9bf9c }; t.frame(0.3, 9.6, 0.6, 0.78, 0.42);
     t.axle({ a: 1.15, z: 1.1, ...W }); t.axle({ a: 6.55, z: 1.17, dual: true, ...W });
     t.loft([{ a: 0.22, w: 0.4, y0: 0.62, y1: 1.4, r: 0.22 }, { a: 0.4, w: 0.5, y0: 0.6, y1: 1.58, r: 0.24 }, { a: 1.75, w: 0.72, y0: 0.6, y1: 1.72, r: 0.24 }], R); for (let i = 0; i < 5; i++) t.box(0.205, 0.4, 0.74, 1.36, -0.26 + i * 0.13 - 0.03, -0.26 + i * 0.13 + 0.03, M.chrome);
-    t.fender({ a: 1.15, y: 0.5, r: 0.62, g0: -5, g1: 170, z0: 0.6, z1: 1.16, m: R, crown: 0.16, n: 11 }); t.lamps(0.52, 1.08, 0.82, 0.15, { pod: R }); t.box(0.02, 0.12, 0.48, 0.64, -1.05, 1.05, M.chrome);
+    t.fender({ a: 1.15, y: 0.5, r: 0.62, g0: -5, g1: 170, z0: 0.6, z1: 1.16, m: R, crown: 0.16, n: 11 }); t.lamps(0.52, 1.08, 0.82, 0.15, { pod: R }); t.bumper(0.02, 0.12, 0.48, 0.64, 1.05, M.chrome, 0.5, 0.36);
     const H = busBody(t, { w: 1.15, front: 1.65, y: [0.5, 1.5, 2.42, 2.82], low: R, belt: 0.1, mid: C, up: C, roof: C, rake: 0.18, back: 0.3, rf: 0.22, rb: 0.45, bow: 0.08, win: [[2.1, 2.8], ...panes(2.95, 9.0, 6)], doors: [[2.05, 2.8, 1], [7.55, 8.35, 1]], ax: [6.55], r: 0.5, wr: 0.12 });
     frontGlass(t, H, [[-0.96, -0.03], [0.03, 0.96]], 1.72, 2.32); rearGlass(t, H, [[-0.75, -0.04], [0.04, 0.75]], 1.62, 2.2); t.decal(H, 'F', -0.45, 0.45, 2.46, 2.64, M.sign, { nu: 4, r: 0.02 }); t.tail(9.8, 0.8, 0.8); return t.done(); } },
   // Škoda 706 RO (1947–1958): trambus s oblou přídí a svislou maskou.
