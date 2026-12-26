@@ -68,6 +68,7 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
   - **Pérování** je jen kresba: `Lean` ve `wheels3d.js` spočítá náklon auta, které řídí hráč, a shader (atribut `lean`) nakloní karoserii nad stojícími koly. Kouř od pneumatik a prach kreslí `moving.js`, otáčky a řazení počítá `engine()` v `ambience.js`. Test: `tools/smoke-jizda.js`.
   - Návrh, proč to tak je a co dál: `NAVRH-rizeni.md`. Test: `tools/smoke-drive.js`.
 - **Příběh (`story.js`, `sites.js`, okna `lab/world3d/story3.js`, jen 3D):** kapitola První republika, 28. 10. 1918 až 28. 10. 1938, 24 úkolů. Zakládá se v Nové hře (`?nova&pribeh`, `startStory()`), stav je v `state.firm.story`. Úkol v seznamu `TASKS` má `have()` (postup), `place()` (místo), `pay` (odměna v cenách roku 1930), `from` (rok), `can()` (jde na mapě splnit) a `after` (historie). Vidět jsou tři běžné úkoly a k nim rozestavěné stavby. `storyDaily()` běží jednou za herní den.
+- **Dotace (`subsidy.js`, jen Příběh):** `LINES` = skutečné tratě jako pořadí měst. `subRide()` volá `trucks.js` při každé výplatě za cestující, uzná úseky a vrátí násobek jízdného; `subsDaily()` řídí malou nabídku. Stav je v `state.firm.subs`. Zdroje: `NAVRH-drahy.md`. Test: `tools/smoke-dotace.js`.
 - **Měna (`currency.js`):** `czk()` vrací značku podle data (K, Kč, K, Kčs, Kč), do textů piš `120 + ' ' + czk()`, ne „Kč“ napevno. Částky se nepřepočítávají. Test: `tools/smoke-mena.js`.
 - **Velké stavby (`sites.js`, `lab/world3d/site3d.js`):** materiál se připisuje při každé dodávce do města (`noteTown` v `growth.js`), podoba staveniště závisí na `sitePhase()`. Termín je skutečné datum dokončení; po něm stavba stojí i bez hráče, jen bez odměny. U přehrady dodaný materiál spustí napouštění (`damNow` v `dams.js`). Nová stavba = řádek v `SITES`, památka v `sights.js`, tvar v `cities3d.js` a úkol `build(...)`. Test: `tools/smoke-pribeh.js`. Celý návrh: `NAVRH-pribeh.md`.
 - **Garáž (`garage.js`, data `cars.js`, panel `garageui.js`, modely `lab/models/cars3d.js`, jen 3D svět):** osobní auta v `state.firm.garage.own`. Do světa přijde nejvýš jedno (`k.fun`, číslo −1) a jen po dobu jízdy nebo chůze; do uložené hry, účtů ani seznamu vozidel se nedává. `sendHome()` ho vrátí, `callCar()` postaví vedle hráče, `startCar()` u sídla. Nové auto: řádek v `cars.js`, model v `cars3d.js` a barva v `livery.js`. Test: `tools/smoke-garaz.js`.
@@ -476,6 +477,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `crossing.js` | Závory na železničních přejezdech. |
 | `drive.js`, `driveui.js` | Ruční řízení z kabiny: jízda a návrat na trasu; tlačítka a klávesy. |
 | `story.js` | Příběh: úkoly starého výpravčího, odměny, konec kapitoly. |
+| `subsidy.js` | Dotace na skutečné tratě a malé nabídky spojit dvě města. |
 | `currency.js` | Značka měny podle data a zprávy o její změně. |
 | `sites.js` | Velké stavby příběhu z dovezeného materiálu a jejich termíny. |
 | `cars.js`, `garage.js`, `garageui.js` | Osobní auta pro zábavu: data, pravidla garáže a její panel v sídle. |
