@@ -20,6 +20,7 @@ import { nuclearYear } from './nuclear.js';
 import { damsDaily } from './dams.js';
 import { storyDaily } from './story.js';
 import { currencyDaily } from './currency.js';
+import { subsDaily } from './subsidy.js';
 import { trafficFrame, trafficStep, checkCrashes, dailyTraffic } from './traffic.js';
 
 export const currentSpeed = () => SPEEDS[state.speedIndex];
@@ -53,6 +54,7 @@ function econTick() {
   dailyGrowth();                                 // růst měst podle obsluhy
   dailyTrucks();                                 // opotřebení a poruchy aut
   dailyTraffic();                                // vraky po srážkách dohoří
+  if (newDay) subsDaily();                       // dotace na tratě
   if (newDay) currencyDaily();                   // nová měna: zpráva v den změny
   if (newDay) storyDaily();                      // úkoly výpravčího na skutečné mapě
   if (newDay) dailyUpkeep();                     // automatické opravy a zprávy o výmolech

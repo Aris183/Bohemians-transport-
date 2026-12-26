@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.211', d: '26. 12. 2026', name: 'Dotace na skutečné tratě', items: [
+    'V Příběhu přibyly v okně úkolů <b>🚂 Dotace</b>. Stav vlakem skutečné tratě, třeba Tábor – Veselí – Třeboň – Suchdol – České Velenice nebo Praha – Olomouc. Za každý úsek dostaneš zhruba cenu kolejí, za celou trať prémii a rok dvojnásobné jízdné.',
+    'Tři tratě, které se opravdu stavěly za republiky, se nabídnou až ve svém roce.',
+    'Občas přijde malá nabídka spojit dvě města autobusem nebo vlakem. Platí dva roky.',
+    'Na skutečné mapě je nově <b>Veselí nad Lužnicí</b>. Uvidíš ho jen v nově založené hře.',
+  ] },
   { v: '0.210', d: '26. 12. 2026', name: 'Měna podle doby', items: [
     'Značka peněz se mění podle data ve hře: v roce 1918 K, od dubna 1919 Kč, za okupace K, od listopadu 1945 Kčs a od února 1993 zase Kč. V den změny přijde zpráva.',
     'Částky zůstávají stejné. O peníze nepřijdeš ani při měnové reformě v roce 1953.',

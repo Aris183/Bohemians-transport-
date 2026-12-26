@@ -1,5 +1,6 @@
 // Vozidla: nákladní auto (dřevo) a autobus (cestující). Obě žijí v state.trucks, autobus má type = 'bus'.
 // Nákup, trasa (odkud/kam) a chování. Vozidlo má vlastní stav (poloha, náklad, trasa, úkol).
+import { subRide } from './subsidy.js';
 import { czk } from './currency.js';
 import { swapNow } from './swap.js';
 import { startPass, steerPass, turnPass, turnHolds, parked, ROOM } from './overtake.js';
@@ -514,7 +515,7 @@ function busAtStop(k, st, other) {
       if (k.dest === stationTown(st)) {
         const dist = stDist(st, k.board || st), days = (k.trip || 0) / 20, ontime = PAX_ONTIME_DAYS + dist / PAX_ONTIME_SPEED;
         const f = Math.max(PAX_MIN_FACTOR, Math.min(1, ontime / Math.max(days, 0.01)));
-        const mail = isMail(k), gain = Math.round(k.load * (flies(k) ? airFare(k, dist) : mail ? RATE.mailBase + RATE.mailTile * dist : RATE.paxBase + RATE.paxTile * dist) * f);
+        const mail = isMail(k), gain = Math.round(k.load * (flies(k) ? airFare(k, dist) : mail ? RATE.mailBase + RATE.mailTile * dist : RATE.paxBase + RATE.paxTile * dist) * f * (flies(k) || mail ? 1 : subRide(townAt(k.board), k.dest, orderTowns(k), false)));
         if (flies(k)) noteFlight(k, st, k.board, gain);
         if (gain) pop(k, '+' + gain + ' ' + czk(), f < 1 ? '#f0d35a' : undefined);
         state.money += gain; book(mail ? 'mail' : 'pax', gain); k.earned = (k.earned || 0) + gain;
@@ -575,12 +576,14 @@ function railLoad(w, st, other) {
   if (n > 0) { w.load += n; state.hudDirty = true; }
   return n;
 }
+// Pro dotace (subsidy.js): město, kde se nastupovalo, a města jízdního řádu.
+const townAt = b => { const s = b && state.stations.find(q => q.x === b.x && q.y === b.y); return s ? stationTown(s) : null; }, orderTowns = k => new Set(ordersOf(k).map(o => { const s = stationById(o.id); return s ? stationTown(s) : null; }));
 // Vyloží vagón w na nádraží st (platí se; zboží se předá podniku nebo městu).
 function railUnload(k, w, st) {
   const n = Math.min(w.load, sinkRoom(w.cargo, st)); let gain = 0;
   if (w.cargo === 'pax' || w.cargo === 'mail') {
     const dist = stDist(st, w.board || st), days = (w.trip || 0) / 20, ontime = PAX_ONTIME_DAYS + dist / PAX_ONTIME_SPEED, f = Math.max(PAX_MIN_FACTOR, Math.min(1, ontime / Math.max(days, 0.01)));
-    gain = Math.round(n * (w.cargo === 'mail' ? RATE.mailBase + RATE.mailTile * dist : RATE.paxBase + RATE.paxTile * dist) * f);
+    gain = Math.round(n * (w.cargo === 'mail' ? RATE.mailBase + RATE.mailTile * dist : RATE.paxBase + RATE.paxTile * dist) * f * (n && w.cargo === 'pax' ? subRide(townAt(w.board), stationTown(st), orderTowns(k), true) : 1));
     if (stationTown(st) < 0) castleArrived(stationTown(st), n); else noteTown(stationTown(st), w.cargo, n); k.carried = (k.carried || 0) + n;
   } else {
     const a = stationById(w.src), dist = a ? stDist(a, st) : 30;   // od zastávky, kde se vagón nakládal
