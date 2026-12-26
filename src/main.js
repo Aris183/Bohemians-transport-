@@ -1,5 +1,5 @@
 // Spuštění hry: propojí menu, simulaci, grafiku a ovládání.
-import { loadCesko } from './cesko.js';
+import { loadReal, isRealKind } from './cesko.js';
 import { buildTestWorld, TEST_SIZE } from './testworld.js';
 import { cabOpen, openCab } from './cabview.js';
 import { gateBroken } from './crossing.js';
@@ -56,7 +56,7 @@ function syncRotate() {
 matchMedia('(orientation: portrait)').addEventListener('change', syncRotate);
 // opts = { size, terrain, towns, industry, water } z obrazovky Nová hra
 export function startNew(opts) {
-  if (opts.terrain === 'cesko' && !opts.ready) { loadCesko().then(() => startNew({ ...opts, ready: true }), () => { state.notice = 'Mapu Česka se nepodařilo stáhnout. Zkontroluj připojení a zkus to znovu.'; }); return; }
+  if (isRealKind(opts.terrain) && !opts.ready) { loadReal(opts.terrain).then(() => startNew({ ...opts, ready: true }), () => { state.notice = 'Skutečnou mapu se nepodařilo stáhnout. Zkontroluj připojení a zkus to znovu.'; }); return; }
   if (opts.test) { setMapSize(TEST_SIZE); resetGame(); if (opts.year) state.startYear = opts.year; generateWorld(7, 'flat', 'none'); buildTestWorld(); enterGame(); cam.z = 0.5; cam.x = window.innerWidth / 2 - (40 - 40) * 16 * cam.z; cam.y = window.innerHeight / 2 - (40 + 40) * 8 * cam.z; state.redraw = true; return; }   // testovací svět (vývoj)
   setMapSize(opts.size); resetGame(); generateWorld(undefined, opts.terrain, opts.towns, opts.industry, opts.water); enterGame(); initRivals(opts.rivals); state.newsYear = state.startYear;
 }

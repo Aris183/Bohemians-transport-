@@ -220,19 +220,23 @@ export const LANDMARKS = [
 // ---------- převod na mapu ----------
 // Zjednodušená hranice Česka [šířka, délka]
 export const BORDER = '50.86,14.81 50.86,14.98 50.99,14.96 51.02,15.00 50.98,15.11 51.01,15.14 50.95,15.27 50.90,15.26 50.78,15.36 50.80,15.44 50.73,15.67 50.74,15.79 50.67,15.85 50.68,15.97 50.60,15.98 50.65,16.09 50.64,16.33 50.57,16.43 50.49,16.35 50.45,16.21 50.41,16.20 50.36,16.26 50.37,16.34 50.09,16.66 50.19,16.82 50.22,17.02 50.41,16.86 50.43,16.89 50.38,17.19 50.34,17.21 50.31,17.34 50.25,17.35 50.27,17.39 50.24,17.43 50.26,17.63 50.31,17.71 50.22,17.75 50.16,17.59 50.11,17.63 50.10,17.73 49.97,17.84 50.00,18.03 50.05,18.00 49.91,18.29 49.93,18.37 49.91,18.56 49.71,18.62 49.66,18.79 49.51,18.83 49.48,18.53 49.39,18.39 49.34,18.38 49.26,18.16 49.05,18.07 49.02,17.93 48.93,17.88 48.86,17.73 48.81,17.53 48.87,17.21 48.83,17.11 48.60,16.94 48.72,16.87 48.73,16.67 48.78,16.64 48.80,16.53 48.80,16.44 48.73,16.37 48.74,16.09 48.87,15.82 48.86,15.68 48.99,15.27 48.94,15.14 48.99,15.14 49.01,15.00 48.78,14.95 48.78,14.80 48.58,14.68 48.64,14.46 48.56,14.32 48.60,14.04 48.70,13.99 48.77,13.82 48.95,13.61 48.96,13.43 49.09,13.30 49.12,13.18 49.30,13.00 49.34,12.89 49.33,12.78 49.43,12.65 49.67,12.50 49.74,12.38 49.78,12.45 49.91,12.52 49.98,12.45 50.04,12.25 50.17,12.18 50.24,12.08 50.32,12.08 50.30,12.17 50.16,12.30 50.26,12.34 50.39,12.51 50.39,12.69 50.44,12.82 50.40,12.95 50.49,13.01 50.50,13.16 50.58,13.23 50.57,13.29 50.63,13.37 50.60,13.45 50.71,13.56 50.72,13.83 50.78,13.89 50.88,14.35 50.92,14.38 50.98,14.24 51.04,14.29 51.01,14.40 51.04,14.48 50.98,14.57 50.91,14.55 50.92,14.63 50.85,14.61 50.81,14.76'.split(' ').map(s => s.split(',').map(Number));
-export function inCzech(lat, lon) {
-  let r = false; for (let i = 0, j = BORDER.length - 1; i < BORDER.length; j = i++) { const [a, b] = BORDER[i], [c, d] = BORDER[j]; if ((a > lat) !== (c > lat) && lon < (d - b) * (lat - a) / (c - a) + b) r = !r; }
+export const inCzech = (lat, lon) => inside(BORDER, lat, lon);
+export function inside(ring, lat, lon) {   // leží bod uvnitř obrysu [šířka, délka]?
+  let r = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [a, b] = ring[i], [c, d] = ring[j]; if ((a > lat) !== (c > lat) && lon < (d - b) * (lat - a) / (c - a) + b) r = !r; }
   return r;
 }
 // Výřez = střed a strana čtverce v km. Sever hry je roh (0, 0): na obrazovce nahoře, východ vpravo je roh (N, 0). Osy polí tedy míří na jihovýchod (x) a jihozápad (y).
 // Vzdálenosti i poměr stran zůstávají (plocha je tak malá, že stačí jedna délka stupně pro celý výřez). n = strana mapy v polích.
 export const CESKO = { name: 'Celé Česko', lat: 49.834, lon: 15.334, km: 420 };
+// Československo na obdélníkové mapě 2 : 1: flat = sever míří podél osy y (kratší strana), km = delší strana. Na výšku je mapa n / 2 polí.
+export const CSR = { name: 'Československo', lat: 49.395, lon: 17.33, km: 772, flat: true };
 const KM_LAT = 111.2, kmLon = lat => 111.32 * Math.cos(lat * Math.PI / 180), H = Math.SQRT1_2;
 export function toMap(lat, lon, n, view = CESKO) {
-  const e = (lon - view.lon) * kmLon(view.lat), s = (view.lat - lat) * KM_LAT, k = n / view.km;
+  const e = (lon - view.lon) * kmLon(view.lat), s = (view.lat - lat) * KM_LAT, k = n / view.km; if (view.flat) return { x: n / 2 + e * k, y: n / 4 + s * k };
   return { x: n / 2 + (s + e) * H * k, y: n / 2 + (s - e) * H * k };   // necelá pole; Math.floor dá políčko
 }
 export function toGeo(x, y, n, view = CESKO) {
+  if (view.flat) return { lat: view.lat - (y - n / 4) * view.km / n / KM_LAT, lon: view.lon + (x - n / 2) * view.km / n / kmLon(view.lat) };
   const k = view.km / n, u = (x - n / 2) * k, v = (y - n / 2) * k;
   return { lat: view.lat - (u + v) * H / KM_LAT, lon: view.lon + (u - v) * H / kmLon(view.lat) };
 }
