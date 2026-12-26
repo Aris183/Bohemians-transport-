@@ -168,6 +168,7 @@ Hlavní lišta je **úzký sloupec sedmi ikon** bez popisků (na výšku řada d
 | ⬇️ **Snížit** | Stejně jako Zvednout, jen roh sníží o 1 (nejníž na výšku 0). |
 | ▬ **Srovnat** | **Táhni jedním prstem:** vytyčíš obdélník, který se srovná na výšku pole, kde jsi začal (jeho nejnižšího rohu). Při tahu se ukazuje počet rohů a cena. |
 | 🪨 **Zasypat vodu** | **Táhni jedním prstem:** obdélník přes vodu se zasype (800 Kč za pole v cenách 1930) a vznikne rovná tráva, na které jde stavět. Pod mostem to nejde. |
+| 🌊 **Rozšířit vodu** | **Táhni jedním prstem:** obdélník od břehu do země se vykope a zalije (600 Kč za pole v cenách 1930). Pole musí navazovat na vodu a ležet na rovině ve výšce hladiny. |
 
 Terén nejde měnit pod budovou, silnicí, mostem ani u vody (ani na rozích, které s nimi sousedí). Nejvyšší výška je 10.
 
@@ -445,6 +446,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `../tools/smoke-curve.js` | Kontrola oblouků: skutečný tah dotykem, cena, překážky, jízda vlaku a návaznost kolejnic. |
 | `../tools/smoke-import.js` | Kontrola dovozu: hraniční nádraží, celá jízda s palivem, rok provozu, uložení a starší hra. |
 | `../tools/smoke-fill.js` | Kontrola zasypání vody: tah prstem, cena, zákaz pod mostem, stavba na nové půdě, uložení. |
+| `../tools/smoke-nakladka.js` | Prkna z pily hned u města, vycouvání po náraze, rozšíření vody. |
 | `../tools/smoke-controls.js` | Kontrola ovládání: zbouraná a znovu postavená zastávka v trase, výkup kolejí v mínusu, zpráva nezakrývá panel, trasa a délka hotového vlaku, nechtěný oblouk. |
 | `../tools/smoke-build3d.js` | Stavění ve 3D světě: tahy dotykem i myší, stejný výsledek jako ve 2D, zákazy, bourání, kamera dvěma prsty, zrušení tahu, uložení. |
 | `../tools/smoke-map3d.js` | Přehledová mapa 3D světa dotykem: filtr druhů a zboží, přesun kamery na podnik, popisky, zapamatování volby, mapa 256. |

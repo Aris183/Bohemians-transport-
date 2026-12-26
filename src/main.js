@@ -104,7 +104,7 @@ function handleLine(mode, a, b, corner) {
   }
   say(mode === 'level' ? commitLevel(a, b) : commitLine(mode, a, b, corner)); refreshButtons(); refreshPanels();
 }
-const LINE_NAME = { road: 'Silnice', rail: 'Koleje', bridge: 'Most', railBridge: 'Žel. most', railStation: 'Nádraží', tunnel: 'Tunel', railTunnel: 'Železniční tunel', bulldoze: 'Bourání', plant: 'Výsadba stromů', fill: 'Zasypání vody', tower: 'Vodojem', signal: 'Semafor', wire: 'Trolej', pline: 'Vedení' };
+const LINE_NAME = { road: 'Silnice', rail: 'Koleje', bridge: 'Most', railBridge: 'Žel. most', railStation: 'Nádraží', tunnel: 'Tunel', railTunnel: 'Železniční tunel', bulldoze: 'Bourání', plant: 'Výsadba stromů', dig: 'Rozšíření vody', fill: 'Zasypání vody', tower: 'Vodojem', signal: 'Semafor', wire: 'Trolej', pline: 'Vedení' };
 let lastPreview = '';
 function handlePreview(plan, mode) {
   const bad = plan.tiles.length - plan.ok, bp = plan.bridge, tp = plan.terra, tn = plan.tunnel, sp = plan.station;

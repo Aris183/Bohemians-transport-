@@ -1,0 +1,63 @@
+# Návrh: kapitola 2 – Válka a obnova (1938–1949)
+
+**Stav: čeká na schválení autora, nic z toho ve hře není.** Navazuje na `NAVRH-pribeh.md` (rozhodnutí: válka se nevynechává, vážně a věcně, bez bojů a bez oslavování, každý údaj se zdrojem).
+
+## O čem kapitola je
+Hráč je pořád dopravce. Neválčí a nevozí nic pro armádu. Snaží se udržet města zásobená, když ubývá paliva a vozidel, a po válce pomáhá opravit, co se rozbilo.
+
+| Část | Roky | Co hráč uvidí | Co dělá |
+|---|---|---|---|
+| 1. Pohraničí | podzim 1938 – březen 1939 | noviny o Mnichovu, lidé z pohraničí na nádražích | odveze lidi a jídlo do vnitrozemí |
+| 2. Nedostatek | 1939 – 1944 | tmavá města v noci, nová silniční vozidla se neprodávají | vozí uhlí a jídlo městům tím, co má; dřevo na dřevoplyn |
+| 3. Konec války | 1944 – květen 1945 | poškozené mosty a tratě na pár místech, zprávy o náletech | objížďky, léky a jídlo do zasažených měst |
+| 4. Obnova | 1945 – 1949 | staveniště mostů a domů, světla zase svítí | materiál na opravy s termínem a odměnou jako v kapitole 1 |
+
+## Pravidla (co je jinak než v kapitole 1)
+- **Žádná nová auta a autobusy** od podzimu 1939 do května 1945, jen v Příběhu. Stávající jezdí dál a neumírají stářím, vlaky se prodávají dál.
+- **Palivo:** auta jezdí na příděl, tedy pomaleji (návrh o 20 %). Kdo doveze dřevo do svého depa, přestaví je na dřevoplyn a zpomalení zmizí.
+- **Zatemnění:** v noci nesvítí okna ani lampy, auta mají jen slabá světla.
+- **Poškození jen podle příběhu:** nejvýš tři místa, vždy s předem ohlášenou objížďkou nebo levnou opravou. Co hráč sám postavil, se neboří, jen se na čas uzavře. Nepoškodí se nic, co by hru zastavilo.
+- **Ztráty lidí** hra neukazuje ani nepočítá. Připomene je jen věta v novinách.
+- Termíny a „kdo nestihne, tomu to postaví jiní“ zůstávají.
+
+## Úkoly (návrh, 14)
+1. Odvézt lidi z pohraničního města do vnitrozemí (podzim 1938).
+2. Zásobit jedno velké město jídlem přes zimu 1938/39.
+3. Přestavět auta na dřevoplyn (dovézt dřevo).
+4. Uhlí do dvou měst přes zimu.
+5. Voda nebo jídlo do města po náletu (Pardubice, léto 1944).
+6. Objížďka za uzavřený most.
+7. Jídlo do Kralup (jaro 1945).
+8. První vlak s lidmi po osvobození (květen 1945).
+9. Oprava železničního mostu (ocel a cihly, termín).
+10. Oprava nádraží v Kralupech (cihly, prkna, termín).
+11. Domy v Plzni (cihly, termín).
+12. Uhlí na zimu 1945/46.
+13. Vyměnit stará vozidla za nová (první poválečné typy).
+14. Trať mládeže Hronská Dúbrava – Banská Štiavnica (1948–1949, jako skutečná trať z dotací).
+
+**Odměna za kapitolu:** auto do garáže, návrh Škoda 1101 Tudor (údaje se teprve ověří).
+
+## Údaje a jejich stav
+| Údaj | Stav |
+|---|---|
+| Mnichov, září 1938 | ověřeno, už v novinách ve hře |
+| Jízda vpravo v Praze od 26. března 1939 (vyhláška z 24. března) | ověřeno: [Wikipedie](https://en.wikipedia.org/wiki/Switch_to_right-hand_traffic_in_Czechoslovakia), [Radio Prague](https://english.radio.cz/seventy-five-years-driving-right-8301251). Hra jezdí vpravo vždy, takže jen zpráva v novinách |
+| Pardubice: nálety v červenci, srpnu a prosinci 1944 | jeden zdroj (výsledek hledání), ověřit |
+| Kralupy: nálet 22. března 1945 zasáhl i nádraží | [ČT24](https://ct24.ceskatelevize.cz/clanek/domaci/nemohli-jsme-poznat-sve-mesto-tragicke-bombardovani-na-konci-valky-zasahlo-kralupy-51917) |
+| Plzeň: nálet na Škodovku 25. dubna 1945 | ověřit druhým zdrojem |
+| Tatra 81 na dřevoplyn (1940–1942) | [Wikipedie](https://www.wikipedia.org/wiki/Tatra_81) |
+| Trať mládeže: název od 1. dubna 1948, otevření konec října 1949 | [TASR](https://www.teraz.sk/slovensko/trat-mladeze-z-hronskej-dubravy-do-b/832196-clanok.html), [Spectator](https://spectator.sme.sk/politics-and-society/c/the-construction-of-the-railway-track-of-youth-ended-65-years-ago) |
+| Zatemnění: den a předpis v protektorátu | **nenalezeno**, do hry bez data |
+| Příděl paliva, kolik mostů a tratí bylo zničeno | **nenalezeno spolehlivě**, do hry žádná čísla |
+
+## Kroky (každý samostatně do hry)
+1. Kapitola navazuje na první: menu, noviny, výpravčí, úkoly 1–4, prodej vozidel zastavený.
+2. Zatemnění a dřevoplyn.
+3. Poškozená místa a úkoly 5–8.
+4. Obnova, úkoly 9–14, závěr a auto.
+
+## Otázky pro autora (doporučená odpověď první)
+1. **Konec kapitoly:** 1949 (vejde se obnova i Trať mládeže), nebo už květen 1945?
+2. **Poškození:** jen místa z příběhu a hráčovy stavby se jen na čas uzavřou, nebo se smí něco hráčovi i zbořit?
+3. **Palivo na příděl:** auta o 20 % pomalejší do přestavby na dřevoplyn, nebo jen zpráva v novinách bez vlivu na hru?

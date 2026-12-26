@@ -9,7 +9,7 @@ import { cam, zoomAt, screenToTile, nearestCorner } from './camera.js';
 import { inMap, groundAt } from './world.js';
 import { dragPlan } from './linetool.js';
 
-const LINE_TOOLS = { road: 1, rail: 1, bridge: 1, railBridge: 1, tunnel: 1, railTunnel: 1, railStation: 1, tower: 1, signal: 1, wire: 1, pline: 1, bulldoze: 1, plant: 1, fill: 1, level: 1 };   // level = srovnání obdélníku (Krajina)
+const LINE_TOOLS = { road: 1, rail: 1, bridge: 1, railBridge: 1, tunnel: 1, railTunnel: 1, railStation: 1, tower: 1, signal: 1, wire: 1, pline: 1, bulldoze: 1, plant: 1, fill: 1, dig: 1, level: 1 };   // level = srovnání obdélníku (Krajina)
 const CORNER_TOOLS = { raise: 1, lower: 1 };   // klepnutí zvedne / sníží nejbližší roh pole
 
 export function initControls(canvas, { onTap, onTruck, onLine, onPreview, redraw }) {
