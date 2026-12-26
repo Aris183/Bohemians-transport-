@@ -207,6 +207,7 @@ export function buildTestWorld() {
   { ind('well', B.WELL, 3, 25, { water: 0, mined: 0 }); ind('hopyard', B.HOPYARD, 9, 25, { ...crops.hopyard }); ind('farm', B.FARM, 15, 25, { grain: 0, mined: 0 }); ind('brewery', B.BREWERY, 22, 24, { ...crops.brewery }); ind('vineyard', B.VINEYARD, 30, 25, { ...crops.vineyard });
     note('silnice pivovar', commitLine('road', { x: 3, y: 28 }, { x: 33, y: 28 })); note('silnice k pivovaru', commitLine('road', { x: 26, y: 14 }, { x: 26, y: 28 })); note('depo pivovar', put('depot', 28, 29));
     const depot = state.depots[state.depots.length - 1], at = [4, 10, 16, 24, 31].map(x => [x, 28]).concat([[20, 14]]).map(([x, y]) => { note('zastávka pivovar ' + x, put('stop', x, y)); return state.stations[state.stations.length - 1].id; });
+    note('větší zastávka (25, 28)', put('stop', 25, 28));   // dvě pole = místo pro 4 auta (stands.js)
     [[buyWaterTruck, 0, 1, 'voda'], [buyHopTruck, 1, 3, 'chmel'], [buyGrainTruck, 2, 3, 'obilí'], [buyBeerTruck, 3, 5, 'pivo'], [buyWineTruck, 4, 5, 'víno']].forEach(([buy, a, b, n]) => { note('auto ' + n, buy(depot)); state.trucks[state.trucks.length - 1].orders = [{ id: at[a] }, { id: at[b] }]; }); }
   // ---- souběžné silnice (x 64–92, y 59–61): dvě silnice těsně vedle sebe, každá se svým autobusem; třetí je s druhou propojená tahem (raillinks.js) ----
   { [59, 60].forEach(y => { note('souběžná silnice ' + y, commitLine('road', { x: 64, y }, { x: 92, y })); [66, 90].forEach(x => note('zastávka souběh ' + x + ',' + y, put('paxStop', x, y))); });

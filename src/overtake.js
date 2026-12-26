@@ -6,11 +6,12 @@ import { state } from './state.js';
 import { isTrain, modelOf, lenOf } from './trucks.js';
 import { offRoad } from './drive.js';
 import { roadGrip } from './weather.js';
+import { besideFree } from './stands.js';
 
 const FACE = [[1, 0], [0, 1], [-1, 0], [0, -1]], MAX = 10, SHIFT = 0.9;   // MAX = nejdelší předjíždění v polích, SHIFT = na jaké dráze auto přejede do druhého pruhu
 const TURN_MAX = 300;
 export const ROOM = 0.55;   // takový odstup si nechá, kdo čeká na předjetí stojícího auta, aby mohl vybočit
-export const PATIENT = 300;   // po tolika krocích čekání na obsazenou zastávku auto zastaví vedle v protisměru, když je volno
+export const PATIENT = 20;   // po tolika krocích čekání na obsazenou zastávku auto zastaví vedle v protisměru, když je volno
 const onRoad = v => v.out && !v.air && !v.ship && !v.heli && !isTrain(v);
 // Stojí proto, že se tam zastavilo (nakládá, porucha, nemá cestu), ne v koloně, před závorami nebo mostem.
 export const parked = v => !v.v && !(v.gate > 0) && !v.gateQ && !v.lift && !(v.queue > 0) && (v.broken > 0 || v.wait > 0 || !v.path.length);
@@ -29,7 +30,7 @@ function clearRoad(k, need, stop) {
 // Má auto k začít předjíždět? lead = nejbližší auto vpředu ve stejném pruhu, max = rychlost, kterou by k teď jelo.
 export function startPass(k, lead, max) {
   if (k.pass || k.side > 0 || k.drive || k.rot || !lead || lead.side > 0 || lead.drive || offRoad(lead) || lead.face !== k.face || !k.path.length) return false;
-  const still = parked(lead), jam = !lead.v && !still, end = k.path[k.path.length - 1], beside = still && (k.queue || 0) > PATIENT && Math.hypot(end.x - lead.x, end.y - lead.y) < 0.6;
+  const still = parked(lead), jam = !lead.v && !still, end = k.path[k.path.length - 1], beside = still && ((k.queue || 0) > PATIENT || k.path.length === 1) && besideFree(k, lead, lenOf(k) + lenOf(lead));
   if (jam || (still && !(lead.wait > 5 || lead.broken > 5 || beside))) return false;
   const ratio = still ? 0 : Math.max(lead.v, modelOf(lead).speed * roadGrip()) / max; if (ratio > 0.87) return false;
   // všechna auta v pruhu před ním: předjede celou řadu, za kterou se vejde

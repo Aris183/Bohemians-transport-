@@ -3,7 +3,7 @@
 // Kam chtějí: do ostatních měst, víc do velkých a blízkých (váha = obyvatelé / vzdálenost²).
 import { AIR, NEAR, B, DAY_TICKS, PAX_PER_POP, PAX_WAIT_MAX, MAIL_PER_POP, MAIL_WAIT_MAX } from './config.js';
 import { state } from './state.js';
-import { inMap, stW, stH } from './world.js';
+import { inMap, stW, stH, boxOf } from './world.js';
 import { housePop } from './towns.js';
 import { adBoost } from './townwork.js';
 import { castles } from './sights.js';
@@ -30,7 +30,7 @@ export function catchment(x, y, s, h = s, R = NEAR) {
 }
 // Totéž pro postavenou zastávku; na letiště se chodí z větší dálky.
 export const reachOf = st => st.air ? st.big ? AIR.reach.big : AIR.reach.small : NEAR;
-export const townReach = st => catchment(st.x, st.y, stW(st), stH(st), reachOf(st));
+export const townReach = st => { const q = boxOf(st); return catchment(q.x, q.y, q.w, q.h, reachOf(st)); };
 // Kolik cestujících měsíčně zastávka (přibližně) dostane.
 export const paxPerMonth = c => Math.round(c.pop / PAX_PER_POP * DAY_TICKS);   // měsíc má DAY_TICKS× víc ekonomických kroků
 export const waitingTotal = (st, pool = 'pax') => Object.values(st[pool] || {}).reduce((s, n) => s + n, 0);

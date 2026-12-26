@@ -27,7 +27,8 @@ import { dropJob } from './jobs.js';
 import { driveStep, offRoad, headingOf, newGoal, backLost, parkedOut } from './drive.js';
 import { spend } from './buildings.js';
 import { book } from './finance.js';
-import { rectDist, groundAt, stW, stH, isWired } from './world.js';
+import { rectDist, groundAt, stW, stH, isWired, boxOf } from './world.js';
+import { pickStand, busyAt, besideFree, PER_TILE } from './stands.js';
 import { townReach, townById } from './passengers.js';
 import { castleArrived } from './castles.js';
 import { cityArrive, cityBoard, cityBus, cityLoad, cityProblem } from './mhd.js';
@@ -443,7 +444,7 @@ export function checkTruckAges() {
 }
 
 // Je podnik m (druh budovy code) dost blízko zastávky st?
-export const isNearOf = (m, code, st) => rectDist(st.x, st.y, stW(st), m.x, m.y, SIZE[code], stH(st)) <= nearOf(m);
+export const isNearOf = (m, code, st) => { const q = boxOf(st); return rectDist(q.x, q.y, q.w, m.x, m.y, SIZE[code], q.h) <= nearOf(m); };
 
 // ---- překládka: sklad zboží v zastávce ----
 // Příkaz „složit“ (act 'drop') vyloží náklad do skladu zastávky st.cs[zboží] = [dávka]; příkaz „naložit ze skladu“ (act 'pick') ho naloží.
@@ -641,6 +642,8 @@ export function trail(k) {
 export const LANE = 0.15;   // auto jede o tolik polí vpravo od středu silnice
 export const laneOf = k => { const t = k.side || 0; return LANE * (1 - 2 * t * t * (3 - 2 * t)); };   // při předjíždění (overtake.js) vlevo = záporné
 export const lenOf = k => ((modelOf(k) || {}).len || (k.type === 'bus' ? 10 : 7.2)) / 12;   // délka auta v polích (len v eras.js = délka 3D modelu v metrech)
+const bothLanes = (k, v) => { const e = k.path[k.path.length - 1]; return parked(v) && !(v.broken > 0) && !!e && Math.hypot(e.x - v.x, e.y - v.y) > 0.6 && carsNear(k).some(w => w !== k && w !== v && parked(w) && !isTrain(w) && Math.abs(w.x - v.x) < 0.6 && Math.abs(w.y - v.y) < 0.6); };
+const THROUGH_MAX = 160;   // kdo jen projíždí kolem zastávky, kde stojí auta v obou pruzích, čeká kratší dobu než ten, kdo v ní chce zastavit
 const QUEUE_MAX = 800, HEAD_MAX = 200, FACE_V = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 // Nejbližší odbočení na trase (do 2 polí): roh { x, y }, směr za ním a vzdálenost k němu; null = jede se rovně.
 function turnAhead(k) {
@@ -666,7 +669,7 @@ function blockedAhead(k, see) {   // see.gap, see.v = mezera k nejbližšímu vo
     }
     if (!off && v.face === k.face && (k.pass ? !(v.side > 0.5) : Math.abs((k.side || 0) - (v.side || 0)) >= 0.5)) continue;   // jede druhým pruhem, nebo ho k právě předjíždí
     if (!off && v.face !== k.face) {   // za rohem, kam auto právě odbočí, jede jiné stejným směrem: vzdálenost se měří po silnici
-      if (!turn || v.face !== turn.face) continue; const [gx, gy] = FACE_V[turn.face], ax = v.x - turn.x, ay = v.y - turn.y, on = ax * gx + ay * gy; if (on < -1 || on > 2 || Math.abs(-ax * gy + ay * gx) >= 0.3 || (on < 0.05 && -on >= turn.s)) continue;
+      if (!turn || v.face !== turn.face || (parked(v) && besideFree(k, v, lenOf(k) + lenOf(v)))) continue; const [gx, gy] = FACE_V[turn.face], ax = v.x - turn.x, ay = v.y - turn.y, on = ax * gx + ay * gy; if (on < -1 || on > 2 || Math.abs(-ax * gy + ay * gx) >= 0.3 || (on < 0.05 && -on >= turn.s)) continue;
       let gap = turn.s + Math.max(0, on) - (lenOf(k) + lenOf(v)) / 2 - 0.12;   // kdo jede rovně a je k rohu blíž, projede první
       if (turn.face === ((k.face || 0) + 1) % 4 && on - lenOf(v) / 2 < 0.26) gap = Math.min(gap, turn.s - lenOf(k) / 2 - 0.26);   // vpravo se roh řeže: dokud v křižovatce trčí něčí záď, počká auto před ní
       if (gap < see.gap) { see.gap = gap; see.v = v.v || 0; } if (gap <= 0 && !hit) hit = v; continue;
@@ -795,7 +798,7 @@ function stepShip(k) {
   const p = waterPath(Math.round(k.x), Math.round(k.y), st.dock.x, st.dock.y); k.noRoute = !p; if (p) k.path = p.length ? p : [{ x: st.dock.x, y: st.dock.y }]; else k.wait = 40;   // prázdná cesta = loď je na poli doku, jen ne přesně uprostřed
 }
 // ---- trasa vozidla (pole od polohy k cíli) ----
-const inBld = o => (x, y) => { const q = state.org[y][x]; return q && q.x === o.x && q.y === o.y; };   // pole patří budově (depu, zastávce) o
+const isAt = (o, q) => !!q && ((q.x === o.x && q.y === o.y) || (!!o.more && o.more.some(p => p.x === q.x && p.y === q.y))), inBld = o => (x, y) => isAt(o, state.org[y][x]);   // pole patří budově (depu, zastávce) o
 // Vlak se vyhýbá protisměru jednosměrných semaforů; když jinudy cesta nevede, vezme i takovou (a před semaforem zůstane stát). S avoid jen povolenou cestou.
 const ways = (k, avoid) => { const g = isTrain(k) ? oneWayGate() : null; return g && !avoid ? [g, null] : [g]; };
 // Nová trasa auta: když stojí mimo střed pole a má odbočit, dojede nejdřív na střed (ne šikmo přes trávu); když se vrací, rozjíždí se z místa.
@@ -809,6 +812,7 @@ function routeHome(k, rx, ry, avoid) {
 }
 // Trasa do zastávky st: { path, resv: zamluvená kolej širokého nádraží, full: všechny koleje jsou obsazené }.
 function routeToStation(k, st, rx, ry, avoid) {
+  if (st.more && !isTrain(k)) return { path: pickStand(k, st, to => bfs(rx, ry, to, false, avoid, false, null)) };   // rozšířená zastávka: nejvolnější pole (stands.js)
   const inSt = inBld(st), rail = isTrain(k), elec = isElectric(k), wide = rail && (st.tracks || 1) > 1;   // wide: nádraží s víc kolejemi, vlak jede na volnou kolej
   for (const g of ways(k, avoid)) {
     let p = bfs(rx, ry, wide ? (x, y) => inSt(x, y) && !trackBusy(st, trackOf(st, x, y), k) : inSt, rail, avoid, elec, g), wait = false;
@@ -822,6 +826,12 @@ function routeToStation(k, st, rx, ry, avoid) {
     return { path: p, resv: wide && !wait ? { id: st.id, row } : null };   // kolej je pro tento vlak zamluvená
   }
   return { path: null };
+}
+// Auto mířící do rozšířené zastávky přejede na volnější pole, když je to, kam jede, plné. Směr jízdy se přitom nemění.
+function restand(k) {
+  if (isTrain(k) || k.drive || k.returning || k.service || k.pass || k.side || !k.path.length || !hasRoute(k)) return; const st = curStop(k), e = k.path[k.path.length - 1]; if (!st || !st.more || !isAt(st, e) || busyAt(k, e) < PER_TILE) return;
+  const rx = Math.round(k.x), ry = Math.round(k.y), p = routeToStation(k, st, rx, ry).path; if (!p || !p.length) return; const z = p[p.length - 1]; if ((z.x === e.x && z.y === e.y) || busyAt(k, z) >= PER_TILE) return;
+  const g = k.path[0], mid = Math.hypot(k.x - rx, k.y - ry) > 0.02; if (mid && (p[0].x !== g.x || p[0].y !== g.y) && !(g.x === rx && g.y === ry)) return; k.path = mid && g.x === rx && g.y === ry ? [g, ...p] : p;
 }
 // Jiná trasa vlaku k tam, kam právě jede (volá traffic.js, když je původní cesta obsazená).
 export function trainRoute(k, avoid) {
@@ -880,7 +890,7 @@ export function stepTruck(k) {
       see = { gap: 9, v: 0 }; let blk = blockedAhead(k, see); if (see.lead && see.gap < 0.9 && startPass(k, see.lead, modelOf(k).speed * roadGrip())) { see = { gap: 9, v: 0 }; blk = blockedAhead(k, see); } if (see.gap > 8) see = null;
       k.gateQ = !!blk && !blk.v && ((blk.gate || 0) > 0 || !!blk.lift || !!blk.gateQ);   // kolona před závorami čeká, dokud se neotevřou (nepočítá se do QUEUE_MAX)
       if (k.gateQ) { k.v = 0; return; }
-      if (blk && (k.queue || 0) < (see.head ? HEAD_MAX : QUEUE_MAX)) { k.queue = (k.queue || 0) + 1; k.v = 0; return; }
+      if (blk && (k.queue || 0) < (see.head ? HEAD_MAX : bothLanes(k, blk) ? THROUGH_MAX : QUEUE_MAX)) { k.queue = (k.queue || 0) + 1; k.v = 0; if (k.queue % 60 === 0) restand(k); return; }
       if (!blk) k.queue = 0;
     }
     if (isTrain(k) && (depotBlocked(k) || signalHolds(k) || liftHolds(k))) { k.v = 0; return; }   // před vraty depa je jiný vlak, nebo semafor   // semafor: úsek za ním je obsazený jiným vlakem
@@ -894,6 +904,7 @@ export function stepTruck(k) {
     if (d <= sp) {
       k.x = g.x; k.y = g.y; k.path.shift(); k.odo = (k.odo || 0) + 1; k.driven = (k.driven || 0) + 1;   // ujeté pole (platí se v provozu)
       if (isTrain(k)) trail(k);
+      if (k.path.length === 4 || k.path.length === 1) restand(k);   // blízko cíle se znovu podívá, kde je volno
       if (!isTrain(k)) roadPass(g.x, g.y);   // provoz silnici opotřebuje (upkeep.js)
       if (!isTrain(k) && state.hole[g.y][g.x]) { k.cond = Math.max(0, (k.cond ?? 100) - HOLE_DAMAGE); pop(k, '−' + HOLE_DAMAGE + ' % výmol', '#ffb35c'); }
     }
@@ -926,7 +937,7 @@ export function stepTruck(k) {
   const st = curStop(k);
   if (!st) { k.wait = 20; k.noRoute = false; return; }
   const rx = Math.round(k.x), ry = Math.round(k.y), o = state.org[ry][rx];
-  if (o && o.x === st.x && o.y === st.y) {   // auto je v cílové zastávce
+  if (isAt(st, o)) {   // auto je v cílové zastávce
     k.noRoute = false;
     serveStop(k, st);
     return;
