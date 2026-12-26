@@ -61,7 +61,7 @@ const cargoName = k => CARGO_NAME[k.cargo] || k.cargo;
 export const isPlane = k => !!k.air;   // letadlo = autobus s křídly (type 'bus', air: true), létá mezi letišti (air.js, airtraffic.js)
 export const isHeli = k => !!k.heli;   // vrtulník (heli.js), létá mezi heliporty; vozí lidi (type 'bus') nebo poštu
 const flies = k => isPlane(k) || isHeli(k);
-export const vehName = k => isTrain(k) ? 'Vlak ' + k.id : (isHeli(k) ? 'Vrtulník ' : isPlane(k) ? 'Letadlo ' : isShip(k) ? (isBus(k) ? 'Osobní loď ' : 'Loď ') : isBus(k) ? 'Autobus ' : 'Auto ') + k.id + (!isBus(k) && k.cargo !== 'wood' ? ' (' + cargoName(k) + ')' : '');
+export const vehName = k => k.fun ? modelOf(k).name : isTrain(k) ? 'Vlak ' + k.id : (isHeli(k) ? 'Vrtulník ' : isPlane(k) ? 'Letadlo ' : isShip(k) ? (isBus(k) ? 'Osobní loď ' : 'Loď ') : isBus(k) ? 'Autobus ' : 'Auto ') + k.id + (!isBus(k) && k.cargo !== 'wood' ? ' (' + cargoName(k) + ')' : '');
 // Kolik vagónů se vejde na nádraží vlaku: lokomotiva + vagóny musí stát na nástupišti (nádraží o délce n pojme n − 1 vagónů).
 // Stará jednopolová nádraží limit nemají.
 export const currentYear = () => yearOf(state.day, state.startYear);
@@ -100,7 +100,7 @@ export const haul = k => k.job && k.job.got ? { cargo: k.job.c, load: k.job.got,
 // Zůstatková hodnota: dokud vozidlo nevyjelo na trať, je to celá cena nákupu (můžeš ho vrátit, když sis spletl sestavu); od prvního výjezdu klesá
 // plynule s časem po celou životnost až na SELL_FLOOR ceny.
 export const valueShare = k => k.firstOut == null ? 1 : Math.max(SELL_FLOOR, 1 - (state.day - k.firstOut) / (TRUCK_LIFE * 360) * (1 - SELL_FLOOR));
-export const sellPrice = k => Math.round((k.price || (isBus(k) ? 250 : 150)) * valueShare(k));
+export const sellPrice = k => k.fun ? 0 : Math.round((k.price || (isBus(k) ? 250 : 150)) * valueShare(k));
 // Město osobní zastávky (to, které má v dosahu nejvíc obyvatel), null = v dosahu nejsou domy.
 export const townOfStop = st => { const t = townById(townReach(st).town); return t && t.castle ? null : t; };   // město, jehož domy jsou u zastávky
 export const stationTown = st => st.town !== undefined ? st.town : townReach(st).town;
@@ -233,7 +233,7 @@ const pop = (k, text, color) => state.pops.push({ x: k.x, y: k.y, t: 0, text, co
 export function dailyTrucks() {
   const rule = wearRule();   // četnost poruch z Nastavení (upkeep.js)
   state.trucks.forEach(k => {
-    if (!k.out || flies(k) || isShip(k)) return;   // letadla a vrtulníky a lodě se neopotřebují a nerozbíjejí
+    if (!k.out || k.fun || flies(k) || isShip(k)) return;   // letadla a vrtulníky a lodě se neopotřebují a nerozbíjejí
     const f = isOld(k) ? OLD_FACTOR : 1;
     k.cond = Math.max(0, (k.cond ?? 100) - rule.wear * f);
     const bad = 1 - k.cond / 100;

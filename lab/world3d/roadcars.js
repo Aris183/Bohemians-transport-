@@ -11,7 +11,7 @@ export const roadStats = { worker: 0, main: 0 };   // kolik modelů postavilo kt
 // Popis podoby auta k (stejná podoba = stejný objekt), nebo null, když typ podrobný model nemá.
 export function roadSpec(k) {
   const id = modelOf(k).id, truck = !!TRUCK_LEN[id]; if (!truck && !BUS_LEN[id]) return null;
-  const hl = haul(k), cargo = truck ? hl.cargo || 'wood' : '', full = !truck || cargo === 'mail' ? 0 : Math.ceil(Math.min(1, hl.load / (hl.cap || 20)) * 3) / 3, paint = cargo === 'mail' ? null : firmPaint(), key = id + cargo + full.toFixed(1) + (paint || '');
+  const hl = haul(k), cargo = truck ? hl.cargo || 'wood' : '', full = !truck || cargo === 'mail' ? 0 : Math.ceil(Math.min(1, hl.load / (hl.cap || 20)) * 3) / 3, paint = cargo === 'mail' || k.fun ? null : firmPaint(), key = id + cargo + full.toFixed(1) + (paint || '');
   let s = specs.get(key); if (!s) specs.set(key, s = { id, truck, cargo, full, paint, part: null, asked: false }); return s;
 }
 function start() {

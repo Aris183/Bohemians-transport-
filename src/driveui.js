@@ -60,7 +60,7 @@ export function closeDrive() { closeJobs(); if (el.ask && el.ask.style.display =
 const show = (b, on) => b.classList.toggle('go', !!on);
 function sync() {
   if (!k) return; const on = driving(), fr = free(); text = '';
-  el.take.innerHTML = fr ? '↩ Vrátit na trasu' : on ? '👤 Předat řidiči' : '🎮 Řídit'; el.take.classList.toggle('start', !on); show(el.take, (on && !k.dead) || (!on && canDrive(k))); show(el.free, !fr && canFree(k)); show(el.home, false);
+  el.take.innerHTML = fr ? '↩ Vrátit na trasu' : on ? '👤 Předat řidiči' : '🎮 Řídit'; el.take.classList.toggle('start', !on); show(el.take, !k.fun && ((on && !k.dead) || (!on && canDrive(k)))); show(el.free, !k.fun && !fr && canFree(k)); show(el.home, false);
   show(el.gas, on); show(el.brake, on); show(el.l, fr); show(el.r, fr); show(el.hand, fr);
   for (const b of looks) b.style.display = on ? 'none' : ''; el.info.style.display = on ? 'block' : 'none';
 }
@@ -71,13 +71,13 @@ export function driveFrame(ox, oy, scale) {
   if (!k) return; const job = jobsFrame();
   if (k.drive && !k.out) { handOver(k); sync(); }   // dojelo do depa
   if (!k.drive) {
-    if (el.gas.classList.contains('go')) sync(); show(el.take, canDrive(k)); show(el.free, canFree(k));
+    if (el.gas.classList.contains('go')) sync(); show(el.take, canDrive(k)); show(el.free, !k.fun && canFree(k));
     const t = k.sink ? '<b class="bad">🌊 Auto se potápí!</b>' : k.back ? (k.back.park ? '🅿️ Auto tu stojí zaparkované.' : k.back.path ? 'Řidič se vrací na trasu.' : '<b class="bad">Řidič nemá kudy na trasu.</b> Zavři kabinu a v panelu auta zvol odtah.') : job || ''; if (t !== text) { text = t; el.info.innerHTML = t; el.info.style.display = t ? 'block' : 'none'; place(ox, oy, scale); } return;
   }
   const q = driveInfo(k), l = [], fr = free();
   if ((k.drive.bumps || 0) > bumps) { root.classList.remove('hit'); void root.offsetWidth; root.classList.add('hit'); } bumps = k.drive.bumps || 0;
   const lost = fr && performance.now() < noteEnd;
-  if (k.dead) l.push('<b class="bad">Auto je nepojízdné.</b> Odtáhni ho do depa.');
+  if (k.dead) l.push('<b class="bad">Auto je nepojízdné.</b> ' + (k.fun ? 'Vystup, v garáži ti ho opraví.' : 'Odtáhni ho do depa.'));
   else if (k.broken > 0) l.push('<b class="bad">Porucha.</b> Vozidlo stojí, počkej na opravu.');
   else if (q.serve) l.push('<b class="ok">Stojíš v cíli: ' + q.name + '</b>', 'Nakládá se a vykládá. Podržením plynu odjedeš dřív.');
   else {
@@ -89,8 +89,8 @@ export function driveFrame(ox, oy, scale) {
     if (q.hit) l.push('<b class="bad">Náraz: ' + q.hit + '.</b> Couvej brzdou.'); if (q.guard) l.push(isTrain(k) ? '<b class="bad">Brzdí zabezpečovač</b>' : '<b class="bad">Záchranná brzda</b>');
     if (lost) l.push(note);
   }
-  l.push('<span style="color:' + (q.cond >= 75 ? '#8df09a' : q.cond >= SERVICE_AT ? '#ffd35a' : '#ff9a8a') + '">Stav ' + q.cond + ' %' + (q.cond < DEAD_AT ? '' : q.cond < SERVICE_AT ? ', potřebuje servis' : '') + '</span>');
-  const tow = k.dead || (lost && stuck), key = l.join('<br>') + '|' + tow + lost + ox + scale; if (key === text) return; text = key;
-  el.info.innerHTML = l.join('<br>'); place(ox, oy, scale); show(el.home, tow || lost); el.home.dataset.tow = tow ? 1 : ''; el.home.innerHTML = tow ? '🛻 Odtáhnout (' + COST.service + ' Kč)' : '🏠 Do depa'; show(el.take, !k.dead);
+  l.push('<span style="color:' + (q.cond >= 75 ? '#8df09a' : q.cond >= SERVICE_AT ? '#ffd35a' : '#ff9a8a') + '">Stav ' + q.cond + ' %' + (q.cond < DEAD_AT ? '' : q.cond < SERVICE_AT && !k.fun ? ', potřebuje servis' : '') + '</span>');
+  const tow = !k.fun && k.dead || (lost && stuck), key = l.join('<br>') + '|' + tow + lost + ox + scale; if (key === text) return; text = key;
+  el.info.innerHTML = l.join('<br>'); place(ox, oy, scale); show(el.home, tow || lost); el.home.dataset.tow = tow ? 1 : ''; el.home.innerHTML = tow ? '🛻 Odtáhnout (' + COST.service + ' Kč)' : '🏠 Do depa'; show(el.take, !k.dead && !k.fun);
 }
 const place = (ox, oy, scale) => Object.assign(el.info.style, { left: ox + 84 * scale + 'px', top: oy + 96 * scale + 'px', width: Math.max(230, 270 * scale) + 'px' });

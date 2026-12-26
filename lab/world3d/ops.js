@@ -17,6 +17,7 @@ import { S3, project } from './main.js';
 import { hint, height, showTile, message, closeWindow } from './ui.js';
 import { pickTool, openGroup, groupOpen } from './build.js';
 import { openRide } from './ride.js';
+import { startCar } from '../../src/garage.js';
 import { showReach, placeAt } from './place.js';
 import { labelAt } from './labels.js';
 import { stopLabelAt } from './stoplabels.js';
@@ -107,6 +108,7 @@ export function initOps(scene) {
   initPanels({
     say: html => hint(html, 9), find: see, show: see, build: (mode, at) => { openGroup(null); pickTool(mode); if (at) { see(at.x + 1, at.y + 1); placeAt(at.x, at.y); } }, pickStop: startPick,
     ride: k => { const r = S3.rig, on = r.follow && r.follow.k === k; return [on ? '■ Přestat sledovat' : '🎥 Sledovat', () => { r.follow = on ? null : S3.fleet.list.find(q => q.k === k) || null; if (r.follow && r.gd > 160) r.gd = 130; }]; },
+    drive: id => { const k = startCar(id); if (!k) return 'U sídla není volné místo, kam by se auto vešlo.'; closePanels(); state.paused = false; openRide(k); return ''; },   // auto z garáže (garageui.js)
     cab: k => ['👁 Z kabiny a řízení', () => { closePanels(); openRide(k); }],
   });
   const geo = new BufferGeometry(); line = { geo, list: [[0.95, true], [0.35, false]].map(([a, d], i) => { const m = new Mesh(geo, paint(a, d)); m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = 10 + i; scene.add(m); return m; }) };

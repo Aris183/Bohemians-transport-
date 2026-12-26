@@ -16,6 +16,7 @@ import { drain, evForce } from './ebus.js';
 import { roadGrip, tyreGrip } from './weather.js';
 import { destroyVehicle, breakGates, playSound } from './wreck.js';
 import { spend } from './buildings.js';
+import { sendHome, leaveHere } from './garage.js';
 import { flyOver } from './fly.js';
 import { liftUp } from './lift.js';
 import { isTrain, isPlane, isPax, isBus, haul, curStop, ordersOf, stationById, advance, vehName, lenOf, hasRoute, LANE, laneOf } from './trucks.js';
@@ -103,7 +104,7 @@ function bump(k, why, v, other) {   // náraz rychlostí v (část plné rychlos
   const n = Math.round((v - HIT_FREE) / (1 - HIT_FREE) * HIT_MAX); D.bumps = (D.bumps || 0) + 1; D.force = v; if (n < 1) return;
   hurt(k, n); playSound('bump'); state.pops.push({ x: k.x, y: k.y, t: 0, text: '−' + n + ' % náraz', color: '#ffb35c' });
   if (other && !isTrain(other)) hurt(other, Math.min(HIT_OTHER, Math.round(n / 6)));
-  if (k.cond < DEAD_AT) { k.dead = true; D.sv = k.v = 0; notify('🔧 <b>' + vehName(k) + '</b> je po nárazech nepojízdné. Odtáhni ho do depa (' + COST.service + ' Kč).'); }
+  if (k.cond < DEAD_AT) { k.dead = true; D.sv = k.v = 0; notify('🔧 <b>' + vehName(k) + '</b> je po nárazech nepojízdné. ' + (k.fun ? 'Vystup, v garáži ti ho opraví.' : 'Odtáhni ho do depa (' + COST.service + ' Kč).')); }
 }
 // Najel do auta vlak? Auto je zničené, vlak se trochu poškodí, zastaví a zase se rozjede. Ohrozit se může jen auto, které na koleje dovedl hráč.
 function trainHit(k) {
@@ -260,12 +261,12 @@ export function canPark(k) {
   if (!k.drive || !k.drive.free || k.v > 0 || k.returning || k.service) return false; const c = Math.cos(k.drive.hd), s = Math.sin(k.drive.hd), h = lenOf(k) / 2, w = 0.11;
   return [[0, 0], [h, w], [h, -w], [-h, w], [-h, -w]].every(([u, v]) => { const x = Math.round(k.x + c * u - s * v), y = Math.round(k.y + s * u + c * v); return !inMap(x, y) || (!isPassable(x, y) && !onTrack(x, y)); });
 }
-export function park(k) { giveTime(k); k.back = { hd: k.drive.hd, path: null, to: '', wait: 0, risk: false, park: true }; k.path = []; k.v = 0; delete k.drive; state.hudDirty = true; }
+export function park(k) { giveTime(k); if (k.fun) { leaveHere(k, k.drive.hd); delete k.drive; state.hudDirty = true; return; } k.back = { hd: k.drive.hd, path: null, to: '', wait: 0, risk: false, park: true }; k.path = []; k.v = 0; delete k.drive; state.hudDirty = true; }
 // Zaparkované auto si vyzvedne řidič firmy a jede dál po trase (z panelu vozidla).
 export function callDriver(k) { if (!parkedOut(k)) return ''; const ok = rejoin(k); if (!ok) lostNote(k); state.hudDirty = true; return ok ? '👤 Pro <b>' + vehName(k) + '</b> přišel řidič a jede dál.' : ''; }
 
 // ---- ovládání ----
-export const canDrive = k => !isPlane(k) && !k.heli && !k.ship && k.out && !k.rev && !k.back && !k.sink && !k.dead;   // vlak, který právě couvá do výhybny, nejdřív dojede
+export const canDrive = k => !k.fun && !isPlane(k) && !k.heli && !k.ship && k.out && !k.rev && !k.back && !k.sink && !k.dead;   // vlak, který právě couvá do výhybny, nejdřív dojede
 export const canFree = k => !isPlane(k) && !k.heli && !k.ship && !isTrain(k) && k.out && !k.sink && !k.dead;
 const giveTime = k => { if (k.drive.sp >= 0) state.speedIndex = k.drive.sp; };
 export const begin = k => { state.trucks.forEach(t => { if (t !== k && t.drive) handOver(t); }); if (!k.drive) { k.drive = { gas: 0, brake: 0, steer: 0, sp: state.speedIndex }; state.speedIndex = 0; } state.hudDirty = true; };   // řídí se při rychlosti hry ×1
@@ -279,7 +280,7 @@ export function takeFree(k) {
 export function setPedals(k, gas, brake, steer = 0, hand = 0) { if (k.drive) { k.drive.hand = hand ? 1 : 0; k.drive.gas = gas ? 1 : 0; k.drive.brake = brake ? 1 : 0; k.drive.steer = steer; } }
 // Vozidlo si vezme zpátky řidič. Vrací false, když z místa nevede cesta k zastávce (auto tam počká, viz backStep).
 export function handOver(k, force) {   // force = po načtení hry
-  if (k.drive && k.drive.fly) return flyOver(k, force);
+  if (k.drive && k.drive.fly) return flyOver(k, force); if (k.fun) { if (k.drive) sendHome(k); return true; }   // osobní auto se vrátí do garáže
   const D = k.drive; if (!D) return true; let ok = true; giveTime(k); if (D.free) ok = rejoin(k); delete k.drive; state.hudDirty = true; if (!ok) lostNote(k); return ok;
 }
 // Údaje pro obrazovku (jen čte): vzdálenosti v polích, turn = kterým směrem od čela auta leží cíl (rad), water = jak daleko před autem je voda, slip = auto je ve smyku, slick = silnice klouže.

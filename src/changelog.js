@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.206', d: '26. 12. 2026', name: 'Garáž a vlastní auta pro zábavu', items: [
+    'V sídle firmy je <b>🚗 Garáž</b>. Koupíš si do ní osobní auta: Praga Alfa (od roku 1913), Tatra 87 (1937) a Škoda 120 (1976).',
+    'Tlačítkem <b>🔑 Vyjet od sídla</b> do auta rovnou sedneš a jezdíš, kam chceš.',
+    'Když jdeš pěšky, tlačítko <b>🚗</b> nabídne auta z garáže a vybrané se objeví vedle tebe.',
+    'Auta jsou jen pro radost: nevydělávají a jejich provoz neplatíš. Rozbité nebo utopené auto ti v garáži opraví.',
+  ] },
   { v: '0.205', d: '25. 12. 2026', name: 'Plynulá doprava na velkých mapách', items: [
     'Hra s mnoha auty a autobusy počítá <b>mnohem rychleji</b>: se 300 vozidly na mapě Československa zabere doprava asi sedminu dřívějšího času.',
     'Provoz se nezměnil, vozidla jezdí úplně stejně.',

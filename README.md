@@ -67,6 +67,7 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
   - **Přilnavost** (jen v úplné kontrole): `tyreGrip()` ve `weather.js` (déšť, sníh) krát váha nákladu (`HEAVY`). Příď se na kluzkém nebo s ruční brzdou (`k.drive.hand`) stáčí rychleji, než se ohýbá dráha; rozdíl je smyk `k.drive.sl`, který se srovná, až pneumatiky chytí. Na suchu a bez nákladu je jízda stejná jako dřív.
   - **Pérování** je jen kresba: `Lean` ve `wheels3d.js` spočítá náklon auta, které řídí hráč, a shader (atribut `lean`) nakloní karoserii nad stojícími koly. Kouř od pneumatik a prach kreslí `moving.js`, otáčky a řazení počítá `engine()` v `ambience.js`. Test: `tools/smoke-jizda.js`.
   - Návrh, proč to tak je a co dál: `NAVRH-rizeni.md`. Test: `tools/smoke-drive.js`.
+- **Garáž (`garage.js`, data `cars.js`, panel `garageui.js`, modely `lab/models/cars3d.js`, jen 3D svět):** osobní auta v `state.firm.garage.own`. Do světa přijde nejvýš jedno (`k.fun`, číslo −1) a jen po dobu jízdy nebo chůze; do uložené hry, účtů ani seznamu vozidel se nedává. `sendHome()` ho vrátí, `callCar()` postaví vedle hráče, `startCar()` u sídla. Nové auto: řádek v `cars.js`, model v `cars3d.js` a barva v `livery.js`. Test: `tools/smoke-garaz.js`.
 - **Chůze a přesedání (`walk.js`, jen 3D svět, ovládání `lab/world3d/walkui.js`, postava `walk3d.js`):** z řízeného a stojícího auta tlačítko **Vystoupit** (E), pak páka nebo WASD a **Nastoupit** do jiného vlastního silničního vozidla. `state.walk` se neukládá. Zdi a voda používají `barrier()` z `drive.js`, stromy a svah pěšky nevadí.
   - **Co s vystoupeným autem:** když `canPark()` řekne, že celé stojí mimo silnici a koleje, dostane `k.back.park` a čeká (uloží se s vozidlem). Jinak ho `handOver()` hned předá řidiči. Řízené dopravě tedy nikdy nic nestojí v cestě.
   - **Mávnutí** je obyčejné převzetí `takeOver()` s nohou na brzdě. Když hráč odejde, řidič jede dál. Test: `tools/smoke-chuze.js`.
@@ -471,12 +472,14 @@ src/           veškerý kód hry (jedna plochá složka)
 | `wire.js` | Trolej: náhled, stavba, odstranění. |
 | `crossing.js` | Závory na železničních přejezdech. |
 | `drive.js`, `driveui.js` | Ruční řízení z kabiny: jízda a návrat na trasu; tlačítka a klávesy. |
+| `cars.js`, `garage.js`, `garageui.js` | Osobní auta pro zábavu: data, pravidla garáže a její panel v sídle. |
 | `walk.js` | Chůze hráče, vystoupení, mávnutí na auto a přesednutí. |
 | `jobs.js`, `jobui.js` | Zakázky pro auto řízené hráčem: pravidla; nabídka a rozjetá zakázka v kabině. |
 | `fly.js`, `jump.js`, `crash.js` | Ruční řízení letadla a vrtulníku; parašutista; pád letadla a jeho škody. |
 | `wreck.js` | Zničení vozidla (společné pro vodu a srážku s vlakem), zničené závory a jejich oprava. |
 | `../tools/smoke-drive.js` | Kontrola ručního řízení: pedály, volná jízda, nárazy, voda, vlak, závory, návrat, uložení, 20 000 kroků náhodného řízení, dotyk a klávesy. |
 | `../tools/smoke-jizda.js` | Lepší jízda: smyk podle počasí, ruční brzda, váha nákladu, náklon karoserie, otáčky motoru, tlačítka na 844 × 390 a 640 × 360. |
+| `../tools/smoke-garaz.js` | Garáž: nákup, vyjetí od sídla, jízda, přivolání auta panáčkem, návrat do garáže, účty a uložení. |
 | `../tools/smoke-chuze.js` | Vystoupení a chůze: zdi, voda, zaparkované auto, řidič, mávnutí, přesednutí, uložení, páka a klávesy na 844 × 390 a 640 × 360. |
 | `../tools/smoke-zakazky.js` | Zakázky: nabídka, odložení zboží, naložení, vyložení, odměna, zpoždění, poškození, zrušení, uložení, klepání na 844 × 390 a 640 × 360. |
 | `cabview.js` | Pohled z kabiny strojvedoucího (pseudo-3D: terén metodou voxel space, předměty jako plochy, rám kabiny); jen čte stav. |

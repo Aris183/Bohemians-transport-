@@ -15,6 +15,7 @@ export function motionOf(k) {
     const l = locoOf(k), w = Math.min(1, wagList(k).reduce((a, q) => a + MOTION.empty + (1 - MOTION.empty) * (q.load || 0) / wagonOf(q.cargo).cap, 0) / l.power), m = MOTION.train, f = l.speed / PACE / 0.12;   // f = kolikrát je stroj rychlejší než běžná parní lokomotiva: na vyšší rychlost se rozjíždí i brzdí déle
     return { up: (m.up + m.load * w) * (MOTION.drive[l.kind] || 1) * f ** 0.8, down: (m.down + m.brake * w) * f ** 0.5 };
   }
+  if (k.fun) return { up: modelOf(k).up, down: 3 };   // osobní auto z garáže
   const m = k.ship ? MOTION.ship : k.type === 'bus' ? MOTION.bus : MOTION.truck, c = haul(k), w = Math.min(1, c.load / c.cap);
   return { up: (m.up + m.load * w) * (k.bat !== undefined ? EV.start : 1), down: m.down + m.brake * w };   // elektromotor (k.bat, ebus.js) táhne naplno hned od stání
 }

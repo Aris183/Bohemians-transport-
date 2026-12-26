@@ -128,7 +128,7 @@ function read(slot, key = KEY) { try { return JSON.parse(fromStore(localStorage.
 export function gameText() {
   const data = { version: VERSION, time: Date.now(), size: N }; if (NY !== N) data.sizeY = NY;   // výška jen u obdélníkové mapy
   FIELDS.forEach(f => { data[f] = GRIDS.includes(f) ? pack(state[f], f === 'org' ? orgOut : null) : state[f]; });
-  data.trucks = state.trucks.map(k => k.type === 'train' && k.out && !k.rev ? { ...k, tail: bodyLine(k).filter((p, i, l) => !i || i === l.length - 1 || (Number.isInteger(p.x) && Number.isInteger(p.y))).reverse() } : k);   // polohy vagónů od konce: po načtení musí vlak stát celou délkou tam, kde stál (kvůli semaforům)
+  data.trucks = state.trucks.filter(k => !k.fun).map(k => k.type === 'train' && k.out && !k.rev ? { ...k, tail: bodyLine(k).filter((p, i, l) => !i || i === l.length - 1 || (Number.isInteger(p.x) && Number.isInteger(p.y))).reverse() } : k);   // polohy vagónů od konce: po načtení musí vlak stát celou délkou tam, kde stál (kvůli semaforům)
   if (state.dams) data.dams = state.dams;   // budoucí přehrady (dams.js): skutečná mapa a Testovací svět
   data.diff = state.diff;   // obtížnost (difficulty.js); starší hry údaj nemají a zůstávají Těžké
   if (state.real) data.real = state.real;   // skutečná mapa (cesko.js); starší hry údaj nemají

@@ -38,7 +38,7 @@ function spotAt(x, y, w = 1, h = w) { let b = null, bd = 1e9; for (let j = y - N
 const spotOf = (t, m) => spotAt(m.x, m.y, SIZE[codeOf(t)], bldH(codeOf(t)));
 
 // ---- nabídka ----
-export const canJob = k => k.type === 'truck' && !isTrain(k) && !isMail(k) && canFree(k);
+export const canJob = k => !k.fun && k.type === 'truck' && !isTrain(k) && !isMail(k) && canFree(k);
 export const jobTruck = () => state.trucks.find(k => k.job) || null;   // rozjetá smí být jen jedna zakázka
 const mix = (...a) => { let h = 7; for (const v of a) { h = Math.imul(h ^ v, 1274126177); h ^= h >>> 15; } return (h >>> 0) / 4294967296; };
 // Zakázky pro auto k. Nic se neukládá: výběr plyne ze skladů, polohy auta a z toho, který je měsíc nabídky, takže zavřením a otevřením okna se nezmění.

@@ -22,6 +22,7 @@ export const roadTiles = () => countTiles(state.road, 1) + countTiles(state.brid
 // Měsíční náklad jednoho auta: pevná částka + ujetá pole za tento měsíc.
 // Vlak: pevná část = provoz auta × (TRAIN_RUN.base + TRAIN_RUN.perWagon × vagóny); část za ujetá pole roste s vagóny pomaleji (TRAIN_RUN.tileWagon).
 export const truckMonthCost = k => {
+  if (k.fun) return 0;   // osobní auto z garáže
   if (k.air || k.heli) { const m = vehicleById(k.model) || {}; return priceOf(running().truck * (m.run || 4) + (k.driven || 0) * running().perTile * (m.tile || 1)); }   // letadlo: pevná část podle modelu + ujetá pole
   if (k.ship) return priceOf(running().truck * ((vehicleById(k.model) || {}).run || 1.5) + (k.driven || 0) * running().perTile);   // loď: pevná část podle modelu + ujetá pole
   const w = k.type === 'train' ? (k.wagons || []).length : 0, fix = k.type === 'train' ? (TRAIN_RUN.base * (LOCOS.find(l => l.id === k.loco) || LOCOS[0]).run) + TRAIN_RUN.perWagon * w : 1;
