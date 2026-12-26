@@ -7,7 +7,7 @@ import { startPass, steerPass, turnPass, turnHolds, parked, ROOM } from './overt
 import { BEER, B, AIR, AIR_YEAR, EV, DAY_TICKS, SIZE, CARGO, INDUSTRY_TYPES, COST, TRUCK_CAP, TRUCK_SPEED, TRAIN_UPHILL_FULL, WAGON_CAP, LOCOS, WAGONS, wagonsFit, START_YEAR, RATE, FREIGHT_DIST, SHIP, SELL_FLOOR, nearOf, TRUCK_KMH, TRUCK_LIFE, bridgeType,
   HELI, UPHILL_SPEED, LOAD_WAIT_DAYS, BUS_CAP, MAIL_CAP, BUS_DWELL, PAX_MIN_FACTOR, PAX_ONTIME_SPEED, PAX_ONTIME_DAYS, OLD_FACTOR, BREAKDOWN_DAYS, SERVICE_AT, HOLE_DAMAGE, TOWER_STOCK_MAX, SMELTER_STOCK_MAX } from './config.js';
 import { fuelCap } from './nuclear.js';
-import { priceOf } from './config.js';
+import { priceOf, isStationBld } from './config.js';
 import { yearOf, vehicleById, newestIn, inSellout, SELLOUT } from './eras.js';
 import { wearRule, roadPass } from './upkeep.js';
 import { airStep, departTo, mustHurry, canLand, planeFor, planeNote, toHangar } from './airtraffic.js';
@@ -27,8 +27,8 @@ import { dropJob } from './jobs.js';
 import { driveStep, offRoad, headingOf, newGoal, backLost, parkedOut } from './drive.js';
 import { spend } from './buildings.js';
 import { book } from './finance.js';
-import { rectDist, groundAt, stW, stH, isWired, boxOf } from './world.js';
-import { pickStand, busyAt, besideFree, PER_TILE } from './stands.js';
+import { rectDist, groundAt, stW, stH, isWired, boxOf, stationAtTile } from './world.js';
+import { pickStand, fullTiles, inYard, busyAt, besideFree, PER_TILE } from './stands.js';
 import { townReach, townById } from './passengers.js';
 import { castleArrived } from './castles.js';
 import { cityArrive, cityBoard, cityBus, cityLoad, cityProblem } from './mhd.js';
@@ -642,7 +642,7 @@ export function trail(k) {
 export const LANE = 0.15;   // auto jede o tolik polí vpravo od středu silnice
 export const laneOf = k => { const t = k.side || 0; return LANE * (1 - 2 * t * t * (3 - 2 * t)); };   // při předjíždění (overtake.js) vlevo = záporné
 export const lenOf = k => ((modelOf(k) || {}).len || (k.type === 'bus' ? 10 : 7.2)) / 12;   // délka auta v polích (len v eras.js = délka 3D modelu v metrech)
-const bothLanes = (k, v) => { const e = k.path[k.path.length - 1]; return parked(v) && !(v.broken > 0) && !!e && Math.hypot(e.x - v.x, e.y - v.y) > 0.6 && carsNear(k).some(w => w !== k && w !== v && parked(w) && !isTrain(w) && Math.abs(w.x - v.x) < 0.6 && Math.abs(w.y - v.y) < 0.6); };
+const bothLanes = (k, v) => { const e = k.path[k.path.length - 1]; return parked(v) && !(v.broken > 0) && !!e && Math.hypot(e.x - v.x, e.y - v.y) > 0.6 && (inYard(Math.round(v.x), Math.round(v.y)) || carsNear(k).some(w => w !== k && w !== v && parked(w) && !isTrain(w) && Math.abs(w.x - v.x) < 0.6 && Math.abs(w.y - v.y) < 0.6)); };
 const THROUGH_MAX = 160;   // kdo jen projíždí kolem zastávky, kde stojí auta v obou pruzích, čeká kratší dobu než ten, kdo v ní chce zastavit
 const QUEUE_MAX = 800, HEAD_MAX = 200, FACE_V = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 // Nejbližší odbočení na trase (do 2 polí): roh { x, y }, směr za ním a vzdálenost k němu; null = jede se rovně.
@@ -812,7 +812,8 @@ function routeHome(k, rx, ry, avoid) {
 }
 // Trasa do zastávky st: { path, resv: zamluvená kolej širokého nádraží, full: všechny koleje jsou obsazené }.
 function routeToStation(k, st, rx, ry, avoid) {
-  if (st.more && !isTrain(k)) return { path: pickStand(k, st, to => bfs(rx, ry, to, false, avoid, false, null)) };   // rozšířená zastávka: nejvolnější pole (stands.js)
+  if (!isTrain(k) && !avoid && isStationBld(state.bld[ry][rx])) { const s = stationAtTile(rx, ry), f = s && s !== st && s.more && fullTiles(k, s); if (f) { const p = routeToStation(k, st, rx, ry, f); if (p.path) return p; } }   // z velké zastávky vyjíždí kolem obsazených polí
+  if (st.more && !isTrain(k)) return { path: pickStand(k, st, rx, ry, (to, from, av, gate) => bfs(from.x, from.y, to, false, av || avoid, false, gate || null)) };   // rozšířená zastávka: nejvolnější pole (stands.js)
   const inSt = inBld(st), rail = isTrain(k), elec = isElectric(k), wide = rail && (st.tracks || 1) > 1;   // wide: nádraží s víc kolejemi, vlak jede na volnou kolej
   for (const g of ways(k, avoid)) {
     let p = bfs(rx, ry, wide ? (x, y) => inSt(x, y) && !trackBusy(st, trackOf(st, x, y), k) : inSt, rail, avoid, elec, g), wait = false;

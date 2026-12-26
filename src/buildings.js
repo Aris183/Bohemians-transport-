@@ -15,7 +15,7 @@ import { renewSpot, renewHint } from './renew.js';
 import { joinRails, joinRoads, nearMiss, joinStation, clearCuts, splitStation } from './raillinks.js';
 import { planSignal, toggleSignal, removeSignalAt, railsTouched, signalSpot } from './traffic.js';
 import { planKind, bridgeKind } from './lift.js';
-import { joinAt, addPart, dropPart, PER_TILE, PARTS } from './stands.js';
+import { joinsAt, addPart, absorb, dropPart, mergeable, between, sameKind, fits, PER_TILE, PARTS, SIDE } from './stands.js';
 import { stopTiles, boxOf, DOORS, tileCorners, stationAtTile, stW, stH, inMap, isCut, isRailPassable, railLaneAxis, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, laneAxis, roadJoined, isFlat, tileBase, dgBit, slopeAxis, roadSlopeOk, rawCorners, canFound, foundCost, foundLevel, bridgeAxis, countTiles, isRamp, edgeLevel, railJoined } from './world.js';
 import { railProfile, isDiag, nearSlope, longClimb, FILL_MAX, CLIMB_MAX } from './railslope.js';
 import { railPath } from './railpath.js';
@@ -23,7 +23,7 @@ import { T_MAX } from './curves.js';
 import { forestNear, hasLoadStop } from './production.js';
 import { townOfHouse, houseType, housePop, houseYear } from './towns.js';
 import { styleAt } from './houseart.js';
-import { stationById, stationGone, stationBack } from './trucks.js';
+import { stationById, stationGone, stationBack, vehName } from './trucks.js';
 import { borderInfo, importStationLines, cargoOn, oreAbroad } from './import.js';
 import { breweryInfo, breweryStation } from './brewery.js';
 import { addPlot, canGrow, pitOf, plotCost, plotWhy, sandInfo } from './sandpit.js';
@@ -405,8 +405,9 @@ function paxNote(x, y, s, h = s, R) {
   return t && t.castle ? ' · v dosahu je hrad <b>' + t.name + '</b>, spoj ho s městem a pojedou sem turisté' : t ? ' · v dosahu ' + c.pop + ' obyvatel (' + t.name + '), asi ' + paxPerMonth(c) + ' cestujících měsíčně' : ' · <b>v dosahu nejsou domy</b>, cestující nepřijdou';
 }
 // Směr rovné silnice na poli (x, y) pro průjezdnou zastávku: 'x', 'y', nebo null (křižovatka, zatáčka).
-function straightAxis(x, y) {
-  const link = (a, b) => roadJoined(x, y, a - x, b - y);   // souběžná silnice nevadí, ani depo otočené jinam
+// pax = stavěná zastávka: vedlejší pole u cesty stejného druhu (nebo pole téhož výběru) není odbočka, spojí se s ní.
+function straightAxis(x, y, pax) {
+  const link = (a, b) => { if (!roadJoined(x, y, a - x, b - y)) return false; const c = state.bld[b][a]; return !(c && c !== B.STOP && c !== B.DEPOT && stationAtTile(a, b) && sameKind(stationAtTile(a, b), pax)); };   // souběžná silnice nevadí, ani depo otočené jinam
   const lx = link(x - 1, y) || link(x + 1, y), ly = link(x, y - 1) || link(x, y + 1);
   if (lx && ly) return null;
   return ly || (!lx && (isCut(x, y, 1, 0, true) || isCut(x, y, -1, 0, true))) ? 'y' : 'x';
@@ -416,7 +417,13 @@ export function canPlace(mode, x, y) {
   const st = STATION_TYPES[mode], w = st ? st.size : ghostSize(mode), h = st ? st.sizeH || w : w; for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) if (doomed(a, b)) return { ok: false, msg: 'Tady to nejde: ' + zoneNote(a, b) + '.' };
   return placeAt(mode, x, y);
 }
-function placeAt(mode, x, y) {
+const listOrNull = l => (l.length ? l : null);
+// Je zastávka w × h na poli (x, y) u zdroje zboží (src), nebo aspoň u podniku, přístavu či domů (any)?
+function freightNear(x, y, w, h = w) {
+  const by = l => l.some(([k, c]) => isNear(state.inds[k], c, x, y, w, h)), src = by([['lumber', B.LUMBER], ['coal', B.COAL], ['quarry', B.QUARRY], ['farm', B.FARM], ['well', B.WELL], ['iron', B.IRON], ['hopyard', B.HOPYARD], ['vineyard', B.VINEYARD], ['sandpit', B.SANDPIT]]);
+  return { src, any: src || by([['sawmill', B.SAWMILL], ['brick', B.BRICK], ['mill', B.MILL], ['tower', B.TOWER], ['power', B.POWER], ['smelter', B.SMELTER], ['factory', B.FACTORY], ['brewery', B.BREWERY]]) || nearPort(x, y) || !!catchment(x, y, w, h).houses };
+}
+function placeAt(mode, x, y, loose) {   // loose = pole většího výběru (planStops): dosah a příjezd se posoudí za celou zastávku
   const st = STATION_TYPES[mode];
   let axis; const line = mode === 'subst' || mode === 'exportSub' || mode === 'wind' || mode === 'store' || (st && st.size === 1 && !st.bay) ? null : lineBlocks(x, y, st ? st.size : ghostSize(mode), st ? st.sizeH || st.size : ghostSize(mode)); if (line) return { ok: false, msg: line };   // vedení na stožárech
   if (st && st.air) {   // letiště: rovná volná tráva (bez základu), dráha po ose x
@@ -442,20 +449,65 @@ function placeAt(mode, x, y) {
   if (st && st.size === 1 && !st.bay) {   // průjezdná zastávka
     if (!inMap(x, y) || !state.road[y][x] || state.bld[y][x]) return { ok: false, msg: 'Průjezdná zastávka se staví na <b>silnici</b> (1 pole).' };
     if (!isFlat(x, y) && !canFound(x, y)) return { ok: false, msg: 'Průjezdná zastávka stojí na rovině, nebo na rovném svahu (základem).' };
-    axis = straightAxis(x, y);
+    axis = straightAxis(x, y, !!st.pax);
     if (!axis) return { ok: false, msg: 'Průjezdná zastávka musí stát na <b>rovné silnici</b>, ne na křižovatce ani v zatáčce.' };
   } else if (!freeArea(x, y, 1, true)) return { ok: false, msg: 'Tady to nejde: budova potřebuje volné pole <b>trávy nebo lesa</b> (na rovném svahu se srovná základem).' };
-  else if (st && st.bay && ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => inMap(x + dx, y + dy) && state.road[y + dy][x + dx])) return { ok: false, msg: 'Zastávka u cesty musí stát <b>vedle silnice</b>, ze které do ní auto zajede.' };
+  else if (st && st.bay && !loose && !joinsAt(x, y, !!st.pax, true).length && ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => inMap(x + dx, y + dy) && state.road[y + dy][x + dx])) return { ok: false, msg: 'Zastávka u cesty musí stát <b>vedle silnice</b> nebo vedle jiné své zastávky stejného druhu.' };
   if (mode === 'subst' && subSpot(x, y)) return { ok: false, msg: subSpot(x, y) };
   if (mode === 'exportSub' && exportSpot(x, y)) return { ok: false, msg: exportSpot(x, y) };
   if (RENEW[mode] && renewSpot(mode, x, y)) return { ok: false, msg: renewSpot(mode, x, y) };
   const found = !isFlat(x, y), cut = woodCost(x, y), fcost = cut + (found ? foundCost(x, y, topOf(x, y), COST.foundation) : 0);   // na svahu na základu
   if (state.money < COST[mode] + fcost) return { ok: false, msg: 'Nemáš dost peněz (' + (COST[mode] + fcost) + ' ' + czk() + ').' };
   if (!st) return { ok: true, code: mode === 'railDepot' ? B.RDEPOT : mode === 'subst' ? B.SUBST : mode === 'exportSub' ? B.EXPORT : RENEW[mode] ? RENEW[mode].code : B.DEPOT, found, fcost, cut };
-  if (st.pax) return { ok: true, code: st.bay ? B.PAX : B.STOP, kind: 'pax', axis, found, fcost, cut, join: joinAt(x, y, true, st.bay) };
-  const nearSrc = isNear(state.inds.lumber, B.LUMBER, x, y, st.size) || isNear(state.inds.coal, B.COAL, x, y, st.size) || isNear(state.inds.quarry, B.QUARRY, x, y, st.size) || isNear(state.inds.farm, B.FARM, x, y, st.size) || isNear(state.inds.well, B.WELL, x, y, st.size) || isNear(state.inds.iron, B.IRON, x, y, st.size) || isNear(state.inds.hopyard, B.HOPYARD, x, y, st.size) || isNear(state.inds.vineyard, B.VINEYARD, x, y, st.size) || isNear(state.inds.sandpit, B.SANDPIT, x, y, st.size);
-  if (!nearSrc && !isNear(state.inds.sawmill, B.SAWMILL, x, y, st.size) && !isNear(state.inds.brick, B.BRICK, x, y, st.size) && !isNear(state.inds.mill, B.MILL, x, y, st.size) && !isNear(state.inds.tower, B.TOWER, x, y, st.size) && !isNear(state.inds.power, B.POWER, x, y, st.size) && !isNear(state.inds.smelter, B.SMELTER, x, y, st.size) && !isNear(state.inds.factory, B.FACTORY, x, y, st.size) && !isNear(state.inds.brewery, B.BREWERY, x, y, st.size) && !nearPort(x, y) && !catchment(x, y, st.size).houses) return { ok: false, msg: 'Nákladní zastávka musí stát nejdál <b>3 dlaždice</b> (u vylepšeného podniku až 5) od lesní těžby, uhelného dolu, lomu, pískovny, farmy, chmelnice, vinohradu nebo studny (nakládka), pily, elektrárny, cihelny, mlýna, pivovaru nebo vodojemu (vykládka), domů města (vykládka zboží pro město) či od přístavu (překládka na loď).' };
-  return { ok: true, code: st.bay ? (nearSrc ? B.LOAD : B.UNLOAD) : B.STOP, kind: nearSrc ? 'load' : 'unload', axis, found, fcost, cut, join: joinAt(x, y, false, st.bay) };
+  if (st.pax) return { ok: true, code: st.bay ? B.PAX : B.STOP, kind: 'pax', axis, found, fcost, cut, join: loose ? null : listOrNull(joinsAt(x, y, true, st.bay)) };
+  const { src: nearSrc, any } = freightNear(x, y, st.size), join = loose ? null : listOrNull(joinsAt(x, y, false, st.bay));
+  if (!loose && !join && !any) return { ok: false, msg: 'Nákladní zastávka musí stát nejdál <b>3 dlaždice</b> (u vylepšeného podniku až 5) od lesní těžby, uhelného dolu, lomu, pískovny, farmy, chmelnice, vinohradu nebo studny (nakládka), pily, elektrárny, cihelny, mlýna, pivovaru nebo vodojemu (vykládka), domů města (vykládka zboží pro město) či od přístavu (překládka na loď).' };
+  return { ok: true, code: st.bay ? (nearSrc ? B.LOAD : B.UNLOAD) : B.STOP, kind: nearSrc ? 'load' : 'unload', axis, found, fcost, cut, join };
+}
+
+// ---- velká zastávka: obdélník polí najednou a spojování hotových zastávek (stands.js) ----
+const partsOf = l => l.reduce((n, s) => n + stopTiles(s).length, 0), stands = n => n * PER_TILE + (n * PER_TILE < 5 ? ' vozidla' : ' vozidel');
+const joinText = (l, n) => (l.length > 1 ? 'Spojí <b>' + l.map(s => s.name).join('</b> a <b>') + '</b> do jedné zastávky' : 'Rozšíří <b>' + l[0].name + '</b>') + ', místo bude pro ' + stands(partsOf(l) + n) + ' naráz. ';
+function joined(l) {
+  const [a, ...rest] = l, names = rest.map(s => s.name); rest.forEach(s => { if (state.infoSel && state.infoSel.x === s.x && state.infoSel.y === s.y) state.infoSel = null; absorb(a, s); }); state.trucks.forEach(k => { if (k.out && !k.v) k.queue = 0; });
+  return (names.length ? 'Spojeno: <b>' + names.join('</b>, <b>') + '</b> teď patří k zastávce <b>' + a.name + '</b>, trasy vozidel se přepsaly. Je v ní' : 'Rozšířeno: <b>' + a.name + '</b> má teď') + ' místo pro <b>' + stands(stopTiles(a).length) + ' naráz</b>. Volné místo si vyberou sama.';
+}
+// Náhled obdélníku od a do b: pole na silnici jsou průjezdná, na trávě u cesty. Hotové zastávky stejného druhu, kterých se dotkne, se připojí.
+// Vrací { ok, msg, cost, tiles: [{ x, y, ok, own, c }], join: [zastávky], box }.
+export function planStops(a, b, pax) {
+  const x0 = Math.min(a.x, b.x), y0 = Math.min(a.y, b.y), w = Math.abs(a.x - b.x) + 1, h = Math.abs(a.y - b.y) + 1, tiles = [], at = new Map(), key = (x, y) => x + ',' + y, no = (msg, extra) => ({ ok: false, msg, cost: 0, tiles: tiles.map(t => ({ ...t, ok: false })), join: [], box: null, ...extra }); let why = '', L = null;
+  if (w > SIDE || h > SIDE) { for (let y = y0; y < y0 + Math.min(h, 32); y++) for (let x = x0; x < x0 + Math.min(w, 32); x++) if (inMap(x, y)) tiles.push({ x, y }); return no('Zastávka má nejvýš <b>' + SIDE + ' polí na délku i na šířku</b>.'); }
+  for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
+    if (!inMap(x, y)) continue; const s = state.bld[y][x] && stationAtTile(x, y), own = !!s && sameKind(s, pax), t = { x, y, own: own ? s : null, ok: own }; tiles.push(t); if (own) { L = L === null ? tileTop(x, y) : L; continue; }
+    t.mode = state.road[y][x] ? pax ? 'paxStop' : 'stop' : pax ? 'paxStation' : 'station'; t.c = placeAt(t.mode, x, y, true); if (t.c.ok) t.ok = true; else why = why || t.c.msg;
+  }
+  for (const t of tiles) if (t.ok && !t.own && t.mode.endsWith('tation')) { const l = topOf(t.x, t.y); if (L === null) L = l; if (l !== L) { t.ok = false; why = why || 'Terén je tam <b>jinak vysoko</b>. Srovnej ho nástrojem v nabídce Krajina.'; } }
+  tiles.forEach(t => { if (t.ok) at.set(key(t.x, t.y), t); }); const D = [[1, 0], [-1, 0], [0, 1], [0, -1]], reached = new Set();
+  // jedna souvislá zastávka: od místa, kde tah začal
+  const first = at.get(key(a.x, a.y)) || [...at.values()][0]; if (!first) return no(why || 'Tady zastávka stát nemůže.');
+  const todo = [first]; reached.add(first); while (todo.length) { const t = todo.pop(); for (const [dx, dy] of D) { const q = at.get(key(t.x + dx, t.y + dy)); if (q && !reached.has(q)) { reached.add(q); todo.push(q); } } }
+  tiles.forEach(t => { if (!reached.has(t)) t.ok = false; }); const list = [...reached], fresh = list.filter(t => !t.own), touch = new Set(list.map(t => t.own).filter(Boolean));
+  for (const t of fresh) for (const [dx, dy] of D) { const x = t.x + dx, y = t.y + dy, s = inMap(x, y) && state.bld[y][x] && stationAtTile(x, y); if (s && sameKind(s, pax)) touch.add(s); }
+  const all = [...touch], join = mergeable(all, fresh), box = boxOfTiles([...fresh, ...join.flatMap(stopTiles)]);
+  for (const s of all) for (const q of all) if (s.id < q.id) { const k = between(s, q); if (k) return no('<b>' + s.name + '</b> a <b>' + q.name + '</b> se spojit nedají: jezdí mezi nimi <b>' + vehName(k) + '</b>. Nejdřív mu změň trasu.'); }
+  if (join.length < all.length || !fits([...fresh, ...join.flatMap(stopTiles)])) return no('Zastávka má nejvýš <b>' + PARTS + ' polí</b> a ' + SIDE + ' na délku i na šířku.');
+  if (!fresh.length && join.length < 2) return no('Tady už zastávka stojí. Táhni i na pole <b>vedle</b> ní nebo na sousední zastávku.');
+  if (!join.length && !fresh.some(t => state.road[t.y][t.x] || D.some(([dx, dy]) => inMap(t.x + dx, t.y + dy) && state.road[t.y + dy][t.x + dx]))) return no('Zastávka musí aspoň jedním polem ležet <b>na silnici nebo vedle ní</b>.');
+  if (!pax && !join.length && !freightNear(box.x, box.y, box.w, box.h).any) return no('Nákladní zastávka musí stát nejdál <b>3 pole</b> od podniku, přístavu nebo domů.');
+  const cost = fresh.reduce((n, t) => n + COST[t.mode] + t.c.fcost, 0); if (cost > state.money) return no('Stojí to <b>' + cost + ' ' + czk() + '</b> a tolik peněz nemáš.', { cost });
+  const skip = tiles.length - list.length; return { ok: true, cost, tiles, join, box, msg: (join.length ? joinText(join, fresh.length) : 'Nová zastávka: místo pro ' + stands(fresh.length) + ' naráz. ') + (skip ? 'Vynechá ' + fields(skip) + ' (červeně). ' : '') + 'Pak <b>Potvrdit</b>.' };
+}
+const boxOfTiles = l => boxOf({ x: l[0].x, y: l[0].y, size: 1, more: l.slice(1) });
+export function buildStops(a, b, pax) {
+  const p = planStops(a, b, pax); if (!p.ok) return p; const fresh = p.tiles.filter(t => t.ok && !t.own); let l = p.join, back = '', made = null;
+  for (const t of fresh) {
+    const c = t.c, src = !pax && freightNear(p.box.x, p.box.y, p.box.w, p.box.h).src, code = c.code === B.STOP ? B.STOP : pax ? B.PAX : src ? B.LOAD : B.UNLOAD;
+    clearStale(t.x, t.y); clearWood(t.x, t.y); if (c.found) setFound(t.x, t.y); setBuilding(t.x, t.y, code);
+    if (l.length) addPart(l[0], t.x, t.y, c.axis); else { made = { id: state.nextStationId++, x: t.x, y: t.y, kind: pax ? 'pax' : src ? 'load' : 'unload', size: 1, axis: c.axis || null, rail: false, name: '' }; state.stations.push(made); l = [made]; }
+  }
+  if (p.cost) spend(p.cost, fresh[0].x, fresh[0].y); if (made) { made.name = defaultName(made, pax ? townById(townReach(made).town) : null); back = stationBack(made); }
+  const msg = made ? 'Postavena <b>' + made.name + '</b>, místo pro <b>' + stands(stopTiles(made).length) + ' naráz</b>.' + back : joined(l);
+  state.trucks.forEach(k => { if (k.out && !k.v) k.path = []; }); touchPower(); state.redraw = true; return { ...p, msg };
 }
 
 export const reachType = mode => { const t = STATION_TYPES[mode]; return t && t.air ? t.big ? AIR.reach.big : t.heli ? AIR.reach.heli : AIR.reach.small : undefined; };   // dosah podle nástroje (undefined = běžná zastávka)
@@ -470,7 +522,7 @@ function ghostMessage() {
   const what = STATION_TYPES[g.mode] && STATION_TYPES[g.mode].air ? STATION_TYPES[g.mode].name.toLowerCase() + ' (silnici nepotřebuje)' + paxNote(g.x, g.y, g.size, g.h, reachType(g.mode)) : c.kind === 'pax' ? STATION_TYPES[g.mode].name.toLowerCase() + ' zastávka' + paxNote(g.x, g.y, g.size) : c.kind ? STATION_TYPES[g.mode].name.toLowerCase() + (STATION_TYPES[g.mode].rail ? '' : ' zastávka') + ' (' + KIND_NAMES[c.kind] + ')' : g.mode === 'railDepot' ? 'železniční depo (napoj ho kolejí)' : 'depo';
  const rot = g.face === undefined ? '' : doorNote(g);
   const tbl = STATION_TYPES[g.mode] ? stationInfo(g.x, g.y, g.size, g.h || g.size, { pax: c.kind === 'pax', R: reachType(g.mode) }, COST[g.mode] + c.fcost) : '', fly = STATION_TYPES[g.mode] && STATION_TYPES[g.mode].air ? airportAdvice(g.mode, g.x, g.y) : '';
-  return (c.join ? 'Rozšíření: <b>' + c.join.name + '</b> bude mít ' + stopTiles(c.join).length * PER_TILE + ' + ' + PER_TILE + ' stání. ' : 'Náhled: <b>' + what + '</b>. ') + 'Šipkami posuň místo' + (g.face === undefined ? '' : ', <b>↻</b> otočí vrata') + ', pak <b>Potvrdit</b>' + (c.found ? ' (základ na svahu ' + (c.fcost - c.cut) + ' ' + czk() + woodNote(c.cut) + ')' : c.cut ? ' (kácení lesa ' + c.cut + ' ' + czk() + ')' : '') + '.' + fly + rot + tbl;
+  return (c.join ? joinText(c.join, 1) : 'Náhled: <b>' + what + '</b>. ') + 'Šipkami posuň místo' + (g.face === undefined ? '' : ', <b>↻</b> otočí vrata') + ', pak <b>Potvrdit</b>' + (c.found ? ' (základ na svahu ' + (c.fcost - c.cut) + ' ' + czk() + woodNote(c.cut) + ')' : c.cut ? ' (kácení lesa ' + c.cut + ' ' + czk() + ')' : '') + '.' + fly + rot + tbl;
 }
 function doorNote(g) {
   const [dx, dy] = DOORS[g.face], x = g.x + dx, y = g.y + dy, rail = g.mode === 'railDepot';
@@ -532,7 +584,7 @@ export function confirmGhost() {
   else if (g.mode === 'hq') msg = placeHq(g.x, g.y);
   else if (RENEW[g.mode]) msg = addRenew(g.mode, g.x, g.y);
   else if (g.mode === 'depot' || g.mode === 'railDepot') state.depots.push({ x: g.x, y: g.y, rail: g.mode === 'railDepot', face: g.face });
-  else if (c.join) { addPart(c.join, g.x, g.y, c.axis); state.trucks.forEach(k => { if (k.out && !k.v) k.queue = 0; }); msg = 'Rozšířeno: <b>' + c.join.name + '</b> má teď místo pro <b>' + stopTiles(c.join).length * PER_TILE + (stopTiles(c.join).length > 2 ? ' aut' : ' auta') + ' naráz</b>. Auta si vyberou volné místo sama.'; }
+  else if (c.join) { addPart(c.join[0], g.x, g.y, c.axis); msg = joined(c.join); }
   else {
     const id = state.nextStationId++, st = STATION_TYPES[g.mode];
     state.stations.push({ id, x: g.x, y: g.y, kind: c.kind, size: st.size, axis: c.axis || null, rail: !!st.rail, name: '' });

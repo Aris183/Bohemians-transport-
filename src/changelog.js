@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.216', d: '27. 12. 2026', name: 'Velké zastávky a jejich spojování', items: [
+    'Nákladní i autobusovou zastávku teď ve 3D <b>táhneš obdélníkem</b> jako nádraží, do délky i do hloubky, přes silnici i trávu. Vejde se až 16 polí, tedy 32 vozidel.',
+    'Tahem přes <b>hotové zastávky</b> je spojíš do jedné. Zboží, čekající lidé i trasy vozidel se převedou.',
+    'Auta uvnitř objíždějí obsazená místa. Dvě auta vedle sebe na sousedních místech se už při zajíždění nepřekrývají.',
+  ] },
   { v: '0.215', d: '26. 12. 2026', name: 'Větší zastávky', items: [
     'V nákladní i autobusové zastávce teď stojí <b>dvě vozidla naráz</b> vedle sebe.',
     'Zastávku jde <b>rozšířit</b> jako nádraží: postav další stejného druhu těsně vedle na téže silnici. Vejde se až 6 polí, tedy 12 vozidel, která si volné místo najdou sama.',

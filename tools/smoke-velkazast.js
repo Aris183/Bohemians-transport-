@@ -1,0 +1,48 @@
+// Kontrola velkých zastávek: obdélník do hloubky, spojení hotových zastávek i se zbožím a trasami, provoz uvnitř a tah prstem ve 3D.
+// Spuštění: python3 -m http.server 8765 &   NODE_PATH=$(npm root -g) node tools/smoke-velkazast.js [složka na snímky]
+const { chromium } = require('playwright'), OUT = process.argv[2];
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), bad = [], ok = (c, t, v) => { console.log((c ? 'ok    ' : 'CHYBA ') + t + (v === undefined ? '' : ' ' + JSON.stringify(v))); if (!c) bad.push(t); };
+  const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true })).newPage(); p.on('pageerror', e => ok(false, 'chyba stránky: ' + e.message));
+  await p.addInitScript(() => localStorage.setItem('bohemian-transport-settings', JSON.stringify({ freeOk: true, news: 'off' })));
+  await p.goto('http://localhost:8765/lab/svet.html?hned'); await p.waitForFunction(() => window.SVET && SVET.view.ready, null, { timeout: 90000 });
+  await p.evaluate(async () => {   // louka, silnice, huť s hromadou uhlí poblíž a stálý nedostatek oceli
+    const M = q => import('/src/' + q + '.js'), S = window.S = SVET.state; S.paused = true; S.money = 1e7; window.T = await M('trucks'); window.Bu = await M('buildings'); window.C = await M('config'); window.L = await M('gameLoop'); window.Sv = await M('saves'); window.W = await M('world'); window.Pf = await M('pathfinding');
+    S.trucks = []; for (const k in S.inds) S.inds[k] = S.inds[k].filter(m => m.x > 47 || m.y > 41); for (let y = 12; y < 38; y++) for (let x = 12; x < 46; x++) { for (const g of ['bld', 'rail', 'tunnel', 'bridge', 'hole', 'road', 'house', 'pline', 'stock', 'cut', 'dg', 'wire']) if (S[g]) S[g][y][x] = 0; S.org[y][x] = null; S.map[y][x] = 0; S.hgt[y][x] = 0; }
+    const out = q => q.x < 12 || q.x > 45 || q.y < 12 || q.y > 37; S.stations = S.stations.filter(out); S.depots = S.depots.filter(out); S.towns = S.towns.map(t => t); for (let x = 14; x < 44; x++) S.road[24][x] = 1;
+    window.ind = (t, c, x, y, o) => { const z = C.SIZE[c]; S.inds[t].push({ x, y, lv: 1, ...o }); for (let j = y; j < y + z; j++) for (let i = x; i < x + z; i++) { S.bld[j][i] = c; S.org[j][i] = { x, y }; } };
+    ind('smelter', C.B.SMELTER, 34, 19, { n: 0, ore: 0, coal: 0, steel: 0 }); ind('coal', C.B.COAL, 17, 20, { coal: 9000, reserve: 90000, mined: 0 }); ind('factory', C.B.FACTORY, 17, 26, { n: 0, steel: 0, goods: 0 });
+    window.put = (mode, x, y) => { S.mode = mode; S.ghost = { mode, x, y, size: 1 }; const note = Bu.canPlace(mode, x, y), m = Bu.confirmGhost(); S.mode = null; S.ghost = null; return m || note.msg; };
+    window.truck = (n, cargo, x, face, to) => { const k = { id: 800 + n, type: 'truck', cargo, model: 'praga_l', x, y: 24, v: 0, face, path: [], wait: 0, load: 0, orders: to.map(s => ({ id: s.id })), oi: 0, out: true, firstOut: 0, home: { x: 14, y: 24 }, built: S.day, odo: 0, driven: 0, cond: 100, broken: 0, breaks: 0 }; S.trucks.push(k); return k; };
+    window.go = (n, f) => { for (let i = 0; i < n; i++) { S.trucks.forEach(k => { k.cond = 100; k.broken = 0; T.stepTruck(k); }); if (f && f(i)) return i; } return -1; };
+    window.at = (x, y) => S.stations.find(s => W.stopTiles(s).some(q => q.x === x && q.y === y)); window.still = s => S.trucks.filter(k => !k.path.length && W.stopTiles(s).some(q => Math.hypot(q.x - k.x, q.y - k.y) < 0.3));
+    SVET.world.reset();
+  });
+  const a = await p.evaluate(() => {   // obdélník 3×3 pod silnicí: do dvou řad se jezdí přes první
+    const out = {}; put('stop', 19, 24); const pl = Bu.planStops({ x: 34, y: 25 }, { x: 36, y: 27 }, false); out.plan = [pl.ok, pl.msg, pl.cost]; const r = Bu.buildStops({ x: 34, y: 25 }, { x: 36, y: 27 }, false), H = at(35, 27), A = at(19, 24); out.msg = r.msg; if (!H) return out; out.n = W.stopTiles(H).length;
+    for (let i = 0; i < 12; i++) truck(i, 'steel', 21 + i, 0, [H, A]); out.t = go(6000, () => still(H).length > 11); out.stand = still(H).length; const cnt = {}; S.trucks.forEach(k => { const q = Math.round(k.x) + ',' + Math.round(k.y); cnt[q] = (cnt[q] || 0) + 1; }); out.max = Math.max(...Object.values(cnt)); out.over = S.trucks.flatMap((k, i) => S.trucks.slice(i + 1).filter(q => Math.hypot(k.x - q.x, k.y - q.y) < 0.4 && k.face === q.face && Math.abs((k.side || 0) - (q.side || 0)) < 0.6).map(q => [k.id, q.id])); out.deep = S.trucks.filter(k => Math.round(k.y) === 27).length;
+    const sm = S.inds.smelter.at(-1); sm.steel = 900; const f = S.inds.factory.at(-1), s0 = f.steel + f.n; out.go = go(9000, i => { if (i % 40 === 0) sm.steel = 900; return S.trucks.every(k => (k.earned || 0) > 0); }); out.steel = f.steel + f.n - s0; out.idle = S.trucks.filter(k => !(k.earned > 0)).map(k => [k.x, k.y, k.load, k.queue]); return out;
+  });
+  ok(a.n === 9 && a.plan[0], 'obdélník 3×3 je jedna zastávka', [a.plan, a.msg]); ok(a.stand === 12 && a.max <= 2 && !a.over.length && a.deep >= 3, '12 aut stojí uvnitř, nejvýš 2 na poli, i v zadní řadě', [a.t, a.stand, a.max, a.deep, a.over]); ok(a.go >= 0, 'všech 12 aut vyjede, doveze a dostane zaplaceno', [a.go, a.steel, a.idle]);
+  if (OUT) { await p.evaluate(() => { SVET.world.reset(); SVET.view.fixed = true; SVET.rig.look(35.5, 26, 60, 0.5, 0.8, true); }); await p.waitForTimeout(1500); await p.screenshot({ path: OUT + '/velka1.png' }); }
+  const c = await p.evaluate(() => {   // spojení hotových: průjezdná + u cesty + druhá strana silnice; sklad a trasy
+    S.trucks = []; const out = {}, H = at(35, 27); for (const x of [33, 37]) put('stop', x, 24); const P = at(33, 24), Q = at(37, 24); out.apart = P !== Q && P !== H && Q !== H; P.cs = { steel: [{ n: 7, src: P.id, legs: [] }] }; H.cs = { steel: [{ n: 5, src: H.id, legs: [] }] };
+    const A = at(19, 24), k = truck(1, 'steel', 25, 0, [P, A]), n = S.stations.length, pl = Bu.planStops({ x: 33, y: 24 }, { x: 37, y: 24 }, false); out.plan = pl.msg; const m0 = S.money, r = Bu.buildStops({ x: 33, y: 24 }, { x: 37, y: 24 }, false); out.msg = r.msg; out.paid = m0 - S.money; out.cost = pl.cost; out.gone = n - S.stations.length; out.same = at(33, 24) === H && at(37, 24) === H; out.n = W.stopTiles(H).length; out.cs = H.cs.steel.map(l => [l.n, l.src === H.id]); out.order = k.orders[0].id === H.id;
+    truck(2, 'steel', 27, 0, [H, A]); S.inds.smelter.at(-1).steel = 300; out.t = go(5000, () => S.trucks.every(q => q.earned > 0)); out.through = !!SVETbfs(20, 24, 42, 24); return out; function SVETbfs(x, y, u, v) { return Pf.bfs(x, y, (a, b) => a === u && b === v); }
+  });
+  ok(c.apart && c.gone === 2 && c.same, 'tah přes hotové zastávky je spojí', c); ok(c.n === 14 && c.paid === c.cost && c.cs.length === 2 && c.cs.every(l => l[1]) && c.order, 'zůstane sklad zboží i trasa, platí se jen nová pole', [c.n, c.paid, c.cs]); ok(c.t >= 0 && c.through, 'auta dál jezdí a silnice je průjezdná', c.t);
+  const d = await p.evaluate(() => {   // co nejde
+    const out = {}, f = (a, b, c, d, pax = false) => { const r = Bu.planStops({ x: a, y: b }, { x: c, y: d }, pax); return [r.ok, r.msg.replace(/<[^>]*>/g, '')]; }; out.far = f(20, 30, 21, 31); out.big = f(20, 14, 30, 15); out.pax = f(34, 25, 36, 27, true); S.trucks = []; put('stop', 31, 24); const H = at(35, 25), R = at(31, 24); truck(1, 'steel', 25, 0, [R, H]); out.between = f(31, 24, 33, 24); S.trucks = []; S.money = 10; out.poor = f(34, 21, 32, 24); S.money = 1e7;
+    const n = W.stopTiles(H).length; Bu.commitLine('bulldoze', { x: 35, y: 26 }, { x: 35, y: 26 }); out.raze = n - W.stopTiles(H).length; return out;
+  });
+  ok(['far', 'big', 'pax', 'between', 'poor'].every(k => !d[k][0] && d[k][1]) && /jezdí mezi nimi/.test(d.between[1]), 'co nejde, má srozumitelný důvod', d); ok(d.raze === 1, 'bourat jde po polích');
+  // skutečný tah prstem ve 3D: náhled, cena, potvrzení
+  await p.evaluate(() => { S.trucks = []; S.mode = null; for (let y = 24; y < 28; y++) for (let x = 30; x < 39; x++) if (S.bld[y][x]) Bu.commitLine('bulldoze', { x, y }, { x, y }); for (let x = 30; x < 39; x++) S.road[24][x] = 1; SVET.world.reset(); SVET.view.fixed = true; SVET.rig.look(34, 25, 90, 0.785, 1.1, true); }); await p.waitForTimeout(1200);
+  await p.click('#tools [data-g="roads"]'); await p.waitForTimeout(150); await p.click('#subtools [data-k="stGoods"]'); await p.waitForTimeout(150);
+  const spot = async (x, y) => p.evaluate(async ([x, y]) => { const m = await import('/lab/world3d/main.js'), l = await import('/lab/world3d/land.js'), o = {}; m.project((x + 0.5) * l.M, l.groundY(x + 0.5, y + 0.5), (y + 0.5) * l.M, o); return o; }, [x, y]);
+  const s0 = await spot(34, 25), s1 = await spot(36, 26); await p.mouse.move(s0.x, s0.y); await p.mouse.down(); await p.mouse.move((s0.x + s1.x) / 2, (s0.y + s1.y) / 2, { steps: 4 }); await p.mouse.move(s1.x, s1.y, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(300);
+  const u = await p.evaluate(() => ({ note: document.getElementById('note').textContent, ok: document.getElementById('pOk').textContent, dis: document.getElementById('pOk').disabled })); if (OUT) await p.screenshot({ path: OUT + '/velka2.png' });
+  await p.click('#pOk'); await p.waitForTimeout(500); const v = await p.evaluate(() => { const H = at(35, 26); return [H ? W.stopTiles(H).length : 0, document.body.className, S.mode]; }); if (OUT) await p.screenshot({ path: OUT + '/velka3.png' });
+  ok(!u.dis && v[0] === 6 && !/rect|placing/.test(v[1]), 'tah prstem ve 3D: náhled s cenou a stavba po potvrzení', [u, v]);
+  console.log(bad.length ? 'CHYBA: ' + bad.join('; ') : 'OK: velké zastávky'); await b.close(); process.exit(bad.length ? 1 : 0);
+})();

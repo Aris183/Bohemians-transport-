@@ -28,8 +28,8 @@ export const TOOLS = [
     { key: 'road', name: 'Silnice', help: () => 'Táhni jedním prstem: rovná silnice, ' + COST.road + ' ' + czk() + ' za pole. Tah <b>přes vodu</b> na druhý břeh nabídne most. Dva prsty hýbou mapou a tah zruší.' },
     { key: 'bridge', name: 'Most', help: () => 'Táhni od <b>břehu</b> přes vodu nebo údolí na druhou stranu. Po puštění vybereš typ mostu.' },
     { key: 'tunnel', name: 'Tunel', help: () => 'Klepni na <b>rovný svah</b> u paty kopce a výjezd se najde sám, nebo táhni přes kopec. ' + COST.tunnel + ' ' + czk() + ' za pole, modře vidíš trasu pod kopcem.' },
-    { key: 'stGoods', name: 'Nákladní zastávka', place: true, help: () => 'Klepni na <b>rovnou silnici</b> (průjezdná zastávka) nebo <b>vedle ní</b> (zastávka u cesty), nejdál 3 pole od podniku.' },
-    { key: 'stPax', name: 'Osobní zastávka', place: true, help: () => 'Klepni ve městě na <b>rovnou silnici</b> (průjezdná zastávka) nebo <b>vedle ní</b> (zastávka u cesty). Cestující chodí z domů do 3 polí.' },
+    { key: 'stGoods', name: 'Nákladní zastávka', place: true, help: () => 'Klepni na <b>rovnou silnici</b> (průjezdná zastávka) nebo <b>vedle ní</b> (zastávka u cesty), nejdál 3 pole od podniku. Velkou zastávku <b>táhni obdélníkem</b>, tahem přes hotové je spojíš.' },
+    { key: 'stPax', name: 'Osobní zastávka', place: true, help: () => 'Klepni ve městě na <b>rovnou silnici</b> (průjezdná zastávka) nebo <b>vedle ní</b> (zastávka u cesty). Cestující chodí z domů do 3 polí. Velkou zastávku <b>táhni obdélníkem</b>.' },
     { key: 'depot', name: 'Depo', place: true, help: () => 'Klepni na <b>volnou trávu vedle silnice</b>. Auta a autobusy pak koupíš klepnutím na hotové depo.' },
   ] },
   { group: 'rails', name: 'Železnice', icon: 'rail', tools: [
@@ -73,7 +73,7 @@ export const drawGrid = focus;   // mřížku kreslí materiál krajiny (gridvie
 // Bourání jednoho pole: zvýrazní se celá stavba, most nebo tunel, který by zmizel.
 function target(t, plan) {
   const i = inspectDemolish(t, false), b = state.bld[t.y][t.x], o = state.org[t.y][t.x], s = b && stationAtTile(t.x, t.y); let list = i.run || [t];
-  if (b && o) { const x0 = s ? s.x : o.x, y0 = s ? s.y : o.y, w = s ? stW(s) : SIZE[b], h = s ? stH(s) : bldH(b); list = []; for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) list.push({ x, y }); }
+  if (b && o && s && s.more) list = [o]; else if (b && o) { const x0 = s ? s.x : o.x, y0 = s ? s.y : o.y, w = s ? stW(s) : SIZE[b], h = s ? stH(s) : bldH(b); list = []; for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) list.push({ x, y }); }
   return { ...plan, count: 1, why: i.msg, tiles: list.map(q => ({ x: q.x, y: q.y, ok: plan.ok > 0 })) };
 }
 // Náhled do světa: pole na terénu, most ve výšce mostovky, tunel pod kopcem, srovnaná plocha v nové výšce.

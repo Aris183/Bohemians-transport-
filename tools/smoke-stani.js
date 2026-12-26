@@ -26,7 +26,7 @@ const { chromium } = require('playwright'), OUT = process.argv[2];
   ok(a.n === 2 && a.lanes[0] * a.lanes[1] < 0, 'průjezdná zastávka: dvě auta stojí vedle sebe', a);
   // rozšíření: třetí auto s uhlím nezůstane stát za nimi
   const c = await p.evaluate(() => {
-    const H = at(35, 24), A = at(19, 24), n = S.stations.length, out = { before: Bu.canPlace('stop', 36, 24).join === H, msg: put('stop', 36, 24) }; out.same = S.stations.length === n && at(36, 24) === H && H.more.length === 1;
+    const H = at(35, 24), A = at(19, 24), n = S.stations.length, out = { before: (Bu.canPlace('stop', 36, 24).join || [])[0] === H, msg: put('stop', 36, 24) }; out.same = S.stations.length === n && at(36, 24) === H && H.more.length === 1;
     const k = truck(3, 'coal', 19, 0, [A, H]), smelt = S.inds.smelter[S.inds.smelter.length - 1], c0 = smelt.coal; out.t = go(3000, () => smelt.coal > c0); out.coal = smelt.coal - c0; out.wait = still(H).length; out.st = S.trucks.map(k => [+k.x.toFixed(2), k.load]);
     const all = [4, 5, 6].map(i => truck(i, 'coal', 19 + i, 0, [A, H])); void all; const c1 = smelt.coal; go(6000); out.more = smelt.coal - c1; out.stuck = S.trucks.filter(k => k.cargo === 'coal' && !(k.odo > 20)).length; return out;
   });
@@ -45,7 +45,7 @@ const { chromium } = require('playwright'), OUT = process.argv[2];
     S.trucks = []; const H = at(35, 25), id = H.id, out = {}; Bu.commitLine('bulldoze', { x: 35, y: 25 }, { x: 35, y: 25 }); out.keep = at(36, 25) === H && H.x === 36 && !H.more && H.id === id && !at(35, 25); put('station', 35, 25); out.back = W.stopTiles(H).length;
     const n = S.stations.length; put('paxStop', 34, 24); put('stop', 33, 24); out.apart = S.stations.length - n; out.near = T.townOfStop ? 1 : 0; const txt = Sv.gameText(); out.saved = JSON.parse(txt).stations.find(s => s.id === id).more.length; for (let i = 0; i < 9; i++) put('station', 37 + i, 25); out.max = W.stopTiles(H).length; return out;
   });
-  ok(e.keep && e.back === 2, 'zbourané první pole nechá zbytek stát', e); ok(e.apart === 2, 'osobní a nákladní se nespojí', e.apart); ok(e.saved === 1 && e.max === 6, 'uložení a nejvýš 6 polí', [e.saved, e.max]);
+  ok(e.keep && e.back === 2, 'zbourané první pole nechá zbytek stát', e); ok(e.apart === 2, 'osobní a nákladní se nespojí', e.apart); ok(e.saved === 1 && e.max === 8, 'uložení a nejvýš 8 polí na délku', [e.saved, e.max]);
   await p.evaluate(() => { SVET.world.reset(); SVET.view.fixed = true; SVET.rig.look(37.5, 25, 60, 0.5, 0.8, true); }); await p.waitForTimeout(1500); if (OUT) await p.screenshot({ path: OUT + '/stani2.png' });
   console.log(bad.length ? 'CHYBA: ' + bad.join('; ') : 'OK: stání zastávek'); await b.close(); process.exit(bad.length ? 1 : 0);
 })();

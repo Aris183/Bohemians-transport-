@@ -177,7 +177,7 @@ Terén nejde měnit pod budovou, silnicí, mostem ani u vody (ani na rozích, kt
 |---|---|---|
 | 🚚 **Nákl. průjezdná** | 240 Kč | 1 pole na **rovné silnici** (ne na křižovatce ani v zatáčce), nejdál 3 pole od lesní těžby nebo pily. Auto jí projede ve svém pruhu a zastaví na ní. Z boku se na ni vjet nedá. |
 | 🚌 **Osob. průjezdná** | 240 Kč | 1 pole na rovné silnici, kdekoli. |
-| 🚚🚌 **Nákl. / Osob. u cesty** | 200 Kč | 1×1 na rovné **trávě vedle silnice**: auto do ní z cesty zajede a otočí se (jako v depu). Pravidla vzdálenosti jsou stejná jako u průjezdných. **Rozšíření:** na pole se vejdou 2 vozidla vedle sebe; další zastávka stejného druhu těsně vedle na téže silnici se přidá k první (nejvýš 6 polí). |
+| 🚚🚌 **Nákl. / Osob. u cesty** | 200 Kč | 1×1 na rovné **trávě vedle silnice**: auto do ní z cesty zajede a otočí se (jako v depu). Pravidla vzdálenosti jsou stejná jako u průjezdných. **Rozšíření:** na pole se vejdou 2 vozidla vedle sebe; další zastávka stejného druhu těsně vedle se přidá k první. **Velká zastávka:** ve 3D tah obdélníkem přes silnici i trávu (nejvýš 16 polí, 8 na délku), tah přes hotové zastávky je spojí i se zbožím, lidmi a trasami. |
 
 Nákladní zastávka u lesní těžby je **nakládka** (modrá střecha), u pily **vykládka** (oranžová); ta samá zastávka u pily slouží i jako nakládka prken. Nákladní zastávku lze postavit i do 3 polí od domů města: tam se **vykládají prkna** pro město. Osobní zastávky (zelená střecha) sbírají cestující z domů do 3 polí; nad zastávkou je počet čekajících. Po klepnutí se ukáže náhled, šipkami ho doladíš a stiskneš **Potvrdit**. Zbouráním průjezdné zastávky silnice pod ní zůstane.
 
@@ -448,6 +448,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `../tools/smoke-fill.js` | Kontrola zasypání vody: tah prstem, cena, zákaz pod mostem, stavba na nové půdě, uložení. |
 | `../tools/smoke-nakladka.js` | Prkna z pily hned u města, vycouvání po náraze, rozšíření vody. |
 | `../tools/smoke-stani.js` | Dvě auta naráz v zastávce, rozšíření a bourání po polích, čekající auta neblokují ostatní. |
+| `../tools/smoke-velkazast.js` | Velká zastávka: obdélník do hloubky, spojení hotových, provoz uvnitř, tah prstem ve 3D. |
 | `../tools/smoke-controls.js` | Kontrola ovládání: zbouraná a znovu postavená zastávka v trase, výkup kolejí v mínusu, zpráva nezakrývá panel, trasa a délka hotového vlaku, nechtěný oblouk. |
 | `../tools/smoke-build3d.js` | Stavění ve 3D světě: tahy dotykem i myší, stejný výsledek jako ve 2D, zákazy, bourání, kamera dvěma prsty, zrušení tahu, uložení. |
 | `../tools/smoke-map3d.js` | Přehledová mapa 3D světa dotykem: filtr druhů a zboží, přesun kamery na podnik, popisky, zapamatování volby, mapa 256. |
@@ -509,7 +510,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `weatherart.js` | Kapky a vločky přes obraz mapy i kabiny. |
 | `treeart.js` | Vzhled stromů na mapě: druhy, barvy, stíny a jejich rozmístění na poli. |
 | `overtake.js`, `swap.js` | Předjíždění a otáčení aut na konečné; výměna starých aut a autobusů za nové. |
-| `stands.js` | Stání silničních zastávek: dvě vozidla na pole, rozšíření o další pole (`st.more`), výběr volného místa. |
+| `stands.js` | Stání silničních zastávek: dvě vozidla na pole, rozšíření o další pole (`st.more`), spojování zastávek, výběr volného místa. |
 | `sights.js`, `squares.js`, `praha.js`, `suchdol.js`, `cities.js`, `castles.js`, `hrady.js`, `sightinfo.js` | Památky a jejich umístění, náměstí, Praha, Suchdol nad Lužnicí, stavby a jména měst, hrady s turisty, texty panelů. |
 | `houseart.js` | Podoby domů podle roku stavby (38 stylů, hotové obrázky v mezipaměti). Rok stavby je v mřížce `state.hyr` (rok − 1700), předlohy v `NAVRH-fotky-domu.md`. |
 | `railslope.js` | Výškový průběh kolejí ve svahu: násep, stoupání, cena, zákaz prudkých míst (šikmé koleje, oblouky a rovné koleje, které na ně navazují). |
