@@ -251,3 +251,7 @@ export function deckHeight(type, u, len, flat) {
 export const btype = v => v > 3 ? v - 3 : v;   // 4–6 = železniční most téhož typu jako 1–3
 // Výška (v hladinách), ve které leží mostovka mostu přes údolí; u mostů přes vodu 0 (hladina).
 export const bridgeBase = (x, y) => state.bridge[y][x] && state.fnd[y][x] ? state.fnd[y][x] - 1 : 0;
+// Leží pole hned za koncem slepé ulice, v jejím směru? Město tam dům nepostaví, aby šla ulice prodloužit a napojit na silnici hráče.
+export const streetEnd = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
+  const rd = (a, b) => inMap(a, b) && !!state.road[b][a], a = x - dx, b = y - dy; return rd(a, b) && rd(a - dx, b - dy) && !rd(a + dy, b + dx) && !rd(a - dy, b - dx);
+});

@@ -53,9 +53,9 @@ const { chromium } = require('playwright'); const URL0 = 'http://localhost:8765'
   // 5. změna mapy přestaví jen dotčené bloky
   const ch = await p.evaluate(async () => { const S = SVET.state, w = SVET.world, s = ms => new Promise(f => setTimeout(f, ms)); S.paused = true; SVET.rig.follow = null; SVET.rig.look(40, 30, 300, Math.PI / 4, 0.6, true); await s(3000); const n = SVET.stats.builds; S.road[27][39] = 1; await s(3500); const a = SVET.stats.builds - n; S.road[27][39] = 0; await s(3500); const c = SVET.stats.builds - n - a; S.paused = false; return [a, c, SVET.stats.last]; }); ok(ch[0] >= 1 && ch[0] <= 2 && ch[1] >= 1 && ch[1] <= 2, 'po změně pole se přestavělo bloků: ' + ch);
 
-  // 6. výkon na velké mapě
+  // 6. výkon na velké mapě (limit 430 000 od 0.223: stejné číslo mapy dá 1 082 domů místo 891, trojúhelníků je o 3 % víc)
   const perf = []; for (const d of [140, 420, 3300]) { if (!perf.length) { await p.evaluate(async () => { (await import('/lab/world3d/main.js')).start({ size: 256, seed: 11, terrain: 'mountains', towns: 'many', industry: 'many', water: 'mid' }); const t = SVET.state.towns[0]; window.T0 = [t.x, t.y]; }); await ready(); } await p.evaluate(d => { const a = d > 1000 ? [128, 128] : T0; SVET.rig.look(a[0], a[1], d, Math.PI / 4, Math.PI / 6, true); }, d); await wait(1200); await ready(); await wait(1200); let c = 0, t = 0; for (let i = 0; i < 5; i++) { await wait(200); const f = await p.evaluate(() => SVET.frame); c = Math.max(c, f.calls); t = Math.max(t, f.tris); } perf.push([d, c, t]); } await shot('velka');
-  ok(perf.every(q => q[1] <= 150), 'moc volání kreslení: ' + JSON.stringify(perf)); ok(perf[0][2] < 260000 && perf[1][2] < 300000 && perf[2][2] < 420000, 'moc trojúhelníků: ' + JSON.stringify(perf));
+  ok(perf.every(q => q[1] <= 150), 'moc volání kreslení: ' + JSON.stringify(perf)); ok(perf[0][2] < 260000 && perf[1][2] < 300000 && perf[2][2] < 430000, 'moc trojúhelníků: ' + JSON.stringify(perf));
 
   // 6a. automatická kvalita: výpočet nad smyšlenými snímky (hodina hry), potom opravdové ubrání při brzděném kreslení
   const aq = await p.evaluate(async () => {

@@ -5,7 +5,7 @@
 import { mapSide, N, NY, T, B, TOWN_COUNTS, TOWN_SIZES, HOUSE_POP } from './config.js';
 import { state } from './state.js';
 import { reserved } from './zones.js';
-import { DOORS, inMap, isFlat, roadSlopeOk, setBuilding, tileCorners } from './world.js';
+import { DOORS, inMap, isFlat, roadSlopeOk, setBuilding, tileCorners, streetEnd } from './world.js';
 import { placeSight } from './sights.js';
 import { makeRng } from './generation.js';
 import { dress, laySquare, lowerTown, mains, planOf, squareSide } from './squares.js';
@@ -84,7 +84,7 @@ export function pickType(kind, t, rng) {
 // Postaví město se středem (cx, cy). Vrací záznam města, nebo null, když se nepostavil žádný dům.
 // opt.plan = půdorys (squares.js); bez něj, nebo když se náměstí nevejde, má město kříž ulic jako dřív (tak ho staví i Testovací svět). opt.praha = Praha.
 export function buildTown(id, name, kind, cx, cy, rng, opt = {}) {
-  const dens = TOWN_SIZES[kind].dens, r = opt.r || TOWN_SIZES[kind].r, roads = [], hgt0 = opt.plan ? state.hgt.map(q => q.slice()) : null, sights0 = (state.sights || []).length, stub = { id, name, kind, r, x: cx, y: cy, plan: opt.plan };
+  const dens = TOWN_SIZES[kind].dens, r = opt.r || TOWN_SIZES[kind].r, roads = [], back = opt.plan ? remember(cy, r + 14) : null, stub = { id, name, kind, r, x: cx, y: cy, plan: opt.plan };
   const sq = opt.plan && opt.plan !== 2 ? laySquare(opt.plan, kind, cx, cy, rng, roads, opt.praha ? [3, 3] : null) : null; if (opt.praha && !sq) return null;
   if (sq) { cx = stub.x = sq.x + (sq.w >> 1); cy = stub.y = sq.y + (sq.h >> 1); stub.sq = [sq]; } else roads.push({ x: cx, y: cy });
   for (let b = cy - r; b <= cy + r; b++) for (let a = cx - r; a <= cx + r; a++)   // les ve městě se vykácí
@@ -117,7 +117,8 @@ export function buildTown(id, name, kind, cx, cy, rng, opt = {}) {
     if (d > r + 0.5 || !usable(a, b) || state.road[b][a]) continue;
     const c = tileCorners(a, b); if (Math.max(...c) - Math.min(...c) > 1) continue;   // dům smí i na mírný svah (stojí na podezdívce)
     if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => inMap(a + dx, b + dy) && state.road[b + dy][a + dx] === 2)) continue;
-    spots.push({ x: a, y: b, d, dist: d, side: sq ? squareSide(a, b) : -1 });
+    const side = sq ? squareSide(a, b) : -1; if (side < 0 && streetEnd(a, b)) continue;   // konec ulice zůstane volný
+    spots.push({ x: a, y: b, d, dist: d, side });
   }
   spots.sort((p, q) => p.d - q.d);
   let pop = 0, houses = 0;
@@ -128,7 +129,7 @@ export function buildTown(id, name, kind, cx, cy, rng, opt = {}) {
   const churchKind = opt.plan ? 1 : 2; if (kind >= churchKind && spots.length && !stub.church) { const i = sq ? Math.max(0, spots.findIndex(q => q.side >= 0 && atCorner(sq, q))) : 0; church = spots[i]; spots.splice(i, 1); put(church, 5); }   // větší město má u středu kostel
   if (sq) spots.filter(s => s.side >= 0).forEach(s => put(s, kind ? 3 : 1));   // strany náměstí jsou zastavěné celé, řadovými domy
   spots.forEach(s => { if (s.side >= 0) return; const t = s.d / r; if (rng() < dens * (1 - 0.45 * t)) put(s, pickType(kind, t, rng)); });
-  if (houses < 2 && hgt0) { undoTown(cx, cy, r, hgt0, sights0); return null; }
+  if (houses < 2 && back) { back(); return null; }   // město bez domů zase zmizí i s náměstím a ulicemi
   if (houses < 2) {   // bez domů město nevznikne (vrátí se ulice i osamělý dům)
     roads.forEach(t => { state.road[t.y][t.x] = 0; });
     spots.forEach(s => { if (state.house[s.y][s.x]) { state.bld[s.y][s.x] = 0; state.org[s.y][s.x] = null; state.house[s.y][s.x] = 0; state.hyr[s.y][s.x] = 0; } });
@@ -143,9 +144,11 @@ export function buildTown(id, name, kind, cx, cy, rng, opt = {}) {
 
 const squareYear = (x, y, kind) => { const h = Math.sin(x * 71.3 + y * 29.7 + 1.7) * 9217.31, r = h - Math.floor(h); return kind ? 1701 + Math.floor(r * 179) : Math.min(state.startYear - 1, 1820 + Math.floor(r * 75)); };   // domy u náměstí jsou staré
 const atCorner = (sq, s) => { const dx = Math.min(Math.abs(s.x - sq.x), Math.abs(s.x - sq.x - sq.w + 1)), dy = Math.min(Math.abs(s.y - sq.y), Math.abs(s.y - sq.y - sq.h + 1)); return s.x < sq.x || s.x >= sq.x + sq.w ? dy === 0 : dx === 0; };
-function undoTown(cx, cy, r, hgt, n) {   // město bez domů zase zmizí i s náměstím
-  state.hgt = hgt; state.sights.length = n; const R = r + 8;
-  for (let y = Math.max(0, cy - R); y <= Math.min(NY - 1, cy + R); y++) for (let x = Math.max(0, cx - R); x <= Math.min(N - 1, cx + R); x++) { const b = state.bld[y][x]; if (b === B.PLAZA || b === B.SIGHT || b === B.HOUSE) { state.bld[y][x] = 0; state.org[y][x] = null; state.house[y][x] = 0; state.hyr[y][x] = 0; } if (state.road[y][x] === 2) state.road[y][x] = 0; }
+// Zapamatuje si řady kolem města a vrátí funkci, která je dá přesně zpátky. (Dřív se mazal celý čtverec a s ním i kus sousedního města.)
+const LAYERS = ['bld', 'org', 'house', 'hyr', 'road', 'map', 'stock'];
+function remember(cy, R) {
+  const hgt = state.hgt.map(q => q.slice()), n = (state.sights || []).length, y0 = Math.max(0, cy - R), y1 = Math.min(NY, cy + R + 1), old = LAYERS.map(k => state[k].slice(y0, y1).map(q => q.slice()));
+  return () => { state.hgt = hgt; state.sights.length = n; LAYERS.forEach((k, i) => old[i].forEach((q, j) => { state[k][y0 + j] = q; })); };
 }
 
 // Vytvoří města na nové mapě (po podnicích). level = klíč z TOWN_COUNTS.
