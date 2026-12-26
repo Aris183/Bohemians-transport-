@@ -1,6 +1,7 @@
 // Firma hráče a její sídlo (jako v OpenTTD): název, logo, barva a jedna budova 2×2, která roste s hodnotou firmy.
 // state.firm = { name ('' = výchozí), logo (číslo v LOGOS), color (číslo v FIRM_COLORS), hq: null nebo { x, y, lv 1–5, y0 rok podoby }, log: [{ y, t }] události do novin }.
 // Nic neví o obrazovce: panel je v hqui.js, kresba budovy a znaků v hqart.js, model pro 3D v cabtown.js.
+import { czk } from './currency.js';
 import { B, N, SIZE, priceOf, KEEP_CLEAR_DAYS } from './config.js';
 import { state, notify } from './state.js';
 import { yearOf } from './eras.js';
@@ -57,7 +58,7 @@ export function hqMonthly() {
 }
 
 // ---- texty ----
-const kc = n => Math.round(n).toLocaleString('cs-CZ') + ' Kč';
+const kc = n => Math.round(n).toLocaleString('cs-CZ') + ' ' + czk();
 const KINDS = [['🚚', 'nákladní auta', k => k.type === 'truck' && !k.air && !k.heli && !k.ship], ['🚌', 'autobusy', k => k.type === 'bus' && !k.air && !k.heli && !k.ship], ['🚢', 'lodě', k => !!k.ship], ['🚆', 'vlaky', k => k.type === 'train'], ['✈️', 'letadla', k => k.air && !k.heli], ['🚁', 'vrtulníky', k => k.heli]];
 export function firmLines() {
   const q = firm().hq, v = playerValue(), yr = (state.fin ? state.fin.hist : []).slice(0, 12).reduce((s, m) => s + operProfit(m), 0), cars = KINDS.map(([i, n, f]) => [i, n, state.trucks.filter(k => !k.fun && f(k)).length]).filter(c => c[2]);

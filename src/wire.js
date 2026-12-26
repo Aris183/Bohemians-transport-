@@ -1,5 +1,6 @@
 // Elektrifikace tratí: stavba a odstranění troleje. Simulace, nezná obrazovku. Mřížka state.wire[y][x] = 1 tam, kde nad kolejí visí trolej.
 // Stožáry se neukládají, dopočítají se při kreslení. Elektrická lokomotiva jezdí jen pod trolejí (pathfinding.js, trucks.js).
+import { czk } from './currency.js';
 import { state } from './state.js';
 import { COST, DEMOLISH_COST, B } from './config.js';
 import { bfs } from './pathfinding.js';
@@ -37,18 +38,18 @@ export function planWire(a, b) {
   if (!path || !path.length) return { mode: 'wire', tiles: [{ x: b.x, y: b.y, ok: false }], cost: 0, ok: 0, msg: 'Trolej se táhne <b>po kolejích</b>: začni na koleji a skonči na koleji, která s ní souvisí.' };
   const remove = path.every(t => state.wire[t.y][t.x]), need = path.filter(t => remove || !state.wire[t.y][t.x]), cost = need.length * (remove ? DEMOLISH_COST.wire : COST.wire), rich = state.money >= cost;
   return { mode: 'wire', tiles: path.map(t => ({ x: t.x, y: t.y, ok: rich })), cost, ok: rich ? path.length : 0, remove, need,
-    msg: !rich ? 'Na trolej chybí peníze (' + cost + ' Kč).' : remove ? '<b>Odstranit trolej:</b> ' + need.length + ' polí, výkup mědi +' + (-cost) + ' Kč. Pusť prst.'
-      : '<b>Trolej:</b> ' + need.length + ' polí za ' + cost + ' Kč' + (path.length > need.length ? ' (' + (path.length - need.length) + ' polí ji už má)' : '') + '. Pusť prst a postaví se.' };
+    msg: !rich ? 'Na trolej chybí peníze (' + cost + ' ' + czk() + ').' : remove ? '<b>Odstranit trolej:</b> ' + need.length + ' polí, výkup mědi +' + (-cost) + ' ' + czk() + '. Pusť prst.'
+      : '<b>Trolej:</b> ' + need.length + ' polí za ' + cost + ' ' + czk() + (path.length > need.length ? ' (' + (path.length - need.length) + ' polí ji už má)' : '') + '. Pusť prst a postaví se.' };
 }
 export function commitWire(a, b) {
   const p = planWire(a, b); if (!p.ok) return p.msg;
   const last = p.tiles[p.tiles.length - 1];
   p.need.forEach(t => { state.wire[t.y][t.x] = p.remove ? 0 : 1; });
   if (p.cost > 0) spend(p.cost, last.x, last.y);
-  else { state.money -= p.cost; book('scrap', -p.cost); state.pops.push({ x: last.x, y: last.y, t: 0, text: '+' + (-p.cost) + ' Kč' }); }
+  else { state.money -= p.cost; book('scrap', -p.cost); state.pops.push({ x: last.x, y: last.y, t: 0, text: '+' + (-p.cost) + ' ' + czk() }); }
   state.trucks.forEach(k => { if (k.out && k.type === 'train') k.path = k.path.slice(0, 1); });   // vlaky si najdou cestu znovu
   touchPower(); state.hudDirty = true; state.redraw = true;
-  return p.remove ? 'Trolej odstraněna (' + p.need.length + ' polí).' : 'Trolej natažena: ' + p.need.length + ' polí za ' + p.cost + ' Kč. ' + (unpowered(last.x, last.y) ? '🔴 Zatím je <b>bez proudu</b>: postav u ní měnírnu (Infrastruktura → Měnírna).' : 'Pojedou po ní elektrické lokomotivy.');
+  return p.remove ? 'Trolej odstraněna (' + p.need.length + ' polí).' : 'Trolej natažena: ' + p.need.length + ' polí za ' + p.cost + ' ' + czk() + '. ' + (unpowered(last.x, last.y) ? '🔴 Zatím je <b>bez proudu</b>: postav u ní měnírnu (Infrastruktura → Měnírna).' : 'Pojedou po ní elektrické lokomotivy.');
 }
 // Po bourání: trolej bez koleje nezůstane viset.
 export function dropWire(tiles) { tiles.forEach(t => { if (state.wire[t.y][t.x] && !isRailPassable(t.x, t.y)) { state.wire[t.y][t.x] = 0; touchPower(); } }); }

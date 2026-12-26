@@ -1,6 +1,7 @@
 // Garáž v sídle firmy: osobní auta jen pro zábavu. Simulace, nezná obrazovku (panel: garageui.js, přivolání panáčkem: lab/world3d/walkui.js).
 // state.firm.garage = { own: [id koupených aut z cars.js] }. Auto je ve světě (state.trucks, k.fun = true) jen po dobu jízdy a chůze, vždy nejvýš jedno. Do uložené hry se nedává (saves.js), v garáži zůstává.
 // Nemá trasu, neplatí se za něj provoz a neopotřebovává se. Rozbité, utopené nebo opuštěné auto se samo vrátí do garáže.
+import { czk } from './currency.js';
 import { state, notify } from './state.js';
 import { CARS } from './cars.js';
 import { priceOf } from './config.js';
@@ -19,7 +20,7 @@ export const funCar = () => state.trucks.find(k => k.fun) || null;
 // Koupí auto do sbírky. Vrací text chyby, nebo '' při úspěchu.
 export function buyCar(id) {
   const c = carsOnSale().find(q => q.id === id), hq = state.firm.hq; if (!hq) return 'Garáž je v sídle firmy, nejdřív ho postav.'; if (!c) return 'Tohle auto se ještě neprodává.'; if (ownCars().includes(c)) return 'Tohle auto už v garáži máš.';
-  const p = carPrice(c); if (state.money < p) return 'Nemáš dost peněz, ' + c.name + ' stojí ' + p.toLocaleString('cs-CZ') + ' Kč.';
+  const p = carPrice(c); if (state.money < p) return 'Nemáš dost peněz, ' + c.name + ' stojí ' + p.toLocaleString('cs-CZ') + ' ' + czk() + '.';
   garage().own.push(id); spend(p, hq.x, hq.y, false, 'vehicles'); return '';
 }
 // Auto zpátky do garáže. Řídil-li ho hráč, vrátí se rychlost hry.

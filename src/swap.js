@@ -1,5 +1,6 @@
 // Výměna starých aut, autobusů a lokomotiv za nové. Simulace, nezná obrazovku. k.swap = 1: vozidlo má objednanou výměnu, zajede do svého depa (jako do servisu) a tam se vymění.
 // Číslo, trasa, náklad i dosavadní výdělek zůstávají, mění se model, stáří a stav. U vlaku se mění jen lokomotiva, vagóny zůstávají. Platí se až při výměně: cena nového minus prodejní cena starého.
+import { czk } from './currency.js';
 import { state, notify } from './state.js';
 import { newestIn } from './eras.js';
 import { LOCOS } from './config.js';
@@ -31,7 +32,7 @@ export function swapPlan(list = state.trucks) {
 }
 export function swapNow(k) {   // vozidlo stojí v depu
   const m = swapModel(k); delete k.swap; if (!m) return false; const p = newPrice(k, m), back = oldValue(k);
-  if (state.money < p - back) { notify('♻️ ' + vehName(k) + ' se nevyměnilo, chybí peníze (' + (p - back) + ' Kč).'); return false; }
+  if (state.money < p - back) { notify('♻️ ' + vehName(k) + ' se nevyměnilo, chybí peníze (' + (p - back) + ' ' + czk() + ').'); return false; }
   state.money += back; book('sale', back); spend(p, k.home.x, k.home.y, false, 'vehicles');
   if (isTrain(k)) {   // vagóny zestárly: jejich hodnota zůstane stejná, i když se stáří vlaku počítá znovu
     const share = valueShare(k); wagList(k).forEach(w => { w.price = Math.round((w.price || 0) * share); }); Object.assign(k, { loco: m.id, price: p + wagPaid(k), built: state.day, cond: 100, broken: 0, breaks: 0, odo: 0 }); if (k.firstOut != null) k.firstOut = state.day; state.hudDirty = true; state.redraw = true;

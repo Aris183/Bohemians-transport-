@@ -1,4 +1,5 @@
 // Výhled firmy: co a za co se bude platit příští měsíc, jak dlouho vydrží peníze a která vozidla prodělávají. Jen počítá ze stavu hry, nezná obrazovku.
+import { czk } from './currency.js';
 import { priceOf } from './config.js';
 import { level } from './difficulty.js';
 import { state, notify } from './state.js';
@@ -19,7 +20,7 @@ export function monthBill(cost = fullMonth) {
   const way = (name, n, key) => { if (n > 0) out.push([name, Math.round(n) + (Math.round(n) < 5 ? ' pole' : ' polí'), priceOf(Math.round(n / 10 * running().road)), key]); };
   way('🛣️ Silnice a mosty', countTiles(state.road, 1) + countTiles(state.bridge) - cityBridgeTiles(), 'iRoad'); way('🛤️ Koleje', countTiles(state.rail), 'iRail'); way('⚡ Trolej a vedení', wireTiles() + powerUpkeepTiles(), 'iWire');
   const ports = state.stations.filter(s => s.port).length, air = state.stations.filter(s => s.air || s.heli).length; if (ports) out.push(['⚓ Přístavy', ports + ' ks', portsMonthCost(), 'iPort']); if (air) out.push(['🛫 Letiště', air + ' ks', airportsMonthCost()]);
-  if (state.loan) out.push(['🏦 Úrok z půjčky', 'z ' + state.loan + ' Kč', monthlyInterest()]);
+  if (state.loan) out.push(['🏦 Úrok z půjčky', 'z ' + state.loan + ' ' + czk(), monthlyInterest()]);
   return out;
 }
 // Zapíše rozpis provozu a údržby za končící měsíc (volá economy.js před stržením).
@@ -47,7 +48,7 @@ export function crowded() { const l = losers().find(k => { const g = sameLine(k)
 function tellCrowded() {
   if (state.day - (state.firm.crowdAt ?? -999) < 180) return; const g = crowded(); if (!g) return; state.firm.crowdAt = state.day;
   const at = [...new Set(g[0].orders.map(o => (state.stations.find(s => s.id === o.id) || {}).name).filter(Boolean))].slice(0, 2).join(' – '), sum = g.reduce((a, k) => a + (vehAvg(k) || 0), 0);
-  notify('🚏 <b>Moc vozidel na jedné trase' + (at ? ' (' + at + ')' : '') + '.</b> Jezdí jich tam ' + g.length + ', není pro ně dost nákladu a dohromady měsíčně ' + (sum < 0 ? 'prodělávají ' + -sum : 'vydělají jen ' + sum) + ' Kč. Některá prodej, nebo je pošli jinam.');
+  notify('🚏 <b>Moc vozidel na jedné trase' + (at ? ' (' + at + ')' : '') + '.</b> Jezdí jich tam ' + g.length + ', není pro ně dost nákladu a dohromady měsíčně ' + (sum < 0 ? 'prodělávají ' + -sum : 'vydělají jen ' + sum) + ' ' + czk() + '. Některá prodej, nebo je pošli jinam.');
 }
 // Uzavření měsíce pro jednotlivá vozidla (economy.js, po stržení provozu): m1 = zisk za skončený měsíc, m0 = celkový zisk na jeho konci, d1 = ujetá pole.
 export function closeVehicle(k) { const net = (k.earned || 0) - (k.costs || 0); if (k.m0 !== undefined) { k.m1 = net - k.m0; k.mh = [k.m1, ...(k.mh || [])].slice(0, 6); } k.m0 = net; k.d1 = k.driven || 0; }
@@ -55,5 +56,5 @@ export function closeVehicle(k) { const net = (k.earned || 0) - (k.costs || 0); 
 export function warnAhead() {
   tellCrowded();
   const n = monthsLeft(); if (n === null || n >= 4 || state.day - (state.firm.warned ?? -999) < 90) return; state.firm.warned = state.day;
-  const l = losers(); notify('📉 <b>Firma měsíčně prodělává ' + -trend() + ' Kč.</b> Peníze takhle dojdou ' + (n < 1 ? 'už příští měsíc' : 'asi za ' + n + (n === 1 ? ' měsíc' : ' měsíce')) + ' a po ' + level().red + ' měsících v mínusu firma zkrachuje.' + (l.length ? ' Prodělává vozidel: ' + l.length + '.' : '') + ' Rozpis je v Přehledu → Finance.');
+  const l = losers(); notify('📉 <b>Firma měsíčně prodělává ' + -trend() + ' ' + czk() + '.</b> Peníze takhle dojdou ' + (n < 1 ? 'už příští měsíc' : 'asi za ' + n + (n === 1 ? ' měsíc' : ' měsíce')) + ' a po ' + level().red + ' měsících v mínusu firma zkrachuje.' + (l.length ? ' Prodělává vozidel: ' + l.length + '.' : '') + ' Rozpis je v Přehledu → Finance.');
 }

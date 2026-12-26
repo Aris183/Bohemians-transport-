@@ -7,6 +7,7 @@
 // k.pad = { id, n } plocha, kterou drží (zamluvená, nebo na ní stojí), k.from = plocha, ze které právě odlétá. Obsazení se počítá jen z vrtulníků samotných, prodaný tak nic nezablokuje.
 //
 // Proč se provoz nezablokuje: z plochy se odlétá bez ohledu na cíl a ve vzduchu je místa dost. Když někdo dlouho krouží nebo čeká v hangáru, vrtulník, který stojí nejdéle, odletí i nenaplněný (mustHurry).
+import { czk } from './currency.js';
 import { HELI } from './config.js';
 import { state } from './state.js';
 import { spend } from './buildings.js';
@@ -131,7 +132,7 @@ export function stepHeli(k, atStop, advance) {
 export function buyHeli(d, m, mail) {
   if (!d || !d.heli) return 'Vrtulník koupíš na <b>heliportu</b>.';
   m = m || helisIn(currentYear())[0]; if (!m) return 'Vrtulníky se ještě neprodávají (od roku ' + HELI.year + ').';
-  const price = modelPrice(m); if (state.money < price) return 'Vrtulník stojí ' + price + ' Kč, nemáš dost peněz.';
+  const price = modelPrice(m); if (state.money < price) return 'Vrtulník stojí ' + price + ' ' + czk() + ', nemáš dost peněz.';
   spend(price, d.x, d.y, false, 'vehicles'); const p = padPos(d, 0);
   const k = { id: state.nextTruckId++, type: mail ? 'truck' : 'bus', heli: true, model: m.id, cargo: mail ? 'mail' : null, x: p.x, y: d.y, z: 0, hd: Math.PI / 2, path: [], orders: [], oi: 0, load: 0, wait: 0, face: 0, ph: 'hangar', pad: null, from: null, apt: null, rpm: 0,
     out: false, returning: false, home: { x: d.x, y: d.y }, built: state.day, price, v: 0, odo: 0, driven: 0, earned: 0, costs: 0, cond: 100, broken: 0, breaks: 0, service: false };

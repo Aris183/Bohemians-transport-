@@ -2,6 +2,7 @@
 // Poměry údržby jsou podle OpenTTD (placená infrastruktura): malé letiště 7, dopravní heliport 7, mezinárodní letiště 42, největší 72 dílů. Čísla ladí tools/measure-economy.js (volba air) a hlídá tools/smoke-airbalance.js.
 //
 // Výsledky letiště: st.bk = [[jízdné, provoz letadel, údržba], …] po měsících, nejnovější první, nejvýš 12; st.inc = jízdné v tomto měsíci (z každého letu polovina odletovému a polovina příletovému letišti).
+import { czk } from './currency.js';
 import { SHIP, AIR, HELI, RATE, COST, STATION_TYPES, priceOf } from './config.js';
 import { state, notify } from './state.js';
 import { running, truckMonthCost } from './economy.js';
@@ -36,7 +37,7 @@ export function closeAirMonth() {
 // Součet posledních měsíců: { n, inc, run, up, net }.
 export function airportYear(st) { const b = st.bk || [], s = i => b.reduce((a, q) => a + q[i], 0); return { n: b.length, inc: s(0), run: s(1), up: s(2), net: s(0) - s(1) - s(2) }; }
 
-const kc = v => Math.round(v).toLocaleString('cs-CZ') + ' Kč', MID = 40;   // MID = délka střední trasy pro odhad
+const kc = v => Math.round(v).toLocaleString('cs-CZ') + ' ' + czk(), MID = 40;   // MID = délka střední trasy pro odhad
 const estimate = c => paxPerMonth(c) * (RATE.paxBase * AIR.fareBase + RATE.paxTile * AIR.fareTile * MID);
 // Řádky panelu letiště: údržba proti výdělku a proč prodělává.
 export function airportBooks(st) {

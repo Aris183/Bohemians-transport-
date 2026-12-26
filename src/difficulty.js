@@ -15,4 +15,4 @@ export const monthRate = (l = level()) => l.year / 12;   // úrok za jeden měs�
 // Nová hra: volá se po resetGame().
 export function startLevel(v) { state.diff = isDiff(v) ? v : DIFF_DEFAULT; state.money = level().money; }
 const cz = n => n.toLocaleString('cs-CZ'), pc = n => cz(Math.round(n * 1000) / 10) + ' %';
-export const levelNote = v => { const l = LEVELS[v]; return 'Začínáš s ' + cz(l.money) + ' Kč, úrok ' + pc(l.year) + ' ročně, bankrot po ' + l.red + ' měsících v mínusu.'; };
+export const levelNote = v => { const l = LEVELS[v]; return 'Začínáš s ' + cz(l.money) + ' korunami, úrok ' + pc(l.year) + ' ročně, bankrot po ' + l.red + ' měsících v mínusu.'; };

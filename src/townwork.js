@@ -1,5 +1,6 @@
 // Firma a město: bourání městských ulic, reklamní kampaně a dotace na domy. Pravidla a texty, nezná obrazovku (tlačítka jsou v townui.js). Hodnocení, stromy a úplatek jsou v rating.js, čísla v config.js (RATING, TOWN_COST, ADS, FUND).
 // Vše se ukládá u města: t.ad = { lv, to: do kterého dne } kampaň, t.fund = { n: zbývá domů, next: den dalšího }, t.lost = [{ x, y, d }] zbourané ulice, t.razed = { d: začátek období, n: polí }.
+import { czk } from './currency.js';
 import { ADS, FUND, N, RATING, T, TOWN_COST } from './config.js';
 import { state, notify } from './state.js';
 import { inMap, roadSlopeOk } from './world.js';
@@ -54,7 +55,7 @@ export function advertise(t, lv) {
   const c = adCost(t, lv), n = '<b>' + t.name + '</b>', cur = adOf(t), a = ADS[lv];
   if (cur && ADS.indexOf(cur) >= lv) return { msg: 'V ' + n + ' už běží ' + cur.name + ' kampaň, ještě ' + (t.ad.to - state.day) + ' dní.' };
   if (!adStops(t, lv)) return { msg: 'V ' + n + ' nemáš do ' + a.reach + ' polí od středu žádnou osobní zastávku ani nádraží, reklama by nikoho nepřivedla.' };
-  if (state.money < c) return { msg: 'Na kampaň chybí peníze (' + c + ' Kč).' };
+  if (state.money < c) return { msg: 'Na kampaň chybí peníze (' + c + ' ' + czk() + ').' };
   t.ad = { lv, to: state.day + a.days }; return { cost: c, msg: '📣 V ' + n + ' běží <b>' + a.name + ' kampaň</b>: ' + adEffect(lv) + '.' };
 }
 
@@ -64,7 +65,7 @@ export const FUND_EFFECT = 'během ' + FUND.steps * FUND.gap / 30 + ' měsíců 
 export function fundTown(t) {
   const c = fundCost(t), n = '<b>' + t.name + '</b>';
   if (t.fund) return { msg: 'V ' + n + ' se z tvojí dotace ještě staví (zbývá ' + t.fund.n + ').' };
-  if (state.money < c) return { msg: 'Na dotaci chybí peníze (' + c + ' Kč).' };
+  if (state.money < c) return { msg: 'Na dotaci chybí peníze (' + c + ' ' + czk() + ').' };
   t.fund = { n: FUND.steps, next: state.day + FUND.gap }; change(t, FUND.rate, RATING.bribeTop);
   return { cost: c, msg: '🏗️ ' + n + ' děkuje za dotaci: ' + FUND_EFFECT + '. Hodnocení: ' + ratingName(t) + ' (' + ratingOf(t) + ').' };
 }

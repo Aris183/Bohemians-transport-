@@ -1,5 +1,6 @@
 // Stavby s náhledem a potvrzením ve 3D světě (zastávky, depa, sídlo firmy): klepnutí ukáže náhled, prst nebo šipky ho posunou, ✓ postaví.
 // Náhled drží hra (state.ghost, src/buildings.js) i s pravidly, cenou a texty; tady je jen kreslení a tlačítka.
+import { czk } from '../../src/currency.js';
 import { Mesh, MeshLambertMaterial } from '../vendor/three.min.js';
 import { N, NY, COST, NEAR, SIZE, STATION_TYPES, INDUSTRY_TYPES, nearOf } from '../../src/config.js';
 import { state } from '../../src/state.js';
@@ -14,7 +15,7 @@ import { ghostModels, ghostSite } from './objects.js';
 import { toGeometry } from './model.js';
 import { M, groundY, inM } from './land.js';
 
-const el = id => document.getElementById(id), kc = v => Math.round(v).toLocaleString('cs-CZ') + ' Kč';
+const el = id => document.getElementById(id), kc = v => Math.round(v).toLocaleString('cs-CZ') + ' ' + czk();
 // Nástroj → druh stavby na poli: zastávka na silnici je průjezdná, vedle ní zastávka u cesty (na 2D mapě se vybírají zvlášť).
 const VARIANT = { stGoods: ['stop', 'station'], stPax: ['paxStop', 'paxStation'] };
 const SNAP = { hq: 1, subst: 1, exportSub: 1, port: 1 };   // klepnutí poblíž si hra sama přichytí na vhodné místo

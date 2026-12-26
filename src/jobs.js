@@ -3,6 +3,7 @@
 // have = kolik kusů už podnik pro zakázku odložil. Dokud nemá všechno, termín neběží (due = 0, since = den převzetí).
 // Zboží nikdy nevzniká dvakrát: podnik ho odkládá ze svého skladu (u skladu, který běžná auta hned odvezou, z nové výroby), takže na ně zbude o tolik míň. Odběratel ho při vykládce dostane jako od běžného auta. Zrušená zakázka ho vrátí.
 // Vyvážení: odměna je BONUS × to, co by za tutéž cestu dostalo běžné auto. Auto, které hráč řídí, zatím nevydělává na své trase, rozjetá může být jen jedna zakázka a víc zboží, než podnik vyrobí, se odvézt nedá.
+import { czk } from './currency.js';
 import { B, CARGO, RATE, FREIGHT_DIST, SIZE, INDUSTRY_TYPES, bldH } from './config.js';
 import { state, notify } from './state.js';
 import { bfs } from './pathfinding.js';
@@ -90,7 +91,7 @@ export function jobStep(k) {
   if (!J.got) { if (!canClear(k)) { J.t = -1; notify('📦 Auto veze náklad, který nejde vrátit. Nejdřív ho dovez, pak se vrať pro zakázku.'); return; } clearLoad(k); J.got = J.n; J.dmg = 0; J.t = 0; state.pops.push({ x: k.x, y: k.y, t: 0, text: '📦 ' + J.n + ' ks', color: '#9fd3ff' }); playSound('door'); state.hudDirty = state.redraw = true; return; }
   const q = jobPay(J), f = J.b.t === 'town' ? townOf(J.b) : plant(J.b); if (!f) { dropJob(k); notify('📦 Odběratel zakázky už neexistuje, zboží se vrátilo.'); return; }
   if (J.b.t === 'town') noteTown(f.id, J.c, J.n); else { const s = sinkField(J.c, J.b.t); f.n = (f.n || 0) + J.n; f[s] = (f[s] || 0) + J.n; }
-  state.money += q.pay; book('jobs', q.pay); k.earned = (k.earned || 0) + q.pay; state.pops.push({ x: k.x, y: k.y, t: 0, text: '+' + q.pay + ' Kč' }); delete k.job; state.hudDirty = state.redraw = true;
+  state.money += q.pay; book('jobs', q.pay); k.earned = (k.earned || 0) + q.pay; state.pops.push({ x: k.x, y: k.y, t: 0, text: '+' + q.pay + ' ' + czk() }); delete k.job; state.hudDirty = state.redraw = true;
   const why = [q.late > 0 && 'zpoždění −' + Math.max(1, Math.round(q.late * 100)) + ' %', q.hurt > 0 && 'poškození −' + Math.round(q.hurt * 100) + ' %'].filter(Boolean).join(', ');
-  notify('📦 Zakázka hotová: <b>+' + q.pay.toLocaleString('cs-CZ') + ' Kč</b>' + (why ? ' (' + why + ')' : ', včas a v pořádku') + '.');
+  notify('📦 Zakázka hotová: <b>+' + q.pay.toLocaleString('cs-CZ') + ' ' + czk() + '</b>' + (why ? ' (' + why + ')' : ', včas a v pořádku') + '.');
 }

@@ -1,5 +1,6 @@
 // Vozidla: nákladní auto (dřevo) a autobus (cestující). Obě žijí v state.trucks, autobus má type = 'bus'.
 // Nákup, trasa (odkud/kam) a chování. Vozidlo má vlastní stav (poloha, náklad, trasa, úkol).
+import { czk } from './currency.js';
 import { swapNow } from './swap.js';
 import { startPass, steerPass, turnPass, turnHolds, parked, ROOM } from './overtake.js';
 import { BEER, B, AIR, AIR_YEAR, EV, DAY_TICKS, SIZE, CARGO, INDUSTRY_TYPES, COST, TRUCK_CAP, TRUCK_SPEED, TRAIN_UPHILL_FULL, WAGON_CAP, LOCOS, WAGONS, wagonsFit, START_YEAR, RATE, FREIGHT_DIST, SHIP, SELL_FLOOR, nearOf, TRUCK_KMH, TRUCK_LIFE, bridgeType,
@@ -140,12 +141,12 @@ export function buyTrain(d, locoId, wagonIds) {
   if (ids.length > loco.power) return 'Lokomotiva ' + loco.name + ' utáhne nejvýš ' + loco.power + ' vagónů.';
   const wagons = ids.map(id => { const w = WAGONS.find(q => q.id === id); return { cargo: w.cargo, load: 0, price: w.cost }; });
   const price = loco.cost + wagons.reduce((a, w) => a + w.price, 0);
-  if (state.money < price) return 'Vlak stojí ' + price + ' Kč, nemáš dost peněz.';
+  if (state.money < price) return 'Vlak stojí ' + price + ' ' + czk() + ', nemáš dost peněz.';
   spend(price, d.x, d.y, false, 'vehicles');
   const k = { id: state.nextTruckId++, type: 'train', loco: loco.id, wagons, x: d.x, y: d.y, path: [], orders: [], oi: 0, load: 0, wait: 0, face: 0,
     out: false, returning: false, home: { x: d.x, y: d.y }, built: state.day, price, v: 0, odo: 0, driven: 0, earned: 0, costs: 0, cond: 100, broken: 0, breaks: 0, service: false };
   resolveOrders(k); state.trucks.push(k); state.hudDirty = true;
-  return ids.length ? 'Vlak <b>' + k.id + '</b> (' + loco.name + ', ' + wagText(ids.length) + ') koupen za ' + price + ' Kč.' + routeNote(k) : 'Lokomotiva <b>' + loco.name + '</b> (vlak <b>' + k.id + '</b>) koupena za ' + price + ' Kč a stojí v depu. Přidej vagóny v okně Nová vozidla.';
+  return ids.length ? 'Vlak <b>' + k.id + '</b> (' + loco.name + ', ' + wagText(ids.length) + ') koupen za ' + price + ' ' + czk() + '.' + routeNote(k) : 'Lokomotiva <b>' + loco.name + '</b> (vlak <b>' + k.id + '</b>) koupena za ' + price + ' ' + czk() + ' a stojí v depu. Přidej vagóny v okně Nová vozidla.';
 }
 // Přidat vagón = koupit a připojit na konec (jen když vlak stojí v depu).
 export function addWagon(k, wagonId) {
@@ -153,7 +154,7 @@ export function addWagon(k, wagonId) {
   if (k.out) return 'Vagóny se připojují jen v depu. Pošli vlak do depa.';
   if (wagCount(k) >= locoOf(k).power) return 'Lokomotiva ' + locoOf(k).name + ' utáhne nejvýš ' + locoOf(k).power + ' vagónů.';
   if (wagCount(k) >= maxWagons(k)) return 'Nástupiště na trase vlaku je krátké: vejde se jen <b>' + wagText(maxWagons(k)) + '</b>. Prodluž (postav delší) nádraží.';
-  if (state.money < wag.cost) return 'Vagón stojí ' + wag.cost + ' Kč, nemáš dost peněz.';
+  if (state.money < wag.cost) return 'Vagón stojí ' + wag.cost + ' ' + czk() + ', nemáš dost peněz.';
   spend(wag.cost, k.home.x, k.home.y, false, 'vehicles');
   k.wagons.push({ cargo: wag.cargo, load: 0, price: wag.cost }); k.price = (k.price || 0) + wag.cost; state.hudDirty = true; state.redraw = true;
   const had = ordersOf(k).length; autoRoute(k);
@@ -165,15 +166,15 @@ export function removeWagon(k, index = wagCount(k) - 1) {
   if (!wagCount(k) || index < 0 || index >= wagCount(k)) return 'Vlak nemá takový vagón.';
   const [w] = k.wagons.splice(index, 1), back = Math.round(w.price * valueShare(k));
   autoRoute(k); k.price = Math.max(0, (k.price || 0) - w.price); state.money += back; book('sale', back); state.hudDirty = true; state.redraw = true;
-  state.pops.push({ x: k.home.x, y: k.home.y, t: 0, text: '+' + back + ' Kč' });
-  return 'Vagón prodán za ' + back + ' Kč (zbývá ' + wagCount(k) + ').';
+  state.pops.push({ x: k.home.x, y: k.home.y, t: 0, text: '+' + back + ' ' + czk() });
+  return 'Vagón prodán za ' + back + ' ' + czk() + ' (zbývá ' + wagCount(k) + ').';
 }
 export const buyEv = (d, cargo, m) => buyVehicle(d, cargo === 'bus' ? 'bus' : 'truck', cargo, m || evModel(cargo === 'bus' ? 'bus' : 'truck'));   // elektrické auto (na náklad cargo) nebo autobus; model m zadává jen Testovací svět
 function buyVehicle(d, type, cargo = 'wood', model = roadModel(type === 'bus' ? 'bus' : 'truck')) {
   if (!model) return 'Elektrický model se ještě neprodává.';
   const bus = type === 'bus', price = modelPrice(model);
   if (!d) return 'Nejdřív postav <b>depo</b> a napoj ho silnicí.';
-  if (state.money < price) return (bus ? 'Autobus' : 'Auto') + ' stojí ' + price + ' Kč, nemáš dost peněz.';
+  if (state.money < price) return (bus ? 'Autobus' : 'Auto') + ' stojí ' + price + ' ' + czk() + ', nemáš dost peněz.';
   spend(price, d.x, d.y, false, 'vehicles');
   const k = { id: state.nextTruckId++, type, model: model.id, cargo: type === 'bus' ? null : cargo, x: d.x, y: d.y, path: [], orders: [], oi: 0, load: 0, wait: 0, face: 0,
     out: false, returning: false, home: { x: d.x, y: d.y },
@@ -189,8 +190,8 @@ export function sellTruck(k) {
   const p = sellPrice(k); if (k.job) dropJob(k);
   state.trucks = state.trucks.filter(t => t !== k);
   state.money += p; book('sale', p); state.hudDirty = true; state.redraw = true;
-  state.pops.push({ x: k.home.x, y: k.home.y, t: 0, text: '+' + p + ' Kč' });
-  return vehName(k) + ' prodán' + (isShip(k) ? 'a' : isBus(k) || isTrain(k) || isHeli(k) ? '' : 'o') + ' za ' + p + ' Kč.';
+  state.pops.push({ x: k.home.x, y: k.home.y, t: 0, text: '+' + p + ' ' + czk() });
+  return vehName(k) + ' prodán' + (isShip(k) ? 'a' : isBus(k) || isTrain(k) || isHeli(k) ? '' : 'o') + ' za ' + p + ' ' + czk() + '.';
 }
 // Nouzový výprodej při bankrotu: všechna vozidla (i ta na cestě) se prodají za FIRE_SALE × běžná cena.
 export const FIRE_SALE = 0.7;
@@ -198,7 +199,7 @@ export const fireSaleValue = () => state.trucks.reduce((a, k) => a + Math.round(
 export function fireSale() {
   const n = state.trucks.length, p = fireSaleValue();
   state.trucks = []; state.money += p; book('sale', p); state.hudDirty = true; state.redraw = true;
-  return 'Prodáno ' + n + ' vozidel za ' + p + ' Kč.';
+  return 'Prodáno ' + n + ' vozidel za ' + p + ' ' + czk() + '.';
 }
 // Zelená vlaječka: auto vyjede z depa podle své trasy.
 export function dispatchTruck(k) {
@@ -221,7 +222,7 @@ export function recallTruck(k) {
 export function sendToService(k) {
   if (!k.out || k.returning || k.sink) return '';
   k.service = true; k.chg = false; k.path = k.path.slice(0, 1); k.wait = 0; k.noRoute = false; state.hudDirty = true; newGoal(k);
-  return vehName(k) + ' jede do servisu (' + COST.service + ' Kč).';
+  return vehName(k) + ' jede do servisu (' + COST.service + ' ' + czk() + ').';
 }
 // Servis v depu: oprava na 100 %.
 function repairTruck(k) {
@@ -496,7 +497,7 @@ function unload(k, st) {
   const price = RATE[RATE_KEY[k.cargo] || k.cargo], gain = toTown && !town ? 0 : Math.round(n * price * freightFactor(k, st));
   if (town) noteTown(town.id, k.cargo, n);   // město (jeho růst) dostane zboží
   deliver(k.cargo, st, n);
-  if (gain) state.pops.push({ x: k.x, y: k.y, t: 0, text: '+' + gain + ' Kč' });
+  if (gain) state.pops.push({ x: k.x, y: k.y, t: 0, text: '+' + gain + ' ' + czk() });
   state.money += gain; book(k.cargo, gain); if (k.lot && gain) shareEarn(k, k, gain, st); else k.earned = (k.earned || 0) + gain;
   k.load -= n; if (!k.load) { k.src = null; k.lot = null; k.brd = null; } state.hudDirty = true;
 }
@@ -507,7 +508,7 @@ function busAtStop(k, st, other) {
   if (k.at !== st.id) {   // právě přijel
     k.at = st.id; k.dwell = BUS_DWELL;
     const city = cityArrive(k, st, k.oi || 0, stationById, stationTown);   // jízda po městě (mhd.js)
-    if (city.n) { pop(k, '+' + city.gain + ' Kč', city.pct < 100 ? '#f0d35a' : undefined); state.money += city.gain; book('city', city.gain); k.earned = (k.earned || 0) + city.gain; k.carried = (k.carried || 0) + city.n; k.lastTrip = { n: city.n, gain: city.gain, days: Math.round(city.days * 10) / 10, pct: city.pct, city: true }; state.hudDirty = true; }
+    if (city.n) { pop(k, '+' + city.gain + ' ' + czk(), city.pct < 100 ? '#f0d35a' : undefined); state.money += city.gain; book('city', city.gain); k.earned = (k.earned || 0) + city.gain; k.carried = (k.carried || 0) + city.n; k.lastTrip = { n: city.n, gain: city.gain, days: Math.round(city.days * 10) / 10, pct: city.pct, city: true }; state.hudDirty = true; }
     if (k.load > cityLoad(k)) {
       const inside = cityLoad(k); k.load -= inside;
       if (k.dest === stationTown(st)) {
@@ -515,7 +516,7 @@ function busAtStop(k, st, other) {
         const f = Math.max(PAX_MIN_FACTOR, Math.min(1, ontime / Math.max(days, 0.01)));
         const mail = isMail(k), gain = Math.round(k.load * (flies(k) ? airFare(k, dist) : mail ? RATE.mailBase + RATE.mailTile * dist : RATE.paxBase + RATE.paxTile * dist) * f);
         if (flies(k)) noteFlight(k, st, k.board, gain);
-        if (gain) pop(k, '+' + gain + ' Kč', f < 1 ? '#f0d35a' : undefined);
+        if (gain) pop(k, '+' + gain + ' ' + czk(), f < 1 ? '#f0d35a' : undefined);
         state.money += gain; book(mail ? 'mail' : 'pax', gain); k.earned = (k.earned || 0) + gain;
         k.lastTrip = { n: k.load, gain, days: Math.round(days * 10) / 10, pct: Math.round(f * 100) };
         k.carried = (k.carried || 0) + k.load; if (k.dest < 0) castleArrived(k.dest, k.load); else noteTown(stationTown(st), isMail(k) ? 'mail' : 'pax', k.load);   // město dostalo návštěvníky (obsluha → růst)
@@ -587,7 +588,7 @@ function railUnload(k, w, st) {
     if (CARGO[w.cargo].to === 'town') { const town = townOfStop(st); if (town) noteTown(town.id, w.cargo, n); }
     deliver(w.cargo, st, n);
   }
-  if (gain) { state.pops.push({ x: k.x, y: k.y, t: 0, text: '+' + gain + ' Kč' }); state.money += gain; book(w.cargo, gain); if (w.lot && w.cargo !== 'pax' && w.cargo !== 'mail') shareEarn(k, w, gain, st); else k.earned = (k.earned || 0) + gain; }
+  if (gain) { state.pops.push({ x: k.x, y: k.y, t: 0, text: '+' + gain + ' ' + czk() }); state.money += gain; book(w.cargo, gain); if (w.lot && w.cargo !== 'pax' && w.cargo !== 'mail') shareEarn(k, w, gain, st); else k.earned = (k.earned || 0) + gain; }
   w.load -= n; if (!w.load) { w.src = null; w.lot = null; w.brd = null; } state.hudDirty = true;
 }
 // Má vlak na nádraží st ještě naložené jaderné palivo, které elektrárna teď nevezme? Platí jen pro palivo, ostatní zboží jezdí dál jako dřív.
@@ -685,7 +686,7 @@ export function buyPlane(d, m = d && d.air ? planeFor(d, currentYear()) : null) 
   if (!d || !d.air) return 'Letadlo koupíš na <b>letišti</b>.';
   if (!m) return 'Letadla ještě nelétají (od roku ' + AIR_YEAR + ').';
   const price = modelPrice(m);
-  if (state.money < price) return 'Letadlo stojí ' + price + ' Kč, nemáš dost peněz.';
+  if (state.money < price) return 'Letadlo stojí ' + price + ' ' + czk() + ', nemáš dost peněz.';
   spend(price, d.x, d.y, false, 'vehicles');
   const g = airGeom(d, -1), k = { id: state.nextTruckId++, type: 'bus', air: true, model: m.id, cargo: null, x: g.park.x, y: g.park.y, z: 0, hd: 0, path: [], fp: [], orders: [], oi: 0, load: 0, wait: 0, face: 0,
     out: false, returning: false, home: { x: d.x, y: d.y }, loc: undefined, built: state.day, price, v: 0, odo: 0, driven: 0, earned: 0, costs: 0, cond: 100, broken: 0, breaks: 0, service: false };
@@ -742,7 +743,7 @@ export function buyShip(d, cargo) {
   const st = d && d.port && portStation(d), pax = cargo === 'pax', m = shipModel(pax);
   if (!st) return 'Loď koupíš v <b>přístavu</b>.';
   if (!m) return 'Takovou loď ještě nikdo nestaví.';
-  const price = modelPrice(m); if (state.money < price) return 'Loď stojí ' + price + ' Kč, nemáš dost peněz.';
+  const price = modelPrice(m); if (state.money < price) return 'Loď stojí ' + price + ' ' + czk() + ', nemáš dost peněz.';
   spend(price, d.x, d.y, false, 'vehicles');
   const k = { id: state.nextTruckId++, type: pax ? 'bus' : 'truck', ship: true, model: m.id, cargo: pax ? null : cargo, x: st.dock.x, y: st.dock.y, hd: 0, path: [], orders: [], oi: 0, load: 0, wait: 0, face: 0,
     out: false, returning: false, home: { x: d.x, y: d.y }, built: state.day, price, v: 0, odo: 0, driven: 0, earned: 0, costs: 0, cond: 100, broken: 0, breaks: 0, service: false };

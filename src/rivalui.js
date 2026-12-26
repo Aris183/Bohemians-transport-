@@ -1,10 +1,11 @@
 // Záložka Přehled → Konkurence: žebříček firem, jejich linky a obchod s podíly. Data a pravidla jsou v rivals.js, tady se jen kreslí tlačítka.
+import { czk } from './currency.js';
 import { state } from './state.js';
 import { STAKE, RIVAL_LEVELS, rivalsOn, rivalValue, playerValue, controlled, lineName, cutOf, buyPrice, sellStakePrice, takeoverCash, buyStake, sellStake, ownSold, ownPrice, backPrice, whyNotSellOwn, sellOwn, buyBack, buyers, ownerName, inNeed } from './rivals.js';
 import { firmName, firmColor, esc } from './hq.js';
 import { yearOf } from './eras.js';
 
-const kc = n => Math.round(n).toLocaleString('cs-CZ') + ' Kč', plural = (n, a, b, c) => n + ' ' + (n === 1 ? a : n > 1 && n < 5 ? b : c);
+const kc = n => Math.round(n).toLocaleString('cs-CZ') + ' ' + czk(), plural = (n, a, b, c) => n + ' ' + (n === 1 ? a : n > 1 && n < 5 ? b : c);
 let sure = null, buyer = 0;   // sure = nevratnější krok čeká na druhé klepnutí; buyer = komu prodat podíl vlastní firmy
 // ui = { h, btn, say, refresh } z interface.js
 export function showRivals(p, { h, btn, say, refresh }) {

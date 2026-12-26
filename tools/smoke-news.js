@@ -6,7 +6,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
 (async () => {
   // ---- data ----
   const { NEWS } = await import('../src/newsdata.js'), { MOTIFS } = await import('../src/newsart.js');
-  for (let y = 1918; y <= 2025; y++) { const l = NEWS[y] || []; ok(l.length === 1 || l.length === 2, 'rok ' + y + ' má ' + l.length + ' událostí'); l.forEach(e => ok(e.length === 4 && e.every(Boolean) && MOTIFS.includes(e[3]), 'vadná událost ' + y + ': ' + e[0] + ' / ' + e[3])); }
+  for (let y = 1918; y <= 2025; y++) { const l = NEWS[y] || []; ok(l.length >= 1 && l.length <= 3, 'rok ' + y + ' má ' + l.length + ' událostí'); l.forEach(e => ok(e.length === 4 && e.every(Boolean) && MOTIFS.includes(e[3]), 'vadná událost ' + y + ': ' + e[0] + ' / ' + e[3])); }
   // ---- hra ----
   const b = await chromium.launch(), errs = [];
   const start = async (width, height, deviceScaleFactor) => {

@@ -1,5 +1,6 @@
 // Ovládání ručního řízení v pohledu z kabiny: tlačítka „Řídit“ a „Úplná kontrola“, pedály, zatáčení a tabulka s údaji.
 // Jen čte stav vozidla a předává požadavky do drive.js; o jízdě samotné nic neví.
+import { czk } from './currency.js';
 import { state } from './state.js';
 import { COST, SERVICE_AT, TILE_M } from './config.js';
 import { settings, saveSettings } from './settings.js';
@@ -91,6 +92,6 @@ export function driveFrame(ox, oy, scale) {
   }
   l.push('<span style="color:' + (q.cond >= 75 ? '#8df09a' : q.cond >= SERVICE_AT ? '#ffd35a' : '#ff9a8a') + '">Stav ' + q.cond + ' %' + (q.cond < DEAD_AT ? '' : q.cond < SERVICE_AT && !k.fun ? ', potřebuje servis' : '') + '</span>');
   const tow = !k.fun && k.dead || (lost && stuck), key = l.join('<br>') + '|' + tow + lost + ox + scale; if (key === text) return; text = key;
-  el.info.innerHTML = l.join('<br>'); place(ox, oy, scale); show(el.home, tow || lost); el.home.dataset.tow = tow ? 1 : ''; el.home.innerHTML = tow ? '🛻 Odtáhnout (' + COST.service + ' Kč)' : '🏠 Do depa'; show(el.take, !k.dead && !k.fun);
+  el.info.innerHTML = l.join('<br>'); place(ox, oy, scale); show(el.home, tow || lost); el.home.dataset.tow = tow ? 1 : ''; el.home.innerHTML = tow ? '🛻 Odtáhnout (' + COST.service + ' ' + czk() + ')' : '🏠 Do depa'; show(el.take, !k.dead && !k.fun);
 }
 const place = (ox, oy, scale) => Object.assign(el.info.style, { left: ox + 84 * scale + 'px', top: oy + 96 * scale + 'px', width: Math.max(230, 270 * scale) + 'px' });

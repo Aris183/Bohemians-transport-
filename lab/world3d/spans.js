@@ -1,5 +1,6 @@
 // Mosty a tunely ve 3D světě: co vznikne z tahu přes vodu, náhled ve výšce mostovky (u tunelu pod kopcem) a výběr typu velkými tlačítky.
 // Pravidla a ceny jsou jen z hry (planBridge, buildBridge, commitLine, planLine v src/buildings.js). Stavba je vše, nebo nic: nejdřív se ověří celá trasa i peníze.
+import { czk } from '../../src/currency.js';
 import { BRIDGES, COST, bridgeType, T } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { bridgeAxis, rawCorners } from '../../src/world.js';
@@ -10,7 +11,7 @@ import { Tiles } from './tiles.js';
 import { M, LEV, deckProfile, groundY, isWater } from './land.js';
 
 export const GOOD = '#46e05a', BAD = '#f0412f', PALE = '#d98f86', DECK = '#ffa32b', TUBE = '#54d8ff';
-const el = id => document.getElementById(id), kc = v => Math.round(v).toLocaleString('cs-CZ') + ' Kč';
+const el = id => document.getElementById(id), kc = v => Math.round(v).toLocaleString('cs-CZ') + ' ' + czk();
 const wet = t => isWater(t.x, t.y) && !state.bridge[t.y][t.x], straight = l => l.every(t => t.x === l[0].x) || l.every(t => t.y === l[0].y);
 
 // ---------- co z tahu vznikne ----------
@@ -76,5 +77,5 @@ export function buildSpan(o, id) {
   const q = last.options.find(p => p.id === id); if (!q.fits || q.total > state.money) return { ok: false, msg: 'Nic se nepostavilo. ' + (q.fits ? 'Nemáš dost peněz (' + kc(q.total) + ').' : br.name + ' most je sem krátký.') };
   if (!o.a) return { ok: true, msg: buildBridge(last.runs[0], id) };
   const before = state.money; commitLine(o.mode, o.a, o.b); last.runs.forEach(r => buildBridge(r, id));
-  return { ok: true, msg: 'Postaveno: ' + (last.fresh ? (o.rail ? 'koleje ' : 'silnice ') + fields(last.fresh) + ' a ' : '') + '<b>' + (last.runs.length > 1 ? last.runs.length + '× ' : '') + br.name.toLowerCase() + ' most</b> přes ' + last.runs.map(r => fields(r.len)).join(' a ') + ' vody, celkem ' + (before - state.money) + ' Kč.' };
+  return { ok: true, msg: 'Postaveno: ' + (last.fresh ? (o.rail ? 'koleje ' : 'silnice ') + fields(last.fresh) + ' a ' : '') + '<b>' + (last.runs.length > 1 ? last.runs.length + '× ' : '') + br.name.toLowerCase() + ' most</b> přes ' + last.runs.map(r => fields(r.len)).join(' a ') + ' vody, celkem ' + (before - state.money) + ' ' + czk() + '.' };
 }

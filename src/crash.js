@@ -1,6 +1,7 @@
 // Pád letadla nebo vrtulníku, který řídil hráč (fly.js) nebo ho nechal bez pilota (jump.js). Simulace, nezná obrazovku.
 // Zničí se jedno pole, u velkého letadla až 3×3: dům, cesta, depo, zastávka, nádraží, koleje s trolejí, most, les a vozidla, která tam právě jsou. Boří se stejnými funkcemi jako buldozerem (crashRaze v buildings.js), takže zůstane v pořádku i všechno, co na stavbě závisí.
 // Vydrží: podniky, elektrárny, měnírny, sídlo, letiště, heliport, přístav, kostel, tunel a posledních pár domů malého města. Nikomu se nic nestane, všichni vyváznou.
+import { czk } from './currency.js';
 import { B, COST, N, T } from './config.js';
 import { state, notify } from './state.js';
 import { bfs } from './pathfinding.js';
@@ -17,7 +18,7 @@ import { isHeli, isTrain, modelOf, vehName } from './trucks.js';
 
 const TOWN_LOSS = 60, TOWN_MAX = 350;   // o kolik klesne hodnocení nejbližšího města (navíc k domům, ulicím a stromům) a nejvýš celkem za jeden pád
 export const crashed = { last: null };   // poslední pád pro obrazovku: { x, y, id, big, water, lost, fine, list, town }; neukládá se
-const kc = n => n.toLocaleString('cs-CZ') + ' Kč';
+const kc = n => n.toLocaleString('cs-CZ') + ' ' + czk();
 const WHAT = { house: ['dům', 'domy', 'domů'], depot: ['depo', 'depa', 'dep'], station: ['zastávka nebo nádraží', 'zastávky', 'zastávek'], bridge: ['most', 'mosty', 'mostů'], rail: ['pole kolejí', 'pole kolejí', 'polí kolejí'], road: ['pole silnice', 'pole silnice', 'polí silnice'], street: ['pole městské ulice', 'pole městských ulic', 'polí městských ulic'], forest: ['pole lesa', 'pole lesa', 'polí lesa'], pline: ['pole vedení', 'pole vedení', 'polí vedení'] };
 const count = (n, w) => n === 1 ? w[0] : n + ' ' + (n < 5 ? w[1] : w[2]);
 

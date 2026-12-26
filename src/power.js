@@ -4,6 +4,7 @@
 // Hraniční rozvodny: state.exports = [{ x, y, mwh, last }] (budova B.EXPORT, 1×1 na okraji mapy). Prodávají přebytek sousedům, viz „prodej sousedům“ níže.
 // Odběratelé: podniky (POWER_USE v config.js) a města. Vedení končí přímo u podniku, nebo u kteréhokoli domu města (připojí celé město). Viz „spotřeba podniků a měst“ níže.
 // Co je s čím spojené, se počítá jen po změně staveb (mezipaměť s podpisem), výkon a spotřeba jednou za ekonomický krok (1 s při ×1).
+import { czk } from './currency.js';
 import { state, notify } from './state.js';
 import { N, NY, T, B, SIZE, COST, DEMOLISH_COST, POWER, EXPORT, RATE, RENEW, renewOf, MWH_PER_COAL, POWER_USE, DAY_TICKS, INDUSTRY_TYPES, industryOfCode, levelOf } from './config.js';
 import { DOORS, inMap, depotDoor, dgLinks, rectDist, countTiles } from './world.js';
@@ -309,13 +310,13 @@ export function planPline(a0, b0) {
   if (old && termA && termB) return { ...fail('Tyhle dvě stavby už vedení <b>spojuje</b>. Kus vedení odstraníš tahem po stožárech.'), tiles: old.map(t => ({ ...t, ok: true })) };
   if (old) {   // tah po stojícím vedení ho odstraní
     const cut = old.filter(t => !termAtTile(t.x, t.y)), cost = cut.length * DEMOLISH_COST.pline;
-    return { mode: 'pline', tiles: cut.map(t => ({ ...t, ok: true })), cost, ok: cut.length, remove: true, need: cut, msg: '<b>Odstranit vedení:</b> ' + cut.length + ' polí, výkup drátu +' + (-cost) + ' Kč. Pusť prst.' };
+    return { mode: 'pline', tiles: cut.map(t => ({ ...t, ok: true })), cost, ok: cut.length, remove: true, need: cut, msg: '<b>Odstranit vedení:</b> ' + cut.length + ' polí, výkup drátu +' + (-cost) + ' ' + czk() + '. Pusť prst.' };
   }
   const path = route(a, b);
   if (!path) return fail(!termB && !poleOk(b.x, b.y) ? 'Vedení musí končit na <b>volné trávě</b>, u podniku, domu ve městě, měnírny, rozvodny nebo elektrárny (stojí tam stožár).' : 'Tudy vedení neprojde: nad <b>budovami</b> vést nejde a mezi dvěma stožáry smí být nejvýš <b>' + POWER.span + ' polí</b> vody, silnic nebo kolejí. Zkus kratší tah jiným směrem.');
   const need = path.filter(t => !state.pline[t.y][t.x] && !termAtTile(t.x, t.y)), cost = need.length * COST.pline, rich = state.money >= cost, ends = [a, b].map(endName);
   return { mode: 'pline', tiles: path.map(t => ({ ...t, ok: rich })), cost, ok: rich ? path.length : 0, path, need,
-    msg: !rich ? 'Na vedení chybí peníze (' + cost + ' Kč).' : '<b>Vedení:</b> ' + need.length + ' polí za ' + cost + ' Kč' + (ends[0] && ends[1] ? ', spojí se: ' + ends[0] + ' + ' + ends[1] : '') + '. Pusť prst a postaví se.' };
+    msg: !rich ? 'Na vedení chybí peníze (' + cost + ' ' + czk() + ').' : '<b>Vedení:</b> ' + need.length + ' polí za ' + cost + ' ' + czk() + (ends[0] && ends[1] ? ', spojí se: ' + ends[0] + ' + ' + ends[1] : '') + '. Pusť prst a postaví se.' };
 }
 function cutLine(x, y) {   // odstraní vedení z pole i spoje sousedů na něj
   DOORS.forEach(([dx, dy], i) => { if (has(x, y, i) && inMap(x + dx, y + dy)) state.pline[y + dy][x + dx] &= ~(1 << (i + 2) % 4); });
@@ -324,14 +325,14 @@ function cutLine(x, y) {   // odstraní vedení z pole i spoje sousedů na něj
 export function commitPline(a, b) {
   const p = planPline(a, b); if (!p.ok) return p.msg;
   const last = p.tiles[p.tiles.length - 1];
-  if (p.remove) { p.need.forEach(t => cutLine(t.x, t.y)); state.money -= p.cost; book('scrap', -p.cost); state.pops.push({ x: last.x, y: last.y, t: 0, text: '+' + (-p.cost) + ' Kč' }); }
+  if (p.remove) { p.need.forEach(t => cutLine(t.x, t.y)); state.money -= p.cost; book('scrap', -p.cost); state.pops.push({ x: last.x, y: last.y, t: 0, text: '+' + (-p.cost) + ' ' + czk() }); }
   else {
     for (let i = 1; i < p.path.length; i++) { const s = p.path[i - 1], t = p.path[i], d = DOORS.findIndex(q => q[0] === t.x - s.x && q[1] === t.y - s.y); state.pline[s.y][s.x] |= 1 << d; state.pline[t.y][t.x] |= 1 << (d + 2) % 4; }
     if (p.cost) spend(p.cost, last.x, last.y);
   }
   touchPower(); state.hudDirty = true; state.redraw = true;
   if (p.remove) return 'Vedení odstraněno (' + p.need.length + ' polí).';
-  return 'Vedení postaveno: ' + p.need.length + ' polí za ' + p.cost + ' Kč. ' + afterBuild(powerNet().lineAt(last.x, last.y));
+  return 'Vedení postaveno: ' + p.need.length + ' polí za ' + p.cost + ' ' + czk() + '. ' + afterBuild(powerNet().lineAt(last.x, last.y));
 }
 // Co teď síti ještě chybí (po stavbě vedení nebo měnírny).
 function afterBuild(i) {
@@ -414,14 +415,14 @@ export function addExport(x, y) {
 export function removeExport(x, y) { const e = state.exports.find(s => s.x === x && s.y === y); if (e) payOne(e); state.exports = state.exports.filter(s => s !== e); cutLine(x, y); touchPower(); }   // co už prodala, se doplatí
 function payOne(e) {
   const kc = saleKc(e.mwh); e.last = { mwh: Math.round(e.mwh), kc }; e.mwh = 0; if (!kc) return;
-  state.money += kc; book('power', kc); state.pops.push({ x: e.x, y: e.y, t: 0, text: '+' + kc + ' Kč' }); state.hudDirty = true;
+  state.money += kc; book('power', kc); state.pops.push({ x: e.x, y: e.y, t: 0, text: '+' + kc + ' ' + czk() }); state.hudDirty = true;
 }
 function payTown(t) {   // město zaplatí za proud, který za měsíc odebralo (stejná cena jako u sousedů)
   const kc = saleKc(t.mwh || 0); t.paid = kc; t.mwh = 0; if (!kc) return;
-  state.money += kc; book('power', kc); state.pops.push({ x: t.x, y: t.y, t: 0, text: '⚡ +' + kc + ' Kč' }); state.hudDirty = true;
+  state.money += kc; book('power', kc); state.pops.push({ x: t.x, y: t.y, t: 0, text: '⚡ +' + kc + ' ' + czk() }); state.hudDirty = true;
 }
 export const payExport = () => { state.exports.forEach(payOne); state.towns.forEach(payTown); };   // jednou za měsíc, před uzavřením účetního měsíce
-const kcText = v => v.toLocaleString('cs-CZ') + ' Kč', mwhText = v => Math.round(v).toLocaleString('cs-CZ') + ' MWh';
+const kcText = v => v.toLocaleString('cs-CZ') + ' ' + czk(), mwhText = v => Math.round(v).toLocaleString('cs-CZ') + ' MWh';
 export function exportLines(o) {
   const e = state.exports.find(s => s.x === o.x && s.y === o.y), i = powerNet().termAt(o); if (!e || !i) return [];
   return ['Prodává přebytečný proud sousedům (' + neighbour(o.x, o.y) + '). Vlaky, podniky a města mají vždy přednost.',

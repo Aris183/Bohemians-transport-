@@ -1,5 +1,6 @@
 // Bubliny s částkami nad místem platby: tytéž záznamy, texty a barvy jako na 2D mapě (state.pops), jen s vlastním časem, takže při zrychlené hře nezmizí dřív, než se dají přečíst.
 // Platby na stejném místě krátce po sobě se sečtou do jedné bubliny (+820 Kč · 3×). Najednou je jich nejvýš MAX, nepřekrývají se a neleží pod ovládacími prvky. Na skryté stránce se nic nekreslí ani nehromadí.
+import { czk } from '../../src/currency.js';
 import { state } from '../../src/state.js';
 import { settings } from '../../src/settings.js';
 import { S3, project } from './main.js';
@@ -12,8 +13,8 @@ let list = [], seen = new WeakSet(), last = 0; const free = [];
 export const popInfo = { made: 0, joined: 0, dropped: 0, list: () => list };   // pro testy
 const drop = b => { b.e.style.display = 'none'; free.push(b.e); };
 const clear = () => { list.forEach(drop); list = []; };
-const MONEY = /^(\D*?)([+-])(\d+) Kč$/, kc = n => n.toLocaleString('cs-CZ');
-function write(b) { b.e.textContent = b.sum === null ? b.text : b.pre + b.sign + kc(b.sum) + ' Kč' + (b.n > 1 ? ' · ' + b.n + '×' : ''); b.w = b.e.offsetWidth; }
+const MONEY = /^(\D*?)([+-])(\d+) K(?:čs?)?$/, kc = n => n.toLocaleString('cs-CZ');
+function write(b) { b.e.textContent = b.sum === null ? b.text : b.pre + b.sign + kc(b.sum) + ' ' + czk() + (b.n > 1 ? ' · ' + b.n + '×' : ''); b.w = b.e.offsetWidth; }
 const hits = (b, l, t, w) => l < b.l + b.w + 4 && l + w + 4 > b.l && t < b.t + H && t + H > b.t;
 
 function add(p, t) {
