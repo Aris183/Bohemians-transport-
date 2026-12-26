@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.214', d: '26. 12. 2026', name: 'Křižovatky, prkna a voda', items: [
+    '<b>Křižovatky</b> ve 3D mají stejný asfalt jako silnice a krajnice i bílé čáry obcházejí roh obloukem.',
+    'Opraveno: u pily, která stojí hned vedle města, auto <b>nenaložilo prkna</b>, protože hra zastávku brala jen jako místo vykládky. Totéž platilo pro vlaky a další zboží.',
+    'Opraveno: po náraze se auto v Úplné kontrole <b>zaseklo u budovy</b> a nešlo vycouvat. Teď se podél zdi protáhne.',
+    'Nový nástroj <b>🌊 Rozšířit vodu</b> v nabídce Krajina: táhni od břehu do země.',
+  ] },
   { v: '0.213', d: '26. 12. 2026', name: 'Barvy a nová auta v garáži', items: [
     'Do garáže přibyly <b>Škoda Popular</b> (od roku 1934), <b>Tatra 603</b> (1956) a <b>Škoda 1000 MB</b> (1964).',
     'Každé auto v garáži jde zdarma přelakovat tlačítkem <b>🎨 Barva</b>.',

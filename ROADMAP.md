@@ -185,6 +185,7 @@ Seřazeno od nejdůležitějších.
 - **Dotace na skutečné tratě (hotovo, 0.211):** devět tratí po úsecích, malé nabídky, Veselí nad Lužnicí na mapě. *Čeká na hraní:* výše dotací. *Zjednodušení:* zastávky, které na mapě nejsou (Vrútky, Horní Štubňa, Margecany), nahrazuje nejbližší město.
 - **Měna podle doby (hotovo, 0.210):** mění se jen značka, bez přepočtu peněz. Za války je i na Slovensku K (zjednodušení).
 - **Příběh, další kapitoly (plán):** těžká léta 1939–1947 včetně války, velké stavby 1948–1968 (materiál na Lipno, Orlík a elektrárny; nápad autora), dál podle `NAVRH-pribeh.md`.
+- **Podněty od testera (po 0.213):** *hotovo (0.214)* zaseknutí auta u zdi, prkna z pily u města, křižovatky ve stejném vzhledu jako silnice, rozšíření vody (`commitDig`). *Další krok:* nákladní a autobusová zastávka pro 2 vozidla naráz a její rozšiřování jako u nádraží.
 - **Příběh, kapitola 2 – Válka a obnova 1938–1949:** návrh v `NAVRH-kapitola2.md`, čeká na schválení autora.
 - **Garáž v sídle (hotovo, 0.206):** Praga Alfa, Tatra 87 a Škoda 120 jen pro zábavu, vyjetí od sídla a přivolání panáčkem. *Hotovo (0.213):* Škoda Popular, Tatra 603, Škoda 1000 MB, volba barvy, stopy pneumatik; Wikov Kapka je odměna v příběhu. *Zbývá:* porovnání modelů s fotkami.
 - **Noc ve 3D (hotovo, 0.201, `night.js`):** ruční přepínač den a noc. *Zbývá:* světla letišť, továren a semaforů, případně samočinné střídání dne a noci. *Neověřeno:* rychlost na telefonu.

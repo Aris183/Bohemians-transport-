@@ -13,7 +13,7 @@ import { HIGH_LEN } from '../../src/lift.js';
 import { humped, M, LEV, PX, BED, DIRS, inM, isWater, groundY, rideY, deckY, roadArms, trackAt, wireArms, railBridgeAxis, tunnelFloor } from './land.js';
 import { portals, CUT, cornerColor } from './ground.js';
 
-const WHITE = '#ffffff', ROAD_W = 0.35 * M, UP = 0.09, RAIL_UP = 0.13;   // o kolik leží vozovka a kolejové lože nad trávou (aby neblikaly)
+const WHITE = '#ffffff', ROAD_W = 0.35 * M, DASH_OFF = 0.39, UP = 0.09, RAIL_UP = 0.13;   // o kolik leží vozovka a kolejové lože nad trávou (aby neblikaly)
 const TRACK_W = 2.1, GAUGE = 0.7175, RAIL_H = 0.17;
 const ASPHALT = '#66686b', RAIL = '#a9adb3', RUST = '#6d4a38';
 const EDGE = v => Math.max(1e-4, Math.min(0.9999, v)), tileY = (x, y, u, v, up) => groundY(x + EDGE(u), y + EDGE(v)) + up;   // výška vždy z vlastního pole: u vjezdu do tunelu je sousední pole výš
@@ -33,12 +33,20 @@ export function road(b, x, y) {
   if (arms.length === 2 && opposite(arms[0], arms[1])) { const d = arms[0]; b.strip(straight(x, y, 0.5 - d[0] / 2, 0.5 - d[1] / 2, 0.5 + d[0] / 2, 0.5 + d[1] / 2, UP), ROAD_W, WHITE, LAY.road); }
   else if (arms.length === 2 && flat && perp(arms[0], arms[1])) b.strip(arc(x, y, arms[0], arms[1]), ROAD_W, WHITE, LAY.road);
   else if (!arms.length) { const q = [[-w, -w], [w, -w], [w, w], [-w, w]].map(([u, v]) => [(x + 0.5 + u) * M, tileY(x, y, 0.5 + u, 0.5 + v, UP), (y + 0.5 + v) * M]); b.poly(q, [0, 1, 0], ASPHALT, LAY.asphalt); }
-  else {   // křižovatka nebo konec cesty: ramena, uprostřed asfalt bez čar a zaoblené rohy
-    for (const d of arms) b.strip(straight(x, y, 0.5 + d[0] * w, 0.5 + d[1] * w, 0.5 + d[0] / 2, 0.5 + d[1] / 2, UP), ROAD_W, WHITE, LAY.road);
-    const e = w - 0.03, q = [[-e, -e], [e, -e], [e, e], [-e, e]].map(([u, v]) => { const side = d => arms.some(a => a[0] === d[0] && a[1] === d[1]); return [(x + 0.5 + (u < 0 ? (side([-1, 0]) ? -w : u) : side([1, 0]) ? w : u)) * M, 0, (y + 0.5 + (v < 0 ? (side([0, -1]) ? -w : v) : side([0, 1]) ? w : v)) * M]; });
-    q.forEach(p => { p[1] = groundY(p[0] / M, p[2] / M) + UP + 0.01; }); b.poly(q, [0, 1, 0], ASPHALT, LAY.asphalt);
-    if (arms.length > 2 && flat) for (const a of arms) for (const c of arms) if (a[0] && c[1]) {   // nároží: trojúhelník asfaltu mezi rameny
-      const X = x + 0.5 + a[0] * (w - 0.035), Y = y + 0.5 + c[1] * (w - 0.035), g = tileY(x, y, 0.5, 0.5, UP + 0.02), r = 0.13, P = [[X * M, g, Y * M]]; for (let i = 0; i <= 4; i++) { const t = i / 4 * Math.PI / 2; P.push([(X + a[0] * r * (1 - Math.sin(t))) * M, g, (Y + c[1] * r * (1 - Math.cos(t))) * M]); } b.poly(P, [0, 1, 0], ASPHALT, LAY.asphalt);
+  else {   // křižovatka nebo konec cesty: ramena a uprostřed asfalt; krajnice a bílá čára obcházejí roh obloukem, na straně bez silnice běží rovně dál
+    for (const d of arms) b.strip(straight(x, y, 0.5 + d[0] * w, 0.5 + d[1] * w, 0.5 + d[0] / 2, 0.5 + d[1] / 2, UP), ROAD_W, WHITE, LAY.road, DASH_OFF);
+    const P = (u, v, up = 0) => [(x + 0.5 + u) * M, groundY(x + 0.5 + u, y + 0.5 + v) + UP + up, (y + 0.5 + v) * M], N = [0, 1, 0], open = (u, v) => arms.some(a => a[0] === u && a[1] === v), uv = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    b.poly([P(-w, -w), P(w, -w), P(w, w), P(-w, w)], N, WHITE, LAY.cross, uv);
+    const px = w * 2 / 256, band = 34 * px, fan = (cx, cy, su, sv, r) => Array.from({ length: 5 }, (_, i) => { const t = i * Math.PI / 8; return [cx + su * Math.cos(t) * r, cy + sv * Math.sin(t) * r]; });
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!open(dx, dy)) {   // strana bez silnice: kus okraje z textury silnice
+      const e = s => w - (open(dy ? s : 0, dx ? s : 0) ? 0 : band), a = -e(-1), c = e(1), q = (o, t) => dx ? P(dx * o, t, 0.012) : P(t, dy * o, 0.012);
+      b.poly([q(w, a), q(w, c), q(w - band, c), q(w - band, a)], N, WHITE, LAY.road, [[0, 0], [0, (c - a) * 1], [band / (2 * w), c - a], [band / (2 * w), 0]]);
+    }
+    for (const su of [1, -1]) for (const sv of [1, -1]) {
+      const A = open(su, 0), C = open(0, sv); if (A !== C) continue; const o = A ? w : w - band, s = A ? -1 : 1, ring = r => fan(su * o, sv * o, su * s, sv * s, r);   // dvě silnice: vnitřní roh; žádná: vnější roh
+      const [r0, r1, r2] = A ? [26 * px, 30 * px, 20 * px] : [4 * px, 8 * px, 14 * px], L0 = ring(r0), L1 = ring(r1);
+      b.poly([[su * w, sv * w], ...(A ? [] : [[su * w, sv * o]]), ...ring(r2), ...(A ? [] : [[su * o, sv * w]])].map(q => P(q[0], q[1], 0.012)), N, '#ada790', LAY.plain);
+      for (let i = 0; i < 4; i++) b.poly([L0[i], L0[i + 1], L1[i + 1], L1[i]].map(q => P(q[0], q[1], 0.014)), N, '#ffffff', LAY.plain);
     }
   }
   if (rail && bl === 0) {   // přejezd: panely mezi kolejnicemi

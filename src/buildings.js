@@ -944,6 +944,34 @@ function commitFill(tiles) {
   const last = wet[n - 1]; spend(n * COST.fill, last.x, last.y); waterChanged(); state.trucks.forEach(k => { if (k.ship && k.out) k.path = []; }); touchPower(); state.redraw = true;
   return 'Zasypáno: <b>' + n + '</b> ' + (n === 1 ? 'pole' : n < 5 ? 'pole' : 'polí') + ' vody za ' + n * COST.fill + ' ' + czk() + '.' + (n < wet.length ? ' Na zbytek chybí peníze.' : '');
 }
+// ---- rozšíření vody: vykopaná pole se zalijí ze sousední hladiny, takže musí ležet na rovině stejně vysoko a navazovat na vodu ----
+const digWhy = t => {   // proč pole vykopat nejde (null = jde)
+  const { x, y } = t; if (!inMap(x, y)) return 'mimo mapu'; if (isWater(x, y)) return 'voda už tu je'; if (doomed(x, y)) return zoneNote(x, y);
+  if (!landOk(x, y) || state.bld[y][x] || state.road[y][x] || state.rail[y][x] || state.bridge[y][x] || state.tunnel[y][x] || lineBlocks(x, y, 1, 1) || firmSquareAt(x, y)) return 'něco tu stojí';
+  if (state.trucks.some(k => k.out && !k.air && !k.heli && Math.abs(k.x - x) < 0.8 && Math.abs(k.y - y) < 0.8)) return 'stojí tu vozidlo';
+  return isFlat(x, y) ? null : 'svah';
+};
+const sameLevel = (x, y, a, b) => isWater(a, b) && isFlat(a, b) && state.hgt[b][a] === state.hgt[y][x];
+// Které z polí tiles se dají vykopat, v pořadí od vody dál.
+function digPlan(tiles) {
+  const left = new Map(tiles.filter(t => !digWhy(t)).map(t => [t.x + ',' + t.y, t])), out = [], add = t => { const k = t.x + ',' + t.y; if (left.has(k)) { left.delete(k); out.push(t); } }, D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  for (const t of [...left.values()]) if (D4.some(([dx, dy]) => sameLevel(t.x, t.y, t.x + dx, t.y + dy))) add(t);
+  for (let i = 0; i < out.length; i++) for (const [dx, dy] of D4) { const n = left.get((out[i].x + dx) + ',' + (out[i].y + dy)); if (n && state.hgt[n.y][n.x] === state.hgt[out[i].y][out[i].x]) add(n); }
+  return out;
+}
+const digCost = t => COST.dig + woodCost(t.x, t.y);
+function commitDig(tiles) {
+  const list = digPlan(tiles); if (!list.length) {
+    const why = tiles.map(digWhy), slope = why.includes('svah') || why.includes(null);
+    return slope ? 'Vodu tu nejde rozšířit: pole musí <b>navazovat na vodu</b> a ležet na rovině <b>ve výšce hladiny</b>. Svah napřed sniž nebo srovnej.' : 'Tady vodu rozšířit nejde: ' + (why.find(w => w !== 'voda už tu je') || why[0]) + '.';
+  }
+  let cost = 0, n = 0; for (const t of list) { const c = digCost(t); if (cost + c > state.money) break; cost += c; n++; }
+  if (!n) return 'Nemáš dost peněz (vykopání jednoho pole stojí ' + COST.dig + ' ' + czk() + ').';
+  const done = list.slice(0, n), set = new Set(done.map(t => t.x + ',' + t.y));
+  done.forEach(({ x, y }) => { state.map[y][x] = T.WATER; state.stock[y][x] = 0; state.fnd[y][x] = 0; state.hole[y][x] = 0; }); state.regrow = state.regrow.filter(r => !set.has(r.x + ',' + r.y));
+  const last = done[n - 1]; spend(cost, last.x, last.y); waterChanged(); touchPower(); state.redraw = true;
+  return 'Vykopáno a zalito vodou: <b>' + n + '</b> ' + (n < 5 ? 'pole' : 'polí') + ' za ' + cost + ' ' + czk() + '.' + (n < list.length ? ' Na zbytek chybí peníze.' : '');
+}
 // ---- vodojem (1×1, staví hráč ve městě; voda se do něj vozí ze studen, město z něj odebírá) ----
 // Vodojem smí stát na rovné trávě bez cesty a budovy, u města (do jeho poloměru + 2 pole); každé město má nejvýš jeden.
 function towerSpot(t) {
@@ -1129,12 +1157,14 @@ function lineOf(mode, tiles) {
     const tp = planTunnel(tiles, mode === 'railTunnel');
     return { mode, tiles: tp.tiles, cost: tp.cost, ok: tp.ok ? tp.tiles.length : 0, tunnel: tp };
   }
+  const digs = mode === 'dig' ? new Set(digPlan(tiles)) : null;
   let money = state.money, cost = 0, okCount = 0, poor = false; const single = tiles.length === 1, axis = lineAxis(tiles), seenRuns = new Set(), raze = mode === 'bulldoze' && !single ? razeDrag(tiles) : true;
   const res = tiles.map(t => {
     let good, c;
     if (mode === 'road') { const old = !single && roadThere(t.x, t.y, axis); good = old || roadOk(t.x, t.y, axis); c = old ? 0 : good ? roadCost(t.x, t.y, axis) : COST.road; }
     else if (mode === 'rail') { const old = !single && railThere(t.x, t.y, axis); good = old || (railOk(t.x, t.y, axis) && !(single && longClimb(tiles))); c = old ? 0 : good ? railCost(t.x, t.y, axis) : COST.rail; }
     else if (mode === 'fill') { good = fillOk(t); c = COST.fill; }
+    else if (mode === 'dig') { good = digs.has(t); c = good ? digCost(t) : 0; }
     else if (mode === 'plant') { good = plantOk(t); c = COST.plant; }
     else {
       const i = inspectDemolish(t, single ? false : raze); good = i.ok; if (raze.street && i.kind === 'street') raze.n++; c = i.cost || 0;
@@ -1155,12 +1185,13 @@ export function commitLine(mode, a, b, corner) {   // corner = roh tahu (jen kol
   if (mode === 'rail' && corner) return commitCorner(a, b, corner);
   if (mode === 'wire') return commitWire(a, b);
   if (mode === 'pline') return commitPline(a, b);
-  const tiles = mode === 'bulldoze' || mode === 'plant' || mode === 'fill' || mode === 'railStation' ? rectTiles(a, b) : lineTiles(a, b, mode === 'rail');
+  const tiles = mode === 'bulldoze' || mode === 'plant' || mode === 'fill' || mode === 'dig' || mode === 'railStation' ? rectTiles(a, b) : lineTiles(a, b, mode === 'rail');
   if (mode === 'rail' && tiles.diag) return commitDiag(tiles);
   if (mode === 'signal') return toggleSignal(tiles[tiles.length - 1]);
   if (mode === 'tower') return buildTower(tiles[tiles.length - 1]);
   if (mode === 'plant') return commitPlant(tiles);
   if (mode === 'fill') return commitFill(tiles);
+  if (mode === 'dig') return commitDig(tiles);
   if (mode === 'railStation') return buildStation(tiles, mode);
   if (mode === 'tunnel' || mode === 'railTunnel') return buildTunnel(tiles, mode === 'railTunnel');
   if (tiles.length === 1) return mode === 'road' ? tryRoad(tiles[0]) : mode === 'rail' ? tryRail(tiles[0]) : demolish(tiles[0]);

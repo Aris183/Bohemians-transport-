@@ -251,7 +251,9 @@ export function dailyTrucks() {
 // Auto na prkna: odkud = zastávka u pily, kam = zastávka u domů města.
 // Je zastávka st u podniku daného druhu ('town' = u domů města)?
 // Jede nákladní auto na nakládku (zastávka u zdroje zboží), ne na vykládku?
-const toSource = k => { const st = curStop(k), c = CARGO[k.cargo], a = (curOrder(k) || {}).act; if (a === 'pick') return true; if (a === 'drop') return false; return !!st && nearType(st, c.from) && !nearType(st, c.to); };
+const toSource = k => { const st = curStop(k), c = CARGO[k.cargo], a = (curOrder(k) || {}).act; if (a === 'pick') return true; if (a === 'drop') return false; if (!st || !nearType(st, c.from)) return false;
+  if (!nearType(st, c.to)) return true;   // zastávka u podniku i u odběratele (pila hned vedle města): co se přivezlo odjinud, se složí, jinak se nakládá, má-li se to kam odvézt
+  return !(k.load > 0 && k.src !== st.id) && ordersOf(k).some(o => { const s = o.id !== st.id && stationById(o.id); return s && nearType(s, c.to); }); };
 const nearType = (st, type) => Array.isArray(type) ? type.some(t => nearType(st, t)) : type === 'town' ? !!townOfStop(st)
   : state.inds[type].some(m => isNearOf(m, INDUSTRY_TYPES[type].code, st));
 const orderList = (k, field) => { const rail = isTrain(k);
@@ -549,7 +551,7 @@ function railAccepts(w, st) {
 }
 // Může se na nádraží st naložit druh cargo (other = druhé nádraží trasy)?
 function railLoadable(cargo, st, other) {
-  if (CARGO[cargo]) return nearType(st, CARGO[cargo].from) && !nearType(st, CARGO[cargo].to);
+  if (CARGO[cargo]) return nearType(st, CARGO[cargo].from) && (!nearType(st, CARGO[cargo].to) || (!!other && other !== st && nearType(other, CARGO[cargo].to)));
   const a = stationTown(st), b = stationTown(other);
   return a !== null && b !== null && a !== b && !!st[cargo];   // pax / pošta: do města druhého nádraží
 }

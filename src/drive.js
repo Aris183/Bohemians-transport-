@@ -27,6 +27,7 @@ const WHEEL = 0.65, WHEEL_STEP = 0.05;   // největší natočení kol (rad) a j
 const GRIP = 0.0016, GRIP_OFF = 0.0008;   // přilnavost: největší dostředivé zrychlení (pole/krok²; 0,0016 je asi 0,8 g) na silnici a mimo ni; rychle projížděná zatáčka je proto širší
 const HEAVY = 0.25, SLIDE = 1.6, HAND = { yaw: 0.115, swing: 0.03, side: 0.45, brake: 0.3, gas: 0.6, drag: 0.35, back: 0.032 }, SLIP = 0.12;   // plný náklad ubere čtvrtinu přilnavosti; na kluzkém se příď stáčí rychleji než dráha (smyk); ruční brzda: jak rychle se auto stočí (rad/krok) a jak rychle se do toho rozhoupe, jak málo drží stranou, jak brzdí, kolik plynu pustí ve smyku jak smyk brzdí a jak rychle ho po uvolnění pneumatiky srovnají i v plné rychlosti; od kdy je to smyk
 const GRASS = 0.4, TRACK = 0.3, REVERSE = 0.35;   // rychlost v trávě, na kolejích a při couvání (část rychlosti na silnici)
+const SLIP_BY = [0, 0.015, -0.015, 0.03, -0.03, 0.05, -0.05], SLIP_TURN = [0, 0.03, -0.03, 0.07, -0.07];   // o kolik smí auto u překážky uhnout (pole) a pootočit se (rad) za krok
 const HIT_FREE = 0.2, HIT_MAX = 38, HIT_OTHER = 5, HIT_GATE = 7, HIT_TRAIN = 7;   // poškození (%): do 20 % rychlosti nic, v plné rychlosti HIT_MAX; druhé auto nejvýš HIT_OTHER; proražené závory; vlak při srážce
 export const DEAD_AT = 5, SINK_STEPS = 70;   // pod tímto stavem (%) je auto nepojízdné; za kolik kroků se auto potopí (20 = 1 s)
 const FACE = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -190,7 +191,11 @@ function freeStep(k) {
   const n = { x: Math.round(x), y: Math.round(y) }; if (between(t, n) === 'voda' && solid(n.x, n.y) === 'voda') { k.x = x; k.y = y; k.sink = { n: 0, hd, sp: D.sp }; delete k.drive; k.v = 0; k.wait = 0; return true; }
   const c1 = corners(k, k.x, k.y, D.hd).n, all = bodies(k), d1 = touching(k, all, k.x, k.y, D.hd).d;
   const test = (px, py, ph) => { const r = between(t, { x: Math.round(px), y: Math.round(py) }); if (r) return [r]; const c = corners(k, px, py, ph); if (c.n > c1) return [c.why]; const h = touching(k, all, px, py, ph); return h.v && h.d < d1 - 1e-9 ? ['vozidlo', h.v] : null; };   // od překážky i vozidla jde odjet vždy
-  const block = test(x, y, hd);
+  const block = test(x, y, hd), u0 = Math.abs(v) / top;
+  if (block && u0 <= HIT_FREE && (v < 0 || (D.steer && !block[1]))) {   // při couvání, nebo se zatočenými koly, se pomalé auto podél překážky protáhne: kousek uhne do strany nebo se pootočí, aby se u zdi nikdy nezaseklo
+    const c = Math.cos(D.hd), s = Math.sin(D.hd);
+    for (const e of SLIP_BY) for (const r of SLIP_TURN) { const px = k.x + Math.cos(go) * v - s * e, py = k.y + Math.sin(go) * v + c * e, ph = wrap(D.hd + r); if (test(px, py, ph)) continue; k.x = px; k.y = py; D.hd = ph; D.sv = v * 0.9; D.sl = D.yr = 0; k.v = Math.abs(D.sv); D.hit = block[0]; k.face = faceOf(ph); moved(k, D, t, k.v); return true; }
+  }
   if (block) {   // dojede až k překážce (zbytek kroku se půlí), aby se příště nerozjížděl do mezery
     for (let i = 1, s = 0; i < 6; i++) { const q = s + 0.5 ** i, r = [k.x + (x - k.x) * (q - s) / (1 - s), k.y + (y - k.y) * (q - s) / (1 - s), D.hd]; if (!test(...r)) { [k.x, k.y] = r; s = q; } }
     const u = Math.abs(v) / top; D.sv = k.v = D.sl = 0; bump(k, block[0], u, block[1]); return true;

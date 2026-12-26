@@ -56,7 +56,7 @@ const TOOLS = {   // [ikona, název, malý popisek]
   wire: ['⚡', 'Trolej', 'po trati'], subst: ['🔌', 'Měnírna', 'vedle troleje'], pline: ['🗼', 'Vedení', 'z elektrárny k odběratelům'], exportSub: ['🌍', 'Hraniční rozvodna', 'prodej proudu'], wind: ['🌬️', 'Větrná elektrárna', 'nejlépe na kopec'], solar: ['☀️', 'Solární elektrárna', '3×3 pole'], store: ['🔋', 'Úložiště', 'schová přebytek proudu'],
   road: ['🛣️', 'Silnice', 'rovná čára'], rail: ['🚆', 'Koleje', 'rovně i za roh'], railDepot: ['🏭', 'Žel. depo', 'u koleje'], railStation: ['🚉', 'Nádraží', 'po koleji'], bridge: ['🌉', 'Most', 'přes vodu'], railBridge: ['🌉', 'Žel. most', 'přes vodu'], tunnel: ['⛰️', 'Tunel', 'pod kopcem'], railTunnel: ['⛰️', 'Žel. tunel', 'pod kopcem'], depot: ['🏠', 'Depo', 'u silnice'], tower: ['🚰', 'Vodojem', 've městě'], signal: ['🚦', 'Semafor', 'na rovné koleji'], bulldoze: ['🚜', 'Buldozer', 'bourání'], plant: ['🌲', 'Vysadit stromy', 'tažením plochy'],
   hq: ['🏢', 'Sídlo firmy', '2×2 pole'],
-  raise: ['⬆️', 'Zvednout', 'roh pole'], lower: ['⬇️', 'Snížit', 'roh pole'], level: ['▬', 'Srovnat', 'obdélník'], fill: ['🪨', 'Zasypat vodu', 'obdélník'],
+  raise: ['⬆️', 'Zvednout', 'roh pole'], lower: ['⬇️', 'Snížit', 'roh pole'], level: ['▬', 'Srovnat', 'obdélník'], fill: ['🪨', 'Zasypat vodu', 'obdélník'], dig: ['🌊', 'Rozšířit vodu', 'obdélník'],
   port: ['⚓', 'Přístav', '2×2 pole na břehu'], airport: ['✈️', 'Letiště', 'malé, 4×4 pole'], airportBig: ['🛫', 'Velké letiště', '8×5 polí'], heliport: ['🚁', 'Heliport', '2×2 pole, vrtulníky'], stGoods: ['🚚', 'Nákladní zastávka', ''], stPax: ['🚌', 'Osobní zastávka', ''],
   stop: ['🚚', 'Nákl. průjezdná', 'na silnici'], station: ['🚚', 'Nákl. u cesty', 'vedle silnice'], paxStop: ['🚌', 'Osob. průjezdná', 'na silnici'], paxStation: ['🚌', 'Osob. u cesty', 'vedle silnice'],
 };
@@ -64,7 +64,7 @@ const TOOLS = {   // [ikona, název, malý popisek]
 const barBtn = ([, icon, name, desc], fn) => { const b = btn('<span class="ti">' + icon + '</span><span class="tn">' + name + '</span>', fn); b.title = name + ' – ' + desc; b.setAttribute('aria-label', name); return b; };
 const MENUS = {
   main: [['menu:roads', '🛣️', 'Silnice', 'cesty, mosty, zastávky'], ['menu:rails', '🚆', 'Železnice', 'koleje, nádraží, depo'], ['menu:ships', '🚢', 'Lodě', 'přístavy a lodě'], ['menu:air', '✈️', 'Letadla', 'letiště, heliport'], ['menu:infra', '⚡', 'Infrastruktura', 'elektřina a voda'], ['menu:land', '⛰️', 'Krajina', 'terén, bourání, sídlo'], ['fleet', '📊', 'Přehled', 'vozidla a finance']],
-  land: ['raise', 'lower', 'level', 'fill', 'plant', 'hq', 'bulldoze', ['menu:main', '◀', 'Zpět']],
+  land: ['raise', 'lower', 'level', 'fill', 'dig', 'plant', 'hq', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   roads: ['road', 'bridge', 'tunnel', 'stGoods', 'stPax', 'depot', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   rails: ['rail', 'railBridge', 'railTunnel', 'railStation', 'railDepot', 'signal', 'wire', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   ships: ['port', 'bulldoze', ['menu:main', '◀', 'Zpět']],
@@ -73,7 +73,7 @@ const MENUS = {
 };
 const menuHelp = () => ({
   main: IDLE_TEXT, roads: 'Silnice, mosty, tunely, zastávky (všechny 1×1: průjezdná na silnici, nebo vedle cesty) a depo (1×1). 🚜 Buldozer je i tady, když se spleteš. Klepnutím na zapnutý nástroj ho zase vypneš.',
-  land: 'Úprava terénu, ' + COST.terra + ' ' + czk() + ' za každý změněný roh (nejde u mostů a vody; u rovných staveb se mění opěrná stěna). Vodu jde <b>zasypat</b> (' + COST.fill + ' ' + czk() + ' za pole). Buldozer je na bourání.',
+  land: 'Úprava terénu, ' + COST.terra + ' ' + czk() + ' za každý změněný roh (nejde u mostů a vody; u rovných staveb se mění opěrná stěna). Vodu jde <b>zasypat</b> (' + COST.fill + ' ' + czk() + ' za pole) i rozšířit (' + COST.dig + ' ' + czk() + ' za pole). Buldozer je na bourání.',
   ships: 'Postav <b>dva přístavy na stejné vodě</b> (řeka, jezero), nejlépe jeden u dolu nebo lesa a druhý u elektrárny či pily. Loď pak koupíš <b>klepnutím na hotový přístav</b> → <b>Nové vozidlo</b>. Pod mosty lodě proplují.',
   air: 'Postav <b>dvě letiště</b> v různých městech (malé, nebo velké od roku ' + BIG_AIRPORT_YEAR + '). Letadlo pak koupíš klepnutím na hotové letiště → <b>Nové vozidlo</b>. Prodávají se od roku ' + AIR_YEAR + ', dřív letiště postavit nejde. Na kratší cesty přes hory a řeky je od roku ' + HELI.year + ' <b>🚁 heliport</b> (2×2) s vrtulníky.',
   infra: '<b>Elektřina:</b> vedení z elektrárny dotáhni k <b>podnikům</b> (pracují rychleji) a k <b>městům</b> (platí za proud a rychleji rostou). Pro elektrické vlaky (od roku ' + WIRE_YEAR + ') natáhni trolej a vedle ní postav měnírnu. Přebytek proudu prodá <b>hraniční rozvodna</b> na okraji mapy. <b>Voda:</b> vodojem ve městě zásobují auta ze studny.',
@@ -111,6 +111,7 @@ export const modeHelp = () => ({
   raise: 'Klepni na pole blízko <b>rohu</b>, který chceš zvednout (' + COST.terra + ' ' + czk() + ' za roh; okolí se dorovná). Mapu posouváš <b>dvěma prsty</b>.',
   lower: 'Klepni na pole blízko <b>rohu</b>, který chceš snížit (' + COST.terra + ' ' + czk() + ' za roh; okolí se dorovná). Mapu posouváš <b>dvěma prsty</b>.',
   level: 'Táhni jedním prstem: vytyčíš <b>obdélník</b>, který se srovná na výšku pole, kde jsi začal (' + COST.terra + ' ' + czk() + ' za roh). Mapu posouváš <b>dvěma prsty</b>.',
+  dig: 'Táhni <b>obdélník</b> od břehu do země: každé pole (' + COST.dig + ' ' + czk() + ') se vykope a zalije vodou. Musí navazovat na vodu a ležet ve výšce hladiny.',
   fill: 'Táhni <b>obdélník</b> přes vodu: každé pole (' + COST.fill + ' ' + czk() + ') se zasype a vznikne z něj rovná tráva, na které jde stavět. Pod mostem to nejde.',
   plant: 'Táhni <b>obdélník</b> přes volnou trávu: na každém poli (' + COST.plant + ' ' + czk() + ') vyroste po ' + REGROW_DAYS / DAY_TICKS + ' dnech les. Nesází se na silnice, koleje, budovy a vodu.',
   bulldoze: 'Klepni na zastávku nebo depo, nebo <b>táhni obdélník</b> přes les (' + DEMOLISH_COST.forest + ' ' + czk() + '), silnice, koleje a mosty: zbourá se všechno v označené ploše (budovy tahem ne). <b>Ulice města</b> klepnutím po jednom poli, nebo rovným tahem začatým na ulici: ' + DEMOLISH_COST.street + ' ' + czk() + ' za pole a horší hodnocení u města. Mapu posouváš <b>dvěma prsty</b>.',

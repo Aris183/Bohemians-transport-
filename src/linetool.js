@@ -3,7 +3,7 @@ import { lineTiles, rectTiles, planLine, dragCorner, addTrace, dragPath, CURVE_M
 import { planLevel } from './terraform.js';
 
 const CURVE_PX = 50;   // za rohem musí prst ujet aspoň tolik bodů obrazovky, jinak je to jen nepřesný rovný tah
-const RECT = { bulldoze: 1, plant: 1, fill: 1, railStation: 1 };   // táhnou se jako obdélník, ostatní jako čára
+const RECT = { bulldoze: 1, plant: 1, fill: 1, dig: 1, railStation: 1 };   // táhnou se jako obdélník, ostatní jako čára
 // drag = { start, end, trace } v polích (trace = kudy prst vedl), tilePx = délka strany pole na obrazovce. Do drag.corner zapíše roh tahu (oblouk kolejí), vrátí náhled.
 export function dragPlan(mode, drag, tilePx) {
   const { start: a, end: b } = drag;

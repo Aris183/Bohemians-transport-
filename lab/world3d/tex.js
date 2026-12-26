@@ -10,10 +10,10 @@ import { CROP_U, cropGLSL } from './crops.js';
 import { FACES, FACE_M } from './facade.js';
 import { NIGHT, nightCode } from './nightkind.js';
 
-const NAMES = ['plain', 'grass', 'forest', 'sand', 'field', 'road', 'asphalt', 'track', 'concrete', 'stone', 'roof', 'plaster', 'wood', 'brick', 'gravel', 'sheet', 'corn', 'dirtroad', ...FACES];
+const NAMES = ['plain', 'grass', 'forest', 'sand', 'field', 'road', 'asphalt', 'track', 'concrete', 'stone', 'roof', 'plaster', 'wood', 'brick', 'gravel', 'sheet', 'corn', 'dirtroad', 'cross', ...FACES];
 export const LAY = Object.fromEntries(NAMES.map((n, i) => [n, i]));
-//                    plain grass forest sand field road asph track conc stone roof plast wood brick gravel sheet corn dirt
-export const LAY_M = [4,    12,   12,    12,  12,   12,  8,   6,    6,   5,    4,   6,    3,   3,    8,     4,    12,  12, ...FACES.map(() => 6)];   // kolik metrů zabere jeden vzor
+//                    plain grass forest sand field road asph track conc stone roof plast wood brick gravel sheet corn dirt cross
+export const LAY_M = [4,    12,   12,    12,  12,   12,  8,   6,    6,   5,    4,   6,    3,   3,    8,     4,    12,  12,  8.4, ...FACES.map(() => 6)];   // kolik metrů zabere jeden vzor
 const S = 256;
 
 function rng(s) { return () => (s = (s * 48271) % 2147483647) / 2147483647; }
@@ -31,6 +31,8 @@ const M = {   // u = vodorovně (0 až S), v = svisle
   asphalt(g, r) { fill(g, 205); blobs(g, r, 16, 185, 222, 50, 0.35); speck(g, r, 3000, 170, 238, 2, 2, 0.35); },
   // Silnice přes celou šířku i s krajnicí (8,4 m): štěrková krajnice, bílý okraj, přerušovaná čára uprostřed. Barva vrcholu je bílá.
   road(g, r) { fill(g, '#8b8674'); speck(g, r, 900, 105, 165, 3, 3, 0.5); g.fillStyle = '#5d5f62'; g.fillRect(20, 0, 216, S); g.save(); g.beginPath(); g.rect(20, 0, 216, S); g.clip(); speck(g, r, 2600, 78, 112, 2, 2, 0.4); for (const u of [72, 184]) { const k = g.createLinearGradient(u - 26, 0, u + 26, 0); k.addColorStop(0, 'rgba(50,51,54,0)'); k.addColorStop(0.5, 'rgba(50,51,54,.32)'); k.addColorStop(1, 'rgba(50,51,54,0)'); g.fillStyle = k; g.fillRect(u - 26, 0, 52, S); } g.restore(); g.fillStyle = '#cfcdc0'; g.fillRect(26, 0, 4, S); g.fillRect(226, 0, 4, S); g.fillStyle = '#e8e2bc'; for (const v of [24, 152]) g.fillRect(125, v, 6, 74); },
+  // Střed křižovatky (8,4 × 8,4 m): stejný asfalt jako silnice a vyjeté koleje obou směrů, aby na sebe navazovaly.
+  cross(g, r) { fill(g, '#5d5f62'); speck(g, r, 3000, 78, 112, 2, 2, 0.4); for (const u of [72, 184]) for (const v of [0, 1]) { const k = v ? g.createLinearGradient(0, u - 26, 0, u + 26) : g.createLinearGradient(u - 26, 0, u + 26, 0); k.addColorStop(0, 'rgba(50,51,54,0)'); k.addColorStop(0.5, 'rgba(50,51,54,.32)'); k.addColorStop(1, 'rgba(50,51,54,0)'); g.fillStyle = k; if (v) g.fillRect(0, u - 26, S, 52); else g.fillRect(u - 26, 0, 52, S); } },
   dirtroad(g, r) { fill(g, 205); speck(g, r, 2600, 150, 240, 4, 3, 0.4); },
   // Kolejové lože (4,2 m na šířku, 6 m podél): štěrk, pražce po 60 cm a kolejnice v rozchodu 1 435 mm.
   track(g, r) { fill(g, '#8d8478'); speck(g, r, 5200, 88, 190, 4, 4, 0.55); const mm = S / 4.2; for (let i = 0; i < 10; i++) { const v = i * S / 10 + 6; g.fillStyle = 'rgba(30,24,18,.45)'; g.fillRect(0.8 * mm - 2, v - 1, 2.6 * mm + 4, 15); g.fillStyle = ['#5a4431', '#644c37', '#523e2d'][i % 3]; g.fillRect(0.8 * mm, v, 2.6 * mm, 12); g.fillStyle = 'rgba(255,230,200,.14)'; g.fillRect(0.8 * mm, v, 2.6 * mm, 3); } for (const u of [2.1 - 0.7175, 2.1 + 0.7175]) { g.fillStyle = 'rgba(25,18,12,.55)'; g.fillRect(u * mm - 5, 0, 10, S); g.fillStyle = '#7a5a44'; g.fillRect(u * mm - 3.5, 0, 7, S); g.fillStyle = '#d3d6da'; g.fillRect(u * mm - 1.8, 0, 3.6, S); } },
@@ -65,7 +67,7 @@ export function worldMaterial(tex, set = SETS.land, see = false) {
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (leafy
         ? 'if ( vColor.g > vColor.r ) { if ( fract( sin( dot( floor( vUvl.xy * vec2( 34.0, 20.0 ) ), vec2( 12.99, 78.23 ) ) ) * 437.5 ) < uBare * 0.74 ) discard; diffuseColor.rgb *= uWood; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.2, 0.145, 0.11 ), uBare * 0.8 ); }'
         : 'if ( abs( vUvl.z - ' + LAY.grass + '.0 ) < 0.5 ) diffuseColor.rgb *= mix( vec3( 1.0 ), uGrass, clamp( ( 1.0 - vColor.r / max( vColor.g, 0.01 ) ) * 2.4, 0.0, 1.0 ) ); else if ( abs( vUvl.z - ' + LAY.forest + '.0 ) < 0.5 ) diffuseColor.rgb *= uWood;')
-        + '\nif ( uSnow > 0.0 ) { float w = abs( vUvl.z - ' + LAY.road + '.0 ) < 0.5 || abs( vUvl.z - ' + LAY.asphalt + '.0 ) < 0.5 ? 0.12 : abs( vUvl.z - ' + LAY.track + '.0 ) < 0.5 ? 0.3 : ' + (set === SETS.land ? '0.88' : '0.62') + '; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.84, 0.89, 0.95 ), uSnow * w * smoothstep( 0.25, 0.65, vUp ) ); }' + (land ? GC.frag : ''));
+        + '\nif ( uSnow > 0.0 ) { float w = abs( vUvl.z - ' + LAY.road + '.0 ) < 0.5 || abs( vUvl.z - ' + LAY.asphalt + '.0 ) < 0.5 || abs( vUvl.z - ' + LAY.cross + '.0 ) < 0.5 ? 0.12 : abs( vUvl.z - ' + LAY.track + '.0 ) < 0.5 ? 0.3 : ' + (set === SETS.land ? '0.88' : '0.62') + '; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.84, 0.89, 0.95 ), uSnow * w * smoothstep( 0.25, 0.65, vUp ) ); }' + (land ? GC.frag : ''));
     if (nc) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + nc.vHead).replace('#include <fog_vertex>', '#include <fog_vertex>' + nc.vert); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + nc.fHead).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + nc.frag); }
     if (see) { Object.assign(s.uniforms, seeUniforms); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + SC.vHead).replace('#include <fog_vertex>', '#include <fog_vertex>' + SC.vert(tree)); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + SC.fHead).replace('#include <opaque_fragment>', SC.frag + '#include <opaque_fragment>'); }
   };
