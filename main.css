@@ -202,6 +202,8 @@ html.portrait-ok #rotate{display:none !important}
 #fp .ft td{padding:2px 3px;text-align:right;white-space:nowrap}
 #fp .ft td:first-child{text-align:left;white-space:normal}
 #fp .ft .sec td{text-align:left;color:var(--mut);padding-top:6px;border-bottom:1px solid rgba(255,255,255,.12)}
+#fp .ft .sub td{font-size:11px;color:var(--mut);padding-top:0}
+#fp .ft .sub td:first-child{padding-left:16px}
 #fp .ft .sum td{border-top:1px solid rgba(255,255,255,.15)}
 #fp .ft .big td{font-size:13px}
 

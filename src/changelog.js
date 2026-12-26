@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.200', d: '25. 12. 2026', name: 'Finance jako v TTD', items: [
+    'Tabulku financí přepneš na <b>měsíce, nebo roky</b>.',
+    'Provoz je rozepsaný na vlaky, autobusy, auta, letadla a lodě, údržba na silnice, koleje, trolej a přístavy. Dole vidíš peníze, půjčku a kolik si ještě můžeš půjčit.',
+    'U vozidla, které prodělává, hra napíše <b>proč</b> a co s tím.',
+    'Když máš na jedné trase <b>moc vozidel</b> a není pro ně dost nákladu, hra tě upozorní.',
+  ] },
   { v: '0.199', d: '25. 12. 2026', name: 'Obtížnost hry', items: [
     'V Nové hře i na skutečné mapě vybereš <b>obtížnost</b>: Lehká, Střední nebo Těžká.',
     '<b>Lehká:</b> 50 000 Kč na začátek, úrok 6 % ročně, bankrot až po roce v mínusu. <b>Střední:</b> 25 000 Kč, 12 % a půl roku.',
