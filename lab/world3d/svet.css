@@ -106,3 +106,4 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #c9dcea; fon
 /* Úzký telefon na šířku: aby se horní lišta vešla i s ⛶, má menší mezery a tlačítko mapy je bez nápisu (nápis zůstane, jen když je zapnutý filtr). */
 @media (max-width: 720px) and (orientation: landscape) { #top { gap: 5px; } #top span { padding: 9px 7px; font-size: 14px; } #top button { padding: 0 8px; font-size: 14px; } #top #mapB:not(.on) span { display: none; } }
 @media (max-width: 600px) and (orientation: landscape) { #top { gap: 3px; } #top span { padding: 9px 5px; font-size: 12px; } #top button { padding: 0 5px; font-size: 13px; min-width: 38px; } }
+body.rect :is(#p0, #p1, #p2, #p3) { visibility: hidden; }

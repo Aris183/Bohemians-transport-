@@ -1,5 +1,5 @@
 // Pomocné funkce pro práci s mapou (bez kreslení).
-import { N, NY, T, B, SIZE, bldH, isRoadBld, isRailBld, nearOf } from './config.js';
+import { N, NY, T, B, SIZE, bldH, isStationBld, isRoadBld, isRailBld, nearOf } from './config.js';
 import { state } from './state.js';
 import { doomed } from './zones.js';
 
@@ -208,11 +208,13 @@ export function laneAxis(x, y) {
 }
 
 // Spojuje se silnice na poli (x, y) se sousedem (dx, dy)? Jediné místo s tímto pravidlem (jako railJoined u kolejí): ptá se hledání cest, řízení, stavba, přejezdy i kreslení. lane = osa pole (x, y), když ji volající už zná.
+// Průjezdné pole a pole u cesty téže zastávky: jezdí se mezi nimi i ze strany.
+const inStop = (x, y, a, b) => { const p = state.bld[y][x], q = state.bld[b][a]; return p !== q && (p === B.STOP || q === B.STOP) && isStationBld(p) && isStationBld(q) && stationAtTile(x, y) === stationAtTile(a, b); };
 export function roadJoined(x, y, dx, dy, lane = laneAxis(x, y)) {
   const a = x + dx, b = y + dy;
   if (!inMap(a, b) || !isPassable(a, b) || !isPassable(x, y) || isCut(x, y, dx, dy, true)) return false;
-  const ax = dx ? 'x' : 'y'; if (lane && lane !== ax) return false;   // na most, do tunelu, na průjezdnou zastávku a na svah jen po jejich ose
-  const other = laneAxis(a, b); if (other && other !== ax) return false;
+  const ax = dx ? 'x' : 'y'; if (lane && lane !== ax && !inStop(x, y, a, b)) return false;   // na most, do tunelu, na průjezdnou zastávku a na svah jen po jejich ose
+  const other = laneAxis(a, b); if (other && other !== ax && !inStop(x, y, a, b)) return false;
   return (state.bld[y][x] !== B.DEPOT || doorFaces(x, y, dx, dy)) && (state.bld[b][a] !== B.DEPOT || doorFaces(a, b, -dx, -dy));   // depo jen vraty
 }
 

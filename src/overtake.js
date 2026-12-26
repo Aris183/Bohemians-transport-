@@ -6,7 +6,7 @@ import { state } from './state.js';
 import { isTrain, modelOf, lenOf } from './trucks.js';
 import { offRoad } from './drive.js';
 import { roadGrip } from './weather.js';
-import { besideFree } from './stands.js';
+import { besideFree, inYard } from './stands.js';
 
 const FACE = [[1, 0], [0, 1], [-1, 0], [0, -1]], MAX = 10, SHIFT = 0.9;   // MAX = nejdelší předjíždění v polích, SHIFT = na jaké dráze auto přejede do druhého pruhu
 const TURN_MAX = 300;
@@ -37,12 +37,12 @@ export function startPass(k, lead, max) {
   const near = []; for (const v of state.trucks) if (v !== k && onRoad(v) && Math.abs(v.x - k.x) < 24 && Math.abs(v.y - k.y) < 24) near.push([v, see(k, v)]);
   const L = lenOf(k), row = near.filter(([v, q]) => q.rel === 0 && q.across < 0.3 && q.along > 0 && !(v.side > 0.5)).sort((a, b) => a[1].along - b[1].along);
   let D = 0; for (const [v, q] of row) { if (D && q.along - lenOf(v) / 2 - 0.3 > D + L / 2) break; if (!still && v !== lead && !v.v) return false; if (still && v !== lead && !parked(v) && !(v.queue > 0)) return false; D = q.along + (lenOf(v) + L) / 2 + 0.35; if (D > 7) return false; }
-  if (!D) return false; const need = beside ? Math.hypot(end.x - k.x, end.y - k.y) + 0.3 : D / (1 - ratio) + SHIFT; if (need > MAX || !clearRoad(k, need, beside)) return false;
+  if (!D) return false; const way = Math.hypot(end.x - k.x, end.y - k.y), yard = still && way > D && way < D + 3 && inYard(end.x, end.y), need = beside ? way + 0.3 : Math.min(D / (1 - ratio) + SHIFT, yard ? way + 0.3 : 1e9); if (need > MAX || !clearRoad(k, need, beside || yard)) return false;
   for (const [v, q] of near) {
     if (offRoad(v)) { if (q.along > -1 && q.along < need + 1 && q.across < 1) return false; continue; }
     if (q.rel === 2 && q.across < 0.3 && q.along > -0.6 && q.along < (parked(v) ? need + 1.2 : need * 2.1 + 1.5)) return false;
     if (q.rel % 2 && q.across < 1.3 && q.along > -0.3 && q.along < need + 1 && v.path.length) return false;   // někdo vjíždí ze strany
-    if (q.rel === 0 && v.side > 0 && q.along > -3 && q.along < need + 1) return false;   // už tu někdo předjíždí
+    if (q.rel === 0 && v.side > 0 && q.across < 0.6 && q.along > -3 && q.along < need + 1) return false;   // už tu někdo předjíždí
   }
   k.pass = lead.id; k.queue = 0; return true;
 }
