@@ -1,4 +1,4 @@
-// Příběh: kapitola Nová republika (1918–1938), úkoly starého výpravčího na skutečné mapě. Jen data a čtení stavu, nezná obrazovku (okno: lab/world3d/story3.js). Návrh celého příběhu: NAVRH-pribeh.md.
+// Příběh: kapitola První republika (1918–1938), úkoly starého výpravčího na skutečné mapě. Jen data a čtení stavu, nezná obrazovku (okno: lab/world3d/story3.js). Návrh celého příběhu: NAVRH-pribeh.md.
 // state.firm.story = { on: true, když je hra založená jako Příběh; done: [id], skip: [id], miss: [id propadlých staveb], best: { id: nejlepší dosažený stav }, sites: stavby (sites.js), seen: okno už bylo otevřené, end: den dokončení kapitoly, told: závěr už byl ukázaný }.
 // Čas běží normálně. Běžné úkoly nepropadají: vidět jsou první tři nesplněné, další přijde hned po splnění a na rok (from) čeká jen to, co k němu patří. Splněné zůstane splněné, i když linka zanikne.
 // Velké stavby běží vedle nich ve svých skutečných letech a mají termín: kdo ho nestihne, nemá odměnu, ale stavba stojí (story.miss).
@@ -10,7 +10,7 @@ import { book } from './finance.js';
 import { firmNews } from './hq.js';
 import { SITES, lateSites, openSite, siteGot, siteHere, siteLeft, siteList, siteRec, siteSize, skipSite, storyGame } from './sites.js';
 
-export const GUIDE = 'Starý výpravčí', CHAPTER = 'Nová republika', ACTIVE = 3, GIFT = 'wikov_kapka', MAX_SKIP = 5;   // za kapitolu s nejvýš pěti nesplněnými úkoly je sběratelské auto
+export const GUIDE = 'Starý výpravčí', CHAPTER = 'První republika', ACTIVE = 3, GIFT = 'wikov_kapka', MAX_SKIP = 5;   // za kapitolu s nejvýš pěti nesplněnými úkoly je sběratelské auto
 const END = 20 * 360 + 9 * 30 + 27;   // kapitola se uzavírá nejdřív 28. října 1938, na dvacáté výročí republiky
 const story = () => state.firm.story || (state.firm.story = { done: [] });
 export const storyOn = () => !!state.real && !!(state.firm && state.firm.story);

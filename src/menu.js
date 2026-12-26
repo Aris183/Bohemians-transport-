@@ -87,7 +87,7 @@ let testYear = 0;   // 0 = hráč nevybral: ve 3D světě 1970 (jezdí všechny 
 // Nová hra: nejdřív druh hry, jeho volby až na další obrazovce (aby seznam nebyl dlouhý).
 function showNewGame() {
   show('Nová hra', [
-    ['📖 Příběh <small>' + (flat ? 'jen ve 3D světě' : 'Nová republika, od roku 1918') + '</small>', () => showStory(), flat],   // úkoly a velké stavby (story.js)
+    ['📖 Příběh <small>' + (flat ? 'jen ve 3D světě' : 'První republika, od roku 1918') + '</small>', () => showStory(), flat],   // úkoly a velké stavby (story.js)
     ['🚂 Volná hra', () => showFreeGame()],
     ['🗺️ Skutečná mapa (Česko, Československo)', () => showCesko()],
     ['🧪 Testovací svět', () => showTestWorld()],
@@ -141,7 +141,7 @@ function showCesko() {
 // Příběh: skutečná mapa s úkoly, konkurence vypnutá. Obtížnost je předvolená Lehká, ať první kapitola nekončí bankrotem.
 const tale = { terrain: 'csr', diff: 'easy' };
 function showStory() {
-  showSetup('Příběh: Nová republika', [
+  showSetup('Příběh: První republika', [
     ['Mapa', [['csr', 'Československo'], ['cesko', 'Jen Česko (menší)']], tale.terrain, v => { tale.terrain = v; }],
     ['Obtížnost', Object.entries(LEVELS).map(([k, q]) => [k, q.name]), tale.diff, v => { tale.diff = v; }, levelNote],
     ['Poruchy', Object.entries(BREAKDOWNS).map(([k, q]) => [k, cap(q.name)]), BREAKDOWNS[settings.breakdowns] ? settings.breakdowns : 'low', v => { settings.breakdowns = v; saveSettings(); }],

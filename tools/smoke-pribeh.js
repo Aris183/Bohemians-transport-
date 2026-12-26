@@ -1,4 +1,4 @@
-// Příběh, kapitola Nová republika: založení z menu, úvod, úkoly, odměny, Přeskočit, stavby z materiálu s termínem, uložení, konec kapitoly s autem; na běžné skutečné mapě příběh není.
+// Příběh, kapitola První republika: založení z menu, úvod, úkoly, odměny, Přeskočit, stavby z materiálu s termínem, uložení, konec kapitoly s autem; na běžné skutečné mapě příběh není.
 // Spuštění: python3 -m http.server 8765 & ; NODE_PATH=$(npm root -g) node tools/smoke-pribeh.js [složka na snímky]
 const { chromium } = require('playwright'); const OUT = process.argv[2], bad = [], ok = (v, t, i) => { console.log(v ? 'ok   ' : 'CHYBA', t, i === undefined ? '' : JSON.stringify(i)); if (!v) bad.push(t); };
 (async () => {

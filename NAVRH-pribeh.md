@@ -73,7 +73,7 @@ Hotového je překvapivě hodně, proto jde začít malým krokem.
 
 | # | Kapitola | Roky | O čem je | Co je pro ni ve hře nového |
 |---|---|---|---|---|
-| 1 | **Nová republika** | 1918–1938 | první firma, uhlí, autobusy, pivo, turisté, první letadla | úkoly a panel |
+| 1 | **První republika** | 1918–1938 | první firma, uhlí, autobusy, pivo, turisté, první letadla | úkoly a panel |
 | 2 | **Těžká léta** | 1939–1947 | málo nových vozidel ✔, pak obnova: opravit a znovu rozjet dopravu | klidná kapitola, viz otázka 4 |
 | 3 | **Velké stavby** | 1948–1968 | ocel, elektrárny, stavba přehrad: Lipno od roku 1952 ✔ | nové podniky se otevírají podle roku, později napouštění přehrady |
 | 4 | **Sídliště a dálnice** | 1969–1988 | hodně lidí do práce, D1 od roku 1971 ✔, metro 1974 ✔, Dukovany 1985 ✔ | městská doprava už je, úkol s jadernou elektrárnou |
