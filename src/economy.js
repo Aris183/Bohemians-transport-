@@ -8,6 +8,7 @@ import { settings } from './settings.js';
 import { countTiles } from './world.js';
 import { book, closeMonth } from './finance.js';
 import { powerUpkeepTiles } from './power.js';
+import { closeVehicle, warnAhead } from './outlook.js';
 import { rivalsMonthly, rivalsOn, whyNotSellOwn } from './rivals.js';
 
 // Inflace: přepočítá cenovou hladinu podle dne hry a volby v Nastavení. Volá se každý měsíc, při nové hře, načtení a změně volby.
@@ -52,12 +53,13 @@ export function chargeInterest() {
 // Volá se jednou za měsíc: provoz aut (pevná částka + ujetá pole) a údržba silnic. Strhne se i do mínusu (jako úrok).
 export function chargeRunningCosts() {
   let trucks = 0; const airports = closeAirMonth();
-  state.trucks.forEach(k => { const c = truckMonthCost(k); trucks += c; k.costs = (k.costs || 0) + c; k.driven = 0; });
+  state.trucks.forEach(k => { const c = truckMonthCost(k); trucks += c; k.costs = (k.costs || 0) + c; closeVehicle(k); k.driven = 0; });
   const roads = roadMonthCost(), ports = portsMonthCost();
   state.money -= trucks + roads + ports + airports; book('run', -trucks); book('infra', -roads - ports); book('airport', -airports);
   state.lastCosts = { trucks, roads, ports, airports, interest: monthlyInterest() };
   rivalsMonthly();   // konkurence (rivals.js): dividendy se musí stihnout do tohoto měsíce
   closeMonth();   // uzavře měsíc v účetní knize
+  warnAhead();
   state.hudDirty = true;
 }
 

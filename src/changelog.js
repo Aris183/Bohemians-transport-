@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.197', d: '25. 12. 2026', name: 'Je vidět, za co platíš', items: [
+    '<b>Přehled → Finance</b> nahoře rozepíše, <b>co a za co zaplatíš příští měsíc</b>: vlaky, auta, autobusy, silnice, koleje, letiště, přístavy i úrok z půjčky.',
+    'Hned uvidíš, jestli provoz měsíčně vydělává, a když ne, <b>za kolik měsíců dojdou peníze</b>.',
+    'Vypíše vozidla, která minulý měsíc <b>prodělala</b>. V seznamu vozidel jde řadit podle minulého měsíce a údaj je i v panelu vozidla.',
+    'Když peníze docházejí, hra tě <b>varuje předem</b>, ne až v mínusu.',
+  ] },
   { v: '0.196', d: '25. 12. 2026', name: 'Přehrady vznikají ve svém roce', items: [
     'Na skutečné mapě Česka a Československa se <b>přehrady objeví až během hry</b>: Vranov 1934, Orava 1953, Lipno 1960, Orlík 1961, Liptovská Mara 1975 a další.',
     '<b>Dva roky předem</b> přijde zpráva a budoucí hladina se ohraničí v krajině i na mapě. Nic nového se tam už postavit nedá.',
