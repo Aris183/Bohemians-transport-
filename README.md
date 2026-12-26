@@ -432,6 +432,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `../tools/smoke-savefile.js` | Kontrola uložení do souboru mezi dvěma prohlížeči, odmítnutí podvrženého souboru a tlačítek města. |
 | `rating.js` | Hodnocení firmy městem a vykoupení domů. |
 | `stoprating.js` | Hodnocení zastávek: jak dobře se odváží náklad, vliv na výrobu, příchod lidí a ztráty. |
+| `stopheir.js` | Nová zastávka poblíž nedávno zbourané převezme její jméno a místo v trasách. |
 | `townwork.js`, `townui.js` | Firma a město: bourání a obnova ulic, reklamní kampaně, dotace na domy; panel města s cenou a účinkem každé volby. |
 | `upkeep.js` | Opotřebení podle volby, výmoly podle provozu a automatické opravy. |
 | `seethrough.js` | Panel Průhlednost; kreslení se ptá funkce `seeOf()`. |
@@ -453,6 +454,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `../tools/smoke-velkazast.js` | Velká zastávka: obdélník do hloubky, spojení hotových, provoz uvnitř, tah prstem ve 3D. |
 | `../tools/smoke-rozliti.js` | Samovolné rozlití vody: Snížit u břehu, Srovnat z vody a ze země, zničená silnice a koleje, tah ve 3D. |
 | `../tools/smoke-hodnoceni.js` | Hodnocení zastávek: častý odvoz, opuštěná zastávka, úbytek lidí, panely. |
+| `../tools/smoke-kadel.js` | Podněty testera: čekající auto uvolní zastávku, dědění jména zastávky, výjezd z garáže na silnici. |
 | `../tools/smoke-controls.js` | Kontrola ovládání: zbouraná a znovu postavená zastávka v trase, výkup kolejí v mínusu, zpráva nezakrývá panel, trasa a délka hotového vlaku, nechtěný oblouk. |
 | `../tools/smoke-build3d.js` | Stavění ve 3D světě: tahy dotykem i myší, stejný výsledek jako ve 2D, zákazy, bourání, kamera dvěma prsty, zrušení tahu, uložení. |
 | `../tools/smoke-map3d.js` | Přehledová mapa 3D světa dotykem: filtr druhů a zboží, přesun kamery na podnik, popisky, zapamatování volby, mapa 256. |

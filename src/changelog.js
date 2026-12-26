@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.219', d: '27. 12. 2026', name: 'Výjezd z garáže a zastávky podle testera', items: [
+    'Auto z <b>garáže</b> vyjede rovnou na nejbližší silnici u sídla (do 10 polí), ve správném pruhu. Dřív vždycky skončilo v poli.',
+    'Auto, které na zastávce <b>čeká na zboží</b>, uvolní místo vozidlu s nákladem, objede kousek a zařadí se znovu. Auta na ocel už tak nezablokují hutě s rudou a uhlím.',
+    '<b>Zbouraná zastávka:</b> když do půl roku postavíš poblíž (do 6 polí) novou stejného druhu, převezme její jméno i místo v trasách vozidel.',
+  ] },
   { v: '0.218', d: '27. 12. 2026', name: 'Hodnocení zastávek: dobrá linka přiveze víc', items: [
     'Každá zastávka má <b>hodnocení 0 až 100 %</b> zvlášť pro uhlí, cestující, poštu a další náklad. Uvidíš ho v jejím panelu i s důvody, proč je takové.',
     'Zvedá ho <b>častá nakládka</b> (nejvíc), málo čekajícího zboží, rychlé a zachovalé vozidlo. Rychlost se srovnává s tím, co se v té době prodává.',
