@@ -35,6 +35,7 @@ export function driveSpeed(k, sp, d, ahead, force = 1) {
     const p = k.path[i], n = k.path[i + 1];
     if (!isTrain(k) && (gateClosed(p.x, p.y) || mustPeek(k, p.x, p.y)) && s > 0.5) { lim = Math.min(lim, stop(s - 0.8)); break; }   // zavřené závory
     if (!n) { lim = Math.min(lim, stop(s)); break; }   // konec trasy: zastávka, nádraží nebo depo
+    if (!isTrain(k) && !k.drive && !k.ship) { const o = i ? k.path[i - 1] : k, ax = p.x - o.x, ay = p.y - o.y, bx = n.x - p.x, by = n.y - p.y; if (ax * bx + ay * by < 0 && Math.abs(ax * by - ay * bx) < 1e-3) { lim = Math.min(lim, stop(s)); break; } }   // otočení do protisměru (turnaround.js): dojede k němu pomalu
     s += Math.hypot(n.x - p.x, n.y - p.y);
   }
   const red = isTrain(k) ? redAhead(k, d, k.drive ? Math.max(8, reach) : reach) : Infinity;   // hráč se o červené dozví dřív

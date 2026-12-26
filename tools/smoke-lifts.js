@@ -67,6 +67,14 @@ const { chromium } = require('playwright'), OUT = process.argv[2];
   }); console.log('prostor', JSON.stringify(space)); ok(!space.hits && space.under > 5000, 'loď protíná most: ' + JSON.stringify(space.info)); ok(Object.keys(space.seen).length === 5, 'pod mosty nepropluly všechny typy'); ok(space.fold === 1, 'komín se nesklápí');
   if (OUT) { await p.evaluate(() => { const r = SVET.rig; r.follow = null; r.look(31, 22, 150, 0.8, 0.45, true); r.step(3); r.step(3); }); await ready(); await p.waitForTimeout(600); await p.screenshot({ path: OUT + '/mosty.png' }); }
 
+  // 3b. auto na mostě v protisměru (dokončilo tam předjíždění) proti autu, které čeká u závor: musí z mostu odjet, jinak se most nikdy nezvedne a lodě stojí navždy
+  const head = await p.evaluate(async () => {
+    const G = await import('/src/gameLoop.js'), L = await import('/src/lift.js'), Sh = await import('/src/ships.js'), S = SVET.state, all = S.trucks, way = (a, b, y) => { const r = []; for (let x = a; x !== b; x += Math.sign(b - a)) r.push({ x: x + Math.sign(b - a), y }); return r; };
+    const [a, c] = all.filter(k => k.type === 'bus' && !k.ship && Math.round(k.home.y) === 25), s = all.find(k => k.ship); S.trucks = [a, c, s]; L.resetLifts();
+    Object.assign(a, { x: 30.05, y: 24, face: 2, side: 1, pass: 0, v: 0, wait: 0, queue: 0, path: way(30, 14, 24), broken: 0, service: false }); Object.assign(c, { x: 29.06, y: 24, face: 0, side: 0, pass: 0, v: 0, wait: 0, queue: 0, path: [{ x: 30, y: 24 }, ...way(30, 46, 24)], broken: 0, service: false }); Object.assign(s, { x: 31, y: 27, hd: -Math.PI / 2, ox: 0.2, oy: 0, moor: null, v: 0, path: Sh.waterPath(31, 27, 31, 12) });
+    let up = 0, past = 0, met = 0; for (let i = 1; i <= 2500; i++) { G.simStep(); S.pops.length = 0; S.money = 1e8; if (a.queue > 0 || a.gateQ) met = 1; if (!up && L.liftUp(30, 24) >= 1) up = i; if (!past && s.y < 22) past = i; } S.trucks = all; L.resetLifts(); return { met, up, past };
+  }); console.log('čelně na mostě', JSON.stringify(head)); ok(head.met && head.up && head.past, 'auto na mostě proti čekajícímu uvázlo: ' + JSON.stringify(head));
+
   // 4. uložení, načtení a starší hra: lodě pod zavřenými mosty a vozidla na nich se rozejdou, nic nezůstane stát
   const old = await p.evaluate(async () => {
     const V = await import('/src/saves.js'), T = await import('/src/traffic.js'), S = SVET.state; const ship = S.trucks.filter(k => k.ship), Sh = await import('/src/ships.js');
