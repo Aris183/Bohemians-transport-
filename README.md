@@ -481,6 +481,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `wreck.js` | Zničení vozidla (společné pro vodu a srážku s vlakem), zničené závory a jejich oprava. |
 | `../tools/smoke-drive.js` | Kontrola ručního řízení: pedály, volná jízda, nárazy, voda, vlak, závory, návrat, uložení, 20 000 kroků náhodného řízení, dotyk a klávesy. |
 | `../tools/smoke-jizda.js` | Lepší jízda: smyk podle počasí, ruční brzda, váha nákladu, náklon karoserie, otáčky motoru, tlačítka na 844 × 390 a 640 × 360. |
+| `../tools/smoke-lista.js` | Horní lišta na telefonu: tlačítka se nepřekrývají. |
 | `../tools/smoke-pribeh.js` | Úkoly příběhu na mapě Česka a Československa: okno, místa, splnění, uložení. |
 | `../tools/smoke-garaz.js` | Garáž: nákup, vyjetí od sídla, jízda, přivolání auta panáčkem, návrat do garáže, účty a uložení. |
 | `../tools/smoke-chuze.js` | Vystoupení a chůze: zdi, voda, zaparkované auto, řidič, mávnutí, přesednutí, uložení, páka a klávesy na 844 × 390 a 640 × 360. |

@@ -2,6 +2,9 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.208', d: '26. 12. 2026', name: 'Horní lišta na malém telefonu', items: [
+    'Na úzkém telefonu už tlačítko celé obrazovky nezakrývá tlačítko 🏠 pro zprůhlednění staveb. Tlačítko mapy je tam jen s obrázkem.',
+  ] },
   { v: '0.207', d: '26. 12. 2026', name: 'První úkoly příběhu', items: [
     'Na skutečné mapě Česka a Československa je vpravo nahoře tlačítko <b>📖 Úkoly</b>. Starý výpravčí tam má pro tebe tři úkoly: první fůru uhlí, autobus do Prahy a turisty na Karlštejn.',
     'U každého úkolu vidíš postup a tlačítko <b>Ukázat na mapě</b>. Po splnění se dozvíš kousek historie.',
