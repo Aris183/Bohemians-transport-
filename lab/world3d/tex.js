@@ -55,8 +55,9 @@ export function layers(aniso = 4) {
 const BLOOM_GLSL = '\n#ifdef USE_INSTANCING_COLOR\nif ( instanceColor.b > 4.0 ) { vColor.b *= ( instanceColor.b - 8.0 ) / instanceColor.b; if ( vColor.g > vColor.r ) vColor.rgb = mix( vColor.rgb, vec3( 1.12, 1.03, 1.07 ) * clamp( vColor.g * 2.1, 0.8, 1.0 ), uBloom * 0.92 ); }\n#endif\n';
 // Materiál celé krajiny a vozidel: barva vrcholu (zadaná jako běžná barva na obrazovce) × vzor z texture array. Tentýž program shaderu slouží všem.
 // see = varianta s průhledností staveb (see3d.js)
+// shadowSide 2: do mapy stínů jdou obě strany stěn. Modely nemají dno, a kdyby se kreslily jen odvrácené stěny, slunce by jimi prosvítalo.
 export function worldMaterial(tex, set = SETS.land, see = false) {
-  const m = new MeshLambertMaterial({ vertexColors: true, alphaToCoverage: see }), tree = set === SETS.con || set === SETS.leaf, leafy = set === SETS.leaf, land = set === SETS.land, car = set === SETS.car;
+  const m = new MeshLambertMaterial({ vertexColors: true, alphaToCoverage: see, shadowSide: 2 }), tree = set === SETS.con || set === SETS.leaf, leafy = set === SETS.leaf, land = set === SETS.land, car = set === SETS.car;
   m.onBeforeCompile = s => { const nc = !tree && !car && nightCode(LAY.fac, LAY.got, 12);
     s.uniforms.uLay = { value: tex }; Object.assign(s.uniforms, set, land ? GRID : {}, land ? CROP_U : {}, nc ? NIGHT : {});
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 uvl; varying vec3 vUvl; varying float vUp;' + (land ? GC.head + cropGLSL.head : car ? WHEEL.head : '')).replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb = pow( vColor.rgb, vec3( 2.2 ) ); vUvl = uvl; vUp = normal.y;' + (land ? cropGLSL.vert + GC.vert : ''));
