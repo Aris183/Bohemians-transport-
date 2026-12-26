@@ -2,15 +2,13 @@
 // Světla nejsou skutečná světla (ta by telefon nezvládl), jen svítivé plošky: kužel nebo kruh na zemi a tečka u žárovky, všechny jedním voláním.
 import { Mesh, InstancedBufferGeometry, BufferAttribute, InstancedBufferAttribute, ShaderMaterial, AdditiveBlending, DoubleSide, Color, DynamicDrawUsage } from '../vendor/three.min.js';
 import { settings, saveSettings } from '../../src/settings.js';
-import { state } from '../../src/state.js';
-import { N, NY } from '../../src/config.js';
 import { FOG } from './sky.js';
 import { NIGHT } from './nightkind.js';
-import { M, rideY } from './land.js';
+import { LAMPS, chunkLights, lampEra, lampGlow } from './lamps3d.js';
 
 export const isNight = () => !!settings.night;
 const FOG_N = new Color('#0d1626'), HIGH_N = new Color('#060b18'), SEA_N = new Color('#16253a'), DEEP_N = new Color('#0a1a28'), MOON = new Color('#9db8e8'), HEMI_D = new Color('#dfeefc'), HEMI_N = new Color('#5f7aa8'), GROUND_D = new Color('#8c8a68'), GROUND_N = new Color('#2c3344');
-const MAX = 900; let L = null, skyU = null, seaU = null, fog = null, glow = null, spots = [], sig = '', at = 0, moving = 0, fleet = null, u = null; const pose = {};
+const MAX = 900; let L = null, skyU = null, seaU = null, fog = null, glow = null, lamps = 0, lit = 0, moving = 0, fleet = null, u = null; const pose = {};
 
 export function toggleNight() { settings.night = !settings.night; saveSettings(); showButton(); }
 function showButton() { const b = document.getElementById('night'); if (b) { b.textContent = isNight() ? '☀️' : '🌙'; b.setAttribute('aria-label', isNight() ? 'Zapnout den' : 'Zapnout noc'); } }
@@ -33,21 +31,16 @@ function make() {
 }
 export function initNight(scene, lights, sky, water, fl) { L = lights; skyU = sky.material.uniforms; seaU = water.material.uniforms; fog = scene.fog; fleet = fl; scene.add(glow = make()); u = glow.material.uniforms; NIGHT.uNight.value = isNight() ? 1 : 0; const b = document.getElementById('night'); if (b) b.onclick = toggleNight; showButton(); }
 
-// Místa pouličních světel: městská ulice (road 2) ob dvě pole, střídavě po stranách. Přepočítá se, když přibude ulice nebo se změní mapa.
-function streetSpots() {
-  const out = [], dry = (x, y) => state.road[y] && state.road[y][x] === 2; for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++) { if (!dry(x, y) || (x + y) % 2) continue; const ns = dry(x, y - 1) || dry(x, y + 1), side = (x + y) % 4 ? 0.36 : -0.36, px = x + 0.5 + (ns ? side : 0), py = y + 0.5 + (ns ? 0 : side); out.push([px * M, rideY(px, py) + 0.25, py * M]); } return out;
-}
 const put = (i, x, y, z, yaw, l, w, kind, c, f) => { const d = glow.userData, a = i * 4, b = i * 3; d.p[a] = x; d.p[a + 1] = y; d.p[a + 2] = z; d.p[a + 3] = yaw; d.s[b] = l; d.s[b + 1] = w; d.s[b + 2] = kind; d.c[b] = c[0] * f; d.c[b + 1] = c[1] * f; d.c[b + 2] = c[2] * f; return i + 1; };
-const WARM = [1, 0.5, 0.16], WHITE = [1, 0.86, 0.6], RED = [1, 0.05, 0.03];
-export const nightInfo = () => ({ k: NIGHT.uNight.value, spots: spots.length, shown: glow.geometry.instanceCount, visible: glow.visible, moving });
+const rgb = h => { const c = new Color(h); return [c.r, c.g * 0.82, c.b * 0.6]; }, WHITE = [1, 0.86, 0.6], RED = [1, 0.05, 0.03];
+export const nightInfo = () => ({ k: NIGHT.uNight.value, spots: lamps, shown: glow.geometry.instanceCount, visible: glow.visible, moving });
 
 // Každý snímek po weatherFrame(), která nastaví denní barvy: přimíchá noc.
-export function nightFrame(dt, rig, now, far) {
+export function nightFrame(dt, rig, now, far, chunks) {
   const goal = isNight() ? 1 : 0, v = NIGHT.uNight; v.value += Math.sign(goal - v.value) * Math.min(Math.abs(goal - v.value), dt / 1.6); const k = v.value * v.value * (3 - 2 * v.value); skyU.night.value = k; seaU.night.value = k;
-  L.hemi.color.copy(HEMI_D).lerp(HEMI_N, k); L.hemi.groundColor.copy(GROUND_D).lerp(GROUND_N, k); if (!k) { glow.visible = false; return; }
+  L.hemi.color.copy(HEMI_D).lerp(HEMI_N, k); L.hemi.groundColor.copy(GROUND_D).lerp(GROUND_N, k); if (!k) { glow.visible = false; if (lit) lampGlow(lit = 0); return; }
   FOG.lerp(FOG_N, k); fog.color.copy(FOG); skyU.high.value.lerp(HIGH_N, k); seaU.skyc.value.lerp(SEA_N, k); seaU.deep.value.lerp(DEEP_N, k); seaU.glint.value *= 1 - 0.65 * k;
   L.sun.intensity *= 1 - 0.72 * k; L.sun.color.lerp(MOON, k); L.hemi.intensity *= 1 - 0.52 * k;
-  if (now - at > 2500 || !at) { at = now; const s = N + 'x' + NY + ':' + state.seed + ':' + state.towns.reduce((a, t) => a + (t.houses || 0), 0); if (s !== sig) { sig = s; spots = streetSpots(); } }
   const c = rig.cam.position, reach = Math.min(far, 1400), near = 420; let i = 0; u.far.value = reach; u.k.value = k; u.px.value = 2 * Math.tan(rig.cam.fov * Math.PI / 360) / rig.h; moving = 0;
   for (const r of fleet.list) {   // vozidla: kužel na silnici, bílé tečky vpředu, červené vzadu
     if (i > MAX - 6) break; if (!fleet.pose(r, now, pose)) continue; if (Math.hypot(pose.x - c.x, pose.z - c.z) > reach) continue; const K = r.k, train = K.type === 'train', fly = K.air || K.heli, long = fly ? 7 : K.ship ? 8 : train ? 6 : 3.4, C = Math.cos(pose.yaw), S = -Math.sin(pose.yaw), hi = train ? 1.9 : K.ship ? 3 : 1; moving++;
@@ -55,6 +48,9 @@ export function nightFrame(dt, rig, now, far) {
     if (K === fleet.hide) continue;   // vlastní vozidlo z kabiny: jen kužel před ním
     i = put(i, pose.x + C * long, pose.y + hi, pose.z + S * long, 0, train ? 1.1 : 0.75, 0, 2, WHITE, 1.1); i = put(i, pose.x - C * long, pose.y + hi, pose.z - S * long, 0, 0.4, 0, 2, RED, 0.9);
   }
-  for (const q of spots) { if (i > MAX - 2) break; const d = Math.hypot(q[0] - c.x, q[1] - c.y, q[2] - c.z); if (d > reach) continue; i = put(i, q[0], q[1], q[2], 0, 11, 11, 0, WARM, 0.36); if (d < near) i = put(i, q[0], q[1] + 4.6, q[2], 0, 0.7, 0, 2, WARM, 0.9); }
+  if (Math.abs(k - lit) > 0.02 || k === 1 && lit !== 1) lampGlow(lit = k);
+  // lampy: bližší bloky krajiny jsou v seznamu dřív, aby při plném počtu chyběly jen ty daleké
+  const col = rgb(LAMPS[lampEra()].light), blocks = chunks.filter(q => q.d < reach && q.lamps && q.lamps.length).sort((a, b) => a.d - b.d); lamps = 0;
+  for (const h of blocks) for (const q of chunkLights(h)) { if (i > MAX - 2) break; const d = Math.hypot(q[0] - c.x, q[1] - c.y, q[2] - c.z); if (d > reach) continue; lamps++; i = put(i, q[0], q[1], q[2], 0, 11, 11, 0, col, 0.36); if (d < near) i = put(i, q[0], q[1] + q[3], q[2], 0, 0.7, 0, 2, col, 0.9); }
   glow.geometry.instanceCount = i; glow.visible = i > 0; for (const n of ['p', 's', 'c']) { const a = glow.geometry.attributes[n]; a.clearUpdateRanges(); a.addUpdateRange(0, i * a.itemSize); a.needsUpdate = true; }
 }
