@@ -12,7 +12,7 @@ import { dailyUpkeep } from './upkeep.js';
 import { dailyProduction } from './production.js';
 import { dailyPassengers } from './passengers.js';
 import { dailyGrowth, rollGrowthMonth } from './growth.js';
-import { stepTruck } from './trucks.js';
+import { stepTruck, carGrid } from './trucks.js';
 import { crossingStep } from './crossing.js';
 import { liftStep } from './lift.js';
 import { powerStep, payExport } from './power.js';
@@ -56,7 +56,7 @@ function econTick() {
 }
 
 // Jeden krok všech vozidel a kontrola srážek vlaků.
-export function simStep() { state.trucks.forEach(stepTruck); jumpStep(); walkStep(); for (const k of state.trucks) if (k.job) jobStep(k); trafficStep(); crossingStep(); liftStep(); checkCrashes(); powerStep(); }
+export function simStep() { carGrid(true); state.trucks.forEach(stepTruck); carGrid(false); jumpStep(); walkStep(); for (const k of state.trucks) if (k.job) jobStep(k); trafficStep(); crossingStep(); liftStep(); checkCrashes(); powerStep(); }
 
 // Volá se každých 50 ms. Při rychlosti ×1 trvá jeden ekonomický krok 1 s a herní den DAY_TICKS s (rok 12 min).
 export function update() {

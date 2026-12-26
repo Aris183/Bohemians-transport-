@@ -643,9 +643,16 @@ function turnAhead(k) {
   }
   return null;
 }
+// Auta ve čtvercích 8 × 8 polí na dobu jednoho kroku (simStep): kolona se dívá jen do sousedních čtverců, ne na všechna vozidla na mapě. Pořadí zůstává jako v state.trucks.
+const CELL = 8, NONE = []; let cells = null, around = new Map();
+export function carGrid(on) { cells = on ? new Map() : null; around.clear(); if (on) state.trucks.forEach((v, i) => { if (!v.out || v.air || v.ship || v.heli || isTrain(v)) return; const c = Math.floor(v.y / CELL) * 4096 + Math.floor(v.x / CELL), l = cells.get(c); l ? l.push([i, v]) : cells.set(c, [[i, v]]); }); }
+function carsNear(k) {
+  if (!cells) return state.trucks; const cx = Math.floor(k.x / CELL), cy = Math.floor(k.y / CELL), id = cy * 4096 + cx; let l = around.get(id); if (l) return l;
+  l = []; for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) l.push(...(cells.get(y * 4096 + x) || NONE)); l.sort((a, b) => a[0] - b[0]); around.set(id, l = l.map(q => q[1])); return l;
+}
 function blockedAhead(k, see) {   // see.gap, see.v = mezera k nejbližšímu vozidlu vpředu (do 3 polí) a jeho rychlost, aby auto včas přibrzdilo
   const [fx, fy] = FACE_V[k.face || 0], turn = turnAhead(k); let hit = null;
-  for (const v of state.trucks) {
+  for (const v of carsNear(k)) {
     if (v === k || !v.out || v.air || v.ship || v.heli || isTrain(v)) continue; const off = offRoad(v);   // auto mimo trasu (drive.js) překáží, ať stojí jakkoli
     if (!off && v.face === ((k.face || 0) + 2) % 4) {   // protijedoucí překáží, jen když jeden z nich předjíždí
       if (Math.abs(1 - (k.side || 0) - (v.side || 0)) >= 0.5) continue; const x = v.x - k.x, y = v.y - k.y, al = x * fx + y * fy; if (al < 0.05 || al > 4 || Math.abs(-x * fy + y * fx) >= 0.3) continue;

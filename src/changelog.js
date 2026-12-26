@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.205', d: '25. 12. 2026', name: 'Plynulá doprava na velkých mapách', items: [
+    'Hra s mnoha auty a autobusy počítá <b>mnohem rychleji</b>: se 300 vozidly na mapě Československa zabere doprava asi sedminu dřívějšího času.',
+    'Provoz se nezměnil, vozidla jezdí úplně stejně.',
+  ] },
   { v: '0.204', d: '26. 12. 2026', name: 'Pouliční lampy', items: [
     'V ulicích měst stojí ve 3D <b>lampy</b>. Mění se s dobou: plynové lucerny, od roku 1930 litinové elektrické, od roku 1962 sloupy s výložníkem a od roku 2010 LED.',
     'Ve vesnicích jsou řidší. Na křižovatkách, mostech, přejezdech, u zastávek a před depy nestojí, takže ničemu nepřekážejí.',
