@@ -28,7 +28,7 @@ const road = k => isBus(k) && !k.air && !k.heli && !k.ship, plane = k => !!k.air
 const townsOf = k => { const l = new Set(ordersOf(k).map(o => { const s = stationById(o.id), t = s && townOfStop(s); return t ? t.id : null; })); l.delete(null); return l; };
 const toPraha = k => { const p = town('Praha'), l = townsOf(k); return !!p && l.has(p.id) && l.size > 1; };
 // Městský autobus: aspoň tři různé zastávky, všechny v Praze.
-const inPraha = k => { const p = town('Praha'), l = new Set(ordersOf(k).map(o => o.id)); return !!p && road(k) && l.size > 2 && [...l].every(i => { const s = stationById(i), t = s && townOfStop(s); return t && t.id === p.id; }); };
+const inPraha = k => { const p = town('Praha'), l = new Set(ordersOf(k).filter(o => !o.dep).map(o => o.id)); return !!p && road(k) && l.size > 2 && [...l].every(i => { const s = stationById(i), t = s && townOfStop(s); return t && t.id === p.id; }); };
 // Města, kam firma vozí lidi nebo poštu: vozidlo už vydělalo a spojuje aspoň dvě.
 const linked = () => { const all = new Set(); for (const k of state.trucks) if (!k.fun && k.earned > 0 && (isBus(k) || isTrain(k) || k.cargo === 'mail')) { const l = townsOf(k); if (l.size > 1) l.forEach(t => all.add(t)); } return all.size; };
 const airPraha = k => { const p = town('Praha'); return plane(k) && !!p && ordersOf(k).some(o => { const s = stationById(o.id); return s && Math.hypot(s.x - p.x, s.y - p.y) <= 30; }); };

@@ -35,8 +35,8 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
     const [k, mail] = helis(); out.vyslani = plain(T.dispatchTruck(k)); T.dispatchTruck(mail); let z = 0; const odo = k.odo; run(120, () => { z = Math.max(z, k.z); return k.earned > 0 && mail.earned > 0; });
     out.vyska = +z.toFixed(2); out.vydelek = [k.earned, mail.earned]; ok(z > 1.5, 'vrtulník nevystoupal: ' + z); ok(k.earned > 0, 'vrtulník nevydělal'); ok(mail.earned > 0 && state.fin.total.mail > 0, 'poštovní vrtulník nevydělal'); ok(k.odo > odo + 20, 'vrtulník neletěl');
     ok(!T.stationsOf('pax', false).some(s => s.heli && s.air), 'heliport se tváří jako letiště');
-    T.buyBus(state.depots.find(d => !d.rail && !d.air && !d.heli)); const bus = state.trucks[state.trucks.length - 1], pl = state.trucks.find(t => t.air); for (const v of [bus, pl]) for (let i = 0; i < 12; i++) { T.cycleOrder(v, 0, 1); ok(!ports.some(s => v.orders.some(o => o.id === s.id)), T.vehName(v) + ' dostal do trasy heliport'); }
-    for (let i = 0; i < 6; i++) { T.cycleOrder(k, 0, 1); ok(ports.some(s => s.id === k.orders[0].id), 'vrtulník dostal do trasy něco jiného než heliport'); } k.orders = [{ id: ports[0].id }, { id: ports[1].id }];
+    T.buyBus(state.depots.find(d => !d.rail && !d.air && !d.heli)); const bus = state.trucks[state.trucks.length - 1], pl = state.trucks.find(t => t.air); for (const v of [bus, pl]) for (let i = 0; i < 12; i++) { (await import('/src/orders.js')).cycleOrder(v, 0, 1); ok(!ports.some(s => v.orders.some(o => o.id === s.id)), T.vehName(v) + ' dostal do trasy heliport'); }
+    for (let i = 0; i < 6; i++) { (await import('/src/orders.js')).cycleOrder(k, 0, 1); ok(ports.some(s => s.id === k.orders[0].id), 'vrtulník dostal do trasy něco jiného než heliport'); } k.orders = [{ id: ports[0].id }, { id: ports[1].id }];
     return out;
   });
   console.log(JSON.stringify(a));

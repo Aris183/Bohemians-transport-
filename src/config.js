@@ -325,6 +325,7 @@ export const TRUCK_LIFE = 15;      // životnost auta v letech; dosloužilé aut
 export const BREAKDOWNS = { off: { name: 'žádné', wear: 0, chance: 0 }, low: { name: 'méně', wear: 0.03, chance: 0.004 }, normal: { name: 'normální', wear: 0.06, chance: 0.015 } };
 export const OLD_FACTOR = 2;       // kolikrát rychleji se opotřebuje a častěji porouchá dosloužilé auto
 export const BREAKDOWN_DAYS = 3;   // kolik dní porouchané auto stojí
+export const ORDER_SERVICE = 80;   // příkaz „do depa, jen když je potřeba“: pod tímto stavem (%) se vozidlo cestou zastaví v depu
 export const SERVICE_AT = 50;      // pod tímto stavem (%) zajede auto samo do svého depa do servisu
 export const KEEP_CLEAR_DAYS = 360;   // kolik dní město nepostaví dům na místě, které hráč zboural
 // Výmoly na silnicích

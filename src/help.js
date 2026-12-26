@@ -11,7 +11,7 @@ import { SAND } from './config.js';
 import { HIGH_LEN } from './lift.js';
 import { FILL_MAX, CLIMB_MAX } from './railslope.js';
 import { airportUpkeep, portUpkeep } from './airecon.js';
-import { ADS, CITY, AIR_YEAR, STEAM_END, TOWN_COST, BEER, GROWTH_GROUPS, IRON_END, SHIP, DAY_TICKS, AIR, BIG_AIRPORT_YEAR, BRICK_HOUSE, BRIDGES, CARGO, COST, DEMOLISH_COST, EXPORT, FREIGHT_DIST, HOLE_DAMAGE, HELI, HOUSE_NAMES, IMPORT, INDUSTRY_LEVELS, INDUSTRY_TYPES, INTEREST, LOAN, LOAD_WAIT_DAYS, LOCOS, MAIL_CAP, EV, MWH_PER_COAL, NEAR, NEEDS, POWER, POWER_USE, RENEW, RATE, RATING, SNOW, SELL_FLOOR, SERVICE_AT, START_YEAR, TILE_M, TRUCK_LIFE, WAGONS, WIRE_YEAR, priceOf } from './config.js';
+import { ADS, CITY, AIR_YEAR, STEAM_END, TOWN_COST, BEER, GROWTH_GROUPS, IRON_END, SHIP, DAY_TICKS, AIR, BIG_AIRPORT_YEAR, BRICK_HOUSE, BRIDGES, CARGO, COST, DEMOLISH_COST, EXPORT, FREIGHT_DIST, HOLE_DAMAGE, HELI, HOUSE_NAMES, IMPORT, INDUSTRY_LEVELS, INDUSTRY_TYPES, INTEREST, LOAN, LOAD_WAIT_DAYS, LOCOS, MAIL_CAP, EV, MWH_PER_COAL, NEAR, NEEDS, POWER, POWER_USE, RENEW, RATE, RATING, SNOW, SELL_FLOOR, ORDER_SERVICE, SERVICE_AT, START_YEAR, TILE_M, TRUCK_LIFE, WAGONS, WIRE_YEAR, priceOf } from './config.js';
 import { HQ, NAME_MAX } from './hq.js';
 import { LOGOS } from './hqart.js';
 import { ERAS, SELLOUT, VEHICLES } from './eras.js';
@@ -21,7 +21,8 @@ import { FUND_EFFECT, months } from './townwork.js';
 import { SIGNAL_TYPES } from './signals.js';
 import { GAPS } from './siglay.js';
 import { BUILDING_TYPES, CURVE_MIN, MAX_TRACKS } from './buildings.js';
-import { CS_MAX, MAX_ORDERS } from './trucks.js';
+import { CS_MAX } from './trucks.js';
+import { MAX_ORDERS } from './orders.js';
 import { SLOTS } from './saves.js';
 import { RIVAL_LEVELS, STAKE } from './rivals.js';
 import { cargoOn, wagonsOn } from './import.js';
@@ -136,7 +137,9 @@ export const HELP = [
     table(['Vrtulník', 'Prodej', 'Uveze'], helis.map(v => [v.name, years(v), v.cap])); } },
 
   { id: 'orders', icon: '🔁', title: 'Trasy a překládání', html: () =>
-    ul(['<b>Rozjezd a brzdění:</b> těžký náklad a slabá lokomotiva znamenají pomalý rozjezd. Časté zastávky a semafory proto vozidlo zdrží.', '<b>Bez trasy</b> jezdí vozidlo náhodně po silnicích nebo kolejích, které vedou od depa, vlak i bez vagónů. Nic neveze a nevydělává, jen stojí provoz. Letadlo bez trasy vyjede na stání a nevzlétne.', 'Vozidlo má seznam až <b>' + MAX_ORDERS + ' zastávek</b> a objíždí je dokola.', '<b>⏳ plno</b> znamená, že čeká na plný náklad. Bez toho nákladní vozidlo odjede nejpozději po ' + LOAD_WAIT_DAYS / DAY_TICKS + ' dnech s tím, co má.', '<b>Překládání:</b> na zastávce dej „📥 složit do skladu“ a jinému vozidlu „📤 naložit ze skladu“. Třeba auto sveze dřevo k nádraží a vlak ho odveze dál. Sklad pojme ' + CS_MAX + ' kusů od každého zboží.', 'Zaplatí se až v cíli podle celé vzdálenosti a výdělek se mezi vozidla rozdělí.', 'Lidé a pošta se nepřekládají.']) },
+    ul(['<b>Rozjezd a brzdění:</b> těžký náklad a slabá lokomotiva znamenají pomalý rozjezd. Časté zastávky a semafory proto vozidlo zdrží.', '<b>Bez trasy</b> jezdí vozidlo náhodně po silnicích nebo kolejích, které vedou od depa, vlak i bez vagónů. Nic neveze a nevydělává, jen stojí provoz. Letadlo bez trasy vyjede na stání a nevzlétne.', 'Vozidlo má seznam až <b>' + MAX_ORDERS + ' příkazů</b> a objíždí je dokola.', '<b>Jet hned jinam:</b> klepni na vozidlo a pak na zastávku v řádku pod jeho názvem. Auto starou cestu zahodí a otočí se, jakmile to jde (ne na mostě, v tunelu a na svahu). Náklad i lidé v něm zůstanou a pak pokračuje v pořadí trasy.']) +
+    '<h3>📋 Okno Trasa a příkazy</h3>' + ul(['Nahoře je seznam, <b>▶</b> ukazuje, kam vozidlo právě jede. Klepnutím vybereš řádek a tlačítka dole pak platí pro něj.', '<b>▶ Jet sem teď</b> pošle vozidlo rovnou k vybranému řádku. <b>⏭ Přeskočit na další</b> (když není vybraný žádný) k následujícímu.', '<b>＋ Vložit před</b> přidá zastávku, na kterou klepneš na mapě, před vybraný řádek. <b>↑ ↓</b> řádek posune, <b>🗑</b> smaže a <b>📍 Jiná</b> vymění zastávku.', '<b>Nakládka:</b> naložit, co je / čekat na plno / nenakládat. Bez čekání na plno nákladní vozidlo odjede nejpozději po ' + LOAD_WAIT_DAYS / DAY_TICKS + ' dnech s tím, co má.', '<b>Vykládka:</b> vyložit / složit do skladu / nevykládat.', '<b>🔧 Do depa na servis</b> v trase: vozidlo se cestou zastaví ve svém depu, když jeho stav klesne pod ' + ORDER_SERVICE + ' %, nebo pokaždé. Letadla a lodě servis nepotřebují.', '<b>🔗 Společná trasa:</b> víc vozidel stejného druhu má jeden seznam a změna platí pro všechna. <b>Zkopírovat trasu</b> ji jen opíše, dál si ji každé mění samo.', 'Když trase něco chybí (třeba se nikde nevykládá), okno to napíše žlutě.']) +
+    '<h3>📦 Překládání</h3>' + ul(['Na zastávce vyber vykládku „Složit do skladu“ a jinému vozidlu nakládku „Ze skladu“. Třeba auto sveze dřevo k nádraží a vlak ho odveze dál. Sklad pojme ' + CS_MAX + ' kusů od každého zboží.', 'Zaplatí se až v cíli podle celé vzdálenosti a výdělek se mezi vozidla rozdělí.', 'Lidé a pošta se nepřekládají.']) },
 
   { id: 'vehicles', icon: '🚚', title: 'Auta, autobusy, údržba', html: () => {
     const row = v => [(v.electric ? '⚡ ' : '') + v.name, years(v), v.cap], ev = VEHICLES.filter(v => v.electric), num = v => v.toLocaleString('cs-CZ');

@@ -7,7 +7,8 @@ import { B, SIZE, bldH } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { stationAtTile, stW, stH, boxOf } from '../../src/world.js';
 import { initUI as initPanels, openPanel, refreshHud, refreshPanels, syncUI, say, formatDate } from '../../src/interface.js';
-import { vehName, orderStops, pickOrder, ordersOf, stationById, MAX_ORDERS, currentYear } from '../../src/trucks.js';
+import { vehName, ordersOf, stationById, currentYear } from '../../src/trucks.js';
+import { MAX_ORDERS, orderStops, pickOrder } from '../../src/orders.js';
 import { describeTile } from '../../src/buildings.js';
 import { gateBroken } from '../../src/crossing.js';
 import { bankruptOffer } from '../../src/bankrupt.js';
@@ -26,7 +27,7 @@ import { paint } from './tiles.js';
 import { inM, M, groundY, rideY, WATER_Y } from './land.js';
 
 const el = id => document.getElementById(id), PANELS = ['lp', 'fp', 'tp', 'bp', 'hp'];
-let pick = null, line = null, ring = null, key = '', tags = [];   // pick = právě se klepnutím vybírá zastávka trasy { k, i, add }
+let pick = null, line = null, ring = null, key = '', tags = [];   // pick = právě se klepnutím vybírá zastávka trasy { k, i, add: vložit novou na místo i, jinak změnit i-tou }
 export const news = [];   // poslední zprávy ze simulace (☰ → Zprávy)
 
 // ---------- klepnutí do světa ----------
@@ -51,14 +52,14 @@ export function closePanels() { if (!line) return; endPick(false); showTile(null
 const see = (x, y) => { S3.rig.follow = null; S3.rig.look(x, y, Math.min(S3.rig.gd, 260)); };
 
 // ---------- výběr zastávky trasy klepnutím ----------
-function startPick(k, i) { openPanel(null); hint(''); pick = { k, i, add: i >= ordersOf(k).length }; el('pick').hidden = false; ask(); sync(); }
-function ask(msg) { const k = pick.k, n = orderStops(k, pick.i).length; el('pickT').innerHTML = (msg ? msg + ' ' : '') + '<b>' + vehName(k) + '</b>: ' + (n ? 'klepni na ' + (pick.i + 1) + '. zastávku trasy (svítí modře).' : 'pro ' + (pick.i + 1) + '. zastávku trasy tu žádná vhodná nestojí.'); }
+function startPick(k, i, add) { openPanel(null); hint(''); pick = { k, i, add: !!add }; el('pick').hidden = false; ask(); sync(); }
+function ask(msg) { const k = pick.k, n = orderStops(k, pick.i, pick.add).length; el('pickT').innerHTML = (msg ? msg + ' ' : '') + '<b>' + vehName(k) + '</b>: ' + (n ? 'klepni na ' + (pick.i + 1) + '. zastávku trasy (svítí modře).' : 'pro ' + (pick.i + 1) + '. zastávku trasy tu žádná vhodná nestojí.'); }
 function endPick(back) { if (!pick) return; const k = pick.k; pick = null; el('pick').hidden = true; if (back && state.trucks.includes(k)) openPanel('truck', k); sync(); }
 function pickTap(px, py) {
-  const { k, i, add } = pick, fit = orderStops(k, i), h = S3.rig.pick(px, py, height); let st = h && stationAtTile(h.x, h.y);
+  const { k, i, add } = pick, fit = orderStops(k, i, add), h = S3.rig.pick(px, py, height); let st = h && stationAtTile(h.x, h.y);
   if (!st) { let best = 46; const o = {}; for (const s of fit) { const c = middleOf(s); project(c.x * M, groundY(c.x, c.y) + 2, c.y * M, o); const d = Math.hypot(o.x - px, o.y - py); if (o.z < 1 && d < best) { best = d; st = s; } } }   // prst nemusí trefit přesně
-  if (!st) return ask('Tady žádná zastávka není.'); const good = fit.includes(st), msg = pickOrder(k, i, st); if (!good) return ask(msg);
-  if (add && i + 1 < MAX_ORDERS) { pick.i++; ask(msg); key = ''; sync(); } else { say(msg); endPick(true); }
+  if (!st) return ask('Tady žádná zastávka není.'); const good = fit.includes(st), msg = pickOrder(k, i, st, add); if (!good) return ask(msg);
+  if (add && ordersOf(k).length < MAX_ORDERS) { pick.i++; ask(msg); key = ''; sync(); } else { say(msg); endPick(true); }
 }
 
 // ---------- trasa vybraného vozidla ----------
@@ -84,8 +85,8 @@ export function sync() {
   if (!line) return; const k = pick ? pick.k : state.truckSel, o = state.infoSel, now = net + '|' + (k ? k.id + ':' + ordersOf(k).map(q => q.id).join() + (pick ? '?' + pick.i : '') : '') + '|' + (o ? o.x + ',' + o.y + (state.bld[o.y][o.x] === B.SANDPIT ? ',' + pitOf(o).cells.length : '') : ''); if (now === key) return; key = now;
   const legs = k ? tripLegs(k) : [], nums = new Map(); if (k) ordersOf(k).forEach((q, i) => { const s = stationById(q.id); if (s) nums.set(s, (nums.has(s) ? nums.get(s) + ', ' : '') + (i + 1)); }); drawRoute(legs);
   const pit = !k && o && pitOf(o), lots = pit && state.bld[o.y][o.x] === B.SANDPIT && canGrow(pit) ? plotsAround(pit) : [];
-  const list = [...nums].map(([s, t]) => [s, t, 'num']); for (const q of lots) list.push([{ ...q, size: 3 }, String(q.n), 'num']); if (pick) for (const s of orderStops(k, pick.i)) list.push([s, (nums.has(s) ? nums.get(s) + ' · ' : '') + s.name, 'can']);
-  setTags(pick ? list.filter(q => q[2] === 'can' || !orderStops(k, pick.i).includes(q[0])) : list);
+  const list = [...nums].map(([s, t]) => [s, t, 'num']); for (const q of lots) list.push([{ ...q, size: 3 }, String(q.n), 'num']); if (pick) for (const s of orderStops(k, pick.i, pick.add)) list.push([s, (nums.has(s) ? nums.get(s) + ' · ' : '') + s.name, 'can']);
+  setTags(pick ? list.filter(q => q[2] === 'can' || !orderStops(k, pick.i, pick.add).includes(q[0])) : list);
   if (state.ghost || state.line) return; const b = o && state.bld[o.y][o.x], st = b && stationAtTile(o.x, o.y), foot = []; if (b) { const w = st ? stW(st) : SIZE[b], h = st ? stH(st) : bldH(b); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) foot.push({ x: o.x + x, y: o.y + y, c: '#ffe27a' }); if (pit) pit.cells.slice(1).forEach(q => area3(foot, q, '#ffe27a')); lots.forEach(q => area3(foot, q, q.why ? '#eb463c' : '#50e650')); }
   showReach(st ? { ...boxOf(st), pax: st.kind === 'pax', R: reachOf(st) } : null, foot);
 }

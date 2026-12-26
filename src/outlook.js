@@ -35,7 +35,7 @@ export function monthsLeft() { const t = trend(); return t === null || t >= 0 ||
 export const vehAvg = k => (k.mh && k.mh.length > 3 ? Math.round(k.mh.reduce((a, b) => a + b, 0) / k.mh.length) : null);
 export const losers = () => state.trucks.filter(k => vehAvg(k) < 0).sort((a, b) => vehAvg(a) - vehAvg(b));
 // Vozidla se stejným cílem: stejné zastávky v rozpisu a stejný druh.
-const lineKey = k => (k.orders && k.orders.length > 1 && !k.lost ? k.type + (k.cargo || '') + ':' + [...new Set(k.orders.map(o => o.id))].sort((a, b) => a - b) : null);
+const lineKey = k => (k.orders && k.orders.length > 1 && !k.lost ? k.type + (k.cargo || '') + ':' + [...new Set(k.orders.filter(o => !o.dep).map(o => o.id))].sort((a, b) => a - b) : null);
 export const sameLine = k => { const key = lineKey(k); return key ? state.trucks.filter(q => lineKey(q) === key) : [k]; };
 // Proč vozidlo prodělává (krátká rada pro hráče).
 export function whyLoss(k) {

@@ -2,6 +2,16 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.224', d: '27. 12. 2026', name: 'Trasy jako v OpenTTD', items: [
+    '<b>Jet hned jinam:</b> klepni na vozidlo a pak na zastávku v řádku nahoře. Auto se otočí, jakmile to jde, a jede tam. Náklad i lidé v něm zůstanou, pak pokračuje v pořadí trasy. Funguje i u vlaků, lodí, letadel a vrtulníků.',
+    'Nové okno <b>📋 Trasa a příkazy</b>: nahoře seznam se šipkou ▶ u příkazu, kam vozidlo jede, dole tlačítka pro vybraný řádek.',
+    'Zastávku jde <b>vložit kamkoli</b> do trasy klepnutím na mapě, posunout, vyměnit i smazat. Nakládek nebo vykládek může být víc za sebou.',
+    '<b>Nakládka:</b> naložit, co je / čekat na plno / nenakládat. <b>Vykládka:</b> vyložit / složit do skladu / nevykládat.',
+    '<b>🔗 Společná trasa:</b> víc vozidel má jeden seznam a změna platí pro všechna. Trasu jde i jen zkopírovat.',
+    '<b>🔧 Do depa na servis</b> jako zastávka na trase: vždy, nebo jen když je potřeba.',
+    'Okno upozorní, když se na trase nikde nenakládá nebo nevykládá.',
+    'Oprava: v městském autobusu se nezaplatilo za lidi do jiného města, když nastoupili až po místních.',
+  ] },
   { v: '0.223', d: '27. 12. 2026', name: 'Volné konce ulic', items: [
     'Města už nestaví domy <b>na konci slepé ulice</b>. Ulici si můžou prodloužit a ty se tam napojíš silnicí. V rozehrané hře tam dřívější domy zůstávají, jdou zbourat.',
     'Oprava: na nové mapě někdy chyběl <b>kus města</b> i se silnicí, když se vedle něj nevešlo další. V horách tak mohl být Suchdol bez silnice k mostu.',
