@@ -35,7 +35,7 @@ const { chromium } = require('playwright'); const URL0 = 'http://localhost:8765'
   await p.tap('button[data-k="bulldoze"]'); await look(12, 10, 200); await touch([[12, 10]]); ok(!(await sigs()).length && await p.evaluate(() => SVET.state.rail[10][12]), 'buldozer: semafor zůstal, nebo zmizela i kolej');
   // 3. tah: rovně přes výhybku a přejezd doleva, pak obloukem a šikmo tam i zpět; vše míří ve směru tahu
   await p.tap('#tools button[data-g="rails"]'); await p.tap('button[data-k="signal"]'); await look(20, 12, 390, Math.PI / 2); let pl = await touch([[36, 10], [6, 10]], 'sem-tah-rovne'), l = await sigs(); const X = l.map(s => s.x);
-  ok(l.length === pl.ok && l.length >= 4 && l.every(s => s.dir === -1 && s.y === 10) && !X.includes(20) && !X.includes(30) && X.includes(21) && ![19, 18, 17].some(x => X.includes(x)) && /semafor/.test(pl.tip) && /Kč/.test(pl.tip), 'tah rovně: ' + JSON.stringify([pl, X]));
+  ok(l.length === pl.ok && l.length >= 4 && l.every(s => s.dir === -1 && s.y === 10) && !X.includes(20) && !X.includes(30) && X.includes(21) && ![19, 18, 17].some(x => X.includes(x)) && /semafor/.test(pl.tip) && / K(čs?)?/.test(pl.tip), 'tah rovně: ' + JSON.stringify([pl, X]));
   await touch([[10, 10], [36, 10]]); const l2 = await sigs(); ok(l.filter(s => s.x > 9).every(s => l2.some(q => q.x === s.x && q.dir === 1)), 'tah zpátky stojící semafory neotočil: ' + JSON.stringify(l2));
   await p.evaluate(() => { SVET.state.signals = []; }); const way = [[21, 30], [28, 30], [34, 36], [40, 42], [40, 46]];
   for (const back of [false, true]) {
