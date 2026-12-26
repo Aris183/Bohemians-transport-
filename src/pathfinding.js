@@ -1,5 +1,5 @@
 // Hledání nejkratší cesty po silnici (prohledávání do šířky).
-import { N } from './config.js';
+import { N, NY } from './config.js';
 import { state } from './state.js';
 import { isPassable, laneAxis, isRailPassable, isWired, railLaneAxis, dgAllowed, railJoined, roadJoined, dgLinks } from './world.js';
 
@@ -10,7 +10,7 @@ import { isPassable, laneAxis, isRailPassable, isWired, railLaneAxis, dgAllowed,
 let seen = new Int32Array(0), prev = seen, queue = seen, run = 0;
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 export function bfs(sx, sy, isGoal, rail, avoid, elec, gate) {
-  if (seen.length !== N * N) { seen = new Int32Array(N * N); prev = new Int32Array(N * N); queue = new Int32Array(N * N); run = 0; }
+  if (seen.length !== N * NY) { seen = new Int32Array(N * NY); prev = new Int32Array(N * NY); queue = new Int32Array(N * NY); run = 0; }
   const pass = rail && elec ? isWired : rail ? isRailPassable : isPassable, lane = rail ? railLaneAxis : laneAxis;
   const s0 = sy * N + sx; let len = 1; queue[0] = s0; seen[s0] = ++run;
   for (let i = 0; i < len; i++) {
@@ -23,7 +23,7 @@ export function bfs(sx, sy, isGoal, rail, avoid, elec, gate) {
     let a0;   // osa pole, ze kterého se jede (stačí zjistit jednou)
     for (const d of moves) {
       const x = cx + d[0], y = cy + d[1];
-      if (x < 0 || y < 0 || x >= N || y >= N) continue;
+      if (x < 0 || y < 0 || x >= N || y >= NY) continue;
       const k = y * N + x;
       if (seen[k] === run || !pass(x, y) || (avoid && avoid.has(x + ',' + y)) || (gate && i && !gate(cx, cy, d[0], d[1]))) continue;
       const diag = d[0] && d[1];

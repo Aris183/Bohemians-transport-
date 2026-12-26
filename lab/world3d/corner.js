@@ -1,6 +1,6 @@
 // Zvednout a Snížit ve 3D světě: roh pole nejblíž prstu má vysoký ukazatel, změněný terén se ukáže dřív, než se prst pustí. Výpočet, cena i hlášky jsou ze src/terraform.js.
 import { Mesh, Group, CylinderGeometry, ConeGeometry, RingGeometry, MeshBasicMaterial, DoubleSide } from '../vendor/three.min.js';
-import { N } from '../../src/config.js';
+import { N, NY } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { planTerra, raiseCorner, corners } from '../../src/terraform.js';
 import { S3 } from './main.js';
@@ -18,11 +18,11 @@ export function initCorner(scene) {
 }
 const dir = () => state.mode === 'lower' ? -1 : 1;
 // Nejbližší roh mřížky k místu (fx, fy).
-const near = p => ({ x: Math.max(0, Math.min(N, Math.round(p.fx))), y: Math.max(0, Math.min(N, Math.round(p.fy))) });
+const near = p => ({ x: Math.max(0, Math.min(N, Math.round(p.fx))), y: Math.max(0, Math.min(NY, Math.round(p.fy))) });
 function show(c, px, py) {
   const p = planTerra([{ x: c.x, y: c.y, h: state.hgt[c.y][c.x] + dir() }]), set = new Map(p.changes.map(q => [q.y * (N + 1) + q.x, q.h])), h = (x, y) => set.has(y * (N + 1) + x) ? set.get(y * (N + 1) + x) : state.hgt[y][x], seenT = new Set(), tiles = [];
-  for (const q of p.changes.length ? p.changes : [c]) for (let j = -1; j <= 0; j++) for (let i = -1; i <= 0; i++) { const x = q.x + i, y = q.y + j, k = y * N + x; if (x < 0 || y < 0 || x >= N || y >= N || seenT.has(k)) continue; seenT.add(k); tiles.push({ x, y, c: p.ok ? GOOD : BAD, at: (X, Z) => { const u = X - x, v = Z - y; return LEV * ((h(x, y) * (1 - u) + h(x + 1, y) * u) * (1 - v) + (h(x, y + 1) * (1 - u) + h(x + 1, y + 1) * u) * v); } }); }
-  area.show(tiles); drawGrid({ x: Math.min(N - 1, c.x), y: Math.min(N - 1, c.y) }); mark.visible = true; mark.position.set(c.x * M, state.hgt[c.y][c.x] * LEV, c.y * M); for (const m of mats) m.color.set(p.ok ? GOOD : BAD); tip.position.y = 17; tip.rotation.x = dir() < 0 ? Math.PI : 0; cornerFrame();
+  for (const q of p.changes.length ? p.changes : [c]) for (let j = -1; j <= 0; j++) for (let i = -1; i <= 0; i++) { const x = q.x + i, y = q.y + j, k = y * N + x; if (x < 0 || y < 0 || x >= N || y >= NY || seenT.has(k)) continue; seenT.add(k); tiles.push({ x, y, c: p.ok ? GOOD : BAD, at: (X, Z) => { const u = X - x, v = Z - y; return LEV * ((h(x, y) * (1 - u) + h(x + 1, y) * u) * (1 - v) + (h(x, y + 1) * (1 - u) + h(x + 1, y + 1) * u) * v); } }); }
+  area.show(tiles); drawGrid({ x: Math.min(N - 1, c.x), y: Math.min(NY - 1, c.y) }); mark.visible = true; mark.position.set(c.x * M, state.hgt[c.y][c.x] * LEV, c.y * M); for (const m of mats) m.color.set(p.ok ? GOOD : BAD); tip.position.y = 17; tip.rotation.x = dir() < 0 ? Math.PI : 0; cornerFrame();
   showTip(p.ok ? '<b>' + p.cost + ' Kč</b> · ' + corners(p.changes.length) : '<em>tady to nejde</em>', !p.ok, px, py); note(p.ok ? '' : p.msg, true);
 }
 function move(px, py) { const p = S3.rig.pick(px, py, null); if (!p) return; const c = near(p); if (!at || c.x !== at.x || c.y !== at.y) at = c; show(at, px, py); }
@@ -31,8 +31,8 @@ export const cornerTool = {
   down(px, py) { S3.rig.follow = null; el('hint').className = 'off'; down = true; at = null; move(px, py); }, move(px, py) { if (down) move(px, py); },
   up(px, py) {
     if (!down) return; move(px, py); const c = at; down = false; hideTip(); note(''); area.show([]); drawGrid(null); if (!c) return;
-    const i = (c.x === N ? 1 : 0) + (c.y === N ? 2 : 0), corner = [0, 1, 3, 2][i], p = planTerra([{ x: c.x, y: c.y, h: state.hgt[c.y][c.x] + dir() }]); if (state.sfxQ) state.sfxQ.length = 0;
-    const msg = raiseCorner({ x: c.x - (c.x === N ? 1 : 0), y: c.y - (c.y === N ? 1 : 0) }, corner, dir()); if (p.ok) built(p.changes, true); hint(msg, 6); soundOf(msg); mark.position.y = state.hgt[c.y][c.x] * LEV; at = null;   // ukazatel zůstane: dalším klepnutím na stejné místo se mění dál
+    const i = (c.x === N ? 1 : 0) + (c.y === NY ? 2 : 0), corner = [0, 1, 3, 2][i], p = planTerra([{ x: c.x, y: c.y, h: state.hgt[c.y][c.x] + dir() }]); if (state.sfxQ) state.sfxQ.length = 0;
+    const msg = raiseCorner({ x: c.x - (c.x === N ? 1 : 0), y: c.y - (c.y === NY ? 1 : 0) }, corner, dir()); if (p.ok) built(p.changes, true); hint(msg, 6); soundOf(msg); mark.position.y = state.hgt[c.y][c.x] * LEV; at = null;   // ukazatel zůstane: dalším klepnutím na stejné místo se mění dál
   },
   cancel() { clearCorner(); hideTip(); note(''); drawGrid(null); },
   hover(px, py) { if (performance.now() - seen < 40) return; seen = performance.now(); move(px, py); },

@@ -1,6 +1,6 @@
 // Obloha, slunce, mlha a vodní hladina.
 import { Mesh, SphereGeometry, PlaneGeometry, ShaderMaterial, BackSide, Color, Vector3, DataTexture, RGBAFormat, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter, HemisphereLight, DirectionalLight, UniformsUtils, UniformsLib } from '../vendor/three.min.js';
-import { N } from '../../src/config.js';
+import { N, NY } from '../../src/config.js';
 import { M, WATER_Y } from './land.js';
 
 export const FOG = new Color('#c9dcea'), SUN = new Vector3(-0.42, 0.74, 0.52).normalize();   // slunce svítí na stěny obrácené k levému dolnímu okraji výchozího pohledu, jako na dnešní mapě
@@ -34,5 +34,5 @@ export function water() {
         #include <colorspace_fragment>
         #include <fog_fragment>
       }` }); m.uniforms.map.value = t;
-  const g = new Mesh(new PlaneGeometry(1, 1, 1, 1).rotateX(-Math.PI / 2), m); g.position.y = WATER_Y; g.renderOrder = 5; g.userData.fit = () => { const s = (N + 540) * M; g.scale.set(s, 1, s); g.position.set(N * M / 2, WATER_Y, N * M / 2); }; g.userData.fit(); return g;
+  const g = new Mesh(new PlaneGeometry(1, 1, 1, 1).rotateX(-Math.PI / 2), m); g.position.y = WATER_Y; g.renderOrder = 5; g.userData.fit = () => { g.scale.set((N + 540) * M, 1, (NY + 540) * M); g.position.set(N * M / 2, WATER_Y, NY * M / 2); }; g.userData.fit(); return g;
 }

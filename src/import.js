@@ -1,7 +1,7 @@
 // Dovoz ze zahraničí: hraniční nádraží (state.inds.border) na okraji mapy a zboží, které se v něm nakládá: jaderné palivo a od roku IRON_END železná ruda.
 // Hraniční nádraží staví hra sama, a to až ve chvíli, kdy má dovoz na mapě odběratele (do té doby se nikde neukazuje, ani vagón v depu).
 // Stojí jen na volném místě: hráčovy stavby, koleje ani silnice se kvůli němu nikdy neruší a terén se nemění (na svahu dostane základ).
-import { N, T, B, SIZE, CARGO, WAGONS, IMPORT, IRON_END, DAY_TICKS, nearOf } from './config.js';
+import { mapSide, N, NY, T, B, SIZE, CARGO, WAGONS, IMPORT, IRON_END, DAY_TICKS, nearOf } from './config.js';
 import { state, notify } from './state.js';
 import { inMap, rawCorners, setBuilding, rectDist, stW, stH } from './world.js';
 import { neighbour } from './power.js';
@@ -19,8 +19,8 @@ export const wagonsOn = () => WAGONS.filter(w => cargoOn(w.cargo));   // vagóny
 
 // ---- umístění ----
 // Strana mapy, u které nádraží s rohem (x, y) stojí: směr ven z mapy.
-export const borderOut = m => m.x + S >= N ? [1, 0] : m.y + S >= N ? [0, 1] : m.x === 0 ? [-1, 0] : [0, -1];
-export const borderEdge = m => { const [dx, dy] = borderOut(m); return { x: dx > 0 ? N - 1 : dx < 0 ? 0 : m.x + 1, y: dy > 0 ? N - 1 : dy < 0 ? 0 : m.y + 1 }; };   // prostřední krajní pole
+export const borderOut = m => m.x + S >= N ? [1, 0] : m.y + S >= NY ? [0, 1] : m.x === 0 ? [-1, 0] : [0, -1];
+export const borderEdge = m => { const [dx, dy] = borderOut(m); return { x: dx > 0 ? N - 1 : dx < 0 ? 0 : m.x + 1, y: dy > 0 ? NY - 1 : dy < 0 ? 0 : m.y + 1 }; };   // prostřední krajní pole
 export const borderLand = m => { const e = borderEdge(m); return neighbour(e.x, e.y); };   // soused za hranicí (stejně jako u hraniční rozvodny)
 const land = (x, y) => state.map[y][x] !== T.WATER;
 const empty = (x, y) => !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && !state.pline[y][x];
@@ -48,16 +48,17 @@ export function placeBorder(x, y, lv) {
 // Postaví chybějící hraniční nádraží (malá mapa jedno, větší dvě na různých stranách). Vrací, kolik jich přibylo.
 // První stojí nejradši na východě (palivo se vozilo ze SSSR) a co nejdál od odběratele: delší trasa = vyšší výdělek.
 export function placeBorders() {
-  const want = N >= IMPORT.twoFrom ? 2 : 1, near = users(), list = state.inds.border, fresh = []; let added = 0;
+  const want = mapSide() >= IMPORT.twoFrom ? 2 : 1, near = users(), list = state.inds.border, fresh = []; let added = 0;
   while (list.length < want) {
     let best = null;
     for (const [slope, min] of [[false, 0.7], [true, 0.7], [true, 0.4]]) {
-      for (let i = 0; i <= N - S; i++) for (const [x, y] of [[N - S, i], [i, 0], [i, N - S], [0, i]]) {
-        const m = { x, y }, o = borderOut(m); if (list.some(q => borderOut(q).join() === o.join() || Math.hypot(q.x - x, q.y - y) < N / 2)) continue;
+      for (let i = 0; i <= Math.max(N, NY) - S; i++) for (const [x, y] of [[N - S, i], [i, 0], [i, NY - S], [0, i]]) {
+        if (x > N - S || y > NY - S) continue;
+        const m = { x, y }, o = borderOut(m); if (list.some(q => borderOut(q).join() === o.join() || Math.hypot(q.x - x, q.y - y) < mapSide() / 2)) continue;
         const lv = siteLevel(x, y, slope); if (lv === null) continue;
         const r = siteRoom(x, y); if (r < min) continue;
         const far = near.length ? Math.min(...near.map(u => Math.abs(u.x - x) + Math.abs(u.y - y))) : 0, h = Math.sin(x * 12.9 + y * 78.2 + state.seed % 1000) * 43758.5;
-        const score = Math.min(far, N * 0.8) / N + r * 0.5 + (o[0] > 0 && y < N / 2 && !list.length ? 0.5 : 0) + (h - Math.floor(h)) * 0.2;
+        const score = Math.min(far, mapSide() * 0.8) / mapSide() + r * 0.5 + (o[0] > 0 && y < NY / 2 && !list.length ? 0.5 : 0) + (h - Math.floor(h)) * 0.2;
         if (!best || score > best.score) best = { x, y, lv, score };
       }
       if (best) break;
@@ -75,7 +76,7 @@ export const railNear = m => state.stations.some(st => st.kind === 'rail' && rec
 // Jeden krok výroby: palivo přijíždí na hranici (spotřebu elektráren řeší nuclear.js).
 export function importStep() {
   const fuel = buyers().length > 0, ore = oreAbroad(); if (!fuel && !ore) return;
-  if (state.inds.border.length < (N >= IMPORT.twoFrom ? 2 : 1) && (!state.inds.border.length || state.day % 30 === 0)) placeBorders();
+  if (state.inds.border.length < (mapSide() >= IMPORT.twoFrom ? 2 : 1) && (!state.inds.border.length || state.day % 30 === 0)) placeBorders();
   state.inds.border.forEach(m => {
     if (!railNear(m)) return;   // bez nádraží u hranice se nic neobjednává
     if (ore) { m.of = (m.of || 0) + IMPORT.ore / STEPS; const k = Math.min(Math.floor(m.of), IMPORT.oreMax - (m.ore || 0)); m.ore = (m.ore || 0) + Math.max(0, k); m.of = Math.min(1, m.of - Math.max(0, k)); if (k > 0) { m.oreIn = (m.oreIn || 0) + k; state.hudDirty = true; } }

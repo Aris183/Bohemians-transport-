@@ -1,6 +1,6 @@
 // Dobytek na pastvinách a kupky sena, panáky a balíky slámy na polích. Jen ozdoba: polohy se počítají z mapy v okolí kamery, nic se neukládá. Obvykle dvě až tři volání kreslení, dál od kamery nic.
 import { InstancedMesh, DynamicDrawUsage, Object3D, Color } from '../vendor/three.min.js';
-import { N } from '../../src/config.js';
+import { N, NY } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { currentYear } from '../../src/trucks.js';
 import { landAt, stageOf } from '../../src/countryside.js';
@@ -24,7 +24,7 @@ export class Herds {
   constructor(scene, mat) { this.make = (g, cap) => { const m = new InstancedMesh(g, mat, cap); m.setColorAt(0, col); m.instanceMatrix.setUsage(DynamicDrawUsage); m.count = 0; m.visible = false; m.frustumCulled = false; m.matrixAutoUpdate = false; scene.add(m); return m; }; this.herd = [cow(false, '#a5532f', CREAM), cow(true, '#a5532f', CREAM), cow(false, '#2b2a2c', '#f1efe9'), cow(true, '#2b2a2c', '#f1efe9'), sheep()].map(g => this.make(g, MAX)); this.stook = this.make(stook(), 260); this.bale = this.make(bale(), 200); this.all = [...this.herd, this.stook, this.bale]; this.beasts = []; this.key = ''; this.time = 0; this.acc = 9; }
   // Seznam zvířat a kupek v okruhu R metrů kolem bodu; přepočítá se po pár krocích kamery, po deseti dnech a po stavbě.
   gather(cx, cz, R) {
-    this.beasts.length = 0; const x0 = Math.max(0, Math.floor((cx - R) / M)), x1 = Math.min(N - 1, Math.floor((cx + R) / M)), y0 = Math.max(0, Math.floor((cz - R) / M)), y1 = Math.min(N - 1, Math.floor((cz + R) / M)), year = currentYear(); let ns = 0, nb = 0; const put = (m, n, fx, fy, a, s, c) => { if (n >= m.instanceMatrix.count) return; dummy.position.set(fx * M, groundY(fx, fy) - 0.03, fy * M); dummy.rotation.set(0, a, 0); dummy.scale.setScalar(s); dummy.updateMatrix(); m.setMatrixAt(n, dummy.matrix); m.setColorAt(n, col.setRGB(...c)); };
+    this.beasts.length = 0; const x0 = Math.max(0, Math.floor((cx - R) / M)), x1 = Math.min(N - 1, Math.floor((cx + R) / M)), y0 = Math.max(0, Math.floor((cz - R) / M)), y1 = Math.min(NY - 1, Math.floor((cz + R) / M)), year = currentYear(); let ns = 0, nb = 0; const put = (m, n, fx, fy, a, s, c) => { if (n >= m.instanceMatrix.count) return; dummy.position.set(fx * M, groundY(fx, fy) - 0.03, fy * M); dummy.rotation.set(0, a, 0); dummy.scale.setScalar(s); dummy.updateMatrix(); m.setMatrixAt(n, dummy.matrix); m.setColorAt(n, col.setRGB(...c)); };
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       if (Math.hypot((x + 0.5) * M - cx, (y + 0.5) * M - cz) > R) continue; const f = landAt(x, y); if (!f || f.copse) continue; const h = hash(x * 13 + 5, y * 17 + 3);
       if (f.past) { if (look.level > 1) continue; const cow = f.kind === 'cow', n = cow ? (h < 0.3 ? 0 : h < 0.8 ? 1 : 2) : h < 0.25 ? 0 : 1 + Math.floor(h * 2.6); for (let i = 0; i < n && this.beasts.length < MAX; i++) { const q = hash(x + i * 3, y * 5 + i), spot = year >= 1990 && q > 0.5; this.beasts.push({ x: x + 0.22 + 0.56 * hash(x * 3 + i * 5, y * 7 + i), y: y + 0.22 + 0.56 * hash(x * 9 + i, y * 2 + i * 11), a: q * 6.28, q, s: 1.1 + q * 0.14, kind: cow ? spot ? 2 : 0 : 4, c: TINT[Math.floor(q * 97) % 3] }); } continue; }

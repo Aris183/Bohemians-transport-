@@ -1,6 +1,6 @@
 // Nabídka ☰ ve 3D světě: pauza, ukládání a načítání, nastavení, odchod do hlavního menu, první kroky a nabídka záložní 2D mapy na pomalém telefonu.
 // Výběr nové hry a kopie z 2D mapy jsou v hlavním menu (src/menu.js), sem se hráč dostane adresou svet.html?…
-import { START_MONEY, N, INFLATION, RUNNING, BREAKDOWNS, HOLES } from '../../src/config.js';
+import { START_MONEY, sizeName, N, INFLATION, RUNNING, BREAKDOWNS, HOLES } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { saveGame, slotInfo, SLOTS, gameText } from '../../src/saves.js';
 import { carry, placeName, PLACES, rawOf } from '../../src/gamelist.js';
@@ -23,7 +23,7 @@ import { riding } from './ride.js';
 import { MODES, nextMode } from './gridview.js';
 
 const HOME = '../', play = () => { close(); state.paused = false; }, FULL = 'Úložiště prohlížeče je plné nebo zakázané. Co v pozici bylo, zůstalo beze změny. ';
-const about = i => { const s = slotInfo(i); return s.empty ? 'prázdná' : s.old ? 'stará hra, nejde nahrát' : formatDate(s.day, s.startYear) + ' · ' + s.size + '×' + s.size; };
+const about = i => { const s = slotInfo(i); return s.empty ? 'prázdná' : s.old ? 'stará hra, nejde nahrát' : formatDate(s.day, s.startYear) + ' · ' + sizeName(s.size, s.sizeY); };
 
 // ---------- odchod: hra se sama uloží do pozice „Naposledy hraná“, aby o ni hráč nepřišel tlačítkem Zpět ani zavřením karty ----------
 let kept = '', base = null;

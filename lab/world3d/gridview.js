@@ -1,7 +1,7 @@
 // Mřížka terénu při stavění: čáry na hranicích polí, odstín svahů (dole tmavý, nahoře světlý) a vrstevnice v půlce výšky. Kreslí ji materiál krajiny (tex.js) jen na zemi, takže nepřidává
 // žádné čáry ani volání; vypnutá nestojí skoro nic. U nástrojů terénu navíc čísla výšek u prstu a okolních rohů.
 import { Vector3 } from '../vendor/three.min.js';
-import { N } from '../../src/config.js';
+import { N, NY } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { M, LEV } from './land.js';
 import { covered } from './screen.js';
@@ -31,7 +31,7 @@ function numbers(project) {
   if (!box) { box = document.createElement('div'); box.id = 'levels'; document.getElementById('names').after(box); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const e = document.createElement('div'); e.style.display = 'none'; box.append(e); tags.push({ e, i, j, on: false, r: Math.max(Math.abs(i), Math.abs(j)) }); } tags.sort((a, b) => a.r - b.r); }
   const h0 = state.hgt[at.y][at.x]; project(at.x * M, h0 * LEV, at.y * M, P); const cx = P.x, cy = P.y; let near = 1e9; for (const [i, j] of [[1, 0], [0, 1]]) { project((at.x + i) * M, h0 * LEV, (at.y + j) * M, P); near = Math.min(near, Math.hypot(P.x - cx, P.y - cy)); }
   for (const q of tags) {
-    const x = at.x + q.i, y = at.y + q.j, on = x >= 0 && y >= 0 && x <= N && y <= N && near * (q.r || 1) > 19 * (q.r === 2 ? 2 : 1); if (on !== q.on) { q.on = on; q.e.style.display = on ? '' : 'none'; } if (!on) continue;
+    const x = at.x + q.i, y = at.y + q.j, on = x >= 0 && y >= 0 && x <= N && y <= NY && near * (q.r || 1) > 19 * (q.r === 2 ? 2 : 1); if (on !== q.on) { q.on = on; q.e.style.display = on ? '' : 'none'; } if (!on) continue;
     const h = state.hgt[y][x], c = (q.r ? '' : 'mid ') + (h > h0 ? 'up' : h < h0 ? 'down' : 'same'); if (q.h !== h) q.e.textContent = q.h = h; if (q.c !== c) q.e.className = q.c = c;
     project(x * M, h * LEV + 0.5, y * M, P); const X = Math.round(P.x), Y = Math.round(P.y), hid = covered(X - 10, Y - 9, X + 10, Y + 9); if (hid !== q.hid) { q.hid = hid; q.e.style.visibility = hid ? 'hidden' : ''; } if (X !== q.x || Y !== q.y) { q.x = X; q.y = Y; q.e.style.transform = 'translate(' + X + 'px,' + Y + 'px) translate(-50%,-50%)'; }
   }

@@ -1,6 +1,6 @@
 // Povrch krajiny: tráva, les, pole, dvory podniků, břehy a dno řek, zářezy u portálů tunelů, základy na svahu a okolí za hranicí mapy.
 import { sandTile } from './sandpit3d.js';
-import { N, T, B } from '../../src/config.js';
+import { N, NY, T, B } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { isMouth, rawCorners, landCorners, inTunnel, tunnelAxis } from '../../src/world.js';
 import { landAt } from '../../src/countryside.js';
@@ -11,12 +11,12 @@ import { sightYard } from './sights3d.js';
 import { CUT, M, LEV, BED, inM, isWater, noise, hash, groundY, flip, floorLevel } from './land.js';
 
 const mix = (c, r, g, b, t) => { c[0] += (r - c[0]) * t; c[1] += (g - c[1]) * t; c[2] += (b - c[2]) * t; };
-const hgt = (x, y) => state.hgt[Math.max(0, Math.min(N, y))][Math.max(0, Math.min(N, x))];
-const wetOrOut = (x, y) => !inM(x, y) ? isWater(Math.max(0, Math.min(N - 1, x)), Math.max(0, Math.min(N - 1, y))) : state.map[y][x] === T.WATER;
+const hgt = (x, y) => state.hgt[Math.max(0, Math.min(NY, y))][Math.max(0, Math.min(N, x))];
+const wetOrOut = (x, y) => !inM(x, y) ? isWater(Math.max(0, Math.min(N - 1, x)), Math.max(0, Math.min(NY - 1, y))) : state.map[y][x] === T.WATER;
 // Barva trávy v rohu (x, y) mapy: skvrny, tmavší v lese, písek u vody, výš sušší. Společná pro všechna čtyři pole kolem rohu, takže přechody nemají hrany.
 export function cornerColor(x, y, c) {
   const n = noise(x / 7 + 3, y / 7) * 0.65 + noise(x / 2.4 + 50, y / 2.4) * 0.35; let w = 0, f = 0;
-  for (let j = -1; j <= 0; j++) for (let i = -1; i <= 0; i++) { const a = Math.max(0, Math.min(N - 1, x + i)), b = Math.max(0, Math.min(N - 1, y + j)), t = state.map[b][a]; if (t === T.WATER) w++; else if (t === T.FOREST) f++; }
+  for (let j = -1; j <= 0; j++) for (let i = -1; i <= 0; i++) { const a = Math.max(0, Math.min(N - 1, x + i)), b = Math.max(0, Math.min(NY - 1, y + j)), t = state.map[b][a]; if (t === T.WATER) w++; else if (t === T.FOREST) f++; }
   c[0] = 98; c[1] = 144; c[2] = 62; mix(c, 138, 164, 82, n); const h = hgt(x, y); if (h > 1) mix(c, 140, 150, 96, Math.min(0.5, (h - 1) * 0.07));
   if (f) mix(c, 66, 94, 46, f * 0.2); if (w === 4) { c[0] = 74; c[1] = 88; c[2] = 72; } else if (w) mix(c, 206, 190, 140, 0.45 + w * 0.12); return c;
 }
@@ -99,12 +99,12 @@ export function outside() {
     const w = (r < 14 || river(x, y)) && (wetOrOut(x - 1, y - 1) || wetOrOut(x, y - 1) || wetOrOut(x - 1, y) || wetOrOut(x, y)), k = Math.max(0, 1 - r / 22), h = hgt(x, y) * LEV; cornerColor(x, y, c); if (r && !w) mix(c, 119, 154, 73, Math.min(1, r / 14)); mix(c, 142, 160, 120, Math.min(0.35, r / 200)); return w && allWet(x, y) ? BED : h * k * k * (3 - 2 * k);
   };
   // Řeka (úzká voda na okraji) teče dál za obzor, jezero se za okrajem mapy uzavře.
-  const river = (x, y) => { const side = !y || y === N ? [1, 0] : [0, 1]; let n = 0; for (const s of [-1, 1]) for (let i = 0; i < 6 && wetOrOut(x + side[0] * (s > 0 ? i : -1 - i), y + side[1] * (s > 0 ? i : -1 - i)); i++) n++; return n < 5; };
+  const river = (x, y) => { const side = !y || y === NY ? [1, 0] : [0, 1]; let n = 0; for (const s of [-1, 1]) for (let i = 0; i < 6 && wetOrOut(x + side[0] * (s > 0 ? i : -1 - i), y + side[1] * (s > 0 ? i : -1 - i)); i++) n++; return n < 5; };
   const allWet = (x, y) => wetOrOut(x - 1, y - 1) && wetOrOut(x, y - 1) && wetOrOut(x - 1, y) && wetOrOut(x, y);
-  const sides = [[0, 0, 1, 0, 0, -1], [N, 0, 0, 1, 1, 0], [N, N, -1, 0, 0, 1], [0, N, 0, -1, -1, 0]];
+  const sides = [[0, 0, 1, 0, 0, -1], [N, 0, 0, 1, 1, 0], [N, NY, -1, 0, 0, 1], [0, NY, 0, -1, -1, 0]];
   for (const [sx, sy, dx, dy, ox, oy] of sides) {
     const put = (i, r) => { const x = sx + dx * i, y = sy + dy * i, h = at(x, y, r); return b.v((x + ox * r) * M, h, (y + oy * r) * M, 0, 1, 0, c[0], c[1], c[2], (dx ? x : y), r, LAY.grass); };
-    for (let q = 0; q + 1 < RINGS.length; q++) { let a = put(0, RINGS[q]), d = put(0, RINGS[q + 1]); for (let i = 1; i <= N; i++) { const e = put(i, RINGS[q]), f = put(i, RINGS[q + 1]); b.tri(a, e, f); b.tri(a, f, d); a = e; d = f; } }
+    for (let q = 0; q + 1 < RINGS.length; q++) { let a = put(0, RINGS[q]), d = put(0, RINGS[q + 1]); for (let i = 1; i <= (dx ? N : NY); i++) { const e = put(i, RINGS[q]), f = put(i, RINGS[q + 1]); b.tri(a, e, f); b.tri(a, f, d); a = e; d = f; } }
     const cx = ox - dx, cy = oy - dy, grid = [];   // roh: stejné prstence do obou stran
     for (let j = 0; j < RINGS.length; j++) for (let i = 0; i < RINGS.length; i++) { const r = Math.max(RINGS[i], RINGS[j]), h = at(sx, sy, r); grid.push(b.v((sx + cx * RINGS[i]) * M, h, (sy + cy * RINGS[j]) * M, 0, 1, 0, c[0], c[1], c[2], RINGS[i], RINGS[j], LAY.grass)); }
     for (let j = 0; j + 1 < RINGS.length; j++) for (let i = 0; i + 1 < RINGS.length; i++) { const p = j * RINGS.length + i, up = cx * cy > 0; const q = [grid[p], grid[p + 1], grid[p + RINGS.length + 1], grid[p + RINGS.length]]; if (up) { b.tri(q[0], q[2], q[1]); b.tri(q[0], q[3], q[2]); } else { b.tri(q[0], q[1], q[2]); b.tri(q[0], q[2], q[3]); } }

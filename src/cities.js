@@ -1,6 +1,6 @@
 // Stavby, podle kterých se pozná konkrétní české město (Ještěd, Petrov, …): které město kterou má a kam se na nové mapě postaví. Seznam staveb s texty je SIGHTS v sights.js, tvary lab/world3d/cities3d.js.
 // Stojí jen na nových mapách a nic neubírají ulicím: na náměstí a kolem něj se staví dřív než boční ulice (jako pražské památky), ostatní až po ulicích a domech na kraj města. Co se nevejde, vynechá se.
-import { N, T } from './config.js';
+import { N, NY, T } from './config.js';
 import { state } from './state.js';
 import { DOORS, inMap } from './world.js';
 import { bareTile, levelled, midLevel, placeSight, spanOf, terrace } from './sights.js';
@@ -39,7 +39,7 @@ export function cityEdge(t, roads) {
   const R = t.r + c.far, list = [], others = state.towns.filter(q => near(q, t) < R + q.r + 4);
   const wet = (x, y, w, h) => { let n = 0; for (let b = y - 2; b < y + h + 2; b++) for (let a = x - 2; a < x + w + 2; a++) if (inMap(a, b) && state.map[b][a] === T.WATER) n++; return Math.min(1, n / 8); };
   for (let d = 0; d < 4; d++) { const [w, h] = spanOf(c.k, d), [dx, dy] = DOORS[d];
-    for (let y = Math.max(3, t.y - R); y <= Math.min(N - 4 - h, t.y + R); y++) for (let x = Math.max(3, t.x - R); x <= Math.min(N - 4 - w, t.x + R); x++) {
+    for (let y = Math.max(3, t.y - R); y <= Math.min(NY - 4 - h, t.y + R); y++) for (let x = Math.max(3, t.x - R); x <= Math.min(N - 4 - w, t.x + R); x++) {
       const cx = x + w / 2, cy = y + h / 2, far = Math.hypot(cx - t.x - 0.5, cy - t.y - 0.5); if (far > R || far < (c.out === undefined ? 2.5 : t.r + c.out) || !bareTile(x, y) || !bareTile(x + w - 1, y + h - 1)) continue;
       const vx = t.x + 0.5 - cx, vy = t.y + 0.5 - cy; let ok = true, road = 0; if ((vx * dx + vy * dy) / far < 0.6) { if (c.hill === 2) continue; }
       for (let b = y; b < y + h && ok; b++) for (let a = x; a < x + w; a++) if (!bareTile(a, b)) { ok = false; break; } if (!ok || others.some(q => Math.hypot(q.x - cx, q.y - cy) < q.r + 3)) continue;

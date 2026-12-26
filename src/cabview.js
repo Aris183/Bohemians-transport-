@@ -43,7 +43,7 @@ let open = false, k = null, root, cvSky, cvWorld, cvFrame, gS, gW, gF, raf = 0, 
 let W = 0, H = 0, LW = 0, LH = 0, HZl = 0, FL = 0, scale = 1, ox = 0, oy = 0;
 let mnd = [], mouths = [], far2 = null;   // mnd = násep nad portálem podle pole, mouths = všechny vjezdy, far2 = obraz krajiny za výjezdem tunelu
 let br = [], tun = null, tImg = null, tBuf = null, tCv = null;   // br = mosty podle pole, tun = tunel před kabinou nebo kolem ní
-let img, buf32, ytop, occ, corners, arms, curve, tint, sort, hasBr, n = 0;   // tint = základní barva pole (3 čísla), sort = druh pole pro rychlé kreslení: 0 voda a les, 1 tráva, 2 tráva s kresbou navíc (cesta, kolej, stavba, most)
+let img, buf32, ytop, occ, corners, arms, curve, tint, sort, hasBr, n = 0, nr = 0;   // tint = základní barva pole (3 čísla), sort = druh pole pro rychlé kreslení: 0 voda a les, 1 tráva, 2 tráva s kresbou navíc (cesta, kolej, stavba, most)
 let tinted = '';   // pro jaké roční období jsou barvy polí
 let fly = null, vw = 0, vh = 0, vhz = 0, hz0 = 0, hTop = 0, lookV = 0, dragY = 0;   // fly = let (jen kabina letadla), vw × vh = velikost plátna krajiny v bodech stránky, vhz = obzor, hz0 = obzor bez stoupání, hTop = nejvyšší terén, lookV = pohled dolů
 let cam = null;              // kamera snímku: poloha, směr dopředu (fx, fy) a doprava (rx, ry); používají ji i 3D modely
@@ -59,13 +59,13 @@ const clamp8 = v => v < 0 ? 0 : v > 255 ? 255 : v | 0;
 // Příprava dat: výšky rohů polí a ramena kolejí a silnic (aby se nemusely počítat při každém snímku).
 function prepare() {
   syncLook(); tinted = season.key;
-  n = state.map.length;
-  corners = new Float32Array(n * n * 4); arms = new Uint8Array(n * n * 2); curve = new Uint8Array(n * n); tint = new Float32Array(n * n * 3); sort = new Uint8Array(n * n);
-  mnd = new Array(n * n); mouths = [];
-  br = new Array(n * n); hasBr = new Uint8Array(n * n); hTop = 0;
-  const inn = (x, y) => x >= 0 && y >= 0 && x < n && y < n;
+  n = state.map[0].length; nr = state.map.length;   // šířka a výška mapy
+  corners = new Float32Array(n * nr * 4); arms = new Uint8Array(n * nr * 2); curve = new Uint8Array(n * nr); tint = new Float32Array(n * nr * 3); sort = new Uint8Array(n * nr);
+  mnd = new Array(n * nr); mouths = [];
+  br = new Array(n * nr); hasBr = new Uint8Array(n * nr); hTop = 0;
+  const inn = (x, y) => x >= 0 && y >= 0 && x < n && y < nr;
   const dp = (x, y) => inn(x, y) && !!(state.road[y][x] || (state.bridge[y][x] && state.bridge[y][x] < 4) || state.tunnel[y][x] === 1 || state.tunnel[y][x] === 2);
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+  for (let y = 0; y < nr; y++) for (let x = 0; x < n; x++) {
     const c = tileCorners(x, y), i = (y * n + x) * 4; corners[i] = c[0]; corners[i + 1] = c[1]; corners[i + 2] = c[2]; corners[i + 3] = c[3]; hTop = Math.max(hTop, c[0] * LEV, c[1] * LEV, c[2] * LEV, c[3] * LEV);
     let rm = 0, dm = 0; baseTint(x, y);
     if (state.bridge[y][x]) {   // most: mostovka leží nad vodou nebo údolím
@@ -104,17 +104,17 @@ function baseTint(x, y) {
   tint[j] = r; tint[j + 1] = g; tint[j + 2] = b;
 }
 // Změnilo se roční období: přepočítat barvy polí a postupně překreslit stromy.
-function syncSeason() { syncLook(); if (tinted !== season.key) { tinted = season.key; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const s = sort[y * n + x]; baseTint(x, y); if (s === 2) sort[y * n + x] = 2; } } if (cam) seasonTrees(cam); }
+function syncSeason() { syncLook(); if (tinted !== season.key) { tinted = season.key; for (let y = 0; y < nr; y++) for (let x = 0; x < n; x++) { const s = sort[y * n + x]; baseTint(x, y); if (s === 2) sort[y * n + x] = 2; } } if (cam) seasonTrees(cam); }
 // Bod na přímé dráze (rameno – střed – rameno, souřadnice vozidla) převedený na oblouk zatáčky.
 function warpCurve(x, y) {
-  const tx = Math.round(x), ty = Math.round(y); if (tx < 0 || ty < 0 || tx >= n || ty >= n || !curve[ty * n + tx]) return { x, y };
+  const tx = Math.round(x), ty = Math.round(y); if (tx < 0 || ty < 0 || tx >= n || ty >= nr || !curve[ty * n + tx]) return { x, y };
   const rm = arms[(ty * n + tx) * 2], sx = rm & 1 ? 1 : -1, sy = rm & 2 ? 1 : -1, a = Math.min(0.5, Math.max(0, (x - tx) * sx)), b = Math.min(0.5, Math.max(0, (y - ty) * sy)), t = (a > 0 ? 0.5 - a : 0.5 + b) * Math.PI / 2;
   return { x: tx + sx * (0.5 - 0.5 * Math.sin(t)), y: ty + sy * (0.5 - 0.5 * Math.cos(t)) };
 }
 // Výška mostovky (v hladinách) v místě u, v pole mostu m.
 const deckLev = (m, u, v) => m.base + deckHeight(m.type, m.i + (m.ax === 'x' ? u : v), m.len, !!m.base) / HSTEP + liftUp(m.x, m.y) * 1.5;   // zvedací most před lodí vyjede nahoru (lift.js)
 function hAt(px, py) {
-  if (px < 0 || py < 0 || px >= n || py >= n) return 0; const lv = rampLevel(px, py); if (lv !== null) return lv;   // šikmý násep
+  if (px < 0 || py < 0 || px >= n || py >= nr) return 0; const lv = rampLevel(px, py); if (lv !== null) return lv;   // šikmý násep
   const x = px | 0, y = py | 0, u = px - x, v = py - y, i = (y * n + x) * 4, m = br[i >> 2];
   if (m && Math.abs((m.ax === 'x' ? v : u) - 0.5) < m.half) return deckLev(m, u, v);
   let h = corners[i] * (1 - u) * (1 - v) + corners[i + 1] * u * (1 - v) + corners[i + 2] * u * v + corners[i + 3] * (1 - u) * v;
@@ -129,7 +129,7 @@ function hAt(px, py) {
 // Barva bodu terénu s kresbou navíc; obyčejnou trávu, les a vodu počítá rovnou renderTerrain (u, v = poloha uvnitř pole, d = vzdálenost pro mlhu a ubývání detailu).
 function colorAt(ix, iy, u, v, d, fog) {
   let r, g, b;
-  if (ix < 0 || iy < 0 || ix >= n || iy >= n) { r = 46; g = 118; b = 180; }
+  if (ix < 0 || iy < 0 || ix >= n || iy >= nr) { r = 46; g = 118; b = 180; }
   else {
     const t = state.map[iy][ix], hh = hash(ix, iy), i = (iy * n + ix) * 4, q3 = (iy * n + ix) * 3; r = tint[q3]; g = tint[q3 + 1]; b = tint[q3 + 2];
     if (d < 12 && t !== T.WATER) { const dv = (hash(ix * 8 + (u * 8 | 0), iy * 8 + (v * 8 | 0)) - 0.5) * 14 * (1 - d / 12); r += dv * 0.6; g += dv; b += dv * 0.4; }
@@ -331,7 +331,7 @@ function renderTerrain(cx, cy, fx, fy, rx, ry, eye, skip = -1, c0 = 0, c1 = LW -
       px += ex; py += ey;
       const yt = ytop[c]; if (yt <= 0) continue;
       if (skip > 0 && (px - cx) * tun.dx + (py - cy) * tun.dy < skip) continue;
-      const ix = Math.floor(px), iy = Math.floor(py), inn = ix >= 0 && iy >= 0 && ix < n && iy < n, t = inn ? iy * n + ix : 0, u = px - ix, v = py - iy; let h = 0;
+      const ix = Math.floor(px), iy = Math.floor(py), inn = ix >= 0 && iy >= 0 && ix < n && iy < nr, t = inn ? iy * n + ix : 0, u = px - ix, v = py - iy; let h = 0;
       if (inn) { if (hasBr[t]) h = hAt(px, py); else { const q = t * 4, a = corners[q] + (corners[q + 1] - corners[q]) * u, b = corners[q + 3] + (corners[q + 2] - corners[q + 3]) * u; h = a + (b - a) * v; } }
       const ys = HZl + (eye - h * LEV) * kz, y0 = ys > 0 ? Math.ceil(ys) : 0;
       if (y0 >= yt) continue;
@@ -435,7 +435,7 @@ const model = (o, m) => drawModel(gW, cam, m, o, o);
 const groundUnder = (x, y) => hAt(x, y) * LEV;
 function collect(cx, cy, dt) {
   points = []; boxes = [];
-  const inside = tun && tun.inside, R = Math.ceil(maxD) + 2, x0 = Math.max(0, Math.floor(cx - R)), x1 = Math.min(n - 1, Math.ceil(cx + R)), y0 = Math.max(0, Math.floor(cy - R)), y1 = Math.min(n - 1, Math.ceil(cy + R)), { fx, fy, rx, ry, half } = cam;
+  const inside = tun && tun.inside, R = Math.ceil(maxD) + 2, x0 = Math.max(0, Math.floor(cx - R)), x1 = Math.min(n - 1, Math.ceil(cx + R)), y0 = Math.max(0, Math.floor(cy - R)), y1 = Math.min(nr - 1, Math.ceil(cy + R)), { fx, fy, rx, ry, half } = cam;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const ddx = x + 0.5 - cx, ddy = y + 0.5 - cy, dd = ddx * fx + ddy * fy; if (dd < -1 || dd > maxD || Math.abs(ddx * rx + ddy * ry) > (dd + 1) * half + 1) continue;
     const t = state.map[y][x], bl = state.bld[y][x], hs = state.house[y][x], m = br[y * n + x];
@@ -471,7 +471,7 @@ function collect(cx, cy, dt) {
   });
   forgetGone();
   cars.forEach(q => {
-    const c = Math.cos(q.ang), s = Math.sin(q.ang), b = q.len * 0.36, md = modelOfCar(q.k, q.i), tx = Math.floor(q.x), ty = Math.floor(q.y); if (tx < 0 || ty < 0 || tx >= n || ty >= n) return;
+    const c = Math.cos(q.ang), s = Math.sin(q.ang), b = q.len * 0.36, md = modelOfCar(q.k, q.i), tx = Math.floor(q.x), ty = Math.floor(q.y); if (tx < 0 || ty < 0 || tx >= n || ty >= nr) return;
     const o = { car: true, ha: md.len / 2, hl: md.shadow[3] + 0.01, H: 0.4, cid: q.k, draw: w => { model(w, md); extras(w, q, md); } };
     if (md.props) { o.hl = 0.6; o.H = 0.45; return addBox(q.x, q.y, (groundUnder(q.x, q.y) + q.z) * 1, q.ang, o); }
     if (inTunnel(tx, ty)) {   // vozidlo v tunelu je vidět jen z téhož tunelu
@@ -479,7 +479,7 @@ function collect(cx, cy, dt) {
       if (al > 0 && al < tun.dOut && side < 0.6) { o.inTun = true; o.dark = Math.min(1, 0.5 + 0.5 * Math.exp(-(tun.dOut - al))); addBox(q.x, q.y, tun.base, q.ang, o); }
       return;
     }
-    const px = q.x + c * b, py = q.y + s * b, bx = q.x - c * b, by = q.y - s * b, tin = (x, y) => { const i = Math.floor(x), j = Math.floor(y); return i >= 0 && j >= 0 && i < n && j < n && inTunnel(i, j); };
+    const px = q.x + c * b, py = q.y + s * b, bx = q.x - c * b, by = q.y - s * b, tin = (x, y) => { const i = Math.floor(x), j = Math.floor(y); return i >= 0 && j >= 0 && i < n && j < nr && inTunnel(i, j); };
     let hf = hAt(px, py), hb = hAt(bx, by); if (tin(px, py)) hf = hb; else if (tin(bx, by)) hb = hf;
     o.slope = (hf - hb) * LEV / (2 * b); addBox(q.x, q.y, (hf + hb) / 2 * LEV, q.ang, o);
   });

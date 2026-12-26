@@ -1,7 +1,7 @@
 // Tvar krajiny: výšky v metrech, napojení silnic a kolejí a poloha vozovky (mosty, tunely, oblouky). Jen čte stav hry; na těchhle funkcích stojí vše ostatní ve 3D světě
 // (krajina, vozidla, klepnutí) a mají je používat i budoucí ruční řízení auta a pilotování letadla.
 import { HIGH_LEN } from '../../src/lift.js';
-import { N, T, B, TILE_M, HSTEP } from '../../src/config.js';
+import { N, NY, T, B, TILE_M, HSTEP } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { isMouth, tileCorners, foundLevel, inTunnel, tunnelAxis, bridgeAxis, bridgeRun, bridgeBase, deckHeight, btype, stopAxis, slopeAxis, dgLinks, isWired, railJoined, roadJoined, stubY, rampLevel } from '../../src/world.js';
 import { curveTile } from '../../src/curves.js';
@@ -11,7 +11,7 @@ export const LEV = 4.9;                                // metrů na jednu hladin
 export const PX = LEV / HSTEP;                         // pixel výšky na mapě v metrech
 export const WATER_Y = -0.7, BED = -3.4;               // hladina a dno řeky
 export const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-export const inM = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
+export const inM = (x, y) => x >= 0 && y >= 0 && x < N && y < NY;
 export const isWater = (x, y) => inM(x, y) && state.map[y][x] === T.WATER;
 export const hash = (x, y) => { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 // Plynulý šum (skvrny trávy, porosty): 0 až 1.
@@ -28,7 +28,7 @@ export function floorLevel(x, y) {
 let c0 = 0, c1 = 0, c2 = 0, c3 = 0;   // rohy naposledy čteného pole (bez vytváření polí v paměti: volá se i při každém snímku)
 function corners(x, y) { const a = state.hgt[y], b = state.hgt[y + 1]; if (state.fnd[y][x] || state.bld[y][x]) { const f = floorLevel(x, y); if (f >= 0) { c0 = c1 = c2 = c3 = f; return; } } c0 = a[x]; c1 = a[x + 1]; c2 = b[x + 1]; c3 = b[x]; }
 export function groundY(fx, fy) {
-  const x = Math.max(0, Math.min(N - 1, Math.floor(fx))), y = Math.max(0, Math.min(N - 1, Math.floor(fy))), u = Math.max(0, Math.min(1, fx - x)), v = Math.max(0, Math.min(1, fy - y)); corners(x, y);
+  const x = Math.max(0, Math.min(N - 1, Math.floor(fx))), y = Math.max(0, Math.min(NY - 1, Math.floor(fy))), u = Math.max(0, Math.min(1, fx - x)), v = Math.max(0, Math.min(1, fy - y)); corners(x, y);
   if (state.tunnel[y][x] && isMouth(x, y) && Math.abs((state.tunnel[y][x] % 2 ? v : u) - 0.5) < CUT) return LEV * Math.min(c0, c1, c2, c3);   // vjezd: rovné dno zářezu, po stranách zůstává svah
   if (Math.abs(c0 - c2) > Math.abs(c1 - c3)) return LEV * (u + v <= 1 ? c0 + u * (c1 - c0) + v * (c3 - c0) : c2 + (1 - u) * (c3 - c2) + (1 - v) * (c1 - c2));
   return LEV * (v <= u ? c0 + u * (c1 - c0) + v * (c2 - c1) : c0 + v * (c3 - c0) + u * (c2 - c3));

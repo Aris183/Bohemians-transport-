@@ -1,7 +1,7 @@
 // Lodě a přístavy: voda, místo přístavu, hledání cesty po vodě a pohyb lodi. Simulace, nezná obrazovku (kresba je v shipart.js).
 // Přístav = společná zastávka (zboží i lidé) a zároveň loděnice: 2×2 pole na rovném břehu. st.face = kterým směrem je voda (DOORS), st.dock = pole vody, kde loď stojí.
 // Loď je „auto“ nebo „autobus“ s příznakem ship (k.ship): příkazy, náklad i výdělek má stejné (trucks.js), jen pluje po vodních polích. Pod mosty: lift.js.
-import { N, T, NEAR, SHIP } from './config.js';
+import { N, NY, T, NEAR, SHIP } from './config.js';
 import { state } from './state.js';
 import { inMap, freeArea, tileBase, DOORS, rectDist, stW, stH } from './world.js';
 import { driveSpeed } from './motion.js';
@@ -16,8 +16,8 @@ let lakes = null, lakesOf = null, sizes = [];
 export const waterChanged = () => { lakes = null; };
 function label() {
   if (lakes && lakesOf === state.map) return;
-  lakes = new Int32Array(N * N); lakesOf = state.map; sizes = [0];
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+  lakes = new Int32Array(N * NY); lakesOf = state.map; sizes = [0];
+  for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++) {
     if (lakes[y * N + x] || !isWater(x, y)) continue;
     const id = sizes.length, q = [y * N + x]; lakes[q[0]] = id;
     for (let i = 0; i < q.length; i++) { const a = q[i] % N, b = (q[i] - a) / N; for (const [dx, dy] of DOORS) { const k = (b + dy) * N + a + dx; if (isWater(a + dx, b + dy) && !lakes[k]) { lakes[k] = id; q.push(k); } } }
@@ -69,11 +69,11 @@ const DIR8 = [[1, 0, 10], [0, 1, 10], [-1, 0, 10], [0, -1, 10], [1, 1, 14], [1, 
 export function waterPath(sx, sy, gx, gy) {
   if (sx === gx && sy === gy) return [];
   if (!isWater(sx, sy) || !isWater(gx, gy) || lakeAt(sx, sy) !== lakeAt(gx, gy)) return null;
-  const best = new Int32Array(N * N).fill(-1), from = new Int32Array(N * N).fill(-1), heap = [], goal = gy * N + gx;
+  const best = new Int32Array(N * NY).fill(-1), from = new Int32Array(N * NY).fill(-1), heap = [], goal = gy * N + gx;
   const guess = (x, y) => { const a = Math.abs(x - gx), b = Math.abs(y - gy); return 10 * Math.max(a, b) + 4 * Math.min(a, b); };
   const push = (f, k) => { let i = heap.length; heap.push([f, k]); while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
   const pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; for (let i = 0; ;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[i][0] <= heap[c][0]) break; [heap[c], heap[i]] = [heap[i], heap[c]]; i = c; } } return t[1]; };
-  const done = new Uint8Array(N * N); best[sy * N + sx] = 0; push(guess(sx, sy), sy * N + sx);
+  const done = new Uint8Array(N * NY); best[sy * N + sx] = 0; push(guess(sx, sy), sy * N + sx);
   while (heap.length) {
     const k = pop(); if (done[k]) continue; done[k] = 1;
     if (k === goal) { const out = []; for (let q = k; q !== sy * N + sx; q = from[q]) out.push({ x: q % N, y: Math.floor(q / N) }); return out.reverse(); }

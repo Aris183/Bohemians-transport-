@@ -1,7 +1,7 @@
 // Krajina rozdělená na bloky 16 × 16 polí. Každý blok je jedna síť (terén, cesty, stavby) a dvě sady stromů; mimo záběr se nekreslí a podle vzdálenosti ubírá podrobností.
 // Otisk bloku (signature) hlídá, na čem jeho vzhled závisí: po stavbě, růstu města nebo kácení se přestaví jen dotčené bloky, a to po kouscích, aby se obraz nezasekl.
 import { BufferGeometry, BufferAttribute, Mesh, InstancedMesh, InstancedBufferAttribute, Color, Group } from '../vendor/three.min.js';
-import { N } from '../../src/config.js';
+import { N, NY } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { bridgeAxis, bridgeRun, inTunnel } from '../../src/world.js';
 import { bridgeKind } from '../../src/lift.js';
@@ -42,10 +42,10 @@ export class World3 {
   }
   // Nová nebo nahraná hra: bloky se zahodí a postaví znovu.
   reset() {
-    for (const c of this.list) this.drop(c); for (const g of this.supers || []) this.split(g); this.supers = []; this.list = []; this.n = Math.ceil(N / SIZE_C); this.cursor = 0; this.net = null; this.objSig = new Int32Array(this.n * this.n); this.poleSig = new Int32Array(this.n * this.n);
+    for (const c of this.list) this.drop(c); for (const g of this.supers || []) this.split(g); this.supers = []; this.list = []; this.n = Math.ceil(N / SIZE_C); this.rows = Math.ceil(NY / SIZE_C); this.cursor = 0; this.net = null; this.objSig = new Int32Array(this.n * this.rows); this.poleSig = new Int32Array(this.n * this.rows);
     if (this.out) { this.group.remove(this.out); this.out.geometry.dispose(); } this.sync(); this.out = new Mesh(outside(), this.mat); this.out.receiveShadow = false; this.group.add(this.out);
-    for (let j = 0; j < this.n; j++) for (let i = 0; i < this.n; i++) this.list.push({ i, j, x0: i * SIZE_C, y0: j * SIZE_C, x1: Math.min(N, (i + 1) * SIZE_C), y1: Math.min(N, (j + 1) * SIZE_C), sig: null, tsig: null, dirty: true, tdirty: true, mesh: null, con: null, leaf: null, trees: new Float32Array(0), tver: 0, cx: (i + 0.5) * SIZE_C * M, cz: (j + 0.5) * SIZE_C * M, d: 0 });
-    if (this.n > 8) for (let j = 0; j < this.n; j += 2) for (let i = 0; i < this.n; i += 2) { const g = { mesh: null, list: this.list.filter(c => c.i >> 1 === i >> 1 && c.j >> 1 === j >> 1) }; g.list.forEach(c => { c.g = g; }); this.supers.push(g); }
+    for (let j = 0; j < this.rows; j++) for (let i = 0; i < this.n; i++) this.list.push({ i, j, x0: i * SIZE_C, y0: j * SIZE_C, x1: Math.min(N, (i + 1) * SIZE_C), y1: Math.min(NY, (j + 1) * SIZE_C), sig: null, tsig: null, dirty: true, tdirty: true, mesh: null, con: null, leaf: null, trees: new Float32Array(0), tver: 0, cx: (i + 0.5) * SIZE_C * M, cz: (j + 0.5) * SIZE_C * M, d: 0 });
+    if (Math.max(this.n, this.rows) > 8) for (let j = 0; j < this.rows; j += 2) for (let i = 0; i < this.n; i += 2) { const g = { mesh: null, list: this.list.filter(c => c.i >> 1 === i >> 1 && c.j >> 1 === j >> 1) }; g.list.forEach(c => { c.g = g; }); this.supers.push(g); }
   }
   // Čtyři vzdálené bloky (jen hrubá podrobnost) se na velkých mapách kreslí jako jeden: čtvrtina volání při pohledu na celou krajinu.
   // Koruny lesa mají na pole 8 trojúhelníků, na tuhle dálku stačí 4 (FAN: rohy a střed mřížky 3 × 3 z canopy()).
@@ -63,14 +63,14 @@ export class World3 {
   drop(c) { for (const k of ['mesh', 'con', 'leaf']) if (c[k]) { this.group.remove(c[k]); if (k === 'mesh') c[k].geometry.dispose(); else c[k].dispose(); c[k] = null; } }
   // Údaje společné pro celou mapu, jednou za průchod: oblouky kolejí, pole, otisky seznamů staveb a vedení.
   sync() {
-    syncCurves(railArmsAt); syncLand(); const o = this.objSig, n = this.n, add = (x, y, v) => { const i = Math.min(n - 1, y >> 4) * n + Math.min(n - 1, x >> 4); o[i] = Math.imul(o[i], 31) + v + x * 7 + y * 131 | 0; }; o.fill(7);
+    syncCurves(railArmsAt); syncLand(); const o = this.objSig, n = this.n, rows = this.rows, add = (x, y, v) => { const i = Math.min(rows - 1, y >> 4) * n + Math.min(n - 1, x >> 4); o[i] = Math.imul(o[i], 31) + v + x * 7 + y * 131 | 0; }; o.fill(7);
     const hi = hiddenMark('industry'), hs = hiddenMark('stations'), hp = hiddenMark('power'); for (const [key, code] of INDS) for (const m of state.inds[key] || []) add(m.x, m.y, code * 100 + plantLevel(code, m) + hi); for (const m of state.inds.sandpit || []) { const q = pitSig(m) + hi; for (const c of m.cells) for (const [i, j] of [[0, 0], [2, 0], [0, 2], [2, 2]]) add(c.x + i, c.y + j, q); } sightSig(add, hiddenMark('houses')); if (state.firm.hq) add(state.firm.hq.x, state.firm.hq.y, 5300 + hqKey(state.firm.hq) + hs); const own = Number('0x' + signKey(yearOf(state.day, state.startYear)).replace('#', '')); for (const s of state.stations) add(s.x, s.y, (isStopWord(s) ? own : 0) + (s.len || 1) * 7 + (s.tracks || 1) * 77 + (s.big ? 5 : 0) + (s.axis === 'y' ? 3 : 0) + (s.size || 0) * 1000 + s.kind.length * 9 + (s.port ? 50000 + s.face * 10000 : 0) + hs);
     for (const d of state.depots) add(d.x, d.y, 4000 + (d.face || 0) + hs); for (const r of state.regrow) add(r.x, r.y, 9000); for (const s of state.subs) add(s.x, s.y, 5000 + hp); for (const s of state.exports) add(s.x, s.y, 5001 + hp); for (const r of state.renew) add(r.x, r.y, 6000 + r.kind.length + hp); for (const s of state.signals) add(s.x, s.y, 7000 + (s.dir || 0) * 10 + s.type.length + s.type.charCodeAt(0));
-    const lift = q => (state.hgt[q.y][q.x] + state.hgt[q.y + 1][q.x + 1] * 3) * 9001, net = powerNet(); if (net !== this.net || state.hgt !== this.hgt0 || this.land) { this.land = false; this.hgt0 = state.hgt; this.net = net; const p = this.poleSig; p.fill(3); const at = (x, y, v) => { const i = Math.min(n - 1, y >> 4) * n + Math.min(n - 1, x >> 4); p[i] = Math.imul(p[i], 31) + v | 0; }; net.poles.forEach((q, k) => at(q.x, q.y, k * 3 + (q.arm[0] * 10 | 0) + q.term + lift(q))); net.spans.forEach(s => at(s.a.x, s.a.y, s.b.x * 77 + s.b.y + lift(s.b))); }
+    const lift = q => (state.hgt[q.y][q.x] + state.hgt[q.y + 1][q.x + 1] * 3) * 9001, net = powerNet(); if (net !== this.net || state.hgt !== this.hgt0 || this.land) { this.land = false; this.hgt0 = state.hgt; this.net = net; const p = this.poleSig; p.fill(3); const at = (x, y, v) => { const i = Math.min(rows - 1, y >> 4) * n + Math.min(n - 1, x >> 4); p[i] = Math.imul(p[i], 31) + v | 0; }; net.poles.forEach((q, k) => at(q.x, q.y, k * 3 + (q.arm[0] * 10 | 0) + q.term + lift(q))); net.spans.forEach(s => at(s.a.x, s.a.y, s.b.x * 77 + s.b.y + lift(s.b))); }
   }
   sign(c) {
     let h = 17; const mixIn = v => { h = Math.imul(h, 31) + v | 0; }, x0 = Math.max(0, c.x0 - 1), x1 = Math.min(N, c.x1 + 1);
-    for (let y = Math.max(0, c.y0 - 1), ye = Math.min(N, c.y1 + 1); y < ye; y++) {
+    for (let y = Math.max(0, c.y0 - 1), ye = Math.min(NY, c.y1 + 1); y < ye; y++) {
       const m = state.map[y], b = state.bld[y], r = state.road[y], l = state.rail[y], g = state.dg[y], u = state.cut[y], w = state.wire[y], br = state.bridge[y], t = state.tunnel[y], f = state.fnd[y], hs = state.house[y], hl = state.hole[y], h0 = state.hgt[y], h1 = state.hgt[y + 1];
       for (let x = x0; x < x1; x++) {
         h = Math.imul(h, 31) + m[x] + b[x] * 5 + (r[x] ? 211 : 0) + l[x] * 431 + g[x] * 863 + u[x] * 70001 | 0; h = Math.imul(h, 31) + (w[x] ? 3 : 0) + br[x] * 7 + t[x] * 61 + f[x] * 307 + hs[x] * 4099 + (hl[x] ? 13 : 0) | 0; h = Math.imul(h, 31) + h0[x] + h1[x + 1] * 17 | 0;

@@ -1,21 +1,21 @@
 // Praha: na každé nové mapě s městy stojí právě jednou a jako první. Kolem Staroměstského náměstí a na Hradčanech má poznatelné stavby (SIGHTS v sights.js).
 // Pražské stavby se umisťují dřív než boční ulice, takže nestojí v osách hlavních ulic. Co se nevejde, vynechá se (Hrad a Týn se staví vždy první).
-import { N, T } from './config.js';
+import { mapSide, NY, N, T } from './config.js';
 import { state } from './state.js';
 import { inMap, isFlat, tileCorners } from './world.js';
 import { bareTile, levelled, midLevel, placeSight, sightDef, spanOf, terrace } from './sights.js';
 import { fronts, pave, putAt, squareSide, wayTo } from './squares.js';
 
-export const PRAHA = 'Praha', prahaR = () => N < 100 ? 10 : 12;
+export const PRAHA = 'Praha', prahaR = () => mapSide() < 100 ? 10 : 12;
 const wetNear = (x, y, r) => { for (let b = y - r; b <= y + r; b++) for (let a = x - r; a <= x + r; a++) if (inMap(a, b) && state.map[b][a] === T.WATER) return true; return false; };
 // Místa pro střed Prahy od nejlepšího: hodně souše bez podniků, voda do 5 polí, svah poblíž, spíš uprostřed mapy.
 export function prahaSites(near) {   // near = jen poblíž tohoto místa (skutečná mapa)
   const R = prahaR(), out = [];
-  const R0 = 9, lo = c => near ? Math.max(7, c - R0) : 7, hi = c => near ? Math.min(N - 7, c + R0) : N - 7;
-  for (let y = lo(near && near.y); y < hi(near && near.y); y += 2) for (let x = lo(near && near.x); x < hi(near && near.x); x += 2) {
+  const R0 = 9, lo = c => near ? Math.max(7, c - R0) : 7, hi = (c, n) => near ? Math.min(n - 7, c + R0) : n - 7;
+  for (let y = lo(near && near.y); y < hi(near && near.y, NY); y += 2) for (let x = lo(near && near.x); x < hi(near && near.x, N); x += 2) {
     let free = 0, all = 0, top = 0, wet = false; for (let b = y - R; b <= y + R; b += 2) for (let a = x - R; a <= x + R; a += 2) { all++; if (!inMap(a, b)) continue; if (state.map[b][a] === T.WATER) { if (Math.max(Math.abs(a - x), Math.abs(b - y)) < 6) wet = true; continue; } if (!state.bld[b][a]) free++; top = Math.max(top, state.hgt[b][a]); }
     let ok = true; for (let b = y - 3; b <= y + 3 && ok; b++) for (let a = x - 3; a <= x + 3; a++) if (!bareTile(a, b)) { ok = false; break; } if (!ok) continue;
-    out.push({ x, y, s: free / all * 6 + (wet ? 1.2 : 0) + Math.min(2, top - state.hgt[y][x]) * 0.35 - Math.hypot(x - N / 2, y - N / 2) / N * 2.5 });
+    out.push({ x, y, s: free / all * 6 + (wet ? 1.2 : 0) + Math.min(2, top - state.hgt[y][x]) * 0.35 - Math.hypot(x - N / 2, y - NY / 2) / mapSide() * 2.5 });
   }
   return out.sort((a, b) => b.s - a.s);
 }

@@ -19,30 +19,30 @@ export function tileColor(x, y) {
 let panel, cv, g, base, bg, visible = false, dragging = false;
 
 function build() {
-  const N = state.map.length;
-  if (!base || base.width !== 2 * N) { base = document.createElement('canvas'); base.width = 2 * N; base.height = N; bg = base.getContext('2d'); }
-  const px = (x, y, col) => { bg.fillStyle = col; bg.fillRect(x - y + N - 1, Math.floor((x + y) / 2), 2, 1); };   // jedno pole = vodorovná dvojice pixelů (kosočtverec 2 : 1)
+  const N = state.map[0].length, NY = state.map.length;
+  if (!base || base.width !== N + NY) { base = document.createElement('canvas'); base.width = N + NY; base.height = (N + NY) / 2; bg = base.getContext('2d'); }
+  const px = (x, y, col) => { bg.fillStyle = col; bg.fillRect(x - y + NY - 1, Math.floor((x + y) / 2), 2, 1); };   // jedno pole = vodorovná dvojice pixelů (kosočtverec 2 : 1)
   bg.clearRect(0, 0, base.width, base.height);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) px(x, y, tileColor(x, y));
+  for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++) px(x, y, tileColor(x, y));
   [['lumber', B.LUMBER], ['sawmill', B.SAWMILL], ['coal', B.COAL], ['power', B.POWER], ['quarry', B.QUARRY], ['brick', B.BRICK], ['farm', B.FARM], ['mill', B.MILL], ['well', B.WELL], ['tower', B.TOWER], ['iron', B.IRON], ['smelter', B.SMELTER], ['factory', B.FACTORY], ['hopyard', B.HOPYARD], ['brewery', B.BREWERY], ['vineyard', B.VINEYARD], ['sandpit', B.SANDPIT], ['border', B.BORDER], ['nuclear', B.NUCLEAR]].forEach(([k, code]) => (state.inds[k] || []).forEach(m => { for (let j = 0; j < SIZE[code]; j++) for (let i = 0; i < SIZE[code]; i++) px(m.x + i, m.y + j, COL[k]); }));
 }
 // Přepočet obrazovky na souřadnice pole (desetinné) a pole na bod minimapy.
 const toTile = (sx, sy) => { const wx = (sx - cam.x) / cam.z, wy = (sy - cam.y) / cam.z; return [(wy / (TH / 2) + wx / (TW / 2)) / 2, (wy / (TH / 2) - wx / (TW / 2)) / 2]; };
 function frame() {
   if (!visible) return;
-  const N = state.map.length, sc = cv.width / (2 * N);
+  const NY = state.map.length, sc = cv.width / (state.map[0].length + NY);
   if (performance.now() - (frame.t || 0) > 1000) { build(); frame.t = performance.now(); }   // podklad se přestaví jednou za vteřinu
   g.clearRect(0, 0, cv.width, cv.height); g.fillStyle = '#0d1514'; g.fillRect(0, 0, cv.width, cv.height);
   g.imageSmoothingEnabled = false; g.drawImage(base, 0, 0, base.width * sc, base.height * sc);
-  g.fillStyle = COL.truck; state.trucks.forEach(k => { if (k.out) g.fillRect((k.x - k.y + N) * sc - 1, (k.x + k.y) / 2 * sc - 1, k.ship ? 3 : 2, k.ship ? 3 : 2); });
-  const w = innerWidth, h = innerHeight, pts = [[0, 0], [w, 0], [w, h], [0, h]].map(([sx, sy]) => { const [x, y] = toTile(sx, sy); return [(x - y + N) * sc, (x + y) / 2 * sc]; });   // okno hry
+  g.fillStyle = COL.truck; state.trucks.forEach(k => { if (k.out) g.fillRect((k.x - k.y + NY) * sc - 1, (k.x + k.y) / 2 * sc - 1, k.ship ? 3 : 2, k.ship ? 3 : 2); });
+  const w = innerWidth, h = innerHeight, pts = [[0, 0], [w, 0], [w, h], [0, h]].map(([sx, sy]) => { const [x, y] = toTile(sx, sy); return [(x - y + NY) * sc, (x + y) / 2 * sc]; });   // okno hry
   g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke();
   requestAnimationFrame(frame);
 }
 // Přesune pohled tak, aby bod minimapy byl uprostřed obrazovky.
 function jump(e) {
-  const r = cv.getBoundingClientRect(), N = state.map.length, mx = (e.clientX - r.left) / r.width * 2 * N, my = (e.clientY - r.top) / r.height * N;   // v pixelech kosočtverce (2N × N)
-  const x = (mx - N + 2 * my) / 2, y = (2 * my - (mx - N)) / 2;   // zpět na pole
+  const r = cv.getBoundingClientRect(), NY = state.map.length, P = state.map[0].length + NY, mx = (e.clientX - r.left) / r.width * P, my = (e.clientY - r.top) / r.height * P / 2;   // v pixelech kosočtverce (P × P/2)
+  const x = (mx - NY + 2 * my) / 2, y = (2 * my - (mx - NY)) / 2;   // zpět na pole
   const wx = (x - y) * TW / 2, wy = (x + y) * TH / 2;
   cam.x = innerWidth / 2 - wx * cam.z; cam.y = innerHeight / 2 - wy * cam.z; state.redraw = true;
 }

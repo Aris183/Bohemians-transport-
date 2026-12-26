@@ -1,6 +1,6 @@
 // Přehledová mapa 3D světa (tlačítko 🗺 nahoře): celá mapa jako kosočtverec se stejným natočením jako výchozí pohled, filtr podniků a zboží, klepnutí přesune kameru.
 // Barvy polí jsou z minimapy 2D hry (src/minimap.js), data a filtr v mapdata.js, popisky ve 3D krajině v labels.js.
-import { N, CARGO } from '../../src/config.js';
+import { N, NY, CARGO } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { tileColor } from '../../src/minimap.js';
 import { BORDER, toMap } from '../../src/places.js';
@@ -17,12 +17,13 @@ const U = (x, y) => (x - y) * k + ox, V = (x, y) => (x + y) / 2 * k + oy, tileOf
 // ---------- podklad: jeden bod na pole, na plátno se překlopí do kosočtverce ----------
 const rgb = new Map();
 function ground() {
-  if (!base || base.width !== N) { base = document.createElement('canvas'); base.width = base.height = N; } const c = base.getContext('2d'), im = c.createImageData(N, N), d = new Uint32Array(im.data.buffer);
-  for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++) { const t = tileColor(x, y); let v = rgb.get(t); if (v === undefined) { const n = parseInt(t.slice(1), 16); rgb.set(t, v = (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0); } d[i++] = v; } c.putImageData(im, 0, 0);
+  if (!base || base.width !== N || base.height !== NY) { base = document.createElement('canvas'); base.width = N; base.height = NY; } const c = base.getContext('2d'), im = c.createImageData(N, NY), d = new Uint32Array(im.data.buffer);
+  for (let y = 0, i = 0; y < NY; y++) for (let x = 0; x < N; x++) { const t = tileColor(x, y); let v = rgb.get(t); if (v === undefined) { const n = parseInt(t.slice(1), 16); rgb.set(t, v = (255 << 24 | (n & 255) << 16 | (n >> 8 & 255) << 8 | n >> 16) >>> 0); } d[i++] = v; } c.putImageData(im, 0, 0);
 }
 function fit() {   // velikost plátna a poloha mapy
   const r = cv.getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height), q = Math.min(2, devicePixelRatio || 1); if (w !== W || h !== H || q !== dpr) { W = w; H = h; dpr = q; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-  k = Math.min(W / (2 * N), H / N) * 0.97 * zoom; const mx = Math.min(0.5, W / (4 * N * k)), my = Math.min(0.5, H / (2 * N * k)); cx = clamp(cx, mx, 1 - mx); cy = clamp(cy, my, 1 - my); ox = W / 2 - (cx - 0.5) * 2 * N * k; oy = H / 2 - cy * N * k;
+  const P = N + NY; k = Math.min(W / P, 2 * H / P) * 0.97 * zoom; const mx = Math.min(0.5, W / (2 * P * k)), my = Math.min(0.5, H / (P * k));   // kosočtverec mapy je široký P a vysoký P / 2 polí
+  cx = clamp(cx, mx, 1 - mx); cy = clamp(cy, my, 1 - my); ox = W / 2 - (cx * P - NY) * k; oy = H / 2 - cy * P / 2 * k;
 }
 // ---------- kreslení ----------
 const sprites = new Map();
@@ -41,12 +42,12 @@ function view() {   // co vidí kamera: průsečíky rohů obrazovky se zemí; n
 }
 let edge = null;   // hranice Česka na skutečné mapě (cesko.js): cizina je tmavší
 function abroad() {
-  if (!edge || edge.n !== N) { edge = { n: N, a: new Path2D(), l: new Path2D() }; edge.a.rect(0, 0, N, N); BORDER.forEach(([la, lo], i) => { const q = toMap(la, lo, N); for (const p of [edge.a, edge.l]) i ? p.lineTo(q.x, q.y) : p.moveTo(q.x, q.y); }); edge.a.closePath(); edge.l.closePath(); }
+  if (!edge || edge.n !== N) { edge = { n: N, a: new Path2D(), l: new Path2D() }; edge.a.rect(0, 0, N, NY); BORDER.forEach(([la, lo], i) => { const q = toMap(la, lo, N); for (const p of [edge.a, edge.l]) i ? p.lineTo(q.x, q.y) : p.moveTo(q.x, q.y); }); edge.a.closePath(); edge.l.closePath(); }
   g.fillStyle = 'rgba(13,21,20,.55)'; g.fill(edge.a, 'evenodd'); g.lineWidth = 2 / k; g.strokeStyle = '#ff8b6a'; g.stroke(edge.l);
 }
 function draw(t) {
   if (t - baseAt > 3000) { baseAt = t; ground(); fill(); } fit(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0d1514'; g.fillRect(0, 0, cv.width, cv.height);
-  g.imageSmoothingEnabled = k < 2; g.setTransform(dpr * k, dpr * k / 2, -dpr * k, dpr * k / 2, dpr * ox, dpr * oy); g.drawImage(base, 0, 0); if (state.real) abroad(); if (filtered()) { g.fillStyle = 'rgba(13,21,20,.5)'; g.fillRect(0, 0, N, N); } g.setTransform(dpr, 0, 0, dpr, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.imageSmoothingEnabled = k < 2; g.setTransform(dpr * k, dpr * k / 2, -dpr * k, dpr * k / 2, dpr * ox, dpr * oy); g.drawImage(base, 0, 0); if (state.real) abroad(); if (filtered()) { g.fillStyle = 'rgba(13,21,20,.5)'; g.fillRect(0, 0, N, NY); } g.setTransform(dpr, 0, 0, dpr, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillStyle = '#ffffff'; for (const q of state.trucks) if (q.out) g.fillRect(U(q.x, q.y) - 1, V(q.x, q.y) - 1, 2, 2);
   const c = activeCargo(), all = plants().map(p => ({ p, how: role(p) })), lit = all.filter(q => q.how !== 'dim'), fair = 0.26 * Math.sqrt(W * H / 2 * zoom * zoom / Math.max(1, lit.length)), tiny = fair < 4.5, r = tiny ? clamp(fair, 2, 3.5) : Math.round(clamp(fair, 7, 12)), towns = townList(), toTown = c && CARGO[c].to === 'town', taken = []; dots = [];
   for (const { p, how } of all) if (how === 'dim') { const u = U(p.x, p.y), v = V(p.x, p.y); g.globalAlpha = 0.6; g.fillStyle = kindCol(p.key); g.beginPath(); g.arc(u, v, 3, 0, 7); g.fill(); g.globalAlpha = 1; dots.push({ p, u, v, r: 5 }); }
@@ -92,15 +93,15 @@ export const mapState = () => ({ open, zoom, sel, at: p => [U(p.x, p.y), V(p.x, 
 function go(x, y, d) { const r = S3.rig; r.follow = null; r.look(x, y, Math.min(r.gd, d)); drawn = 0; }
 function tap(u, v) {
   let best = null, bd = 1; for (const q of dots) { const reach = q.r + (q.r > 5 ? 11 : 6), d = Math.hypot(q.u - u, q.v - v) / reach; if (d < bd) { bd = d; best = q.p; } }
-  sel = best; if (best) go(best.x, best.y, 240); else { const [x, y] = tileOf(u, v); if (x >= 0 && y >= 0 && x < N && y < N) go(x, y, 420); } card();
+  sel = best; if (best) go(best.x, best.y, 240); else { const [x, y] = tileOf(u, v); if (x >= 0 && y >= 0 && x < N && y < NY) go(x, y, 420); } card();
 }
-function scale(f, u = W / 2, v = H / 2) { const [x, y] = tileOf(u, v), z = clamp(zoom * f, 1, Math.max(8, N / 32)); if (z === zoom) return; zoom = z; const q = Math.min(W / (2 * N), H / N) * 0.97 * z; cx = ((x - y) * q - (u - W / 2)) / (2 * N * q) + 0.5; cy = ((x + y) / 2 * q - (v - H / 2)) / (N * q); drawn = 0; }
+function scale(f, u = W / 2, v = H / 2) { const [x, y] = tileOf(u, v), z = clamp(zoom * f, 1, Math.max(8, (N + NY) / 64)); if (z === zoom) return; zoom = z; const P = N + NY, q = Math.min(W / P, 2 * H / P) * 0.97 * z; cx = ((x - y + NY) * q - (u - W / 2)) / (P * q); cy = ((x + y) / 2 * q - (v - H / 2)) / (P / 2 * q); drawn = 0; }
 function bind() {
   const P = new Map(); let far = false, many = false; const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch (q) { /* syntetická událost */ } if (!P.size) far = many = false; P.set(e.pointerId, at(e)); if (P.size > 1) many = true; P.x0 = at(e); });
   cv.addEventListener('pointermove', e => {
     const q = P.get(e.pointerId); if (!q) return; const n = at(e), o = [...P.entries()].find(([id]) => id !== e.pointerId); if (!far && !many && Math.hypot(n[0] - P.x0[0], n[1] - P.x0[1]) < 9) return; far = true;
-    if (o) { const b = o[1], f = Math.hypot(n[0] - b[0], n[1] - b[1]) / Math.max(10, Math.hypot(q[0] - b[0], q[1] - b[1])); scale(f, (n[0] + b[0]) / 2, (n[1] + b[1]) / 2); } const s = P.size > 1 ? 2 : 1; cx -= (n[0] - q[0]) / s / (2 * N * k); cy -= (n[1] - q[1]) / s / (N * k); P.set(e.pointerId, n); drawn = 0;
+    if (o) { const b = o[1], f = Math.hypot(n[0] - b[0], n[1] - b[1]) / Math.max(10, Math.hypot(q[0] - b[0], q[1] - b[1])); scale(f, (n[0] + b[0]) / 2, (n[1] + b[1]) / 2); } const s = P.size > 1 ? 2 : 1; cx -= (n[0] - q[0]) / s / ((N + NY) * k); cy -= (n[1] - q[1]) / s / ((N + NY) / 2 * k); P.set(e.pointerId, n); drawn = 0;
   });
   const end = e => { const q = P.get(e.pointerId); P.delete(e.pointerId); if (q && !P.size && !far && !many && e.type === 'pointerup') tap(...at(e)); }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   cv.addEventListener('wheel', e => { e.preventDefault(); scale(Math.exp(-clamp(e.deltaY, -120, 120) * 0.002), ...at(e)); }, { passive: false });

@@ -1,7 +1,7 @@
 // Stavby s náhledem a potvrzením ve 3D světě (zastávky, depa, sídlo firmy): klepnutí ukáže náhled, prst nebo šipky ho posunou, ✓ postaví.
 // Náhled drží hra (state.ghost, src/buildings.js) i s pravidly, cenou a texty; tady je jen kreslení a tlačítka.
 import { Mesh, MeshLambertMaterial } from '../vendor/three.min.js';
-import { N, COST, NEAR, SIZE, STATION_TYPES, INDUSTRY_TYPES, nearOf } from '../../src/config.js';
+import { N, NY, COST, NEAR, SIZE, STATION_TYPES, INDUSTRY_TYPES, nearOf } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { DOORS, rectDist } from '../../src/world.js';
 import { canPlace, startGhost, moveGhost, rotateGhost, confirmGhost, cancelGhost, reachType } from '../../src/buildings.js';
@@ -47,7 +47,7 @@ function show(msg) {
 // Posune (nebo teprve ukáže) náhled na pole; přechod ze silnice na trávu změní druh zastávky.
 function put(x, y, tap) {
   const g = state.ghost, t = tap && STATION_TYPES[key]; if (t && t.air) { x -= t.size - 1 >> 1; y -= (t.sizeH || t.size) - 1 >> 1; }   // velká plocha má střed pod prstem
-  x = Math.max(0, Math.min(N - 1, x)); y = Math.max(0, Math.min(N - 1, y)); if (g && g.x === x && g.y === y) return; const m = modeAt(key, x, y);
+  x = Math.max(0, Math.min(N - 1, x)); y = Math.max(0, Math.min(NY - 1, y)); if (g && g.x === x && g.y === y) return; const m = modeAt(key, x, y);
   show(g && g.mode === m && !(tap && SNAP[m]) ? moveGhost(x - g.x, y - g.y) : startGhost(m, { x, y }));
 }
 // Náhled, který by zakryl popis nebo tlačítka, se s mapou posune do volného místa.

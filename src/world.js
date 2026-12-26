@@ -1,8 +1,8 @@
 // Pomocné funkce pro práci s mapou (bez kreslení).
-import { N, T, B, SIZE, bldH, isRoadBld, isRailBld, nearOf } from './config.js';
+import { N, NY, T, B, SIZE, bldH, isRoadBld, isRailBld, nearOf } from './config.js';
 import { state } from './state.js';
 
-export const inMap = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
+export const inMap = (x, y) => x >= 0 && y >= 0 && x < N && y < NY;
 // Kolik polí mřížky není prázdných (only = jen pole s touto hodnotou). Obyčejná smyčka: volá se na celou mapu každý měsíc.
 export function countTiles(grid, only) {
   let n = 0; for (let y = 0; y < grid.length; y++) { const r = grid[y]; for (let x = 0; x < r.length; x++) if (only === undefined ? r[x] : r[x] === only) n++; }
@@ -69,12 +69,12 @@ export const roadSlopeOk = (x, y, axis) => { const s = slopeAxis(x, y); return s
 // Výška terénu (v hladinách) v libovolném bodě mapy (fx, fy v polích), plynule mezi rohy.
 export function groundAt(fx, fy) {
   const r = rampLevel(fx, fy); if (r !== null) return r;
-  const x = Math.max(0, Math.min(N - 1, Math.floor(fx))), y = Math.max(0, Math.min(N - 1, Math.floor(fy)));
+  const x = Math.max(0, Math.min(N - 1, Math.floor(fx))), y = Math.max(0, Math.min(NY - 1, Math.floor(fy)));
   const u = Math.max(0, Math.min(1, fx - x)), v = Math.max(0, Math.min(1, fy - y)), [a, b, c, d] = tileCorners(x, y);
   return a * (1 - u) * (1 - v) + b * u * (1 - v) + c * u * v + d * (1 - u) * v;
 }
 // Totéž bez náspů pod kolejí: skutečná zem (kam až sahá svah náspu, kde stojí sloupek vedle trati).
-export function landAt(fx, fy) { const x = Math.max(0, Math.min(N - 1, Math.floor(fx))), y = Math.max(0, Math.min(N - 1, Math.floor(fy))); return inTile(landCorners(x, y), Math.max(0, Math.min(1, fx - x)), Math.max(0, Math.min(1, fy - y))); }
+export function landAt(fx, fy) { const x = Math.max(0, Math.min(N - 1, Math.floor(fx))), y = Math.max(0, Math.min(NY - 1, Math.floor(fy))); return inTile(landCorners(x, y), Math.max(0, Math.min(1, fx - x)), Math.max(0, Math.min(1, fy - y))); }
 // Srovná terén tak, aby se sousední rohy (i úhlopříčně) lišily nejvýš o 1. Jen snižuje, takže voda (0) zůstane.
 // Nejvyšší výška na mapě. Počítá se znovu jen po nové mapě, nahrání hry nebo po heightsChanged() (úprava terénu).
 let mhRef = null, mhVal = 0;
@@ -86,9 +86,9 @@ export const heightsChanged = () => { mhRef = null; };
 export function smoothHeights() {
   for (let changed = true, pass = 0; changed && pass < 40; pass++) {
     changed = false;
-    for (let y = 0; y <= N; y++) for (let x = 0; x <= N; x++) {
+    for (let y = 0; y <= NY; y++) for (let x = 0; x <= N; x++) {
       let m = Infinity;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && y + dy >= 0 && x + dx >= 0 && y + dy <= N && x + dx <= N) m = Math.min(m, state.hgt[y + dy][x + dx]);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && y + dy >= 0 && x + dx >= 0 && y + dy <= NY && x + dx <= N) m = Math.min(m, state.hgt[y + dy][x + dx]);
       if (state.hgt[y][x] > m + 1) { state.hgt[y][x] = m + 1; changed = true; }
     }
   }
@@ -96,8 +96,8 @@ export function smoothHeights() {
 // Srovná čtverec s×s polí od (x, y) na výšku jeho nejnižšího rohu.
 export function flattenArea(x, y, s) {
   let h = Infinity;
-  for (let j = 0; j <= s; j++) for (let i = 0; i <= s; i++) if (y + j <= N && x + i <= N) h = Math.min(h, state.hgt[y + j][x + i]);
-  for (let j = 0; j <= s; j++) for (let i = 0; i <= s; i++) if (y + j <= N && x + i <= N) state.hgt[y + j][x + i] = h;
+  for (let j = 0; j <= s; j++) for (let i = 0; i <= s; i++) if (y + j <= NY && x + i <= N) h = Math.min(h, state.hgt[y + j][x + i]);
+  for (let j = 0; j <= s; j++) for (let i = 0; i <= s; i++) if (y + j <= NY && x + i <= N) state.hgt[y + j][x + i] = h;
 }
 
 // Je oblast s x s polí s levým horním rohem v (x, y) volná? (tráva nebo les, ten se při stavbě vykácí – viz woodCost v buildings.js)

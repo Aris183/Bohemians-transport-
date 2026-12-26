@@ -3,14 +3,14 @@
 // Vzor je OpenTTD: kamenný oblouk zasazený přímo do svahu. Terén stoupá nejvýš o 8 px na pole a tunel je vyšší, proto se nad obloukem zvedá oblý travnatý hrbol,
 // který do svahu plynule přechází (relief); svah po stranách vjezdu pokračuje a sklání se až k cestě. Skutečná výška terénu (state.hgt) se nemění.
 // Sklon terénu na obrazovce nikdy nezakryje, co leží za ním, takže odvrácený výjezd je vidět zezadu: hrbol, horní hrana oblouku a před ní kousek cesty s vozidly.
-import { N, TW, TH, HSTEP } from './config.js';
+import { N, NY, TW, TH, HSTEP } from './config.js';
 import { state } from './state.js';
 import { inTunnel, rawCorners, tileCorners } from './world.js';
 import { meadowLayers } from './groundart.js';
 import { look, snowOn } from './seasons.js';
 
 const HW = TW / 2, HH = TH / 2;
-const inM = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
+const inM = (x, y) => x >= 0 && y >= 0 && x < N && y < NY;
 export const PORTAL = {   // hw = půlka šířky otvoru (v polích), spring = výška rovné stěny, crown = vrchol klenby, top = vršek trávy nad obloukem (px; 1 px = 0,61 m)
   rail: { hw: 0.23, spring: 6.4, crown: 11.8, top: 14.4, cap: '#c9c2b0' },
   road: { hw: 0.31, spring: 4.4, crown: 8.6, top: 11.2, cap: '#cbcac2' },

@@ -1,7 +1,7 @@
 // Zvedací mosty ve 3D (pravidla a pohyb řídí src/lift.js): celá mostovka vyjede mezi čtyřmi sloupy svisle nahoru, protizávaží na lanech sjede dolů.
 // Věže patří do bloku krajiny (towers), zdvižná část je vlastní síť. Protizávaží, lana, závory a světla jsou společné instance pro všechny mosty.
 import { Mesh, Group, InstancedMesh, Object3D, Color, DynamicDrawUsage, SphereGeometry, MeshBasicMaterial } from '../vendor/three.min.js';
-import { N } from '../../src/config.js';
+import { N, NY } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { btype, isWired } from '../../src/world.js';
 import { bridgeKind, spanAt, liftOf } from '../../src/lift.js';
@@ -53,7 +53,7 @@ export class Lifts {
   // Které mosty jsou zvedací (po stavbě, zbourání, elektrifikaci nebo postavení přístavu se síť vymění).
   scan(world) {
     const seen = new Set();
-    for (let y = 0; y < N; y++) { const row = state.bridge[y]; for (let x = 0; x < N; x++) if (row[x]) {
+    for (let y = 0; y < NY; y++) { const row = state.bridge[y]; for (let x = 0; x < N; x++) if (row[x]) {
       const s = spanAt(x, y); if (s.i || bridgeKind(x, y) !== 'lift') continue; let sig = s.len * 100 + row[x] + s.base * 1000; for (let i = 0; i < s.len; i++) sig = sig * 2 + (isWired(x + s.dx * i, y + s.dy * i) ? 1 : 0); seen.add(s.key);
       const old = this.list.get(s.key); if (old && old.sig === sig) continue; if (old) this.drop(old);
       const b = buf.reset(); for (let i = 0; i < s.len; i++) { const X = x + s.dx * i, Y = y + s.dy * i; bridge(b, X, Y, KIND.bridges, true); if (state.wire[Y][X]) { b.kind = KIND.power; wire(b, X, Y, true); b.kind = 0; } }

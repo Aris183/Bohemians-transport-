@@ -3,7 +3,7 @@
 import { toStore, fromStore } from './zip.js';
 import { CROP_INDS } from './brewery.js';
 import { tellOldGame } from './airecon.js';
-import { N, setMapSize, STEAM_END } from './config.js';
+import { NY, N, setMapSize, STEAM_END } from './config.js';
 import { state } from './state.js';
 import { bornBefore } from './towns.js';
 import { bodyLine } from './traffic.js';
@@ -124,7 +124,7 @@ function read(slot, key = KEY) { try { return JSON.parse(fromStore(localStorage.
 
 // Celá hra jako text (do prohlížeče i do souboru).
 export function gameText() {
-  const data = { version: VERSION, time: Date.now(), size: N };
+  const data = { version: VERSION, time: Date.now(), size: N }; if (NY !== N) data.sizeY = NY;   // výška jen u obdélníkové mapy
   FIELDS.forEach(f => { data[f] = GRIDS.includes(f) ? pack(state[f], f === 'org' ? orgOut : null) : state[f]; });
   data.trucks = state.trucks.map(k => k.type === 'train' && k.out && !k.rev ? { ...k, tail: bodyLine(k).filter((p, i, l) => !i || i === l.length - 1 || (Number.isInteger(p.x) && Number.isInteger(p.y))).reverse() } : k);   // polohy vagónů od konce: po načtení musí vlak stát celou délkou tam, kde stál (kvůli semaforům)
   if (state.real) data.real = state.real;   // skutečná mapa (cesko.js); starší hry údaj nemají
@@ -143,10 +143,10 @@ export function loadText(text) {
 }
 function restore(d) {
   while (UPGRADE[d.version]) { UPGRADE[d.version](d); d.version++; }
-  if (d.version !== VERSION || !(d.size >= 8) || !FIELDS.every(f => f in d)) return 'Uložená hra je poškozená nebo ze starší verze.';
+  if (d.version !== VERSION || !(d.size >= 8) || (d.sizeY !== undefined && !(d.sizeY >= 8)) || !FIELDS.every(f => f in d)) return 'Uložená hra je poškozená nebo ze starší verze.';
   GRIDS.forEach(f => { d[f] = unpack(d[f], f === 'hgt' ? d.size + 1 : d.size, f === 'org' ? orgIn(d.size) : null); });
-  if (d.map.length !== d.size || d.hgt.length !== d.size + 1) return 'Uložená hra je poškozená.';
-  setMapSize(d.size);   // hra se nahraje ve své velikosti mapy
+  if (d.map.length !== (d.sizeY || d.size) || d.hgt.length !== (d.sizeY || d.size) + 1) return 'Uložená hra je poškozená.';
+  setMapSize(d.size, d.sizeY);   // hra se nahraje ve své velikosti mapy
   FIELDS.forEach(f => { state[f] = d[f]; }); state.real = d.real === 'cesko' ? 'cesko' : null;
   CROP_INDS.forEach(k => { state.inds[k] = state.inds[k] || []; });   // starší hra chmelnice, pivovar a vinohrad nemá (VERSION se kvůli tomu nezvyšuje)
   state.trucks.forEach(k => { if (k.tail) { Object.defineProperty(k, 'hist', { value: k.tail, writable: true, enumerable: false }); delete k.tail; } });   // stopa, po které jedou vagóny (viz trail v trucks.js)
@@ -162,5 +162,5 @@ export function slotInfo(slot, key) {   // key = pozice druhého světa (gamelis
   if (!d) return { empty: true };
   let v = d.version; while (UPGRADE[v]) v++;   // vede od ní převod až k dnešní verzi? (kroky 20 až 26 chybí: hry z prvních dvou dnů vývoje nejdou převést)
   if (v !== VERSION) return { empty: false, old: true };
-  return { empty: false, day: d.day, startYear: d.startYear || 1930, money: d.money, size: d.size || (d.map && d.map.length) };
+  return { empty: false, day: d.day, startYear: d.startYear || 1930, money: d.money, size: d.size || (d.map && d.map.length), sizeY: d.sizeY };
 }

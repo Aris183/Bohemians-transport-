@@ -1,6 +1,6 @@
 // Stavění, bourání a popis budov.
 // BUILDING_TYPES je připravená na budoucí výrobní řetězce: inputs = co budova spotřebuje, outputs = co vyrobí.
-import { AIR, B, CITY, T, DAY_TICKS, COST, CARGO, DEMOLISH_COST, BRIDGES, bridgeType, N, SIZE, bldH, isAirport, STATION_TYPES, KEEP_CLEAR_DAYS, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, INDUSTRY_TYPES, SAND, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, QUARRY_STOCK_MAX, FARM_STOCK_MAX, IRON_STOCK_MAX, STEEL_STOCK_MAX, GOODS_STOCK_MAX, WELL_STOCK_MAX, TOWER_STOCK_MAX, WATER_PER_POP, shaftCost, industryOfCode, wagonsFit, POWER_USE, RENEW, renewOf } from './config.js';
+import { AIR, B, CITY, T, DAY_TICKS, COST, CARGO, DEMOLISH_COST, BRIDGES, bridgeType, N, NY, SIZE, bldH, isAirport, STATION_TYPES, KEEP_CLEAR_DAYS, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, INDUSTRY_TYPES, SAND, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, QUARRY_STOCK_MAX, FARM_STOCK_MAX, IRON_STOCK_MAX, STEEL_STOCK_MAX, GOODS_STOCK_MAX, WELL_STOCK_MAX, TOWER_STOCK_MAX, WATER_PER_POP, shaftCost, industryOfCode, wagonsFit, POWER_USE, RENEW, renewOf } from './config.js';
 import { state, notify } from './state.js';
 import { book } from './finance.js';
 import { planWire, commitWire, dropWire } from './wire.js';
@@ -426,7 +426,7 @@ function doorNote(g) {
   const ok = inMap(x, y) && (rail ? state.rail[y][x] === 1 || state.bridge[y][x] > 3 : state.road[y][x] || (state.bridge[y][x] && state.bridge[y][x] < 4));
   return ok ? ' Vrata vedou na ' + (rail ? 'kolej.' : 'silnici.') : ' <b>Vrata zatím nevedou na ' + (rail ? 'kolej' : 'silnici') + '</b> – otoč depo, nebo ji dostav.';
 }
-const clamp = (v, s) => Math.max(0, Math.min(N - s, v));
+const clamp = (v, s, n = N) => Math.max(0, Math.min(n - s, v));
 // Vrata nového depa: ke sousední silnici (koleji), jinak směrem +y.
 function autoFace(mode, x, y) {
   const ok = (a, c) => inMap(a, c) && (mode === 'railDepot' ? state.rail[c][a] === 1 || state.bridge[c][a] > 3 : state.road[c][a] || (state.bridge[c][a] && state.bridge[c][a] < 4));
@@ -437,7 +437,7 @@ export function startGhost(mode, t) {
   if (mode === 'exportSub') t = snapExport(t, (x, y) => canPlace(mode, x, y).ok);
   if (mode === 'hq') t = firmSquareAt(t.x, t.y) || t;   // na náměstí sedne jen přesně
   if (mode === 'port') t = snapPort(t, (x, y) => !portSpot(x, y).msg);
-  const s = ghostSize(mode), sh = (STATION_TYPES[mode] || {}).sizeH || s, x = clamp(t.x, s), y = clamp(t.y, sh);
+  const s = ghostSize(mode), sh = (STATION_TYPES[mode] || {}).sizeH || s, x = clamp(t.x, s), y = clamp(t.y, sh, NY);
   state.ghost = { mode, size: s, h: sh, x, y, userFace: false }; if (mode === 'depot' || mode === 'railDepot') state.ghost.face = autoFace(mode, x, y);   // vrata mají jen depa
   state.redraw = true; return ghostMessage();
 }
@@ -446,7 +446,7 @@ export function rotateGhost() { const g = state.ghost;
   if (g.mode === 'port') { const c = canPlace(g.mode, g.x, g.y), l = (c.sides || []).map(d => d.face).sort(); if (l.length) g.side = l[(l.indexOf(c.dock.face) + 1) % l.length]; state.redraw = true; return ghostMessage(); }
   g.face = (g.face + 1) % 4; g.userFace = true; state.redraw = true; return ghostMessage(); }
 export function moveGhost(dx, dy) {
-  const g = state.ghost; g.x = clamp(g.x + dx, g.size); g.y = clamp(g.y + dy, g.h || g.size); state.redraw = true;
+  const g = state.ghost; g.x = clamp(g.x + dx, g.size); g.y = clamp(g.y + dy, g.h || g.size, NY); state.redraw = true;
   if (g.face >= 0 && !g.userFace) g.face = autoFace(g.mode, g.x, g.y);   // dokud depo neotočíš sám, vrata míří k silnici
   return ghostMessage();
 }
