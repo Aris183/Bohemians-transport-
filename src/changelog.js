@@ -2,6 +2,9 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.187b', d: '25. 12. 2026', name: 'Auta na křižovatce', items: [
+    'Auto, které odbočuje vpravo za <b>stojící kolonu</b>, počká před křižovatkou, dokud z ní poslední vůz nevyjede. Dřív mohlo zůstat chvíli stát v jeho zádi.',
+  ] },
   { v: '0.187', d: '25. 12. 2026', name: 'Zakázky pro řidiče', items: [
     'V kabině nákladního auta je nové tlačítko <b>📦 Zakázky</b>. Vyber si, co odkud a kam odvezeš, a jeď.',
     'Zboží je ze skutečných podniků na mapě. U podniku i u cíle zastav a chvíli počkej, naloží a vyloží se samo.',
