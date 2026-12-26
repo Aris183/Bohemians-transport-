@@ -3,6 +3,7 @@
 // První ložisko je sama pískovna (3 × 3), další jsou dokoupené pozemky 3 × 3 v téže mřížce. Všechna jejich pole mají B.SANDPIT a org ukazuje na pískovnu,
 // takže na nich nic jiného nevznikne a klepnutí otevře panel pískovny. Jáma nikdy nepřesáhne koupená pole. Jezero není T.WATER: lodě, mosty ani přístavy se ho netýkají.
 import { B, DAY_TICKS, IND_MIN_DIST, INDUSTRY_COUNTS, mapSide, N, NY, SAND, T, levelOf, nearOf, priceOf } from './config.js';
+import { reserved } from './zones.js';
 import { state, notify } from './state.js';
 import { inMap, setBuilding } from './world.js';
 import { yearOf } from './eras.js';
@@ -67,7 +68,7 @@ export const plotCost = m => priceOf(Math.round(SAND.price * Math.pow(SAND.grow,
 export function plotWhy(m, x, y) {
   let slope = false; const L = state.hgt[m.y][m.x];
   for (let b = y; b < y + S; b++) for (let a = x; a < x + S; a++) {
-    if (!inMap(a, b)) return 'je za okrajem mapy'; const c = state.bld[b][a];
+    if (!inMap(a, b)) return 'je za okrajem mapy'; if (reserved(a, b)) return 'má tam být přehrada'; const c = state.bld[b][a];
     if (state.map[b][a] === T.WATER) return state.bridge[b][a] ? 'je tam voda a most' : 'je tam voda'; if (state.rail[b][a]) return 'vedou tudy koleje'; if (state.road[b][a]) return state.road[b][a] === 2 ? 'vede tudy ulice města' : 'vede tudy silnice';
     if (state.bridge[b][a] || state.tunnel[b][a]) return 'je tam most nebo tunel'; if (state.pline[b][a]) return 'vede tudy elektrické vedení';
     if (c) return c === B.HOUSE ? 'stojí tam dům' : c === B.SIGHT || c === B.PLAZA ? 'je tam památka nebo náves' : c === B.LOAD || c === B.UNLOAD || c === B.PAX ? 'stojí tam zastávka' : 'stojí tam jiná stavba'; if (keptFree(a, b)) return 'to místo si nechává volné město ' + SUCHDOL;

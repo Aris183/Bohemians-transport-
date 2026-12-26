@@ -1,5 +1,6 @@
 // Přehledová mapa 3D světa (tlačítko 🗺 nahoře): celá mapa jako kosočtverec se stejným natočením jako výchozí pohled, filtr podniků a zboží, klepnutí přesune kameru.
 // Barvy polí jsou z minimapy 2D hry (src/minimap.js), data a filtr v mapdata.js, popisky ve 3D krajině v labels.js.
+import { tilesOf } from '../../src/zones.js';
 import { N, NY, CARGO } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { tileColor } from '../../src/minimap.js';
@@ -45,9 +46,12 @@ function abroad() {
   const M = realMap(); if (!edge || edge.n !== N || edge.M !== M) { edge = { n: N, M, a: new Path2D(), l: new Path2D() }; edge.a.rect(0, 0, N, NY); M.ring.forEach(([la, lo], i) => { const q = spotOf(la, lo); for (const p of [edge.a, edge.l]) i ? p.lineTo(q.x, q.y) : p.moveTo(q.x, q.y); }); edge.a.closePath(); edge.l.closePath(); }
   g.fillStyle = 'rgba(13,21,20,.55)'; g.fill(edge.a, 'evenodd'); g.lineWidth = 2 / k; g.strokeStyle = '#ff8b6a'; g.stroke(edge.l);
 }
+// Ohlášená a napouštěná přehrada (src/dams.js): modrá plocha s oranžovým okrajem, jméno se kreslí s městy.
+const dams = () => (state.dams || []).filter(d => d.st === 1 || d.st === 2);
+function valleys() { for (const d of dams()) { const l = tilesOf(d), w = Math.max(0.5, 2.5 / k); g.fillStyle = '#ff7a1a'; for (const q of l) g.fillRect(q % N - w, Math.floor(q / N) - w, 1 + 2 * w, 1 + 2 * w); g.fillStyle = '#5fb4ff'; for (const q of l) g.fillRect(q % N, Math.floor(q / N), 1.02, 1.02); } }
 function draw(t) {
   if (t - baseAt > 3000) { baseAt = t; ground(); fill(); } fit(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0d1514'; g.fillRect(0, 0, cv.width, cv.height);
-  g.imageSmoothingEnabled = k < 2; g.setTransform(dpr * k, dpr * k / 2, -dpr * k, dpr * k / 2, dpr * ox, dpr * oy); g.drawImage(base, 0, 0); if (state.real) abroad(); if (filtered()) { g.fillStyle = 'rgba(13,21,20,.5)'; g.fillRect(0, 0, N, NY); } g.setTransform(dpr, 0, 0, dpr, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.imageSmoothingEnabled = k < 2; g.setTransform(dpr * k, dpr * k / 2, -dpr * k, dpr * k / 2, dpr * ox, dpr * oy); g.drawImage(base, 0, 0); if (state.real) abroad(); valleys(); if (filtered()) { g.fillStyle = 'rgba(13,21,20,.5)'; g.fillRect(0, 0, N, NY); } g.setTransform(dpr, 0, 0, dpr, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillStyle = '#ffffff'; for (const q of state.trucks) if (q.out) g.fillRect(U(q.x, q.y) - 1, V(q.x, q.y) - 1, 2, 2);
   const c = activeCargo(), all = plants().map(p => ({ p, how: role(p) })), lit = all.filter(q => q.how !== 'dim'), fair = 0.26 * Math.sqrt(W * H / (state.real ? 5 : 2) * zoom * zoom / Math.max(1, lit.length)), tiny = fair < 4.5, r = tiny ? clamp(fair, 2, 3.5) : Math.round(clamp(fair, 7, 12)), towns = townList(), toTown = c && CARGO[c].to === 'town', taken = []; dots = [];
   for (const { p, how } of all) if (how === 'dim') { const u = U(p.x, p.y), v = V(p.x, p.y); g.globalAlpha = 0.6; g.fillStyle = kindCol(p.key); g.beginPath(); g.arc(u, v, 3, 0, 7); g.fill(); g.globalAlpha = 1; dots.push({ p, u, v, r: 5 }); }
@@ -61,6 +65,7 @@ function draw(t) {
   if (sel) { g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.beginPath(); g.arc(U(sel.x, sel.y), V(sel.x, sel.y), r + 5 + Math.sin(t / 220) * 1.5, 0, 7); g.stroke(); }
   const unit = L.length > 8 && zoom < 2 ? '' : ' polí', mine = l => l.a === sel || l.b === sel;   // číslo je uprostřed čáry, nebo kousek vedle ní, když tam není místo
   for (const l of L.sort((a, b) => mine(b) - mine(a) || b.d - a.d)) { const u = (U(l.a.x, l.a.y) + U(l.b.x, l.b.y)) / 2, v = (V(l.a.x, l.a.y) + V(l.b.x, l.b.y)) / 2; for (const [i, j] of [[0, 0], [0, -14], [0, 14], [22, 0], [-22, 0], [0, -26], [0, 26], [40, -10], [-40, 10], [46, 8], [-46, -8]]) if (text(l.d + unit, u + i, v + j, '#ffe9a8', 12, 'rgba(20,28,26,.9)', taken)) break; }
+  for (const d of dams()) { const l = tilesOf(d), m = l[l.length >> 1]; text('🌊 ' + d.name + ' ' + d.year, U(m % N, Math.floor(m / N)), V(m % N, Math.floor(m / N)) - 14, '#9fd4ff', 13, 'rgba(10,18,16,.8)', taken); }
   for (const p of towns) { const u = U(p.x, p.y), v = V(p.x, p.y); if (!toTown) dots.push({ p, u, v, r: 4 }); if (u < 0 || v < 0 || u > W || v > H) continue; const e = toTown ? r + 10 : 0; text(p.m.name, u, v - e, '#fff', 12, null, taken) || text(p.m.name, u, v + r + 9, '#fff', 12, null, taken); }
   const f = view(); if (f.length > 2) { g.beginPath(); f.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.45)'; g.stroke(); g.lineWidth = 2; g.strokeStyle = '#ffffff'; g.stroke(); }
 }

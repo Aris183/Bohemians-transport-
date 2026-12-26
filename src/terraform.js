@@ -3,6 +3,7 @@
 // Terén nejde měnit pod budovou, silnicí, mostem ani vodou (ani na jejich okrajových rozích). Výjimka: opěrná stěna (wallLevel). Vodu umí zasypat commitFill v buildings.js.
 import { N, NY, T, B, COST, TERRA_MAX } from './config.js';
 import { state } from './state.js';
+import { doomed, zoneNote } from './zones.js';
 import { inMap, tileCorners, heightsChanged, isRamp, rawCorners } from './world.js';
 import { spend } from './buildings.js';
 import { railsTouched } from './traffic.js';
@@ -47,7 +48,7 @@ export function planTerra(start) {
   if (changes.some(c => c.h < 0)) return fail('Níž už terén snížit nejde.');
   const walls = [], seen = new Set();   // stavby, u kterých se hlína hne: { x, y, L }
   for (const c of changes) for (let j = -1; j <= 0; j++) for (let i = -1; i <= 0; i++) {
-    const x = c.x + i, y = c.y + j, k = y * N + x; if (!inMap(x, y) || seen.has(k)) continue; seen.add(k); if (tileFree(x, y)) continue; const L = wallLevel(x, y, get); if (L >= 0) { walls.push({ x, y, L }); continue; }
+    const x = c.x + i, y = c.y + j, k = y * N + x; if (!inMap(x, y) || seen.has(k)) continue; seen.add(k); if (doomed(x, y)) return fail('Terén tu měnit nejde: ' + zoneNote(x, y) + '.'); if (tileFree(x, y)) continue; const L = wallLevel(x, y, get); if (L >= 0) { walls.push({ x, y, L }); continue; }
     return fail('Terén nejde měnit pod <b>budovou, silnicí, mostem ani u vody</b>. U rovné stavby jde stěna zasypat po její úroveň, nebo svah odkopat, dokud ji drží aspoň jeden roh (ke změně: ' + corners(changes.length) + ').');
   }
   if (cost > state.money) return fail('Nemáš dost peněz (' + cost + ' Kč za ' + corners(changes.length) + ').');

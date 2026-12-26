@@ -42,7 +42,7 @@ export const state = {
 export function resetGame() {
   Object.assign(state, {
     money: START_MONEY, loan: 0, day: 0, startYear: START_YEAR, tick: 0, speedIndex: 0, acc: 0, redMonths: 0, lastCosts: null, fin: { cur: {}, hist: [], total: {} }, powerRule: true, powerFrom: STEAM_END, badGates: [], rivals: null, firm: { name: '', logo: 0, color: 0, hq: null, log: [] }, bankrupt: false, notice: null, jump: null, walk: null,
-    real: null, keepClear: {}, mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, holeSel: null, bridgePlan: null, pops: [], hudDirty: true, redraw: true,
+    real: null, dams: null, keepClear: {}, mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, holeSel: null, bridgePlan: null, pops: [], hudDirty: true, redraw: true,
   });
 }
 

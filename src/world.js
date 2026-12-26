@@ -1,6 +1,7 @@
 // Pomocné funkce pro práci s mapou (bez kreslení).
 import { N, NY, T, B, SIZE, bldH, isRoadBld, isRailBld, nearOf } from './config.js';
 import { state } from './state.js';
+import { doomed } from './zones.js';
 
 export const inMap = (x, y) => x >= 0 && y >= 0 && x < N && y < NY;
 // Kolik polí mřížky není prázdných (only = jen pole s touto hodnotou). Obyčejná smyčka: volá se na celou mapu každý měsíc.
@@ -104,7 +105,7 @@ export function flattenArea(x, y, s) {
 export function freeArea(x, y, s, found, h = s) {
   for (let i = 0; i < s; i++) for (let j = 0; j < h; j++) {
     const a = x + i, b = y + j;
-    if (!inMap(a, b) || state.map[b][a] === T.WATER || state.bld[b][a] || state.road[b][a] || state.rail[b][a] || state.bridge[b][a] || state.tunnel[b][a]) return false;
+    if (!inMap(a, b) || doomed(a, b) || state.map[b][a] === T.WATER || state.bld[b][a] || state.road[b][a] || state.rail[b][a] || state.bridge[b][a] || state.tunnel[b][a]) return false;
     if ((!isFlat(a, b) && !(found && canFound(a, b))) || (!found && tileBase(a, b) !== tileBase(x, y))) return false;   // budova stojí na rovině (nebo na základu)
   }
   return true;
