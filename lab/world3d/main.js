@@ -9,6 +9,7 @@ import { buildTestWorld, TEST_SIZE } from '../../src/testworld.js';
 import { update } from '../../src/gameLoop.js';
 import { syncPrices } from '../../src/economy.js';
 import { loadGame, loadText, saveGame } from '../../src/saves.js';
+import { startLevel, LEVELS, DIFF_DEFAULT } from '../../src/difficulty.js';
 import { initRivals, RIVAL_LEVELS, RIVAL_DEFAULT } from '../../src/rivals.js';
 import { takeCarry } from '../../src/gamelist.js';
 import { settings, loadSettings } from '../../src/settings.js';
@@ -74,7 +75,7 @@ function resize() { const w = innerWidth, h = innerHeight; gl.setSize(w, h, fals
 // ---------- spuštění hry ----------
 export function start(o) {
   let msg = null;
-  if (o.slot !== undefined) msg = loadGame(o.slot); else if (o.text !== undefined) msg = loadText(o.text); else if (o.test) { setMapSize(TEST_SIZE); resetGame(); state.startYear = o.year || DEMO_YEAR; generateWorld(7, 'flat', 'none'); buildTestWorld(); syncPrices(); demoTraffic(); } else { setMapSize(o.size); resetGame(); generateWorld(o.seed, o.terrain, o.towns, o.industry, o.water); initRivals(o.rivals); }
+  if (o.slot !== undefined) msg = loadGame(o.slot); else if (o.text !== undefined) msg = loadText(o.text); else if (o.test) { setMapSize(TEST_SIZE); resetGame(); state.startYear = o.year || DEMO_YEAR; generateWorld(7, 'flat', 'none'); buildTestWorld(); syncPrices(); demoTraffic(); } else { setMapSize(o.size); resetGame(); generateWorld(o.seed, o.terrain, o.towns, o.industry, o.water); startLevel(o.diff); initRivals(o.rivals); }
   if (msg) return msg; closeRide(); syncSeason(true); resetWeather(); syncPrices(); state.pops = []; state.paused = false; state.newsYear = o.nova ? state.startYear : null; if (state.speedIndex === 3) state.speedIndex = 0; fleet.reset(); world.reset(); moving.reset(); resetSky(); openGroup(null); pickTool(null); resetOps(); waterM.userData.fit(); fleet.tick(performance.now());
   const t = state.towns.slice().sort((a, b) => b.pop - a.pop)[0], c = o.test ? [30, 38, 430] : t ? [t.x, t.y, 420] : [N / 2, NY / 2, 520]; rig.follow = null; rig.look(c[0], c[1], c[2], HOME.az, HOME.tilt, true); rig.step(0); world.lod(rig.cam.position, lodNow(), 0); view.ready = false; todo = 0; markKept(); document.getElementById('busy').className = ''; names(true); refresh(true); return null;
 }
@@ -106,7 +107,7 @@ function tick() {
 // Co chce hráč spustit (adresu skládá src/menu.js): ?nova&size=…, ?test=rok, ?hra=pozice, ?prenos = hra předaná z hlavního menu, ?hned = Testovací svět pro testy. Nic z toho = zpět do hlavního menu.
 function wanted(u) {
   const one = (k, list, d) => (Object.keys(list).includes(u.get(k)) ? u.get(k) : d);
-  if (u.has('nova')) return { nova: true, size: MAP_SIZES.find(s => String(s) === u.get('size')) || DEFAULT_SIZE, terrain: isRealKind(u.get('terrain')) ? u.get('terrain') : one('terrain', TERRAINS, 'hills'), towns: one('towns', TOWN_COUNTS, 'mid'), industry: one('industry', INDUSTRY_COUNTS, 'mid'), water: one('water', WATER_COUNTS, 'mid'), rivals: one('rivals', RIVAL_LEVELS, RIVAL_DEFAULT) };
+  if (u.has('nova')) return { nova: true, size: MAP_SIZES.find(s => String(s) === u.get('size')) || DEFAULT_SIZE, terrain: isRealKind(u.get('terrain')) ? u.get('terrain') : one('terrain', TERRAINS, 'hills'), towns: one('towns', TOWN_COUNTS, 'mid'), industry: one('industry', INDUSTRY_COUNTS, 'mid'), water: one('water', WATER_COUNTS, 'mid'), rivals: one('rivals', RIVAL_LEVELS, RIVAL_DEFAULT), diff: one('diff', LEVELS, DIFF_DEFAULT) };
   if (u.has('test')) return { test: true, year: +u.get('test') || undefined }; if (u.has('hra')) return { slot: u.get('hra') }; if (u.has('prenos')) { const text = takeCarry(); return text ? { text } : null; } return null;
 }
 loadSettings();

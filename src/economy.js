@@ -1,9 +1,10 @@
 // Peníze: půjčky a úroky.
 import { vehicleById } from './eras.js';
 import { cityBridgeTiles } from './praha.js';
-import { EV, TRAIN_RUN, LOCOS, LOAN, INTEREST, BANKRUPT_MONTHS, RUNNING, econ, priceFactor, priceOf } from './config.js';
+import { EV, TRAIN_RUN, LOCOS, LOAN, RUNNING, econ, priceFactor, priceOf } from './config.js';
 import { state, notify } from './state.js';
 import { closeAirMonth, portsMonthCost } from './airecon.js';
+import { level, monthRate } from './difficulty.js';
 import { settings } from './settings.js';
 import { countTiles } from './world.js';
 import { book, closeMonth } from './finance.js';
@@ -44,7 +45,7 @@ export function repay() {
   state.loan -= a; state.money -= a; state.hudDirty = true;
 }
 
-export const monthlyInterest = () => Math.round(state.loan * INTEREST);
+export const monthlyInterest = () => Math.round(state.loan * monthRate());
 
 // Volá se jednou za měsíc. Úrok se strhne vždy, i když firma nemá peníze (může jít do mínusu).
 export function chargeInterest() {
@@ -64,12 +65,12 @@ export function chargeRunningCosts() {
 }
 
 const months = n => n + (n === 1 ? ' měsíc' : n < 5 ? ' měsíce' : ' měsíců');
-// Volá se jednou za měsíc po úroku: kdo je BANKRUPT_MONTHS měsíců po sobě v mínusu, zkrachuje (jako v OpenTTD).
+// Volá se jednou za měsíc po úroku: kdo je level().red měsíců po sobě v mínusu, zkrachuje (jako v OpenTTD).
 // V mínusu nejde nic stavět ani kupovat; zachránit firmu může doprava (výdělek) nebo půjčka.
 export function checkBankruptcy() {
   if (state.money >= 0) { state.redMonths = 0; return; }
   state.redMonths++;
-  if (state.redMonths >= BANKRUPT_MONTHS) { state.bankrupt = true; return; }
-  notify('<b>Pozor, firma je v mínusu</b> (' + state.money + ' Kč). Když v mínusu zůstane ještě ' + months(BANKRUPT_MONTHS - state.redMonths) +
+  if (state.redMonths >= level().red) { state.bankrupt = true; return; }
+  notify('<b>Pozor, firma je v mínusu</b> (' + state.money + ' Kč). Když v mínusu zůstane ještě ' + months(level().red - state.redMonths) +
     ', zkrachuje. Vyděláš dopravou, nebo si půjč v bance (klepni na peníze).' + (rivalsOn() && !whyNotSellOwn() ? ' Konkurenci můžeš prodat podíl (Přehled → Konkurence).' : ''));
 }

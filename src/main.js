@@ -24,6 +24,7 @@ import { initMenu, showPause, hideMenu, showBankrupt } from './menu.js';
 import { initSeeThrough } from './seethrough.js';
 import { loadGame, loadText, saveGame } from './saves.js';
 import { syncPrices } from './economy.js';
+import { startLevel } from './difficulty.js';
 import { initRivals } from './rivals.js';
 import { vehName } from './trucks.js';
 import { N, TW, TH, setMapSize } from './config.js';
@@ -58,7 +59,7 @@ matchMedia('(orientation: portrait)').addEventListener('change', syncRotate);
 export function startNew(opts) {
   if (isRealKind(opts.terrain) && !opts.ready) { loadReal(opts.terrain).then(() => startNew({ ...opts, ready: true }), () => { state.notice = 'Skutečnou mapu se nepodařilo stáhnout. Zkontroluj připojení a zkus to znovu.'; }); return; }
   if (opts.test) { setMapSize(TEST_SIZE); resetGame(); if (opts.year) state.startYear = opts.year; generateWorld(7, 'flat', 'none'); buildTestWorld(); enterGame(); cam.z = 0.5; cam.x = window.innerWidth / 2 - (40 - 40) * 16 * cam.z; cam.y = window.innerHeight / 2 - (40 + 40) * 8 * cam.z; state.redraw = true; return; }   // testovací svět (vývoj)
-  setMapSize(opts.size); resetGame(); generateWorld(undefined, opts.terrain, opts.towns, opts.industry, opts.water); enterGame(); initRivals(opts.rivals); state.newsYear = state.startYear;
+  setMapSize(opts.size); resetGame(); generateWorld(undefined, opts.terrain, opts.towns, opts.industry, opts.water); startLevel(opts.diff); enterGame(); initRivals(opts.rivals); state.newsYear = state.startYear;
 }
 function startLoad(slot, text) { const msg = text !== undefined ? loadText(text) : loadGame(slot); if (msg) return msg; enterGame(); return null; }
 

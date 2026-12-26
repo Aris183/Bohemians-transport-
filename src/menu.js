@@ -1,4 +1,5 @@
 // Hlavní menu, pauza (☰), výběr pozice pro ukládání a načítání, Nastavení.
+import { LEVELS, DIFF_DEFAULT, levelNote } from './difficulty.js';
 import { REAL_MAPS } from './cesko.js';
 import { state } from './state.js';
 import { settings, saveSettings, applySettings } from './settings.js';
@@ -80,7 +81,7 @@ function go3d(query, plain) {
   if (!hasGL()) { show('3D svět tady nejde spustit', [...(plain ? [[...plain, false, 'main']] : []), ['🗺️ Záložní 2D mapa', () => show2d(), false, plain ? '' : 'main'], ['Zpět', () => (flat ? showPause() : showMain())]], 'Tenhle prohlížeč nebo telefon neumí 3D kreslení (WebGL 2), nebo ho má vypnuté. Pomoci může novější Chrome nebo Firefox.<br>Hrát můžeš i tak: na <b>záložní 2D mapě</b> je stejná hra, jen nakreslená ploše.'); return; }
   const w = h('div', '<b>Načítám 3D svět…</b><i></i>', 'load'); el('menu').replaceChildren(w); el('menu').style.display = 'flex'; const url = new URL('../lab/svet.html?' + query, import.meta.url).href; requestAnimationFrame(() => setTimeout(() => { location.href = url; }, 0));
 }
-const newGame = { size: DEFAULT_SIZE, terrain: 'hills', towns: 'mid', industry: 'mid', water: 'mid', rivals: RIVAL_DEFAULT };
+const newGame = { size: DEFAULT_SIZE, terrain: 'hills', towns: 'mid', industry: 'mid', water: 'mid', rivals: RIVAL_DEFAULT, diff: DIFF_DEFAULT };
 const TEST_YEARS = [1918, 1930, 1950, 1970, 1990, 2005, 2020];   // rok začátku Testovacího světa (běžná hra začíná vždy v START_YEAR)
 let testYear = 0;   // 0 = hráč nevybral: ve 3D světě 1970 (jezdí všechny druhy vozidel), na 2D mapě první rok
 // Nová hra: nejdřív druh hry, jeho volby až na další obrazovce (aby seznam nebyl dlouhý).
@@ -95,24 +96,27 @@ function showNewGame() {
   ], '<b>Volná hra:</b> vlastní firma od roku ' + START_YEAR + ' na náhodné mapě.<br><b>Skutečná mapa:</b> totéž na Česku nebo celém Československu se skutečným terénem, řekami, městy a průmyslem.<br><b>Testovací svět:</b> malá mapa, kde je všechno postavené, na zkoušení novinek.' + (flat ? '' : '<br>Hraje se ve 3D světě.'), !flat);
 }
 // Okno s parametry nové hry: tabulka, kde jsou všechny možnosti vidět najednou a vybraná je zvýrazněná.
-// rows = [název, [[hodnota, popisek], …], vybraná hodnota, co udělat po výběru]. Nový parametr = nový řádek.
+// rows = [název, [[hodnota, popisek], …], vybraná hodnota, co udělat po výběru, (nepovinně) věta k vybrané hodnotě]. Nový parametr = nový řádek.
+const sizeNote = s => { const [w, h = w] = String(s).split('x').map(Number); return w * h > 512 * 512 ? 'Obrovská mapa, zatím na zkoušku. Na slabším telefonu může být pomalá.' : w * h > 256 * 256 ? 'Velká mapa, na slabším telefonu může být pomalá.' : ''; };
+const SHORT = ['Města', 'Průmysl', 'Poruchy', 'Výmoly'];   // krátké řádky, na nízkém telefonu po dvou vedle sebe
 function showSetup(title, rows, start, run) {
   const menu = el('menu'), win = h('div', '', 'setup'), head = h('div', '<b>' + title + '</b>', 'head'), x = h('button', '✕', 'x'), tab = h('table'), go = h('button', '▶ ' + start, 'go');
   x.setAttribute('aria-label', 'Zavřít'); x.addEventListener('click', () => showNewGame()); head.appendChild(x);
-  rows.forEach(([name, list, value, set]) => {
-    const tr = h('tr'), td = h('td'); tr.append(h('th', name), td);
+  rows.forEach(([name, list, value, set, note]) => {
+    const tr = h('tr', '', note ? 'noted' : SHORT.includes(name) ? 'half' : ''), td = h('td'), say = note && h('small', note(value)); tr.append(h('th', name), td);
     list.forEach(([v, text]) => {
       const b = h('button', text, v === value ? 'on' : ''); b.setAttribute('aria-pressed', v === value);
-      b.addEventListener('click', () => { set(v); td.querySelectorAll('button').forEach(q => { q.className = q === b ? 'on' : ''; q.setAttribute('aria-pressed', q === b); }); }); td.appendChild(b);
+      b.addEventListener('click', () => { set(v); if (say) say.textContent = note(v); td.querySelectorAll('button').forEach(q => { q.className = q === b ? 'on' : ''; q.setAttribute('aria-pressed', q === b); }); }); td.appendChild(b);
     });
-    tab.appendChild(tr);
+    if (say) td.appendChild(say); tab.appendChild(tr);
   });
   go.addEventListener('click', run); win.append(head, tab, go); menu.replaceChildren(win); menu.style.display = 'flex'; menu.scrollTop = 0;
 }
 const cap = t => t[0].toUpperCase() + t.slice(1), after = (all, k) => { const l = Object.keys(all); return l[(l.indexOf(k) + 1) % l.length]; };   // další volba v pořadí
 function showFreeGame() {
   showSetup('Volná hra', [
-    ['Velikost mapy', MAP_SIZES.map(s => { const [w, h = w] = String(s).split('x').map(Number); return [s, sizeName(w, h) + (w * h > 512 * 512 ? ' (na zkoušku)' : w * h > 256 * 256 ? ' (velká)' : '')]; }), newGame.size, v => { newGame.size = v; }],
+    ['Velikost mapy', MAP_SIZES.map(s => { const [w, h = w] = String(s).split('x').map(Number); return [s, sizeName(w, h)]; }), newGame.size, v => { newGame.size = v; }, sizeNote],
+    ['Obtížnost', Object.entries(LEVELS).map(([k, q]) => [k, q.name]), newGame.diff, v => { newGame.diff = v; }, levelNote],
     ['Krajina', Object.entries(TERRAINS).map(([k, q]) => [k, q.name]), newGame.terrain, v => { newGame.terrain = v; }],
     ['Voda', Object.entries(WATER_COUNTS).map(([k, q]) => [k, q.name]), newGame.water, v => { newGame.water = v; }],
     ['Města', Object.entries(TOWN_COUNTS).map(([k, q]) => [k, q.name]), newGame.towns, v => { newGame.towns = v; }],
@@ -122,10 +126,11 @@ function showFreeGame() {
     ['Výmoly', Object.entries(HOLES).map(([k, q]) => [k, cap(q.name)]), HOLES[settings.holes] ? settings.holes : 'low', v => { settings.holes = v; saveSettings(); }],
   ], 'Začít hru', () => (flat ? handlers.onNew({ ...newGame }) : go3d('nova&' + new URLSearchParams(newGame), ['▶ Začít tuhle hru na 2D mapě', () => { setFlat(true); handlers.onNew({ ...newGame }); }])));
 }
-const real = { terrain: 'cesko', size: REAL_MAPS.cesko.size, towns: 'mid', industry: 'mid', water: 'mid', rivals: RIVAL_DEFAULT };
+const real = { terrain: 'cesko', size: REAL_MAPS.cesko.size, towns: 'mid', industry: 'mid', water: 'mid', rivals: RIVAL_DEFAULT, diff: DIFF_DEFAULT };
 function showCesko() {
   showSetup('Skutečná mapa', [
     ['Mapa', Object.entries(REAL_MAPS).map(([k, m]) => [k, m.name + ' ' + sizeName(...String(m.size).split('x'))]), real.terrain, v => { real.terrain = v; real.size = REAL_MAPS[v].size; }],
+    ['Obtížnost', Object.entries(LEVELS).map(([k, q]) => [k, q.name]), real.diff, v => { real.diff = v; }, levelNote],
     ['Města', [['mid', 'Všechna'], ['few', 'Jen větší']], real.towns, v => { real.towns = v; }],
     ['Průmysl', Object.entries(INDUSTRY_COUNTS).map(([k, q]) => [k, q.name]), real.industry, v => { real.industry = v; }],
     ['Konkurence', Object.entries(RIVAL_LEVELS).map(([k, q]) => [k, q.name[0].toUpperCase() + q.name.slice(1)]), real.rivals, v => { real.rivals = v; }],

@@ -5,7 +5,7 @@ import { SAND } from './config.js';
 import { HIGH_LEN } from './lift.js';
 import { FILL_MAX, CLIMB_MAX } from './railslope.js';
 import { airportUpkeep, portUpkeep } from './airecon.js';
-import { ADS, CITY, AIR_YEAR, STEAM_END, TOWN_COST, BEER, GROWTH_GROUPS, IRON_END, SHIP, DAY_TICKS, AIR, BANKRUPT_MONTHS, BIG_AIRPORT_YEAR, BRICK_HOUSE, BRIDGES, CARGO, COST, DEMOLISH_COST, EXPORT, FREIGHT_DIST, HOLE_DAMAGE, HELI, HOUSE_NAMES, IMPORT, INDUSTRY_LEVELS, INDUSTRY_TYPES, INTEREST, LOAN, LOAD_WAIT_DAYS, LOCOS, MAIL_CAP, EV, MWH_PER_COAL, NEAR, NEEDS, POWER, POWER_USE, RENEW, RATE, RATING, SNOW, SELL_FLOOR, SERVICE_AT, START_YEAR, TILE_M, TRUCK_LIFE, WAGONS, WIRE_YEAR, priceOf } from './config.js';
+import { ADS, CITY, AIR_YEAR, STEAM_END, TOWN_COST, BEER, GROWTH_GROUPS, IRON_END, SHIP, DAY_TICKS, AIR, BIG_AIRPORT_YEAR, BRICK_HOUSE, BRIDGES, CARGO, COST, DEMOLISH_COST, EXPORT, FREIGHT_DIST, HOLE_DAMAGE, HELI, HOUSE_NAMES, IMPORT, INDUSTRY_LEVELS, INDUSTRY_TYPES, INTEREST, LOAN, LOAD_WAIT_DAYS, LOCOS, MAIL_CAP, EV, MWH_PER_COAL, NEAR, NEEDS, POWER, POWER_USE, RENEW, RATE, RATING, SNOW, SELL_FLOOR, SERVICE_AT, START_YEAR, TILE_M, TRUCK_LIFE, WAGONS, WIRE_YEAR, priceOf } from './config.js';
 import { HQ, NAME_MAX } from './hq.js';
 import { LOGOS } from './hqart.js';
 import { ERAS, SELLOUT, VEHICLES } from './eras.js';
@@ -25,6 +25,7 @@ import { DEAD_AT } from './drive.js';
 import { JUMP_MIN } from './jump.js';
 import { BONUS } from './jobs.js';
 import { state } from './state.js';
+import { LEVELS, level, levelNote } from './difficulty.js';
 import { hasMusic } from './music.js';
 
 const kc = n => Math.round(n).toLocaleString('cs-CZ') + ' Kč', pct = n => Math.round(n * 100) + ' %', cap = t => t[0].toUpperCase() + t.slice(1);
@@ -150,7 +151,7 @@ export const HELP = [
     '<h3>💥 Pád letadla</h3>' + ul(['Zboří jedno pole, velké letadlo až 3×3: dům, silnici i městskou ulici, zastávku, nádraží, depo, koleje s trolejí, most, les a vozidla, která tam jsou. Přijdeš o letadlo, zaplatíš pokutu ' + kc(COST.crash) + ' (velké dvojnásobek) a město se zlobí.', '<b>Vydrží</b> podniky, elektrárny, sídlo, letiště, přístavy, tunely a kostely. Lidé vždy vyváznou bez zranění.', 'Vozidla ze zbořeného depa se přestěhují do jiného, kam vede cesta. Když žádné není, firma depo hned postaví znovu na svoje náklady.', '<b>Bezpečný režim</b> (tlačítko 💥 / 🛟 v okně letadla, jde přepnout i za letu): pilot stroj na poslední chvíli zvedne a nic se nestane. Letadla řízená hrou nikdy nehavarují.']) },
 
   { id: 'money', icon: '💰', title: 'Peníze', html: () =>
-    ul(['<b>Zboží</b> se platí za kus podle vzdálenosti: na 10 polí ' + pct(FREIGHT_DIST(10)) + ' základu, na 30 polí ' + pct(FREIGHT_DIST(30)) + ', na 60 polí ' + pct(FREIGHT_DIST(60)) + '.', '<b>Cestující a pošta</b> platí podle vzdálenosti a rychlosti. Když cesta trvá dlouho, dostaneš míň.', '<b>Přehled → Finance</b> ukáže, co a za co zaplatíš příští měsíc, jestli provoz vydělává, na jak dlouho vydrží peníze a která vozidla minulý měsíc prodělala. Když peníze docházejí, hra tě včas varuje.', '<b>Provoz:</b> platí se jednou za měsíc za vozidla, silnice a elektrické vedení. Výši zvolíš v Nastavení.', '<b>Banka</b> (klepni na peníze): půjčka po ' + kc(LOAN.step) + ', nejvýš ' + kc(LOAN.max) + '. Úrok je ' + pct(INTEREST) + ' měsíčně.', '<b>Bankrot</b> přijde, když je firma ' + BANKRUPT_MONTHS + ' měsíce po sobě v mínusu. Hra nabídne půjčku nebo nouzový prodej vozidel, se zapnutou konkurencí i prodej podílu firmy.', '<b>Inflace:</b> ceny i výdělky každý rok rostou. Vypnout ji jde v Nastavení.', 'Kolik co vydělává, ukáže 📊 Přehled → Finance.']) },
+    ul(['<b>Zboží</b> se platí za kus podle vzdálenosti: na 10 polí ' + pct(FREIGHT_DIST(10)) + ' základu, na 30 polí ' + pct(FREIGHT_DIST(30)) + ', na 60 polí ' + pct(FREIGHT_DIST(60)) + '.', '<b>Cestující a pošta</b> platí podle vzdálenosti a rychlosti. Když cesta trvá dlouho, dostaneš míň.', '<b>Přehled → Finance</b> ukáže, co a za co zaplatíš příští měsíc, jestli provoz vydělává, na jak dlouho vydrží peníze a která vozidla minulý měsíc prodělala. Když peníze docházejí, hra tě včas varuje.', '<b>Provoz:</b> platí se jednou za měsíc za vozidla, silnice a elektrické vedení. Výši zvolíš v Nastavení.', '<b>Banka</b> (klepni na peníze): půjčka po ' + kc(LOAN.step) + ', nejvýš ' + kc(LOAN.max) + '. Úrok záleží na obtížnosti.', '<b>Obtížnost</b> vybíráš v Nové hře a za hry se nemění. ' + Object.keys(LEVELS).map(k => '<b>' + LEVELS[k].name + ':</b> ' + levelNote(k)).join(' ') + ' Hry založené před touto volbou jedou jako Těžká.', '<b>Bankrot</b> přijde, když je firma moc dlouho v mínusu (teď po ' + level().red + ' měsících). Hra nabídne půjčku nebo nouzový prodej vozidel, se zapnutou konkurencí i prodej podílu firmy.', '<b>Inflace:</b> ceny i výdělky každý rok rostou. Vypnout ji jde v Nastavení.', 'Kolik co vydělává, ukáže 📊 Přehled → Finance.']) },
 
   { id: 'firm', icon: '🏢', title: 'Firma a její sídlo', html: () =>
     '<p>Firma může mít na mapě jedno <b>sídlo</b> (2×2 pole). Hra funguje i bez něj.</p>' +

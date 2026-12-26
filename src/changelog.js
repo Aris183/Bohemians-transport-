@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.199', d: '25. 12. 2026', name: 'Obtížnost hry', items: [
+    'V Nové hře i na skutečné mapě vybereš <b>obtížnost</b>: Lehká, Střední nebo Těžká.',
+    '<b>Lehká:</b> 50 000 Kč na začátek, úrok 6 % ročně, bankrot až po roce v mínusu. <b>Střední:</b> 25 000 Kč, 12 % a půl roku.',
+    '<b>Těžká</b> jsou dosavadní pravidla: 25 000 Kč, 24 % a dva měsíce. Rozehraných her se změna netýká.',
+    'Obtížnost hry vidíš po klepnutí na peníze.',
+  ] },
   { v: '0.198', d: '25. 12. 2026', name: 'Slovenské hrady a elektrárny', items: [
     'Na mapě <b>Československa</b> stojí <b>Spišský hrad</b>, <b>Oravský hrad</b>, <b>Bojnický zámek</b>, <b>Děvín</b> a <b>Bratislavský hrad</b>, každý poblízku svého skutečného místa. Jezdí k nim turisté stejně jako k českým hradům.',
     'Bratislavský hrad je zpočátku vyhořelý, opravený s červenými střechami ho uvidíš od roku 1968.',

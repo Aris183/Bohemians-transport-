@@ -383,6 +383,7 @@ src/           veškerý kód hry (jedna plochá složka)
 |---|---|
 | `lab/models/livery.js` | Která barva modelu auta a autobusu je lak: nahradí ji barva firmy (`firmPaint` v `hq.js`, `state.firm.paint`). |
 | `zip.js` | Zhuštění velké uložené hry (LZW, od 300 tisíc znaků), aby se do prohlížeče vešla i mapa 1024 × 1024. Malé hry zůstávají obyčejný text. |
+| `../tools/smoke-obtiznost.js` | Zkouška obtížnosti: peníze, úrok a bankrot každé úrovně, volba v Nové hře, uložení, starší hra zůstává Těžká. |
 | `../tools/smoke-finance.js` | Zkouška výhledu financí: odhad příštího měsíce proti skutečně strženým penězům, zisk vozidel za měsíc, varování, panel ve 3D. |
 | `../tools/smoke-prehrady.js` | Zkouška přehrad na skutečné mapě: ohlášení, zákaz stavby, napouštění, ostrůvky, uložení, starší hra, hranice ve 3D a na mapě. |
 | `../tools/smoke-rozsireni.js` | Zkouška rozšíření nádraží: délka, další koleje, rozjezdy, dosah, trolej, provoz přes přestavbu, co nejde, tah ve 3D. |
@@ -541,13 +542,13 @@ Odkazy mezi soubory: `config.js` a `state.js` čtou všichni. Simulace (`gameLoo
 | **Druhy mostů (cena, délka, rychlost, bourání)** | `config.js` → `BRIDGES`; kreslení v `renderer.js` → `bridgeLayer()`, výška a nájezdy `DECK_H`, `RAMP` |
 | **Provozní náklady a životnost aut** | `config.js` → `RUNNING` (nízké / střední / vysoké), `TRUCK_LIFE`, `TRUCK_KMH` (rychlost v panelu); výpočet v `economy.js` → `chargeRunningCosts()` |
 | **Opotřebení, poruchy, servis a výmoly** | `config.js` → `BREAKDOWNS`, `OLD_FACTOR`, `BREAKDOWN_DAYS`, `SERVICE_AT`, `COST.service`, `HOLES`, `HOLE_DAMAGE`, `COST.holeRepair`, `COST.autoRepair`; logika v `trucks.js` → `dailyTrucks()`, `upkeep.js` → `roadPass()`, `dailyUpkeep()` a `buildings.js` → `repairHole()` |
-| **Kdy přijde bankrot** | `config.js` → `BANKRUPT_MONTHS`; logika v `economy.js` → `checkBankruptcy()` |
+| **Obtížnost (počáteční peníze, úrok, kdy přijde bankrot)** | `difficulty.js` → `LEVELS`; bankrot v `economy.js` → `checkBankruptcy()`. Konkurenční firmy mají dál `INTEREST` a `BANKRUPT_MONTHS` z `config.js`. |
 | **Startovní peníze a rok** | `config.js` → `START_MONEY`, `START_YEAR` |
 | **Inflace** | `config.js` → `INFLATION` (vypnutá / nízká 2 % / střední 3 % / vysoká 5 % ročně), `priceFactor()`, `econ.factor`, `priceOf()`; přepočet `economy.js` → `syncPrices()` (každý měsíc, při nové hře a načtení); volba v Nastavení (`settings.inflation`) |
 | **Výdělek za dřevo** | `config.js` → `RATE.wood`, `RATE.plank` (základ pro rok 1930, s inflací rostou), `FREIGHT_DIST` (koeficient vzdálenosti) |
 | **Sídlo firmy (hodnoty stupňů, cena stěhování, barvy)** | `hq.js` → `HQ`, `FIRM_COLORS` |
 | **Konkurence (obtížnost, podíly, jména)** | `rivals.js` → `RIVAL_LEVELS`, `RIVAL_DEFAULT`, `STAKE`, `FIRM`, `SERVICE`, `RIVAL_NAMES` |
-| **Půjčky a úrok** | `config.js` → `LOAN.step`, `LOAN.max`, `INTEREST`; výpočet v `economy.js` |
+| **Půjčky a úrok** | `config.js` → `LOAN.step`, `LOAN.max`; úrok `difficulty.js`; výpočet v `economy.js` |
 | **Les a výroba** | `config.js` → `FOREST_STOCK`, `REGROW_DAYS`, `REGROW_STOCK`, `INDUSTRY_LEVELS` (výroba, dosah lesa, dosah zastávky a cena každé úrovně továren), `PLANT_BATCH`; logika v `production.js`, tlačítka vylepšení a výsadby `upgradeIndustry`/`plantForest` v `buildings.js` |
 | **Auta (kapacita, rychlost, cena, prodej)** | `config.js` → `TRUCK_CAP`, `TRUCK_SPEED`, `COST.truck`, `SELL_FLOOR` (cena nákupu se ukládá do `k.price`); chování v `trucks.js` |
 | **Prkna (cena, auto na prkna)** | `config.js` → `RATE.plank`, `NEEDS` (potřeba `planks`), `TOWN_R_MAX`; chování v `trucks.js` → `loadAt()`, `unload()`, `orderList()` (auto má `cargo: 'planks'`) |

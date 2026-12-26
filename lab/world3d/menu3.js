@@ -1,6 +1,6 @@
 // Nabídka ☰ ve 3D světě: pauza, ukládání a načítání, nastavení, odchod do hlavního menu, první kroky a nabídka záložní 2D mapy na pomalém telefonu.
 // Výběr nové hry a kopie z 2D mapy jsou v hlavním menu (src/menu.js), sem se hráč dostane adresou svet.html?…
-import { START_MONEY, sizeName, N, INFLATION, RUNNING, BREAKDOWNS, HOLES } from '../../src/config.js';
+import { sizeName, N, INFLATION, RUNNING, BREAKDOWNS, HOLES } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { saveGame, slotInfo, SLOTS, gameText } from '../../src/saves.js';
 import { carry, placeName, PLACES, rawOf } from '../../src/gamelist.js';
@@ -67,7 +67,7 @@ export const cannot = m => open('Hru nejde otevřít', m + ' Uložené hry zůst
 // První nová hra ve 3D: čtyři kroky k prvnímu výdělku. Ukáže se jednou.
 function firstSteps() {
   settings.first3d = true; saveSettings(); state.paused = true;
-  open('Vítej ve své firmě', 'Máš ' + START_MONEY.toLocaleString('cs-CZ') + ' Kč a prázdnou mapu. První výdělek:<br><b>1.</b> 🗺 nahoře otevře mapu: najdi uhelný důl a elektrárnu blízko sebe.<br><b>2.</b> Vlevo <b>Silnice</b>: táhni prstem od dolu k elektrárně a u obou postav nákladní zastávku.<br><b>3.</b> Vedle silnice postav <b>Depo</b>, klepni na něj a kup auto na uhlí.<br><b>4.</b> V panelu auta vyber obě zastávky a pošli ho na cestu.<br>Pohled: jeden prst posouvá, dva přibližují, otáčejí a naklánějí.', w => list(w, [['▶ Začít hrát', play, false, true], ['❓ Celá nápověda', () => { play(); openGuide(); }]]));
+  open('Vítej ve své firmě', 'Máš ' + state.money.toLocaleString('cs-CZ') + ' Kč a prázdnou mapu. První výdělek:<br><b>1.</b> 🗺 nahoře otevře mapu: najdi uhelný důl a elektrárnu blízko sebe.<br><b>2.</b> Vlevo <b>Silnice</b>: táhni prstem od dolu k elektrárně a u obou postav nákladní zastávku.<br><b>3.</b> Vedle silnice postav <b>Depo</b>, klepni na něj a kup auto na uhlí.<br><b>4.</b> V panelu auta vyber obě zastávky a pošli ho na cestu.<br>Pohled: jeden prst posouvá, dva přibližují, otáčejí a naklánějí.', w => list(w, [['▶ Začít hrát', play, false, true], ['❓ Celá nápověda', () => { play(); openGuide(); }]]));
 }
 
 // ---------- nastavení ----------
