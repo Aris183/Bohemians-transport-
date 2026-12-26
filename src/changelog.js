@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.212', d: '26. 12. 2026', name: 'Světla, paluby a ruční brzda', items: [
+    '<b>Světla vozidel</b> v noci svítí vždy dopředu. Na silnicích ze severu na jih mířila obráceně a v zatáčkách do strany. Zblízka mají auta dvě přední a dvě zadní světla.',
+    '<b>Lodě</b> už nemají průhlednou palubu.',
+    '<b>Ruční brzda</b> v Úplné kontrole hodí pořádný smyk: zatoč a ťukni na ni. Když ji podržíš, auto se otočí skoro do protisměru. Tlačítko při tom svítí červeně.',
+    'V panelu vozidla a v seznamu vozidel je vidět <b>typ</b>, třeba Praga L.',
+  ] },
   { v: '0.211', d: '26. 12. 2026', name: 'Dotace na skutečné tratě', items: [
     'V Příběhu přibyly v okně úkolů <b>🚂 Dotace</b>. Stav vlakem skutečné tratě, třeba Tábor – Veselí – Třeboň – Suchdol – České Velenice nebo Praha – Olomouc. Za každý úsek dostaneš zhruba cenu kolejí, za celou trať prémii a rok dvojnásobné jízdné.',
     'Tři tratě, které se opravdu stavěly za republiky, se nabídnou až ve svém roce.',

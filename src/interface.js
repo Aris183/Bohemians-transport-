@@ -396,7 +396,7 @@ function condBar(c) {
 function truckDetails(k) {
   const r = runningOf(isEv(k)), age = truckAge(k), old = isOld(k);
   return [
-    (isTrain(k) ? '🚂 <b>' + truckKmh(k) + ' km/h</b> · ' + locoOf(k).name + ' · ' + wagText(wagCount(k)) + ' · naloženo ' + trainLoad(k) + '/' + capOf(k): isBus(k) ? (k.heli ? '🚁 <b>' : k.ship ? '⛴️ <b>' : k.air ? '✈️ <b>' : '🚌 <b>') + truckKmh(k) + ' km/h</b> · cestujících ' + (k.load || 0) + '/' + capOf(k) : (k.ship ? '🚢' : isMail(k) ? '✉️' : isPlanks(k) ? '🚛' : '🚚') + ' <b>' + truckKmh(k) + ' km/h</b> · náklad ' + (isMail(k) ? 'pošty ' : isPlanks(k) ? 'prken ' : '') + (k.load || 0) + '/' + capOf(k)) + (k.ship ? ' · ' + modelOf(k).name : ' · stav ' + condBar(k.cond ?? 100)),
+    (isTrain(k) ? '🚂 <b>' + truckKmh(k) + ' km/h</b> · ' + wagText(wagCount(k)) + ' · naloženo ' + trainLoad(k) + '/' + capOf(k): isBus(k) ? (k.heli ? '🚁 <b>' : k.ship ? '⛴️ <b>' : k.air ? '✈️ <b>' : '🚌 <b>') + truckKmh(k) + ' km/h</b> · cestujících ' + (k.load || 0) + '/' + capOf(k) : (k.ship ? '🚢' : isMail(k) ? '✉️' : isPlanks(k) ? '🚛' : '🚚') + ' <b>' + truckKmh(k) + ' km/h</b> · náklad ' + (isMail(k) ? 'pošty ' : isPlanks(k) ? 'prken ' : '') + (k.load || 0) + '/' + capOf(k)) + (k.ship ? '' : ' · stav ' + condBar(k.cond ?? 100)),
     ...(isEv(k) ? [batLine(k)] : []),
     (old ? '⚠️ <b class="neg">' : '') + 'Stáří ' + years(age) + ' z ' + TRUCK_LIFE + (old ? ' – dosloužilé</b>' : '') + (k.ship ? '' : ' · poruch ' + (k.breaks || 0) +
       (k.air || k.heli ? '' : wearRule().wear ? ' · <small>servis sám pod ' + SERVICE_AT + ' % (' + COST.service + ' ' + czk() + ')</small>' : ' · <small>poruchy vypnuté</small>')),
@@ -405,11 +405,13 @@ function truckDetails(k) {
       (isPax(k) ? (k.ship ? '<br>Převezla ' : '<br>Převezl ') + (k.carried || 0) + (isMail(k) ? ' ks pošty' : ' lidí') + (k.lastTrip ? ' · poslední jízda: ' + k.lastTrip.n + (isMail(k) ? ' ks, ' : ' lidí, ') + k.lastTrip.days + ' d., ' + k.lastTrip.gain + ' ' + czk() + ' (' + k.lastTrip.pct + ' % ceny)' : '') : ''),
   ].join('<br>');
 }
+// Typ vozidla do nadpisu a seznamu, např. „ · Praga L“; auto z garáže ho má rovnou jako jméno.
+const typeName = k => { const m = k.fun ? null : isTrain(k) ? locoOf(k) : modelOf(k); return m && m.name ? ' · <span class="vt">' + m.name + '</span>' : ''; };
 function showTruck(k) { keep(el('tp'), k.id, () => drawTruck(k)); }
 function drawTruck(k) {
   truckSig = sigOf(k);
   const tp = el('tp'); tp.replaceChildren(); resolveOrders(k);
-  tp.appendChild(h('div', '<b>' + vehName(k) + '</b> · <span id="ts"></span>', 'full'));
+  tp.appendChild(h('div', '<b>' + vehName(k) + '</b>' + typeName(k) + ' · <span id="ts"></span>', 'full'));
   const det = h('div', truckDetails(k), 'full'); det.id = 'td'; tp.appendChild(det);
   if (k.job) { tp.appendChild(h('div', jobLine(k), 'full')); tp.appendChild(btn('📦 Zrušit zakázku', () => { dropJob(k); showTruck(k); }, 'wide')); }
   // příkazy (trasa): seznam zastávek, které vozidlo objíždí dokola (až MAX_ORDERS, jako v TTD)
@@ -542,7 +544,7 @@ function drawFleet() {
   if (!list.length) box.appendChild(h('small', all.length ? 'V tomto filtru nic není.' : 'Zatím nemáš žádné vozidlo. Kup ho v depu.'));
   list.forEach(k => {
     const pr = profitOf(k), row = h('div', '', 'fr');
-    row.appendChild(h('span', '<b>' + vehIcon(k) + ' ' + vehName(k) + '</b> ' + (k.out ? '🟢' : '🔴') + (k.broken > 0 ? ' 🔧' : '') + (isOld(k) ? ' ⚠️' : '') + '<br><small>' + truckStatus(k).replace(/<[^>]+>/g, '') + '</small><small>stáří ' + years(truckAge(k)) + ' · zisk <b' + (pr < 0 ? ' class="neg"' : '') + '>' + pr + ' ' + czk() + '</b>' + (k.m1 === undefined ? '' : ', minulý měsíc <b' + (k.m1 < 0 ? ' class="neg"' : '') + '>' + k.m1 + ' ' + czk() + '</b>') + '</small>', 'fi'));
+    row.appendChild(h('span', '<b>' + vehIcon(k) + ' ' + vehName(k) + '</b>' + typeName(k) + ' ' + (k.out ? '🟢' : '🔴') + (k.broken > 0 ? ' 🔧' : '') + (isOld(k) ? ' ⚠️' : '') + '<br><small>' + truckStatus(k).replace(/<[^>]+>/g, '') + '</small><small>stáří ' + years(truckAge(k)) + ' · zisk <b' + (pr < 0 ? ' class="neg"' : '') + '>' + pr + ' ' + czk() + '</b>' + (k.m1 === undefined ? '' : ', minulý měsíc <b' + (k.m1 < 0 ? ' class="neg"' : '') + '>' + k.m1 + ' ' + czk() + '</b>') + '</small>', 'fi'));
     if (k.out) row.appendChild(btn('Najít', () => { page.find(k.x, k.y); state.redraw = true; openPanel('truck', k); }));
     row.appendChild(btn('Nastavit', () => openPanel('truck', k)));
     box.appendChild(row);

@@ -64,7 +64,7 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
   - Tlačítka jen nastaví požadavek ve `k.drive`, jízda se počítá v krocích hry (`driveStep` volá `stepTruck`). Zrychlení a brzdění dává `forces()` v `motion.js`. Při úplné kontrole je `k.x, k.y` skutečná poloha auta (`offRoad(k)`), jinak střed silnice.
   - **↩ Vrátit na trasu**, zavření kabiny, načtení hry i odvolání do depa předají auto řidiči: `k.back` ho dovede terénem na nejbližší silnici s cestou k cíli (`wayBack`). Když cesta není, jde odtáhnout za `COST.service`.
   - Nárazy snižují `k.cond` (do 20 % rychlosti nic, plná rychlost 38 %), pod 5 % je auto nepojízdné (`k.dead`). Ve vodě se potopí (`k.sink`), na kolejích ho zničí vlak. Vozidlo ze hry odstraňuje jen `destroyVehicle()` ve `wreck.js`.
-  - **Přilnavost** (jen v úplné kontrole): `tyreGrip()` ve `weather.js` (déšť, sníh) krát váha nákladu (`HEAVY`). Příď se na kluzkém nebo s ruční brzdou (`k.drive.hand`) stáčí rychleji, než se ohýbá dráha; rozdíl je smyk `k.drive.sl`, který se srovná, až pneumatiky chytí. Na suchu a bez nákladu je jízda stejná jako dřív.
+  - **Přilnavost** (jen v úplné kontrole): `tyreGrip()` ve `weather.js` (déšť, sníh) krát váha nákladu (`HEAVY`). Příď se na kluzkém stáčí rychleji, než se ohýbá dráha. Ruční brzda (`k.drive.hand`, čísla `HAND`) utrhne záď: přidá stáčení `k.drive.yr` podle natočení kol; rozdíl je smyk `k.drive.sl`, který se srovná, až pneumatiky chytí. Na suchu a bez nákladu je jízda stejná jako dřív.
   - **Pérování** je jen kresba: `Lean` ve `wheels3d.js` spočítá náklon auta, které řídí hráč, a shader (atribut `lean`) nakloní karoserii nad stojícími koly. Kouř od pneumatik a prach kreslí `moving.js`, otáčky a řazení počítá `engine()` v `ambience.js`. Test: `tools/smoke-jizda.js`.
   - Návrh, proč to tak je a co dál: `NAVRH-rizeni.md`. Test: `tools/smoke-drive.js`.
 - **Příběh (`story.js`, `sites.js`, okna `lab/world3d/story3.js`, jen 3D):** kapitola První republika, 28. 10. 1918 až 28. 10. 1938, 24 úkolů. Zakládá se v Nové hře (`?nova&pribeh`, `startStory()`), stav je v `state.firm.story`. Úkol v seznamu `TASKS` má `have()` (postup), `place()` (místo), `pay` (odměna v cenách roku 1930), `from` (rok), `can()` (jde na mapě splnit) a `after` (historie). Vidět jsou tři běžné úkoly a k nim rozestavěné stavby. `storyDaily()` běží jednou za herní den.
@@ -396,7 +396,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `zip.js` | Zhuštění velké uložené hry (LZW, od 300 tisíc znaků), aby se do prohlížeče vešla i mapa 1024 × 1024. Malé hry zůstávají obyčejný text. |
 | `../tools/measure-doprava.js` | Měření dopravy na skutečné mapě: čas kroku hry s 0 až 300 vozidly, s volbou „profil“ i nejdražší funkce. |
 | `../tools/measure-start.js` | Měření: zkušební hráči (opatrný, chtivý, s půjčkou, autobusy, vlak) na všech obtížnostech; vypíše zisk, nejnižší stav peněz a krach. |
-| `../tools/smoke-noc.js` | Zkouška noci: tlačítko, tma, svítící okna, ulice a vozidla, návrat na stejný den, hra se nemění. |
+| `../tools/smoke-noc.js` | Zkouška noci: tlačítko, tma, svítící okna, ulice a vozidla, kužel světel míří dopředu ve všech směrech, návrat na stejný den, hra se nemění. |
 | `../tools/smoke-obtiznost.js` | Zkouška obtížnosti: peníze, úrok a bankrot každé úrovně, volba v Nové hře, uložení, starší hra zůstává Těžká. |
 | `../tools/smoke-finance.js` | Zkouška výhledu financí: odhad příštího měsíce proti skutečně strženým penězům, zisk vozidel za měsíc, varování, panel ve 3D. |
 | `../tools/smoke-prehrady.js` | Zkouška přehrad na skutečné mapě: ohlášení, zákaz stavby, napouštění, ostrůvky, uložení, starší hra, hranice ve 3D a na mapě. |
@@ -486,7 +486,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `fly.js`, `jump.js`, `crash.js` | Ruční řízení letadla a vrtulníku; parašutista; pád letadla a jeho škody. |
 | `wreck.js` | Zničení vozidla (společné pro vodu a srážku s vlakem), zničené závory a jejich oprava. |
 | `../tools/smoke-drive.js` | Kontrola ručního řízení: pedály, volná jízda, nárazy, voda, vlak, závory, návrat, uložení, 20 000 kroků náhodného řízení, dotyk a klávesy. |
-| `../tools/smoke-jizda.js` | Lepší jízda: smyk podle počasí, ruční brzda, váha nákladu, náklon karoserie, otáčky motoru, tlačítka na 844 × 390 a 640 × 360. |
+| `../tools/smoke-jizda.js` | Lepší jízda: smyk podle počasí, smyk ruční brzdou (ťuknutí i podržení), váha nákladu, náklon karoserie, otáčky motoru, tlačítka na 844 × 390 a 640 × 360. |
 | `../tools/smoke-lista.js` | Horní lišta na telefonu: tlačítka se nepřekrývají. |
 | `../tools/smoke-pribeh.js` | Celá kapitola příběhu na obou mapách: založení, úkoly, stavby, termíny, uložení, závěr. |
 | `../tools/smoke-garaz.js` | Garáž: nákup, vyjetí od sídla, jízda, přivolání auta panáčkem, návrat do garáže, účty a uložení. |

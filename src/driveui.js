@@ -16,9 +16,9 @@ const CSS = `#cab .dv{position:absolute;z-index:2;border:0;border-radius:14px;co
 #cab #dvl,#cab #dvr{width:clamp(84px,13vw,120px);font-size:38px}#cab #dvl{left:${LEFT}}#cab #dvr{left:calc(${LEFT} + clamp(84px,13vw,120px) + 10px)}
 #cab #dvinfo{position:absolute;z-index:1;display:none;padding:6px 10px;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font:14px/1.35 sans-serif;pointer-events:none;box-sizing:border-box}#cab #dvinfo b{color:#ffd35a}#cab #dvinfo b.ok{color:#8df09a}#cab #dvinfo b.bad{color:#ff9a8a}
 #cab #dvask{position:absolute;inset:0;z-index:4;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}#cab #dvask>div{max-width:min(520px,86vw);padding:16px 18px;border-radius:12px;background:#223226;color:#f2efe2;font:15px/1.45 sans-serif}#cab #dvask .row{display:flex;gap:10px;margin-top:12px}#cab #dvask button{min-height:46px;font-size:15px}
-#cab #dvhand{right:${RIGHT};bottom:calc(${LOW} + ${PEDAL} + 10px);width:clamp(104px,17vw,150px);height:46px;font-size:15px;background:rgba(176,112,20,.78)}
+#cab #dvhand{right:${RIGHT};bottom:calc(${LOW} + ${PEDAL} + 10px);width:clamp(104px,17vw,150px);height:46px;font-size:15px;background:rgba(176,112,20,.78)}#cab #dvhand.on{background:#e2231a;outline-color:#ffd35a}
 #cab.hit canvas{animation:dvhit .35s}@keyframes dvhit{20%{translate:-9px 5px}40%{translate:8px -6px}60%{translate:-5px 3px}80%{translate:3px -2px}}`;
-let k = null, root = null, el = {}, looks = [], text = '', bumps = 0, note = '', noteEnd = 0, stuck = false;   // stuck = nevede odtud cesta ani do depa
+let k = null, root = null, el = {}, looks = [], text = '', bumps = 0, note = '', noteEnd = 0, stuck = false, down = 0;   // down = kdy hráč sáhl na ruční brzdu; stuck = nevede odtud cesta ani do depa
 const held = { gas: new Set(), brake: new Set(), hand: new Set(), l: new Set(), r: new Set() };   // čím vším se právě co drží (prst, klávesa)
 const driving = () => !!(k && k.drive && !k.drive.fly), free = () => driving() && !!k.drive.free;
 
@@ -35,8 +35,8 @@ export function mountDrive(r) {
   el.home.addEventListener('click', () => { if (driving()) { if (el.home.dataset.tow) towHome(k); else { recallTruck(k); } } sync(); });
   el.free.addEventListener('click', () => { if (!settings.freeOk) ask(); else goFree(); });
   for (const n of ['gas', 'brake', 'hand', 'l', 'r']) {
-    const b = el[n]; b.addEventListener('pointerdown', e => { held[n].add(e.pointerId); try { b.setPointerCapture(e.pointerId); } catch (_) { /* nevadí */ } e.preventDefault(); push(); });
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => b.addEventListener(t, e => { held[n].delete(e.pointerId); push(); })); b.addEventListener('contextmenu', e => e.preventDefault());
+    const b = el[n]; b.addEventListener('pointerdown', e => { if (n === 'hand' && !held.hand.size) down = performance.now(); held[n].add(e.pointerId); try { b.setPointerCapture(e.pointerId); } catch (_) { /* nevadí */ } e.preventDefault(); push(); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => b.addEventListener(t, e => { const left = n === 'hand' && t === 'pointerup' ? TAP - (performance.now() - down) : 0; if (left > 0) { const at = down; held.hand.add('tap'); setTimeout(() => { if (at === down || !held.hand.size) held.hand.delete('tap'); push(); }, left); } held[n].delete(e.pointerId); push(); })); b.addEventListener('contextmenu', e => e.preventDefault());
   }
   // klávesnice: W/S nebo šipky nahoru a dolů = plyn a brzda, A/D nebo šipky do stran = zatáčení, mezerník = ruční brzda (když vozidlo drží trasu, obyčejná). Při řízení se klávesy nedostanou k mapě ani k rozhlížení.
   const KEY = { w: 'gas', arrowup: 'gas', s: 'brake', arrowdown: 'brake', ' ': 'hand', a: 'l', arrowleft: 'l', d: 'r', arrowright: 'r' };
@@ -46,6 +46,7 @@ export function mountDrive(r) {
   mountJobs(root, () => el.free.click());   // zakázky jezdí hráč v úplné kontrole
   looks = root.getElementsByClassName('cablook');
 }
+const TAP = 450;   // ms: i krátké ťuknutí na ruční brzdu stačí na smyk
 const drop = () => { for (const n in held) held[n].clear(); push(); };
 const push = () => { if (driving()) setPedals(k, held.gas.size, held.brake.size, (held.r.size ? 1 : 0) - (held.l.size ? 1 : 0), free() && held.hand.size); if (el.gas) for (const n in held) el[n].classList.toggle('on', held[n].size > 0); };
 const tell = t => { note = t; noteEnd = performance.now() + 6000; };
