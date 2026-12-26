@@ -40,6 +40,8 @@ export const SIGHTS = {
   cernavez: { name: 'Černá věž', dl: 1, dp: 1, text: 'vysoká zvonice z tmavého kamene s ochozem, hned u náměstí' },
   bilavez: { name: 'Bílá věž a chrám sv. Ducha', dl: 2, dp: 2, text: 'světlá kamenná zvonice a vedle ní cihlový gotický chrám se dvěma věžemi', church: true },
   zelena: { name: 'Zelená brána', dl: 1, dp: 1, text: 'městská brána, jejíž strmá zelená střecha je vidět z celého města' },
+  veletrh: { name: 'Veletržní palác', dl: 3, dp: 2, text: 'funkcionalistický palác s pásy oken, otevřený roku 1928, dnes Národní galerie', from: 1928, before: 'Prázdná parcela', wait: 'Prázdná parcela, na které má jednou stát veletržní palác' },
+  novaradnice: { name: 'Nová radnice', dl: 3, dp: 2, text: 'radnice s vysokou prosklenou věží a hodinami, otevřená 28. října 1930', from: 1930, before: 'Prázdná parcela', wait: 'Prázdná parcela, město tu chystá novou radnici' },
   bata21: { name: 'Baťův mrakodrap', dl: 3, dp: 1, text: 'správní budova obuvnické firmy Baťa číslo 21: betonová mřížka, cihly a pásy oken', from: 1938 },
   mlynska: { name: 'Mlýnská kolonáda', dl: 4, dp: 1, text: 'dlouhá kamenná hala se sloupy, kde lázeňští hosté popíjejí horké prameny', yard: ['dlazba', '#a79f8e'] },
   spalicek: { name: 'Špalíček', dl: 1, dp: 1, text: 'shluk úzkých hrázděných kupeckých domů uprostřed náměstí, prochází jím ulička', square: true, yard: ['dlazba', '#a79f8e'] },

@@ -6,7 +6,7 @@ const shot = process.argv[2];
   p.on('pageerror', e => bad.push(e.message));
   await p.goto('http://localhost:8765/?2d'); await p.waitForTimeout(400);
   const go = async re => { const l = p.locator('#menu button', { hasText: re }).first(); await l.click(); await p.waitForTimeout(80); };   // skutečné klepnutí
-  await go(/Nová hra/); ok(await p.locator('#menu button', { hasText: 'Příběh' }).isDisabled(), 'Příběh má být šedý');
+  await go(/Nová hra/); ok(await p.locator('#menu button', { hasText: 'Příběh' }).isDisabled(), 'Příběh má být na 2D mapě vypnutý');
   await go(/Volná hra/); for (const r of [/^64 × 64/, /^Hory/, /^Ostrovy/]) await go(r);
   const on = await p.evaluate(() => [...document.querySelectorAll('#menu .setup .on')].map(x => x.textContent).join()); ok(on.split(',').length === 9, 'zvýrazněné volby: ' + on);
   const box = await p.locator('#menu .setup').boundingBox();  ok(box.y >= 0 && box.height <= 320, 'okno se nevejde na telefon: ' + box.height); console.log('okno', JSON.stringify(box)); if (shot) await p.screenshot({ path: shot });

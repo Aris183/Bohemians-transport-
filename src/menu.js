@@ -87,13 +87,13 @@ let testYear = 0;   // 0 = hráč nevybral: ve 3D světě 1970 (jezdí všechny 
 // Nová hra: nejdřív druh hry, jeho volby až na další obrazovce (aby seznam nebyl dlouhý).
 function showNewGame() {
   show('Nová hra', [
+    ['📖 Příběh <small>' + (flat ? 'jen ve 3D světě' : 'Nová republika, od roku 1918') + '</small>', () => showStory(), flat],   // úkoly a velké stavby (story.js)
     ['🚂 Volná hra', () => showFreeGame()],
     ['🗺️ Skutečná mapa (Česko, Československo)', () => showCesko()],
     ['🧪 Testovací svět', () => showTestWorld()],
     ...(window.BT_LAB ? [BACK_HOME] : flat ? [['🚂 2D mapa s 3D modely', () => { location.href = new URL('../lab/', import.meta.url).href; }]] : []),   // adresa podle umístění tohoto souboru, ne podle otevřené stránky (z lab/ by vedla na lab/lab/ = 404)
-    ['📖 Příběh (připravujeme)', () => {}, true],   // průběh historie na skutečné mapě, viz ROADMAP
     ['Zpět', state.bankrupt ? showBankrupt : showMain],
-  ], '<b>Volná hra:</b> vlastní firma od roku ' + START_YEAR + ' na náhodné mapě.<br><b>Skutečná mapa:</b> totéž na Česku nebo celém Československu se skutečným terénem, řekami, městy a průmyslem.<br><b>Testovací svět:</b> malá mapa, kde je všechno postavené, na zkoušení novinek.' + (flat ? '' : '<br>Hraje se ve 3D světě.'), !flat);
+  ], '<b>Příběh:</b> úkoly, velké stavby a kousek historie na mapě republiky.<br><b>Volná hra:</b> vlastní firma od roku ' + START_YEAR + ' na náhodné mapě.<br><b>Skutečná mapa:</b> totéž na Česku nebo celém Československu se skutečným terénem, řekami, městy a průmyslem.<br><b>Testovací svět:</b> malá mapa, kde je všechno postavené, na zkoušení novinek.' + (flat ? '' : '<br>Hraje se ve 3D světě.'), !flat);
 }
 // Okno s parametry nové hry: tabulka, kde jsou všechny možnosti vidět najednou a vybraná je zvýrazněná.
 // rows = [název, [[hodnota, popisek], …], vybraná hodnota, co udělat po výběru, (nepovinně) věta k vybrané hodnotě]. Nový parametr = nový řádek.
@@ -137,6 +137,16 @@ function showCesko() {
     ['Poruchy', Object.entries(BREAKDOWNS).map(([k, q]) => [k, cap(q.name)]), BREAKDOWNS[settings.breakdowns] ? settings.breakdowns : 'low', v => { settings.breakdowns = v; saveSettings(); }],
     ['Výmoly', Object.entries(HOLES).map(([k, q]) => [k, cap(q.name)]), HOLES[settings.holes] ? settings.holes : 'low', v => { settings.holes = v; saveSettings(); }],
   ], 'Začít hru', () => (flat ? handlers.onNew({ ...real }) : go3d('nova&' + new URLSearchParams(real), ['▶ Začít tuhle hru na 2D mapě', () => { setFlat(true); handlers.onNew({ ...real }); }])));
+}
+// Příběh: skutečná mapa s úkoly, konkurence vypnutá. Obtížnost je předvolená Lehká, ať první kapitola nekončí bankrotem.
+const tale = { terrain: 'csr', diff: 'easy' };
+function showStory() {
+  showSetup('Příběh: Nová republika', [
+    ['Mapa', [['csr', 'Československo'], ['cesko', 'Jen Česko (menší)']], tale.terrain, v => { tale.terrain = v; }],
+    ['Obtížnost', Object.entries(LEVELS).map(([k, q]) => [k, q.name]), tale.diff, v => { tale.diff = v; }, levelNote],
+    ['Poruchy', Object.entries(BREAKDOWNS).map(([k, q]) => [k, cap(q.name)]), BREAKDOWNS[settings.breakdowns] ? settings.breakdowns : 'low', v => { settings.breakdowns = v; saveSettings(); }],
+    ['Výmoly', Object.entries(HOLES).map(([k, q]) => [k, cap(q.name)]), HOLES[settings.holes] ? settings.holes : 'low', v => { settings.holes = v; saveSettings(); }],
+  ], 'Začít příběh', () => go3d('nova&pribeh&' + new URLSearchParams({ ...real, ...tale, size: REAL_MAPS[tale.terrain].size, towns: 'mid', industry: 'mid', rivals: 'off' })));
 }
 function showTestWorld() {
   testYear = testYear || (flat ? TEST_YEARS[0] : 1970);

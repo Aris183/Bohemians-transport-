@@ -9,6 +9,7 @@ import { yearOf } from './eras.js';
 import { rivalTownLines } from './rivals.js';
 import { monthlyRating } from './rating.js';
 import { keptFree, suchdolMonth } from './suchdol.js';
+import { siteGet } from './sites.js';
 import { fundStep, monthlyTowns } from './townwork.js';
 
 const inGroup = g => NEEDS.filter(n => n.group === g.id && n.on);
@@ -16,7 +17,7 @@ const groups = () => GROWTH_GROUPS.filter(g => inGroup(g).length);
 // Dodávky: do města id se dovezlo / z něj odvezlo n kusů potřeby need (ukládá se za měsíc).
 export function noteTown(id, need, n) {
   const t = state.towns.find(x => x.id === id); if (!t || !(n > 0)) return;
-  t.got = t.got || {}; t.got[need] = (t.got[need] || 0) + n;
+  t.got = t.got || {}; t.got[need] = (t.got[need] || 0) + n; siteGet(t.name, need, n);   // i na stavbu příběhu (sites.js)
 }
 // Kolik se potřeby dodalo v poslední době: tento měsíc + díl dřívějších měsíců (t.last se každý měsíc zmenšuje, takže stav neblikne).
 export const amountOf = (t, need) => ((t.got || {})[need] || 0) + GROWTH_DECAY * ((t.last || {})[need] || 0);

@@ -1,6 +1,6 @@
 # Návrh: Příběh (Československo od roku 1918)
 
-Jen návrh, **nic z toho není naprogramované**. Stav 25. 12. 2026. Vychází z `ROADMAP.md`, `NAVRH-obdobi.md`, `NAVRH-mista.md`, `NAVRH-noviny-data.md` a `NAVRH-cesko.md`.
+Původní návrh z 25. 12. 2026. **Hotová je kapitola 1** (0.209), její skutečná podoba je v `src/story.js` a `src/sites.js`. Vychází z `ROADMAP.md`, `NAVRH-obdobi.md`, `NAVRH-mista.md`, `NAVRH-noviny-data.md` a `NAVRH-cesko.md`.
 
 **Jak číst historická fakta:** ✔ = údaj je ve hře už ověřený (noviny `newsdata.js`, vozidla `eras.js`, nebo stavby `sights.js`). ❓ = z obecné znalosti, bez zdroje; než se dostane do hry, musí se ověřit. Práce je v **krocích**: jeden krok = jedna úprava, kterou jde samostatně vyzkoušet a schválit (jeden pull request).
 
@@ -153,6 +153,14 @@ Dnes období mění jen název a hlášku. V Příběhu navrhuji, aby **období 
 - **Varianta B**, mapa **Československo** 1024 × 512 (na telefonu jede bez dopravy plynule). Přehrady se už za hry napouštějí (0.196).
 - Provází **starý výpravčí** a noviny. Za dokončenou kapitolu může být sběratelské auto do garáže (návrh).
 - **Válka se nevynechává**, je to kus historie a má být vidět. Platí místo „tiché kapitoly“ v oddílu 4 a otázky 4: mobilizace a Mnichov 1938, protektorát a Slovenský stát, málo pohonných hmot a žádná nová vozidla, zatemněná města (využije noc ve 3D), poničené tratě a mosty, květen 1945 a obnova. Vážně a věcně, bez bojů a bez oslavování. Každý údaj musí mít zdroj.
+- **Velké stavby z materiálu:** být u vzniku ikonických staveb. Kapitola 1 má pět staveb, na řadu přijde materiál na **Lipno** a na **elektrárny** (kapitola 3).
+- **Čas běží normálně.** Stavba má termín a odměnu; kdo nestihne, tomu ji dostaví jiní bez odměny, aby příběh držel kontinuitu. Ostatní úkoly termín nemají.
+- **Víc úkolů než osm:** kapitola 1 jich má 24. Odměna: menší peníze za úkol a auto do garáže za kapitolu.
+
+### Zdroje údajů v kapitole 1 (ověřeno 26. 12. 2026)
+- cs.wikipedia.org: Městská autobusová doprava v Praze (linka A 21. 6. 1925), Vodní nádrž Vranov (1929–1933), Československé státní dráhy (28. 10. 1918), Vítkovické železárny (pec 1836, koks), Slovenská strela (červenec 1936), Žatecký chmel, Velká hospodářská krize, Wikov 35 (Kapka 1931, 110 km/h).
+- Vyhledávač, shoda více webů: Veletržní palác (Tyl a Fuchs, otevřen 1928 k 10. výročí; začátek stavby se uvádí 1924 i 1925), Nová radnice v Ostravě (28. 10. 1930, věž 85,6 až 86 m; začátek 1924 nebo 1925), Baťův mrakodrap (77,5 m, Karfík; stavba se uvádí 1937–1938 i 1936–1939), první let ČSA 29. 10. 1923 Kbely – Bratislava.
+- Noviny ve hře (`newsdata.js`): Velká Praha 1922, katedrála 1929, Ruzyně 1937, Mnichov 1938. Věty výpravčího bez letopočtu jsou jen vyprávění.
 
 ## 9. Otázky pro autora
 

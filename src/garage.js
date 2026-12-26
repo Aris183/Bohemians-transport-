@@ -12,8 +12,8 @@ import { spend } from './buildings.js';
 export const FUN_ID = -1, ON_ROAD = 600;   // číslo auta z garáže; za kolik kroků (30 s) zmizí auto nechané na silnici nebo na kolejích, aby nestálo v cestě
 const garage = () => state.firm.garage || (state.firm.garage = { own: [] });
 export const ownCars = () => CARS.filter(c => state.firm && state.firm.garage && (state.firm.garage.own || []).includes(c.id));
-export const carsOnSale = () => CARS.filter(c => currentYear() >= c.from);
-export const nextCar = () => CARS.filter(c => currentYear() < c.from).sort((a, b) => a.from - b.from)[0] || null;
+export const carsOnSale = () => CARS.filter(c => !c.gift && currentYear() >= c.from);
+export const nextCar = () => CARS.filter(c => !c.gift && currentYear() < c.from).sort((a, b) => a.from - b.from)[0] || null;
 export const carPrice = c => priceOf(c.cost);
 export const funCar = () => state.trucks.find(k => k.fun) || null;
 // Koupí auto do sbírky. Vrací text chyby, nebo '' při úspěchu.

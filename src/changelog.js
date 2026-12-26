@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.209', d: '26. 12. 2026', name: 'Příběh: Nová republika', items: [
+    'V Nové hře je konečně <b>📖 Příběh</b>. Začínáš 28. října 1918 a starý výpravčí tě provede dvaceti lety republiky: 24 úkolů, odměny a kousky historie.',
+    '<b>Velké stavby z tvého materiálu:</b> Veletržní palác, Svatý Vít, Nová radnice v Ostravě, přehrada Vranov a Baťův mrakodrap rostou podle toho, co přivezeš. Mají termín. Když ho nestihneš, dostaví je jiní, ale odměna je pryč.',
+    'Za dokončenou kapitolu čeká v garáži vzácný <b>Wikov 35 Kapka</b>, který nejde koupit.',
+    'Veletržní palác a Nová radnice v Ostravě stojí i na běžné skutečné mapě, od roku 1928 a 1930. Úkoly už jsou jen v Příběhu; rozehraná hra si je nechá.',
+  ] },
   { v: '0.208', d: '26. 12. 2026', name: 'Horní lišta na malém telefonu', items: [
     'Na úzkém telefonu už tlačítko celé obrazovky nezakrývá tlačítko 🏠 pro zprůhlednění staveb. Tlačítko mapy je tam jen s obrázkem.',
   ] },

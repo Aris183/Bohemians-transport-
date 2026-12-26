@@ -3,16 +3,18 @@ import { state } from './state.js';
 import { yearOf } from './eras.js';
 import { castleRows } from './castles.js';
 import { firmSquareAt } from './firmplace.js';
+import { siteList, sitePhase, SITES } from './sites.js';
 import { isCastle, sightAt, sightDef } from './sights.js';
 
 const late = s => sightDef(s).to <= yearOf(state.day, state.startYear);   // stavba už ustoupila jiné (hotel → samoobsluha)
-const early = s => (sightDef(s).from || 0) > yearOf(state.day, state.startYear);
+const early = s => { const p = sitePhase(s.k); return p === null ? soon(s) : p < 0 && s.k !== 'hradcany'; }, soon = s => (sightDef(s).from || 0) > yearOf(state.day, state.startYear);
 const townNamed = id => (state.towns.find(t => t.id === id) || {}).name || '';
 export const squareTown = (x, y) => state.towns.find(t => (t.sq || []).some(s => x >= s.x && y >= s.y && x < s.x + s.w && y < s.y + s.h)) || null;
 export function sightTitle(x, y) { const s = sightAt(x, y); if (!s) return ''; const n = early(s) ? sightDef(s).before || 'Park' : late(s) ? sightDef(s).after : sightDef(s).name; return isCastle(s) || townNamed(s.town) === 'Praha' ? n : n + (s.town ? ' (' + townNamed(s.town) + ')' : ''); }
 export function sightInfo(x, y) {
   const s = sightAt(x, y);
   if (!s) { const t = squareTown(x, y); return t ? { title: (t.sq[0].plan === 1 ? 'Náves' : t.name === 'Praha' ? 'Staroměstské náměstí' : 'Náměstí') + (t.name === 'Praha' ? '' : ' (' + t.name + ')'), lines: [firmSquareAt(x, y) ? 'Střed města. Zbourat nejde, ale smí tu stát <b>🏢 sídlo tvé firmy</b>. Zastávku postav na ulici kolem něj.' : 'Střed města. <b>Nejde zbourat ani zastavět</b>, zastávku postav na ulici kolem něj.', '<b>Obyvatel města:</b> ' + t.pop.toLocaleString('cs-CZ'), ...(t.free && yearOf(state.day, state.startYear) < t.free.to ? ['Za domky je volný rovný pruh pro <b>trať a nádraží</b>. Město je do roku ' + t.free.to + ' nezastaví.'] : [])] } : null; }
+  const ph = sitePhase(s.k); if (ph !== null && ph >= 0 && ph < 1) return { title: '🏗️ ' + sightDef(s).name + ' (staveniště)', lines: ['Staví se z materiálu, který sem přivezeš.', '<b>Dovezeno:</b> ' + siteList(s.k) + '.', 'Vykládej na obyčejné zastávce ve městě <b>' + SITES[s.k].town + '</b>. <small>Úkol najdeš pod 📖.</small>'] };
   if (early(s)) return { title: sightTitle(x, y), lines: [(sightDef(s).wait || 'Městský park') + '. <b>Nejde zbourat ani zastavět.</b>'] };
   if (late(s)) return { title: sightTitle(x, y), lines: [sightDef(s).then + '. <b>Nejde zbourat.</b>'] };
   const q = sightDef(s), lines = [q.text[0].toUpperCase() + q.text.slice(1) + '.'];
