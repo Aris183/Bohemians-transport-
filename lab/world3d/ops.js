@@ -30,9 +30,15 @@ let pick = null, line = null, ring = null, key = '', tags = [];   // pick = prá
 export const news = [];   // poslední zprávy ze simulace (☰ → Zprávy)
 
 // ---------- klepnutí do světa ----------
+// Co bylo pod prstem ve chvíli dotyku: než se prst zvedne, vozidlo popojede.
+let held = null;
+export const pressed = (px, py) => { held = S3.fleet ? { px, py, v: S3.fleet.hit(px, py, 26, project), near: S3.fleet.hit(px, py, 14, project, 5) } : null; };
+const alive = v => v && state.trucks.includes(v.k) && v.k.out;
+// Vozidlo pod klepnutím, které začalo v bodě (px, py). close = musí se trefit přesně (s nástrojem stavby).
+export function vehicleAt(px, py, close) { const v = held && Math.hypot(held.px - px, held.py - py) < 16 ? close ? held.near : held.v : null; return alive(v) ? v : S3.fleet.hit(px, py, close ? 14 : 26, project, close ? 5 : undefined); }
 export function tapped(px, py) {
   if (pick) return pickTap(px, py);
-  const v = S3.fleet.hit(px, py, 26, project); if (v) return openFor('truck', v.k);
+  const v = vehicleAt(px, py); if (v) return openFor('truck', v.k);
   const lb = labelAt(px, py); if (lb) return openFor('info', state.org[lb.y][lb.x]);   // popisek podniku
   const sl = stopLabelAt(px, py); if (sl) return openFor('info', state.org[sl.y][sl.x]);   // název zastávky
   const h = S3.rig.pick(px, py, height); S3.lastPick = h; if (!h) return closePanels();

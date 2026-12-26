@@ -14,7 +14,7 @@ import { S3, project } from './main.js';
 import { height, hint, refresh } from './ui.js';
 import { Tiles } from './tiles.js';
 import { focus } from './gridview.js';
-import { tapped, closePanels } from './ops.js';
+import { tapped, vehicleAt, closePanels } from './ops.js';
 import { placer, startPlace, endPlace, showReach, note } from './place.js';
 import { GOOD, BAD, PALE, initSpans, spanOf, spanOfBridge, drawSpan, clearSpan, askBridge, asking, closeAsk, buildSpan } from './spans.js';
 import { initCorner, cornerTool, cornerFrame, clearCorner } from './corner.js';
@@ -122,7 +122,7 @@ const tool = {
   move(px, py) { if (!drag) return; drag.px = px; drag.py = py; if (Math.hypot(px - drag.x0, py - drag.y0) > 10) drag.far = true; follow(); if (drag) place(px, py); },
   up(px, py) {
     if (!drag) return; this.move(px, py); const d = drag, plan = state.line; clear();
-    if (state.mode !== 'signal' && d.start.x === d.end.x && d.start.y === d.end.y && S3.fleet.hit(px, py, 22, project)) return tapped(px, py);   // klepnutí na vozidlo otevře jeho panel i s nástrojem
+    if (state.mode !== 'signal' && d.start.x === d.end.x && d.start.y === d.end.y && vehicleAt(px, py, true)) return tapped(px, py);   // klepnutí na vozidlo otevře jeho panel i s nástrojem
     if (d.span && d.span.ok) return choose(d, plan);   // most: nejdřív výběr
     commit(state.mode, d, plan);
   },

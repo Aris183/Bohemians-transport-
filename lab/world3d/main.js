@@ -47,7 +47,7 @@ import { initPower, powerFrame } from './powerview.js';
 import { initRide, rideFrame, closeRide, behind, riding } from './ride.js';
 import { initSee, cutFrame } from './see3d.js';
 import { initPops, popsFrame } from './pops.js';
-import { initOps, opsTick, opsFrame, resetOps, tapped, openFleet } from './ops.js';
+import { initOps, opsTick, opsFrame, resetOps, tapped, pressed, openFleet } from './ops.js';
 
 // Kvalita: pixely, dohled podrobností (m; car = podrobná auta, hero a mid = podrobné a střední stromy, life = dobytek a kupky sena), stíny. Bez ruční volby (view.fixed) začne na střední a stupeň hlídá autoq.js.
 export const QUALITY = {
@@ -67,7 +67,7 @@ function setup() {
   const opt = { alpha: false, antialias: true, powerPreference: 'high-performance' };   // plátno bez průhlednosti: průhledné stavby (see3d.js) zapisují krytí i do obrazu
   try { gl = new WebGLRenderer({ canvas, context: canvas.getContext('webgl2', opt), ...opt }); } catch (e) { gl = null; } if (!gl) return false;
   scene = new Scene(); scene.fog = new Fog(FOG, 400, 2500); const tex = layers(Math.min(4, gl.capabilities.getMaxAnisotropy())), car = worldMaterial(tex, SETS.car); mat = worldMaterial(tex); mats = [mat, car, worldMaterial(tex, SETS.con), worldMaterial(tex, SETS.leaf), worldMaterial(tex, SETS.land, true), worldMaterial(tex, SETS.con, true), worldMaterial(tex, SETS.leaf, true)]; const l = lights(scene); sun = l.sun; scene.add(skyM = sky()); scene.add(waterM = water()); initWeather(scene, l, skyM, waterM);
-  world = new World3(scene, mat, mats[2], mats[3]); herds = new Herds(scene, mats[2]); fleet = new Fleet(scene, car); initNight(scene, l, skyM, waterM, fleet); moving = new Moving(scene, car); initSky(scene, moving); initWalk(scene, moving); initJobs3(scene); lifts = new Lifts(scene, car, moving.arm.geometry); sandBoats = new SandBoats(scene, car); wakes = new Wakes(scene); skids = new Skids(scene); rig = new Rig(canvas, { tap: (x, y) => tapped(x, y), unfollow: () => { rig.follow = null; state.hudDirty = true; } });
+  world = new World3(scene, mat, mats[2], mats[3]); herds = new Herds(scene, mats[2]); fleet = new Fleet(scene, car); initNight(scene, l, skyM, waterM, fleet); moving = new Moving(scene, car); initSky(scene, moving); initWalk(scene, moving); initJobs3(scene); lifts = new Lifts(scene, car, moving.arm.geometry); sandBoats = new SandBoats(scene, car); wakes = new Wakes(scene); skids = new Skids(scene); rig = new Rig(canvas, { tap: (x, y) => tapped(x, y), press: (x, y) => pressed(x, y), unfollow: () => { rig.follow = null; state.hudDirty = true; } });
   gl.info.autoReset = false; gl.shadowMap.autoUpdate = false; gl.shadowMap.type = 1; applyQuality(); addEventListener('resize', resize); resize();
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lostTimer = setTimeout(() => noWebGL('Prohlížeč 3D kreslení ukončil (nejspíš došla paměť grafiky).'), 4000); }); canvas.addEventListener('webglcontextrestored', () => { clearTimeout(lostTimer); }); return true;
 }

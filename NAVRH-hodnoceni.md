@@ -1,6 +1,6 @@
 # Návrh: hodnocení zastávek („víc spojů = víc zboží“)
 
-**Stav: hotovo ve verzi 0.218 (autor zvolil 1B, limit na zastávce zatím zůstal).** Měření na 72 zkušebních linkách v letech 1930–2012: jedno vozidlo na delší trase vydělá stejně jako dřív, časté a dobré spojení o 20 až 46 % víc, žádná linka nevydělala méně.
+**Stav: hotovo ve verzi 0.218 (autor zvolil 1B, limit na zastávce zůstává, 2A).** Měření na 72 zkušebních linkách v letech 1930–2012: jedno vozidlo na delší trase vydělá stejně jako dřív, časté a dobré spojení o 20 až 46 % víc, žádná linka nevydělala méně.
 
 ## Jak to má OpenTTD
 Každá zastávka má pro každé zboží hodnocení 0–100 %. Tolik procent výroby podniku se na ni dostane. Sčítají se body, 255 bodů = 100 %:
