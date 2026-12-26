@@ -1,5 +1,5 @@
 // Návěstidla ve 3D světě: kde stojí, tvar podle typu (zapíše se do bloku krajiny) a světla (instance, mění se hned podle hry). Místo a směr jsou ze src/sigpose.js, barva ze simulace (signalLights).
-import { SphereGeometry, MeshBasicMaterial, Object3D, Color } from '../vendor/three.min.js';
+import { CircleGeometry, MeshBasicMaterial, Object3D, Color } from '../vendor/three.min.js';
 import { state } from '../../src/state.js';
 import { signalLights } from '../../src/traffic.js';
 import { signalPose } from '../../src/sigpose.js';
@@ -40,14 +40,15 @@ export function signalModel(b, p, s) {
 export function signal(b, s) { for (const p of signalSpots(s)) signalModel(b, p, s); }
 
 // ---------- světla ----------
-const dummy = new Object3D(), col = new Color(), RED = '#ff2a1a', GREEN = '#2dff5e';
-export function lampParts(mv) {   // mv = Moving: přidá síť světel a záře kolem nich
-  mv.lamp = mv.make(new SphereGeometry(0.5, 10, 8), new MeshBasicMaterial({ fog: false }), 16); mv.halo = mv.make(new SphereGeometry(0.95, 10, 8), new MeshBasicMaterial({ fog: false, transparent: true, opacity: 0.28, depthWrite: false }), 16); mv.lamp.castShadow = mv.halo.castShadow = false;
+const dummy = new Object3D(), col = new Color(), RED = '#ff2a1a', GREEN = '#2dff5e', LEAN = 0.26;   // LEAN = o kolik se čočka dívá vzhůru (15°), aby byla zpředu vidět i shora
+dummy.rotation.order = 'YXZ';
+export function lampParts(mv) {   // mv = Moving: přidá síť světel a záře kolem nich; kruh se kreslí jen z přední strany, zezadu semafor nesvítí
+  mv.lamp = mv.make(new CircleGeometry(0.5, 16), new MeshBasicMaterial({ fog: false }), 16); mv.halo = mv.make(new CircleGeometry(0.95, 18), new MeshBasicMaterial({ fog: false, transparent: true, opacity: 0.28, depthWrite: false }), 16); mv.lamp.castShadow = mv.halo.castShadow = false;
 }
 export function lampTick(mv, rig) {
   let n = 0; if (state.signals.length) {
-    const far = Math.max(1, Math.min(4.5, (rig ? rig.d : 75) / 95)), m = mv.room('lamp', state.signals.length * 2), h = mv.room('halo', state.signals.length * 2); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(far);   // z dálky větší, aby šla barva poznat; koule přečnívá hlavu i dozadu, takže barvu je vidět z každé strany
-    for (const s of state.signals) { const L = signalLights(s), path = isPathSignal(s); for (const p of signalSpots(s)) { const l = L.find(q => q.mv === p.mv), g = !!l && l.green; dummy.position.set(p.x - p.dx * 0.05, p.y + (path ? ROUND : HEAD + (g ? 0.75 : 1.95)), p.z - p.dz * 0.05); dummy.updateMatrix(); col.set(g ? GREEN : RED); m.setMatrixAt(n, dummy.matrix); m.setColorAt(n, col); h.setMatrixAt(n, dummy.matrix); h.setColorAt(n++, col); } }
+    const far = Math.max(1, Math.min(4.5, (rig ? rig.d : 75) / 95)), out = 0.24 + 0.27 * far, m = mv.room('lamp', state.signals.length * 2), h = mv.room('halo', state.signals.length * 2); dummy.scale.setScalar(far);   // z dálky větší, aby šla barva poznat
+    for (const s of state.signals) { const L = signalLights(s), path = isPathSignal(s); for (const p of signalSpots(s)) { const l = L.find(q => q.mv === p.mv), g = !!l && l.green; dummy.rotation.set(-LEAN, Math.atan2(-p.dx, -p.dz), 0); dummy.position.set(p.x - p.dx * out, p.y + (path ? ROUND : HEAD + (g ? 0.75 : 1.95)), p.z - p.dz * out); dummy.updateMatrix(); col.set(g ? GREEN : RED); m.setMatrixAt(n, dummy.matrix); m.setColorAt(n, col); h.setMatrixAt(n, dummy.matrix); h.setColorAt(n++, col); } }
     m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = h.instanceMatrix.needsUpdate = h.instanceColor.needsUpdate = true;
   } mv.lamp.count = mv.halo.count = n;
 }
