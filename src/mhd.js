@@ -3,7 +3,7 @@
 // (kam jedou, kolik jich je, kde nastoupili a kdy), k.load je počítá dohromady s ostatními. Jezdí se jen přímo: kdo nastoupí, vystoupí ve své zastávce, nepřestupuje.
 import { CITY, NEAR, PAX_MIN_FACTOR, PAX_ONTIME_DAYS, PAX_ONTIME_SPEED, DAY_TICKS, RATE } from './config.js';
 import { state } from './state.js';
-import { stW, stH } from './world.js';
+import { stW, stH, roomFactor } from './world.js';
 import { noteTown } from './growth.js';
 import { adBoost } from './townwork.js';
 
@@ -46,7 +46,7 @@ export function dailyCity(near, stop) {
     const c = st.city = st.city || {}; for (const id of Object.keys(c)) if (![...l].some(t => t.id === +id)) delete c[id];
     const dest = [...l].map(t => ({ id: t.id, w: pop.get(t) * (1 - overlap(st, t)) * Math.min(1, (cityDist(st, t) - 2) / CITY.walk) })), sum = dest.reduce((s, d) => s + d.w, 0); st.cityRate = 0; if (!sum) continue;
     const town = state.towns.find(t => t.id === near(st).town); st.cityAcc = (st.cityAcc || 0) + (st.cityRate = Math.round(pop.get(st) / CITY.perPop * sum / (sum + CITY.half) / 30 * (town ? adBoost(town, st) : 1) * 1e4) / 1e4);
-    let n = Math.floor(st.cityAcc); if (!n) continue; st.cityAcc -= n; n = Math.min(n, CITY.max - cityWaiting(st));
+    let n = Math.floor(st.cityAcc); if (!n) continue; st.cityAcc -= n; n = Math.min(n, CITY.max * roomFactor(st) - cityWaiting(st));
     for (; n > 0; n--) { let r = Math.random() * sum, d = 0; while (d < dest.length - 1 && r >= dest[d].w) { r -= dest[d].w; d++; } c[dest[d].id] = (c[dest[d].id] || 0) + 1; }
   }
 }
@@ -94,7 +94,7 @@ export function cityProblem(stops) {
 const nameOf = id => (state.stations.find(s => s.id === +id) || { name: '?' }).name;
 export function cityText(st) {   // „12 – Tábor, náměstí 7, Tábor, nádraží 5“
   const n = cityWaiting(st), l = Object.entries(st.city || {}).filter(q => q[1] > 0).sort((a, b) => b[1] - a[1]), rest = l.slice(3).reduce((s, q) => s + q[1], 0);
-  return n ? n + (n >= CITY.max ? ' (plno)' : '') + ' – ' + l.slice(0, 3).map(([id, q]) => nameOf(id) + ' ' + q).join(', ') + (rest ? ', jinam ' + rest : '') : '0';
+  return n ? n + (n >= CITY.max * roomFactor(st) ? ' (plno)' : '') + ' – ' + l.slice(0, 3).map(([id, q]) => nameOf(id) + ' ' + q).join(', ') + (rest ? ', jinam ' + rest : '') : '0';
 }
 export const cityMonth = st =>   // kolik lidí měsíčně chce jet po městě (naposledy spočítáno)
   Math.round((st.cityRate || 0) * DAY_TICKS * 30);

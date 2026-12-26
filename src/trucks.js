@@ -27,7 +27,7 @@ import { dropJob } from './jobs.js';
 import { driveStep, offRoad, headingOf, newGoal, backLost, parkedOut } from './drive.js';
 import { spend } from './buildings.js';
 import { book } from './finance.js';
-import { rectDist, groundAt, stW, stH, isWired, boxOf, stationAtTile } from './world.js';
+import { rectDist, groundAt, stW, stH, isWired, boxOf, stationAtTile, roomFactor } from './world.js';
 import { pickStand, fullTiles, inYard, busyAt, besideFree, PER_TILE } from './stands.js';
 import { townReach, townById } from './passengers.js';
 import { castleArrived } from './castles.js';
@@ -450,13 +450,13 @@ export const isNearOf = (m, code, st) => { const q = boxOf(st); return rectDist(
 // Příkaz „složit“ (act 'drop') vyloží náklad do skladu zastávky st.cs[zboží] = [dávka]; příkaz „naložit ze skladu“ (act 'pick') ho naloží.
 // Dávka = { n, src (zastávka původní nakládky), legs: [{ v: číslo vozidla, d: ujetá vzdálenost }] }. Platí se až při konečném vyložení:
 // z celé vzdálenosti od původního zdroje, rozdělené mezi vozidla podle jejich úseků (d).
-export const CS_MAX = 400;   // nejvíc kusů jednoho zboží ve skladu zastávky
+export const CS_MAX = 1000;   // nejvíc kusů jednoho zboží ve skladu zastávky
 const actOf = k => (curOrder(k) || {}).act || 'auto';
 export const stockCount = (st, cargo) => ((st.cs || {})[cargo] || []).reduce((a, l) => a + l.n, 0);
 const lotKey = l => l.src + ':' + l.legs.map(g => g.v + '/' + g.d).join(',');
 // Složí n kusů nákladu c (auto nebo vagón vozidla v) do skladu zastávky st; vrací kolik se složilo.
 function dropToStock(v, c, st, n) {
-  const cargo = c.cargo || v.cargo, room = CS_MAX - stockCount(st, cargo); n = Math.min(n, room); if (n <= 0) return 0;
+  const cargo = c.cargo || v.cargo, room = CS_MAX * roomFactor(st) - stockCount(st, cargo); n = Math.min(n, room); if (n <= 0) return 0;
   const brd = stationById(c.brd || c.src), legs = (c.lot ? c.lot.legs : []).concat([{ v: v.id, d: brd ? stDist(brd, st) : 0 }]), lot = { n, src: c.src, legs };
   const list = (st.cs || (st.cs = {}))[cargo] || (st.cs[cargo] = []), same = list.find(l => lotKey(l) === lotKey(lot));
   if (same) same.n += n; else list.push(lot);

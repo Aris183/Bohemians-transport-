@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.217', d: '27. 12. 2026', name: 'Voda se rozlije sama a větší zastávky pojmou víc', items: [
+    'Když nástrojem <b>Snížit</b> stáhneš zem u řeky nebo jezera až na hladinu, voda se tam rozlije sama. Náhled ukáže zalitá pole modře.',
+    '<b>Srovnat</b> udělá totéž, když tah začneš ve vodě. Tahem ze země zůstane břeh suchý, třeba na místo pro přístav.',
+    '<b>Silnice a koleje</b> v cestě voda zničí, náhled to předem napíše. Domy, městské ulice a pole s vozidlem nezalije.',
+    '<b>Větší zastávka pojme víc</b> lidí, pošty i zboží: na jedno pole 300 cestujících (dřív 100), 200 ks pošty a 1 000 ks od každého zboží (dřív 400), u nádraží každá dvě pole nástupišť. Kolik se vejde, píše její panel.',
+    'Zastávka zvětšená tak, že dosáhne k dolu nebo lesu, už tam spustí těžbu.',
+  ] },
   { v: '0.216', d: '27. 12. 2026', name: 'Velké zastávky a jejich spojování', items: [
     'Nákladní i autobusovou zastávku teď ve 3D <b>táhneš obdélníkem</b> jako nádraží, do délky i do hloubky, přes silnici i trávu. Vejde se až 16 polí, tedy 32 vozidel.',
     'Tahem přes <b>hotové zastávky</b> je spojíš do jedné. Zboží, čekající lidé i trasy vozidel se převedou.',

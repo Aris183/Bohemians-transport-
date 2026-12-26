@@ -165,7 +165,7 @@ Hlavní lišta je **úzký sloupec sedmi ikon** bez popisků (na výšku řada d
 | Nástroj | Jak se používá |
 |---|---|
 | ⬆️ **Zvednout** | **Klepni na pole blízko rohu**, který chceš zvednout o 1. Roh se označí žlutou tečkou. Okolní rohy se samy dorovnají (svah je nejvýš 1 výška na pole) a platí se i za ně. |
-| ⬇️ **Snížit** | Stejně jako Zvednout, jen roh sníží o 1 (nejníž na výšku 0). |
+| ⬇️ **Snížit** | Stejně jako Zvednout, jen roh sníží o 1 (nejníž na výšku 0). Pole u vody stažené na hladinu se samo zalije; stejně tak Srovnat s tahem začatým ve vodě. |
 | ▬ **Srovnat** | **Táhni jedním prstem:** vytyčíš obdélník, který se srovná na výšku pole, kde jsi začal (jeho nejnižšího rohu). Při tahu se ukazuje počet rohů a cena. |
 | 🪨 **Zasypat vodu** | **Táhni jedním prstem:** obdélník přes vodu se zasype (800 Kč za pole v cenách 1930) a vznikne rovná tráva, na které jde stavět. Pod mostem to nejde. |
 | 🌊 **Rozšířit vodu** | **Táhni jedním prstem:** obdélník od břehu do země se vykope a zalije (600 Kč za pole v cenách 1930). Pole musí navazovat na vodu a ležet na rovině ve výšce hladiny. |
@@ -177,7 +177,7 @@ Terén nejde měnit pod budovou, silnicí, mostem ani u vody (ani na rozích, kt
 |---|---|---|
 | 🚚 **Nákl. průjezdná** | 240 Kč | 1 pole na **rovné silnici** (ne na křižovatce ani v zatáčce), nejdál 3 pole od lesní těžby nebo pily. Auto jí projede ve svém pruhu a zastaví na ní. Z boku se na ni vjet nedá. |
 | 🚌 **Osob. průjezdná** | 240 Kč | 1 pole na rovné silnici, kdekoli. |
-| 🚚🚌 **Nákl. / Osob. u cesty** | 200 Kč | 1×1 na rovné **trávě vedle silnice**: auto do ní z cesty zajede a otočí se (jako v depu). Pravidla vzdálenosti jsou stejná jako u průjezdných. **Rozšíření:** na pole se vejdou 2 vozidla vedle sebe; další zastávka stejného druhu těsně vedle se přidá k první. **Velká zastávka:** ve 3D tah obdélníkem přes silnici i trávu (nejvýš 16 polí, 8 na délku), tah přes hotové zastávky je spojí i se zbožím, lidmi a trasami. |
+| 🚚🚌 **Nákl. / Osob. u cesty** | 200 Kč | 1×1 na rovné **trávě vedle silnice**: auto do ní z cesty zajede a otočí se (jako v depu). Pravidla vzdálenosti jsou stejná jako u průjezdných. **Rozšíření:** na pole se vejdou 2 vozidla vedle sebe; další zastávka stejného druhu těsně vedle se přidá k první. **Velká zastávka:** ve 3D tah obdélníkem přes silnici i trávu (nejvýš 16 polí, 8 na délku), tah přes hotové zastávky je spojí i se zbožím, lidmi a trasami. **Kolik se vejde** na jedno pole: 300 cestujících, 200 ks pošty, 1 000 ks od každého zboží v překládce; každé další pole přidá stejně, u nádraží každá dvě pole (`roomFactor` ve `world.js`). |
 
 Nákladní zastávka u lesní těžby je **nakládka** (modrá střecha), u pily **vykládka** (oranžová); ta samá zastávka u pily slouží i jako nakládka prken. Nákladní zastávku lze postavit i do 3 polí od domů města: tam se **vykládají prkna** pro město. Osobní zastávky (zelená střecha) sbírají cestující z domů do 3 polí; nad zastávkou je počet čekajících. Po klepnutí se ukáže náhled, šipkami ho doladíš a stiskneš **Potvrdit**. Zbouráním průjezdné zastávky silnice pod ní zůstane.
 
@@ -449,6 +449,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `../tools/smoke-nakladka.js` | Prkna z pily hned u města, vycouvání po náraze, rozšíření vody. |
 | `../tools/smoke-stani.js` | Dvě auta naráz v zastávce, rozšíření a bourání po polích, čekající auta neblokují ostatní. |
 | `../tools/smoke-velkazast.js` | Velká zastávka: obdélník do hloubky, spojení hotových, provoz uvnitř, tah prstem ve 3D. |
+| `../tools/smoke-rozliti.js` | Samovolné rozlití vody: Snížit u břehu, Srovnat z vody a ze země, zničená silnice a koleje, tah ve 3D. |
 | `../tools/smoke-controls.js` | Kontrola ovládání: zbouraná a znovu postavená zastávka v trase, výkup kolejí v mínusu, zpráva nezakrývá panel, trasa a délka hotového vlaku, nechtěný oblouk. |
 | `../tools/smoke-build3d.js` | Stavění ve 3D světě: tahy dotykem i myší, stejný výsledek jako ve 2D, zákazy, bourání, kamera dvěma prsty, zrušení tahu, uložení. |
 | `../tools/smoke-map3d.js` | Přehledová mapa 3D světa dotykem: filtr druhů a zboží, přesun kamery na podnik, popisky, zapamatování volby, mapa 256. |

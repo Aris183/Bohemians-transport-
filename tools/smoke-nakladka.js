@@ -39,7 +39,7 @@ const { chromium } = require('playwright');
     let m = S.money; out.msg = dig(19, 30, 21, 32); out.pay = m - S.money; out.wet = [19, 20, 21].map(x => [30, 31, 32].filter(y => wet(x, y)).length).join(''); out.slope = dig(22, 30, 23, 31); out.sl = wet(22, 30); m = S.money; out.far = dig(30, 30, 31, 31); out.same = m === S.money && !wet(30, 30); out.road = dig(20, 24, 20, 24); out.rd = wet(20, 24);
     S.money = C.COST.dig * 1.5; out.poor = dig(19, 33, 21, 33); out.one = [19, 20, 21].filter(x => wet(x, 33)).length; S.money = 1e7; out.back = Bu.commitLine('fill', { x: 19, y: 30 }, { x: 19, y: 30 }); out.b = !wet(19, 30); return out;
   });
-  ok(w.wet === '333' && w.pay === 9 * (await p.evaluate(() => C.COST.dig)), 'voda se rozšíří a zaplatí', w); ok(!w.sl && w.same && !w.rd && /výšce hladiny/.test(w.far) && /něco tu stojí/.test(w.road), 'svah, louka bez vody a silnice zůstanou'); ok(w.one === 1 && /chybí peníze/.test(w.poor), 'málo peněz'); ok(w.b, 'vykopané jde zase zasypat');
+  ok(w.wet === '333' && w.pay === 9 * (await p.evaluate(() => C.COST.dig)), 'voda se rozšíří a zaplatí', w); ok(!w.sl && w.same && !w.rd && /výšce hladiny/.test(w.far) && /navazovat na vodu/.test(w.road), 'svah, louka a silnice bez vody zůstanou'); ok(w.one === 1 && /chybí peníze/.test(w.poor), 'málo peněz'); ok(w.b, 'vykopané jde zase zasypat');
   await p.evaluate(() => { SVET.world.reset(); SVET.view.fixed = true; }); await p.waitForTimeout(800);
   console.log(bad.length ? 'CHYBA: ' + bad.join('; ') : 'OK: nakládka, zaseknutí, voda'); await b.close(); process.exit(bad.length ? 1 : 0);
 })();
