@@ -23,7 +23,7 @@ function hull(p, st, c) {
   }
   for (const [q, k] of [[st[0], 0], [st[n - 1], 1]]) if (q[1] > 0.2) { side.push({ name: k ? 'front' : 'back', c: c.hull, v: [[mid(q), -W(q), WL], [mid(q), W(q), WL], [q[0], q[1], top(q)], [q[0], -q[1], top(q)]] }); band.push({ c: c.band, v: [[A(q), -W(q) * 0.9, -1.1], [A(q), W(q) * 0.9, -1.1], [mid(q), W(q), WL], [mid(q), -W(q), WL]] }); }
   const S = part(side); if (c.line) S.faces.forEach(f => f.dec.push({ v: [0, 1, 1, 0].map((u, i) => { const v = i < 2 ? 0.74 : 0.84; return [0, 1, 2].map(k => (f.v[0][k] * (1 - u) + f.v[1][k] * u) * (1 - v) + (f.v[3][k] * (1 - u) + f.v[2][k] * u) * v); }), c: [1, 3, 5].map(i => parseInt(c.line.slice(i, i + 2), 16)), fine: false, glow: false, lift: 0 }));
-  p.push(part(band), S, part(lid), part(deck)); p.hull = S;
+  p.push(part(band), S, part(lid, { up: 1 }), part(deck, { up: 1 })); p.hull = S;
 }
 const bar = (a0, a1, l0, l1, z0, z1, c, o = {}) => block(a0, a1, l0, l1, z0, z1, c, { fine: true, ...o });
 // Zábradlí podél boku (l = vzdálenost od osy) mezi a0 a a1, na obou stranách; o.back / o.front = i napříč.

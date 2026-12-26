@@ -4,6 +4,7 @@ import { Mesh, InstancedBufferGeometry, BufferAttribute, InstancedBufferAttribut
 import { settings, saveSettings } from '../../src/settings.js';
 import { FOG } from './sky.js';
 import { NIGHT } from './nightkind.js';
+import { lenOf } from '../../src/trucks.js';
 import { LAMPS, chunkLights, lampEra, lampGlow } from './lamps3d.js';
 
 export const isNight = () => !!settings.night;
@@ -35,6 +36,9 @@ const put = (i, x, y, z, yaw, l, w, kind, c, f) => { const d = glow.userData, a 
 const rgb = h => { const c = new Color(h); return [c.r, c.g * 0.82, c.b * 0.6]; }, WHITE = [1, 0.86, 0.6], RED = [1, 0.05, 0.03];
 export const nightInfo = () => ({ k: NIGHT.uNight.value, spots: lamps, shown: glow.geometry.instanceCount, visible: glow.visible, moving });
 
+// Kužely vozidel pro testy: [x, z začátku, x, z směru] tak, jak je kreslí shader.
+export const nightBeams = () => { const { p, s } = glow.userData, o = []; for (let i = 0; i < glow.geometry.instanceCount; i++) if (s[i * 3 + 2] === 1) o.push([p[i * 4], p[i * 4 + 2], Math.cos(p[i * 4 + 3]), -Math.sin(p[i * 4 + 3])]); return o; };
+
 // Každý snímek po weatherFrame(), která nastaví denní barvy: přimíchá noc.
 export function nightFrame(dt, rig, now, far, chunks) {
   const goal = isNight() ? 1 : 0, v = NIGHT.uNight; v.value += Math.sign(goal - v.value) * Math.min(Math.abs(goal - v.value), dt / 1.6); const k = v.value * v.value * (3 - 2 * v.value); skyU.night.value = k; seaU.night.value = k;
@@ -43,9 +47,10 @@ export function nightFrame(dt, rig, now, far, chunks) {
   L.sun.intensity *= 1 - 0.72 * k; L.sun.color.lerp(MOON, k); L.hemi.intensity *= 1 - 0.52 * k;
   const c = rig.cam.position, reach = Math.min(far, 1400), near = 420; let i = 0; u.far.value = reach; u.k.value = k; u.px.value = 2 * Math.tan(rig.cam.fov * Math.PI / 360) / rig.h; moving = 0;
   for (const r of fleet.list) {   // vozidla: kužel na silnici, bílé tečky vpředu, červené vzadu
-    if (i > MAX - 6) break; if (!fleet.pose(r, now, pose)) continue; if (Math.hypot(pose.x - c.x, pose.z - c.z) > reach) continue; const K = r.k, train = K.type === 'train', fly = K.air || K.heli, long = fly ? 7 : K.ship ? 8 : train ? 6 : 3.4, C = Math.cos(pose.yaw), S = -Math.sin(pose.yaw), hi = train ? 1.9 : K.ship ? 3 : 1; moving++;
-    if (!K.ship && !(fly && (K.z || 0) > 0.05)) i = put(i, pose.x + C * (long - 0.4), pose.y + 0.22, pose.z + S * (long - 0.4), pose.yaw, train ? 34 : 19, train ? 5 : 6, 1, WHITE, 0.55);
+    if (i > MAX - 7) break; if (!fleet.pose(r, now, pose)) continue; if (Math.hypot(pose.x - c.x, pose.z - c.z) > reach) continue; const K = r.k, train = K.type === 'train', fly = K.air || K.heli, road = !train && !fly && !K.ship, long = fly ? 7 : K.ship ? 8 : train ? 6 : lenOf(K) * 6, C = Math.cos(pose.yaw), S = Math.sin(pose.yaw), hi = train ? 1.9 : K.ship ? 3 : 0.95; moving++;   // vpředu = (cos, sin) v osách x, z
+    if (!K.ship && !(fly && (K.z || 0) > 0.05)) i = put(i, pose.x + C * (long - 0.4), pose.y + 0.22, pose.z + S * (long - 0.4), -pose.yaw, train ? 34 : 19, train ? 5 : 6, 1, WHITE, 0.55);
     if (K === fleet.hide) continue;   // vlastní vozidlo z kabiny: jen kužel před ním
+    if (road && Math.hypot(pose.x - c.x, pose.z - c.z) < near) { const w = K.fun ? 0.52 : 0.7; for (const s of [-w, w]) { i = put(i, pose.x + C * long - S * s, pose.y + hi, pose.z + S * long + C * s, 0, 0.45, 0, 2, WHITE, 1.1); i = put(i, pose.x - C * long - S * s, pose.y + hi, pose.z - S * long + C * s, 0, 0.26, 0, 2, RED, 0.9); } continue; }   // zblízka dvojice světel
     i = put(i, pose.x + C * long, pose.y + hi, pose.z + S * long, 0, train ? 1.1 : 0.75, 0, 2, WHITE, 1.1); i = put(i, pose.x - C * long, pose.y + hi, pose.z - S * long, 0, 0.4, 0, 2, RED, 0.9);
   }
   if (Math.abs(k - lit) > 0.02 || k === 1 && lit !== 1) lampGlow(lit = k);

@@ -10,7 +10,7 @@ export const hexRgb = s => { const v = parseInt(s.slice(1), 16); return [(v >> 1
 const rgbOf = c => typeof c === 'string' ? hexRgb(c) : c;
 
 // ---- stavba modelů ----
-// Díl ze seznamu stěn { v: [[a, l, z], …], c: barva, name }. Normály míří ven od středu dílu (díl musí být vypuklý).
+// Díl ze seznamu stěn { v: [[a, l, z], …], c: barva, name }. Normály míří ven od středu dílu (díl musí být vypuklý); o.up = plocha viděná shora (paluba), normály vždy nahoru.
 export function part(faces, o = {}) {
   const all = faces.flatMap(f => f.v), n = all.length, mid = [0, 1, 2].map(i => all.reduce((s, p) => s + p[i], 0) / n);
   const bb = [0, 1, 2].flatMap(i => [Math.min(...all.map(p => p[i])), Math.max(...all.map(p => p[i]))]).map(v => v / TILE_M);
@@ -19,7 +19,7 @@ export function part(faces, o = {}) {
     let nx = 0, ny = 0, nz = 0; const v = f.v;   // Newellova metoda (funguje i pro trojúhelník ze čtyř bodů)
     for (let i = 0; i < v.length; i++) { const p = v[i], q = v[(i + 1) % v.length]; nx += (p[1] - q[1]) * (p[2] + q[2]); ny += (p[2] - q[2]) * (p[0] + q[0]); nz += (p[0] - q[0]) * (p[1] + q[1]); }
     const len = Math.hypot(nx, ny, nz); if (len < 1e-4) return;
-    const c = [0, 1, 2].map(i => v.reduce((s, p) => s + p[i], 0) / v.length), sg = nx * (c[0] - mid[0]) + ny * (c[1] - mid[1]) + nz * (c[2] - mid[2]) < 0 ? -1 : 1;
+    const c = [0, 1, 2].map(i => v.reduce((s, p) => s + p[i], 0) / v.length), sg = (o.up ? nz : nx * (c[0] - mid[0]) + ny * (c[1] - mid[1]) + nz * (c[2] - mid[2])) < 0 ? -1 : 1;
     out.push({ name: f.name, v: v.map(p => p.map(q => q / TILE_M)), n: [nx / len * sg, ny / len * sg, nz / len * sg], c: rgbOf(f.c), dec: [], glow: f.glow });
   });
   return { bb, faces: out, fine: !!o.fine, size: Math.max(bb[1] - bb[0], bb[3] - bb[2], bb[5] - bb[4]) };
