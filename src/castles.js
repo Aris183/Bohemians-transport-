@@ -92,7 +92,7 @@ export function castleHome(st, c, served, max) {
 export function touristStep(stops, max) {
   for (const c of castles()) {
     const list = stops(c); if (!list.length) continue; const n = touristsPerMonth(c) / 30 / DAY_TICKS / list.length;
-    for (const { st, pop } of list) { st.tur = (st.tur || 0) + n * Math.min(1, pop / TOUR_FULL); let k = Math.floor(st.tur); if (!k) continue; st.tur -= k; st.pax = st.pax || {}; k = Math.min(k, max - Object.values(st.pax).reduce((s, q) => s + q, 0)); if (k > 0) st.pax[-c.id] = (st.pax[-c.id] || 0) + k; }
+    for (const { st, pop } of list) { st.tur = (st.tur || 0) + n * Math.min(1, pop / TOUR_FULL); let k = Math.floor(st.tur); if (!k) continue; st.tur -= k; st.pax = st.pax || {}; k = Math.min(k, max(st) - Object.values(st.pax).reduce((s, q) => s + q, 0)); if (k > 0) st.pax[-c.id] = (st.pax[-c.id] || 0) + k; }
   }
 }
 const f1 = n => Math.round(n).toLocaleString('cs-CZ');

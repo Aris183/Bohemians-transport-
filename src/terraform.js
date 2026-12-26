@@ -6,7 +6,7 @@ import { N, NY, T, B, COST, TERRA_MAX } from './config.js';
 import { state } from './state.js';
 import { doomed, zoneNote } from './zones.js';
 import { inMap, tileCorners, heightsChanged, isRamp, rawCorners } from './world.js';
-import { spend } from './buildings.js';
+import { spend, noFlood, floodTiles, digCost, drowns } from './buildings.js';
 import { railsTouched } from './traffic.js';
 
 // Souřadnice rohu (x, y) = horní roh pole (x, y); rohy jsou v mřížce 0..N.
@@ -27,7 +27,7 @@ function wallLevel(x, y, get) {
 
 // Spočítá změny terénu: start = seznam rohů {x, y, h}, které mají mít výšku h. Ostatní rohy se dorovnají.
 // Vrací { ok, msg, changes: [{x, y, h}], cost }. Nic nemění.
-export function planTerra(start) {
+export function planTerra(start, sink) {   // sink = pole stažená na hladinu smí mít i silnici nebo koleje (zničí je voda, viz addWater)
   const h = new Map(), get = (x, y) => h.has(y * (N + 1) + x) ? h.get(y * (N + 1) + x) : state.hgt[y][x];
   const queue = [];
   start.forEach(c => { h.set(c.y * (N + 1) + c.x, c.h); queue.push(c); });
@@ -47,27 +47,49 @@ export function planTerra(start) {
   if (!changes.length) return fail('Tady už je terén v požadované výšce.');
   if (changes.some(c => c.h > TERRA_MAX)) return fail('Výš už terén zvednout nejde (nejvýš ' + TERRA_MAX + ').');
   if (changes.some(c => c.h < 0)) return fail('Níž už terén snížit nejde.');
-  const walls = [], seen = new Set();   // stavby, u kterých se hlína hne: { x, y, L }
+  const sunk = [], walls = [], seen = new Set();   // stavby, u kterých se hlína hne: { x, y, L }
   for (const c of changes) for (let j = -1; j <= 0; j++) for (let i = -1; i <= 0; i++) {
-    const x = c.x + i, y = c.y + j, k = y * N + x; if (!inMap(x, y) || seen.has(k)) continue; seen.add(k); if (doomed(x, y)) return fail('Terén tu měnit nejde: ' + zoneNote(x, y) + '.'); if (tileFree(x, y)) continue; const L = wallLevel(x, y, get); if (L >= 0) { walls.push({ x, y, L }); continue; }
+    const x = c.x + i, y = c.y + j, k = y * N + x; if (!inMap(x, y) || seen.has(k)) continue; seen.add(k); if (doomed(x, y)) return fail('Terén tu měnit nejde: ' + zoneNote(x, y) + '.'); if (tileFree(x, y)) continue; if (sink && drowns({ x, y }) && !get(x, y) && !get(x + 1, y) && !get(x + 1, y + 1) && !get(x, y + 1) && !noFlood({ x, y })) { sunk.push({ x, y }); continue; } const L = wallLevel(x, y, get); if (L >= 0) { walls.push({ x, y, L }); continue; }
     return fail('Terén nejde měnit pod <b>budovou, silnicí, mostem ani u vody</b>. U rovné stavby jde stěna zasypat po její úroveň, nebo svah odkopat, dokud ji drží aspoň jeden roh (ke změně: ' + corners(changes.length) + ').');
   }
   if (cost > state.money) return fail('Nemáš dost peněz (' + cost + ' ' + czk() + ' za ' + corners(changes.length) + ').');
-  return { ok: true, changes, cost, walls };
+  return { ok: true, changes, cost, walls, sunk };
 }
+// ---- samovolné rozlití vody (jako v OpenTTD) ----
+// Pole, která úprava p stáhne na rovinu ve výšce hladiny (0), se zalijí, když přímo nebo přes sebe sousedí s vodou. Louka, která v té výšce ležela už dřív, zůstane suchá:
+// výjimka jsou pole rect u Srovnat, které začalo na vodě, ta se vykopou za cenu nástroje Rozšířit vodu. Silnici a koleje voda zničí, budovu, městskou ulici ani pole s vozidlem nezalije. Doplní p.wet a cenu.
+function addWater(p, rect) {
+  if (!p.ok && !(rect && !p.changes.length)) return p; const dry = q => (q.sunk && q.sunk.length ? { ...q, ok: false, msg: 'Terén nejde měnit pod <b>silnicí a kolejemi</b>, dokud k nim nedosáhne voda.' } : q), h = new Map(p.changes.map(c => [c.y * (N + 1) + c.x, c.h])), get = (x, y) => h.has(y * (N + 1) + x) ? h.get(y * (N + 1) + x) : state.hgt[y][x];
+  const left = new Map(), try1 = (x, y, dug) => { const k = y * N + x; if (!inMap(x, y) || left.has(k) || get(x, y) || get(x + 1, y) || get(x + 1, y + 1) || get(x, y + 1) || noFlood({ x, y })) return; left.set(k, { x, y, dug }); };
+  for (const c of p.changes) for (let j = -1; j <= 0; j++) for (let i = -1; i <= 0; i++) try1(c.x + i, c.y + j, false); for (const t of rect || []) try1(t.x, t.y, true);
+  const wet = [], D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], take = k => { wet.push(left.get(k)); left.delete(k); };
+  for (const [k, t] of [...left]) if (D4.some(([dx, dy]) => inMap(t.x + dx, t.y + dy) && state.map[t.y + dy][t.x + dx] === T.WATER)) take(k);
+  for (let i = 0; i < wet.length; i++) for (const [dx, dy] of D4) { const a = wet[i].x + dx, b = wet[i].y + dy, k = b * N + a; if (inMap(a, b) && left.has(k)) take(k); }
+  if (!wet.length) return dry(p); if ((p.sunk || []).some(s => !wet.some(t => t.x === s.x && t.y === s.y))) return dry(p); const lost = wet.filter(drowns).length, cost = p.cost + wet.reduce((s, t) => s + (t.dug ? digCost(t) : 0), 0); if (cost > state.money) return { ...p, ok: false, cost, msg: 'Nemáš dost peněz (' + cost + ' ' + czk() + ' i s vodou).' };
+  return { ...p, ok: true, msg: '', cost, wet, lost, walls: p.walls || [] };
+}
+// Snížení (nebo zvednutí, dir = 1) jednoho rohu i s vodou, která se rozlije.
+export function planCorner(c, dir) {
+  const h = state.hgt[c.y][c.x] + dir, p = planTerra([{ x: c.x, y: c.y, h }], dir < 0); if (dir > 0) return p; if (p.ok) return addWater(p); if (h) return p;
+  // u rohu leží silnice nebo koleje: na hladinu klesne celé jejich pole a voda je vezme
+  const roads = [[-1, -1], [0, -1], [-1, 0], [0, 0]].map(([i, j]) => ({ x: c.x + i, y: c.y + j })).filter(t => inMap(t.x, t.y) && drowns(t) && !noFlood(t)); if (!roads.length) return p;
+  const q = addWater(planTerra([{ x: c.x, y: c.y, h }, ...roads.flatMap(t => [0, 1, 2, 3].map(i => ({ ...cornerOf(t, i), h: 0 })))], true)); return q.wet || q.cost > state.money ? q : p;
+}
+const poles = n => n + (n < 5 ? ' pole' : ' polí');
 // Provede plán: zapíše výšky a zaplatí. Vrací hlášku.
 function apply(p, at) {
   if (!p.ok) return p.msg;
   p.changes.forEach(c => { state.hgt[c.y][c.x] = c.h; }); p.walls.forEach(w => { state.fnd[w.y][w.x] = w.L + 1; }); heightsChanged(); if (p.walls.length) railsTouched();
   spend(p.cost, at.x, at.y);
-  return 'Terén upraven: ' + corners(p.changes.length) + ' za ' + p.cost + ' ' + czk() + '.';
+  if (p.wet) floodTiles(p.wet);
+  return 'Terén upraven' + (p.changes.length ? ': ' + corners(p.changes.length) : '') + ' za ' + p.cost + ' ' + czk() + '.' + (p.wet ? ' 🌊 Voda zalila <b>' + poles(p.wet.length) + '</b>' + (p.lost ? ' a zničila cestu nebo koleje (' + poles(p.lost) + ')' : '') + '.' : '');
 }
 // Zapíše výšky rohů (pro tunely: srovnání terénu u vjezdů; peníze si účtuje volající).
 export function setHeights(changes) { changes.forEach(c => { state.hgt[c.y][c.x] = c.h; }); heightsChanged(); }
 // Zvedne (dir = 1) nebo sníží (dir = -1) roh i pole t.
 export function raiseCorner(t, i, dir) {
   const c = cornerOf(t, i);
-  return apply(planTerra([{ x: c.x, y: c.y, h: state.hgt[c.y][c.x] + dir }]), t);
+  return apply(planCorner(c, dir), t);
 }
 
 // ---- srovnání obdélníku tahem ----
@@ -82,11 +104,11 @@ const levelHeight = a => Math.min(...tileCorners(a.x, a.y));
 function levelPlan(a, b) {
   const v = levelHeight(a), start = [];
   for (let y = Math.min(a.y, b.y); y <= Math.max(a.y, b.y) + 1; y++) for (let x = Math.min(a.x, b.x); x <= Math.max(a.x, b.x) + 1; x++) start.push({ x, y, h: v });
-  return planTerra(start);
+  const wetStart = state.map[a.y][a.x] === T.WATER, p = planTerra(start, wetStart); return wetStart ? addWater(p, areaTiles(a, b)) : p;   // tah z vody ji rozšíří, tah ze země jen srovná (třeba místo pro přístav)
 }
 // Náhled pro ovládání: { tiles: [{x, y, ok}], cost, ok, msg }.
 export function planLevel(a, b) {
   const p = levelPlan(a, b), tiles = areaTiles(a, b);
-  return { mode: 'level', tiles: tiles.map(t => ({ x: t.x, y: t.y, ok: p.ok })), cost: p.cost, ok: p.ok ? tiles.length : 0, terra: p, height: levelHeight(a) };
+  return { mode: 'level', tiles: tiles.map(t => ({ x: t.x, y: t.y, ok: p.ok, wet: !!p.wet && p.wet.some(w => w.x === t.x && w.y === t.y) })), cost: p.cost, ok: p.ok ? tiles.length : 0, terra: p, height: levelHeight(a) };
 }
 export const commitLevel = (a, b) => apply(levelPlan(a, b), b);

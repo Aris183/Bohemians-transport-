@@ -158,6 +158,8 @@ export function stationAtTile(x, y) {
 // Nádraží: len polí po ose × tracks kolejí vedle sebe (tracks = 1 u obyčejného nádraží).
 export const stW = st => st.rail ? (st.axis !== 'y' ? (st.len || 1) : (st.tracks || 1)) : (st.size || 2);
 // Rozšířená silniční zastávka: st = první pole, st.more = další pole [{ x, y, axis }]. Obdélník kolem všech polí je její dosah.
+// Kolikrát víc lidí, pošty a zboží se na zastávku vejde než na jedno pole: každé pole přidá celý díl, u nádraží každá dvě pole nástupišť. Letiště a přístavy mají pevný limit.
+export const roomFactor = st => st.air || st.heli || st.port ? 1 : st.rail ? Math.max(1, Math.floor((st.len || 1) * (st.tracks || 1) / 2)) : stopTiles(st).length;
 export const stopTiles = st => st.more ? [st, ...st.more] : [st];
 export const boxOf = st => { if (!st.more || !st.more.length) return { x: st.x, y: st.y, w: stW(st), h: stH(st) }; const l = stopTiles(st), x = Math.min(...l.map(q => q.x)), y = Math.min(...l.map(q => q.y)); return { x, y, w: Math.max(...l.map(q => q.x)) - x + 1, h: Math.max(...l.map(q => q.y)) - y + 1 }; };
 export const stH = st => st.rail ? (st.axis === 'y' ? (st.len || 1) : (st.tracks || 1)) : (st.sizeH || st.size || 2);

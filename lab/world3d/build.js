@@ -43,8 +43,8 @@ export const TOOLS = [
   { group: 'airsea', name: 'Lety, lodě', icon: 'airport', tools: [['airport', 'Letiště'], ['airportBig', 'Velké letiště'], ['heliport', 'Heliport'], ['port', 'Přístav']].map(([key, name]) => ({ key, name, place: true, help: () => modeHelp()[key] })) },
   { group: 'land', name: 'Krajina', icon: 'raise', tools: [
     { key: 'raise', name: 'Zvednout', corner: true, help: () => 'Klepni k <b>rohu pole</b>, který chceš zvednout: ukazatel ho vyznačí. ' + COST.terra + ' ' + czk() + ' za každý změněný roh, okolí se dorovná.' },
-    { key: 'lower', name: 'Snížit', corner: true, help: () => 'Klepni k <b>rohu pole</b>, který chceš snížit: ukazatel ho vyznačí. ' + COST.terra + ' ' + czk() + ' za každý změněný roh, okolí se dorovná.' },
-    { key: 'level', name: 'Srovnat', help: () => 'Táhni <b>obdélník</b>: srovná se na výšku pole, kde jsi začal. ' + COST.terra + ' ' + czk() + ' za roh.' },
+    { key: 'lower', name: 'Snížit', corner: true, help: () => 'Klepni k <b>rohu pole</b>, který chceš snížit: ukazatel ho vyznačí. ' + COST.terra + ' ' + czk() + ' za každý změněný roh, okolí se dorovná. U vody se pole snížené na hladinu <b>samo zalije</b> (v náhledu modře).' },
+    { key: 'level', name: 'Srovnat', help: () => 'Táhni <b>obdélník</b>: srovná se na výšku pole, kde jsi začal. Tahem <b>z vody</b> ji rozšíříš do země. ' + COST.terra + ' ' + czk() + ' za roh.' },
     { key: 'fill', name: 'Zasypat vodu', help: () => 'Táhni <b>obdélník</b> přes vodu: vznikne rovná tráva, ' + COST.fill + ' ' + czk() + ' za pole. Pod mostem to nejde.' },
     { key: 'dig', name: 'Rozšířit vodu', help: () => 'Táhni <b>obdélník</b> od břehu do země: pole ve výšce hladiny se vykopou a zalijí, ' + COST.dig + ' ' + czk() + ' za pole. Svah napřed sniž.' },
     { key: 'plant', name: 'Vysadit les', help: () => 'Táhni <b>obdélník</b> přes volnou trávu, ' + COST.plant + ' ' + czk() + ' za pole. Les doroste za ' + REGROW_DAYS / DAY_TICKS + ' dní.' },
@@ -79,7 +79,7 @@ function target(t, plan) {
 // Náhled do světa: pole na terénu, most ve výšce mostovky, tunel pod kopcem, srovnaná plocha v nové výšce.
 function drawPlan(plan, span) {
   const skip = drawSpan(plan, span), flat = plan.height * LEV, no = span && !span.ok && !plan.bridge ? new Set(span.bad.map(t => t.x + ',' + t.y)) : null, good = span && span.ok;
-  const col = t => no ? no.has(t.x + ',' + t.y) ? BAD : PALE : t.ok || good ? GOOD : BAD;
+  const col = t => t.wet ? '#3f9cf0' : no ? no.has(t.x + ',' + t.y) ? BAD : PALE : t.ok || good ? GOOD : BAD;
   area.show(plan.tiles.filter(t => !skip.has(t.x + ',' + t.y)).map(t => ({ x: t.x, y: t.y, c: col(t), at: t.s ? (X, Z) => inTile(t.s, X - t.x, Z - t.y) * LEV : plan.mode === 'level' ? () => flat : plan.mode === 'wire' ? rideY : undefined })));
 }
 // Co je u prstu (krátce) a v popisu vlevo (důvod nebo podrobnosti z hry).
@@ -88,7 +88,7 @@ function words(plan, span) {
   if (span && span.ok) return { tip: '<b>od ' + kc(span.min) + '</b> · ' + fields(plan.tiles.length) + '<br>🌉 most přes ' + span.runs.map(r => fields(r.len)).join(' a ') };
   if (why) return { tip: '<em>tady to nejde</em>', bad: true, note: why };
   const bad = plan.count ? 1 - plan.ok : plan.tiles.length - plan.ok, no = plan.why || (plan.poor ? 'nemáš dost peněz' : plan.ok ? fields(bad) + ' nejde' : 'tady to nejde');
-  const n = plan.need ? plan.need.length : plan.count ? plan.tiles.length : plan.ok, cost = plan.cost < 0 ? '+' + kc(-plan.cost) : kc(plan.cost), text = plan.ok ? '<b>' + cost + '</b> · ' + fields(n) + (plan.curve ? ' · oblouk' : '') + (plan.hill ? '<br>' + plan.hill : '') + (plan.terra ? '<br>srovnat na výšku ' + plan.height : '') + (plan.gap ? '<br><em>nespojí se</em>' : '') + (st && st.ext ? '<br>rozšíří ' + st.ext.name : st && st.apart ? '<br><em>nové nádraží</em>' : '') : '';
+  const n = plan.need ? plan.need.length : plan.count ? plan.tiles.length : plan.ok, cost = plan.cost < 0 ? '+' + kc(-plan.cost) : kc(plan.cost), text = plan.ok ? '<b>' + cost + '</b> · ' + fields(n) + (plan.curve ? ' · oblouk' : '') + (plan.hill ? '<br>' + plan.hill : '') + (plan.terra ? '<br>' + (plan.terra.wet ? '🌊 zalije ' + fields(plan.terra.wet.length) + (plan.terra.lost ? '<br><em>zničí cestu nebo koleje: ' + fields(plan.terra.lost) + '</em>' : '') : 'srovnat na výšku ' + plan.height) : '') + (plan.sunk ? '<br><em>zničí cestu nebo koleje: ' + fields(plan.sunk) + '</em>' : '') + (plan.gap ? '<br><em>nespojí se</em>' : '') + (st && st.ext ? '<br>rozšíří ' + st.ext.name : st && st.apart ? '<br><em>nové nádraží</em>' : '') : '';
   return { tip: text + (bad || plan.steep ? (text ? '<br>' : '') + '<em>' + no + '</em>' : ''), bad: !plan.ok, note: st ? st.info : plan.gap ? GAP_NOTE[plan.mode] : plan.msg || '' };
 }
 // Délka strany pole na obrazovce pod prstem (jak daleko za roh musí prst ujet, aby vznikl oblouk).
@@ -132,7 +132,7 @@ const tool = {
 function commit(mode, d, plan) {
   if (d.span) return hint(d.span.msg, 8);   // přes vodu se staví celá trasa, nebo nic
   if (state.sfxQ) state.sfxQ.length = 0; const msg = mode === 'level' ? commitLevel(d.start, d.end) : mode === 'signal' ? signalCommit(plan) : commitLine(mode, d.start, d.end, d.corner), t = plan.terra; state.line = null;
-  built(plan.tiles.concat(plan.station ? [...plan.station.ladder || [], ...plan.station.old || []] : [], t && t.ok ? t.changes : []), t && t.ok || mode === 'fill' || mode === 'dig'); hint(msg, 7); soundOf(msg);
+  built(plan.tiles.concat(plan.station ? [...plan.station.ladder || [], ...plan.station.old || []] : [], t && t.ok ? t.changes.concat(t.wet || []) : []), t && t.ok || mode === 'fill' || mode === 'dig'); hint(msg, 7); soundOf(msg);
 }
 // Výběr typu mostu: náhled zůstane, nic zatím nestojí. Během výběru jeden prst posouvá mapu.
 let hold = null;
