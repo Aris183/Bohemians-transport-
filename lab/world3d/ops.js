@@ -5,7 +5,7 @@ import { covered } from './screen.js';
 import { Mesh, BufferGeometry, BufferAttribute, RingGeometry, MeshBasicMaterial, DoubleSide } from '../vendor/three.min.js';
 import { B, SIZE, bldH } from '../../src/config.js';
 import { state } from '../../src/state.js';
-import { stationAtTile, stW, stH } from '../../src/world.js';
+import { stationAtTile, stW, stH, boxOf } from '../../src/world.js';
 import { initUI as initPanels, openPanel, refreshHud, refreshPanels, syncUI, say, formatDate } from '../../src/interface.js';
 import { vehName, orderStops, pickOrder, ordersOf, stationById, MAX_ORDERS, currentYear } from '../../src/trucks.js';
 import { describeTile } from '../../src/buildings.js';
@@ -81,7 +81,7 @@ export function sync() {
   const list = [...nums].map(([s, t]) => [s, t, 'num']); for (const q of lots) list.push([{ ...q, size: 3 }, String(q.n), 'num']); if (pick) for (const s of orderStops(k, pick.i)) list.push([s, (nums.has(s) ? nums.get(s) + ' · ' : '') + s.name, 'can']);
   setTags(pick ? list.filter(q => q[2] === 'can' || !orderStops(k, pick.i).includes(q[0])) : list);
   if (state.ghost || state.line) return; const b = o && state.bld[o.y][o.x], st = b && stationAtTile(o.x, o.y), foot = []; if (b) { const w = st ? stW(st) : SIZE[b], h = st ? stH(st) : bldH(b); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) foot.push({ x: o.x + x, y: o.y + y, c: '#ffe27a' }); if (pit) pit.cells.slice(1).forEach(q => area3(foot, q, '#ffe27a')); lots.forEach(q => area3(foot, q, q.why ? '#eb463c' : '#50e650')); }
-  showReach(st ? { x: st.x, y: st.y, w: stW(st), h: stH(st), pax: st.kind === 'pax', R: reachOf(st) } : null, foot);
+  showReach(st ? { ...boxOf(st), pax: st.kind === 'pax', R: reachOf(st) } : null, foot);
 }
 const Q = { x: 0, y: 0, z: 0 };
 export function opsFrame() {

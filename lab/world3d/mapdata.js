@@ -2,7 +2,7 @@
 // Kdo co vyrábí a odebírá je jen v CARGO a INDUSTRY_TYPES (src/config.js); nový podnik nebo zboží se tu objeví samo, ikonu dostane v ICON.
 import { SIZE, CARGO, INDUSTRY_TYPES, WAGONS, nearOf } from '../../src/config.js';
 import { state } from '../../src/state.js';
-import { rectDist, stW, stH } from '../../src/world.js';
+import { rectDist, boxOf } from '../../src/world.js';
 import { cargoOn, oreAbroad } from '../../src/import.js';
 import { takesFuel } from '../../src/nuclear.js';
 import { COL } from '../../src/minimap.js';
@@ -46,7 +46,7 @@ export function goods(p) {
   const out = [], need = []; for (const c of Object.keys(CARGO)) { if (!cargoOn(c)) continue; if (gives(c, p)) out.push({ c, link: nearest(p, targets(c)) }); if (!p.town && takes(c, p)) need.push({ c, link: nearest(p, sources(c)) }); } return { out, need };
 }
 export const stock = (p, c) => p.key === 'lumber' ? state.bw[p.m.y][p.m.x] : p.m[c];   // vytěžené dřevo leží u lesní těžby v mřížce state.bw
-export const served = p => state.stations.some(s => s.kind !== 'pax' && rectDist(s.x, s.y, stW(s), p.m.x, p.m.y, p.s, stH(s)) <= nearOf(p.m));   // stojí v dosahu nákladní zastávka, nádraží nebo přístav?
+export const served = p => state.stations.some(s => { if (s.kind === 'pax') return false; const q = boxOf(s); return rectDist(q.x, q.y, q.w, p.m.x, p.m.y, p.s, q.h) <= nearOf(p.m); });   // stojí v dosahu nákladní zastávka, nádraží nebo přístav?
 
 // Jak se má podnik nebo město ukázat: 'on' vybraný, 'from' nakládka, 'to' vykládka, 'dim' ztlumený.
 export function role(p) { const c = activeCargo(); if (c) return gives(c, p) ? 'from' : takes(c, p) ? 'to' : 'dim'; return p.town || filter().tab !== 'kinds' || !filter().off.includes(p.key) ? 'on' : 'dim'; }

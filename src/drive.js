@@ -34,7 +34,7 @@ const FACE = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const faceOf = hd => ((Math.round(hd / (Math.PI / 2)) % 4) + 4) % 4, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, m) => Math.max(-m, Math.min(m, v));
 const tileOf = k => ({ x: Math.round(k.x), y: Math.round(k.y) });
 const belongs = (o, x, y) => { if (o.tile) return o.x === x && o.y === y;   // cíl volné jízdy je jedno pole (roamStep v trucks.js)
-  const q = inMap(x, y) && state.org[y][x]; return !!q && q.x === o.x && q.y === o.y; };
+  const q = inMap(x, y) && state.org[y][x]; return !!q && ((q.x === o.x && q.y === o.y) || (!!o.more && o.more.some(p => p.x === q.x && p.y === q.y))); };
 export const offRoad = k => !!(k.back || k.sink || (k.drive && k.drive.free));   // jede mimo síť silnic (poloha je skutečná)
 export const headingOf = k => (k.sink || k.back || k.drive).hd;
 const goalOf = k => k.returning || k.service ? k.home : hasRoute(k) ? curStop(k) : k.roam || null;   // kam má vozidlo dojet: další zastávka, nebo depo

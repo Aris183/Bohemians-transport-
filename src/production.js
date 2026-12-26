@@ -1,7 +1,7 @@
 // Denní výroba: lesní těžby kácejí les, pily dřevo zpracují na prkna, vykácený les znovu roste.
 import { N, NY, T, B, SIZE, levelOf, nearOf, MWH_PER_COAL, COAL_STOCK_MAX, QUARRY_STOCK_MAX, BRICK_STOCK_MAX, FARM_STOCK_MAX, MILL_STOCK_MAX, IRON_STOCK_MAX, STEEL_STOCK_MAX, GOODS_STOCK_MAX, WELL_STOCK_MAX, TOWER_STOCK_MAX, WATER_PER_POP, REGROW_DAYS, REGROW_STOCK } from './config.js';
 import { state } from './state.js';
-import { rectDist, stW, stH } from './world.js';
+import { rectDist, boxOf } from './world.js';
 import { noteTown } from './growth.js';
 import { heatStep, workOut, WORK } from './power.js';
 import { importStep } from './import.js';
@@ -10,7 +10,7 @@ import { breweryStep } from './brewery.js';
 import { brickStep, sandStep } from './sandpit.js';
 
 // Surovinu (les, uhlí) se těží do skladu, až když u podniku stojí nakládací zastávka nebo nádraží. Do té doby nic nevzniká ani se neskladuje.
-export const hasLoadStop = (m, code) => state.stations.some(st => (st.kind === 'load' || st.kind === 'rail') && rectDist(st.x, st.y, stW(st), m.x, m.y, SIZE[code], stH(st)) <= nearOf(m));
+export const hasLoadStop = (m, code) => state.stations.some(st => { if (st.kind !== 'load' && st.kind !== 'rail') return false; const q = boxOf(st); return rectDist(q.x, q.y, q.w, m.x, m.y, SIZE[code], q.h) <= nearOf(m); });
 
 // Vzdálenost pole (x, y) od lesní těžby (součet vodorovné a svislé vzdálenosti od jejího okraje).
 function distTo(m, x, y) {

@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.215', d: '26. 12. 2026', name: 'Větší zastávky', items: [
+    'V nákladní i autobusové zastávce teď stojí <b>dvě vozidla naráz</b> vedle sebe.',
+    'Zastávku jde <b>rozšířit</b> jako nádraží: postav další stejného druhu těsně vedle na téže silnici. Vejde se až 6 polí, tedy 12 vozidel, která si volné místo najdou sama.',
+    'Auta čekající u huti na ocel tak už nemusí brzdit ta, která vezou uhlí a rudu.',
+  ] },
   { v: '0.214', d: '26. 12. 2026', name: 'Křižovatky, prkna a voda', items: [
     '<b>Křižovatky</b> ve 3D mají stejný asfalt jako silnice a krajnice i bílé čáry obcházejí roh obloukem.',
     'Opraveno: u pily, která stojí hned vedle města, auto <b>nenaložilo prkna</b>, protože hra zastávku brala jen jako místo vykládky. Totéž platilo pro vlaky a další zboží.',

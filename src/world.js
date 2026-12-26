@@ -152,17 +152,20 @@ export const tunnelAxis = (x, y) => { const v = state.tunnel[y][x]; return v ? (
 export const inTunnel = (x, y) => !!state.tunnel[y][x] && !state.road[y][x] && !state.rail[y][x];
 // Zastávka, které patří pole (x, y) (nástupiště nádraží má víc polí, všechna ukazují na první), jinak undefined.
 export function stationAtTile(x, y) {
-  const o = state.org[y][x]; return o ? state.stations.find(s => s.x === o.x && s.y === o.y) : undefined;
+  const o = state.org[y][x]; return o ? state.stations.find(s => s.x === o.x && s.y === o.y) || state.stations.find(s => s.more && s.more.some(q => q.x === o.x && q.y === o.y)) : undefined;
 }
 // Rozměr zastávky v polích: nádraží je dlouhé len polí po své ose, ostatní zastávky size × size.
 // Nádraží: len polí po ose × tracks kolejí vedle sebe (tracks = 1 u obyčejného nádraží).
 export const stW = st => st.rail ? (st.axis !== 'y' ? (st.len || 1) : (st.tracks || 1)) : (st.size || 2);
+// Rozšířená silniční zastávka: st = první pole, st.more = další pole [{ x, y, axis }]. Obdélník kolem všech polí je její dosah.
+export const stopTiles = st => st.more ? [st, ...st.more] : [st];
+export const boxOf = st => { if (!st.more || !st.more.length) return { x: st.x, y: st.y, w: stW(st), h: stH(st) }; const l = stopTiles(st), x = Math.min(...l.map(q => q.x)), y = Math.min(...l.map(q => q.y)); return { x, y, w: Math.max(...l.map(q => q.x)) - x + 1, h: Math.max(...l.map(q => q.y)) - y + 1 }; };
 export const stH = st => st.rail ? (st.axis === 'y' ? (st.len || 1) : (st.tracks || 1)) : (st.sizeH || st.size || 2);
 // Průjezdná zastávka na poli (x, y): směr silnice 'x' nebo 'y'; jinde null.
 export function stopAxis(x, y) {
   if (state.bld[y][x] !== B.STOP && state.bld[y][x] !== B.RSTOP) return null;
   const s = stationAtTile(x, y);
-  return s ? s.axis : 'x';
+  return s ? (s.more && s.more.find(q => q.x === x && q.y === y) || s).axis : 'x';
 }
 // Směr, kterým se smí vjet na pole (x, y) a z něj (most a průjezdná zastávka jen po své délce), jinak null.
 // Po čem mohou jezdit vlaky: koleje, železniční depo a nádraží.
