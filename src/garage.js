@@ -5,7 +5,7 @@ import { czk } from './currency.js';
 import { state, notify } from './state.js';
 import { CARS } from './cars.js';
 import { priceOf } from './config.js';
-import { inMap, isPassable, laneAxis, rawCorners } from './world.js';
+import { inMap, isPassable, laneAxis, roadJoined, rawCorners } from './world.js';
 import { currentYear, LANE, lenOf } from './trucks.js';
 import { solid, barrier, takeFree } from './drive.js';
 import { spend } from './buildings.js';
@@ -33,6 +33,8 @@ export function sendHome(k = funCar()) {
 }
 
 // ---- kam auto postavit ----
+// Kudy vede silnice na poli (x, y): 'x', 'y', nebo null (křižovatka, zatáčka, samotné pole). Obyčejná silnice laneAxis nemá, pozná se podle sousedů.
+const roadAxis = (x, y) => { const a = laneAxis(x, y); if (a === 'x' || a === 'y') return a; const n = (i, j) => roadJoined(x, y, i, j), h = n(1, 0) || n(-1, 0), v = n(0, 1) || n(0, -1); return h === v ? null : h ? 'x' : 'y'; };
 const tile = (x, y) => [Math.round(x), Math.round(y)], onTrack = (x, y) => inMap(x, y) && !!state.rail[y][x];
 // Vejde se tam celé? road = smí stát i na silnici.
 function fits(x, y, hd, h, road) {
@@ -51,7 +53,7 @@ function spotNear(x, y, hd, h) {
   // šikmo před hráčem, ať na auto vidí
   for (const d of [0.42, 0.6, 0.8, 1, 0.3]) for (const i of [2, -2, 1, -1, 3, -3, 0, 4, -4, 5, -5, 6]) { const a = hd + i * Math.PI / 6, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; if (!reach(x, y, px, py)) continue; for (const r of [hd, hd + Math.PI / 2, hd + Math.PI / 4]) if (fits(px, py, r, h, false)) return { x: px, y: py, hd: r }; }
   const [tx, ty] = tile(x, y); for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    const a = tx + dx, b = ty + dy; if (!inMap(a, b) || !isPassable(a, b) || !reach(x, y, a, b)) continue; const ax = laneAxis(a, b); if (ax !== 'x' && ax !== 'y') continue;
+    const a = tx + dx, b = ty + dy; if (!inMap(a, b) || !isPassable(a, b) || !reach(x, y, a, b)) continue; const ax = roadAxis(a, b); if (!ax) continue;
     for (const f of [0, 1]) { const r = (ax === 'x' ? 0 : Math.PI / 2) + f * Math.PI, px = a - Math.sin(r) * LANE, py = b + Math.cos(r) * LANE; if (fits(px, py, r, h, true)) return { x: px, y: py, hd: r }; }
   }
   return null;
@@ -69,11 +71,22 @@ export function callCar(id) {
   const c = owned(id), W = state.walk; if (!c || !W) return null; const old = funCar(), s = old && W.hail === old ? null : (() => { const l = state.trucks; if (old) state.trucks = l.filter(k => k !== old); const q = spotNear(W.x, W.y, W.hd, c.len / 24); state.trucks = l; return q; })();
   if (!s) return null; sendHome(old); return put(c, s);
 }
-// Vyjede s autem od sídla. Vrací vozidlo, které hráč rovnou řídí, nebo null.
+// Výjezd z garáže: nejbližší rovné pole silnice u sídla q (nejvýš GATE polí daleko), v pruhu blíž k sídlu. null = žádná silnice poblíž nebo na ní není volno.
+const GATE = 10;
+function gateSpot(q, h) {
+  const l = [], cx = q.x + 0.5, cy = q.y + 0.5; for (let y = q.y - GATE; y <= q.y + 1 + GATE; y++) for (let x = q.x - GATE; x <= q.x + 1 + GATE; x++) if (inMap(x, y) && isPassable(x, y) && roadAxis(x, y)) l.push({ x, y, d: Math.hypot(x - cx, y - cy) });
+  for (const { x, y } of l.sort((a, b) => a.d - b.d)) {
+    const flat = roadAxis(x, y) === 'x', near = flat ? (cy > y ? 0 : Math.PI) : (cx > x ? -Math.PI / 2 : Math.PI / 2);   // jezdí se vpravo
+    for (const hd of [near, near + Math.PI]) { const px = x - Math.sin(hd) * LANE, py = y + Math.cos(hd) * LANE; if (fits(px, py, hd, h, true)) return { x: px, y: py, hd }; }
+  }
+  return null;
+}
+// Vyjede s autem od sídla, nejraději na silnici. Vrací vozidlo, které hráč rovnou řídí, nebo null.
 export function startCar(id) {
   const c = owned(id), q = state.firm.hq; if (!c || !q) return null; sendHome();
+  const g = gateSpot(q, c.len / 24); if (g) { const k = put(c, g); takeFree(k); return k; }
   for (let r = 1; r < 5; r++) for (let y = q.y - r; y <= q.y + 1 + r; y++) for (let x = q.x - r; x <= q.x + 1 + r; x++) {
-    if (!inMap(x, y) || (y > q.y - r && y < q.y + 1 + r && x > q.x - r && x < q.x + 1 + r) || solid(x, y)) continue; const s = spotNear(x, y, Math.PI / 2, c.len / 24); if (!s) continue; const k = put(c, s); takeFree(k); return k;
+    if (!inMap(x, y) || (y > q.y - r && y < q.y + 1 + r && x > q.x - r && x < q.x + 1 + r) || solid(x, y)) continue; const s = spotNear(x, y, Math.PI / 2, c.len / 24); if (!s) continue; const k = put(c, s); takeFree(k); notify('🚗 U sídla není volná silnice, auto vyjelo vedle něj. Přiveď k sídlu silnici do ' + GATE + ' polí a příště vyjede rovnou na ni.'); return k;
   }
   return null;
 }

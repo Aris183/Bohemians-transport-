@@ -20,6 +20,7 @@ import { airGeom } from './air.js';
 import { gateHolds } from './crossing.js';
 import { driveSpeed } from './motion.js';
 import { liftHolds, nearBridge } from './lift.js';
+import { rememberStop, inherit } from './stopheir.js';
 import { notePickup } from './stoprating.js';
 import { isShip, sail, settleShip, moorShip, launchShip, waterPath, portStation, portLinks, shipProblem, anchorSpot } from './ships.js';
 import { isEv, evModel, drain, evForce, wantsCharge, plugIn, parkText, driveNote, depotPower, depotFix } from './ebus.js';
@@ -30,6 +31,7 @@ import { spend } from './buildings.js';
 import { book } from './finance.js';
 import { rectDist, groundAt, stW, stH, isWired, boxOf, stationAtTile, roomFactor } from './world.js';
 import { pickStand, fullTiles, inYard, busyAt, besideFree, PER_TILE } from './stands.js';
+import { stopTiles } from './world.js';
 import { townReach, townById } from './passengers.js';
 import { castleArrived } from './castles.js';
 import { cityArrive, cityBoard, cityBus, cityLoad, cityProblem } from './mhd.js';
@@ -320,6 +322,7 @@ const inTrip = k => new Set(ordersOf(k).map(o => o.id)).size;
 const listOf = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' a ' + l[l.length - 1];
 // Zastávka st se bourá: zmizí z tras. Vozidlo, kterému zbude míň než dvě různé zastávky, se vrátí do depa a hráč se to dozví. Příkazy si vozidlo pamatuje (k.lost) pro stavbu na stejném místě.
 export function stationGone(st) {
+  rememberStop(st);   // nová poblíž převezme její jméno a trasy (stopheir.js)
   const home = [], cut = [], idle = [];
   state.trucks.forEach(k => {
     const o = ordersOf(k); if (!o.some(q => q.id === st.id)) return;
@@ -336,14 +339,14 @@ export function stationGone(st) {
 }
 // Nová zastávka st: stojí-li na místě zbourané, vrátí se do tras, kde byla. Vrací větu do hlášky.
 export function stationBack(st) {
-  const back = [], hit = q => q.rail === !!st.rail && q.air === (st.heli ? 'heli' : !!st.air) && !!q.port === !!st.port && (st.rail || st.port || q.pax === (st.kind === 'pax')) && q.x < st.x + stW(st) && st.x < q.x + q.w && q.y < st.y + stH(st) && st.y < q.y + q.h;
+  const was = inherit(st), back = [], hit = q => (was && q.id === was.id) || q.rail === !!st.rail && q.air === (st.heli ? 'heli' : !!st.air) && !!q.port === !!st.port && (st.rail || st.port || q.pax === (st.kind === 'pax')) && q.x < st.x + stW(st) && st.x < q.x + q.w && q.y < st.y + stH(st) && st.y < q.y + q.h;
   state.trucks.forEach(k => {
     if (!k.lost || !k.lost.some(hit)) return;
     const o = ordersOf(k); k.lost.filter(hit).sort((a, b) => a.i - b.i).forEach(q => { const n = { id: st.id, full: q.full }; if (q.act) n.act = q.act; const at = Math.min(q.i, o.length); o.splice(at, 0, n); if (o.length > 1 && (k.oi || 0) >= at) k.oi = ((k.oi || 0) + 1) % o.length; });
     k.lost = k.lost.filter(q => !hit(q)); if (!k.lost.length) delete k.lost;
     k.path = []; if (inTrip(k) > 1) { if (k.lostBack && k.out) k.returning = false; delete k.lostBack; } back.push(vehName(k));
   });
-  return back.length ? ' Zpátky v trase: ' + listOf(back) + '.' : '';
+  return (was ? ' Převzala jméno <b>' + st.name + '</b>.' : '') + (back.length ? ' Zpátky v trase: ' + listOf(back) + '.' : '');
 }
 // Seznam zastávek, ze kterých jde vybrat i-tý příkaz (nákladní auto: sudé = nakládka, liché = vykládka).
 const candidates = (k, i) => { const o = ordersOf(k)[i]; return o && o.act && !o.via && !isShip(k) && !isTrain(k) && !isPax(k) ? [...stationsOf('load', false), ...stationsOf('unload', false)].sort((a, b) => a.id - b.id) : orderList(k, i % 2 === 0 ? 'from' : 'to'); };   // překládací příkaz smí na libovolnou nákladní zastávku
@@ -736,6 +739,14 @@ function stepPlane(k) {
   const to = curStop(k); if (to && to.air && to.id !== here.id) { k.wait = 0; departTo(k, m, here, to); }
 }
 // Vozidlo stojí na zastávce svého příkazu: nakládka, vykládka, překládka.
+// Auto k čeká na zastávce st na zboží a jiné sem veze náklad, ale nemá kam zajet: k uvolní místo, objede kousek silnice a zařadí se znovu (příkaz se nemění). Jinak by třeba auta na ocel nepustila k huti rudu a uhlí.
+const DETOUR = 7, brings = (w, st) => w.out && w.load > 0 && !isTrain(w) && !isPlane(w) && !isHeli(w) && !isShip(w) && !isPax(w) && !toSource(w) && (curOrder(w) || {}).id === st.id;
+function giveWay(k, st) {
+  if (isShip(k) || !stopTiles(st).every(q => busyAt(null, q) >= PER_TILE)) return;
+  if (!state.trucks.some(w => w !== k && brings(w, st) && w.path.length && !w.v && (w.queue || 0) > 0 && Math.abs(w.x - k.x) + Math.abs(w.y - k.y) < DETOUR + 6)) return;
+  const to = nextStop(k), rx = Math.round(k.x), ry = Math.round(k.y), p = to && to.id !== st.id && routeToStation(k, to, rx, ry).path; if (!p || p.length < 3) return;
+  k.path = setOut(k, p.slice(0, Math.min(DETOUR, p.length - 1)), 0); k.wait = 0;
+}
 function serveStop(k, st) {
   if (isTrain(k)) trainAtStop(k, st, nextStop(k) || st);
   else if (isPax(k)) busAtStop(k, st, nextStop(k) || st);
@@ -743,7 +754,7 @@ function serveStop(k, st) {
   else if (toSource(k)) {   // nakládka: doplňuje se, dokud není plno; po LOAD_WAIT_DAYS dnech odjede aspoň s tím, co má
     if (actOf(k) === 'pick') notePickup(st, k.cargo, k), pickFromStock(k, k.cargo, capOf(k) - k.load, st); else loadAt(k, st);   // „naložit ze skladu“ nebo ze zdroje u zastávky
     if (k.load >= capOf(k) || (!(curOrder(k) || {}).full && k.load > 0 && (k.ldw || 0) >= (isShip(k) ? SHIP.wait : LOAD_WAIT_DAYS))) { advance(k); k.ldw = 0; state.hudDirty = true; }   // full: čeká, dokud není plno
-    else { if (k.load > 0) k.ldw = (k.ldw || 0) + 1; k.wait = 20; }
+    else { if (k.load > 0) k.ldw = (k.ldw || 0) + 1; k.wait = 20; giveWay(k, st); }
   }
   else { unload(k, st); advance(k); }   // vykládka (nebo zastávka, kde není co dělat): jede dál
 }
