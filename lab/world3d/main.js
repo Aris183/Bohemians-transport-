@@ -89,8 +89,10 @@ export let now = 0;   // čas snímku: kamera v kabině i vozidla počítají po
 const Qn = { fine: 0, mid: 0, tree: 0, far: 0 }, v3 = new Vector3(); let todo = 0, last = performance.now(), nFrame = 0, sumMs = 0, tF = last, shN = 0; const auto = new AutoQuality('medium');
 function lodNow() { const q = QUALITY[view.quality]; Qn.fine = q.fine; Qn.mid = q.mid; Qn.tree = q.tree; Qn.far = Math.min(7000, rig.d * 3.2 + 900); scene.fog.near = Qn.far * 0.42; scene.fog.far = Qn.far; return Qn; }
 export function project(x, y, z, o) { v3.set(x, y, z).project(rig.cam); o.x = (v3.x + 1) / 2 * rig.w; o.y = (1 - v3.y) / 2 * rig.h; o.z = v3.z; return o; }
+// Odsazení stínu od povrchu roste s velikostí bodu mapy stínů: zblízka pár centimetrů, aby stín navazoval i pod autem a letadlem na zemi, z dálky víc, aby se plochy nestínily samy. Hloubka je jen kolem scény, ať je přesná.
+function shadowDepth(R, map) { const c = sun.shadow.camera, dot = 2 * R / map, D = R * 1.05 + 160; c.near = Math.max(10, 1000 - D); c.far = 1000 + D; c.updateProjectionMatrix(); sun.shadow.bias = -(0.04 + dot * 0.45) / (c.far - c.near); sun.shadow.normalBias = 0.02 + dot * 0.8; }
 function shadows(q) {   // slunce svítí na okolí cíle kamery; mapa stínů se posouvá po celých bodech, aby se okraje nechvěly
-  if (!q.shadow) return; const c = sun.shadow.camera, R = Math.min(q.shadow, Math.max(70, rig.d * 0.75)); if (Math.abs(c.right - R) > R * 0.12) { c.left = c.bottom = -R; c.right = c.top = R; c.near = 10; c.far = 2200; c.updateProjectionMatrix(); }
+  if (!q.shadow) return; const c = sun.shadow.camera, R = Math.min(q.shadow, Math.max(70, rig.d * 0.75)); if (Math.abs(c.right - R) > R * 0.12) { c.left = c.bottom = -R; c.right = c.top = R; shadowDepth(R, q.map); }
   const s = 2 * c.right / q.map * 4, f = rig.d * 0.12, x = Math.round((rig.x - Math.cos(rig.az) * f) / s) * s, z = Math.round((rig.z - Math.sin(rig.az) * f) / s) * s; sun.target.position.set(x, 0, z); sun.position.set(x + SUN.x * 1000, SUN.y * 1000, z + SUN.z * 1000); sun.target.updateMatrixWorld(); if (shN++ % q.every === 0) gl.shadowMap.needsUpdate = true;
 }
 function frame(t) {

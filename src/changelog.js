@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.221', d: '27. 12. 2026', name: 'Stíny bez děr', items: [
+    'Stíny <b>letadel, aut a domů</b> u země už nemají díry a navazují přímo na kola a zdi. Dřív se stín vykreslil celý, až když se letadlo zvedlo.',
+    '<b>Mosty, lodě a stromy vrhají stín i na vodu.</b>',
+  ] },
   { v: '0.220', d: '27. 12. 2026', name: 'Klepnutí na vozidlo se trefí', items: [
     'Vozidlo ve 3D vybereš klepnutím <b>kamkoli na něj</b>, i na kabinu, konec korby nebo kterýkoli vagón. Dřív se počítal jen střed a zblízka se klepnutí často minulo.',
     'U <b>jedoucího vozidla</b> rozhoduje okamžik dotyku, takže panel otevřeš i při zrychlené hře.',

@@ -455,6 +455,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `../tools/smoke-rozliti.js` | Samovolné rozlití vody: Snížit u břehu, Srovnat z vody a ze země, zničená silnice a koleje, tah ve 3D. |
 | `../tools/smoke-hodnoceni.js` | Hodnocení zastávek: častý odvoz, opuštěná zastávka, úbytek lidí, panely. |
 | `../tools/smoke-kadel.js` | Podněty testera: čekající auto uvolní zastávku, dědění jména zastávky, výjezd z garáže na silnici. |
+| `../tools/smoke-stiny.js` | Stíny ve 3D: kolem každého druhu objektu porovná spočtený stín se skutečným obrazem (díry, falešné stíny). |
 | `../tools/smoke-klepani.js` | Klepání na vozidla ve 3D: podíl zásahů po celé ploše, jedoucí auto, chvějící se prst, tah mapy. |
 | `../tools/smoke-controls.js` | Kontrola ovládání: zbouraná a znovu postavená zastávka v trase, výkup kolejí v mínusu, zpráva nezakrývá panel, trasa a délka hotového vlaku, nechtěný oblouk. |
 | `../tools/smoke-build3d.js` | Stavění ve 3D světě: tahy dotykem i myší, stejný výsledek jako ve 2D, zákazy, bourání, kamera dvěma prsty, zrušení tahu, uložení. |
