@@ -214,7 +214,7 @@ export function buildTestWorld() {
     note('depo souběh S', put('depot', 69, 58)); note('depo souběh J', put('depot', 69, 61));
     [[58, 59], [61, 60]].forEach(([dy, y]) => { note('autobus souběh ' + y, buyBus(state.depots.find(d => d.x === 69 && d.y === dy))); state.trucks[state.trucks.length - 1].orders = [66, 90].map(x => ({ id: state.stations.find(s => s.x === x && s.y === y).id })); }); }
   { const d = state.depots.find(d => d.x === 51 && d.y === 34), l = [48, 62].map(x => state.stations.find(q => q.x === x && q.y === (x > 60 ? 29 : 33))); if (d && l.every(Boolean)) { note('autobus vysoký most', buyBus(d)); state.trucks[state.trucks.length - 1].orders = l.map(q => ({ id: q.id })); } }   // jezdí přes vysoký most
-  state.firm.garage = { own: ['praga_alfa', 'tatra_87', 'skoda_120', 'wikov_kapka'] };   // garáž (garage.js) se všemi auty
+  state.firm.garage = { own: ['praga_alfa', 'tatra_87', 'skoda_120', 'wikov_kapka', 'skoda_popular', 'tatra_603', 'skoda_1000mb'] };   // garáž (garage.js) se všemi auty
   // ---- sídlo firmy (hq.js): třetí stupeň, každý další měsíc o stupeň vyroste (hodnota firmy na to stačí) ----
   { let best = null; for (let y = 2; y < 30; y++) for (let x = 2; x < 40; x++) { const d = Math.hypot(x - 24, y - 11); if ((!best || d < best[2]) && canPlace('hq', x, y).ok) best = [x, y, d]; } note('sídlo firmy', best ? put('hq', best[0], best[1]) : 'nenašlo se místo'); if (state.firm.hq) state.firm.hq.lv = 3; state.firm.name = 'Bohemia Trans'; state.firm.logo = 3; state.firm.color = 1; }
   // ---- historické město s náměstím, turistická linka na Karlštejn a ukázka pražských památek (x 70–94, y 62–72); x 1–53, y 71–81 musí zůstat volné pro testy ----
