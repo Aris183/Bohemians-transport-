@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.192', d: '25. 12. 2026', name: 'Nádraží jde rozšířit', items: [
+    'Táhni nástrojem <b>Nádraží</b> na dotek hotového nádraží a <b>zvětší se</b>: do délky, nebo o další kolej vedle. Stačí i klepnout na jedno pole vedle něj.',
+    'Nové nádraží přitom nevznikne. Zůstane název, čekající zboží i trasy vlaků a <b>zvětší se dosah</b>.',
+    'Rozjezdy kolejí na koncích se posunou samy, u elektrifikovaného nádraží se natáhne i trolej.',
+    'Nádraží je vždy obdélník, chybějící pole se doplní samo. Když to nejde (silnice, voda, výš stojící terén, víc než 8 kolejí), náhled řekne proč.',
+  ] },
   { v: '0.191', d: '25. 12. 2026', name: 'Semafor svítí jen dopředu', items: [
     'Světlo semaforu je ve 3D vidět <b>jen z přední strany</b>, tedy tak, jak ho vidí přijíždějící vlak. Zezadu je jen holá hlava, takže hned poznáš, kterým směrem semafor platí.',
   ] },

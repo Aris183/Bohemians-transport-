@@ -11,9 +11,9 @@ import { portSpot, snapPort, nearPort, dockOf, portStation, portLinks, portsReac
 import { planPline, commitPline, subSpot, snapSub, addSub, removeSub, removeLineAt, lineBlocks, subLines, plantLines, tileNote, touchPower, SUB_HELP, exportSpot, snapExport, addExport, removeExport, exportLines, exportHint, EXPORT_HELP, useLines, townPower, addRenew, removeRenew, renewLines, RENEW_HELP } from './power.js';
 import { renewSpot, renewHint } from './renew.js';
 import { joinRails, joinRoads, nearMiss, joinStation, clearCuts, splitStation } from './raillinks.js';
-import { planSignal, toggleSignal, removeSignalAt, railsTouched } from './traffic.js';
+import { planSignal, toggleSignal, removeSignalAt, railsTouched, signalSpot } from './traffic.js';
 import { planKind, bridgeKind } from './lift.js';
-import { DOORS, tileCorners, stationAtTile, stW, stH, inMap, isCut, isRailPassable, railLaneAxis, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, laneAxis, roadJoined, isFlat, tileBase, dgBit, slopeAxis, roadSlopeOk, rawCorners, canFound, foundCost, foundLevel, bridgeAxis, countTiles, isRamp, edgeLevel } from './world.js';
+import { DOORS, tileCorners, stationAtTile, stW, stH, inMap, isCut, isRailPassable, railLaneAxis, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, laneAxis, roadJoined, isFlat, tileBase, dgBit, slopeAxis, roadSlopeOk, rawCorners, canFound, foundCost, foundLevel, bridgeAxis, countTiles, isRamp, edgeLevel, railJoined } from './world.js';
 import { railProfile, isDiag, nearSlope, longClimb, FILL_MAX, CLIMB_MAX } from './railslope.js';
 import { railPath } from './railpath.js';
 import { T_MAX } from './curves.js';
@@ -276,7 +276,51 @@ function ladderTiles(o, axis, len, tracks) {
   });
   return out;
 }
+// Tah na dotek hotového nádraží (nebo přes něj) ho zvětší: do délky i o další koleje. Nádraží je vždy obdélník, takže co do něj chybí, se doplní samo.
+// Číslo, název, čekající zboží i místo v trasách zůstanou. Vrací plán jako planStation (navíc ext = zvětšené nádraží, wire = pole, kam patří trolej), nebo null, když tah žádného nádraží nesahá.
+function planExtend(tiles, mode) {
+  const B0 = l => ({ x0: Math.min(...l.map(t => t.x)), y0: Math.min(...l.map(t => t.y)), x1: Math.max(...l.map(t => t.x)), y1: Math.max(...l.map(t => t.y)) }), b = B0(tiles), near = [];
+  for (const s of state.stations) if (s.rail) {   // sousedí hranou (ne jen rohem) nebo se překrývá
+    const x1 = s.x + stW(s) - 1, y1 = s.y + stH(s) - 1, gx = Math.max(b.x0 - x1, s.x - b.x1, 0), gy = Math.max(b.y0 - y1, s.y - b.y1, 0); if (gx + gy <= 1) near.push({ s, x1, y1 });
+  }
+  if (!near.length) return null; let first = null;
+  for (const { s, x1, y1 } of near.sort((p, q) => q.s.len * (q.s.tracks || 1) - p.s.len * (p.s.tracks || 1) || p.s.id - q.s.id)) {
+    const o = { x: Math.min(b.x0, s.x), y: Math.min(b.y0, s.y) }, w = Math.max(b.x1, x1) - o.x + 1, h = Math.max(b.y1, y1) - o.y + 1, axis = s.axis === 'y' ? 'y' : 'x', len = axis === 'x' ? w : h, tracks = axis === 'x' ? h : w, L = tileTop(s.x, s.y);
+    const old = [], add = [], inU = (x, y) => x >= o.x && y >= o.y && x < o.x + w && y < o.y + h; for (let y = o.y; y < o.y + h; y++) for (let x = o.x; x < o.x + w; x++) (x >= s.x && y >= s.y && x <= x1 && y <= y1 ? old : add).push({ x, y });
+    const no = (msg, cost = 0) => ({ ok: false, msg: '<b>' + s.name + '</b> se takhle zvětšit nedá: ' + msg, cost, tiles: tiles.map(t => ({ x: t.x, y: t.y, ok: false })), poor: cost > 0 }), side = axis === 'x' ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]];
+    const why = !add.length ? 'táhni i na pole <b>vedle</b> něj.' : tracks > MAX_TRACKS ? 'mělo by víc než ' + MAX_TRACKS + ' kolejí.'
+      : add.some(t => !inMap(t.x, t.y) || !landOk(t.x, t.y) || state.road[t.y][t.x] || state.bld[t.y][t.x] || state.bridge[t.y][t.x] || state.tunnel[t.y][t.x]) ? 'nádraží je vždy <b>obdélník</b> a na některém jeho poli je voda, silnice, budova nebo most.'
+      : add.some(t => state.dg[t.y][t.x] || state.rail[t.y][t.x] === 2 || isRamp(t.x, t.y)) ? 'v cestě je <b>šikmá kolej</b> nebo násep.'
+      : add.some(t => state.rail[t.y][t.x] && side.some(([dx, dy]) => !inU(t.x + dx, t.y + dy) && inMap(t.x + dx, t.y + dy) && railJoined(t.x, t.y, dx, dy))) ? 'z koleje tam <b>odbočuje jiná trať nebo depo</b>.'
+      : add.some(t => topOf(t.x, t.y) > L) ? 'terén je tam <b>výš</b> než nástupiště.' : add.some(t => L - Math.min(...rawCorners(t.x, t.y)) > 2) ? 'terén je tam o <b>víc než 2 výšky níž</b>.' : '';
+    if (why) { first = first || no(why); continue; }
+    const lad = tracks > 1 ? ladderTiles(o, axis, len, tracks) : [], wired = old.every(t => state.wire[t.y][t.x]), wire = wired ? [...add, ...lad].filter(t => !state.wire[t.y][t.x]) : [], fresh = add.filter(t => !state.rail[t.y][t.x]).length;
+    const joined = tracks < 2 || [-1, len].some(a => [...Array(tracks).keys()].every(r => { const x = axis === 'x' ? o.x + a : o.x + r, y = axis === 'x' ? o.y + r : o.y + a; return inMap(x, y) && (state.rail[y][x] || lad.some(t => t.x === x && t.y === y)); }));   // má aspoň jeden konec koleje přede všemi nástupišti?
+    const wood = [...add, ...lad].reduce((c, t) => c + woodCost(t.x, t.y), 0), cost = add.length * COST[mode] + add.reduce((c, t) => c + foundCost(t.x, t.y, L, COST.foundation), 0) + (fresh + lad.length) * COST.rail + wood + wire.length * COST.wire;
+    if (cost > state.money) return { ...no('stojí to <b>' + cost + ' Kč</b> a tolik peněz nemáš.', cost) };
+    const info = stationInfo(o.x, o.y, w, h, { rail: true }, cost), note = '<b>Rozšíří ' + s.name + '</b> na ' + fields(len) + ' × ' + tracks + (tracks === 1 ? ' kolej' : tracks < 5 ? ' koleje' : ' kolejí') + '.' + (joined ? '' : ' Na konce se nevejdou rozjezdy, nové koleje pak napoj sám.') + '<br>';
+    return { ok: true, msg: '', cost, tiles: add.map(t => ({ ...t, ok: true })), kind: 'rail', axis, len, tracks, ladder: lad, wood, o, w, h, L, fresh, info: note + info, ext: s, old, wire };
+  }
+  return first;
+}
+// Zvětší nádraží podle plánu z planExtend.
+function extendStation(p) {
+  const s = p.ext, bare = railless([...p.tiles, ...p.ladder]), dx = s.x - p.o.x, dy = s.y - p.o.y, shift = p.axis === 'x' ? dy : dx, sel = state.infoSel && state.infoSel.x === s.x && state.infoSel.y === s.y; [...p.tiles, ...p.ladder].forEach(t => clearWood(t.x, t.y));
+  splitStation({ x: p.o.x, y: p.o.y, axis: p.axis }, p.w, p.h);   // dosavadní rozjezd se mění v nástupiště: koleje v něm už nejsou spojené napříč
+  p.tiles.forEach(t => { if (!state.rail[t.y][t.x]) state.rail[t.y][t.x] = 1; state.fnd[t.y][t.x] = p.L + 1; state.hole[t.y][t.x] = 0; state.bld[t.y][t.x] = B.RSTOP; }); [...p.tiles, ...p.old].forEach(t => { state.org[t.y][t.x] = { x: p.o.x, y: p.o.y }; }); p.ladder.forEach(t => { state.rail[t.y][t.x] = 1; });
+  Object.assign(s, { x: p.o.x, y: p.o.y, len: p.len, tracks: p.tracks, axis: p.axis }); state.trucks.forEach(k => { if (k.resv && k.resv.id === s.id) k.resv.row += shift; if (k.out) k.path = []; }); if (sel) state.infoSel = { x: s.x, y: s.y };
+  joinStation(p, bare); p.wire.forEach(t => { state.wire[t.y][t.x] = 1; }); if (p.wire.length) touchPower(); railsTouched();
+  const edge = [...p.tiles]; for (let r = 0; r < p.tracks; r++) for (const a of [-1, p.len]) edge.push(p.axis === 'x' ? { x: p.o.x + a, y: p.o.y + r } : { x: p.o.x + r, y: p.o.y + a });
+  const sigs = state.signals.filter(q => edge.some(t => t.x === q.x && t.y === q.y) && (state.bld[q.y][q.x] || !signalSpot(q.x, q.y))); sigs.forEach(q => removeSignalAt(q.x, q.y));   // semafor v nástupišti ani na nové výhybce stát nesmí
+  spend(p.cost, p.tiles[0].x, p.tiles[0].y);
+  return '<b>' + s.name + '</b> je teď větší: ' + fields(p.len) + ' × ' + p.tracks + (p.tracks === 1 ? ' kolej' : p.tracks < 5 ? ' koleje' : ' kolejí') + ' za ' + p.cost + ' Kč' + (p.wire.length ? ' i s trolejí' : '') + '. Vejde se parní lokomotiva a ' + wagonsFit(p.len, { kind: 'steam' }) + ' vagónů.' + (sigs.length ? ' Zrušené semafory v cestě: ' + sigs.length + '.' : '') + ' ' + railNote(p.o.x, p.o.y, p.w, p.h);
+}
 export function planStation(tiles, mode) {
+  const e = planExtend(tiles, mode); if (e && (e.ok || e.poor)) return e;
+  const p = planNew(tiles, mode); if (!e) return p; if (!p.ok) return { ...p, msg: e.msg };
+  return { ...p, apart: e.msg, info: '⚠️ Vznikne nové nádraží. ' + e.msg + '<br>' + p.info };
+}
+function planNew(tiles, mode) {
   const st = STATION_TYPES[mode], n = tiles.length, mark = ok => tiles.map(t => ({ x: t.x, y: t.y, ok }));
   const fail = msg => ({ ok: false, msg, cost: 0, tiles: mark(false) });
   const bx0 = Math.min(...tiles.map(t => t.x)), bx1 = Math.max(...tiles.map(t => t.x)), by0 = Math.min(...tiles.map(t => t.y)), by1 = Math.max(...tiles.map(t => t.y)), BW = bx1 - bx0 + 1, BH = by1 - by0 + 1;
@@ -302,14 +346,14 @@ export function planStation(tiles, mode) {
   return { ok: true, msg: '', cost, tiles: mark(true), kind, axis, len, tracks, ladder: lad, wood, o, w, h, L, fresh: fresh.length, info: stationInfo(o.x, o.y, w, h, { rail: true }, cost) };
 }
 function buildStation(tiles, mode) {
-  const p = planStation(tiles, mode); if (!p.ok) return p.msg;
+  const p = planStation(tiles, mode); if (!p.ok) return p.msg; if (p.ext) return extendStation(p);
   const id = state.nextStationId++, bare = railless([...tiles, ...p.ladder]);
   [...tiles, ...p.ladder].forEach(t => clearWood(t.x, t.y));
   tiles.forEach(t => { if (!state.rail[t.y][t.x]) state.rail[t.y][t.x] = 1; state.fnd[t.y][t.x] = p.L + 1; state.bld[t.y][t.x] = B.RSTOP; state.org[t.y][t.x] = { x: p.o.x, y: p.o.y }; });
   p.ladder.forEach(t => { state.rail[t.y][t.x] = 1; });
   state.stations.push({ id, x: p.o.x, y: p.o.y, kind: p.kind, size: 1, len: p.len, tracks: p.tracks, axis: p.axis, rail: true, name: 'Nádraží ' + id }); joinStation(p, bare); const back = stationBack(state.stations[state.stations.length - 1]);
   spend(p.cost, p.o.x, p.o.y); state.trucks.forEach(k => { if (k.out) k.path = []; });
-  return 'Postaveno <b>Nádraží ' + id + '</b> (' + (p.tracks > 1 ? p.tracks + ' koleje vedle sebe × ' : '') + fields(p.len) + (p.ladder.length ? ', rozjezdy kolejí na koncích za ' + p.ladder.length * COST.rail + ' Kč' : '') + woodNote(p.wood) + ', vejde se parní lokomotiva a ' + wagonsFit(p.len, { kind: 'steam' }) + ' vagónů (kratší lokomotiva víc) za ' + p.cost + ' Kč). ' + railNote(p.o.x, p.o.y, p.w, p.h) + back;
+  return 'Postaveno <b>Nádraží ' + id + '</b> (' + (p.tracks > 1 ? p.tracks + ' koleje vedle sebe × ' : '') + fields(p.len) + (p.ladder.length ? ', rozjezdy kolejí na koncích za ' + p.ladder.length * COST.rail + ' Kč' : '') + woodNote(p.wood) + ', vejde se parní lokomotiva a ' + wagonsFit(p.len, { kind: 'steam' }) + ' vagónů (kratší lokomotiva víc) za ' + p.cost + ' Kč). ' + railNote(p.o.x, p.o.y, p.w, p.h) + back + (p.apart ? ' ' + p.apart : '');
 }
 
 // ---- budovy s náhledem: zastávky a depo ----
@@ -1065,7 +1109,7 @@ export function planLine(mode, tiles) {
   }
   if (mode === 'railStation') {   // nádraží: celá čára je buď v pořádku, nebo ne
     const sp = planStation(tiles, mode);
-    return { mode, tiles: sp.tiles, cost: sp.cost, ok: sp.ok ? tiles.length : 0, station: sp };
+    return { mode, tiles: sp.tiles, cost: sp.cost, ok: sp.ok ? sp.tiles.length : 0, station: sp };
   }
   if (mode === 'tunnel' || mode === 'railTunnel') {   // tunel: celá čára je buď v pořádku, nebo ne
     const tp = planTunnel(tiles, mode === 'railTunnel');
