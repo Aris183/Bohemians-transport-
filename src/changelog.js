@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.207', d: '26. 12. 2026', name: 'První úkoly příběhu', items: [
+    'Na skutečné mapě Česka a Československa je vpravo nahoře tlačítko <b>📖 Úkoly</b>. Starý výpravčí tam má pro tebe tři úkoly: první fůru uhlí, autobus do Prahy a turisty na Karlštejn.',
+    'U každého úkolu vidíš postup a tlačítko <b>Ukázat na mapě</b>. Po splnění se dozvíš kousek historie.',
+    'Úkoly nemají časový limit ani trest. Je to první ochutnávka připravovaného příběhu.',
+  ] },
   { v: '0.206', d: '26. 12. 2026', name: 'Garáž a vlastní auta pro zábavu', items: [
     'V sídle firmy je <b>🚗 Garáž</b>. Koupíš si do ní osobní auta: Praga Alfa (od roku 1913), Tatra 87 (1937) a Škoda 120 (1976).',
     'Tlačítkem <b>🔑 Vyjet od sídla</b> do auta rovnou sedneš a jezdíš, kam chceš.',

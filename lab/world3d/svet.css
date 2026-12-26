@@ -95,3 +95,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #c9dcea; fon
 }
 #top #full { order: 9; } #top #full[hidden] { display: none; }   /* celá obrazovka: jen když není zapnutá */
 #top:has(#full:not([hidden])) #fps { top: calc(58px + env(safe-area-inset-top)); }   /* FPS pod tlačítkem ⛶ */
+/* Úkoly starého výpravčího (story3.js) */
+#storyB { position: fixed; right: calc(8px + env(safe-area-inset-right)); top: calc(70px + env(safe-area-inset-top)); width: 44px; height: 44px; min-height: 0; padding: 0; border: 1px solid rgba(255, 255, 255, .16); border-radius: 9px; font-size: 20px; background: rgba(27, 36, 34, .82); } #storyB[hidden], .ride #storyB { display: none; }
+#storyB.new::after { content: ''; position: absolute; right: -4px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: #f2b632; }
+#ov .tasks { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-bottom: 8px; } #ov .task { display: flex; flex-direction: column; padding: 8px 10px; border-radius: 10px; background: #2b3934; } #ov .task.done { background: #2c4a35; } #ov .task p { flex: 1; margin: 4px 0 6px; } #ov .task small { margin: 3px 0 6px; opacity: .85; } #ov .task button { min-height: 44px; background: #33443d; }
+#ov .task .bar { height: 7px; border-radius: 4px; overflow: hidden; background: rgba(0, 0, 0, .35); } #ov .task .bar u { display: block; height: 100%; background: #f2b632; } #ov .tasks + button { width: 100%; min-height: 44px; background: #3f7a4a; }
