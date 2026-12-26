@@ -4,6 +4,7 @@
 // Hraniční rozvodny: state.exports = [{ x, y, mwh, last }] (budova B.EXPORT, 1×1 na okraji mapy). Prodávají přebytek sousedům, viz „prodej sousedům“ níže.
 // Odběratelé: podniky (POWER_USE v config.js) a města. Vedení končí přímo u podniku, nebo u kteréhokoli domu města (připojí celé město). Viz „spotřeba podniků a měst“ níže.
 // Co je s čím spojené, se počítá jen po změně staveb (mezipaměť s podpisem), výkon a spotřeba jednou za ekonomický krok (1 s při ×1).
+import { bonus, serviceOf } from './stoprating.js';   // dobře obsluhovaná zastávka = větší výroba
 import { czk } from './currency.js';
 import { state, notify } from './state.js';
 import { N, NY, T, B, SIZE, COST, DEMOLISH_COST, POWER, EXPORT, RATE, RENEW, renewOf, MWH_PER_COAL, POWER_USE, DAY_TICKS, INDUSTRY_TYPES, industryOfCode, levelOf } from './config.js';
@@ -140,7 +141,7 @@ export const fullRate = () => 1 + POWER.early * (1 - steamGone());   // rychlost
 export function workRate(m) { const b = bareRate(), i = powerNet().termAt(m); return i ? b + (fullRate() - b) * got(i, m) : b; }
 // Kolik kusů podnik v tomto kroku zvládne; zlomky se střádají v m.ef.
 export function workOut(m) {
-  const n = levelOf(m).out, r = workRate(m); if (r === 1) return n;
+  const n = levelOf(m).out, r = workRate(m) * bonus(serviceOf(m)); if (r === 1) return n;
   const e = (m.ef || 0) + n * r, k = Math.floor(e + 1e-6); m.ef = Math.round((e - k) * 1000) / 1000; return k;
 }
 const pctOf = v => Math.round(v * 100) + ' %';

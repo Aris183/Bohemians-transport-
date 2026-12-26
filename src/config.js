@@ -354,3 +354,12 @@ export const AIR = { cruiseZ: 3, gateZ: 1.9, approach: 6, fareBase: 8, fareTile:
 // year = od kdy se staví heliport (první vrtulník v prodeji, eras.js). Výšky a vzdálenosti jsou v polích: hoverZ = výška nad plochou, cruiseZ = cestovní výška, ring = poloměr čekacího kroužku, claim = odkud si zamlouvá plochu.
 // accel = za kolik kroků (20 = 1 s při ×1) se rozletí naplno, climb a tow = stoupání a tažení na plochu za krok při PACE 1, fare = násobek jízdného proti autobusu, mailFare = násobek platby za poštu proti poštovnímu autu.
 export const HELI = { year: 1958, hoverZ: 0.9, cruiseZ: 1.8, ring: 2, claim: 5, accel: 60, climb: 0.035, tow: 0.016, fare: 4, mailFare: 2.8 };
+
+// Hodnocení zastávek (stoprating.js). often = [kroků od poslední nakládky, body]: 1 krok = 1 s při ×1. Dohromady nejvýš 100 bodů.
+export const STOP_RATING = {
+  start: 60, often: [[15, 50], [30, 37], [60, 20], [105, 10], [180, 0]], wait: 20, crowd: 10, speed: 15, state: 15,
+  stock: 300,     // tolik kusů u podniku = plno
+  pace: 0.4,      // o kolik bodů se hodnocení nejvýš posune za krok
+  loss: 0.02,     // při 0 % ubude za krok tenhle díl čekajících, při 50 % nic
+  gone: 360, forget: 1440,   // po tolika krocích bez nakládky se přestane počítat vozidlo / zmizí celé hodnocení
+};

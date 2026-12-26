@@ -1,4 +1,5 @@
 // Herní čas a hlavní krok simulace. Nezná nic o kreslení ani o stránce.
+import { ratingStep } from './stoprating.js';
 import { SPEEDS, START_YEAR, DAY_TICKS, POWER, RENEW, WIRE_YEAR } from './config.js';
 import { yearOf, introducedIn, eraOf, VEHICLES, SELLOUT } from './eras.js';
 import { state, notify } from './state.js';
@@ -48,6 +49,7 @@ function econTick() {
     if (state.day % 360 === 0) { checkTruckAges(); newYear(); nuclearYear(); }   // 1. ledna
     damsDaily();
   }
+  ratingStep();                                  // hodnocení zastávek (stoprating.js)
   dailyProduction(); jobsDaily();
   dailyPassengers();                             // noví cestující na osobních zastávkách
   if (newDay && state.day % 30 === 0) rollGrowthMonth();   // měsíční dodávky městům se uzavřou
