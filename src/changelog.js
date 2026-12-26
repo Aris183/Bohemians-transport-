@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.218', d: '27. 12. 2026', name: 'Hodnocení zastávek: dobrá linka přiveze víc', items: [
+    'Každá zastávka má <b>hodnocení 0 až 100 %</b> zvlášť pro uhlí, cestující, poštu a další náklad. Uvidíš ho v jejím panelu i s důvody, proč je takové.',
+    'Zvedá ho <b>častá nakládka</b> (nejvíc), málo čekajícího zboží, rychlé a zachovalé vozidlo. Rychlost se srovnává s tím, co se v té době prodává.',
+    'Nad 50 % podnik vyrábí víc a chodí víc lidí, při 100 % <b>o polovinu víc</b>. Pod 50 % čekající zboží a lidé ubývají.',
+    'Zastávka, kde se ještě nenakládalo, hodnocení nemá a nic se u ní nemění. Na <b>letišti</b> dobré hodnocení lidi nepřidává.',
+  ] },
   { v: '0.217', d: '27. 12. 2026', name: 'Voda se rozlije sama a větší zastávky pojmou víc', items: [
     'Když nástrojem <b>Snížit</b> stáhneš zem u řeky nebo jezera až na hladinu, voda se tam rozlije sama. Náhled ukáže zalitá pole modře.',
     '<b>Srovnat</b> udělá totéž, když tah začneš ve vodě. Tahem ze země zůstane břeh suchý, třeba na místo pro přístav.',

@@ -16,6 +16,7 @@ import { joinRails, joinRoads, nearMiss, joinStation, clearCuts, splitStation } 
 import { planSignal, toggleSignal, removeSignalAt, railsTouched, signalSpot } from './traffic.js';
 import { planKind, bridgeKind } from './lift.js';
 import { PAX_WAIT_MAX, MAIL_WAIT_MAX } from './config.js';
+import { ratingLines, serviceLine } from './stoprating.js';
 import { joinsAt, addPart, absorb, dropPart, mergeable, between, sameKind, fits, PER_TILE, PARTS, SIDE } from './stands.js';
 import { stopTiles, roomFactor, boxOf, DOORS, tileCorners, stationAtTile, stW, stH, inMap, isCut, isRailPassable, railLaneAxis, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, laneAxis, roadJoined, isFlat, tileBase, dgBit, slopeAxis, roadSlopeOk, rawCorners, canFound, foundCost, foundLevel, bridgeAxis, countTiles, isRamp, edgeLevel, railJoined } from './world.js';
 import { railProfile, isDiag, nearSlope, longClimb, FILL_MAX, CLIMB_MAX } from './railslope.js';
@@ -755,6 +756,7 @@ export function describeTile(t) {
 const reachLine = st => { const c = townReach(st), t = townById(c.town); return [t && t.castle ? '<b>V dosahu:</b> hrad ' + t.name + ' · čeká ' + waitingText(st) : t ? '<b>V dosahu:</b> ' + c.pop + ' obyvatel (' + t.name + '), asi ' + paxPerMonth(c) + ' cestujících měsíčně · čeká ' + waitingText(st) : '<b class="neg">V dosahu nejsou domy</b>, cestující nepřijdou.']; };
 export function buildingInfo(o) {
   const r = infoOf(o), k = r && industryOfCode(state.bld[o.y][o.x]), m = POWER_USE[k] && state.inds[k].find(q => q.x === o.x && q.y === o.y);
+  const src = k && state.inds[k] && state.inds[k].find(q => q.x === o.x && q.y === o.y); if (src) r.lines.push(...serviceLine(src));   // hodnocení zastávky, která odtud odváží (stoprating.js)
   if (m) r.lines.push(...useLines(m));   // proud podniku
   return r;
 }
@@ -922,6 +924,7 @@ function stationLines(st) {
   const lines = ['<b>Druh:</b> ' + (st.kind === 'rail' ? 'společné (zboží, cestující, pošta)' : st.kind === 'pax' ? 'osobní' : 'nákladní') + ', ' + (st.port ? 'přístav' : st.rail ? 'nádraží (na koleji)' : sz === 1 ? state.bld[st.y][st.x] === B.STOP ? 'průjezdná (na silnici)' : 'u cesty' : 'velká 2×2')];
   if (!st.port && !st.rail && !st.air && !st.heli && sz === 1) lines.push('<b>Stání:</b> ' + stopTiles(st).length * PER_TILE + ' vozidla naráz'.replace('vozidla', stopTiles(st).length > 2 ? 'vozidel' : 'vozidla') + (stopTiles(st).length < PARTS ? ' <small>(víc jich přidáš další ' + (st.kind === 'pax' ? 'osobní' : 'nákladní') + ' zastávkou těsně vedle)</small>' : ''));
   if (!st.air && !st.heli) { const f = roomFactor(st), pax = st.kind === 'pax' || st.kind === 'rail', load = st.kind !== 'pax'; lines.push('<b>Vejde se:</b> ' + [pax ? PAX_WAIT_MAX * f + ' cestujících a ' + MAIL_WAIT_MAX * f + ' ks pošty' : '', load ? CS_MAX * f + ' ks od každého zboží (překládka)' : ''].filter(Boolean).join(', ') + (st.port ? '' : ' <small>(větší zastávka pojme víc)</small>')); }
+  lines.push(...ratingLines(st, c => c === 'pax' ? 'cestující' : c === 'mail' ? 'pošta' : CARGO[c] ? CARGO[c].name : c));
   if (st.kind === 'pax') {
     const c = townReach(st), t = townById(c.town);
     if (st.rail) lines.push('<b>Délka:</b> ' + fields(st.len || 1) + ((st.len || 1) > 1 ? ' – vejde se parní lokomotiva a ' + wagonsFit(st.len, { kind: 'steam' }) + ' vagónů' : ''));

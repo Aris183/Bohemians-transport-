@@ -4,6 +4,7 @@ import { state } from './state.js';
 import { rectDist, boxOf } from './world.js';
 import { noteTown } from './growth.js';
 import { heatStep, workOut, WORK } from './power.js';
+import { bonus, serviceOf } from './stoprating.js';
 import { importStep } from './import.js';
 import { nuclearStep } from './nuclear.js';
 import { breweryStep } from './brewery.js';
@@ -30,7 +31,8 @@ export function dailyProduction() {
   state.inds.lumber.forEach(m => {
     if (!hasLoadStop(m, B.LUMBER)) return;   // bez zastávky se netěží
     const R = levelOf(m).radius;
-    for (let n = levelOf(m).out; n > 0; n--) {   // úroveň určuje, kolik kusů dřeva se vytěží za den
+    m.ef = (m.ef || 0) + levelOf(m).out * bonus(serviceOf(m)); let n = Math.floor(m.ef + 1e-6); m.ef = Math.round((m.ef - n) * 1000) / 1000;
+    for (; n > 0; n--) {   // úroveň určuje, kolik kusů dřeva se vytěží za den
     let best = null, bd = 99;
     for (let y = m.y - R; y < m.y + s + R; y++) for (let x = m.x - R; x < m.x + s + R; x++) {
       if (x < 0 || y < 0 || x >= N || y >= NY || state.stock[y][x] <= 0) continue;

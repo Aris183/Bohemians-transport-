@@ -20,6 +20,7 @@ import { airGeom } from './air.js';
 import { gateHolds } from './crossing.js';
 import { driveSpeed } from './motion.js';
 import { liftHolds, nearBridge } from './lift.js';
+import { notePickup } from './stoprating.js';
 import { isShip, sail, settleShip, moorShip, launchShip, waterPath, portStation, portLinks, shipProblem, anchorSpot } from './ships.js';
 import { isEv, evModel, drain, evForce, wantsCharge, plugIn, parkText, driveNote, depotPower, depotFix } from './ebus.js';
 import { roadGrip } from './weather.js';
@@ -481,6 +482,7 @@ function shareEarn(v, c, gain, st) {
 }
 // Nabere dřevo z lesní těžby u zastávky (z té s největší zásobou).
 function loadAt(k, st) {
+  notePickup(st, k.cargo, k);
   const want = capOf(k) - k.load, had = k.load;
   if (SOURCE[k.cargo]) {   // prkna, uhlí, kámen nebo cihly z podniku u zastávky (z toho s největší zásobou)
     const m = topSource(k.cargo, st), fld = SOURCE[k.cargo][2];
@@ -529,6 +531,7 @@ function busAtStop(k, st, other) {
     }
   }
   const dest = stationTown(other), pool = isMail(k) ? 'mail' : 'pax';
+  if (k.load < capOf(k) && (dest !== null && dest !== stationTown(st) || cityBus(k))) notePickup(st, pool, k);   // hodnocení zastávky (stoprating.js)
   if (dest !== null && dest !== stationTown(st) && st[pool] && st[pool][dest] && k.load < capOf(k)) {
     if (!k.load) { k.trip = 0; k.board = { x: st.x, y: st.y }; k.dest = dest; }
     const n = Math.min(capOf(k) - k.load, st[pool][dest]);
@@ -609,7 +612,7 @@ function trainAtStop(k, st, other) {
     const route = ordersOf(k).map(q => stationTown(stationById(q.id) || st));   // města na trase
     ws.forEach(w => { if (w.load > 0 && isFr(w) && act === 'drop') dropToStock(k, w, st, w.load); else if (w.load > 0 && railAccepts(w, st)) railUnload(k, w, st); else if (w.load > 0 && (w.cargo === 'pax' || w.cargo === 'mail') && !route.includes(w.dest)) w.load = 0; });
   }
-  ws.forEach(w => { if (w.load < wagonOf(w.cargo).cap && canLoad(w)) { if (isFr(w) && act === 'pick') pickFromStock(w, w.cargo, wagonOf(w.cargo).cap - w.load, st); else railLoad(w, st, other); } });
+  ws.forEach(w => { if (w.load < wagonOf(w.cargo).cap && canLoad(w)) { notePickup(st, w.cargo, k); if (isFr(w) && act === 'pick') pickFromStock(w, w.cargo, wagonOf(w.cargo).cap - w.load, st); else railLoad(w, st, other); } });
   trainSync(k);
   if (fuelWaits(k, st, act)) {   // plný sklad paliva: vlak tu počká a dokládá, jak palivo ubývá, místo aby s nákladem jezdil dokola
     ws.forEach(w => { if (w.cargo === 'fuel' && w.load > 0 && sinkRoom('fuel', st) > 0) railUnload(k, w, st); }); trainSync(k); if (fuelWaits(k, st, act)) { k.wait = 20; return; }
@@ -738,7 +741,7 @@ function serveStop(k, st) {
   else if (isPax(k)) busAtStop(k, st, nextStop(k) || st);
   else if (actOf(k) === 'drop') { if (k.load > 0) dropToStock(k, k, st, k.load); k.ldw = 0; advance(k); }   // překládka: náklad do skladu zastávky
   else if (toSource(k)) {   // nakládka: doplňuje se, dokud není plno; po LOAD_WAIT_DAYS dnech odjede aspoň s tím, co má
-    if (actOf(k) === 'pick') pickFromStock(k, k.cargo, capOf(k) - k.load, st); else loadAt(k, st);   // „naložit ze skladu“ nebo ze zdroje u zastávky
+    if (actOf(k) === 'pick') notePickup(st, k.cargo, k), pickFromStock(k, k.cargo, capOf(k) - k.load, st); else loadAt(k, st);   // „naložit ze skladu“ nebo ze zdroje u zastávky
     if (k.load >= capOf(k) || (!(curOrder(k) || {}).full && k.load > 0 && (k.ldw || 0) >= (isShip(k) ? SHIP.wait : LOAD_WAIT_DAYS))) { advance(k); k.ldw = 0; state.hudDirty = true; }   // full: čeká, dokud není plno
     else { if (k.load > 0) k.ldw = (k.ldw || 0) + 1; k.wait = 20; }
   }

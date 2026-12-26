@@ -9,6 +9,7 @@ import { adBoost } from './townwork.js';
 import { castles } from './sights.js';
 import { asPlace, castleHome, castleOf, touristStep } from './castles.js';
 import { rivalTakes, rivalOverflow } from './rivals.js';
+import { bonus, ratingOf } from './stoprating.js';
 import { dailyCity } from './mhd.js';
 
 export const townById = id => id < 0 ? (c => c ? asPlace(c) : null)(castles().find(c => c.id === -id)) : state.towns.find(t => t.id === id) || null;   // záporné číslo = hrad (castles.js)
@@ -72,7 +73,7 @@ export function dailyPassengers() {
       const served = servedTowns(st, pool, near, lines), dest = all.filter(d => served.has(d.id)), sum = dest.reduce((q, d) => q + d.w, 0);
       for (const id of Object.keys(st[pool])) if (!served.has(+id)) delete st[pool][id];   // kam nic nejezdí, tam nikdo nečeká (uvolní se místo na zastávce)
       if (!sum) return;
-      st[P.acc] = (st[P.acc] || 0) + c.pop / P.per / 30 * boost;
+      st[P.acc] = (st[P.acc] || 0) + c.pop / P.per / 30 * boost * (st.air ? 1 : bonus(ratingOf(st, pool)));
       let n = Math.floor(st[P.acc]); if (!n) return;
       const asked = n, rival = pool === 'pax' && !!state.rivals; st[P.acc] -= n; n = Math.min(n, P.max * roomFactor(st) - waitingTotal(st, pool)); if (rival) rivalOverflow(home.id, dest, sum, asked - Math.max(0, n));
       for (; n > 0; n--) {   // každý cestující (kus pošty) si vylosuje cíl podle vah
@@ -88,7 +89,7 @@ export function dailyPassengers() {
 }
 // Popis čekajících pro panel: „45 – Tábor 20, Písek 15, jinam 10“ (jména měst se neskloňují).
 export function waitingText(st, pool = 'pax') {
-  const total = waitingTotal(st, pool), max = POOLS[pool].max;
+  const total = waitingTotal(st, pool), max = POOLS[pool].max * roomFactor(st);
   if (!total) return '0';
   const list = Object.entries(st[pool]).sort((a, b) => b[1] - a[1]), top = list.slice(0, 3), rest = total - top.reduce((s, e) => s + e[1], 0);
   return total + (total >= max ? ' (plno)' : '') + ' – ' + top.map(([id, n]) => (townById(+id) || { name: '?' }).name + ' ' + n).join(', ') + (rest ? ', jinam ' + rest : '');

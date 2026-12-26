@@ -1,6 +1,7 @@
 // Městská doprava: cesty mezi dvěma osobními zastávkami téhož města, které spojuje stejný autobus.
 // Na zastávce čekají zvlášť (st.city = { číslo cílové zastávky: počet }), takže nezabírají místo lidem do jiných měst (st.pax). V autobuse jsou skupiny k.city = [{ to, n, x, y, t }]
 // (kam jedou, kolik jich je, kde nastoupili a kdy), k.load je počítá dohromady s ostatními. Jezdí se jen přímo: kdo nastoupí, vystoupí ve své zastávce, nepřestupuje.
+import { bonus, ratingOf } from './stoprating.js';
 import { CITY, NEAR, PAX_MIN_FACTOR, PAX_ONTIME_DAYS, PAX_ONTIME_SPEED, DAY_TICKS, RATE } from './config.js';
 import { state } from './state.js';
 import { stW, stH, roomFactor } from './world.js';
@@ -45,7 +46,7 @@ export function dailyCity(near, stop) {
     const l = links.get(st); if (!l) { delete st.city; delete st.cityAcc; delete st.cityRate; continue; }   // kam nic nejezdí, tam nikdo nečeká
     const c = st.city = st.city || {}; for (const id of Object.keys(c)) if (![...l].some(t => t.id === +id)) delete c[id];
     const dest = [...l].map(t => ({ id: t.id, w: pop.get(t) * (1 - overlap(st, t)) * Math.min(1, (cityDist(st, t) - 2) / CITY.walk) })), sum = dest.reduce((s, d) => s + d.w, 0); st.cityRate = 0; if (!sum) continue;
-    const town = state.towns.find(t => t.id === near(st).town); st.cityAcc = (st.cityAcc || 0) + (st.cityRate = Math.round(pop.get(st) / CITY.perPop * sum / (sum + CITY.half) / 30 * (town ? adBoost(town, st) : 1) * 1e4) / 1e4);
+    const town = state.towns.find(t => t.id === near(st).town); st.cityAcc = (st.cityAcc || 0) + (st.cityRate = Math.round(pop.get(st) / CITY.perPop * sum / (sum + CITY.half) / 30 * (town ? adBoost(town, st) : 1) * bonus(ratingOf(st, 'pax')) * 1e4) / 1e4);
     let n = Math.floor(st.cityAcc); if (!n) continue; st.cityAcc -= n; n = Math.min(n, CITY.max * roomFactor(st) - cityWaiting(st));
     for (; n > 0; n--) { let r = Math.random() * sum, d = 0; while (d < dest.length - 1 && r >= dest[d].w) { r -= dest[d].w; d++; } c[dest[d].id] = (c[dest[d].id] || 0) + 1; }
   }
