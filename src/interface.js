@@ -179,7 +179,7 @@ function consistStrip(ids, loco, onTap) {
   return strip;
 }
 // Co panel firmy potřebuje od rozhraní: překreslení, stavba sídla (otevře nabídku Krajina s nástrojem) a případně ukázání na mapě.
-const firmUi = (refresh, show) => ({ h, btn, say, refresh: () => { refreshHud(); refresh(); }, show, build: () => { openPanel(null); if (page.build) return page.build('hq'); menu = 'land'; buildBar(); selectTool('hq'); say(modeHelp().hq); } });
+const firmUi = (refresh, show) => ({ h, btn, say, refresh: () => { refreshHud(); refresh(); }, show, drive: page.drive, build: () => { openPanel(null); if (page.build) return page.build('hq'); menu = 'land'; buildBar(); selectTool('hq'); say(modeHelp().hq); } });
 function showInfo() { const o = state.infoSel; keep(el('bp'), o ? o.x + ',' + o.y : '', drawInfo); }
 // Dokupování pozemků pískovny: číslo tlačítka odpovídá číslu pozemku v mapě. U pozemku, který koupit nejde, je napsáno proč.
 function plotRows(m, bp) {
@@ -526,7 +526,7 @@ function drawFleet() {
   if (fleetView === 'firm') { showFirm(p, firmUi(showFleet, () => { const q = state.firm.hq; openPanel('info', q); page.show(q.x + 0.5, q.y + 0.5); state.redraw = true; })); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; return; }
   if (fleetView === 'rivals') { showRivals(p, { h, btn, say, refresh: () => { refreshHud(); showFleet(); } }); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; return; }
   if (fleetView === 'money') { showMoney(p); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; return; }
-  const all = state.trucks, list = all.filter(FLEET_KINDS[fleetFilter][1]);
+  const all = state.trucks.filter(k => !k.fun), list = all.filter(FLEET_KINDS[fleetFilter][1]);
   list.sort(fleetSort === 'month' ? (a, b) => (a.m1 ?? 0) - (b.m1 ?? 0) : fleetSort === 'profit' ? (a, b) => profitOf(b) - profitOf(a) : fleetSort === 'age' ? (a, b) => (a.built || 0) - (b.built || 0) : (a, b) => a.id - b.id);
   const total = all.reduce((s, k) => s + profitOf(k), 0), run = all.filter(k => k.out).length, old = all.filter(isOld).length;
   p.appendChild(h('div', '<b>🚚 Vozidla ' + all.length + '</b> <small>(na cestě ' + run + (old ? ', dosloužilých ' + old : '') + ')</small><br><small>Zisk všech celkem: <b' + (total < 0 ? ' class="neg"' : '') + '>' + total + ' Kč</b> (výdělky − provoz a opravy)</small>', 'full'));

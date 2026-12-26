@@ -2,7 +2,7 @@
 import { state } from './state.js';
 import { CARGO, WAGONS, WAGON_M, COUPLE_M, LOCO_M, TILE_M } from './config.js';
 import { offRoad, headingOf } from './drive.js';
-import { effWagons, locoOf, isTrain, isBus, isMail, isPlane, isHeli, haul, laneOf } from './trucks.js';
+import { effWagons, locoOf, isTrain, isBus, isMail, isPlane, isHeli, haul, laneOf, modelOf } from './trucks.js';
 import { isEv } from './ebus.js';
 import { firmPaint } from './hq.js';
 import { EV_LOOK, MINI_LOOK } from './evlook.js';
@@ -60,6 +60,12 @@ function truckModel(cab, look, full, mail, ev) {
   p.push(block(L - 0.12, L, -W + 0.05, W - 0.05, 0.5, 0.72, '#c4c8cc'));
   axles([1.0, 2.15, L - 0.95], W, 0.48, p, '#a8a094', 0.32, { fine: false });
   return finish(p, L, 2 * W);
+}
+// Osobní auto z garáže (cars.js) zdálky.
+function carModel(c) {
+  const L = c.len, W = c.open ? 0.62 : 0.8, p = [], g = '#33454f', r = c.open ? 0.38 : 0.31, q = c.low ? 0.9 : 0.82; p.push(block(0.02, L - 0.02, -W + (c.open ? 0.08 : 0), W - (c.open ? 0.08 : 0), 0.3, c.open ? 1.05 : q, c.color));
+  const up = c.open ? block(0.35, L - 1.35, -W + 0.06, W - 0.06, 1.62, 1.78, '#7f7a62') : block(c.low ? 0.35 : 0.45, L - 1.15, -W + 0.06, W - 0.06, q, c.low ? 1.48 : 1.4, c.color, { ta: [c.low ? 1.5 : 0.95, L - 1.75], tl: [-W + 0.22, W - 0.22] }); if (!c.open) { ['left', 'right'].forEach(s => deco(up, s, 0.12, 0.9, 0.15, 0.8, g)); deco(up, 'front', 0.06, 0.94, 0.12, 0.86, g); deco(up, 'back', 0.1, 0.9, 0.15, 0.8, g); } p.push(up);
+  axles([0.95, L - (c.open ? 0.55 : 0.85)], W + 0.01, r, p, '#b8b8bc', 0.16, { fine: false }); return finish(p, L, 2 * W);
 }
 function busModel(mail, ev, own) {   // own = barva firmy místo pruhu
   const L = ev ? ev.L : BUS_M, W = 1.25, p = [], body = mail ? '#e0b83a' : ev ? ev.body : '#e9e3c9', band = mail ? '#c0392b' : own ? own : ev ? ev.band : '#2e7d5b';
@@ -189,6 +195,7 @@ export const wingsOf = id => once('p' + id, () => planeModel(id)).wings;
 export function modelOfCar(k, i) {
   if (isPlane(k)) { const m = once('p' + k.model, () => planeModel(k.model)); return (k.z || 0) > 0.3 ? m.air : m.ground; }
   if (isHeli(k)) { const big = k.model === 'heli_mi8'; return once('v' + big, () => heliModel(big)); }
+  if (k.fun) return once('f' + k.model, () => carModel(modelOf(k)));
   if (!isTrain(k)) {
     if (isBus(k)) { const ev = MINI_LOOK[k.model] || isEv(k) && (EV_LOOK[k.model] || EV_LOOK.skoda_ecity), own = firmPaint(); return once('bus' + (ev ? k.model : '') + (own || ''), () => busModel(false, ev, own)); }
     const ev = isEv(k) && (EV_LOOK[k.model] || EV_LOOK.tesla_semi), mail = isMail(k), hl = haul(k), f = quart(hl.load / (hl.cap || 20) + (hl.load > 0 ? 0.12 : 0)), cargo = hl.cargo || 'wood', cab = mail ? '#d9ae30' : firmPaint() ? firmPaint() : ev ? '#e9edf0' : ['#b23a2c', '#2f5f8f', '#3f7a4a', '#a8762c'][(k.id || 0) % 4];

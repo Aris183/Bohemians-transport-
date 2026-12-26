@@ -60,7 +60,7 @@ export function hqMonthly() {
 const kc = n => Math.round(n).toLocaleString('cs-CZ') + ' Kč';
 const KINDS = [['🚚', 'nákladní auta', k => k.type === 'truck' && !k.air && !k.heli && !k.ship], ['🚌', 'autobusy', k => k.type === 'bus' && !k.air && !k.heli && !k.ship], ['🚢', 'lodě', k => !!k.ship], ['🚆', 'vlaky', k => k.type === 'train'], ['✈️', 'letadla', k => k.air && !k.heli], ['🚁', 'vrtulníky', k => k.heli]];
 export function firmLines() {
-  const q = firm().hq, v = playerValue(), yr = (state.fin ? state.fin.hist : []).slice(0, 12).reduce((s, m) => s + operProfit(m), 0), cars = KINDS.map(([i, n, f]) => [i, n, state.trucks.filter(f).length]).filter(c => c[2]);
+  const q = firm().hq, v = playerValue(), yr = (state.fin ? state.fin.hist : []).slice(0, 12).reduce((s, m) => s + operProfit(m), 0), cars = KINDS.map(([i, n, f]) => [i, n, state.trucks.filter(k => !k.fun && f(k)).length]).filter(c => c[2]);
   const out = ['<b>Založena:</b> ' + state.startYear, '<b>Hodnota firmy:</b> ' + kc(v), '<b>Zisk za poslední rok:</b> <span' + (yr < 0 ? ' class="neg"' : '') + '>' + kc(yr) + '</span>', '<b>Vozidla:</b> ' + (cars.length ? cars.map(c => '<span title="' + c[1] + '">' + c[0] + ' ' + c[2] + '</span>').join(' · ') : 'zatím žádná')];
   if (state.rivals) out.push('<b>Tvůj podíl:</b> ' + (100 - ownSold()) + ' %' + (ownSold() ? ' (zbytek drží konkurence)' : ''));
   out.push('<b>Sídlo:</b> ' + (q ? HQ.names[q.lv - 1].toLowerCase() + ' (' + q.lv + ' z ' + HQ.value.length + ')' + (q.lv < HQ.value.length ? (v >= priceOf(HQ.value[q.lv]) ? ', příští měsíc vyroste' : ', vyroste při hodnotě ' + kc(priceOf(HQ.value[q.lv]))) : '') : 'zatím nemáš, první je zdarma'));

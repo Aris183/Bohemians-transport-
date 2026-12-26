@@ -14,7 +14,7 @@ const KINDS = [['🚂 Vlaky', k => k.type === 'train', 'rTrain'], ['✈️ Letad
 export const fullMonth = k => truckMonthCost({ ...k, driven: Math.max(k.driven || 0, k.out ? k.d1 || 0 : 0) });
 // Položky příštího vyúčtování: [co, za kolik čeho, Kč, klíč rozpisu ve finance.js DETAIL], jen to, co hráč opravdu má.
 export function monthBill(cost = fullMonth) {
-  const sum = new Map(KINDS.map(q => [q, [0, 0]])); state.trucks.forEach(k => { const t = sum.get(KINDS.find(q => q[1](k))); t[0]++; t[1] += cost(k); });
+  const sum = new Map(KINDS.map(q => [q, [0, 0]])); state.trucks.forEach(k => { if (k.fun) return; const t = sum.get(KINDS.find(q => q[1](k))); t[0]++; t[1] += cost(k); });
   const out = KINDS.filter(q => sum.get(q)[0]).map(q => [q[0], sum.get(q)[0] + ' ks', sum.get(q)[1], q[2]]);
   const way = (name, n, key) => { if (n > 0) out.push([name, Math.round(n) + (Math.round(n) < 5 ? ' pole' : ' polí'), priceOf(Math.round(n / 10 * running().road)), key]); };
   way('🛣️ Silnice a mosty', countTiles(state.road, 1) + countTiles(state.bridge) - cityBridgeTiles(), 'iRoad'); way('🛤️ Koleje', countTiles(state.rail), 'iRail'); way('⚡ Trolej a vedení', wireTiles() + powerUpkeepTiles(), 'iWire');

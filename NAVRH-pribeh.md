@@ -148,6 +148,12 @@ Dnes období mění jen název a hlášku. V Příběhu navrhuji, aby **období 
 | Hráč úkol nemůže splnit (vozidlo se už neprodává, podnik zanikl) | u každého úkolu test, že jde splnit v celém svém období; vždy jde přeskočit |
 | Náhodná hra se nechtěně změní | úkoly jen čtou stav; společná pravidla zůstávají |
 
+## Rozhodnutí autora (26. 12. 2026)
+
+- **Varianta B**, mapa **Československo** 1024 × 512 (na telefonu jede bez dopravy plynule). Přehrady se už za hry napouštějí (0.196).
+- Provází **starý výpravčí** a noviny. Za dokončenou kapitolu může být sběratelské auto do garáže (návrh).
+- **Válka se nevynechává**, je to kus historie a má být vidět. Platí místo „tiché kapitoly“ v oddílu 4 a otázky 4: mobilizace a Mnichov 1938, protektorát a Slovenský stát, málo pohonných hmot a žádná nová vozidla, zatemněná města (využije noc ve 3D), poničené tratě a mosty, květen 1945 a obnova. Vážně a věcně, bez bojů a bez oslavování. Každý údaj musí mít zdroj.
+
 ## 9. Otázky pro autora
 
 Doporučená odpověď je vždy první.

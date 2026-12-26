@@ -5,6 +5,7 @@
 
 // Období: platí od svého roku do konce roku před dalším. Mění jen název a hlášku 1. ledna a záhlaví Přehledu, NE pravidla hry
 // (ceny, výrobu ani inflaci). tone = krátká věta vlastními slovy. houses (vzhled budov), news (noviny) a art (obrázky) se doplní později.
+import { CARS } from './cars.js';
 export const ERAS = [
   { id: 'republika', name: 'První republika', from: 1918, tone: 'Čerstvě vzniklé Československo se rychle rozvíjí; dopravu tvoří hlavně železnice, silnice a první nákladní auta.' },
   { id: 'valka', name: 'Protektorát a válka', from: 1939, tone: 'Doba okupace a války; nové typy vozidel přicházejí jen zřídka.' },
@@ -178,7 +179,7 @@ export const BUILDINGS = [
   { id: 'rezidence', name: 'Rezidence', from: 2005, buildFrom: 2006, legacyType: null, pop: 110, art: null },
 ];
 
-VEHICLES.forEach(v => { v.speed = Math.round(v.speed * PACE * 1e5) / 1e5; });
+[...VEHICLES, ...CARS].forEach(v => { v.speed = Math.round(v.speed * PACE * 1e5) / 1e5; });
 
 // ---- dotazy: „co je dostupné v roce X“ ----
 export const yearOf = (day, startYear) => startYear + Math.floor(day / 360);
@@ -189,7 +190,7 @@ export const newestIn = (year, kind, ev = false) => vehiclesIn(year, kind).filte
 // Lokomotiva jde po konci nabídky koupit ještě SELLOUT let jako „doprodej“. Auta, autobusy a lodě doprodej nemají: v prodeji je vždy jen nejnovější model.
 export const SELLOUT = 2;
 export const inSellout = (item, year) => item.to != null && year > item.to && year <= item.to + SELLOUT;
-export const vehicleById = id => VEHICLES.find(v => v.id === id) || null;
+export const vehicleById = id => VEHICLES.find(v => v.id === id) || CARS.find(v => v.id === id) || null;   // i osobní auto z garáže (cars.js)
 export const introducedIn = year => VEHICLES.filter(v => v.from === year);   // co v daném roce přišlo do prodeje (1. ledna novinky)
 export const buildingsIn = year => BUILDINGS.filter(b => year >= b.from);
 export const canBuild = (id, year) => { const b = BUILDINGS.find(q => q.id === id); return !!b && year >= b.buildFrom; };

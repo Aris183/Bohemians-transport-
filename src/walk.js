@@ -6,6 +6,7 @@ import { inMap } from './world.js';
 import { isTrain, vehName, lenOf, laneOf } from './trucks.js';
 import { trainPoints } from './traffic.js';
 import { barrier, handOver, takeOver, canDrive, canFree, setPedals, offRoad, headingOf, park, canPark } from './drive.js';
+import { sendHome, funStep } from './garage.js';
 import { playSound } from './wreck.js';
 
 export const WALK = 0.019, HAIL = 2.6, REACH = 0.34;   // běh (asi 16 km/h, jinak by se chodilo věčnost; poloviční vychýlení páky = chůze), odkud jde na auto mávnout a z jaké dálky od karoserie nasednout (pole)
@@ -32,8 +33,9 @@ export function getOut(k) {
   if (!canGetOut(k)) return '';
   const p = placeOf(k), side = 0.24, h = lenOf(k) / 2, D = k.drive, sp = D.sp >= 0 ? D.sp : state.speedIndex, o = { x: p.x, y: p.y };
   const spot = [[h * 0.6, -side], [h * 0.6, side], [-h * 0.6, -side], [-h * 0.6, side], [-h - 0.2, 0], [h + 0.2, 0]].map(([u, w]) => ({ x: p.x + p.c * u - p.s * w, y: p.y + p.s * u + p.c * w })).find(q => inMap(Math.round(q.x), Math.round(q.y)) && !way(o.x, o.y, q.x, q.y)) || o;
-  const stays = canPark(k) && !k.dead, dead = k.dead, W = { ...spot, hd: Math.atan2(p.s, p.c), v: 0, want: 0, go: 0, s: 0, n: 0, sp, hail: null, hit: null }; if (stays) park(k); else handOver(k);
+  const stays = (k.fun || canPark(k)) && !k.dead, dead = k.dead, W = { ...spot, hd: Math.atan2(p.s, p.c), v: 0, want: 0, go: 0, s: 0, n: 0, sp, hail: null, hit: null }; if (stays) park(k); else handOver(k);
   state.walk = W; state.speedIndex = 0; state.hudDirty = true; playSound('door');
+  if (k.fun) return dead ? '🚗 <b>' + vehName(k) + '</b> odvezli do garáže, tam ji opraví.' : '🅿️ <b>' + vehName(k) + '</b> tu na tebe počká.' + (k.back.left == null ? '' : ' Stojí v provozu, za chvíli ji řidič odveze do garáže.');
   return dead ? '<b>' + vehName(k) + '</b> je nepojízdné a počká na odtah.' : stays ? '🅿️ <b>' + vehName(k) + '</b> tu zůstane stát, dokud nenastoupíš nebo nezavoláš řidiče v jeho panelu.' : '👤 <b>' + vehName(k) + '</b> převzal řidič a jede dál. Aby auto počkalo, zaparkuj ho celé mimo silnici.';
 }
 // Kam chce hráč jít: směr na mapě (rad) a jak rychle (0–1).
@@ -54,6 +56,7 @@ export function hail(k) { const W = state.walk; if (!W || !k || !takeOver(k)) re
 export function board() { const q = nearCar(); if (!q || !q.ok) return null; const W = state.walk; if (W.hail !== q.k) drop(W); W.hail = null; if (q.k.drive) { q.k.drive.sp = W.sp; setPedals(q.k, 0, 0); } else state.speedIndex = W.sp; state.walk = null; state.hudDirty = true; playSound('door'); return q.k; }
 
 export function walkStep() {
+  funStep();
   const W = state.walk; if (!W) return; W.n++; W.hit = null;
   const h = W.hail; if (h && (!state.trucks.includes(h) || !h.out || !h.drive || distTo(h, W.x, W.y) > HAIL * 2)) drop(W);
   if (W.go > 0.05) W.hd = wrap(W.hd + clamp(wrap(W.want - W.hd), -TURN, TURN));
