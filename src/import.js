@@ -1,6 +1,7 @@
 // Dovoz ze zahraničí: hraniční nádraží (state.inds.border) na okraji mapy a zboží, které se v něm nakládá: jaderné palivo a od roku IRON_END železná ruda.
 // Hraniční nádraží staví hra sama, a to až ve chvíli, kdy má dovoz na mapě odběratele (do té doby se nikde neukazuje, ani vagón v depu).
 // Stojí jen na volném místě: hráčovy stavby, koleje ani silnice se kvůli němu nikdy neruší a terén se nemění (na svahu dostane základ).
+import { reserved } from './zones.js';
 import { mapSide, N, NY, T, B, SIZE, CARGO, WAGONS, IMPORT, IRON_END, DAY_TICKS, nearOf } from './config.js';
 import { state, notify } from './state.js';
 import { inMap, rawCorners, setBuilding, rectDist, stW, stH } from './world.js';
@@ -28,7 +29,7 @@ const empty = (x, y) => !state.bld[y][x] && !state.road[y][x] && !state.rail[y][
 export function siteLevel(x, y, slope, s = S) {
   for (let b = y - 1; b <= y + s; b++) for (let a = x - 1; a <= x + s; a++) if (inMap(a, b) && !empty(a, b)) return null;
   let lo = Infinity, hi = -Infinity;
-  for (let b = y; b < y + s; b++) for (let a = x; a < x + s; a++) { if (!land(a, b)) return null; rawCorners(a, b).forEach(h => { lo = Math.min(lo, h); hi = Math.max(hi, h); }); }
+  for (let b = y; b < y + s; b++) for (let a = x; a < x + s; a++) { if (!land(a, b) || reserved(a, b)) return null; rawCorners(a, b).forEach(h => { lo = Math.min(lo, h); hi = Math.max(hi, h); }); }
   return hi - lo <= (slope ? 2 : 0) ? hi : null;
 }
 // Kolik okolí (do 4 polí) je volná souš, 0 až 1: aby šlo ke stavbě dovést kolej.

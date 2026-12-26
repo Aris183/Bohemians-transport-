@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.198', d: '25. 12. 2026', name: 'Slovenské hrady a elektrárny', items: [
+    'Na mapě <b>Československa</b> stojí <b>Spišský hrad</b>, <b>Oravský hrad</b>, <b>Bojnický zámek</b>, <b>Děvín</b> a <b>Bratislavský hrad</b>, každý poblízku svého skutečného místa. Jezdí k nim turisté stejně jako k českým hradům.',
+    'Bratislavský hrad je zpočátku vyhořelý, opravený s červenými střechami ho uvidíš od roku 1968.',
+    'Hra tam postaví i jaderné elektrárny <b>Jaslovské Bohunice</b> (první proud 1978) a <b>Mochovce</b> (1998). Fungují stejně jako Dukovany.',
+    'V rozehraných hrách hrady nepřibudou, jen v nových.',
+  ] },
   { v: '0.197', d: '25. 12. 2026', name: 'Je vidět, za co platíš', items: [
     '<b>Přehled → Finance</b> nahoře rozepíše, <b>co a za co zaplatíš příští měsíc</b>: vlaky, auta, autobusy, silnice, koleje, letiště, přístavy i úrok z půjčky.',
     'Hned uvidíš, jestli provoz měsíčně vydělává, a když ne, <b>za kolik měsíců dojdou peníze</b>.',

@@ -1,4 +1,4 @@
-// Památky a náměstí ve 3D: radnice, kostely, vesnické stavby, Praha (seznam v src/sights.js) a výzdoba náměstí. Hrady jsou v castles3d.js.
+// Památky a náměstí ve 3D: radnice, kostely, vesnické stavby, Praha (seznam v src/sights.js) a výzdoba náměstí. Hrady jsou v castles3d.js a castlessk3d.js.
 import { hqOnSquare } from '../../src/firmplace.js';
 import { N, NY, B } from '../../src/config.js';
 import { state } from '../../src/state.js';
@@ -6,7 +6,8 @@ import { DOORS } from '../../src/world.js';
 import { isCastle, sightDef } from '../../src/sights.js';
 import { isKarluv } from '../../src/praha.js';
 import { SUCHDOL } from '../../src/suchdol.js';
-import { CASTLE3D, visitors } from './castles3d.js';
+import { CASTLE3D as CZECH3D, visitors } from './castles3d.js';
+import { SLOVAK3D } from './castlessk3d.js';
 import { BASE, FINE } from './buf.js';
 import { LAY } from './tex.js';
 import { WALLS, TRIM, SLATE, COPPER } from './houses3d.js';
@@ -74,12 +75,13 @@ function centre(s, w, h, q) {
 
 const cache = new Map(), once = (k, fn) => { let m = cache.get(k); if (!m) cache.set(k, m = make(fn)); return m; };
 // Podoba závislá na roce: Vít má do roku 1929 lešení (věže západního průčelí ještě nejsou hotové), vysílač se staví 1985–1991.
-const stageOf = (s, y) => s.k === 'hradcany' ? (y < 1929 ? 1 : 0) : s.k === 'vysilac' ? (y < 1985 ? -1 : y < 1992 ? 0 : 1) : CITY3D[s.k] ? (y < (sightDef(s).from || 0) ? -1 : s.k === 'dvorec' ? s.id % 4 : s.k === 'hotel' && y >= sightDef(s).to ? 1 : s.k === 'vitkovice' && y < 1998 ? 1 : 0) : isCastle(s) ? (y >= 1960 ? 1 : 0) : s.id % 7;
+const CASTLE3D = { ...CZECH3D, ...SLOVAK3D };
+const stageOf = (s, y) => s.k === 'hradcany' ? (y < 1929 ? 1 : 0) : s.k === 'vysilac' ? (y < 1985 ? -1 : y < 1992 ? 0 : 1) : CITY3D[s.k] ? (y < (sightDef(s).from || 0) ? -1 : s.k === 'dvorec' ? s.id % 4 : s.k === 'hotel' && y >= sightDef(s).to ? 1 : s.k === 'vitkovice' && y < 1998 ? 1 : 0) : isCastle(s) ? (y >= (sightDef(s).late || 1960) ? 1 : 0) : s.id % 7;
 const onSquare = t => state.sights.some(s => s.town === t.id && sightDef(s).square);   // stavba přímo na náměstí (Olomouc, Cheb): sloup se vynechá a kašna uhne do rohu
 const squareKind = (t, y) => { const own = onSquare(t), q = t.sq[0], h = hash(q.x + 3, q.y + 8), village = q.plan === 1; return { village, own, memo: t.name === SUCHDOL && y >= 2017, fountain: !village && t.name !== SUCHDOL && (t.kind > 1 || t.name === 'Praha' || h < 0.5), column: !village && !own && t.name !== SUCHDOL && (t.name === 'Praha' || hash(q.x, q.y + 41) < (t.kind > 1 ? 0.6 : 0.4) || h >= 0.5 && t.kind < 2), big: t.name === 'Praha', y: village ? (y >= 1950 ? 1950 : 0) : y >= 1960 && y < 1995 ? 1960 : 0, v: Math.floor(h * 60), xmas: !village && december() }; };
 export function sightModel(s, y = year()) {
   const v = stageOf(s, y); if (v < 0 && s.k === 'jested') return once('vyhlidka', CITY3D.vyhlidka); if (v < 0) return once('park', m => { m.lathe(0, 0, [[1.6, 0], [1.4, 0.7], [0.02, 0.7, '#7a5a42']], 8, '#b8ae98', { lay: 0 }); for (const [a, l] of [[-3.6, -3.6], [3.6, -3.6], [-3.6, 3.6], [3.6, 3.6]]) m.lathe(a, l, [[1.3, 0], [1.1, 1.3], [0.05, 1.9]], 6, '#5f8a48', { lay: 0 }); m.fine(() => { for (const l of [-3.6, 3.6]) m.box(-1.2, 1.2, l - 0.25, l + 0.25, 0.4, 0.5, '#7a5a3c'); }); });   // než se začne stavět, je tu parčík
-  return once(s.k + v, m => { if (CASTLE3D[s.k]) { CASTLE3D[s.k](m); if (v) { const q = sightDef(s); if (s.k !== 'krumlov') visitors(m, q.dp * 6 + 2, -q.dl * 6 + 2, true); } } else (MODELS[s.k] || CITY3D[s.k])(m, v); });
+  return once(s.k + v, m => { if (CASTLE3D[s.k]) { CASTLE3D[s.k](m, v); if (v) { const q = sightDef(s); if (s.k !== 'krumlov') visitors(m, q.dp * 6 + 2, -q.dl * 6 + 2, true); } } else (MODELS[s.k] || CITY3D[s.k])(m, v); });
 }
 export function sightSig(add, mark) {   // do otisku bloku: add(x, y, hodnota)
   const y = year(); for (const s of state.sights) add(s.x, s.y, s.k.length * 7000 + s.id * 31 + s.d * 7 + stageOf(s, y) + mark); if (state.sights.length) for (const t of state.towns) if (t.sq) { const q = squareKind(t, y), v = 9000 + (q.y ? 1 : 0) + (q.xmas ? 2 : 0) + (q.fountain ? 4 : 0) + (q.column ? 8 : 0) + (q.memo ? 16 : 0) + mark; for (const z of t.sq) { const v1 = v + (hqOnSquare(z) ? 5000 : 0); for (let j = 0; j <= z.h; j += Math.max(1, z.h)) for (let i = 0; i <= z.w; i += Math.max(1, z.w)) add(Math.min(N - 1, z.x + i), Math.min(NY - 1, z.y + j), v1); } }

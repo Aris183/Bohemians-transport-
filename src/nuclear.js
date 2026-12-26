@@ -1,4 +1,4 @@
-// Jaderné elektrárny Dukovany a Temelín (state.inds.nuclear). Staví je hra sama podle skutečných let: staveniště, po letech první blok, pak další bloky.
+// Jaderné elektrárny Dukovany a Temelín, na mapě Československa i Jaslovské Bohunice a Mochovce (state.inds.nuclear). Staví je hra sama podle skutečných let: staveniště, po letech první blok, pak další bloky.
 // Místo hledá na volné souši, nejradši u vody a na jihu mapy. Nikdy kvůli nim nezbourá nic hráčova ani dům; když místo není, zkusí to další Nový rok.
 // Palivo vozí vlaky z hraničního nádraží (import.js). Bez paliva reaktor bezpečně stojí a dává 0 MW; nehody nejsou. Rozvod a prodej proudu řeší power.js.
 // Elektrárna = { id, x, y, lv, start: den začátku stavby, shift: o kolik dní je proti skutečnosti opožděná, run: kolik bloků už běží, fuel, n: dodáno, frac, heat: 0–1 (rozjezd výkonu), mwh }.
@@ -14,7 +14,11 @@ const S = SIZE[B.NUCLEAR], YEAR = 360, STEPS = YEAR * DAY_TICKS;
 export const PLANT_SITES = {
   dukovany: { name: 'Dukovany', mw: NUCLEAR.mw.dukovany, start: 1975, units: [[1985, 2, 24], [1986, 1, 30], [1986, 11, 14], [1987, 6, 11]], at: [0.85, 0.65], geo: [49.085, 16.149] },
   temelin:  { name: 'Temelín',  mw: NUCLEAR.mw.temelin,  start: 1987, units: [[2000, 12, 21], [2003, 4, 18]], at: [0.6, 0.9], geo: [49.180, 14.376] },   // 2. blok: komerční provoz
+  // Slovenské stejného typu jako Dukovany, jen na mapě Československa. Roky a polohy z obecné znalosti (NAVRH-slovenske-stavby.md). Bohunice = V1 a V2 (odstavení V1 hra nezná), čtvrtý blok Mochovců tu není
+  bohunice: { name: 'Jaslovské Bohunice', real: 'csr', mw: NUCLEAR.mw.bohunice, start: 1972, units: [[1978, 12, 17], [1980, 3, 26], [1984, 8, 20], [1985, 12, 18]], geo: [48.494, 17.682] },
+  mochovce: { name: 'Mochovce', real: 'csr', mw: NUCLEAR.mw.mochovce, start: 1983, units: [[1998, 7, 4], [1999, 12, 20], [2023, 1, 31]], geo: [48.264, 18.457] },
 };
+const sites = () => Object.keys(PLANT_SITES).filter(id => !PLANT_SITES[id].real || PLANT_SITES[id].real === state.real);   // elektrárny, které na tuhle mapu patří
 const dayOf = (y, m = 1, d = 1) => (y - state.startYear) * YEAR + (m - 1) * 30 + Math.min(d, 30) - 1;
 const yearNow = () => state.startYear + Math.floor(state.day / YEAR);
 const list = () => state.inds.nuclear || [];
@@ -40,16 +44,20 @@ function nearHouse(x, y) {
   return false;
 }
 export function findSite(id) {
-  const real = isReal(), [ax, ay] = real ? tileAt(...PLANT_SITES[id].geo).map((v, i) => v / (i ? NY : N)) : PLANT_SITES[id].at, pull = real ? 25 : 0.9; let best = null;
-  for (const min of [0.6, 0.35]) {   // kolik okolí má být volná souš: k elektrárně musí jít dovést kolej a vedení
-    for (let y = 2; y <= NY - S - 2; y++) for (let x = 2; x <= N - S - 2; x++) {
+  const real = isReal(), [ax, ay] = real ? tileAt(...PLANT_SITES[id].geo).map((v, i) => v / (i ? NY : N)) : PLANT_SITES[id].at, pull = real ? 25 : 0.9; let best = null, far = 0;
+  const scan = (min, R) => {   // R = jen do tolika dílů strany mapy od cíle
+    const [x0, x1] = [Math.max(2, Math.floor((ax - R) * N) - S), Math.min(N - S - 2, Math.ceil((ax + R) * N))], [y0, y1] = [Math.max(2, Math.floor((ay - R) * NY) - S), Math.min(NY - S - 2, Math.ceil((ay + R) * NY))];
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const lv = siteLevel(x, y, true, S); if (lv === null || nearHouse(x, y)) continue;
       const r = siteRoom(x, y, S); if (r < min) continue;
       const flat = siteLevel(x, y, false, S) !== null, w = waterDist(x, y);
-      const score = (flat ? 0.5 : 0) + (1 - w / (NEAR_WATER + 2)) * 0.9 + r * 0.3 - Math.hypot((x + S / 2) / N - ax, (y + S / 2) / NY - ay) * pull;
-      if (!best || score > best.score) best = { x, y, lv, score };
+      const score = (flat ? 0.5 : 0) + (1 - w / (NEAR_WATER + 2)) * 0.9 + r * 0.3 - (far = Math.hypot((x + S / 2) / N - ax, (y + S / 2) / NY - ay)) * pull;
+      if (!best || score > best.score) best = { x, y, lv, score, far };
     }
-    if (best) break;
+  };
+  for (const min of [0.6, 0.35]) {   // kolik okolí má být volná souš: k elektrárně musí jít dovést kolej a vedení
+    // Skutečná mapa: ostatní přednosti dají nejvýš 1,7 bodu, tedy 0,068 strany. Co je do 0,03 od cíle, nepřebije nic za 0,1, a velká mapa se nemusí procházet celá.
+    if (real) scan(min, 0.1); if (!best || best.far > 0.03) { best = null; scan(min, 2); } if (best) break;
   }
   return best;
 }
@@ -62,12 +70,12 @@ export function placePlant(id, x, y, lv, start, shift) {
 }
 // Nová hra: elektrárny, které už mají stát (nebo se už stavět), jsou na mapě od začátku.
 export function nuclearStart() {
-  for (const id in PLANT_SITES) if (state.startYear >= PLANT_SITES[id].start) { const q = findSite(id); if (q) placePlant(id, q.x, q.y, q.lv, dayOf(PLANT_SITES[id].start), 0); }
+  for (const id of sites()) if (state.startYear >= PLANT_SITES[id].start) { const q = findSite(id); if (q) placePlant(id, q.x, q.y, q.lv, dayOf(PLANT_SITES[id].start), 0); }
 }
 // 1. ledna: je čas začít stavět? Když se začne pozdě (nebylo místo, starší uložená hra), trvá stavba aspoň NUCLEAR.minYears.
 export function nuclearYear() {
   const y = yearNow();
-  for (const id in PLANT_SITES) {
+  for (const id of sites()) {
     const s = PLANT_SITES[id]; if (y < s.start || list().some(p => p.id === id)) continue;
     const q = findSite(id);
     if (!q) { if (y === s.start) notify('🏗️ Pro jadernou elektrárnu <b>' + s.name + '</b> se nenašlo volné místo. Stavbaři to zkusí zase za rok.'); continue; }
@@ -77,9 +85,9 @@ export function nuclearYear() {
   }
 }
 const yearOfDay = d => state.startYear + Math.floor(d / YEAR);
-// Kde na mapě stojí, slovy (sever je roh 0, 0).
+// Kde na mapě stojí, slovy (sever je roh 0, 0; na mapě Československa horní dlouhá strana).
 function whereIs(p) {
-  const half = (N + NY) / 2, e = (p.x - p.y - (N - NY) / 2) / half, s = (p.x + p.y + S) / half - 1, ns = s > 0.25 ? 'jihu' : s < -0.25 ? 'severu' : '', ew = e > 0.2 ? 'východě' : e < -0.2 ? 'západě' : '';
+  const half = (N + NY) / 2, flat = state.real === 'csr', e = flat ? (p.x + S / 2) / N * 2 - 1 : (p.x - p.y - (N - NY) / 2) / half, s = flat ? (p.y + S / 2) / NY * 2 - 1 : (p.x + p.y + S) / half - 1, ns = s > 0.25 ? 'jihu' : s < -0.25 ? 'severu' : '', ew = e > 0.2 ? 'východě' : e < -0.2 ? 'západě' : '';
   return ns && ew ? 'na ' + ns.replace(/u$/, 'o') + ew + ' mapy' : ns || ew ? 'na ' + (ns || ew) + ' mapy' : 'uprostřed mapy';
 }
 

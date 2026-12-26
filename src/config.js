@@ -54,7 +54,7 @@ export const INDUSTRY_TYPES = {
   vineyard: { code: B.VINEYARD, name: 'Vinohrad' },
   sandpit: { code: B.SANDPIT, name: 'Pískovna' },   // sandpit.js; dokoupené pozemky mají stejný kód a org na pískovnu
   border:    { code: B.BORDER,    name: 'Hraniční nádraží', fixed: true },   // staví je hra na okraji mapy (import.js); fixed = nedá se vylepšit
-  nuclear:   { code: B.NUCLEAR,   name: 'Jaderná elektrárna', fixed: true },   // Dukovany a Temelín (nuclear.js), staví je hra podle skutečných let
+  nuclear:   { code: B.NUCLEAR,   name: 'Jaderná elektrárna', fixed: true },   // Dukovany a Temelín, v Československu i Bohunice a Mochovce (nuclear.js), staví je hra podle skutečných let
 };
 export const industryOfCode = code => Object.keys(INDUSTRY_TYPES).find(t => INDUSTRY_TYPES[t].code === code);   // B.COAL -> 'coal'
 // Druhy nákladu: from / to = kde se nakládá a vykládá (druh podniku, nebo 'town' = domy města), name = jméno, color = barva nákladu na vozidle.
@@ -167,7 +167,7 @@ export const POWER_USE = { sawmill: 1, coal: 1.5, quarry: 1, sandpit: 1, brick: 
 export const IMPORT = { ore: 1440, oreMax: 300, start: 8, stock: 24, perYear: 48, useYear: 24, storeMax: 24, twoFrom: 128 };
 // Jaderné elektrárny (nuclear.js): mw = výkon se všemi bloky (odhad podle vyváženosti hry, skutečné bloky jsou mnohem silnější), ramp = za kolik kroků reaktor najede nebo dojede,
 // fuelAhead = kolik dní před spuštěním bere palivo, minYears = nejkratší stavba, když se začne později než ve skutečnosti.
-export const NUCLEAR = { mw: { dukovany: 80, temelin: 120 }, ramp: 20, fuelAhead: 360, minYears: 5 };
+export const NUCLEAR = { mw: { dukovany: 80, temelin: 120, bohunice: 80, mochovce: 60 }, ramp: 20, fuelAhead: 360, minYears: 5 };
 // Vítr, slunce a úložiště (renew.js): code = budova, year = od kterého roku jde stavět, mw = nejvyšší výkon (větrník podle kopce 80–130 %), upkeep = měsíční údržba v „polích silnice“, gap = volná pole mezi větrníky,
 // Roky jsou zatím odhad podle prvních větších staveb v Česku, se zdrojem je potřeba je ještě ověřit.
 // mwh = kolik se do úložiště vejde, eff = kolik z nabíjeného proudu zbude, near = do kolika polí se zdroje a úložiště propojí samy kabelem v zemi. Výkony a kapacita jsou odhad podle vyváženosti hry.
