@@ -1,4 +1,5 @@
 // Semafory ve 3D světě: lišta s výběrem typu a rozestupu, klepnutí a tah po trati, náhled návěstidel se šipkami. Pravidla a cena jsou v src/siglay.js a src/traffic.js, vzhled v sigmodel.js.
+import { czk } from '../../src/currency.js';
 import { Mesh, MeshLambertMaterial } from '../vendor/three.min.js';
 import { COST } from '../../src/config.js';
 import { state } from '../../src/state.js';
@@ -23,7 +24,7 @@ export function signalPlan(d) { d.path = trackPath(d.path || trackPath(null, d.s
 export const signalCommit = plan => { const m = commitSignals(plan); signalsMoved(); return m; };
 // Pole náhledu: dráha tahu žlutě, na ní místa semaforů zeleně (červeně co zmizí, šedě co zůstane beze změny).
 export function signalTiles(plan) { const own = new Map(plan.list.map(s => [s.x + ',' + s.y, s])); if (!plan.ok) return plan.tiles.map(t => ({ ...t, c: GONE })); return plan.path.map(t => { const s = own.get(t.x + ',' + t.y); return { x: t.x, y: t.y, c: !s ? TRACK : plan.remove ? GONE : s.same ? KEEP : GOOD }; }); }
-export function signalTip(plan) { return plan.ok ? '<b>' + plan.msg + '</b>' + (plan.cost ? ' · ' + plan.cost.toLocaleString('cs-CZ') + ' Kč' : plan.remove ? '' : ' · zdarma') + (plan.tap || plan.remove ? '' : '<br>po ' + gap() + ' polích, ' + (both() ? 'oba směry' : 've směru tahu')) + (plan.poor ? '<br><em>na víc nejsou peníze</em>' : '') : '<em>' + plan.msg.replace(/<[^>]+>/g, '') + '</em>'; }
+export function signalTip(plan) { return plan.ok ? '<b>' + plan.msg + '</b>' + (plan.cost ? ' · ' + plan.cost.toLocaleString('cs-CZ') + ' ' + czk() : plan.remove ? '' : ' · zdarma') + (plan.tap || plan.remove ? '' : '<br>po ' + gap() + ' polích, ' + (both() ? 'oba směry' : 've směru tahu')) + (plan.poor ? '<br><em>na víc nejsou peníze</em>' : '') : '<em>' + plan.msg.replace(/<[^>]+>/g, '') + '</em>'; }
 const buf = new Buf(2048); let ghost = null, mat = null;
 export function signalGhost(plan) {   // plan = null: uklidit
   if (ghost) { S3.scene.remove(ghost); ghost.geometry.dispose(); ghost = null; } if (!plan || !plan.ok || plan.remove) return; const b = buf.reset(), k = Math.max(1, Math.min(3, S3.rig.d / 130));   // z výšky větší šipky
@@ -49,4 +50,4 @@ function draw() {
 // Volá build.js při každé změně nástroje.
 export function signalBar(key) { const on = key === 'signal', box = el('sig'); if (!on && !last) return; last = on ? key : ''; box.hidden = !on; document.body.classList.toggle('sigs', on); remove = false; open = null; signalGhost(null); if (on) { note(''); draw(); } }
 export const closeSignalMenu = () => { if (open) { open = null; draw(); } if (!el('note').hidden) note(''); };   // začal tah: nic nezakrývá mapu
-export const signalHelp = () => 'Klepni na <b>kolej</b> (' + COST.signal + ' Kč). Další klepnutí na totéž místo mění směr. <b>Tahem po trati</b> postavíš celou řadu ve směru tahu.';
+export const signalHelp = () => 'Klepni na <b>kolej</b> (' + COST.signal + ' ' + czk() + '). Další klepnutí na totéž místo mění směr. <b>Tahem po trati</b> postavíš celou řadu ve směru tahu.';

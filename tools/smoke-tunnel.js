@@ -29,6 +29,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   await p.evaluate(() => { for (let x = 24; x < 32; x++) { s.tunnel[42][x] = 0; s.rail[42][x] = 0; } });
   // 2) portály po pixelech: koruna zdi (světlý kámen) musí být vidět u každého vjezdu
   const portals = (where, need = 3) => p.evaluate(async ([where, need]) => {
+    window.nPops = s.pops.length; s.pops.length = 0;   // bubliny s cenou stavby při pauze nezmizí a zakryly by korunu zdi
     const cv = document.querySelector('canvas'), out = [], list = []; for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const m = A.mouthAt(x, y); if (m) list.push(m); }
     for (const z of [0.9, 2, 4.5]) for (const m of list) {
       look(m.x, m.y, z); await new Promise(r => setTimeout(r, 60)); while (R.draw()) ; const g = cv.getContext('2d'), o = m.rail ? A.PORTAL.rail : A.PORTAL.road, k = cv.width / cv.clientWidth; let hit = 0, dark = 0;
@@ -38,7 +39,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
     }
     return { n: list.length, out, sorts: new Set(list.map(m => [m.rail, m.ax, m.front].join())).size };
   }, [where, need]);
-  const a = await portals('nová hra'); ok(a.n === 12 && a.sorts === 8, 'počet vjezdů ' + a.n + ', druhů ' + a.sorts); bad.push(...a.out);
+  const a = await portals('nová hra'); console.log('smazané bubliny:', await p.evaluate(() => window.nPops)); ok(a.n === 12 && a.sorts === 8, 'počet vjezdů ' + a.n + ', druhů ' + a.sorts); bad.push(...a.out);
   if (OUT) for (const [n, x, y, z] of [['x', 16, 16, 2.2], ['y', 41, 16, 2.2]]) { await p.evaluate(q => look(...q), [x, y, z]); await p.waitForTimeout(300); await p.screenshot({ path: OUT + 'tunel-' + n + '.png' }); }
   // souběžné koleje se u vjezdu nespojují do strany
   ok(await p.evaluate(() => W.tileCorners(10, 18).every(v => v === 0) && s.hgt[18][11] === 1), 'vjezd na svahu není zářez');

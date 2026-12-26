@@ -1,4 +1,5 @@
 // Nabídka zakázek v kabině nákladního auta: tlačítko, okno s nabídkou a rozjetá zakázka. Jen čte stav a předává požadavky do jobs.js. Stejné ve 2D i ve 3D (vrstva #cab).
+import { czk } from './currency.js';
 import { state } from './state.js';
 import { CARGO, TILE_M } from './config.js';
 import { FIN_INCOME } from './finance.js';
@@ -11,7 +12,7 @@ const RIGHT = 'max(10px,env(safe-area-inset-right))', CSS = `#cab #jbbtn{positio
 #jblist .hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}#jblist .hd b{flex:1;font-size:17px}#cab #jblist .hd button{flex:none;min-height:0;height:42px;margin:0;padding:0 14px;font-size:15px}
 #cab #jblist .job{display:grid;grid-template-columns:1fr auto;gap:1px 12px;width:100%;min-height:58px;margin:0 0 7px;padding:7px 12px;text-align:left;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:rgba(255,255,255,.07);color:#f2efe2;font:14px/1.3 sans-serif;box-shadow:none}#jblist .job b{font-size:16px}#jblist .job .pay{grid-row:1/3;grid-column:2;align-self:center;text-align:right;color:#8df09a;font-weight:700;font-size:18px;white-space:nowrap}#jblist .job .pay small{display:block;color:#e8e4d2;font-weight:400;font-size:12.5px}#jblist p{margin:6px 0;font-size:14px}#jblist .bad{color:#ff9a8a}`;
 let k = null, btn = null, win = null, drive = null, was = false, sig = '';
-const kc = n => n.toLocaleString('cs-CZ') + '\u00a0Kč', icon = c => (FIN_INCOME.find(q => q[0] === c) || ['', '📦'])[1].split(' ')[0], days = n => Math.abs(n) + (Math.abs(n) === 1 ? ' den' : Math.abs(n) >= 2 && Math.abs(n) <= 4 ? ' dny' : ' dní'), km = d => { const m = d * TILE_M; return m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km'; };
+const kc = n => n.toLocaleString('cs-CZ') + '\u00a0' + czk(), icon = c => (FIN_INCOME.find(q => q[0] === c) || ['', '📦'])[1].split(' ')[0], days = n => Math.abs(n) + (Math.abs(n) === 1 ? ' den' : Math.abs(n) >= 2 && Math.abs(n) <= 4 ? ' dny' : ' dní'), km = d => { const m = d * TILE_M; return m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km'; };
 const goods = o => icon(o.c) + ' ' + CARGO[o.c].name + ' ' + o.n + ' ks';
 
 // start = funkce, která hráči předá úplnou kontrolu nad autem (driveui.js)

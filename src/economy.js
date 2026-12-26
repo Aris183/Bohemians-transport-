@@ -1,4 +1,5 @@
 // Peníze: půjčky a úroky.
+import { czk } from './currency.js';
 import { vehicleById } from './eras.js';
 import { cityBridgeTiles } from './praha.js';
 import { EV, TRAIN_RUN, LOCOS, LOAN, RUNNING, econ, priceFactor, priceOf } from './config.js';
@@ -35,7 +36,7 @@ export const roadMonthCost = () => priceOf(Math.round((roadTiles() + wireTiles()
 
 // Vrací zprávu při neúspěchu, jinak null.
 export function borrow() {
-  if (state.loan + LOAN.step > LOAN.max) return 'Víc než ' + LOAN.max + ' Kč ti banka nepůjčí.';
+  if (state.loan + LOAN.step > LOAN.max) return 'Víc než ' + LOAN.max + ' ' + czk() + ' ti banka nepůjčí.';
   state.loan += LOAN.step; state.money += LOAN.step; state.hudDirty = true;
   return null;
 }
@@ -72,6 +73,6 @@ export function checkBankruptcy() {
   if (state.money >= 0) { state.redMonths = 0; return; }
   state.redMonths++;
   if (state.redMonths >= level().red) { state.bankrupt = true; return; }
-  notify('<b>Pozor, firma je v mínusu</b> (' + state.money + ' Kč). Když v mínusu zůstane ještě ' + months(level().red - state.redMonths) +
+  notify('<b>Pozor, firma je v mínusu</b> (' + state.money + ' ' + czk() + '). Když v mínusu zůstane ještě ' + months(level().red - state.redMonths) +
     ', zkrachuje. Vyděláš dopravou, nebo si půjč v bance (klepni na peníze).' + (rivalsOn() && !whyNotSellOwn() ? ' Konkurenci můžeš prodat podíl (Přehled → Konkurence).' : ''));
 }

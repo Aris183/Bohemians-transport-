@@ -1,4 +1,5 @@
 // Panel města (klepnutí na dům): co všechno může firma ve městě udělat. U každé volby je předem cena i účinek. Pravidla jsou v townwork.js, rating.js a buildings.js.
+import { czk } from './currency.js';
 import { ADS, COST, RATING } from './config.js';
 import { state } from './state.js';
 import { houseDemolition, bribeCost, bribeWait, ratingLine } from './rating.js';
@@ -7,7 +8,7 @@ import { adCost, adEffect, adOf, adStops, fundCost, FUND_EFFECT } from './townwo
 import { seizeHouse, giveTrees, giveBribe, giveAd, giveFund, demolish } from './buildings.js';
 
 let sureOf = '', adLv = 0;   // drahé a riskantní věci se potvrzují druhým klepnutím; adLv = vybraná velikost kampaně
-const kc = v => v.toLocaleString('cs-CZ') + ' Kč';
+const kc = v => v.toLocaleString('cs-CZ') + ' ' + czk();
 // ui = { h, btn, say, redraw (znovu postaví panel), done (po akci: peníze a panel) }
 export function townButtons(bp, o, { h, btn, say, redraw, done }) {
   const box = h('div', '', 'full twn'), t = townOfHouse(o.x, o.y), id = o.x + ',' + o.y; bp.appendChild(box);

@@ -2,6 +2,7 @@
 // a jednou za měsíc se jí stejnými cenami jako hráči spočítá výdělek i náklady. Hráči ubírá část cestujících jen tam, kde vozí lidi špatně.
 // Nic neví o obrazovce (panel je v rivalui.js). Vlastní náhoda (R.rng) = stejná mapa a stejná hra hráče dají stejný vývoj konkurence.
 // Příprava na variantu B (skutečná vozidla): id firmy je číslo vlastníka (hráč = 0), linka má města a seznam vozidel se skutečnými modely.
+import { czk } from './currency.js';
 import { START_MONEY, BANKRUPT_MONTHS, DAY_TICKS, PAX_PER_POP, RATE, COST, LOAN, INTEREST, TRUCK_LIFE, BUS_DWELL, econ, priceOf } from './config.js';
 import { state, notify } from './state.js';
 import { yearOf, vehicleById } from './eras.js';
@@ -74,20 +75,20 @@ export const takeoverCash = f => Math.max(0, Math.round(f.money - f.loan + carsV
 const dirty = () => { state.hudDirty = true; };
 export function buyStake(id) {
   const f = firmById(id); if (!f) return 'Tahle firma už neexistuje.';
-  const p = buyPrice(f); if (state.money < p) return 'Podíl stojí ' + p + ' Kč, nemáš dost peněz.';
+  const p = buyPrice(f); if (state.money < p) return 'Podíl stojí ' + p + ' ' + czk() + ', nemáš dost peněz.';
   state.money -= p; book('stakeBuy', -p); f.pct += STAKE.step; f.paid += p;   // peníze dostanou dosavadní majitelé, ne firma (jinak by se levným převzetím zadlužené firmy dalo vydělat)
   dirty();
   if (f.pct >= 100) {
     const c = takeoverCash(f); state.money += c; if (c) book('stakeSell', c); close(f); news(f, 'firmu převzala tvoje společnost.');
-    return '<b>' + f.name + '</b> je celá tvoje. Její autobusy se prodaly a s hotovostí ti připadlo ' + c + ' Kč.';
+    return '<b>' + f.name + '</b> je celá tvoje. Její autobusy se prodaly a s hotovostí ti připadlo ' + c + ' ' + czk() + '.';
   }
   if (f.pct > 50 && f.pct - STAKE.step <= 50) { news(f, 'rozhodující podíl získala tvoje společnost.'); computeCut(); return 'Máš ' + f.pct + ' % a rozhodující vliv. <b>' + f.name + '</b> ti přestala konkurovat.'; }
-  return 'Koupeno za ' + p + ' Kč. Ve firmě <b>' + f.name + '</b> máš ' + f.pct + ' %.';
+  return 'Koupeno za ' + p + ' ' + czk() + '. Ve firmě <b>' + f.name + '</b> máš ' + f.pct + ' %.';
 }
 export function sellStake(id) {
   const f = firmById(id); if (!f || !f.pct) return 'V této firmě nemáš žádný podíl.';
   const p = sellStakePrice(f); f.paid = Math.round(f.paid * (1 - STAKE.step / f.pct)); f.pct -= STAKE.step; state.money += p; book('stakeSell', p); computeCut(); dirty();
-  return 'Prodáno za ' + p + ' Kč. Ve firmě <b>' + f.name + '</b> máš ' + f.pct + ' %.';
+  return 'Prodáno za ' + p + ' ' + czk() + '. Ve firmě <b>' + f.name + '</b> máš ' + f.pct + ' %.';
 }
 // Vlastní firma: prodat jde jen v nouzi a nejvýš STAKE.own %, takže hráč nikdy nepřijde o kontrolu.
 export const ownSold = () => (state.rivals ? state.rivals.sold.length * STAKE.step : 0);
@@ -98,7 +99,7 @@ export function whyNotSellOwn() {
   if (!state.rivals) return 'Konkurence je v této hře vypnutá.';
   if (ownSold() >= STAKE.own) return 'Víc než ' + STAKE.own + ' % firmy prodat nejde, jinak bys přišel o kontrolu.';
   if (!buyers().length) return 'Teď není komu podíl prodat.';
-  if (!inNeed()) return 'Podíl jde prodat jen v nouzi: v mínusu nebo s půjčkou aspoň ' + Math.round(LOAN.max / 2) + ' Kč.';
+  if (!inNeed()) return 'Podíl jde prodat jen v nouzi: v mínusu nebo s půjčkou aspoň ' + Math.round(LOAN.max / 2) + ' ' + czk() + '.';
   return ownPrice() > 0 ? null : 'Firma nemá vozidla, stavby ani zisk, takže podíl nikdo nechce.';
 }
 export function sellOwn(id) {
@@ -106,14 +107,14 @@ export function sellOwn(id) {
   const f = buyers().find(q => q.id === id) || buyers()[0], p = ownPrice(), own = Math.min(p, Math.max(0, f.money * 0.5)) / p;   // část zaplatí firma ze svého, zbytek její společníci; dividendy se dělí stejně
   f.money -= Math.round(p * own); state.rivals.sold.push({ id: f.id, paid: p / econ.factor, own }); state.money += p; book('stakeSell', p); dirty();
   news(f, 'firma koupila ' + STAKE.step + ' % tvojí společnosti.');
-  return '<b>' + f.name + '</b> koupila ' + STAKE.step + ' % tvojí firmy za ' + p + ' Kč. Bude dostávat díl zisku, dokud podíl neodkoupíš.';
+  return '<b>' + f.name + '</b> koupila ' + STAKE.step + ' % tvojí firmy za ' + p + ' ' + czk() + '. Bude dostávat díl zisku, dokud podíl neodkoupíš.';
 }
 export const backPrice = () => { const s = state.rivals && state.rivals.sold[state.rivals.sold.length - 1]; return s ? Math.round(Math.max(s.paid * econ.factor, playerValue() * STAKE.step / 100) * STAKE.back) : 0; };   // nikdy ne levněji, než za kolik se prodal
 export function buyBack() {
   const R = state.rivals, p = backPrice(); if (!p) return 'Celá firma je tvoje.';
-  if (state.money < p) return 'Odkup stojí ' + p + ' Kč, nemáš dost peněz.';
+  if (state.money < p) return 'Odkup stojí ' + p + ' ' + czk() + ', nemáš dost peněz.';
   const s = R.sold.pop(), f = firmById(s.id); if (f) f.money += Math.round(p * s.own); state.money -= p; book('stakeBuy', -p); dirty();
-  return 'Odkoupeno ' + STAKE.step + ' % vlastní firmy za ' + p + ' Kč.' + (R.sold.length ? ' Ještě zbývá ' + ownSold() + ' %.' : ' Firma je zase celá tvoje.');
+  return 'Odkoupeno ' + STAKE.step + ' % vlastní firmy za ' + p + ' ' + czk() + '.' + (R.sold.length ? ' Ještě zbývá ' + ownSold() + ' %.' : ' Firma je zase celá tvoje.');
 }
 export const ownerName = id => { const f = firmById(id); return f ? f.name : 'bankovní dům'; };   // podíl zaniklé firmy drží banka
 
@@ -199,7 +200,7 @@ function monthFirm(f) {
     if (l.cars.length > 1 && r.full * l.cars.length < (l.cars.length - 1) * 0.7) f.money += sellPrice(l.cars.pop());   // zbytečný autobus prodá
   });
   profit -= priceOf(FIRM.office + FIRM.staff * f.lines.reduce((s, l) => s + l.cars.length, 0)) + Math.round(f.loan * INTEREST);
-  if (f.lines.length && rnd() < FIRM.accident) { const c = roadModel('bus'), loss = Math.round(priceOf(c.cost) * (0.5 + rnd())), t = ['nehoda autobusu', 'stávka řidičů', 'požár v garáži'][Math.floor(rnd() * 3)]; profit -= loss; news(f, t + ', škoda ' + loss + ' Kč.'); }
+  if (f.lines.length && rnd() < FIRM.accident) { const c = roadModel('bus'), loss = Math.round(priceOf(c.cost) * (0.5 + rnd())), t = ['nehoda autobusu', 'stávka řidičů', 'požár v garáži'][Math.floor(rnd() * 3)]; profit -= loss; news(f, t + ', škoda ' + loss + ' ' + czk() + '.'); }
   f.money += profit; f.profit = profit; f.hist.unshift(profit); f.hist.length = Math.min(12, f.hist.length);
   if (profit > 0 && f.money > 0) {   // dividendy všem majitelům; bohatá firma vyplatí i přebytek
     const all = Math.min(f.money, profit * STAKE.pay + Math.max(0, f.money - START_MONEY * FIRM.cash * lv.money * econ.factor) / FIRM.spread), mine = Math.round(all * f.pct / 100); f.money -= Math.round(all); f.div = mine;

@@ -1,5 +1,6 @@
 // Hodnocení firmy městem (jako v OpenTTD): −1000 až 1000, u města v t.rate (chybí = RATING.start, proto se VERSION ukládání nemění).
 // Zlepšuje ho doprava, zboží a sázení stromů, zhoršuje kácení lesa a bourání domů. S dobrým hodnocením smí hráč vykoupit a zbourat dům.
+import { czk } from './currency.js';
 import { COST, DEMOLISH_COST, HOUSE_NAMES, N, NY, NEEDS, GROWTH_GROUPS, RATING, REGROW_DAYS, T, TOWN_COST } from './config.js';
 import { state } from './state.js';
 import { townOfHouse, houseType, housePop } from './towns.js';
@@ -64,7 +65,7 @@ export function bribeTown(t, luck = Math.random()) {
   const c = bribeCost(t), n = '<b>' + t.name + '</b>';
   if (bribeWait(t)) return { msg: 'V ' + n + ' je po posledním úplatku ještě podezřele. Zkus to později.' };
   if (ratingOf(t) >= RATING.bribeTop) return { msg: n + ' tě už má rádo dost, úplatek by nic nezměnil.' };
-  if (state.money < c) return { msg: 'Na úplatek chybí peníze (' + c + ' Kč).' };
+  if (state.money < c) return { msg: 'Na úplatek chybí peníze (' + c + ' ' + czk() + ').' };
   t.bribed = state.day;
   if (luck < RATING.caught) { t.rate = Math.min(ratingOf(t), -200); return { cost: c, msg: '🚨 Úplatek v ' + n + ' praskl! Peníze jsou pryč a hodnocení kleslo na ' + ratingName(t) + ' (' + ratingOf(t) + ').' }; }
   change(t, RATING.bribe, RATING.bribeTop); return { cost: c, msg: '🤝 Radní v ' + n + ' jsou spokojení. Hodnocení: ' + ratingName(t) + ' (' + ratingOf(t) + ').' };

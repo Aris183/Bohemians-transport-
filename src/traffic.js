@@ -3,6 +3,7 @@
 //  - blokový a výjezdový pustí vlak, jen když v úseku za ním není jiný vlak; vjezdový a kombinovaný navíc jen, když svítí zeleně aspoň jeden výjezdový za ním,
 //  - cestový pustí vlak, když si zamluví cestu (k.rsv), která se nekříží s jinými vlaky; z druhé strany se projíždí volně (jednosměrný cestový ne).
 // Kde semafor není, nebo když rychlejší vlak dojede pomalejší, vlaky se srazí a oba se zničí (pokuta, vrak).
+import { czk } from './currency.js';
 import { state, notify } from './state.js';
 import { N, NY, B, COST, wagonLen, vehGap, locoLen } from './config.js';
 import { bfs } from './pathfinding.js';
@@ -398,8 +399,8 @@ export function planSignal(t) {
     return { ok: true, act: !dir ? 'both' : ex.dir ? 'turn' : 'one', type: T.id, dir, cost: 0, msg: name + ': pusť prst a ' + (!dir ? 'bude platit pro oba směry' : ex.dir ? 'otočí se' : 'bude jednosměrný') + '.' };
   }
   const no = signalSpot(x, y); if (no) return { ok: false, msg: no };
-  if (state.money < COST.signal) return { ok: false, msg: 'Na semafor chybí peníze (' + COST.signal + ' Kč).' };
-  return { ok: true, act: 'build', type: T.id, dir: path ? 1 : 0, cost: COST.signal, msg: name + ': ' + COST.signal + ' Kč. Pusť prst a postaví se.' };
+  if (state.money < COST.signal) return { ok: false, msg: 'Na semafor chybí peníze (' + COST.signal + ' ' + czk() + ').' };
+  return { ok: true, act: 'build', type: T.id, dir: path ? 1 : 0, cost: COST.signal, msg: name + ': ' + COST.signal + ' ' + czk() + '. Pusť prst a postaví se.' };
 }
 // Postaví nebo přenastaví semafory [{ x, y, type, dir }]; stojící zdarma. Vrací { n: nových, cost }. Vlak, kterému se tím zavřela cesta, si hned hledá jinou.
 export function placeSignals(list) {
@@ -411,7 +412,7 @@ export function placeSignals(list) {
   }
   reset(); state.redraw = true; const { sig } = network();
   for (const k of state.trucks) if (k.out && !k.rev && isTrain(k) && k.path && k.path.some((p, i) => { const s = i && sig.get(keyOf(p)), q = k.path[i + 1]; return s && q && wrongWay(s, dirOf(p, q)); })) k.path = k.path.slice(0, 1);
-  if (n) { book('build', -n * COST.signal); state.pops.push({ x: last.x, y: last.y, t: 0, text: '-' + n * COST.signal + ' Kč', color: '#ff8d8d' }); state.hudDirty = true; }
+  if (n) { book('build', -n * COST.signal); state.pops.push({ x: last.x, y: last.y, t: 0, text: '-' + n * COST.signal + ' ' + czk(), color: '#ff8d8d' }); state.hudDirty = true; }
   return { n, cost: n * COST.signal };
 }
 export function toggleSignal(t) {
@@ -421,7 +422,7 @@ export function toggleSignal(t) {
   if (p.act === 'turn') return name + ' otočen.' + ARROW + both + (isPathSignal(p) ? '' : ' Dalším klepnutím bude platit pro oba směry.');
   if (p.act === 'both') return name + ' platí zase pro <b>oba směry</b>. Odstraníš ho buldozerem.';
   if (p.act === 'change') return 'Semafor změněn na ' + name + '.' + (p.dir ? ARROW : '');
-  return name + ' postaven za ' + p.cost + ' Kč.' + (p.dir ? ARROW + ' Klepnutím na něj ho otočíš.' : ' Platí pro oba směry. Klepnutím na něj ho změníš na jednosměrný, dalším ho otočíš.');
+  return name + ' postaven za ' + p.cost + ' ' + czk() + '.' + (p.dir ? ARROW + ' Klepnutím na něj ho otočíš.' : ' Platí pro oba směry. Klepnutím na něj ho změníš na jednosměrný, dalším ho otočíš.');
 }
 export const removeSignalAt = (x, y) => { if (state.signals.some(s => s.x === x && s.y === y)) { state.signals = state.signals.filter(s => !(s.x === x && s.y === y)); reset(); } };
 
@@ -444,8 +445,8 @@ function crash(a, b, at) {
   if (state.truckSel === a || state.truckSel === b) state.truckSel = null;
   state.money -= fine; book('crash', -fine);
   state.wrecks.push({ x, y, day: state.day });
-  state.pops.push({ x, y, t: 0, text: '💥 -' + fine + ' Kč', color: '#ff6b5c' });
-  notify('💥 <b>Srážka!</b> ' + vehName(a) + ' a ' + vehName(b) + ' se srazily (' + x + ', ' + y + '). Oba vlaky jsou zničené i s nákladem, pokuta ' + fine + ' Kč. Stav <b>semafory</b> (Železnice → Semafor), ať vlaky jezdí v odstupu.');
+  state.pops.push({ x, y, t: 0, text: '💥 -' + fine + ' ' + czk(), color: '#ff6b5c' });
+  notify('💥 <b>Srážka!</b> ' + vehName(a) + ' a ' + vehName(b) + ' se srazily (' + x + ', ' + y + '). Oba vlaky jsou zničené i s nákladem, pokuta ' + fine + ' ' + czk() + '. Stav <b>semafory</b> (Železnice → Semafor), ať vlaky jezdí v odstupu.');
   (state.sfxQ || (state.sfxQ = [])).push('crash');
   state.hudDirty = true; state.redraw = true;
 }

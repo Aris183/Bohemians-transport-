@@ -4,6 +4,7 @@
 //   Návrat z úplné kontroly: auto bez hráče dojede na nejbližší silnici, odkud vede cesta dál, a jede v trase.   k.back = { hd, path, nav, to, wait, risk: ještě nesjelo z kolejí, park: hráč ho tu nechal stát (walk.js) }
 //   Potápění ve vodě: k.sink = { n: kolikátý krok, hd, sp }. Nepojízdné auto po nárazech: k.dead = true (jde jen odtáhnout).
 // Mimo trasu (offRoad) je k.x, k.y skutečná poloha auta; na trase je to střed silnice a auto se kreslí o LANE vpravo.
+import { czk } from './currency.js';
 import { T, B, COST, UPHILL_SPEED, HOLE_DAMAGE, bridgeType } from './config.js';
 import { state, notify } from './state.js';
 import { jobSpot, atSpot, placeOf } from './jobs.js';
@@ -104,7 +105,7 @@ function bump(k, why, v, other) {   // náraz rychlostí v (část plné rychlos
   const n = Math.round((v - HIT_FREE) / (1 - HIT_FREE) * HIT_MAX); D.bumps = (D.bumps || 0) + 1; D.force = v; if (n < 1) return;
   hurt(k, n); playSound('bump'); state.pops.push({ x: k.x, y: k.y, t: 0, text: '−' + n + ' % náraz', color: '#ffb35c' });
   if (other && !isTrain(other)) hurt(other, Math.min(HIT_OTHER, Math.round(n / 6)));
-  if (k.cond < DEAD_AT) { k.dead = true; D.sv = k.v = 0; notify('🔧 <b>' + vehName(k) + '</b> je po nárazech nepojízdné. ' + (k.fun ? 'Vystup, v garáži ti ho opraví.' : 'Odtáhni ho do depa (' + COST.service + ' Kč).')); }
+  if (k.cond < DEAD_AT) { k.dead = true; D.sv = k.v = 0; notify('🔧 <b>' + vehName(k) + '</b> je po nárazech nepojízdné. ' + (k.fun ? 'Vystup, v garáži ti ho opraví.' : 'Odtáhni ho do depa (' + COST.service + ' ' + czk() + ').')); }
 }
 // Najel do auta vlak? Auto je zničené, vlak se trochu poškodí, zastaví a zase se rozjede. Ohrozit se může jen auto, které na koleje dovedl hráč.
 function trainHit(k) {
@@ -252,7 +253,7 @@ export function newGoal(k) { if (k.drive) handOver(k); else if (k.back) rejoin(k
 // Odtah do depa za poplatek: pro auto, odkud nevede cesta, nebo nepojízdné. Cestující vystoupí bez placení jako při každém návratu do depa.
 export function towHome(k) {
   if (k.drive) giveTime(k); spend(COST.service, k.x, k.y, false, 'service'); k.costs = (k.costs || 0) + COST.service; ['drive', 'back', 'dead'].forEach(f => delete k[f]); if (isPax(k)) k.load = 0;
-  Object.assign(k, { x: k.home.x, y: k.home.y, v: 0, path: [], wait: 0, at: null, out: false, returning: false, service: false, noRoute: false, broken: 0 }); state.hudDirty = true; state.redraw = true; return vehName(k) + ' odtaženo do depa za ' + COST.service + ' Kč.';
+  Object.assign(k, { x: k.home.x, y: k.home.y, v: 0, path: [], wait: 0, at: null, out: false, returning: false, service: false, noRoute: false, broken: 0 }); state.hudDirty = true; state.redraw = true; return vehName(k) + ' odtaženo do depa za ' + COST.service + ' ' + czk() + '.';
 }
 
 // ---- parkování ----

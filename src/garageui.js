@@ -1,7 +1,8 @@
 // Panel garáže: sbírka osobních aut, nákup a vyjetí. Ukazuje se v panelu sídla (hqui.js). Pravidla jsou v garage.js, auta v cars.js.
+import { czk } from './currency.js';
 import { ownCars, carsOnSale, nextCar, carPrice, buyCar } from './garage.js';
 
-const kc = n => n.toLocaleString('cs-CZ') + ' Kč';
+const kc = n => n.toLocaleString('cs-CZ') + ' ' + czk();
 // ui = { h, btn, say, refresh, drive: id => vyjede s autem (jen 3D svět), back }
 export function showGarage(p, { h, btn, say, refresh, drive, back }) {
   const own = ownCars(), next = nextCar(), t = h('div', '<b>🚗 Garáž</b> <small>(' + own.length + ' z ' + carsOnSale().length + ')</small><br><small>Auta jen pro zábavu: nic nevydělávají, provoz neplatíš a rozbité ti v garáži opraví. Když jdeš pěšky, přivoláš si je tlačítkem 🚗.</small>', 'full'); t.id = 'garage'; p.appendChild(t);

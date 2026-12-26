@@ -1,4 +1,5 @@
 // Hlavní menu, pauza (☰), výběr pozice pro ukládání a načítání, Nastavení.
+import { czk, signOn } from './currency.js';
 import { LEVELS, DIFF_DEFAULT, levelNote } from './difficulty.js';
 import { REAL_MAPS } from './cesko.js';
 import { state } from './state.js';
@@ -167,7 +168,7 @@ const back = () => (context === 'pause' ? showPause() : showMain());
 
 function slotText(i) {
   const s = slotInfo(i);
-  return (i === 'auto' ? '🕒 Automaticky' : 'Pozice ' + i) + ' – ' + (s.empty ? 'prázdná' : s.old ? 'stará hra, nejde nahrát' : formatDate(s.day, s.startYear) + ' · ' + s.money + ' Kč' + (s.size ? ' · ' + sizeName(s.size, s.sizeY) : ''));
+  return (i === 'auto' ? '🕒 Automaticky' : 'Pozice ' + i) + ' – ' + (s.empty ? 'prázdná' : s.old ? 'stará hra, nejde nahrát' : formatDate(s.day, s.startYear) + ' · ' + s.money + ' ' + signOn(s.startYear, 1, 1 + s.day) + (s.size ? ' · ' + sizeName(s.size, s.sizeY) : ''));
 }
 // Kopie hry z 2D mapy do 3D světa. Původní pozice zůstává, jak je; do obsazené 3D pozice se zapíše až po potvrzení.
 const showCopy = i => offerCopy(rawOf('d2', i), 'Hra z 2D mapy (' + placeName(i) + ', ' + when(infoOf('d2', i)) + ')', () => showLoad(), ['🗺️ Hrát ji dál na 2D mapě', () => { setFlat(true); const msg = handlers.onLoad(i); if (msg) show2d(msg); }]);
@@ -186,7 +187,7 @@ function showFull(raw, no) {
 function showDrop(note) {
   show('Smazat 3D pozici', [...PLACES.d3.filter(i => rawOf('d3', i) !== null).map(i => [placeName(i) + ' <small>' + slotWhat('d3', i) + '</small>', () => show('Opravdu smazat?', [['Ano, smazat', () => { drop3d(i); showDrop('Smazáno: 3D ' + placeName(i) + '.'); }, false, 'danger'], ['Ne, zpět', () => showDrop(), false, 'main']], '3D svět, ' + placeName(i) + ': <b>' + slotWhat('d3', i) + '</b>. Smazaná hra nejde vrátit.')]), ['Zpět', () => showLoad()]], note || 'Hry na 2D mapě se odtud smazat nedají.', true);
 }
-const slotWhat = (w, i) => { const s = infoOf(w, i); return s.empty ? 'prázdná' : s.old ? 'stará nebo poškozená hra, nejde nahrát' : when(s) + ' · ' + Math.round(s.money).toLocaleString('cs-CZ') + ' Kč'; };
+const slotWhat = (w, i) => { const s = infoOf(w, i); return s.empty ? 'prázdná' : s.old ? 'stará nebo poškozená hra, nejde nahrát' : when(s) + ' · ' + Math.round(s.money).toLocaleString('cs-CZ') + ' ' + czk(); };
 // Jeden seznam: pozice světa, ve kterém hráč je, a pod nimi pozice toho druhého (z něj se otevírá kopie).
 function showLoad(note) {
   if (window.BT_LAB) return showLoadHere(note);
@@ -249,6 +250,6 @@ function showChangelog() {
 // Co přesně znamená zvolená výše provozních nákladů.
 function costsNote() {
   const r = RUNNING[settings.costs] || RUNNING.medium;
-  return 'Provozní náklady (měsíčně): auto ' + r.truck + ' Kč' + (r.perTile ? ' + ' + r.perTile + ' Kč za ujeté pole' : '') +
-    ', silnice ' + (r.road ? r.road + ' Kč za 10 polí' : 'zdarma') + '. Ceny provozu platí pro rok 1930; inflace zvedá ceny, provoz i výdělky o ' + Math.round((INFLATION[settings.inflation] || INFLATION.mid).rate * 100) + ' % ročně.';
+  return 'Provozní náklady (měsíčně): auto ' + r.truck + ' ' + czk() + (r.perTile ? ' + ' + r.perTile + ' ' + czk() + ' za ujeté pole' : '') +
+    ', silnice ' + (r.road ? r.road + ' ' + czk() + ' za 10 polí' : 'zdarma') + '. Ceny provozu platí pro rok 1930; inflace zvedá ceny, provoz i výdělky o ' + Math.round((INFLATION[settings.inflation] || INFLATION.mid).rate * 100) + ' % ročně.';
 }

@@ -1,5 +1,6 @@
 // Údržba: četnost poruch, výmoly podle provozu a automatické opravy. Simulace, nezná obrazovku. Čísla jsou v config.js (BREAKDOWNS, HOLES), volby v settings.js.
 // Automatické opravy zapíná hráč v panelu firmy (hqui.js): state.firm.auto = true. Stojí měsíční paušál COST.autoRepair a k tomu běžnou cenu každé opravy.
+import { czk } from './currency.js';
 import { BREAKDOWNS, HOLES, COST } from './config.js';
 import { state, notify } from './state.js';
 import { settings } from './settings.js';
@@ -28,7 +29,7 @@ function holeNews() {
 // ---- automatické opravy ----
 export const autoOn = () => !!(state.firm && state.firm.auto);
 export function setAuto(on) { state.firm.auto = !!on; if (on) autoRepair(); state.hudDirty = true; }
-const pay = (c, x, y) => { state.money -= c; book('infra', -c); state.pops.push({ x, y, t: 0, text: '-' + c + ' Kč', color: '#ff8d8d' }); state.firm.fixed = (state.firm.fixed || 0) + 1; state.hudDirty = true; state.redraw = true; };
+const pay = (c, x, y) => { state.money -= c; book('infra', -c); state.pops.push({ x, y, t: 0, text: '-' + c + ' ' + czk(), color: '#ff8d8d' }); state.firm.fixed = (state.firm.fixed || 0) + 1; state.hudDirty = true; state.redraw = true; };
 // Opraví výmoly a závory, na které jsou peníze (do mínusu nikdy).
 export function autoRepair() {
   if (!autoOn()) return 0; let n = 0;

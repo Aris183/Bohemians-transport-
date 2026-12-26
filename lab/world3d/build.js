@@ -1,6 +1,7 @@
 // Stavění ve 3D světě: sloupec nástrojů, tah prstem nebo myší, náhled na terénu s cenou a položení. Pravidla, ceny i hlášky jsou z hry (src/buildings.js), tvar tahu z src/linetool.js jako na 2D mapě.
 // Nový nástroj = řádek v TOOLS (tažený po polích: klíč je režim z planLine / commitLine; s potvrzením: place a režim v place.js; ikona podle klíče z src/icons.js).
 // Mosty a tunely jsou ve spans.js, rohy terénu v corner.js.
+import { czk } from '../../src/currency.js';
 import { N, NY, SIZE, COST, DEMOLISH_COST, RATING, REGROW_DAYS, DAY_TICKS, bldH } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { stationAtTile, stW, stH, inTile } from '../../src/world.js';
@@ -24,28 +25,28 @@ import { soundForMessage, warm } from '../../src/sound.js';
 // Nástroje ve skupinách jako na 2D mapě; položka se jménem group se otevře vedle sloupce. place = staví se náhledem s potvrzením (place.js), ostatní tahem.
 export const TOOLS = [
   { group: 'roads', name: 'Silnice', icon: 'road', tools: [
-    { key: 'road', name: 'Silnice', help: () => 'Táhni jedním prstem: rovná silnice, ' + COST.road + ' Kč za pole. Tah <b>přes vodu</b> na druhý břeh nabídne most. Dva prsty hýbou mapou a tah zruší.' },
+    { key: 'road', name: 'Silnice', help: () => 'Táhni jedním prstem: rovná silnice, ' + COST.road + ' ' + czk() + ' za pole. Tah <b>přes vodu</b> na druhý břeh nabídne most. Dva prsty hýbou mapou a tah zruší.' },
     { key: 'bridge', name: 'Most', help: () => 'Táhni od <b>břehu</b> přes vodu nebo údolí na druhou stranu. Po puštění vybereš typ mostu.' },
-    { key: 'tunnel', name: 'Tunel', help: () => 'Klepni na <b>rovný svah</b> u paty kopce a výjezd se najde sám, nebo táhni přes kopec. ' + COST.tunnel + ' Kč za pole, modře vidíš trasu pod kopcem.' },
+    { key: 'tunnel', name: 'Tunel', help: () => 'Klepni na <b>rovný svah</b> u paty kopce a výjezd se najde sám, nebo táhni přes kopec. ' + COST.tunnel + ' ' + czk() + ' za pole, modře vidíš trasu pod kopcem.' },
     { key: 'stGoods', name: 'Nákladní zastávka', place: true, help: () => 'Klepni na <b>rovnou silnici</b> (průjezdná zastávka) nebo <b>vedle ní</b> (zastávka u cesty), nejdál 3 pole od podniku.' },
     { key: 'stPax', name: 'Osobní zastávka', place: true, help: () => 'Klepni ve městě na <b>rovnou silnici</b> (průjezdná zastávka) nebo <b>vedle ní</b> (zastávka u cesty). Cestující chodí z domů do 3 polí.' },
     { key: 'depot', name: 'Depo', place: true, help: () => 'Klepni na <b>volnou trávu vedle silnice</b>. Auta a autobusy pak koupíš klepnutím na hotové depo.' },
   ] },
   { group: 'rails', name: 'Železnice', icon: 'rail', tools: [
-    { key: 'rail', name: 'Koleje', help: () => 'Táhni jedním prstem rovně, šikmo nebo za roh (vznikne oblouk), k hotové koleji i šikmo a rovně najednou, ' + COST.rail + ' Kč za pole. Tah <b>přes vodu</b> nabídne most, tah z jedné koleje na druhou je spojí. Dva prsty hýbou mapou a tah zruší.' },
+    { key: 'rail', name: 'Koleje', help: () => 'Táhni jedním prstem rovně, šikmo nebo za roh (vznikne oblouk), k hotové koleji i šikmo a rovně najednou, ' + COST.rail + ' ' + czk() + ' za pole. Tah <b>přes vodu</b> nabídne most, tah z jedné koleje na druhou je spojí. Dva prsty hýbou mapou a tah zruší.' },
     { key: 'railBridge', name: 'Most', help: () => 'Táhni od <b>břehu</b> přes vodu nebo údolí na druhou stranu. Po puštění vybereš typ mostu.' },
-    { key: 'railTunnel', name: 'Tunel', help: () => 'Klepni na <b>rovný svah</b> u paty kopce a výjezd se najde sám, nebo táhni přes kopec. ' + COST.railTunnel + ' Kč za pole, modře vidíš trasu pod kopcem.' },
-    { key: 'railStation', name: 'Nádraží', help: () => 'Táhni <b>po rovné koleji nebo po trávě</b> tolik polí, jak dlouhé má být nádraží. Obdélníkem vznikne víc kolejí vedle sebe, tahem <b>na dotek hotového nádraží</b> ho zvětšíš. ' + COST.railStation + ' Kč za pole.' },
+    { key: 'railTunnel', name: 'Tunel', help: () => 'Klepni na <b>rovný svah</b> u paty kopce a výjezd se najde sám, nebo táhni přes kopec. ' + COST.railTunnel + ' ' + czk() + ' za pole, modře vidíš trasu pod kopcem.' },
+    { key: 'railStation', name: 'Nádraží', help: () => 'Táhni <b>po rovné koleji nebo po trávě</b> tolik polí, jak dlouhé má být nádraží. Obdélníkem vznikne víc kolejí vedle sebe, tahem <b>na dotek hotového nádraží</b> ho zvětšíš. ' + COST.railStation + ' ' + czk() + ' za pole.' },
     { key: 'railDepot', name: 'Žel. depo', place: true, help: () => 'Klepni na <b>volnou trávu vedle koleje</b>. Vlaky pak koupíš klepnutím na hotové depo.' },
     { key: 'signal', name: 'Semafor', help: signalHelp },
   ] },
   { group: 'airsea', name: 'Lety, lodě', icon: 'airport', tools: [['airport', 'Letiště'], ['airportBig', 'Velké letiště'], ['heliport', 'Heliport'], ['port', 'Přístav']].map(([key, name]) => ({ key, name, place: true, help: () => modeHelp()[key] })) },
   { group: 'land', name: 'Krajina', icon: 'raise', tools: [
-    { key: 'raise', name: 'Zvednout', corner: true, help: () => 'Klepni k <b>rohu pole</b>, který chceš zvednout: ukazatel ho vyznačí. ' + COST.terra + ' Kč za každý změněný roh, okolí se dorovná.' },
-    { key: 'lower', name: 'Snížit', corner: true, help: () => 'Klepni k <b>rohu pole</b>, který chceš snížit: ukazatel ho vyznačí. ' + COST.terra + ' Kč za každý změněný roh, okolí se dorovná.' },
-    { key: 'level', name: 'Srovnat', help: () => 'Táhni <b>obdélník</b>: srovná se na výšku pole, kde jsi začal. ' + COST.terra + ' Kč za roh.' },
-    { key: 'fill', name: 'Zasypat vodu', help: () => 'Táhni <b>obdélník</b> přes vodu: vznikne rovná tráva, ' + COST.fill + ' Kč za pole. Pod mostem to nejde.' },
-    { key: 'plant', name: 'Vysadit les', help: () => 'Táhni <b>obdélník</b> přes volnou trávu, ' + COST.plant + ' Kč za pole. Les doroste za ' + REGROW_DAYS / DAY_TICKS + ' dní.' },
+    { key: 'raise', name: 'Zvednout', corner: true, help: () => 'Klepni k <b>rohu pole</b>, který chceš zvednout: ukazatel ho vyznačí. ' + COST.terra + ' ' + czk() + ' za každý změněný roh, okolí se dorovná.' },
+    { key: 'lower', name: 'Snížit', corner: true, help: () => 'Klepni k <b>rohu pole</b>, který chceš snížit: ukazatel ho vyznačí. ' + COST.terra + ' ' + czk() + ' za každý změněný roh, okolí se dorovná.' },
+    { key: 'level', name: 'Srovnat', help: () => 'Táhni <b>obdélník</b>: srovná se na výšku pole, kde jsi začal. ' + COST.terra + ' ' + czk() + ' za roh.' },
+    { key: 'fill', name: 'Zasypat vodu', help: () => 'Táhni <b>obdélník</b> přes vodu: vznikne rovná tráva, ' + COST.fill + ' ' + czk() + ' za pole. Pod mostem to nejde.' },
+    { key: 'plant', name: 'Vysadit les', help: () => 'Táhni <b>obdélník</b> přes volnou trávu, ' + COST.plant + ' ' + czk() + ' za pole. Les doroste za ' + REGROW_DAYS / DAY_TICKS + ' dní.' },
     { key: 'hq', name: 'Sídlo firmy', place: true, help: () => modeHelp().hq },
   ] },
   { group: 'power', name: 'Energie', icon: 'pline', tools: [
@@ -53,10 +54,10 @@ export const TOOLS = [
     ...[['subst', 'Měnírna'], ['wind', 'Větrná'], ['solar', 'Solární'], ['store', 'Úložiště'], ['exportSub', 'Hraniční rozvodna']].map(([key, name]) => ({ key, name, place: true, help: () => modeHelp()[key] })),
     { key: 'tower', name: 'Vodojem', help: () => modeHelp().tower },
   ] },
-  { key: 'bulldoze', name: 'Bourat', help: () => 'Klepni na stavbu, nebo táhni obdélník přes silnice, koleje a les (' + DEMOLISH_COST.forest + ' Kč). Budovy tahem nezmizí. <b>Ulici města</b> zbouráš klepnutím nebo rovným tahem po ní (' + DEMOLISH_COST.street + ' Kč, hodnocení −' + RATING.street + ' za pole). Dva prsty tah zruší.' },
+  { key: 'bulldoze', name: 'Bourat', help: () => 'Klepni na stavbu, nebo táhni obdélník přes silnice, koleje a les (' + DEMOLISH_COST.forest + ' ' + czk() + '). Budovy tahem nezmizí. <b>Ulici města</b> zbouráš klepnutím nebo rovným tahem po ní (' + DEMOLISH_COST.street + ' ' + czk() + ', hodnocení −' + RATING.street + ' za pole). Dva prsty tah zruší.' },
 ];
 const toolOf = key => TOOLS.flatMap(t => t.tools || t).find(t => t.key === key);
-const el = id => document.getElementById(id), kc = v => Math.round(v).toLocaleString('cs-CZ') + ' Kč';
+const el = id => document.getElementById(id), kc = v => Math.round(v).toLocaleString('cs-CZ') + ' ' + czk();
 const EDGE = 46;   // okraj obrazovky, u kterého se kamera při tahu posouvá (px)
 let drag = null, over = null, touch = true, camAt = 0;   // over = pole pod myší bez stisku
 

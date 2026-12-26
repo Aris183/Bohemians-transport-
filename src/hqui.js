@@ -1,4 +1,5 @@
 // Panel firmy: znak, název, údaje a úprava názvu, loga a barvy. Ukazuje se po klepnutí na sídlo i v Přehled → Firma. Pravidla jsou v hq.js, znaky v hqart.js.
+import { czk } from './currency.js';
 import { COST } from './config.js';
 import { state } from './state.js';
 import { autoOn, setAuto } from './upkeep.js';
@@ -31,10 +32,10 @@ export function showFirm(p, { h, btn, say, refresh, build, show, drive }) {
   if (state.firm.hq && drive) p.appendChild(btn('🚗 Garáž (' + ownCars().length + ')', () => { gar = true; edit = false; refresh(); }, 'ok wide'));
   const l = h('div', firmLines().join('<br>'), 'full'); l.id = 'bl'; p.appendChild(l);
   const auto = autoOn(), fee = COST.autoRepair.toLocaleString('cs-CZ');   // automatické opravy (upkeep.js)
-  p.appendChild(h('div', '🔧 <b>Automatické opravy: ' + (auto ? 'zapnuté' : 'vypnuté') + '</b><br><small>Samy opraví výmoly (' + COST.holeRepair + ' Kč) a zničené závory (' + COST.gateRepair + ' Kč). Navíc ' + fee + ' Kč měsíčně, takže malé firmě se nevyplatí.' + (state.firm.fixed ? ' Opraveno zatím: ' + state.firm.fixed + '.' : '') + '</small>', 'full'));
-  p.appendChild(btn(auto ? '🔧 Vypnout opravy' : '🔧 Zapnout opravy (' + fee + ' Kč/měs.)', () => { setAuto(!auto); say(auto ? 'Automatické opravy vypnuty.' : 'Automatické opravy zapnuty. Paušál se platí na začátku měsíce.'); refresh(); }));
+  p.appendChild(h('div', '🔧 <b>Automatické opravy: ' + (auto ? 'zapnuté' : 'vypnuté') + '</b><br><small>Samy opraví výmoly (' + COST.holeRepair + ' ' + czk() + ') a zničené závory (' + COST.gateRepair + ' ' + czk() + '). Navíc ' + fee + ' ' + czk() + ' měsíčně, takže malé firmě se nevyplatí.' + (state.firm.fixed ? ' Opraveno zatím: ' + state.firm.fixed + '.' : '') + '</small>', 'full'));
+  p.appendChild(btn(auto ? '🔧 Vypnout opravy' : '🔧 Zapnout opravy (' + fee + ' ' + czk() + '/měs.)', () => { setAuto(!auto); say(auto ? 'Automatické opravy vypnuty.' : 'Automatické opravy zapnuty. Paušál se platí na začátku měsíce.'); refresh(); }));
   paintRow(false);
   p.appendChild(btn('✏️ Upravit', () => { edit = true; err = ''; refresh(); }, 'ok'));
   if (state.firm.hq && show) p.appendChild(btn('📍 Ukázat sídlo', show));
-  if (state.firm.hq) p.appendChild(btn('🏢 Přestěhovat sídlo (' + hqCost().toLocaleString('cs-CZ') + ' Kč)', build));
+  if (state.firm.hq) p.appendChild(btn('🏢 Přestěhovat sídlo (' + hqCost().toLocaleString('cs-CZ') + ' ' + czk() + ')', build));
 }

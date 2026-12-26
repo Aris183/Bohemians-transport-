@@ -1,5 +1,6 @@
 // Ruční řízení letadla a vrtulníku a výskok s padákem ve 3D světě: páka vlevo, plyn vpravo, přístroje dole, dotazy a výsledky. Pravidla letu jsou v src/fly.js, skoku v src/jump.js, pádu v src/crash.js.
 // Kameru a zavírání kabiny řeší ride.js; tady se mu jen řekne, na co se má dívat místo letadla (S.see = skokan nebo místo pádu).
+import { czk } from '../../src/currency.js';
 import { state } from '../../src/state.js';
 import { settings, saveSettings } from '../../src/settings.js';
 import { isPlane, isHeli, modelOf, truckKmh, vehName } from '../../src/trucks.js';
@@ -11,7 +12,7 @@ import { playSound } from '../../src/wreck.js';
 import { M, groundY } from './land.js';
 import { jumperPose } from './skydive.js';
 
-const METRES = 300, clamp = (v, a, b) => v < a ? a : v > b ? b : v, kc = n => n.toLocaleString('cs-CZ') + ' Kč', $ = id => document.getElementById(id);
+const METRES = 300, clamp = (v, a, b) => v < a ? a : v > b ? b : v, kc = n => n.toLocaleString('cs-CZ') + ' ' + czk(), $ = id => document.getElementById(id);
 let k = null, root = null, R = null, gas = 0, last = '', beep = 0, wreck = null, done = false, bestWas = 0, tipEnd = 0;   // R = rozhraní z ride.js: { see(fn, back), mode(m), close(), name() }
 const stick = { id: null, x: 0, y: 0 }, keys = new Set(); let slide = null;
 const spotSee = { x: 0, z: 0 };

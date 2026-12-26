@@ -1,4 +1,5 @@
 // Zničení a oprava: společná funkce, kterou vozidlo zmizí ze hry (utopené auto, srážka s vlakem, později havárie letadla), a zničené závory. Simulace, nezná obrazovku.
+import { czk } from './currency.js';
 import { COST } from './config.js';
 import { state, notify } from './state.js';
 import { crossingGroup, isCrossing, gateBroken } from './crossing.js';
@@ -13,7 +14,7 @@ export function destroyVehicle(k, o) {
   k.out = false; k.path = []; k.v = 0; k.load = 0; delete k.drive; delete k.back; delete k.sink;   // kdo si vozidlo ještě drží (kabina, právě běžící krok), uvidí, že už nejede
   state.pops.push({ x: o.x ?? k.x, y: o.y ?? k.y, t: 0, text: o.pop || '💥', color: '#ff6b5c' }); if (o.sound) playSound(o.sound);
   if (k.fun) { notify(o.text + ' V garáži ti ho opraví.'); state.hudDirty = true; state.redraw = true; return 0; }
-  if (!o.quiet) notify(o.text + ' Přišel jsi o vozidlo v ceně ' + lost.toLocaleString('cs-CZ') + ' Kč i o náklad.'); state.hudDirty = true; state.redraw = true; return lost;
+  if (!o.quiet) notify(o.text + ' Přišel jsi o vozidlo v ceně ' + lost.toLocaleString('cs-CZ') + ' ' + czk() + ' i o náklad.'); state.hudDirty = true; state.redraw = true; return lost;
 }
 
 // ---- závory ----
@@ -24,7 +25,7 @@ export function breakGates(x, y) {
 }
 export function repairGates(t) {
   if (!gateBroken(t.x, t.y)) return 'Tady jsou závory v pořádku.';
-  if (state.money < COST.gateRepair) return 'Oprava závor stojí ' + COST.gateRepair + ' Kč, nemáš dost peněz.';
+  if (state.money < COST.gateRepair) return 'Oprava závor stojí ' + COST.gateRepair + ' ' + czk() + ', nemáš dost peněz.';
   const g = crossingGroup(t.x, t.y); spend(COST.gateRepair, t.x, t.y, false, 'infra'); state.badGates = state.badGates.filter(q => !g.some(p => p.x === q.x && p.y === q.y)); state.redraw = true;
-  return 'Závory opraveny (' + COST.gateRepair + ' Kč).';
+  return 'Závory opraveny (' + COST.gateRepair + ' ' + czk() + ').';
 }

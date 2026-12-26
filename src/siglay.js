@@ -1,4 +1,5 @@
 // Semafory tahem po trati: kudy tah vede, kam semafory přijdou a kolik stojí. Pravidla pro jeden semafor jsou v traffic.js; nezná obrazovku. Zatím ho používá 3D svět (lab/world3d/signals3d.js).
+import { czk } from './currency.js';
 import { state } from './state.js';
 import { COST } from './config.js';
 import { bfs } from './pathfinding.js';
@@ -47,12 +48,12 @@ export function planSignals(path, o) {
     const type = !out.list.length || isPathSignal({ type: T.id }) ? T.id : 'block', dir = both ? 0 : dirOn(path, i); if (!ex) money -= COST.signal; since = 0;   // vjezdový, výjezdový a kombinovaný jen první, dál blokové (jako v OpenTTD)
     out.list.push({ x: t.x, y: t.y, type, dir, fresh: !ex, old: ex, same: !!ex && ex.type === type && (ex.dir || 0) === dir });
   }
-  const add = out.list.filter(s => s.fresh).length, mod = out.list.filter(s => !s.fresh && !s.same).length; if (!out.list.length) return fail(poor ? 'Na semafor chybí peníze (' + COST.signal + ' Kč).' : 'Na tažené trati není pro semafor místo (výhybky, nádraží, mosty, tunely a přejezdy se vynechávají).');
+  const add = out.list.filter(s => s.fresh).length, mod = out.list.filter(s => !s.fresh && !s.same).length; if (!out.list.length) return fail(poor ? 'Na semafor chybí peníze (' + COST.signal + ' ' + czk() + ').' : 'Na tažené trati není pro semafor místo (výhybky, nádraží, mosty, tunely a přejezdy se vynechávají).');
   return { ...out, poor, add, mod, tiles: out.list.map(t => ({ x: t.x, y: t.y, ok: true })), cost: state.money - money, ok: out.list.length, msg: [add && sem(add), mod && (add ? '' : 'změní se ') + sem(mod) + (add ? ' se změní' : '')].filter(Boolean).join(', ') || 'beze změny' };
 }
 export function commitSignals(plan) {
   if (!plan.ok) return plan.msg; if (plan.remove) { plan.list.forEach(t => removeSignalAt(t.x, t.y)); (state.sfxQ || (state.sfxQ = [])).push('raze'); state.redraw = true; return 'Pryč: ' + sem(plan.list.length) + '. Kolej zůstala.'; }
   if (plan.tap) return toggleSignal(plan.list[0]);
   const r = placeSignals(plan.list), both = plan.list.every(s => !s.dir), mod = plan.mod ? ' Změněno: ' + plan.mod + '.' : '';
-  return (r.n ? 'Postaveno: <b>' + sem(r.n) + '</b> za ' + r.cost.toLocaleString('cs-CZ') + ' Kč.' : '') + mod + (both ? ' Platí pro oba směry.' : ' Všechny platí <b>ve směru tahu</b>.') + (plan.poor ? ' Na další nejsou peníze.' : '');
+  return (r.n ? 'Postaveno: <b>' + sem(r.n) + '</b> za ' + r.cost.toLocaleString('cs-CZ') + ' ' + czk() + '.' : '') + mod + (both ? ' Platí pro oba směry.' : ' Všechny platí <b>ve směru tahu</b>.') + (plan.poor ? ' Na další nejsou peníze.' : '');
 }

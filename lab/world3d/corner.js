@@ -1,4 +1,5 @@
 // Zvednout a Snížit ve 3D světě: roh pole nejblíž prstu má vysoký ukazatel, změněný terén se ukáže dřív, než se prst pustí. Výpočet, cena i hlášky jsou ze src/terraform.js.
+import { czk } from '../../src/currency.js';
 import { Mesh, Group, CylinderGeometry, ConeGeometry, RingGeometry, MeshBasicMaterial, DoubleSide } from '../vendor/three.min.js';
 import { N, NY } from '../../src/config.js';
 import { state } from '../../src/state.js';
@@ -23,7 +24,7 @@ function show(c, px, py) {
   const p = planTerra([{ x: c.x, y: c.y, h: state.hgt[c.y][c.x] + dir() }]), set = new Map(p.changes.map(q => [q.y * (N + 1) + q.x, q.h])), h = (x, y) => set.has(y * (N + 1) + x) ? set.get(y * (N + 1) + x) : state.hgt[y][x], seenT = new Set(), tiles = [];
   for (const q of p.changes.length ? p.changes : [c]) for (let j = -1; j <= 0; j++) for (let i = -1; i <= 0; i++) { const x = q.x + i, y = q.y + j, k = y * N + x; if (x < 0 || y < 0 || x >= N || y >= NY || seenT.has(k)) continue; seenT.add(k); tiles.push({ x, y, c: p.ok ? GOOD : BAD, at: (X, Z) => { const u = X - x, v = Z - y; return LEV * ((h(x, y) * (1 - u) + h(x + 1, y) * u) * (1 - v) + (h(x, y + 1) * (1 - u) + h(x + 1, y + 1) * u) * v); } }); }
   area.show(tiles); drawGrid({ x: Math.min(N - 1, c.x), y: Math.min(NY - 1, c.y) }); mark.visible = true; mark.position.set(c.x * M, state.hgt[c.y][c.x] * LEV, c.y * M); for (const m of mats) m.color.set(p.ok ? GOOD : BAD); tip.position.y = 17; tip.rotation.x = dir() < 0 ? Math.PI : 0; cornerFrame();
-  showTip(p.ok ? '<b>' + p.cost + ' Kč</b> · ' + corners(p.changes.length) : '<em>tady to nejde</em>', !p.ok, px, py); note(p.ok ? '' : p.msg, true);
+  showTip(p.ok ? '<b>' + p.cost + ' ' + czk() + '</b> · ' + corners(p.changes.length) : '<em>tady to nejde</em>', !p.ok, px, py); note(p.ok ? '' : p.msg, true);
 }
 function move(px, py) { const p = S3.rig.pick(px, py, null); if (!p) return; const c = near(p); if (!at || c.x !== at.x || c.y !== at.y) at = c; show(at, px, py); }
 export function clearCorner() { at = null; down = false; if (!mark) return; mark.visible = false; area.show([]); }

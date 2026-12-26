@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.210', d: '26. 12. 2026', name: 'Měna podle doby', items: [
+    'Značka peněz se mění podle data ve hře: v roce 1918 K, od dubna 1919 Kč, za okupace K, od listopadu 1945 Kčs a od února 1993 zase Kč. V den změny přijde zpráva.',
+    'Částky zůstávají stejné. O peníze nepřijdeš ani při měnové reformě v roce 1953.',
+    'V novinách přibyly zprávy o měně z let 1939 a 1945.',
+  ] },
   { v: '0.209', d: '26. 12. 2026', name: 'Příběh: První republika', items: [
     'V Nové hře je konečně <b>📖 Příběh</b>. Začínáš 28. října 1918 a starý výpravčí tě provede dvaceti lety republiky: 24 úkolů, odměny a kousky historie.',
     '<b>Velké stavby z tvého materiálu:</b> Veletržní palác, Svatý Vít, Nová radnice v Ostravě, přehrada Vranov a Baťův mrakodrap rostou podle toho, co přivezeš. Mají termín. Když ho nestihneš, dostaví je jiní, ale odměna je pryč.',

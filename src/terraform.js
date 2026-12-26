@@ -1,6 +1,7 @@
 // Nástroj Krajina: zvedání a snižování rohů terénu a srovnání plochy (jako v OpenTTD).
 // Každý změněný roh stojí COST.terra. Okolní rohy se dorovnají, aby svah nebyl strmější než 1 výška na pole.
 // Terén nejde měnit pod budovou, silnicí, mostem ani vodou (ani na jejich okrajových rozích). Výjimka: opěrná stěna (wallLevel). Vodu umí zasypat commitFill v buildings.js.
+import { czk } from './currency.js';
 import { N, NY, T, B, COST, TERRA_MAX } from './config.js';
 import { state } from './state.js';
 import { doomed, zoneNote } from './zones.js';
@@ -51,7 +52,7 @@ export function planTerra(start) {
     const x = c.x + i, y = c.y + j, k = y * N + x; if (!inMap(x, y) || seen.has(k)) continue; seen.add(k); if (doomed(x, y)) return fail('Terén tu měnit nejde: ' + zoneNote(x, y) + '.'); if (tileFree(x, y)) continue; const L = wallLevel(x, y, get); if (L >= 0) { walls.push({ x, y, L }); continue; }
     return fail('Terén nejde měnit pod <b>budovou, silnicí, mostem ani u vody</b>. U rovné stavby jde stěna zasypat po její úroveň, nebo svah odkopat, dokud ji drží aspoň jeden roh (ke změně: ' + corners(changes.length) + ').');
   }
-  if (cost > state.money) return fail('Nemáš dost peněz (' + cost + ' Kč za ' + corners(changes.length) + ').');
+  if (cost > state.money) return fail('Nemáš dost peněz (' + cost + ' ' + czk() + ' za ' + corners(changes.length) + ').');
   return { ok: true, changes, cost, walls };
 }
 // Provede plán: zapíše výšky a zaplatí. Vrací hlášku.
@@ -59,7 +60,7 @@ function apply(p, at) {
   if (!p.ok) return p.msg;
   p.changes.forEach(c => { state.hgt[c.y][c.x] = c.h; }); p.walls.forEach(w => { state.fnd[w.y][w.x] = w.L + 1; }); heightsChanged(); if (p.walls.length) railsTouched();
   spend(p.cost, at.x, at.y);
-  return 'Terén upraven: ' + corners(p.changes.length) + ' za ' + p.cost + ' Kč.';
+  return 'Terén upraven: ' + corners(p.changes.length) + ' za ' + p.cost + ' ' + czk() + '.';
 }
 // Zapíše výšky rohů (pro tunely: srovnání terénu u vjezdů; peníze si účtuje volající).
 export function setHeights(changes) { changes.forEach(c => { state.hgt[c.y][c.x] = c.h; }); heightsChanged(); }
