@@ -16,6 +16,7 @@ import { thinShadow } from './buf.js';
 import { M, LEV, inM, rideY, WATER_Y } from './land.js';
 import { carPose } from './cartrack.js';
 import { rollAttribute, rolled, Lean, WHEEL_FAR } from './wheels3d.js';
+import { hitVehicle } from './hittest.js';
 import { boatPoses, boatPart } from './boats3d.js';
 
 const STRIDE = 6, FACE = [0, Math.PI / 2, Math.PI, -Math.PI / 2], RAIL_TOP = 0.3, ROAD_TOP = 0.1, KEEP = 64;   // na vůz: x, y, z, směr, sklon, náklon; ujetou dráhu kvůli kolům drží zvlášť r.run (před tikem, po tiku)
@@ -137,7 +138,7 @@ export class Fleet {
     this.spin.end();
     for (const q of this.kinds.values()) { const m = q.mesh, p = q.geo.userData.part; m.visible = q.n > 0; if (!q.n) continue; m.count = q.n; m.instanceMatrix.needsUpdate = true; if (q.roll && q.near < WHEEL_FAR) q.roll.needsUpdate = q.roll.lean.needsUpdate = true; m.castShadow = q.near < shadow; if (!q.fixed) q.geo.setDrawRange(0, q.near < fine ? p[1] + p[2] : p[1]); }
   }
-  // Nejbližší vozidlo k bodu obrazovky (do r bodů). project(x, y, z, out) → out.x, out.y, out.z (hloubka).
-  hit(px, py, r, project) { let best = null, bd = r; const o = { x: 0, y: 0, z: 0 }; for (const e of this.list) for (let i = 0; i < e.n; i++) { const q = i * STRIDE; project(e.b[q], e.b[q + 1] + 2, e.b[q + 2], o); if (o.z > 1) continue; const d = Math.hypot(o.x - px, o.y - py); if (d < bd) { bd = d; best = e; } } return best; }
+  // Vozidlo pod bodem obrazovky (hittest.js). r = kolik bodů smí být prst od středu, edge = kolik od obrysu. project(x, y, z, out) → out.x, out.y, out.z (hloubka).
+  hit(px, py, r, project, edge = r * 0.55) { return hitVehicle(this, px, py, r, edge, project); }
 }
 const F = { x: 0, y: 0, h: 0 }, R = { x: 0, y: 0, h: 0 };

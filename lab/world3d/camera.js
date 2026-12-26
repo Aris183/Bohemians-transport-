@@ -73,15 +73,16 @@ export class Rig {
     const pair = () => { const [a, b] = [...P.values()]; return { mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, len: Math.hypot(a.x - b.x, a.y - b.y), ang: Math.atan2(b.y - a.y, b.x - a.x), ya: a.y, yb: b.y }; };
     el.addEventListener('contextmenu', e => e.preventDefault());
     el.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });   // jinak by klepnutí stisklo i tlačítko panelu, který se právě pod prstem otevřel
-    el.addEventListener('pointerdown', e => { const [x, y] = at(e); try { el.setPointerCapture(e.pointerId); } catch (q) { /* syntetická událost */ } P.set(e.pointerId, { x, y, b: e.button });
-      if (P.size === 1 && this.tool && !e.button && !e.shiftKey) { start = null; P.get(e.pointerId).tool = true; this.tool.down(x, y, e.pointerType !== 'mouse'); } else if (P.size === 1) start = { x, y, t: performance.now(), far: false }; else { for (const q of P.values()) q.tool = false; if (this.tool) this.tool.cancel();   // druhý prst tah nástroje zruší
+    el.addEventListener('pointerdown', e => { const [x, y] = at(e); try { el.setPointerCapture(e.pointerId); } catch (q) { /* syntetická událost */ } P.set(e.pointerId, { x, y, b: e.button }); if (P.size === 1 && this.on.press) this.on.press(x, y);
+      if (P.size === 1 && this.tool && !e.button && !e.shiftKey) { start = null; P.get(e.pointerId).tool = true; this.tool.down(x, y, e.pointerType !== 'mouse'); } else if (P.size === 1) start = { x, y, t: performance.now(), far: false, slop: e.pointerType === 'mouse' ? 7 : 14 }; else { for (const q of P.values()) q.tool = false; if (this.tool) this.tool.cancel();   // druhý prst tah nástroje zruší
          start = null; two = pair(); two.sum = { tilt: 0, rot: 0, zoom: 0 }; mode = null; } });
     el.addEventListener('pointermove', e => {
       const q = P.get(e.pointerId), [x, y] = at(e); if (!q) { if (this.tool && e.pointerType === 'mouse') this.tool.hover(x, y); return; } const dx = x - q.x, dy = y - q.y;
       if (q.tool && e.buttons & 6) { q.tool = false; q.b = e.buttons & 2 ? 2 : 1; this.tool && this.tool.cancel(); }   // pravé nebo prostřední tlačítko během tahu ho zruší
       if (q.tool) { q.x = x; q.y = y; if (this.tool) this.tool.move(x, y); return; }
       if (P.size === 1) {
-        if (start && !start.far && Math.hypot(x - start.x, y - start.y) < 7) return; if (start) start.far = true;
+        if (start && !start.far) { if (Math.hypot(x - start.x, y - start.y) < start.slop) return; start.far = true; q.x = x; q.y = y; return; }   // chvějící se prst ještě mapu neposouvá, je to klepnutí
+       
         if (q.b === 2 || (q.b === 1 && !this.tool) || e.shiftKey) { this.gaz += dx * 0.006; this.gtilt += dy * 0.005; } else this.pan(q.x, q.y, x, y);
         q.x = x; q.y = y; this.limit(); this.moved++; return;
       }
@@ -90,7 +91,7 @@ export class Rig {
       s.tilt += dt; s.rot += da; s.zoom += Math.log(f); if (!mode) { if (Math.abs(s.tilt) > 18 && Math.abs(s.zoom) < 0.07 && Math.abs(s.rot) < 0.09) mode = 'tilt'; else if (Math.abs(s.zoom) > 0.07 || Math.abs(s.rot) > 0.09) mode = 'turn'; }   // buď náklon, nebo přiblížení s otáčením; najednou by se to pralo
       if (mode === 'tilt') this.gtilt += dt * 0.0055; else if (mode === 'turn') { this.gaz -= da; this.zoom(f, n.mx, n.my); } n.sum = s; two = n; this.limit(); this.moved++;
     });
-    const up = e => { const q = P.get(e.pointerId); P.delete(e.pointerId); if (q && q.tool) { if (this.tool) { if (e.type === 'pointerup') this.tool.up(...at(e)); else this.tool.cancel(); } return; } if (P.size) { start = null; two = null; } else if (q && start && !start.far && performance.now() - start.t < 600 && e.type === 'pointerup' && q.b === 0) this.on.tap && this.on.tap(start.x, start.y); if (!P.size) start = null; };
+    const up = e => { const q = P.get(e.pointerId); P.delete(e.pointerId); if (q && q.tool) { if (this.tool) { if (e.type === 'pointerup') this.tool.up(...at(e)); else this.tool.cancel(); } return; } if (P.size) { start = null; two = null; } else if (q && start && !start.far && performance.now() - start.t < 900 && e.type === 'pointerup' && q.b === 0) this.on.tap && this.on.tap(start.x, start.y); if (!P.size) start = null; };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', e => { e.preventDefault(); this.zoom(Math.exp(clamp(e.deltaY, -120, 120) * 0.0016), ...at(e)); }, { passive: false });
     const K = { ArrowUp: 'w', ArrowDown: 's', ArrowLeft: 'a', ArrowRight: 'd', '=': '+', _: '-' }, key = e => K[e.key] || e.key.toLowerCase();
