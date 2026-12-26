@@ -5,7 +5,7 @@ import { THREE } from './common.js';
 export const BODY = {
   praga_l: [0x5f6b48], tatra_43: [0x3f5a4a], tatra_27: [0x4c5b3e], tatra_111: [0x4f6b3a], tatra_138: [0x2a9096], tatra_148: [0xd08a2a], tatra_815: [0xd9601f], tesla_semi: [0xe9ecee],
   bus_k1: [0x7a2a24], tatra_24b: [0x2f5a3c], praga_ndo: [0x8f2a22], skoda_706ro: [0xa8281f], skoda_706rto: [0xb32a20], karosa_sm11: [0xb52a1f], karosa_b731: [0xb0261c], karosa_b931: [0xc0281e], citaro: [0xb7261d],
-  praga_alfa: [0x23507a], tatra_87: [0x8d979c], skoda_120: [0xb3271f], wikov_kapka: [0x7a2230],
+  praga_alfa: [0x23507a], tatra_87: [0x8d979c], skoda_120: [0xb3271f], wikov_kapka: [0x7a2230], skoda_popular: [0x2f5d4a], tatra_603: [0x1d2f4f], skoda_1000mb: [0xd9d0a8],
   lk_omnibus: [0x27513b], praga_ao: [0x2b4f7c], praga_rn_bus: [0x9a2b22], robur_lo: [0x3f7fa6], sor_c75: [0xc6342a], sor_bn85: [0xf0f2f1, 0xb52a24], sor_ebn: [0xf0f2f1, 0x3f9a4a], skoda_perun: [0x2f9e58], skoda_ecity: [0xc22a24],
 };
 // Vrací funkci (materiál) → true, když je to lak karoserie typu id.

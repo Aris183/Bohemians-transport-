@@ -1,5 +1,5 @@
 // Garáž v sídle firmy: osobní auta jen pro zábavu. Simulace, nezná obrazovku (panel: garageui.js, přivolání panáčkem: lab/world3d/walkui.js).
-// state.firm.garage = { own: [id koupených aut z cars.js] }. Auto je ve světě (state.trucks, k.fun = true) jen po dobu jízdy a chůze, vždy nejvýš jedno. Do uložené hry se nedává (saves.js), v garáži zůstává.
+// state.firm.garage = { own: [id koupených aut z cars.js], paint: { id: barva od hráče, chybí = původní lak } }. Auto je ve světě (state.trucks, k.fun = true) jen po dobu jízdy a chůze, vždy nejvýš jedno. Do uložené hry se nedává (saves.js), v garáži zůstává.
 // Nemá trasu, neplatí se za něj provoz a neopotřebovává se. Rozbité, utopené nebo opuštěné auto se samo vrátí do garáže.
 import { czk } from './currency.js';
 import { state, notify } from './state.js';
@@ -15,6 +15,9 @@ const garage = () => state.firm.garage || (state.firm.garage = { own: [] });
 export const ownCars = () => CARS.filter(c => state.firm && state.firm.garage && (state.firm.garage.own || []).includes(c.id));
 export const carsOnSale = () => CARS.filter(c => !c.gift && currentYear() >= c.from);
 export const nextCar = () => CARS.filter(c => !c.gift && currentYear() < c.from).sort((a, b) => a.from - b.from)[0] || null;
+// Lak auta: hráč si ho mění zdarma, null = původní.
+export const carPaint = id => (state.firm && state.firm.garage && state.firm.garage.paint || {})[id] || null;
+export function paintCar(id, color) { const g = garage(), p = g.paint || (g.paint = {}); if (/^#[0-9a-f]{6}$/i.test(color || '')) p[id] = color; else delete p[id]; state.redraw = true; }
 export const carPrice = c => priceOf(c.cost);
 export const funCar = () => state.trucks.find(k => k.fun) || null;
 // Koupí auto do sbírky. Vrací text chyby, nebo '' při úspěchu.

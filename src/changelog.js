@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.213', d: '26. 12. 2026', name: 'Barvy a nová auta v garáži', items: [
+    'Do garáže přibyly <b>Škoda Popular</b> (od roku 1934), <b>Tatra 603</b> (1956) a <b>Škoda 1000 MB</b> (1964).',
+    'Každé auto v garáži jde zdarma přelakovat tlačítkem <b>🎨 Barva</b>.',
+    'Po smyku zůstanou na silnici <b>černé stopy pneumatik</b>, které časem vyblednou.',
+    'Opraveno: Wikov Kapka, odměna za první kapitolu Příběhu, v panelu garáže chyběl a nešlo s ním vyjet od sídla.',
+  ] },
   { v: '0.212', d: '26. 12. 2026', name: 'Světla, paluby a ruční brzda', items: [
     '<b>Světla vozidel</b> v noci svítí vždy dopředu. Na silnicích ze severu na jih mířila obráceně a v zatáčkách do strany. Zblízka mají auta dvě přední a dvě zadní světla.',
     '<b>Lodě</b> už nemají průhlednou palubu.',
