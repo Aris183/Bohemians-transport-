@@ -3,6 +3,7 @@
 // Místní souřadnice (i, j) od křižovatky u kostela: hlavní ulice i = 0 vede od kostela (j = 0) na severovýchod (j < 0) ke škole, souběžně s ní rovná ulice s domky (i = 3), za ní volný pruh pro trať, louky a řeka.
 // U školy odbočuje silnice (j = J) přes pruh pro trať k mostu na Tušť, před mostem je kaple. Silnice od kostela na Jílovice (i < 0) lemují dvorce, vedle radnice je místo 2 × 2 pro sídlo firmy.
 // Když terén nedovolí, celý plán se otočí nebo zrcadlí, vztahy mezi stavbami zůstanou. Volný pruh a místo pro sídlo město nezastaví: t.free = { to: rok, l: [[x, y, šířka, výška], …] } se ukládá s městem.
+import { floorAt } from './hraze.js';
 import { B, INDUSTRY_TYPES, mapSide, N, NY, SIZE, T } from './config.js';
 import { state } from './state.js';
 import { DOORS, clearBuilding, inMap, isFlat, roadSlopeOk, setBuilding } from './world.js';
@@ -23,7 +24,7 @@ const water = (x, y) => inMap(x, y) && state.map[y][x] === T.WATER;
 // Silnice k mostu za srovnanou plochou: po kolika polích souše (nejvýš 8) začne voda a jak je široká (2 až 8), za ní rovný břeh. null = tudy to nejde.
 function crossing(q, P) {
   let m = P.sx + P.sw + P.E, gap = 0, n = 0; const at = k => spot(q, m + k, P.J); while (gap < 9 && bareTile(...at(gap))) gap++; if (gap > 8) return null; while (n < 9 && water(...at(gap + n))) n++; if (n < 2 || n > 8) return null;
-  const [x, y] = at(gap + n); return bareTile(x, y) && isFlat(x, y) && !state.hgt[y][x] ? { gap, n } : null;
+  const [x, y] = at(gap + n); return bareTile(x, y) && isFlat(x, y) && state.hgt[y][x] === floorAt(x, y) ? { gap, n } : null;
 }
 // Možné polohy křižovatky u kostela od nejlepší: volná plocha, co nejméně kopání, řeka tam, kde má být, a skutečné natočení.
 // loose = pole podniků nevadí, jen zhoršují pořadí (podniky se pak přestěhují).
@@ -72,7 +73,7 @@ function clearPlants([X, Y, w, h], moved) {
 }
 function wayDone(q, P) {   // vede silnice k mostu po srovnání opravdu všude po rovině nebo rovně do svahu?
   const c = crossing(q, P), ax = q.g[0] ? 'x' : 'y'; if (!c) return null; for (let k = 0; k < c.gap; k++) if (!roadSlopeOk(...spot(q, P.sx + P.sw + P.E + k, P.J), ax)) return null;
-  const [x, y] = spot(q, P.sx + P.sw + P.E + c.gap - 1, P.J); return isFlat(x, y) && !state.hgt[y][x] ? c : null;
+  const [x, y] = spot(q, P.sx + P.sw + P.E + c.gap - 1, P.J); return isFlat(x, y) && state.hgt[y][x] === floorAt(x, y) ? c : null;
 }
 function build(id, P, q, rng, { housePop, setHouseYear, bornBefore }) {
   const year = yearOf(state.day, state.startYear), clear = (x, y) => { if (state.map[y][x] === T.FOREST) { state.map[y][x] = T.GRASS; state.stock[y][x] = 0; } }, road = (i, j) => { const [x, y] = spot(q, i, j); if (state.road[y][x]) return; clear(x, y); state.road[y][x] = 2; };

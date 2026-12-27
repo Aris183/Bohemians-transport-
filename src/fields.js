@@ -2,6 +2,7 @@
 // Hráč na poli normálně staví; zastavěná dlaždice prostě zmizí (fieldAt() pro ni vrátí 0).
 // Kreslí se do mezipaměti podkladu: paintFields() volá groundart.js, dobytek (herd) renderer.js spolu se stromy.
 // Na čem to závisí: rozvržení a zastavěnost jsou v chunkSig(), vzhled plodiny podle měsíce v cropStage() (mění se postupně).
+import { wallAt } from './zones.js';
 import { N, NY, TW, TH, T, B, SIZE, HSTEP } from './config.js';
 import { state } from './state.js';
 import { hash, makeRng } from './generation.js';
@@ -52,7 +53,7 @@ export function syncFields() {
 }
 const wet = (x, y) => inM(x, y) && state.map[y][x] === T.WATER;
 function free(x, y) {   // volná tráva, rovná nebo mírný svah, ne na břehu
-  if (state.map[y][x] !== T.GRASS || state.bld[y][x] || state.road[y][x] || state.rail[y][x] || state.bridge[y][x] || state.tunnel[y][x] || young.has(y * N + x)) return false;
+  if (state.map[y][x] !== T.GRASS || wallAt(x, y) || state.bld[y][x] || state.road[y][x] || state.rail[y][x] || state.bridge[y][x] || state.tunnel[y][x] || young.has(y * N + x)) return false;
   const c = rawCorners(x, y); return Math.max(...c) - Math.min(...c) <= 1 && !wet(x - 1, y) && !wet(x + 1, y) && !wet(x, y - 1) && !wet(x, y + 1);
 }
 // Pro krajinu 3D světa (countryside.js): číslo pole bez ohledu na zastavění, popis pole a zda je dlaždice volná.

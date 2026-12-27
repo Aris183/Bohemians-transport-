@@ -1042,8 +1042,9 @@ export const noFlood = t => {   // proč se pole nesmí zalít, ať je jakkoli v
   return null;
 };
 // Kopání do břehu řeky, který leží výš než voda: pole se stáhnou na hladinu a zalijí (terraform.js). null = obyčejné kopání v rovině stačí.
+const shore = l => { for (const t of l) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (isWater(t.x + a, t.y + b) && !state.stock[t.y + b][t.x + a]) return state.hgt[t.y + b][t.x + a]; return 0; };   // hladina řeky, u které pole l leží
 function digBank(tiles, flat) {
-  const dry = tiles.filter(t => inMap(t.x, t.y) && !isWater(t.x, t.y)); if (!dry.length || flat.length === dry.length || dry.some(t => Math.max(...tileCorners(t.x, t.y)) > 2)) return null;
+  const dry = tiles.filter(t => inMap(t.x, t.y) && !isWater(t.x, t.y)); if (!dry.length || flat.length === dry.length || dry.some(t => Math.max(...tileCorners(t.x, t.y)) > 2 + shore(dry))) return null;
   const p = planDig(tiles); return p && p.wet && p.wet.length ? p : null;
 }
 const sameLevel = (x, y, a, b) => isWater(a, b) && isFlat(a, b) && state.hgt[b][a] === state.hgt[y][x];
