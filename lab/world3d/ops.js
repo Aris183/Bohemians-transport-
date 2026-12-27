@@ -25,6 +25,7 @@ import { openJobWindow, jobHooks } from '../../src/jobui.js';
 import { dispatchTruck } from '../../src/trucks.js';
 import { initStory } from './story3.js';
 import { startCar } from '../../src/garage.js';
+import { BOATS } from '../../src/cars.js';
 import { showReach, placeAt } from './place.js';
 import { labelAt } from './labels.js';
 import { stopLabelAt } from './stoplabels.js';
@@ -123,7 +124,7 @@ export function initOps(scene) {
   initPanels({
     say: html => hint(html, 9), find: see, show: see, build: (mode, at) => { openGroup(null); pickTool(mode); if (at) { see(at.x + 1, at.y + 1); placeAt(at.x, at.y); } }, pickStop: startPick,
     ride: k => { const r = S3.rig, on = r.follow && r.follow.k === k; return [on ? '■ Přestat sledovat' : '🎥 Sledovat', () => { r.follow = on ? null : S3.fleet.list.find(q => q.k === k) || null; if (r.follow && r.gd > 160) r.gd = 130; }]; },
-    drive: id => { const k = startCar(id); if (!k) return 'U sídla není volné místo, kam by se auto vešlo.'; closePanels(); state.paused = false; openRide(k); return ''; },   // auto z garáže (garageui.js)
+    drive: id => { const k = startCar(id); if (!k) return BOATS.some(c => c.id === id) ? 'Do 80 polí od sídla není žádná řeka ani jezero.' : 'U sídla není volné místo, kam by se auto vešlo.'; closePanels(); state.paused = false; openRide(k); return ''; },   // auto z garáže (garageui.js)
     preview: heroView,   // náhled panáčka (heroui.js)
     jobs: k => jobKind(k) ? [k.job ? '📦 Zakázka' : '📦 Zakázky', () => { closePanels(); openJobWindow(k); }] : null,
     cab: k => ['👁 Z kabiny a řízení', () => { closePanels(); openRide(k); }],

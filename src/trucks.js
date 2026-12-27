@@ -643,7 +643,7 @@ function turnAhead(k) {
 }
 // Auta ve čtvercích 8 × 8 polí na dobu jednoho kroku (simStep): kolona se dívá jen do sousedních čtverců, ne na všechna vozidla na mapě. Pořadí zůstává jako v state.trucks.
 const CELL = 8, NONE = []; let cells = null, around = new Map();
-export function carGrid(on) { cells = on ? new Map() : null; around.clear(); if (on) state.trucks.forEach((v, i) => { if (!v.out || v.air || v.ship || v.heli || isTrain(v)) return; const c = Math.floor(v.y / CELL) * 4096 + Math.floor(v.x / CELL), l = cells.get(c); l ? l.push([i, v]) : cells.set(c, [[i, v]]); }); }
+export function carGrid(on) { cells = on ? new Map() : null; around.clear(); if (on) state.trucks.forEach((v, i) => { if (!v.out || v.air || v.ship || v.boat || v.heli || isTrain(v)) return; const c = Math.floor(v.y / CELL) * 4096 + Math.floor(v.x / CELL), l = cells.get(c); l ? l.push([i, v]) : cells.set(c, [[i, v]]); }); }
 function carsNear(k) {
   if (!cells) return state.trucks; const cx = Math.floor(k.x / CELL), cy = Math.floor(k.y / CELL), id = cy * 4096 + cx; let l = around.get(id); if (l) return l;
   l = []; for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) l.push(...(cells.get(y * 4096 + x) || NONE)); l.sort((a, b) => a[0] - b[0]); around.set(id, l = l.map(q => q[1])); return l;

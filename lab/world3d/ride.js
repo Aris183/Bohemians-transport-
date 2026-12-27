@@ -30,6 +30,7 @@ function measure(k, r) {
   if (isPlane(k) || isHeli(k)) return { eye: [len * (k.heli ? 0.3 : 0.44), clamp(top * 0.5, 1.6, 5)], back: [clamp(len * 1.7, 24, 80), clamp(len * 0.45, 6, 22)] };
   if (k.ship) return { eye: [len * 0.3, clamp(top * 0.75, 3, 12)], back: [clamp(len * 1.4, 26, 90), clamp(len * 0.5, 9, 30)] };
   if (isTrain(k)) return { eye: [len / 2 - 0.6, 3.1], back: [len / 2 + 19, 10] };
+  if (k.boat) return { eye: [-len * 0.12, 1.35], back: [10, 4.2] };
   if (k.fun) return { eye: [len * 0.02, 1.25], back: [10, 3.6] };   // osobní auto z garáže
   return { eye: [len / 2 - 0.5, isBus(k) ? 2.3 : 2.2], back: [18, 6.8] };
 }
@@ -65,11 +66,11 @@ function step(dt) {
   const c = Math.cos(C.yaw), s = Math.sin(C.yaw), p = g.cam.position, fx = P.x / M, fy = P.z / M, ahead = 1.6; let tx, ty, tz;
   if (cab) {
     const [f, h] = R.eye, up = h * Math.cos(C.pit) + f * Math.sin(C.pit); p.set(P.x + c * f, C.y + up, P.z + s * f);
-    const floor = under(p.x / M, p.z / M) ? rideY(p.x / M, p.z / M) : air || k.ship || k.sink ? -9 : rideY(p.x / M, p.z / M); p.y = Math.max(p.y, floor + (k.fun ? 1 : 1.3));
+    const floor = under(p.x / M, p.z / M) ? rideY(p.x / M, p.z / M) : air || k.ship || k.boat || k.sink ? -9 : rideY(p.x / M, p.z / M); p.y = Math.max(p.y, floor + (k.fun ? 1 : 1.3));
     const v = C.yaw + look, pit = clamp((C.pit * (air ? 0.8 : 0.7)) * Math.cos(look) - lookV + (air || rail ? 0 : (P.dive || 0) * Math.cos(look)) - (air ? 0.06 : k.ship ? 0.08 : 0.045), -1.2, 1.2), ce = Math.cos(pit); tx = p.x + Math.cos(v) * ce * 20; ty = p.y + Math.sin(pit) * 20; tz = p.z + Math.sin(v) * ce * 20;
     const roll = air ? C.rol * 0.75 * Math.cos(look) : rail || k.ship ? 0 : (P.lean || 0) * Math.cos(look); g.cam.up.set(-Math.sin(v) * Math.sin(roll), Math.cos(roll), Math.cos(v) * Math.sin(roll));
   } else {   // zezadu; v tunelu a těsně před ním klesne pod strop a drží se v ose
-    const near = !air && !k.ship && (covered(fx, fy) || covered(fx + c * ahead, fy + s * ahead) || covered(p.x / M, p.z / M)); C.in += ((near ? 1 : 0) - C.in) * a(5); const [D, H] = R.back, q = C.in, w = C.yaw + look * (1 - q), d = D * (1 + (k.drive && k.drive.free ? Math.min(1, k.v / modelOf(k).speed) * 0.14 - (P.dive || 0) * 1.2 : 0)) + ((rail ? D - 13 : 10) - D) * q, e = clamp(Math.atan2(H, D) + lookV, 0.06, 1.3) * (1 - q), dist = Math.hypot(d, H * (1 - q));
+    const near = !air && !k.ship && !k.boat && (covered(fx, fy) || covered(fx + c * ahead, fy + s * ahead) || covered(p.x / M, p.z / M)); C.in += ((near ? 1 : 0) - C.in) * a(5); const [D, H] = R.back, q = C.in, w = C.yaw + look * (1 - q), d = D * (1 + (k.drive && k.drive.free ? Math.min(1, k.v / modelOf(k).speed) * 0.14 - (P.dive || 0) * 1.2 : 0)) + ((rail ? D - 13 : 10) - D) * q, e = clamp(Math.atan2(H, D) + lookV, 0.06, 1.3) * (1 - q), dist = Math.hypot(d, H * (1 - q));
     const cx = P.x - Math.cos(w) * Math.cos(e) * dist, cz = P.z - Math.sin(w) * Math.cos(e) * dist, X = cx / M, Z = cz / M, tun = covered(X, Z), low = under(X, Z) ? rideY(X, Z) : groundY(X, Z), h = rail ? 5.1 : 3.7; let y = C.y + 1.6 + Math.sin(e) * dist, floor = low + 1.6;
     if (!tun) for (const [i, j] of [[0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]]) floor = Math.max(floor, groundY(X + i, Z + j) + 1 - q * 9);
     y = Math.max(y, floor); y += (low + h - y) * q; if (under(X, Z)) y = Math.min(y, Math.max(low + 2.6, Math.min(low + 5.6, groundY(X, Z) - 0.25))); C.h += (y - C.h) * (y > C.h ? a(12) : a(6)); if (C.fresh || tun) C.h = y; p.set(cx, C.h, cz);

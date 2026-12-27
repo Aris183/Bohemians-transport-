@@ -112,7 +112,7 @@ export function figure(mat, chute) {
 // Před kreslením: když si hráč mezitím změnil vzhled, postava se převlékne.
 export function dress(f) { if (f.rev === heroRev()) return; for (const q of f.parts) q[0].geometry = geom(q[1]); f.rev = rev; }
 // Pózy: [ruce do stran, ruce dopředu, loket do stran, loket dopředu, nohy do stran, nohy dopředu, koleno]; fall = leží břichem dolů, hlavou k +X.
-const POSES = { stand: [0.1, 0, 0, 0.2, 0, 0, -0.05], fall: [1.75, -0.1, 0.75, 0.25, 0.22, -0.25, -0.85], hang: [2.7, 0.1, 0.4, 0.1, 0.07, 0.3, -0.5] };
+const POSES = { stand: [0.1, 0, 0, 0.2, 0, 0, -0.05], fall: [1.75, -0.1, 0.75, 0.25, 0.22, -0.25, -0.85], sit: [0.35, 0.75, 0, 0.55, 0.1, 1.35, -1.1], hang: [2.7, 0.1, 0.4, 0.1, 0.07, 0.3, -0.5] };
 export function pose(f, name) {
   const [a, b, c, d, e, g, h] = POSES[name]; for (const i of [0, 1]) { const s = i ? -1 : 1; f.arms[i].rotation.set(a * s, 0, b); f.elbows[i].rotation.set(c * s, 0, d); f.legs[i].rotation.set(e * s, 0, g); f.knees[i].rotation.set(0, 0, h); }
   f.man.rotation.z = name === 'fall' ? -Math.PI / 2 : 0; f.man.position.x = name === 'fall' ? -1.2 : 0;

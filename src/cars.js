@@ -17,3 +17,8 @@ export const CARS = [
   { id: 'skoda_120', name: 'Škoda 120', kind: 'car', len: 4.16, from: 1976, speed: 0.25, cap: 5, cost: 4000, up: 8, color: '#b3271f',
     info: { maker: 'AZNP (Mladá Boleslav)', country: 'Československo', made: '1976–1990', units: 2020250, unitsNote: 'všechny typy 105 až 136', kmh: 143, verified: true, source: 'cs.wikipedia.org (26. 12. 2026)', text: 'Rodinný sedan s motorem vzadu a zavazadlovým prostorem vpředu. Podle provedení jel 130 až 153 km/h.' } },
 ];
+// Lodičky do garáže (lodka.js): boat = pluje po vodě, oars = má vesla. Obecné typy, ne konkrétní výrobky. Rychlost ve stejných jednotkách jako auta.
+export const BOATS = [
+  { id: 'lodka_vesla', name: 'Dřevěná loďka', kind: 'car', boat: true, oars: true, len: 4.2, from: 1900, speed: 0.021, cap: 3, cost: 400, up: 2.5, color: '#8a5a32', info: { made: 'na vesla', kmh: 12, verified: false, text: 'Obyčejná prkenná loďka na vesla, jakou měl kdekdo u řeky. Nikam nespěchá.' } },
+  { id: 'lodka_motor', name: 'Motorový člun', kind: 'car', boat: true, len: 5.2, from: 1925, speed: 0.079, cap: 4, cost: 3000, up: 4, color: '#f0ede2', info: { made: 'se závěsným motorem', kmh: 45, verified: false, text: 'Lehký člun s motorem na zádi a malým čelním sklem. Na přehradu jako stvořený.' } },
+];
