@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.226', d: '27. 12. 2026', name: 'Kanály', items: [
+    '<b>Krajina → Kanál:</b> táhni rovně po rovině a vykopeš plavební kanál. Jde to <b>v jakékoli výšce</b>, tedy i na kopci, a nemusí začínat u řeky. U řeky se s ní spojí sám.',
+    'U kanálu jde postavit <b>přístav</b> a lodě po něm plují stejně jako po řece.',
+    'Přes kanál táhni silnici nebo koleje a hra nabídne <b>most</b>. Krátký se před lodí zvedá, od 5 polí loď podjede.',
+    'Do svahu kanál zatím nejde. Spojení dvou výšek přinesou <b>zdymadla</b> v další verzi.',
+    'V Testovacím světě je kanál na náhorní rovině u řeky, i s přístavy a lodí.',
+  ] },
   { v: '0.225', d: '27. 12. 2026', name: 'Klonování vozidel', items: [
     '<b>⧉ Klonovat</b> v okně depa i v panelu vozidla koupí další stejné vozidlo <b>i s trasou</b>. Funguje pro auta, autobusy, vlaky s vagóny, lodě, letadla i vrtulníky.',
     'Vybereš si <b>vlastní trasu</b> (kopie, kterou pak měníš zvlášť), nebo <b>🔗 společnou trasu</b> (změna platí pro všechna).',

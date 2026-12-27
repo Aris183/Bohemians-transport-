@@ -176,6 +176,7 @@ Hlavní lišta je **úzký sloupec sedmi ikon** bez popisků (na výšku řada d
 | ▬ **Srovnat** | **Táhni jedním prstem:** vytyčíš obdélník, který se srovná na výšku pole, kde jsi začal (jeho nejnižšího rohu). Při tahu se ukazuje počet rohů a cena. |
 | 🪨 **Zasypat vodu** | **Táhni jedním prstem:** obdélník přes vodu se zasype (800 Kč za pole v cenách 1930) a vznikne rovná tráva, na které jde stavět. Pod mostem to nejde. |
 | 🌊 **Rozšířit vodu** | **Táhni jedním prstem:** obdélník od břehu do země se vykope a zalije (600 Kč za pole v cenách 1930). Pole musí navazovat na vodu a ležet na rovině ve výšce hladiny. |
+| ⛵ **Kanál** (jen 3D svět) | **Táhni rovně** po rovině v jakékoli výšce (600 Kč za pole v cenách 1930). S řekou ve stejné výšce se spojí sám, do svahu nejde. Přístavy, lodě i mosty u něj fungují jako u řeky. |
 
 Terén nejde měnit pod budovou, silnicí, mostem ani u vody (ani na rozích, které s nimi sousedí). Nejvyšší výška je 10.
 
@@ -409,7 +410,10 @@ src/           veškerý kód hry (jedna plochá složka)
 | `../tools/smoke-finance.js` | Zkouška výhledu financí: odhad příštího měsíce proti skutečně strženým penězům, zisk vozidel za měsíc, varování, panel ve 3D. |
 | `../tools/smoke-prehrady.js` | Zkouška přehrad na skutečné mapě: ohlášení, zákaz stavby, napouštění, ostrůvky, uložení, starší hra, hranice ve 3D a na mapě. |
 | `../tools/smoke-rozsireni.js` | Zkouška rozšíření nádraží: délka, další koleje, rozjezdy, dosah, trolej, provoz přes přestavbu, co nejde, tah ve 3D. |
+| `../lab/world3d/canals3d.js` | Hladina kanálů ve 3D: vlastní kousky vody ve výšce kanálu (řeky kryje jedna velká plocha v `sky.js`). |
+| `../tools/smoke-kanaly.js` | Zkouška kanálů: kde jdou vykopat, cena, přístavy a loď na náhorní rovině, zvedací a vysoký most, zasypání, uložení, tah prstem. |
 | `../tools/smoke-stena.js` | Zkouška opěrné stěny u silnice, nádraží a domu: zasypat, odkopat, co nejde, a totéž klepnutím ve 3D. |
+| `../tools/volno.js` | Pomůcka zkoušek: uvolní v Testovacím světě louku pod kanálem pro vlastní trať zkoušky. |
 | `../tools/smoke-obdelnik.js` | Zkouška obdélníkových map na šířku i na výšku: vznik, stavba v zadním rohu, uložení, 2D, 3D, přehledová mapa. V kódu je `N` šířka, `NY` výška (`config.js`), pole má číslo `y * N + x`; počty měst a podniků se řídí `mapSide()`. |
 | `../tools/smoke-velka.js` | Zkouška map 512 a 1024: vznik, jména měst, rychlost kroku, uložení a načtení. |
 | `cesko.js`, `ceskodata.js`, `csrdata.js`, `slovensko.js` | Skutečná mapa Česka a Československa (`REAL_MAPS`): terén a řeky z výškových dat (vyrábí `../tools/mapa.py`), přehrady podle roku, města na svých místech (`places.js`, slovenská v `slovensko.js`, poloha a počet obyvatel GeoNames CC BY 4.0), průmysl podle krajů. Data se stáhnou, až když si mapu hráč vybere. |

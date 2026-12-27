@@ -74,7 +74,7 @@ export class World3 {
     for (let y = Math.max(0, c.y0 - 1), ye = Math.min(NY, c.y1 + 1); y < ye; y++) {
       const m = state.map[y], b = state.bld[y], r = state.road[y], l = state.rail[y], g = state.dg[y], u = state.cut[y], w = state.wire[y], br = state.bridge[y], t = state.tunnel[y], f = state.fnd[y], hs = state.house[y], hl = state.hole[y], h0 = state.hgt[y], h1 = state.hgt[y + 1];
       for (let x = x0; x < x1; x++) {
-        h = Math.imul(h, 31) + m[x] + b[x] * 5 + (r[x] ? 211 + (r[x] === 2 ? 1009 : 0) : 0) + l[x] * 431 + g[x] * 863 + u[x] * 70001 | 0; h = Math.imul(h, 31) + (w[x] ? 3 : 0) + br[x] * 7 + t[x] * 61 + f[x] * 307 + hs[x] * 4099 + (hl[x] ? 13 : 0) | 0; h = Math.imul(h, 31) + h0[x] + h1[x + 1] * 17 | 0;
+        h = Math.imul(h, 31) + m[x] + (m[x] === 2 && state.stock[y][x] ? 90001 : 0) + b[x] * 5 + (r[x] ? 211 + (r[x] === 2 ? 1009 : 0) : 0) + l[x] * 431 + g[x] * 863 + u[x] * 70001 | 0; h = Math.imul(h, 31) + (w[x] ? 3 : 0) + br[x] * 7 + t[x] * 61 + f[x] * 307 + hs[x] * 4099 + (hl[x] ? 13 : 0) | 0; h = Math.imul(h, 31) + h0[x] + h1[x + 1] * 17 | 0;
         if (hs[x]) mixIn(houseSig(x, y)); if (l[x]) mixIn(curveSig(x, y)); if (br[x]) { const ax = bridgeAxis(x, y) === 'x' ? 1 : 0, q = bridgeRun(x, y, ax, 1 - ax); mixIn(q.i * 64 + q.len + ax * 5000 + (bridgeKind(x, y) === 'lift' ? 9000 : 0)); } if (r[x]) mixIn(shrineAt(x, y));
       }
     }

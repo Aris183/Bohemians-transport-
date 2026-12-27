@@ -45,6 +45,7 @@ export const TOOLS = [
     { key: 'raise', name: 'Zvednout', corner: true, help: () => 'Klepni k <b>rohu pole</b>, který chceš zvednout: ukazatel ho vyznačí. ' + COST.terra + ' ' + czk() + ' za každý změněný roh, okolí se dorovná.' },
     { key: 'lower', name: 'Snížit', corner: true, help: () => 'Klepni k <b>rohu pole</b>, který chceš snížit: ukazatel ho vyznačí. ' + COST.terra + ' ' + czk() + ' za každý změněný roh, okolí se dorovná. U vody se pole snížené na hladinu <b>samo zalije</b> (v náhledu modře).' },
     { key: 'level', name: 'Srovnat', help: () => 'Táhni <b>obdélník</b>: srovná se na výšku pole, kde jsi začal. Tahem <b>z vody</b> ji rozšíříš do země. ' + COST.terra + ' ' + czk() + ' za roh.' },
+    { key: 'canal', name: 'Kanál', help: () => 'Táhni <b>rovně</b> po rovině, klidně na kopci: ' + COST.canal + ' ' + czk() + ' za pole. U řeky se s ní spojí sám. Přes hotový kanál táhni silnici a nabídne se most.' },
     { key: 'fill', name: 'Zasypat vodu', help: () => 'Táhni <b>obdélník</b> přes vodu: vznikne rovná tráva, ' + COST.fill + ' ' + czk() + ' za pole. Pod mostem to nejde.' },
     { key: 'dig', name: 'Rozšířit vodu', help: () => 'Táhni <b>obdélník</b> od břehu do země: pole ve výšce hladiny se vykopou a zalijí, ' + COST.dig + ' ' + czk() + ' za pole. Svah napřed sniž.' },
     { key: 'plant', name: 'Vysadit les', help: () => 'Táhni <b>obdélník</b> přes volnou trávu, ' + COST.plant + ' ' + czk() + ' za pole. Les doroste za ' + REGROW_DAYS / DAY_TICKS + ' dní.' },
@@ -132,7 +133,7 @@ const tool = {
 function commit(mode, d, plan) {
   if (d.span) return hint(d.span.msg, 8);   // přes vodu se staví celá trasa, nebo nic
   if (state.sfxQ) state.sfxQ.length = 0; const msg = mode === 'level' ? commitLevel(d.start, d.end) : mode === 'signal' ? signalCommit(plan) : commitLine(mode, d.start, d.end, d.corner), t = plan.terra; state.line = null;
-  built(plan.tiles.concat(plan.station ? [...plan.station.ladder || [], ...plan.station.old || []] : [], t && t.ok ? t.changes.concat(t.wet || []) : []), t && t.ok || mode === 'fill' || mode === 'dig'); hint(msg, 7); soundOf(msg);
+  built(plan.tiles.concat(plan.station ? [...plan.station.ladder || [], ...plan.station.old || []] : [], t && t.ok ? t.changes.concat(t.wet || []) : []), t && t.ok || mode === 'fill' || mode === 'dig' || mode === 'canal'); hint(msg, 7); soundOf(msg);
 }
 // Výběr typu mostu: náhled zůstane, nic zatím nestojí. Během výběru jeden prst posouvá mapu.
 let hold = null;

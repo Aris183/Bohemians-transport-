@@ -3,7 +3,7 @@
 import { HIGH_LEN } from '../../src/lift.js';
 import { N, NY, T, B, TILE_M, HSTEP } from '../../src/config.js';
 import { state } from '../../src/state.js';
-import { isMouth, tileCorners, foundLevel, inTunnel, tunnelAxis, bridgeAxis, bridgeRun, bridgeBase, deckHeight, btype, stopAxis, slopeAxis, dgLinks, isWired, railJoined, roadJoined, stubY, rampLevel } from '../../src/world.js';
+import { isMouth, tileCorners, foundLevel, inTunnel, tunnelAxis, bridgeAxis, bridgeRun, bridgeBase, lowUnder, deckHeight, btype, stopAxis, slopeAxis, dgLinks, isWired, railJoined, roadJoined, stubY, rampLevel } from '../../src/world.js';
 import { curveTile } from '../../src/curves.js';
 
 export const M = TILE_M;                               // metrů na pole
@@ -13,6 +13,8 @@ export const WATER_Y = -0.7, BED = -3.4;               // hladina a dno řeky
 export const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 export const inM = (x, y) => x >= 0 && y >= 0 && x < N && y < NY;
 export const isWater = (x, y) => inM(x, y) && state.map[y][x] === T.WATER;
+// Hladina v metrech v poli (x, y): řeka vždy WATER_Y, kanál podle své výšky.
+export const surfaceY = (x, y) => WATER_Y + (isWater(x, y) ? state.hgt[y][x] * LEV : 0);
 export const hash = (x, y) => { let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 // Plynulý šum (skvrny trávy, porosty): 0 až 1.
 export function noise(x, y) { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (hash(i, j) * (1 - a) + hash(i + 1, j) * a) * (1 - b) + (hash(i, j + 1) * (1 - a) + hash(i + 1, j + 1) * a) * b; }
@@ -51,13 +53,14 @@ export function wireArms(x, y) {
 // ---- výška jízdní dráhy (vozovka nebo koleje) v metrech v bodě (fx, fy) ----
 // Most: výška mostovky v poli (x, y) v místě t (0 až 1 podél mostu).
 export function deckY(x, y, t) {
-  const dx = bridgeAxis(x, y) === 'x' ? 1 : 0, r = bridgeRun(x, y, dx, 1 - dx); return deckProfile(btype(state.bridge[y][x]), bridgeBase(x, y), r.i, r.len, t);
+  const dx = bridgeAxis(x, y) === 'x' ? 1 : 0, r = bridgeRun(x, y, dx, 1 - dx); return deckProfile(btype(state.bridge[y][x]), bridgeBase(x, y), r.i, r.len, t, lowUnder(x - dx * r.i, y - (1 - dx) * r.i, dx, 1 - dx, r.len));
 }
-// Totéž pro most, který ještě nestojí (náhled): typ 1 až 3, výška konců base, i-té pole z len.
-// Vysoký most (lift.js) má uprostřed mostovku aspoň HIGH_M metrů nad hladinou 0, aby pod ním proplula každá loď; nájezd je dlouhý 2,3 pole a má stálý sklon s plynulým začátkem a koncem.
+// Totéž pro most, který ještě nestojí (náhled): typ 1 až 3, výška konců base, i-té pole z len, hladina pod mostem low (kanál může ležet výš než řeka).
+// Vysoký most (lift.js) má uprostřed mostovku aspoň HIGH_M metrů nad hladinou pod sebou, aby pod ním proplula každá loď; nájezd je dlouhý 2,3 pole a má stálý sklon s plynulým začátkem a koncem.
 export const HIGH_M = 7;
 export const humped = (base, len) => len >= HIGH_LEN && base * LEV < HIGH_M;
-export function deckProfile(type, base, i, len, t) {
+export function deckProfile(type, base, i, len, t, low = 0) {
+  if (low) return low * LEV + deckProfile(type, base - low, i, len, t);
   if (humped(base, len)) { const k = Math.max(0, Math.min(1, Math.min(i + t, len - i - t) / 2.3)), e = 0.25, q = 2 * e * (1 - e); return base * LEV + (HIGH_M - base * LEV) * (k < e ? k * k / q : k > 1 - e ? 1 - (1 - k) * (1 - k) / q : (k - e / 2) / (1 - e)); }
   if (base) return base * LEV; const ramp = Math.min(2, len / 2), k = Math.max(0, Math.min(1, Math.min(i + t, len - i - t) / ramp)); return deckHeight(type, len / 2, Math.max(2, len), false) * PX * 0.16 * (1 + ramp) * k * k * (3 - 2 * k);   // nižší a delší oblouk než na 2D mapě, ve skutečném měřítku by jinak byl hrbatý
 }

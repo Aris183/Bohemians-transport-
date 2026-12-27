@@ -6,7 +6,7 @@
 // Nic se neukládá: stav mostů se po načtení hry spočítá znovu z polohy lodí a vozidel.
 import { SHIP, T, locoLen, wagonLen, vehGap } from './config.js';
 import { state } from './state.js';
-import { inMap, bridgeAxis, bridgeRun, bridgeBase } from './world.js';
+import { inMap, bridgeAxis, bridgeRun, bridgeBase, lowUnder } from './world.js';
 import { lakeAt, portStation } from './ships.js';
 import { trainPoints } from './traffic.js';
 import { isTrain, isPlane, lenOf, locoOf, effWagons } from './trucks.js';
@@ -21,9 +21,9 @@ let lifts = new Map(), stood = new Map(), step = 0, order = 0, mapOf = null;   /
 // Most na poli (x, y): osa, začátek, délka, výška konců a klíč.
 export function spanAt(x, y) {
   if (!inMap(x, y) || !state.bridge[y][x]) return null; const ax = bridgeAxis(x, y), dx = ax === 'x' ? 1 : 0, dy = 1 - dx, r = bridgeRun(x, y, dx, dy), x0 = x - dx * r.i, y0 = y - dy * r.i;
-  return { ax, dx, dy, i: r.i, len: r.len, x0, y0, base: bridgeBase(x, y), key: ax + x0 + ',' + y0 };
+  return { ax, dx, dy, i: r.i, len: r.len, x0, y0, base: bridgeBase(x, y), low: lowUnder(x0, y0, dx, dy, r.len), key: ax + x0 + ',' + y0 };
 }
-// Je pod i-tým polem mostu dost výšky pro loď? (délka len, výška konců base v hladinách)
+// Je pod i-tým polem mostu dost výšky pro loď? (délka len, base = o kolik hladin jsou konce výš než voda)
 export const clearAt = (i, len, base) => base >= 2 || (len >= HIGH_LEN && i >= RAMP_LEN && i < len - RAMP_LEN);
 const isWet = (x, y) => inMap(x, y) && state.map[y][x] === T.WATER;
 // Jezdí po téhle vodě lodě? (je na ní přístav nebo loď, které přístav zbourali)
@@ -39,10 +39,10 @@ export function kindFor(len, base, wet) {
 }
 export function spanKind(s) {
   if (!s) return null; if (cityBridge(s.x0, s.y0)) return 'high';   // Karlův most se nezvedá
-  const ship = new Map(), wet = i => { const x = s.x0 + s.dx * i, y = s.y0 + s.dy * i, l = lakeAt(x, y); if (!l) return false; if (!ship.has(l)) ship.set(l, shipping(x, y)); return ship.get(l); }; return kindFor(s.len, s.base, wet);
+  const ship = new Map(), wet = i => { const x = s.x0 + s.dx * i, y = s.y0 + s.dy * i, l = lakeAt(x, y); if (!l) return false; if (!ship.has(l)) ship.set(l, shipping(x, y)); return ship.get(l); }; return kindFor(s.len, s.base - s.low, wet);
 }
 export const bridgeKind = (x, y) => spanKind(spanAt(x, y));
-// Jaký most vznikne z plánu (planBridge): přes pole tiles ve výšce base.
+// Jaký most vznikne z plánu (planBridge): přes pole tiles, konce o base hladin nad vodou.
 export const planKind = (tiles, base) => kindFor(tiles.length, base, i => isWet(tiles[i].x, tiles[i].y) && shipping(tiles[i].x, tiles[i].y));
 
 // Co plánovaný most znamená pro lodě: krátký popis do okna s výběrem typu (2D i 3D).
@@ -52,7 +52,7 @@ export const kindNote = (kind, rail) => kind === 'lift' ? '<b>Zvedací:</b> pře
 // Přirážka hledání cesty (ships.js) za krok z (x, y) do (a, b): pod mostem jen kolmo a jen tam, kde se loď vejde; šikmo těsně před mostem nerada.
 export function boatToll(x, y, a, b) {
   let c = 0; const dx = a - x, dy = b - y;
-  for (const [p, q] of [[x, y], [a, b]]) { if (!state.bridge[q][p]) continue; const s = spanAt(p, q); if ((dx && dy) || (dx ? s.dx : s.dy)) c += 400; if (p === a && q === b && !clearAt(s.i, s.len, s.base) && spanKind(s) === 'high') c += 1500; }
+  for (const [p, q] of [[x, y], [a, b]]) { if (!state.bridge[q][p]) continue; const s = spanAt(p, q); if ((dx && dy) || (dx ? s.dx : s.dy)) c += 400; if (p === a && q === b && !clearAt(s.i, s.len, s.base - s.low) && spanKind(s) === 'high') c += 1500; }
   if (dx && dy) for (const [p, q] of [[x, y], [a, b]]) if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([u, v]) => inMap(p + u, q + v) && state.bridge[q + v][p + u])) c += 30;
   return c;
 }

@@ -3,17 +3,22 @@
 // Loď je „auto“ nebo „autobus“ s příznakem ship (k.ship): příkazy, náklad i výdělek má stejné (trucks.js), jen pluje po vodních polích. Pod mosty: lift.js.
 import { N, NY, T, NEAR, SHIP } from './config.js';
 import { state } from './state.js';
-import { inMap, freeArea, tileBase, DOORS, rectDist, stW, stH } from './world.js';
+import { inMap, freeArea, DOORS, rectDist, stW, stH } from './world.js';
 import { driveSpeed } from './motion.js';
 import { boatToll, boatHolds, badWay, berthShift, nearBridge } from './lift.js';
 
 export const isShip = k => !!k.ship;
 export const isWater = (x, y) => inMap(x, y) && state.map[y][x] === T.WATER;
+// Kanál: vykopané pole vody v jakékoli výšce. Pozná se podle state.stock = 1 (na vodě se jinak nepoužívá), hladinu určují jeho čtyři stejně vysoké rohy.
+// Sousední pole sdílejí rohy, takže voda ve dvou různých výškách se nikdy nedotkne a hledání cesty nic zvláštního řešit nemusí.
+export const isCanal = (x, y) => isWater(x, y) && state.stock[y][x] === 1;
+export const waterLevel = (x, y) => isWater(x, y) ? state.hgt[y][x] : 0;
 
 // ---- souvislé vodní plochy ----
 // Každé pole vody má číslo své plochy; stejné číslo = dá se tam doplout. Spočítá se znovu po nové mapě nebo po waterChanged() (zasypání vody).
-let lakes = null, lakesOf = null, sizes = [];
-export const waterChanged = () => { lakes = null; };
+let lakes = null, lakesOf = null, sizes = [], rev = 0;
+export const waterChanged = () => { lakes = null; rev++; };
+export const waterRev = () => rev;   // zvýší se po každé změně vody (kreslení hladiny kanálů)
 function label() {
   if (lakes && lakesOf === state.map) return;
   lakes = new Int32Array(N * NY); lakesOf = state.map; sizes = [0];
@@ -47,7 +52,7 @@ export function docksFor(x, y) {
 }
 // Kde přesně přístav bude: { dock } nebo { msg } (proč to nejde). face = strana zvolená tlačítkem ↻.
 export function portSpot(x, y, face) {
-  if (!freeArea(x, y, 2) || tileBase(x, y) !== 0) return { msg: 'Přístav potřebuje <b>rovnou volnou trávu 2×2 pole u hladiny</b> (bez cest a budov).' };
+  if (!freeArea(x, y, 2)) return { msg: 'Přístav potřebuje <b>rovnou volnou trávu 2×2 pole u hladiny</b> (bez cest a budov).' };
   const l = docksFor(x, y); if (!l.length) return { msg: 'Přístav musí stát <b>hned u vody</b>, na které je kam plout (aspoň ' + SHIP.minWater + ' spojených polí, ne pod mostem a ne u doku jiného přístavu).' };
   return { dock: l.find(d => d.face === face) || l[0], all: l };
 }

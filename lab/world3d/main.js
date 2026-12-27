@@ -30,6 +30,7 @@ import { Skids } from './skids3d.js';
 import { demoTraffic, DEMO_YEAR } from './demo.js';
 import { Rig, HOME } from './camera.js';
 import { sky, lights, water, FOG, SUN } from './sky.js';
+import { Canals } from './canals3d.js';
 import { M } from './land.js';
 import { AutoQuality } from './autoq.js';
 import { initUI, refresh, names, noWebGL, hint } from './ui.js';
@@ -61,14 +62,14 @@ export const view = { quality: weak ? 'low' : 'medium', fixed: false, fps: false
 try { Object.assign(view, JSON.parse(localStorage.getItem('bohemian-transport-svet-view') || '{}')); } catch (e) { /* výchozí */ } view.ready = false; if (!QUALITY[view.quality]) view.quality = 'medium'; if (view.quality === 'high') view.fixed = true;   // vysokou vybírá jen hráč
 export const keepView = () => { try { localStorage.setItem('bohemian-transport-svet-view', JSON.stringify({ quality: view.quality, fixed: view.fixed, fps: view.fps, grid: view.grid, map: view.map, asked: view.asked })); } catch (e) { /* zakázané úložiště */ } };
 
-const canvas = document.getElementById('v'); let gl = null, scene, rig, world, herds, fleet, moving, lifts, sandBoats, wakes, skids, sun, skyM, waterM, mat, mats = [], lostTimer = 0;
-export const S3 = { get rig() { return rig; }, get world() { return world; }, get fleet() { return fleet; }, get skids() { return skids; }, get herds() { return herds; }, get moving() { return moving; }, get lifts() { return lifts; }, get sandBoats() { return sandBoats; }, get wakes() { return wakes; }, get gl() { return gl; }, get scene() { return scene; }, stats, state, view, frame: { calls: 0, tris: 0, ms: 0, fps: 0 } }; window.SVET = S3;   // pro testy a ladění
+const canvas = document.getElementById('v'); let gl = null, scene, rig, world, herds, fleet, moving, lifts, canals, sandBoats, wakes, skids, sun, skyM, waterM, mat, mats = [], lostTimer = 0;
+export const S3 = { get rig() { return rig; }, get world() { return world; }, get fleet() { return fleet; }, get skids() { return skids; }, get herds() { return herds; }, get moving() { return moving; }, get lifts() { return lifts; }, get canals() { return canals; }, get sandBoats() { return sandBoats; }, get wakes() { return wakes; }, get gl() { return gl; }, get scene() { return scene; }, stats, state, view, frame: { calls: 0, tris: 0, ms: 0, fps: 0 } }; window.SVET = S3;   // pro testy a ladění
 
 function setup() {
   const opt = { alpha: false, antialias: true, powerPreference: 'high-performance' };   // plátno bez průhlednosti: průhledné stavby (see3d.js) zapisují krytí i do obrazu
   try { gl = new WebGLRenderer({ canvas, context: canvas.getContext('webgl2', opt), ...opt }); } catch (e) { gl = null; } if (!gl) return false;
   scene = new Scene(); scene.fog = new Fog(FOG, 400, 2500); const tex = layers(Math.min(4, gl.capabilities.getMaxAnisotropy())), car = worldMaterial(tex, SETS.car); mat = worldMaterial(tex); mats = [mat, car, worldMaterial(tex, SETS.con), worldMaterial(tex, SETS.leaf), worldMaterial(tex, SETS.land, true), worldMaterial(tex, SETS.con, true), worldMaterial(tex, SETS.leaf, true)]; const l = lights(scene); sun = l.sun; scene.add(skyM = sky()); scene.add(waterM = water()); initWeather(scene, l, skyM, waterM);
-  world = new World3(scene, mat, mats[2], mats[3]); herds = new Herds(scene, mats[2]); fleet = new Fleet(scene, car); initNight(scene, l, skyM, waterM, fleet); moving = new Moving(scene, car); initSky(scene, moving); initWalk(scene, moving); initBlinkers(scene); initJobs3(scene); lifts = new Lifts(scene, car, moving.arm.geometry); sandBoats = new SandBoats(scene, car); wakes = new Wakes(scene); skids = new Skids(scene); rig = new Rig(canvas, { tap: (x, y) => tapped(x, y), press: (x, y) => pressed(x, y), unfollow: () => { rig.follow = null; state.hudDirty = true; } });
+  world = new World3(scene, mat, mats[2], mats[3]); herds = new Herds(scene, mats[2]); canals = new Canals(scene, waterM); fleet = new Fleet(scene, car); initNight(scene, l, skyM, waterM, fleet); moving = new Moving(scene, car); initSky(scene, moving); initWalk(scene, moving); initBlinkers(scene); initJobs3(scene); lifts = new Lifts(scene, car, moving.arm.geometry); sandBoats = new SandBoats(scene, car); wakes = new Wakes(scene); skids = new Skids(scene); rig = new Rig(canvas, { tap: (x, y) => tapped(x, y), press: (x, y) => pressed(x, y), unfollow: () => { rig.follow = null; state.hudDirty = true; } });
   gl.info.autoReset = false; gl.shadowMap.autoUpdate = false; gl.shadowMap.type = 1; applyQuality(); addEventListener('resize', resize); resize();
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lostTimer = setTimeout(() => noWebGL('Prohlížeč 3D kreslení ukončil (nejspíš došla paměť grafiky).'), 4000); }); canvas.addEventListener('webglcontextrestored', () => { clearTimeout(lostTimer); }); return true;
 }
@@ -108,7 +109,7 @@ function frame(t) {
 }
 function tick() {
   if (!world.list.length) return; if (!state.paused) update(); soundTick(0.05); pressTick(); storyTick(); syncSeason(); if (state.autosave) { state.autosave = false; if (settings.autosave !== false && N !== TEST_SIZE && !saveGame('auto')) hint('Automatické uložení se nepodařilo, úložiště prohlížeče je plné nebo zakázané.'); }   // jako v main.js, ale do pozic 3D světa
-  fleet.tick(performance.now()); moving.tick(fleet); skyTick(); const done = world.check(2.5); if (done) { moving.scan(); sandBoats.scan(); } lifts.tick(world, done); wakes.tick(fleet); skids.tick(fleet); opsTick();
+  fleet.tick(performance.now()); moving.tick(fleet); skyTick(); const done = world.check(2.5); if (done) { moving.scan(); sandBoats.scan(); } canals.tick(); lifts.tick(world, done); wakes.tick(fleet); skids.tick(fleet); opsTick();
 }
 
 // Co chce hráč spustit (adresu skládá src/menu.js): ?nova&size=…, ?test=rok, ?hra=pozice, ?prenos = hra předaná z hlavního menu, ?hned = Testovací svět pro testy. Nic z toho = zpět do hlavního menu.
