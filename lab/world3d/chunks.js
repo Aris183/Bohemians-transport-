@@ -2,7 +2,7 @@
 // Otisk bloku (signature) hlídá, na čem jeho vzhled závisí: po stavbě, růstu města nebo kácení se přestaví jen dotčené bloky, a to po kouscích, aby se obraz nezasekl.
 import { laneAt } from '../../src/locks.js';
 import { BufferGeometry, BufferAttribute, Mesh, InstancedMesh, InstancedBufferAttribute, Color, Group } from '../vendor/three.min.js';
-import { N, NY } from '../../src/config.js';
+import { N, NY, B, isStationBld } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { bridgeAxis, bridgeRun, inTunnel } from '../../src/world.js';
 import { bridgeKind } from '../../src/lift.js';
@@ -19,6 +19,7 @@ import { oneway } from './oneway3d.js';
 import { damAt, damsIn } from './dam3d.js';
 import { damStage } from '../../src/hraze.js';
 import { pavement } from './pavement.js';
+import { apron } from './apron.js';
 import { road, rail, bridge, portal, wire, power, gate } from './ways.js';
 import { signal } from './sigmodel.js';
 import { KIND, hiddenMark } from './seekind.js';
@@ -103,7 +104,7 @@ export class World3 {
   }
   build(c) {
     const t0 = performance.now(), b = buf.reset(); if (c.g) this.split(c.g); c.sig = this.sign(c); b.tag = TAG; ground(b, c.x0, c.y0, c.x1, c.y1);
-    for (let y = c.y0; y < c.y1; y++) for (let x = c.x0; x < c.x1; x++) { if (state.road[y][x]) { road(b, x, y); if (state.way[y][x]) oneway(b, x, y); if (pavedAt(x, y)) pavement(b, x, y); } if (state.rail[y][x]) rail(b, x, y); const lift = state.bridge[y][x] && bridgeKind(x, y) === 'lift'; if (lift) towers(b, x, y, KIND.bridges); else if (state.bridge[y][x]) bridge(b, x, y, KIND.bridges); if (state.tunnel[y][x] && inTunnel(x, y)) portal(b, x, y); if (state.wire[y][x] && !lift) { b.kind = KIND.power; wire(b, x, y); b.kind = 0; } if (state.rail[y][x] && state.road[y][x]) gate(b, x, y); if (state.map[y][x] === 1 && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x]) { b.kind = KIND.trees; canopy(b, x, y); b.kind = 0; } }
+    for (let y = c.y0; y < c.y1; y++) for (let x = c.x0; x < c.x1; x++) { if (state.road[y][x]) { road(b, x, y); if (state.way[y][x]) oneway(b, x, y); if (pavedAt(x, y)) pavement(b, x, y); } else if (isStationBld(state.bld[y][x]) && state.bld[y][x] !== B.STOP) apron(b, x, y); if (state.rail[y][x]) rail(b, x, y); const lift = state.bridge[y][x] && bridgeKind(x, y) === 'lift'; if (lift) towers(b, x, y, KIND.bridges); else if (state.bridge[y][x]) bridge(b, x, y, KIND.bridges); if (state.tunnel[y][x] && inTunnel(x, y)) portal(b, x, y); if (state.wire[y][x] && !lift) { b.kind = KIND.power; wire(b, x, y); b.kind = 0; } if (state.rail[y][x] && state.road[y][x]) gate(b, x, y); if (state.map[y][x] === 1 && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x]) { b.kind = KIND.trees; canopy(b, x, y); b.kind = 0; } }
     b.tag = 0; for (const w of damsIn(c.x0, c.y0, c.x1, c.y1)) damAt(b, w);
     objects(b, c.x0, c.y0, c.x1, c.y1); b.kind = KIND.power; power(b, c.x0, c.y0, c.x1, c.y1); b.kind = 0; for (const s of state.signals) if (s.x >= c.x0 && s.y >= c.y0 && s.x < c.x1 && s.y < c.y1) signal(b, s); rural(b, c.x0, c.y0, c.x1, c.y1);
     c.lamps = lampList(c.x0, c.y0, c.x1, c.y1); c.lver++;

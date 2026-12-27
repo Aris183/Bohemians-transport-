@@ -217,9 +217,13 @@ export function laneAxis(x, y) {
 // Spojuje se silnice na poli (x, y) se sousedem (dx, dy)? Jediné místo s tímto pravidlem (jako railJoined u kolejí): ptá se hledání cest, řízení, stavba, přejezdy i kreslení. lane = osa pole (x, y), když ji volající už zná.
 // Průjezdné pole a pole u cesty téže zastávky: jezdí se mezi nimi i ze strany.
 const inStop = (x, y, a, b) => { const p = state.bld[y][x], q = state.bld[b][a]; return p !== q && (p === B.STOP || q === B.STOP) && isStationBld(p) && isStationBld(q) && stationAtTile(x, y) === stationAtTile(a, b); };
+// Zastávka u cesty v rohu křižovatky má jediný vjezd: ze silnice vedle ní po ose x. Silnice po ose y jede dál bez vjezdu, protože se z ní za roh dostane hned přes křižovatku. Kde je jednosměrka nebo je silnice přerušená, zůstanou vjezdy oba.
+const isBay = (x, y) => { const b = state.bld[y][x]; return b === B.PAX || b === B.LOAD || b === B.UNLOAD; }, plain = (x, y) => inMap(x, y) && state.road[y][x] && !state.bld[y][x] && !state.way[y][x];
+const sideway = (x, y, dy) => plain(x, y + dy) && [1, -1].some(e => plain(x + e, y) && plain(x + e, y + dy) && roadJoined(x, y, e, 0) && roadJoined(x + e, y, 0, dy) && roadJoined(x + e, y + dy, -e, 0));
 export function roadJoined(x, y, dx, dy, lane = laneAxis(x, y)) {
   const a = x + dx, b = y + dy;
   if (!inMap(a, b) || !isPassable(a, b) || !isPassable(x, y) || isCut(x, y, dx, dy, true)) return false;
+  if (dy && (isBay(x, y) ? sideway(x, y, dy) : isBay(a, b) && sideway(a, b, -dy))) return false;
   const ax = dx ? 'x' : 'y'; if (lane && lane !== ax && !inStop(x, y, a, b)) return false;   // na most, do tunelu, na průjezdnou zastávku a na svah jen po jejich ose
   const other = laneAxis(a, b); if (other && other !== ax && !inStop(x, y, a, b)) return false;
   if ((isWallRamp(x, y) || isWallRamp(a, b)) && edgeLevel(x, y, dx, dy) !== edgeLevel(a, b, -dx, -dy)) return false;   // za podepřenou silnicí může být terén už jinak vysoko
