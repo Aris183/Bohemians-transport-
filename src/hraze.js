@@ -17,6 +17,16 @@ let base = null; export const floorAt = (x, y) => base ? base[y * (N + 1) + x] :
 // Pole, která zeď zabírá: řada zdi a patka pod ní.
 export function wallTiles(w, apron = APRON) { const out = []; for (let i = 0; i < w.n; i++) for (let a = 0; a <= apron; a++) out.push(w.ax === 'x' ? { x: w.x + a * w.d, y: w.y + i } : { x: w.x + i, y: w.y + a * w.d }); return out; }
 
+// Mola u hotové hráze, jedno nad ní a jedno pod ní (lodka.js, dam3d.js): { x, y: pole vody, dx, dy: směr z břehu na vodu, up: nad hrází }. Stojí u břehu blízko zdi, horní o pole dál, ať je mimo věž hráze.
+export const PIER = { len: 0.44, half: 0.085 };   // délka od hrany břehu a půlka šířky (pole)
+export function piersOf(w) {
+  if (damStage(w) <= BUILD) return []; const out = [], wet = (x, y) => wetAt(x, y) && !state.bridge[y][x] && !state.road[y][x] && state.stock[y][x] !== 2, [p, q] = w.ax === 'x' ? [0, 1] : [1, 0];
+  for (const up of [true, false]) { let best = null; for (let k = 0; k < 6; k++) for (let s = -4; s < w.n + 4; s++) for (const d of [1, -1]) {
+    const [x, y] = at(w, up ? -1 - k : APRON + 1 + k, s), a = x - p * d, b = y - q * d; if (!wet(x, y) || !wet(x + p * d, y + q * d) || a < 0 || b < 0 || a >= N || b >= NY || state.map[b][a] === T.WATER || state.bld[b][a] || state.rail[b][a] || state.road[b][a] || state.bridge[b][a] || state.hgt[y][x] !== (up ? w.hi : w.lo)) continue;
+    const c = (up && !k ? 5 : k * 3) + Math.min(Math.abs(s - w.w0), Math.abs(s - w.w1)); if (!best || c < best.c) best = { x, y, dx: p * d, dy: q * d, up, c }; } if (best) out.push(best); }
+  return out;
+}
+
 // Silnice po koruně hotové hráze: ulice (nestojí údržbu a nejde zbourat) na rovném základu o úroveň výš než nádrž, stejně jako okolní země, v celé délce zdi. Na koncích na ni hráč naváže svou silnicí. Vrací true, když ji položila.
 export function layCrown(w) {
   const row = wallTiles(w, 0); if (row.every(t => state.road[t.y][t.x])) return false;

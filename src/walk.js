@@ -10,7 +10,7 @@ import { sendHome, funStep } from './garage.js';
 import { playSound } from './wreck.js';
 import { isLock } from './locks.js';
 import { wallAt } from './zones.js';
-import { flow, overWater } from './lodka.js';
+import { flow, overWater, pierAt } from './lodka.js';
 import { isWater } from './ships.js';
 
 export const WALK = 0.019, SWIM = 0.45, HAIL = 2.6, REACH = 0.34;   // běh (asi 16 km/h, jinak by se chodilo věčnost; poloviční vychýlení páky = chůze), odkud jde na auto mávnout a z jaké dálky od karoserie nasednout (pole)
@@ -43,14 +43,14 @@ export function getOut(k) {
   if (!canGetOut(k)) return '';
   const p = placeOf(k), side = 0.24, h = lenOf(k) / 2, D = k.drive, sp = D.sp >= 0 ? D.sp : state.speedIndex, o = { x: p.x, y: p.y };
   const spot = k.boat ? shore(p) : [[h * 0.6, -side], [h * 0.6, side], [-h * 0.6, -side], [-h * 0.6, side], [-h - 0.2, 0], [h + 0.2, 0]].map(([u, w]) => ({ x: p.x + p.c * u - p.s * w, y: p.y + p.s * u + p.c * w })).find(q => inMap(Math.round(q.x), Math.round(q.y)) && !way(o.x, o.y, q.x, q.y)) || o;
-  const stays = (k.fun || canPark(k)) && !k.dead, dead = k.dead, W = { ...spot, hd: Math.atan2(p.s, p.c), v: 0, want: 0, go: 0, s: 0, n: 0, sp, hail: null, hit: null, swim: !!k.boat && isWater(Math.round(spot.x), Math.round(spot.y)) }; if (stays) park(k); else handOver(k);
+  const stays = (k.fun || canPark(k)) && !k.dead, dead = k.dead, W = { ...spot, hd: Math.atan2(p.s, p.c), v: 0, want: 0, go: 0, s: 0, n: 0, sp, hail: null, hit: null, swim: !!k.boat && isWater(Math.round(spot.x), Math.round(spot.y)) && !pierAt(spot.x, spot.y) }; if (stays) park(k); else handOver(k);
   state.walk = W; state.speedIndex = 0; state.hudDirty = true; playSound('door');
   if (k.boat) return '⚓ <b>' + vehName(k) + '</b> tu na tebe počká.' + (W.swim ? ' Břeh je daleko, plaveš.' : '');
   if (k.fun) return dead ? '🚗 <b>' + vehName(k) + '</b> odvezli do garáže, tam ji opraví.' : '🅿️ <b>' + vehName(k) + '</b> tu na tebe počká.' + (k.back.left == null ? '' : ' Stojí v provozu, za chvíli ji řidič odveze do garáže.');
   return dead ? '<b>' + vehName(k) + '</b> je nepojízdné a počká na odtah.' : stays ? '🅿️ <b>' + vehName(k) + '</b> tu zůstane stát, dokud nenastoupíš nebo nezavoláš řidiče v jeho panelu.' : '👤 <b>' + vehName(k) + '</b> převzal řidič a jede dál. Aby auto počkalo, zaparkuj ho celé mimo silnici.';
 }
 // Kam se vystupuje z loďky: na nejbližší břeh, a když není na dosah, do vody vedle ní.
-function shore(p) { const all = []; for (const d of [0.16, 0.24, 0.32, 0.4]) for (let i = 0; i < 16; i++) { const a = Math.atan2(p.s, p.c) + i * Math.PI / 8, x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d; if (inMap(Math.round(x), Math.round(y)) && !way(p.x, p.y, x, y, true)) all.push({ x, y }); } return all.find(q => !isWater(Math.round(q.x), Math.round(q.y))) || all[4] || all[0] || { x: p.x, y: p.y }; }
+function shore(p) { const all = []; for (const d of [0.16, 0.24, 0.32, 0.4]) for (let i = 0; i < 16; i++) { const a = Math.atan2(p.s, p.c) + i * Math.PI / 8, x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d; if (inMap(Math.round(x), Math.round(y)) && !way(p.x, p.y, x, y, true)) all.push({ x, y }); } return all.find(q => pierAt(q.x, q.y, -0.02)) || all.find(q => !isWater(Math.round(q.x), Math.round(q.y))) || all[4] || all[0] || { x: p.x, y: p.y }; }
 // Kam chce hráč jít: směr na mapě (rad) a jak rychle (0–1).
 export function steerWalk(want, go) { const W = state.walk; if (W) { W.want = want; W.go = clamp(go, 0, 1); } }
 export function endWalk() { const W = state.walk; if (!W) return; drop(W); if (W.sp >= 0) state.speedIndex = W.sp; state.walk = null; state.hudDirty = true; }
@@ -60,7 +60,7 @@ function drop(W) { const k = W.hail; W.hail = null; if (k && k.drive && state.tr
 // Auto, které je teď po ruce: { k, d, ok: stojí u hráče a jde do něj nastoupit }. Jedoucí auto musí nejdřív zastavit (hail).
 export function nearCar() {
   const W = state.walk; if (!W) return null; if (W.hail) return { k: W.hail, d: distTo(W.hail, W.x, W.y), ok: !(W.hail.v > 0) && distTo(W.hail, W.x, W.y) <= REACH };
-  const high = !W.swim && isWater(Math.round(W.x), Math.round(W.y));   // z mostu se do loďky nenastupuje, z vody zas do auta
+  const high = !W.swim && isWater(Math.round(W.x), Math.round(W.y)) && !pierAt(W.x, W.y);   // z mostu se do loďky nenastupuje, z vody zas do auta
   let b = null; for (const k of state.trucks) { if (!roadCar(k) || !canFree(k) || Math.abs(k.x - W.x) > 4 || Math.abs(k.y - W.y) > 4 || (k.boat ? high : W.swim)) continue; const d = distTo(k, W.x, W.y), ok = !(k.v > 0) && d <= REACH; if (!ok && (d > HAIL || !canDrive(k) && k.v > 0)) continue; if (!b || (ok ? 0 : 9) + d < (b.ok ? 0 : 9) + b.d) b = { k, d, ok }; }
   return b;
 }
@@ -79,7 +79,7 @@ export function walkStep() {
     const dx = Math.cos(W.hd) * W.v, dy = Math.sin(W.hd) * W.v, why = free(W, W.x + dx, W.y + dy);
     if (!why) { W.x += dx; W.y += dy; } else { W.hit = why; if (Math.abs(dx) > 1e-9 && !free(W, W.x + dx, W.y)) W.x += dx; else if (Math.abs(dy) > 1e-9 && !free(W, W.x, W.y + dy)) W.y += dy; }
   }
-  const was = W.swim; W.swim = wet(Math.round(W.x), Math.round(W.y), was); if (W.swim && !was) playSound('splash');
+  const was = W.swim; W.swim = wet(Math.round(W.x), Math.round(W.y), was) && !pierAt(W.x, W.y); if (W.swim && !was) playSound('splash');
   // Vozidla hráče odstrčí stranou: nikdy se mu nic nestane a nikdy nestojí uvnitř auta.
   const push = (x, y) => { if (!way(W.x, W.y, x, y, W.swim)) { W.x = x; W.y = y; } };
   for (const v of state.trucks) {
