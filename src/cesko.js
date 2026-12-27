@@ -44,13 +44,15 @@ export function dryDams() { for (const d of state.dams) for (const k of tilesOf(
 export function fillDams() { const kind = state.real; if (kind && !state.dams) loadReal(kind).then(() => { if (state.real === kind && !state.dams) lateDams(D.LAKES); }, () => {}); }
 
 // ---------- města ----------
+// level: 'mid' všechna, 'few' jen větší, 'apart' = kolem každého zůstane aspoň APART polí volna, menší soused se vynechá.
+const APART = 16;
 // Od největších; co se nevejde na své místo, uhne nejvýš o pár polí, nebo se vynechá. build(místo, x, y) postaví město a vrátí jeho záznam (dodá towns.js).
 export function placeTowns(level, build) {
-  const pick = { none: () => false, few: p => p.size > 1, mid: () => true, many: () => true }[level] || (() => true), left = [];
+  const pick = { none: () => false, few: p => p.size > 1, mid: () => true, apart: () => true, many: () => true }[level] || (() => true), left = [], gap = level === 'apart' ? APART : 2;
   const list = realMap().places.filter(pick).sort((a, b) => (b.name === 'Praha') - (a.name === 'Praha') || (b.name.startsWith('Suchdol')) - (a.name.startsWith('Suchdol')) || b.size - a.size || b.pop - a.pop);
   for (const p of list) {
     const [X, Y] = tileAt(p.lat, p.lon), r = TOWN_SIZES[p.size].r, spots = []; let done = false;
-    for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const x = X + i, y = Y + j, d = Math.hypot(i, j); if (d > 6.5 || !inMap(x, y) || !bareTile(x, y) || state.towns.some(t => Math.hypot(t.x - x, t.y - y) < t.r + r + 2)) continue; const c = [state.hgt[y][x], state.hgt[y][x + 1], state.hgt[y + 1][x], state.hgt[y + 1][x + 1]]; spots.push({ x, y, d: d + (Math.max(...c) - Math.min(...c)) * 2 }); }
+    for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const x = X + i, y = Y + j, d = Math.hypot(i, j); if (d > 6.5 || !inMap(x, y) || !bareTile(x, y) || state.towns.some(t => Math.hypot(t.x - x, t.y - y) < t.r + r + gap)) continue; const c = [state.hgt[y][x], state.hgt[y][x + 1], state.hgt[y + 1][x], state.hgt[y + 1][x + 1]]; spots.push({ x, y, d: d + (Math.max(...c) - Math.min(...c)) * 2 }); }
     spots.sort((a, b) => a.d - b.d); for (const s of spots.slice(0, 14)) if (build(p, s.x, s.y)) { done = true; break; } if (!done) left.push(p.name);
   }
   return left;
