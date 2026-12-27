@@ -3,6 +3,7 @@
 import { InstancedMesh, MeshLambertMaterial, Color, DynamicDrawUsage } from '../vendor/three.min.js';
 import { N, NY, B, T } from '../../src/config.js';
 import { state } from '../../src/state.js';
+import { crownAt } from '../../src/zones.js';
 import { yearOf } from '../../src/eras.js';
 import { alleyAt } from '../../src/countryside.js';
 import { Buf } from './buf.js';
@@ -36,7 +37,7 @@ const HOUSES = new Set([0, B.HOUSE, B.PLAZA, B.SIGHT]);
 const free = (x, y, dx, dy) => { const X = x + dx, Y = y + dy; return inM(X, Y) && HOUSES.has(state.bld[Y][X]) && !state.rail[Y][X] && !state.road[Y][X] && state.map[Y][X] !== T.WATER; };
 // Lampa na poli ulice: null, nebo [směr od osy ulice dx, dy]. Rovný úsek nebo konec ulice, každé druhé pole, strany se střídají.
 export function lampAt(x, y) {
-  if (state.road[y][x] !== 2 || state.bld[y][x] || state.rail[y][x] || state.bridge[y][x] || state.tunnel[y][x] || state.pline[y][x]) return null;
+  if (state.road[y][x] !== 2 || state.bld[y][x] || state.rail[y][x] || state.bridge[y][x] || state.tunnel[y][x] || state.pline[y][x] || crownAt(x, y)) return null;
   const a = roadArms(x, y); if (!a.length || a.length > 2 || a.length === 2 && (a[0][0] + a[1][0] || a[0][1] + a[1][1])) return null; const alongX = a[0][0] !== 0, t = alongX ? x : y, line = alongX ? y : x;
   const k = t + line * 3; if (k & 1 || alleyAt(x, y)) return null; if (k & 2 && small(x, y)) return null;
   const s = (small(x, y) ? k >> 2 : k >> 1) & 1 ? 1 : -1, side = q => alongX ? [0, q] : [q, 0], A = side(s), C = side(-s); return free(x, y, ...A) ? A : free(x, y, ...C) ? C : null;

@@ -39,6 +39,7 @@ import { catchment } from './passengers.js';
 import { buyHeli } from './heli.js';
 import { fresh as crops } from './brewery.js';
 import { freshPit } from './sandpit.js';
+import { layCrowns } from './hraze.js';
 import { waterChanged } from './ships.js';
 import { buyShip, buySandTruck, buyWaterTruck, buyHopTruck, buyGrainTruck, buyBeerTruck, buyWineTruck, buyBus, buyMinibus, dispatchTruck, buyEv, buyPlane, buyTrain, currentYear } from './trucks.js';
 import { cityDist, cityPair } from './mhd.js';
@@ -267,10 +268,13 @@ export function buildTestWorld() {
     note('jednosměrka tam', way(P(4, 33), P(20, 33))); note('jednosměrka zpět', way(P(20, 32), P(4, 32))); note('spojka vpravo', commitLine('road', P(20, 33), P(20, 32))); note('spojka vlevo', commitLine('road', P(4, 32), P(4, 33))); note('depo jednosměrka', put('depot', 12, 34));
     const d = state.depots.find(q => q.x === 12 && q.y === 34); if (d) [0, 1, 2].forEach(i => { note('auto jednosměrka', buySandTruck(d)); const k = state.trucks[state.trucks.length - 1]; k.orders = []; k.firstOut = state.day; if (!i) k.model = 'tatra_43'; dispatchTruck(k); }); }
   state.money = 800000;
-  // hotová přehrada (x 21–37, y 71–83, hraze.js): nádrž o 2 výšky výš než řeka pod hrází
-  const dy = y => y < 72 || y > 83 ? 0 : [0, 1, 2, 3, 2, 2, 2, 2, 3, 2, 1, 0][y - 72], lake = (x, y) => x > 24 && y > 75 && y < 80; for (let y = 71; y <= 84; y++) for (let x = 21; x <= 28; x++) state.hgt[y][x] = lake(x, y) ? 2 : Math.min(x - 21, y > 75 && y < 80 ? 3 : dy(y));
-  for (let y = 71; y < 84; y++) for (let x = 21; x < 38; x++) { state.map[y][x] = y > 75 && y < 79 && x > 24 && x !== 28 ? T.WATER : T.GRASS; state.stock[y][x] = 0; }
-  state.walls = [{ name: 'Zkušební hráz', year: state.startYear, x: 28, y: 72, ax: 'x', d: 1, n: 11, w0: 4, w1: 6, lo: 0, hi: 2 }]; waterChanged(); heightsChanged();
+  // hotová přehrada (x 21–37, y 71–83, hraze.js): řeka teče dolů, nádrž je o 2 výšky výš než voda pod hrází, po koruně (y 77) vede silnice a auto jezdí přes hráz a most pod ní dokola
+  { const X = x => Math.min(x, 59 - x), hi = x => Math.max(0, Math.min(3, X(x) - 23)), low = { 78: [1, 2, 3, 1], 79: [0, 1, 2, 1], 80: [0, 0, 1, 0] };   // X = zrcadlově podle osy řeky
+    for (let y = 72; y < 84; y++) for (let x = 22; x < 38; x++) state.hgt[y][x] = y > 80 ? 0 : y > 77 ? low[y][X(x) - 24] || 0 : y > 73 && X(x) > 27 ? 2 : Math.min(y - 71, hi(x));
+    for (let y = 71; y < 84; y++) for (let x = 21; x < 38; x++) { state.map[y][x] = x > 27 && x < 31 && y > 73 && y !== 77 ? T.WATER : T.GRASS; state.stock[y][x] = 0; }
+    state.walls = [{ name: 'Zkušební hráz', year: state.startYear, x: 26, y: 77, ax: 'y', d: 1, n: 7, w0: 2, w1: 4, lo: 0, hi: 2 }]; layCrowns(); waterChanged(); heightsChanged();
+    const c = [[26, 77], [22, 77], [22, 82], [27, 82]], d = [[32, 77], [36, 77], [36, 82], [31, 82]]; for (const l of [c, d]) for (let i = 0; i < 3; i++) note('okruh přes hráz ' + (l === c ? i + 1 : i + 4), commitLine('road', { x: l[i][0], y: l[i][1] }, { x: l[i + 1][0], y: l[i + 1][1] }));
+    note('most pod hrází', buildBridge(planBridge(lineTiles({ x: 27, y: 82 }, { x: 31, y: 82 }), false), 2)); note('depo u hráze', put('depot', 24, 81)); const q = state.depots.find(o => o.x === 24 && o.y === 81); if (q) { note('auto přes hráz', buySandTruck(q)); const k = state.trucks[state.trucks.length - 1]; k.orders = []; k.firstOut = state.day; dispatchTruck(k); } }
   // ohlášená přehrada na břehu řeky (x 62–64, y 48–50, dams.js): 21. 7. se začne napouštět
   state.dams = [{ name: 'Zkušební', year: state.startYear, due: 200, run: [48, 49, 50].map(y => y * N + 62 + '+3').join(), st: 1, told: 2 }];
   state.pops = [];   // cedulky s cenami staveb by po spuštění zakryly mapu

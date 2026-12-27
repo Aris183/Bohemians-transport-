@@ -15,6 +15,8 @@ const left = (d, x, y) => !!d.left && d.left.includes(y * N + x);
 let wallsOf = null, wallMap = new Map();
 // Hráz přehrady, která na poli (x, y) stojí (state.walls, hraze.js), i s patkou a vývarem pod ní.
 export function wallAt(x, y) { if (!state.walls) return null; if (wallsOf !== state.walls) { wallsOf = state.walls; wallMap = new Map(); for (const w of wallsOf) for (const t of wallTiles(w)) wallMap.set(t.y * N + t.x, w); } return wallMap.get(y * N + x) || null; }
+// Hráz, po jejíž koruně tu vede silnice (layCrown v hraze.js). Jezdí se po ní jen podél, do stran je zábradlí.
+export function crownAt(x, y) { const w = state.walls && wallAt(x, y); return w && state.road[y][x] && (w.ax === 'x' ? x === w.x : y === w.y) ? w : null; }
 export const doomed = (x, y) => { if (wallAt(x, y)) return true; const d = zoneAt(x, y); return !!d && (d.st === 1 || d.st === 2 || left(d, x, y)); };
 export const reserved = (x, y) => { if (wallAt(x, y)) return true; const d = zoneAt(x, y); return !!d && (d.st < 3 || left(d, x, y)); };
 export const dayText = d => (d % 30 + 1) + '. ' + (Math.floor(d % 360 / 30) + 1) + '. ' + (state.startYear + Math.floor(d / 360));

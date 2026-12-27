@@ -21,6 +21,7 @@ import { spend } from './buildings.js';
 import { sendHome, leaveHere } from './garage.js';
 import { flyOver } from './fly.js';
 import { liftUp } from './lift.js';
+import { crownAt } from './zones.js';
 import { isTrain, isPlane, isPax, isBus, haul, curStop, ordersOf, stationById, advance, vehName, lenOf, hasRoute, LANE, laneOf } from './trucks.js';
 
 const LEAVE = 8;        // kolik kroků se musí držet plyn, aby vozidlo odjelo z rozdělané nakládky (ťuknutí ji nepřeruší)
@@ -59,6 +60,7 @@ export function solid(x, y) {
 // Proč se nedá přejet z pole a na sousední pole b (null = dá): na most, do tunelu a do depa jen po silnici, na nádraží jen po koleji.
 export function barrier(ax, ay, bx, by) {
   if (!inMap(bx, by)) return 'okraj mapy';
+  for (const [x, y] of [[ax, ay], [bx, by]]) { const w = crownAt(x, y); if (w && (w.ax === 'x' ? ax !== bx : ay !== by)) return 'zábradlí hráze'; }
   if (!solid(ax, ay)) for (const [x, y] of [[ax, ay], [bx, by]]) {
     const what = state.tunnel[y][x] ? 'stěna tunelu' : state.bridge[y][x] ? 'zábradlí mostu' : state.bld[y][x] === B.DEPOT ? 'budova' : null;
     if (what && !link(ax, ay, bx - ax, by - ay)) return what; if (platform(x, y) && railLaneAxis(x, y) !== (bx === ax ? 'y' : 'x')) return 'nástupiště';

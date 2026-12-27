@@ -1,7 +1,7 @@
 // Pomocné funkce pro práci s mapou (bez kreslení).
 import { N, NY, T, B, SIZE, bldH, isStationBld, isRoadBld, isRailBld, nearOf } from './config.js';
 import { state } from './state.js';
-import { doomed } from './zones.js';
+import { doomed, crownAt } from './zones.js';
 
 export const inMap = (x, y) => x >= 0 && y >= 0 && x < N && y < NY;
 // Kolik polí mřížky není prázdných (only = jen pole s touto hodnotou). Obyčejná smyčka: volá se na celou mapu každý měsíc.
@@ -210,6 +210,7 @@ export function laneAxis(x, y) {
   if (state.tunnel[y][x]) return tunnelAxis(x, y);
   if (state.bridge[y][x] && state.bridge[y][x] < 4) return bridgeAxis(x, y);
   const s = stopAxis(x, y); if (s) return s;
+  const dam = crownAt(x, y); if (dam) return dam.ax === 'x' ? 'y' : 'x';
   const sl = slopeAxis(x, y); return sl === 'x' || sl === 'y' ? sl : null;
 }
 
