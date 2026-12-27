@@ -23,6 +23,7 @@
 //  - tunely se vjezdem ve svahu a mostem hned za výjezdem (x 44–65, y 2 silnice, y 5 kolej)
 //  - Kunětická hora a Orlík (x 2–9, y 90–92): ukázka hradů ze skutečné mapy
 //  - jih: železniční tunel (x 12–19) a silniční tunel (x 40–47) pod kopcem, svahy podél osy (x 64–78) a kopcovitý terén (x 80–94)
+import { raiseCorner } from './terraform.js';
 import { AIR, SAND, T, B, SIZE, COAL_RESERVE, FOREST_STOCK, LOCOS } from './config.js';
 import { state } from './state.js';
 import { inMap, setBuilding } from './world.js';
@@ -199,6 +200,7 @@ export function buildTestWorld() {
   [[2, 70], [3, 74]].forEach(([id, y]) => { for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { setBuilding(52 + i, y + j, B.HOUSE); state.house[y + j][52 + i] = id * 8 + 3; setHouseYear(52 + i, y + j, 1905 + 3 * i + j); } });   // domky u obou přístavů, ať má loď koho vozit
   { const l = [[50, 70], [50, 74]].map(([x, y]) => { note('přístav kanál ' + y, put('port', x, y)); return state.stations[state.stations.length - 1]; }); note('silnice nad kanálem', commitLine('road', { x: 49, y: 73 }, { x: 53, y: 73 })); note('silnice pod kanálem', commitLine('road', { x: 55, y: 73 }, { x: 58, y: 73 })); bridge('most přes kanál', { x: 53, y: 73 }, { x: 55, y: 73 }, false);
     if (l.every(s => s.port) && !(typeof window !== 'undefined' && window.BT_LAB === true)) { const m = buyShip(state.depots.find(d => d.port && d.x === l[0].x && d.y === l[0].y), 'pax'); note('loď na kanálu', /koupena/.test(m) ? 'Postaveno a kotví.' : m); state.trucks[state.trucks.length - 1].orders = [...l, ...docks.slice(1, 2)].map(s => ({ id: s.id, full: false })); } }
+  note('stěna u silnice do svahu', raiseCorner({ x: 56, y: 74 }, 0, -1));   // silnice od mostu přes kanál k řece klesá do svahu, z jedné strany ji drží opěrná stěna
   // domy ve svahu všech směrů na severním kopci: ve 3D na nich jsou vidět podezdívky a schody (lab/world3d/plinth.js)
   { let n = 0; [[52, 7, 1], [53, 7, 2], [54, 7, 3], [57, 3, 4], [49, 4, 5], [54, 0, 3], [49, 7, 1], [57, 7, 2]].forEach(([x, y, type]) => { if (state.bld[y][x] || state.road[y][x] || state.rail[y][x] || state.tunnel[y][x] || state.pline[y][x] || state.map[y][x] !== T.GRASS) return; setBuilding(x, y, B.HOUSE); state.house[y][x] = type; setHouseYear(x, y, 1925); n++; }); note('domy ve svahu', 'postaveno ' + n); }
   // ---- ukázka domů všech podob (houseart.js): pole se vybere tak, aby na něm v některém roce vyšla právě tato podoba ----

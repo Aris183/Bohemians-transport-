@@ -21,13 +21,15 @@ export const foundLevel = (x, y) => { const f = state.fnd && state.fnd[y] && sta
 export const SLOPED = 4096;
 export const rampCode = (kind, h1, h2) => SLOPED * (kind + 1) + 64 * h1 + h2;
 export const isRamp = (x, y) => { const r = state.fnd[y]; return !!r && r[x] >= SLOPED && !!state.rail[y][x] && !state.bld[y][x]; };
+// Totéž pro silnici (jen druh 0 a 1): šikmá vozovka drží ve své výšce, i když se hlína pod ní odkopala (opěrná stěna, wallLevel v terraform.js). Nese ji zeď po celém poli, ne násep.
+export const isRoadRamp = (x, y) => { const r = state.fnd[y]; return !!r && r[x] >= SLOPED && !!state.road[y][x] && !state.rail[y][x] && !state.bld[y][x] && !state.bridge[y][x] && !state.tunnel[y][x]; };
 export function rampCorners(f) {
   const k = Math.floor(f / SLOPED) - 1, a = (f >> 6 & 63) / 2, b = (f & 63) / 2, m = (a + b) / 2;
   return k === 0 ? [a, b, b, a] : k === 1 ? [a, a, b, b] : k === 2 ? [a, m, b, m] : k === 3 ? [m, a, m, b] : [0, 1, 2, 3].map(i => i === k - 4 ? a : b);
 }
 // Vjezd tunelu je zářez ve svahu: pole je rovné ve výšce svého nejnižšího rohu, terén kolem (state.hgt) zůstává, jaký byl.
 export const isMouth = (x, y) => !!(state.tunnel[y] && state.tunnel[y][x]) && !!(state.road[y][x] || state.rail[y][x]);
-export const tileCorners = (x, y) => { if (isMouth(x, y)) { const m = Math.min(...rawCorners(x, y)); return [m, m, m, m]; } if (isRamp(x, y)) return rampCorners(state.fnd[y][x]); const f = state.fnd && state.fnd[y] && state.fnd[y][x] ? foundLevel(x, y) : -1; return f >= 0 ? [f, f, f, f] : rawCorners(x, y); };
+export const tileCorners = (x, y) => { if (isMouth(x, y)) { const m = Math.min(...rawCorners(x, y)); return [m, m, m, m]; } if (isRamp(x, y) || isRoadRamp(x, y)) return rampCorners(state.fnd[y][x]); const f = state.fnd && state.fnd[y] && state.fnd[y][x] ? foundLevel(x, y) : -1; return f >= 0 ? [f, f, f, f] : rawCorners(x, y); };
 // Totéž pro kreslení země: násep pod kolejí se na ni kreslí zvlášť, terén pod ním zůstává, jaký je.
 export const landCorners = (x, y) => isRamp(x, y) ? rawCorners(x, y) : tileCorners(x, y);
 // Výška koleje (v hladinách) na šikmém náspu v bodě na ose koleje, jinde null. V rohu, kterým šikmý spoj přechází na další pole, platí výška koleje, ne terénu vedle.
@@ -50,7 +52,7 @@ export function edgeLevel(x, y, dx, dy) {
 }
 // Dá se pole srovnat základem? (tráva nebo les, bez mostu a tunelu, rohy se liší nejvýš o 2 výšky)
 export function canFound(x, y) {
-  if (!inMap(x, y) || (state.map[y][x] !== T.GRASS && state.map[y][x] !== T.FOREST) || state.bridge[y][x] || state.tunnel[y][x] || isRamp(x, y)) return false;
+  if (!inMap(x, y) || (state.map[y][x] !== T.GRASS && state.map[y][x] !== T.FOREST) || state.bridge[y][x] || state.tunnel[y][x] || isRamp(x, y) || isRoadRamp(x, y)) return false;
   const c = rawCorners(x, y); return Math.max(...c) - Math.min(...c) <= 2;   // rovina, svah, roh i šikmý svah: platforma ve výšce nejvyššího rohu (rozdíl nejvýš 2 výšky)
 }
 // Cena základu pole pro plošinu ve výšce level (po rozích, které se zvedají).
