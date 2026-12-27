@@ -10,6 +10,7 @@ import { castles } from './sights.js';
 import { book } from './finance.js';
 import { firmNews } from './hq.js';
 import { SITES, lateSites, openSite, siteGot, siteHere, siteLeft, siteList, siteRec, siteSize, skipSite, storyGame } from './sites.js';
+import { myTrucks } from './owner.js';
 
 export const GUIDE = 'Starý výpravčí', CHAPTER = 'První republika', ACTIVE = 3, GIFT = 'wikov_kapka', MAX_SKIP = 5;   // za kapitolu s nejvýš pěti nesplněnými úkoly je sběratelské auto
 const END = 20 * 360 + 9 * 30 + 27;   // kapitola se uzavírá nejdřív 28. října 1938, na dvacáté výročí republiky
@@ -23,16 +24,16 @@ const cityName = m => { const t = near(state.towns.filter(q => !q.castle), m); r
 // Dvojice podniků pro převoz: hlavně blízko u sebe (delší silnice je drahá), teprve pak blízko domova firmy. { m, e, d: polí mezi nimi }
 function pair(a, b) { const p = home(); let r = null; for (const m of inds(a)) { const e = near(b === 'town' ? state.towns.filter(t => !t.castle) : inds(b), m); if (!e) continue; const w = e.d * 4 + Math.hypot(m.x - p.x, m.y - p.y); if (!r || w < r.w) r = { m, e: e.m, d: e.d, w }; } return r; }
 const from = (q, what, to) => q ? ' ' + what + ' je u města ' + cityName(q.m) + ', ' + to + ' ' + q.d + ' polí od něj.' : '';
-const total = c => ((state.fin || {}).total || {})[c] || 0, sum = f => state.trucks.filter(k => !k.fun && f(k)).reduce((s, k) => s + (k.earned || 0), 0), kc = n => priceOf(n);
+const total = c => ((state.fin || {}).total || {})[c] || 0, sum = f => state.trucks.filter(k => !k.fun && !k.co && f(k)).reduce((s, k) => s + (k.earned || 0), 0), kc = n => priceOf(n);
 const road = k => isBus(k) && !k.air && !k.heli && !k.ship, plane = k => !!k.air && !k.heli;
 const townsOf = k => { const l = new Set(ordersOf(k).map(o => { const s = stationById(o.id), t = s && townOfStop(s); return t ? t.id : null; })); l.delete(null); return l; };
 const toPraha = k => { const p = town('Praha'), l = townsOf(k); return !!p && l.has(p.id) && l.size > 1; };
 // Městský autobus: aspoň tři různé zastávky, všechny v Praze.
 const inPraha = k => { const p = town('Praha'), l = new Set(ordersOf(k).filter(o => !o.dep).map(o => o.id)); return !!p && road(k) && l.size > 2 && [...l].every(i => { const s = stationById(i), t = s && townOfStop(s); return t && t.id === p.id; }); };
 // Města, kam firma vozí lidi nebo poštu: vozidlo už vydělalo a spojuje aspoň dvě.
-const linked = () => { const all = new Set(); for (const k of state.trucks) if (!k.fun && k.earned > 0 && (isBus(k) || isTrain(k) || k.cargo === 'mail')) { const l = townsOf(k); if (l.size > 1) l.forEach(t => all.add(t)); } return all.size; };
+const linked = () => { const all = new Set(); for (const k of myTrucks()) if (!k.fun && k.earned > 0 && (isBus(k) || isTrain(k) || k.cargo === 'mail')) { const l = townsOf(k); if (l.size > 1) l.forEach(t => all.add(t)); } return all.size; };
 const airPraha = k => { const p = town('Praha'); return plane(k) && !!p && ordersOf(k).some(o => { const s = stationById(o.id); return s && Math.hypot(s.x - p.x, s.y - p.y) <= 30; }); };
-const paxTrain = k => isTrain(k) && (k.wagons || []).some(w => w.cargo === 'pax'), fleet = () => state.trucks.filter(k => !k.fun).length;
+const paxTrain = k => isTrain(k) && (k.wagons || []).some(w => w.cargo === 'pax'), fleet = () => state.trucks.filter(k => !k.fun && !k.co).length;
 // Úkol postavit stavbu z materiálu (sites.js).
 const build = (k, q) => ({ site: k, from: SITES[k].from, can: () => storyGame() && !!siteHere(k), have: () => [siteGot(k), siteSize(k), 'kusů'],
   ask: () => q.why + ' Do města ' + SITES[k].town + ' dovez: ' + siteList(k) + '.', place: () => { const s = state.sights.find(z => z.k === k), t = town(SITES[k].town); return s && !SITES[k].dam ? { x: s.x + (s.w >> 1), y: s.y + (s.h >> 1) } : at(t); }, ...q });

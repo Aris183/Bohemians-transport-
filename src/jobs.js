@@ -39,8 +39,8 @@ function spotAt(x, y, w = 1, h = w) { let b = null, bd = 1e9; for (let j = y - N
 const spotOf = (t, m) => spotAt(m.x, m.y, SIZE[codeOf(t)], bldH(codeOf(t)));
 
 // ---- nabídka ----
-export const jobKind = k => !k.fun && k.type === 'truck' && !isTrain(k) && !isPlane(k) && !k.heli && !k.ship && !isMail(k) && !k.sink && !k.dead;   // nákladní auto, třeba i v depu
-export const canJob = k => !k.fun && k.type === 'truck' && !isTrain(k) && !isMail(k) && canFree(k);
+export const jobKind = k => !k.fun && !k.co && k.type === 'truck' && !isTrain(k) && !isPlane(k) && !k.heli && !k.ship && !isMail(k) && !k.sink && !k.dead;   // nákladní auto, třeba i v depu
+export const canJob = k => !k.fun && !k.co && k.type === 'truck' && !isTrain(k) && !isMail(k) && canFree(k);
 export const jobTruck = () => state.trucks.find(k => k.job) || null;   // rozjetá smí být jen jedna zakázka
 // Nejbližší silnice u auta (může stát i na trávě) a všechna pole, kam z ní po silnici dojede.
 export const roadBy = (x, y) => { x = Math.round(x); y = Math.round(y); for (let r = 0; r < 4; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r && inMap(x + i, y + j) && isPassable(x + i, y + j)) return { x: x + i, y: y + j }; return null; };

@@ -10,7 +10,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
   const r = await p.evaluate(async () => {
     const im = n => import('/src/' + n + '.js'), S = await im('state'), s = S.state, C = await im('config'), G = await im('generation'), R = await im('rivals'), E = await im('economy'), V = await im('saves'), P = await im('passengers');
     const out = [], ok = (c, m) => { if (!c) out.push(m); }; s.paused = true;
-    const world = (lv, seed) => { C.setMapSize(128); S.resetGame(); G.generateWorld(seed, 'flat', 'mid'); s.towns.forEach(t => { t.pop *= 3; }); R.initRivals(lv); };
+    const world = (lv, seed) => { C.setMapSize(128); S.resetGame(); G.generateWorld(seed, 'flat', 'mid'); s.towns.forEach(t => { t.pop *= 3; }); R.initRivals(lv); if (s.rivals) s.rivals.paper = true; };   // jen odhad bez jízd, skutečné autobusy zkouší smoke-souper.js
     const month = () => { for (let i = 0; i < 30; i++) { s.day++; R.rivalsDaily(); } E.syncPrices(); R.rivalsMonthly(); }, finite = o => JSON.stringify(o, (k, v) => typeof v === 'number' && !Number.isFinite(v) ? 'NEČÍSLO' : v);
     // vypnutá konkurence: nic se nepočítá a náhoda hry se neposune
     world('off', 3); ok(s.rivals === null && !R.rivalsOn() && R.cutOf(1, 2) === 0 && R.firmNews(1919).length === 0, 'vypnutá konkurence něco dělá'); R.rivalsMonthly(); ok(R.whyNotSellOwn(), 'bez konkurence jde prodat podíl');
@@ -57,7 +57,8 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
   await p.click('#mn'); await go(p, 'Hlavní menu'); await go(p, 'Nová hra'); await go(p, 'Testovací'); await go(p, 'Spustit'); await p.waitForTimeout(700);
   const t = await p.evaluate(async () => {
     const im = n => import('/src/' + n + '.js'), { state: s } = await im('state'), R = await im('rivals'), T = await im('trucks'), P = await im('passengers'), out = {}; s.paused = true;
-    s.trucks = s.trucks.filter(k => !k.heli && !k.air && !k.ship && !(k.type === 'bus' && k.orders.length > 2));   // vrtulník, loď a autobusy se společnou trasou by mezi městy 2 a 3 dělaly obsluhu
+    s.rivals.paper = true;   // tady se nejezdí, výsledek linek je odhad
+    s.trucks = s.trucks.filter(k => !k.co && !k.heli && !k.air && !k.ship && !(k.type === 'bus' && k.orders.length > 2));   // vrtulník, loď a autobusy se společnou trasou by mezi městy 2 a 3 dělaly obsluhu
     const f = s.rivals.firms[0], stop = id => s.stations.find(q => q.kind === 'pax' && !q.air && P.catchment(q.x, q.y, 1, 1).town === id), a = stop(1), c = stop(2);
     out.lines = f.lines.length; const share = () => (f.lines.find(l => l.a === 1 && l.b === 2) || { share: 0 }).share;
     T.buyBus(s.depots.find(d => !d.rail && !d.air)); const k = s.trucks[s.trucks.length - 1]; k.orders = [{ id: a.id }, { id: c.id }];

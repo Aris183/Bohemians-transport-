@@ -5,6 +5,7 @@ import { state } from './state.js';
 
 export const GONE = -1;
 export const playerOwn = o => !!o && !o.co;   // je zastávka nebo depo hráče?
+export const myTrucks = () => state.trucks.filter(k => !k.co);   // vozidla hráče bez autobusů soupeřů (rivalbus.js)
 const roads = () => state.rivals && state.rivals.own;
 const laid = (x, y) => state.road[y][x] === 1 || (state.bridge[y][x] > 0 && state.bridge[y][x] < 4);
 // Firma, které patří silnice nebo most na poli (0 = hráč nebo město).

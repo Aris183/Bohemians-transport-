@@ -23,8 +23,9 @@ import { damsDaily } from './dams.js';
 import { storyDaily } from './story.js';
 import { currencyDaily } from './currency.js';
 import { subsDaily } from './subsidy.js';
-import { rivalsDaily } from './rivals.js';
+import { firmById, rivalsDaily } from './rivals.js';
 import { trafficFrame, trafficStep, checkCrashes, dailyTraffic } from './traffic.js';
+import { asFirm } from './owner.js';
 
 export const currentSpeed = () => SPEEDS[state.speedIndex];
 // 1. ledna: state.newsYear řekne rozhraní, že vyšly noviny (newspaper.js); zpráva s novými modely a obdobím (data v eras.js) se ukáže, jen když jsou noviny vypnuté.
@@ -67,7 +68,7 @@ function econTick() {
 }
 
 // Jeden krok všech vozidel a kontrola srážek vlaků.
-export function simStep() { carGrid(true); state.trucks.forEach(stepTruck); carGrid(false); jumpStep(); walkStep(); for (const k of state.trucks) if (k.job) jobStep(k); trafficStep(); crossingStep(); liftStep(); lockStep(); checkCrashes(); powerStep(); }
+export function simStep() { carGrid(true); state.trucks.forEach(k => { const f = k.co && firmById(k.co); if (f) asFirm(f, () => stepTruck(k)); else stepTruck(k); }); carGrid(false); jumpStep(); walkStep(); for (const k of state.trucks) if (k.job) jobStep(k); trafficStep(); crossingStep(); liftStep(); lockStep(); checkCrashes(); powerStep(); }
 
 // Volá se každých 50 ms. Při rychlosti ×1 trvá jeden ekonomický krok 1 s a herní den DAY_TICKS s (rok 12 min).
 export function update() {

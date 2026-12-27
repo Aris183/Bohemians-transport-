@@ -1,7 +1,7 @@
-// Konkurence: počítačem řízené dopravní firmy (NAVRH-ai-konkurence.md, varianta A). Sídlo, zastávky, depo a silnice staví na mapě doopravdy (rivalbuild.js), vozidla zatím na mapě nemá: obsluhuje dvojice měst
-// a jednou za měsíc se jí stejnými cenami jako hráči spočítá výdělek i náklady. Hráči ubírá část cestujících jen tam, kde vozí lidi špatně.
+// Konkurence: počítačem řízené dopravní firmy (NAVRH-ai-konkurence.md, varianta A). Sídlo, zastávky, depo a silnice staví na mapě doopravdy (rivalbuild.js) a mezi dvojicemi měst jí jezdí skutečné autobusy (rivalbus.js), které vydělají, co odvezou.
+// Jednou za měsíc se spočítají náklady a firma se rozhodne, co dál. Hráči ubírá část cestujících jen tam, kde vozí lidi špatně.
 // Nic neví o obrazovce (panel je v rivalui.js). Vlastní náhoda (R.rng) = stejná mapa a stejná hra hráče dají stejný vývoj konkurence.
-// Příprava na variantu B (skutečná vozidla): id firmy je číslo vlastníka (hráč = 0), linka má města a seznam vozidel se skutečnými modely.
+// Id firmy je číslo vlastníka (hráč = 0), linka má města a seznam vozidel se skutečnými modely.
 import { czk } from './currency.js';
 import { START_MONEY, BANKRUPT_MONTHS, DAY_TICKS, PAX_PER_POP, RATE, COST, LOAN, INTEREST, TRUCK_LIFE, BUS_DWELL, econ, priceOf } from './config.js';
 import { state, notify } from './state.js';
@@ -12,6 +12,8 @@ import { noteTown } from './growth.js';
 import { adShield } from './townwork.js';
 import { roadModel, sellPrice } from './trucks.js';
 import { buildDay, buildMonth, trimStops, dropFirm } from './rivalbuild.js';
+import { myTrucks } from './owner.js';
+import { busesDaily, dropBuses, lineMonth } from './rivalbus.js';
 
 // Obtížnost (volí se v Nové hře). firms = firem najednou, lines / cars = nejvíc linek firmy / autobusů na lince, start = za kolik dní vznikne první firma,
 // gap = za jak dlouho vznikne další (i po krachu), pause = měsíců mezi rozhodnutími, error = jak často vybere špatnou linku, money = násobek startovních peněz hráče,
@@ -64,7 +66,7 @@ const NOT_PROFIT = ['sale', 'scrap', 'stakeSell', 'divIn', 'vehicles', 'build', 
 export const operProfit = rec => sumOf(rec, rows(FIN_INCOME)) + sumOf(rec, rows(FIN_EXPENSE));
 export function playerParts() {
   const f = state.fin || { hist: [], total: {} };
-  return { money: state.money, loan: state.loan, cars: state.trucks.reduce((s, k) => s + sellPrice(k), 0), infra: Math.round(Math.max(0, -(f.total.build || 0)) * STAKE.infra),
+  return { money: state.money, loan: state.loan, cars: myTrucks().reduce((s, k) => s + sellPrice(k), 0), infra: Math.round(Math.max(0, -(f.total.build || 0)) * STAKE.infra),
     good: Math.round(goodwill(f.hist.map(operProfit))), stakes: state.rivals ? state.rivals.firms.reduce((s, q) => s + Math.round(Math.max(0, rivalValue(q)) * q.pct / 100), 0) : 0 };
 }
 export const playerValue = () => { const p = playerParts(); return p.money - p.loan + p.cars + p.infra + p.good + p.stakes; };
@@ -75,6 +77,7 @@ export const sellStakePrice = f => Math.round(Math.max(0, rivalValue(f)) * STAKE
 // Stavba (rivalbuild.js): jednou za den kousek.
 export function rivalsDaily() {
   if (state.rivals) state.rivals.firms.slice().forEach(f => buildDay(f, (f, l) => { l.since = state.day; news(f, 'otevřela autobusovou linku ' + lineName(l) + '.', !!activePair(l.a, l.b)); }, (f, l) => { f.tried.push(key(l.a, l.b)); closeLine(f, l, 'linku ' + lineName(l) + ' se nepodařilo postavit.'); }));
+  if (state.rivals && !state.rivals.paper) state.rivals.firms.forEach(busesDaily);   // paper = jen odhad bez vozidel (dlouhé zkoušky vývoje firem)
 }
 export const takeoverCash = f => Math.max(0, Math.round(f.money - f.loan + carsValue(f)));   // co hráči připadne při 100 %
 const dirty = () => { state.hudDirty = true; };
@@ -137,7 +140,7 @@ const activePair = (a, b) => { const p = state.rivals.pairs[key(a, b)]; return p
 // Jednou za měsíc: odvezeno = přišlo na zastávky − přírůstek čekajících. Starší měsíce se počítají čím dál méně.
 function measurePairs() {
   const P = state.rivals.pairs, wait = {};
-  state.stations.forEach(s => { if (s.pax && s.town != null) for (const id in s.pax) { const k = key(s.town, +id); wait[k] = (wait[k] || 0) + s.pax[id]; } });
+  state.stations.forEach(s => { if (!s.co && s.pax && s.town != null) for (const id in s.pax) { const k = key(s.town, +id); wait[k] = (wait[k] || 0) + s.pax[id]; } });
   for (const k in P) {
     const p = P[k], w = wait[k] || 0, asked = p.in + p.over;
     p.want = p.want * SERVICE.keep + asked; p.done = p.done * SERVICE.keep + p.in - (w - p.wait); p.wait = w; p.n++; p.lost = p.got; p.idle = asked + p.got > 0 ? 0 : p.idle + 1; p.in = p.over = p.got = 0;
@@ -149,6 +152,9 @@ function computeCut() {
   const R = state.rivals; for (const k in R.pairs) R.pairs[k].cut = 0;
   R.firms.forEach(f => { if (!controlled(f)) f.lines.forEach(l => { const p = l.ready !== false && activePair(l.a, l.b); if (p) p.cut = Math.min(level().take, p.cut + Math.min(l.share, l.room ?? 1)); }); });
 }
+// Jaký díl lidí z města a do města b přijde na zastávku firmy id (rivalbus.js, passengers.js); v krizi jich chodí míň.
+export function rivalPart(id, a, b) { const f = firmById(id), l = f && f.lines.find(l => (l.a === a && l.b === b) || (l.a === b && l.b === a)); return l && l.ready === true ? l.share * f.mood * level().eff * (activePair(a, b) ? 1 - adShield(town(a), town(b)) : 1) : 0; }
+export const rivalGrow = () => (state.rivals ? level().grow : 0);
 export const cutOf = (a, b) => { const p = state.rivals && activePair(a, b); return p ? p.cut : 0; };
 
 // ---- linky ----
@@ -162,7 +168,7 @@ export function linePlan(f, a, b, n, m, share, mood = 1) {
   return { D, pa, pb, income: Math.round(income), cost, profit: Math.round(income - cost), full: Math.max(want(a, b), want(b, a)) * share / Math.max(1, cap), room: cap / Math.max(1, want(a, b), want(b, a)) };
 }
 const newCar = m => ({ model: m.id, price: priceOf(m.cost), built: state.day, firstOut: state.day });
-const setupCost = (f, D) => Math.round(D * COST.road * 1.2) + 2 * COST.paxStop + (f.lines.length ? 0 : COST.depot);
+const setupCost = (f, D) => Math.round(D * COST.road * 1.2) + 2 * COST.paxStop + COST.depot;
 function openLine(f, a, b, n) {
   const m = roadModel('bus'), p = activePair(a.id, b.id), l = { a: a.id, b: b.id, kind: 'bus', since: state.day, cars: Array.from({ length: n }, () => newCar(m)), share: p ? 0 : 1, profit: 0, loss: 0, out: 0, room: 1, ready: false };
   f.money -= n * priceOf(m.cost); f.lines.push(l);   // zastávky, depo a silnici zaplatí při stavbě
@@ -185,11 +191,11 @@ function expand(f) {
   if (f.money < c.cost * 1.1 && f.loan + LOAN.step <= LOAN.max * lv.loan && c.roi > 0.5) { f.loan += LOAN.step; f.money += LOAN.step; }
   if (f.money >= c.cost * 1.1) openLine(f, c.a, c.b, 1);
 }
-function close(f, take) { const R = state.rivals; dropFirm(f, take); R.firms = R.firms.filter(q => q !== f); R.next = Math.max(R.next, state.day + level().gap); R.sold.forEach(s => { if (s.id === f.id) s.id = 0; }); computeCut(); }
+function close(f, take) { const R = state.rivals; dropBuses(f); dropFirm(f, take); R.firms = R.firms.filter(q => q !== f); R.next = Math.max(R.next, state.day + level().gap); R.sold.forEach(s => { if (s.id === f.id) s.id = 0; }); computeCut(); }
 
 // Měsíc jedné firmy: výdělek a náklady linek, úrok, dividendy, obnova autobusů, rušení a otevírání linek, krach.
 function monthFirm(f) {
-  const lv = level(), K = FIRM.crisis; let profit = 0; f.months++;
+  const lv = level(), K = FIRM.crisis; let profit = 0, had = 0; f.months++;
   if (f.crisis > 0) { if (--f.crisis === 0) { f.mood = 1; news(f, 'firma se zvedá z krize.'); } }
   else if (f.months > 24 && rnd() < K.chance) { f.crisis = K.min + Math.floor(rnd() * (K.max - K.min)); f.mood = K.low + rnd() * (K.high - K.low); f.money -= Math.round(Math.max(0, f.money) * K.hole * rnd()); news(f, 'firma má potíže, ubývají jí zákazníci.', f.pct > 0); }
   f.lines = f.lines.filter(l => town(l.a) && town(l.b)); buildMonth(f);
@@ -197,17 +203,20 @@ function monthFirm(f) {
     if (l.ready === false) { l.profit = l.pax = 0; return; }   // staví se, ještě nevozí
     const a = town(l.a), b = town(l.b), p = activePair(l.a, l.b), goal = !p ? 1 : controlled(f) ? 0 : lv.take * clamp((lv.good - pairService(p)) / (lv.good - SERVICE.bad));
     l.share = p ? Math.min(l.share, lv.take) + (goal - Math.min(l.share, lv.take)) * 0.3 : Math.min(1, l.share + 0.25);
-    const r = linePlan(f, a, b, l.cars.length, vehicleById(l.cars[0].model), l.share * (p ? 1 - adShield(a, b) : 1), f.mood); l.profit = r.profit; l.room = r.room; l.pax = Math.round((r.pa + r.pb) * f.mood); profit += r.profit;
-    [a, b].forEach(t => { const n = l.pax * lv.grow; noteTown(t.id, 'pax', n); if (n > 0) t.rv = (t.rv || 0) + n; });   // obsluhovaná města rostou i díky konkurenci (podle obtížnosti)
+    const r = linePlan(f, a, b, l.cars.length, vehicleById(l.cars[0].model), l.share * (p ? 1 - adShield(a, b) : 1), f.mood), real = lineMonth(f, l, r.D, priceOf(r.D / 20 * running().road));   // real = co autobusy opravdu odjezdily; r = odhad (linka ze starší hry, než si postaví zastávky)
+    if (real) { Object.assign(r, real); had += real.income; }
+    l.profit = r.profit; l.room = r.room; l.pax = real ? r.pax : Math.round((r.pa + r.pb) * f.mood); profit += r.profit;
+    [a, b].forEach(t => { const n = l.pax * lv.grow; if (real) return; noteTown(t.id, 'pax', n); if (n > 0) t.rv = (t.rv || 0) + n; });   // obsluhovaná města rostou i díky konkurenci (podle obtížnosti)
     l.loss = r.profit < 0 ? l.loss + 1 : 0; l.out = p && l.share < OUT_SHARE ? l.out + 1 : 0;
     if (l.out >= OUT_MONTHS) { closeLine(f, l, 'linka ' + lineName(l) + ' zrušena, cestující jezdí s tebou.'); return; }
     if (l.loss >= LOSS_MONTHS && !f.crisis) { f.tried.push(key(l.a, l.b)); closeLine(f, l, 'prodělečná linka ' + lineName(l) + ' zrušena.'); return; }
     l.cars.forEach((c, i) => { const m = roadModel('bus'), pr = priceOf(m.cost); if (state.day - c.built >= TRUCK_LIFE * 360 && f.money >= pr) { f.money += sellPrice(c) - pr; l.cars[i] = newCar(m); } });
-    if (l.cars.length > 1 && r.full * l.cars.length < (l.cars.length - 1) * 0.7) f.money += sellPrice(l.cars.pop());   // zbytečný autobus prodá
+    l.crowd = real ? real.wait > vehicleById(l.cars[0].model).cap && real.fill > 0.6 : null; if (l.cars.length > 1 && (real ? real.fill < 0.35 && real.wait < 10 : r.full * l.cars.length < (l.cars.length - 1) * 0.7)) f.money += sellPrice(l.cars.pop());   // zbytečný autobus prodá
   });
   profit -= priceOf(FIRM.office + FIRM.staff * f.lines.reduce((s, l) => s + l.cars.length, 0)) + Math.round(f.loan * INTEREST);
   if (f.lines.length && rnd() < FIRM.accident) { const c = roadModel('bus'), loss = Math.round(priceOf(c.cost) * (0.5 + rnd())), t = ['nehoda autobusu', 'stávka řidičů', 'požár v garáži'][Math.floor(rnd() * 3)]; profit -= loss; news(f, t + ', škoda ' + loss + ' ' + czk() + '.'); }
-  f.money += profit; f.profit = profit; f.hist.unshift(profit); f.hist.length = Math.min(12, f.hist.length);
+  // tržby (had) firma dostala už při jízdách
+  f.money += profit - had; f.profit = profit; f.hist.unshift(profit); f.hist.length = Math.min(12, f.hist.length);
   if (profit > 0 && f.money > 0) {   // dividendy všem majitelům; bohatá firma vyplatí i přebytek
     const all = Math.min(f.money, profit * STAKE.pay + Math.max(0, f.money - START_MONEY * FIRM.cash * lv.money * econ.factor) / FIRM.spread), mine = Math.round(all * f.pct / 100); f.money -= Math.round(all); f.div = mine;
     if (mine) { state.money += mine; book('divIn', mine); dirty(); }
@@ -220,7 +229,7 @@ function monthFirm(f) {
   f.red = f.money < 0 ? f.red + 1 : 0; f.empty = f.lines.length ? 0 : (f.empty || 0) + 1;
   if (f.red >= BANKRUPT_MONTHS || f.empty > 36) { news(f, (f.red ? 'firma zkrachovala.' : 'firma ukončila činnost.') + (f.pct ? ' Tvůj podíl ' + f.pct + ' % propadl.' : ''), true); close(f); return; }
   if (f.months % lv.pause === f.id % lv.pause && f.money > 0 && !f.crisis) {
-    const m = roadModel('bus'), pr = priceOf(m.cost), l = f.lines.find(q => q.cars.length < lv.cars && q.profit > 0 && q.room < 0.9 && linePlan(f, town(q.a), town(q.b), q.cars.length + 1, m, q.share).profit > q.profit + pr / 30 + priceOf(FIRM.staff));
+    const m = roadModel('bus'), pr = priceOf(m.cost), l = f.lines.find(q => q.cars.length < lv.cars && q.profit > 0 && (q.crowd ?? q.room < 0.9) && (q.crowd || linePlan(f, town(q.a), town(q.b), q.cars.length + 1, m, q.share).profit > q.profit + pr / 30 + priceOf(FIRM.staff)));
     if (f.lines.some(q => q.ready === false)) return;   // nejdřív dostaví, co začala
     if (l && f.money > pr * 1.2) { l.cars.push(newCar(m)); f.money -= pr; } else if (f.lines.length < lv.lines) expand(f);
   }

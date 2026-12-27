@@ -211,7 +211,7 @@ export function modelOfCar(k, i) {
   if (k.boat) { if (i) return once('oar' + i, () => oarModel(i === 1 ? -1 : 1)); const m = modelOf(k), col = carPaint(k.model) || m.color; return once('d' + k.model + col, () => dinghyModel(m, col)); }
   if (k.fun) return once('f' + k.model, () => carModel(modelOf(k)));
   if (!isTrain(k)) {
-    if (isBus(k)) { const ev = MINI_LOOK[k.model] || isEv(k) && (EV_LOOK[k.model] || EV_LOOK.skoda_ecity), own = firmPaint(); return once('bus' + (ev ? k.model : '') + (own || ''), () => busModel(false, ev, own)); }
+    if (isBus(k)) { const ev = MINI_LOOK[k.model] || isEv(k) && (EV_LOOK[k.model] || EV_LOOK.skoda_ecity), own = firmPaint(k); return once('bus' + (ev ? k.model : '') + (own || ''), () => busModel(false, ev, own)); }
     const ev = isEv(k) && (EV_LOOK[k.model] || EV_LOOK.tesla_semi), mail = isMail(k), hl = haul(k), f = quart(hl.load / (hl.cap || 20) + (hl.load > 0 ? 0.12 : 0)), cargo = hl.cargo || 'wood', cab = mail ? '#d9ae30' : firmPaint() ? firmPaint() : ev ? '#e9edf0' : ['#b23a2c', '#2f5f8f', '#3f7a4a', '#a8762c'][(k.id || 0) % 4];
     return once('t' + cargo + f + cab + (ev ? k.model : ''), () => truckModel(cab, cargo === 'wood' ? { log: 1 } : CARGO[cargo] || CARGO.wood, f, mail, ev));
   }

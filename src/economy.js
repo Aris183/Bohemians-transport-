@@ -8,7 +8,7 @@ import { closeAirMonth, portsMonthCost, locksMonthCost } from './airecon.js';
 import { level, monthRate } from './difficulty.js';
 import { settings } from './settings.js';
 import { countTiles } from './world.js';
-import { foreignRoads } from './owner.js';
+import { foreignRoads, myTrucks } from './owner.js';
 import { book, closeMonth } from './finance.js';
 import { powerUpkeepTiles } from './power.js';
 import { closeVehicle, warnAhead, bookDetails } from './outlook.js';
@@ -57,7 +57,7 @@ export function chargeInterest() {
 // Volá se jednou za měsíc: provoz aut (pevná částka + ujetá pole) a údržba silnic. Strhne se i do mínusu (jako úrok).
 export function chargeRunningCosts() {
   bookDetails(); let trucks = 0; const airports = closeAirMonth();
-  state.trucks.forEach(k => { const c = truckMonthCost(k); trucks += c; k.costs = (k.costs || 0) + c; closeVehicle(k); k.driven = 0; });
+  myTrucks().forEach(k => { const c = truckMonthCost(k); trucks += c; k.costs = (k.costs || 0) + c; closeVehicle(k); k.driven = 0; });
   const roads = roadMonthCost(), ports = portsMonthCost() + locksMonthCost();
   state.money -= trucks + roads + ports + airports; book('run', -trucks); book('infra', -roads - ports); book('airport', -airports);
   state.lastCosts = { trucks, roads, ports, airports, interest: monthlyInterest() };

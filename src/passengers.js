@@ -8,7 +8,7 @@ import { housePop } from './towns.js';
 import { adBoost } from './townwork.js';
 import { castles } from './sights.js';
 import { asPlace, castleHome, castleOf, touristStep } from './castles.js';
-import { rivalTakes, rivalOverflow } from './rivals.js';
+import { rivalTakes, rivalOverflow, rivalPart } from './rivals.js';
 import { bonus, ratingOf } from './stoprating.js';
 import { dailyCity } from './mhd.js';
 
@@ -70,12 +70,12 @@ export function dailyPassengers() {
     if (!home || state.towns.length < 2) return;
     const all = destinations(home), boost = adBoost(home, st);   // reklama ve městě přivede víc lidí i pošty
     Object.entries(POOLS).forEach(([pool, P]) => {
-      const served = servedTowns(st, pool, near, lines), dest = all.filter(d => served.has(d.id)), sum = dest.reduce((q, d) => q + d.w, 0);
+      const served = servedTowns(st, pool, near, lines), list = all.filter(d => served.has(d.id)), dest = st.co ? list.map(d => ({ id: d.id, w: d.w * rivalPart(st.co, home.id, d.id) })) : list, sum = dest.reduce((q, d) => q + d.w, 0);   // na zastávku soupeře přijde jen jeho díl lidí
       for (const id of Object.keys(st[pool])) if (!served.has(+id)) delete st[pool][id];   // kam nic nejezdí, tam nikdo nečeká (uvolní se místo na zastávce)
       if (!sum) return;
-      st[P.acc] = (st[P.acc] || 0) + c.pop / P.per / 30 * boost * (st.air ? 1 : bonus(ratingOf(st, pool)));
+      st[P.acc] = (st[P.acc] || 0) + c.pop / P.per / 30 * boost * (st.air ? 1 : bonus(ratingOf(st, pool))) * (st.co ? sum / list.reduce((q, d) => q + d.w, 0) : 1);
       let n = Math.floor(st[P.acc]); if (!n) return;
-      const asked = n, rival = pool === 'pax' && !!state.rivals; st[P.acc] -= n; n = Math.min(n, P.max * roomFactor(st) - waitingTotal(st, pool)); if (rival) rivalOverflow(home.id, dest, sum, asked - Math.max(0, n));
+      const asked = n, rival = !st.co && pool === 'pax' && !!state.rivals; st[P.acc] -= n; n = Math.min(n, P.max * roomFactor(st) - waitingTotal(st, pool)); if (rival) rivalOverflow(home.id, dest, sum, asked - Math.max(0, n));
       for (; n > 0; n--) {   // každý cestující (kus pošty) si vylosuje cíl podle vah
         let r = Math.random() * sum, d = 0;
         while (d < dest.length - 1 && r >= dest[d].w) { r -= dest[d].w; d++; }
@@ -85,7 +85,7 @@ export function dailyPassengers() {
     });
   });
   dailyCity(near, lines.stop);   // cesty po městě (mhd.js)
-  if (castles().length) { const all = state.stations.filter(st => (st.kind === 'pax' || st.kind === 'rail') && near(st).town > 0).map(st => ({ st, pop: near(st).pop, town: near(st).town, to: servedTowns(st, 'pax', near, lines) })); touristStep(c => all.filter(q => q.town !== c.town && q.to.has(-c.id)), st => PAX_WAIT_MAX * roomFactor(st)); }
+  if (castles().length) { const all = state.stations.filter(st => !st.co && (st.kind === 'pax' || st.kind === 'rail') && near(st).town > 0).map(st => ({ st, pop: near(st).pop, town: near(st).town, to: servedTowns(st, 'pax', near, lines) })); touristStep(c => all.filter(q => q.town !== c.town && q.to.has(-c.id)), st => PAX_WAIT_MAX * roomFactor(st)); }
 }
 // Popis čekajících pro panel: „45 – Tábor 20, Písek 15, jinam 10“ (jména měst se neskloňují).
 export function waitingText(st, pool = 'pax') {

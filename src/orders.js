@@ -16,7 +16,7 @@ export const mates = k => k.sh ? state.trucks.filter(v => v.sh === k.sh) : [k];
 // Vozidla, která smějí mít stejnou trasu jako k: stejný druh a náklad, a na všechny zastávky se dostanou.
 const kindOf = k => [k.type, !!k.air, !!k.heli, !!k.ship, isTrain(k) ? '' : k.cargo || ''].join();
 const suits = (k, orders) => !isPlane(k) || orders.every(o => { const s = stationById(o.id); return s && canLand(k, modelOf(k), s); });
-export const sources = k => state.trucks.filter(v => v !== k && !v.fun && kindOf(v) === kindOf(k) && hasRoute(v) && !(k.sh && v.sh === k.sh) && suits(k, ordersOf(v)));
+export const sources = k => state.trucks.filter(v => v !== k && !v.co && !v.fun && kindOf(v) === kindOf(k) && hasRoute(v) && !(k.sh && v.sh === k.sh) && suits(k, ordersOf(v)));
 function adopt(k, v) {
   const at = curOrder(k); k.orders = copy(ordersOf(v)); edited(k); const o = k.orders, same = at ? o.findIndex(q => q.dep ? q.dep === at.dep : q.id === at.id) : -1;
   k.oi = same >= 0 ? same : k.load > 0 && CARGO[k.cargo] && !isTrain(k) ? Math.max(0, o.findIndex((q, i) => !q.dep && !isLoading(k, i))) : 0;   // naložené vozidlo jede nejdřív vyložit
