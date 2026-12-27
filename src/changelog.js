@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.228', d: '27. 12. 2026', name: 'Opěrná stěna i u domů ve svahu', items: [
+    '<b>Krajina → Snížit</b> teď odkope svah i u městských domů, které stojí ve svahu. Dům zůstane na místě a svah nahradí opěrná stěna. Dřív to šlo jen u staveb na rovině.',
+    '<b>Zvednout</b> tam naopak stěnu zasype, nejvýš po podlahu domu.',
+    'U rohu, kolem kterého jsou samé stavby, si hra už nevezme peníze za neviditelnou změnu a poradí roh na kraji.',
+    'Vedle silnice nebo koleje, která vede do svahu, terén měnit nejde. Hra teď napíše, že důvodem je ona.',
+  ] },
   { v: '0.227', d: '27. 12. 2026', name: 'Zdymadla', items: [
     '<b>Kanál teď vede i do svahu.</b> Táhni ho přes svah a hra nabídne <b>zdymadlo</b> i s cenou, stejně jako u mostů. Jedno překoná jednu výšku, na vyšší kopec jich dej víc za sebou.',
     'Loď počká, vrata se otevřou, vpluje do komory, voda stoupne nebo klesne a na druhé straně vypluje. V komoře je vždy jen jedna, ostatní čekají.',

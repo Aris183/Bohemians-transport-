@@ -21,7 +21,7 @@ export const corners = n => n + (n === 1 ? ' roh' : n < 5 ? ' rohy' : ' rohů');
 // aby ji aspoň jeden roh držel (vznikne stěna). Netýká se svahů, šikmých náspů, mostů, tunelů, vody a pískovny. get = nové výšky. Vrací L, nebo −1, když to nejde.
 function wallLevel(x, y, get) {
   if (state.map[y][x] === T.WATER || state.bridge[y][x] || state.tunnel[y][x] || state.bld[y][x] === B.SANDPIT || isRamp(x, y)) return -1;
-  const now = tileCorners(x, y), L = now[0]; if (now.some(h => h !== L)) return -1;
+  const house = state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.fnd[y][x], now = house ? [Math.max(...rawCorners(x, y))] : tileCorners(x, y), L = now[0]; if (now.some(h => h !== L)) return -1;   // dům města ve svahu základ zapsaný nemá, stojí ale na podezdívce po nejvyšší roh (floorLevel v lab/world3d/land.js)
   const top = Math.max(get(x, y), get(x + 1, y), get(x + 1, y + 1), get(x, y + 1)); return top <= L && top >= Math.min(L, Math.max(...rawCorners(x, y))) ? L : -1;   // dlouhé nádraží může být celé nad zemí: pak stačí, že hlíny neubývá
 }
 
@@ -47,11 +47,13 @@ export function planTerra(start, sink) {   // sink = pole stažená na hladinu s
   if (!changes.length) return fail('Tady už je terén v požadované výšce.');
   if (changes.some(c => c.h > TERRA_MAX)) return fail('Výš už terén zvednout nejde (nejvýš ' + TERRA_MAX + ').');
   if (changes.some(c => c.h < 0)) return fail('Níž už terén snížit nejde.');
-  const sunk = [], walls = [], seen = new Set();   // stavby, u kterých se hlína hne: { x, y, L }
+  let open = false; const sunk = [], walls = [], seen = new Set();   // stavby, u kterých se hlína hne: { x, y, L }
   for (const c of changes) for (let j = -1; j <= 0; j++) for (let i = -1; i <= 0; i++) {
-    const x = c.x + i, y = c.y + j, k = y * N + x; if (!inMap(x, y) || seen.has(k)) continue; seen.add(k); if (doomed(x, y)) return fail('Terén tu měnit nejde: ' + zoneNote(x, y) + '.'); if (tileFree(x, y)) continue; if (sink && drowns({ x, y }) && !get(x, y) && !get(x + 1, y) && !get(x + 1, y + 1) && !get(x, y + 1) && !noFlood({ x, y })) { sunk.push({ x, y }); continue; } const L = wallLevel(x, y, get); if (L >= 0) { walls.push({ x, y, L }); continue; }
+    const x = c.x + i, y = c.y + j, k = y * N + x; if (!inMap(x, y) || seen.has(k)) continue; seen.add(k); if (doomed(x, y)) return fail('Terén tu měnit nejde: ' + zoneNote(x, y) + '.'); if (tileFree(x, y)) { open = true; continue; } if (sink && drowns({ x, y }) && !get(x, y) && !get(x + 1, y) && !get(x + 1, y + 1) && !get(x, y + 1) && !noFlood({ x, y })) { sunk.push({ x, y }); continue; } const L = wallLevel(x, y, get); if (L >= 0) { walls.push({ x, y, L }); continue; }
+    if ((state.road[y][x] || state.rail[y][x]) && !state.bridge[y][x] && !state.tunnel[y][x] && !state.bld[y][x] && new Set(tileCorners(x, y)).size > 1) return fail('Terén tu měnit nejde: vede tudy <b>' + (state.road[y][x] ? 'silnice' : 'kolej') + ' do svahu</b> a drží ji všechny čtyři rohy. Terén jde měnit u rovných úseků a u domů, i těch ve svahu.');
     return fail('Terén nejde měnit pod <b>budovou, silnicí, mostem ani u vody</b>. U rovné stavby jde stěna zasypat po její úroveň, nebo svah odkopat, dokud ji drží aspoň jeden roh (ke změně: ' + corners(changes.length) + ').');
   }
+  if (!open && !sunk.length) return fail('Kolem tohoto rohu jsou <b>samé stavby</b>, takže by se nic viditelného nezměnilo. Vyber roh na kraji, kde stavba sousedí s trávou.');
   if (cost > state.money) return fail('Nemáš dost peněz (' + cost + ' ' + czk() + ' za ' + corners(changes.length) + ').');
   return { ok: true, changes, cost, walls, sunk };
 }
