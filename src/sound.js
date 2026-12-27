@@ -5,7 +5,7 @@ import { state } from './state.js';
 import { settings, saveSettings } from './settings.js';
 import { cam } from './camera.js';
 import { TW, TH } from './config.js';
-import { isTrain, locoOf } from './trucks.js';
+import { isTrain, locoOf, modelOf } from './trucks.js';
 import { cabOpen, cabTruck } from './cabview.js';
 import { PACE } from './eras.js';
 import { inMap } from './world.js';
@@ -116,8 +116,8 @@ export function soundTick(dt) {
     if (!k.out) continue;
     const d = Math.hypot(k.x - cx, k.y - cy);
     if (isTrain(k)) { if (d < bestD) { bestD = d; bestTrain = k; } const at = !!k.at, was = wasAt.get(k); if (at && !was && d < 14 && far > 0.02) sfx('horn', (k === own ? 1.2 : Math.max(0.3, 1 - d / 16)) * far, HORN[locoOf(k).kind], side(k)); wasAt.set(k, at); }
-    else if (d < bestCar && !k.air && !k.heli && !k.ship && (k.v || 0) > 0) { bestCar = d; carK = k; }
-    if (!isTrain(k) && !k.air && !k.heli && !k.ship) {   // auto, které stojí na silnici mimo zastávku déle než 4 s, zatroubí (jednou za zastavení)
+    else if (d < bestCar && !k.air && !k.heli && !k.ship && !(k.boat && modelOf(k).oars) && (k.v || 0) > 0) { bestCar = d; carK = k; }
+    if (!isTrain(k) && !k.air && !k.heli && !k.ship && !k.boat) {   // auto, které stojí na silnici mimo zastávku déle než 4 s, zatroubí (jednou za zastavení)
       if (k.v > 0 || k.at || state.paused || k.dead || k.back && k.back.park || !inMap(Math.round(k.x), Math.round(k.y)) || state.bld[Math.round(k.y)][Math.round(k.x)]) stuck.delete(k); else if (!stuck.has(k)) stuck.set(k, t0); else if (d < 8 && t0 - stuck.get(k) > 4000 && t0 - (lastAt.carHorn || -1e9) > 15000 && recorded()) { stuck.set(k, Infinity); if (shot('carHorn', (1 - d / 10) * far, 1, side(k))) lastAt.carHorn = t0; }
     }
   }

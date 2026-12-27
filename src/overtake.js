@@ -13,7 +13,7 @@ const FACE = [[1, 0], [0, 1], [-1, 0], [0, -1]], MAX = 10, SHIFT = 0.9;   // MAX
 const TURN_MAX = 300;
 export const ROOM = 0.55;   // takový odstup si nechá, kdo čeká na předjetí stojícího auta, aby mohl vybočit
 export const PATIENT = 20;   // po tolika krocích čekání na obsazenou zastávku auto zastaví vedle v protisměru, když je volno
-const onRoad = v => v.out && !v.air && !v.ship && !v.heli && !isTrain(v);
+const onRoad = v => v.out && !v.air && !v.ship && !v.boat && !v.heli && !isTrain(v);
 // Stojí proto, že se tam zastavilo (nakládá, porucha, nemá cestu), ne v koloně, před závorami nebo mostem.
 export const parked = v => !v.v && !(v.gate > 0) && !v.gateQ && !v.lift && !(v.queue > 0) && (v.broken > 0 || v.wait > 0 || !v.path.length);
 // Kde je v podle auta k: along = o kolik polí vpředu, across = o kolik stranou, rel = 0 stejný směr, 2 protisměr, 1 a 3 napříč.

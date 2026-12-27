@@ -19,6 +19,7 @@ import { roadGrip, tyreGrip } from './weather.js';
 import { destroyVehicle, breakGates, playSound } from './wreck.js';
 import { spend } from './buildings.js';
 import { sendHome, leaveHere } from './garage.js';
+import { boatStep } from './lodka.js';
 import { flyOver } from './fly.js';
 import { liftUp } from './lift.js';
 import { crownAt } from './zones.js';
@@ -82,7 +83,7 @@ export function seenAt(v) { if (offRoad(v)) return { x: v.x, y: v.y, hd: heading
 // Body ostatních vozidel poblíž: [x, y, vozidlo].
 function bodies(k) {
   const out = []; for (const v of state.trucks) {
-    if (v === k || !v.out || isPlane(v) || v.heli || v.ship) continue;
+    if (v === k || !v.out || isPlane(v) || v.heli || v.ship || v.boat) continue;
     if (isTrain(v)) { const p = trainPoints(v); p.forEach((q, i) => { out.push([q.x, q.y, v]); const r = p[i + 1]; if (r) for (const t of [0.25, 0.5, 0.75]) out.push([q.x + (r.x - q.x) * t, q.y + (r.y - q.y) * t, v]); }); continue; }
     if (Math.abs(v.x - k.x) > 3 || Math.abs(v.y - k.y) > 3) continue;
     const { x, y, hd } = seenAt(v), c = Math.cos(hd), s = Math.sin(hd), l = lenOf(v) * 0.35;
@@ -151,7 +152,7 @@ function serve(k, go) {
 const redOf = r => r < Infinity ? r : null;
 // Jeden krok řízení, návratu nebo potápění, volá stepTruck před pohybem. true = hotovo, stepTruck už s vozidlem nic nedělá.
 export function driveStep(k) {
-  if (k.sink) return sinkStep(k);
+  if (k.boat) return boatStep(k); if (k.sink) return sinkStep(k);
   if (trainHit(k)) return true;
   if (k.dead) { k.v = 0; return true; }
   if (k.broken > 0) { if (k.drive) k.drive.sv = 0; return false; }
@@ -300,7 +301,8 @@ export function handOver(k, force) {   // force = po načtení hry
 }
 // Údaje pro obrazovku (jen čte): vzdálenosti v polích, turn = kterým směrem od čela auta leží cíl (rad), water = jak daleko před autem je voda, slip = auto je ve smyku, slick = silnice klouže.
 export function driveInfo(k) {
-  const D = k.drive || {}, goal = goalOf(k), g = k.path[0], t = tileOf(k), off = offRoad(k), out = { name: goal && !goal.tile ? goal.name || 'depo' : null, serve: !!D.serve, here: !!goal && belongs(goal, t.x, t.y), red: D.red ?? null, guard: !!D.guard, gate: null, dist: null, turn: null, water: null, hit: D.hit || null, cond: Math.round(k.cond ?? 100), slip: Math.abs(D.sl || 0) > SLIP && k.v > 0, slick: !!D.free && tyreGrip() < 0.82, rails: off && onTrack(t.x, t.y) && !isCrossing(t.x, t.y) };
+  const D = k.drive || {}, goal = goalOf(k), g = k.path[0], t = tileOf(k), off = offRoad(k), out = { name: goal && !goal.tile ? goal.name || 'depo' : null, serve: !!D.serve, here: !!goal && belongs(goal, t.x, t.y), red: D.red ?? null, guard: !!D.guard, gate: null, dist: null, turn: null, water: null, hit: D.hit || null, cond: Math.round(k.cond ?? 100), slip: Math.abs(D.sl || 0) > SLIP && k.v > 0, slick: !!D.free && tyreGrip() < 0.82, rails: off && !k.boat && onTrack(t.x, t.y) && !isCrossing(t.x, t.y) };
+  if (off && k.boat) return Object.assign(out, { slip: false, slick: false });
   if (off) {
     const h = headingOf(k); if (k.job && k.drive) { const p = jobSpot(k); Object.assign(out, { name: placeOf(p), here: atSpot(k), dist: Math.hypot(p.x - k.x, p.y - k.y), turn: wrap(Math.atan2(p.y - k.y, p.x - k.x) - h) }); } else if (goal) { out.dist = Math.hypot(goal.x - k.x, goal.y - k.y); out.turn = wrap(Math.atan2(goal.y - k.y, goal.x - k.x) - h); }
     for (let s = 0.4, a = t; s < 6; s += 0.3) { const n = { x: Math.round(k.x + Math.cos(h) * s), y: Math.round(k.y + Math.sin(h) * s) }, r = between(a, n); if (r) { if (r === 'voda') out.water = s; break; } a = n; }

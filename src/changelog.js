@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.244', d: '27. 12. 2026', name: 'Plavání a loďka', items: [
+    'Panáček umí <b>plavat</b>. Vejdi do vody z kteréhokoli břehu, na druhé straně zase vylezeš.',
+    'V garáži v sídle firmy jde koupit <b>dřevěná loďka na vesla</b> a <b>motorový člun</b>.',
+    'Když stojíš u vody nebo plaveš, klepni na <b>🚗</b> a vyber loďku. Připluje k tobě, nastoupíš a řídíš ji podobně jako auto.',
+    'Jezdit se dá po řekách, jezerech i po přehradě nad hrází a pod ní. Přes hráz loďka neprojde, na druhé straně si ji zavolej znovu.',
+  ] },
   { v: '0.243', d: '27. 12. 2026', name: 'Silnice přes přehradu', items: [
     'Po koruně každé hotové <b>hráze</b> vede silnice. Stačí na ni na obou koncích navázat vlastní silnicí a auta i autobusy jezdí na druhý břeh.',
     'Silnice po hrázi nic nestojí a zbourat nejde. Do stran je zábradlí, takže z ní nespadneš.',

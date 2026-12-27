@@ -5,6 +5,7 @@ import { offRoad, headingOf } from './drive.js';
 import { effWagons, locoOf, isTrain, isBus, isMail, isPlane, isHeli, haul, laneOf, modelOf } from './trucks.js';
 import { isEv } from './ebus.js';
 import { firmPaint } from './hq.js';
+import { carPaint } from './garage.js';
 import { EV_LOOK, MINI_LOOK } from './evlook.js';
 import { consistTrail } from './traffic.js';
 import { part, block, mark, deco, loft, ring, tube, post, wheel } from './cab3d.js';
@@ -67,6 +68,18 @@ function carModel(c) {
   const up = c.open ? block(0.35, L - 1.35, -W + 0.06, W - 0.06, 1.62, 1.78, '#7f7a62') : block(c.low ? 0.35 : 0.45, L - 1.15, -W + 0.06, W - 0.06, q, c.low ? 1.48 : 1.4, c.color, { ta: [c.low ? 1.5 : 0.95, L - 1.75], tl: [-W + 0.22, W - 0.22] }); if (!c.open) { ['left', 'right'].forEach(s => deco(up, s, 0.12, 0.9, 0.15, 0.8, g)); deco(up, 'front', 0.06, 0.94, 0.12, 0.86, g); deco(up, 'back', 0.1, 0.9, 0.15, 0.8, g); } p.push(up);
   axles([0.95, L - (c.open ? 0.55 : 0.85)], W + 0.01, r, p, '#b8b8bc', 0.16, { fine: false }); return finish(p, L, 2 * W);
 }
+// Lodička z garáže (lodka.js): otevřený trup, lavičky, u člunu motor a čelní sklo. Výšky jsou nad hladinou. Vesla jsou zvláštní díly (oarModel), při veslování se hýbou.
+function dinghyModel(c, col) {
+  const L = c.len, p = [], S = [[0, 0.5, 0.36, 0.5], [L * 0.3, 0.68, 0.5, 0.46], [L * 0.62, 0.64, 0.42, 0.5], [L * 0.86, 0.34, 0.18, 0.62], [L, 0.05, 0.03, 0.74]], wood = c.oars, rim = wood ? '#6d4526' : '#2a5fa8', inn = wood ? '#a9764a' : '#c9ccc8', T0 = 0.06;   // řezy: [a, půlka šířky nahoře, dole, výška boku]
+  for (let i = 0; i + 1 < S.length; i++) { const q = S[i], r = S[i + 1]; for (const s of [-1, 1]) {
+    const o = part([{ c: col, v: [[q[0], s * q[2], -0.3], [r[0], s * r[2], -0.3], [r[0], s * r[1], r[3]], [q[0], s * q[1], q[3]]] }, { c: inn, v: [[q[0], s * Math.max(0.01, q[2] - T0), -0.3], [r[0], s * Math.max(0.01, r[2] - T0), -0.3], [r[0], s * Math.max(0.01, r[1] - T0), r[3]], [q[0], s * Math.max(0.01, q[1] - T0), q[3]]] }, { name: 'top', c: rim, v: [[q[0], s * q[1], q[3]], [r[0], s * r[1], r[3]], [r[0], s * Math.max(0.01, r[1] - T0), r[3]], [q[0], s * Math.max(0.01, q[1] - T0), q[3]]] }]); p.push(o); }
+    p.push(part([{ c: wood ? '#8d6038' : '#9aa0a2', v: [[q[0], -q[2] - 0.05, 0.12], [r[0], -r[2] - 0.05, 0.12], [r[0], r[2] + 0.05, 0.12], [q[0], q[2] + 0.05, 0.12]] }], { up: 1 })); }
+  p.push(block(-0.02, 0.05, -0.5, 0.5, -0.3, 0.5, col, { top: rim, tl: [-0.5, 0.5] }));
+  const seat = (a, w, z = 0.36) => p.push(block(a - 0.14, a + 0.14, -w, w, z - 0.05, z, wood ? '#c08a55' : '#f4f2ea', { bottom: true })); seat(L * 0.12, 0.5); seat(L * 0.42, 0.6); seat(L * 0.7, 0.44);
+  if (!wood) { p.push(block(-0.3, 0.02, -0.17, 0.17, 0.42, 0.95, '#23262b', { ta: [-0.24, 0], tl: [-0.13, 0.13] }), block(-0.2, -0.08, -0.05, 0.05, -0.4, 0.42, '#3a3e44'), block(L * 0.62, L * 0.63, -0.52, 0.52, 0.5, 0.86, '#9fc4d6', { ta: [L * 0.58, L * 0.59], tl: [-0.44, 0.44] }), block(L * 0.55, L * 0.62, 0.1, 0.4, 0.3, 0.55, '#33383e')); }
+  return finish(p, L, 1.3);
+}
+const oarModel = s => finish([block(0.97, 1.03, Math.min(-s * 0.55, s * 1.75), Math.max(-s * 0.55, s * 1.75), -0.03, 0.03, '#c79a66', { bottom: true }), block(0.9, 1.1, Math.min(s * 1.6, s * 2.2), Math.max(s * 1.6, s * 2.2), -0.02, 0.02, '#d8b98a', { bottom: true })], 2, 0.2);
 function busModel(mail, ev, own) {   // own = barva firmy místo pruhu
   const L = ev ? ev.L : BUS_M, W = 1.25, p = [], body = mail ? '#e0b83a' : ev ? ev.body : '#e9e3c9', band = mail ? '#c0392b' : own ? own : ev ? ev.band : '#2e7d5b';
   const f0 = L < 9 ? 1.1 : 2, r0 = L < 9 ? 1.5 : 1.8;   // převisy: malý autobus má kola blíž ke krajům
@@ -195,6 +208,7 @@ export const wingsOf = id => once('p' + id, () => planeModel(id)).wings;
 export function modelOfCar(k, i) {
   if (isPlane(k)) { const m = once('p' + k.model, () => planeModel(k.model)); return (k.z || 0) > 0.3 ? m.air : m.ground; }
   if (isHeli(k)) { const big = k.model === 'heli_mi8'; return once('v' + big, () => heliModel(big)); }
+  if (k.boat) { if (i) return once('oar' + i, () => oarModel(i === 1 ? -1 : 1)); const m = modelOf(k), col = carPaint(k.model) || m.color; return once('d' + k.model + col, () => dinghyModel(m, col)); }
   if (k.fun) return once('f' + k.model, () => carModel(modelOf(k)));
   if (!isTrain(k)) {
     if (isBus(k)) { const ev = MINI_LOOK[k.model] || isEv(k) && (EV_LOOK[k.model] || EV_LOOK.skoda_ecity), own = firmPaint(); return once('bus' + (ev ? k.model : '') + (own || ''), () => busModel(false, ev, own)); }

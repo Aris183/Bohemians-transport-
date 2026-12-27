@@ -28,7 +28,7 @@ export function engine(k) {
 export function roadLoops(cx, cy, zoom, own, ownVol = 1.2) {
   const o = {};
   for (const k of state.trucks) {
-    if (!k.out || isTrain(k) || k.air || k.heli || k.ship) continue; const my = k === own && k.drive && !k.dead && !(k.broken > 0); if (!(k.v > 0) && !my) continue;
+    if (!k.out || isTrain(k) || k.air || k.heli || k.ship || k.boat && modelOf(k).oars) continue; const my = k === own && k.drive && !k.dead && !(k.broken > 0); if (!(k.v > 0) && !my) continue;
     const m = modelOf(k), v = k === own ? ownVol : near(k, cx, cy, 10) * zoom * 0.7;
     if (my) { const [rate, vol] = engine(k); put(o, m.electric ? 'electric' : 'car', v * vol * (m.electric ? 0.5 * Math.min(1, 0.1 + k.v / m.speed) : 1), m.electric ? 0.7 + 0.8 * k.v / m.speed : rate, k.x, k.y); continue; }
     put(o, m.electric ? 'electric' : 'car', m.electric ? v * 0.5 : v, (k.type === 'bus' ? 0.75 : 0.85) + 0.3 * Math.min(1.2, k.v / m.speed), k.x, k.y);

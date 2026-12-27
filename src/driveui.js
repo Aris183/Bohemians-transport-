@@ -63,7 +63,7 @@ const show = (b, on) => b.classList.toggle('go', !!on);
 function sync() {
   if (!k) return; const on = driving(), fr = free(); text = '';
   el.take.innerHTML = fr ? '↩ Vrátit na trasu' : on ? '👤 Předat řidiči' : '🎮 Řídit'; el.take.classList.toggle('start', !on); show(el.take, !k.fun && ((on && !k.dead) || (!on && canDrive(k)))); show(el.free, !k.fun && !fr && canFree(k)); show(el.home, false);
-  show(el.gas, on); show(el.brake, on); show(el.l, fr); show(el.r, fr); show(el.hand, fr);
+  show(el.gas, on); show(el.brake, on); show(el.l, fr); show(el.r, fr); show(el.hand, fr && !k.boat);
   for (const b of looks) b.style.display = on ? 'none' : ''; el.info.style.display = on ? 'block' : 'none';
 }
 const m = d => { const v = d * TILE_M; return (v < 100 ? Math.round(v / 5) * 5 : Math.round(v / 10) * 10) + ' m'; };
@@ -88,11 +88,11 @@ export function driveFrame(ox, oy, scale) {
     if (q.red !== null) l.push(q.red < 0.1 ? '<b class="bad">🔴 Stůj, červená</b>' : '<b class="bad">🔴 Červená za ' + m(q.red) + '</b>');
     if (q.gate !== null) l.push('<b class="bad">🚧 Závory dole za ' + m(q.gate) + '</b>');
     if (q.water !== null) l.push('<b class="bad">🌊 Voda za ' + m(q.water) + '</b>'); if (q.slip) l.push('<b class="bad">Smyk!</b> Pusť plyn a srovnej kola.'); else if (q.slick) l.push('Silnice klouže, brzdi dřív.'); if (q.rails) l.push('<b class="bad">Jsi na kolejích, pozor na vlak</b>');
-    if (q.hit) l.push('<b class="bad">Náraz: ' + q.hit + '.</b> Couvej brzdou.'); if (q.guard) l.push(isTrain(k) ? '<b class="bad">Brzdí zabezpečovač</b>' : '<b class="bad">Záchranná brzda</b>');
+    if (q.hit) l.push('<b class="bad">Náraz: ' + q.hit + '.</b> ' + (k.boat ? 'Zatoč, nebo couvni brzdou.' : 'Couvej brzdou.')); if (q.guard) l.push(isTrain(k) ? '<b class="bad">Brzdí zabezpečovač</b>' : '<b class="bad">Záchranná brzda</b>');
     if (lost) l.push(note);
   }
-  l.push('<span style="color:' + (q.cond >= 75 ? '#8df09a' : q.cond >= SERVICE_AT ? '#ffd35a' : '#ff9a8a') + '">Stav ' + q.cond + ' %' + (q.cond < DEAD_AT ? '' : q.cond < SERVICE_AT && !k.fun ? ', potřebuje servis' : '') + '</span>');
+  if (!k.boat) l.push('<span style="color:' + (q.cond >= 75 ? '#8df09a' : q.cond >= SERVICE_AT ? '#ffd35a' : '#ff9a8a') + '">Stav ' + q.cond + ' %' + (q.cond < DEAD_AT ? '' : q.cond < SERVICE_AT && !k.fun ? ', potřebuje servis' : '') + '</span>');
   const tow = !k.fun && k.dead || (lost && stuck), key = l.join('<br>') + '|' + tow + lost + ox + scale; if (key === text) return; text = key;
-  el.info.innerHTML = l.join('<br>'); place(ox, oy, scale); show(el.home, tow || lost); el.home.dataset.tow = tow ? 1 : ''; el.home.innerHTML = tow ? '🛻 Odtáhnout (' + COST.service + ' ' + czk() + ')' : '🏠 Do depa'; show(el.take, !k.dead && !k.fun);
+  el.info.innerHTML = l.join('<br>'); el.info.style.display = l.length ? 'block' : 'none'; place(ox, oy, scale); show(el.home, tow || lost); el.home.dataset.tow = tow ? 1 : ''; el.home.innerHTML = tow ? '🛻 Odtáhnout (' + COST.service + ' ' + czk() + ')' : '🏠 Do depa'; show(el.take, !k.dead && !k.fun);
 }
 const place = (ox, oy, scale) => Object.assign(el.info.style, { left: ox + 84 * scale + 'px', top: oy + 96 * scale + 'px', width: Math.max(230, 270 * scale) + 'px' });

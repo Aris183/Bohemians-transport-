@@ -3,7 +3,7 @@
 import { InstancedMesh, Group, DynamicDrawUsage, Frustum, Matrix4, Sphere } from '../vendor/three.min.js';
 import { WAGON_M, COUPLE_M, TILE_M } from '../../src/config.js';
 import { state } from '../../src/state.js';
-import { effWagons, isTrain, isPlane, isHeli, lenOf, laneOf } from '../../src/trucks.js';
+import { modelOf, effWagons, isTrain, isPlane, isHeli, lenOf, laneOf } from '../../src/trucks.js';
 import { slopeAxis, isRamp, rampLevel } from '../../src/world.js';
 import { curvePoint } from '../../src/curves.js';
 import { offRoad, headingOf, SINK_STEPS } from '../../src/drive.js';
@@ -13,7 +13,7 @@ import { towerLift } from './sights3d.js';
 import { compile, toGeometry } from './model.js';
 import { roadSpec, roadReady, roadGeometry } from './roadcars.js';
 import { thinShadow } from './buf.js';
-import { M, LEV, inM, rideY, WATER_Y } from './land.js';
+import { M, LEV, inM, rideY, surfaceY, WATER_Y } from './land.js';
 import { carPose } from './cartrack.js';
 import { onBend } from '../../src/roadbend.js';
 import { rollAttribute, rolled, Lean, WHEEL_FAR } from './wheels3d.js';
@@ -57,11 +57,11 @@ export class Fleet {
     for (const k of state.trucks) {
       let r = this.rec.get(k); if (!r) this.rec.set(k, r = { k, n: 0, a: new Float32Array(STRIDE), b: new Float32Array(STRIDE), run: new Float32Array(2), kinds: [], det: null, tiles: new Int16Array(KEEP * 2), nt: 0, yaw: null, seen: 0, fresh: true, x: 0, y: 0, z: 0 }); r.seen = this.tickNo;
       if (!k.out) { r.n = 0; r.fresh = true; r.nt = 0; r.yaw = null; r.way = null; continue; }
-      const parts = isTrain(k) ? 1 + effWagons(k).length : k.ship ? 4 : 1; if (r.b.length < parts * STRIDE) { const a = new Float32Array(parts * STRIDE), b = new Float32Array(parts * STRIDE); b.set(r.b); r.a = a; r.b = b; const run = new Float32Array(parts * 2); run.set(r.run); r.run = run; }
+      const parts = isTrain(k) ? 1 + effWagons(k).length : k.ship ? 4 : k.boat ? 3 : 1; if (r.b.length < parts * STRIDE) { const a = new Float32Array(parts * STRIDE), b = new Float32Array(parts * STRIDE); b.set(r.b); r.a = a; r.b = b; const run = new Float32Array(parts * 2); run.set(r.run); r.run = run; }
       if (r.hist !== k.hist) { if (r.hist) { r.nt = 0; r.fresh = true; r.turned = (r.turned || 0) + 1; } r.hist = k.hist; }   // vlak se otočil (trainturn.js): souprava stojí na místě, lokomotiva je na druhém konci
       const old = r.n; r.a.set(r.b); this.track(r); r.n = isPlane(k) || isHeli(k) ? this.plane(r) : k.ship ? this.boat(r) : isTrain(k) ? this.train(r) : this.car(r);
-      for (let i = 0; i < r.n; i++) { const o = i * STRIDE; if (r.fresh || i >= old || Math.abs(r.b[o] - r.a[o]) + Math.abs(r.b[o + 2] - r.a[o + 2]) > 60) for (let j = 0; j < STRIDE; j++) r.a[o + j] = r.b[o + j]; const w = r.run, w0 = w[i * 2] = w[i * 2 + 1] % 5000; w[i * 2 + 1] = w0 + (k.z > 0.02 ? 0 : rolled(r.a, r.b, o)); r.kinds[i] = isPlane(k) || isHeli(k) ? this.kind(airModel(k), false) : k.ship ? this.kind(boatPart(r, i), false) : isTrain(k) ? this.kind(modelOfCar(k, i), true) : this.kind(modelOfCar(k, 0), false); r.kinds[i].used = this.tickNo; }
-      if (k.drive && !k.air && !k.heli && (k.type === 'bus' || k.type === 'truck') || r.lean && r.lean.live) { const D = k.drive || k.back || k.sink || {}, x = Math.round(k.x), y = Math.round(k.y); (r.lean = r.lean || new Lean()).step(D.sv ?? (k.v || 0), D.sl ? D.hd - D.sl : r.b[3], offRoad(k) && inM(x, y) && !state.road[y][x] && !state.bld[y][x]); }   // pérování auta, které řídí hráč
+      for (let i = 0; i < r.n; i++) { const o = i * STRIDE; if (r.fresh || i >= old || Math.abs(r.b[o] - r.a[o]) + Math.abs(r.b[o + 2] - r.a[o + 2]) > 60) for (let j = 0; j < STRIDE; j++) r.a[o + j] = r.b[o + j]; const w = r.run, w0 = w[i * 2] = w[i * 2 + 1] % 5000; w[i * 2 + 1] = w0 + (k.z > 0.02 ? 0 : rolled(r.a, r.b, o)); r.kinds[i] = isPlane(k) || isHeli(k) ? this.kind(airModel(k), false) : k.ship ? this.kind(boatPart(r, i), false) : isTrain(k) ? this.kind(modelOfCar(k, i), true) : this.kind(modelOfCar(k, k.boat ? i : 0), false); r.kinds[i].used = this.tickNo; }
+      if (k.drive && !k.air && !k.heli && !k.boat && (k.type === 'bus' || k.type === 'truck') || r.lean && r.lean.live) { const D = k.drive || k.back || k.sink || {}, x = Math.round(k.x), y = Math.round(k.y); (r.lean = r.lean || new Lean()).step(D.sv ?? (k.v || 0), D.sl ? D.hd - D.sl : r.b[3], offRoad(k) && inM(x, y) && !state.road[y][x] && !state.bld[y][x]); }   // pérování auta, které řídí hráč
       r.det = r.n && (k.type === 'bus' || k.type === 'truck') ? this.detail(r) : null; if (r.det) r.det.used = r.det.lo.used = this.tickNo;
       r.fresh = false; this.list.push(r);
     }
@@ -89,8 +89,15 @@ export class Fleet {
     const k = r.k, a = headingOf(k) || 0, c = Math.cos(a), s = Math.sin(a), L = 0.3, f = rideY(k.x + 0.5 + c * L, k.y + 0.5 + s * L), b = rideY(k.x + 0.5 - c * L, k.y + 0.5 - s * L), z = k.sink ? k.sink.n / SINK_STEPS : 0; r.yaw = a; r.nt = 0; r.way = null;
     this.put(r, 0, k.x, k.y, (f + b) / 2 + ROAD_TOP - (k.sink ? 0.7 + z * 3 : 0), a, Math.atan2(f - b, L * 2 * M) - z * 0.35, 0); return 1;
   }
+  // Lodička z garáže (src/lodka.js): sedí na hladině svého pole, lehce se houpe a s plynem zvedá příď. Vesla jsou díly 1 a 2 a zabírají, když hráč vesluje.
+  raft(r) {
+    const k = r.k, D = k.drive, a = headingOf(k) || 0, c = Math.cos(a), s = Math.sin(a), m = modelOf(k), u = Math.min(1, (k.v || 0) / m.speed), t = this.tickNo, y = surfaceY(Math.round(k.x), Math.round(k.y)) + Math.sin(t * 0.09) * 0.03; r.yaw = a; r.nt = 0; r.way = null; r.hump = (r.hump || 0) * 0.9 + (m.oars ? 0.01 : 0.11 * u * (1.3 - u * 0.6)) * 0.1; r.roll = (r.roll || 0) * 0.85 + (D ? -(D.wh || 0) * u * (m.oars ? 0.04 : 0.2) : 0) * 0.15;
+    this.put(r, 0, k.x, k.y, y, a, r.hump + Math.sin(t * 0.07) * 0.008, r.roll + Math.sin(t * 0.11) * 0.012); if (!m.oars) return 1;
+    const back = D && D.brake && D.sv <= 0, go = D && (D.gas || back || D.steer); r.stroke = (r.stroke || 0) + (go ? 0.17 * (back ? -1 : 1) : 0); for (const i of [1, 2]) { const q = i === 1 ? -1 : 1, w = 0.56 / M, f = 0.35 / M, on = go ? 1 : 0; this.put(r, i, k.x + c * f - s * w * q, k.y + s * f + c * w * q, y + 0.52, a + q * (go ? Math.cos(r.stroke) * 0.55 : 0.5), 0, q * (on ? 0.1 + Math.sin(r.stroke) * 0.17 : 0.02)); }
+    return 3;
+  }
   car(r) {
-    if (offRoad(r.k)) return this.freeCar(r);
+    if (r.k.boat) return this.raft(r); if (offRoad(r.k)) return this.freeCar(r);
     const k = r.k, n = this.sequence(r, 3), L = lenOf(k) / 2, { X, Y } = carPose(r, k, FACE[k.face || 0], roadPoint(k) || warp(k.x, k.y, this.seq, this.at, n));   // cartrack.js
     const lane = laneOf(k), go = Math.hypot(k.x - (r.lx ?? k.x), k.y - (r.ly ?? k.y)), tilt = go > 1e-4 && go < 1 && r.lane !== undefined ? Math.max(-0.4, Math.min(0.4, Math.atan2(lane - r.lane, go))) : 0; r.skew = go > 1e-4 ? (r.skew || 0) * 0.7 + tilt * 0.3 : r.skew || 0; if (Math.abs(r.skew) < 1e-3) r.skew = 0; r.lane = lane; r.lx = k.x; r.ly = k.y;   // při vybočení do druhého pruhu je natočené po dráze
     const yaw = r.yaw + r.skew, c = Math.cos(r.yaw), s = Math.sin(r.yaw), f = rideY(X + 0.5 + c * L * 0.7, Y + 0.5 + s * L * 0.7), b = rideY(X + 0.5 - c * L * 0.7, Y + 0.5 - s * L * 0.7); this.put(r, 0, X, Y, (f + b) / 2 + ROAD_TOP, yaw, Math.atan2(f - b, L * 1.4 * M), 0); return 1;

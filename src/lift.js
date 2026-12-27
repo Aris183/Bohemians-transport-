@@ -135,7 +135,7 @@ export function liftStep() {
   for (const k of boats) {   // loď trupem nad mostem má povolení, i kdyby se hra právě načetla
     if (k.moor) continue; const c = Math.cos(k.hd || 0), s = Math.sin(k.hd || 0); for (const u of [-HALF, -HALF / 2, 0, HALF / 2, HALF]) { const x = Math.round(k.x + c * u), y = Math.round(k.y + s * u); if (inMap(x, y) && state.bridge[y][x]) { const q = spanAt(x, y); if (spanKind(q) === 'lift') { const L = get(q); if (hullOver(L, k)) L.users.add(k); } } }
   }
-  if (!lifts.size) return; const cars = state.trucks.filter(k => k.out && !k.ship && !isPlane(k) && !k.heli);
+  if (!lifts.size) return; const cars = state.trucks.filter(k => k.out && !k.ship && !k.boat && !isPlane(k) && !k.heli);
   for (const [key, L] of lifts) {
     if (!state.bridge[L.y0][L.x0] || spanAt(L.x0, L.y0).key !== key) { lifts.delete(key); continue; }   // most zbořili nebo prodloužili
     for (const k of L.users) if (!boats.includes(k) || (!hullOver(L, k) && !(k.path && k.path.length && ahead(k, 3 * STOP + 1).some(o => o.L === L)))) L.users.delete(k);
