@@ -8,7 +8,7 @@ import { generateCastles } from './castles.js';
 import { state } from './state.js';
 import { generateSandpits } from './sandpit.js';
 import { generateIndustries } from './industries.js';
-import { smoothHeights } from './world.js';
+import { smoothHeights, heightsChanged, inMap } from './world.js';
 
 export function hash(x, y) { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); }
 
@@ -38,6 +38,15 @@ function rivers(seed) {
       for (let c = lo - side; c <= hi + 1 + side; c++) put(s, c, (x, y) => { state.hgt[y][x] = 0; });
     }
   }
+}
+
+// Řeky a jezera leží vždy aspoň o výšku níž než krajina: voda zůstane na hladině 0 a co bylo v její výšce, zvedne se o jednu. Pole u vody je tak svažitý břeh.
+// Dělá se až nakonec, takže rozmístění měst a podniků vyjde stejně jako dřív. Domy a ulice hned u vody drží na úrovni města opěrná stěna (nábřeží) a mosty měst se zvednou s nimi.
+export function raiseLand() {
+  const wet = (x, y) => inMap(x, y) && state.map[y][x] === T.WATER, h = state.hgt;
+  for (let y = 0; y <= NY; y++) for (let x = 0; x <= N; x++) if (!h[y][x] && !wet(x, y) && !wet(x - 1, y) && !wet(x, y - 1) && !wet(x - 1, y - 1)) h[y][x] = 1;
+  for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++) { if (state.fnd[y][x] > 1) continue; if (state.bridge[y][x]) state.fnd[y][x] = 2; else if ((state.bld[y][x] || state.road[y][x]) && !wet(x, y) && (state.fnd[y][x] || !(h[y][x] && h[y][x + 1] && h[y + 1][x] && h[y + 1][x + 1]))) state.fnd[y][x] = 2; }
+  heightsChanged();
 }
 
 // terrain = 'flat' (rovina), 'hills' (mírné kopce) nebo 'mountains' (hory), viz TERRAINS v config.js
@@ -72,7 +81,7 @@ export function generateWorld(seed = Math.floor(Math.random() * 1e9), terrain = 
     }
   }
   if (isRealKind(terrain)) {   // skutečná mapa: nejdřív města na svých místech, pak průmysl kolem nich (cesko.js; data musí být předem načtená)
-    layReal(terrain, noise, [fx, fy, hx, hy]); smoothHeights(); generateReal(rng, towns); placeIndustries(industry, crops); generateCastles(makeRng(seed ^ 0x4a7d3)); nuclearStart(); dryDams(); return;
+    layReal(terrain, noise, [fx, fy, hx, hy]); smoothHeights(); generateReal(rng, towns); placeIndustries(industry, crops); generateCastles(makeRng(seed ^ 0x4a7d3)); nuclearStart(); raiseLand(); dryDams(); return;
   }
   if (water !== 'none') rivers(seed);   // „Skoro žádná“ voda je bez řeky, tam lodě nejsou potřeba
   for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++)   // voda je vždy na hladině 0
@@ -83,4 +92,5 @@ export function generateWorld(seed = Math.floor(Math.random() * 1e9), terrain = 
   generateCastles(makeRng(seed ^ 0x4a7d3));
   generateSandpits(makeRng(seed ^ 0x5a2d91), industry);
   nuclearStart();   // nová hra po roce 1975 (Dukovany) nebo 1987 (Temelín) už elektrárny má
+  raiseLand();
 }

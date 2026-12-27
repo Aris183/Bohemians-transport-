@@ -35,11 +35,11 @@ const { chromium } = require('playwright');
   ok(z.hits >= 300 && !z.stuck.length, 'po náraze jde vždy vycouvat', z); ok(z.inside === 0, 'auto se neprotlačí do budovy');
   // rozšíření vody
   const w = await p.evaluate(() => {
-    const out = {}, W = C.T.WATER, dig = (x0, y0, x1, y1) => Bu.commitLine('dig', { x: x0, y: y0 }, { x: x1, y: y1 }), wet = (x, y) => S.map[y][x] === W; for (let y = 30; y < 34; y++) S.map[y][18] = W; S.hgt[31][23] = 1;   // u x 22 a 23 je svah
-    let m = S.money; out.msg = dig(19, 30, 21, 32); out.pay = m - S.money; out.wet = [19, 20, 21].map(x => [30, 31, 32].filter(y => wet(x, y)).length).join(''); out.slope = dig(22, 30, 23, 31); out.sl = wet(22, 30); m = S.money; out.far = dig(30, 30, 31, 31); out.same = m === S.money && !wet(30, 30); out.road = dig(20, 24, 20, 24); out.rd = wet(20, 24);
+    const out = {}, W = C.T.WATER, dig = (x0, y0, x1, y1) => Bu.commitLine('dig', { x: x0, y: y0 }, { x: x1, y: y1 }), wet = (x, y) => S.map[y][x] === W; for (let y = 30; y < 34; y++) S.map[y][18] = W; S.hgt[31][23] = 1;   // u x 22 a 23 je svah: kope se i do něj (0.240), za pole stejně jako v rovině
+    let m = S.money; out.msg = dig(19, 30, 21, 32); out.pay = m - S.money; out.wet = [19, 20, 21].map(x => [30, 31, 32].filter(y => wet(x, y)).length).join(''); m = S.money; out.slope = dig(22, 30, 23, 31); out.sl = [22, 23].every(x => wet(x, 30) && wet(x, 31)); out.slPay = m - S.money; m = S.money; out.far = dig(30, 30, 31, 31); out.same = m === S.money && !wet(30, 30); out.road = dig(20, 24, 20, 24); out.rd = wet(20, 24);
     S.money = C.COST.dig * 1.5; out.poor = dig(19, 33, 21, 33); out.one = [19, 20, 21].filter(x => wet(x, 33)).length; S.money = 1e7; out.back = Bu.commitLine('fill', { x: 19, y: 30 }, { x: 19, y: 30 }); out.b = !wet(19, 30); return out;
   });
-  ok(w.wet === '333' && w.pay === 9 * (await p.evaluate(() => C.COST.dig)), 'voda se rozšíří a zaplatí', w); ok(!w.sl && w.same && !w.rd && /výšce hladiny/.test(w.far) && /navazovat na vodu/.test(w.road), 'svah, louka a silnice bez vody zůstanou'); ok(w.one === 1 && /chybí peníze/.test(w.poor), 'málo peněz'); ok(w.b, 'vykopané jde zase zasypat');
+  ok(w.wet === '333' && w.pay === 9 * (await p.evaluate(() => C.COST.dig)), 'voda se rozšíří a zaplatí', w); ok(w.sl && w.slPay === await p.evaluate(() => 4 * C.COST.dig + C.COST.terra), 'svah u vody se vykope za cenu polí i rohu', w.slPay); ok(w.same && !w.rd && /výšce hladiny/.test(w.far) && /navazovat na vodu/.test(w.road), 'louka a silnice bez vody zůstanou'); ok(w.one === 1 && /chybí peníze/.test(w.poor), 'málo peněz'); ok(w.b, 'vykopané jde zase zasypat');
   await p.evaluate(() => { SVET.world.reset(); SVET.view.fixed = true; }); await p.waitForTimeout(800);
   console.log(bad.length ? 'CHYBA: ' + bad.join('; ') : 'OK: nakládka, zaseknutí, voda'); await b.close(); process.exit(bad.length ? 1 : 0);
 })();

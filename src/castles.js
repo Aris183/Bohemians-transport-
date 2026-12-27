@@ -14,7 +14,9 @@ export const castleCount = () => mapSide() < 100 ? 2 : mapSide() < 200 ? 3 : 4;
 const TOWN_GAP = 6, BACK_DAYS = 3;   // odstup od okraje města a za kolik dní se návštěvník vrací
 const clearRect = (x, y, w, h) => { for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) if (!bareTile(a, b)) return false; return true; };
 // Kde by u hradu stála zastávka: volná rovina 2 × 2 do 3 polí.
-export function stopRoom(s) { for (let y = s.y - 4; y < s.y + s.h + 3; y++) for (let x = s.x - 4; x < s.x + s.w + 3; x++) if (x > 0 && y > 0 && x < N - 2 && y < NY - 2 && (x + 2 <= s.x || x >= s.x + s.w || y + 2 <= s.y || y >= s.y + s.h) && freeArea(x, y, 2)) return true; return false; }
+// Místo ve výšce hladiny těsně u vody se po zvednutí krajiny (raiseLand v generation.js) změní na svažitý břeh.
+const sinks = (x, y) => { if (state.hgt[y][x]) return false; for (let b = y - 1; b < y + 3; b++) for (let a = x - 1; a < x + 3; a++) if (inMap(a, b) && state.map[b][a] === T.WATER) return true; return false; };
+export function stopRoom(s) { for (let y = s.y - 4; y < s.y + s.h + 3; y++) for (let x = s.x - 4; x < s.x + s.w + 3; x++) if (x > 0 && y > 0 && x < N - 2 && y < NY - 2 && (x + 2 <= s.x || x >= s.x + s.w || y + 2 <= s.y || y >= s.y + s.h) && freeArea(x, y, 2) && !sinks(x, y)) return true; return false; }
 function toward(x, y, w, h) { let t = null, m = Infinity; for (const q of state.towns) { const d = Math.hypot(q.x - x, q.y - y); if (d < m) { m = d; t = q; } } if (!t) return 1; const vx = t.x - x - w / 2, vy = t.y - y - h / 2; return Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 0 : 2) : vy > 0 ? 1 : 3; }
 function around(x, y, w, h, R) { let forest = 0, water = 0, sum = 0, n = 0; for (let b = y - R; b < y + h + R; b++) for (let a = x - R; a < x + w + R; a++) { if (!inMap(a, b)) continue; n++; sum += state.hgt[b][a]; if (state.map[b][a] === T.FOREST) forest++; else if (state.map[b][a] === T.WATER) water++; } return { forest: forest / n, water: water / n, low: sum / n }; }
 const WANT = { karlstejn: [1, 2, 1], krivoklat: [0.8, 3, 1], bezdez: [2, 2, 0], trosky: [1.6, 0.5, 0], kost: [0.2, 1.5, 6], hluboka: [0.7, 0.5, 4] };   // na čem druhu záleží: výška, les, voda
@@ -50,7 +52,7 @@ function atReal(k, X, Y) {
     const a = around(x, y, w, h, 4); list.push({ x, y, w, h, d, s: (midLevel(x, y, w, h) - a.low) * ph + Math.min(0.25, a.water) * pw - far * 0.45 });
   }
   list.sort((a, b) => b.s - a.s);
-  for (const up of k === 'bojnice' ? [1, 0] : [2, 1, 0]) for (const r of list.slice(0, 60)) {
+  for (const n of [60, 999]) for (const up of k === 'bojnice' ? [1, 0] : [2, 1, 0]) for (const r of list.slice(n > 60 ? 60 : 0, n)) {
     const run = terrace(r.x, r.y, r.w, r.h, midLevel(r.x, r.y, r.w, r.h) + up, 160); if (!run) continue; const old = state.hgt.map(q => q.slice()); run(); if (!stopRoom(r)) { state.hgt = old; continue; }
     let t = 0, m = 4; for (const q of state.towns) { const e = Math.hypot(q.x - r.x - r.w / 2, q.y - r.y - r.h / 2) - q.r; if (e < m) { m = e; t = q.id; } } return glade(placeSight(k, r.x, r.y, r.d, t));
   }

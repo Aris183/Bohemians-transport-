@@ -69,7 +69,7 @@ export function planTerra(start, sink) {   // sink = pole stažená na hladinu s
 function addWater(p, rect) {
   if (!p.ok && !(rect && !p.changes.length)) return p; const dry = q => (q.sunk && q.sunk.length ? { ...q, ok: false, msg: 'Terén nejde měnit pod <b>silnicí a kolejemi</b>, dokud k nim nedosáhne voda.' } : q), h = new Map(p.changes.map(c => [c.y * (N + 1) + c.x, c.h])), get = (x, y) => h.has(y * (N + 1) + x) ? h.get(y * (N + 1) + x) : state.hgt[y][x];
   const left = new Map(), try1 = (x, y, dug) => { const k = y * N + x; if (!inMap(x, y) || left.has(k) || get(x, y) || get(x + 1, y) || get(x + 1, y + 1) || get(x, y + 1) || noFlood({ x, y })) return; left.set(k, { x, y, dug }); };
-  for (const c of p.changes) for (let j = -1; j <= 0; j++) for (let i = -1; i <= 0; i++) try1(c.x + i, c.y + j, false); for (const t of rect || []) try1(t.x, t.y, true);
+  for (const t of rect || []) try1(t.x, t.y, true); for (const c of p.changes) for (let j = -1; j <= 0; j++) for (let i = -1; i <= 0; i++) try1(c.x + i, c.y + j, false);   // vybraná pole první: za jejich vykopání se platí jako v rovině
   const wet = [], D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], take = k => { wet.push(left.get(k)); left.delete(k); };
   for (const [k, t] of [...left]) if (D4.some(([dx, dy]) => inMap(t.x + dx, t.y + dy) && state.map[t.y + dy][t.x + dx] === T.WATER)) take(k);
   for (let i = 0; i < wet.length; i++) for (const [dx, dy] of D4) { const a = wet[i].x + dx, b = wet[i].y + dy, k = b * N + a; if (inMap(a, b) && left.has(k)) take(k); }
@@ -83,11 +83,21 @@ export function planCorner(c, dir) {
   const roads = [[-1, -1], [0, -1], [-1, 0], [0, 0]].map(([i, j]) => ({ x: c.x + i, y: c.y + j })).filter(t => inMap(t.x, t.y) && drowns(t) && !noFlood(t)); if (!roads.length) return p;
   const q = addWater(planTerra([{ x: c.x, y: c.y, h }, ...roads.flatMap(t => [0, 1, 2, 3].map(i => ({ ...cornerOf(t, i), h: 0 })))], true)); return q.wet || q.cost > state.money ? q : p;
 }
+// Vykopání polí břehu řeky (nástroj Rozšířit vodu): jejich rohy klesnou na hladinu a pole, která navazují na vodu, se zalijí. null = u řeky neleží.
+export function planDig(tiles) {
+  const list = tiles.filter(t => inMap(t.x, t.y) && state.map[t.y][t.x] !== T.WATER && !noFlood(t)), river = (x, y) => inMap(x, y) && state.map[y][x] === T.WATER && !state.hgt[y][x] && !state.hgt[y + 1][x + 1], seen = new Set(), key = t => t.y * N + t.x, all = new Map(list.map(t => [key(t), t])), D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const go = list.filter(t => D4.some(([a, b]) => river(t.x + a, t.y + b))); go.forEach(t => seen.add(key(t))); for (let i = 0; i < go.length; i++) for (const [a, b] of D4) { const n = all.get(key({ x: go[i].x + a, y: go[i].y + b })); if (n && !seen.has(key(n))) { seen.add(key(n)); go.push(n); } }
+  return go.length ? addWater(planTerra(go.flatMap(t => [0, 1, 2, 3].map(i => ({ ...cornerOf(t, i), h: 0 }))), true), go) : null;
+}
+export const commitDug = (p, at) => apply(p, at);
+// Srovnání břehu pro přístav 2 × 2 (ships.js): kousek břehu se stáhne k hladině. shapeLand ho provede, peníze si účtuje přístav.
+export function planBank(x, y) { const l = []; for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) l.push({ x: x + i, y: y + j, h: 0 }); return planTerra(l); }
+export function shapeLand(p) { p.changes.forEach(c => { state.hgt[c.y][c.x] = c.h; }); p.walls.forEach(w => { state.fnd[w.y][w.x] = w.f; }); heightsChanged(); if (p.walls.length) railsTouched(); }
 const poles = n => n + (n < 5 ? ' pole' : ' polí');
 // Provede plán: zapíše výšky a zaplatí. Vrací hlášku.
 function apply(p, at) {
   if (!p.ok) return p.msg;
-  p.changes.forEach(c => { state.hgt[c.y][c.x] = c.h; }); p.walls.forEach(w => { state.fnd[w.y][w.x] = w.f; }); heightsChanged(); if (p.walls.length) railsTouched();
+  shapeLand(p);
   spend(p.cost, at.x, at.y);
   if (p.wet) floodTiles(p.wet);
   return 'Terén upraven' + (p.changes.length ? ': ' + corners(p.changes.length) : '') + ' za ' + p.cost + ' ' + czk() + '.' + (p.wet ? ' 🌊 Voda zalila <b>' + poles(p.wet.length) + '</b>' + (p.lost ? ' a zničila cestu nebo koleje (' + poles(p.lost) + ')' : '') + '.' : '');
