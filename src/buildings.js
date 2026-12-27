@@ -19,7 +19,7 @@ import { planKind, bridgeKind } from './lift.js';
 import { PAX_WAIT_MAX, MAIL_WAIT_MAX } from './config.js';
 import { ratingLines, serviceLine } from './stoprating.js';
 import { joinsAt, addPart, absorb, dropPart, mergeable, between, sameKind, fits, PER_TILE, PARTS, SIDE } from './stands.js';
-import { stopTiles, roomFactor, boxOf, DOORS, tileCorners, stationAtTile, stW, stH, inMap, isCut, isRailPassable, railLaneAxis, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, laneAxis, roadJoined, isFlat, tileBase, dgBit, slopeAxis, roadSlopeOk, rawCorners, canFound, foundCost, foundLevel, bridgeAxis, countTiles, isRamp, edgeLevel, railJoined } from './world.js';
+import { stopTiles, roomFactor, boxOf, DOORS, tileCorners, stationAtTile, stW, stH, inMap, isCut, isRailPassable, railLaneAxis, freeArea, setBuilding, clearBuilding, isNear, rectDist, isPassable, laneAxis, roadJoined, isFlat, tileBase, dgBit, slopeAxis, roadSlopeOk, rawCorners, canFound, foundCost, foundLevel, bridgeAxis, countTiles, isRamp, isRoadRamp, edgeLevel, railJoined } from './world.js';
 import { railProfile, isDiag, nearSlope, longClimb, FILL_MAX, CLIMB_MAX } from './railslope.js';
 import { railPath } from './railpath.js';
 import { T_MAX } from './curves.js';
@@ -95,7 +95,7 @@ const gridAxis = (grid, x, y) => {
   return h && v ? 'both' : h ? 'x' : v ? 'y' : 'none';
 };
 // Přejezd: čára axis smí protnout rovný úsek druhé čáry (silnice × koleje) kolmo, jen na rovině a na trávě.
-const crossOk = (other, x, y, axis) => !!axis && other[y][x] !== 2 && !state.dg[y][x] && !isRamp(x, y) && (isFlat(x, y) || canFound(x, y)) && state.map[y][x] === T.GRASS && !state.bridge[y][x] && !state.tunnel[y][x] && ({ x: 'y', y: 'x' }[axis] === gridAxis(other, x, y) || gridAxis(other, x, y) === 'none');
+const crossOk = (other, x, y, axis) => !!axis && other[y][x] !== 2 && !state.dg[y][x] && !isRamp(x, y) && !isRoadRamp(x, y) && (isFlat(x, y) || canFound(x, y)) && state.map[y][x] === T.GRASS && !state.bridge[y][x] && !state.tunnel[y][x] && ({ x: 'y', y: 'x' }[axis] === gridAxis(other, x, y) || gridAxis(other, x, y) === 'none');
 const roadOk = (x, y, axis) => inMap(x, y) && !doomed(x, y) && (state.map[y][x] === T.GRASS || state.map[y][x] === T.FOREST) && !state.bld[y][x] && !state.road[y][x] && !state.tunnel[y][x] && !state.bridge[y][x] && (slopeFits(x, y, axis) || canFound(x, y))
   && (!state.rail[y][x] || crossOk(state.rail, x, y, axis));
 const railOk = (x, y, axis) => inMap(x, y) && !doomed(x, y) && (state.map[y][x] === T.GRASS || state.map[y][x] === T.FOREST) && !state.bld[y][x] && !state.rail[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && (slopeFits(x, y, axis) || canFound(x, y))
@@ -233,7 +233,7 @@ export function planTunnel(tiles, rail) {
   if (r.msg) return fail(r.msg);
   if (run.length < 3) return fail('Tunel táhni <b>od úpatí kopce</b> přes kopec na jeho druhou stranu (aspoň 3 pole), nebo klepni na rovný svah.');
   const axis = lineAxis(run), a = run[0], b = run[run.length - 1], mid = run.slice(1, -1), own = rail ? state.rail : state.road, other = rail ? state.road : state.rail, dx = Math.sign(b.x - a.x), dy = Math.sign(b.y - a.y);
-  const endOk = t => inMap(t.x, t.y) && (state.map[t.y][t.x] === T.GRASS || state.map[t.y][t.x] === T.FOREST) && !state.bld[t.y][t.x] && !state.bridge[t.y][t.x] && !state.tunnel[t.y][t.x] && !other[t.y][t.x] && own[t.y][t.x] !== 2 && !isRamp(t.x, t.y);
+  const endOk = t => inMap(t.x, t.y) && (state.map[t.y][t.x] === T.GRASS || state.map[t.y][t.x] === T.FOREST) && !state.bld[t.y][t.x] && !state.bridge[t.y][t.x] && !state.tunnel[t.y][t.x] && !other[t.y][t.x] && own[t.y][t.x] !== 2 && !isRamp(t.x, t.y) && !isRoadRamp(t.x, t.y);
   if (!endOk(a) || !endOk(b)) return fail('Vjezd i výjezd musí stát na <b>trávě nebo v lese</b>, bez cizí silnice, koleje a budovy.');
   if (!mid.every(t => state.map[t.y][t.x] !== T.WATER && !state.bld[t.y][t.x] && !state.road[t.y][t.x] && !state.rail[t.y][t.x] && !state.bridge[t.y][t.x] && !state.tunnel[t.y][t.x]))
     return fail('Pod kopcem nesmí být <b>voda, budova, silnice, kolej, most</b> ani jiný tunel.');
@@ -683,7 +683,7 @@ function raze(t, i) {
   } else if (kind === 'tunnel') {   // zboří se celý tunel včetně silnice/koleje na vjezdech
     run.forEach(q => { state.tunnel[q.y][q.x] = 0; if (i.rail) state.rail[q.y][q.x] = 0; else state.road[q.y][q.x] = 0; }); clearCuts(run, !i.rail);
   } else if (kind === 'rail') { if (isRamp(t.x, t.y)) state.fnd[t.y][t.x] = 0; state.rail[t.y][t.x] = 0; clearDiag(t.x, t.y); clearCuts([t]); removeSignalAt(t.x, t.y); }
-  else if (kind === 'road') { state.road[t.y][t.x] = 0; state.hole[t.y][t.x] = 0; clearCuts([t], true); }
+  else if (kind === 'road') { if (isRoadRamp(t.x, t.y)) state.fnd[t.y][t.x] = 0; state.road[t.y][t.x] = 0; state.hole[t.y][t.x] = 0; clearCuts([t], true); }
   else if (kind === 'street') { state.road[t.y][t.x] = 0; clearCuts([t], true); more = streetGone(t.x, t.y); }
   else if (kind === 'pline') removeLineAt(t.x, t.y);
   else if (kind === 'bridge') { run.forEach(q => { state.bridge[q.y][q.x] = 0; state.fnd[q.y][q.x] = 0; }); clearCuts(run.filter(q => !isRailPassable(q.x, q.y))); clearCuts(run.filter(q => !isPassable(q.x, q.y)), true); }

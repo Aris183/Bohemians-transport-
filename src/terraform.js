@@ -1,11 +1,11 @@
 // Nástroj Krajina: zvedání a snižování rohů terénu a srovnání plochy (jako v OpenTTD).
 // Každý změněný roh stojí COST.terra. Okolní rohy se dorovnají, aby svah nebyl strmější než 1 výška na pole.
-// Terén nejde měnit pod budovou, silnicí, mostem ani vodou (ani na jejich okrajových rozích). Výjimka: opěrná stěna (wallLevel). Vodu umí zasypat commitFill v buildings.js.
+// Terén nejde měnit pod budovou, silnicí, mostem ani vodou (ani na jejich okrajových rozích). Výjimka: opěrná stěna (wallCode). Vodu umí zasypat commitFill v buildings.js.
 import { czk } from './currency.js';
 import { N, NY, T, B, COST, TERRA_MAX } from './config.js';
 import { state } from './state.js';
 import { doomed, zoneNote } from './zones.js';
-import { inMap, tileCorners, heightsChanged, isRamp, rawCorners } from './world.js';
+import { inMap, tileCorners, heightsChanged, isRamp, rawCorners, slopeAxis, rampCode } from './world.js';
 import { spend, noFlood, floodTiles, digCost, drowns } from './buildings.js';
 import { railsTouched } from './traffic.js';
 
@@ -17,12 +17,17 @@ export const cornerOf = (t, i) => ({ x: t.x + CORNER_OFS[i][0], y: t.y + CORNER_
 const tileFree = (x, y) => !inMap(x, y) || (state.map[y][x] !== T.WATER && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x] && !state.tunnel[y][x]);
 // Počet rohů česky: 1 roh, 2–4 rohy, 5 rohů.
 export const corners = n => n + (n === 1 ? ' roh' : n < 5 ? ' rohy' : ' rohů');
-// Opěrná stěna: stavba na rovné ploše (ve výšce L) zůstane, kde je, a hlína u jejích rohů se smí měnit oběma směry: nejvýš po L (stěna se zasype), dolů tak,
-// aby ji aspoň jeden roh držel (vznikne stěna). Netýká se svahů, šikmých náspů, mostů, tunelů, vody a pískovny. get = nové výšky. Vrací L, nebo −1, když to nejde.
-function wallLevel(x, y, get) {
-  if (state.map[y][x] === T.WATER || state.bridge[y][x] || state.tunnel[y][x] || state.bld[y][x] === B.SANDPIT || isRamp(x, y)) return -1;
-  const house = state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.fnd[y][x], now = house ? [Math.max(...rawCorners(x, y))] : tileCorners(x, y), L = now[0]; if (now.some(h => h !== L)) return -1;   // dům města ve svahu základ zapsaný nemá, stojí ale na podezdívce po nejvyšší roh (floorLevel v lab/world3d/land.js)
-  const top = Math.max(get(x, y), get(x + 1, y), get(x + 1, y + 1), get(x, y + 1)); return top <= L && top >= Math.min(L, Math.max(...rawCorners(x, y))) ? L : -1;   // dlouhé nádraží může být celé nad zemí: pak stačí, že hlíny neubývá
+// Opěrná stěna: stavba zůstane, kde je, a hlína u jejích rohů se smí měnit oběma směry: nejvýš po její podlahu (stěna se zasype), dolů tak, aby ji aspoň jeden roh držel
+// (vznikne stěna). Platí pro stavby na rovné ploše, domy města ve svahu (stojí na podezdívce po nejvyšší roh, floorLevel v lab/world3d/land.js) a silnice rovně do svahu.
+// Netýká se kolejí ve svahu, mostů, tunelů, vody a pískovny. get = nové výšky. Vrací číslo základu pro state.fnd (rovina: výška + 1, silnice ve svahu: rampCode), nebo 0, když to nejde.
+function wallCode(x, y, get) {
+  if (state.map[y][x] === T.WATER || state.bridge[y][x] || state.tunnel[y][x] || state.bld[y][x] === B.SANDPIT || isRamp(x, y)) return 0;
+  const raw = rawCorners(x, y), next = [get(x, y), get(x + 1, y), get(x + 1, y + 1), get(x, y + 1)], bare = !state.fnd[y][x], c = tileCorners(x, y), top = Math.max(...c);
+  const flat = c.every(h => h === top) || (bare && state.bld[y][x] && !state.road[y][x] && !state.rail[y][x]), ax = flat ? null : slopeAxis(x, y);
+  if (!flat && (ax === 'bad' || !state.road[y][x] || state.rail[y][x] || state.bld[y][x])) return 0;
+  const S = flat ? [top, top, top, top] : c, held = q => q.some((h, i) => h === S[i]); if (next.some((h, i) => h > S[i])) return 0;
+  if (!held(next) && (held(raw) || Math.max(...next) < Math.max(...raw))) return 0;   // dlouhé nádraží může být celé nad zemí: pak stačí, že hlíny neubývá
+  return flat ? top + 1 : ax === 'x' ? rampCode(0, c[0] * 2, c[1] * 2) : rampCode(1, c[0] * 2, c[3] * 2);
 }
 
 // Spočítá změny terénu: start = seznam rohů {x, y, h}, které mají mít výšku h. Ostatní rohy se dorovnají.
@@ -47,11 +52,11 @@ export function planTerra(start, sink) {   // sink = pole stažená na hladinu s
   if (!changes.length) return fail('Tady už je terén v požadované výšce.');
   if (changes.some(c => c.h > TERRA_MAX)) return fail('Výš už terén zvednout nejde (nejvýš ' + TERRA_MAX + ').');
   if (changes.some(c => c.h < 0)) return fail('Níž už terén snížit nejde.');
-  let open = false; const sunk = [], walls = [], seen = new Set();   // stavby, u kterých se hlína hne: { x, y, L }
+  let open = false; const sunk = [], walls = [], seen = new Set();   // stavby, u kterých se hlína hne: { x, y, f = číslo základu }
   for (const c of changes) for (let j = -1; j <= 0; j++) for (let i = -1; i <= 0; i++) {
-    const x = c.x + i, y = c.y + j, k = y * N + x; if (!inMap(x, y) || seen.has(k)) continue; seen.add(k); if (doomed(x, y)) return fail('Terén tu měnit nejde: ' + zoneNote(x, y) + '.'); if (tileFree(x, y)) { open = true; continue; } if (sink && drowns({ x, y }) && !get(x, y) && !get(x + 1, y) && !get(x + 1, y + 1) && !get(x, y + 1) && !noFlood({ x, y })) { sunk.push({ x, y }); continue; } const L = wallLevel(x, y, get); if (L >= 0) { walls.push({ x, y, L }); continue; }
-    if ((state.road[y][x] || state.rail[y][x]) && !state.bridge[y][x] && !state.tunnel[y][x] && !state.bld[y][x] && new Set(tileCorners(x, y)).size > 1) return fail('Terén tu měnit nejde: vede tudy <b>' + (state.road[y][x] ? 'silnice' : 'kolej') + ' do svahu</b> a drží ji všechny čtyři rohy. Terén jde měnit u rovných úseků a u domů, i těch ve svahu.');
-    return fail('Terén nejde měnit pod <b>budovou, silnicí, mostem ani u vody</b>. U rovné stavby jde stěna zasypat po její úroveň, nebo svah odkopat, dokud ji drží aspoň jeden roh (ke změně: ' + corners(changes.length) + ').');
+    const x = c.x + i, y = c.y + j, k = y * N + x; if (!inMap(x, y) || seen.has(k)) continue; seen.add(k); if (doomed(x, y)) return fail('Terén tu měnit nejde: ' + zoneNote(x, y) + '.'); if (tileFree(x, y)) { open = true; continue; } if (sink && drowns({ x, y }) && !get(x, y) && !get(x + 1, y) && !get(x + 1, y + 1) && !get(x, y + 1) && !noFlood({ x, y })) { sunk.push({ x, y }); continue; } const f = wallCode(x, y, get); if (f) { walls.push({ x, y, f }); continue; }
+    if (state.rail[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && !state.bld[y][x] && new Set(tileCorners(x, y)).size > 1) return fail('Terén tu měnit nejde: vede tudy <b>kolej do svahu</b> a drží ji všechny čtyři rohy. Jde to u rovné koleje, silnic a domů.');
+    return fail('Terén nejde měnit pod <b>budovou, silnicí, mostem ani u vody</b>. U stavby jde stěna zasypat po její úroveň, nebo svah odkopat, dokud ji drží aspoň jeden roh (ke změně: ' + corners(changes.length) + ').');
   }
   if (!open && !sunk.length) return fail('Kolem tohoto rohu jsou <b>samé stavby</b>, takže by se nic viditelného nezměnilo. Vyber roh na kraji, kde stavba sousedí s trávou.');
   if (cost > state.money) return fail('Nemáš dost peněz (' + cost + ' ' + czk() + ' za ' + corners(changes.length) + ').');
@@ -81,7 +86,7 @@ const poles = n => n + (n < 5 ? ' pole' : ' polí');
 // Provede plán: zapíše výšky a zaplatí. Vrací hlášku.
 function apply(p, at) {
   if (!p.ok) return p.msg;
-  p.changes.forEach(c => { state.hgt[c.y][c.x] = c.h; }); p.walls.forEach(w => { state.fnd[w.y][w.x] = w.L + 1; }); heightsChanged(); if (p.walls.length) railsTouched();
+  p.changes.forEach(c => { state.hgt[c.y][c.x] = c.h; }); p.walls.forEach(w => { state.fnd[w.y][w.x] = w.f; }); heightsChanged(); if (p.walls.length) railsTouched();
   spend(p.cost, at.x, at.y);
   if (p.wet) floodTiles(p.wet);
   return 'Terén upraven' + (p.changes.length ? ': ' + corners(p.changes.length) : '') + ' za ' + p.cost + ' ' + czk() + '.' + (p.wet ? ' 🌊 Voda zalila <b>' + poles(p.wet.length) + '</b>' + (p.lost ? ' a zničila cestu nebo koleje (' + poles(p.lost) + ')' : '') + '.' : '');

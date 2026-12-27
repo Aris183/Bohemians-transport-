@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.229', d: '27. 12. 2026', name: 'Opěrná stěna i u silnice do svahu', items: [
+    '<b>Krajina → Snížit</b> teď odkope hlínu i vedle silnice, která vede do svahu. Silnice zůstane, jak je, a podepře ji kamenná zeď. <b>Zvednout</b> zeď zase zasype.',
+    'Díky tomu jde v kopcovitém městě upravit většinu míst, kde to hra dřív odmítla.',
+    'U koleje, která vede do svahu, to zatím nejde.',
+    'V Testovacím světě je taková zeď u silnice od zvedacího mostu přes kanál.',
+  ] },
   { v: '0.228', d: '27. 12. 2026', name: 'Opěrná stěna i u domů ve svahu', items: [
     '<b>Krajina → Snížit</b> teď odkope svah i u městských domů, které stojí ve svahu. Dům zůstane na místě a svah nahradí opěrná stěna. Dřív to šlo jen u staveb na rovině.',
     '<b>Zvednout</b> tam naopak stěnu zasype, nejvýš po podlahu domu.',

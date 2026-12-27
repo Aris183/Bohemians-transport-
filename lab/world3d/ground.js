@@ -2,7 +2,7 @@
 import { sandTile } from './sandpit3d.js';
 import { N, NY, T, B } from '../../src/config.js';
 import { state } from '../../src/state.js';
-import { isMouth, rawCorners, landCorners, inTunnel, tunnelAxis } from '../../src/world.js';
+import { isMouth, isRoadRamp, rawCorners, landCorners, inTunnel, tunnelAxis } from '../../src/world.js';
 import { isCanal } from '../../src/ships.js';
 import { laneAt } from '../../src/locks.js';
 import { DEEP, lockTile } from './locks3d.js';
@@ -47,9 +47,11 @@ function mouth(b, x, y, lay) {
   b.poly([P(0, 0.5 - CUT, h - 0.02), P(1, 0.5 - CUT, h - 0.02), P(1, 0.5 + CUT, h - 0.02), P(0, 0.5 + CUT, h - 0.02)], [0, 1, 0], '#7d7a62', LAY.gravel);
   for (const k of [-1, 1]) { const s = 0.5 + k * CUT, a = g(0, s + k * e), d = g(1, s + k * e); if (Math.max(a, d) < h + 0.1) continue; b.poly([P(0, s, h - 0.3), P(1, s, h - 0.3), P(1, s, d + 0.12), P(0, s, a + 0.12)], ax ? [0, 0, -k] : [-k, 0, 0], '#b9ae98', LAY.stone); b.beam(...P(0, s, a + 0.15), ...P(1, s, d + 0.15), 0.42, '#cfc5ae'); }
 }
+// Rohy povrchu pole i se základem (v hladinách).
+const surface = (x, y) => { const f = floorLevel(x, y); return f >= 0 ? [f, f, f, f] : landCorners(x, y); };
 function tile(b, x, y) {
-  const bl = state.bld[y][x], f = floorLevel(x, y), c = f >= 0 ? [f, f, f, f] : landCorners(x, y), forest = state.map[y][x] === T.FOREST && !bl, flat = f >= 0; let lay = forest ? LAY.forest : LAY.grass, own = null, turn = false, code = 255;
-  for (let i = 0; i < 4; i++) { cornerColor(x + CX[i], y + CY[i], C[i]); if (flat) { NN[i][0] = 0; NN[i][1] = 1; NN[i][2] = 0; } else cornerNormal(x + CX[i], y + CY[i], NN[i]); }
+  const bl = state.bld[y][x], f = floorLevel(x, y), c = f >= 0 ? [f, f, f, f] : landCorners(x, y), forest = state.map[y][x] === T.FOREST && !bl, flat = f >= 0, ramp = !flat && isRoadRamp(x, y); let lay = forest ? LAY.forest : LAY.grass, own = null, turn = false, code = 255;
+  for (let i = 0; i < 4; i++) { cornerColor(x + CX[i], y + CY[i], C[i]); if (flat) { NN[i][0] = 0; NN[i][1] = 1; NN[i][2] = 0; } else if (ramp) { const p = (c[0] - c[1]) * LEV / M, q = (c[0] - c[3]) * LEV / M, l = Math.hypot(p, 1, q); NN[i][0] = p / l; NN[i][1] = 1 / l; NN[i][2] = q / l; } else cornerNormal(x + CX[i], y + CY[i], NN[i]); }
   if (bl === B.SANDPIT && sandTile(b, x, y, cornerColor)) return;   // jáma pískovny má vlastní povrch
   const sy = bl === B.PLAZA || bl === B.SIGHT ? sightYard(x, y) : null; if (sy) { lay = LAY[sy[0]]; own = sy[1]; } else if (bl && YARD[bl]) { lay = LAY[YARD[bl][0]]; own = YARD[bl][1]; } else if (bl === B.HOUSE) { if (state.house[y][x] % 8 === 4 || state.house[y][x] % 8 === 5) { lay = LAY.concrete; own = '#a8a496'; } else for (let i = 0; i < 4; i++) mix(C[i], ...TOWN_GRASS, 0.5); }
   else if (!bl) { const f = landAt(x, y); if (f && f.past) for (let i = 0; i < 4; i++) mix(C[i], 158, 186, 88, 0.55); else if (f && !f.copse) { code = cropCode(f); turn = f.ax === 1; const s = 187 + hash(f.id, f.late) * 22 + hash(x, y) * 7; for (let i = 0; i < 4; i++) C[i][0] = C[i][1] = C[i][2] = s; } }   // barvu plodiny dodá tabulka (crops.js), tady je jen odstín pole
@@ -63,11 +65,11 @@ function tile(b, x, y) {
   }
   b.alpha = code; const i0 = b.n; for (let i = 0; i < 4; i++) { const u = CX[i], v = CY[i]; b.v((x + u) * M, c[i] * LEV, (y + v) * M, ...NN[i], ...C[i], turn ? v : u, turn ? u : v, lay); } b.alpha = 255;
   if (flip(c)) { b.tri(i0, i0 + 3, i0 + 1); b.tri(i0 + 1, i0 + 3, i0 + 2); } else { b.tri(i0, i0 + 2, i0 + 1); b.tri(i0, i0 + 3, i0 + 2); }
-  if (flat) for (let i = 0; i < 4; i++) {   // základ: kamenné stěny tam, kde plošina přečnívá terén
-    const j = (i + 1) % 4, ax = x + CX[i], ay = y + CY[i], bx = x + CX[j], by = y + CY[j], ha = state.hgt[ay][ax], hb = state.hgt[by][bx]; if (ha >= f && hb >= f) continue;
-    const nx = [0, 1, 0, -1][i], ny = [-1, 0, 1, 0][i], o = inM(x + nx, y + ny) ? floorLevel(x + nx, y + ny) : -1; if (o >= f) continue;
-    b.poly([[ax * M, ha * LEV - 0.3, ay * M], [bx * M, hb * LEV - 0.3, by * M], [bx * M, f * LEV, by * M], [ax * M, f * LEV, ay * M]], [nx, 0, ny], '#b3a992', LAY.stone);
-    if (f - Math.min(ha, hb) > 0) { const k = 0.09, y0 = f * LEV - 0.45, y1 = f * LEV; b.poly([[ax * M + nx * k, y0, ay * M + ny * k], [bx * M + nx * k, y0, by * M + ny * k], [bx * M + nx * k, y1, by * M + ny * k], [ax * M + nx * k, y1, ay * M + ny * k]], [nx, 0, ny], '#d8cfb8', LAY.concrete); }   // římsa: horní hrana je vidět i z dálky
+  if (flat || ramp) for (let i = 0; i < 4; i++) {   // základ: kamenné stěny tam, kde plošina nebo šikmá silnice přečnívá terén
+    const j = (i + 1) % 4, ax = x + CX[i], ay = y + CY[i], bx = x + CX[j], by = y + CY[j], ha = state.hgt[ay][ax], hb = state.hgt[by][bx], p = c[i], q = c[j]; if (ha >= p && hb >= q) continue;
+    const nx = [0, 1, 0, -1][i], ny = [-1, 0, 1, 0][i], o = inM(x + nx, y + ny) ? surface(x + nx, y + ny) : null; if (o && o[(i + 3) % 4] >= p && o[(i + 2) % 4] >= q) continue;   // soused, který stojí stejně vysoko, stěnu zakryje
+    b.poly([[ax * M, Math.min(ha, p) * LEV - 0.3, ay * M], [bx * M, Math.min(hb, q) * LEV - 0.3, by * M], [bx * M, q * LEV, by * M], [ax * M, p * LEV, ay * M]], [nx, 0, ny], '#b3a992', LAY.stone);
+    const k = 0.09, e = h => h * LEV - 0.45; b.poly([[ax * M + nx * k, e(p), ay * M + ny * k], [bx * M + nx * k, e(q), by * M + ny * k], [bx * M + nx * k, q * LEV, by * M + ny * k], [ax * M + nx * k, p * LEV, ay * M + ny * k]], [nx, 0, ny], '#d8cfb8', LAY.concrete);   // římsa: horní hrana je vidět i z dálky
   }
 }
 // Vodní pole: 3 × 3 body. Kde sousedí souš, je břeh, jinde dno; hladina je jedna velká plocha (water.js) a břeh vyjde sám tam, kde ji terén protne.
