@@ -43,7 +43,7 @@ export function spanOf(mode, plan) {
 // ---------- náhled ----------
 let deck = null, tube = null;
 export function initSpans(scene) { deck = new Tiles(scene, 0.8, 0.35, 6); tube = new Tiles(scene, 0.75, 0.6, 6); }
-const deckAt = (r, i, id) => { const ax = r.a.y === r.b.y ? 'x' : 'y', back = r.a.x > r.b.x || r.a.y > r.b.y, n = back ? r.len - 1 - i : i; return (X, Z) => deckProfile(id, r.base, n, r.len, ax === 'x' ? X - Math.floor(X) : Z - Math.floor(Z)) + 0.25; };
+const deckAt = (r, i, id) => { const ax = r.a.y === r.b.y ? 'x' : 'y', back = r.a.x > r.b.x || r.a.y > r.b.y, n = back ? r.len - 1 - i : i; return (X, Z) => deckProfile(id, r.base, n, r.len, ax === 'x' ? X - Math.floor(X) : Z - Math.floor(Z), r.low) + 0.25; };
 // Podlaha tunelu vede rovně od paty vjezdu k patě výjezdu.
 function tubeTiles(l, ok) { const a = l[0], b = l[l.length - 1], low = t => Math.min(...rawCorners(t.x, t.y)) * LEV, h0 = low(a), h1 = low(b), L = Math.hypot(b.x - a.x, b.y - a.y) || 1, at = (X, Z) => h0 + (h1 - h0) * Math.max(0, Math.min(1, Math.hypot(X - a.x - 0.5, Z - a.y - 0.5) / L)) + 0.2; return l.map(t => ({ x: t.x, y: t.y, c: ok ? TUBE : BAD, at })); }
 // Nakreslí most a tunel; vrací pole, která už kreslit po terénu netřeba (mostovka). plan = tah, o = spanOf nebo spanOfBridge.
@@ -65,7 +65,7 @@ function ask(title, rows, a, b, done) {
 }
 // o = ověřená trasa; build(id) postaví, done() uklidí náhled. Čísla a dostupnost typů jsou z planBridge.
 export function askBridge(o, build, done) {
-  const who = o.rail ? 'vlaky' : 'auta', n = o.runs.reduce((s, r) => s + r.len, 0), dry = o.runs.every(r => !r.base), many = o.runs.length > 1;
+  const who = o.rail ? 'vlaky' : 'auta', n = o.runs.reduce((s, r) => s + r.len, 0), dry = o.runs.every(r => r.base <= r.low), many = o.runs.length > 1;
   ask('<b>' + (many ? o.runs.length + ' mosty' : 'Most') + '</b> · ' + fields(n) + (dry ? ' vody' : '') + (o.fresh ? '<small>cena i s ' + (o.rail ? 'kolejí' : 'silnicí') + ' na souši</small>' : '') + (o.runs.some(r => r.water.some(t => isWater(t.x, t.y))) ? '<small>' + kindNote((o.runs.find(r => r.kind === 'lift') || o.runs[0]).kind, o.rail) + '</small>' : ''), o.options.map(q => { const br = bridgeType(q.id); return { id: q.id, icon: br.icon, name: br.name, cost: q.total, note: br.speed < 1 ? who + ' na ' + Math.round(br.speed * 100) + ' % rychlosti' : 'plná rychlost', off: !q.fits ? 'nejvýš ' + fields(br.max) + ', tady je ' + o.len : q.total > state.money ? 'chybí ' + kc(q.total - state.money) : '', go: () => build(q.id) }; }), o.a || o.runs[0].a, o.b || o.runs[0].b, done);
 }
 

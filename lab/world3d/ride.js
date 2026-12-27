@@ -12,7 +12,7 @@ import { cover } from './weather3d.js';
 import { warmCut } from './see3d.js';
 import { mountFly, openFly, closeFly, flyFrame } from './flyui.js';
 import { mountWalk, openWalk, closeWalk, walkUi } from './walkui.js';
-import { M, WATER_Y, groundY, rideY, inM } from './land.js';
+import { M, surfaceY, groundY, rideY, inM } from './land.js';
 
 const LENS = 48, NEAR = 0.25, METRES = 300;   // METRES: výškoměr stejně jako v kabině letadla ve 2D (1 pole výšky = 300 m)
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), el = id => document.getElementById(id);
@@ -93,7 +93,7 @@ function dash() {
 }
 // Každý snímek po kroku kamery.
 export function rideFrame() {
-  if (!R) return; const stay = flyFrame(performance.now()) || walkUi(performance.now()); if (!R) return; if (!stay && !state.trucks.includes(R.k) || state.bankrupt) return closeRide(); if (stay) return; driveFrame(10 - 84, 106 - 96, 1); dash(); root.classList.toggle('sunk', R.mode === 'cab' && S3.rig.cam.position.y < WATER_Y);
+  if (!R) return; const stay = flyFrame(performance.now()) || walkUi(performance.now()); if (!R) return; if (!stay && !state.trucks.includes(R.k) || state.bankrupt) return closeRide(); if (stay) return; driveFrame(10 - 84, 106 - 96, 1); dash(); root.classList.toggle('sunk', R.mode === 'cab' && S3.rig.cam.position.y < surfaceY(Math.floor(S3.rig.cam.position.x / M), Math.floor(S3.rig.cam.position.z / M)));
 }
 
 export function initRide() {

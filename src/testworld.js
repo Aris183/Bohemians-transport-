@@ -69,6 +69,7 @@ export function buildTestWorld() {
   for (let y = 76; y <= 90; y++) for (let x = 64; x <= 78; x++) state.hgt[y][x] = Math.min(4, Math.floor((x - 64) / 3));       // pozvolný svah po ose x
   for (let y = 76; y <= 90; y++) for (let x = 80; x <= 94; x++) state.hgt[y][x] = Math.min((y - 74) >> 1, Math.max(0, Math.round(1 + Math.sin(x / 2.2) * Math.cos(y / 2.2) * 1.5)));   // kopcovitý terén
   for (let y = 30; y <= 36; y++) for (let x = 63; x <= 72; x++) { state.map[y][x] = T.FOREST; state.stock[y][x] = FOREST_STOCK; }   // les u lesní těžby
+  for (let y = 68; y <= 78; y++) for (let x = 49; x <= 56; x++) state.hgt[y][x] = 1;   // náhorní rovina s kanálem u řeky
   const rng = makeRng(7), put = (mode, x, y) => { startGhost(mode, { x, y }); return confirmGhost(); };
   const ind = (key, code, x, y, extra) => { setBuilding(x, y, code); state.inds[key].push({ x, y, lv: 1, ...extra }); };
   const bridge = (name, a, b, rail) => { const pl = planBridge(lineTiles(a, b), rail); note(name, pl.ok ? buildBridge(pl, 2) : pl.msg); };
@@ -193,6 +194,11 @@ export function buildTestWorld() {
   [[2, 56, 9, 4, 2], [3, 64, 23, 2, 4]].forEach(([id, hx, hy, w, h]) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { setBuilding(hx + i, hy + j, B.HOUSE); state.house[hy + j][hx + i] = id * 8 + 3; setHouseYear(hx + i, hy + j, 1900 + 3 * i + j); } });
   const docks = [[62, 37], [62, 72], [58, 7], [62, 24]].map(([x, y]) => { note('přístav ' + x + ',' + y, put('port', x, y)); return state.stations[state.stations.length - 1]; });
   if (docks.every(s => s.port) && !(typeof window !== 'undefined' && window.BT_LAB === true)) [[0, 1, 'wood'], [2, 3, 'pax']].forEach(([a, b, c]) => { const m = buyShip(state.depots.find(d => d.port && d.x === docks[a].x && d.y === docks[a].y), c); note('loď ' + c, /koupena/.test(m) ? 'Postaveno a kotví.' : m); state.trucks[state.trucks.length - 1].orders = [{ id: docks[a].id, full: false }, { id: docks[b].id, full: false }]; });
+  // ---- kanál na náhorní rovině (x 49–55, y 68–77, výška 1): do U, dva přístavy, loď a zvedací most se silnicí dolů k řece ----
+  [[[49, 69], [55, 69]], [[55, 70], [55, 76]], [[49, 76], [54, 76]]].forEach(([a, b], i) => note('kanál ' + (i + 1), commitLine('canal', { x: a[0], y: a[1] }, { x: b[0], y: b[1] })));
+  [[2, 70], [3, 74]].forEach(([id, y]) => { for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { setBuilding(52 + i, y + j, B.HOUSE); state.house[y + j][52 + i] = id * 8 + 3; setHouseYear(52 + i, y + j, 1905 + 3 * i + j); } });   // domky u obou přístavů, ať má loď koho vozit
+  { const l = [[50, 70], [50, 74]].map(([x, y]) => { note('přístav kanál ' + y, put('port', x, y)); return state.stations[state.stations.length - 1]; }); note('silnice nad kanálem', commitLine('road', { x: 49, y: 73 }, { x: 54, y: 73 })); note('silnice pod kanálem', commitLine('road', { x: 56, y: 73 }, { x: 58, y: 73 })); bridge('most přes kanál', { x: 54, y: 73 }, { x: 56, y: 73 }, false);
+    if (l.every(s => s.port) && !(typeof window !== 'undefined' && window.BT_LAB === true)) { const m = buyShip(state.depots.find(d => d.port && d.x === l[0].x && d.y === l[0].y), 'pax'); note('loď na kanálu', /koupena/.test(m) ? 'Postaveno a kotví.' : m); state.trucks[state.trucks.length - 1].orders = l.map(s => ({ id: s.id, full: false })); } }
   // domy ve svahu všech směrů na severním kopci: ve 3D na nich jsou vidět podezdívky a schody (lab/world3d/plinth.js)
   { let n = 0; [[52, 7, 1], [53, 7, 2], [54, 7, 3], [57, 3, 4], [49, 4, 5], [54, 0, 3], [49, 7, 1], [57, 7, 2]].forEach(([x, y, type]) => { if (state.bld[y][x] || state.road[y][x] || state.rail[y][x] || state.tunnel[y][x] || state.pline[y][x] || state.map[y][x] !== T.GRASS) return; setBuilding(x, y, B.HOUSE); state.house[y][x] = type; setHouseYear(x, y, 1925); n++; }); note('domy ve svahu', 'postaveno ' + n); }
   // ---- ukázka domů všech podob (houseart.js): pole se vybere tak, aby na něm v některém roce vyšla právě tato podoba ----

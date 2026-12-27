@@ -12,7 +12,7 @@ const { chromium } = require('playwright'); const shot = process.argv[2];
   // 1) Testovací svět má přístavy a připravené lodě; nákladní i osobní něco vydělají a po celou dobu jsou na vodě
   let r = await p.evaluate(() => { const l = M.testworld.lastLog.filter(q => /přístav|loď/.test(q[0])), sh = S.trucks.filter(k => k.ship); sh.forEach(k => M.trucks.dispatchTruck(k)); let dry = 0, under = 0; for (let i = 0; i < 260; i++) { run(1); sh.forEach(k => { const x = Math.round(k.x), y = Math.round(k.y); if (S.map[y][x] !== M.config.T.WATER) dry++; if (S.bridge[y][x]) under++; }); }
     return { log: l.map(q => q[1]).filter(t => !/postaven|postaveno/i.test(t)), n: sh.length, dry, under, earned: sh.map(k => k.earned), trips: sh.map(k => k.odo) }; });
-  ok(!r.log.length && r.n === 2, 'Testovací svět: ' + JSON.stringify(r)); ok(r.dry === 0, 'loď byla na souši'); ok(r.under > 0, 'loď neproplula pod mostem'); ok(r.earned.every(e => e > 0), 'loď nevydělala: ' + r.earned); console.log('Testovací svět:', JSON.stringify(r));
+  ok(!r.log.length && r.n === 3, 'Testovací svět: ' + JSON.stringify(r)); ok(r.dry === 0, 'loď byla na souši'); ok(r.under > 0, 'loď neproplula pod mostem'); ok(r.earned.every(e => e > 0), 'loď nevydělala: ' + r.earned); console.log('Testovací svět:', JSON.stringify(r));
 
   // 2) stavba klepnutím přes nabídku Lodě a nákup v panelu přístavu
   await p.locator('#bar button', { hasText: 'Lodě' }).tap(); await p.waitForTimeout(150); ok(await p.locator('#tb button[title="Přístav"]').isVisible(), 'v nabídce Lodě chybí Přístav'); await p.locator('#tb button[title="Přístav"]').tap();
@@ -25,7 +25,7 @@ const { chromium } = require('playwright'); const shot = process.argv[2];
 
   // 3) uložení a načtení za plavby
   r = await p.evaluate(() => { const f = () => S.trucks.filter(k => k.ship).map(k => [k.id, +k.x.toFixed(3), +k.y.toFixed(3), k.load, k.out, k.earned]); const a = JSON.stringify(f()), e0 = S.trucks.filter(k => k.ship && k.out).reduce((s, k) => s + k.earned, 0); M.saves.saveGame(0); run(20); M.saves.loadGame(0); const same = JSON.stringify(f()) === a, ports = S.stations.filter(s => s.port && s.dock).length; S.paused = false; S.money = 5e6; run(200); return { same, ports, more: S.trucks.filter(k => k.ship && k.out).reduce((s, k) => s + k.earned, 0) - e0 }; });
-  ok(r.same && r.ports === 5 && r.more > 0, 'uložení a načtení: ' + JSON.stringify(r));
+  ok(r.same && r.ports === 7 && r.more > 0, 'uložení a načtení: ' + JSON.stringify(r));
 
   // 4) zbourání cílového přístavu za provozu: lodě se vrátí domů, domovský přístav zbourat nejde; po obnovení se trasa vrátí
   r = await p.evaluate(() => { const k = S.trucks.find(k => k.ship && k.cargo === 'wood' && k.out), id = o => S.stations.find(s => s.id === o.id), a = id(k.orders[0]), c = id(k.orders[1]), D = M.buildings, n = S.stations.length, own = D.demolish({ x: a.x, y: a.y }), kept = S.stations.length === n; while (!(k.path.length && k.oi % 2)) run(1); const far = D.demolish({ x: c.x, y: c.y }), gone = S.stations.length === n - 1; const back = k.returning; for (let i = 0; i < 400 && k.out; i++) run(1); const home = !k.out; put('port', c.x, c.y); return { own: !kept, ownMsg: own, far: gone, farMsg: far, back, home, orders: k.orders.length, dock: S.stations.length }; });

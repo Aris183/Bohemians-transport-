@@ -3,6 +3,7 @@ import { sandTile } from './sandpit3d.js';
 import { N, NY, T, B } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { isMouth, rawCorners, landCorners, inTunnel, tunnelAxis } from '../../src/world.js';
+import { isCanal } from '../../src/ships.js';
 import { landAt } from '../../src/countryside.js';
 import { cropCode } from './crops.js';
 import { Buf, FAR, BASE } from './buf.js';
@@ -16,7 +17,7 @@ const wetOrOut = (x, y) => !inM(x, y) ? isWater(Math.max(0, Math.min(N - 1, x)),
 // Barva trávy v rohu (x, y) mapy: skvrny, tmavší v lese, písek u vody, výš sušší. Společná pro všechna čtyři pole kolem rohu, takže přechody nemají hrany.
 export function cornerColor(x, y, c) {
   const n = noise(x / 7 + 3, y / 7) * 0.65 + noise(x / 2.4 + 50, y / 2.4) * 0.35; let w = 0, f = 0;
-  for (let j = -1; j <= 0; j++) for (let i = -1; i <= 0; i++) { const a = Math.max(0, Math.min(N - 1, x + i)), b = Math.max(0, Math.min(NY - 1, y + j)), t = state.map[b][a]; if (t === T.WATER) w++; else if (t === T.FOREST) f++; }
+  for (let j = -1; j <= 0; j++) for (let i = -1; i <= 0; i++) { const a = Math.max(0, Math.min(N - 1, x + i)), b = Math.max(0, Math.min(NY - 1, y + j)), t = state.map[b][a]; if (t === T.WATER) { if (!isCanal(a, b)) w++; } else if (t === T.FOREST) f++; }
   c[0] = 98; c[1] = 144; c[2] = 62; mix(c, 138, 164, 82, n); const h = hgt(x, y); if (h > 1) mix(c, 140, 150, 96, Math.min(0.5, (h - 1) * 0.07));
   if (f) mix(c, 66, 94, 46, f * 0.2); if (w === 4) { c[0] = 74; c[1] = 88; c[2] = 72; } else if (w) mix(c, 206, 190, 140, 0.45 + w * 0.12); return c;
 }
@@ -77,7 +78,18 @@ function bed(b, x, y) {
   }
   for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { const a = i0 + j * 3 + i; if ((i + j) % 2) { b.tri(a, a + 3, a + 1); b.tri(a + 1, a + 3, a + 4); } else { b.tri(a, a + 4, a + 1); b.tri(a, a + 3, a + 4); } }
 }
-export function ground(b, x0, y0, x1, y1) { b.sec = BASE; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (state.map[y][x] === T.WATER) bed(b, x, y); else tile(b, x, y); }
+// Pole kanálu: rovné dno a svislé kamenné zdi s římsou podél břehu. Kde navazuje na řeku, zakryje čelo šikmý břeh sousedního pole.
+const DEEP = 3.1, EDGE = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+function canal(b, x, y) {
+  const L = state.hgt[y][x] * LEV, F = L - DEEP, P = (u, h, v) => [(x + u) * M, h, (y + v) * M]; b.poly([P(0, F, 0), P(1, F, 0), P(1, F, 1), P(0, F, 1)], [0, 1, 0], '#4e5c4a', LAY.sand);
+  for (const [dx, dy] of EDGE) {
+    const wet = wetOrOut(x + dx, y + dy), n = [-dx, 0, -dy], at = (s, h, i = 0) => dx ? P(dx > 0 ? 1 - i : i, h, s) : P(s, h, dy > 0 ? 1 - i : i);
+    if (wet) { if (inM(x + dx, y + dy) && !isCanal(x + dx, y + dy)) for (const s of [0, 1]) { const cx = x + (dx ? +(dx > 0) : s), cy = y + (dx ? s : +(dy > 0)); if (!(wetOrOut(cx, cy) && wetOrOut(cx - 1, cy) && wetOrOut(cx, cy - 1) && wetOrOut(cx - 1, cy - 1))) b.poly([at(s, F), at(s, L), at(0.5, F)], n, '#8d8a72', LAY.sand); } continue; }
+    b.poly([at(0, F), at(1, F), at(1, L + 0.16), at(0, L + 0.16)], n, '#a39d90', LAY.stone);
+    b.poly([at(0, L + 0.16), at(1, L + 0.16), at(1, L + 0.16, 0.06), at(0, L + 0.16, 0.06)], [0, 1, 0], '#cdc5b2', LAY.concrete); b.poly([at(0, L - 0.3, 0.06), at(1, L - 0.3, 0.06), at(1, L + 0.16, 0.06), at(0, L + 0.16, 0.06)], n, '#bdb5a2', LAY.concrete); b.poly([at(0, L, 0), at(1, L, 0), at(1, L + 0.16, 0), at(0, L + 0.16, 0)], [dx, 0, dy], '#bdb5a2', LAY.concrete);
+  }
+}
+export function ground(b, x0, y0, x1, y1) { b.sec = BASE; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (isCanal(x, y)) canal(b, x, y); else if (state.map[y][x] === T.WATER) bed(b, x, y); else tile(b, x, y); }
 
 // Les z dálky: místo stromů zvlněný povrch korun (kreslí se, jen když jsou skutečné stromy vypnuté).
 export function canopy(b, x, y) {

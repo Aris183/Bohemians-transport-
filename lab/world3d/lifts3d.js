@@ -10,7 +10,7 @@ import { bridge, wire } from './ways.js';
 import { KIND } from './seekind.js';
 import { Buf, BASE, FINE } from './buf.js';
 import { LAY } from './tex.js';
-import { M, BED, deckY } from './land.js';
+import { M, LEV, BED, deckY } from './land.js';
 
 export const RISE = 7.6;   // o kolik metrů vyjede mostovka
 const LEG = 0.445, IN = 0.035, buf = new Buf(4096), dummy = new Object3D(), col = new Color();
@@ -26,7 +26,7 @@ export function towers(b, x, y, kind) {
   for (const e of [0, 1]) {
     if (e ? L.i !== L.len - 1 : L.i) continue; const t = e ? L.len - IN : IN, u = e ? L.len + 0.02 : -0.02, y0 = deckY(L.x0, L.y0, 0);
     b.sec = BASE; for (const s of [-LEG, LEG]) {   // sloup na kamenné patce
-      const q = at(L, t, s, 0); b.box(q[0] - r - 0.3, q[0] + r + 0.3, BED, y0 - 0.5, q[2] - r - 0.3, q[2] + r + 0.3, '#a39d90', { lay: LAY.stone });
+      const q = at(L, t, s, 0); b.box(q[0] - r - 0.3, q[0] + r + 0.3, BED + L.low * LEV, y0 - 0.5, q[2] - r - 0.3, q[2] + r + 0.3, '#a39d90', { lay: LAY.stone });
       b.box(q[0] - r, q[0] + r, y0 - 0.5, top, q[2] - r, q[2] + r, c.leg, { lay: c.lay, bottom: false });
     }
     const beam = (h, w, d) => { const p = at(L, t, -LEG, 0), q = at(L, t, LEG, 0), ex = L.dx ? d : -r, ez = L.dx ? -r : d; b.box(Math.min(p[0], q[0]) - ex, Math.max(p[0], q[0]) + ex, h, h + w, Math.min(p[2], q[2]) - ez, Math.max(p[2], q[2]) + ez, c.bar, { lay: c.lay, bottom: true }); };
