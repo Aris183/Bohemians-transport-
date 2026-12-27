@@ -15,7 +15,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2], bad = [
     });
     if (w === 844) {
       const r = await p.evaluate(() => {
-        const o = {}, L = J.jobOffers(K); o.list = L.map(q => [q.c, q.n, q.a.t, q.b.t, q.d, q.limit, q.pay]); o.same = JSON.stringify(J.jobOffers(K)) === JSON.stringify(L); o.ratio = L.map(q => q.pay / (q.n * C.RATE[T.RATE_KEY[q.c] || q.c] * C.FREIGHT_DIST(q.d))); o.none = S.trucks.filter(k => !J.canJob(k)).every(k => !J.jobOffers(k).length);
+        const o = {}, L = J.jobOffers(K); o.list = L.map(q => [q.c, q.n, q.a.t, q.b.t, q.d, q.limit, q.pay]); o.same = JSON.stringify(J.jobOffers(K)) === JSON.stringify(L); o.ratio = L.map(q => q.pay / (q.n * C.RATE[T.RATE_KEY[q.c] || q.c] * C.FREIGHT_DIST(q.d))); o.none = S.trucks.filter(k => !J.jobKind(k)).every(k => !J.jobOffers(k).length);
         const q = L.find(x => x.b.t !== 'town') || L[0]; o.kind = [q.c, q.b.t]; const m = S.inds[q.a.t].find(x => x.x === q.a.i && x.y === q.a.j), fld = T.SOURCE[q.c][2];
         // odkládání: podnik dává, co má, nic nepřidá
         m[fld] = 5; const s0 = sink(q), money = S.money, inc = S.fin.cur.jobs || 0; o.take = J.takeJob(K, q); o.have = [K.job.have, stock(q), K.job.due]; o.second = J.takeJob(S.trucks.find(k => k !== K && J.canJob(k)), L[1]); go(q.a); run(400); o.early = K.job.got; m[fld] = 100; J.jobsDaily(); o.ready = [K.job.have, stock(q), K.job.due > S.day];
