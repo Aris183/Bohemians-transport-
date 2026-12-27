@@ -7,15 +7,16 @@ import { M, LEV, WATER_Y, groundY, hash } from './land.js';
 import { BASE, FINE } from './buf.js';
 import { LAY } from './tex.js';
 
+const T = 11.4, FREE = LEV - WATER_Y;   // šířka koruny (m), po které vede silnice ze hry, a o kolik je nad horní hladinou: jako okolní země, o úroveň výš
 const C = '#b4b1a7', DARK = '#8f8c83', LIGHT = '#cbc8bd', RAIL = '#3a3f46', W = '#eef5f7', W2 = '#cfe2ea', STEEL = '#4f6470';
 // Přelivná část: počet polí podle šířky řeky a podélný řez od hřebene po odrazný práh.
 function shape(q) {
-  const T = 7, foot = q.lo - 3, H = q.hi - q.lo, top = q.hi + 2.6, out = h => T + (top - 3 - h) * 0.72, bays = Math.max(1, Math.min(4, Math.floor((q.river - 8) / 10.2))), bw = 8.4, pier = 1.8, sw = bays * bw + (bays + 1) * pier, roomy = q.river > sw + 24, s0 = roomy ? -sw / 2 - 11 : -sw / 2, sill = H > 6 ? q.hi - 3.4 : q.hi - 2.2, knee = Math.min(4, (sill - q.lo) * 0.45), e = Math.max(T + 1, out(q.lo + knee));
+  const foot = q.lo - 3, H = q.hi - q.lo, top = q.hi + FREE, out = h => T + (top - 3 - h) * 0.72, bays = Math.max(1, Math.min(4, Math.floor((q.river - 8) / 10.2))), bw = 8.4, pier = 1.8, sw = bays * bw + (bays + 1) * pier, roomy = q.river > sw + 24, s0 = roomy ? -sw / 2 - 11 : -sw / 2, sill = H > 6 ? q.hi - 3.4 : q.hi - 2.2, knee = Math.min(4, (sill - q.lo) * 0.45), e = Math.max(T + 1, out(q.lo + knee));
   const prof = [[0, foot], [0, sill - 1], [1, sill - 0.2], [2.4, sill], [4.4, sill - 0.12 * (sill - q.lo)], [6.4, sill - Math.min(2.4, 0.35 * (sill - q.lo))], [e - 1, q.lo + knee], [e + 2.6, q.lo + 0.9 * Math.min(1, knee / 2)], [e + 6, q.lo + 0.3], [e + 8.4, q.lo + 1.1], [e + 9, q.lo + 1], [e + 9, foot]];
   return { bays, bw, pier, sw, s0, s1: s0 + sw, sill, knee, prof, end: e + 9, roomy, open: bays < 3 ? [bays - 1] : [1, 2].slice(0, bays - 1) };
 }
 export function dam(b, q) {
-  const { dx, dz, half } = q, H = q.hi - q.lo, top = q.hi + 2.6, foot = q.lo - 3, T = 7, P = (a, s, h) => [q.x + dx * a - dz * s, h, q.z + dz * a + dx * s], N = (a, s, h) => [dx * a - dz * s, h, dz * a + dx * s];
+  const { dx, dz, half } = q, H = q.hi - q.lo, top = q.hi + FREE, foot = q.lo - 3, P = (a, s, h) => [q.x + dx * a - dz * s, h, q.z + dz * a + dx * s], N = (a, s, h) => [dx * a - dz * s, h, dz * a + dx * s];
   const face = (l, n, c, lay = LAY.concrete) => b.poly(l.map(p => P(...p)), N(...n), c, lay), B = (a0, a1, s0, s1, h0, h1, c, o) => { const p = P(a0, s0, 0), r = P(a1, s1, 0); b.box(Math.min(p[0], r[0]), Math.max(p[0], r[0]), h0, h1, Math.min(p[2], r[2]), Math.max(p[2], r[2]), c, o); };
   const conc = { lay: LAY.concrete }, out = h => T + (top - 3 - h) * 0.72, { bays, bw, pier, sw, s0, s1, sill, knee, prof, end, open: gates } = shape(q);   // out = jak daleko po proudu je vzdušní líc ve výšce h
   b.sec = BASE;
@@ -36,14 +37,14 @@ export function dam(b, q) {
     if (side) B(end - 0.6, end, a, a + pier, foot, q.lo + 0.9 + knee * 0.7, LIGHT, conc);
   }
   for (let k = 0; k < bays; k++) {   // stavidla: dvě zavřená, dvě vytažená s vodou
-    const a = s0 + pier + k * (bw + pier), open = gates.includes(k), tall = Math.min(4, top - sill - 0.4), g = open ? sill + 2.2 : sill - 0.3; B(1.6, 2, a, a + bw, g, g + tall, STEEL); b.sec = FINE; for (const h of [0.15, 0.5, 0.85]) B(2, 2.4, a, a + bw, g + h * tall - 0.12, g + h * tall + 0.12, '#3c4d57'); b.sec = BASE;
+    const a = s0 + pier + k * (bw + pier), open = gates.includes(k), tall = Math.min(4, top - sill - 0.4), g = open ? sill + 2.2 : sill - 0.3; B(-0.9, -0.5, a, a + bw, g, g + tall, STEEL); b.sec = FINE; for (const h of [0.15, 0.5, 0.85]) B(-1.2, -0.9, a, a + bw, g + h * tall - 0.12, g + h * tall + 0.12, '#3c4d57'); b.sec = BASE;
     if (!open) continue;
     for (let j = 4; j < 9; j++) { const p = prof[j - 1], r = prof[j], n = 9; for (let m = 0; m < n; m++) { const u = a + bw * m / n, w = a + bw * (m + 1) / n, y = 0.35 + (m * 7 % 5) * 0.09; face([[p[0], u, p[1] + y], [p[0], w, p[1] + y], [r[0], w, r[1] + y], [r[0], u, r[1] + y]], [p[1] - r[1], 0, r[0] - p[0]], (m * 5 + j) % 3 ? W : W2, LAY.plain); } }
   }
   for (const g of gates) for (let k = 0; k < 13; k++) { const s = s0 + pier + g * (bw + pier) + ((k * 37) % 100) / 100 * bw, a = end + 0.6 + ((k * 53) % 100) / 100 * 9, w = 0.8 + (k * 17 % 10) / 8 * (1 - (a - end) / 14), h = q.lo + 0.05 + 0.008 * k; face(Array.from({ length: 12 }, (_, t) => [a + Math.cos(t * 0.5236) * w * (1.8 + (t * k % 3) * 0.2), s + Math.sin(t * 0.5236) * w, h]), [0, 0, 1], k % 3 ? W : W2, LAY.plain); }   // pěna pod přelivem
   // Koruna: silnice, mostovka přes přelivy, zábradlí, lampy a dvě věže se zdviží stavidel
   B(0, T, s0, s1, top - 0.9, top, LIGHT, { ...conc, top: '#7d7d7a', topLay: LAY.plain }); for (const a of [0, T]) B(a - 0.35, a + 0.35, -half, half, top, top + 0.35, LIGHT, conc);
-  b.sec = FINE; for (const a of [0, T]) { for (let s = -half; s <= half; s += 3) B(a - 0.05, a + 0.05, s - 0.05, s + 0.05, top + 0.35, top + 1.3, RAIL); for (const h of [0.8, 1.25]) B(a - 0.04, a + 0.04, -half, half, top + h, top + h + 0.08, RAIL); } for (let s = -half + 3; s < half - 3; s += 6) B(T / 2 - 0.08, T / 2 + 0.08, s, s + 3, top + 0.01, top + 0.04, '#e8e6dc');
+  b.sec = FINE; for (const a of [0, T]) { for (let s = -half; s <= half; s += 3) B(a - 0.05, a + 0.05, s - 0.05, s + 0.05, top + 0.35, top + 1.3, RAIL); for (const h of [0.8, 1.25]) B(a - 0.04, a + 0.04, -half, half, top + h, top + h + 0.08, RAIL); } 
   for (let s = -half + 8; s < half; s += 18) { B(T - 0.1, T + 0.1, s - 0.1, s + 0.1, top, top + 6, RAIL); B(T - 1.8, T + 0.1, s - 0.12, s + 0.12, top + 5.9, top + 6.1, RAIL); } b.sec = BASE;
   for (const s of [s0 + pier / 2, s1 - pier / 2]) { B(-4.6, -0.4, s - 2.4, s + 2.4, foot, top + 5, LIGHT, { ...conc, top: '#6d6a63' }); B(-5, 0, s - 2.8, s + 2.8, top + 5, top + 5.5, DARK, conc); b.sec = FINE; for (const e of [-1.1, 1.1]) B(-0.4, -0.33, s + e - 0.6, s + e + 0.6, top + 1.4, top + 3.6, '#2f4452'); b.sec = BASE; }
   // Strojovna elektrárny u paty hráze s výtoky z turbín
@@ -85,12 +86,12 @@ function rapids(b, q, w, dug) {
 }
 // Staveniště: zeď po blocích roste od krajů, voda zatím odtéká prostředkem; bednění, jeřáby a cesta pro materiál.
 function works(b, q, w, step) {
-  const { P } = axes(q), foot = q.lo - 3, top = q.hi + 2.6, r = q.river / 2, SH = 2.5, box = (a0, a1, s0, s1, h0, h1, c, o) => { const p = P(a0, s0, 0), e = P(a1, s1, 0); b.box(Math.min(p[0], e[0]), Math.max(p[0], e[0]), h0, h1, Math.min(p[2], e[2]), Math.max(p[2], e[2]), c, o); };
+  const { P } = axes(q), foot = q.lo - 3, top = q.hi + FREE, r = q.river / 2, SH = 2.5, box = (a0, a1, s0, s1, h0, h1, c, o) => { const p = P(a0, s0, 0), e = P(a1, s1, 0); b.box(Math.min(p[0], e[0]), Math.max(p[0], e[0]), h0, h1, Math.min(p[2], e[2]), Math.max(p[2], e[2]), c, o); };
   const n = Math.max(4, Math.round(q.half * 2 / 9)), W0 = q.half * 2 / n; b.sec = BASE;
   for (let i = 0; i < n; i++) {
     const a = -q.half + i * W0, mid = Math.abs(a + W0 / 2) < Math.max(5, r * 0.4), h = mid ? foot : Math.min(top, foot + (top - foot) * ([0, 0.55, 0.7, 0.85, 1][step] + hash(i, w.x) * 0.14 - 0.05)); if (h <= foot + 0.5) continue;
-    for (let y = foot, k = 0; y < h; y += 3, k++) { const y1 = Math.min(h, y + 3), T = 7 + Math.max(0, top - 3 - y1) * 0.72; box(0, T + SH, a + 0.05, a + W0 - 0.05, y, y1, k % 2 ? C : LIGHT, { lay: LAY.concrete }); }
-    const T = 7 + Math.max(0, top - 3 - h) * 0.72; if (h < top - 0.1) { b.sec = FINE; for (const e of [0, T + SH]) box(e - 0.12, e + 0.12, a + 0.2, a + W0 - 0.2, h - 0.6, h + 1.5, '#b98d58', { lay: LAY.wood }); for (let u = 1; u < W0; u += 1.3) for (const e of [1, T - 1]) box(e - 0.05, e + 0.05, a + u, a + u + 0.1, h, h + 0.9, '#6b4a34'); b.sec = BASE; }
+    for (let y = foot, k = 0; y < h; y += 3, k++) { const y1 = Math.min(h, y + 3), B1 = T + Math.max(0, top - 3 - y1) * 0.72; box(0, B1 + SH, a + 0.05, a + W0 - 0.05, y, y1, k % 2 ? C : LIGHT, { lay: LAY.concrete }); }
+    const B1 = T + Math.max(0, top - 3 - h) * 0.72; if (h < top - 0.1) { b.sec = FINE; for (const e of [0, B1 + SH]) box(e - 0.12, e + 0.12, a + 0.2, a + W0 - 0.2, h - 0.6, h + 1.5, '#b98d58', { lay: LAY.wood }); for (let u = 1; u < W0; u += 1.3) for (const e of [1, B1 - 1]) box(e - 0.05, e + 0.05, a + u, a + u + 0.1, h, h + 0.9, '#6b4a34'); b.sec = BASE; }
   }
   for (const s of [-q.half * 0.55, q.half * 0.5]) { const y = top + 13, p = (a, v, h) => P(a, s + v, h), beam = (u, v, t, c) => b.beam(...u, ...v, t, c); beam(p(-3, 0, foot), p(-3, 0, y), 1.1, '#c98a2b'); beam(p(-9, 0, y - 1.5), p(19, 0, y - 1.5), 0.8, '#c98a2b'); box(-9.5, -7, s - 1, s + 1, y - 3.6, y - 1.6, DARK); b.sec = FINE; beam(p(-3, 0, y + 3), p(17, 0, y - 1.2), 0.15, RAIL); beam(p(-3, 0, y + 3), p(-8, 0, y - 1.2), 0.15, RAIL); beam(p(-3, 0, y), p(-3, 0, y + 3), 0.4, '#c98a2b'); beam(p(11, 0, y - 1.5), p(11, 0, top + 4), 0.1, RAIL); box(10, 12, s - 0.8, s + 0.8, top + 2.4, top + 4, LIGHT); b.sec = BASE; }
 }

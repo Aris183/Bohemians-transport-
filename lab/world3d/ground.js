@@ -3,6 +3,7 @@ import { sandTile } from './sandpit3d.js';
 import { N, NY, T, B } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { isMouth, isWallRamp, rawCorners, landCorners, inTunnel, tunnelAxis } from '../../src/world.js';
+import { crownAt } from '../../src/zones.js';
 import { isCanal } from '../../src/ships.js';
 import { laneAt } from '../../src/locks.js';
 import { DEEP, lockTile } from './locks3d.js';
@@ -48,9 +49,11 @@ function mouth(b, x, y, lay) {
   for (const k of [-1, 1]) { const s = 0.5 + k * CUT, a = g(0, s + k * e), d = g(1, s + k * e); if (Math.max(a, d) < h + 0.1) continue; b.poly([P(0, s, h - 0.3), P(1, s, h - 0.3), P(1, s, d + 0.12), P(0, s, a + 0.12)], ax ? [0, 0, -k] : [-k, 0, 0], '#b9ae98', LAY.stone); b.beam(...P(0, s, a + 0.15), ...P(1, s, d + 0.15), 0.42, '#cfc5ae'); }
 }
 // Rohy povrchu pole i se základem (v hladinách).
-const surface = (x, y) => { const f = floorLevel(x, y); return f >= 0 ? [f, f, f, f] : landCorners(x, y); };
+// Pod silnicí na koruně přehrady zůstává země, jaká je: zeď pod ní kreslí dam3d.js.
+const floorOf = (x, y) => crownAt(x, y) ? -1 : floorLevel(x, y), cornersOf = (x, y) => crownAt(x, y) ? rawCorners(x, y) : landCorners(x, y);
+const surface = (x, y) => { const f = floorOf(x, y); return f >= 0 ? [f, f, f, f] : cornersOf(x, y); };
 function tile(b, x, y) {
-  const bl = state.bld[y][x], f = floorLevel(x, y), c = f >= 0 ? [f, f, f, f] : landCorners(x, y), forest = state.map[y][x] === T.FOREST && !bl, flat = f >= 0, ramp = !flat && isWallRamp(x, y); let lay = forest ? LAY.forest : LAY.grass, own = null, turn = false, code = 255;
+  const bl = state.bld[y][x], f = floorOf(x, y), c = f >= 0 ? [f, f, f, f] : cornersOf(x, y), forest = state.map[y][x] === T.FOREST && !bl, flat = f >= 0, ramp = !flat && isWallRamp(x, y); let lay = forest ? LAY.forest : LAY.grass, own = null, turn = false, code = 255;
   for (let i = 0; i < 4; i++) { cornerColor(x + CX[i], y + CY[i], C[i]); if (flat) { NN[i][0] = 0; NN[i][1] = 1; NN[i][2] = 0; } else if (ramp) { const p = (c[0] - c[1]) * LEV / M, q = (c[0] - c[3]) * LEV / M, l = Math.hypot(p, 1, q); NN[i][0] = p / l; NN[i][1] = 1 / l; NN[i][2] = q / l; } else cornerNormal(x + CX[i], y + CY[i], NN[i]); }
   if (bl === B.SANDPIT && sandTile(b, x, y, cornerColor)) return;   // jáma pískovny má vlastní povrch
   const sy = bl === B.PLAZA || bl === B.SIGHT ? sightYard(x, y) : null; if (sy) { lay = LAY[sy[0]]; own = sy[1]; } else if (bl && YARD[bl]) { lay = LAY[YARD[bl][0]]; own = YARD[bl][1]; } else if (bl === B.HOUSE) { if (state.house[y][x] % 8 === 4 || state.house[y][x] % 8 === 5) { lay = LAY.concrete; own = '#a8a496'; } else for (let i = 0; i < 4; i++) mix(C[i], ...TOWN_GRASS, 0.5); }

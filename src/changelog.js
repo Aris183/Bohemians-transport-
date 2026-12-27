@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.243', d: '27. 12. 2026', name: 'Silnice přes přehradu', items: [
+    'Po koruně každé hotové <b>hráze</b> vede silnice. Stačí na ni na obou koncích navázat vlastní silnicí a auta i autobusy jezdí na druhý břeh.',
+    'Silnice po hrázi nic nestojí a zbourat nejde. Do stran je zábradlí, takže z ní nespadneš.',
+    'V Testovacím světě jezdí auto přes hráz a most pod ní pořád dokola.',
+  ] },
   { v: '0.242', d: '27. 12. 2026', name: 'Opravdové přehrady', items: [
     'Přehrady na <b>skutečných mapách</b> mají vysokou betonovou <b>hráz</b> s přelivy, padající vodou a cestou na koruně. Hladina nad ní je o 1 až 3 úrovně výš než řeka pod ní.',
     'Slapy, Orlík a Lipno na sebe navazují jako schody, Vltava nad každou z nich teče výš.',

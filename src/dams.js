@@ -4,6 +4,7 @@ import { N, NY, T } from './config.js';
 import { state, notify } from './state.js';
 import { waterChanged } from './ships.js';
 import { touchPower } from './power.js';
+import { layCrowns } from './hraze.js';
 import { tilesOf, dayText, wallAt } from './zones.js';
 
 export const NOTICE = 720, FILL_DAYS = 30, FILL_STEP = 5;   // kolik dní předem se přehrada ohlásí; za kolik dní se napustí a po kolika dnech voda stoupne
@@ -42,7 +43,7 @@ function step(d) {
 export function damNow(name) { const d = (state.dams || []).find(q => q.name === name); if (d && d.st < 2) { d.st = 1; d.told = 2; d.due = state.day; state.redraw = true; } }
 // Jednou za herní den.
 export function damsDaily() {
-  if (!state.dams) return;
+  if (state.walls) layCrowns(); if (!state.dams) return;
   for (const d of state.dams) {
     const to = d.due - state.day;
     if (d.st === 3) { if (d.left && state.day % 30 === 0) { { const lv = levelsOf(area(d), d); flood(d.left.filter(k => canFlood(k, lv))); } d.left = d.left.filter(k => state.map[Math.floor(k / N)][k % N] !== T.WATER); if (!d.left.length) delete d.left; } continue; }
@@ -51,7 +52,7 @@ export function damsDaily() {
       notify('🌊 <b>Postaví se přehrada ' + d.name + '.</b> Údolí (' + fields(tilesOf(d).length) + ') se začne zaplavovat ' + dayText(d.due) + '. Hranice je vyznačená v krajině i na mapě a stavět se tam už nesmí.' + (n ? ' Polí, na kterých teď něco stojí: <b>' + n + '</b>. Přelož to včas jinam.' : ''));
     }
     if (d.st === 1 && to > 0 && ((d.told === 0 && to <= 360) || (d.told === 1 && to <= 60))) { d.told = to <= 60 ? 2 : 1; const n = inWay(d); notify('🌊 Do zaplavení údolí přehrady <b>' + d.name + '</b> zbývá ' + (to > 60 ? 'rok' : to + ' dní') + '.' + (n ? ' Polí, na kterých pořád něco stojí: <b>' + n + '</b>.' : ' Údolí je prázdné.')); }
-    if (d.st === 1 && to <= 0) { d.st = 2; notify('🌊 Přehrada <b>' + d.name + '</b> se začíná napouštět.'); }
+    if (d.st === 1 && to <= 0) { d.st = 2; notify('🌊 Přehrada <b>' + d.name + '</b> se začíná napouštět.' + ((state.walls || []).some(w => w.name === d.name) ? ' Po hrázi vede silnice, stačí na ni na obou koncích navázat.' : '')); }
     if (d.st === 2 && -to % FILL_STEP === 0) step(d);
   }
 }

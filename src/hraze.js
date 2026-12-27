@@ -17,6 +17,13 @@ let base = null; export const floorAt = (x, y) => base ? base[y * (N + 1) + x] :
 // Pole, která zeď zabírá: řada zdi a patka pod ní.
 export function wallTiles(w, apron = APRON) { const out = []; for (let i = 0; i < w.n; i++) for (let a = 0; a <= apron; a++) out.push(w.ax === 'x' ? { x: w.x + a * w.d, y: w.y + i } : { x: w.x + i, y: w.y + a * w.d }); return out; }
 
+// Silnice po koruně hotové hráze: ulice (nestojí údržbu a nejde zbourat) na rovném základu o úroveň výš než nádrž, stejně jako okolní země, v celé délce zdi. Na koncích na ni hráč naváže svou silnicí. Vrací true, když ji položila.
+export function layCrown(w) {
+  const row = wallTiles(w, 0); if (row.every(t => state.road[t.y][t.x])) return false;
+  for (const { x, y } of row) { state.map[y][x] = T.GRASS; state.stock[y][x] = 0; state.road[y][x] = 2; state.fnd[y][x] = w.hi + 2; } state.redraw = true; return true;
+}
+export function layCrowns() { for (const w of state.walls || []) if (damStage(w) > BUILD) layCrown(w); }
+
 // Jak je hráz daleko: 0 = peřeje, 1 až BUILD = zeď roste, BUILD + 1 = hotová přehrada.
 export const BUILD = 4, YARD = 720;
 export function damStage(w) {
@@ -83,6 +90,8 @@ function pond(k) {
   for (let i = 0; i < q.length; i++) { const x = q[i] % N, y = Math.floor(q[i] / N); if (!x || !y || x === N - 1 || y === NY - 1 || q.length > 600) return null; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const n = (y + b) * N + x + a; if (wetAt(x + a, y + b) && !out.has(n)) { out.add(n); q.push(n); } } }
   return out;
 }
+// Přisype zemi do výšky h v rohu k a kolem ní svah, kde by jinak vznikl sráz. Vodu nechá být.
+function heap(k, h, level, cut) { const W = N + 1, q = [[k, h]]; while (q.length) { const [c, v] = q.shift(), y = Math.floor(c / W), x = c % W; if (level[c] >= 0 || state.hgt[y][x] >= v) continue; state.hgt[y][x] = v; around(c, n => { if (!cutBy(cut, c, n)) q.push([n, v - 1]); }); } }
 // Najde místa hrází pro přehrady z lakes (data mapy) a zvedne řeky nad nimi. tileAt(šířka, délka) → pole mapy.
 export function raiseDams(lakes, tileAt) {
   const tiles = new Int8Array(N * NY), walls = [], gates = new Set(), lost = [];
@@ -104,6 +113,8 @@ export function raiseDams(lakes, tileAt) {
   for (let k = 0; k < up.length; k++) up[k] = level[k] >= 0 ? level[k] : Math.min(up[k], roof[k]);
   let q = []; const get = k => H[Math.floor(k / W)][k % W], set = (k, v) => { H[Math.floor(k / W)][k % W] = v; };
   for (let k = 0; k < up.length; k++) { if (up[k]) set(k, level[k] >= 0 ? level[k] : Math.min(roof[k], up[k] + get(k))); q.push(k); }
+  // Konce zdi: na obou koncích je země přesně ve výšce koruny (o úroveň výš než nádrž), aby na ni šla napojit silnice. Kde je vyšší, prokope se zářez, kde je pod hrází nižší, přisype se.
+  for (const w of walls) for (let i = 0; i <= w.n; i++) for (const s of [0, 1]) { const x = w.ax === 'x' ? w.x + s : w.x + i, y = w.ax === 'x' ? w.y + i : w.y + s, k = y * W + x, h = w.hi + 1; if (level[k] < 0 && (H[y][x] > h || !i || i === w.n)) { if (H[y][x] < h) heap(k, h, level, cut); H[y][x] = h; } }
   while (q.length) { const next = new Set(); for (const k of q) { const v = get(k); around(k, n => { if (get(n) > v + 1 && !cutBy(cut, k, n)) { set(n, v + 1); next.add(n); } }); } q = [...next]; }   // srázy se srovnají dolů, jen u zdi zůstane skok
   for (const w of walls) for (const t of wallTiles(w)) if (state.map[t.y][t.x] !== T.WATER) { state.map[t.y][t.x] = T.GRASS; state.stock[t.y][t.x] = 0; }
   state.walls = walls; return lost;

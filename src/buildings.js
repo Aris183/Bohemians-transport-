@@ -3,7 +3,7 @@
 import { czk } from './currency.js';
 import { AIR, B, CITY, T, DAY_TICKS, COST, CARGO, DEMOLISH_COST, BRIDGES, bridgeType, N, NY, SIZE, bldH, isAirport, STATION_TYPES, KEEP_CLEAR_DAYS, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, INDUSTRY_TYPES, SAND, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, QUARRY_STOCK_MAX, FARM_STOCK_MAX, IRON_STOCK_MAX, STEEL_STOCK_MAX, GOODS_STOCK_MAX, WELL_STOCK_MAX, TOWER_STOCK_MAX, WATER_PER_POP, shaftCost, industryOfCode, wagonsFit, POWER_USE, RENEW, renewOf } from './config.js';
 import { state, notify } from './state.js';
-import { doomed, zoneNote } from './zones.js';
+import { doomed, zoneNote, crownAt } from './zones.js';
 import { book } from './finance.js';
 import { planWire, commitWire, dropWire } from './wire.js';
 import { airportUsed, airportNote } from './airtraffic.js';
@@ -630,7 +630,7 @@ export function inspectDemolish(t, fromDrag) {
   } else if (state.tunnel[t.y][t.x]) kind = 'tunnel';
   else if (state.rail[t.y][t.x]) kind = 'rail';  // i šikmá (rail 2)
   else if (state.road[t.y][t.x] === 2 && !(fromDrag && state.pline[t.y][t.x])) {   // ulice města: klepnutím, nebo rovným tahem, který na ulici začal (fromDrag.street); obdélník ji nechá být
-    if (fromDrag && !fromDrag.street) return { ok: false, msg: '' };
+    if (crownAt(t.x, t.y)) return { ok: false, msg: fromDrag ? '' : 'Silnice po <b>hrázi přehrady</b> se zbourat nedá.' }; if (fromDrag && !fromDrag.street) return { ok: false, msg: '' };
     const s = streetDemolition(t.x, t.y, fromDrag ? fromDrag.n || 0 : 0); if (!s.ok) return s; kind = 'street';
   }
   else if (state.road[t.y][t.x] === 1) kind = 'road';

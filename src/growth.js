@@ -2,6 +2,7 @@
 // Další zboží se přidá řádkem v NEEDS a voláním noteTown.
 import { B, N, T, DAY_TICKS, TOWN_R_MAX, TOWN_SIZES, NEEDS, GROWTH_GROUPS, GROWTH_DECAY, GROWTH_IDLE_DAYS, GROWTH_BASE_DAYS, GROWTH_MIN_DAYS, GROWTH_AMOUNT_CAP, GROWTH_AMOUNT_W, GROWTH_SIZE, GROWTH_NEW_HOUSE, BRICK_HOUSE } from './config.js';
 import { state, notify } from './state.js';
+import { crownAt } from './zones.js';
 import { inMap, isFlat, setBuilding, tileCorners, streetEnd } from './world.js';
 import { housePop, pickType, usable, street, setHouseYear } from './towns.js';
 import { civic, hasChurch, mayRise, newType } from './squares.js';
@@ -106,7 +107,7 @@ function growTown(t) {
 function extendStreet(t) {
   const ends = [], R = Math.min(TOWN_R_MAX, t.r + 1);
   for (let b = t.y - R; b <= t.y + R; b++) for (let a = t.x - R; a <= t.x + R; a++) {
-    if (!inMap(a, b) || state.road[b][a] !== 2) continue;
+    if (!inMap(a, b) || state.road[b][a] !== 2 || crownAt(a, b)) continue;
     const d = Math.hypot(a - t.x, b - t.y); if (d > R) continue;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const fx = a + dx, fy = b + dy, bx = a - dx, by = b - dy;
@@ -132,7 +133,7 @@ function extendStreet(t) {
 function branchStreet(t) {
   const R = Math.min(TOWN_R_MAX - 3, t.r + 1), cands = [], rd = (x, y) => inMap(x, y) && state.road[y][x];
   for (let b = t.y - R; b <= t.y + R; b++) for (let a = t.x - R; a <= t.x + R; a++) {
-    if (state.road[b]?.[a] !== 2 || Math.hypot(a - t.x, b - t.y) > R || !isFlat(a, b)) continue;
+    if (state.road[b]?.[a] !== 2 || Math.hypot(a - t.x, b - t.y) > R || !isFlat(a, b) || crownAt(a, b)) continue;
     for (const [ax, ay] of [[1, 0], [0, 1]]) {   // osa ulice; kolmé směry jsou ± (ay, ax)
       if (state.road[b - ay]?.[a - ax] !== 2 || state.road[b + ay]?.[a + ax] !== 2) continue;   // přímý úsek
       for (const sg of [1, -1]) {
