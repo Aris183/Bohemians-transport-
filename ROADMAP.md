@@ -411,6 +411,7 @@ Ve hře jen lokomotivy ČSD 363 a řada 380. Zbytek (Avia A20–A31, Škoda 1203
 - **Chodníky v centru měst (0.238):** *hotovo* ve 3D světě. *Známé:* průjezdná zastávka a přejezd chodník nemají.
 - **Jednosměrné a čtyřproudové silnice (0.239):** *hotovo* ve 3D světě, bez rychlostních limitů (rozhodnuto). *Známé:* na 2D mapě směr není vidět a nástroj tam není; město svoje ulice jednosměrné samo nedělá.
 - **Řeky níž než krajina (0.240):** *hotovo* na všech nových mapách, náhodných i skutečných. *Známé:* údolí budoucí přehrady je do napuštění ve výšce hladiny; výšky 0 a 1 splynuly v jednu, krajina je o něco rovnější; Testovací svět má řeku po staru.
+- **Velké Československo 2048 × 1024 (0.241):** *hotovo*, vedle původní velikosti. *Známé:* Příběh zatím běží jen na menší mapě; Slezská Harta má jen pár polí (hledání údolí ji nenajde, stejně jako na menší mapě); na telefonu neověřeno.
 - **Provoz v zatáčce, stopy a mosty (0.237):** *hotovo*. *Známé:* kdo stojí v ostrém rohu napříč, do protisměru opravdu zasahuje a auta počkají.
 - **Potvrzení bourání a dlouhých tahů (0.236):** *hotovo* ve 3D světě. *Známé:* záložní 2D mapa bourá dál rovnou.
 - **Města dál od sebe (0.235):** *hotovo.* *Možný další krok (nerozhodnuto):* mapa 2048 × 1024. Zkusmo vznikla a běžela (PC: vznik 10 s, paměť asi 340 až 380 MB, uložení 0,5 MB), nejistá je paměť telefonu.

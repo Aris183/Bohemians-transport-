@@ -4,7 +4,7 @@ import { WebGLRenderer, Scene, Fog, Vector3 } from '../vendor/three.min.js';
 import { NY, N, setMapSize, MAP_SIZES, DEFAULT_SIZE, TERRAINS, TOWN_COUNTS, INDUSTRY_COUNTS, WATER_COUNTS } from '../../src/config.js';
 import { state, resetGame } from '../../src/state.js';
 import { generateWorld } from '../../src/generation.js';
-import { loadReal, isRealKind } from '../../src/cesko.js';
+import { loadReal, isRealKind, REAL_MAPS } from '../../src/cesko.js';
 import { buildTestWorld, TEST_SIZE } from '../../src/testworld.js';
 import { update } from '../../src/gameLoop.js';
 import { syncPrices } from '../../src/economy.js';
@@ -118,7 +118,7 @@ function tick() {
 // Co chce hráč spustit (adresu skládá src/menu.js): ?nova&size=…, ?test=rok, ?hra=pozice, ?prenos = hra předaná z hlavního menu, ?hned = Testovací svět pro testy. Nic z toho = zpět do hlavního menu.
 function wanted(u) {
   const one = (k, list, d) => (Object.keys(list).includes(u.get(k)) ? u.get(k) : d);
-  if (u.has('nova')) return { nova: true, size: MAP_SIZES.find(s => String(s) === u.get('size')) || DEFAULT_SIZE, terrain: isRealKind(u.get('terrain')) ? u.get('terrain') : one('terrain', TERRAINS, 'hills'), towns: one('towns', { ...TOWN_COUNTS, apart: 1 }, 'mid'), industry: one('industry', INDUSTRY_COUNTS, 'mid'), water: one('water', WATER_COUNTS, 'mid'), rivals: one('rivals', RIVAL_LEVELS, RIVAL_DEFAULT), diff: one('diff', LEVELS, DIFF_DEFAULT), story: u.has('pribeh') };
+  if (u.has('nova')) return { nova: true, size: isRealKind(u.get('terrain')) ? REAL_MAPS[u.get('terrain')].size : MAP_SIZES.find(s => String(s) === u.get('size')) || DEFAULT_SIZE, terrain: isRealKind(u.get('terrain')) ? u.get('terrain') : one('terrain', TERRAINS, 'hills'), towns: one('towns', { ...TOWN_COUNTS, apart: 1 }, 'mid'), industry: one('industry', INDUSTRY_COUNTS, 'mid'), water: one('water', WATER_COUNTS, 'mid'), rivals: one('rivals', RIVAL_LEVELS, RIVAL_DEFAULT), diff: one('diff', LEVELS, DIFF_DEFAULT), story: u.has('pribeh') };
   if (u.has('test')) return { test: true, year: +u.get('test') || undefined }; if (u.has('hra')) return { slot: u.get('hra') }; if (u.has('prenos')) { const text = takeCarry(); return text ? { text } : null; } return null;
 }
 loadSettings();
