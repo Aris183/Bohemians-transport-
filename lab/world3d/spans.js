@@ -59,8 +59,8 @@ let open = null;   // { done } = otevřený výběr
 export const asking = () => !!open;
 export function closeAsk() { if (!open) return; const d = open.done; open = null; el('span').hidden = true; document.body.classList.remove('asking'); d(); }
 function ask(title, rows, a, b, done) {
-  open = { done }; const box = el('span'); box.innerHTML = '<div><span>' + title + '</span><button class="x" aria-label="Zrušit, nic nestavět">✕</button></div>'; box.querySelector('.x').onclick = closeAsk;
-  for (const r of rows) { const b = document.createElement('button'); b.className = 'opt'; b.dataset.id = r.id; b.disabled = !!r.off; b.innerHTML = '<i>' + r.icon + '</i><span><b>' + r.name + '</b><small>' + (r.off || r.note) + '</small></span><strong>' + kc(r.cost) + '</strong>'; b.onclick = () => { b.blur(); const fn = r.go; closeAsk(); fn(); }; box.append(b); }
+  open = { done }; const box = el('span'); box.innerHTML = '<div><span>' + title + '</span><button class="x" aria-label="Zrušit, nic se nestane">✕</button></div>'; box.querySelector('.x').onclick = closeAsk;
+  for (const r of rows) { const b = document.createElement('button'); b.className = 'opt'; b.dataset.id = r.id; b.disabled = !!r.off; b.innerHTML = '<i>' + r.icon + '</i><span><b>' + r.name + '</b><small>' + (r.off || r.note) + '</small></span><strong>' + (r.cost < 0 ? '+' + kc(-r.cost) : kc(r.cost)) + '</strong>'; b.onclick = () => { b.blur(); const fn = r.go; closeAsk(); fn(); }; box.append(b); }
   box.hidden = false; document.body.classList.add('asking');
   const r = S3.rig, px = t => project((t.x + 0.5) * M, groundY(t.x + 0.5, t.y + 0.5), (t.y + 0.5) * M, {}), q = box.getBoundingClientRect(); if (r.w > r.h) r.bring([px(a), px(b)], 215, 80, q.left - 25, r.h - 45); else r.bring([px(a), px(b)], 40, 120, r.w - 40, q.top - 30);   // celá trasa zůstane vedle výběru vidět
 }
@@ -70,6 +70,10 @@ export function askBridge(o, build, done) {
   ask('<b>' + (many ? o.runs.length + ' mosty' : 'Most') + '</b> · ' + fields(n) + (dry ? ' vody' : '') + (o.fresh ? '<small>cena i s ' + (o.rail ? 'kolejí' : 'silnicí') + ' na souši</small>' : '') + (o.runs.some(r => r.water.some(t => isWater(t.x, t.y))) ? '<small>' + kindNote((o.runs.find(r => r.kind === 'lift') || o.runs[0]).kind, o.rail) + '</small>' : ''), o.options.map(q => { const br = bridgeType(q.id); return { id: q.id, icon: br.icon, name: br.name, cost: q.total, note: br.speed < 1 ? who + ' na ' + Math.round(br.speed * 100) + ' % rychlosti' : 'plná rychlost', off: !q.fits ? 'nejvýš ' + fields(br.max) + ', tady je ' + o.len : q.total > state.money ? 'chybí ' + kc(q.total - state.money) : '', go: () => build(q.id) }; }), o.a || o.runs[0].a, o.b || o.runs[0].b, done);
 }
 
+// Potvrzení s cenou: bourání (vždy) a dlouhý tah silnice nebo kolejí. o = { title, note, icon, name, cost, info }.
+export function askYes(o, plan, go, done) {
+  const l = plan.tiles; ask('<b>' + o.title + '</b>' + (o.note ? '<small>' + o.note + '</small>' : ''), [{ id: 'yes', icon: o.icon, name: o.name, cost: o.cost, note: o.info, off: '', go }], l[0], l[l.length - 1], done);
+}
 // Kanál přes svah: hra nabídne zdymadla a hráč potvrdí cenu (jako u mostu).
 export function askLock(plan, build, done) {
   const n = plan.locks, l = plan.tiles; ask('<b>' + (n > 1 ? n + ' zdymadla' : 'Zdymadlo') + '</b> · kanál ' + fields(l.filter(t => t.ok).length) + '<small>Loď v něm vystoupá nebo klesne o jednu výšku, vždy jen jedna naráz.</small>', [{ id: 'lock', icon: '🚪', name: 'Postavit kanál se zdymadl' + (n > 1 ? 'y' : 'em'), cost: plan.cost, note: 'údržba ' + kc(n * lockUpkeep()) + ' měsíčně', off: '', go: build }], l[0], l[l.length - 1], done);
