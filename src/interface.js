@@ -47,7 +47,7 @@ import { SUB_HELP, EXPORT_HELP, RENEW_HELP } from './power.js';
 
 // Co panely potřebují od stránky, která kreslí svět: 2D mapa (main.js) a 3D svět (lab/world3d/ops.js) předají při initUI své funkce, texty a pravidla panelů jsou společné.
 // find(x, y) = ukázat vozidlo, show(x, y) = ukázat stavbu, ride(k) = [text, funkce] tlačítka jízdy s vozidlem nebo null; nepovinné: say(html) = kam psát hlášky,
-// cab(k) = další tlačítko jízdy (3D: pohled z kabiny vedle sledování), build(nástroj) = zapnout stavění z panelu, pickStop(k, i) = vybrat i-tou zastávku trasy klepnutím do světa.
+// cab(k) = další tlačítko jízdy (3D: pohled z kabiny vedle sledování), jobs(k) = okno zakázek (3D), build(nástroj) = zapnout stavění z panelu, pickStop(k, i) = vybrat i-tou zastávku trasy klepnutím do světa.
 let page = { find() {}, show() {}, ride: () => null };
 const el = id => document.getElementById(id);
 const h = (tag, html, cls) => { const e = document.createElement(tag); if (html !== undefined) e.innerHTML = html; if (cls) e.className = cls; return e; };
@@ -443,7 +443,7 @@ function drawTruck(k) {
   else if (swapModel(k) && !swapFix(k)) { const m = swapModel(k), p = swapPrice(k), b = btn('♻️ Vyměnit za ' + m.name + ' (' + p + ' ' + czk() + ')', () => { const out = k.out; say(orderSwap(k) ? out ? vehName(k) + ' jede do depa na výměnu.' : vehName(k) + ' je teď <b>' + m.name + '</b>.' : 'Výměna se nepovedla, chybí peníze.'); refreshHud(); showTruck(k); }, 'wide'); b.disabled = state.money < p; tp.appendChild(b); }
   // vlaječka: zelená = jede podle trasy, červená = stojí v depu (jedoucí auto se pošle zpět)
   const ride = k.out && page.ride(k); if (ride) tp.appendChild(btn(ride[0], () => { ride[1](); if (state.truckSel === k) showTruck(k); }, 'wide'));   // 2D: pohled z kabiny, 3D: sledování kamerou
-  const cab = k.out && page.cab && page.cab(k); if (cab) tp.appendChild(btn(cab[0], cab[1], 'wide ok'));
+  const cab = k.out && page.cab && page.cab(k); if (cab) tp.appendChild(btn(cab[0], cab[1], 'wide ok')); const jobs = page.jobs && page.jobs(k); if (jobs) tp.appendChild(btn(jobs[0], jobs[1], 'wide'));
   if (k.out && parkedOut(k)) tp.appendChild(btn('👤 Zavolat řidiče', () => { const t = callDriver(k); if (t) say(t); showTruck(k); }, 'wide ok'));   // hráč ho nechal stát a odešel (walk.js)
   if (k.out && backLost(k)) tp.appendChild(btn('🛻 Odtáhnout do depa (' + COST.service + ' ' + czk() + ')', () => { say(towHome(k)); refreshHud(); showTruck(k); }, 'wide ok'));   // nepojízdné, nebo mimo silnici bez cesty (drive.js)
   if (k.out && !k.dead && !k.sink) {

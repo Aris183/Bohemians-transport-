@@ -1,5 +1,6 @@
 // Nabídka ☰ ve 3D světě: pauza, ukládání a načítání, nastavení, odchod do hlavního menu, první kroky a nabídka záložní 2D mapy na pomalém telefonu.
 // Výběr nové hry a kopie z 2D mapy jsou v hlavním menu (src/menu.js), sem se hráč dostane adresou svet.html?…
+import { openJobWindow } from '../../src/jobui.js';
 import { czk } from '../../src/currency.js';
 import { sizeName, N, INFLATION, RUNNING, BREAKDOWNS, HOLES } from '../../src/config.js';
 import { state } from '../../src/state.js';
@@ -43,7 +44,7 @@ export function to2d() { state.paused = true; keepGame(); if (carry(gameText()))
 // ---------- pauza ----------
 export function showMenu(note) {
   state.paused = true;
-  open('Pozastaveno', note || '', w => list(w, [['▶ Pokračovat', play, false, true], ['💾 Uložit hru', () => showSave()], ['📂 Nahrát hru', () => showLoad()], ['⚙️ Nastavení', () => showSet()], ['❓ Nápověda', openGuide], ['📰 Archiv novin', openPaper], ['📜 Zprávy (' + news.length + ')', showNews, !news.length], ['🚂 Nová hra', () => leave(HOME + '?nova')], ['🏠 Hlavní menu', () => leave()], ['🚪 Ukončit hru', () => leave(HOME + '?konec')]]));
+  open('Pozastaveno', note || '', w => list(w, [['▶ Pokračovat', play, false, true], ['📦 Zakázky', () => { play(); openJobWindow(null); }], ['💾 Uložit hru', () => showSave()], ['📂 Nahrát hru', () => showLoad()], ['⚙️ Nastavení', () => showSet()], ['❓ Nápověda', openGuide], ['📰 Archiv novin', openPaper], ['📜 Zprávy (' + news.length + ')', showNews, !news.length], ['🚂 Nová hra', () => leave(HOME + '?nova')], ['🏠 Hlavní menu', () => leave()], ['🚪 Ukončit hru', () => leave(HOME + '?konec')]]));
 }
 function showSave(note) {
   const put = i => showSave(saveGame(i) ? 'Uloženo do pozice ' + i + '.' : 'Uložení se nepodařilo. ' + FULL + 'Použij Uložit do souboru, nebo v hlavním menu → Uložené hry smaž 3D pozici, kterou nepotřebuješ.');

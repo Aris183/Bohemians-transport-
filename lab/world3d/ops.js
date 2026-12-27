@@ -18,6 +18,9 @@ import { S3, project } from './main.js';
 import { hint, height, showTile, message, closeWindow } from './ui.js';
 import { pickTool, openGroup, groupOpen } from './build.js';
 import { openRide } from './ride.js';
+import { jobKind } from '../../src/jobs.js';
+import { openJobWindow, jobHooks } from '../../src/jobui.js';
+import { dispatchTruck } from '../../src/trucks.js';
 import { initStory } from './story3.js';
 import { startCar } from '../../src/garage.js';
 import { showReach, placeAt } from './place.js';
@@ -114,10 +117,12 @@ export function resetOps() { endPick(false); news.length = 0; key = ''; syncUI()
 
 export function initOps(scene) {
   initStory(see);
+  const out = k => { if (!k.out) { const m = dispatchTruck(k); if (!k.out) return m || 'Auto teď nemůže vyjet z depa.'; } return ''; }; jobHooks({ out, ride: k => { const m = out(k); if (m) return m; closePanels(); openGroup(null); pickTool(null); openRide(k); return ''; }, show: (x, y) => { closePanels(); see(x + 0.5, y + 0.5); }, say: t => hint(t, 9) });
   initPanels({
     say: html => hint(html, 9), find: see, show: see, build: (mode, at) => { openGroup(null); pickTool(mode); if (at) { see(at.x + 1, at.y + 1); placeAt(at.x, at.y); } }, pickStop: startPick,
     ride: k => { const r = S3.rig, on = r.follow && r.follow.k === k; return [on ? '■ Přestat sledovat' : '🎥 Sledovat', () => { r.follow = on ? null : S3.fleet.list.find(q => q.k === k) || null; if (r.follow && r.gd > 160) r.gd = 130; }]; },
     drive: id => { const k = startCar(id); if (!k) return 'U sídla není volné místo, kam by se auto vešlo.'; closePanels(); state.paused = false; openRide(k); return ''; },   // auto z garáže (garageui.js)
+    jobs: k => jobKind(k) ? [k.job ? '📦 Zakázka' : '📦 Zakázky', () => { closePanels(); openJobWindow(k); }] : null,
     cab: k => ['👁 Z kabiny a řízení', () => { closePanels(); openRide(k); }],
   });
   const geo = new BufferGeometry(); line = { geo, list: [[0.95, true], [0.35, false]].map(([a, d], i) => { const m = new Mesh(geo, paint(a, d)); m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = 10 + i; scene.add(m); return m; }) };

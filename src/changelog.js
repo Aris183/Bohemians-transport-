@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.232', d: '27. 12. 2026', name: 'Zakázky i z mapy', items: [
+    'Zakázky otevřeš i z mapy: <b>☰ → 📦 Zakázky</b> a vybereš auto, nebo tlačítkem v panelu nákladního auta. Auto z depa samo vyjede a hned řídíš.',
+    'Nejdřív se nabízejí zakázky, ke kterým auto dojede po silnici. Ostatní jsou označené <b>🚧 Chybí silnice</b>. Když takovou vezmeš z mapy, hra ti ukáže podnik, abys k němu mohl silnici postavit.',
+    'Když z auta se zakázkou odejdeš, zůstane vpravo nahoře tlačítko <b>📦 Do auta</b>. Vrátí tě rovnou k řízení a ukazuje, kolik dní zbývá.',
+  ] },
   { v: '0.231', d: '27. 12. 2026', name: 'Příjem je vidět i z vozidla', items: [
     'Bublina s částkou při vykládce se ukáže i v pohledu <b>Zezadu</b> a z <b>volné kamery</b>.',
     'V <b>kabině</b> a zezadu je příjem tvého vozidla uprostřed obrazovky, aby ho nezakryly zprávy.',

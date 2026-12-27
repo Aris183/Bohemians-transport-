@@ -111,3 +111,4 @@ body.rect :is(#p0, #p1, #p2, #p3) { visibility: hidden; }
 #tp.trasa > .olist { padding-right: 3px; } #tp.trasa { width: min(440px, calc(100vw - 78px)); } body:has(#tp.trasa) #px { left: calc(70px + env(safe-area-inset-left) + min(440px, calc(100vw - 78px)) - 46px); }
 @media (orientation: landscape) { body:has(#tp.trasa) #hint { left: calc(518px + env(safe-area-inset-left)); } }
 @media (orientation: portrait) { #tp.trasa { max-height: 56%; } }
+#jobB { position: fixed; right: calc(60px + env(safe-area-inset-right)); top: calc(70px + env(safe-area-inset-top)); height: 44px; min-height: 0; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 9px; font: 600 15px system-ui, sans-serif; color: #fff; background: rgba(40, 84, 140, .92); } #jobB.late { background: rgba(160, 60, 30, .95); } #jobB[hidden], .ride #jobB { display: none; }   /* zpět do auta se zakázkou */
