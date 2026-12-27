@@ -5,8 +5,10 @@ import { Buf, BASE, FINE, MID } from './buf.js';
 import { LAY } from './tex.js';
 
 const work = new Buf(8192), GLASS = '#5d7280';
+// Kde má díl průčelí (128 × 128 bodů, facade.js) okno i s rámem: [vlevo, vpravo, shora, zdola]. Podle toho dveře zazdí okno, přes které by jinak vedly.
+const HOLE = { [LAY.fac]: [26, 102, 15, 118], [LAY.got]: [44, 98, 8, 122], [LAY.pan]: [15, 113, 30, 97] };
 export class Shape {
-  constructor(b) { this.b = b; this.tint = []; this.top = 0; }
+  constructor(b) { this.b = b; this.tint = []; this.top = 0; this.fronts = []; }
   // Rovinná plocha; out = přibližný směr ven, o = { uv, t } (t = 1: zeď)
   face(P, out, c, lay = LAY.plain, uv, t = 0) {
     const [p, q, r] = P, u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], v = [r[0] - p[0], r[1] - p[1], r[2] - p[2]]; let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
@@ -17,7 +19,7 @@ export class Shape {
   fine(fn) { const k = this.b.sec; this.b.sec = FINE; fn(); this.b.sec = k; }
   // Stěny nad obdélníkem. o: f, b, s (přední, zadní, boční) = [vrstva, počet oken, počet podlaží]; lay = vrstva holé zdi; top = barva vršku; ta, tl = o kolik je vršek užší (zkosení); skip = 'fbs'; t = 0 nenásobit
   walls(a0, a1, l0, l1, y0, y1, c, o = {}) {
-    const ta = o.ta || 0, tl = o.tl ?? ta, lay = o.lay ?? LAY.plaster, t = o.t ?? 1, skip = o.skip || '';
+    const ta = o.ta || 0, tl = o.tl ?? ta, lay = o.lay ?? LAY.plaster, t = o.t ?? 1, skip = o.skip || ''; if (o.f && !skip.includes('f') && !ta && HOLE[o.f[0]]) this.fronts.push({ a: a1, l0, l1, y0, y1, q: o.f, c: o.f[3] || c, lay, t });
     const side = (k, q, P, out) => { if (skip.includes(k)) return; const uv = q ? [[0, q[2] / 2], [q[1] / 2, q[2] / 2], [q[1] / 2, 0], [0, 0]] : undefined; this.face(P, out, q && q[3] || c, q ? q[0] : lay, uv, t); };
     side('f', o.f, [[a1, y0, l0], [a1, y0, l1], [a1 - ta, y1, l1 - tl], [a1 - ta, y1, l0 + tl]], [1, 0, 0]); side('b', o.b, [[a0, y0, l0], [a0, y0, l1], [a0 + ta, y1, l1 - tl], [a0 + ta, y1, l0 + tl]], [-1, 0, 0]);
     side('s', o.s, [[a0, y0, l1], [a1, y0, l1], [a1 - ta, y1, l1 - tl], [a0 + ta, y1, l1 - tl]], [0, 0, 1]); side(o.s2 ? 'q' : 's', o.s2 || o.s, [[a0, y0, l0], [a1, y0, l0], [a1 - ta, y1, l0 + tl], [a0 + ta, y1, l0 + tl]], [0, 0, -1]);
@@ -48,11 +50,28 @@ export class Shape {
     for (let j = 0; j + 1 < prof.length; j++) { const [w0, y0] = prof[j], [w1, y1] = prof[j + 1]; if (y1 - y0 < 1e-3) continue; const P = q => w1 < 0.02 ? [[q, y0, l - w0], [q, y0, l + w0], [q, y1, l]] : [[q, y0, l - w0], [q, y0, l + w0], [q, y1, l + w1], [q, y1, l - w1]]; this.face(P(a), [1, 0, 0], c, LAY.plaster, undefined, 1); this.face(P(a - d), [-1, 0, 0], c, LAY.plaster, undefined, 1); }
   }
   rect(side, x0, x1, y0, y1, at, c) {   // obdélník na zdi: side 'f' (přední, x = l), 'b', 'r' (pravý bok, x = a), 'q' (levý); at = kde stěna leží
+    if (side === 'f' && x1 - x0 >= 1.2 && y1 - y0 > 1) this.seal(x0, x1, y0, y1, at, 0.15);
     const e = 0.05, f = side === 'f' || side === 'b', s = side === 'f' || side === 'r' ? 1 : -1, p = (x, y) => f ? [at + s * e, y, x] : [x, y, at + s * e]; this.face([p(x0, y0), p(x1, y0), p(x1, y1), p(x0, y1)], f ? [s, 0, 0] : [0, 0, s], c);
   }
   disc(side, x, y, r, at, c, n = 10) { const e = 0.09, f = side === 'f' || side === 'b', s = side === 'f' || side === 'r' ? 1 : -1; this.face(Array.from({ length: n }, (_, i) => { const t = i / n * 6.28318, u = x + Math.cos(t) * r, v = y + Math.sin(t) * r; return f ? [at + s * e, v, u] : [u, v, at + s * e]; }), f ? [s, 0, 0] : [0, 0, s], c); }
   win(side, x, y, w, h, at, c = GLASS) { this.rect(side, x - w / 2 - 0.12, x + w / 2 + 0.12, y - 0.12, y + h + 0.12, at, '#f1ebdc'); const k = at + (side === 'f' || side === 'r' ? 0.03 : -0.03); this.rect(side, x - w / 2, x + w / 2, y, y + h, k, c); }
-  door(l, a, w = 1.2, h = 2.2, c = '#5e3d26') { this.rect('f', l - w / 2, l + w / 2, 0, h, a, c); }
+  // Okna průčelí, přes která by vedly dveře, brána nebo široký pás (l0–l1, y0–y1), se zazdí. Jinak z nich kolem dveří kouká kus skla a v noci svítí. Vrací true u gotického okna.
+  seal(l0, l1, y0, y1, a, least = 0) {
+    let got = false;
+    for (const f of this.fronts) if (a > f.a - 0.05 && a < f.a + 0.4 && f.y0 < y1 && f.y1 > y0 && l1 > f.l0 && l0 < f.l1) {
+      const [, n, m] = f.q, [x0, x1, b1, b0] = HOLE[f.q[0]].map(k => k / 128), W = (f.l1 - f.l0) / n, H = (f.y1 - f.y0) / m;
+      for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+        const p = f.l0 + (i + x0) * W, q = f.l0 + (i + x1) * W, u = f.y0 + (j + 1 - b0) * H, v = f.y0 + (j + 1 - b1) * H, w = Math.min(l1, q) - Math.max(l0, p), h = Math.min(y1, v) - Math.max(y0, u); if (w <= 0 || h <= 0 || w * h < least * (q - p) * (v - u)) continue;
+        this.face([[f.a + 0.02, u, p], [f.a + 0.02, u, q], [f.a + 0.02, v, q], [f.a + 0.02, v, p]], [1, 0, 0], f.c, f.lay, undefined, f.t); got = got || f.q[0] === LAY.got;
+      }
+    }
+    return got;
+  }
+  // Dveře v průčelí; nad vchodem do kostela je kamenný oblouk
+  door(l, a, w = 1.2, h = 2.2, c = '#5e3d26') {
+    if (this.seal(l - w / 2, l + w / 2, 0, h, a)) this.fine(() => { const k = w / 2 + 0.3, P = (r, y) => [a + 0.035, y, l + r]; this.face([P(-k, 0), P(k, 0), P(k, h), P(k * 0.62, h + w * 0.55), P(0, h + w * 0.95), P(-k * 0.62, h + w * 0.55), P(-k, h)], [1, 0, 0], '#e2ded4'); });
+    this.rect('f', l - w / 2, l + w / 2, 0, h, a, c);
+  }
   cross(a, l, y, h = 1.4, c = '#d8bd6a') { this.b.beam(a, y, l, a, y + h, l, 0.14, c); this.b.beam(a, y + h * 0.68, l - h * 0.27, a, y + h * 0.68, l + h * 0.27, 0.14, c); }
 }
 // Díly společné památkám a stavbám měst: hodiny na čtyřech stranách věže, štíhlý jehlan, řada opěrných pilířů.

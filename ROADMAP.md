@@ -413,6 +413,7 @@ Ve hře jen lokomotivy ČSD 363 a řada 380. Zbytek (Avia A20–A31, Škoda 1203
 - **Řeky níž než krajina (0.240):** *hotovo* na všech nových mapách, náhodných i skutečných. *Známé:* údolí budoucí přehrady je do napuštění ve výšce hladiny; výšky 0 a 1 splynuly v jednu, krajina je o něco rovnější; Testovací svět má řeku po staru.
 - **Velké Československo 2048 × 1024 (0.241):** *hotovo*, vedle původní velikosti. *Známé:* Příběh zatím běží jen na menší mapě; Slezská Harta má jen pár polí (hledání údolí ji nenajde, stejně jako na menší mapě); na telefonu neověřeno.
 - **Mola u přehrad (0.245):** *hotovo*, nahoře i dole.
+- **Okna a dveře (0.246):** *hotovo*, v noci svítí celé sklo a dveře ani pilíře nevedou přes okna.
 - **Plavání a loďka (0.244):** *hotovo* ve 3D světě. *Další krok (schváleno):* soupeř se skutečnými vozidly na mapě a teprve potom bomba na jeho majetek (bez střílení). *Známé:* zdymadlem loďka neprojde.
 - **Silnice přes přehradu (0.243):** *hotovo.* Koleje přes hráz nevedou.
 - **Opravdové přehrady (0.242):** *hotovo* (varianta A schválená autorem): hráz, různé hladiny, peřeje před stavbou, staveniště, napuštění. *Známé:* voda stoupá do stran, údolí před napuštěním není hlubší než řeka; elektrárna u paty je jen na ozdobu; záložní 2D pohled hráz nekreslí; Hrušov hráz nemá.
