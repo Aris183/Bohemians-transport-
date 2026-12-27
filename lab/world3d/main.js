@@ -23,6 +23,7 @@ import { Moving } from './moving.js';
 import { initSky, resetSky, skyFrame, skyTick } from './skydive.js';
 import { initJobs3, jobs3Frame } from './jobs3d.js';
 import { initWalk, walkFrame } from './walk3d.js';
+import { heroFrame } from './heroview.js';
 import { Lifts } from './lifts3d.js';
 import { SandBoats } from './sandpit3d.js';
 import { Wakes } from './boats3d.js';
@@ -105,7 +106,7 @@ function frame(t) {
   if (!view.ready && left) { todo = Math.max(todo, left); const pc = Math.round(100 * (1 - left / todo)); document.getElementById('busyT').textContent = 'Stavím krajinu… ' + pc + ' %'; document.getElementById('busyP').style.width = pc + '%'; }
   if (!view.ready && !left) { view.ready = true; document.getElementById('busy').className = 'off'; }
   fleet.frame(now, rig.cam, Math.min(L.far * 0.75, 2600), q.fine * 1.2, q.shadow, q.car); moving.frame(dt, rig, state.paused || state.speedIndex === 3 ? 0 : 1, q); blinkFrame(fleet, now, p); skyFrame(dt, now, riding()); walkFrame(dt, now); jobs3Frame(dt, now, riding()); lifts.frame(fleet.part(now), world, rig.cam, L.far, q.shadow); sandBoats.frame(dt, !(state.paused || state.speedIndex === 3), rig.cam, L.far, q.shadow); wakes.frame(fleet, now, rig.cam); locks3.frame(); canals.frame(); waterM.material.uniforms.time.value = t / 1000 % 1000; shadows(q); names(false); gridFrame(dt, rig, view, project); mapFrame(t); opsFrame(); popsFrame(t); powerFrame(t, rig); floodFrame(t);
-  gl.info.reset(); gl.render(scene, rig.cam); const F = S3.frame, ms = performance.now() - t0; F.calls = gl.info.render.calls; F.tris = gl.info.render.triangles; F.ms = ms; nFrame++; sumMs += ms;
+  heroFrame(gl, t); gl.info.reset(); gl.render(scene, rig.cam); const F = S3.frame, ms = performance.now() - t0; F.calls = gl.info.render.calls; F.tris = gl.info.render.triangles; F.ms = ms; nFrame++; sumMs += ms;
   if (!view.ready || view.fixed && view.quality !== 'low') auto.reset(); else { const to = auto.feed(gap, view.quality); if (auto.stuck) offer2d(); if (to && !view.fixed) { view.quality = to; applyQuality(); keepView(); } }
   if (t - tF > 1000) { F.fps = nFrame * 1000 / (t - tF); F.avg = sumMs / nFrame; document.getElementById('fps').textContent = view.fps ? Math.round(F.fps) + ' FPS · ' + F.calls + ' volání · ' + Math.round(F.tris / 1000) + ' tis.' : ''; nFrame = 0; sumMs = 0; tF = t; }
 }

@@ -9,20 +9,14 @@ import { isHeli } from '../../src/trucks.js';
 import { crashed } from '../../src/crash.js';
 import { tileBase } from '../../src/world.js';
 import { Buf } from './buf.js';
+import { figure, pose, dress } from './figure.js';
 import { M, groundY, inM } from './land.js';
 
-const RINGS = [2, 3.5, 5.5, 8, 11], dummy = new Object3D(), TAU = Math.PI * 2; let G = null, mv = null, man, fly, chute, spot, ring, burn, J0 = null, seen = null, boom = 0, burnt = [];
+const RINGS = [2, 3.5, 5.5, 8, 11], dummy = new Object3D(), TAU = Math.PI * 2; let G = null, mv = null, man, chute, spot, ring, burn, J0 = null, seen = null, boom = 0, burnt = [];
 const A = { x: 0, y: 0, z: 0, yaw: 0, rol: 0 }, Z = { ...A }; let n0 = -1, t0 = 0;   // poloha skokana v minulém a posledním kroku hry
 const still = b => { const m = new Mesh(b.geometry(), mv.mat); m.visible = false; m.frustumCulled = false; m.castShadow = true; G.add(m); return m; };
 const many = (b, n) => { const m = new InstancedMesh(b.geometry(), mv.mat, n); m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(DynamicDrawUsage); G.add(m); return m; };
 
-// Postava (metry, zvětšená o třetinu, ať je z dálky vidět): vpředu = +X. up = visí na padáku, 'walk' = jen trup a hlava pro chůzi (nohy a ruce hýbe walk3d.js), jinak leží ve volném pádu s rozpaženýma rukama.
-export function person(up) {
-  const b = new Buf(1024), S = '#e2592b', L = '#2a3a5c', H = '#f3f0e6', K = '#262a2e', o = { bottom: true };
-  if (up) { b.box(-0.2, 0.2, 0.95, 1.65, -0.3, 0.3, S, o); b.box(-0.16, 0.18, 1.7, 2.1, -0.18, 0.18, H, o); b.box(0.1, 0.2, 1.82, 1.98, -0.15, 0.15, K, o); if (up === 'walk') return b; b.box(-0.4, -0.2, 1, 1.6, -0.24, 0.24, K, o); for (const s of [-1, 1]) { b.beam(0, 1.5, s * 0.36, 0.05, 2.3, s * 0.5, 0.16, S); b.beam(0, 1, s * 0.15, 0.22, 0.45, s * 0.17, 0.2, L); b.beam(0.22, 0.45, s * 0.17, 0.05, 0, s * 0.17, 0.17, L); b.box(-0.05, 0.25, -0.08, 0.05, s * 0.17 - 0.09, s * 0.17 + 0.09, K, o); } }
-  else { b.box(-0.35, 0.4, -0.15, 0.2, -0.3, 0.3, S, o); b.box(0.45, 0.85, -0.1, 0.28, -0.18, 0.18, H, o); b.box(0.78, 0.88, 0, 0.16, -0.15, 0.15, K, o); b.box(-0.25, 0.3, 0.2, 0.42, -0.24, 0.24, K, o); for (const s of [-1, 1]) { b.beam(0.25, 0.05, s * 0.3, 0.35, 0.15, s * 0.85, 0.17, S); b.beam(0.35, 0.15, s * 0.85, 0.75, 0.3, s * 0.9, 0.15, S); b.beam(-0.35, 0, s * 0.17, -0.85, 0, s * 0.35, 0.21, L); b.beam(-0.85, 0, s * 0.35, -1.15, 0.45, s * 0.38, 0.18, L); } }
-  return b;
-}
 // Padák: prohnuté křídlo z pruhů, šňůry sbíhající se k ramenům.
 function canopy() {
   const b = new Buf(2048), C = ['#e8432e', '#fbf4e2', '#f2b632', '#fbf4e2'], R = 6.2, q = 9, P = (i, x, d) => { const a = (i / q - 0.5) * 1.75; return [x, 1.9 + Math.cos(a) * (R + d) - 0.2, Math.sin(a) * (R + d)]; };
@@ -31,7 +25,7 @@ function canopy() {
 }
 const disc = (b, r0, r1, y, c, n = 24, wob) => { for (let i = 0; i < n; i++) { const a = i / n * TAU, e = (i + 1) / n * TAU, f = (r, t, k) => { const q = r * (wob ? 1 + wob * Math.sin(k * 2.4) * Math.cos(k * 1.3) : 1); return [Math.cos(t) * q, y, Math.sin(t) * q]; }, P = r0 ? [f(r0, a, i), f(r1, a, i), f(r1, e, (i + 1) % n), f(r0, e, (i + 1) % n)] : [[0, y, 0], f(r1, a, i), f(r1, e, (i + 1) % n)]; b.poly(P, [0, 1, 0], c); } };
 export function initSky(scene, moving) {
-  mv = moving; G = new Group(); scene.add(G); man = still(person(true)); fly = still(person(false)); chute = still(canopy());
+  mv = moving; G = new Group(); scene.add(G); man = figure(mv.mat, true); man.root.visible = false; G.add(man.root); chute = still(canopy());
   const t = new Buf(2048); disc(t, 0, 1.1, 0.5, '#f6d13a'); disc(t, 1.1, 2.4, 0.48, '#d8332a'); disc(t, 2.4, 3.7, 0.46, '#fbf7ea'); disc(t, 3.7, 5, 0.44, '#d8332a'); for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, e = (i + 1) / 24 * TAU; t.poly([[Math.cos(a) * 5, -2, Math.sin(a) * 5], [Math.cos(e) * 5, -2, Math.sin(e) * 5], [Math.cos(e) * 5, 0.44, Math.sin(e) * 5], [Math.cos(a) * 5, 0.44, Math.sin(a) * 5]], [Math.cos(a), 0, Math.sin(a)], '#a8241d'); }
   t.box(5.4, 5.55, 0, 5, -0.07, 0.07, '#e8e6de'); t.box(5.55, 7.4, 3.8, 5, -0.03, 0.03, '#f28a1e'); spot = still(t); spot.castShadow = false;
   const r = new Buf(1024); for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, e = (i + 1) / 24 * TAU; r.beam(0, Math.sin(a) * 8, Math.cos(a) * 8, 0, Math.sin(e) * 8, Math.cos(e) * 8, 0.55, i % 6 < 3 ? '#ffe14a' : '#ffffff'); } ring = many(r, RINGS.length);
@@ -45,9 +39,9 @@ const at = (m, x, y, z, yaw, rol, s = 1, pit = 0) => { m.position.set(x, y, z); 
 export function skyFrame(dt, now, k) {
   const J = state.jump; if (J !== J0) { J0 = J; n0 = -1; }
   if (J && J.n !== n0) { const first = n0 < 0; Object.assign(A, Z); Object.assign(Z, { x: (J.x + 0.5) * M, y: J.h * 12, z: (J.y + 0.5) * M, yaw: J.hd, rol: J.bk }); if (first) Object.assign(A, Z); n0 = J.n; t0 = now; }
-  man.visible = fly.visible = chute.visible = spot.visible = false;
+  man.root.visible = chute.visible = spot.visible = false;
   if (J && jumperPose(now, P)) {
-    const up = J.open > 0, s = J.open / 40, sway = up && !J.done ? Math.sin(now / 700) * 0.05 : 0; at(up ? man : fly, P.x, P.y + 0.1, P.z, P.yaw, up ? A.r * 0.8 + sway : A.r * 1.6, 1.35); if (up) { if (!J.done) at(chute, P.x, P.y + 0.1, P.z, P.yaw, A.r * 0.8 + sway, 1.35 * (0.25 + 0.75 * s)); else { at(chute, P.x + Math.cos(P.yaw) * 6, P.y + 0.3, P.z + Math.sin(P.yaw) * 6, P.yaw, 0.2, 1.35); chute.scale.y = 0.08; } }
+    const up = J.open > 0, s = J.open / 40, sway = up && !J.done ? Math.sin(now / 700) * 0.05 : 0; dress(man); pose(man, !up ? 'fall' : J.done ? 'stand' : 'hang'); at(man.root, P.x, P.y + 0.1, P.z, P.yaw, up ? A.r * 0.8 + sway : A.r * 1.6, 1.35); if (up) { if (!J.done) at(chute, P.x, P.y + 0.1, P.z, P.yaw, A.r * 0.8 + sway, 1.35 * (0.25 + 0.75 * s)); else { at(chute, P.x + Math.cos(P.yaw) * 6, P.y + 0.3, P.z + Math.sin(P.yaw) * 6, P.yaw, 0.2, 1.35); chute.scale.y = 0.08; } }
     at(spot, (J.tx + 0.5) * M, Math.max(...[[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]].map(q => groundY(J.tx + 0.5 + q[0], J.ty + 0.5 + q[1]))), (J.ty + 0.5) * M, 0, 0);
   }
   // kruhy na sestupové čáře k letišti, kam hráč míří

@@ -112,3 +112,10 @@ body.rect :is(#p0, #p1, #p2, #p3) { visibility: hidden; }
 @media (orientation: landscape) { body:has(#tp.trasa) #hint { left: calc(518px + env(safe-area-inset-left)); } }
 @media (orientation: portrait) { #tp.trasa { max-height: 56%; } }
 #jobB { position: fixed; right: calc(60px + env(safe-area-inset-right)); top: calc(70px + env(safe-area-inset-top)); height: 44px; min-height: 0; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 9px; font: 600 15px system-ui, sans-serif; color: #fff; background: rgba(40, 84, 140, .92); } #jobB.late { background: rgba(160, 60, 30, .95); } #jobB[hidden], .ride #jobB { display: none; }   /* zpět do auta se zakázkou */
+
+/* vzhled panáčka v sídle (heroui.js): náhled drží nahoře, i když se volby posunou */
+.herotop { position: sticky; top: -10px; z-index: 2; display: flex; gap: 10px; align-items: center; background: #1d2a22; padding: 4px 0; }
+.herotop canvas { border-radius: 8px; flex: none; touch-action: none; cursor: grab; } .herotop > div { display: flex; flex-direction: column; gap: 6px; flex: 1; padding-right: 40px; }
+.herotabs { display: flex; gap: 4px; } .herotabs button { flex: 1; padding: 6px 4px !important; font-size: 13px; } .herotabs button.on, .herog button.on { background: #3f7d4a; box-shadow: inset 0 0 0 2px #ffe27a; } .herol { margin-bottom: -4px; }
+.herog { display: flex; flex-wrap: wrap; gap: 5px; } .herog button { flex: 0 1 auto !important; padding: 6px 10px !important; }
+@media (max-height: 480px), (max-width: 480px) { .herotop canvas { width: 97px !important; height: 140px !important; } }
