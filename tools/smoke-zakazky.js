@@ -23,6 +23,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2], bad = [
         K.v = 0.01; run(300); o.rolls = K.job.got; K.v = 0; K.load = 0; run(q.n * 3 + 1); o.got = [K.job.got, T.capOf(K), T.haul(K).load]; go({ x: q.a.x, y: q.a.y }); run(200); o.stay = K.job && K.job.got;
         // auto, které převezme řidič, zboží zakázky nevyloží ani nepřidá další
         const t1 = S.trucks; S.trucks = [K]; D.handOver(K); for (let i = 0; i < 1500; i++) T.stepTruck(K); o.ai = [K.job && K.job.got, K.load, S.money - money]; S.trucks = t1;
+        K.job.dmg = 0; K.job.cond = K.cond;   // náhodný výmol cestou by odměnu srazil (o srážkách je jiná zkouška)
         go(q.b); run(q.n * 3 + 1); o.done = [K.job === undefined, sink(q) - s0, S.money - money, (S.fin.cur.jobs || 0) - inc, stock(q)]; o.offer = q; const M1 = S.money; run(400); o.once = S.money === M1; return o;
       }); console.log(JSON.stringify(r)); const q = r.offer;
       ok(r.list.length >= 2 && r.same && r.none, 'nabídka ze skutečných podniků, znovu otevřená je stejná, jen pro nákladní auta', r.list); ok(r.ratio.every(v => v > 1.45 && v < 1.55), 'odměna = 1,5 × běžná doprava', r.ratio);

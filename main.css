@@ -351,3 +351,16 @@ input,textarea{-webkit-user-select:text;user-select:text}
 body:focus{outline:none}
 #lp,#fp,#tp,#bp,#nv,#brp,#hp,#stp,#menu,#hl,.dlist,.nvlist{overscroll-behavior:contain}
 :is(#nv,#bp,#tp) .wg small{color:#444}:is(#nv,#bp,#tp) .wg.loco small{color:#d5d9dc}:is(#nv,#bp,#tp) .wg.empty small{color:rgba(255,255,255,.6)}
+/* okno Trasa (ordersui.js): seznam příkazů se posouvá, tlačítka dole zůstávají na místě */
+#tp.trasa{flex-flow:column nowrap;overflow:hidden;gap:6px;width:min(440px,calc(100vw - 88px))}
+#tp.trasa>*{flex:none;padding-right:0}
+#tp .ohead{display:flex;gap:8px;align-items:center;padding-right:44px}#tp .ohead span{flex:1;min-width:0;line-height:1.25}#tp .ohead span br+small{display:block;max-height:2.5em;overflow:hidden}
+#tp .ohead button{flex:none;width:42px;padding:0;font-size:18px}
+#tp .owarn{color:#ffd479;line-height:1.3}
+#tp.trasa>.olist{flex:0 1 auto;min-height:88px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:3px;background:rgba(0,0,0,.28);border-radius:7px;padding:3px}
+#tp .ord{flex:none;display:flex;align-items:center;gap:4px;min-height:44px;padding:3px 8px 3px 4px;text-align:left;line-height:1.25;font-size:14px;font-weight:400;color:var(--tx);background:rgba(255,255,255,.05);border:1px solid transparent;border-radius:6px;box-shadow:none;text-shadow:none}
+#tp .ord.on{background:#35506e;border-color:#8fc1ff}
+#tp .ord i{flex:none;width:18px;font-style:normal;color:#ffd21f;text-align:center}#tp .ord span{flex:1;min-width:0}#tp .ord small{display:block;font-size:12px;color:var(--mut)}#tp .ord.on small{color:#d5e6fa}
+#tp .obar{display:flex;gap:5px}#tp .obar button{flex:1 1 0;min-width:0;min-height:42px;padding:3px 6px;line-height:1.2;font-size:13px}#tp .obar button small{display:block;font-size:11px;color:inherit;opacity:.8}#tp .obar .tiny{flex:0 0 44px;font-size:17px;padding:0}#tp .obar .del{background:#7d3a30}#tp .obar button:disabled{opacity:.4}
+#tp .orow .grow{flex:1 1 0;padding-left:6px;padding-right:6px;min-height:40px}
+#tp .gostops{display:flex;gap:5px;width:100%;overflow-x:auto;overscroll-behavior:contain;padding-bottom:3px}#tp .gostops button{flex:none;max-width:200px;min-height:40px;padding:3px 10px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tp .gostops .on{background:#35506e;border-color:#8fc1ff}

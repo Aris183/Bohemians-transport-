@@ -42,6 +42,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - Po zboření silnice si jedoucí auta najdou novou cestu. Po zboření zastávky dostanou jinou.
 
 - **Vlak:** železniční depo a nádraží (nákladní i osobní), parní lokomotiva (6 500 Kč, 57 km/h) a až 6 vagónů (Přidat = koupit a připojit, Odebrat = prodat za polovinu); vlak jezdí po kolejích, do kopce zpomalí podle počtu vagónů, vagóny se kreslí za lokomotivou. Nákladní (dřevo, prkna) i osobní vlaky, jinak stejné jako auta.
+- **Trasy jako v OpenTTD (hotovo, 0.224, `orders.js`, `ordersui.js`, `NAVRH-trasy.md`):** okno příkazů, „Jet sem teď“ s okamžitým otočením, vkládání klepnutím na mapě, nakládka a vykládka podle příkazu, společná a zkopírovaná trasa, servis v depu jako příkaz. *Známé:* autobus a auto se na mostě, v tunelu a ve svahu otočí až za nimi; vlak se otáčí jen tam, kde ho pustí koleje a semafory. *Další krok (neschváleno):* podmíněný skok („když je naloženo pod 50 %, jeď na příkaz 1“) a jízdní řád s rozestupy vozidel.
 
 ### Výroba a ekonomika
 - Lesní těžba vytěží 1 ks dřeva denně z nejbližšího lesa (dosah 5 polí) a hromadí ho ve skladu.

@@ -50,8 +50,8 @@ function servedTowns(st, pool, near, lines) {
   const out = new Set();
   (lines.get(st.id) || []).forEach(k => {
     const ok = k.type === 'train' || (pool === 'pax' ? k.type === 'bus' : k.type !== 'bus' && k.cargo === 'mail');
-    if (!ok) return;
-    k.orders.forEach(o => { const t = lines.stop(o.id); if (t && t.id !== st.id) { const id = near(t).town; if (id !== null && id !== undefined) out.add(id); } });
+    if (!ok || k.orders.every(o => o.id !== st.id || o.nl)) return;
+    k.orders.forEach(o => { const t = !o.nu && lines.stop(o.id); if (t && t.id !== st.id) { const id = near(t).town; if (id !== null && id !== undefined) out.add(id); } });
   });
   return out;
 }

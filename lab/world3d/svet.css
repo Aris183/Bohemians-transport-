@@ -107,3 +107,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #c9dcea; fon
 @media (max-width: 720px) and (orientation: landscape) { #top { gap: 5px; } #top span { padding: 9px 7px; font-size: 14px; } #top button { padding: 0 8px; font-size: 14px; } #top #mapB:not(.on) span { display: none; } }
 @media (max-width: 600px) and (orientation: landscape) { #top { gap: 3px; } #top span { padding: 9px 5px; font-size: 12px; } #top button { padding: 0 5px; font-size: 13px; min-width: 38px; } }
 body.rect :is(#p0, #p1, #p2, #p3) { visibility: hidden; }
+/* okno Trasa je širší, zavírací křížek a hláška se posunou s ním (ordersui.js) */
+#tp.trasa > .olist { padding-right: 3px; } #tp.trasa { width: min(440px, calc(100vw - 78px)); } body:has(#tp.trasa) #px { left: calc(70px + env(safe-area-inset-left) + min(440px, calc(100vw - 78px)) - 46px); }
+@media (orientation: landscape) { body:has(#tp.trasa) #hint { left: calc(518px + env(safe-area-inset-left)); } }
+@media (orientation: portrait) { #tp.trasa { max-height: 56%; } }

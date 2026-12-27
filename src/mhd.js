@@ -21,19 +21,22 @@ export const cityPair = (a, b) => a !== b && cityDist(a, b) >= CITY.minDist && o
 export const cityFare = d => RATE.cityBase + RATE.cityTile * d;
 
 // Zastávky, kam vozidlo z i-tého příkazu trasy (list = zastávky v pořadí) dojede, aniž opustí město nebo se vrátí na stejné místo. all = i přes návrat (pro lidi, kteří už sedí uvnitř).
+// list.shut = pořadí zastávek, kde se podle trasy nevystupuje.
 function ahead(list, i, townOf, all) {
   const out = [], s = list[i], n = list.length; if (!roadStop(s)) return out; const town = townOf(s); if (!(town >= 0) || town === null) return out;
-  for (let j = 1; j < n; j++) { const t = list[(i + j) % n]; if (t === s) { if (out.length && !all) break; continue; } if (!roadStop(t) || townOf(t) !== town) break; if (!out.includes(t)) out.push(t); }
+  for (let j = 1; j < n; j++) { const t = list[(i + j) % n]; if (t === s) { if (out.length && !all) break; continue; } if (!roadStop(t) || townOf(t) !== town) break; if (!out.includes(t) && !list.shut.has((i + j) % n)) out.push(t); }
   return out;
 }
-const routeOf = (k, stop) => (k.orders || []).map(o => stop(o.id)).filter(Boolean);
+// Zastávky trasy v pořadí (bez příkazů do depa); shut = kde se nevystupuje, mute = kde se nenastupuje.
+function routeOf(k, stop) { const l = []; l.shut = new Set(); l.mute = new Set(); for (const o of k.orders || []) { const s = !o.dep && stop(o.id); if (!s) continue; if (o.nu) l.shut.add(l.length); if (o.nl) l.mute.add(l.length); l.push(s); } return l; }
+const placeOf = (k, i, stop) => (k.orders || []).slice(0, i).filter(o => !o.dep && stop(o.id)).length;   // pořadí příkazu i mezi zastávkami
 
 // ---- kolik lidí chce jet (volá passengers.js jednou za krok) ----
 // near(st) = domy v dosahu, stop(id) = zastávka. Vrací mapu: zastávka → seznam zastávek, kam z ní po městě něco jezdí.
 export function cityLinks(near, stop) {
   const out = new Map(), town = st => near(st).town;
   for (const k of state.trucks) if (cityBus(k) && (k.orders || []).length > 1) {
-    const l = routeOf(k, stop); l.forEach((s, i) => { for (const t of ahead(l, i, town)) if (cityPair(s, t)) { let q = out.get(s); if (!q) out.set(s, q = new Set()); q.add(t); } });
+    const l = routeOf(k, stop); l.forEach((s, i) => { if (!l.mute.has(i)) for (const t of ahead(l, i, town)) if (cityPair(s, t)) { let q = out.get(s); if (!q) out.set(s, q = new Set()); q.add(t); } });
   }
   return out;
 }
@@ -60,12 +63,12 @@ export const cityLoad = k => { const n = (k.city || []).reduce((s, g) => s + g.n
 // Příjezd: kdo jede sem, zaplatí a vystoupí. Komu trasa jeho zastávku už neobsluhuje, vystoupí taky a čeká tu na jiný autobus. Vrací { n, gain, days, pct } za ty, kdo dojeli.
 export function cityArrive(k, st, i, stop, townOf) {
   const out = { n: 0, gain: 0, days: 0, pct: 100 }; if (!cityLoad(k)) return out;
-  const l = routeOf(k, stop), at = Math.max(0, l.indexOf(st, Math.min(i, l.length - 1))), on = ahead(l, at, townOf, true); let raw = 0;
+  const l = routeOf(k, stop), at = Math.max(0, l.indexOf(st, Math.min(placeOf(k, i, stop), l.length - 1))), on = ahead(l, at, townOf, true); let raw = 0;
   k.city = k.city.filter(g => {
     if (g.to === st.id) {
       const d = cityDist(g, st), days = Math.max(0.01, ((k.trip || 0) - g.t) / 20), f = Math.max(PAX_MIN_FACTOR, Math.min(1, (PAX_ONTIME_DAYS * CITY.patience + d / PAX_ONTIME_SPEED) / days));
       out.n += g.n; raw += g.n * cityFare(d); out.gain += g.n * cityFare(d) * f; out.days = Math.max(out.days, days);
-    } else if (on.some(t => t.id === g.to)) return true;
+    } else if (on.some(t => t.id === g.to) || k.hop && l.some((t, j) => t.id === g.to && !l.shut.has(j))) return true;   // hop: hráč zastávku přeskočil, lidé počkají, až k nim autobus zase dojede
     else if (st.city && stop(g.to) && cityPair(st, stop(g.to))) st.city[g.to] = (st.city[g.to] || 0) + g.n;
     k.load -= g.n; return false;
   });
@@ -76,7 +79,7 @@ export function cityArrive(k, st, i, stop, townOf) {
 // Nástup: jen lidé, k jejichž zastávce autobus dojede, než opustí město nebo se sem vrátí. Když se nevejdou všichni, místa se rozdělí poměrně.
 export function cityBoard(k, st, i, stop, townOf, cap) {
   const c = st.city; if (!c || k.load >= cap) return 0;
-  const l = routeOf(k, stop), at = Math.max(0, l.indexOf(st, Math.min(i, l.length - 1))), go = ahead(l, at, townOf).filter(t => c[t.id] > 0), want = go.reduce((s, t) => s + c[t.id], 0); if (!want) return 0;
+  const l = routeOf(k, stop), at = Math.max(0, l.indexOf(st, Math.min(placeOf(k, i, stop), l.length - 1))), go = ahead(l, at, townOf).filter(t => c[t.id] > 0), want = go.reduce((s, t) => s + c[t.id], 0); if (!want) return 0;
   if (!k.load) { k.trip = 0; k.dest = null; } let room = Math.min(cap - k.load, want); const all = room, part = all / want;
   const take = go.map(t => Math.floor(c[t.id] * part)); room -= take.reduce((s, n) => s + n, 0);
   go.forEach((t, j) => { while (room > 0 && take[j] < c[t.id]) { take[j]++; room--; } });

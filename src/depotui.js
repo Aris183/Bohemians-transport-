@@ -126,7 +126,7 @@ export function buildDepot(depot, bp, title) {
     bp.appendChild(r);
     const r2 = h('div', '', 'orow dbtn');
     if (sel.out && !sel.returning) r2.appendChild(btn(depot.port ? '⏹ Do přístavu' : '⏹ Do depa', () => { recallTruck(sel); api.refresh(); }));
-    r2.appendChild(btn('⚙ Trasa', () => { api.openTruck(sel); }));
+    r2.appendChild(btn('⚙ Trasa', () => { api.openTruck(sel, true); }));
     if (!sel.out) r2.appendChild(btn('💰 Prodat (' + sellPrice(sel) + ')', () => { api.say(sellTruck(sel)); selId = null; api.refresh(); }));
     bp.appendChild(r2);
   }
