@@ -16,7 +16,7 @@ import { Tiles } from './tiles.js';
 import { focus } from './gridview.js';
 import { tapped, vehicleAt, closePanels } from './ops.js';
 import { placer, startPlace, endPlace, showReach, note } from './place.js';
-import { GOOD, BAD, PALE, initSpans, spanOf, spanOfBridge, drawSpan, clearSpan, askBridge, asking, closeAsk, buildSpan } from './spans.js';
+import { GOOD, BAD, PALE, initSpans, spanOf, spanOfBridge, drawSpan, clearSpan, askBridge, askLock, asking, closeAsk, buildSpan } from './spans.js';
 import { initCorner, cornerTool, cornerFrame, clearCorner } from './corner.js';
 import { M, LEV, groundY, rideY } from './land.js';
 import { signalPlan, signalTiles, signalTip, signalGhost, signalCommit, signalBar, signalHelp, closeSignalMenu } from './signals3d.js';
@@ -45,7 +45,7 @@ export const TOOLS = [
     { key: 'raise', name: 'Zvednout', corner: true, help: () => 'Klepni k <b>rohu pole</b>, který chceš zvednout: ukazatel ho vyznačí. ' + COST.terra + ' ' + czk() + ' za každý změněný roh, okolí se dorovná.' },
     { key: 'lower', name: 'Snížit', corner: true, help: () => 'Klepni k <b>rohu pole</b>, který chceš snížit: ukazatel ho vyznačí. ' + COST.terra + ' ' + czk() + ' za každý změněný roh, okolí se dorovná. U vody se pole snížené na hladinu <b>samo zalije</b> (v náhledu modře).' },
     { key: 'level', name: 'Srovnat', help: () => 'Táhni <b>obdélník</b>: srovná se na výšku pole, kde jsi začal. Tahem <b>z vody</b> ji rozšíříš do země. ' + COST.terra + ' ' + czk() + ' za roh.' },
-    { key: 'canal', name: 'Kanál', help: () => 'Táhni <b>rovně</b> po rovině, klidně na kopci: ' + COST.canal + ' ' + czk() + ' za pole. U řeky se s ní spojí sám. Přes hotový kanál táhni silnici a nabídne se most.' },
+    { key: 'canal', name: 'Kanál', help: () => 'Táhni <b>rovně</b> po rovině, klidně na kopci: ' + COST.canal + ' ' + czk() + ' za pole. U řeky se s ní spojí sám. <b>Přes svah</b> hra nabídne zdymadlo (' + COST.lock + ' ' + czk() + '). Přes hotový kanál táhni silnici a nabídne se most.' },
     { key: 'fill', name: 'Zasypat vodu', help: () => 'Táhni <b>obdélník</b> přes vodu: vznikne rovná tráva, ' + COST.fill + ' ' + czk() + ' za pole. Pod mostem to nejde.' },
     { key: 'dig', name: 'Rozšířit vodu', help: () => 'Táhni <b>obdélník</b> od břehu do země: pole ve výšce hladiny se vykopou a zalijí, ' + COST.dig + ' ' + czk() + ' za pole. Svah napřed sniž.' },
     { key: 'plant', name: 'Vysadit les', help: () => 'Táhni <b>obdélník</b> přes volnou trávu, ' + COST.plant + ' ' + czk() + ' za pole. Les doroste za ' + REGROW_DAYS / DAY_TICKS + ' dní.' },
@@ -89,7 +89,7 @@ function words(plan, span) {
   if (span && span.ok) return { tip: '<b>od ' + kc(span.min) + '</b> · ' + fields(plan.tiles.length) + '<br>🌉 most přes ' + span.runs.map(r => fields(r.len)).join(' a ') };
   if (why) return { tip: '<em>tady to nejde</em>', bad: true, note: why };
   const bad = plan.count ? 1 - plan.ok : plan.tiles.length - plan.ok, no = plan.why || (plan.poor ? 'nemáš dost peněz' : plan.ok ? fields(bad) + ' nejde' : 'tady to nejde');
-  const n = plan.need ? plan.need.length : plan.count ? plan.tiles.length : plan.ok, cost = plan.cost < 0 ? '+' + kc(-plan.cost) : kc(plan.cost), text = plan.ok ? '<b>' + cost + '</b> · ' + fields(n) + (plan.curve ? ' · oblouk' : '') + (plan.hill ? '<br>' + plan.hill : '') + (plan.terra ? '<br>' + (plan.terra.wet ? '🌊 zalije ' + fields(plan.terra.wet.length) + (plan.terra.lost ? '<br><em>zničí cestu nebo koleje: ' + fields(plan.terra.lost) + '</em>' : '') : 'srovnat na výšku ' + plan.height) : '') + (plan.sunk ? '<br><em>zničí cestu nebo koleje: ' + fields(plan.sunk) + '</em>' : '') + (plan.gap ? '<br><em>nespojí se</em>' : '') + (st && st.ext ? '<br>rozšíří ' + st.ext.name : st && st.apart ? '<br><em>nové nádraží</em>' : '') : '';
+  const n = plan.need ? plan.need.length : plan.count ? plan.tiles.length : plan.ok, cost = plan.cost < 0 ? '+' + kc(-plan.cost) : kc(plan.cost), text = plan.ok ? '<b>' + cost + '</b> · ' + fields(n) + (plan.curve ? ' · oblouk' : '') + (plan.hill ? '<br>' + plan.hill : '') + (plan.terra ? '<br>' + (plan.terra.wet ? '🌊 zalije ' + fields(plan.terra.wet.length) + (plan.terra.lost ? '<br><em>zničí cestu nebo koleje: ' + fields(plan.terra.lost) + '</em>' : '') : 'srovnat na výšku ' + plan.height) : '') + (plan.sunk ? '<br><em>zničí cestu nebo koleje: ' + fields(plan.sunk) + '</em>' : '') + (plan.locks ? '<br>🚪 ' + (plan.locks > 1 ? plan.locks + '× ' : '') + 'zdymadlo' : '') + (plan.gap ? '<br><em>nespojí se</em>' : '') + (st && st.ext ? '<br>rozšíří ' + st.ext.name : st && st.apart ? '<br><em>nové nádraží</em>' : '') : '';
   return { tip: text + (bad || plan.steep ? (text ? '<br>' : '') + '<em>' + no + '</em>' : ''), bad: !plan.ok, note: st ? st.info : plan.gap ? GAP_NOTE[plan.mode] : plan.msg || '' };
 }
 // Délka strany pole na obrazovce pod prstem (jak daleko za roh musí prst ujet, aby vznikl oblouk).
@@ -125,6 +125,7 @@ const tool = {
     if (!drag) return; this.move(px, py); const d = drag, plan = state.line; clear();
     if (state.mode !== 'signal' && d.start.x === d.end.x && d.start.y === d.end.y && vehicleAt(px, py, true)) return tapped(px, py);   // klepnutí na vozidlo otevře jeho panel i s nástrojem
     if (d.span && d.span.ok) return choose(d, plan);   // most: nejdřív výběr
+    if (state.mode === 'canal' && plan.locks && !plan.poor) return offerLock(d, plan);
     commit(state.mode, d, plan);
   },
   cancel: clear,
@@ -135,6 +136,8 @@ function commit(mode, d, plan) {
   if (state.sfxQ) state.sfxQ.length = 0; const msg = mode === 'level' ? commitLevel(d.start, d.end) : mode === 'signal' ? signalCommit(plan) : commitLine(mode, d.start, d.end, d.corner), t = plan.terra; state.line = null;
   built(plan.tiles.concat(plan.station ? [...plan.station.ladder || [], ...plan.station.old || []] : [], t && t.ok ? t.changes.concat(t.wet || []) : []), t && t.ok || mode === 'fill' || mode === 'dig' || mode === 'canal'); hint(msg, 7); soundOf(msg);
 }
+// Kanál přes svah: zdymadla se postaví až po potvrzení ceny.
+function offerLock(d, plan) { const done = () => { clear(); if (S3.rig.tool === waiting) S3.rig.tool = tool; }; drawPlan(plan, null); S3.rig.tool = waiting; hint(''); askLock(plan, () => commit('canal', d, plan), done); }
 // Výběr typu mostu: náhled zůstane, nic zatím nestojí. Během výběru jeden prst posouvá mapu.
 let hold = null;
 const waiting = { down(px, py) { hold = [px, py]; }, move(px, py) { if (hold) { S3.rig.pan(...hold, px, py); hold = [px, py]; } }, up() { hold = null; }, cancel() { hold = null; }, hover() { /* vybírá se v panelu */ } };

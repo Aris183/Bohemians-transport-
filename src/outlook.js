@@ -1,4 +1,5 @@
 // Výhled firmy: co a za co se bude platit příští měsíc, jak dlouho vydrží peníze a která vozidla prodělávají. Jen počítá ze stavu hry, nezná obrazovku.
+import { lockList } from './locks.js';
 import { czk } from './currency.js';
 import { priceOf } from './config.js';
 import { level } from './difficulty.js';
@@ -7,7 +8,7 @@ import { running, truckMonthCost, monthlyInterest, wireTiles } from './economy.j
 import { cityBridgeTiles } from './praha.js';
 import { countTiles } from './world.js';
 import { powerUpkeepTiles } from './power.js';
-import { airportsMonthCost, portsMonthCost } from './airecon.js';
+import { airportsMonthCost, portsMonthCost, locksMonthCost } from './airecon.js';
 import { FIN_INCOME, book, sumOf } from './finance.js';
 
 const KINDS = [['🚂 Vlaky', k => k.type === 'train', 'rTrain'], ['✈️ Letadla a vrtulníky', k => !!(k.air || k.heli), 'rAir'], ['🚢 Lodě', k => !!k.ship, 'rShip'], ['🚌 Autobusy', k => k.type === 'bus', 'rBus'], ['🚚 Auta', () => true, 'rRoad']];
@@ -19,7 +20,7 @@ export function monthBill(cost = fullMonth) {
   const out = KINDS.filter(q => sum.get(q)[0]).map(q => [q[0], sum.get(q)[0] + ' ks', sum.get(q)[1], q[2]]);
   const way = (name, n, key) => { if (n > 0) out.push([name, Math.round(n) + (Math.round(n) < 5 ? ' pole' : ' polí'), priceOf(Math.round(n / 10 * running().road)), key]); };
   way('🛣️ Silnice a mosty', countTiles(state.road, 1) + countTiles(state.bridge) - cityBridgeTiles(), 'iRoad'); way('🛤️ Koleje', countTiles(state.rail), 'iRail'); way('⚡ Trolej a vedení', wireTiles() + powerUpkeepTiles(), 'iWire');
-  const ports = state.stations.filter(s => s.port).length, air = state.stations.filter(s => s.air || s.heli).length; if (ports) out.push(['⚓ Přístavy', ports + ' ks', portsMonthCost(), 'iPort']); if (air) out.push(['🛫 Letiště', air + ' ks', airportsMonthCost()]);
+  const ports = state.stations.filter(s => s.port).length, air = state.stations.filter(s => s.air || s.heli).length; if (ports) out.push(['⚓ Přístavy', ports + ' ks', portsMonthCost(), 'iPort']); const locks = locksMonthCost(); if (locks) out.push(['🚪 Zdymadla', lockList().length + ' ks', locks, 'iPort']); if (air) out.push(['🛫 Letiště', air + ' ks', airportsMonthCost()]);
   if (state.loan) out.push(['🏦 Úrok z půjčky', 'z ' + state.loan + ' ' + czk(), monthlyInterest()]);
   return out;
 }

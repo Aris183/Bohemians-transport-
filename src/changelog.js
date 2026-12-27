@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.227', d: '27. 12. 2026', name: 'Zdymadla', items: [
+    '<b>Kanál teď vede i do svahu.</b> Táhni ho přes svah a hra nabídne <b>zdymadlo</b> i s cenou, stejně jako u mostů. Jedno překoná jednu výšku, na vyšší kopec jich dej víc za sebou.',
+    'Loď počká, vrata se otevřou, vpluje do komory, voda stoupne nebo klesne a na druhé straně vypluje. V komoře je vždy jen jedna, ostatní čekají.',
+    'Zdymadlo potřebuje <b>rovný svah o jednu výšku</b> a před ním i za ním rovné pole. Mezi dvěma svahy musí být aspoň 2 rovná pole. Když to nejde, náhled napíše proč.',
+    'Zdymadlo má malou měsíční údržbu, uvidíš ji ve výhledu financí.',
+    'V Testovacím světě spojuje zdymadlo kanál na náhorní rovině s řekou.',
+  ] },
   { v: '0.226', d: '27. 12. 2026', name: 'Kanály', items: [
     '<b>Krajina → Kanál:</b> táhni rovně po rovině a vykopeš plavební kanál. Jde to <b>v jakékoli výšce</b>, tedy i na kopci, a nemusí začínat u řeky. U řeky se s ní spojí sám.',
     'U kanálu jde postavit <b>přístav</b> a lodě po něm plují stejně jako po řece.',
