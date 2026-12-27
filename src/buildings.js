@@ -8,7 +8,8 @@ import { book } from './finance.js';
 import { planWire, commitWire, dropWire } from './wire.js';
 import { airportUsed, airportNote } from './airtraffic.js';
 import { heliportLines, heliportUsed } from './heli.js';
-import { airportAdvice, airportBooks, portUpkeep } from './airecon.js';
+import { airportAdvice, airportBooks, portUpkeep, lockUpkeep } from './airecon.js';
+import { laneAt, besideLock, lockNear, rise, isLock } from './locks.js';
 import { portSpot, snapPort, nearPort, dockOf, portStation, portLinks, portsReachable, waterChanged, isWater, isCanal, waterLevel } from './ships.js';
 import { planPline, commitPline, subSpot, snapSub, addSub, removeSub, removeLineAt, lineBlocks, subLines, plantLines, tileNote, touchPower, SUB_HELP, exportSpot, snapExport, addExport, removeExport, exportLines, exportHint, EXPORT_HELP, useLines, townPower, addRenew, removeRenew, renewLines, RENEW_HELP } from './power.js';
 import { renewSpot, renewHint } from './renew.js';
@@ -163,6 +164,7 @@ export function planBridge(tiles, rail) {
     if (water.some((t, i) => Math.max(...rawCorners(t.x, t.y)) > base - (i === 0 || i === water.length - 1 ? 0 : 1))) return fail('Terén pod mostem musí být aspoň o <b>1 výšku níž</b> než konce mostu; přes kopec postav tunel.');
   }
   if (water.some(t => state.bridge[t.y][t.x])) return fail('Tudy už most vede.');
+  if (water.some(t => lockNear(t.x, t.y, ax === 'x' ? 0 : 1, ax === 'x' ? 1 : 0))) return fail('Most nemůže vést přes <b>zdymadlo</b> ani těsně u něj, posuň ho aspoň o 4 pole.');
   const ends = [a, b].filter(t => !own[t.y][t.x]);   // na koncích mostu se postaví silnice nebo kolej
   const len = water.length;
   const kind = planKind(water, base - low), extra = kind === 'lift' ? COST.lift : 0;   // zvedací most má věže a stroj navíc (lift.js)
@@ -745,7 +747,7 @@ export function describeTile(t) {
   if (state.tunnel[t.y][t.x]) s = (state.tunnel[t.y][t.x] > 2 ? 'Železniční tunel' : 'Silniční tunel') + (state.road[t.y][t.x] || state.rail[t.y][t.x] ? ' (vjezd)' : ' (pod kopcem)');
   if (state.hole[t.y][t.x]) s += ' s <b>výmolem</b>';
   const sl = slopeAxis(t.x, t.y), hgt = Math.min(...[0, 1].flatMap(i => [0, 1].map(j => state.hgt[t.y + j][t.x + i])));
-  if (isCanal(t.x, t.y) && !state.bridge[t.y][t.x]) s = 'Kanál' + (hgt ? ' · hladina ve výšce ' + hgt : ''); else if (state.map[t.y][t.x] !== T.WATER) s += ' · výška ' + hgt + (sl ? ' · <i>svah</i>' : '');
+  if (laneAt(t.x, t.y)) { const q = laneAt(t.x, t.y).q; s = 'Zdymadlo · mezi výškami ' + q.L + ' a ' + (q.L + 1) + ' · údržba ' + lockUpkeep() + ' ' + czk() + ' měsíčně'; } else if (isCanal(t.x, t.y) && !state.bridge[t.y][t.x]) s = 'Kanál' + (hgt ? ' · hladina ve výšce ' + hgt : ''); else if (state.map[t.y][t.x] !== T.WATER) s += ' · výška ' + hgt + (sl ? ' · <i>svah</i>' : '');
   if (!b && state.map[t.y][t.x] === T.FOREST) s += ' – zbývá ' + state.stock[t.y][t.x] + ' dřeva (zbourání ' + DEMOLISH_COST.forest + ' ' + czk() + ')';
   if (doomed(t.x, t.y)) s += ' · 🌊 ' + zoneNote(t.x, t.y);
   s += tileNote(t.x, t.y);
@@ -995,9 +997,10 @@ function commitPlant(tiles) {
   return 'Vysazeno <b>' + n + '</b> stromků za ' + n * COST.plant + ' ' + czk() + ', dospějí za ' + REGROW_DAYS / DAY_TICKS + ' dní.';
 }
 // Zasypání vody (nástroj Zasypat vodu v Krajině): z vody je rovná tráva ve výšce 0, na které jde stavět. Pod mostem to nejde.
-const fillOk = t => inMap(t.x, t.y) && state.map[t.y][t.x] === T.WATER && !state.bridge[t.y][t.x] && !state.bld[t.y][t.x] && !dockOf(t.x, t.y) && !state.trucks.some(k => k.ship && k.out && Math.abs(k.x - t.x) < 1.5 && Math.abs(k.y - t.y) < 1.5);
+const fillOk = t => inMap(t.x, t.y) && !(laneAt(t.x, t.y) && !isLock(t.x, t.y)) && state.map[t.y][t.x] === T.WATER && !state.bridge[t.y][t.x] && !state.bld[t.y][t.x] && !dockOf(t.x, t.y) && !state.trucks.some(k => k.ship && k.out && Math.abs(k.x - t.x) < 1.5 && Math.abs(k.y - t.y) < 1.5);
 function commitFill(tiles) {
   const wet = tiles.filter(fillOk), n = Math.min(wet.length, Math.floor(state.money / COST.fill));
+  if (!wet.length && tiles.some(t => laneAt(t.x, t.y) && !isLock(t.x, t.y))) return 'Vedle komory zdymadla vodu zasypat nejde. Napřed zasyp <b>prostřední pole</b>, tím se zdymadlo zruší.';
   if (!wet.length && tiles.some(t => isWater(t.x, t.y) && !state.bridge[t.y][t.x])) return 'Zasypat nejde pole, kde kotví nebo pluje loď.';
   if (!wet.length) return tiles.some(t => inMap(t.x, t.y) && state.bridge[t.y][t.x]) ? 'Voda pod mostem se zasypat nedá, nejdřív zbourej most.' : 'Tady není co zasypat, táhni přes vodu.';
   if (!n) return 'Nemáš dost peněz (zasypání jednoho pole stojí ' + COST.fill + ' ' + czk() + ').';
@@ -1010,7 +1013,7 @@ function commitFill(tiles) {
 export const drowns = t => (state.road[t.y][t.x] === 1 || !!state.rail[t.y][t.x]) && !state.bld[t.y][t.x] && !state.bridge[t.y][t.x] && !state.tunnel[t.y][t.x];
 const digWhy = t => noFlood(t) || (isFlat(t.x, t.y) ? null : 'svah');   // proč pole vykopat nejde (null = jde)
 export const noFlood = t => {   // proč se pole nesmí zalít, ať je jakkoli vysoko
-  const { x, y } = t; if (!inMap(x, y)) return 'mimo mapu'; if (isWater(x, y)) return 'voda už tu je'; if (doomed(x, y)) return zoneNote(x, y);
+  const { x, y } = t; if (!inMap(x, y)) return 'mimo mapu'; if (isWater(x, y)) return 'voda už tu je'; if (doomed(x, y)) return zoneNote(x, y); if (besideLock(x, y)) return 'hned vedle je zdymadlo';
   if ((!landOk(x, y) && !drowns(t)) || state.bld[y][x] || state.road[y][x] === 2 || state.bridge[y][x] || state.tunnel[y][x] || lineBlocks(x, y, 1, 1) || firmSquareAt(x, y)) return 'něco tu stojí';
   if (state.trucks.some(k => k.out && !k.air && !k.heli && Math.abs(k.x - x) < 0.8 && Math.abs(k.y - y) < 0.8)) return 'stojí tu vozidlo';
   return null;
@@ -1046,14 +1049,30 @@ function canalWhy(t) {
   if (!isFlat(x, y)) return 'svah'; return !x || !y || x === N - 1 || y === NY - 1 ? 'okraj mapy' : null;
 }
 export const canalCost = t => COST.canal + woodCost(t.x, t.y);
+// Proč na i-tém poli rovného tahu l nejde postavit zdymadlo (null = jde): rovný svah o jednu výšku ve směru tahu a na každé straně rovné pole kanálu, kolem kterého není jiná voda.
+function lockWhy(l, i) {
+  const t = l[i], a = l[i - 1], b = l[i + 1], r = rise(t.x, t.y), w = noFlood(t); if (w) return w; if (state.road[t.y][t.x]) return 'vede tudy silnice'; if (state.rail[t.y][t.x]) return 'vedou tudy koleje';
+  if (!r || !a || !b || (r.dx !== 0) !== (a.y === b.y)) return 'svah'; const [sx, sy] = r.dx ? [0, 1] : [1, 0];
+  if ([a, b].some(q => !isFlat(q.x, q.y))) return 'dva svahy hned za sebou';
+  for (const q of [a, b]) { const c = canalWhy(q); if (c) return c; if (laneAt(q.x, q.y)) return 'moc blízko jiného zdymadla'; if (dockOf(q.x, q.y)) return 'moc blízko přístavu'; if (isWater(q.x + sx, q.y + sy) || isWater(q.x - sx, q.y - sy)) return 'voda hned u svahu'; }
+  for (let k = -3; k <= 3; k++) { const x = t.x + r.dx * k, y = t.y + r.dy * k; if (inMap(x, y) && state.bridge[y][x]) return 'moc blízko mostu'; } return null;
+}
+const LOCK_TIP = { 'svah': 'Zdymadlo potřebuje <b>rovný svah o jednu výšku</b> a před ním i za ním rovné pole v tahu.', 'dva svahy hned za sebou': 'Mezi dvěma zdymadly musí být aspoň <b>2 rovná pole</b>. Uprav svah na stupně nástrojem Srovnat.', 'voda hned u svahu': 'Mezi řekou (nebo zatáčkou kanálu) a svahem musí být <b>aspoň 1 rovné pole</b> kanálu, vedle kterého není jiná voda.', 'moc blízko jiného zdymadla': 'Mezi dvěma zdymadly musí být aspoň <b>2 rovná pole</b>.', 'moc blízko přístavu': 'Vedle zdymadla nesmí být přístav, posuň ho aspoň o pole dál.', 'moc blízko mostu': 'Mezi zdymadlem a mostem musí být aspoň <b>3 pole</b>.' };
+// Celý tah: ke každému poli { t, why: null = vykope se, '' = voda už tu je, text = nejde, lock: komora zdymadla }.
+function canalPlan(tiles) {
+  const out = tiles.map((t, i) => { const why = canalWhy(t); if (why !== 'svah') return { t, why, lock: false }; const w = lockWhy(tiles, i); return { t, why: w, lock: w === null }; });
+  let last = -9; out.forEach((q, i) => { if (!q.lock) return; if (i - last < 3) { q.lock = false; q.why = 'dva svahy hned za sebou'; } else last = i; }); return out;
+}
 function commitCanal(tiles) {
-  const why = tiles.map(canalWhy), list = tiles.filter((t, i) => why[i] === null), bad = why.filter(Boolean);
-  const tip = bad.includes('svah') ? ' <b>Do svahu</b> kanál nejde, svah napřed srovnej.' : /silnice|koleje/.test(bad.join()) ? ' Silnici nebo koleje v cestě zbourej, vykopej kanál a pak je táhni přes něj: hra nabídne <b>most</b>.' : bad.length ? ' Důvod: ' + bad[0] + '.' : '';
+  const p = canalPlan(tiles), bad = p.filter(q => q.why).map(q => q.why), list = p.filter(q => q.why === null), locks = list.filter(q => q.lock), hill = bad.find(w => LOCK_TIP[w]);
+  const tip = hill ? ' ' + LOCK_TIP[hill] : /silnice|koleje/.test(bad.join()) ? ' Silnici nebo koleje v cestě zbourej, vykopej kanál a pak je táhni přes něj: hra nabídne <b>most</b>.' : bad.length ? ' Důvod: ' + bad[0] + '.' : '';
   if (!list.length) return bad.length ? 'Kanál tu vykopat nejde.' + tip : 'Tady už voda je.';
-  let cost = 0, n = 0; for (const t of list) { const c = canalCost(t); if (cost + c > state.money) break; cost += c; n++; }
+  const total = list.reduce((s, q) => s + (q.lock ? COST.lock + woodCost(q.t.x, q.t.y) : canalCost(q.t)), 0);
+  if (locks.length && total > state.money) return 'Nemáš dost peněz (kanál se zdymadlem tu stojí ' + total + ' ' + czk() + ').';   // se zdymadlem vše, nebo nic
+  let cost = 0, n = 0; for (const q of list) { const c = q.lock ? COST.lock + woodCost(q.t.x, q.t.y) : canalCost(q.t); if (cost + c > state.money) break; cost += c; n++; }
   if (!n) return 'Nemáš dost peněz (jedno pole kanálu stojí ' + COST.canal + ' ' + czk() + ').';
-  const done = list.slice(0, n), last = done[n - 1]; floodTiles(done); done.forEach(t => { state.stock[t.y][t.x] = 1; }); spend(cost, last.x, last.y);
-  return 'Kanál: <b>' + fields(n) + '</b> za ' + cost + ' ' + czk() + '.' + (n < list.length ? ' Na zbytek chybí peníze.' : '') + (bad.length ? ' Vynecháno: ' + fields(bad.length) + '.' + tip : '');
+  const done = list.slice(0, n), last = done[n - 1].t; floodTiles(done.map(q => q.t)); done.forEach(({ t, lock }) => { state.stock[t.y][t.x] = lock ? 2 : 1; }); waterChanged(); if (locks.length) state.trucks.forEach(k => { if (k.ship && k.out) k.path = []; }); spend(cost, last.x, last.y);
+  return 'Kanál: <b>' + fields(n - locks.length) + '</b>' + (locks.length ? ' a <b>' + (locks.length > 1 ? locks.length + '× ' : '') + 'zdymadlo</b>' : '') + ' za ' + cost + ' ' + czk() + '.' + (n < list.length ? ' Na zbytek chybí peníze.' : '') + (bad.length ? ' Vynecháno: ' + fields(bad.length) + '.' + tip : '');
 }
 // ---- vodojem (1×1, staví hráč ve městě; voda se do něj vozí ze studen, město z něj odebírá) ----
 // Vodojem smí stát na rovné trávě bez cesty a budovy, u města (do jeho poloměru + 2 pole); každé město má nejvýš jeden.
@@ -1241,14 +1260,14 @@ function lineOf(mode, tiles) {
     return { mode, tiles: tp.tiles, cost: tp.cost, ok: tp.ok ? tp.tiles.length : 0, tunnel: tp };
   }
   const digs = mode === 'dig' ? new Set(digPlan(tiles)) : null;
-  let money = state.money, cost = 0, okCount = 0, sunk = 0, poor = false, canal = ''; const single = tiles.length === 1, axis = lineAxis(tiles), seenRuns = new Set(), raze = mode === 'bulldoze' && !single ? razeDrag(tiles) : true;
-  const res = tiles.map(t => {
+  let money = state.money, cost = 0, okCount = 0, sunk = 0, poor = false, canal = '', locks = 0; const canals = mode === 'canal' ? canalPlan(tiles) : null; const single = tiles.length === 1, axis = lineAxis(tiles), seenRuns = new Set(), raze = mode === 'bulldoze' && !single ? razeDrag(tiles) : true;
+  const res = tiles.map((t, i) => {
     let good, c;
     if (mode === 'road') { const old = !single && roadThere(t.x, t.y, axis); good = old || roadOk(t.x, t.y, axis); c = old ? 0 : good ? roadCost(t.x, t.y, axis) : COST.road; }
     else if (mode === 'rail') { const old = !single && railThere(t.x, t.y, axis); good = old || (railOk(t.x, t.y, axis) && !(single && longClimb(tiles))); c = old ? 0 : good ? railCost(t.x, t.y, axis) : COST.rail; }
     else if (mode === 'fill') { good = fillOk(t); c = COST.fill; }
     else if (mode === 'dig') { good = digs.has(t); c = good ? digCost(t) : 0; if (good && drowns(t)) sunk++; }
-    else if (mode === 'canal') { const w = canalWhy(t); good = w === null || w === ''; c = w === null ? canalCost(t) : 0; if (w) canal = canal || w; }
+    else if (mode === 'canal') { const q = canals[i], w = q.why; good = !w; c = w === null ? (q.lock ? COST.lock + woodCost(t.x, t.y) : canalCost(t)) : 0; if (q.lock) locks++; if (w) canal = canal || w; }
     else if (mode === 'plant') { good = plantOk(t); c = COST.plant; }
     else {
       const i = inspectDemolish(t, single ? false : raze); good = i.ok; if (raze.street && i.kind === 'street') raze.n++; c = i.cost || 0;
@@ -1258,7 +1277,7 @@ function lineOf(mode, tiles) {
     if (good) { money -= c; cost += c; okCount++; }
     return { x: t.x, y: t.y, ok: good };
   });
-  return { mode, tiles: res, cost, ok: okCount, poor, sunk, why: canal && !poor ? 'tudy ne: ' + canal : undefined, gap: (mode === 'road' || mode === 'rail') && !poor && gapAt(mode, tiles) };
+  return { mode, tiles: res, cost, ok: okCount, poor, sunk, locks, why: canal && !poor ? 'tudy ne: ' + canal : undefined, msg: canal && LOCK_TIP[canal] || undefined, gap: (mode === 'road' || mode === 'rail') && !poor && gapAt(mode, tiles) };
 }
 // Postaví silnici / zboří celou čáru najednou (mosty viz planBridge). Vrací hlášku pro hráče.
 export function commitLine(mode, a, b, corner) {   // corner = roh tahu (jen koleje, viz dragCorner)

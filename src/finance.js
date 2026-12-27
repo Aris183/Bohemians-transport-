@@ -13,7 +13,7 @@ export function book(cat, amount) {
   f.cur[cat] = (f.cur[cat] || 0) + amount; f.total[cat] = (f.total[cat] || 0) + amount;
 }
 // Rozpis součtového řádku (z čeho se skládá provoz a údržba): řádky se jen ukazují pod ním, do součtů se nepočítají. Starší měsíce je nemají.
-export const DETAIL = { run: [['rTrain', '🚂 vlaky'], ['rBus', '🚌 autobusy'], ['rRoad', '🚚 auta'], ['rAir', '✈️ letadla a vrtulníky'], ['rShip', '🚢 lodě']], infra: [['iRoad', '🛣️ silnice a mosty'], ['iRail', '🛤️ koleje'], ['iWire', '⚡ trolej a vedení'], ['iPort', '⚓ přístavy']] };
+export const DETAIL = { run: [['rTrain', '🚂 vlaky'], ['rBus', '🚌 autobusy'], ['rRoad', '🚚 auta'], ['rAir', '✈️ letadla a vrtulníky'], ['rShip', '🚢 lodě']], infra: [['iRoad', '🛣️ silnice a mosty'], ['iRail', '🛤️ koleje'], ['iWire', '⚡ trolej a vedení'], ['iPort', '⚓ přístavy a zdymadla']] };
 // Roční součty (TTD má v přehledu taky roky): [{ y, rec }], nejnovější první. Starší hra je nemá, první se poskládá z uložených měsíců.
 export const KEEP_YEARS = 10, bookYear = day => state.startYear + Math.floor(day / 360);
 const add = (a, b) => { for (const k in b) a[k] = (a[k] || 0) + b[k]; return a; };

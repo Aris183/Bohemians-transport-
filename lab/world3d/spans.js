@@ -6,6 +6,7 @@ import { state } from '../../src/state.js';
 import { bridgeAxis, rawCorners } from '../../src/world.js';
 import { planLine, commitLine, lineTiles, planBridge, buildBridge, fields } from '../../src/buildings.js';
 import { kindNote } from '../../src/lift.js';
+import { lockUpkeep } from '../../src/airecon.js';
 import { S3, project } from './main.js';
 import { Tiles } from './tiles.js';
 import { M, LEV, deckProfile, groundY, isWater } from './land.js';
@@ -67,6 +68,11 @@ function ask(title, rows, a, b, done) {
 export function askBridge(o, build, done) {
   const who = o.rail ? 'vlaky' : 'auta', n = o.runs.reduce((s, r) => s + r.len, 0), dry = o.runs.every(r => r.base <= r.low), many = o.runs.length > 1;
   ask('<b>' + (many ? o.runs.length + ' mosty' : 'Most') + '</b> · ' + fields(n) + (dry ? ' vody' : '') + (o.fresh ? '<small>cena i s ' + (o.rail ? 'kolejí' : 'silnicí') + ' na souši</small>' : '') + (o.runs.some(r => r.water.some(t => isWater(t.x, t.y))) ? '<small>' + kindNote((o.runs.find(r => r.kind === 'lift') || o.runs[0]).kind, o.rail) + '</small>' : ''), o.options.map(q => { const br = bridgeType(q.id); return { id: q.id, icon: br.icon, name: br.name, cost: q.total, note: br.speed < 1 ? who + ' na ' + Math.round(br.speed * 100) + ' % rychlosti' : 'plná rychlost', off: !q.fits ? 'nejvýš ' + fields(br.max) + ', tady je ' + o.len : q.total > state.money ? 'chybí ' + kc(q.total - state.money) : '', go: () => build(q.id) }; }), o.a || o.runs[0].a, o.b || o.runs[0].b, done);
+}
+
+// Kanál přes svah: hra nabídne zdymadla a hráč potvrdí cenu (jako u mostu).
+export function askLock(plan, build, done) {
+  const n = plan.locks, l = plan.tiles; ask('<b>' + (n > 1 ? n + ' zdymadla' : 'Zdymadlo') + '</b> · kanál ' + fields(l.filter(t => t.ok).length) + '<small>Loď v něm vystoupá nebo klesne o jednu výšku, vždy jen jedna naráz.</small>', [{ id: 'lock', icon: '🚪', name: 'Postavit kanál se zdymadl' + (n > 1 ? 'y' : 'em'), cost: plan.cost, note: 'údržba ' + kc(n * lockUpkeep()) + ' měsíčně', off: '', go: build }], l[0], l[l.length - 1], done);
 }
 
 // ---------- stavba ----------

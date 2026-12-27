@@ -176,7 +176,8 @@ Hlavní lišta je **úzký sloupec sedmi ikon** bez popisků (na výšku řada d
 | ▬ **Srovnat** | **Táhni jedním prstem:** vytyčíš obdélník, který se srovná na výšku pole, kde jsi začal (jeho nejnižšího rohu). Při tahu se ukazuje počet rohů a cena. |
 | 🪨 **Zasypat vodu** | **Táhni jedním prstem:** obdélník přes vodu se zasype (800 Kč za pole v cenách 1930) a vznikne rovná tráva, na které jde stavět. Pod mostem to nejde. |
 | 🌊 **Rozšířit vodu** | **Táhni jedním prstem:** obdélník od břehu do země se vykope a zalije (600 Kč za pole v cenách 1930). Pole musí navazovat na vodu a ležet na rovině ve výšce hladiny. |
-| ⛵ **Kanál** (jen 3D svět) | **Táhni rovně** po rovině v jakékoli výšce (600 Kč za pole v cenách 1930). S řekou ve stejné výšce se spojí sám, do svahu nejde. Přístavy, lodě i mosty u něj fungují jako u řeky. |
+| ⛵ **Kanál** (jen 3D svět) | **Táhni rovně** po rovině v jakékoli výšce (600 Kč za pole v cenách 1930). S řekou ve stejné výšce se spojí sám. Přístavy, lodě i mosty u něj fungují jako u řeky. |
+| 🚪 **Zdymadlo** (jen 3D svět) | Táhni kanál **přes svah o jednu výšku** a hra zdymadlo nabídne i s cenou (8 000 Kč v cenách 1930, malá měsíční údržba). Lodě jím proplouvají po jedné, ostatní čekají. Mezi dvěma svahy musí být aspoň 2 rovná pole. |
 
 Terén nejde měnit pod budovou, silnicí, mostem ani u vody (ani na rozích, které s nimi sousedí). Nejvyšší výška je 10.
 
@@ -411,6 +412,9 @@ src/           veškerý kód hry (jedna plochá složka)
 | `../tools/smoke-prehrady.js` | Zkouška přehrad na skutečné mapě: ohlášení, zákaz stavby, napouštění, ostrůvky, uložení, starší hra, hranice ve 3D a na mapě. |
 | `../tools/smoke-rozsireni.js` | Zkouška rozšíření nádraží: délka, další koleje, rozjezdy, dosah, trolej, provoz přes přestavbu, co nejde, tah ve 3D. |
 | `../lab/world3d/canals3d.js` | Hladina kanálů ve 3D: vlastní kousky vody ve výšce kanálu (řeky kryje jedna velká plocha v `sky.js`). |
+| `locks.js` | Zdymadla: poloha (pole vody se `stock` 2 na svahu a rovné pole z obou stran), vrata, hladina v komoře, pořadí lodí. Stav vrat se neukládá, po načtení se spočítá z polohy lodí. |
+| `../lab/world3d/locks3d.js` | Zdymadla ve 3D: kamenná komora a pohyblivá vrata. Hladinu v komoře kreslí `canals3d.js`. |
+| `../tools/smoke-zdymadla.js` | Zkouška zdymadel: stavba a rady, cena, údržba, hustý provoz osmi lodí, uložení a otočení v komoře, kresba, tah prstem. |
 | `../tools/smoke-kanaly.js` | Zkouška kanálů: kde jdou vykopat, cena, přístavy a loď na náhorní rovině, zvedací a vysoký most, zasypání, uložení, tah prstem. |
 | `../tools/smoke-stena.js` | Zkouška opěrné stěny u silnice, nádraží a domu: zasypat, odkopat, co nejde, a totéž klepnutím ve 3D. |
 | `../tools/volno.js` | Pomůcka zkoušek: uvolní v Testovacím světě louku pod kanálem pro vlastní trať zkoušky. |

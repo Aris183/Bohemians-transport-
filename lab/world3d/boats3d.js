@@ -2,7 +2,8 @@
 import { Mesh, BufferGeometry, BufferAttribute, MeshBasicMaterial, DynamicDrawUsage } from '../vendor/three.min.js';
 import { state } from '../../src/state.js';
 import { boatModel } from '../../src/ship3d.js';
-import { M, surfaceY, inM } from './land.js';
+import { boatLevel } from '../../src/locks.js';
+import { M, LEV, WATER_Y, inM } from './land.js';
 
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), near = (v, w, s) => Math.abs(w - v) <= s ? w : v + Math.sign(w - v) * s, clamp = (v, m) => Math.max(-m, Math.min(m, v));
 // Je na dohled před lodí nebo nad ní most?
@@ -14,7 +15,7 @@ export const boatPart = (r, i) => r.boat.units[i].md;
 // Zapíše polohu všech dílů lodi, vrací jejich počet. První díl je trup (u soupravy prostřední člun) a drží přesnou polohu ze simulace.
 export function boatPoses(fleet, r) {
   const k = r.k, was = r.boat, m = r.boat = boatModel(k), hd = k.hd || 0, u = m.units; r.deep = r.fresh || r.deep === undefined ? m.deep : near(r.deep, m.deep, 0.03);   // překládka loď zvedne nebo potopí plynule
-  const X = k.x + (k.ox || 0), Y = k.y + (k.oy || 0), h = surfaceY(Math.round(k.x), Math.round(k.y)) + r.deep, v = k.v || 0;
+  const X = k.x + (k.ox || 0), Y = k.y + (k.oy || 0), h = WATER_Y + boatLevel(k) * LEV + r.deep, v = k.v || 0;
   // ohyb soupravy podle toho, jak rychle se loď otáčí na ujeté pole
   const turn = r.fresh || r.hd0 === undefined ? 0 : wrap(hd - r.hd0); r.hd0 = hd; const want = v > 0.004 ? clamp(turn / v * 0.62, 0.34) : k.moor ? 0 : r.bend || 0; if (r.fresh || r.bend === undefined) { r.bend = r.tail = 0; } r.bend += clamp((want - r.bend) * 0.07, 0.02); r.tail += clamp((want - r.tail) * 0.045, 0.014);
   r.fold = r.fresh || !was || was.tall !== m.tall ? (m.tall && bridgeNear(k) ? 1 : 0) : near(r.fold, m.tall && bridgeNear(k) ? 1 : 0, 0.02);
@@ -50,7 +51,7 @@ export class Wakes {
     const c = cam.position, L = this.list.filter(([r]) => Math.hypot(r.x - c.x, r.z - c.z) < FAR && c.y < FAR); this.mesh.visible = L.length > 0; if (!L.length) return; if (L.length > BOATS) L.sort((a, b) => Math.hypot(a[0].x - c.x, a[0].z - c.z) - Math.hypot(b[0].x - c.x, b[0].z - c.z)).length = BOATS;
     const P = this.pos, C = this.col, time = now / 1000; let n = 0;
     for (const [r, t] of L) {
-      const Y = surfaceY(Math.floor(r.x / M), Math.floor(r.z / M)), half = r.boat.units[0].md.len / 2 * M, hw = r.boat.hl * M * 0.8, base = n * PTS * 4; n++; let done = 0, px = r.x, pz = r.z;
+      const Y = WATER_Y + boatLevel(r.k) * LEV, half = r.boat.units[0].md.len / 2 * M, hw = r.boat.hl * M * 0.8, base = n * PTS * 4; n++; let done = 0, px = r.x, pz = r.z;
       for (let i = 0; i < PTS; i++) {
         const q = t.p[Math.min(i + 1, t.p.length - 1)], x = i ? (q[0] + 0.5) * M : r.x, z = i ? (q[1] + 0.5) * M : r.z; let dx = px - x, dz = pz - z; const d = Math.hypot(dx, dz); if (!i || d < 0.01) { dx = Math.cos(r.dir || 0); dz = Math.sin(r.dir || 0); } else { dx /= d; dz /= d; } done += d; px = x; pz = z;
         const s = done - half * 0.86, a = s < 0 || i >= t.p.length - 1 ? 0 : t.w * Math.max(0, 1 - s / 34) * Math.min(1, s / 1.5 + 0.35), g = hw * 0.55 + Math.max(0, s) * 0.09, wob = Math.sin(done * 0.9 - time * 3) * 0.16;

@@ -1,5 +1,6 @@
 // Vozidla: nákladní auto (dřevo) a autobus (cestující). Obě žijí v state.trucks, autobus má type = 'bus'.
 // Nákup, trasa (odkud/kam) a chování. Vozidlo má vlastní stav (poloha, náklad, trasa, úkol).
+import { lockBusy } from './locks.js';
 import { subRide } from './subsidy.js';
 import { czk } from './currency.js';
 import { swapNow } from './swap.js';
@@ -769,6 +770,7 @@ function shipStatus(k) {
   const st = curStop(k), what = isBus(k) ? (k.load || 0) + ' ' + people(k.load || 0) : cargoName(k) + ' ' + (k.load || 0) + '/' + capOf(k), here = st && k.moor === st.id && !k.path.length;
   if (!k.out) return '🔴 kotví v přístavu' + (k.lost ? ' (chybí jí přístav)' : '');
   if (k.noRoute) return '<b>nemá kudy plout</b> – přístavy nespojuje voda';
+  if (k.lift === 2 && !k.v) return lockBusy(k) ? '⚓ proplouvá zdymadlem' : '⚓ čeká u zdymadla';
   if (k.lift && !k.v) return '⚓ čeká, až se zvedne most';
   if (k.anchor && !k.v) return '⚓ čeká na místo u mola';
   if ((k.queue || 0) > 0 && !k.v) return '⚓ čeká za jinou lodí';

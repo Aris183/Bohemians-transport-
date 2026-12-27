@@ -4,7 +4,7 @@ import { vehicleById } from './eras.js';
 import { cityBridgeTiles } from './praha.js';
 import { EV, TRAIN_RUN, LOCOS, LOAN, RUNNING, econ, priceFactor, priceOf } from './config.js';
 import { state, notify } from './state.js';
-import { closeAirMonth, portsMonthCost } from './airecon.js';
+import { closeAirMonth, portsMonthCost, locksMonthCost } from './airecon.js';
 import { level, monthRate } from './difficulty.js';
 import { settings } from './settings.js';
 import { countTiles } from './world.js';
@@ -57,7 +57,7 @@ export function chargeInterest() {
 export function chargeRunningCosts() {
   bookDetails(); let trucks = 0; const airports = closeAirMonth();
   state.trucks.forEach(k => { const c = truckMonthCost(k); trucks += c; k.costs = (k.costs || 0) + c; closeVehicle(k); k.driven = 0; });
-  const roads = roadMonthCost(), ports = portsMonthCost();
+  const roads = roadMonthCost(), ports = portsMonthCost() + locksMonthCost();
   state.money -= trucks + roads + ports + airports; book('run', -trucks); book('infra', -roads - ports); book('airport', -airports);
   state.lastCosts = { trucks, roads, ports, airports, interest: monthlyInterest() };
   rivalsMonthly();   // konkurence (rivals.js): dividendy se musí stihnout do tohoto měsíce

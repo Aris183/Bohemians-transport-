@@ -1,6 +1,6 @@
 # Návrh: kanály a zdymadla
 
-**Stav: schváleno autorem (1A, 2A, 3A). Krok 1 (kanály v libovolné výšce) je hotový od verze 0.226, zdymadla zatím ve hře nejsou.** Voda se od verze 0.217 rozlévá sama, ale jen ve výšce hladiny.
+**Stav: schváleno autorem (1A, 2A, 3A). Všechny tři kroky jsou hotové: kanály od verze 0.226, zdymadla se zvukem, nápovědou a příkladem v Testovacím světě od verze 0.227.** Voda se od verze 0.217 rozlévá sama, ale jen ve výšce hladiny.
 
 ## Jak to bylo před verzí 0.226
 Veškerá voda ve hře leží ve výšce 0, i Vltava a přehrady na skutečné mapě. Lodě proto nikdy nejedou nahoru ani dolů a k továrně na kopci se nedostanou.

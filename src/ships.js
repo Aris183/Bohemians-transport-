@@ -5,12 +5,13 @@ import { N, NY, T, NEAR, SHIP } from './config.js';
 import { state } from './state.js';
 import { inMap, freeArea, DOORS, rectDist, stW, stH } from './world.js';
 import { driveSpeed } from './motion.js';
+import { waterStep, syncLocks, laneAt, isLock, lockHolds, inChamber } from './locks.js';
 import { boatToll, boatHolds, badWay, berthShift, nearBridge } from './lift.js';
 
 export const isShip = k => !!k.ship;
 export const isWater = (x, y) => inMap(x, y) && state.map[y][x] === T.WATER;
-// Kanál: vykopané pole vody v jakékoli výšce. Pozná se podle state.stock = 1 (na vodě se jinak nepoužívá), hladinu určují jeho čtyři stejně vysoké rohy.
-// Sousední pole sdílejí rohy, takže voda ve dvou různých výškách se nikdy nedotkne a hledání cesty nic zvláštního řešit nemusí.
+// Kanál: vykopané pole vody v jakékoli výšce. Pozná se podle state.stock = 1 (na vodě se jinak nepoužívá; 2 = komora zdymadla, locks.js), hladinu určují jeho čtyři stejně vysoké rohy.
+// Sousední pole sdílejí rohy, takže voda ve dvou různých výškách se nikdy nedotkne a spojí ji jen zdymadlo. Kudy se smí z pole na pole, říká waterStep.
 export const isCanal = (x, y) => isWater(x, y) && state.stock[y][x] === 1;
 export const waterLevel = (x, y) => isWater(x, y) ? state.hgt[y][x] : 0;
 
@@ -21,11 +22,11 @@ export const waterChanged = () => { lakes = null; rev++; };
 export const waterRev = () => rev;   // zvýší se po každé změně vody (kreslení hladiny kanálů)
 function label() {
   if (lakes && lakesOf === state.map) return;
-  lakes = new Int32Array(N * NY); lakesOf = state.map; sizes = [0];
+  syncLocks(); lakes = new Int32Array(N * NY); lakesOf = state.map; sizes = [0];
   for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++) {
     if (lakes[y * N + x] || !isWater(x, y)) continue;
     const id = sizes.length, q = [y * N + x]; lakes[q[0]] = id;
-    for (let i = 0; i < q.length; i++) { const a = q[i] % N, b = (q[i] - a) / N; for (const [dx, dy] of DOORS) { const k = (b + dy) * N + a + dx; if (isWater(a + dx, b + dy) && !lakes[k]) { lakes[k] = id; q.push(k); } } }
+    for (let i = 0; i < q.length; i++) { const a = q[i] % N, b = (q[i] - a) / N; for (const [dx, dy] of DOORS) { const k = (b + dy) * N + a + dx; if (isWater(a + dx, b + dy) && !lakes[k] && waterStep(a, b, a + dx, b + dy)) { lakes[k] = id; q.push(k); } } }
     sizes.push(q.length);
   }
 }
@@ -43,7 +44,7 @@ export function docksFor(x, y) {
     let best = null;
     for (let i = 1; i >= 0; i--) {
       const a = dx ? x + (dx > 0 ? 2 : -1) : x + i, b = dy ? y + (dy > 0 ? 2 : -1) : y + i;
-      if (!isWater(a, b) || state.bridge[b][a] || isDock(a, b) || lakeSize(a, b) < SHIP.minWater) continue;
+      if (!isWater(a, b) || state.bridge[b][a] || laneAt(a, b) || isDock(a, b) || lakeSize(a, b) < SHIP.minWater) continue;
       const room = DOORS.filter(([p, q]) => isWater(a + p, b + q)).length; if (!best || room > best.room) best = { x: a, y: b, face, room, size: lakeSize(a, b) };
     }
     if (best) out.push(best);
@@ -84,8 +85,8 @@ export function waterPath(sx, sy, gx, gy) {
     if (k === goal) { const out = []; for (let q = k; q !== sy * N + sx; q = from[q]) out.push({ x: q % N, y: Math.floor(q / N) }); return out.reverse(); }
     const x = k % N, y = (k - x) / N;
     for (const [dx, dy, c] of DIR8) {
-      const a = x + dx, b = y + dy, n = b * N + a; if (!isWater(a, b) || done[n] || (dx && dy && (!isWater(a, y) || !isWater(x, b)))) continue;
-      const g = best[k] + c + (DOORS.every(([p, q]) => isWater(a + p, b + q)) ? 0 : 4) + (state.bridge[b][a] || state.bridge[y][x] || (dx && dy) ? boatToll(x, y, a, b) : 0); if (best[n] < 0 || g < best[n]) { best[n] = g; from[n] = k; push(g + guess(a, b), n); }
+      const a = x + dx, b = y + dy, n = b * N + a; if (!isWater(a, b) || done[n] || (dx && dy && (!isWater(a, y) || !isWater(x, b))) || !waterStep(x, y, a, b)) continue;
+      const g = best[k] + c + (DOORS.every(([p, q]) => isWater(a + p, b + q)) ? 0 : 4) + (state.bridge[b][a] || state.bridge[y][x] || (dx && dy) ? boatToll(x, y, a, b) : 0) + (isLock(a, b) ? 80 : 0); if (best[n] < 0 || g < best[n]) { best[n] = g; from[n] = k; push(g + guess(a, b), n); }
     }
   }
   return null;
@@ -99,7 +100,7 @@ const alongQuay = (st, hd) => { const a = Math.atan2(DOORS[st.face][1], DOORS[st
 const berth = (st, slot) => { const [dx, dy] = DOORS[st.face], s = -(0.27 - 0.4 * slot), u = berthShift(st, dx ? 0 : 1, dx ? 1 : 0); return [dx * s + (dx ? 0 : u), dy * s + (dx ? u : 0)]; };   // u: posun podél břehu, když je hned vedle mola most
 function settle(k, st) {   // natočení a posun (k.ox, k.oy = odchylka od středu pole) se mění plynule; cestou se lodě drží vpravo, takže se v úzké řece minou
   const hd = st ? alongQuay(st, k.hd) : null; if (hd !== null) k.hd += Math.max(-0.05, Math.min(0.05, wrap(hd - k.hd)));
-  const [ox, oy] = st ? berth(st, k.slot || 0) : [-Math.sin(k.hd) * SHIP.lane, Math.cos(k.hd) * SHIP.lane];
+  const [ox, oy] = st ? berth(st, k.slot || 0) : [-Math.sin(k.hd) * SHIP.lane, Math.cos(k.hd) * SHIP.lane].map(v => inChamber(k) ? v * 0.4 : v);
   const s = st ? 0.012 : Math.min(0.012, (k.v || 0) * 0.8);   // stojící loď se do strany neposouvá
   k.ox = near0(k.ox || 0, ox, s); k.oy = near0(k.oy || 0, oy, s);
 }
@@ -126,7 +127,7 @@ export function sail(k, m, st) {
   const g = k.path[0], dx = g.x - k.x, dy = g.y - k.y, d = Math.hypot(dx, dy), last = k.path.length === 1 && st && g.x === st.dock.x && g.y === st.dock.y;
   const full = st && k.path.length <= 2 && k.path[k.path.length - 1].x === st.dock.x && moored(st, k).length >= SHIP.berths; let see = shipAhead(k);
   const berthed = !k.v && k.moor && dockOf(k.x, k.y); k.anchor = !!full; k.moor = null;
-  const lift = boatHolds(k, st && moored(st, k).length >= SHIP.berths);   // zvedací most: počká, až se otevře
+  let lift = boatHolds(k, st && moored(st, k).length >= SHIP.berths); const lock = lockHolds(k); if (lock !== null && (lift === null || lock < lift)) { lift = lock; if (lock <= 0.02) k.lift = 2; }   // zvedací most nebo zdymadlo: počká, až se otevře
   const idle = () => { k.v = 0; if (berthed) k.moor = berthed.id; else settle(k, null); };   // stojí; loď u mola u něj zůstane přivázaná
   if (lift !== null && lift <= 0.02) return idle();
   if (lift !== null && (!see || lift < see.gap)) see = see && see.gap <= 0 ? see : { gap: lift, v: 0 };
@@ -148,8 +149,8 @@ export function anchorSpot(k) {
   const docks = state.stations.filter(s => s.port).map(s => s.dock), held = state.trucks.filter(v => v !== k && v.ship && v.berth).map(v => v.berth);
   for (let i = 0; i < q.length; i++) {
     const [x, y, d] = q[i];
-    if (d > 1 && !state.bridge[y][x] && !nearBridge(x, y) && !near(docks, x, y, 1) && !near(held, x, y, 1)) { const land = DOORS.find(([p, r]) => inMap(x + p, y + r) && !isWater(x + p, y + r)); if (land) return { x, y, land }; any = any || { x, y, land: [0, 0] }; }
-    if (d < 9) for (const [p, r] of DOORS) { const a = x + p, b = y + r, n = b * N + a; if (isWater(a, b) && !seen.has(n)) { seen.add(n); q.push([a, b, d + 1]); } }
+    if (d > 1 && !state.bridge[y][x] && !nearBridge(x, y) && !DOORS.some(([p, r]) => laneAt(x + p, y + r) || laneAt(x + 2 * p, y + 2 * r)) && !near(docks, x, y, 1) && !near(held, x, y, 1)) { const land = DOORS.find(([p, r]) => inMap(x + p, y + r) && !isWater(x + p, y + r)); if (land) return { x, y, land }; any = any || { x, y, land: [0, 0] }; }
+    if (d < 9) for (const [p, r] of DOORS) { const a = x + p, b = y + r, n = b * N + a; if (isWater(a, b) && !laneAt(a, b) && !seen.has(n)) { seen.add(n); q.push([a, b, d + 1]); } }
   }
   return any;
 }

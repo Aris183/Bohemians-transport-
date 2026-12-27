@@ -1,5 +1,6 @@
 // Zvuky hry: nahrávky (samples.js, výběr podle okolí v ambience.js) a k nim jednoduché zvuky z Web Audio, které zazní, když nahrávka chybí nebo je vypnutá. Jen poslouchá stav hry; simulace o zvuku neví,
 // jen občas vloží název události do state.sfxQ (stavba). Prohlížeč pustí zvuk až po prvním klepnutí, proto se AudioContext vytváří tam.
+import { lockList } from './locks.js';
 import { state } from './state.js';
 import { settings, saveSettings } from './settings.js';
 import { cam } from './camera.js';
@@ -81,6 +82,7 @@ export function sfx(name, vol = 1, as = SHOT[name] || name, pan = undefined) {
   else if (name === 'skid') { burst(0.32, 0.16, 'bandpass', 1150, 5); burst(0.3, 0.1, 'bandpass', 1700, 7, 0.03); }   // pneumatiky ve smyku
   else if (name === 'stall') { tone(620, 0.12, 'square', 0.1); tone(620, 0.12, 'square', 0.1, 0.2); }
   else if (name === 'splash') { burst(0.9, 0.8, 'bandpass', 900, 0.6); burst(0.5, 0.5, 'highpass', 2600, 0.7, 0.05); }
+  else if (name === 'gate') { burst(0.5, 0.3 * vol, 'bandpass', 420, 4); tone(95, 0.45, 'sawtooth', 0.07 * vol, 0, 62); burst(0.12, 0.35 * vol, 'lowpass', 500, 1, 0.4); }   // vrata zdymadla
   else if (name === 'bubble') [0, 0.09, 0.2].forEach((t, i) => tone(240 + i * 90, 0.09, 'sine', 0.16, t, 520 + i * 120));
   else if (name === 'build' || name === 'raze') { burst(0.12, 0.5, 'lowpass', 520); tone(120, 0.16, 'sine', 0.35, 0, 55); }
   else if (name === 'coin') { tone(1320, 0.08, 'square', 0.07 * vol); tone(1760, 0.16, 'square', 0.07 * vol, 0.07); }
@@ -93,6 +95,14 @@ export function soundForMessage(html) { if (/^(Nemáš dost|Tady nejde|Nejde|Nel
 // Střed obrazovky v polích mapy (pro vzdálenost od vozidel).
 const centre = () => { const wx = (innerWidth / 2 - cam.x) / cam.z, wy = (innerHeight / 2 - cam.y) / cam.z; return [(wy / (TH / 2) + wx / (TW / 2)) / 2, (wy / (TH / 2) - wx / (TW / 2)) / 2]; };
 
+// Zdymadla poblízku: vrzání vrat, když se rozjedou, a šumění vody, dokud se komora plní nebo prázdní.
+const lockWas = new WeakMap(); let rushT = 0;
+function lockSounds(dt, cx, cy, far) {
+  let rush = 0; for (const q of lockList()) {
+    const v = Math.max(0, 1 - Math.hypot(q.x - cx, q.y - cy) / 14) * far, w = lockWas.get(q) || [q.gate[0], q.gate[1], q.lv, false], move = q.gate[0] !== w[0] || q.gate[1] !== w[1]; if (move && !w[3] && v > 0.03) sfx('gate', v); if (q.lv !== w[2]) rush = Math.max(rush, v); lockWas.set(q, [q.gate[0], q.gate[1], q.lv, move]);
+  }
+  rushT += dt; if (rush > 0.03 && rushT >= 0.22) { rushT = 0; burst(0.5, 0.16 * rush, 'bandpass', 700, 0.5); }
+}
 const HORN = { steam: 'whistle', diesel: 'hornDiesel', electric: 'hornElectric' };
 // Volá se z hlavní smyčky každých 50 ms (dt v sekundách): události, mince, píšťaly, šum vlaku a aut podle blízkosti.
 export function soundTick(dt) {
@@ -111,6 +121,7 @@ export function soundTick(dt) {
       if (k.v > 0 || k.at || state.paused || k.dead || k.back && k.back.park || !inMap(Math.round(k.x), Math.round(k.y)) || state.bld[Math.round(k.y)][Math.round(k.x)]) stuck.delete(k); else if (!stuck.has(k)) stuck.set(k, t0); else if (d < 8 && t0 - stuck.get(k) > 4000 && t0 - (lastAt.carHorn || -1e9) > 15000 && recorded()) { stuck.set(k, Infinity); if (shot('carHorn', (1 - d / 10) * far, 1, side(k))) lastAt.carHorn = t0; }
     }
   }
+  if (!state.paused) lockSounds(dt, cx, cy, far);
   const zoom = E ? E.zoom : Math.min(1.3, Math.max(0.5, cam.z / 2)), around = cab ? 0.7 * far : zoom, mine = 1.2 * far;   // blíž přiblížená mapa = hlasitěji
   let hv = 0, chuff = 0, rate = 0.3, on = null;
   if (recorded()) on = setLoops(state.paused ? {} : { ...trainLoops(bestTrain, bestTrain === own ? 1.3 * far : Math.max(0, 1 - bestD / (cab ? 7 : 22)) * around), ...roadLoops(cx, cy, E ? around : zoom, own, mine), ...airLoops(cx, cy, E ? around : zoom, own, mine), ...shipLoops(cx, cy, E ? around : zoom, own, mine), ...placeLoops(cx, cy, around) });
