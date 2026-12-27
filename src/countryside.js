@@ -6,6 +6,7 @@ import { state } from './state.js';
 import { hash } from './generation.js';
 import { currentYear } from './trucks.js';
 import { roadJoined } from './world.js';
+import { bendOver } from './roadbend.js';
 import { syncFields, fieldRaw, fieldInfo, freeField, YEAR } from './fields.js';
 
 export const CROPS = ['wheat', 'barley', 'beet', 'potato', 'hay', 'plough', 'rape'];   // pořadí = číslo plodiny v materiálu krajiny (lab/world3d/crops.js)
@@ -41,11 +42,12 @@ export function syncLand() {
   const n = Math.ceil(N / 16); sigs = new Int32Array(n * Math.ceil(NY / 16)); for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++) { const i = (y >> 4) * n + (x >> 4), f = fieldRaw(x, y); sigs[i] = Math.imul(sigs[i], 31) + (f ? 7000000 + f * 9 : cell[y * N + x] ? info[cell[y * N + x]].sg : 0) | 0; } return true;
 }
 const codeOf = f => (CROPS.indexOf(f.kind) + 1) * 2 + f.late, raw = (x, y) => { if (!inM(x, y)) return 0; const f = fieldRaw(x, y); return f ? -f : cell[y * N + x]; };
-const same = (x, y, id) => raw(x, y) === id && freeField(x, y);
+const open = (x, y) => freeField(x, y) && !bendOver(x, y);   // vozovka velkého oblouku do pole nesmí
+const same = (x, y, id) => raw(x, y) === id && open(x, y);
 const yard = (x, y) => { for (let j = Math.max(0, y - 1); j <= Math.min(NY - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(N - 1, x + 1); i++) if (state.bld[j][i] === B.HOUSE) return true; return false; };
 // Co na poli roste, nebo null: { id, kind, ax = směr řádků, late, v, past = pastvina, copse = remízek }. Osamocený zbytek po stavbě už pole není.
 export function landAt(x, y) {
-  const id = raw(x, y); if (!id || !freeField(x, y)) return null; const f = id < 0 ? farm(-id) : info[id]; if (id > 0 && yard(x, y)) return null;   // hned u domu je zahrada, ne pole
+  const id = raw(x, y); if (!id || !open(x, y)) return null; const f = id < 0 ? farm(-id) : info[id]; if (id > 0 && yard(x, y)) return null;   // hned u domu je zahrada, ne pole
   return f.copse || same(x - 1, y, id) || same(x + 1, y, id) || same(x, y - 1, id) || same(x, y + 1, id) ? f : null;
 }
 const farm = id => { const f = fieldInfo(id); if (f.past === undefined) { f.past = f.kind === 'cow' || f.kind === 'sheep'; f.late = 0; f.big = true; f.farm = true; } return f; };

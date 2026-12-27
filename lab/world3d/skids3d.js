@@ -1,4 +1,5 @@
 // Černé stopy pneumatik po smyku (ruční řízení): jedna síť s pevným počtem kousků, nejstarší se přepisují a pomalu blednou. Jen vzhled, do uložené hry se nedávají.
+import { onBendRoad } from '../../src/roadbend.js';
 import { Mesh, BufferGeometry, BufferAttribute, MeshBasicMaterial, DynamicDrawUsage } from '../vendor/three.min.js';
 import { state } from '../../src/state.js';
 import { lenOf } from '../../src/trucks.js';
@@ -15,7 +16,7 @@ export class Skids {
   clear() { this.born.fill(-1e9); this.live = 0; this.last = null; this.mesh.visible = false; }
   // Každý krok hry: auto ve smyku nebo s ruční brzdou nechá za zadními koly dva pruhy, jen na silnici.
   tick(fleet) {
-    if (state.paused) return; this.time++; const r = fleet.list.find(q => q.n && q.k.drive && q.k.drive.free), D = r && r.k.drive, road = r && !!(state.road[Math.round(r.k.y)] || [])[Math.round(r.k.x)];
+    if (state.paused) return; this.time++; const r = fleet.list.find(q => q.n && q.k.drive && q.k.drive.free), D = r && r.k.drive, road = r && (!!(state.road[Math.round(r.k.y)] || [])[Math.round(r.k.x)] || onBendRoad(r.k.x, r.k.y));
     if (!r || !road || !(r.k.v > 0) || !(Math.abs(D.sl || 0) > 0.12 || D.hand)) this.last = null;
     else {
       const a = D.hd, c = Math.cos(a), s = Math.sin(a), back = lenOf(r.k) * M * 0.3, half = r.k.fun ? 0.66 : 0.85, x = (r.k.x + 0.5) * M - c * back, z = (r.k.y + 0.5) * M - s * back, now = [-1, 1].map(q => { const X = x - s * half * q, Z = z + c * half * q; return [X, rideY(X / M, Z / M) + UP, Z]; }), was = this.last;

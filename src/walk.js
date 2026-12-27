@@ -3,18 +3,18 @@
 // Vystoupené auto: stojí-li celé mimo silnici a koleje, zůstane tam zaparkované (k.back.park, drive.js), a provozu tedy nepřekáží. Ze silnice ho hned převezme řidič firmy a jede dál po trase.
 import { state } from './state.js';
 import { inMap } from './world.js';
-import { isTrain, vehName, lenOf, laneOf } from './trucks.js';
+import { isTrain, vehName, lenOf } from './trucks.js';
 import { trainPoints } from './traffic.js';
-import { barrier, handOver, takeOver, canDrive, canFree, setPedals, offRoad, headingOf, park, canPark } from './drive.js';
+import { barrier, handOver, takeOver, canDrive, canFree, setPedals, offRoad, headingOf, seenAt, park, canPark } from './drive.js';
 import { sendHome, funStep } from './garage.js';
 import { playSound } from './wreck.js';
 
 export const WALK = 0.019, HAIL = 2.6, REACH = 0.34;   // běh (asi 16 km/h, jinak by se chodilo věčnost; poloviční vychýlení páky = chůze), odkud jde na auto mávnout a z jaké dálky od karoserie nasednout (pole)
-const STEP = 0.0012, TURN = 0.26, BODY = 0.05, PUSH = 0.16, FACE = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+const STEP = 0.0012, TURN = 0.26, BODY = 0.05, PUSH = 0.16;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const roadCar = v => !v.air && !v.heli && !v.ship && !isTrain(v);
 // Kde auto opravdu stojí a kam míří (na trase jede vpravo od středu silnice).
-export function placeOf(v) { if (offRoad(v)) { const h = headingOf(v); return { x: v.x, y: v.y, c: Math.cos(h), s: Math.sin(h) }; } const [c, s] = FACE[v.face || 0], l = laneOf(v); return { x: v.x - s * l, y: v.y + c * l, c, s }; }
+export function placeOf(v) { const p = seenAt(v); return { x: p.x, y: p.y, c: Math.cos(p.hd), s: Math.sin(p.hd) }; }
 // Vzdálenost bodu od karoserie auta.
 function distTo(v, x, y) { const p = placeOf(v), dx = x - p.x, dy = y - p.y, u = Math.abs(dx * p.c + dy * p.s) - lenOf(v) / 2, w = Math.abs(-dx * p.s + dy * p.c) - 0.1; return Math.hypot(Math.max(0, u), Math.max(0, w)); }
 

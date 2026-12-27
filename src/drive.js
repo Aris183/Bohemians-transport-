@@ -9,6 +9,7 @@ import { T, B, COST, UPHILL_SPEED, HOLE_DAMAGE, bridgeType } from './config.js';
 import { state, notify } from './state.js';
 import { jobSpot, atSpot, placeOf } from './jobs.js';
 import { bfs } from './pathfinding.js';
+import { onBend, onBendRoad } from './roadbend.js';
 import { isPassable, laneAxis, railLaneAxis, roadJoined, inMap, rawCorners, groundAt } from './world.js';
 import { trainPoints, redAhead } from './traffic.js';
 import { gateClosed, gateDown, gateBroken, isCrossing, crossingRailAxis } from './crossing.js';
@@ -74,13 +75,15 @@ function corners(k, x, y, hd) {
   for (const [u, v] of [[h, w], [h, -w], [-h, w], [-h, -w]]) { const r = solid(Math.round(x + c * u - s * v), Math.round(y + s * u + c * v)); if (r && r !== 'voda') { n++; why = r; } }
   return { n, why };
 }
+// Kde je auto vidět a kam míří: mimo trasu přesně, na trase vpravo od osy silnice nebo velkého oblouku (roadbend.js).
+export function seenAt(v) { if (offRoad(v)) return { x: v.x, y: v.y, hd: headingOf(v) }; const h = (v.face || 0) * Math.PI / 2, b = onBend(v.x, v.y, h), a = b ? b.a : h, l = laneOf(v); return { x: (b ? b.x : v.x) - Math.sin(a) * l, y: (b ? b.y : v.y) + Math.cos(a) * l, hd: a }; }
 // Body ostatních vozidel poblíž: [x, y, vozidlo].
 function bodies(k) {
   const out = []; for (const v of state.trucks) {
     if (v === k || !v.out || isPlane(v) || v.heli || v.ship) continue;
     if (isTrain(v)) { const p = trainPoints(v); p.forEach((q, i) => { out.push([q.x, q.y, v]); const r = p[i + 1]; if (r) for (const t of [0.25, 0.5, 0.75]) out.push([q.x + (r.x - q.x) * t, q.y + (r.y - q.y) * t, v]); }); continue; }
     if (Math.abs(v.x - k.x) > 3 || Math.abs(v.y - k.y) > 3) continue;
-    const off = offRoad(v), f = FACE[v.face || 0], c = off ? Math.cos(headingOf(v)) : f[0], s = off ? Math.sin(headingOf(v)) : f[1], x = v.x - (off ? 0 : s * laneOf(v)), y = v.y + (off ? 0 : c * laneOf(v)), l = lenOf(v) * 0.35;
+    const { x, y, hd } = seenAt(v), c = Math.cos(hd), s = Math.sin(hd), l = lenOf(v) * 0.35;
     for (const u of [-l, 0, l]) out.push([x + c * u, y + s * u, v]);
   }
   return out;
@@ -172,16 +175,16 @@ function freeStep(k) {
   if (!D.brake) D.bh = 0; else if (D.sv > 0) D.bh = 1;   // couvá se až dalším sešlápnutím brzdy: brzdění do zastavení samo nepřejde do couvání
   if (serve(k, gas || (D.brake && !D.bh && !hand))) return false;
   const wet = tyreGrip(), full = haul(k), hold = wet * (1 - HEAVY * Math.min(1, full.load / full.cap));   // kolik drží pneumatiky: počasí a váha nákladu (ta zpomaluje i rozjezd a brzdění, viz motionOf)
-  k.path = []; const t = tileOf(k), sg = D.sv < 0 ? -1 : 1, F = forces(k, Math.abs(D.sv)), top = F.top, a = F.a * (0.4 + 0.6 * wet), b = F.b * (0.3 + 0.7 * wet), g = ground(t.x, t.y) * evForce(k), max = top * g * uphill(k, Math.cos(D.hd) * sg, Math.sin(D.hd) * sg);
+  k.path = []; const t = tileOf(k), sg = D.sv < 0 ? -1 : 1, F = forces(k, Math.abs(D.sv)), top = F.top, a = F.a * (0.4 + 0.6 * wet), b = F.b * (0.3 + 0.7 * wet), paved = isPassable(t.x, t.y) || onBendRoad(k.x, k.y), g = (isPassable(t.x, t.y) || !paved ? ground(t.x, t.y) : roadGrip()) * evForce(k), max = top * g * uphill(k, Math.cos(D.hd) * sg, Math.sin(D.hd) * sg);
   D.wh += clamp(clamp(D.steer || 0, 1) * WHEEL / (1 + 1.5 * Math.abs(D.sv) / top) - D.wh, WHEEL_STEP);
   let v = D.sv;
   if (hand) v = v > 0 ? Math.max(0, v - b * (D.brake ? 1.2 : HAND.brake) + (D.gas && !D.brake && Math.abs(D.sl || 0) > SLIP ? a * HAND.gas : 0)) : Math.min(0, v + b);
   else if (v > max) v = Math.max(max, v - 2 * b); else if (gas) v = v < 0 ? Math.min(0, v + b) : Math.min(max, v + a);
   else if (D.brake) v = v > 0 ? Math.max(0, v - b) : D.bh ? 0 : Math.max(-max * REVERSE, v - a * 0.6);
-  else v = v > 0 ? Math.max(0, v - b * (isPassable(t.x, t.y) ? 0.1 : 0.4)) : Math.min(0, v + b * 0.4);
+  else v = v > 0 ? Math.max(0, v - b * (paved ? 0.1 : 0.4)) : Math.min(0, v + b * 0.4);
   if (!v) { D.sv = k.v = D.sl = D.yr = 0; return true; }
   // Dráha se smí stáčet nejvýš o grip. Na suchu se příď stáčí stejně (auto drží), na kluzkém a s ruční brzdou rychleji: rozdíl je smyk D.sl, který se srovná, až pneumatiky chytí.
-  const grip = (isPassable(t.x, t.y) ? GRIP : GRIP_OFF) * hold / Math.abs(v), want = v * Math.tan(D.wh) / (lenOf(k) * (isBus(k) ? 0.58 : 0.55)), turned = WHEEL / (1 + 1.5 * Math.abs(v) / top);
+  const grip = (paved ? GRIP : GRIP_OFF) * hold / Math.abs(v), want = v * Math.tan(D.wh) / (lenOf(k) * (isBus(k) ? 0.58 : 0.55)), turned = WHEEL / (1 + 1.5 * Math.abs(v) / top);
   // Ruční brzda utrhne záď: auto se stočí za natočenými koly mnohem rychleji, než se ohýbá dráha. D.yr = stáčení navíc, po uvolnění dozní. Delší vozidlo se stáčí líněji.
   const kick = hand && v > 0 ? D.wh / turned * HAND.yaw * Math.min(1, v / (top * 0.35)) * Math.max(0.5, Math.min(1, 0.4 / lenOf(k))) : 0; D.yr = (D.yr || 0) + clamp(kick - (D.yr || 0), HAND.swing); if (Math.abs(D.yr) < 1e-4) D.yr = 0;
   const w = clamp(want, grip * (1 + (1 - wet) * SLIDE)) + D.yr;
@@ -283,8 +286,8 @@ export const begin = k => { state.trucks.forEach(t => { if (t !== k && t.drive) 
 export function takeOver(k) { if (!canDrive(k)) return false; begin(k); return true; }
 export function takeFree(k) {
   if (!canFree(k)) return false; if (k.drive && k.drive.free) return true;
-  const f = FACE[k.face || 0], off = offRoad(k), hd = off ? headingOf(k) : (k.face || 0) * Math.PI / 2; begin(k);
-  if (!off) { k.x -= f[1] * laneOf(k); k.y += f[0] * laneOf(k); delete k.side; delete k.pass; }
+  const off = offRoad(k), { x, y, hd } = seenAt(k); begin(k);
+  if (!off) { k.x = x; k.y = y; delete k.side; delete k.pass; }
   delete k.back; Object.assign(k.drive, { free: true, hd: wrap(hd), wh: 0, sv: k.v || 0, sl: 0, hand: 0, done: null, bh: 1 }); Object.assign(k, { path: [], rot: 0, queue: 0, gate: 0, gateQ: false, noRoute: false, resv: null }); return true;
 }
 export function setPedals(k, gas, brake, steer = 0, hand = 0) { if (k.drive) { k.drive.hand = hand ? 1 : 0; k.drive.gas = gas ? 1 : 0; k.drive.brake = brake ? 1 : 0; k.drive.steer = steer; } }

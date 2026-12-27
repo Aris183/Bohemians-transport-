@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.233', d: '27. 12. 2026', name: 'Silniční oblouky', items: [
+    'Pravoúhlá zatáčka silnice mimo město se ve 3D světě rozloží do <b>velkého oblouku</b> až přes 5 polí, když je kolem ní volná rovina. Stavíš pořád stejně a platí to i pro silnice, které už stojí.',
+    'Když zatáčce něco překáží (dům, odbočka, les, svah), je oblouk menší. Po uvolnění místa se zase zvětší.',
+    'Auta oblouk projíždějí plynule ve svém pruhu a platí i při vlastním řízení.',
+    'V Testovacím světě je na to okruh severozápadně od Alfova.',
+  ] },
   { v: '0.232', d: '27. 12. 2026', name: 'Zakázky i z mapy', items: [
     'Zakázky otevřeš i z mapy: <b>☰ → 📦 Zakázky</b> a vybereš auto, nebo tlačítkem v panelu nákladního auta. Auto z depa samo vyjede a hned řídíš.',
     'Nejdřív se nabízejí zakázky, ke kterým auto dojede po silnici. Ostatní jsou označené <b>🚧 Chybí silnice</b>. Když takovou vezmeš z mapy, hra ti ukáže podnik, abys k němu mohl silnici postavit.',

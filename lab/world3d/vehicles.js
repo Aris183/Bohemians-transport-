@@ -15,6 +15,7 @@ import { roadSpec, roadReady, roadGeometry } from './roadcars.js';
 import { thinShadow } from './buf.js';
 import { M, LEV, inM, rideY, WATER_Y } from './land.js';
 import { carPose } from './cartrack.js';
+import { onBend } from '../../src/roadbend.js';
 import { rollAttribute, rolled, Lean, WHEEL_FAR } from './wheels3d.js';
 import { hitVehicle } from './hittest.js';
 import { boatPoses, boatPart } from './boats3d.js';
@@ -34,6 +35,7 @@ function warp(px, py, seq, i, n) {
   P.x = tx + 0.5 * (ax + bx) - 0.5 * bx * C - 0.5 * ax * S; P.y = ty + 0.5 * (ay + by) - 0.5 * by * C - 0.5 * ay * S; P.a = Math.atan2(by * S - ay * C, bx * S - ax * C); P.turn = true; return P;
 }
 
+const roadPoint = k => { const p = onBend(k.x, k.y, FACE[k.face || 0]); if (p) p.turn = p.big = true; return p; };   // auto na velkém silničním oblouku
 export class Fleet {
   constructor(scene, material) { this.mat = material; this.group = new Group(); scene.add(this.group); this.spin = new Spinners(this.group, material); this.rec = new Map(); this.kinds = new Map(); this.list = []; this.tickNo = 0; this.t1 = 0; this.seq = new Int16Array(2 * (KEEP + 130)); this.shown = 0; this.cx = 0; this.cz = 0; this.ask = 0; this.hide = null; this.per = 50; }   // hide = vozidlo, z jehož kabiny se kouká (jeho první vůz se nekreslí)
   reset() { this.rec.clear(); this.list.length = 0; for (const q of this.kinds.values()) { this.group.remove(q.mesh); q.mesh.geometry.dispose(); q.mesh.dispose(); } this.kinds.clear(); }
@@ -89,7 +91,7 @@ export class Fleet {
   }
   car(r) {
     if (offRoad(r.k)) return this.freeCar(r);
-    const k = r.k, n = this.sequence(r, 3), L = lenOf(k) / 2, { X, Y } = carPose(r, k, FACE[k.face || 0], warp(k.x, k.y, this.seq, this.at, n));   // cartrack.js
+    const k = r.k, n = this.sequence(r, 3), L = lenOf(k) / 2, { X, Y } = carPose(r, k, FACE[k.face || 0], roadPoint(k) || warp(k.x, k.y, this.seq, this.at, n));   // cartrack.js
     const lane = laneOf(k), go = Math.hypot(k.x - (r.lx ?? k.x), k.y - (r.ly ?? k.y)), tilt = go > 1e-4 && go < 1 && r.lane !== undefined ? Math.max(-0.4, Math.min(0.4, Math.atan2(lane - r.lane, go))) : 0; r.skew = go > 1e-4 ? (r.skew || 0) * 0.7 + tilt * 0.3 : r.skew || 0; if (Math.abs(r.skew) < 1e-3) r.skew = 0; r.lane = lane; r.lx = k.x; r.ly = k.y;   // při vybočení do druhého pruhu je natočené po dráze
     const yaw = r.yaw + r.skew, c = Math.cos(r.yaw), s = Math.sin(r.yaw), f = rideY(X + 0.5 + c * L * 0.7, Y + 0.5 + s * L * 0.7), b = rideY(X + 0.5 - c * L * 0.7, Y + 0.5 - s * L * 0.7); this.put(r, 0, X, Y, (f + b) / 2 + ROAD_TOP, yaw, Math.atan2(f - b, L * 1.4 * M), 0); return 1;
   }

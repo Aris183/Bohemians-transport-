@@ -260,6 +260,7 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
 - **Aktivní volba** (`active.css`) vypadá všude ve 3D stejně: žlutá výplň, tmavý text, obrys a ✓. Jen otevřená skupina je šedozelená s ▸.
 - **Mřížka terénu** (`gridview.js`): při každém nástroji ji kreslí přímo materiál krajiny (uniformy `uGrid`, `uGridC`; `Buf.tag` odliší zem od střech), nepřidává tedy volání ani trojúhelníky. Svahy jsou dole tmavší a nahoře světlejší, žlutá čára je vrstevnice v půlce výšky. Zvednout, Snížit a Srovnat píšou k rohům u prstu číslo výšky. Volba v ☰: při stavění / vždy / nikdy.
 - **Průhlednost ve 3D** (`see3d.js`, `seekind.js`): 🏠 nahoře nebo klávesa X, tentýž panel a uložená volba (`settings.see`) jako ve 2D (`src/seethrough.js`). Každý vrchol krajiny nese v průhlednosti barvy svůj druh (`b.kind`, čísla v `KIND` v `seekind.js`, kde je i shader), nová stavba ho musí před kreslením nastavit a po něm vrátit na 0. Přepnutí jen vymění materiál, bloky se nepřestavují; vypnutá průhlednost používá původní shader. Průhledná plocha kryje jeden ze čtyř vzorků vyhlazování (*alpha to coverage*), takže se nic neřadí a neproblikává. Klepnutí skrz stavbu řeší `height()` v `ui.js`. V pohledu zezadu se stejným materiálem vyřízne dům nebo les mezi kamerou a vozidlem (`cutFrame`).
+- **Silniční oblouky** (`src/roadbend.js`, jen 3D): zatáčka mimo město se kreslí jako čtvrtkruh o poloměru až 2,5 pole. Simulace jede dál po středech polí, nic se neukládá. Kdo potřebuje vědět, kde vozovka opravdu je, ptá se `onBend`, `bendOver` a `onBendRoad`. `bendSig` je v otisku podkladu i stromů.
 - **Bubliny s částkami** (`pops.js`, při jízdě ve vozidle i uvnitř pohledů, test `smoke-prijem.js`): čtou `state.pops` jako 2D mapa, ale mají vlastní čas (2,4 s bez ohledu na rychlost hry). Platby do 1,6 pole a 0,7 s se sečtou, najednou je jich nejvýš 14, nepřekrývají se a neleží pod tlačítky. Vypínač `settings.pops` je v Nastavení. Obojí hlídá `tools/smoke-look3d.js`.
 - **Popisky a tlačítka** (`screen.js`): jména měst, podniků a čísla zastávek se pod ovládacími prvky nekreslí. Nový prvek přidej do `WHAT`.
 - **Domy ve svahu:** `floorLevel()` v `land.js` dá domu bez základu podlahu v nejvyšším rohu (jen vzhled, `foundLevel` se nemění), stěny kreslí `ground.js` jako u základů staveb a schody k silnici `plinth.js`.
@@ -486,6 +487,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `../tools/smoke-land3d.js` | Mosty, tunely, krajina a energie ve 3D světě: dotykem, nabídky na 800 × 350, stejný stav a cena jako ve 2D, zákazy, vlak přes most a tunel a na červené, uložení. |
 | `../tools/smoke-airsea3d.js` | Letiště, heliporty, přístavy, vodojem, noviny a nápověda ve 3D světě: dotykem na 844 × 390 a 800 × 350, let a plavba s výdělkem, plynulost pohybu, stejný stav a cena jako ve 2D, zákazy, bourání, uložení. |
 | `../tools/smoke-cab3d.js` | Kabina a řízení ve 3D světě dotykem na 844 × 390 a 800 × 350: auto, vlak, letadlo, loď, tunel, most, plyn a brzda, červená, přepnutí pohledů, návrat kamery, čas snímku. |
+| `../tools/smoke-oblouky.js` | Velké silniční oblouky: tvar podle místa, plynulá jízda oběma směry, vlastní řízení, stromy a pole mimo vozovku. |
 | `../tools/smoke-prijem.js` | Skutečná vykládka: příjem je vidět zezadu, z volné kamery i z kabiny. |
 | `../tools/smoke-look3d.js` | Průhlednost staveb a bubliny s částkami ve 3D dotykem: všechny druhy, klepnutí za dům, zapamatování, výřez zezadu, částka = skutečný příjem, zahlcení, vypnutí. |
 | `../tools/smoke-feedback3d.js` | Připomínky z telefonu: dráha autobusu na všech tvarech křižovatek, domy ve svahu, aktivní nástroj, popisky mimo tlačítka, mřížka terénu. |
@@ -517,6 +519,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `sites.js` | Velké stavby příběhu z dovezeného materiálu a jejich termíny. |
 | `cars.js`, `garage.js`, `garageui.js` | Osobní auta pro zábavu: data, pravidla garáže a její panel v sídle. |
 | `walk.js` | Chůze hráče, vystoupení, mávnutí na auto a přesednutí. |
+| `roadbend.js` | Tvar velkých silničních oblouků ve 3D světě. |
 | `jobs.js`, `jobui.js` | Zakázky pro auto řízené hráčem: pravidla; nabídka a rozjetá zakázka v kabině. |
 | `fly.js`, `jump.js`, `crash.js` | Ruční řízení letadla a vrtulníku; parašutista; pád letadla a jeho škody. |
 | `wreck.js` | Zničení vozidla (společné pro vodu a srážku s vlakem), zničené závory a jejich oprava. |

@@ -2,6 +2,7 @@
 import { state } from '../../src/state.js';
 import { landAt, edges, shrineAt, shrineCorner, hutAt } from '../../src/countryside.js';
 import { arcEdge } from '../../src/curves.js';
+import { bendAt, bendOver } from '../../src/roadbend.js';
 import { FINE, BASE } from './buf.js';
 import { LAY } from './tex.js';
 import { M, hash, groundY } from './land.js';
@@ -34,7 +35,7 @@ function hut(b, x, y, kind) {
 }
 export function rural(b, x0, y0, x1, y1) {
   b.sec = FINE; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-    if (state.road[y][x]) { const k = shrineAt(x, y); if (k) shrine(b, x, y, k); continue; } if (state.bld[y][x] || arcEdge(x, y)) continue; const k = hutAt(x, y); if (k) { hut(b, x, y, k); continue; }
+    if (state.road[y][x]) { const k = shrineAt(x, y); if (k && !bendAt(x, y)) shrine(b, x, y, k); continue; } if (state.bld[y][x] || arcEdge(x, y) || bendOver(x, y)) continue; const k = hutAt(x, y); if (k) { hut(b, x, y, k); continue; }
     const f = landAt(x, y); if (!f || !f.past) continue; const e = edges(x, y); if (e[0] || e[1] || e[2] || e[3]) fence(b, x, y, e);
     if (e[0] && e[2]) { const X = (x + 0.42) * M, Z = (y + 0.24) * M, g = groundY(x + 0.42, y + 0.24); b.box(X - 1.2, X + 1.2, g, g + 0.55, Z - 0.35, Z + 0.35, '#8f8a7c', { lay: LAY.stone, top: '#5d7f8c' }); }   // napajedlo
   }
