@@ -20,6 +20,7 @@
 //  - společná trasa (orders.js): v depu (32, 15) dva autobusy se stejnou trasou přes všechna tři města a se servisem v depu
 //  - lodě: přístav u lesní těžby (62, 37) a u druhé pily na jihu řeky (62, 72), osobní přístavy u nábřeží Betova (y 7) a Cetova (y 24); nákladní i osobní loď kotví připravená, stačí je vyslat (proplují pod mosty)
 //  - ukázka domů (x 66–94, y 44–56): všechny podoby podle doby stavby, řada = typ (chalupy, domky, patrové, činžovní, kostely a kulturní dům), zleva od nejstarší; nepatří žádnému městu
+//  - silniční okruh s velkými oblouky (x 27–37, y 5–12) a autem, které po něm jezdí volně
 //  - tunely se vjezdem ve svahu a mostem hned za výjezdem (x 44–65, y 2 silnice, y 5 kolej)
 //  - Kunětická hora a Orlík (x 2–9, y 90–92): ukázka hradů ze skutečné mapy
 //  - jih: železniční tunel (x 12–19) a silniční tunel (x 40–47) pod kopcem, svahy podél osy (x 64–78) a kopcovitý terén (x 80–94)
@@ -257,6 +258,9 @@ export function buildTestWorld() {
   { let n = 0; for (const [k, x, y] of [['kunetice', 2, 90], ['orlik', 7, 90]]) { let ok = true; for (let b = y; b < y + 3; b++) for (let a = x; a < x + 3; a++) if (!bareTile(a, b)) ok = false; if (ok) { placeSight(k, x, y, 3); n++; } } note('hrady ze skutečné mapy', 'postaveno ' + n); }
   // ---- společná trasa (orders.js): dva autobusy v depu u Alfova objíždějí všechna tři města a cestou se staví v depu na servis; změna u jednoho platí pro oba ----
   { const d = state.depots.find(q => q.x === 32 && q.y === 15), l = state.stations.filter(s => s.kind === 'pax' && s.y === 14 && !s.air && !s.heli).slice(0, 3); if (d && l.length === 3) { const two = [0, 1].map(() => { note('autobus společná trasa', buyBus(d)); return state.trucks[state.trucks.length - 1]; }); two[0].orders = l.map(s => ({ id: s.id, full: false })); note('servis v trase', addDepot(two[0], 1)); note('společná trasa', shareWith(two[1], two[0])); } }
+  // ---- velké silniční oblouky (roadbend.js): okruh na louce (x 27–37, y 5–11), auto bez trasy po něm jezdí volně ----
+  { const c = [[27, 5], [37, 5], [37, 11], [27, 11], [27, 5]]; for (let i = 0; i < 4; i++) note('okruh silnice ' + (i + 1), commitLine('road', { x: c[i][0], y: c[i][1] }, { x: c[i + 1][0], y: c[i + 1][1] }));
+    note('okruh silnice depo', put('depot', 32, 12)); const d = state.depots.find(q => q.x === 32 && q.y === 12); if (d) { note('okruh silnice auto', buySandTruck(d)); const k = state.trucks[state.trucks.length - 1]; k.orders = []; k.firstOut = state.day; dispatchTruck(k); } }   // firstOut: trasu už hra nenavrhne
   state.money = 800000;
   // ohlášená přehrada na břehu řeky (x 62–64, y 48–50, dams.js): 21. 7. se začne napouštět
   state.dams = [{ name: 'Zkušební', year: state.startYear, due: 200, run: [48, 49, 50].map(y => y * N + 62 + '+3').join(), st: 1, told: 2 }];

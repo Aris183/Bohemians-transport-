@@ -18,6 +18,7 @@ import { S3, project } from './main.js';
 import { hint, height, showTile, message, closeWindow } from './ui.js';
 import { pickTool, openGroup, groupOpen } from './build.js';
 import { openRide } from './ride.js';
+import { onBend } from '../../src/roadbend.js';
 import { jobKind } from '../../src/jobs.js';
 import { openJobWindow, jobHooks } from '../../src/jobui.js';
 import { dispatchTruck } from '../../src/trucks.js';
@@ -71,7 +72,7 @@ export function ribbon(legs) {
   const P = [], C = [], W = 1.3, quad = (a, b, c) => { const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1, nx = -dz / l * W, nz = dx / l * W; P.push(a[0] + nx, a[1], a[2] + nz, a[0] - nx, a[1], a[2] - nz, b[0] - nx, b[1], b[2] - nz, a[0] + nx, a[1], a[2] + nz, b[0] - nx, b[1], b[2] - nz, b[0] + nx, b[1], b[2] + nz); for (let i = 0; i < 6; i++) C.push(...c); };
   for (const q of legs) {
     const at = (x, y) => [x * M, (q.water ? surfaceY(Math.floor(x), Math.floor(y)) : rideY(x, y)) + 0.55, y * M];
-    if (q.ok && q.tiles) { const pts = []; q.tiles.forEach((t, i) => { const n = q.tiles[i + 1]; pts.push(at(t.x + 0.5, t.y + 0.5)); if (n) pts.push(at((t.x + n.x) / 2 + 0.5, (t.y + n.y) / 2 + 0.5)); }); for (let i = 1; i < pts.length; i++) quad(pts[i - 1], pts[i], [1, 0.72, 0.05]); continue; }
+    if (q.ok && q.tiles) { const pts = []; q.tiles.forEach((t, i) => { const n = q.tiles[i + 1]; for (let f = 0; f < (n ? 1 : 0.1); f += 0.25) { const x = t.x + (n ? (n.x - t.x) * f : 0), y = t.y + (n ? (n.y - t.y) * f : 0), c = q.water ? null : onBend(x, y); if (!c && f % 0.5) continue; pts.push(at((c ? c.x : x) + 0.5, (c ? c.y : y) + 0.5)); } }); for (let i = 1; i < pts.length; i++) quad(pts[i - 1], pts[i], [1, 0.72, 0.05]); continue; }
     const a = middleOf(q.a), b = middleOf(q.b), n = Math.max(2, Math.round(Math.hypot(b.x - a.x, b.y - a.y))), p = i => { const x = a.x + (b.x - a.x) * i / n, y = a.y + (b.y - a.y) * i / n; return [x * M, groundY(x, y) + 1, y * M]; };   // letí, pluje, nebo tudy cesta nevede (červeně, přerušovaně)
     for (let i = 0; i < n; i += q.ok ? 1 : 2) quad(p(i), p(i + 1), q.ok ? [1, 0.72, 0.05] : [0.9, 0.08, 0.04]);
   }

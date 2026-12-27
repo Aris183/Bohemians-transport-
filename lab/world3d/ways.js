@@ -10,6 +10,7 @@ import { isWired } from '../../src/world.js';
 import { BASE, FINE } from './buf.js';
 import { LAY } from './tex.js';
 import { HIGH_LEN } from '../../src/lift.js';
+import { bendAt, bendPoint, onBend } from '../../src/roadbend.js';
 import { humped, M, LEV, PX, BED, DIRS, inM, isWater, groundY, rideY, deckY, roadArms, trackAt, wireArms, railBridgeAxis, tunnelFloor } from './land.js';
 import { portals, CUT, cornerColor } from './ground.js';
 
@@ -27,10 +28,17 @@ export function arc(x, y, d1, d2, n = 7, up = UP) {
 const straight = (x, y, u0, v0, u1, v1, up) => { const L = Math.hypot(u1 - u0, v1 - v0), sx = -(v1 - v0) / L, sz = (u1 - u0) / L; return [[(x + u0) * M, tileY(x, y, u0, v0, up), (y + v0) * M, sx, sz], [(x + u1) * M, tileY(x, y, u1, v1, up), (y + v1) * M, sx, sz]]; };
 const opposite = (a, b) => a[0] === -b[0] && a[1] === -b[1], perp = (a, b) => a[0] * b[0] + a[1] * b[1] === 0 && (!a[0] || !a[1]) && (!b[0] || !b[1]);
 
+// Kus velkého oblouku (roadbend.js), který patří poli (x, y): rameno nebo střed se samotnou zatáčkou.
+function bendStrip(b, x, y, q) {
+  const i = Math.abs(x - q.x) + Math.abs(y - q.y), onA = i && (x - q.x) * q.A[0] + (y - q.y) * q.A[1] > 0, s = onA ? -1 : 1, u0 = i ? s * (i - 0.5) : -0.5, u1 = i ? s * Math.min(q.t, i + 0.5) : 0.5, n = 6, pts = [], h = tileY(q.x, q.y, 0.5, 0.5, UP), a = Math.min(u0, u1), c = Math.max(u0, u1);
+  for (let j = 0; j <= n; j++) { const p = bendPoint(q, a + (c - a) * j / n); pts.push([(p.x + 0.5) * M, h, (p.y + 0.5) * M, -Math.sin(p.a), Math.cos(p.a)]); }
+  b.strip(pts, ROAD_W, WHITE, LAY.road); const D = i && (onA ? q.A : q.B); if (D && q.t < i + 0.5 - 1e-6) { const e = q.t - i; b.strip(straight(x, y, 0.5 + D[0] * e, 0.5 + D[1] * e, 0.5 + D[0] / 2, 0.5 + D[1] / 2, UP), ROAD_W, WHITE, LAY.road); }   // oblouk končí uprostřed pole
+}
 export function road(b, x, y) {
   const bl = state.bld[y][x]; b.sec = BASE; if (!state.road[y][x]) return; const arms = roadArms(x, y), rail = !!state.rail[y][x];
   const flat = !slopeAxis(x, y), w = ROAD_W / M;
-  if (arms.length === 2 && opposite(arms[0], arms[1])) { const d = arms[0]; b.strip(straight(x, y, 0.5 - d[0] / 2, 0.5 - d[1] / 2, 0.5 + d[0] / 2, 0.5 + d[1] / 2, UP), ROAD_W, WHITE, LAY.road); }
+  const bend = bendAt(x, y); if (bend) bendStrip(b, x, y, bend);
+  else if (arms.length === 2 && opposite(arms[0], arms[1])) { const d = arms[0]; b.strip(straight(x, y, 0.5 - d[0] / 2, 0.5 - d[1] / 2, 0.5 + d[0] / 2, 0.5 + d[1] / 2, UP), ROAD_W, WHITE, LAY.road); }
   else if (arms.length === 2 && flat && perp(arms[0], arms[1])) b.strip(arc(x, y, arms[0], arms[1]), ROAD_W, WHITE, LAY.road);
   else if (!arms.length) { const q = [[-w, -w], [w, -w], [w, w], [-w, w]].map(([u, v]) => [(x + 0.5 + u) * M, tileY(x, y, 0.5 + u, 0.5 + v, UP), (y + 0.5 + v) * M]); b.poly(q, [0, 1, 0], ASPHALT, LAY.asphalt); }
   else {   // křižovatka nebo konec cesty: ramena a uprostřed asfalt; krajnice a bílá čára obcházejí roh obloukem, na straně bez silnice běží rovně dál
@@ -52,7 +60,7 @@ export function road(b, x, y) {
   if (rail && bl === 0) {   // přejezd: panely mezi kolejnicemi
     const ax = crossingRailAxis(x, y), d = ax === 'x' ? [1, 0] : [0, 1]; b.strip(straight(x, y, 0.5 - d[0] * w, 0.5 - d[1] * w, 0.5 + d[0] * w, 0.5 + d[1] * w, UP + 0.03), 1.6, '#8c8d8a', LAY.wood);
   }
-  if (state.hole[y][x]) { b.sec = BASE; for (const [u, v, r] of [[0.62, 0.4, 1.5], [0.42, 0.62, 0.9]]) { const ring = (q, h) => Array.from({ length: 8 }, (_, i) => { const a = u + Math.cos(i * 0.785) * q * (0.85 + (i % 3) * 0.12) / M, c = v + Math.sin(i * 0.785) * q / M; return [(x + a) * M, tileY(x, y, a, c, UP + 0.03) + h, (y + c) * M]; }); b.poly(ring(r, 0), [0, 1, 0], '#8b8674', LAY.gravel); b.poly(ring(r * 0.72, 0.012), [0, 1, 0], '#38342c', LAY.gravel); } }
+  if (state.hole[y][x]) { const p = bend && onBend(x, y), ox = p ? p.x - x : 0, oy = p ? p.y - y : 0; b.sec = BASE; for (const [u, v, r] of [[0.62, 0.4, 1.5], [0.42, 0.62, 0.9]]) { const ring = (q, h) => Array.from({ length: 8 }, (_, i) => { const a = u + Math.cos(i * 0.785) * q * (0.85 + (i % 3) * 0.12) / M, c = v + Math.sin(i * 0.785) * q / M; return [(x + ox + a) * M, tileY(x, y, a, c, UP + 0.03) + h, (y + oy + c) * M]; }); b.poly(ring(r, 0), [0, 1, 0], '#8b8674', LAY.gravel); b.poly(ring(r * 0.72, 0.012), [0, 1, 0], '#38342c', LAY.gravel); } }
 }
 
 // Dvě kolejnice podél bodů pásu (jen zblízka; z dálky je nahrazuje kresba v textuře lože).

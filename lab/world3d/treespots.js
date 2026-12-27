@@ -4,6 +4,7 @@ import { N, T, B, REGROW_DAYS } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { landAt, alleyAt, shrineAt, shrineCorner, townDist } from '../../src/countryside.js';
 import { arcEdge } from '../../src/curves.js';
+import { bendAt, bendOver } from '../../src/roadbend.js';
 import { squareSide } from '../../src/squares.js';
 import { sightTrees, squareTrees } from './sights3d.js';
 import { M, inM, hash, noise, groundY } from './land.js';
@@ -33,7 +34,7 @@ export function treeSpots(out, x0, y0, x1, y1) {
     if (bl === B.SANDPIT) { pitTrees(x, y, (u, v, z, q) => add(u, v, z, PINE, q, q)); continue; }
     if (bl === B.PLAZA) { squareTrees(x, y, (u, v, z) => add(u, v, z * (0.85 + h * 0.3), LIME, h, h)); continue; }
     if (bl === B.SIGHT) { sightTrees(x, y, (u, v, z) => add(u, v, z, LIME, h, h)); continue; }
-    if (busy(x, y) || state.pline[y][x] || arcEdge(x, y)) continue; const f = landAt(x, y);
+    if (busy(x, y) || state.pline[y][x] || arcEdge(x, y) || bendOver(x, y)) continue; const f = landAt(x, y);
     if (f && f.copse) { for (let j = 0; j < 4; j++) put(x, y, j, [OAK, BIRCH, LIME, FRUIT][Math.floor(hash(x + j * 3, y - j) * 4)], j ? 0.72 : 0.9); put(x, y, 4, BUSH, 1.5); add(x + 0.05, y + 0.5, 1.3, BUSH, h, h); add(x + 0.95, y + 0.55, 1.2, BUSH, h * 0.7, 1 - h); continue; }
     if (f && f.past) { if (!f.farm && h < 0.12) put(x, y, 0, h < 0.05 ? OAK : LIME, 0.7); continue; }
     if (f) { if (!f.big && h < 0.13) { const e = hash(x * 9, y * 7), w = 0.04; f.ax ? add(x + w, y + e, 0.7 + h * 3, h < 0.022 ? FRUIT : BUSH, h * 7 % 1, e) : add(x + e, y + w, 0.7 + h * 3, h < 0.022 ? FRUIT : BUSH, h * 7 % 1, e); } continue; }   // keře a hrušně na mezích
@@ -42,6 +43,7 @@ export function treeSpots(out, x0, y0, x1, y1) {
 }
 // Alej: ovocné stromy (kousky z topolů a lip) po obou stranách rovné silnice; u božích muk stojí lípa.
 function roadside(add, x, y) {
+  if (bendAt(x, y)) return;   // u velkého oblouku by stromy stály ve vozovce
   const a = alleyAt(x, y); if (a > 3) {
     const dx = a & 1, dy = 1 - dx, lane = dx ? y : x, seg = Math.floor(((dx ? x : y) + lane * 3) / 14), q = hash(lane * 3 + 8, seg), kind = q < 0.68 ? FRUIT : q < 0.85 ? LIME : POPLAR, size = kind === FRUIT ? 1.02 : kind === LIME ? 0.62 : 0.7;
     for (const s of [-1, 1]) { if (!(a & (s < 0 ? 4 : 8))) continue; for (const t of kind === FRUIT ? [0.25, 0.75] : [0.5]) { const h = hash(x * 17 + t * 8, y * 13 + s); if (h < 0.06) continue; const c = 0.5 + s * 0.435; add(x + (dx ? t : c), y + (dx ? c : t), size * (0.86 + h * 0.28), kind, h, hash(x + t * 40, y * 3 + s)); } }

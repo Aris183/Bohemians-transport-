@@ -8,6 +8,7 @@ import { bridgeAxis, bridgeRun, inTunnel } from '../../src/world.js';
 import { bridgeKind } from '../../src/lift.js';
 import { towers } from './lifts3d.js';
 import { syncCurves, curveSig, arcEdge } from '../../src/curves.js';
+import { bendSig, clearBends } from '../../src/roadbend.js';
 import { syncLand, sigs, alleyAt, shrineAt } from '../../src/countryside.js';
 import { powerNet } from '../../src/power.js';
 import { Buf, thinShadow } from './buf.js';
@@ -65,7 +66,7 @@ export class World3 {
   drop(c) { for (const k of ['mesh', 'con', 'leaf']) if (c[k]) { this.group.remove(c[k]); if (k === 'mesh') c[k].geometry.dispose(); else c[k].dispose(); c[k] = null; } }
   // Údaje společné pro celou mapu, jednou za průchod: oblouky kolejí, pole, otisky seznamů staveb a vedení.
   sync() {
-    syncCurves(railArmsAt); syncLand(); const o = this.objSig, n = this.n, rows = this.rows, add = (x, y, v) => { const i = Math.min(rows - 1, y >> 4) * n + Math.min(n - 1, x >> 4); o[i] = Math.imul(o[i], 31) + v + x * 7 + y * 131 | 0; }; o.fill(7);
+    syncCurves(railArmsAt); clearBends(); syncLand(); const o = this.objSig, n = this.n, rows = this.rows, add = (x, y, v) => { const i = Math.min(rows - 1, y >> 4) * n + Math.min(n - 1, x >> 4); o[i] = Math.imul(o[i], 31) + v + x * 7 + y * 131 | 0; }; o.fill(7);
     const hi = hiddenMark('industry'), hs = hiddenMark('stations'), hp = hiddenMark('power'); for (const [key, code] of INDS) for (const m of state.inds[key] || []) add(m.x, m.y, code * 100 + plantLevel(code, m) + hi); for (const m of state.inds.sandpit || []) { const q = pitSig(m) + hi; for (const c of m.cells) for (const [i, j] of [[0, 0], [2, 0], [0, 2], [2, 2]]) add(c.x + i, c.y + j, q); } sightSig(add, hiddenMark('houses')); if (state.firm.hq) add(state.firm.hq.x, state.firm.hq.y, 5300 + hqKey(state.firm.hq) + hs); const own = Number('0x' + signKey(yearOf(state.day, state.startYear)).replace('#', '')); for (const s of state.stations) add(s.x, s.y, (isStopWord(s) ? own : 0) + (s.len || 1) * 7 + (s.tracks || 1) * 77 + (s.big ? 5 : 0) + (s.axis === 'y' ? 3 : 0) + (s.size || 0) * 1000 + s.kind.length * 9 + (s.port ? 50000 + s.face * 10000 : 0) + hs);
     for (const d of state.depots) add(d.x, d.y, 4000 + (d.face || 0) + hs); for (const r of state.regrow) add(r.x, r.y, 9000); for (const s of state.subs) add(s.x, s.y, 5000 + hp); for (const s of state.exports) add(s.x, s.y, 5001 + hp); for (const r of state.renew) add(r.x, r.y, 6000 + r.kind.length + hp); for (const s of state.signals) add(s.x, s.y, 7000 + (s.dir || 0) * 10 + s.type.length + s.type.charCodeAt(0));
     const lift = q => (state.hgt[q.y][q.x] + state.hgt[q.y + 1][q.x + 1] * 3) * 9001, net = powerNet(); if (net !== this.net || state.hgt !== this.hgt0 || this.land) { this.land = false; this.hgt0 = state.hgt; this.net = net; const p = this.poleSig; p.fill(3); const at = (x, y, v) => { const i = Math.min(rows - 1, y >> 4) * n + Math.min(n - 1, x >> 4); p[i] = Math.imul(p[i], 31) + v | 0; }; net.poles.forEach((q, k) => at(q.x, q.y, k * 3 + (q.arm[0] * 10 | 0) + q.term + lift(q))); net.spans.forEach(s => at(s.a.x, s.a.y, s.b.x * 77 + s.b.y + lift(s.b))); }
@@ -76,14 +77,14 @@ export class World3 {
       const m = state.map[y], b = state.bld[y], r = state.road[y], l = state.rail[y], g = state.dg[y], u = state.cut[y], w = state.wire[y], br = state.bridge[y], t = state.tunnel[y], f = state.fnd[y], hs = state.house[y], hl = state.hole[y], h0 = state.hgt[y], h1 = state.hgt[y + 1];
       for (let x = x0; x < x1; x++) {
         h = Math.imul(h, 31) + m[x] + (m[x] === 2 && (state.stock[y][x] || laneAt(x, y)) ? 90001 * (1 + (laneAt(x, y) ? 2 + laneAt(x, y).i : 0)) : 0) + b[x] * 5 + (r[x] ? 211 + (r[x] === 2 ? 1009 : 0) : 0) + l[x] * 431 + g[x] * 863 + u[x] * 70001 | 0; h = Math.imul(h, 31) + (w[x] ? 3 : 0) + br[x] * 7 + t[x] * 61 + f[x] * 307 + hs[x] * 4099 + (hl[x] ? 13 : 0) | 0; h = Math.imul(h, 31) + h0[x] + h1[x + 1] * 17 | 0;
-        if (hs[x]) mixIn(houseSig(x, y)); if (l[x]) mixIn(curveSig(x, y)); if (br[x]) { const ax = bridgeAxis(x, y) === 'x' ? 1 : 0, q = bridgeRun(x, y, ax, 1 - ax); mixIn(q.i * 64 + q.len + ax * 5000 + (bridgeKind(x, y) === 'lift' ? 9000 : 0)); } if (r[x]) mixIn(shrineAt(x, y));
+        if (hs[x]) mixIn(houseSig(x, y)); if (l[x]) mixIn(curveSig(x, y)); if (br[x]) { const ax = bridgeAxis(x, y) === 'x' ? 1 : 0, q = bridgeRun(x, y, ax, 1 - ax); mixIn(q.i * 64 + q.len + ax * 5000 + (bridgeKind(x, y) === 'lift' ? 9000 : 0)); } if (r[x]) mixIn(shrineAt(x, y)); if (r[x] || m[x] === 0) mixIn(bendSig(x, y));
       }
     }
     const i = c.j * this.n + c.i; mixIn(sigs[i] || 0); mixIn(this.objSig[i]); mixIn(this.poleSig[i]); return h;
   }
   // Okolí za hranicí mapy navazuje na okraj: po úpravě terénu nebo vody na kraji se postaví znovu.
   edge() { this.out.geometry.dispose(); this.out.geometry = outside(); }
-  treeSign(c) { let h = 5 + (sigs[c.j * this.n + c.i] || 0) | 0; for (let y = c.y0; y < c.y1; y++) { const m = state.map[y], s = state.stock[y], b = state.bld[y], r = state.road[y], l = state.rail[y]; for (let x = c.x0; x < c.x1; x++) h = Math.imul(h, 31) + m[x] * 11 + (m[x] === 1 ? Math.min(5, Math.ceil(s[x] / 4)) : 0) + (b[x] ? 97 : 0) + (r[x] || l[x] || state.bridge[y][x] ? 193 : 0) + state.hgt[y][x] * 389 + state.hgt[y][x + 1] * 7919 + state.hgt[y + 1][x] * 104729 + state.hgt[y + 1][x + 1] * 1299709 + (state.pline[y][x] ? 7 : 0) + (arcEdge(x, y) ? 3 : 0) + (state.regrow.length ? youngStage(x, y) + 1 : 0) * 1543 + (r[x] ? alleyAt(x, y) * 3083 + shrineAt(x, y) * 6151 : 0) | 0; } return h; }
+  treeSign(c) { let h = 5 + (sigs[c.j * this.n + c.i] || 0) | 0; for (let y = c.y0; y < c.y1; y++) { const m = state.map[y], s = state.stock[y], b = state.bld[y], r = state.road[y], l = state.rail[y]; for (let x = c.x0; x < c.x1; x++) h = Math.imul(h, 31) + m[x] * 11 + (m[x] === 1 ? Math.min(5, Math.ceil(s[x] / 4)) : 0) + (b[x] ? 97 : 0) + (r[x] || l[x] || state.bridge[y][x] ? 193 : 0) + state.hgt[y][x] * 389 + state.hgt[y][x + 1] * 7919 + state.hgt[y + 1][x] * 104729 + state.hgt[y + 1][x + 1] * 1299709 + (state.pline[y][x] ? 7 : 0) + (arcEdge(x, y) ? 3 : 0) + (r[x] || m[x] === 0 ? bendSig(x, y) * 12289 : 0) + (state.regrow.length ? youngStage(x, y) + 1 : 0) * 1543 + (r[x] ? alleyAt(x, y) * 3083 + shrineAt(x, y) * 6151 : 0) | 0; } return h; }
   // Hráč právě stavěl v obdélníku polí: změněné bloky se postaví hned (nejvýš ms), zbytek má přednost v příštích snímcích. Okraj 4 pole: oblouk koleje mění i sousedy.
   rebuildNow(x0, y0, x1, y1, ms) {
     this.sync(); const t0 = performance.now(), hot = this.list.filter(c => c.mesh && c.x0 <= x1 + 4 && c.x1 > x0 - 4 && c.y0 <= y1 + 4 && c.y1 > y0 - 4).sort((a, b) => a.d - b.d);
