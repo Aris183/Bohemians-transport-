@@ -2,7 +2,7 @@
 // Hledá se nejlevnější průběh po celé délce tahu tak, aby výška na hranici dvou polí byla pro obě stejná. Počítá se v půlkách hladiny.
 import { COST } from './config.js';
 import { state } from './state.js';
-import { rampCode, rampCorners, rawCorners, tileCorners, onRamp, inMap, isRamp, foundLevel, isRailPassable, railLaneAxis, edgeLevel, railJoined, dgLinks } from './world.js';
+import { rampCode, rampCorners, rawCorners, tileCorners, onRamp, inMap, isRamp, isWallRamp, foundLevel, isRailPassable, railLaneAxis, edgeLevel, railJoined, dgLinks } from './world.js';
 
 export const FILL_MAX = 2;   // nejvyšší násep nad terénem (hladiny), stejně jako základy staveb
 const FILL = FILL_MAX * 2, STEP = 2;   // STEP = o kolik smí kolej vystoupat na jednom poli (půlky hladiny); šikmé pole je delší, takže je tam stoupání mírnější než na rovné koleji
@@ -147,5 +147,5 @@ export const isDiag = diag;
 // Musí se tah po rovině řešit i s výškami? Ano, když se dotýká šikmé koleje nebo náspu (obyčejné rovné koleje se staví jako dosud).
 export function nearSlope(tiles) {
   if (tiles.length < 2) return false; const a = tiles[0], b = tiles[1], y = tiles[tiles.length - 1], z = tiles[tiles.length - 2], ends = [{ x: 2 * a.x - b.x, y: 2 * a.y - b.y }, { x: 2 * y.x - z.x, y: 2 * y.y - z.y }];
-  return [...tiles, ...ends].some(t => inMap(t.x, t.y) && (state.dg[t.y][t.x] || isRamp(t.x, t.y)));
+  return [...tiles, ...ends].some(t => inMap(t.x, t.y) && (state.dg[t.y][t.x] || isRamp(t.x, t.y) || isWallRamp(t.x, t.y)));
 }
