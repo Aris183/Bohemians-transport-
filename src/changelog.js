@@ -2,6 +2,9 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.241b', d: '27. 12. 2026', name: 'Zatáčky na sebe navazují', items: [
+    '<b>Opraveno:</b> dvě silniční zatáčky blízko sebe na sebe nenavazovaly a auto mezi nimi poskočilo. Esíčko, schody i otočka teď vedou jedním plynulým tahem.',
+  ] },
   { v: '0.241', d: '27. 12. 2026', name: 'Velké Československo 2048 × 1024', items: [
     'V <b>Nové hře → Skutečná mapa</b> přibylo <b>Československo velké</b> (2048 × 1024 polí): stejná krajina s dvojnásobnými vzdálenostmi, takže města mají kam růst.',
     'Terén, řeky a přehrady jsou spočítané znovu a podrobněji, hory sahají výš.',

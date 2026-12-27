@@ -10,7 +10,7 @@ import { isWired } from '../../src/world.js';
 import { BASE, FINE } from './buf.js';
 import { LAY } from './tex.js';
 import { HIGH_LEN } from '../../src/lift.js';
-import { bendAt, bendPoint, onBend } from '../../src/roadbend.js';
+import { bendsAt, bendPoint, onBend } from '../../src/roadbend.js';
 import { humped, M, LEV, PX, BED, DIRS, inM, isWater, groundY, rideY, deckY, roadArms, trackAt, wireArms, railBridgeAxis, tunnelFloor } from './land.js';
 import { portals, CUT, cornerColor } from './ground.js';
 
@@ -29,15 +29,15 @@ const straight = (x, y, u0, v0, u1, v1, up) => { const L = Math.hypot(u1 - u0, v
 const opposite = (a, b) => a[0] === -b[0] && a[1] === -b[1], perp = (a, b) => a[0] * b[0] + a[1] * b[1] === 0 && (!a[0] || !a[1]) && (!b[0] || !b[1]);
 
 // Kus velkého oblouku (roadbend.js), který patří poli (x, y): rameno nebo střed se samotnou zatáčkou.
-function bendStrip(b, x, y, q) {
+function bendStrip(b, x, y, q, alone) {
   const i = Math.abs(x - q.x) + Math.abs(y - q.y), onA = i && (x - q.x) * q.A[0] + (y - q.y) * q.A[1] > 0, s = onA ? -1 : 1, u0 = i ? s * (i - 0.5) : -0.5, u1 = i ? s * Math.min(q.t, i + 0.5) : 0.5, n = 6, pts = [], h = tileY(q.x, q.y, 0.5, 0.5, UP), a = Math.min(u0, u1), c = Math.max(u0, u1);
   for (let j = 0; j <= n; j++) { const p = bendPoint(q, a + (c - a) * j / n); pts.push([(p.x + 0.5) * M, h, (p.y + 0.5) * M, -Math.sin(p.a), Math.cos(p.a)]); }
-  b.strip(pts, ROAD_W, WHITE, LAY.road); const D = i && (onA ? q.A : q.B); if (D && q.t < i + 0.5 - 1e-6) { const e = q.t - i; b.strip(straight(x, y, 0.5 + D[0] * e, 0.5 + D[1] * e, 0.5 + D[0] / 2, 0.5 + D[1] / 2, UP), ROAD_W, WHITE, LAY.road); }   // oblouk končí uprostřed pole
+  b.strip(pts, ROAD_W, WHITE, LAY.road); const D = i && (onA ? q.A : q.B); if (D && alone && q.t < i + 0.5 - 1e-6) { const e = q.t - i; b.strip(straight(x, y, 0.5 + D[0] * e, 0.5 + D[1] * e, 0.5 + D[0] / 2, 0.5 + D[1] / 2, UP), ROAD_W, WHITE, LAY.road); }   // oblouk končí uprostřed pole
 }
 export function road(b, x, y) {
   const bl = state.bld[y][x]; b.sec = BASE; if (!state.road[y][x]) return; const arms = roadArms(x, y), rail = !!state.rail[y][x];
   const flat = !slopeAxis(x, y), w = ROAD_W / M;
-  const bend = bendAt(x, y); if (bend) bendStrip(b, x, y, bend);
+  const bends = bendsAt(x, y), bend = bends[0]; if (bend) for (const q of bends) bendStrip(b, x, y, q, bends.length === 1);
   else if (arms.length === 2 && opposite(arms[0], arms[1])) { const d = arms[0]; b.strip(straight(x, y, 0.5 - d[0] / 2, 0.5 - d[1] / 2, 0.5 + d[0] / 2, 0.5 + d[1] / 2, UP), ROAD_W, WHITE, LAY.road); }
   else if (arms.length === 2 && flat && perp(arms[0], arms[1])) b.strip(arc(x, y, arms[0], arms[1]), ROAD_W, WHITE, LAY.road);
   else if (!arms.length) { const q = [[-w, -w], [w, -w], [w, w], [-w, w]].map(([u, v]) => [(x + 0.5 + u) * M, tileY(x, y, 0.5 + u, 0.5 + v, UP), (y + 0.5 + v) * M]); b.poly(q, [0, 1, 0], ASPHALT, LAY.asphalt); }
