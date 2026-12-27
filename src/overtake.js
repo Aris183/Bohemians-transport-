@@ -6,6 +6,7 @@ import { state } from './state.js';
 import { isTrain, modelOf, lenOf } from './trucks.js';
 import { offRoad } from './drive.js';
 import { roadGrip } from './weather.js';
+import { oneWayFor } from './oneway.js';
 import { besideFree, inYard } from './stands.js';
 
 const FACE = [[1, 0], [0, 1], [-1, 0], [0, -1]], MAX = 10, SHIFT = 0.9;   // MAX = nejdelší předjíždění v polích, SHIFT = na jaké dráze auto přejede do druhého pruhu
@@ -18,11 +19,11 @@ export const parked = v => !v.v && !(v.gate > 0) && !v.gateQ && !v.lift && !(v.q
 // Kde je v podle auta k: along = o kolik polí vpředu, across = o kolik stranou, rel = 0 stejný směr, 2 protisměr, 1 a 3 napříč.
 function see(k, v) { const [fx, fy] = FACE[k.face || 0], x = v.x - k.x, y = v.y - k.y; return { along: x * fx + y * fy, across: Math.abs(-x * fy + y * fx), rel: ((v.face || 0) - (k.face || 0) + 4) % 4 }; }
 // Rovná volná silnice po trase na need polí? stop = trasa smí končit dřív (zastaví se vedle).
-function clearRoad(k, need, stop) {
+function clearRoad(k, need, stop, one) {   // one = jednosměrka: předjíždí se i na mostě a v tunelu
   const [fx, fy] = FACE[k.face || 0]; let x = Math.round(k.x), y = Math.round(k.y), s = 0;
   for (const p of k.path) {
     if ((p.x - x || p.y - y) && (p.x - x !== fx || p.y - y !== fy)) return false; x = p.x; y = p.y;
-    if (x < 0 || y < 0 || x >= N || y >= NY || !(state.road[y][x] || state.bld[y][x]) || state.rail[y][x] || state.bridge[y][x] || state.tunnel[y][x]) return false;
+    if (x < 0 || y < 0 || x >= N || y >= NY || !(state.road[y][x] || state.bld[y][x] || (one && (state.bridge[y][x] || state.tunnel[y][x]))) || state.rail[y][x] || (!one && (state.bridge[y][x] || state.tunnel[y][x]))) return false;
     s = (x - k.x) * fx + (y - k.y) * fy; if (s >= need) return true;
   }
   return stop;
@@ -32,16 +33,17 @@ export function startPass(k, lead, max) {
   if (k.pass || k.side > 0 || k.drive || k.rot || !lead || lead.side > 0 || lead.drive || offRoad(lead) || lead.face !== k.face || !k.path.length) return false;
   const still = parked(lead), jam = !lead.v && !still, end = k.path[k.path.length - 1], beside = still && ((k.queue || 0) > PATIENT || k.path.length === 1) && besideFree(k, lead, lenOf(k) + lenOf(lead));
   if (jam || (still && !(lead.wait > 5 || lead.broken > 5 || beside))) return false;
-  const ratio = still ? 0 : Math.max(lead.v, modelOf(lead).speed * roadGrip()) / max; if (ratio > 0.87) return false;
+  const ratio = still ? 0 : Math.max(lead.v, modelOf(lead).speed * roadGrip()) / max; const lane2 = oneWayFor(k, 24); if (ratio > (lane2 ? 0.95 : 0.87)) return false;
   // všechna auta v pruhu před ním: předjede celou řadu, za kterou se vejde
   const near = []; for (const v of state.trucks) if (v !== k && onRoad(v) && Math.abs(v.x - k.x) < 24 && Math.abs(v.y - k.y) < 24) near.push([v, see(k, v)]);
   const L = lenOf(k), row = near.filter(([v, q]) => q.rel === 0 && q.across < 0.3 && q.along > 0 && !(v.side > 0.5)).sort((a, b) => a[1].along - b[1].along);
-  let D = 0; for (const [v, q] of row) { if (D && q.along - lenOf(v) / 2 - 0.3 > D + L / 2) break; if (!still && v !== lead && !v.v) return false; if (still && v !== lead && !parked(v) && !(v.queue > 0)) return false; D = q.along + (lenOf(v) + L) / 2 + 0.35; if (D > 7) return false; }
-  if (!D) return false; const way = Math.hypot(end.x - k.x, end.y - k.y), yard = still && way > D && way < D + 3 && inYard(end.x, end.y), need = beside ? way + 0.3 : Math.min(D / (1 - ratio) + SHIFT, yard ? way + 0.3 : 1e9); if (need > MAX || !clearRoad(k, need, beside || yard)) return false;
+  let D = 0; for (const [v, q] of row) { if (D && q.along - lenOf(v) / 2 - 0.3 > D + L / 2) break; if (!still && v !== lead && !v.v) return false; if (still && v !== lead && !parked(v) && !(v.queue > 0)) return false; D = q.along + (lenOf(v) + L) / 2 + 0.35; if (D > (lane2 ? 12 : 7)) return false; }
+  if (!D) return false; const way = Math.hypot(end.x - k.x, end.y - k.y), yard = still && way > D && way < D + 3 && inYard(end.x, end.y), need = beside ? way + 0.3 : Math.min(D / (1 - ratio) + SHIFT, yard ? way + 0.3 : 1e9); const one = lane2 >= need; if (need > (one ? 22 : MAX) || !clearRoad(k, need, beside || yard, one)) return false;   // one = celé předjíždění se vejde na jednosměrku: levý pruh je volný vždy
   for (const [v, q] of near) {
     if (offRoad(v)) { if (q.along > -1 && q.along < need + 1 && q.across < 1) return false; continue; }
     if (q.rel === 2 && q.across < 0.3 && q.along > -0.6 && q.along < (parked(v) ? need + 1.2 : need * 2.1 + 1.5)) return false;
     if (q.rel % 2 && q.across < 1.3 && q.along > -0.3 && q.along < need + 1 && v.path.length) return false;   // někdo vjíždí ze strany
+    if (one && q.rel === 0 && v.side > 0) { const h = (L + lenOf(v)) / 2 + 0.3; if (q.along > -h - Math.max(0, (v.v || 0) - (k.v || 0)) * 40 && q.along < h) return false; continue; }   // v levém pruhu smí jet víc aut za sebou
     if (q.rel === 0 && v.side > 0 && q.across < 0.6 && q.along > -3 && q.along < need + 1) return false;   // už tu někdo předjíždí
   }
   k.pass = lead.id; k.queue = 0; return true;

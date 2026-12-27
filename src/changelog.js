@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.239', d: '27. 12. 2026', name: 'Jednosměrné a čtyřproudové silnice', items: [
+    'Nový nástroj <b>Silnice → Jeden směr</b>: táhni ve směru jízdy, po trávě i po hotové silnici. Oba pruhy pak vedou tudy.',
+    'Druhou natáhni <b>hned vedle zpátky</b> a spojí se ve čtyřproudovou silnici se svodidly.',
+    'Rychlejší auta na ní předjíždějí i v hustém provozu, protože nečekají na protisměr.',
+    'Klepnutím stejným nástrojem je úsek zase obousměrný.',
+  ] },
   { v: '0.238', d: '27. 12. 2026', name: 'Chodníky v centru měst', items: [
     'Ulice s <b>hustou zástavbou</b> mají chodníky s obrubníkem. Jak město roste a zastavuje se, chodníky samy přibývají.',
     'Okraj města a vesnice zůstávají se silnicí a trávou.',

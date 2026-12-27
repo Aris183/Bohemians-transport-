@@ -5,7 +5,8 @@ import { czk } from '../../src/currency.js';
 import { N, NY, SIZE, COST, DEMOLISH_COST, RATING, REGROW_DAYS, DAY_TICKS, bldH } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { stationAtTile, stW, stH, inTile } from '../../src/world.js';
-import { commitLine, inspectDemolish, razeInfo, fields, GAP_NOTE } from '../../src/buildings.js';
+import { commitLine, lineTiles, inspectDemolish, razeInfo, fields, GAP_NOTE } from '../../src/buildings.js';
+import { setWay, clearWay, wayAt } from '../../src/oneway.js';
 import { dragPlan } from '../../src/linetool.js';
 import { commitLevel } from '../../src/terraform.js';
 import { lockText, lockedTill, modeHelp } from '../../src/interface.js';
@@ -26,6 +27,7 @@ import { soundForMessage, warm } from '../../src/sound.js';
 export const TOOLS = [
   { group: 'roads', name: 'Silnice', icon: 'road', tools: [
     { key: 'road', name: 'Silnice', help: () => 'Táhni jedním prstem: rovná silnice, ' + COST.road + ' ' + czk() + ' za pole. Tah <b>přes vodu</b> na druhý břeh nabídne most. Dva prsty hýbou mapou a tah zruší.' },
+    { key: 'oneway', name: 'Jeden směr', help: () => 'Táhni <b>ve směru jízdy</b>, po trávě i po hotové silnici: oba pruhy povedou tudy, předjíždí se bez čekání. Druhou natáhni <b>vedle zpátky</b> a spojí se ve čtyřproudovou. Klepnutím úsek zase zobousměrníš.' },
     { key: 'bridge', name: 'Most', help: () => 'Táhni od <b>břehu</b> přes vodu nebo údolí na druhou stranu. Po puštění vybereš typ mostu.' },
     { key: 'tunnel', name: 'Tunel', help: () => 'Klepni na <b>rovný svah</b> u paty kopce a výjezd se najde sám, nebo táhni přes kopec. ' + COST.tunnel + ' ' + czk() + ' za pole, modře vidíš trasu pod kopcem.' },
     { key: 'stGoods', name: 'Nákladní zastávka', place: true, help: () => 'Klepni na <b>rovnou silnici</b> (průjezdná zastávka) nebo <b>vedle ní</b> (zastávka u cesty), nejdál 3 pole od podniku. Velkou zastávku <b>táhni obdélníkem</b>, tahem přes hotové je spojíš.' },
@@ -95,11 +97,12 @@ function words(plan, span) {
 // Délka strany pole na obrazovce pod prstem (jak daleko za roh musí prst ujet, aby vznikl oblouk).
 const A = { x: 0, y: 0, z: 0 }, C = { x: 0, y: 0, z: 0 };
 function tilePx(t) { const h = groundY(t.x + 0.5, t.y + 0.5); project(t.x * M, h, t.y * M, A); project((t.x + 1) * M, h, t.y * M, C); const a = Math.hypot(C.x - A.x, C.y - A.y); project(t.x * M, h, (t.y + 1) * M, C); return Math.max(1, (a + Math.hypot(C.x - A.x, C.y - A.y)) / 2); }
+const laid = m => m === 'oneway' ? 'road' : m;   // jednosměrka se staví jako silnice, jen se jí navíc nastaví směr
 function preview(d) {
   if (state.mode === 'signal') { const p = state.line = signalPlan(d), t = el('tip'); area.show(signalTiles(p)); signalGhost(p); drawGrid(d.end); t.innerHTML = signalTip(p); t.className = p.ok ? '' : 'bad'; t.hidden = false; return place(d.px, d.py); }
-  let plan = dragPlan(state.mode, d, tilePx(d.end)); if (state.mode === 'bulldoze' && plan.tiles.length === 1) plan = target(d.end, plan);
-  state.line = plan; d.span = plan.bridge ? spanOfBridge(plan.bridge) : spanOf(state.mode, plan); drawPlan(plan, d.span); drawGrid(d.end);
-  const st = plan.station, w = words(plan, d.span); showReach(st && st.ok ? { ...st.o, w: st.w, h: st.h } : null); note(w.note || '', w.bad); showTip(w.tip, w.bad, d.px, d.py);
+  let plan = dragPlan(laid(state.mode), d, tilePx(d.end)); if (state.mode === 'bulldoze' && plan.tiles.length === 1) plan = target(d.end, plan);
+  state.line = plan; d.span = plan.bridge ? spanOfBridge(plan.bridge) : spanOf(laid(state.mode), plan); drawPlan(plan, d.span); drawGrid(d.end);
+  const st = plan.station, w = words(plan, d.span); if (state.mode === 'oneway') w.tip = plan.tiles.length > 1 ? w.tip + '<br>jen ve směru tahu ➜' : wayAt(d.end.x, d.end.y) ? 'klepnutím zase oběma směry' : 'táhni ve směru jízdy'; showReach(st && st.ok ? { ...st.o, w: st.w, h: st.h } : null); note(w.note || '', w.bad); showTip(w.tip, w.bad, d.px, d.py);
 }
 export function showTip(html, bad, px, py) { const tip = el('tip'); tip.innerHTML = html; tip.className = bad ? 'bad' : ''; tip.hidden = false; place(px, py); }
 export const hideTip = () => { el('tip').hidden = true; };
@@ -126,7 +129,7 @@ const tool = {
     if (state.mode !== 'signal' && d.start.x === d.end.x && d.start.y === d.end.y && vehicleAt(px, py, true)) return tapped(px, py);   // klepnutí na vozidlo otevře jeho panel i s nástrojem
     if (d.span && d.span.ok) return choose(d, plan);   // most: nejdřív výběr
     if (state.mode === 'canal' && plan.locks && !plan.poor) return offerLock(d, plan);
-    if (state.mode === 'bulldoze' ? plan.ok : (state.mode === 'road' || state.mode === 'rail') && !d.span && plan.cost > 0 && plan.ok >= LONG) return confirm(d, plan);
+    if (state.mode === 'bulldoze' ? plan.ok : (laid(state.mode) === 'road' || state.mode === 'rail') && !d.span && plan.cost > 0 && plan.ok >= LONG) return confirm(d, plan);
     commit(state.mode, d, plan);
   },
   cancel: clear,
@@ -134,8 +137,13 @@ const tool = {
 };
 function commit(mode, d, plan) {
   if (d.span) return hint(d.span.msg, 8);   // přes vodu se staví celá trasa, nebo nic
-  if (state.sfxQ) state.sfxQ.length = 0; const msg = mode === 'level' ? commitLevel(d.start, d.end) : mode === 'signal' ? signalCommit(plan) : commitLine(mode, d.start, d.end, d.corner), t = plan.terra; state.line = null;
+  if (state.sfxQ) state.sfxQ.length = 0; const msg = mode === 'level' ? commitLevel(d.start, d.end) : mode === 'signal' ? signalCommit(plan) : mode === 'oneway' ? commitOneway(d) : commitLine(mode, d.start, d.end, d.corner), t = plan.terra; state.line = null;
   built(plan.tiles.concat(plan.station ? [...plan.station.ladder || [], ...plan.station.old || []] : [], t && t.ok ? t.changes.concat(t.wet || []) : []), t && t.ok || mode === 'fill' || mode === 'dig' || mode === 'canal'); hint(msg, 7); soundOf(msg);
+}
+// Jednosměrka: klepnutí zruší směr celého úseku, tah položí chybějící silnici a nastaví směr od začátku ke konci.
+function commitOneway(d) {
+  if (d.start.x === d.end.x && d.start.y === d.end.y) { const n = clearWay(d.end); if (n) S3.world.check(8); return n ? 'Zase obousměrná: ' + fields(n) + '.' : 'Táhni <b>ve směru jízdy</b>, nestačí klepnout.'; }
+  const tiles = lineTiles(d.start, d.end, false), msg = commitLine('road', d.start, d.end), n = setWay(tiles); return n > 1 ? (/ za /.test(msg) ? msg + ' ' : '') + '➡️ Jednosměrka: ' + fields(n) + '.' : msg;
 }
 // Kanál přes svah: zdymadla se postaví až po potvrzení ceny.
 function offerLock(d, plan) { const done = () => { clear(); if (S3.rig.tool === waiting) S3.rig.tool = tool; }; drawPlan(plan, null); S3.rig.tool = waiting; hint(''); askLock(plan, () => commit('canal', d, plan), done); }
@@ -144,13 +152,13 @@ export const LONG = 10;
 function confirm(d, plan) {
   const mode = state.mode, raze = mode === 'bulldoze', done = () => { clear(); if (S3.rig.tool === waiting) S3.rig.tool = tool; }, one = d.start.x === d.end.x && d.start.y === d.end.y ? d.end : null, i = raze ? razeInfo(plan.tiles, one) : null, no = plan.tiles.length - plan.ok, part = plan.poor ? 'Peníze stačí jen na část.' : no > 0 && !one && !raze ? 'Na ' + fields(no) + ' to nejde.' : '';
   drawPlan(plan, null); S3.rig.tool = waiting; hint('');
-  askYes(raze ? { title: 'Opravdu zbourat?', note: [i.text, i.warn, part].filter(Boolean).join('<br>'), icon: '💥', name: 'Zbourat', cost: plan.cost, info: plan.cost < 0 ? 'dostaneš za železo' : 'zaplatíš za bourání' } : { title: (mode === 'road' ? 'Silnice' : 'Koleje') + ' · ' + fields(plan.ok), note: part, icon: mode === 'road' ? '🛣️' : '🛤️', name: 'Postavit', cost: plan.cost, info: 'zbude ' + kc(state.money - plan.cost) }, plan, () => commit(mode, d, plan), done);
+  askYes(raze ? { title: 'Opravdu zbourat?', note: [i.text, i.warn, part].filter(Boolean).join('<br>'), icon: '💥', name: 'Zbourat', cost: plan.cost, info: plan.cost < 0 ? 'dostaneš za železo' : 'zaplatíš za bourání' } : { title: (mode === 'oneway' ? 'Jednosměrka' : mode === 'road' ? 'Silnice' : 'Koleje') + ' · ' + fields(plan.ok), note: part, icon: mode === 'rail' ? '🛤️' : '🛣️', name: 'Postavit', cost: plan.cost, info: 'zbude ' + kc(state.money - plan.cost) }, plan, () => commit(mode, d, plan), done);
 }
 // Výběr typu mostu: náhled zůstane, nic zatím nestojí. Během výběru jeden prst posouvá mapu.
 let hold = null;
 const waiting = { down(px, py) { hold = [px, py]; }, move(px, py) { if (hold) { S3.rig.pan(...hold, px, py); hold = [px, py]; } }, up() { hold = null; }, cancel() { hold = null; }, hover() { /* vybírá se v panelu */ } };
 function choose(d, plan) {
-  const o = d.span, done = () => { clear(); if (S3.rig.tool === waiting) S3.rig.tool = tool; }, finish = r => { built(plan.tiles); hint(r.msg, r.ok ? 7 : 9); if (r.ok) soundOf(r.msg); }; if (state.sfxQ) state.sfxQ.length = 0;
+  const o = d.span, done = () => { clear(); if (S3.rig.tool === waiting) S3.rig.tool = tool; }, oneway = state.mode === 'oneway', finish = r => { if (r.ok && oneway) setWay(lineTiles(d.start, d.end, false)); built(plan.tiles); hint(r.msg, r.ok ? 7 : 9); if (r.ok) soundOf(r.msg); }; if (state.sfxQ) state.sfxQ.length = 0;
   drawPlan(plan, o); S3.rig.tool = waiting; hint('');
   askBridge(o, id => finish(buildSpan(o, id)), done);
 }

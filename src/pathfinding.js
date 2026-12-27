@@ -1,6 +1,7 @@
 // Hledání nejkratší cesty po silnici (prohledávání do šířky).
 import { N, NY } from './config.js';
 import { state } from './state.js';
+import { mayGo } from './oneway.js';
 import { isPassable, laneAxis, isRailPassable, isWired, railLaneAxis, dgAllowed, railJoined, roadJoined, dgLinks } from './world.js';
 
 // Vrací seznam polí od startu k nejbližšímu poli, pro které isGoal(x, y) platí, nebo null.
@@ -26,6 +27,7 @@ export function bfs(sx, sy, isGoal, rail, avoid, elec, gate) {
       if (x < 0 || y < 0 || x >= N || y >= NY) continue;
       const k = y * N + x;
       if (seen[k] === run || !pass(x, y) || (avoid && avoid.has(x + ',' + y)) || (gate && i && !gate(cx, cy, d[0], d[1]))) continue;
+      if (!rail && !mayGo(cx, cy, d[0], d[1])) continue;   // do protisměru jednosměrky ne (oneway.js)
       const diag = d[0] && d[1];
       if (a0 === undefined) a0 = lane(cx, cy);
       if (diag) { if (!dgAllowed(x, y) || !dgAllowed(cx, cy)) continue; }   // šikmo se nevjíždí na nádraží, most ani do tunelu
