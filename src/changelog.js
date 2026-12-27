@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.240', d: '27. 12. 2026', name: 'Řeky níž než krajina', items: [
+    'Na nových mapách leží řeky a jezera vždy <b>aspoň o úroveň níž</b> než krajina kolem a mají svažité břehy. Domy a ulice hned u vody drží kamenné <b>nábřeží</b>.',
+    '<b>Mosty</b> vedou z roviny na rovinu přes celý břeh, cesta už neklesá k vodě. Les v trase mostu se vykácí sám.',
+    '<b>Přístav</b> si kousek břehu srovná k hladině sám, cena je v náhledu.',
+    '<b>Rozšířit vodu</b> se zakousne i do vyššího břehu. Rozehrané hry se nemění.',
+  ] },
   { v: '0.239', d: '27. 12. 2026', name: 'Jednosměrné a čtyřproudové silnice', items: [
     'Nový nástroj <b>Silnice → Jeden směr</b>: táhni ve směru jízdy, po trávě i po hotové silnici. Oba pruhy pak vedou tudy.',
     'Druhou natáhni <b>hned vedle zpátky</b> a spojí se ve čtyřproudovou silnici se svodidly.',

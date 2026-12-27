@@ -1,10 +1,10 @@
 // Mosty a tunely ve 3D světě: co vznikne z tahu přes vodu, náhled ve výšce mostovky (u tunelu pod kopcem) a výběr typu velkými tlačítky.
 // Pravidla a ceny jsou jen z hry (planBridge, buildBridge, commitLine, planLine v src/buildings.js). Stavba je vše, nebo nic: nejdřív se ověří celá trasa i peníze.
 import { czk } from '../../src/currency.js';
-import { BRIDGES, COST, bridgeType, T } from '../../src/config.js';
+import { BRIDGES, bridgeType } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { bridgeAxis, rawCorners } from '../../src/world.js';
-import { planLine, commitLine, lineTiles, planBridge, buildBridge, fields } from '../../src/buildings.js';
+import { planLine, commitLine, lineTiles, planBridge, buildBridge, layCost, fields } from '../../src/buildings.js';
 import { kindNote } from '../../src/lift.js';
 import { lockUpkeep } from '../../src/airecon.js';
 import { S3, project } from './main.js';
@@ -26,6 +26,7 @@ function choose(o) {   // jeden typ platí pro všechny vodní úseky tahu
   o.ok = true; o.best = fit[0].id; o.min = fit[0].total; return o;
 }
 export const spanOfBridge = bp => bp.ok ? choose({ mode: bp.rail ? 'railBridge' : 'bridge', rail: bp.rail, runs: [bp], land: 0 }) : fail(bp.msg);
+const hits = (p, q) => { if (!p) return false; const s = new Set([p.a, p.b, ...p.water].map(t => t.x + ',' + t.y)); return [q.a, ...q.water].some(t => s.has(t.x + ',' + t.y)) && !(p.b.x === q.a.x && p.b.y === q.a.y); };
 export function spanOf(mode, plan) {
   if (mode !== 'road' && mode !== 'rail') return null; const l = plan.tiles, rail = mode === 'rail'; if (l.length < 2 || !l.some(wet)) return null;
   if (plan.corner || !straight(l)) return fail('Přes vodu vede jen <b>rovný most</b>. Táhni rovně na druhý břeh, oblouk nebo šikmou trať přidej až na souši.', l.filter(wet));
@@ -34,11 +35,10 @@ export function spanOf(mode, plan) {
   if (plan.poor) return fail('Na celou trasu nemáš dost peněz.');
   const ax = l[0].y === l[1].y ? 'x' : 'y', own = rail ? state.rail : state.road, has = t => own[t.y][t.x] === 1 || (state.bridge[t.y][t.x] && state.bridge[t.y][t.x] > 3 === rail && bridgeAxis(t.x, t.y) === ax);
   const stop = l.filter(t => !t.ok && !wet(t) && !has(t)); if (stop.length) return fail('Trasa přes vodu se staví jen <b>celá</b> a tady jí něco překáží (červené pole). Zkus ji posunout.', stop);
-  // Mosty se posoudí tak, jako by les na trase byl už vykácený (na okamžik se smaže z mapy a hned vrátí). Kolej nebo silnici na koncích mostu platí tah po souši, proto se z ceny mostu odečte.
-  const dry = l.filter(t => t.ok), old = dry.map(t => state.map[t.y][t.x]), runs = []; let no = null;
-  dry.forEach(t => { state.map[t.y][t.x] = T.GRASS; });
-  try { for (let i = 1; i < l.length && !no; i++) if (wet(l[i])) { let j = i; while (wet(l[j + 1])) j++; const bp = planBridge(l.slice(i - 1, j + 2).map(({ x, y }) => ({ x, y })), rail); if (bp.ok) runs.push(bp); else no = fail(bp.msg, l.slice(i - 1, j + 2)); i = j + 1; } } finally { dry.forEach((t, i) => { state.map[t.y][t.x] = old[i]; }); }
-  return no || choose({ mode, rail, runs, land: plan.cost - runs.reduce((s, r) => s + r.ends.length, 0) * COST[mode], fresh: dry.filter(t => !own[t.y][t.x] && !state.bridge[t.y][t.x]).length, a: { x: l[0].x, y: l[0].y }, b: { x: l[l.length - 1].x, y: l[l.length - 1].y } });
+  // Most si konce posune až na rovinu za břehem (planBridge), klidně i kousek za tah. Trať se pak klade jen mimo mosty.
+  const runs = []; for (let i = 1; i < l.length; i++) if (wet(l[i])) { let j = i; while (wet(l[j + 1])) j++; const cut = l.slice(i - 1, j + 2).map(({ x, y }) => ({ x, y })), bp = planBridge(cut, rail); if (!bp.ok) return fail(bp.msg, cut); if (hits(runs[runs.length - 1], bp)) return fail('Dva mosty jsou <b>moc blízko</b> u sebe. Táhni jinudy, nebo postav každý zvlášť nástrojem Most.', cut); runs.push(bp); i = j + 1; }
+  const over = new Set(runs.flatMap(r => [r.a, r.b, ...r.water]).map(t => t.x + ',' + t.y)), dry = l.filter(t => !over.has(t.x + ',' + t.y) && !wet(t));
+  return choose({ mode, rail, runs, land: dry.reduce((s, t) => s + (t.ok ? layCost(rail, t, ax) : 0), 0), fresh: dry.filter(t => t.ok && !own[t.y][t.x] && !state.bridge[t.y][t.x]).length + runs.reduce((s, r) => s + r.ends.length, 0), a: { x: l[0].x, y: l[0].y }, b: { x: l[l.length - 1].x, y: l[l.length - 1].y } });
 }
 
 // ---------- náhled ----------
@@ -86,6 +86,7 @@ export function buildSpan(o, id) {
   if (!last || !last.ok) return { ok: false, msg: 'Nic se nepostavilo. ' + (last ? last.msg : 'Trasa se mezitím změnila.') };
   const q = last.options.find(p => p.id === id); if (!q.fits || q.total > state.money) return { ok: false, msg: 'Nic se nepostavilo. ' + (q.fits ? 'Nemáš dost peněz (' + kc(q.total) + ').' : br.name + ' most je sem krátký.') };
   if (!o.a) return { ok: true, msg: buildBridge(last.runs[0], id) };
-  const before = state.money; commitLine(o.mode, o.a, o.b); last.runs.forEach(r => buildBridge(r, id));
-  return { ok: true, msg: 'Postaveno: ' + (last.fresh ? (o.rail ? 'koleje ' : 'silnice ') + fields(last.fresh) + ' a ' : '') + '<b>' + (last.runs.length > 1 ? last.runs.length + '× ' : '') + br.name.toLowerCase() + ' most</b> přes ' + last.runs.map(r => fields(r.len)).join(' a ') + ' vody, celkem ' + (before - state.money) + ' ' + czk() + '.' };
+  const before = state.money, dx = Math.sign(o.b.x - o.a.x), dy = Math.sign(o.b.y - o.a.y), far = (p, q) => (q.x - p.x) * dx + (q.y - p.y) * dy;
+  let from = o.a; for (const r of last.runs) { if (far(from, r.a) > 0) commitLine(o.mode, from, r.a); buildBridge(r, id); from = r.b; } if (far(from, o.b) > 0) commitLine(o.mode, from, o.b);   // úsek k mostu, most, úsek za ním
+  return { ok: true, msg: 'Postaveno: ' + (last.fresh ? (o.rail ? 'koleje ' : 'silnice ') + fields(last.fresh) + ' a ' : '') + '<b>' + (last.runs.length > 1 ? last.runs.length + '× ' : '') + br.name.toLowerCase() + ' most</b> přes ' + last.runs.map(r => fields(r.len)).join(' a ') + ', celkem ' + (before - state.money) + ' ' + czk() + '.' };
 }

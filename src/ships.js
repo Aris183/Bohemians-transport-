@@ -3,7 +3,9 @@
 // Loď je „auto“ nebo „autobus“ s příznakem ship (k.ship): příkazy, náklad i výdělek má stejné (trucks.js), jen pluje po vodních polích. Pod mosty: lift.js.
 import { N, NY, T, NEAR, SHIP } from './config.js';
 import { state } from './state.js';
-import { inMap, freeArea, DOORS, rectDist, stW, stH } from './world.js';
+import { inMap, freeArea, tileCorners, DOORS, rectDist, stW, stH } from './world.js';
+import { noFlood } from './buildings.js';
+import { planBank } from './terraform.js';
 import { driveSpeed } from './motion.js';
 import { waterStep, syncLocks, laneAt, isLock, lockHolds, inChamber } from './locks.js';
 import { boatToll, boatHolds, badWay, berthShift, nearBridge } from './lift.js';
@@ -51,11 +53,15 @@ export function docksFor(x, y) {
   });
   return out.sort((p, q) => q.size - p.size || p.face - q.face);
 }
+// Volný břeh řeky nejvýš o jednu výšku nad hladinou?
+function bankFree(x, y) {
+  for (let b = y; b < y + 2; b++) for (let a = x; a < x + 2; a++) if (!inMap(a, b) || noFlood({ x: a, y: b }) || state.road[b][a] || state.rail[b][a] || Math.max(...tileCorners(a, b)) > 1) return false; return true;
+}
 // Kde přesně přístav bude: { dock } nebo { msg } (proč to nejde). face = strana zvolená tlačítkem ↻.
 export function portSpot(x, y, face) {
-  if (!freeArea(x, y, 2)) return { msg: 'Přístav potřebuje <b>rovnou volnou trávu 2×2 pole u hladiny</b> (bez cest a budov).' };
+  let terra = null; if (!freeArea(x, y, 2)) { const no = { msg: 'Přístav potřebuje <b>volnou trávu 2×2 pole u vody</b> (bez cest a budov), ne prudký svah.' }; if (!bankFree(x, y) || !docksFor(x, y).length) return no; terra = planBank(x, y); if (!terra.ok) return terra.cost > state.money ? { msg: terra.msg } : no; }   // břeh nad řekou si přístav srovná
   const l = docksFor(x, y); if (!l.length) return { msg: 'Přístav musí stát <b>hned u vody</b>, na které je kam plout (aspoň ' + SHIP.minWater + ' spojených polí, ne pod mostem a ne u doku jiného přístavu).' };
-  return { dock: l.find(d => d.face === face) || l[0], all: l };
+  return { dock: l.find(d => d.face === face) || l[0], all: l, terra };
 }
 // Klepnutí do vody nebo na kraj břehu: nejbližší místo do 3 polí, kde se přístav dá postavit.
 export function snapPort(t, ok) {

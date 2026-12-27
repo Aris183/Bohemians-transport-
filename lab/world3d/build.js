@@ -49,7 +49,7 @@ export const TOOLS = [
     { key: 'level', name: 'Srovnat', help: () => 'Táhni <b>obdélník</b>: srovná se na výšku pole, kde jsi začal. Tahem <b>z vody</b> ji rozšíříš do země. ' + COST.terra + ' ' + czk() + ' za roh.' },
     { key: 'canal', name: 'Kanál', help: () => 'Táhni <b>rovně</b> po rovině, klidně na kopci: ' + COST.canal + ' ' + czk() + ' za pole. U řeky se s ní spojí sám. <b>Přes svah</b> hra nabídne zdymadlo (' + COST.lock + ' ' + czk() + '). Přes hotový kanál táhni silnici a nabídne se most.' },
     { key: 'fill', name: 'Zasypat vodu', help: () => 'Táhni <b>obdélník</b> přes vodu: vznikne rovná tráva, ' + COST.fill + ' ' + czk() + ' za pole. Pod mostem to nejde.' },
-    { key: 'dig', name: 'Rozšířit vodu', help: () => 'Táhni <b>obdélník</b> od břehu do země: pole ve výšce hladiny se vykopou a zalijí, ' + COST.dig + ' ' + czk() + ' za pole. Svah napřed sniž.' },
+    { key: 'dig', name: 'Rozšířit vodu', help: () => 'Táhni <b>obdélník</b> od břehu do země: pole se vykopou a zalijí, ' + COST.dig + ' ' + czk() + ' za pole. Vyšší břeh se stáhne k hladině, ' + COST.terra + ' ' + czk() + ' za roh.' },
     { key: 'plant', name: 'Vysadit les', help: () => 'Táhni <b>obdélník</b> přes volnou trávu, ' + COST.plant + ' ' + czk() + ' za pole. Les doroste za ' + REGROW_DAYS / DAY_TICKS + ' dní.' },
     { key: 'hq', name: 'Sídlo firmy', place: true, help: () => modeHelp().hq },
   ] },
