@@ -120,6 +120,7 @@ export const depotAt = o => state.depots.find(d => d.x === o.x && d.y === o.y);
 
 // Koupí auto v daném depu. Zůstane stát v depu, dokud ho hráč nepošle na cestu.
 export const buyTruck = d => buyVehicle(d, 'truck');
+export const buyCargo = (d, cargo) => buyVehicle(d, 'truck', cargo);   // auto na daný náklad (klonování, clone.js)
 export const buyPlankTruck = d => buyVehicle(d, 'truck', 'planks');
 export const buyCoalTruck = d => buyVehicle(d, 'truck', 'coal');
 export const buyStoneTruck = d => buyVehicle(d, 'truck', 'stone');

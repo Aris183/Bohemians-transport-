@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.225', d: '27. 12. 2026', name: 'Klonování vozidel', items: [
+    '<b>⧉ Klonovat</b> v okně depa i v panelu vozidla koupí další stejné vozidlo <b>i s trasou</b>. Funguje pro auta, autobusy, vlaky s vagóny, lodě, letadla i vrtulníky.',
+    'Vybereš si <b>vlastní trasu</b> (kopie, kterou pak měníš zvlášť), nebo <b>🔗 společnou trasu</b> (změna platí pro všechna).',
+    'Volba zůstane otevřená, takže jde koupit víc kusů za sebou. Klon stojí v depu, dokud ho nevyšleš.',
+    'Když se původní model už neprodává, koupí se novější a hra to předem napíše.',
+  ] },
   { v: '0.224', d: '27. 12. 2026', name: 'Trasy jako v OpenTTD', items: [
     '<b>Jet hned jinam:</b> klepni na vozidlo a pak na zastávku v řádku nahoře. Auto se otočí, jakmile to jde, a jede tam. Náklad i lidé v něm zůstanou, pak pokračuje v pořadí trasy. Funguje i u vlaků, lodí, letadel a vrtulníků.',
     'Nové okno <b>📋 Trasa a příkazy</b>: nahoře seznam se šipkou ▶ u příkazu, kam vozidlo jede, dole tlačítka pro vybraný řádek.',
