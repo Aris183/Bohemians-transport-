@@ -5,7 +5,7 @@ import { czk } from './currency.js';
 import { N, NY, T, B, COST, TERRA_MAX } from './config.js';
 import { state } from './state.js';
 import { doomed, zoneNote } from './zones.js';
-import { inMap, tileCorners, heightsChanged, isRamp, rawCorners, slopeAxis, rampCode } from './world.js';
+import { inMap, tileCorners, heightsChanged, isRamp, rawCorners, slopeAxis, rampCode, SLOPED, WALLED, roadJoined, railJoined, edgeLevel } from './world.js';
 import { spend, noFlood, floodTiles, digCost, drowns } from './buildings.js';
 import { railsTouched } from './traffic.js';
 
@@ -18,16 +18,17 @@ const tileFree = (x, y) => !inMap(x, y) || (state.map[y][x] !== T.WATER && !stat
 // Počet rohů česky: 1 roh, 2–4 rohy, 5 rohů.
 export const corners = n => n + (n === 1 ? ' roh' : n < 5 ? ' rohy' : ' rohů');
 // Opěrná stěna: stavba zůstane, kde je, a hlína u jejích rohů se smí měnit oběma směry: nejvýš po její podlahu (stěna se zasype), dolů tak, aby ji aspoň jeden roh držel
-// (vznikne stěna). Platí pro stavby na rovné ploše, domy města ve svahu (stojí na podezdívce po nejvyšší roh, floorLevel v lab/world3d/land.js) a silnice rovně do svahu.
-// Netýká se kolejí ve svahu, mostů, tunelů, vody a pískovny. get = nové výšky. Vrací číslo základu pro state.fnd (rovina: výška + 1, silnice ve svahu: rampCode), nebo 0, když to nejde.
+// (vznikne stěna). Platí pro stavby na rovné ploše, domy města ve svahu (stojí na podezdívce po nejvyšší roh, floorLevel v lab/world3d/land.js) a silnice i koleje rovně do svahu.
+// Netýká se hliněných náspů pod kolejí, mostů, tunelů, vody a pískovny. get = nové výšky. Vrací číslo základu pro state.fnd (rovina: výška + 1, svah: rampCode, u koleje + WALLED), nebo 0, když to nejde.
 function wallCode(x, y, get) {
   if (state.map[y][x] === T.WATER || state.bridge[y][x] || state.tunnel[y][x] || state.bld[y][x] === B.SANDPIT || isRamp(x, y)) return 0;
   const raw = rawCorners(x, y), next = [get(x, y), get(x + 1, y), get(x + 1, y + 1), get(x, y + 1)], bare = !state.fnd[y][x], c = tileCorners(x, y), top = Math.max(...c);
   const flat = c.every(h => h === top) || (bare && state.bld[y][x] && !state.road[y][x] && !state.rail[y][x]), ax = flat ? null : slopeAxis(x, y);
-  if (!flat && (ax === 'bad' || !state.road[y][x] || state.rail[y][x] || state.bld[y][x])) return 0;
+  const road = state.road[y][x], rail = state.rail[y][x]; if (!flat && (ax === 'bad' || !road === !rail || rail === 2 || state.bld[y][x])) return 0;
+  if (!flat && (ax === 'x' ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]]).some(([dx, dy]) => (road ? roadJoined : railJoined)(x, y, dx, dy) && edgeLevel(x, y, dx, dy) !== edgeLevel(x + dx, y + dy, -dx, -dy))) return 0;   // sousední úsek navazuje se schodem: podepřením by se odpojil
   const S = flat ? [top, top, top, top] : c, held = q => q.some((h, i) => h === S[i]); if (next.some((h, i) => h > S[i])) return 0;
   if (!held(next) && (held(raw) || Math.max(...next) < Math.max(...raw))) return 0;   // dlouhé nádraží může být celé nad zemí: pak stačí, že hlíny neubývá
-  return flat ? top + 1 : ax === 'x' ? rampCode(0, c[0] * 2, c[1] * 2) : rampCode(1, c[0] * 2, c[3] * 2);
+  return flat ? top + 1 : (rail ? WALLED - SLOPED : 0) + (ax === 'x' ? rampCode(0, c[0] * 2, c[1] * 2) : rampCode(1, c[0] * 2, c[3] * 2));
 }
 
 // Spočítá změny terénu: start = seznam rohů {x, y, h}, které mají mít výšku h. Ostatní rohy se dorovnají.
@@ -55,7 +56,7 @@ export function planTerra(start, sink) {   // sink = pole stažená na hladinu s
   let open = false; const sunk = [], walls = [], seen = new Set();   // stavby, u kterých se hlína hne: { x, y, f = číslo základu }
   for (const c of changes) for (let j = -1; j <= 0; j++) for (let i = -1; i <= 0; i++) {
     const x = c.x + i, y = c.y + j, k = y * N + x; if (!inMap(x, y) || seen.has(k)) continue; seen.add(k); if (doomed(x, y)) return fail('Terén tu měnit nejde: ' + zoneNote(x, y) + '.'); if (tileFree(x, y)) { open = true; continue; } if (sink && drowns({ x, y }) && !get(x, y) && !get(x + 1, y) && !get(x + 1, y + 1) && !get(x, y + 1) && !noFlood({ x, y })) { sunk.push({ x, y }); continue; } const f = wallCode(x, y, get); if (f) { walls.push({ x, y, f }); continue; }
-    if (state.rail[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && !state.bld[y][x] && new Set(tileCorners(x, y)).size > 1) return fail('Terén tu měnit nejde: vede tudy <b>kolej do svahu</b> a drží ji všechny čtyři rohy. Jde to u rovné koleje, silnic a domů.');
+    if (state.rail[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && !state.bld[y][x] && new Set(tileCorners(x, y)).size > 1) return fail('Terén tu měnit nejde: vede tudy <b>šikmá kolej nebo kolej na hliněném náspu</b>. Jde to u rovné koleje a u koleje, která vede rovně do svahu.');
     return fail('Terén nejde měnit pod <b>budovou, silnicí, mostem ani u vody</b>. U stavby jde stěna zasypat po její úroveň, nebo svah odkopat, dokud ji drží aspoň jeden roh (ke změně: ' + corners(changes.length) + ').');
   }
   if (!open && !sunk.length) return fail('Kolem tohoto rohu jsou <b>samé stavby</b>, takže by se nic viditelného nezměnilo. Vyber roh na kraji, kde stavba sousedí s trávou.');
