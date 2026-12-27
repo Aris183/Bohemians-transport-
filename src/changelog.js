@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.241', d: '27. 12. 2026', name: 'Velké Československo 2048 × 1024', items: [
+    'V <b>Nové hře → Skutečná mapa</b> přibylo <b>Československo velké</b> (2048 × 1024 polí): stejná krajina s dvojnásobnými vzdálenostmi, takže města mají kam růst.',
+    'Terén, řeky a přehrady jsou spočítané znovu a podrobněji, hory sahají výš.',
+    'Hodí se na <b>počítač</b>. Na telefonu může být pomalé, nebo se nemusí vejít do paměti.',
+    'Terén jde zvednout až do výšky 15 (dřív 10).',
+  ] },
   { v: '0.240', d: '27. 12. 2026', name: 'Řeky níž než krajina', items: [
     'Na nových mapách leží řeky a jezera vždy <b>aspoň o úroveň níž</b> než krajina kolem a mají svažité břehy. Domy a ulice hned u vody drží kamenné <b>nábřeží</b>.',
     '<b>Mosty</b> vedou z roviny na rovinu přes celý břeh, cesta už neklesá k vodě. Les v trase mostu se vykácí sám.',

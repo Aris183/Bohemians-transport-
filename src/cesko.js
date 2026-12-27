@@ -1,4 +1,4 @@
-// Skutečná mapa: Česko (512 × 512) nebo Československo (1024 × 512) s opravdovým terénem, řekami, městy a průmyslem. state.real říká, která to je.
+// Skutečná mapa: Česko (512 × 512) nebo Československo (1024 × 512 a velké 2048 × 1024) s opravdovým terénem, řekami, městy a průmyslem. state.real říká, která to je.
 // Terén a voda jsou v ceskodata.js a csrdata.js (stáhnou se, až když si mapu hráč vybere), česká města v places.js, slovenská města a podniky v slovensko.js.
 // Česko má sever v rohu mapy, Československo podél delší strany. Místo, kde podnik stál, je jen přibližné a z obecné znalosti (neověřeno); za hranicí nic nestojí, stavět se tam ale smí.
 import { INDUSTRY_COUNTS, IRON_END, N, NY, T, SIZE, INDUSTRY_TYPES, COAL_RESERVE, FOREST_STOCK, TOWN_SIZES } from './config.js';
@@ -15,8 +15,10 @@ let D = null;
 export const REAL_MAPS = {
   cesko: { name: 'Česko', size: 512, view: CESKO, ring: BORDER, places: PLACES, load: () => import('./ceskodata.js') },
   csr: { name: 'Československo', size: '1024x512', view: CSR, ring: CSR_BORDER, places: PLACES.concat(SLOVAK), load: () => import('./csrdata.js') },
+  csr2: { name: 'Československo velké', size: '2048x1024', view: CSR, ring: CSR_BORDER, places: PLACES.concat(SLOVAK), load: () => import('./csr2data.js') },   // jen jiná velikost: ve hře je state.real = 'csr' a velikost říká N
 };
 export const isReal = () => !!state.real, isRealKind = k => Object.hasOwn(REAL_MAPS, k), realMap = () => REAL_MAPS[state.real] || REAL_MAPS.cesko;
+const bySize = kind => kind === 'csr' && N === 2048 ? 'csr2' : kind;   // která data patří k rozehrané mapě
 export async function loadReal(kind) { D = await REAL_MAPS[kind].load(); return D; }   // musí doběhnout před generateWorld(…, kind)
 export const spotOf = (lat, lon) => toMap(lat, lon, N, realMap().view), tileAt = (lat, lon) => { const m = spotOf(lat, lon); return [Math.floor(m.x), Math.floor(m.y)]; };
 // Leží pole doma (v Česku, v Československu)? Mřížka se spočítá jednou pro velikost mapy (i po načtení uložené hry, kdy data terénu nejsou potřeba).
@@ -27,7 +29,7 @@ let land = null; export function home(x, y) {
 
 // ---------- terén ----------
 export function layReal(kind, noise, w) {   // w = čtyři náhodná čísla pro lesy
-  state.real = kind; let i = 0; const W = N + 1;
+  state.real = kind === 'csr2' ? 'csr' : kind; let i = 0; const W = N + 1;
   for (const t of D.HGT.split(',')) { const [v, n] = t.split('*'); for (let k = n ? +n : 1; k > 0; k--, i++) state.hgt[Math.floor(i / W)][i % W] = +v; }
   const wet = s => { if (s) for (const t of s.split(',')) { const [a, n] = t.split('+').map(Number); for (let k = a; k < a + n; k++) state.map[Math.floor(k / N)][k % N] = T.WATER; } };
   for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++) {   // lesa přibývá s výškou: v nížině pole, v horách hvozd
@@ -41,7 +43,7 @@ export function layReal(kind, noise, w) {   // w = čtyři náhodná čísla pro
 let trees = new Set(), river = new Set(); const rivers = s => { for (const t of s.split(',')) { const [a, n] = t.split('+').map(Number); for (let k = a; k < a + n; k++) { river.add(k); state.map[Math.floor(k / N)][k % N] = T.WATER; } } };
 export function dryDams() { for (const d of state.dams) for (const k of tilesOf(d)) if (!river.has(k)) { const y = Math.floor(k / N), x = k % N, wood = trees.has(k); state.map[y][x] = wood ? T.FOREST : T.GRASS; state.stock[y][x] = wood ? FOREST_STOCK : 0; } trees = river = new Set(); }
 // Hra uložená před zavedením budoucích přehrad: seznam se doplní, jakmile se stáhnou data mapy.
-export function fillDams() { const kind = state.real; if (kind && !state.dams) loadReal(kind).then(() => { if (state.real === kind && !state.dams) lateDams(D.LAKES); }, () => {}); }
+export function fillDams() { const kind = state.real; if (kind && !state.dams) loadReal(bySize(kind)).then(() => { if (state.real === kind && !state.dams) lateDams(D.LAKES); }, () => {}); }
 
 // ---------- města ----------
 // level: 'mid' všechna, 'few' jen větší, 'apart' = kolem každého zůstane aspoň APART polí volna, menší soused se vynechá.

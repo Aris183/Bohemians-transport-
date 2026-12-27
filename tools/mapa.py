@@ -1,13 +1,15 @@
 # Výroba skutečných map pro hru (src/ceskodata.js a src/csrdata.js) z volných výškových dat. Potřebuje numpy a Pillow. Popis: NAVRH-mapa-ceska.md.
 # Výšky: Terrain Tiles na AWS (https://registry.opendata.aws/terrain-tiles/), v Evropě z EU-DEM (Copernicus). Dlaždice stáhne sám do zadané složky (terrarium, přiblížení 9, 168 souborů).
 # Řeky se počítají z výšek (kudy by tekla voda), přehrady a rybníky jsou zakreslené ručně podle obecné znalosti: poloha je přibližná a roky neověřené.
-# Spuštění: python3 tools/mapa.py složka-s-dlaždicemi [náhled.png] [csr]   (csr = Československo 1024 × 512, jinak Česko 512 × 512)
+# Spuštění: python3 tools/mapa.py složka-s-dlaždicemi [náhled.png] [csr | csr2]   (csr = Československo 1024 × 512, csr2 = totéž 2048 × 1024, jinak Česko 512 × 512)
 import heapq, math, os, sys, urllib.request
 import numpy as np
 from PIL import Image, ImageDraw
-DIR, CSR = sys.argv[1], 'csr' in sys.argv[2:]; Z, X0, X1, Y0, Y1 = (9, 271, 290, 168, 181) if CSR else (9, 271, 284, 168, 179)
+BIG = 'csr2' in sys.argv[2:]; DIR, CSR = sys.argv[1], BIG or 'csr' in sys.argv[2:]; Z, X0, X1, Y0, Y1 = (9, 271, 290, 168, 181) if CSR else (9, 271, 284, 168, 179)
 N, NY, LAT, LON, KM = (1024, 512, 49.395, 17.33, 772) if CSR else (512, 512, 49.834, 15.334, 420)   # stejné výřezy jako CESKO a CSR v places.js: Česko má sever v rohu mapy, Československo podél delší strany
-KX, KY, H = 111.32 * math.cos(math.radians(LAT)), 111.2, math.sqrt(.5); K = N / KM
+KX, KY, H = 111.32 * math.cos(math.radians(LAT)), 111.2, math.sqrt(.5); 
+if BIG: N, NY = 2048, 1024   # velké Československo: stejný výřez, pole má na délku 377 m místo 754 m
+K = N / KM
 RIVER = 1500   # od jakého povodí (km²) je řeka vodou na mapě
 # řeky, které mají téct už od horního toku: [jméno, šířka, délka] začátku
 SPRINGS = [('Lužnice', 48.77, 14.95), ('Vltava', 48.86, 13.90), ('Ohře', 50.08, 12.30), ('Otava', 49.23, 13.52), ('Nežárka', 49.14, 15.00), ('Svratka', 49.52, 16.33), ('Jihlava', 49.39, 15.60), ('Svitava', 49.60, 16.52), ('Dyje', 48.87, 15.60), ('Morava', 49.95, 16.95), ('Želivka', 49.50, 15.25), ('Moravice', 49.90, 17.45), ('Mže', 49.75, 12.95), ('Úhlava', 49.40, 13.28)]
@@ -62,7 +64,7 @@ def line(ks, wide, draw=d):
     for a, b in zip(p, p[1:]):
         if -9 < a[0] < N + 9 and -9 < a[1] < NY + 9: draw.line([a, b], fill=1, width=wide)
 for k in range(h * w):
-    if acc[k] * AREA > RIVER and par[k] >= 0: line([k, par[k]], 3 if acc[k] * AREA > 12000 else 2)
+    if acc[k] * AREA > RIVER and par[k] >= 0: line([k, par[k]], (5 if acc[k] * AREA > 40000 else 4 if acc[k] * AREA > 12000 else 3 if acc[k] * AREA > 5000 else 2) if BIG else 3 if acc[k] * AREA > 12000 else 2)
 for name, lat, lon in SPRINGS:
     l = []
     for k in path(near(lat, lon, 7)):
@@ -86,7 +88,7 @@ g = np.arange(N + 1); X, Y = np.meshgrid(g, np.arange(NY + 1)); la, lo = geo(X, 
 i0, j0 = np.clip(px.astype(int) - r, 0, W.shape[1] - 2 * r - 2), np.clip(py.astype(int) - r, 0, W.shape[0] - 2 * r - 2); i1, j1 = i0 + 2 * r + 1, j0 + 2 * r + 1; G = (S[j1, i1] - S[j0, i1] - S[j1, i0] + S[j0, i0]) / (2 * r + 1) ** 2
 ys, xs = np.nonzero(river); lv = np.array([G[max(0, y - 1):y + 2, max(0, x - 1):x + 2].min() for y, x in zip(ys, xs)]); pick = np.random.RandomState(1).permutation(len(xs))[:2500]; xs, ys, lv = xs[pick], ys[pick], lv[pick]; base = np.zeros_like(G)
 for j in range(NY + 1): t = 1 / ((xs[None, :] - g[:, None]) ** 2 + (ys - j) ** 2 + 2.0) ** 1.5; base[j] = (t * lv).sum(1) / t.sum(1)
-rel = np.maximum(0, G - base); top = np.percentile(rel, 99 if CSR else 99.7); L = np.clip(np.round((rel / top) ** .75 * 10), 0, 10).astype(int)
+TOP = 14 if BIG else 10; rel = np.maximum(0, G - base); top = np.percentile(rel, 99 if CSR else 99.7); L = np.clip(np.round((rel / top) ** .75 * TOP), 0, TOP).astype(int)
 for y, x in zip(*np.nonzero(wet)): L[y:y + 2, x:x + 2] = 0
 for y, x in zip(*np.nonzero(river)): L[max(0, y - 1):y + 3, max(0, x - 1):x + 3] = 0   # úzká niva, ať se k vodě vejde přístav a cesta
 for _ in range(14):
@@ -100,10 +102,10 @@ def rle(a):
             last, n = v, 1
     return ','.join(out)
 def runs(m): f = np.flatnonzero(m.ravel()); s = [] ; [s.append([int(k), 1]) if not s or k != s[-1][0] + s[-1][1] else s[-1].__setitem__(1, s[-1][1] + 1) for k in f]; return ','.join(f'{a}+{n}' for a, n in s)
-out = os.path.join(os.path.dirname(__file__), '../src/csrdata.js' if CSR else '../src/ceskodata.js')
+out = os.path.join(os.path.dirname(__file__), '../src/csr2data.js' if BIG else '../src/csrdata.js' if CSR else '../src/ceskodata.js')
 with open(out, 'w') as f:
     f.write('// Skutečn' + ('á mapa Československa' if CSR else 'é Česko') + ' pro hru: výšky a řeky. Vyrobil tools/mapa.py, ručně neupravovat. Terén: Terrain Tiles (AWS), EU-DEM; Produced using Copernicus data and information funded by the European Union.\n')
     f.write(f"export const SIZE = {N}, VIEW = {{ lat: {LAT}, lon: {LON}, km: {KM} }};\nexport const HGT = '{rle(L)}';\nexport const RIVERS = '{runs(river)}';\n// vodní díla: [jméno, od kterého roku stojí (neověřeno), pole jako začátek+délka]\nexport const LAKES = [\n" + ''.join(f"  ['{n}', {y}, '{runs(m & ~river)}'],\n" for n, y, m in lakes) + '];\n')
 flat = (L[:-1, :-1] == L[1:, :-1]) & (L[:-1, :-1] == L[:-1, 1:]) & (L[:-1, :-1] == L[1:, 1:]); print('soubor', os.path.getsize(out) // 1024, 'kB, voda', round(wet.mean() * 100, 1), '%, rovných polí', round(flat.mean() * 100), '%, hladiny', np.bincount(L.ravel()).tolist(), [(n, int(m.sum())) for n, _, m in lakes])
-if len(sys.argv) > 2 and sys.argv[2] != 'csr':
-    pal = np.array([[122, 168, 92], [134, 176, 98], [150, 184, 104], [168, 190, 110], [184, 190, 112], [194, 182, 108], [190, 166, 100], [178, 148, 92], [164, 134, 92], [172, 152, 124], [214, 210, 204]], float); c = np.clip(pal[L[:-1, :-1]] + ((L[:-1, :-1] - L[1:, 1:]) * 16)[..., None], 0, 255); c[river] = [66, 122, 184]; c[wet & ~river] = [40, 90, 200]; Image.fromarray(c.astype('uint8')).resize((1024, 1024), 0).rotate(-45, expand=True).crop((60, 280, 1390, 1180)).save(sys.argv[2])
+if len(sys.argv) > 2 and sys.argv[2] not in ('csr', 'csr2'):
+    pal = np.array([[122, 168, 92], [134, 176, 98], [150, 184, 104], [168, 190, 110], [184, 190, 112], [194, 182, 108], [190, 166, 100], [178, 148, 92], [164, 134, 92], [172, 152, 124], [214, 210, 204]], float); c = np.clip(pal[np.minimum(10, L[:-1, :-1])] + ((L[:-1, :-1] - L[1:, 1:]) * 16)[..., None], 0, 255); c[river] = [66, 122, 184]; c[wet & ~river] = [40, 90, 200]; img = Image.fromarray(c.astype('uint8')); (img if CSR else img.resize((1024, 1024), 0).rotate(-45, expand=True).crop((60, 280, 1390, 1180))).save(sys.argv[2])

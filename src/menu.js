@@ -130,7 +130,7 @@ function showFreeGame() {
 const real = { terrain: 'cesko', size: REAL_MAPS.cesko.size, towns: 'mid', industry: 'mid', water: 'mid', rivals: RIVAL_DEFAULT, diff: DIFF_DEFAULT };
 function showCesko() {
   showSetup('Skutečná mapa', [
-    ['Mapa', Object.entries(REAL_MAPS).map(([k, m]) => [k, m.name + ' ' + sizeName(...String(m.size).split('x'))]), real.terrain, v => { real.terrain = v; real.size = REAL_MAPS[v].size; }],
+    ['Mapa', Object.entries(REAL_MAPS).map(([k, m]) => [k, m.name + ' ' + sizeName(...String(m.size).split('x'))]), real.terrain, v => { real.terrain = v; real.size = REAL_MAPS[v].size; }, v => v === 'csr2' ? 'Vzdálenosti jsou dvojnásobné a mezi městy je víc místa. Hodí se na počítač, na telefonu může být pomalá nebo se nevejde do paměti.' : ''],
     ['Obtížnost', Object.entries(LEVELS).map(([k, q]) => [k, q.name]), real.diff, v => { real.diff = v; }, levelNote],
     ['Města', [['mid', 'Všechna'], ['apart', 'Dál od sebe'], ['few', 'Jen větší']], real.towns, v => { real.towns = v; }],
     ['Průmysl', Object.entries(INDUSTRY_COUNTS).map(([k, q]) => [k, q.name]), real.industry, v => { real.industry = v; }],

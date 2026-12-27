@@ -20,7 +20,7 @@ export const TERRAINS = { flat: { name: 'Rovina', max: 2 }, hills: { name: 'Mír
 export const UPHILL_SPEED = 0.7;  // rychlost auta do kopce (1 = stejně jako po rovině)
 // Sníh na silnici zpomalí auta a autobusy (vlaky ne): packed = o kolik na uježděném sněhu (celá zima), fresh = o kolik navíc v čerstvém, clearDays = za kolik dní se čerstvý rozjezdí, pile = jak rychle při sněžení přibývá (weather.js)
 export const SNOW = { packed: 0.05, fresh: 0.27, clearDays: 3, pile: 0.5 };
-export const TERRA_MAX = 10;     // nejvyšší výška, kam jde terén nástrojem Krajina zvednout (cena za roh je COST.terra)
+export const TERRA_MAX = 15;     // nejvyšší výška, kam jde terén nástrojem Krajina zvednout (cena za roh je COST.terra)
 
 // Množství vody v nové hře: level = šum pod touto hodnotou je voda, size = velikost jezer a ostrovů v polích (víc = větší celky).
 export const WATER_COUNTS = { none: { name: 'Skoro žádná', level: 0.08, size: 7 }, mid: { name: 'Středně', level: 0.22, size: 7 }, many: { name: 'Hodně', level: 0.36, size: 11 }, isles: { name: 'Ostrovy', level: 0.57, size: 11 } };
