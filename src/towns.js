@@ -44,7 +44,8 @@ export function bornBefore(x, y, type, before) {
   return Math.min(before - 1, a + Math.floor((before - a) * (type === 5 ? r * r : Math.pow(r, 0.75))));   // kostely bývají starší, domy spíš mladší
 }
 // Kolik měst se vytvoří: podle volby (na každých 64 × 64 polí) a plochy mapy.
-export const townCount = level => Math.round((TOWN_COUNTS[level] || TOWN_COUNTS.mid).n * N * NY / (64 * 64));
+// Na mapách nad 256 polí je jich o něco méně (1024 × 1024: asi o třetinu), aby měla kam růst.
+export const townCount = level => Math.round((TOWN_COUNTS[level] || TOWN_COUNTS.mid).n * N * NY / (64 * 64) * (mapSide() > 256 ? (256 / mapSide()) ** 0.3 : 1));
 
 const isIndustry = b => b === B.LUMBER || b === B.SAWMILL;
 // Je v okolí d polí (čtverec) lesní těžba nebo pila?
@@ -162,7 +163,7 @@ export function generateTowns(rng, level) {
     let roll = rng() * wsum, kind = 0;
     while (kind < TOWN_SIZES.length - 1 && roll >= TOWN_SIZES[kind].w) { roll -= TOWN_SIZES[kind].w; kind++; }
     for (; kind >= 0; kind--) {   // když se velké město nevejde, zkusí se menší
-      const site = findSite(kind, rng);
+      const site = findSite(kind, rng, want);
       if (!site) continue;
       const id = state.towns.length + 1, { name, take } = pick(kind), t = buildTown(id, name, kind, site.x, site.y, rng, { plan: planOf(kind, name, rng) });
       if (t) { take(); state.towns.push(t); break; }
@@ -182,14 +183,20 @@ function foundPraha(rng, near) {
   for (const r of [mapSide() < 100 ? 10 : 12, 9, 7]) for (const s of prahaSites(near).slice(0, 40)) { const t = buildTown(1, PRAHA, 3, s.x, s.y, rng, { plan: 3, praha: true, r }); if (t) { state.towns.push(t); return; } }
 }
 // Najde střed města: rovné místo na trávě (nebo v lese), daleko od podniků a jiných měst; z několika pokusů to s nejvíc rovinou.
-function findSite(kind, rng) {
+// Na mapách od 256 polí se města rozestoupí: středy jsou od sebe aspoň SPREAD průměrné vzdálenosti; když už takové místo není, stačí postupně méně.
+const SPREAD = 0.74;
+function findSite(kind, rng, want) {
+  if (mapSide() >= 256) for (const k of [1, 0.88, 0.76]) { const s = siteFor(kind, rng, SPREAD * k * Math.sqrt(N * NY / want)); if (s) return s; }
+  return siteFor(kind, rng, 0);
+}
+function siteFor(kind, rng, far) {
   const r = TOWN_SIZES[kind].r, m = r + 1;
   if (Math.min(N, NY) - 2 * m <= 0) return null;
   let best = null;
   for (let k = 0; k < 80; k++) {
     const x = m + Math.floor(rng() * (N - 2 * m)), y = m + Math.floor(rng() * (NY - 2 * m));
     if (state.map[y][x] === T.WATER || state.bld[y][x] || !isFlat(x, y)) continue;
-    if (state.towns.some(t => Math.hypot(t.x - x, t.y - y) < t.r + r + 3)) continue;
+    if (state.towns.some(t => Math.hypot(t.x - x, t.y - y) < Math.max(far, t.r + r + 3))) continue;
     if (nearIndustry(x, y, r + 7)) continue;   // les lesní těžby (do 5 polí) zůstane mimo město
     let score = 0;
     for (let b = y - r; b <= y + r; b++) for (let a = x - r; a <= x + r; a++) if (inMap(a, b) && state.map[b][a] !== T.WATER && isFlat(a, b)) score++;

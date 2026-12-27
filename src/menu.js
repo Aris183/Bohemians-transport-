@@ -132,7 +132,7 @@ function showCesko() {
   showSetup('Skutečná mapa', [
     ['Mapa', Object.entries(REAL_MAPS).map(([k, m]) => [k, m.name + ' ' + sizeName(...String(m.size).split('x'))]), real.terrain, v => { real.terrain = v; real.size = REAL_MAPS[v].size; }],
     ['Obtížnost', Object.entries(LEVELS).map(([k, q]) => [k, q.name]), real.diff, v => { real.diff = v; }, levelNote],
-    ['Města', [['mid', 'Všechna'], ['few', 'Jen větší']], real.towns, v => { real.towns = v; }],
+    ['Města', [['mid', 'Všechna'], ['apart', 'Dál od sebe'], ['few', 'Jen větší']], real.towns, v => { real.towns = v; }],
     ['Průmysl', Object.entries(INDUSTRY_COUNTS).map(([k, q]) => [k, q.name]), real.industry, v => { real.industry = v; }],
     ['Konkurence', Object.entries(RIVAL_LEVELS).map(([k, q]) => [k, q.name[0].toUpperCase() + q.name.slice(1)]), real.rivals, v => { real.rivals = v; }],
     ['Poruchy', Object.entries(BREAKDOWNS).map(([k, q]) => [k, cap(q.name)]), BREAKDOWNS[settings.breakdowns] ? settings.breakdowns : 'low', v => { settings.breakdowns = v; saveSettings(); }],

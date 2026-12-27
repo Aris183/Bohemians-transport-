@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.235', d: '27. 12. 2026', name: 'Města dál od sebe', items: [
+    'Na nových náhodných mapách <b>od 256 × 256</b> jsou města rozestoupená po celé mapě, takže mají kam růst a hned se nespojí. Na největších mapách je jich o něco méně.',
+    'Na <b>skutečné mapě</b> je u měst nová volba <b>Dál od sebe</b>: velká města zůstanou na svých místech a malá těsně vedle nich se vynechají.',
+    'Rozehrané hry se nemění.',
+  ] },
   { v: '0.234', d: '27. 12. 2026', name: 'Můj panáček', items: [
     'Postava, se kterou chodíš pěšky, má nový zaoblený a podrobný model: holou hlavu, tmavě hnědý <b>plnovous</b>, bundu, pásek a boty. Při chůzi ohýbá kolena a lokty.',
     'V sídle firmy je nové tlačítko <b>🧔 Můj panáček</b>. Vybereš si tam vousy, vlasy a jejich barvu, pleť, čepici, brýle, šálu, oblečení i boty. Výsledek hned vidíš a tažením ho otočíš.',
