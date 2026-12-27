@@ -17,9 +17,9 @@ export function showRivals(p, { h, btn, say, refresh, show }) {
   R.firms.forEach(f => {
     const box = h('div', '', 'rv'), cars = f.lines.reduce((s, l) => s + l.cars.length, 0), yr = f.hist.reduce((s, v) => s + v, 0);
     box.style.borderLeftColor = f.color;
-    box.appendChild(h('div', '<b>' + f.name + '</b> <small>od roku ' + yearOf(f.founded, state.startYear) + ' · ' + plural(cars, 'autobus', 'autobusy', 'autobusů') + '</small>'));
+    box.appendChild(h('div', '<b>' + f.name + '</b> <small>od roku ' + yearOf(f.founded, state.startYear) + ' · ' + plural(cars, 'vozidlo', 'vozidla', 'vozidel') + '</small>'));
     small(box, 'Zisk za poslední rok: <b' + (yr < 0 ? ' class="neg"' : '') + '>' + kc(yr) + '</b> · ' + (f.money < 0 ? '<b class="neg">v mínusu ' + kc(-f.money) + '</b>' : 'v pokladně ' + kc(f.money)) + (f.loan ? ' · dluh ' + kc(f.loan) : ''));
-    f.lines.forEach(l => { const c = cutOf(l.a, l.b); small(box, '🚌 ' + lineName(l) + (l.ready === false ? ' <i>(staví se)</i>' : '') + (c >= 0.01 && !controlled(f) ? ' · <b class="neg">bere ti ' + Math.round(c * 100) + ' % lidí</b>' : '')); });
+    f.lines.forEach(l => { const c = cutOf(l.a, l.b); small(box, (l.kind === 'truck' ? '🚚 ' : '🚌 ') + lineName(l) + (l.ready === false ? ' <i>(staví se)</i>' : '') + (c >= 0.01 && !controlled(f) ? ' · <b class="neg">bere ti ' + Math.round(c * 100) + ' % lidí</b>' : '')); });
     if (!f.lines.length) small(box, 'Zatím nemá žádnou linku.');
     if (f.pct) small(box, 'Tvůj podíl: <b>' + f.pct + ' %</b>' + (controlled(f) ? ' (rozhoduješ, nekonkuruje ti)' : '') + ' · zaplaceno ' + kc(f.paid) + ' · minulý měsíc ti vyplatila ' + kc(f.div || 0));
     if (f.pct + STAKE.step >= 100) small(box, 'Posledních 10 % firmu převezme: zanikne a připadne ti asi ' + kc(takeoverCash(f)) + '.');

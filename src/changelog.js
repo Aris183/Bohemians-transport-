@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.250', d: '28. 12. 2026', name: 'Soupeř vozí i zboží', items: [
+    'Konkurence staví <b>nákladní zastávky u podniků</b> a vozí uhlí, dřevo, kámen, víno a další zboží auty v barvě firmy.',
+    'Zboží bere ze skladu podniku stejně jako ty. Klidná firma k podniku, kde máš zastávku, nejde. Tvrdá přijde, když ho odvážíš špatně (hodnocení pod 50 %).',
+    'Klepnutí na auto soupeře ukáže, čí je, co veze a kam.',
+    'V Testovacím světě vozí Modrá linka víno z vinohradu do Betova.',
+  ] },
   { v: '0.249', d: '27. 12. 2026', name: 'Zastávky lépe sedí k silnici', items: [
     'Zastávka vedle silnice má <b>chodník s obrubníkem</b> a vjezd, který se od silnice rozšiřuje. Dřív to byl holý asfaltový čtverec.',
     'Zastávka v <b>rohu křižovatky</b> má jen jeden vjezd. Zmizel trojúhelníkový ostrůvek a druhá ulice jede plynule kolem.',

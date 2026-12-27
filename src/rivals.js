@@ -14,6 +14,7 @@ import { roadModel, sellPrice } from './trucks.js';
 import { buildDay, buildMonth, trimStops, dropFirm } from './rivalbuild.js';
 import { myTrucks } from './owner.js';
 import { busesDaily, dropBuses, lineMonth } from './rivalbus.js';
+import { isLoad, placeOf, loadName, loadOffers, loadMonth } from './rivalcargo.js';
 
 // Obtížnost (volí se v Nové hře). firms = firem najednou, lines / cars = nejvíc linek firmy / autobusů na lince, start = za kolik dní vznikne první firma,
 // gap = za jak dlouho vznikne další (i po krachu), pause = měsíců mezi rozhodnutími, error = jak často vybere špatnou linku, money = násobek startovních peněz hráče,
@@ -34,14 +35,14 @@ const SERVICE = { bad: 0.4, start: 0.75, keep: 0.75 };
 // Provoz firmy navíc k tomu, co platí hráč: kancelář, lidé na 1 autobus (Kč měsíčně, ceny začátku hry) a krize = špatné roky, kdy firmě ubude zákazníků (chance za měsíc, délka v měsících, low / high = kolik zákazníků zbude, hole = nejvyšší ztráta na začátku jako násobek pokladny).
 // Díky nim firmy rostou i chudnou a některé zkrachují. cash = kolik si firma nechává v pokladně (násobek startovních peněz), zbytek vyplatí.
 const FIRM = { office: 100, staff: 70, crisis: { chance: 1 / 110, min: 12, max: 36, low: 0.05, high: 0.6, hole: 1.5 }, cash: 1.2, spread: 18, accident: 0.012 };
-const REACH = 0.6, OUT_SHARE = 0.03, OUT_MONTHS = 6, LOSS_MONTHS = 24, MAX_DIST = 110, NEWS_MAX = 60;
+const REACH = 0.6, OUT_SHARE = 0.03, OUT_MONTHS = 6, LOSS_MONTHS = 24, LOAD_LOSS = 10, MAX_DIST = 110, NEWS_MAX = 60;
 
 const level = () => RIVAL_LEVELS[state.rivals.level], key = (a, b) => (a < b ? a + '-' + b : b + '-' + a);
 const town = id => state.towns.find(t => t.id === id), clamp = v => Math.max(0, Math.min(1, v)), year = () => yearOf(state.day, state.startYear);
 export const rivalsOn = () => !!state.rivals;
 export const firmById = id => (state.rivals ? state.rivals.firms.find(f => f.id === id) : null) || null;
 export const controlled = f => f.pct > 50;   // hráč má rozhodující vliv: firma mu nekonkuruje
-export const lineName = l => ((town(l.a) || {}).name || '?') + ' – ' + ((town(l.b) || {}).name || '?');
+export const lineName = l => isLoad(l) ? loadName(l) : ((town(l.a) || {}).name || '?') + ' – ' + ((town(l.b) || {}).name || '?');
 function rnd() { const R = state.rivals, a = R.rng = (R.rng + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
 // Zpráva o firmě: vždy do novin (rubrika v newspaper.js), důležitá i hned dole v hlášce.
 function news(f, text, now) { const R = state.rivals; R.news.push({ y: year(), n: f.name, t: text }); if (R.news.length > NEWS_MAX) R.news.shift(); if (now) notify('🏢 <b>' + f.name + '</b>: ' + text); }   // v uložené hře nesmí být HTML (loadText v saves.js)
@@ -75,8 +76,9 @@ export const playerValue = () => { const p = playerParts(); return p.money - p.l
 export const buyPrice = f => Math.round(Math.max(priceOf(STAKE.floor), rivalValue(f)) * STAKE.step / 100 * (1 + STAKE.rise * f.pct / STAKE.step));
 export const sellStakePrice = f => Math.round(Math.max(0, rivalValue(f)) * STAKE.step / 100 * STAKE.sell);
 // Stavba (rivalbuild.js): jednou za den kousek.
+const sort = l => (isLoad(l) ? 'nákladní' : 'autobusovou'), carOf = l => roadModel(isLoad(l) ? 'truck' : 'bus');
 export function rivalsDaily() {
-  if (state.rivals) state.rivals.firms.slice().forEach(f => buildDay(f, (f, l) => { l.since = state.day; news(f, 'otevřela autobusovou linku ' + lineName(l) + '.', !!activePair(l.a, l.b)); }, (f, l) => { f.tried.push(key(l.a, l.b)); closeLine(f, l, 'linku ' + lineName(l) + ' se nepodařilo postavit.'); }));
+  if (state.rivals) state.rivals.firms.slice().forEach(f => buildDay(f, (f, l) => { l.since = state.day; news(f, 'otevřela ' + sort(l) + ' linku ' + lineName(l) + '.', !!activePair(l.a, l.b)); }, (f, l) => { f.tried.push(key(l.a, l.b)); closeLine(f, l, 'linku ' + lineName(l) + ' se nepodařilo postavit.'); }));
   if (state.rivals && !state.rivals.paper) state.rivals.firms.forEach(busesDaily);   // paper = jen odhad bez vozidel (dlouhé zkoušky vývoje firem)
 }
 export const takeoverCash = f => Math.max(0, Math.round(f.money - f.loan + carsValue(f)));   // co hráči připadne při 100 %
@@ -88,7 +90,7 @@ export function buyStake(id) {
   dirty();
   if (f.pct >= 100) {
     const c = takeoverCash(f); state.money += c; if (c) book('stakeSell', c); close(f, true); news(f, 'firmu převzala tvoje společnost.');
-    return '<b>' + f.name + '</b> je celá tvoje. Zastávky, depa i silnice teď patří tobě, autobusy se prodaly a s hotovostí ti připadlo ' + c + ' ' + czk() + '.';
+    return '<b>' + f.name + '</b> je celá tvoje. Zastávky, depa i silnice teď patří tobě, vozidla se prodala a s hotovostí ti připadlo ' + c + ' ' + czk() + '.';
   }
   if (f.pct > 50 && f.pct - STAKE.step <= 50) { news(f, 'rozhodující podíl získala tvoje společnost.'); computeCut(); return 'Máš ' + f.pct + ' % a rozhodující vliv. <b>' + f.name + '</b> ti přestala konkurovat.'; }
   return 'Koupeno za ' + p + ' ' + czk() + '. Ve firmě <b>' + f.name + '</b> máš ' + f.pct + ' %.';
@@ -176,6 +178,12 @@ function openLine(f, a, b, n) {
 }
 export { openLine as openRivalLine };
 function closeLine(f, l, why, part = 1) { f.lines = f.lines.filter(q => q !== l); f.money += Math.round(part * l.cars.reduce((s, c) => s + sellPrice(c), 0)); f.infra *= f.lines.length / (f.lines.length + 1); trimStops(f); if (why) news(f, why, !!activePair(l.a, l.b)); }
+// Nákladní linka: odkud kam a co. Nabízí se, až firma vozí i lidi, a aut nemá víc linek než autobusů.
+function openLoad(f, o, n = 1) {
+  const m = roadModel('truck'), l = { a: o.a, b: o.b, cargo: o.cargo, kind: 'truck', since: state.day, cars: Array.from({ length: n }, () => newCar(m)), share: 1, profit: 0, loss: 0, out: 0, room: 1, pax: 0, noDepot: true, ready: false };   // noDepot = depo až po silnici
+  f.money -= n * priceOf(m.cost); f.lines.push(l); news(f, 'začala stavět nákladní linku ' + lineName(l) + '.'); return l;
+}
+export { openLoad as openRivalLoad };
 // Hledá novou linku: nejlepší poměr výdělku a ceny. Klidná firma se občas splete.
 function expand(f) {
   const lv = level(), R = state.rivals, m = roadModel('bus'), price = priceOf(m.cost), T = state.towns, list = [], taken = new Set(R.firms.flatMap(q => q.lines.map(l => key(l.a, l.b))));
@@ -184,23 +192,37 @@ function expand(f) {
     if (p && (controlled(f) || p.n < 12 || pairService(p) >= lv.enter)) continue;   // na dobře obslouženou nebo novou linku hráče nejde
     const q = linePlan(f, a, b, 1, m, p ? lv.take : 1), cost = setupCost(f, q.D) + price; list.push({ a, b, cost, roi: (q.profit - priceOf(FIRM.staff)) * 12 / cost });
   }
+  if (!R.paper && f.lines.filter(isLoad).length < f.lines.filter(l => !isLoad(l)).length && !controlled(f)) {
+    const used = new Set(R.firms.flatMap(q => q.lines.map(l => l.a))), mt = priceOf(roadModel('truck').cost);
+    const taste = {}; loadOffers(R.level === 'hard', a => used.has(a), Math.min(3, lv.cars)).forEach(o => { if (f.tried.includes(key(o.a, o.b))) return; const cost = setupCost(f, o.D) + mt, all = cost + (o.n - 1) * mt; list.push({ ...o, load: true, cost: cost * 1.15, roi: (o.profit - o.n * priceOf(FIRM.staff)) * 12 / all * (taste[o.cargo] ??= (0.5 + rnd()) * 0.45 ** f.lines.filter(l => l.cargo === o.cargo).length) }); });   // taste = na jaké zboží má firma zrovna chuť, ať všechny nevozí totéž; další linku se stejným zbožím bere nerada
+  }
   if (!list.length) return;
   list.sort((p, q) => q.roi - p.roi);
   const bad = rnd() < lv.error, c = bad ? list[Math.floor(rnd() * Math.ceil(list.length / 2))] : list[0];
   if (!bad && c.roi < 0.15) return;
   if (f.money < c.cost * 1.1 && f.loan + LOAN.step <= LOAN.max * lv.loan && c.roi > 0.5) { f.loan += LOAN.step; f.money += LOAN.step; }
-  if (f.money >= c.cost * 1.1) openLine(f, c.a, c.b, 1);
+  if (f.money >= c.cost * 1.1) { if (c.load) openLoad(f, c); else openLine(f, c.a, c.b, 1); }
 }
 function close(f, take) { const R = state.rivals; dropBuses(f); dropFirm(f, take); R.firms = R.firms.filter(q => q !== f); R.next = Math.max(R.next, state.day + level().gap); R.sold.forEach(s => { if (s.id === f.id) s.id = 0; }); computeCut(); }
 
+const renew = (f, l) => l.cars.forEach((c, i) => { const m = carOf(l), pr = priceOf(m.cost); if (state.day - c.built >= TRUCK_LIFE * 360 && f.money >= pr) { f.money += sellPrice(c) - pr; l.cars[i] = newCar(m); } });
+// Měsíc nákladní linky: vydělá jen to, co auta opravdu odvezla.
+function monthLoad(f, l) {
+  const a = placeOf(l.a), b = placeOf(l.b), D = Math.abs(a.x - b.x) + Math.abs(a.y - b.y), r = lineMonth(f, l, D, priceOf(D / 20 * running().road)) || { income: 0, profit: 0, dist: D }, q = loadMonth(l, r);
+  l.profit = r.profit; l.pax = q.tons; l.mean = (l.mean || 0) * 0.75 + r.profit * 0.25; l.crowd = q.crowd && l.mean / l.cars.length > priceOf(roadModel('truck').cost) / 60; l.loss = r.profit < 0 ? l.loss + 1 : 0;
+  if (l.loss >= LOAD_LOSS && !f.crisis) { f.tried.push(key(l.a, l.b)); closeLine(f, l, 'prodělečná nákladní linka ' + lineName(l) + ' zrušena.'); return r; }
+  renew(f, l); if (q.spare || (l.cars.length > 1 && l.mean < 0)) f.money += sellPrice(l.cars.pop()); return r;
+}
+const fresh = l => isLoad(l) && (l.ready === false || state.day - l.since < 180) ? 1 : 0;   // čerstvou nákladní linku prodá až jako poslední, ještě neměla čas vydělat
 // Měsíc jedné firmy: výdělek a náklady linek, úrok, dividendy, obnova autobusů, rušení a otevírání linek, krach.
 function monthFirm(f) {
   const lv = level(), K = FIRM.crisis; let profit = 0, had = 0; f.months++;
   if (f.crisis > 0) { if (--f.crisis === 0) { f.mood = 1; news(f, 'firma se zvedá z krize.'); } }
   else if (f.months > 24 && rnd() < K.chance) { f.crisis = K.min + Math.floor(rnd() * (K.max - K.min)); f.mood = K.low + rnd() * (K.high - K.low); f.money -= Math.round(Math.max(0, f.money) * K.hole * rnd()); news(f, 'firma má potíže, ubývají jí zákazníci.', f.pct > 0); }
-  f.lines = f.lines.filter(l => town(l.a) && town(l.b)); buildMonth(f);
+  f.lines = f.lines.filter(l => isLoad(l) || (town(l.a) && town(l.b))); f.lines.filter(l => isLoad(l) && !(placeOf(l.a) && placeOf(l.b))).forEach(l => closeLine(f, l, 'nákladní linka zrušena, podnik už nestojí.')); buildMonth(f);
   f.lines.slice().forEach(l => {
     if (l.ready === false) { l.profit = l.pax = 0; return; }   // staví se, ještě nevozí
+    if (isLoad(l)) { const r = monthLoad(f, l); had += r.income; profit += r.profit; return; }
     const a = town(l.a), b = town(l.b), p = activePair(l.a, l.b), goal = !p ? 1 : controlled(f) ? 0 : lv.take * clamp((lv.good - pairService(p)) / (lv.good - SERVICE.bad));
     l.share = p ? Math.min(l.share, lv.take) + (goal - Math.min(l.share, lv.take)) * 0.3 : Math.min(1, l.share + 0.25);
     const r = linePlan(f, a, b, l.cars.length, vehicleById(l.cars[0].model), l.share * (p ? 1 - adShield(a, b) : 1), f.mood), real = lineMonth(f, l, r.D, priceOf(r.D / 20 * running().road));   // real = co autobusy opravdu odjezdily; r = odhad (linka ze starší hry, než si postaví zastávky)
@@ -210,11 +232,11 @@ function monthFirm(f) {
     l.loss = r.profit < 0 ? l.loss + 1 : 0; l.out = p && l.share < OUT_SHARE ? l.out + 1 : 0;
     if (l.out >= OUT_MONTHS) { closeLine(f, l, 'linka ' + lineName(l) + ' zrušena, cestující jezdí s tebou.'); return; }
     if (l.loss >= LOSS_MONTHS && !f.crisis) { f.tried.push(key(l.a, l.b)); closeLine(f, l, 'prodělečná linka ' + lineName(l) + ' zrušena.'); return; }
-    l.cars.forEach((c, i) => { const m = roadModel('bus'), pr = priceOf(m.cost); if (state.day - c.built >= TRUCK_LIFE * 360 && f.money >= pr) { f.money += sellPrice(c) - pr; l.cars[i] = newCar(m); } });
+    renew(f, l);
     l.crowd = real ? real.wait > vehicleById(l.cars[0].model).cap && real.fill > 0.6 : null; if (l.cars.length > 1 && (real ? real.fill < 0.35 && real.wait < 10 : r.full * l.cars.length < (l.cars.length - 1) * 0.7)) f.money += sellPrice(l.cars.pop());   // zbytečný autobus prodá
   });
   profit -= priceOf(FIRM.office + FIRM.staff * f.lines.reduce((s, l) => s + l.cars.length, 0)) + Math.round(f.loan * INTEREST);
-  if (f.lines.length && rnd() < FIRM.accident) { const c = roadModel('bus'), loss = Math.round(priceOf(c.cost) * (0.5 + rnd())), t = ['nehoda autobusu', 'stávka řidičů', 'požár v garáži'][Math.floor(rnd() * 3)]; profit -= loss; news(f, t + ', škoda ' + loss + ' ' + czk() + '.'); }
+  if (f.lines.length && rnd() < FIRM.accident) { const c = roadModel('bus'), loss = Math.round(priceOf(c.cost) * (0.5 + rnd())), t = ['nehoda vozidla', 'stávka řidičů', 'požár v garáži'][Math.floor(rnd() * 3)]; profit -= loss; news(f, t + ', škoda ' + loss + ' ' + czk() + '.'); }
   // tržby (had) firma dostala už při jízdách
   f.money += profit - had; f.profit = profit; f.hist.unshift(profit); f.hist.length = Math.min(12, f.hist.length);
   if (profit > 0 && f.money > 0) {   // dividendy všem majitelům; bohatá firma vyplatí i přebytek
@@ -224,12 +246,12 @@ function monthFirm(f) {
   if (f.loan && f.money > LOAN.step * 1.5) { const r = Math.min(LOAN.step, f.loan); f.loan -= r; f.money -= r; }
   if (f.money < 0) {
     if (f.loan + LOAN.step <= LOAN.max * lv.loan) { f.loan += LOAN.step; f.money += LOAN.step; }
-    else if (f.lines.length) closeLine(f, f.lines.slice().sort((p, q) => p.profit - q.profit)[0], 'kvůli dluhům prodala linku.', 0.5);
+    else if (f.lines.length) closeLine(f, f.lines.slice().sort((p, q) => fresh(p) - fresh(q) || p.profit - q.profit)[0], 'kvůli dluhům prodala linku.', 0.5);
   }
   f.red = f.money < 0 ? f.red + 1 : 0; f.empty = f.lines.length ? 0 : (f.empty || 0) + 1;
   if (f.red >= BANKRUPT_MONTHS || f.empty > 36) { news(f, (f.red ? 'firma zkrachovala.' : 'firma ukončila činnost.') + (f.pct ? ' Tvůj podíl ' + f.pct + ' % propadl.' : ''), true); close(f); return; }
   if (f.months % lv.pause === f.id % lv.pause && f.money > 0 && !f.crisis) {
-    const m = roadModel('bus'), pr = priceOf(m.cost), l = f.lines.find(q => q.cars.length < lv.cars && q.profit > 0 && (q.crowd ?? q.room < 0.9) && (q.crowd || linePlan(f, town(q.a), town(q.b), q.cars.length + 1, m, q.share).profit > q.profit + pr / 30 + priceOf(FIRM.staff)));
+    const l = f.lines.slice().sort((p, q) => (isLoad(p) && isLoad(q) ? q.profit - p.profit : 0)).find(q => q.cars.length < lv.cars && q.profit > 0 && (q.crowd ?? q.room < 0.9) && (q.crowd || linePlan(f, town(q.a), town(q.b), q.cars.length + 1, roadModel('bus'), q.share).profit > q.profit + priceOf(roadModel('bus').cost) / 30 + priceOf(FIRM.staff))), m = l && carOf(l), pr = m ? priceOf(m.cost) : 0;
     if (f.lines.some(q => q.ready === false)) return;   // nejdřív dostaví, co začala
     if (l && f.money > pr * 1.2) { l.cars.push(newCar(m)); f.money -= pr; } else if (f.lines.length < lv.lines) expand(f);
   }
