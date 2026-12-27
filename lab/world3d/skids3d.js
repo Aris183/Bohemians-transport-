@@ -3,6 +3,7 @@ import { onBendRoad } from '../../src/roadbend.js';
 import { Mesh, BufferGeometry, BufferAttribute, MeshBasicMaterial, DynamicDrawUsage } from '../vendor/three.min.js';
 import { state } from '../../src/state.js';
 import { lenOf } from '../../src/trucks.js';
+import { inMap, isPassable } from '../../src/world.js';
 import { M, rideY } from './land.js';
 
 const MAX = 700, MIN = 0.25, W = 0.09, DARK = 0.55, LIFE = 1800, UP = 0.13;   // kousků, nejmenší délka kousku (m), půlka šířky stopy, sytost, za kolik kroků vybledne (90 s), výška nad zemí (povrch silnice je 0,1 m)
@@ -14,9 +15,9 @@ export class Skids {
     const m = this.mesh = new Mesh(g, new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: 2, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 5; m.visible = false; scene.add(m);
   }
   clear() { this.born.fill(-1e9); this.live = 0; this.last = null; this.mesh.visible = false; }
-  // Každý krok hry: auto ve smyku nebo s ruční brzdou nechá za zadními koly dva pruhy, jen na silnici.
+  // Každý krok hry: auto ve smyku nebo s ruční brzdou nechá za zadními koly dva pruhy, jen na zpevněné ploše (silnice, zastávka vedle silnice, most, tunel).
   tick(fleet) {
-    if (state.paused) return; this.time++; const r = fleet.list.find(q => q.n && q.k.drive && q.k.drive.free), D = r && r.k.drive, road = r && (!!(state.road[Math.round(r.k.y)] || [])[Math.round(r.k.x)] || onBendRoad(r.k.x, r.k.y));
+    if (state.paused) return; this.time++; const r = fleet.list.find(q => q.n && q.k.drive && q.k.drive.free), D = r && r.k.drive, X0 = r && Math.round(r.k.x), Y0 = r && Math.round(r.k.y), road = r && ((inMap(X0, Y0) && !!isPassable(X0, Y0)) || onBendRoad(r.k.x, r.k.y));
     if (!r || !road || !(r.k.v > 0) || !(Math.abs(D.sl || 0) > 0.12 || D.hand)) this.last = null;
     else {
       const a = D.hd, c = Math.cos(a), s = Math.sin(a), back = lenOf(r.k) * M * 0.3, half = r.k.fun ? 0.66 : 0.85, x = (r.k.x + 0.5) * M - c * back, z = (r.k.y + 0.5) * M - s * back, now = [-1, 1].map(q => { const X = x - s * half * q, Z = z + c * half * q; return [X, rideY(X / M, Z / M) + UP, Z]; }), was = this.last;

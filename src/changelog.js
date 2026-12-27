@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.237', d: '27. 12. 2026', name: 'Provoz v zatáčce, stopy a mosty', items: [
+    'Když sám řídíš auto a držíš se <b>svého pruhu</b>, protijedoucí před tebou v zatáčce už <b>nezastaví</b>. Zastaví, jen když mu stojíš v cestě.',
+    '<b>Stopy pneumatik</b> po smyku zůstanou i na ploše zastávky a na mostě.',
+    'Silnice na mostě je <b>stejně široká</b> jako před ním, krajnice i čáry na sebe navazují.',
+  ] },
   { v: '0.236', d: '27. 12. 2026', name: 'Potvrzení bourání a dlouhých tahů', items: [
     'Hra se <b>před každým bouráním zeptá</b>. Ukáže, co zmizí a kolik to stojí, u zastávky i kolik na ni jezdí vozidel.',
     'U silnic a kolejí od <b>10 polí</b> se zeptá taky a ukáže cenu i kolik ti zbude. Kratší úseky postaví rovnou.',

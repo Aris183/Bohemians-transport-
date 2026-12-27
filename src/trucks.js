@@ -27,7 +27,8 @@ import { isShip, sail, settleShip, moorShip, launchShip, waterPath, portStation,
 import { isEv, evModel, drain, evForce, wantsCharge, plugIn, parkText, driveNote, depotPower, depotFix } from './ebus.js';
 import { roadGrip } from './weather.js';
 import { dropJob } from './jobs.js';
-import { driveStep, offRoad, headingOf, newGoal, backLost, parkedOut } from './drive.js';
+import { freeAhead } from './freeahead.js';
+import { driveStep, offRoad, newGoal, backLost, parkedOut } from './drive.js';
 import { spend } from './buildings.js';
 import { book } from './finance.js';
 import { rectDist, groundAt, stW, stH, isWired, boxOf, stationAtTile, roomFactor } from './world.js';
@@ -650,25 +651,25 @@ function carsNear(k) {
 function blockedAhead(k, see) {   // see.gap, see.v = mezera k nejbližšímu vozidlu vpředu (do 3 polí) a jeho rychlost, aby auto včas přibrzdilo
   const [fx, fy] = FACE_V[k.face || 0], turn = turnAhead(k); let hit = null;
   for (const v of carsNear(k)) {
-    if (v === k || !v.out || v.air || v.ship || v.heli || isTrain(v)) continue; const off = offRoad(v);   // auto mimo trasu (drive.js) překáží, ať stojí jakkoli
-    if (!off && v.face === ((k.face || 0) + 2) % 4) {   // protijedoucí překáží, jen když jeden z nich předjíždí
+    if (v === k || !v.out || v.air || v.ship || v.heli || isTrain(v)) continue; 
+    if (offRoad(v)) { const q = freeAhead(k, v); if (q) { if (q.gap < see.gap) { see.gap = q.gap; see.v = q.v; see.lead = null; } if (q.gap <= 0 && !hit) hit = v; } continue; }   // auto mimo trasu (drive.js) překáží, jen když zasahuje do pruhu, kudy k pojede
+    if (v.face === ((k.face || 0) + 2) % 4) {   // protijedoucí překáží, jen když jeden z nich předjíždí
       if (Math.abs(1 - (k.side || 0) - (v.side || 0)) >= 0.5) continue; const x = v.x - k.x, y = v.y - k.y, al = x * fx + y * fy; if (al < 0.05 || al > 4 || Math.abs(-x * fy + y * fx) >= 0.3) continue;
       const gap = al - (lenOf(k) + lenOf(v)) / 2 - 0.3; if (gap < see.gap) { see.gap = gap; see.v = 0; } if (gap <= 0 && !hit) { hit = v; see.head = true; } continue;
     }
-    if (!off && v.face === k.face && (k.pass ? !(v.side > 0.5) : Math.abs((k.side || 0) - (v.side || 0)) >= 0.5)) continue;   // jede druhým pruhem, nebo ho k právě předjíždí
-    if (!off && v.face !== k.face) {   // za rohem, kam auto právě odbočí, jede jiné stejným směrem: vzdálenost se měří po silnici
+    if (v.face === k.face && (k.pass ? !(v.side > 0.5) : Math.abs((k.side || 0) - (v.side || 0)) >= 0.5)) continue;   // jede druhým pruhem, nebo ho k právě předjíždí
+    if (v.face !== k.face) {   // za rohem, kam auto právě odbočí, jede jiné stejným směrem: vzdálenost se měří po silnici
       if (!turn || v.face !== turn.face || (parked(v) && besideFree(k, v, lenOf(k) + lenOf(v)))) continue; const [gx, gy] = FACE_V[turn.face], ax = v.x - turn.x, ay = v.y - turn.y, on = ax * gx + ay * gy; if (on < -1 || on > 2 || Math.abs(-ax * gy + ay * gx) >= 0.3 || (on < 0.05 && -on >= turn.s)) continue;
       let gap = turn.s + Math.max(0, on) - (lenOf(k) + lenOf(v)) / 2 - 0.12;   // kdo jede rovně a je k rohu blíž, projede první
       if (turn.face === ((k.face || 0) + 1) % 4 && on - lenOf(v) / 2 < 0.26) gap = Math.min(gap, turn.s - lenOf(k) / 2 - 0.26);   // vpravo se roh řeže: dokud v křižovatce trčí něčí záď, počká auto před ní
       if (gap < see.gap) { see.gap = gap; see.v = v.v || 0; } if (gap <= 0 && !hit) hit = v; continue;
     }
-    const rx = v.x - k.x + (off ? fy * LANE : 0), ry = v.y - k.y - (off ? fx * LANE : 0); if (Math.abs(rx) > 3 || Math.abs(ry) > 3) continue;
-    const sn = off ? Math.abs(-Math.sin(headingOf(v)) * fx + Math.cos(headingOf(v)) * fy) : 0;   // stojí napříč?
+    const rx = v.x - k.x, ry = v.y - k.y; if (Math.abs(rx) > 3 || Math.abs(ry) > 3) continue;
     const along = rx * fx + ry * fy, across = Math.abs(-rx * fy + ry * fx);
-    if (across >= (off ? 0.2 + sn * lenOf(v) / 2 : 0.3) || !(along > 0.05 || (along > -0.05 && v.id < k.id))) continue;   // i při stejné poloze (výjezd z depa) vpředu jede vozidlo s nižším číslem
-    let gap = along - (lenOf(k) + lenOf(v) * (1 - sn * 0.7)) / 2 - 0.12; const wide = gap - ROOM + 0.12;
-    if (!off && !k.drive && wide > (k.v || 0) ** 2 * 150 - 0.05 && parked(v)) gap = wide;   // větší odstup na vybočení, jen když se do něj stihne plynule dobrzdit
-    if (gap < see.gap) { see.gap = gap; see.v = v.v || 0; see.lead = off ? null : v; }
+    if (across >= 0.3 || !(along > 0.05 || (along > -0.05 && v.id < k.id))) continue;   // i při stejné poloze (výjezd z depa) vpředu jede vozidlo s nižším číslem
+    let gap = along - (lenOf(k) + lenOf(v)) / 2 - 0.12; const wide = gap - ROOM + 0.12;
+    if (!k.drive && wide > (k.v || 0) ** 2 * 150 - 0.05 && parked(v)) gap = wide;   // větší odstup na vybočení, jen když se do něj stihne plynule dobrzdit
+    if (gap < see.gap) { see.gap = gap; see.v = v.v || 0; see.lead = v; }
     if (gap <= 0 && !hit) hit = v;
   }
   return hit;
