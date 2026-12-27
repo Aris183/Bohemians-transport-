@@ -32,6 +32,7 @@ import { book } from './finance.js';
 import { rectDist, groundAt, stW, stH, isWired, boxOf, stationAtTile, roomFactor } from './world.js';
 import { pickStand, fullTiles, inYard, busyAt, besideFree, PER_TILE } from './stands.js';
 import { stopTiles } from './world.js';
+import { onward, uTurnWaits } from './turnaround.js';
 import { townReach, townById } from './passengers.js';
 import { castleArrived } from './castles.js';
 import { cityArrive, cityBoard, cityBus, cityLoad, cityProblem } from './mhd.js';
@@ -897,13 +898,13 @@ export function stepTruck(k) {
     let see = null; const g = k.path[0], dx = g.x - k.x, dy = g.y - k.y, d = Math.hypot(dx, dy);
     if (d > 1e-3) {   // je-li cíl kroku (skoro) přesně tam, kde vozidlo stojí, směr se nemění (dřív se otočilo o 180° na jeden snímek – „blikání“)
       k.rot = Math.abs(dx) > 1e-3 && Math.abs(dy) > 1e-3 && Math.abs(Math.abs(dx) - Math.abs(dy)) < 1e-3 ? (dx * dy > 0 ? 45 : -45) : 0;   // šikmý krok (45°)
-      const was = k.face || 0, to = Math.abs(dx) >= Math.abs(dy) - 1e-3 ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); if (to !== was && !isTrain(k) && turnHolds(k, to)) { k.v = 0; return; } k.face = to; if (k.face !== was && !isTrain(k)) turnPass(k, was, k.face);   // směr jízdy pro kreslení
+      const was = k.face || 0, to = Math.abs(dx) >= Math.abs(dy) - 1e-3 ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); if (to !== was && !isTrain(k) && (uTurnWaits(k, to) || turnHolds(k, to))) { k.v = 0; return; } k.face = to; if (k.face !== was && !isTrain(k)) turnPass(k, was, k.face);   // směr jízdy pro kreslení
     }
     if (!isTrain(k)) {   // auta jedou v koloně: za vozidlem, které je těsně před nimi ve stejném pruhu, počkají (kolona; po QUEUE_MAX krocích projedou, aby nikdy neuvázla)
       if (liftHolds(k)) { k.v = 0; k.queue = 0; return; }   // zvedací most je otevřený pro loď (lift.js)
       if (gateHolds(k, lenOf(k))) { k.v = 0; k.queue = 0; return; }   // zavřené závory
       see = { gap: 9, v: 0 }; let blk = blockedAhead(k, see); if (see.lead && see.gap < 0.9 && startPass(k, see.lead, modelOf(k).speed * roadGrip())) { see = { gap: 9, v: 0 }; blk = blockedAhead(k, see); } if (see.gap > 8) see = null;
-      k.gateQ = !!blk && !blk.v && ((blk.gate || 0) > 0 || !!blk.lift || !!blk.gateQ);   // kolona před závorami čeká, dokud se neotevřou (nepočítá se do QUEUE_MAX)
+      k.gateQ = !!blk && !see.head && !blk.v && ((blk.gate || 0) > 0 || !!blk.lift || !!blk.gateQ);   // kolona před závorami čeká, dokud se neotevřou (nepočítá se do QUEUE_MAX). Protijedoucí u závor do kolony nepatří: kdo se s ním potká na zvedacím mostě, musí z něj odjet, jinak se most nikdy nezvedne
       if (k.gateQ) { k.v = 0; return; }
       if (blk && (k.queue || 0) < (see.head ? HEAD_MAX : bothLanes(k, blk) ? THROUGH_MAX : QUEUE_MAX)) { k.queue = (k.queue || 0) + 1; k.v = 0; if (k.queue % 60 === 0) restand(k); return; }
       if (!blk) k.queue = 0;
@@ -941,7 +942,7 @@ export function stepTruck(k) {
       if (isTrain(k)) { wagList(k).forEach(w => { if (w.cargo === 'pax' || w.cargo === 'mail') w.load = 0; }); k.at = null; trainSync(k); }
       k.out = false; k.returning = false; k.path = []; k.x = h.x; k.y = h.y; delete k.side; delete k.pass; state.hudDirty = true; state.redraw = true; return;
     }
-    const { path: p } = routeHome(k, rx, ry);
+    const p = onward(k, routeHome(k, rx, ry).path, rx, ry, (x, y, av) => routeHome(k, x, y, av).path);
     if (p) { k.path = setOut(k, p, isTrain(k) ? k.v : v0); k.rsv = null; k.noRoute = false; k.noWire = false; }
     else if (k.service && !k.returning) { k.service = false; k.skipService = k.skipChg = state.day + 30; }   // do servisu nevede cesta: zkusí to za měsíc, zatím jezdí dál
     else { k.wait = 20; k.noRoute = true; }
@@ -958,7 +959,7 @@ export function stepTruck(k) {
     return;
   }
   const elec = isElectric(k); if (noCurrent(k, rx, ry)) return;
-  const r = routeToStation(k, st, rx, ry), p = r.path;
+  const r = routeToStation(k, st, rx, ry), p = onward(k, r.path, rx, ry, (x, y, av) => routeToStation(k, st, x, y, av).path);
   k.noTrack = !!r.full; if (r.full) { k.wait = 20; k.resv = null; return; }   // všechny koleje jsou obsazené: čeká na volnou
   k.resv = r.resv || null;
   k.noWire = !p && elec && !!bfs(rx, ry, inBld(st), true);   // koleje tam vedou, ale někde chybí trolej

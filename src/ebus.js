@@ -2,6 +2,7 @@
 // Vozidlo na baterie pozná hra podle k.bat (nabití 0 až 1); naftová ho nemají. Dojezd, kapacita a příkon jsou u modelu v eras.js (electric), ostatní čísla v config.js (EV).
 // Průběh: stav baterie se hlídá po odjezdu ze zastávky → k.service + k.chg (jede do svého depa jako do servisu) → plugIn: stojí v depu (out = false, recharge = true) a nabíjí se → po nabití samo vyjede dál.
 // Proud dává síť depa (power.js, chNeed a chUsed). Depo bez proudu nenabíjí: vozidlo jezdí dál a s prázdnou baterií se jen plouží, nikdy nezůstane stát natrvalo.
+import { TURN } from './turnaround.js';   // zajížďka na otočení se počítá do dojezdu
 import { state, notify } from './state.js';
 import { EV, DAY_TICKS } from './config.js';
 import { VEHICLES, newestIn } from './eras.js';
@@ -22,7 +23,7 @@ export function depotPower(d) {
 const dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 // Baterie nestačí: je skoro prázdná, nebo by na další zastávku a pak do depa nemusela vydržet.
 export function isLow(k) {
-  const st = curStop(k); return k.bat < EV.low || (!!st && k.bat < EV.top && rangeLeft(k) < EV.margin * (dist(k, st) + dist(st, k.home)));
+  const st = curStop(k); return k.bat < EV.low || (!!st && k.bat < EV.top && rangeLeft(k) < EV.margin * (dist(k, st) + dist(st, k.home)) + TURN.loop);
 }
 // Má teď jet nabíjet? Ptá se jen vozidlo, které se rozhoduje, kam pojede (na zastávce napřed dokončí nakládku nebo vykládku).
 let warned = -999;

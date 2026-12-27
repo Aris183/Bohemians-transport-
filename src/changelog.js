@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.222', d: '27. 12. 2026', name: 'Otáčení jako v TTD a blinkry', items: [
+    'Auta a autobusy se <b>v průjezdné zastávce neotáčejí</b>. Jedou dál, objedou blok, nebo se otočí na nejbližší křižovatce či na konci silnice.',
+    'Když to jinak nejde a vozidlo se musí otočit na místě, 2 sekundy předtím <b>bliká</b> a počká, až kolem projedeš.',
+    'Blinkry svítí i před odbočením a při předjíždění.',
+    'Oprava: <b>zvedací most</b> se někdy zasekl navždy, když se na něm potkalo předjíždějící auto s autem čekajícím u závor. Lodě i auta pak stály.',
+    'Krátké městské linky kvůli tomu najezdí víc: autobus se zaplatí zhruba za 1 až 1,5 roku místo necelého roku.',
+  ] },
   { v: '0.221', d: '27. 12. 2026', name: 'Stíny bez děr', items: [
     'Stíny <b>letadel, aut a domů</b> u země už nemají díry a navazují přímo na kola a zdi. Dřív se stín vykreslil celý, až když se letadlo zvedlo.',
     '<b>Mosty, lodě a stromy vrhají stín i na vodu.</b>',
