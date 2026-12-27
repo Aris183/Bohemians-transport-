@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.236', d: '27. 12. 2026', name: 'Potvrzení bourání a dlouhých tahů', items: [
+    'Hra se <b>před každým bouráním zeptá</b>. Ukáže, co zmizí a kolik to stojí, u zastávky i kolik na ni jezdí vozidel.',
+    'U silnic a kolejí od <b>10 polí</b> se zeptá taky a ukáže cenu i kolik ti zbude. Kratší úseky postaví rovnou.',
+    'Dokud nepotvrdíš, nic se nestane. Mapu můžeš mezitím posouvat, ✕ všechno zruší.',
+  ] },
   { v: '0.235', d: '27. 12. 2026', name: 'Města dál od sebe', items: [
     'Na nových náhodných mapách <b>od 256 × 256</b> jsou města rozestoupená po celé mapě, takže mají kam růst a hned se nespojí. Na největších mapách je jich o něco méně.',
     'Na <b>skutečné mapě</b> je u měst nová volba <b>Dál od sebe</b>: velká města zůstanou na svých místech a malá těsně vedle nich se vynechají.',

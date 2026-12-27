@@ -5,7 +5,7 @@ import { czk } from '../../src/currency.js';
 import { N, NY, SIZE, COST, DEMOLISH_COST, RATING, REGROW_DAYS, DAY_TICKS, bldH } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { stationAtTile, stW, stH, inTile } from '../../src/world.js';
-import { commitLine, inspectDemolish, fields, GAP_NOTE } from '../../src/buildings.js';
+import { commitLine, inspectDemolish, razeInfo, fields, GAP_NOTE } from '../../src/buildings.js';
 import { dragPlan } from '../../src/linetool.js';
 import { commitLevel } from '../../src/terraform.js';
 import { lockText, lockedTill, modeHelp } from '../../src/interface.js';
@@ -16,7 +16,7 @@ import { Tiles } from './tiles.js';
 import { focus } from './gridview.js';
 import { tapped, vehicleAt, closePanels } from './ops.js';
 import { placer, startPlace, endPlace, showReach, note } from './place.js';
-import { GOOD, BAD, PALE, initSpans, spanOf, spanOfBridge, drawSpan, clearSpan, askBridge, askLock, asking, closeAsk, buildSpan } from './spans.js';
+import { GOOD, BAD, PALE, initSpans, spanOf, spanOfBridge, drawSpan, clearSpan, askBridge, askLock, askYes, asking, closeAsk, buildSpan } from './spans.js';
 import { initCorner, cornerTool, cornerFrame, clearCorner } from './corner.js';
 import { M, LEV, groundY, rideY } from './land.js';
 import { signalPlan, signalTiles, signalTip, signalGhost, signalCommit, signalBar, signalHelp, closeSignalMenu } from './signals3d.js';
@@ -56,7 +56,7 @@ export const TOOLS = [
     ...[['subst', 'Měnírna'], ['wind', 'Větrná'], ['solar', 'Solární'], ['store', 'Úložiště'], ['exportSub', 'Hraniční rozvodna']].map(([key, name]) => ({ key, name, place: true, help: () => modeHelp()[key] })),
     { key: 'tower', name: 'Vodojem', help: () => modeHelp().tower },
   ] },
-  { key: 'bulldoze', name: 'Bourat', help: () => 'Klepni na stavbu, nebo táhni obdélník přes silnice, koleje a les (' + DEMOLISH_COST.forest + ' ' + czk() + '). Budovy tahem nezmizí. <b>Ulici města</b> zbouráš klepnutím nebo rovným tahem po ní (' + DEMOLISH_COST.street + ' ' + czk() + ', hodnocení −' + RATING.street + ' za pole). Dva prsty tah zruší.' },
+  { key: 'bulldoze', name: 'Bourat', help: () => 'Hra ukáže cenu a zeptá se. Klepni na stavbu, nebo táhni obdélník přes silnice, koleje a les (' + DEMOLISH_COST.forest + ' ' + czk() + '). Budovy tahem nezmizí. <b>Ulici města</b> zbouráš klepnutím nebo rovným tahem po ní (' + DEMOLISH_COST.street + ' ' + czk() + ', hodnocení −' + RATING.street + ' za pole). Dva prsty tah zruší.' },
 ];
 const toolOf = key => TOOLS.flatMap(t => t.tools || t).find(t => t.key === key);
 const el = id => document.getElementById(id), kc = v => Math.round(v).toLocaleString('cs-CZ') + ' ' + czk();
@@ -126,6 +126,7 @@ const tool = {
     if (state.mode !== 'signal' && d.start.x === d.end.x && d.start.y === d.end.y && vehicleAt(px, py, true)) return tapped(px, py);   // klepnutí na vozidlo otevře jeho panel i s nástrojem
     if (d.span && d.span.ok) return choose(d, plan);   // most: nejdřív výběr
     if (state.mode === 'canal' && plan.locks && !plan.poor) return offerLock(d, plan);
+    if (state.mode === 'bulldoze' ? plan.ok : (state.mode === 'road' || state.mode === 'rail') && !d.span && plan.cost > 0 && plan.ok >= LONG) return confirm(d, plan);
     commit(state.mode, d, plan);
   },
   cancel: clear,
@@ -138,6 +139,13 @@ function commit(mode, d, plan) {
 }
 // Kanál přes svah: zdymadla se postaví až po potvrzení ceny.
 function offerLock(d, plan) { const done = () => { clear(); if (S3.rig.tool === waiting) S3.rig.tool = tool; }; drawPlan(plan, null); S3.rig.tool = waiting; hint(''); askLock(plan, () => commit('canal', d, plan), done); }
+// Bourání se potvrzuje vždy, silnice a koleje od LONG polí. Náhled zůstane, nic zatím nestojí; po potvrzení se tah ověří znovu.
+export const LONG = 10;
+function confirm(d, plan) {
+  const mode = state.mode, raze = mode === 'bulldoze', done = () => { clear(); if (S3.rig.tool === waiting) S3.rig.tool = tool; }, one = d.start.x === d.end.x && d.start.y === d.end.y ? d.end : null, i = raze ? razeInfo(plan.tiles, one) : null, no = plan.tiles.length - plan.ok, part = plan.poor ? 'Peníze stačí jen na část.' : no > 0 && !one && !raze ? 'Na ' + fields(no) + ' to nejde.' : '';
+  drawPlan(plan, null); S3.rig.tool = waiting; hint('');
+  askYes(raze ? { title: 'Opravdu zbourat?', note: [i.text, i.warn, part].filter(Boolean).join('<br>'), icon: '💥', name: 'Zbourat', cost: plan.cost, info: plan.cost < 0 ? 'dostaneš za železo' : 'zaplatíš za bourání' } : { title: (mode === 'road' ? 'Silnice' : 'Koleje') + ' · ' + fields(plan.ok), note: part, icon: mode === 'road' ? '🛣️' : '🛤️', name: 'Postavit', cost: plan.cost, info: 'zbude ' + kc(state.money - plan.cost) }, plan, () => commit(mode, d, plan), done);
+}
 // Výběr typu mostu: náhled zůstane, nic zatím nestojí. Během výběru jeden prst posouvá mapu.
 let hold = null;
 const waiting = { down(px, py) { hold = [px, py]; }, move(px, py) { if (hold) { S3.rig.pan(...hold, px, py); hold = [px, py]; } }, up() { hold = null; }, cancel() { hold = null; }, hover() { /* vybírá se v panelu */ } };

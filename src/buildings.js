@@ -720,6 +720,18 @@ function doDemolish(t, fromDrag, quiet) {
   return { ok: true, msg: (kind === 'tunnel' ? 'Tunel zbourán' : kind === 'bridge' ? 'Most zbourán' : kind === 'forest' ? 'Les vykácen' : kind === 'pline' ? 'Vedení odstraněno' : kind === 'subst' ? 'Měnírna zbourána' : kind === 'exportSub' ? 'Rozvodna zbourána' : kind === 'street' ? 'Ulice města zbourána' : 'Zbouráno') + (cost < 0 ? ' – výkup ' + (kind === 'pline' ? 'drátu' : 'železa') + ' +' + (-cost) + ' ' + czk() + '.' : ' (' + cost + ' ' + czk() + ').') + more };
 }
 export const demolish = t => doDemolish(t, false).msg;
+// Co by bourání vzalo, pro potvrzení: { text: 'silnice 4×, les 3×', warn: 'jezdí sem 2 vozidla' }. tiles = pole z náhledu (planLine), one = klepnuté pole.
+const RAZE_NAMES = { signal: 'semafor', tower: 'vodojem', house: 'dům', subst: 'měnírna', exportSub: 'rozvodna', wind: 'větrná elektrárna', solar: 'solární elektrárna', store: 'bateriové úložiště', airport: 'letiště', port: 'přístav', depot: 'depo', station: 'zastávka', tunnel: 'tunel', bridge: 'most', rail: 'koleje', street: 'ulice města', road: 'silnice', forest: 'les', pline: 'vedení' };
+export function razeInfo(tiles, one) {
+  const n = {}, seen = new Set(), raze = { street: true, n: 0 }; let warn = '';
+  for (const t of one ? [one] : tiles) {
+    if (!one && !t.ok) continue; const i = inspectDemolish(t, one ? false : raze); if (!i.ok) continue; if (i.run) { const k = i.run[0].x + ',' + i.run[0].y; if (seen.has(k)) continue; seen.add(k); }
+    let name = i.b === B.HELIPORT ? 'heliport' : RAZE_NAMES[i.kind] || 'stavba'; const s = i.b && stationAtTile(t.x, t.y);
+    if (s) { name = s.more ? 'část zastávky ' + s.name : (k => k + ' ' + (s.name.toLowerCase().startsWith(k) ? s.name.slice(k.length).trim() : s.name))(s.rail ? 'nádraží' : name); const v = s.more ? 0 : state.trucks.filter(k => (k.orders || []).some(o => o.id === s.id)).length; if (v) warn = '⚠️ jezdí sem ' + (v === 1 ? '1 vozidlo' : v < 5 ? v + ' vozidla' : v + ' vozidel'); }
+    n[name] = (n[name] || 0) + 1;
+  }
+  return { text: Object.entries(n).map(([k, v]) => k + (v > 1 ? ' ' + v + '×' : '')).join(', '), warn };
+}
 
 // ---- výmoly na silnici ----
 // Vznikají podle provozu (upkeep.js).
