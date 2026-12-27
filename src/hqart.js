@@ -2,6 +2,7 @@
 // Rozměry budovy jsou v metrech (pozemek 24 × 24 m), pomůcky K jsou stejné jako u podniků, takže sníh, stíny a Test 3D fungují samy.
 import { state } from './state.js';
 import { HQ, FIRM_COLORS } from './hq.js';
+import { RIVAL_COLORS } from './rivals.js';
 
 // ---------- znaky ----------
 const T2 = Math.PI * 2, path = (g, pts) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fill(); }, line = (g, w, ...pts) => { g.lineWidth = w; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); };
@@ -41,8 +42,8 @@ export function logoBits(id) {
 // ---------- podoba sídla ----------
 const eraOf = y => HQ.eras.filter(q => y >= q).length;
 // Všechno, co mění vzhled, je v jednom čísle: stupeň + 10 × sloh + 100 × logo + 10000 × barva (klíč hotových obrázků i 3D modelů).
-export function hqKey(m) { const f = state.firm || {}, q = m && m.lv ? m : f.hq || {}; return (q.lv || 1) + eraOf(q.y0 || state.startYear + Math.floor(state.day / 360)) * 10 + (f.logo || 0) * 100 + (f.color || 0) * 10000; }
-export const hqLook = key => ({ lv: key % 10, era: Math.floor(key / 10) % 10, logo: Math.floor(key / 100) % 100, color: (FIRM_COLORS[Math.floor(key / 10000)] || FIRM_COLORS[0])[1] });
+export function hqKey(m) { const f = state.firm || {}, q = m && m.lv ? m : f.hq || {}, own = q.color != null ? q : f; return (q.lv || 1) + eraOf(q.y0 || state.startYear + Math.floor(state.day / 360)) * 10 + (own.logo || 0) * 100 + (own.color || 0) * 10000; }
+export const hqLook = key => ({ lv: key % 10, era: Math.floor(key / 10) % 10, logo: Math.floor(key / 100) % 100, color: key >= 1e6 ? RIVAL_COLORS[Math.floor(key / 10000) - 100] || RIVAL_COLORS[0] : (FIRM_COLORS[Math.floor(key / 10000)] || FIRM_COLORS[0])[1] });   // barvy soupeřů mají čísla od 100
 export const HQ_TOP = [6.5, 13, 19, 26, 45];   // výška budovy v metrech (klepnutí ve 3D, stožár s vlajkou)
 const POLE = [[19.4, 19.4, 0, 9.5], [20.4, 20, 0, 12], [21.4, 21.2, 0, 14], [21.4, 21.6, 0, 16], [21.6, 21.6, 0, 18]];   // stožár před budovou: x, y, pata, výška
 

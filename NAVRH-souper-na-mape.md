@@ -1,6 +1,6 @@
 # Návrh: soupeř skutečně na mapě (a potom nálož)
 
-Stav: **čeká na schválení.** Navazuje na `NAVRH-ai-konkurence.md` (varianta A je ve hře, tohle je zmenšená varianta B). Střílení se dělat nebude.
+Stav: **schváleno v podobě „jako v TTD“ (27. 12. 2026).** Firma má sídlo a barvu, staví všechno doopravdy a vydělává skutečnými jízdami. Stavby jsou hotové ve verzi 0.247. Níže proto neplatí rozhodnutí 1 a 2: autobusy soupeře pojedou ve stejné simulaci jako hráčovy (`state.trucks`), jen s číslem majitele, a měsíční výpočet časem zmizí. Navazuje na `NAVRH-ai-konkurence.md` (varianta A je ve hře, tohle je zmenšená varianta B). Střílení se dělat nebude.
 
 ## Jak to je dnes
 Firmy soupeřů existují jen v číslech (`src/rivals.js`): mají peníze, linky mezi městy a seznam autobusů s cenou a stářím. Na mapě po nich není nic, takže není co potkat ani zničit.

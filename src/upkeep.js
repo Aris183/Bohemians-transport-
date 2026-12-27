@@ -6,6 +6,7 @@ import { state, notify } from './state.js';
 import { settings } from './settings.js';
 import { book } from './finance.js';
 import { countTiles } from './world.js';
+import { roadOwner } from './owner.js';
 import { crossingGroup, isCrossing } from './crossing.js';
 
 export const wearRule = () => BREAKDOWNS[settings.breakdowns] || BREAKDOWNS.low;
@@ -15,7 +16,7 @@ export const holeRule = () => HOLES[settings.holes] || HOLES.low;
 let fresh = [];   // výmoly od poslední zprávy
 // Auto právě dojelo na pole (trucks.js). Silnice města (road 2) se o sebe stará samo, přejezdy, zastávky a mosty se nerozbíjejí.
 export function roadPass(x, y) {
-  const c = holeRule().pass; if (!c || state.road[y][x] !== 1 || state.hole[y][x] || state.rail[y][x] || state.bld[y][x] || Math.random() >= c) return;
+  const c = holeRule().pass; if (!c || state.road[y][x] !== 1 || state.hole[y][x] || state.rail[y][x] || state.bld[y][x] || roadOwner(x, y) || Math.random() >= c) return;
   state.hole[y][x] = 1; fresh.push({ x, y }); state.redraw = true;
 }
 // Zpráva nejvýš jednou za měsíc: u prvního výmolu a pak po každých deseti, ať neruší. S automatickými opravami mlčí.

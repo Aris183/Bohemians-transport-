@@ -49,7 +49,7 @@ import { placeBorder } from './import.js';
 import { placePlant, shiftFor } from './nuclear.js';
 import { vehicleById } from './eras.js';
 import { trackPath, planSignals, commitSignals } from './siglay.js';
-import { initRivals, foundFirm, openRivalLine } from './rivals.js';
+import { initRivals, foundFirm, openRivalLine, rivalsDaily } from './rivals.js';
 
 export const TEST_SIZE = 96;
 export let lastLog = [];   // výsledky staveb posledního postaveného světa: [co, hlášení]
@@ -213,7 +213,7 @@ export function buildTestWorld() {
       if (year > to || state.bld[y][x] || state.pline[y][x] || state.road[y][x] || state.rail[y][x] || state.map[y][x] !== T.GRASS) continue; setBuilding(x, y, B.HOUSE); state.house[y][x] = type; setHouseYear(x, y, year); n++; x += 2; break; } });
     note('ukázka domů typ ' + type, n === all.length ? 'postaveno ' + n : 'chybí podoby: ' + (all.length - n)); });
   // ---- konkurence (rivals.js): firma se dvěma linkami, z toho Alfov – Betov čeká na srovnání s hráčovým autobusem ----
-  initRivals('calm'); { const f = foundFirm('Modrá linka'), t = state.towns; f.money = 60000; if (t.length > 2) { openRivalLine(f, t[0], t[1], 2); openRivalLine(f, t[1], t[2], 1); } note('konkurence', 'postavena firma s linkami: ' + f.lines.length); state.notice = null; }
+  initRivals('calm'); { const f = foundFirm('Modrá linka'), t = state.towns; f.money = 60000; if (t.length > 2) { openRivalLine(f, t[0], t[1], 2); openRivalLine(f, t[1], t[2], 1); } for (let i = 0; i < 120 && f.lines.some(l => !l.ready); i++) { state.day++; rivalsDaily(); state.day--; } f.founded = state.day; f.lines.forEach(l => { l.since = state.day; }); note('konkurence', 'postavena firma s linkami: ' + f.lines.length); state.notice = null; }
   // ---- vrtulníky: heliporty co nejblíž středu měst Betov a Cetov (linka přes řeku), dva připravené vrtulníky; bez ohledu na rok ----
   [[2, 44], [3, 78]].forEach(([id, cx]) => { let best = null; for (let y = 2; y < 30; y++) for (let x = cx - 14; x < cx + 14; x++) { const d = Math.hypot(x - cx, y - 14); if ((!best || d < best[2]) && canPlace('heliport', x, y).ok && catchment(x, y, 2, 2).town === id) best = [x, y, d]; } note('heliport ' + id, best ? put('heliport', best[0], best[1]) : 'nenašlo se místo'); });
   { const hp = state.stations.filter(s => s.heli); if (hp.length > 1) [['mi8', 0], ['mi2', 1]].forEach(([id, mail]) => { const m = buyHeli(state.depots.find(d => d.heli), vehicleById('heli_' + id), !!mail); note('vrtulník ' + id, /koupen/.test(m) ? 'Postaveno do hangáru.' : m); }); }

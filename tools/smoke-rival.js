@@ -11,7 +11,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
     const im = n => import('/src/' + n + '.js'), S = await im('state'), s = S.state, C = await im('config'), G = await im('generation'), R = await im('rivals'), E = await im('economy'), V = await im('saves'), P = await im('passengers');
     const out = [], ok = (c, m) => { if (!c) out.push(m); }; s.paused = true;
     const world = (lv, seed) => { C.setMapSize(128); S.resetGame(); G.generateWorld(seed, 'flat', 'mid'); s.towns.forEach(t => { t.pop *= 3; }); R.initRivals(lv); };
-    const month = () => { s.day += 30; E.syncPrices(); R.rivalsMonthly(); }, finite = o => JSON.stringify(o, (k, v) => typeof v === 'number' && !Number.isFinite(v) ? 'NEČÍSLO' : v);
+    const month = () => { for (let i = 0; i < 30; i++) { s.day++; R.rivalsDaily(); } E.syncPrices(); R.rivalsMonthly(); }, finite = o => JSON.stringify(o, (k, v) => typeof v === 'number' && !Number.isFinite(v) ? 'NEČÍSLO' : v);
     // vypnutá konkurence: nic se nepočítá a náhoda hry se neposune
     world('off', 3); ok(s.rivals === null && !R.rivalsOn() && R.cutOf(1, 2) === 0 && R.firmNews(1919).length === 0, 'vypnutá konkurence něco dělá'); R.rivalsMonthly(); ok(R.whyNotSellOwn(), 'bez konkurence jde prodat podíl');
     // determinismus: stejné semínko = stejný vývoj

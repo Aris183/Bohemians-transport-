@@ -4,7 +4,7 @@ import { HQ, firmColor } from './hq.js';
 import { inkOn } from './hqart.js';
 
 export const signEra = year => HQ.eras.filter(y => year >= y).length;   // 0 = litinový sloupek, 1 = ocelová trubka, 2 = moderní panel
-export const signKey = year => signEra(year) + firmColor();   // podle čeho se označník liší (i pro otisk bloku krajiny)
+export const signKey = (year, col) => signEra(year) + (col || firmColor());   // podle čeho se označník liší (i pro otisk bloku krajiny)
 // Autobus z pár plošek na cedulích [strany, střed]; z = spodek kol, s = měřítko.
 function pictogram(b, side, c, z, s, col) { mark(b, side, c - 0.34 * s, c + 0.34 * s, z + 0.08 * s, z + 0.42 * s, col, { fine: true }); [-0.2, 0.2].forEach(q => mark(b, side, c + (q - 0.07) * s, c + (q + 0.07) * s, z, z + 0.1 * s, col, { fine: true })); }
 // Dvě cedule do pravého úhlu (podél silnice a napříč), aby byla zastávka poznat z každé strany; moderní panel je hranol.

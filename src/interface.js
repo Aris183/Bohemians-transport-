@@ -152,9 +152,9 @@ export function refreshHud() {
   if (state.infoSel) {
     const info = buildingInfo(state.infoSel);
     if (!info) { state.infoSel = null; refreshPanels(); }
-    else if (isDepotBld(state.bld[state.infoSel.y][state.infoSel.x]) && depotAt(state.infoSel) && depotSigOf(depotAt(state.infoSel)) !== depotSig) showInfo();
+    else if (!info.co && isDepotBld(state.bld[state.infoSel.y][state.infoSel.x]) && depotAt(state.infoSel) && depotSigOf(depotAt(state.infoSel)) !== depotSig) showInfo();
     else if (el('bl')) el('bl').innerHTML = info.lines.join('<br>');   // u depa seznam vozidel není (panel se obnoví, když se změní vozidla)
-    const dd = state.infoSel && depotAt(state.infoSel); if (dd) refreshNew(dd);   // okno Nová vozidla: tlačítko Postavit se podle peněz zapne nebo vypne
+    const dd = state.infoSel && info && !info.co && depotAt(state.infoSel); if (dd) refreshNew(dd);   // okno Nová vozidla: tlačítko Postavit se podle peněz zapne nebo vypne
   }
 }
 
@@ -199,6 +199,7 @@ function drawInfo() {
   const bp = el('bp'), info = buildingInfo(state.infoSel);
   bp.replaceChildren();
   if (!info) { state.infoSel = null; shownInfo = null; bp.style.display = 'none'; return; }
+  if (info.co) { bp.append(h('div', '<b>' + info.title + '</b>', 'full'), Object.assign(h('div', info.lines.join('<br>'), 'full'), { id: 'bl' }), btn('Zavřít', () => openPanel(null))); bp.style.display = 'flex'; return; }   // stavba soupeře: jen informace (rivalinfo.js)
   if (hqHere(state.infoSel)) { showFirm(bp, firmUi(showInfo)); bp.appendChild(btn('Zavřít', () => openPanel(null))); bp.style.display = 'flex'; return; }   // sídlo firmy (hqui.js)
   const own = state.stations.find(q => q.x === state.infoSel.x && q.y === state.infoSel.y); if (own) stopTitle(bp, own, { h, btn, say, refresh: showInfo }); else bp.appendChild(h('div', '<b>' + info.title + '</b>', 'full'));
   const depot = isDepotBld(state.bld[state.infoSel.y][state.infoSel.x]) ? depotAt(state.infoSel) : null;
@@ -519,7 +520,7 @@ function drawFleet() {
   const p = el('fp'); fleetAt = Date.now();
   p.replaceChildren(); viewTabs(p);
   if (fleetView === 'firm') { showFirm(p, firmUi(showFleet, () => { const q = state.firm.hq; openPanel('info', q); page.show(q.x + 0.5, q.y + 0.5); state.redraw = true; })); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; return; }
-  if (fleetView === 'rivals') { showRivals(p, { h, btn, say, refresh: () => { refreshHud(); showFleet(); } }); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; return; }
+  if (fleetView === 'rivals') { showRivals(p, { h, btn, say, refresh: () => { refreshHud(); showFleet(); }, show: q => { openPanel('info', q); page.show(q.x + 1, q.y + 1); state.redraw = true; } }); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; return; }
   if (fleetView === 'money') { showMoney(p); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; return; }
   const all = state.trucks.filter(k => !k.fun), list = all.filter(FLEET_KINDS[fleetFilter][1]);
   list.sort(fleetSort === 'month' ? (a, b) => (a.m1 ?? 0) - (b.m1 ?? 0) : fleetSort === 'profit' ? (a, b) => profitOf(b) - profitOf(a) : fleetSort === 'age' ? (a, b) => (a.built || 0) - (b.built || 0) : (a, b) => a.id - b.id);
