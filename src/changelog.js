@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.246', d: '27. 12. 2026', name: 'Okna bez tmavých obdélníků', items: [
+    'V rozsvícených oknech a výlohách už v noci nejsou <b>tmavé obdélníky</b>. Svítí celé sklo.',
+    'Dveře a brány domů, kostelů a zámků už nevedou přes okna. Nad vchodem do gotického kostela je kamenný oblouk.',
+    'Ozdobné pilíře na některých domech a zámcích stojí mezi okny, ne přes ně.',
+  ] },
   { v: '0.245', d: '27. 12. 2026', name: 'Mola u přehrad', items: [
     'U každé hotové hráze je dřevěné <b>molo</b>, jedno nahoře u nádrže a jedno dole pod hrází.',
     'Když jsi poblíž, třeba na koruně, zavolej loďku tlačítkem <b>🚗</b>. Čeká u bližšího mola a šipka tě k ní dovede.',
