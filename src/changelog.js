@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.234', d: '27. 12. 2026', name: 'Můj panáček', items: [
+    'Postava, se kterou chodíš pěšky, má nový zaoblený a podrobný model: holou hlavu, tmavě hnědý <b>plnovous</b>, bundu, pásek a boty. Při chůzi ohýbá kolena a lokty.',
+    'V sídle firmy je nové tlačítko <b>🧔 Můj panáček</b>. Vybereš si tam vousy, vlasy a jejich barvu, pleť, čepici, brýle, šálu, oblečení i boty. Výsledek hned vidíš a tažením ho otočíš.',
+    'Tlačítko <b>🎲 Náhodně</b> vymyslí vzhled za tebe.',
+    '<b>Parašutista</b> je tentýž panáček, jen s batohem.',
+  ] },
   { v: '0.233', d: '27. 12. 2026', name: 'Silniční oblouky', items: [
     'Pravoúhlá zatáčka silnice mimo město se ve 3D světě rozloží do <b>velkého oblouku</b> až přes 5 polí, když je kolem ní volná rovina. Stavíš pořád stejně a platí to i pro silnice, které už stojí.',
     'Když zatáčce něco překáží (dům, odbočka, les, svah), je oblouk menší. Po uvolnění místa se zase zvětší.',

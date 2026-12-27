@@ -6,14 +6,16 @@ import { autoOn, setAuto } from './upkeep.js';
 import { FIRM_COLORS, NAME_MAX, firmName, firmColor, firmLines, firmPaint, renameFirm, setLook, setPaint, hqCost } from './hq.js';
 import { showGarage } from './garageui.js';
 import { ownCars } from './garage.js';
+import { showHero } from './heroui.js';
 import { LOGOS, paintEmblem, inkOn } from './hqart.js';
 
-let edit = false, err = '', gar = false;   // gar = otevřená garáž
+let edit = false, err = '', gar = false, who = false;   // gar = otevřená garáž, who = vzhled panáčka
 export const editingFirm = () => edit;   // při psaní názvu se panel nesmí sám překreslit
-export const closeFirmEdit = () => { edit = false; err = ''; gar = false; };
+export const closeFirmEdit = () => { edit = false; err = ''; gar = who = false; };
 const emblem = (size, logo = state.firm.logo, color = firmColor()) => { const cv = paintEmblem(document.createElement('canvas'), logo, color, size); cv.className = 'flogo'; cv.style.width = cv.style.height = size + 'px'; return cv; };
 // ui = { h, btn, say, refresh, build (zapne stavbu sídla), show (ukáže sídlo na mapě; jen v Přehledu) }
-export function showFirm(p, { h, btn, say, refresh, build, show, drive }) {
+export function showFirm(p, { h, btn, say, refresh, build, show, drive, preview }) {
+  if (who && state.firm.hq && preview) return showHero(p, { h, btn, refresh, preview, back: () => { who = false; refresh(); } });
   if (gar && state.firm.hq && drive) return showGarage(p, { h, btn, say, refresh, drive, back: () => { gar = false; refresh(); } });
   const top = h('div', '', 'full firmh'), t = h('b', ''); t.textContent = firmName(); top.appendChild(emblem(40)); top.appendChild(t); top.style.borderColor = firmColor(); p.appendChild(top);
   const paintRow = again => { const on = !!firmPaint(); p.appendChild(btn('🎨 Vozidla v barvě firmy: ' + (on ? 'ano' : 'ne'), () => { const n = p.querySelector('.firmn input'), text = n && n.value; setPaint(!on); refresh(); const m = again && p.querySelector('.firmn input'); if (m) m.value = text; else say(on ? 'Vozidla mají zase svůj původní lak.' : '🎨 Auta a autobusy teď jezdí v barvě firmy. Barvu změníš přes ✏️ Upravit.'); }, 'wide')); };
@@ -30,6 +32,7 @@ export function showFirm(p, { h, btn, say, refresh, build, show, drive }) {
     p.appendChild(btn('🏢 Postavit sídlo (zdarma)', build, 'ok wide'));
   }
   if (state.firm.hq && drive) p.appendChild(btn('🚗 Garáž (' + ownCars().length + ')', () => { gar = true; edit = false; refresh(); }, 'ok wide'));
+  if (state.firm.hq && preview) p.appendChild(btn('🧔 Můj panáček', () => { who = true; edit = false; refresh(); }, 'ok wide'));
   const l = h('div', firmLines().join('<br>'), 'full'); l.id = 'bl'; p.appendChild(l);
   const auto = autoOn(), fee = COST.autoRepair.toLocaleString('cs-CZ');   // automatické opravy (upkeep.js)
   p.appendChild(h('div', '🔧 <b>Automatické opravy: ' + (auto ? 'zapnuté' : 'vypnuté') + '</b><br><small>Samy opraví výmoly (' + COST.holeRepair + ' ' + czk() + ') a zničené závory (' + COST.gateRepair + ' ' + czk() + '). Navíc ' + fee + ' ' + czk() + ' měsíčně, takže malé firmě se nevyplatí.' + (state.firm.fixed ? ' Opraveno zatím: ' + state.firm.fixed + '.' : '') + '</small>', 'full'));
