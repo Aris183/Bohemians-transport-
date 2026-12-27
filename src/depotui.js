@@ -10,10 +10,11 @@ import { state } from './state.js';
 import { th, keyOf } from './thumbs.js';
 import { keep, touching } from './keepscroll.js';
 import { runningOf } from './economy.js';
+import { cloneModel, cloneOther, clonePrice, cloneProblem, cloneTruck } from './clone.js';
 import { evModel, isEv, depotLines, depotPower, depotFix, batIcon } from './ebus.js';
 import { wagonsOn } from './import.js';
 import { buyShip, shipModel, buyEv, buyPlane, buyTruck, buyPlankTruck, buyCoalTruck, buyStoneTruck, buySandTruck, buyBrickTruck, buyGrainTruck, buyFoodTruck, buyOreTruck, buySteelTruck, buyGoodsTruck, buyWaterTruck, buyHopTruck, buyBeerTruck, buyWineTruck, buyMailTruck, buyBus, buyMinibus, buyTrain, addWagon, removeWagon, sellTruck, dispatchTruck, recallTruck,
-  trucksOf, suggestRoute, wagonsForRoute, vehName, isTrain, isBus, isMail, locoOf, wagCount, maxWagons, capOf, truckStatus, currentYear, sellPrice, roadModel, modelPrice, locoSold } from './trucks.js';
+  trucksOf, hasRoute, suggestRoute, wagonsForRoute, vehName, isTrain, isBus, isMail, locoOf, wagCount, maxWagons, capOf, truckStatus, currentYear, sellPrice, roadModel, modelPrice, locoSold } from './trucks.js';
 
 let api = null;                       // { h, btn, el, say, refresh, openTruck } (z interface.js)
 let selId = null, newIdx = 0, shownMoney = null;
@@ -129,8 +130,21 @@ export function buildDepot(depot, bp, title) {
     r2.appendChild(btn('⚙ Trasa', () => { api.openTruck(sel, true); }));
     if (!sel.out) r2.appendChild(btn('💰 Prodat (' + sellPrice(sel) + ')', () => { api.say(sellTruck(sel)); selId = null; api.refresh(); }));
     bp.appendChild(r2);
+    cloneRow(sel, bp, api.refresh);
   }
   if (newOpen()) renderNew(depot);   // okno Nová vozidla ukazuje aktuální cíl vagónu a peníze
+}
+
+// ---- klonování (clone.js) ----
+// Tlačítko „Klonovat“ v depu i v panelu vozidla. Po klepnutí se rozbalí volba trasy a zůstane otevřená, aby šlo koupit víc kusů za sebou.
+let cloneId = null;
+export function cloneRow(k, box, redraw) {
+  if (k.fun) return; const { h, btn, say } = api, bad = cloneProblem(k), price = clonePrice(k), row = h('div', '', 'orow dbtn clone'), open = cloneId === k.id && !bad;
+  if (!open) { const b = btn('⧉ Klonovat' + (bad ? '' : ' (' + price + ' ' + czk() + ')'), () => { if (bad) return say(bad); cloneId = k.id; redraw(); }); row.appendChild(b); box.appendChild(row); return; }
+  const m = cloneModel(k), other = cloneOther(k), route = hasRoute(k), buy = share => { say(cloneTruck(k, share).text); redraw(); }, poor = state.money < price;
+  box.appendChild(h('div', '<b>⧉ Další stejné vozidlo za ' + price + ' ' + czk() + '</b>' + (other ? '<br><small>Původní model se už neprodává, koupí se <b>' + m.name + '</b>.</small>' : '') + (poor ? '<br><small class="neg">Nemáš dost peněz.</small>' : route ? '<br><small>Společnou trasu změníš u všech vozidel naráz.</small>' : ''), 'full clonetext'));
+  const opts = route ? [['⧉ Vlastní trasa', false], ['🔗 Společná trasa', true]] : [['⧉ Koupit', false]];
+  opts.forEach(([t, s]) => { const b = btn(t, () => buy(s), 'ok'); b.disabled = poor; row.appendChild(b); }); row.appendChild(btn('✕', () => { cloneId = null; redraw(); })); row.lastChild.setAttribute('aria-label', 'Zavřít klonování'); box.appendChild(row);
 }
 
 // ---- okno Nová vozidla ----

@@ -6,7 +6,7 @@ import { oldModel, swapPlan, swapModel, swapPrice, swapFix, orderSwap, cancelSwa
 import { SAND } from './config.js';
 import { canGrow, plotCost, plotsAround } from './sandpit.js';
 import { weatherInfo } from './weather.js';
-import { initDepotUI, buildDepot, closeNew, refreshNew, depotSigOf } from './depotui.js';
+import { initDepotUI, cloneRow, buildDepot, closeNew, refreshNew, depotSigOf } from './depotui.js';
 import { priceOf, AIR_YEAR, POWER_YEAR, EXPORT, HELI, RENEW, BIG_AIRPORT_YEAR, isAirport, WIRE_YEAR, DAY_TICKS, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode, INDUSTRY_TYPES } from './config.js';
 import { wagonsOn } from './import.js';
 import { state } from './state.js';
@@ -456,6 +456,7 @@ function drawTruck(k) {
     tp.appendChild(btn('🟢 Poslat na cestu', () => { say(dispatchTruck(k)); showTruck(k); }, 'wide ok'));
     tp.appendChild(btn((isTrain(k) ? 'Prodat vlak (+' : k.heli ? 'Prodat vrtulník (+' : k.ship ? 'Prodat loď (+' : isBus(k) ? 'Prodat autobus (+' : 'Prodat auto (+') + sellPrice(k) + ' ' + czk() + ')', () => { say(sellTruck(k)); state.truckSel = null; refreshHud(); refreshPanels(); }, 'wide'));
   }
+  cloneRow(k, tp, () => { refreshHud(); showTruck(k); });
   tp.appendChild(btn('Zavřít', () => { state.truckSel = null; state.redraw = true; refreshPanels(); }));
   tp.style.display = 'flex'; el('ts').innerHTML = truckStatus(k);
 }
