@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.223', d: '27. 12. 2026', name: 'Volné konce ulic', items: [
+    'Města už nestaví domy <b>na konci slepé ulice</b>. Ulici si můžou prodloužit a ty se tam napojíš silnicí. V rozehrané hře tam dřívější domy zůstávají, jdou zbourat.',
+    'Oprava: na nové mapě někdy chyběl <b>kus města</b> i se silnicí, když se vedle něj nevešlo další. V horách tak mohl být Suchdol bez silnice k mostu.',
+  ] },
   { v: '0.222', d: '27. 12. 2026', name: 'Otáčení jako v TTD a blinkry', items: [
     'Auta a autobusy se <b>v průjezdné zastávce neotáčejí</b>. Jedou dál, objedou blok, nebo se otočí na nejbližší křižovatce či na konci silnice.',
     'Když to jinak nejde a vozidlo se musí otočit na místě, 2 sekundy předtím <b>bliká</b> a počká, až kolem projedeš.',

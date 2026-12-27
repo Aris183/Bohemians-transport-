@@ -2,7 +2,7 @@
 // Další zboží se přidá řádkem v NEEDS a voláním noteTown.
 import { B, N, T, DAY_TICKS, TOWN_R_MAX, TOWN_SIZES, NEEDS, GROWTH_GROUPS, GROWTH_DECAY, GROWTH_IDLE_DAYS, GROWTH_BASE_DAYS, GROWTH_MIN_DAYS, GROWTH_AMOUNT_CAP, GROWTH_AMOUNT_W, GROWTH_SIZE, GROWTH_NEW_HOUSE, BRICK_HOUSE } from './config.js';
 import { state, notify } from './state.js';
-import { inMap, isFlat, setBuilding, tileCorners } from './world.js';
+import { inMap, isFlat, setBuilding, tileCorners, streetEnd } from './world.js';
 import { housePop, pickType, usable, street, setHouseYear } from './towns.js';
 import { civic, hasChurch, mayRise, newType } from './squares.js';
 import { yearOf } from './eras.js';
@@ -69,6 +69,7 @@ function growTown(t) {
     if (state.keepClear[b * N + a] > state.day || keptFree(a, b)) continue;   // hráč tu nedávno boural, ať má čas postavit znovu
     const c = tileCorners(a, b); if (Math.max(...c) - Math.min(...c) > 1) continue;
     if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => inMap(a + dx, b + dy) && state.road[b + dy][a + dx])) continue;   // u ulice města nebo hráčovy silnice
+    if (streetEnd(a, b)) continue;   // konec ulice zůstane volný
     spots.push({ x: a, y: b, d });
   }
   const brick = groupServed(t, 'build');   // činžáky (BRICK_HOUSE) jen s dodávkou prken nebo cihel
