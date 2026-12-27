@@ -416,7 +416,7 @@ Ve hře jen lokomotivy ČSD 363 a řada 380. Zbytek (Avia A20–A31, Škoda 1203
 - **Potvrzení bourání a dlouhých tahů (0.236):** *hotovo* ve 3D světě. *Známé:* záložní 2D mapa bourá dál rovnou.
 - **Města dál od sebe (0.235):** *hotovo.* *Možný další krok (nerozhodnuto):* mapa 2048 × 1024. Zkusmo vznikla a běžela (PC: vznik 10 s, paměť asi 340 až 380 MB, uložení 0,5 MB), nejistá je paměť telefonu.
 - **Panáček (0.234):** *hotovo:* jeden zaoblený model pro chůzi i parašutistu (`lab/world3d/figure.js`), vzhled se vybírá v sídle firmy (`src/hero.js`). *Možný další krok:* další doplňky, postava přímo před sídlem.
-- **Silniční oblouky (0.233):** *hotovo:* varianta A, zatáčka mimo město se zaoblí podle místa (`src/roadbend.js`). *Možný další krok (nerozhodnuto):* šikmé silnice jako u kolejí (varianta B). *Známé:* na záložní 2D mapě a v městských ulicích zůstávají zatáčky v jednom poli.
+- **Silniční oblouky (0.233):** *hotovo:* varianta A, zatáčka mimo město se zaoblí podle místa (`src/roadbend.js`). *Možný další krok (nerozhodnuto):* šikmé silnice jako u kolejí (varianta B). *Známé:* na záložní 2D mapě a v městských ulicích zůstávají zatáčky v jednom poli. Blízké zatáčky se od 0.241b dělí o místo napůl a navazují na sebe.
 - **Větší kolejové oblouky:** *hotovo (0.108)* tah za roh a kreslení přes víc polí (varianta A). *Známé:* v pohledu z kabiny má šikmá kolej dál zlomy místo oblouku. *Možný další krok (nerozhodnuto):* v ostré zatáčce vlak zpomalí, ve velkém oblouku jede naplno; změní výdělky, proto zvlášť a s měřením.
 - **Celá mapa ve 3D (0.133, `lab/svet.html`, návrh a měření v `NAVRH-3d-krajina.md`):**
   - *Hotovo, 1. etapa:* prohlížení, provoz včetně letadel a vrtulníků, volná kamera, roční období, vlastní uložené hry a kopie běžné hry.

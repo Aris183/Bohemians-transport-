@@ -18,7 +18,7 @@ function room(x, y, d, h) {
   let r = 0.5;
   for (let i = 1; i <= BEND_MAX * 2; i++) {
     const a = x + d[0] * i, b = y + d[1] * i; if (!plain(a, b) || level(a, b) !== h) return r; const q = armsOf(a, b); if (q.length !== 2) return r;
-    if (q[0][0] * q[1][0] + q[0][1] * q[1][1] === 0) return Math.max(r, i / 2); if (i - 0.5 < BEND_MAX) r = i + 0.5;
+    if (q[0][0] * q[1][0] + q[0][1] * q[1][1] === 0) return i / 2; if (i - 0.5 < BEND_MAX) r = i + 0.5;
   }
   return r;
 }
@@ -35,18 +35,20 @@ export function bendOf(x, y) {
   if (a && h >= 0) for (let t = Math.min(BEND_MAX, room(x, y, a[0], h), room(x, y, a[1], h)); t > 0.6; t -= 0.5) { const b = { x, y, A: a[0], B: a[1], t }; b.over = spills(b); if (b.over.every(q => grass(q[0], q[1], h))) { r = b; break; } }
   memo.set(k, r); return r;
 }
-// Oblouk, který vede polem silnice (x, y), nebo null.
-export function bendAt(x, y) {
-  if (!on || !inMap(x, y) || state.road[y][x] !== 1) return null; const c = bendOf(x, y); if (c) return c;
-  for (const [dx, dy] of DIRS) for (let i = 1; i - 0.5 < BEND_MAX; i++) { const a = x + dx * i, b = y + dy * i; if (!inMap(a, b) || state.road[b][a] !== 1) break; const q = bendOf(a, b); if (q) { if (i - 0.5 < q.t - 1e-6 && (q.A[0] === -dx && q.A[1] === -dy || q.B[0] === -dx && q.B[1] === -dy)) return q; break; } }
-  return null;
+// Oblouky, které vedou polem silnice (x, y). Uprostřed mezi dvěma zatáčkami ob jedno nebo ob tři pole se na jednom poli potkají dva, každý má svou půlku.
+export function bendsAt(x, y) {
+  if (!on || !inMap(x, y) || state.road[y][x] !== 1) return []; const c = bendOf(x, y), out = []; if (c) return [c];
+  for (const [dx, dy] of DIRS) for (let i = 1; i - 0.5 < BEND_MAX; i++) { const a = x + dx * i, b = y + dy * i; if (!inMap(a, b) || state.road[b][a] !== 1) break; const q = bendOf(a, b); if (q) { if (i - 0.5 < q.t - 1e-6 && (q.A[0] === -dx && q.A[1] === -dy || q.B[0] === -dx && q.B[1] === -dy)) out.push(q); break; } }
+  return out;
 }
-// Přesahuje sem (na trávu) vozovka oblouku? Nesmí tu stát strom, plot ani pole.
-export function bendOver(x, y) {
-  if (!on || !inMap(x, y) || state.road[y][x]) return null;
-  if (!wide) { wide = new Map(); for (let b = 0; b < state.road.length; b++) { const r = state.road[b]; for (let a = 0; a < r.length; a++) if (r[a] === 1) { const q = bendOf(a, b); if (q) for (const o of q.over) wide.set(o[1] * 4096 + o[0], q); } } }   // seznam pro celou mapu najednou, do příštího clearBends
-  return wide.get(y * 4096 + x) || null;
+export const bendAt = (x, y) => bendsAt(x, y)[0] || null;
+// Přesahuje sem (na trávu) vozovka oblouku? Nesmí tu stát strom, plot ani pole. Do pole uvnitř otočky přesahují oblouky dva.
+function bendsOver(x, y) {
+  if (!on || !inMap(x, y) || state.road[y][x]) return [];
+  if (!wide) { wide = new Map(); for (let b = 0; b < state.road.length; b++) { const r = state.road[b]; for (let a = 0; a < r.length; a++) if (r[a] === 1) { const q = bendOf(a, b); if (q) for (const o of q.over) { const k = o[1] * 4096 + o[0]; if (wide.has(k)) wide.get(k).push(q); else wide.set(k, [q]); } } } }   // seznam pro celou mapu najednou, do příštího clearBends
+  return wide.get(y * 4096 + x) || [];
 }
+export const bendOver = (x, y) => bendsOver(x, y)[0] || null;
 // Bod oblouku ve vzdálenosti u podél silnice od zatáčky (−t na rameni A, +t na rameni B): x, y a směr a od A k B.
 export function bendPoint(b, u) {
   const { t, A, B } = b, th = Math.max(0, Math.min(1, (u / t + 1) / 2)) * Math.PI / 2, c = Math.cos(th), s = Math.sin(th);
@@ -54,13 +56,13 @@ export function bendPoint(b, u) {
 }
 // Bod na ose silnice (jak jede simulace) → bod na oblouku { x, y, a }, nebo null mimo oblouk. face = směr jízdy (rad): podle něj se otočí a.
 export function onBend(x, y, face) {
-  const b = bendAt(Math.round(x), Math.round(y)); if (!b) return null;
-  const p = (x - b.x) * b.A[0] + (y - b.y) * b.A[1], q = (x - b.x) * b.B[0] + (y - b.y) * b.B[1], u = p > q ? -p : q; if (Math.abs(u) >= b.t) return null;
+  let b = null, u = 0; for (const c of bendsAt(Math.round(x), Math.round(y))) { const p = (x - c.x) * c.A[0] + (y - c.y) * c.A[1], q = (x - c.x) * c.B[0] + (y - c.y) * c.B[1], v = p > q ? -p : q; if (Math.abs(v) < c.t) { b = c; u = v; break; } }
+  if (!b) return null;
   const r = bendPoint(b, u); if (face !== undefined && Math.cos(r.a - face) < 0) r.a = Math.atan2(-Math.sin(r.a), -Math.cos(r.a)); return r;
 }
 // Leží skutečné místo (x, y) na vozovce oblouku, která přesahuje na trávu?
 export function onBendRoad(x, y) {
-  const b = bendOver(Math.round(x), Math.round(y)); if (!b) return false; const cx = b.x + b.t * (b.A[0] + b.B[0]), cy = b.y + b.t * (b.A[1] + b.B[1]); return Math.abs(Math.hypot(x - cx, y - cy) - b.t) <= HALF;
+  return bendsOver(Math.round(x), Math.round(y)).some(b => Math.abs(Math.hypot(x - b.x - b.t * (b.A[0] + b.B[0]), y - b.y - b.t * (b.A[1] + b.B[1])) - b.t) <= HALF);
 }
 // Otisk pro mezipaměť podkladu a stromů: mění se, když se oblouk na poli změní.
-export function bendSig(x, y) { const b = bendAt(x, y) || bendOver(x, y); return b ? Math.round(b.t * 4) + 11 * (x - b.x + 4) + 101 * (y - b.y + 4) + 907 * (b.A[0] + 2 * b.A[1] + 3 * b.B[0] + 5 * b.B[1] + 9) : 0; }
+export function bendSig(x, y) { let l = bendsAt(x, y); if (!l.length) l = bendsOver(x, y); return l.reduce((s, b) => s * 31 + Math.round(b.t * 4) + 11 * (x - b.x + 4) + 101 * (y - b.y + 4) + 907 * (b.A[0] + 2 * b.A[1] + 3 * b.B[0] + 5 * b.B[1] + 9), 0); }
