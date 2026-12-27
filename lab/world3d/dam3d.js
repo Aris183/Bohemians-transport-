@@ -2,7 +2,7 @@
 // q = { x, z: střed koruny na návodní straně (m), dx, dz: směr toku, half: polovina délky, river: šířka řeky (m), lo, hi: dolní a horní hladina (m) }. Místní osy: a = po proudu, s = napříč, h = výška.
 import { InstancedMesh, Object3D, PlaneGeometry, MeshLambertMaterial, DoubleSide, DynamicDrawUsage } from '../vendor/three.min.js';
 import { state } from '../../src/state.js';
-import { damStage, BUILD } from '../../src/hraze.js';
+import { damStage, BUILD, piersOf, PIER } from '../../src/hraze.js';
 import { M, LEV, WATER_Y, groundY, hash } from './land.js';
 import { BASE, FINE } from './buf.js';
 import { LAY } from './tex.js';
@@ -62,7 +62,15 @@ export function damSpec(w) {
 }
 // Zeď, která patří do bloku krajiny (podle svého středu).
 // Podoba hráze podle roku: peřeje, rostoucí zeď, hotová přehrada.
-export function damAt(b, w) { const q = damSpec(w), s = damStage(w); if (s > BUILD) return dam(b, q); rapids(b, q, w, s > 0); if (s) works(b, q, w, s); }
+export function damAt(b, w) { const q = damSpec(w), s = damStage(w); if (s > BUILD) { dam(b, q); for (const m of piersOf(w)) pier(b, m, (m.up ? w.hi : w.lo) * LEV); return; } rapids(b, q, w, s > 0); if (s) works(b, q, w, s); }
+// Dřevěné molo pro loďky: prkna na pilotách, uvazovací sloupky, žebřík a cedule.
+function pier(b, m, y) {
+  const L = PIER.len * M, H = PIER.half * M, X = (m.x + 0.5 - m.dx * 0.5) * M, Z = (m.y + 0.5 - m.dy * 0.5) * M, P = (u, v) => [X + m.dx * u + m.dy * v, Z + m.dy * u - m.dx * v], B = (u0, u1, v0, v1, h0, h1, c) => { const p = P(u0, v0), r = P(u1, v1); b.box(Math.min(p[0], r[0]), Math.max(p[0], r[0]), y + h0, y + h1, Math.min(p[1], r[1]), Math.max(p[1], r[1]), c, { lay: LAY.wood }); };
+  b.sec = BASE; B(-0.8, L, -H, H, -0.16, 0.04, '#9a7650'); b.sec = FINE; for (let u = -0.7, i = 0; u < L - 0.3; u += 0.42, i++) B(u, u + 0.36, -H - 0.06, H + 0.06, 0.04, 0.09, ['#b08a60', '#a57f56', '#ba946a'][i % 3]);
+  for (const u of [0.9, L * 0.55, L - 0.25]) for (const v of [-H, H]) B(u - 0.11, u + 0.11, v - 0.11, v + 0.11, -2.6, u > L * 0.8 ? 0.85 : 0.1, '#6b4c33');
+  for (const h of [-0.35, -0.65, -0.95]) B(L + 0.02, L + 0.1, -0.35, 0.35, h - 0.04, h + 0.04, '#5b6168'); for (const v of [-0.38, 0.38]) B(L, L + 0.1, v - 0.04, v + 0.04, -1.3, 0.7, '#5b6168');
+  B(-0.5, -0.38, H + 0.15, H + 0.27, 0, 2, '#6b4c33'); B(-0.56, -0.5, H - 0.35, H + 0.75, 1.35, 1.95, '#2f5d8a'); b.sec = BASE;
+}
 const ROCK = ['#8c867a', '#7d776c', '#9a9486', '#6f6a61'], RUN = 23;
 const axes = q => ({ P: (a, s, h) => [q.x + q.dx * a - q.dz * s, h, q.z + q.dz * a + q.dx * s], N: (a, s, h) => [q.dx * a - q.dz * s, h, q.dz * a + q.dx * s] });
 function stone(b, P, a, s, h, r, t, c) {   // balvan: nepravidelný pětiboký komolý jehlan

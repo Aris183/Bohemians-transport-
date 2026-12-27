@@ -4,9 +4,10 @@
 import { SHIP } from './config.js';
 import { state } from './state.js';
 import { inMap, isPassable } from './world.js';
-import { isWater, lakeSize } from './ships.js';
+import { isWater, lakeSize, waterRev } from './ships.js';
 import { waterStep, isLock } from './locks.js';
 import { wallAt } from './zones.js';
+import { piersOf, damStage, PIER } from './hraze.js';
 import { modelOf, lenOf } from './trucks.js';
 import { playSound } from './wreck.js';
 
@@ -20,12 +21,22 @@ export function flow(ax, ay, bx, by) {
   if (isLock(bx, by) || !waterStep(ax, ay, bx, by)) return 'zdymadlo'; return state.hgt[by][bx] !== state.hgt[ay][ax] ? 'jiná hladina' : null;
 }
 const between = (a, b, c, d) => { if (a === c && b === d) return null; if (a === c || b === d) return flow(a, b, c, d); const r = flow(a, b, c, b) || flow(c, b, c, d); return r && (flow(a, b, a, d) || flow(a, d, c, d)) && r; };
+// ---- mola u hrází ----
+let piers = [], key = null, of = null;
+export function pierList() { const l = state.walls || [], k = waterRev() + '|' + l.map(w => damStage(w)).join(''); if (k !== key || of !== state.walls) { key = k; of = state.walls; piers = l.flatMap(piersOf); } return piers; }
+// Molo, na kterém bod (x, y) leží (pad = rezerva kolem), nebo null. Po mole se chodí, i když je nad vodou.
+export const pierAt = (x, y, pad = 0) => pierList().find(m => { const u = (x - m.x) * m.dx + (y - m.y) * m.dy + 0.5, v = (x - m.x) * m.dy - (y - m.y) * m.dx; return u >= -pad && u < PIER.len + pad && Math.abs(v) < PIER.half + pad; }) || null;
+// Loďka přivázaná u nejbližšího mola (nejvýš far polí daleko): místo podél mola, nebo null.
+export function pierSpot(x, y, h, far = 14) {
+  for (const m of pierList().map(m => ({ m, d: Math.hypot(m.x - x, m.y - y) })).filter(q => q.d <= far).sort((a, b) => a.d - b.d).map(q => q.m)) for (const s of [1, -1]) for (const v of [0.24, 0.28, 0.34]) for (const u of [0.32, 0.4, 0.5]) { const px = m.x + m.dx * (u - 0.5) + m.dy * v * s, py = m.y + m.dy * (u - 0.5) - m.dx * v * s, hd = Math.atan2(m.dy, m.dx); if (floats(px, py, hd, h)) return { x: px, y: py, hd }; }
+  return null;
+}
 // Trup velké lodi: je bod (x, y) v něm (s rezervou)? Vrací, o kolik a kterým směrem se z něj vysunout.
 const ships = (x, y) => state.trucks.filter(v => v.ship && v.out && Math.abs(v.x - x) < 5 && Math.abs(v.y - y) < 5);
 function inHull(v, x, y) { const c = Math.cos(v.hd || 0), s = Math.sin(v.hd || 0), dx = x - v.x - (v.ox || 0), dy = y - v.y - (v.oy || 0), u = dx * c + dy * s, w = -dx * s + dy * c, a = HALF + 0.05 - Math.abs(u), b = 0.3 - Math.abs(w); return a > 0 && b > 0 ? { d: b, x: -s * (w < 0 ? -b : b), y: c * (w < 0 ? -b : b) } : null; }
 // Kolik bodů trupu loďky je mimo vodu nebo v cizí lodi a proč. (x0, y0) = pole, ze kterého se pluje.
 function blocked(h, x0, y0, x, y, hd, list) {
-  const c = Math.cos(hd), s = Math.sin(hd); let n = 0, why = null; for (const [u, w] of [[h + NOSE, 0], [h * 0.6, WIDE], [h * 0.6, -WIDE], [-h, WIDE], [-h, -WIDE], [-h - NOSE, 0], [0, 0]]) { const a = x + c * u - s * w, b = y + s * u + c * w, r = between(x0, y0, R(a), R(b)) || (list.some(v => inHull(v, a, b)) ? 'loď' : null); if (r) { n++; why = r; } }
+  const c = Math.cos(hd), s = Math.sin(hd); let n = 0, why = null; for (const [u, w] of [[h + NOSE, 0], [h * 0.6, WIDE], [h * 0.6, -WIDE], [-h, WIDE], [-h, -WIDE], [-h - NOSE, 0], [0, 0]]) { const a = x + c * u - s * w, b = y + s * u + c * w, r = between(x0, y0, R(a), R(b)) || (list.some(v => inHull(v, a, b)) ? 'loď' : pierList().length && pierAt(a, b, 0.01) ? 'molo' : null); if (r) { n++; why = r; } }
   return { n, why };
 }
 export const floats = (x, y, hd, h) => isWater(R(x), R(y)) && !isLock(R(x), R(y)) && !wallAt(R(x), R(y)) && !blocked(h, R(x), R(y), x, y, hd, ships(x, y)).n;

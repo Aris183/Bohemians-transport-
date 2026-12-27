@@ -4,7 +4,7 @@
 import { czk } from './currency.js';
 import { state, notify } from './state.js';
 import { CARS, BOATS } from './cars.js';
-import { boatSpot, nearestWater } from './lodka.js';
+import { boatSpot, nearestWater, pierSpot, pierAt } from './lodka.js';
 import { foot } from './walk.js';
 import { priceOf } from './config.js';
 import { inMap, isPassable, laneAxis, roadJoined, rawCorners } from './world.js';
@@ -72,10 +72,10 @@ export function leaveHere(k, hd) { const [x, y] = tile(k.x, k.y), track = onTrac
 const owned = id => [...ownCars(), ...ownBoats()].find(c => c.id === id);
 // Místo na vodě pro loďku u hráče (z břehu i z vody), nebo null.
 const boatNear = (W, c) => boatSpot(W.x, W.y, W.hd, c.len / 24, (a, b, x, y) => foot(a, b, x, y, W.swim && Math.round(W.x) === a && Math.round(W.y) === b));
-export const byWater = () => !!state.walk && ownBoats().some(c => boatNear(state.walk, c));
+export const byWater = () => !!state.walk && ownBoats().some(c => boatNear(state.walk, c) || pierSpot(state.walk.x, state.walk.y, c.len / 24));
 // Panáček si auto přivolá k sobě. Předchozí auto z garáže se vrátí. Vrací vozidlo, nebo null (není tu místo).
 export function callCar(id) {
-  const c = owned(id), W = state.walk; if (!c || !W) return null; const old = funCar(), s = old && W.hail === old ? null : (() => { const l = state.trucks; if (old) state.trucks = l.filter(k => k !== old); const q = c.boat ? boatNear(W, c) : spotNear(W.x, W.y, W.hd, c.len / 24); state.trucks = l; return q; })();
+  const c = owned(id), W = state.walk; if (!c || !W) return null; const old = funCar(), s = old && W.hail === old ? null : (() => { const l = state.trucks; if (old) state.trucks = l.filter(k => k !== old); const q = c.boat ? pierAt(W.x, W.y, 0.3) && pierSpot(W.x, W.y, c.len / 24) || boatNear(W, c) || pierSpot(W.x, W.y, c.len / 24) : spotNear(W.x, W.y, W.hd, c.len / 24); state.trucks = l; return q; })();
   if (!s) return null; sendHome(old); return put(c, s);
 }
 // Výjezd z garáže: nejbližší rovné pole silnice u sídla q (nejvýš GATE polí daleko), v pruhu blíž k sídlu. null = žádná silnice poblíž nebo na ní není volno.

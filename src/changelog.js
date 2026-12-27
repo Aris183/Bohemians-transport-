@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.245', d: '27. 12. 2026', name: 'Mola u přehrad', items: [
+    'U každé hotové hráze je dřevěné <b>molo</b>, jedno nahoře u nádrže a jedno dole pod hrází.',
+    'Když jsi poblíž, třeba na koruně, zavolej loďku tlačítkem <b>🚗</b>. Čeká u bližšího mola a šipka tě k ní dovede.',
+  ] },
   { v: '0.244', d: '27. 12. 2026', name: 'Plavání a loďka', items: [
     'Panáček umí <b>plavat</b>. Vejdi do vody z kteréhokoli břehu, na druhé straně zase vylezeš.',
     'V garáži v sídle firmy jde koupit <b>dřevěná loďka na vesla</b> a <b>motorový člun</b>.',
