@@ -1,4 +1,5 @@
 // Chodníky v centru měst (sidewalk.js říká kde): dlažba od asfaltu až k domům, s obrubníkem. Zakrývají krajnici silnice.
+import { twins } from '../../src/oneway.js';
 import { FINE, MID } from './buf.js';
 import { LAY } from './tex.js';
 import { M, groundY, roadArms } from './land.js';
@@ -15,9 +16,11 @@ export function pavement(b, x, y) {
     }
     return;
   }
+  const tw = twins(x, y), off = (u, v) => tw.some(t => (t.d[0] && t.d[0] === u) || (t.d[1] && t.d[1] === v));   // vedle je druhá vozovka: chodník jen na vnější straně
   for (const su of [1, -1]) for (const sv of [1, -1]) {   // čtyři rohy pole
+    if (off(su, sv)) continue;
     const cut = open(su, 0) && open(0, sv), k = 0.075, a = [su * IN, sv * IN]; if (cut) { const l = [[su * (IN + k), sv * IN], [su * (IN + k * 0.3), sv * (IN + k * 0.3)], [su * IN, sv * (IN + k)]]; top([l[0], [su * 0.5, sv * IN], [su * 0.5, sv * 0.5], [su * IN, sv * 0.5], l[2], l[1]]); kerb(l[0], l[1], -su, -sv); kerb(l[1], l[2], -su, -sv); } else top([a, [su * 0.5, sv * IN], [su * 0.5, sv * 0.5], [su * IN, sv * 0.5]]);
     if (open(su, 0)) kerb([su * (cut ? IN + k : IN), sv * IN], [su * 0.5, sv * IN], 0, -sv); if (open(0, sv)) kerb([su * IN, sv * (cut ? IN + k : IN)], [su * IN, sv * 0.5], -su, 0);
   }
-  for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!open(u, v)) { const l = u ? [[u * IN, -IN], [u * 0.5, -IN], [u * 0.5, IN], [u * IN, IN]] : [[-IN, v * IN], [-IN, v * 0.5], [IN, v * 0.5], [IN, v * IN]]; top(l); kerb(l[0], l[3], -u, -v); }
+  for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!open(u, v) && !off(u, v)) { const l = u ? [[u * IN, -IN], [u * 0.5, -IN], [u * 0.5, IN], [u * IN, IN]] : [[-IN, v * IN], [-IN, v * 0.5], [IN, v * 0.5], [IN, v * IN]]; top(l); kerb(l[0], l[3], -u, -v); }
 }

@@ -15,6 +15,7 @@ import { Buf, thinShadow } from './buf.js';
 import { TAG } from './gridview.js';
 import { ground, canopy, outside } from './ground.js';
 import { pavedAt } from '../../src/sidewalk.js';
+import { oneway } from './oneway3d.js';
 import { pavement } from './pavement.js';
 import { road, rail, bridge, portal, wire, power, gate } from './ways.js';
 import { signal } from './sigmodel.js';
@@ -79,7 +80,7 @@ export class World3 {
       const m = state.map[y], b = state.bld[y], r = state.road[y], l = state.rail[y], g = state.dg[y], u = state.cut[y], w = state.wire[y], br = state.bridge[y], t = state.tunnel[y], f = state.fnd[y], hs = state.house[y], hl = state.hole[y], h0 = state.hgt[y], h1 = state.hgt[y + 1];
       for (let x = x0; x < x1; x++) {
         h = Math.imul(h, 31) + m[x] + (m[x] === 2 && (state.stock[y][x] || laneAt(x, y)) ? 90001 * (1 + (laneAt(x, y) ? 2 + laneAt(x, y).i : 0)) : 0) + b[x] * 5 + (r[x] ? 211 + (r[x] === 2 ? 1009 : 0) : 0) + l[x] * 431 + g[x] * 863 + u[x] * 70001 | 0; h = Math.imul(h, 31) + (w[x] ? 3 : 0) + br[x] * 7 + t[x] * 61 + f[x] * 307 + hs[x] * 4099 + (hl[x] ? 13 : 0) | 0; h = Math.imul(h, 31) + h0[x] + h1[x + 1] * 17 | 0;
-        if (hs[x]) mixIn(houseSig(x, y)); if (l[x]) mixIn(curveSig(x, y)); if (br[x]) { const ax = bridgeAxis(x, y) === 'x' ? 1 : 0, q = bridgeRun(x, y, ax, 1 - ax); mixIn(q.i * 64 + q.len + ax * 5000 + (bridgeKind(x, y) === 'lift' ? 9000 : 0)); } if (r[x]) mixIn(shrineAt(x, y) + (pavedAt(x, y) ? 401 : 0)); if (r[x] || m[x] === 0) mixIn(bendSig(x, y));
+        if (hs[x]) mixIn(houseSig(x, y)); if (l[x]) mixIn(curveSig(x, y)); if (br[x]) { const ax = bridgeAxis(x, y) === 'x' ? 1 : 0, q = bridgeRun(x, y, ax, 1 - ax); mixIn(q.i * 64 + q.len + ax * 5000 + (bridgeKind(x, y) === 'lift' ? 9000 : 0)); } if (state.way[y][x]) mixIn(600 + state.way[y][x]); if (r[x]) mixIn(shrineAt(x, y) + (pavedAt(x, y) ? 401 : 0)); if (r[x] || m[x] === 0) mixIn(bendSig(x, y));
       }
     }
     const i = c.j * this.n + c.i; mixIn(sigs[i] || 0); mixIn(this.objSig[i]); mixIn(this.poleSig[i]); return h;
@@ -98,7 +99,7 @@ export class World3 {
   }
   build(c) {
     const t0 = performance.now(), b = buf.reset(); if (c.g) this.split(c.g); c.sig = this.sign(c); b.tag = TAG; ground(b, c.x0, c.y0, c.x1, c.y1);
-    for (let y = c.y0; y < c.y1; y++) for (let x = c.x0; x < c.x1; x++) { if (state.road[y][x]) { road(b, x, y); if (pavedAt(x, y)) pavement(b, x, y); } if (state.rail[y][x]) rail(b, x, y); const lift = state.bridge[y][x] && bridgeKind(x, y) === 'lift'; if (lift) towers(b, x, y, KIND.bridges); else if (state.bridge[y][x]) bridge(b, x, y, KIND.bridges); if (state.tunnel[y][x] && inTunnel(x, y)) portal(b, x, y); if (state.wire[y][x] && !lift) { b.kind = KIND.power; wire(b, x, y); b.kind = 0; } if (state.rail[y][x] && state.road[y][x]) gate(b, x, y); if (state.map[y][x] === 1 && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x]) { b.kind = KIND.trees; canopy(b, x, y); b.kind = 0; } }
+    for (let y = c.y0; y < c.y1; y++) for (let x = c.x0; x < c.x1; x++) { if (state.road[y][x]) { road(b, x, y); if (state.way[y][x]) oneway(b, x, y); if (pavedAt(x, y)) pavement(b, x, y); } if (state.rail[y][x]) rail(b, x, y); const lift = state.bridge[y][x] && bridgeKind(x, y) === 'lift'; if (lift) towers(b, x, y, KIND.bridges); else if (state.bridge[y][x]) bridge(b, x, y, KIND.bridges); if (state.tunnel[y][x] && inTunnel(x, y)) portal(b, x, y); if (state.wire[y][x] && !lift) { b.kind = KIND.power; wire(b, x, y); b.kind = 0; } if (state.rail[y][x] && state.road[y][x]) gate(b, x, y); if (state.map[y][x] === 1 && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x]) { b.kind = KIND.trees; canopy(b, x, y); b.kind = 0; } }
     b.tag = 0;
     objects(b, c.x0, c.y0, c.x1, c.y1); b.kind = KIND.power; power(b, c.x0, c.y0, c.x1, c.y1); b.kind = 0; for (const s of state.signals) if (s.x >= c.x0 && s.y >= c.y0 && s.x < c.x1 && s.y < c.y1) signal(b, s); rural(b, c.x0, c.y0, c.x1, c.y1);
     c.lamps = lampList(c.x0, c.y0, c.x1, c.y1); c.lver++;

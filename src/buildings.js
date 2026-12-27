@@ -665,7 +665,7 @@ function raze(t, i) {
   const wired = b === B.RSTOP && stationAtTile(t.x, t.y) || null, freed = wired ? [] : run ? run.slice() : [t];
   if (wired) for (let a = 0; a < stW(wired); a++) for (let c = 0; c < stH(wired); c++) freed.push({ x: wired.x + a, y: wired.y + c });
   freed.forEach(q => { state.keepClear[q.y * N + q.x] = state.day + KEEP_CLEAR_DAYS; }); if (b && !wired) for (let y = o.y; y < o.y + bldH(b); y++) for (let x = o.x; x < o.x + SIZE[b]; x++) state.keepClear[y * N + x] = state.day + KEEP_CLEAR_DAYS;   // město tu chvíli nestaví (growth.js)
-  if (kind === 'house') return razeHouse(o, cost, false);
+  if (kind === 'house') return razeHouse(o, cost, false); if (!b) freed.forEach(q => { state.way[q.y][q.x] = 0; });
   if (b) {
     const rs = b === B.RSTOP ? stationAtTile(t.x, t.y) : null, part = kind === 'station' && !rs && dropPart(o.x, o.y), gone = part ? null : rs || state.stations.find(s => s.x === o.x && s.y === o.y);   // pole rozšířené zastávky: ostatní zůstanou
     if (rs) splitStation(rs, stW(rs), stH(rs));

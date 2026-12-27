@@ -43,6 +43,7 @@ import { waterChanged } from './ships.js';
 import { buyShip, buySandTruck, buyWaterTruck, buyHopTruck, buyGrainTruck, buyBeerTruck, buyWineTruck, buyBus, buyMinibus, dispatchTruck, buyEv, buyPlane, buyTrain, currentYear } from './trucks.js';
 import { cityDist, cityPair } from './mhd.js';
 import { addDepot, shareWith } from './orders.js';
+import { setWay } from './oneway.js';
 import { placeBorder } from './import.js';
 import { placePlant, shiftFor } from './nuclear.js';
 import { vehicleById } from './eras.js';
@@ -57,7 +58,7 @@ export function buildTestWorld() {
   const N = state.map.length, log = [], note = (name, msg) => log.push([name, String(msg)]);
   for (let y = 0; y <= N; y++) for (let x = 0; x <= N; x++) state.hgt[y][x] = 0;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    state.map[y][x] = T.GRASS; state.stock[y][x] = 0; state.bld[y][x] = 0; state.road[y][x] = 0; state.rail[y][x] = 0; state.dg[y][x] = 0; state.cut[y][x] = 0;
+    state.map[y][x] = T.GRASS; state.stock[y][x] = 0; state.bld[y][x] = 0; state.road[y][x] = 0; state.rail[y][x] = 0; state.dg[y][x] = 0; state.cut[y][x] = 0; state.way[y][x] = 0;
     state.bridge[y][x] = 0; state.tunnel[y][x] = 0; state.org[y][x] = null; state.house[y][x] = 0; state.hyr[y][x] = 0; state.hole[y][x] = 0;
     if (state.bw) state.bw[y][x] = 0; if (state.fnd) state.fnd[y][x] = 0;
   }
@@ -261,6 +262,10 @@ export function buildTestWorld() {
   // ---- velké silniční oblouky (roadbend.js): okruh na louce (x 27–37, y 5–11), auto bez trasy po něm jezdí volně ----
   { const c = [[27, 5], [37, 5], [37, 11], [27, 11], [27, 5]]; for (let i = 0; i < 4; i++) note('okruh silnice ' + (i + 1), commitLine('road', { x: c[i][0], y: c[i][1] }, { x: c[i + 1][0], y: c[i + 1][1] }));
     note('okruh silnice depo', put('depot', 32, 12)); const d = state.depots.find(q => q.x === 32 && q.y === 12); if (d) { note('okruh silnice auto', buySandTruck(d)); const k = state.trucks[state.trucks.length - 1]; k.orders = []; k.firstOut = state.day; dispatchTruck(k); } }   // firstOut: trasu už hra nenavrhne
+  // ---- čtyřproudová silnice ze dvou jednosměrek (oneway.js): louka vlevo (x 4–20, y 32–33), pomalé a dvě rychlejší auta jezdí dokola a předjíždějí se ----
+  { const P = (x, y) => ({ x, y }), way = (a, b) => { const m = commitLine('road', a, b); setWay(lineTiles(a, b, false)); return m; };
+    note('jednosměrka tam', way(P(4, 33), P(20, 33))); note('jednosměrka zpět', way(P(20, 32), P(4, 32))); note('spojka vpravo', commitLine('road', P(20, 33), P(20, 32))); note('spojka vlevo', commitLine('road', P(4, 32), P(4, 33))); note('depo jednosměrka', put('depot', 12, 34));
+    const d = state.depots.find(q => q.x === 12 && q.y === 34); if (d) [0, 1, 2].forEach(i => { note('auto jednosměrka', buySandTruck(d)); const k = state.trucks[state.trucks.length - 1]; k.orders = []; k.firstOut = state.day; if (!i) k.model = 'tatra_43'; dispatchTruck(k); }); }
   state.money = 800000;
   // ohlášená přehrada na břehu řeky (x 62–64, y 48–50, dams.js): 21. 7. se začne napouštět
   state.dams = [{ name: 'Zkušební', year: state.startYear, due: 200, run: [48, 49, 50].map(y => y * N + 62 + '+3').join(), st: 1, told: 2 }];
