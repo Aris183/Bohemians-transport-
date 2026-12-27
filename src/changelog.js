@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.242', d: '27. 12. 2026', name: 'Opravdové přehrady', items: [
+    'Přehrady na <b>skutečných mapách</b> mají vysokou betonovou <b>hráz</b> s přelivy, padající vodou a cestou na koruně. Hladina nad ní je o 1 až 3 úrovně výš než řeka pod ní.',
+    'Slapy, Orlík a Lipno na sebe navazují jako schody, Vltava nad každou z nich teče výš.',
+    'Než se přehrada postaví, jsou na jejím místě <b>peřeje</b>. Dva roky před dokončením začne růst zeď a pak se údolí napustí.',
+    'Lodě přes hráz ani peřeje neproplují. Stavět se na nich nedá.',
+    'Platí pro nově založené mapy, rozehrané hry se nezmění. Ukázka hráze je i v Testovacím světě.',
+  ] },
   { v: '0.241b', d: '27. 12. 2026', name: 'Zatáčky na sebe navazují', items: [
     '<b>Opraveno:</b> dvě silniční zatáčky blízko sebe na sebe nenavazovaly a auto mezi nimi poskočilo. Esíčko, schody i otočka teď vedou jedním plynulým tahem.',
   ] },

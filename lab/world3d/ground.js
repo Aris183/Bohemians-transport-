@@ -74,11 +74,11 @@ function tile(b, x, y) {
 }
 // Vodní pole: 3 × 3 body. Kde sousedí souš, je břeh, jinde dno; hladina je jedna velká plocha (water.js) a břeh vyjde sám tam, kde ji terén protne.
 function bed(b, x, y) {
-  const i0 = b.n, c = [0, 0, 0];
+  const i0 = b.n, c = [0, 0, 0], H = state.hgt[y][x] * LEV;
   for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) {
     let deep = true; if (i !== 1 && j !== 1) { const a = x + (i ? 1 : -1), e = y + (j ? 1 : -1); deep = wetOrOut(a, y) && wetOrOut(x, e) && wetOrOut(a, e); } else if (i !== 1) deep = wetOrOut(x + (i ? 1 : -1), y); else if (j !== 1) deep = wetOrOut(x, y + (j ? 1 : -1));
     if (deep) { c[0] = 78; c[1] = 92; c[2] = 74; } else if (i !== 1 && j !== 1) cornerColor(x + i / 2, y + j / 2, c); else { cornerColor(x + (i === 2 ? 1 : 0), y + (j === 2 ? 1 : 0), c); const r = c[0], g = c[1], q = c[2]; cornerColor(x + (i ? 1 : 0), y + (j ? 1 : 0), c); mix(c, r, g, q, 0.5); mix(c, 206, 190, 140, 0.3); }
-    b.v((x + i / 2) * M, deep ? BED + (i === 1 && j === 1 ? 0 : 0.3) : 0, (y + j / 2) * M, 0, 1, 0, c[0], c[1], c[2], i / 2, j / 2, LAY.sand);
+    b.v((x + i / 2) * M, H + (deep ? BED + (i === 1 && j === 1 ? 0 : 0.3) : 0), (y + j / 2) * M, 0, 1, 0, c[0], c[1], c[2], i / 2, j / 2, LAY.sand);
   }
   for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { const a = i0 + j * 3 + i; if ((i + j) % 2) { b.tri(a, a + 3, a + 1); b.tri(a + 1, a + 3, a + 4); } else { b.tri(a, a + 4, a + 1); b.tri(a, a + 3, a + 4); } }
 }

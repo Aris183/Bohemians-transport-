@@ -4,7 +4,7 @@ import { N, NY, T } from './config.js';
 import { state, notify } from './state.js';
 import { waterChanged } from './ships.js';
 import { touchPower } from './power.js';
-import { tilesOf, dayText } from './zones.js';
+import { tilesOf, dayText, wallAt } from './zones.js';
 
 export const NOTICE = 720, FILL_DAYS = 30, FILL_STEP = 5;   // kolik dní předem se přehrada ohlásí; za kolik dní se napustí a po kolika dnech voda stoupne
 const fields = n => n + (n === 1 ? ' pole' : n < 5 ? ' pole' : ' polí');
@@ -15,8 +15,8 @@ export function lateDams(lakes) { state.dams = futureDams(lakes); for (const d o
 
 const built = (x, y) => !!(state.bld[y][x] || state.road[y][x] || state.rail[y][x] || state.tunnel[y][x] || state.pline[y][x]);
 export const inWay = d => tilesOf(d).filter(k => built(k % N, Math.floor(k / N))).length;
-function canFlood(k) {
-  const x = k % N, y = Math.floor(k / N), h = state.hgt, w = state.walk; if (built(x, y) || h[y][x] || h[y][x + 1] || h[y + 1][x] || h[y + 1][x + 1]) return false;
+function canFlood(k, levels) {
+  const x = k % N, y = Math.floor(k / N), h = state.hgt, w = state.walk; if (built(x, y) || [h[y][x], h[y][x + 1], h[y + 1][x], h[y + 1][x + 1]].some((v, i, l) => v !== l[0] || !levels.has(v))) return false;
   return !state.trucks.some(q => q.out && Math.abs(q.x - x) < 1.5 && Math.abs(q.y - y) < 1.5) && !(w && Math.abs(w.x - x) < 1.5 && Math.abs(w.y - y) < 1.5);   // auto v poli, chodec
 }
 function flood(keys) {
@@ -29,10 +29,13 @@ function rising(all) {
   const out = [], seen = new Set(all.filter(wet)); let edge = all.filter(k => !seen.has(k) && near(k).some(wet));
   for (;;) { if (!edge.length) { const q = all.find(k => !seen.has(k)); if (q === undefined) return out; edge = [q]; } edge.forEach(k => seen.add(k)); out.push(...edge); edge = [...new Set(edge.flatMap(near))].filter(k => own.has(k) && !seen.has(k)); }
 }
+// Pole údolí bez hráze a výšky, ve kterých tu voda je (řeka nad starší přehradou teče výš než v nule).
+const area = d => tilesOf(d).filter(k => !wallAt(k % N, Math.floor(k / N)));
+const levelsOf = (all, d) => new Set((state.walls || []).filter(w => w.name === d.name).flatMap(w => [w.lo, w.hi]).concat(all.filter(k => state.map[Math.floor(k / N)][k % N] === T.WATER).map(k => state.hgt[Math.floor(k / N)][k % N])));
 function step(d) {
-  const go = state.day - d.due, all = tilesOf(d);
-  if (go < FILL_DAYS) { const list = rising(all), done = all.length - list.length, want = Math.ceil(all.length * (go + FILL_STEP) / FILL_DAYS); flood(list.filter(canFlood).slice(0, Math.max(0, want - done))); return; }
-  const list = rising(all); flood(list.filter(canFlood)); d.left = all.filter(k => state.map[Math.floor(k / N)][k % N] !== T.WATER); d.st = 3; const n = d.left.length; if (!n) delete d.left;
+  const go = state.day - d.due, all = area(d), lv = levelsOf(all, d);
+  if (go < FILL_DAYS) { const list = rising(all), done = all.length - list.length, want = Math.ceil(all.length * (go + FILL_STEP) / FILL_DAYS); flood(list.filter(k => canFlood(k, lv)).slice(0, Math.max(0, want - done))); return; }
+  const list = rising(all); flood(list.filter(k => canFlood(k, lv))); d.left = all.filter(k => state.map[Math.floor(k / N)][k % N] !== T.WATER); d.st = 3; const n = d.left.length; if (!n) delete d.left;
   notify('🌊 <b>Přehrada ' + d.name + ' je napuštěná.</b>' + (n ? ' Suchých polí zůstalo ' + n + ': něco tam stojí, nebo je terén výš. Až se místo uvolní, zaplaví se taky.' : ' Mohou po ní jezdit lodě.'));
 }
 // Příběh: materiál je na místě, údolí se začne napouštět hned.
@@ -42,7 +45,7 @@ export function damsDaily() {
   if (!state.dams) return;
   for (const d of state.dams) {
     const to = d.due - state.day;
-    if (d.st === 3) { if (d.left && state.day % 30 === 0) { flood(d.left.filter(canFlood)); d.left = d.left.filter(k => state.map[Math.floor(k / N)][k % N] !== T.WATER); if (!d.left.length) delete d.left; } continue; }
+    if (d.st === 3) { if (d.left && state.day % 30 === 0) { { const lv = levelsOf(area(d), d); flood(d.left.filter(k => canFlood(k, lv))); } d.left = d.left.filter(k => state.map[Math.floor(k / N)][k % N] !== T.WATER); if (!d.left.length) delete d.left; } continue; }
     if (d.st === 0 && to <= NOTICE) {
       d.st = 1; d.told = 0; state.redraw = true; const n = inWay(d);
       notify('🌊 <b>Postaví se přehrada ' + d.name + '.</b> Údolí (' + fields(tilesOf(d).length) + ') se začne zaplavovat ' + dayText(d.due) + '. Hranice je vyznačená v krajině i na mapě a stavět se tam už nesmí.' + (n ? ' Polí, na kterých teď něco stojí: <b>' + n + '</b>. Přelož to včas jinam.' : ''));

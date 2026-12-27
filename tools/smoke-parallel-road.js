@@ -4,7 +4,7 @@ const { chromium } = require('playwright'); const URL0 = 'http://localhost:8765'
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 844, height: 390 } }), bad = [];
   const watch = q => { q.on('pageerror', e => bad.push('chyba: ' + e.message)); q.on('console', m => { if (m.type() === 'error') bad.push('konzole: ' + m.text().slice(0, 200)); }); }; watch(p);
-  await p.goto(URL0 + '/lab/svet.html?hned'); await p.waitForFunction(() => window.SVET && SVET.view.ready, null, { timeout: 60000, polling: 200 });
+  await p.goto(URL0 + '/lab/svet.html?hned'); await p.waitForFunction(() => window.SVET && SVET.view.ready, null, { timeout: 60000, polling: 200 }); await require('./volno.js')(p);
   const run = await p.evaluate(async () => {
     const S = SVET.state, imp = f => import('/src/' + f + '.js'), B = await imp('buildings'), W = await imp('world'), P = await imp('pathfinding'), T = await imp('traffic'), K = await imp('trucks'), V = await imp('saves'), L = await imp('gameLoop'), G = await imp('generation'), TW = await imp('towns'), GR = await imp('growth'), D = await imp('drive'), X = await imp('crossing'), C = await imp('config'), land = await import('/lab/world3d/land.js'), out = [];
     S.paused = true; const N = S.map.length, ok = (c, t) => { if (!c) out.push(t); };

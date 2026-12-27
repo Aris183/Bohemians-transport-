@@ -9,7 +9,7 @@ import { SLOVAK, SLOVAK_REAL, CSR_BORDER } from './slovensko.js';
 import { bareTile, levelled } from './sights.js';
 import { freshPit } from './sandpit.js';
 import { futureDams, lateDams } from './dams.js';
-import { tilesOf } from './zones.js';
+import { tilesOf, wallAt } from './zones.js';
 
 let D = null;
 export const REAL_MAPS = {
@@ -41,7 +41,17 @@ export function layReal(kind, noise, w) {   // w = čtyři náhodná čísla pro
 }
 
 let trees = new Set(), river = new Set(); const rivers = s => { for (const t of s.split(',')) { const [a, n] = t.split('+').map(Number); for (let k = a; k < a + n; k++) { river.add(k); state.map[Math.floor(k / N)][k % N] = T.WATER; } } };
-export function dryDams() { for (const d of state.dams) for (const k of tilesOf(d)) if (!river.has(k)) { const y = Math.floor(k / N), x = k % N, wood = trees.has(k); state.map[y][x] = wood ? T.FOREST : T.GRASS; state.stock[y][x] = wood ? FOREST_STOCK : 0; } trees = river = new Set(); }
+export const damData = () => D.LAKES;
+// Nad každou budoucí hrází musí téct řeka: kde ji mapa nemá (nádrž je na horním konci toku), zůstane v údolí koryto široké 2 pole od hráze k nejbližší řece, nebo na konec údolí.
+function streams() {
+  for (const w of state.walls || []) {
+    const d = state.dams.find(q => q.name === w.name); if (!d) continue; const own = new Set(tilesOf(d)), x = w.ax === 'x', start = []; for (let i = w.w0; i <= w.w1; i++) { const k = x ? (w.y + i) * N + w.x - w.d : (w.y - w.d) * N + w.x + i; if (river.has(k) || own.has(k)) start.push(k); }
+    if (!start.length || start.some(k => river.has(k))) continue; const s = start[start.length >> 1], from = new Map([[s, -1]]), q = [s]; let end = s;
+    for (let i = 0; i < q.length; i++) { end = q[i]; if (river.has(end)) break; for (const v of [1, -1, N, -N]) { const k = end + v; if (!from.has(k) && (own.has(k) || river.has(k)) && !wallAt(k % N, Math.floor(k / N))) { from.set(k, end); q.push(k); } } }
+    for (let k = end; k >= 0; k = from.get(k)) { river.add(k); for (const v of [1, N]) if (own.has(k + v) && !wallAt((k + v) % N, Math.floor((k + v) / N))) river.add(k + v); }
+  }
+}
+export function dryDams() { streams(); for (const d of state.dams) for (const k of tilesOf(d)) if (!river.has(k) && !wallAt(k % N, Math.floor(k / N))) { const y = Math.floor(k / N), x = k % N, wood = trees.has(k); state.map[y][x] = wood ? T.FOREST : T.GRASS; state.stock[y][x] = wood ? FOREST_STOCK : 0; } trees = river = new Set(); }
 // Hra uložená před zavedením budoucích přehrad: seznam se doplní, jakmile se stáhnou data mapy.
 export function fillDams() { const kind = state.real; if (kind && !state.dams) loadReal(bySize(kind)).then(() => { if (state.real === kind && !state.dams) lateDams(D.LAKES); }, () => {}); }
 
@@ -54,7 +64,7 @@ export function placeTowns(level, build) {
   const list = realMap().places.filter(pick).sort((a, b) => (b.name === 'Praha') - (a.name === 'Praha') || (b.name.startsWith('Suchdol')) - (a.name.startsWith('Suchdol')) || b.size - a.size || b.pop - a.pop);
   for (const p of list) {
     const [X, Y] = tileAt(p.lat, p.lon), r = TOWN_SIZES[p.size].r, spots = []; let done = false;
-    for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const x = X + i, y = Y + j, d = Math.hypot(i, j); if (d > 6.5 || !inMap(x, y) || !bareTile(x, y) || state.towns.some(t => Math.hypot(t.x - x, t.y - y) < t.r + r + gap)) continue; const c = [state.hgt[y][x], state.hgt[y][x + 1], state.hgt[y + 1][x], state.hgt[y + 1][x + 1]]; spots.push({ x, y, d: d + (Math.max(...c) - Math.min(...c)) * 2 }); }
+    for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const x = X + i, y = Y + j, d = Math.hypot(i, j); if (d > 6.5 || !inMap(x, y) || !bareTile(x, y) || state.towns.some(t => Math.hypot(t.x - x, t.y - y) < t.r + r + gap)) continue; const c = [state.hgt[y][x], state.hgt[y][x + 1], state.hgt[y + 1][x], state.hgt[y + 1][x + 1]]; /* střed na šikmém svahu jen v nouzi, ulice by z něj nevedly */ const skew = !(c[0] === c[1] && c[2] === c[3] || c[0] === c[2] && c[1] === c[3]); spots.push({ x, y, d: d + (Math.max(...c) - Math.min(...c)) * 2 + (skew ? 8 : 0) }); }
     spots.sort((a, b) => a.d - b.d); for (const s of spots.slice(0, 14)) if (build(p, s.x, s.y)) { done = true; break; } if (!done) left.push(p.name);
   }
   return left;

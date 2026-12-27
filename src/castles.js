@@ -3,6 +3,7 @@
 import { mapSide, N, NY, T, DAY_TICKS } from './config.js';
 import { state, notify } from './state.js';
 import { freeArea, inMap } from './world.js';
+import { floorAt } from './hraze.js';
 import { yearOf } from './eras.js';
 import { cityOf } from './cities.js';
 import { isReal, tileAt } from './cesko.js';
@@ -15,7 +16,7 @@ const TOWN_GAP = 6, BACK_DAYS = 3;   // odstup od okraje města a za kolik dní 
 const clearRect = (x, y, w, h) => { for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) if (!bareTile(a, b)) return false; return true; };
 // Kde by u hradu stála zastávka: volná rovina 2 × 2 do 3 polí.
 // Místo ve výšce hladiny těsně u vody se po zvednutí krajiny (raiseLand v generation.js) změní na svažitý břeh.
-const sinks = (x, y) => { if (state.hgt[y][x]) return false; for (let b = y - 1; b < y + 3; b++) for (let a = x - 1; a < x + 3; a++) if (inMap(a, b) && state.map[b][a] === T.WATER) return true; return false; };
+const sinks = (x, y) => { if (state.hgt[y][x] !== floorAt(x, y)) return false; for (let b = y - 1; b < y + 3; b++) for (let a = x - 1; a < x + 3; a++) if (inMap(a, b) && state.map[b][a] === T.WATER) return true; return false; };
 export function stopRoom(s) { for (let y = s.y - 4; y < s.y + s.h + 3; y++) for (let x = s.x - 4; x < s.x + s.w + 3; x++) if (x > 0 && y > 0 && x < N - 2 && y < NY - 2 && (x + 2 <= s.x || x >= s.x + s.w || y + 2 <= s.y || y >= s.y + s.h) && freeArea(x, y, 2) && !sinks(x, y)) return true; return false; }
 function toward(x, y, w, h) { let t = null, m = Infinity; for (const q of state.towns) { const d = Math.hypot(q.x - x, q.y - y); if (d < m) { m = d; t = q; } } if (!t) return 1; const vx = t.x - x - w / 2, vy = t.y - y - h / 2; return Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 0 : 2) : vy > 0 ? 1 : 3; }
 function around(x, y, w, h, R) { let forest = 0, water = 0, sum = 0, n = 0; for (let b = y - R; b < y + h + R; b++) for (let a = x - R; a < x + w + R; a++) { if (!inMap(a, b)) continue; n++; sum += state.hgt[b][a]; if (state.map[b][a] === T.FOREST) forest++; else if (state.map[b][a] === T.WATER) water++; } return { forest: forest / n, water: water / n, low: sum / n }; }

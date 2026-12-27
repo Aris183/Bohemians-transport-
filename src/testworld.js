@@ -27,7 +27,7 @@
 import { raiseCorner } from './terraform.js';
 import { AIR, SAND, T, B, SIZE, COAL_RESERVE, FOREST_STOCK, LOCOS } from './config.js';
 import { state } from './state.js';
-import { inMap, setBuilding } from './world.js';
+import { inMap, setBuilding, heightsChanged } from './world.js';
 import { makeRng } from './generation.js';
 import { buildTown, setHouseYear } from './towns.js';
 import { syncPrices } from './economy.js';
@@ -267,6 +267,10 @@ export function buildTestWorld() {
     note('jednosměrka tam', way(P(4, 33), P(20, 33))); note('jednosměrka zpět', way(P(20, 32), P(4, 32))); note('spojka vpravo', commitLine('road', P(20, 33), P(20, 32))); note('spojka vlevo', commitLine('road', P(4, 32), P(4, 33))); note('depo jednosměrka', put('depot', 12, 34));
     const d = state.depots.find(q => q.x === 12 && q.y === 34); if (d) [0, 1, 2].forEach(i => { note('auto jednosměrka', buySandTruck(d)); const k = state.trucks[state.trucks.length - 1]; k.orders = []; k.firstOut = state.day; if (!i) k.model = 'tatra_43'; dispatchTruck(k); }); }
   state.money = 800000;
+  // hotová přehrada (x 21–37, y 71–83, hraze.js): nádrž o 2 výšky výš než řeka pod hrází
+  const dy = y => y < 72 || y > 83 ? 0 : [0, 1, 2, 3, 2, 2, 2, 2, 3, 2, 1, 0][y - 72], lake = (x, y) => x > 24 && y > 75 && y < 80; for (let y = 71; y <= 84; y++) for (let x = 21; x <= 28; x++) state.hgt[y][x] = lake(x, y) ? 2 : Math.min(x - 21, y > 75 && y < 80 ? 3 : dy(y));
+  for (let y = 71; y < 84; y++) for (let x = 21; x < 38; x++) { state.map[y][x] = y > 75 && y < 79 && x > 24 && x !== 28 ? T.WATER : T.GRASS; state.stock[y][x] = 0; }
+  state.walls = [{ name: 'Zkušební hráz', year: state.startYear, x: 28, y: 72, ax: 'x', d: 1, n: 11, w0: 4, w1: 6, lo: 0, hi: 2 }]; waterChanged(); heightsChanged();
   // ohlášená přehrada na břehu řeky (x 62–64, y 48–50, dams.js): 21. 7. se začne napouštět
   state.dams = [{ name: 'Zkušební', year: state.startYear, due: 200, run: [48, 49, 50].map(y => y * N + 62 + '+3').join(), st: 1, told: 2 }];
   state.pops = [];   // cedulky s cenami staveb by po spuštění zakryly mapu

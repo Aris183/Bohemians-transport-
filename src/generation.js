@@ -1,6 +1,7 @@
 // Vytvoření mapy (šum -> voda, les, tráva) a podniků. Každá mapa má své "semínko" (seed), podle něj se dá znovu vytvořit.
 import { nuclearStart } from './nuclear.js';
-import { dryDams, layReal, isRealKind, placeIndustries } from './cesko.js';
+import { raiseDams, floorAt, resetBase } from './hraze.js';
+import { damData, tileAt, dryDams, layReal, isRealKind, placeIndustries } from './cesko.js';
 import { fresh as crops } from './brewery.js';
 import { mapSide, N, NY, T, FOREST_STOCK, TERRAINS, WATER_COUNTS } from './config.js';
 import { generateReal, generateTowns } from './towns.js';
@@ -48,12 +49,23 @@ export function raiseLand() {
   for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++) { if (state.fnd[y][x] > 1) continue; if (state.bridge[y][x]) state.fnd[y][x] = 2; else if ((state.bld[y][x] || state.road[y][x]) && !wet(x, y) && (state.fnd[y][x] || !(h[y][x] && h[y][x + 1] && h[y + 1][x] && h[y + 1][x + 1]))) state.fnd[y][x] = 2; }
   heightsChanged();
 }
+// Totéž u zvednuté řeky nad přehradou (hraze.js): místo výšky 0 platí hladina v okolí, floorAt.
+function raiseBanks() {
+  const wet = (x, y) => inMap(x, y) && state.map[y][x] === T.WATER, h = state.hgt, B = (x, y) => [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]].map(([a, b]) => h[b][a]), even = c => c.every(v => v === c[0]), used = new Map(), up = [];
+  for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++) if ((state.bld[y][x] || state.road[y][x] || state.rail[y][x]) && !state.fnd[y][x] && (floorAt(x, y) || floorAt(x + 1, y) || floorAt(x, y + 1) || floorAt(x + 1, y + 1))) { const c = B(x, y), ax = c[0] === c[3] && c[1] === c[2] ? 'x' : c[0] === c[1] && c[2] === c[3] ? 'y' : ''; used.set(y * N + x, even(c) ? 'f' : ax); }
+  for (let y = 0; y <= NY; y++) for (let x = 0; x <= N; x++) { const f = floorAt(x, y); if (f && h[y][x] <= f && !wet(x, y) && !wet(x - 1, y) && !wet(x, y - 1) && !wet(x - 1, y - 1)) up.push([x, y, f + 1]); } for (const [x, y, v] of up) h[y][x] = v;
+  for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++) if (state.bridge[y][x] && floorAt(x, y) && wet(x, y)) state.fnd[y][x] = floorAt(x, y) + 2;
+  // stavba, která stála na rovině (nebo rovně do svahu) a teď ne, dostane základ; celá budova stejný
+  const lift = new Map(); for (const [k, was] of used) { const x = k % N, y = Math.floor(k / N); if (wet(x, y)) continue; const c = B(x, y); if (was === 'f' ? even(c) : !was || even(c) || c[0] === c[3] && c[1] === c[2] || c[0] === c[1] && c[2] === c[3]) continue; const o = state.org[y][x], id = o ? o.y * N + o.x : k; lift.set(id, Math.max(lift.get(id) || 0, ...c)); }
+  if (lift.size) for (const [k] of used) { const x = k % N, y = Math.floor(k / N), o = state.org[y][x], id = o ? o.y * N + o.x : k; if (lift.has(id)) { let t = lift.get(id); if (o) for (const [q] of used) { const p = state.org[Math.floor(q / N)][q % N]; if (p && p.y * N + p.x === id) t = Math.max(t, ...B(q % N, Math.floor(q / N))); } state.fnd[y][x] = t + 1; } }
+  heightsChanged();
+}
 
 // terrain = 'flat' (rovina), 'hills' (mírné kopce) nebo 'mountains' (hory), viz TERRAINS v config.js
 // towns = počet měst: 'none', 'few', 'mid' nebo 'many' (viz TOWN_COUNTS)
 export function generateWorld(seed = Math.floor(Math.random() * 1e9), terrain = 'hills', towns = 'mid', industry = 'many', water = 'mid') {
   const { level, size } = WATER_COUNTS[water] || WATER_COUNTS.mid;
-  state.seed = seed;
+  state.seed = seed; resetBase();
   const rng = makeRng(seed), wx = rng() * 1000, wy = rng() * 1000, fx = rng() * 1000, fy = rng() * 1000, hx = rng() * 1000, hy = rng() * 1000;
   const maxH = (TERRAINS[terrain] || TERRAINS.hills).max;
   state.inds = { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [], hopyard: [], brewery: [], vineyard: [], sandpit: [], border: [], nuclear: [] }; state.depots = []; state.stations = []; state.renew = []; state.trucks = []; state.regrow = []; state.pops = []; state.signals = []; state.wrecks = []; state.sights = []; state.subs = []; state.exports = [];
@@ -81,7 +93,7 @@ export function generateWorld(seed = Math.floor(Math.random() * 1e9), terrain = 
     }
   }
   if (isRealKind(terrain)) {   // skutečná mapa: nejdřív města na svých místech, pak průmysl kolem nich (cesko.js; data musí být předem načtená)
-    layReal(terrain, noise, [fx, fy, hx, hy]); smoothHeights(); generateReal(rng, towns); placeIndustries(industry, crops); generateCastles(makeRng(seed ^ 0x4a7d3)); nuclearStart(); raiseLand(); dryDams(); return;
+    layReal(terrain, noise, [fx, fy, hx, hy]); smoothHeights(); raiseDams(damData(), tileAt); generateReal(rng, towns); placeIndustries(industry, crops); generateCastles(makeRng(seed ^ 0x4a7d3)); nuclearStart(); raiseLand(); if (state.walls) raiseBanks(); dryDams(); return;
   }
   if (water !== 'none') rivers(seed);   // „Skoro žádná“ voda je bez řeky, tam lodě nejsou potřeba
   for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++)   // voda je vždy na hladině 0

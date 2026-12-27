@@ -1,5 +1,6 @@
 // Praha: na každé nové mapě s městy stojí právě jednou a jako první. Kolem Staroměstského náměstí a na Hradčanech má poznatelné stavby (SIGHTS v sights.js).
 // Pražské stavby se umisťují dřív než boční ulice, takže nestojí v osách hlavních ulic. Co se nevejde, vynechá se (Hrad a Týn se staví vždy první).
+import { floorAt } from './hraze.js';
 import { mapSide, NY, N, T } from './config.js';
 import { state } from './state.js';
 import { inMap, isFlat, tileCorners } from './world.js';
@@ -41,7 +42,7 @@ function castleHill(t, bridge) {
 }
 // Karlův most: jeden silniční most města přes vodu širokou 2 až 8 polí do 9 polí od náměstí, spojený s ulicemi. Bez vhodné řeky na mapě není.
 function stoneBridge(t, roads) {
-  const list = [], land = (x, y, ax) => bareTile(x, y) && isFlat(x, y) && !state.hgt[y][x] && ax;
+  const list = [], land = (x, y, ax) => bareTile(x, y) && isFlat(x, y) && state.hgt[y][x] === floorAt(x, y) && ax;
   for (const [dx, dy, ax] of [[1, 0, 'x'], [0, 1, 'y']]) for (let y = t.y - 9; y <= t.y + 9; y++) for (let x = t.x - 9; x <= t.x + 9; x++) {
     if (!land(x, y, ax)) continue; let n = 0; while (inMap(x + dx * (n + 1), y + dy * (n + 1)) && state.map[y + dy * (n + 1)][x + dx * (n + 1)] === T.WATER && n < 9) n++;
     const e = { x: x + dx * (n + 1), y: y + dy * (n + 1) }; if (n < 2 || n > 8 || !land(e.x, e.y, ax)) continue; const a = { x, y }, near = Math.hypot(x - t.x, y - t.y) < Math.hypot(e.x - t.x, e.y - t.y) ? a : e; list.push({ a, e, n, dx, dy, near, far: near === a ? e : a, s: Math.hypot(near.x - t.x, near.y - t.y) + n * 0.4 });
