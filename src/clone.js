@@ -8,6 +8,7 @@ import { buyHeli, helisIn } from './heli.js';
 import { isEv } from './ebus.js';
 import { swapModel } from './swap.js';
 import { copyFrom, mates, shareWith, sources } from './orders.js';
+import { NO_SALE, saleStop } from './valka.js';
 import { buyBus, buyCargo, buyEv, buyMinibus, buyPlane, buyShip, buyTrain, currentYear, depotAt, hasRoute, isMail, isBus, isTrain, locoOf, locoSold, modelOf, modelPrice, roadModel, shipModel, vehName, wagList } from './trucks.js';
 
 const wagIds = k => wagList(k).map(w => WAGONS.find(q => q.cargo === w.cargo).id);
@@ -26,6 +27,7 @@ export function clonePrice(k) { const m = cloneModel(k); return !m ? 0 : isTrain
 export function cloneProblem(k) {
   if (k.fun) return 'Auto z garáže klonovat nejde.';
   const d = depotAt(k.home || {}); if (!d) return 'Depo tohoto vozidla už nestojí, klon nemá kde stát.';
+  if (saleStop() && !isTrain(k) && !k.air && !k.heli && !k.ship) return NO_SALE;
   if (!cloneModel(k)) return (isTrain(k) ? locoOf(k) : modelOf(k)).name + ' se už neprodává a nic podobného taky ne.';
   return null;
 }

@@ -83,6 +83,7 @@ Podrobně v [ROADMAP.md](ROADMAP.md): co je hotové, co je rozpracované, znám�
   - **Přilnavost** (jen v úplné kontrole): `tyreGrip()` ve `weather.js` (déšť, sníh) krát váha nákladu (`HEAVY`). Příď se na kluzkém stáčí rychleji, než se ohýbá dráha. Ruční brzda (`k.drive.hand`, čísla `HAND`) utrhne záď: přidá stáčení `k.drive.yr` podle natočení kol; rozdíl je smyk `k.drive.sl`, který se srovná, až pneumatiky chytí. Na suchu a bez nákladu je jízda stejná jako dřív.
   - **Pérování** je jen kresba: `Lean` ve `wheels3d.js` spočítá náklon auta, které řídí hráč, a shader (atribut `lean`) nakloní karoserii nad stojícími koly. Kouř od pneumatik a prach kreslí `moving.js`, otáčky a řazení počítá `engine()` v `ambience.js`. Test: `tools/smoke-jizda.js`.
   - Návrh, proč to tak je a co dál: `NAVRH-rizeni.md`. Test: `tools/smoke-drive.js`.
+- **Příběh, kapitola 2 (`story2.js`, `valka.js`):** `state.firm.story.ch = 2`, z menu `?nova&pribeh&kapitola=2` (rok začátku 1938), jinak naváže `goOn()` na dokončenou první, pokud ještě není rok 1945. Úkol s `fresh: true` počítá jen to, co přibylo od zadání (`story.base`). `saleStop()` zastaví prodej aut a autobusů, ptá se na něj `trucks.js`, `clone.js`, `swap.js` a `depotui.js`. Zprávy s datem jsou v `valka.js` (`NEWS`), každý údaj musí mít zdroj v `NAVRH-kapitola2.md`. Test `tools/smoke-valka.js`.
 - **Příběh (`story.js`, `sites.js`, okna `lab/world3d/story3.js`, jen 3D):** kapitola První republika, 28. 10. 1918 až 28. 10. 1938, 24 úkolů. Zakládá se v Nové hře (`?nova&pribeh`, `startStory()`), stav je v `state.firm.story`. Úkol v seznamu `TASKS` má `have()` (postup), `place()` (místo), `pay` (odměna v cenách roku 1930), `from` (rok), `can()` (jde na mapě splnit) a `after` (historie). Vidět jsou tři běžné úkoly a k nim rozestavěné stavby. `storyDaily()` běží jednou za herní den.
 - **Dotace (`subsidy.js`, jen Příběh):** `LINES` = skutečné tratě jako pořadí měst. `subRide()` volá `trucks.js` při každé výplatě za cestující, uzná úseky a vrátí násobek jízdného; `subsDaily()` řídí malou nabídku. Stav je v `state.firm.subs`. Zdroje: `NAVRH-drahy.md`. Test: `tools/smoke-dotace.js`.
 - **Měna (`currency.js`):** `czk()` vrací značku podle data (K, Kč, K, Kčs, Kč), do textů piš `120 + ' ' + czk()`, ne „Kč“ napevno. Částky se nepřepočítávají. Test: `tools/smoke-mena.js`.
@@ -540,7 +541,9 @@ src/           veškerý kód hry (jedna plochá složka)
 | `wire.js` | Trolej: náhled, stavba, odstranění. |
 | `crossing.js` | Závory na železničních přejezdech. |
 | `drive.js`, `driveui.js` | Ruční řízení z kabiny: jízda a návrat na trasu; tlačítka a klávesy. |
-| `story.js` | Příběh: úkoly starého výpravčího, odměny, konec kapitoly. |
+| `story.js` | Příběh: úkoly starého výpravčího, odměny, konec kapitoly, navázání na další. |
+| `story2.js` | Úkoly kapitoly 2 (Válka a obnova). |
+| `valka.js` | Pravidla kapitoly 2: kdy se neprodávají auta, zprávy, kolik se kam dovezlo. |
 | `subsidy.js` | Dotace na skutečné tratě a malé nabídky spojit dvě města. |
 | `currency.js` | Značka měny podle data a zprávy o její změně. |
 | `sites.js` | Velké stavby příběhu z dovezeného materiálu a jejich termíny. |

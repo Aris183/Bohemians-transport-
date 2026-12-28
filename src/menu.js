@@ -89,7 +89,7 @@ let testYear = 0;   // 0 = hráč nevybral: ve 3D světě 1970 (jezdí všechny 
 // Nová hra: nejdřív druh hry, jeho volby až na další obrazovce (aby seznam nebyl dlouhý).
 function showNewGame() {
   show('Nová hra', [
-    ['📖 Příběh <small>' + (flat ? 'jen ve 3D světě' : 'První republika, od roku 1918') + '</small>', () => showStory(), flat],   // úkoly a velké stavby (story.js)
+    ['📖 Příběh <small>' + (flat ? 'jen ve 3D světě' : 'dvě kapitoly, od roku 1918 nebo 1938') + '</small>', () => showStory(), flat],   // úkoly a velké stavby (story.js)
     ['🚂 Volná hra', () => showFreeGame()],
     ['🗺️ Skutečná mapa (Česko, Československo)', () => showCesko()],
     ['🧪 Testovací svět', () => showTestWorld()],
@@ -143,9 +143,10 @@ function showCesko() {
   ], 'Začít hru', () => (flat ? handlers.onNew({ ...real }) : go3d('nova&' + new URLSearchParams(real), ['▶ Začít tuhle hru na 2D mapě', () => { setFlat(true); handlers.onNew({ ...real }); }])));
 }
 // Příběh: skutečná mapa s úkoly, konkurence vypnutá. Obtížnost je předvolená Lehká, ať první kapitola nekončí bankrotem.
-const tale = { terrain: 'csr', diff: 'easy' };
+const tale = { terrain: 'csr', diff: 'easy', kapitola: '1' }, TALE_NOTE = { 1: 'Od roku 1918: rozjeď firmu a pomoz postavit velké stavby.', 2: 'Od října 1938: udrž města zásobená v těžkých letech. Začínáš s trojnásobkem peněz. Kapitola ještě není celá.' };
 function showStory() {
-  showSetup('Příběh: První republika', [
+  showSetup('Příběh', [
+    ['Kapitola', [['1', '1. První republika'], ['2', '2. Válka a obnova']], tale.kapitola, v => { tale.kapitola = v; }, v => TALE_NOTE[v]],
     ['Mapa', [['csr', 'Československo'], ['cesko', 'Jen Česko (menší)']], tale.terrain, v => { tale.terrain = v; }],
     ['Obtížnost', Object.entries(LEVELS).map(([k, q]) => [k, q.name]), tale.diff, v => { tale.diff = v; }, levelNote],
     ['Poruchy', Object.entries(BREAKDOWNS).map(([k, q]) => [k, cap(q.name)]), BREAKDOWNS[settings.breakdowns] ? settings.breakdowns : 'low', v => { settings.breakdowns = v; saveSettings(); }],

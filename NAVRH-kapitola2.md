@@ -1,6 +1,6 @@
 # Návrh: kapitola 2 – Válka a obnova (1938–1949)
 
-**Stav: čeká na schválení autora, nic z toho ve hře není.** Navazuje na `NAVRH-pribeh.md` (rozhodnutí: válka se nevynechává, vážně a věcně, bez bojů a bez oslavování, každý údaj se zdrojem).
+**Stav: schváleno 28. 12. 2026 v doporučené podobě** (konec 1949, budovy se jen dočasně uzavřou, auta o 20 % pomalejší do dřevoplynu). Krok 1 je ve hře od 0.253. Navazuje na `NAVRH-pribeh.md` (rozhodnutí: válka se nevynechává, vážně a věcně, bez bojů a bez oslavování, každý údaj se zdrojem).
 
 ## O čem kapitola je
 Hráč je pořád dopravce. Neválčí a nevozí nic pro armádu. Snaží se udržet města zásobená, když ubývá paliva a vozidel, a po válce pomáhá opravit, co se rozbilo.
@@ -48,6 +48,10 @@ Hráč je pořád dopravce. Neválčí a nevozí nic pro armádu. Snaží se udr
 | Plzeň: nálet na Škodovku 25. dubna 1945 | ověřit druhým zdrojem |
 | Tatra 81 na dřevoplyn (1940–1942) | [Wikipedie](https://www.wikipedia.org/wiki/Tatra_81) |
 | Trať mládeže: název od 1. dubna 1948, otevření konec října 1949 | [TASR](https://www.teraz.sk/slovensko/trat-mladeze-z-hronskej-dubravy-do-b/832196-clanok.html), [Spectator](https://spectator.sme.sk/politics-and-society/c/the-construction-of-the-railway-track-of-youth-ended-65-years-ago) |
+| Z pohraničí odešlo do konce roku 1938 přes 114 500 Čechů, 11 500 německých antifašistů a 7 000 Židů | [ČT24](https://ct24.ceskatelevize.cz/clanek/domaci/dva-dny-po-mnichovu-prisli-nemci-do-sudet-163387) |
+| Potravinové lístky od 1. října 1939, zrušené 1953 | [Soupis památek](https://www.soupispamatek.cz/arl-kcz/en/detail-kcz_un_auth-0024301-On-1-rijna-1939/) |
+| Uhlí na lístky | [Seznam Zprávy](https://www.seznamzpravy.cz/clanek/magazin-historie-protektorat-cechy-morava-bezny-zivot-271422) |
+| Zastavený prodej aut a autobusů | pravidlo hry, ne doložený předpis; ve hře se tak netvrdí |
 | Zatemnění: den a předpis v protektorátu | **nenalezeno**, do hry bez data |
 | Příděl paliva, kolik mostů a tratí bylo zničeno | **nenalezeno spolehlivě**, do hry žádná čísla |
 
