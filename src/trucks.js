@@ -1,5 +1,6 @@
 // Vozidla: nákladní auto (dřevo) a autobus (cestující). Obě žijí v state.trucks, autobus má type = 'bus'.
 // Nákup, trasa (odkud/kam) a chování. Vozidlo má vlastní stav (poloha, náklad, trasa, úkol).
+import { NO_SALE, saleStop } from './valka.js';
 import { lockBusy } from './locks.js';
 import { subRide } from './subsidy.js';
 import { czk } from './currency.js';
@@ -182,7 +183,7 @@ export function removeWagon(k, index = wagCount(k) - 1) {
 }
 export const buyEv = (d, cargo, m) => buyVehicle(d, cargo === 'bus' ? 'bus' : 'truck', cargo, m || evModel(cargo === 'bus' ? 'bus' : 'truck'));   // elektrické auto (na náklad cargo) nebo autobus; model m zadává jen Testovací svět
 function buyVehicle(d, type, cargo = 'wood', model = roadModel(type === 'bus' ? 'bus' : 'truck')) {
-  if (!model) return 'Elektrický model se ještě neprodává.';
+  if (saleStop() && !state.asCo) return NO_SALE; if (!model) return 'Elektrický model se ještě neprodává.';
   const bus = type === 'bus', price = modelPrice(model);
   if (!d) return 'Nejdřív postav <b>depo</b> a napoj ho silnicí.';
   if (state.money < price) return (bus ? 'Autobus' : 'Auto') + ' stojí ' + price + ' ' + czk() + ', nemáš dost peněz.';
@@ -418,10 +419,10 @@ const people = n => n === 1 ? 'cestujícího' : 'cestujících';
 // Údaje o autě pro panel: stáří v letech, rychlost v km/h, dosloužilé.
 export const truckAge = k => Math.floor((state.day - (k.built || 0)) / 360);
 export const truckKmh = k => Math.round((k.v || 0) / TRUCK_SPEED * TRUCK_KMH);
-export const isOld = k => truckAge(k) >= TRUCK_LIFE;
+export const isOld = k => truckAge(k) >= TRUCK_LIFE && !saleStop();
 // Jednou za rok: auto, kterému právě skončila životnost, ohlásí.
 export function checkTruckAges() {
-  const old = state.trucks.filter(k => !k.co && truckAge(k) === TRUCK_LIFE);
+  const old = saleStop() ? [] : state.trucks.filter(k => !k.co && truckAge(k) === TRUCK_LIFE);
   if (old.length) notify('Dosloužilá vozidla (' + TRUCK_LIFE + ' let): <b>' + old.map(vehName).join(', ') + '</b>. Brzy se začnou častěji porouchávat, zvaž jejich výměnu.');
 }
 

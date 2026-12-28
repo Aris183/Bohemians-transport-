@@ -1,5 +1,6 @@
 // Růst měst: město dostává nové domy a větší domy podle toho, co se do něj vozí. Dodávky patří do tří skupin (GROWTH_GROUPS a NEEDS v config.js) a v každé stačí jedna věc.
 // Další zboží se přidá řádkem v NEEDS a voláním noteTown.
+import { warGet } from './valka.js';
 import { B, N, T, DAY_TICKS, TOWN_R_MAX, TOWN_SIZES, NEEDS, GROWTH_GROUPS, GROWTH_DECAY, GROWTH_IDLE_DAYS, GROWTH_BASE_DAYS, GROWTH_MIN_DAYS, GROWTH_AMOUNT_CAP, GROWTH_AMOUNT_W, GROWTH_SIZE, GROWTH_NEW_HOUSE, BRICK_HOUSE } from './config.js';
 import { state, notify } from './state.js';
 import { crownAt } from './zones.js';
@@ -19,7 +20,7 @@ const groups = () => GROWTH_GROUPS.filter(g => inGroup(g).length);
 export function noteTown(id, need, n) {
   const t = state.towns.find(x => x.id === id); if (!t || !(n > 0)) return;
   if (state.asCo) { n *= rivalGrow(); if (!n) return; if (need === 'pax') t.rv = (t.rv || 0) + n; t.got = t.got || {}; t.got[need] = (t.got[need] || 0) + n; return; }   // odvezl to soupeř: město roste jen podle obtížnosti konkurence
-  t.got = t.got || {}; t.got[need] = (t.got[need] || 0) + n; siteGet(t.name, need, n);   // i na stavbu příběhu (sites.js)
+  t.got = t.got || {}; t.got[need] = (t.got[need] || 0) + n; siteGet(t.name, need, n); warGet(t.name, need, n);   // i na stavbu příběhu (sites.js)
 }
 // Kolik se potřeby dodalo v poslední době: tento měsíc + díl dřívějších měsíců (t.last se každý měsíc zmenšuje, takže stav neblikne).
 export const amountOf = (t, need) => ((t.got || {})[need] || 0) + GROWTH_DECAY * ((t.last || {})[need] || 0);

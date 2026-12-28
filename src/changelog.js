@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.253', d: '28. 12. 2026', name: 'Příběh: začíná 2. kapitola', items: [
+    'Kapitola <b>Válka a obnova</b> začíná v říjnu 1938. Naváže na dokončenou první, nebo ji zvolíš rovnou v menu Nová hra → Příběh.',
+    'Neválčíš a pro armádu nevozíš. Držíš města zásobená: první úkoly jsou lidé z pohraničí, jídlo a uhlí na zimu.',
+    'Od října 1939 do května 1945 se <b>neprodávají nová auta a autobusy</b>. Vlaky ano. Co koupíš předtím, tím jezdíš.',
+    'Dřevoplyn, zatemnění, poškozená místa a poválečná obnova přijdou v dalších verzích.',
+  ] },
   { v: '0.252', d: '28. 12. 2026', name: 'Sabotáž', items: [
     'Ve 3D světě můžeš pěšky dojít k vozidlu, zastávce, nádraží nebo depu soupeře a dát <b>🧨 Nastražit nálož</b>. Máš 15 sekund na útěk.',
     'Soupeř škodu zaplatí ze svého: vozidlo koupí znovu, zastávku nebo depo postaví znovu a linka mezitím stojí.',
