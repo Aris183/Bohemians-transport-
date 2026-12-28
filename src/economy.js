@@ -8,6 +8,7 @@ import { closeAirMonth, portsMonthCost, locksMonthCost } from './airecon.js';
 import { level, monthRate } from './difficulty.js';
 import { settings } from './settings.js';
 import { countTiles } from './world.js';
+import { foreignRoads } from './owner.js';
 import { book, closeMonth } from './finance.js';
 import { powerUpkeepTiles } from './power.js';
 import { closeVehicle, warnAhead, bookDetails } from './outlook.js';
@@ -19,7 +20,7 @@ export function syncPrices() { econ.factor = priceFactor(state.day, settings.inf
 export const running = () => RUNNING[settings.costs] || RUNNING.medium;
 export const runningOf = ev => { const r = running(); return ev ? { truck: Math.round(r.truck * EV.fix), perTile: Math.round(r.perTile * EV.tile * 10) / 10 } : r; };   // auto nebo autobus: elektrický (ev) má levnější provoz
 // Kolik polí silnice má hráč (do údržby se počítá i most). Silnice města (hodnota 2) se neplatí.
-export const roadTiles = () => countTiles(state.road, 1) + countTiles(state.bridge) - cityBridgeTiles() + countTiles(state.rail);
+export const roadTiles = () => countTiles(state.road, 1) + countTiles(state.bridge) - cityBridgeTiles() - foreignRoads() + countTiles(state.rail);
 // Měsíční náklad jednoho auta: pevná částka + ujetá pole za tento měsíc.
 // Vlak: pevná část = provoz auta × (TRAIN_RUN.base + TRAIN_RUN.perWagon × vagóny); část za ujetá pole roste s vagóny pomaleji (TRAIN_RUN.tileWagon).
 export const truckMonthCost = k => {

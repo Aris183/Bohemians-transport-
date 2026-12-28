@@ -8,7 +8,7 @@ import { yearOf } from './eras.js';
 const kc = n => Math.round(n).toLocaleString('cs-CZ') + ' ' + czk(), plural = (n, a, b, c) => n + ' ' + (n === 1 ? a : n > 1 && n < 5 ? b : c);
 let sure = null, buyer = 0;   // sure = nevratnější krok čeká na druhé klepnutí; buyer = komu prodat podíl vlastní firmy
 // ui = { h, btn, say, refresh } z interface.js
-export function showRivals(p, { h, btn, say, refresh }) {
+export function showRivals(p, { h, btn, say, refresh, show }) {
   const act = fn => () => { sure = null; say(fn()); refresh(); }, small = (box, html) => box.appendChild(h('small', html, 'rvt'));
   if (!rivalsOn()) { p.appendChild(h('div', '<b>🏢 Konkurence je v této hře vypnutá.</b><br><small>Zapneš ji v Nové hře (volba Konkurence). Starší uložené hry pokračují bez ní.</small>', 'full')); return; }
   const R = state.rivals, sold = ownSold(), all = [{ name: esc(firmName()), color: firmColor(), v: playerValue(), me: true }, ...R.firms.map(f => ({ name: f.name, color: f.color, v: rivalValue(f) }))].sort((a, b) => b.v - a.v), top = Math.max(1, ...all.map(q => q.v));
@@ -19,12 +19,13 @@ export function showRivals(p, { h, btn, say, refresh }) {
     box.style.borderLeftColor = f.color;
     box.appendChild(h('div', '<b>' + f.name + '</b> <small>od roku ' + yearOf(f.founded, state.startYear) + ' · ' + plural(cars, 'autobus', 'autobusy', 'autobusů') + '</small>'));
     small(box, 'Zisk za poslední rok: <b' + (yr < 0 ? ' class="neg"' : '') + '>' + kc(yr) + '</b> · ' + (f.money < 0 ? '<b class="neg">v mínusu ' + kc(-f.money) + '</b>' : 'v pokladně ' + kc(f.money)) + (f.loan ? ' · dluh ' + kc(f.loan) : ''));
-    f.lines.forEach(l => { const c = cutOf(l.a, l.b); small(box, '🚌 ' + lineName(l) + (c >= 0.01 && !controlled(f) ? ' · <b class="neg">bere ti ' + Math.round(c * 100) + ' % lidí</b>' : '')); });
+    f.lines.forEach(l => { const c = cutOf(l.a, l.b); small(box, '🚌 ' + lineName(l) + (l.ready === false ? ' <i>(staví se)</i>' : '') + (c >= 0.01 && !controlled(f) ? ' · <b class="neg">bere ti ' + Math.round(c * 100) + ' % lidí</b>' : '')); });
     if (!f.lines.length) small(box, 'Zatím nemá žádnou linku.');
     if (f.pct) small(box, 'Tvůj podíl: <b>' + f.pct + ' %</b>' + (controlled(f) ? ' (rozhoduješ, nekonkuruje ti)' : '') + ' · zaplaceno ' + kc(f.paid) + ' · minulý měsíc ti vyplatila ' + kc(f.div || 0));
     if (f.pct + STAKE.step >= 100) small(box, 'Posledních 10 % firmu převezme: zanikne a připadne ti asi ' + kc(takeoverCash(f)) + '.');
     const row = h('div', '', 'rvr'), pr = buyPrice(f), buy = btn('+10 % za ' + kc(pr), act(() => buyStake(f.id)), 'ok'); buy.disabled = state.money < pr; row.appendChild(buy);
     if (f.pct) row.appendChild(btn('−10 % za ' + kc(sellStakePrice(f)), act(() => sellStake(f.id))));
+    if (f.hq && show) row.appendChild(btn('📍 Sídlo', () => show(f.hq)));
     box.appendChild(row); p.appendChild(box);
   });
   // vlastní firma

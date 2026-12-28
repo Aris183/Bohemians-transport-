@@ -37,7 +37,7 @@ function on(v, list) {
 // Depo: vozidla, která v něm mají domov, se přestěhují do nejbližšího jiného, kam vede cesta. Když žádné není, firma depo hned postaví znovu na svoje náklady. Vrací text, nebo null = vozidel tu není.
 function moveOut(t) {
   const o = state.org[t.y][t.x], d = state.depots.find(q => q.x === o.x && q.y === o.y), mine = state.trucks.filter(k => k.home && k.home.x === o.x && k.home.y === o.y); if (!d || !mine.length) return null;
-  const others = state.depots.filter(q => q !== d && !!q.rail === !!d.rail && !q.air && !q.port && !q.heli); let to = null;
+  const others = state.depots.filter(q => q !== d && !q.co && !!q.rail === !!d.rail && !q.air && !q.port && !q.heli); let to = null;
   if (others.length) bfs(d.x, d.y, (x, y) => { to = others.find(q => q.x === x && q.y === y) || null; return !!to; }, !!d.rail);
   if (!to) { const c = d.rail ? COST.railDepot : COST.depot; spend(c, d.x, d.y, true, 'crash'); return { keep: true, text: 'poslední depo dostalo zásah a firma ho hned postavila znovu (' + kc(c) + ')' }; }
   mine.forEach(k => { k.home = { x: to.x, y: to.y }; if (!k.out) { k.x = to.x; k.y = to.y; } k.path = []; }); return { text: 'vozidla z depa (' + mine.length + ') se přestěhovala do depa na poli ' + to.x + ', ' + to.y };

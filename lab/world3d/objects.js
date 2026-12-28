@@ -5,6 +5,8 @@ import { state } from '../../src/state.js';
 import { heliportParts, industryModel, plantLv, renewModel, platformModel, stopModel, depotModel, airportParts, hqModel } from '../../src/cabtown.js';
 import { hqKey } from '../../src/hqart.js';
 import { signKey } from '../../src/stopsign.js';
+import { firmColor } from '../../src/hq.js';
+import { rivalHqs, coColor } from '../../src/rivalbuild.js';
 import { yearOf } from '../../src/eras.js';
 import { block, post, mark } from '../../src/cab3d.js';
 import { PADS } from '../../src/heli.js';
@@ -72,7 +74,7 @@ function heliport(b, st) {
   b.kind = KIND.stations; heliportParts().forEach(([dx, dy, md, turn], i) => b.model(once('hp' + i, () => compile(md, { kind: 'plant' })), X(dx), g, Y(dy), turn || 0));
   const px = X(1.9), pz = Y(0.86); b.beam(px, g, pz, px, g + 5.2, pz, 0.14, '#d8dade'); for (let i = 0; i < 4; i++) b.beam(px + i * 0.6, g + 5 - i * 0.12, pz, px + (i + 1) * 0.6, g + 4.88 - i * 0.12, pz, 0.62 - i * 0.1, i % 2 ? '#f2f2ea' : '#e0562e');
 }
-const stopMd = pax => { const own = signKey(yearOf(state.day, state.startYear)); return once('st' + pax + own, () => compile(stopModel(pax, own), { kind: 'plant', lay: f => f.n[2] > 0.9 ? LAY.concrete : LAY.plain })); }, depotMd = rail => once('dp' + rail, () => compile(depotModel(rail), { kind: 'house' }));
+const stopMd = (pax, col) => { const own = signKey(yearOf(state.day, state.startYear), col); return once('st' + pax + own, () => compile(stopModel(pax, own), { kind: 'plant', lay: f => f.n[2] > 0.9 ? LAY.concrete : LAY.plain })); }, depotMd = (rail, col) => once('dp' + rail + (col || ''), () => compile(depotModel(rail, col), { kind: 'house' }));   // col = barva firmy: hlava označníku, pruh nad vraty
 const bayAng = (x, y) => { const d = roadArms(x, y)[0] || [0, 1]; return Math.atan2(d[0], -d[1]); };   // zastávka u cesty míří k silnici
 // Tvar náhledu stavby (place.js): [model, natočení] pro zastávku a depo, ostatní jen zvýrazněná pole.
 export function ghostModels(g, plan) {
@@ -89,7 +91,7 @@ export function ghostSite(g, plan) {
 function station(b, st) {
   if (st.heli) return heliport(b, st);
   if (st.port) { const g = groundY(st.x + 1, st.y + 1); portParts(st).forEach(([x, y, ang, md], i) => b.model(once('port' + i, () => compile(md, { kind: 'plant' })), x * M, g, y * M, ang)); return; }   // tvary v src/ship3d.js
-  const pax = st.kind === 'pax' || !!st.pax, g = groundY(st.x + 0.5, st.y + 0.5), sm = stopMd(pax);
+  const pax = st.kind === 'pax' || !!st.pax, g = groundY(st.x + 0.5, st.y + 0.5), sm = stopMd(pax, coColor(st.co));
   if (st.air) return airport(b, st);
   if (st.rail) {
     const len = st.len || 1, yx = st.axis === 'y', n = st.tracks || 1, md = once('ns' + len, () => compile(platformModel(len), { kind: 'plant', lay: f => f.n[2] > 0.9 ? LAY.concrete : LAY.plain }));
@@ -106,10 +108,10 @@ export function objects(b, x0, y0, x1, y1) {   // b.kind = druh pro průhlednost
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (state.bld[y][x] === B.HOUSE && state.house[y][x]) house(b, x, y);
   sights(b, here); b.kind = KIND.industry; for (const [key, code] of INDS) for (const m of state.inds[key] || []) if (here(m)) { outlined(b, m); const z = SIZE[code] / 2; b.model(code === B.BORDER ? borderModel() : plantModel(code, plantLevel(code, m)), (m.x + z) * M, groundY(m.x + z, m.y + z), (m.y + z) * M, 0); }
   pitObjects(b, x0, y0, x1, y1);
-  b.kind = KIND.stations; { const q = state.firm.hq; if (q && here(q)) { outlined(b, q); const k = hqKey(q); b.model(once('hq' + k, () => compile(hqModel(k), { kind: 'plant' })), (q.x + 1) * M, groundY(q.x + 1, q.y + 1), (q.y + 1) * M, 0); } }   // sídlo firmy
+  b.kind = KIND.stations; for (const q of [state.firm.hq, ...rivalHqs()]) { if (q && here(q)) { outlined(b, q); const k = hqKey(q); b.model(once('hq' + k, () => compile(hqModel(k), { kind: 'plant' })), (q.x + 1) * M, groundY(q.x + 1, q.y + 1), (q.y + 1) * M, 0); } }   // sídlo firmy a sídla soupeřů
   for (const s of state.stations) if (here(s)) { if (!s.air && !s.heli && !s.rail) outlined(b, s, s.size || 1, s.sizeH); station(b, s); b.kind = KIND.stations; }
   for (const s of state.stations) if (s.more) for (const q of s.more) if (here(q)) { outlined(b, q, 1); station(b, { ...s, x: q.x, y: q.y, axis: q.axis, more: null }); b.kind = KIND.stations; }   // další pole rozšířené zastávky
-  for (const d of state.depots) if (!d.air && !d.heli && !d.port && here(d)) { const f = [[1, 0], [0, 1], [-1, 0], [0, -1]][d.face >= 0 ? d.face : 1]; b.kind = 0; stub(b, d.x, d.y, d.face, d.rail); b.kind = KIND.stations; outlined(b, d); b.model(depotMd(!!d.rail), (d.x + 0.5) * M, groundY(d.x + 0.5, d.y + 0.5), (d.y + 0.5) * M, angOf(...f)); }
+  for (const d of state.depots) if (!d.air && !d.heli && !d.port && here(d)) { const f = [[1, 0], [0, 1], [-1, 0], [0, -1]][d.face >= 0 ? d.face : 1]; b.kind = 0; stub(b, d.x, d.y, d.face, d.rail); b.kind = KIND.stations; outlined(b, d); b.model(depotMd(!!d.rail, coColor(d.co) || firmColor()), (d.x + 0.5) * M, groundY(d.x + 0.5, d.y + 0.5), (d.y + 0.5) * M, angOf(...f)); }
   b.kind = KIND.power; for (const s of state.subs) if (here(s)) outlined(b, s), b.model(substModel(), (s.x + 0.5) * M, groundY(s.x + 0.5, s.y + 0.5), (s.y + 0.5) * M, 0);
   for (const s of state.exports) if (here(s)) { outlined(b, s); const d = exportOut(s.x, s.y) || [1, 0]; b.model(substModel(), (s.x + 0.5) * M, groundY(s.x + 0.5, s.y + 0.5), (s.y + 0.5) * M, angOf(...d)); }
   for (const r of state.renew) if (here(r)) { outlined(b, r); const z = SIZE[RENEW[r.kind].code] / 2; b.model(rotorless(r.kind), (r.x + z) * M, groundY(r.x + z, r.y + z), (r.y + z) * M, r.kind === 'wind' ? 0.6 : 0); }

@@ -4,6 +4,7 @@ import { state } from '../../src/state.js';
 import { settings } from '../../src/settings.js';
 import { seeOf } from '../../src/seethrough.js';
 import { firmColor } from '../../src/hq.js';
+import { coColor } from '../../src/rivalbuild.js';
 import { stW, stH } from '../../src/world.js';
 import { S3, project } from './main.js';
 import { nameTags } from './ui.js';
@@ -24,7 +25,7 @@ function layout() {
   }
   list.sort((a, b) => a.rank - b.rank);
   for (const q of list) {
-    if (next.size >= MAX) break; const r = shown.get(q.s) || { e: box.appendChild(document.createElement('div')), html: '' }, html = iconOf(q.s) + ' ' + q.s.name; if (r.html !== html) { r.e.textContent = r.html = html; r.w = r.e.offsetWidth; }
+    if (next.size >= MAX) break; const r = shown.get(q.s) || { e: box.appendChild(document.createElement('div')), html: '' }, html = iconOf(q.s) + ' ' + q.s.name; if (r.html !== html) { r.e.textContent = r.html = html; r.w = r.e.offsetWidth; } const own = coColor(q.s.co) || ''; if (own !== r.own) { r.own = own; own ? r.e.style.setProperty('--f', own) : r.e.style.removeProperty('--f'); }
     const b = [q.x - r.w / 2 - 2, q.y - H - 4, q.x + r.w / 2 + 2, q.y]; if (taken.some(t => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1])) { if (!shown.has(q.s)) r.e.remove(); continue; } taken.push(b); r.X = q.X; r.Z = q.Z; r.h = q.h; next.set(q.s, r);
   }
   for (const [s, r] of shown) if (!next.has(s)) r.e.remove(); shown = next;

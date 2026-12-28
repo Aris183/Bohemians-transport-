@@ -49,7 +49,7 @@ const adReaches = (a, t, st) => Math.hypot(st.x - t.x, st.y - t.y) <= a.reach;
 export function adBoost(t, st) { const a = adOf(t); return a && adReaches(a, t, st) ? 1 + a.more : 1; }
 // Jaký díl zákazníků, které by konkurence hráči vzala mezi městy a a b, si kampaň vezme zpátky (0 až 1).
 export const adShield = (a, b) => { const p = adOf(a), q = adOf(b); return p || q ? Math.max(p ? p.shield : 0, q ? q.shield : 0) : 0; };
-export const adStops = (t, lv) => state.stations.filter(s => s.town === t.id && (s.kind === 'pax' || s.kind === 'rail') && adReaches(ADS[lv], t, s)).length;
+export const adStops = (t, lv) => state.stations.filter(s => !s.co && s.town === t.id && (s.kind === 'pax' || s.kind === 'rail') && adReaches(ADS[lv], t, s)).length;
 export const adEffect = lv => { const a = ADS[lv]; return '+' + Math.round(a.more * 100) + ' % lidí a pošty na tvých zastávkách do ' + a.reach + ' polí od středu, ' + months(a.days) + (state.rivals ? ', konkurenci vezme ' + Math.round(a.shield * 100) + ' % zákazníků, které ti přebírá' : ''); };
 export function advertise(t, lv) {
   const c = adCost(t, lv), n = '<b>' + t.name + '</b>', cur = adOf(t), a = ADS[lv];

@@ -2,6 +2,7 @@
 // Celá vozovka pak vede jedním směrem a má dva pruhy, takže se předjíždí bez čekání na protisměr (overtake.js). Dvě vedle sebe se ve 3D kreslí jako jedna čtyřproudová silnice.
 import { state } from './state.js';
 import { inMap, isPassable, roadJoined } from './world.js';
+import { roadOwner } from './owner.js';
 export const WAY = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 export const wayAt = (x, y) => (inMap(x, y) && state.way[y][x] && isPassable(x, y) ? state.way[y][x] : 0);
 const against = (w, dx, dy) => w > 0 && WAY[w - 1][0] === -dx && WAY[w - 1][1] === -dy;
@@ -10,7 +11,7 @@ export const mayGo = (x, y, dx, dy) => !against(state.way[y][x], dx, dy) && !aga
 // Nastaví směr na polích tahu (od prvního k poslednímu). Vrací počet polí, kterých se to týká.
 export function setWay(tiles) {
   const a = tiles[0], b = tiles[tiles.length - 1], d = WAY.findIndex(q => q[0] === Math.sign(b.x - a.x) && q[1] === Math.sign(b.y - a.y)); if (d < 0) return 0; let n = 0;
-  for (const t of tiles) if (inMap(t.x, t.y) && isPassable(t.x, t.y)) { state.way[t.y][t.x] = d + 1; n++; } if (n) changed(); return n;
+  for (const t of tiles) if (inMap(t.x, t.y) && isPassable(t.x, t.y) && !(roadOwner(t.x, t.y) > 0)) { state.way[t.y][t.x] = d + 1; n++; } if (n) changed(); return n;
 }
 // Klepnutí na jednosměrku: celý souvislý úsek stejného směru je zase obousměrný. Vrací počet polí.
 export function clearWay(t) {

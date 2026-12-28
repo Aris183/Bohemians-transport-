@@ -45,7 +45,7 @@ import { signalHolds, depotBlocked, trainPoints, holdText, oneWayGate, oneWayRou
 import { powerFactor, unpowered, powerNote, waitText } from './power.js';
 
 export const stationById = id => state.stations.find(s => s.id === id);
-export const stationsOf = (kind, rail) => state.stations.filter(s => s.kind === kind && !!s.rail === !!rail);   // rail = nádraží (vlaky), jinak zastávky (auta)
+export const stationsOf = (kind, rail) => state.stations.filter(s => !s.co && s.kind === kind && !!s.rail === !!rail);   // rail = nádraží (vlaky), jinak zastávky (auta)
 // Elektrická lokomotiva jezdí jen po kolejích s trolejí (world.js isWired).
 export const isElectric = k => isTrain(k) && locoOf(k).kind === 'electric';
 export const isBus = k => k.type === 'bus';

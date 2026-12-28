@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.247', d: '27. 12. 2026', name: 'Soupeř staví na mapě', items: [
+    'Konkurenční firma má na mapě <b>sídlo</b>, <b>zastávky</b> a <b>depo</b> ve své barvě. Staví postupně a platí to ze svých peněz.',
+    'Když mezi městy chybí cesta, postaví si <b>silnici</b> i <b>mosty</b>. Jezdit po nich smíš i ty.',
+    'Klepnutí na stavbu řekne, čí je. V Přehledu → Konkurence tě na sídlo zavede <b>📍 Sídlo</b>.',
+    'Soupeřovy stavby zbourat nejde. Když firmu celou koupíš, jsou tvoje.',
+    'Jeho autobusy na mapě ještě nejsou, přijdou v některé z příštích verzí. Konkurenci zapneš v Nové hře.',
+  ] },
   { v: '0.246', d: '27. 12. 2026', name: 'Okna bez tmavých obdélníků', items: [
     'V rozsvícených oknech a výlohách už v noci nejsou <b>tmavé obdélníky</b>. Svítí celé sklo.',
     'Dveře a brány domů, kostelů a zámků už nevedou přes okna. Nad vchodem do gotického kostela je kamenný oblouk.',

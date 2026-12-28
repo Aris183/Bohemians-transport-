@@ -19,7 +19,7 @@ const sides = l => [Math.max(...l.map(q => q.x)) - Math.min(...l.map(q => q.x)) 
 export const fits = l => l.length <= PARTS && Math.max(...sides(l)) <= SIDE;
 // Vozidlo, které jezdí mezi zastávkami a a b: ty se spojit nesmí, zůstalo by bez trasy.
 export const between = (a, b) => state.trucks.find(k => (k.orders || []).some(o => o.id === a.id) && k.orders.some(o => o.id === b.id));
-export const sameKind = (s, pax) => roadStop(s) && (s.kind === 'pax') === pax;
+export const sameKind = (s, pax) => roadStop(s) && (s.kind === 'pax') === pax && (s.co || 0) === (state.asCo || 0);
 // Které z hotových zastávek list se spojí do jedné i s novými poli fresh: první je ta největší (její jméno zůstane).
 export function mergeable(list, fresh) {
   const out = []; let l = fresh.slice(); for (const s of [...list].sort((a, b) => stopTiles(b).length - stopTiles(a).length || a.id - b.id)) { const n = l.concat(stopTiles(s)); if (fits(n) && !out.some(q => between(q, s))) { out.push(s); l = n; } }

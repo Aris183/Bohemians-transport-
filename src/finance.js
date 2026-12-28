@@ -8,7 +8,7 @@ export const newFin = () => ({ cur: {}, hist: [], total: {} });   // cur = běž
 export const HIST_MONTHS = 12;
 
 export function book(cat, amount) {
-  if (!amount) return;
+  if (!amount || state.asCo) return;   // stavba soupeře (owner.js) do účetnictví hráče nepatří
   const f = state.fin || (state.fin = newFin());
   f.cur[cat] = (f.cur[cat] || 0) + amount; f.total[cat] = (f.total[cat] || 0) + amount;
 }
