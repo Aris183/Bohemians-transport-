@@ -45,7 +45,10 @@ dummy.rotation.order = 'YXZ';
 export function lampParts(mv) {   // mv = Moving: přidá síť světel a záře kolem nich; kruh se kreslí jen z přední strany, zezadu semafor nesvítí
   mv.lamp = mv.make(new CircleGeometry(0.5, 16), new MeshBasicMaterial({ fog: false }), 16); mv.halo = mv.make(new CircleGeometry(0.95, 18), new MeshBasicMaterial({ fog: false, transparent: true, opacity: 0.28, depthWrite: false }), 16); mv.lamp.castShadow = mv.halo.castShadow = false;
 }
+// Nad 40 semaforů se barvy počítají jen 5× za vteřinu (počet semaforů × vlaků je znát), po stavbě, přepnutí semaforu nebo změně přiblížení hned.
 export function lampTick(mv, rig) {
+  let key = state.signals.length + Math.round(Math.log2(rig ? rig.d : 75) * 12) * 7919; for (const s of state.signals) key = Math.imul(key, 31) + s.x * 7 + s.y * 1009 + s.type.length * 64 + (s.dir || 0) | 0;
+  if (key === mv.lampKey && ++mv.lampN % 4 && state.signals.length > 40) return; if (key !== mv.lampKey) { mv.lampKey = key; mv.lampN = 0; }
   let n = 0; if (state.signals.length) {
     const far = Math.max(1, Math.min(4.5, (rig ? rig.d : 75) / 95)), out = 0.24 + 0.27 * far, m = mv.room('lamp', state.signals.length * 2), h = mv.room('halo', state.signals.length * 2); dummy.scale.setScalar(far);   // z dálky větší, aby šla barva poznat
     for (const s of state.signals) { const L = signalLights(s), path = isPathSignal(s); for (const p of signalSpots(s)) { const l = L.find(q => q.mv === p.mv), g = !!l && l.green; dummy.rotation.set(-LEAN, Math.atan2(-p.dx, -p.dz), 0); dummy.position.set(p.x - p.dx * out, p.y + (path ? ROUND : HEAD + (g ? 0.75 : 1.95)), p.z - p.dz * out); dummy.updateMatrix(); col.set(g ? GREEN : RED); m.setMatrixAt(n, dummy.matrix); m.setColorAt(n, col); h.setMatrixAt(n, dummy.matrix); h.setColorAt(n++, col); } }

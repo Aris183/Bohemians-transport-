@@ -19,3 +19,12 @@ export class AutoQuality {
     return null;
   }
 }
+// Kolik snímků kreslit: displej 120 nebo 144 Hz si o ně říká dvakrát častěji, než je třeba, a telefon se zbytečně hřeje. Rychlý displej proto dostane zhruba 60 snímků,
+// úsporný režim nebo zastavená hra s klidnou kamerou 30. Displeje 60 a 90 Hz kreslí každý snímek (vynechání by u 90 Hz dalo jen 45). Vrací, jestli se má tenhle snímek kreslit.
+export class Pace {
+  constructor() { this.raw = 0; this.last = 0; this.hz = 1000 / 60; }   // hz = obvyklý odstup snímků displeje v ms
+  take(t, slow) {
+    const d = t - this.raw; this.raw = t; if (d > 0 && d < 60) this.hz += (d - this.hz) * 0.1; const goal = slow ? 1000 / 30 : this.hz < 9.5 ? 1000 / 60 : 0;
+    if (goal && t >= this.last && t - this.last < goal - this.hz * 0.5) return false; this.last = t; return true;
+  }
+}
