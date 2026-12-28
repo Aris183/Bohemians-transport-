@@ -17,6 +17,7 @@ export const LINES = [
   { id: 'myjava', from: 1929, towns: ['Myjava', 'Nové Mesto nad Váhom'], after: 'Republika potřebovala spojit Moravu se Slovenskem. Trať z Veselí nad Moravou otevřeli celou 1. září 1929.' },
   { id: 'handlova', from: 1931, towns: ['Handlová', 'Turčianske Teplice'], after: 'Horskou trať z Handlové do Horní Štubně otevřeli 20. prosince 1931.' },
   { id: 'hnilec', from: 1936, towns: ['Brezno', 'Gelnica'], after: 'Trať z Červené Skaly do Margecan jezdí celá od 26. července 1936. Do kopce se otočí v Telgártské smyčce.' },
+  { id: 'mladez', from: 1948, towns: ['Zvolen', 'Banská Štiavnica'], after: 'Trať mládeže z Hronské Dúbravy do Banské Štiavnice otevřeli na konci října 1949.' },
 ];
 export const OFFERS = 2, FARE = 2;   // kolik tratí okno ukazuje; dvojnásobné jízdné
 const YEAR = 360, PAIR_DAYS = 720, REST = 60, NEAR = [12, 45];   // malá nabídka platí dva roky, další přijde za dva měsíce; vzdálenost měst v polích
