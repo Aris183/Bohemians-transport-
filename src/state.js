@@ -27,6 +27,7 @@ export const state = {
   bomb: null, booms: [],   // nastražená nálož a právě bouchnuté (sabotaz.js); neukládá se
   redMonths: 0,     // kolik měsíců po sobě je firma v mínusu (po BANKRUPT_MONTHS bankrot)
   diff: 'hard',     // obtížnost (difficulty.js); novou hru nastaví startLevel()
+  stress: null,     // zátěžová zkouška (stress.js) { want, n }; taková hra se neukládá
   bankrupt: false,  // true = firma zkrachovala, hra skončila
   notice: null,     // důležitá zpráva ze simulace pro hráče (rozhraní ji ukáže a smaže)
   // ovládání: mode = zvolený nástroj, ghost = náhled stavby, truckSel = vybrané auto, infoSel = budova s otevřeným panelem
@@ -44,7 +45,7 @@ export const state = {
 export function resetGame() {
   Object.assign(state, {
     money: START_MONEY, loan: 0, day: 0, startYear: START_YEAR, tick: 0, speedIndex: 0, acc: 0, redMonths: 0, lastCosts: null, fin: { cur: {}, hist: [], total: {} }, powerRule: true, powerFrom: STEAM_END, badGates: [], rivals: null, firm: { name: '', logo: 0, color: 0, hq: null, log: [] }, bankrupt: false, notice: null, jump: null, walk: null, bomb: null, booms: [],
-    diff: 'hard', real: null, dams: null, walls: null, keepClear: {}, mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, holeSel: null, bridgePlan: null, pops: [], hudDirty: true, redraw: true,
+    diff: 'hard', stress: null, real: null, dams: null, walls: null, keepClear: {}, mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, holeSel: null, bridgePlan: null, pops: [], hudDirty: true, redraw: true,
   });
 }
 

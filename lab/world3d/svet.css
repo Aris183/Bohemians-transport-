@@ -120,3 +120,4 @@ body.rect :is(#p0, #p1, #p2, #p3) { visibility: hidden; }
 .herog { display: flex; flex-wrap: wrap; gap: 5px; } .herog button { flex: 0 1 auto !important; padding: 6px 10px !important; }
 @media (max-height: 480px), (max-width: 480px) { .herotop canvas { width: 97px !important; height: 140px !important; } }
 #ov .about p { margin: 0 0 9px; } #ov .about a { display: inline; padding: 0; border: 0; background: none; color: #9fd0f0; text-decoration: underline; }
+#ov .probe { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.3; } #ov .probe td { padding: 2px 6px 2px 0; vertical-align: top; } #ov .probe td:first-child { white-space: nowrap; opacity: .8; }

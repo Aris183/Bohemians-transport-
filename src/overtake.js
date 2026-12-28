@@ -35,7 +35,7 @@ export function startPass(k, lead, max) {
   if (jam || (still && !(lead.wait > 5 || lead.broken > 5 || beside))) return false;
   const ratio = still ? 0 : Math.max(lead.v, modelOf(lead).speed * roadGrip()) / max; const lane2 = oneWayFor(k, 24); if (ratio > (lane2 ? 0.95 : 0.87)) return false;
   // všechna auta v pruhu před ním: předjede celou řadu, za kterou se vejde
-  const near = []; for (const v of state.trucks) if (v !== k && onRoad(v) && Math.abs(v.x - k.x) < 24 && Math.abs(v.y - k.y) < 24) near.push([v, see(k, v)]);
+  const near = []; for (const v of state.trucks) if (Math.abs(v.x - k.x) < 24 && Math.abs(v.y - k.y) < 24 && v !== k && onRoad(v)) near.push([v, see(k, v)]);
   const L = lenOf(k), row = near.filter(([v, q]) => q.rel === 0 && q.across < 0.3 && q.along > 0 && !(v.side > 0.5)).sort((a, b) => a[1].along - b[1].along);
   let D = 0; for (const [v, q] of row) { if (D && q.along - lenOf(v) / 2 - 0.3 > D + L / 2) break; if (!still && v !== lead && !v.v) return false; if (still && v !== lead && !parked(v) && !(v.queue > 0)) return false; D = q.along + (lenOf(v) + L) / 2 + 0.35; if (D > (lane2 ? 12 : 7)) return false; }
   if (!D) return false; const way = Math.hypot(end.x - k.x, end.y - k.y), yard = still && way > D && way < D + 3 && inYard(end.x, end.y), need = beside ? way + 0.3 : Math.min(D / (1 - ratio) + SHIFT, yard ? way + 0.3 : 1e9); const one = lane2 >= need; if (need > (one ? 22 : MAX) || !clearRoad(k, need, beside || yard, one)) return false;   // one = celé předjíždění se vejde na jednosměrku: levý pruh je volný vždy
@@ -51,7 +51,7 @@ export function startPass(k, lead, max) {
 // Po každém kroku: kdo je v protisměru, zařadí se, jakmile je vedle něj volno. sp = ujetá dráha.
 export function steerPass(k, sp) {
   if (!k.pass && !k.side) return; const L = lenOf(k); let busy = false;
-  for (const v of state.trucks) { if (v === k || !onRoad(v) || offRoad(v)) continue; const q = see(k, v), h = (L + lenOf(v)) / 2; if (v.side > 0.5) { if (q.rel === 2 && q.across < 0.3 && Math.abs(q.along) < h + 0.3) { busy = true; break; } continue; } if (q.rel === 0 && q.across < 0.3 && (v.id === k.pass ? q.along > -h - 0.12 && q.along < 6 : q.along > -h - 0.12 && q.along < h + 0.3)) { busy = true; break; } }
+  for (const v of state.trucks) { if (Math.abs(v.x - k.x) > 9 || Math.abs(v.y - k.y) > 9 || v === k || !onRoad(v) || offRoad(v)) continue; const q = see(k, v), h = (L + lenOf(v)) / 2; if (v.side > 0.5) { if (q.rel === 2 && q.across < 0.3 && Math.abs(q.along) < h + 0.3) { busy = true; break; } continue; } if (q.rel === 0 && q.across < 0.3 && (v.id === k.pass ? q.along > -h - 0.12 && q.along < 6 : q.along > -h - 0.12 && q.along < h + 0.3)) { busy = true; break; } }
   if (!busy) k.pass = 0; const want = k.pass || busy ? 1 : 0, s = (k.side || 0) + (want ? 1 : -1) * sp / SHIFT; k.side = Math.max(0, Math.min(1, s)); if (!k.pass && !k.side) { delete k.pass; delete k.side; }
 }
 // Auto se chce na místě otočit zpátky (z konečné), ale pruh, do kterého by přejelo, je obsazený: vyjede ve svém dnešním pruhu a zařadí se až za stojícím autem.

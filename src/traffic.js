@@ -434,7 +434,9 @@ export function checkCrashes() {
   const trains = state.trucks.filter(k => k.out && isTrain(k));
   if (trains.length < 2) return;
   const pts = trains.map(k => trainPoints(k).filter(p => state.bld[Math.round(p.y)][Math.round(p.x)] !== B.RDEPOT));   // v depu se vlaky nesrážejí
+  const box = pts.map(l => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const p of l) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); } return [x0 - CRASH_DIST, y0 - CRASH_DIST, x1 + CRASH_DIST, y1 + CRASH_DIST]; });
   for (let a = 0; a < trains.length; a++) for (let b = a + 1; b < trains.length; b++) {
+    if (box[a][0] > box[b][2] || box[b][0] > box[a][2] || box[a][1] > box[b][3] || box[b][1] > box[a][3]) continue;   // vlaky daleko od sebe
     let hit = null;
     for (const p of pts[a]) { for (const q of pts[b]) if (Math.hypot(p.x - q.x, p.y - q.y) < CRASH_DIST) { hit = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }; break; } if (hit) break; }
     if (!hit) continue;

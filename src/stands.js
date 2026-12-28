@@ -67,5 +67,5 @@ export const inYard = (x, y) => { const b = state.bld[y][x]; if (!isStationBld(b
 // Smí auto k zastavit vedle stojícího auta v (na poli, kde k končí)? Vedle v nesmí nikdo stát ani tam mířit a obě se tam musí vejít.
 export function besideFree(k, v, len) {
   const e = k.path[k.path.length - 1]; if (!e || Math.hypot(e.x - v.x, e.y - v.y) > 0.6 || v.side > 0.5 || len > 1.5) return false;
-  return !state.trucks.some(w => w !== k && w !== v && onRoad(w) && (w.pass === v.id || (Math.abs(w.x - e.x) < 0.6 && Math.abs(w.y - e.y) < 0.6 && !w.path.length)));
+  return !state.trucks.some(w => (w.pass === v.id || (Math.abs(w.x - e.x) < 0.6 && Math.abs(w.y - e.y) < 0.6 && !w.path.length)) && w !== k && w !== v && onRoad(w));
 }
