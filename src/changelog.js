@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.254', d: '28. 12. 2026', name: 'Příběh: dřevoplyn a zatemnění', items: [
+    'Ve 2. kapitole je od března 1940 <b>palivo na příděl</b>: auta a autobusy jezdí o 20 % pomaleji. Vlaky ne.',
+    'Dovez dřevo na nákladní zastávku do 4 polí od svého silničního depa. Za každých 10 kusů se jedno vozidlo přestaví na <b>dřevoplyn</b> a jede zase naplno. Na zádi má pak kotel.',
+    '<b>Zatemnění</b> od listopadu 1939 do května 1945: v noci nesvítí okna ani lampy a vozidla mají jen slabá světla.',
+    'Nový úkol Auta na dřevo.',
+  ] },
   { v: '0.253', d: '28. 12. 2026', name: 'Příběh: začíná 2. kapitola', items: [
     'Kapitola <b>Válka a obnova</b> začíná v říjnu 1938. Naváže na dokončenou první, nebo ji zvolíš rovnou v menu Nová hra → Příběh.',
     'Neválčíš a pro armádu nevozíš. Držíš města zásobená: první úkoly jsou lidé z pohraničí, jídlo a uhlí na zimu.',

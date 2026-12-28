@@ -1,4 +1,5 @@
 // Horní lišta, tlačítka dole (hlavní nabídka a podnabídka Cesty), panel náhledu stavby, panely nahoře (budova, auto, banka, výběr mostu).
+import { fuelNote } from './valka.js';
 import { czk } from './currency.js';
 import { drawOrders, initOrdersUI, openOrders, ordersKey, ordersLeft, ordersOpen } from './ordersui.js';
 import { mates, routeProblem, skipTo } from './orders.js';
@@ -404,7 +405,7 @@ function truckDetails(k) {
   const r = runningOf(isEv(k)), age = truckAge(k), old = isOld(k);
   return [
     (isTrain(k) ? '🚂 <b>' + truckKmh(k) + ' km/h</b> · ' + wagText(wagCount(k)) + ' · naloženo ' + trainLoad(k) + '/' + capOf(k): isBus(k) ? (k.heli ? '🚁 <b>' : k.ship ? '⛴️ <b>' : k.air ? '✈️ <b>' : '🚌 <b>') + truckKmh(k) + ' km/h</b> · cestujících ' + (k.load || 0) + '/' + capOf(k) : (k.ship ? '🚢' : isMail(k) ? '✉️' : isPlanks(k) ? '🚛' : '🚚') + ' <b>' + truckKmh(k) + ' km/h</b> · náklad ' + (isMail(k) ? 'pošty ' : isPlanks(k) ? 'prken ' : '') + (k.load || 0) + '/' + capOf(k)) + (k.ship ? '' : ' · stav ' + condBar(k.cond ?? 100)),
-    ...(isEv(k) ? [batLine(k)] : []),
+    ...(isEv(k) ? [batLine(k)] : []), ...(fuelNote(k) ? [fuelNote(k)] : []),
     (old ? '⚠️ <b class="neg">' : '') + 'Stáří ' + years(age) + ' z ' + TRUCK_LIFE + (old ? ' – dosloužilé</b>' : '') + (k.ship ? '' : ' · poruch ' + (k.breaks || 0) +
       (k.air || k.heli ? '' : wearRule().wear ? ' · <small>servis sám pod ' + SERVICE_AT + ' % (' + COST.service + ' ' + czk() + ')</small>' : ' · <small>poruchy vypnuté</small>')),
     'Ujeto ' + Math.round(k.odo || 0) + ' polí · provoz ' + Math.round(r.truck * (k.air || k.heli || k.ship ? modelOf(k).run || 4 : (modelOf(k) || {}).run || 1)) + ' ' + czk() + '/měs.' + (r.perTile ? ' + ' + (Math.round(r.perTile * ((modelOf(k) || {}).tile || 1) * 10) / 10).toLocaleString('cs-CZ') + ' ' + czk() + '/pole' : '') + ' (tento měsíc ' + truckMonthCost(k) + ' ' + czk() + ')' + (!isTrain(k) && !k.air && !k.heli && weatherInfo().slow > 0 ? '<br>❄️ Sníh na silnici: o <b>' + weatherInfo().slow + ' %</b> pomaleji' : ''),
