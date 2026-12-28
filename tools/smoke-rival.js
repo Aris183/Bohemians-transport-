@@ -60,7 +60,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
     s.rivals.paper = true;   // tady se nejezdí, výsledek linek je odhad
     s.trucks = s.trucks.filter(k => !k.co && !k.heli && !k.air && !k.ship && !(k.type === 'bus' && k.orders.length > 2));   // vrtulník, loď a autobusy se společnou trasou by mezi městy 2 a 3 dělaly obsluhu
     const f = s.rivals.firms[0], stop = id => s.stations.find(q => q.kind === 'pax' && !q.air && P.catchment(q.x, q.y, 1, 1).town === id), a = stop(1), c = stop(2);
-    out.lines = f.lines.filter(l => l.kind !== 'truck').length; const share = () => (f.lines.find(l => l.a === 1 && l.b === 2) || { share: 0 }).share;
+    out.lines = f.lines.filter(l => !l.cargo).length; const share = () => (f.lines.find(l => l.a === 1 && l.b === 2) || { share: 0 }).share;
     T.buyBus(s.depots.find(d => !d.rail && !d.air)); const k = s.trucks[s.trucks.length - 1]; k.orders = [{ id: a.id }, { id: c.id }];
     const play = good => { for (let i = 0; i < 60; i++) { P.dailyPassengers(); if (good) { a.pax = {}; c.pax = {}; } } s.day += 30; R.rivalsMonthly(); f.crisis = 0; f.mood = 1; f.money = Math.max(f.money, 30000); };   // good = všichni hned odjedou, jinak nikdo
     for (let i = 0; i < 14; i++) play(false); out.badCut = R.cutOf(1, 2); out.stop = R.rivalStopLine(a).length; out.town = R.rivalTownLines(s.towns[0]).length;

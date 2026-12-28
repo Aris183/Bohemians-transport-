@@ -4,6 +4,7 @@
 import { B } from './config.js';
 import { state } from './state.js';
 import { inMap, isRailPassable, isPassable, railJoined, roadJoined, railLaneAxis, laneAxis, doorFaces, dgLinks } from './world.js';
+import { railOwner } from './owner.js';
 
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]], keyOf = t => t.x + ',' + t.y;
 // Koleje a silnice mají stejná pravidla, liší se jen tímhle. track = pole, které se umí spojovat s rovnými sousedy. Depo sem nepatří: má jediná vrata a spojí se vždy s tím, na co míří. Zastávka u cesty taky ne: vjíždí se do ní ze všech přilehlých silnic.
@@ -48,7 +49,7 @@ export const joinRails = (line, laid) => joinLine(line, laid, RAIL), joinRoads =
 // Skončí tah jedno pole vedle hotové silnice nebo koleje, aniž se s ní spojí? (nápověda v náhledu, před stavbou) free(x, y) = na poli zatím nic není a postavit tam jde. Klepnutí na jedno pole: jen když se nespojí s ničím.
 export function nearMiss(line, road, free) {
   const K = road ? ROAD : RAIL, near = tips(line, (x, y) => free(x, y) || isTrack(K, x, y)).filter(([t, d]) => free(t.x, t.y) && isTrack(K, t.x + d[0], t.y + d[1]));
-  const miss = near.filter(([t, d, strict]) => { const l = K.lane(t.x + d[0], t.y + d[1]); return (!l || l === (d[0] ? 'x' : 'y')) && !faces(t.x + d[0], t.y + d[1], ...d, strict, K); });
+  const miss = near.filter(([t, d, strict]) => { const l = K.lane(t.x + d[0], t.y + d[1]); return !(K === RAIL && railOwner(t.x + d[0], t.y + d[1])) && (!l || l === (d[0] ? 'x' : 'y')) && !faces(t.x + d[0], t.y + d[1], ...d, strict, K); });
   return line.length === 1 ? miss.length > 0 && !SIDES.some(d => faces(line[0].x + d[0], line[0].y + d[1], ...d, true, K)) : miss.length > 0;
 }
 // Nádraží p (plán z planStation): koleje se spojí podél, na koncích čelně s tratí a u širokého nádraží s rozjezdy (sloupec koleje napříč). Dvě tratě, které tudy už vedly odděleně, zůstanou oddělené.

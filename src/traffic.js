@@ -8,6 +8,7 @@ import { state, notify } from './state.js';
 import { N, NY, B, COST, wagonLen, vehGap, locoLen } from './config.js';
 import { bfs } from './pathfinding.js';
 import { inMap, isRailPassable, dgLinks, railJoined } from './world.js';
+import { railOwner } from './owner.js';
 import { effWagons, locoOf, isTrain, vehName, trainRoute } from './trucks.js';
 import { signalType, isPathSignal, isEntry, isExit, controls, wrongWay } from './signals.js';
 import { book } from './finance.js';
@@ -385,6 +386,7 @@ const ARROW = ' Šipka ukazuje směr, pro který platí.';
 // Proč na poli semafor stát nemůže (null = může): jen obyčejná kolej, která má právě dva konce – rovná, šikmá i oblouk.
 export function signalSpot(x, y) {
   if (!inMap(x, y) || !state.rail[y][x] || state.bld[y][x] || state.bridge[y][x] || state.tunnel[y][x] || state.road[y][x]) return 'Semafor jde jen na obyčejnou kolej (ne na nádraží, depo, most, tunel ani přejezd).';
+  if (railOwner(x, y)) return 'Tahle kolej patří jiné firmě, semafor na ni dát nemůžeš.';
   const l = trackLinks(x, y);
   if (l.length !== 2 || l[0][0] * l[1][0] + l[0][1] * l[1][1] > 0) return 'Semafor nejde na výhybku, křížení ani na konec koleje. Dej ho aspoň o pole dál.';
   return l.some(d => d[0] && d[1] && crossed(x, y, d)) ? 'Tady se kříží dvě šikmé koleje. Dej semafor aspoň o pole dál.' : null;

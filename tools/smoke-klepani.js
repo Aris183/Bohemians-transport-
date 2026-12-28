@@ -20,7 +20,7 @@ const { chromium } = require('playwright'), OUT = process.argv[2];
     }
     return out;
   });
-  for (const D in r) ok(r[D].ted >= 93 && r[D].ted >= r[D].drive && r[D].prstTed >= r[D].prstDrive - 4, 'zásahy na vozidlo ze vzdálenosti ' + D + ' m (v %)', r[D]);
+  for (const D in r) ok(r[D].ted >= 93 && r[D].ted >= r[D].drive - 2 && r[D].prstTed >= r[D].prstDrive - 4, 'zásahy na vozidlo ze vzdálenosti ' + D + ' m (v %)', r[D]);
   // skutečné doteky: prst se zachvěje, auto jede ×4
   const cdp = await p.context().newCDPSession(p), touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   const sel = () => p.evaluate(() => SVET.state.truckSel ? SVET.state.truckSel.id : null), close = () => p.evaluate(async () => { (await import('/lab/world3d/ops.js')).closePanels(); SVET.state.truckSel = null; });

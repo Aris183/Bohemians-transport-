@@ -2,6 +2,7 @@
 import { N, NY, T, B, SIZE, bldH, isStationBld, isRoadBld, isRailBld, nearOf } from './config.js';
 import { state } from './state.js';
 import { doomed, crownAt } from './zones.js';
+import { railOwner } from './owner.js';
 
 export const inMap = (x, y) => x >= 0 && y >= 0 && x < N && y < NY;
 // Kolik polí mřížky není prázdných (only = jen pole s touto hodnotou). Obyčejná smyčka: volá se na celou mapu každý měsíc.
@@ -198,6 +199,7 @@ export function isCut(x, y, dx, dy, road) { const r = state.cut[dy < 0 ? y - 1 :
 export function railJoined(x, y, dx, dy, lane = railLaneAxis(x, y)) {
   const a = x + dx, b = y + dy;
   if (!inMap(a, b) || !isRailPassable(a, b) || !isRailPassable(x, y) || state.rail[b][a] === 2 || state.rail[y][x] === 2 || isCut(x, y, dx, dy)) return false;
+  if (state.rivals && state.rivals.rails && railOwner(x, y) !== railOwner(a, b)) return false;   // koleje dvou firem se nespojí (owner.js)
   const ax = dx ? 'x' : 'y'; if (lane && lane !== ax) return false;   // na most, do tunelu, na nádraží a na svah jen po jejich ose
   const other = railLaneAxis(a, b); if (other && other !== ax) return false;
   if ((isRamp(x, y) || isRamp(a, b) || isWallRamp(x, y) || isWallRamp(a, b)) && edgeLevel(x, y, dx, dy) !== edgeLevel(a, b, -dx, -dy)) return false;   // násep a kolej vedle v jiné výšce nenavazují

@@ -4,6 +4,7 @@ import { state } from './state.js';
 import { STAKE, RIVAL_LEVELS, rivalsOn, rivalValue, playerValue, controlled, lineName, cutOf, buyPrice, sellStakePrice, takeoverCash, buyStake, sellStake, ownSold, ownPrice, backPrice, whyNotSellOwn, sellOwn, buyBack, buyers, ownerName, inNeed } from './rivals.js';
 import { firmName, firmColor, esc } from './hq.js';
 import { yearOf } from './eras.js';
+import { mark } from './rivalinfo.js';
 
 const kc = n => Math.round(n).toLocaleString('cs-CZ') + ' ' + czk(), plural = (n, a, b, c) => n + ' ' + (n === 1 ? a : n > 1 && n < 5 ? b : c);
 let sure = null, buyer = 0;   // sure = nevratnější krok čeká na druhé klepnutí; buyer = komu prodat podíl vlastní firmy
@@ -19,7 +20,7 @@ export function showRivals(p, { h, btn, say, refresh, show }) {
     box.style.borderLeftColor = f.color;
     box.appendChild(h('div', '<b>' + f.name + '</b> <small>od roku ' + yearOf(f.founded, state.startYear) + ' · ' + plural(cars, 'vozidlo', 'vozidla', 'vozidel') + '</small>'));
     small(box, 'Zisk za poslední rok: <b' + (yr < 0 ? ' class="neg"' : '') + '>' + kc(yr) + '</b> · ' + (f.money < 0 ? '<b class="neg">v mínusu ' + kc(-f.money) + '</b>' : 'v pokladně ' + kc(f.money)) + (f.loan ? ' · dluh ' + kc(f.loan) : ''));
-    f.lines.forEach(l => { const c = cutOf(l.a, l.b); small(box, (l.kind === 'truck' ? '🚚 ' : '🚌 ') + lineName(l) + (l.ready === false ? ' <i>(staví se)</i>' : '') + (c >= 0.01 && !controlled(f) ? ' · <b class="neg">bere ti ' + Math.round(c * 100) + ' % lidí</b>' : '')); });
+    f.lines.forEach(l => { const c = cutOf(l.a, l.b); small(box, mark(l) + lineName(l) + (l.ready === false ? ' <i>(staví se)</i>' : '') + (c >= 0.01 && !controlled(f) ? ' · <b class="neg">bere ti ' + Math.round(c * 100) + ' % lidí</b>' : '')); });
     if (!f.lines.length) small(box, 'Zatím nemá žádnou linku.');
     if (f.pct) small(box, 'Tvůj podíl: <b>' + f.pct + ' %</b>' + (controlled(f) ? ' (rozhoduješ, nekonkuruje ti)' : '') + ' · zaplaceno ' + kc(f.paid) + ' · minulý měsíc ti vyplatila ' + kc(f.div || 0));
     if (f.pct + STAKE.step >= 100) small(box, 'Posledních 10 % firmu převezme: zanikne a připadne ti asi ' + kc(takeoverCash(f)) + '.');
