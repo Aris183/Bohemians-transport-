@@ -13,6 +13,8 @@ import { SITES, lateSites, openSite, siteGot, siteHere, siteLeft, siteList, site
 import { myTrucks } from './owner.js';
 import { warTasks } from './story2.js';
 import { warNews } from './valka.js';
+import { repairShut, shutCost, shutDaily, shutInfo } from './zavrel.js';
+import { tileAt } from './cesko.js';
 
 export const GUIDE = 'Starý výpravčí', CHAPTERS = { 1: 'První republika', 2: 'Válka a obnova' }, ACTIVE = 3, GIFT = 'wikov_kapka', MAX_SKIP = 5;   // za kapitolu s nejvýš pěti nesplněnými úkoly je sběratelské auto
 const END = 20 * 360 + 9 * 30 + 27;   // kapitola se uzavírá nejdřív 28. října 1938, na dvacáté výročí republiky
@@ -75,7 +77,7 @@ export const TASKS = [
   { id: 'ruzyne', icon: '🛫', name: 'Nové letiště', from: 1937, pay: 6000, ask: () => 'Vydělávej letadly, která létají z Prahy.', have: () => [sum(airPraha), kc(6000), czk()], place: () => at(town('Praha')), after: 'Letiště v Ruzyni otevřeli v dubnu 1937 po čtyřech letech stavby.' },
   { id: 'dvacet', icon: '🎖️', name: 'Dvacet let na cestě', from: 1938, pay: 8000, ask: () => 'Ukaž, co firma dokázala: měj 20 vozidel najednou.', have: () => [fleet(), 20, 'vozidel'], place: () => null, after: 'Dvacet let republiky, dvacet let tvojí firmy. Na tenhle jízdní řád budeme oba vzpomínat.' },
 ];
-const TASKS2 = warTasks({ pair, near, home, from, total, kc, townsOf, czk, any: k => state.inds[k].length > 0, people: k => road(k) || paxTrain(k) }), tasks = () => (chapter() === 2 ? TASKS2 : TASKS);
+const TASKS2 = warTasks({ pair, near, home, from, total, kc, townsOf, czk, any: k => state.inds[k].length > 0, tileAt: (a, b) => tileAt(a, b), paxTrain, shut: () => shutInfo(), repairShut: () => repairShut(), shutCost: () => shutCost(), people: k => road(k) || paxTrain(k) }), tasks = () => (chapter() === 2 ? TASKS2 : TASKS);
 export const allTasks = () => [...TASKS, ...TASKS2];
 export const isDone = t => story().done.includes(t.id), isSkipped = t => (story().skip || []).includes(t.id), isMissed = t => (story().miss || []).includes(t.id);
 const open = t => !isDone(t) && !isSkipped(t) && !isMissed(t), fits = t => !t.can || t.can(), due = t => !t.from || currentYear() >= t.from;
@@ -101,7 +103,7 @@ function finish() {
 }
 // Jednou za herní den: co je nově splněné.
 export function storyDaily() {
-  if (!storyOn()) return; const s = story(); openSites(); if (!s.best) s.best = {}; events.push(...warNews());
+  if (!storyOn()) return; const s = story(); openSites(); if (!s.best) s.best = {}; events.push(...warNews(), ...shutDaily());
   for (const t of activeTasks()) {
     if (t.fresh) { const v = t.have()[0], b = s.base || (s.base = {}); b[t.id] = Math.min(b[t.id] ?? v, v); }
     const [n, need] = now(t); if (t.id !== 'krize' && n > best(t)) s.best[t.id] = n; if ((t.id === 'krize' ? n : Math.max(n, best(t))) < need) continue;

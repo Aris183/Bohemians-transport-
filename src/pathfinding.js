@@ -2,6 +2,7 @@
 import { N, NY } from './config.js';
 import { state } from './state.js';
 import { mayGo } from './oneway.js';
+import { shutCells } from './valka.js';   // zavřený most v příběhu
 import { isPassable, laneAxis, isRailPassable, isWired, railLaneAxis, dgAllowed, railJoined, roadJoined, dgLinks } from './world.js';
 
 // Vrací seznam polí od startu k nejbližšímu poli, pro které isGoal(x, y) platí, nebo null.
@@ -13,7 +14,7 @@ const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 export function bfs(sx, sy, isGoal, rail, avoid, elec, gate) {
   if (seen.length !== N * NY) { seen = new Int32Array(N * NY); prev = new Int32Array(N * NY); queue = new Int32Array(N * NY); run = 0; }
   const pass = rail && elec ? isWired : rail ? isRailPassable : isPassable, lane = rail ? railLaneAxis : laneAxis;
-  const s0 = sy * N + sx; let len = 1; queue[0] = s0; seen[s0] = ++run;
+  const shut = shutCells(), s0 = sy * N + sx; let len = 1; queue[0] = s0; seen[s0] = ++run;
   for (let i = 0; i < len; i++) {
     const c = queue[i], cx = c % N, cy = (c - cx) / N;
     if (c !== s0 && isGoal(cx, cy)) {
@@ -26,7 +27,7 @@ export function bfs(sx, sy, isGoal, rail, avoid, elec, gate) {
       const x = cx + d[0], y = cy + d[1];
       if (x < 0 || y < 0 || x >= N || y >= NY) continue;
       const k = y * N + x;
-      if (seen[k] === run || !pass(x, y) || (avoid && avoid.has(x + ',' + y)) || (gate && i && !gate(cx, cy, d[0], d[1]))) continue;
+      if (seen[k] === run || !pass(x, y) || (shut && shut.has(k)) || (avoid && avoid.has(x + ',' + y)) || (gate && i && !gate(cx, cy, d[0], d[1]))) continue;
       if (!rail && !mayGo(cx, cy, d[0], d[1])) continue;   // do protisměru jednosměrky ne (oneway.js)
       const diag = d[0] && d[1];
       if (a0 === undefined) a0 = lane(cx, cy);
