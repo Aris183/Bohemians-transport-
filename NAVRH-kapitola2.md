@@ -1,6 +1,6 @@
 # Návrh: kapitola 2 – Válka a obnova (1938–1949)
 
-**Stav: schváleno 28. 12. 2026 v doporučené podobě** (konec 1949, budovy se jen dočasně uzavřou, auta o 20 % pomalejší do dřevoplynu). Krok 1 je ve hře od 0.253. Navazuje na `NAVRH-pribeh.md` (rozhodnutí: válka se nevynechává, vážně a věcně, bez bojů a bez oslavování, každý údaj se zdrojem).
+**Stav: schváleno 28. 12. 2026 v doporučené podobě** (konec 1949, budovy se jen dočasně uzavřou, auta o 20 % pomalejší do dřevoplynu). Krok 1 je ve hře od 0.253, krok 2 od 0.254. Navazuje na `NAVRH-pribeh.md` (rozhodnutí: válka se nevynechává, vážně a věcně, bez bojů a bez oslavování, každý údaj se zdrojem).
 
 ## O čem kapitola je
 Hráč je pořád dopravce. Neválčí a nevozí nic pro armádu. Snaží se udržet města zásobená, když ubývá paliva a vozidel, a po válce pomáhá opravit, co se rozbilo.
@@ -53,6 +53,7 @@ Hráč je pořád dopravce. Neválčí a nevozí nic pro armádu. Snaží se udr
 | Uhlí na lístky | [Seznam Zprávy](https://www.seznamzpravy.cz/clanek/magazin-historie-protektorat-cechy-morava-bezny-zivot-271422) |
 | Zastavený prodej aut a autobusů | pravidlo hry, ne doložený předpis; ve hře se tak netvrdí |
 | Zatemnění: den a předpis v protektorátu | **nenalezeno**, do hry bez data |
+| Začátek přídělu (březen 1940) a zatemnění (listopad 1939) ve hře | pravidlo hry, ne doložená data |
 | Příděl paliva, kolik mostů a tratí bylo zničeno | **nenalezeno spolehlivě**, do hry žádná čísla |
 
 ## Kroky (každý samostatně do hry)

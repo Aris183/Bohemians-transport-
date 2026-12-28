@@ -4,6 +4,7 @@ import { BufferGeometry, BufferAttribute } from '../vendor/three.min.js';
 import { modelOf, haul } from '../../src/trucks.js';
 import { firmPaint } from '../../src/hq.js';
 import { carPaint } from '../../src/garage.js';
+import { onGas } from '../../src/valka.js';
 import { roadArrays, TRUCK_LEN, BUS_LEN } from './roadparts.js';
 import { LAY } from './tex.js';
 
@@ -12,8 +13,8 @@ export const roadStats = { worker: 0, main: 0 };   // kolik modelů postavilo kt
 // Popis podoby auta k (stejná podoba = stejný objekt), nebo null, když typ podrobný model nemá.
 export function roadSpec(k) {
   const id = modelOf(k).id, truck = !!TRUCK_LEN[id]; if (!truck && !BUS_LEN[id]) return null;
-  const hl = haul(k), cargo = truck ? hl.cargo || 'wood' : '', full = !truck || cargo === 'mail' ? 0 : Math.ceil(Math.min(1, hl.load / (hl.cap || 20)) * 3) / 3, paint = k.fun ? carPaint(k.model) : cargo === 'mail' ? null : firmPaint(k), key = id + cargo + full.toFixed(1) + (paint || '');
-  let s = specs.get(key); if (!s) specs.set(key, s = { id, truck, cargo, full, paint, part: null, asked: false }); return s;
+  const hl = haul(k), cargo = truck ? hl.cargo || 'wood' : '', full = !truck || cargo === 'mail' ? 0 : Math.ceil(Math.min(1, hl.load / (hl.cap || 20)) * 3) / 3, paint = k.fun ? carPaint(k.model) : cargo === 'mail' ? null : firmPaint(k), gas = onGas(k), key = id + cargo + full.toFixed(1) + (paint || '') + (gas ? 'g' : '');
+  let s = specs.get(key); if (!s) specs.set(key, s = { id, truck, cargo, full, paint, gas, part: null, asked: false }); return s;
 }
 function start() {
   try { worker = new Worker(new URL('./roadworker.js', import.meta.url), { type: 'module' }); } catch (e) { worker = null; return; }
@@ -25,7 +26,7 @@ const arrays = g => ({ pos: g.attributes.position.array, nor: g.attributes.norma
 export function roadReady(s, far) {
   if (s.part) return true; if (s.local) { s.part = roadArrays(s, arrays(far)); roadStats.main++; return true; } if (s.asked) return false;
   if (worker === undefined) start(); s.asked = true; if (!worker) { s.local = true; return false; }
-  waiting.set(++serial, s); worker.postMessage({ n: serial, spec: { id: s.id, truck: s.truck, cargo: s.cargo, full: s.full, paint: s.paint }, far: arrays(far) }); return false;
+  waiting.set(++serial, s); worker.postMessage({ n: serial, spec: { id: s.id, truck: s.truck, cargo: s.cargo, full: s.full, paint: s.paint, gas: s.gas }, far: arrays(far) }); return false;
 }
 // far = síť jednoduchého modelu (toGeometry). Vrací společnou síť; userData.part = [0, jednoduchý, podrobný], kreslí se podrobná část, stín vrhá jednoduchá. userData.lo = tatáž síť pro dálku (jen jednoduchá část).
 export function roadGeometry(spec, far) {

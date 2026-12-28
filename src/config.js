@@ -59,7 +59,7 @@ export const INDUSTRY_TYPES = {
 export const industryOfCode = code => Object.keys(INDUSTRY_TYPES).find(t => INDUSTRY_TYPES[t].code === code);   // B.COAL -> 'coal'
 // Druhy nákladu: from / to = kde se nakládá a vykládá (druh podniku, nebo 'town' = domy města), name = jméno, color = barva nákladu na vozidle.
 export const CARGO = {
-  wood:   { name: 'dřevo',  from: 'lumber',  to: 'sawmill', color: '#8b5a2b', top: '#a47443' },
+  wood:   { name: 'dřevo',  from: 'lumber',  to: ['sawmill'], color: '#8b5a2b', top: '#a47443' },   // to je zvlášť pole: za války dřevo bere i depo (nearType v trucks.js)
   planks: { name: 'prkna',  from: 'sawmill', to: 'town',    color: '#d9b27a', top: '#ecd09a' },
   coal:   { name: 'uhlí',   from: 'coal',    to: ['power', 'smelter'],   color: '#2b2b2e', top: '#45454a' },
   stone:  { name: 'kámen',  from: 'quarry',  to: 'brick',   color: '#8d8d8a', top: '#a9a9a4' },

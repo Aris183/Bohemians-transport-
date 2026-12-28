@@ -75,7 +75,7 @@ export const TASKS = [
   { id: 'ruzyne', icon: '🛫', name: 'Nové letiště', from: 1937, pay: 6000, ask: () => 'Vydělávej letadly, která létají z Prahy.', have: () => [sum(airPraha), kc(6000), czk()], place: () => at(town('Praha')), after: 'Letiště v Ruzyni otevřeli v dubnu 1937 po čtyřech letech stavby.' },
   { id: 'dvacet', icon: '🎖️', name: 'Dvacet let na cestě', from: 1938, pay: 8000, ask: () => 'Ukaž, co firma dokázala: měj 20 vozidel najednou.', have: () => [fleet(), 20, 'vozidel'], place: () => null, after: 'Dvacet let republiky, dvacet let tvojí firmy. Na tenhle jízdní řád budeme oba vzpomínat.' },
 ];
-const TASKS2 = warTasks({ pair, near, home, from, total, kc, townsOf, czk, people: k => road(k) || paxTrain(k) }), tasks = () => (chapter() === 2 ? TASKS2 : TASKS);
+const TASKS2 = warTasks({ pair, near, home, from, total, kc, townsOf, czk, any: k => state.inds[k].length > 0, people: k => road(k) || paxTrain(k) }), tasks = () => (chapter() === 2 ? TASKS2 : TASKS);
 export const allTasks = () => [...TASKS, ...TASKS2];
 export const isDone = t => story().done.includes(t.id), isSkipped = t => (story().skip || []).includes(t.id), isMissed = t => (story().miss || []).includes(t.id);
 const open = t => !isDone(t) && !isSkipped(t) && !isMissed(t), fits = t => !t.can || t.can(), due = t => !t.from || currentYear() >= t.from;

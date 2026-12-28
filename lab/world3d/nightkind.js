@@ -1,5 +1,5 @@
 // Společné číslo „jak moc je noc“ (0 až 1) pro shadery krajiny a vozidel a kód rozsvícených oken. Samostatně, ať si tex.js a night.js nepodávají moduly v kruhu.
-export const NIGHT = { uNight: { value: 0 } };
+export const NIGHT = { uNight: { value: 0 } };   // jen okna domů; při zatemnění zůstane 0 (night.js)
 // Okno se pozná podle barvy skla ve vzoru průčelí (facade.js: modřejší než zeď). Které svítí, rozhodne náhoda podle okna a místa domu, takže se nic nepočítá předem.
 // first, last = první a poslední vrstva průčelí, tile = kolik metrů má pole
 export const nightCode = (first, last, tile) => ({ vHead: 'varying vec3 vNw;', vert: '\n#ifdef USE_INSTANCING\nvNw = ( modelMatrix * instanceMatrix * vec4( transformed, 1.0 ) ).xyz;\n#else\nvNw = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\n#endif\n', fHead: 'uniform float uNight; varying vec3 vNw;',

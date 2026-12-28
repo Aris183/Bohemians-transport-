@@ -1,6 +1,6 @@
 // Příběh, kapitola 2 Válka a obnova: co je v jejích letech jinak (prodej vozidel, zprávy) a kolik čeho hráč kam dovezl. Jen data a čtení stavu, nezná obrazovku. Úkoly jsou ve story2.js, návrh a zdroje v NAVRH-kapitola2.md.
 // Platí jen v příběhu a jen v kapitole 2 (state.firm.story.ch = 2). Pravidla: vážně a věcně, bez bojů, ztráty na životech se neukazují ani nepočítají.
-import { state } from './state.js';
+import { state, notify } from './state.js';
 
 const story = () => (state.real && state.firm && state.firm.story) || null;
 export const dayAt = (y, m = 1, d = 1) => (y - state.startYear) * 360 + (m - 1) * 30 + Math.min(d, 30) - 1;   // herní den skutečného data
@@ -15,7 +15,9 @@ export const BORDER = ['Cheb', 'Karlovy Vary', 'Chomutov', 'Most', 'Ústí nad L
 const NEWS = [
   [[1939, 7, 1], 'Kup auta včas', 'Od října neseženeš nové auto ani autobus. Co koupíš teď, s tím budeš jezdit celou válku.'],
   [[1939, 10, 1], 'Jídlo na lístky', 'Domácnosti v Čechách a na Moravě ode dneška dostávají potraviny na lístky. Nová auta a autobusy se neprodávají, vlaky ano.'],
-  [[1945, 5, 9], 'Válka v Evropě skončila', 'Dopravu je potřeba znovu rozjet. Auta a autobusy se zase prodávají.'],
+  [[1939, 11, 1], 'Města se zatemňují', 'V noci nesvítí okna ani lampy a vozidla mají jen slabá světla. Rozsvítí se zase až po válce. Noc zapneš tlačítkem 🌙.'],
+  [[1940, 3, 1], 'Palivo je na příděl', 'Auta a autobusy jezdí o pětinu pomaleji. Dovez dřevo na nákladní zastávku vedle svého depa a přestavíš je na dřevoplyn.'],
+  [[1945, 5, 9], 'Válka v Evropě skončila', 'Dopravu je potřeba znovu rozjet. Města zase svítí, palivo je a auta i autobusy se zase prodávají.'],
 ];
 // Jednou za den: zprávy, na které právě přišla řada. Kdo kapitolu začne později, starší zprávy nedostane.
 export function warNews() {
@@ -25,3 +27,22 @@ export function warNews() {
 // Do města se něco dovezlo (volá growth.js u každé dodávky hráče).
 export function warGet(town, cargo, n) { if (!inWar()) return; const s = story(), g = s.got || (s.got = {}), k = town + ':' + cargo; g[k] = Math.round(((g[k] || 0) + n) * 100) / 100; }
 export const warGot = (town, cargo) => { const s = story(); return Math.floor(((s && s.got) || {})[town + ':' + cargo] || 0); };
+
+// ---- zatemnění a dřevoplyn (data jsou pravidlo hry, ne doložené předpisy) ----
+export const blackout = () => between([1939, 11, 1], [1945, 5, 9]);
+export const fuelShort = () => between([1940, 3, 1], [1945, 5, 9]);
+export const FUEL_SLOW = 0.8, GAS_WOOD = 10, GAS_REACH = 4;   // rychlost na přídělu, dřevo na přestavbu jednoho vozidla, kolik polí smí být zastávka od depa
+const motor = k => k.type !== 'train' && !k.co && !k.fun && !k.ship && !k.air && !k.heli && k.bat === undefined;   // hráčovo auto nebo autobus na palivo
+export const fuelForce = k => !k.gas && fuelShort() && motor(k) ? FUEL_SLOW : 1;
+export const onGas = k => !!k.gas && fuelShort();   // má na sobě vyvíječ
+export const gasLeft = () => state.trucks.filter(k => motor(k) && !k.gas).length;
+export const gasDone = () => (story() || {}).gasN || 0;
+export const fuelNote = k => !fuelShort() || !motor(k) ? '' : k.gas ? '🪵 Jezdí na dřevoplyn plnou rychlostí' : '⛽ Palivo na příděl: o 20 % pomaleji. Přestaví ho dřevo dovezené k depu';
+// Silniční depo hráče u nákladní zastávky s obdélníkem q. Dřevo bere, dokud trvá kapitola, ať se trasa po přestavbě nerozbije: co zbude, je do zásoby.
+export const gasDepot = q => !inWar() || state.day < dayAt(1939, 10, 1) ? null : state.depots.find(d => !d.rail && !d.air && !d.heli && !d.port && !d.co && d.x >= q.x - GAS_REACH && d.x < q.x + q.w + GAS_REACH && d.y >= q.y - GAS_REACH && d.y < q.y + q.h + GAS_REACH) || null;
+export function gasGet(n) {   // k depu se dovezlo n kusů dřeva: přestaví vozidla od nejstaršího
+  const s = story(); s.gasW = (s.gasW || 0) + n; let c = 0;
+  if (fuelShort()) for (const k of state.trucks) { if (s.gasW < GAS_WOOD) break; if (motor(k) && !k.gas) { k.gas = true; s.gasW -= GAS_WOOD; c++; } }
+  if (c) { s.gasN = (s.gasN || 0) + c; notify('🪵 Na dřevoplyn přestavěno vozidel: <b>' + c + '</b>. ' + (gasLeft() ? 'Zbývá jich ' + gasLeft() + '.' : 'Všechna už jezdí naplno.')); state.hudDirty = true; }
+}
+export const gasNote = () => !fuelShort() ? '' : '🪵 <b>Dřevoplyn:</b> ' + (gasLeft() ? 'zbývá přestavět ' + gasLeft() + ' vozidel, na každé ' + GAS_WOOD + ' dřeva (v zásobě ' + Math.floor(story().gasW || 0) + '). Dřevo vozíš na nákladní zastávku do ' + GAS_REACH + ' polí od depa.' : 'všechna vozidla jsou přestavěná.');

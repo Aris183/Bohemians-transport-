@@ -13,7 +13,7 @@ import { runningOf } from './economy.js';
 import { cloneModel, cloneOther, clonePrice, cloneProblem, cloneTruck } from './clone.js';
 import { evModel, isEv, depotLines, depotPower, depotFix, batIcon } from './ebus.js';
 import { wagonsOn } from './import.js';
-import { NO_SALE, saleStop } from './valka.js';
+import { NO_SALE, gasNote, saleStop } from './valka.js';
 import { buyShip, shipModel, buyEv, buyPlane, buyTruck, buyPlankTruck, buyCoalTruck, buyStoneTruck, buySandTruck, buyBrickTruck, buyGrainTruck, buyFoodTruck, buyOreTruck, buySteelTruck, buyGoodsTruck, buyWaterTruck, buyHopTruck, buyBeerTruck, buyWineTruck, buyMailTruck, buyBus, buyMinibus, buyTrain, addWagon, removeWagon, sellTruck, dispatchTruck, recallTruck,
   trucksOf, hasRoute, suggestRoute, wagonsForRoute, vehName, isTrain, isBus, isMail, locoOf, wagCount, maxWagons, capOf, truckStatus, currentYear, sellPrice, roadModel, modelPrice, locoSold } from './trucks.js';
 
@@ -109,6 +109,7 @@ export function buildDepot(depot, bp, title) {
   const { h, btn } = api, mine = trucksOf(depot), inside = mine.filter(k => !k.out);
   if (selId !== null && !mine.some(k => k.id === selId)) selId = null;
   bp.appendChild(h('div', '<small>Vozidel: ' + mine.length + ' · v depu ' + inside.length + '</small>', 'full'));
+  if (!depot.rail && !depot.air && !depot.heli && !depot.port && gasNote()) bp.appendChild(h('div', '<small>' + gasNote() + '</small>', 'full'));
   depotLines(depot).forEach(t => bp.appendChild(h('div', '<small>' + t + '</small>', 'full')));   // nabíjení elektrických vozidel
   const list = h('div', '', 'full dlist');
   if (!mine.length) list.appendChild(h('div', '<small>' + (depot.port ? 'Přístav je bez lodí.' : 'Depo je prázdné.') + ' Klepni na <b>Nové vozidlo</b> a kup ' + (depot.rail ? 'lokomotivu a vagóny.' : depot.heli ? 'první vrtulník.' : depot.air ? 'první letadlo.' : depot.port ? 'první loď.' : 'první auto.') + '</small>', 'dempty'));
