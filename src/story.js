@@ -1,5 +1,5 @@
 // Příběh: úkoly starého výpravčího na skutečné mapě. Kapitola 1 První republika (1918–1938) je tady, kapitola 2 Válka a obnova (od 1938) ve story2.js a valka.js. Jen data a čtení stavu, nezná obrazovku (okno: lab/world3d/story3.js). Návrh celého příběhu: NAVRH-pribeh.md.
-// state.firm.story = { on: true, když je hra založená jako Příběh; done: [id], skip: [id], miss: [id propadlých staveb], best: { id: nejlepší dosažený stav }, sites: stavby (sites.js), seen: okno už bylo otevřené, end: den dokončení kapitoly, told: závěr už byl ukázaný, ch: 2 = kapitola 2 (chybí = 1), base: { id: stav při zadání úkolu s fresh }, end2, told2: totéž pro kapitolu 2, due: { id: den termínu opravy }, got, said, food, hub, mats, shut: viz valka.js a story2.js }.
+// state.firm.story = { on: true, když je hra založená jako Příběh; done: [id], skip: [id], miss: [id propadlých staveb], best: { id: nejlepší dosažený stav }, sites: stavby (sites.js), seen: okno už bylo otevřené, end: den dokončení kapitoly, told: závěr už byl ukázaný, ch: 2 = kapitola 2 (chybí = 1), base: { id: stav při zadání úkolu s fresh }, end2, told2: totéž pro kapitolu 2, due: { id: den termínu opravy }, got, said, food, hub, mats, shut, raids: viz valka.js a story2.js }.
 // Čas běží normálně. Běžné úkoly nepropadají: vidět jsou první tři nesplněné, další přijde hned po splnění a na rok (from) čeká jen to, co k němu patří. Splněné zůstane splněné, i když linka zanikne.
 // Velké stavby běží vedle nich ve svých skutečných letech a mají termín: kdo ho nestihne, nemá odměnu, ale stavba stojí (story.miss).
 import { czk } from './currency.js';
@@ -13,6 +13,7 @@ import { SITES, lateSites, openSite, siteGot, siteHere, siteLeft, siteList, site
 import { myTrucks } from './owner.js';
 import { warTasks } from './story2.js';
 import { dayAt, warNews } from './valka.js';
+import { raidsDaily } from './raids.js';
 import { repairShut, shutCost, shutDaily, shutInfo } from './zavrel.js';
 import { tileAt } from './cesko.js';
 
@@ -105,7 +106,7 @@ function finish() {
 }
 // Jednou za herní den: co je nově splněné.
 export function storyDaily() {
-  if (!storyOn()) return; const s = story(); openSites(); if (!s.best) s.best = {}; events.push(...warNews(), ...shutDaily());
+  if (!storyOn()) return; const s = story(); openSites(); if (!s.best) s.best = {}; raidsDaily(); events.push(...warNews(), ...shutDaily());
   for (const t of activeTasks()) {
     if (t.until && dueDay(t) === undefined) (s.due || (s.due = {}))[t.id] = Math.max(dayAt(...t.until), state.day + 540);   // kdo začne pozdě, má aspoň rok a půl
     if (t.fresh) { const v = t.have()[0], b = s.base || (s.base = {}); b[t.id] = Math.min(b[t.id] ?? v, v); }

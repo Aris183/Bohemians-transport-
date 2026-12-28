@@ -46,6 +46,16 @@ Hráč je pořád dopravce. Neválčí a nevozí nic pro armádu. Snaží se udr
 | Pardubice: tři nálety od července do prosince 1944 na Fantovu rafinerii a letiště, největší 24. srpna, bomby dopadly i na město | [Wikipedie](https://wikiwand.com/cs/articles/Pardubice), [České noviny](https://www.ceskenoviny.cz/zpravy/pametnice-vzpomina-na-srpnovy-nalet-na-pardubice-z-roku-1944/2557991) |
 | Kralupy: nálet 22. března 1945 zasáhl i nádraží | [ČT24](https://ct24.ceskatelevize.cz/clanek/domaci/nemohli-jsme-poznat-sve-mesto-tragicke-bombardovani-na-konci-valky-zasahlo-kralupy-51917) |
 | Plzeň: nálet na Škodovku 25. dubna 1945 | [Echo24](https://www.echo24.cz/a/HpPNN/zpravy-domaci-na-plzensku-si-pripomneli-americke-letce-kteri-zahynuly-pri-bombardovani-skodovky), [Novinky](https://www.novinky.cz/clanek/historie-druha-svetova-valka-americane-znicili-70-procent-plzenske-skodovky-komuniste-se-pak-kreativne-vyradili-40518438) |
+| Bratislava: nálet 16. června 1944 na rafinerii Apollo, zničená asi z 80 %, zasažené i domy | [TASR](https://www.teraz.sk/slovensko/pred-75-rokmi-spoznalo-slovensko-po-prv/401772-clanok.html) |
+| Brno, Hodonín, Zlín: 20. listopadu 1944, v Brně zasaženo asi 1 700 domů | [ČT24](https://ct24.ceskatelevize.cz/clanek/regiony/spojenecke-bombardovani-si-v-roce-1944-na-morave-vyzadalo-desitky-mrtvych-355465), [ČT24 Hodonín](https://ct24.ceskatelevize.cz/clanek/regiony/nalety-spojencu-promenily-hodonin-pred-71-lety-v-trosky-124820) |
+| Praha: 14. února 1945 (další nálety 15. listopadu 1944 a 25. března 1945) | [Wikipedie](https://en.wikipedia.org/wiki/Bombing_of_Prague) |
+| Nové Zámky: nálety 7. a 14. října 1944 a 14. března 1945 | [VHÚ Bratislava](https://www.vhu.sk/data/att/1a3/18726.9dc281.pdf) |
+| České Velenice: 23. března 1945, zničené nádraží a dílny, zasaženo skoro 200 domů (jiný zdroj 120) | [Deník](https://www.denik.cz/regiony/ceske-velenice-zazily-pred-77-lety-bombardovani-nalety-prisly-s-koncem-valky-202.html), [Wikipedie](https://wikiwand.com/cs/%C4%8Cesk%C3%A9_Velenice_(n%C3%A1dra%C5%BE%C3%AD)) |
+| České Budějovice: 23. března 1945 | [Paměť národa](https://www.memoryofnations.eu/cs/bombardovani-ceskych-budejovic?page=1) |
+| Krátery v lesích u Českých Velenic | místní znalost, písemný zdroj **nenalezen**; ve hře jen jako podoba lesa |
+| Ústí nad Labem: 17. dubna 1945, zasažená čtvrť u nádraží | [ČT24](https://ct24.ceskatelevize.cz/clanek/regiony/usti-nad-labem-se-pred-70-lety-ocitlo-v-zamerovacich-bombarderu-134732) |
+| Které domy a kostely jsou poškozené, kolik jich je a jak rychle se opraví | výběr hry, ne skutečnost |
+| Sovětské nálety 8. a 9. května 1945 (Mladá Boleslav, Mělník a další), Kolín, Ostrava, Prešov | zatím ve hře nejsou; [ČT24](https://ct24.ceskatelevize.cz/clanek/domaci/ceskoslovenske-tabu-na-konci-valky-zabijely-bomby-s-rudou-hvezdou-132448) |
 | Škoda 1101/1102 Tudor: 1946–1952, 71 591 kusů, 4,05 × 1,5 m, 90–100 km/h | [Wikipedie](https://cs.wikipedia.org/wiki/%C5%A0koda_1101/1102), [Škoda Storyboard](https://skoda-storyboard.com/en/press-releases/skoda-1101-tudor-1946-history-of-a-talented-all-rounder) (počty kusů se ve zdrojích liší) |
 | Termíny oprav po válce | pravidlo hry, skutečná data oprav nenalezena |
 | Zavřený most v září 1944 | událost hry, ne skutečný most; ve hře se netvrdí, který to byl |
