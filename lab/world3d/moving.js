@@ -15,6 +15,7 @@ import { Buf } from './buf.js';
 import { M, groundY, rideY } from './land.js';
 import { seeOf } from '../../src/seethrough.js';
 import { sightSmoke } from './sights3d.js';
+import { bombAt } from '../../src/sabotaz.js';
 
 const MAX = 420, dummy = new Object3D(), HUB = 40;
 export class Moving {
@@ -22,6 +23,7 @@ export class Moving {
     this.group = new Group(); scene.add(this.group); this.mat = mat; this.gates = []; this.mills = []; this.stacks = []; this.time = 0; this.sigKey = '';
     const arm = new Buf(256); for (let i = 0; i < 6; i++) arm.box(i * 1.6, (i + 1) * 1.6, -0.09, 0.09, -0.06, 0.06, i % 2 ? '#f4f2ea' : '#d3302a', { bottom: true }); arm.box(-1.4, 0, -0.16, 0.16, -0.12, 0.12, '#3a3f46', { bottom: true }); this.arm = this.make(arm.geometry(), mat, 8);
     this.rotor = this.make(toGeometry(bladeModel()), mat, 8); lampParts(this);
+    const nb = new Buf(256); for (const z of [-0.16, 0, 0.16]) nb.box(-0.4, 0.4, 0, 0.16, z - 0.07, z + 0.07, '#b3282a', { bottom: true }); nb.box(-0.12, 0.12, 0.16, 0.26, -0.12, 0.12, '#24272b'); this.bomb = this.make(nb.geometry(), mat, 1);   // nálož (sabotaz.js)
     const w = new Buf(256); w.box(-4, 3, 0, 1.6, -1.4, 1.4, '#2a2420'); w.box(-1.5, 2, 1, 2.8, -1.2, 1.5, '#3b2b22'); w.box(2.5, 5, 0, 1.1, -2.2, 0.4, '#332a26'); this.wreck = this.make(w.geometry(), mat, 4);
     // kouř: čtverce natočené ke kameře; poloha, velikost a průhlednost v jednom poli čísel
     const g = new InstancedBufferGeometry(), pl = new PlaneGeometry(1, 1); g.index = pl.index; g.attributes.position = pl.attributes.position; g.attributes.uv = pl.attributes.uv; this.pos = new InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(DynamicDrawUsage); this.tone = new InstancedBufferAttribute(new Float32Array(MAX * 2), 2).setUsage(DynamicDrawUsage); g.setAttribute('at', this.pos); g.setAttribute('tone', this.tone); g.instanceCount = 0;
@@ -45,11 +47,16 @@ export class Moving {
     if (sig !== this.gateSig) { this.gateSig = sig; const m = this.room('arm', this.gates.length); this.gates.forEach((g, i) => { const bad = gateBroken(g.gx, g.gy), a = bad ? -0.05 : (1 - gateDown(g.gx, g.gy)) * 1.4; dummy.position.set(g.x + g.nx * 0.35, g.y + (gateBroken(g.gx, g.gy) ? 0.3 : 1.05), g.z + g.nz * 0.35); dummy.rotation.set(0, Math.atan2(-g.tz, g.tx) + (bad ? 1.25 : 0), a, 'YXZ')   /* zničená závora leží vyvrácená */; dummy.scale.set(1, 1, 1); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); }); m.count = this.gates.length; m.instanceMatrix.needsUpdate = true; }
     lampTick(this, this.rig);
     const W = (state.wrecks || []).filter(q => !q.air), w = this.room('wreck', W.length); W.forEach((k, i) => { const y = rideY(k.x + 0.5, k.y + 0.5); dummy.position.set((k.x + 0.5) * M, y, (k.y + 0.5) * M); dummy.rotation.set(0, k.x * 2 + k.y, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); w.setMatrixAt(i, dummy.matrix); if (Math.random() < 0.7) this.emit((k.x + 0.5) * M, y + 2, (k.y + 0.5) * M, Math.random() < 0.5 ? 3 : 2, 2.4); }); w.count = W.length; if (W.length) w.instanceMatrix.needsUpdate = true;
-    if (state.paused || state.speedIndex === 3) return; this.acc++;
+    this.blast(); if (state.paused || state.speedIndex === 3) return; this.acc++;
     for (const r of fleet.list) if (r.n && isTrain(r.k) && (r.k.id + this.acc) % 3 === 0 && this.close(r.x, r.z, 700)) { const k = r.k, l = locoOf(k), md = modelOfCar(k, 0), c = md.chimney || md.exhaust; if (!c || l.kind === 'electric' || !k.v && this.acc % 4) continue; const a = r.b[3]; this.emit(r.b[0] + Math.cos(a) * c[0], r.b[1] + c[2], r.b[2] + Math.sin(a) * c[0], l.kind === 'steam' ? 0 : 2, l.kind === 'steam' ? 1.9 : 0.8); }
     for (const r of fleet.list) { const D = r.k.drive; if (!D || !D.free || !r.n || !(r.k.v > 0) || !this.close(r.x, r.z, 300)) continue; const off = !(state.road[Math.round(r.k.y)] || [])[Math.round(r.k.x)] && !onBendRoad(r.k.x, r.k.y), slide = Math.abs(D.sl || 0) > 0.12 || D.hand; if (!slide && !(off && this.acc % 4 === 0 && r.k.v > 0.008)) continue; const a = r.b[3], c = Math.cos(a), s = Math.sin(a); for (const w of [-0.9, 0.9]) this.emit(r.b[0] - c * 1.8 - s * w, r.b[1] + 0.2, r.b[2] - s * 1.8 + c * w, slide && !off ? 0 : 1, slide ? 0.7 : 0.45); }   // kouř od pneumatik ve smyku, prach v trávě
     for (const r of fleet.list) if (r.n && r.k.ship && r.k.model && modelOf(r.k).steam && (r.k.id + this.acc) % 4 === 0 && this.close(r.x, r.z, 700)) { const q = r.smoke; if (q && (r.k.v || this.acc % 3 === 0)) this.emit(q[0], q[1], q[2], 1, 1.8); }
     if (!seeOf('industry')) this.stacks.forEach((s, i) => { if ((i * 5 + this.acc) % 9 === 0 && this.close(s.x, s.z, 900)) this.emit(s.x, s.y, s.z, s.big ? 0 : 1, s.big ? 3.4 : 2.2); });
+  }
+  // Nastražená nálož (bliká) a výbuch: záblesk a kouř, nic jiného v okolí se nemění.
+  blast() {
+    const q = bombAt(), b = this.bomb; b.count = q ? 1 : 0; if (q) { const X = (q.x + 0.5) * M, Z = (q.y + 0.5) * M, y = rideY(q.x + 0.5, q.y + 0.5) + (state.bomb.k ? 0.35 : 0.1), o = state.bomb.k ? 1.5 : 0; dummy.position.set(X + o, y, Z + o); dummy.rotation.set(0, 0.6, 0); dummy.scale.set(1.4, 1.4, 1.4); dummy.updateMatrix(); b.setMatrixAt(0, dummy.matrix); b.instanceMatrix.needsUpdate = true; if (!state.paused && state.bomb.t % 20 < 2) this.emit(X + o, y + 0.5, Z + o, 3, 0.35); }
+    for (const w of state.booms || []) { const X = (w.x + 0.5) * M, Z = (w.y + 0.5) * M, y = rideY(w.x + 0.5, w.y + 0.5), r = w.big ? 5 : 3; for (let i = 0; i < 46; i++) this.emit(X + (Math.random() - 0.5) * r, y + 0.5 + Math.random() * r, Z + (Math.random() - 0.5) * r, i < 22 ? 3 : i % 2 ? 2 : 1, (i < 22 ? 2 : 1.6) * (w.big ? 1.3 : 1)); } if ((state.booms || []).length) state.booms = [];
   }
   close(x, z, d) { return Math.abs(x - this.cx) < d && Math.abs(z - this.cz) < d; }
   emit(x, y, z, kind, s) { if (this.live >= MAX) return; const o = this.live++ * 9, p = this.p; p[o] = x; p[o + 1] = y; p[o + 2] = z; p[o + 3] = 1.2 + Math.random() * 0.8; p[o + 4] = 3 + Math.random() * 1.6; p[o + 5] = s; p[o + 6] = 0; p[o + 7] = kind === 3 ? 0.5 : 2.6 + Math.random() * 1.4; p[o + 8] = kind; }
