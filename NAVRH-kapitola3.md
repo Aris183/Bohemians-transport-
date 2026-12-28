@@ -47,6 +47,15 @@ Doba nebyla jen budování. Nabízím krátké věcné zprávy se zdrojem, bez h
 
 Zdroje jsou z výsledků vyhledávání, celé články jsem neotevřel. Před napsáním textů do hry se každý údaj ověří znovu.
 
+## Skutečná údolí a napouštění (autor viděl pokus 28. 12. 2026 a líbí se mu)
+- **Příběh na velké mapě** Československa (2048 × 1024). Nádrže jsou tam dost široké: Orlík asi 7 polí, Lipno 15. Menší mapa se z nabídky odebere, až autor velkou vyzkouší na telefonu; rozehrané hry na ní se musí dál načíst.
+- **Údolí:** řeka nad hrází teče od začátku ve výšce řeky pod hrází, v úzkém korytě (asi 3 pole) středem budoucí nádrže. Peřeje se přesunou na horní konec údolí.
+- **Prudké svahy:** kde se mírný svah nevejde, smí pole klesnout o 2 a víc výšek. Kreslí se jako skála rozdělená na 5 × 5 menších dílků s nerovnými stupni, na okraji přesně navazuje na mírný terén. Stavět se na ní nedá.
+- **Hladina stoupá plynule:** jedna vodorovná plocha nad údolím, břeh vyjde sám tam, kde ji protne terén. Pravidla hry počítají dál po celých výškách: pole se stane vodou, až když je celé pod hladinou.
+- **Napouštění pomaleji:** návrh 180 herních dní místo 30, tedy asi 6 minut při rychlosti ×1.
+- **Mosty a cesty v údolí:** hra je nezničí. Návrh: napouštění se zastaví pod nimi a pokračuje, až je hráč přeloží.
+- Platí jen pro nové mapy. Nejdřív ukázka v Testovacím světě, pak Lipno, Orlík a Slapy.
+
 ## Co se musí rozhodnout
 1. **Konec kapitoly.** A) červenec 1968, tedy před vpádem vojsk; B) konec roku 1968 s krátkou vážnou zprávou o srpnu. **Doporučuji B**, stejně jako u války ať je historie vidět.
 2. **Hráze.** A) jako Vranov: materiál se vozí do nejbližšího města a hráz je vidět až hotová; B) na místě hráze vyroste viditelné staveniště a hráz stoupá podle dovezeného materiálu. **Doporučuji B**, je to hlavní zážitek kapitoly, ale stojí nejvíc práce.
