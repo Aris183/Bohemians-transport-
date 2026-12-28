@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.255', d: '28. 12. 2026', name: 'Sídlo firmy v noci svítí', items: [
+    'V noci se rozsvítí okna <b>sídla firmy</b>, u tebe i u soupeřů.',
+    'Stejně tak okna podniků a letištních budov, která dosud zůstávala tmavá.',
+  ] },
   { v: '0.254', d: '28. 12. 2026', name: 'Příběh: dřevoplyn a zatemnění', items: [
     'Ve 2. kapitole je od března 1940 <b>palivo na příděl</b>: auta a autobusy jezdí o 20 % pomaleji. Vlaky ne.',
     'Dovez dřevo na nákladní zastávku do 4 polí od svého silničního depa. Za každých 10 kusů se jedno vozidlo přestaví na <b>dřevoplyn</b> a jede zase naplno. Na zádi má pak kotel.',

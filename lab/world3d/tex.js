@@ -10,10 +10,10 @@ import { CROP_U, cropGLSL } from './crops.js';
 import { FACES, FACE_M } from './facade.js';
 import { NIGHT, nightCode } from './nightkind.js';
 
-const NAMES = ['plain', 'grass', 'forest', 'sand', 'field', 'road', 'asphalt', 'track', 'concrete', 'stone', 'roof', 'plaster', 'wood', 'brick', 'gravel', 'sheet', 'corn', 'dirtroad', 'cross', ...FACES];
+const NAMES = ['plain', 'grass', 'forest', 'sand', 'field', 'road', 'asphalt', 'track', 'concrete', 'stone', 'roof', 'plaster', 'wood', 'brick', 'gravel', 'sheet', 'corn', 'dirtroad', 'cross', 'pane', ...FACES];
 export const LAY = Object.fromEntries(NAMES.map((n, i) => [n, i]));
-//                    plain grass forest sand field road asph track conc stone roof plast wood brick gravel sheet corn dirt cross
-export const LAY_M = [4,    12,   12,    12,  12,   12,  8,   6,    6,   5,    4,   6,    3,   3,    8,     4,    12,  12,  8.4, ...FACES.map(() => 6)];   // kolik metrů zabere jeden vzor
+//                    plain grass forest sand field road asph track conc stone roof plast wood brick gravel sheet corn dirt cross pane (okno staveb, vypadá jako plain, v noci svítí)
+export const LAY_M = [4,    12,   12,    12,  12,   12,  8,   6,    6,   5,    4,   6,    3,   3,    8,     4,    12,  12,  8.4,  1, ...FACES.map(() => 6)];   // kolik metrů zabere jeden vzor
 const S = 256;
 
 function rng(s) { return () => (s = (s * 48271) % 2147483647) / 2147483647; }
@@ -22,7 +22,7 @@ function speck(g, r, n, lo, hi, a, b, al = 1) { g.globalAlpha = al; for (let i =
 function blobs(g, r, n, lo, hi, R, al) { for (let i = 0; i < n; i++) { const x = r() * S, y = r() * S, q = R * (0.5 + r()), v = lo + r() * (hi - lo) | 0; for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) { if (x + dx + q < 0 || y + dy + q < 0 || x + dx - q > S || y + dy - q > S) continue; const k = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, q); k.addColorStop(0, 'rgba(' + v + ',' + v + ',' + v + ',' + al + ')'); k.addColorStop(1, 'rgba(' + v + ',' + v + ',' + v + ',0)'); g.fillStyle = k; g.fillRect(x + dx - q, y + dy - q, 2 * q, 2 * q); } } }
 const fill = (g, v) => { g.fillStyle = typeof v === 'number' ? grey(v) : v; g.fillRect(0, 0, S, S); };
 const M = {   // u = vodorovně (0 až S), v = svisle
-  plain(g) { fill(g, 205); },
+  plain(g) { fill(g, 205); }, pane(g) { fill(g, 205); },
   grass(g, r) { fill(g, 200); blobs(g, r, 26, 165, 235, 46, 0.35); speck(g, r, 2600, 150, 245, 2, 5, 0.42); speck(g, r, 500, 225, 255, 1.6, 4, 0.5); speck(g, r, 420, 120, 150, 1.6, 4, 0.45); },
   forest(g, r) { fill(g, 190); blobs(g, r, 40, 120, 225, 34, 0.45); speck(g, r, 2200, 110, 235, 3, 3, 0.4); },
   sand(g, r) { fill(g, 205); blobs(g, r, 24, 175, 230, 40, 0.3); speck(g, r, 2600, 165, 240, 2, 2, 0.4); },
@@ -58,7 +58,7 @@ const BLOOM_GLSL = '\n#ifdef USE_INSTANCING_COLOR\nif ( instanceColor.b > 4.0 ) 
 // shadowSide 2: do mapy stínů jdou obě strany stěn. Modely nemají dno, a kdyby se kreslily jen odvrácené stěny, slunce by jimi prosvítalo.
 export function worldMaterial(tex, set = SETS.land, see = false) {
   const m = new MeshLambertMaterial({ vertexColors: true, alphaToCoverage: see, shadowSide: 2 }), tree = set === SETS.con || set === SETS.leaf, leafy = set === SETS.leaf, land = set === SETS.land, car = set === SETS.car;
-  m.onBeforeCompile = s => { const nc = !tree && !car && nightCode(LAY.fac, LAY.got, 12);
+  m.onBeforeCompile = s => { const nc = !tree && !car && nightCode(LAY.fac, LAY.got, 12, LAY.pane);
     s.uniforms.uLay = { value: tex }; Object.assign(s.uniforms, set, land ? GRID : {}, land ? CROP_U : {}, nc ? NIGHT : {});
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 uvl; varying vec3 vUvl; varying float vUp;' + (land ? GC.head + cropGLSL.head : car ? WHEEL.head : '')).replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb = pow( vColor.rgb, vec3( 2.2 ) ); vUvl = uvl; vUp = normal.y;' + (land ? cropGLSL.vert + GC.vert : ''));
     if (leafy) s.vertexShader = s.vertexShader.replace('attribute vec3 uvl;', 'attribute vec3 uvl; uniform float uBloom;').replace('vColor.rgb = pow(', BLOOM_GLSL + 'vColor.rgb = pow(');

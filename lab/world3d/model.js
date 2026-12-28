@@ -18,6 +18,13 @@ function layerOf(f, kind) {
   if (up < -0.5) return LAY.plain;
   return r > g * 1.35 && r > 110 ? LAY.brick : r > g * 1.18 && r < 200 && b < 110 ? LAY.wood : LAY.plaster;
 }
+// Sklo okna podle barvy: modrošedá (modrá vyšší než červená, zelená mezi nimi). Cedule a znaky firmy mají lift, ty se nepočítají.
+const isPane = ([r, g, b]) => b - r > 20 && g >= r && b >= g && r > 40 && r < 150;
+// Číslo místnosti do uvl: malé okno má jedno, pás oken se dělí po 2,6 m a po patrech 3,2 m.
+function rooms(P, n, id) {
+  const side = Math.abs(n[0]) > Math.abs(n[2]) ? 2 : 0, U = P.map(p => p[side]), V = P.map(p => p[1]), wide = Math.max(...U) - Math.min(...U) > 3, high = Math.max(...V) - Math.min(...V) > 3.4;
+  return P.map((p, i) => [id * 3.0 + 0.5 + (wide ? U[i] / 2.6 + 40 : 0), side * 50 + 0.5 + (high ? V[i] / 3.2 : Math.floor(V[0] / 3.2))]);
+}
 // opts: kind = 'house' | 'plant' | 'car', fix(p, i) = úprava dílu před převodem
 export function compile(model, opts = {}) {
   const b = work.reset(), T = TILE_M, kind = opts.kind || 'house', tint = [], W = kind === 'car' ? new WheelTags() : null, rods = [], isWheel = p => p.faces.some(f => f.name === 'face');
@@ -30,7 +37,7 @@ export function compile(model, opts = {}) {
       const lay = opts.lay ? opts.lay(f, p, i) : layerOf(f, kind), n = [f.n[0], f.n[2], f.n[1]], i0 = b.n; b.sec = fine ? FINE : BASE;
       b.poly(f.v.map(q => [q[0] * T, q[2] * T, q[1] * T + dl]), n, f.c, lay);
       const wall = lay === LAY.plaster || lay === LAY.brick; for (let j = i0; j < b.n; j++) tint[j] = wall ? 1 : 0;
-      f.dec.forEach((d, j) => { const e = (kind === 'car' ? 0.012 : 0.05) + j % 4 * (kind === 'car' ? 0.004 : 0.012) + (d.fine ? 0.01 : 0) + (d.lift || 0), k0 = b.n; b.sec = d.fine || fine ? FINE : BASE; b.poly(d.v.map(q => [q[0] * T + n[0] * e, q[2] * T + n[1] * e, q[1] * T + n[2] * e + dl]), n, d.c, LAY.plain); for (let q = k0; q < b.n; q++) tint[q] = 0; });
+      f.dec.forEach((d, j) => { const e = (kind === 'car' ? 0.012 : 0.05) + j % 4 * (kind === 'car' ? 0.004 : 0.012) + (d.fine ? 0.01 : 0) + (d.lift || 0), k0 = b.n; b.sec = d.fine || fine ? FINE : BASE; const P = d.v.map(q => [q[0] * T + n[0] * e, q[2] * T + n[1] * e, q[1] * T + n[2] * e + dl]), pane = kind !== 'car' && !opts.lay && !d.lift && Math.abs(n[1]) < 0.3 && isPane(d.c); b.poly(P, n, d.c, pane ? LAY.pane : LAY.plain, pane ? rooms(P, n, i * 7 + j) : undefined); for (let q = k0; q < b.n; q++) tint[q] = 0; });
     });
     if (W) W.part(b, p, from);
   });
