@@ -119,3 +119,4 @@ body.rect :is(#p0, #p1, #p2, #p3) { visibility: hidden; }
 .herotabs { display: flex; gap: 4px; } .herotabs button { flex: 1; padding: 6px 4px !important; font-size: 13px; } .herotabs button.on, .herog button.on { background: #3f7d4a; box-shadow: inset 0 0 0 2px #ffe27a; } .herol { margin-bottom: -4px; }
 .herog { display: flex; flex-wrap: wrap; gap: 5px; } .herog button { flex: 0 1 auto !important; padding: 6px 10px !important; }
 @media (max-height: 480px), (max-width: 480px) { .herotop canvas { width: 97px !important; height: 140px !important; } }
+#ov .about p { margin: 0 0 9px; } #ov .about a { display: inline; padding: 0; border: 0; background: none; color: #9fd0f0; text-decoration: underline; }

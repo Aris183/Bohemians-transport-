@@ -14,6 +14,7 @@ import { downloadGame, shareGame, canShare, pickGame } from './savefile.js';
 import { formatDate } from './interface.js';
 import { syncTrains3d, trains3dState } from './train3d.js';
 import { CHANGELOG, GAME_VERSION } from './changelog.js';
+import { ABOUT } from './credits.js';
 import { soundRows } from './sound.js';
 import { musicRows } from './music.js';
 import { openNews } from './newspaper.js';
@@ -242,7 +243,7 @@ function showSettings() {
     ['Poruchy vozidel: ' + (BREAKDOWNS[settings.breakdowns] || BREAKDOWNS.low).name, () => { settings.breakdowns = after(BREAKDOWNS, settings.breakdowns); saveSettings(); showSettings(); }],
     ['Výmoly na silnicích: ' + (HOLES[settings.holes] || HOLES.low).name, () => { settings.holes = after(HOLES, settings.holes); saveSettings(); showSettings(); }],
     ['Nehody letadel: ' + (settings.crashDamage === false ? 'bezpečný režim' : 'se škodami'), () => { settings.crashDamage = settings.crashDamage === false; saveSettings(); showSettings(); }],
-    ['Co je nového (seznam změn)', showChangelog],
+    ['Co je nového (seznam změn)', showChangelog], ['O hře a zdroje', () => show('O hře a zdroje', [['Zpět', showSettings]], '<div class="log">' + ABOUT + '</div>')],
     ['Zpět', back],
   ], (flat ? '' : 'Kvalitu 3D grafiky a ukazatel výkonu najdeš přímo ve hře: ☰ → Nastavení.<br>') + costsNote());
 }

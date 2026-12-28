@@ -615,6 +615,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `samples.js` | Nahrávky z `audio/sfx/`: seznam souborů, stahování až při potřebě, smyčky, omezení počtu. |
 | `ambience.js` | Které smyčky jsou slyšet kolem středu obrazovky (vlak, auta, letadla, přejezd, podniky, les, voda, město). |
 | `music.js` | Přehrávač hudby: skladby z pole `TRACKS` po jedné v náhodném pořadí. Výchozí stav je vypnuto; na zkoušku hrají skladby z Wikimedia Commons. |
+| `credits.js` | O hře a zdroje: povinné uvedení zdrojů dat, zvuků a knihovny (Nastavení ve 3D i v hlavním menu). Cizí data nebo soubor zapiš i sem. Test `tools/smoke-zdroje.js`. |
 | `changelog.js` | Seznam změn s číslem verze a datem (Nastavení → Co je nového; verze i v hlavním menu). Při větší změně sem přidej záznam. |
 | `settings.js` | Nastavení hráče, které se ukládá do prohlížeče zvlášť od uložených her. |
 | `siglay.js` | Semafory tahem po trati: cesta tahu, rozestupy, náhled, stavba a odebrání (zatím pro 3D svět). |
