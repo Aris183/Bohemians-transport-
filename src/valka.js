@@ -26,6 +26,7 @@ const NEWS = [
   [[1945, 4, 18], 'Nálet na Ústí nad Labem', 'Bomby mířily na nádraží a zasáhly i okolní čtvrť. Opravy domů zrychlíš cihlami.', 'Ústí nad Labem'],
   [[1945, 4, 26], 'Nálet na Plzeň', 'Včera byla zasažena plzeňská Škodovka. Na obnovu města se budou shánět cihly.'],
   [[1945, 5, 9], 'Válka v Evropě skončila', 'Dopravu je potřeba znovu rozjet. Města zase svítí, palivo je a auta i autobusy se zase prodávají.'],
+  [[1945, 5, 10], 'Bomby po konci války', 'Včera ještě padaly sovětské bomby na Mladou Boleslav a Mělník. V Boleslavi je poškozených přes 500 domů.', 'Mladá Boleslav'],
   [[1948, 4, 1], 'Trať mládeže', 'Trať z Hronské Dúbravy do Banské Štiavnice, kterou stavějí mladí brigádníci, dostala jméno Trať mládeže.'],
 ];
 // Jednou za den: zprávy, na které právě přišla řada. Kdo kapitolu začne později, starší zprávy nedostane.
