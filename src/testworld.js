@@ -49,7 +49,7 @@ import { placeBorder } from './import.js';
 import { placePlant, shiftFor } from './nuclear.js';
 import { vehicleById } from './eras.js';
 import { trackPath, planSignals, commitSignals } from './siglay.js';
-import { initRivals, foundFirm, openRivalLine, rivalsDaily } from './rivals.js';
+import { initRivals, foundFirm, openRivalLine, openRivalLoad, rivalsDaily } from './rivals.js';
 
 export const TEST_SIZE = 96;
 export let lastLog = [];   // výsledky staveb posledního postaveného světa: [co, hlášení]
@@ -254,6 +254,8 @@ export function buildTestWorld() {
     let best = null; for (const a of l) for (const b of l) for (const c of l) if (a.y * N + a.x < b.y * N + b.x && b.y * N + b.x < c.y * N + c.x && cityPair(a, b) && cityPair(b, c) && cityPair(a, c)) { const v = (a.pop + b.pop + c.pop) * Math.min(cityDist(a, b), cityDist(b, c), cityDist(a, c)); if (!best || v > best.v) best = { v, l: [a, b, c] }; }
     if (!best) note('městská linka', 'nenašlo se místo'); else { best.l.forEach((q, i) => note('městská zastávka ' + (i + 1), put('paxStop', q.x, q.y))); const st = state.stations.slice(-3); note('malý autobus', buyMinibus(state.depots.find(d => d.y > 70 && d.x === 83))); const k = state.trucks[state.trucks.length - 1]; k.orders = st.map(q => ({ id: q.id })); dispatchTruck(k); note('městská linka', k.out ? 'postavena, autobus jezdí' : 'autobus nevyjel'); } }
   // ---- pískovna (x 24–26, y 88–90) s jezírkem a plovoucím bagrem, cihelna a auto na písek; kolem volné pozemky na dokoupení ----
+  // ---- konkurence vozí i zboží: víno z vinohradu do Betova ----
+  { const f = state.rivals.firms[0], v = state.inds.vineyard[0]; f.money = Math.max(f.money, 60000); openRivalLoad(f, { a: 'vineyard:' + v.x + ',' + v.y, b: 'm:2', cargo: 'wine' }, 2); const l = f.lines[f.lines.length - 1]; for (let i = 0; i < 120 && f.lines.includes(l) && !l.ready; i++) { state.day++; rivalsDaily(); state.day--; } l.since = state.day; note('konkurence, nákladní linka', l.ready ? 'postavena' : 'nepodařilo se'); state.notice = null; }
   { const x = 24, y = 88; ind('sandpit', B.SANDPIT, x, y, { ...freshPit(x, y), mined: 1900 }); Object.assign(state.inds.sandpit[0].cells[0], { dug: 1900, res: SAND.first - 1900 }); ind('brick', B.BRICK, 34, 87, { n: 0, stone: 0, sand: 0, bricks: 0 }); note('silnice pískovna', commitLine('road', { x: 28, y: 91 }, { x: 38, y: 91 })); note('nakládka písku', put('stop', 29, 91)); note('vykládka písku', put('stop', 36, 91)); note('depo pískovna', put('depot', 32, 90));
     const d = state.depots.find(q => q.x === 32 && q.y === 90), l = [29, 36].map(a => state.stations.find(q => q.x === a && q.y === 91)); if (d && l.every(Boolean)) { note('auto písek', buySandTruck(d)); state.trucks[state.trucks.length - 1].orders = l.map(q => ({ id: q.id })); } }
   // ---- dva z hradů, které jinak stojí jen na skutečné mapě (hrady.js): levý dolní roh (x 2–9, y 90–92) ----

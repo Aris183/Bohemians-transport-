@@ -415,7 +415,7 @@ Ve hře jen lokomotivy ČSD 363 a řada 380. Zbytek (Avia A20–A31, Škoda 1203
 - **Mola u přehrad (0.245):** *hotovo*, nahoře i dole.
 - **Okna a dveře (0.246):** *hotovo*, v noci svítí celé sklo a dveře ani pilíře nevedou přes okna.
 - **Zastávka sedí k silnici (0.249):** *hotovo:* obrubník, rozšířený vjezd a jediný vjezd v rohu křižovatky.
-- **Soupeř staví na mapě (0.247):** *hotovo:* sídlo, zastávky, depa, silnice a mosty v barvě firmy a za její peníze. Od 0.248 i skutečné autobusy, které vydělají, co odvezou. *Další:* nákladní auta a vlaky, pak bomba. *Známé:* když mezi městy nejde postavit cesta (voda, příliš dlouhý most), firma linku zruší.
+- **Soupeř staví na mapě (0.247):** *hotovo:* sídlo, zastávky, depa, silnice a mosty v barvě firmy a za její peníze. Od 0.248 i skutečné autobusy, které vydělají, co odvezou, od 0.250 i nákladní auta (`rivalcargo.js`). *Další:* vlaky, pak bomba. *Známé:* když mezi městy nejde postavit cesta (voda, příliš dlouhý most), firma linku zruší.
 - **Plavání a loďka (0.244):** *hotovo* ve 3D světě. *Další krok (schváleno):* soupeř se skutečnými vozidly na mapě a teprve potom bomba na jeho majetek (bez střílení). *Známé:* zdymadlem loďka neprojde.
 - **Silnice přes přehradu (0.243):** *hotovo.* Koleje přes hráz nevedou.
 - **Opravdové přehrady (0.242):** *hotovo* (varianta A schválená autorem): hráz, různé hladiny, peřeje před stavbou, staveniště, napuštění. *Známé:* voda stoupá do stran, údolí před napuštěním není hlubší než řeka; elektrárna u paty je jen na ozdobu; záložní 2D pohled hráz nekreslí; Hrušov hráz nemá.

@@ -1,5 +1,6 @@
 // Co hráč uvidí po klepnutí na stavbu soupeře: čí je, kudy firma jezdí a kolik vydělává. Texty do panelu budovy (buildings.js), nic nekreslí.
 import { state } from './state.js';
+import { CARGO } from './config.js';
 import { czk } from './currency.js';
 import { yearOf } from './eras.js';
 import { inMap } from './world.js';
@@ -17,15 +18,16 @@ const alien = o => { const s = state.stations.find(q => q.co && q.x === o.x && q
 export function rivalAt(x, y) { if (!state.rivals || !inMap(x, y)) return null; const o = state.bld[y][x] && state.org[y][x], a = o && alien(o); return a ? a.f : state.bld[y][x] ? null : firmById(roadOwner(x, y)); }
 export const firmCars = f => f.lines.reduce((n, l) => n + l.cars.length, 0);
 const tag = f => '<b>Firma:</b> <i style="display:inline-block;width:.8em;height:.8em;border-radius:50%;vertical-align:-.08em;background:' + f.color + '"></i> ' + f.name;
-const lineRow = l => '🚌 ' + lineName(l) + ' <small>(' + (l.ready === false ? 'staví se' : plural(l.cars.length, 'autobus', 'autobusy', 'autobusů') + ', minulý měsíc ' + kc(l.profit)) + ')</small>';
-// Klepnutí na autobus soupeře.
+const mark = l => (l.kind === 'truck' ? '🚚 ' : '🚌 ');
+const lineRow = l => mark(l) + lineName(l) + ' <small>(' + (l.ready === false ? 'staví se' : (l.kind === 'truck' ? plural(l.cars.length, 'auto', 'auta', 'aut') : plural(l.cars.length, 'autobus', 'autobusy', 'autobusů')) + ', minulý měsíc ' + kc(l.profit)) + ')</small>';
+// Klepnutí na autobus nebo auto soupeře.
 export function busInfo(k) {
-  const f = firmById(k.co), l = lineOfBus(k), c = f && l && curStop(k); return { title: '🚌 ' + modelOf(k).name, lines: f ? [tag(f), l ? '<b>Linka:</b> ' + lineName(l) : 'Vrací se do depa.', '<b>Veze:</b> ' + (k.load || 0) + ' z ' + capOf(k) + ' cestujících', ...(c && !k.returning ? ['<b>Jede do:</b> ' + c.name] : []), ...(l ? ['<b>Linka minulý měsíc:</b> ' + kc(l.profit || 0)] : [])] : [] };
+  const f = firmById(k.co), l = lineOfBus(k), c = f && l && curStop(k); return { title: (k.type === 'truck' ? '🚚 ' : '🚌 ') + modelOf(k).name, lines: f ? [tag(f), l ? '<b>Linka:</b> ' + lineName(l) : 'Vrací se do depa.', '<b>Veze:</b> ' + (k.load || 0) + ' z ' + capOf(k) + (k.type === 'truck' ? ' kusů, ' + CARGO[k.cargo].name : ' cestujících'), ...(c && !k.returning ? ['<b>Jede do:</b> ' + c.name] : []), ...(l ? ['<b>Linka minulý měsíc:</b> ' + kc(l.profit || 0)] : [])] : [] };
 }
 export function rivalInfo(o) {
   const a = state.rivals && alien(o); if (!a) return null; const { f, s, d } = a, all = f.lines.filter(l => !s || (f.stops || {})[l.a] === s.id || (f.stops || {})[l.b] === s.id), rows = all.length ? all.map(lineRow) : ['Zatím tu nic nejezdí.'];
-  if (s) return { title: '🏢 ' + s.name, co: f.id, lines: [tag(f), '<b>Druh:</b> autobusová zastávka soupeře, tvoje vozidla sem nesmějí', ...rows] };
-  if (d) return { title: '🏢 Depo: ' + f.name, co: f.id, lines: [tag(f), '<b>Autobusů firmy:</b> ' + firmCars(f), ...rows] };
+  if (s) return { title: '🏢 ' + s.name, co: f.id, lines: [tag(f), '<b>Druh:</b> ' + (s.kind === 'pax' ? 'autobusová' : 'nákladní') + ' zastávka soupeře, tvoje vozidla sem nesmějí', ...rows] };
+  if (d) return { title: '🏢 Depo: ' + f.name, co: f.id, lines: [tag(f), '<b>Vozidel firmy:</b> ' + firmCars(f), ...rows] };
   const yr = f.hist.reduce((n, v) => n + v, 0);
   return { title: '🏢 ' + f.name, co: f.id, lines: [tag(f) + ' <small>(od roku ' + yearOf(f.founded, state.startYear) + ')</small>', '<b>Sídlo:</b> ' + HQ.names[f.hq.lv - 1].toLowerCase() + ' (' + f.hq.lv + ' z ' + HQ.value.length + ')', '<b>Hodnota firmy:</b> ' + kc(rivalValue(f)), '<b>V pokladně:</b> ' + kc(f.money) + (f.loan ? ' <small>(dluh ' + kc(f.loan) + ')</small>' : ''), '<b>Zisk za poslední rok:</b> <span' + (yr < 0 ? ' class="neg"' : '') + '>' + kc(yr) + '</span>', '<b>Postavila:</b> ' + plural(firmRoads(f.id), 'pole silnice', 'pole silnic', 'polí silnic'), ...rows, '<small>Podíly ve firmě koupíš v 📊 Přehled → Konkurence.</small>'] };
 }
