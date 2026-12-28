@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.262', d: '28. 12. 2026', name: 'Zátěžová zkouška', items: [
+    'Nová hra → 🧪 Testovací svět má volbu <b>Zátěžová zkouška</b>: otevře velké Československo se 100, 250 nebo 500 vozidly (autobusy, nákladní auta, vlaky, letadla, lodě a vrtulníky), která už jezdí po hotových trasách.',
+    'Hra pak minutu měří, jak to telefon stíhá, a ukáže výsledek v okně, které jde vyfotit a poslat. Zkouška se neukládá, tvoje uložené hry zůstanou beze změny.',
+    'Výpočet dopravy při stovkách vozidel je asi o třetinu rychlejší.',
+  ] },
   { v: '0.261', d: '28. 12. 2026', name: 'O hře a zdroje', items: [
     'Nová stránka ☰ → Nastavení → Co je nového a o hře → <b>O hře a zdroje</b>: odkud jsou data měst a terénu, zvuky, hudba a knihovna pro 3D a za jakých podmínek je hra používá. Najdeš tam i to, že historie je místy upravená pro potřeby hry a některé názvy mohou být pozměněné.',
   ] },

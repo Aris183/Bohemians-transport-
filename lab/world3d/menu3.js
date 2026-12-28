@@ -33,7 +33,7 @@ const mark = () => state.day + '|' + state.acc + '|' + state.money + '|' + state
 const saved = () => { kept = mark(); };
 export const markKept = () => { saved(); base = { day: state.day, money: state.money, n: state.trucks.length }; };   // po nahrání nebo založení hry není co ukládat
 const peek = () => state.day - base.day < 30 && state.money === base.money && state.trucks.length === base.n && rawOf('d3', 'odchod');   // jen nakouknutí do hry nepřepíše tu, kterou hráč hrál předtím
-export function keepGame() { if (N === TEST_SIZE || state.bankrupt || !base || mark() === kept || peek()) return true; const ok = saveGame('odchod'); if (ok) saved(); return ok; }   // Testovací svět se neukládá
+export function keepGame() { if (N === TEST_SIZE || state.stress || state.bankrupt || !base || mark() === kept || peek()) return true; const ok = saveGame('odchod'); if (ok) saved(); return ok; }   // Testovací svět se neukládá
 export function leave(to = HOME) {
   state.paused = true; if (keepGame()) { location.href = to; return; }
   open('Hra se neuložila', FULL + 'Když teď odejdeš, přijdeš o hru od posledního uložení.', w => list(w, [['Zpět do hry', play, false, true], ['💾 Uložit do souboru', () => { downloadGame(); }], ['Odejít bez uložení', () => { base = null; saved(); location.href = to; }]]));
@@ -44,7 +44,7 @@ export function to2d() { state.paused = true; keepGame(); if (carry(gameText()))
 // ---------- pauza ----------
 export function showMenu(note) {
   state.paused = true;
-  open('Pozastaveno', note || '', w => list(w, [['▶ Pokračovat', play, false, true], ['📦 Zakázky', () => { play(); openJobWindow(null); }], ['💾 Uložit hru', () => showSave()], ['📂 Nahrát hru', () => showLoad()], ['⚙️ Nastavení', () => showSet()], ['❓ Nápověda', openGuide], ['📰 Archiv novin', openPaper], ['📜 Zprávy (' + news.length + ')', showNews, !news.length], ['🚂 Nová hra', () => leave(HOME + '?nova')], ['🏠 Hlavní menu', () => leave()], ['🚪 Ukončit hru', () => leave(HOME + '?konec')]]));
+  open('Pozastaveno', note || '', w => list(w, [['▶ Pokračovat', play, false, true], ['📦 Zakázky', () => { play(); openJobWindow(null); }], ['💾 Uložit hru' + (state.stress ? ' (zkouška se neukládá)' : ''), () => showSave(), !!state.stress], ['📂 Nahrát hru', () => showLoad()], ['⚙️ Nastavení', () => showSet()], ['❓ Nápověda', openGuide], ['📰 Archiv novin', openPaper], ['📜 Zprávy (' + news.length + ')', showNews, !news.length], ['🚂 Nová hra', () => leave(HOME + '?nova')], ['🏠 Hlavní menu', () => leave()], ['🚪 Ukončit hru', () => leave(HOME + '?konec')]]));
 }
 function showSave(note) {
   const put = i => showSave(saveGame(i) ? 'Uloženo do pozice ' + i + '.' : 'Uložení se nepodařilo. ' + FULL + 'Použij Uložit do souboru, nebo v hlavním menu → Uložené hry smaž 3D pozici, kterou nepotřebuješ.');
@@ -102,7 +102,7 @@ function showNews() { open('Zprávy', '', w => { const d = document.createElemen
 
 // ---------- pomalý telefon: jednou za život prohlížeče malá nabídka dole, hra běží dál ----------
 export function offer2d() {
-  if (view.asked || document.hidden || riding() || !el('ov').hidden || el('slow')) return; view.asked = true; keepView();
+  if (state.stress || view.asked || document.hidden || riding() || !el('ov').hidden || el('slow')) return; view.asked = true; keepView();
   hint(''); const d = document.createElement('div'); d.id = 'slow'; d.innerHTML = '<span><b>Jede to trhaně?</b> Tenhle telefon 3D svět těžko stíhá. Stejnou hru můžeš hrát na jednodušší 2D mapě.</span>'; const b = (t, f) => { const q = document.createElement('button'); q.textContent = t; q.onclick = () => { d.remove(); f(); }; d.append(q); };
   b('Zkusit 2D', to2d); b('Zůstat ve 3D', () => hint('Dobře. Na 2D mapu můžeš přejít kdykoli: ☰ → Nastavení.')); document.body.append(d);
 }

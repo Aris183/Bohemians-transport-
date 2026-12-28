@@ -47,7 +47,9 @@ import { powerFactor, unpowered, powerNote, waitText } from './power.js';
 import { myTrucks } from './owner.js';
 import { firmById } from './rivals.js';
 
-export const stationById = id => state.stations.find(s => s.id === id);
+// Hledá se tisíckrát za krok: pamatuje si, na kterém místě seznamu zastávka byla naposledy, a když tam už není, projde seznam znovu.
+const placeAt = new Map();
+export function stationById(id) { const l = state.stations, s = l[placeAt.get(id)]; if (s && s.id === id) return s; const i = l.findIndex(q => q.id === id); if (i < 0) return undefined; placeAt.set(id, i); return l[i]; }
 export const stationsOf = (kind, rail) => state.stations.filter(s => !s.co && s.kind === kind && !!s.rail === !!rail);   // rail = nádraží (vlaky), jinak zastávky (auta)
 // Elektrická lokomotiva jezdí jen po kolejích s trolejí (world.js isWired).
 export const isElectric = k => isTrain(k) && locoOf(k).kind === 'electric';

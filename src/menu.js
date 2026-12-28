@@ -21,6 +21,7 @@ import { openNews } from './newspaper.js';
 import { openHelp } from './help.js';
 import { RIVAL_LEVELS, RIVAL_DEFAULT } from './rivals.js';
 import { rawOf, infoOf, newest, freePlace, copyTo3d, drop3d, carry, takeCarry, hasGL, PLACES, placeName } from './gamelist.js';
+import { STRESS } from './stress.js';
 import { isTestWorld, seasonName, jumpSeason, jumpWeather } from './testworld.js';
 
 const el = id => document.getElementById(id);
@@ -154,9 +155,10 @@ function showStory() {
     ['Výmoly', Object.entries(HOLES).map(([k, q]) => [k, cap(q.name)]), HOLES[settings.holes] ? settings.holes : 'low', v => { settings.holes = v; saveSettings(); }],
   ], 'Začít příběh', () => go3d('nova&pribeh&' + new URLSearchParams({ ...real, ...tale, size: REAL_MAPS[tale.terrain].size, towns: 'mid', industry: 'mid', rivals: 'off' })));
 }
+let stressN = 0;   // kolik vozidel v zátěžové zkoušce (0 = obyčejný Testovací svět)
 function showTestWorld() {
   testYear = testYear || (flat ? TEST_YEARS[0] : 1970);
-  showSetup('Testovací svět', [['Rok', TEST_YEARS.map(y => [y, y]), testYear, v => { testYear = v; }]], 'Spustit Testovací svět', () => (flat ? handlers.onNew({ test: true, year: testYear }) : go3d('test=' + testYear, ['▶ Spustit ho na 2D mapě', () => { setFlat(true); handlers.onNew({ test: true, year: testYear }); }])));
+  showSetup('Testovací svět', [['Rok', TEST_YEARS.map(y => [y, y]), testYear, v => { testYear = v; }], ...(flat ? [] : [['Zátěžová zkouška', [[0, 'Ne'], ...STRESS.sizes.map(n => [n, n + ' vozidel'])], stressN, v => { stressN = v; }, v => (v ? 'Velké Československo v roce ' + STRESS.year + ' a ' + v + ' vozidel na trasách. Příprava trvá minutu i déle, pak se minutu měří plynulost.' : 'Malý svět se všemi stavbami a vozidly.')]])], 'Spustit Testovací svět', () => (stressN && !flat ? go3d('zatez=' + stressN) : flat ? handlers.onNew({ test: true, year: testYear }) : go3d('test=' + testYear, ['▶ Spustit ho na 2D mapě', () => { setFlat(true); handlers.onNew({ test: true, year: testYear }); }])));
 }
 // Bankrot: firma je moc dlouho v mínusu. Zachránit ji může půjčka v bance, a když je půjčka vyčerpaná, nouzový výprodej vozidel (jen když by to pomohlo).
 // Nepomůže-li nic, hra končí.

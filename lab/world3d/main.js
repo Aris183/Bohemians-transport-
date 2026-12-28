@@ -37,6 +37,7 @@ import { Falls } from './dam3d.js';
 import { M } from './land.js';
 import { AutoQuality, Pace } from './autoq.js';
 import { initUI, refresh, names, noWebGL, hint } from './ui.js';
+import { prepareStress, startProbe, probeFrame, probeTick, stressText } from './zatez3.js';
 import { initMenu3, run, cannot, offer2d, markKept } from './menu3.js';
 import { initBuild, buildFrame, pickTool, openGroup, groupOpen } from './build.js';
 import { initPlace, placeFrame } from './place.js';
@@ -85,7 +86,7 @@ function resize() { const w = innerWidth, h = innerHeight; gl.setSize(w, h, fals
 // ---------- spuštění hry ----------
 export function start(o) {
   let msg = null;
-  if (o.slot !== undefined) msg = loadGame(o.slot); else if (o.text !== undefined) msg = loadText(o.text); else if (o.test) { setMapSize(TEST_SIZE); resetGame(); state.startYear = o.year || DEMO_YEAR; generateWorld(7, 'flat', 'none'); buildTestWorld(); syncPrices(); demoTraffic(); } else { setMapSize(o.size); resetGame(); if (o.story === 2) state.startYear = 1938; generateWorld(o.seed, o.terrain, o.towns, o.industry, o.water); startLevel(o.diff); initRivals(o.rivals, o.sabotage); if (o.story && state.real) startStory(o.story); }
+  if (o.slot !== undefined) msg = loadGame(o.slot); else if (o.text !== undefined) msg = loadText(o.text); else if (o.test) { setMapSize(TEST_SIZE); resetGame(); state.startYear = o.year || DEMO_YEAR; generateWorld(7, 'flat', 'none'); buildTestWorld(); syncPrices(); demoTraffic(); } else if (!o.stress) { setMapSize(o.size); resetGame(); if (o.story === 2) state.startYear = 1938; generateWorld(o.seed, o.terrain, o.towns, o.industry, o.water); startLevel(o.diff); initRivals(o.rivals, o.sabotage); if (o.story && state.real) startStory(o.story); }
   if (msg) return msg; closeRide(); syncSeason(true); resetWeather(); syncPrices(); state.pops = []; state.paused = false; state.newsYear = o.nova && !o.story ? state.startYear : null; if (state.speedIndex === 3) state.speedIndex = 0; fleet.reset(); world.reset(); moving.reset(); skids.clear(); resetSky(); openGroup(null); pickTool(null); resetOps(); waterM.userData.fit(); fleet.tick(performance.now());
   const t = state.towns.slice().sort((a, b) => b.pop - a.pop)[0], c = o.test ? [30, 38, 430] : t ? [t.x, t.y, 420] : [N / 2, NY / 2, 520]; rig.follow = null; rig.look(c[0], c[1], c[2], HOME.az, HOME.tilt, true); rig.step(0); world.lod(rig.cam.position, lodNow(), 0); view.ready = false; todo = 0; markKept(); document.getElementById('busy').className = ''; names(true); refresh(true); return null;
 }
@@ -101,6 +102,7 @@ function shadows(q) {   // slunce svítí na okolí cíle kamery; mapa stínů s
   if (!q.shadow) return; const c = sun.shadow.camera, R = Math.min(q.shadow, Math.max(70, rig.d * 0.75)); if (Math.abs(c.right - R) > R * 0.12) { c.left = c.bottom = -R; c.right = c.top = R; shadowDepth(R, q.map); }
   const s = 2 * c.right / q.map * 4, f = rig.d * 0.12, x = Math.round((rig.x - Math.cos(rig.az) * f) / s) * s, z = Math.round((rig.z - Math.sin(rig.az) * f) / s) * s; sun.target.position.set(x, 0, z); sun.position.set(x + SUN.x * 1000, SUN.y * 1000, z + SUN.z * 1000); sun.target.updateMatrixWorld(); if (shN++ % q.every === 0) gl.shadowMap.needsUpdate = true;
 }
+const device = () => { const g = gl.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return { quality: { low: 'nízká', medium: 'střední', high: 'vysoká' }[view.quality], w: gl.domElement.width, h: gl.domElement.height, gpu: x ? String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)).replace(/</g, '').slice(0, 60) : '' }; };   // do výsledku zátěžové zkoušky
 const pace = new Pace(); let eye = 0, still = 0;
 // Zastavená hra a kamera v klidu (déle než půl sekundy): obraz se skoro nemění, stačí 30 snímků.
 function resting(t) { const e = rig.gx + rig.gz * 3 + rig.gd * 7 + rig.gaz * 1000 + rig.gtilt * 5000; if (e !== eye || !state.paused || !view.ready || riding()) { eye = e; still = t; } return t - still > 500; }
@@ -108,14 +110,14 @@ function frame(t) {
   requestAnimationFrame(frame); if (!pace.take(t, view.eco || resting(t))) return; const gap = t - last, dt = Math.min(0.1, gap / 1000), t0 = performance.now(); last = t; if (document.hidden || !world.list.length) return; const q = QUALITY[view.quality], p = rig.cam.position;
   now = t0; buildFrame(dt); rig.step(dt); placeFrame(); flow(dt); const L = lodNow(); weatherFrame(dt, rig, view.quality, L); nightFrame(dt, rig, t0, L.far, world.list); rideFrame(); cutFrame(dt, behind()); world.lod(p, L, q.shadow ? Math.min(q.shadow, rig.d + 200) : 0); world.trees(rig.cam, q); herds.frame(dt, rig.cam, q, state.paused || state.speedIndex === 3, stats.builds); const left = world.work(view.ready ? 7 : 40, L.far);
   if (!view.ready && left) { todo = Math.max(todo, left); const pc = Math.round(100 * (1 - left / todo)); document.getElementById('busyT').textContent = 'Stavím krajinu… ' + pc + ' %'; document.getElementById('busyP').style.width = pc + '%'; }
-  if (!view.ready && !left) { view.ready = true; document.getElementById('busy').className = 'off'; }
+  if (!view.ready && !left) { view.ready = true; document.getElementById('busy').className = 'off'; if (state.stress) startProbe(); }
   fleet.frame(now, rig.cam, Math.min(L.far * 0.75, 2600), q.fine * 1.2, q.shadow, q.car); moving.frame(dt, rig, state.paused || state.speedIndex === 3 ? 0 : 1, q); blinkFrame(fleet, now, p); skyFrame(dt, now, riding()); walkFrame(dt, now); jobs3Frame(dt, now, riding()); lifts.frame(fleet.part(now), world, rig.cam, L.far, q.shadow); sandBoats.frame(dt, !(state.paused || state.speedIndex === 3), rig.cam, L.far, q.shadow); wakes.frame(fleet, now, rig.cam); locks3.frame(); falls.frame(dt, rig.cam.position); canals.frame(); waterM.material.uniforms.time.value = t / 1000 % 1000; shadows(q); names(false); gridFrame(dt, rig, view, project); mapFrame(t); opsFrame(); popsFrame(t); powerFrame(t, rig); floodFrame(t);
-  heroFrame(gl, t); gl.info.reset(); gl.render(scene, rig.cam); const F = S3.frame, ms = performance.now() - t0; F.calls = gl.info.render.calls; F.tris = gl.info.render.triangles; F.ms = ms; nFrame++; sumMs += ms;
+  heroFrame(gl, t); gl.info.reset(); gl.render(scene, rig.cam); const F = S3.frame, ms = performance.now() - t0; F.calls = gl.info.render.calls; F.tris = gl.info.render.triangles; F.ms = ms; nFrame++; sumMs += ms; if (state.stress && view.ready) probeFrame(gap, ms, device);
   if (!view.ready || view.fixed && view.quality !== 'low') auto.reset(); else { const to = auto.feed(gap, view.quality); if (auto.stuck) offer2d(); if (to && !view.fixed) { view.quality = to; applyQuality(); keepView(); } }
-  if (t - tF > 1000) { F.fps = nFrame * 1000 / (t - tF); F.avg = sumMs / nFrame; document.getElementById('fps').textContent = view.fps ? Math.round(F.fps) + ' FPS · ' + F.calls + ' volání · ' + Math.round(F.tris / 1000) + ' tis.' : ''; nFrame = 0; sumMs = 0; tF = t; }
+  if (t - tF > 1000) { F.fps = nFrame * 1000 / (t - tF); F.avg = sumMs / nFrame; document.getElementById('fps').textContent = view.fps || state.stress ? Math.round(F.fps) + ' FPS · ' + F.calls + ' volání · ' + Math.round(F.tris / 1000) + ' tis.' + (state.stress ? stressText() : '') : ''; nFrame = 0; sumMs = 0; tF = t; }
 }
 function tick() {
-  if (!world.list.length) return; if (!state.paused) update(); soundTick(0.05); pressTick(); storyTick(); syncSeason(); if (state.autosave) { state.autosave = false; if (settings.autosave !== false && N !== TEST_SIZE && !saveGame('auto')) hint('Automatické uložení se nepodařilo, úložiště prohlížeče je plné nebo zakázané.'); }   // jako v main.js, ale do pozic 3D světa
+  if (!world.list.length) return; if (!state.paused) { const t0 = state.stress ? performance.now() : 0; update(); if (t0) probeTick(performance.now() - t0); } soundTick(0.05); pressTick(); storyTick(); syncSeason(); if (state.autosave) { state.autosave = false; if (settings.autosave !== false && N !== TEST_SIZE && !state.stress && !saveGame('auto')) hint('Automatické uložení se nepodařilo, úložiště prohlížeče je plné nebo zakázané.'); }   // jako v main.js, ale do pozic 3D světa
   fleet.tick(performance.now()); moving.tick(fleet); skyTick(); const done = world.check(2.5); if (done) { moving.scan(); sandBoats.scan(); } canals.tick(); lifts.tick(world, done); wakes.tick(fleet); skids.tick(fleet); opsTick();
 }
 
@@ -123,10 +125,11 @@ function tick() {
 function wanted(u) {
   const one = (k, list, d) => (Object.keys(list).includes(u.get(k)) ? u.get(k) : d);
   if (u.has('nova')) return { nova: true, size: isRealKind(u.get('terrain')) ? REAL_MAPS[u.get('terrain')].size : MAP_SIZES.find(s => String(s) === u.get('size')) || DEFAULT_SIZE, terrain: isRealKind(u.get('terrain')) ? u.get('terrain') : one('terrain', TERRAINS, 'hills'), towns: one('towns', { ...TOWN_COUNTS, apart: 1 }, 'mid'), industry: one('industry', INDUSTRY_COUNTS, 'mid'), water: one('water', WATER_COUNTS, 'mid'), rivals: one('rivals', RIVAL_LEVELS, RIVAL_DEFAULT), sabotage: u.get('sabotage') !== '0', diff: one('diff', LEVELS, DIFF_DEFAULT), story: u.has('pribeh') && (u.get('kapitola') === '2' ? 2 : 1) };
+  if (u.has('zatez')) return { stress: Math.max(10, Math.min(1000, +u.get('zatez') || 250)), terrain: isRealKind(u.get('terrain')) ? u.get('terrain') : 'csr2', secs: +u.get('doba') || 60 };   // terrain a doba zkracují test
   if (u.has('test')) return { test: true, year: +u.get('test') || undefined }; if (u.has('hra')) return { slot: u.get('hra') }; if (u.has('prenos')) { const text = takeCarry(); return text ? { text } : null; } return null;
 }
 loadSettings();
 if (new URLSearchParams(location.search).has('bezgl') || !setup()) noWebGL(); else {
   const u = new URLSearchParams(location.search), o = wanted(u); initUI(); initMenu3(!u.has('hned')); initPlace(scene); initOps(scene); initBuild(scene, openFleet); initMap(); initPower(scene, groupOpen); initFlood(scene); initSound3(); initRide(); initPops(); initSee([[0, 2, 3], [4, 5, 6]].map(([a, b, c]) => ({ land: mats[a], con: mats[b], leaf: mats[c] })), gl.getContext().getParameter(gl.getContext().SAMPLES)); setInterval(tick, 50); requestAnimationFrame(frame);
-  if (u.has('hned')) { view.asked = true; start({ test: true }); } else if (!o) location.replace('../'); else { try { history.replaceState(null, '', location.pathname); } catch (e) { /* jen adresa */ } if (isRealKind(o.terrain)) loadReal(o.terrain).then(() => run(o, cannot), () => cannot('Skutečnou mapu se nepodařilo stáhnout. Zkontroluj připojení a zkus to znovu.')); else run(o, cannot); }   // po obnovení stránky se hra neotevře znovu od začátku, hlavní menu nabídne Pokračovat
+  if (u.has('hned')) { view.asked = true; start({ test: true }); } else if (!o) location.replace('../'); else { try { history.replaceState(null, '', location.pathname); } catch (e) { /* jen adresa */ } if (isRealKind(o.terrain)) loadReal(o.terrain).then(() => o.stress && new Promise(r => { document.getElementById('busyT').textContent = 'Vytvářím krajinu…'; setTimeout(r, 60); }).then(() => prepareStress(o)).then(() => true)).then(() => run(o, cannot), () => cannot('Skutečnou mapu se nepodařilo stáhnout. Zkontroluj připojení a zkus to znovu.')); else run(o, cannot); }   // po obnovení stránky se hra neotevře znovu od začátku, hlavní menu nabídne Pokračovat
 }
