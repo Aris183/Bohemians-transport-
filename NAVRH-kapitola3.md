@@ -12,7 +12,7 @@ Hráč je pořád dopravce. Země staví přehrady, hutě a sídliště a všude
 | 3. Nové stroje | 1957–1968 | motorové a elektrické lokomotivy, nové autobusy | vymění starý vozový park, první elektrická trať |
 
 ## Co je pro to už hotové
-- Přehrady Slapy (1955), Lipno, Orlík a další se na skutečné mapě ohlásí dva roky předem a napustí. `damNow()` v `dams.js` umí napuštění spustit hned, jak je materiál na místě.
+- Přehrady Slapy (1955), Lipno, Orlík a další se na skutečné mapě ohlásí dva roky předem a napustí. Přehrada z dovezeného materiálu už ve hře jednou je: Vranov v kapitole 1 (`sites.js`), po splnění se hned napustí. Lipno a Orlík půjdou stejnou cestou.
 - Stavby z materiálu s fázemi staveniště (kapitola 1), úkoly s dovozem do města a termínem (kapitola 2).
 - Vozidla té doby: Tatra 111 a 138, Škoda 706 RO a RTO, lokomotivy Šlechtična, „štokr“, T 435.0 a Bardotka, výletní loď, panelák.
 
@@ -28,7 +28,7 @@ Hráč je pořád dopravce. Země staví přehrady, hutě a sídliště a všude
 9. **Dráty nad kolejemi:** elektrifikovat trať mezi dvěma velkými městy.
 10. **Autobus do každé vsi:** autobus v deseti městech.
 
-Přesná množství se doladí podle hraní, začal bych hodnotami z kapitoly 2. Kdo přehradu nestihne, tomu ji postaví jiní a ve skutečném roce se napustí.
+Kámen, písek a ocel dnes města pro stavby neberou, to se musí doplnit nebo vyměnit za cihly, prkna a zboží. Přesná množství se doladí podle hraní, začal bych hodnotami z kapitoly 2. Kdo přehradu nestihne, tomu ji postaví jiní a ve skutečném roce se napustí.
 
 ## Vážná stránka doby
 Doba nebyla jen budování. Nabízím krátké věcné zprávy se zdrojem, bez hodnocení a bez vlivu na hru: měnová reforma 1953, vysídlené a zatopené obce, vojska v srpnu 1968. Firma hráče se neznárodní (rozhodnuto dřív v `NAVRH-pribeh.md`).
@@ -49,7 +49,7 @@ Zdroje jsou z výsledků vyhledávání, celé články jsem neotevřel. Před n
 
 ## Co se musí rozhodnout
 1. **Konec kapitoly.** A) červenec 1968, tedy před vpádem vojsk; B) konec roku 1968 s krátkou vážnou zprávou o srpnu. **Doporučuji B**, stejně jako u války ať je historie vidět.
-2. **Hráze.** A) úkol vyřeší dovoz materiálu do nejbližšího města; B) na místě hráze vyroste viditelné staveniště a hráz stoupá podle dovezeného materiálu. **Doporučuji B**, je to hlavní zážitek kapitoly, ale stojí nejvíc práce.
+2. **Hráze.** A) jako Vranov: materiál se vozí do nejbližšího města a hráz je vidět až hotová; B) na místě hráze vyroste viditelné staveniště a hráz stoupá podle dovezeného materiálu. **Doporučuji B**, je to hlavní zážitek kapitoly, ale stojí nejvíc práce.
 3. **Odměna za kapitolu.** Návrh kabriolet Škoda Felicia do garáže (údaje se teprve ověří).
 
 ## Postup (každý krok jako samostatná verze)
