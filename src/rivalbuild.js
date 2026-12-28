@@ -93,6 +93,14 @@ function buildDepot(s) {
   const [i, j] = DIR[side(e.x, e.y)], n = state.depots.length; startGhost('depot', { x: e.x + i, y: e.y + j }); state.ghost.face = [0, 1, 2, 3].find(k => { const D = [[1, 0], [0, 1], [-1, 0], [0, -1]][k]; return D[0] === -i && D[1] === -j; }); confirmGhost(); return state.depots.length > n;
 }
 export const firmDepot = f => state.depots.find(d => d.co === f.id && !d.rail);
+// Depo linky l: takové, ze kterého se dojede do její zastávky. Firma jich má víc, když jezdí v částech mapy, které silnice nespojuje. l.dep = kde stojí.
+const FRONT = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+export function lineDepot(f, l, again) {
+  const at = l.dep && state.depots.find(d => d.x === l.dep.x && d.y === l.dep.y && d.co === f.id); if (at && !again) return at; delete l.dep;
+  const s = stop((f.stops || {})[l.a]), g = s && gateOf(s); if (!g) return null;
+  for (const d of state.depots) if (d.co === f.id && !d.rail) { const [i, j] = FRONT[d.face || 0]; if (bfs(g.x, g.y, (x, y) => x === d.x + i && y === d.y + j)) { l.dep = { x: d.x, y: d.y }; return d; } }
+  return null;
+}
 // Vede mezi zastávkami linky silnice oběma směry?
 const joined = (a, b) => { const p = gateOf(a), q = gateOf(b); return !!p && !!q && !!bfs(p.x, p.y, (x, y) => x === q.x && y === q.y) && !!bfs(q.x, q.y, (x, y) => x === p.x && y === p.y); };
 
@@ -104,14 +112,14 @@ function work(f, l) {
     const t = town(id), q = t && findStop(t); if (!q) return state.money < COST.paxStop * 1.5 ? 'wait' : 'bad'; const n = state.stations.length; buildStops(q, q, true); if (state.stations.length === n) return 'bad'; S[id] = state.stations[n].id; return 'ok';
   }
   const a = stop(S[l.a]), b = stop(S[l.b]);
-  if (!firmDepot(f) && !l.noDepot) { if (state.money < COST.depot * 1.5) return 'wait'; if (buildDepot(a) || buildDepot(b)) return 'ok'; l.noDepot = true; }   // v husté zástavbě se vejde, až bude hotová silnice za městem
+  if (!lineDepot(f, l) && !l.noDepot) { if (state.money < COST.depot * 1.5) return 'wait'; if (buildDepot(a) || buildDepot(b)) return 'ok'; l.noDepot = true; }   // v husté zástavbě se vejde, až bude hotová silnice za městem
   if (l.parts && l.parts.length) {
     const [x, y, p, q, over] = l.parts[0], A = { x, y }, E = { x: p, y: q };
     if (over) { const m = planBridge(lineTiles(A, E)), o = m.ok && cheap(m); if (o && o.total > state.money) return 'wait'; if (o) buildBridge(m, o.id); }
     else { if (state.money < COST.road * 6) return 'wait'; commitLine('road', A, E); }
     l.parts.shift(); return 'ok';
   }
-  if (joined(a, b)) { if (firmDepot(f)) return 'done'; if (state.money < COST.depot * 1.5) return 'wait'; return buildDepot(a) || buildDepot(b) ? 'ok' : 'bad'; } if ((l.tries = (l.tries || 0) + 1) > TRIES) return 'bad'; const p = gateOf(a), q = gateOf(b); l.parts = p && q && planRoad(p, q); return l.parts && l.parts.length ? 'ok' : 'bad';
+  if (joined(a, b)) { if (lineDepot(f, l, true)) return 'done'; if (state.money < COST.depot * 1.5) return 'wait'; return buildDepot(a) || buildDepot(b) ? 'ok' : 'bad'; } if ((l.tries = (l.tries || 0) + 1) > TRIES) return 'bad'; const p = gateOf(a), q = gateOf(b); l.parts = p && q && planRoad(p, q); return l.parts && l.parts.length ? 'ok' : 'bad';
 }
 // Volá se jednou za den (gameLoop.js): každá firma udělá jeden krok. done(f, l) = linka je hotová, fail(f, l) = postavit nejde.
 export function buildDay(f, done, fail) {
@@ -123,7 +131,7 @@ export function buildDay(f, done, fail) {
 // Jednou za měsíc: sídlo roste s hodnotou firmy a zbourané nebo přerušené věci se začnou opravovat.
 export function buildMonth(f) {
   const q = f.hq; if (q && q.lv < HQ.value.length && hqLevelFor(rivalValue(f)) > q.lv) { q.lv++; q.y0 = yearOf(state.day, state.startYear); state.redraw = true; }
-  for (const l of f.lines) if (l.ready === true) { const a = stop((f.stops || {})[l.a]), b = stop((f.stops || {})[l.b]); if (!a || !b || !joined(a, b)) { l.ready = false; l.tries = 0; } }
+  for (const l of f.lines) if (l.ready === true) { const a = stop((f.stops || {})[l.a]), b = stop((f.stops || {})[l.b]); if (!a || !b || !joined(a, b) || !lineDepot(f, l, true)) { l.ready = false; l.tries = 0; } }
 }
 // Zastávky měst, kam už žádná linka nejezdí, firma zboří.
 export function trimStops(f) { for (const id in f.stops || {}) if (!f.lines.some(l => l.a === +id || l.b === +id)) { const s = stop(f.stops[id]); delete f.stops[id]; if (s && s.co === f.id) asFirm(f, () => razeBuilding(s.x, s.y)); } }

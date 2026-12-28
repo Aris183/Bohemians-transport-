@@ -5,6 +5,8 @@ import { yearOf } from './eras.js';
 import { inMap } from './world.js';
 import { roadOwner, firmRoads } from './owner.js';
 import { firmById, lineName, rivalValue } from './rivals.js';
+import { lineOfBus } from './rivalbus.js';
+import { capOf, curStop, modelOf } from './trucks.js';
 import { HQ } from './hq.js';
 import { rivalHqAt } from './rivalbuild.js';
 
@@ -16,6 +18,10 @@ export function rivalAt(x, y) { if (!state.rivals || !inMap(x, y)) return null; 
 export const firmCars = f => f.lines.reduce((n, l) => n + l.cars.length, 0);
 const tag = f => '<b>Firma:</b> <i style="display:inline-block;width:.8em;height:.8em;border-radius:50%;vertical-align:-.08em;background:' + f.color + '"></i> ' + f.name;
 const lineRow = l => '🚌 ' + lineName(l) + ' <small>(' + (l.ready === false ? 'staví se' : plural(l.cars.length, 'autobus', 'autobusy', 'autobusů') + ', minulý měsíc ' + kc(l.profit)) + ')</small>';
+// Klepnutí na autobus soupeře.
+export function busInfo(k) {
+  const f = firmById(k.co), l = lineOfBus(k), c = f && l && curStop(k); return { title: '🚌 ' + modelOf(k).name, lines: f ? [tag(f), l ? '<b>Linka:</b> ' + lineName(l) : 'Vrací se do depa.', '<b>Veze:</b> ' + (k.load || 0) + ' z ' + capOf(k) + ' cestujících', ...(c && !k.returning ? ['<b>Jede do:</b> ' + c.name] : []), ...(l ? ['<b>Linka minulý měsíc:</b> ' + kc(l.profit || 0)] : [])] : [] };
+}
 export function rivalInfo(o) {
   const a = state.rivals && alien(o); if (!a) return null; const { f, s, d } = a, all = f.lines.filter(l => !s || (f.stops || {})[l.a] === s.id || (f.stops || {})[l.b] === s.id), rows = all.length ? all.map(lineRow) : ['Zatím tu nic nejezdí.'];
   if (s) return { title: '🏢 ' + s.name, co: f.id, lines: [tag(f), '<b>Druh:</b> autobusová zastávka soupeře, tvoje vozidla sem nesmějí', ...rows] };

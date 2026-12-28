@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.248', d: '27. 12. 2026', name: 'Soupeřovy autobusy', items: [
+    'Autobusy konkurence <b>jezdí po mapě</b> v barvě své firmy. Lidé čekají na jejích zastávkách a firma vydělá jen to, co opravdu odveze.',
+    'Klepnutí na autobus ukáže, čí je, kudy jezdí a kolik veze lidí.',
+    'Když má firma linky v částech mapy, které nespojuje silnice, postaví si pro každou vlastní depo.',
+    'Autobusy soupeře se nepočítají do tvých vozidel, nákladů ani hodnoty firmy.',
+  ] },
   { v: '0.247', d: '27. 12. 2026', name: 'Soupeř staví na mapě', items: [
     'Konkurenční firma má na mapě <b>sídlo</b>, <b>zastávky</b> a <b>depo</b> ve své barvě. Staví postupně a platí to ze svých peněz.',
     'Když mezi městy chybí cesta, postaví si <b>silnici</b> i <b>mosty</b>. Jezdit po nich smíš i ty.',

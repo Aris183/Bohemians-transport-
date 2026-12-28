@@ -61,7 +61,7 @@ function intro() {
 }
 function finale() {
   tellEnd(); const all = inGame(), n = all.filter(isDone).length, car = vehicleById(GIFT);
-  hold('🏁 Konec kapitoly', w => page(w, 1938, CHAPTER + ' je za námi', 'rok ' + currentYear(), '<p>Splněno <b>' + n + ' z ' + all.length + '</b> úkolů, vozidel ' + state.trucks.filter(k => !k.fun).length + ', v pokladně ' + num(state.money) + ' ' + czk() + '.</p><p>' + (hasGift() ? '🚗 V garáži stojí odměna: <b>' + car.name + '</b>. ' + (state.firm.hq ? 'Klepni na sídlo a projeď se.' : 'Postav si sídlo a projeď se.') : 'Vzácné auto je za kapitolu s nejvýš ' + MAX_SKIP + ' nesplněnými úkoly.') + '</p><p>' + quote('V září 1938 přišel Mnichov a republika ztratila pohraničí. Přicházejí těžká léta. I o nich ti jednou budu vyprávět.') + '</p>', '▶ Hrát dál', close));
+  hold('🏁 Konec kapitoly', w => page(w, 1938, CHAPTER + ' je za námi', 'rok ' + currentYear(), '<p>Splněno <b>' + n + ' z ' + all.length + '</b> úkolů, vozidel ' + state.trucks.filter(k => !k.fun && !k.co).length + ', v pokladně ' + num(state.money) + ' ' + czk() + '.</p><p>' + (hasGift() ? '🚗 V garáži stojí odměna: <b>' + car.name + '</b>. ' + (state.firm.hq ? 'Klepni na sídlo a projeď se.' : 'Postav si sídlo a projeď se.') : 'Vzácné auto je za kapitolu s nejvýš ' + MAX_SKIP + ' nesplněnými úkoly.') + '</p><p>' + quote('V září 1938 přišel Mnichov a republika ztratila pohraničí. Přicházejí těžká léta. I o nich ti jednou budu vyprávět.') + '</p>', '▶ Hrát dál', close));
 }
 // Oznámení nahoře: splněný úkol, odměna, kousek historie. Klepnutí otevře úkoly.
 function toast(e) {

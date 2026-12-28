@@ -14,6 +14,7 @@ export function destroyVehicle(k, o) {
   k.out = false; k.path = []; k.v = 0; k.load = 0; delete k.drive; delete k.back; delete k.sink;   // kdo si vozidlo ještě drží (kabina, právě běžící krok), uvidí, že už nejede
   state.pops.push({ x: o.x ?? k.x, y: o.y ?? k.y, t: 0, text: o.pop || '💥', color: '#ff6b5c' }); if (o.sound) playSound(o.sound);
   if (k.fun) { notify(o.text + ' V garáži ti ho opraví.'); state.hudDirty = true; state.redraw = true; return 0; }
+  if (k.co) { if (!o.quiet) notify(o.text); state.redraw = true; return 0; }   // autobus soupeře: škoda je jeho
   if (!o.quiet) notify(o.text + ' Přišel jsi o vozidlo v ceně ' + lost.toLocaleString('cs-CZ') + ' ' + czk() + ' i o náklad.'); state.hudDirty = true; state.redraw = true; return lost;
 }
 

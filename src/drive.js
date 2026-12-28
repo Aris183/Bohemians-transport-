@@ -282,8 +282,8 @@ export function park(k) { giveTime(k); if (k.fun) { leaveHere(k, k.drive.hd); de
 export function callDriver(k) { if (!parkedOut(k)) return ''; const ok = rejoin(k); if (!ok) lostNote(k); state.hudDirty = true; return ok ? '👤 Pro <b>' + vehName(k) + '</b> přišel řidič a jede dál.' : ''; }
 
 // ---- ovládání ----
-export const canDrive = k => !k.fun && !isPlane(k) && !k.heli && !k.ship && k.out && !k.rev && !k.back && !k.sink && !k.dead;   // vlak, který právě couvá do výhybny, nejdřív dojede
-export const canFree = k => !isPlane(k) && !k.heli && !k.ship && !isTrain(k) && k.out && !k.sink && !k.dead;
+export const canDrive = k => !k.fun && !k.co && !isPlane(k) && !k.heli && !k.ship && k.out && !k.rev && !k.back && !k.sink && !k.dead;   // vlak, který právě couvá do výhybny, nejdřív dojede
+export const canFree = k => !k.co && !isPlane(k) && !k.heli && !k.ship && !isTrain(k) && k.out && !k.sink && !k.dead;
 const giveTime = k => { if (k.drive.sp >= 0) state.speedIndex = k.drive.sp; };
 export const begin = k => { state.trucks.forEach(t => { if (t !== k && t.drive) handOver(t); }); if (!k.drive) { k.drive = { gas: 0, brake: 0, steer: 0, sp: state.speedIndex }; state.speedIndex = 0; } state.hudDirty = true; };   // řídí se při rychlosti hry ×1
 export function takeOver(k) { if (!canDrive(k)) return false; begin(k); return true; }

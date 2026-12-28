@@ -43,6 +43,8 @@ import { noteTown } from './growth.js';
 import { turnTrain, setTrail, nextCentre } from './trainturn.js';
 import { signalHolds, depotBlocked, trainPoints, holdText, oneWayGate, oneWayRoute } from './traffic.js';
 import { powerFactor, unpowered, powerNote, waitText } from './power.js';
+import { myTrucks } from './owner.js';
+import { firmById } from './rivals.js';
 
 export const stationById = id => state.stations.find(s => s.id === id);
 export const stationsOf = (kind, rail) => state.stations.filter(s => !s.co && s.kind === kind && !!s.rail === !!rail);   // rail = nádraží (vlaky), jinak zastávky (auta)
@@ -70,7 +72,7 @@ const cargoName = k => CARGO_NAME[k.cargo] || k.cargo;
 export const isPlane = k => !!k.air;   // letadlo = autobus s křídly (type 'bus', air: true), létá mezi letišti (air.js, airtraffic.js)
 export const isHeli = k => !!k.heli;   // vrtulník (heli.js), létá mezi heliporty; vozí lidi (type 'bus') nebo poštu
 const flies = k => isPlane(k) || isHeli(k);
-export const vehName = k => k.fun ? modelOf(k).name : isTrain(k) ? 'Vlak ' + k.id : (isHeli(k) ? 'Vrtulník ' : isPlane(k) ? 'Letadlo ' : isShip(k) ? (isBus(k) ? 'Osobní loď ' : 'Loď ') : isBus(k) ? 'Autobus ' : 'Auto ') + k.id + (!isBus(k) && k.cargo !== 'wood' ? ' (' + cargoName(k) + ')' : '');
+export const vehName = k => k.fun ? modelOf(k).name : k.co ? 'Autobus firmy ' + ((firmById(k.co) || {}).name || '?') : isTrain(k) ? 'Vlak ' + k.id : (isHeli(k) ? 'Vrtulník ' : isPlane(k) ? 'Letadlo ' : isShip(k) ? (isBus(k) ? 'Osobní loď ' : 'Loď ') : isBus(k) ? 'Autobus ' : 'Auto ') + k.id + (!isBus(k) && k.cargo !== 'wood' ? ' (' + cargoName(k) + ')' : '');
 // Kolik vagónů se vejde na nádraží vlaku: lokomotiva + vagóny musí stát na nástupišti (nádraží o délce n pojme n − 1 vagónů).
 // Stará jednopolová nádraží limit nemají.
 export const currentYear = () => yearOf(state.day, state.startYear);
@@ -204,10 +206,10 @@ export function sellTruck(k) {
 }
 // Nouzový výprodej při bankrotu: všechna vozidla (i ta na cestě) se prodají za FIRE_SALE × běžná cena.
 export const FIRE_SALE = 0.7;
-export const fireSaleValue = () => state.trucks.reduce((a, k) => a + Math.round(sellPrice(k) * FIRE_SALE), 0);
+export const fireSaleValue = () => myTrucks().reduce((a, k) => a + Math.round(sellPrice(k) * FIRE_SALE), 0);
 export function fireSale() {
-  const n = state.trucks.length, p = fireSaleValue();
-  state.trucks = []; state.money += p; book('sale', p); state.hudDirty = true; state.redraw = true;
+  const n = myTrucks().length, p = fireSaleValue();
+  state.trucks = state.trucks.filter(k => k.co); state.money += p; book('sale', p); state.hudDirty = true; state.redraw = true;
   return 'Prodáno ' + n + ' vozidel za ' + p + ' ' + czk() + '.';
 }
 // Zelená vlaječka: auto vyjede z depa podle své trasy.
@@ -249,7 +251,7 @@ export function dailyTrucks() {
     const bad = 1 - k.cond / 100;
     if (!k.broken && k.v > 0 && Math.random() < rule.chance * bad * bad * f) {
       k.broken = BREAKDOWN_DAYS * 20; k.breaks = (k.breaks || 0) + 1;   // 20 kroků auta = 1 den při ×1
-      pop(k, '🔧 porucha!', '#ffb35c'); state.hudDirty = true;
+      if (!k.co) pop(k, '🔧 porucha!', '#ffb35c'); state.hudDirty = true;
     }
   });
 }
@@ -419,7 +421,7 @@ export const truckKmh = k => Math.round((k.v || 0) / TRUCK_SPEED * TRUCK_KMH);
 export const isOld = k => truckAge(k) >= TRUCK_LIFE;
 // Jednou za rok: auto, kterému právě skončila životnost, ohlásí.
 export function checkTruckAges() {
-  const old = state.trucks.filter(k => truckAge(k) === TRUCK_LIFE);
+  const old = state.trucks.filter(k => !k.co && truckAge(k) === TRUCK_LIFE);
   if (old.length) notify('Dosloužilá vozidla (' + TRUCK_LIFE + ' let): <b>' + old.map(vehName).join(', ') + '</b>. Brzy se začnou častěji porouchávat, zvaž jejich výměnu.');
 }
 

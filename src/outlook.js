@@ -1,5 +1,5 @@
 // Výhled firmy: co a za co se bude platit příští měsíc, jak dlouho vydrží peníze a která vozidla prodělávají. Jen počítá ze stavu hry, nezná obrazovku.
-import { foreignRoads } from './owner.js';
+import { foreignRoads, myTrucks } from './owner.js';
 import { lockList } from './locks.js';
 import { czk } from './currency.js';
 import { priceOf } from './config.js';
@@ -17,7 +17,7 @@ const KINDS = [['🚂 Vlaky', k => k.type === 'train', 'rTrain'], ['✈️ Letad
 export const fullMonth = k => truckMonthCost({ ...k, driven: Math.max(k.driven || 0, k.out ? k.d1 || 0 : 0) });
 // Položky příštího vyúčtování: [co, za kolik čeho, Kč, klíč rozpisu ve finance.js DETAIL], jen to, co hráč opravdu má.
 export function monthBill(cost = fullMonth) {
-  const sum = new Map(KINDS.map(q => [q, [0, 0]])); state.trucks.forEach(k => { if (k.fun) return; const t = sum.get(KINDS.find(q => q[1](k))); t[0]++; t[1] += cost(k); });
+  const sum = new Map(KINDS.map(q => [q, [0, 0]])); myTrucks().forEach(k => { if (k.fun) return; const t = sum.get(KINDS.find(q => q[1](k))); t[0]++; t[1] += cost(k); });
   const out = KINDS.filter(q => sum.get(q)[0]).map(q => [q[0], sum.get(q)[0] + ' ks', sum.get(q)[1], q[2]]);
   const way = (name, n, key) => { if (n > 0) out.push([name, Math.round(n) + (Math.round(n) < 5 ? ' pole' : ' polí'), priceOf(Math.round(n / 10 * running().road)), key]); };
   way('🛣️ Silnice a mosty', countTiles(state.road, 1) + countTiles(state.bridge) - cityBridgeTiles() - foreignRoads(), 'iRoad'); way('🛤️ Koleje', countTiles(state.rail), 'iRail'); way('⚡ Trolej a vedení', wireTiles() + powerUpkeepTiles(), 'iWire');
@@ -35,7 +35,7 @@ export function trend() { const l = ((state.fin || {}).hist || []).slice(0, 3); 
 export function monthsLeft() { const t = trend(); return t === null || t >= 0 || state.money < 0 ? null : Math.floor(state.money / -t); }
 // Vozidla, která za poslední měsíce (nejvýš půl roku) prodělávají, od nejhoršího. Nové vozidlo a dlouhá trasa mívají měsíce bez výplaty, proto se čeká aspoň na 4 měsíce.
 export const vehAvg = k => (k.mh && k.mh.length > 3 ? Math.round(k.mh.reduce((a, b) => a + b, 0) / k.mh.length) : null);
-export const losers = () => state.trucks.filter(k => vehAvg(k) < 0).sort((a, b) => vehAvg(a) - vehAvg(b));
+export const losers = () => myTrucks().filter(k => vehAvg(k) < 0).sort((a, b) => vehAvg(a) - vehAvg(b));
 // Vozidla se stejným cílem: stejné zastávky v rozpisu a stejný druh.
 const lineKey = k => (k.orders && k.orders.length > 1 && !k.lost ? k.type + (k.cargo || '') + ':' + [...new Set(k.orders.filter(o => !o.dep).map(o => o.id))].sort((a, b) => a - b) : null);
 export const sameLine = k => { const key = lineKey(k); return key ? state.trucks.filter(q => lineKey(q) === key) : [k]; };

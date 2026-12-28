@@ -44,6 +44,8 @@ import { showFirm, editingFirm, closeFirmEdit } from './hqui.js';
 import { hqCost, hqHere } from './hq.js';
 import { firmSquareAt, squareFree } from './firmplace.js';
 import { SUB_HELP, EXPORT_HELP, RENEW_HELP } from './power.js';
+import { myTrucks } from './owner.js';
+import { busInfo } from './rivalinfo.js';
 
 // Co panely potřebují od stránky, která kreslí svět: 2D mapa (main.js) a 3D svět (lab/world3d/ops.js) předají při initUI své funkce, texty a pravidla panelů jsou společné.
 // find(x, y) = ukázat vozidlo, show(x, y) = ukázat stavbu, ride(k) = [text, funkce] tlačítka jízdy s vozidlem nebo null; nepovinné: say(html) = kam psát hlášky,
@@ -122,7 +124,7 @@ let menu = 'main';
 const SPEED_LABELS = ['▶ ×1', '▶▶ ×2', '▶▶▶ ×4', '⏸'];
 const btns = {};
 let rotBtn, confirmBtn, shownTruck = null, shownInfo = null, shownBridge = null, shownHole = null, truckSig = '', depotSig = '';
-const sigOf = k => k.id + ':' + k.out + ':' + k.returning + ':' + !!k.service + ':' + !!k.recharge + ':' + ordersKey(k) + ':' + (page.ride(k) || '')[0];
+const sigOf = k => k.co ? [k.id, k.load, k.oi, k.out, k.returning].join() : k.id + ':' + k.out + ':' + k.returning + ':' + !!k.service + ':' + !!k.recharge + ':' + ordersKey(k) + ':' + (page.ride(k) || '')[0];
 
 // Datum z čísla dne (rok má 12 měsíců po 30 dnech).
 export function formatDate(day, startYear = state.startYear) {
@@ -147,7 +149,7 @@ export function refreshHud() {
   if (el('fp').style.display === 'flex' && Date.now() - fleetAt > 1500 && !(fleetView === 'firm' && editingFirm())) showFleet();   // přehled vozidel se průběžně obnovuje
   if (state.truckSel) {
     if (sigOf(state.truckSel) !== truckSig) showTruck(state.truckSel);   // vlaječka se změnila (auto dojelo do depa)
-    else { el('ts').innerHTML = truckStatus(state.truckSel); if (el('td')) el('td').innerHTML = truckDetails(state.truckSel); }   // v okně trasy podrobnosti nejsou
+    else if (!state.truckSel.co) { el('ts').innerHTML = truckStatus(state.truckSel); if (el('td')) el('td').innerHTML = truckDetails(state.truckSel); }   // v okně trasy podrobnosti nejsou
   }
   if (state.infoSel) {
     const info = buildingInfo(state.infoSel);
@@ -412,9 +414,11 @@ function truckDetails(k) {
 }
 // Typ vozidla do nadpisu a seznamu, např. „ · Praga L“; auto z garáže ho má rovnou jako jméno.
 const typeName = k => { const m = k.fun ? null : isTrain(k) ? locoOf(k) : modelOf(k); return m && m.name ? ' · <span class="vt">' + m.name + '</span>' : ''; };
+// Autobus soupeře: jen čí je a kudy jezdí, řídit ho nejde.
+function drawAlien(k) { const tp = el('tp'), i = busInfo(k); tp.classList.remove('trasa'); tp.replaceChildren(h('div', '<b>' + i.title + '</b>', 'full'), ...i.lines.map(t => h('div', t, 'full')), btn('Zavřít', () => openPanel(null), 'wide')); tp.style.display = 'flex'; }
 function showTruck(k) { keep(el('tp'), k.id + (ordersOpen(k) ? 't' : ''), () => drawTruck(k)); }
 function drawTruck(k) {
-  truckSig = sigOf(k);
+  truckSig = sigOf(k); if (k.co) return drawAlien(k);
   const tp = el('tp'), list = ordersOpen(k); tp.replaceChildren(); resolveOrders(k); tp.classList.toggle('trasa', list);
   if (list) { drawOrders(tp, k); tp.style.display = 'flex'; el('ts').innerHTML = truckStatus(k); return; }
   tp.appendChild(h('div', '<b>' + vehName(k) + '</b>' + typeName(k) + ' · <span id="ts"></span>', 'full'));
@@ -522,7 +526,7 @@ function drawFleet() {
   if (fleetView === 'firm') { showFirm(p, firmUi(showFleet, () => { const q = state.firm.hq; openPanel('info', q); page.show(q.x + 0.5, q.y + 0.5); state.redraw = true; })); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; return; }
   if (fleetView === 'rivals') { showRivals(p, { h, btn, say, refresh: () => { refreshHud(); showFleet(); }, show: q => { openPanel('info', q); page.show(q.x + 1, q.y + 1); state.redraw = true; } }); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; return; }
   if (fleetView === 'money') { showMoney(p); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; return; }
-  const all = state.trucks.filter(k => !k.fun), list = all.filter(FLEET_KINDS[fleetFilter][1]);
+  const all = state.trucks.filter(k => !k.fun && !k.co), list = all.filter(FLEET_KINDS[fleetFilter][1]);
   list.sort(fleetSort === 'month' ? (a, b) => (a.m1 ?? 0) - (b.m1 ?? 0) : fleetSort === 'profit' ? (a, b) => profitOf(b) - profitOf(a) : fleetSort === 'age' ? (a, b) => (a.built || 0) - (b.built || 0) : (a, b) => a.id - b.id);
   const total = all.reduce((s, k) => s + profitOf(k), 0), run = all.filter(k => k.out).length, old = all.filter(isOld).length;
   p.appendChild(h('div', '<b>🚚 Vozidla ' + all.length + '</b> <small>(na cestě ' + run + (old ? ', dosloužilých ' + old : '') + ')</small><br><small>Zisk všech celkem: <b' + (total < 0 ? ' class="neg"' : '') + '>' + total + ' ' + czk() + '</b> (výdělky − provoz a opravy)</small>', 'full'));
@@ -550,7 +554,7 @@ function showLoan() {
   const lp = el('lp');
   lp.innerHTML = '<div style="width:100%;margin-bottom:6px">Dluh: <b>' + state.loan + ' ' + czk() + '</b> · úrok ' + Math.round(monthRate() * 1000) / 10 + ' % měsíčně' +
     (state.loan ? ' (≈ ' + monthlyInterest() + ' ' + czk() + ')' : '') + '<br>Limit půjčky: ' + LOAN.max + ' ' + czk() + ' · obtížnost ' + level().name + ' (bankrot po ' + level().red + ' měsících v mínusu)' +
-    '<br><small>Provoz (' + running().name + ', změníš v Nastavení): auta ' + state.trucks.reduce((a, k) => a + truckMonthCost(k), 0) + ' ' + czk() + ', silnice ' + roadMonthCost() + ' ' + czk() + ', přístavy ' + portsMonthCost() + ' ' + czk() + ' a letiště ' + airportsMonthCost() + ' ' + czk() + ' tento měsíc' +
+    '<br><small>Provoz (' + running().name + ', změníš v Nastavení): auta ' + myTrucks().reduce((a, k) => a + truckMonthCost(k), 0) + ' ' + czk() + ', silnice ' + roadMonthCost() + ' ' + czk() + ', přístavy ' + portsMonthCost() + ' ' + czk() + ' a letiště ' + airportsMonthCost() + ' ' + czk() + ' tento měsíc' +
     (state.lastCosts ? '; minulý měsíc auta ' + state.lastCosts.trucks + ' ' + czk() + ', silnice ' + state.lastCosts.roads + ' ' + czk() + (state.lastCosts.airports ? ', letiště ' + state.lastCosts.airports + ' ' + czk() : '') : '') + '<br>Ceny: ' + (econ.factor >= 1.005 ? '+' + Math.round((econ.factor - 1) * 100) + ' % oproti roku ' + START_YEAR : 'jako v roce ' + START_YEAR) + ' (inflaci změníš v Nastavení)</small></div>' +
     '<button id="lb">Půjčit ' + LOAN.step + '</button><button id="lr">Splatit ' + LOAN.step + '</button><button id="lc">Zavřít</button>';
   el('lb').onclick = () => { const msg = borrow(); if (msg) say(msg); refreshHud(); showLoan(); };

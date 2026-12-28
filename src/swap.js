@@ -8,6 +8,7 @@ import { book } from './finance.js';
 import { spend } from './buildings.js';
 import { currentYear, isOld, isPlane, isHeli, isTrain, locoOf, maxWagons, modelOf, modelPrice, sellPrice, sendToService, valueShare, vehName, wagCount, wagList } from './trucks.js';
 import { isEv } from './ebus.js';
+import { myTrucks } from './owner.js';
 
 // Model, za který jde vozidlo vyměnit, nebo null. Nafta se mění za naftu, elektřina za elektřinu, malý autobus za malý. Dosloužilé vozidlo jde vyměnit i za tentýž model.
 // Nová lokomotiva: aspoň tak silná a rychlá jako stará, stejný druh proudu (elektrická za elektrickou, pára i nafta za páru nebo naftu); z těch, co jsou v běžném prodeji, nejlevnější.
@@ -25,8 +26,8 @@ export const oldModel = k => isTrain(k) ? locoOf(k) : modelOf(k);
 export const swapPrice = k => newPrice(k, swapModel(k)) - oldValue(k);
 export const swapFix = k => k.dead || k.sink || k.drive || k.returning;   // teď nejde objednat (vrak, řídí hráč, jede do depa zaparkovat)
 // Vozidla k výměně, nejstarší první; money = na kolik z nich jsou peníze (kdo už má výměnu objednanou, počítá se jako první)
-export function swapPlan(list = state.trucks) {
-  const all = list.filter(k => swapModel(k) && !swapFix(k)), due = state.trucks.filter(k => k.swap && swapModel(k)).reduce((a, k) => a + swapPrice(k), 0), free = all.filter(k => !k.swap).sort((a, b) => (a.built || 0) - (b.built || 0));
+export function swapPlan(list = myTrucks()) {
+  const all = list.filter(k => swapModel(k) && !swapFix(k)), due = state.trucks.filter(k => !k.co && k.swap && swapModel(k)).reduce((a, k) => a + swapPrice(k), 0), free = all.filter(k => !k.swap).sort((a, b) => (a.built || 0) - (b.built || 0));
   let left = state.money - due; const can = []; for (const k of free) { const p = swapPrice(k); if (p <= left) { left -= p; can.push(k); } }
   return { all: free, can, cost: can.reduce((a, k) => a + swapPrice(k), 0), due: all.length - free.length };
 }

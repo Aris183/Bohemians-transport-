@@ -391,6 +391,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `outlook.js` | Výhled financí: příští vyúčtování, kdy dojdou peníze, ztrátová vozidla a přeplněné linky, varování. |
 | `rivals.js` | Konkurenční firmy: měsíční hospodaření, linky, ubírání cestujících, hodnota firem a obchod s podíly. |
 | `rivalbuild.js` | Stavění soupeřů na mapě: plán cesty (`planRoad`), sídlo, zastávky, depo, silnice a mosty po dnech, zánik firmy (`dropFirm`). |
+| `rivalbus.js` | Autobusy soupeřů na mapě: nákup, vypravení, zaseklé vozy, skutečný výsledek linky za měsíc. |
 | `owner.js` | Komu co patří: majitelé silnic, stavění na účet soupeře (`asFirm`). |
 | `rivalinfo.js` | Popis soupeřovy stavby po klepnutí. |
 | `pathfinding.js` | Hledání nejkratší cesty po silnicích (prohledávání do šířky). Na most se nesmí vjet z boku. |
@@ -779,11 +780,12 @@ Jedna budova 2×2 (`B.HQ` = 53), staví se přes Přehled → Firma a sídlo neb
 - Uložení: pole `firm` (VERSION 51); starší hry mají výchozí název a sídlo si postaví. Test `tools/smoke-hq.js`.
 
 ### Konkurence (`rivals.js`, panel `rivalui.js`)
-Počítačové dopravní firmy. Stavby mají skutečné na mapě, autobusy zatím jen v číslech (další krok v `NAVRH-souper-na-mape.md`). Zapínají se v Nové hře (vypnutá / klidná / tvrdá, předvolba je `RIVAL_DEFAULT`); vypnutá = `state.rivals` je `null` a nic se nepočítá.
+Počítačové dopravní firmy. Stavby i autobusy mají skutečné na mapě (`NAVRH-souper-na-mape.md`). Zapínají se v Nové hře (vypnutá / klidná / tvrdá, předvolba je `RIVAL_DEFAULT`); vypnutá = `state.rivals` je `null` a nic se nepočítá.
 - **Firma** má jméno, barvu, peníze, dluh, linky mezi městy (s konkrétními modely autobusů) a historii zisku. Jednou za měsíc (`rivalsMonthly`, volá `economy.js`) se každé lince spočítá výdělek stejným jízdným, provozem a cenami jako hráči (`linePlan`). Firma otevírá linky, přikupuje autobusy, půjčuje si, mívá krize (`FIRM`), ruší ztrátové linky a může zkrachovat. Čísla obtížnosti jsou v `RIVAL_LEVELS`.
 - **Cestující:** hra měří, jaký díl lidí hráč mezi dvěma městy odvezl (`pairService`). Pod 85 % (u tvrdé pod 95 %) začne firma na své lince lidi ubírat, nejvýš 25 % (klidná) nebo 50 % (tvrdá); při dobré obsluze podíl klesá, až firma linku zruší. Pošta a zboží zatím konkurenci nemají.
 - **Stavění (`rivalbuild.js`, denně `rivalsDaily`):** nová linka má `l.ready = false`, dokud nestojí zastávky, depo a cesta; do té doby nevydělává. Staví se stejnými funkcemi jako hráč uvnitř `asFirm(f, fn)`, která na tu chvíli vymění peněženku a zapíše vlastníka. Cesta hledá nejlevnější trasu, co nejvíc využije hotové silnice a umí mosty do 12 polí. Kde to nejde, linka se zruší.
 - **Vlastník (`owner.js`):** zastávky a depa mají `co` (číslo firmy, hráč nic), silnice jsou v `state.rivals.own`. Kdo prochází zastávky nebo depa kvůli hráči (údržba, trasy, dotace), ať ty s `co` vynechá. Ke krachu patří `GONE`: silnice zůstanou bez majitele. Linky ze starších her (`l.ready` chybí) vydělávají dál a stavby si doplní zdarma. Test `tools/smoke-souper.js`.
+- **Autobusy (`rivalbus.js`):** jsou v `state.trucks` s `co` = číslo firmy a čísly od 1 000 000. Krok běží uvnitř `asFirm`, takže tržba jde firmě. Na zastávku soupeře přijde díl lidí `rivalPart` (podíl linky, krize, obtížnost). Měsíční výsledek linky je součet jízd (`lineMonth`), `linePlan` slouží už jen k rozhodování, kam linku otevřít. Kdo prochází vozidla kvůli hráči (náklady, seznamy, úkoly), ať použije `myTrucks()`. Depo linky hledá `lineDepot`. `state.rivals.paper` = jen odhad bez vozidel, pro dlouhé zkoušky.
 - **Podíly (`STAKE`):** nákup po 10 % do 100 %, další krok vždy o 4 % základní ceny dražší, prodej za 85 % ceny; dividenda je díl z poloviny zisku. Nad 50 % firma nekonkuruje, při 100 % zanikne a hráč dostane hotovost, cenu autobusů a stavby na mapě. Vlastní firmu jde prodat jen v nouzi, nejvýš 40 %, odkup stojí aspoň 1,2násobek prodejní ceny (i s inflací). Podíl zaniklé firmy drží banka.
 - **Náhoda** je vlastní (`state.rivals.rng`), stejný průběh hry dá stejný vývoj firem. **Příprava na skutečná vozidla:** číslo firmy je číslo vlastníka (hráč = 0), linka zná města a modely vozidel.
 - Uložení: pole `rivals` (VERSION 50), starší hry pokračují bez konkurence. Test `tools/smoke-rival.js`.
