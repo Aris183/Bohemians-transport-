@@ -364,3 +364,4 @@ body:focus{outline:none}
 #tp .obar{display:flex;gap:5px}#tp .obar button{flex:1 1 0;min-width:0;min-height:42px;padding:3px 6px;line-height:1.2;font-size:13px}#tp .obar button small{display:block;font-size:11px;color:inherit;opacity:.8}#tp .obar .tiny{flex:0 0 44px;font-size:17px;padding:0}#tp .obar .del{background:#7d3a30}#tp .obar button:disabled{opacity:.4}
 #tp .orow .grow{flex:1 1 0;padding-left:6px;padding-right:6px;min-height:40px}
 #tp .gostops{display:flex;gap:5px;width:100%;overflow-x:auto;overscroll-behavior:contain;padding-bottom:3px}#tp .gostops button{flex:none;max-width:200px;min-height:40px;padding:3px 10px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tp .gostops .on{background:#35506e;border-color:#8fc1ff}
+#menu .log a { color: #9fd0f0; }

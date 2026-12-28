@@ -1,6 +1,6 @@
 # Návrh: kapitola 3 – Velké stavby (1949–1968)
 
-**Stav: neschváleno, čeká na rozhodnutí autora.** Nic z toho zatím není ve hře. Navazuje na `NAVRH-kapitola2.md`; 2. kapitola končí 1. listopadu 1949.
+**Stav: schváleno 28. 12. 2026** (konec 1968 se zprávou o srpnu, viditelné staveniště hrází, odměna Škoda Felicia). Nic z toho zatím není ve hře, začne se ukázkou v Testovacím světě. Navazuje na `NAVRH-kapitola2.md`; 2. kapitola končí 1. listopadu 1949.
 
 ## O čem kapitola je
 Hráč je pořád dopravce. Země staví přehrady, hutě a sídliště a všude chybí materiál. Kdo ho doveze včas, je u toho, když stavba vyroste.
@@ -53,10 +53,10 @@ Zdroje jsou z výsledků vyhledávání, celé články jsem neotevřel. Před n
 - **Prudké svahy:** kde se mírný svah nevejde, smí pole klesnout o 2 a víc výšek. Kreslí se jako skála rozdělená na 5 × 5 menších dílků s nerovnými stupni, na okraji přesně navazuje na mírný terén. Stavět se na ní nedá.
 - **Hladina stoupá plynule:** jedna vodorovná plocha nad údolím, břeh vyjde sám tam, kde ji protne terén. Pravidla hry počítají dál po celých výškách: pole se stane vodou, až když je celé pod hladinou.
 - **Napouštění pomaleji:** návrh 180 herních dní místo 30, tedy asi 6 minut při rychlosti ×1.
-- **Mosty a cesty v údolí:** hra je nezničí. Návrh: napouštění se zastaví pod nimi a pokračuje, až je hráč přeloží.
+- **Mosty a cesty v údolí (rozhodl autor):** co hráč nechá v údolí, voda zaplaví a zničí. Dva roky předem přijde zpráva, pak upozornění po roce a 60 dní předem s počtem ohrožených polí. Dnešní pravidlo suchých ostrůvků tím na nových mapách skončí.
 - Platí jen pro nové mapy. Nejdřív ukázka v Testovacím světě, pak Lipno, Orlík a Slapy.
 
-## Co se musí rozhodnout
+## Rozhodnuto (platí doporučené varianty)
 1. **Konec kapitoly.** A) červenec 1968, tedy před vpádem vojsk; B) konec roku 1968 s krátkou vážnou zprávou o srpnu. **Doporučuji B**, stejně jako u války ať je historie vidět.
 2. **Hráze.** A) jako Vranov: materiál se vozí do nejbližšího města a hráz je vidět až hotová; B) na místě hráze vyroste viditelné staveniště a hráz stoupá podle dovezeného materiálu. **Doporučuji B**, je to hlavní zážitek kapitoly, ale stojí nejvíc práce.
 3. **Odměna za kapitolu.** Návrh kabriolet Škoda Felicia do garáže (údaje se teprve ověří).

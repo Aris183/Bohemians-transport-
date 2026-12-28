@@ -2,6 +2,9 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.261', d: '28. 12. 2026', name: 'O hře a zdroje', items: [
+    'Nová stránka ☰ → Nastavení → Co je nového a o hře → <b>O hře a zdroje</b>: odkud jsou data měst a terénu, zvuky, hudba a knihovna pro 3D a za jakých podmínek je hra používá. Najdeš tam i to, že historie je místy upravená pro potřeby hry a některé názvy mohou být pozměněné.',
+  ] },
   { v: '0.260', d: '28. 12. 2026', name: 'Šetrnější k telefonu', items: [
     'Na telefonech s rychlým displejem (120 Hz a víc) se 3D svět kreslil dvakrát častěji, než bylo potřeba. Teď kreslí asi 60 snímků za sekundu, takže se telefon méně hřeje a baterie vydrží déle.',
     'Zastavená hra s kamerou v klidu kreslí jen 30 snímků za sekundu.',
