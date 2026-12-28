@@ -76,6 +76,7 @@ export function sfx(name, vol = 1, as = SHOT[name] || name, pan = undefined) {
   else if (name === 'crash') { burst(0.5, 0.9, 'lowpass', 900); tone(70, 0.5, 'sawtooth', 0.5, 0, 30); }
   else if (name === 'bump') { burst(0.18, 0.8, 'lowpass', 700); tone(110, 0.16, 'square', 0.25, 0, 45); }
   else if (name === 'boom') { burst(1.4, 1, 'lowpass', 420); burst(0.5, 0.7, 'lowpass', 1400); tone(58, 1.1, 'sawtooth', 0.5, 0, 24); }
+  else if (name === 'tick') tone(1500, 0.05, 'square', 0.1 * vol);   // odpočet nálože (sabotaz.js)
   else if (name === 'chute') { burst(0.35, 0.5, 'bandpass', 1500, 0.6); burst(0.5, 0.4, 'lowpass', 500, 1, 0.22); }
   else if (name === 'door') { burst(0.07, 0.4, 'lowpass', 900); tone(130, 0.09, 'square', 0.12, 0, 60); burst(0.05, 0.18, 'bandpass', 2400, 2, 0.05); }
   else if (name === 'step') burst(0.06, 0.07, 'lowpass', 620);   // krok (walk.js)

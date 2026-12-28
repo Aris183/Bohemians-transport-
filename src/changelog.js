@@ -2,6 +2,14 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.252', d: '28. 12. 2026', name: 'Sabotáž', items: [
+    'Ve 3D světě můžeš pěšky dojít k vozidlu, zastávce, nádraží nebo depu soupeře a dát <b>🧨 Nastražit nálož</b>. Máš 15 sekund na útěk.',
+    'Soupeř škodu zaplatí ze svého: vozidlo koupí znovu, zastávku nebo depo postaví znovu a linka mezitím stojí.',
+    '<b>Riziko:</b> čím víc domů a provozu v okolí, tím spíš tě někdo pozná. Pak přijde pokuta a horší hodnocení ve městě.',
+    'Lidem se nikdy nic nestane a na vlastní věci ani města nálož nejde.',
+    'V Nové hře jde sabotáž zakázat řádkem Sabotáž. V příběhu a za války není.',
+    'Oprava: šipka „dojdi ke svému autu“ občas ukazovala na vozidlo soupeře.',
+  ] },
   { v: '0.251', d: '28. 12. 2026', name: 'Soupeř má vlaky', items: [
     'Bohatší konkurent si postaví <b>vlastní železnici</b>: dvě nádraží, depo, trať a když je potřeba, i most. Staví ji po kouscích, takže ji uvidíš růst.',
     'Po trati jezdí jeho vlak a vydělá jen to, co opravdu odveze. Klidná firma mívá nejvýš jeden, tvrdá dva.',

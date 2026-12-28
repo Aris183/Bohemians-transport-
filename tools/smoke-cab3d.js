@@ -13,8 +13,8 @@ const { chromium } = require('playwright'); const URL0 = 'http://localhost:8765'
     await p.evaluate(async () => {
       window.Rd = await import('/lab/world3d/ride.js'); window.G = await import('/src/gameLoop.js'); window.W = await import('/src/world.js'); window.LD = await import('/lab/world3d/land.js'); window.IF = await import('/src/interface.js'); SVET.view.fixed = true; const S = window.S = SVET.state;
       window.bad = 0; window.settle = () => { const f = SVET.fleet; f.tick(performance.now()); f.tick(performance.now() + 50); };
-      window.go = (f, n = 9000) => { for (let i = 0; i < n; i++) { G.simStep(); if (i % 2 === 0) SVET.fleet.tick(performance.now()); const k = S.trucks.find(f); if (k) { settle(); return k.id; } } return null; };
-      window.at = (k, q) => { const f = [[1, 0], [0, 1], [-1, 0], [0, -1]][k.face]; return [Math.round(k.x + f[0] * q), Math.round(k.y + f[1] * q)]; }; window.car = k => k.out && !k.air && !k.heli && !k.ship && k.type !== 'train'; window.K = null; S.paused = true;
+      window.go = (f, n = 9000) => { for (let i = 0; i < n; i++) { G.simStep(); if (i % 2 === 0) SVET.fleet.tick(performance.now()); const k = S.trucks.find(q => !q.co && f(q)); if (k) { settle(); return k.id; } } return null; };
+      window.at = (k, q) => { const f = [[1, 0], [0, 1], [-1, 0], [0, -1]][k.face]; return [Math.round(k.x + f[0] * q), Math.round(k.y + f[1] * q)]; }; window.car = k => !k.co && k.out && !k.air && !k.heli && !k.ship && k.type !== 'train'; window.K = null; S.paused = true;
     });
     const cam = () => p.evaluate(() => { const c = SVET.rig.cam, d = c.getWorldDirection(c.position.clone()), q = c.position; return { x: q.x, y: q.y, z: q.z, dx: d.x, dy: d.y, dz: d.z, ground: LD.rideY(q.x / 12, q.z / 12), mode: Rd.rideMode(), k: Rd.riding() && Rd.riding().id, vis: SVET.fleet.hide && SVET.fleet.hide.id }; });
     const enter = async (cond, name, run) => {   // najde vozidlo, otevře jeho panel a klepne na tlačítko

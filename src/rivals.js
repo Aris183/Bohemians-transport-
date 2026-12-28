@@ -49,8 +49,9 @@ function rnd() { const R = state.rivals, a = R.rng = (R.rng + 0x6D2B79F5) >>> 0;
 function news(f, text, now) { const R = state.rivals; R.news.push({ y: year(), n: f.name, t: text }); if (R.news.length > NEWS_MAX) R.news.shift(); if (now) notify('🏢 <b>' + f.name + '</b>: ' + text); }   // v uložené hře nesmí být HTML (loadText v saves.js)
 
 // Zapne konkurenci v nové hře. level 'off' = state.rivals zůstane null a nic dalšího se nepočítá.
-export function initRivals(lv) {
-  state.rivals = RIVAL_LEVELS[lv] && lv !== 'off' ? { level: lv, rng: (state.seed ^ 0x5bd1e995) >>> 0, nextId: 1, next: state.day + RIVAL_LEVELS[lv].start, firms: [], pairs: {}, sold: [], news: [] } : null;
+export const rivalNews = (f, text) => news(f, text);
+export function initRivals(lv, sabotage = true) {
+  state.rivals = RIVAL_LEVELS[lv] && lv !== 'off' ? { level: lv, rng: (state.seed ^ 0x5bd1e995) >>> 0, nextId: 1, next: state.day + RIVAL_LEVELS[lv].start, firms: [], pairs: {}, sold: [], news: [], ...(sabotage ? {} : { off: 1 }) } : null;   // off = sabotáž vypnutá (sabotaz.js)
 }
 export function foundFirm(name) {
   const R = state.rivals, used = new Set(R.firms.map(f => f.name).concat(R.news.map(n => n.n))), free = RIVAL_NAMES.filter(n => !used.has(n)), list = free.length ? free : RIVAL_NAMES.filter(n => !R.firms.some(f => f.name === n));
