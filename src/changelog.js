@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.259', d: '28. 12. 2026', name: 'Příběh: Mladá Boleslav a Mělník', items: [
+    'Poškozené domy mají po náletech z 9. května 1945 i <b>Mladá Boleslav a Mělník</b>. Opravíš je cihlami jako v ostatních městech.',
+    'V kráterech u Českých Velenic už nerostou stromy, stojí jen kolem nich.',
+  ] },
   { v: '0.258', d: '28. 12. 2026', name: 'Příběh: města po náletech', items: [
     'Ve 2. kapitole jsou po náletech 1944 a 1945 <b>poškozené domy a kostely</b> v jedenácti městech, třeba v Pardubicích, Brně, Praze, Českých Velenicích a Plzni.',
     'Vozíš-li do města <b>cihly</b>, domy se opravují: nejdřív lešení, pak nová střecha. Bez tebe to trvá do roku 1949.',

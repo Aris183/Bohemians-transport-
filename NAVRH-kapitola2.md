@@ -55,7 +55,8 @@ Hráč je pořád dopravce. Neválčí a nevozí nic pro armádu. Snaží se udr
 | Krátery v lesích u Českých Velenic | místní znalost, písemný zdroj **nenalezen**; ve hře jen jako podoba lesa |
 | Ústí nad Labem: 17. dubna 1945, zasažená čtvrť u nádraží | [ČT24](https://ct24.ceskatelevize.cz/clanek/regiony/usti-nad-labem-se-pred-70-lety-ocitlo-v-zamerovacich-bombarderu-134732) |
 | Které domy a kostely jsou poškozené, kolik jich je a jak rychle se opraví | výběr hry, ne skutečnost |
-| Sovětské nálety 8. a 9. května 1945 (Mladá Boleslav, Mělník a další), Kolín, Ostrava, Prešov | zatím ve hře nejsou; [ČT24](https://ct24.ceskatelevize.cz/clanek/domaci/ceskoslovenske-tabu-na-konci-valky-zabijely-bomby-s-rudou-hvezdou-132448) |
+| Mladá Boleslav a Mělník: sovětské nálety 9. května 1945; v Boleslavi zničeno 157 domů a asi 400 poškozeno, poškozená i automobilka | [ČT24](https://ct24.ceskatelevize.cz/clanek/domaci/v-praze-se-slavilo-na-boleslav-a-melnik-jeste-padaly-bomby-272998), [Echo24](https://www.echo24.cz/a/HhTLY/zpravy-domov-sovetske-nalety-zabily-prvni-mirovy-den-roku-1945-na-1300-lidi) |
+| Další sovětské nálety 8. a 9. května 1945, Kolín, Ostrava, Prešov | zatím ve hře nejsou; [ČT24](https://ct24.ceskatelevize.cz/clanek/domaci/ceskoslovenske-tabu-na-konci-valky-zabijely-bomby-s-rudou-hvezdou-132448) |
 | Škoda 1101/1102 Tudor: 1946–1952, 71 591 kusů, 4,05 × 1,5 m, 90–100 km/h | [Wikipedie](https://cs.wikipedia.org/wiki/%C5%A0koda_1101/1102), [Škoda Storyboard](https://skoda-storyboard.com/en/press-releases/skoda-1101-tudor-1946-history-of-a-talented-all-rounder) (počty kusů se ve zdrojích liší) |
 | Termíny oprav po válce | pravidlo hry, skutečná data oprav nenalezena |
 | Zavřený most v září 1944 | událost hry, ne skutečný most; ve hře se netvrdí, který to byl |

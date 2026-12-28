@@ -9,6 +9,7 @@ import { dayAt, inWar, warGot } from './valka.js';
 export const RAIDS = [
   ['Bratislava', [1944, 6, 16], 12], ['Pardubice', [1944, 8, 24], 14], ['Brno', [1944, 11, 20], 18], ['Hodonín', [1944, 11, 20], 8], ['Zlín', [1944, 11, 20], 5], ['Praha', [1945, 2, 14], 16], ['Nové Zámky', [1945, 3, 14], 10],
   ['České Velenice', [1945, 3, 23], 10, 24], ['České Budějovice', [1945, 3, 23], 8], ['Ústí nad Labem', [1945, 4, 17], 14], ['Plzeň', [1945, 4, 25], 14],
+  ['Mladá Boleslav', [1945, 5, 9], 14], ['Mělník', [1945, 5, 9], 8],
 ];
 export const PER_HOUSE = 6, HURT = 1, FIXING = 2;   // cihel na jeden dům; podoby domu: poškozený, v lešení
 const CREWS = 3, FROM = [1945, 6, 1], TO = [1949, 6, 1];   // kolik domů naráz má lešení; bez pomoci hráče se opraví za čtyři roky po válce (pravidlo hry)
