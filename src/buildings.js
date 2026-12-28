@@ -1,5 +1,6 @@
 // Stavění, bourání a popis budov.
 // BUILDING_TYPES je připravená na budoucí výrobní řetězce: inputs = co budova spotřebuje, outputs = co vyrobí.
+import { hurtNote } from './raids.js';
 import { gasDepot } from './valka.js';
 import { czk } from './currency.js';
 import { AIR, B, CITY, T, DAY_TICKS, COST, CARGO, DEMOLISH_COST, BRIDGES, bridgeType, N, NY, SIZE, bldH, isAirport, STATION_TYPES, KEEP_CLEAR_DAYS, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, INDUSTRY_TYPES, SAND, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, QUARRY_STOCK_MAX, FARM_STOCK_MAX, IRON_STOCK_MAX, STEEL_STOCK_MAX, GOODS_STOCK_MAX, WELL_STOCK_MAX, TOWER_STOCK_MAX, WATER_PER_POP, shaftCost, industryOfCode, wagonsFit, POWER_USE, RENEW, renewOf } from './config.js';
@@ -926,7 +927,7 @@ function infoOf(o) {
   if (b === B.HOUSE) {
     const type = houseType(o.x, o.y), town = townOfHouse(o.x, o.y), lines = [];
     const year = houseYear(o.x, o.y), look = styleAt(type, year, o.x, o.y);
-    lines.push('<b>Postaveno:</b> ' + year + ', ' + look.text);
+    lines.push('<b>Postaveno:</b> ' + year + ', ' + look.text); if (hurtNote(o.x, o.y)) lines.push('<b>Stav:</b> ' + hurtNote(o.x, o.y));
     if (type !== 5) lines.push('<b>Obyvatel:</b> ' + housePop(o.x, o.y, type));
     if (town) lines.push('<b>Město:</b> ' + town.name + ' (' + TOWN_SIZES[town.kind].name + ')', '<b>Obyvatel města:</b> ' + town.pop.toLocaleString('cs-CZ') + ' v ' + town.houses + ' budovách');
     if (town) lines.push(ratingLine(town), ...townWorks(town), ...townPower(town), ...growthLines(town));

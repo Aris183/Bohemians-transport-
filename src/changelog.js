@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.258', d: '28. 12. 2026', name: 'Příběh: města po náletech', items: [
+    'Ve 2. kapitole jsou po náletech 1944 a 1945 <b>poškozené domy a kostely</b> v jedenácti městech, třeba v Pardubicích, Brně, Praze, Českých Velenicích a Plzni.',
+    'Vozíš-li do města <b>cihly</b>, domy se opravují: nejdřív lešení, pak nová střecha. Bez tebe to trvá do roku 1949.',
+    'V lesích u Českých Velenic zůstaly <b>krátery po bombách</b>.',
+    'Tvoje stavby ani památky se nepoškodí. Které domy to jsou, vybírá hra.',
+  ] },
   { v: '0.257', d: '28. 12. 2026', name: 'Příběh: obnova po válce', items: [
     '<b>2. kapitola je celá.</b> Po válce opravíš mosty, nádraží v Kralupech a domy v Plzni z materiálu, který přivezeš. Opravy mají termín.',
     'Další úkoly: první zima v míru, poválečná auta a na mapě Československa <b>Trať mládeže</b> ze Zvolena do Banské Štiavnice, i s dotací.',

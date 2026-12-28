@@ -7,6 +7,8 @@ import { make } from './shapes.js';
 import { LAY } from './tex.js';
 import { squareSide } from '../../src/squares.js';
 import { hash } from './land.js';
+import { FIXING, hurt } from '../../src/raids.js';
+import { TINT, repair, ruin } from './ruins3d.js';
 
 export const WALLS = ['#e3c27a', '#efe3c2', '#e2a98c', '#c3cfa6', '#b9c6cc', '#dcb4ac', '#d8b27c'], TRIM = '#f6f0e0', TILE = ['#a84f35', '#b8623f', '#8a4a38'], SLATE = '#5b5e62', COPPER = '#5f8f7a', SHINGLE = '#6a5844';
 const RURAL = ['#f2ead8', '#efe3c2', '#e9d39a'], { fac, pan, band, arc, shop, log, got } = LAY;
@@ -78,9 +80,10 @@ function rowHouse(s, era, i) {
 
 // ---------- výběr ----------
 const cache = new Map(), once = (k, fn) => { let m = cache.get(k); if (!m) cache.set(k, m = fn()); return m; };
-const model = (id, v) => once(id + v, () => { let door = 0; const m = make(s => { door = V[id](s, v); }); m.door = door; return m; });
+const how = w => !w ? make : w === FIXING ? repair : ruin;   // w = poškozený nálety (raids.js)
+const model = (id, v, w = 0) => once(id + v + 'w' + w, () => { let door = 0; const m = how(w)(s => { door = V[id](s, v); }); m.door = door; return m; });
 export const VARIANTS = id => id === 'panelak' || id === 'vezak' ? 6 : 6;
-export const styleModel = (id, v) => model(id, v), rowModel = (era, i) => once('row' + era + i, () => { const m = make(s => rowHouse(s, era, i)); m.door = 0; return m; });
+export const styleModel = (id, v, w) => model(id, v, w), rowModel = (era, i, w = 0) => once('row' + era + i + 'w' + w, () => { const m = how(w)(s => rowHouse(s, era, i)); m.door = 0; return m; });
 // Stojí dům u náměstí? Vrací směr k okružní ulici, nebo null.
 export const onSquare = (x, y) => DIRS_SQ[squareSide(x, y)] || null;
 const DIRS_SQ = [[1, 0], [0, 1], [-1, 0], [0, -1]];
@@ -88,10 +91,10 @@ const year = () => state.startYear + Math.floor(state.day / 360);
 export const eraNow = () => { const y = year(); return y < 1950 ? 0 : y < 1990 ? 1 : 2; };
 const insulated = (x, y) => year() >= 1996 + Math.floor(hash(x + 13, y + 5) * 24);
 // Do otisku bloku: co mění podobu domu a není v mřížkách.
-export const houseSig = (x, y) => (state.hyr[y][x] * 13 + eraNow() * 7001 + (state.house[y][x] % 8 === 4 && insulated(x, y) ? 991 : 0)) | 0;
+export const houseSig = (x, y) => (state.hyr[y][x] * 13 + eraNow() * 7001 + (state.house[y][x] % 8 === 4 && insulated(x, y) ? 991 : 0) + hurt(x, y) * 50021) | 0;
 const FADE = [0.84, 0.82, 0.8];
 export function homeAt(x, y) {
-  const type = state.house[y][x] % 8 || 1, yr = houseYear(x, y), st = styleAt(Math.min(5, type), yr, x, y), v = Math.floor(hash(x, y) * 97), sq = onSquare(x, y), era = eraNow(), h2 = hash(x + 31, y + 7), old = yr < 1945 && era === 1, k = (old ? 1 : era === 2 ? 1.04 : 1) * (0.96 + h2 * 0.08), tint = old ? FADE.map(q => q * k) : [k, k, k];
-  if (sq && type === 3 && (yr < 1950 || yr > 1991)) return { md: rowModel(yr < 1770 && h2 < 0.55 ? 'renes' : yr < 1850 ? 'barok' : yr < 1919 || yr > 1991 ? 'cihla' : 'funkc', (x + y) % 7), sq, row: true, tint, type };
-  const pn = st.id === 'panelak' || st.id === 'vezak'; return { md: model(st.id, pn ? v % 3 + (insulated(x, y) ? 3 : 0) : v % 6), sq, row: false, tint, type, mirror: v % 2 === 1 && st.id !== 'panelak', v };
+  const type = state.house[y][x] % 8 || 1, yr = houseYear(x, y), st = styleAt(Math.min(5, type), yr, x, y), v = Math.floor(hash(x, y) * 97), sq = onSquare(x, y), era = eraNow(), h2 = hash(x + 31, y + 7), old = yr < 1945 && era === 1, w = hurt(x, y), k = (old ? 1 : era === 2 ? 1.04 : 1) * (0.96 + h2 * 0.08), tint = w && w !== FIXING ? TINT.map(q => q * k) : old ? FADE.map(q => q * k) : [k, k, k];
+  if (sq && type === 3 && (yr < 1950 || yr > 1991)) return { md: rowModel(yr < 1770 && h2 < 0.55 ? 'renes' : yr < 1850 ? 'barok' : yr < 1919 || yr > 1991 ? 'cihla' : 'funkc', (x + y) % 7, w), sq, row: true, tint, type };
+  const pn = st.id === 'panelak' || st.id === 'vezak'; return { md: model(st.id, pn ? v % 3 + (insulated(x, y) ? 3 : 0) : v % 6, w), sq, row: false, tint, type, mirror: v % 2 === 1 && st.id !== 'panelak', v };
 }

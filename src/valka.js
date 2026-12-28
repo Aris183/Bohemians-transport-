@@ -17,8 +17,13 @@ const NEWS = [
   [[1939, 10, 1], 'Jídlo na lístky', 'Domácnosti v Čechách a na Moravě ode dneška dostávají potraviny na lístky. Nová auta a autobusy se neprodávají, vlaky ano.'],
   [[1939, 11, 1], 'Města se zatemňují', 'V noci nesvítí okna ani lampy a vozidla mají jen slabá světla. Rozsvítí se zase až po válce. Noc zapneš tlačítkem 🌙.'],
   [[1940, 3, 1], 'Palivo je na příděl', 'Auta a autobusy jezdí o pětinu pomaleji. Dovez dřevo na nákladní zastávku vedle svého depa a přestavíš je na dřevoplyn.'],
+  [[1944, 6, 17], 'Nálet na Bratislavu', 'Bomby zničily většinu rafinerie Apollo a poškodily i domy ve městě.', 'Bratislava'],
   [[1944, 8, 25], 'Pardubice po náletu', 'Včerejší nálet zasáhl rafinerii, letiště i části města. Lidé potřebují jídlo, Pardubice na něj čekají.'],
+  [[1944, 11, 21], 'Nálety na Moravě', 'Včera bomby zasáhly Brno, Hodonín i Zlín. V Brně je poškozených asi 1 700 domů.', 'Brno'],
+  [[1945, 2, 15], 'Bomby na Prahu', 'Včerejší nálet poškodil domy v několika pražských čtvrtích.', 'Praha'],
   [[1945, 3, 23], 'Zasažené Kralupy', 'Nálet 22. března zničil velkou část Kralup i s nádražím. Do okolí je potřeba dovézt jídlo.'],
+  [[1945, 3, 24], 'České Velenice v troskách', 'Včerejší nálet zničil nádraží a železniční dílny a zasáhl skoro 200 domů. Bomby padaly i na České Budějovice.', 'České Velenice'],
+  [[1945, 4, 18], 'Nálet na Ústí nad Labem', 'Bomby mířily na nádraží a zasáhly i okolní čtvrť. Opravy domů zrychlíš cihlami.', 'Ústí nad Labem'],
   [[1945, 4, 26], 'Nálet na Plzeň', 'Včera byla zasažena plzeňská Škodovka. Na obnovu města se budou shánět cihly.'],
   [[1945, 5, 9], 'Válka v Evropě skončila', 'Dopravu je potřeba znovu rozjet. Města zase svítí, palivo je a auta i autobusy se zase prodávají.'],
   [[1948, 4, 1], 'Trať mládeže', 'Trať z Hronské Dúbravy do Banské Štiavnice, kterou stavějí mladí brigádníci, dostala jméno Trať mládeže.'],
@@ -26,7 +31,7 @@ const NEWS = [
 // Jednou za den: zprávy, na které právě přišla řada. Kdo kapitolu začne později, starší zprávy nedostane.
 export function warNews() {
   const s = story(), out = []; if (!inWar()) return out; if (s.said === undefined) s.said = NEWS.filter(n => dayAt(...n[0]) < state.day).length;
-  while (s.said < NEWS.length && dayAt(...NEWS[s.said][0]) <= state.day) { const n = NEWS[s.said++]; out.push({ head: n[1], text: n[2] }); } return out;
+  while (s.said < NEWS.length && dayAt(...NEWS[s.said][0]) <= state.day) { const n = NEWS[s.said++]; if (!n[3] || state.towns.some(t => t.name === n[3])) out.push({ head: n[1], text: n[2] }); } return out;   // n[3] = město, bez kterého zpráva nedává smysl
 }
 // Do města se něco dovezlo (volá growth.js u každé dodávky hráče).
 export function warGet(town, cargo, n) { if (!inWar()) return; const s = story(), g = s.got || (s.got = {}), k = town + ':' + cargo; g[k] = Math.round(((g[k] || 0) + n) * 100) / 100; }
