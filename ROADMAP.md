@@ -414,6 +414,7 @@ Ve hře jen lokomotivy ČSD 363 a řada 380. Zbytek (Avia A20–A31, Škoda 1203
 - **Velké Československo 2048 × 1024 (0.241):** *hotovo*, vedle původní velikosti. *Známé:* Příběh zatím běží jen na menší mapě; Slezská Harta má jen pár polí (hledání údolí ji nenajde, stejně jako na menší mapě); na telefonu neověřeno.
 - **Mola u přehrad (0.245):** *hotovo*, nahoře i dole.
 - **Okna a dveře (0.246):** *hotovo*, v noci svítí celé sklo a dveře ani pilíře nevedou přes okna.
+- **Zastávka sedí k silnici (0.249):** *hotovo:* obrubník, rozšířený vjezd a jediný vjezd v rohu křižovatky.
 - **Soupeř staví na mapě (0.247):** *hotovo:* sídlo, zastávky, depa, silnice a mosty v barvě firmy a za její peníze. Od 0.248 i skutečné autobusy, které vydělají, co odvezou. *Další:* nákladní auta a vlaky, pak bomba. *Známé:* když mezi městy nejde postavit cesta (voda, příliš dlouhý most), firma linku zruší.
 - **Plavání a loďka (0.244):** *hotovo* ve 3D světě. *Další krok (schváleno):* soupeř se skutečnými vozidly na mapě a teprve potom bomba na jeho majetek (bez střílení). *Známé:* zdymadlem loďka neprojde.
 - **Silnice přes přehradu (0.243):** *hotovo.* Koleje přes hráz nevedou.
