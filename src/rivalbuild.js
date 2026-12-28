@@ -10,9 +10,10 @@ import { inMap, isPassable, isFlat, tileBase, laneAxis, roadJoined, freeArea, se
 import { roadFits, layCost, commitLine, planBridge, buildBridge, planStops, buildStops, startGhost, confirmGhost, lineTiles, razeBuilding } from './buildings.js';
 import { doomed } from './zones.js';
 import { hqLevelFor, HQ } from './hq.js';
-import { asFirm, passRoads, GONE } from './owner.js';
+import { asFirm, passRoads, passRails, GONE } from './owner.js';
 import { RIVAL_COLORS, rivalValue, firmById } from './rivals.js';
-import { isLoad, placeOf, findLoadStop, buildSpur, doors } from './rivalcargo.js';
+import { isLoad, isTrainLine, stopKey, placeOf, findLoadStop, buildSpur, doors } from './rivalcargo.js';
+import { workRail, railWhole, railDepotOf, razeLine } from './rivalrail.js';
 
 const DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]], STEP = 4, TRIES = 4, SPAN = 12, ROOM = 24;   // STEP = kolik polí silnice za den, SPAN = nejdelší most, ROOM = o kolik polí se smí objíždět
 const town = id => state.towns.find(t => t.id === id), stop = id => state.stations.find(s => s.id === id), ax = d => (d % 2 ? 'y' : 'x');
@@ -43,17 +44,17 @@ export function planRoad(a, b) {
   return null;
 }
 // Most z pole (x, y) směrem d na první rovinu ve stejné výšce za vodou, nebo null.
-function spanFrom(x, y, d) {
+export function spanFrom(x, y, d, rail) {
   const [dx, dy] = DIR[d], L = tileBase(x, y); let wet = false;
   for (let i = 1; i <= SPAN + 1; i++) {
     const p = x + dx * i, q = y + dy * i; if (!inMap(p, q)) return null; if (state.map[q][p] === T.WATER) { wet = true; continue; } if (!wet && i > 3) return null;
     if (!wet || !isFlat(p, q)) continue; if (tileBase(p, q) !== L) return null;
-    const m = planBridge(lineTiles({ x, y }, { x: p, y: q })); if (!m.ok || m.a.x !== x || m.a.y !== y || m.b.x !== p || m.b.y !== q) return null;
+    const m = planBridge(lineTiles({ x, y }, { x: p, y: q }), rail); if (!m.ok || m.a.x !== x || m.a.y !== y || m.b.x !== p || m.b.y !== q) return null;
     const o = cheap(m); return o && { x: p, y: q, cost: o.total };
   }
   return null;
 }
-const cheap = m => m.options.filter(o => o.fits).sort((a, b) => a.total - b.total)[0];
+export const cheap = m => m.options.filter(o => o.fits).sort((a, b) => a.total - b.total)[0];
 function partsOf(k, from, x0, y0, w) {
   const l = [], out = []; for (let q = k; q >= 0; q = from[q]) l.push({ x: (q >> 2) % w + x0, y: Math.floor((q >> 2) / w) + y0 }); l.reverse();
   for (let i = 1; i < l.length; i++) {
@@ -98,6 +99,7 @@ export const firmDepot = f => state.depots.find(d => d.co === f.id && !d.rail);
 // Depo linky l: takové, ze kterého se dojede do její zastávky. Firma jich má víc, když jezdí v částech mapy, které silnice nespojuje. l.dep = kde stojí.
 const FRONT = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 export function lineDepot(f, l, again) {
+  if (isTrainLine(l)) return railDepotOf(f, l);
   const at = l.dep && state.depots.find(d => d.x === l.dep.x && d.y === l.dep.y && d.co === f.id); if (at && !again) return at; delete l.dep;
   const s = stop((f.stops || {})[l.a]), g = s && gateOf(s); if (!g) return null;
   for (const d of state.depots) if (d.co === f.id && !d.rail) { const [i, j] = FRONT[d.face || 0]; if (bfs(g.x, g.y, (x, y) => x === d.x + i && y === d.y + j)) { l.dep = { x: d.x, y: d.y }; return d; } }
@@ -109,7 +111,7 @@ const joined = (a, b) => { const p = gateOf(a), q = gateOf(b); return !!p && !!q
 // ---- jeden den stavby ----
 // Udělá na lince l další krok. Vrací 'ok' (něco se postavilo), 'wait' (chybí peníze), 'bad' (nejde to) nebo 'done'.
 function work(f, l) {
-  const S = f.stops || (f.stops = {});
+  const S = f.stops || (f.stops = {}); if (isTrainLine(l)) return workRail(f, l, S, stopKey(l, l.a), stopKey(l, l.b));
   for (const id of [l.a, l.b]) if (!stop(S[id])) {
     const load = isLoad(l), e = load ? placeOf(id) : null, t = load ? e && e.town : town(id); if (state.money < COST.paxStop * 1.5 + (load ? COST.road * 3 : 0)) return 'wait';
     const q = t ? findStop(t, load) : e && findLoadStop(e); if (!q) { if (!e || t || (l.spur || (l.spur = [])).includes(id)) return 'bad'; l.spur.push(id); return buildSpur(e, placeOf(id === l.a ? l.b : l.a) || e) ? 'ok' : 'bad'; }
@@ -126,25 +128,27 @@ function work(f, l) {
   if (joined(a, b)) { if (lineDepot(f, l, true)) return 'done'; if (state.money < COST.depot * 1.5) return 'wait'; return buildDepot(a) || buildDepot(b) ? 'ok' : 'bad'; } if ((l.tries = (l.tries || 0) + 1) > TRIES) return 'bad'; const p = gateOf(a), q = gateOf(b); l.parts = p && q && planRoad(p, q); if (isLoad(l) && l.parts && l.parts.cost + COST.depot > state.money * 0.9) return 'bad';   // k podniku by silnice stála víc, než firma má
   return l.parts && l.parts.length ? 'ok' : 'bad';
 }
-// Volá se jednou za den (gameLoop.js): každá firma udělá jeden krok. done(f, l) = linka je hotová, fail(f, l) = postavit nejde.
-export function buildDay(f, done, fail) {
+// Volá se jednou za den (gameLoop.js): každá firma udělá jeden krok. begin(f, l) = vlaková linka má trasu, done(f, l) = linka je hotová, fail(f, l) = postavit nejde.
+export function buildDay(f, done, fail, begin) {
   if (!f.lines.length) return; if (!f.hq && (!f.hqDay || state.day - f.hqDay > 90)) { if (buildHq(f)) return; }
   const l = f.lines.find(q => q.ready !== true); if (!l) return; const free = l.ready === undefined, was = f.money; if (free) f.money = Math.max(f.money, 1e6);
   const r = asFirm(f, () => work(f, l)), paid = (free ? Math.max(was, 1e6) : was) - f.money; if (free) f.money = was; else f.infra += paid;
-  if (r === 'done') { l.ready = true; delete l.parts; delete l.tries; delete l.noDepot; delete l.spur; done(f, l); } else if (r === 'bad') fail(f, l); else if (r === 'wait' && (l.late = (l.late || 0) + 1) > 360) fail(f, l);
+  if (l.plan && !l.told) { l.told = true; begin(f, l); }   // o vlakové lince se ví, až když má trasu
+  if (r === 'done') { l.ready = true; delete l.parts; delete l.tries; delete l.noDepot; delete l.spur; delete l.i; done(f, l); } else if (r === 'bad') fail(f, l); else if (r === 'wait' && (l.late = (l.late || 0) + 1) > 360) fail(f, l);
 }
 // Jednou za měsíc: sídlo roste s hodnotou firmy a zbourané nebo přerušené věci se začnou opravovat.
 export function buildMonth(f) {
   const q = f.hq; if (q && q.lv < HQ.value.length && hqLevelFor(rivalValue(f)) > q.lv) { q.lv++; q.y0 = yearOf(state.day, state.startYear); state.redraw = true; }
-  for (const l of f.lines) if (l.ready === true) { const a = stop((f.stops || {})[l.a]), b = stop((f.stops || {})[l.b]); if (!a || !b || !joined(a, b) || !lineDepot(f, l, true)) { l.ready = false; l.tries = 0; } }
+  for (const l of f.lines) if (l.ready === true) { if (isTrainLine(l)) { if (!railWhole(f, l)) { l.ready = false; l.tries = 0; l.i = 0; } continue; } const a = stop((f.stops || {})[l.a]), b = stop((f.stops || {})[l.b]); if (!a || !b || !joined(a, b) || !lineDepot(f, l, true)) { l.ready = false; l.tries = 0; } }
 }
 // Zastávky měst, kam už žádná linka nejezdí, firma zboří.
-export function trimStops(f) { for (const id in f.stops || {}) if (!f.lines.some(l => String(l.a) === id || String(l.b) === id)) { const s = stop(f.stops[id]); delete f.stops[id]; if (s && s.co === f.id) asFirm(f, () => razeBuilding(s.x, s.y)); } }
+export function trimStops(f) { for (const id in f.stops || {}) if (!f.lines.some(l => stopKey(l, l.a) === id || stopKey(l, l.b) === id)) { const s = stop(f.stops[id]); delete f.stops[id]; if (s && s.co === f.id) asFirm(f, () => razeBuilding(s.x, s.y)); } }
 // Konec firmy: take = převzal ji hráč (zastávky, depa i silnice jsou jeho), jinak se stavby zboří a silnice zůstanou bez majitele. Sídlo zmizí vždy.
 export function dropFirm(f, take) {
   if (f.hq) { clearBuilding(f.hq.x, f.hq.y); f.hq = null; }
+  if (!take) f.lines.filter(isTrainLine).forEach(l => razeLine(f, l));
   for (const l of [state.stations.filter(s => s.co === f.id), state.depots.filter(d => d.co === f.id)]) for (const o of l) if (take) delete o.co; else asFirm(f, () => razeBuilding(o.x, o.y));
-  passRoads(f.id, take ? 0 : GONE); state.redraw = true;
+  passRoads(f.id, take ? 0 : GONE); passRails(f.id); state.redraw = true;
 }
 // Sídla všech soupeřů pro kreslení: [{ x, y, lv, y0, logo, color, firm }].
 export const rivalHqs = () => (state.rivals ? state.rivals.firms.filter(f => f.hq).map(f => f.hq) : []);

@@ -73,7 +73,7 @@ export function placeBorders() {
 }
 
 // ---- provoz ----
-export const railNear = m => state.stations.some(st => st.kind === 'rail' && rectDist(st.x, st.y, stW(st), m.x, m.y, S, stH(st)) <= nearOf(m));   // stojí u hraničního nádraží hráčovo nádraží?
+export const railNear = m => state.stations.some(st => !st.co && st.kind === 'rail' && rectDist(st.x, st.y, stW(st), m.x, m.y, S, stH(st)) <= nearOf(m));   // stojí u hraničního nádraží hráčovo nádraží?
 // Jeden krok výroby: palivo přijíždí na hranici (spotřebu elektráren řeší nuclear.js).
 export function importStep() {
   const fuel = buyers().length > 0, ore = oreAbroad(); if (!fuel && !ore) return;

@@ -49,7 +49,9 @@ import { placeBorder } from './import.js';
 import { placePlant, shiftFor } from './nuclear.js';
 import { vehicleById } from './eras.js';
 import { trackPath, planSignals, commitSignals } from './siglay.js';
-import { initRivals, foundFirm, openRivalLine, openRivalLoad, rivalsDaily } from './rivals.js';
+import { initRivals, foundFirm, openRivalLine, openRivalLoad, openRivalTrain, rivalsDaily } from './rivals.js';
+import { trainOffers, planRail } from './rivalrail.js';
+import { placeOf } from './rivalcargo.js';
 
 export const TEST_SIZE = 96;
 export let lastLog = [];   // výsledky staveb posledního postaveného světa: [co, hlášení]
@@ -279,6 +281,10 @@ export function buildTestWorld() {
     note('most pod hrází', buildBridge(planBridge(lineTiles({ x: 27, y: 82 }, { x: 31, y: 82 }), false), 2)); note('depo u hráze', put('depot', 24, 81)); const q = state.depots.find(o => o.x === 24 && o.y === 81); if (q) { note('auto přes hráz', buySandTruck(q)); const k = state.trucks[state.trucks.length - 1]; k.orders = []; k.firstOut = state.day; dispatchTruck(k); } }
   // ohlášená přehrada na břehu řeky (x 62–64, y 48–50, dams.js): 21. 7. se začne napouštět
   state.dams = [{ name: 'Zkušební', year: state.startYear, due: 200, run: [48, 49, 50].map(y => y * N + 62 + '+3').join(), st: 1, told: 2 }];
+  // ---- konkurence má i vlak: nejvýnosnější linka, na kterou se ve zbylém místě vejde trať (rivalrail.js) ----
+  { const f = state.rivals.firms[0], cash = f.money; let l = null, tries = 0; f.money = 400000;
+    for (const o of trainOffers(true, a => f.lines.some(q => q.a === a)).sort((a, b) => b.profit - a.profit)) { if (tries++ > 25) break; if (!planRail(placeOf(o.a), placeOf(o.b), o.train.len)) continue; l = openRivalTrain(f, o); for (let i = 0; i < 160 && f.lines.includes(l) && !l.ready; i++) { state.day++; rivalsDaily(); state.day--; } if (l.ready) break; l = null; }
+    if (l) l.since = state.day; f.money = cash; note('konkurence, vlaková linka', l ? 'postavena' : 'nepodařilo se'); state.notice = null; }
   state.pops = [];   // cedulky s cenami staveb by po spuštění zakryly mapu
   lastLog = log;
   return log;   // výsledky staveb: dvojice [co, hlášení], jen pro ladění a kontrolu (tools/smoke-testworld.js)

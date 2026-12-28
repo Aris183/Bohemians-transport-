@@ -72,7 +72,7 @@ const cargoName = k => CARGO_NAME[k.cargo] || k.cargo;
 export const isPlane = k => !!k.air;   // letadlo = autobus s křídly (type 'bus', air: true), létá mezi letišti (air.js, airtraffic.js)
 export const isHeli = k => !!k.heli;   // vrtulník (heli.js), létá mezi heliporty; vozí lidi (type 'bus') nebo poštu
 const flies = k => isPlane(k) || isHeli(k);
-export const vehName = k => k.fun ? modelOf(k).name : k.co ? (isBus(k) ? 'Autobus firmy ' : 'Auto firmy ') + ((firmById(k.co) || {}).name || '?') : isTrain(k) ? 'Vlak ' + k.id : (isHeli(k) ? 'Vrtulník ' : isPlane(k) ? 'Letadlo ' : isShip(k) ? (isBus(k) ? 'Osobní loď ' : 'Loď ') : isBus(k) ? 'Autobus ' : 'Auto ') + k.id + (!isBus(k) && k.cargo !== 'wood' ? ' (' + cargoName(k) + ')' : '');
+export const vehName = k => k.fun ? modelOf(k).name : k.co ? (isTrain(k) ? 'Vlak firmy ' : isBus(k) ? 'Autobus firmy ' : 'Auto firmy ') + ((firmById(k.co) || {}).name || '?') : isTrain(k) ? 'Vlak ' + k.id : (isHeli(k) ? 'Vrtulník ' : isPlane(k) ? 'Letadlo ' : isShip(k) ? (isBus(k) ? 'Osobní loď ' : 'Loď ') : isBus(k) ? 'Autobus ' : 'Auto ') + k.id + (!isBus(k) && k.cargo !== 'wood' ? ' (' + cargoName(k) + ')' : '');
 // Kolik vagónů se vejde na nádraží vlaku: lokomotiva + vagóny musí stát na nástupišti (nádraží o délce n pojme n − 1 vagónů).
 // Stará jednopolová nádraží limit nemají.
 export const currentYear = () => yearOf(state.day, state.startYear);
@@ -269,7 +269,7 @@ const carriesOther = (k, st) => !!(k.hop && k.load > 0 && curOrder(k).full && st
 export const nearType = (st, type) => Array.isArray(type) ? type.some(t => nearType(st, t)) : type === 'town' ? !!townOfStop(st)
   : state.inds[type].some(m => isNearOf(m, INDUSTRY_TYPES[type].code, st));
 export const orderList = (k, field) => { const rail = isTrain(k);
-  if (rail) return state.stations.filter(st => st.rail);   // vlak: všechna nádraží (jedno nádraží pro všechno)
+  if (rail) return state.stations.filter(st => st.rail && !st.co);   // vlak: všechna nádraží (jedno nádraží pro všechno)
   if (isShip(k)) { const all = state.stations.filter(s => s.port).sort((a, b) => (field === 'from') * ((b.x === k.home.x && b.y === k.home.y) - (a.x === k.home.x && a.y === k.home.y))), fit = all.filter(s => fitsShip(k, s, field === 'from')); return [...fit, ...(isBus(k) ? [] : all.filter(s => !fit.includes(s)))]; }   // nejdřív přístavy u podniku, pak ostatní (tam se překládá)
   if (isPax(k)) return stationsOf('pax', rail).filter(s => !!s.heli === isHeli(k) && !!s.air === isPlane(k) && (!isPlane(k) || canLand(k, modelOf(k), s)));   // letadla létají jen mezi letišti (velká jen mezi velkými), autobusy je nenavštěvují
   const c = CARGO[k.cargo], type = field === 'from' ? c.from : c.to;

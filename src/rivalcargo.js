@@ -12,7 +12,7 @@ import { running } from './economy.js';
 
 export const LOAD = { min: 14, max: 75, rating: 50, year: 0.6, stock: 40 };   // min / max = délka linky v polích, rating = od jakého hodnocení hráčovy zastávky k podniku nejde ani tvrdá firma, year = na kolik let musí zbývat dřevo nebo uhlí, stock = kolik hotového zboží musí ležet u továrny či pily
 const DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]], SKIP = ['fuel', 'water'];   // palivo se jen dováží, voda má malý odbyt
-export const isLoad = l => l.kind === 'truck';
+export const isLoad = l => l.kind === 'truck' || l.kind === 'train';   // vozí zboží
 // Konec nákladní linky: { m, key, x, y, name } podniku, { town, … } města, nebo null (podnik už nestojí).
 export function placeOf(id) {
   const [key, at] = String(id).split(':'); if (key === 'm') { const t = state.towns.find(q => q.id === +at); return t ? { town: t, x: t.x, y: t.y, name: t.name } : null; }
@@ -22,6 +22,8 @@ const idOf = (key, m) => key + ':' + m.x + ',' + m.y, dist = (a, b) => Math.abs(
 export const loadName = l => CARGO[l.cargo].name + ': ' + ((placeOf(l.a) || {}).name || '?') + ' – ' + ((placeOf(l.b) || {}).name || '?');
 
 // ---- zastávka u podniku ----
+export const isTrainLine = l => l.kind === 'train';   // vlaky viz rivalrail.js
+export const stopKey = (l, id) => (isTrainLine(l) ? 'v' : '') + id;   // pod jakým klíčem je zastávka konce id ve f.stops (nádraží a zastávka aut u téhož podniku jsou dvě různé věci)
 const reaches = (p, x, y) => rectDist(x, y, 1, p.m.x, p.m.y, SIZE[INDUSTRY_TYPES[p.key].code]) <= nearOf(p.m);
 const spots = (p, f) => { const r = nearOf(p.m), s = SIZE[INDUSTRY_TYPES[p.key].code], out = []; for (let y = p.m.y - r; y < p.m.y + s + r; y++) for (let x = p.m.x - r; x < p.m.x + s + r; x++) if (inMap(x, y) && x && y && x < N - 1 && y < NY - 1 && reaches(p, x, y) && f(x, y)) out.push({ x, y }); return out; };
 const free = (x, y) => inMap(x, y) && isFlat(x, y) && freeArea(x, y, 1, true) && !doomed(x, y), plain = (x, y) => inMap(x, y) && state.road[y][x] && !state.bld[y][x] && !laneAxis(x, y), lone = (x, y) => !DIR.some(([i, j]) => inMap(x + i, y + j) && state.bld[y + j][x + i] && stationAtTile(x + i, y + j));
@@ -48,26 +50,35 @@ function playerHere(key, m, cargo, keen) {
   const code = INDUSTRY_TYPES[key].code; return state.stations.some(s => { if (s.co || s.kind === 'pax' || s.air) return false; const q = boxOf(s); return rectDist(q.x, q.y, q.w, m.x, m.y, SIZE[code], q.h) <= nearOf(m) && (!keen || ((s.rt || {})[cargo] || {}).r >= LOAD.rating); });
 }
 export const tripsOf = (D, m) => 30 * DAY_TICKS * 20 / (D / m.speed + BUS_DWELL) / 2;   // jízd s nákladem za měsíc, zpátky se jede prázdná
-const priceFor = (cargo, D) => RATE[RATE_KEY[cargo] || cargo] * FREIGHT_DIST(D);
+export const priceFor = (cargo, D) => RATE[RATE_KEY[cargo] || cargo] * FREIGHT_DIST(D);
 export function loadPlan(cargo, D, out, n, m) {
   const trips = tripsOf(D, m), tons = Math.min(out * 30 * DAY_TICKS * 0.8, n * m.cap * trips), R = running(), cost = priceOf(n * R.truck + n * trips * 2 * D * R.perTile + D / 20 * R.road); return { D, tons, cost, profit: Math.round(tons * priceFor(cargo, D) - cost) };
 }
-// Všechny možné linky s odhadem zisku; n = kolik aut na nich časem může jezdit (víc, než podnik uživí, se nepočítá).
-export function loadOffers(keen, taken, max = 1) {
-  const m = roadModel('truck'), out = [];
+// Huť a pivovar potřebují dvě suroviny. Vozit jen jednu nemá smysl (sklad se zaplní a nic se neprodá): druhá už tam musí ležet, nebo ji tam někdo z firem vozí.
+const TWO = { smelter: ['ore', 'coal'], brewery: ['hops', 'grain'] };
+const fed = (key, m, cargo) => !TWO[key] || TWO[key].every(c => c === cargo || m[c] > 0 || state.rivals.firms.some(f => f.lines.some(l => l.cargo === c && l.b === idOf(key, m))));
+// Odkud kam se dá vozit: [{ a, b, cargo, D, o }]; o = kolik kusů denně se dá odvážet, min a max = délka v polích.
+export function loadPairs(keen, taken, min, max) {
+  const out = [];
   for (const cargo in CARGO) {
     if (SKIP.includes(cargo)) continue; const C = CARGO[cargo], from = [].concat(C.from).filter(k => k !== 'border'), to = [].concat(C.to);
     for (const key of from) for (const s of state.inds[key] || []) {
       const a = idOf(key, s); if (taken(a) || playerHere(key, s, cargo, keen)) continue; const o = output(key, s, cargo); if (!o) continue; const p = placeOf(a);
       for (const t of to) for (const e of t === 'town' ? state.towns.filter(q => !q.castle && q.pop > 0) : state.inds[t] || []) {
-        const b = t === 'town' ? 'm:' + e.id : idOf(t, e), q = placeOf(b), D = dist(p, q); if (D >= LOAD.min && D <= LOAD.max) { const n = Math.max(1, Math.min(max, Math.floor(o * 30 * DAY_TICKS * 0.8 / (m.cap * tripsOf(D, m))))); out.push({ a, b, cargo, n, ...loadPlan(cargo, D, o, n, m) }); }
+        const b = t === 'town' ? 'm:' + e.id : idOf(t, e), D = dist(p, placeOf(b)); if (D >= min && D <= max && (t === 'town' || fed(t, e, cargo))) out.push({ a, b, cargo, D, o });
       }
     }
   }
   return out;
 }
+// Všechny možné linky aut s odhadem zisku; n = kolik aut na nich časem může jezdit (víc, než podnik uživí, se nepočítá).
+export function loadOffers(keen, taken, max = 1) {
+  const m = roadModel('truck');
+  return loadPairs(keen, taken, LOAD.min, LOAD.max).map(q => { const n = Math.max(1, Math.min(max, Math.floor(q.o * 30 * DAY_TICKS * 0.8 / (m.cap * tripsOf(q.D, m))))); return { ...q, n, ...loadPlan(q.cargo, q.D, q.o, n, m) }; });
+}
 // Skutečný měsíc nákladní linky; r = lineMonth (rivalbus.js). Kolik kusů odvezla a jestli má auta navíc, nebo málo.
 export function loadMonth(l, r) {
+  if (isTrainLine(l)) return { tons: Math.round(r.income / priceFor(l.cargo, r.dist)), crowd: false, spare: false };   // na jednokolejce jezdí vždy jediný vlak
   const m = roadModel('truck'), D = r.dist, n = l.cars.length, jam = (l.jam || 0) > 2, tons = Math.round(r.income / priceFor(l.cargo, D)), left = loadStock(l); l.jam = 0; if (jam) l.most = Math.max(1, n - 1); return {   // most = víc aut se na linku nevejde, stála by ve frontě a zacpala silnici
      tons, crowd: left > 3 * m.cap && r.income > 0 && n < (l.most || 99), spare: n > 1 && jam || n > 1 && left < m.cap && tons < (n - 1) * m.cap * tripsOf(D, m) * 0.6 };
 }

@@ -35,7 +35,7 @@ import { nuclearInfo } from './nuclear.js';
 import { growthLines } from './growth.js';
 import { rivalStopLine } from './rivals.js';
 import { hqCost, hqInfo, placeHq } from './hq.js';
-import { claimRoad, dropRoad, roadOwner, GONE } from './owner.js';
+import { claimRoad, dropRoad, roadOwner, claimRail, dropRail, railOwner, railForeign, GONE } from './owner.js';
 import { rivalInfo, rivalAt } from './rivalinfo.js';
 import { firmSquareAt, squareFree } from './firmplace.js';
 import { streetDemolition, streetGone, advertise, fundTown, townWorks } from './townwork.js';
@@ -124,11 +124,11 @@ export function placeRail(x, y, quiet, axis) {
   if (state.money < c) return false;
   if (nf) setFound(x, y);
   if (state.map[y][x] === T.FOREST) { state.map[y][x] = T.GRASS; state.stock[y][x] = 0; }
-  state.rail[y][x] = 1; state.hole[y][x] = 0; spend(c, x, y, quiet);   // výmol pod kolejí zmizí
+  state.rail[y][x] = 1; state.hole[y][x] = 0; claimRail(x, y); spend(c, x, y, quiet);   // výmol pod kolejí zmizí
   return true;
 }
 // Pole, na kterém už kolej je a tah po ose axis z něj může začít, skončit na něm, nebo ho přejít (vznikne výhybka, propojení nebo křížení).
-const railThere = (x, y, axis) => { if (!inMap(x, y) || !isRailPassable(x, y) || state.rail[y][x] === 2 || state.bld[y][x] === B.RDEPOT) return false; const l = railLaneAxis(x, y); return !l || l === axis; };
+const railThere = (x, y, axis) => { if (!inMap(x, y) || !isRailPassable(x, y) || railForeign(x, y) || state.rail[y][x] === 2 || state.bld[y][x] === B.RDEPOT) return false; const l = railLaneAxis(x, y); return !l || l === axis; };
 const roadThere = (x, y, axis) => { if (!inMap(x, y) || !isPassable(x, y) || (state.bld[y][x] && state.bld[y][x] !== B.STOP)) return false; const l = laneAxis(x, y); return !l || l === axis; };   // totéž pro silnici
 const roadless = tiles => tiles.filter(t => inMap(t.x, t.y) && !isPassable(t.x, t.y)), roadsOf = bare => bare.filter(t => isPassable(t.x, t.y));
 const railless = tiles => tiles.filter(t => inMap(t.x, t.y) && !isRailPassable(t.x, t.y)), laidOf = bare => bare.filter(t => isRailPassable(t.x, t.y));   // pole tahu bez koleje před stavbou → ta, na kterých pak vznikla
@@ -194,7 +194,7 @@ export function buildBridge(plan, id) {
   if (state.money < o.total) return 'Nemáš dost peněz (' + o.total + ' ' + czk() + ').';
   const line = lineTiles(p.a, p.b), bare = railless(line), bareR = roadless(line);
   [p.a, p.b, ...p.water].forEach(t => clearWood(t.x, t.y, 1, 1)); p.water.forEach(t => { state.bridge[t.y][t.x] = id + (p.rail ? 3 : 0); state.fnd[t.y][t.x] = p.base ? p.base + 1 : 0; });
-  p.ends.forEach(t => { (p.rail ? state.rail : state.road)[t.y][t.x] = 1; }); if (!p.rail) [...p.ends, ...p.water].forEach(t => claimRoad(t.x, t.y)); if (p.rail) joinRails(line, laidOf(bare)); else joinRoads(line, roadsOf(bareR));
+  p.ends.forEach(t => { (p.rail ? state.rail : state.road)[t.y][t.x] = 1; }); if (!p.rail) [...p.ends, ...p.water].forEach(t => claimRoad(t.x, t.y)); else [...p.ends, ...p.water].forEach(t => claimRail(t.x, t.y)); if (p.rail) joinRails(line, laidOf(bare)); else joinRoads(line, roadsOf(bareR));
   const mid = p.water[p.water.length >> 1];
   spend(o.total, mid.x, mid.y);
   return 'Postaven <b>' + br.name.toLowerCase() + (p.rail ? ' železniční' : '') + (p.kind === 'lift' ? ' zvedací' : '') + ' most</b> přes ' + fields(p.len) + (p.base > p.low ? '' : ' vody') + ' za ' + o.total + ' ' + czk() + '.';
@@ -301,7 +301,7 @@ function ladderTiles(o, axis, len, tracks) {
 // Číslo, název, čekající zboží i místo v trasách zůstanou. Vrací plán jako planStation (navíc ext = zvětšené nádraží, wire = pole, kam patří trolej), nebo null, když tah žádného nádraží nesahá.
 function planExtend(tiles, mode) {
   const B0 = l => ({ x0: Math.min(...l.map(t => t.x)), y0: Math.min(...l.map(t => t.y)), x1: Math.max(...l.map(t => t.x)), y1: Math.max(...l.map(t => t.y)) }), b = B0(tiles), near = [];
-  for (const s of state.stations) if (s.rail) {   // sousedí hranou (ne jen rohem) nebo se překrývá
+  for (const s of state.stations) if (s.rail && (s.co || 0) === (state.asCo || 0)) {   // sousedí hranou (ne jen rohem) nebo se překrývá
     const x1 = s.x + stW(s) - 1, y1 = s.y + stH(s) - 1, gx = Math.max(b.x0 - x1, s.x - b.x1, 0), gy = Math.max(b.y0 - y1, s.y - b.y1, 0); if (gx + gy <= 1) near.push({ s, x1, y1 });
   }
   if (!near.length) return null; let first = null;
@@ -349,7 +349,7 @@ function planNew(tiles, mode) {
   const axis = BW >= BH ? 'x' : 'y', len = axis === 'x' ? BW : BH, tracks = axis === 'x' ? BH : BW;   // len polí po ose × tracks kolejí
   if (tracks > MAX_TRACKS) return fail('Nádraží má nejvýš <b>' + MAX_TRACKS + ' kolejí</b> vedle sebe.');
   const freeGrass = t => inMap(t.x, t.y) && landOk(t.x, t.y) && !state.rail[t.y][t.x] && !state.road[t.y][t.x] && !state.bld[t.y][t.x] && !state.bridge[t.y][t.x] && !state.tunnel[t.y][t.x] && !state.tunnel[t.y][t.x] && (isFlat(t.x, t.y) || canFound(t.x, t.y));
-  const onRail = t => inMap(t.x, t.y) && state.rail[t.y][t.x] && !state.road[t.y][t.x] && !state.bld[t.y][t.x] && !state.bridge[t.y][t.x] && !state.tunnel[t.y][t.x] && (isFlat(t.x, t.y) || canFound(t.x, t.y));
+  const onRail = t => inMap(t.x, t.y) && state.rail[t.y][t.x] && !railForeign(t.x, t.y) && !state.road[t.y][t.x] && !state.bld[t.y][t.x] && !state.bridge[t.y][t.x] && !state.tunnel[t.y][t.x] && (isFlat(t.x, t.y) || canFound(t.x, t.y));
   if (!tiles.every(t => onRail(t) || freeGrass(t)))
     return fail('Nádraží se staví na <b>koleji</b> nebo na <b>volné trávě či lese</b> (na svahu na základu), bez přejezdu, budovy a mostu.');
   if (tiles.some(t => state.dg[t.y][t.x])) return fail('Nádraží nejde postavit na pole, kde se větví šikmá kolej.');
@@ -371,8 +371,8 @@ function buildStation(tiles, mode) {
   const id = state.nextStationId++, bare = railless([...tiles, ...p.ladder]);
   [...tiles, ...p.ladder].forEach(t => clearWood(t.x, t.y));
   tiles.forEach(t => { if (!state.rail[t.y][t.x]) state.rail[t.y][t.x] = 1; state.fnd[t.y][t.x] = p.L + 1; state.bld[t.y][t.x] = B.RSTOP; state.org[t.y][t.x] = { x: p.o.x, y: p.o.y }; });
-  p.ladder.forEach(t => { state.rail[t.y][t.x] = 1; });
-  state.stations.push({ id, x: p.o.x, y: p.o.y, kind: p.kind, size: 1, len: p.len, tracks: p.tracks, axis: p.axis, rail: true, name: 'Nádraží ' + id }); joinStation(p, bare); const back = stationBack(state.stations[state.stations.length - 1]);
+  p.ladder.forEach(t => { state.rail[t.y][t.x] = 1; }); [...tiles, ...p.ladder].forEach(t => claimRail(t.x, t.y));
+  state.stations.push({ id, x: p.o.x, y: p.o.y, kind: p.kind, size: 1, len: p.len, tracks: p.tracks, axis: p.axis, rail: true, name: 'Nádraží ' + id, ...(state.asCo ? { co: state.asCo } : {}) }); joinStation(p, bare); const back = stationBack(state.stations[state.stations.length - 1]);
   spend(p.cost, p.o.x, p.o.y); state.trucks.forEach(k => { if (k.out) k.path = []; });
   return 'Postaveno <b>Nádraží ' + id + '</b> (' + (p.tracks > 1 ? p.tracks + ' koleje vedle sebe × ' : '') + fields(p.len) + (p.ladder.length ? ', rozjezdy kolejí na koncích za ' + p.ladder.length * COST.rail + ' ' + czk() : '') + woodNote(p.wood) + ', vejde se parní lokomotiva a ' + wagonsFit(p.len, { kind: 'steam' }) + ' vagónů (kratší lokomotiva víc) za ' + p.cost + ' ' + czk() + '). ' + railNote(p.o.x, p.o.y, p.w, p.h) + back + (p.apart ? ' ' + p.apart : '');
 }
@@ -602,7 +602,7 @@ export function confirmGhost() {
   else if (g.mode === 'exportSub') msg = addExport(g.x, g.y);
   else if (g.mode === 'hq') msg = placeHq(g.x, g.y);
   else if (RENEW[g.mode]) msg = addRenew(g.mode, g.x, g.y);
-  else if (g.mode === 'depot' || g.mode === 'railDepot') state.depots.push({ x: g.x, y: g.y, rail: g.mode === 'railDepot', face: g.face, ...(state.asCo ? { co: state.asCo } : {}) });
+  else if (g.mode === 'depot' || g.mode === 'railDepot') { if (g.mode === 'railDepot') claimRail(g.x, g.y); state.depots.push({ x: g.x, y: g.y, rail: g.mode === 'railDepot', face: g.face, ...(state.asCo ? { co: state.asCo } : {}) }); }
   else if (c.join) { addPart(c.join[0], g.x, g.y, c.axis); msg = joined(c.join); }
   else {
     const id = state.nextStationId++, st = STATION_TYPES[g.mode];
@@ -621,7 +621,8 @@ export function inspectDemolish(t, fromDrag) {
   if (!inMap(t.x, t.y)) return { ok: false, msg: '' };
   const b = state.bld[t.y][t.x], o = state.org[t.y][t.x];
   let kind; if (!fromDrag && state.signals.some(s => s.x === t.x && s.y === t.y)) return { ok: true, kind: 'signal', cost: 0, msg: 'Zmizí jen semafor, kolej zůstane.' };   // klepnutí odstraní nejdřív semafor, další až kolej
-  const whose = rivalAt(t.x, t.y); if (whose && (b || !state.rail[t.y][t.x])) return { ok: false, msg: fromDrag ? '' : 'Tohle patří firmě <b>' + whose.name + '</b>, zbourat to nemůžeš.' };
+  const whose = rivalAt(t.x, t.y), mine = !b && railOwner(t.x, t.y) > 0 && state.road[t.y][t.x] && !roadOwner(t.x, t.y);   // mine = hráčova (nebo městská) silnice přes cizí kolej: silnici zbourat smí
+  if (whose && !mine && (b || !state.rail[t.y][t.x] || railOwner(t.x, t.y))) return { ok: false, msg: fromDrag ? '' : 'Tohle patří firmě <b>' + whose.name + '</b>, zbourat to nemůžeš.' };
   if (b) {
     if (fromDrag) return { ok: false, msg: '' };
     if (b === B.TOWER) { if (fromDrag) return { ok: false, msg: '' }; return { ok: true, kind: 'tower', cost: 0, b, o }; }
@@ -632,7 +633,7 @@ export function inspectDemolish(t, fromDrag) {
     if (b === B.HOUSE) { const h = houseDemolition(t.x, t.y); return h.ok ? { ok: true, kind: 'house', cost: h.cost, b, o: { x: t.x, y: t.y } } : h; }
     kind = b === B.SUBST ? 'subst' : b === B.EXPORT ? 'exportSub' : renewOf(b) ? renewOf(b) : isAirport(b) || b === B.HELIPORT ? 'airport' : b === B.PORT ? 'port' : b === B.DEPOT || b === B.RDEPOT ? 'depot' : 'station';
   } else if (state.tunnel[t.y][t.x]) kind = 'tunnel';
-  else if (state.rail[t.y][t.x]) kind = 'rail';  // i šikmá (rail 2)
+  else if (state.rail[t.y][t.x] && !mine) kind = 'rail';  // i šikmá (rail 2)
   else if (state.road[t.y][t.x] === 2 && !(fromDrag && state.pline[t.y][t.x])) {   // ulice města: klepnutím, nebo rovným tahem, který na ulici začal (fromDrag.street); obdélník ji nechá být
     if (crownAt(t.x, t.y)) return { ok: false, msg: fromDrag ? '' : 'Silnice po <b>hrázi přehrady</b> se zbourat nedá.' }; if (fromDrag && !fromDrag.street) return { ok: false, msg: '' };
     const s = streetDemolition(t.x, t.y, fromDrag ? fromDrag.n || 0 : 0); if (!s.ok) return s; kind = 'street';
@@ -680,7 +681,7 @@ function raze(t, i) {
   const wired = b === B.RSTOP && stationAtTile(t.x, t.y) || null, freed = wired ? [] : run ? run.slice() : [t];
   if (wired) for (let a = 0; a < stW(wired); a++) for (let c = 0; c < stH(wired); c++) freed.push({ x: wired.x + a, y: wired.y + c });
   freed.forEach(q => { state.keepClear[q.y * N + q.x] = state.day + KEEP_CLEAR_DAYS; }); if (b && !wired) for (let y = o.y; y < o.y + bldH(b); y++) for (let x = o.x; x < o.x + SIZE[b]; x++) state.keepClear[y * N + x] = state.day + KEEP_CLEAR_DAYS;   // město tu chvíli nestaví (growth.js)
-  if (kind === 'house') return razeHouse(o, cost, false); if (!b) freed.forEach(q => { state.way[q.y][q.x] = 0; if (kind !== 'rail') dropRoad(q.x, q.y); });
+  if (kind === 'house') return razeHouse(o, cost, false); if (!b) freed.forEach(q => { state.way[q.y][q.x] = 0; if (kind !== 'rail') dropRoad(q.x, q.y); if (kind !== 'road' && kind !== 'street') dropRail(q.x, q.y); }); else if (b === B.RDEPOT) dropRail(o.x, o.y);
   if (b) {
     const rs = b === B.RSTOP ? stationAtTile(t.x, t.y) : null, part = kind === 'station' && !rs && dropPart(o.x, o.y), gone = part ? null : rs || state.stations.find(s => s.x === o.x && s.y === o.y);   // pole rozšířené zastávky: ostatní zůstanou
     if (rs) splitStation(rs, stW(rs), stH(rs));
@@ -724,6 +725,7 @@ export function crashRaze(t, busy) {
 }
 // Zboří zastávku nebo depo bez placení (stavby zaniklé firmy nebo linky, rivalbuild.js).
 export function razeBuilding(x, y) { const b = state.bld[y][x], o = b && state.org[y][x]; if (b && o) raze({ x, y }, { kind: b === B.DEPOT || b === B.RDEPOT ? 'depot' : 'station', cost: 0, b, o: { ...o } }); }
+export const razeRail = (x, y) => { if (state.bridge[y][x] > 3) { const id = state.bridge[y][x], dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx, on = (a, b) => inMap(a, b) && state.bridge[b][a] === id; let a = { x, y }; while (on(a.x - dx, a.y - dy)) a = { x: a.x - dx, y: a.y - dy }; const run = []; for (let q = a; on(q.x, q.y); q = { x: q.x + dx, y: q.y + dy }) run.push(q); raze(a, { kind: 'bridge', cost: 0, b: 0, o: null, run }); } else if (state.rail[y][x] && !state.bld[y][x]) raze({ x, y }, { kind: 'rail', cost: 0, b: 0, o: null }); };   // kolej zrušené linky soupeře (rivalrail.js)
 function doDemolish(t, fromDrag, quiet) {
   const i = inspectDemolish(t, fromDrag);
   if (!i.ok) return i;
@@ -779,7 +781,7 @@ export function describeTile(t) {
   if (laneAt(t.x, t.y)) { const q = laneAt(t.x, t.y).q; s = 'Zdymadlo · mezi výškami ' + q.L + ' a ' + (q.L + 1) + ' · údržba ' + lockUpkeep() + ' ' + czk() + ' měsíčně'; } else if (isCanal(t.x, t.y) && !state.bridge[t.y][t.x]) s = 'Kanál' + (hgt ? ' · hladina ve výšce ' + hgt : ''); else if (state.map[t.y][t.x] !== T.WATER) s += ' · výška ' + hgt + (sl ? ' · <i>svah</i>' : '');
   if (!b && state.map[t.y][t.x] === T.FOREST) s += ' – zbývá ' + state.stock[t.y][t.x] + ' dřeva (zbourání ' + DEMOLISH_COST.forest + ' ' + czk() + ')';
   if (doomed(t.x, t.y)) s += ' · 🌊 ' + zoneNote(t.x, t.y);
-  if (!b && roadOwner(t.x, t.y)) { const f = rivalAt(t.x, t.y); s += f ? ' · 🏢 patří firmě ' + f.name : roadOwner(t.x, t.y) === GONE ? ' · po zaniklé firmě' : ''; }
+  if (!b && railOwner(t.x, t.y) > 0) s += ' · 🏢 patří firmě ' + (rivalAt(t.x, t.y) || {}).name; else if (!b && roadOwner(t.x, t.y)) { const f = rivalAt(t.x, t.y); s += f ? ' · 🏢 patří firmě ' + f.name : roadOwner(t.x, t.y) === GONE ? ' · po zaniklé firmě' : ''; }
   s += tileNote(t.x, t.y);
   return '<b>' + s + '</b> – dlaždice ' + t.x + ', ' + t.y;
 }
@@ -1141,7 +1143,9 @@ function clearDiag(x, y) {
 // Pole pro šikmou kolej: tráva/les bez budovy, silnice, mostu a tunelu; už postavená kolej (i rovná) se použije. Výšky řeší railslope.js.
 const diagOk = (x, y) => inMap(x, y) && (state.map[y][x] === T.GRASS || state.map[y][x] === T.FOREST) && !state.bld[y][x] && !state.road[y][x] && !state.bridge[y][x] && !state.tunnel[y][x];
 // Výškový průběh tahu (šikmého, do oblouku, nebo rovného, který navazuje na šikmou kolej či násep).
-const profileOf = tiles => railProfile(tiles, (t, axis, diag) => {
+const profileOf = (tiles, ends) => railProfile(tiles, (t, axis, diag) => {
+  if (ends && (t === tiles[0] || t === tiles[tiles.length - 1])) return 'old';   // konce, které už budou stát (nádraží, most)
+  if (inMap(t.x, t.y) && isRailPassable(t.x, t.y) && railForeign(t.x, t.y)) return null;   // kolej jiné firmy
   if (axis && inMap(t.x, t.y) && state.rail[t.y][t.x] === 2) return 'old';   // odbočka ze šikmé koleje rovně: z pole jen se šikmou kolejí se stane výhybka (layProfile)
   if (diag) return !diagOk(t.x, t.y) ? null : state.rail[t.y][t.x] ? 'old' : 'new';
   if (inMap(t.x, t.y) && (state.rail[t.y][t.x] === 1 || railThere(t.x, t.y, axis))) return 'old'; return !railOk(t.x, t.y, axis) ? null : state.road[t.y][t.x] ? 'cross' : 'new';
@@ -1166,8 +1170,8 @@ function planProfile(pr) {
 const WHY = { switch: 'výhybka ve svahu nejde', height: 'koleje jsou různě vysoko', near: 'málo místa na vyrovnání výšky' };
 const num = v => String(v).replace('.', ','), isDiagTile = (pr, i) => [pr.tiles[i - 1], pr.tiles[i + 1]].every(q => !q || (q.x !== pr.tiles[i].x && q.y !== pr.tiles[i].y));
 // Postaví trať podle průběhu: koleje, náspy a spoje. Vrací { last (poslední nové pole, null = nic), cut (vykácená pole), built, plan }.
-function layProfile(pr) {
-  const plan = planProfile(pr), made = plan.tiles.map(t => t.ok), turned = []; let last = null, cut = 0;
+function layProfile(pr, to = Infinity) {   // to = poslední pole, které se teď má položit (soupeř staví po kouscích)
+  const plan = planProfile(pr), made = plan.tiles.map((t, i) => t.ok && i <= to), turned = []; let last = null, cut = 0;
   const linked = i => !!pr.link[i] && made[i] && made[i + 1];
   plan.tiles.forEach((t, i) => {
     const q = pr.tiles[i], dl = q.din && isDiag(q.din) && linked(i - 1), dr = q.dout && isDiag(q.dout) && linked(i); if (made[i] && isDiagTile(pr, i) && !dl && !dr) made[i] = false;   // šikmé pole, ke kterému nic nevede (došly peníze)
@@ -1175,7 +1179,7 @@ function layProfile(pr) {
     if (q.old && state.rail[t.y][t.x] === 2 && [q.din && linked(i - 1) && q.din, q.dout && linked(i) && q.dout].some(d => d && !isDiag(d))) { state.rail[t.y][t.x] = 1; turned.push({ x: t.x, y: t.y }); last = last || t; }   // ze šikmé koleje odbočuje rovná: výhybka
     if (!q.old) {
       if (state.map[t.y][t.x] === T.FOREST) { state.map[t.y][t.x] = T.GRASS; state.stock[t.y][t.x] = 0; cut++; }
-      state.rail[t.y][t.x] = dl && dr ? 2 : 1; state.hole[t.y][t.x] = 0; state.fnd[t.y][t.x] = q.f; spend(t.c, t.x, t.y, true); last = t;   // konec čáry zůstane rovná kolej a navazuje na sousedy
+      state.rail[t.y][t.x] = dl && dr ? 2 : 1; state.hole[t.y][t.x] = 0; state.fnd[t.y][t.x] = q.f; claimRail(t.x, t.y); spend(t.c, t.x, t.y, true); last = t;   // konec čáry zůstane rovná kolej a navazuje na sousedy
     }
     if (dl) { const p = plan.tiles[i - 1], b = dgBit(t.x - p.x, t.y - p.y); state.dg[p.y][p.x] |= 1 << b; state.dg[t.y][t.x] |= 1 << ((b + 2) % 4); if (q.old) last = last || t; }
   });
@@ -1220,7 +1224,7 @@ function planCorner(a, b, c, parts = cornerParts(a, b, c)) {
     const k = t.x + ',' + t.y; if (seen.has(k)) return; seen.add(k);
     let good = ok(t); const p = good ? price(t) : 0; if (p > money) { good = false; poor = true; } else { money -= p; cost += p; } res.push({ x: t.x, y: t.y, ok: good });
   });
-  const line = tiles => { const ax = lineAxis(tiles); const old = t => state.rail[t.y][t.x] === 1; add(tiles, t => old(t) || railOk(t.x, t.y, ax), t => old(t) ? 0 : railCost(t.x, t.y, ax)); };   // tah smí začít i skončit na hotové koleji
+  const line = tiles => { const ax = lineAxis(tiles); const old = t => state.rail[t.y][t.x] === 1 && !railForeign(t.x, t.y); add(tiles, t => old(t) || railOk(t.x, t.y, ax), t => old(t) ? 0 : railCost(t.x, t.y, ax)); };   // tah smí začít i skončit na hotové koleji
   line(one); line(two);
   return { mode: 'rail', tiles: res, cost, ok: res.filter(t => t.ok).length, curve: 0, corner: c, poor };
 }
@@ -1258,6 +1262,14 @@ function commitPath(tiles) {
   state.trucks.forEach(k => { if (k.out && k.type === 'train') k.path = []; }); touchPower(); railsTouched(); state.hudDirty = true; state.redraw = true;
   return (spent ? 'Koleje: ' + laidOf(bare).length + ' polí za ' + spent + ' ' + czk() + '.' + hillNote(plan) : 'Koleje propojeny.') + (cut ? ' Vykáceno ' + fields(cut) + ' lesa.' : '') + (plan.steep ? ' ' + plan.msg : skipped(plan.tiles.length - plan.ok, plan.poor));
 }
+// Trať soupeře (rivalrail.js): výšky se spočítají pro celou cestu path, ale položí se jen pole do indexu to. Vrací 'ok', 'wait' (chybí peníze) nebo 'bad' (tudy to nejde).
+export function layTrack(path, to) {
+  const pr = profileOf(path); if (pr.steep || pr.blocked) return 'bad'; const plan = planProfile(pr), sum = plan.tiles.reduce((s, t, i) => s + (i <= to ? t.c : 0), 0); if (sum > state.money || plan.poor && plan.tiles.some((t, i) => i <= to && !t.ok)) return 'wait';
+  const part = path.slice(0, to + 1), bare = railless(part), { turned } = layProfile(pr, to); joinRails(part, [...laidOf(bare), ...turned]); touchPower(); railsTouched(); state.redraw = true; return 'ok';
+}
+// Jde postavit cesta, jejíž oba konce už budou stát (nádraží nebo most na rovině)? { ok, cost, stop: index pole, kde je to moc prudké }.
+export function trackPlan(path) { const pr = profileOf(path, true); return { ok: !pr.steep && !pr.blocked, stop: pr.stop, cost: pr.tiles.reduce((s, t) => s + (t.old ? 0 : COST.rail + t.cost + (state.map[t.y][t.x] === T.FOREST ? DEMOLISH_COST.forest : 0)), 0) }; }
+export const railFits = railOk, diagFits = diagOk;   // smí tu vést rovná (ve směru axis) nebo šikmá kolej?
 // Rovný tah, který se dotýká šikmé koleje nebo náspu: postaví se s výškami, aby na ně navázal bez schodu.
 function commitSloped(tiles) {
   const before = state.money, bare = railless(tiles), wasTrack = tiles.length - bare.length, { last, cut, plan, turned } = layProfile(profileOf(tiles)), joined = joinRails(tiles, [...laidOf(bare), ...turned]); if (joined) { railsTouched(); state.redraw = true; }

@@ -7,11 +7,12 @@ import { bfs } from './pathfinding.js';
 import { inMap, isRailPassable, stationAtTile, stW, stH } from './world.js';
 import { spend } from './buildings.js';
 import { book } from './finance.js';
+import { railOwner } from './owner.js';
 import { touchPower, unpowered } from './power.js';
 
 // Kudy trolej povede: tah od koleje ke koleji jde po trati (i zatáčkami, mosty a tunely); nádraží se elektrifikuje celé.
 function wirePath(a, b) {
-  if (!inMap(a.x, a.y) || !isRailPassable(a.x, a.y)) return null;
+  if (!inMap(a.x, a.y) || !isRailPassable(a.x, a.y) || railOwner(a.x, a.y)) return null;
   const p = a.x === b.x && a.y === b.y ? [] : inMap(b.x, b.y) && isRailPassable(b.x, b.y) ? bfs(a.x, a.y, (x, y) => x === b.x && y === b.y, true) : null;
   if (!p) return null;
   const seen = new Set(), out = [], add = (x, y) => { const k = x + ',' + y; if (!seen.has(k) && state.bld[y][x] !== B.RDEPOT) { seen.add(k); out.push({ x, y }); } };   // depo trolej nepotřebuje

@@ -2,6 +2,14 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.251', d: '28. 12. 2026', name: 'Soupeř má vlaky', items: [
+    'Bohatší konkurent si postaví <b>vlastní železnici</b>: dvě nádraží, depo, trať a když je potřeba, i most. Staví ji po kouscích, takže ji uvidíš růst.',
+    'Po trati jezdí jeho vlak a vydělá jen to, co opravdu odveze. Klidná firma mívá nejvýš jeden, tvrdá dva.',
+    '<b>Cizí koleje se s tvými nespojí</b> a zbourat je nemůžeš. Silnici přes ně postavit smíš.',
+    'Klepnutí na vlak nebo nádraží soupeře ukáže, čí je, co veze a kolik linka vydělává.',
+    'K huti a pivovaru soupeř nevozí jen jednu surovinu, když tam druhá chybí.',
+    'V Testovacím světě má vlak i Modrá linka.',
+  ] },
   { v: '0.250', d: '28. 12. 2026', name: 'Soupeř vozí i zboží', items: [
     'Konkurence staví <b>nákladní zastávky u podniků</b> a vozí uhlí, dřevo, kámen, víno a další zboží auty v barvě firmy.',
     'Zboží bere ze skladu podniku stejně jako ty. Klidná firma k podniku, kde máš zastávku, nejde. Tvrdá přijde, když ho odvážíš špatně (hodnocení pod 50 %).',
