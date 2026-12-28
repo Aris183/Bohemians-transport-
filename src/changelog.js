@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.256', d: '28. 12. 2026', name: 'Příběh: konec války', items: [
+    'Nové úkoly 2. kapitoly: <b>jídlo pro Pardubice a Kralupy</b> po náletech a první <b>vlak domů</b> po 9. květnu 1945.',
+    '<b>Zavřený most:</b> v září 1944 se na dva měsíce zavře tvůj nejvytíženější most. Ohlásí se to dva týdny předem. Postav objížďku, nebo ho v Úkolech nech hned opravit.',
+    'Nic, co jsi postavil, se nezboří. Most se nakonec otevře i sám.',
+  ] },
   { v: '0.255', d: '28. 12. 2026', name: 'Sídlo firmy v noci svítí', items: [
     'V noci se rozsvítí okna <b>sídla firmy</b>, u tebe i u soupeřů.',
     'Stejně tak okna podniků a letištních budov, která dosud zůstávala tmavá.',

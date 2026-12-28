@@ -1,6 +1,6 @@
 # Návrh: kapitola 2 – Válka a obnova (1938–1949)
 
-**Stav: schváleno 28. 12. 2026 v doporučené podobě** (konec 1949, budovy se jen dočasně uzavřou, auta o 20 % pomalejší do dřevoplynu). Krok 1 je ve hře od 0.253, krok 2 od 0.254. Navazuje na `NAVRH-pribeh.md` (rozhodnutí: válka se nevynechává, vážně a věcně, bez bojů a bez oslavování, každý údaj se zdrojem).
+**Stav: schváleno 28. 12. 2026 v doporučené podobě** (konec 1949, budovy se jen dočasně uzavřou, auta o 20 % pomalejší do dřevoplynu). Krok 1 je ve hře od 0.253, krok 2 od 0.254, krok 3 od 0.256. Navazuje na `NAVRH-pribeh.md` (rozhodnutí: válka se nevynechává, vážně a věcně, bez bojů a bez oslavování, každý údaj se zdrojem).
 
 ## O čem kapitola je
 Hráč je pořád dopravce. Neválčí a nevozí nic pro armádu. Snaží se udržet města zásobená, když ubývá paliva a vozidel, a po válce pomáhá opravit, co se rozbilo.
@@ -43,9 +43,10 @@ Hráč je pořád dopravce. Neválčí a nevozí nic pro armádu. Snaží se udr
 |---|---|
 | Mnichov, září 1938 | ověřeno, už v novinách ve hře |
 | Jízda vpravo v Praze od 26. března 1939 (vyhláška z 24. března) | ověřeno: [Wikipedie](https://en.wikipedia.org/wiki/Switch_to_right-hand_traffic_in_Czechoslovakia), [Radio Prague](https://english.radio.cz/seventy-five-years-driving-right-8301251). Hra jezdí vpravo vždy, takže jen zpráva v novinách |
-| Pardubice: nálety v červenci, srpnu a prosinci 1944 | jeden zdroj (výsledek hledání), ověřit |
+| Pardubice: tři nálety od července do prosince 1944 na Fantovu rafinerii a letiště, největší 24. srpna, bomby dopadly i na město | [Wikipedie](https://wikiwand.com/cs/articles/Pardubice), [České noviny](https://www.ceskenoviny.cz/zpravy/pametnice-vzpomina-na-srpnovy-nalet-na-pardubice-z-roku-1944/2557991) |
 | Kralupy: nálet 22. března 1945 zasáhl i nádraží | [ČT24](https://ct24.ceskatelevize.cz/clanek/domaci/nemohli-jsme-poznat-sve-mesto-tragicke-bombardovani-na-konci-valky-zasahlo-kralupy-51917) |
-| Plzeň: nálet na Škodovku 25. dubna 1945 | ověřit druhým zdrojem |
+| Plzeň: nálet na Škodovku 25. dubna 1945 | [Echo24](https://www.echo24.cz/a/HpPNN/zpravy-domaci-na-plzensku-si-pripomneli-americke-letce-kteri-zahynuly-pri-bombardovani-skodovky), [Novinky](https://www.novinky.cz/clanek/historie-druha-svetova-valka-americane-znicili-70-procent-plzenske-skodovky-komuniste-se-pak-kreativne-vyradili-40518438) |
+| Zavřený most v září 1944 | událost hry, ne skutečný most; ve hře se netvrdí, který to byl |
 | Tatra 81 na dřevoplyn (1940–1942) | [Wikipedie](https://www.wikipedia.org/wiki/Tatra_81) |
 | Trať mládeže: název od 1. dubna 1948, otevření konec října 1949 | [TASR](https://www.teraz.sk/slovensko/trat-mladeze-z-hronskej-dubravy-do-b/832196-clanok.html), [Spectator](https://spectator.sme.sk/politics-and-society/c/the-construction-of-the-railway-track-of-youth-ended-65-years-ago) |
 | Z pohraničí odešlo do konce roku 1938 přes 114 500 Čechů, 11 500 německých antifašistů a 7 000 Židů | [ČT24](https://ct24.ceskatelevize.cz/clanek/domaci/dva-dny-po-mnichovu-prisli-nemci-do-sudet-163387) |

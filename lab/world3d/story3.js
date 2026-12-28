@@ -1,6 +1,6 @@
 // Příběh ve 3D světě: tlačítko 📖, okno s úkoly, úvod a závěr kapitoly a oznámení o splnění. Pravidla a texty jsou v src/story.js, stavby v src/sites.js.
 import { czk } from '../../src/currency.js';
-import { state } from '../../src/state.js';
+import { notify, state } from '../../src/state.js';
 import { ACTIVE, CHAPTERS, allTasks, canGoOn, chapter, goOn, GIFT, GUIDE, MAX_SKIP, activeTasks, chapterEnd, daysLeft, endTold, events, firstLook, hasGift, inGame, isDone, isMissed, isSkipped, looked, nextLater, progress, reward, skipTask, storyOn, tellEnd } from '../../src/story.js';
 import { storyGame } from '../../src/sites.js';
 import { OFFERS, bonus, doneLines, fares, later, legs, offers, pairOffer, putOff, subEvents, title, waiting } from '../../src/subsidy.js';
@@ -19,6 +19,7 @@ function card(t) {
   c.innerHTML = '<b>' + (done ? '✅' : skip ? '⏭️' : miss ? '⌛' : t.icon) + ' ' + t.name + '</b><p>' + (done ? t.after : skip ? 'Přeskočeno.' : miss ? 'Termín utekl, dostavěli to jiní. ' + t.after : t.ask()) + '</p>' + (p ? '<i class="bar"><u style="width:' + Math.round(p.part * 100) + '%"></u></i><small>' + num(p.n) + ' z ' + num(p.need) + ' ' + p.unit + ' · odměna ' + num(reward(t)) + ' ' + czk() + '</small>' + (left === null ? '' : '<small class="' + (left <= 180 ? 'hurry' : '') + '">⏳ zbývá ' + time(left) + '</small>') : '');
   if (p) {
     const at = t.place(), r = document.createElement('div'); r.className = 'two'; if (at) r.append(button('📍 Ukázat', () => { close(); show(at.x + 0.5, at.y + 0.5); }));
+    const A = t.act && t.act(); if (A) c.append(button(A.text + ' ' + czk(), () => { notify(A.run()); openStory(); }));
     const s = button('Přeskočit', () => { if (s.dataset.sure) { skipTask(t); openStory(); } else { s.dataset.sure = 1; s.textContent = 'Opravdu?'; } }, 'dim'); r.append(s); c.append(r);
   }
   return c;

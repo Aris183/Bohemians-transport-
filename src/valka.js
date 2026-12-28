@@ -17,6 +17,9 @@ const NEWS = [
   [[1939, 10, 1], 'Jídlo na lístky', 'Domácnosti v Čechách a na Moravě ode dneška dostávají potraviny na lístky. Nová auta a autobusy se neprodávají, vlaky ano.'],
   [[1939, 11, 1], 'Města se zatemňují', 'V noci nesvítí okna ani lampy a vozidla mají jen slabá světla. Rozsvítí se zase až po válce. Noc zapneš tlačítkem 🌙.'],
   [[1940, 3, 1], 'Palivo je na příděl', 'Auta a autobusy jezdí o pětinu pomaleji. Dovez dřevo na nákladní zastávku vedle svého depa a přestavíš je na dřevoplyn.'],
+  [[1944, 8, 25], 'Pardubice po náletu', 'Včerejší nálet zasáhl rafinerii, letiště i části města. Lidé potřebují jídlo, Pardubice na něj čekají.'],
+  [[1945, 3, 23], 'Zasažené Kralupy', 'Nálet 22. března zničil velkou část Kralup i s nádražím. Do okolí je potřeba dovézt jídlo.'],
+  [[1945, 4, 26], 'Nálet na Plzeň', 'Včera byla zasažena plzeňská Škodovka. Na obnovu města se budou shánět cihly.'],
   [[1945, 5, 9], 'Válka v Evropě skončila', 'Dopravu je potřeba znovu rozjet. Města zase svítí, palivo je a auta i autobusy se zase prodávají.'],
 ];
 // Jednou za den: zprávy, na které právě přišla řada. Kdo kapitolu začne později, starší zprávy nedostane.
@@ -46,3 +49,7 @@ export function gasGet(n) {   // k depu se dovezlo n kusů dřeva: přestaví vo
   if (c) { s.gasN = (s.gasN || 0) + c; notify('🪵 Na dřevoplyn přestavěno vozidel: <b>' + c + '</b>. ' + (gasLeft() ? 'Zbývá jich ' + gasLeft() + '.' : 'Všechna už jezdí naplno.')); state.hudDirty = true; }
 }
 export const gasNote = () => !fuelShort() ? '' : '🪵 <b>Dřevoplyn:</b> ' + (gasLeft() ? 'zbývá přestavět ' + gasLeft() + ' vozidel, na každé ' + GAS_WOOD + ' dřeva (v zásobě ' + Math.floor(story().gasW || 0) + '). Dřevo vozíš na nákladní zastávku do ' + GAS_REACH + ' polí od depa.' : 'všechna vozidla jsou přestavěná.');
+
+// ---- zavřený most (zavrel.js) ---- tady jen čtení, aby se pathfinding.js nemusel ptát celé hry
+export const shutNow = () => { const s = inWar() && state.firm.story.shut; return s && s.on ? s : null; };
+let shutFrom = null, shutSet = null; export function shutCells() { const s = shutNow(); if (!s) return null; if (shutFrom !== s.cells) { shutFrom = s.cells; shutSet = new Set(s.cells); } return shutSet; }   // čísla polí y * N + x, nebo null
