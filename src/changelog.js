@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.257', d: '28. 12. 2026', name: 'Příběh: obnova po válce', items: [
+    '<b>2. kapitola je celá.</b> Po válce opravíš mosty, nádraží v Kralupech a domy v Plzni z materiálu, který přivezeš. Opravy mají termín.',
+    'Další úkoly: první zima v míru, poválečná auta a na mapě Československa <b>Trať mládeže</b> ze Zvolena do Banské Štiavnice, i s dotací.',
+    'Kapitola se uzavře v listopadu 1949. Kdo vynechá nejvýš 5 úkolů, má v garáži <b>Škodu 1101 Tudor</b>.',
+  ] },
   { v: '0.256', d: '28. 12. 2026', name: 'Příběh: konec války', items: [
     'Nové úkoly 2. kapitoly: <b>jídlo pro Pardubice a Kralupy</b> po náletech a první <b>vlak domů</b> po 9. květnu 1945.',
     '<b>Zavřený most:</b> v září 1944 se na dva měsíce zavře tvůj nejvytíženější most. Ohlásí se to dva týdny předem. Postav objížďku, nebo ho v Úkolech nech hned opravit.',

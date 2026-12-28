@@ -21,6 +21,7 @@ const NEWS = [
   [[1945, 3, 23], 'Zasažené Kralupy', 'Nálet 22. března zničil velkou část Kralup i s nádražím. Do okolí je potřeba dovézt jídlo.'],
   [[1945, 4, 26], 'Nálet na Plzeň', 'Včera byla zasažena plzeňská Škodovka. Na obnovu města se budou shánět cihly.'],
   [[1945, 5, 9], 'Válka v Evropě skončila', 'Dopravu je potřeba znovu rozjet. Města zase svítí, palivo je a auta i autobusy se zase prodávají.'],
+  [[1948, 4, 1], 'Trať mládeže', 'Trať z Hronské Dúbravy do Banské Štiavnice, kterou stavějí mladí brigádníci, dostala jméno Trať mládeže.'],
 ];
 // Jednou za den: zprávy, na které právě přišla řada. Kdo kapitolu začne později, starší zprávy nedostane.
 export function warNews() {

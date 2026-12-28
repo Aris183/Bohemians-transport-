@@ -1,6 +1,6 @@
 # Návrh: kapitola 2 – Válka a obnova (1938–1949)
 
-**Stav: schváleno 28. 12. 2026 v doporučené podobě** (konec 1949, budovy se jen dočasně uzavřou, auta o 20 % pomalejší do dřevoplynu). Krok 1 je ve hře od 0.253, krok 2 od 0.254, krok 3 od 0.256. Navazuje na `NAVRH-pribeh.md` (rozhodnutí: válka se nevynechává, vážně a věcně, bez bojů a bez oslavování, každý údaj se zdrojem).
+**Stav: schváleno 28. 12. 2026 v doporučené podobě** (konec 1949, budovy se jen dočasně uzavřou, auta o 20 % pomalejší do dřevoplynu). Krok 1 je ve hře od 0.253, krok 2 od 0.254, krok 3 od 0.256, krok 4 od 0.257. Opravy (úkoly 9–11) se plní dovozem materiálu do města; staveniště na mapě zatím nevidíš. Hronská Dúbrava na mapě není, trať proto začíná ve Zvolenu. Navazuje na `NAVRH-pribeh.md` (rozhodnutí: válka se nevynechává, vážně a věcně, bez bojů a bez oslavování, každý údaj se zdrojem).
 
 ## O čem kapitola je
 Hráč je pořád dopravce. Neválčí a nevozí nic pro armádu. Snaží se udržet města zásobená, když ubývá paliva a vozidel, a po válce pomáhá opravit, co se rozbilo.
@@ -46,6 +46,8 @@ Hráč je pořád dopravce. Neválčí a nevozí nic pro armádu. Snaží se udr
 | Pardubice: tři nálety od července do prosince 1944 na Fantovu rafinerii a letiště, největší 24. srpna, bomby dopadly i na město | [Wikipedie](https://wikiwand.com/cs/articles/Pardubice), [České noviny](https://www.ceskenoviny.cz/zpravy/pametnice-vzpomina-na-srpnovy-nalet-na-pardubice-z-roku-1944/2557991) |
 | Kralupy: nálet 22. března 1945 zasáhl i nádraží | [ČT24](https://ct24.ceskatelevize.cz/clanek/domaci/nemohli-jsme-poznat-sve-mesto-tragicke-bombardovani-na-konci-valky-zasahlo-kralupy-51917) |
 | Plzeň: nálet na Škodovku 25. dubna 1945 | [Echo24](https://www.echo24.cz/a/HpPNN/zpravy-domaci-na-plzensku-si-pripomneli-americke-letce-kteri-zahynuly-pri-bombardovani-skodovky), [Novinky](https://www.novinky.cz/clanek/historie-druha-svetova-valka-americane-znicili-70-procent-plzenske-skodovky-komuniste-se-pak-kreativne-vyradili-40518438) |
+| Škoda 1101/1102 Tudor: 1946–1952, 71 591 kusů, 4,05 × 1,5 m, 90–100 km/h | [Wikipedie](https://cs.wikipedia.org/wiki/%C5%A0koda_1101/1102), [Škoda Storyboard](https://skoda-storyboard.com/en/press-releases/skoda-1101-tudor-1946-history-of-a-talented-all-rounder) (počty kusů se ve zdrojích liší) |
+| Termíny oprav po válce | pravidlo hry, skutečná data oprav nenalezena |
 | Zavřený most v září 1944 | událost hry, ne skutečný most; ve hře se netvrdí, který to byl |
 | Tatra 81 na dřevoplyn (1940–1942) | [Wikipedie](https://www.wikipedia.org/wiki/Tatra_81) |
 | Trať mládeže: název od 1. dubna 1948, otevření konec října 1949 | [TASR](https://www.teraz.sk/slovensko/trat-mladeze-z-hronskej-dubravy-do-b/832196-clanok.html), [Spectator](https://spectator.sme.sk/politics-and-society/c/the-construction-of-the-railway-track-of-youth-ended-65-years-ago) |

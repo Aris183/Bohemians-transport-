@@ -1,5 +1,5 @@
 // 3D osobní auta do garáže (src/cars.js, klíč = id). Kola, plášť a okna staví road.js, zapojuje je buses3d.js.
-// Tatra 87 a 603, Škoda 120, 1000 MB a Popular mají délku, šířku, výšku a rozvor podle zdrojů v src/cars.js, Wikov Kapka je celý odhad podle popisu, Praga Alfa má zdroj jen na rozvor a rozchod kol. Ostatní rozměry, tvary a barvy jsou odhad bez porovnání s fotkou.
+// Tatra 87 a 603, Škoda 120, 1000 MB, Popular a 1101 Tudor mají délku, šířku, výšku a rozvor podle zdrojů v src/cars.js, Wikov Kapka je celý odhad podle popisu, Praga Alfa má zdroj jen na rozvor a rozchod kol. Ostatní rozměry, tvary a barvy jsou odhad bez porovnání s fotkou.
 import { both, mat } from './common.js';
 import { road, paint, M } from './road.js';
 
@@ -49,6 +49,15 @@ export const CAR_MODELS = {
     [1.48, 2.37].forEach(a => t.decal(H, 'S', a - 0.007, a + 0.007, 0.44, 1.0, M.rubber, { r: 0 })); t.decal(H, 'S', 2.18, 2.32, 0.9, 0.93, M.chrome, { r: 0, k: 2 });
     t.fender({ a: 0.6, y: 0.33, r: 0.4, g0: 0, g1: 160, z0: 0.34, z1: 0.68, m: B, crown: 0.09, n: 11 }); t.fender({ a: 3.04, y: 0.33, r: 0.4, g0: 12, g1: 178, z0: 0.46, z1: 0.68, m: B, crown: 0.09, n: 11 }); t.sides(0.98, 2.68, 0.3, 0.34, 0.46, 0.66, D); t.lamps(0.24, 0.82, 0.42, 0.1, { pod: B, len: 0.22 });
     t.bumper(0, 0.05, 0.36, 0.43, 0.6, M.chrome, 0.4, 0.3); t.box(3.74, 3.8, 0.36, 0.43, -0.58, 0.58, M.chrome); t.tail(3.42, 0.58, 0.62); t.decal(H, 'B', -0.17, 0.17, 0.52, 0.62, M.plate, { r: 0.01 }); return t.done(); } },
+  // Škoda 1101 Tudor: dvoje dveře, oblá kapota s vodorovnou mřížkou, světla v předních blatnících, splývavá záď.
+  skoda_tudor: { L: 4.05, make() {
+    const L = 4.05, t = road(L), B = paint(0x6f7f6a, 0.3), D = M.frame, W = { r: 0.33, w: 0.14, z: 0.62, rim: 'full', c: 0xc8bfa2 }, o = { rf: 0.14, rb: 0.3, bow: 0.05 }, ax = [0.68, 3.165]; t.frame(0.3, 3.7, 0.3, 0.4, 0.3); ax.forEach(a => t.axle({ a, ...W }));
+    t.loft([{ a: 0.2, w: 0.26, y0: 0.42, y1: 0.9, r: 0.16 }, { a: 0.42, w: 0.36, y0: 0.4, y1: 1.0, r: 0.2 }, { a: 1.0, w: 0.47, y0: 0.4, y1: 1.06, r: 0.22 }, { a: 1.5, w: 0.58, y0: 0.4, y1: 1.09, r: 0.2 }], B); for (let i = 0; i < 6; i++) t.box(0.15, 0.2, 0.5 + i * 0.062, 0.53 + i * 0.062, -0.25, 0.25, M.chrome); t.box(0.175, 0.24, 0.47, 0.86, -0.24, 0.24, M.dark);
+    const H = t.hull([{ y: 0.34, a: [1.36, 3.84], w: 0.62, ...o }, { y: 0.66, a: [1.34, 3.98], w: 0.66, ...o }, { y: 0.92, a: [1.36, 3.86], w: 0.65, ...o }, { y: 1.08, a: [1.42, 3.7], w: 0.63, ...o }, { y: 1.32, a: [1.62, 3.34], w: 0.57, rf: 0.14, rb: 0.32, bow: 0.05 }, { y: 1.45, a: [1.8, 3.04], w: 0.47, rf: 0.14, rb: 0.3, bow: 0.05 }, { y: 1.52, a: [2.06, 2.74], w: 0.26, rf: 0.1, rb: 0.14, bow: 0.02 }], B);
+    t.window(H, 'F', -0.47, 0.47, 1.11, 1.36, { nu: 5, edge: 0.018, r: 0.04, frame: M.chrome }); t.window(H, 'S', 1.74, 2.52, 1.09, 1.36, { edge: 0.018, r: 0.05, lean: [0.14, 0] }); t.window(H, 'S', 2.62, 3.12, 1.09, 1.34, { edge: 0.018, r: 0.09, lean: [0, -0.18] }); t.window(H, 'B', -0.32, 0.32, 1.1, 1.3, { nu: 3, edge: 0.018, r: 0.06 });
+    [1.6, 2.57].forEach(a => t.decal(H, 'S', a - 0.007, a + 0.007, 0.42, 1.05, M.rubber, { r: 0 })); t.decal(H, 'S', 2.38, 2.52, 0.94, 0.97, M.chrome, { r: 0, k: 2 }); t.decal(H, 'S', 1.5, 3.4, 0.66, 0.68, M.chrome, { r: 0 });
+    t.fender({ a: 0.68, y: 0.33, r: 0.42, g0: -8, g1: 168, z0: 0.34, z1: 0.75, m: B, crown: 0.13, n: 12 }); t.fender({ a: 3.165, y: 0.33, r: 0.42, g0: 8, g1: 182, z0: 0.5, z1: 0.75, m: B, crown: 0.12, n: 12 }); t.sides(1.08, 2.76, 0.29, 0.33, 0.5, 0.7, D); t.lamps(0.24, 0.79, 0.55, 0.105, { pod: B, len: 0.34 });
+    t.bumper(-0.03, 0.05, 0.34, 0.42, 0.7, M.chrome, 0.4, 0.3); t.box(4.0, 4.06, 0.34, 0.42, -0.66, 0.66, M.chrome); t.tail(3.62, 0.62, 0.64); t.decal(H, 'B', -0.19, 0.19, 0.56, 0.67, M.plate, { r: 0.01 }); return t.done(); } },
   // Tatra 603: velká oblá limuzína, světla pohromadě pod sklem uprostřed přídě, boční lapače vzduchu na zadních blatnících, dělené zadní sklo.
   tatra_603: { L: 5.07, make() {
     const L = 5.07, t = road(L), B = paint(0x1d2f4f, 0.26, 0.15), W = { r: 0.34, w: 0.17, z: 0.935, rim: 'full', c: 0xc4c8ca }, o = { rf: [0.46, 0.44], rb: 0.42, bow: 0.12 }, ax = [0.96, 3.71]; ax.forEach(a => t.axle({ a, ...W }));
