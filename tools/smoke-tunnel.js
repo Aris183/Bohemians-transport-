@@ -76,7 +76,8 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   }
   // 6b) autobus projede silniční tunel oběma směry: volná jízda bez trasy, plyn z kabiny i úplná kontrola (rovně, bez zatáčení)
   bad.push(...await p.evaluate(async () => {
-    C.closeCab(); const D = await M('drive'), L = await M('gameLoop'), Tr = await M('traffic'), out = [], k = s.trucks[1]; s.trucks = [k]; s.pops = [];
+    C.closeCab(); const D = await M('drive'), L = await M('gameLoop'), Tr = await M('traffic'), out = [], k = s.trucks[1]; (await M('settings')).settings.holes = 'off'; s.hole.forEach(r => r.fill(0));   // náhodný výmol by ubral 3 % stavu a vypadal jako náraz do stěny
+    s.trucks = [k]; s.pops = [];
     const start = (x, dir) => { Object.assign(k, { x, y: 15, out: true, v: 0, rot: 0, path: [], wait: 0, broken: 0, cond: 100, returning: false, noRoute: false, orders: [], face: dir > 0 ? 0 : 2 }); delete k.drive; delete k.back; delete k.roam; }, step = () => { Tr.trafficFrame(); L.simStep(); s.pops = []; k.broken = 0; };
     start(5, 1); let lo = 99, hi = 0, off = 0; for (let i = 0; i < 9000 && !(lo < 9 && hi > 28 && k.x < 9); i++) { step(); lo = Math.min(lo, k.x); hi = Math.max(hi, k.x); if (Math.abs(k.y - 15) > 0.01) off++; } if (hi < 28 || k.x > 9 || off) out.push('volná jízda neprojela tunelem tam a zpět: x ' + [lo, hi, k.x, off]);
     start(6, 1); D.takeOver(k); lo = 99; hi = 0; for (let i = 0; i < 9000 && !(lo < 9 && hi > 28); i++) { if (!k.drive) D.takeOver(k); D.setPedals(k, 1, 0); step(); lo = Math.min(lo, k.x); hi = Math.max(hi, k.x); } if (lo > 9 || hi < 28 || k.cond < 99) out.push('řízení plynem neprojelo tunelem: x ' + [lo, hi, k.cond]);

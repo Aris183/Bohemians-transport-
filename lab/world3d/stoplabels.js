@@ -13,6 +13,7 @@ import { M, groundY } from './land.js';
 import { covered, controls } from './screen.js';
 
 const MAX = 24, FAR = 430, H = 24, box = document.createElement('div'), P = { x: 0, y: 0, z: 0 }; box.id = 'stops';   // počet popisků; do kolika metrů od kamery; výška v px
+const wide = new Map();   // text → šířka v px: popisek, který se kvůli místu neukáže, se kvůli změření nezakládá pořád znovu
 let shown = new Map(), last = -1e9, color = '';   // zastávka → { e, x, y, w, X, Z, h }
 const iconOf = s => s.port ? '⚓' : s.heli ? '🚁' : s.air ? '✈️' : s.rail ? '🚉' : '🚏';
 export const stopNamesOn = () => settings.stopNames !== false && seeOf('labels') < 2 && seeOf('stations') < 2;
@@ -25,8 +26,10 @@ function layout() {
   }
   list.sort((a, b) => a.rank - b.rank);
   for (const q of list) {
-    if (next.size >= MAX) break; const r = shown.get(q.s) || { e: box.appendChild(document.createElement('div')), html: '' }, html = iconOf(q.s) + ' ' + q.s.name; if (r.html !== html) { r.e.textContent = r.html = html; r.w = r.e.offsetWidth; } const own = coColor(q.s.co) || ''; if (own !== r.own) { r.own = own; own ? r.e.style.setProperty('--f', own) : r.e.style.removeProperty('--f'); }
-    const b = [q.x - r.w / 2 - 2, q.y - H - 4, q.x + r.w / 2 + 2, q.y]; if (taken.some(t => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1])) { if (!shown.has(q.s)) r.e.remove(); continue; } taken.push(b); r.X = q.X; r.Z = q.Z; r.h = q.h; next.set(q.s, r);
+    if (next.size >= MAX) break; let r = shown.get(q.s); const html = iconOf(q.s) + ' ' + q.s.name, make = () => ({ e: box.appendChild(document.createElement('div')), html: '' }); let w = wide.get(html);
+    if (!w) { r = r || make(); r.e.textContent = r.html = html; w = r.e.offsetWidth; if (wide.size > 2000) wide.clear(); if (w) wide.set(html, w); }
+    const b = [q.x - w / 2 - 2, q.y - H - 4, q.x + w / 2 + 2, q.y]; if (taken.some(t => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1])) { if (r && !shown.has(q.s)) r.e.remove(); continue; } taken.push(b);
+    r = r || make(); r.w = w; if (r.html !== html) r.e.textContent = r.html = html; const own = coColor(q.s.co) || ''; if (own !== r.own) { r.own = own; own ? r.e.style.setProperty('--f', own) : r.e.style.removeProperty('--f'); } r.X = q.X; r.Z = q.Z; r.h = q.h; next.set(q.s, r);
   }
   for (const [s, r] of shown) if (!next.has(s)) r.e.remove(); shown = next;
 }

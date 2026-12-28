@@ -35,7 +35,7 @@ import { Canals } from './canals3d.js';
 import { Locks3 } from './locks3d.js';
 import { Falls } from './dam3d.js';
 import { M } from './land.js';
-import { AutoQuality } from './autoq.js';
+import { AutoQuality, Pace } from './autoq.js';
 import { initUI, refresh, names, noWebGL, hint } from './ui.js';
 import { initMenu3, run, cannot, offer2d, markKept } from './menu3.js';
 import { initBuild, buildFrame, pickTool, openGroup, groupOpen } from './build.js';
@@ -62,9 +62,9 @@ export const QUALITY = {
   high:   { px: 2,   fine: 370, mid: 170, hero: 65, life: 200, tree: 1300, shadow: 800,  map: 2048, every: 1, car: 200 },
 };
 const weak = navigator.deviceMemory && navigator.deviceMemory <= 3;   // telefon s málo pamětí začne na nízké, automatika kvalitu případně zvedne
-export const view = { quality: weak ? 'low' : 'medium', fixed: false, fps: false, grid: 'build', ready: false };
+export const view = { quality: weak ? 'low' : 'medium', fixed: false, fps: false, eco: false, grid: 'build', ready: false };
 try { Object.assign(view, JSON.parse(localStorage.getItem('bohemian-transport-svet-view') || '{}')); } catch (e) { /* výchozí */ } view.ready = false; if (!QUALITY[view.quality]) view.quality = 'medium'; if (view.quality === 'high') view.fixed = true;   // vysokou vybírá jen hráč
-export const keepView = () => { try { localStorage.setItem('bohemian-transport-svet-view', JSON.stringify({ quality: view.quality, fixed: view.fixed, fps: view.fps, grid: view.grid, map: view.map, asked: view.asked })); } catch (e) { /* zakázané úložiště */ } };
+export const keepView = () => { try { localStorage.setItem('bohemian-transport-svet-view', JSON.stringify({ quality: view.quality, fixed: view.fixed, fps: view.fps, eco: view.eco, grid: view.grid, map: view.map, asked: view.asked })); } catch (e) { /* zakázané úložiště */ } };
 
 const canvas = document.getElementById('v'); let gl = null, scene, rig, world, herds, fleet, moving, lifts, canals, locks3, falls, sandBoats, wakes, skids, sun, skyM, waterM, mat, mats = [], lostTimer = 0;
 export const S3 = { get rig() { return rig; }, get world() { return world; }, get fleet() { return fleet; }, get skids() { return skids; }, get herds() { return herds; }, get moving() { return moving; }, get lifts() { return lifts; }, get canals() { return canals; }, get locks3() { return locks3; }, get sandBoats() { return sandBoats; }, get wakes() { return wakes; }, get gl() { return gl; }, get scene() { return scene; }, stats, state, view, frame: { calls: 0, tris: 0, ms: 0, fps: 0 } }; window.SVET = S3;   // pro testy a ladění
@@ -101,8 +101,11 @@ function shadows(q) {   // slunce svítí na okolí cíle kamery; mapa stínů s
   if (!q.shadow) return; const c = sun.shadow.camera, R = Math.min(q.shadow, Math.max(70, rig.d * 0.75)); if (Math.abs(c.right - R) > R * 0.12) { c.left = c.bottom = -R; c.right = c.top = R; shadowDepth(R, q.map); }
   const s = 2 * c.right / q.map * 4, f = rig.d * 0.12, x = Math.round((rig.x - Math.cos(rig.az) * f) / s) * s, z = Math.round((rig.z - Math.sin(rig.az) * f) / s) * s; sun.target.position.set(x, 0, z); sun.position.set(x + SUN.x * 1000, SUN.y * 1000, z + SUN.z * 1000); sun.target.updateMatrixWorld(); if (shN++ % q.every === 0) gl.shadowMap.needsUpdate = true;
 }
+const pace = new Pace(); let eye = 0, still = 0;
+// Zastavená hra a kamera v klidu (déle než půl sekundy): obraz se skoro nemění, stačí 30 snímků.
+function resting(t) { const e = rig.gx + rig.gz * 3 + rig.gd * 7 + rig.gaz * 1000 + rig.gtilt * 5000; if (e !== eye || !state.paused || !view.ready || riding()) { eye = e; still = t; } return t - still > 500; }
 function frame(t) {
-  requestAnimationFrame(frame); const gap = t - last, dt = Math.min(0.1, gap / 1000), t0 = performance.now(); last = t; if (document.hidden || !world.list.length) return; const q = QUALITY[view.quality], p = rig.cam.position;
+  requestAnimationFrame(frame); if (!pace.take(t, view.eco || resting(t))) return; const gap = t - last, dt = Math.min(0.1, gap / 1000), t0 = performance.now(); last = t; if (document.hidden || !world.list.length) return; const q = QUALITY[view.quality], p = rig.cam.position;
   now = t0; buildFrame(dt); rig.step(dt); placeFrame(); flow(dt); const L = lodNow(); weatherFrame(dt, rig, view.quality, L); nightFrame(dt, rig, t0, L.far, world.list); rideFrame(); cutFrame(dt, behind()); world.lod(p, L, q.shadow ? Math.min(q.shadow, rig.d + 200) : 0); world.trees(rig.cam, q); herds.frame(dt, rig.cam, q, state.paused || state.speedIndex === 3, stats.builds); const left = world.work(view.ready ? 7 : 40, L.far);
   if (!view.ready && left) { todo = Math.max(todo, left); const pc = Math.round(100 * (1 - left / todo)); document.getElementById('busyT').textContent = 'Stavím krajinu… ' + pc + ' %'; document.getElementById('busyP').style.width = pc + '%'; }
   if (!view.ready && !left) { view.ready = true; document.getElementById('busy').className = 'off'; }

@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.260', d: '28. 12. 2026', name: 'Šetrnější k telefonu', items: [
+    'Na telefonech s rychlým displejem (120 Hz a víc) se 3D svět kreslil dvakrát častěji, než bylo potřeba. Teď kreslí asi 60 snímků za sekundu, takže se telefon méně hřeje a baterie vydrží déle.',
+    'Zastavená hra s kamerou v klidu kreslí jen 30 snímků za sekundu.',
+    'Nová volba ☰ → Nastavení → <b>Úspora baterie</b>: pořád jen 30 snímků. Hodí se i na slabším telefonu, pohyb je klidnější.',
+  ] },
   { v: '0.259', d: '28. 12. 2026', name: 'Příběh: Mladá Boleslav a Mělník', items: [
     'Poškozené domy mají po náletech z 9. května 1945 i <b>Mladá Boleslav a Mělník</b>. Opravíš je cihlami jako v ostatních městech.',
     'V kráterech u Českých Velenic už nerostou stromy, stojí jen kolem nich.',
