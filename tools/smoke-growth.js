@@ -36,6 +36,6 @@ const { chromium } = require('playwright');
   ok('jedna věc z každé skupiny dá plné tempo a druhá v téže skupině nic nepřidá', r.iv.tri === 28 && r.iv.vic === r.iv.jen, JSON.stringify(r.iv));
   ok('panel města bez výčitek', r.panel.every(t => !/chybí|❌|✗/.test(t) && /Doprava/.test(t) && /Zásobování/.test(t) && /Stavby/.test(t)) && /🟢[^|]*Zásobování[^|]*pivo/i.test(r.panel[0]), r.panel.join('\n      '));
   ok('starší údaje města', r.old);
-  await p.reload(); await p.waitForTimeout(500); await p.locator('button', { hasText: 'Nastavení' }).first().click(); ok('v Nastavení není volba růstu', !/Růst měst/.test(await p.textContent('#menu')));
+  await p.reload(); await p.waitForTimeout(500); await p.locator('button', { hasText: 'Nastavení' }).first().click(); ok('v Nastavení není volba růstu', !/Růst měst/.test(await p.evaluate(() => [...document.querySelectorAll('#set nav button')].map(b => { document.querySelector('#set [data-g=' + b.dataset.g + ']').click(); return document.getElementById('set').textContent; }).join())));
   await b.close(); console.log(bad.length ? 'CHYBY: ' + bad.join(', ') : 'Vše v pořádku.'); process.exit(bad.length ? 1 : 0);
 })();

@@ -1,5 +1,6 @@
 // Noviny (newspaper.js, newsdata.js, newsart.js): data a obrázky pro roky 1918–2025, velikost na telefonu i počítači, volba v Nastavení, archiv, ×4.
 // Použití: python3 -m http.server 8765 &, pak NODE_PATH=$(npm root -g) node tools/smoke-news.js   (SHOTDIR=/složka/ uloží snímky několika období)
+const { setting, openSet, closeSet } = require('./nast.js');
 const { chromium } = require('playwright');
 const URL = 'http://localhost:8765/', SHOTDIR = process.env.SHOTDIR;
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); } };
@@ -51,11 +52,10 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
       await newYear(p, 1948); await newYear(p, 1949); await p.waitForTimeout(300); ok(/1947/.test(await p.textContent('#nw h1 + div')), 'otevřené noviny se samy nepřepnou');
       ok(await p.locator('#nw .paper').count() === 1 && await p.locator('#nt .nto').count() === 1, 'jen jedny noviny a jedno upozornění'); await p.click('#nw .ok'); ok(!(await vis(p, 'nw')), 'tlačítko Zavřít'); await p.click('#nt .ntx'); ok(!(await vis(p, 'nt')), 'upozornění jde skrýt');
       // Nastavení: tři hodnoty, uloží se
-      await p.click('#mn'); await p.click('#menu button:has-text("Nastavení")'); const btn = p.locator('#menu button:has-text("Noviny:")');
-      ok(/malé upozornění/.test(await btn.textContent()), 'výchozí volba v Nastavení'); await btn.click(); ok(/vypnuto/.test(await btn.textContent()), 'volba vypnuto');
-      const leave = async () => { await p.click('#menu button:has-text("Zpět")'); await p.click('#menu button:has-text("Pokračovat")'); };
+      await p.click('#mn'); await p.click('#menu button:has-text("Nastavení")'); await p.click('#set [data-g=hra]'); ok(await p.textContent('#set [data-s=news] .on') === 'Upozornit', 'výchozí volba v Nastavení'); ok(await setting(p, 'hra', 'news', 'Vypnuto') === 'Vypnuto', 'volba vypnuto');
+      const leave = async () => { await closeSet(p); await p.click('#menu button:has-text("Pokračovat")'); };
       await leave(); await newYear(p, 1951); await p.waitForTimeout(300); ok(!(await vis(p, 'nt')) && !(await vis(p, 'nw')) && /556\.0/.test(await p.textContent('#i')), 'vypnuto: jen hláška dole i s novou lokomotivou');
-      await p.click('#mn'); await p.click('#menu button:has-text("Nastavení")'); await btn.click(); ok(/vždy/.test(await btn.textContent()), 'volba vždy ukázat'); ok(await p.evaluate(() => JSON.parse(localStorage.getItem('bohemian-transport-settings')).news) === 'full', 'volba se uloží');
+      await p.click('#mn'); await p.click('#menu button:has-text("Nastavení")'); ok(await setting(p, 'hra', 'news', 'Ukázat') === 'Ukázat', 'volba vždy ukázat'); ok(await p.evaluate(() => JSON.parse(localStorage.getItem('bohemian-transport-settings')).news) === 'full', 'volba se uloží');
       await leave(); await newYear(p, 1958); await p.waitForTimeout(400); ok(await vis(p, 'nw') && /1958/.test(await p.textContent('#nw h1 + div')), 'vždy ukázat: noviny se otevřou samy'); await p.keyboard.press('Escape'); ok(!(await vis(p, 'nw')), 'Escape zavírá');
       // archiv: od začátku hry do dneška
       await setYear(p, 1960); await p.click('#mn'); await p.click('#menu button:has-text("Archiv novin")'); await p.waitForTimeout(300);

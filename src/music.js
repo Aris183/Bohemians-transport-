@@ -1,6 +1,6 @@
 // Hudba na pozadí: skladby hrají po jedné v náhodném pořadí přes <audio> (stahuje se vždy jen ta, která právě hraje).
 // Nová skladba = soubor v audio/hudba/ + jeden řádek v TRACKS (a zápis do audio/ZDROJE.md). Dokud je seznam prázdný, ovládání se ve hře neukáže. Hudba je ve výchozím stavu vypnutá. Simulace o hudbě neví.
-import { settings, saveSettings } from './settings.js';
+import { settings } from './settings.js';
 
 // ZKOUŠKA: 19 skladeb z NAVRH-hudba.md (stejná čísla) hraje přímo z Wikimedia Commons. Vybrané se pak stáhnou a zmenší do audio/hudba/, ostatní se smažou.
 export const TRACKS = [
@@ -36,18 +36,18 @@ export function shuffled(tracks, last) {
   if (a.length > 1 && a[0] === last) a.push(a.shift());
   return a;
 }
-function volume() { if (el) el.volume = Math.pow(Math.max(0, Math.min(100, settings.musicVol ?? 40)) / 100, 2); }   // iPhone hlasitost prvku <audio> řídí jen tlačítky telefonu
+export function musicVolume() { if (el) el.volume = Math.pow(Math.max(0, Math.min(100, settings.musicVol ?? 40)) / 100, 2); }   // iPhone hlasitost prvku <audio> řídí jen tlačítky telefonu
 export function nextTrack() {
   if (!hasMusic()) return;
   if (!queue.length) queue = shuffled(list, now);
   now = queue.shift();
   if (!el) { el = new Audio(); el.preload = 'none'; el.addEventListener('ended', nextTrack); el.addEventListener('playing', () => { bad = 0; }); el.addEventListener('error', () => { if (++bad < Math.min(3, list.length)) nextTrack(); else el.pause(); }); }   // nefunkční soubor přeskočí; po třech za sebou přestane zkoušet (výpadek připojení)
-  el.src = /^(https|data|blob):/.test(now.file) ? now.file : BASE + now.file; volume();
+  el.src = /^(https|data|blob):/.test(now.file) ? now.file : BASE + now.file; musicVolume();
   if (wanted() && armed) el.play().catch(() => {});
 }
 // Srovná přehrávač s nastavením: volá se po změně nastavení, po prvním klepnutí a při návratu do okna.
 export function syncMusic() {
-  volume(); if (!wanted()) { if (el) el.pause(); return; }
+  musicVolume(); if (!wanted()) { if (el) el.pause(); return; }
   if (!armed) return;
   if (!now) nextTrack(); else if (el.paused) el.play().catch(() => {});
 }
@@ -56,11 +56,3 @@ export function initMusic() {
   document.addEventListener('visibilitychange', syncMusic);
 }
 export function setTracks(l) { if (el) el.pause(); list = l; queue = []; now = null; bad = 0; syncMusic(); }   // pro test a zkoušení skladeb
-// Řádky do Nastavení (menu.js); prázdný seznam skladeb = žádné řádky.
-export function musicRows(again) {
-  if (!hasMusic()) return [];
-  const v = settings.musicVol ?? 40;
-  return [['Hudba: ' + (settings.musicOn === true ? 'zapnuta' : 'vypnuta'), () => { settings.musicOn = settings.musicOn !== true; saveSettings(); syncMusic(); again(); }],
-    ['Hlasitost hudby: ' + v + ' %', () => { settings.musicVol = v >= 100 ? 0 : v + 20; saveSettings(); volume(); again(); }],
-    ...(settings.musicOn !== true ? [] : [['Další skladba' + (now ? ' (hraje ' + now.name + ')' : ''), () => { nextTrack(); again(); }]])];
-}

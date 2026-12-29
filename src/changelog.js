@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.264', d: '29. 12. 2026', name: 'Přehledné nastavení a pauza', items: [
+    '<b>Nastavení</b> je jedno okno se skupinami Obraz, Zvuk, Hra, Pravidla a O hře. Vypínače a možnosti jsou vidět najednou, hlasitost se nastavuje posuvníkem. V hlavním menu a ve hře vypadá stejně.',
+    '<b>Pauza (☰)</b> má jen šest tlačítek: Pokračovat, Uložit hru, Nahrát hru, Nastavení, Nápověda a Hlavní menu.',
+    'Zakázky, Archiv novin a zprávy najdeš v 📊 Přehled → <b>📰 Zprávy</b>. Nová hra a Ukončit hru jsou v hlavním menu.',
+    'Tvoje dosavadní nastavení i uložené hry zůstávají.',
+  ] },
   { v: '0.263', d: '29. 12. 2026', name: 'Méně cukání na velké mapě', items: [
     'Na velké mapě s mnoha zastávkami a vozidly hra každou vteřinu krátce cukla, když přepočítávala cestující, výrobu a elektřinu. Výpočet je teď rychlejší a hlídání elektrické sítě se rozkládá do celé vteřiny. Hra se jinak chová stejně.',
     'Zátěžová zkouška ukazuje i rychlost hry. Když během měření změníš kvalitu nebo rychlost, měří se od začátku, aby výsledek nebyl zkreslený.',
