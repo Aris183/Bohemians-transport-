@@ -6,7 +6,7 @@ const URL0 = 'http://localhost:8765';
 (async () => {
   const b = await chromium.launch({ args: ['--autoplay-policy=user-gesture-required'] }), bad = [], ok = (c, t) => { if (!c) bad.push(t); };
   const open = async (block) => {
-    const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true })).newPage(), got = [];
+    const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true })).newPage(), got = []; await p.addInitScript(() => localStorage.setItem('bohemian-transport-dilna', '1'));
     p.on('pageerror', e => bad.push(e.message)); p.on('request', r => { if (/audio\//.test(r.url())) got.push(r.url().split('/').pop()); });
     if (block) await p.route('**/audio/sfx/*', r => r.fulfill({ status: 404, body: '' }));
     await p.addInitScript(() => { window.AN = null; const C = window.AudioContext; window.AudioContext = class extends C { constructor(...a) { super(...a); window.AC = this; } createDynamicsCompressor() { const g = super.createDynamicsCompressor(); window.AN = this.createAnalyser(); AN.fftSize = 16384; g.connect(AN); return g; } }; });   // měří hlasitost celé hry (za omezovačem špiček)

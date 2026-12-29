@@ -365,3 +365,21 @@ body:focus{outline:none}
 #tp .orow .grow{flex:1 1 0;padding-left:6px;padding-right:6px;min-height:40px}
 #tp .gostops{display:flex;gap:5px;width:100%;overflow-x:auto;overscroll-behavior:contain;padding-bottom:3px}#tp .gostops button{flex:none;max-width:200px;min-height:40px;padding:3px 10px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tp .gostops .on{background:#35506e;border-color:#8fc1ff}
 #menu .log a { color: #9fd0f0; }
+
+/* hlavní menu: krajina z hry (menu.webp, vlastní snímek), tlačítka vlevo */
+#menu.home,#menu.home button,#menu.home .setup{font-family:system-ui,Roboto,"Segoe UI",sans-serif}
+#menu.home{background:linear-gradient(90deg,rgba(14,22,25,.95) 0,rgba(14,22,25,.86) 30%,rgba(14,22,25,.12) 62%,rgba(14,22,25,0)) ,url(menu.webp) 70% 50%/cover #2c3b22;justify-content:flex-start}
+#menu.home .panel{gap:8px;width:min(330px,86vw);margin-left:calc(28px + env(safe-area-inset-left));padding:14px 0}
+#menu.home h1{font:700 27px/1.15 system-ui,Roboto,"Segoe UI",sans-serif;letter-spacing:0;text-align:left;color:#fff;margin:0}
+#menu.home .note{text-align:left;margin:-4px 0 4px;line-height:1.35}
+#menu.home .panel button{padding:9px 16px;min-height:46px;text-align:left;font-size:17px;border-radius:10px;background:rgba(62,80,80,.62);box-shadow:none;border:0;color:#f3f7f4}
+#menu.home .panel button.main{background:#3f8550;font-weight:600}#menu.home .panel button.quiet{background:none;opacity:.85}
+#menu.home .panel button small{display:block;font-size:13px;font-weight:400;opacity:.85;margin:1px 0 0}
+#menu.home .panel button:disabled{opacity:.5}
+#menu.home .panel.two{width:min(680px,94vw);background:rgba(18,27,30,.82);border-radius:14px;padding:12px 14px;margin-left:calc(14px + env(safe-area-inset-left))}
+#menu.home .setup{margin:auto;background:#1c282b;border-color:transparent;border-radius:14px}
+#menu.home .foot{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;font-size:13px;color:#fff;text-shadow:0 1px 3px #000}
+#menu.home .foot button{width:auto;min-height:40px;padding:0 13px;font-size:14px;border:0;border-radius:9px;background:rgba(20,30,33,.82);box-shadow:none}#menu.home .foot span{padding:12px 4px;user-select:none}
+@media (max-height:460px){#menu .setup td small{line-height:1.15}#menu.home .panel{gap:6px;padding:6px 0}#menu.home h1{font-size:23px}#menu.home .panel button{min-height:44px;padding:5px 16px;font-size:16px}}
+@media (orientation:portrait){#menu.home{background:linear-gradient(rgba(14,22,25,.9) 0,rgba(14,22,25,.75) 55%,rgba(14,22,25,.1) 80%),url(menu.webp) 60% 50%/cover #2c3b22;justify-content:center;align-items:flex-start}#menu.home .panel{margin:max(24px,6vh) auto 0}#menu.home .foot{left:0;right:0;justify-content:center}#menu.home .setup{margin-top:60px}}
+#menu.home .setup td:has(button:nth-child(8)) button{padding:4px 3px;font-size:13px;min-width:50px}

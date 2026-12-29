@@ -3,10 +3,10 @@ import { czk, signOn } from './currency.js';
 import { LEVELS, DIFF_DEFAULT, levelNote } from './difficulty.js';
 import { REAL_MAPS } from './cesko.js';
 import { state } from './state.js';
-import { settings, saveSettings, applySettings } from './settings.js';
+import { applySettings } from './settings.js';
 import { resize } from './renderer.js';
 import { goFull } from './phone.js';
-import { BREAKDOWNS, HOLES, TERRAINS, MAP_SIZES, sizeName, DEFAULT_SIZE, TOWN_COUNTS, INDUSTRY_COUNTS, WATER_COUNTS, START_YEAR } from './config.js';
+import { TERRAINS, MAP_SIZES, sizeName, DEFAULT_SIZE, TOWN_COUNTS, INDUSTRY_COUNTS, WATER_COUNTS, START_YEAR } from './config.js';
 import { bankruptOffer } from './bankrupt.js';
 import { saveGame, slotInfo, SLOTS, gameText } from './saves.js';
 import { downloadGame, shareGame, canShare, pickGame } from './savefile.js';
@@ -15,7 +15,7 @@ import { GAME_VERSION } from './changelog.js';
 import { openNews } from './newspaper.js';
 import { openHelp } from './help.js';
 import { RIVAL_LEVELS, RIVAL_DEFAULT } from './rivals.js';
-import { rawOf, infoOf, newest, freePlace, copyTo3d, drop3d, carry, takeCarry, hasGL, PLACES, placeName } from './gamelist.js';
+import { rawOf, infoOf, newest, freePlace, copyTo3d, drop3d, carry, takeCarry, hasGL, PLACES, placeName, played } from './gamelist.js';
 import { openSettings, storedView } from './settingsui.js';
 import { STRESS } from './stress.js';
 
@@ -36,9 +36,11 @@ function show(title, items, note, two) {
     const b = h('button', text, cls); if (disabled) b.disabled = true;
     b.addEventListener('click', fn); panel.appendChild(b);
   });
-  menu.appendChild(panel); menu.style.display = 'flex'; [menu.scrollTop, panel.scrollTop] = keep;
+  dress(); menu.appendChild(panel); menu.style.display = 'flex'; [menu.scrollTop, panel.scrollTop] = keep;
 }
 
+// Hlavní menu 3D hry má za sebou obrázek krajiny a tlačítka vlevo (třída home); 2D mapa a její pauza zůstávají uprostřed.
+const dress = () => el('menu').classList.toggle('home', !flat && !window.BT_LAB && context === 'main');
 export function hideMenu() { el('menu').style.display = 'none'; }
 // Adresa: ?2d = rovnou záložní 2D mapa, ?prenos = 2D mapa s hrou předanou ze 3D světa, ?nova a ?hry = obrazovky pro tlačítka ve 3D světě.
 export function initMenu(h2) {
@@ -52,14 +54,22 @@ addEventListener('pageshow', e => { if (e.persisted && handlers && !flat && stat
 // Dokud hráč čte menu, stáhne se na pozadí největší soubor 3D světa, ať se pak nečeká.
 function warm() { setTimeout(() => { if (flat || !hasGL()) return; for (const f of ['vendor/three.min.js', 'world3d/main.js']) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = new URL('../lab/' + f, import.meta.url).href; document.head.append(l); } }, 1200); }
 
-const when = s => formatDate(s.day, s.startYear) + ' · ' + sizeName(s.size, s.sizeY);
+const when = s => formatDate(s.day, s.startYear) + ' · ' + (REAL_MAPS[s.real] ? (s.real === 'csr' ? 'Československo' : REAL_MAPS[s.real].name) + (s.story ? ', příběh' : '') : sizeName(s.size, s.sizeY));
 export function showMain() {
   context = 'main'; if (window.BT_LAB) { show('Bohemian Transport', [['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()], ['❓ Nápověda', () => openHelp()], ['Nastavení', showSettings]], 'verze ' + GAME_VERSION); return; }
   if (flat) return show2d(); const last = newest('d3'), old = last ? null : newest('d2');
   show('Bohemian Transport', [
     ...(last ? [['▶ Pokračovat <small>' + when(last.s) + '</small>', () => go3d('hra=' + last.i), false, 'main full']] : old ? [['▶ Pokračovat <small>hra z 2D mapy: ' + when(old.s) + '</small>', () => showCopy(old.i), false, 'main full']] : []),
-    ['🚂 Nová hra', () => showNewGame(), false, last || old ? '' : 'main'], ['📂 Uložené hry', () => showLoad()], ['❓ Nápověda', () => openHelp()], ['⚙️ Nastavení', showSettings], ['🗺️ Záložní 2D mapa <small>když je 3D pomalé</small>', () => show2d(), false, 'quiet'], ['🚪 Ukončit hru', quit, false, 'quiet'],
-  ], 'verze ' + GAME_VERSION, true);
+    ['Nová hra', () => showNewGame(), false, last || old ? '' : 'main'], ['Uložené hry', () => showLoad()], ['Nastavení', showSettings], ['Nápověda', () => openHelp()],
+  ], 'Doprava v srdci Evropy');
+  const foot = h('div', '', 'foot'), v = h('span', 'verze ' + GAME_VERSION); [['Co je nového', () => showSettings('log')], ['Ukončit hru', quit]].forEach(([t, fn]) => { const b = h('button', t); b.addEventListener('click', fn); foot.appendChild(b); }); v.addEventListener('click', tapped); foot.appendChild(v); el('menu').appendChild(foot);
+}
+// Zkušební nabídka (Testovací svět, zátěžová zkouška a všechna období příběhu) je pro autora: zapíná a vypíná se sedmi klepnutími na číslo verze a prohlížeč si ji pamatuje. Není to zámek, jen se neplete hráčům.
+const TEST_MENU = true;   // tlačítko Testovací svět v Nové hře; před vydáním aplikace na pokyn autora přepnout na false, pak ho ukáže jen zkušební nabídka (lab)
+const LAB = 'bohemian-transport-dilna', lab = () => { try { return !!window.BT_LAB || !!localStorage.getItem(LAB); } catch (e) { return false; } }; let taps = [];
+function tapped() {
+  const t = Date.now(); taps = [...taps.filter(q => t - q < 4000), t]; if (taps.length < 7) return; taps = []; const on = !lab(); try { if (on) localStorage.setItem(LAB, '1'); else localStorage.removeItem(LAB); } catch (e) { return; }
+  el('menu').querySelector('.foot span').textContent = 'zkušební nabídka ' + (on ? 'zapnuta' : 'vypnuta');
 }
 // Konec: vypne celou obrazovku a zkusí zavřít okno. Kartu, kterou otevřel hráč, prohlížeč stránce zavřít nedovolí, proto rozloučení. Hru uložil už odchod ze 3D světa.
 function quit() {
@@ -80,24 +90,23 @@ function go3d(query, plain) {
   const w = h('div', '<b>Načítám 3D svět…</b><i></i>', 'load'); el('menu').replaceChildren(w); el('menu').style.display = 'flex'; const url = new URL('../lab/svet.html?' + query, import.meta.url).href; requestAnimationFrame(() => setTimeout(() => { location.href = url; }, 0));
 }
 const SABOTAGE = [['1', 'Povolená'], ['0', 'Zakázaná']];   // jen s konkurencí a pěšky ve 3D světě (sabotaz.js)
-const newGame = { sabotage: '1', size: DEFAULT_SIZE, terrain: 'hills', towns: 'mid', industry: 'mid', water: 'mid', rivals: RIVAL_DEFAULT, diff: DIFF_DEFAULT };
+const newGame = { map: '', sabotage: '1', size: DEFAULT_SIZE, terrain: 'hills', towns: 'mid', industry: 'mid', water: 'mid', rivals: RIVAL_DEFAULT, diff: DIFF_DEFAULT };
 const TEST_YEARS = [1918, 1930, 1950, 1970, 1990, 2005, 2020];   // rok začátku Testovacího světa (běžná hra začíná vždy v START_YEAR)
 let testYear = 0;   // 0 = hráč nevybral: ve 3D světě 1970 (jezdí všechny druhy vozidel), na 2D mapě první rok
 // Nová hra: nejdřív druh hry, jeho volby až na další obrazovce (aby seznam nebyl dlouhý).
 function showNewGame() {
   show('Nová hra', [
-    ['📖 Příběh <small>' + (flat ? 'jen ve 3D světě' : 'dvě kapitoly, od roku 1918 nebo 1938') + '</small>', () => showStory(), flat],   // úkoly a velké stavby (story.js)
-    ['🚂 Volná hra', () => showFreeGame()],
-    ['🗺️ Skutečná mapa (Česko, Československo)', () => showCesko()],
-    ['🧪 Testovací svět', () => showTestWorld()],
+    ['Příběh <small>' + (flat ? 'jen ve 3D světě' : 'úkoly, velké stavby a historie na mapě Československa') + '</small>', () => showStory(), flat],   // úkoly a velké stavby (story.js)
+    ['Volná hra <small>vlastní firma od roku ' + START_YEAR + ', krajinu si vybereš</small>', () => showFreeGame()],
+    ...(TEST_MENU || lab() ? [['🧪 Testovací svět', () => showTestWorld()]] : []),
     ...(window.BT_LAB ? [BACK_HOME] : flat ? [['🚂 2D mapa s 3D modely', () => { location.href = new URL('../lab/', import.meta.url).href; }]] : []),   // adresa podle umístění tohoto souboru, ne podle otevřené stránky (z lab/ by vedla na lab/lab/ = 404)
-    ['Zpět', state.bankrupt ? showBankrupt : showMain],
-  ], '<b>Příběh:</b> úkoly, velké stavby a kousek historie na mapě republiky.<br><b>Volná hra:</b> vlastní firma od roku ' + START_YEAR + ' na náhodné mapě.<br><b>Skutečná mapa:</b> totéž na Česku nebo celém Československu se skutečným terénem, řekami, městy a průmyslem.<br><b>Testovací svět:</b> malá mapa, kde je všechno postavené, na zkoušení novinek.' + (flat ? '' : '<br>Hraje se ve 3D světě.'), !flat);
+    ['‹ Zpět', state.bankrupt ? showBankrupt : showMain, false, 'quiet'],
+  ]);
 }
 // Okno s parametry nové hry: tabulka, kde jsou všechny možnosti vidět najednou a vybraná je zvýrazněná.
 // rows = [název, [[hodnota, popisek], …], vybraná hodnota, co udělat po výběru, (nepovinně) věta k vybrané hodnotě]. Nový parametr = nový řádek.
 const sizeNote = s => { const [w, h = w] = String(s).split('x').map(Number); return w * h > 512 * 512 ? 'Obrovská mapa, zatím na zkoušku. Na slabším telefonu může být pomalá.' : w * h > 256 * 256 ? 'Velká mapa, na slabším telefonu může být pomalá.' : ''; };
-const SHORT = ['Města', 'Průmysl', 'Konkurence', 'Sabotáž', 'Poruchy', 'Výmoly'];   // krátké řádky, na nízkém telefonu po dvou vedle sebe
+const SHORT = ['Města', 'Průmysl', 'Konkurence', 'Sabotáž'];   // krátké řádky, na nízkém telefonu po dvou vedle sebe
 function showSetup(title, rows, start, run) {
   const menu = el('menu'), win = h('div', '', 'setup'), head = h('div', '<b>' + title + '</b>', 'head'), x = h('button', '✕', 'x'), tab = h('table'), go = h('button', '▶ ' + start, 'go');
   x.setAttribute('aria-label', 'Zavřít'); x.addEventListener('click', () => showNewGame()); head.appendChild(x);
@@ -109,46 +118,28 @@ function showSetup(title, rows, start, run) {
     });
     if (say) td.appendChild(say); tab.appendChild(tr);
   });
-  go.addEventListener('click', run); win.append(head, tab, go); menu.replaceChildren(win); menu.style.display = 'flex'; menu.scrollTop = 0;
+  go.addEventListener('click', run); win.append(head, tab, go); dress(); menu.replaceChildren(win); menu.style.display = 'flex'; menu.scrollTop = 0;
 }
-const cap = t => t[0].toUpperCase() + t.slice(1), after = (all, k) => { const l = Object.keys(all); return l[(l.indexOf(k) + 1) % l.length]; };   // další volba v pořadí
+const names = all => Object.entries(all).map(([k, q]) => [k, q.name[0].toUpperCase() + q.name.slice(1)]);
+// Skutečné mapy mají pevnou velikost i města, volby krajiny se u nich neukazují.
+const MAPS = ['cesko', 'csr2'], choice = () => { const { map, ...o } = newGame; return map ? { ...o, terrain: map, size: REAL_MAPS[map].size, towns: 'mid', water: 'mid' } : o; };
+const mapNote = k => (k === 'csr2' ? 'Skutečný terén, řeky, města a průmysl. Největší mapa, na slabším telefonu může být pomalá.' : k ? 'Skutečný terén, řeky, města a průmysl.' : '');
 function showFreeGame() {
+  const pick = (name, k, list, note) => [name, list, newGame[k], v => { newGame[k] = v; }, note];
   showSetup('Volná hra', [
-    ['Velikost mapy', MAP_SIZES.map(s => { const [w, h = w] = String(s).split('x').map(Number); return [s, sizeName(w, h)]; }), newGame.size, v => { newGame.size = v; }, sizeNote],
-    ['Obtížnost', Object.entries(LEVELS).map(([k, q]) => [k, q.name]), newGame.diff, v => { newGame.diff = v; }, levelNote],
-    ['Krajina', Object.entries(TERRAINS).map(([k, q]) => [k, q.name]), newGame.terrain, v => { newGame.terrain = v; }],
-    ['Voda', Object.entries(WATER_COUNTS).map(([k, q]) => [k, q.name]), newGame.water, v => { newGame.water = v; }],
-    ['Města', Object.entries(TOWN_COUNTS).map(([k, q]) => [k, q.name]), newGame.towns, v => { newGame.towns = v; }],
-    ['Průmysl', Object.entries(INDUSTRY_COUNTS).map(([k, q]) => [k, q.name]), newGame.industry, v => { newGame.industry = v; }],
-    ['Konkurence', Object.entries(RIVAL_LEVELS).map(([k, q]) => [k, q.name[0].toUpperCase() + q.name.slice(1)]), newGame.rivals, v => { newGame.rivals = v; }],
-    ['Sabotáž', SABOTAGE, newGame.sabotage, v => { newGame.sabotage = v; }],
-    ['Poruchy', Object.entries(BREAKDOWNS).map(([k, q]) => [k, cap(q.name)]), BREAKDOWNS[settings.breakdowns] ? settings.breakdowns : 'low', v => { settings.breakdowns = v; saveSettings(); }],
-    ['Výmoly', Object.entries(HOLES).map(([k, q]) => [k, cap(q.name)]), HOLES[settings.holes] ? settings.holes : 'low', v => { settings.holes = v; saveSettings(); }],
-  ], 'Začít hru', () => (flat ? handlers.onNew({ ...newGame }) : go3d('nova&' + new URLSearchParams(newGame), ['▶ Začít tuhle hru na 2D mapě', () => { setFlat(true); handlers.onNew({ ...newGame }); }])));
+    ['Mapa', [['', 'Náhodná'], ...MAPS.map(k => [k, REAL_MAPS[k].name])], newGame.map, v => { newGame.map = v; showFreeGame(); }, mapNote],
+    ...(newGame.map ? [] : [pick('Velikost mapy', 'size', MAP_SIZES.map(s => { const [w, h = w] = String(s).split('x').map(Number); return [s, sizeName(w, h)]; }), sizeNote), pick('Krajina', 'terrain', names(TERRAINS)), pick('Voda', 'water', names(WATER_COUNTS)), pick('Města', 'towns', names(TOWN_COUNTS))]),
+    pick('Průmysl', 'industry', names(INDUSTRY_COUNTS)), pick('Obtížnost', 'diff', names(LEVELS), levelNote), pick('Konkurence', 'rivals', names(RIVAL_LEVELS)), pick('Sabotáž', 'sabotage', SABOTAGE),
+  ], 'Začít hru', () => { const o = choice(); if (flat) handlers.onNew(o); else go3d('nova&' + new URLSearchParams(o), ['▶ Začít tuhle hru na 2D mapě', () => { setFlat(true); handlers.onNew(o); }]); });
 }
-const real = { sabotage: '1', terrain: 'cesko', size: REAL_MAPS.cesko.size, towns: 'mid', industry: 'mid', water: 'mid', rivals: RIVAL_DEFAULT, diff: DIFF_DEFAULT };
-function showCesko() {
-  showSetup('Skutečná mapa', [
-    ['Mapa', Object.entries(REAL_MAPS).map(([k, m]) => [k, m.name + ' ' + sizeName(...String(m.size).split('x'))]), real.terrain, v => { real.terrain = v; real.size = REAL_MAPS[v].size; }, v => v === 'csr2' ? 'Vzdálenosti jsou dvojnásobné a mezi městy je víc místa. Hodí se na počítač, na telefonu může být pomalá nebo se nevejde do paměti.' : ''],
-    ['Obtížnost', Object.entries(LEVELS).map(([k, q]) => [k, q.name]), real.diff, v => { real.diff = v; }, levelNote],
-    ['Města', [['mid', 'Všechna'], ['apart', 'Dál od sebe'], ['few', 'Jen větší']], real.towns, v => { real.towns = v; }],
-    ['Průmysl', Object.entries(INDUSTRY_COUNTS).map(([k, q]) => [k, q.name]), real.industry, v => { real.industry = v; }],
-    ['Konkurence', Object.entries(RIVAL_LEVELS).map(([k, q]) => [k, q.name[0].toUpperCase() + q.name.slice(1)]), real.rivals, v => { real.rivals = v; }],
-    ['Sabotáž', SABOTAGE, real.sabotage, v => { real.sabotage = v; }],
-    ['Poruchy', Object.entries(BREAKDOWNS).map(([k, q]) => [k, cap(q.name)]), BREAKDOWNS[settings.breakdowns] ? settings.breakdowns : 'low', v => { settings.breakdowns = v; saveSettings(); }],
-    ['Výmoly', Object.entries(HOLES).map(([k, q]) => [k, cap(q.name)]), HOLES[settings.holes] ? settings.holes : 'low', v => { settings.holes = v; saveSettings(); }],
-  ], 'Začít hru', () => (flat ? handlers.onNew({ ...real }) : go3d('nova&' + new URLSearchParams(real), ['▶ Začít tuhle hru na 2D mapě', () => { setFlat(true); handlers.onNew({ ...real }); }])));
-}
-// Příběh: skutečná mapa s úkoly, konkurence vypnutá. Obtížnost je předvolená Lehká, ať první kapitola nekončí bankrotem.
-const tale = { terrain: 'csr', diff: 'easy', kapitola: '1' }, TALE_NOTE = { 1: 'Od roku 1918: rozjeď firmu a pomoz postavit velké stavby.', 2: 'Od října 1938: udrž města zásobená v těžkých letech. Začínáš s trojnásobkem peněz. Kapitola ještě není celá.' };
+// Příběh: vždy celé Československo na velké mapě, bez soupeřů a s lehkou obtížností. Další období se odemkne, až hráč dohraje předchozí (gamelist.js, played).
+const PERIODS = [['1', '1918 – 1938', 'První republika', 'Rozjeď firmu a pomoz postavit velké stavby.'], ['2', '1938 – 1949', 'Válka a obnova', 'Udrž města zásobená v těžkých letech.']];
 function showStory() {
-  showSetup('Příběh', [
-    ['Kapitola', [['1', '1. První republika'], ['2', '2. Válka a obnova']], tale.kapitola, v => { tale.kapitola = v; }, v => TALE_NOTE[v]],
-    ['Mapa', [['csr', 'Československo'], ['cesko', 'Jen Česko (menší)']], tale.terrain, v => { tale.terrain = v; }],
-    ['Obtížnost', Object.entries(LEVELS).map(([k, q]) => [k, q.name]), tale.diff, v => { tale.diff = v; }, levelNote],
-    ['Poruchy', Object.entries(BREAKDOWNS).map(([k, q]) => [k, cap(q.name)]), BREAKDOWNS[settings.breakdowns] ? settings.breakdowns : 'low', v => { settings.breakdowns = v; saveSettings(); }],
-    ['Výmoly', Object.entries(HOLES).map(([k, q]) => [k, cap(q.name)]), HOLES[settings.holes] ? settings.holes : 'low', v => { settings.holes = v; saveSettings(); }],
-  ], 'Začít příběh', () => go3d('nova&pribeh&' + new URLSearchParams({ ...real, ...tale, size: REAL_MAPS[tale.terrain].size, towns: 'mid', industry: 'mid', rivals: 'off' })));
+  const done = played(), open = k => k === '1' || lab() || done.includes(+k - 1) || done.includes(+k);
+  show('Příběh', [
+    ...PERIODS.map(([k, years, name, text]) => [(open(k) ? '' : '🔒 ') + years + ' &nbsp;' + name + '<small>' + (open(k) ? text : 'Odemkne se, až dohraješ předchozí období.') + '</small>', () => go3d('nova&pribeh&' + new URLSearchParams({ kapitola: k, terrain: 'csr2', diff: 'easy', towns: 'mid', industry: 'mid', rivals: 'off' })), !open(k), k === '1' ? 'main' : '']),
+    ['‹ Zpět', () => showNewGame(), false, 'quiet'],
+  ], 'Celé Československo. Období na sebe navazují, dohrané můžeš příště přeskočit.');
 }
 let stressN = 0;   // kolik vozidel v zátěžové zkoušce (0 = obyčejný Testovací svět)
 function showTestWorld() {
@@ -194,10 +185,10 @@ const slotWhat = (w, i) => { const s = infoOf(w, i); return s.empty ? 'prázdná
 function showLoad(note) {
   if (window.BT_LAB) return showLoadHere(note);
   const fail = msg => { if (msg) showLoad(msg); }, pick = { d3: i => (flat ? fail(handlers.onLoad(null, rawOf('d3', i))) : go3d('hra=' + i, ['▶ Otevřít ji na 2D mapě', () => { setFlat(true); const msg = handlers.onLoad(null, rawOf('d3', i)); if (msg) show2d(msg); }])), d2: i => (flat ? fail(handlers.onLoad(i)) : showCopy(i)) };
-  const part = w => PLACES[w].filter(i => i !== 'odchod' || rawOf(w, i)).map(i => { const s = infoOf(w, i); return ['<b class="tag ' + w + '">' + (w === 'd3' ? '3D' : '2D') + '</b> ' + placeName(i) + ' <small>' + slotWhat(w, i) + '</small>', () => pick[w](i), s.empty || s.old]; });
+  const part = w => PLACES[w].filter(i => i !== 'odchod' || rawOf(w, i)).map(i => { const s = infoOf(w, i); return !flat && s.empty ? null : ['<b class="tag ' + w + '">' + (w === 'd3' ? '3D' : '2D') + '</b> ' + placeName(i) + ' <small>' + slotWhat(w, i) + '</small>', () => pick[w](i), s.empty || s.old]; }).filter(Boolean);   // v hlavním menu jen obsazené pozice
   const H = { d3: ['🏔️ <b>3D svět</b>' + (flat ? ' (na 2D mapě se otevře kopie, 3D pozice zůstane)' : '')], d2: ['🗺️ <b>Záložní 2D mapa</b>' + (flat ? '' : ' (ve 3D se otevře kopie, původní hra zůstane beze změny)')] }, [a, b] = flat ? ['d2', 'd3'] : ['d3', 'd2'];
-  const file = text => { if (flat) return fail(handlers.onLoad(null, text)); let ok = false; try { ok = JSON.parse(text).version > 0; } catch (e) { /* není to hra */ } if (!ok) return showLoad('Tohle není soubor s uloženou hrou Bohemian Transport.'); if (carry(text)) go3d('prenos'); else showLoad('Soubor je moc velký na předání do 3D světa.'); };
-  show(flat ? 'Nahrát hru' : 'Uložené hry', [H[a], ...part(a), H[b], ...part(b), ['📂 Nahrát ze souboru', () => pickGame(file), false, flat ? '' : 'third'], ...(flat ? [] : [['🗑 Smazat 3D pozici…', () => showDrop(), !PLACES.d3.some(i => rawOf('d3', i) !== null), 'third']]), ['Zpět', back, false, flat ? '' : 'third']], note, true);
+  const A = part(a), B = part(b), file = text => { if (flat) return fail(handlers.onLoad(null, text)); let ok = false; try { ok = JSON.parse(text).version > 0; } catch (e) { /* není to hra */ } if (!ok) return showLoad('Tohle není soubor s uloženou hrou Bohemian Transport.'); if (carry(text)) go3d('prenos'); else showLoad('Soubor je moc velký na předání do 3D světa.'); };
+  show(flat ? 'Nahrát hru' : 'Uložené hry', [...(A.length ? [H[a], ...A] : []), ...(B.length ? [H[b], ...B] : []), ['📂 Nahrát ze souboru', () => pickGame(file), false, flat ? '' : 'third'], ...(flat ? [] : [['🗑 Smazat 3D pozici…', () => showDrop(), !PLACES.d3.some(i => rawOf('d3', i) !== null), 'third']]), ['Zpět', back, false, flat ? '' : 'third']], note || (A.length || B.length ? '' : 'Zatím tu žádná hra není.'), true);
 }
 function showLoadHere(note) {   // jen Test 3D (lab/): vlastní pozice
   const items = [];

@@ -9,7 +9,8 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ## 1. Hotovo (co hra dnes umí)
 
 ### Menu a nastavení
-- **Jednotné okno Nastavení a kratší pauza (0.264):** `src/settingsui.js`, `settings.css`. *Další krok:* hlavní menu a Nová hra (Příběh na velkém Československu bez variant, Volná hra; u map Česko, Slovensko a Československo pevná velikost a města) a skrytý Testovací svět.
+- **Jednotné okno Nastavení a kratší pauza (0.264):** `src/settingsui.js`, `settings.css`. 
+- **Hlavní menu a Nová hra (0.265):** Příběh jen na velkém Československu (období se odemykají dohráním), Volná hra s mapou Náhodná / Česko / Československo. *Další krok:* samostatná mapa Slovenska.
 
 ### Mapa a svět
 - Náhodná mapa ze šumu: tráva, les, voda. Každá mapa má semínko (`seed`).

@@ -10,7 +10,7 @@ const { chromium } = require('playwright'); const URL0 = 'http://localhost:8765'
   const ready = () => p.waitForFunction(() => window.SVET && SVET.view.ready && !SVET.world.list.some(c => c.dirty && c.d < SVET.rig.d * 3 + 800), null, { timeout: 60000, polling: 200 }), cam = () => p.evaluate(() => { const r = SVET.rig; return { x: r.gx, z: r.gz, d: r.gd, az: r.gaz, tilt: r.gtilt }; });
 
   // 1. běžná hra: nic navíc nestahuje; uloží se do pozice 1; tlačítko vede do 3D krajiny
-  await p.goto(URL0 + '/?2d'); await wait(400); await click('Nová hra'); await wait(150); await click('Testovací svět'); await wait(200); await click('Testovací svět'); await wait(900);
+  await p.addInitScript(() => localStorage.setItem('bohemian-transport-dilna', '1')); await p.goto(URL0 + '/?2d'); await wait(400); await click('Nová hra'); await wait(150); await click('Testovací svět'); await wait(200); await click('Testovací svět'); await wait(900);
   const own = await p.evaluate(async () => { const { state } = await import('/src/state.js'), S = await import('/src/saves.js'); state.money = 123456; S.saveGame(1); return localStorage.getItem('bohemian-transport-save-1'); });
   ok(!got.some(u => /world3d|svet\.html/.test(u)), 'záložní 2D mapa stahuje 3D svět'); ok(own, 'hra se neuložila');
   await p.goto(URL0 + '/'); await wait(400); await click('Nová hra'); await wait(150); ok(await click('Testovací svět'), 'v nabídce chybí Testovací svět'); await click('1970'); await click('Spustit Testovací'); await p.waitForURL('**/lab/svet.html*');
@@ -78,7 +78,7 @@ const { chromium } = require('playwright'); const URL0 = 'http://localhost:8765'
 
   // 7. uložené hry: vlastní pozice, kopie běžné hry, originál beze změny
   await p.click('#menuB'); await click('Uložit hru'); ok(await click('Uložit do pozice 2'), 'nejde uložit'); await wait(200); const keys = await p.evaluate(() => Object.keys(localStorage).filter(k => /save/.test(k)).sort().join()); ok(keys === 'bohemian-transport-save-1,bohemian-transport-svet-save-2', 'uložené pozice: ' + keys);
-  await p.goto(URL0 + '/?hry'); await wait(400); ok(await click('2D Pozice 1'), 'kopie hry se nenabízí'); await wait(150); ok(await click('Otevřít kopii'), 'kopie nejde otevřít'); await p.waitForURL('**/lab/svet.html*'); await wait(700); await ready(); ok(await p.evaluate(() => Math.abs(SVET.state.money - 123456) < 60000 && SVET.world.n === 6), 'kopie běžné hry se nenahrála'); ok(await p.evaluate(() => localStorage.getItem('bohemian-transport-save-1')) === own, 'uložená 2D hra se změnila');
+  await p.goto(URL0 + '/?hry'); await wait(400); ok(await click('2D Pozice 1'), 'kopie hry se nenabízí'); await wait(150); ok(await click('Otevřít kopii'), 'kopie nejde otevřít'); await p.waitForURL('**/lab/svet.html*'); await wait(700); await ready(); ok(await p.evaluate(() => Math.abs(SVET.state.money - 123456) < 60000 && SVET.world.n === 6), 'kopie běžné hry se nenahrála ' + await p.evaluate(() => [SVET.state.money, SVET.world.n])); ok(await p.evaluate(() => localStorage.getItem('bohemian-transport-save-1')) === own, 'uložená 2D hra se změnila');
 
   // 8. bez WebGL
   await p.goto(URL0 + '/lab/svet.html?bezgl'); await wait(700); const t = await p.evaluate(() => document.body.innerText); ok(/nejde spustit/.test(t), 'bez WebGL chybí vysvětlení'); await shot('bezgl'); await click('Hlavní menu'); await wait(700); ok(new URL(p.url()).pathname === '/', 'návrat vede na ' + p.url());

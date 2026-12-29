@@ -77,5 +77,5 @@ addEventListener('keydown', e => { if (!box) return; if (e.key === 'Escape') clo
 const shut = () => { if (box) box.remove(); box = null; text = null; };
 export const settingsOpen = () => !!box;
 export function closeSettings() { shut(); if (env.closed) env.closed(); }
-// start = skupina, kterou otevřít ('ohre' → Co je nového z hlavního menu); bez ní ta, kde byl hráč naposledy.
-export function openSettings(e, start) { env = e; if (start) tab = start; shut(); box = h('div'); box.id = 'set'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Nastavení'); box.onclick = q => { if (q.target === box) closeSettings(); }; document.body.append(box); draw(); }
+// start = skupina, kterou otevřít, nebo 'log' = rovnou Co je nového; bez ní ta, kde byl hráč naposledy.
+export function openSettings(e, start) { env = e; if (start) tab = start === 'log' ? 'ohre' : start; shut(); box = h('div'); box.id = 'set'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Nastavení'); box.onclick = q => { if (q.target === box) closeSettings(); }; document.body.append(box); draw(); if (start === 'log') box.querySelector('[data-s=log] button').click(); }

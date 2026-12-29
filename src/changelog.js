@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.265', d: '29. 12. 2026', name: 'Nové hlavní menu', items: [
+    'Hlavní menu má jen to hlavní: <b>Pokračovat, Nová hra, Uložené hry, Nastavení a Nápověda</b>. Pod ním je krajina ze hry, dole vpravo Co je nového a Ukončit hru.',
+    '<b>Nová hra</b> nabízí Příběh a Volnou hru. <b>Příběh</b> se hraje vždy na celém velkém Československu. Kdo dohraje období, může ho příště přeskočit a začít dalším.',
+    'Ve <b>Volné hře</b> vybereš mapu: náhodnou, Česko nebo Československo. Skutečné mapy mají pevnou velikost i města.',
+    'Záložní 2D mapa se přestěhovala do Nastavení → O hře. Rozehrané hry i příběhy na menších mapách zůstávají a jdou normálně otevřít.',
+  ] },
   { v: '0.264', d: '29. 12. 2026', name: 'Přehledné nastavení a pauza', items: [
     '<b>Nastavení</b> je jedno okno se skupinami Obraz, Zvuk, Hra, Pravidla a O hře. Vypínače a možnosti jsou vidět najednou, hlasitost se nastavuje posuvníkem. V hlavním menu a ve hře vypadá stejně.',
     '<b>Pauza (☰)</b> má jen šest tlačítek: Pokračovat, Uložit hru, Nahrát hru, Nastavení, Nápověda a Hlavní menu.',

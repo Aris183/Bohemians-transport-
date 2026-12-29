@@ -1,17 +1,17 @@
 // Údržba a města: poruchy a výmoly podle volby, automatické opravy, konec prodeje starých modelů, elektřina od roku 1918, zamčené stavby, bourání městských ulic, reklama a dotace, stará uložená hra; telefon ve 2D i 3D.
 // Nepovinný argument = složka na snímky.
-const { chromium } = require('playwright');
+const { chromium } = require('playwright'), { setting, openSet } = require('./nast.js');
 const URL0 = 'http://localhost:8765', OUT = process.argv[2];
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), ctx = await b.newContext({ viewport: { width: 740, height: 360 }, hasTouch: true, isMobile: true });
   const p = await ctx.newPage(), bad = [], ok = (v, m) => { if (!v) bad.push(m); }, shot = n => OUT && p.screenshot({ path: OUT + '/' + n + '.png' });
   p.on('pageerror', e => bad.push(e.message)); p.on('console', m => m.type() === 'error' && bad.push(m.text()));
-  await p.goto(URL0 + '/?2d'); await p.waitForTimeout(500);
+  await p.addInitScript(() => localStorage.setItem('bohemian-transport-dilna', '1')); await p.goto(URL0 + '/?2d'); await p.waitForTimeout(500);
   const go = async t => { await p.locator('#menu button', { hasText: t }).first().tap(); await p.waitForTimeout(90); };
-  await go('Nová hra'); await go('Volná hra');
-  for (const [r, v] of [['Poruchy', 'Méně'], ['Výmoly', 'Málo']]) { const row = p.locator('#menu .setup tr', { hasText: r }); ok(await row.locator('.on').textContent() === v, 'nová hra: ' + r + ' nemá výchozí ' + v); await row.locator('button', { hasText: 'Žádné' }).tap(); }
-  ok(await p.evaluate(async () => { const { settings: s } = await import('/src/settings.js'), r = s.breakdowns === 'off' && s.holes === 'off'; s.breakdowns = 'low'; s.holes = 'low'; return r; }), 'nová hra: volba se nepoužila'); await shot('nova-hra');
-  await p.locator('#menu .setup .x').tap(); await p.waitForTimeout(80); await p.reload(); await p.waitForTimeout(500); await go('Nová hra'); await go('Testovací'); await go('Testovací'); await p.waitForTimeout(900);
+  await go('Nová hra'); await go('Volná hra'); ok(!/Poruchy|Výmoly/.test(await p.textContent('#menu')), 'nová hra: poruchy a výmoly patří do Nastavení'); await shot('nova-hra');
+  ok(await p.evaluate(async () => { const { settings: s } = await import('/src/settings.js'); return s.breakdowns === 'low' && s.holes === 'low'; }), 'výchozí poruchy a výmoly'); await p.locator('#menu .setup .x').tap(); await go('Zpět'); ok(await openSet(p), 'nastavení se neotevřelo'); await setting(p, 'pravidla', 'breakdowns', 'Žádné'); await setting(p, 'pravidla', 'holes', 'Žádné');
+  ok(await p.evaluate(async () => { const { settings: s } = await import('/src/settings.js'), r = s.breakdowns === 'off' && s.holes === 'off'; s.breakdowns = 'low'; s.holes = 'low'; return r; }), 'nastavení: volba se nepoužila');
+  await p.reload(); await p.waitForTimeout(500); await go('Nová hra'); await go('Testovací'); await go('Testovací'); await p.waitForTimeout(900);
 
   const r = await p.evaluate(async () => {
     const im = n => import('/src/' + n + '.js'), bad = [], ok = (v, m) => { if (!v) bad.push(m); }, plain = t => String(t).replace(/<[^>]+>/g, ''), rnd = Math.random;

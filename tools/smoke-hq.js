@@ -4,7 +4,7 @@
 const { chromium } = require('playwright'); const URL = 'http://localhost:8765/', OUT = process.argv[2];
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), bad = [], errs = [], ok = (c, t) => { if (!c) bad.push(t); };
-  const open = async (w, h) => { const p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: true })).newPage(); p.on('pageerror', e => errs.push(e.message)); await p.goto(URL + '?2d'); await p.waitForTimeout(400); return p; };
+  const open = async (w, h) => { const p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: true })).newPage(); p.on('pageerror', e => errs.push(e.message)); await p.addInitScript(() => localStorage.setItem('bohemian-transport-dilna', '1')); await p.goto(URL + '?2d'); await p.waitForTimeout(400); return p; };
   const go = async (q, t) => { ok(await q.evaluate(t => { const x = [...document.querySelectorAll('#menu button')].find(x => x.textContent.includes(t)); if (x) x.click(); return !!x; }, t), 'v menu chybí ' + t); await q.waitForTimeout(250); };
   const click = (q, sel, t) => q.evaluate(([s, t]) => { const x = [...document.querySelectorAll(s + ' button')].find(x => !x.disabled && ((x.textContent + '|' + (x.title || '')).includes(t))); if (x) x.click(); return !!x; }, [sel, t]);
 

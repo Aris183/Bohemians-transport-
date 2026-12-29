@@ -171,5 +171,5 @@ export function slotInfo(slot, key) {   // key = pozice druhého světa (gamelis
   if (!d) return { empty: true };
   let v = d.version; while (UPGRADE[v]) v++;   // vede od ní převod až k dnešní verzi? (kroky 20 až 26 chybí: hry z prvních dvou dnů vývoje nejdou převést)
   if (v !== VERSION) return { empty: false, old: true };
-  return { empty: false, day: d.day, startYear: d.startYear || 1930, money: d.money, size: d.size || (d.map && d.map.length), sizeY: d.sizeY };
+  return { empty: false, day: d.day, startYear: d.startYear || 1930, money: d.money, size: d.size || (d.map && d.map.length), sizeY: d.sizeY, real: d.real || null, story: !!(d.firm && d.firm.story && d.firm.story.on) };
 }
