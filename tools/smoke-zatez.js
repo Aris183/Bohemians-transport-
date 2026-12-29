@@ -6,7 +6,7 @@ const { chromium } = require('playwright'), OUT = process.argv[2], WANT = 100;
   const menu = async () => {
     const p = await b.newPage({ viewport: { width: 800, height: 360 } }); p.on('pageerror', e => bad.push('menu: ' + e.message)); await p.addInitScript(() => localStorage.setItem('bohemian-transport-dilna', '1')); await p.route('**/lab/svet.html*', r => r.fulfill({ contentType: 'text/html', body: '<p>svet</p>' }));
     await p.goto('http://localhost:8765/'); await p.waitForSelector('#menu button', { state: 'attached' }); await p.evaluate(() => document.documentElement.classList.remove('intro')); const go = t => p.evaluate(t => { const q = [...document.querySelectorAll('#menu button')].find(e => e.textContent.includes(t)); if (q) q.click(); return !!q; }, t);
-    ok(await go('Nová hra') && await go('Testovací svět') && await go('500 vozidel'), 'menu: cesta k volbě'); ok(/Velké Československo/.test(await p.textContent('#menu')), 'menu: vysvětlivka'); if (OUT) await p.screenshot({ path: OUT + '/menu.png' });
+    ok(await go('Nová hra') && await go('Testovací svět') && await go('500 vozidel'), 'menu: cesta k volbě'); ok(/Československo/.test(await p.textContent('#menu')), 'menu: vysvětlivka'); if (OUT) await p.screenshot({ path: OUT + '/menu.png' });
     const fit = await p.evaluate(() => { const q = document.querySelector('#menu .go').getBoundingClientRect(); return q.bottom <= innerHeight + 1; }); ok(fit, 'menu: tlačítko Spustit není vidět'); await go('Spustit'); await p.waitForURL(/zatez=500/, { timeout: 8000 }).catch(() => bad.push('menu: adresa ' + p.url())); await p.close();
   };
   const world = async () => {

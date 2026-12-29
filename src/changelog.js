@@ -2,9 +2,16 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.266', d: '29. 12. 2026', name: 'Slovensko a větší Česko', items: [
+    'Ve Volné hře je nová mapa <b>Slovensko</b> (1024 × 512, obdélník podle jeho skutečného tvaru) se skutečným terénem, řekami, městy, průmyslem a hrady.',
+    '<b>Česko</b> je nově 1024 × 1024, má jemnější terén a mezi městy je víc místa. Československo zůstává 2048 × 1024. Velikost i města jsou u všech tří pevné.',
+    'Na skutečných mapách vznikají i ve Volné hře <b>přehrady</b> ve svém roce. Slezská Harta má konečně opravdové jezero.',
+    'Náhodná mapa má už jen tři velikosti: <b>256 × 256, 512 × 512 a 1024 × 1024</b>. Volba Sabotáž zmizela: jestli budeš riskovat pokutu, se rozhodneš až ve hře.',
+    'Rozehrané hry na starších mapách a velikostech jdou dál otevřít.',
+  ] },
   { v: '0.265', d: '29. 12. 2026', name: 'Nové hlavní menu', items: [
     'Hlavní menu má jen to hlavní: <b>Pokračovat, Nová hra, Uložené hry, Nastavení a Nápověda</b>. Pod ním je krajina ze hry, dole vpravo Co je nového a Ukončit hru.',
-    '<b>Nová hra</b> nabízí Příběh a Volnou hru. <b>Příběh</b> se hraje vždy na celém velkém Československu. Kdo dohraje období, může ho příště přeskočit a začít dalším.',
+    '<b>Nová hra</b> nabízí Příběh a Volnou hru. <b>Příběh</b> se hraje vždy na celém Československu. Kdo dohraje období, může ho příště přeskočit a začít dalším.',
     'Ve <b>Volné hře</b> vybereš mapu: náhodnou, Česko nebo Československo. Skutečné mapy mají pevnou velikost i města.',
     'Záložní 2D mapa se přestěhovala do Nastavení → O hře. Rozehrané hry i příběhy na menších mapách zůstávají a jdou normálně otevřít.',
   ] },
@@ -19,7 +26,7 @@ export const CHANGELOG = [
     'Zátěžová zkouška ukazuje i rychlost hry. Když během měření změníš kvalitu nebo rychlost, měří se od začátku, aby výsledek nebyl zkreslený.',
   ] },
   { v: '0.262', d: '28. 12. 2026', name: 'Zátěžová zkouška', items: [
-    'Nová hra → 🧪 Testovací svět má volbu <b>Zátěžová zkouška</b>: otevře velké Československo se 100, 250 nebo 500 vozidly (autobusy, nákladní auta, vlaky, letadla, lodě a vrtulníky), která už jezdí po hotových trasách.',
+    'Nová hra → 🧪 Testovací svět má volbu <b>Zátěžová zkouška</b>: otevře Československo se 100, 250 nebo 500 vozidly (autobusy, nákladní auta, vlaky, letadla, lodě a vrtulníky), která už jezdí po hotových trasách.',
     'Hra pak minutu měří, jak to telefon stíhá, a ukáže výsledek v okně, které jde vyfotit a poslat. Zkouška se neukládá, tvoje uložené hry zůstanou beze změny.',
     'Výpočet dopravy při stovkách vozidel je asi o třetinu rychlejší.',
   ] },
@@ -136,7 +143,7 @@ export const CHANGELOG = [
   { v: '0.241b', d: '27. 12. 2026', name: 'Zatáčky na sebe navazují', items: [
     '<b>Opraveno:</b> dvě silniční zatáčky blízko sebe na sebe nenavazovaly a auto mezi nimi poskočilo. Esíčko, schody i otočka teď vedou jedním plynulým tahem.',
   ] },
-  { v: '0.241', d: '27. 12. 2026', name: 'Velké Československo 2048 × 1024', items: [
+  { v: '0.241', d: '27. 12. 2026', name: 'Československo 2048 × 1024', items: [
     'V <b>Nové hře → Skutečná mapa</b> přibylo <b>Československo velké</b> (2048 × 1024 polí): stejná krajina s dvojnásobnými vzdálenostmi, takže města mají kam růst.',
     'Terén, řeky a přehrady jsou spočítané znovu a podrobněji, hory sahají výš.',
     'Hodí se na <b>počítač</b>. Na telefonu může být pomalé, nebo se nemusí vejít do paměti.',

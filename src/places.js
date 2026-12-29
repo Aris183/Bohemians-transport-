@@ -231,6 +231,8 @@ export function inside(ring, lat, lon) {   // leží bod uvnitř obrysu [šířk
 export const CESKO = { name: 'Celé Česko', lat: 49.834, lon: 15.334, km: 420 };
 // Československo na obdélníkové mapě 2 : 1: flat = sever míří podél osy y (kratší strana), km = delší strana. Na výšku je mapa n / 2 polí.
 export const CSR = { name: 'Československo', lat: 49.395, lon: 17.33, km: 772, flat: true };
+// Slovensko je dvakrát širší než vyšší, proto taky obdélník 2 : 1.
+export const SLOVENSKO = { name: 'Slovensko', lat: 48.67, lon: 19.69, km: 448, flat: true };
 const KM_LAT = 111.2, kmLon = lat => 111.32 * Math.cos(lat * Math.PI / 180), H = Math.SQRT1_2;
 export function toMap(lat, lon, n, view = CESKO) {
   const e = (lon - view.lon) * kmLon(view.lat), s = (view.lat - lat) * KM_LAT, k = n / view.km; if (view.flat) return { x: n / 2 + e * k, y: n / 4 + s * k };

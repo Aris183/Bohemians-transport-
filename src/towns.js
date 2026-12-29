@@ -130,15 +130,14 @@ export function buildTown(id, name, kind, cx, cy, rng, opt = {}) {
   const churchKind = opt.plan ? 1 : 2; if (kind >= churchKind && spots.length && !stub.church) { const i = sq ? Math.max(0, spots.findIndex(q => q.side >= 0 && atCorner(sq, q))) : 0; church = spots[i]; spots.splice(i, 1); put(church, 5); }   // větší město má u středu kostel
   if (sq) spots.filter(s => s.side >= 0).forEach(s => put(s, kind ? 3 : 1));   // strany náměstí jsou zastavěné celé, řadovými domy
   spots.forEach(s => { if (s.side >= 0) return; const t = s.d / r; if (rng() < dens * (1 - 0.45 * t)) put(s, pickType(kind, t, rng)); });
-  if (houses < 2 && back) { back(); return null; }   // město bez domů zase zmizí i s náměstím a ulicemi
+  const real = houses < 6 ? 0 : houses < 14 ? 1 : houses < 28 ? 2 : 3;   // druh města podle toho, kolik domů opravdu vzniklo (v horách bývá menší, než se vylosovalo)
+  if ((houses < 2 || real < (opt.least || 0)) && back) { back(); return null; }   // město bez domů zase zmizí i s náměstím a ulicemi
   if (houses < 2) {   // bez domů město nevznikne (vrátí se ulice i osamělý dům)
     roads.forEach(t => { state.road[t.y][t.x] = 0; });
     spots.forEach(s => { if (state.house[s.y][s.x]) { state.bld[s.y][s.x] = 0; state.org[s.y][s.x] = null; state.house[s.y][s.x] = 0; state.hyr[s.y][s.x] = 0; } });
     return null;
   }
   if (opt.plan) { cityEdge(stub, roads); if ((CITIES[stub.name] || {}).more) cityEdge(stub, roads, CITIES[stub.name].more); }   // Ještěd, Petrov, Vítkovice a další stavby na kraji
-  // druh města podle toho, kolik domů opravdu vzniklo (v horách bývá menší, než se vylosovalo)
-  const real = houses < 6 ? 0 : houses < 14 ? 1 : houses < 28 ? 2 : 3;
   if (church && real < churchKind) { state.house[church.y][church.x] = id * 8 + 3; pop += housePop(church.x, church.y, 3); }   // kostel jen ve městě
   return { id, name, x: cx, y: cy, r, kind: opt.praha ? Math.max(2, real) : real, pop, houses, got: {}, last: {}, gp: 0, ...(opt.plan ? { plan: opt.plan } : {}), ...(sq ? { sq: stub.sq } : {}) };
 }
@@ -172,11 +171,11 @@ export function generateTowns(rng, level) {
 }
 // Skutečná mapa: každé město na svých souřadnicích (cesko.js).
 export function generateReal(rng, level) {
-  state.towns = []; return placeTowns(level, (p, x, y) => {
+  state.towns = []; return placeTowns(level, (p, x, y, least) => {
     const id = state.towns.length + 1; let t = null;
     if (p.name === PRAHA) { foundPraha(rng, { x, y }); return state.towns.length; }
     if (p.name === SUCHDOL) t = foundSuchdol(id, rng, { housePop, setHouseYear, bornBefore }, { x, y });
-    t = t || buildTown(id, p.name, p.size, x, y, rng, { plan: p.plan }); if (t) state.towns.push(t); return t;
+    t = t || buildTown(id, p.name, p.size, x, y, rng, { plan: p.plan, least }); if (t) state.towns.push(t); return t;
   });
 }
 function foundPraha(rng, near) {

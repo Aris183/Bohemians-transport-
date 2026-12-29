@@ -1,11 +1,11 @@
-// Skutečná mapa: Česko (512 × 512) nebo Československo (1024 × 512 a velké 2048 × 1024) s opravdovým terénem, řekami, městy a průmyslem. state.real říká, která to je.
+// Skutečná mapa: Česko (1024 × 1024), Slovensko (1024 × 512) nebo Československo (2048 × 1024), ve starších hrách Česko 512 × 512 a Československo 1024 × 512 s opravdovým terénem, řekami, městy a průmyslem. state.real říká, která to je.
 // Terén a voda jsou v ceskodata.js a csrdata.js (stáhnou se, až když si mapu hráč vybere), česká města v places.js, slovenská města a podniky v slovensko.js.
 // Česko má sever v rohu mapy, Československo podél delší strany. Místo, kde podnik stál, je jen přibližné a z obecné znalosti (neověřeno); za hranicí nic nestojí, stavět se tam ale smí.
 import { INDUSTRY_COUNTS, IRON_END, N, NY, T, SIZE, INDUSTRY_TYPES, COAL_RESERVE, FOREST_STOCK, TOWN_SIZES } from './config.js';
 import { state } from './state.js';
 import { inMap, setBuilding } from './world.js';
-import { PLACES, CESKO, CSR, BORDER, inside, toMap, toGeo } from './places.js';
-import { SLOVAK, SLOVAK_REAL, CSR_BORDER } from './slovensko.js';
+import { PLACES, CESKO, CSR, SLOVENSKO, BORDER, inside, toMap, toGeo } from './places.js';
+import { SLOVAK, SLOVAK_REAL, CSR_BORDER, SK_BORDER } from './slovensko.js';
 import { bareTile, levelled } from './sights.js';
 import { freshPit } from './sandpit.js';
 import { futureDams, lateDams } from './dams.js';
@@ -14,11 +14,14 @@ import { tilesOf, wallAt } from './zones.js';
 let D = null;
 export const REAL_MAPS = {
   cesko: { name: 'Česko', size: 512, view: CESKO, ring: BORDER, places: PLACES, load: () => import('./ceskodata.js') },
-  csr: { name: 'Československo menší', size: '1024x512', view: CSR, ring: CSR_BORDER, places: PLACES.concat(SLOVAK), load: () => import('./csrdata.js') },
+  csr: { name: 'Československo', size: '1024x512', view: CSR, ring: CSR_BORDER, places: PLACES.concat(SLOVAK), load: () => import('./csrdata.js') },
   csr2: { name: 'Československo', size: '2048x1024', view: CSR, ring: CSR_BORDER, places: PLACES.concat(SLOVAK), load: () => import('./csr2data.js') },   // jen jiná velikost: ve hře je state.real = 'csr' a velikost říká N
+  cesko2: { name: 'Česko', size: 1024, view: CESKO, ring: BORDER, places: PLACES, load: () => import('./cesko2data.js') },   // nové hry; ve hře je state.real = 'cesko' a velikost říká N
+  sk: { name: 'Slovensko', size: '1024x512', view: SLOVENSKO, ring: SK_BORDER, places: SLOVAK, load: () => import('./skdata.js') },
 };
 export const isReal = () => !!state.real, isRealKind = k => Object.hasOwn(REAL_MAPS, k), realMap = () => REAL_MAPS[state.real] || REAL_MAPS.cesko;
-const bySize = kind => kind === 'csr' && N === 2048 ? 'csr2' : kind;   // která data patří k rozehrané mapě
+export const onSlovakia = () => state.real === 'csr' || state.real === 'sk', onCzechia = () => state.real !== 'sk';   // co na mapu patří: slovenské a české stavby
+const bySize = kind => kind === 'csr' && N === 2048 ? 'csr2' : kind === 'cesko' && N === 1024 ? 'cesko2' : kind;   // která data patří k rozehrané mapě
 export async function loadReal(kind) { D = await REAL_MAPS[kind].load(); return D; }   // musí doběhnout před generateWorld(…, kind)
 export const spotOf = (lat, lon) => toMap(lat, lon, N, realMap().view), tileAt = (lat, lon) => { const m = spotOf(lat, lon); return [Math.floor(m.x), Math.floor(m.y)]; };
 // Leží pole doma (v Česku, v Československu)? Mřížka se spočítá jednou pro velikost mapy (i po načtení uložené hry, kdy data terénu nejsou potřeba).
@@ -29,7 +32,7 @@ let land = null; export function home(x, y) {
 
 // ---------- terén ----------
 export function layReal(kind, noise, w) {   // w = čtyři náhodná čísla pro lesy
-  state.real = kind === 'csr2' ? 'csr' : kind; let i = 0; const W = N + 1;
+  state.real = kind === 'csr2' ? 'csr' : kind === 'cesko2' ? 'cesko' : kind; let i = 0; const W = N + 1;
   for (const t of D.HGT.split(',')) { const [v, n] = t.split('*'); for (let k = n ? +n : 1; k > 0; k--, i++) state.hgt[Math.floor(i / W)][i % W] = +v; }
   const wet = s => { if (s) for (const t of s.split(',')) { const [a, n] = t.split('+').map(Number); for (let k = a; k < a + n; k++) state.map[Math.floor(k / N)][k % N] = T.WATER; } };
   for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++) {   // lesa přibývá s výškou: v nížině pole, v horách hvozd
@@ -58,14 +61,16 @@ export function fillDams() { const kind = state.real; if (kind && !state.dams) l
 // ---------- města ----------
 // level: 'mid' všechna, 'few' jen větší, 'apart' = kolem každého zůstane aspoň APART polí volna, menší soused se vynechá.
 const APART = 16;
-// Od největších; co se nevejde na své místo, uhne nejvýš o pár polí, nebo se vynechá. build(místo, x, y) postaví město a vrátí jeho záznam (dodá towns.js).
+// Od největších; co se nevejde na své místo, uhne nejvýš o pár polí, nebo se vynechá. build(místo, x, y, least) postaví město aspoň druhu least a vrátí jeho záznam (dodá towns.js).
 export function placeTowns(level, build) {
   const pick = { none: () => false, few: p => p.size > 1, mid: () => true, apart: () => true, many: () => true }[level] || (() => true), left = [], gap = level === 'apart' ? APART : 2;
   const list = realMap().places.filter(pick).sort((a, b) => (b.name === 'Praha') - (a.name === 'Praha') || (b.name.startsWith('Suchdol')) - (a.name.startsWith('Suchdol')) || b.size - a.size || b.pop - a.pop);
+  // Na jemných mapách Česka a Slovenska jsou údolí strmější: přednost má rovnější okolí, jinak by z města (Český Krumlov) zbyla vesnice.
+  const fine = N === 1024 && state.real !== 'csr', rough = (x, y) => { let n = 0; for (let b = y - 3; b <= y + 3; b++) for (let a = x - 3; a <= x + 3; a++) if (!inMap(a, b) || state.map[b][a] === T.WATER || state.hgt[b][a] !== state.hgt[b][a + 1] || state.hgt[b][a] !== state.hgt[b + 1][a] || state.hgt[b][a] !== state.hgt[b + 1][a + 1]) n++; return n / 49; };
   for (const p of list) {
     const [X, Y] = tileAt(p.lat, p.lon), r = TOWN_SIZES[p.size].r, spots = []; let done = false;
-    for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const x = X + i, y = Y + j, d = Math.hypot(i, j); if (d > 6.5 || !inMap(x, y) || !bareTile(x, y) || state.towns.some(t => Math.hypot(t.x - x, t.y - y) < t.r + r + gap)) continue; const c = [state.hgt[y][x], state.hgt[y][x + 1], state.hgt[y + 1][x], state.hgt[y + 1][x + 1]]; /* střed na šikmém svahu jen v nouzi, ulice by z něj nevedly */ const skew = !(c[0] === c[1] && c[2] === c[3] || c[0] === c[2] && c[1] === c[3]); spots.push({ x, y, d: d + (Math.max(...c) - Math.min(...c)) * 2 + (skew ? 8 : 0) }); }
-    spots.sort((a, b) => a.d - b.d); for (const s of spots.slice(0, 14)) if (build(p, s.x, s.y)) { done = true; break; } if (!done) left.push(p.name);
+    for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const x = X + i, y = Y + j, d = Math.hypot(i, j); if (d > 6.5 || !inMap(x, y) || !bareTile(x, y) || state.towns.some(t => Math.hypot(t.x - x, t.y - y) < t.r + r + gap)) continue; const c = [state.hgt[y][x], state.hgt[y][x + 1], state.hgt[y + 1][x], state.hgt[y + 1][x + 1]]; /* střed na šikmém svahu jen v nouzi, ulice by z něj nevedly */ const skew = !(c[0] === c[1] && c[2] === c[3] || c[0] === c[2] && c[1] === c[3]); spots.push({ x, y, d: d + (Math.max(...c) - Math.min(...c)) * 2 + (skew ? 8 : 0) + (fine ? rough(x, y) * 10 : 0) }); }
+    spots.sort((a, b) => a.d - b.d); for (const least of fine && p.size > 1 ? [p.size - 1, 0] : [0]) for (const s of spots.slice(0, 14)) if (!done && build(p, s.x, s.y, least)) done = true; if (!done) left.push(p.name);
   }
   return left;
 }
@@ -115,7 +120,7 @@ function found(key, X, Y, from, to) {
 // crops = počáteční záznamy chmelnice, pivovaru a vinohradu (industries.js). Volba Průmysl: Málo = první polovina míst, Středně = všechna, Hodně = u každého místa ještě jeden podnik.
 export function placeIndustries(level, crops) {
   Object.assign(FRESH, crops); const mode = INDUSTRY_COUNTS[level] ? level : 'mid', lost = [];
-  for (let i = 0; i < 24; i++) for (const src of state.real === 'csr' ? [REAL, SLOVAK_REAL] : [REAL]) for (const key of Object.keys(src)) {
+  for (let i = 0; i < 24; i++) for (const src of [...(onCzechia() ? [REAL] : []), ...(onSlovakia() ? [SLOVAK_REAL] : [])]) for (const key of Object.keys(src)) {
     const l = src[key], q = l[i]; if (!q || (key === 'iron' && state.startYear >= IRON_END) || (mode === 'few' && i >= Math.ceil(l.length / 2))) continue;
     const [X, Y] = tileAt(q[0], q[1]); if (!found(key, X, Y, 0, 12)) lost.push(key + ' ' + q[2]); else if (mode === 'many' && key !== 'nuclear') found(key, X, Y, 4, 18);
   }

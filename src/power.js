@@ -400,6 +400,11 @@ export const exportOut = (x, y) => x === 0 ? [-1, 0] : y === 0 ? [0, -1] : x ===
 // Soused podle strany mapy (jen text). Sever je na obrazovce nahoře, a to je roh (0, 0): strana x = 0 je severozápad, y = 0 severovýchod, x = N−1 jihovýchod, y = NY−1 jihozápad.
 export function neighbour(x, y) {
   const o = exportOut(x, y), year = state.startYear + Math.floor(state.day / 360), split = year >= 1949 && year <= 1990; if (!o) return null; if (year < EXPORT.abroad) return 'sousední kraj';
+  if (state.real === 'sk') {   // Slovensko: hranice jsou přibližně tam, kde doopravdy
+    const u = (o[0] ? y : x) / (o[0] ? NY : N), east = year >= 1992 ? 'Ukrajina' : year >= 1945 ? 'Sovětský svaz' : 'soused na východě';
+    const cz = year >= 1993 ? 'Česko' : 'česká část republiky';
+    if (o[0] < 0) return u < 0.46 ? cz : 'Rakousko'; if (o[1] < 0) return u < 0.32 ? cz : 'Polsko'; if (o[1] > 0) return u < 0.07 ? 'Rakousko' : 'Maďarsko'; return u < 0.28 ? 'Polsko' : east;
+  }
   if (state.real === 'csr') {   // Československo: sever je strana y = 0 (cesko.js); hranice jsou podle délky přibližně tam, kde doopravdy
     const w = x / N; if (o[0] < 0) return split ? 'NSR' : 'Německo'; if (o[1] < 0) return w < 0.28 ? (split ? 'NDR' : 'Německo') : 'Polsko'; if (o[1] > 0) return w < 0.12 ? (split ? 'NSR' : 'Německo') : w < 0.48 ? 'Rakousko' : 'Maďarsko'; return year >= 1992 ? 'Ukrajina' : year >= 1945 ? 'Sovětský svaz' : 'soused na východě';
   }
