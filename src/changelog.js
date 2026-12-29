@@ -2,6 +2,9 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.267', d: '29. 12. 2026', name: 'Praha v hlavním menu', items: [
+    'Na pozadí hlavního menu je nový záběr z pokročilé hry: rozrostlá <b>Praha</b> s Hradem a Týnem, nádraží s vlakem, letiště s letadly a autobusy.',
+  ] },
   { v: '0.266', d: '29. 12. 2026', name: 'Slovensko a větší Česko', items: [
     'Ve Volné hře je nová mapa <b>Slovensko</b> (1024 × 512, obdélník podle jeho skutečného tvaru) se skutečným terénem, řekami, městy, průmyslem a hrady.',
     '<b>Česko</b> je nově 1024 × 1024, má jemnější terén a mezi městy je víc místa. Československo zůstává 2048 × 1024. Velikost i města jsou u všech tří pevné.',

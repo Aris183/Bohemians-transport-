@@ -536,7 +536,8 @@ src/           veškerý kód hry (jedna plochá složka)
 | `../tools/smoke-seasons.js` | Kontrola období a počasí: stejné počasí pro stejnou mapu, sníh jen v zimě, postupné překreslení, stejná simulace se vzhledem i bez něj, kabina. |
 | `../tools/smoke-roam.js` | Kontrola volné jízdy bez příkazů: auto, autobus, vlak bez vagónů, letadlo, řízení, návrat, uložení. |
 | `../tools/smoke-overlap.js` | Kontrola pořadí domů: rychlé kreslení se porovná s úplným překreslením; průhledné domy, zpráva o výmolu, ochrana zbouraného místa. |
-| `../tools/smoke-menu.js` | Hlavní menu na třech velikostech displeje, Příběh a jeho období, mapy Volné hry, zkušební nabídka. Pozadí `menu.webp` je vlastní snímek Testovacího světa. |
+| `../tools/smoke-menu.js` | Hlavní menu na třech velikostech displeje, Příběh a jeho období, mapy Volné hry, zkušební nabídka. Pozadí `menu.webp` je vlastní snímek z hry (viz `pozadi-menu.js`). |
+| `../tools/pozadi-menu.js` | Postaví na mapě Česka rozrostlou Prahu s nádražím, letištěm a autobusy a vyfotí ji pro pozadí hlavního menu (`menu.webp`). |
 | `../tools/smoke-newgame.js` | Kontrola nabídky Nová hra: okno s volbami, všechny druhy podniků na každé mapě, automatické ukládání. |
 | `../tools/smoke-shop.js` | Kontrola obchodu: v každém roce se okno Nové vozidlo otevře, i když není co koupit; koupené letadlo je v hangáru. |
 | `../tools/smoke-testworld.js` | Kontrolní běh v Playwrightu: postaví testovací svět, zkontroluje hlášky staveb, koupí vlak a autobus, nechá je jet 300 dní a hlásí chyby v konzoli. Spouští se po každé větší změně. |
