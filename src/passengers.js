@@ -39,8 +39,8 @@ export const waitingTotal = (st, pool = 'pax') => Object.values(st[pool] || {}).
 export const POOLS = { pax: { per: PAX_PER_POP, max: PAX_WAIT_MAX, acc: 'paxAcc' }, mail: { per: MAIL_PER_POP, max: MAIL_WAIT_MAX, acc: 'mailAcc' } };
 
 // Cílová města pro cestující z města home s váhami (velká a blízká města víc).
-function destinations(home) {
-  return state.towns.filter(t => t.id !== home.id).map(t => ({ id: t.id, w: t.pop / Math.max(8, Math.hypot(t.x - home.x, t.y - home.y)) ** 2 }));
+function destinations(home, served) {   // jen města z množiny served, v pořadí seznamu měst
+  return state.towns.filter(t => t.id !== home.id && served.has(t.id)).map(t => ({ id: t.id, w: t.pop / Math.max(8, Math.hypot(t.x - home.x, t.y - home.y)) ** 2 }));
 }
 
 // Která města jsou ze zastávky st obsluhovaná: některé vozidlo (autobus, poštovní auto, vlak) má v trase st a zároveň zastávku v tom městě.
@@ -68,9 +68,9 @@ export function dailyPassengers() {
     if (c.town < 0) { const h = castles().find(q => q.id === -c.town); st.mail = {}; if (h) castleHome(st, h, servedTowns(st, 'pax', near, lines), PAX_WAIT_MAX * roomFactor(st)); return; }
     const home = townById(c.town);
     if (!home || state.towns.length < 2) return;
-    const all = destinations(home), boost = adBoost(home, st);   // reklama ve městě přivede víc lidí i pošty
+    const boost = adBoost(home, st);   // reklama ve městě přivede víc lidí i pošty
     Object.entries(POOLS).forEach(([pool, P]) => {
-      const served = servedTowns(st, pool, near, lines), list = all.filter(d => served.has(d.id)), dest = st.co ? list.map(d => ({ id: d.id, w: d.w * rivalPart(st.co, home.id, d.id) })) : list, sum = dest.reduce((q, d) => q + d.w, 0);   // na zastávku soupeře přijde jen jeho díl lidí
+      const served = servedTowns(st, pool, near, lines), list = destinations(home, served), dest = st.co ? list.map(d => ({ id: d.id, w: d.w * rivalPart(st.co, home.id, d.id) })) : list, sum = dest.reduce((q, d) => q + d.w, 0);   // na zastávku soupeře přijde jen jeho díl lidí
       for (const id of Object.keys(st[pool])) if (!served.has(+id)) delete st[pool][id];   // kam nic nejezdí, tam nikdo nečeká (uvolní se místo na zastávce)
       if (!sum) return;
       st[P.acc] = (st[P.acc] || 0) + c.pop / P.per / 30 * boost * (st.air ? 1 : bonus(ratingOf(st, pool))) * (st.co ? sum / list.reduce((q, d) => q + d.w, 0) : 1);

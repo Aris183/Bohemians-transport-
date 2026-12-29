@@ -6,8 +6,13 @@ import { railOwner } from './owner.js';
 
 export const inMap = (x, y) => x >= 0 && y >= 0 && x < N && y < NY;
 // Kolik polí mřížky není prázdných (only = jen pole s touto hodnotou). Obyčejná smyčka: volá se na celou mapu každý měsíc.
+let counts = null;   // během jednoho vyúčtování se stejná mřížka počítá jen jednou
+export function sameCounts(fn) { if (counts) return fn(); counts = new Map(); try { return fn(); } finally { counts = null; } }
 export function countTiles(grid, only) {
-  let n = 0; for (let y = 0; y < grid.length; y++) { const r = grid[y]; for (let x = 0; x < r.length; x++) if (only === undefined ? r[x] : r[x] === only) n++; }
+  const old = counts && counts.get(grid); if (old && only in old) return old[only]; const n = tally(grid, only); if (counts) counts.set(grid, { ...old, [only]: n }); return n;
+}
+function tally(grid, only) {
+  let n = 0; const any = only === undefined; for (let y = 0; y < grid.length; y++) { const r = grid[y], w = r.length; if (any) { for (let x = 0; x < w; x++) if (r[x]) n++; } else for (let x = 0; x < w; x++) if (r[x] === only) n++; }
   return n;
 }
 
