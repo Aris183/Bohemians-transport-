@@ -2,7 +2,7 @@
 // Místo hledá na volné souši, nejradši u vody a na jihu mapy. Nikdy kvůli nim nezbourá nic hráčova ani dům; když místo není, zkusí to další Nový rok.
 // Palivo vozí vlaky z hraničního nádraží (import.js). Bez paliva reaktor bezpečně stojí a dává 0 MW; nehody nejsou. Rozvod a prodej proudu řeší power.js.
 // Elektrárna = { id, x, y, lv, start: den začátku stavby, shift: o kolik dní je proti skutečnosti opožděná, run: kolik bloků už běží, fuel, n: dodáno, frac, heat: 0–1 (rozjezd výkonu), mwh }.
-import { isReal, tileAt } from './cesko.js';
+import { isReal, onCzechia, onSlovakia, realMap, tileAt } from './cesko.js';
 import { N, NY, T, B, SIZE, IMPORT, NUCLEAR, DAY_TICKS, nearOf } from './config.js';
 import { state, notify } from './state.js';
 import { rawCorners, setBuilding, inMap } from './world.js';
@@ -18,7 +18,7 @@ export const PLANT_SITES = {
   bohunice: { name: 'Jaslovské Bohunice', real: 'csr', mw: NUCLEAR.mw.bohunice, start: 1972, units: [[1978, 12, 17], [1980, 3, 26], [1984, 8, 20], [1985, 12, 18]], geo: [48.494, 17.682] },
   mochovce: { name: 'Mochovce', real: 'csr', mw: NUCLEAR.mw.mochovce, start: 1983, units: [[1998, 7, 4], [1999, 12, 20], [2023, 1, 31]], geo: [48.264, 18.457] },
 };
-const sites = () => Object.keys(PLANT_SITES).filter(id => !PLANT_SITES[id].real || PLANT_SITES[id].real === state.real);   // elektrárny, které na tuhle mapu patří
+const sites = () => Object.keys(PLANT_SITES).filter(id => (PLANT_SITES[id].real ? onSlovakia() : onCzechia()));   // elektrárny, které na tuhle mapu patří
 const dayOf = (y, m = 1, d = 1) => (y - state.startYear) * YEAR + (m - 1) * 30 + Math.min(d, 30) - 1;
 const yearNow = () => state.startYear + Math.floor(state.day / YEAR);
 const list = () => state.inds.nuclear || [];
@@ -87,7 +87,7 @@ export function nuclearYear() {
 const yearOfDay = d => state.startYear + Math.floor(d / YEAR);
 // Kde na mapě stojí, slovy (sever je roh 0, 0; na mapě Československa horní dlouhá strana).
 function whereIs(p) {
-  const half = (N + NY) / 2, flat = state.real === 'csr', e = flat ? (p.x + S / 2) / N * 2 - 1 : (p.x - p.y - (N - NY) / 2) / half, s = flat ? (p.y + S / 2) / NY * 2 - 1 : (p.x + p.y + S) / half - 1, ns = s > 0.25 ? 'jihu' : s < -0.25 ? 'severu' : '', ew = e > 0.2 ? 'východě' : e < -0.2 ? 'západě' : '';
+  const half = (N + NY) / 2, flat = isReal() && !!realMap().view.flat, e = flat ? (p.x + S / 2) / N * 2 - 1 : (p.x - p.y - (N - NY) / 2) / half, s = flat ? (p.y + S / 2) / NY * 2 - 1 : (p.x + p.y + S) / half - 1, ns = s > 0.25 ? 'jihu' : s < -0.25 ? 'severu' : '', ew = e > 0.2 ? 'východě' : e < -0.2 ? 'západě' : '';
   return ns && ew ? 'na ' + ns.replace(/u$/, 'o') + ew + ' mapy' : ns || ew ? 'na ' + (ns || ew) + ' mapy' : 'uprostřed mapy';
 }
 

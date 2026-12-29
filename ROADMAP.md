@@ -10,11 +10,12 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 
 ### Menu a nastavení
 - **Jednotné okno Nastavení a kratší pauza (0.264):** `src/settingsui.js`, `settings.css`. 
-- **Hlavní menu a Nová hra (0.265):** Příběh jen na velkém Československu (období se odemykají dohráním), Volná hra s mapou Náhodná / Česko / Československo. *Další krok:* samostatná mapa Slovenska.
+- **Hlavní menu a Nová hra (0.265):** Příběh jen na Československu (období se odemykají dohráním), Volná hra s mapou Náhodná / Česko / Československo. 
+- **Slovensko a větší Česko (0.266):** `skdata.js` (1024 × 512) a `cesko2data.js` (1024 × 1024), náhodná mapa jen 256, 512 a 1024, volba Sabotáž zrušená (sabotáž je pořád povolená).
 
 ### Mapa a svět
 - Náhodná mapa ze šumu: tráva, les, voda. Každá mapa má semínko (`seed`).
-- **Velikost mapy** se volí v Nové hře: 64 × 64, 128 × 128 (výchozí), 256 × 256, 512 × 512 (0.183) nebo na zkoušku 1024 × 1024. Počet dvojic lesní těžba + pila roste s plochou (1 / 4 / 16).
+- **Velikost mapy** se volí ve Volné hře: 256 × 256 (výchozí), 512 × 512 nebo 1024 × 1024 (od 0.266; menší a obdélníkové mapy fungují už jen ve starších hrách). Počet dvojic lesní těžba + pila roste s plochou (1 / 4 / 16).
 - **Kopce:** výška v každém rohu pole, volba krajiny v Nové hře (Rovina / Mírné kopce / Hory). Svahy nejsou nikdy strmější než 1 výška na pole, voda je jen ve výšce 0 a krajina od 0.240 aspoň ve výšce 1, okolí podniků je srovnané. Budovy jen na rovině, silnice po rovině nebo po rovném svahu ve svém směru, auto do kopce na 70 % rychlosti.
 - **Města:** volba v Nové hře (Žádná / Málo / Středně / Hodně = 0 / 1 / 2 / 4 na každých 64 × 64 polí). Skutečná česká jména, velikost od vesnice po velké město (druh podle počtu domů), ulice do kříže s bočními ulicemi každá 3 pole, domy pěti typů (chalupa, domek, patrový dům, činžovní dům, kostel) s detaily (komíny, dveře, okna s rámy a okenicemi, ploty, keře, markýzy, balkony, římsy, střešní nástavby, hodiny na věži), na svahu na kamenné opěrné zdi (spodek sleduje terén, navazuje na sousední svah; nahoře štěrk); kostel s oblouky, římsou a věžičkou, činžák s pilastry, oblouky, okapovou rourou a vodní nádrží na střeše, střechy s taškami, zapuštěná okna s parapety, komíny s hlavicí. Popisek se jménem a počtem obyvatel, panel domu po klepnutí. Silnice měst nejdou zbourat a neplatí se za ně údržba. Města stojí aspoň 7 polí od lesních těžeb a pil.
 - **Růst měst (krok 1):** města mají „potřeby“ (tabulka `NEEDS` v `config.js`). Zatím se počítají cestující: autobus, který do města nebo z něj vozí lidi, město zrychlí. Bez obsluhy 1 krok za ~180 dní, s obsluhou ~60 až ~14 dní. Krok = nový dům (u ulice nebo hráčovy silnice v poloměru města) nebo přestavba domu na větší. Město nekácí les. Zpráva o přerostení do větší kategorie, kostel od druhé kategorie. Panel domu ukazuje potřeby (✅/❌) a čas do dalšího kroku. Uložení verze 13.

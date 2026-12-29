@@ -32,7 +32,8 @@ function rising(all) {
 }
 // Pole údolí bez hráze a výšky, ve kterých tu voda je (řeka nad starší přehradou teče výš než v nule).
 const area = d => tilesOf(d).filter(k => !wallAt(k % N, Math.floor(k / N)));
-const levelsOf = (all, d) => new Set((state.walls || []).filter(w => w.name === d.name).flatMap(w => [w.lo, w.hi]).concat(all.filter(k => state.map[Math.floor(k / N)][k % N] === T.WATER).map(k => state.hgt[Math.floor(k / N)][k % N])));
+const levelsOf = (all, d) => { const s = levelsNow(all, d); if (!s.size) s.add(Math.min(...all.map(k => state.hgt[Math.floor(k / N)][k % N]))); return s; };   // nádrž bez hráze a bez řeky (Zemplínska šírava, Jesenice): hladina = nejnižší místo
+const levelsNow = (all, d) => new Set((state.walls || []).filter(w => w.name === d.name).flatMap(w => [w.lo, w.hi]).concat(all.filter(k => state.map[Math.floor(k / N)][k % N] === T.WATER).map(k => state.hgt[Math.floor(k / N)][k % N])));
 function step(d) {
   const go = state.day - d.due, all = area(d), lv = levelsOf(all, d);
   if (go < FILL_DAYS) { const list = rising(all), done = all.length - list.length, want = Math.ceil(all.length * (go + FILL_STEP) / FILL_DAYS); flood(list.filter(k => canFlood(k, lv)).slice(0, Math.max(0, want - done))); return; }

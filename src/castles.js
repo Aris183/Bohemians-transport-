@@ -6,7 +6,7 @@ import { freeArea, inMap } from './world.js';
 import { floorAt } from './hraze.js';
 import { yearOf } from './eras.js';
 import { cityOf } from './cities.js';
-import { isReal, tileAt } from './cesko.js';
+import { isReal, onCzechia, onSlovakia, tileAt } from './cesko.js';
 import { SLOVAK_CASTLES } from './slovensko.js';
 import { REAL_CASTLES } from './hrady.js';
 import { CASTLES, bareTile, castles, levelled, midLevel, placeSight, spanOf, terrace } from './sights.js';
@@ -36,11 +36,11 @@ function wild(k, rng, gap, at, R = 11) {   // at = [x, y]: jen poblíž skutečn
   for (const r of list) { const L = midLevel(r.x, r.y, r.w, r.h), run = (k !== 'kost' && terrace(r.x, r.y, r.w, r.h, L + 1, 110)) || levelled(r.x, r.y, r.w, r.h, 110); if (!run) continue; const old = state.hgt.map(q => q.slice()); run(); if (!stopRoom(r)) { state.hgt = old; continue; } return glade(placeSight(k, r.x, r.y, r.d)); }
   return null;
 }
-function atTown(k, t) {   // zámek nad městem: na kraji zástavby, spíš výš
-  const list = [], R = t.r + 2;
+function atTown(k, t, out = 2, most = 60) {   // zámek nad městem: na kraji zástavby, spíš výš; out = o kolik polí za městem se hledá, most = kolik rohů se smí srovnat
+  const list = [], R = t.r + out;
   for (let y = t.y - R; y <= t.y + R; y++) for (let x = t.x - R; x <= t.x + R; x++) { const d = toward(x, y, 2, 1), [w, h] = spanOf(k, d); if (!clearRect(x, y, w, h)) continue; const q = Math.hypot(x + w / 2 - t.x, y + h / 2 - t.y); if (q < 4 || q > R + 1) continue; list.push({ x, y, w, h, d, s: midLevel(x, y, w, h) - q * 0.15 }); }
   list.sort((a, b) => b.s - a.s);
-  for (const r of list.slice(0, 120)) { const run = levelled(r.x, r.y, r.w, r.h, 60); if (!run) continue; const old = state.hgt.map(q => q.slice()); run(); if (!stopRoom(r)) { state.hgt = old; continue; } return placeSight(k, r.x, r.y, r.d, t.id); }
+  for (const r of list.slice(0, 120)) { const run = levelled(r.x, r.y, r.w, r.h, most); if (!run) continue; const old = state.hgt.map(q => q.slice()); run(); if (!stopRoom(r)) { state.hgt = old; continue; } return placeSight(k, r.x, r.y, r.d, t.id); }
   return null;
 }
 // Slovenský hrad co nejblíž skutečnému místu (smí i těsně k městu), přednost má výška a u Děvína a Bratislavy voda. Kopec pod hradem se zvedne nejvýš o dvě hladiny.
@@ -63,8 +63,9 @@ export function generateCastles(rng) {
   if (!state.towns.length) return;   // prázdná mapa bez měst zůstane prázdná
   const kinds = Object.keys(CASTLES).filter(k => k !== 'krumlov' && !CASTLES[k].sk && !CASTLES[k].geo), want = castleCount(); for (let i = kinds.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
   const list = state.towns.filter(t => t.name !== 'Praha' && t.kind >= 1 && !cityOf(t) && !t.free).sort((a, b) => (b.name === 'Český Krumlov') - (a.name === 'Český Krumlov') || b.kind - a.kind);
-  for (const t of list) if (atTown('krumlov', t)) { if (t.name !== 'Český Krumlov') { const o = state.towns.find(q => q.name === 'Český Krumlov'); if (o) o.name = t.name; t.name = 'Český Krumlov'; } break; }
-  if (isReal()) { for (const k of kinds) wild(k, rng, 4, tileAt(...GEO[k])); if (state.real === 'csr') for (const k in SLOVAK_CASTLES) atReal(k, ...tileAt(...SLOVAK_CASTLES[k])); for (const k in REAL_CASTLES) { const at = tileAt(...REAL_CASTLES[k].geo); wild(k, rng, 4, at) || wild(k, rng, 4, at, 18); } return; }   // všechny hrady na svých místech, další české (hrady.js) až po nich
+  if (isReal()) { const t = list.find(q => q.name === 'Český Krumlov'); if (t) atTown('krumlov', t) || atTown('krumlov', t, 8, 200); }   // skutečné město si jméno nemění
+  else for (const t of list) if (atTown('krumlov', t)) { if (t.name !== 'Český Krumlov') { const o = state.towns.find(q => q.name === 'Český Krumlov'); if (o) o.name = t.name; t.name = 'Český Krumlov'; } break; }
+  if (isReal()) { if (onCzechia()) for (const k of kinds) wild(k, rng, 4, tileAt(...GEO[k])); if (onSlovakia()) for (const k in SLOVAK_CASTLES) atReal(k, ...tileAt(...SLOVAK_CASTLES[k])); if (onCzechia()) for (const k in REAL_CASTLES) { const at = tileAt(...REAL_CASTLES[k].geo); wild(k, rng, 4, at) || wild(k, rng, 4, at, 18); } return; }   // všechny hrady na svých místech, další české (hrady.js) až po nich
   for (const gap of [25, 16, 9]) for (const k of kinds) { if (castles().length >= want) return; if (!castles().some(c => c.k === k)) wild(k, rng, Math.min(gap, mapSide() / 4)); }
 }
 
