@@ -14,8 +14,8 @@ import { tilesOf, wallAt } from './zones.js';
 let D = null;
 export const REAL_MAPS = {
   cesko: { name: 'Česko', size: 512, view: CESKO, ring: BORDER, places: PLACES, load: () => import('./ceskodata.js') },
-  csr: { name: 'Československo', size: '1024x512', view: CSR, ring: CSR_BORDER, places: PLACES.concat(SLOVAK), load: () => import('./csrdata.js') },
-  csr2: { name: 'Československo velké', size: '2048x1024', view: CSR, ring: CSR_BORDER, places: PLACES.concat(SLOVAK), load: () => import('./csr2data.js') },   // jen jiná velikost: ve hře je state.real = 'csr' a velikost říká N
+  csr: { name: 'Československo menší', size: '1024x512', view: CSR, ring: CSR_BORDER, places: PLACES.concat(SLOVAK), load: () => import('./csrdata.js') },
+  csr2: { name: 'Československo', size: '2048x1024', view: CSR, ring: CSR_BORDER, places: PLACES.concat(SLOVAK), load: () => import('./csr2data.js') },   // jen jiná velikost: ve hře je state.real = 'csr' a velikost říká N
 };
 export const isReal = () => !!state.real, isRealKind = k => Object.hasOwn(REAL_MAPS, k), realMap = () => REAL_MAPS[state.real] || REAL_MAPS.cesko;
 const bySize = kind => kind === 'csr' && N === 2048 ? 'csr2' : kind;   // která data patří k rozehrané mapě

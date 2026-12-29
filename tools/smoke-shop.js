@@ -2,7 +2,7 @@
 const { chromium } = require('playwright');
 const shot = process.argv[2];
 (async () => {
-  const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage(); const bad = [], errs = []; p.on('pageerror', e => errs.push(e.message));
+  const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 844, height: 390 } })).newPage(); const bad = [], errs = []; p.on('pageerror', e => errs.push(e.message)); await p.addInitScript(() => localStorage.setItem('bohemian-transport-dilna', '1'));
   const ok = (v, n) => { if (!v) bad.push(n); };
   const open = (kind, year) => p.evaluate(async ([kind, year]) => {   // otevře panel depa nebo hangáru a klepne na Nové vozidlo
     const { state } = await import('/src/state.js'), I = await import('/src/interface.js'); state.startYear = year; state.day = 1; state.money = 5e6; state.speedIndex = 0; state.paused = true;

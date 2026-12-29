@@ -6,11 +6,12 @@ import { storyGame } from '../../src/sites.js';
 import { OFFERS, bonus, doneLines, fares, later, legs, offers, pairOffer, putOff, subEvents, title, waiting } from '../../src/subsidy.js';
 import { currentYear } from '../../src/trucks.js';
 import { vehicleById } from '../../src/eras.js';
+import { markPlayed } from '../../src/gamelist.js';
 import { el, open, close } from './ui.js';
 import { view } from './main.js';
 import { riding } from './ride.js';
 
-let show = () => {}, sig = '', held = false, toastT = 0, old = false, subs = false;   // held = hru zastavil úvod nebo závěr; old = v okně jsou vidět splněné úkoly
+let show = () => {}, noted = '', sig = '', held = false, toastT = 0, old = false, subs = false;   // held = hru zastavil úvod nebo závěr; old = v okně jsou vidět splněné úkoly
 const TITLE = '📖 Úkoly', num = n => Math.round(n).toLocaleString('cs-CZ'), quote = t => GUIDE + ': „' + t + '“';
 const time = d => { const y = Math.floor(d / 360), m = Math.floor(d % 360 / 30); return [y && y + (y === 1 ? ' rok' : ' roky'), m && m + (m === 1 ? ' měsíc' : m < 5 ? ' měsíce' : ' měsíců')].filter(Boolean).join(' a ') || d + ' dní'; };
 const button = (text, fn, cls) => { const b = document.createElement('button'); b.textContent = text; if (cls) b.className = cls; b.onclick = () => { b.blur(); fn(); }; return b; };
@@ -74,6 +75,7 @@ export function storyTick() {
   const on = storyOn() && view.ready, b = el('storyB'); if (b.hidden === on) b.hidden = !on; if (!on) { events.length = subEvents.length = 0; el('storyN').hidden = true; return; }
   events.push(...subEvents.splice(0)); const busy = !el('ov').hidden; if (held && !busy) { held = false; state.paused = false; } if (events.length) b.classList.add('new'); else if (firstLook()) b.classList.add('new');
   if (events.length && !toastT) toast(events.shift());
+  if (storyGame()) { const k = chapter() + (chapterEnd() ? '!' : ''); if (k !== noted) { noted = k; if (chapter() === 2) markPlayed(1); if (chapterEnd()) markPlayed(chapter()); } }   // dohrané období jde příště v menu přeskočit
   if (!busy && !riding()) { if (storyGame() && firstLook()) return intro(); if (chapterEnd() && !endTold() && !toastT) return finale(); }
   const w = el('ov').firstChild; if (!busy || !w || w.dataset.t !== TITLE) return; b.classList.remove('new'); const s = subs + JSON.stringify(state.firm.subs || 0) + allTasks().map(t => isDone(t) + ':' + isSkipped(t) + isMissed(t)).join() + activeTasks().map(t => progress(t).n + '/' + Math.floor((daysLeft(t) || 0) / 30)).join(); if (s === sig) return; const first = !sig; sig = s; if (!first && !w.querySelector('[data-sure]')) { openStory(true); sig = s; }
 }

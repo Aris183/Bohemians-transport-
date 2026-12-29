@@ -25,3 +25,6 @@ export function carry(raw) { try { sessionStorage.setItem(CARRY, raw); return tr
 export function takeCarry() { try { const t = sessionStorage.getItem(CARRY); sessionStorage.removeItem(CARRY); return t; } catch (e) { return null; } }
 let gl = null;   // umí prohlížeč WebGL 2? (zkouší se jednou, až když je potřeba)
 export function hasGL() { if (gl === null) try { const c = document.createElement('canvas').getContext('webgl2'); gl = !!c; const x = c && c.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { gl = false; } return gl; }
+// Dohraná období příběhu (čísla kapitol): pamatuje si je prohlížeč, ne uložená hra, aby šlo příště začít dalším obdobím.
+const PLAYED = 'bohemian-transport-pribeh'; export const played = () => { try { const l = JSON.parse(localStorage.getItem(PLAYED) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
+export function markPlayed(ch) { const l = played(); if (!l.includes(ch)) try { localStorage.setItem(PLAYED, JSON.stringify([...l, ch])); } catch (e) { /* zakázané úložiště */ } }
