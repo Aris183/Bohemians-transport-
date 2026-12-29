@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.269', d: '29. 12. 2026', name: 'Suchdol a Třeboň v rovině', items: [
+    'Města na skutečných mapách se už <b>nelámou do schodů</b>. V Suchdole nad Lužnicí se kvůli tomu rozpadlo náměstí i ulice, podobně byla poškozená Třeboň, Žatec, Púchov a další.',
+    'Rybník <b>Svět</b> a další rybníky leží ve stejné výšce jako krajina kolem, dřív vypadaly jako krátery. Zámek v Třeboni už není zasypaný.',
+    'Radnice v Suchdole má štít se střechou a vzadu všechna okna.',
+    'Oprava platí pro <b>nově založené</b> hry, v rozehraných zůstane krajina, jaká je.',
+  ] },
   { v: '0.268', d: '29. 12. 2026', name: 'Nová ikona', items: [
     'Hra má novou ikonu ve stylu starého cestovního plakátu: parní lokomotiva, náklaďák, loď, dvouplošník a věže Prahy.',
     'Kdo má hru přidanou na ploše telefonu, uvidí novou ikonu až po chvíli, telefon si ji obnovuje sám.',
