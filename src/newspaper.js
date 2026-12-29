@@ -52,7 +52,7 @@ function showNotice(year) {
 }
 
 export function closeNews() { shown = null; el('nw').style.display = 'none'; el('nw').replaceChildren(); }
-// Otevře noviny daného roku, bez roku nejnovější (archiv v nabídce ☰). Hra pod nimi běží dál, jak běžela.
+// Otevře noviny daného roku, bez roku nejnovější (archiv je ve 3D v Přehled → Zprávy). Hra pod nimi běží dál, jak běžela.
 export async function openNews(year) {
   await load(); hideNotice();
   const years = archiveYears(); if (!years.length) return;

@@ -2,7 +2,7 @@
 // jen občas vloží název události do state.sfxQ (stavba). Prohlížeč pustí zvuk až po prvním klepnutí, proto se AudioContext vytváří tam.
 import { lockList } from './locks.js';
 import { state } from './state.js';
-import { settings, saveSettings } from './settings.js';
+import { settings } from './settings.js';
 import { cam } from './camera.js';
 import { TW, TH } from './config.js';
 import { isTrain, locoOf, modelOf } from './trucks.js';
@@ -137,10 +137,3 @@ export function soundTick(dt) {
   const ev = !state.paused && simple('car') && bestCar < 12 ? Math.max(0, 1 - bestCar / 12) * (E ? carK === own ? far : around : zoom) * 0.035 : 0; panTo(engPan, ev > 0 && carK);
   if (humGain) humGain.gain.value = hv; if (engGain) engGain.gain.value = ev; if (rainGain) rainGain.gain.value = weatherNow().rain * (cab && !E ? 0.075 : 0.045) * far;   // déšť jen tiše v pozadí
 }
-// Řádky do Nastavení, společné pro 2D menu a 3D svět.
-export const soundRows = again => {
-  const v = settings.volume ?? 60, set = f => () => { f(); saveSettings(); applyVolume(); again(); };
-  return [['Zvuk: ' + (settings.sound === false ? 'vypnut' : 'zapnut'), set(() => { settings.sound = settings.sound === false; })],
-    ['Hlasitost: ' + v + ' %', () => { set(() => { settings.volume = (v + 20) % 120 > 100 ? 0 : (v + 20) % 120; })(); sfx('coin'); }],
-    ['Zvuky: ' + (settings.recorded === false ? 'jednoduché' : 'nahrávky'), set(() => { settings.recorded = settings.recorded === false; })]];
-};

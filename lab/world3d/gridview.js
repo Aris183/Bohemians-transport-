@@ -7,8 +7,6 @@ import { M, LEV } from './land.js';
 import { covered } from './screen.js';
 
 export const GRID = { uGrid: { value: 0 }, uGridC: { value: new Vector3() } };   // síla 0 až 1; střed a poloměr v polích
-export const MODES = { build: 'při stavění', always: 'vždy', never: 'nikdy' };
-export const nextMode = m => ({ build: 'always', always: 'never' })[m] || 'build';
 export const TAG = 0.25;   // zemina a cesty mají k číslu vrstvy textury přičteno tolik: podle toho je materiál odliší od střech a zdí
 export const gridCode = {
   vert: '\nvGrid = vec3( position.x / ' + M + '.0, position.y / ' + LEV + ', position.z / ' + M + '.0 );', head: '\nvarying highp vec3 vGrid;', uni: ' uniform float uGrid; uniform highp vec3 uGridC;',

@@ -5,24 +5,19 @@ import { REAL_MAPS } from './cesko.js';
 import { state } from './state.js';
 import { settings, saveSettings, applySettings } from './settings.js';
 import { resize } from './renderer.js';
-import { goFull, setFull, awake, canInstall, install } from './phone.js';
-import { INFLATION, RUNNING, BREAKDOWNS, HOLES, TERRAINS, MAP_SIZES, sizeName, DEFAULT_SIZE, TOWN_COUNTS, INDUSTRY_COUNTS, WATER_COUNTS, START_YEAR } from './config.js';
-import { syncPrices } from './economy.js';
+import { goFull } from './phone.js';
+import { BREAKDOWNS, HOLES, TERRAINS, MAP_SIZES, sizeName, DEFAULT_SIZE, TOWN_COUNTS, INDUSTRY_COUNTS, WATER_COUNTS, START_YEAR } from './config.js';
 import { bankruptOffer } from './bankrupt.js';
 import { saveGame, slotInfo, SLOTS, gameText } from './saves.js';
 import { downloadGame, shareGame, canShare, pickGame } from './savefile.js';
 import { formatDate } from './interface.js';
-import { syncTrains3d, trains3dState } from './train3d.js';
-import { CHANGELOG, GAME_VERSION } from './changelog.js';
-import { ABOUT } from './credits.js';
-import { soundRows } from './sound.js';
-import { musicRows } from './music.js';
+import { GAME_VERSION } from './changelog.js';
 import { openNews } from './newspaper.js';
 import { openHelp } from './help.js';
 import { RIVAL_LEVELS, RIVAL_DEFAULT } from './rivals.js';
 import { rawOf, infoOf, newest, freePlace, copyTo3d, drop3d, carry, takeCarry, hasGL, PLACES, placeName } from './gamelist.js';
+import { openSettings, storedView } from './settingsui.js';
 import { STRESS } from './stress.js';
-import { isTestWorld, seasonName, jumpSeason, jumpWeather } from './testworld.js';
 
 const el = id => document.getElementById(id);
 const h = (tag, html, cls) => { const e = document.createElement(tag); if (html !== undefined) e.innerHTML = html; if (cls) e.className = cls; return e; };
@@ -218,45 +213,7 @@ function showSave(note, sure) {   // sure = pozice se starou hrou, kterou už hr
   items.push(['Zpět', back]);
   show('Uložit hru', items, note);
 }
-const INFL_NEXT = { off: 'low', low: 'mid', mid: 'high', high: 'off' };   // přepínání inflace
-const COSTS_NEXT = { low: 'medium', medium: 'high', high: 'low' };   // přepínání výše provozních nákladů
-const NEWS_NAME = { full: 'vždy ukázat', notice: 'jen malé upozornění', off: 'vypnuto' }, NEWS_NEXT = { full: 'notice', notice: 'off', off: 'full' };   // noviny na Nový rok
-const QUALITY_NAME = { low: 'nízká (nejrychlejší)', medium: 'střední', high: 'vysoká' }, QUALITY_NEXT = { low: 'medium', medium: 'high', high: 'low' };
-function showSettings() {
-  const toggle = key => () => { settings[key] = !settings[key]; saveSettings(); applySettings(); showSettings(); };
-  show('Nastavení', [
-    ['Nápověda: ' + (settings.hints ? 'zapnuta' : 'vypnuta'), toggle('hints')],
-    ...(flat ? [['Tlačítka: ' + (settings.bigButtons ? 'velká' : 'normální'), toggle('bigButtons')]] : []),
-    ...soundRows(showSettings),
-    ...musicRows(showSettings),
-    ...(flat ? [['Kvalita grafiky: ' + QUALITY_NAME[settings.quality || 'medium'], () => { settings.quality = QUALITY_NEXT[settings.quality || 'medium']; saveSettings(); resize(); showSettings(); }]] : []),
-    ...(window.BT_LAB || !flat ? [] : [['Vozidla: ' + trains3dState(), () => { settings.trains3d = settings.trains3d === false; saveSettings(); syncTrains3d(); showSettings(); }]]),
-    ['Automatické ukládání: ' + (settings.autosave === false ? 'vypnuto' : 'každý rok'), () => { settings.autosave = settings.autosave === false; saveSettings(); showSettings(); }],
-    ['Roční období: ' + (settings.seasons === false ? 'vypnuto' : 'zapnuto'), () => { settings.seasons = settings.seasons === false; saveSettings(); state.redraw = true; showSettings(); }],
-    ['Počasí na obrazovce: ' + (settings.weather === false ? 'vypnuto' : 'zapnuto'), () => { settings.weather = settings.weather === false; saveSettings(); state.redraw = true; showSettings(); }],
-    ...(isTestWorld() ? [['🧪 Skočit na: ' + seasonName(), () => { jumpSeason(); showSettings(); }], ['🧪 Skočit na déšť', () => { jumpWeather(false); showSettings(); }], ['🧪 Skočit na sněžení', () => { jumpWeather(true); showSettings(); }]] : []),   // jen Testovací svět
-    ['Celá obrazovka: ' + (settings.fullscreen ? 'zapnuta' : 'vypnuta'), () => { setFull(!settings.fullscreen); saveSettings(); showSettings(); }],
-    ['Nezhasínat displej při hraní: ' + (settings.awake === false ? 'vypnuto' : 'zapnuto'), () => { settings.awake = settings.awake === false; saveSettings(); awake.check(); showSettings(); }],
-    ...(canInstall() ? [['📲 Přidat hru na plochu telefonu', () => { install(); showSettings(); }]] : []),
-    ...(flat ? [['Ukazatel FPS: ' + (settings.fps ? 'zapnut' : 'vypnut'), toggle('fps')]] : []),
-    ['Noviny: ' + (NEWS_NAME[settings.news] || NEWS_NAME.notice), () => { settings.news = NEWS_NEXT[settings.news] || 'off'; saveSettings(); showSettings(); }],
-    ['Provozní náklady: ' + (RUNNING[settings.costs] || RUNNING.medium).name, () => { settings.costs = COSTS_NEXT[settings.costs] || 'high'; saveSettings(); showSettings(); }],
-    ['Inflace cen: ' + (INFLATION[settings.inflation] || INFLATION.mid).name, () => { settings.inflation = INFL_NEXT[settings.inflation] || 'high'; saveSettings(); syncPrices(); showSettings(); }],
-    ['Poruchy vozidel: ' + (BREAKDOWNS[settings.breakdowns] || BREAKDOWNS.low).name, () => { settings.breakdowns = after(BREAKDOWNS, settings.breakdowns); saveSettings(); showSettings(); }],
-    ['Výmoly na silnicích: ' + (HOLES[settings.holes] || HOLES.low).name, () => { settings.holes = after(HOLES, settings.holes); saveSettings(); showSettings(); }],
-    ['Nehody letadel: ' + (settings.crashDamage === false ? 'bezpečný režim' : 'se škodami'), () => { settings.crashDamage = settings.crashDamage === false; saveSettings(); showSettings(); }],
-    ['Co je nového (seznam změn)', showChangelog], ['O hře a zdroje', () => show('O hře a zdroje', [['Zpět', showSettings]], '<div class="log">' + ABOUT + '</div>')],
-    ['Zpět', back],
-  ], (flat ? '' : 'Kvalitu 3D grafiky a ukazatel výkonu najdeš přímo ve hře: ☰ → Nastavení.<br>') + costsNote());
-}
-// Seznam změn: nejnovější nahoře.
-function showChangelog() {
-  const html = CHANGELOG.map(e => '<h2>v' + e.v + ' – ' + e.name + (e.d ? ' <small>(' + e.d + ')</small>' : '') + '</h2><ul>' + e.items.map(i => '<li>' + i + '</li>').join('') + '</ul>').join('');
-  show('Co je nového', [['Zpět', showSettings]], '<div class="note">Aktuální verze: ' + GAME_VERSION + '</div><div class="log">' + html + '</div>');
-}
-// Co přesně znamená zvolená výše provozních nákladů.
-function costsNote() {
-  const r = RUNNING[settings.costs] || RUNNING.medium;
-  return 'Provozní náklady (měsíčně): auto ' + r.truck + ' ' + czk() + (r.perTile ? ' + ' + r.perTile + ' ' + czk() + ' za ujeté pole' : '') +
-    ', silnice ' + (r.road ? r.road + ' ' + czk() + ' za 10 polí' : 'zdarma') + '. Ceny provozu platí pro rok 1930; inflace zvedá ceny, provoz i výdělky o ' + Math.round((INFLATION[settings.inflation] || INFLATION.mid).rate * 100) + ' % ročně.';
+// Okno Nastavení (settingsui.js). V menu 3D svět neběží, jeho kvalita a ostatní volby pohledu se čtou a zapisují do úložiště prohlížeče.
+function showSettings(tab) {
+  const v = storedView(); openSettings({ flat, view: v.view, changed: k => { v.keep(); applySettings(); if (k === 'quality') resize(); state.redraw = true; }, closed: null, to2d: flat || window.BT_LAB ? null : () => show2d() }, typeof tab === 'string' ? tab : undefined);
 }

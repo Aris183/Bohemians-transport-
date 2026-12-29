@@ -1,6 +1,7 @@
 // Roční období a počasí: počasí je z čísla mapy vždy stejné, sníh leží jen v zimě a zpomalí jen auta, krajina se překresluje postupně,
 // vypnutí vzhledu nezmění simulaci, skoky v Testovacím světě, kabina a pohled shora bez chyb.
 // Spuštění: python3 -m http.server 8765 &   NODE_PATH=$(npm root -g) node tools/smoke-seasons.js [složka na snímky]
+const { setting, openSet, closeSet } = require('./nast.js');
 const { chromium } = require('playwright'); const OUT = process.argv[2];
 (async () => {
   const b = await chromium.launch(), bad = [], ok = (c, t) => { if (!c) bad.push(t); };
@@ -39,15 +40,15 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   ok(w.same, 'počasí není pro stejnou mapu stejné nebo závisí na nastavení'); ok(w.other, 'jiná mapa má stejné počasí'); ok(w.summer === undefined, 'sníh v létě, den ' + w.summer); ok(w.winter === undefined, 'v zimě neleží sníh, den ' + w.winter); ok(!w.both, 'prší i sněží');
   ok(w.wet.every(v => v > 0.1 && v < 0.45), 'divný podíl deště ' + w.wet); ok(w.grip.every((v, i) => i % 2 ? v > 0.6 && v < 0.9 : v > 0.95 && v < 1), 'divné zpomalení ' + w.grip); const sun = w.sun[0] / w.sun[1], dry = w.sun[2] / w.sun[3]; ok(sun < dry * 0.75, 'při dešti nesvítí méně slunce ' + sun + ' / ' + dry);
   // 2. vzhled: skoky z Nastavení, postupné překreslení
-  await p.click('#mn'); await p.waitForTimeout(100); await go('Nastavení'); const seen = [];
+  await p.click('#mn'); await p.waitForTimeout(100); await openSet(p); const seen = [];
   for (let i = 0; i < 4; i++) {
-    seen.push((await go('Skočit na: ')).split(': ')[1]); const r = await p.evaluate(async () => { SET.weather = false; R.draw(); const first = R.groundStats(), n = await settle(); return { key: S.look.key, first: first.waiting, n, left: R.groundStats().waiting, px: R.groundStats().pixels, col: white() }; });
+    seen.push(await p.evaluate(() => { document.querySelector('#set [data-g=test]').click(); const r = document.querySelector('#set [data-s=jump]'), t = r.querySelector('.name').textContent; r.querySelector('button').click(); return t.split(': ')[1]; })); const r = await p.evaluate(async () => { SET.weather = false; R.draw(); const first = R.groundStats(), n = await settle(); return { key: S.look.key, first: first.waiting, n, left: R.groundStats().waiting, px: R.groundStats().pixels, col: white() }; });
     ok(!r.left, 'překreslení období neskončilo'); if (i) ok(r.first > 1, 'celá mapa se překreslila naráz (' + seen[i] + ')'); const snow = /3$/.test(r.key); ok(snow === (seen[i] === 'zima'), 'špatný vzhled ' + seen[i] + ' ' + r.key); ok(snow ? r.col[0] > 0.5 && r.col[1] < 0.1 : r.col[1] > 0.5 && r.col[0] < 0.2, 'barvy ' + seen[i] + ' ' + r.col); ok(r.px < 9e6, 'mezipaměť ' + r.px);
-    if (OUT) { await p.evaluate(() => { document.getElementById('menu').style.visibility = 'hidden'; }); await p.screenshot({ path: OUT + '/obdobi-' + seen[i] + '.png' }); await p.evaluate(() => { document.getElementById('menu').style.visibility = ''; }); }
+    if (OUT) { await p.evaluate(() => { ['menu', 'set'].forEach(i => { document.getElementById(i).style.visibility = 'hidden'; }); }); await p.screenshot({ path: OUT + '/obdobi-' + seen[i] + '.png' }); await p.evaluate(() => { ['menu', 'set'].forEach(i => { document.getElementById(i).style.visibility = ''; }); }); }
   }
   ok([...seen].sort().join() === 'jaro,léto,podzim,zima', 'skoky ' + seen);
-  await p.evaluate(() => { SET.weather = true; }); await go('Skočit na sněžení'); ok(await p.evaluate(() => W.snowfallNow() > 0.7 && W.roadGrip() < 0.95), 'skok na sněžení'); await go('Roční období:'); ok(await p.evaluate(async () => { await settle(); return S.look.key === 'summer0' && white()[1] > 0.5; }), 'vypnuté období není léto'); await go('Roční období:');
-  await go('Skočit na déšť'); ok(await p.evaluate(() => W.rainNow() > 0.7), 'skok na déšť'); ok(/zapnuto/.test(await go('Počasí na obrazovce')), 'chybí přepínač počasí'); await go('Počasí na obrazovce');
+  await p.evaluate(() => { SET.weather = true; }); await setting(p, 'test', 'snow'); ok(await p.evaluate(() => W.snowfallNow() > 0.7 && W.roadGrip() < 0.95), 'skok na sněžení'); await setting(p, 'obraz', 'seasons'); ok(await p.evaluate(async () => { await settle(); return S.look.key === 'summer0' && white()[1] > 0.5; }), 'vypnuté období není léto'); await setting(p, 'obraz', 'seasons');
+  await setting(p, 'test', 'rain'); ok(await p.evaluate(() => W.rainNow() > 0.7), 'skok na déšť'); ok(await setting(p, 'obraz', 'weather') === false, 'chybí přepínač počasí'); await setting(p, 'obraz', 'weather');
   // 3. všechny stupně, kvality a přiblížení bez chyb; auta jsou na sněhu pomalejší, vlaky ne
   await p.evaluate(async () => { const { cam } = await M('camera'); for (const q of ['low', 'high']) { SET.quality = q; R.resize(); for (const z of [0.6, 2.2, 7]) { cam.z = z; cam.x = 422 - 40 * z; cam.y = 195 - 600 * z; for (const d of [320, 330, 345, 370, 415, 420, 460, 520, 640, 660]) { st.day = 720 + d; R.draw(); R.draw(); } } } SET.quality = 'medium'; R.resize(); });
   const cab = await p.evaluate(async () => { document.getElementById('menu').style.display = 'none'; const C = await M('cabview'), d = st.depots.find(q => !q.rail); st.day = 730; T.buyBus(d); const k = st.trucks[st.trucks.length - 1]; T.resolveOrders(k); T.dispatchTruck(k); for (let i = 0; i < 260; i++) L.simStep(); C.openCab(k); const t = []; for (const q of [730, 1000, 840]) { st.day = q; await wait(1200); t.push(+C.cabCost.toFixed(1)); } C.closeCab(); return t; });

@@ -2,27 +2,23 @@
 // Výběr nové hry a kopie z 2D mapy jsou v hlavním menu (src/menu.js), sem se hráč dostane adresou svet.html?…
 import { openJobWindow } from '../../src/jobui.js';
 import { czk } from '../../src/currency.js';
-import { sizeName, N, INFLATION, RUNNING, BREAKDOWNS, HOLES } from '../../src/config.js';
+import { sizeName, N } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { saveGame, slotInfo, SLOTS, gameText } from '../../src/saves.js';
 import { carry, placeName, PLACES, rawOf } from '../../src/gamelist.js';
 import { downloadGame, shareGame, canShare, pickGame } from '../../src/savefile.js';
 import { settings, saveSettings } from '../../src/settings.js';
-import { syncPrices } from '../../src/economy.js';
-import { initPhone, goFull, fullButton, setFull, awake, canInstall, install } from '../../src/phone.js';
+import { initPhone, goFull, fullButton } from '../../src/phone.js';
 import { initIntro, wantsIntro, showIntro } from '../../src/intro.js';
-import { formatDate } from '../../src/interface.js';
-import { soundRows } from '../../src/sound.js';
-import { musicRows } from '../../src/music.js';
-import { TEST_SIZE, isTestWorld, seasonName, jumpSeason, jumpWeather } from '../../src/testworld.js';
-import { weatherInfo } from '../../src/weather.js';
+import { formatDate, extraTab } from '../../src/interface.js';
+import { openSettings } from '../../src/settingsui.js';
+import { TEST_SIZE } from '../../src/testworld.js';
 import { start, view, keepView, applyQuality } from './main.js';
 import { syncSeason } from './season.js';
 import { el, open, close, list, hint } from './ui.js';
 import { openGuide, openPaper } from './press.js';
-import { news } from './ops.js';
+import { news, closePanels } from './ops.js';
 import { riding } from './ride.js';
-import { MODES, nextMode } from './gridview.js';
 
 const HOME = '../', play = () => { close(); state.paused = false; }, FULL = 'Úložiště prohlížeče je plné nebo zakázané. Co v pozici bylo, zůstalo beze změny. ';
 const about = i => { const s = slotInfo(i); return s.empty ? 'prázdná' : s.old ? 'stará hra, nejde nahrát' : formatDate(s.day, s.startYear) + ' · ' + sizeName(s.size, s.sizeY); };
@@ -44,7 +40,7 @@ export function to2d() { state.paused = true; keepGame(); if (carry(gameText()))
 // ---------- pauza ----------
 export function showMenu(note) {
   state.paused = true;
-  open('Pozastaveno', note || '', w => list(w, [['▶ Pokračovat', play, false, true], ['📦 Zakázky', () => { play(); openJobWindow(null); }], ['💾 Uložit hru' + (state.stress ? ' (zkouška se neukládá)' : ''), () => showSave(), !!state.stress], ['📂 Nahrát hru', () => showLoad()], ['⚙️ Nastavení', () => showSet()], ['❓ Nápověda', openGuide], ['📰 Archiv novin', openPaper], ['📜 Zprávy (' + news.length + ')', showNews, !news.length], ['🚂 Nová hra', () => leave(HOME + '?nova')], ['🏠 Hlavní menu', () => leave()], ['🚪 Ukončit hru', () => leave(HOME + '?konec')]]));
+  open('Pauza', note || '', w => { w.classList.add('side'); list(w, [['▶ Pokračovat', play, false, true], ['Uložit hru' + (state.stress ? ' (zkouška se neukládá)' : ''), () => showSave(), !!state.stress], ['Nahrát hru', () => showLoad()], ['Nastavení', showSet], ['Nápověda', openGuide], ['Hlavní menu', () => leave()]]); });
 }
 function showSave(note) {
   const put = i => showSave(saveGame(i) ? 'Uloženo do pozice ' + i + '.' : 'Uložení se nepodařilo. ' + FULL + 'Použij Uložit do souboru, nebo v hlavním menu → Uložené hry smaž 3D pozici, kterou nepotřebuješ.');
@@ -73,42 +69,25 @@ function firstSteps() {
 }
 
 // ---------- nastavení ----------
-const Q = { low: 'nízká', medium: 'střední', high: 'vysoká' }, NEWS = { full: ['vždy ukázat', 'notice'], notice: ['jen upozornění', 'off'], off: ['vypnuto', 'full'] }, COSTS = { low: 'medium', medium: 'high', high: 'low' }, INFL = { off: 'low', low: 'mid', mid: 'high', high: 'off' };
-const after = (all, k) => { const l = Object.keys(all); return l[(l.indexOf(k) + 1) % l.length]; };
-function showSet() {
-  const set = f => () => { f(); saveSettings(); showSet(); }, n = NEWS[settings.news] ? settings.news : 'notice';
-  open('Nastavení', '', w => list(w, [
-    ['Kvalita: ' + (view.fixed ? '' : 'automaticky, teď ') + Q[view.quality], () => { if (!view.fixed) { view.fixed = true; view.quality = 'low'; } else if (view.quality === 'high') { view.fixed = false; view.quality = 'medium'; } else view.quality = view.quality === 'low' ? 'medium' : 'high'; applyQuality(); keepView(); showSet(); }],
-    ['🔊 Zvuk, hudba a počasí', showAmbient], ['Automatické ukládání: ' + (settings.autosave === false ? 'vypnuto' : 'každý rok'), set(() => { settings.autosave = settings.autosave === false; })], ['Noviny: ' + NEWS[n][0], set(() => { settings.news = NEWS[n][1]; })],
-    ['⚙️ Náklady, poruchy a nehody', showRules], ['Celá obrazovka: ' + (settings.fullscreen ? 'zapnuta' : 'vypnuta'), set(() => setFull(!settings.fullscreen))], ['Nezhasínat displej: ' + (settings.awake === false ? 'vypnuto' : 'zapnuto'), set(() => { settings.awake = settings.awake === false; awake.check(); })], ...(canInstall() ? [['📲 Přidat hru na plochu', set(install)]] : []),
-    ['Úspora baterie: ' + (view.eco ? 'zapnuta (30 snímků)' : 'vypnuta'), () => { view.eco = !view.eco; keepView(); showSet(); }], ['Ukazatel výkonu: ' + (view.fps ? 'zapnut' : 'vypnut'), () => { view.fps = !view.fps; keepView(); showSet(); }], ['Mřížka terénu: ' + (MODES[view.grid] || MODES.build), () => { view.grid = nextMode(view.grid); keepView(); showSet(); }], ['Bubliny s částkami: ' + (settings.pops === false ? 'vypnuty' : 'zapnuty'), set(() => { settings.pops = settings.pops === false; })], ['Názvy zastávek: ' + (settings.stopNames === false ? 'vypnuty' : 'zapnuty'), set(() => { settings.stopNames = settings.stopNames === false; })], ['🆕 Co je nového a o hře', showLog], ['🗺️ Přejít s touhle hrou na 2D mapu', to2d], ['Zpět', () => showMenu(), false, true]]));
+// Okno Nastavení je společné s hlavním menu (src/settingsui.js).
+export function showSet() {
+  openSettings({ view, inGame: true, changed: k => { keepView(); if (k === 'quality') applyQuality(); syncSeason(); state.hudDirty = true; }, closed: () => showMenu(), to2d });
 }
-// Pravidla hospodaření mají vlastní okno, ať se Nastavení vejde na nízký telefon.
-function showRules() {
-  const set = f => () => { f(); saveSettings(); showRules(); }, c = RUNNING[settings.costs] ? settings.costs : 'medium', f = INFLATION[settings.inflation] ? settings.inflation : 'mid';
-  open('Náklady, poruchy a nehody', '', w => list(w, [
-    ['Provozní náklady: ' + RUNNING[c].name, set(() => { settings.costs = COSTS[c]; })], ['Inflace cen: ' + INFLATION[f].name, set(() => { settings.inflation = INFL[f]; syncPrices(); })], ['Poruchy vozidel: ' + (BREAKDOWNS[settings.breakdowns] || BREAKDOWNS.low).name, set(() => { settings.breakdowns = after(BREAKDOWNS, settings.breakdowns); })], ['Výmoly: ' + (HOLES[settings.holes] || HOLES.low).name, set(() => { settings.holes = after(HOLES, settings.holes); })], ['Nehody letadel: ' + (settings.crashDamage === false ? 'bezpečný režim' : 'se škodami'), set(() => { settings.crashDamage = settings.crashDamage === false; })],
-    ['Zpět', () => showSet(), false, true]]));
+// Zakázky, noviny a zprávy: záložka v Přehledu (📊).
+function newsTab(p) {
+  const row = document.createElement('div'), box = document.createElement('div'), b = (t, f) => { const q = document.createElement('button'); q.textContent = t; q.onclick = () => { closePanels(); f(); }; row.append(q); }; row.className = 'tabs'; box.className = 'full msgs';
+  b('📦 Zakázky', () => openJobWindow(null)); b('📰 Archiv novin', openPaper); box.innerHTML = news.length ? news.map(([t, m]) => '<p><b>' + t + '</b><br>' + m + '</p>').join('') : '<small>Zatím žádné zprávy. Objeví se tu, co ti hra během hraní napsala.</small>'; p.append(row, box);
 }
-function showAbout() { import('../../src/credits.js').then(m => open('O hře a zdroje', '', w => { const d = document.createElement('div'); d.className = 'news about'; d.innerHTML = m.ABOUT; w.append(d); list(w, [['Zpět', () => showSet()]]); })).catch(() => hint('Nepodařilo se to načíst. Zkontroluj připojení.')); }
-function showLog() { import('../../src/changelog.js').then(m => open('Co je nového', 'Verze ' + m.GAME_VERSION, w => { const d = document.createElement('div'); d.className = 'news'; d.innerHTML = m.CHANGELOG.slice(0, 25).map(e => '<p><b>v' + e.v + ' – ' + e.name + '</b> ' + (e.d || '') + '</p><ul>' + e.items.map(i => '<li>' + i + '</li>').join('') + '</ul>').join(''); w.append(d); list(w, [['ℹ️ O hře a zdroje', showAbout], ['Zpět', () => showSet()]]); })).catch(() => hint('Nepodařilo se to načíst. Zkontroluj připojení.')); }
-// Zvuk, hudba a počasí: stejné řádky a stejné nastavení jako ve 2D (src/settings.js).
-function showAmbient() {
-  const again = showAmbient, flip = k => () => { settings[k] = settings[k] === false; saveSettings(); syncSeason(); again(); }, on = k => settings[k] === false ? 'vypnuto' : 'zapnuto', jump = f => () => { f(); syncSeason(); state.hudDirty = true; again(); };
-  open('Zvuk, hudba a počasí', 'Dnes je ve hře: ' + weatherInfo().text + '. Zvuk provozu je slyšet, když hra běží; čím výš je kamera, tím je tišší.', w => list(w, [...soundRows(again), ...musicRows(again), ['Počasí na obrazovce: ' + on('weather'), flip('weather')], ['Roční období: ' + on('seasons'), flip('seasons')],
-    ...(isTestWorld() ? [['🧪 Skočit na: ' + seasonName(), jump(jumpSeason)], ['🧪 Skočit na déšť', jump(() => jumpWeather(false))], ['🧪 Skočit na sněžení', jump(() => jumpWeather(true))]] : []), ['Zpět', () => showSet(), false, true]]));
-}
-function showNews() { open('Zprávy', '', w => { const d = document.createElement('div'); d.className = 'news'; d.innerHTML = news.map(([t, m]) => '<p><b>' + t + '</b><br>' + m + '</p>').join(''); w.append(d); list(w, [['Zpět', () => showMenu()]]); }); }
 
 // ---------- pomalý telefon: jednou za život prohlížeče malá nabídka dole, hra běží dál ----------
 export function offer2d() {
   if (state.stress || view.asked || document.hidden || riding() || !el('ov').hidden || el('slow')) return; view.asked = true; keepView();
   hint(''); const d = document.createElement('div'); d.id = 'slow'; d.innerHTML = '<span><b>Jede to trhaně?</b> Tenhle telefon 3D svět těžko stíhá. Stejnou hru můžeš hrát na jednodušší 2D mapě.</span>'; const b = (t, f) => { const q = document.createElement('button'); q.textContent = t; q.onclick = () => { d.remove(); f(); }; d.append(q); };
-  b('Zkusit 2D', to2d); b('Zůstat ve 3D', () => hint('Dobře. Na 2D mapu můžeš přejít kdykoli: ☰ → Nastavení.')); document.body.append(d);
+  b('Zkusit 2D', to2d); b('Zůstat ve 3D', () => hint('Dobře. Na 2D mapu můžeš přejít kdykoli: ☰ → Nastavení → O hře.')); document.body.append(d);
 }
 
 export function initMenu3(byMenu) {
-  el('menuB').onclick = () => showMenu();
+  el('menuB').onclick = () => showMenu(); extraTab.key = 'news'; extraTab.name = '📰 Zprávy'; extraTab.draw = newsTab;   // záložka Přehledu
   document.addEventListener('visibilitychange', () => { if (document.hidden && view.ready) keepGame(); }); addEventListener('pagehide', () => { if (view.ready) keepGame(); });
   initPhone({ game: () => view.ready, full: byMenu }); if (byMenu) addEventListener('pointerup', () => goFull(), { once: true }); initIntro(false, introDone); fullButton(b => el('top').append(b));   // první kliknutí myší; dotyky hlídá phone.js pořád
 }

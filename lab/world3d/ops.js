@@ -34,7 +34,7 @@ import { inM, M, groundY, rideY, surfaceY } from './land.js';
 
 const el = id => document.getElementById(id), PANELS = ['lp', 'fp', 'tp', 'bp', 'hp'];
 let pick = null, line = null, ring = null, key = '', tags = [];   // pick = právě se klepnutím vybírá zastávka trasy { k, i, add: vložit novou na místo i, jinak změnit i-tou }
-export const news = [];   // poslední zprávy ze simulace (☰ → Zprávy)
+export const news = [];   // poslední zprávy ze simulace (Přehled → Zprávy)
 
 // ---------- klepnutí do světa ----------
 // Co bylo pod prstem ve chvíli dotyku: než se prst zvedne, vozidlo popojede.

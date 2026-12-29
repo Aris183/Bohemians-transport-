@@ -468,13 +468,14 @@ function drawTruck(k) {
 }
 
 // Přehled všech vozidel (jako seznam vozidel v OpenTTD): filtr podle druhu, řazení, stav, stáří a zisk; „Najít“ přesune mapu k vozidlu.
+export const extraTab = {};   // záložka navíc ve 3D světě { key, name, draw(p) } (lab/world3d/menu3.js)
 let fleetFilter = 'all', fleetSort = 'id', fleetAt = 0, fleetView = 'cars';
 const FLEET_KINDS = { all: ['Vše', () => true], truck: ['🚚 Nákladní', k => !k.ship && !isTrain(k) && !isBus(k) && !isMail(k)], bus: ['🚌 Autobusy', k => isBus(k) && !k.heli && !k.ship], heli: ['🚁 Vrtulníky', k => !!k.heli], ship: ['🚢 Lodě', k => !!k.ship], mail: ['✉️ Pošta', isMail], train: ['🚂 Vlaky', isTrain] };
 const vehIcon = k => k.heli ? '🚁' : k.air ? '✈️' : k.ship ? '🚢' : isTrain(k) ? '🚂' : isBus(k) ? '🚌' : isMail(k) ? '✉️' : isPlanks(k) ? '🚛' : '🚚';
 const profitOf = k => (k.earned || 0) - (k.costs || 0);
 function viewTabs(p) {
   const t = h('div', '', 'tabs');
-  [['cars', '🚚 Vozidla'], ['money', '💶 Finance'], ['firm', '🏢 Firma a sídlo'], ['rivals', '⚔️ Konkurence']].forEach(([key, name]) => { const b = btn(name, () => { fleetView = key; closeFirmEdit(); showFleet(); }); if (key === fleetView) b.className = 'on'; t.appendChild(b); });
+  [['cars', '🚚 Vozidla'], ['money', '💶 Finance'], ['firm', '🏢 Firma a sídlo'], ['rivals', '⚔️ Konkurence'], ...(extraTab.key ? [[extraTab.key, extraTab.name]] : [])].forEach(([key, name]) => { const b = btn(name, () => { fleetView = key; closeFirmEdit(); showFleet(); }); if (key === fleetView) b.className = 'on'; t.appendChild(b); });
   p.appendChild(t);
 }
 // Výhled nad účetní knihou: co se zaplatí příští měsíc a za co, jak dlouho vydrží peníze, která vozidla prodělávají (outlook.js).
@@ -526,6 +527,7 @@ function drawFleet() {
   p.replaceChildren(); viewTabs(p);
   if (fleetView === 'firm') { showFirm(p, firmUi(showFleet, () => { const q = state.firm.hq; openPanel('info', q); page.show(q.x + 0.5, q.y + 0.5); state.redraw = true; })); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; return; }
   if (fleetView === 'rivals') { showRivals(p, { h, btn, say, refresh: () => { refreshHud(); showFleet(); }, show: q => { openPanel('info', q); page.show(q.x + 1, q.y + 1); state.redraw = true; } }); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; return; }
+  if (extraTab.key && fleetView === extraTab.key) { extraTab.draw(p); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; return; }
   if (fleetView === 'money') { showMoney(p); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; return; }
   const all = state.trucks.filter(k => !k.fun && !k.co), list = all.filter(FLEET_KINDS[fleetFilter][1]);
   list.sort(fleetSort === 'month' ? (a, b) => (a.m1 ?? 0) - (b.m1 ?? 0) : fleetSort === 'profit' ? (a, b) => profitOf(b) - profitOf(a) : fleetSort === 'age' ? (a, b) => (a.built || 0) - (b.built || 0) : (a, b) => a.id - b.id);

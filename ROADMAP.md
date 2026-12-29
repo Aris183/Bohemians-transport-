@@ -8,6 +8,9 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 
 ## 1. Hotovo (co hra dnes umí)
 
+### Menu a nastavení
+- **Jednotné okno Nastavení a kratší pauza (0.264):** `src/settingsui.js`, `settings.css`. *Další krok:* hlavní menu a Nová hra (Příběh na velkém Československu bez variant, Volná hra; u map Česko, Slovensko a Československo pevná velikost a města) a skrytý Testovací svět.
+
 ### Mapa a svět
 - Náhodná mapa ze šumu: tráva, les, voda. Každá mapa má semínko (`seed`).
 - **Velikost mapy** se volí v Nové hře: 64 × 64, 128 × 128 (výchozí), 256 × 256, 512 × 512 (0.183) nebo na zkoušku 1024 × 1024. Počet dvojic lesní těžba + pila roste s plochou (1 / 4 / 16).
