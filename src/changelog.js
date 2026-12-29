@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.268', d: '29. 12. 2026', name: 'Nová ikona', items: [
+    'Hra má novou ikonu ve stylu starého cestovního plakátu: parní lokomotiva, náklaďák, loď, dvouplošník a věže Prahy.',
+    'Kdo má hru přidanou na ploše telefonu, uvidí novou ikonu až po chvíli, telefon si ji obnovuje sám.',
+  ] },
   { v: '0.267', d: '29. 12. 2026', name: 'Praha v hlavním menu', items: [
     'Na pozadí hlavního menu je nový záběr z pokročilé hry: rozrostlá <b>Praha</b> s Hradem a Týnem, nádraží s vlakem, letiště s letadly a autobusy.',
   ] },

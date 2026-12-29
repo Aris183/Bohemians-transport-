@@ -11,6 +11,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ### Menu a nastavení
 - **Jednotné okno Nastavení a kratší pauza (0.264):** `src/settingsui.js`, `settings.css`. 
 - **Hlavní menu a Nová hra (0.265):** Příběh jen na Československu (období se odemykají dohráním), Volná hra s mapou Náhodná / Česko / Československo. 
+- **Nová ikona (0.268):** `icon.svg` (vlastní kresba v sépiových odstínech: lokomotiva, náklaďák, loď, dvouplošník, věže Prahy). Pro Google Play bude potřeba ještě převod do PNG 512 × 512.
 - **Praha v hlavním menu (0.267):** nový snímek `menu.webp` z pokročilé hry, scénu staví `tools/pozadi-menu.js`. Později možná i pohyblivé pozadí.
 - **Slovensko a větší Česko (0.266):** `skdata.js` (1024 × 512) a `cesko2data.js` (1024 × 1024), náhodná mapa jen 256, 512 a 1024, volba Sabotáž zrušená (sabotáž je pořád povolená).
 

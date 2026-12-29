@@ -1,13 +1,48 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7db4dc"/><stop offset="1" stop-color="#dcebf1"/></linearGradient></defs>
-  <rect width="512" height="512" fill="url(#s)"/>
-  <path d="M0 268q90-70 190-34t170-14 152 10v282H0z" fill="#6f9d5b"/>
-  <path d="M0 330q140-50 270-16t242-22v220H0z" fill="#4f8244"/>
-  <rect y="386" width="512" height="126" fill="#8b7c66"/><path d="M0 396h512M0 436h512" stroke="#4a4038" stroke-width="10"/>
-  <g fill="#c9ced2"><circle cx="150" cy="122" r="26"/><circle cx="190" cy="98" r="32"/><circle cx="240" cy="84" r="24"/></g>
-  <path d="M130 196l-14-44h56l-14 44z" fill="#23282b"/><path d="M118 196h180v98H118q-24 0-24-49t24-49z" fill="#2c3337"/>
-  <path d="M196 196q0-28 22-28t22 28z" fill="#e2b23c"/><path d="M160 196v98M256 196v98" stroke="#e2b23c" stroke-width="7"/>
-  <path d="M294 150h122v154H294z" fill="#a83a2c"/><path d="M280 132h150v22H280z" fill="#23282b"/><path d="M316 172h78v54h-78z" fill="#bfe0ee"/>
-  <path d="M88 294h330v34H88z" fill="#a83a2c"/><path d="M88 328l-34 48h52z" fill="#23282b"/><circle cx="102" cy="232" r="13" fill="#ffe9a8"/>
-  <g fill="#23282b" stroke="#c0392b" stroke-width="10"><circle cx="164" cy="346" r="36"/><circle cx="256" cy="346" r="36"/><circle cx="352" cy="346" r="36"/></g><path d="M164 356h188" stroke="#c9ced2" stroke-width="10" stroke-linecap="round"/>
+<defs>
+<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8743f"/><stop offset=".3" stop-color="#d9a762"/><stop offset=".58" stop-color="#f7e3b4"/></linearGradient>
+<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a5834a"/><stop offset="1" stop-color="#5d4122"/></linearGradient>
+<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cdb98a"/><stop offset="1" stop-color="#7f7350"/></linearGradient>
+<linearGradient id="k" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b5140"/><stop offset=".5" stop-color="#3a2a20"/><stop offset="1" stop-color="#201610"/></linearGradient>
+<radialGradient id="l"><stop offset="0" stop-color="#fffbe6"/><stop offset=".45" stop-color="#ffe9a6"/><stop offset="1" stop-color="#eeb54e"/></radialGradient>
+<radialGradient id="h"><stop offset="0" stop-color="#fff3c4" stop-opacity=".8"/><stop offset="1" stop-color="#ffe09a" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="512" height="512" fill="url(#s)"/>
+<circle cx="256" cy="210" r="140" fill="#fff2cc" opacity=".6"/>
+<!-- Hrad -->
+<g fill="#8a5a38"><path d="M0 320V238h28v-16h20v-34l10-26 10 26v24h12v-74l15-52 15 52v22h8v-22l15-52 15 52v182z"/><path d="M352 320V160h5v-14l8-10 11-34 11 34 8 10v14h5v48h30v-20l14-26 14 26v38h26v18h28v94z"/></g>
+<path d="M0 296q130-30 256-10t256-6v232H0z" fill="url(#g)"/>
+<!-- řeka -->
+<path d="M300 302q100-18 212-12v144q-90-34-130-62-30-26-82-70z" fill="url(#w)"/>
+<path d="M392 372h48M436 392h50M404 312h30" stroke="#f3e2b5" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+<!-- silnice -->
+<path d="M0 372q90-8 190 6v34Q90 398 0 408z" fill="#4c3724"/><path d="M8 391q80-7 170 4" stroke="#e7cf99" stroke-width="4" stroke-dasharray="20 14" fill="none"/>
+<!-- koleje -->
+<path d="M206 330h100l106 182H100z" fill="#a68b63"/>
+<g fill="#4c3522"><path d="M160 402h192l10 18H150zM140 440h232l12 21H128zM117 482h278l16 30H100z"/></g>
+<path d="M196 392h20l-40 120h-34zM316 392h-20l40 120h34z" fill="#f1e2bf"/>
+<!-- loď -->
+<g><path d="M396 268h16v-22h14v22h12z" fill="#8f3b24"/><path d="M412 246h14v8h-14z" fill="#33241a"/><path d="M382 292h74v-24h-70z" fill="#fff3d3"/><path d="M364 290h128q-6 32-22 44h-90q-12-18-16-44z" fill="#4a3021"/><path d="M371 314h111q-4 12-12 20h-90q-6-9-9-20z" fill="#8f3b24"/><g fill="#5d4122"><circle cx="398" cy="280" r="5"/><circle cx="416" cy="280" r="5"/><circle cx="434" cy="280" r="5"/></g><path d="M484 290v-40" stroke="#4a3021" stroke-width="4"/><path d="M483 252l-22 7 22 8z" fill="#8f3b24"/></g>
+<!-- náklaďák -->
+<g transform="translate(5 88) scale(.77)"><path d="M22 318h70v52H22z" fill="#c79a55"/><path d="M22 336h70M22 353h70" stroke="#8b6432" stroke-width="4"/><path d="M96 312h30l8 28h20q6 2 6 10v24H96z" fill="#8f3b24"/><path d="M104 320h17l5 20h-22z" fill="#fff3d3"/><path d="M18 368h144v10H18z" fill="#33241a"/><circle cx="158" cy="356" r="6" fill="#ffe9a6"/><g fill="#2b1e15" stroke="#e7cf99" stroke-width="5"><circle cx="46" cy="380" r="15"/><circle cx="132" cy="380" r="15"/></g></g>
+<!-- kouř a letadlo -->
+<g fill="#fff6df" transform="translate(-4 34)"><circle cx="264" cy="118" r="22"/><circle cx="288" cy="94" r="28"/><circle cx="324" cy="78" r="31"/><circle cx="362" cy="74" r="23"/><circle cx="311" cy="104" r="22"/></g>
+<g transform="translate(168 74) rotate(-10)"><path d="M-54-24q10-5 16 3l8 12 72-3q12 1 14 8 0 8-14 10l-66 1q-20-1-30-14z" fill="#8f3b24"/><path d="M-60-8h26v6h-24z" fill="#fff6df"/><path d="M-14-28l4 40M22-28l4 40" stroke="#4a3021" stroke-width="4"/><rect x="-24" y="-34" width="62" height="9" rx="4" fill="#fff6df"/><rect x="-20" y="7" width="58" height="9" rx="4" fill="#fff6df"/><circle cx="16" cy="25" r="6" fill="#33241a"/><path d="M59-22v44" stroke="#4a3021" stroke-width="5" stroke-linecap="round"/></g>
+<!-- lokomotiva -->
+<g transform="translate(256 436) scale(.86) translate(-256 -436)">
+<ellipse cx="256" cy="440" rx="142" ry="17" fill="#20150d" opacity=".5"/>
+<rect x="134" y="190" width="244" height="130" rx="16" fill="#2b1e15"/>
+<path d="M126 196q130-46 260 0v16H126z" fill="#8f3b24"/>
+<rect x="150" y="222" width="42" height="46" rx="6" fill="#ffe3a0"/><rect x="320" y="222" width="42" height="46" rx="6" fill="#ffe3a0"/>
+<path d="M230 128h52l-5 48h-42z" fill="#2b1e15"/><rect x="222" y="118" width="68" height="16" rx="6" fill="#543d2c"/>
+<rect x="116" y="318" width="280" height="22" rx="6" fill="#d9ab58"/>
+<circle cx="256" cy="262" r="98" fill="#1c130c"/><circle cx="256" cy="262" r="92" fill="url(#k)"/>
+<circle cx="256" cy="262" r="68" fill="none" stroke="#d9ab58" stroke-width="7"/>
+<path d="M194 250h124M194 274h124" stroke="#1c130c" stroke-width="9" stroke-linecap="round"/><circle cx="256" cy="262" r="14" fill="#d9ab58"/>
+<rect x="104" y="338" width="304" height="58" rx="10" fill="#a54429"/><rect x="104" y="338" width="304" height="12" rx="6" fill="#c9653f"/>
+<path d="M140 396h232l-30 40H170z" fill="#6f2c1a"/><path d="M196 398l-10 36M226 398l-5 36M256 398v36M286 398l5 36M316 398l10 36" stroke="#42190e" stroke-width="7"/>
+<g fill="#3a2a20"><circle cx="158" cy="372" r="17"/><circle cx="354" cy="372" r="17"/></g><g fill="#d8c49a"><circle cx="158" cy="372" r="10"/><circle cx="354" cy="372" r="10"/></g>
+<circle cx="150" cy="318" r="54" fill="url(#h)"/><circle cx="362" cy="318" r="54" fill="url(#h)"/><circle cx="256" cy="176" r="50" fill="url(#h)"/>
+<g stroke="#d9ab58" stroke-width="6" fill="url(#l)"><circle cx="150" cy="318" r="23"/><circle cx="362" cy="318" r="23"/><circle cx="256" cy="178" r="20"/></g>
+</g>
 </svg>
