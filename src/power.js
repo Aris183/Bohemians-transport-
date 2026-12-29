@@ -45,10 +45,16 @@ export const locoMW = k => Math.round(locoOf(k).power * POWER.loco * 10) / 10;  
 let cache = null, steps = 0, warned = -999;
 export const touchPower = () => { cache = null; };   // zavolej po každé změně troleje, vedení a měníren
 const occupied = (x, y) => !!(state.bld[y][x] || state.road[y][x] || state.rail[y][x] || state.bridge[y][x]);
-function signature() {   // otisk všeho, na čem sítě a poloha stožárů závisí
-  let h = N + (NY - N) * 65536;
+// Na velké mapě se pole procházejí po kouskách během 20 kroků (scan), aby se hra jednou za vteřinu nezastavila.
+let scan = null;   // rozdělaný otisk { ref: sítě, ke kterým patří, y: další řádek, h }
+const START = () => N + (NY - N) * 65536;
+function rows(h, from, to) {
   const add = v => { h = Math.imul(h ^ v, 16777619); };
-  for (let y = 0; y < NY; y++) { const w = state.wire[y], l = state.pline[y]; for (let x = 0; x < N; x++) if (w[x] || l[x]) add((y * N + x) * 64 + (w[x] ? 1 : 0) + 2 * l[x] + (l[x] && occupied(x, y) ? 32 : 0)); }
+  for (let y = from; y < to; y++) { const w = state.wire[y], l = state.pline[y]; for (let x = 0; x < N; x++) if (w[x] || l[x]) add((y * N + x) * 64 + (w[x] ? 1 : 0) + 2 * l[x] + (l[x] && occupied(x, y) ? 32 : 0)); }
+  return h;
+}
+function signature(h = rows(START(), 0, NY)) {   // otisk všeho, na čem sítě a poloha stožárů závisí; h = hotová část za pole mapy
+  const add = v => { h = Math.imul(h ^ v, 16777619); };
   state.subs.forEach(s => add(s.y * N + s.x + 7e6)); state.exports.forEach(s => add(s.y * N + s.x + 9e6)); plantList().forEach(p => add(p.y * N + p.x + 8e6)); state.renew.forEach(r => add(r.y * N + r.x + 4e6)); state.towns.forEach(t => add(t.id + 6e6)); state.depots.forEach(d => { if (!d.rail && !d.air) add(d.y * N + d.x + 3e6); }); Object.keys(POWER_USE).forEach(k => add((state.inds[k] || []).length + 5e6));
   return h;
 }
@@ -103,10 +109,13 @@ function measure() {
     if (i.level !== 'ok' && was === 'ok' && i.moving && state.powerRule && Math.abs(state.day - warned) > 60) { warned = state.day; notify(i.level === 'weak' ? '⚡ <b>Málo proudu:</b> ' + whyWeak(i) + '. Elektrické vlaky v této síti jedou jen na půl rychlosti.' : '⚡ <b>Výpadek proudu:</b> ' + whyWeak(i) + '. Elektrické vlaky v této síti dojedou pomalu do nádraží a počkají.'); }
   });
 }
+const BIG = 250000;   // od kolika polí se otisk počítá po kouskách
+function scanStep(to = Math.ceil(NY / 19)) { const net = powerNet(); if (!scan || scan.ref !== net) scan = { ref: net, y: 0, h: START() }; const end = Math.min(NY, scan.y + to); scan.h = rows(scan.h, scan.y, end); scan.y = end; }
+function scanEnd() { scanStep(NY); const h = scan.h; scan = null; return h; }   // zbytek mapy (po stavbě vedení se začíná znovu) a konec
 // Volá se po každém kroku vozidel; počítá jen jednou za 20 kroků (1 s při ×1).
 export function powerStep() {
-  if (++steps % 20) return;
-  if (powerNet().sig !== signature()) build(); else measure();
+  const big = N * NY > BIG; if (++steps % 20) { if (big) scanStep(); return; }
+  if (powerNet().sig !== signature(big ? scanEnd() : undefined)) build(); else measure();
   cache.islands.forEach(i => { if (i.stores.length) runStores(i.stores, i.give, i.take); i.plants.forEach(p => { if (green(p)) p.mwh = Math.round((p.mwh + plantMW(p)) * 1000) / 1000; }); });
   Object.keys(POWER_USE).forEach(k => (state.inds[k] || []).forEach(m => { if (m.work > 0) m.work--; }));
   state.trucks.forEach(k => { if (k.bat !== undefined && !k.out) { const i = cache.termAt(k.home); chargeStep(k, i && i.chNeed ? i.chUsed / i.chNeed : 0); } });

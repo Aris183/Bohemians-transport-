@@ -83,7 +83,9 @@ export const CASTLES = {
 };
 export const sightDef = s => SIGHTS[s.k] || CASTLES[s.k];
 export const isCastle = s => !!s && !!CASTLES[s.k];
-export const castles = () => (state.sights || []).filter(isCastle);
+// Ptá se na ně každá zastávka při každém výpočtu, proto se seznam skládá znovu, jen když přibyla nebo ubyla stavba.
+let castleList = [], castleKey = [null, 0, null];
+export function castles() { const l = state.sights || [], n = l.length, last = l[n - 1]; if (castleKey[0] !== l || castleKey[1] !== n || castleKey[2] !== last) { castleKey = [l, n, last]; castleList = l.filter(isCastle); } return castleList; }
 // Místo v podobě, jakou znají zastávky a trasy: hrad má záporné číslo (−id), takže se neplete s městy.
 export const castleById = id => id < 0 ? castles().find(s => s.id === -id) || null : null;
 export function sightAt(x, y) { const o = state.bld[y] && state.bld[y][x] === B.SIGHT && state.org[y][x]; return o ? state.sights.find(s => s.x === o.x && s.y === o.y && !(sightDef(s) || {}).bridge) || null : null; }

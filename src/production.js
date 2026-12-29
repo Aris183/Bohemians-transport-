@@ -11,7 +11,7 @@ import { breweryStep } from './brewery.js';
 import { brickStep, sandStep } from './sandpit.js';
 
 // Surovinu (les, uhlí) se těží do skladu, až když u podniku stojí nakládací zastávka nebo nádraží. Do té doby nic nevzniká ani se neskladuje.
-export const hasLoadStop = (m, code) => state.stations.some(st => { if (st.kind !== 'load' && st.kind !== 'rail') return false; const q = boxOf(st); return rectDist(q.x, q.y, q.w, m.x, m.y, SIZE[code], q.h) <= nearOf(m); });
+export const hasLoadStop = (m, code) => state.stations.some(st => { if ((st.kind !== 'load' && st.kind !== 'rail') || Math.abs(st.x - m.x) > 80 || Math.abs(st.y - m.y) > 80) return false; const q = boxOf(st); return rectDist(q.x, q.y, q.w, m.x, m.y, SIZE[code], q.h) <= nearOf(m); });
 
 // Vzdálenost pole (x, y) od lesní těžby (součet vodorovné a svislé vzdálenosti od jejího okraje).
 function distTo(m, x, y) {
