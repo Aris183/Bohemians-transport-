@@ -5,6 +5,7 @@ import { B } from './config.js';
 import { state } from './state.js';
 import { inMap, isRailPassable, isPassable, railJoined, roadJoined, railLaneAxis, laneAxis, doorFaces, dgLinks } from './world.js';
 import { railOwner } from './owner.js';
+import { stepAt } from './roadslope.js';
 
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]], keyOf = t => t.x + ',' + t.y;
 // Koleje a silnice mají stejná pravidla, liší se jen tímhle. track = pole, které se umí spojovat s rovnými sousedy. Depo sem nepatří: má jediná vrata a spojí se vždy s tím, na co míří. Zastávka u cesty taky ne: vjíždí se do ní ze všech přilehlých silnic.
@@ -34,7 +35,7 @@ function tips(line, built) {
 // Spojí pole čáry za sebou a její konce s tím, na co míří čelem. fresh = množina „x,y“ polí s novou kolejí nebo silnicí. Vrací, kolik spojů vzniklo mezi těmi, které tu už byly.
 function linkLine(line, fresh, K = RAIL) {
   const on = (x, y) => isTrack(K, x, y);
-  let made = 0; const join = (t, d) => { const was = K.joined(t.x, t.y, ...d); setCut(t.x, t.y, ...d, false, K); if (!was && K.joined(t.x, t.y, ...d)) made++; };
+  let made = 0; const join = (t, d) => { const was = K.joined(t.x, t.y, ...d); setCut(t.x, t.y, ...d, false, K); if (!was && K.joined(t.x, t.y, ...d)) { if (stepAt(K === RAIL, t.x, t.y, d)) setCut(t.x, t.y, ...d, true, K); else made++; } };
   for (let i = 1; i < line.length; i++) {
     const a = line[i - 1], b = line[i], d = [b.x - a.x, b.y - a.y];
     if (Math.abs(d[0]) + Math.abs(d[1]) === 1 && on(a.x, a.y) && on(b.x, b.y)) join(a, d);
@@ -44,7 +45,11 @@ function linkLine(line, fresh, K = RAIL) {
   return made;
 }
 // Po položení kolejí (silnice), mostu nebo tunelu. line = pole tahu za sebou, laid = pole, na kterých před tahem kolej (silnice) nebyla.
-function joinLine(line, laid, K) { cutAround(laid, K); return linkLine(line.filter((t, i) => !i || keyOf(t) !== keyOf(line[i - 1])), new Set(laid.map(keyOf)), K); }
+function joinLine(line, laid, K) { cutAround(laid, K); const made = linkLine(line.filter((t, i) => !i || keyOf(t) !== keyOf(line[i - 1])), new Set(laid.map(keyOf)), K); cutSteps(laid, K); return made; }
+// Pojistka: nová silnice ani kolej se nikdy nespojí s polem v jiné výšce (roadslope.js).
+const cutSteps = (tiles, K) => tiles.forEach(t => SIDES.forEach(d => { if (inMap(t.x + d[0], t.y + d[1]) && stepAt(K === RAIL, t.x, t.y, d)) setCut(t.x, t.y, ...d, true, K); }));
+// Napojí se konec nové silnice na pole (x, y) před sebou? (i vrata depa a zastávka u cesty)
+export const roadFaces = (x, y, dx, dy, strict) => inMap(x, y) && (isTrack(ROAD, x, y) || state.bld[y][x] === B.DEPOT ? faces(x, y, dx, dy, strict, ROAD) : [B.PAX, B.LOAD, B.UNLOAD].includes(state.bld[y][x]));
 export const joinRails = (line, laid) => joinLine(line, laid, RAIL), joinRoads = (line, laid) => joinLine(line, laid, ROAD);
 // Skončí tah jedno pole vedle hotové silnice nebo koleje, aniž se s ní spojí? (nápověda v náhledu, před stavbou) free(x, y) = na poli zatím nic není a postavit tam jde. Klepnutí na jedno pole: jen když se nespojí s ničím.
 export function nearMiss(line, road, free) {
