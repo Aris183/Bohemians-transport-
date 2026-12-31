@@ -102,6 +102,15 @@ function pond(k) {
 }
 // Přisype zemi do výšky h v rohu k a kolem ní svah, kde by jinak vznikl sráz. Vodu nechá být.
 function heap(k, h, level, cut) { const W = N + 1, q = [[k, h]]; while (q.length) { const [c, v] = q.shift(), y = Math.floor(c / W), x = c % W; if (level[c] >= 0 || state.hgt[y][x] >= v) continue; state.hgt[y][x] = v; around(c, n => { if (!cutBy(cut, c, n)) q.push([n, v - 1]); }); } }
+// Úsek řeky u hráze rybník není. Samostatné rybníky v krajině, která se kvůli hrázím zvedla, se zvednou s ní (třeba Svět u Třeboně), jinak by z nich byly krátery.
+function raisePonds(tiles, cut, walls) {
+  const top = tiles.reduce((m, v) => Math.max(m, v), 0), W = N + 1, land = lift(levelOf(tiles), cut, top), seen = new Set(), dam = new Set(walls.flatMap(w => wallTiles(w).flatMap(t => [-2, -1, 0, 1, 2].flatMap(b => [-2, -1, 0, 1, 2].map(a => (t.y + b) * N + t.x + a)))));
+  for (let y = 1; y < NY - 1; y++) for (let x = 1; x < N - 1; x++) {
+    const k = y * N + x; if (!wetAt(x, y) || tiles[k] || seen.has(k)) continue; if (!land[y * W + x]) continue; const p = pond(y * W + x); if (!p) { seen.add(k); continue; } p.forEach(t => seen.add(t)); if ([...p].some(t => tiles[t] || dam.has(t))) continue;
+    let h = top; p.forEach(t => { h = Math.min(h, land[Math.floor(t / N) * W + t % N]); });
+    for (; h > 0; h--) { p.forEach(t => { tiles[t] = h; }); if (clash(levelOf(tiles), cut) < 0) break; p.forEach(t => { tiles[t] = 0; }); }
+  }
+}
 // Najde místa hrází pro přehrady z lakes (data mapy) a zvedne řeky nad nimi. tileAt(šířka, délka) → pole mapy.
 export function raiseDams(lakes, tileAt) {
   const tiles = new Int8Array(N * NY), walls = [], gates = new Set(), lost = [];
@@ -117,7 +126,7 @@ export function raiseDams(lakes, tileAt) {
     } }
     if (!done) lost.push(name);
   }
-  if (!walls.length) return lost; const level = levelOf(tiles);   // spodní hladina u dřív postavených zdí se mohla zvednout s přehradou pod nimi
+  if (!walls.length) return lost; raisePonds(tiles, sides(walls), walls); const level = levelOf(tiles);   // spodní hladina u dřív postavených zdí se mohla zvednout s přehradou pod nimi
   for (const w of walls) { const lv = a => { for (let i = w.w0; i <= w.w1; i++) { const [x, y] = at(w, a, i); if (wetAt(x, y)) return tiles[y * N + x]; } return 0; }; w.lo = lv(1); w.hi = lv(-1); }
   const cut = sides(walls), W = N + 1, H = state.hgt, top = Math.max(...walls.map(w => w.hi)), roof = ceiling(level, cut, 40), up = lift(level, cut, top); base = up;
   for (let k = 0; k < up.length; k++) up[k] = level[k] >= 0 ? level[k] : Math.min(up[k], roof[k]);
