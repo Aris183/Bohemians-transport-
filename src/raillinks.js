@@ -5,7 +5,7 @@ import { B } from './config.js';
 import { state } from './state.js';
 import { inMap, isRailPassable, isPassable, railJoined, roadJoined, railLaneAxis, laneAxis, doorFaces, dgLinks } from './world.js';
 import { railOwner } from './owner.js';
-import { stepAt } from './roadslope.js';
+import { stepAt, stepsAround, healStep } from './roadslope.js';
 
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]], keyOf = t => t.x + ',' + t.y;
 // Koleje a silnice mají stejná pravidla, liší se jen tímhle. track = pole, které se umí spojovat s rovnými sousedy. Depo sem nepatří: má jediná vrata a spojí se vždy s tím, na co míří. Zastávka u cesty taky ne: vjíždí se do ní ze všech přilehlých silnic.
@@ -48,6 +48,8 @@ function linkLine(line, fresh, K = RAIL) {
 function joinLine(line, laid, K) { cutAround(laid, K); const made = linkLine(line.filter((t, i) => !i || keyOf(t) !== keyOf(line[i - 1])), new Set(laid.map(keyOf)), K); cutSteps(laid, K); return made; }
 // Pojistka: nová silnice ani kolej se nikdy nespojí s polem v jiné výšce (roadslope.js).
 const cutSteps = (tiles, K) => tiles.forEach(t => SIDES.forEach(d => { if (inMap(t.x + d[0], t.y + d[1]) && stepAt(K === RAIL, t.x, t.y, d)) setCut(t.x, t.y, ...d, true, K); }));
+// Nové ulice města: schod k sousední silnici se přestaví na rampu, a kde to nejde, silnice se nespojí.
+export const smoothStreets = tiles => { stepsAround(false, tiles).forEach(q => healStep(false, q.x, q.y, q.d)); cutSteps(tiles, ROAD); };
 // Napojí se konec nové silnice na pole (x, y) před sebou? (i vrata depa a zastávka u cesty)
 export const roadFaces = (x, y, dx, dy, strict) => inMap(x, y) && (isTrack(ROAD, x, y) || state.bld[y][x] === B.DEPOT ? faces(x, y, dx, dy, strict, ROAD) : [B.PAX, B.LOAD, B.UNLOAD].includes(state.bld[y][x]));
 export const joinRails = (line, laid) => joinLine(line, laid, RAIL), joinRoads = (line, laid) => joinLine(line, laid, ROAD);

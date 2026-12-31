@@ -158,6 +158,8 @@ export function buildTestWorld() {
   const ty = 86;
   note('trať k tunelu W', commitLine('rail', { x: 4, y: ty }, { x: 11, y: ty })); note('železniční tunel', commitLine('railTunnel', { x: 12, y: ty }, { x: 19, y: ty })); note('trať k tunelu E', commitLine('rail', { x: 20, y: ty }, { x: 28, y: ty }));
   note('nádraží tunel W', commitLine('railStation', { x: 4, y: ty }, { x: 6, y: ty })); note('nádraží tunel E', commitLine('railStation', { x: 26, y: ty }, { x: 28, y: ty })); note('depo tunel', put('railDepot', 8, ty + 1));
+  // tunel pod silnicí (x 43) a domem (x 44): cesta přes kopec stojí dřív, tunel ji podjede
+  note('silnice nad tunelem', commitLine('road', { x: 43, y: 83 }, { x: 43, y: 88 })); setBuilding(44, ty, B.HOUSE); state.house[ty][44] = 2; setHouseYear(44, ty, 1925);
   note('silnice k tunelu', commitLine('road', { x: 34, y: ty }, { x: 39, y: ty })); note('silniční tunel', commitLine('tunnel', { x: 40, y: ty }, { x: 47, y: ty })); note('silnice za tunelem', commitLine('road', { x: 48, y: ty }, { x: 54, y: ty }));
   // tunely se vjezdem přímo ve svahu a s mostem hned za výjezdem (x 44–65, y 2 silnice, y 5 kolej): pohled z kabiny výjezdem na most
   for (let y = 0; y <= 8; y++) for (let x = 49; x <= 58; x++) state.hgt[y][x] = Math.min(2, x - 49, 58 - x, y, 8 - y);

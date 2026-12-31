@@ -7,7 +7,8 @@ import { czk } from './currency.js';
 import { state, notify } from './state.js';
 import { N, NY, B, COST, wagonLen, vehGap, locoLen } from './config.js';
 import { bfs } from './pathfinding.js';
-import { inMap, isRailPassable, dgLinks, railJoined } from './world.js';
+import { inMap, isRailPassable, dgLinks, railJoined, tubeAt } from './world.js';
+import { apart } from './deep.js';
 import { railOwner } from './owner.js';
 import { effWagons, locoOf, isTrain, vehName, trainRoute } from './trucks.js';
 import { signalType, isPathSignal, isEntry, isExit, controls, wrongWay } from './signals.js';
@@ -76,6 +77,8 @@ function railsChanged() {
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 // Dá se z koleje (x, y) dojet na sousední pole ve směru d? (Stejná pravidla jako hledání cesty.) Jediné místo, odkud úseky i směr semaforů berou napojení kolejí.
 const joined = (x, y, d) => inMap(x + d[0], y + d[1]) && !!(d[0] && d[1] ? isRailPassable(x + d[0], y + d[1]) : railJoined(x, y, d[0], d[1]));   // souběžné tratě, koleje nádraží vedle sebe a depo mimo vrata jsou zvlášť
+// Železniční tunel pod jinou kolejí: pro semafory je to jeden úsek jako křížení, takže vlaky na sebe počkají a nic se neplete.
+const tubeLink = (x, y, d) => { if (!state.deep || (d[0] && d[1])) return false; const v = tubeAt(x, y); return v > 2 && (v % 2 === 1) === !!d[0] && tubeAt(x + d[0], y + d[1]) === v; };
 // Kříží šikmý spoj z pole (x, y) směrem d jiná šikmá kolej?
 const crossed = (x, y, d) => inMap(x + d[0], y + d[1]) && dgLinks(x + d[0], y).some(q => q[0] === -d[0] && q[1] === d[1]);
 // Kam vede kolej z pole: rovné i šikmé směry [dx, dy].
@@ -97,7 +100,7 @@ function network() {
       for (const d of [...SIDES, ...dgLinks(cx, cy)]) {
         const nx = cx + d[0], ny = cy + d[1], nk = nx + ',' + ny;
         if (d[0] && d[1] && crossed(cx, cy, d)) for (const [px, py] of [[nx, cy], [cx, ny]]) { const pk = px + ',' + py; if (!block.has(pk) && !sig.has(pk)) { block.set(pk, id); q.push([px, py]); } }   // křížení dvou šikmých kolejí je jeden úsek, i když nemají společné pole
-        if (!inMap(nx, ny) || block.has(nk) || sig.has(nk) || !joined(cx, cy, d)) continue;
+        if (!inMap(nx, ny) || block.has(nk) || sig.has(nk) || !(joined(cx, cy, d) || tubeLink(cx, cy, d))) continue;
         block.set(nk, id); q.push([nx, ny]);
       }
     }
@@ -438,7 +441,7 @@ export function checkCrashes() {
   for (let a = 0; a < trains.length; a++) for (let b = a + 1; b < trains.length; b++) {
     if (box[a][0] > box[b][2] || box[b][0] > box[a][2] || box[a][1] > box[b][3] || box[b][1] > box[a][3]) continue;   // vlaky daleko od sebe
     let hit = null;
-    for (const p of pts[a]) { for (const q of pts[b]) if (Math.hypot(p.x - q.x, p.y - q.y) < CRASH_DIST) { hit = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }; break; } if (hit) break; }
+    for (const p of pts[a]) { for (const q of pts[b]) if (Math.hypot(p.x - q.x, p.y - q.y) < CRASH_DIST && !apart(trains[a], trains[b], p, q)) { hit = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }; break; } if (hit) break; }
     if (!hit) continue;
     crash(trains[a], trains[b], hit); return;   // jedna srážka za krok (seznamy se změnily)
   }

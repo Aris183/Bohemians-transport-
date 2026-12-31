@@ -1,4 +1,5 @@
 // Vytvoření mapy (šum -> voda, les, tráva) a podniků. Každá mapa má své "semínko" (seed), podle něj se dá znovu vytvořit.
+import { healAll } from './roadslope.js';
 import { nuclearStart } from './nuclear.js';
 import { raiseDams, floorAt, resetBase, layCrowns } from './hraze.js';
 import { damData, tileAt, dryDams, layReal, isRealKind, placeIndustries } from './cesko.js';
@@ -84,7 +85,8 @@ function raiseBanks() {
 
 // terrain = 'flat' (rovina), 'hills' (mírné kopce) nebo 'mountains' (hory), viz TERRAINS v config.js
 // towns = počet měst: 'none', 'few', 'mid' nebo 'many' (viz TOWN_COUNTS)
-export function generateWorld(seed = Math.floor(Math.random() * 1e9), terrain = 'hills', towns = 'mid', industry = 'many', water = 'mid') {
+export function generateWorld(...a) { makeWorld(...a); healAll(); }   // po vší úpravě výšek: ulice bez schodů
+function makeWorld(seed = Math.floor(Math.random() * 1e9), terrain = 'hills', towns = 'mid', industry = 'many', water = 'mid') {
   const { level, size } = WATER_COUNTS[water] || WATER_COUNTS.mid;
   state.seed = seed; resetBase();
   const rng = makeRng(seed), wx = rng() * 1000, wy = rng() * 1000, fx = rng() * 1000, fy = rng() * 1000, hx = rng() * 1000, hy = rng() * 1000;

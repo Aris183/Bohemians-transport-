@@ -3,7 +3,7 @@
 import { HIGH_LEN } from '../../src/lift.js';
 import { N, NY, T, B, TILE_M, HSTEP } from '../../src/config.js';
 import { state } from '../../src/state.js';
-import { isMouth, tileCorners, foundLevel, inTunnel, tunnelAxis, bridgeAxis, isWallRamp, rampCorners, bridgeRun, bridgeBase, lowUnder, deckHeight, btype, stopAxis, slopeAxis, dgLinks, isWired, railJoined, roadJoined, stubY, rampLevel } from '../../src/world.js';
+import { isMouth, tileCorners, foundLevel, inTunnel, inTube, tunnelAxis, bridgeAxis, isWallRamp, rampCorners, bridgeRun, bridgeBase, lowUnder, deckHeight, btype, stopAxis, slopeAxis, dgLinks, isWired, railJoined, roadJoined, stubY, rampLevel } from '../../src/world.js';
 import { curveTile } from '../../src/curves.js';
 
 export const M = TILE_M;                               // metrů na pole
@@ -67,14 +67,17 @@ export function deckProfile(type, base, i, len, t, low = 0) {
 // Tunel: podlaha vede rovně mezi oběma vjezdy.
 export function tunnelFloor(fx, fy) {
   const x = Math.floor(fx), y = Math.floor(fy), ax = tunnelAxis(x, y), dx = ax === 'x' ? 1 : 0, dy = 1 - dx; let a = 0, b = 0;
-  while (inM(x - dx * (a + 1), y - dy * (a + 1)) && inTunnel(x - dx * (a + 1), y - dy * (a + 1))) a++;
-  while (inM(x + dx * (b + 1), y + dy * (b + 1)) && inTunnel(x + dx * (b + 1), y + dy * (b + 1))) b++;
+  while (inM(x - dx * (a + 1), y - dy * (a + 1)) && inTube(x - dx * (a + 1), y - dy * (a + 1))) a++;
+  while (inM(x + dx * (b + 1), y + dy * (b + 1)) && inTube(x + dx * (b + 1), y + dy * (b + 1))) b++;
   const p0 = dx ? x - a : y - a, p1 = dx ? x + b + 1 : y + b + 1, lo = (i, j) => inM(i, j) ? Math.min(...tileCorners(i, j)) * LEV : 0;
   const h0 = lo(x - dx * (a + 1), y - dy * (a + 1)), h1 = lo(x + dx * (b + 1), y + dy * (b + 1)), t = ((dx ? fx : fy) - p0) / (p1 - p0); return h0 + (h1 - h0) * t;
 }
+// Vozidlo, které právě projíždí tunelem pod silnicí nebo domem (k.ug, src/deep.js): po dobu výpočtu jeho polohy vede cesta spodem.
+let low = null; export const rideLow = k => { low = k && k.ug || null; };
+export const lowAt = (x, y) => inTunnel(x, y) || (low !== null && low.includes(y * N + x) && inTube(x, y));
 export function rideY(fx, fy) {
   const x = Math.floor(fx), y = Math.floor(fy); if (!inM(x, y)) return 0;
   if (state.bridge[y][x]) return deckY(x, y, bridgeAxis(x, y) === 'x' ? fx - x : fy - y);
-  if (inTunnel(x, y)) return tunnelFloor(fx, fy); const r = rampLevel(fx, fy); if (r !== null) return r * LEV;   // kolej na šikmém náspu
+  if (lowAt(x, y)) return tunnelFloor(fx, fy); const r = rampLevel(fx, fy); if (r !== null) return r * LEV;   // kolej na šikmém náspu
   return groundY(fx, fy);
 }

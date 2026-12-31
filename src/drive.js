@@ -10,7 +10,8 @@ import { state, notify } from './state.js';
 import { jobSpot, atSpot, placeOf } from './jobs.js';
 import { bfs } from './pathfinding.js';
 import { onBend, onBendRoad } from './roadbend.js';
-import { isPassable, laneAxis, railLaneAxis, roadJoined, inMap, rawCorners, groundAt } from './world.js';
+import { isPassable, laneAxis, railLaneAxis, roadJoined, inMap, rawCorners, groundAt, tubeAt, deepAt } from './world.js';
+import { dive, apart } from './deep.js';
 import { trainPoints, redAhead } from './traffic.js';
 import { gateClosed, gateDown, gateBroken, isCrossing, crossingRailAxis } from './crossing.js';
 import { forces } from './motion.js';
@@ -46,11 +47,16 @@ const navFrom = (a, goal) => goal.tile ? [] : belongs(goal, a.x, a.y) ? [] : bfs
 // ---- kam se smí ----
 // Smí auto po silnici z pole (x, y) směrem (dx, dy)? Stejné pravidlo jako hledání cesty (world.js).
 const link = roadJoined;
+// Auto jede tunelem pod silnicí, kolejí nebo domem: pipe = číslo tunelu, ve kterém právě je (0 = na povrchu). Platí jen po dobu výpočtu, k.ug je popsané v deep.js.
+let pipe = 0;
+function inPipe(k, fn) { const was = pipe, t = tileOf(k); pipe = inMap(t.x, t.y) ? state.tunnel[t.y][t.x] || (k.ug ? deepAt(t.x, t.y) : 0) : 0; const v = pipe; try { return fn(k); } finally { pipe = was; if (v || k.ug) steer(k, v); } }
+const steer = (k, v) => { const t = tileOf(k); if (inMap(t.x, t.y) && v && deepAt(t.x, t.y) === v) dive(k, { x: t.x, y: t.y, u: 1 }); else if (k.ug) delete k.ug; };
 const platform = (x, y) => state.bld[y][x] === B.RSTOP;
 const onTrack = (x, y) => inMap(x, y) && (!!state.rail[y][x] || platform(x, y));   // pole, po kterém jezdí vlaky
 // Proč se na pole vůbec nedá vjet (null = dá).
 export function solid(x, y) {
   if (!inMap(x, y)) return 'okraj mapy';
+  if (pipe && tubeAt(x, y) === pipe) return null;
   if (state.bridge[y][x] && liftUp(x, y) > 0) return 'zvednutý most';
   if (isPassable(x, y) || platform(x, y)) return null;
   if (state.bld[y][x]) return 'budova';
@@ -61,6 +67,7 @@ export function solid(x, y) {
 // Proč se nedá přejet z pole a na sousední pole b (null = dá): na most, do tunelu a do depa jen po silnici, na nádraží jen po koleji.
 export function barrier(ax, ay, bx, by) {
   if (!inMap(bx, by)) return 'okraj mapy';
+  if (pipe) { const p = tubeAt(ax, ay) === pipe, q = tubeAt(bx, by) === pipe; if (p && q) return (pipe % 2 === 1) === (ay === by) ? null : 'stěna tunelu'; if (p !== q && deepAt(p ? ax : bx, p ? ay : by)) return 'stěna tunelu'; }
   for (const [x, y] of [[ax, ay], [bx, by]]) { const w = crownAt(x, y); if (w && (w.ax === 'x' ? ax !== bx : ay !== by)) return 'zábradlí hráze'; }
   if (!solid(ax, ay)) for (const [x, y] of [[ax, ay], [bx, by]]) {
     const what = state.tunnel[y][x] ? 'stěna tunelu' : state.bridge[y][x] ? 'zábradlí mostu' : state.bld[y][x] === B.DEPOT ? 'budova' : null;
@@ -84,8 +91,8 @@ export function seenAt(v) { if (offRoad(v)) return { x: v.x, y: v.y, hd: heading
 function bodies(k) {
   const out = []; for (const v of state.trucks) {
     if (v === k || !v.out || isPlane(v) || v.heli || v.ship || v.boat) continue;
-    if (isTrain(v)) { const p = trainPoints(v); p.forEach((q, i) => { out.push([q.x, q.y, v]); const r = p[i + 1]; if (r) for (const t of [0.25, 0.5, 0.75]) out.push([q.x + (r.x - q.x) * t, q.y + (r.y - q.y) * t, v]); }); continue; }
-    if (Math.abs(v.x - k.x) > 3 || Math.abs(v.y - k.y) > 3) continue;
+    if (isTrain(v)) { const p = trainPoints(v); p.forEach((q, i) => { if (apart(k, v, k, q)) return; out.push([q.x, q.y, v]); const r = p[i + 1]; if (r) for (const t of [0.25, 0.5, 0.75]) out.push([q.x + (r.x - q.x) * t, q.y + (r.y - q.y) * t, v]); }); continue; }
+    if (Math.abs(v.x - k.x) > 3 || Math.abs(v.y - k.y) > 3 || apart(k, v)) continue;
     const { x, y, hd } = seenAt(v), c = Math.cos(hd), s = Math.sin(hd), l = lenOf(v) * 0.35;
     for (const u of [-l, 0, l]) out.push([x + c * u, y + s * u, v]);
   }
@@ -98,7 +105,7 @@ function touching(k, others, x, y, hd) {
   return best;
 }
 const ground = (x, y) => roadGrip() * terrain(x, y), terrain = (x, y) => !inMap(x, y) ? GRASS : isPassable(x, y) ? (state.bridge[y][x] ? bridgeType(state.bridge[y][x]).speed : 1) : onTrack(x, y) ? TRACK : GRASS;
-const uphill = (k, c, s) => { const t = tileOf(k); return !state.bridge[t.y][t.x] && !state.tunnel[t.y][t.x] && groundAt(k.x + 0.5 + c * 0.2, k.y + 0.5 + s * 0.2) > groundAt(k.x + 0.5, k.y + 0.5) + 0.01 ? UPHILL_SPEED : 1; };
+const uphill = (k, c, s) => { const t = tileOf(k); return !state.bridge[t.y][t.x] && !state.tunnel[t.y][t.x] && !pipe && groundAt(k.x + 0.5 + c * 0.2, k.y + 0.5 + s * 0.2) > groundAt(k.x + 0.5, k.y + 0.5) + 0.01 ? UPHILL_SPEED : 1; };
 function moved(k, o, from, d) {   // ujetá vzdálenost (platí se v provozu) a výmoly
   o.dst = (o.dst || 0) + d; if (o.dst >= 1) { o.dst -= 1; k.odo = (k.odo || 0) + 1; k.driven = (k.driven || 0) + 1; }
   if (k.bat !== undefined) drain(k, d, false);   // baterie ubývá i mimo trasu
@@ -156,8 +163,8 @@ export function driveStep(k) {
   if (trainHit(k)) return true;
   if (k.dead) { k.v = 0; return true; }
   if (k.broken > 0) { if (k.drive) k.drive.sv = 0; return false; }
-  if (k.back) return backStep(k);
-  const D = k.drive; if (D.free) return freeStep(k);
+  if (k.back) return inPipe(k, backStep);
+  const D = k.drive; if (D.free) return inPipe(k, freeStep);
   if (!k.path.length && inPlace(k, goalOf(k))) k.v = 0;   // dojelo na konec trasy
   const go = !!D.gas && !D.brake;
   if (serve(k, go) || !k.path.length) return false;   // bez cesty: nakládá, čeká, nebo mu ji stepTruck najde
@@ -227,7 +234,7 @@ function search(k, goal, roads, overTracks) {
   const s = tileOf(k), prev = new Map([[key(s.x, s.y), null]]), l = [s], c0 = Math.cos(headingOf(k)), s0 = Math.sin(headingOf(k));
   for (let i = 0; i < l.length; i++) {
     const c = l[i];
-    if (roads.has(key(c.x, c.y)) && (state.bld[c.y][c.x] !== B.DEPOT || belongs(goal, c.x, c.y) || !i)) {
+    if (roads.has(key(c.x, c.y)) && !(pipe && deepAt(c.x, c.y)) && (state.bld[c.y][c.x] !== B.DEPOT || belongs(goal, c.x, c.y) || !i)) {
       const nav = navFrom(c, goal), ax = laneAxis(c.x, c.y); if (nav) {
         const f = nav[0] ? [nav[0].x - c.x, nav[0].y - c.y] : ax === 'x' ? [c0 < 0 ? -1 : 1, 0] : ax === 'y' ? [0, s0 < 0 ? -1 : 1] : FACE[k.face || 0], path = [];
         for (let p = c; p && (p !== s || p === c); p = prev.get(key(p.x, p.y))) path.unshift({ x: p.x, y: p.y });
@@ -239,7 +246,8 @@ function search(k, goal, roads, overTracks) {
   return null;
 }
 const goalKey = k => { const g = goalOf(k); return g ? g.x + ',' + g.y : ''; };
-function rejoin(k) {
+const rejoin = k => inPipe(k, comeBack);
+function comeBack(k) {
   const t = tileOf(k), o = k.back || k.drive || {}, w = k.dead ? null : wayBack(k); k.back = { hd: headingOf(k), dst: o.dst || 0, to: goalKey(k), wait: 200, risk: onTrack(t.x, t.y), path: null, ...w }; k.path = []; return !!w;
 }
 export const parkedOut = k => !!(k.back && k.back.park);   // stojí mimo silnici, protože ho tam hráč zaparkoval

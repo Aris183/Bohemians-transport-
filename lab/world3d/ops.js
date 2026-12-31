@@ -1,5 +1,6 @@
 // Provoz ve 3D světě: panely hry (depo a nákup, vozidlo a jeho trasa, stavba, výmol, banka, přehled a finance) jsou tytéž jako na 2D mapě (src/interface.js, src/depotui.js).
 // Tady se k nim připojí 3D svět: klepnutí, sledování kamerou, výběr zastávek trasy klepnutím, zvýrazněná trasa s čísly, zprávy ze simulace a bankrot.
+import { gapFrame, initGap } from './gapmark.js';
 import { heroView } from './heroview.js';
 import { canGrow, pitOf, plotsAround } from '../../src/sandpit.js';
 import { covered } from './screen.js';
@@ -99,6 +100,7 @@ export function sync() {
 const Q = { x: 0, y: 0, z: 0 };
 export function opsFrame() {
   const k = state.truckSel, r = k && k.out && S3.fleet.list.find(q => q.k === k); ring.visible = !!r; if (r) { ring.position.set(r.x, r.y + 0.6, r.z); ring.scale.setScalar(Math.max(1, S3.rig.d / 160)); }
+  gapFrame(S3.rig.d);
   for (const t of tags) { project(t.x * M, groundY(t.x, t.y) + 9, t.y * M, Q); const on = Q.z < 1 && Q.x > -50 && Q.x < S3.rig.w + 50 && Q.y > 0 && Q.y < S3.rig.h + 20 && !covered(Q.x - t.w / 2, Q.y - 24, Q.x + t.w / 2, Q.y + 1); t.e.style.visibility = on ? '' : 'hidden'; if (on) t.e.style.transform = 'translate(' + Math.round(Q.x - t.w / 2) + 'px,' + Math.round(Q.y - 24) + 'px)'; }
 }
 
@@ -130,6 +132,7 @@ export function initOps(scene) {
     cab: k => ['👁 Z kabiny a řízení', () => { closePanels(); openRide(k); }],
   });
   const geo = new BufferGeometry(); line = { geo, list: [[0.95, true], [0.35, false]].map(([a, d], i) => { const m = new Mesh(geo, paint(a, d)); m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.renderOrder = 10 + i; scene.add(m); return m; }) };
+  initGap(scene, see);
   ring = new Mesh(new RingGeometry(6.5, 8, 32).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: '#ffe27a', transparent: true, opacity: 0.9, depthTest: false, side: DoubleSide, fog: false })); ring.renderOrder = 12; ring.visible = false; scene.add(ring);
   el('px').onclick = () => { closePanels(); refreshPanels(); }; el('pickOk').onclick = () => endPick(true);
   el('hint').addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (!g) return; const [x, y] = g.dataset.go.split(',').map(Number); see(x + 0.5, y + 0.5); if (state.hole[y][x]) openFor('hole', { x, y }); });   // zpráva s místem na mapě

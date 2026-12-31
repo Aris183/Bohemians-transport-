@@ -4,7 +4,7 @@
 import { B, COST, N, NY, T } from './config.js';
 import { state } from './state.js';
 import { crownAt } from './zones.js';
-import { inMap, rawCorners, tileCorners, rampCode, edgeLevel, roadJoined, railJoined, laneAxis, railLaneAxis, slopeAxis, isPassable, isRailPassable, doorFaces } from './world.js';
+import { inMap, rawCorners, tileCorners, rampCode, edgeLevel, roadJoined, railJoined, laneAxis, railLaneAxis, slopeAxis, isPassable, isRailPassable, doorFaces, tubeAt } from './world.js';
 
 export const FILL = 2, CHAIN = 5;   // nejvyšší násep nad terénem (hladiny); kolik hotových polí se smí přestavět
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]], EDGE = ([dx, dy]) => dx > 0 ? [1, 2] : dx < 0 ? [0, 3] : dy > 0 ? [2, 3] : [0, 1], neg = d => [-d[0], -d[1]], ax = d => d[0] ? 'x' : 'y';
@@ -109,7 +109,7 @@ export const applyLevels = list => list.forEach(q => { state.fnd[q.y][q.x] = q.f
 
 // ---- schody ----
 // O kolik hladin se liší hotové spojení pole (x, y) se sousedem ve směru d (0 = plynulé nebo nespojené).
-export function stepAt(rail, x, y, d) { const K = kindOf(rail); if (!K.joined(x, y, ...d)) return 0; const a = edgeLevel(x, y, ...d), b = edgeLevel(x + d[0], y + d[1], ...neg(d)); return a === a && b === b ? Math.abs(a - b) : 0; }
+export function stepAt(rail, x, y, d) { const K = kindOf(rail); if (!K.joined(x, y, ...d) || (tubeAt(x, y) && tubeAt(x + d[0], y + d[1]))) return 0; const a = edgeLevel(x, y, ...d), b = edgeLevel(x + d[0], y + d[1], ...neg(d)); return a === a && b === b ? Math.abs(a - b) : 0; }
 export function stepsAround(rail, tiles) { const out = new Map(); for (const t of tiles) for (const d of SIDES) if (inMap(t.x, t.y) && stepAt(rail, t.x, t.y, d)) { const a = Math.min(t.x, t.x + d[0]), b = Math.min(t.y, t.y + d[1]); out.set(a + ',' + b + ',' + ax(d), { x: a, y: b, d: [Math.abs(d[0]), Math.abs(d[1])] }); } return out; }
 // Přestaví schod mezi (x, y) a sousedem na rampu. false = nejde to.
 export function healStep(rail, x, y, d) {
@@ -118,7 +118,7 @@ export function healStep(rail, x, y, d) {
 // Projde celou mapu (nahrání starší hry, nová mapa). Vrací { found, left: [{ x, y, d, rail }] }.
 export function healAll() {
   let found = 0; const left = [], at = (x, y) => state.road[y][x] || state.rail[y][x];
-  for (let y = 0; y < NY; y++) { const f = state.fnd[y], g = state.fnd[y + 1]; for (let x = 0; x < N; x++) { if (!at(x, y)) continue; for (const d of [SIDES[0], SIDES[2]]) { const a = x + d[0], b = y + d[1]; if (!inMap(a, b) || !(f[x] || (d[0] ? f[a] : g[a]))) continue; for (const rail of [false, true]) if (kindOf(rail).grid()[y][x] && kindOf(rail).grid()[b][a] && stepAt(rail, x, y, d)) { found++; if (!healStep(rail, x, y, d)) left.push({ x, y, d, rail }); } } } }
+  for (let y = 0; y < NY; y++) { const f = state.fnd[y], g = state.fnd[y + 1]; for (let x = 0; x < N; x++) { if (!at(x, y)) continue; for (const d of [SIDES[0], SIDES[2]]) { const a = x + d[0], b = y + d[1]; if (!inMap(a, b) || !(f[x] || (d[0] ? f[a] : g[a]))) continue; for (const rail of [false, true]) if (kindOf(rail).grid()[y][x] && kindOf(rail).grid()[b][a] && stepAt(rail, x, y, d)) { found++; if (stepAt(rail, x, y, d) && !healStep(rail, x, y, d)) left.push({ x, y, d, rail }); } } } }
   return { found, left };
 }
 export { ROAD, RAIL };

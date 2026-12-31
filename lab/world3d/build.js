@@ -29,7 +29,7 @@ export const TOOLS = [
     { key: 'road', name: 'Silnice', help: () => 'Táhni jedním prstem: rovná silnice, ' + COST.road + ' ' + czk() + ' za pole. Tah <b>přes vodu</b> na druhý břeh nabídne most. Dva prsty hýbou mapou a tah zruší.' },
     { key: 'oneway', name: 'Jeden směr', help: () => 'Táhni <b>ve směru jízdy</b>, po trávě i po hotové silnici: oba pruhy povedou tudy, předjíždí se bez čekání. Druhou natáhni <b>vedle zpátky</b> a spojí se ve čtyřproudovou. Klepnutím úsek zase zobousměrníš.' },
     { key: 'bridge', name: 'Most', help: () => 'Táhni od <b>břehu</b> přes vodu nebo údolí na druhou stranu. Po puštění vybereš typ mostu.' },
-    { key: 'tunnel', name: 'Tunel', help: () => 'Klepni na <b>rovný svah</b> u paty kopce a výjezd se najde sám, nebo táhni přes kopec. ' + COST.tunnel + ' ' + czk() + ' za pole, modře vidíš trasu pod kopcem.' },
+    { key: 'tunnel', name: 'Tunel', help: () => 'Klepni na <b>rovný svah</b> u paty kopce a výjezd se najde sám, nebo táhni přes kopec. ' + COST.tunnel + ' ' + czk() + ' za pole, modře vidíš trasu. Podjede i silnici, kolej a dům.' },
     { key: 'stGoods', name: 'Nákladní zastávka', place: true, help: () => 'Klepni na <b>rovnou silnici</b> (průjezdná zastávka) nebo <b>vedle ní</b> (zastávka u cesty), nejdál 3 pole od podniku. Velkou zastávku <b>táhni obdélníkem</b>, tahem přes hotové je spojíš.' },
     { key: 'stPax', name: 'Osobní zastávka', place: true, help: () => 'Klepni ve městě na <b>rovnou silnici</b> (průjezdná zastávka) nebo <b>vedle ní</b> (zastávka u cesty). Cestující chodí z domů do 3 polí. Velkou zastávku <b>táhni obdélníkem</b>.' },
     { key: 'depot', name: 'Depo', place: true, help: () => 'Klepni na <b>volnou trávu vedle silnice</b>. Auta a autobusy pak koupíš klepnutím na hotové depo.' },
@@ -37,7 +37,7 @@ export const TOOLS = [
   { group: 'rails', name: 'Železnice', icon: 'rail', tools: [
     { key: 'rail', name: 'Koleje', help: () => 'Táhni jedním prstem rovně, šikmo nebo za roh (vznikne oblouk), k hotové koleji i šikmo a rovně najednou, ' + COST.rail + ' ' + czk() + ' za pole. Tah <b>přes vodu</b> nabídne most, tah z jedné koleje na druhou je spojí. Dva prsty hýbou mapou a tah zruší.' },
     { key: 'railBridge', name: 'Most', help: () => 'Táhni od <b>břehu</b> přes vodu nebo údolí na druhou stranu. Po puštění vybereš typ mostu.' },
-    { key: 'railTunnel', name: 'Tunel', help: () => 'Klepni na <b>rovný svah</b> u paty kopce a výjezd se najde sám, nebo táhni přes kopec. ' + COST.railTunnel + ' ' + czk() + ' za pole, modře vidíš trasu pod kopcem.' },
+    { key: 'railTunnel', name: 'Tunel', help: () => 'Klepni na <b>rovný svah</b> u paty kopce a výjezd se najde sám, nebo táhni přes kopec. ' + COST.railTunnel + ' ' + czk() + ' za pole, modře vidíš trasu. Podjede i silnici, kolej a dům.' },
     { key: 'railStation', name: 'Nádraží', help: () => 'Táhni <b>po rovné koleji nebo po trávě</b> tolik polí, jak dlouhé má být nádraží. Obdélníkem vznikne víc kolejí vedle sebe, tahem <b>na dotek hotového nádraží</b> ho zvětšíš. ' + COST.railStation + ' ' + czk() + ' za pole.' },
     { key: 'railDepot', name: 'Žel. depo', place: true, help: () => 'Klepni na <b>volnou trávu vedle koleje</b>. Vlaky pak koupíš klepnutím na hotové depo.' },
     { key: 'signal', name: 'Semafor', help: signalHelp },

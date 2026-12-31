@@ -13,14 +13,16 @@ import { towerLift } from './sights3d.js';
 import { compile, toGeometry } from './model.js';
 import { roadSpec, roadReady, roadGeometry } from './roadcars.js';
 import { thinShadow } from './buf.js';
-import { M, LEV, inM, rideY, surfaceY, WATER_Y } from './land.js';
+import { M, LEV, inM, rideLow, rideY, surfaceY, WATER_Y } from './land.js';
 import { carPose } from './cartrack.js';
 import { onBend } from '../../src/roadbend.js';
 import { rollAttribute, rolled, Lean, WHEEL_FAR } from './wheels3d.js';
+import { gateAttribute, gateCut, gateOf, seatInGate, bayStop } from './gates.js';
 import { hitVehicle } from './hittest.js';
 import { boatPoses, boatPart } from './boats3d.js';
 
 const STRIDE = 6, FACE = [0, Math.PI / 2, Math.PI, -Math.PI / 2], RAIL_TOP = 0.3, ROAD_TOP = 0.1, KEEP = 64;   // na vůz: x, y, z, směr, sklon, náklon; ujetou dráhu kvůli kolům drží zvlášť r.run (před tikem, po tiku)
+const partLen = (k, i) => isTrain(k) ? i ? WAGON_M : modelOfCar(k, 0).len * M : lenOf(k) * M, cut = [0, 0];
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), WL = WAGON_M / TILE_M, GAP = COUPLE_M / TILE_M;
 
 const frus = new Frustum(), pv = new Matrix4(), ball = new Sphere(), plain = g => { const p = g.userData.part; return p ? [p[0], p[1]] : null; };
@@ -48,7 +50,7 @@ export class Fleet {
     if (Math.hypot(r.b[0] - this.cx, r.b[2] - this.cz) > this.ask || this.built === this.tickNo || !roadReady(spec, r.kinds[0].geo)) return old;
     this.built = this.tickNo; const make = geo => { const o = { t: { n: 0 }, n: 0, near: 1e9, used: this.tickNo, mesh: null, cap: 0, fixed: true }; this.grow(o, 8, geo); return o; }; q = make(roadGeometry(spec, r.kinds[0].geo)); q.id = spec.id; q.spec = spec; q.lo = make(q.geo.userData.lo); this.kinds.set(spec, q); this.kinds.set(q.lo, q.lo); return q;
   }
-  grow(q, cap, geo) { if (q.mesh) { this.group.remove(q.mesh); q.mesh.dispose(); } const m = q.mesh = new InstancedMesh(geo || q.geo, this.mat, cap); q.geo = m.geometry; q.roll = rollAttribute(q.geo, cap); q.r = q.geo.boundingSphere.radius + q.geo.boundingSphere.center.length(); thinShadow(m, plain); q.cap = cap; m.instanceMatrix.setUsage(DynamicDrawUsage); m.frustumCulled = false; m.matrixAutoUpdate = false; m.castShadow = true; m.count = 0; this.group.add(m); }
+  grow(q, cap, geo) { if (q.mesh) { this.group.remove(q.mesh); q.mesh.dispose(); } const m = q.mesh = new InstancedMesh(geo || q.geo, this.mat, cap); q.geo = m.geometry; q.roll = rollAttribute(q.geo, cap); q.gate = gateAttribute(q.geo, cap); q.r = q.geo.boundingSphere.radius + q.geo.boundingSphere.center.length(); thinShadow(m, plain); q.cap = cap; m.instanceMatrix.setUsage(DynamicDrawUsage); m.frustumCulled = false; m.matrixAutoUpdate = false; m.castShadow = true; m.count = 0; this.group.add(m); }
   // Po kroku simulace. now = čas v ms.
   tick(now) {
     // Kroky nechodí přesně po 50 ms (prohlížeč je zdrží o snímek). Hodiny vozidel se proto srovnávají pozvolna, jinak by se obraz z kabiny cukal.
@@ -59,7 +61,8 @@ export class Fleet {
       if (!k.out) { r.n = 0; r.fresh = true; r.nt = 0; r.yaw = null; r.way = null; continue; }
       const parts = isTrain(k) ? 1 + effWagons(k).length : k.ship ? 4 : k.boat ? 3 : 1; if (r.b.length < parts * STRIDE) { const a = new Float32Array(parts * STRIDE), b = new Float32Array(parts * STRIDE); b.set(r.b); r.a = a; r.b = b; const run = new Float32Array(parts * 2); run.set(r.run); r.run = run; }
       if (r.hist !== k.hist) { if (r.hist) { r.nt = 0; r.fresh = true; r.turned = (r.turned || 0) + 1; } r.hist = k.hist; }   // vlak se otočil (trainturn.js): souprava stojí na místě, lokomotiva je na druhém konci
-      const old = r.n; r.a.set(r.b); this.track(r); r.n = isPlane(k) || isHeli(k) ? this.plane(r) : k.ship ? this.boat(r) : isTrain(k) ? this.train(r) : this.car(r);
+      const old = r.n; r.a.set(r.b); this.track(r); rideLow(k); r.n = isPlane(k) || isHeli(k) ? this.plane(r) : k.ship ? this.boat(r) : isTrain(k) ? this.train(r) : this.car(r); rideLow(null);
+      r.gate = offRoad(k) ? null : gateOf(k); if (r.gate) for (let i = 0; i < r.n; i++) seatInGate(r.gate, r.b, i * STRIDE, partLen(k, i), !isTrain(k)); if ((k.type === 'bus' || k.type === 'truck') && !offRoad(k)) bayStop(k, r.b, partLen(k, 0));   // výjezd z depa (gates.js)
       for (let i = 0; i < r.n; i++) { const o = i * STRIDE; if (r.fresh || i >= old || Math.abs(r.b[o] - r.a[o]) + Math.abs(r.b[o + 2] - r.a[o + 2]) > 60) for (let j = 0; j < STRIDE; j++) r.a[o + j] = r.b[o + j]; const w = r.run, w0 = w[i * 2] = w[i * 2 + 1] % 5000; w[i * 2 + 1] = w0 + (k.z > 0.02 ? 0 : rolled(r.a, r.b, o)); r.kinds[i] = isPlane(k) || isHeli(k) ? this.kind(airModel(k), false) : k.ship ? this.kind(boatPart(r, i), false) : isTrain(k) ? this.kind(modelOfCar(k, i), true) : this.kind(modelOfCar(k, k.boat ? i : 0), false); r.kinds[i].used = this.tickNo; }
       if (k.drive && !k.air && !k.heli && !k.boat && (k.type === 'bus' || k.type === 'truck') || r.lean && r.lean.live) { const D = k.drive || k.back || k.sink || {}, x = Math.round(k.x), y = Math.round(k.y); (r.lean = r.lean || new Lean()).step(D.sv ?? (k.v || 0), D.sl ? D.hd - D.sl : r.b[3], offRoad(k) && inM(x, y) && !state.road[y][x] && !state.bld[y][x]); }   // pérování auta, které řídí hráč
       r.det = r.n && (k.type === 'bus' || k.type === 'truck') ? this.detail(r) : null; if (r.det) r.det.used = r.det.lo.used = this.tickNo;
@@ -137,7 +140,9 @@ export class Fleet {
         const o = i * STRIDE, x = a[o] + (b[o] - a[o]) * t, y = a[o + 1] + (b[o + 1] - a[o + 1]) * t, z = a[o + 2] + (b[o + 2] - a[o + 2]) * t; if (!i) { r.x = x; r.y = y; r.z = z; }
         const d = Math.hypot(x - cam.x, y - cam.y, z - cam.z); if (d > far) continue; const q = r.det ? d < near ? r.det : r.det.lo : r.kinds[i];
         let dy = b[o + 3] - a[o + 3]; if (dy > Math.PI) dy -= 2 * Math.PI; else if (dy < -Math.PI) dy += 2 * Math.PI; const yaw = a[o + 3] + dy * t, pit = a[o + 4] + (b[o + 4] - a[o + 4]) * t, rol = a[o + 5] + (b[o + 5] - a[o + 5]) * t; if (!i) { r.dir = yaw; if (r.k === this.hide) continue; }
+        if (r.gate) { if (!gateCut(r.gate, x, z, yaw, partLen(r.k, i), cut)) continue; } else cut[0] = 0;
         ball.center.set(x, y, z); ball.radius = q.r + edge + (shadow ? (r.k.z || 0) * M * 2 : 0); if (!frus.intersectsSphere(ball)) continue; if (q.n >= q.cap) { this.grow(q, q.cap * 2); return this.frame(now, camera, far, fine, shadow, near); }
+        { const w = q.gate.array, e = q.n * 2; if (cut[0] || w[e]) { w[e] = cut[0]; w[e + 1] = cut[1]; q.cut = true; } }
         const c = Math.cos(yaw), s = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit), cr = Math.cos(rol), sr = Math.sin(rol), m = q.mesh.instanceMatrix.array, g = q.n * 16;   // osy modelu: X dopředu, Y nahoru, Z doprava
         m[g] = c * cp; m[g + 1] = sp; m[g + 2] = s * cp; m[g + 3] = 0; const ux = -c * sp, uy = cp, uz = -s * sp, wx = -s, wz = c; m[g + 4] = ux * cr + wx * sr; m[g + 5] = uy * cr; m[g + 6] = uz * cr + wz * sr; m[g + 7] = 0; m[g + 8] = wx * cr - ux * sr; m[g + 9] = -uy * sr; m[g + 10] = wz * cr - uz * sr; m[g + 11] = 0; m[g + 12] = x; m[g + 13] = y; m[g + 14] = z; m[g + 15] = 1; if (q.roll) { const l = r.lean && r.lean.live ? r.lean : null, w = q.roll.lean.array; w[q.n * 2] = l ? l.at(0, t) : 0; w[q.n * 2 + 1] = l ? l.at(1, t) : 0; } if (q.roll) q.roll.array[q.n] = r.run[i * 2] + (r.run[i * 2 + 1] - r.run[i * 2]) * t;
         if (q.spin) { const w = r.k.heli ? r.k.rpm || 0 : r.k.z > 0.02 || r.k.v ? 1 : 0; if (state.speedIndex !== 3 && !state.paused) r.ang = ((r.ang || 0.5) + dt * w * 26) % 6.2832; this.spin.add(m, g, q.spin, w, r.ang || 0.5); }
@@ -145,7 +150,7 @@ export class Fleet {
       }
     }
     this.spin.end();
-    for (const q of this.kinds.values()) { const m = q.mesh, p = q.geo.userData.part; m.visible = q.n > 0; if (!q.n) continue; m.count = q.n; m.instanceMatrix.needsUpdate = true; if (q.roll && q.near < WHEEL_FAR) q.roll.needsUpdate = q.roll.lean.needsUpdate = true; m.castShadow = q.near < shadow; if (!q.fixed) q.geo.setDrawRange(0, q.near < fine ? p[1] + p[2] : p[1]); }
+    for (const q of this.kinds.values()) { const m = q.mesh, p = q.geo.userData.part; m.visible = q.n > 0; if (!q.n) continue; m.count = q.n; m.instanceMatrix.needsUpdate = true; if (q.cut) { q.gate.needsUpdate = true; q.cut = false; } if (q.roll && q.near < WHEEL_FAR) q.roll.needsUpdate = q.roll.lean.needsUpdate = true; m.castShadow = q.near < shadow; if (!q.fixed) q.geo.setDrawRange(0, q.near < fine ? p[1] + p[2] : p[1]); }
   }
   // Vozidlo pod bodem obrazovky (hittest.js). r = kolik bodů smí být prst od středu, edge = kolik od obrysu. project(x, y, z, out) → out.x, out.y, out.z (hloubka).
   hit(px, py, r, project, edge = r * 0.55) { return hitVehicle(this, px, py, r, edge, project); }

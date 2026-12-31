@@ -4,6 +4,7 @@ import { START_MONEY, START_YEAR, STEAM_END } from './config.js';
 export const state = {
   // mapa (pole [y][x]); bld = kód budovy, org = levý horní roh budovy, bw = dřevo v lesní těžbě
   map: [], stock: [], bld: [], org: [], bw: [], road: [], rail: [], dg: [], cut: [], way: [], wire: [], pline: [], bridge: [], tunnel: [],
+  deep: null,   // tunel pod silnicí, kolejí nebo domem: { číslo pole: hodnota jako v mřížce tunnel } (deep.js); null = žádný
   // cut = přerušené spoje kolejí: bit 1 = není spojeno s východním sousedem, bit 2 = s jižním (raillinks.js)
   fnd: [],    // základ pod stavbou na svahu: 0 = žádný, jinak výška plochy + 1 (platí jen, dokud na poli něco stojí)
   keepClear: {},   // číslo pole → den, do kterého tam město nestaví (hráč tu boural); neukládá se
@@ -45,7 +46,7 @@ export const state = {
 export function resetGame() {
   Object.assign(state, {
     money: START_MONEY, loan: 0, day: 0, startYear: START_YEAR, tick: 0, speedIndex: 0, acc: 0, redMonths: 0, lastCosts: null, fin: { cur: {}, hist: [], total: {} }, powerRule: true, powerFrom: STEAM_END, badGates: [], rivals: null, firm: { name: '', logo: 0, color: 0, hq: null, log: [] }, bankrupt: false, notice: null, jump: null, walk: null, bomb: null, booms: [],
-    diff: 'hard', stress: null, real: null, dams: null, walls: null, keepClear: {}, mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, holeSel: null, bridgePlan: null, pops: [], hudDirty: true, redraw: true,
+    diff: 'hard', deep: null, stress: null, real: null, dams: null, walls: null, keepClear: {}, mode: null, sel: null, ghost: null, line: null, truckSel: null, infoSel: null, holeSel: null, bridgePlan: null, pops: [], hudDirty: true, redraw: true,
   });
 }
 

@@ -5,7 +5,7 @@ import { czk } from './currency.js';
 import { N, NY, T, B, COST, TERRA_MAX } from './config.js';
 import { state } from './state.js';
 import { doomed, zoneNote } from './zones.js';
-import { inMap, tileCorners, heightsChanged, isRamp, rawCorners, slopeAxis, rampCode, SLOPED, WALLED, roadJoined, railJoined, edgeLevel } from './world.js';
+import { inMap, tileCorners, heightsChanged, isRamp, rawCorners, slopeAxis, rampCode, SLOPED, WALLED, roadJoined, railJoined, edgeLevel, tubeAt } from './world.js';
 import { spend, noFlood, floodTiles, digCost, drowns } from './buildings.js';
 import { railsTouched } from './traffic.js';
 
@@ -21,7 +21,7 @@ export const corners = n => n + (n === 1 ? ' roh' : n < 5 ? ' rohy' : ' rohů');
 // (vznikne stěna). Platí pro stavby na rovné ploše, domy města ve svahu (stojí na podezdívce po nejvyšší roh, floorLevel v lab/world3d/land.js) a silnice i koleje rovně do svahu.
 // Netýká se hliněných náspů pod kolejí, mostů, tunelů, vody a pískovny. get = nové výšky. Vrací číslo základu pro state.fnd (rovina: výška + 1, svah: rampCode, u koleje + WALLED), nebo 0, když to nejde.
 function wallCode(x, y, get) {
-  if (state.map[y][x] === T.WATER || state.bridge[y][x] || state.tunnel[y][x] || state.bld[y][x] === B.SANDPIT || isRamp(x, y)) return 0;
+  if (state.map[y][x] === T.WATER || state.bridge[y][x] || tubeAt(x, y) || state.bld[y][x] === B.SANDPIT || isRamp(x, y)) return 0;
   const raw = rawCorners(x, y), next = [get(x, y), get(x + 1, y), get(x + 1, y + 1), get(x, y + 1)], bare = !state.fnd[y][x], c = tileCorners(x, y), top = Math.max(...c);
   const flat = c.every(h => h === top) || (bare && state.bld[y][x] && !state.road[y][x] && !state.rail[y][x]), ax = flat ? null : slopeAxis(x, y);
   const road = state.road[y][x], rail = state.rail[y][x]; if (!flat && (ax === 'bad' || !road === !rail || rail === 2 || state.bld[y][x])) return 0;
