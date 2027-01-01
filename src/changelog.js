@@ -2,6 +2,15 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.274', d: '1. 1. 2027', name: 'Přehledná horní lišta', items: [
+    '<b>Pauza má vlastní tlačítko</b>, vedle ní se přepíná rychlost ×1, ×2 a ×4.',
+    'Klepnutí na <b>peníze</b> otevře rovnou Finance i s půjčkou.',
+    '<b>Vozidla</b> mají vlastní tlačítko: úzké řádky, filtr podle druhu a řazení podle zisku, stáří nebo stavu.',
+    'Obličej ředitele otevře <b>okno firmy</b> se sídlem. Ředitel vypadá jako tvůj panáček.',
+    'Klepnutí na <b>datum</b> ukáže počasí a nechá tě vybrat zimu, jaro, léto nebo podzim napořád (mění jen vzhled).',
+    'Uložená hra pokračuje <b>tam, kde jsi naposledy byl</b>, ne v Bratislavě.',
+    'Garáž je přehlednější.',
+  ] },
   { v: '0.273', d: '1. 1. 2027', name: 'Bójky a loděnice', items: [
     '<b>Bójky</b> (Lety, lodě): postav je na vodu a klepnutím přidej lodi do trasy. Loď jimi jen propluje, takže si určíš, kudy popluje.',
     '<b>Loděnice</b>: depo pro lodě na břehu. Lodě tu koupíš, opravíš a vyměníš za novější. Přístav je prodává dál.',

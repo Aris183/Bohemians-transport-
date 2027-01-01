@@ -186,18 +186,17 @@ let open = null; export const groupOpen = () => open;   // otevřená skupina n�
 export function openGroup(g) {
   open = g; const sub = el('subtools'), G = TOOLS.find(t => t.group === g), two = !!G && G.tools.length > 5; sub.textContent = ''; sub.classList.toggle('two', two); document.body.classList.toggle('wide', two); document.body.classList.toggle('nine', !!G && G.tools.length > 8); document.body.classList.toggle('five', !!G && G.tools.length === 5); sub.hidden = !G; if (G) G.tools.forEach(t => { const b = button(t.key, t.name, toolIcon(t.key)); if (lockText(t.key)) { b.classList.add('lock'); b.dataset.till = lockedTill(t.key); } sub.append(b); }); marks();
 }
-function marks() { for (const b of document.querySelectorAll('#tools button, #subtools button')) { const on = b.dataset.g ? b.dataset.g === open : b.dataset.k !== undefined && (b.dataset.k || null) === state.mode && !(open && !b.dataset.k); b.classList.toggle('on', on); b.classList.toggle('has', on && !!b.dataset.g && !!state.mode); b.setAttribute('aria-pressed', on); } }
+function marks() { for (const b of document.querySelectorAll('#tools button, #subtools button')) { const on = b.dataset.g ? b.dataset.g === open : b.dataset.k !== undefined && b.dataset.k === state.mode; b.classList.toggle('on', on); b.classList.toggle('has', on && !!b.dataset.g && !!state.mode); b.setAttribute('aria-pressed', on); } }
 export function pickTool(key) {
   if (!area) return; closeAsk(); clear(); clearCorner(); endPlace(); if (key) closePanels(); if (key && lockText(key)) { hint(lockText(key), 7); key = null; } const t = toolOf(key); state.mode = key; S3.rig.tool = !key ? null : t && t.corner ? cornerTool : t && !t.place ? tool : placer; marks(); signalBar(key);
   if (!key) return; if (S3.rig.tool === placer) startPlace(key); if (t) hint(t.help(), 7); refresh(false); if (key === 'bulldoze') warm('raze');
 }
-function button(key, name, icon) { const b = document.createElement('button'); b.dataset.k = key; b.append(icon || '', name); b.setAttribute('aria-label', name); b.onclick = () => { b.blur(); if (!key) openGroup(null); pickTool(key && state.mode !== key ? key : null); }; return b; }   // druhé klepnutí nástroj vypne
+function button(key, name, icon) { const b = document.createElement('button'); b.dataset.k = key; b.append(icon || '', name); b.setAttribute('aria-label', name); b.onclick = () => { b.blur(); pickTool(state.mode !== key ? key : null); }; return b; }   // druhé klepnutí nástroj vypne
 export function initBuild(scene, fleetPanel) {
   meshes(scene); initSpans(scene); initCorner(scene); const box = el('tools'), pic = t => { const e = document.createElement('i'); e.textContent = t; return e; };
-  box.append(button('', 'Prohlížet', pic('👁')));
   for (const t of TOOLS) { if (!t.group) { const b = button(t.key, t.name, toolIcon(t.key)); b.addEventListener('click', () => openGroup(null)); box.append(b); continue; }
     const b = document.createElement('button'); b.dataset.g = t.group; b.append(toolIcon(t.icon), t.name); b.onclick = () => { b.blur(); const g = open === t.group ? null : t.group; pickTool(null); closePanels(); openGroup(g); }; box.append(b); }
-  const all = document.createElement('button'); all.id = 'all'; all.textContent = '📊'; all.title = 'Přehled'; all.setAttribute('aria-label', 'Přehled'); all.onclick = () => { all.blur(); openGroup(null); pickTool(null); fleetPanel(); }; el('sp').after(all); pickTool(null);
+  const all = document.createElement('button'); all.id = 'all'; all.textContent = '📊'; all.title = 'Konkurence a zprávy'; all.setAttribute('aria-label', 'Konkurence a zprávy'); all.onclick = () => { all.blur(); fleetPanel(); }; el('firmB').after(all); pickTool(null);
   addEventListener('keydown', e => { if (e.key !== 'Escape' || !el('ov').hidden) return; if (asking()) closeAsk(); else if (drag) clear(); else if (state.mode) pickTool(null); else { openGroup(null); closePanels(); } });   // Esc: nejdřív zruší tah, potom nástroj, potom zavře panel
   el('v').addEventListener('pointerleave', () => { if (!drag && over) clear(); });
 }

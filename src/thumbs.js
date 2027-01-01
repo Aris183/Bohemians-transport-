@@ -1,6 +1,6 @@
 // Malé obrázky vozidel v depu (nákup, seznam, sestava vlaku). Kreslí je ze skutečných 3D modelů vedlejší vlákno (lab/thumbworker.js), jeden po druhém, až když jsou potřeba;
 // hotové zůstanou v paměti. Nepotřebují WebGL, takže nezdrží obraz a jdou i na telefonu bez 3D. Než je obrázek hotový (nebo když se nepovede), je na jeho místě ikonka.
-// Klíč obrázku: L číslo lokomotivy · W náklad vagónu · T model.náklad (auto) · B model (autobus) · A model (letadlo) · H model (vrtulník) · S model.náklad (loď).
+// Klíč obrázku: L číslo lokomotivy · W náklad vagónu · T model.náklad (auto) · B model (autobus) · A model (letadlo) · H model (vrtulník) · S model.náklad (loď) · C model.barva (auto nebo loďka z garáže).
 import { modelOf, isTrain, isBus, isMail, locoOf } from './trucks.js';
 
 const done = new Map(), asked = new Set(); let worker, busy = 0, idle = 0;

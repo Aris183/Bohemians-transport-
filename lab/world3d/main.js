@@ -52,10 +52,11 @@ import { initWeather, weatherFrame, resetWeather } from './weather3d.js';
 import { initPower, powerFrame } from './powerview.js';
 import { initRide, rideFrame, closeRide, behind, riding } from './ride.js';
 import { initSee, cutFrame } from './see3d.js';
+import { initTopbar, openMore } from './topbar.js';
 import { useBends } from '../../src/roadbend.js';
 import { initPops, popsFrame } from './pops.js';
 import { initBlinkers, blinkFrame } from './blinkers.js';
-import { initOps, opsTick, opsFrame, resetOps, tapped, pressed, openFleet } from './ops.js';
+import { initOps, opsTick, opsFrame, resetOps, tapped, pressed } from './ops.js';
 
 // Kvalita: pixely, dohled podrobností (m; car = podrobná auta, hero a mid = podrobné a střední stromy, life = dobytek a kupky sena), stíny. Bez ruční volby (view.fixed) začne na střední a stupeň hlídá autoq.js.
 export const QUALITY = {
@@ -88,8 +89,8 @@ function resize() { const w = innerWidth, h = innerHeight; gl.setSize(w, h, fals
 export function start(o) {
   let msg = null;
   if (o.slot !== undefined) msg = loadGame(o.slot); else if (o.text !== undefined) msg = loadText(o.text); else if (o.test) { setMapSize(TEST_SIZE); resetGame(); state.startYear = o.year || DEMO_YEAR; generateWorld(7, 'flat', 'none'); buildTestWorld(); syncPrices(); demoTraffic(); } else if (!o.stress) { setMapSize(o.size); resetGame(); if (o.story === 2) state.startYear = 1938; generateWorld(o.seed, o.terrain, o.towns, o.industry, o.water); startLevel(o.diff); initRivals(o.rivals, o.sabotage); if (o.story && state.real) startStory(o.story); }
-  if (msg) return msg; closeRide(); syncSeason(true); resetWeather(); syncPrices(); state.pops = []; state.paused = false; state.newsYear = o.nova && !o.story ? state.startYear : null; if (state.speedIndex === 3) state.speedIndex = 0; fleet.reset(); world.reset(); moving.reset(); skids.clear(); resetSky(); openGroup(null); pickTool(null); resetOps(); waterM.userData.fit(); fleet.tick(performance.now());
-  const t = state.towns.slice().sort((a, b) => b.pop - a.pop)[0], c = o.test ? [30, 38, 430] : t ? [t.x, t.y, 420] : [N / 2, NY / 2, 520]; rig.follow = null; rig.look(c[0], c[1], c[2], HOME.az, HOME.tilt, true); rig.step(0); world.lod(rig.cam.position, lodNow(), 0); view.ready = false; todo = 0; markKept(); document.getElementById('busy').className = ''; names(true); refresh(true); return null;
+  if (msg) return msg; closeRide(); syncSeason(true); resetWeather(); syncPrices(); state.pops = []; state.paused = false; const cam = state.cam; state.newsYear = o.nova && !o.story ? state.startYear : null; if (state.speedIndex === 3) state.speedIndex = 0; fleet.reset(); world.reset(); moving.reset(); skids.clear(); resetSky(); openGroup(null); pickTool(null); resetOps(); waterM.userData.fit(); fleet.tick(performance.now());
+  const t = state.towns.slice().sort((a, b) => b.pop - a.pop)[0], c = o.test ? [30, 38, 430] : t ? [t.x, t.y, 420] : [N / 2, NY / 2, 520]; rig.follow = null; if (cam) rig.look(...cam, true); else rig.look(c[0], c[1], c[2], HOME.az, HOME.tilt, true); rig.step(0); world.lod(rig.cam.position, lodNow(), 0); view.ready = false; todo = 0; markKept(); document.getElementById('busy').className = ''; names(true); refresh(true); return null;
 }
 
 // ---------- smyčka ----------
@@ -119,6 +120,7 @@ function frame(t) {
 }
 function tick() {
   if (!world.list.length) return; if (!state.paused) { const t0 = state.stress ? performance.now() : 0; update(); if (t0) probeTick(performance.now() - t0); } soundTick(0.05); pressTick(); storyTick(); syncSeason(); if (state.autosave) { state.autosave = false; if (settings.autosave !== false && N !== TEST_SIZE && !state.stress && !saveGame('auto')) hint('Automatické uložení se nepodařilo, úložiště prohlížeče je plné nebo zakázané.'); }   // jako v main.js, ale do pozic 3D světa
+  if (!riding()) state.cam = [rig.gx / M, rig.gz / M, rig.gd, rig.gaz, rig.gtilt];   // ukládá se se hrou (saves.js)
   fleet.tick(performance.now()); moving.tick(fleet); skyTick(); const done = world.check(2.5); if (done) { moving.scan(); sandBoats.scan(); } canals.tick(); lifts.tick(world, done); wakes.tick(fleet); skids.tick(fleet); opsTick();
 }
 
@@ -131,6 +133,6 @@ function wanted(u) {
 }
 loadSettings();
 if (new URLSearchParams(location.search).has('bezgl') || !setup()) noWebGL(); else {
-  const u = new URLSearchParams(location.search), o = wanted(u); initUI(); initMenu3(!u.has('hned')); initPlace(scene); initOps(scene); initBuild(scene, openFleet); initMap(); initPower(scene, groupOpen); initFlood(scene); initSound3(); initRide(); initPops(); initSee([[0, 2, 3], [4, 5, 6]].map(([a, b, c]) => ({ land: mats[a], con: mats[b], leaf: mats[c] })), gl.getContext().getParameter(gl.getContext().SAMPLES)); setInterval(tick, 50); requestAnimationFrame(frame);
+  const u = new URLSearchParams(location.search), o = wanted(u); initUI(); initMenu3(!u.has('hned')); initPlace(scene); initOps(scene); initBuild(scene, openMore); initTopbar(); initMap(); initPower(scene, groupOpen); initFlood(scene); initSound3(); initRide(); initPops(); initSee([[0, 2, 3], [4, 5, 6]].map(([a, b, c]) => ({ land: mats[a], con: mats[b], leaf: mats[c] })), gl.getContext().getParameter(gl.getContext().SAMPLES)); setInterval(tick, 50); requestAnimationFrame(frame);
   if (u.has('hned')) { view.asked = true; start({ test: true }); } else if (!o) location.replace('../'); else { try { history.replaceState(null, '', location.pathname); } catch (e) { /* jen adresa */ } if (isRealKind(o.terrain)) loadReal(o.terrain).then(() => o.stress && new Promise(r => { document.getElementById('busyT').textContent = 'Vytvářím krajinu…'; setTimeout(r, 60); }).then(() => prepareStress(o)).then(() => true)).then(() => run(o, cannot), () => cannot('Skutečnou mapu se nepodařilo stáhnout. Zkontroluj připojení a zkus to znovu.')); else run(o, cannot); }   // po obnovení stránky se hra neotevře znovu od začátku, hlavní menu nabídne Pokračovat
 }

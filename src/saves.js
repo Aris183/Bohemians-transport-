@@ -134,6 +134,7 @@ export function gameText() {
   const data = { version: VERSION, time: Date.now(), size: N }; if (NY !== N) data.sizeY = NY;   // výška jen u obdélníkové mapy
   FIELDS.forEach(f => { data[f] = GRIDS.includes(f) ? pack(state[f], f === 'org' ? orgOut : null) : state[f]; });
   data.trucks = state.trucks.filter(k => !k.fun).map(k => k.type === 'train' && k.out && !k.rev ? { ...k, tail: bodyLine(k).filter((p, i, l) => !i || i === l.length - 1 || (Number.isInteger(p.x) && Number.isInteger(p.y))).reverse() } : k);   // polohy vagónů od konce: po načtení musí vlak stát celou délkou tam, kde stál (kvůli semaforům)
+  if (state.cam) data.cam = state.cam;   // kam se hráč díval (3D svět), ať po nahrání pokračuje na stejném místě
   if (state.dams) data.dams = state.dams;   // budoucí přehrady (dams.js): skutečná mapa a Testovací svět
   if (state.walls) data.walls = state.walls;   // hráze přehrad (hraze.js)
   if (state.land) data.land = landOut();   // koupené pozemky (land.js)
@@ -163,6 +164,7 @@ function restore(d) {
   if (d.map.length !== (d.sizeY || d.size) || d.hgt.length !== (d.sizeY || d.size) + 1) return 'Uložená hra je poškozená.';
   setMapSize(d.size, d.sizeY);   // hra se nahraje ve své velikosti mapy
   FIELDS.forEach(f => { state[f] = d[f]; }); state.stress = null; state.real = ['cesko', 'csr', 'sk'].includes(d.real) ? d.real : null; state.diff = isDiff(d.diff) ? d.diff : DIFF_OLD; state.deep = goodDeep(d.deep, d.size * (d.sizeY || d.size)) ? d.deep : null; state.dams = goodDams(d.dams, d.size * (d.sizeY || d.size)) ? d.dams : null; state.walls = goodWalls(d.walls) ? d.walls : null; fillDams(); state.land = landIn(d.land, d.size * (d.sizeY || d.size));
+  const cam = d.cam; state.cam = Array.isArray(cam) && cam.length === 5 && cam.every(Number.isFinite) ? cam : null;   // [x, y, vzdálenost, natočení, sklon]
   state.bomb = null; state.booms = [];   // nastražená nálož se neukládá (sabotaz.js)
   CROP_INDS.forEach(k => { state.inds[k] = state.inds[k] || []; });   // starší hra chmelnice, pivovar a vinohrad nemá (VERSION se kvůli tomu nezvyšuje)
   state.trucks.forEach(k => { if (k.tail) { Object.defineProperty(k, 'hist', { value: k.tail, writable: true, enumerable: false }); delete k.tail; } });   // stopa, po které jedou vagóny (viz trail v trucks.js)

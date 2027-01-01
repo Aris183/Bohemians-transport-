@@ -494,9 +494,9 @@ function placeAt(mode, x, y, loose) {   // loose = pole většího výběru (pla
     return { ok: true, code: st.heli ? B.HELIPORT : st.big ? B.AIRPORT_L : B.AIRPORT, kind: 'pax', fcost: cut, cut };
   }
   if (mode === 'hq') {   // sídlo firmy: první zdarma, přestěhování za díl hodnoty firmy (hq.js)
-    const s = SIZE[B.HQ], cut = woodCost(x, y, s, s), sq = firmSquareAt(x, y), town = sq && x === sq.x && y === sq.y && squareFree(sq), cost = hqCost() + cut; if (!town && !freeArea(x, y, s)) return { ok: false, msg: 'Sídlo firmy potřebuje <b>rovnou volnou trávu ' + s + '×' + s + ' pole</b>, nebo náměstí ve městě.' };
+    const s = SIZE[B.HQ], cut = woodCost(x, y, s, s), sq = firmSquareAt(x, y), town = sq && x === sq.x && y === sq.y && squareFree(sq), wet = hqWet(x, y, s), cost = hqCost() + cut + wet.length * COST.fill; if (!town && !hqRoom(x, y, s, wet)) return { ok: false, msg: 'Sídlo potřebuje volné rovné místo <b>' + s + '×' + s + '</b>.' };
     if (cost && state.money < cost) return { ok: false, msg: 'Nemáš dost peněz (' + cost + ' ' + czk() + ').' };
-    return { ok: true, code: B.HQ, fcost: cost, cut };
+    return { ok: true, code: B.HQ, fcost: cost, cut, wet };
   }
   if (st && st.port || mode === 'yard') {   // přístav nebo loděnice: rovný břeh přímo u vody (ships.js)
     const g = state.ghost, spot = portSpot(x, y, g && g.mode === mode ? g.side : undefined), cut = spot.dock ? woodCost(x, y, 2, 2) : 0, dig = spot.terra ? spot.terra.cost : 0; if (spot.msg) return { ok: false, msg: spot.msg };
@@ -581,7 +581,7 @@ function ghostMessage() {
   if (!c.ok) return c.msg;
   if (g.mode === 'exportSub') return EXPORT_HELP + exportHint(g.x, g.y) + ' Cena <b>' + (COST.exportSub + c.fcost) + ' ' + czk() + '</b>' + (c.cut ? ' (z toho kácení lesa ' + c.cut + ' ' + czk() + ')' : '') + '. Pak <b>Potvrdit</b>.';
   if (RENEW[g.mode]) return RENEW_HELP[g.mode] + renewHint(g.mode, g.x, g.y) + ' Cena <b>' + (COST[g.mode] + c.fcost) + ' ' + czk() + '</b>' + (c.cut ? ' (z toho kácení lesa ' + c.cut + ' ' + czk() + ')' : '') + '. Šipkami posuň místo, pak <b>Potvrdit</b>.';
-  if (g.mode === 'hq') return '🏢 ' + (state.firm.hq ? 'Přestěhování sídla' : 'Sídlo firmy') + ': ' + (c.fcost ? 'cena <b>' + c.fcost + ' ' + czk() + '</b>' : '<b>zdarma</b>') + (c.cut ? ' (z toho kácení lesa ' + c.cut + ' ' + czk() + ')' : '') + '. Šipkami posuň místo, pak <b>Potvrdit</b>.';
+  if (g.mode === 'hq') return '🏢 ' + (state.firm.hq ? 'Přestěhování sídla' : 'Sídlo firmy') + ': ' + (c.fcost ? 'cena <b>' + c.fcost + ' ' + czk() + '</b>' : '<b>zdarma</b>') + (c.cut ? ' (z toho kácení lesa ' + c.cut + ' ' + czk() + ')' : '') + (c.wet.length ? ' (zasypání vody ' + c.wet.length * COST.fill + ' ' + czk() + ')' : '') + '.';
   if (g.mode === 'subst') return SUB_HELP + ' Cena <b>' + (COST.subst + c.fcost) + ' ' + czk() + '</b>' + (c.cut ? ' (z toho kácení lesa ' + c.cut + ' ' + czk() + ')' : '') + '. Šipkami posuň místo, pak <b>Potvrdit</b>.';
   if (g.mode === 'yard') return '<b>Loděnice</b> · loď stojí na modrém poli' + (c.sides.length > 1 ? ', <b>↻</b> změní stranu' : '') + (c.cut ? ' · kácení ' + c.cut + ' ' + czk() : '') + (c.dig ? ' · srovnání břehu ' + c.dig + ' ' + czk() : '');
   if (g.mode === 'port') return 'Náhled: <b>přístav</b> (zboží i lidé, silnici nepotřebuje). Loď bude stát na modrém poli' + (c.sides.length > 1 ? ', <b>↻</b> změní stranu k vodě' : '') + '. Údržba ' + portUpkeep() + ' ' + czk() + ' měsíčně. Šipkami posuň místo, pak <b>Potvrdit</b>' + (c.cut ? ' (kácení lesa ' + c.cut + ' ' + czk() + ')' : '') + (c.dig ? ' (srovnání břehu ' + c.dig + ' ' + czk() + ')' : '') + '.' + stationInfo(g.x, g.y, 2, 2, { port: true }, COST.port + c.fcost);
@@ -634,7 +634,7 @@ export function cancelGhost() { state.ghost = null; state.mode = null; state.red
 export function confirmGhost() {
   const g = state.ghost, c = canPlace(g.mode, g.x, g.y);
   if (!c.ok) return c.msg;
-  spend(COST[g.mode] + c.fcost, g.x, g.y, !(COST[g.mode] + c.fcost)); clearStale(g.x, g.y); clearWood(g.x, g.y, g.size, g.h || g.size); if (c.level !== undefined) setPad(c, g.x, g.y); else if (c.found) setFound(g.x, g.y); if (c.terra) shapeLand(c.terra); setBuilding(g.x, g.y, c.code);
+  spend(COST[g.mode] + c.fcost, g.x, g.y, !(COST[g.mode] + c.fcost)); clearStale(g.x, g.y); clearWood(g.x, g.y, g.size, g.h || g.size); if (c.level !== undefined) setPad(c, g.x, g.y); else if (c.found) setFound(g.x, g.y); if (c.terra) shapeLand(c.terra); if (c.wet && c.wet.length) { dryOut(c.wet); waterChanged(); } setBuilding(g.x, g.y, c.code);
   let msg = g.mode === 'railDepot' ? 'Železniční depo postaveno. Napoj ho kolejí.' : 'Depo postaveno.';
   if (STATION_TYPES[g.mode] && STATION_TYPES[g.mode].air) {
     const id = state.nextStationId++, ty = STATION_TYPES[g.mode], big = ty.big ? { big: true } : {}, fly = ty.heli ? { heli: true } : { air: true };
@@ -1089,13 +1089,17 @@ function commitPlant(tiles) {
 }
 // Zasypání vody (nástroj Zasypat vodu v Krajině): z vody je rovná tráva ve výšce 0, na které jde stavět. Pod mostem to nejde.
 const fillOk = t => inMap(t.x, t.y) && !(laneAt(t.x, t.y) && !isLock(t.x, t.y)) && state.map[t.y][t.x] === T.WATER && !state.bridge[t.y][t.x] && !state.bld[t.y][t.x] && !dockOf(t.x, t.y) && !state.trucks.some(k => k.ship && k.out && Math.abs(k.x - t.x) < 1.5 && Math.abs(k.y - t.y) < 1.5);
+const dryOut = l => l.forEach(t => { state.map[t.y][t.x] = T.GRASS; state.stock[t.y][t.x] = 0; });
+// Sídlo smí stát kdekoli, i na vodě: pole vody pod ním se samy zasypou (vznikne ostrov) a zaplatí v ceně.
+function hqWet(x, y, s) { const l = []; for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) if (fillOk({ x: x + i, y: y + j })) l.push({ x: x + i, y: y + j }); return l; }
+function hqRoom(x, y, s, wet) { wet.forEach(t => { state.map[t.y][t.x] = T.GRASS; }); const ok = freeArea(x, y, s); wet.forEach(t => { state.map[t.y][t.x] = T.WATER; }); return ok; }
 function commitFill(tiles) {
   const wet = tiles.filter(fillOk), n = Math.min(wet.length, Math.floor(state.money / COST.fill));
   if (!wet.length && tiles.some(t => laneAt(t.x, t.y) && !isLock(t.x, t.y))) return 'Vedle komory zdymadla vodu zasypat nejde. Napřed zasyp <b>prostřední pole</b>, tím se zdymadlo zruší.';
   if (!wet.length && tiles.some(t => isWater(t.x, t.y) && !state.bridge[t.y][t.x])) return 'Zasypat nejde pole, kde kotví nebo pluje loď.';
   if (!wet.length) return tiles.some(t => inMap(t.x, t.y) && state.bridge[t.y][t.x]) ? 'Voda pod mostem se zasypat nedá, nejdřív zbourej most.' : 'Tady není co zasypat, táhni přes vodu.';
   if (!n) return 'Nemáš dost peněz (zasypání jednoho pole stojí ' + COST.fill + ' ' + czk() + ').';
-  wet.slice(0, n).forEach(t => { state.map[t.y][t.x] = T.GRASS; state.stock[t.y][t.x] = 0; });
+  dryOut(wet.slice(0, n));
   const last = wet[n - 1]; spend(n * COST.fill, last.x, last.y); waterChanged(); state.trucks.forEach(k => { if (k.ship && k.out) k.path = []; }); touchPower(); state.redraw = true;
   return 'Zasypáno: <b>' + n + '</b> ' + (n === 1 ? 'pole' : n < 5 ? 'pole' : 'polí') + ' vody za ' + n * COST.fill + ' ' + czk() + '.' + (n < wet.length ? ' Na zbytek chybí peníze.' : '');
 }

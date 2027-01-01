@@ -11,6 +11,7 @@ import { countTiles } from './world.js';
 import { powerUpkeepTiles } from './power.js';
 import { airportsMonthCost, portsMonthCost, locksMonthCost } from './airecon.js';
 import { FIN_INCOME, book, sumOf } from './finance.js';
+import { closeYear } from './vehyear.js';
 
 const KINDS = [['🚂 Vlaky', k => k.type === 'train', 'rTrain'], ['✈️ Letadla a vrtulníky', k => !!(k.air || k.heli), 'rAir'], ['🚢 Lodě', k => !!k.ship, 'rShip'], ['🚌 Autobusy', k => k.type === 'bus', 'rBus'], ['🚚 Auta', () => true, 'rRoad']];
 // Náklad vozidla za celý měsíc: ujetá pole podle minulého měsíce, dokud v tomhle neujelo víc.
@@ -53,10 +54,10 @@ function tellCrowded() {
   notify('🚏 <b>Moc vozidel na jedné trase' + (at ? ' (' + at + ')' : '') + '.</b> Jezdí jich tam ' + g.length + ', není pro ně dost nákladu a dohromady měsíčně ' + (sum < 0 ? 'prodělávají ' + -sum : 'vydělají jen ' + sum) + ' ' + czk() + '. Některá prodej, nebo je pošli jinam.');
 }
 // Uzavření měsíce pro jednotlivá vozidla (economy.js, po stržení provozu): m1 = zisk za skončený měsíc, m0 = celkový zisk na jeho konci, d1 = ujetá pole.
-export function closeVehicle(k) { const net = (k.earned || 0) - (k.costs || 0); if (k.m0 !== undefined) { k.m1 = net - k.m0; k.mh = [k.m1, ...(k.mh || [])].slice(0, 6); } k.m0 = net; k.d1 = k.driven || 0; }
+export function closeVehicle(k) { const net = (k.earned || 0) - (k.costs || 0); if (k.m0 !== undefined) { k.m1 = net - k.m0; k.mh = [k.m1, ...(k.mh || [])].slice(0, 6); } k.m0 = net; k.d1 = k.driven || 0; closeYear(k, net); }
 // Včasné varování, dřív než firma spadne do mínusu; nejvýš jednou za čtvrt roku.
 export function warnAhead() {
   tellCrowded();
   const n = monthsLeft(); if (n === null || n >= 4 || state.day - (state.firm.warned ?? -999) < 90) return; state.firm.warned = state.day;
-  const l = losers(); notify('📉 <b>Firma měsíčně prodělává ' + -trend() + ' ' + czk() + '.</b> Peníze takhle dojdou ' + (n < 1 ? 'už příští měsíc' : 'asi za ' + n + (n === 1 ? ' měsíc' : ' měsíce')) + ' a po ' + level().red + ' měsících v mínusu firma zkrachuje.' + (l.length ? ' Prodělává vozidel: ' + l.length + '.' : '') + ' Rozpis je v Přehledu → Finance.');
+  const l = losers(); notify('📉 <b>Firma měsíčně prodělává ' + -trend() + ' ' + czk() + '.</b> Peníze takhle dojdou ' + (n < 1 ? 'už příští měsíc' : 'asi za ' + n + (n === 1 ? ' měsíc' : ' měsíce')) + ' a po ' + level().red + ' měsících v mínusu firma zkrachuje.' + (l.length ? ' Prodělává vozidel: ' + l.length + '.' : '') + ' Rozpis je po klepnutí na peníze.');
 }

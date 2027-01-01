@@ -69,7 +69,7 @@ function carModel(c) {
   axles([0.95, L - (c.open ? 0.55 : 0.85)], W + 0.01, r, p, '#b8b8bc', 0.16, { fine: false }); return finish(p, L, 2 * W);
 }
 // Lodička z garáže (lodka.js): otevřený trup, lavičky, u člunu motor a čelní sklo. Výšky jsou nad hladinou. Vesla jsou zvláštní díly (oarModel), při veslování se hýbou.
-function dinghyModel(c, col) {
+export function dinghyModel(c, col) {
   const L = c.len, p = [], S = [[0, 0.5, 0.36, 0.5], [L * 0.3, 0.68, 0.5, 0.46], [L * 0.62, 0.64, 0.42, 0.5], [L * 0.86, 0.34, 0.18, 0.62], [L, 0.05, 0.03, 0.74]], wood = c.oars, rim = wood ? '#6d4526' : '#2a5fa8', inn = wood ? '#a9764a' : '#c9ccc8', T0 = 0.06;   // řezy: [a, půlka šířky nahoře, dole, výška boku]
   for (let i = 0; i + 1 < S.length; i++) { const q = S[i], r = S[i + 1]; for (const s of [-1, 1]) {
     const o = part([{ c: col, v: [[q[0], s * q[2], -0.3], [r[0], s * r[2], -0.3], [r[0], s * r[1], r[3]], [q[0], s * q[1], q[3]]] }, { c: inn, v: [[q[0], s * Math.max(0.01, q[2] - T0), -0.3], [r[0], s * Math.max(0.01, r[2] - T0), -0.3], [r[0], s * Math.max(0.01, r[1] - T0), r[3]], [q[0], s * Math.max(0.01, q[1] - T0), q[3]]] }, { name: 'top', c: rim, v: [[q[0], s * q[1], q[3]], [r[0], s * r[1], r[3]], [r[0], s * Math.max(0.01, r[1] - T0), r[3]], [q[0], s * Math.max(0.01, q[1] - T0), q[3]]] }]); p.push(o); }
