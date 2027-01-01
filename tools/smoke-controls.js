@@ -46,7 +46,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   }
   // sestavovač
   await p.setViewportSize({ width: 844, height: 390 }); const nv = await p.evaluate(async () => { const I = await import('/src/interface.js'), D = await import('/src/depotui.js'); s.truckSel = null; s.money = 1e6; B.commitLine('rail', { x: 33, y: 80 }, { x: 44, y: 80 }); if (!s.stations.some(q => q.y === 80 && q.x === 34)) B.commitLine('railStation', { x: 34, y: 80 }, { x: 36, y: 80 }); s.infoSel = { x: d.x, y: d.y }; I.refreshPanels(); D.openNew(d); await new Promise(r => setTimeout(r, 200)); return document.getElementById('nv').textContent; });
-  ok(/Pojede Nádraží \d+ → Nádraží \d+/.test(nv) && !/0×/.test(nv), 'sestavovač: ' + nv); if (OUT) await p.screenshot({ path: OUT + '/ctl-nv.png' });
+  ok(/Pojede Nádraží [^→]+ → Nádraží [^(]+\(/.test(nv) && !/0×/.test(nv), 'sestavovač: ' + nv); if (OUT) await p.screenshot({ path: OUT + '/ctl-nv.png' });
   // tah: rovná kolej, na konci prst sjede o 3 pole; na oddálené mapě to oblouk není, záměrný roh 8 × 6 ano
   const drag = async (z, dx, dy) => p.evaluate(async ([z, dx, dy]) => {
     const { cam } = await import('/src/camera.js'), I = await import('/src/interface.js'); s.infoSel = null; I.refreshPanels(); (await import('/src/depotui.js')).closeNew(); s.mode = 'rail'; s.line = null; cam.z = z; const X = 22, Y = 74; cam.x = 422 - (X - Y) * 16 * z; cam.y = 150 - (X + Y) * 8 * z;
