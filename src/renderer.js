@@ -40,6 +40,9 @@ import { mouthAt, mouthOf, behindMouth, floorZ, clipMouth, drawMouth, drawCut, g
 import { drawBorder } from './importart.js';
 import { look, syncLook, snowOn } from './seasons.js';
 import { drawWeather } from './weatherart.js';
+import { landSign, ownLand } from './land.js';
+import { at as fieldPoint } from './fields.js';
+import { firmColor } from './hq.js';
 
 const HW = TW / 2, HH = TH / 2;
 let ROT = null;   // otočení kreslení vozidla o ±45° (šikmé koleje): { cx, cy, c, s } – body se otočí kolem středu vozidla
@@ -792,7 +795,7 @@ function chunkSig(ix, iy) {
   rectTiles(ix, iy, 2, (x, y) => {
     const c = tileCorners(x, y);
     const v = state.map[y][x] + 1299709 * state.rail[y][x] + 15485863 * state.dg[y][x] + 3 * (state.road[y][x] + 2 * (state.bridge[y][x] + 4 * (state.bld[y][x] + 8 * Math.min(4, Math.ceil(state.stock[y][x] / 5))))) + 997 * state.hole[y][x] + 104729 * (state.house[y][x] % 8 + 8 * state.hyr[y][x])
-      + 7919 * (c[0] + 9 * c[1] + 81 * c[2] + 729 * c[3]) + 15731 * doorSig(x, y) + 611953 * (plantedStage(x, y) + 1) + 52711 * state.tunnel[y][x] + 32452843 * curveSig(x, y) + 49979687 * state.cut[y][x] + (isRamp(x, y) ? 6700417 * state.fnd[y][x] : 0);   // výšky rohů, vrata depa v okolí, vysázené stromky
+      + 7919 * (c[0] + 9 * c[1] + 81 * c[2] + 729 * c[3]) + 15731 * doorSig(x, y) + 611953 * (plantedStage(x, y) + 1) + 52711 * state.tunnel[y][x] + 32452843 * curveSig(x, y) + 49979687 * state.cut[y][x] + (isRamp(x, y) ? 6700417 * state.fnd[y][x] : 0) + (ownLand(x, y) ? 27644437 + parseInt(firmColor().slice(1), 16) : 0);   // výšky rohů, vrata depa v okolí, vysázené stromky
     const f = fieldAt(x, y); if (f) crops = (Math.imul(crops, 31) + cropStage(f)) | 0;   // políčka kolem farem
     h = (Math.imul(h, 31) + v + 86028121 * f) | 0;
   });
@@ -819,6 +822,7 @@ function renderChunk(c, S, lod, q, only) {
   houseS = S; houseCut = false; rectTiles(c.ix, c.iy, 0, (x, y) => {   // stromy a domy měst až nad celým podkladem (domy se nehýbou, proto jsou v mezipaměti)
     const k = y * N + x; if (trees.has(k)) veil('trees', () => forestTile(x, y, lod, trees.get(k), null, tr));
     else if (state.bld[y][x] === B.HOUSE) veil('houses', () => houseOnGround(x, y, lod, null, tr));
+    else if (state.land && landSign(x, y)) { const p = fieldPoint(x, y, tileCorners(x, y), 0.5, 0.5); g.fillStyle = '#6f5438'; g.fillRect(p[0] - 0.5, p[1] - 6, 1, 6); g.fillStyle = firmColor(); g.fillRect(p[0] - 3.5, p[1] - 10, 7, 4.5); }   // koupený pozemek
     else herd(g, x, y, S, lod);   // dobytek na pastvinách
   });
   ctx = main; dotK = k0; c.S = S; c.lod = lod;

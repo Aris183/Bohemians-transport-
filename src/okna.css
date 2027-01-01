@@ -1,0 +1,16 @@
+/* Úsporná okna stanic, měst, podniků, dep a vozidel (wins.js, stopcard.js, townui.js, depotui.js): ikony a čísla, vysvětlivky pod ⓘ. Pro 2D i 3D. */
+:is(#bp, #tp) .stopn { display: flex; align-items: center; gap: 4px; min-height: 40px; } :is(#bp, #tp) .stopn b { flex: 1; min-width: 0; font-size: 15px; line-height: 1.2; } .stopn b small { font-size: 12px; font-weight: 400; }
+:is(#bp, #tp) .stopn button { flex: none; min-width: 40px; padding: 4px; background: none; border-color: transparent; box-shadow: none; }
+:is(#bp, #tp) .iib { flex: none; min-width: 40px; padding: 4px; font-size: 16px; font-weight: 400; background: none; border-color: transparent; box-shadow: none; color: #a9cdf5; } :is(#bp, #tp) .iib.on { background: #35506e; color: #fff; }
+:is(#bp, #tp) .card { display: flex; flex-direction: column; gap: 4px; padding-right: 0; }
+.crow { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; line-height: 1.35; } .crow > small { min-width: 52px; } .crow i { font-style: normal; } .crow > i { font-size: 16px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; } .chip b { font-variant-numeric: tabular-nums; }
+.rbar { display: inline-block; width: 46px; height: 7px; border-radius: 4px; background: rgba(255, 255, 255, .18); overflow: hidden; } .rbar i { display: block; height: 100%; }
+.tbar { position: relative; flex: 1 1 110px; max-width: 190px; height: 9px; border-radius: 5px; background: linear-gradient(90deg, #c8453b, #e0a53a 45%, #e6d45c 55%, #5fbf55); } .tbar i { position: absolute; top: -3px; width: 5px; height: 15px; margin-left: -2px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 1px #000; }
+:is(#bp, #tp) .vbar { display: flex; flex-wrap: wrap; gap: 5px; } :is(#bp, #tp) .vbar button { flex: 0 1 auto; min-width: 0; min-height: 40px; padding: 3px 8px; font-size: 12.5px; }
+/* akce ve městě: úzké řádky ikona – název – cena – ⓘ */
+#bp .twn { gap: 3px; padding-right: 0; } #bp .twp { margin: 0; } #bp .twp span { flex: 1; } #bp .twp button { min-height: 36px; padding: 3px 9px; font-size: 13px; }
+#bp .tact { display: flex; gap: 2px; } #bp .tact .tgo { flex: 1; min-width: 0; min-height: 40px; display: flex; align-items: center; gap: 7px; padding: 3px 9px; text-align: left; font-size: 13px; font-weight: 400; } #bp .tact .tgo i { font-style: normal; width: 20px; text-align: center; } #bp .tact .tgo span { flex: 1; min-width: 0; line-height: 1.15; } #bp .tact .tgo b { white-space: nowrap; } #bp .twn > small { margin: 0 6px 3px; }
+/* depo a koupě */
+#bp .drow { padding: 2px 4px; } #bp .drow .dgo { min-height: 40px; padding: 3px 9px; font-size: 12.5px; } #bp .dlist { max-height: none; }
+.n4 { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 3px 0; } .n4 span { display: flex; flex-direction: column; line-height: 1.2; } .n4 b { white-space: nowrap; }

@@ -1,6 +1,10 @@
 // Horní lišta, tlačítka dole (hlavní nabídka a podnabídka Cesty), panel náhledu stavby, panely nahoře (budova, auto, banka, výběr mostu).
 import { fuelNote } from './valka.js';
 import { czk } from './currency.js';
+import { bar, infoBtn, infoOpen, winKey } from './wins.js';
+import { cargoIcon, plantCard, stopCard } from './stopcard.js';
+import { townCard } from './townui.js';
+import { kindOfIndustry } from './names2.js';
 import { drawOrders, initOrdersUI, openOrders, ordersKey, ordersLeft, ordersOpen } from './ordersui.js';
 import { mates, routeProblem, skipTo } from './orders.js';
 import { oldModel, swapPlan, swapModel, swapPrice, swapFix, orderSwap, cancelSwap } from './swap.js';
@@ -151,13 +155,13 @@ export function refreshHud() {
   if (state.truckSel) {
     if (sigOf(state.truckSel) !== truckSig) showTruck(state.truckSel);   // vlaječka se změnila (auto dojelo do depa)
     else if (!state.truckSel.co) { const t = truckStatus(state.truckSel), e = el('ts'); if (e.dataset.t !== t) { e.dataset.t = t; e.innerHTML = t; }   // stejný text se nepřepisuje, ať jde klepnout na tlačítko v něm
-      if (el('td')) el('td').innerHTML = truckDetails(state.truckSel); }   // v okně trasy podrobnosti nejsou
+      if (el('tc')) el('tc').innerHTML = truckCard(state.truckSel); if (el('td')) el('td').innerHTML = truckDetails(state.truckSel); }   // v okně trasy podrobnosti nejsou
   }
   if (state.infoSel) {
     const info = buildingInfo(state.infoSel);
     if (!info) { state.infoSel = null; refreshPanels(); }
     else if (!info.co && isDepotBld(state.bld[state.infoSel.y][state.infoSel.x]) && depotAt(state.infoSel) && depotSigOf(depotAt(state.infoSel)) !== depotSig) showInfo();
-    else if (el('bl')) el('bl').innerHTML = info.lines.join('<br>');   // u depa seznam vozidel není (panel se obnoví, když se změní vozidla)
+    else if (el('bl')) { el('bl').innerHTML = info.lines.join('<br>'); if (el('sc')) { const c = cardOf(state.infoSel); if (c && el('sc').dataset.h !== c) { el('sc').dataset.h = c; el('sc').innerHTML = c; } } }   // u depa seznam vozidel není (panel se obnoví, když se změní vozidla)
     const dd = state.infoSel && info && !info.co && depotAt(state.infoSel); if (dd) refreshNew(dd);   // okno Nová vozidla: tlačítko Postavit se podle peněz zapne nebo vypne
   }
 }
@@ -189,6 +193,12 @@ function consistStrip(ids, loco, onTap) {
 }
 // Co panel firmy potřebuje od rozhraní: překreslení, stavba sídla (otevře nabídku Krajina s nástrojem) a případně ukázání na mapě.
 const firmUi = (refresh, show) => ({ h, btn, say, refresh: () => { refreshHud(); refresh(); }, show, drive: page.drive, preview: page.preview, build: () => { openPanel(null); if (page.build) return page.build('hq'); menu = 'land'; buildBar(); selectTool('hq'); say(modeHelp().hq); } });
+// Karta na první pohled (stopcard.js, townui.js) k budově na poli o, nebo ''.
+function cardOf(o) {
+  const st = state.stations.find(q => q.x === o.x && q.y === o.y); if (st) return stopCard(st); const b = state.bld[o.y][o.x];
+  if (b === B.HOUSE) { const t = townOfHouse(o.x, o.y); return t ? townCard(t) : ''; } const k = industryOfCode(b) && kindOfIndustry(o); return k ? plantCard(k, state.inds[k].find(q => q.x === o.x && q.y === o.y)) : '';
+}
+const shut = (p, fn) => { if (!page.pickStop) p.appendChild(btn('Zavřít', fn)); };   // ve 3D má každé okno ✕ (ops.js)
 function showInfo() { const o = state.infoSel; keep(el('bp'), o ? o.x + ',' + o.y : '', drawInfo); }
 // Dokupování pozemků pískovny: číslo tlačítka odpovídá číslu pozemku v mapě. U pozemku, který koupit nejde, je napsáno proč.
 function plotRows(m, bp) {
@@ -203,28 +213,27 @@ function drawInfo() {
   const bp = el('bp'), info = buildingInfo(state.infoSel);
   bp.replaceChildren();
   if (!info) { state.infoSel = null; shownInfo = null; bp.style.display = 'none'; return; }
-  if (info.co) { bp.append(h('div', '<b>' + info.title + '</b>', 'full'), Object.assign(h('div', info.lines.join('<br>'), 'full'), { id: 'bl' }), btn('Zavřít', () => openPanel(null))); bp.style.display = 'flex'; return; }   // stavba soupeře: jen informace (rivalinfo.js)
-  if (hqHere(state.infoSel)) { showFirm(bp, firmUi(showInfo)); bp.appendChild(btn('Zavřít', () => openPanel(null))); bp.style.display = 'flex'; return; }   // sídlo firmy (hqui.js)
-  const own = state.stations.find(q => q.x === state.infoSel.x && q.y === state.infoSel.y); if (own) stopTitle(bp, own, { h, btn, say, refresh: showInfo }); else bp.appendChild(h('div', '<b>' + info.title + '</b>', 'full'));
+  if (info.co) { bp.append(h('div', '<b>' + info.title + '</b>', 'full'), Object.assign(h('div', info.lines.join('<br>'), 'full'), { id: 'bl' })); shut(bp, () => openPanel(null)); bp.style.display = 'flex'; return; }   // stavba soupeře: jen informace (rivalinfo.js)
+  if (hqHere(state.infoSel)) { showFirm(bp, firmUi(showInfo)); shut(bp, () => openPanel(null)); bp.style.display = 'flex'; return; }   // sídlo firmy (hqui.js)
+  const own = state.stations.find(q => q.x === state.infoSel.x && q.y === state.infoSel.y); const card = cardOf(state.infoSel); winKey('b' + state.infoSel.x + ',' + state.infoSel.y);
+  const more = card || depotAt(state.infoSel) ? infoBtn(btn, 'win', showInfo) : null; if (own) stopTitle(bp, own, { h, btn, say, refresh: showInfo, more }); else { const r = h('div', '', 'full stopn'); r.appendChild(h('b', info.title.replace(/ \(úroveň \d+\)$/, ''))); if (more) r.appendChild(more); bp.appendChild(r); }
+  if (card) { const c = h('div', card, 'full card'); c.id = 'sc'; bp.appendChild(c); }
   const depot = isDepotBld(state.bld[state.infoSel.y][state.infoSel.x]) ? depotAt(state.infoSel) : null;
   const s0 = state.infoSel; if (state.bld[s0.y][s0.x] === B.HOUSE && townOfHouse(s0.x, s0.y)) townButtons(bp, { x: s0.x, y: s0.y }, { h, btn, say, redraw: () => showInfo(), done: () => { refreshHud(); state.infoSel ? showInfo() : refreshPanels(); } });   // nahoře, aby byla na telefonu vidět bez posouvání
-  const l = h('div', info.lines.join('<br>'), 'full'); l.id = 'bl'; if (!depot || depot.air || depot.heli || depot.port) bp.appendChild(l);   // u depa stačí seznam vozidel níže; letiště ukáže i stání a dráhu
+  const l = h('div', info.lines.join('<br>'), 'full'); l.id = 'bl'; if (more && !infoOpen('win')) l.style.display = 'none'; bp.appendChild(l);   // vysvětlivky jsou až pod ⓘ (wins.js)
   const ib = state.bld[state.infoSel.y][state.infoSel.x];
   const sq0 = page.build && firmSquareAt(s0.x, s0.y); if (squareFree(sq0)) bp.appendChild(btn(state.firm.hq ? '🏢 Přestěhovat sem sídlo (' + hqCost().toLocaleString('cs-CZ') + ' ' + czk() + ')' : '🏢 Postavit tu sídlo firmy (zdarma)', () => { openPanel(null); page.build('hq', sq0); }, 'wide ok'));
   const ik = industryOfCode(ib);
   if (ik && !INDUSTRY_TYPES[ik].fixed) {   // vylepšení podniku, výsadba lesa, nová šachta
     const m = state.inds[ik].find(q => q.x === state.infoSel.x && q.y === state.infoSel.y), row = h('div', '', 'full');
-    if (m && (m.lv || 1) < INDUSTRY_LEVELS.length) row.appendChild(btn('⬆ Vylepšit na úroveň ' + ((m.lv || 1) + 1), () => { say(upgradeIndustry(state.infoSel) || 'Vylepšeno!'); refreshHud(); showInfo(); }, 'ok'));
-    if (ib === B.LUMBER) row.appendChild(btn('🌲 Vysadit les', () => { say(plantForest(state.infoSel) || 'Vysazeno, stromky dospějí za ' + REGROW_DAYS / DAY_TICKS + ' dní.'); refreshHud(); showInfo(); }));
-    if (ib === B.COAL) row.appendChild(btn('⛏ Hloubit novou šachtu (+' + SHAFT_RESERVE * ((m && m.lv) || 1) + ' uhlí)', () => { say(digShaft(state.infoSel) || 'Nová šachta hotová, zásoba se doplnila.'); refreshHud(); showInfo(); }));
+    if (m && (m.lv || 1) < INDUSTRY_LEVELS.length) row.appendChild(btn('⬆ Vylepšit (' + upgradeCost(m).toLocaleString('cs-CZ') + ' ' + czk() + ')', () => { say(upgradeIndustry(state.infoSel) || 'Vylepšeno!'); refreshHud(); showInfo(); }, 'ok'));
+    if (ib === B.LUMBER) row.appendChild(btn('🌲 Vysadit les (' + COST.plant + ' ' + czk() + '/pole)', () => { say(plantForest(state.infoSel) || 'Vysazeno, stromky dospějí za ' + REGROW_DAYS / DAY_TICKS + ' dní.'); refreshHud(); showInfo(); }));
+    if (ib === B.COAL) row.appendChild(btn('⛏ Nová šachta +' + SHAFT_RESERVE * ((m && m.lv) || 1) + ' (' + shaftCost().toLocaleString('cs-CZ') + ' ' + czk() + ')', () => { say(digShaft(state.infoSel) || 'Nová šachta hotová, zásoba se doplnila.'); refreshHud(); showInfo(); }));
     bp.appendChild(row); if (ib === B.SANDPIT && m) plotRows(m, bp);
-    const costs = [m && (m.lv || 1) < INDUSTRY_LEVELS.length ? 'vylepšení ' + upgradeCost(m) + ' ' + czk() : '', ib === B.LUMBER ? 'sázení ' + COST.plant + ' ' + czk() + '/pole' : '', ib === B.COAL ? 'šachta ' + shaftCost() + ' ' + czk() : ''].filter(Boolean);
-    if (costs.length) bp.appendChild(h('div', '<small>Ceny: ' + costs.join(' · ') + '</small>', 'full'));
   }
   if (ib === B.SUBST && !state.powerRule) bp.appendChild(btn('⚡ Zapnout napájení z elektrárny', () => { state.powerRule = true; say('Napájení zapnuto: elektrické vlaky teď potřebují proud z elektrárny.'); refreshHud(); showInfo(); }, 'wide'));   // stará uložená hra může přejít na nové pravidlo
-  if (depot) { depotSig = depotSigOf(depot); buildDepot(depot, bp, info.title); }   // okno depa jako v OpenTTD (viz depotui.js)
-  if (depot && !depot.air && !depot.heli && !depot.port) bp.appendChild(btn('↻ Otočit vrata', () => { say(rotateDepot(state.infoSel)); refreshButtons(); showInfo(); }));
-  bp.appendChild(btn('Zavřít', () => { state.infoSel = null; state.redraw = true; refreshPanels(); }));
+  if (depot) { depotSig = depotSigOf(depot); const bar = buildDepot(depot, bp); if (!depot.air && !depot.heli && !depot.port) { const r = btn('↻ Vrata', () => { say(rotateDepot(state.infoSel)); refreshButtons(); showInfo(); }); r.title = 'Otočit vrata'; bar.appendChild(r); } }   // okno depa jako v OpenTTD (viz depotui.js)
+  shut(bp, () => { state.infoSel = null; state.redraw = true; refreshPanels(); });
   bp.style.display = 'flex';
 }
 
@@ -417,54 +426,60 @@ function truckDetails(k) {
 // Typ vozidla do nadpisu a seznamu, např. „ · Praga L“; auto z garáže ho má rovnou jako jméno.
 const typeName = k => { const m = k.fun ? null : isTrain(k) ? locoOf(k) : modelOf(k); return m && m.name ? ' · <span class="vt">' + m.name + '</span>' : ''; };
 // Autobus soupeře: jen čí je a kudy jezdí, řídit ho nejde.
-function drawAlien(k) { const tp = el('tp'), i = busInfo(k); tp.classList.remove('trasa'); tp.replaceChildren(h('div', '<b>' + i.title + '</b>', 'full'), ...i.lines.map(t => h('div', t, 'full')), btn('Zavřít', () => openPanel(null), 'wide')); tp.style.display = 'flex'; }
+function drawAlien(k) { const tp = el('tp'), i = busInfo(k); tp.classList.remove('trasa'); tp.replaceChildren(h('div', '<b>' + i.title + '</b>', 'full'), ...i.lines.map(t => h('div', t, 'full'))); shut(tp, () => openPanel(null)); tp.style.display = 'flex'; }
 function showTruck(k) { keep(el('tp'), k.id + (ordersOpen(k) ? 't' : ''), () => drawTruck(k)); }
+// To podstatné o vozidle jedním řádkem: náklad, stav, zisk; ostatní je pod ⓘ (truckDetails).
+function truckCard(k) {
+  const m = k.m1 === undefined ? (k.earned || 0) - (k.costs || 0) : k.m1, load = isTrain(k) ? trainLoad(k) : k.load || 0, icon = isTrain(k) ? '🚃' : isMail(k) ? '✉️' : isBus(k) ? '🧍' : cargoIcon(k.cargo);
+  return '<div class="crow"><span class="chip">' + icon + ' <b>' + load + '/' + capOf(k) + '</b></span>' + (k.ship || k.air || k.heli ? '' : '<span class="chip" title="stav ' + Math.round(k.cond ?? 100) + ' %">🔧' + bar(k.cond ?? 100) + '</span>') + (isEv(k) ? '<span class="chip">🔋 <b>' + Math.round(k.bat * 100) + ' %</b></span>' : '') + '<span class="chip">💰 <b' + (m < 0 ? ' class="neg"' : '') + '>' + (m > 0 ? '+' : '') + m.toLocaleString('cs-CZ') + ' ' + czk() + '</b><small>' + (k.m1 === undefined ? '' : ' /měs.') + '</small></span></div>';
+}
 function drawTruck(k) {
   truckSig = sigOf(k); if (k.co) return drawAlien(k);
   const tp = el('tp'), list = ordersOpen(k); tp.replaceChildren(); resolveOrders(k); tp.classList.toggle('trasa', list);
   if (list) { drawOrders(tp, k); tp.style.display = 'flex'; el('ts').innerHTML = truckStatus(k); return; }
-  tp.appendChild(h('div', '<b>' + vehName(k) + '</b>' + typeName(k) + ' · <span id="ts"></span>', 'full'));
+  winKey('t' + k.id); const show = infoOpen('win'), head = h('div', '', 'full stopn'); head.append(h('b', vehName(k) + '<small>' + typeName(k) + '</small>'), infoBtn(btn, 'win', () => showTruck(k))); tp.append(head, h('div', '<span id="ts"></span>', 'full'));
+  const tc = h('div', truckCard(k), 'full card'); tc.id = 'tc'; tp.appendChild(tc);
   // trasa v kostce, celé okno je v ordersui.js
-  const l = ordersOf(k), n = l.filter(o => !o.dep).length, go = h('div', '', 'orow'), warn = !isPax(k) && routeProblem(k), all = mates(k).length;
-  tp.appendChild(h('div', '<b>Trasa · ' + n + (n === 1 ? ' zastávka' : n > 1 && n < 5 ? ' zastávky' : ' zastávek') + '</b>' + (all > 1 ? ' · 🔗 společná (' + all + ')' : '') + (n > 1 ? ' <small>klepni, kam má jet hned</small>' : '') + (warn ? '<br>⚠️ <b class="neg">' + warn + '</b>' : ''), 'full'));
+  const l = ordersOf(k), n = l.filter(o => !o.dep).length, warn = !isPax(k) && routeProblem(k), all = mates(k).length;
+  if (warn) tp.appendChild(h('div', '⚠️ <b class="neg">' + warn + '</b>', 'full'));
   const stops = h('div', '', 'gostops'); if (n > 1) l.forEach((o, i) => { const now = k.out && !k.returning && (k.oi || 0) === i, b = btn((now ? '▶ ' : '') + (i + 1) + '. ' + (o.dep ? '🔧 depo' : (stationById(o.id) || { name: '?' }).name), () => { say(skipTo(k, i)); showTruck(k); }, now ? 'on' : ''); b.setAttribute('aria-label', 'Jet hned na ' + (i + 1) + '. zastávku'); stops.appendChild(b); }); if (n > 1) tp.appendChild(stops);
-  go.appendChild(btn('📋 Trasa a příkazy', () => { openOrders(k); showTruck(k); }, 'ok grow')); tp.appendChild(go);
-  const det = h('div', truckDetails(k), 'full'); det.id = 'td'; tp.appendChild(det);
-  if (k.job) { tp.appendChild(h('div', jobLine(k), 'full')); tp.appendChild(btn('📦 Zrušit zakázku', () => { dropJob(k); showTruck(k); }, 'wide')); }
+  const acts = h('div', '', 'full vbar'); acts.appendChild(btn('📋 Trasa' + (all > 1 ? ' 🔗 ' + all : ''), () => { openOrders(k); showTruck(k); }, 'ok'));
+  const det = h('div', truckDetails(k), 'full'); det.id = 'td'; if (!show) det.style.display = 'none'; tp.appendChild(det);
+  if (k.job) { tp.appendChild(h('div', jobLine(k), 'full')); acts.appendChild(btn('📦 Zrušit zakázku', () => { dropJob(k); showTruck(k); })); }
   if (isTrain(k)) {   // vlak: vagóny se přidávají a odebírají jen v depu
     const ws = (k.wagons || []).map(w => (WAGONS.find(q => q.cargo === w.cargo) || WAGONS[0]).id);
-    tp.appendChild(h('div', '<b>' + wagText(wagCount(k)) + '</b> · kapacita ' + capOf(k) + ' <small>(' + (maxWagons(k) < locoOf(k).power ? 'na nástupiště trasy se vejde ' + maxWagons(k) : 'lokomotiva utáhne ' + maxWagons(k)) + ')</small>', 'full'));
-    tp.appendChild(consistStrip(ws, locoOf(k).id, i => { say(removeWagon(k, i)); refreshHud(); showTruck(k); }));
+    if (show) tp.appendChild(h('div', '<b>' + wagText(wagCount(k)) + '</b> · kapacita ' + capOf(k) + ' <small>(' + (maxWagons(k) < locoOf(k).power ? 'na nástupiště trasy se vejde ' + maxWagons(k) : 'lokomotiva utáhne ' + maxWagons(k)) + ')</small>', 'full'));
+    if (show || !k.out) tp.appendChild(consistStrip(ws, locoOf(k).id, i => { say(removeWagon(k, i)); refreshHud(); showTruck(k); }));
     const addRow = h('div', '', 'orow');
     wagonsOn().forEach(w => { const b = btn('➕ ' + w.icon, () => { say(addWagon(k, w.id)); refreshHud(); showTruck(k); }); b.title = w.name; b.disabled = k.out || wagCount(k) >= Math.min(maxWagons(k), locoOf(k).power); addRow.appendChild(b); });
-    tp.appendChild(addRow);
-    if (k.out) tp.appendChild(h('div', '<small>Vagóny jdou přidat nebo odebrat jen ve vlaku stojícím v depu. ' + (trainStatus(k) || '') + '</small>', 'full'));
+    if (!k.out) tp.appendChild(addRow);
+    if (k.out && show) tp.appendChild(h('div', '<small>Vagóny jdou přidat nebo odebrat jen ve vlaku stojícím v depu. ' + (trainStatus(k) || '') + '</small>', 'full'));
   }
   if (isPax(k)) {   // autobus nebo osobní vlak: kontrola trasy a jízdné
     const bad = busRouteProblem(k), a = curStop(k), b = nextStop(k);
     const dist = a && b ? Math.abs(a.x - b.x) + Math.abs(a.y - b.y) : 0;
-    tp.appendChild(h('div', bad ? '⚠️ <b class="neg">' + bad + '</b>' :
+    if (bad || show) tp.appendChild(h('div', bad ? '⚠️ <b class="neg">' + bad + '</b>' :
       '<small>Vzdálenost ' + dist + ' polí · ' + (isMail(k) ? 'platba' : 'jízdné') + ' až ' + Math.round(k.air || k.heli ? airFare(k, dist) : isMail(k) ? RATE.mailBase + RATE.mailTile * dist : a && b && cityBus(k) && stationTown(a) === stationTown(b) ? cityFare(dist) : RATE.paxBase + RATE.paxTile * dist) + ' ' + czk() + ' za ' + (isMail(k) ? 'kus pošty' : 'člověka') + (a && b && cityBus(k) && stationTown(a) === stationTown(b) ? ' po městě' : '') + ' (při pomalé jízdě méně)</small>', 'full'));
   }
-  if (k.swap) tp.appendChild(btn('♻️ Zrušit výměnu', () => { cancelSwap(k); showTruck(k); }, 'wide'));
-  else if (swapModel(k) && !swapFix(k)) { const m = swapModel(k), p = swapPrice(k), b = btn('♻️ Vyměnit za ' + m.name + ' (' + p + ' ' + czk() + ')', () => { const out = k.out; say(orderSwap(k) ? out ? vehName(k) + ' jede do depa na výměnu.' : vehName(k) + ' je teď <b>' + m.name + '</b>.' : 'Výměna se nepovedla, chybí peníze.'); refreshHud(); showTruck(k); }, 'wide'); b.disabled = state.money < p; tp.appendChild(b); }
+  if (k.swap) acts.appendChild(btn('♻️ Zrušit výměnu', () => { cancelSwap(k); showTruck(k); }));
+  else if (swapModel(k) && !swapFix(k)) { const m = swapModel(k), p = swapPrice(k), b = btn('♻️ Vyměnit za ' + m.name + ' (' + p + ' ' + czk() + ')', () => { const out = k.out; say(orderSwap(k) ? out ? vehName(k) + ' jede do depa na výměnu.' : vehName(k) + ' je teď <b>' + m.name + '</b>.' : 'Výměna se nepovedla, chybí peníze.'); refreshHud(); showTruck(k); }); b.disabled = state.money < p; acts.appendChild(b); }
   // vlaječka: zelená = jede podle trasy, červená = stojí v depu (jedoucí auto se pošle zpět)
-  const ride = k.out && page.ride(k); if (ride) tp.appendChild(btn(ride[0], () => { ride[1](); if (state.truckSel === k) showTruck(k); }, 'wide'));   // 2D: pohled z kabiny, 3D: sledování kamerou
-  const cab = k.out && page.cab && page.cab(k); if (cab) tp.appendChild(btn(cab[0], cab[1], 'wide ok')); const jobs = page.jobs && page.jobs(k); if (jobs) tp.appendChild(btn(jobs[0], jobs[1], 'wide'));
-  if (k.out && parkedOut(k)) tp.appendChild(btn('👤 Zavolat řidiče', () => { const t = callDriver(k); if (t) say(t); showTruck(k); }, 'wide ok'));   // hráč ho nechal stát a odešel (walk.js)
-  if (k.out && backLost(k)) tp.appendChild(btn('🛻 Odtáhnout do depa (' + COST.service + ' ' + czk() + ')', () => { say(towHome(k)); refreshHud(); showTruck(k); }, 'wide ok'));   // nepojízdné, nebo mimo silnici bez cesty (drive.js)
+  const ride = k.out && page.ride(k); if (ride) acts.appendChild(btn(ride[0], () => { ride[1](); if (state.truckSel === k) showTruck(k); }));   // 2D: pohled z kabiny, 3D: sledování kamerou
+  const cab = k.out && page.cab && page.cab(k); if (cab) acts.appendChild(btn(cab[0], cab[1], 'ok')); const jobs = page.jobs && page.jobs(k); if (jobs) acts.appendChild(btn(jobs[0], jobs[1]));
+  if (k.out && parkedOut(k)) acts.appendChild(btn('👤 Zavolat řidiče', () => { const t = callDriver(k); if (t) say(t); showTruck(k); }, 'ok'));   // hráč ho nechal stát a odešel (walk.js)
+  if (k.out && backLost(k)) acts.appendChild(btn('🛻 Odtáhnout do depa (' + COST.service + ' ' + czk() + ')', () => { say(towHome(k)); refreshHud(); showTruck(k); }, 'ok'));   // nepojízdné, nebo mimo silnici bez cesty (drive.js)
   if (k.out && !k.dead && !k.sink) {
-    tp.appendChild(btn(k.ship ? (k.returning ? '🔴 Vrací se do přístavu' : '🔴 Poslat domů do přístavu') : k.returning ? '🔴 Vrací se do depa' : '🔴 Poslat do depa', () => { say(recallTruck(k)); showTruck(k); }, 'wide'));
-    if (!k.returning && !k.service && (k.cond ?? 100) < 100) tp.appendChild(btn('🔧 Do servisu', () => { say(sendToService(k)); showTruck(k); }, 'wide'));
-    if (isEv(k) && !k.returning && !k.service && k.bat < 0.95) tp.appendChild(btn('🔌 Nabít v depu', () => { say(sendToCharge(k)); showTruck(k); }, 'wide'));
+    acts.appendChild(btn(k.ship ? (k.returning ? '🔴 Vrací se do přístavu' : '🔴 Do přístavu') : k.returning ? '🔴 Vrací se do depa' : '🔴 Do depa', () => { say(recallTruck(k)); showTruck(k); }));
+    if (!k.returning && !k.service && (k.cond ?? 100) < 100) acts.appendChild(btn('🔧 Do servisu', () => { say(sendToService(k)); showTruck(k); }));
+    if (isEv(k) && !k.returning && !k.service && k.bat < 0.95) acts.appendChild(btn('🔌 Nabít v depu', () => { say(sendToCharge(k)); showTruck(k); }));
   }
   else if (!k.out) {
-    if (k.recharge) tp.appendChild(btn('🔴 Po nabití nechat v depu', () => { k.recharge = false; showTruck(k); }, 'wide'));
-    tp.appendChild(btn('🟢 Poslat na cestu', () => { say(dispatchTruck(k)); showTruck(k); }, 'wide ok'));
-    tp.appendChild(btn((isTrain(k) ? 'Prodat vlak (+' : k.heli ? 'Prodat vrtulník (+' : k.ship ? 'Prodat loď (+' : isBus(k) ? 'Prodat autobus (+' : 'Prodat auto (+') + sellPrice(k) + ' ' + czk() + ')', () => { say(sellTruck(k)); state.truckSel = null; refreshHud(); refreshPanels(); }, 'wide'));
+    if (k.recharge) acts.appendChild(btn('🔴 Po nabití nechat v depu', () => { k.recharge = false; showTruck(k); }));
+    acts.appendChild(btn('🟢 Poslat na cestu', () => { say(dispatchTruck(k)); showTruck(k); }, 'ok'));
+    acts.appendChild(btn((isTrain(k) ? 'Prodat vlak (+' : k.heli ? 'Prodat vrtulník (+' : k.ship ? 'Prodat loď (+' : isBus(k) ? 'Prodat autobus (+' : 'Prodat auto (+') + sellPrice(k) + ' ' + czk() + ')', () => { say(sellTruck(k)); state.truckSel = null; refreshHud(); refreshPanels(); }));
   }
-  cloneRow(k, tp, () => { refreshHud(); showTruck(k); });
-  tp.appendChild(btn('Zavřít', () => { state.truckSel = null; state.redraw = true; refreshPanels(); }));
+  tp.appendChild(acts); cloneRow(k, tp, () => { refreshHud(); showTruck(k); }, acts);
+  shut(tp, () => { state.truckSel = null; state.redraw = true; refreshPanels(); });
   tp.style.display = 'flex'; el('ts').innerHTML = truckStatus(k);
 }
 

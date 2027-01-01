@@ -6,7 +6,8 @@ import { M, groundY } from './land.js';
 import { covered, controls } from './screen.js';
 import { seeOf } from '../../src/seethrough.js';
 import { CARGO } from '../../src/config.js';
-import { plants, role, filter, activeCargo, goods, stock, served, kindIcon, kindCol, kindName } from './mapdata.js';
+import { industryName } from '../../src/names2.js';
+import { plants, role, filter, activeCargo, goods, stock, served, kindIcon, kindCol } from './mapdata.js';
 
 const MAX = 40, FULL = 470, ICON_W = 34, ICON_H = 40, DIM = 22;   // počet popisků; do kolika metrů od kamery je celý popisek; rozměry v px
 const box = document.createElement('div'), pen = document.createElement('canvas').getContext('2d'), widths = new Map(), P = { x: 0, y: 0, z: 0 }; box.id = 'plants';
@@ -32,9 +33,9 @@ function layout(now) {
   const next = new Map(); list.sort((a, b) => a.rank - b.rank);
   for (const q of list) {
     if (next.size >= MAX) break; const dim = q.how === 'dim'; let full = !dim && q.d < FULL * (q.old && q.old.full ? 1.1 : 1), w = dim ? DIM : ICON_W, bh = dim ? DIM + 4 : ICON_H, info = null;
-    if (full) { info = q.old && q.old.text && !fresh ? q.old.text : text(q.p); w = ICON_W + 16 + Math.max(wide(kindName(q.p.key)), wide(info[0]) * 0.93 + (info[1] ? 28 : 84)); if (!free(q.x, q.y, w, bh)) { full = false; w = ICON_W; } } if (!full && !free(q.x, q.y, w, bh)) continue;
+    if (full) { info = q.old && q.old.text && !fresh ? q.old.text : text(q.p); w = ICON_W + 16 + Math.max(wide(industryName(q.p.m)), wide(info[0]) * 0.93 + (info[1] ? 28 : 84)); if (!free(q.x, q.y, w, bh)) { full = false; w = ICON_W; } } if (!full && !free(q.x, q.y, w, bh)) continue;
     const r = q.old || { e: box.appendChild(document.createElement('div')), html: '' }; r.p = q.p; r.h = q.h; r.w = w; r.bh = bh; r.full = full; r.text = info; next.set(q.p.m, r);
-    const cls = 'pl ' + q.how + (full ? ' big3' : ''), html = '<i>' + kindIcon(q.p.key) + '</i>' + (full ? '<span><b>' + kindName(q.p.key) + '</b><small>' + info[0] + (info[1] ? ' <em>✓ 🚏</em>' : ' <u>bez zastávky</u>') + '</small></span>' : '');
+    const cls = 'pl ' + q.how + (full ? ' big3' : ''), html = '<i>' + kindIcon(q.p.key) + '</i>' + (full ? '<span><b>' + industryName(q.p.m) + '</b><small>' + info[0] + (info[1] ? ' <em>✓ 🚏</em>' : ' <u>bez zastávky</u>') + '</small></span>' : '');
     if (r.html !== html) { r.html = html; r.e.innerHTML = html; } if (r.e.className !== cls) r.e.className = cls; if (!q.old) r.e.style.setProperty('--c', kindCol(q.p.key));
   }
   for (const [m, r] of shown) if (!next.has(m)) r.e.remove(); shown = next;

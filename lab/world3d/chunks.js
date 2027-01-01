@@ -29,6 +29,7 @@ import { KIND, hiddenMark } from './seekind.js';
 import { seeOf } from '../../src/seethrough.js';
 import { hqKey } from '../../src/hqart.js';
 import { firmColor } from '../../src/hq.js';
+import { landSign } from '../../src/land.js';
 import { rivalHqs, coColor } from '../../src/rivalbuild.js';
 import { signKey } from '../../src/stopsign.js';
 import { isStopWord } from '../../src/stopname.js';
@@ -88,7 +89,7 @@ export class World3 {
       const m = state.map[y], b = state.bld[y], r = state.road[y], l = state.rail[y], g = state.dg[y], u = state.cut[y], w = state.wire[y], br = state.bridge[y], t = state.tunnel[y], f = state.fnd[y], hs = state.house[y], hl = state.hole[y], h0 = state.hgt[y], h1 = state.hgt[y + 1];
       for (let x = x0; x < x1; x++) {
         h = Math.imul(h, 31) + m[x] + (m[x] === 2 && (state.stock[y][x] || laneAt(x, y)) ? 90001 * (1 + (laneAt(x, y) ? 2 + laneAt(x, y).i : 0)) : 0) + b[x] * 5 + (r[x] ? 211 + (r[x] === 2 ? 1009 : 0) : 0) + l[x] * 431 + g[x] * 863 + u[x] * 70001 | 0; h = Math.imul(h, 31) + (w[x] ? 3 : 0) + br[x] * 7 + t[x] * 61 + f[x] * 307 + hs[x] * 4099 + (hl[x] ? 13 : 0) | 0; h = Math.imul(h, 31) + h0[x] + h1[x + 1] * 17 | 0;
-        if (br[x] && shutSign(x, y)) mixIn(77); if (state.deep) mixIn(deepAt(x, y)); if (hs[x]) mixIn(houseSig(x, y)); else if (m[x] === 1 && pitAt(x, y)) mixIn(oldPits() ? 79 : 78); if (l[x]) mixIn(curveSig(x, y)); if (br[x]) { const ax = bridgeAxis(x, y) === 'x' ? 1 : 0, q = bridgeRun(x, y, ax, 1 - ax); mixIn(q.i * 64 + q.len + ax * 5000 + (bridgeKind(x, y) === 'lift' ? 9000 : 0)); } if (state.way[y][x]) mixIn(600 + state.way[y][x]); if (r[x]) mixIn(shrineAt(x, y) + (pavedAt(x, y) ? 401 : 0)); if (r[x] || m[x] === 0) mixIn(bendSig(x, y));
+        if (br[x] && shutSign(x, y)) mixIn(77); if (state.deep) mixIn(deepAt(x, y)); if (hs[x]) mixIn(houseSig(x, y)); else if (m[x] === 1 && pitAt(x, y)) mixIn(oldPits() ? 79 : 78); if (l[x]) mixIn(curveSig(x, y)); if (br[x]) { const ax = bridgeAxis(x, y) === 'x' ? 1 : 0, q = bridgeRun(x, y, ax, 1 - ax); mixIn(q.i * 64 + q.len + ax * 5000 + (bridgeKind(x, y) === 'lift' ? 9000 : 0)); } if (state.way[y][x]) mixIn(600 + state.way[y][x]); if (state.land && landSign(x, y)) mixIn(4513 + Number('0x' + firmColor().slice(1))); if (r[x]) mixIn(shrineAt(x, y) + (pavedAt(x, y) ? 401 : 0)); if (r[x] || m[x] === 0) mixIn(bendSig(x, y));
       }
     }
     const i = c.j * this.n + c.i; mixIn(sigs[i] || 0); mixIn(this.objSig[i]); mixIn(this.poleSig[i]); for (const w of damsIn(c.x0, c.y0, c.x1, c.y1)) mixIn(7001 + w.lo * 40 + w.hi + damStage(w) * 997); return h;

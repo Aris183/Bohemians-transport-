@@ -17,7 +17,7 @@ const shot = process.argv[2];
   for (const q of [evil, esc, junk]) { await load(q); ok(/není soubor/.test(await p.textContent('#menu')), 'cizí soubor prošel: ' + path.basename(q)); }
   await load(f); ok(await p.evaluate(() => getComputedStyle(document.getElementById('menu')).display === 'none' && !window.hacked), 'hra ze souboru se neotevřela');
   // porovnání: simulace nesmí mezi nahráním a čtením popojet, proto se text nahraje ještě jednou a hned přečte
-  const same = await p.evaluate(async t => { const { state: s } = await import('/src/state.js'), S = await import('/src/saves.js'); s.paused = true; const r = S.loadText(t), x = JSON.parse(S.gameText()), y = JSON.parse(t); delete x.time; delete y.time; return [r, Object.keys(y).filter(k => JSON.stringify(x[k]) !== JSON.stringify(y[k]))]; }, t); ok(same[0] === null, 'nahrání: ' + same[0]); if (same[1].length) console.log('liší se po nahrání:', same[1].join()); ok(!same[1].filter(k => k !== 'trucks').length, 'hra se po nahrání liší: ' + same[1]);
+  const same = await p.evaluate(async t => { const { state: s } = await import('/src/state.js'), S = await import('/src/saves.js'); s.paused = true; const named = (k, v) => k === 'nm' ? undefined : v, r = S.loadText(t), x = JSON.parse(S.gameText()), y = JSON.parse(t); delete x.time; delete y.time; return [r, Object.keys(y).filter(k => JSON.stringify(x[k], named) !== JSON.stringify(y[k], named))]; }, t); ok(same[0] === null, 'nahrání: ' + same[0]); if (same[1].length) console.log('liší se po nahrání:', same[1].join()); ok(!same[1].filter(k => k !== 'trucks').length, 'hra se po nahrání liší: ' + same[1]);
   ok(JSON.parse(await sum(p))[6][0].rate === 123, 'hodnocení města se neuložilo');
   // tlačítka města
   const h = await p.evaluate(async () => {

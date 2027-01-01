@@ -2,6 +2,15 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.272', d: '1. 1. 2027', name: 'Úsporná okna a jména podle měst', items: [
+    'Okno zastávky, města, podniku, depa i vozidla ukazuje jen to hlavní: ikony, počty a proužek hodnocení. Vysvětlivky jsou pod <b>ⓘ</b>.',
+    'U zastávky vidíš, kolik lidí chce do kterého města a co se tu <b>přijímá a nabízí</b>.',
+    'V depu jsou jen vozidla, která v něm opravdu stojí.',
+    'Akce města jsou krátký seznam s cenou a ⓘ. Stromy zlepší vztah méně a <b>vyvlastnění domu</b> je výrazně levnější.',
+    '<b>🪧 Koupit pozemek</b> (Krajina): na tvém poli nestaví město ani soupeř.',
+    'Stanice a podniky mají jména podle města, třeba „Pila Křivoklát“. Jména, která jsi dal sám, zůstanou.',
+    'V trase jde <b>smazat vše</b> a naklikat ji znovu. Vozidlo zatím počká.',
+  ] },
   { v: '0.271', d: '1. 1. 2027', name: 'Silnice bez schodů a tunel pod vším', items: [
     'Silnice i koleje přes <b>šikmý svah</b> mají plynulou rampu místo schodu a napojí se i na hotovou cestu. Kopat nemusíš. Schody v rozehraných hrách se při načtení srovnají, kde to jde.',
     '<b>Tunel</b> podjede silnici, kolej i dům, které leží výš než vjezd. Krátké tunely už nemají rozbité portály.',

@@ -23,14 +23,14 @@ export function monthlyRating() {
 export function noteTrees(x, y, n) {
   state.towns.forEach(t => { if (Math.hypot(x - t.x, y - t.y) <= t.r + RATING.near) change(t, n * (n > 0 ? RATING.plant : RATING.cut), RATING.demolish + 50); });
 }
-const LOSS = [0, 40, 60, 110, 180], PRICE = [0, 1, 1.6, 3, 7];   // podle druhu domu (HOUSE_NAMES)
+const LOSS = [0, 40, 60, 110, 180], PRICE = [0, 1, 1.3, 2, 3], big = t => 1 + t.kind / 2;   // big = větší město stojí víc   // podle druhu domu (HOUSE_NAMES)
 // Smí se dům zbourat? { ok, cost, msg }. force = vyvlastnění: na hodnocení nezáleží, ale stojí RATING.seize× tolik.
 export function houseDemolition(x, y, force) {
   const t = townOfHouse(x, y), type = houseType(x, y); if (!t) return { ok: false, msg: 'Tenhle dům zbourat nejde.' };
   if (type === 5) return { ok: false, msg: 'Kostel město nikdy zbourat nedovolí.' };
   if (t.houses <= RATING.minHouses) return { ok: false, msg: '<b>' + t.name + '</b> má jen ' + t.houses + ' domů, další zbourat nejde.' };
   if (!force && ratingOf(t) < RATING.demolish) return { ok: false, msg: '<b>' + t.name + '</b> ti dům zbourat nedovolí. Hodnocení firmy: <b>' + ratingName(t) + '</b> (' + ratingOf(t) + '), potřebuješ Dobré (' + RATING.demolish + '). Zlepšíš ho dopravou lidí a zboží do města.' };
-  return { ok: true, cost: Math.round(DEMOLISH_COST.house * PRICE[type] * (force ? RATING.seize : 1)) };
+  return { ok: true, cost: Math.round(DEMOLISH_COST.house * PRICE[type] * (force ? RATING.seize : 1)), loss: Math.round(LOSS[type] * (force ? RATING.seizeLoss : 1)) };
 }
 // Dům právě zmizí z mapy: město přijde o obyvatele a zhorší hodnocení. Vrací text pro hráče.
 export function houseGone(x, y, force) {
@@ -59,7 +59,7 @@ export function plantTown(t) {
   l.forEach(p => { state.regrow.push({ x: p.x, y: p.y, t: REGROW_DAYS }); noteTrees(p.x, p.y, 1); });
   return { cost: l.length * COST.plant, msg: '🌳 Vysazeno ' + l.length + ' stromů. Hodnocení v <b>' + t.name + '</b>: ' + ratingName(t) + ' (' + ratingOf(t) + ').' };
 }
-export const bribeCost = t => TOWN_COST.bribe * (t.kind + 1);
+export const bribeCost = t => Math.round(TOWN_COST.bribe * big(t));
 export const bribeWait = t => t.bribed == null ? 0 : Math.max(0, t.bribed + RATING.bribeWait - state.day);   // za kolik kroků dne jde uplácet znovu
 export function bribeTown(t, luck = Math.random()) {
   const c = bribeCost(t), n = '<b>' + t.name + '</b>';

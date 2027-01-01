@@ -2,6 +2,7 @@
 // Roste je growth.js (potřeby města); pravidla růstu viz config.js → NEEDS.
 // Silnice města mají v mapě silnic hodnotu 2 (hráčova silnice = 1): hráč je nezbourá a neplatí za ně údržbu.
 // Dům: bld = B.HOUSE, v mřížce house je číslo města * 8 + typ domu (typy viz HOUSE_NAMES v config.js).
+import { ownLand } from './land.js';
 import { mapSide, N, NY, T, B, TOWN_COUNTS, TOWN_SIZES, HOUSE_POP } from './config.js';
 import { state } from './state.js';
 import { reserved } from './zones.js';
@@ -54,7 +55,7 @@ function nearIndustry(x, y, d) {
   return false;
 }
 // Smí město na poli (x, y) postavit cokoli? (ne voda, budova, most a ne těsně u podniku)
-export const usable = (x, y) => inMap(x, y) && !reserved(x, y) && state.map[y][x] !== T.WATER && !state.bld[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && !state.rail[y][x] && !nearIndustry(x, y, 2);
+export const usable = (x, y) => inMap(x, y) && !reserved(x, y) && !ownLand(x, y) && state.map[y][x] !== T.WATER && !state.bld[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && !state.rail[y][x] && !nearIndustry(x, y, 2);
 const clearForest = (x, y) => { if (state.map[y][x] === T.FOREST) { state.map[y][x] = T.GRASS; state.stock[y][x] = 0; } };
 
 // Ulice z pole (x, y) ve směru (dx, dy), nejvýš len polí. Končí u překážky; křížit jinou ulici smí jen na rovině.

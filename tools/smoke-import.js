@@ -16,16 +16,16 @@ const { chromium } = require('playwright');
     const m = S.inds.border[0], s = S.inds.nuclear[0], k = S.trucks.find(q => q.type === 'train');
     ok('testovaci svet', S.inds.border.length === 1 && S.inds.nuclear.length === 2 && log.length === 9 && log.every(l => /Postav|postaven|Koleje:|koupen/i.test(l[1])), log.map(l => clean(l[1])));
     ok('vlak ceka v depu', k && !k.out && k.wagons.every(w => w.cargo === 'fuel') && k.orders.length === 2);
-    const steps = n => { for (let i = 0; i < n; i++) { for (let j = 0; j < 20; j++) M.gameLoop.simStep(); M.production.dailyProduction(); S.day += 0.5; k.cond = 100; k.broken = 0; } };
+    const { DAY_TICKS } = await import('/src/config.js'), steps = n => { for (let i = 0; i < n; i++) { for (let j = 0; j < 20; j++) M.gameLoop.simStep(); M.production.dailyProduction(); S.day += 1 / DAY_TICKS; k.cond = 100; k.broken = 0; } };
     // jízda: naloží na hranici, vyloží v elektrárně, dostane zaplaceno podle vzdálenosti
-    T.dispatchTruck(k); const m0 = S.money; let i = 0, loaded = 0; while (!s.n && i++ < 400) { steps(1); loaded = Math.max(loaded, T.trainLoad(k)); }
+    T.dispatchTruck(k); const m0 = S.money; let i = 0, loaded = 0; while (!s.n && i++ < 800) { steps(1); loaded = Math.max(loaded, T.trainLoad(k)); }
     const st = k.orders.map(o => T.stationById(o.id)), d = Math.abs(st[0].x - st[1].x) + Math.abs(st[0].y - st[1].y), want = k.wagons.length * Math.round(4 * RATE.fuel * FREIGHT_DIST(d));
     ok('dodavka', loaded === 8 && s.n === 8 && k.earned === want && (S.fin.cur.fuel || 0) === want, { steps: i, loaded, n: s.n, earned: k.earned, want, km: d });
     // plný sklad nic navíc nevezme a nezaplatí; za rok se spotřebuje přesně tolik, kolik má
-    s.fuel = IMPORT.storeMax; s.frac = 0; const n0 = s.n, u0 = IMPORT.useYear; steps(720); const used = IMPORT.storeMax + (s.n - n0) - s.fuel;
+    s.fuel = IMPORT.storeMax; s.frac = 0; const n0 = s.n, u0 = IMPORT.useYear; steps(360 * DAY_TICKS); const used = IMPORT.storeMax + (s.n - n0) - s.fuel;
     ok('rok provozu', Math.abs(used - u0) <= 1 && s.fuel <= IMPORT.storeMax && m.fuel <= IMPORT.stock, { used, dodano: s.n - n0, zasoba: s.fuel, hranice: m.fuel });
     // bez nádraží u hranice nic nepřijíždí; palivo v elektrárně může dojít až na nulu
-    T.recallTruck(k); const keep = S.stations; S.stations = []; const f0 = m.fuel = 3; S.trucks = S.trucks.filter(q => q !== k); for (let j = 0; j < 800; j++) M.production.dailyProduction(); ok('bez nadrazi nic', m.fuel === f0 && s.fuel === 0, [m.fuel, s.fuel]); S.stations = keep;
+    T.recallTruck(k); const keep = S.stations; S.stations = []; const f0 = m.fuel = 3; S.trucks = S.trucks.filter(q => q !== k); for (let j = 0; j < 400 * DAY_TICKS; j++) M.production.dailyProduction(); ok('bez nadrazi nic', m.fuel === f0 && s.fuel === 0, [m.fuel, s.fuel]); S.stations = keep;
     ok('panely', /Čeká na odvoz/.test(U.buildingInfo(m).lines.join()) && /bezpečně stojí/.test(U.buildingInfo(s).lines.join()) && /nakládka jaderného paliva/.test(U.buildingInfo(st[0]).lines.join()) && /vykládka jaderného paliva/.test(U.buildingInfo(st[1]).lines.join()), [U.buildingInfo(m), U.buildingInfo(s)].map(q => clean(q.title + ': ' + q.lines.join(' | '))));
     ok('nejde zbourat ani vylepsit', /nejde/.test(clean(U.demolish({ x: m.x + 1, y: m.y + 1 }) || '')) && S.inds.border.length === 1 && S.bld[m.y][m.x] === B.BORDER && /není co/.test(U.upgradeIndustry(m)), clean(U.demolish({ x: m.x + 1, y: m.y + 1 }) || ''));
     // uložení, nahrání a hra ze starší verze (44) bez dovozu

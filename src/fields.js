@@ -105,7 +105,7 @@ function texture(g, name, S, ax) {
 // ---------- kreslení do podkladu ----------
 const HIGH = { g: 0.9, y: 1.4, l: 0.6 };   // o kolik pixelů mapy porost převyšuje zem
 const clip = (pts, f) => { const o = []; pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length], a = f(p), b = f(q); if (a >= 0) o.push(p); if (a * b < 0) { const t = a / (a - b); o.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } }); return o; };
-const at = (x, y, c, u, v) => {   // bod dlaždice (0–1) na povrchu terénu, stejné dva trojúhelníky jako textura
+export const at = (x, y, c, u, v) => {   // bod dlaždice (0–1) na povrchu terénu, stejné dva trojúhelníky jako textura
   const z = c[0] + c[2] === c[1] + c[3] ? c[0] + u * (c[1] - c[0]) + v * (c[3] - c[0]) : v <= u ? c[0] + u * (c[1] - c[0]) + v * (c[2] - c[1]) : c[0] + v * (c[3] - c[0]) + u * (c[2] - c[3]);
   return [(x + u - y - v) * HW, (x + u + y + v) * HH - z * HSTEP];
 };

@@ -1,5 +1,6 @@
 // Firma a město: bourání městských ulic, reklamní kampaně a dotace na domy. Pravidla a texty, nezná obrazovku (tlačítka jsou v townui.js). Hodnocení, stromy a úplatek jsou v rating.js, čísla v config.js (RATING, TOWN_COST, ADS, FUND).
 // Vše se ukládá u města: t.ad = { lv, to: do kterého dne } kampaň, t.fund = { n: zbývá domů, next: den dalšího }, t.lost = [{ x, y, d }] zbourané ulice, t.razed = { d: začátek období, n: polí }.
+import { ownLand } from './land.js';
 import { smoothStreets } from './raillinks.js';
 import { czk } from './currency.js';
 import { ADS, FUND, N, RATING, T, TOWN_COST } from './config.js';
@@ -28,7 +29,7 @@ export function streetGone(x, y) {
   const n = razedNow(t); t.razed = { d: n ? t.razed.d : state.day, n: n + 1 }; change(t, -RATING.street);
   t.lost = (t.lost || []).filter(q => q.x !== x || q.y !== y); t.lost.push({ x, y, d: state.day }); return ' Hodnocení v <b>' + t.name + '</b>: ' + ratingName(t) + ' (' + ratingOf(t) + ').';
 }
-const free = (x, y) => state.map[y][x] !== T.WATER && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && !state.pline[y][x];
+const free = (x, y) => !ownLand(x, y) && state.map[y][x] !== T.WATER && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && !state.pline[y][x];
 // Jednou za měsíc: po RATING.mend dnech město obnoví ulici, která spojovala dvě jiné (nejvýš jednu měsíčně). Slepý konec a místo, kde hráč něco postavil, nechá být.
 function mendStreet(t) {
   if (!t.lost) return;
@@ -61,7 +62,7 @@ export function advertise(t, lv) {
 }
 
 // ---- dotace na nové domy ----
-export const fundCost = t => TOWN_COST.fund * (t.kind + 1);
+export const fundCost = t => Math.round(TOWN_COST.fund * (1 + t.kind / 2));
 export const FUND_EFFECT = 'během ' + FUND.steps * FUND.gap / 30 + ' měsíců až ' + FUND.steps + ' nových nebo větších domů a +' + FUND.rate + ' hodnocení';
 export function fundTown(t) {
   const c = fundCost(t), n = '<b>' + t.name + '</b>';

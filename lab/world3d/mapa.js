@@ -1,5 +1,6 @@
 // Přehledová mapa 3D světa (tlačítko 🗺 nahoře): celá mapa jako kosočtverec se stejným natočením jako výchozí pohled, filtr podniků a zboží, klepnutí přesune kameru.
 // Barvy polí jsou z minimapy 2D hry (src/minimap.js), data a filtr v mapdata.js, popisky ve 3D krajině v labels.js.
+import { industryName } from '../../src/names2.js';
 import { tilesOf } from '../../src/zones.js';
 import { N, NY, CARGO } from '../../src/config.js';
 import { state } from '../../src/state.js';
@@ -77,13 +78,13 @@ function fill() {
   if (box.dataset.h !== html) { box.dataset.h = html; box.innerHTML = html; } box.classList.toggle('cargo', F.tab === 'cargo'); for (const b of win.querySelectorAll('[data-tab]')) { b.classList.toggle('on', b.dataset.tab === F.tab); b.setAttribute('aria-pressed', b.dataset.tab === F.tab); }
   el('mapAll').hidden = el('mapNone').hidden = F.tab !== 'kinds'; el('mapClr').hidden = F.tab === 'kinds'; el('mapLab').classList.toggle('on', F.labels); el('mapLab').textContent = 'Popisky ' + (F.labels ? '✓' : '✕'); card();
 }
-const placeText = p => p.town ? '<b>' + p.m.name + '</b>' : kindName(p.key);
+const placeText = p => p.town ? '<b>' + p.m.name + '</b>' : industryName(p.m);
 function card() {   // dole: vybraný podnik a co kam vozit, jinak krátká rada
   const F = filter(), c = activeCargo(), e = el('mapCard'); let html = '', tip = true;
   if (sel) {
     tip = false; if (sel.town) html = '<b>🏘️ ' + sel.m.name + '</b> · ' + Math.round(sel.m.pop).toLocaleString('cs-CZ') + ' obyvatel<br>Bere: ' + cargos().filter(q => CARGO[q].to === 'town').map(q => cargoIcon(q) + ' ' + CARGO[q].name).join(', ');
     else { const q = goods(sel), n = o => stock(sel, o.c) === undefined ? '' : ' (sklad ' + Math.floor(stock(sel, o.c)) + ')', far = o => o.link ? placeText(o.link.b) + ' ' + o.link.d + ' polí' : '<u>není na mapě</u>';
-      html = '<b>' + kindIcon(sel.key) + ' ' + kindName(sel.key) + '</b> · ' + (served(sel) ? '<em>✓ má zastávku</em>' : '<u>bez zastávky</u>') + (q.out.length ? '<br><span class="f">⬆ Odvézt:</span> ' + q.out.map(o => CARGO[o.c].name + n(o) + ' → ' + far(o)).join('; ') : '') + (q.need.length ? '<br><span class="o">⬇ Přivézt:</span> ' + q.need.map(o => CARGO[o.c].name + n(o) + ' ← ' + far(o)).join('; ') : ''); }
+      html = '<b>' + kindIcon(sel.key) + ' ' + industryName(sel.m) + '</b> · ' + (served(sel) ? '<em>✓ má zastávku</em>' : '<u>bez zastávky</u>') + (q.out.length ? '<br><span class="f">⬆ Odvézt:</span> ' + q.out.map(o => CARGO[o.c].name + n(o) + ' → ' + far(o)).join('; ') : '') + (q.need.length ? '<br><span class="o">⬇ Přivézt:</span> ' + q.need.map(o => CARGO[o.c].name + n(o) + ' ← ' + far(o)).join('; ') : ''); }
     html = '<div>' + html + '</div><button data-a="go">👁<br>Ukázat</button>';
   } else if (c) html = '<div><b>' + cargoIcon(c) + ' ' + up(CARGO[c].name) + '</b><br><span class="f">⬆ nakládka</span>: ' + [...new Set(sources(c).map(p => kindName(p.key)))].join(', ') + '<br><span class="o">⬇ vykládka</span>: ' + (CARGO[c].to === 'town' ? 'města' : [...new Set(targets(c).map(p => kindName(p.key)))].join(', ') || 'zatím nikde') + '<br>Číslo u čáry = polí k nejbližšímu cíli.</div>';
   else html = '<div>' + (F.tab === 'cargo' ? 'Vyber zboží a uvidíš, odkud kam se vozí.' : 'Klepni na podnik nebo místo na mapě.') + '</div>';
