@@ -31,6 +31,8 @@ import { showReach, placeAt } from './place.js';
 import { labelAt } from './labels.js';
 import { stopLabelAt } from './stoplabels.js';
 import { paint } from './tiles.js';
+import { buoyUnder } from './buoys3d.js';
+import { buoyName, orderBuoy, pickBuoy } from '../../src/bojky.js';
 import { inM, M, groundY, rideY, surfaceY } from './land.js';
 
 const el = id => document.getElementById(id), PANELS = ['lp', 'fp', 'tp', 'bp', 'hp'];
@@ -63,6 +65,7 @@ function startPick(k, i, add) { openPanel(null); hint(''); pick = { k, i, add: !
 function ask(msg) { const k = pick.k, n = orderStops(k, pick.i, pick.add).length; el('pickT').innerHTML = (msg ? msg + ' ' : '') + '<b>' + vehName(k) + '</b>: ' + (n ? 'klepni na ' + (pick.i + 1) + '. zastávku trasy (svítí modře).' : 'pro ' + (pick.i + 1) + '. zastávku trasy tu žádná vhodná nestojí.'); }
 function endPick(back) { if (!pick) return; const k = pick.k; pick = null; el('pick').hidden = true; if (back && state.trucks.includes(k)) openPanel('truck', k); sync(); }
 function pickTap(px, py) {
+  const bu = pick.k.ship && buoyUnder(px, py); if (bu) { const m = pickBuoy(pick.k, pick.i, bu, pick.add); if (pick.add && ordersOf(pick.k).length < MAX_ORDERS) { pick.i++; ask(m); key = ''; sync(); } else { say(m); endPick(true); } return; }
   const { k, i, add } = pick, fit = orderStops(k, i, add), h = S3.rig.pick(px, py, height); let st = h && stationAtTile(h.x, h.y);
   if (!st) { let best = 46; const o = {}; for (const s of fit) { const c = middleOf(s); project(c.x * M, groundY(c.x, c.y) + 2, c.y * M, o); const d = Math.hypot(o.x - px, o.y - py); if (o.z < 1 && d < best) { best = d; st = s; } } }   // prst nemusí trefit přesně
   if (!st) return ask('Tady žádná zastávka není.'); const good = fit.includes(st), msg = pickOrder(k, i, st, add); if (!good) return ask(msg);
@@ -89,10 +92,11 @@ function setTags(list) {   // list = [[zastávka, text, třída]]
 let net = 0; export const netChanged = () => { net++; };
 const area3 = (l, q, c) => { for (let y = q.y; y < q.y + 3; y++) for (let x = q.x; x < q.x + 3; x++) if (inM(x, y)) l.push({ x, y, c }); };   // pozemek pískovny 3 × 3
 export function sync() {
-  if (!line) return; const k = pick ? pick.k : state.truckSel, o = state.infoSel, now = net + '|' + (k ? k.id + ':' + ordersOf(k).map(q => q.id).join() + (pick ? '?' + pick.i : '') : '') + '|' + (o ? o.x + ',' + o.y + (state.bld[o.y][o.x] === B.SANDPIT ? ',' + pitOf(o).cells.length : '') : ''); if (now === key) return; key = now;
-  const legs = k ? tripLegs(k) : [], nums = new Map(); if (k) ordersOf(k).forEach((q, i) => { const s = stationById(q.id); if (s) nums.set(s, (nums.has(s) ? nums.get(s) + ', ' : '') + (i + 1)); }); drawRoute(legs);
+  if (!line) return; const k = pick ? pick.k : state.truckSel, o = state.infoSel, now = net + '|' + (k ? k.id + ':' + ordersOf(k).map(q => q.b ? 'b' + q.b : q.id).join() + (pick ? '?' + pick.i : '') : '') + '|' + (o ? o.x + ',' + o.y + (state.bld[o.y][o.x] === B.SANDPIT ? ',' + pitOf(o).cells.length : '') : ''); if (now === key) return; key = now;
+  const legs = k ? tripLegs(k) : [], nums = new Map(); if (k) ordersOf(k).forEach((q, i) => { const s = orderBuoy(q) || stationById(q.id); if (s) nums.set(s, (nums.has(s) ? nums.get(s) + ', ' : '') + (i + 1)); }); drawRoute(legs);
   const pit = !k && o && pitOf(o), lots = pit && state.bld[o.y][o.x] === B.SANDPIT && canGrow(pit) ? plotsAround(pit) : [];
   const list = [...nums].map(([s, t]) => [s, t, 'num']); for (const q of lots) list.push([{ ...q, size: 3 }, String(q.n), 'num']); if (pick) for (const s of orderStops(k, pick.i, pick.add)) list.push([s, (nums.has(s) ? nums.get(s) + ' · ' : '') + s.name, 'can']);
+  if (pick && k.ship) for (const b of state.buoys) { const j = list.findIndex(q => q[0] === b); if (j >= 0) list.splice(j, 1); list.push([b, (nums.has(b) ? nums.get(b) + ' · ' : '') + buoyName(b), 'can']); }
   setTags(pick ? list.filter(q => q[2] === 'can' || !orderStops(k, pick.i, pick.add).includes(q[0])) : list);
   if (state.ghost || state.line) return; const b = o && state.bld[o.y][o.x], st = b && stationAtTile(o.x, o.y), foot = []; if (b) { const w = st ? stW(st) : SIZE[b], h = st ? stH(st) : bldH(b); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) foot.push({ x: o.x + x, y: o.y + y, c: '#ffe27a' }); if (pit) pit.cells.slice(1).forEach(q => area3(foot, q, '#ffe27a')); lots.forEach(q => area3(foot, q, q.why ? '#eb463c' : '#50e650')); }
   showReach(st ? { ...boxOf(st), pax: st.kind === 'pax', R: reachOf(st) } : null, foot);

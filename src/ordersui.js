@@ -1,6 +1,7 @@
 // Okno Trasa v panelu vozidla (#tp), rozložení po vzoru okna příkazů v OpenTTD: nahoře seznam, ▶ ukazuje, kam vozidlo jede, tlačítka dole patří vybranému řádku. Pravidla jsou v orders.js.
 import { state } from './state.js';
 import { isPax, ordersOf, stationById, stationTown, vehName } from './trucks.js';
+import { buoyName, isBuoy, orderBuoy } from './bojky.js';
 import { townById } from './passengers.js';
 import { LOADS, MAX_ORDERS, SERVICES, UNLOADS, addDepot, addOrder, canService, clearOrders, copyFrom, cycleOrder, loadOf, mates, moveOrder, orderNote, removeOrder, routeProblem, setLoad, setService, setUnload, shareWith, skipTo, sources, stopSharing, unloadOf } from './orders.js';
 
@@ -11,7 +12,7 @@ export const openOrders = k => { V = { id: k.id, sel: null, sub: null, pick: fal
 // Otevírá se jiný panel (nebo se zavřel): okno trasy se zavře, jen při výběru zastávky na mapě počká.
 export function ordersLeft(k) { if (V.pick && !k) return; V.pick = false; if (!k || k.id !== V.id) V = { id: null, sel: null, sub: null, pick: false }; }
 // Podle čeho se pozná, že se okno nebo panel vozidla má překreslit.
-export const ordersKey = k => (k.oi || 0) + ':' + (k.orders || []).map(o => (o.dep || o.id) + (o.act || '') + !!o.full + !!o.nl + !!o.nu).join() + ':' + (k.sh ? mates(k).length : 0);
+export const ordersKey = k => (k.oi || 0) + ':' + (k.orders || []).map(o => (o.dep || o.id) + (o.b || '') + (o.act || '') + !!o.full + !!o.nl + !!o.nu).join() + ':' + (k.sh ? mates(k).length : 0);
 
 const cars = n => n + (n < 5 ? ' vozidla' : ' vozidel'), two = (a, b) => '<small>' + a + '</small>' + b;
 export function drawOrders(tp, k) {
@@ -22,7 +23,7 @@ export function drawOrders(tp, k) {
   const bad = o.length ? routeProblem(k) : null; if (bad) tp.appendChild(h('div', '⚠️ ' + bad, 'owarn'));
   // seznam
   const list = h('div', '', 'olist'), row = (html, on, fn) => { const b = btn(html, fn, 'ord' + (on ? ' on' : '')); b.setAttribute('aria-pressed', on); list.appendChild(b); };
-  o.forEach((e, n) => { const st = stationById(e.id), t = st && isPax(k) && townById(stationTown(st)), name = e.dep ? 'Do svého depa' : st ? st.name : 'žádná zastávka', now = (k.oi || 0) === n;
+  o.forEach((e, n) => { const st = stationById(e.id), t = st && isPax(k) && townById(stationTown(st)), name = isBuoy(e) ? '🔴 ' + buoyName(orderBuoy(e)) : e.dep ? k.ship ? 'Do loděnice' : 'Do svého depa' : st ? st.name : 'žádná zastávka', now = (k.oi || 0) === n;
     row('<i>' + (now ? '▶' : '') + '</i><span><b>' + (n + 1) + '. ' + name + '</b>' + (t && !name.includes(t.name) ? ' (' + t.name + ')' : '') + '<small>' + orderNote(k, n) + '</small></span>', i === n, () => { V.sel = i === n ? null : n; redo(); }); });
   row('<i></i><span>' + (o.length ? '— konec ' + (all.length > 1 ? 'společné trasy (' + cars(all.length) + ')' : 'trasy, jede se znovu od začátku') + ' —' : 'Prázdná trasa, vozidlo čeká') + '</span>', i === null, () => { V.sel = null; redo(); });
   tp.appendChild(list);
@@ -30,7 +31,7 @@ export function drawOrders(tp, k) {
   const a = h('div', '', 'obar'), b = h('div', '', 'obar'), add = (r, t, fn, cls, off, label) => { const e = btn(t, fn, cls); e.disabled = !!off; if (label) e.setAttribute('aria-label', label); r.appendChild(e); };
   if (q) {
     add(a, '▶ Jet sem teď', () => tell(skipTo(k, i)), 'ok');
-    if (q.dep) add(a, two('Servis ▾', SERVICES().find(e => e[0] === q.dep)[1]), sub('service'));
+    if (isBuoy(q)) { /* loď bójkou jen propluje, není co nastavit */ } else if (q.dep) add(a, two('Servis ▾', SERVICES().find(e => e[0] === q.dep)[1]), sub('service'));
     else { add(a, two('Nakládka ▾', LOADS(k).find(e => e[0] === loadOf(q))[1]), sub('load')); add(a, two('Vykládka ▾', UNLOADS(k).find(e => e[0] === unloadOf(q))[1]), sub('unload')); }
     add(b, '↑', () => { V.sel = moveOrder(k, i, -1); redo(); }, 'tiny', i === 0, 'Posunout nahoru'); add(b, '↓', () => { V.sel = moveOrder(k, i, 1); redo(); }, 'tiny', i === o.length - 1, 'Posunout dolů');
     add(b, '🗑', () => tell(removeOrder(k, i)), 'tiny del', false, 'Smazat příkaz');
@@ -53,7 +54,8 @@ function drawSub(tp, k, i, at, tell) {
   if (what === 'load') pick(LOADS(k), loadOf(o), setLoad); else if (what === 'unload') pick(UNLOADS(k), unloadOf(o), setUnload); else if (what === 'service') pick(SERVICES(), o.dep, setService);
   else if (what === 'add') {
     item('📍 Zastávku', page.pickStop ? 'Klepneš na ni na mapě. Jde jich přidat víc za sebou.' : 'Pak ji šipkami ◀ ▶ změníš.', () => { V.sub = null; if (page.pickStop) { V.pick = true; page.pickStop(k, at, true); } else { const m = addOrder(k, at); V.sel = at; tell(m); } });
-    if (canService(k)) item('🔧 Zajet do depa na servis', 'Oprava po cestě, dřív než se vozidlo porouchá.', () => { const m = addDepot(k, at); V.sel = at; done(m); });
+    if (k.ship && state.buoys.length && page.pickStop) item('🔴 Bójku', 'Loď jí jen propluje. Klepneš na ni na mapě.', () => { V.sub = null; V.pick = true; page.pickStop(k, at, true); });
+    if (canService(k)) item(k.ship ? '🔧 Zajet do loděnice na servis' : '🔧 Zajet do depa na servis', 'Oprava po cestě, dřív než se vozidlo porouchá.', () => { const m = addDepot(k, at); V.sel = at; done(m); });
     if (sources(k).length) { item('📋 Zkopírovat trasu od…', 'Nahradí tuhle trasu. Každé vozidlo si ji pak mění samo.', () => { V.sub = 'copy'; tell(); }); item('🔗 Sdílet trasu s…', 'Nahradí tuhle trasu. Změna pak platí pro všechna vozidla.', () => { V.sub = 'share'; tell(); }); }
   } else if (what === 'mates') {
     item('✂️ Zrušit sdílení', vehName(k) + ' bude mít vlastní trasu, zastávky zůstanou.', () => done(stopSharing(k)));
@@ -61,7 +63,7 @@ function drawSub(tp, k, i, at, tell) {
   } else {
     const seen = new Set(), l = sources(k).filter(v => { const key = what === 'share' && v.sh ? 's' + v.sh : what === 'copy' ? ordersKey({ orders: v.orders }) : v.id; return seen.has(key) ? false : seen.add(key); });   // stejnou trasu stačí nabídnout jednou
     if (!l.length) list.appendChild(h('div', 'Zatím žádné jiné vozidlo stejného druhu a se stejným nákladem trasu nemá.', 'owarn'));
-    for (const v of l.slice(0, 40)) item(vehName(v) + (v.sh ? ' · 🔗 ' + cars(mates(v).length) : ''), ordersOf(v).map(e => e.dep ? 'servis' : (stationById(e.id) || { name: '?' }).name).join(' → '), () => { V.sel = null; done(what === 'share' ? shareWith(k, v) : copyFrom(k, v)); });
+    for (const v of l.slice(0, 40)) item(vehName(v) + (v.sh ? ' · 🔗 ' + cars(mates(v).length) : ''), ordersOf(v).map(e => isBuoy(e) ? 'bójka' : e.dep ? 'servis' : (stationById(e.id) || { name: '?' }).name).join(' → '), () => { V.sel = null; done(what === 'share' ? shareWith(k, v) : copyFrom(k, v)); });
   }
   tp.appendChild(list);
 }

@@ -8,6 +8,8 @@ import { noFlood } from './buildings.js';
 import { planBank } from './terraform.js';
 import { driveSpeed } from './motion.js';
 import { waterStep, syncLocks, laneAt, isLock, lockHolds, inChamber } from './locks.js';
+import { yards, hullPace } from './lodenice.js';
+import { pruneBuoys, seaRoute } from './bojky.js';
 import { boatToll, boatHolds, badWay, berthShift, nearBridge } from './lift.js';
 
 export const isShip = k => !!k.ship;
@@ -20,7 +22,7 @@ export const waterLevel = (x, y) => isWater(x, y) ? state.hgt[y][x] : 0;
 // ---- souvislé vodní plochy ----
 // Každé pole vody má číslo své plochy; stejné číslo = dá se tam doplout. Spočítá se znovu po nové mapě nebo po waterChanged() (zasypání vody).
 let lakes = null, lakesOf = null, sizes = [], rev = 0;
-export const waterChanged = () => { lakes = null; rev++; };
+export const waterChanged = () => { lakes = null; rev++; pruneBuoys(); };
 export const waterRev = () => rev;   // zvýší se po každé změně vody (kreslení hladiny kanálů)
 function label() {
   if (lakes && lakesOf === state.map) return;
@@ -37,8 +39,8 @@ export const lakeSize = (x, y) => { const l = lakeAt(x, y); return l ? sizes[l] 
 
 // ---- přístav ----
 export const portStation = o => state.stations.find(s => s.port && s.x === o.x && s.y === o.y);
-const isDock = (x, y) => state.stations.some(s => s.port && s.dock.x === x && s.dock.y === y);
-export const dockOf = (x, y) => state.stations.find(s => s.port && s.dock.x === x && s.dock.y === y);
+const isDock = (x, y) => !!dockOf(x, y);
+export const dockOf = (x, y) => state.stations.find(s => s.port && s.dock.x === x && s.dock.y === y) || yards().find(d => d.dock.x === x && d.dock.y === y);   // i dok loděnice
 // Možné doky přístavu s levým horním polem (x, y): na každé straně nejvýš jeden, nejlepší (největší voda) první.
 export function docksFor(x, y) {
   const out = [];
@@ -129,7 +131,7 @@ export const settleShip = (k, st) => settle(k, st);
 const checked = new WeakMap();   // u kolika zbývajících polí trasy se naposledy ověřilo, že vede pod mosty správně
 // Jeden krok plavby po k.path k přístavu st. Čeká, když jsou u mola už dvě lodě nebo když pluje těsně před ní jiná; nejdéle však SHIP.patience kroků, pak propluje, aby se lodě nikdy navzájem nezablokovaly natrvalo.
 export function sail(k, m, st) {
-  if (checked.get(k) !== k.path.length && badWay(k)) { const e = k.path[k.path.length - 1], p = waterPath(Math.round(k.x), Math.round(k.y), e.x, e.y); if (p && p.length) k.path = p; } checked.set(k, k.path.length);   // pod mostem jen tam, kde se vejde (lift.js)
+  if (checked.get(k) !== k.path.length && badWay(k)) { const e = k.path[k.path.length - 1], p = seaRoute(k, e); if (p && p.length) k.path = p; } checked.set(k, k.path.length);   // pod mostem jen tam, kde se vejde (lift.js)
   const g = k.path[0], dx = g.x - k.x, dy = g.y - k.y, d = Math.hypot(dx, dy), last = k.path.length === 1 && st && g.x === st.dock.x && g.y === st.dock.y;
   const full = st && k.path.length <= 2 && k.path[k.path.length - 1].x === st.dock.x && moored(st, k).length >= SHIP.berths; let see = shipAhead(k);
   const berthed = !k.v && k.moor && dockOf(k.x, k.y); k.anchor = !!full; k.moor = null;
@@ -145,14 +147,14 @@ export function sail(k, m, st) {
     turn = wrap(Math.atan2(ay, ax) - k.hd); k.hd += Math.max(-SHIP.turn, Math.min(SHIP.turn, turn)); }
   if (last) k.slot = moored(st, k).some(v => !v.slot) ? 1 : 0;
   settle(k, last ? st : null);
-  const sp = k.v = driveSpeed(k, m.speed * (1 - 0.6 * Math.min(1, Math.max(0, Math.abs(turn) - 0.4) / 1.2)), d, see && see.gap > 0 ? see : null);   // v ostré zatáčce zpomalí
+  const sp = k.v = driveSpeed(k, m.speed * hullPace(k) * (1 - 0.6 * Math.min(1, Math.max(0, Math.abs(turn) - 0.4) / 1.2)), d, see && see.gap > 0 ? see : null);   // v ostré zatáčce zpomalí
   if (d <= sp) { k.x = g.x; k.y = g.y; k.path.shift(); k.odo = (k.odo || 0) + 1; k.driven = (k.driven || 0) + 1; }
   else { k.x += dx / d * sp; k.y += dy / d * sp; }
 }
 // Místo, kde zakotví loď bez trasy: volné pole u břehu 2 až 9 polí od doku, ne pod mostem, ne u jiného doku ani u jiné kotvící lodi. null = zůstane u mola.
 export function anchorSpot(k) {
   const x0 = Math.round(k.x), y0 = Math.round(k.y), seen = new Set([y0 * N + x0]), q = [[x0, y0, 0]], near = (l, x, y, r) => l.some(o => Math.abs(o.x - x) <= r && Math.abs(o.y - y) <= r); let any = null;
-  const docks = state.stations.filter(s => s.port).map(s => s.dock), held = state.trucks.filter(v => v !== k && v.ship && v.berth).map(v => v.berth);
+  const docks = [...state.stations.filter(s => s.port), ...yards()].map(s => s.dock), held = state.trucks.filter(v => v !== k && v.ship && v.berth).map(v => v.berth);
   for (let i = 0; i < q.length; i++) {
     const [x, y, d] = q[i];
     if (d > 1 && !state.bridge[y][x] && !nearBridge(x, y) && !DOORS.some(([p, r]) => laneAt(x + p, y + r) || laneAt(x + 2 * p, y + 2 * r)) && !near(docks, x, y, 1) && !near(held, x, y, 1)) { const land = DOORS.find(([p, r]) => inMap(x + p, y + r) && !isWater(x + p, y + r)); if (land) return { x, y, land }; any = any || { x, y, land: [0, 0] }; }

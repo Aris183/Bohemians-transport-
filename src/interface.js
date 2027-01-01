@@ -1,6 +1,8 @@
 // Horní lišta, tlačítka dole (hlavní nabídka a podnabídka Cesty), panel náhledu stavby, panely nahoře (budova, auto, banka, výběr mostu).
 import { fuelNote } from './valka.js';
 import { czk } from './currency.js';
+import { depName } from './bojky.js';
+import { yardHelp } from './lodenice.js';
 import { bar, infoBtn, infoOpen, winKey } from './wins.js';
 import { cargoIcon, plantCard, stopCard } from './stopcard.js';
 import { townCard } from './townui.js';
@@ -106,6 +108,7 @@ export const modeHelp = () => ({
   pline: 'Táhni prstem <b>od elektrárny k podniku, k domu ve městě, k měnírně nebo rozvodně</b> (' + COST.pline + ' ' + czk() + ' za pole). Trasu a stožáry si hra najde sama: dráty vedou i přes silnice, koleje, vodu a les, jen ne nad budovami. ' + POWER_KEY + ' Tah po stojícím vedení ho odstraní.',
   signal: 'Klepni na <b>kolej</b>: postaví se semafor (' + COST.signal + ' ' + czk() + '). Klepnutím na hotový semafor ho změníš na vybraný typ, další klepnutí mění směr dokola. Odstraní ho buldozer.',
   tower: 'Klepni (nebo táhni a pusť) na <b>rovnou trávu ve městě</b> (1×1, ' + COST.tower + ' ' + czk() + '). Každé město má nejvýš jeden vodojem. Vodu mu pak vozí auta ze <b>studny</b> (nákladní zastávka u studny a u vodojemu).',
+  yard: yardHelp(), buoy: 'Klepni <b>na vodu</b>: bójka stojí ' + COST.buoy + ' ' + czk() + '. Lodi ji pak přidáš do trasy a tudy popluje.',
   port: 'Klepni <b>na břeh nebo do vody u břehu</b>, hra najde nejbližší volné místo 2×2 pole a břeh si srovná k hladině. Přístav slouží zboží i lidem a zároveň je to loděnice: lodě kupuješ klepnutím na něj. Obslouží podniky a domy do 3 polí; se zastávkami aut a nádražím do 3 polí má společný sklad překládky.',
   airport: 'Klepni na <b>rovnou volnou plochu</b> (4×4 polí, les se vykácí). Letiště je zároveň osobní zastávka a hangár: letadla kupuješ klepnutím na něj. Lety potřebují dvě letiště v různých městech. Má <b>2 stání</b> a travnatou dráhu, takže jen pro menší letadla. Platí se nízká měsíční údržba.',
   airportBig: 'Klepni na <b>rovnou volnou plochu</b> (8×5 polí, les se vykácí, ' + COST.airportBig + ' ' + czk() + '). Zpevněná dráha a <b>5 stání</b>. Létají odtud i velká letadla (Il-18 a všechna proudová), ta ale potřebují <b>velké letiště na obou koncích</b> trasy. Malá letadla smějí na obě. Měsíční <b>údržba je vysoká</b>: uživí ji až několik letadel mezi velkými městy.',
@@ -402,7 +405,7 @@ export function syncUI() {
   refreshHud(); refreshButtons(); refreshPanels(); sayHint(IDLE_TEXT);
 }
 
-const isDepotBld = b => b === B.DEPOT || b === B.RDEPOT || b === B.HELIPORT || b === B.PORT || isAirport(b);
+const isDepotBld = b => b === B.DEPOT || b === B.RDEPOT || b === B.HELIPORT || b === B.PORT || b === B.YARD || isAirport(b);
 const years = n => n + (n === 1 ? ' rok' : n >= 2 && n <= 4 ? ' roky' : ' let');
 // Stav auta jako barevný proužek a procenta (zelená, žlutá, červená).
 function condBar(c) {
@@ -442,7 +445,7 @@ function drawTruck(k) {
   // trasa v kostce, celé okno je v ordersui.js
   const l = ordersOf(k), n = l.filter(o => !o.dep).length, warn = !isPax(k) && routeProblem(k), all = mates(k).length;
   if (warn) tp.appendChild(h('div', '⚠️ <b class="neg">' + warn + '</b>', 'full'));
-  const stops = h('div', '', 'gostops'); if (n > 1) l.forEach((o, i) => { const now = k.out && !k.returning && (k.oi || 0) === i, b = btn((now ? '▶ ' : '') + (i + 1) + '. ' + (o.dep ? '🔧 depo' : (stationById(o.id) || { name: '?' }).name), () => { say(skipTo(k, i)); showTruck(k); }, now ? 'on' : ''); b.setAttribute('aria-label', 'Jet hned na ' + (i + 1) + '. zastávku'); stops.appendChild(b); }); if (n > 1) tp.appendChild(stops);
+  const stops = h('div', '', 'gostops'); if (n > 1) l.forEach((o, i) => { const now = k.out && !k.returning && (k.oi || 0) === i, b = btn((now ? '▶ ' : '') + (i + 1) + '. ' + (o.dep ? depName(k, o) : (stationById(o.id) || { name: '?' }).name), () => { say(skipTo(k, i)); showTruck(k); }, now ? 'on' : ''); b.setAttribute('aria-label', 'Jet hned na ' + (i + 1) + '. zastávku'); stops.appendChild(b); }); if (n > 1) tp.appendChild(stops);
   const acts = h('div', '', 'full vbar'); acts.appendChild(btn('📋 Trasa' + (all > 1 ? ' 🔗 ' + all : ''), () => { openOrders(k); showTruck(k); }, 'ok'));
   const det = h('div', truckDetails(k), 'full'); det.id = 'td'; if (!show) det.style.display = 'none'; tp.appendChild(det);
   if (k.job) { tp.appendChild(h('div', jobLine(k), 'full')); acts.appendChild(btn('📦 Zrušit zakázku', () => { dropJob(k); showTruck(k); })); }
@@ -469,7 +472,7 @@ function drawTruck(k) {
   if (k.out && parkedOut(k)) acts.appendChild(btn('👤 Zavolat řidiče', () => { const t = callDriver(k); if (t) say(t); showTruck(k); }, 'ok'));   // hráč ho nechal stát a odešel (walk.js)
   if (k.out && backLost(k)) acts.appendChild(btn('🛻 Odtáhnout do depa (' + COST.service + ' ' + czk() + ')', () => { say(towHome(k)); refreshHud(); showTruck(k); }, 'ok'));   // nepojízdné, nebo mimo silnici bez cesty (drive.js)
   if (k.out && !k.dead && !k.sink) {
-    acts.appendChild(btn(k.ship ? (k.returning ? '🔴 Vrací se do přístavu' : '🔴 Do přístavu') : k.returning ? '🔴 Vrací se do depa' : '🔴 Do depa', () => { say(recallTruck(k)); showTruck(k); }));
+    acts.appendChild(btn(k.ship ? (k.returning ? '🔴 Vrací se domů' : '🔴 Domů') : k.returning ? '🔴 Vrací se do depa' : '🔴 Do depa', () => { say(recallTruck(k)); showTruck(k); }));
     if (!k.returning && !k.service && (k.cond ?? 100) < 100) acts.appendChild(btn('🔧 Do servisu', () => { say(sendToService(k)); showTruck(k); }));
     if (isEv(k) && !k.returning && !k.service && k.bat < 0.95) acts.appendChild(btn('🔌 Nabít v depu', () => { say(sendToCharge(k)); showTruck(k); }));
   }

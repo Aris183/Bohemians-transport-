@@ -12,6 +12,8 @@ import { airportUsed, airportNote } from './airtraffic.js';
 import { heliportLines, heliportUsed } from './heli.js';
 import { airportAdvice, airportBooks, portUpkeep, lockUpkeep } from './airecon.js';
 import { laneAt, besideLock, lockNear, rise, isLock } from './locks.js';
+import { buildBuoy, buoyAt, buoyName, planBuoy, razeBuoy } from './bojky.js';
+import { addYard, yardInfo } from './lodenice.js';
 import { portSpot, snapPort, nearPort, dockOf, portStation, portLinks, portsReachable, waterChanged, isWater, isCanal, waterLevel } from './ships.js';
 import { planPline, commitPline, subSpot, snapSub, addSub, removeSub, removeLineAt, lineBlocks, subLines, plantLines, tileNote, touchPower, SUB_HELP, exportSpot, snapExport, addExport, removeExport, exportLines, exportHint, EXPORT_HELP, useLines, townPower, addRenew, removeRenew, renewLines, RENEW_HELP } from './power.js';
 import { renewSpot, renewHint } from './renew.js';
@@ -415,7 +417,7 @@ function buildStation(tiles, mode) {
 
 // ---- budovy s náhledem: zastávky a depo ----
 // Zastávky: velká 2×2 (na trávu) nebo průjezdná 1 pole (na rovnou silnici); nákladní nebo osobní (viz STATION_TYPES).
-const ghostSize = mode => STATION_TYPES[mode] ? STATION_TYPES[mode].size : RENEW[mode] ? SIZE[RENEW[mode].code] : mode === 'hq' ? SIZE[B.HQ] : 1;
+const ghostSize = mode => STATION_TYPES[mode] ? STATION_TYPES[mode].size : RENEW[mode] ? SIZE[RENEW[mode].code] : mode === 'hq' || mode === 'yard' ? 2 : 1;
 const KIND_NAMES = { load: 'nakládka', unload: 'vykládka', pax: 'osobní', rail: 'nádraží' };
 // Co nádraží v okolí uvidí: podniky (zboží) a domy města (cestující, pošta).
 function railNote(x, y, w, h) {
@@ -496,10 +498,10 @@ function placeAt(mode, x, y, loose) {   // loose = pole většího výběru (pla
     if (cost && state.money < cost) return { ok: false, msg: 'Nemáš dost peněz (' + cost + ' ' + czk() + ').' };
     return { ok: true, code: B.HQ, fcost: cost, cut };
   }
-  if (st && st.port) {   // přístav: rovný břeh přímo u vody (ships.js)
-    const g = state.ghost, spot = portSpot(x, y, g && g.mode === 'port' ? g.side : undefined), cut = spot.dock ? woodCost(x, y, 2, 2) : 0, dig = spot.terra ? spot.terra.cost : 0; if (spot.msg) return { ok: false, msg: spot.msg };
-    if (state.money < COST.port + cut + dig) return { ok: false, msg: 'Nemáš dost peněz (' + (COST.port + cut + dig) + ' ' + czk() + ').' };
-    return { ok: true, code: B.PORT, kind: 'rail', fcost: cut + dig, cut, dig, terra: spot.terra, dock: spot.dock, sides: spot.all };
+  if (st && st.port || mode === 'yard') {   // přístav nebo loděnice: rovný břeh přímo u vody (ships.js)
+    const g = state.ghost, spot = portSpot(x, y, g && g.mode === mode ? g.side : undefined), cut = spot.dock ? woodCost(x, y, 2, 2) : 0, dig = spot.terra ? spot.terra.cost : 0; if (spot.msg) return { ok: false, msg: spot.msg };
+    if (state.money < COST[mode] + cut + dig) return { ok: false, msg: 'Nemáš dost peněz (' + (COST[mode] + cut + dig) + ' ' + czk() + ').' };
+    return { ok: true, code: mode === 'yard' ? B.YARD : B.PORT, kind: mode === 'yard' ? undefined : 'rail', fcost: cut + dig, cut, dig, terra: spot.terra, dock: spot.dock, sides: spot.all };
   }
   if (mode === 'solar') {   // solární pole: rovná volná plocha, les se vykácí
     const s = SIZE[B.SOLAR], cut = woodCost(x, y, s, s); if (!freeArea(x, y, s)) return { ok: false, msg: 'Solární elektrárna potřebuje <b>rovnou volnou trávu ' + s + '×' + s + ' pole</b>.' };
@@ -581,6 +583,7 @@ function ghostMessage() {
   if (RENEW[g.mode]) return RENEW_HELP[g.mode] + renewHint(g.mode, g.x, g.y) + ' Cena <b>' + (COST[g.mode] + c.fcost) + ' ' + czk() + '</b>' + (c.cut ? ' (z toho kácení lesa ' + c.cut + ' ' + czk() + ')' : '') + '. Šipkami posuň místo, pak <b>Potvrdit</b>.';
   if (g.mode === 'hq') return '🏢 ' + (state.firm.hq ? 'Přestěhování sídla' : 'Sídlo firmy') + ': ' + (c.fcost ? 'cena <b>' + c.fcost + ' ' + czk() + '</b>' : '<b>zdarma</b>') + (c.cut ? ' (z toho kácení lesa ' + c.cut + ' ' + czk() + ')' : '') + '. Šipkami posuň místo, pak <b>Potvrdit</b>.';
   if (g.mode === 'subst') return SUB_HELP + ' Cena <b>' + (COST.subst + c.fcost) + ' ' + czk() + '</b>' + (c.cut ? ' (z toho kácení lesa ' + c.cut + ' ' + czk() + ')' : '') + '. Šipkami posuň místo, pak <b>Potvrdit</b>.';
+  if (g.mode === 'yard') return '<b>Loděnice</b> · loď stojí na modrém poli' + (c.sides.length > 1 ? ', <b>↻</b> změní stranu' : '') + (c.cut ? ' · kácení ' + c.cut + ' ' + czk() : '') + (c.dig ? ' · srovnání břehu ' + c.dig + ' ' + czk() : '');
   if (g.mode === 'port') return 'Náhled: <b>přístav</b> (zboží i lidé, silnici nepotřebuje). Loď bude stát na modrém poli' + (c.sides.length > 1 ? ', <b>↻</b> změní stranu k vodě' : '') + '. Údržba ' + portUpkeep() + ' ' + czk() + ' měsíčně. Šipkami posuň místo, pak <b>Potvrdit</b>' + (c.cut ? ' (kácení lesa ' + c.cut + ' ' + czk() + ')' : '') + (c.dig ? ' (srovnání břehu ' + c.dig + ' ' + czk() + ')' : '') + '.' + stationInfo(g.x, g.y, 2, 2, { port: true }, COST.port + c.fcost);
   const what = STATION_TYPES[g.mode] && STATION_TYPES[g.mode].air ? STATION_TYPES[g.mode].name.toLowerCase() + ' (silnici nepotřebuje)' + paxNote(g.x, g.y, g.size, g.h, reachType(g.mode)) : c.kind === 'pax' ? STATION_TYPES[g.mode].name.toLowerCase() + ' zastávka' + paxNote(g.x, g.y, g.size) : c.kind ? STATION_TYPES[g.mode].name.toLowerCase() + (STATION_TYPES[g.mode].rail ? '' : ' zastávka') + ' (' + KIND_NAMES[c.kind] + ')' : g.mode === 'railDepot' ? 'železniční depo (napoj ho kolejí)' : 'depo';
  const rot = g.face === undefined ? '' : doorNote(g);
@@ -602,14 +605,14 @@ export function startGhost(mode, t) {
   if (mode === 'subst') t = snapSub(t, (x, y) => canPlace(mode, x, y).ok);
   if (mode === 'exportSub') t = snapExport(t, (x, y) => canPlace(mode, x, y).ok);
   if (mode === 'hq') t = firmSquareAt(t.x, t.y) || t;   // na náměstí sedne jen přesně
-  if (mode === 'port') t = snapPort(t, (x, y) => !portSpot(x, y).msg);
+  if (mode === 'port' || mode === 'yard') t = snapPort(t, (x, y) => !portSpot(x, y).msg);
   const s = ghostSize(mode), sh = (STATION_TYPES[mode] || {}).sizeH || s, x = clamp(t.x, s), y = clamp(t.y, sh, NY);
   state.ghost = { mode, size: s, h: sh, x, y, userFace: false }; if (mode === 'depot' || mode === 'railDepot') state.ghost.face = autoFace(mode, x, y);   // vrata mají jen depa
   state.redraw = true; return ghostMessage();
 }
 // Otočení depa o 90° (tlačítko ↻ v náhledu).
 export function rotateGhost() { const g = state.ghost;
-  if (g.mode === 'port') { const c = canPlace(g.mode, g.x, g.y), l = (c.sides || []).map(d => d.face).sort(); if (l.length) g.side = l[(l.indexOf(c.dock.face) + 1) % l.length]; state.redraw = true; return ghostMessage(); }
+  if (g.mode === 'port' || g.mode === 'yard') { const c = canPlace(g.mode, g.x, g.y), l = (c.sides || []).map(d => d.face).sort(); if (l.length) g.side = l[(l.indexOf(c.dock.face) + 1) % l.length]; state.redraw = true; return ghostMessage(); }
   g.face = (g.face + 1) % 4; g.userFace = true; state.redraw = true; return ghostMessage(); }
 export function moveGhost(dx, dy) {
   const g = state.ghost; g.x = clamp(g.x + dx, g.size); g.y = clamp(g.y + dy, g.h || g.size, NY); state.redraw = true;
@@ -643,7 +646,8 @@ export function confirmGhost() {
     const id = state.nextStationId++; state.depots.push({ x: g.x, y: g.y, rail: false, port: true, face: -1 });
     state.stations.push({ id, x: g.x, y: g.y, kind: 'rail', size: 2, axis: null, rail: false, port: true, face: c.dock.face, dock: { x: c.dock.x, y: c.dock.y }, name: '' }); const st = state.stations[state.stations.length - 1]; st.name = defaultName(st, null);
     const n = portsReachable(st).length; msg = 'Postaven <b>' + st.name + '</b>. ' + (n ? 'Lodě kupuješ klepnutím na něj; doplout odsud jde do ' + n + (n === 1 ? ' přístavu.' : ' přístavů.') : 'Pro plavbu postav <b>druhý přístav na stejné vodě</b>. Lodě kupuješ klepnutím na přístav.');
-  } else if (g.mode === 'subst') msg = addSub(g.x, g.y);
+  } else if (g.mode === 'yard') msg = addYard(g.x, g.y, c.dock);
+  else if (g.mode === 'subst') msg = addSub(g.x, g.y);
   else if (g.mode === 'exportSub') msg = addExport(g.x, g.y);
   else if (g.mode === 'hq') msg = placeHq(g.x, g.y);
   else if (RENEW[g.mode]) msg = addRenew(g.mode, g.x, g.y);
@@ -676,7 +680,7 @@ export function inspectDemolish(t, fromDrag) {
     if (b === B.HQ) return { ok: false, msg: 'Sídlo firmy zbourat nejde, jde jen <b>přestěhovat</b> (klepni na něj).' };
     if (industryOfCode(b)) return { ok: false, msg: 'Průmyslový podnik zbourat nejde.' };
     if (b === B.HOUSE) { const h = houseDemolition(t.x, t.y); return h.ok ? { ok: true, kind: 'house', cost: h.cost, b, o: { x: t.x, y: t.y } } : h; }
-    kind = b === B.SUBST ? 'subst' : b === B.EXPORT ? 'exportSub' : renewOf(b) ? renewOf(b) : isAirport(b) || b === B.HELIPORT ? 'airport' : b === B.PORT ? 'port' : b === B.DEPOT || b === B.RDEPOT ? 'depot' : 'station';
+    kind = b === B.SUBST ? 'subst' : b === B.EXPORT ? 'exportSub' : renewOf(b) ? renewOf(b) : isAirport(b) || b === B.HELIPORT ? 'airport' : b === B.PORT ? 'port' : b === B.YARD ? 'yard' : b === B.DEPOT || b === B.RDEPOT ? 'depot' : 'station';
   } else if (state.tunnel[t.y][t.x]) kind = 'tunnel';
   else if (state.rail[t.y][t.x] && !mine) kind = 'rail';  // i šikmá (rail 2)
   else if (state.road[t.y][t.x] === 2 && !(fromDrag && state.pline[t.y][t.x])) {   // ulice města: klepnutím, nebo rovným tahem, který na ulici začal (fromDrag.street); obdélník ji nechá být
@@ -688,6 +692,7 @@ export function inspectDemolish(t, fromDrag) {
   else if (state.bridge[t.y][t.x]) kind = 'bridge';
   else if (state.map[t.y][t.x] === T.FOREST) kind = 'forest';
   else if (state.pline[t.y][t.x]) kind = 'pline';   // vedení nad cestou nebo lesem se boří až po nich (jinak by ho hráč zboural omylem)
+  else if (buoyAt(t.x, t.y)) return { ok: true, kind: 'buoy', cost: DEMOLISH_COST.buoy };
   else if (ownLand(t.x, t.y)) return { ok: true, kind: 'land', cost: -landBack(), msg: '🪧 Prodat pozemek' };
   else return { ok: false, msg: 'Tady není co bourat.' };
   if (kind === 'bridge') {   // most se boří celý najednou: souvislá řada polí téhož typu po jeho ose
@@ -711,6 +716,7 @@ export function inspectDemolish(t, fromDrag) {
   if (kind === 'port') {   // přístav, do kterého lodě jen plují, zbourat jde (lodě se vrátí domů), svůj domovský ne
     const n = state.trucks.filter(k => k.home && k.home.x === o.x && k.home.y === o.y).length; if (n) return { ok: false, msg: 'Přístav má přidělené lodě (' + n + '). Klepni na něj a lodě prodej (ty na vodě nejdřív pošli do přístavu).' };
   }
+  if (kind === 'yard') { const n = state.trucks.filter(k => k.home && k.home.x === o.x && k.home.y === o.y).length; if (n) return { ok: false, msg: 'Loděnici patří lodě (' + n + '). Pošli je domů a prodej.' }; }
   if (kind === 'depot' || kind === 'airport') {
     const n = state.trucks.filter(k => k.home && k.home.x === o.x && k.home.y === o.y).length;
     if (n) return { ok: false, msg: 'Depo má přidělená auta (' + n + '). Klepni na depo, auta prodej (ta na cestě nejdřív pošli do depa).' };
@@ -739,6 +745,7 @@ function raze(t, i) {
     else if (kind === 'tower') state.inds.tower = state.inds.tower.filter(w => !(w.x === o.x && w.y === o.y));
     else if (rs) state.stations = state.stations.filter(q => q !== rs);
     else if (kind === 'airport' || kind === 'port') { state.depots = state.depots.filter(d => !(d.x === o.x && d.y === o.y)); state.stations = state.stations.filter(s => !(s.x === o.x && s.y === o.y)); }
+    else if (kind === 'yard') state.depots = state.depots.filter(d => !(d.x === o.x && d.y === o.y));
     else if (kind === 'depot') { state.depots = state.depots.filter(d => !(d.x === o.x && d.y === o.y)); removeLineAt(o.x, o.y); }
     else if (!part) state.stations = state.stations.filter(s => !(s.x === o.x && s.y === o.y));
     if (gone) stationGone(gone);   // vozidla, která na ni jezdila
@@ -782,13 +789,14 @@ function doDemolish(t, fromDrag, quiet) {
   if (cost > 0 && state.money < cost) return { ok: false, msg: 'Bourání stojí ' + cost + ' ' + czk() + ', nemáš dost peněz.' };
   if (cost < 0) { state.money -= cost; book('scrap', -cost); state.hudDirty = true; state.redraw = true; if (!quiet) state.pops.push({ x: t.x, y: t.y, t: 0, text: '+' + (-cost) + ' ' + czk() }); }   // výkup železa z kolejí
   else spend(cost, t.x, t.y, quiet);
+  if (kind === 'buoy') { (state.sfxQ || (state.sfxQ = [])).push('raze'); return { ok: true, msg: razeBuoy(buoyAt(t.x, t.y)) }; }
   if (kind === 'land') { dropLand(t.x, t.y); return { ok: true, msg: 'Pozemek prodán (+' + (-cost) + ' ' + czk() + ').' }; }
   const more = raze(t, i); if (kind === 'house') return { ok: true, msg: more };
   return { ok: true, msg: (kind === 'tunnel' ? 'Tunel zbourán' : kind === 'bridge' ? 'Most zbourán' : kind === 'forest' ? 'Les vykácen' : kind === 'pline' ? 'Vedení odstraněno' : kind === 'subst' ? 'Měnírna zbourána' : kind === 'exportSub' ? 'Rozvodna zbourána' : kind === 'street' ? 'Ulice města zbourána' : 'Zbouráno') + (cost < 0 ? ' – výkup ' + (kind === 'pline' ? 'drátu' : 'železa') + ' +' + (-cost) + ' ' + czk() + '.' : ' (' + cost + ' ' + czk() + ').') + more };
 }
 export const demolish = t => doDemolish(t, false).msg;
 // Co by bourání vzalo, pro potvrzení: { text: 'silnice 4×, les 3×', warn: 'jezdí sem 2 vozidla' }. tiles = pole z náhledu (planLine), one = klepnuté pole.
-const RAZE_NAMES = { signal: 'semafor', tower: 'vodojem', house: 'dům', subst: 'měnírna', exportSub: 'rozvodna', wind: 'větrná elektrárna', solar: 'solární elektrárna', store: 'bateriové úložiště', airport: 'letiště', port: 'přístav', depot: 'depo', station: 'zastávka', tunnel: 'tunel', bridge: 'most', rail: 'koleje', street: 'ulice města', road: 'silnice', forest: 'les', pline: 'vedení', land: 'pozemek' };
+const RAZE_NAMES = { signal: 'semafor', tower: 'vodojem', house: 'dům', subst: 'měnírna', exportSub: 'rozvodna', wind: 'větrná elektrárna', solar: 'solární elektrárna', store: 'bateriové úložiště', airport: 'letiště', port: 'přístav', yard: 'loděnice', buoy: 'bójka', depot: 'depo', station: 'zastávka', tunnel: 'tunel', bridge: 'most', rail: 'koleje', street: 'ulice města', road: 'silnice', forest: 'les', pline: 'vedení', land: 'pozemek' };
 export function razeInfo(tiles, one) {
   const n = {}, seen = new Set(), raze = { street: true, n: 0 }; let warn = '';
   for (const t of one ? [one] : tiles) {
@@ -981,7 +989,7 @@ function infoOf(o) {
     return { title: look.name || HOUSE_NAMES[type], lines };
   }
   if (b === B.SIGHT || b === B.PLAZA) return sightInfo(o.x, o.y);
-  if (b === B.PORT) return portInfo(o);
+  if (b === B.PORT) return portInfo(o); if (b === B.YARD) return yardInfo(o);
   if (isAirport(b)) {
     const mine = state.trucks.filter(k => k.home && k.home.x === o.x && k.home.y === o.y), inside = mine.filter(k => !k.out).length, st = state.stations.find(s => s.x === o.x && s.y === o.y);
     return { title: st ? st.name : 'Letiště', lines: ['<b>Letadel tohoto hangáru:</b> ' + mine.length + ' (v hangáru ' + inside + ', na lince ' + (mine.length - inside) + ')', ...(st ? [...reachLine(st), ...airportBooks(st), ...airportNote(st)] : []), st && st.big ? '<b>Zpevněná dráha:</b> smí sem všechna letadla.' : '<b>Travnatá dráha:</b> jen menší letadla. Velká (Il-18 a všechna proudová) potřebují velké letiště.'] };
@@ -1345,7 +1353,7 @@ export function planLine(mode, tiles) {
 function lineOf(mode, tiles) {
   if (mode === 'wire') return planWire(tiles.a, tiles.b);
   if (mode === 'signal') { const t = tiles[tiles.length - 1], s = planSignal(t); return { mode, tiles: [{ x: t.x, y: t.y, ok: s.ok }], cost: s.cost || 0, ok: s.ok ? 1 : 0, msg: s.msg }; }
-  if (mode === 'pline') return planPline(tiles.a, tiles.b);
+  if (mode === 'pline') return planPline(tiles.a, tiles.b); if (mode === 'buoy') return planBuoy(tiles);
   if (mode === 'tower') { const t = tiles[tiles.length - 1], s = towerSpot(t); return { mode, tiles: [{ x: t.x, y: t.y, ok: s.ok }], cost: s.ok ? COST.tower + s.cut : 0, ok: s.ok ? 1 : 0, msg: s.ok ? '' : s.msg }; }
   if (mode === 'rail' && tiles.path) return planPath(tiles);
   if (mode === 'rail' && tiles.corner) return planCorner(tiles.a, tiles.b, tiles.corner);
@@ -1402,6 +1410,7 @@ export function commitLine(mode, a, b, corner) {   // corner = roh tahu (jen kol
   const tiles = mode === 'bulldoze' || mode === 'plant' || mode === 'land' || mode === 'fill' || mode === 'dig' || mode === 'railStation' ? rectTiles(a, b) : lineTiles(a, b, mode === 'rail');
   if (mode === 'rail' && tiles.diag) return commitDiag(tiles);
   if (mode === 'signal') return toggleSignal(tiles[tiles.length - 1]);
+  if (mode === 'buoy') return buildBuoy(tiles[tiles.length - 1]);
   if (mode === 'tower') return buildTower(tiles[tiles.length - 1]);
   if (mode === 'plant') return commitPlant(tiles);
   if (mode === 'land') { const q = takeLand(tiles), l = tiles[tiles.length - 1]; if (!q.n) return 'Koupit jde jen volná tráva nebo les, a chce to peníze.'; spend(q.cost, l.x, l.y); state.redraw = true; return landText(q.n); }

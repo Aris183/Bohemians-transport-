@@ -18,7 +18,7 @@ import { M, groundY, inM } from './land.js';
 const el = id => document.getElementById(id), kc = v => Math.round(v).toLocaleString('cs-CZ') + ' ' + czk();
 // Nástroj → druh stavby na poli: zastávka na silnici je průjezdná, vedle ní zastávka u cesty (na 2D mapě se vybírají zvlášť).
 const VARIANT = { stGoods: ['stop', 'station'], stPax: ['paxStop', 'paxStation'] };
-const SNAP = { hq: 1, subst: 1, exportSub: 1, port: 1 };   // klepnutí poblíž si hra sama přichytí na vhodné místo
+const SNAP = { hq: 1, subst: 1, exportSub: 1, port: 1, yard: 1 };   // klepnutí poblíž si hra sama přichytí na vhodné místo
 const modeAt = (key, x, y) => VARIANT[key] ? VARIANT[key][state.road[y][x] ? 0 : 1] : key;
 let rect = null;   // zastávka tahem: { a, b } rohy obdélníku (míst na víc vozidel), null = jedno pole
 let key = null, area = null, reach = null, body = [], press = null, mat = null, turn = 0;

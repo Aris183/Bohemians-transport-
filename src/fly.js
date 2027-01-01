@@ -25,7 +25,7 @@ export const flying = k => !!(k.drive && k.drive.fly);
 
 // ---- co je pod letadlem ----
 const HOUSE = [0.5, 0.5, 0.6, 0.9, 1.5, 1.4], TALL = { [B.POWER]: 2.2, [B.NUCLEAR]: 3, [B.SMELTER]: 1.8, [B.HQ]: 1.6, [B.TOWER]: 1.3, [B.WIND]: 3.2, [B.WELL]: 0.4, [B.DEPOT]: 0.45, [B.RDEPOT]: 0.5 };
-const FLAT = new Set([B.AIRPORT, B.AIRPORT_L, B.HELIPORT, B.LOAD, B.UNLOAD, B.PAX, B.STOP, B.RSTOP, B.PORT, B.SOLAR, B.STORE]);
+const FLAT = new Set([B.AIRPORT, B.AIRPORT_L, B.HELIPORT, B.LOAD, B.UNLOAD, B.PAX, B.STOP, B.RSTOP, B.PORT, B.YARD, B.SOLAR, B.STORE]);
 // Jak vysoko nad zem sahá to, co na poli stojí (v polích).
 export function tall(x, y) {
   if (!inMap(x, y)) return 0; const b = state.bld[y][x];

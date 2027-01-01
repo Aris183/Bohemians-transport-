@@ -9,6 +9,7 @@ import { spend } from './buildings.js';
 import { currentYear, isOld, isPlane, isHeli, isTrain, locoOf, maxWagons, modelOf, modelPrice, sellPrice, sendToService, valueShare, vehName, wagCount, wagList } from './trucks.js';
 import { isEv } from './ebus.js';
 import { myTrucks } from './owner.js';
+import { yardFor } from './lodenice.js';
 import { saleStop } from './valka.js';
 
 // Model, za který jde vozidlo vyměnit, nebo null. Nafta se mění za naftu, elektřina za elektřinu, malý autobus za malý. Dosloužilé vozidlo jde vyměnit i za tentýž model.
@@ -18,7 +19,7 @@ function swapLoco(k) {
   return LOCOS.filter(l => y >= l.year && (l.to == null || y <= l.to) && el(l) === el(old) && l.power >= old.power && l.speed >= old.speed && (l.year > old.year || (l.id === old.id && isOld(k)))).sort((a, b) => a.cost - b.cost || b.year - a.year)[0] || null;
 }
 export function swapModel(k) {
-  if (isTrain(k)) return swapLoco(k); if (isPlane(k) || isHeli(k) || k.ship || saleStop()) return null;
+  if (isTrain(k)) return swapLoco(k); if (isPlane(k) || isHeli(k) || (k.ship ? !yardFor(k) : saleStop())) return null;   // loď vymění jen loděnice
   const old = modelOf(k), m = newestIn(currentYear(), old.kind, isEv(k)); return m && (m.from > old.from || isOld(k)) ? m : null;
 }
 const wagPaid = k => wagList(k).reduce((a, w) => a + (w.price || 0), 0), newPrice = (k, m) => isTrain(k) ? m.cost : modelPrice(m);
