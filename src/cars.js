@@ -22,6 +22,10 @@ export const CARS = [
     info: { maker: 'AZNP (Mladá Boleslav)', country: 'Československo', made: '1976–1990', units: 2020250, unitsNote: 'všechny typy 105 až 136', kmh: 143, verified: true, source: 'cs.wikipedia.org (26. 12. 2026)', text: 'Rodinný sedan s motorem vzadu a zavazadlovým prostorem vpředu. Podle provedení jel 130 až 153 km/h.' } },
   { id: 'tatra_613', name: 'Tatra 613', kind: 'car', len: 5.03, from: 1974, speed: 0.31, cap: 5, cost: 12000, up: 9, color: '#2b2f38', low: true, gift: true,   // jen jako odměna za kapitolu 4 příběhu
     info: { maker: 'Tatra (Kopřivnice)', country: 'Československo', made: '1974–1996', kmh: 190, verified: false, source: 'en.wikipedia.org (roky výroby), ostatní odhad', text: 'Hranatá limuzína pro úřady od italského studia Vignale, vzduchem chlazený osmiválec má vzadu.' } },
+  { id: 'skoda_octavia', name: 'Škoda Octavia', kind: 'car', len: 4.51, from: 1996, speed: 0.32, cap: 5, cost: 9000, up: 7, color: '#1f6f5c', low: true, gift: true,   // jen jako odměna za kapitolu 5
+    info: { maker: 'Škoda (Mladá Boleslav)', country: 'Česká republika', made: '1996–2010', kmh: 190, verified: false, source: 'skoda-storyboard.com (začátek výroby), ostatní odhad', text: 'Rodinný vůz s velkým zavazadlovým prostorem, první nový model po spojení s Volkswagenem.' } },
+  { id: 'bohemia_elektro', name: 'Bohemia Elektro', kind: 'car', len: 4.4, from: 2004, speed: 0.34, cap: 5, cost: 16000, up: 5, color: '#dfe6ea', low: true, gift: true,   // jen jako odměna za kapitolu 6
+    info: { maker: 'vymyšlená značka', country: 'Česká republika', made: 'zítřek', kmh: 180, verified: false, source: 'vymyšlený vůz', text: 'Tichý elektromobil s hladkou přídí. Nikde ho neseženeš, je jen tvůj.' } },
 ];
 // Lodičky do garáže (lodka.js): boat = pluje po vodě, oars = má vesla. Obecné typy, ne konkrétní výrobky. Rychlost ve stejných jednotkách jako auta.
 export const BOATS = [
