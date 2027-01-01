@@ -7,10 +7,12 @@ import { cargoOn, oreAbroad } from '../../src/import.js';
 import { takesFuel } from '../../src/nuclear.js';
 import { COL } from '../../src/minimap.js';
 import { view } from './main.js';
+import { isCastle, sightDef } from '../../src/sights.js';
+import { yearOf } from '../../src/eras.js';
 
 const ICON = { lumber: '🌲', sawmill: '🪚', coal: '⛏️', power: '⚡', quarry: '🪨', brick: '🧱', farm: '🌾', mill: '🍞', iron: '⚒️', smelter: '🔥', factory: '🏭', well: '💧', tower: '🚰', hopyard: '🌿', brewery: '🍺', vineyard: '🍇', sandpit: '🏖️', border: '🛂', nuclear: '☢️' };
 export const FROM = '#ffae2b', TO = '#58b8ff';   // nakládka oranžově (kolečko, šipka nahoru), vykládka modře (čtverec, šipka dolů)
-export const kindIcon = k => ICON[k] || '🏭', kindCol = k => COL[k] || '#cccccc', kindName = k => INDUSTRY_TYPES[k].name;
+export const kindIcon = k => SPOTS[k] ? SPOTS[k].icon : ICON[k] || '🏭', kindCol = k => SPOTS[k] ? SPOTS[k].col : COL[k] || '#cccccc', kindName = k => SPOTS[k] ? SPOTS[k].name : INDUSTRY_TYPES[k].name;
 export const cargoIcon = c => (WAGONS.find(w => w.cargo === c) || { icon: '📦' }).icon, up = s => s[0].toUpperCase() + s.slice(1);
 const arr = v => [].concat(v);
 
@@ -20,7 +22,7 @@ export function filter() {
   let f = view.map; if (!f || typeof f !== 'object') f = view.map = {}; if (f.tab !== 'cargo') f.tab = 'kinds'; if (!Array.isArray(f.off)) f.off = []; if (!CARGO[f.cargo]) f.cargo = null; if (f.labels !== false) f.labels = true; return f;
 }
 export const activeCargo = () => { const f = filter(); return f.tab === 'cargo' && f.cargo && cargos().includes(f.cargo) ? f.cargo : null; };
-export const filtered = () => !!activeCargo() || (filter().tab === 'kinds' && kinds().some(([k]) => filter().off.includes(k)));
+export const filtered = () => !!activeCargo() || (filter().tab === 'kinds' && [...kinds(), ...spotKinds()].some(([k]) => filter().off.includes(k)));
 
 // ---------- co je na mapě ----------
 let list = [], towns = [], stamp = -1e9, kindsNow = null, cargosNow = null;   // druhy a zboží se počítají jednou za obnovu seznamu
@@ -32,6 +34,15 @@ export function plants(now) {
 }
 export const townList = () => (plants(), towns);
 export const kinds = () => { const l = plants(); if (kindsNow) return kindsNow; const n = new Map(); for (const p of l) n.set(p.key, (n.get(p.key) || 0) + 1); return kindsNow = Object.keys(INDUSTRY_TYPES).filter(k => n.has(k)).map(k => [k, n.get(k)]); };   // druhy, které na mapě opravdu jsou, s počtem
+
+// ---------- hrady a rozhledny ----------
+// Nejsou to podniky (nic nevozí), proto mají vlastní seznam. Ve filtru se zapínají stejně jako druhy podniků.
+const LOOKOUTS = new Set(['klet', 'sneznik', 'libin', 'stepanka', 'diana', 'praded', 'kravihora', 'minaret', 'reistna', 'petrin', 'snezka']);   // odkud je rozhled (rozhled3d.js)
+export const SPOTS = { castle: { name: 'Hrady, zámky', icon: '🏰', col: '#d9a6ff', is: isCastle }, tower: { name: 'Rozhledny', icon: '🔭', col: '#8ff0d0', is: s => LOOKOUTS.has(s.k) } };
+export const spots = () => (state.sights || []).flatMap(m => { const key = Object.keys(SPOTS).find(k => SPOTS[k].is(m)); return key ? [{ key, spot: true, m, s: m.w, x: m.x + m.w / 2, y: m.y + m.h / 2 }] : []; });
+export const spotKinds = () => { const l = spots(); return Object.keys(SPOTS).map(k => [k, l.filter(p => p.key === k).length]).filter(q => q[1]); };
+export function spotName(s) { const d = sightDef(s); return d.before && d.from && yearOf(state.day, state.startYear) < d.from ? d.before : d.name; }
+export const spotText = s => sightDef(s).text || '';
 
 // ---------- odkud kam ----------
 export const gives = (c, p) => !p.town && arr(CARGO[c].from).includes(p.key) && (p.key !== 'border' || (c === 'fuel' ? cargoOn(c) : oreAbroad()));   // hranice dováží jen to, co má právě smysl (import.js)
