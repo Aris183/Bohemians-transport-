@@ -1,4 +1,5 @@
 // Hlavní menu, pauza (☰), výběr pozice pro ukládání a načítání, Nastavení.
+import { menuVideo } from './menuvideo.js';
 import { czk, signOn } from './currency.js';
 import { LEVELS, DIFF_DEFAULT, levelNote } from './difficulty.js';
 import { REAL_MAPS } from './cesko.js';
@@ -40,8 +41,8 @@ function show(title, items, note, two) {
 }
 
 // Hlavní menu 3D hry má za sebou obrázek krajiny a tlačítka vlevo (třída home); 2D mapa a její pauza zůstávají uprostřed.
-const dress = () => el('menu').classList.toggle('home', !flat && !window.BT_LAB && context === 'main');
-export function hideMenu() { el('menu').style.display = 'none'; }
+const dress = () => menuVideo(el('menu').classList.toggle('home', !flat && !window.BT_LAB && context === 'main'));
+export function hideMenu() { el('menu').style.display = 'none'; menuVideo(false); }
 // Adresa: ?2d = rovnou záložní 2D mapa, ?prenos = 2D mapa s hrou předanou ze 3D světa, ?nova a ?hry = obrazovky pro tlačítka ve 3D světě.
 export function initMenu(h2) {
   handlers = h2; const q = new URLSearchParams(location.search); if (flat) return showMain();

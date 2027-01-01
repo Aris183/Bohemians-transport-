@@ -495,6 +495,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `upkeep.js` | Opotřebení podle volby, výmoly podle provozu a automatické opravy. |
 | `seethrough.js` | Panel Průhlednost; kreslení se ptá funkce `seeOf()`. |
 | `gamelist.js` | Uložené hry 3D světa i 2D mapy v jednom seznamu, kopie do 3D, předání hry mezi stránkami. |
+| `menuvideo.js`, `menu.webm` | Dvacetisekundová smyčka na pozadí hlavního menu. Při úspoře dat, baterie nebo vypnutých animacích zůstane obrázek `menu.webp`. |
 | `menu.js` | Hlavní menu (3D svět i záložní 2D mapa), pauza na 2D mapě, uložení a nahrání (3 pozice), Nastavení, obrazovka bankrotu. |
 | `testworld.js` | Testovací svět pro vývoj (`lab/svet.html?hned` nebo `?test=rok`; v Nové hře ho ukazuje `TEST_MENU` v `menu.js`, před vydáním se vypne): mapa 96×96 se řekou a mosty, třemi městy, dvěma tratěmi, řetězcem podniků, tunely a svahy; všechno hned postavené. Rok začátku přepíná „📅 Rok pro test“ (`TEST_YEARS` v `menu.js`). |
 | `../tools/smoke-klon.js` | Klonování všech druhů vozidel, kopie a společná trasa, málo peněz, vyřazený model, tlačítka dotykem na 844 × 390. |
@@ -548,6 +549,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `../tools/smoke-overlap.js` | Kontrola pořadí domů: rychlé kreslení se porovná s úplným překreslením; průhledné domy, zpráva o výmolu, ochrana zbouraného místa. |
 | `../tools/smoke-menu.js` | Hlavní menu na třech velikostech displeje, Příběh a jeho období, mapy Volné hry, zkušební nabídka. Pozadí `menu.webp` je vlastní snímek z hry (viz `pozadi-menu.js`). |
 | `../tools/pozadi-menu.js` | Postaví na mapě Česka rozrostlou Prahu s nádražím, letištěm a autobusy a vyfotí ji pro pozadí hlavního menu (`menu.webp`). |
+| `../tools/smycka-menu.js` | Natočí po snímcích smyčku pro pozadí hlavního menu. Převod na `src/menu.webm` (poslední vteřina se prolne do první): `ffmpeg -framerate 24 -i smycka/%04d.jpg -filter_complex "[0]split[a][b];[a]trim=start_frame=24,setpts=PTS-STARTPTS[m];[b]trim=end_frame=24,setpts=PTS-STARTPTS[h];[m][h]xfade=transition=fade:duration=1:offset=19,format=yuv420p[v]" -map "[v]" -c:v libvpx -b:v 1300k -crf 20 -cpu-used 4 menu.webm`. |
 | `../tools/smoke-newgame.js` | Kontrola nabídky Nová hra: okno s volbami, všechny druhy podniků na každé mapě, automatické ukládání. |
 | `../tools/smoke-shop.js` | Kontrola obchodu: v každém roce se okno Nové vozidlo otevře, i když není co koupit; koupené letadlo je v hangáru. |
 | `../tools/smoke-testworld.js` | Kontrolní běh v Playwrightu: postaví testovací svět, zkontroluje hlášky staveb, koupí vlak a autobus, nechá je jet 300 dní a hlásí chyby v konzoli. Spouští se po každé větší změně. |

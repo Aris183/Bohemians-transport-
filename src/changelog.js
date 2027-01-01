@@ -2,6 +2,9 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.277', d: '1. 1. 2027', name: 'Živé hlavní menu', items: [
+    'Na pozadí hlavního menu běží <b>krátká smyčka</b> z krajiny hry. S úsporou dat nebo s úspornou grafikou zůstane obrázek.',
+  ] },
   { v: '0.276', d: '1. 1. 2027', name: 'Živější města', items: [
     '<b>Paneláky</b> stojí jen v jedné až třech čtvrtích na kraji města. Je jich pět druhů a mezi nimi je trávník, hřiště, klepadla nebo garáže. Hotové paneláky ve tvé hře zůstanou.',
     'Na <b>zastávkách a nádražích</b> je vidět, kolik lidí čeká. Oblečení mají podle doby a ročního období.',
