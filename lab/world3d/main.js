@@ -64,11 +64,11 @@ import { initPops, popsFrame } from './pops.js';
 import { initBlinkers, blinkFrame } from './blinkers.js';
 import { initOps, opsTick, opsFrame, resetOps, tapped, pressed } from './ops.js';
 
-// Kvalita: pixely, dohled podrobností (m; car = podrobná auta, hero a mid = podrobné a střední stromy, life = dobytek a kupky sena), stíny. Bez ruční volby (view.fixed) začne na střední a stupeň hlídá autoq.js.
+// Kvalita: pixely, dohled podrobností (m; car = podrobná auta, hero a mid = podrobné a střední stromy, life = dobytek a kupky sena, work = práce na polích, jen na vysoké), stíny. Bez ruční volby (view.fixed) začne na střední a stupeň hlídá autoq.js.
 export const QUALITY = {
   low:    { px: 1,   fine: 85,  mid: 60,  hero: 20, life: 0,   tree: 420,  shadow: 0,    map: 0,    every: 1, car: 60 },
   medium: { px: 1.5, fine: 190, mid: 130, hero: 42, life: 150, tree: 800,  shadow: 420,  map: 1024, every: 2, car: 130 },
-  high:   { px: 2,   fine: 370, mid: 170, hero: 65, life: 200, tree: 1300, shadow: 800,  map: 2048, every: 1, car: 200 },
+  high:   { px: 2,   fine: 370, mid: 170, hero: 65, life: 200, tree: 1300, shadow: 800,  map: 2048, every: 1, car: 200, work: true },
 };
 const weak = navigator.deviceMemory && navigator.deviceMemory <= 3;   // telefon s málo pamětí začne na nízké, automatika kvalitu případně zvedne
 export const view = { quality: weak ? 'low' : 'medium', fixed: false, fps: false, eco: false, grid: 'build', ready: false };

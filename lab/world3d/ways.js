@@ -4,7 +4,7 @@ import { state } from '../../src/state.js';
 import { isRamp, railJoined, dgLinks, tileCorners, onRamp, inTube, inTunnel, tubeAt, tunnelAxis, bridgeAxis, bridgeRun, bridgeBase, lowUnder, btype, laneAxis, slopeAxis, stopAxis, DOORS } from '../../src/world.js';
 import { stoneBridge } from './sights3d.js';
 import { bridgeParts, DECK, PIER } from '../../src/bridgeart.js';
-import { isCrossing, crossingRailAxis } from '../../src/crossing.js';
+import { isCrossing, crossingRailAxis, gateSide } from '../../src/crossing.js';
 import { powerNet } from '../../src/power.js';
 import { isWired } from '../../src/world.js';
 import { BASE, FINE } from './buf.js';
@@ -59,7 +59,7 @@ export function road(b, x, y) {
     }
   }
   if (rail && bl === 0) {   // přejezd: panely mezi kolejnicemi
-    const ax = crossingRailAxis(x, y), d = ax === 'x' ? [1, 0] : [0, 1]; b.strip(straight(x, y, 0.5 - d[0] * w, 0.5 - d[1] * w, 0.5 + d[0] * w, 0.5 + d[1] * w, UP + 0.03), 1.6, '#8c8d8a', LAY.wood);
+    const ax = crossingRailAxis(x, y), d = state.rail[y][x] === 2 ? [1, state.dg[y][x] === 10 ? -1 : 1] : ax === 'x' ? [1, 0] : [0, 1]; b.strip(straight(x, y, 0.5 - d[0] * w, 0.5 - d[1] * w, 0.5 + d[0] * w, 0.5 + d[1] * w, UP + 0.03), 1.6, '#8c8d8a', LAY.wood);
   }
   if (state.hole[y][x]) { const p = bend && onBend(x, y), ox = p ? p.x - x : 0, oy = p ? p.y - y : 0; b.sec = BASE; for (const [u, v, r] of [[0.62, 0.4, 1.5], [0.42, 0.62, 0.9]]) { const ring = (q, h) => Array.from({ length: 8 }, (_, i) => { const a = u + Math.cos(i * 0.785) * q * (0.85 + (i % 3) * 0.12) / M, c = v + Math.sin(i * 0.785) * q / M; return [(x + ox + a) * M, tileY(x, y, a, c, UP + 0.03) + h, (y + oy + c) * M]; }); b.poly(ring(r, 0), [0, 1, 0], '#8b8674', LAY.gravel); b.poly(ring(r * 0.72, 0.012), [0, 1, 0], '#38342c', LAY.gravel); } }
 }
@@ -253,7 +253,7 @@ export function power(b, x0, y0, x1, y1) {
 // ---------- závory (sloupky; břevna se hýbou, viz moving.js) ----------
 // Závory přejezdu: [{ x, y, z, tx, tz }] sloupky; břevno vede ve směru t přes silnici.
 export function gateSpots(x, y) {
-  if (!isCrossing(x, y)) return []; const ax = crossingRailAxis(x, y), [rx, ry] = ax === 'x' ? [0, 1] : [1, 0], [tx, ty] = ax === 'x' ? [1, 0] : [0, 1], out = [];
+  if (!isCrossing(x, y)) return []; const ax = crossingRailAxis(x, y), [rx, ry] = ax === 'x' ? [0, 1] : [1, 0], g = gateSide(x, y), [tx, ty] = ax === 'x' ? [g, 0] : [0, g], out = [];
   for (const k of [-1, 1]) { if (isCrossing(x + rx * k, y + ry * k) && crossingRailAxis(x + rx * k, y + ry * k) === ax) continue; const X = x + 0.5 + rx * 0.36 * k - tx * 0.4 * k, Y = y + 0.5 + ry * 0.36 * k - ty * 0.4 * k; out.push({ x: X * M, y: groundY(X, Y), z: Y * M, tx: tx * k, tz: ty * k, nx: rx * k, nz: ry * k }); }
   return out;
 }

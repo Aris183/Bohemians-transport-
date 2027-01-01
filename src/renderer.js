@@ -25,7 +25,7 @@ import { signalLights, consistTrail } from './traffic.js';
 import { signalPose } from './sigpose.js';
 import { signalPost } from './icons.js';
 import { isPathSignal } from './signals.js';
-import { isCrossing, crossingRailAxis, gateDown, gateBroken } from './crossing.js';
+import { isCrossing, crossingRailAxis, gateSide, gateDown, gateBroken } from './crossing.js';
 import { offRoad, headingOf, SINK_STEPS } from './drive.js';
 import { reachType, canPlace } from './buildings.js';
 import { nearOf } from './config.js';
@@ -437,7 +437,7 @@ const PW = { get ctx() { return ctx; }, P, PZ, box, wallL, wallR, poly, line, el
 // Závory přejezdu: na každé straně kolejí sloupek s výstražným křížem a červenobílé břevno přes celou silnici. front = false: zadní závora (za auty a vlakem), true: přední.
 // U přejezdu přes víc kolejí vedle sebe stojí závory jen na krajích.
 function drawGates(x, y, front) {
-  const ax = crossingRailAxis(x, y), k = front ? 1 : -1, [rx, ry] = ax === 'x' ? [0, 1] : [1, 0], [tx, ty] = ax === 'x' ? [1, 0] : [0, 1];   // r = po silnici, t = podél koleje
+  const ax = crossingRailAxis(x, y), k = front ? 1 : -1, [rx, ry] = ax === 'x' ? [0, 1] : [1, 0], g = gateSide(x, y), [tx, ty] = ax === 'x' ? [g, 0] : [0, g];   // r = po silnici, t = podél koleje
   if (isCrossing(x + rx * k, y + ry * k) && crossingRailAxis(x + rx * k, y + ry * k) === ax) return;
   onGround(x, y, () => {
     const cx = x + 0.5 + rx * 0.36 * k - tx * 0.4, cy = y + 0.5 + ry * 0.36 * k - ty * 0.4, bad = gateBroken(x, y), p = bad ? 0 : gateDown(x, y), a = (1 - p) * 1.4, L = 0.8, H = 17;   // a = úhel břevna (0 = vodorovně), H = výška 1 pole v pixelech

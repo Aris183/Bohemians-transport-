@@ -27,6 +27,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Vlajky z obou stran a stěny Špalíčku (0.290):** *hotovo*.
 - **Silnice podle doby (0.291):** *hotovo* (štěrk a dlažba do 1927, asfalt od 1928, čáry od 1961; 3D svět). *Plány:* aleje podél silnic.
 - **Zastávky a jednosměrky podle doby, hrady a rozhledny ve filtru mapy (0.292):** *hotovo*. *Ke zvážení:* směrové značky místo šipek na štěrku.
+- Přejezd přes každou silnici a přes šikmou trať (0.299). Neověřeno: přejezd šikmé tratě přes silnici, která se sama kreslí šikmo (schody).
 - **Práce na polích, i s koňmi (0.298):** *hotovo*. Roky lisů (1960) jsou herní odhad.\n- **Mosty podle doby (0.296):** *hotovo*. Kamenný a betonový obloukový, zavěšený od 1987. *Známé:* přes nízkou vodu je betonový oblouk skoro schovaný pod mostovkou, vynikne v údolí.\n- **Vodojemy podle roku stavby a Karlův most jen přes řeku (0.297):** *hotovo*.\n- **Ramenová návěstidla do roku 1959 (0.295):** *hotovo*. *Zbývá ověřit:* podobu přejezdů (světla a závory) podle doby.
 - **Hbitější řízení a skoky osobních aut (0.294):** *hotovo*. *Ke zvážení:* skokanský můstek.
 - **Volba roku ve Volné hře, jednosměrky od roku 1929, balkony paneláků se sušáky (0.293):** *hotovo*.

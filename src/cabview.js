@@ -11,7 +11,7 @@ import { tileCorners, rampLevel, isRailPassable, isPassable, railLaneAxis, railJ
 import { bridgeParts, DECK } from './bridgeart.js';
 import { liftUp } from './lift.js';
 import { offRoad, headingOf, SINK_STEPS } from './drive.js';
-import { isCrossing, crossingRailAxis, gateDown, gateBroken } from './crossing.js';
+import { isCrossing, crossingRailAxis, gateSide, gateDown, gateBroken } from './crossing.js';
 import { tunnelAhead, castTunnel, CREST, faceParts } from './cabtunnel.js';
 import { mouthAt } from './portalart.js';
 import { drawModel, drawDisc, pointOf, puffs } from './cab3d.js';
@@ -387,9 +387,9 @@ function drawBridge(m, side) {
   behindHills(m.x + 0.5, m.y + 0.5, 0.62, Math.min(dk(0), dk(1)), h + (m.type === 1 ? 0.2 : m.type === 2 ? 0.7 : 1.6), () => (side ? p.side : p.over).forEach(q => seg(at(q[0], q[1] * s, dk(q[3]) + q[2]), at(q[4], q[5] * s, dk(q[7]) + q[6]), q[8], q[9])));
 }
 // Závory přejezdu: stejné rozmístění jako v pohledu shora (drawGates v renderer.js). k = −1 / 1 strana kolejí.
-const crossSide = (x, y, k) => { const ax = crossingRailAxis(x, y), rx = ax === 'x' ? 0 : k, ry = ax === 'x' ? k : 0; return isCrossing(x + rx, y + ry) && crossingRailAxis(x + rx, y + ry) === ax ? null : { ax, px: x + 0.5 + rx * 0.36 - (ax === 'x' ? 0.4 : 0), py: y + 0.5 + ry * 0.36 - (ax === 'x' ? 0 : 0.4) }; };
+const crossSide = (x, y, k) => { const ax = crossingRailAxis(x, y), rx = ax === 'x' ? 0 : k, ry = ax === 'x' ? k : 0, g = gateSide(x, y); return isCrossing(x + rx, y + ry) && crossingRailAxis(x + rx, y + ry) === ax ? null : { ax, px: x + 0.5 + rx * 0.36 - (ax === 'x' ? 0.4 * g : 0), py: y + 0.5 + ry * 0.36 - (ax === 'x' ? 0 : 0.4 * g) }; };
 function drawGate(o) {
-  const { px, py, ax } = o.g, z = hAt(px, py) * LEV, bad = gateBroken(o.gx, o.gy), p = bad ? 0 : gateDown(o.gx, o.gy), a = (1 - p) * 1.4, L = 0.8, bz = z + 0.095, tx = ax === 'x' ? 1 : 0, ty = 1 - tx;
+  const { px, py, ax } = o.g, z = hAt(px, py) * LEV, bad = gateBroken(o.gx, o.gy), p = bad ? 0 : gateDown(o.gx, o.gy), a = (1 - p) * 1.4, L = 0.8, bz = z + 0.095, g = gateSide(o.gx, o.gy), tx = ax === 'x' ? g : 0, ty = ax === 'x' ? 0 : g;
   const at = s => [px + tx * s * Math.cos(a), py + ty * s * Math.cos(a), bz + s * Math.sin(a)], up = h => [px, py, z + h], red = [211, 48, 42], white = [244, 242, 234];
   behindHills(px + tx * 0.35, py + ty * 0.35, 0.5, z, z + 0.95, () => {
     seg(up(0), up(0.29), 0.018, [138, 143, 150]); seg(up(0), up(0.13), 0.05, [216, 216, 210]); seg(at(0), at(-0.13), 0.04, [58, 63, 70]);

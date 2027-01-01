@@ -108,8 +108,14 @@ const gridAxis = (grid, x, y) => {
   const h = g(x - 1, y) || g(x + 1, y), v = g(x, y - 1) || g(x, y + 1);
   return h && v ? 'both' : h ? 'x' : v ? 'y' : 'none';
 };
-// Přejezd: čára axis smí protnout rovný úsek druhé čáry (silnice × koleje) kolmo, jen na trávě. Leží vodorovně: ve svahu se druhá čára před ním a za ním přestaví na rampu (relevel).
-const crossOk = (other, x, y, axis) => !!axis && other[y][x] !== 2 && !state.dg[y][x] && !isRamp(x, y) && !isWallRamp(x, y) && (isFlat(x, y) || (canFound(x, y) && !!relevel(other === state.rail, x, y, topOf(x, y)))) && state.map[y][x] === T.GRASS && !state.bridge[y][x] && !state.tunnel[y][x] && ({ x: 'y', y: 'x' }[axis] === gridAxis(other, x, y) || gridAxis(other, x, y) === 'none');
+// Přejezd: kolej smí přes silnici kteréhokoli tvaru (rovnou, zatáčku i křižovatku), jen ne po ní podélně; silnice přes kolej jen kolmo na rovnou nebo přes rovnou šikmou (ne přes výhybku).
+// Bez směru tahu (jedno klepnutí) se směr vezme ze sousedů vlastní čáry, jinak kolmo na tu druhou. Leží vodorovně: ve svahu se druhá čára před ním a za ním přestaví na rampu (relevel).
+const PERP = { x: 'y', y: 'x' }, straightDg = (x, y) => state.rail[y][x] === 2 && (state.dg[y][x] === 5 || state.dg[y][x] === 10);
+const crossOk = (other, x, y, axis) => {
+  const rails = other === state.rail, o = gridAxis(other, x, y), n = axis || gridAxis(rails ? state.road : state.rail, x, y), ax = n === 'x' || n === 'y' ? n : PERP[o];
+  if (rails && other[y][x] === 2 ? !straightDg(x, y) || !isFlat(x, y) : rails ? !ax || state.dg[y][x] || (o !== PERP[ax] && o !== 'none') : !ax || state.dg[y][x] || o === ax) return false;
+  return !isRamp(x, y) && !isWallRamp(x, y) && (isFlat(x, y) || (canFound(x, y) && !!relevel(rails, x, y, topOf(x, y)))) && state.map[y][x] === T.GRASS && !state.bridge[y][x] && !state.tunnel[y][x];
+};
 const roadOk = (x, y, axis) => inMap(x, y) && !doomed(x, y) && !landShut(x, y) && (state.map[y][x] === T.GRASS || state.map[y][x] === T.FOREST) && !state.bld[y][x] && !state.road[y][x] && !state.tunnel[y][x] && !state.bridge[y][x] && (slopeFits(x, y, axis) || canFound(x, y))
   && (!state.rail[y][x] || crossOk(state.rail, x, y, axis));
 export const roadFits = roadOk;   // smí tu ve směru axis vést silnice? (rivalbuild.js)
@@ -1214,7 +1220,7 @@ function clearDiag(x, y) {
   [[1, 1], [1, -1], [-1, -1], [-1, 1]].forEach(([dx, dy]) => { const a = x + dx, b = y + dy; if (inMap(a, b) && state.rail[b][a] === 2 && !state.dg[b][a]) state.rail[b][a] = state.fnd[b][a] = 0; });   // sousedovi bez spojů zbyla jen prázdná kolej
 }
 // Pole pro šikmou kolej: tráva/les bez budovy, silnice, mostu a tunelu; už postavená kolej (i rovná) se použije. Výšky řeší railslope.js.
-const diagOk = (x, y) => inMap(x, y) && !landShut(x, y) && (state.map[y][x] === T.GRASS || state.map[y][x] === T.FOREST) && !state.bld[y][x] && !state.road[y][x] && !state.bridge[y][x] && !state.tunnel[y][x];
+const diagOk = (x, y) => inMap(x, y) && !landShut(x, y) && (state.map[y][x] === T.GRASS || state.map[y][x] === T.FOREST) && !state.bld[y][x] && (!state.road[y][x] || (state.map[y][x] === T.GRASS && isFlat(x, y) && !isRamp(x, y) && !isWallRamp(x, y))) && !state.bridge[y][x] && !state.tunnel[y][x];   // přes silnici šikmo jen v rovině (přejezd)
 // Výškový průběh tahu (šikmého, do oblouku, nebo rovného, který navazuje na šikmou kolej či násep).
 const profileOf = (tiles, ends) => railProfile(tiles, (t, axis, diag) => {
   if (ends && (t === tiles[0] || t === tiles[tiles.length - 1])) return 'old';   // konce, které už budou stát (nádraží, most)
