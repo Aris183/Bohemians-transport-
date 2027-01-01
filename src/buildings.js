@@ -34,6 +34,7 @@ import { T_MAX } from './curves.js';
 import { forestNear, hasLoadStop } from './production.js';
 import { townOfHouse, houseType, housePop, houseYear } from './towns.js';
 import { styleAt } from './houseart.js';
+import { lookAt } from './estates.js';
 import { stationById, stationGone, stationBack, vehName, CS_MAX } from './trucks.js';
 import { borderInfo, importStationLines, cargoOn, oreAbroad } from './import.js';
 import { breweryInfo, breweryStation } from './brewery.js';
@@ -981,7 +982,7 @@ function infoOf(o) {
   if (b === B.EXPORT) return { title: 'Hraniční rozvodna', lines: exportLines(o) };
   if (b === B.HOUSE) {
     const type = houseType(o.x, o.y), town = townOfHouse(o.x, o.y), lines = [];
-    const year = houseYear(o.x, o.y), look = styleAt(type, year, o.x, o.y);
+    const year = houseYear(o.x, o.y), look = lookAt(o.x, o.y, type, year) || styleAt(type, year, o.x, o.y);
     lines.push('<b>Postaveno:</b> ' + year + ', ' + look.text); if (hurtNote(o.x, o.y)) lines.push('<b>Stav:</b> ' + hurtNote(o.x, o.y));
     if (type !== 5) lines.push('<b>Obyvatel:</b> ' + housePop(o.x, o.y, type));
     if (town) lines.push('<b>Město:</b> ' + town.name + ' (' + TOWN_SIZES[town.kind].name + ')', '<b>Obyvatel města:</b> ' + town.pop.toLocaleString('cs-CZ') + ' v ' + town.houses + ' budovách');

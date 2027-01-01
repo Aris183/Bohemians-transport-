@@ -34,6 +34,7 @@ import { buildTown, setHouseYear } from './towns.js';
 import { syncPrices } from './economy.js';
 import { rainNow, snowfallNow } from './weather.js';
 import { STYLES, styleAt } from './houseart.js';
+import { sampleEstate } from './estates.js';
 import { bareTile, placeSight, spanOf } from './sights.js';
 import { canPlace, commitLine, startGhost, confirmGhost, planBridge, buildBridge, lineTiles, dragPath } from './buildings.js';
 import { catchment } from './passengers.js';
@@ -220,6 +221,7 @@ export function buildTestWorld() {
     all.forEach(st => { for (; x < 95; x++) { let year = Math.max(1701, st.from); const to = Math.min(2025, st.to); while (year <= to && styleAt(type, year, x, y) !== st) year++;
       if (year > to || state.bld[y][x] || state.pline[y][x] || state.road[y][x] || state.rail[y][x] || state.map[y][x] !== T.GRASS) continue; setBuilding(x, y, B.HOUSE); state.house[y][x] = type; setHouseYear(x, y, year); n++; x += 2; break; } });
     note('ukázka domů typ ' + type, n === all.length ? 'postaveno ' + n : 'chybí podoby: ' + (all.length - n)); });
+  { const t = state.towns[state.towns.length - 1], flat = (x, y) => new Set([state.hgt[y][x], state.hgt[y][x + 1], state.hgt[y + 1][x], state.hgt[y + 1][x + 1]]).size === 1, n = sampleEstate(t, (x, y) => flat(x, y) && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && !state.pline[y][x] && state.map[y][x] === T.GRASS && y < 60, (x, y, year) => { setBuilding(x, y, B.HOUSE); state.house[y][x] = t.id * 8 + 4; setHouseYear(x, y, year); }); note('sídliště', n ? 'postaveno ' + n : 'nenašlo se místo'); }
   // ---- konkurence (rivals.js): firma se dvěma linkami, z toho Alfov – Betov čeká na srovnání s hráčovým autobusem ----
   initRivals('calm'); { const f = foundFirm('Modrá linka'), t = state.towns; f.money = 60000; if (t.length > 2) { openRivalLine(f, t[0], t[1], 2); openRivalLine(f, t[1], t[2], 1); } for (let i = 0; i < 120 && f.lines.some(l => !l.ready); i++) { state.day++; rivalsDaily(); state.day--; } f.founded = state.day; f.lines.forEach(l => { l.since = state.day; }); note('konkurence', 'postavena firma s linkami: ' + f.lines.length); state.notice = null; }
   // ---- vrtulníky: heliporty co nejblíž středu měst Betov a Cetov (linka přes řeku), dva připravené vrtulníky; bez ohledu na rok ----

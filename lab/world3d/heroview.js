@@ -5,7 +5,7 @@ import { figure, dress } from './figure.js';
 const W = 132, H = 190, FRONT = 0.45; let cv = null, cx, scene, cam, man, yaw = FRONT, hold = null, last = 0, near = false, zoom = 0; const size = new Vector2();
 function setup() {
   scene = new Scene(); scene.background = new Color('#31453a'); cam = new PerspectiveCamera(24, W / H, 0.1, 30); scene.add(new HemisphereLight('#ffffff', '#8a9488', 2)); const s = new DirectionalLight('#fff2dc', 2.2); s.position.set(4, 5, 3); scene.add(s); const mat = new MeshLambertMaterial({ vertexColors: true }); mat.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= pow(vColor.rgb, vec3(2.2));'); };   // barvy jako ve světě (tex.js)
-  man = figure(mat); scene.add(man.root);
+  man = figure(mat, false, true); scene.add(man.root);
 }
 export function heroView(c, head) {   // head = přiblížit na hlavu
   near = head;

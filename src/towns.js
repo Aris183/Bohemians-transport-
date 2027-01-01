@@ -13,6 +13,7 @@ import { dress, laySquare, lowerTown, mains, planOf, squareSide } from './square
 import { foundSuchdol, keptFree, SUCHDOL } from './suchdol.js';
 import { placeTowns } from './cesko.js';
 import { CITIES, cityCore, cityEdge, namer } from './cities.js';
+import { estateHouse, flatPop, flatYear, greenAt, inEstate, pickSites, wantSites } from './estates.js';
 import { PRAHA, prahaCore, prahaEdge, prahaSites } from './praha.js';
 
 // Skutečná česká města (jména se na mapě rozdělí náhodně podle velikosti, další jména a vesnice má cities.js).
@@ -32,7 +33,7 @@ const TOWN_NAMES = ['Kolín', 'Tábor', 'Písek', 'Beroun', 'Kladno', 'Mělník'
 
 // Počet obyvatel domu typu type na poli (x, y): základ z HOUSE_POP, každý dům trochu jiný (± 20 %).
 const vary = (x, y) => { const h = Math.sin(x * 91.7 + y * 37.3) * 15731.743; return h - Math.floor(h); };
-export const housePop = (x, y, type) => Math.round(HOUSE_POP[type] * (0.8 + 0.4 * vary(x, y)));
+export const housePop = (x, y, type, t) => Math.round((type === 4 ? flatPop(x, y, t) : HOUSE_POP[type]) * (0.8 + 0.4 * vary(x, y)));   // t = město (jen dokud není v seznamu měst)
 export const houseType = (x, y) => (state.house[y] && state.house[y][x] || 0) % 8;
 export const townOfHouse = (x, y) => state.towns.find(t => t.id === Math.floor((state.house[y][x] || 0) / 8)) || null;
 // Rok stavby domu (mřížka hyr = rok − 1700). Podle něj má dům podobu své doby (houseart.js), na počet obyvatel ani růst nemá vliv.
@@ -123,14 +124,15 @@ export function buildTown(id, name, kind, cx, cy, rng, opt = {}) {
     spots.push({ x: a, y: b, d, dist: d, side });
   }
   spots.sort((p, q) => p.d - q.d);
-  let pop = 0, houses = 0;
-  const put = (s, type) => { if (state.bld[s.y][s.x]) return; clearForest(s.x, s.y); setBuilding(s.x, s.y, B.HOUSE); state.house[s.y][s.x] = id * 8 + type; setHouseYear(s.x, s.y, s.side >= 0 && type !== 5 ? squareYear(s.x, s.y, kind) : bornBefore(s.x, s.y, type, state.startYear)); pop += housePop(s.x, s.y, type); houses++; };
+  let pop = 0, houses = 0; const late = opt.plan && state.startYear > 1958 && kind >= 2;
+  if (late) stub.est = pickSites(stub, spots.filter(s => s.side < 0).map(s => ({ ...s, w: 1 })), wantSites({ kind, houses: spots.length * dens }), 1957);   // hra začíná v době sídlišť: kus už jich stojí
+  const put = (s, type) => { if (state.bld[s.y][s.x]) return; clearForest(s.x, s.y); setBuilding(s.x, s.y, B.HOUSE); state.house[s.y][s.x] = id * 8 + type; const born = s.side >= 0 && type !== 5 ? squareYear(s.x, s.y, kind) : bornBefore(s.x, s.y, type, state.startYear); setHouseYear(s.x, s.y, type === 4 ? flatYear(inEstate(stub, s.x, s.y), s.x, s.y, born, state.startYear) : born); pop += housePop(s.x, s.y, type, stub); houses++; };
   let church = null;
   if (opt.praha) prahaEdge(stub, spots, s => put(s, 5));
   else if (opt.plan && !sq && spots.length && kind === 0) { const s = spots.find(q => isFlat(q.x, q.y)); if (s) placeSight('kaplicka', s.x, s.y, DOORS.findIndex(([dx, dy]) => state.road[s.y + dy] && state.road[s.y + dy][s.x + dx]), id); }
   const churchKind = opt.plan ? 1 : 2; if (kind >= churchKind && spots.length && !stub.church) { const i = sq ? Math.max(0, spots.findIndex(q => q.side >= 0 && atCorner(sq, q))) : 0; church = spots[i]; spots.splice(i, 1); put(church, 5); }   // větší město má u středu kostel
   if (sq) spots.filter(s => s.side >= 0).forEach(s => put(s, kind ? 3 : 1));   // strany náměstí jsou zastavěné celé, řadovými domy
-  spots.forEach(s => { if (s.side >= 0) return; const t = s.d / r; if (rng() < dens * (1 - 0.45 * t)) put(s, pickType(kind, t, rng)); });
+  spots.forEach(s => { if (s.side >= 0) return; const t = s.d / r; const est = late && inEstate(stub, s.x, s.y); if (rng() < dens * (1 - 0.45 * t)) { const type = pickType(kind, t, rng); if (!est) put(s, type); else if (!greenAt(s.x, s.y)) put(s, estateHouse(s.x, s.y, state.startYear) ? 4 : Math.min(3, type)); } else if (est && estateHouse(s.x, s.y, state.startYear)) put(s, 4); });
   const real = houses < 6 ? 0 : houses < 14 ? 1 : houses < 28 ? 2 : 3;   // druh města podle toho, kolik domů opravdu vzniklo (v horách bývá menší, než se vylosovalo)
   if ((houses < 2 || real < (opt.least || 0)) && back) { back(); return null; }   // město bez domů zase zmizí i s náměstím a ulicemi
   if (houses < 2) {   // bez domů město nevznikne (vrátí se ulice i osamělý dům)
@@ -140,7 +142,7 @@ export function buildTown(id, name, kind, cx, cy, rng, opt = {}) {
   }
   if (opt.plan) { cityEdge(stub, roads); if ((CITIES[stub.name] || {}).more) cityEdge(stub, roads, CITIES[stub.name].more); }   // Ještěd, Petrov, Vítkovice a další stavby na kraji
   if (church && real < churchKind) { state.house[church.y][church.x] = id * 8 + 3; pop += housePop(church.x, church.y, 3); }   // kostel jen ve městě
-  return { id, name, x: cx, y: cy, r, kind: opt.praha ? Math.max(2, real) : real, pop, houses, got: {}, last: {}, gp: 0, ...(opt.plan ? { plan: opt.plan } : {}), ...(sq ? { sq: stub.sq } : {}) };
+  return { id, name, x: cx, y: cy, r, kind: opt.praha ? Math.max(2, real) : real, pop, houses, got: {}, last: {}, gp: 0, ...(opt.plan ? { plan: opt.plan } : {}), ...(sq ? { sq: stub.sq } : {}), ...(stub.est && stub.est.length ? { est: stub.est } : {}) };
 }
 
 const squareYear = (x, y, kind) => { const h = Math.sin(x * 71.3 + y * 29.7 + 1.7) * 9217.31, r = h - Math.floor(h); return kind ? 1701 + Math.floor(r * 179) : Math.min(state.startYear - 1, 1820 + Math.floor(r * 75)); };   // domy u náměstí jsou staré

@@ -3,6 +3,7 @@ import { sandTile } from './sandpit3d.js';
 import { N, NY, T, B } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { isMouth, isWallRamp, rawCorners, landCorners, inTube, tunnelAxis } from '../../src/world.js';
+import { panelAt } from '../../src/estates.js';
 import { crownAt } from '../../src/zones.js';
 import { isCanal } from '../../src/ships.js';
 import { laneAt } from '../../src/locks.js';
@@ -56,7 +57,7 @@ function tile(b, x, y) {
   const bl = state.bld[y][x], f = floorOf(x, y), c = f >= 0 ? [f, f, f, f] : cornersOf(x, y), forest = state.map[y][x] === T.FOREST && !bl, flat = f >= 0, ramp = !flat && isWallRamp(x, y); let lay = forest ? LAY.forest : LAY.grass, own = null, turn = false, code = 255;
   for (let i = 0; i < 4; i++) { cornerColor(x + CX[i], y + CY[i], C[i]); if (flat) { NN[i][0] = 0; NN[i][1] = 1; NN[i][2] = 0; } else if (ramp) { const p = (c[0] - c[1]) * LEV / M, q = (c[0] - c[3]) * LEV / M, l = Math.hypot(p, 1, q); NN[i][0] = p / l; NN[i][1] = 1 / l; NN[i][2] = q / l; } else cornerNormal(x + CX[i], y + CY[i], NN[i]); }
   if (bl === B.SANDPIT && sandTile(b, x, y, cornerColor)) return;   // jáma pískovny má vlastní povrch
-  const sy = bl === B.PLAZA || bl === B.SIGHT ? sightYard(x, y) : null; if (sy) { lay = LAY[sy[0]]; own = sy[1]; } else if (bl && YARD[bl]) { lay = LAY[YARD[bl][0]]; own = YARD[bl][1]; } else if (bl === B.HOUSE) { if (state.house[y][x] % 8 === 4 || state.house[y][x] % 8 === 5) { lay = LAY.concrete; own = '#a8a496'; } else for (let i = 0; i < 4; i++) mix(C[i], ...TOWN_GRASS, 0.5); }
+  const sy = bl === B.PLAZA || bl === B.SIGHT ? sightYard(x, y) : null; if (sy) { lay = LAY[sy[0]]; own = sy[1]; } else if (bl && YARD[bl]) { lay = LAY[YARD[bl][0]]; own = YARD[bl][1]; } else if (bl === B.HOUSE) { if (state.house[y][x] % 8 === 4 && !panelAt(x, y, 4, state.hyr[y][x] + 1700) || state.house[y][x] % 8 === 5) { lay = LAY.concrete; own = '#a8a496'; } else for (let i = 0; i < 4; i++) mix(C[i], ...TOWN_GRASS, 0.5); }
   else if (!bl) { const f = landAt(x, y); if (f && f.past) for (let i = 0; i < 4; i++) mix(C[i], 158, 186, 88, 0.55); else if (f && !f.copse) { code = cropCode(f); turn = f.ax === 1; const s = 187 + hash(f.id, f.late) * 22 + hash(x, y) * 7; for (let i = 0; i < 4; i++) C[i][0] = C[i][1] = C[i][2] = s; } }   // barvu plodiny dodá tabulka (crops.js), tady je jen odstín pole
   if (own) { const q = parseInt(own.slice(1), 16), s = 0.95 + hash(x, y) * 0.08; for (let i = 0; i < 4; i++) { C[i][0] = (q >> 16) * s; C[i][1] = ((q >> 8) & 255) * s; C[i][2] = (q & 255) * s; } }
   const cut = inTube(x, y) && portals(x, y).length ? tunnelAxis(x, y) : null;

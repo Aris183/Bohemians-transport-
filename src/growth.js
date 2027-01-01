@@ -8,6 +8,7 @@ import { crownAt } from './zones.js';
 import { inMap, isFlat, setBuilding, tileCorners, streetEnd } from './world.js';
 import { housePop, pickType, usable, street, setHouseYear } from './towns.js';
 import { civic, hasChurch, mayRise, newType } from './squares.js';
+import { clearable, clearHouse, estateRise, estateType, foundEstates, keepGreen } from './estates.js';
 import { yearOf } from './eras.js';
 import { rivalGrow, rivalTownLines } from './rivals.js';
 import { monthlyRating } from './rating.js';
@@ -77,8 +78,9 @@ function growTown(t) {
     if (streetEnd(a, b)) continue;   // konec ulice zůstane volný
     spots.push({ x: a, y: b, d });
   }
+  foundEstates(t, houses, spots, year); if (t.est) for (let i = spots.length - 1; i >= 0; i--) if (keepGreen(t, spots[i].x, spots[i].y)) spots.splice(i, 1);   // sídliště (estates.js)
   const brick = groupServed(t, 'build');   // činžáky (BRICK_HOUSE) jen s dodávkou prken nebo cihel
-  const ups = houses.filter(h => mayRise(t, h, year) && h.type >= 1 && h.type < maxType(t.kind) && (brick || h.type + 1 < BRICK_HOUSE));
+  const ups = houses.filter(h => clearable(t, h, year) || (estateRise(t, h, year) ?? mayRise(t, h, year)) && h.type >= 1 && h.type < maxType(t.kind) && (brick || h.type + 1 < BRICK_HOUSE));
   // skoro plné město si prodlouží ulici (poloměr města se tím zvětší); domy přibudou při dalších krocích
   if (spots.length < 3 && (Math.random() < 0.7 || !ups.length)) {
     const ok = Math.random() < 0.5 ? branchStreet(t) || extendStreet(t) : extendStreet(t) || branchStreet(t);   // nová boční ulice, nebo delší stávající
@@ -87,10 +89,11 @@ function growTown(t) {
   if (!spots.length && !ups.length) return false;
   if (civic(t, year, houses.length, spots)) { state.redraw = true; return true; }   // hasičárna, sokolovna
   if (spots.length && (!ups.length || Math.random() < GROWTH_NEW_HOUSE)) {
-    const s = pick(spots, p => 1.3 - p.d / R), picked = pickType(t.kind, Math.min(1, s.d / t.r), Math.random), type = newType(t, s, !brick && picked >= BRICK_HOUSE ? BRICK_HOUSE - 1 : picked, year);
+    const s = pick(spots, p => 1.3 - p.d / R), picked = pickType(t.kind, Math.min(1, s.d / t.r), Math.random), type = estateType(t, s.x, s.y, picked, year, brick) ?? newType(t, s, !brick && picked >= BRICK_HOUSE ? BRICK_HOUSE - 1 : picked, year);
     setBuilding(s.x, s.y, B.HOUSE); state.house[s.y][s.x] = t.id * 8 + type; setHouseYear(s.x, s.y, year); houses.push({ x: s.x, y: s.y, type, d: s.d });
   } else {
-    const h = pick(ups, p => 1.3 - p.d / R); h.type++; state.house[h.y][h.x] = t.id * 8 + h.type; setHouseYear(h.x, h.y, year);
+    const h = pick(ups, p => estateRise(t, p, year) || clearable(t, p, year) ? 0.8 : 1.3 - p.d / R); if (clearable(t, h, year)) { clearHouse(h.x, h.y); houses.splice(houses.indexOf(h), 1); } else {
+    h.type++; state.house[h.y][h.x] = t.id * 8 + h.type; setHouseYear(h.x, h.y, year); }
   }
   t.houses = houses.length; t.pop = houses.reduce((s, h) => s + housePop(h.x, h.y, h.type), 0);
   const real = t.houses < 6 ? 0 : t.houses < 14 ? 1 : t.houses < 28 ? 2 : 3;

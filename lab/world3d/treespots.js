@@ -9,6 +9,9 @@ import { bendAt, bendOver } from '../../src/roadbend.js';
 import { pitAt } from '../../src/raids.js';
 import { squareSide } from '../../src/squares.js';
 import { sightTrees, squareTrees } from './sights3d.js';
+import { lawnAt } from '../../src/estates.js';
+import { lawnTrees } from './panels3d.js';
+import { gardenAt, gardenTrees } from './yard3d.js';
 import { M, inM, hash, noise, groundY } from './land.js';
 
 const SPRUCE = 0, PINE = 1, BIRCH = 2, OAK = 3, LIME = 4, POPLAR = 5, FRUIT = 6, BUSH = 7;   // pořadí jako SPECIES v trees.js
@@ -37,7 +40,8 @@ export function treeSpots(out, x0, y0, x1, y1) {
     if (bl === B.SANDPIT) { pitTrees(x, y, (u, v, z, q) => add(u, v, z, PINE, q, q)); continue; }
     if (bl === B.PLAZA) { squareTrees(x, y, (u, v, z) => add(u, v, z * (0.85 + h * 0.3), LIME, h, h)); continue; }
     if (bl === B.SIGHT) { sightTrees(x, y, (u, v, z) => add(u, v, z, LIME, h, h)); continue; }
-    if (busy(x, y) || state.pline[y][x] || arcEdge(x, y) || bendOver(x, y)) continue; const f = landAt(x, y);
+    if (busy(x, y) || state.pline[y][x] || arcEdge(x, y) || bendOver(x, y)) continue; if (lawnAt(x, y)) { lawnTrees(x, y, (u, v, z, k) => add(x + u, y + v, z, k, h * 7 % 1, hash(x + u * 9, y))); continue; }
+    if (gardenAt(x, y)) { gardenTrees(x, y, (u, v, z, k) => add(x + u, y + v, z, k, h * 7 % 1, hash(x + u * 9, y))); continue; } const f = landAt(x, y);
     if (f && f.copse) { for (let j = 0; j < 4; j++) put(x, y, j, [OAK, BIRCH, LIME, FRUIT][Math.floor(hash(x + j * 3, y - j) * 4)], j ? 0.72 : 0.9); put(x, y, 4, BUSH, 1.5); add(x + 0.05, y + 0.5, 1.3, BUSH, h, h); add(x + 0.95, y + 0.55, 1.2, BUSH, h * 0.7, 1 - h); continue; }
     if (f && f.past) { if (!f.farm && h < 0.12) put(x, y, 0, h < 0.05 ? OAK : LIME, 0.7); continue; }
     if (f) { if (!f.big && h < 0.13) { const e = hash(x * 9, y * 7), w = 0.04; f.ax ? add(x + w, y + e, 0.7 + h * 3, h < 0.022 ? FRUIT : BUSH, h * 7 % 1, e) : add(x + e, y + w, 0.7 + h * 3, h < 0.022 ? FRUIT : BUSH, h * 7 % 1, e); } continue; }   // keře a hrušně na mezích

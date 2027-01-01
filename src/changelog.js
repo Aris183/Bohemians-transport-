@@ -2,6 +2,14 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.276', d: '1. 1. 2027', name: 'Živější města', items: [
+    '<b>Paneláky</b> stojí jen v jedné až třech čtvrtích na kraji města. Je jich pět druhů a mezi nimi je trávník, hřiště, klepadla nebo garáže. Hotové paneláky ve tvé hře zůstanou.',
+    'Na <b>zastávkách a nádražích</b> je vidět, kolik lidí čeká. Oblečení mají podle doby a ročního období.',
+    'U domků jsou <b>zahrádky</b>, kůlny a prádlo na šňůře, na střechách antény.',
+    'Domy na náměstí mají skutečné <b>podloubí</b>.',
+    'Stromy na podzim žloutnou a opadávají postupně, každý druh jinou barvou.',
+    'Krávy, ovce i <b>tvůj panáček</b> mají nové, méně hranaté tvary.',
+  ] },
   { v: '0.275', d: '1. 1. 2027', name: 'Přehledné úkoly a klidnější čas', items: [
     '<b>Rok trvá 24 minut</b> místo dvanácti, takže stihneš stavět. Vozidla jezdí stejně rychle a za rok vydělají zhruba stejně jako dřív. Ještě pomalejší tempo je v Nastavení → Pravidla.',
     'Příběh a <b>dotace</b> mají vlastní záložky a u každého úkolu je vidět <b>termín</b>.',
