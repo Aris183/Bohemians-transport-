@@ -1,10 +1,9 @@
 // Smazaná trasa: hráč smí odebrat všechny zastávky a naklikat trasu od začátku. Vozidlo mezitím stojí (k.noTrip = den poslední úpravy), po TRIP_WAIT dnech se uklidí do depa,
 // ať nepřekáží, a jakmile má trasa zase dvě různé zastávky, samo vyjede. Loď si bez trasy zakotví sama (trucks.js, stepShip), letadlo a vrtulník doletí a stojí na ploše.
-import { DAY_TICKS } from './config.js';
 import { state } from './state.js';
 import { dispatchTruck, hasRoute, isTrain, recallTruck } from './trucks.js';
 
-const TRIP_WAIT = 6 * DAY_TICKS;
+const TRIP_WAIT = 6;   // dní
 export const noTrip = k => k.noTrip != null && !hasRoute(k);
 // Po každé úpravě trasy hráčem: čas čekání začíná znovu.
 export function tripEdited(k) { if (hasRoute(k)) return; k.noTrip = state.day; }

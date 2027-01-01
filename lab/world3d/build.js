@@ -184,7 +184,7 @@ export function buildFrame(dt) {
 // ---------- výběr nástroje ----------
 let open = null; export const groupOpen = () => open;   // otevřená skupina nástrojů
 export function openGroup(g) {
-  open = g; const sub = el('subtools'), G = TOOLS.find(t => t.group === g), two = !!G && G.tools.length > 5; sub.textContent = ''; sub.classList.toggle('two', two); document.body.classList.toggle('wide', two); document.body.classList.toggle('five', !!G && G.tools.length === 5); sub.hidden = !G; if (G) G.tools.forEach(t => { const b = button(t.key, t.name, toolIcon(t.key)); if (lockText(t.key)) { b.classList.add('lock'); b.dataset.till = lockedTill(t.key); } sub.append(b); }); marks();
+  open = g; const sub = el('subtools'), G = TOOLS.find(t => t.group === g), two = !!G && G.tools.length > 5; sub.textContent = ''; sub.classList.toggle('two', two); document.body.classList.toggle('wide', two); document.body.classList.toggle('nine', !!G && G.tools.length > 8); document.body.classList.toggle('five', !!G && G.tools.length === 5); sub.hidden = !G; if (G) G.tools.forEach(t => { const b = button(t.key, t.name, toolIcon(t.key)); if (lockText(t.key)) { b.classList.add('lock'); b.dataset.till = lockedTill(t.key); } sub.append(b); }); marks();
 }
 function marks() { for (const b of document.querySelectorAll('#tools button, #subtools button')) { const on = b.dataset.g ? b.dataset.g === open : b.dataset.k !== undefined && (b.dataset.k || null) === state.mode && !(open && !b.dataset.k); b.classList.toggle('on', on); b.classList.toggle('has', on && !!b.dataset.g && !!state.mode); b.setAttribute('aria-pressed', on); } }
 export function pickTool(key) {

@@ -80,6 +80,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #c9dcea; fon
 @media (orientation: landscape) and (max-height: 389px) {
   #ov { padding: 6px; } #ov .win { padding: 8px 14px 10px; } #ov h2 { margin-bottom: 5px; font-size: 17px; } #ov p { margin: 4px 0 7px; } #ov .list { gap: 6px; } #ov .list button { min-height: 44px; }
   #tools button { height: 44px; font-size: 10px; } #tools canvas { width: 27px; height: 27px; } #tools i { font-size: 20px; line-height: 27px; }
+  .nine #subtools.two { grid-template-columns: repeat(3, 62px); width: 198px; } .nine #note { left: calc(274px + env(safe-area-inset-left)); }   /* devět nástrojů: tři sloupce */
   .five #subtools { display: grid; grid-template-columns: 62px 62px; width: 130px; } .five #note { left: calc(206px + env(safe-area-inset-left)); }
 }
 /* čísla výšek rohů u prstu (gridview.js) */
