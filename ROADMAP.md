@@ -11,6 +11,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ### Menu a nastavení
 - **Jednotné okno Nastavení a kratší pauza (0.264):** `src/settingsui.js`, `settings.css`. 
 - **Hlavní menu a Nová hra (0.265):** Příběh jen na Československu (období se odemykají dohráním), Volná hra s mapou Náhodná / Česko / Československo. 
+- **Rozhledny (0.280):** místa v `PEAKS` (`src/hory.js`), tvary `rozhledny3d.js`, výhled `rozhled3d.js` a `vyhled3d.js`, test `smoke-rozhledny.js`.
 - **Sněžka a lanovka (0.279):** `src/hory.js` (výšky, trasa, roky), `lab/world3d/lanovka3d.js`, rozhlížení `vyhled3d.js`, test `smoke-snezka.js`. Další hory = řádek v `PEAKS`.
 - **Nádražní budovy (0.278):** místo `src/nadrazi.js`, tvary `lab/world3d/nadrazi3d.js`, test `smoke-nadrazi.js`; podklady `NAVRH-hory-a-nadrazi.md`.
 - **Živé hlavní menu (0.277):** `src/menuvideo.js` přehrává `src/menu.webm`, natáčí ho `tools/smycka-menu.js`.

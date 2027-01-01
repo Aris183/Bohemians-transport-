@@ -22,6 +22,7 @@ import { People } from './people3d.js';
 import { Fleet } from './vehicles.js';
 import { Moving } from './moving.js';
 import { initSky, resetSky, skyFrame, skyTick } from './skydive.js';
+import { initTowers } from './rozhled3d.js';
 import { initLift, liftFrame } from './lanovka3d.js';
 import { initBuoys, buoysFrame } from './buoys3d.js';
 import { initJobs3, jobs3Frame } from './jobs3d.js';
@@ -135,6 +136,6 @@ function wanted(u) {
 }
 loadSettings();
 if (new URLSearchParams(location.search).has('bezgl') || !setup()) noWebGL(); else {
-  const u = new URLSearchParams(location.search), o = wanted(u); initUI(); initMenu3(!u.has('hned')); initPlace(scene); initOps(scene); initBuild(scene, openMore); initTopbar(); initMap(); initPower(scene, groupOpen); initFlood(scene); initSound3(); initRide(); initPops(); initSee([[0, 2, 3], [4, 5, 6]].map(([a, b, c]) => ({ land: mats[a], con: mats[b], leaf: mats[c] })), gl.getContext().getParameter(gl.getContext().SAMPLES)); setInterval(tick, 50); requestAnimationFrame(frame);
+  const u = new URLSearchParams(location.search), o = wanted(u); initUI(); initMenu3(!u.has('hned')); initPlace(scene); initOps(scene); initBuild(scene, openMore); initTopbar(); initMap(); initPower(scene, groupOpen); initFlood(scene); initSound3(); initRide(); initTowers(); initPops(); initSee([[0, 2, 3], [4, 5, 6]].map(([a, b, c]) => ({ land: mats[a], con: mats[b], leaf: mats[c] })), gl.getContext().getParameter(gl.getContext().SAMPLES)); setInterval(tick, 50); requestAnimationFrame(frame);
   if (u.has('hned')) { view.asked = true; start({ test: true }); } else if (!o) location.replace('../'); else { try { history.replaceState(null, '', location.pathname); } catch (e) { /* jen adresa */ } if (isRealKind(o.terrain)) loadReal(o.terrain).then(() => o.stress && new Promise(r => { document.getElementById('busyT').textContent = 'Vytvářím krajinu…'; setTimeout(r, 60); }).then(() => prepareStress(o)).then(() => true)).then(() => run(o, cannot), () => cannot('Skutečnou mapu se nepodařilo stáhnout. Zkontroluj připojení a zkus to znovu.')); else run(o, cannot); }   // po obnovení stránky se hra neotevře znovu od začátku, hlavní menu nabídne Pokračovat
 }

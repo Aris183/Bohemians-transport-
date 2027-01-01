@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.280', d: '1. 1. 2027', name: 'Rozhledny', items: [
+    'V nové hře na mapě <b>Česka</b> a <b>Československa</b> stojí rozhledny na kopcích: <b>Kleť</b>, <b>Libín</b>, <b>Praděd</b>, <b>Děčínský Sněžník</b>, <b>Štěpánka</b>, <b>Diana</b> a od roku 2001 <b>Kraví hora</b>. Kopce pod nimi jsou vyšší.',
+    'Klepni na rozhlednu a vyber <b>👁 Rozhlédnout se</b>. Pohled se pomalu otáčí, prstem ho otočíš sám a nad obzorem vidíš názvy měst, hor a hradů. Jde to i na Petříně a na Sněžce.',
+    'Na Pradědu stojí do roku 1959 kamenná věž a od roku 1980 vysílač.',
+  ] },
   { v: '0.279', d: '1. 1. 2027', name: 'Sněžka a lanovka', items: [
     'Na mapách <b>Česka</b> a <b>Československa</b> stojí v nové hře skutečně vysoká <b>Sněžka</b>. Nad hranicí lesa je jen tráva a kámen, na vrcholu kaple svatého Vavřince a bouda.',
     'Pod ní je středisko <b>Pec pod Sněžkou</b>. Od roku 1949 tam jezdí turisté stejně jako na hrady: postav zastávku a vozíš je autobusem.',

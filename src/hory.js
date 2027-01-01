@@ -3,12 +3,15 @@
 import { N, NY, T, B, TREES_TO } from './config.js';
 import { state } from './state.js';
 import { tileAt, onCzechia } from './cesko.js';
-import { placeSight, bareTile, midLevel, terrace } from './sights.js';
+import { placeSight, bareTile, midLevel, spanOf, terrace } from './sights.js';
 import { inMap } from './world.js';
 import { yearOf } from './eras.js';
 
 // geo = skutečná poloha, top = hladina vrcholu, drop = o kolik hladin na pole klesá, k = stavba na vrcholu (sights.js)
-export const PEAKS = [{ name: 'Sněžka', geo: [50.736, 15.74], top: 24, drop: 0.75, k: 'snezka' }];
+export const PEAKS = [{ name: 'Sněžka', geo: [50.736, 15.74], top: 24, drop: 0.75, k: 'snezka' },
+  { name: 'Praděd', geo: [50.083, 17.231], top: 21, drop: 0.7, k: 'praded' }, { name: 'Kleť', geo: [48.865, 14.284], top: 18, drop: 0.75, k: 'klet' }, { name: 'Libín', geo: [48.98, 14.0], top: 16, drop: 0.7, k: 'libin' }, { name: 'Štěpánka', geo: [50.7466, 15.3659], top: 16, drop: 0.7, k: 'stepanka' },
+  { name: 'Děčínský Sněžník', geo: [50.793, 14.109], top: 12, drop: 0.8, k: 'sneznik' }, { name: 'Kraví hora', geo: [48.711, 14.731], top: 13, drop: 0.65, k: 'kravihora' }, { name: 'Diana', geo: [50.22, 12.87], top: 8, drop: 0.8, k: 'diana' },
+];
 const PAD = 3, WIDE = 5;   // kolik polí kolem staveb zůstane beze změny, ať se k nim dá dojet; u hradů a střediska víc, ať je místo na zastávku
 function raise(p) {
   const [px, py] = tileAt(...p.geo); if (px < 8 || py < 8 || px > N - 9 || py > NY - 9) return null;
@@ -28,8 +31,8 @@ export function raisePeaks() {
   if (!onCzechia() || N < 1024) return;
   for (const p of PEAKS) {
     const at = raise(p); if (!at || !p.k) continue; const l = [];   // stavba na nejvyšší místo do 4 polí, vršek se pod ní srovná
-    for (let y = at[1] - 4; y <= at[1] + 4; y++) for (let x = at[0] - 4; x <= at[0] + 4; x++) l.push([x, y, midLevel(x, y, 2, 2) - Math.hypot(x - at[0], y - at[1]) * 0.1]);
-    for (const [x, y] of l.sort((a, b) => b[2] - a[2])) { const run = terrace(x, y, 2, 2, midLevel(x, y, 2, 2)); if (!run) continue; run(); placeSight(p.k, x, y, 1); break; }
+    const [w, h] = spanOf(p.k, 1); for (let y = at[1] - 4; y <= at[1] + 4; y++) for (let x = at[0] - 4; x <= at[0] + 4; x++) l.push([x, y, midLevel(x, y, w, h) - Math.hypot(x - at[0], y - at[1]) * 0.1]);
+    for (const [x, y] of l.sort((a, b) => b[2] - a[2])) { const run = terrace(x, y, w, h, midLevel(x, y, w, h)); if (!run) continue; run(); placeSight(p.k, x, y, 1); for (let b = y - 1; b <= y + h; b++) for (let a = x - 1; a <= x + w; a++) if (state.map[b][a] === T.FOREST) { state.map[b][a] = T.GRASS; state.stock[b][a] = 0; } break; }   // kolem věže mýtina
   }
 }
 // Lanovka na Sněžku: z dolní stanice v Peci přes Růžovou horu na vrchol. Dvousedačky 1949–2012, kabinky od roku 2014; mezitím stojí jen stožáry.
