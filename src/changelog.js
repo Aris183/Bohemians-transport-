@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.291', d: '1. 1. 2027', name: 'Silnice podle doby (od testera)', items: [
+    'Do roku <b>1927</b> jsou silnice prašné štěrkové <b>bez čar</b> a ve městech dlážděné.',
+    'Od roku <b>1928</b> je mimo města asfalt, ještě bez čar. <b>Čáry</b> přibudou v roce <b>1961</b> a s nimi asfalt i ve městech.',
+    'Je to jen vzhled, jízda ani ceny se nemění.',
+  ] },
   { v: '0.290', d: '1. 1. 2027', name: 'Vlajky a Špalíček (od testera)', items: [
     '<b>Vlajky</b> na radnici, hradech a v Suchdole jsou vidět z obou stran.',
     'Domkům <b>Špalíčku</b> v Chebu už nechybí dole zadní stěna do uličky.',
