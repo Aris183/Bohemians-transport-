@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.294', d: '2. 1. 2027', name: 'Hbitější řízení a skoky', items: [
+    '<b>Osobní auta z garáže</b> teď zatáčejí mnohem ochotněji, náklaďáky a autobusy o něco.',
+    'Osobní auto v rychlosti na hraně kopce nebo za nájezdem <b>vyskočí</b>. Dopad ho nepoškodí a ve vzduchu se nedá zatáčet ani brzdit.',
+  ] },
   { v: '0.293', d: '2. 1. 2027', name: 'Rok ve Volné hře, jednosměrky a balkony', items: [
     'Ve <b>Volné hře</b> si vybereš <b>rok začátku</b> (1918 až 2020).',
     'Zábradlí balkonů na <b>panelácích</b> je vidět i zevnitř a přes některá visí ven <b>sušáky s prádlem</b>.',

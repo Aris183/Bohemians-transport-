@@ -27,6 +27,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Vlajky z obou stran a stěny Špalíčku (0.290):** *hotovo*.
 - **Silnice podle doby (0.291):** *hotovo* (štěrk a dlažba do 1927, asfalt od 1928, čáry od 1961; 3D svět). *Plány:* aleje podél silnic.
 - **Zastávky a jednosměrky podle doby, hrady a rozhledny ve filtru mapy (0.292):** *hotovo*. *Ke zvážení:* směrové značky místo šipek na štěrku.
+- **Hbitější řízení a skoky osobních aut (0.294):** *hotovo*. *Ke zvážení:* skokanský můstek.
 - **Volba roku ve Volné hře, jednosměrky od roku 1929, balkony paneláků se sušáky (0.293):** *hotovo*.
 - **Tempo času 18 minut (0.289):** *hotovo*, přání hráče (mezi 12 a 24 minutami); pomalé tempo je 24 minut.
 - **Přehledné úkoly a klidnější čas (0.275):** `TEMPOS` v `config.js` (rok 24 nebo 36 minut), `show3d.js`, `tally.js`, test `smoke-ukoly2.js`, měření `measure-story.js`.

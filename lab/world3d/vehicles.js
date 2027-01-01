@@ -90,7 +90,9 @@ export class Fleet {
   // Auto mimo trasu (ruční řízení, drive.js): poloha a směr jsou skutečné, ve vodě se zanoří přídí napřed.
   freeCar(r) {
     const k = r.k, a = headingOf(k) || 0, c = Math.cos(a), s = Math.sin(a), L = 0.3, f = rideY(k.x + 0.5 + c * L, k.y + 0.5 + s * L), b = rideY(k.x + 0.5 - c * L, k.y + 0.5 - s * L), z = k.sink ? k.sink.n / SINK_STEPS : 0; r.yaw = a; r.nt = 0; r.way = null;
-    this.put(r, 0, k.x, k.y, (f + b) / 2 + ROAD_TOP - (k.sink ? 0.7 + z * 3 : 0), a, Math.atan2(f - b, L * 2 * M) - z * 0.35, 0); return 1;
+    const D = k.drive || {}, up = (D.up || 0) * LEV - (D.land > 0 ? Math.sin(D.land / 8 * Math.PI) * 0.18 : 0);   // skok a zhoupnutí po dopadu (drive.js)
+    const pitch = D.up > 0 ? Math.atan2(D.vz * LEV, Math.max(0.05, k.v) * M) : Math.atan2(f - b, L * 2 * M);
+    this.put(r, 0, k.x, k.y, (f + b) / 2 + ROAD_TOP + up - (k.sink ? 0.7 + z * 3 : 0), a, pitch - z * 0.35, 0); return 1;
   }
   // Lodička z garáže (src/lodka.js): sedí na hladině svého pole, lehce se houpe a s plynem zvedá příď. Vesla jsou díly 1 a 2 a zabírají, když hráč vesluje.
   raft(r) {
