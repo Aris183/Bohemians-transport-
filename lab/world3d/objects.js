@@ -75,7 +75,8 @@ function heliport(b, st) {
   const px = X(1.9), pz = Y(0.86); b.beam(px, g, pz, px, g + 5.2, pz, 0.14, '#d8dade'); for (let i = 0; i < 4; i++) b.beam(px + i * 0.6, g + 5 - i * 0.12, pz, px + (i + 1) * 0.6, g + 4.88 - i * 0.12, pz, 0.62 - i * 0.1, i % 2 ? '#f2f2ea' : '#e0562e');
 }
 const stopMd = (pax, col) => { const own = signKey(yearOf(state.day, state.startYear), col); return once('st' + pax + own, () => compile(stopModel(pax, own), { kind: 'plant', lay: f => f.n[2] > 0.9 ? LAY.concrete : LAY.plain })); }, depotMd = (rail, col) => once('dp' + rail + (col || ''), () => compile(depotModel(rail, col), { kind: 'house' }));   // col = barva firmy: hlava označníku, pruh nad vraty
-const bayAng = (x, y) => { const d = roadArms(x, y)[0] || [0, 1]; return Math.atan2(d[0], -d[1]); };   // zastávka u cesty míří k silnici
+// Zastávka u cesty míří k silnici a ostrůvek má na opačné straně. Vede-li i tam silnice nebo další pole zastávky, dostane ostrůvek první stranu, kterou se neprojíždí.
+const bayAng = (x, y) => { const arms = roadArms(x, y), has = ([p, q]) => arms.some(a => a[0] === p && a[1] === q); let d = arms[0] || [0, 1]; if (has([-d[0], -d[1]])) d = [[d[1], d[0]], [-d[1], -d[0]]].find(q => !has([-q[0], -q[1]])) || d; return Math.atan2(d[0], -d[1]); };
 // Tvar náhledu stavby (place.js): [model, natočení] pro zastávku a depo, ostatní jen zvýrazněná pole.
 export function ghostModels(g, plan) {
   if (g.face >= 0) return [[depotMd(g.mode === 'railDepot'), Math.atan2(...[[0, 1], [1, 0], [0, -1], [-1, 0]][g.face])]];

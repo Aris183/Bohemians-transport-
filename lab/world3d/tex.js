@@ -4,6 +4,7 @@ import { DataArrayTexture, RGBAFormat, SRGBColorSpace, RepeatWrapping, LinearMip
 import { SETS } from './season.js';
 import { seeUniforms, seeCode as SC } from './seekind.js';
 import { GRID, gridCode as GC } from './gridview.js';
+import { GATE } from './gates.js';
 import { WHEEL } from './wheels3d.js';
 import { CROP_U, cropGLSL } from './crops.js';
 
@@ -60,9 +61,9 @@ export function worldMaterial(tex, set = SETS.land, see = false) {
   const m = new MeshLambertMaterial({ vertexColors: true, alphaToCoverage: see, shadowSide: 2 }), tree = set === SETS.con || set === SETS.leaf, leafy = set === SETS.leaf, land = set === SETS.land, car = set === SETS.car;
   m.onBeforeCompile = s => { const nc = !tree && !car && nightCode(LAY.fac, LAY.got, 12, LAY.pane);
     s.uniforms.uLay = { value: tex }; Object.assign(s.uniforms, set, land ? GRID : {}, land ? CROP_U : {}, nc ? NIGHT : {});
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 uvl; varying vec3 vUvl; varying float vUp;' + (land ? GC.head + cropGLSL.head : car ? WHEEL.head : '')).replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb = pow( vColor.rgb, vec3( 2.2 ) ); vUvl = uvl; vUp = normal.y;' + (land ? cropGLSL.vert + GC.vert : ''));
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 uvl; varying vec3 vUvl; varying float vUp;' + (land ? GC.head + cropGLSL.head : car ? WHEEL.head + GATE.head : '')).replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb = pow( vColor.rgb, vec3( 2.2 ) ); vUvl = uvl; vUp = normal.y;' + (land ? cropGLSL.vert + GC.vert : ''));
     if (leafy) s.vertexShader = s.vertexShader.replace('attribute vec3 uvl;', 'attribute vec3 uvl; uniform float uBloom;').replace('vColor.rgb = pow(', BLOOM_GLSL + 'vColor.rgb = pow(');
-    if (car) s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>' + WHEEL.normal).replace('#include <begin_vertex>', '#include <begin_vertex>' + WHEEL.vert);
+    if (car) s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>' + WHEEL.normal).replace('#include <begin_vertex>', '#include <begin_vertex>' + WHEEL.vert + GATE.vert);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform mediump sampler2DArray uLay; uniform vec3 uGrass; uniform vec3 uWood; uniform float uSnow; uniform float uBare; varying vec3 vUvl; varying float vUp;' + (land ? GC.uni + GC.head : ''))
       .replace('#include <map_fragment>', 'diffuseColor.rgb *= texture( uLay, vUvl ).rgb * 1.65;')
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (leafy

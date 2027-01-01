@@ -111,7 +111,7 @@ export const modeHelp = () => ({
   rail: 'Táhni jedním prstem: vytyčíš <b>rovnou čáru</b> kolejí (' + COST.rail + ' ' + czk() + ' za pole, les +' + DEMOLISH_COST.forest + ' ' + czk() + '). Táhni <b>za roh</b> a vznikne <b>oblouk</b>. Přes <b>rovnou silnici</b> vznikne přejezd (táhni kolmo na silnici). Koleje vedle sebe se samy nespojí: propojíš je tahem <b>z jedné na druhou</b>.',
   railBridge: 'Táhni jedním prstem od <b>trávy</b> (nebo koleje) přes vodu nebo údolí na druhou stranu. Po puštění vybereš typ mostu (stejné jako u silnic); na mostovce jsou koleje. Konce mostu dostanou kousek koleje, napojíš je později.',
   bridge: 'Táhni jedním prstem od <b>trávy</b> přes vodu nebo údolí na <b>trávu</b> na druhé straně (přes souš musí mít konce rovinu ve stejné výšce). Po puštění vybereš typ mostu. Mapu posouváš <b>dvěma prsty</b>.',
-  tunnel: 'Táhni jedním prstem <b>rovnou čáru</b> přes kopec, nebo jen <b>klepni na svah</b> a výjezd se najde sám (' + COST.tunnel + ' ' + czk() + ' za pole, délka bez omezení). Terén se stavbou nemění. Nad tunelem pak nejde stavět ani upravovat terén. Mapu posouváš <b>dvěma prsty</b>.',
+  tunnel: 'Táhni jedním prstem <b>rovnou čáru</b> přes kopec, nebo jen <b>klepni na svah</b> a výjezd se najde sám (' + COST.tunnel + ' ' + czk() + ' za pole, délka bez omezení). Podjede i silnici, kolej a dům, které leží výš. Nad hotovým tunelem pak nejde stavět. Mapu posouváš <b>dvěma prsty</b>.',
   railTunnel: 'Táhni jedním prstem <b>rovnou čáru</b> přes kopec, nebo jen <b>klepni na svah</b> a výjezd se najde sám (' + COST.railTunnel + ' ' + czk() + ' za pole, délka bez omezení). Mapu posouváš <b>dvěma prsty</b>.',
   raise: 'Klepni na pole blízko <b>rohu</b>, který chceš zvednout (' + COST.terra + ' ' + czk() + ' za roh; okolí se dorovná). Mapu posouváš <b>dvěma prsty</b>.',
   lower: 'Klepni na pole blízko <b>rohu</b>, který chceš snížit (' + COST.terra + ' ' + czk() + ' za roh; okolí se dorovná). Mapu posouváš <b>dvěma prsty</b>.',
@@ -150,7 +150,8 @@ export function refreshHud() {
   if (el('fp').style.display === 'flex' && Date.now() - fleetAt > 1500 && !(fleetView === 'firm' && editingFirm())) showFleet();   // přehled vozidel se průběžně obnovuje
   if (state.truckSel) {
     if (sigOf(state.truckSel) !== truckSig) showTruck(state.truckSel);   // vlaječka se změnila (auto dojelo do depa)
-    else if (!state.truckSel.co) { el('ts').innerHTML = truckStatus(state.truckSel); if (el('td')) el('td').innerHTML = truckDetails(state.truckSel); }   // v okně trasy podrobnosti nejsou
+    else if (!state.truckSel.co) { const t = truckStatus(state.truckSel), e = el('ts'); if (e.dataset.t !== t) { e.dataset.t = t; e.innerHTML = t; }   // stejný text se nepřepisuje, ať jde klepnout na tlačítko v něm
+      if (el('td')) el('td').innerHTML = truckDetails(state.truckSel); }   // v okně trasy podrobnosti nejsou
   }
   if (state.infoSel) {
     const info = buildingInfo(state.infoSel);
@@ -544,7 +545,7 @@ function drawFleet() {
   if (!list.length) box.appendChild(h('small', all.length ? 'V tomto filtru nic není.' : 'Zatím nemáš žádné vozidlo. Kup ho v depu.'));
   list.forEach(k => {
     const pr = profitOf(k), row = h('div', '', 'fr');
-    row.appendChild(h('span', '<b>' + vehIcon(k) + ' ' + vehName(k) + '</b>' + typeName(k) + ' ' + (k.out ? '🟢' : '🔴') + (k.broken > 0 ? ' 🔧' : '') + (isOld(k) ? ' ⚠️' : '') + '<br><small>' + truckStatus(k).replace(/<[^>]+>/g, '') + '</small><small>stáří ' + years(truckAge(k)) + ' · zisk <b' + (pr < 0 ? ' class="neg"' : '') + '>' + pr + ' ' + czk() + '</b>' + (k.m1 === undefined ? '' : ', minulý měsíc <b' + (k.m1 < 0 ? ' class="neg"' : '') + '>' + k.m1 + ' ' + czk() + '</b>') + '</small>', 'fi'));
+    row.appendChild(h('span', '<b>' + vehIcon(k) + ' ' + vehName(k) + '</b>' + typeName(k) + ' ' + (k.out ? '🟢' : '🔴') + (k.broken > 0 ? ' 🔧' : '') + (isOld(k) ? ' ⚠️' : '') + '<br><small>' + truckStatus(k).replace(/<button.*?<\/button>|<[^>]+>/g, '') + '</small><small>stáří ' + years(truckAge(k)) + ' · zisk <b' + (pr < 0 ? ' class="neg"' : '') + '>' + pr + ' ' + czk() + '</b>' + (k.m1 === undefined ? '' : ', minulý měsíc <b' + (k.m1 < 0 ? ' class="neg"' : '') + '>' + k.m1 + ' ' + czk() + '</b>') + '</small>', 'fi'));
     if (k.out) row.appendChild(btn('Najít', () => { page.find(k.x, k.y); state.redraw = true; openPanel('truck', k); }));
     row.appendChild(btn('Nastavit', () => openPanel('truck', k)));
     box.appendChild(row);

@@ -2,7 +2,7 @@
 import { sandTile } from './sandpit3d.js';
 import { N, NY, T, B } from '../../src/config.js';
 import { state } from '../../src/state.js';
-import { isMouth, isWallRamp, rawCorners, landCorners, inTunnel, tunnelAxis } from '../../src/world.js';
+import { isMouth, isWallRamp, rawCorners, landCorners, inTube, tunnelAxis } from '../../src/world.js';
 import { crownAt } from '../../src/zones.js';
 import { isCanal } from '../../src/ships.js';
 import { laneAt } from '../../src/locks.js';
@@ -37,7 +37,7 @@ const TOWN_GRASS = [124, 154, 80];
 
 const C = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], NN = [[0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]], CX = [0, 1, 1, 0], CY = [0, 0, 1, 1];
 // Vjezdy do tunelu na poli uvnitř kopce: směry, kterými je hned vedle volná trať.
-export function portals(x, y) { if (!inTunnel(x, y)) return []; const ax = tunnelAxis(x, y); return (ax === 'x' ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]]).filter(([dx, dy]) => inM(x + dx, y + dy) && !inTunnel(x + dx, y + dy)); }
+export function portals(x, y) { if (!inTube(x, y)) return []; const ax = tunnelAxis(x, y); return (ax === 'x' ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]]).filter(([dx, dy]) => inM(x + dx, y + dy) && !inTube(x + dx, y + dy)); }
 export { CUT };
 
 // Vjezd do tunelu: rovný zářez ve svahu. Po stranách pokračuje svah a drží ho kamenné zdi.
@@ -59,18 +59,21 @@ function tile(b, x, y) {
   const sy = bl === B.PLAZA || bl === B.SIGHT ? sightYard(x, y) : null; if (sy) { lay = LAY[sy[0]]; own = sy[1]; } else if (bl && YARD[bl]) { lay = LAY[YARD[bl][0]]; own = YARD[bl][1]; } else if (bl === B.HOUSE) { if (state.house[y][x] % 8 === 4 || state.house[y][x] % 8 === 5) { lay = LAY.concrete; own = '#a8a496'; } else for (let i = 0; i < 4; i++) mix(C[i], ...TOWN_GRASS, 0.5); }
   else if (!bl) { const f = landAt(x, y); if (f && f.past) for (let i = 0; i < 4; i++) mix(C[i], 158, 186, 88, 0.55); else if (f && !f.copse) { code = cropCode(f); turn = f.ax === 1; const s = 187 + hash(f.id, f.late) * 22 + hash(x, y) * 7; for (let i = 0; i < 4; i++) C[i][0] = C[i][1] = C[i][2] = s; } }   // barvu plodiny dodá tabulka (crops.js), tady je jen odstín pole
   if (own) { const q = parseInt(own.slice(1), 16), s = 0.95 + hash(x, y) * 0.08; for (let i = 0; i < 4; i++) { C[i][0] = (q >> 16) * s; C[i][1] = ((q >> 8) & 255) * s; C[i][2] = (q & 255) * s; } }
-  const cut = inTunnel(x, y) && portals(x, y).length ? tunnelAxis(x, y) : null;
+  const cut = inTube(x, y) && portals(x, y).length ? tunnelAxis(x, y) : null;
   if (isMouth(x, y)) return mouth(b, x, y, lay);
   if (cut) {   // zářez: uprostřed pole terén chybí, je tam tunel (ways.js)
     const X = cut === 'x', G = (u, s) => groundY(x + Math.max(1e-4, Math.min(0.9999, X ? u : s)), y + Math.max(1e-4, Math.min(0.9999, X ? s : u)));
     for (const [p, q] of [[0, 0.5 - CUT], [0.5 + CUT, 1]]) { let l = 0, m = 0; for (let i = 0; i <= 4; i++) { const u = i / 4, V = s => { const U = X ? u : s, W = X ? s : u, w = k => (CX[k] ? U : 1 - U) * (CY[k] ? W : 1 - W), sum = (A, z) => A.reduce((t, a, k) => t + a[z] * w(k), 0); return b.v((x + U) * M, G(u, s), (y + W) * M, sum(NN, 0), sum(NN, 1), sum(NN, 2), sum(C, 0), sum(C, 1), sum(C, 2), U, W, lay); }, a = V(p), c = V(q); if (i) { if (X) { b.tri(l, m, c); b.tri(l, c, a); } else { b.tri(l, c, m); b.tri(l, a, c); } } l = a; m = c; } }   // po kouscích, protože úhlopříčka pole láme i hranu zářezu
-    return;
-  }
+  } else {
   b.alpha = code; const i0 = b.n; for (let i = 0; i < 4; i++) { const u = CX[i], v = CY[i]; b.v((x + u) * M, c[i] * LEV, (y + v) * M, ...NN[i], ...C[i], turn ? v : u, turn ? u : v, lay); } b.alpha = 255;
   if (flip(c)) { b.tri(i0, i0 + 3, i0 + 1); b.tri(i0 + 1, i0 + 3, i0 + 2); } else { b.tri(i0, i0 + 2, i0 + 1); b.tri(i0, i0 + 3, i0 + 2); }
+  }
+  const open = cut && (flat || ramp) ? portals(x, y) : null;
   if (flat || ramp) for (let i = 0; i < 4; i++) {   // základ: kamenné stěny tam, kde plošina nebo šikmá silnice přečnívá terén
     const j = (i + 1) % 4, ax = x + CX[i], ay = y + CY[i], bx = x + CX[j], by = y + CY[j], ha = state.hgt[ay][ax], hb = state.hgt[by][bx], p = c[i], q = c[j]; if (ha >= p && hb >= q) continue;
-    const nx = [0, 1, 0, -1][i], ny = [-1, 0, 1, 0][i], o = inM(x + nx, y + ny) ? surface(x + nx, y + ny) : null; if (o && o[(i + 3) % 4] >= p && o[(i + 2) % 4] >= q) continue;   // soused, který stojí stejně vysoko, stěnu zakryje
+    const nx = [0, 1, 0, -1][i], ny = [-1, 0, 1, 0][i]; const gap = open && open.some(d => d[0] === nx && d[1] === ny);   // tady je portál tunelu (ways.js), stěna jen po jeho stranách
+    const o = inM(x + nx, y + ny) ? surface(x + nx, y + ny) : null; if (o && o[(i + 3) % 4] >= p && o[(i + 2) % 4] >= q) continue;   // soused, který stojí stejně vysoko, stěnu zakryje
+    if (gap) { for (const [s, t] of [[0, 0.5 - CUT], [0.5 + CUT, 1]]) { const P = (k, g, z) => [(ax + (bx - ax) * k) * M, (g + (z - g) * k) * LEV, (ay + (by - ay) * k) * M]; b.poly([P(s, Math.min(ha, p) - 0.06, Math.min(hb, q) - 0.06), P(t, Math.min(ha, p) - 0.06, Math.min(hb, q) - 0.06), P(t, p, q), P(s, p, q)], [nx, 0, ny], '#b3a992', LAY.stone); } continue; }
     b.poly([[ax * M, Math.min(ha, p) * LEV - 0.3, ay * M], [bx * M, Math.min(hb, q) * LEV - 0.3, by * M], [bx * M, q * LEV, by * M], [ax * M, p * LEV, ay * M]], [nx, 0, ny], '#b3a992', LAY.stone);
     const k = 0.09, e = h => h * LEV - 0.45; b.poly([[ax * M + nx * k, e(p), ay * M + ny * k], [bx * M + nx * k, e(q), by * M + ny * k], [bx * M + nx * k, q * LEV, by * M + ny * k], [ax * M + nx * k, p * LEV, ay * M + ny * k]], [nx, 0, ny], '#d8cfb8', LAY.concrete);   // římsa: horní hrana je vidět i z dálky
   }

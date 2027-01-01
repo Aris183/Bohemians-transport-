@@ -1,4 +1,5 @@
 // Herní čas a hlavní krok simulace. Nezná nic o kreslení ani o stránce.
+import { settleDeep } from './deep.js';
 import { ratingStep } from './stoprating.js';
 import { SPEEDS, START_YEAR, DAY_TICKS, POWER, RENEW, WIRE_YEAR } from './config.js';
 import { yearOf, introducedIn, eraOf, VEHICLES, SELLOUT } from './eras.js';
@@ -51,7 +52,7 @@ function econTick() {
     state.day++;
     if (state.day % 30 === 0) { syncPrices(); chargeInterest(); payExport(); chargeRunningCosts(); hqMonthly(); checkBankruptcy(); }   // jednou za měsíc úrok, provoz a kontrola bankrotu
     if (state.day % 360 === 0) { checkTruckAges(); newYear(); nuclearYear(); }   // 1. ledna
-    damsDaily();
+    damsDaily(); settleDeep();   // dům nad tunelem zmizel (deep.js)
   }
   ratingStep();                                  // hodnocení zastávek (stoprating.js)
   dailyProduction(); jobsDaily();

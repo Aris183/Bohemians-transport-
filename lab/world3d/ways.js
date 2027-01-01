@@ -1,7 +1,7 @@
 // Cesty: silnice, koleje, přejezdy, mosty, portály tunelů, trolej, elektrické vedení a závory. Návěstidla jsou v sigmodel.js. Vše se zapisuje do geometrie bloku krajiny (buf.js).
 import { N, B } from '../../src/config.js';
 import { state } from '../../src/state.js';
-import { isRamp, railJoined, dgLinks, tileCorners, onRamp, inTunnel, tunnelAxis, bridgeAxis, bridgeRun, bridgeBase, lowUnder, btype, laneAxis, slopeAxis, stopAxis, DOORS } from '../../src/world.js';
+import { isRamp, railJoined, dgLinks, tileCorners, onRamp, inTube, inTunnel, tubeAt, tunnelAxis, bridgeAxis, bridgeRun, bridgeBase, lowUnder, btype, laneAxis, slopeAxis, stopAxis, DOORS } from '../../src/world.js';
 import { stoneBridge } from './sights3d.js';
 import { bridgeParts, DECK, PIER } from '../../src/bridgeart.js';
 import { isCrossing, crossingRailAxis } from '../../src/crossing.js';
@@ -150,10 +150,12 @@ export function bridge(b, x, y, kind = 0, span = false) {   // vozovka na mostě
   const under = q => !span || type !== 3 || Math.max(q[2], q[6]) < 0.2; parts.side.filter(under).forEach(q => { bar(q, 1); bar(q, -1); }); parts.over.filter(under).forEach(q => bar(q, 1)); b.sec = BASE; b.kind = 0;
 }
 
+// Výška tubusu od podlahy po strop (m). I s čelem a římsou se vejde pod jednu hladinu terénu (LEV), takže portál z kopce nikde nečouhá a nad tunelem může vést silnice nebo stát dům.
+const BORE_H = 4.5;
 // Pole tunelu uvnitř kopce: tmavý tubus viditelný jen zevnitř (z kabiny a průhledem od portálu), podlaha s kolejemi nebo vozovkou a slabá světla na stěnách.
 function bore(b, x, y) {
-  b.sec = BASE; const isRail = state.tunnel[y][x] > 2, X = state.tunnel[y][x] % 2 === 1, H = isRail ? 7.4 : 6.2, sp = H * 0.5, wi = isRail ? 0.25 : 0.29, n = 8, e = 1e-3, at = (t, s, h) => X ? [(x + t) * M, h, (y + 0.5 + s) * M] : [(x + 0.5 - s) * M, h, (y + t) * M], fl = t => tunnelFloor(X ? x + Math.max(e, Math.min(1 - e, t)) : x + 0.5, X ? y + 0.5 : y + Math.max(e, Math.min(1 - e, t)));
-  const f = [fl(0), fl(1)], prof = [[-wi, -0.15]]; for (let i = 0; i <= n; i++) { const a = Math.PI * i / n; prof.push([-Math.cos(a) * wi, sp + Math.sin(a) * (H - 1 - sp)]); } prof.push([wi, -0.15]);
+  b.sec = BASE; const isRail = tubeAt(x, y) > 2, X = tubeAt(x, y) % 2 === 1, H = BORE_H, sp = H * 0.52, wi = isRail ? 0.25 : 0.29, n = 8, e = 1e-3, at = (t, s, h) => X ? [(x + t) * M, h, (y + 0.5 + s) * M] : [(x + 0.5 - s) * M, h, (y + t) * M], fl = t => tunnelFloor(X ? x + Math.max(e, Math.min(1 - e, t)) : x + 0.5, X ? y + 0.5 : y + Math.max(e, Math.min(1 - e, t)));
+  const f = [fl(0), fl(1)], prof = [[-wi, -0.15]]; for (let i = 0; i <= n; i++) { const a = Math.PI * i / n; prof.push([-Math.cos(a) * wi, sp + Math.sin(a) * (H - 0.35 - sp)]); } prof.push([wi, -0.15]);
   for (let i = 0; i + 1 < prof.length; i++) { const [s0, h0] = prof[i], [s1, h1] = prof[i + 1], m = -(s0 + s1), v = sp - (h0 + h1) / 2, nn = X ? [0, Math.min(0, v), m * M] : [-m * M, Math.min(0, v), 0]; b.poly([at(0, s0, f[0] + h0), at(1, s0, f[1] + h0), at(1, s1, f[1] + h1), at(0, s1, f[0] + h1)], nn, i % 2 ? '#1d1b19' : '#211f1c', LAY.stone); }
   const s = X ? [0, 1] : [-1, 0], fs = up => [[...at(0, 0, f[0] + up), ...s], [...at(1, 0, f[1] + up), ...s]]; b.poly([at(0, -wi - 0.02, f[0] - 0.02), at(1, -wi - 0.02, f[1] - 0.02), at(1, wi + 0.02, f[1] - 0.02), at(0, wi + 0.02, f[0] - 0.02)], [0, 1, 0], '#1b1916', LAY.gravel);
   if (isRail) { b.strip(fs(RAIL_UP), TRACK_W, '#4a4642', LAY.track); rails(b, fs(RAIL_UP)); } else b.strip(fs(UP), wi * M, '#4a4a4a', LAY.road);
@@ -161,15 +163,15 @@ function bore(b, x, y) {
 }
 // Portál tunelu na poli (x, y) uvnitř kopce, otevřený směrem d: kamenné čelo s obloukem, krátký tmavý tubus a zatravněný strop, dokud ho nepřekryje svah.
 export function portal(b, x, y) {
-  const list = portals(x, y); if (!list.length) return bore(b, x, y); b.sec = BASE; const isRail = state.tunnel[y][x] > 2, STONE = '#b9ae98', H = isRail ? 7.4 : 6.2, sp = H * 0.5, w = CUT, wi = isRail ? 0.25 : 0.29, n = 8;
+  const list = portals(x, y); if (!list.length) return bore(b, x, y); b.sec = BASE; const isRail = tubeAt(x, y) > 2, STONE = '#b9ae98', H = BORE_H, sp = H * 0.52, w = CUT, wi = isRail ? 0.25 : 0.29, n = 8;
   for (const [dx, dy] of list) {
     const at = (t, s, h) => [(x + 0.5 + dx * (0.5 - t) - dy * s) * M, h, (y + 0.5 + dy * (0.5 - t) + dx * s) * M], fl = t => { const q = at(t, 0, 0); return tunnelFloor(Math.min(x + 0.999, Math.max(x + 0.001, q[0] / M)), Math.min(y + 0.999, Math.max(y + 0.001, q[2] / M))); }, f0 = fl(0), g = (t, s) => { const q = at(t, s, 0); return groundY(q[0] / M - dx * 1e-4, q[2] / M - dy * 1e-4); };
-    const only = list.length > 1 ? 0.5 : 1, nrm = [dx, 0, dy], side = s => [-dy * s, 0, dx * s], arch = []; for (let i = 0; i <= n; i++) { const a = Math.PI * i / n; arch.push([-Math.cos(a) * wi, f0 + sp + Math.sin(a) * (H - 1 - sp)]); }
-    const outer = arch.map(([s]) => s), W2 = w + 0.1, top = f0 + H + 0.5, F = -0.02, P = (s, h) => at(F, s, h);
+    const only = list.length > 1 ? 0.5 : 1, nrm = [dx, 0, dy], side = s => [-dy * s, 0, dx * s], arch = []; for (let i = 0; i <= n; i++) { const a = Math.PI * i / n; arch.push([-Math.cos(a) * wi, f0 + sp + Math.sin(a) * (H - 0.35 - sp)]); }
+    const outer = arch.map(([s]) => s), W2 = w + 0.1, top = f0 + H, F = -0.02, P = (s, h) => at(F, s, h);
     b.poly([P(-W2, f0 - 0.6), P(-wi, f0 - 0.6), P(-wi, top), P(-W2, top)], nrm, STONE, LAY.stone); b.poly([P(wi, f0 - 0.6), P(W2, f0 - 0.6), P(W2, top), P(wi, top)], nrm, STONE, LAY.stone);   // boky čela
     for (let i = 0; i < n; i++) b.poly([P(arch[i][0], arch[i][1]), P(arch[i + 1][0], arch[i + 1][1]), P(outer[i + 1], top), P(outer[i], top)], nrm, STONE, LAY.stone);
     const rim = 0.045; for (let i = 0; i < n; i++) { const o = q => { const [s, h] = arch[q], a = Math.PI * q / n; return at(F - 0.02, s - Math.cos(a) * rim, h + Math.sin(a) * rim * M); }, c = q => at(F - 0.02, arch[q][0], arch[q][1]); b.poly([c(i), c(i + 1), o(i + 1), o(i)], nrm, i % 2 ? '#d4cab4' : '#c6bba4', 0); }   // klenáky
-    b.poly([at(F - 0.03, -W2 - 0.02, top), at(F - 0.03, W2 + 0.02, top), at(F - 0.03, W2 + 0.02, top + 0.45), at(F - 0.03, -W2 - 0.02, top + 0.45)], nrm, '#cfc5ae', LAY.plain); b.poly([at(F - 0.03, -W2 - 0.02, top + 0.45), at(F - 0.03, W2 + 0.02, top + 0.45), at(0.08, W2 + 0.02, top + 0.45), at(0.08, -W2 - 0.02, top + 0.45)], [0, 1, 0], '#c2b8a2', LAY.plain); b.poly([at(0.08, -W2, top - 1), at(0.08, W2, top - 1), at(0.08, W2, top + 0.45), at(0.08, -W2, top + 0.45)], [-dx, 0, -dy], '#a99f8b', LAY.plain);   // římsa
+    b.poly([at(F - 0.03, -W2 - 0.02, top), at(F - 0.03, W2 + 0.02, top), at(F - 0.03, W2 + 0.02, top + 0.28), at(F - 0.03, -W2 - 0.02, top + 0.28)], nrm, '#cfc5ae', LAY.plain); b.poly([at(F - 0.03, -W2 - 0.02, top + 0.28), at(F - 0.03, W2 + 0.02, top + 0.28), at(0.08, W2 + 0.02, top + 0.28), at(0.08, -W2 - 0.02, top + 0.28)], [0, 1, 0], '#c2b8a2', LAY.plain); b.poly([at(0.08, -W2, top - 1), at(0.08, W2, top - 1), at(0.08, W2, top + 0.28), at(0.08, -W2, top + 0.28)], [-dx, 0, -dy], '#a99f8b', LAY.plain);   // římsa
     // tubus: stěny, klenba, podlaha a tma na konci
     const D = only, df = fl(D) - f0, dark = [[70, 66, 60], [16, 15, 14]], prof = [[-wi, f0], ...arch, [wi, f0]];
     for (let i = 0; i + 1 < prof.length; i++) { const [s0, h0] = prof[i], [s1, h1] = prof[i + 1], k = b.n, L = Math.hypot((s1 - s0) * M, h1 - h0) || 1, ns = -(h1 - h0) / L, nh = (s1 - s0) * M / L, sg = -1; const nn = [-dy * ns * sg, nh * sg, dx * ns * sg]; [[F, s0, h0, 0], [F, s1, h1, 0], [D, s1, h1 + df, 1], [D, s0, h0 + df, 1]].forEach(([t, s, h, q]) => b.v(...at(t, s, h), ...nn, ...dark[q], t * 4, h / 3, LAY.stone)); for (const q of [[0, 1, 2], [0, 2, 3]]) { b.tri(k + q[0], k + q[1], k + q[2]); b.tri(k + q[0], k + q[2], k + q[1]); } }
@@ -177,7 +179,7 @@ export function portal(b, x, y) {
     const fs = [0, D].map(t => [...at(t, 0, fl(t) + (isRail ? RAIL_UP : UP)), -dy, dx]); if (isRail) { b.strip([...fs].map(q => q), TRACK_W, '#c9c4bc', LAY.track); rails(b, fs); } else b.strip(fs, wi * M, '#c4c4c4', LAY.road);
     { const k = 0.02; b.poly([at(0, -CUT, f0 - k), at(0, CUT, f0 - k), at(D, CUT, f0 + df - k), at(D, -CUT, f0 + df - k)], [0, 1, 0], '#5a554c', LAY.gravel); }
     // strop a boky nad terénem: po kouscích, dokud je střecha výš než svah (nejvýš přes dvě pole)
-    const free = k => { const X = x - dy * k, Y = y + dx * k; return inM(X, Y) && !state.bld[Y][X] && !state.road[Y][X] && !state.rail[Y][X] && !inTunnel(X, Y) && !isWater(X, Y); };
+    const free = k => { const X = x - dy * k, Y = y + dx * k; return inM(X, Y) && !state.bld[Y][X] && !state.road[Y][X] && !state.rail[Y][X] && !inTube(X, Y) && !isWater(X, Y); };
     const STEP = 0.25; for (let t = 0; t < 2.2; t += STEP) {
       const e = t + STEP, roof = f0 + H, ok = q => { const p = at(q, 0, 0); return inM(Math.floor(p[0] / M - dx * 1e-4), Math.floor(p[2] / M - dy * 1e-4)); }; if (!ok(e)) break; const gh = [[t, -w], [t, w], [e, w], [e, -w]].map(([a, s]) => g(a, s)); const over = Math.min(...gh) > roof; if (over && t >= 1) break; const hh = gh.map(v => t < 1 ? Math.max(roof, v) : roof);
       const tone = [0, 0, 0], tc = at(t + 0.5, 0, 0); cornerColor(Math.round(tc[0] / M), Math.round(tc[2] / M), tone); b.poly([[t, -w, 0], [e, -w, 3], [e, w, 2], [t, w, 1]].map(([a, s, i]) => at(a, s, hh[i])), [dx * 0.36, 0.93, dy * 0.36], tone, LAY.grass); if (over) continue;

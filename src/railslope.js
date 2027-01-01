@@ -26,7 +26,8 @@ function shapes(x, y, din, dout, axis, cross) {
   const add = (c, f, extra = 0) => { if (!seen.has(f) && fits(c, raw)) { seen.add(f); out.push({ c, f, cost: fillCost(c, raw) + extra }); } };
   if (!diag(din) && !diag(dout)) {   // rovná kolej: po svahu, na plošině, nebo na rampě
     const slope = axis === 'x' ? raw[0] === raw[3] && raw[1] === raw[2] : raw[0] === raw[1] && raw[3] === raw[2];
-    if (slope) out.push({ c: raw, f: 0, cost: 0 }); if (!slope || !flat) add([top, top, top, top], top + 1); if (cross) return out;   // přejezd jen jako dosud
+    if (cross) { const now = tileCorners(x, y), L = now.every(h => h === now[0]) ? now[0] : top; if (flat && L === top) return [{ c: raw, f: 0, cost: 0 }]; add([L, L, L, L], L + 1); return out; }   // přejezd leží vodorovně ve výšce silnice
+    if (slope) out.push({ c: raw, f: 0, cost: 0 }); if (!slope || !flat) add([top, top, top, top], top + 1);
     for (let h = top + 1; h <= top + FILL_MAX; h++) add([h, h, h, h], h + 1);
     const X = axis === 'x', a0 = Math.max(raw[0], raw[X ? 3 : 1]), a1 = Math.min(raw[0], raw[X ? 3 : 1]) + FILL_MAX;   // jen hrany, které terén dovolí
     for (let a = a0; a <= a1; a++) for (const b of [a - 1, a + 1]) if (b >= 0) { const f = rampCode(X ? 0 : 1, a * 2, b * 2); add(rampCorners(f), f); }

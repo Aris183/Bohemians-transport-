@@ -1,5 +1,6 @@
 // Firma a město: bourání městských ulic, reklamní kampaně a dotace na domy. Pravidla a texty, nezná obrazovku (tlačítka jsou v townui.js). Hodnocení, stromy a úplatek jsou v rating.js, čísla v config.js (RATING, TOWN_COST, ADS, FUND).
 // Vše se ukládá u města: t.ad = { lv, to: do kterého dne } kampaň, t.fund = { n: zbývá domů, next: den dalšího }, t.lost = [{ x, y, d }] zbourané ulice, t.razed = { d: začátek období, n: polí }.
+import { smoothStreets } from './raillinks.js';
 import { czk } from './currency.js';
 import { ADS, FUND, N, RATING, T, TOWN_COST } from './config.js';
 import { state, notify } from './state.js';
@@ -36,7 +37,7 @@ function mendStreet(t) {
   const near = SIDES.filter(([dx, dy]) => inMap(q.x + dx, q.y + dy) && (state.road[q.y + dy][q.x + dx] || (t.lost || []).some(o => o.x === q.x + dx && o.y === q.y + dy)));
   if (near.length < 2 || !free(q.x, q.y) || !['x', 'y'].some(a => roadSlopeOk(q.x, q.y, a)) || (state.keepClear[q.y * N + q.x] || 0) > state.day) return;
   if (state.map[q.y][q.x] === T.FOREST) { state.map[q.y][q.x] = T.GRASS; state.stock[q.y][q.x] = 0; }
-  state.road[q.y][q.x] = 2; state.redraw = true; state.trucks.forEach(k => { if (k.out && k.noRoute) k.path = []; });
+  state.road[q.y][q.x] = 2; smoothStreets([q]); state.redraw = true; state.trucks.forEach(k => { if (k.out && k.noRoute) k.path = []; });
   if (!t.lost) notify('🚧 <b>' + t.name + '</b> obnovilo zbourané ulice.');
 }
 export function monthlyTowns() { state.towns.forEach(t => { mendStreet(t); if (t.ad && t.ad.to <= state.day) { notify('📣 Reklama v <b>' + t.name + '</b> skončila.'); delete t.ad; } }); }

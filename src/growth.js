@@ -1,5 +1,6 @@
 // Růst měst: město dostává nové domy a větší domy podle toho, co se do něj vozí. Dodávky patří do tří skupin (GROWTH_GROUPS a NEEDS v config.js) a v každé stačí jedna věc.
 // Další zboží se přidá řádkem v NEEDS a voláním noteTown.
+import { smoothStreets } from './raillinks.js';
 import { warGet } from './valka.js';
 import { B, N, T, DAY_TICKS, TOWN_R_MAX, TOWN_SIZES, NEEDS, GROWTH_GROUPS, GROWTH_DECAY, GROWTH_IDLE_DAYS, GROWTH_BASE_DAYS, GROWTH_MIN_DAYS, GROWTH_AMOUNT_CAP, GROWTH_AMOUNT_W, GROWTH_SIZE, GROWTH_NEW_HOUSE, BRICK_HOUSE } from './config.js';
 import { state, notify } from './state.js';
@@ -122,7 +123,7 @@ function extendStreet(t) {
     const e = ends.splice(Math.floor(Math.random() * ends.length), 1)[0], tiles = [];
     if (state.towns.some(o => o !== t && Math.hypot(e.x - o.x, e.y - o.y) < o.r + 4)) continue;   // nesplyne s jiným městem
     street(e.x, e.y, e.dx, e.dy, 2 + Math.floor(Math.random() * 3), tiles, true);
-    if (!tiles.length) continue;
+    if (!tiles.length) continue; smoothStreets(tiles);
     const far = Math.max(...tiles.map(p => Math.hypot(p.x - t.x, p.y - t.y)));
     t.r = Math.min(TOWN_R_MAX, Math.max(t.r, Math.ceil(far)));
     return true;
@@ -150,6 +151,7 @@ function branchStreet(t) {
     if (state.towns.some(o => o !== t && Math.hypot(c.a - o.x, c.b - o.y) < o.r + 5)) continue;
     street(c.a, c.b, c.dx, c.dy, 3 + Math.floor(Math.random() * 3), tiles, true);
     if (tiles.length < 2) { tiles.forEach(p => { state.road[p.y][p.x] = 0; }); continue; }   // krátký výběžek nemá smysl
+    smoothStreets(tiles);
     const far = Math.max(...tiles.map(p => Math.hypot(p.x - t.x, p.y - t.y)));
     t.r = Math.min(TOWN_R_MAX, Math.max(t.r, Math.ceil(far)));
     return true;

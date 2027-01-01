@@ -1,18 +1,18 @@
 // Jízda s vozidlem ve 3D světě: pohled z kabiny, zezadu a volná kamera, přístroje a ruční řízení.
 // Tlačítka, pedály a pravidla řízení jsou tytéž jako ve 2D (src/driveui.js, src/drive.js); tady je jen kamera v krajině, přepínač pohledů a přístroje. Hru nic z toho nemění.
-import { TRUCK_SPEED, TRUCK_KMH } from '../../src/config.js';
+import { N, TRUCK_SPEED, TRUCK_KMH } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { isTrain, isPlane, isBus, isHeli, vehName, curStop, truckKmh, locoOf, modelOf } from '../../src/trucks.js';
 import { mountDrive, openDrive, closeDrive, driveFrame } from '../../src/driveui.js';
 import { signalLights, nextSignal } from '../../src/traffic.js';
 import { watch } from '../../src/motion.js';
-import { inTunnel, isMouth } from '../../src/world.js';
+import { inTube, inTunnel, isMouth } from '../../src/world.js';
 import { S3, now } from './main.js';
 import { cover } from './weather3d.js';
 import { warmCut } from './see3d.js';
 import { mountFly, openFly, closeFly, flyFrame } from './flyui.js';
 import { mountWalk, openWalk, closeWalk, walkUi } from './walkui.js';
-import { M, surfaceY, groundY, rideY, inM } from './land.js';
+import { M, surfaceY, groundY, rideY, rideLow, lowAt, inM } from './land.js';
 
 const LENS = 48, NEAR = 0.25, METRES = 300;   // METRES: výškoměr stejně jako v kabině letadla ve 2D (1 pole výšky = 300 m)
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), el = id => document.getElementById(id);
@@ -55,10 +55,11 @@ function setMode(m) {
 }
 
 // ---------- kamera ----------
-const covered = (fx, fy) => { const x = Math.floor(fx), y = Math.floor(fy); return inM(x, y) && state.tunnel[y][x] > 0 && (inTunnel(x, y) || isMouth(x, y)); };
-const under = (fx, fy) => { const x = Math.floor(fx), y = Math.floor(fy); return inM(x, y) && inTunnel(x, y); };
+const covered = (fx, fy) => { const x = Math.floor(fx), y = Math.floor(fy); return inM(x, y) && (state.tunnel[y][x] > 0 && (inTunnel(x, y) || isMouth(x, y)) || lowAt(x, y)); };
+const under = (fx, fy) => { const x = Math.floor(fx), y = Math.floor(fy); return inM(x, y) && lowAt(x, y); };   // lowAt: i tunel pod silnicí nebo domem (land.js)
 function step(dt) {
-  const g = S3.rig, k = R.k, cab = R.mode === 'cab', r = record(), a = q => C.fresh ? 1 : 1 - Math.exp(-dt * q); if (R.over) R.over(P, now); else if (!S3.fleet.pose(r, now, P) && C.fresh && r) { P.x = r.x; P.y = r.y; P.z = r.z; P.yaw = r.dir || 0; P.pit = P.rol = 0; }   // v depu nebo hangáru kamera stojí, kde byla
+  const g = S3.rig, k = R.k, cab = R.mode === 'cab'; C.ug = k.ug || (C.ug && C.ug.some(c => Math.hypot(c % N - k.x, Math.floor(c / N) - k.y) < 5) ? C.ug : null); rideLow(C);   // tunel pod silnicí nebo domem: kamera za vozidlem je v něm ještě chvíli po výjezdu
+  const r = record(), a = q => C.fresh ? 1 : 1 - Math.exp(-dt * q); if (R.over) R.over(P, now); else if (!S3.fleet.pose(r, now, P) && C.fresh && r) { P.x = r.x; P.y = r.y; P.z = r.z; P.yaw = r.dir || 0; P.pit = P.rol = 0; }   // v depu nebo hangáru kamera stojí, kde byla
   if (hold) look = clamp(look + hold * 1.9 * dt, -2.3, 2.3); else if (!drag && cab) { look *= Math.exp(-dt * 3.2); lookV *= Math.exp(-dt * 2.4); }   // po puštění se pohled z kabiny vrátí dopředu
   if (r && !R.over && r.turned !== C.turned) { C.turned = r.turned; C.fresh = true; }   // vlak se otočil: kamera je rovnou na druhém konci
   const air = isPlane(k) || isHeli(k), rail = isTrain(k); C.yaw += wrap(P.yaw - C.yaw) * a(cab ? (rail || air ? 9 : 7) : 3.2); C.pit += (P.pit - C.pit) * a(5); C.rol += (P.rol - C.rol) * a(6);
@@ -80,7 +81,7 @@ function step(dt) {
   C.fresh = false; g.cam.lookAt(tx, ty, tz); const far = 3200; if (g.cam.near !== NEAR || g.cam.far !== far) { g.cam.near = NEAR; g.cam.far = far; g.cam.updateProjectionMatrix(); } g.cam.updateMatrixWorld();
   // Ostatní části světa se ptají, kam se kamera dívá a z jaké dálky: dohled, stíny, zvuk, kouř.
   const high = Math.max(0, p.y - groundY(clamp(p.x / M, 0, 1e4), clamp(p.z / M, 0, 1e4))), dir = Math.atan2(tz - p.z, tx - p.x); g.d = g.gd = 40 + Math.min(260, high * (air ? 2.5 : 0.5)); g.az = g.gaz = dir + Math.PI; g.tilt = g.gtilt = 0.2; g.x = g.gx = p.x + Math.cos(dir) * 38; g.z = g.gz = p.z + Math.sin(dir) * 38; g.y = p.y; g.moved++;
-  cover.on = under(p.x / M, p.z / M); return true;
+  cover.on = under(p.x / M, p.z / M); rideLow(null); return true;
 }
 
 // ---------- přístroje ----------

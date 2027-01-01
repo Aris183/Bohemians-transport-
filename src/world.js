@@ -154,12 +154,26 @@ export const doorFaces = (x, y, dx, dy) => { const d = depotDoor(x, y); return !
 // Po čem mohou jezdit auta: silnice, mosty, depo a zastávky.
 export function isPassable(x, y) {
   const b = state.bld[y][x];
-  return state.road[y][x] || (state.bridge[y][x] && state.bridge[y][x] < 4) || (state.tunnel[y][x] && state.tunnel[y][x] < 3) || isRoadBld(b);
+  return state.road[y][x] || (state.bridge[y][x] && state.bridge[y][x] < 4) || (state.tunnel[y][x] && state.tunnel[y][x] < 3) || isRoadBld(b) || (state.deep !== null && layer(false, x, y) > 0);
 }
 // Tunel na poli (x, y): hodnota v mřížce = 1 silniční po x, 2 silniční po y, 3 železniční po x, 4 železniční po y.
-export const tunnelAxis = (x, y) => { const v = state.tunnel[y][x]; return v ? (v % 2 ? 'x' : 'y') : null; };
+export const tunnelAxis = (x, y) => { const v = state.tunnel[y][x] || deepAt(x, y); return v ? (v % 2 ? 'x' : 'y') : null; };
 // Vnitřek tunelu (pod kopcem): pole tunelu bez silnice a koleje (vjezdy mají silnici nebo kolej).
 export const inTunnel = (x, y) => !!state.tunnel[y][x] && !state.road[y][x] && !state.rail[y][x];
+// ---- tunel pod silnicí, kolejí nebo domem (deep.js) ----
+export const deepAt = (x, y) => state.deep ? state.deep[y * N + x] || 0 : 0;   // hodnota jako v mřížce tunnel, 0 = nic
+export const tubeAt = (x, y) => inMap(x, y) ? state.tunnel[y][x] || deepAt(x, y) : 0;   // tunel na poli, ať nad ním něco je, nebo ne
+export const inTube = (x, y) => inTunnel(x, y) || deepAt(x, y) > 0;   // vnitřek tunelu, i pod domem nebo silnicí
+// Vede po povrchu pole silnice (rail = kolej)? Pak pod ní může být v tunelu druhá a tyhle dvě spolu nesouvisejí.
+export const onTop = (rail, x, y) => !!(rail ? state.rail[y][x] || state.bridge[y][x] > 3 || isRailBld(state.bld[y][x]) : state.road[y][x] || (state.bridge[y][x] && state.bridge[y][x] < 4) || isRoadBld(state.bld[y][x]));
+// Tunel, který je na poli v síti silnic (rail = kolejí) sám; 0 = pole patří povrchu.
+const layer = (rail, x, y) => { const v = state.tunnel[y][x] || (onTop(rail, x, y) ? 0 : deepAt(x, y)); return v && v > 2 === !!rail ? v : 0; };
+const split = (rail, x, y, a, b) => { const p = layer(rail, x, y), q = layer(rail, a, b); return p ? !q && deepAt(a, b) === p : !!q && deepAt(x, y) === q; };   // tunel se nespojí se silnicí, která vede nad ním
+// Tunel z pole (x, y) směrem (dx, dy) pokračuje pod jinou silnicí nebo kolejí: první pole za ní, nebo null.
+export function hop(rail, x, y, dx, dy) {
+  const v = layer(rail, x, y); if (!v || (v % 2 === 1) !== !!dx) return null; let a = x + dx, b = y + dy; if (!inMap(a, b) || deepAt(a, b) !== v || !onTop(rail, a, b)) return null;
+  while (inMap(a, b) && deepAt(a, b) === v && onTop(rail, a, b)) { a += dx; b += dy; } return tubeAt(a, b) === v ? { x: a, y: b } : null;
+}
 // Zastávka, které patří pole (x, y) (nástupiště nádraží má víc polí, všechna ukazují na první), jinak undefined.
 export function stationAtTile(x, y) {
   const o = state.org[y][x]; return o ? state.stations.find(s => s.x === o.x && s.y === o.y) || state.stations.find(s => s.more && s.more.some(q => q.x === o.x && q.y === o.y)) : undefined;
@@ -186,12 +200,12 @@ export const DG = [[1, 1], [1, -1], [-1, -1], [-1, 1]];
 export const dgBit = (dx, dy) => DG.findIndex(d => d[0] === dx && d[1] === dy);
 export const dgLinks = (x, y) => { const m = state.dg[y][x]; return m ? DG.filter((d, i) => m & (1 << i)) : []; };
 export const axisRail = (x, y) => state.rail[y][x] === 1;   // kolej, která se spojuje s rovnými sousedy
-export const isRailPassable = (x, y) => state.rail[y][x] || state.bridge[y][x] > 3 || state.tunnel[y][x] > 2 || isRailBld(state.bld[y][x]);
+export const isRailPassable = (x, y) => state.rail[y][x] || state.bridge[y][x] > 3 || state.tunnel[y][x] > 2 || isRailBld(state.bld[y][x]) || (state.deep !== null && layer(true, x, y) > 0);
 // Trolej: state.wire[y][x] = 1 (jen na polích, po kterých jezdí vlaky). Železniční depo se bere jako elektrifikované vždy.
 export const isWired = (x, y) => state.bld[y][x] === B.RDEPOT || (!!state.wire[y][x] && !!isRailPassable(x, y));
 // Směr, kterým smí vlak na poli jet: na nádraží po jeho délce, na svahu po jeho směru, jinde null (všemi směry).
 export function railLaneAxis(x, y) {
-  if (state.tunnel[y][x]) return tunnelAxis(x, y);
+  if (state.tunnel[y][x] || (state.deep && layer(true, x, y))) return tunnelAxis(x, y);
   if (state.bridge[y][x] > 3) return bridgeAxis(x, y);
   const s = stopAxis(x, y); if (s) return s;
   const sl = slopeAxis(x, y); return sl === 'x' || sl === 'y' ? sl : null;
@@ -206,7 +220,7 @@ export function railJoined(x, y, dx, dy, lane = railLaneAxis(x, y)) {
   if (!inMap(a, b) || !isRailPassable(a, b) || !isRailPassable(x, y) || state.rail[b][a] === 2 || state.rail[y][x] === 2 || isCut(x, y, dx, dy)) return false;
   if (state.rivals && state.rivals.rails && railOwner(x, y) !== railOwner(a, b)) return false;   // koleje dvou firem se nespojí (owner.js)
   const ax = dx ? 'x' : 'y'; if (lane && lane !== ax) return false;   // na most, do tunelu, na nádraží a na svah jen po jejich ose
-  const other = railLaneAxis(a, b); if (other && other !== ax) return false;
+  const other = railLaneAxis(a, b); if (other && other !== ax) return false; if (state.deep && split(true, x, y, a, b)) return false;
   if ((isRamp(x, y) || isRamp(a, b) || isWallRamp(x, y) || isWallRamp(a, b)) && edgeLevel(x, y, dx, dy) !== edgeLevel(a, b, -dx, -dy)) return false;   // násep a kolej vedle v jiné výšce nenavazují
   return (state.bld[y][x] !== B.RDEPOT || doorFaces(x, y, dx, dy)) && (state.bld[b][a] !== B.RDEPOT || doorFaces(a, b, -dx, -dy));   // depo jen vraty
 }
@@ -214,7 +228,7 @@ export function railJoined(x, y, dx, dy, lane = railLaneAxis(x, y)) {
 export const stubY = (x, y) => (isCut(x, y, 1, 0) || isCut(x, y, -1, 0)) && !isCut(x, y, 0, 1) && !isCut(x, y, 0, -1);
 // Na svahu vede silnice jen po směru svahu.
 export function laneAxis(x, y) {
-  if (state.tunnel[y][x]) return tunnelAxis(x, y);
+  if (state.tunnel[y][x] || (state.deep && layer(false, x, y))) return tunnelAxis(x, y);
   if (state.bridge[y][x] && state.bridge[y][x] < 4) return bridgeAxis(x, y);
   const s = stopAxis(x, y); if (s) return s;
   const dam = crownAt(x, y); if (dam) return dam.ax === 'x' ? 'y' : 'x';
@@ -232,7 +246,7 @@ export function roadJoined(x, y, dx, dy, lane = laneAxis(x, y)) {
   if (!inMap(a, b) || !isPassable(a, b) || !isPassable(x, y) || isCut(x, y, dx, dy, true)) return false;
   if (dy && (isBay(x, y) ? sideway(x, y, dy) : isBay(a, b) && sideway(a, b, -dy))) return false;
   const ax = dx ? 'x' : 'y'; if (lane && lane !== ax && !inStop(x, y, a, b)) return false;   // na most, do tunelu, na průjezdnou zastávku a na svah jen po jejich ose
-  const other = laneAxis(a, b); if (other && other !== ax && !inStop(x, y, a, b)) return false;
+  const other = laneAxis(a, b); if (other && other !== ax && !inStop(x, y, a, b)) return false; if (state.deep && split(false, x, y, a, b)) return false;
   if ((isWallRamp(x, y) || isWallRamp(a, b)) && edgeLevel(x, y, dx, dy) !== edgeLevel(a, b, -dx, -dy)) return false;   // za podepřenou silnicí může být terén už jinak vysoko
   return (state.bld[y][x] !== B.DEPOT || doorFaces(x, y, dx, dy)) && (state.bld[b][a] !== B.DEPOT || doorFaces(a, b, -dx, -dy));   // depo jen vraty
 }
