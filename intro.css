@@ -11,5 +11,5 @@ html.intro #rotate{display:flex}
 /* načítání 3D světa má stejný obrázek (v menu i ve svet.html) */
 #menu .load{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:26px;background:#8d8c88 url(intro.webp) center 60%/cover;color:#fff;text-shadow:0 1px 6px #000}
 #busy{background:#8d8c88 url(intro.webp) center 60%/cover!important;align-items:flex-end!important}
-#busy>div{background:rgba(24,23,21,.82);color:#f3efe4;border-radius:10px 10px 0 0;padding:10px 26px!important}#busy b{color:#f3efe4!important}#busy a{color:#ffe27a!important}#busy i{background:rgba(255,255,255,.25)!important;margin:10px auto!important}#busy u{background:#ffe27a!important}#busy p{margin:6px 0 0}
+#busy>div{background:rgba(24,23,21,.82);color:#f3efe4;border-radius:10px 10px 0 0;padding:7px 22px!important;display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:center}#busy b{color:#f3efe4!important;font-size:16px}#busy a{color:#ffe27a!important}#busy i{background:rgba(255,255,255,.25)!important;margin:0!important}#busy u{background:#ffe27a!important}#busy p{margin:6px 0 0}
 @media (orientation:portrait) and (pointer:coarse){html:not(.portrait-ok) #busy{inset:auto;left:100%;top:0;width:100vh;width:100dvh;height:100vw;height:100dvw;transform-origin:0 0;transform:rotate(90deg)}}

@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.270', d: '31. 12. 2026', name: 'Nová uvítací obrazovka', items: [
+    'Na úvodním obrázku jsou <b>všechna vozidla vidět celá</b> a přibyl kolesový parník a nákladní auto.',
+    'Ukazatel načítání je jen úzký proužek dole a obrázek nezakrývá.',
+  ] },
   { v: '0.269', d: '29. 12. 2026', name: 'Suchdol a Třeboň v rovině', items: [
     'Města na skutečných mapách se už <b>nelámou do schodů</b>. V Suchdole nad Lužnicí se kvůli tomu rozpadlo náměstí i ulice, podobně byla poškozená Třeboň, Žatec, Púchov a další.',
     'Rybník <b>Svět</b> a další rybníky leží ve stejné výšce jako krajina kolem, dřív vypadaly jako krátery. Zámek v Třeboni už není zasypaný.',
