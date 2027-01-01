@@ -7,7 +7,7 @@ import { firmSquareAt } from './firmplace.js';
 import { siteList, sitePhase, SITES } from './sites.js';
 import { isCastle, sightAt, sightDef } from './sights.js';
 
-const VIEWS = ['klet', 'sneznik', 'libin', 'stepanka', 'diana', 'praded', 'kravihora', 'petrin', 'snezka'];   // odkud je ve 3D výhled (rozhledny3d.js)
+const VIEWS = ['klet', 'sneznik', 'libin', 'stepanka', 'diana', 'praded', 'kravihora', 'petrin', 'snezka', 'minaret', 'reistna'];   // odkud je ve 3D výhled (rozhledny3d.js)
 const late = s => sightDef(s).to <= yearOf(state.day, state.startYear);   // stavba už ustoupila jiné (hotel → samoobsluha)
 const early = s => { const p = sitePhase(s.k); return p === null ? soon(s) : p < 0 && s.k !== 'hradcany'; }, soon = s => (sightDef(s).from || 0) > yearOf(state.day, state.startYear);
 const townNamed = id => (state.towns.find(t => t.id === id) || {}).name || '';

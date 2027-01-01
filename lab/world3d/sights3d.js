@@ -19,13 +19,14 @@ import { seeOf } from '../../src/seethrough.js';
 import { KIND, outline } from './seekind.js';
 import { butt, clock, make, spike } from './shapes.js';
 import { CITY3D as CITY } from './cities3d.js';
+import { AREAL3D } from './areal3d.js';
 import { ROZHLEDNY3D } from './rozhledny3d.js';
 import { SUCHDOL3D, TREES3D } from './suchdol3d.js';
 
 const { fac, got, arc, band } = LAY, STONE = LAY.stone, RED = '#a84f35', GOLD = '#d8b04a', DARK = '#6f675a', BLACK = '#33363a';
 const year = () => state.startYear + Math.floor(state.day / 360), december = () => Math.floor((state.day % 360) / 30) === 11;
 
-const CITY3D = { ...CITY, ...SUCHDOL3D, ...ROZHLEDNY3D };
+const CITY3D = { ...CITY, ...SUCHDOL3D, ...ROZHLEDNY3D, ...AREAL3D };
 const MODELS = {
   radnice(s, v) { const w = WALLS[v % 7]; s.walls(-5, 5.2, -6, 6, 0, 3.8, w, { f: [arc, 4, 1], b: [fac, 4, 1] }); s.walls(-5, 5.2, -6, 6, 3.8, 9.4, w, { f: [fac, 4, 2], b: [fac, 4, 2], s: [fac, 3, 2] }); s.box(-5.2, 5.6, -6, 6, 9.4, 9.9, TRIM); s.hip(-5, 5.2, -6, 6, 9.9, 4.2, 5, 'l', '#8a4a38', { ov: 0.2 }); s.walls(1.8, 6, -2.1, 2.1, 0, 20, w, { f: [fac, 1, 4], s: [fac, 1, 4] }); s.box(1.5, 6.3, -2.4, 2.4, 20, 20.5, TRIM); s.lathe(3.9, 0, [[2.9, 20.5], [2.7, 21.6], [1.6, 23.2], [1, 23.6], [1, 24.8, TRIM], [1.2, 25], [0.08, 28]], 8, COPPER, { lay: LAY.sheet }); clock(s, 1.8, 6, -2.1, 2.1, 18.2, 1.25); s.door(0, 6, 1.8, 3.2); s.fine(() => { s.b.beam(6, 5.4, 1.4, 8, 6.4, 1.4, 0.1, '#e8e4d8'); s.face([[7.9, 6.3, 1.4], [7.9, 4.2, 1.4], [6.7, 3.7, 1.4], [6.7, 5.7, 1.4]], [0, 0, 1], '#b8322c'); }); },
   radnicka(s, v) { const w = WALLS[(v + 2) % 7]; s.walls(-4.6, 4.8, -5.4, 5.4, 0, 7, w, { f: [fac, 4, 2], b: [fac, 4, 2], s: [fac, 3, 2] }); s.box(-4.8, 5, -5.6, 5.6, 7, 7.4, TRIM); s.hip(-4.6, 4.8, -5.4, 5.4, 7.4, 3.4, 5, 'l', RED, { ov: 0.2 }); s.walls(-0.9, 1.1, -1, 1, 9, 12.6, TRIM, { f: [fac, 1, 1], s: [fac, 1, 1] }); s.lathe(0.1, 0, [[1.6, 12.6], [1.1, 13.6], [0.05, 16]], 8, COPPER, { lay: LAY.sheet }); clock(s, -0.9, 1.1, -1, 1, 11.8, 0.7); s.plate(5, 0, [[2.4, 7.2], [1.8, 8.6], [0, 9.8]], TRIM); s.door(0, 4.8, 1.6, 2.7); },
@@ -81,7 +82,7 @@ const cache = new Map(), once = (k, fn) => { let m = cache.get(k); if (!m) cache
 // Podoba závislá na roce: Vít má do roku 1929 lešení (věže západního průčelí ještě nejsou hotové), vysílač se staví 1985–1991.
 const CASTLE3D = { ...CZECH3D, ...SLOVAK3D, ...REAL3D };
 const stageOf = (s, y) => { const p = sitePhase(s.k); return p === null ? byYear(s, y) : p < 1 ? (s.k === 'hradcany' ? 1 : p < 0 ? -1 : SITE + Math.floor(p * STEPS)) : byYear(s, Math.max(y, 1938)); };   // velká stavba příběhu roste podle dovezeného materiálu
-const SITE = 50, byYear = (s, y) => s.k === 'hradcany' ? (y < 1929 ? 1 : 0) : s.k === 'vysilac' ? (y < 1985 ? -1 : y < 1992 ? 0 : 1) : CITY3D[s.k] ? (y < (sightDef(s).from || 0) ? -1 : s.k === 'praded' ? (y < 1912 ? -1 : y < 1959 ? 0 : y < 1980 ? -1 : 1) : s.k === 'dvorec' ? s.id % 4 : s.k === 'hotel' && y >= sightDef(s).to ? 1 : s.k === 'vitkovice' && y < 1998 ? 1 : 0) : isCastle(s) ? (y >= (sightDef(s).late || 1960) ? 1 : 0) : s.id % 7;
+const SITE = 50, byYear = (s, y) => s.k === 'hradcany' ? (y < 1929 ? 1 : 0) : s.k === 'vysilac' ? (y < 1985 ? -1 : y < 1992 ? 0 : 1) : CITY3D[s.k] ? (y < (sightDef(s).from || 0) ? -1 : s.k === 'praded' ? (y < 1912 ? -1 : y < 1959 ? 0 : y < 1980 ? -1 : 1) : s.k === 'dvorec' ? s.id % 4 : s.k === 'lednice' ? (s.solo ? 1 : 0) : s.k === 'hotel' && y >= sightDef(s).to ? 1 : s.k === 'vitkovice' && y < 1998 ? 1 : 0) : isCastle(s) ? (y >= (sightDef(s).late || 1960) ? 1 : 0) : s.id % 7;
 const onSquare = t => state.sights.some(s => s.town === t.id && sightDef(s).square);   // stavba přímo na náměstí (Olomouc, Cheb): sloup se vynechá a kašna uhne do rohu
 const squareKind = (t, y) => { const own = onSquare(t), q = t.sq[0], h = hash(q.x + 3, q.y + 8), village = q.plan === 1; return { village, own, memo: t.name === SUCHDOL && y >= 2017, fountain: !village && t.name !== SUCHDOL && (t.kind > 1 || t.name === 'Praha' || h < 0.5), column: !village && !own && t.name !== SUCHDOL && (t.name === 'Praha' || hash(q.x, q.y + 41) < (t.kind > 1 ? 0.6 : 0.4) || h >= 0.5 && t.kind < 2), big: t.name === 'Praha', y: village ? (y >= 1950 ? 1950 : 0) : y >= 1960 && y < 1995 ? 1960 : 0, v: Math.floor(h * 60), xmas: !village && december() }; };
 export function sightModel(s, y = year()) {
