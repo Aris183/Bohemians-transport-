@@ -42,6 +42,7 @@ import { buyHeli } from './heli.js';
 import { fresh as crops } from './brewery.js';
 import { freshPit } from './sandpit.js';
 import { layCrowns } from './hraze.js';
+import { carveValley } from './udoli.js';
 import { waterChanged } from './ships.js';
 import { buyShip, buySandTruck, buyWaterTruck, buyHopTruck, buyGrainTruck, buyBeerTruck, buyWineTruck, buyBus, buyMinibus, dispatchTruck, buyEv, buyPlane, buyTrain, currentYear } from './trucks.js';
 import { cityDist, cityPair } from './mhd.js';
@@ -299,6 +300,11 @@ export function buildTestWorld() {
     note('most pod hrází', buildBridge(planBridge(lineTiles({ x: 27, y: 82 }, { x: 31, y: 82 }), false), 2)); note('depo u hráze', put('depot', 24, 81)); const q = state.depots.find(o => o.x === 24 && o.y === 81); if (q) { note('auto přes hráz', buySandTruck(q)); const k = state.trucks[state.trucks.length - 1]; k.orders = []; k.firstOut = state.day; dispatchTruck(k); } }
   // ohlášená přehrada na břehu řeky (x 62–64, y 48–50, dams.js): 21. 7. se začne napouštět
   state.dams = [{ name: 'Zkušební', year: state.startYear, due: 200, run: [48, 49, 50].map(y => y * N + 62 + '+3').join(), st: 1, told: 2 }];
+  // hluboké údolí budoucí přehrady (x 47–59, y 46–57, udoli.js): řeka dole mezi skalami, od 21. 7. voda 180 dní stoupá a zničí silnici, která v údolí zůstala
+  { const side = y => Math.max(0, Math.min(3, y - 46, 58 - y)); for (let y = 46; y < 59; y++) for (let x = 47; x < 60; x++) state.hgt[y][x] = x > 50 && x < 57 && y > 49 && y < 55 ? 2 : Math.max(state.hgt[y][x], x > 56 ? Math.min(side(y), 60 - x, Math.max(0, Math.abs(y - 52) - 1)) : Math.min(side(y), x - 47, 60 - x));
+    for (let y = 46; y < 58; y++) for (let x = 47; x < 60; x++) { const lake = x > 50 && x < 56 && y > 49 && y < 54; state.map[y][x] = lake || x > 56 && y > 50 && y < 53 ? T.WATER : T.GRASS; state.stock[y][x] = 0; }
+    const w = { name: 'Zkušební údolí', year: state.startYear, x: 56, y: 49, ax: 'x', d: 1, n: 6, w0: 2, w1: 3, lo: 0, hi: 2 }, d = { name: w.name, year: state.startYear, due: 200, run: [50, 51, 52, 53].map(y => y * N + 51 + '+5').join(), st: 0 }; state.walls.push(w); state.dams = [...state.dams, d]; note('hluboké údolí', carveValley(w, d) ? 'vyhloubeno' : 'nejde');
+    note('silnice v údolí', commitLine('road', { x: 51, y: 53 }, { x: 54, y: 53 })); d.st = 1; d.told = 2; state.walls = [...state.walls]; waterChanged(); heightsChanged(); }
   // ---- konkurence má i vlak: nejvýnosnější linka, na kterou se ve zbylém místě vejde trať (rivalrail.js) ----
   { const f = state.rivals.firms[0], cash = f.money; let l = null, tries = 0; f.money = 400000;
     for (const o of trainOffers(true, a => f.lines.some(q => q.a === a)).sort((a, b) => b.profit - a.profit)) { if (tries++ > 25) break; if (!planRail(placeOf(o.a), placeOf(o.b), o.train.len)) continue; l = openRivalTrain(f, o); for (let i = 0; i < 160 && f.lines.includes(l) && !l.ready; i++) { state.day++; rivalsDaily(); state.day--; } if (l.ready) break; l = null; }

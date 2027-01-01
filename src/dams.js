@@ -6,6 +6,8 @@ import { waterChanged } from './ships.js';
 import { touchPower } from './power.js';
 import { layCrowns } from './hraze.js';
 import { tilesOf, dayText, wallAt } from './zones.js';
+import { DEEP_DAYS, inValley, levelNow, soak } from './udoli.js';
+import { czk } from './currency.js';
 
 export const NOTICE = 720, FILL_DAYS = 30, FILL_STEP = 5;   // kolik dní předem se přehrada ohlásí; za kolik dní se napustí a po kolika dnech voda stoupne
 const fields = n => n + (n === 1 ? ' pole' : n < 5 ? ' pole' : ' polí');
@@ -42,18 +44,25 @@ function step(d) {
 }
 // Příběh: materiál je na místě, údolí se začne napouštět hned.
 export function damNow(name) { const d = (state.dams || []).find(q => q.name === name); if (d && d.st < 2) { d.st = 1; d.told = 2; d.due = state.day; state.redraw = true; } }
+// Hluboké údolí (udoli.js): voda stoupá každý den a co v údolí zůstalo, zničí.
+function rise(d) {
+  const v = levelNow(d), s = soak(d, v), sum = d.took || (d.took = { n: 0, moved: 0, sold: 0, home: 0 }); for (const k in sum) sum[k] += s[k] || 0;
+  if (s.n || s.sold) notify('🌊 Voda přehrady <b>' + d.name + '</b> zničila v údolí, co tam zůstalo (' + fields(s.n) + ').' + (s.home ? ' Vozidla odtud stojí v depu.' : '') + (s.moved ? ' Vozidla ze zatopeného depa mají nové.' : '') + (s.sold ? ' Prodaná vozidla bez depa: ' + s.sold + ' (+' + s.money.toLocaleString('cs-CZ') + ' ' + czk() + ').' : ''));
+  if (state.day - d.due < DEEP_DAYS) return; d.st = 3; delete d.took; notify('🌊 <b>Přehrada ' + d.name + ' je napuštěná.</b> Mohou po ní jezdit lodě.');
+}
 // Jednou za herní den.
 export function damsDaily() {
   if (state.walls) layCrowns(); if (!state.dams) return;
   for (const d of state.dams) {
-    const to = d.due - state.day;
+    const to = d.due - state.day, count = () => d.deep ? inValley(d) : inWay(d);
+    if (d.deep && d.st >= 2) { if (d.st === 2) rise(d); else if (state.day % 30 === 0) soak(d, levelNow(d)); continue; }
     if (d.st === 3) { if (d.left && state.day % 30 === 0) { { const lv = levelsOf(area(d), d); flood(d.left.filter(k => canFlood(k, lv))); } d.left = d.left.filter(k => state.map[Math.floor(k / N)][k % N] !== T.WATER); if (!d.left.length) delete d.left; } continue; }
     if (d.st === 0 && to <= NOTICE) {
-      d.st = 1; d.told = 0; state.redraw = true; const n = inWay(d);
-      notify('🌊 <b>Postaví se přehrada ' + d.name + '.</b> Údolí (' + fields(tilesOf(d).length) + ') se začne zaplavovat ' + dayText(d.due) + '. Hranice je vyznačená v krajině i na mapě a stavět se tam už nesmí.' + (n ? ' Polí, na kterých teď něco stojí: <b>' + n + '</b>. Přelož to včas jinam.' : ''));
+      d.st = 1; d.told = 0; state.redraw = true; const n = count();
+      notify('🌊 <b>Postaví se přehrada ' + d.name + '.</b> Údolí (' + fields(tilesOf(d).length) + ') se začne zaplavovat ' + dayText(d.due) + '. Hranice je vyznačená v krajině i na mapě a stavět se tam už nesmí.' + (n ? ' Polí, na kterých teď něco stojí: <b>' + n + '</b>. ' + (d.deep ? 'Voda to zničí, přelož to včas jinam.' : 'Přelož to včas jinam.') : ''));
     }
-    if (d.st === 1 && to > 0 && ((d.told === 0 && to <= 360) || (d.told === 1 && to <= 60))) { d.told = to <= 60 ? 2 : 1; const n = inWay(d); notify('🌊 Do zaplavení údolí přehrady <b>' + d.name + '</b> zbývá ' + (to > 60 ? 'rok' : to + ' dní') + '.' + (n ? ' Polí, na kterých pořád něco stojí: <b>' + n + '</b>.' : ' Údolí je prázdné.')); }
+    if (d.st === 1 && to > 0 && ((d.told === 0 && to <= 360) || (d.told === 1 && to <= 60))) { d.told = to <= 60 ? 2 : 1; const n = count(); notify('🌊 Do zaplavení údolí přehrady <b>' + d.name + '</b> zbývá ' + (to > 60 ? 'rok' : to + ' dní') + '.' + (n ? ' Polí, na kterých pořád něco stojí: <b>' + n + '</b>.' + (d.deep ? ' Voda všechno zničí.' : '') : ' Údolí je prázdné.')); }
     if (d.st === 1 && to <= 0) { d.st = 2; notify('🌊 Přehrada <b>' + d.name + '</b> se začíná napouštět.' + ((state.walls || []).some(w => w.name === d.name) ? ' Po hrázi vede silnice, stačí na ni na obou koncích navázat.' : '')); }
-    if (d.st === 2 && -to % FILL_STEP === 0) step(d);
+    if (d.st === 2 && !d.deep && -to % FILL_STEP === 0) step(d);
   }
 }

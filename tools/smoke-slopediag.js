@@ -11,7 +11,7 @@ const { chromium } = require('playwright'); const URL0 = 'http://localhost:8765'
     let seed = 5; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
     const clean = (h = () => 0) => {
       for (const g of ['map', 'stock', 'bld', 'road', 'rail', 'dg', 'cut', 'wire', 'pline', 'bridge', 'tunnel', 'hole', 'fnd', 'house', 'hyr', 'hgt']) S[g].forEach(r => r.fill(0)); S.org.forEach(r => r.fill(null));
-      Object.keys(S.inds).forEach(k => { S.inds[k] = []; }); Object.assign(S, { trucks: [], stations: [], depots: [], signals: [], towns: [], subs: [], exports: [], renew: [], wrecks: [], regrow: [], rivals: null, pops: [], money: 1e8 });
+      Object.keys(S.inds).forEach(k => { S.inds[k] = []; }); Object.assign(S, { trucks: [], stations: [], depots: [], signals: [], towns: [], subs: [], exports: [], renew: [], wrecks: [], regrow: [], rivals: null, pops: [], money: 1e8, dams: null, walls: null });
       for (let y = 0; y <= N; y++) for (let x = 0; x <= N; x++) S.hgt[y][x] = Math.max(0, Math.min(9, Math.round(h(x, y)))); W.smoothHeights(); W.heightsChanged(); T.railsTouched(); T.trafficFrame(); C.syncCurves(land.railArmsAt);
     };
     window.TT = { clean, S, B, W, T, K, L, C, land, pt };

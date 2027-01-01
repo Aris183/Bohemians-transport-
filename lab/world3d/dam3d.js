@@ -62,7 +62,7 @@ export function damSpec(w) {
 }
 // Zeď, která patří do bloku krajiny (podle svého středu).
 // Podoba hráze podle roku: peřeje, rostoucí zeď, hotová přehrada.
-export function damAt(b, w) { const q = damSpec(w), s = damStage(w); if (s > BUILD) { dam(b, q); for (const m of piersOf(w)) pier(b, m, (m.up ? w.hi : w.lo) * LEV); return; } rapids(b, q, w, s > 0); if (s) works(b, q, w, s); }
+export function damAt(b, w) { const q = damSpec(w), s = damStage(w); if (s > BUILD) { dam(b, q); for (const m of piersOf(w)) pier(b, m, (m.up ? w.hi : w.lo) * LEV); return; } rapids(b, w.deep ? { ...q, hi: q.lo } : q, w, s > 0); if (s) works(b, q, w, s); }
 // Dřevěné molo pro loďky: prkna na pilotách, uvazovací sloupky, žebřík a cedule.
 function pier(b, m, y) {
   const L = PIER.len * M, H = PIER.half * M, X = (m.x + 0.5 - m.dx * 0.5) * M, Z = (m.y + 0.5 - m.dy * 0.5) * M, P = (u, v) => [X + m.dx * u + m.dy * v, Z + m.dy * u - m.dx * v], B = (u0, u1, v0, v1, h0, h1, c) => { const p = P(u0, v0), r = P(u1, v1); b.box(Math.min(p[0], r[0]), Math.max(p[0], r[0]), y + h0, y + h1, Math.min(p[1], r[1]), Math.max(p[1], r[1]), c, { lay: LAY.wood }); };

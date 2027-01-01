@@ -1,5 +1,6 @@
 // Povrch krajiny: tráva, les, pole, dvory podniků, břehy a dno řek, zářezy u portálů tunelů, základy na svahu a okolí za hranicí mapy.
 import { sandTile } from './sandpit3d.js';
+import { crag, cascade } from './valley3d.js';
 import { N, NY, T, B } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { isMouth, isWallRamp, rawCorners, landCorners, inTube, tunnelAxis } from '../../src/world.js';
@@ -102,7 +103,7 @@ function canal(b, x, y) {
     b.poly([at(0, L + 0.16), at(1, L + 0.16), at(1, L + 0.16, 0.06), at(0, L + 0.16, 0.06)], [0, 1, 0], '#cdc5b2', LAY.concrete); b.poly([at(0, L - 0.3, 0.06), at(1, L - 0.3, 0.06), at(1, L + 0.16, 0.06), at(0, L + 0.16, 0.06)], n, '#bdb5a2', LAY.concrete); b.poly([at(0, L, 0), at(1, L, 0), at(1, L + 0.16, 0), at(0, L + 0.16, 0)], [dx, 0, dy], '#bdb5a2', LAY.concrete);
   }
 }
-export function ground(b, x0, y0, x1, y1) { b.sec = BASE; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (isCanal(x, y) || state.map[y][x] === T.WATER && laneAt(x, y)) canal(b, x, y); else if (state.map[y][x] === T.WATER) bed(b, x, y); else tile(b, x, y); }
+export function ground(b, x0, y0, x1, y1) { b.sec = BASE; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (isCanal(x, y) || state.map[y][x] === T.WATER && laneAt(x, y)) canal(b, x, y); else if (state.map[y][x] === T.WATER) bed(b, x, y); else if (!crag(b, x, y)) { tile(b, x, y); cascade(b, x, y); } }
 
 // Les z dálky: místo stromů zvlněný povrch korun (kreslí se, jen když jsou skutečné stromy vypnuté).
 export function canopy(b, x, y) {

@@ -779,6 +779,13 @@ export function crashRaze(t, busy) {
   } else kind = state.rail[t.y][t.x] ? 'rail' : state.road[t.y][t.x] === 2 ? 'street' : state.road[t.y][t.x] ? 'road' : state.map[t.y][t.x] === T.FOREST ? 'forest' : state.pline[t.y][t.x] ? 'pline' : null;
   if (kind) raze(t, { kind, cost: 0, b, o, run }); return kind;
 }
+// Voda v údolí přehrady (udoli.js) vezme jednu vrstvu toho, co na poli stojí, i co jinak zbourat nejde. Vrací false, když tam už nic není.
+export function drownTile(t) {
+  const b = state.bld[t.y][t.x], o = b ? { ...state.org[t.y][t.x] } : null; if (b === B.HQ) { clearBuilding(o.x, o.y); if (state.firm.hq && state.firm.hq.x === o.x && state.firm.hq.y === o.y) state.firm.hq = null; return true; }
+  if (b) { if (industryOfCode(b) && b !== B.TOWER || b === B.PLAZA || b === B.SIGHT) return false; raze(t, { kind: b === B.TOWER ? 'tower' : b === B.HOUSE ? 'house' : b === B.SUBST ? 'subst' : b === B.EXPORT ? 'exportSub' : renewOf(b) ? renewOf(b) : isAirport(b) || b === B.HELIPORT ? 'airport' : b === B.PORT ? 'port' : b === B.YARD ? 'yard' : b === B.DEPOT || b === B.RDEPOT ? 'depot' : 'station', cost: 0, b, o }); return true; }
+  if (state.tunnel[t.y][t.x]) { raze(t, { kind: 'tunnel', cost: 0, run: tunnelRun(t.x, t.y), rail: state.tunnel[t.y][t.x] > 2 }); return true; }
+  if (crashRaze(t, () => false)) return true; if (state.pline[t.y][t.x]) { removeLineAt(t.x, t.y); return true; } return false;
+}
 // Zboří zastávku nebo depo bez placení (stavby zaniklé firmy nebo linky, rivalbuild.js).
 export function razeBuilding(x, y) { const b = state.bld[y][x], o = b && state.org[y][x]; if (b && o) raze({ x, y }, { kind: b === B.DEPOT || b === B.RDEPOT ? 'depot' : 'station', cost: 0, b, o: { ...o } }); }
 export const razeRail = (x, y) => { if (state.bridge[y][x] > 3) { const id = state.bridge[y][x], dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx, on = (a, b) => inMap(a, b) && state.bridge[b][a] === id; let a = { x, y }; while (on(a.x - dx, a.y - dy)) a = { x: a.x - dx, y: a.y - dy }; const run = []; for (let q = a; on(q.x, q.y); q = { x: q.x + dx, y: q.y + dy }) run.push(q); raze(a, { kind: 'bridge', cost: 0, b: 0, o: null, run }); } else if (state.rail[y][x] && !state.bld[y][x]) raze({ x, y }, { kind: 'rail', cost: 0, b: 0, o: null }); };   // kolej zrušené linky soupeře (rivalrail.js)

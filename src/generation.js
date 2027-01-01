@@ -4,6 +4,7 @@ import { layAreal } from './areal.js';
 import { healAll } from './roadslope.js';
 import { nuclearStart } from './nuclear.js';
 import { raiseDams, floorAt, resetBase, layCrowns } from './hraze.js';
+import { carveValleys } from './udoli.js';
 import { nameAll } from './names2.js';
 import { damData, tileAt, dryDams, layReal, isRealKind, placeIndustries } from './cesko.js';
 import { fresh as crops } from './brewery.js';
@@ -119,7 +120,7 @@ function makeWorld(seed = Math.floor(Math.random() * 1e9), terrain = 'hills', to
     }
   }
   if (isRealKind(terrain)) {   // skutečná mapa: nejdřív města na svých místech, pak průmysl kolem nich (cesko.js; data musí být předem načtená)
-    layReal(terrain, noise, [fx, fy, hx, hy]); smoothHeights(); raiseDams(damData(), tileAt); generateReal(rng, towns); placeIndustries(industry, crops); generateCastles(makeRng(seed ^ 0x4a7d3)); nuclearStart(); raisePeaks(); layAreal(); raiseLand(); if (state.walls) raiseBanks(); dryDams(); layCrowns(); return;
+    layReal(terrain, noise, [fx, fy, hx, hy]); smoothHeights(); raiseDams(damData(), tileAt); generateReal(rng, towns); placeIndustries(industry, crops); generateCastles(makeRng(seed ^ 0x4a7d3)); nuclearStart(); raisePeaks(); layAreal(); raiseLand(); if (state.walls) raiseBanks(); dryDams(); if (terrain.endsWith('2')) carveValleys(); layCrowns(); return;
   }
   if (water !== 'none') rivers(seed);   // „Skoro žádná“ voda je bez řeky, tam lodě nejsou potřeba
   for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++)   // voda je vždy na hladině 0

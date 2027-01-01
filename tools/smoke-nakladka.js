@@ -20,19 +20,19 @@ const { chromium } = require('playwright');
     S.inds.sawmill.at(-1).planks = 200; out.tam = run(22, [a, c], 1); S.inds.sawmill.at(-1).planks = 200; out.obracene = run(38, [c, a], 2); return out;
   });
   ok(r.oboji, 'zastávka u pily je i v dosahu města', r); ok(r.tam && r.tam[0] > 0 && r.tam[1] > 0, 'prkna se u pily hned vedle města naloží a dovezou', r.tam); ok(r.obracene && r.obracene[1] > 0, 'totéž s opačným pořadím zastávek', r.obracene);
-  // náhodné nárazy: z každého jde vycouvat
+  // náhodné nárazy: z každého jde vyjet (couváním, nebo dopředu, když je za zádí zeď)
   const z = await p.evaluate(() => {
     let sd = 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, roads = [], k = { id: 950, type: 'truck', cargo: 'wood', model: 'skoda_120', x: 26, y: 24, v: 0, face: 0, path: [], wait: 0, load: 0, orders: [], oi: 0, out: true, home: { x: 18, y: 24 }, built: S.day, odo: 0, driven: 0, cond: 100, broken: 0, breaks: 0 }, out = { hits: 0, stuck: [] };
     S.road.forEach((r, y) => r.forEach((v, x) => { if (v && !S.bridge[y][x] && !S.tunnel[y][x]) roads.push([x, y]); })); S.trucks = [k]; D.takeOver(k); D.takeFree(k); const t0 = performance.now();
     while (out.hits < 500 && performance.now() - t0 < 25000) {
       if (!k.drive) { k.out = true; delete k.back; delete k.sink; delete k.dead; if (!S.trucks.includes(k)) S.trucks = [k]; D.takeOver(k); D.takeFree(k); } const q = roads[R() * roads.length | 0]; k.model = ['skoda_120', 'skoda_popular', 'praga_l'][R() * 3 | 0]; Object.assign(k, { x: q[0], y: q[1], v: 0.03, cond: 100 }); Object.assign(k.drive, { hd: R() * 6.28, sv: 0.03, wh: 0, sl: 0, yr: 0, hit: null });
       let hit = null; for (let i = 0; i < 160; i++) { if (i % 15 === 0) D.setPedals(k, 1, 0, (R() * 3 | 0) - 1, R() < 0.3); k.cond = 100; D.driveStep(k); if (k.sink || !k.drive || k.dead) break; if (k.drive.hit && k.v === 0) { hit = k.drive.hit; break; } } if (!hit || hit === 'voda' || hit === 'most') continue; out.hits++;
-      const s = { x: k.x, y: k.y, hd: k.drive.hd }; let far = 0; for (const st of [0, 1, -1]) { if (!k.drive) break; Object.assign(k, { x: s.x, y: s.y, v: 0, cond: 100 }); Object.assign(k.drive, { hd: s.hd, sv: 0, wh: 0, sl: 0, yr: 0, hb: 0 }); D.setPedals(k, 0, 0); D.driveStep(k); D.setPedals(k, 0, 1, st); for (let i = 0; i < 60 && k.drive; i++) { D.driveStep(k); far = Math.max(far, Math.hypot(k.x - s.x, k.y - s.y)); } if (k.sink) far = 1; } if (far < 0.15) out.stuck.push([hit, k.model, +s.x.toFixed(2), +s.y.toFixed(2), +s.hd.toFixed(2)]);
+      const s = { x: k.x, y: k.y, hd: k.drive.hd }; let far = 0; for (const [st, fw] of [[0, 0], [1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1]]) { if (far >= 0.15) break; if (!k.drive) break; Object.assign(k, { x: s.x, y: s.y, v: 0, cond: 100 }); Object.assign(k.drive, { hd: s.hd, sv: 0, wh: 0, sl: 0, yr: 0, hb: 0 }); D.setPedals(k, 0, 0); D.driveStep(k); D.setPedals(k, fw, 1 - fw, st); for (let i = 0; i < 60 && k.drive; i++) { D.driveStep(k); far = Math.max(far, Math.hypot(k.x - s.x, k.y - s.y)); } if (k.sink) far = 1; } if (far < 0.15) out.stuck.push([hit, k.model, +s.x.toFixed(2), +s.y.toFixed(2), +s.hd.toFixed(2)]);
     }
     // čelní náraz do zdi autem neprojede
     delete k.sink; delete k.dead; delete k.back; k.out = true; if (!k.drive) { D.takeOver(k); D.takeFree(k); } Object.assign(k, { x: 21.5, y: 24, v: 0, cond: 100 }); Object.assign(k.drive, { hd: -Math.PI / 2, sv: 0, wh: 0, sl: 0, yr: 0 }); let inside = 0; for (let i = 0; i < 400; i++) { k.cond = 100; D.setPedals(k, 1, 0, i % 90 < 45 ? 1 : -1); D.driveStep(k); if (k.drive && D.solid(Math.round(k.x), Math.round(k.y))) inside++; } out.inside = inside; S.trucks = []; return out;
   });
-  ok(z.hits >= 300 && !z.stuck.length, 'po náraze jde vždy vycouvat', z); ok(z.inside === 0, 'auto se neprotlačí do budovy');
+  ok(z.hits >= 300 && !z.stuck.length, 'po náraze jde vždy vyjet', z); ok(z.inside === 0, 'auto se neprotlačí do budovy');
   // rozšíření vody
   const w = await p.evaluate(() => {
     const out = {}, W = C.T.WATER, dig = (x0, y0, x1, y1) => Bu.commitLine('dig', { x: x0, y: y0 }, { x: x1, y: y1 }), wet = (x, y) => S.map[y][x] === W; for (let y = 30; y < 34; y++) S.map[y][18] = W; S.hgt[31][23] = 1;   // u x 22 a 23 je svah: kope se i do něj (0.240), za pole stejně jako v rovině
