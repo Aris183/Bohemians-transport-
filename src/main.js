@@ -60,7 +60,7 @@ matchMedia('(orientation: portrait)').addEventListener('change', syncRotate);
 export function startNew(opts) {
   if (isRealKind(opts.terrain) && !opts.ready) { loadReal(opts.terrain).then(() => startNew({ ...opts, ready: true }), () => { state.notice = 'Skutečnou mapu se nepodařilo stáhnout. Zkontroluj připojení a zkus to znovu.'; }); return; }
   if (opts.test) { setMapSize(TEST_SIZE); resetGame(); if (opts.year) state.startYear = opts.year; generateWorld(7, 'flat', 'none'); buildTestWorld(); enterGame(); cam.z = 0.5; cam.x = window.innerWidth / 2 - (40 - 40) * 16 * cam.z; cam.y = window.innerHeight / 2 - (40 + 40) * 8 * cam.z; state.redraw = true; return; }   // testovací svět (vývoj)
-  setMapSize(opts.size); resetGame(); generateWorld(undefined, opts.terrain, opts.towns, opts.industry, opts.water); startLevel(opts.diff); enterGame(); initRivals(opts.rivals, opts.sabotage !== '0'); state.newsYear = state.startYear;
+  setMapSize(opts.size); resetGame(); if (opts.year) state.startYear = opts.year; generateWorld(undefined, opts.terrain, opts.towns, opts.industry, opts.water); startLevel(opts.diff); enterGame(); initRivals(opts.rivals, opts.sabotage !== '0'); state.newsYear = state.startYear;
 }
 function startLoad(slot, text) { const msg = text !== undefined ? loadText(text) : loadGame(slot); if (msg) return msg; enterGame(); return null; }
 
