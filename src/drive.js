@@ -31,7 +31,7 @@ const WHEEL = 0.65, WHEEL_STEP = 0.05;   // největší natočení kol (rad) a j
 const GRIP = 0.0016, GRIP_OFF = 0.0008;   // přilnavost: největší dostředivé zrychlení (pole/krok²; 0,0016 je asi 0,8 g) na silnici a mimo ni; rychle projížděná zatáčka je proto širší
 // Jízdní vlastnosti: osobní auto z garáže je hbité, nákladní a autobus jen o málo hbitější než loďka. speed = o kolik se s rychlostí zmenší natočení kol,
 // step = jak rychle se kola natáčejí, grip = násobek přilnavosti.
-const SPORT = { speed: 0.7, step: 0.09, grip: 1.7 }, WORK = { speed: 1.25, step: 0.06, grip: 1.15 }, BOAT = { speed: 1.5, step: WHEEL_STEP, grip: 1 };
+const SPORT = { speed: 0.7, step: 0.09, grip: 2.2 }, WORK = { speed: 1.25, step: 0.06, grip: 1.15 }, BOAT = { speed: 1.5, step: WHEEL_STEP, grip: 1 };
 const handling = k => k.boat ? BOAT : k.fun ? SPORT : WORK;
 // Skoky (jen osobní auto z garáže, které řídí hráč): svislé údaje jsou v hladinách terénu za krok. G = tíha (9,81 m/s² při 20 krocích za vteřinu a hladině 4,9 m).
 const JUMP = { g: 0.008, vz: 0.05, u: 0.45, edge: 0.012, land: 8 };

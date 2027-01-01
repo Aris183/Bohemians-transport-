@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
       for (let i = 0; i < 600 && k.x < 45; i++) { D.driveStep(k); const up = (k.drive.up || 0); if (up > 0) n++; if (up > 0 && !was) hops++; was = up > 0; max = Math.max(max, up); } return { x: +k.x.toFixed(1), v: +k.v.toFixed(3), max: +max.toFixed(2), n, hops, cond: k.cond }; };
     const turn = (fun, model) => { flat(); for (let y = 0; y < C.NY; y++) for (let x = 0; x < C.N; x++) S.road[y][x] = 1;
       const k = { id: 901, type: 'truck', cargo: 'wood', fun, model, x: 20, y: 20, v: 0, face: 0, path: [], wait: 0, load: 0, orders: [], oi: 0, out: true, cond: 100, home: { x: 2, y: 2 } }; S.trucks = [k]; D.takeFree(k); k.drive.gas = 1; for (let i = 0; i < 300; i++) { D.driveStep(k); if (k.x > 40) k.x = 20; }
-      const h = k.drive.hd; k.drive.steer = 1; for (let i = 0; i < 15; i++) D.driveStep(k); for (let y = 0; y < C.NY; y++) S.road[y].fill(0); return +(k.drive.hd - h).toFixed(2); };
+      k.drive.sv = k.v = 0.03; const h = k.drive.hd; k.drive.steer = 1; for (let i = 0; i < 15; i++) D.driveStep(k); for (let y = 0; y < C.NY; y++) S.road[y].fill(0); return +(k.drive.hd - h).toFixed(2); };
     try { out.fun = run(true, 'skoda_120', true); out.work = run(false, undefined, true); out.flat = run(true, 'skoda_120', false); out.turnFun = turn(true, 'skoda_120'); out.turnWork = turn(false, undefined); } catch (e) { out.err = e.message; }
     return out; });
   const bad = [];
