@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.279', d: '1. 1. 2027', name: 'Sněžka a lanovka', items: [
+    'Na mapách <b>Česka</b> a <b>Československa</b> stojí v nové hře skutečně vysoká <b>Sněžka</b>. Nad hranicí lesa je jen tráva a kámen, na vrcholu kaple svatého Vavřince a bouda.',
+    'Pod ní je středisko <b>Pec pod Sněžkou</b>. Od roku 1949 tam jezdí turisté stejně jako na hrady: postav zastávku a vozíš je autobusem.',
+    'Z Pece na vrchol jezdí <b>lanovka</b>: od roku 1949 dvousedačky, od roku 2014 kabinky. Klepni na Pec nebo na vrchol a můžeš se <b>svézt</b> a rozhlížet.',
+    'Je to ukázka. Když se bude líbit, přibudou další hory a rozhledny.',
+  ] },
   { v: '0.278', d: '1. 1. 2027', name: 'Nádražní budovy', items: [
     'Vedle nádraží stojí <b>nádražní budova</b>. Podle roku, kdy ho postavíš, je ve starém rakouském stylu, prvorepubliková (od 1926) nebo betonová (od 1949); u dvoupolové zastávky jen domek nebo čekárna.',
     'U větších nádraží stojí i <b>skladiště</b> a <b>vodárna</b>, dokud jezdí pára. Od roku 1991 jsou budovy opravené.',

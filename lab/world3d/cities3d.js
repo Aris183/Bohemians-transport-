@@ -27,6 +27,12 @@ function lean(s, ka, kl, fn) { const i0 = s.b.n, p = s.b.pos; fn(); for (let i =
 
 export const CITY3D = {
   // Ještěd: jediná hladká křivka od země až do špičky, v jejím širokém spodku dva prstence oken
+  // Vrchol Sněžky: kulatá kaple svatého Vavřince se šindelovou kuželovou střechou, dřevěná bouda a rozcestník.
+  snezka(s) {
+    s.lathe(4, 4.5, [[4.2, -1], [3.9, 0.9], [3.4, 0.9], [3.4, 6], [3.9, 6, '#6a5844', LAY.roof], [0.9, 10.2, '#6a5844', LAY.roof], [0.85, 11.6, '#efe9da'], [1.1, 11.6, '#6a5844', LAY.roof], [0.03, 13.2]], 14, '#efe9da', { lay: LAY.plaster }); s.fine(() => { s.cross(4, 4.5, 13, 1.1); s.rect('f', 3.6, 5.4, 0.9, 3.4, 7.3, '#5e3d26'); });
+    s.walls(-9, -1, -9, 3, -1, 0.8, '#8f8a7e', { lay: LAY.stone, t: 0 }); s.walls(-8.6, -1.4, -8.6, 2.6, 0.8, 4.6, '#8a6a48', { f: [LAY.band, 4, 1], b: [LAY.band, 4, 1], s: [LAY.band, 2, 1], t: 0, top: '#5b5e62' }); s.gable(-8.6, -1.4, -8.6, 2.6, 4.6, 2.2, 'l', '#5b5e62', '#8a6a48', { wt: 0, wl: LAY.wood });
+    s.fine(() => { s.b.beam(8, 0, -6, 8, 2.8, -6, 0.16, '#7a5230'); for (const [y, c] of [[2.5, '#f2c14e'], [2.1, '#b03a2e'], [1.7, '#2f5f8a']]) s.box(7.95, 8.05, -6.9, -5.1, y, y + 0.28, c); for (const [a, l, r] of [[9, 8.5, 1.1], [-9.5, 8, 1.4], [8.5, -9.5, 0.9], [-3, 9.5, 1]]) s.lathe(a, l, [[r, -0.4], [r * 0.7, r * 0.7], [0.03, r]], 5, '#8f8b82', { lay: LAY.stone }); });
+  },
   jested(s) {
     const c = '#cfd4d8', d = '#aeb4b9'; s.lathe(0, 0, [[11.2, -1.5, '#7c7f78', STONE], [10.6, 0.6, d], [9.2, 2, GLASS], [8.1, 3.5, c], [7, 5, GLASS], [6.3, 6.3, c], [4.8, 9, c], [3.6, 12.5, c], [2.65, 17, c], [1.95, 23, c], [1.5, 28, c], [1.15, 33, d], [1.35, 33.3, d], [0.5, 33.8, '#c8463a'], [0.42, 36.4, '#eceff0'], [0.34, 39, '#c8463a'], [0.05, 42.5]], 14, c, { lay: 0 });
     s.fine(() => { for (let i = 0; i < 14; i++) { const t = (i + 0.5) / 14 * 6.283, p = (r, y) => [Math.cos(t) * r, y, Math.sin(t) * r]; pipe(s, p(9.3, 2), p(8.2, 3.5), 0.14, c); pipe(s, p(7.1, 5), p(6.4, 6.3), 0.12, c); } s.box(-0.3, 0.3, -0.3, 0.3, 42.2, 42.8, '#ff4a38'); s.box(9.4, 11.6, -2, 2, 0, 2.3, d); s.rect('f', -1.2, 1.2, 0, 2, 11.6, GLASS); });

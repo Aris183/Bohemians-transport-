@@ -2,6 +2,7 @@
 import { state } from './state.js';
 import { yearOf } from './eras.js';
 import { castleRows } from './castles.js';
+import { LIFT, liftKind, liftLine } from './hory.js';
 import { firmSquareAt } from './firmplace.js';
 import { siteList, sitePhase, SITES } from './sites.js';
 import { isCastle, sightAt, sightDef } from './sights.js';
@@ -18,7 +19,8 @@ export function sightInfo(x, y) {
   if (early(s)) return { title: sightTitle(x, y), lines: [(sightDef(s).wait || 'Městský park') + '. <b>Nejde zbourat ani zastavět.</b>'] };
   if (late(s)) return { title: sightTitle(x, y), lines: [sightDef(s).then + '. <b>Nejde zbourat.</b>'] };
   const q = sightDef(s), lines = [q.text[0].toUpperCase() + q.text.slice(1) + '.'];
-  if (isCastle(s)) lines.push(...castleRows(s), '<b>Turistická linka:</b> postav osobní zastávku <b>do 3 polí od hradu</b> (nesmí mít v dosahu domy, nebo se musí hradu dotýkat), druhou ve městě a pusť mezi ně autobus. Jízdné je běžné, turisté jezdí hlavně od dubna do října.');
+  if (isCastle(s)) lines.push(...castleRows(s), '<b>Turistická linka:</b> postav osobní zastávku <b>do 3 polí od ' + (q.resort ? 'střediska' : 'hradu') + '</b> (nesmí mít v dosahu domy, nebo se musí ' + (q.resort ? 'střediska' : 'hradu') + ' dotýkat), druhou ve městě a pusť mezi ně autobus. Jízdné je běžné, turisté jezdí hlavně od dubna do října.');
   else if (s.town) lines.push('<b>Město:</b> ' + townNamed(s.town));
+  if (s.k === 'pec' || s.k === 'snezka') { const k = liftLine() && liftKind(yearOf(state.day, state.startYear)); lines.push(k === 'chair' || k === 'cabin' ? '<button class="ok" data-lift="' + (s.k === 'pec' ? 'nahoru' : 'dolu') + '">🚡 Svézt se ' + (s.k === 'pec' ? 'na vrchol' : 'dolů do Pece') + '</button>' : k === 'none' ? '🚡 Stará lanovka dojezdila, nová se staví do roku ' + LIFT.cabins + '.' : '🚡 Lanovku tu postaví v roce ' + LIFT.from + '.'); }
   lines.push('<small>Památka nejde zbourat ani koupit.</small>'); return { title: q.name, lines };
 }

@@ -13,6 +13,7 @@ import { cropCode } from './crops.js';
 import { Buf, FAR, BASE } from './buf.js';
 import { LAY } from './tex.js';
 import { sightYard } from './sights3d.js';
+import { TREES_TO, ROCK_FROM } from '../../src/config.js';
 import { CUT, M, LEV, BED, inM, isWater, noise, hash, groundY, flip, floorLevel } from './land.js';
 
 const mix = (c, r, g, b, t) => { c[0] += (r - c[0]) * t; c[1] += (g - c[1]) * t; c[2] += (b - c[2]) * t; };
@@ -22,7 +23,8 @@ const wetOrOut = (x, y) => !inM(x, y) ? isWater(Math.max(0, Math.min(N - 1, x)),
 export function cornerColor(x, y, c) {
   const n = noise(x / 7 + 3, y / 7) * 0.65 + noise(x / 2.4 + 50, y / 2.4) * 0.35; let w = 0, f = 0;
   for (let j = -1; j <= 0; j++) for (let i = -1; i <= 0; i++) { const a = Math.max(0, Math.min(N - 1, x + i)), b = Math.max(0, Math.min(NY - 1, y + j)), t = state.map[b][a]; if (t === T.WATER) { if (!state.stock[b][a]) w++; } else if (t === T.FOREST) f++; }
-  c[0] = 98; c[1] = 144; c[2] = 62; mix(c, 138, 164, 82, n); const h = hgt(x, y); if (h > 1) mix(c, 140, 150, 96, Math.min(0.5, (h - 1) * 0.07));
+  c[0] = 98; c[1] = 144; c[2] = 62; mix(c, 138, 164, 82, n); const h = hgt(x, y); if (h > 1) mix(c, 140, 150, 96, Math.min(0.5, (h - 1) * 0.07)); if (h > TREES_TO) mix(c, 150, 146, 120, Math.min(0.75, (h - TREES_TO) * 0.2)); if (h >= ROCK_FROM) mix(c, 168, 164, 156, Math.min(0.85, (h - ROCK_FROM + 1) * 0.16 + n * 0.3));   // nad hranicí lesa suchá tráva a kamení
+
   if (f) mix(c, 66, 94, 46, f * 0.2); if (w === 4) { c[0] = 74; c[1] = 88; c[2] = 72; } else if (w) mix(c, 206, 190, 140, 0.45 + w * 0.12); return c;
 }
 export function cornerNormal(x, y, o) { const a = (hgt(x + 1, y) - hgt(x - 1, y)) * LEV / (2 * M), b = (hgt(x, y + 1) - hgt(x, y - 1)) * LEV / (2 * M), L = Math.hypot(a, 1, b); o[0] = -a / L; o[1] = 1 / L; o[2] = -b / L; return o; }

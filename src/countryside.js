@@ -1,7 +1,7 @@
 // Česká krajina kolem měst: úzká políčka (do padesátých let), po kolektivizaci velké lány, od roku 1995 řepka, dále pastviny, remízky a aleje podél silnic.
 // Jen vzhled pro 3D svět: rozvržení se počítá z polohy, měst a roku, nic se neukládá a na pravidla to nemá vliv. Na zastavěném poli prostě zmizí.
 // Pole a pastviny u farem počítá dál fields.js a mají přednost; landAt() vrací obojí stejně.
-import { N, NY, T, B } from './config.js';
+import { N, NY, T, B, FIELDS_TO } from './config.js';
 import { state } from './state.js';
 import { hash } from './generation.js';
 import { currentYear } from './trucks.js';
@@ -43,7 +43,7 @@ export function syncLand() {
   const n = Math.ceil(N / 16); sigs = new Int32Array(n * Math.ceil(NY / 16)); for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++) { const i = (y >> 4) * n + (x >> 4), f = fieldRaw(x, y); sigs[i] = Math.imul(sigs[i], 31) + (f ? 7000000 + f * 9 : cell[y * N + x] ? info[cell[y * N + x]].sg : 0) | 0; } return true;
 }
 const codeOf = f => (CROPS.indexOf(f.kind) + 1) * 2 + f.late, raw = (x, y) => { if (!inM(x, y)) return 0; const f = fieldRaw(x, y); return f ? -f : cell[y * N + x]; };
-const open = (x, y) => freeField(x, y) && !bendOver(x, y) && !nadAt(x, y);   // vozovka velkého oblouku do pole nesmí
+const open = (x, y) => freeField(x, y) && !bendOver(x, y) && !nadAt(x, y) && state.hgt[y][x] <= FIELDS_TO;   // vozovka velkého oblouku do pole nesmí
 const same = (x, y, id) => raw(x, y) === id && open(x, y);
 const yard = (x, y) => { for (let j = Math.max(0, y - 1); j <= Math.min(NY - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(N - 1, x + 1); i++) if (state.bld[j][i] === B.HOUSE) return true; return false; };
 // Co na poli roste, nebo null: { id, kind, ax = směr řádků, late, v, past = pastvina, copse = remízek }. Osamocený zbytek po stavbě už pole není.

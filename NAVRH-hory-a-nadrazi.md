@@ -1,6 +1,6 @@
 # Návrh: hory a rozhledny, Lednicko-valtický areál, nádraží, silničáři, loděnice
 
-Stav: **návrh; z něj jsou hotové nádražní budovy (E4, verze 0.278) a bójky s loděnicí (C5, 0.273).** Čísla pro stavbu (polohy, výšky, rozměry, barvy) jsou v `NAVRH-hory-a-nadrazi.json`.
+Stav: **návrh; z něj jsou hotové nádražní budovy (E4, verze 0.278) a bójky s loděnicí (C5, 0.273) a na ukázku Sněžka s lanovkou (0.279).** Čísla pro stavbu (polohy, výšky, rozměry, barvy) jsou v `NAVRH-hory-a-nadrazi.json`.
 
 Značky: **[W]** = přečteno na cs.wikipedia.org 31. 12. 2026, **[V]** = jen z výsledků vyhledávače (stránka sama nebyla otevřená), **[měřeno]** = spuštěno ve hře nebo spočítáno z jejích dat, **[odhad]** = neověřeno.
 

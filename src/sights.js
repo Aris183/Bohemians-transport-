@@ -62,6 +62,7 @@ export const SIGHTS = {
   klatovy: { name: 'Černá věž a jezuitský kostel', dl: 2, dp: 2, text: 'vysoká kamenná věž s ochozem a vedle ní bílý barokní kostel se dvěma věžemi', church: true },
   kotnov: { name: 'Kotnov', dl: 1, dp: 1, text: 'kulatá hradní věž a vedle ní Bechyňská brána', yard: ['gravel', '#a39a80'] },
   podebrady: { name: 'Zámek Poděbrady', dl: 3, dp: 2, text: 'zámek u řeky s kulatou věží, podle kterého se město pozná už zdálky', yard: null },
+  snezka: { name: 'Sněžka', dl: 2, dp: 2, text: 'nejvyšší hora Česka (1603 m). Na vrcholu stojí kulatá kaple svatého Vavřince a horská bouda', yard: ['gravel', '#a8a59c'] },   // staví ji hory.js
   domazlice: { name: 'Šikmá věž', dl: 1, dp: 1, text: 'vysoká kulatá věž u náměstí, která se od svislice viditelně naklání' },
 };
 // Hrady: base = turistů za měsíc v běžné době, top = jak vysoko stojí (kolik hladin nad okolím se hledá).

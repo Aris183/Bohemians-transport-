@@ -1024,7 +1024,7 @@ function stationLines(st) {
     const c = townReach(st), t = townById(c.town);
     if (st.rail) lines.push('<b>Délka:</b> ' + fields(st.len || 1) + ((st.len || 1) > 1 ? ' – vejde se parní lokomotiva a ' + wagonsFit(st.len, { kind: 'steam' }) + ' vagónů' : ''));
     if (!t) lines.push('<b>Město:</b> žádné – v dosahu 3 polí nejsou domy, cestující nepřijdou.');
-    else if (t.castle) lines.push('<b>Hrad:</b> ' + t.name + ' <small>(turisté přijedou autobusem nebo vlakem z města a po 3 dnech se vracejí)</small>', ...castleRows(t.castle));
+    else if (t.castle) lines.push('<b>' + (t.castle.k === 'pec' ? 'Středisko' : 'Hrad') + ':</b> ' + t.name + ' <small>(turisté přijedou autobusem nebo vlakem z města a po 3 dnech se vracejí)</small>', ...castleRows(t.castle));
     else {
       lines.push('<b>Město:</b> ' + t.name, '<b>V dosahu:</b> ' + c.houses + ' domů, ' + c.pop + ' obyvatel (asi ' + paxPerMonth(c) + ' cestujících měsíčně)');
       if (state.towns.length < 2) lines.push('Na mapě není jiné město, kam by se jezdilo.');

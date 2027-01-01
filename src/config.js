@@ -371,3 +371,5 @@ export const STOP_RATING = {
   loss: 0.02,     // při 0 % ubude za krok tenhle díl čekajících, při 50 % nic
   gone: 360, forget: 1440,   // po tolika krocích bez nakládky se přestane počítat vozidlo / zmizí celé hodnocení
 };
+// Skutečné hory (hory.js): nad FIELDS_TO nejsou pole, nad TREES_TO neroste les ani stromy, od ROCK_FROM je vidět kámen. Jinde hra tak vysoko nestoupá.
+export const FIELDS_TO = 14, TREES_TO = 17, ROCK_FROM = 19;
