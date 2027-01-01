@@ -2,6 +2,13 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.271', d: '1. 1. 2027', name: 'Silnice bez schodů a tunel pod vším', items: [
+    'Silnice i koleje přes <b>šikmý svah</b> mají plynulou rampu místo schodu a napojí se i na hotovou cestu. Kopat nemusíš. Schody v rozehraných hrách se při načtení srovnají, kde to jde.',
+    '<b>Tunel</b> podjede silnici, kolej i dům, které leží výš než vjezd. Krátké tunely už nemají rozbité portály.',
+    'Nové auto dostane jen zastávky, ke kterým z depa <b>vede silnice</b>. Dřív mohlo dostat trasu do města, kam se nedalo dojet, a zůstalo stát.',
+    'Když vozidlo nemá cestu, panel napíše proč a <b>📍 Ukázat</b> tě přenese na místo, kde to nenavazuje.',
+    'Vozidla vyjíždějí z depa pozvolna vraty a neprosvítají stěnami. U zastávek vedle sebe už nejezdí přes ostrůvek.',
+  ] },
   { v: '0.270', d: '31. 12. 2026', name: 'Nová uvítací obrazovka', items: [
     'Na úvodním obrázku jsou <b>všechna vozidla vidět celá</b> a přibyl kolesový parník a nákladní auto.',
     'Ukazatel načítání je jen úzký proužek dole a obrázek nezakrývá.',

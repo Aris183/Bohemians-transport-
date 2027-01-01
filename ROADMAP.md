@@ -11,6 +11,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ### Menu a nastavení
 - **Jednotné okno Nastavení a kratší pauza (0.264):** `src/settingsui.js`, `settings.css`. 
 - **Hlavní menu a Nová hra (0.265):** Příběh jen na Československu (období se odemykají dohráním), Volná hra s mapou Náhodná / Česko / Československo. 
+- **Silnice bez schodů a tunel pod vším (0.271):** `roadslope.js`, `deep.js`, `routegap.js`, `firstroute.js`, `gates.js`, test `smoke-svahy2.js`. Známé: jeden schod zůstává u zídky ve Znojmě (dělá ho generátor města).
 - **Nová uvítací obrazovka (0.270):** `intro.webp` skládá `tools/uvod.js` z modelů hry (parník, nákladní auto, autobus, auto, vlak, letadlo), ukazatel načítání je nízký proužek.
 - **Suchdol a Třeboň v rovině (0.269):** rovná plocha města se při zvedání břehů zvedá vždy celá (`raiseWhole` v `generation.js`), samostatné rybníky se zvednou s krajinou (`raisePonds` v `hraze.js`). Hlídá to `smoke-mapask.js`. Jen pro nové hry.
 - **Nová ikona (0.268):** `icon.svg` (vlastní kresba v sépiových odstínech: lokomotiva, náklaďák, loď, dvouplošník, věže Prahy). Pro Google Play bude potřeba ještě převod do PNG 512 × 512.
