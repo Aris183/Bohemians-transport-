@@ -28,7 +28,7 @@ export function signalTip(plan) { return plan.ok ? '<b>' + plan.msg + '</b>' + (
 const buf = new Buf(2048); let ghost = null, mat = null;
 export function signalGhost(plan) {   // plan = null: uklidit
   if (ghost) { S3.scene.remove(ghost); ghost.geometry.dispose(); ghost = null; } if (!plan || !plan.ok || plan.remove) return; const b = buf.reset(), k = Math.max(1, Math.min(3, S3.rig.d / 130));   // z výšky větší šipky
-  for (const s of plan.list) { const list = signalSpots({ x: s.x, y: s.y, type: s.type, dir: s.dir }); for (const p of list) { if (!s.same) signalModel(b, p, s); arrow(b, p, (list.length > 1 ? 0.8 : 1.35) * k, 1.5, 0, 0.75, s.same ? '#c9d2d6' : '#ffffff', '#12351a'); } }   // velká šipka přímo na koleji
+  for (const s of plan.list) { const list = signalSpots({ x: s.x, y: s.y, type: s.type, dir: s.dir }); for (const p of list) { if (!s.same) signalModel(b, p, s, true); arrow(b, p, (list.length > 1 ? 0.8 : 1.35) * k, 1.5, 0, 0.75, s.same ? '#c9d2d6' : '#ffffff', '#12351a'); } }   // velká šipka přímo na koleji
   mat = mat || new MeshLambertMaterial({ vertexColors: true, emissive: '#333333' }); ghost = new Mesh(b.geometry(), mat); ghost.frustumCulled = false; ghost.renderOrder = 6; S3.scene.add(ghost);
 }
 

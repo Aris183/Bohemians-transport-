@@ -2,6 +2,9 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.295', d: '2. 1. 2027', name: 'Ramenová návěstidla', items: [
+    'Do roku 1959 stojí u trati <b>mechanická ramenová návěstidla</b>: rameno vodorovně znamená stůj, zvednuté volno. Od roku 1960 jsou světelná. Pravidla semaforů se nemění.',
+  ] },
   { v: '0.294', d: '2. 1. 2027', name: 'Hbitější řízení a skoky', items: [
     '<b>Osobní auta z garáže</b> teď zatáčejí mnohem ochotněji, náklaďáky a autobusy o něco.',
     'Osobní auto v rychlosti na hraně kopce nebo za nájezdem <b>vyskočí</b>. Dopad ho nepoškodí a ve vzduchu se nedá zatáčet ani brzdit.',
