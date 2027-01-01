@@ -1,6 +1,6 @@
 # Návrh: kapitola 3 – Velké stavby (1949–1968)
 
-**Stav: schváleno 28. 12. 2026** (konec 1968 se zprávou o srpnu, viditelné staveniště hrází, odměna Škoda Felicia). Nic z toho zatím není ve hře, začne se ukázkou v Testovacím světě. Navazuje na `NAVRH-kapitola2.md`; 2. kapitola končí 1. listopadu 1949.
+**Stav: schváleno 28. 12. 2026** (konec 1968 se zprávou o srpnu, viditelné staveniště hrází, odměna Škoda Felicia). Hotovo: hluboká údolí (0.285) a krok 1, tedy úkoly 1–3 (0.286). Navazuje na `NAVRH-kapitola2.md`; 2. kapitola končí 1. listopadu 1949.
 
 ## O čem kapitola je
 Hráč je pořád dopravce. Země staví přehrady, hutě a sídliště a všude chybí materiál. Kdo ho doveze včas, je u toho, když stavba vyroste.
@@ -42,8 +42,11 @@ Doba nebyla jen budování. Nabízím krátké věcné zprávy se zdrojem, bez h
 | Nová huť v Ostravě: první výkop asi 1949, první vysoká pec slavnostně zapálena 1. ledna 1952 | [CNN Prima](https://cnn.iprima.cz/reportaz-idealy-i-chlast-hut-liberty-konci-tabor-budovatelu-prvni-stavby-socialismu-stoji-443420), [Liberty](https://libertysteelgroup.com/cz/news/the-ostrava-mill-turns-70-years-old/?lang=en). Část závodu vznikla už za okupace ([Forbes](https://forbes.cz/pad-oceloveho-mesta-bylo-goringovo-i-gottwaldovo-umira-jako-liberty/)) |
 | Havířov městem v prosinci 1955 | výsledek hledání, před použitím otevřít zdroj |
 | Bujanovský tunel na Trati družby otevřen 13. září 1955 | [TASR](https://www.teraz.sk/slovensko/pred-70-rokmi-prerazili-bujanovsky-zel/695668-clanok.html), jen pro mapu Československa |
+| Nová huť, upřesnění: pec slavnostně zapálena 1. 1. 1952, první železo až v říjnu 1952 | [CNN Prima](https://cnn.iprima.cz/reportaz-idealy-i-chlast-hut-liberty-konci-tabor-budovatelu-prvni-stavby-socialismu-stoji-443420), ověřeno znovu 1. 1. 2027 |
+| Havířov: městská práva 4. 12. 1955, jméno ze soutěže (mezi návrhy i Gottwaldův Horníkov), pro horníky z okolních dolů. Rok soutěže se liší (1955 i 1956), proto ve hře není | [ČT24](https://ct24.ceskatelevize.cz/domaci/1630732-havirov-ma-sedesat-let-mohl-byt-take-gottwalduv-hornikov), [Polar](https://polar.cz/zpravy/overwrite-docx/11000052018) |
+| Měnová reforma 1. 6. 1953: do 300 Kčs 5 : 1, zbytek hotovosti 50 : 1, konec lístků | [ČT24](https://ct24.ceskatelevize.cz/clanek/archiv/menova-reforma-150334), [Seznam Zprávy](https://www.seznamzpravy.cz/clanek/magazin-historie-menova-reforma-1953-277709), [ÚPN](https://www.upn.gov.sk/data/files/upn_letak_menova_reforma_SK_verzia.pdf) |
 | Elektrifikace hlavních tratí (roky a úseky) | **neověřeno**, hledání nic nedalo |
-| Měnová reforma 1953, srpen 1968, přesný konec páry | **zatím nehledáno** |
+| Srpen 1968, přesný konec páry | **zatím nehledáno** |
 
 Zdroje jsou z výsledků vyhledávání, celé články jsem neotevřel. Před napsáním textů do hry se každý údaj ověří znovu.
 

@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.286', d: '1. 1. 2027', name: 'Příběh: Velké stavby, první část', items: [
+    '<b>Třetí kapitola</b> začíná v listopadu 1949. Naváže na dokončenou druhou, nebo ji pustíš z menu: Nová hra → Příběh.',
+    'První tři úkoly: <b>nová huť u Ostravy</b>, uhlí pro její pece a <b>byty pro horníky</b>. Huť i domy rostou přímo z materiálu, který dovezeš.',
+    'Přehrady, dráha a autobusy přibudou v dalších verzích.',
+  ] },
   { v: '0.285', d: '1. 1. 2027', name: 'Údolí, která zaplaví přehrada', items: [
     'Na nové mapě <b>Česka</b> a <b>Československa</b> teče Vltava u Slap, Orlíku a Lipna <b>dole v údolí mezi skalami</b>. Přehrada ho zaplaví až ve svém roce.',
     'Voda pak <b>180 dní pomalu stoupá</b> a <b>zničí všechno, co v údolí zůstane</b>. Zpráva přijde dva roky, rok a 60 dní předem.',

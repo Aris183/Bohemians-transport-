@@ -11,6 +11,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ### Menu a nastavení
 - **Jednotné okno Nastavení a kratší pauza (0.264):** `src/settingsui.js`, `settings.css`. 
 - **Hlavní menu a Nová hra (0.265):** Příběh jen na Československu (období se odemykají dohráním), Volná hra s mapou Náhodná / Česko / Československo. 
+- **Příběh, kapitola 3 Velké stavby, první část (0.286):** *hotovo* start z menu i navázání, ocel, uhlí a byty (`budovani.js`, test `smoke-kapitola3.js`). *Zbývá:* přehrady se staveništěm (úkoly 4–7), dráha a autobusy (8–10), závěr 1968 a odměna. Kapitola zatím nekončí.
 - **Hluboká údolí přehrad (0.285, první krok kapitoly 3):** *hotovo* Slapy, Orlík a Lipno na nových mapách a ukázka v Testovacím světě (`udoli.js`, `valley3d.js`, test `smoke-udoli.js`). *Známé:* ostatní přehrady mají údolí mělké; staré hry se nemění; záložní 2D pohled skály nekreslí.
 - **Méně čtení (0.284):** krátká věta u nástroje a ⓘ (`lab/world3d/tips3.js`), kratší hlášení, test `smoke-popisky.js`.
 - **Výuka (0.283):** `lab/world3d/vyuka3d.js`, osm kroků k první autobusové lince, test `smoke-vyuka.js`. Další lekce (uhlí, vlak, semafory) zatím ne.

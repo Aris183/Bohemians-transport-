@@ -35,7 +35,7 @@ export function warNews() {
   while (s.said < NEWS.length && dayAt(...NEWS[s.said][0]) <= state.day) { const n = NEWS[s.said++]; if (!n[3] || state.towns.some(t => t.name === n[3])) out.push({ head: n[1], text: n[2] }); } return out;   // n[3] = město, bez kterého zpráva nedává smysl
 }
 // Do města se něco dovezlo (volá growth.js u každé dodávky hráče).
-export function warGet(town, cargo, n) { if (!inWar()) return; const s = story(), g = s.got || (s.got = {}), k = town + ':' + cargo; g[k] = Math.round(((g[k] || 0) + n) * 100) / 100; }
+export function warGet(town, cargo, n) { const s = story(); if (!s || !(s.ch > 1)) return; const g = s.got || (s.got = {}), k = town + ':' + cargo; g[k] = Math.round(((g[k] || 0) + n) * 100) / 100; }
 export const warGot = (town, cargo) => { const s = story(); return Math.floor(((s && s.got) || {})[town + ':' + cargo] || 0); };
 
 // ---- zatemnění a dřevoplyn (data jsou pravidlo hry, ne doložené předpisy) ----
