@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.282', d: '1. 1. 2027', name: 'Silničáři v zimě', items: [
+    'Když leží sníh, jezdí po silnicích kolem tebe <b>sypače s pluhem</b>. Podoba se mění podle doby.',
+    'Nic nestojí a nikoho nezdržují: před tvými auty uhnou ke krajnici.',
+  ] },
   { v: '0.281', d: '1. 1. 2027', name: 'Lednice a Valtice', items: [
     'V nové hře na mapě <b>Česka</b> a <b>Československa</b> přibyl <b>zámek Valtice</b>. Jezdí k němu turisté jako na ostatní hrady a zámky.',
     'Mezi Lednicí a Valticemi jsou tři <b>rybníky</b>, <b>Janohrad</b>, <b>Rendez-vous</b> a <b>kolonáda na Reistně</b>.',
