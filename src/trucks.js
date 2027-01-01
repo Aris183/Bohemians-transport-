@@ -27,7 +27,9 @@ import { driveSpeed } from './motion.js';
 import { liftHolds, nearBridge } from './lift.js';
 import { rememberStop, inherit } from './stopheir.js';
 import { notePickup } from './stoprating.js';
-import { isShip, sail, settleShip, moorShip, launchShip, waterPath, portStation, portLinks, shipProblem, anchorSpot } from './ships.js';
+import { orderAhead, portAhead, seaRoute, passBuoys, isBuoy, orderBuoy } from './bojky.js';
+import { NO_YARD, foulShip, homeWord, shipHome, yardFor } from './lodenice.js';
+import { isShip, sail, settleShip, moorShip, launchShip, waterPath, dockOf, portLinks, shipProblem, anchorSpot } from './ships.js';
 import { isEv, evModel, drain, evForce, wantsCharge, plugIn, parkText, driveNote, depotPower, depotFix } from './ebus.js';
 import { roadGrip } from './weather.js';
 import { dropJob } from './jobs.js';
@@ -224,12 +226,12 @@ export function fireSale() {
 // Zelená vlaječka: auto vyjede z depa podle své trasy.
 export function dispatchTruck(k) {
   resolveOrders(k); if (noTrip(k)) return vehName(k) + ' nemá trasu. Přidej aspoň dvě zastávky.'; const plane = flies(k), bad = isHeli(k) ? heliProblem(k) : plane && planeProblem(k), free = !plane && !isShip(k) && !hasRoute(k);   // bez trasy: letadlo a vrtulník jen vyjede na stání, ostatní jezdí volně (roamStep)
-  const wet = isShip(k) && shipReady(k); if (wet && !portStation(k.home)) return wet;
+  const wet = isShip(k) && shipReady(k); if (wet && !shipHome(k.home)) return wet;
   if (free && !(isElectric(k) && unpowered(k.home.x, k.home.y)) && !roamSpots(k, k.home.x, k.home.y, 1).length) return isTrain(k) ? isElectric(k) ? 'Z depa nevede kolej s trolejí. Polož před vrata kolej a trolej.' : 'Z depa nevede kolej. Polož ji před vrata.' : 'Z depa nevede silnice. Postav ji před vrata.';
   if (k.firstOut == null) k.firstOut = state.day;   // od prvního výjezdu se vozidlu snižuje hodnota
   k.recharge = false; delete k.auto; delete k.lostBack; delete k.drive; delete k.back; k.out = true; if (isTrain(k)) setTrail(k, []); k.returning = false; k.resv = null; k.path = []; k.wait = 0; k.noRoute = false; k.at = null; state.hudDirty = true; state.redraw = true;
   k.noPower = isElectric(k) && unpowered(k.home.x, k.home.y); if (k.noPower) return vehName(k) + ' ' + waitText(k) + '.';
-  if (isShip(k)) { launchShip(k, portStation(k.home)); return vehName(k) + ' vyplouvá z přístavu' + (wet ? ' a zakotví opodál. ' + wet : '.'); }
+  if (isShip(k)) { launchShip(k, shipHome(k.home)); return vehName(k) + ' vyplouvá z ' + homeWord(k.home) + (wet ? ' a zakotví opodál. ' + wet : '.'); }
   return vehName(k) + (bad ? (isHeli(k) ? ' vyjíždí na plochu' : ' vyjíždí na stání') + ', ale nevzlétne. ' + bad : plane ? ' vyjíždí z hangáru.' : free ? ' vyjíždí z depa a jezdí volně, protože nemá trasu.' : gapOf(k) ? ' nemá cestu' + gapText(gapOf(k)) : ' vyjíždí z depa.');
 }
 // Přerušení na cestě vozidla k cíli (routegap.js); null = cesta vede, nebo vozidlo nejezdí po silnici ani po kolejích.
@@ -238,13 +240,13 @@ export const gapOf = k => isShip(k) || flies(k) ? null : routeGap(k, k.returning
 export function recallTruck(k) {
   if (!k.out || k.sink) return '';
   k.returning = true; k.service = false; k.chg = false; k.path = k.path.slice(0, 1); k.wait = 0; k.noRoute = false; k.noPower = false; state.hudDirty = true; newGoal(k);
-  return vehName(k) + (isShip(k) ? ' se vrací do svého přístavu.' : flies(k) ? ' se vrací do hangáru.' : ' se vrací do depa.');
+  return vehName(k) + (isShip(k) ? ' se vrací do ' + homeWord(k.home) + '.' : flies(k) ? ' se vrací do hangáru.' : ' se vrací do depa.');
 }
 // Pošle auto do servisu v jeho depu; po opravě pokračuje v trase.
 export function sendToService(k) {
-  if (!k.out || k.returning || k.sink) return '';
+  if (!k.out || k.returning || k.sink) return ''; if (isShip(k) && !yardFor(k)) return NO_YARD;
   k.service = true; k.chg = false; k.path = k.path.slice(0, 1); k.wait = 0; k.noRoute = false; state.hudDirty = true; newGoal(k);
-  return vehName(k) + ' jede do servisu (' + COST.service + ' ' + czk() + ').';
+  return vehName(k) + (isShip(k) ? ' pluje do loděnice (' : ' jede do servisu (') + COST.service + ' ' + czk() + ').';
 }
 // Servis v depu: oprava na 100 %.
 function repairTruck(k) {
@@ -257,7 +259,7 @@ export function dailyTrucks() {
   tripDaily();   // vozidla se smazanou trasou uklidí do depa (notrip.js)
   const rule = wearRule();   // četnost poruch z Nastavení (upkeep.js)
   state.trucks.forEach(k => {
-    if (!k.out || k.fun || flies(k) || isShip(k)) return;   // letadla a vrtulníky a lodě se neopotřebují a nerozbíjejí
+    if (!k.out || k.fun || flies(k)) return; if (isShip(k)) return foulShip(k, rule.wear);   // letadla a vrtulníky se neopotřebují, lodi jen obrůstá trup (lodenice.js)
     const f = isOld(k) ? OLD_FACTOR : 1;
     k.cond = Math.max(0, (k.cond ?? 100) - rule.wear * f);
     const bad = 1 - k.cond / 100;
@@ -303,7 +305,7 @@ export function fitAct(k, i) {
 }
 export function resolveOrders(k) {
   const o = ordersOf(k), fresh = k.firstOut == null && !k.lost && !k.own && k.noTrip == null, road = fresh && o.length < 2 && !isTrain(k) && !isShip(k) && !flies(k);   // trasu hra navrhne jen novému vozidlu, které hráč ještě neupravil; po zbourání zastávky ji určí hráč. road: jen zastávky, kam vede z depa silnice (firstroute.js)
-  for (let i = o.length - 1; i >= 0; i--) if (o[i].dep ? isShip(k) || flies(k) : !stationById(o[i].id)) { o.splice(i, 1); if ((k.oi || 0) > i) k.oi--; }   // zbouraná zastávka z příkazů zmizí
+  for (let i = o.length - 1; i >= 0; i--) if (isBuoy(o[i]) ? !isShip(k) || !orderBuoy(o[i]) : o[i].dep ? flies(k) : !stationById(o[i].id)) { o.splice(i, 1); if ((k.oi || 0) > i) k.oi--; }   // zbouraná zastávka z příkazů zmizí
   if (isTrain(k)) { if (!o.length && fresh) autoRoute(k); }
   else if (road) { reachOrder(k, orderList(k, 'from'), orderList(k, 'to')).forEach(s => o.push({ id: s.id, full: false })); o.forEach((q, i) => fitAct(k, i)); }
   else if (fresh) {
@@ -744,7 +746,7 @@ function depotOrder(k) {
   const o = curOrder(k); if (!o || !o.dep || k.returning || k.service || k.back || k.drive || !hasRoute(k)) return;
   if (!(k.skipService > state.day) && (o.dep === 'always' || (k.cond ?? 100) < ORDER_SERVICE)) k.service = true; else advance(k);
 }
-const depotDone = k => { if ((curOrder(k) || {}).dep) advance(k); };
+const depotDone = k => { if ((curOrder(k) || {}).dep && !isBuoy(curOrder(k))) advance(k); };
 // Vozidlo stojí na zastávce svého příkazu: nakládka, vykládka, překládka.
 // Auto k čeká na zastávce st na zboží a jiné sem veze náklad, ale nemá kam zajet: k uvolní místo, objede kousek silnice a zařadí se znovu (příkaz se nemění). Jinak by třeba auta na ocel nepustila k huti rudu a uhlí.
 const DETOUR = 7, brings = (w, st) => w.out && w.load > 0 && !isTrain(w) && !isPlane(w) && !isHeli(w) && !isShip(w) && !isPax(w) && !toSource(w) && (curOrder(w) || {}).id === st.id;
@@ -769,56 +771,61 @@ function serveStop(k, st) {
 export const shipModel = pax => newestIn(currentYear(), pax ? 'shipPax' : 'ship');   // co se dnes prodává
 // Koupí loď v přístavu d: cargo = druh zboží, nebo 'pax' (osobní loď).
 export function buyShip(d, cargo) {
-  const st = d && d.port && portStation(d), pax = cargo === 'pax', m = shipModel(pax);
-  if (!st) return 'Loď koupíš v <b>přístavu</b>.';
+  const st = d && d.port && shipHome(d), pax = cargo === 'pax', m = shipModel(pax);
+  if (!st) return 'Loď koupíš v <b>loděnici</b> nebo v <b>přístavu</b>.';
   if (!m) return 'Takovou loď ještě nikdo nestaví.';
   const price = modelPrice(m); if (state.money < price) return 'Loď stojí ' + price + ' ' + czk() + ', nemáš dost peněz.';
   spend(price, d.x, d.y, false, 'vehicles');
   const k = { id: state.nextTruckId++, type: pax ? 'bus' : 'truck', ship: true, model: m.id, cargo: pax ? null : cargo, x: st.dock.x, y: st.dock.y, hd: 0, path: [], orders: [], oi: 0, load: 0, wait: 0, face: 0,
     out: false, returning: false, home: { x: d.x, y: d.y }, built: state.day, price, v: 0, odo: 0, driven: 0, earned: 0, costs: 0, cond: 100, broken: 0, breaks: 0, service: false };
   resolveOrders(k); state.trucks.push(k); const bad = shipReady(k);
-  return '<b>' + vehName(k) + '</b> (' + m.name + ') koupena a kotví v přístavu. ' + (bad || 'Trasa: <b>' + ordersOf(k).map(o => stationById(o.id).name).join(' → ') + '</b> (jde změnit). Pošli ji na cestu.');
+  return '<b>' + vehName(k) + '</b> (' + m.name + ') koupena a kotví v ' + (st.yard ? 'loděnici' : 'přístavu') + '. ' + (bad || 'Trasa: <b>' + ordersOf(k).map(o => stationById(o.id).name).join(' → ') + '</b> (jde změnit). Pošli ji na cestu.');
 }
 // Proč loď nemůže vyplout (null = může).
 export function shipReady(k) {
-  if (!portStation(k.home)) return 'Přístav téhle lodi už nestojí.';
-  const o = ordersOf(k).map(q => stationById(q.id)).filter(Boolean); if (o.length < 2) return 'Postav druhý přístav na stejné vodě a nastav lodi trasu.';
-  return shipProblem(o) || shipProblem([portStation(k.home), ...o]);
+  if (!shipHome(k.home)) return 'Přístav nebo loděnice téhle lodi už nestojí.';
+  const o = ordersOf(k).map(q => stationById(q.id)).filter(Boolean); if (o.length < 2) return 'Postav dva přístavy na stejné vodě a nastav lodi trasu.';
+  return shipProblem(o) || shipProblem([shipHome(k.home), ...o]);
 }
 function shipStatus(k) {
-  const st = curStop(k), what = isBus(k) ? (k.load || 0) + ' ' + people(k.load || 0) : cargoName(k) + ' ' + (k.load || 0) + '/' + capOf(k), here = st && k.moor === st.id && !k.path.length;
+  const st = portAhead(k), what = isBus(k) ? (k.load || 0) + ' ' + people(k.load || 0) : cargoName(k) + ' ' + (k.load || 0) + '/' + capOf(k), here = st && k.moor === st.id && !k.path.length;
   if (noTrip(k)) return '🕓 čeká na trasu';
-  if (!k.out) return '🔴 kotví v přístavu' + (k.lost ? ' (chybí jí přístav)' : '');
+  if (!k.out) return '🔴 kotví v ' + (homeWord(k.home) === 'loděnice' ? 'loděnici' : 'přístavu') + (k.lost ? ' (chybí jí přístav)' : '');
   if (k.noRoute) return '<b>nemá kudy plout</b> – přístavy nespojuje voda';
   if (k.lift === 2 && !k.v) return lockBusy(k) ? '⚓ proplouvá zdymadlem' : '⚓ čeká u zdymadla';
   if (k.lift && !k.v) return '⚓ čeká, až se zvedne most';
   if (k.anchor && !k.v) return '⚓ čeká na místo u mola';
   if ((k.queue || 0) > 0 && !k.v) return '⚓ čeká za jinou lodí';
-  if (k.returning) return '🔴 vrací se do svého přístavu';
+  if (k.service) return '🔧 pluje do loděnice'; if (k.returning) return '🔴 vrací se do ' + homeWord(k.home);
   if (!hasRoute(k)) return k.berth && !k.path.length ? '⚓ kotví, nemá trasu' : '🧭 pluje zakotvit, nemá trasu';
   return !st ? 'čeká na přístavy' : here ? 'u mola ' + st.name + ': ' + (isBus(k) ? 'nastupují lidé (' + (k.load || 0) + '/' + capOf(k) + ')' : (toSource(k) ? 'nakládá ' : 'vykládá ') + what) : 'pluje → ' + st.name + ' (' + (k.load ? what : 'prázdná') + ')';
 }
 // Jeden krok lodi.
 function stepShip(k) {
-  const home = portStation(k.home), target = k.returning ? home : curStop(k);
-  if (k.path.length) { sail(k, modelOf(k), target && target.port ? target : null); return; }
-  k.v = 0; const here = state.stations.find(s => s.port && s.dock.x === k.x && s.dock.y === k.y); if (here) { moorShip(k, here); settleShip(k, here); }
+  passBuoys(k); const home = shipHome(k.home), ask = orderAhead(k), target = k.returning ? home : k.service || ask && ask.dep ? yardFor(k) : portAhead(k);
+  if (k.path.length) { sail(k, modelOf(k), target || null); return; }
+  k.v = 0; const here = dockOf(k.x, k.y); if (here) { moorShip(k, here); settleShip(k, here); }
   if (k.wait > 0) { k.wait--; return; }
   if (!k.returning) resolveOrders(k);
-  if (!k.returning && !hasRoute(k)) {   // bez trasy jen odpluje stranou a kotví u břehu, ať nezabírá molo
+  if (!k.returning && !k.service && (k.cond ?? 100) < SERVICE_AT && !(k.skipService > state.day) && yardFor(k)) k.service = true;   // zarostlá loď zajede do loděnice sama
+  if (!isBuoy(curOrder(k))) depotOrder(k);
+  if (!k.returning && !k.service && !hasRoute(k)) {   // bez trasy jen odpluje stranou a kotví u břehu, ať nezabírá molo
     if (k.berth && k.moor && nearBridge(k.berth.x, k.berth.y)) { const a = anchorSpot(k); if (a && !nearBridge(a.x, a.y)) delete k.berth; }   // u nového mostu nekotví
     const b = k.berth; if (b && Math.hypot(k.x - b.x, k.y - b.y) < 1e-3) { k.moor = 'kotva'; const l = b.land, f = (v, w) => v + Math.max(-0.012, Math.min(0.012, w - v)); k.ox = f(k.ox || 0, l[0] * 0.22); k.oy = f(k.oy || 0, l[1] * 0.22); return; }
     const a = anchorSpot(k), p = a && waterPath(Math.round(k.x), Math.round(k.y), a.x, a.y); if (p && p.length) { k.berth = a; k.path = p; } else k.wait = 40; return;
   }
   delete k.berth;
-  const st = k.returning ? home : curStop(k); if (!st || !st.port) { k.wait = 20; return; }
-  if (here === st) {
+  const st = k.returning ? home : k.service ? yardFor(k) : portAhead(k), leg = !k.returning && !k.service && isBuoy(curOrder(k)) && (orderAhead(k) || {}).dep;   // leg: za bójkami je servis, zatím jen k nim
+  if (k.service && !k.returning && !st) { k.service = false; k.skipService = state.day + 30; delete k.swap; depotDone(k); return; }   // loděnice zmizela
+  if (!leg && (!st || !st.port)) { k.wait = 20; return; }
+  if (!leg && here === st && !isBuoy(k.returning || k.service ? null : curOrder(k))) {
     k.noRoute = false;
+    if (st.yard) { if (k.swap) swapNow(k); repairTruck(k); if (!k.returning) { k.service = false; depotDone(k); k.wait = 40; return; } }
     if (!k.returning) return serveStop(k, st);
     if (isPax(k)) k.load = 0;
     k.at = null; k.moor = null; k.out = false; k.returning = false; state.hudDirty = true; state.redraw = true; return;
   }
-  const p = waterPath(Math.round(k.x), Math.round(k.y), st.dock.x, st.dock.y); k.noRoute = !p; if (p) k.path = p.length ? p : [{ x: st.dock.x, y: st.dock.y }]; else k.wait = 40;   // prázdná cesta = loď je na poli doku, jen ne přesně uprostřed
+  const p = seaRoute(k, leg ? null : st.dock); k.noRoute = !p; if (p) k.path = p.length || leg ? p : [{ x: st.dock.x, y: st.dock.y }]; else k.wait = 40;   // prázdná cesta = loď je na poli doku, jen ne přesně uprostřed
 }
 // ---- trasa vozidla (pole od polohy k cíli) ----
 const isAt = (o, q) => !!q && ((q.x === o.x && q.y === o.y) || (!!o.more && o.more.some(p => p.x === q.x && p.y === q.y))), inBld = o => (x, y) => isAt(o, state.org[y][x]);   // pole patří budově (depu, zastávce) o

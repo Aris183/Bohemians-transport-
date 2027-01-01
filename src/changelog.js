@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.273', d: '1. 1. 2027', name: 'Bójky a loděnice', items: [
+    '<b>Bójky</b> (Lety, lodě): postav je na vodu a klepnutím přidej lodi do trasy. Loď jimi jen propluje, takže si určíš, kudy popluje.',
+    '<b>Loděnice</b>: depo pro lodě na břehu. Lodě tu koupíš, opravíš a vyměníš za novější. Přístav je prodává dál.',
+    'Opotřebená loď plave pomaleji. Když má na své vodě loděnici, zajede na opravu sama.',
+  ] },
   { v: '0.272', d: '1. 1. 2027', name: 'Úsporná okna a jména podle měst', items: [
     'Okno zastávky, města, podniku, depa i vozidla ukazuje jen to hlavní: ikony, počty a proužek hodnocení. Vysvětlivky jsou pod <b>ⓘ</b>.',
     'U zastávky vidíš, kolik lidí chce do kterého města a co se tu <b>přijímá a nabízí</b>.',

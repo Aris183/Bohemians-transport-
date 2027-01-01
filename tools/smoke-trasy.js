@@ -31,7 +31,8 @@ const { chromium } = require('playwright'); const URL0 = 'http://localhost:8765'
   }));
   await part('loď, letadlo, vrtulník', () => test((ok, info) => {
     const go = (k, name, moving, there) => { if (!k) return ok(false, name + ' chybí'); k.out = false; T.dispatchTruck(k); ok(T.hasRoute(k), name + ' nemá trasu'); ok(steps(30000, () => moving(k)) < 30000, name + ' nevyrazil: ' + plain(T.truckStatus(k))); const to = k.oi, x = k.x, y = k.y; O.skipTo(k); ok(k.oi !== to, name + ': cíl se nezměnil'); const want = T.curStop(k), n = steps(30000, () => there(k, want)); ok(n < 30000, name + ' nedorazil do nového cíle: ' + plain(T.truckStatus(k))); info[name] = n; steps(4000); ok(k.v > 0 || k.oi !== want, name + ' dál nejede'); k.out = false; };
-    go(S.trucks.find(k => k.ship && k.cargo), 'loď', k => k.path.length > 4 && k.v > 0 && !k.moor, (k, s) => k.moor === s.id);
+    const ship = S.trucks.find(k => k.ship && k.cargo); ship.orders = ship.orders.filter(o => o.id !== undefined);   // bójky zkouší smoke-bojky.js
+    go(ship, 'loď', k => k.path.length > 4 && k.v > 0 && !k.moor, (k, s) => k.moor === s.id);
     go(S.trucks.find(k => k.air && !k.big), 'letadlo', k => k.ph === 'cruise' && k.z > 1, (k, s) => k.ph === 'stand' && k.apt === s.id);
     go(S.trucks.find(k => k.heli), 'vrtulník', k => k.ph === 'cruise' && k.z > 1, (k, s) => k.ph === 'stand' && k.apt === s.id);
   }));

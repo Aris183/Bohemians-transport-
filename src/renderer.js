@@ -612,7 +612,7 @@ function drawBuilding0(code, ox, oy) {
   else if (code === B.RDEPOT) drawRailDepot(ox, oy);
   else if (code === B.HELIPORT) heliportBuildings(PW, ox, oy, now);
   else if (isAirport(code)) { if (!built(code, ox, oy)) airportBuildings(PW, ox, oy, code === B.AIRPORT_L, now); }
-  else if (code === B.PORT) drawPort(ox, oy);
+  else if (code === B.PORT || code === B.YARD) drawPort(ox, oy);
   else if (code === B.SUBST) { if (!built(code, ox, oy)) drawSubst(PW, ox, oy); }
   else if (code === B.EXPORT) { if (!built(code, ox, oy)) drawExport(PW, ox, oy); }
   else if (code === B.WIND) drawWind(PW, ox, oy, now);

@@ -29,7 +29,7 @@ const { chromium } = require('playwright'), OUT = process.argv[2], bad = [], ok 
       for (const y of [40, 41]) for (let x = 6; x < 58; x++) { S.road[y][x] = 0; S.way[y][x] = 0; } SVET.world.reset(); return o;
     });
     ok(r.tam === 40 && r.zpet === null, 'po směru ano, proti ne', [r.tam, r.zpet]); ok(r.kriz === 20 && r.vjezd[0] === 30 && r.vjezd[1] === null, 'křížit a odbočit po směru jde', [r.kriz, r.vjezd]); ok(r.zruseno === 40, 'klepnutím zase obousměrná', r.zruseno);
-    ok(r.ulozeno === null && r.ver === 57 && r.stara[1] === 40, 'uložení, načtení a starší hra', [r.ulozeno, r.ver, r.stara]); ok(r.bourani === 0, 'po zbourání směr nezůstane'); ok(r.jedno[1] && r.jedno[0] < r.obous[0], 'na jednosměrce rychlé auto předjede a dojede dřív', [r.fast, r.obous, r.jedno]);
+    ok(r.ulozeno === null && r.ver === 58 && r.stara[1] === 40, 'uložení, načtení a starší hra', [r.ulozeno, r.ver, r.stara]); ok(r.bourani === 0, 'po zbourání směr nezůstane'); ok(r.jedno[1] && r.jedno[0] < r.obous[0], 'na jednosměrce rychlé auto předjede a dojede dřív', [r.fast, r.obous, r.jedno]);
     // ovládání dotykem
     const cdp = await c.newCDPSession(p), T = (type, l) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: l.map(([x, y]) => ({ x, y })) });
     const at = (x, y) => p.evaluate(async ([x, y]) => { const { project } = await import('/lab/world3d/main.js'), { M, groundY } = await import('/lab/world3d/land.js'), o = project((x + 0.5) * M, groundY(x + 0.5, y + 0.5), (y + 0.5) * M, {}); return [o.x, o.y]; }, [x, y]);

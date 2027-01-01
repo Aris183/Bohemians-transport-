@@ -311,11 +311,13 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
 ### Lodě a přístavy
 - **Přístav** (menu Lodě): 2×2 pole rovné trávy u hladiny, přímo u vody s aspoň 12 spojenými poli. Klepnutí na břeh nebo do vody najde nejbližší vhodné místo, ↻ změní stranu k vodě. V `state.stations` je to stanice `kind: 'rail'` s příznakem `port` (`face` = strana k vodě, `dock` = pole, kde loď stojí), takže výroba, cestující i pošta fungují jako u nádraží. V `state.depots` je zároveň loděnice.
 - **Loď** je `type: 'truck'` nebo `'bus'` s příznakem `ship`. Zboží nakládá a vykládá u podniků do 3 polí. Kde podnik není, nastaví hra příkaz „složit do skladu“ / „naložit ze skladu“ sama (`o.via`), protože přístav sdílí sklad se zastávkami a nádražími do 3 polí (`portLinks`).
-- **Plavba:** A* osmi směry po vodě (`waterPath`), pod mosty jen kolmo a tam, kde se loď vejde nebo kde se most zvedne (`lift.js`), u břehu je pole dražší. Loď se drží vpravo, takže se v úzké řece minou dvě. U mola stojí nejvýš 2, další čekají nejdéle `SHIP.patience` kroků a pak proplují, aby se nic nezablokovalo natrvalo. Lodě se nerozbíjejí a pohled z kabiny nemají.
+- **Plavba:** A* osmi směry po vodě (`waterPath`), pod mosty jen kolmo a tam, kde se loď vejde nebo kde se most zvedne (`lift.js`), u břehu je pole dražší. Loď se drží vpravo, takže se v úzké řece minou dvě. U mola stojí nejvýš 2, další čekají nejdéle `SHIP.patience` kroků a pak proplují, aby se nic nezablokovalo natrvalo. Lodě se neporouchají, jen jim obrůstá trup (`hullPace`, nejvýš `SHIP.foul` pomaleji), a pohled z kabiny nemají.
 - **Bez trasy** loď odpluje od mola a zakotví u břehu (`anchorSpot`). **Údržba** přístavu je `SHIP.upkeep` (stejné jednotky jako letiště, `portUpkeep` v `airecon.js`) a účtuje se mezi infrastrukturu. Lodě nejdou řídit z kabiny.
 - **Řeka:** nová mapa má řeku přes celou délku (kromě volby Voda „Skoro žádná“) (od 192 polí i přítok napříč) s rovnou nivou pro přístavy (`rivers()` v `generation.js`). Staré uložené mapy se nemění, tam záleží na jezerech.
 - **Modely** (`kind: 'ship'` a `'shipPax'` v `eras.js`) mají v poli `look` podobu ze `shipart.js` (2D) a `boat3d.js` (3D). Ve 3D se tlačná souprava ohýbá v kloubech a drží ji lana, parníky před mostem sklápějí komín, kolesa se točí a za lodí zůstává brázda (`lab/world3d/boats3d.js`). Ekonomiku lodí změří `node tools/measure-economy.js 8765 3`.
-- Test: `tools/smoke-ships.js`.
+- **Bójky (`bojky.js`, 3D `lab/world3d/buoys3d.js`):** Lety, lodě → Bójka, klepnutí na vodu. `state.buoys = [{ id, x, y, size }]`. V trase je to příkaz `{ dep: 'bojka', b: id }`: co přeskakuje příkazy, které nejsou zastávka (`dep`), přeskočí i ji. `seaRoute` spojí cestu přes bójky až k přístavu do jednoho celku, takže loď u bójky nebrzdí; `passBuoys` posune příkaz, jakmile je blíž než 0,8 pole. Bójku vybereš klepnutím při výběru zastávek trasy. Zbouraná nebo zasypaná zmizí ze všech tras.
+- **Loděnice (`lodenice.js`, tvar `lodenice3d.js`):** Lety, lodě → Loděnice, 2×2 na břehu s dokem na vodě (`B.YARD`, místo hledá `portSpot`). Je to depo `{ port, yard, face, dock, id, name }` bez stanice, `shipHome` najde domov lodi v přístavu i v loděnici. Nákup, servis (sám pod `SERVICE_AT`, nebo příkazem) a výměna (`swap.js`) fungují v nejbližší loděnici na stejné vodě (`yardFor`). Přístavy prodávají lodě dál. Uložení VERSION 58.
+- Testy: `tools/smoke-ships.js`, `tools/smoke-bojky.js` (s cestou ke snímku zkouší 3D svět).
 
 ### Test 3D (`lab/`)
 - Z úvodní nabídky 3D krajiny (**🚂 3D modely na dnešní mapě**) vede cesta na samostatnou stránku `lab/index.html`, která načte stejnou hru (`../src/main.js`), hned otevře Testovací svět a vozidla, domy a les kreslí z 3D modelů. Má vlastní uložené hry (`window.BT_LAB`, klíč v `saves.js`), takže hru v kořeni neovlivňuje.
@@ -617,6 +619,8 @@ src/           veškerý kód hry (jedna plochá složka)
 | `airart.js` | Kresba letišť a letadel. |
 | `heli.js` | Vrtulníky: plochy, let, čekání, nákup, kontrola trasy. |
 | `heliart.js` | Kresba vrtulníků a heliportu. |
+| `bojky.js` | Bójky: stavba, bourání, průjezd lodi, výběr v trase. |
+| `lodenice.js`, `lodenice3d.js` | Loděnice (depo lodí): stavba, servis, obrůstání trupu; 3D tvar loděnice a bójky. |
 | `ships.js` | Lodě a přístavy: souvislá voda, místo přístavu, cesta po vodě, pohyb lodi a sdílený sklad. |
 | `shipart.js` | Kresba lodí, brázdy a přístavu, ikona lodi. |
 | `ship3d.js` | Prostorový tvar přístavu pro 3D krajinu a pohled z kabiny. |

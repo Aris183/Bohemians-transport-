@@ -211,7 +211,7 @@ function renderRoadNew(depot) {
   const { h, btn, el } = api, nv = el('nv'), items = listFor(depot); shownMoney = shopKey();
   if (!items[newIdx] || !isItem(items[newIdx])) newIdx = items.findIndex(isItem);
   nv.replaceChildren(); nv.classList.remove('build');
-  const top = h('div', '', 'orow'); top.appendChild(h('span', '<b>Nová vozidla</b> <small>· ' + (depot.rail ? 'železniční depo' : depot.air || depot.heli ? 'hangár' : depot.port ? 'přístav' : 'depo') + '</small>')); if (!depot.rail && !depot.air && !depot.heli && evSold()) { top.replaceChildren(); top.classList.add('dbtn'); [[false, '⛽ Nafta'], [true, '⚡ Elektřina']].forEach(([v, t]) => top.appendChild(btn(t, () => { evTab = v; newIdx = 0; renderNew(depot); }, evTab === v ? 'ok' : ''))); }   // přepínač místo nadpisu, ať se vejde i na malý telefon
+  const top = h('div', '', 'orow'); top.appendChild(h('span', '<b>Nová vozidla</b> <small>· ' + (depot.rail ? 'železniční depo' : depot.air || depot.heli ? 'hangár' : depot.yard ? 'loděnice' : depot.port ? 'přístav' : 'depo') + '</small>')); if (!depot.rail && !depot.air && !depot.heli && evSold()) { top.replaceChildren(); top.classList.add('dbtn'); [[false, '⛽ Nafta'], [true, '⚡ Elektřina']].forEach(([v, t]) => top.appendChild(btn(t, () => { evTab = v; newIdx = 0; renderNew(depot); }, evTab === v ? 'ok' : ''))); }   // přepínač místo nadpisu, ať se vejde i na malý telefon
   top.appendChild(btn('✕', closeNew)); nv.appendChild(top);
   const list = h('div', '', 'full nvlist'); list.dataset.s = evTab ? 'ev' : 'road';
   items.forEach((e, i) => {

@@ -42,7 +42,7 @@ export const TOOLS = [
     { key: 'railDepot', name: 'Žel. depo', place: true, help: () => 'Klepni na <b>volnou trávu vedle koleje</b>. Vlaky pak koupíš klepnutím na hotové depo.' },
     { key: 'signal', name: 'Semafor', help: signalHelp },
   ] },
-  { group: 'airsea', name: 'Lety, lodě', icon: 'airport', tools: [['airport', 'Letiště'], ['airportBig', 'Velké letiště'], ['heliport', 'Heliport'], ['port', 'Přístav']].map(([key, name]) => ({ key, name, place: true, help: () => modeHelp()[key] })) },
+  { group: 'airsea', name: 'Lety, lodě', icon: 'airport', tools: [['airport', 'Letiště'], ['airportBig', 'Velké letiště'], ['heliport', 'Heliport'], ['port', 'Přístav'], ['yard', 'Loděnice'], ['buoy', 'Bójka']].map(([key, name]) => ({ key, name, place: key !== 'buoy', help: () => modeHelp()[key] })) },
   { group: 'land', name: 'Krajina', icon: 'raise', tools: [
     { key: 'raise', name: 'Zvednout', corner: true, help: () => 'Klepni k <b>rohu pole</b>, který chceš zvednout: ukazatel ho vyznačí. ' + COST.terra + ' ' + czk() + ' za každý změněný roh, okolí se dorovná.' },
     { key: 'lower', name: 'Snížit', corner: true, help: () => 'Klepni k <b>rohu pole</b>, který chceš snížit: ukazatel ho vyznačí. ' + COST.terra + ' ' + czk() + ' za každý změněný roh, okolí se dorovná. U vody se pole snížené na hladinu <b>samo zalije</b> (v náhledu modře).' },

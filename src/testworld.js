@@ -67,7 +67,7 @@ export function buildTestWorld() {
     if (state.bw) state.bw[y][x] = 0; if (state.fnd) state.fnd[y][x] = 0;
   }
   state.inds = { lumber: [], sawmill: [], coal: [], power: [], quarry: [], brick: [], farm: [], mill: [], well: [], tower: [], iron: [], smelter: [], factory: [], hopyard: [], brewery: [], vineyard: [], sandpit: [], border: [], nuclear: [] };
-  state.trucks = []; state.subs = []; state.exports = []; state.renew = []; state.stations = []; state.depots = []; state.towns = []; state.sights = []; state.nextStationId = 1; state.nextTruckId = 1;
+  state.trucks = []; state.subs = []; state.exports = []; state.renew = []; state.stations = []; state.depots = []; state.buoys = []; state.towns = []; state.sights = []; state.nextStationId = 1; state.nextTruckId = 1;
   // ---- terén: řeka, kopce, svahy ----
   for (let y = 0; y < N; y++) for (let x = y > 28 && y < 36 ? 56 : 60; x <= 61; x++) state.map[y][x] = T.WATER;
   waterChanged();
@@ -203,6 +203,9 @@ export function buildTestWorld() {
   [[2, 56, 9, 4, 2], [3, 64, 23, 2, 4]].forEach(([id, hx, hy, w, h]) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { setBuilding(hx + i, hy + j, B.HOUSE); state.house[hy + j][hx + i] = id * 8 + 3; setHouseYear(hx + i, hy + j, 1900 + 3 * i + j); } });
   const docks = [[62, 37], [62, 72], [58, 7], [62, 24]].map(([x, y]) => { note('přístav ' + x + ',' + y, put('port', x, y)); return state.stations[state.stations.length - 1]; });
   if (docks.every(s => s.port) && !(typeof window !== 'undefined' && window.BT_LAB === true)) [[0, 1, 'wood'], [2, 3, 'pax']].forEach(([a, b, c]) => { const m = buyShip(state.depots.find(d => d.port && d.x === docks[a].x && d.y === docks[a].y), c); note('loď ' + c, /koupena/.test(m) ? 'Postaveno a kotví.' : m); state.trucks[state.trucks.length - 1].orders = [{ id: docks[a].id, full: false }, { id: docks[b].id, full: false }]; });
+  // ---- loděnice u řeky a dvě bójky: plavidlo na dřevo jimi po cestě propluje ----
+  note('loděnice', put('yard', 62, 52)); [[60, 45], [60, 62]].forEach(([x, y]) => note('bójka ' + y, commitLine('buoy', { x, y }, { x, y })));
+  { const k = state.trucks.find(q => q.ship && q.cargo === 'wood'); if (k && state.buoys.length > 1) k.orders.splice(1, 0, ...state.buoys.map(b => ({ dep: 'bojka', b: b.id }))); }
   // ---- kanál na náhorní rovině (x 49–54, y 68–77, výška 1): do U, dva přístavy, zvedací most se silnicí a zdymadlo (56, 76) dolů k řece; loď jezdí i do přístavu u řeky ----
   [[[49, 69], [54, 69]], [[54, 70], [54, 76]], [[49, 76], [59, 76]]].forEach(([a, b], i) => note('kanál ' + (i + 1), commitLine('canal', { x: a[0], y: a[1] }, { x: b[0], y: b[1] })));
   [[2, 70], [3, 74]].forEach(([id, y]) => { for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { setBuilding(52 + i, y + j, B.HOUSE); state.house[y + j][52 + i] = id * 8 + 3; setHouseYear(52 + i, y + j, 1905 + 3 * i + j); } });   // domky u obou přístavů, ať má loď koho vozit
