@@ -4,7 +4,7 @@
 //  - tři města (Alfov, Betov, Cetov) spojená silnicí, v každém osobní zastávka; uprostřed silniční depo
 //  - železniční řetězec na západě (y 40): uhelný důl, železný důl, huť, továrna, elektrárna; na východě lesní těžba + pila, lom + cihelna
 //  - druhá trať (y 62): farma a mlýn; u každé trati železniční depo, u každého podniku nádraží
-//  - trolej (elektrické lokomotivy, od roku 1978): trať 2, úsek přes železniční most, široké nádraží, železniční tunel a svah
+//  - trolej (elektrické lokomotivy, od roku 1954): trať 2, úsek přes železniční most, široké nádraží, železniční tunel a svah
 //  - napájení (power.js): měnírny u hlavní trati, trati 2, širokého nádraží a na svahu, vedení na stožárech z elektrárny (přes koleje, řeku i do svahu); trolej v tunelu je bez proudu; hraniční rozvodna na jižním okraji prodává přebytek
 //  - nabíjení (ebus.js): silniční depo (32, 15) je připojené k elektřině přes Betov, stojí v něm elektrobus, elektrické poštovní a nákladní auto
 //  - dovoz (y 64): hraniční nádraží na východním okraji, trať přes řeku k elektrárně Dukovany; v depu (54, 65) čeká vlak s vagóny na palivo. Dukovany tu běží v každém roce, Temelín (66, 66) je do roku 2000 staveniště, které se asi za rok dostaví
@@ -34,6 +34,7 @@ import { buildTown, setHouseYear } from './towns.js';
 import { syncPrices } from './economy.js';
 import { rainNow, snowfallNow } from './weather.js';
 import { STYLES, styleAt } from './houseart.js';
+import { sampleEstate } from './estates.js';
 import { bareTile, placeSight, spanOf } from './sights.js';
 import { canPlace, commitLine, startGhost, confirmGhost, planBridge, buildBridge, lineTiles, dragPath } from './buildings.js';
 import { catchment } from './passengers.js';
@@ -41,6 +42,8 @@ import { buyHeli } from './heli.js';
 import { fresh as crops } from './brewery.js';
 import { freshPit } from './sandpit.js';
 import { layCrowns } from './hraze.js';
+import { openWorks } from './staveniste.js';
+import { carveValley } from './udoli.js';
 import { waterChanged } from './ships.js';
 import { buyShip, buySandTruck, buyWaterTruck, buyHopTruck, buyGrainTruck, buyBeerTruck, buyWineTruck, buyBus, buyMinibus, dispatchTruck, buyEv, buyPlane, buyTrain, currentYear } from './trucks.js';
 import { cityDist, cityPair } from './mhd.js';
@@ -220,6 +223,7 @@ export function buildTestWorld() {
     all.forEach(st => { for (; x < 95; x++) { let year = Math.max(1701, st.from); const to = Math.min(2025, st.to); while (year <= to && styleAt(type, year, x, y) !== st) year++;
       if (year > to || state.bld[y][x] || state.pline[y][x] || state.road[y][x] || state.rail[y][x] || state.map[y][x] !== T.GRASS) continue; setBuilding(x, y, B.HOUSE); state.house[y][x] = type; setHouseYear(x, y, year); n++; x += 2; break; } });
     note('ukázka domů typ ' + type, n === all.length ? 'postaveno ' + n : 'chybí podoby: ' + (all.length - n)); });
+  { const t = state.towns[state.towns.length - 1], flat = (x, y) => new Set([state.hgt[y][x], state.hgt[y][x + 1], state.hgt[y + 1][x], state.hgt[y + 1][x + 1]]).size === 1, n = sampleEstate(t, (x, y) => flat(x, y) && !state.bld[y][x] && !state.road[y][x] && !state.rail[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && !state.pline[y][x] && state.map[y][x] === T.GRASS && y < 60, (x, y, year) => { setBuilding(x, y, B.HOUSE); state.house[y][x] = t.id * 8 + 4; setHouseYear(x, y, year); }); note('sídliště', n ? 'postaveno ' + n : 'nenašlo se místo'); }
   // ---- konkurence (rivals.js): firma se dvěma linkami, z toho Alfov – Betov čeká na srovnání s hráčovým autobusem ----
   initRivals('calm'); { const f = foundFirm('Modrá linka'), t = state.towns; f.money = 60000; if (t.length > 2) { openRivalLine(f, t[0], t[1], 2); openRivalLine(f, t[1], t[2], 1); } for (let i = 0; i < 120 && f.lines.some(l => !l.ready); i++) { state.day++; rivalsDaily(); state.day--; } f.founded = state.day; f.lines.forEach(l => { l.since = state.day; }); note('konkurence', 'postavena firma s linkami: ' + f.lines.length); state.notice = null; }
   // ---- vrtulníky: heliporty co nejblíž středu měst Betov a Cetov (linka přes řeku), dva připravené vrtulníky; bez ohledu na rok ----
@@ -237,7 +241,7 @@ export function buildTestWorld() {
     note('depo souběh S', put('depot', 69, 58)); note('depo souběh J', put('depot', 69, 61));
     [[58, 59], [61, 60]].forEach(([dy, y]) => { note('autobus souběh ' + y, buyBus(state.depots.find(d => d.x === 69 && d.y === dy))); state.trucks[state.trucks.length - 1].orders = [66, 90].map(x => ({ id: state.stations.find(s => s.x === x && s.y === y).id })); }); }
   { const d = state.depots.find(d => d.x === 51 && d.y === 34), l = [48, 62].map(x => state.stations.find(q => q.x === x && q.y === (x > 60 ? 29 : 33))); if (d && l.every(Boolean)) { note('autobus vysoký most', buyBus(d)); state.trucks[state.trucks.length - 1].orders = l.map(q => ({ id: q.id })); } }   // jezdí přes vysoký most
-  state.firm.garage = { own: ['praga_alfa', 'tatra_87', 'skoda_120', 'wikov_kapka', 'skoda_popular', 'skoda_tudor', 'tatra_603', 'skoda_1000mb', 'lodka_vesla', 'lodka_motor'] };   // garáž (garage.js) se všemi auty a loďkami
+  state.firm.garage = { own: ['praga_alfa', 'tatra_87', 'skoda_120', 'wikov_kapka', 'skoda_popular', 'skoda_tudor', 'kabriolet_59', 'tatra_603', 'skoda_1000mb', 'lodka_vesla', 'lodka_motor'] };   // garáž (garage.js) se všemi auty a loďkami
   // ---- sídlo firmy (hq.js): třetí stupeň, každý další měsíc o stupeň vyroste (hodnota firmy na to stačí) ----
   { let best = null; for (let y = 2; y < 30; y++) for (let x = 2; x < 40; x++) { const d = Math.hypot(x - 24, y - 11); if ((!best || d < best[2]) && canPlace('hq', x, y).ok) best = [x, y, d]; } note('sídlo firmy', best ? put('hq', best[0], best[1]) : 'nenašlo se místo'); if (state.firm.hq) state.firm.hq.lv = 3; state.firm.name = 'Bohemia Trans'; state.firm.logo = 3; state.firm.color = 1; }
   // ---- koupený pozemek (land.js): 3 × 2 pole u sídla firmy, město ani konkurence tam nestaví ----
@@ -271,8 +275,15 @@ export function buildTestWorld() {
     const d = state.depots.find(q => q.x === 32 && q.y === 90), l = [29, 36].map(a => state.stations.find(q => q.x === a && q.y === 91)); if (d && l.every(Boolean)) { note('auto písek', buySandTruck(d)); state.trucks[state.trucks.length - 1].orders = l.map(q => ({ id: q.id })); } }
   // ---- dva z hradů, které jinak stojí jen na skutečné mapě (hrady.js): levý dolní roh (x 2–9, y 90–92) ----
   { let n = 0; for (const [k, x, y] of [['kunetice', 2, 90], ['orlik', 7, 90]]) { let ok = true; for (let b = y; b < y + 3; b++) for (let a = x; a < x + 3; a++) if (!bareTile(a, b)) ok = false; if (ok) { placeSight(k, x, y, 3); n++; } } note('hrady ze skutečné mapy', 'postaveno ' + n); }
+  // ---- lanovka (hory.js, lanovka3d.js): kopeček vlevo (x 0–12, y 71–85) s vrcholem Sněžky a středisko pod ním ----
+  { let ok = true; for (let y = 71; y < 86; y++) for (let x = 0; x < 13; x++) if (!bareTile(x, y)) ok = false; if (ok) { for (let y = 71; y < 86; y++) for (let x = 0; x < 13; x++) state.hgt[y][x] = Math.max(0, Math.min(6, 8 - Math.ceil(Math.max(Math.abs(x - 5.5), Math.abs(y - 78.5), Math.hypot(x - 5.5, y - 78.5) * 0.9)))); heightsChanged(); placeSight('snezka', 5, 78, 1); placeSight('pec', 18, 74, 1); } note('lanovka', ok ? 'postavena' : 'nevešla se'); }
+  // ---- rozhledny ze skutečné mapy (hory.js, rozhledny3d.js): louka vlevo (x 1–17, y 65) ----
+  { let n = 0; ['klet', 'sneznik', 'libin', 'stepanka', 'diana'].forEach((k, i) => { if (bareTile(1 + i * 4, 65)) { placeSight(k, 1 + i * 4, 65, 1); n++; } }); note('rozhledny', 'postaveno ' + n); }
+  // ---- Lednicko-valtický areál (areal.js): drobné stavby mezi rozhlednami, zámek Valtice u lanovky (x 14–17, y 71–73) ----
+  { let n = 0; for (const [k, x, y] of [['minaret', 3, 65], ['janohrad', 7, 65], ['rendezvous', 11, 65], ['reistna', 15, 65], ['valtice', 14, 71]]) { const [w, h] = spanOf(k, 1); let ok = true; for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) if (!bareTile(a, b)) ok = false; if (ok) { placeSight(k, x, y, 1); n++; } } note('areál', 'postaveno ' + n); }
   // ---- společná trasa (orders.js): dva autobusy v depu u Alfova objíždějí všechna tři města a cestou se staví v depu na servis; změna u jednoho platí pro oba ----
   { const d = state.depots.find(q => q.x === 32 && q.y === 15), l = state.stations.filter(s => s.kind === 'pax' && s.y === 14 && !s.air && !s.heli).slice(0, 3); if (d && l.length === 3) { const two = [0, 1].map(() => { note('autobus společná trasa', buyBus(d)); return state.trucks[state.trucks.length - 1]; }); two[0].orders = l.map(s => ({ id: s.id, full: false })); note('servis v trase', addDepot(two[0], 1)); note('společná trasa', shareWith(two[1], two[0])); } }
+  state.stations.filter(s => s.rail).forEach((s, i) => { s.built = [1900, 1930, 1965, 2000][i % 4]; });   // nádražní budovy (nadrazi.js) ze všech dob vedle sebe
   // ---- velké silniční oblouky (roadbend.js): okruh na louce (x 27–37, y 5–11), auto bez trasy po něm jezdí volně ----
   { const c = [[27, 5], [37, 5], [37, 11], [27, 11], [27, 5]]; for (let i = 0; i < 4; i++) note('okruh silnice ' + (i + 1), commitLine('road', { x: c[i][0], y: c[i][1] }, { x: c[i + 1][0], y: c[i + 1][1] }));
     note('okruh silnice depo', put('depot', 32, 12)); const d = state.depots.find(q => q.x === 32 && q.y === 12); if (d) { note('okruh silnice auto', buySandTruck(d)); const k = state.trucks[state.trucks.length - 1]; k.orders = []; k.firstOut = state.day; dispatchTruck(k); } }   // firstOut: trasu už hra nenavrhne
@@ -290,6 +301,11 @@ export function buildTestWorld() {
     note('most pod hrází', buildBridge(planBridge(lineTiles({ x: 27, y: 82 }, { x: 31, y: 82 }), false), 2)); note('depo u hráze', put('depot', 24, 81)); const q = state.depots.find(o => o.x === 24 && o.y === 81); if (q) { note('auto přes hráz', buySandTruck(q)); const k = state.trucks[state.trucks.length - 1]; k.orders = []; k.firstOut = state.day; dispatchTruck(k); } }
   // ohlášená přehrada na břehu řeky (x 62–64, y 48–50, dams.js): 21. 7. se začne napouštět
   state.dams = [{ name: 'Zkušební', year: state.startYear, due: 200, run: [48, 49, 50].map(y => y * N + 62 + '+3').join(), st: 1, told: 2 }];
+  // hluboké údolí budoucí přehrady (x 47–59, y 46–57, udoli.js): řeka dole mezi skalami, od 21. 7. voda 180 dní stoupá a zničí silnici, která v údolí zůstala
+  { const side = y => Math.max(0, Math.min(3, y - 46, 58 - y)); for (let y = 46; y < 59; y++) for (let x = 47; x < 60; x++) state.hgt[y][x] = x > 50 && x < 57 && y > 49 && y < 55 ? 2 : Math.max(state.hgt[y][x], x > 56 ? Math.min(side(y), 60 - x, Math.max(0, Math.abs(y - 52) - 1)) : Math.min(side(y), x - 47, 60 - x));
+    for (let y = 46; y < 58; y++) for (let x = 47; x < 60; x++) { const lake = x > 50 && x < 56 && y > 49 && y < 54; state.map[y][x] = lake || x > 56 && y > 50 && y < 53 ? T.WATER : T.GRASS; state.stock[y][x] = 0; }
+    const w = { name: 'Zkušební údolí', year: state.startYear, x: 56, y: 49, ax: 'x', d: 1, n: 6, w0: 2, w1: 3, lo: 0, hi: 2 }, d = { name: w.name, year: state.startYear, due: 200, run: [50, 51, 52, 53].map(y => y * N + 51 + '+5').join(), st: 0 }; state.walls.push(w); state.dams = [...state.dams, d]; note('hluboké údolí', carveValley(w, d) ? 'vyhloubeno' : 'nejde'); openWorks(d.name, { stone: 40, sand: 20 });   // staveniště: materiál ze zastávky do 5 polí od hráze
+    note('silnice v údolí', commitLine('road', { x: 51, y: 53 }, { x: 54, y: 53 })); d.st = 1; d.told = 2; state.walls = [...state.walls]; waterChanged(); heightsChanged(); }
   // ---- konkurence má i vlak: nejvýnosnější linka, na kterou se ve zbylém místě vejde trať (rivalrail.js) ----
   { const f = state.rivals.firms[0], cash = f.money; let l = null, tries = 0; f.money = 400000;
     for (const o of trainOffers(true, a => f.lines.some(q => q.a === a)).sort((a, b) => b.profit - a.profit)) { if (tries++ > 25) break; if (!planRail(placeOf(o.a), placeOf(o.b), o.train.len)) continue; l = openRivalTrain(f, o); for (let i = 0; i < 160 && f.lines.includes(l) && !l.ready; i++) { state.day++; rivalsDaily(); state.day--; } if (l.ready) break; l = null; }

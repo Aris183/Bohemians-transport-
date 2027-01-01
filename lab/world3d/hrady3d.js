@@ -10,7 +10,19 @@ const wing = (s, a0, a1, l0, l1, y0, y1, r, dir, c, roof, n, k, o = {}) => { con
 const gate = (s, l, a, w, h, y = 0) => s.fine(() => { s.disc('f', l, y + h, w / 2, a, DARK); s.rect('f', l - w / 2, l + w / 2, y, y + h, a, DARK); });
 const rock = (s, a, l, prof, n, turn, c = '#7d776a') => s.lathe(a, l, prof, n, c, { lay: STONE, turn });
 
+const chalet = (s, a, l, d, w, h, dir, c, roof) => { s.walls(a - d / 2, a + d / 2, l - w / 2, l + w / 2, -2, 0.9, '#a39c8e', { lay: STONE, t: 0 }); wing(s, a - d / 2, a + d / 2, l - w / 2, l + w / 2, 0.9, 0.9 + h, d * (dir === 'l' ? 0.42 : 0) + w * (dir === 'a' ? 0.42 : 0), dir, c, roof, Math.round(w / 2.6), Math.round(d / 2.6), { lay: LAY.log, v: Math.round(h / 2.8) }); s.fine(() => { const n = Math.round(w / 2.6); for (let j = 0; j < Math.round(h / 2.8); j++) for (let i = 0; i < n; i++) for (const [k, e] of [['f', 1], ['b', -1]]) s.win(k, l - w / 2 + w * (i + 0.5) / n, 1.7 + j * 2.8, 0.95, 1.2, a + e * d / 2); for (let j = 0; j < Math.round(h / 2.8); j++) for (const q of [-0.28, 0, 0.28]) for (const [k, e] of [['r', 1], ['q', -1]]) s.win(k, a + q * d, 1.7 + j * 2.8, 0.95, 1.2, l + e * w / 2); s.box(a + d / 2, a + d / 2 + 1, l - w / 2, l + w / 2, 3.4, 3.55, '#7a573c', { bottom: true }); s.box(a + d / 2 + 0.9, a + d / 2 + 1, l - w / 2, l + w / 2, 3.55, 4.4, '#7a573c'); }); };
 export const REAL3D = {
+  // Valtice: barokní zámek se třemi křídly kolem dvora, uprostřed průčelí věž s bání.
+  valtice(s) {
+    const c = '#ecd9a4', r = '#9a5040', o = '#f5efdc'; wing(s, 2, 9.5, -20, 20, 0, 12.4, 4.4, 'l', c, r, 15, 3, { v: 3, hip: 33 }); for (const k of [-1, 1]) wing(s, -14, 2, k > 0 ? 12.6 : -20, k > 0 ? 20 : -12.6, 0, 11.4, 4, 'a', c, r, 3, 6, { v: 3 });
+    s.walls(8, 11, -5, 5, 0, 15.6, o, { f: [fac, 5, 3], s: [fac, 1, 3], t: 0 }); s.hip(7, 11.4, -5.4, 5.4, 15.6, 2.4, 6, 'l', r); tower(s, 3.4, 8.4, -2.5, 2.5, 12, 23, o, '#5f8a78', 3.4, { lay: fac, f: [fac, 2, 2], s: [fac, 2, 2] }); round(s, 5.9, 0, 1, 24, 27.6, 2.6, o, '#5f8a78', { n: 8 }); gate(s, 0, 11.05, 3, 3.2);
+    s.fine(() => { s.box(1.9, 9.6, -20.2, 20.2, 11.9, 12.4, o); s.box(-14, -13.3, -12, 12, 0, 1.2, o); for (const l of [-8, 8]) s.box(11.5, 15.5, l - 3, l + 3, 0.02, 0.3, '#4c7d40', { top: '#7fae5c' }); });
+  },
+  // Pec pod Sněžkou: dřevěné horské boudy, od roku 1949 dolní stanice lanovky. Obecná podoba, ne skutečné domy.
+  pec(s, v) {
+    const r = '#5b5e62', c = '#8a5f3f'; chalet(s, -5, -11, 9, 11, 6, 'l', c, '#7a3f32'); chalet(s, 4, 11.5, 8, 9, 5.6, 'a', '#9a7048', r); s.fine(() => { for (let i = 0; i < 5; i++) s.b.beam(8.6, 0, -14 + i * 0.5, 8.3, 1.9, -14 + i * 0.5, 0.09, ['#b03a2e', '#e8e2da', '#2f5f8a'][i % 3]); });   // opřené lyže
+    if (!v) { chalet(s, -5.5, 4, 7, 8, 3.2, 'l', '#a07a50', r); return; } s.walls(-5, 5, -3.6, 4, -2, 4.4, '#cfc8b6', { f: [LAY.band, 2, 1], b: [LAY.band, 2, 1], s: [LAY.band, 3, 1], t: 0 }); s.gable(-5, 5, -3.6, 4, 4.4, 2.4, 'a', r, '#8a6a48', { wt: 0, wl: LAY.wood, ov: 1 }); s.fine(() => { s.rect('f', -2.2, 2.6, 3.5, 4.2, 5, '#b03a2e'); s.rect('f', -1.8, 2.2, 3.7, 4, 5.04, '#f4efe0'); });
+  },
   // Konopiště: trojkřídlý zámek ve svahu parku, kolem suchý příkop, štíhlá východní věž a nízké kulaté věže na nárožích.
   konopiste(s) {
     const c = '#dccfae', r = RED; s.walls(-17.5, 17.5, -17.5, 17.5, -3, 0.6, '#8f9a62', { lay: GRASS, ta: 1.2, t: 0, top: '#7f9a55', topLay: GRASS }); s.walls(-13.5, 12, -14, 14, 0.4, 2.4, '#a79c80', { lay: STONE, ta: 0.6, t: 0, top: '#a39a80' });

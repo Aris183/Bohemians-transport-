@@ -2,6 +2,87 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.291', d: '1. 1. 2027', name: 'Silnice podle doby (od testera)', items: [
+    'Do roku <b>1927</b> jsou silnice prašné štěrkové <b>bez čar</b> a ve městech dlážděné.',
+    'Od roku <b>1928</b> je mimo města asfalt, ještě bez čar. <b>Čáry</b> přibudou v roce <b>1961</b> a s nimi asfalt i ve městech.',
+    'Je to jen vzhled, jízda ani ceny se nemění.',
+  ] },
+  { v: '0.290', d: '1. 1. 2027', name: 'Vlajky a Špalíček (od testera)', items: [
+    '<b>Vlajky</b> na radnici, hradech a v Suchdole jsou vidět z obou stran.',
+    'Domkům <b>Špalíčku</b> v Chebu už nechybí dole zadní stěna do uličky.',
+  ] },
+  { v: '0.289', d: '1. 1. 2027', name: 'Rok trvá 18 minut', items: [
+    'Čas běží o třetinu rychleji: <b>rok trvá při ×1 asi 18 minut</b> místo 24. Vozidla jezdí stejně rychle a za rok vydělají zhruba stejně.',
+    'V Nastavení → Pravidla → Tempo času jde přepnout na <b>Pomalé</b>, tedy 24 minut.',
+  ] },
+  { v: '0.288', d: '1. 1. 2027', name: 'Příběh: Velké stavby mají konec', items: [
+    '<b>Poslední tři úkoly kapitoly:</b> první vlak pod dráty, první motorová lokomotiva a autobus v deseti městech.',
+    '<b>Nová lokomotiva ČSD 140 Bobina</b> od roku 1954. Trolej a měnírnu proto postavíš už od roku 1954, dřív to šlo až od roku 1978.',
+    'Kapitola se uzavře na konci roku 1968. Odměnou je <b>otevřený kabriolet</b> do garáže.',
+  ] },
+  { v: '0.287', d: '1. 1. 2027', name: 'Příběh: stavba přehrad', items: [
+    '<b>Hráz roste z toho, co dovezeš.</b> Na Orlík vozíš kámen, písek a ocel, na Lipno kámen a písek. Zastávku nebo nádraží postav do 5 polí od hráze.',
+    'Jakmile je dovezené všechno, začne se údolí <b>za 60 dní napouštět</b>. Když to nestihneš, hráz dostaví jiní.',
+    'Další úkoly: <b>vyklidit údolí Lipna</b> a projet se <b>loďkou po nové přehradě</b>.',
+    'V Testovacím světě si stavbu hráze vyzkoušíš hned.',
+  ] },
+  { v: '0.286', d: '1. 1. 2027', name: 'Příběh: Velké stavby, první část', items: [
+    '<b>Třetí kapitola</b> začíná v listopadu 1949. Naváže na dokončenou druhou, nebo ji pustíš z menu: Nová hra → Příběh.',
+    'První tři úkoly: <b>nová huť u Ostravy</b>, uhlí pro její pece a <b>byty pro horníky</b>. Huť i domy rostou přímo z materiálu, který dovezeš.',
+    'Přehrady, dráha a autobusy přibudou v dalších verzích.',
+  ] },
+  { v: '0.285', d: '1. 1. 2027', name: 'Údolí, která zaplaví přehrada', items: [
+    'Na nové mapě <b>Česka</b> a <b>Československa</b> teče Vltava u Slap, Orlíku a Lipna <b>dole v údolí mezi skalami</b>. Přehrada ho zaplaví až ve svém roce.',
+    'Voda pak <b>180 dní pomalu stoupá</b> a <b>zničí všechno, co v údolí zůstane</b>. Zpráva přijde dva roky, rok a 60 dní předem.',
+    'Na skále se stavět nedá, most nad ní ano.',
+    'K vyzkoušení i v Testovacím světě: u řeky se voda začne zvedat 21. července. <b>Rozehrané hry zůstávají beze změny.</b>',
+  ] },
+  { v: '0.284', d: '1. 1. 2027', name: 'Méně čtení', items: [
+    'Vybraný nástroj ukáže <b>jednu krátkou větu a cenu</b>. Celý popis je pod <b>ⓘ</b>.',
+    'Kratší hlášení, když něco nejde postavit, a stručnější okna elektráren a měníren.',
+    'Hlášení už nezakrývá tlačítko <b>Postavit</b> v okně nákupu.',
+  ] },
+  { v: '0.283', d: '1. 1. 2027', name: 'Výuka', items: [
+    'První hra nabídne <b>výuku</b>: osm krátkých kroků k první autobusové lince. Tlačítko, na které máš klepnout, bliká.',
+    'Kdykoli ji pustíš znovu: ☰ → <b>🎓 Výuka</b>.',
+  ] },
+  { v: '0.282', d: '1. 1. 2027', name: 'Silničáři v zimě', items: [
+    'Když leží sníh, jezdí po silnicích kolem tebe <b>sypače s pluhem</b>. Podoba se mění podle doby.',
+    'Nic nestojí a nikoho nezdržují: před tvými auty uhnou ke krajnici.',
+  ] },
+  { v: '0.281', d: '1. 1. 2027', name: 'Lednice a Valtice', items: [
+    'V nové hře na mapě <b>Česka</b> a <b>Československa</b> přibyl <b>zámek Valtice</b>. Jezdí k němu turisté jako na ostatní hrady a zámky.',
+    'Mezi Lednicí a Valticemi jsou tři <b>rybníky</b>, <b>Janohrad</b>, <b>Rendez-vous</b> a <b>kolonáda na Reistně</b>.',
+    '<b>Minaret</b> stojí v parku samostatně a dá se z něj rozhlédnout, stejně jako z kolonády.',
+  ] },
+  { v: '0.280', d: '1. 1. 2027', name: 'Rozhledny', items: [
+    'V nové hře na mapě <b>Česka</b> a <b>Československa</b> stojí rozhledny na kopcích: <b>Kleť</b>, <b>Libín</b>, <b>Praděd</b>, <b>Děčínský Sněžník</b>, <b>Štěpánka</b>, <b>Diana</b> a od roku 2001 <b>Kraví hora</b>. Kopce pod nimi jsou vyšší.',
+    'Klepni na rozhlednu a vyber <b>👁 Rozhlédnout se</b>. Pohled se pomalu otáčí, prstem ho otočíš sám a nad obzorem vidíš názvy měst, hor a hradů. Jde to i na Petříně a na Sněžce.',
+    'Na Pradědu stojí do roku 1959 kamenná věž a od roku 1980 vysílač.',
+  ] },
+  { v: '0.279', d: '1. 1. 2027', name: 'Sněžka a lanovka', items: [
+    'Na mapách <b>Česka</b> a <b>Československa</b> stojí v nové hře skutečně vysoká <b>Sněžka</b>. Nad hranicí lesa je jen tráva a kámen, na vrcholu kaple svatého Vavřince a bouda.',
+    'Pod ní je středisko <b>Pec pod Sněžkou</b>. Od roku 1949 tam jezdí turisté stejně jako na hrady: postav zastávku a vozíš je autobusem.',
+    'Z Pece na vrchol jezdí <b>lanovka</b>: od roku 1949 dvousedačky, od roku 2014 kabinky. Klepni na Pec nebo na vrchol a můžeš se <b>svézt</b> a rozhlížet.',
+    'Je to ukázka. Když se bude líbit, přibudou další hory a rozhledny.',
+  ] },
+  { v: '0.278', d: '1. 1. 2027', name: 'Nádražní budovy', items: [
+    'Vedle nádraží stojí <b>nádražní budova</b>. Podle roku, kdy ho postavíš, je ve starém rakouském stylu, prvorepubliková (od 1926) nebo betonová (od 1949); u dvoupolové zastávky jen domek nebo čekárna.',
+    'U větších nádraží stojí i <b>skladiště</b> a <b>vodárna</b>, dokud jezdí pára. Od roku 1991 jsou budovy opravené.',
+    'Budova nic nestojí a stojí jen na volné rovné trávě podél kolejí. Když její místo zastavíš, přesune se nebo zmizí.',
+    'Klepnutí na budovu otevře nádraží.',
+  ] },
+  { v: '0.277', d: '1. 1. 2027', name: 'Živé hlavní menu', items: [
+    'Na pozadí hlavního menu běží <b>krátká smyčka</b> z krajiny hry. S úsporou dat nebo s úspornou grafikou zůstane obrázek.',
+  ] },
+  { v: '0.276', d: '1. 1. 2027', name: 'Živější města', items: [
+    '<b>Paneláky</b> stojí jen v jedné až třech čtvrtích na kraji města. Je jich pět druhů a mezi nimi je trávník, hřiště, klepadla nebo garáže. Hotové paneláky ve tvé hře zůstanou.',
+    'Na <b>zastávkách a nádražích</b> je vidět, kolik lidí čeká. Oblečení mají podle doby a ročního období.',
+    'U domků jsou <b>zahrádky</b>, kůlny a prádlo na šňůře, na střechách antény.',
+    'Domy na náměstí mají skutečné <b>podloubí</b>.',
+    'Stromy na podzim žloutnou a opadávají postupně, každý druh jinou barvou.',
+    'Krávy, ovce i <b>tvůj panáček</b> mají nové, méně hranaté tvary.',
+  ] },
   { v: '0.275', d: '1. 1. 2027', name: 'Přehledné úkoly a klidnější čas', items: [
     '<b>Rok trvá 24 minut</b> místo dvanácti, takže stihneš stavět. Vozidla jezdí stejně rychle a za rok vydělají zhruba stejně jako dřív. Ještě pomalejší tempo je v Nastavení → Pravidla.',
     'Příběh a <b>dotace</b> mají vlastní záložky a u každého úkolu je vidět <b>termín</b>.',

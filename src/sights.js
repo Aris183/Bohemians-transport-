@@ -62,6 +62,15 @@ export const SIGHTS = {
   klatovy: { name: 'Černá věž a jezuitský kostel', dl: 2, dp: 2, text: 'vysoká kamenná věž s ochozem a vedle ní bílý barokní kostel se dvěma věžemi', church: true },
   kotnov: { name: 'Kotnov', dl: 1, dp: 1, text: 'kulatá hradní věž a vedle ní Bechyňská brána', yard: ['gravel', '#a39a80'] },
   podebrady: { name: 'Zámek Poděbrady', dl: 3, dp: 2, text: 'zámek u řeky s kulatou věží, podle kterého se město pozná už zdálky', yard: null },
+  // Lednicko-valtický areál (areal.js), tvary areal3d.js
+  minaret: { name: 'Minaret', dl: 1, dp: 1, text: 'šedesátimetrová vyhlídková věž v parku u Lednice, postavená v letech 1797 až 1802', yard: null }, janohrad: { name: 'Janohrad', dl: 1, dp: 1, text: 'umělá zřícenina hradu u řeky, lovecký zámeček', yard: null },
+  rendezvous: { name: 'Rendez-vous', dl: 1, dp: 1, text: 'lovecký zámeček z roku 1812 v podobě vítězného oblouku, říká se mu i Dianin chrám', yard: null }, reistna: { name: 'Kolonáda na Reistně', dl: 2, dp: 1, text: 'sloupořadí na návrší nad Valticemi, postavené v letech 1817 až 1823', yard: null },
+  // rozhledny na skutečné mapě (hory.js), tvary rozhledny3d.js
+  klet: { name: 'Josefova věž na Kleti', dl: 1, dp: 1, text: 'první kamenná rozhledna v Čechách, stojí od roku 1825', yard: ['gravel', '#a8a59c'] }, sneznik: { name: 'Rozhledna Děčínský Sněžník', dl: 1, dp: 1, text: 'pískovcová věž s cimbuřím z roku 1864, vysoká 33 m', yard: ['gravel', '#a8a59c'] }, libin: { name: 'Rozhledna Libín', dl: 1, dp: 1, text: 'kamenná rozhledna nad Prachaticemi z roku 1883, vysoká 27 m', yard: ['gravel', '#a8a59c'] },
+  stepanka: { name: 'Rozhledna Štěpánka', dl: 1, dp: 1, text: 'osmiboká kamenná věž u Kořenova, otevřená roku 1892 a vysoká 24 m', yard: ['gravel', '#a8a59c'] }, diana: { name: 'Rozhledna Diana', dl: 1, dp: 1, text: 'čtyřicetimetrová věž nad Karlovými Vary z roku 1914', from: 1914, before: 'Lesní vyhlídka', wait: 'Lesní vyhlídka. Rozhledna tu vyroste v roce 1914', yard: ['gravel', '#a8a59c'] },
+  praded: { name: 'Praděd', dl: 2, dp: 2, text: 'nejvyšší hora Jeseníků (1491 m). Od roku 1912 tu stála kamenná věž, která se 2. května 1959 zřítila; od roku 1980 je tu vysílač s vyhlídkou', gap: [1959, 1980], break: 'Kamenná věž se v roce 1959 zřítila, nový vysílač bude stát v roce 1980', yard: ['gravel', '#a8a59c'] },
+  kravihora: { name: 'Hláska na Kraví hoře', dl: 1, dp: 1, text: 'bývalá vojenská hláska v Novohradských horách, od roku 2001 rozhledna', from: 2001, before: 'Kraví hora', wait: 'Vrchol Novohradských hor. Rozhledna se tu otevře v roce 2001', yard: ['gravel', '#a8a59c'] },
+  snezka: { name: 'Sněžka', dl: 2, dp: 2, text: 'nejvyšší hora Česka (1603 m). Na vrcholu stojí kulatá kaple svatého Vavřince a horská bouda', yard: ['gravel', '#a8a59c'] },   // staví ji hory.js
   domazlice: { name: 'Šikmá věž', dl: 1, dp: 1, text: 'vysoká kulatá věž u náměstí, která se od svislice viditelně naklání' },
 };
 // Hrady: base = turistů za měsíc v běžné době, top = jak vysoko stojí (kolik hladin nad okolím se hledá).

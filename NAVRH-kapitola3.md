@@ -1,6 +1,6 @@
 # Návrh: kapitola 3 – Velké stavby (1949–1968)
 
-**Stav: schváleno 28. 12. 2026** (konec 1968 se zprávou o srpnu, viditelné staveniště hrází, odměna Škoda Felicia). Nic z toho zatím není ve hře, začne se ukázkou v Testovacím světě. Navazuje na `NAVRH-kapitola2.md`; 2. kapitola končí 1. listopadu 1949.
+**Stav: schváleno 28. 12. 2026** (konec 1968 se zprávou o srpnu, viditelné staveniště hrází, odměna Škoda Felicia). Hotovo: hluboká údolí (0.285) krok 1, tedy úkoly 1–3 (0.286), krok 2, tedy úkoly 4–7 (0.287), a krok 3, tedy úkoly 8–10, zprávy, závěr a odměna (0.288). Změna proti návrhu: Lipno nepotřebuje prkna a Orlík chce i kámen, místo výletní lodi je projížďka vlastní loďkou (u nových přehrad není město). Navazuje na `NAVRH-kapitola2.md`; 2. kapitola končí 1. listopadu 1949.
 
 ## O čem kapitola je
 Hráč je pořád dopravce. Země staví přehrady, hutě a sídliště a všude chybí materiál. Kdo ho doveze včas, je u toho, když stavba vyroste.
@@ -38,12 +38,20 @@ Doba nebyla jen budování. Nabízím krátké věcné zprávy se zdrojem, bez h
 |---|---|
 | Lipno: přípravné práce od 1952, sypaná hráz 1956–1959, napouštění od 1958, elektrárna 1959 | [ČEZ](https://www.cez.cz/cs/o-cez/vyrobni-zdroje/obnovitelne-zdroje/voda/vodni-elektrarny/ceska-republika/lipno-58166), [Turistika](https://www.turistika.cz/mista/lipno--2), [Seznam Zprávy](https://www.seznamzpravy.cz/clanek/magazin-cestovani-ceska-atlantida-na-sumave-po-stopach-vesnice-kterou-pohrbilo-velke-dilo-socialismu-308411). Hra má rok napuštění 1960 |
 | Orlík: stavba 1954–1961, dokončen 22. prosince 1961, betonová hráz vysoká 91,5 m. Začátek se ve zdrojích liší (1954 i 1956) | [ČT24](https://ct24.ceskatelevize.cz/clanek/regiony/nejobjemnejsi-ceska-prehrada-se-vzdouva-pod-orlickym-hradem-260299), [eStav](https://www.estav.cz/cz/4483.pred-55-lety-byla-dokoncena-prehrada-orlik-nejvetsi-v-cesku), [Deník](https://www.denik.cz/cesko/orlicka-prehrada-slavi-let20110816/) |
+| Slapy se naplnily během pár dní při povodni v červenci 1954, slavnostní otevření 7. 11. 1954 | [Seznam Zprávy](https://www.seznamzpravy.cz/clanek/magazin-historie-slapy-264049) |
+| Lipno: podzemní elektrárna asi 160 m pod povrchem, první turbína 15. 6. 1959 | [Encyklopedie Českého Krumlova](https://encyklopedie.ckrumlov.cz/docs/en/region_histor_elelip.xml) |
 | Kvůli Orlíku se přesunul řetězový most v Podolsku a kostel v Červené | [Deník](https://www.denik.cz/cesko/orlicka-prehrada-slavi-let20110816/) |
 | Nová huť v Ostravě: první výkop asi 1949, první vysoká pec slavnostně zapálena 1. ledna 1952 | [CNN Prima](https://cnn.iprima.cz/reportaz-idealy-i-chlast-hut-liberty-konci-tabor-budovatelu-prvni-stavby-socialismu-stoji-443420), [Liberty](https://libertysteelgroup.com/cz/news/the-ostrava-mill-turns-70-years-old/?lang=en). Část závodu vznikla už za okupace ([Forbes](https://forbes.cz/pad-oceloveho-mesta-bylo-goringovo-i-gottwaldovo-umira-jako-liberty/)) |
 | Havířov městem v prosinci 1955 | výsledek hledání, před použitím otevřít zdroj |
 | Bujanovský tunel na Trati družby otevřen 13. září 1955 | [TASR](https://www.teraz.sk/slovensko/pred-70-rokmi-prerazili-bujanovsky-zel/695668-clanok.html), jen pro mapu Československa |
-| Elektrifikace hlavních tratí (roky a úseky) | **neověřeno**, hledání nic nedalo |
-| Měnová reforma 1953, srpen 1968, přesný konec páry | **zatím nehledáno** |
+| Nová huť, upřesnění: pec slavnostně zapálena 1. 1. 1952, první železo až v říjnu 1952 | [CNN Prima](https://cnn.iprima.cz/reportaz-idealy-i-chlast-hut-liberty-konci-tabor-budovatelu-prvni-stavby-socialismu-stoji-443420), ověřeno znovu 1. 1. 2027 |
+| Havířov: městská práva 4. 12. 1955, jméno ze soutěže (mezi návrhy i Gottwaldův Horníkov), pro horníky z okolních dolů. Rok soutěže se liší (1955 i 1956), proto ve hře není | [ČT24](https://ct24.ceskatelevize.cz/domaci/1630732-havirov-ma-sedesat-let-mohl-byt-take-gottwalduv-hornikov), [Polar](https://polar.cz/zpravy/overwrite-docx/11000052018) |
+| Měnová reforma 1. 6. 1953: do 300 Kčs 5 : 1, zbytek hotovosti 50 : 1, konec lístků | [ČT24](https://ct24.ceskatelevize.cz/clanek/archiv/menova-reforma-150334), [Seznam Zprávy](https://www.seznamzpravy.cz/clanek/magazin-historie-menova-reforma-1953-277709), [ÚPN](https://www.upn.gov.sk/data/files/upn_letak_menova_reforma_SK_verzia.pdf) |
+| Elektrický provoz osobních vlaků Praha – Kolín od 19. 3. 1958 | [Univerzita Pardubice](https://dfjp.upce.cz/sites/default/files/public/zlso3117/lapacek_prechod_na_25kv_170524_109798.pdf) |
+| Lokomotiva E 499.0: výroba 1953–1958, 100 kusů, délka 15,74 m, 120 km/h, původní nátěr modro-krémový | [Wikipedie](https://cs.wikipedia.org/wiki/Lokomotiva_140) |
+| Vzor odměny: kabriolet 1959–1964, délka 4065 mm, šířka 1600 mm, 130 km/h | [Wikipedie](https://cs.wikipedia.org/wiki/%C5%A0koda_Felicia_(1959)) |
+| Srpen 1968: vojska vstoupila v noci na 21. 8., do konce roku 137 obětí (starší údaj 108) | [Echo24](https://www.echo24.cz/a/w9zQY/sovetska-okupace-1968--jen-do-konce-roku-zemrelo-137-lidi), [ČT24](https://ct24.ceskatelevize.cz/clanek/veda/historici-spustili-interaktivni-mapu-obeti-invaze-v-roce-1968-60850) |
+| Přesný konec páry | nehledáno, ve hře se neuvádí |
 
 Zdroje jsou z výsledků vyhledávání, celé články jsem neotevřel. Před napsáním textů do hry se každý údaj ověří znovu.
 

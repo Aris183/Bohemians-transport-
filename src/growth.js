@@ -8,9 +8,11 @@ import { crownAt } from './zones.js';
 import { inMap, isFlat, setBuilding, tileCorners, streetEnd } from './world.js';
 import { housePop, pickType, usable, street, setHouseYear } from './towns.js';
 import { civic, hasChurch, mayRise, newType } from './squares.js';
+import { clearable, clearHouse, estateRise, estateType, foundEstates, keepGreen } from './estates.js';
 import { yearOf } from './eras.js';
 import { rivalGrow, rivalTownLines } from './rivals.js';
 import { monthlyRating } from './rating.js';
+import { syncNad, nadAt } from './nadrazi.js';
 import { keptFree, suchdolMonth } from './suchdol.js';
 import { siteGet } from './sites.js';
 import { tally } from './tally.js';
@@ -65,20 +67,22 @@ const pick = (list, weight) => {
 };
 // Jeden krok růstu města t. Vrací true, když se něco změnilo.
 function growTown(t) {
+  syncNad();   // kde stojí nádražní budova, tam město dům nepostaví
   const R = t.r + 1.5, houses = [], spots = [], year = yearOf(state.day, state.startYear);   // nový i přestavěný dům má podobu svého roku
   for (let b = t.y - t.r - 2; b <= t.y + t.r + 2; b++) for (let a = t.x - t.r - 2; a <= t.x + t.r + 2; a++) {
     if (!inMap(a, b)) continue;
     const d = Math.hypot(a - t.x, b - t.y);
     if (state.bld[b][a] === B.HOUSE) { const v = state.house[b][a]; if (Math.floor(v / 8) === t.id) houses.push({ x: a, y: b, type: v % 8, d }); continue; }
     if (d > R || !usable(a, b) || state.road[b][a] || state.pline[b][a] || state.map[b][a] === T.FOREST) continue;   // les město nekácí (zůstane lesníkovi)
-    if (state.keepClear[b * N + a] > state.day || keptFree(a, b)) continue;   // hráč tu nedávno boural, ať má čas postavit znovu
+    if (state.keepClear[b * N + a] > state.day || keptFree(a, b) || nadAt(a, b)) continue;   // hráč tu nedávno boural, ať má čas postavit znovu
     const c = tileCorners(a, b); if (Math.max(...c) - Math.min(...c) > 1) continue;
     if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => inMap(a + dx, b + dy) && state.road[b + dy][a + dx])) continue;   // u ulice města nebo hráčovy silnice
     if (streetEnd(a, b)) continue;   // konec ulice zůstane volný
     spots.push({ x: a, y: b, d });
   }
+  foundEstates(t, houses, spots, year); if (t.est) for (let i = spots.length - 1; i >= 0; i--) if (keepGreen(t, spots[i].x, spots[i].y)) spots.splice(i, 1);   // sídliště (estates.js)
   const brick = groupServed(t, 'build');   // činžáky (BRICK_HOUSE) jen s dodávkou prken nebo cihel
-  const ups = houses.filter(h => mayRise(t, h, year) && h.type >= 1 && h.type < maxType(t.kind) && (brick || h.type + 1 < BRICK_HOUSE));
+  const ups = houses.filter(h => clearable(t, h, year) || (estateRise(t, h, year) ?? mayRise(t, h, year)) && h.type >= 1 && h.type < maxType(t.kind) && (brick || h.type + 1 < BRICK_HOUSE));
   // skoro plné město si prodlouží ulici (poloměr města se tím zvětší); domy přibudou při dalších krocích
   if (spots.length < 3 && (Math.random() < 0.7 || !ups.length)) {
     const ok = Math.random() < 0.5 ? branchStreet(t) || extendStreet(t) : extendStreet(t) || branchStreet(t);   // nová boční ulice, nebo delší stávající
@@ -87,10 +91,11 @@ function growTown(t) {
   if (!spots.length && !ups.length) return false;
   if (civic(t, year, houses.length, spots)) { state.redraw = true; return true; }   // hasičárna, sokolovna
   if (spots.length && (!ups.length || Math.random() < GROWTH_NEW_HOUSE)) {
-    const s = pick(spots, p => 1.3 - p.d / R), picked = pickType(t.kind, Math.min(1, s.d / t.r), Math.random), type = newType(t, s, !brick && picked >= BRICK_HOUSE ? BRICK_HOUSE - 1 : picked, year);
+    const s = pick(spots, p => 1.3 - p.d / R), picked = pickType(t.kind, Math.min(1, s.d / t.r), Math.random), type = estateType(t, s.x, s.y, picked, year, brick) ?? newType(t, s, !brick && picked >= BRICK_HOUSE ? BRICK_HOUSE - 1 : picked, year);
     setBuilding(s.x, s.y, B.HOUSE); state.house[s.y][s.x] = t.id * 8 + type; setHouseYear(s.x, s.y, year); houses.push({ x: s.x, y: s.y, type, d: s.d });
   } else {
-    const h = pick(ups, p => 1.3 - p.d / R); h.type++; state.house[h.y][h.x] = t.id * 8 + h.type; setHouseYear(h.x, h.y, year);
+    const h = pick(ups, p => estateRise(t, p, year) || clearable(t, p, year) ? 0.8 : 1.3 - p.d / R); if (clearable(t, h, year)) { clearHouse(h.x, h.y); houses.splice(houses.indexOf(h), 1); } else {
+    h.type++; state.house[h.y][h.x] = t.id * 8 + h.type; setHouseYear(h.x, h.y, year); }
   }
   t.houses = houses.length; t.pop = houses.reduce((s, h) => s + housePop(h.x, h.y, h.type), 0);
   const real = t.houses < 6 ? 0 : t.houses < 14 ? 1 : t.houses < 28 ? 2 : 3;

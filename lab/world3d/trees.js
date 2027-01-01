@@ -70,11 +70,16 @@ const SHAPE = {
   },
   bush(q, near) { crown(q, near ? [[0.2, 0.7, 0, 1.05, 0.95, 22], [-0.8, 0.55, 0.4, 0.8, 0.7, 16]] : [[0, 0.65, 0, 1.2, 0.95]], BUSH, near); },
 };
+// Spadané listí pod stromem: hrst plošek na trávě do 2,8 m od kmene. Barvu dostane od druhu stromu.
+export function litterShape() { const q = geo(), r = rnd(9973); for (let i = 0; i < 18; i++) { const a = i * 2.39996, d = 0.5 + 2.4 * Math.sqrt(i / 18), s = 0.28 + r() * 0.3, t = r() * 6.28, y = 0.07 + r() * 0.08, x = Math.cos(a) * d, z = Math.sin(a) * d, k = 0.8 + r() * 0.35, i0 = q.v(x + Math.cos(t) * s, y, z + Math.sin(t) * s, 0, 1, 0, [200, 200, 200], k); q.v(x + Math.cos(t + 2.2) * s, y, z + Math.sin(t + 2.2) * s, 0, 1, 0, [200, 200, 200], k); q.v(x + Math.cos(t + 4) * s, y, z + Math.sin(t + 4) * s, 0, 1, 0, [200, 200, 200], k); q.t.push(i0, i0 + 2, i0 + 1); } return q.done(); }
+export const LITTER = [[0.62, 0.4, 0.22], [0.95, 0.75, 0.22], [0.86, 0.6, 0.2], [0.8, 0.36, 0.16]];
 // { hero, mid } po druzích a far: [jehličnan, listnáč]
 export function treeShapes() {
   const make = (k, near) => { const q = geo(); SHAPE[k](q, near); return q.done(); }, a = geo(), b = geo(); cone(a, 1.4, 12.2, 2.5, 5, SPRUCE, 0.74, 1.2); dome(b, 0, 6.6, 0, 3.0, 4.4, LEAF); limb(b, [0, -0.3, 0], [0, 3.4, 0], 0.3, 0.3, BARK, 3);
   return { hero: SPECIES.map(k => make(k, true)), mid: SPECIES.map(k => make(k, false)), far: [a.done(), b.done()] };
 }
-// Odstín instance podle druhu a čísla 0 až 1: [r, g, b] kolem 1. Ovocné stromy mají k modré přičtenou osmičku, podle ní je materiál v květnu obarví květem (tex.js).
+// Odstín instance podle druhu a čísla 0 až 1: [r, g, b] kolem 1. Ovocné stromy a kvetoucí keře mají k modré přičtenou osmičku, podle ní je materiál v květnu obarví květem (tex.js).
 export const BLOOM = 8, TONE = [[1, 1, 1], [1.3, 1.16, 1.08], [1.3, 1.17, 1.28], [0.92, 0.91, 0.94], [1.08, 1.08, 1.06], [0.98, 1.02, 1.06], [1.06, 1.06, 1.1], [0.94, 0.93, 1]];   // TONE = barva druhu z dálky proti společnému tvaru
-export function shade(kind, h, o) { if (kind < CONIFERS) { o.r = 0.8 + h * 0.4; o.g = 0.86 + h * 0.28; o.b = 0.9 + h * 0.2; } else { const w = h * h; o.r = 0.74 + w * 0.6; o.g = 0.85 + w * 0.28; o.b = 0.8 + (1 - h) * 0.32; } if (kind === 6) o.b += BLOOM; }
+export function shade(kind, h, o) { if (kind < CONIFERS) { o.r = 0.8 + h * 0.4; o.g = 0.86 + h * 0.28; o.b = 0.9 + h * 0.2; } else { const w = h * h; o.r = 0.74 + w * 0.6; o.g = 0.85 + w * 0.28; o.b = 0.8 + (1 - h) * 0.32; } if (kind === 6 || kind === 7 && h > 0.72) o.b += BLOOM; if (kind >= CONIFERS) o.r += 4 * FALL[kind]; }
+// Podzimní barva druhu (přičtená čtyřka k červené, čte ji tex.js): 0 dub hnědne, 1 bříza a topol žloutnou, 2 lípa zlátne, 3 ovocné stromy a keře zčervenají.
+export const FALL = [0, 0, 1, 0, 2, 1, 3, 3];

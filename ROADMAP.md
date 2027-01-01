@@ -11,6 +11,22 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ### Menu a nastavení
 - **Jednotné okno Nastavení a kratší pauza (0.264):** `src/settingsui.js`, `settings.css`. 
 - **Hlavní menu a Nová hra (0.265):** Příběh jen na Československu (období se odemykají dohráním), Volná hra s mapou Náhodná / Česko / Československo. 
+- **Příběh, kapitola 3, dráha, autobusy a závěr (0.288):** *hotovo* úkoly 8–10, zpráva o srpnu 1968, konec kapitoly, odměna kabriolet, nová lokomotiva ČSD 140 (model bez porovnání s fotkou). Kapitola 3 je tím celá.
+- **Příběh, kapitola 3, přehrady (0.287):** *hotovo* staveniště Orlíku a Lipna z dovezeného materiálu (`staveniste.js`, test `smoke-staveniste.js`), cesta z údolí, loďka. Místo výletní lodi je v úkolu loďka hráče: u nových přehrad není žádné město, loď by neměla koho vozit.
+- **Příběh, kapitola 3 Velké stavby, první část (0.286):** *hotovo* start z menu i navázání, ocel, uhlí a byty (`budovani.js`, test `smoke-kapitola3.js`).
+- **Hluboká údolí přehrad (0.285, první krok kapitoly 3):** *hotovo* Slapy, Orlík a Lipno na nových mapách a ukázka v Testovacím světě (`udoli.js`, `valley3d.js`, test `smoke-udoli.js`). *Známé:* ostatní přehrady mají údolí mělké; staré hry se nemění; záložní 2D pohled skály nekreslí.
+- **Méně čtení (0.284):** krátká věta u nástroje a ⓘ (`lab/world3d/tips3.js`), kratší hlášení, test `smoke-popisky.js`.
+- **Výuka (0.283):** `lab/world3d/vyuka3d.js`, osm kroků k první autobusové lince, test `smoke-vyuka.js`. Další lekce (uhlí, vlak, semafory) zatím ne.
+- **Silničáři v zimě (0.282):** jen vzhled, `lab/world3d/sypace3d.js`, test `smoke-sypace.js`. Dílny ve městech a vliv na sníh na silnici zatím ne.
+- **Lednicko-valtický areál (0.281):** `src/areal.js`, tvary `areal3d.js`, zámek Valtice v `hrady.js`, test `smoke-areal.js`.
+- **Rozhledny (0.280):** místa v `PEAKS` (`src/hory.js`), tvary `rozhledny3d.js`, výhled `rozhled3d.js` a `vyhled3d.js`, test `smoke-rozhledny.js`.
+- **Sněžka a lanovka (0.279):** `src/hory.js` (výšky, trasa, roky), `lab/world3d/lanovka3d.js`, rozhlížení `vyhled3d.js`, test `smoke-snezka.js`. Další hory = řádek v `PEAKS`.
+- **Nádražní budovy (0.278):** místo `src/nadrazi.js`, tvary `lab/world3d/nadrazi3d.js`, test `smoke-nadrazi.js`; podklady `NAVRH-hory-a-nadrazi.md`.
+- **Živé hlavní menu (0.277):** `src/menuvideo.js` přehrává `src/menu.webm`, natáčí ho `tools/smycka-menu.js`.
+- **Živější města (0.276):** sídliště `estates.js` a `panels3d.js`, zahrady `yard3d.js`, podloubí `arcade.js`, čekající lidé `people3d.js`, dobytek `beasts.js`, tvary `loft.js`, test `smoke-vzhled2.js`.
+- **Vlajky z obou stran a stěny Špalíčku (0.290):** *hotovo*.
+- **Silnice podle doby (0.291):** *hotovo* (štěrk a dlažba do 1927, asfalt od 1928, čáry od 1961; 3D svět). *Plány:* aleje podél silnic.
+- **Tempo času 18 minut (0.289):** *hotovo*, přání hráče (mezi 12 a 24 minutami); pomalé tempo je 24 minut.
 - **Přehledné úkoly a klidnější čas (0.275):** `TEMPOS` v `config.js` (rok 24 nebo 36 minut), `show3d.js`, `tally.js`, test `smoke-ukoly2.js`, měření `measure-story.js`.
 - **Přehledná horní lišta (0.274):** `topbar.js`, `weatherwin.js`, `fleetlist.js`, `moneyui.js`, `vehyear.js`, `director.js`, `src/lista.css`, test `smoke-lista.js`.
 - **Bójky a loděnice (0.273):** `bojky.js`, `lodenice.js`, `lodenice3d.js`, `lab/world3d/buoys3d.js`, test `smoke-bojky.js`.
@@ -336,7 +352,7 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *Hotovo (0.89, varianta A z `NAVRH-elektrifikace.md`):* trolej na kolejích, elektrické lokomotivy jezdí jen pod ní, nástroj od roku 1950. Zatím bez napájení: drát buď je, nebo není.
 - *Hotovo (0.95, varianta B, napájení):* měnírna u trati (1×1) a vedení na stožárech k elektrárně. Při nedostatku proudu vlaky zpomalí na polovinu a nezastaví; čekají jen vlaky pod trolejí, která k elektrárně připojená není. Změřeno (1990, trať 40 polí, 6 vagónů, 360 dní): zisk motorová 751 = 74 500 Kč, elektrická 363 = 92 700 Kč, elektrická bez uhlí v elektrárně = 48 300 Kč.
 - *Známé:* stožáry, měnírna, trolej ani semafory nejsou vidět z kabiny; vlak čekající bez proudu zabírá kolej ostatním. *Nápady:* prodej přebytečného proudu, proud pro města.
-- *Známé mezery:* první elektrická lokomotiva ve hře je až ČSD 150 (1978), mezi roky 1950 a 1978 trolej nemá co využít; chybí ověřit a přidat starší řadu 140 (E 499.0). Trolej není vidět v pohledu z kabiny.
+- *Mezera vyplněná v 0.288:* první elektrická lokomotiva je ČSD 140 (E 499.0) od roku 1954.
 
 - *Hotovo (0.113):* Dukovany a Temelín podle skutečných let a dovoz paliva vlakem (`nuclear.js`); prodej přebytku sousedům je z 0.105. *K doladění:* porovnat kresbu s fotkami, výkon a spotřebu podle hraní, datum připojení 2. bloku Temelína (zatím komerční provoz). Viz `NAVRH-jadro-dovoz-vyvoz.md`.
 

@@ -34,7 +34,7 @@ export function houseDemolition(x, y, force) {
 }
 // Dům právě zmizí z mapy: město přijde o obyvatele a zhorší hodnocení. Vrací text pro hráče.
 export function houseGone(x, y, force) {
-  const t = townOfHouse(x, y), type = houseType(x, y); t.pop = Math.max(0, t.pop - housePop(x, y, type)); t.houses--; change(t, -LOSS[type] * (force ? RATING.seizeLoss : 1));
+  const t = townOfHouse(x, y), type = houseType(x, y); if (!t) { state.house[y][x] = state.hyr[y][x] = 0; return 'Dům zbourán.'; } t.pop = Math.max(0, t.pop - housePop(x, y, type)); t.houses--; change(t, -LOSS[type] * (force ? RATING.seizeLoss : 1));
   state.house[y][x] = 0; state.hyr[y][x] = 0;
   return HOUSE_NAMES[type] + (force ? ' vyvlastněn' : ' vykoupen') + ' a zbourán. Hodnocení v <b>' + t.name + '</b>: ' + ratingName(t) + ' (' + ratingOf(t) + ').';
 }

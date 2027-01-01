@@ -11,7 +11,7 @@ let sure = null, buyer = 0;   // sure = nevratnější krok čeká na druhé kle
 // ui = { h, btn, say, refresh } z interface.js
 export function showRivals(p, { h, btn, say, refresh, show }) {
   const act = fn => () => { sure = null; say(fn()); refresh(); }, small = (box, html) => box.appendChild(h('small', html, 'rvt'));
-  if (!rivalsOn()) { p.appendChild(h('div', '<b>🏢 Konkurence je v této hře vypnutá.</b><br><small>Zapneš ji v Nové hře (volba Konkurence). Starší uložené hry pokračují bez ní.</small>', 'full')); return; }
+  if (!rivalsOn()) { p.appendChild(h('div', '<b>🏢 Konkurence je v této hře vypnutá.</b><br><small>Zapneš ji v Nové hře.</small>', 'full')); return; }
   const R = state.rivals, sold = ownSold(), all = [{ name: esc(firmName()), color: firmColor(), v: playerValue(), me: true }, ...R.firms.map(f => ({ name: f.name, color: f.color, v: rivalValue(f) }))].sort((a, b) => b.v - a.v), top = Math.max(1, ...all.map(q => q.v));
   p.appendChild(h('div', '<b>Hodnota firem</b> <small>(konkurence ' + RIVAL_LEVELS[R.level].name + ')</small>' + all.map(q => '<div class="rvb' + (q.me ? ' me' : '') + '"><span>' + q.name + '</span><i><u style="width:' + Math.max(1, Math.round(Math.max(0, q.v) / top * 100)) + '%;background:' + q.color + '"></u></i><b' + (q.v < 0 ? ' class="neg"' : '') + '>' + kc(q.v) + '</b></div>').join(''), 'full'));
   if (!R.firms.length) p.appendChild(h('div', '<small>Zatím tu žádný konkurent není. Časem nějaký vznikne.</small>', 'full'));

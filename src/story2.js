@@ -5,6 +5,13 @@ import { CARGO } from './config.js';
 import { vehicleById } from './eras.js';
 import { BORDER, GAS_WOOD, dayAt, gasDone, gasLeft, warGot } from './valka.js';
 
+// Úkol dovézt do města materiál (kapitoly 2 a 3). t = pomocníci ze story.js; city = funkce, která vrátí město; q může can přepsat.
+export function fixer(t) {
+  // Materiál na opravu: { zboží: kusů }. Počítá se od chvíle, kdy se úkol ukázal (story.mats si pamatuje, co tam firma dovezla dřív), a každé zboží jen do svého počtu.
+  const mat = (id, c, need) => { const s = state.firm.story, m = s.mats || (s.mats = {}), b = m[id] || (m[id] = Object.fromEntries(Object.keys(need).map(g => [g, c ? warGot(c.name, g) : 0]))); return Object.keys(need).map(g => [g, Math.max(0, Math.min(need[g], (c ? warGot(c.name, g) : 0) - (b[g] || 0))), need[g]]); };
+  return (id, city, need, q) => ({ id, can: () => state.day >= dayAt(1945, 5, 9) && !!city(), ask: () => q.why + ' Do města ' + city().name + ' dovez: ' + mat(id, city(), need).map(([g, n, of]) => CARGO[g].name + ' ' + n + ' z ' + of).join(', ') + '.', have: () => { const l = mat(id, city(), need); return [l.reduce((s, g) => s + g[1], 0), l.reduce((s, g) => s + g[2], 0), 'kusů']; }, way: () => { const c = city(); return c ? mat(id, c, need).flatMap(([g, n, of]) => t.bring(g, t.endT(c), n, of)) : []; }, ...q });
+}
+
 export function warTasks(t) {
   const big = () => { const s = state.firm.story, have = s.food && state.towns.find(q => q.name === s.food); if (have) return have; const p = t.pair('farm', 'mill'), l = state.towns.filter(q => !q.castle).sort((a, b) => b.pop - a.pop).slice(0, 12), c = p && t.near(l, p.e); if (c) s.food = c.m.name; return c && c.m; };   // velké město nejblíž mlýnu
   const edge = () => { const l = state.towns.filter(q => BORDER.includes(q.name)), c = l.length ? t.near(l, t.home()) : null; return c && c.m; };
@@ -12,9 +19,7 @@ export function warTasks(t) {
   const food = (c, n) => [c ? Math.max(0, warGot(c.name, 'food')) : 0, n, 'kusů'], spot = c => c && { x: c.x, y: c.y };
   const coal = () => { const p = t.pair('coal', 'power'); return p ? t.row('Uhlí', '⚫', t.endI('coal', p.m), t.endI('power', p.e), { any: true }) : []; };
   const meal = c => c ? t.bring('food', t.endT(c), 0, 0) : [];   // počet je v postupu úkolu, řádek ukazuje jen odkud kam
-  // Materiál na opravu: { zboží: kusů }. Počítá se od chvíle, kdy se úkol ukázal (story.mats si pamatuje, co tam firma dovezla dřív), a každé zboží jen do svého počtu.
-  const mat = (id, c, need) => { const s = state.firm.story, m = s.mats || (s.mats = {}), b = m[id] || (m[id] = Object.fromEntries(Object.keys(need).map(g => [g, c ? warGot(c.name, g) : 0]))); return Object.keys(need).map(g => [g, Math.max(0, Math.min(need[g], (c ? warGot(c.name, g) : 0) - (b[g] || 0))), need[g]]); };
-  const fix = (id, city, need, q) => ({ id, can: () => since(1945, 5, 9) && !!city(), ask: () => q.why + ' Do města ' + city().name + ' dovez: ' + mat(id, city(), need).map(([g, n, of]) => CARGO[g].name + ' ' + n + ' z ' + of).join(', ') + '.', have: () => { const l = mat(id, city(), need); return [l.reduce((s, g) => s + g[1], 0), l.reduce((s, g) => s + g[2], 0), 'kusů']; }, way: () => { const c = city(); return c ? mat(id, c, need).flatMap(([g, n, of]) => t.bring(g, t.endT(c), n, of)) : []; }, ...q });
+  const fix = fixer(t);
   const hub = () => { const l = state.towns.filter(q => !q.castle).sort((a, b) => b.pop - a.pop).slice(0, 12), s = state.firm.story, have = s.hub && l.concat(state.towns).find(q => q.name === s.hub), c = have ? { m: have } : t.near(l, t.home()); if (c) s.hub = c.m.name; return c && c.m; };   // velké město nejblíž firmě, vybere se jednou
   const pv = k => { const m = !k.co && !k.fun && (k.type === 'truck' || k.type === 'bus') && !k.air && !k.heli && !k.ship && vehicleById(k.model); return !!m && m.from >= 1945; };
   const Y = n => state.towns.find(q => q.name === n), youth = k => { const a = Y('Zvolen'), b = Y('Banská Štiavnica'), l = t.townsOf(k); return !!a && !!b && t.paxTrain(k) && !k.co && l.has(a.id) && l.has(b.id); };

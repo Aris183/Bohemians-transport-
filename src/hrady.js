@@ -10,4 +10,6 @@ export const REAL_CASTLES = {
   pernstejn: { name: 'Pernštejn', dl: 3, dp: 3, base: 75, geo: [49.451, 16.318], want: [1, 3, 1], text: 'mohutný hrad plný arkýřů, s dřevěným mostkem k samostatné věži' },
   bouzov: { name: 'Bouzov', dl: 3, dp: 3, base: 75, geo: [49.705, 16.891], want: [1, 1.5, 0], text: 'romanticky přestavěný hrad s vysokou věží a strmými střechami' },
   helfstyn: { name: 'Helfštýn', dl: 4, dp: 3, base: 60, geo: [49.517, 17.629], want: [1.4, 1.5, 0], text: 'rozlehlá zřícenina s dlouhými hradbami a několika branami za sebou' },
+  pec: { name: 'Pec pod Sněžkou', dl: 3, dp: 2, base: 75, geo: [50.655, 15.732], want: [-0.5, 1, 0], late: 1949, resort: 1024, text: 'horské středisko v údolí pod Sněžkou. Od roku 1949 odsud jezdí lanovka přes Růžovou horu až na vrchol' },   // resort = není to hrad; jen na mapě aspoň tak velké; stojí asi o 10 polí jižněji než doopravdy, ať se mezi ni a Sněžku vejde celý svah
+  valtice: { name: 'Zámek Valtice', dl: 4, dp: 3, base: 75, geo: [48.741, 16.755], want: [0.2, 0.2, 0], min: 1024, text: 'rozlehlý barokní zámek Lichtenštejnů. S Lednicí ho spojuje krajina rybníků, alejí a drobných zámečků, od roku 1996 památka UNESCO' },   // min = nejmenší mapa, kam se vejde
 };

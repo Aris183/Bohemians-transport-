@@ -21,6 +21,7 @@ import { GOOD, BAD, PALE, initSpans, spanOf, spanOfBridge, drawSpan, clearSpan, 
 import { initCorner, cornerTool, cornerFrame, clearCorner } from './corner.js';
 import { M, LEV, groundY, rideY } from './land.js';
 import { signalPlan, signalTiles, signalTip, signalGhost, signalCommit, signalBar, signalHelp, closeSignalMenu } from './signals3d.js';
+import { toolTip } from './tips3.js';
 import { soundForMessage, warm } from '../../src/sound.js';
 
 // Nástroje ve skupinách jako na 2D mapě; položka se jménem group se otevře vedle sloupce. place = staví se náhledem s potvrzením (place.js), ostatní tahem.
@@ -189,7 +190,7 @@ export function openGroup(g) {
 function marks() { for (const b of document.querySelectorAll('#tools button, #subtools button')) { const on = b.dataset.g ? b.dataset.g === open : b.dataset.k !== undefined && b.dataset.k === state.mode; b.classList.toggle('on', on); b.classList.toggle('has', on && !!b.dataset.g && !!state.mode); b.setAttribute('aria-pressed', on); } }
 export function pickTool(key) {
   if (!area) return; closeAsk(); clear(); clearCorner(); endPlace(); if (key) closePanels(); if (key && lockText(key)) { hint(lockText(key), 7); key = null; } const t = toolOf(key); state.mode = key; S3.rig.tool = !key ? null : t && t.corner ? cornerTool : t && !t.place ? tool : placer; marks(); signalBar(key);
-  if (!key) return; if (S3.rig.tool === placer) startPlace(key); if (t) hint(t.help(), 7); refresh(false); if (key === 'bulldoze') warm('raze');
+  if (!key) return; if (S3.rig.tool === placer) startPlace(key); if (t) { if (document.body.classList.contains('vyuka')) hint(''); else toolTip(t); } refresh(false); if (key === 'bulldoze') warm('raze');
 }
 function button(key, name, icon) { const b = document.createElement('button'); b.dataset.k = key; b.append(icon || '', name); b.setAttribute('aria-label', name); b.onclick = () => { b.blur(); pickTool(state.mode !== key ? key : null); }; return b; }   // druhé klepnutí nástroj vypne
 export function initBuild(scene, fleetPanel) {

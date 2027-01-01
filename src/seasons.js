@@ -64,3 +64,7 @@ export const CAB_GRASS = { spring: [92, 164, 66], summer: [84, 152, 66], aut1: [
 export const CAB_FOREST = { spring: [50, 96, 46], summer: [46, 90, 46], aut1: [70, 88, 44], aut2: [112, 84, 44], aut3: [106, 80, 52], bare: [92, 76, 56] };
 // Hrabanka v lese
 export const LITTER = { aut1: ['rgba(96,96,38,.55)', 'rgba(58,82,30,.55)'], aut2: ['rgba(168,108,44,.55)', 'rgba(132,96,42,.55)'], aut3: ['rgba(150,98,50,.62)', 'rgba(126,86,48,.6)'], bare: ['rgba(112,82,54,.6)', 'rgba(96,78,54,.55)'] };
+// Den v roce, podle kterého se řídí listí, květy, barvy podzimu i oblečení lidí; drží i období vybrané hráčem.
+export const seasonDay = () => seasonNow().day;
+// Oblečení: 0 léto, 1 jaro a podzim, 2 zima.
+export const clothesNow = () => { const d = seasonDay(); return d >= 150 && d < 255 ? 0 : d >= 318 || d < 78 ? 2 : 1; };

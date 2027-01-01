@@ -196,16 +196,16 @@ const OLD_RULE = '<small>Hra je uložená ze starší verze: vlaky tu jezdí pod
 export function subLines(o) {
   const i = powerNet().subAt(o); if (!i) return [];
   const wired = DOORS.some(([dx, dy]) => inMap(o.x + dx, o.y + dy) && state.wire[o.y + dy][o.x + dx]);
-  return ['Mění proud z elektrárny a pouští ho do troleje, u které stojí.', '<b>Stav:</b> ' + levelName(i.level) + (i.level === 'weak' ? '<br>' + whyWeak(i) : ''),
+  return ['<b>Stav:</b> ' + levelName(i.level) + (i.level === 'weak' ? '<br>' + whyWeak(i) : ''),
     ...(i.level === 'none' && i.plants.length ? ['<b>Co chybí:</b> ' + missing(i) + '.', balance(i)] : i.level === 'none' ? ['<b>Co chybí:</b> spojení s elektrárnou. Infrastruktura → Vedení, táhni prstem od elektrárny k měnírně.'] : [balance(i)]),
     ...(wired ? [] : ['<b>Vedle měnírny nevisí trolej</b>, proud nemá kam jít. Natáhni ji (Železnice → Trolej).']), ...(state.powerRule ? [] : [OLD_RULE])];
 }
 const flow = (g, t) => g > 0.05 ? '🟡 dává ' + mw(g) + ' MW' : t > 0.05 ? '🟢 nabíjí se ' + mw(t) + ' MW' : 'čeká';
 export function renewLines(o) {   // panel větrníku, solárního pole a úložiště
   const r = renewAt(o); if (!r) return []; const i = powerNet().termAt(r), pc = v => Math.round(v * 100) + ' %';
-  if (r.kind !== 'store') return ['<b>' + (r.kind === 'wind' ? 'Vítr:</b> ' + pc(windNow()) + ' (v zimě fouká víc)' : 'Slunce:</b> ' + pc(sunNow()) + ' (v létě svítí víc)'), ...plantLines(r), '<b>Vyrobeno celkem:</b> ' + mwhText(r.mwh)];
+  if (r.kind !== 'store') return ['<b>' + (r.kind === 'wind' ? 'Vítr:</b> ' + pc(windNow()) : 'Slunce:</b> ' + pc(sunNow())), ...plantLines(r), '<b>Vyrobeno celkem:</b> ' + mwhText(r.mwh)];
   return ['<b>Nabito:</b> ' + mw(r.charge) + ' z ' + RENEW.store.mwh + ' MWh', '<b>Teď:</b> ' + flow(Math.max(0, r.out), Math.max(0, -r.out)) + ' <small>(nejvýš ' + RENEW.store.mw + ' MW)</small>',
-    ...(!i || !i.plants.length ? ['<b>Není připojené k elektrárně.</b> Postav ho nejvýš ' + RENEW.near + ' pole od ní, nebo je spoj vedením (Infrastruktura → Vedení).'] : ['Bere přebytek a vrací ho, když elektrárny nestačí. Nabíjí se dřív, než se proud prodá sousedům.', ...(i.subs.length ? ['<b>Trolej:</b> ' + levelName(i.level)] : [])])];
+    ...(!i || !i.plants.length ? ['<b>Není připojené k elektrárně.</b> Postav ho nejvýš ' + RENEW.near + ' pole od ní, nebo je spoj vedením (Infrastruktura → Vedení).'] : [...(i.subs.length ? ['<b>Trolej:</b> ' + levelName(i.level)] : [])])];
 }
 export function plantLines(p) {
   const i = powerNet().plantAt(p), out = ['<b>Výkon:</b> ' + mw(plantMW(p)) + ' z ' + mw(plantMax(p)) + ' MW' + (starved(p) && coalP(p) ? ' – <b>víc uhlí = víc proudu</b>' : '')];
@@ -440,7 +440,7 @@ export const payExport = () => { state.exports.forEach(payOne); state.towns.forE
 const kcText = v => v.toLocaleString('cs-CZ') + ' ' + czk(), mwhText = v => Math.round(v).toLocaleString('cs-CZ') + ' MWh';
 export function exportLines(o) {
   const e = state.exports.find(s => s.x === o.x && s.y === o.y), i = powerNet().termAt(o); if (!e || !i) return [];
-  return ['Prodává přebytečný proud sousedům (' + neighbour(o.x, o.y) + '). Vlaky, podniky a města mají vždy přednost.',
+  return ['<b>Kupuje:</b> ' + neighbour(o.x, o.y),
     '<b>Teď prodává:</b> ' + (i.sale > 0.05 ? '🟢 ' + mw(i.sale / i.exports.length) + ' z nejvýš ' + EXPORT.cap + ' MW' : '🟡 nic – ' + noSale(i)) + (i.exports.length > 1 ? ' <small>(přebytek dělí ' + i.exports.length + ' rozvodny)</small>' : ''),
     ...(i.plants.length ? [] : ['<b>Co chybí:</b> Infrastruktura → Vedení, táhni prstem od elektrárny k rozvodně.']),
     '<b>Tento měsíc:</b> ' + mwhText(e.mwh) + ', zatím ' + kcText(saleKc(e.mwh)) + ' <small>(výplata na konci měsíce)</small>',

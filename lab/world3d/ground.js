@@ -1,8 +1,10 @@
 // Povrch krajiny: tráva, les, pole, dvory podniků, břehy a dno řek, zářezy u portálů tunelů, základy na svahu a okolí za hranicí mapy.
 import { sandTile } from './sandpit3d.js';
+import { crag, cascade } from './valley3d.js';
 import { N, NY, T, B } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { isMouth, isWallRamp, rawCorners, landCorners, inTube, tunnelAxis } from '../../src/world.js';
+import { panelAt } from '../../src/estates.js';
 import { crownAt } from '../../src/zones.js';
 import { isCanal } from '../../src/ships.js';
 import { laneAt } from '../../src/locks.js';
@@ -12,6 +14,7 @@ import { cropCode } from './crops.js';
 import { Buf, FAR, BASE } from './buf.js';
 import { LAY } from './tex.js';
 import { sightYard } from './sights3d.js';
+import { TREES_TO, ROCK_FROM } from '../../src/config.js';
 import { CUT, M, LEV, BED, inM, isWater, noise, hash, groundY, flip, floorLevel } from './land.js';
 
 const mix = (c, r, g, b, t) => { c[0] += (r - c[0]) * t; c[1] += (g - c[1]) * t; c[2] += (b - c[2]) * t; };
@@ -21,7 +24,8 @@ const wetOrOut = (x, y) => !inM(x, y) ? isWater(Math.max(0, Math.min(N - 1, x)),
 export function cornerColor(x, y, c) {
   const n = noise(x / 7 + 3, y / 7) * 0.65 + noise(x / 2.4 + 50, y / 2.4) * 0.35; let w = 0, f = 0;
   for (let j = -1; j <= 0; j++) for (let i = -1; i <= 0; i++) { const a = Math.max(0, Math.min(N - 1, x + i)), b = Math.max(0, Math.min(NY - 1, y + j)), t = state.map[b][a]; if (t === T.WATER) { if (!state.stock[b][a]) w++; } else if (t === T.FOREST) f++; }
-  c[0] = 98; c[1] = 144; c[2] = 62; mix(c, 138, 164, 82, n); const h = hgt(x, y); if (h > 1) mix(c, 140, 150, 96, Math.min(0.5, (h - 1) * 0.07));
+  c[0] = 98; c[1] = 144; c[2] = 62; mix(c, 138, 164, 82, n); const h = hgt(x, y); if (h > 1) mix(c, 140, 150, 96, Math.min(0.5, (h - 1) * 0.07)); if (h > TREES_TO) mix(c, 150, 146, 120, Math.min(0.75, (h - TREES_TO) * 0.2)); if (h >= ROCK_FROM) mix(c, 168, 164, 156, Math.min(0.85, (h - ROCK_FROM + 1) * 0.16 + n * 0.3));   // nad hranicí lesa suchá tráva a kamení
+
   if (f) mix(c, 66, 94, 46, f * 0.2); if (w === 4) { c[0] = 74; c[1] = 88; c[2] = 72; } else if (w) mix(c, 206, 190, 140, 0.45 + w * 0.12); return c;
 }
 export function cornerNormal(x, y, o) { const a = (hgt(x + 1, y) - hgt(x - 1, y)) * LEV / (2 * M), b = (hgt(x, y + 1) - hgt(x, y - 1)) * LEV / (2 * M), L = Math.hypot(a, 1, b); o[0] = -a / L; o[1] = 1 / L; o[2] = -b / L; return o; }
@@ -56,7 +60,7 @@ function tile(b, x, y) {
   const bl = state.bld[y][x], f = floorOf(x, y), c = f >= 0 ? [f, f, f, f] : cornersOf(x, y), forest = state.map[y][x] === T.FOREST && !bl, flat = f >= 0, ramp = !flat && isWallRamp(x, y); let lay = forest ? LAY.forest : LAY.grass, own = null, turn = false, code = 255;
   for (let i = 0; i < 4; i++) { cornerColor(x + CX[i], y + CY[i], C[i]); if (flat) { NN[i][0] = 0; NN[i][1] = 1; NN[i][2] = 0; } else if (ramp) { const p = (c[0] - c[1]) * LEV / M, q = (c[0] - c[3]) * LEV / M, l = Math.hypot(p, 1, q); NN[i][0] = p / l; NN[i][1] = 1 / l; NN[i][2] = q / l; } else cornerNormal(x + CX[i], y + CY[i], NN[i]); }
   if (bl === B.SANDPIT && sandTile(b, x, y, cornerColor)) return;   // jáma pískovny má vlastní povrch
-  const sy = bl === B.PLAZA || bl === B.SIGHT ? sightYard(x, y) : null; if (sy) { lay = LAY[sy[0]]; own = sy[1]; } else if (bl && YARD[bl]) { lay = LAY[YARD[bl][0]]; own = YARD[bl][1]; } else if (bl === B.HOUSE) { if (state.house[y][x] % 8 === 4 || state.house[y][x] % 8 === 5) { lay = LAY.concrete; own = '#a8a496'; } else for (let i = 0; i < 4; i++) mix(C[i], ...TOWN_GRASS, 0.5); }
+  const sy = bl === B.PLAZA || bl === B.SIGHT ? sightYard(x, y) : null; if (sy) { lay = LAY[sy[0]]; own = sy[1]; } else if (bl && YARD[bl]) { lay = LAY[YARD[bl][0]]; own = YARD[bl][1]; } else if (bl === B.HOUSE) { if (state.house[y][x] % 8 === 4 && !panelAt(x, y, 4, state.hyr[y][x] + 1700) || state.house[y][x] % 8 === 5) { lay = LAY.concrete; own = '#a8a496'; } else for (let i = 0; i < 4; i++) mix(C[i], ...TOWN_GRASS, 0.5); }
   else if (!bl) { const f = landAt(x, y); if (f && f.past) for (let i = 0; i < 4; i++) mix(C[i], 158, 186, 88, 0.55); else if (f && !f.copse) { code = cropCode(f); turn = f.ax === 1; const s = 187 + hash(f.id, f.late) * 22 + hash(x, y) * 7; for (let i = 0; i < 4; i++) C[i][0] = C[i][1] = C[i][2] = s; } }   // barvu plodiny dodá tabulka (crops.js), tady je jen odstín pole
   if (own) { const q = parseInt(own.slice(1), 16), s = 0.95 + hash(x, y) * 0.08; for (let i = 0; i < 4; i++) { C[i][0] = (q >> 16) * s; C[i][1] = ((q >> 8) & 255) * s; C[i][2] = (q & 255) * s; } }
   const cut = inTube(x, y) && portals(x, y).length ? tunnelAxis(x, y) : null;
@@ -99,7 +103,7 @@ function canal(b, x, y) {
     b.poly([at(0, L + 0.16), at(1, L + 0.16), at(1, L + 0.16, 0.06), at(0, L + 0.16, 0.06)], [0, 1, 0], '#cdc5b2', LAY.concrete); b.poly([at(0, L - 0.3, 0.06), at(1, L - 0.3, 0.06), at(1, L + 0.16, 0.06), at(0, L + 0.16, 0.06)], n, '#bdb5a2', LAY.concrete); b.poly([at(0, L, 0), at(1, L, 0), at(1, L + 0.16, 0), at(0, L + 0.16, 0)], [dx, 0, dy], '#bdb5a2', LAY.concrete);
   }
 }
-export function ground(b, x0, y0, x1, y1) { b.sec = BASE; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (isCanal(x, y) || state.map[y][x] === T.WATER && laneAt(x, y)) canal(b, x, y); else if (state.map[y][x] === T.WATER) bed(b, x, y); else tile(b, x, y); }
+export function ground(b, x0, y0, x1, y1) { b.sec = BASE; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (isCanal(x, y) || state.map[y][x] === T.WATER && laneAt(x, y)) canal(b, x, y); else if (state.map[y][x] === T.WATER) bed(b, x, y); else if (!crag(b, x, y)) { tile(b, x, y); cascade(b, x, y); } }
 
 // Les z dálky: místo stromů zvlněný povrch korun (kreslí se, jen když jsou skutečné stromy vypnuté).
 export function canopy(b, x, y) {

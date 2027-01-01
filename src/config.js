@@ -2,10 +2,10 @@
 // Velikost mapy (N × N polí) se volí při Nové hře; ostatní soubory čtou N a vidí vždy aktuální hodnotu.
 import { VEHICLES, vehicleById, PACE } from './eras.js';
 // ČAS: jeden herní den = DAY_TICKS ekonomických kroků (výroba, cestující, růst měst, opotřebení; jeden krok = 20 kroků vozidel = 1 s při ×1). JEDINÉ místo, kde se délka dne určuje.
-// Normální tempo: den 4 s, měsíc 2 min, rok 24 min při ×1. OpenTTD má den 2,2 s a rok 13,5 min, na telefonu ale stavba jedné trati zabere víc než půlku takového roku (měření: README, Čas).
+// Normální tempo: den 3 s, měsíc 1,5 min, rok 18 min při ×1 (přání hráče: mezi 12 a 24 minutami). OpenTTD má den 2 s a rok 12 min, na telefonu ale stavba jedné trati zabere víc než půlku takového roku (měření: README, Čas).
 // Rychlost jízdy a výroby za sekundu se tempem nemění, za delší rok tedy vozidla ujedou a podniky vyrobí víc. Aby peníze za ROK zůstaly stejné (návratnost vozidel 0,5–2 roky), je TEMPO = 2 ÷ DAY_TICKS a násobí se jím:
 // platba za každou dodávku, provoz za ujeté pole, opotřebení, poruchy a výmoly. Měsíční platby (provoz, silnice, úrok) jsou pevné. Údaje „za den“ v panelech se násobí DAY_TICKS.
-export const TEMPOS = { normal: { name: 'Normální', ticks: 4 }, slow: { name: 'Pomalé', ticks: 6 } };
+export const TEMPOS = { normal: { name: 'Normální', ticks: 3 }, slow: { name: 'Pomalé', ticks: 4 } };
 export let DAY_TICKS = TEMPOS.normal.ticks, TEMPO = 2 / DAY_TICKS;
 export function setTempo(id) { DAY_TICKS = (TEMPOS[id] || TEMPOS.normal).ticks; TEMPO = 2 / DAY_TICKS; }   // volba v Nastavení → Pravidla; jde změnit kdykoli, datum hry zůstane
 export const yearMinutes = (t = DAY_TICKS) => 360 * t / 60;   // kolik minut trvá rok při ×1
@@ -67,14 +67,14 @@ export const CARGO = {
   wood:   { name: 'dřevo',  from: 'lumber',  to: ['sawmill'], color: '#8b5a2b', top: '#a47443' },   // to je zvlášť pole: za války dřevo bere i depo (nearType v trucks.js)
   planks: { name: 'prkna',  from: 'sawmill', to: 'town',    color: '#d9b27a', top: '#ecd09a' },
   coal:   { name: 'uhlí',   from: 'coal',    to: ['power', 'smelter'],   color: '#2b2b2e', top: '#45454a' },
-  stone:  { name: 'kámen',  from: 'quarry',  to: 'brick',   color: '#8d8d8a', top: '#a9a9a4' },
-  sand:   { name: 'písek',  from: 'sandpit', to: 'brick',   color: '#d8bf86', top: '#ead9a8' },   // v cihelně nahradí kámen kus za kus
+  stone:  { name: 'kámen',  from: 'quarry',  to: ['brick'],   color: '#8d8d8a', top: '#a9a9a4' },
+  sand:   { name: 'písek',  from: 'sandpit', to: ['brick'],   color: '#d8bf86', top: '#ead9a8' },   // v cihelně nahradí kámen kus za kus
   bricks: { name: 'cihly',  from: 'brick',   to: 'town',    color: '#b5502f', top: '#c9663f' },
   grain:  { name: 'obilí',  from: 'farm',    to: ['mill', 'brewery'], color: '#d6b44a', top: '#ecd070' },
   water:  { name: 'voda',   from: 'well',    to: ['tower', 'hopyard'], color: '#3f8fd0', top: '#6fb4ea' },
   food:   { name: 'jídlo',  from: 'mill',    to: 'town',    color: '#e8dcc0', top: '#f5ecd6' },
   ore:    { name: 'ruda',   from: ['iron', 'border'], to: 'smelter', color: '#8a4a32', top: '#a8603f' },
-  steel:  { name: 'ocel',   from: 'smelter', to: 'factory', color: '#6f7f90', top: '#9aaabb' },
+  steel:  { name: 'ocel',   from: 'smelter', to: ['factory'], color: '#6f7f90', top: '#9aaabb' },
   goods:  { name: 'výrobky', from: 'factory', to: 'town',   color: '#c9a24a', top: '#e0be6a' },
   hops:   { name: 'chmel',  from: 'hopyard', to: 'brewery', color: '#7f9a3c', top: '#a3bd58' },
   beer:   { name: 'pivo',   from: 'brewery', to: 'town',    color: '#8a5a2c', top: '#c08a4a' },   // sudy
@@ -371,3 +371,5 @@ export const STOP_RATING = {
   loss: 0.02,     // při 0 % ubude za krok tenhle díl čekajících, při 50 % nic
   gone: 360, forget: 1440,   // po tolika krocích bez nakládky se přestane počítat vozidlo / zmizí celé hodnocení
 };
+// Skutečné hory (hory.js): nad FIELDS_TO nejsou pole, nad TREES_TO neroste les ani stromy, od ROCK_FROM je vidět kámen. Jinde hra tak vysoko nestoupá.
+export const FIELDS_TO = 14, TREES_TO = 17, ROCK_FROM = 19;

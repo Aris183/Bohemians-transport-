@@ -38,7 +38,7 @@ function draw(err) {
     const row = document.createElement('div'); row.className = 'row'; box.append(row); if (map) { add('👁 Do auta', 'ok', () => { shut(); const e = enterJob(k); if (e) { open(k); draw(e); } }, row); const p = jobSpot(k); add(J.got ? '📍 Ukázat odběratele' : '📍 Ukázat podnik', '', () => { shut(); hooks.show(p.x, p.y); }, row); } add('Zrušit zakázku', '', () => { dropJob(k); draw(); }, row);
   } else if (other) box.insertAdjacentHTML('beforeend', '<p>Jednu zakázku už má <b>' + vehName(other) + '</b>. Dokonči ji, nebo ji zruš v jeho panelu.</p>');
   else {
-    const list = jobOffers(k); if (!list.length) box.insertAdjacentHTML('beforeend', '<p>Teď žádná zakázka není. Nabízejí je podniky, které něco vyrábějí: postav u nich nákladní zastávku. Podnik i odběratel musí být spojené silnicí.</p>'); else if (map) box.insertAdjacentHTML('beforeend', '<p>Pro: <b>' + vehName(k) + '</b>' + (k.out ? '' : ', vyjede z depa') + '</p>');
+    const list = jobOffers(k); if (!list.length) box.insertAdjacentHTML('beforeend', '<p>Teď žádná není. Nabízejí je podniky s tvou nákladní zastávkou a silnicí k odběrateli.</p>'); else if (map) box.insertAdjacentHTML('beforeend', '<p>Pro: <b>' + vehName(k) + '</b>' + (k.out ? '' : ', vyjede z depa') + '</p>');
     for (const o of list) add('<b>' + goods(o) + '</b><span>' + esc(placeOf(o.a)) + ' → ' + esc(placeOf(o.b)) + '</span><span class="pay">' + kc(o.pay) + '<small>' + km(o.d) + ' · ' + days(o.limit) + '</small></span>' + (o.road ? '' : '<em>🚧 Chybí silnice od auta k podniku</em>'), 'job', () => take(k, o, map), box);
     if (list.length) box.insertAdjacentHTML('beforeend', '<p>Vezeš ji sám. Za zpoždění a poškození auta je odměna nižší.</p>'); if (map) add('Jiné auto', '', () => { who = null; draw(); });
   }
@@ -48,7 +48,7 @@ const riding = () => !!k;
 // Převzetí. Z mapy se do auta sedne rovnou; když k podniku nevede silnice, zůstane mapa a ukáže se podnik, aby ji hráč mohl postavit.
 function take(v, o, map) {
   if (!v.out) { const e = hooks.out(v); if (e) return draw(e); } const e = takeJob(v, o); if (e) return draw(e); shut(); sig = ''; if (!map) return drive();
-  if (!o.road) { hooks.show(o.a.x, o.a.y); return hooks.say('📦 Zakázka převzatá. K podniku chybí silnice: postav ji a pak klepni na tlačítko 📦 vpravo nahoře.'); } const q = enterJob(v); if (q) { open(v); draw(q); }
+  if (!o.road) { hooks.show(o.a.x, o.a.y); return hooks.say('📦 K podniku chybí silnice. Až ji postavíš, klepni vpravo nahoře na 📦.'); } const q = enterJob(v); if (q) { open(v); draw(q); }
 }
 // Kterým autem? Venku i v depu, nejdřív prázdná.
 function pickCar() {

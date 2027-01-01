@@ -1,0 +1,13 @@
+// Krátká nápověda nástrojů (lab/world3d/tips3.js): každý nástroj má větu do 60 znaků, ⓘ ukáže celý popis, po zmizení nezůstane neviditelné tlačítko.
+// Spuštění: python3 -m http.server 8765 & ; NODE_PATH=$(npm root -g) node tools/smoke-popisky.js
+const { chromium } = require('playwright'), bad = [], ok = (v, t, i) => { console.log((v ? 'ok    ' : 'CHYBA ') + t, i === undefined ? '' : JSON.stringify(i)); if (!v) bad.push(t); };
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: 800, height: 360 }, hasTouch: true })).newPage(); p.on('pageerror', e => ok(false, 'chyba stránky: ' + e.message)); p.setDefaultTimeout(60000);
+  await p.addInitScript(() => sessionStorage.setItem('bt-uvod', '1')); await p.goto('http://localhost:8765/lab/svet.html?hned'); await p.waitForFunction(() => window.SVET && SVET.view.ready); await p.evaluate(() => { SVET.view.fixed = true; SVET.state.paused = true; });
+  const t = await p.evaluate(async () => { const T = await import('/lab/world3d/tips3.js'), keys = new Set(); for (const g of document.querySelectorAll('#tools button[data-g]')) { g.click(); document.querySelectorAll('#subtools button[data-k]').forEach(q => keys.add(q.dataset.k)); } keys.add('bulldoze'); return [...keys].map(k => [k, T.shortTip(k).replace(/<[^>]+>/g, '')]); });
+  ok(t.length > 30, 'nástrojů', t.length); const w = t.filter(([, s]) => !s || s.length > 60 || /undefined|NaN/.test(s)); ok(!w.length, 'každý nástroj má krátkou větu', w);
+  const hint = () => p.evaluate(() => { const h = document.getElementById('hint'), r = h.getBoundingClientRect(); return { t: h.innerText.trim(), h: Math.round(r.height), off: h.className === 'off', i: !!h.querySelector('.i') }; });
+  await p.evaluate(async () => (await import('/lab/world3d/build.js')).pickTool('canal')); const a = await hint(); ok(a.t.length < 60 && a.i && a.h < 50, 'vybraný nástroj ukáže jednu větu', a); await p.locator('#hint .i').tap(); const c = await hint(); ok(c.t.length > 150 && !c.i, 'ⓘ ukáže celý popis', c.t.length);
+  await p.evaluate(async () => { const B = await import('/lab/world3d/build.js'); B.pickTool('fill'); document.getElementById('hint').className = 'off'; }); ok(await p.evaluate(() => getComputedStyle(document.querySelector('#hint .i')).pointerEvents) === 'none', 'zmizelé ⓘ nejde stisknout');
+  await b.close(); console.log(bad.length ? 'CHYBA: ' + bad.join(' | ') : 'OK: popisky nástrojů'); process.exit(bad.length ? 1 : 0);
+})().catch(e => { console.log('CHYBA', e.message); process.exit(1); });

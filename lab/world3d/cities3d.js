@@ -25,8 +25,19 @@ const pipe = (s, p, q, w, c) => s.b.beam(p[0], p[1], p[2], q[0], q[1], q[2], w, 
 // Nakloní vše, co nakreslí fn: ka, kl = o kolik metrů dopředu a doprava na metr výšky
 function lean(s, ka, kl, fn) { const i0 = s.b.n, p = s.b.pos; fn(); for (let i = i0; i < s.b.n; i++) { const y = p[i * 3 + 1]; p[i * 3] += y * ka; p[i * 3 + 2] += y * kl; } }
 
+// Minaret: čtvercový ochoz s věžičkami a štíhlá věž se třemi ochozy (střed A, L).
+export function minaret(s, A, L) {
+    const w = '#efe7d3', q = '#b5503c', r = SLATE; s.walls(A - 4.4, A + 4.4, L - 4.4, L + 4.4, 0, 6, w, { f: [arc, 4, 1], b: [arc, 4, 1], s: [arc, 4, 1], t: 0, top: '#b9ae97' }); s.box(A - 4.7, A + 4.7, L - 4.7, L + 4.7, 6, 6.5, q); for (const i of [-4, 4]) for (const j of [-4, 4]) s.lathe(A + i, L + j, [[0.7, 6.5], [0.7, 8.4, q], [0.05, 10.2]], 6, w, { lay: 0 }); tower(s, A, L, 2.3, 6.5, 13, w, { win: [got, 1, 2], plain: true });
+    s.lathe(A, L, [[3, 13, q], [3, 13.8, w], [1.9, 13.8, w], [1.8, 21, q], [2.6, 21.4, q], [2.6, 22.2, w], [1.4, 22.2, w], [1.3, 28.4, q], [1.9, 28.8, q], [1.9, 29.4, w], [0.8, 29.4, w], [0.75, 32, r], [1.1, 32.2, r], [0.7, 33.8, r], [0.05, 36]], 8, w, { lay: 0 });
+}
 export const CITY3D = {
   // Ještěd: jediná hladká křivka od země až do špičky, v jejím širokém spodku dva prstence oken
+  // Vrchol Sněžky: kulatá kaple svatého Vavřince se šindelovou kuželovou střechou, dřevěná bouda a rozcestník.
+  snezka(s) {
+    s.lathe(4, 4.5, [[4.2, -1], [3.9, 0.9], [3.4, 0.9], [3.4, 6], [3.9, 6, '#6a5844', LAY.roof], [0.9, 10.2, '#6a5844', LAY.roof], [0.85, 11.6, '#efe9da'], [1.1, 11.6, '#6a5844', LAY.roof], [0.03, 13.2]], 14, '#efe9da', { lay: LAY.plaster }); s.fine(() => { s.cross(4, 4.5, 13, 1.1); s.rect('f', 3.6, 5.4, 0.9, 3.4, 7.3, '#5e3d26'); });
+    s.walls(-9, -1, -9, 3, -1, 0.8, '#8f8a7e', { lay: LAY.stone, t: 0 }); s.walls(-8.6, -1.4, -8.6, 2.6, 0.8, 4.6, '#8a6a48', { f: [LAY.band, 4, 1], b: [LAY.band, 4, 1], s: [LAY.band, 2, 1], t: 0, top: '#5b5e62' }); s.gable(-8.6, -1.4, -8.6, 2.6, 4.6, 2.2, 'l', '#5b5e62', '#8a6a48', { wt: 0, wl: LAY.wood });
+    s.fine(() => { s.b.beam(8, 0, -6, 8, 2.8, -6, 0.16, '#7a5230'); for (const [y, c] of [[2.5, '#f2c14e'], [2.1, '#b03a2e'], [1.7, '#2f5f8a']]) s.box(7.95, 8.05, -6.9, -5.1, y, y + 0.28, c); for (const [a, l, r] of [[9, 8.5, 1.1], [-9.5, 8, 1.4], [8.5, -9.5, 0.9], [-3, 9.5, 1]]) s.lathe(a, l, [[r, -0.4], [r * 0.7, r * 0.7], [0.03, r]], 5, '#8f8b82', { lay: LAY.stone }); });
+  },
   jested(s) {
     const c = '#cfd4d8', d = '#aeb4b9'; s.lathe(0, 0, [[11.2, -1.5, '#7c7f78', STONE], [10.6, 0.6, d], [9.2, 2, GLASS], [8.1, 3.5, c], [7, 5, GLASS], [6.3, 6.3, c], [4.8, 9, c], [3.6, 12.5, c], [2.65, 17, c], [1.95, 23, c], [1.5, 28, c], [1.15, 33, d], [1.35, 33.3, d], [0.5, 33.8, '#c8463a'], [0.42, 36.4, '#eceff0'], [0.34, 39, '#c8463a'], [0.05, 42.5]], 14, c, { lay: 0 });
     s.fine(() => { for (let i = 0; i < 14; i++) { const t = (i + 0.5) / 14 * 6.283, p = (r, y) => [Math.cos(t) * r, y, Math.sin(t) * r]; pipe(s, p(9.3, 2), p(8.2, 3.5), 0.14, c); pipe(s, p(7.1, 5), p(6.4, 6.3), 0.12, c); } s.box(-0.3, 0.3, -0.3, 0.3, 42.2, 42.8, '#ff4a38'); s.box(9.4, 11.6, -2, 2, 0, 2.3, d); s.rect('f', -1.2, 1.2, 0, 2, 11.6, GLASS); });
@@ -131,7 +142,7 @@ export const CITY3D = {
   spalicek(s) {
     const col = [CREAM, '#9fb08a', '#d9b26a', '#e6cf9c', '#c98f6a', CREAM, '#d9b26a', '#b7c0a0'], hgt = [8.4, 10, 7.6, 9.2, 9.4, 7.8, 10.2, 8.6], w = 2.85, T = '#5b4030';
     for (let i = 0; i < 8; i++) { const k = i < 4 ? 1 : -1, l = -5.7 + (i % 4) * w, a = (x, y) => k > 0 ? [x, y] : [-y, -x], h = hgt[i], [a0, a1] = a(0.6, 5), [b0, b1] = a(0.6, 5.5), f = k > 0 ? 'f' : 'b', at = k * 5.5;
-      s.walls(a0, a1, l, l + w, 0, 3, '#cfc3a4', { [f]: [arc, 1, 1], s: [fac, 2, 1], t: 0, skip: k > 0 ? 'b' : 'f' }); s.walls(b0, b1, l, l + w, 3, h, col[i], { [f]: [fac, 2, 2], s: [fac, 2, 2], t: 0 }); s.gable(b0, b1, l, l + w, h, 3.8, 'a', i % 3 ? RED : '#8a4a38', col[i], { wt: 0, ov: 0.05, og: 0.15 }); s.face([[at, 3, l], [at, 3, l + w], [k * 5, 3, l + w], [k * 5, 3, l]], [0, -1, 0], T);
+      s.walls(a0, a1, l, l + w, 0, 3, '#cfc3a4', { [f]: [arc, 1, 1], s: [fac, 2, 1], t: 0 }); s.walls(b0, b1, l, l + w, 3, h, col[i], { [f]: [fac, 2, 2], s: [fac, 2, 2], t: 0 }); s.gable(b0, b1, l, l + w, h, 3.8, 'a', i % 3 ? RED : '#8a4a38', col[i], { wt: 0, ov: 0.05, og: 0.15 }); s.face([[at, 3, l], [at, 3, l + w], [k * 5, 3, l + w], [k * 5, 3, l]], [0, -1, 0], T);
       s.fine(() => { for (const y of [3, (h + 3) / 2, h - 0.12]) s.rect(f, l, l + w, y, y + 0.2, at, T); for (const x of [l, l + w / 2 - 0.09, l + w - 0.18]) s.rect(f, x, x + 0.18, 3, h, at, T); s.rect(f, l + w / 2 - 0.35, l + w / 2 + 0.35, h + 0.9, h + 1.8, at, '#4a4f55'); for (const g of [-1, 1]) s.b.beam(at + k * 0.06, h, l + w / 2 + g * w * 0.42, at + k * 0.06, h + 3.3, l + w / 2 + g * 0.1, 0.16, T); }); }
   },
   // Trúba: kulatá věž z lomového kamene na skále, kuželová šindelová střecha
@@ -146,13 +157,12 @@ export const CITY3D = {
     tower(s, 2, 0, 3.4, 0, 24, c, { win: [fac, 2, 6], plain: true }); tower(s, 2, 0, 3.4, 24, 29, c, { plain: true }); slab(s, 2, 0, 3.55, 17.4, 17.8, o); clocks(s, 2, 0, 3.4, 26.6, 1.4); slab(s, 2, 0, 4.1, 29, 29.8, o); dome(s, 2, 0, 2.9, 29.8, 0.95, c, COPPER); s.door(0, 5.4, 2, 3.4); s.fine(() => { for (const g of [-4, 4]) { pipe(s, [2 + g, 30.8, -4], [2 + g, 30.8, 4], 0.12, '#4a4a48'); pipe(s, [-2, 30.8, g], [6, 30.8, g], 0.12, '#4a4a48'); } });
   },
   // Lednice: krémový zámek s cimbuřím a věžičkami, vpravo skleník, vzadu v parku minaret
-  lednice(s) {
+  lednice(s, v) {   // v = 1: minaret stojí v parku samostatně (areal.js)
     const c = '#e9ddbd', o = '#cdbf9a', r = SLATE; s.walls(-2, 8, -19, 5, 0, 11.4, c, { f: [got, 9, 2], b: [got, 9, 2], s: [got, 4, 2], t: 0 }); s.box(-2.3, 8.3, -19.3, 5.3, 11.4, 12, o); s.hip(-1, 7, -18, 4, 12, 3.6, 13, 'l', r, { ov: 0, lay: sheet }); s.walls(6, 10.4, -11, -3, 0, 13.4, c, { f: [got, 3, 2], s: [got, 1, 2], t: 0, top: '#8f8d86' }); s.plate(10.3, -7, [[4, 13.4], [3.4, 15], [2, 15.6], [1.4, 17.4], [0, 18.6]], c);
     for (const [a, l, h, w] of [[8, -19, 17, 1.7], [8, 5, 17, 1.7], [-2, -19, 15.6, 1.5], [-2, 5, 22, 1.9]]) { s.lathe(a, l, [[w, 0], [w, h, o], [w * 1.25, h + 0.4, o], [w * 1.25, h + 1.4, o], [w * 0.95, h + 1.4, r], [0.05, h + 1.4 + w * 2.6, r]], 8, c, { win: [got, 8, Math.round(h / 4)], lay: sheet }); }
     s.fine(() => { for (const at of [-2.2, 8.2]) for (let l = -17; l < 4; l += 1.5) if (at < 0 || l < -12 || l > -2.5) s.box(at - 0.2, at + 0.2, l, l + 0.75, 12, 12.8, c); s.rect('f', -8.2, -5.8, 0, 3.4, 10.4, '#4a3626'); });
     const n = 5, g = '#9fc3c4'; for (let i = 0; i < n; i++) { const P = k => { const t = k / n * Math.PI; return [3 + Math.cos(t) * 3.4, 2 + Math.sin(t) * 4.2]; }, [a, y] = P(i), [d, z] = P(i + 1); s.face([[a, y, 7], [a, y, 22.6], [d, z, 22.6], [d, z, 7]], [(a + d) / 2 - 3, (y + z) / 2 - 2, 0], g, band); } s.walls(-0.4, 6.4, 7, 22.6, 0, 2, g, { f: [band, 9, 1], b: [band, 9, 1], s: [band, 3, 1], lay: 0, t: 0 }); for (const [l, k] of [[7, -1], [22.6, 1]]) s.face(Array.from({ length: n + 1 }, (_, i) => { const t = i / n * Math.PI; return [3 + Math.cos(t) * 3.4, 2 + Math.sin(t) * 4.2, l]; }), [0, 0, k], g); s.fine(() => { for (let l = 7; l <= 22.7; l += 1.95) for (let i = 0; i < n; i++) { const P = k => { const t = k / n * Math.PI; return [3 + Math.cos(t) * 3.45, 2 + Math.sin(t) * 4.25, l]; }; pipe(s, P(i), P(i + 1), 0.12, '#eef1ea'); } });
-    const w = '#efe7d3', q = '#b5503c', A = -12, L = 14; s.walls(A - 4.4, A + 4.4, L - 4.4, L + 4.4, 0, 6, w, { f: [arc, 4, 1], b: [arc, 4, 1], s: [arc, 4, 1], t: 0, top: '#b9ae97' }); s.box(A - 4.7, A + 4.7, L - 4.7, L + 4.7, 6, 6.5, q); for (const i of [-4, 4]) for (const j of [-4, 4]) s.lathe(A + i, L + j, [[0.7, 6.5], [0.7, 8.4, q], [0.05, 10.2]], 6, w, { lay: 0 }); tower(s, A, L, 2.3, 6.5, 13, w, { win: [got, 1, 2], plain: true });
-    s.lathe(A, L, [[3, 13, q], [3, 13.8, w], [1.9, 13.8, w], [1.8, 21, q], [2.6, 21.4, q], [2.6, 22.2, w], [1.4, 22.2, w], [1.3, 28.4, q], [1.9, 28.8, q], [1.9, 29.4, w], [0.8, 29.4, w], [0.75, 32, r], [1.1, 32.2, r], [0.7, 33.8, r], [0.05, 36]], 8, w, { lay: 0 }); for (const [a, l, k] of [[-13, -14, 2.2], [-14, -5, 1.8], [-9, 22, 1.9], [13, -20, 1.4], [13, 14, 1.3]]) s.lathe(a, l, [[0.3, 0, '#6a4e36'], [0.3, 1.4, '#4f7f42'], [k, 2, '#4f7f42'], [k * 0.8, k * 2, '#5b8c4a'], [0.05, k * 2.7, '#5b8c4a']], 7, '#4f7f42', { lay: 0 });
+    if (!v) minaret(s, -12, 14); for (const [a, l, k] of [[-13, -14, 2.2], [-14, -5, 1.8], [-9, 22, 1.9], [13, -20, 1.4], [13, 14, 1.3]]) s.lathe(a, l, [[0.3, 0, '#6a4e36'], [0.3, 1.4, '#4f7f42'], [k, 2, '#4f7f42'], [k * 0.8, k * 2, '#5b8c4a'], [0.05, k * 2.7, '#5b8c4a']], 7, '#4f7f42', { lay: 0 });
   },
   // Zelená hora: pěticípá hvězda s kupolí uprostřed desetibokého ochozu
   zelenahora(s) {

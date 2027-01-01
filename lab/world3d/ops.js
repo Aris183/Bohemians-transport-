@@ -8,6 +8,7 @@ import { Mesh, BufferGeometry, BufferAttribute, RingGeometry, MeshBasicMaterial,
 import { B, SIZE, bldH } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { stationAtTile, stW, stH, boxOf } from '../../src/world.js';
+import { nadAt } from '../../src/nadrazi.js';
 import { initUI as initPanels, openPanel, refreshHud, refreshPanels, syncUI, say, formatDate } from '../../src/interface.js';
 import { vehName, ordersOf, stationById, currentYear } from '../../src/trucks.js';
 import { MAX_ORDERS, orderStops, pickOrder } from '../../src/orders.js';
@@ -55,6 +56,7 @@ export function tapped(px, py) {
   const sl = stopLabelAt(px, py); if (sl) return openFor('info', state.org[sl.y][sl.x]);   // název zastávky
   const h = S3.rig.pick(px, py, height); S3.lastPick = h; if (!h) return closePanels();
   if (state.bld[h.y][h.x]) return openFor('info', state.org[h.y][h.x]);
+  const nad = nadAt(h.x, h.y); if (nad) return openFor('info', state.org[nad.st.y][nad.st.x]);   // nádražní budova patří ke svému nádraží
   if (gateBroken(h.x, h.y) || state.hole[h.y][h.x]) { openFor('hole', { x: h.x, y: h.y }); return; }
   closePanels(); showTile(h, describeTile(h));
 }

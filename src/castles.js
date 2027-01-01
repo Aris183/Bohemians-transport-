@@ -65,7 +65,7 @@ export function generateCastles(rng) {
   const list = state.towns.filter(t => t.name !== 'Praha' && t.kind >= 1 && !cityOf(t) && !t.free).sort((a, b) => (b.name === 'Český Krumlov') - (a.name === 'Český Krumlov') || b.kind - a.kind);
   if (isReal()) { const t = list.find(q => q.name === 'Český Krumlov'); if (t) atTown('krumlov', t) || atTown('krumlov', t, 8, 200); }   // skutečné město si jméno nemění
   else for (const t of list) if (atTown('krumlov', t)) { if (t.name !== 'Český Krumlov') { const o = state.towns.find(q => q.name === 'Český Krumlov'); if (o) o.name = t.name; t.name = 'Český Krumlov'; } break; }
-  if (isReal()) { if (onCzechia()) for (const k of kinds) wild(k, rng, 4, tileAt(...GEO[k])); if (onSlovakia()) for (const k in SLOVAK_CASTLES) atReal(k, ...tileAt(...SLOVAK_CASTLES[k])); if (onCzechia()) for (const k in REAL_CASTLES) { const at = tileAt(...REAL_CASTLES[k].geo); wild(k, rng, 4, at) || wild(k, rng, 4, at, 18); } return; }   // všechny hrady na svých místech, další české (hrady.js) až po nich
+  if (isReal()) { if (onCzechia()) for (const k of kinds) wild(k, rng, 4, tileAt(...GEO[k])); if (onSlovakia()) for (const k in SLOVAK_CASTLES) atReal(k, ...tileAt(...SLOVAK_CASTLES[k])); if (onCzechia()) for (const k in REAL_CASTLES) { if (N < (REAL_CASTLES[k].resort || REAL_CASTLES[k].min || 0)) continue; const at = tileAt(...REAL_CASTLES[k].geo); wild(k, rng, 4, at) || wild(k, rng, 4, at, 18); } return; }   // všechny hrady na svých místech, další české (hrady.js) až po nich
   for (const gap of [25, 16, 9]) for (const k of kinds) { if (castles().length >= want) return; if (!castles().some(c => c.k === k)) wild(k, rng, Math.min(gap, mapSide() / 4)); }
 }
 
@@ -84,7 +84,7 @@ export const visitsOf = c => { visits(c); return { now: c.visit, last: c.last ||
 // Vozidlo přivezlo k hradu n lidí (volá trucks.js při výstupu).
 export function castleArrived(id, n) {
   const c = castles().find(q => q.id === -id); if (!c || !(n > 0)) return; visits(c);
-  if (!c.total) notify('🏰 K hradu <b>' + CASTLES[c.k].name + '</b> přijeli první turisté. Za ' + BACK_DAYS + ' dny se budou chtít vrátit.');
+  if (!c.total) notify((CASTLES[c.k].resort ? '⛰️ Do střediska <b>' : '🏰 K hradu <b>') + CASTLES[c.k].name + '</b> přijeli první turisté. Za ' + BACK_DAYS + ' dny se budou chtít vrátit.');
   c.total = (c.total || 0) + n; c.visit += n; (c.back = c.back || []).push([Math.floor(state.day) + BACK_DAYS, n]);
 }
 // Příběh: kdo vystoupí ve vsi nebo městě do WALK polí od hradu, dojde na hrad pěšky a úkolu se počítá (c.walk). Turistickou linku ani počty návštěv to nemění.

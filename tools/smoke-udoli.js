@@ -1,0 +1,36 @@
+// Hluboké údolí budoucí přehrady (udoli.js, valley3d.js): řeka dole mezi skalami, na skále se nestaví, voda 180 dní stoupá a zničí, co v údolí zůstalo. Testovací svět a skutečná mapa.
+// Spuštění: python3 -m http.server 8765 & ; NODE_PATH=$(npm root -g) node tools/smoke-udoli.js [složka na snímky]
+const { chromium } = require('playwright'); const OUT = process.argv[2], bad = [], ok = (v, t, x) => { console.log(v ? 'ok   ' : 'CHYBA', t, x === undefined ? '' : JSON.stringify(x)); if (!v) bad.push(t); };
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 844, height: 390 } }); p.on('pageerror', e => ok(false, 'chyba stránky: ' + e.message));
+  await p.goto('http://localhost:8765/lab/svet.html?hned'); await p.waitForFunction(() => window.SVET && SVET.view.ready, null, { timeout: 90000 });
+  const r = await p.evaluate(async () => {
+    const im = n => import('/src/' + n + '.js'), C = await im('config'), D = await im('dams'), U = await im('udoli'), Z = await im('zones'), Bu = await im('buildings'), Sv = await im('saves'), V = await import('/lab/world3d/valley3d.js'), S = SVET.state, N = C.N, o = {}; window.D = D; S.paused = true; S.speedIndex = 0; SVET.view.fixed = true;
+    const find = () => S.dams.find(q => q.name === 'Zkušební údolí'), d = find(), w = U.wallOf(d), all = U.valleyTiles(d), X = k => k % N, Y = k => Math.floor(k / N), wet = k => S.map[Y(k)][X(k)] === C.T.WATER, road = () => all.filter(k => S.road[Y(k)][X(k)]).length;
+    const bw = []; for (let y = w.y - 3; y < w.y + 9; y++) for (let x = w.x - 10; x < w.x; x++) if (U.steep(x, y)) bw.push([x, y]); o.start = [w.deep, d.st, all.length, all.filter(wet).length, all.filter(wet).every(k => S.hgt[Y(k)][X(k)] === w.lo), bw.length, bw.every(([x, y]) => Z.cragAt(x, y)), road()];
+    const c = bw.find(([x, y]) => !S.bld[y][x] && !S.road[y][x]); S.notice = null; o.crag = [Bu.canPlace('depot', c[0], c[1]).ok, Bu.commitLine('road', { x: c[0], y: c[1] }, { x: c[0], y: c[1] }), S.road[c[1]][c[0]]];
+    // auto na silnici v údolí a depo nad ní; rozpočet dní po jednom
+    const k0 = S.trucks.find(k => !k.co && k.type === 'truck'), at = all.find(k => S.road[Y(k)][X(k)]); Object.assign(k0, { out: true, x: X(at), y: Y(at), path: [] }); o.home = [k0.home.x, k0.home.y];
+    const to = day => { while (S.day < day) { S.day++; D.damsDaily(); } }, lv = []; to(d.due); S.notice = null; const msgs = []; for (const t of [1, 30, 60, 89, 91, 120, 179]) { to(d.due + t); lv.push([t, +U.levelNow(d).toFixed(2), all.filter(wet).length, road()]); if (S.notice) { msgs.push(S.notice.replace(/<[^>]+>/g, '')); S.notice = null; } if (t === 91) { const cut = q => q.replace(/"time":\d+/, ''), a = cut(Sv.gameText()); o.err = Sv.loadText(Sv.gameText()); o.same = cut(Sv.gameText()) === a; break; } }
+    const d2 = find(), all2 = U.valleyTiles(d2); while (S.day < d2.due + 180) { S.day++; D.damsDaily(); } const k1 = S.trucks.find(k => k.id === k0.id); o.car = k1 && [k1.out, k1.x, k1.y]; o.lv = lv; o.msgs = msgs; o.end = [d2.st, road(), all2.filter(wet).length, all2.filter(k => wet(k) && S.hgt[Y(k)][X(k)] !== w.hi).length, S.notice]; V.valleyFrame(); o.lake = V.lakeInfo(); return o;
+  });
+  console.log(JSON.stringify(r)); ok(r.start[0] === 1 && r.start[1] === 1 && r.start[3] > 2 && r.start[4] && r.start[7] > 1, 'údolí je hluboké, řeka teče dole', r.start); ok(r.start[5] > 0 && r.start[6] && r.crag[0] === false && /skála/.test(r.crag[1]) && !r.crag[2], 'na skále se nestaví', r.crag);
+  ok(r.lv.every((q, i) => !i || q[1] > r.lv[i - 1][1] && q[2] >= r.lv[i - 1][2]) && r.lv.some(q => !q[3]), 'hladina stoupá po dnech', r.lv); ok(r.msgs.some(t => /zničila v údolí/.test(t)) && !r.end[1], 'co v údolí zůstalo, voda zničí', r.msgs); ok(r.car && !r.car[0] && r.car[1] === r.home[0] && r.car[2] === r.home[1], 'auto z údolí stojí v depu', r.car);
+  ok(!r.err && r.same, 'uložení uprostřed napouštění', r.err); ok(r.end[0] === 3 && r.end[2] > 15 && !r.end[3] && /je napuštěná/.test(r.end[4]), 'nádrž je plná', r.end); ok(r.lake.length === 1, 'hladina ve 3D', r.lake);
+  // každý druh stavby z Testovacího světa jde vodě vzít celý a hra pak běží dál
+  const dr = await p.evaluate(async () => {
+    const im = n => import('/src/' + n + '.js'), { B, N, NY } = await im('config'), { drownTile } = await im('buildings'), L = await im('gameLoop'), S = SVET.state, name = Object.fromEntries(Object.entries(B).map(q => [q[1], q[0]])), o = {};
+    for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++) { const v = S.bld[y][x]; if (!v || o[name[v]] !== undefined) continue; const g = { ...S.org[y][x] }; try { const t = drownTile({ x, y }); o[name[v]] = t ? S.bld[y][x] === 0 && S.bld[g.y][g.x] === 0 : 'zůstává'; } catch (e) { o[name[v]] = e.message; } }
+    for (const [k, l] of [['tunnel', S.tunnel], ['road', S.road], ['rail', S.rail], ['pline', S.pline]]) for (let y = 0, f = 0; y < NY && !f; y++) for (let x = 0; x < N; x++) if (l[y][x] && !S.bld[y][x] && !S.bridge[y][x] && !S.tunnel[y][x] || l[y][x] && k === 'tunnel') { try { for (let i = 0; i < 4 && l[y][x]; i++) drownTile({ x, y }); o[k] = !l[y][x]; } catch (e) { o[k] = e.message; } f = 1; break; }
+    try { for (let i = 0; i < 400; i++) L.simStep(); o.sim = true; } catch (e) { o.sim = e.stack.slice(0, 300); } return o;
+  }); ok(Object.values(dr).every(v => v === true || v === 'zůstává') && ['HQ', 'DEPOT', 'RDEPOT', 'PORT', 'HOUSE'].every(k => dr[k] === true), 'voda vezme každou stavbu hráče', dr);
+  // skutečná mapa: tři údolí, řeka v každém souvisle dole
+  const m = await p.evaluate(async () => {
+    const im = n => import('/src/' + n + '.js'), Mn = await import('/lab/world3d/main.js'), C = await im('config'), U = await im('udoli'), S = SVET.state; await (await im('cesko')).loadReal('cesko2'); Mn.start({ size: 1024, seed: 5, terrain: 'cesko2', towns: 'few', industry: 'low', rivals: 0 }); S.paused = true; const N = C.N, o = {};
+    for (const name of U.DEEP) { const d = S.dams.find(q => q.name === name), w = d && U.wallOf(d); if (!w || !w.deep) { o[name] = 0; continue; } const all = U.valleyTiles(d), low = all.filter(k => S.map[Math.floor(k / N)][k % N] === C.T.WATER), set = new Set(low), seen = new Set([low[0]]), q = [low[0]]; for (let i = 0; i < q.length; i++) for (const e of [1, -1, N, -N, N + 1, N - 1, -N - 1, 1 - N]) if (set.has(q[i] + e) && !seen.has(q[i] + e)) { seen.add(q[i] + e); q.push(q[i] + e); } o[name] = [all.length, low.length, seen.size, low.every(k => S.hgt[Math.floor(k / N)][k % N] === w.lo), U.inValley(d)]; }
+    const w = S.walls.find(q => q.name === 'Orlík'), c = w.ax === 'x' ? [w.x - w.d * 9, w.y + w.n / 2] : [w.x + w.n / 2, w.y - w.d * 9]; SVET.rig.look(c[0], c[1], 210, 0.5, 0.62, true); return o;
+  });
+  ok(Object.keys(m).length === 3 && Object.values(m).every(q => q && q[0] > 100 && q[1] > 20 && q[2] === q[1] && q[3]), 'Slapy, Orlík a Lipno na skutečné mapě', m);
+  await p.waitForFunction(() => SVET.view.ready && !SVET.world.list.some(c => c.dirty && c.d < 400), null, { timeout: 40000, polling: 300 }).catch(() => {}); if (OUT) await p.screenshot({ path: OUT + '/udoli.png' });
+  await b.close(); console.log(bad.length ? 'CHYBA: ' + bad.join(' | ') : 'OK: údolí'); process.exit(bad.length ? 1 : 0);
+})();

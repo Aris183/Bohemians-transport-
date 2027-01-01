@@ -17,6 +17,7 @@ import { start, view, keepView, applyQuality } from './main.js';
 import { syncSeason } from './season.js';
 import { el, open, close, list, hint } from './ui.js';
 import { openGuide, openPaper } from './press.js';
+import { startLesson } from './vyuka3d.js';
 import { news, closePanels } from './ops.js';
 import { riding } from './ride.js';
 
@@ -41,7 +42,7 @@ export function to2d() { state.paused = true; keepGame(); if (carry(gameText()))
 // ---------- pauza ----------
 export function showMenu(note) {
   state.paused = true;
-  open('Pauza', note || '', w => { w.classList.add('side'); list(w, [['▶ Pokračovat', play, false, true], ['Uložit hru' + (state.stress ? ' (zkouška se neukládá)' : ''), () => showSave(), !!state.stress], ['Nahrát hru', () => showLoad()], ['Nastavení', showSet], ['Nápověda', openGuide], ['Hlavní menu', () => leave()]]); });
+  open('Pauza', note || '', w => { w.classList.add('side'); list(w, [['▶ Pokračovat', play, false, true], ['Uložit hru' + (state.stress ? ' (zkouška se neukládá)' : ''), () => showSave(), !!state.stress], ['Nahrát hru', () => showLoad()], ['Nastavení', showSet], ['🎓 Výuka', lesson], ['Nápověda', openGuide], ['Hlavní menu', () => leave()]]); });
 }
 function showSave(note) {
   const put = i => showSave(saveGame(i) ? 'Uloženo do pozice ' + i + '.' : 'Uložení se nepodařilo. ' + FULL + 'Použij Uložit do souboru, nebo v hlavním menu → Uložené hry smaž 3D pozici, kterou nepotřebuješ.');
@@ -59,14 +60,15 @@ const introDone = () => { const f = afterIntro; afterIntro = null; if (f && el('
 // Spustí hru; fail(zpráva) = co ukázat, když to nejde (původní hra pak běží dál).
 export function run(o, fail) {
   el('busyT').textContent = o.slot || o.text ? 'Nahrávám hru…' : 'Vytvářím krajinu…'; el('busy').className = '';
-  setTimeout(() => { let m; try { m = start(o); } catch (e) { console.error(e); m = 'Hru se nepodařilo otevřít, soubor nebo pozice je poškozená.'; } if (m) { el('busy').className = 'off'; fail(m); return; } mine = o.slot === 'odchod'; close(); if (wantsIntro()) { state.paused = true; showIntro(); afterIntro = play; } else state.paused = false; if (o.nova && !settings.first3d) firstSteps(); else hint('Prst posouvá, dva prsty přibližují a otáčejí, oba prsty nahoru nebo dolů naklánějí. Klepni na vozidlo nebo stavbu. Stavíš ikonami vlevo.', 8); }, 30);
+  setTimeout(() => { let m; try { m = start(o); } catch (e) { console.error(e); m = 'Hru se nepodařilo otevřít, soubor nebo pozice je poškozená.'; } if (m) { el('busy').className = 'off'; fail(m); return; } mine = o.slot === 'odchod'; close(); if (wantsIntro()) { state.paused = true; showIntro(); afterIntro = play; } else state.paused = false; if (o.nova && !settings.first3d) firstSteps();  }, 30);
 }
 // Bez hry, která by šla otevřít: vysvětlení a cesta zpět.
 export const cannot = m => open('Hru nejde otevřít', m + ' Uložené hry zůstaly beze změny.', w => list(w, [['🏠 Hlavní menu', () => { location.href = HOME; }, false, true], ['📂 Uložené hry', () => { location.href = HOME + '?hry'; }]]));
-// První nová hra ve 3D: čtyři kroky k prvnímu výdělku. Ukáže se jednou.
+// První nová hra ve 3D: nabídne výuku (vyuka3d.js). Ukáže se jednou, později je výuka v ☰.
+const lesson = () => { play(); if (!startLesson()) hint('Na téhle mapě nejsou dvě vhodná města. Výuku zkus v nové Volné hře.', 9); };
 function firstSteps() {
   settings.first3d = true; saveSettings(); state.paused = true;
-  open('Vítej ve své firmě', 'Máš ' + state.money.toLocaleString('cs-CZ') + ' ' + czk() + ' a prázdnou mapu. První výdělek:<br><b>1.</b> 🗺 nahoře otevře mapu: najdi uhelný důl a elektrárnu blízko sebe.<br><b>2.</b> Vlevo <b>Silnice</b>: táhni prstem od dolu k elektrárně a u obou postav nákladní zastávku.<br><b>3.</b> Vedle silnice postav <b>Depo</b>, klepni na něj a kup auto na uhlí.<br><b>4.</b> V panelu auta vyber obě zastávky a pošli ho na cestu.<br>Pohled: jeden prst posouvá, dva přibližují, otáčejí a naklánějí.', w => list(w, [['▶ Začít hrát', play, false, true], ['❓ Celá nápověda', () => { play(); openGuide(); }]]));
+  open('Vítej ve své firmě', 'Máš ' + state.money.toLocaleString('cs-CZ') + ' ' + czk() + ' a prázdnou mapu. Ukážu ti, jak postavit první autobusovou linku?', w => list(w, [['🎓 Ukaž mi to', lesson, false, true], ['▶ Začít hrát', play]]));
 }
 
 // ---------- nastavení ----------

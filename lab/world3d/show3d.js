@@ -12,7 +12,7 @@ export function hideRoute() { if (!showing()) return; box.hidden = bar.hidden = 
 function frameAll(list) {
   const r = S3.rig, X = list.map(s => s.x + 0.5), Y = list.map(s => s.y + 0.5), cx = (Math.min(...X) + Math.max(...X)) / 2, cy = (Math.min(...Y) + Math.max(...Y)) / 2; r.follow = null; r.off = null;
   const was = [r.x, r.y, r.z, r.d, r.az, r.tilt], tilt = 52 * Math.PI / 180, wide = r.w > r.h; let d = list.length > 1 ? 150 : 170;
-  for (let i = 0; i < 40; i++) { r.look(cx, cy, d, r.gaz, tilt, true); r.step(0); const fits = list.every(s => { const p = at(s); return p.z < 1 && p.x > (wide ? 150 : 70) && p.x < r.w - (wide ? 195 : 70) && p.y > 100 && p.y < r.h - 66; }); if (fits || d >= r.maxD) break; d *= 1.15; }
+  for (let i = 0; i < 40; i++) { r.look(cx, cy, d, r.gaz, tilt, true); r.step(0); const fits = list.every(s => { const p = at(s); return p.z < 1 && p.x > (wide ? 150 : 70) && p.x < r.w - (wide ? 195 : 70) && p.y > (document.body.classList.contains('vyuka') ? 165 : 100) && p.y < r.h - 66; }); if (fits || d >= r.maxD) break; d *= 1.15; }
   [r.x, r.y, r.z, r.d, r.az, r.tilt] = was; r.look(cx, cy, d, r.gaz, tilt); r.step(0);
 }
 // title = nadpis lišty, legs = řádky odkud kam; řádek bez b je jedno místo.

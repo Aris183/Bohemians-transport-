@@ -7,19 +7,29 @@ import { make } from './shapes.js';
 import { LAY } from './tex.js';
 import { squareSide } from '../../src/squares.js';
 import { hash } from './land.js';
+import { lookAt, panelAt } from '../../src/estates.js';
+import { PANELS } from './panels3d.js';
+import { DEEP, arcade, shade } from './arcade.js';
+import { antAt } from './yard3d.js';
 import { FIXING, hurt } from '../../src/raids.js';
 import { TINT, repair, ruin } from './ruins3d.js';
 
 export const WALLS = ['#e3c27a', '#efe3c2', '#e2a98c', '#c3cfa6', '#b9c6cc', '#dcb4ac', '#d8b27c'], TRIM = '#f6f0e0', TILE = ['#a84f35', '#b8623f', '#8a4a38'], SLATE = '#5b5e62', COPPER = '#5f8f7a', SHINGLE = '#6a5844';
 const RURAL = ['#f2ead8', '#efe3c2', '#e9d39a'], { fac, pan, band, arc, shop, log, got } = LAY;
 const pick = (l, v) => l[v % l.length];
-const chimney = (s, a, l, y0, y1, c = '#8f5a48') => s.box(a - 0.35, a + 0.35, l - 0.35, l + 0.35, y0, y1, c, { top: '#2c2624' });
+const chimney = (s, a, l, y0, y1, c = '#8f5a48') => { s.chim = [a, l, y1]; s.box(a - 0.35, a + 0.35, l - 0.35, l + 0.35, y0, y1, c, { top: '#2c2624' }); s.fine(() => { s.box(a - 0.45, a + 0.45, l - 0.45, l + 0.45, y1 - 0.45, y1 - 0.2, '#a9a092'); s.lathe(a, l, [[0.17, y1], [0.14, y1 + 0.45]], 5, '#a5563c', { lay: 0 }); }); };   // hlavice a komínový nástavec zblízka
+// Okenice vedle oken průčelí ve zdi (kde je dílek fac); door = kam nesahat
+const SHUT = { chalupa: 2, baroko: 2, vilka: 2, zahradni: 3, dvouletka2: 3, bungalov: 3 }, SHUTTER = ['#5f7a52', '#7a4a34', '#4f6a7a', '#8a6a44'];
+function shutters(s, door, c) {
+  s.fine(() => { for (const f of s.fronts) { if (f.q[0] !== fac || f.y1 - f.y0 < 2.4) continue; const [, n, m] = f.q, W = (f.l1 - f.l0) / n, H = (f.y1 - f.y0) / m, w = Math.min(0.5, W * 0.17); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const p = f.l0 + (i + 0.203) * W, q = f.l0 + (i + 0.797) * W, y = f.y0 + j * H; if (j === 0 && p - w < door + 1 && q + w > door - 1) continue; for (const l of [p - w, q]) s.face([[f.a + 0.06, y + H * 0.08, l], [f.a + 0.06, y + H * 0.08, l + w], [f.a + 0.06, y + H * 0.88, l + w], [f.a + 0.06, y + H * 0.88, l]], [1, 0, 0], c, LAY.wood); } } });
+}
 const plinth = (s, a0, a1, l0, l1, h = 0.5, c = '#9a917f') => s.fine(() => s.box(a0 - 0.07, a1 + 0.07, l0 - 0.07, l1 + 0.07, 0, h, c));
 const band3 = (s, a0, a1, l0, l1, y, c = TRIM, h = 0.3, p = 0.16) => s.box(a0 - p, a1 + p, l0 - p, l1 + p, y, y + h, c);   // římsa
 // Městský dům: přízemí (g = podloubí, výkladce nebo okna), patra, střecha. o: a0, a1, l0, l1, gh, fl (pater), fh, bays, lay
 function town(s, o) {
   const { a0 = -4.6, a1 = 5, l0 = -5, l1 = 5, gh = 3.6, fl = 2, fh = 3.3, bays = 4, lay = fac, wall, base = wall } = o, H = gh + fl * fh, side = Math.max(2, Math.round((a1 - a0) / 3));
-  s.walls(a0, a1, l0, l1, 0, gh, base, { f: [o.g || shop, o.gb || Math.max(2, bays - 1), 1], b: [fac, bays, 1], s: o.sg ? [o.sg, side, 1] : null }); s.walls(a0, a1, l0, l1, gh, H, wall, { f: [lay, bays, fl], b: [lay, bays, fl], s: o.blind ? null : [o.sl || lay, side, fl], top: o.flat, t: o.t }); return H;
+  if (o.g === arc) { s.walls(a0, a1 - DEEP, l0, l1, 0, gh, shade(base), { f: [shop, Math.max(2, bays - 1), 1], b: [fac, bays, 1] }); arcade(s, a1, l0, l1, gh, o.gb, base); }
+  else s.walls(a0, a1, l0, l1, 0, gh, base, { f: [o.g || shop, o.gb || Math.max(2, bays - 1), 1], b: [fac, bays, 1], s: o.sg ? [o.sg, side, 1] : null }); s.walls(a0, a1, l0, l1, gh, H, wall, { f: [lay, bays, fl], b: [lay, bays, fl], s: o.blind ? null : [o.sl || lay, side, fl], top: o.flat, t: o.t }); return H;
 }
 const VOLUTE = (w, y) => [[w, y], [w, y + 0.7], [w * 0.72, y + 1], [w * 0.62, y + 2.3], [w * 0.4, y + 2.7], [w * 0.36, y + 3.7], [0, y + 4.6]], STEPS = (w, y) => [[w, y], [w, y + 1], [w * 0.7, y + 1], [w * 0.7, y + 2.1], [w * 0.4, y + 2.1], [w * 0.4, y + 3.2], [w * 0.13, y + 3.2], [w * 0.13, y + 4]], CURVE = (w, y) => [[w, y], [w, y + 0.8], [w * 0.8, y + 0.95], [w * 0.66, y + 2.2], [w * 0.28, y + 3.5], [0, y + 3.9]];
 
@@ -47,6 +57,10 @@ const V = {   // vesnice a předměstí
   funkcobchod(s, v) { const w = pick(['#eceae2', '#ddd6c4', '#cfd3cf'], v), H = town(s, { wall: w, lay: band, sl: fac, base: '#8f9a9c', gh: 3.8, flat: '#8a857a' }); s.fine(() => { s.box(4.9, 5.6, -5, 5, 3.6, 3.8, '#d8d4c8'); s.rect('f', -3.4, 3.4, H - 0.9, H - 0.2, 5, pick(['#8e3a30', '#2f4f64', '#3d5a44'], v)); }); s.box(-2.6, 0.4, 1, 3.6, H, H + 2, w); return -3; },
   sorelaobchod(s, v) { const w = pick(['#d9c49a', '#cfb48c', '#d6cbb4'], v), H = town(s, { wall: w, base: '#b0a48e', fh: 3.1 }); band3(s, -4.6, 5, -5, 5, H, '#ece2cc', 0.5, 0.45); s.hip(-4.6, 5, -5, 5, H + 0.5, 1.9, 4, 'l', '#8a4a38', { ov: 0.3 }); s.fine(() => { for (const l of [-5, -2.5, 2.5, 5]) s.rect('f', Math.max(-5, l - 0.25), Math.min(5, l + 0.25), 3.6, H, 5.03, '#ece2cc'); }); return -3; },
   prior(s, v) { const c = pick(['#b9b5a9', '#a9b2b4', '#c2b49a'], v); s.walls(-4.6, 5, -5.4, 5.4, 0, 3.6, '#8f9a9c', { f: [band, 4, 1], b: [shop, 4, 1], s: [band, 3, 1], t: 0 }); s.walls(-5, 5.5, -5.6, 5.6, 3.6, 8.6, c, { lay: LAY.sheet, t: 0, top: '#7a776f' }); s.rect('f', -3, 3, 6.6, 7.8, 5.5, pick(['#b03a2e', '#c9812a', '#2f5f8a'], v)); s.fine(() => { for (let i = 0; i < 8; i++) s.rect('f', -5.4 + i * 1.45, -5.15 + i * 1.45, 3.6, 8.6, 5.51, '#d6d2c6'); s.box(-2, 1, -2, 2, 8.6, 10, '#8f8d86'); }); return 0; },
+  bytovka(s, v) {
+    const w = pick(['#d9cdb0', '#c3cbb6', '#dcb79a', '#cfd2cc', '#e2d3a0', '#c9b3a4'], v), c = pick(['#8a4a38', '#5f7f9a', '#7a6a4a'], v), H = 9.4, r = pick(TILE, v); s.walls(-4, 3.8, -5.6, 5.6, 0, 1, '#a39b8a', { t: 0 }); s.walls(-4, 3.8, -5.6, 5.6, 1, H, w, { f: [fac, 4, 3], b: [fac, 4, 3], s: [fac, 2, 3] });
+    if (v % 2) s.box(-4.3, 4.1, -5.9, 5.9, H, H + 0.35, '#e6e0d0', { top: '#7a776f', topLay: LAY.gravel }); else s.gable(-4, 3.8, -5.6, 5.6, H, 2.6, 'l', r, w); chimney(s, -0.8, 2.6, H + 0.4, H + 3); s.door(0, 3.8, 1.5, 2.4, '#6a5a48'); s.fine(() => { s.box(3.8, 5, -1.2, 1.2, 2.7, 2.9, '#d8d4c8'); for (const l of [-4.2, 4.2]) for (const y of [3.9, 6.7]) s.box(3.8, 4.8, l - 1.1, l + 1.1, y, y + 0.95, c); }); return 0;
+  },
   postmoderna(s, v) { const w = pick(['#e8b98a', '#ecd98f', '#a9c4bb'], v), H = town(s, { wall: w, base: '#c9c0b0', fh: 3 }); s.gable(-4.6, 5, -5, 5, H, 2.8, 'l', pick(['#8a3f30', '#3f6f6a', '#5b5e62'], v), w); s.walls(3, 5.9, -1.6, 1.6, 3.6, H + 1, '#f4efe2', { f: [band, 1, 2], skip: 'b' }); s.gable(2, 5.9, -1.6, 1.6, H + 1, 1.8, 'a', '#5f8f7a', '#f4efe2'); return -3; },
   soucasny3(s, v) { const w = pick(['#f0eeea', '#5f6265', '#b9724f'], v), H = town(s, { wall: w, lay: pan, base: '#4f5356', fh: 3, flat: '#77766f', t: 0 }); s.walls(-3.6, 3, -3.6, 3.6, H, H + 2.8, '#7f878b', { f: [band, 2, 1], b: [band, 2, 1], s: [band, 2, 1], top: '#66655f', t: 0 }); return -3; },
   neorenesance(s, v) { const w = pick(WALLS, v), H = town(s, { a1: 5.4, l0: -5.7, l1: 5.7, wall: w, base: '#b0a48e', gh: 3.9, fl: 3, bays: 4 }); band3(s, -4.6, 5.4, -5.7, 5.7, H, TRIM, 0.5, 0.45); s.hip(-4.6, 5.4, -5.7, 5.7, H + 0.5, 1.8, 5, 'l', '#8a4a38', { ov: 0.2 }); s.fine(() => { s.rect('f', -5.7, 5.7, 3.8, 4.15, 5.43, TRIM); s.rect('f', -5.7, 5.7, 7.1, 7.4, 5.43, TRIM); s.plate(5.7, 0, [[1.8, H + 0.5], [1.8, H + 1.2], [0, H + 2.1]], TRIM); }); chimney(s, -2, 3.4, H + 1, H + 3.2); chimney(s, -2, -3.4, H + 1, H + 3.2); return 1.9; },
@@ -55,9 +69,6 @@ const V = {   // vesnice a předměstí
   funkccinzak(s, v) { const w = pick(['#e9e6da', '#d9cfb8', '#c9ccc4'], v), H = town(s, { l0: -5.7, l1: 5.7, wall: w, base: '#a8a294', gh: 3.4, fl: 4, fh: 3, bays: 4, lay: band, sl: fac, g: fac, gb: 4, flat: '#8a857a' }); s.walls(-3.6, 2.6, -4, 4, H, H + 2.6, w, { f: [band, 3, 1], b: [fac, 3, 1], top: '#77736a' }); s.fine(() => { for (let i = 0; i < 4; i++) s.box(5, 6, 1.4, 4.6, 3.6 + i * 3, 4.5 + i * 3, '#dfdccf'); }); s.door(-1.2, 5, 1.6, 2.6, '#3f5560'); return -1.2; },
   dvouletka(s, v) { const w = pick(['#b0705a', '#cbb898', '#b8b29e'], v); s.walls(-3.6, 3.6, -5.8, 5.8, 0, 10.2, w, { f: [fac, 4, 3], b: [fac, 4, 3], s: [fac, 1, 3] }); s.gable(-3.6, 3.6, -5.8, 5.8, 10.2, 2.7, 'l', '#8a4a38', w); s.door(0, 3.6, 1.6, 2.5); chimney(s, 0, 3, 12, 14); return 0; },
   sorela(s, v) { const w = pick(['#d8bf8e', '#cfa98a', '#d3cab0'], v), H = town(s, { l0: -5.9, l1: 5.9, wall: w, base: '#b0a48e', gh: 3.8, fl: 3, bays: 4, g: v % 2 ? arc : fac, gb: 4 }); band3(s, -4.6, 5, -5.9, 5.9, H, '#ece2cc', 0.6, 0.5); s.hip(-4.6, 5, -5.9, 5.9, H + 0.6, 2.6, 6, 'l', '#8a4a38', { ov: 0.3 }); s.fine(() => { s.plate(5.3, 0, [[2.2, H + 0.6], [2.2, H + 1.8], [0, H + 3]], '#ece2cc'); for (const l of [-5.6, -2.95, 2.95, 5.6]) s.rect('f', l - 0.3, l + 0.3, 3.9, H, 5.02, '#ece2cc'); }); s.door(0, 5, 1.8, 2.8); return 0; },
-  // paneláky: přesně 12 m na šířku, takže sousední pole splynou v jeden dlouhý dům. v ≥ 3 = zateplený
-  panelak(s, v) { const w = pick(['#b5b2aa', '#aeb0ae', '#bab09f', '#ecd98f', '#a9cfa6', '#e8b48a'], v), c = pick(['#c9a24a', '#5f7f9a', '#9a5a44', '#f4f0e4', '#5f8f6a', '#c9694f'], v); s.walls(-5, 4, -6, 6, 0, 2.8, '#9a968c', { f: [pan, 4, 1], b: [pan, 4, 1], t: 0 }); s.walls(-5, 4, -6, 6, 2.8, 19.6, w, { f: [pan, 4, 6], b: [pan, 4, 6], top: '#6d6a64', t: 0 }); s.box(-2.2, 1, -2, 1.6, 19.6, 22.2, '#a5a299'); for (const l of [-3, 3]) s.rect('f', l - 0.7, l + 0.7, 2.8, 19.6, 4, c); s.fine(() => { for (let i = 0; i < 6; i++) s.box(4, 5.1, -1.5, 1.5, 3 + i * 2.8, 4 + i * 2.8, c); s.box(4, 5.6, 1.9, 4.1, 2.5, 2.7, '#8f8c84'); }); s.door(3, 4, 1.8, 2.3, '#4f5a5c'); return 3; },
-  vezak(s, v) { const w = pick(['#b9b6ae', '#a9adb0', '#c0b6a4', '#e9d08a', '#a8c8d6', '#dfa58c'], v), c = pick(['#c98a3a', '#4f7f9a', '#a04a3a', '#f6f1e4', '#f1efe6', '#f3ead6'], v); s.walls(-5.4, 5, -5.4, 5.4, 0, 31, w, { f: [pan, 4, 11], b: [pan, 4, 11], s: [pan, 3, 11], top: '#6d6a64', t: 0 }); s.rect('f', -1.35, 1.35, 2.8, 31, 5, c); s.box(-2.6, 2, -2.4, 2.4, 31, 34, '#a5a299'); s.rect('r', -1.4, 1.4, 0, 31, 5.4, c); s.fine(() => { for (let i = 0; i < 10; i++) { s.box(5, 6, 2, 5, 3 + i * 2.8, 4 + i * 2.8, c); s.box(5, 6, -5, -2, 3 + i * 2.8, 4 + i * 2.8, c); } }); s.door(0, 5, 2.4, 2.4, '#3f4a4c'); return 0; },
   bytovy90(s, v) { const w = pick(['#f1c98a', '#e8d9b0', '#c9d8c0'], v), H = town(s, { l0: -5.8, l1: 5.8, wall: w, base: '#c0b7a6', gh: 3.2, fl: 3, fh: 3, bays: 4, g: v % 2 ? shop : fac, gb: 4 }); s.walls(-4.6, 5, -5.8, 5.8, H, H + 2.6, pick(['#8a3f30', '#5b5e62'], v), { lay: LAY.roof, ta: 1.2, tl: 0.8, top: '#77736a', t: 0 }); s.fine(() => { for (let i = 0; i < 3; i++) for (const l of [-3, 3]) s.box(5, 6.1, l - 1.4, l + 1.4, 3.3 + i * 3, 4.2 + i * 3, '#f4efe4'); }); s.door(0, 5, 1.6, 2.5, '#4a5a5e'); return 0; },
   soucasny(s, v) { const w = pick(['#f0eee9', '#d9d2c4', '#8f6a54'], v), H = town(s, { l0: -5.8, l1: 5.8, wall: w, lay: pan, base: '#55595c', gh: 3.4, fl: 4, fh: 3, bays: 3, flat: '#77766f', t: 0 }); s.walls(-3.4, 2.8, -4.4, 4.4, H, H + 2.9, '#8a9094', { f: [band, 3, 1], b: [band, 3, 1], s: [band, 2, 1], top: '#66655f', t: 0 }); s.fine(() => { for (let i = 0; i < 4; i++) s.box(5, 6.2, i % 2 ? -4.8 : 0.6, i % 2 ? -0.6 : 4.8, 3.6 + i * 3, 4.5 + i * 3, '#6d8794'); }); s.door(-3, 5, 1.6, 2.5, '#3a3d40'); return -3; },
   // ---------- kostely ----------
@@ -73,7 +84,7 @@ function rowHouse(s, era, i) {
     const n = i * 2 + q, w = pick(WALLS, n), roof = pick(TILE, n * 2 + 1), l1 = l0 + 6, m = l0 + 3, a0 = -4.6, a1 = 5.6, low = n % 3 === 1 ? 0.5 : 0;
     if (era === 'cihla') { const H = 11 - low * 2; s.walls(a0, a1, l0, l1, 0, 3.7, pick(['#b8ab94', '#c9bda6', '#a79a86'], n), { f: [shop, 2, 1], b: [fac, 2, 1] }); s.walls(a0, a1, l0, l1, 3.7, H, w, { f: [fac, 2, 2], b: [fac, 2, 2] }); s.box(a0, a1 + 0.35, l0, l1, H, H + 0.45, TRIM); s.gable(a0, a1 - 0.1, l0, l1, H + 0.45, 2.2, 'l', roof, w, { ov: 0.1, og: 0 }); s.fine(() => { s.rect('f', l0, l1, 3.6, 3.95, a1, TRIM); s.plate(a1 + 0.2, m, [[1.3, H + 0.4], [1.3, H + 1.2], [0, H + 2]], TRIM); }); bh = H; continue; }
     if (era === 'funkc') { s.walls(a0, a1, l0, l1, 0, 3.8, '#8f9a9c', { f: [shop, 2, 1], b: [fac, 2, 1], t: 0 }); s.walls(a0, a1, l0, l1, 3.8, 11 - low, pick(['#eceae2', '#ddd6c4', '#d3cdb8'], n), { f: [band, 2, 2], b: [fac, 2, 2], top: '#8a857a' }); continue; }
-    const H = 7.2 - low; s.walls(a0, a1, l0, l1, 0, 3.7, w, { f: [arc, 2, 1], b: [fac, 2, 1] }); s.walls(a0, a1, l0, l1, 3.7, H, w, { f: [fac, 2, 1], b: [fac, 2, 1] }); s.gable(a0, a1 - 0.2, l0, l1, H, 3.6, 'a', roof, w, { front: false, ov: 0 });
+    const H = 7.2 - low; s.walls(a0, a1 - DEEP, l0, l1, 0, 3.7, shade(w), { f: [shop, 2, 1], b: [fac, 2, 1] }); arcade(s, a1, l0, l1, 3.7, 2, w); s.walls(a0, a1, l0, l1, 3.7, H, w, { f: [fac, 2, 1], b: [fac, 2, 1] }); s.gable(a0, a1 - 0.2, l0, l1, H, 3.6, 'a', roof, w, { front: false, ov: 0 });
     s.plate(a1, m, (era === 'renes' ? [STEPS, CURVE, VOLUTE] : [VOLUTE, CURVE, VOLUTE])[n % 3](3, H), n % 4 === 2 ? TRIM : w); s.fine(() => { s.rect('f', l0, l1, H - 0.12, H + 0.15, a1, TRIM); s.rect('f', l0, l1, 3.6, 3.85, a1, TRIM); s.win('f', m, H + 0.9, 0.8, 1.1, a1); if (n % 3 === 2) s.disc('f', m, H + 2.9, 0.3, a1, '#b98f3a'); for (const l of [l0 + 0.18, l1 - 0.18]) s.rect('f', l - 0.12, l + 0.12, 3.8, H, a1, TRIM); }); chimney(s, -1.5, m + 1.4, H + 1.4, H + 3.6);
   } return bh;
 }
@@ -81,20 +92,20 @@ function rowHouse(s, era, i) {
 // ---------- výběr ----------
 const cache = new Map(), once = (k, fn) => { let m = cache.get(k); if (!m) cache.set(k, m = fn()); return m; };
 const how = w => !w ? make : w === FIXING ? repair : ruin;   // w = poškozený nálety (raids.js)
-const model = (id, v, w = 0) => once(id + v + 'w' + w, () => { let door = 0; const m = how(w)(s => { door = V[id](s, v); }); m.door = door; return m; });
-export const VARIANTS = id => id === 'panelak' || id === 'vezak' ? 6 : 6;
-export const styleModel = (id, v, w) => model(id, v, w), rowModel = (era, i, w = 0) => once('row' + era + i + 'w' + w, () => { const m = how(w)(s => rowHouse(s, era, i)); m.door = 0; return m; });
+const model = (id, v, w = 0) => once(id + v + 'w' + w, () => { let door = 0; const ext = [9, -9, 9, -9]; let chim = null; const m = how(w)(s => { const put = s.walls; s.walls = function (a0, a1, l0, l1, y0, ...r) { if (y0 < 0.6) { ext[0] = Math.min(ext[0], a0); ext[1] = Math.max(ext[1], a1); ext[2] = Math.min(ext[2], l0); ext[3] = Math.max(ext[3], l1); } return put.call(this, a0, a1, l0, l1, y0, ...r); }; door = (V[id] || PANELS[id])(s, v); if (!w && SHUT[id] && v % SHUT[id] === 0) shutters(s, door, SHUTTER[(v >> 1) % 4]); chim = s.chim; }); return Object.assign(m, { door, ext, chim }); });
+export const VARIANTS = () => 6;
+export const styleModel = (id, v, w) => model(id, v, w), rowModel = (era, i, w = 0) => once('row' + era + i + 'w' + w, () => { let m1 = null; const m = how(w)(s => { rowHouse(s, era, i); m1 = s.chim; }); m.door = 0; m.chim = m1; return m; });
 // Stojí dům u náměstí? Vrací směr k okružní ulici, nebo null.
 export const onSquare = (x, y) => DIRS_SQ[squareSide(x, y)] || null;
 const DIRS_SQ = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const year = () => state.startYear + Math.floor(state.day / 360);
 export const eraNow = () => { const y = year(); return y < 1950 ? 0 : y < 1990 ? 1 : 2; };
-const insulated = (x, y) => year() >= 1996 + Math.floor(hash(x + 13, y + 5) * 24);
+const insulated = (x, y) => year() >= 1996 + Math.floor(hash((x >> 1) + 13, (y >> 1) + 5) * 24);
 // Do otisku bloku: co mění podobu domu a není v mřížkách.
-export const houseSig = (x, y) => (state.hyr[y][x] * 13 + eraNow() * 7001 + (state.house[y][x] % 8 === 4 && insulated(x, y) ? 991 : 0) + hurt(x, y) * 50021) | 0;
+export const houseSig = (x, y) => (state.hyr[y][x] * 13 + eraNow() * 7001 + (state.house[y][x] % 8 === 4 && insulated(x, y) ? 991 : 0) + hurt(x, y) * 50021 + antAt(x, y) * 130003) | 0;
 const FADE = [0.84, 0.82, 0.8];
 export function homeAt(x, y) {
   const type = state.house[y][x] % 8 || 1, yr = houseYear(x, y), st = styleAt(Math.min(5, type), yr, x, y), v = Math.floor(hash(x, y) * 97), sq = onSquare(x, y), era = eraNow(), h2 = hash(x + 31, y + 7), old = yr < 1945 && era === 1, w = hurt(x, y), k = (old ? 1 : era === 2 ? 1.04 : 1) * (0.96 + h2 * 0.08), tint = w && w !== FIXING ? TINT.map(q => q * k) : old ? FADE.map(q => q * k) : [k, k, k];
   if (sq && type === 3 && (yr < 1950 || yr > 1991)) return { md: rowModel(yr < 1770 && h2 < 0.55 ? 'renes' : yr < 1850 ? 'barok' : yr < 1919 || yr > 1991 ? 'cihla' : 'funkc', (x + y) % 7, w), sq, row: true, tint, type };
-  const pn = st.id === 'panelak' || st.id === 'vezak'; return { md: model(st.id, pn ? v % 3 + (insulated(x, y) ? 3 : 0) : v % 6, w), sq, row: false, tint, type, mirror: v % 2 === 1 && st.id !== 'panelak', v };
+  const pn = panelAt(x, y, type, yr), pv = Math.floor(hash(x >> 1, (y >> 1) + 60) * 3); return { md: model((lookAt(x, y, type, yr) || st).id, pn ? pv + (insulated(x, y) ? 3 : 0) : v % 6, w), sq, row: false, tint, type, mirror: v % 2 === 1 && !pn, panel: !!pn, v };
 }
