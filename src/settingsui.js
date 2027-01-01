@@ -8,6 +8,7 @@ import { hasMusic, nowPlaying, nextTrack, syncMusic, musicVolume } from './music
 import { setFull, awake, canInstall, install } from './phone.js';
 import { syncPrices } from './economy.js';
 import { trains3dState, syncTrains3d } from './train3d.js';
+import { SEASONS, seasonPick, pickSeason } from './seasons.js';
 import { isTestWorld, seasonName, jumpSeason, jumpWeather } from './testworld.js';
 import { GAME_VERSION, CHANGELOG } from './changelog.js';
 import { ABOUT } from './credits.js';
@@ -28,7 +29,7 @@ function groups() {
     env.flat ? pick('quality', 'Kvalita', '', [['low', 'Nízká'], ['medium', 'Střední'], ['high', 'Vysoká']], () => S.quality || 'medium', x => { S.quality = x; })
       : pick('quality', 'Kvalita', '', [['auto', 'Automaticky'], ['low', 'Nízká'], ['medium', 'Střední'], ['high', 'Vysoká']], () => (v.fixed ? v.quality : 'auto'), x => { v.fixed = x !== 'auto'; v.quality = x === 'auto' ? 'medium' : x; }),
     ...(env.flat ? [] : [see('eco', 'Úspora baterie', 'méně snímků za sekundu, telefon se méně hřeje')]),
-    sw('weather', 'Počasí', 'déšť a sněžení na obrazovce'), sw('seasons', 'Roční období', 'barvy krajiny a sníh v zimě'),
+    sw('weather', 'Počasí', 'déšť a sněžení na obrazovce'), pick('season', 'Roční období', '', SEASONS.map(q => [q[0], q[2]]), seasonPick, pickSeason),
     sw('fullscreen', 'Celá obrazovka', '', () => !!S.fullscreen, setFull), sw('awake', 'Nezhasínat displej', 'dokud hra běží', undefined, x => { S.awake = x; awake.check(); }),
     ...(env.flat ? [sw('bigButtons', 'Velká tlačítka', '', () => !!S.bigButtons)] : []),
   ]];

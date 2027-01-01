@@ -2,8 +2,7 @@
 // Kapky a vločky jsou předkreslené na jedné dlaždici, která se jako vzorek posouvá přes obrazovku: jeden snímek stojí 1–2 výplně, ne stovky čar.
 // Kreslí se jen do plátna hry, takže tlačítka ani dotyky neovlivní.
 import { settings } from './settings.js';
-import { rainNow, snowfallNow } from './weather.js';
-import { state } from './state.js';
+import { fallNow } from './seasons.js';
 
 let tiles = {}, shown = { rain: 0, snow: 0, at: 0, fall: 0 }, dt = 0;
 const TILE = 256;
@@ -18,10 +17,10 @@ function tile(kind, dpr) {
 export const weatherNow = () => shown;   // naposledy nakreslená síla (pro zvuk)
 // Síla deště a sněžení pro kreslení a zvuk; mění se plynule, i když se den ve hře přehoupne skokem.
 export function weatherShown() {
-  const t = performance.now() / 1000, on = settings.weather !== false; dt = Math.min(1, Math.max(0, t - shown.at)); shown.at = t;
+  const t = performance.now() / 1000, q = settings.weather !== false ? fallNow() : { rain: 0, snow: 0 }; dt = Math.min(1, Math.max(0, t - shown.at)); shown.at = t;
   const to = (v, w) => v + Math.max(-dt * 0.8, Math.min(dt * 0.8, w - v));
-  shown.rain = to(shown.rain, on ? rainNow(state.day) : 0); shown.snow = to(shown.snow, on ? snowfallNow(state.day) : 0);
-  shown.moving = shown.rain !== (on ? rainNow(state.day) : 0) || shown.snow !== (on ? snowfallNow(state.day) : 0); return shown;
+  shown.rain = to(shown.rain, q.rain); shown.snow = to(shown.snow, q.snow);
+  shown.moving = shown.rain !== q.rain || shown.snow !== q.snow; return shown;
 }
 // Vrací true, dokud se síla ještě mění (aby se dokreslila i při pauze).
 // W, H = velikost plátna v jeho bodech, dpr = bodů na pixel obrazovky. low = úsporně: jedna vrstva. speed = rychlost jízdy v kabině (0–1): kapky letí šikměji a rychleji.

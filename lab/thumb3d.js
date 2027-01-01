@@ -8,15 +8,18 @@ import { buildBus } from './models/buses3d.js';
 import { airModel } from './world3d/aircraft.js';
 import { compile } from './world3d/model.js';
 import { boatModel } from '../src/ship3d.js';
+import { bodyTest, liveryColor } from './models/livery.js';
+import { dinghyModel } from '../src/cabcars.js';
+import { BOATS } from '../src/cars.js';
 import { CARGO } from '../src/config.js';
 
 const W = 200, H = 100, SS = 3;   // velikost obrázku a zjemnění hran (3×3 body na jeden)
 // Trojúhelníky modelu z Three.js: body, normály a barvy 0 až 255.
-function ofGroup(root) {
+function ofGroup(root, isBody, own) {
   const pos = [], nor = [], col = [], idx = [], v = new Vector3(), nm = new Matrix3(), m4 = new Matrix4(), c = { r: 0, g: 0, b: 0 }; root.updateMatrixWorld(true);
   root.traverse(o => {
     if (!o.isMesh || !o.visible || o.isInstancedMesh && o.geometry.attributes.position.count < 30) return;   // nýty by na malém obrázku stejně nebyly vidět
-    const p = o.geometry.attributes.position, n = o.geometry.attributes.normal, q = o.geometry.index, cnt = q ? q.count : p.count, mat = [].concat(o.material)[0]; mat.color.getRGB(c, SRGBColorSpace);
+    const p = o.geometry.attributes.position, n = o.geometry.attributes.normal, q = o.geometry.index, cnt = q ? q.count : p.count, mat = [].concat(o.material)[0]; (isBody && isBody(mat) ? own : mat.color).getRGB(c, SRGBColorSpace);
     const img = mat.map && mat.map.image; if (img && img.getContext) { const d = img.getContext('2d').getImageData(0, 0, img.width, img.height).data; let r = 0, g = 0, b = 0, a = 0; for (let i = 0; i < d.length; i += 52) { const w = d[i + 3]; r += d[i] * w; g += d[i + 1] * w; b += d[i + 2] * w; a += w; } if (a < d.length / 52 * 40) return; c.r = r / a / 255; c.g = g / a / 255; c.b = b / a / 255; }   // tabulka = její průměrná barva; skoro průhledné nápisy se vynechají
     for (let k = 0; k < (o.isInstancedMesh ? o.count : 1); k++) {
       m4.copy(o.matrixWorld); if (o.isInstancedMesh) { const i4 = new Matrix4(); o.getMatrixAt(k, i4); m4.multiply(i4); } nm.getNormalMatrix(m4); const base = pos.length / 3;
@@ -38,6 +41,7 @@ function shape(key) {
     case 'W': return ofGroup(buildWagon(id, 1, look).group);
     case 'T': return ofGroup(buildTruck(id, cargo, cargo === 'mail' ? 0 : 1, look).group);
     case 'B': return ofGroup(buildBus(id).group);
+    case 'C': { const b = BOATS.find(q => q.id === id); return b ? ofParts(dinghyModel(b, '#' + cargo)) : ofGroup(buildBus(id).group, bodyTest(id), liveryColor('#' + cargo)); }   // auto a loďka z garáže v barvě hráče
     case 'S': return ofParts(boatModel({ model: id, type: cargo === 'pax' ? 'bus' : 'truck', cargo, load: 1e6, ship: true }));
     default: { const m = airModel({ model: id, heli: key[0] === 'H' }); return blades(ofParts(m), m.spin); }
   }

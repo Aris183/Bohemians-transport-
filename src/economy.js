@@ -76,5 +76,5 @@ export function checkBankruptcy() {
   state.redMonths++;
   if (state.redMonths >= level().red) { state.bankrupt = true; return; }
   notify('<b>Pozor, firma je v mínusu</b> (' + state.money + ' ' + czk() + '). Když v mínusu zůstane ještě ' + months(level().red - state.redMonths) +
-    ', zkrachuje. Vyděláš dopravou, nebo si půjč v bance (klepni na peníze).' + (rivalsOn() && !whyNotSellOwn() ? ' Konkurenci můžeš prodat podíl (Přehled → Konkurence).' : ''));
+    ', zkrachuje. Vyděláš dopravou, nebo si půjč (klepni na peníze).' + (rivalsOn() && !whyNotSellOwn() ? ' Konkurenci můžeš prodat podíl (Přehled → Konkurence).' : ''));
 }

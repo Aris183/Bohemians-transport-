@@ -23,7 +23,7 @@ export function applySee() {
 }
 // sets = [běžné materiály, materiály s průhledností], každé { land, con, leaf }
 export function initSee(sets, samples) {
-  mats = sets; smooth.value = samples > 1 ? 1 : 0; const b = document.createElement('button'); b.id = 'see'; b.textContent = '🏠'; b.setAttribute('aria-label', 'Průhlednost staveb'); document.getElementById('all').after(b);
+  mats = sets; smooth.value = samples > 1 ? 1 : 0; const b = document.createElement('button'); b.id = 'see'; b.textContent = '🏠'; b.title = 'Průhledné domy a stromy'; b.setAttribute('aria-label', 'Průhledné domy a stromy'); document.getElementById('all').after(b);
   initSeeThrough(t => { hint(t, 4); applySee(); b.blur(); }); applySee();
 }
 

@@ -20,6 +20,7 @@ import { S3, project } from './main.js';
 import { hint, height, showTile, message, closeWindow } from './ui.js';
 import { pickTool, openGroup, groupOpen } from './build.js';
 import { openRide } from './ride.js';
+import { nextSpeed, topTick } from './topbar.js';
 import { onBend } from '../../src/roadbend.js';
 import { jobKind } from '../../src/jobs.js';
 import { openJobWindow, jobHooks } from '../../src/jobui.js';
@@ -37,7 +38,7 @@ import { inM, M, groundY, rideY, surfaceY } from './land.js';
 
 const el = id => document.getElementById(id), PANELS = ['lp', 'fp', 'tp', 'bp', 'hp'];
 let pick = null, line = null, ring = null, key = '', tags = [];   // pick = právě se klepnutím vybírá zastávka trasy { k, i, add: vložit novou na místo i, jinak změnit i-tou }
-export const news = [];   // poslední zprávy ze simulace (Přehled → Zprávy)
+export const news = [];   // poslední zprávy ze simulace (📊 → Zprávy)
 
 // ---------- klepnutí do světa ----------
 // Co bylo pod prstem ve chvíli dotyku: než se prst zvedne, vozidlo popojede.
@@ -115,12 +116,11 @@ export function opsTick() {
   if (state.notice) { news.unshift([formatDate(state.day), state.notice]); news.length = Math.min(news.length, 30); say(state.notice); state.notice = null; }
   if (state.bankrupt && !state.paused) { state.paused = true; closePanels(); pickTool(null); bankrupt(); }
   if (state.truckSel && !state.trucks.includes(state.truckSel)) openPanel(null); if (pick && !state.trucks.includes(pick.k)) endPick(false);
-  if (state.hudDirty) { state.hudDirty = false; refreshHud(); } sync();
+  if (state.hudDirty) { state.hudDirty = false; refreshHud(); } sync(); topTick();
   const p = PANELS.find(id => el(id).style.display === 'flex'), x = el('px'), R = S3.rig, B = p && (R.follow || R.off) ? el(p).getBoundingClientRect() : null; R.off = B ? R.w > R.h ? [B.right / 2, 0] : [0, (Math.min(B.bottom, R.h * 0.7) + 30) / 2] : null;   // sledované vozidlo je uprostřed volného místa vedle panelu, ne pod ním
    if (x.hidden === !!p) x.hidden = !p; if (p && !el('info').hidden) showTile(null); if (!p && el('nv').style.display === 'flex') el('nv').style.display = 'none';
 }
 function bankrupt(note) { const q = bankruptOffer(msg => { closeWindow(); say(msg); }, bankrupt, note); message('Bankrot', q.text, q.items); }
-export function openFleet() { const open = el('fp').style.display === 'flex'; closePanels(); if (!open) document.querySelector('#bar button[aria-label="Přehled"]').click(); }
 // Nová nebo nahraná hra.
 export function resetOps() { endPick(false); news.length = 0; key = ''; syncUI(); sync(); }
 
@@ -128,6 +128,7 @@ export function initOps(scene) {
   initStory(see);
   const out = k => { if (!k.out) { const m = dispatchTruck(k); if (!k.out) return m || 'Auto teď nemůže vyjet z depa.'; } return ''; }; jobHooks({ out, ride: k => { const m = out(k); if (m) return m; closePanels(); openGroup(null); pickTool(null); openRide(k); return ''; }, show: (x, y) => { closePanels(); see(x + 0.5, y + 0.5); }, say: t => hint(t, 9) });
   initPanels({
+    bar: true, speed: nextSpeed,   // okna otevírá horní lišta (topbar.js)
     say: html => hint(html, 9), find: see, show: see, build: (mode, at) => { openGroup(null); pickTool(mode); if (at) { see(at.x + 1, at.y + 1); placeAt(at.x, at.y); } }, pickStop: startPick,
     ride: k => { const r = S3.rig, on = r.follow && r.follow.k === k; return [on ? '■ Přestat sledovat' : '🎥 Sledovat', () => { r.follow = on ? null : S3.fleet.list.find(q => q.k === k) || null; if (r.follow && r.gd > 160) r.gd = 130; }]; },
     drive: id => { const k = startCar(id); if (!k) return BOATS.some(c => c.id === id) ? 'Do 80 polí od sídla není žádná řeka ani jezero.' : 'U sídla není volné místo, kam by se auto vešlo.'; closePanels(); state.paused = false; openRide(k); return ''; },   // auto z garáže (garageui.js)

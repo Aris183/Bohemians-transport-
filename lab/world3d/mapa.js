@@ -90,8 +90,8 @@ function card() {   // dole: vybraný podnik a co kam vozit, jinak krátká rada
   else html = '<div>' + (F.tab === 'cargo' ? 'Vyber zboží a uvidíš, odkud kam se vozí.' : 'Klepni na podnik nebo místo na mapě.') + '</div>';
   if (e.dataset.h !== html) { e.dataset.h = html; e.innerHTML = html; } e.className = tip ? 'hintc' : '';
 }
-function mark() {   // tlačítko nahoře připomíná zapnutý filtr
-  const c = activeCargo(), t = c ? cargoIcon(c) + ' ' + up(CARGO[c].name) : filtered() ? 'Filtr' : 'Mapa', b = el('mapB'); if (t === label) return; label = t; b.innerHTML = '🗺️<span>&nbsp;' + t + '</span>'; b.classList.toggle('on', filtered());
+function mark() {   // malá tečka na tlačítku = na mapě nejsou vidět všechny podniky
+  const c = activeCargo(), t = c ? 'Mapa: ' + up(CARGO[c].name) : filtered() ? 'Mapa: vybrané podniky' : 'Mapa', b = el('mapB'); if (t === label) return; label = t; b.title = t; b.setAttribute('aria-label', t); b.classList.toggle('sift', filtered());
 }
 // ---------- otevření, posun a klepnutí ----------
 export function toggleMap(on = !open) { open = on; win.hidden = !on; if (!on) { relabel(); return; } sel = null; zoom = 1; cx = cy = 0.5; baseAt = -1e9; drawn = 0; plants(true); hideLabels(); hideStopLabels(); fill(); }
@@ -126,5 +126,5 @@ export function initMap() {
   win = document.createElement('div'); win.id = 'mapa'; win.hidden = true; win.setAttribute('role', 'dialog'); win.setAttribute('aria-label', 'Přehledová mapa');
   win.innerHTML = '<div id="mapSide"><div class="r tabs"><button data-tab="kinds">🏭 Podniky</button><button data-tab="cargo">📦 Zboží</button></div><div id="mapList"></div><div class="r"><button id="mapAll">Vše</button><button id="mapNone">Nic</button><button id="mapClr">Zrušit výběr</button><button id="mapLab" aria-label="Popisky ve 3D krajině"></button></div></div><div id="mapView"><canvas></canvas><div id="mapZoom"><button id="mapX" aria-label="Zavřít mapu">✕</button><button id="mapIn" aria-label="Přiblížit mapu">＋</button><button id="mapOut" aria-label="Oddálit mapu">－</button></div><div id="mapCard"></div></div>';
   document.body.append(win); cv = win.querySelector('canvas'); g = cv.getContext('2d'); initLabels(); initStopLabels(); bind();
-  const b = document.createElement('button'); b.id = 'mapB'; b.setAttribute('aria-label', 'Přehledová mapa a filtr podniků'); b.onclick = () => { b.blur(); toggleMap(true); }; el('sp').after(b); mark();
+  const b = document.createElement('button'); b.id = 'mapB'; b.title = 'Mapa'; b.innerHTML = '🗺️'; b.setAttribute('aria-label', 'Mapa'); b.onclick = () => { b.blur(); toggleMap(true); }; el('firmB').after(b); mark();
 }

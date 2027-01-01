@@ -24,12 +24,13 @@ const HOME = '../', play = () => { close(); state.paused = false; }, FULL = 'Úl
 const about = i => { const s = slotInfo(i); return s.empty ? 'prázdná' : s.old ? 'stará hra, nejde nahrát' : formatDate(s.day, s.startYear) + ' · ' + sizeName(s.size, s.sizeY); };
 
 // ---------- odchod: hra se sama uloží do pozice „Naposledy hraná“, aby o ni hráč nepřišel tlačítkem Zpět ani zavřením karty ----------
-let kept = '', base = null;
+let kept = '', base = null, mine = false, camAt = '';   // mine = pozice „odchod“ je tahle hra, camAt = pohled při posledním uložení
+const camKey = () => (state.cam || []).map(v => Math.round(v * 50)).join();
 const mark = () => state.day + '|' + state.acc + '|' + state.money + '|' + state.trucks.length;
-const saved = () => { kept = mark(); };
+const saved = () => { kept = mark(); camAt = camKey(); };
 export const markKept = () => { saved(); base = { day: state.day, money: state.money, n: state.trucks.length }; };   // po nahrání nebo založení hry není co ukládat
-const peek = () => state.day - base.day < 30 && state.money === base.money && state.trucks.length === base.n && rawOf('d3', 'odchod');   // jen nakouknutí do hry nepřepíše tu, kterou hráč hrál předtím
-export function keepGame() { if (N === TEST_SIZE || state.stress || state.bankrupt || !base || mark() === kept || peek()) return true; const ok = saveGame('odchod'); if (ok) saved(); return ok; }   // Testovací svět se neukládá
+const peek = () => state.day - base.day < 30 && state.money === base.money && state.trucks.length === base.n && !mine && rawOf('d3', 'odchod');   // jen nakouknutí do hry nepřepíše tu, kterou hráč hrál předtím
+export function keepGame() { if (N === TEST_SIZE || state.stress || state.bankrupt || !base || mark() === kept && !(mine && camKey() !== camAt) || peek()) return true; const ok = saveGame('odchod'); if (ok) { mine = true; saved(); } return ok; }   // Testovací svět se neukládá
 export function leave(to = HOME) {
   state.paused = true; if (keepGame()) { location.href = to; return; }
   open('Hra se neuložila', FULL + 'Když teď odejdeš, přijdeš o hru od posledního uložení.', w => list(w, [['Zpět do hry', play, false, true], ['💾 Uložit do souboru', () => { downloadGame(); }], ['Odejít bez uložení', () => { base = null; saved(); location.href = to; }]]));
@@ -58,7 +59,7 @@ const introDone = () => { const f = afterIntro; afterIntro = null; if (f && el('
 // Spustí hru; fail(zpráva) = co ukázat, když to nejde (původní hra pak běží dál).
 export function run(o, fail) {
   el('busyT').textContent = o.slot || o.text ? 'Nahrávám hru…' : 'Vytvářím krajinu…'; el('busy').className = '';
-  setTimeout(() => { let m; try { m = start(o); } catch (e) { console.error(e); m = 'Hru se nepodařilo otevřít, soubor nebo pozice je poškozená.'; } if (m) { el('busy').className = 'off'; fail(m); return; } close(); if (wantsIntro()) { state.paused = true; showIntro(); afterIntro = play; } else state.paused = false; if (o.nova && !settings.first3d) firstSteps(); else hint('Prst posouvá, dva prsty přibližují a otáčejí, oba prsty nahoru nebo dolů naklánějí. Klepni na vozidlo nebo stavbu. Stavíš ikonami vlevo.', 8); }, 30);
+  setTimeout(() => { let m; try { m = start(o); } catch (e) { console.error(e); m = 'Hru se nepodařilo otevřít, soubor nebo pozice je poškozená.'; } if (m) { el('busy').className = 'off'; fail(m); return; } mine = o.slot === 'odchod'; close(); if (wantsIntro()) { state.paused = true; showIntro(); afterIntro = play; } else state.paused = false; if (o.nova && !settings.first3d) firstSteps(); else hint('Prst posouvá, dva prsty přibližují a otáčejí, oba prsty nahoru nebo dolů naklánějí. Klepni na vozidlo nebo stavbu. Stavíš ikonami vlevo.', 8); }, 30);
 }
 // Bez hry, která by šla otevřít: vysvětlení a cesta zpět.
 export const cannot = m => open('Hru nejde otevřít', m + ' Uložené hry zůstaly beze změny.', w => list(w, [['🏠 Hlavní menu', () => { location.href = HOME; }, false, true], ['📂 Uložené hry', () => { location.href = HOME + '?hry'; }]]));
@@ -73,7 +74,7 @@ function firstSteps() {
 export function showSet() {
   openSettings({ view, inGame: true, changed: k => { keepView(); if (k === 'quality') applyQuality(); syncSeason(); state.hudDirty = true; }, closed: () => showMenu(), to2d });
 }
-// Zakázky, noviny a zprávy: záložka v Přehledu (📊).
+// Zakázky, noviny a zprávy: záložka pod 📊.
 function newsTab(p) {
   const row = document.createElement('div'), box = document.createElement('div'), b = (t, f) => { const q = document.createElement('button'); q.textContent = t; q.onclick = () => { closePanels(); f(); }; row.append(q); }; row.className = 'tabs'; box.className = 'full msgs';
   b('📦 Zakázky', () => openJobWindow(null)); b('📰 Archiv novin', openPaper); box.innerHTML = news.length ? news.map(([t, m]) => '<p><b>' + t + '</b><br>' + m + '</p>').join('') : '<small>Zatím žádné zprávy. Objeví se tu, co ti hra během hraní napsala.</small>'; p.append(row, box);
@@ -87,7 +88,7 @@ export function offer2d() {
 }
 
 export function initMenu3(byMenu) {
-  el('menuB').onclick = () => showMenu(); extraTab.key = 'news'; extraTab.name = '📰 Zprávy'; extraTab.draw = newsTab;   // záložka Přehledu
+  el('menuB').onclick = () => showMenu(); extraTab.key = 'news'; extraTab.name = '📰 Zprávy'; extraTab.draw = newsTab;   // záložka pod 📊
   document.addEventListener('visibilitychange', () => { if (document.hidden && view.ready) keepGame(); }); addEventListener('pagehide', () => { if (view.ready) keepGame(); });
   initPhone({ game: () => view.ready, full: byMenu }); if (byMenu) addEventListener('pointerup', () => goFull(), { once: true }); initIntro(false, introDone); fullButton(b => el('top').append(b));   // první kliknutí myší; dotyky hlídá phone.js pořád
 }

@@ -14,7 +14,7 @@ import { SAND } from './config.js';
 import { canGrow, plotCost, plotsAround } from './sandpit.js';
 import { weatherInfo } from './weather.js';
 import { initDepotUI, cloneRow, buildDepot, closeNew, refreshNew, depotSigOf } from './depotui.js';
-import { priceOf, AIR_YEAR, POWER_YEAR, EXPORT, HELI, RENEW, BIG_AIRPORT_YEAR, isAirport, WIRE_YEAR, DAY_TICKS, econ, COST, DEMOLISH_COST, START_YEAR, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, LOAN, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode, INDUSTRY_TYPES } from './config.js';
+import { priceOf, AIR_YEAR, POWER_YEAR, EXPORT, HELI, RENEW, BIG_AIRPORT_YEAR, isAirport, WIRE_YEAR, DAY_TICKS, econ, COST, DEMOLISH_COST, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode, INDUSTRY_TYPES } from './config.js';
 import { wagonsOn } from './import.js';
 import { state } from './state.js';
 import { stationIcon, toolIcon, signalIcon } from './icons.js';
@@ -30,14 +30,14 @@ import { townButtons } from './townui.js';
 import { townOfHouse } from './towns.js';
 import { kindNote } from './lift.js';
 import { rotateGhost, rotateDepot, moveGhost, confirmGhost, cancelGhost, upgradeIndustry, plantForest, digShaft, buyPlot, buildingInfo, buildBridge, fields, repairHole, repairAllHoles, allHoles } from './buildings.js';
-import { airFare, airportsMonthCost, portsMonthCost } from './airecon.js';
-import { borrow, repay, monthlyInterest, running, runningOf, truckMonthCost, roadMonthCost } from './economy.js';
+import { airFare } from './airecon.js';
+import { runningOf, truckMonthCost } from './economy.js';
 import { cycleSpeed } from './gameLoop.js';
 import { eraOf, yearOf, VEHICLES } from './eras.js';
-import { FIN_INCOME, FIN_EXPENSE, DETAIL, lastYears, sumOf } from './finance.js';
-import { level, monthRate } from './difficulty.js';
-import { monthBill, billSum, trend, monthsLeft, losers, vehAvg, whyLoss } from './outlook.js';
-import { playerParts, playerValue } from './rivals.js';
+import { drawFleetList, fleetOf } from './fleetlist.js';
+import { drawMoney } from './moneyui.js';
+import { level } from './difficulty.js';
+import { weatherSign } from './seasons.js';
 import { showRivals } from './rivalui.js';
 import { townById } from './passengers.js';
 import { gateBroken } from './crossing.js';
@@ -51,7 +51,6 @@ import { showFirm, editingFirm, closeFirmEdit } from './hqui.js';
 import { hqCost, hqHere } from './hq.js';
 import { firmSquareAt, squareFree } from './firmplace.js';
 import { SUB_HELP, EXPORT_HELP, RENEW_HELP } from './power.js';
-import { myTrucks } from './owner.js';
 import { busInfo } from './rivalinfo.js';
 
 // Co panely potřebují od stránky, která kreslí svět: 2D mapa (main.js) a 3D svět (lab/world3d/ops.js) předají při initUI své funkce, texty a pravidla panelů jsou společné.
@@ -92,7 +91,7 @@ const menuHelp = () => ({
 });
 const POWER_KEY = '<b>Barvy:</b> 🟢 pod proudem, 🟡 málo proudu, 🔴 bez proudu.';
 export const modeHelp = () => ({
-  hq: (state.firm.hq ? 'Sídlo firmy už stojí, tady ho <b>přestěhuješ</b> (' + hqCost() + ' ' + czk() + '). ' : 'Sídlo firmy (první je <b>zdarma</b>). ') + 'Klepni na <b>rovnou volnou trávu</b> (2×2 pole) nebo na náměstí ve městě.',
+  hq: (state.firm.hq ? 'Sídlo firmy už stojí, tady ho <b>přestěhuješ</b> (' + hqCost() + ' ' + czk() + '). ' : 'První sídlo je <b>zdarma</b>. ') + 'Klepni, kam chceš, i na vodu. Potřebuje volné rovné místo 2×2.',
   stop: 'Klepni na <b>rovnou silnici</b> nejdál 3 pole od lesní těžby nebo pily. Náhled pak šipkami doladíš.',
   station: 'Klepni na <b>volnou trávu vedle silnice</b> (1×1) nejdál 3 pole od lesní těžby nebo pily. Auto do ní zajede z cesty a otočí se. Náhled pak šipkami doladíš.',
   paxStation: 'Klepni na <b>volnou trávu vedle silnice</b> (1×1) ve městě. Cestující chodí z domů do 3 polí (modrá plocha v náhledu). Auto do ní zajede z cesty a otočí se. Náhled pak šipkami doladíš.',
@@ -151,10 +150,10 @@ export function refreshHud() {
   const hold = touching(); if (hold) whenFree(refreshHud);   // na panelu je prst nebo dojíždí posunutý seznam: samovolné překreslení počká (keepscroll.js)
   if (barYear !== currentYear()) { barYear = currentYear(); refreshButtons(); }   // nový rok může odemknout nástroj
   if (econ.factor !== shownFactor && !hold) { shownFactor = econ.factor; buildBar(); }   // ceny na tlačítkách se po zdražení přepíšou
-  const cash = '<b' + (state.money < 0 ? ' class="neg"' : '') + '>' + state.money + ' ' + czk() + '</b>' + (state.loan ? ' · dluh ' + state.loan : '') + ' ▾'; if (!hold || !el('m').firstChild) el('m').innerHTML = cash;   // v mínusu červeně
-  const wi = weatherInfo(); el('d').textContent = formatDate(state.day) + ' ' + wi.icon; el('d').title = eraOfDay(state.day).name + ', ' + wi.text;
+  const cash = '<b' + (state.money < 0 ? ' class="neg"' : '') + '>' + state.money.toLocaleString('cs-CZ') + ' ' + czk() + '</b>'; if (!hold || !el('m').firstChild) el('m').innerHTML = cash;   // v mínusu červeně
+  const wi = weatherSign(); el('d').innerHTML = formatDate(state.day) + ' <i class="wx">' + wi.icon + '</i>'; el('d').title = eraOfDay(state.day).name + ', ' + wi.text;
   if (hold) return;
-  if (el('fp').style.display === 'flex' && Date.now() - fleetAt > 1500 && !(fleetView === 'firm' && editingFirm())) showFleet();   // přehled vozidel se průběžně obnovuje
+  if (el('fp').style.display === 'flex' && Date.now() - fleetAt > 1500 && !(fleetView === 'firm' && editingFirm())) showFleet();   // otevřené okno se průběžně obnovuje
   if (state.truckSel) {
     if (sigOf(state.truckSel) !== truckSig) showTruck(state.truckSel);   // vlaječka se změnila (auto dojelo do depa)
     else if (!state.truckSel.co) { const t = truckStatus(state.truckSel), e = el('ts'); if (e.dataset.t !== t) { e.dataset.t = t; e.innerHTML = t; }   // stejný text se nepřepisuje, ať jde klepnout na tlačítko v něm
@@ -401,7 +400,7 @@ function showBridge() {
 export function syncUI() {
   state.ghost = null; state.mode = null; state.sel = null;
   openPanel(null); menu = 'main'; buildBar();
-  el('sp').textContent = SPEED_LABELS[state.speedIndex];
+  if (!page.speed) el('sp').textContent = SPEED_LABELS[state.speedIndex];
   refreshHud(); refreshButtons(); refreshPanels(); sayHint(IDLE_TEXT);
 }
 
@@ -486,53 +485,23 @@ function drawTruck(k) {
   tp.style.display = 'flex'; el('ts').innerHTML = truckStatus(k);
 }
 
-// Přehled všech vozidel (jako seznam vozidel v OpenTTD): filtr podle druhu, řazení, stav, stáří a zisk; „Najít“ přesune mapu k vozidlu.
+// Okna firmy: vozidla (fleetlist.js), finance (moneyui.js), společnost (hqui.js), konkurence (rivalui.js) a ve 3D zprávy. Ve 3D se otevírají tlačítky horní lišty (openView), na 2D mapě záložkami.
 export const extraTab = {};   // záložka navíc ve 3D světě { key, name, draw(p) } (lab/world3d/menu3.js)
-let fleetFilter = 'all', fleetSort = 'id', fleetAt = 0, fleetView = 'cars';
-const FLEET_KINDS = { all: ['Vše', () => true], truck: ['🚚 Nákladní', k => !k.ship && !isTrain(k) && !isBus(k) && !isMail(k)], bus: ['🚌 Autobusy', k => isBus(k) && !k.heli && !k.ship], heli: ['🚁 Vrtulníky', k => !!k.heli], ship: ['🚢 Lodě', k => !!k.ship], mail: ['✉️ Pošta', isMail], train: ['🚂 Vlaky', isTrain] };
-const vehIcon = k => k.heli ? '🚁' : k.air ? '✈️' : k.ship ? '🚢' : isTrain(k) ? '🚂' : isBus(k) ? '🚌' : isMail(k) ? '✉️' : isPlanks(k) ? '🚛' : '🚚';
-const profitOf = k => (k.earned || 0) - (k.costs || 0);
+let fleetAt = 0, fleetView = 'cars';
 function viewTabs(p) {
-  const t = h('div', '', 'tabs');
-  [['cars', '🚚 Vozidla'], ['money', '💶 Finance'], ['firm', '🏢 Firma a sídlo'], ['rivals', '⚔️ Konkurence'], ...(extraTab.key ? [[extraTab.key, extraTab.name]] : [])].forEach(([key, name]) => { const b = btn(name, () => { fleetView = key; closeFirmEdit(); showFleet(); }); if (key === fleetView) b.className = 'on'; t.appendChild(b); });
-  p.appendChild(t);
+  const all = [['cars', '🚚 Vozidla'], ['money', '💶 Finance'], ['firm', '🙂 Společnost'], ['rivals', '⚔️ Konkurence'], ...(extraTab.key ? [[extraTab.key, extraTab.name]] : [])], more = ['rivals', extraTab.key], list = page.bar ? more.includes(fleetView) ? all.filter(q => more.includes(q[0])) : [] : all; if (!list.length) return;
+  const t = h('div', '', 'tabs'); list.forEach(([key, name]) => { const b = btn(name, () => { fleetView = key; closeFirmEdit(); showFleet(); }); if (key === fleetView) b.className = 'on'; t.appendChild(b); }); p.appendChild(t);
 }
-// Výhled nad účetní knihou: co se zaplatí příští měsíc a za co, jak dlouho vydrží peníze, která vozidla prodělávají (outlook.js).
-function showOutlook(p) {
-  const bill = monthBill(), sum = billSum(bill), t = trend(), n = monthsLeft(), bad = losers(), box = h('div', '', 'full'); box.id = 'outlook';
-  const word = t === null ? 'Jak si firma vede, se ukáže po prvním celém měsíci.' : t >= 0 ? '📈 Provoz měsíčně <b>vydělává ' + t + ' ' + czk() + '</b> (průměr, bez nákupů a staveb).' : '📉 <span class="neg">Provoz měsíčně <b>prodělává ' + -t + ' ' + czk() + '</b></span> (průměr, bez nákupů a staveb).' + (n === null ? '' : n < 1 ? ' <b class="neg">Peníze dojdou už příští měsíc.</b>' : n < 24 ? ' Peníze vydrží asi <b' + (n < 4 ? ' class="neg"' : '') + '>' + n + (n === 1 ? ' měsíc' : n < 5 ? ' měsíce' : ' měsíců') + '</b>.' : '');
-  box.innerHTML = word + '<table class="ft" style="margin-top:6px"><tr class="sec"><td colspan="3">Příští měsíc zaplatíš asi</td></tr>' + bill.map(q => '<tr><td>' + q[0] + '</td><td>' + q[1] + '</td><td>' + (q[2] ? q[2] + ' ' + czk() : 'zdarma') + '</td></tr>').join('') + '<tr class="sum big"><td><b>Celkem</b></td><td></td><td><b>' + sum + ' ' + czk() + '</b></td></tr></table><small>Opravy v depu a pokuty se platí zvlášť. Výši provozních nákladů změníš v Nastavení (teď ' + running().name + ').</small>';
-  p.appendChild(box); if (!bad.length) return;
-  p.appendChild(h('div', '<b class="neg">Prodělávají vozidla: ' + bad.length + '</b> <small>(průměr za poslední měsíce)</small>', 'full')); const l = h('div', '', 'fl');
-  bad.slice(0, 5).forEach(k => { const row = h('div', '', 'fr'); row.appendChild(h('span', '<b>' + vehIcon(k) + ' ' + vehName(k) + '</b> <b class="neg">' + vehAvg(k) + ' ' + czk() + ' měsíčně</b><br><small>' + whyLoss(k) + '</small>', 'fi')); row.appendChild(btn('Nastavit', () => openPanel('truck', k))); l.appendChild(row); }); p.appendChild(l);
-}
-// Finance (jako v OpenTTD): příjmy podle druhu nákladu, výdaje podle druhu; sloupce = běžný a dva uzavřené měsíce a celkem od začátku.
-let moneyYears = false;
-function showMoney(p) {
-  showOutlook(p); const pickT = h('div', '', 'tabs'); [[false, 'Po měsících'], [true, 'Po rocích']].forEach(([v, name]) => { const b = btn(name, () => { moneyYears = v; showFleet(); }); if (v === moneyYears) b.className = 'on'; pickT.appendChild(b); }); p.appendChild(pickT);
-  const f = state.fin || { cur: {}, hist: [], total: {} }, cols = [...(moneyYears ? lastYears().map(q => [q.y, q.rec]) : [['Tento měs.', f.cur], ['Minulý', f.hist[0] || {}], ['Před 2', f.hist[1] || {}]]), ['Celkem', f.total]];
-  const num = v => v ? (v > 0 ? '+' : '−') + Math.abs(Math.round(v)).toLocaleString('cs-CZ').replace(/\s/g, '\u202f') : '–';
-  const row = (name, vals, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + name + '</td>' + vals.map(v => '<td class="' + (v < 0 ? 'neg' : '') + '">' + num(v) + '</td>').join('') + '</tr>';
-  const era = eraOfDay(state.day); let t = '<div class="era"><b>' + (state.startYear + Math.floor(state.day / 360)) + ' – ' + era.name + '</b><br><small>' + era.tone + '</small></div><table class="ft"><tr><th></th>' + cols.map(c => '<th>' + c[0] + '</th>').join('') + '</tr>';
-  t += '<tr class="sec"><td colspan="5">Příjmy</td></tr>';
-  FIN_INCOME.forEach(([k, n]) => { if (cols.some(c => c[1][k])) t += row(n, cols.map(c => c[1][k] || 0)); });
-  t += row('<b>Příjmy celkem</b>', cols.map(c => sumOf(c[1], FIN_INCOME)), 'sum');
-  t += '<tr class="sec"><td colspan="5">Výdaje</td></tr>';
-  FIN_EXPENSE.forEach(([k, n]) => { if (cols.some(c => c[1][k])) t += row(n, cols.map(c => c[1][k] || 0)); (DETAIL[k] || []).forEach(([q, m]) => { if (cols.some(c => c[1][q])) t += row(m, cols.map(c => c[1][q] || 0), 'sub'); }); });
-  t += row('<b>Výdaje celkem</b>', cols.map(c => sumOf(c[1], FIN_EXPENSE)), 'sum');
-  t += row('<b>Zisk</b>', cols.map(c => sumOf(c[1], FIN_INCOME) + sumOf(c[1], FIN_EXPENSE)), 'sum big') + '</table><table class="ft"><tr class="sec"><td colspan="2">Účet</td></tr><tr><td>Peníze v bance</td><td' + (state.money < 0 ? ' class="neg"' : '') + '>' + Math.round(state.money).toLocaleString('cs-CZ') + ' ' + czk() + '</td></tr><tr><td>Půjčka</td><td>' + state.loan.toLocaleString('cs-CZ') + ' ' + czk() + '</td></tr><tr><td>Půjčit si ještě můžeš</td><td>' + Math.max(0, LOAN.max - state.loan).toLocaleString('cs-CZ') + ' ' + czk() + '</td></tr></table>';
-  const w = playerParts(), worth = playerValue();   // stejný výpočet jako u konkurence (rivals.js)
-  p.appendChild(h('div', t, 'full'));
-  p.appendChild(h('div', '<small>Peníze ' + w.money + ' ' + czk() + ' − dluh ' + w.loan + ' ' + czk() + ' + vozidla (prodejní cena) ' + w.cars + ' ' + czk() + ' + stavby (30 % ceny) ' + w.infra + ' ' + czk() + ' + zisk za tři roky ' + w.good + ' ' + czk() + (w.stakes ? ' + podíly v konkurenci ' + w.stakes + ' ' + czk() : '') + '</small><br><b>Hodnota firmy: <span class="' + (worth < 0 ? 'neg' : '') + '">' + worth + ' ' + czk() + '</span></b>', 'full'));
-}
+// Otevře okno (cars, money, firm, rivals, news); otevřené tímtéž tlačítkem zavře. Vrací, jestli je otevřené.
+export function openView(key) { const open = el('fp').style.display === 'flex' && fleetView === key; openPanel(open ? null : 'fleet'); if (!open) { fleetView = key; showFleet(); } refreshButtons(); return !open; }
+export const viewOpen = () => (el('fp').style.display === 'flex' ? fleetView : null);
 const closeFleet = () => { openPanel(null); refreshButtons(); };
 // Hromadná výměna starých vozidel (swap.js): nejdřív tlačítko s počtem, po klepnutí rozpis a potvrzení.
 let swapOpen = false;
 function swapBox(sw, list) {
   const n = sw.can.length, box = h('div', '', 'full'), row = h('div', '', 'orow'); box.id = 'swapbox';
   if (sw.due) { box.appendChild(h('small', '♻️ Na výměnu jede do depa: <b>' + sw.due + '</b>')); row.appendChild(btn('Zrušit objednané výměny', () => { list.forEach(cancelSwap); showFleet(); })); }
-  if (sw.all.length && !swapOpen) row.appendChild(btn('♻️ Vyměnit stará za nová (' + sw.all.length + ')', () => { swapOpen = true; showFleet(); }));
-  if (sw.all.length && swapOpen) {
+  if (sw.all.length) {
     const by = new Map(); sw.can.forEach(k => { const key = oldModel(k).name + ' → <b>' + swapModel(k).name + '</b>', q = by.get(key) || [0, 0]; q[0]++; q[1] += swapPrice(k); by.set(key, q); });
     box.appendChild(h('div', (n ? [...by].map(([t, [c, p]]) => c + '× ' + t + ' <small>(' + p + ' ' + czk() + ')</small>').join('<br>') : '<b class="neg">Na výměnu teď nemáš peníze.</b>') + '<br><small>Cena je po odečtení toho, co dostaneš za staré. ' + (n && n < sw.all.length ? 'Peníze stačí na ' + n + ' z ' + sw.all.length + ', začne se nejstaršími. ' : '') + 'Každé vozidlo si zajede do depa a pak pokračuje ve své trase.</small>'));
     if (n) { const b = btn('Vyměnit ' + n + ' za ' + sw.cost + ' ' + czk(), () => { let done = 0, go = 0; sw.can.forEach(k => { const out = k.out; if (orderSwap(k)) out ? go++ : done++; }); swapOpen = false; say('♻️ ' + (done ? 'Vyměněno v depu: ' + done + '. ' : '') + (go ? 'Do depa na výměnu jede: ' + go + '.' : '')); refreshHud(); showFleet(); }); b.className = 'ok'; row.appendChild(b); }
@@ -540,48 +509,19 @@ function swapBox(sw, list) {
   }
   box.appendChild(row); return box;
 }
-function showFleet() { keep(el('fp'), fleetView + fleetFilter, drawFleet); }
+function showFleet() { keep(el('fp'), fleetView, drawFleet); }
 function drawFleet() {
-  const p = el('fp'); fleetAt = Date.now();
+  const p = el('fp'), end = () => { p.appendChild(btn('Zavřít', closeFleet, 'fcl')); p.style.display = 'flex'; }; fleetAt = Date.now(); if (p.dataset.view !== fleetView) { p.dataset.view = fleetView; p.replaceChildren(); }
+  if (fleetView === 'cars') {   // seznam zůstává ve stránce, mění se jen řádky
+    const list = fleetOf(), sw = swapPlan(list), old = sw.all.length + sw.due; if (!p.querySelector('.vlst')) { p.replaceChildren(); viewTabs(p); } if (!old) swapOpen = false;
+    return drawFleetList(p, { h, btn, again: showFleet, old, swap: () => { swapOpen = !swapOpen; showFleet(); }, swapBox: swapOpen ? swapBox(sw, list) : null, open: k => { const q = k.out ? k : k.home; page.find(q.x, q.y); state.redraw = true; openPanel('truck', k); } });
+  }
   p.replaceChildren(); viewTabs(p);
-  if (fleetView === 'firm') { showFirm(p, firmUi(showFleet, () => { const q = state.firm.hq; openPanel('info', q); page.show(q.x + 0.5, q.y + 0.5); state.redraw = true; })); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; return; }
-  if (fleetView === 'rivals') { showRivals(p, { h, btn, say, refresh: () => { refreshHud(); showFleet(); }, show: q => { openPanel('info', q); page.show(q.x + 1, q.y + 1); state.redraw = true; } }); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; return; }
-  if (extraTab.key && fleetView === extraTab.key) { extraTab.draw(p); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; return; }
-  if (fleetView === 'money') { showMoney(p); p.appendChild(btn('Zavřít', closeFleet)); p.style.display = 'flex'; return; }
-  const all = state.trucks.filter(k => !k.fun && !k.co), list = all.filter(FLEET_KINDS[fleetFilter][1]);
-  list.sort(fleetSort === 'month' ? (a, b) => (a.m1 ?? 0) - (b.m1 ?? 0) : fleetSort === 'profit' ? (a, b) => profitOf(b) - profitOf(a) : fleetSort === 'age' ? (a, b) => (a.built || 0) - (b.built || 0) : (a, b) => a.id - b.id);
-  const total = all.reduce((s, k) => s + profitOf(k), 0), run = all.filter(k => k.out).length, old = all.filter(isOld).length;
-  p.appendChild(h('div', '<b>🚚 Vozidla ' + all.length + '</b> <small>(na cestě ' + run + (old ? ', dosloužilých ' + old : '') + ')</small><br><small>Zisk všech celkem: <b' + (total < 0 ? ' class="neg"' : '') + '>' + total + ' ' + czk() + '</b> (výdělky − provoz a opravy)</small>', 'full'));
-  const tabs = h('div', '', 'tabs');
-  Object.keys(FLEET_KINDS).forEach(key => { const n = all.filter(FLEET_KINDS[key][1]).length; if (key !== 'all' && !n) return; const b = btn(FLEET_KINDS[key][0] + ' ' + n, () => { fleetFilter = key; showFleet(); }); if (key === fleetFilter) b.className = 'on'; tabs.appendChild(b); });
-  p.appendChild(tabs);
-  const sorts = h('div', '', 'tabs'); sorts.appendChild(h('small', 'Řadit: '));
-  [['id', 'číslo'], ['month', 'minulý měsíc'], ['profit', 'zisk celkem'], ['age', 'stáří']].forEach(([key, name]) => { const b = btn(name, () => { fleetSort = key; showFleet(); }); if (key === fleetSort) b.className = 'on'; sorts.appendChild(b); });
-  p.appendChild(sorts);
-  const sw = swapPlan(list); if (sw.all.length || sw.due) p.appendChild(swapBox(sw, list));
-  const box = h('div', '', 'fl');
-  if (!list.length) box.appendChild(h('small', all.length ? 'V tomto filtru nic není.' : 'Zatím nemáš žádné vozidlo. Kup ho v depu.'));
-  list.forEach(k => {
-    const pr = profitOf(k), row = h('div', '', 'fr');
-    row.appendChild(h('span', '<b>' + vehIcon(k) + ' ' + vehName(k) + '</b>' + typeName(k) + ' ' + (k.out ? '🟢' : '🔴') + (k.broken > 0 ? ' 🔧' : '') + (isOld(k) ? ' ⚠️' : '') + '<br><small>' + truckStatus(k).replace(/<button.*?<\/button>|<[^>]+>/g, '') + '</small><small>stáří ' + years(truckAge(k)) + ' · zisk <b' + (pr < 0 ? ' class="neg"' : '') + '>' + pr + ' ' + czk() + '</b>' + (k.m1 === undefined ? '' : ', minulý měsíc <b' + (k.m1 < 0 ? ' class="neg"' : '') + '>' + k.m1 + ' ' + czk() + '</b>') + '</small>', 'fi'));
-    if (k.out) row.appendChild(btn('Najít', () => { page.find(k.x, k.y); state.redraw = true; openPanel('truck', k); }));
-    row.appendChild(btn('Nastavit', () => openPanel('truck', k)));
-    box.appendChild(row);
-  });
-  p.appendChild(box);
-  p.appendChild(btn('Zavřít', closeFleet));
-  p.style.display = 'flex';
-}
-function showLoan() {
-  const lp = el('lp');
-  lp.innerHTML = '<div style="width:100%;margin-bottom:6px">Dluh: <b>' + state.loan + ' ' + czk() + '</b> · úrok ' + Math.round(monthRate() * 1000) / 10 + ' % měsíčně' +
-    (state.loan ? ' (≈ ' + monthlyInterest() + ' ' + czk() + ')' : '') + '<br>Limit půjčky: ' + LOAN.max + ' ' + czk() + ' · obtížnost ' + level().name + ' (bankrot po ' + level().red + ' měsících v mínusu)' +
-    '<br><small>Provoz (' + running().name + ', změníš v Nastavení): auta ' + myTrucks().reduce((a, k) => a + truckMonthCost(k), 0) + ' ' + czk() + ', silnice ' + roadMonthCost() + ' ' + czk() + ', přístavy ' + portsMonthCost() + ' ' + czk() + ' a letiště ' + airportsMonthCost() + ' ' + czk() + ' tento měsíc' +
-    (state.lastCosts ? '; minulý měsíc auta ' + state.lastCosts.trucks + ' ' + czk() + ', silnice ' + state.lastCosts.roads + ' ' + czk() + (state.lastCosts.airports ? ', letiště ' + state.lastCosts.airports + ' ' + czk() : '') : '') + '<br>Ceny: ' + (econ.factor >= 1.005 ? '+' + Math.round((econ.factor - 1) * 100) + ' % oproti roku ' + START_YEAR : 'jako v roce ' + START_YEAR) + ' (inflaci změníš v Nastavení)</small></div>' +
-    '<button id="lb">Půjčit ' + LOAN.step + '</button><button id="lr">Splatit ' + LOAN.step + '</button><button id="lc">Zavřít</button>';
-  el('lb').onclick = () => { const msg = borrow(); if (msg) say(msg); refreshHud(); showLoan(); };
-  el('lr').onclick = () => { repay(); refreshHud(); showLoan(); };
-  el('lc').onclick = () => { lp.style.display = 'none'; };
+  if (fleetView === 'firm') showFirm(p, firmUi(showFleet, () => { const q = state.firm.hq; openPanel('info', q); page.show(q.x + 0.5, q.y + 0.5); state.redraw = true; }));
+  else if (fleetView === 'rivals') showRivals(p, { h, btn, say, refresh: () => { refreshHud(); showFleet(); }, show: q => { openPanel('info', q); page.show(q.x + 1, q.y + 1); state.redraw = true; } });
+  else if (extraTab.key && fleetView === extraTab.key) extraTab.draw(p);
+  else drawMoney(p, { h, btn, say, refresh: () => { refreshHud(); showFleet(); }, open: k => openPanel('truck', k) });
+  end();
 }
 
 export function initUI(p) {
@@ -598,10 +538,7 @@ export function initUI(p) {
   gp.appendChild(btn('Zrušit', () => { cancelGhost(); refreshButtons(); refreshPanels(); sayHint(IDLE_TEXT); }, 'wide'));
 
   new ResizeObserver(() => document.documentElement.style.setProperty('--ih', el('i').offsetHeight + 'px')).observe(el('i'));   // panely vlevo končí nad hláškou, aby nezakryla jejich tlačítka
-  el('sp').addEventListener('click', () => { cycleSpeed(); el('sp').textContent = SPEED_LABELS[state.speedIndex]; });
-  el('m').addEventListener('click', () => {
-    const lp = el('lp');
-    if (lp.style.display === 'flex') lp.style.display = 'none'; else { openPanel('loan'); lp.style.display = 'flex'; showLoan(); }
-  });
+  el('sp').addEventListener('click', () => { if (page.speed) return page.speed(); cycleSpeed(); el('sp').textContent = SPEED_LABELS[state.speedIndex]; });   // 3D má pauzu zvlášť (lab/world3d/topbar.js)
+  el('m').addEventListener('click', () => openView('money'));
   refreshHud();
 }

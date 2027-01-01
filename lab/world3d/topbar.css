@@ -1,0 +1,22 @@
+/* Horní lišta (topbar.js), okno počasí (weatherwin.js) a širší okna Vozidla, Finance, Společnost a Garáž */
+#top #d { font-variant-numeric: tabular-nums; padding: 0 9px; font-size: 14px; } #top #d .wx { font-style: normal; font-size: 12px; opacity: .6; margin-left: 5px; }
+#top :is(#pz, #vehB, #firmB, #mapB, #all, #see) { padding: 0; width: 44px; flex: 0 0 auto; font-size: 18px; } #top #pz.held { background: #b5542a; border-color: #ffb38a; } #top #sp { width: 44px; padding: 0; flex: 0 0 auto; } #top #m { flex: 0 1 auto; justify-content: flex-start; } #top #m b { margin: 0; }
+#top #firmB canvas { display: block; border-radius: 7px; touch-action: manipulation; pointer-events: none; } #top button.open { background: #3f5a4c; border-color: #ffe27a; }
+#top #mapB { position: relative; } #top #mapB.sift::after { content: ''; position: absolute; right: 4px; top: 4px; width: 8px; height: 8px; border-radius: 50%; background: #ffd23c; }
+html body #top #see.on { background: #3f5a4c; color: inherit; border-color: #ffe27a; box-shadow: none; }
+@media (max-width: 860px) and (orientation: landscape) { html #top { gap: 5px; } #top :is(#menuB, #pz, #vehB, #firmB, #mapB, #all, #see, #sp, #full) { width: 40px; min-width: 38px; padding: 0; } #top #firmB canvas { width: 32px !important; height: 32px !important; } }
+@media (max-width: 760px) and (orientation: landscape) { html #top { left: calc(8px + env(safe-area-inset-left)); } html #tools { top: calc(54px + env(safe-area-inset-top)); max-height: calc(100% - 58px); } }   /* lišta přes celou šířku, nástroje pod ní */
+@media (max-width: 760px) and (max-height: 345px) and (orientation: landscape) { html #tools { gap: 2px; } html #tools button { height: 41px; } html #tools canvas { height: 25px; } }
+@media (max-width: 680px) and (orientation: landscape) { html #top { gap: 3px; } #top #d { padding: 0 5px; font-size: 12px; } #top #d .wx { display: none; } #top :is(#menuB, #pz, #vehB, #firmB, #mapB, #all, #see, #sp, #full) { width: 36px; min-width: 36px; } #top #m { font-size: 12px; padding: 0 5px; min-width: 0; } }
+@media (orientation: portrait) { html #top { flex-wrap: wrap; gap: 5px; right: 8px; } #top #see { position: static; } #top :is(#menuB, #pz, #vehB, #firmB, #mapB, #all, #see, #sp) { width: 38px; min-width: 38px; padding: 0; } }
+/* počasí */
+#wxw { position: fixed; z-index: 8; left: calc(68px + env(safe-area-inset-left)); top: calc(54px + env(safe-area-inset-top)); padding: 8px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(20, 28, 27, .96); }
+#wxw button { font: inherit; color: #f2efe4; min-height: 40px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 9px; background: #2b3a35; box-shadow: none; cursor: pointer; } #wxw button.on { background: #3f7a4a; border-color: #9fd8a4; }
+#wxw .wxh { display: flex; gap: 10px; align-items: center; margin-bottom: 7px; font-size: 14px; } #wxw .wxh span { flex: 1; } #wxw .wxh small { display: block; font-size: 12px; opacity: .75; max-width: 215px; } #wxw .wxh button { padding: 0 12px; flex: none; } #wxw .wxr { display: flex; gap: 5px; } #wxw .wxr button { width: 62px; padding: 3px 0; font-size: 18px; line-height: 1.2; } #wxw .wxr small { display: block; font-size: 11px; }
+.ride #wxw { display: none; }
+/* širší okna; zavírací křížek a hláška jdou s nimi */
+#fp:is([data-view=cars], [data-view=money], [data-view=firm]), #bp:has(.firmh, #garage) { width: min(480px, calc(100vw - 78px)); } body:has(#fp:is([data-view=cars], [data-view=money], [data-view=firm])[style*=flex], #bp[style*=flex] :is(.firmh, #garage)) #px { left: calc(70px + env(safe-area-inset-left) + min(480px, calc(100vw - 78px)) - 46px); }
+#fp .fcl, #bp:has(.firmh, #garage) > button:last-child { display: none; }   /* zavírá křížek */
+@media (orientation: landscape) { body:has(#fp:is([data-view=cars], [data-view=money], [data-view=firm])[style*=flex], #bp[style*=flex] :is(.firmh, #garage)) #hint { left: calc(558px + env(safe-area-inset-left)); right: 8px; } }
+@media (orientation: landscape) and (max-height: 445px) { #fp:is([data-view=cars], [data-view=money], [data-view=firm]), #bp:has(.firmh, #garage) { top: calc(54px + env(safe-area-inset-top)); max-height: calc(100% - 58px); } }
+#fp[data-view=cars] { padding: 7px 8px; } html body :is(#fp[data-view=cars], #fp[data-view=money], #fp[data-view=firm], #bp:has(.firmh, #garage)) > * { padding-right: 0; } html body :is(#fp, #bp) > :is(.bank, .gtop) { padding-right: 44px !important; }
