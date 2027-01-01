@@ -5,7 +5,7 @@
 // Kde semafor není, nebo když rychlejší vlak dojede pomalejší, vlaky se srazí a oba se zničí (pokuta, vrak).
 import { czk } from './currency.js';
 import { state, notify } from './state.js';
-import { N, NY, B, COST, wagonLen, vehGap, locoLen } from './config.js';
+import { DAY_TICKS, N, NY, B, COST, wagonLen, vehGap, locoLen } from './config.js';
 import { bfs } from './pathfinding.js';
 import { inMap, isRailPassable, dgLinks, railJoined, tubeAt } from './world.js';
 import { apart } from './deep.js';
@@ -16,7 +16,7 @@ import { book } from './finance.js';
 
 const CRASH_DIST = 0.6;      // vzdálenost středů vozů (v polích), pod kterou se vlaky srazí
 const CRATER_DAYS = 60;   // jak dlouho je vidět ohořelé místo po letadle (crash.js)
-const WRECK_DAYS = 30 / 2;   // (den trvá 2 s; vrak hoří jako dřív asi 30 s při ×1)       // jak dlouho vrak hoří
+const wreckDays = () => 30 / DAY_TICKS;   // vrak hoří asi 30 s při ×1
 const STUCK_STEPS = 1800;    // po tolika krocích čekání (~90 s při ×1) vlak couvne do depa, aby se uvolnila trať
 
 // Polohy lokomotivy a vagónů jako v kreslení (po stopě lokomotivy), jen bez natočení.
@@ -459,5 +459,5 @@ function crash(a, b, at) {
 }
 // Jednou za den: vraky dohoří.
 export function dailyTraffic() {
-  if (state.wrecks.length) { state.wrecks = state.wrecks.filter(w => state.day - w.day < (w.air ? CRATER_DAYS : WRECK_DAYS)); state.redraw = true; }
+  if (state.wrecks.length) { state.wrecks = state.wrecks.filter(w => state.day - w.day < (w.air ? CRATER_DAYS : wreckDays())); state.redraw = true; }
 }

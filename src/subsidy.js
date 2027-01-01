@@ -1,10 +1,12 @@
-// Dotace v Příběhu: skutečné železniční tratě po úsecích a malé nabídky „spoj dvě města“. Jen data a stav, nezná obrazovku (okno: lab/world3d/story3.js). Vzor: dotace v OpenTTD (kdo první začne vozit, má rok vyšší jízdné).
+// Dotace: skutečné železniční tratě po úsecích a malé nabídky „spoj dvě města“. Jen data a stav, nezná obrazovku (okno: lab/world3d/story3.js). Vzor: dotace v OpenTTD (kdo první začne vozit, má rok vyšší jízdné).
 // state.firm.subs = { legs: { 'trať:pořadí úseku': den }, done: { trať: den }, order: [tratě, které hráč odložil], pair: { a, b: id měst, till, pay }, next: den další nabídky, pays: [{ a, b, till }] dvojité jízdné mezi dvěma městy }
 import { state } from './state.js';
 import { COST, priceOf } from './config.js';
 import { yearOf } from './eras.js';
 import { book } from './finance.js';
-import { storyGame } from './sites.js';
+
+// Malé nabídky jsou v každé hře, skutečné tratě jen na skutečné mapě. Zvláštní vozidla a konkurence dotace neberou.
+export const subsOn = () => !!state.firm && state.towns.length > 1;
 
 // towns = města na mapě v pořadí, jak trať opravdu vede; from = u tratí postavených za republiky rok otevření. Zdroje: NAVRH-drahy.md.
 export const LINES = [
@@ -20,13 +22,14 @@ export const LINES = [
   { id: 'mladez', from: 1948, towns: ['Zvolen', 'Banská Štiavnica'], after: 'Trať mládeže z Hronské Dúbravy do Banské Štiavnice otevřeli na konci října 1949.' },
 ];
 export const OFFERS = 2, FARE = 2;   // kolik tratí okno ukazuje; dvojnásobné jízdné
-const YEAR = 360, PAIR_DAYS = 720, REST = 60, NEAR = [12, 45];   // malá nabídka platí dva roky, další přijde za dva měsíce; vzdálenost měst v polích
+export const PART = 0.6;   // dotace zaplatí část kolejí nebo silnice, zbytek je na firmě
+const YEAR = 360, PAIR_DAYS = 720, REST = 60, NEAR = [12, 90];   // malá nabídka platí dva roky, další přijde za dva měsíce; vzdálenost měst v polích
 const NEW = () => ({ legs: {}, done: {}, order: [], pair: null, next: 0, pays: [] }), rec = () => state.firm.subs || (state.firm.subs = NEW());
 const year = () => yearOf(state.day, state.startYear), byName = n => state.towns.find(t => t.name === n), byId = id => state.towns.find(t => t.id === id), gap = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y), round = n => Math.round(n / 50) * 50;
 export const townsOn = l => l.towns.map(byName).filter(Boolean);   // město, které na mapě chybí, trať přeskočí
 export const title = l => { const t = townsOn(l).length > 1 ? townsOn(l).map(q => q.name) : l.towns; return t[0] + ' – ' + t[t.length - 1]; };
-const allLines = () => LINES.filter(l => townsOn(l).length > 1), due = l => !l.from || year() >= l.from, key = (l, a, b) => l.id + ':' + a.name + '>' + b.name;
-export const legs = l => { const t = townsOn(l); return t.slice(1).map((b, i) => ({ a: t[i], b, k: key(l, t[i], b), done: rec().legs[key(l, t[i], b)] !== undefined, pay: round(gap(t[i], b) * COST.rail) })); };
+const allLines = () => !state.real ? [] : LINES.filter(l => townsOn(l).length > 1), due = l => !l.from || year() >= l.from, key = (l, a, b) => l.id + ':' + a.name + '>' + b.name;
+export const legs = l => { const t = townsOn(l); return t.slice(1).map((b, i) => ({ a: t[i], b, k: key(l, t[i], b), done: rec().legs[key(l, t[i], b)] !== undefined, pay: round(gap(t[i], b) * COST.rail * PART) })); };
 export const lineDone = l => rec().done[l.id] !== undefined, bonus = l => round(legs(l).reduce((s, g) => s + g.pay, 0) / 4);
 const base = () => state.firm.hq || state.stations.find(s => !s.co) || state.towns[0] || { x: 0, y: 0 };
 // Pořadí nabídek: nejdřív rozestavěné, pak nejbližší firmě; odložené („Jiná nabídka“) až na konec.
@@ -36,15 +39,15 @@ export function offers() {
 }
 export const waiting = () => allLines().filter(l => due(l) && !lineDone(l)).length, counts = () => [allLines().filter(lineDone).length, allLines().length], doneLines = () => allLines().filter(lineDone), later = () => allLines().filter(l => !due(l)).sort((a, b) => a.from - b.from)[0] || null;
 export function putOff(l) { const o = rec().order; rec().order = [...o.filter(i => i !== l.id), l.id]; }
-export const pairOffer = () => { const p = storyGame() && rec().pair, a = p && byId(p.a), b = p && byId(p.b); return a && b ? { a, b, pay: p.pay, left: p.till - state.day } : null; };
-export const fares = () => (rec().pays || []).filter(p => p.till > state.day && byId(p.a) && byId(p.b)).map(p => ({ name: p.name, left: p.till - state.day }));
+export const pairOffer = () => { const p = subsOn() && rec().pair, a = p && byId(p.a), b = p && byId(p.b); return a && b ? { a, b, pay: p.pay, from: p.till - PAIR_DAYS, till: p.till, left: p.till - state.day } : null; };
+export const fares = () => (rec().pays || []).filter(p => p.till > state.day && byId(p.a) && byId(p.b)).map(p => ({ name: p.name, a: byId(p.a), b: byId(p.b), from: p.till - YEAR, till: p.till, left: p.till - state.day }));
 export const subEvents = [];   // pro oznámení na obrazovce: { head, side, text }
 const same = (p, a, b) => p.a === a && p.b === b || p.a === b && p.b === a;
 const give = (pay, head, text) => { state.money += pay; book('subs', pay); subEvents.push({ head, pay, text }); state.hudDirty = true; };
 
 // Vozidlo přivezlo platící cestující z města a do města b. path = města jeho jízdního řádu (id), rail = vlak. Vrací, kolikrát víc se platí.
 export function subRide(a, b, path, rail) {
-  if (!storyGame() || a === b || !(a > 0) || !(b > 0)) return 1; const s = rec(); let m = 1;
+  if (!subsOn() || state.asCo || a === b || !(a > 0) || !(b > 0)) return 1; const s = rec(); let m = 1;
   if (s.pays.some(p => p.till > state.day && (p.line ? rail && p.ids.includes(a) && p.ids.includes(b) : same(p, a, b)))) m = FARE;
   if (s.pair && same(s.pair, a, b)) { const p = pairOffer(); s.pair = null; s.next = state.day + REST; if (p) { s.pays.push({ a, b, till: state.day + YEAR, name: p.a.name + ' – ' + p.b.name }); give(p.pay, 'Spojeno: ' + p.a.name + ' – ' + p.b.name, 'Rok tu máš dvojnásobné jízdné.'); } }
   if (rail) for (const l of allLines()) {
@@ -57,7 +60,7 @@ export function subRide(a, b, path, rail) {
 }
 // Jednou za herní den: malá nabídka přijde a zase zmizí, staré příplatky skončí.
 export function subsDaily() {
-  if (!storyGame()) return; const s = rec(); if (s.pays.length) s.pays = s.pays.filter(p => p.till > state.day);
+  if (!subsOn()) return; const s = rec(); if (s.pays.length) s.pays = s.pays.filter(p => p.till > state.day);
   if (s.pair && state.day >= s.pair.till) { s.pair = null; s.next = state.day + REST; }
   if (s.pair || state.day < s.next || !state.stations.some(s => !s.co) || state.day % 10) return;
   // Jeden konec je město, kde už firma staví, druhý město, kam ještě nejezdí: nabídka tak navazuje na to, co hráč má.
@@ -65,6 +68,6 @@ export function subsDaily() {
   for (const a of T) if (has.has(a.id)) for (const b of T) if (!has.has(b.id)) { const d = gap(a, b); if (d >= NEAR[0] && d <= NEAR[1]) l.push({ a, b, d }); }
   if (!l.length) { s.next = state.day + REST; return; }
   l.sort((p, q) => p.d - q.d || p.b.id - q.b.id); const q = l[(state.day / 10 + (state.seed || 0)) % Math.min(l.length, 6) | 0];
-  s.pair = { a: q.a.id, b: q.b.id, till: state.day + PAIR_DAYS, pay: round(q.d * COST.road + priceOf(1000)) };
-  subEvents.push({ head: 'Nabídka: ' + q.a.name + ' – ' + q.b.name, text: 'Spoj města autobusem nebo vlakem do dvou let. Najdeš ji v úkolech pod Dotace.' });
+  s.pair = { a: q.a.id, b: q.b.id, till: state.day + PAIR_DAYS, pay: round((q.d * COST.road + priceOf(1000)) * PART) };
+  subEvents.push({ head: 'Dotace: ' + q.a.name + ' → ' + q.b.name, text: 'Spoj města autobusem nebo vlakem do dvou let.', a: q.a, b: q.b });
 }

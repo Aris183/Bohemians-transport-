@@ -50,7 +50,7 @@ export const TOOLS = [
     { key: 'canal', name: 'Kanál', help: () => 'Táhni <b>rovně</b> po rovině, klidně na kopci: ' + COST.canal + ' ' + czk() + ' za pole. U řeky se s ní spojí sám. <b>Přes svah</b> hra nabídne zdymadlo (' + COST.lock + ' ' + czk() + '). Přes hotový kanál táhni silnici a nabídne se most.' },
     { key: 'fill', name: 'Zasypat vodu', help: () => 'Táhni <b>obdélník</b> přes vodu: vznikne rovná tráva, ' + COST.fill + ' ' + czk() + ' za pole. Pod mostem to nejde.' },
     { key: 'dig', name: 'Rozšířit vodu', help: () => 'Táhni <b>obdélník</b> od břehu do země: pole se vykopou a zalijí, ' + COST.dig + ' ' + czk() + ' za pole. Vyšší břeh se stáhne k hladině, ' + COST.terra + ' ' + czk() + ' za roh.' },
-    { key: 'plant', name: 'Vysadit les', help: () => 'Táhni <b>obdélník</b> přes volnou trávu, ' + COST.plant + ' ' + czk() + ' za pole. Les doroste za ' + REGROW_DAYS / DAY_TICKS + ' dní.' },
+    { key: 'plant', name: 'Vysadit les', help: () => 'Táhni <b>obdélník</b> přes volnou trávu, ' + COST.plant + ' ' + czk() + ' za pole. Les doroste za ' + Math.round(REGROW_DAYS / DAY_TICKS) + ' dní.' },
     { key: 'land', name: 'Koupit pozemek', help: () => 'Táhni <b>obdélník</b>, ' + COST.land + ' ' + czk() + ' za pole. Nepostaví tu město ani soupeř, ty ano. Prodáš ho přes <b>Bourat</b> za polovinu.' },
     { key: 'hq', name: 'Sídlo firmy', place: true, help: () => modeHelp().hq },
   ] },

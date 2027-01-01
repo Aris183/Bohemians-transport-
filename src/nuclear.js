@@ -9,7 +9,7 @@ import { rawCorners, setBuilding, inMap } from './world.js';
 import { siteLevel, siteRoom, prepareSite } from './import.js';
 import { plantLines, touchPower } from './power.js';
 
-const S = SIZE[B.NUCLEAR], YEAR = 360, STEPS = YEAR * DAY_TICKS;
+const S = SIZE[B.NUCLEAR], YEAR = 360, steps = () => YEAR * DAY_TICKS;
 // start = začátek stavby, units = první připojení bloků k síti [rok, měsíc, den], at = kde na mapě asi leží (díl šířky mapy; sever je roh 0, 0). Data: cs.wikipedia.org (viz NAVRH-jadro-dovoz-vyvoz.md).
 export const PLANT_SITES = {
   dukovany: { name: 'Dukovany', mw: NUCLEAR.mw.dukovany, start: 1975, units: [[1985, 2, 24], [1986, 1, 30], [1986, 11, 14], [1987, 6, 11]], at: [0.85, 0.65], geo: [49.085, 16.149] },
@@ -104,7 +104,7 @@ export function nuclearStep() {
     const on = p.fuel > 0;
     p.heat = Math.round(Math.max(0, Math.min(1, p.heat + (on ? 1 : -1) / NUCLEAR.ramp)) * 1000) / 1000; p.mwh += nuclearMW(p);
     if (!on) return;
-    p.frac += IMPORT.useYear / STEPS * p.run / s.units.length;
+    p.frac += IMPORT.useYear / steps() * p.run / s.units.length;
     if (p.frac >= 1) { p.frac--; p.fuel--; state.hudDirty = true; if (!p.fuel) notify('☢️ <b>' + s.name + ':</b> <b>došlo palivo</b>, reaktor je bezpečně odstavený a elektrárna nedává proud. Přivez palivo vlakem z hraničního nádraží a rozjede se sama.'); }
   });
 }

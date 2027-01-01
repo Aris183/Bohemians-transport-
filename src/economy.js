@@ -2,7 +2,7 @@
 import { czk } from './currency.js';
 import { vehicleById } from './eras.js';
 import { cityBridgeTiles } from './praha.js';
-import { EV, TRAIN_RUN, LOCOS, LOAN, RUNNING, econ, priceFactor, priceOf } from './config.js';
+import { setTempo, EV, TRAIN_RUN, LOCOS, LOAN, RUNNING, econ, priceFactor, priceOf } from './config.js';
 import { state, notify } from './state.js';
 import { closeAirMonth, portsMonthCost, locksMonthCost } from './airecon.js';
 import { level, monthRate } from './difficulty.js';
@@ -14,8 +14,8 @@ import { powerUpkeepTiles } from './power.js';
 import { closeVehicle, warnAhead, bookDetails } from './outlook.js';
 import { rivalsMonthly, rivalsOn, whyNotSellOwn } from './rivals.js';
 
-// Inflace: přepočítá cenovou hladinu podle dne hry a volby v Nastavení. Volá se každý měsíc, při nové hře, načtení a změně volby.
-export function syncPrices() { econ.factor = priceFactor(state.day, settings.inflation); }
+// Inflace a tempo času: přepočítá cenovou hladinu podle dne hry a voleb v Nastavení. Volá se každý měsíc, při nové hře, načtení a změně volby.
+export function syncPrices() { setTempo(settings.tempo); econ.factor = priceFactor(state.day, settings.inflation); }
 // Aktuální výše provozních nákladů podle Nastavení.
 export const running = () => RUNNING[settings.costs] || RUNNING.medium;
 export const runningOf = ev => { const r = running(); return ev ? { truck: Math.round(r.truck * EV.fix), perTile: Math.round(r.perTile * EV.tile * 10) / 10 } : r; };   // auto nebo autobus: elektrický (ev) má levnější provoz

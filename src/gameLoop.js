@@ -72,7 +72,7 @@ function econTick() {
 // Jeden krok všech vozidel a kontrola srážek vlaků.
 export function simStep() { carGrid(true); state.trucks.forEach(k => { const f = k.co && firmById(k.co); if (f) asFirm(f, () => stepTruck(k)); else stepTruck(k); }); carGrid(false); jumpStep(); walkStep(); bombStep(); for (const k of state.trucks) if (k.job) jobStep(k); trafficStep(); crossingStep(); liftStep(); lockStep(); checkCrashes(); powerStep(); }
 
-// Volá se každých 50 ms. Při rychlosti ×1 trvá jeden ekonomický krok 1 s a herní den DAY_TICKS s (rok 12 min).
+// Volá se každých 50 ms. Při rychlosti ×1 trvá jeden ekonomický krok 1 s a herní den DAY_TICKS s (config.js).
 export function update() {
   if (state.bankrupt) return;   // po bankrotu se nic neděje
   const sp = currentSpeed();

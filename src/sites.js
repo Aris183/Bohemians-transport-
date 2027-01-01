@@ -21,6 +21,7 @@ const recs = () => state.firm.story.sites || (state.firm.story.sites = {});
 export const siteHere = k => { const q = SITES[k], t = q && state.towns.find(p => p.name === q.town); return !t ? null : q.dam ? (state.dams || []).some(d => d.name === q.dam) ? t : null : state.sights.some(s => s.k === k) ? t : null; };   // město stavby, když je na mapě
 export const openSite = k => { if (!recs()[k]) { recs()[k] = { a: state.day, b: Math.max(dayOf(SITES[k].until), state.day + LEAST) }; state.redraw = true; } };
 export const siteRec = k => storyGame() ? recs()[k] || null : null;
+export const siteHas = (k, c) => Math.floor(got(k, c));   // kolik kusů zboží c už na stavbu přišlo
 const got = (k, c) => Math.min(SITES[k].need[c], (recs()[k] || {})[c] || 0);
 export const siteSize = k => Object.values(SITES[k].need).reduce((a, b) => a + b, 0), siteGot = k => Object.keys(SITES[k].need).reduce((s, c) => s + got(k, c), 0);
 export const siteLeft = k => Math.max(0, recs()[k].b - state.day);

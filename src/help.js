@@ -14,7 +14,7 @@ import { SAND } from './config.js';
 import { HIGH_LEN } from './lift.js';
 import { FILL_MAX, CLIMB_MAX } from './railslope.js';
 import { airportUpkeep, portUpkeep } from './airecon.js';
-import { ADS, CITY, AIR_YEAR, STEAM_END, TOWN_COST, BEER, GROWTH_GROUPS, IRON_END, SHIP, DAY_TICKS, AIR, BIG_AIRPORT_YEAR, BRICK_HOUSE, BRIDGES, CARGO, COST, DEMOLISH_COST, EXPORT, FREIGHT_DIST, HOLE_DAMAGE, HELI, HOUSE_NAMES, IMPORT, INDUSTRY_LEVELS, INDUSTRY_TYPES, INTEREST, LOAN, LOAD_WAIT_DAYS, LOCOS, MAIL_CAP, EV, MWH_PER_COAL, NEAR, NEEDS, POWER, POWER_USE, RENEW, RATE, RATING, SNOW, SELL_FLOOR, ORDER_SERVICE, SERVICE_AT, START_YEAR, TILE_M, TRUCK_LIFE, WAGONS, WIRE_YEAR, priceOf } from './config.js';
+import { yearMinutes, ADS, CITY, AIR_YEAR, STEAM_END, TOWN_COST, BEER, GROWTH_GROUPS, IRON_END, SHIP, DAY_TICKS, AIR, BIG_AIRPORT_YEAR, BRICK_HOUSE, BRIDGES, CARGO, COST, DEMOLISH_COST, EXPORT, FREIGHT_DIST, HOLE_DAMAGE, HELI, HOUSE_NAMES, IMPORT, INDUSTRY_LEVELS, INDUSTRY_TYPES, INTEREST, LOAN, LOAD_WAIT_DAYS, LOCOS, MAIL_CAP, EV, MWH_PER_COAL, NEAR, NEEDS, POWER, POWER_USE, RENEW, RATE, RATING, SNOW, SELL_FLOOR, ORDER_SERVICE, SERVICE_AT, START_YEAR, TILE_M, TRUCK_LIFE, WAGONS, WIRE_YEAR, priceOf } from './config.js';
 import { HQ, NAME_MAX } from './hq.js';
 import { LOGOS } from './hqart.js';
 import { ERAS, SELLOUT, VEHICLES } from './eras.js';
@@ -190,7 +190,7 @@ export const HELP = [
     '<h3>Pole a pastviny ve 3D světě</h3><p>Políčka, pastviny s dobytkem, aleje, remízky a boží muka jsou jen <b>ozdoba</b>: nic nestojí, nic nevydělávají a stavět přes ně můžeš jako přes trávu. Do roku 1949 jsou pole úzká, během padesátých let se spojují do velkých lánů a od roku 1995 kvete řepka. Plodiny se mění podle měsíce. Na nízké kvalitě se dobytek nekreslí.</p>' },
 
   { id: 'history', icon: '📰', title: 'Historie a noviny', html: () =>
-    '<p>Rok trvá při rychlosti ×1 asi 12 minut. Vozidla, domy i možnosti stavby se mění podle skutečných let. Na Nový rok vyjdou <b>noviny</b>, starší čísla jsou v 📊 Přehled → 📰 Zprávy → Archiv novin. U vozidel v depu je karta ⓘ s historií.</p>' +
+    '<p>Rok trvá při rychlosti ×1 asi ' + yearMinutes() + ' minut (Nastavení → Pravidla → Tempo času). Vozidla, domy i možnosti stavby se mění podle skutečných let. Na Nový rok vyjdou <b>noviny</b>, starší čísla jsou v 📊 Přehled → 📰 Zprávy → Archiv novin. U vozidel v depu je karta ⓘ s historií.</p>' +
     ERAS.map(e => '<p><b>' + e.from + ' – ' + e.name + '.</b> ' + e.tone + '</p>').join('') },
 
   { id: 'settings', icon: '⚙️', title: 'Ukládání a nastavení', html: () =>

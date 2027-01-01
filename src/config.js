@@ -1,10 +1,14 @@
 // Základní nastavení hry. Tady se mění čísla: ceny, velikost mapy, rychlosti.
 // Velikost mapy (N × N polí) se volí při Nové hře; ostatní soubory čtou N a vidí vždy aktuální hodnotu.
 import { VEHICLES, vehicleById, PACE } from './eras.js';
-// ČAS: jeden herní den = DAY_TICKS ekonomických kroků (výroba, cestující, růst měst, opotřebení; jeden krok = 20 kroků vozidel = 1 s při ×1).
-// Při ×1 tedy trvá den 2 s, měsíc (30 dní) 1 min a rok (360 dní) 12 min, podobně jako v OpenTTD. Rychlost jízdy a výroby za sekundu se tím nemění:
-// částky počítané „za měsíc“ (provoz, úrok, výmoly, růst měst) jsou DAY_TICKS× větší, údaje „za den“ v panelech se zobrazují DAY_TICKS× větší.
-export const DAY_TICKS = 2;
+// ČAS: jeden herní den = DAY_TICKS ekonomických kroků (výroba, cestující, růst měst, opotřebení; jeden krok = 20 kroků vozidel = 1 s při ×1). JEDINÉ místo, kde se délka dne určuje.
+// Normální tempo: den 4 s, měsíc 2 min, rok 24 min při ×1. OpenTTD má den 2,2 s a rok 13,5 min, na telefonu ale stavba jedné trati zabere víc než půlku takového roku (měření: README, Čas).
+// Rychlost jízdy a výroby za sekundu se tempem nemění, za delší rok tedy vozidla ujedou a podniky vyrobí víc. Aby peníze za ROK zůstaly stejné (návratnost vozidel 0,5–2 roky), je TEMPO = 2 ÷ DAY_TICKS a násobí se jím:
+// platba za každou dodávku, provoz za ujeté pole, opotřebení, poruchy a výmoly. Měsíční platby (provoz, silnice, úrok) jsou pevné. Údaje „za den“ v panelech se násobí DAY_TICKS.
+export const TEMPOS = { normal: { name: 'Normální', ticks: 4 }, slow: { name: 'Pomalé', ticks: 6 } };
+export let DAY_TICKS = TEMPOS.normal.ticks, TEMPO = 2 / DAY_TICKS;
+export function setTempo(id) { DAY_TICKS = (TEMPOS[id] || TEMPOS.normal).ticks; TEMPO = 2 / DAY_TICKS; }   // volba v Nastavení → Pravidla; jde změnit kdykoli, datum hry zůstane
+export const yearMinutes = (t = DAY_TICKS) => 360 * t / 60;   // kolik minut trvá rok při ×1
 export const MAP_SIZES = [64, 128, '256x128', 256, '512x256', 512, '1024x512', 1024];   // velikosti, které hra umí (i starší hry a testy)
 export const MENU_SIZES = [256, 512, 1024];   // nabídka ve Volné hře: jen čtverce
 export const DEFAULT_SIZE = 128;
@@ -125,13 +129,13 @@ export const FREIGHT_DIST = d => 0.2 + d / 30;
 // Výdělky: dřevo a prkna za kus, jízdné = (paxBase + paxTile × vzdálenost v polích) × rychlost (viz autobus níže)
 // FARE = náhrada za pomalejší jízdu (PACE v eras.js): vozidlo za rok ujede polovinu cest, proto se za kus platí víc. people (lidé a pošta) je nižší: plný autobus se dřív zaplatil za 0,25 roku, cíl je zhruba 0,5–1 rok jako u auta. Letadla mají vlastní násobky (AIR). Změřeno tools/measure-economy.js.
 export const FARE = { freight: 1.9, people: 0.75 };
-const fr = v => priceOf(v * FARE.freight);
+const fr = v => priceOf(v * FARE.freight * TEMPO), pf = () => FARE.people * TEMPO * econ.factor;   // platba za kus a jízdné v dnešních cenách a v dnešním tempu času
 export const RATE = {
-  get wood() { return fr(14); }, get plank() { return fr(20); }, get coal() { return fr(16); }, get power() { return 0.75 * econ.factor; }, /* Kč za 1 MWh prodanou sousedům */ get stone() { return fr(15); }, get sand() { return fr(14); }, get brick() { return fr(22); }, get grain() { return fr(15); }, get food() { return fr(22); }, get ore() { return fr(16); }, get steel() { return fr(20); }, get goods() { return fr(22); }, get water() { return fr(18); }, get hops() { return fr(16); }, get beer() { return fr(24); }, get wine() { return fr(20); },   // víno má jediný krok, proto je levnější než pivo
-  get fuel() { return fr(300); },   // jaderné palivo: málo kusů, vysoká cena (odhad podle vyváženosti hry, ne skutečná cena)
-  get paxBase() { return 4 * FARE.people * econ.factor; }, get paxTile() { return 0.55 * FARE.people * econ.factor; },
-  get mailBase() { return 6 * FARE.people * econ.factor; }, get mailTile() { return 0.75 * FARE.people * econ.factor; },   // pošta: za kus víc než za cestujícího
-  get cityBase() { return CITY.fare * FARE.people * econ.factor; }, get cityTile() { return CITY.fareTile * FARE.people * econ.factor; },   // jízda po městě (mhd.js): skoro pevná cena
+  get wood() { return fr(14); }, get plank() { return fr(20); }, get coal() { return fr(16); }, get power() { return 0.75 * TEMPO * econ.factor; }, /* Kč za 1 MWh prodanou sousedům */ get stone() { return fr(15); }, get sand() { return fr(14); }, get brick() { return fr(22); }, get grain() { return fr(15); }, get food() { return fr(22); }, get ore() { return fr(16); }, get steel() { return fr(20); }, get goods() { return fr(22); }, get water() { return fr(18); }, get hops() { return fr(16); }, get beer() { return fr(24); }, get wine() { return fr(20); },   // víno má jediný krok, proto je levnější než pivo
+  get fuel() { return priceOf(300 * FARE.freight); },   // jaderné palivo: málo kusů, vysoká cena (odhad podle vyváženosti hry, ne skutečná cena)
+  get paxBase() { return 4 * pf(); }, get paxTile() { return 0.55 * pf(); },
+  get mailBase() { return 6 * pf(); }, get mailTile() { return 0.75 * pf(); },   // pošta: za kus víc než za cestujícího
+  get cityBase() { return CITY.fare * pf(); }, get cityTile() { return CITY.fareTile * pf(); },   // jízda po městě (mhd.js): skoro pevná cena
 };
 
 // Druhy mostů (číslo id se ukládá do mapy): cena za pole vody, nejdelší most (polí vody), rychlost aut na mostě (1 = plná), cena zbourání za pole
@@ -145,8 +149,8 @@ export const isRailBridge = v => v > 3;
 export const bridgeType = id => BRIDGES[((id - 1) % 3 + 3) % 3] || BRIDGES[0];
 export const START_MONEY = 25000, START_YEAR = 1918;   // počáteční peníze se s inflací neměnní; START_YEAR = rok nové hry (hra si rok začátku pamatuje v state.startYear)
 export const LOAN = { get step() { return priceOf(10000); }, get max() { return priceOf(100000); } };   // půjčka po krocích a nejvýš (roste s cenami)
-export const INTEREST = 0.01 * DAY_TICKS;   // úrok za měsíc (měsíc je dvakrát delší než dřív, za sekundu je úrok stejný)
-export const BANKRUPT_MONTHS = 2;   // po kolika měsících v mínusu po sobě firma zkrachuje (měsíc trvá 1 min při ×1)
+export const INTEREST = 0.02;   // úrok za měsíc (konkurence; hráč má úrok podle obtížnosti)
+export const BANKRUPT_MONTHS = 2;   // po kolika měsících v mínusu po sobě firma zkrachuje (měsíc trvá 2 min při ×1)
 export const TOWN_R_MAX = 16;     // nejvyšší poloměr, na který město vyroste (ulice se prodlužují, dokud je kde)
 export const TRUCK_CAP = vehicleById('tatra_43').cap, TRUCK_SPEED = vehicleById('tatra_43').speed;   // dnešní auto je první záznam v eras.js
 const firstOf = f => Math.min(...VEHICLES.filter(f).map(v => v.from));   // rok prvního modelu v nabídce (eras.js)
@@ -242,9 +246,9 @@ export const NEEDS = ([
   { id: 'planks', group: 'build',  name: 'Prkna',     what: 'prkna',     step: 20 },
   { id: 'bricks', group: 'build',  name: 'Cihly',     what: 'cihly',     step: 20 },
   { id: 'power',  group: 'power',  name: 'Elektřina', what: 'proud',     step: 100, from: true },   // v procentech (100 = plný proud celý měsíc); from = krok nezávisí na tempu vozidel
-]).map(n => ({ ...n, on: true, step: n.step * DAY_TICKS * (n.from ? 1 : PACE) }));   // PACE: pomalejší vozidla dovezou za měsíc méně, město kvůli tomu růst nezpomalí
+]).map(n => { const s = n.step * (n.from ? 2 : PACE); return Object.defineProperty({ ...n, on: true }, 'step', { get: () => n.from ? s : s * DAY_TICKS, enumerable: true }); });   // PACE: pomalejší vozidla dovezou za měsíc méně, město kvůli tomu růst nezpomalí
 // Autobus: veze cestující mezi dvěma osobními zastávkami (jezdí stejně rychle jako nákladní auto).
-export const LOAD_WAIT_DAYS = 12;   // nákladní vozidlo na nakládce čeká na plný náklad nejvýš tolik dní, pak odjede aspoň s tím, co má
+export const LOAD_WAIT_DAYS = 12;   // nákladní vozidlo na nakládce čeká na plný náklad nejvýš tolik ekonomických kroků (ne kalendářních dní), pak odjede aspoň s tím, co má
 export const BUS_CAP = vehicleById('tatra_24b').cap;   // míst k sezení
 // Vlak: lokomotiva (LOCOS) a za ní vagóny jednoho druhu nákladu (WAGONS). Počet vagónů omezí tažná síla lokomotivy (power).
 // Do kopce zpomalí tím víc, čím větší část tažné síly využívá (plný vlak o TRAIN_UPHILL_FULL). Vlaky se v první verzi nesrážejí (projedou sebou).
@@ -292,12 +296,13 @@ export const TRAIN_RUN = { base: 2, perWagon: 0.5, tileWagon: 0.15 };   // pevn�
 // Jízdné za 1 cestujícího = (RATE.paxBase + RATE.paxTile × vzdálenost v polích) × rychlost.
 // Rychlost: dojede-li autobus včas (do PAX_ONTIME_DAYS + vzdálenost / PAX_ONTIME_SPEED dní od nástupu), dostane plnou cenu;
 // když jede déle, platí se poměrně méně, ale nejméně PAX_MIN_FACTOR (30 %).
+// „Den“ je tu ekonomický krok (1 s při ×1), ne den v kalendáři: na tempu času tak jízdné nezávisí.
 export const PAX_MIN_FACTOR = 0.3, PAX_ONTIME_SPEED = PACE, PAX_ONTIME_DAYS = 2 / PACE;
-export const BUS_DWELL = 40;   // jak dlouho (kroků auta, 20 = 1 den) nejvýš čeká nedoplněný autobus na zastávce
+export const BUS_DWELL = 40;   // jak dlouho (kroků auta, 20 = 1 s při ×1) nejvýš čeká nedoplněný autobus na zastávce
 
 // Náhodně vygenerované podniky (lesní těžba + pila tvoří dvojici)
 export const COAL_PAIRS = 1;       // kolik dvojic důl + elektrárna se vytvoří na každých 64 × 64 polí
-export const COAL_RESERVE = 30000, SHAFT_RESERVE = 30000, SHAFT_COST = 400000;   // zásoba uhlí v novém dole; nová šachta přidá SHAFT_RESERVE za SHAFT_COST (cena roku 1930)
+export const COAL_RESERVE = 60000, SHAFT_RESERVE = 60000, SHAFT_COST = 400000;   // zásoba uhlí v novém dole; nová šachta přidá SHAFT_RESERVE za SHAFT_COST (cena roku 1930)
 export const COAL_STOCK_MAX = 300;   // nejvíc uhlí ve skladu dolu
 export const QUARRY_PAIRS = 1, QUARRY_STOCK_MAX = 300, BRICK_STOCK_MAX = 300;   // dvojice lom + cihelna na 64 × 64 polí; nejvíc kamene ve skladu lomu a nejvíc cihel ve skladu cihelny (lom je nevyčerpatelný, jen se plní sklad)
 export const FARM_PAIRS = 1, FARM_STOCK_MAX = 300, MILL_STOCK_MAX = 300;   // dvojice farma + mlýn na 64 × 64 polí; nejvíc obilí ve skladu farmy a nejvíc jídla ve skladu mlýna (farma je nevyčerpatelná)
@@ -308,7 +313,7 @@ export const MWH_PER_COAL = 8;   // kolik MWh vyrobí 1 ks uhlí (a kolik MW dá
 // Chmelnice, pivovar a vinohrad (brewery.js): sklady, voda = o kolik víc dá zalévaná chmelnice (za každý kus navíc spotřebuje 1 ks vody), waterMax = nejvíc vody v nádrži chmelnice
 // Pískovna (sandpit.js): stock = sklad, first a plot = písku v původním a v dokoupeném ložisku, plots = kolik pozemků jde dokoupit, price × grow^počet = cena (rok 1930), more = o kolik zrychlí těžbu každé další nevyčerpané ložisko, tail = tempo po vytěžení,
 // steps = po kolika vytěžených kusech se jáma zvětší, boat = od které podoby na ní plave bagr, warn = kolik let předem přijde zpráva, mix = o kolik rychleji pracuje cihelna s kamenem i pískem, dig = nejvíc posunutých rohů terénu pozemku, perMap = pískoven na 64 × 64 polí, digger a suction = roky nástupu bagrů (odhad)
-export const SAND = { stock: 300, first: 12000, plot: 20000, plots: 4, price: 15000, grow: 1.5, more: 0.5, tail: 0.25, steps: [0, 300, 900, 1800, 3200, 5000, 8000], boat: 3, warn: 1.5, mix: 0.5, dig: 90, perMap: 1, digger: 1925, suction: 1960 };
+export const SAND = { stock: 300, first: 24000, plot: 40000, plots: 4, price: 15000, grow: 1.5, more: 0.5, tail: 0.25, steps: [0, 300, 900, 1800, 3200, 5000, 8000], boat: 3, warn: 1.5, mix: 0.5, dig: 90, perMap: 1, digger: 1925, suction: 1960 };
 export const BEER = { stock: 300, input: 300, water: 0.5, waterMax: 100 };
 // Od tohoto roku nemá nová mapa železný důl a rudu nabízí hraniční nádraží (import.js), i v rozehrané hře; stojící doly těží dál. Důl Měděnec v Krušných horách těžil magnetit v letech 1968–1992 (cs.wikipedia.org, Měděnec).
 export const IRON_END = 1992;
@@ -321,27 +326,28 @@ export const SELL_FLOOR = 0.2;     // prodejní cena vozidla po celé životnost
 export const TRUCK_KMH = 40;       // nejvyšší rychlost nákladního auta (km/h), jen pro panel auta
 export const TRUCK_LIFE = 15;      // životnost auta v letech; dosloužilé auto se rychleji opotřebuje a častěji porouchá
 // Stav auta (0–100 %), poruchy a servis
-// Četnost poruch (volí se v Nové hře a v Nastavení, upkeep.js): wear = o kolik % klesne stav za ekonomický krok (720 za rok), chance = šance na poruchu za krok při stavu 0 % (při 50 % čtvrtina, při 100 % nula).
+// Četnost poruch (volí se v Nové hře a v Nastavení, upkeep.js): wear = o kolik % klesne stav za ekonomický krok (při TEMPO 1, 720 za rok), chance = šance na poruchu za krok při stavu 0 % (při 50 % čtvrtina, při 100 % nula).
 // low (výchozí): z nového na SERVICE_AT za 2,3 roku a zhruba jedna porucha za 4 až 5 let. normal: dvakrát rychleji a asi jedna porucha za rok. off: vozidla se neopotřebují a neporouchají.
-export const BREAKDOWNS = { off: { name: 'žádné', wear: 0, chance: 0 }, low: { name: 'méně', wear: 0.03, chance: 0.004 }, normal: { name: 'normální', wear: 0.06, chance: 0.015 } };
+const paced = (name, rates) => { const o = { name }; for (const k in rates) Object.defineProperty(o, k, { get: () => rates[k] * TEMPO, enumerable: true }); return o; };   // za krok se kazí tolik, aby za rok bylo opotřebení při každém tempu stejné
+export const BREAKDOWNS = { off: { name: 'žádné', wear: 0, chance: 0 }, low: paced('méně', { wear: 0.03, chance: 0.004 }), normal: paced('normální', { wear: 0.06, chance: 0.015 }) };
 export const OLD_FACTOR = 2;       // kolikrát rychleji se opotřebuje a častěji porouchá dosloužilé auto
-export const BREAKDOWN_DAYS = 3;   // kolik dní porouchané auto stojí
+export const BREAKDOWN_DAYS = 3;   // kolik ekonomických kroků (s při ×1) porouchané auto stojí
 export const ORDER_SERVICE = 80;   // příkaz „do depa, jen když je potřeba“: pod tímto stavem (%) se vozidlo cestou zastaví v depu
 export const SERVICE_AT = 50;      // pod tímto stavem (%) zajede auto samo do svého depa do servisu
 export const KEEP_CLEAR_DAYS = 360;   // kolik dní město nepostaví dům na místě, které hráč zboural
 // Výmoly na silnicích
 // pass = šance, že po jednom přejetí pole vznikne výmol. Závisí tedy jen na provozu: prázdná silnice se nerozbije nikdy.
-export const HOLES = { off: { name: 'žádné', pass: 0 }, low: { name: 'málo', pass: 0.0001 }, normal: { name: 'normálně', pass: 0.0004 } };
+export const HOLES = { off: { name: 'žádné', pass: 0 }, low: paced('málo', { pass: 0.0001 }), normal: paced('normálně', { pass: 0.0004 }) };
 export const HOLE_DAMAGE = 3;      // o kolik % zhorší stav auta přejetí výmolu
 
 // Provozní náklady (strhávají se jednou za měsíc). Výši volí hráč v Nastavení.
-// truck = Kč měsíčně za každé auto, perTile = Kč za každé ujeté pole (od 0.118 dvojnásobek, vozidla ujedou za rok polovinu), road = Kč měsíčně za 10 polí silnice
-const RUNNING_PER_TICK = {
-  low:    { name: 'nízké',   truck: 15, perTile: 0, road: 0 },
-  medium: { name: 'střední', truck: 30, perTile: 2, road: 2 },
-  high:   { name: 'vysoké',  truck: 75, perTile: 6, road: 5 },
+// truck = Kč měsíčně za každé auto, perTile = Kč za každé ujeté pole (při TEMPO 1), road = Kč měsíčně za 10 polí silnice
+const RUNNING_BASE = {
+  low:    { name: 'nízké',   truck: 30, perTile: 0, road: 0 },
+  medium: { name: 'střední', truck: 60, perTile: 2, road: 4 },
+  high:   { name: 'vysoké',  truck: 150, perTile: 6, road: 10 },
 };
-export const RUNNING = Object.fromEntries(Object.entries(RUNNING_PER_TICK).map(([k, v]) => [k, { ...v, truck: v.truck * DAY_TICKS, road: v.road * DAY_TICKS }]));   // pevné částky za (delší) měsíc; za ujeté pole se platí stejně
+export const RUNNING = Object.fromEntries(Object.entries(RUNNING_BASE).map(([k, v]) => [k, Object.defineProperty({ ...v }, 'perTile', { get: () => Math.round(v.perTile * TEMPO * 100) / 100, enumerable: true })]));   // měsíční částky jsou pevné, za pole se platí podle tempa
 
 export const shaftCost = () => priceOf(SHAFT_COST);   // cena nové šachty dnes
 

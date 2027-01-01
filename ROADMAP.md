@@ -11,6 +11,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ### Menu a nastavení
 - **Jednotné okno Nastavení a kratší pauza (0.264):** `src/settingsui.js`, `settings.css`. 
 - **Hlavní menu a Nová hra (0.265):** Příběh jen na Československu (období se odemykají dohráním), Volná hra s mapou Náhodná / Česko / Československo. 
+- **Přehledné úkoly a klidnější čas (0.275):** `TEMPOS` v `config.js` (rok 24 nebo 36 minut), `show3d.js`, `tally.js`, test `smoke-ukoly2.js`, měření `measure-story.js`.
 - **Přehledná horní lišta (0.274):** `topbar.js`, `weatherwin.js`, `fleetlist.js`, `moneyui.js`, `vehyear.js`, `director.js`, `src/lista.css`, test `smoke-lista.js`.
 - **Bójky a loděnice (0.273):** `bojky.js`, `lodenice.js`, `lodenice3d.js`, `lab/world3d/buoys3d.js`, test `smoke-bojky.js`.
 - **Úsporná okna a jména podle měst (0.272):** `wins.js`, `stopcard.js`, `names2.js`, `land.js`, `notrip.js`, `src/okna.css`, test `smoke-okna2.js`.

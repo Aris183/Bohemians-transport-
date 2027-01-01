@@ -137,6 +137,7 @@ export function gameText() {
   if (state.cam) data.cam = state.cam;   // kam se hráč díval (3D svět), ať po nahrání pokračuje na stejném místě
   if (state.dams) data.dams = state.dams;   // budoucí přehrady (dams.js): skutečná mapa a Testovací svět
   if (state.walls) data.walls = state.walls;   // hráze přehrad (hraze.js)
+  data.yr = 2;   // zásoby ložisek jsou počítané na rok dlouhý 24 minut (deeper)
   if (state.land) data.land = landOut();   // koupené pozemky (land.js)
   if (state.deep) data.deep = state.deep;   // tunely pod silnicí, kolejí a domem (deep.js); starší hry údaj nemají
   data.diff = state.diff;   // obtížnost (difficulty.js); starší hry údaj nemají a zůstávají Těžké
@@ -157,9 +158,12 @@ export function loadText(text) {
 const goodDams = (l, size) => Array.isArray(l) && l.every(q => q && typeof q.name === 'string' && typeof q.run === 'string' && [q.year, q.due, q.st].every(Number.isFinite) && q.run.split(',').every(t => { const [a, n] = t.split('+').map(Number); return a >= 0 && n > 0 && a + n <= size; }));
 const goodDeep = (q, size) => !!q && typeof q === 'object' && !Array.isArray(q) && Object.keys(q).length > 0 && Object.entries(q).every(([c, v]) => +c >= 0 && +c < size && [1, 2, 3, 4].includes(v));
 const goodWalls = l => Array.isArray(l) && l.length > 0 && l.every(w => w && typeof w.name === 'string' && (w.ax === 'x' || w.ax === 'y') && Math.abs(w.d) === 1 && [w.year, w.x, w.y, w.n, w.w0, w.w1, w.lo, w.hi].every(Number.isInteger) && w.n > 0 && w.n < 60);
+// Hry z doby, kdy byl rok poloviční: podniky teď vytěží za rok dvakrát tolik, zásoba v zemi proto dostane dvojnásobek a vydrží stejně let.
+const deeper = i => { (i.coal || []).forEach(m => { m.reserve *= 2; }); (i.sandpit || []).forEach(m => (m.cells || []).forEach(c => { c.res *= 2; })); };
 function restore(d) {
   while (UPGRADE[d.version]) { UPGRADE[d.version](d); d.version++; }
   if (d.version !== VERSION || !(d.size >= 8) || (d.sizeY !== undefined && !(d.sizeY >= 8)) || !FIELDS.every(f => f in d)) return 'Uložená hra je poškozená nebo ze starší verze.';
+  if (!d.yr) deeper(d.inds);
   GRIDS.forEach(f => { d[f] = unpack(d[f], f === 'hgt' ? d.size + 1 : d.size, f === 'org' ? orgIn(d.size) : null); });
   if (d.map.length !== (d.sizeY || d.size) || d.hgt.length !== (d.sizeY || d.size) + 1) return 'Uložená hra je poškozená.';
   setMapSize(d.size, d.sizeY);   // hra se nahraje ve své velikosti mapy

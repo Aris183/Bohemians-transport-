@@ -2,7 +2,7 @@
 // env = { flat: 2D mapa?, view: nastavení pohledu 3D světa { quality, fixed, eco, fps, grid }, changed(klíč): co po změně překreslit, closed(): kam zpět, to2d(): přejít na 2D mapu }
 // Nová volba = nový řádek ve skupině: sw (zapnuto/vypnuto), pick (jedna z možností), slide (0–100 %), act (tlačítko). Klíč k je i data-s pro testy.
 import { settings, saveSettings } from './settings.js';
-import { RUNNING, INFLATION, BREAKDOWNS, HOLES } from './config.js';
+import { RUNNING, INFLATION, BREAKDOWNS, HOLES, TEMPOS, yearMinutes } from './config.js';
 import { applyVolume, sfx } from './sound.js';
 import { hasMusic, nowPlaying, nextTrack, syncMusic, musicVolume } from './music.js';
 import { setFull, awake, canInstall, install } from './phone.js';
@@ -45,6 +45,7 @@ function groups() {
   ]];
   const r = RUNNING[S.costs] || RUNNING.medium, f = INFLATION[S.inflation] || INFLATION.mid, kc = ' ' + czk();
   out.pravidla = ['⚖️', 'Pravidla', [
+    pick('tempo', 'Tempo času', 'rok trvá při ×1 asi ' + yearMinutes((TEMPOS[S.tempo] || TEMPOS.normal).ticks) + ' minut, vozidla jezdí stejně rychle', names(TEMPOS), () => (TEMPOS[S.tempo] ? S.tempo : 'normal'), x => { S.tempo = x; syncPrices(); }),
     pick('costs', 'Provozní náklady', 'auto ' + r.truck + kc + ' měsíčně, 10 polí cesty ' + (r.road ? r.road + kc : 'zdarma') + ' (v cenách 1930)', names(RUNNING), () => (RUNNING[S.costs] ? S.costs : 'medium'), x => { S.costs = x; }),
     pick('inflation', 'Inflace cen', 'ceny, provoz i výdělky o ' + Math.round(f.rate * 100) + ' % ročně', names(INFLATION), () => (INFLATION[S.inflation] ? S.inflation : 'mid'), x => { S.inflation = x; syncPrices(); }),
     pick('breakdowns', 'Poruchy vozidel', '', names(BREAKDOWNS), () => (BREAKDOWNS[S.breakdowns] ? S.breakdowns : 'low'), x => { S.breakdowns = x; }), pick('holes', 'Výmoly na silnicích', '', names(HOLES), () => (HOLES[S.holes] ? S.holes : 'low'), x => { S.holes = x; }),
