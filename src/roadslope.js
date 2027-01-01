@@ -32,19 +32,21 @@ function sideLevels(K, x, y, din, dout) {
   const out = []; for (const d of SIDES) { if ((din && d[0] === din[0] && d[1] === din[1]) || (dout && d[0] === dout[0] && d[1] === dout[1])) continue; const a = x + d[0], b = y + d[1]; if (inMap(a, b) && (doorFaces(a, b, ...neg(d)) && (state.bld[b][a] === B.RDEPOT) === !!K.rail || K.bay(state.bld[b][a]))) { const h = edgeLevel(a, b, ...neg(d)); if (h === h) out.push(h); } }
   return out;
 }
+// U koruny hráze (do tří polí) smí být násep o stupeň vyšší: údolí pod ní je hlubší než obyčejný svah.
+const fillMax = (x, y) => { for (let j = -3; j <= 3; j++) for (let i = Math.abs(j) - 3; i <= 3 - Math.abs(j); i++) if (inMap(x + i, y + j) && crownAt(x + i, y + j)) return FILL + 1; return FILL; };
 const NONE = [{ cost: 0, no: true }], fillOf = (x, y, c) => rawCorners(x, y).reduce((s, h, i) => s + Math.max(0, c[i] - h), 0);
 // Možné tvary pole mezi směry din a dout (null = tam nic nenavazuje): { a: výška u din, b: výška u dout, f: zápis do state.fnd (undefined = beze změny), cost, pay }.
 function shapes(K, n, din, dout, axis) {
   const { x, y } = n; if (!n.t) return din || dout ? [] : NONE;
   if (n.t === 'fixed') { const lane = K.lane(x, y); if ([din, dout].some(d => d && lane && lane !== ax(d))) return []; return [{ a: din && edgeLevel(x, y, ...din), b: dout && edgeLevel(x, y, ...dout), cost: 0, pay: 0 }]; }
-  const raw = rawCorners(x, y), top = Math.max(...raw), low = Math.min(...raw), out = [], side = sideLevels(K, x, y, din, dout), cur = n.t === 'soft' ? tileCorners(x, y) : null, was = cur ? fillOf(x, y, cur) : 0;
+  const MAX = fillMax(x, y), raw = rawCorners(x, y), top = Math.max(...raw), low = Math.min(...raw), out = [], side = sideLevels(K, x, y, din, dout), cur = n.t === 'soft' ? tileCorners(x, y) : null, was = cur ? fillOf(x, y, cur) : 0;
   const A = din || dout ? ax(din || dout) : axis || 'x', add = (c, f) => {
     if (n.level !== undefined && (c.some(h => h !== n.level))) return; const flat = c.every(h => h === c[0]), at = d => d ? c[EDGE(d)[0]] : undefined, fill = fillOf(x, y, c), same = cur && c.every((h, i) => h === cur[i]);
     const pay = Math.max(0, fill - was) * COST.foundation; out.push({ a: at(din), b: at(dout), f: same ? undefined : f, c, pay, cost: fill * COST.foundation + (cur && !same ? TOUCH : 0) + (flat ? 0 : 1) + side.filter(h => !flat || h !== c[0]).length * MISS });
   };
-  for (let h = top; h <= low + FILL; h++) add([h, h, h, h], top === low && h === top ? 0 : h + 1);
+  for (let h = top; h <= low + MAX; h++) add([h, h, h, h], top === low && h === top ? 0 : h + 1);
   if (din && dout && (din[0] !== -dout[0] || din[1] !== -dout[1])) return out;   // zatáčka jen na rovině
-  const X = A === 'x', p = X ? [0, 3] : [0, 1], q = X ? [1, 2] : [3, 2], p0 = Math.max(raw[p[0]], raw[p[1]]), p1 = Math.min(raw[p[0]], raw[p[1]]) + FILL, q0 = Math.max(raw[q[0]], raw[q[1]]), q1 = Math.min(raw[q[0]], raw[q[1]]) + FILL;
+  const X = A === 'x', p = X ? [0, 3] : [0, 1], q = X ? [1, 2] : [3, 2], p0 = Math.max(raw[p[0]], raw[p[1]]), p1 = Math.min(raw[p[0]], raw[p[1]]) + MAX, q0 = Math.max(raw[q[0]], raw[q[1]]), q1 = Math.min(raw[q[0]], raw[q[1]]) + MAX;
   for (let a = p0; a <= p1; a++) for (const b of [a - 1, a + 1]) if (b >= q0 && b <= q1) add(X ? [a, b, b, a] : [a, a, b, b], fillOf(x, y, X ? [a, b, b, a] : [a, a, b, b]) ? rampCode(X ? 0 : 1, a * 2, b * 2) : 0);
   return out;
 }
