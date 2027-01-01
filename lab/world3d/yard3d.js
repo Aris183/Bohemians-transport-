@@ -5,6 +5,7 @@ import { yearOf } from '../../src/eras.js';
 import { landAt } from '../../src/countryside.js';
 import { arcEdge } from '../../src/curves.js';
 import { bendOver } from '../../src/roadbend.js';
+import { nadAt } from '../../src/nadrazi.js';
 import { lawnAt } from '../../src/estates.js';
 import { BASE, FINE } from './buf.js';
 import { LAY } from './tex.js';
@@ -15,7 +16,7 @@ const now = () => yearOf(state.day, state.startYear), small = (x, y) => inM(x, y
 // Zahrada na volné trávě za domkem: jen ozdoba, stavět se tam dá dál. Vrací směr od domku k zahradě, nebo null.
 export function gardenAt(x, y) {
   if (state.map[y][x] !== T.GRASS || state.bld[y][x] || state.road[y][x] || state.rail[y][x] || state.bridge[y][x] || state.tunnel[y][x] || state.pline[y][x] || hash(x * 5 + 9, y * 11 + 4) > 0.62) return null;
-  const d = DIRS.find(([i, j]) => small(x - i, y - j)); return !d || lawnAt(x, y) || arcEdge(x, y) || bendOver(x, y) || landAt(x, y) ? null : d;
+  const d = DIRS.find(([i, j]) => small(x - i, y - j)); return !d || lawnAt(x, y) || nadAt(x, y) || arcEdge(x, y) || bendOver(x, y) || landAt(x, y) ? null : d;
 }
 const glass = () => now() >= 1972, PICKET = ['#e9e4d4', '#8a6a48', '#6f8a5a', '#7a4a36'];
 // Do otisku bloku: co se mění s rokem.

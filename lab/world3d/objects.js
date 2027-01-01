@@ -1,5 +1,6 @@
 // Stavby a stromy: domy, podniky, zastávky, nádraží, depa, letiště, elektrárny. Modely jsou z pohledu z kabiny (src/cabtown.js), zapisují se rovnou do geometrie bloku krajiny.
 // Stromy se kreslí zvlášť jako instance (jeden tvar mnohokrát), viz treespots.js, trees.js a grove.js.
+import { stationHouses } from './nadrazi3d.js';
 import { N, T, B, SIZE, RENEW, STATION_TYPES } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { heliportParts, industryModel, plantLv, renewModel, platformModel, stopModel, depotModel, airportParts, hqModel } from '../../src/cabtown.js';
@@ -113,7 +114,7 @@ export function objects(b, x0, y0, x1, y1) {   // b.kind = druh pro průhlednost
   const here = o => o.x >= x0 && o.y >= y0 && o.x < x1 && o.y < y1; b.sec = BASE; b.kind = KIND.houses;
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (state.bld[y][x] === B.HOUSE && state.house[y][x]) house(b, x, y);
   sights(b, here); b.kind = KIND.industry; for (const [key, code] of INDS) for (const m of state.inds[key] || []) if (here(m)) { outlined(b, m); const z = SIZE[code] / 2; b.model(code === B.BORDER ? borderModel() : plantModel(code, plantLevel(code, m)), (m.x + z) * M, groundY(m.x + z, m.y + z), (m.y + z) * M, 0); }
-  pitObjects(b, x0, y0, x1, y1);
+  pitObjects(b, x0, y0, x1, y1); b.kind = KIND.stations; stationHouses(b, x0, y0, x1, y1);
   b.kind = KIND.stations; for (const q of [state.firm.hq, ...rivalHqs()]) { if (q && here(q)) { outlined(b, q); const k = hqKey(q); b.model(once('hq' + k, () => compile(hqModel(k), { kind: 'plant' })), (q.x + 1) * M, groundY(q.x + 1, q.y + 1), (q.y + 1) * M, 0); } }   // sídlo firmy a sídla soupeřů
   for (const s of state.stations) if (here(s)) { if (!s.air && !s.heli && !s.rail) outlined(b, s, s.size || 1, s.sizeH); station(b, s); b.kind = KIND.stations; }
   for (const s of state.stations) if (s.more) for (const q of s.more) if (here(q)) { outlined(b, q, 1); station(b, { ...s, x: q.x, y: q.y, axis: q.axis, more: null }); b.kind = KIND.stations; }   // další pole rozšířené zastávky

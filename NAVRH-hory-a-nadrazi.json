@@ -1,0 +1,62 @@
+{
+ "popis": "Skicová data k NAVRH-hory-a-nadrazi.md. Hra je nečte. Souřadnice jsou zeměpisné, zaokrouhlené; před stavbou ověřit.",
+ "vrcholy": {
+  "popis": "hladina = cílová výška vrcholu, pokles = hladin na pole, vysledek = změřeno nanečisto (semínko 4242): cesko2, csr2, sk",
+  "seznam": [
+   {"nazev": "Sněžka", "lat": 50.736, "lon": 15.74, "mnm": 1603, "hladina": 24, "pokles": 0.75, "vysledek": [23, 23, null]},
+   {"nazev": "Praděd", "lat": 50.083, "lon": 17.231, "mnm": 1491, "hladina": 21, "pokles": 0.7, "vysledek": [20, 21, null]},
+   {"nazev": "Lysá hora", "lat": 49.546, "lon": 18.448, "mnm": 1323, "hladina": 19, "pokles": 0.75, "vysledek": [18, 18, 18]},
+   {"nazev": "Kleť", "lat": 48.865, "lon": 14.284, "mnm": 1084, "hladina": 18, "pokles": 0.75, "vysledek": [15, 15, null]},
+   {"nazev": "Vysoká", "lat": 48.688, "lon": 14.742, "mnm": 1034, "hladina": 14, "pokles": 0.65, "vysledek": [14, 14, null]},
+   {"nazev": "Kraví hora", "lat": 48.711, "lon": 14.731, "mnm": 953, "hladina": 13, "pokles": 0.65, "vysledek": [12, 13, null]},
+   {"nazev": "Ještěd", "lat": 50.733, "lon": 14.985, "mnm": 1012, "hladina": 15, "pokles": 0.8, "vysledek": [11, 12, null]},
+   {"nazev": "Milešovka", "lat": 50.555, "lon": 13.932, "mnm": 837, "hladina": 11, "pokles": 0.8, "vysledek": [10, 10, null]},
+   {"nazev": "Říp", "lat": 50.387, "lon": 14.289, "mnm": 459, "hladina": 7, "pokles": 0.8, "vysledek": [5, 5, null]},
+   {"nazev": "Boubín", "lat": 48.99, "lon": 13.818, "mnm": 1362, "hladina": 16, "pokles": 0.65, "vysledek": [16, 16, null]},
+   {"nazev": "Klínovec", "lat": 50.396, "lon": 12.968, "mnm": 1244, "hladina": 17, "pokles": 0.65, "vysledek": [16, 16, null]},
+   {"nazev": "Gerlach", "lat": 49.164, "lon": 20.134, "mnm": 2654, "hladina": 30, "pokles": 0.85, "vysledek": [null, 19, 19]},
+   {"nazev": "Lomnický štít", "lat": 49.195, "lon": 20.213, "mnm": 2634, "hladina": 29, "pokles": 0.85, "vysledek": [null, 25, 21]},
+   {"nazev": "Kriváň", "lat": 49.163, "lon": 19.999, "mnm": 2495, "hladina": 28, "pokles": 0.85, "vysledek": [null, 25, 25]},
+   {"nazev": "Chopok", "lat": 48.943, "lon": 19.59, "mnm": 2024, "hladina": 23, "pokles": 0.7, "vysledek": [null, 23, 23]}
+  ],
+  "poznamka": "Vysoká a Kraví hora: Wikipedie uvádí Vysokou asi na 48.715, 14.739, zkouška počítala s body asi 3 km jižněji. Před stavbou opravit podle mapy."
+ },
+ "rozhledny": [
+  {"nazev": "Josefova věž", "lat": 48.8655, "lon": 14.2832, "od": 1825, "do": null, "vyska_m": 20, "zdroj": "cs.wikipedia.org 31. 12. 2026"},
+  {"nazev": "Děčínský Sněžník", "lat": 50.793, "lon": 14.109, "od": 1864, "do": null, "vyska_m": 33, "zdroj": "cs.wikipedia.org 31. 12. 2026"},
+  {"nazev": "Libín", "lat": 48.98, "lon": 14.0, "od": 1883, "do": null, "vyska_m": 27, "zdroj": "cs.wikipedia.org 31. 12. 2026"},
+  {"nazev": "Klínovec", "lat": 50.396, "lon": 12.968, "od": 1884, "do": null, "vyska_m": 24, "zdroj": "cs.wikipedia.org 31. 12. 2026; rok dokončení odhad"},
+  {"nazev": "Petřín", "lat": 50.083, "lon": 14.395, "od": 1891, "do": null, "vyska_m": 58.7, "zdroj": "cs.wikipedia.org 31. 12. 2026; ve hře je"},
+  {"nazev": "Štěpánka", "lat": 50.7466, "lon": 15.3659, "od": 1892, "do": null, "vyska_m": 24, "zdroj": "cs.wikipedia.org 31. 12. 2026"},
+  {"nazev": "Žalý", "lat": 50.66, "lon": 15.57, "od": 1892, "do": null, "vyska_m": 18, "zdroj": "výsledek vyhledávače, neověřeno na stránce; poloha odhad"},
+  {"nazev": "Černá studnice", "lat": 50.712, "lon": 15.234, "od": 1905, "do": null, "vyska_m": 26, "zdroj": "cs.wikipedia.org 31. 12. 2026"},
+  {"nazev": "Milešovka", "lat": 50.555, "lon": 13.932, "od": 1905, "do": null, "vyska_m": 19, "zdroj": "cs.wikipedia.org 31. 12. 2026"},
+  {"nazev": "Praděd, kamenná", "lat": 50.083, "lon": 17.231, "od": 1912, "do": 1959, "vyska_m": 32.5, "zdroj": "cs.wikipedia.org 31. 12. 2026"},
+  {"nazev": "Praděd, vysílač", "lat": 50.083, "lon": 17.231, "od": 1980, "do": null, "vyska_m": 162, "zdroj": "cs.wikipedia.org 31. 12. 2026; od 1993 146,5 m"},
+  {"nazev": "Diana", "lat": 50.22, "lon": 12.87, "od": 1914, "do": null, "vyska_m": 40, "zdroj": "cs.wikipedia.org 31. 12. 2026; poloha odhad"},
+  {"nazev": "Ještěd", "lat": 50.733, "lon": 14.985, "od": 1973, "do": null, "vyska_m": 100, "zdroj": "cs.wikipedia.org 31. 12. 2026; ve hře je"},
+  {"nazev": "Kozákov", "lat": 50.594, "lon": 15.263, "od": 1995, "do": null, "vyska_m": 40, "zdroj": "cs.wikipedia.org 31. 12. 2026"},
+  {"nazev": "Boubín", "lat": 48.991, "lon": 13.818, "od": 2005, "do": null, "vyska_m": 21, "zdroj": "cs.wikipedia.org 31. 12. 2026; 2025 uzavřena"},
+  {"nazev": "Kraví hora", "lat": 48.72, "lon": 14.73, "od": 2001, "do": null, "vyska_m": null, "zdroj": "cs.wikipedia.org 31. 12. 2026; výška neuvedena"}
+ ],
+ "lanovka_snezka": {
+  "trasa": [["Pec pod Sněžkou", 50.692, 15.733], ["Růžová hora", 50.72, 15.74], ["Sněžka", 50.736, 15.74]],
+  "poloha": "odhad",
+  "podoby": [{"od": 1949, "do": 2012, "druh": "dvousedačka", "minut": 25}, {"od": 2014, "druh": "čtyřmístná kabina", "minut": 16, "lidi_za_hodinu": 250}],
+  "zdroj": "výsledek vyhledávače, neověřeno na stránce"
+ },
+ "areal": {"poloha": "odhad", "mista": [["Valtice", 48.741, 16.755], ["Minaret", 48.81, 16.81], ["Kolonáda na Reistně", 48.73, 16.74], ["Rendez-vous", 48.75, 16.79], ["Janohrad", 48.81, 16.83]], "rybniky": [["Nesyt", 48.775, 16.725, [6, 3]], ["Hlohovecký", 48.778, 16.76, [3, 2]], ["Mlýnský", 48.783, 16.815, [3, 2]]]},
+ "nadrazi": {
+  "jednotky": "metry [délka, šířka, výška]; rozměry a barvy odhad kromě #f0d077",
+  "modely": [
+   {"id": "rak-mala", "od": 0, "do": 1918, "rozmer": [10, 6, 6], "steny": "#e8c66f", "strecha": "#9c4a35", "doplnek": "#7a5230"},
+   {"id": "rak-stanice", "od": 0, "do": 1918, "rozmer": [22, 9, 11], "steny": "#f0d077", "steny2": "#a8573f", "podil2": 0.25, "strecha": "#8a4634", "doplnek": "#f3ead2"},
+   {"id": "republika", "od": 1919, "do": 1948, "rozmer": [24, 9, 9], "steny": "#e9dfc6", "strecha": "#8b8d8b", "doplnek": "#4b5a63"},
+   {"id": "socialismus", "od": 1949, "do": 1990, "rozmer": [22, 9, 7], "steny": "#cfcbbf", "strecha": "#77797a", "doplnek": "#5f8a9b"},
+   {"id": "plechovka", "od": 1949, "do": 1990, "rozmer": [6, 2.5, 2.6], "steny": "#7f9a86", "strecha": "#6f8576", "doplnek": "#d8d5cb"},
+   {"id": "modernizace", "od": 1991, "do": null, "rozmer": "podle původní budovy", "steny": "#f2dfa6", "strecha": "#8a4634", "doplnek": "#2f6fa8"}
+  ],
+  "doplnky": [{"id": "skladiste", "do": 1970, "rozmer": [14, 7, 5], "steny": "#6f4e35"}, {"id": "vodarna", "do": 1975, "rozmer": [7, 7, 10], "steny": "#f0d077"}, {"id": "jerab", "do": 1975, "vyska": 4}],
+  "velikosti": [{"poli_od": 2, "budova": "mala"}, {"poli_od": 3, "budova": "stanice"}, {"poli_od": 6, "nebo_koleji_od": 3, "budova": "stanice s křídly", "delka": 40}]
+ }
+}

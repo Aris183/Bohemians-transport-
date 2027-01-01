@@ -6,6 +6,7 @@ import { state } from './state.js';
 import { hash } from './generation.js';
 import { currentYear } from './trucks.js';
 import { roadJoined } from './world.js';
+import { nadAt } from './nadrazi.js';
 import { bendOver } from './roadbend.js';
 import { syncFields, fieldRaw, fieldInfo, freeField, YEAR } from './fields.js';
 
@@ -42,7 +43,7 @@ export function syncLand() {
   const n = Math.ceil(N / 16); sigs = new Int32Array(n * Math.ceil(NY / 16)); for (let y = 0; y < NY; y++) for (let x = 0; x < N; x++) { const i = (y >> 4) * n + (x >> 4), f = fieldRaw(x, y); sigs[i] = Math.imul(sigs[i], 31) + (f ? 7000000 + f * 9 : cell[y * N + x] ? info[cell[y * N + x]].sg : 0) | 0; } return true;
 }
 const codeOf = f => (CROPS.indexOf(f.kind) + 1) * 2 + f.late, raw = (x, y) => { if (!inM(x, y)) return 0; const f = fieldRaw(x, y); return f ? -f : cell[y * N + x]; };
-const open = (x, y) => freeField(x, y) && !bendOver(x, y);   // vozovka velkého oblouku do pole nesmí
+const open = (x, y) => freeField(x, y) && !bendOver(x, y) && !nadAt(x, y);   // vozovka velkého oblouku do pole nesmí
 const same = (x, y, id) => raw(x, y) === id && open(x, y);
 const yard = (x, y) => { for (let j = Math.max(0, y - 1); j <= Math.min(NY - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(N - 1, x + 1); i++) if (state.bld[j][i] === B.HOUSE) return true; return false; };
 // Co na poli roste, nebo null: { id, kind, ax = směr řádků, late, v, past = pastvina, copse = remízek }. Osamocený zbytek po stavbě už pole není.
@@ -72,5 +73,5 @@ export function shrineAt(x, y) {
 export const shrineCorner = (x, y) => { const h = Math.floor(hash(x * 3, y * 5 + 1) * 4); return [h & 1 ? 1 : -1, h & 2 ? 1 : -1]; };
 // Drobnosti u lesa a na louce: 1 = posed, 2 = seník, 3 = včelín; asi jedna na 20 × 20 polí.
 export function hutAt(x, y) {
-  if (hash(x * 13 + 7, y * 17 + salt) > 0.0045 || !freeField(x, y) || raw(x, y) || state.pline[y][x]) return 0; const wood = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => inM(x + a, y + b) && state.map[y + b][x + a] === T.FOREST); return wood ? 1 : 2 + Math.floor(hash(x, y * 3) * 2);
+  if (hash(x * 13 + 7, y * 17 + salt) > 0.0045 || !freeField(x, y) || nadAt(x, y) || raw(x, y) || state.pline[y][x]) return 0; const wood = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => inM(x + a, y + b) && state.map[y + b][x + a] === T.FOREST); return wood ? 1 : 2 + Math.floor(hash(x, y * 3) * 2);
 }

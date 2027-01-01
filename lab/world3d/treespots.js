@@ -9,6 +9,7 @@ import { bendAt, bendOver } from '../../src/roadbend.js';
 import { pitAt } from '../../src/raids.js';
 import { squareSide } from '../../src/squares.js';
 import { sightTrees, squareTrees } from './sights3d.js';
+import { nadAt } from '../../src/nadrazi.js';
 import { lawnAt } from '../../src/estates.js';
 import { lawnTrees } from './panels3d.js';
 import { gardenAt, gardenTrees } from './yard3d.js';
@@ -40,7 +41,7 @@ export function treeSpots(out, x0, y0, x1, y1) {
     if (bl === B.SANDPIT) { pitTrees(x, y, (u, v, z, q) => add(u, v, z, PINE, q, q)); continue; }
     if (bl === B.PLAZA) { squareTrees(x, y, (u, v, z) => add(u, v, z * (0.85 + h * 0.3), LIME, h, h)); continue; }
     if (bl === B.SIGHT) { sightTrees(x, y, (u, v, z) => add(u, v, z, LIME, h, h)); continue; }
-    if (busy(x, y) || state.pline[y][x] || arcEdge(x, y) || bendOver(x, y)) continue; if (lawnAt(x, y)) { lawnTrees(x, y, (u, v, z, k) => add(x + u, y + v, z, k, h * 7 % 1, hash(x + u * 9, y))); continue; }
+    if (busy(x, y) || state.pline[y][x] || arcEdge(x, y) || bendOver(x, y) || nadAt(x, y)) continue; if (lawnAt(x, y)) { lawnTrees(x, y, (u, v, z, k) => add(x + u, y + v, z, k, h * 7 % 1, hash(x + u * 9, y))); continue; }
     if (gardenAt(x, y)) { gardenTrees(x, y, (u, v, z, k) => add(x + u, y + v, z, k, h * 7 % 1, hash(x + u * 9, y))); continue; } const f = landAt(x, y);
     if (f && f.copse) { for (let j = 0; j < 4; j++) put(x, y, j, [OAK, BIRCH, LIME, FRUIT][Math.floor(hash(x + j * 3, y - j) * 4)], j ? 0.72 : 0.9); put(x, y, 4, BUSH, 1.5); add(x + 0.05, y + 0.5, 1.3, BUSH, h, h); add(x + 0.95, y + 0.55, 1.2, BUSH, h * 0.7, 1 - h); continue; }
     if (f && f.past) { if (!f.farm && h < 0.12) put(x, y, 0, h < 0.05 ? OAK : LIME, 0.7); continue; }

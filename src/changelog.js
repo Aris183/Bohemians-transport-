@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.278', d: '1. 1. 2027', name: 'Nádražní budovy', items: [
+    'Vedle nádraží stojí <b>nádražní budova</b>. Podle roku, kdy ho postavíš, je ve starém rakouském stylu, prvorepubliková (od 1926) nebo betonová (od 1949); u dvoupolové zastávky jen domek nebo čekárna.',
+    'U větších nádraží stojí i <b>skladiště</b> a <b>vodárna</b>, dokud jezdí pára. Od roku 1991 jsou budovy opravené.',
+    'Budova nic nestojí a stojí jen na volné rovné trávě podél kolejí. Když její místo zastavíš, přesune se nebo zmizí.',
+    'Klepnutí na budovu otevře nádraží.',
+  ] },
   { v: '0.277', d: '1. 1. 2027', name: 'Živé hlavní menu', items: [
     'Na pozadí hlavního menu běží <b>krátká smyčka</b> z krajiny hry. S úsporou dat nebo s úspornou grafikou zůstane obrázek.',
   ] },

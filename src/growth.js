@@ -12,6 +12,7 @@ import { clearable, clearHouse, estateRise, estateType, foundEstates, keepGreen 
 import { yearOf } from './eras.js';
 import { rivalGrow, rivalTownLines } from './rivals.js';
 import { monthlyRating } from './rating.js';
+import { syncNad, nadAt } from './nadrazi.js';
 import { keptFree, suchdolMonth } from './suchdol.js';
 import { siteGet } from './sites.js';
 import { tally } from './tally.js';
@@ -66,13 +67,14 @@ const pick = (list, weight) => {
 };
 // Jeden krok růstu města t. Vrací true, když se něco změnilo.
 function growTown(t) {
+  syncNad();   // kde stojí nádražní budova, tam město dům nepostaví
   const R = t.r + 1.5, houses = [], spots = [], year = yearOf(state.day, state.startYear);   // nový i přestavěný dům má podobu svého roku
   for (let b = t.y - t.r - 2; b <= t.y + t.r + 2; b++) for (let a = t.x - t.r - 2; a <= t.x + t.r + 2; a++) {
     if (!inMap(a, b)) continue;
     const d = Math.hypot(a - t.x, b - t.y);
     if (state.bld[b][a] === B.HOUSE) { const v = state.house[b][a]; if (Math.floor(v / 8) === t.id) houses.push({ x: a, y: b, type: v % 8, d }); continue; }
     if (d > R || !usable(a, b) || state.road[b][a] || state.pline[b][a] || state.map[b][a] === T.FOREST) continue;   // les město nekácí (zůstane lesníkovi)
-    if (state.keepClear[b * N + a] > state.day || keptFree(a, b)) continue;   // hráč tu nedávno boural, ať má čas postavit znovu
+    if (state.keepClear[b * N + a] > state.day || keptFree(a, b) || nadAt(a, b)) continue;   // hráč tu nedávno boural, ať má čas postavit znovu
     const c = tileCorners(a, b); if (Math.max(...c) - Math.min(...c) > 1) continue;
     if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => inMap(a + dx, b + dy) && state.road[b + dy][a + dx])) continue;   // u ulice města nebo hráčovy silnice
     if (streetEnd(a, b)) continue;   // konec ulice zůstane volný
