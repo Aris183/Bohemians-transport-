@@ -142,7 +142,7 @@ export const CITY3D = {
   spalicek(s) {
     const col = [CREAM, '#9fb08a', '#d9b26a', '#e6cf9c', '#c98f6a', CREAM, '#d9b26a', '#b7c0a0'], hgt = [8.4, 10, 7.6, 9.2, 9.4, 7.8, 10.2, 8.6], w = 2.85, T = '#5b4030';
     for (let i = 0; i < 8; i++) { const k = i < 4 ? 1 : -1, l = -5.7 + (i % 4) * w, a = (x, y) => k > 0 ? [x, y] : [-y, -x], h = hgt[i], [a0, a1] = a(0.6, 5), [b0, b1] = a(0.6, 5.5), f = k > 0 ? 'f' : 'b', at = k * 5.5;
-      s.walls(a0, a1, l, l + w, 0, 3, '#cfc3a4', { [f]: [arc, 1, 1], s: [fac, 2, 1], t: 0, skip: k > 0 ? 'b' : 'f' }); s.walls(b0, b1, l, l + w, 3, h, col[i], { [f]: [fac, 2, 2], s: [fac, 2, 2], t: 0 }); s.gable(b0, b1, l, l + w, h, 3.8, 'a', i % 3 ? RED : '#8a4a38', col[i], { wt: 0, ov: 0.05, og: 0.15 }); s.face([[at, 3, l], [at, 3, l + w], [k * 5, 3, l + w], [k * 5, 3, l]], [0, -1, 0], T);
+      s.walls(a0, a1, l, l + w, 0, 3, '#cfc3a4', { [f]: [arc, 1, 1], s: [fac, 2, 1], t: 0 }); s.walls(b0, b1, l, l + w, 3, h, col[i], { [f]: [fac, 2, 2], s: [fac, 2, 2], t: 0 }); s.gable(b0, b1, l, l + w, h, 3.8, 'a', i % 3 ? RED : '#8a4a38', col[i], { wt: 0, ov: 0.05, og: 0.15 }); s.face([[at, 3, l], [at, 3, l + w], [k * 5, 3, l + w], [k * 5, 3, l]], [0, -1, 0], T);
       s.fine(() => { for (const y of [3, (h + 3) / 2, h - 0.12]) s.rect(f, l, l + w, y, y + 0.2, at, T); for (const x of [l, l + w / 2 - 0.09, l + w - 0.18]) s.rect(f, x, x + 0.18, 3, h, at, T); s.rect(f, l + w / 2 - 0.35, l + w / 2 + 0.35, h + 0.9, h + 1.8, at, '#4a4f55'); for (const g of [-1, 1]) s.b.beam(at + k * 0.06, h, l + w / 2 + g * w * 0.42, at + k * 0.06, h + 3.3, l + w / 2 + g * 0.1, 0.16, T); }); }
   },
   // Trúba: kulatá věž z lomového kamene na skále, kuželová šindelová střecha
