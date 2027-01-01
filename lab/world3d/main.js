@@ -48,6 +48,7 @@ import { initBuild, buildFrame, pickTool, openGroup, groupOpen } from './build.j
 import { initPlace, placeFrame } from './place.js';
 import { pressTick } from './press.js';
 import { storyTick } from './story3.js';
+import { lessonTick } from './vyuka3d.js';
 import { startStory } from '../../src/story.js';
 import { initMap, mapFrame } from './mapa.js';
 import { initSound3, soundTick } from './sound3d.js';
@@ -123,7 +124,7 @@ function frame(t) {
   if (t - tF > 1000) { F.fps = nFrame * 1000 / (t - tF); F.avg = sumMs / nFrame; document.getElementById('fps').textContent = view.fps || state.stress ? Math.round(F.fps) + ' FPS · ' + F.calls + ' volání · ' + Math.round(F.tris / 1000) + ' tis.' + (state.stress ? stressText() : '') : ''; nFrame = 0; sumMs = 0; tF = t; }
 }
 function tick() {
-  if (!world.list.length) return; if (!state.paused) { const t0 = state.stress ? performance.now() : 0; update(); if (t0) probeTick(performance.now() - t0); } soundTick(0.05); pressTick(); storyTick(); syncSeason(); if (state.autosave) { state.autosave = false; if (settings.autosave !== false && N !== TEST_SIZE && !state.stress && !saveGame('auto')) hint('Automatické uložení se nepodařilo, úložiště prohlížeče je plné nebo zakázané.'); }   // jako v main.js, ale do pozic 3D světa
+  if (!world.list.length) return; if (!state.paused) { const t0 = state.stress ? performance.now() : 0; update(); if (t0) probeTick(performance.now() - t0); } soundTick(0.05); pressTick(); storyTick(); lessonTick(); syncSeason(); if (state.autosave) { state.autosave = false; if (settings.autosave !== false && N !== TEST_SIZE && !state.stress && !saveGame('auto')) hint('Automatické uložení se nepodařilo, úložiště prohlížeče je plné nebo zakázané.'); }   // jako v main.js, ale do pozic 3D světa
   if (!riding()) state.cam = [rig.gx / M, rig.gz / M, rig.gd, rig.gaz, rig.gtilt];   // ukládá se se hrou (saves.js)
   fleet.tick(performance.now()); moving.tick(fleet); skyTick(); const done = world.check(2.5); if (done) { moving.scan(); sandBoats.scan(); } canals.tick(); lifts.tick(world, done); wakes.tick(fleet); skids.tick(fleet); opsTick();
 }

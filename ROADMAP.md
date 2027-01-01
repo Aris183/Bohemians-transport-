@@ -11,6 +11,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ### Menu a nastavení
 - **Jednotné okno Nastavení a kratší pauza (0.264):** `src/settingsui.js`, `settings.css`. 
 - **Hlavní menu a Nová hra (0.265):** Příběh jen na Československu (období se odemykají dohráním), Volná hra s mapou Náhodná / Česko / Československo. 
+- **Výuka (0.283):** `lab/world3d/vyuka3d.js`, osm kroků k první autobusové lince, test `smoke-vyuka.js`. Další lekce (uhlí, vlak, semafory) zatím ne.
 - **Silničáři v zimě (0.282):** jen vzhled, `lab/world3d/sypace3d.js`, test `smoke-sypace.js`. Dílny ve městech a vliv na sníh na silnici zatím ne.
 - **Lednicko-valtický areál (0.281):** `src/areal.js`, tvary `areal3d.js`, zámek Valtice v `hrady.js`, test `smoke-areal.js`.
 - **Rozhledny (0.280):** místa v `PEAKS` (`src/hory.js`), tvary `rozhledny3d.js`, výhled `rozhled3d.js` a `vyhled3d.js`, test `smoke-rozhledny.js`.

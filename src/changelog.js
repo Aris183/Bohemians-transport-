@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.283', d: '1. 1. 2027', name: 'Výuka', items: [
+    'První hra nabídne <b>výuku</b>: osm krátkých kroků k první autobusové lince. Tlačítko, na které máš klepnout, bliká.',
+    'Kdykoli ji pustíš znovu: ☰ → <b>🎓 Výuka</b>.',
+  ] },
   { v: '0.282', d: '1. 1. 2027', name: 'Silničáři v zimě', items: [
     'Když leží sníh, jezdí po silnicích kolem tebe <b>sypače s pluhem</b>. Podoba se mění podle doby.',
     'Nic nestojí a nikoho nezdržují: před tvými auty uhnou ke krajnici.',

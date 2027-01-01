@@ -51,7 +51,7 @@ const years = v => v.from + (v.to ? '–' + v.to : ' a dál');
 // Kapitoly: id, ikona, název a funkce, která vrátí text (volá se při otevření, takže ceny jsou vždy dnešní).
 export const HELP = [
   { id: 'start', icon: '🚀', title: 'První kroky', html: () =>
-    '<p>Jsi majitel dopravní firmy. Hra začíná v roce ' + START_YEAR + '. Vozíš suroviny do továren, zboží a lidi do měst a vyděláváš.</p><h3>První nákladní auto</h3>' + ol([
+    '<p>Jsi majitel dopravní firmy. Hra začíná v roce ' + START_YEAR + '. Vozíš suroviny do továren, zboží a lidi do měst a vyděláváš.</p><p><b>🎓 Výuka</b> v nabídce ☰ tě krok za krokem dovede k první autobusové lince.</p><h3>První nákladní auto</h3>' + ol([
       'Najdi na mapě <b>lesní těžbu</b> a <b>pilu</b>. Pomůže 🗺️ Mapa nahoře a její filtr podniků.',
       'Ikona <b>Silnice</b> → <b>Nákladní zastávka</b>: jednu postav u lesní těžby, druhou u pily (nejdál ' + INDUSTRY_LEVELS[0].near + ' pole od podniku).',
       'Spoj je <b>silnicí</b> a vedle ní postav <b>Depo</b>.',
