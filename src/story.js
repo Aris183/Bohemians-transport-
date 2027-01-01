@@ -1,4 +1,4 @@
-// Příběh: úkoly starého výpravčího na skutečné mapě. Kapitola 1 První republika (1918–1938) je tady, kapitola 2 Válka a obnova (od 1938) ve story2.js a valka.js, kapitola 3 Velké stavby (od 1949) v budovani.js. Jen data a čtení stavu, nezná obrazovku (okno: lab/world3d/story3.js). Návrh celého příběhu: NAVRH-pribeh.md.
+// Příběh: úkoly starého výpravčího na skutečné mapě. Kapitola 1 První republika (1918–1938) je tady, kapitola 2 Válka a obnova (od 1938) ve story2.js a valka.js, kapitola 3 Velké stavby (od 1949) v budovani.js, kapitola 4 Sídliště a dálnice (od 1969) v sidliste.js. Jen data a čtení stavu, nezná obrazovku (okno: lab/world3d/story3.js). Návrh celého příběhu: NAVRH-pribeh.md.
 // state.firm.story = { on: true, když je hra založená jako Příběh; done: [id], skip: [id], miss: [id propadlých staveb], best: { id: nejlepší dosažený stav }, sites: stavby (sites.js), seen: okno už bylo otevřené, end: den dokončení kapitoly, told: závěr už byl ukázaný, ch: 2 nebo 3 = kapitola (chybí = 1), base: { id: stav při zadání úkolu s fresh }, end2, told2: totéž pro kapitolu 2, at: { id: den zadání }, sent: co kam firma dovezla (tally.js), due: { id: den termínu opravy }, got, said, food, hub, mats, shut, raids: viz valka.js a story2.js }.
 // Čas běží normálně. Běžné úkoly nepropadají: vidět jsou první tři nesplněné, další přijde hned po splnění a na rok (from) čeká jen to, co k němu patří. Splněné zůstane splněné, i když linka zanikne.
 // Velké stavby běží vedle nich ve svých skutečných letech a mají termín: kdo ho nestihne, nemá odměnu, ale stavba stojí (story.miss).
@@ -16,22 +16,23 @@ import { SITES, lateSites, openSite, siteGot, siteHas, siteHere, siteLeft, siteL
 import { myTrucks } from './owner.js';
 import { warTasks } from './story2.js';
 import { buildNews, buildTasks, openDams, buildUp } from './budovani.js';
+import { roadNews, roadTasks } from './sidliste.js';
 import { dayAt, warNews } from './valka.js';
 import { raidsDaily } from './raids.js';
 import { repairShut, shutCost, shutDaily, shutInfo } from './zavrel.js';
 import { tileAt } from './cesko.js';
 
-export const GUIDE = 'Starý výpravčí', CHAPTERS = { 1: 'První republika', 2: 'Válka a obnova', 3: 'Velké stavby' }, STARTS = { 1: 1918, 2: 1938, 3: 1949 }, ACTIVE = 3, GIFT = 'wikov_kapka', GIFTS = { 1: GIFT, 2: 'skoda_tudor', 3: 'kabriolet_59' }, MAX_SKIP = 5;   // za kapitolu s nejvýš pěti nesplněnými úkoly je sběratelské auto
+export const GUIDE = 'Starý výpravčí', CHAPTERS = { 1: 'První republika', 2: 'Válka a obnova', 3: 'Velké stavby', 4: 'Sídliště a dálnice' }, STARTS = { 1: 1918, 2: 1938, 3: 1949, 4: 1969 }, ACTIVE = 3, GIFT = 'wikov_kapka', GIFTS = { 1: GIFT, 2: 'skoda_tudor', 3: 'kabriolet_59', 4: 'tatra_613' }, MAX_SKIP = 5;   // za kapitolu s nejvýš pěti nesplněnými úkoly je sběratelské auto
 const END = 20 * 360 + 9 * 30 + 27;   // kapitola se uzavírá nejdřív 28. října 1938, na dvacáté výročí republiky
 const story = () => state.firm.story || (state.firm.story = { done: [] });
 export const storyOn = () => !!state.real && !!(state.firm && state.firm.story);
 // Nová hra: příběh začíná dnem vzniku republiky, 28. října 1918.
 // Kapitola 2 od začátku: 28. října 1938 (state.startYear nastaví volající ještě před vznikem mapy), velké stavby první kapitoly stojí a firma má trojnásobek peněz, protože jezdí proti silnějšímu času.
 export const PURSE = 0.7;   // příběh začíná s menší pokladnou než volná hra, nejmíň ale se START_MONEY: v první hodině se má vybírat, co postavit dřív
-export const startStory = ch => { state.day = ch === 3 ? 300 : 9 * 30 + 27; state.money = Math.max(START_MONEY, Math.round(state.money * PURSE / 1000) * 1000); state.firm.story = { on: true, done: [], skip: [], miss: [], best: {}, sites: {} }; if (!(ch > 1)) return; state.firm.story.ch = ch; state.money *= ch === 3 ? 5 : 3; for (const k of Object.keys(SITES)) state.firm.story.sites[k] = { a: 0, b: 0, done: true }; };
+export const startStory = ch => { state.day = ch === 4 ? 0 : ch === 3 ? 300 : 9 * 30 + 27; state.money = Math.max(START_MONEY, Math.round(state.money * PURSE / 1000) * 1000); state.firm.story = { on: true, done: [], skip: [], miss: [], best: {}, sites: {} }; if (!(ch > 1)) return; state.firm.story.ch = ch; state.money *= ch === 4 ? 8 : ch === 3 ? 5 : 3; for (const k of Object.keys(SITES)) state.firm.story.sites[k] = { a: 0, b: 0, done: true }; };
 export const chapter = () => story().ch || 1;
-// Další kapitola navazuje na dokončenou předchozí, dokud na ni není pozdě (druhá do konce války, třetí do roku 1958). Později ji jde hrát jen z menu.
-const GO_ON = { 1: 1945, 2: 1958 };
+// Další kapitola navazuje na dokončenou předchozí, dokud na ni není pozdě (druhá do konce války, třetí do roku 1958, čtvrtá do roku 1975). Později ji jde hrát jen z menu.
+const GO_ON = { 1: 1945, 2: 1958, 3: 1975 };
 export const canGoOn = () => storyGame() && chapterEnd() && currentYear() < (GO_ON[chapter()] || 0);
 export function goOn() { if (!canGoOn()) return; const s = story(); s.ch = chapter() + 1; s.seen = false; }
 const near = (l, p) => l.reduce((b, m) => { const d = Math.abs(m.x - p.x) + Math.abs(m.y - p.y); return !b || d < b.d ? { m, d } : b; }, null);
@@ -103,8 +104,8 @@ export const TASKS = [
   { id: 'ruzyne', icon: '🛫', name: 'Nové letiště', from: 1937, pay: 4000, ask: () => 'Letadla z letiště do 30 polí od Prahy, kamkoli.', have: () => [sum(airPraha), kc(6000), czk()], way: () => lines('Letadlo', '🛫', town('Praha'), flyTo()), any: true, after: 'Letiště v Ruzyni otevřeli v dubnu 1937 po čtyřech letech stavby.' },
   { id: 'dvacet', icon: '🎖️', name: 'Dvacet let na cestě', from: 1938, pay: 5000, ask: () => 'Měj 20 vozidel najednou.', have: () => [fleet(), 20, 'vozidel'], after: 'Dvacet let republiky, dvacet let tvojí firmy. Na tenhle jízdní řád budeme oba vzpomínat.' },
 ];
-const HELP = { pair, near, home, chain, haul, row, bring, lines, endT, endI, nextTo, sent, total, kc, townsOf, czk, linkedBus, trains, any: k => state.inds[k].length > 0, tileAt: (a, b) => tileAt(a, b), paxTrain, shut: () => shutInfo(), repairShut: () => repairShut(), shutCost: () => shutCost(), people: k => road(k) || paxTrain(k) }, TASKS2 = warTasks(HELP), TASKS3 = buildTasks(HELP), tasks = () => [TASKS, TASKS2, TASKS3][chapter() - 1];
-export const allTasks = () => [...TASKS, ...TASKS2, ...TASKS3];
+const HELP = { pair, near, home, chain, haul, row, bring, lines, endT, endI, nextTo, sent, total, kc, townsOf, czk, linkedBus, trains, any: k => state.inds[k].length > 0, tileAt: (a, b) => tileAt(a, b), paxTrain, shut: () => shutInfo(), repairShut: () => repairShut(), shutCost: () => shutCost(), people: k => road(k) || paxTrain(k), sum, road, inPraha, fleet }, TASKS2 = warTasks(HELP), TASKS3 = buildTasks(HELP), TASKS4 = roadTasks(HELP), tasks = () => [TASKS, TASKS2, TASKS3, TASKS4][chapter() - 1];
+export const allTasks = () => [...TASKS, ...TASKS2, ...TASKS3, ...TASKS4];
 export const isDone = t => story().done.includes(t.id), isSkipped = t => (story().skip || []).includes(t.id), isMissed = t => (story().miss || []).includes(t.id);
 const open = t => !isDone(t) && !isSkipped(t) && !isMissed(t), fits = t => !t.can || t.can(), due = t => !t.from || currentYear() >= t.from;
 export const inGame = () => tasks().filter(t => !open(t) || fits(t));   // úkoly, které na téhle mapě jsou
@@ -126,7 +127,7 @@ export const events = [];   // co se právě stalo, pro oznámení na obrazovce:
 function openSites() { if (storyGame()) for (const t of tasks()) if (t.site && open(t) && due(t) && fits(t) && !siteRec(t.site)) { openSite(t.site); events.push({ t, start: true }); } }
 export function skipTask(t) { const s = story(); if (!open(t)) return; (s.skip = s.skip || []).push(t.id); if (t.site) skipSite(t.site); openSites(); finish(); }
 function finish() {
-  const s = story(), e = key('end'), last = [END, dayAt(1949, 11, 1), dayAt(1968, 12, 30)][chapter() - 1];
+  const s = story(), e = key('end'), last = [END, dayAt(1949, 11, 1), dayAt(1968, 12, 30), dayAt(1988, 12, 30)][chapter() - 1];
   if (!s.on || s[e] !== undefined || state.day < last || inGame().some(open)) return; s[e] = state.day; firmNews('Firma dokončila kapitolu ' + CHAPTERS[chapter()] + '.');
   if (tasks().filter(t => isSkipped(t) || isMissed(t)).length <= MAX_SKIP) { const g = state.firm.garage || (state.firm.garage = { own: [] }); if (!g.own.includes(gift())) g.own.push(gift()); }
 }
@@ -141,7 +142,7 @@ export const wayOf = t => (t.way ? t.way() : []);
 export const placeOf = t => { const l = wayOf(t), q = l.find(r => r.need && r.n < r.need) || l[0]; return q ? q.a : t.place ? t.place() : null; };
 // Jednou za herní den: co je nově splněné.
 export function storyDaily() {
-  if (!storyOn()) return; const s = story(); openSites(); if (chapter() === 3) openDams(); if (!s.best) s.best = {}; if (!s.sent) catchUp(s); if (!s.at) s.at = {}; raidsDaily(); events.push(...warNews(), ...buildNews(), ...shutDaily());
+  if (!storyOn()) return; const s = story(); openSites(); if (chapter() === 3) openDams(); if (!s.best) s.best = {}; if (!s.sent) catchUp(s); if (!s.at) s.at = {}; raidsDaily(); events.push(...warNews(), ...buildNews(), ...roadNews(), ...shutDaily());
   for (const t of activeTasks()) {
     if (s.at[t.id] === undefined) s.at[t.id] = state.day;
     if (t.until && dueDay(t) === undefined) (s.due || (s.due = {}))[t.id] = Math.max(dayAt(...t.until), state.day + 540);   // kdo začne pozdě, má aspoň rok a půl

@@ -20,6 +20,8 @@ export const CARS = [
     info: { maker: 'AZNP (Mladá Boleslav)', country: 'Československo', made: '1964–1969', units: 443141, unitsNote: 'i s typem 1100 MB', kmh: 120, verified: true, source: 'skoda-storyboard.com, Wikipedia (26. 12. 2026)', text: 'První Škoda se samonosnou karoserií a motorem vzadu, vyráběná v nové továrně.' } },
   { id: 'skoda_120', name: 'Škoda 120', kind: 'car', len: 4.16, from: 1976, speed: 0.25, cap: 5, cost: 4000, up: 8, color: '#b3271f',
     info: { maker: 'AZNP (Mladá Boleslav)', country: 'Československo', made: '1976–1990', units: 2020250, unitsNote: 'všechny typy 105 až 136', kmh: 143, verified: true, source: 'cs.wikipedia.org (26. 12. 2026)', text: 'Rodinný sedan s motorem vzadu a zavazadlovým prostorem vpředu. Podle provedení jel 130 až 153 km/h.' } },
+  { id: 'tatra_613', name: 'Tatra 613', kind: 'car', len: 5.03, from: 1974, speed: 0.31, cap: 5, cost: 12000, up: 9, color: '#2b2f38', low: true, gift: true,   // jen jako odměna za kapitolu 4 příběhu
+    info: { maker: 'Tatra (Kopřivnice)', country: 'Československo', made: '1974–1996', kmh: 190, verified: false, source: 'en.wikipedia.org (roky výroby), ostatní odhad', text: 'Hranatá limuzína pro úřady od italského studia Vignale, vzduchem chlazený osmiválec má vzadu.' } },
 ];
 // Lodičky do garáže (lodka.js): boat = pluje po vodě, oars = má vesla. Obecné typy, ne konkrétní výrobky. Rychlost ve stejných jednotkách jako auta.
 export const BOATS = [
