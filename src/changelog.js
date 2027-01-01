@@ -2,8 +2,8 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
-  { v: '0.299', d: '2. 1. 2027', name: 'Přejezd přes každou silnici', items: [
-    'Kolej jde vést přes <b>kteroukoli silnici</b>: přes rovnou, zatáčku i křižovatku, i <b>šikmo</b>. Silnici jde také postavit přes šikmou trať.',
+  { v: '0.299', d: '2. 1. 2027', name: 'Šikmé přejezdy', items: [
+    'Přejezd jde postavit i <b>šikmo</b>: šikmá trať přes silnici a silnice přes šikmou trať.',
     'Na doplnění chybějícího pole koleje přes silnici stačí <b>jedno klepnutí</b>.',
   ] },
   { v: '0.298', d: '2. 1. 2027', name: 'Práce na polích', items: [
