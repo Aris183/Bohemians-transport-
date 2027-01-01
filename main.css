@@ -156,6 +156,8 @@ b{color:var(--tx)}
 #menu .setup td small:empty{display:none}
 #menu .setup .x{width:42px;min-height:42px;padding:0;background:none;box-shadow:none}
 #menu .setup .go{margin-top:8px}
+#menu .setup .head .rok{width:auto;min-height:42px;padding:0 14px;margin-left:12px;margin-right:auto;font-size:16px;background:#d9a93a;color:#1d1a10;font-weight:bold;box-shadow:none}
+@media (max-height:460px){#menu .setup .head .rok{min-height:32px;font-size:15px}}
 @media (max-height:460px){#menu .setup{padding:4px 12px 8px}#menu .setup .head{font-size:17px;margin:0}#menu .setup .x{min-height:34px}#menu .setup th,#menu .setup td{padding-top:3px;padding-bottom:3px}#menu .setup td button{min-height:36px;padding:4px 8px}#menu .setup .go{margin-top:4px;padding:8px}}
 
 /* výzva k otočení telefonu */

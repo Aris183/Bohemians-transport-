@@ -90,14 +90,14 @@ function go3d(query, plain) {
   if (!hasGL()) { show('3D svět tady nejde spustit', [...(plain ? [[...plain, false, 'main']] : []), ['🗺️ Záložní 2D mapa', () => show2d(), false, plain ? '' : 'main'], ['Zpět', () => (flat ? showPause() : showMain())]], 'Tenhle prohlížeč nebo telefon neumí 3D kreslení (WebGL 2), nebo ho má vypnuté. Zkus novější Chrome nebo Firefox, nebo hraj na <b>záložní 2D mapě</b>.'); return; }
   const w = h('div', '<b>Načítám 3D svět…</b><i></i>', 'load'); el('menu').replaceChildren(w); el('menu').style.display = 'flex'; const url = new URL('../lab/svet.html?' + query, import.meta.url).href; requestAnimationFrame(() => setTimeout(() => { location.href = url; }, 0));
 }
-const newGame = { map: '', size: MENU_SIZES[0], terrain: 'hills', towns: 'mid', industry: 'mid', water: 'mid', rivals: RIVAL_DEFAULT, diff: DIFF_DEFAULT };
-const TEST_YEARS = [1918, 1930, 1950, 1970, 1990, 2005, 2020];   // rok začátku Testovacího světa (běžná hra začíná vždy v START_YEAR)
+const newGame = { map: '', size: MENU_SIZES[0], terrain: 'hills', towns: 'mid', industry: 'mid', water: 'mid', rivals: RIVAL_DEFAULT, diff: DIFF_DEFAULT, year: START_YEAR };
+const TEST_YEARS = [1918, 1930, 1950, 1970, 1990, 2005, 2020];   // roky začátku ve Volné hře a v Testovacím světě
 let testYear = 0;   // 0 = hráč nevybral: ve 3D světě 1970 (jezdí všechny druhy vozidel), na 2D mapě první rok
 // Nová hra: nejdřív druh hry, jeho volby až na další obrazovce (aby seznam nebyl dlouhý).
 function showNewGame() {
   show('Nová hra', [
     ['Příběh <small>' + (flat ? 'jen ve 3D světě' : 'úkoly, velké stavby a historie na mapě Československa') + '</small>', () => showStory(), flat],   // úkoly a velké stavby (story.js)
-    ['Volná hra <small>vlastní firma od roku ' + START_YEAR + ', krajinu si vybereš</small>', () => showFreeGame()],
+    ['Volná hra <small>vlastní firma, rok i krajinu si vybereš</small>', () => showFreeGame()],
     ...(TEST_MENU || lab() ? [['🧪 Testovací svět', () => showTestWorld()]] : []),
     ...(window.BT_LAB ? [BACK_HOME] : flat ? [['🚂 2D mapa s 3D modely', () => { location.href = new URL('../lab/', import.meta.url).href; }]] : []),   // adresa podle umístění tohoto souboru, ne podle otevřené stránky (z lab/ by vedla na lab/lab/ = 404)
     ['‹ Zpět', state.bankrupt ? showBankrupt : showMain, false, 'quiet'],
@@ -131,6 +131,9 @@ function showFreeGame() {
     ...(newGame.map ? [] : [pick('Velikost mapy', 'size', MENU_SIZES.map(s => [s, sizeName(s)]), sizeNote), pick('Krajina', 'terrain', names(TERRAINS)), pick('Voda', 'water', names(WATER_COUNTS)), pick('Města', 'towns', names(TOWN_COUNTS))]),
     pick('Průmysl', 'industry', names(INDUSTRY_COUNTS)), pick('Obtížnost', 'diff', names(LEVELS), levelNote), pick('Konkurence', 'rivals', names(RIVAL_LEVELS)),
   ], 'Začít hru', () => { const o = choice(); if (flat) handlers.onNew(o); else go3d('nova&' + new URLSearchParams(o), ['▶ Začít tuhle hru na 2D mapě', () => { setFlat(true); handlers.onNew(o); }]); });
+  // rok začátku je v záhlaví (další řádek tabulky by se na telefon nevešel): klepnutím se střídá
+  const years = [START_YEAR, ...TEST_YEARS.slice(1)], y = h('button', '', 'rok'), write = () => { y.textContent = 'Rok ' + newGame.year + ' ▸'; };
+  y.addEventListener('click', () => { newGame.year = years[(years.indexOf(newGame.year) + 1) % years.length]; write(); }); write(); const head = el('menu').querySelector('.setup .head'); head.insertBefore(y, head.lastChild);
 }
 // Příběh: vždy celé Československo, bez soupeřů a s lehkou obtížností. Další období se odemkne, až hráč dohraje předchozí (gamelist.js, played).
 const PERIODS = [['1', '1918 – 1938', 'První republika', 'Rozjeď firmu a pomoz postavit velké stavby.'], ['2', '1938 – 1949', 'Válka a obnova', 'Udrž města zásobená v těžkých letech.'], ['3', '1949 – 1968', 'Velké stavby', 'Huť, nová města a přehrady.']];

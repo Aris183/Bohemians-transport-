@@ -14,7 +14,7 @@ import { SAND } from './config.js';
 import { canGrow, plotCost, plotsAround } from './sandpit.js';
 import { weatherInfo } from './weather.js';
 import { initDepotUI, cloneRow, buildDepot, closeNew, refreshNew, depotSigOf } from './depotui.js';
-import { priceOf, AIR_YEAR, POWER_YEAR, EXPORT, HELI, RENEW, BIG_AIRPORT_YEAR, isAirport, WIRE_YEAR, DAY_TICKS, econ, COST, DEMOLISH_COST, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode, INDUSTRY_TYPES } from './config.js';
+import { priceOf, AIR_YEAR, POWER_YEAR, EXPORT, HELI, RENEW, BIG_AIRPORT_YEAR, ONEWAY_YEAR, isAirport, WIRE_YEAR, DAY_TICKS, econ, COST, DEMOLISH_COST, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode, INDUSTRY_TYPES } from './config.js';
 import { wagonsOn } from './import.js';
 import { state } from './state.js';
 import { stationIcon, toolIcon, signalIcon } from './icons.js';
@@ -246,10 +246,11 @@ function showToolName() { const t = el('tbh'), k = sigOpen ? 'signal' : stGroup 
 // Zapne nástroj key (null = vypne). Klepnutí na už zapnutý nástroj ho vypne (to řeší volající).
 const POWER_TOOL = { wire: 'Trolej', subst: 'Měnírnu', pline: 'Vedení', exportSub: 'Hraniční rozvodnu', wind: 'Větrnou elektrárnu', solar: 'Solární elektrárnu', store: 'Úložiště' };
 // Od kterého roku jde nástroj použít a proč (stavba bez použitelného vozidla by hráči byla k ničemu); platí pro 2D i 3D. Rok je podle nabídky v eras.js.
-const YEARS = { airport: AIR_YEAR, airportBig: BIG_AIRPORT_YEAR, heliport: HELI.year, exportSub: EXPORT.year, wire: WIRE_YEAR, subst: WIRE_YEAR, pline: POWER_YEAR };
+const YEARS = { airport: AIR_YEAR, airportBig: BIG_AIRPORT_YEAR, heliport: HELI.year, exportSub: EXPORT.year, wire: WIRE_YEAR, subst: WIRE_YEAR, pline: POWER_YEAR, oneway: ONEWAY_YEAR };
 const firstName = f => { const l = VEHICLES.filter(f).sort((a, b) => a.from - b.from)[0]; return l ? l.name : ''; };
 export const lockedTill = key => { const y = YEARS[key] || (RENEW[key] ? RENEW[key].year : 0); return currentYear() < y ? y : 0; };   // 0 = nástroj už jde použít
 const LOCK_WHY = {
+  oneway: () => '⛔ Jednosměrku půjde stavět až <b>od roku ' + ONEWAY_YEAR + '</b>. Dřív se u nás jednosměrné ulice nenařizovaly.',
   airport: () => '✈️ Letiště půjde stavět až <b>od roku ' + AIR_YEAR + '</b>. Letadla se ještě neprodávají, první bude ' + firstName(v => v.kind === 'plane') + '.',
   airportBig: () => '🛫 Velké letiště půjde stavět až <b>od roku ' + BIG_AIRPORT_YEAR + '</b> (tehdy začala létat Praha-Ruzyně).',
   heliport: () => '🚁 Heliport půjde stavět až <b>od roku ' + HELI.year + '</b>. Vrtulníky se ještě neprodávají, první bude československý ' + firstName(v => v.kind === 'heli') + '.',

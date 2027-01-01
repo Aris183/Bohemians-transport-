@@ -11,10 +11,10 @@ import { CROP_U, cropGLSL } from './crops.js';
 import { FACES, FACE_M } from './facade.js';
 import { NIGHT, nightCode } from './nightkind.js';
 
-const NAMES = ['plain', 'grass', 'forest', 'sand', 'field', 'road', 'asphalt', 'track', 'concrete', 'stone', 'roof', 'plaster', 'wood', 'brick', 'gravel', 'sheet', 'corn', 'dirtroad', 'cross', 'pane', ...FACES, 'gravroad', 'gravcross', 'asfroad', 'asfcross', 'cobroad', 'cobcross'];
+const NAMES = ['plain', 'grass', 'forest', 'sand', 'field', 'road', 'asphalt', 'track', 'concrete', 'stone', 'roof', 'plaster', 'wood', 'brick', 'gravel', 'sheet', 'corn', 'dirtroad', 'cross', 'pane', ...FACES, 'gravroad', 'gravcross', 'asfroad', 'asfcross', 'cobroad', 'cobcross', 'padgrav', 'padcob'];
 export const LAY = Object.fromEntries(NAMES.map((n, i) => [n, i]));
 //                    plain grass forest sand field road asph track conc stone roof plast wood brick gravel sheet corn dirt cross pane (okno staveb, vypadá jako plain, v noci svítí)
-export const LAY_M = [4,    12,   12,    12,  12,   12,  8,   6,    6,   5,    4,   6,    3,   3,    8,     4,    12,  12,  8.4,  1, ...FACES.map(() => 6), 12, 8.4, 12, 8.4, 12, 8.4];   // kolik metrů zabere jeden vzor
+export const LAY_M = [4,    12,   12,    12,  12,   12,  8,   6,    6,   5,    4,   6,    3,   3,    8,     4,    12,  12,  8.4,  1, ...FACES.map(() => 6), 12, 8.4, 12, 8.4, 12, 8.4, 3, 5];   // kolik metrů zabere jeden vzor
 const S = 256;
 
 function rng(s) { return () => (s = (s * 48271) % 2147483647) / 2147483647; }
@@ -43,6 +43,7 @@ const M = {   // u = vodorovně (0 až S), v = svisle
   gravroad(g, r) { gravroad(g, r, false); }, gravcross(g, r) { gravroad(g, r, true); },
   asfroad(g, r) { asfroad(g, r, false); }, asfcross(g, r) { asfroad(g, r, true); },
   cobroad(g, r) { cobroad(g, r, false); }, cobcross(g, r) { cobroad(g, r, true); },
+  padgrav(g, r) { M.gravel(g, r); }, padcob(g, r) { M.stone(g, r); },   // plochy u zastávek: vrstvy za silnicemi, takže se z nich v zimě sníh odklízí
   dirtroad(g, r) { fill(g, 205); speck(g, r, 2600, 150, 240, 4, 3, 0.4); },
   // Kolejové lože (4,2 m na šířku, 6 m podél): štěrk, pražce po 60 cm a kolejnice v rozchodu 1 435 mm.
   track(g, r) { fill(g, '#8d8478'); speck(g, r, 5200, 88, 190, 4, 4, 0.55); const mm = S / 4.2; for (let i = 0; i < 10; i++) { const v = i * S / 10 + 6; g.fillStyle = 'rgba(30,24,18,.45)'; g.fillRect(0.8 * mm - 2, v - 1, 2.6 * mm + 4, 15); g.fillStyle = ['#5a4431', '#644c37', '#523e2d'][i % 3]; g.fillRect(0.8 * mm, v, 2.6 * mm, 12); g.fillStyle = 'rgba(255,230,200,.14)'; g.fillRect(0.8 * mm, v, 2.6 * mm, 3); } for (const u of [2.1 - 0.7175, 2.1 + 0.7175]) { g.fillStyle = 'rgba(25,18,12,.55)'; g.fillRect(u * mm - 5, 0, 10, S); g.fillStyle = '#7a5a44'; g.fillRect(u * mm - 3.5, 0, 7, S); g.fillStyle = '#d3d6da'; g.fillRect(u * mm - 1.8, 0, 3.6, S); } },

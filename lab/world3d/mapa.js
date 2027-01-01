@@ -8,7 +8,7 @@ import { tileColor } from '../../src/minimap.js';
 import { realMap, spotOf } from '../../src/cesko.js';
 import { S3, keepView } from './main.js';
 import { M } from './land.js';
-import { filter, filtered, activeCargo, plants, townList, kinds, cargos, sources, targets, links, goods, stock, served, role, kindIcon, kindCol, kindName, cargoIcon, up, FROM, TO } from './mapdata.js';
+import { filter, filtered, activeCargo, plants, townList, kinds, cargos, sources, targets, links, goods, stock, served, role, kindIcon, kindCol, kindName, cargoIcon, up, FROM, TO, spots, spotKinds, spotName, spotText } from './mapdata.js';
 import { initLabels, labelsFrame, hideLabels, relabel } from './labels.js';
 import { initStopLabels, stopLabelsFrame, hideStopLabels } from './stoplabels.js';
 
@@ -56,10 +56,12 @@ function draw(t) {
   g.fillStyle = '#ffffff'; for (const q of state.trucks) if (q.out) g.fillRect(U(q.x, q.y) - 1, V(q.x, q.y) - 1, 2, 2);
   const c = activeCargo(), all = plants().map(p => ({ p, how: role(p) })), lit = all.filter(q => q.how !== 'dim'), fair = 0.26 * Math.sqrt(W * H / (state.real ? 5 : 2) * zoom * zoom / Math.max(1, lit.length)), tiny = fair < 4.5, r = tiny ? clamp(fair, 2, 3.5) : Math.round(clamp(fair, 7, 12)), towns = townList(), toTown = c && CARGO[c].to === 'town', taken = []; dots = [];
   for (const { p, how } of all) if (how === 'dim') { const u = U(p.x, p.y), v = V(p.x, p.y); g.globalAlpha = 0.6; g.fillStyle = kindCol(p.key); g.beginPath(); g.arc(u, v, 3, 0, 7); g.fill(); g.globalAlpha = 1; dots.push({ p, u, v, r: 5 }); }
-  const L = c ? links(c) : []; if (sel && !sel.town) { const q = goods(sel); if (!c) for (const o of [...q.out, ...q.need]) if (o.link) L.push(o.link); }   // spojnice: vybrané zboží, jinak jen podnik, na který hráč klepl
+  const L = c ? links(c) : []; if (sel && !sel.town && !sel.spot) { const q = goods(sel); if (!c) for (const o of [...q.out, ...q.need]) if (o.link) L.push(o.link); }   // spojnice: vybrané zboží, jinak jen podnik, na který hráč klepl
   for (const [w, col] of [[5, 'rgba(10,18,16,.7)'], [2.5, '#ffe9a8']]) { g.lineWidth = w; g.strokeStyle = col; g.beginPath(); for (const l of L) { g.moveTo(U(l.a.x, l.a.y), V(l.a.x, l.a.y)); g.lineTo(U(l.b.x, l.b.y), V(l.b.x, l.b.y)); } g.stroke(); }
   const near = new Set(L.map(l => l.b)), far = p => c && !near.has(p); if (toTown) for (const p of towns) if (far(p)) put(p, 'to', r * 0.65); for (const q of lit) if (q.how === 'to' && far(q.p)) put(q.p, 'to', r * 0.65);   // cíle, které k žádnému zdroji nejsou nejblíž, jsou menší
   if (toTown) for (const p of towns) if (!far(p)) put(p, 'to', r); for (const q of lit) if (q.how !== 'to' || !far(q.p)) put(q.p, q.how, r);
+  // hrady a rozhledny: v záložce Zboží je nekreslit, vypnutý druh jako malou tečku
+  if (!c) for (const p of spots()) { const u = U(p.x, p.y), v = V(p.x, p.y); if (filter().off.includes(p.key)) { g.globalAlpha = 0.6; g.fillStyle = kindCol(p.key); g.beginPath(); g.arc(u, v, 3, 0, 7); g.fill(); g.globalAlpha = 1; dots.push({ p, u, v, r: 5 }); } else { put(p, 'on', r); dots.push({ p, u, v, r: Math.max(5, r) }); } }
   function put(p, how, r) {   // na velké mapě je zdálky na ikony málo místa: jen barevné tečky, ikony se objeví po přiblížení
     if (tiny) { const u = U(p.x, p.y), v = V(p.x, p.y); if (u < 0 || v < 0 || u > W || v > H) return; g.fillStyle = how === 'from' ? FROM : how === 'to' ? TO : kindCol(p.key); g.strokeStyle = DARK; g.lineWidth = 1; g.beginPath(); g.arc(u, v, r, 0, 7); g.fill(); g.stroke(); dots.push({ p, u, v, r: r + 1 }); return; }
     const s = sprite(p.town ? 'town' : p.key, how, r = Math.round(r)), u = U(p.x, p.y), v = V(p.x, p.y); if (u < -20 || v < -20 || u > W + 20 || v > H + 20) return; g.drawImage(s, u - s.R, v - s.R, s.width / dpr, s.height / dpr); taken.push([u - r, v - r, u + r, v + r]); dots.push({ p, u, v, r: r + 2 }); }
@@ -73,7 +75,7 @@ function draw(t) {
 // ---------- postranní filtr ----------
 function change() { keepView(); fill(); relabel(); drawn = 0; mark(); }
 function fill() {
-  const F = filter(), box = el('mapList'), c = activeCargo(), rows = F.tab === 'kinds' ? kinds().map(([key, n]) => ['k', key, !F.off.includes(key), kindCol(key), kindIcon(key), n, kindName(key)]) : cargos().map(q => ['c', q, q === c, '#f2cf6a', cargoIcon(q), '<span class="f">↑' + sources(q).length + '</span> <span class="o">↓' + targets(q).length + '</span>', up(CARGO[q].name)]);
+  const F = filter(), box = el('mapList'), c = activeCargo(), rows = F.tab === 'kinds' ? [...kinds(), ...spotKinds()].map(([key, n]) => ['k', key, !F.off.includes(key), kindCol(key), kindIcon(key), n, kindName(key)]) : cargos().map(q => ['c', q, q === c, '#f2cf6a', cargoIcon(q), '<span class="f">↑' + sources(q).length + '</span> <span class="o">↓' + targets(q).length + '</span>', up(CARGO[q].name)]);
   const html = rows.map(([a, key, on, col, icon, n, name]) => '<button data-' + a + '="' + key + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" style="--c:' + col + '"><span class="t">' + (a === 'k' ? '<span class="d"></span>' : '') + '<i>' + icon + '</i>' + n + '</span><span class="n">' + name + '</span></button>').join('');
   if (box.dataset.h !== html) { box.dataset.h = html; box.innerHTML = html; } box.classList.toggle('cargo', F.tab === 'cargo'); for (const b of win.querySelectorAll('[data-tab]')) { b.classList.toggle('on', b.dataset.tab === F.tab); b.setAttribute('aria-pressed', b.dataset.tab === F.tab); }
   el('mapAll').hidden = el('mapNone').hidden = F.tab !== 'kinds'; el('mapClr').hidden = F.tab === 'kinds'; el('mapLab').classList.toggle('on', F.labels); el('mapLab').textContent = 'Popisky ' + (F.labels ? '✓' : '✕'); card();
@@ -82,7 +84,7 @@ const placeText = p => p.town ? '<b>' + p.m.name + '</b>' : industryName(p.m);
 function card() {   // dole: vybraný podnik a co kam vozit, jinak krátká rada
   const F = filter(), c = activeCargo(), e = el('mapCard'); let html = '', tip = true;
   if (sel) {
-    tip = false; if (sel.town) html = '<b>🏘️ ' + sel.m.name + '</b> · ' + Math.round(sel.m.pop).toLocaleString('cs-CZ') + ' obyvatel<br>Bere: ' + cargos().filter(q => CARGO[q].to === 'town').map(q => cargoIcon(q) + ' ' + CARGO[q].name).join(', ');
+    tip = false; if (sel.spot) html = '<b>' + kindIcon(sel.key) + ' ' + spotName(sel.m) + '</b><br>' + up(spotText(sel.m)); else if (sel.town) html = '<b>🏘️ ' + sel.m.name + '</b> · ' + Math.round(sel.m.pop).toLocaleString('cs-CZ') + ' obyvatel<br>Bere: ' + cargos().filter(q => CARGO[q].to === 'town').map(q => cargoIcon(q) + ' ' + CARGO[q].name).join(', ');
     else { const q = goods(sel), n = o => stock(sel, o.c) === undefined ? '' : ' (sklad ' + Math.floor(stock(sel, o.c)) + ')', far = o => o.link ? placeText(o.link.b) + ' ' + o.link.d + ' polí' : '<u>není na mapě</u>';
       html = '<b>' + kindIcon(sel.key) + ' ' + industryName(sel.m) + '</b> · ' + (served(sel) ? '<em>✓ má zastávku</em>' : '<u>bez zastávky</u>') + (q.out.length ? '<br><span class="f">⬆ Odvézt:</span> ' + q.out.map(o => CARGO[o.c].name + n(o) + ' → ' + far(o)).join('; ') : '') + (q.need.length ? '<br><span class="o">⬇ Přivézt:</span> ' + q.need.map(o => CARGO[o.c].name + n(o) + ' ← ' + far(o)).join('; ') : ''); }
     html = '<div>' + html + '</div><button data-a="go">👁<br>Ukázat</button>';
@@ -114,13 +116,13 @@ function bind() {
   win.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; b.blur(); const F = filter(), d = b.dataset;
     if (d.k) F.off = F.off.includes(d.k) ? F.off.filter(q => q !== d.k) : [...F.off, d.k]; else if (d.c) { F.cargo = activeCargo() === d.c ? null : d.c; sel = null; } else if (d.tab) { F.tab = d.tab; sel = null; el('mapList').scrollTop = 0; }
-    else if (b.id === 'mapAll') F.off = []; else if (b.id === 'mapNone') F.off = kinds().map(q => q[0]); else if (b.id === 'mapClr') { F.cargo = null; sel = null; } else if (b.id === 'mapLab') F.labels = !F.labels; else if (d.a === 'go' || b.id === 'mapX') return toggleMap(false); else return scale(b.id === 'mapIn' ? 1.6 : 1 / 1.6); change();
+    else if (b.id === 'mapAll') F.off = []; else if (b.id === 'mapNone') F.off = [...kinds(), ...spotKinds()].map(q => q[0]); else if (b.id === 'mapClr') { F.cargo = null; sel = null; } else if (b.id === 'mapLab') F.labels = !F.labels; else if (d.a === 'go' || b.id === 'mapX') return toggleMap(false); else return scale(b.id === 'mapIn' ? 1.6 : 1 / 1.6); change();
   });
   addEventListener('keydown', e => { if (!open) return; if (e.key === 'Escape') toggleMap(false); e.stopImmediatePropagation(); }, true);   // na počítači: Esc zavře mapu a klávesy zatím nehýbou kamerou
 }
 export function mapFrame(t) {
   if (!open) { labelsFrame(t); stopLabelsFrame(t); if (t - drawn > 1000) { drawn = t; mark(); } return; }
-  if (t - drawn < 100) return; if (sel && !sel.town && !(state.inds[sel.key] || []).includes(sel.m)) { sel = null; card(); } drawn = t; if (sel) sel = (sel.town ? townList() : plants()).find(p => p.m === sel.m) || null; draw(t);
+  if (t - drawn < 100) return; if (sel && !sel.town && !sel.spot && !(state.inds[sel.key] || []).includes(sel.m)) { sel = null; card(); } drawn = t; if (sel) sel = (sel.town ? townList() : sel.spot ? spots() : plants()).find(p => p.m === sel.m) || null; draw(t);
 }
 export function initMap() {
   win = document.createElement('div'); win.id = 'mapa'; win.hidden = true; win.setAttribute('role', 'dialog'); win.setAttribute('aria-label', 'Přehledová mapa');

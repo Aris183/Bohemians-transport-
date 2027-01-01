@@ -26,6 +26,8 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Živější města (0.276):** sídliště `estates.js` a `panels3d.js`, zahrady `yard3d.js`, podloubí `arcade.js`, čekající lidé `people3d.js`, dobytek `beasts.js`, tvary `loft.js`, test `smoke-vzhled2.js`.
 - **Vlajky z obou stran a stěny Špalíčku (0.290):** *hotovo*.
 - **Silnice podle doby (0.291):** *hotovo* (štěrk a dlažba do 1927, asfalt od 1928, čáry od 1961; 3D svět). *Plány:* aleje podél silnic.
+- **Zastávky a jednosměrky podle doby, hrady a rozhledny ve filtru mapy (0.292):** *hotovo*. *Ke zvážení:* směrové značky místo šipek na štěrku.
+- **Volba roku ve Volné hře, jednosměrky od roku 1929, balkony paneláků se sušáky (0.293):** *hotovo*.
 - **Tempo času 18 minut (0.289):** *hotovo*, přání hráče (mezi 12 a 24 minutami); pomalé tempo je 24 minut.
 - **Přehledné úkoly a klidnější čas (0.275):** `TEMPOS` v `config.js` (rok 24 nebo 36 minut), `show3d.js`, `tally.js`, test `smoke-ukoly2.js`, měření `measure-story.js`.
 - **Přehledná horní lišta (0.274):** `topbar.js`, `weatherwin.js`, `fleetlist.js`, `moneyui.js`, `vehyear.js`, `director.js`, `src/lista.css`, test `smoke-lista.js`.
