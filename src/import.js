@@ -8,7 +8,7 @@ import { inMap, rawCorners, setBuilding, rectDist, stW, stH } from './world.js';
 import { neighbour } from './power.js';
 import { takesFuel, plantTitle } from './nuclear.js';
 
-const S = SIZE[B.BORDER], STEPS = 360 * DAY_TICKS;   // S = strana nádraží v polích, STEPS = kolikrát za rok běží výroba
+const S = SIZE[B.BORDER], steps = () => 360 * DAY_TICKS;   // S = strana nádraží v polích, steps = kolikrát za rok běží výroba
 // Odběratelé dováženého paliva: jaderné elektrárny, které už palivo berou (rok před spuštěním a dál).
 const buyers = () => state.inds.nuclear.filter(takesFuel);
 // Ruda ze zahraničí: těžba železné rudy u nás skončila (IRON_END), vozí se z hranice do hutí. Doly, které na mapě stojí, těží dál.
@@ -80,9 +80,9 @@ export function importStep() {
   if (state.inds.border.length < (mapSide() >= IMPORT.twoFrom ? 2 : 1) && (!state.inds.border.length || state.day % 30 === 0)) placeBorders();
   state.inds.border.forEach(m => {
     if (!railNear(m)) return;   // bez nádraží u hranice se nic neobjednává
-    if (ore) { m.of = (m.of || 0) + IMPORT.ore / STEPS; const k = Math.min(Math.floor(m.of), IMPORT.oreMax - (m.ore || 0)); m.ore = (m.ore || 0) + Math.max(0, k); m.of = Math.min(1, m.of - Math.max(0, k)); if (k > 0) { m.oreIn = (m.oreIn || 0) + k; state.hudDirty = true; } }
+    if (ore) { m.of = (m.of || 0) + IMPORT.ore / 2 / 360; const k = Math.min(Math.floor(m.of), IMPORT.oreMax - (m.ore || 0)); m.ore = (m.ore || 0) + Math.max(0, k); m.of = Math.min(1, m.of - Math.max(0, k)); if (k > 0) { m.oreIn = (m.oreIn || 0) + k; state.hudDirty = true; } }
     if (!fuel) return;
-    m.frac += IMPORT.perYear / STEPS; const k = Math.min(Math.floor(m.frac), IMPORT.stock - m.fuel); m.frac = Math.min(1, m.frac - Math.max(0, k));
+    m.frac += IMPORT.perYear / steps(); const k = Math.min(Math.floor(m.frac), IMPORT.stock - m.fuel); m.frac = Math.min(1, m.frac - Math.max(0, k));
     if (k > 0) { m.fuel += k; m.mined += k; state.hudDirty = true; }
   });
 }
@@ -90,7 +90,7 @@ export function importStep() {
 // ---- texty panelů ----
 const waitText = m => [buyers().length && m.fuel + ' ks paliva' + (m.fuel >= IMPORT.stock ? ' (plný sklad)' : ''), oreAbroad() && (m.ore || 0) + ' ks rudy' + (m.ore >= IMPORT.oreMax ? ' (plný sklad)' : '')].filter(Boolean).join(', ') || 'nic';
 export const borderInfo = m => ({ title: 'Hraniční nádraží', lines: [
-  '<b>Za hranicí:</b> ' + borderLand(m), '<b>Dováží:</b> ' + [buyers().length && 'jaderné palivo, ' + IMPORT.perYear + ' ks za rok', oreAbroad() && 'železnou rudu, ' + IMPORT.ore + ' ks za rok'].filter(Boolean).join(' a ') + ', jen vlakem',
+  '<b>Za hranicí:</b> ' + borderLand(m), '<b>Dováží:</b> ' + [buyers().length && 'jaderné palivo, ' + IMPORT.perYear + ' ks za rok', oreAbroad() && 'železnou rudu, ' + IMPORT.ore * DAY_TICKS / 2 + ' ks za rok'].filter(Boolean).join(' a ') + ', jen vlakem',
   railNear(m) ? '<b>Čeká na odvoz:</b> ' + waitText(m) : '<b>Nic nového nepřijíždí:</b> do ' + nearOf(m) + ' polí postav nádraží a doveď k němu kolej. Čeká tu ' + waitText(m) + '.',
   '<b>Dovezeno celkem:</b> ' + (m.mined ? m.mined + ' ks paliva' : '') + (m.mined && m.oreIn ? ', ' : '') + (m.oreIn ? m.oreIn + ' ks rudy' : '') + (m.mined || m.oreIn ? '' : 'nic')] });
 export const importStationLines = near => [

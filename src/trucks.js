@@ -42,7 +42,8 @@ import { pickStand, fullTiles, inYard, busyAt, besideFree, PER_TILE } from './st
 import { stopTiles } from './world.js';
 import { onward, uTurnWaits } from './turnaround.js';
 import { townReach, townById } from './passengers.js';
-import { castleArrived } from './castles.js';
+import { castleArrived, castleWalk } from './castles.js';
+import { tally } from './tally.js';
 import { cityArrive, cityBoard, cityBus, cityLoad, cityProblem } from './mhd.js';
 import { isStopWord } from './stopname.js';
 import { noteTown } from './growth.js';
@@ -74,7 +75,7 @@ const toGas = (cargo, st) => cargo === 'wood' && !state.asCo && !!woodDepot(st) 
 const sinkAt = (cargo, st) => {
   if (cargo === 'grain' || cargo === 'water') { const l = SINK[cargo].flatMap(D => state.inds[D[0]].filter(q => isNearOf(q, D[1], st)).map(q => [q, D])); return l.sort((a, b) => a[0][cargo] - b[0][cargo])[0] || null; }   // víc odběratelů u jedné zastávky (mlýn a pivovar): dostane ten, kdo má míň
   for (const D of SINK[cargo] || []) { const m = state.inds[D[0]].find(q => isNearOf(q, D[1], st)); if (m) return [m, D]; } return null; };   // odběratel nákladu u zastávky st
-const deliver = (cargo, st, n) => { if (toGas(cargo, st)) return gasGet(n); const f = sinkAt(cargo, st); if (f) { f[0].n += n; f[0][f[1][2]] = (f[0][f[1][2]] || 0) + n; } };
+const deliver = (cargo, st, n) => { if (toGas(cargo, st)) return gasGet(n); const f = sinkAt(cargo, st); if (f) { tally(cargo, f[1][0], n); f[0].n += n; f[0][f[1][2]] = (f[0][f[1][2]] || 0) + n; } };
 // Kolik zboží cargo ještě přijme příjemce u zastávky st (vodojem a huť mají omezený sklad; ostatní podniky berou vše).
 export const SINK_MAX = { tower: TOWER_STOCK_MAX, smelter: SMELTER_STOCK_MAX, brewery: BEER.input, hopyard: BEER.waterMax, nuclear: p => fuelCap(p) };   // vodojem, huť a jaderná elektrárna mají omezený sklad vstupu; ostatní podniky berou vše
 const sinkRoom = (cargo, st) => { if (!SINK[cargo] || toGas(cargo, st)) return Infinity; const f = sinkAt(cargo, st); if (!f) return 0; const max = SINK_MAX[f[1][0]], cap = typeof max === 'function' ? max(f[0]) : max; return cap === undefined ? Infinity : Math.max(0, cap - f[0][f[1][2]]); };
@@ -264,7 +265,7 @@ export function dailyTrucks() {
     k.cond = Math.max(0, (k.cond ?? 100) - rule.wear * f);
     const bad = 1 - k.cond / 100;
     if (!k.broken && k.v > 0 && Math.random() < rule.chance * bad * bad * f) {
-      k.broken = BREAKDOWN_DAYS * 20; k.breaks = (k.breaks || 0) + 1;   // 20 kroků auta = 1 den při ×1
+      k.broken = BREAKDOWN_DAYS * 20; k.breaks = (k.breaks || 0) + 1;   // 20 kroků auta = 1 s při ×1
       if (!k.co) pop(k, '🔧 porucha!', '#ffb35c'); state.hudDirty = true;
     }
   });
@@ -528,7 +529,7 @@ function busAtStop(k, st, other) {
         if (gain) pop(k, '+' + gain + ' ' + czk(), f < 1 ? '#f0d35a' : undefined);
         state.money += gain; book(mail ? 'mail' : 'pax', gain); k.earned = (k.earned || 0) + gain;
         k.lastTrip = { n: k.load, gain, days: Math.round(days * 10) / 10, pct: Math.round(f * 100) };
-        k.carried = (k.carried || 0) + k.load; if (k.dest < 0) castleArrived(k.dest, k.load); else noteTown(stationTown(st), isMail(k) ? 'mail' : 'pax', k.load);   // město dostalo návštěvníky (obsluha → růst)
+        k.carried = (k.carried || 0) + k.load; if (k.dest < 0) castleArrived(k.dest, k.load); else { noteTown(stationTown(st), isMail(k) ? 'mail' : 'pax', k.load); if (!isMail(k)) castleWalk(st, k.load); }   // město dostalo návštěvníky (obsluha → růst)
       }
       k.load = inside; state.hudDirty = true;   // komu trasa jeho město už neobsluhuje, vystoupí bez placení
     }
@@ -595,7 +596,7 @@ function railUnload(k, w, st) {
   if (w.cargo === 'pax' || w.cargo === 'mail') {
     const dist = stDist(st, w.board || st), days = (w.trip || 0) / 20, ontime = PAX_ONTIME_DAYS + dist / PAX_ONTIME_SPEED, f = Math.max(PAX_MIN_FACTOR, Math.min(1, ontime / Math.max(days, 0.01)));
     gain = Math.round(n * (w.cargo === 'mail' ? RATE.mailBase + RATE.mailTile * dist : RATE.paxBase + RATE.paxTile * dist) * f * (n && w.cargo === 'pax' ? subRide(townAt(w.board), stationTown(st), orderTowns(k), true) : 1));
-    if (stationTown(st) < 0) castleArrived(stationTown(st), n); else noteTown(stationTown(st), w.cargo, n); k.carried = (k.carried || 0) + n;
+    if (stationTown(st) < 0) castleArrived(stationTown(st), n); else { noteTown(stationTown(st), w.cargo, n); if (w.cargo === 'pax') castleWalk(st, n); } k.carried = (k.carried || 0) + n;
   } else {
     const a = stationById(w.src), dist = a ? stDist(a, st) : 30;   // od zastávky, kde se vagón nakládal
     gain = Math.round(n * RATE[RATE_KEY[w.cargo] || w.cargo] * FREIGHT_DIST(dist));

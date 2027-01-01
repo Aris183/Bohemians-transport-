@@ -1,56 +1,60 @@
 // Příběh ve 3D světě: tlačítko 📖, okno s úkoly, úvod a závěr kapitoly a oznámení o splnění. Pravidla a texty jsou v src/story.js, stavby v src/sites.js.
 import { czk } from '../../src/currency.js';
 import { notify, state } from '../../src/state.js';
-import { ACTIVE, CHAPTERS, allTasks, canGoOn, chapter, goOn, gift, GUIDE, MAX_SKIP, activeTasks, chapterEnd, daysLeft, endTold, events, firstLook, hasGift, inGame, isDone, isMissed, isSkipped, looked, nextLater, progress, reward, skipTask, storyOn, tellEnd } from '../../src/story.js';
+import { ACTIVE, CHAPTERS, allTasks, canGoOn, chapter, goOn, gift, GUIDE, MAX_SKIP, activeTasks, chapterEnd, dateText, endDay, endTold, givenDay, placeOf, wayOf, events, firstLook, hasGift, inGame, isDone, isMissed, isSkipped, looked, nextLater, progress, reward, skipTask, storyOn, tellEnd } from '../../src/story.js';
 import { storyGame } from '../../src/sites.js';
-import { OFFERS, bonus, doneLines, fares, later, legs, offers, pairOffer, putOff, subEvents, title, waiting } from '../../src/subsidy.js';
+import { OFFERS, subsOn, bonus, doneLines, fares, later, legs, offers, pairOffer, putOff, subEvents, title, waiting } from '../../src/subsidy.js';
 import { currentYear } from '../../src/trucks.js';
 import { vehicleById } from '../../src/eras.js';
 import { markPlayed } from '../../src/gamelist.js';
 import { el, open, close } from './ui.js';
 import { view } from './main.js';
 import { riding } from './ride.js';
+import { hideRoute, showRoute } from './show3d.js';
+import { closePanels } from './ops.js';
 
-let show = () => {}, noted = '', sig = '', held = false, toastT = 0, old = false, subs = false;   // held = hru zastavil úvod nebo závěr; old = v okně jsou vidět splněné úkoly
-const TITLE = '📖 Úkoly', num = n => Math.round(n).toLocaleString('cs-CZ'), quote = t => GUIDE + ': „' + t + '“';
-const time = d => { const y = Math.floor(d / 360), m = Math.floor(d % 360 / 30); return [y && y + (y === 1 ? ' rok' : ' roky'), m && m + (m === 1 ? ' měsíc' : m < 5 ? ' měsíce' : ' měsíců')].filter(Boolean).join(' a ') || d + ' dní'; };
+let noted = '', sig = '', held = false, toastT = 0, tab = '', infos = new Set();   // held = hru zastavil úvod nebo závěr; tab = '' příběh, 'subs' dotace, 'old' splněné; infos = úkoly s rozbalenou nápovědou ⓘ
+const TITLE = '📖 Úkoly', num = n => Math.round(n).toLocaleString('cs-CZ'), quote = t => GUIDE + ': „' + t + '“', money = n => num(n) + ' ' + czk();
 const button = (text, fn, cls) => { const b = document.createElement('button'); b.textContent = text; if (cls) b.className = cls; b.onclick = () => { b.blur(); fn(); }; return b; };
+const go = (title, legs) => { close(); closePanels(); showRoute(title, legs); };
+// Termín: od kdy, do kdy a kolik dní zbývá.
+const term = (from, to) => { const left = to === null ? null : Math.max(0, Math.ceil(to - state.day)); return '<small class="when' + (left === null ? ' free' : left <= 180 ? ' hurry' : '') + '">📅 ' + (left === null ? 'od ' : '') + dateText(from ?? state.day) + (left === null ? ' · bez termínu' : ' – ' + dateText(to) + ' · zbývá <b>' + num(left) + ' dní</b>') + '</small>'; };
+const legText = l => '<div class="leg">' + l.icon + ' <b>' + l.what + '</b>' + (l.need ? ' <i>' + num(l.n) + '/' + num(l.need) + (l.n >= l.need ? ' ✓' : '') + '</i>' : '') + '<span>' + l.a.name + ' → ' + (l.any ? 'třeba ' : '') + l.b.name + ' · ' + l.d + ' polí</span></div>';
+const barOf = part => '<i class="bar"><u style="width:' + Math.round(part * 100) + '%"></u></i>';
+// Jeden úkol nebo dotace = nízký řádek: vlevo texty, vpravo odměna a tlačítka.
+function line(cls, head, html, pay, bs) { const c = document.createElement('div'), t = document.createElement('div'), r = document.createElement('div'); c.className = 'task ' + cls; t.className = 'txt'; t.innerHTML = '<b>' + head + '</b>' + html; r.className = 'act'; if (pay) r.innerHTML = '<em>+' + pay + '</em>'; r.append(...bs); c.append(t, r); return c; }
+export const showTask = t => { const l = wayOf(t), p = placeOf(t); return l.length ? go(t.icon + ' ' + t.name, l) : p ? go(t.icon + ' ' + t.name, [{ icon: t.icon, what: '', a: { ...p, name: p.name || t.name } }]) : openStory(); };
 function card(t) {
-  const done = isDone(t), skip = isSkipped(t), miss = isMissed(t), c = document.createElement('div'), left = daysLeft(t), p = done || skip || miss ? null : progress(t); c.className = 'task' + (done ? ' done' : '');
-  c.innerHTML = '<b>' + (done ? '✅' : skip ? '⏭️' : miss ? '⌛' : t.icon) + ' ' + t.name + '</b><p>' + (done ? t.after : skip ? 'Přeskočeno.' : miss ? 'Termín utekl, dostavěli to jiní. ' + t.after : t.ask()) + '</p>' + (p ? '<i class="bar"><u style="width:' + Math.round(p.part * 100) + '%"></u></i><small>' + num(p.n) + ' z ' + num(p.need) + ' ' + p.unit + ' · odměna ' + num(reward(t)) + ' ' + czk() + '</small>' + (left === null ? '' : '<small class="' + (left <= 180 ? 'hurry' : '') + '">⏳ zbývá ' + time(left) + '</small>') : '');
-  if (p) {
-    const at = t.place(), r = document.createElement('div'); r.className = 'two'; if (at) r.append(button('📍 Ukázat', () => { close(); show(at.x + 0.5, at.y + 0.5); }));
-    const A = t.act && t.act(); if (A) c.append(button(A.text + ' ' + czk(), () => { notify(A.run()); openStory(); }));
-    const s = button('Přeskočit', () => { if (s.dataset.sure) { skipTask(t); openStory(); } else { s.dataset.sure = 1; s.textContent = 'Opravdu?'; } }, 'dim'); r.append(s); c.append(r);
-  }
-  return c;
+  const done = isDone(t), skip = isSkipped(t), miss = isMissed(t); if (done || skip || miss) return line('done', (done ? '✅ ' : skip ? '⏭️ ' : '⌛ ') + t.name, '<p>' + (skip ? 'Přeskočeno.' : miss ? 'Termín utekl, dostavěli to jiní.' : t.after) + '</p>', '', []);
+  const p = progress(t), l = wayOf(t), bs = [], A = t.act && t.act(), open = infos.has(t.id); if (l.length || placeOf(t)) bs.push(button('📍 Ukázat', () => showTask(t)));
+  if (A) bs.push(button(A.text + ' ' + czk(), () => { notify(A.run()); openStory(); })); if (t.tip) bs.push(button('ⓘ', () => { open ? infos.delete(t.id) : infos.add(t.id); openStory(true); }, 'dim'));
+  const s = button('⏭', () => { if (s.dataset.sure) { skipTask(t); openStory(); } else { s.dataset.sure = 1; s.textContent = 'Přeskočit?'; } }, 'dim'); s.setAttribute('aria-label', 'Přeskočit'); bs.push(s);
+  return line('', t.icon + ' ' + t.name + (l.some(q => q.need) ? '' : ' <i>' + num(p.n) + ' z ' + num(p.need) + ' ' + p.unit + '</i>'), '<p>' + (t.why || t.ask()) + (open ? ' ' + t.tip : '') + '</p>' + l.map(q => legText(t.any ? { ...q, what: q.what + ', třeba' } : q)).join('') + barOf(p.part) + term(givenDay(t), endDay(t)), money(reward(t)), bs);
 }
 // Dotace na skutečné tratě a malá nabídka spojit dvě města (src/subsidy.js)
-function subBody(w) {
-  const box = document.createElement('div'), P = pairOffer(), L = offers(), N = later(); box.className = 'tasks';
-  const add = (cls, html, ...bs) => { const c = document.createElement('div'); c.className = 'task ' + cls; c.innerHTML = html; if (bs.length) { const r = document.createElement('div'); r.className = 'two'; r.append(...bs); c.append(r); } box.append(c); }, go = t => button('📍 Ukázat', () => { close(); show(t.x + 0.5, t.y + 0.5); });
-  for (const l of L) { const g = legs(l), n = g.filter(q => q.done).length, next = g.find(q => !q.done); add('sub', '<b>🚂 ' + title(l) + '</b><p>' + (g.length > 1 ? 'Skutečná trať, úsek po úseku. Teď spoj vlakem <b>' + next.a.name + '</b> a <b>' + next.b.name + '</b>.' : 'Spoj obě města vlakem s cestujícími.') + '</p><i class="bar"><u style="width:' + Math.round(n / g.length * 100) + '%"></u></i><small>' + n + ' z ' + g.length + (g.length > 4 ? ' úseků' : g.length > 1 ? ' úseky' : ' úsek') + ' · za úsek ' + num(next.pay) + ' ' + czk() + ' · za celou trať ' + num(bonus(l)) + ' ' + czk() + '</small>', go(next.a), ...(waiting() > OFFERS ? [button('Jiná', () => { putOff(l); openStory(true); }, 'dim')] : [])); }
-  if (P) add('sub', '<b>🚌 ' + P.a.name + ' – ' + P.b.name + '</b><p>Spoj města autobusem nebo vlakem. Rok pak máš dvojnásobné jízdné.</p><small>odměna ' + num(P.pay) + ' ' + czk() + '</small><small class="' + (P.left <= 180 ? 'hurry' : '') + '">⏳ zbývá ' + time(P.left) + '</small>', go(P.b));
-  if (N) add('wait', '<b>⏳ Rok ' + N.from + '</b><p>Tehdy se nabídne nová trať ' + title(N) + '.</p>');
-  for (const q of fares()) add('done', '<b>💰 ' + q.name + '</b><p>Dvojnásobné jízdné ještě ' + time(q.left) + '.</p>');
-  for (const l of doneLines()) add('done', '<b>✅ ' + title(l) + '</b><p>' + l.after + '</p>');
-  if (!box.children.length) add('done', '<b>🏁 Všechno spojeno</b><p>Dotace ti nemám za co dát.</p>');
-  w.append(box, foot());
+const two = (a, b, icon, what) => [{ icon, what, a: { x: a.x, y: a.y, name: a.name }, b: { x: b.x, y: b.y, name: b.name }, d: Math.abs(a.x - b.x) + Math.abs(a.y - b.y) }];
+function subRows(box) {
+  const P = pairOffer(), L = offers(), N = later();
+  if (P) box.append(line('sub', '🚌 ' + P.a.name + ' → ' + P.b.name, '<p>Spoj města autobusem nebo vlakem. Pak rok dvojnásobné jízdné.</p>' + term(P.from, P.till), money(P.pay), [button('📍 Ukázat', () => go('Dotace', two(P.a, P.b, '🚌', 'autobus nebo vlak')))]));
+  for (const l of L) { const g = legs(l), n = g.filter(q => q.done).length, next = g.find(q => !q.done); box.append(line('sub', '🚂 ' + title(l) + ' <i>' + n + '/' + g.length + '</i>', '<p>Teď osobním vlakem <b>' + next.a.name + ' → ' + next.b.name + '</b>. Za celou trať ' + money(bonus(l)) + '.</p>' + barOf(n / g.length) + '<small class="when">📅 bez termínu</small>', money(next.pay), [button('📍 Ukázat', () => go('Dotace: ' + title(l), two(next.a, next.b, '🚂', 'osobní vlak'))), ...(waiting() > OFFERS ? [button('⟳ Jiná', () => { putOff(l); openStory(true); }, 'dim')] : [])])); }
+  for (const q of fares()) box.append(line('done', '💰 ' + q.name, '<p>Dvojnásobné jízdné.</p>' + term(q.from, q.till), '', [button('📍 Ukázat', () => go('Dvojnásobné jízdné', two(q.a, q.b, '💰', '')))]));
+  if (N) box.append(line('wait', '⏳ Rok ' + N.from, '<p>Nová trať ' + title(N) + '.</p>', '', []));
+  for (const l of doneLines()) box.append(line('done', '✅ ' + title(l), '<p>' + l.after + '</p>', '', []));
+  if (!box.children.length) box.append(line('wait', '📭 Teď žádná dotace', '<p>' + (state.stations.some(s => !s.co) ? 'Další nabídka přijde do dvou měsíců.' : 'První nabídka přijde, až postavíš zastávku ve městě.') + '</p>', '', []));
 }
-const foot = () => {
-  const all = inGame(), ready = all.filter(isDone).length, r = document.createElement('div'), mode = subs ? 'subs' : old ? 'old' : '', tab = (m, text) => { if (m !== mode) r.append(button(text, () => { subs = m === 'subs'; old = m === 'old'; openStory(true); })); };
-  r.className = 'two end'; r.append(button('▶ Do hry', close, 'main')); tab('', '📖 Úkoly'); if (storyGame()) tab('subs', '🚂 Dotace'); tab('old', '✅ Splněné ' + ready + '/' + all.length); return r;
-};
+function storyRows(box) {
+  const all = inGame(), list = tab === 'old' ? all.filter(t => isDone(t) || isSkipped(t) || isMissed(t)).reverse() : activeTasks(); list.forEach(t => box.append(card(t))); const n = nextLater();
+  if (tab === 'old') { if (!list.length) box.append(line('wait', '📭 Zatím nic', '', '', [])); return; }
+  if (list.filter(t => !t.site).length < ACTIVE && n) box.append(line('wait', '⏳ Rok ' + n.from, '<p>Další úkol: ' + n.name + '.</p>', '', []));
+  if (!list.length && !n) box.append(line('done', '🏁 ' + (chapter() === 2 && !chapterEnd() ? 'Zatím všechno splněno' : 'Všechno splněno'), '<p>' + (chapter() === 2 ? chapterEnd() ? 'Příběh je u konce. Hraj dál, jak chceš.' : 'Kapitola se uzavře v listopadu 1949.' : chapterEnd() ? 'Hraj dál, jak chceš.' : 'Kapitola se uzavře 28. října 1938.') + '</p>', '', canGoOn() ? [button('▶ 2. kapitola', () => { goOn(); close(); })] : []));
+}
 function body(w) {
-  if (subs) return subBody(w);
-  const all = inGame(), box = document.createElement('div'); box.className = 'tasks'; const list = old ? all.filter(t => isDone(t) || isSkipped(t) || isMissed(t)).reverse() : activeTasks(); list.forEach(t => box.append(card(t)));
-  if (old && !list.length) box.innerHTML = '<p>Zatím nic. První úkol tě čeká.</p>'; const n = nextLater();
-  if (!old && list.filter(t => !t.site).length < ACTIVE && n) { const c = document.createElement('div'); c.className = 'task wait'; c.innerHTML = '<b>⏳ Rok ' + n.from + '</b><p>Tehdy přijde další úkol: ' + n.name + '. Zatím rozšiřuj firmu, nebo zrychli čas.</p>'; box.append(c); }
-  if (!old && !list.length && !n) { const c = document.createElement('div'); c.className = 'task done'; c.innerHTML = chapter() === 2 ? chapterEnd() ? '<b>🏁 Všechno splněno</b><p>Příběh je u konce. Firma je tvoje, hraj dál, jak chceš.</p>' : '<b>🏁 Zatím všechno splněno</b><p>Kapitolu uzavřeme v listopadu 1949. Hraj dál, nebo zrychli čas.</p>' : chapterEnd() ? '<b>🏁 Všechno splněno</b><p>Firma je tvoje, hraj dál, jak chceš. Druhou kapitolu můžeš začít i v menu: Nová hra → Příběh.</p>' : '<b>🏁 Všechno splněno</b><p>Dobrá práce! Kapitolu uzavřeme 28. října 1938, na dvacáté výročí republiky.</p>'; if (canGoOn()) { const r = document.createElement('div'); r.className = 'two'; r.append(button('▶ Začít 2. kapitolu', () => { goOn(); close(); })); c.append(r); } box.append(c); }
-  w.append(box, foot());
+  const h = document.createElement('div'), all = storyOn() ? inGame() : [], box = document.createElement('div'); w.classList.add('jobs'); w.querySelector('h2').remove(); h.className = 'tabs'; box.className = 'tasks';
+  const t = (k, text) => h.append(button(text, () => { tab = k; openStory(true); }, k === tab ? 'on' : '')); if (storyOn()) t('', '📖 Příběh'); if (subsOn()) t('subs', '🚂 Dotace'); if (storyOn()) t('old', '✅ ' + all.filter(isDone).length + '/' + all.length);
+  const x = button('✕', close, 'x'); x.setAttribute('aria-label', 'Zavřít'); h.append(x); w.append(h, box); if (tab === 'subs') subRows(box); else storyRows(box);
 }
-const says = () => subs ? quote('Kde jezdil vlak doopravdy, tam ti stát přidá na koleje.') : activeTasks().length ? quote('Je rok ' + currentYear() + '. ' + (activeTasks().some(t => daysLeft(t) !== null) ? 'Stavba má termín, ostatní počká.' : chapter() === 2 ? 'Lidé se na nás spoléhají.' : 'Nic nespěchá, práce na tebe počká.') + '') : quote('Dobrá práce. Na chvíli si sedni.');
-export function openStory(keep) { if (!storyOn()) return; if (!keep) old = subs = false; looked(); sig = ''; open(TITLE, says(), body); }
+// Okno Úkoly. keep = zůstat na otevřené záložce, jinak se otevře zadaná (where) nebo příběh; bez příběhu jsou jen dotace.
+export function openStory(keep, where = '') { if (!storyOn() && !subsOn()) return; if (!keep) tab = where; if (!storyOn()) tab = 'subs'; else looked(); sig = ''; hideRoute(); open(TITLE, '', body); }
 
 // Úvod a závěr zastaví hru, dokud je hráč nezavře.
 function hold(title, paint) { if (!state.paused) { state.paused = true; held = true; } open(title, '', paint); }
@@ -65,21 +69,23 @@ function finale() {
   tellEnd(); const all = inGame(), n = all.filter(isDone).length, car = vehicleById(gift()), two = chapter() === 2;
   hold('🏁 Konec kapitoly', w => page(w, two ? 1945 : 1938, CHAPTERS[chapter()] + ' je za námi', 'rok ' + currentYear(), '<p>Splněno <b>' + n + ' z ' + all.length + '</b> úkolů, vozidel ' + state.trucks.filter(k => !k.fun && !k.co).length + ', v pokladně ' + num(state.money) + ' ' + czk() + '.</p><p>' + (hasGift() ? '🚗 V garáži stojí odměna: <b>' + car.name + '</b>. ' + (state.firm.hq ? 'Klepni na sídlo a projeď se.' : 'Postav si sídlo a projeď se.') : 'Vzácné auto je za kapitolu s nejvýš ' + MAX_SKIP + ' nesplněnými úkoly.') + '</p><p>' + quote(two ? 'Přečkali jsme tmu i nedostatek a pomohli zemi zase na nohy. Teď si sednu na lavičku a budu se dívat, jak ti to jede.' : 'V září 1938 přišel Mnichov a republika ztratila pohraničí. Přicházejí těžká léta.' + (canGoOn() ? ' Pojedeš dál se mnou?' : '')) + '</p>', canGoOn() ? '▶ Pokračovat 2. kapitolou' : '▶ Hrát dál', () => { goOn(); close(); }, canGoOn() && ['Hrát dál bez ní', close]));
 }
-// Oznámení nahoře: splněný úkol, odměna, kousek historie. Klepnutí otevře úkoly.
+// Oznámení nahoře: splněný úkol, nabídka, zpráva. Klepnutí ukáže místa na mapě (a když žádná nemá, otevře okno), křížek ho zavře.
+let told = null; const hush = () => { el('storyN').hidden = true; clearTimeout(toastT); toastT = 0; };
 function toast(e) {
-  const b = el('storyN'), [head, side, text] = e.head ? [(e.pay ? '🚂 ' : '📨 ') + e.head, e.pay ? '+' + num(e.pay) + ' ' + czk() : '', e.text] : e.start ? ['🏗️ Začíná stavba: ' + e.t.name, '', e.t.ask() + ' Termín: ' + time(daysLeft(e.t) || 0) + '.'] : e.soon ? ['⏳ ' + e.t.name, '', 'Do termínu zbývá půl roku. ' + e.t.ask()] : e.miss ? ['⌛ ' + e.t.name, '', 'Termín utekl a dostavěli to jiní. Stavba stojí, ale odměna je pryč.'] : ['✅ ' + e.t.name, '+' + num(e.pay) + ' ' + czk(), e.t.after];
-  b.innerHTML = '<b>' + head + (side ? ' <i>' + side + '</i>' : '') + '</b><small>' + text + '</small>'; b.className = e.miss ? 'miss' : e.start || e.soon || e.head && !e.pay ? 'site' : ''; b.hidden = false; b.classList.remove('in'); void b.offsetWidth; b.classList.add('in'); clearTimeout(toastT); toastT = setTimeout(() => { b.hidden = true; toastT = 0; }, 11000);
+  const b = el('storyN'), t = e.t, [head, side, text] = e.head ? [(e.pay ? '🚂 ' : '📨 ') + e.head, e.pay ? '+' + money(e.pay) : '', e.text] : e.start ? ['🏗️ ' + t.name, '', t.ask() + ' Do ' + dateText(endDay(t)) + '.'] : e.soon ? ['⏳ ' + t.name, '', 'Zbývá 180 dní.'] : e.miss ? ['⌛ ' + t.name, '', 'Termín utekl, dostavěli to jiní.'] : ['✅ ' + t.name, '+' + money(e.pay), t.after];
+  told = e; b.firstChild.innerHTML = '<b>' + head + (side ? ' <i>' + side + '</i>' : '') + '</b><small>' + text + '</small>'; b.className = e.miss ? 'miss' : e.start || e.soon || e.head && !e.pay ? 'site' : ''; b.hidden = false; b.classList.remove('in'); void b.offsetWidth; b.classList.add('in'); clearTimeout(toastT); toastT = setTimeout(hush, 9000);
 }
-// Volá se po kroku hry: tlačítko je jen ve hře s příběhem, tečka hlásí novinku. Otevřené okno se samo obnoví.
+function tellMore() { const e = told; hush(); if (!e || riding()) return; if (e.a && e.b) go(e.head, two(e.a, e.b, '🚌', 'autobus nebo vlak')); else if (e.t && (e.start || e.soon)) showTask(e.t); else openStory(false, e.head && !e.t && !storyOn() || e.head && e.pay ? 'subs' : ''); }
+// Volá se po kroku hry: tlačítko je ve hře s příběhem nebo s dotacemi, tečka hlásí novinku. Otevřené okno se samo obnoví, oznámení počká, až se okno zavře.
 export function storyTick() {
-  const on = storyOn() && view.ready, b = el('storyB'); if (b.hidden === on) b.hidden = !on; if (!on) { events.length = subEvents.length = 0; el('storyN').hidden = true; return; }
-  events.push(...subEvents.splice(0)); const busy = !el('ov').hidden; if (held && !busy) { held = false; state.paused = false; } if (events.length) b.classList.add('new'); else if (firstLook()) b.classList.add('new');
-  if (events.length && !toastT) toast(events.shift());
+  const on = (storyOn() || subsOn()) && view.ready, b = el('storyB'), icon = storyOn() ? '📖' : '🚂'; if (b.hidden === on) b.hidden = !on; if (!on) { events.length = subEvents.length = 0; hush(); return; } if (b.textContent !== icon) b.textContent = icon;
+  events.push(...subEvents.splice(0)); const busy = !el('ov').hidden; if (held && !busy) { held = false; state.paused = false; } if (events.length || storyOn() && firstLook()) b.classList.add('new');
+  if (events.length && !toastT && !busy) toast(events.shift());
   if (storyGame()) { const k = chapter() + (chapterEnd() ? '!' : ''); if (k !== noted) { noted = k; if (chapter() === 2) markPlayed(1); if (chapterEnd()) markPlayed(chapter()); } }   // dohrané období jde příště v menu přeskočit
-  if (!busy && !riding()) { if (storyGame() && firstLook()) return intro(); if (chapterEnd() && !endTold() && !toastT) return finale(); }
-  const w = el('ov').firstChild; if (!busy || !w || w.dataset.t !== TITLE) return; b.classList.remove('new'); const s = subs + JSON.stringify(state.firm.subs || 0) + allTasks().map(t => isDone(t) + ':' + isSkipped(t) + isMissed(t)).join() + activeTasks().map(t => progress(t).n + '/' + Math.floor((daysLeft(t) || 0) / 30)).join(); if (s === sig) return; const first = !sig; sig = s; if (!first && !w.querySelector('[data-sure]')) { openStory(true); sig = s; }
+  if (!busy && !riding() && storyOn()) { if (storyGame() && firstLook()) return intro(); if (chapterEnd() && !endTold() && !toastT) return finale(); }
+  const w = el('ov').firstChild; if (!busy || !w || w.dataset.t !== TITLE) return; b.classList.remove('new'); const s = tab + JSON.stringify(state.firm.subs || 0) + (storyOn() ? allTasks().map(t => isDone(t) + ':' + isSkipped(t) + isMissed(t)).join() + activeTasks().map(t => progress(t).n).join() : '') + Math.floor(state.day / 5); if (s === sig) return; const first = !sig; sig = s; if (!first && !w.querySelector('[data-sure]')) { openStory(true); sig = s; }
 }
-export function initStory(see) {
-  show = see; const b = document.createElement('button'), n = document.createElement('button'); b.id = 'storyB'; b.hidden = true; b.textContent = '📖'; b.setAttribute('aria-label', 'Úkoly'); b.onclick = () => { b.blur(); b.classList.remove('new'); openStory(); };
-  n.id = 'storyN'; n.hidden = true; n.onclick = () => { n.hidden = true; if (!riding()) openStory(); }; document.body.append(b, n);
+export function initStory() {
+  const b = document.createElement('button'), n = document.createElement('div'); b.id = 'storyB'; b.hidden = true; b.textContent = '📖'; b.setAttribute('aria-label', 'Úkoly'); b.onclick = () => { b.blur(); b.classList.remove('new'); openStory(); };
+  n.id = 'storyN'; n.hidden = true; const x = button('✕', hush, 'x'); x.setAttribute('aria-label', 'Zavřít'); n.append(button('', tellMore, 'say'), x); document.body.append(b, n);
 }

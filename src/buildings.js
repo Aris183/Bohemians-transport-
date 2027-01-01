@@ -1085,7 +1085,7 @@ function commitPlant(tiles) {
   tiles.forEach(t => { if (plantOk(t) && money >= COST.plant) { money -= COST.plant; state.regrow.push({ x: t.x, y: t.y, t: REGROW_DAYS }); n++; } });
   if (!n) return 'Tady se stromy sázet nedají (jen na volnou trávu) nebo chybí peníze.';
   const last = tiles[tiles.length - 1]; spend(n * COST.plant, last.x, last.y);
-  return 'Vysazeno <b>' + n + '</b> stromků za ' + n * COST.plant + ' ' + czk() + ', dospějí za ' + REGROW_DAYS / DAY_TICKS + ' dní.';
+  return 'Vysazeno <b>' + n + '</b> stromků za ' + n * COST.plant + ' ' + czk() + ', dospějí za ' + Math.round(REGROW_DAYS / DAY_TICKS) + ' dní.';
 }
 // Zasypání vody (nástroj Zasypat vodu v Krajině): z vody je rovná tráva ve výšce 0, na které jde stavět. Pod mostem to nejde.
 const fillOk = t => inMap(t.x, t.y) && !(laneAt(t.x, t.y) && !isLock(t.x, t.y)) && state.map[t.y][t.x] === T.WATER && !state.bridge[t.y][t.x] && !state.bld[t.y][t.x] && !dockOf(t.x, t.y) && !state.trucks.some(k => k.ship && k.out && Math.abs(k.x - t.x) < 1.5 && Math.abs(k.y - t.y) < 1.5);

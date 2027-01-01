@@ -53,7 +53,7 @@ export function chargeStep(k, part) {
   if (!k.recharge) return;
   if (k.load > 0 && isPax(k)) k.trip = (k.trip || 0) + 20;   // cestující na nabíječce čekají a cesta se jim prodlužuje
   k.stall = got > 0.01 ? 0 : (k.stall || 0) + 1;
-  if (k.bat < 1 && k.stall <= EV.patience * DAY_TICKS) return;
+  if (k.bat < 1 && k.stall <= EV.patience * 2) return;
   if (k.bat < 1) k.skipChg = state.day + 15;                 // proud dlouho nejde: jede dál s tím, co má
   k.recharge = false; dispatchTruck(k);
 }

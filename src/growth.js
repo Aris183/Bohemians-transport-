@@ -13,6 +13,7 @@ import { rivalGrow, rivalTownLines } from './rivals.js';
 import { monthlyRating } from './rating.js';
 import { keptFree, suchdolMonth } from './suchdol.js';
 import { siteGet } from './sites.js';
+import { tally } from './tally.js';
 import { fundStep, monthlyTowns } from './townwork.js';
 
 const inGroup = g => NEEDS.filter(n => n.group === g.id && n.on);
@@ -21,7 +22,7 @@ const groups = () => GROWTH_GROUPS.filter(g => inGroup(g).length);
 export function noteTown(id, need, n) {
   const t = state.towns.find(x => x.id === id); if (!t || !(n > 0)) return;
   if (state.asCo) { n *= rivalGrow(); if (!n) return; if (need === 'pax') t.rv = (t.rv || 0) + n; t.got = t.got || {}; t.got[need] = (t.got[need] || 0) + n; return; }   // odvezl to soupeř: město roste jen podle obtížnosti konkurence
-  t.got = t.got || {}; t.got[need] = (t.got[need] || 0) + n; siteGet(t.name, need, n); warGet(t.name, need, n);   // i na stavbu příběhu (sites.js)
+  t.got = t.got || {}; t.got[need] = (t.got[need] || 0) + n; siteGet(t.name, need, n); warGet(t.name, need, n); tally(need, 'town', n);   // i na stavbu příběhu (sites.js)
 }
 // Kolik se potřeby dodalo v poslední době: tento měsíc + díl dřívějších měsíců (t.last se každý měsíc zmenšuje, takže stav neblikne).
 export const amountOf = (t, need) => ((t.got || {})[need] || 0) + GROWTH_DECAY * ((t.last || {})[need] || 0);

@@ -124,7 +124,7 @@ export const modeHelp = () => ({
   level: 'Táhni jedním prstem: vytyčíš <b>obdélník</b>, který se srovná na výšku pole, kde jsi začal (' + COST.terra + ' ' + czk() + ' za roh). Mapu posouváš <b>dvěma prsty</b>.',
   dig: 'Táhni <b>obdélník</b> od břehu do země: každé pole (' + COST.dig + ' ' + czk() + ') se vykope a zalije vodou. Musí navazovat na vodu. Vyšší břeh se přitom stáhne k hladině, ' + COST.terra + ' ' + czk() + ' za roh.',
   fill: 'Táhni <b>obdélník</b> přes vodu: každé pole (' + COST.fill + ' ' + czk() + ') se zasype a vznikne z něj rovná tráva, na které jde stavět. Pod mostem to nejde.',
-  plant: 'Táhni <b>obdélník</b> přes volnou trávu: na každém poli (' + COST.plant + ' ' + czk() + ') vyroste po ' + REGROW_DAYS / DAY_TICKS + ' dnech les. Nesází se na silnice, koleje, budovy a vodu.',
+  plant: 'Táhni <b>obdélník</b> přes volnou trávu: na každém poli (' + COST.plant + ' ' + czk() + ') vyroste po ' + Math.round(REGROW_DAYS / DAY_TICKS) + ' dnech les. Nesází se na silnice, koleje, budovy a vodu.',
   bulldoze: 'Klepni na zastávku nebo depo, nebo <b>táhni obdélník</b> přes les (' + DEMOLISH_COST.forest + ' ' + czk() + '), silnice, koleje a mosty: zbourá se všechno v označené ploše (budovy tahem ne). <b>Ulice města</b> klepnutím po jednom poli, nebo rovným tahem začatým na ulici: ' + DEMOLISH_COST.street + ' ' + czk() + ' za pole a horší hodnocení u města. Mapu posouváš <b>dvěma prsty</b>.',
 });
 let menu = 'main';
@@ -229,7 +229,7 @@ function drawInfo() {
   if (ik && !INDUSTRY_TYPES[ik].fixed) {   // vylepšení podniku, výsadba lesa, nová šachta
     const m = state.inds[ik].find(q => q.x === state.infoSel.x && q.y === state.infoSel.y), row = h('div', '', 'full');
     if (m && (m.lv || 1) < INDUSTRY_LEVELS.length) row.appendChild(btn('⬆ Vylepšit (' + upgradeCost(m).toLocaleString('cs-CZ') + ' ' + czk() + ')', () => { say(upgradeIndustry(state.infoSel) || 'Vylepšeno!'); refreshHud(); showInfo(); }, 'ok'));
-    if (ib === B.LUMBER) row.appendChild(btn('🌲 Vysadit les (' + COST.plant + ' ' + czk() + '/pole)', () => { say(plantForest(state.infoSel) || 'Vysazeno, stromky dospějí za ' + REGROW_DAYS / DAY_TICKS + ' dní.'); refreshHud(); showInfo(); }));
+    if (ib === B.LUMBER) row.appendChild(btn('🌲 Vysadit les (' + COST.plant + ' ' + czk() + '/pole)', () => { say(plantForest(state.infoSel) || 'Vysazeno, stromky dospějí za ' + Math.round(REGROW_DAYS / DAY_TICKS) + ' dní.'); refreshHud(); showInfo(); }));
     if (ib === B.COAL) row.appendChild(btn('⛏ Nová šachta +' + SHAFT_RESERVE * ((m && m.lv) || 1) + ' (' + shaftCost().toLocaleString('cs-CZ') + ' ' + czk() + ')', () => { say(digShaft(state.infoSel) || 'Nová šachta hotová, zásoba se doplnila.'); refreshHud(); showInfo(); }));
     bp.appendChild(row); if (ib === B.SANDPIT && m) plotRows(m, bp);
   }
@@ -422,7 +422,7 @@ function truckDetails(k) {
       (k.air || k.heli ? '' : wearRule().wear ? ' · <small>servis sám pod ' + SERVICE_AT + ' % (' + COST.service + ' ' + czk() + ')</small>' : ' · <small>poruchy vypnuté</small>')),
     'Ujeto ' + Math.round(k.odo || 0) + ' polí · provoz ' + Math.round(r.truck * (k.air || k.heli || k.ship ? modelOf(k).run || 4 : (modelOf(k) || {}).run || 1)) + ' ' + czk() + '/měs.' + (r.perTile ? ' + ' + (Math.round(r.perTile * ((modelOf(k) || {}).tile || 1) * 10) / 10).toLocaleString('cs-CZ') + ' ' + czk() + '/pole' : '') + ' (tento měsíc ' + truckMonthCost(k) + ' ' + czk() + ')' + (!isTrain(k) && !k.air && !k.heli && weatherInfo().slow > 0 ? '<br>❄️ Sníh na silnici: o <b>' + weatherInfo().slow + ' %</b> pomaleji' : ''),
     (k.ship ? 'Vydělala' : isBus(k) || isTrain(k) ? 'Vydělal' : 'Vydělalo') + ' <b>' + (k.earned || 0) + ' ' + czk() + '</b> · provoz a servis celkem ' + (k.costs || 0) + ' ' + czk() + (k.m1 === undefined ? '' : ' · minulý měsíc <b' + (k.m1 < 0 ? ' class="neg"' : '') + '>' + (k.m1 > 0 ? '+' : '') + k.m1 + ' ' + czk() + '</b>') +
-      (isPax(k) ? (k.ship ? '<br>Převezla ' : '<br>Převezl ') + (k.carried || 0) + (isMail(k) ? ' ks pošty' : ' lidí') + (k.lastTrip ? ' · poslední jízda: ' + k.lastTrip.n + (isMail(k) ? ' ks, ' : ' lidí, ') + k.lastTrip.days + ' d., ' + k.lastTrip.gain + ' ' + czk() + ' (' + k.lastTrip.pct + ' % ceny)' : '') : ''),
+      (isPax(k) ? (k.ship ? '<br>Převezla ' : '<br>Převezl ') + (k.carried || 0) + (isMail(k) ? ' ks pošty' : ' lidí') + (k.lastTrip ? ' · poslední jízda: ' + k.lastTrip.n + (isMail(k) ? ' ks, ' : ' lidí, ') + Math.round(k.lastTrip.days / DAY_TICKS * 10) / 10 + ' d., ' + k.lastTrip.gain + ' ' + czk() + ' (' + k.lastTrip.pct + ' % ceny)' : '') : ''),
   ].join('<br>');
 }
 // Typ vozidla do nadpisu a seznamu, např. „ · Praga L“; auto z garáže ho má rovnou jako jméno.

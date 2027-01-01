@@ -4,7 +4,7 @@
 // Zboží nikdy nevzniká dvakrát: podnik ho odkládá ze svého skladu (u skladu, který běžná auta hned odvezou, z nové výroby), takže na ně zbude o tolik míň. Odběratel ho při vykládce dostane jako od běžného auta. Zrušená zakázka ho vrátí.
 // Vyvážení: odměna je BONUS × to, co by za tutéž cestu dostalo běžné auto. Auto, které hráč řídí, zatím nevydělává na své trase, rozjetá může být jen jedna zakázka a víc zboží, než podnik vyrobí, se odvézt nedá.
 import { czk } from './currency.js';
-import { B, CARGO, RATE, FREIGHT_DIST, SIZE, INDUSTRY_TYPES, bldH } from './config.js';
+import { DAY_TICKS, B, CARGO, RATE, FREIGHT_DIST, SIZE, INDUSTRY_TYPES, bldH } from './config.js';
 import { state, notify } from './state.js';
 import { bfs } from './pathfinding.js';
 import { isPassable, inMap, rectDist } from './world.js';
@@ -12,6 +12,7 @@ import { SOURCE, SINK, RATE_KEY, SINK_MAX, topSource, isNearOf, stationById, isT
 import { canFree } from './drive.js';
 import { hasLoadStop, forestNear } from './production.js';
 import { noteTown } from './growth.js';
+import { tally } from './tally.js';
 import { book } from './finance.js';
 import { playSound } from './wreck.js';
 
@@ -60,7 +61,7 @@ export function jobOffers(k) {
     if (o.road !== road) continue;
     if (out.length >= OFFERS || tries >= TRIES) break; if (o.done || (used[o.c] || 0) > pass) continue; const a = spot(o.from, o.m), b = o.t === 'town' ? spotAt(o.q.x, o.q.y) : spotOf(o.t, o.q); if (!a || !b) { o.done = true; continue; }
     const d = Math.abs(a.x - b.x) + Math.abs(a.y - b.y); o.done = true; if (d < MIN_D) continue; tries++; const p = bfs(a.x, a.y, (x, y) => x === b.x && y === b.y, false); if (!p) continue; used[o.c] = (used[o.c] || 0) + 1;
-    const day = modelOf(k).speed * 40, go = Math.abs(a.x - at.x) + Math.abs(a.y - at.y);   // polí za den
+    const day = modelOf(k).speed * 20 * DAY_TICKS, go = Math.abs(a.x - at.x) + Math.abs(a.y - at.y);   // polí za den
     out.push({ c: o.c, n: o.n, road, a: { ...a, t: o.from, i: o.m.x, j: o.m.y }, b: { ...b, t: o.t, ...(o.t === 'town' ? { id: o.q.id } : { i: o.q.x, j: o.q.y }) }, d, limit: Math.ceil((go * 1.3 + p.length) / day * SLOW + SPARE), pay: Math.round(o.n * RATE[RATE_KEY[o.c] || o.c] * FREIGHT_DIST(d) * BONUS) });
   }
   return out.sort((a, b) => b.road - a.road || b.pay - a.pay);   // road = auto k podniku dojede, jinak musí hráč nejdřív postavit silnici
@@ -98,7 +99,7 @@ export function jobStep(k) {
   if (!k.drive || k.v > 0 || k.dead || !atSpot(k)) { J.t = 0; return; } if (++J.t < J.n * TICKS) return;
   if (!J.got) { if (!canClear(k)) { J.t = -1; notify('📦 Auto veze náklad, který nejde vrátit. Nejdřív ho dovez, pak se vrať pro zakázku.'); return; } clearLoad(k); J.got = J.n; J.dmg = 0; J.t = 0; state.pops.push({ x: k.x, y: k.y, t: 0, text: '📦 ' + J.n + ' ks', color: '#9fd3ff' }); playSound('door'); state.hudDirty = state.redraw = true; return; }
   const q = jobPay(J), f = J.b.t === 'town' ? townOf(J.b) : plant(J.b); if (!f) { dropJob(k); notify('📦 Odběratel zakázky už neexistuje, zboží se vrátilo.'); return; }
-  if (J.b.t === 'town') noteTown(f.id, J.c, J.n); else { const s = sinkField(J.c, J.b.t); f.n = (f.n || 0) + J.n; f[s] = (f[s] || 0) + J.n; }
+  if (J.b.t === 'town') noteTown(f.id, J.c, J.n); else { const s = sinkField(J.c, J.b.t); f.n = (f.n || 0) + J.n; f[s] = (f[s] || 0) + J.n; tally(J.c, J.b.t, J.n); }
   state.money += q.pay; book('jobs', q.pay); k.earned = (k.earned || 0) + q.pay; state.pops.push({ x: k.x, y: k.y, t: 0, text: '+' + q.pay + ' ' + czk() }); delete k.job; state.hudDirty = state.redraw = true;
   const why = [q.late > 0 && 'zpoždění −' + Math.max(1, Math.round(q.late * 100)) + ' %', q.hurt > 0 && 'poškození −' + Math.round(q.hurt * 100) + ' %'].filter(Boolean).join(', ');
   notify('📦 Zakázka hotová: <b>+' + q.pay.toLocaleString('cs-CZ') + ' ' + czk() + '</b>' + (why ? ' (' + why + ')' : ', včas a v pořádku') + '.');

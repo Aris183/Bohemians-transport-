@@ -75,7 +75,7 @@ const SEASON = [0.2, 0.2, 0.2, 0.6, 0.9, 1.3, 1.3, 1.3, 0.9, 0.6, 0.2, 0.2];
 export const seasonNow = () => SEASON[Math.floor((state.day % 360) / 30)];
 export const castleEra = y => y < 1930 ? 0.6 : y < 1939 ? 0.8 : y < 1946 ? 0.3 : y < 1960 ? 0.8 : y < 1990 ? 1 : 1.3;
 const yearNow = () => yearOf(state.day, state.startYear);
-export const touristsPerMonth = c => CASTLES[c.k].base * seasonNow() * castleEra(yearNow());
+export const touristsPerMonth = c => CASTLES[c.k].base * DAY_TICKS / 2 * seasonNow() * castleEra(yearNow());
 export const castleOf = (x, y, w, h, R) => { let best = null, m = Infinity; for (const c of castles()) { const d = Math.max(Math.max(0, x - (c.x + c.w - 1), c.x - (x + w - 1)), Math.max(0, y - (c.y + c.h - 1), c.y - (y + h - 1))); if (d <= R && d < m) { m = d; best = c; } } return best && { c: best, d: m }; };
 // Záznam hradu tam, kde kód čeká město (jméno, poloha); pop = 0, takže nikde nepřidá obyvatele.
 export const asPlace = c => ({ id: -c.id, name: CASTLES[c.k].name, x: c.x + (c.w >> 1), y: c.y + (c.h >> 1), pop: 0, houses: 0, castle: c });
@@ -87,6 +87,10 @@ export function castleArrived(id, n) {
   if (!c.total) notify('🏰 K hradu <b>' + CASTLES[c.k].name + '</b> přijeli první turisté. Za ' + BACK_DAYS + ' dny se budou chtít vrátit.');
   c.total = (c.total || 0) + n; c.visit += n; (c.back = c.back || []).push([Math.floor(state.day) + BACK_DAYS, n]);
 }
+// Příběh: kdo vystoupí ve vsi nebo městě do WALK polí od hradu, dojde na hrad pěšky a úkolu se počítá (c.walk). Turistickou linku ani počty návštěv to nemění.
+export const WALK = 10;
+export function castleWalk(st, n) { if (!state.firm || !state.firm.story || state.asCo || !(n > 0)) return; const c = castleOf(st.x, st.y, 1, 1, WALK); if (c) c.c.walk = (c.c.walk || 0) + n; }
+export const guests = c => (c.total || 0) + (c.walk || 0);
 // Zastávka u hradu: kdo přijel, chce po 3 dnech domů, do měst, kam odsud něco jezdí.
 export function castleHome(st, c, served, max) {
   st.pax = st.pax || {}; const to = [...served].filter(id => id > 0); for (const id of Object.keys(st.pax)) if (!served.has(+id)) delete st.pax[id]; if (!c.back || !to.length) return;

@@ -19,13 +19,14 @@ import { tripLegs, middleOf } from '../../src/route.js';
 import { S3, project } from './main.js';
 import { hint, height, showTile, message, closeWindow } from './ui.js';
 import { pickTool, openGroup, groupOpen } from './build.js';
-import { openRide } from './ride.js';
+import { openRide, riding } from './ride.js';
 import { nextSpeed, topTick } from './topbar.js';
 import { onBend } from '../../src/roadbend.js';
 import { jobKind } from '../../src/jobs.js';
 import { openJobWindow, jobHooks } from '../../src/jobui.js';
 import { dispatchTruck } from '../../src/trucks.js';
 import { initStory } from './story3.js';
+import { routeFrame, showPlace } from './show3d.js';
 import { startCar } from '../../src/garage.js';
 import { BOATS } from '../../src/cars.js';
 import { showReach, placeAt } from './place.js';
@@ -104,6 +105,7 @@ export function sync() {
 }
 const Q = { x: 0, y: 0, z: 0 };
 export function opsFrame() {
+  routeFrame(riding());
   const k = state.truckSel, r = k && k.out && S3.fleet.list.find(q => q.k === k); ring.visible = !!r; if (r) { ring.position.set(r.x, r.y + 0.6, r.z); ring.scale.setScalar(Math.max(1, S3.rig.d / 160)); }
   gapFrame(S3.rig.d);
   for (const t of tags) { project(t.x * M, groundY(t.x, t.y) + 9, t.y * M, Q); const on = Q.z < 1 && Q.x > -50 && Q.x < S3.rig.w + 50 && Q.y > 0 && Q.y < S3.rig.h + 20 && !covered(Q.x - t.w / 2, Q.y - 24, Q.x + t.w / 2, Q.y + 1); t.e.style.visibility = on ? '' : 'hidden'; if (on) t.e.style.transform = 'translate(' + Math.round(Q.x - t.w / 2) + 'px,' + Math.round(Q.y - 24) + 'px)'; }
@@ -125,7 +127,7 @@ function bankrupt(note) { const q = bankruptOffer(msg => { closeWindow(); say(ms
 export function resetOps() { endPick(false); news.length = 0; key = ''; syncUI(); sync(); }
 
 export function initOps(scene) {
-  initStory(see);
+  initStory();
   const out = k => { if (!k.out) { const m = dispatchTruck(k); if (!k.out) return m || 'Auto teď nemůže vyjet z depa.'; } return ''; }; jobHooks({ out, ride: k => { const m = out(k); if (m) return m; closePanels(); openGroup(null); pickTool(null); openRide(k); return ''; }, show: (x, y) => { closePanels(); see(x + 0.5, y + 0.5); }, say: t => hint(t, 9) });
   initPanels({
     bar: true, speed: nextSpeed,   // okna otevírá horní lišta (topbar.js)
@@ -140,5 +142,5 @@ export function initOps(scene) {
   initGap(scene, see);
   ring = new Mesh(new RingGeometry(6.5, 8, 32).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: '#ffe27a', transparent: true, opacity: 0.9, depthTest: false, side: DoubleSide, fog: false })); ring.renderOrder = 12; ring.visible = false; scene.add(ring);
   el('px').onclick = () => { closePanels(); refreshPanels(); }; el('pickOk').onclick = () => endPick(true);
-  el('hint').addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (!g) return; const [x, y] = g.dataset.go.split(',').map(Number); see(x + 0.5, y + 0.5); if (state.hole[y][x]) openFor('hole', { x, y }); });   // zpráva s místem na mapě
+  el('hint').addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (!g) return; const [x, y] = g.dataset.go.split(',').map(Number); hint(''); showPlace(x, y); if (state.hole[y][x]) openFor('hole', { x, y }); });   // zpráva s místem na mapě
 }

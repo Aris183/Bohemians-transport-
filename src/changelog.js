@@ -2,6 +2,14 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.275', d: '1. 1. 2027', name: 'Přehledné úkoly a klidnější čas', items: [
+    '<b>Rok trvá 24 minut</b> místo dvanácti, takže stihneš stavět. Vozidla jezdí stejně rychle a za rok vydělají zhruba stejně jako dřív. Ještě pomalejší tempo je v Nastavení → Pravidla.',
+    'Příběh a <b>dotace</b> mají vlastní záložky a u každého úkolu je vidět <b>termín</b>.',
+    '<b>📍 Ukázat</b> oddálí mapu a šipkou ukáže odkud kam vozit.',
+    'Úkoly říkají <b>co</b>, ne kde: prkna do kteréhokoli města, sídlo kamkoli, na Karlštejn stačí zastávka do 10 polí od hradu.',
+    'Oznámení dotace jde zavřít křížkem a klepnutím ukáže obě města. Dotace jsou nově i mimo příběh.',
+    'Odměny v příběhu jsou menší a dotace zaplatí jen část stavby, takže je hra o něco těžší.',
+  ] },
   { v: '0.274', d: '1. 1. 2027', name: 'Přehledná horní lišta', items: [
     '<b>Pauza má vlastní tlačítko</b>, vedle ní se přepíná rychlost ×1, ×2 a ×4.',
     'Klepnutí na <b>peníze</b> otevře rovnou Finance i s půjčkou.',
