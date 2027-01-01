@@ -1,4 +1,4 @@
-// Úkoly a tempo času: názorné „Ukázat“, termíny, zvlášť příběh a dotace, oznámení s křížkem, úkoly splnitelné kdekoli, rok 24 minut se stejnými penězi za rok.
+// Úkoly a tempo času: názorné „Ukázat“, termíny, zvlášť příběh a dotace, oznámení s křížkem, úkoly splnitelné kdekoli, rok 18 minut se stejnými penězi za rok.
 // Spuštění: python3 -m http.server 8765 &   NODE_PATH=$(npm root -g) node tools/smoke-ukoly2.js [složka na snímky]
 const { chromium } = require('playwright'); const OUT = process.argv[2];
 (async () => {
@@ -12,7 +12,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
     const year = () => [C.RATE.coal, C.RATE.paxTile, C.RUNNING.medium.perTile, C.BREAKDOWNS.normal.wear].map(v => Math.round(v * C.DAY_TICKS * 50)); C.setMapSize(64); resetGame(); G.generateWorld(3, 'flat', 'few', 'many', 'mid'); E.syncPrices(); o.min = C.yearMinutes(); o.a = year(); settings.tempo = 'slow'; E.syncPrices(); o.min2 = C.yearMinutes(); o.b = year(); settings.tempo = 'normal'; E.syncPrices();
     const text = SV.gameText(), old = JSON.parse(text); delete old.yr; const res = () => s.inds.coal.map(m => m.reserve), now = res(); o.e1 = SV.loadText(text); o.same = JSON.stringify(res()) === JSON.stringify(now); o.e2 = SV.loadText(JSON.stringify(old)); o.twice = now.length > 0 && res().every((v, i) => v === now[i] * 2); return o;
   });
-  ok(r.min === 24 && r.min2 === 36, 'délka roku', r); ok(r.a.every((v, i) => Math.abs(v - r.b[i]) <= Math.max(2, v * 0.06)), 'peníze za rok se s tempem mění', [r.a, r.b]); ok(!r.e1 && !r.e2 && r.same && r.twice, 'zásoba dolu ve starší hře', r);
+  ok(r.min === 18 && r.min2 === 24, 'délka roku', r); ok(r.a.every((v, i) => Math.abs(v - r.b[i]) <= Math.max(2, v * 0.06)), 'peníze za rok se s tempem mění', [r.a, r.b]); ok(!r.e1 && !r.e2 && r.same && r.twice, 'zásoba dolu ve starší hře', r);
   // 2) příběh ve 3D: okno, termín, Ukázat se šipkou, oznámení s křížkem
   await p.goto('http://localhost:8765/lab/svet.html?nova&pribeh&terrain=cesko&diff=easy&rivals=off&kapitola=1'); await p.waitForFunction(() => window.SVET && SVET.view.ready, null, { polling: 300 }); await wait(500);
   const ev = (f, a) => p.evaluate(f, a); for (let i = 0; i < 6 && await ev(() => !document.getElementById('ov').hidden); i++) { await ev(() => { const q = [...document.querySelectorAll('#ov button')]; (q.find(x => x.className.includes('main')) || q[q.length - 1]).click(); }); await wait(250); }

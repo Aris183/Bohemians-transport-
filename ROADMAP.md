@@ -24,6 +24,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Nádražní budovy (0.278):** místo `src/nadrazi.js`, tvary `lab/world3d/nadrazi3d.js`, test `smoke-nadrazi.js`; podklady `NAVRH-hory-a-nadrazi.md`.
 - **Živé hlavní menu (0.277):** `src/menuvideo.js` přehrává `src/menu.webm`, natáčí ho `tools/smycka-menu.js`.
 - **Živější města (0.276):** sídliště `estates.js` a `panels3d.js`, zahrady `yard3d.js`, podloubí `arcade.js`, čekající lidé `people3d.js`, dobytek `beasts.js`, tvary `loft.js`, test `smoke-vzhled2.js`.
+- **Tempo času 18 minut (0.289):** *hotovo*, přání hráče (mezi 12 a 24 minutami); pomalé tempo je 24 minut.
 - **Přehledné úkoly a klidnější čas (0.275):** `TEMPOS` v `config.js` (rok 24 nebo 36 minut), `show3d.js`, `tally.js`, test `smoke-ukoly2.js`, měření `measure-story.js`.
 - **Přehledná horní lišta (0.274):** `topbar.js`, `weatherwin.js`, `fleetlist.js`, `moneyui.js`, `vehyear.js`, `director.js`, `src/lista.css`, test `smoke-lista.js`.
 - **Bójky a loděnice (0.273):** `bojky.js`, `lodenice.js`, `lodenice3d.js`, `lab/world3d/buoys3d.js`, test `smoke-bojky.js`.

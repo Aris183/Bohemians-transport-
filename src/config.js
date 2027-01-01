@@ -2,10 +2,10 @@
 // Velikost mapy (N × N polí) se volí při Nové hře; ostatní soubory čtou N a vidí vždy aktuální hodnotu.
 import { VEHICLES, vehicleById, PACE } from './eras.js';
 // ČAS: jeden herní den = DAY_TICKS ekonomických kroků (výroba, cestující, růst měst, opotřebení; jeden krok = 20 kroků vozidel = 1 s při ×1). JEDINÉ místo, kde se délka dne určuje.
-// Normální tempo: den 4 s, měsíc 2 min, rok 24 min při ×1. OpenTTD má den 2,2 s a rok 13,5 min, na telefonu ale stavba jedné trati zabere víc než půlku takového roku (měření: README, Čas).
+// Normální tempo: den 3 s, měsíc 1,5 min, rok 18 min při ×1 (přání hráče: mezi 12 a 24 minutami). OpenTTD má den 2 s a rok 12 min, na telefonu ale stavba jedné trati zabere víc než půlku takového roku (měření: README, Čas).
 // Rychlost jízdy a výroby za sekundu se tempem nemění, za delší rok tedy vozidla ujedou a podniky vyrobí víc. Aby peníze za ROK zůstaly stejné (návratnost vozidel 0,5–2 roky), je TEMPO = 2 ÷ DAY_TICKS a násobí se jím:
 // platba za každou dodávku, provoz za ujeté pole, opotřebení, poruchy a výmoly. Měsíční platby (provoz, silnice, úrok) jsou pevné. Údaje „za den“ v panelech se násobí DAY_TICKS.
-export const TEMPOS = { normal: { name: 'Normální', ticks: 4 }, slow: { name: 'Pomalé', ticks: 6 } };
+export const TEMPOS = { normal: { name: 'Normální', ticks: 3 }, slow: { name: 'Pomalé', ticks: 4 } };
 export let DAY_TICKS = TEMPOS.normal.ticks, TEMPO = 2 / DAY_TICKS;
 export function setTempo(id) { DAY_TICKS = (TEMPOS[id] || TEMPOS.normal).ticks; TEMPO = 2 / DAY_TICKS; }   // volba v Nastavení → Pravidla; jde změnit kdykoli, datum hry zůstane
 export const yearMinutes = (t = DAY_TICKS) => 360 * t / 60;   // kolik minut trvá rok při ×1

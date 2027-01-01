@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.289', d: '1. 1. 2027', name: 'Rok trvá 18 minut', items: [
+    'Čas běží o třetinu rychleji: <b>rok trvá při ×1 asi 18 minut</b> místo 24. Vozidla jezdí stejně rychle a za rok vydělají zhruba stejně.',
+    'V Nastavení → Pravidla → Tempo času jde přepnout na <b>Pomalé</b>, tedy 24 minut.',
+  ] },
   { v: '0.288', d: '1. 1. 2027', name: 'Příběh: Velké stavby mají konec', items: [
     '<b>Poslední tři úkoly kapitoly:</b> první vlak pod dráty, první motorová lokomotiva a autobus v deseti městech.',
     '<b>Nová lokomotiva ČSD 140 Bobina</b> od roku 1954. Trolej a měnírnu proto postavíš už od roku 1954, dřív to šlo až od roku 1978.',
