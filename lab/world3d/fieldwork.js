@@ -46,12 +46,18 @@ function horse(b, z, c) {
   b.beam(1.8, 1.62, z, 2.25, 2.25, z, 0.14, dark); b.beam(0.55, 1.45, z, 0.25, 0.75, z, 0.16, dark); for (const x of [0.65, 1.85]) for (const q of [-0.18, 0.18]) { b.beam(x, 0.95, z + q, x + 0.05, 0.02, z + q, 0.15, c); b.box(x - 0.03, x + 0.17, 0, 0.14, z + q - 0.09, z + q + 0.09, dark); }
 }
 function man(b, x, z, base = 0) { for (const q of [-0.13, 0.13]) b.beam(x, base + 0.8, z + q, x + q * 0.6, base, z + q, 0.17, '#3a3a42'); b.box(x - 0.16, x + 0.16, base + 0.8, base + 1.45, z - 0.23, z + 0.23, '#e6e0d0'); b.box(x - 0.14, x + 0.14, base + 1.48, base + 1.76, z - 0.14, z + 0.14, '#d9b08c'); b.box(x - 0.26, x + 0.26, base + 1.76, base + 1.84, z - 0.26, z + 0.26, '#5a4630', { bottom: true }); }
+// Loukoťové kolo: dřevěné loukotě a paprsky se železnou obručí (osa kola je napříč, jako u wheel).
+function spoked(b, x, z, r) {
+  const n = 12, at = (a, q) => [x + Math.cos(a) * r * q, r + Math.sin(a) * r * q, z];
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, c = (i + 1) / n * Math.PI * 2; b.beam(...at(a, 0.95), ...at(c, 0.95), 0.07, '#3a3d40'); b.beam(...at(a, 0.84), ...at(c, 0.84), 0.09, '#8a6a45'); if (i % 2 === 0) b.beam(x, r, z, ...at(a, 0.84), 0.06, '#a8825a'); }
+  b.box(x - 0.09, x + 0.09, r - 0.09, r + 0.09, z - 0.1, z + 0.1, '#5a4630', { bottom: true });
+}
 const HORSE = {
-  hplow(b) { b.beam(0.4, 0.9, 0, -0.9, 0.55, 0, 0.12, D); b.box(-1.3, -0.7, 0.05, 0.4, -0.06, 0.12, '#8a8f94', { bottom: true }); for (const z of [-0.18, 0.18]) b.beam(-1, 0.5, z, -1.7, 1.05, z, 0.09, '#8a6a45'); wheel(b, -0.4, 0.28, 0.25); man(b, -2, 0); },
-  hbinder(b) { b.beam(0.4, 0.9, 0, -1, 0.8, 0, 0.12, '#8a6a45'); b.box(-1.9, -1, 0.35, 0.7, -0.4, 0.4, '#b8452f', { bottom: true }); for (const z of [-0.6, 0.6]) wheel(b, -1.5, z, 0.55); b.box(-2, -1.6, 0.15, 0.3, 0.6, 2.4, '#8a8f94', { bottom: true }); for (const z of [1, 1.6, 2.2]) b.beam(-1.5, 1.15, z, -2.15, 0.35, z, 0.08, '#d6b35a'); man(b, -1.3, 0, 0.35); },
-  hmower(b) { b.beam(0.4, 0.9, 0, -1, 0.8, 0, 0.12, '#8a6a45'); b.box(-1.7, -1.1, 0.4, 0.65, -0.35, 0.35, '#3f6f9e', { bottom: true }); for (const z of [-0.55, 0.55]) wheel(b, -1.4, z, 0.5); b.box(-1.55, -1.35, 0.1, 0.2, 0.55, 2.1, '#8a8f94', { bottom: true }); man(b, -1.6, 0, 0.3); },
+  hplow(b) { b.beam(0.4, 0.9, 0, -0.9, 0.55, 0, 0.12, D); b.box(-1.3, -0.7, 0.05, 0.4, -0.06, 0.12, '#8a8f94', { bottom: true }); for (const z of [-0.18, 0.18]) b.beam(-1, 0.5, z, -1.7, 1.05, z, 0.09, '#8a6a45'); spoked(b, -0.4, 0.28, 0.25); man(b, -2, 0); },
+  hbinder(b) { b.beam(0.4, 0.9, 0, -1, 0.8, 0, 0.12, '#8a6a45'); b.box(-1.9, -1, 0.35, 0.7, -0.4, 0.4, '#b8452f', { bottom: true }); for (const z of [-0.6, 0.6]) spoked(b, -1.5, z, 0.55); b.box(-2, -1.6, 0.15, 0.3, 0.6, 2.4, '#8a8f94', { bottom: true }); for (const z of [1, 1.6, 2.2]) b.beam(-1.5, 1.15, z, -2.15, 0.35, z, 0.08, '#d6b35a'); man(b, -1.3, 0, 0.35); },
+  hmower(b) { b.beam(0.4, 0.9, 0, -1, 0.8, 0, 0.12, '#8a6a45'); b.box(-1.7, -1.1, 0.4, 0.65, -0.35, 0.35, '#3f6f9e', { bottom: true }); for (const z of [-0.55, 0.55]) spoked(b, -1.4, z, 0.5); b.box(-1.55, -1.35, 0.1, 0.2, 0.55, 2.1, '#8a8f94', { bottom: true }); man(b, -1.6, 0, 0.3); },
   hwagon(b) {   // žebřiňák s nákladem obilí
-    b.beam(0.4, 0.85, 0, -1, 0.85, 0, 0.12, '#8a6a45'); b.box(-3.8, -1, 0.75, 0.95, -0.6, 0.6, '#8a6a45', { bottom: true }); for (const s of [-1, 1]) { b.beam(-3.8, 1.5, s * 0.95, -1, 1.5, s * 0.95, 0.1, '#8a6a45'); for (let x = -3.6; x < -1; x += 0.65) b.beam(x, 0.95, s * 0.6, x, 1.5, s * 0.95, 0.07, '#8a6a45'); for (const x of [-3.2, -1.5]) wheel(b, x, s * 0.8, 0.5); }
+    b.beam(0.4, 0.85, 0, -1, 0.85, 0, 0.12, '#8a6a45'); b.box(-3.8, -1, 0.75, 0.95, -0.6, 0.6, '#8a6a45', { bottom: true }); for (const s of [-1, 1]) { b.beam(-3.8, 1.5, s * 0.95, -1, 1.5, s * 0.95, 0.1, '#8a6a45'); for (let x = -3.6; x < -1; x += 0.65) b.beam(x, 0.95, s * 0.6, x, 1.5, s * 0.95, 0.07, '#8a6a45'); for (const x of [-3.2, -1.5]) spoked(b, x, s * 0.8, 0.5); }
     b.box(-3.6, -1.2, 0.95, 2.1, -0.75, 0.75, '#d6b35a'); b.box(-3.3, -1.5, 2.1, 2.55, -0.55, 0.55, '#e2c97e'); man(b, -2.4, 0, 2.5);
   },
 };
