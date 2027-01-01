@@ -6,7 +6,7 @@
 import { state } from './state.js';
 import { LAYOUT, surfaceAt } from './air.js';
 import { PADS } from './heli.js';
-import { TILE_M, T, B, SIZE, RENEW, isAirport, HSTEP, TRUCK_SPEED } from './config.js';
+import { isRailBridge, TILE_M, T, B, SIZE, RENEW, isAirport, HSTEP, TRUCK_SPEED } from './config.js';
 import { tileCorners, rampLevel, isRailPassable, isPassable, railLaneAxis, railJoined, roadJoined, stubY, laneAxis, inTunnel, bridgeAxis, bridgeRun, bridgeBase, deckHeight, btype, DOORS } from './world.js';
 import { bridgeParts, DECK } from './bridgeart.js';
 import { liftUp } from './lift.js';
@@ -65,13 +65,13 @@ function prepare() {
   mnd = new Array(n * nr); mouths = [];
   br = new Array(n * nr); hasBr = new Uint8Array(n * nr); hTop = 0;
   const inn = (x, y) => x >= 0 && y >= 0 && x < n && y < nr;
-  const dp = (x, y) => inn(x, y) && !!(state.road[y][x] || (state.bridge[y][x] && state.bridge[y][x] < 4) || state.tunnel[y][x] === 1 || state.tunnel[y][x] === 2);
+  const dp = (x, y) => inn(x, y) && !!(state.road[y][x] || (state.bridge[y][x] && !isRailBridge(state.bridge[y][x])) || state.tunnel[y][x] === 1 || state.tunnel[y][x] === 2);
   for (let y = 0; y < nr; y++) for (let x = 0; x < n; x++) {
     const c = tileCorners(x, y), i = (y * n + x) * 4; corners[i] = c[0]; corners[i + 1] = c[1]; corners[i + 2] = c[2]; corners[i + 3] = c[3]; hTop = Math.max(hTop, c[0] * LEV, c[1] * LEV, c[2] * LEV, c[3] * LEV);
     let rm = 0, dm = 0; baseTint(x, y);
     if (state.bridge[y][x]) {   // most: mostovka leží nad vodou nebo údolím
       const ax = bridgeAxis(x, y), q = bridgeRun(x, y, ax === 'x' ? 1 : 0, ax === 'x' ? 0 : 1), type = btype(state.bridge[y][x]);
-      hasBr[y * n + x] = 1; br[y * n + x] = { x, y, ax, i: q.i, len: q.len, type, rail: state.bridge[y][x] > 3, base: bridgeBase(x, y), half: 0.36 };
+      hasBr[y * n + x] = 1; br[y * n + x] = { x, y, ax, i: q.i, len: q.len, type, rail: isRailBridge(state.bridge[y][x]), base: bridgeBase(x, y), half: 0.36 };
     }
     if (state.bridge[y][x] || state.bld[y][x]) sort[y * n + x] = 2;
     const mo = state.tunnel[y][x] ? mouthAt(x, y) : null; if (mo) { const t = mo.iy * n + mo.ix; (mnd[t] = mnd[t] || []).push(mo); hasBr[t] = 1; if (mo.h[0] + mo.h[1] > 0) { const q = y * n + x; (mnd[q] = mnd[q] || []).push({ ...mo, cut: true }); hasBr[q] = 1; } mouths.push(mo); hTop = Math.max(hTop, mo.base * LEV + CREST); }

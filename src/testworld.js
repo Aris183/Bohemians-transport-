@@ -82,7 +82,7 @@ export function buildTestWorld() {
   for (let y = 68; y <= 78; y++) for (let x = 49; x <= 56; x++) state.hgt[y][x] = 1;   // náhorní rovina s kanálem u řeky
   const rng = makeRng(7), put = (mode, x, y) => { startGhost(mode, { x, y }); return confirmGhost(); };
   const ind = (key, code, x, y, extra) => { setBuilding(x, y, code); state.inds[key].push({ x, y, lv: 1, ...extra }); };
-  const bridge = (name, a, b, rail) => { const pl = planBridge(lineTiles(a, b), rail); note(name, pl.ok ? buildBridge(pl, 2) : pl.msg); };
+  const bridge = (name, a, b, rail) => { const pl = planBridge(lineTiles(a, b), rail); note(name, pl.ok ? buildBridge(pl, a.y === 14 && !rail ? 4 : 2) : pl.msg); };   // silnice A–B má most kamenný, ostatní ocelové
   // ---- města a silnice ----
   [['Alfov', 16], ['Betov', 44], ['Cetov', 78]].forEach(([name, cx], i) => { const t = buildTown(i + 1, name, 1, cx, 14, rng); if (t) state.towns.push(t); });
   note('silnice A–B', commitLine('road', { x: 16, y: 14 }, { x: 59, y: 14 })); note('silnice C', commitLine('road', { x: 62, y: 14 }, { x: 78, y: 14 }));
@@ -275,6 +275,9 @@ export function buildTestWorld() {
     const d = state.depots.find(q => q.x === 32 && q.y === 90), l = [29, 36].map(a => state.stations.find(q => q.x === a && q.y === 91)); if (d && l.every(Boolean)) { note('auto písek', buySandTruck(d)); state.trucks[state.trucks.length - 1].orders = l.map(q => ({ id: q.id })); } }
   // ---- dva z hradů, které jinak stojí jen na skutečné mapě (hrady.js): levý dolní roh (x 2–9, y 90–92) ----
   { let n = 0; for (const [k, x, y] of [['kunetice', 2, 90], ['orlik', 7, 90]]) { let ok = true; for (let b = y; b < y + 3; b++) for (let a = x; a < x + 3; a++) if (!bareTile(a, b)) ok = false; if (ok) { placeSight(k, x, y, 3); n++; } } note('hrady ze skutečné mapy', 'postaveno ' + n); }
+  // ---- tři podoby vodojemu (podle roku stavby: 1920, 1935, 1975) ----
+  { const free = (x, y) => [0, 1].every(a => [0, 1].every(b => bareTile(x + a, y + b))); let i = 0;
+    for (let y = 20; y < 40 && i < 3; y++) for (let x = 20; x < 60 && i < 3; x += 4) if (free(x, y)) { ind('tower', B.TOWER, x, y, { year: [1920, 1935, 1975][i++], n: 0, water: 0, frac: 0 }); x += 2; } }
   // ---- lanovka (hory.js, lanovka3d.js): kopeček vlevo (x 0–12, y 71–85) s vrcholem Sněžky a středisko pod ním ----
   { let ok = true; for (let y = 71; y < 86; y++) for (let x = 0; x < 13; x++) if (!bareTile(x, y)) ok = false; if (ok) { for (let y = 71; y < 86; y++) for (let x = 0; x < 13; x++) state.hgt[y][x] = Math.max(0, Math.min(6, 8 - Math.ceil(Math.max(Math.abs(x - 5.5), Math.abs(y - 78.5), Math.hypot(x - 5.5, y - 78.5) * 0.9)))); heightsChanged(); placeSight('snezka', 5, 78, 1); placeSight('pec', 18, 74, 1); } note('lanovka', ok ? 'postavena' : 'nevešla se'); }
   // ---- rozhledny ze skutečné mapy (hory.js, rozhledny3d.js): louka vlevo (x 1–17, y 65) ----
@@ -298,7 +301,7 @@ export function buildTestWorld() {
     for (let y = 71; y < 84; y++) for (let x = 21; x < 38; x++) { state.map[y][x] = x > 27 && x < 31 && y > 73 && y !== 77 ? T.WATER : T.GRASS; state.stock[y][x] = 0; }
     state.walls = [{ name: 'Zkušební hráz', year: state.startYear, x: 26, y: 77, ax: 'y', d: 1, n: 7, w0: 2, w1: 4, lo: 0, hi: 2 }]; layCrowns(); waterChanged(); heightsChanged();
     const c = [[26, 77], [22, 77], [22, 82], [27, 82]], d = [[32, 77], [36, 77], [36, 82], [31, 82]]; for (const l of [c, d]) for (let i = 0; i < 3; i++) note('okruh přes hráz ' + (l === c ? i + 1 : i + 4), commitLine('road', { x: l[i][0], y: l[i][1] }, { x: l[i + 1][0], y: l[i + 1][1] }));
-    note('most pod hrází', buildBridge(planBridge(lineTiles({ x: 27, y: 82 }, { x: 31, y: 82 }), false), 2)); note('depo u hráze', put('depot', 24, 81)); const q = state.depots.find(o => o.x === 24 && o.y === 81); if (q) { note('auto přes hráz', buySandTruck(q)); const k = state.trucks[state.trucks.length - 1]; k.orders = []; k.firstOut = state.day; dispatchTruck(k); } }
+    note('most pod hrází', buildBridge(planBridge(lineTiles({ x: 27, y: 82 }, { x: 31, y: 82 }), false), 5)); note('depo u hráze', put('depot', 24, 81)); const q = state.depots.find(o => o.x === 24 && o.y === 81); if (q) { note('auto přes hráz', buySandTruck(q)); const k = state.trucks[state.trucks.length - 1]; k.orders = []; k.firstOut = state.day; dispatchTruck(k); } }
   // ohlášená přehrada na břehu řeky (x 62–64, y 48–50, dams.js): 21. 7. se začne napouštět
   state.dams = [{ name: 'Zkušební', year: state.startYear, due: 200, run: [48, 49, 50].map(y => y * N + 62 + '+3').join(), st: 1, told: 2 }];
   // hluboké údolí budoucí přehrady (x 47–59, y 46–57, udoli.js): řeka dole mezi skalami, od 21. 7. voda 180 dní stoupá a zničí silnici, která v údolí zůstala

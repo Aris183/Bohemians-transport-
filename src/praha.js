@@ -40,12 +40,24 @@ function castleHill(t, bridge) {
   for (const r of list) { const L = midLevel(r.x, r.y, r.w, r.h), run = terrace(r.x, r.y, r.w, r.h, L + 1, 90) || levelled(r.x, r.y, r.w, r.h, 90); if (run) { run(); return placeSight('hradcany', r.x, r.y, r.d, t.id); } }
   return null;
 }
-// Karlův most: jeden silniční most města přes vodu širokou 2 až 8 polí do 9 polí od náměstí, spojený s ulicemi. Bez vhodné řeky na mapě není.
+// Teče pod mostem řeka? Voda musí od mostu pokračovat aspoň o FLOW polí na obě strany (ne rybník ani konec zátoky).
+const FLOW = 10;
+function flows(a, dx, dy, n) {
+  return [1, -1].every(side => {
+    const q = [], seen = new Set(); for (let i = 1; i <= n; i++) q.push([a.x + dx * i, a.y + dy * i]);
+    for (let i = 0; i < q.length && q.length < 900; i++) for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = q[i][0] + u, y = q[i][1] + v, off = ((x - a.x) * dy + (y - a.y) * dx) * side; if (off <= 0 || seen.has(x + ',' + y) || !inMap(x, y) || state.map[y][x] !== T.WATER) continue;
+      if (off >= FLOW) return true; seen.add(x + ',' + y); q.push([x, y]);
+    }
+    return false;
+  });
+}
+// Karlův most: jeden silniční most města přes řeku širokou 2 až 8 polí do 9 polí od náměstí, spojený s ulicemi. Bez vhodné řeky na mapě není.
 function stoneBridge(t, roads) {
   const list = [], land = (x, y, ax) => bareTile(x, y) && isFlat(x, y) && state.hgt[y][x] === floorAt(x, y) && ax;
   for (const [dx, dy, ax] of [[1, 0, 'x'], [0, 1, 'y']]) for (let y = t.y - 9; y <= t.y + 9; y++) for (let x = t.x - 9; x <= t.x + 9; x++) {
     if (!land(x, y, ax)) continue; let n = 0; while (inMap(x + dx * (n + 1), y + dy * (n + 1)) && state.map[y + dy * (n + 1)][x + dx * (n + 1)] === T.WATER && n < 9) n++;
-    const e = { x: x + dx * (n + 1), y: y + dy * (n + 1) }; if (n < 2 || n > 8 || !land(e.x, e.y, ax)) continue; const a = { x, y }, near = Math.hypot(x - t.x, y - t.y) < Math.hypot(e.x - t.x, e.y - t.y) ? a : e; list.push({ a, e, n, dx, dy, near, far: near === a ? e : a, s: Math.hypot(near.x - t.x, near.y - t.y) + n * 0.4 });
+    const e = { x: x + dx * (n + 1), y: y + dy * (n + 1) }; if (n < 2 || n > 8 || !land(e.x, e.y, ax) || !flows({ x, y }, dx, dy, n)) continue; const a = { x, y }, near = Math.hypot(x - t.x, y - t.y) < Math.hypot(e.x - t.x, e.y - t.y) ? a : e; list.push({ a, e, n, dx, dy, near, far: near === a ? e : a, s: Math.hypot(near.x - t.x, near.y - t.y) + n * 0.4 });
   }
   list.sort((p, q) => p.s - q.s);
   for (const q of list.slice(0, 24)) {

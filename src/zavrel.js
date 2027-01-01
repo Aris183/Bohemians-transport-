@@ -1,7 +1,7 @@
 // Příběh, kapitola 2: poškozený most na podzim 1944. Vybere se nejvytíženější most hráče, dva týdny předem se to ohlásí a pak se na čas zavře. Nic se nebourá: most se sám otevře, nebo ho hráč hned opraví za peníze, nebo postaví objížďku.
 // Stav: state.firm.story.shut = { cells: [y * N + x], x, y, rail, name, a: den zavření, b: den otevření, on: zavřeno, ok: vyřešeno }. Cestu přes zavřený most nenajde pathfinding.js (shutCells), závoru kreslí lab/world3d/shut3d.js.
 // Je to událost příběhu, ne konkrétní historický most (NAVRH-kapitola2.md).
-import { N, NY, priceOf } from './config.js';
+import { isRailBridge, N, NY, priceOf } from './config.js';
 import { state } from './state.js';
 import { spend } from './buildings.js';
 import { bfs } from './pathfinding.js';
@@ -15,7 +15,7 @@ import { dayAt, inWar, shutCells, shutNow } from './valka.js';
 const WARN = [1944, 9, 1], CLOSE = 14, LONG = 60, rec = () => (state.firm.story || {}).shut || null;
 const at = k => [k % N, Math.floor(k / N)], good = (x, y) => state.bridge[y][x] && !cityBridge(x, y) && !crownAt(x, y);
 function runOf(x, y) {   // celý most, na kterém pole leží
-  const dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx, rail = state.bridge[y][x] > 3, same = (a, b) => a >= 0 && b >= 0 && a < N && b < NY && state.bridge[b][a] && state.bridge[b][a] > 3 === rail; while (same(x - dx, y - dy)) { x -= dx; y -= dy; }
+  const dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx, rail = isRailBridge(state.bridge[y][x]), same = (a, b) => a >= 0 && b >= 0 && a < N && b < NY && state.bridge[b][a] && isRailBridge(state.bridge[b][a]) === rail; while (same(x - dx, y - dy)) { x -= dx; y -= dy; }
   const l = []; for (; same(x, y); x += dx, y += dy) l.push(y * N + x); return l;
 }
 // Most, přes který vede nejvíc jízd: projdou se trasy vozidel mezi sousedními zastávkami.
@@ -47,7 +47,7 @@ export function shutDaily() {
   const out = []; if (!inWar()) return out; let s = rec();
   if (!s) {
     if (state.day < dayAt(...WARN) || state.day >= dayAt(1945, 1, 1)) return out; const cells = busiest(); if (!cells) return out; const [x, y] = at(cells[cells.length >> 1]);
-    state.firm.story.shut = s = { cells, x, y, rail: state.bridge[y][x] > 3, name: nameAt(x, y), a: state.day + CLOSE, b: state.day + CLOSE + LONG };
+    state.firm.story.shut = s = { cells, x, y, rail: isRailBridge(state.bridge[y][x]), name: nameAt(x, y), a: state.day + CLOSE, b: state.day + CLOSE + LONG };
     out.push({ head: 'Most se bude zavírat', text: 'Za dva týdny se na dva měsíce zavře ' + (s.rail ? 'železniční' : 'silniční') + ' most u města ' + s.name + '. Připrav objížďku, nebo ho pak nech opravit.' }); return out;
   }
   if (s.cells.some(k => { const [x, y] = at(k); return !state.bridge[y][x]; })) { if (s.on) { s.ok = true; open(s); } s.gone = true; return out; }   // hráč ho mezitím zboural

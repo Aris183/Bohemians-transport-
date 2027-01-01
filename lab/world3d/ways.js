@@ -1,5 +1,5 @@
 // Cesty: silnice, koleje, přejezdy, mosty, portály tunelů, trolej, elektrické vedení a závory. Návěstidla jsou v sigmodel.js. Vše se zapisuje do geometrie bloku krajiny (buf.js).
-import { N, B } from '../../src/config.js';
+import { isRailBridge, N, B } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { isRamp, railJoined, dgLinks, tileCorners, onRamp, inTube, inTunnel, tubeAt, tunnelAxis, bridgeAxis, bridgeRun, bridgeBase, lowUnder, btype, laneAxis, slopeAxis, stopAxis, DOORS } from '../../src/world.js';
 import { stoneBridge } from './sights3d.js';
@@ -134,8 +134,8 @@ export function stub(b, x, y, face, isRail) { const d = DOORS[face >= 0 ? face :
 
 // span = jen zdvižná část zvedacího mostu (lifts3d.js): mostovka a nosníky bez pilířů, pylonů a lan.
 export function bridge(b, x, y, kind = 0, span = false) {   // vozovka na mostě je stejně široká jako silnice (ROAD_W), konstrukce proto stojí o kousek dál od osy (OUT); kind = druh pilířů a nosníků pro průhlednost; mostovka zůstane vidět vždy
-  const v = state.bridge[y][x]; if (!v) return; const type = btype(v), isRail = v > 3, dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx, r = bridgeRun(x, y, dx, dy), low = lowUnder(x - dx * r.i, y - dy * r.i, dx, dy, r.len), lowY = low * LEV, base = bridgeBase(x, y) - low, flat = !!base && !humped(base, r.len), wet = isWater(x, y), deck = DECK[type], pier = PIER[type], side = deck.map(q => q * 0.68), T = type === 3 ? 0.9 : 0.55;
-  const at = (t, s, h) => dx ? [(x + t) * M, h, (y + 0.5 + s) * M] : [(x + 0.5 + s) * M, h, (y + t) * M], y0 = t => deckY(x, y, t), TS = flat ? [0, 1] : [0, 0.2, 0.4, 0.6, 0.8, 1], W = isRail ? 0.37 : 0.41, OUT = isRail ? 1 : 1.1; b.sec = BASE; if (!isRail && !span && stoneBridge(b, x, y, dx, r.i, r.len)) return;
+  const v = state.bridge[y][x]; if (!v) return; const type = btype(v), isRail = isRailBridge(v), dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx, r = bridgeRun(x, y, dx, dy), low = lowUnder(x - dx * r.i, y - dy * r.i, dx, dy, r.len), lowY = low * LEV, base = bridgeBase(x, y) - low, flat = !!base && !humped(base, r.len), wet = isWater(x, y), deck = DECK[type], pier = PIER[type], side = deck.map(q => q * 0.68), T = type === 3 ? 0.9 : 0.55;
+  const at = (t, s, h) => dx ? [(x + t) * M, h, (y + 0.5 + s) * M] : [(x + 0.5 + s) * M, h, (y + t) * M], y0 = t => deckY(x, y, t), TS = flat ? [0, 1] : [0, 0.2, 0.4, 0.6, 0.8, 1], W = isRail ? 0.37 : 0.41, OUT = isRail ? 1 : 1.1; b.sec = BASE; if (!isRail && !span && stoneBridge(b, x, y, dx, r.i, r.len)) return;   // Karlův most se sochami
   const pts = up => TS.map(t => { const q = at(t, 0, y0(t) + up); return [...q, dx ? 0 : -1, dx ? 1 : 0]; });
   for (let i = 0; i + 1 < TS.length; i++) {   // boky a spodek mostovky
     const [p, q] = [TS[i], TS[i + 1]], a = y0(p), c = y0(q); for (const s of [-W, W]) b.poly([at(p, s, a - T), at(q, s, c - T), at(q, s, c + 0.12), at(p, s, a + 0.12)], dx ? [0, 0, s] : [s, 0, 0], side, type === 1 ? LAY.wood : LAY.plain); b.poly([at(p, -W, a - T), at(q, -W, c - T), at(q, W, c - T), at(p, W, a - T)], [0, -1, 0], side.map(z => z * 0.8), 0);
@@ -145,9 +145,29 @@ export function bridge(b, x, y, kind = 0, span = false) {   // vozovka na mostě
   b.kind = kind;   // pilíře a konstrukce
   const foot = isWater(x, y) ? BED + state.hgt[y][x] * LEV : groundY(x + 0.5, y + 0.5) - 0.3, H = y0(0.5) - lowY, high = flat || H > 2, post = (t, s, w, d, c = pier, lay = LAY.stone) => { const q = at(t, s, 0), hx = dx ? d : w, hz = dx ? w : d; b.box(q[0] - hx, q[0] + hx, foot, y0(t) - T + 0.05, q[2] - hz, q[2] + hz, c, { lay, noTop: true }); };
   const legs = t => r.len < HIGH_LEN && wet ? t === 0.15 ? 0.04 : t === 0.85 ? 0.96 : t : t;   // nad vodou stojí pilíře na hranicích polí, aby mezi nimi proplula loď
+  // Kamenný: jeden půlkruhový oblouk na pole, plné zdi se zídkou a mohutné pilíře na hranicích polí.
+  function stoneArch() {
+    const wall = '#a89473', dark = '#85755c', TS2 = [0, 0.1, 0.18, 0.3, 0.5, 0.7, 0.82, 0.9, 1], bot = wet ? lowY - 1.2 : foot, crown = y0(0.5) - 0.8, spring = Math.max(bot, crown - 4.8);
+    const A = t => t <= 0.1 || t >= 0.9 ? bot : spring + Math.max(0.3, crown - spring) * Math.sqrt(Math.max(0, 1 - ((t - 0.5) / 0.4) ** 2));
+    const face = s => dx ? [0, 0, s] : [s, 0, 0], quad = (p, q, s, h0, h1, k0, k1, c, n) => b.poly([at(p, s, h0), at(q, s, h1), at(q, s, k1), at(p, s, k0)], n, c, LAY.stone);
+    for (let i = 0; i + 1 < TS2.length; i++) { const p = TS2[i], q = TS2[i + 1], lo = t => Math.min(A(t), y0(t) - 0.4), a = i ? lo(p) : bot, c = i + 2 === TS2.length ? bot : lo(q);
+      for (const s of [-0.43, 0.43]) { quad(p, q, s, a, c, y0(p) + 1, y0(q) + 1, wall, face(s)); quad(p, q, s * 0.93, y0(p) + 0.1, y0(q) + 0.1, y0(p) + 1, y0(q) + 1, wall, face(-s)); b.poly([at(p, s * 0.93, y0(p) + 1), at(q, s * 0.93, y0(q) + 1), at(q, s, y0(q) + 1), at(p, s, y0(p) + 1)], [0, 1, 0], '#bcae90'); }
+      if (i && i + 2 < TS2.length) b.poly([at(p, -0.43, a), at(q, -0.43, c), at(q, 0.43, c), at(p, 0.43, a)], [0, -1, 0], dark, LAY.stone); }
+    for (const t of [0.1, 0.9]) b.poly([at(t, -0.43, bot), at(t, 0.43, bot), at(t, 0.43, spring), at(t, -0.43, spring)], dx ? [t < 0.5 ? 1 : -1, 0, 0] : [0, 0, t < 0.5 ? 1 : -1], dark, LAY.stone);
+  }
+  // Betonový obloukový: jeden velký oblouk přes celý most, na něm štíhlé sloupky nesoucí mostovku.
+  function bigArch() {
+    const c = '#d6d1c2', m = Math.floor(r.len / 2), bot = (wet ? lowY - 1.5 : lowY - 0.3), top = deckY(x + dx * (m - r.i), y + dy * (m - r.i), r.len / 2 - m) - T - 0.35, rise = Math.max(0.4, top - bot);   // jeden oblouk: vrchol podle mostovky uprostřed celého mostu
+    const A = t => { const u = 2 * (r.i + t) / r.len - 1; return Math.min(bot + rise * Math.max(0, 1 - u * u), y0(t) - T - 0.1); };
+    for (const s of [-0.44, 0.44]) for (let t = 0; t < 1; t += 0.25) b.beam(...at(t, s, A(t)), ...at(t + 0.25, s, A(t + 0.25)), 1.3, c);
+    for (const t of [0, 0.5]) { const h = A(t), d = y0(t) - T; if (d - h > 0.5) for (const s of [-0.44, 0.44]) b.beam(...at(t, s, h), ...at(t, s, d), 0.55, c); b.beam(...at(t, -0.44, h), ...at(t, 0.44, h), 0.5, c); }
+    for (const [end, t] of [[r.i === 0, 0.04], [r.i === r.len - 1, 0.96]]) if (end) post(t, 0, 4.6, 1, '#b9b4a6');
+  }
   if (span) { /* nese ho lano z věží */ } else if (type === 1) for (const t of wet ? [0.03, 0.97] : [0.1, 0.6]) { for (const s of [-0.3, 0.3]) post(t, s, 0.22, 0.22, pier, LAY.wood); const c = at(t, -0.33, y0(t) - T - 0.3), d = at(t, 0.33, y0(t) - T - 0.3); b.beam(...c, ...d, 0.35, pier); }
-  else if (type === 2) { if (wet) { if (r.i && y0(0) - lowY > 2) post(0, 0, 2.6, 0.9); } else if (high) post(0.5, 0, 2.6, 0.9); } else for (const t of [r.i === 0 && 0.15, r.i === r.len - 1 && 0.85]) if (t) for (const s of [-0.35, 0.35]) post(legs(t), s, 0.75, 0.75);
-  const parts = bridgeParts(type, r.i, r.len), Z = M, bar = (q, s) => { b.sec = q[8] >= 0.026 ? BASE : FINE; b.beam(...at(type === 3 ? legs(q[0]) : q[0], s * q[1] * OUT, y0(q[3]) + 0.1 + q[2] * Z), ...at(type === 3 ? legs(q[4]) : q[4], s * q[5] * OUT, y0(q[7]) + 0.1 + q[6] * Z), Math.max(0.09, q[8] * M * 0.8), q[9], q[8] < 0.012); };
+  else if (type === 2) {   // ocelový: pár mohutných kamenných pilířů po třech až čtyřech polích
+    const n = Math.max(1, Math.round(r.len / 3.5)); if (r.i && (wet ? y0(0) - lowY > 2 : high) && Math.floor(r.i * n / r.len) !== Math.floor((r.i - 1) * n / r.len)) { post(0, 0, 4.2, 1.9); post(0, 0, 4.8, 2.4, '#8d8576'); }
+  } else if (type === 4) { if (!span) stoneArch(); } else if (type === 5) { if (!span) bigArch(); } else for (const t of [r.i === 0 && 0.15, r.i === r.len - 1 && 0.85]) if (t) for (const s of [-0.35, 0.35]) post(legs(t), s, 0.75, 0.75);
+  const parts = type === 4 ? { side: [], over: [] } : bridgeParts(type, r.i, r.len), Z = M, bar = (q, s) => { b.sec = q[8] >= 0.026 ? BASE : FINE; b.beam(...at(type === 3 ? legs(q[0]) : q[0], s * q[1] * OUT, y0(q[3]) + 0.1 + q[2] * Z), ...at(type === 3 ? legs(q[4]) : q[4], s * q[5] * OUT, y0(q[7]) + 0.1 + q[6] * Z), Math.max(0.09, q[8] * M * 0.8), q[9], q[8] < 0.012); };
   const under = q => !span || type !== 3 || Math.max(q[2], q[6]) < 0.2; parts.side.filter(under).forEach(q => { bar(q, 1); bar(q, -1); }); parts.over.filter(under).forEach(q => bar(q, 1)); b.sec = BASE; b.kind = 0;
 }
 

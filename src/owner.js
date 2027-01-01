@@ -1,14 +1,14 @@
 // Čí co je (jako v OpenTTD). Zastávka a depo mají u sebe číslo firmy v poli co (chybí = hráč), silnice a mosty soupeřů drží state.rivals.own = { číslo pole: firma }.
 // Koleje soupeřů má state.rivals.rails: s kolejí jiného majitele se žádná kolej nespojí (railJoined ve world.js), takže si vlaky dvou firem nikdy nevjedou na trať.
 // GONE = silnice po zaniklé firmě: nikomu nepatří, jezdí po ní kdokoli a hráč ji smí zbourat. Simulace, nezná obrazovku.
-import { N } from './config.js';
+import { isRailBridge, N } from './config.js';
 import { state } from './state.js';
 
 export const GONE = -1;
 export const playerOwn = o => !!o && !o.co;   // je zastávka nebo depo hráče?
 export const myTrucks = () => state.trucks.filter(k => !k.co);   // vozidla hráče bez autobusů soupeřů (rivalbus.js)
 const roads = () => state.rivals && state.rivals.own;
-const laid = (x, y) => state.road[y][x] === 1 || (state.bridge[y][x] > 0 && state.bridge[y][x] < 4);
+const laid = (x, y) => state.road[y][x] === 1 || (state.bridge[y][x] > 0 && !isRailBridge(state.bridge[y][x]));
 // Firma, které patří silnice nebo most na poli (0 = hráč nebo město).
 export const roadOwner = (x, y) => { const l = roads(), v = l ? l[y * N + x] : 0; return v && laid(x, y) ? v : 0; };
 // Kolik polí silnic a mostů patří někomu jinému než hráči (hráč je neudržuje).
@@ -26,7 +26,7 @@ export const railOwner = (x, y) => { const l = rails(); return l && l[y * N + x]
 export const railForeign = (x, y) => railOwner(x, y) !== (state.asCo || 0);   // patří kolej někomu jinému, než kdo právě staví?
 export function claimRail(x, y) { if (state.asCo && state.rivals) (state.rivals.rails || (state.rivals.rails = {}))[y * N + x] = state.asCo; }
 export function dropRail(x, y) { const l = rails(); if (l) delete l[y * N + x]; }
-export function foreignRails(what) { const l = rails(); let n = 0; for (const k in l || {}) { const x = k % N, y = Math.floor(k / N); if ((state.rail[y][x] && what !== 'bridge') || (state.bridge[y][x] > 3 && what !== 'rail')) n++; } return n; }
+export function foreignRails(what) { const l = rails(); let n = 0; for (const k in l || {}) { const x = k % N, y = Math.floor(k / N); if ((state.rail[y][x] && what !== 'bridge') || (isRailBridge(state.bridge[y][x]) && what !== 'rail')) n++; } return n; }
 export const firmRails = id => { const l = rails(); let n = 0; for (const k in l || {}) if (l[k] === id) n++; return n; };
 export function passRails(id) { const l = rails(); for (const k in l || {}) if (l[k] === id) delete l[k]; }   // koleje firmy přejdou na hráče
 

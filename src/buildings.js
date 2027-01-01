@@ -5,7 +5,7 @@ import { hurtNote } from './raids.js';
 import { gasDepot } from './valka.js';
 import { worksAt, worksText } from './staveniste.js';
 import { czk } from './currency.js';
-import { AIR, B, CITY, T, DAY_TICKS, COST, CARGO, DEMOLISH_COST, BRIDGES, bridgeType, N, NY, SIZE, bldH, isAirport, STATION_TYPES, KEEP_CLEAR_DAYS, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, INDUSTRY_TYPES, SAND, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, QUARRY_STOCK_MAX, FARM_STOCK_MAX, IRON_STOCK_MAX, STEEL_STOCK_MAX, GOODS_STOCK_MAX, WELL_STOCK_MAX, TOWER_STOCK_MAX, WATER_PER_POP, shaftCost, industryOfCode, wagonsFit, POWER_USE, RENEW, renewOf } from './config.js';
+import { bridgeById, bridgeCode, isRailBridge, AIR, B, CITY, T, DAY_TICKS, COST, CARGO, DEMOLISH_COST, BRIDGES, bridgeType, N, NY, SIZE, bldH, isAirport, STATION_TYPES, KEEP_CLEAR_DAYS, HOUSE_NAMES, TOWN_SIZES, RATE, INDUSTRY_LEVELS, INDUSTRY_TYPES, SAND, levelOf, nearOf, upgradeCost, PLANT_BATCH, REGROW_DAYS, SHAFT_RESERVE, QUARRY_STOCK_MAX, FARM_STOCK_MAX, IRON_STOCK_MAX, STEEL_STOCK_MAX, GOODS_STOCK_MAX, WELL_STOCK_MAX, TOWER_STOCK_MAX, WATER_PER_POP, shaftCost, industryOfCode, wagonsFit, POWER_USE, RENEW, renewOf } from './config.js';
 import { state, notify } from './state.js';
 import { doomed, zoneNote, crownAt } from './zones.js';
 import { book } from './finance.js';
@@ -225,11 +225,11 @@ function planSpan(tiles, rail) {
 export function buildBridge(plan, id) {
   const p = planBridge(lineTiles(plan.a, plan.b), plan.rail);
   if (!p.ok) return p.msg;
-  const br = bridgeType(id), o = p.options.find(q => q.id === id);
+  const br = bridgeById(id), o = p.options.find(q => q.id === id);
   if (!o.fits) return br.name + ' most je moc krátký: přes ' + fields(p.len) + ' vody nevede (nejvýš ' + br.max + ').';
   if (state.money < o.total) return 'Nemáš dost peněz (' + o.total + ' ' + czk() + ').';
   const line = lineTiles(p.a, p.b), bare = railless(line), bareR = roadless(line);
-  [p.a, p.b, ...p.water].forEach(t => clearWood(t.x, t.y, 1, 1)); p.water.forEach(t => { state.bridge[t.y][t.x] = id + (p.rail ? 3 : 0); state.fnd[t.y][t.x] = p.base ? p.base + 1 : 0; });
+  [p.a, p.b, ...p.water].forEach(t => clearWood(t.x, t.y, 1, 1)); p.water.forEach(t => { state.bridge[t.y][t.x] = bridgeCode(id, p.rail); state.fnd[t.y][t.x] = p.base ? p.base + 1 : 0; });
   p.ends.forEach(t => { (p.rail ? state.rail : state.road)[t.y][t.x] = 1; }); if (!p.rail) [...p.ends, ...p.water].forEach(t => claimRoad(t.x, t.y)); else [...p.ends, ...p.water].forEach(t => claimRail(t.x, t.y)); if (p.rail) joinRails(line, laidOf(bare)); else joinRoads(line, roadsOf(bareR));
   const mid = p.water[p.water.length >> 1];
   spend(o.total, mid.x, mid.y);
@@ -596,13 +596,13 @@ function ghostMessage() {
 }
 function doorNote(g) {
   const [dx, dy] = DOORS[g.face], x = g.x + dx, y = g.y + dy, rail = g.mode === 'railDepot';
-  const ok = inMap(x, y) && (rail ? state.rail[y][x] === 1 || state.bridge[y][x] > 3 : state.road[y][x] || (state.bridge[y][x] && state.bridge[y][x] < 4));
+  const ok = inMap(x, y) && (rail ? state.rail[y][x] === 1 || isRailBridge(state.bridge[y][x]) : state.road[y][x] || (state.bridge[y][x] && !isRailBridge(state.bridge[y][x])));
   return ok ? ' Vrata vedou na ' + (rail ? 'kolej.' : 'silnici.') : ' <b>Vrata zatím nevedou na ' + (rail ? 'kolej' : 'silnici') + '</b> – otoč depo, nebo ji dostav.';
 }
 const clamp = (v, s, n = N) => Math.max(0, Math.min(n - s, v));
 // Vrata nového depa: ke sousední silnici (koleji), jinak směrem +y.
 function autoFace(mode, x, y) {
-  const ok = (a, c) => inMap(a, c) && (mode === 'railDepot' ? state.rail[c][a] === 1 || state.bridge[c][a] > 3 : state.road[c][a] || (state.bridge[c][a] && state.bridge[c][a] < 4));
+  const ok = (a, c) => inMap(a, c) && (mode === 'railDepot' ? state.rail[c][a] === 1 || isRailBridge(state.bridge[c][a]) : state.road[c][a] || (state.bridge[c][a] && !isRailBridge(state.bridge[c][a])));
   const f = DOORS.findIndex(([dx, dy]) => ok(x + dx, y + dy)); return f < 0 ? 1 : f;
 }
 export function startGhost(mode, t) {
@@ -629,7 +629,7 @@ export function rotateDepot(o) {
   if (state.trucks.some(k => k.out && k.home && k.home.x === d.x && k.home.y === d.y)) return 'Nejdřív pošli všechna vozidla tohoto depa zpět do depa.';
   d.face = ((d.face >= 0 ? d.face : 1) + 1) % 4; state.redraw = true;
   const [dx, dy] = DOORS[d.face], x = d.x + dx, y = d.y + dy;
-  const ok = inMap(x, y) && (d.rail ? state.rail[y][x] === 1 || state.bridge[y][x] > 3 : state.road[y][x] || (state.bridge[y][x] && state.bridge[y][x] < 4));
+  const ok = inMap(x, y) && (d.rail ? state.rail[y][x] === 1 || isRailBridge(state.bridge[y][x]) : state.road[y][x] || (state.bridge[y][x] && !isRailBridge(state.bridge[y][x])));
   if (ok) { const l = relevel(!!d.rail, x, y, tileCorners(d.x, d.y)[0]); if (l) applyLevels(l); railsTouched(); }   // silnice před vraty se srovná s podlahou depa
   return 'Depo otočeno.' + (ok ? '' : ' Vrata zatím nevedou na ' + (d.rail ? 'kolej.' : 'silnici.'));
 }
@@ -790,7 +790,7 @@ export function drownTile(t) {
 }
 // Zboří zastávku nebo depo bez placení (stavby zaniklé firmy nebo linky, rivalbuild.js).
 export function razeBuilding(x, y) { const b = state.bld[y][x], o = b && state.org[y][x]; if (b && o) raze({ x, y }, { kind: b === B.DEPOT || b === B.RDEPOT ? 'depot' : 'station', cost: 0, b, o: { ...o } }); }
-export const razeRail = (x, y) => { if (state.bridge[y][x] > 3) { const id = state.bridge[y][x], dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx, on = (a, b) => inMap(a, b) && state.bridge[b][a] === id; let a = { x, y }; while (on(a.x - dx, a.y - dy)) a = { x: a.x - dx, y: a.y - dy }; const run = []; for (let q = a; on(q.x, q.y); q = { x: q.x + dx, y: q.y + dy }) run.push(q); raze(a, { kind: 'bridge', cost: 0, b: 0, o: null, run }); } else if (state.rail[y][x] && !state.bld[y][x]) raze({ x, y }, { kind: 'rail', cost: 0, b: 0, o: null }); };   // kolej zrušené linky soupeře (rivalrail.js)
+export const razeRail = (x, y) => { if (isRailBridge(state.bridge[y][x])) { const id = state.bridge[y][x], dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx, on = (a, b) => inMap(a, b) && state.bridge[b][a] === id; let a = { x, y }; while (on(a.x - dx, a.y - dy)) a = { x: a.x - dx, y: a.y - dy }; const run = []; for (let q = a; on(q.x, q.y); q = { x: q.x + dx, y: q.y + dy }) run.push(q); raze(a, { kind: 'bridge', cost: 0, b: 0, o: null, run }); } else if (state.rail[y][x] && !state.bld[y][x]) raze({ x, y }, { kind: 'rail', cost: 0, b: 0, o: null }); };   // kolej zrušené linky soupeře (rivalrail.js)
 function doDemolish(t, fromDrag, quiet) {
   const i = inspectDemolish(t, fromDrag);
   if (!i.ok) return i;
@@ -1202,7 +1202,7 @@ function towerSpot(t) {
 function buildTower(t) {
   const s = towerSpot(t); if (!s.ok) return s.msg;
   clearWood(t.x, t.y); setBuilding(t.x, t.y, B.TOWER); state.hole[t.y][t.x] = 0;
-  state.inds.tower.push({ x: t.x, y: t.y, lv: 1, n: 0, water: 0, frac: 0, town: s.town.id });
+  state.inds.tower.push({ x: t.x, y: t.y, lv: 1, year: yearOf(state.day, state.startYear), n: 0, water: 0, frac: 0, town: s.town.id });
   spend(COST.tower + s.cut, t.x, t.y);
   return '<b>Vodojem</b> postaven (' + s.town.name + ') za ' + COST.tower + ' ' + czk() + woodNote(s.cut) + '. Postav u něj nákladní zastávku (nebo nádraží) a voz sem vodu ze studny.';
 }

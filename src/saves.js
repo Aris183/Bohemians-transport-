@@ -8,7 +8,7 @@ import { fillDams } from './cesko.js';
 import { toStore, fromStore } from './zip.js';
 import { CROP_INDS } from './brewery.js';
 import { tellOldGame } from './airecon.js';
-import { NY, N, setMapSize, STEAM_END } from './config.js';
+import { isRailBridge, NY, N, setMapSize, STEAM_END } from './config.js';
 import { state } from './state.js';
 import { bornBefore } from './towns.js';
 import { bodyLine } from './traffic.js';
@@ -71,7 +71,7 @@ const UPGRADE = {
   38: d => {   // přibyly troleje (mřížka wire); kdo už má elektrickou lokomotivu, dostane koleje elektrifikované, aby mu vlaky nezůstaly stát
     const w = d.size, el = (d.trucks || []).some(k => k.type === 'train' && [6, 9, 10].includes(k.loco)), g = k => unpack(d[k], w);
     if (!el) { d.wire = '0*' + w * w; return; }
-    const r = g('rail'), b = g('bridge'), t = g('tunnel'), h = g('bld'); d.wire = r.map((row, y) => row.map((v, x) => v || b[y][x] > 3 || t[y][x] > 2 || h[y][x] === 10 ? 1 : 0));
+    const r = g('rail'), b = g('bridge'), t = g('tunnel'), h = g('bld'); d.wire = r.map((row, y) => row.map((v, x) => v || isRailBridge(b[y][x]) || t[y][x] > 2 || h[y][x] === 10 ? 1 : 0));
   },
   37: d => { d.startYear = 1930; },   // dřív hra začínala vždy v roce 1930; teď si rok začátku pamatuje
   36: d => { const M = { poda_n1: 'tatra_43', poda_n2: 'tatra_111', poda_n3: 'tatra_148', brada_b1: 'tatra_24b', brada_b2: 'skoda_706rto', brada_b3: 'karosa_b931' }; (d.trucks || []).forEach(k => { if (M[k.model]) k.model = M[k.model]; }); },   // modely vozidel jsou skutečné typy (eras.js)

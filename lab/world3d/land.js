@@ -1,7 +1,7 @@
 // Tvar krajiny: výšky v metrech, napojení silnic a kolejí a poloha vozovky (mosty, tunely, oblouky). Jen čte stav hry; na těchhle funkcích stojí vše ostatní ve 3D světě
 // (krajina, vozidla, klepnutí) a mají je používat i budoucí ruční řízení auta a pilotování letadla.
 import { HIGH_LEN } from '../../src/lift.js';
-import { N, NY, T, B, TILE_M, HSTEP } from '../../src/config.js';
+import { isRailBridge, N, NY, T, B, TILE_M, HSTEP } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { isMouth, tileCorners, foundLevel, inTunnel, inTube, tunnelAxis, bridgeAxis, isWallRamp, rampCorners, bridgeRun, bridgeBase, lowUnder, deckHeight, btype, stopAxis, slopeAxis, dgLinks, isWired, railJoined, roadJoined, stubY, rampLevel } from '../../src/world.js';
 import { curveTile } from '../../src/curves.js';
@@ -45,7 +45,7 @@ export function trackAt(x, y) {
   const dirs = [...railArmsAt(x, y), ...(dg ? dgLinks(x, y) : [])];
   return { dirs: dirs.length ? dirs : sa === 'y' || (!sa && stubY(x, y)) ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]], curve: curveTile(x, y) };
 }
-export const railBridgeAxis = (x, y) => state.bridge[y][x] > 3 ? bridgeAxis(x, y) : null;
+export const railBridgeAxis = (x, y) => isRailBridge(state.bridge[y][x]) ? bridgeAxis(x, y) : null;
 export function wireArms(x, y) {
   return [...railArmsAt(x, y).filter(([dx, dy]) => isWired(x + dx, y + dy)), ...dgLinks(x, y).filter(([dx, dy]) => isWired(x + dx, y + dy))];
 }

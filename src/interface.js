@@ -10,7 +10,7 @@ import { kindOfIndustry } from './names2.js';
 import { drawOrders, initOrdersUI, openOrders, ordersKey, ordersLeft, ordersOpen } from './ordersui.js';
 import { mates, routeProblem, skipTo } from './orders.js';
 import { oldModel, swapPlan, swapModel, swapPrice, swapFix, orderSwap, cancelSwap } from './swap.js';
-import { SAND } from './config.js';
+import { bridgeById, SAND } from './config.js';
 import { canGrow, plotCost, plotsAround } from './sandpit.js';
 import { weatherInfo } from './weather.js';
 import { initDepotUI, cloneRow, buildDepot, closeNew, refreshNew, depotSigOf } from './depotui.js';
@@ -385,12 +385,12 @@ function showBridge() {
   p.replaceChildren();
   p.appendChild(h('div', '<b>' + (bp.rail ? 'Železniční most' : 'Most') + ' přes ' + fields(bp.len) + ' vody</b>' + (bp.ends.length ? '<br><small>v ceně je i ' + (bp.rail ? 'kolej' : 'silnice') + ' na ' + (bp.ends.length === 1 ? 'konci' : 'obou koncích') + '</small>' : '') + (bp.water.some(t => state.map[t.y][t.x] === 2) ? '<br><small>' + kindNote(bp.kind, bp.rail) + '</small>' : ''), 'full'));
   bp.options.forEach(o => {
-    const br = bridgeType(o.id), row = h('div', '', 'orow');
+    const br = bridgeById(o.id), row = h('div', '', 'orow');
     const len = br.max >= 99 ? 'libovolně dlouhý' : 'nejvýš ' + fields(br.max);
-    const why = !o.fits ? ' · <b>sem je krátký</b>' : state.money < o.total ? ' · <b>nemáš dost peněz</b>' : '';
+    const late = currentYear() < (br.from || 0), why = late ? ' · <b>až od roku ' + br.from + '</b>' : !o.fits ? ' · <b>sem je krátký</b>' : state.money < o.total ? ' · <b>nemáš dost peněz</b>' : '';
     row.appendChild(h('span', br.icon + ' <b>' + br.name + '</b> · ' + o.total + ' ' + czk() + '<br><small>' + len + ', ' + (br.speed < 1 ? (bp.rail ? 'vlaky jedou pomaleji' : 'auta jedou pomaleji') : 'plná rychlost') + why + '</small>'));
     const b = btn('Postavit', () => { say(buildBridge(bp, o.id)); openPanel(null); refreshHud(); }, 'ok');
-    b.disabled = !o.fits || state.money < o.total;
+    b.disabled = late || !o.fits || state.money < o.total;
     row.appendChild(b); p.appendChild(row);
   });
   p.appendChild(btn('Zrušit', () => { openPanel(null); sayHint(modeHelp()[bp.rail ? 'railBridge' : 'bridge']); }));
