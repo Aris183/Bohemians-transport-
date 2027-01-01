@@ -6,7 +6,7 @@ import { state } from './state.js';
 import { inMap, isPassable } from './world.js';
 import { isWater, lakeSize, waterRev } from './ships.js';
 import { waterStep, isLock } from './locks.js';
-import { wallAt } from './zones.js';
+import { wallAt, zoneAt } from './zones.js';
 import { piersOf, damStage, PIER } from './hraze.js';
 import { modelOf, lenOf } from './trucks.js';
 import { playSound } from './wreck.js';
@@ -41,6 +41,8 @@ function blocked(h, x0, y0, x, y, hd, list) {
 }
 export const floats = (x, y, hd, h) => isWater(R(x), R(y)) && !isLock(R(x), R(y)) && !wallAt(R(x), R(y)) && !blocked(h, R(x), R(y), x, y, hd, ships(x, y)).n;
 
+// Kolik polí hráč ujel po nových přehradách (úkol příběhu, budovani.js).
+function sailed(x, y, v) { const s = state.firm && state.firm.story, d = s && zoneAt(x, y); if (d && d.deep && d.st === 3) s.boat = (s.boat || 0) + v; }
 // Jeden krok (volá driveStep): plyn, couvání a kormidlo; u břehu se loďka zastaví nebo se po něm sveze, neponičí se.
 export function boatStep(k) {
   const D = k.drive, h = lenOf(k) / 2, list = ships(k.x, k.y), x0 = R(k.x), y0 = R(k.y), at = D ? D.hd : k.back ? k.back.hd : 0;
@@ -51,7 +53,7 @@ export function boatStep(k) {
   D.wh = (D.wh || 0) + clamp(clamp(D.steer || 0, 1) - (D.wh || 0), 0.12); const hd = wrap(D.hd + D.wh * TURN * (SPIN + (1 - SPIN) * Math.min(1, Math.abs(v) / (top * 0.4))) * (v < 0 ? -1 : 1)); if (D.go === undefined || Math.abs(v) < top * 0.05) D.go = hd; D.go = wrap(D.go + wrap(hd - D.go) * KEEL);
   const x = k.x + Math.cos(D.go) * v, y = k.y + Math.sin(D.go) * v, now = blocked(h, x0, y0, k.x, k.y, D.hd, list).n, test = (px, py, ph) => { const q = blocked(h, x0, y0, px, py, ph, list); return q.n > now || q.n && between(x0, y0, R(px), R(py)) ? q.why : null; };   // z těsného místa se dá odplout vždy
   const why = test(x, y, hd); D.hit = why; k.path = []; k.face = ((R(hd / (Math.PI / 2)) % 4) + 4) % 4;
-  if (!why) { k.x = x; k.y = y; D.hd = hd; } else {
+  if (!why) { k.x = x; k.y = y; D.hd = hd; sailed(R(x), R(y), Math.abs(v)); } else {
     if (Math.abs(v) > top * 0.3 && !D.bump) playSound('bump'); D.bump = 1; let ok = false; const s = Math.sin(D.hd), c = Math.cos(D.hd);
     for (const [px, py, ph] of [[x, y, D.hd], [k.x, k.y, hd], [x, k.y, D.hd], [k.x, y, D.hd], [k.x - s * 0.008, k.y + c * 0.008, D.hd], [k.x + s * 0.008, k.y - c * 0.008, D.hd]]) if (!test(px, py, ph)) { k.x = px; k.y = py; D.hd = ph; ok = true; break; } v *= ok ? 0.93 : 0.3;
   }

@@ -8,6 +8,7 @@ import { townById, townReach } from './passengers.js';
 import { ratingOf } from './stoprating.js';
 import { nearType, stationById, stockCount } from './trucks.js';
 import { bar } from './wins.js';
+import { worksCargo } from './staveniste.js';
 
 export const cargoIcon = c => (WAGONS.find(w => w.cargo === c) || { icon: '📦' }).icon;
 const nameOfCargo = c => c === 'pax' ? 'cestující' : c === 'mail' ? 'pošta' : CARGO[c] ? CARGO[c].name : c, arr = v => [].concat(v), num = n => Math.floor(n).toLocaleString('cs-CZ');
@@ -21,7 +22,7 @@ export function stopCargo(st) {
   if (people(st) && town) { give.add('pax'); take.add('pax'); if (homes) { give.add('mail'); take.add('mail'); } }
   if (st.kind !== 'pax') {
     for (const key in state.inds) { const t = INDUSTRY_TYPES[key]; if (t) for (const m of state.inds[key]) { if (rectDist(b.x, b.y, b.w, m.x, m.y, SIZE[t.code], b.h) > nearOf(m)) continue; for (const c in CARGO) { if (gives(key, m, c)) { give.add(c); add(c, stockAt(key, m, c)); } if (takes(key, m, c)) take.add(c); } } }
-    if (homes) for (const c in CARGO) if (CARGO[c].to === 'town') take.add(c); if (nearType(st, CARGO.wood.to)) take.add('wood');
+    if (homes) for (const c in CARGO) if (CARGO[c].to === 'town') take.add(c); if (nearType(st, CARGO.wood.to)) take.add('wood'); worksCargo(b).forEach(c => take.add(c));
     for (const c in st.cs || {}) add(c, stockCount(st, c));
   }
   return { take: [...take], give: [...give], wait };

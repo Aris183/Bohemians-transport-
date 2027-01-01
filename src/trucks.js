@@ -1,5 +1,6 @@
 // Vozidla: nákladní auto (dřevo) a autobus (cestující). Obě žijí v state.trucks, autobus má type = 'bus'.
 // Nákup, trasa (odkud/kam) a chování. Vozidlo má vlastní stav (poloha, náklad, trasa, úkol).
+import { worksAt, worksGet } from './staveniste.js';
 import { NO_SALE, fuelForce, gasDepot, gasGet, gasLeft, saleStop } from './valka.js';
 import { lockBusy } from './locks.js';
 import { apart, dive, under, wayOut } from './deep.js';
@@ -71,14 +72,16 @@ export const SINK = { wood: [['sawmill', B.SAWMILL, 'wood']], coal: [['power', B
 export const RATE_KEY = { planks: 'plank', bricks: 'brick' };   // klíč sazby v RATE, když se liší od jména zboží
 export const topSource = (cargo, st) => { const S = SOURCE[cargo], L = (list, code) => list.filter(m => m[S[2]] >= 0 && isNearOf(m, code, st)); return [...L(state.inds[S[0]], S[1]), ...(cargo === 'ore' ? L(state.inds.border, B.BORDER) : [])].sort((a, b) => b[S[2]] - a[S[2]])[0]; };   // rudu dává důl i hraniční nádraží (import.js)
 const woodDepot = st => st.kind === 'pax' || st.co || st.port ? null : gasDepot(boxOf(st));   // depo, které u zastávky bere dřevo na dřevoplyn (valka.js)
+const DAM_CARGO = ['stone', 'sand', 'steel'];   // co bere staveniště hráze
 const toGas = (cargo, st) => cargo === 'wood' && !state.asCo && !!woodDepot(st) && (gasLeft() > 0 || !state.inds.sawmill.some(q => isNearOf(q, B.SAWMILL, st)));   // stojí-li u zastávky i pila, má depo přednost, jen dokud je co přestavět
+const damSite = (cargo, st) => st.kind === 'pax' || st.co || state.asCo || !CARGO[cargo] ? null : worksAt(boxOf(st), cargo);   // staveniště hráze u zastávky (staveniste.js)
 const sinkAt = (cargo, st) => {
   if (cargo === 'grain' || cargo === 'water') { const l = SINK[cargo].flatMap(D => state.inds[D[0]].filter(q => isNearOf(q, D[1], st)).map(q => [q, D])); return l.sort((a, b) => a[0][cargo] - b[0][cargo])[0] || null; }   // víc odběratelů u jedné zastávky (mlýn a pivovar): dostane ten, kdo má míň
   for (const D of SINK[cargo] || []) { const m = state.inds[D[0]].find(q => isNearOf(q, D[1], st)); if (m) return [m, D]; } return null; };   // odběratel nákladu u zastávky st
-const deliver = (cargo, st, n) => { if (toGas(cargo, st)) return gasGet(n); const f = sinkAt(cargo, st); if (f) { tally(cargo, f[1][0], n); f[0].n += n; f[0][f[1][2]] = (f[0][f[1][2]] || 0) + n; } };
+const deliver = (cargo, st, n) => { if (toGas(cargo, st)) return gasGet(n); const d = damSite(cargo, st); if (d) return worksGet(d, cargo, n); const f = sinkAt(cargo, st); if (f) { tally(cargo, f[1][0], n); f[0].n += n; f[0][f[1][2]] = (f[0][f[1][2]] || 0) + n; } };
 // Kolik zboží cargo ještě přijme příjemce u zastávky st (vodojem a huť mají omezený sklad; ostatní podniky berou vše).
 export const SINK_MAX = { tower: TOWER_STOCK_MAX, smelter: SMELTER_STOCK_MAX, brewery: BEER.input, hopyard: BEER.waterMax, nuclear: p => fuelCap(p) };   // vodojem, huť a jaderná elektrárna mají omezený sklad vstupu; ostatní podniky berou vše
-const sinkRoom = (cargo, st) => { if (!SINK[cargo] || toGas(cargo, st)) return Infinity; const f = sinkAt(cargo, st); if (!f) return 0; const max = SINK_MAX[f[1][0]], cap = typeof max === 'function' ? max(f[0]) : max; return cap === undefined ? Infinity : Math.max(0, cap - f[0][f[1][2]]); };
+const sinkRoom = (cargo, st) => { if (!SINK[cargo] || toGas(cargo, st) || damSite(cargo, st)) return Infinity; const f = sinkAt(cargo, st); if (!f) return 0; const max = SINK_MAX[f[1][0]], cap = typeof max === 'function' ? max(f[0]) : max; return cap === undefined ? Infinity : Math.max(0, cap - f[0][f[1][2]]); };
 const CARGO_NAME = { pax: 'osobní', mail: 'pošta', ...Object.fromEntries(Object.entries(CARGO).map(([id, c]) => [id, c.name])) };
 const cargoName = k => CARGO_NAME[k.cargo] || k.cargo;
 export const isPlane = k => !!k.air;   // letadlo = autobus s křídly (type 'bus', air: true), létá mezi letišti (air.js, airtraffic.js)
@@ -281,7 +284,7 @@ const toSource = k => { const st = curStop(k), c = CARGO[k.cargo], a = (curOrder
   return !(k.load > 0 && k.src !== st.id) && ordersOf(k).some(o => { const s = o.id !== st.id && stationById(o.id); return s && nearType(s, c.to); }); };
 // Po přeskočení zastávky veze náklad odjinud, ke kterému se ze skladu nic nepřidá: na plno by tu čekal věčně, tak jede dál.
 const carriesOther = (k, st) => !!(k.hop && k.load > 0 && curOrder(k).full && st) && !(k.lot && [st, ...portLinks(st)].some(q => ((q.cs || {})[k.cargo] || []).some(l => lotKey(l) === lotKey({ src: k.src, legs: k.lot.legs }))));
-export const nearType = (st, type) => Array.isArray(type) ? type.some(t => nearType(st, t)) || type === CARGO.wood.to && !!woodDepot(st) : type === 'town' ? !!townOfStop(st)
+export const nearType = (st, type) => Array.isArray(type) ? type.some(t => nearType(st, t)) || type === CARGO.wood.to && !!woodDepot(st) || DAM_CARGO.some(c => type === CARGO[c].to && !!damSite(c, st)) : type === 'town' ? !!townOfStop(st)
   : state.inds[type].some(m => isNearOf(m, INDUSTRY_TYPES[type].code, st));
 export const orderList = (k, field) => { const rail = isTrain(k);
   if (rail) return state.stations.filter(st => st.rail && !st.co);   // vlak: všechna nádraží (jedno nádraží pro všechno)

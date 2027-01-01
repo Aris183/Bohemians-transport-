@@ -15,7 +15,7 @@ import { firmNews } from './hq.js';
 import { SITES, lateSites, openSite, siteGot, siteHas, siteHere, siteLeft, siteList, siteRec, siteSize, skipSite, storyGame } from './sites.js';
 import { myTrucks } from './owner.js';
 import { warTasks } from './story2.js';
-import { buildNews, buildTasks, buildUp } from './budovani.js';
+import { buildNews, buildTasks, openDams, buildUp } from './budovani.js';
 import { dayAt, warNews } from './valka.js';
 import { raidsDaily } from './raids.js';
 import { repairShut, shutCost, shutDaily, shutInfo } from './zavrel.js';
@@ -42,7 +42,7 @@ function pair(a, b) { const p = home(); let r = null; for (const m of inds(a)) {
 // Odkud kam: konce spojení { x, y, name } a řádky úkolu { icon, what, a, b, d: polí mezi nimi, n: hotovo, need (0 = jen co je k tomu potřeba), any: počítá se kterékoli město }. Jediné místo, kde úkoly pojmenovávají podniky.
 export const indName = (key, m) => industryName(m) || INDUSTRY_TYPES[key].name;   // stejné jméno jako na mapě (names2.js)
 const endI = (key, m) => ({ x: m.x + 1, y: m.y + 1, name: indName(key, m) }), endT = t => ({ x: t.x, y: t.y, name: t.name }), endC = c => ({ x: c.x + (c.w >> 1), y: c.y + (c.h >> 1), name: CASTLES[c.k].name });
-const ICONS = { wood: '🪵', planks: '🪚', coal: '⚫', bricks: '🧱', stone: '🪨', grain: '🌾', food: '🍞', ore: '🟤', steel: '🔩', goods: '📦', hops: '🌿', beer: '🍺', wine: '🍷' }, up = q => q[0].toUpperCase() + q.slice(1);
+const ICONS = { wood: '🪵', planks: '🪚', coal: '⚫', bricks: '🧱', stone: '🪨', sand: '🏖️', grain: '🌾', food: '🍞', ore: '🟤', steel: '🔩', goods: '📦', hops: '🌿', beer: '🍺', wine: '🍷' }, up = q => q[0].toUpperCase() + q.slice(1);
 const row = (what, icon, a, b, o) => a && b ? [{ what, icon, a, b, d: Math.abs(a.x - b.x) + Math.abs(a.y - b.y), n: 0, need: 0, ...o }] : [];
 const big = (min = 200) => state.towns.filter(t => !t.castle && t.pop >= min), nextTo = (p, min) => { const c = p && near(big(min).filter(t => t.name !== p.name), p); return c && c.m; };
 const flyTo = () => { const p = town('Praha'), c = p && near(big(700).filter(t => Math.abs(t.x - p.x) + Math.abs(t.y - p.y) > 90), p); return c && c.m; };   // větší město, kam se už vyplatí letět
@@ -139,7 +139,7 @@ export const wayOf = t => (t.way ? t.way() : []);
 export const placeOf = t => { const l = wayOf(t), q = l.find(r => r.need && r.n < r.need) || l[0]; return q ? q.a : t.place ? t.place() : null; };
 // Jednou za herní den: co je nově splněné.
 export function storyDaily() {
-  if (!storyOn()) return; const s = story(); openSites(); if (!s.best) s.best = {}; if (!s.sent) catchUp(s); if (!s.at) s.at = {}; raidsDaily(); events.push(...warNews(), ...buildNews(), ...shutDaily());
+  if (!storyOn()) return; const s = story(); openSites(); if (chapter() === 3) openDams(); if (!s.best) s.best = {}; if (!s.sent) catchUp(s); if (!s.at) s.at = {}; raidsDaily(); events.push(...warNews(), ...buildNews(), ...shutDaily());
   for (const t of activeTasks()) {
     if (s.at[t.id] === undefined) s.at[t.id] = state.day;
     if (t.until && dueDay(t) === undefined) (s.due || (s.due = {}))[t.id] = Math.max(dayAt(...t.until), state.day + 540);   // kdo začne pozdě, má aspoň rok a půl

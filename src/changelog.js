@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.287', d: '1. 1. 2027', name: 'Příběh: stavba přehrad', items: [
+    '<b>Hráz roste z toho, co dovezeš.</b> Na Orlík vozíš kámen, písek a ocel, na Lipno kámen a písek. Zastávku nebo nádraží postav do 5 polí od hráze.',
+    'Jakmile je dovezené všechno, začne se údolí <b>za 60 dní napouštět</b>. Když to nestihneš, hráz dostaví jiní.',
+    'Další úkoly: <b>vyklidit údolí Lipna</b> a projet se <b>loďkou po nové přehradě</b>.',
+    'V Testovacím světě si stavbu hráze vyzkoušíš hned.',
+  ] },
   { v: '0.286', d: '1. 1. 2027', name: 'Příběh: Velké stavby, první část', items: [
     '<b>Třetí kapitola</b> začíná v listopadu 1949. Naváže na dokončenou druhou, nebo ji pustíš z menu: Nová hra → Příběh.',
     'První tři úkoly: <b>nová huť u Ostravy</b>, uhlí pro její pece a <b>byty pro horníky</b>. Huť i domy rostou přímo z materiálu, který dovezeš.',

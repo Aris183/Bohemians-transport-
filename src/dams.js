@@ -57,7 +57,7 @@ export function damsDaily() {
     const to = d.due - state.day, count = () => d.deep ? inValley(d) : inWay(d);
     if (d.deep && d.st >= 2) { if (d.st === 2) rise(d); else if (state.day % 30 === 0) soak(d, levelNow(d)); continue; }
     if (d.st === 3) { if (d.left && state.day % 30 === 0) { { const lv = levelsOf(area(d), d); flood(d.left.filter(k => canFlood(k, lv))); } d.left = d.left.filter(k => state.map[Math.floor(k / N)][k % N] !== T.WATER); if (!d.left.length) delete d.left; } continue; }
-    if (d.st === 0 && to <= NOTICE) {
+    if (d.st === 0 && (to <= NOTICE || d.site)) {
       d.st = 1; d.told = 0; state.redraw = true; const n = count();
       notify('🌊 <b>Postaví se přehrada ' + d.name + '.</b> Údolí (' + fields(tilesOf(d).length) + ') se začne zaplavovat ' + dayText(d.due) + '. Hranice je vyznačená v krajině i na mapě a stavět se tam už nesmí.' + (n ? ' Polí, na kterých teď něco stojí: <b>' + n + '</b>. ' + (d.deep ? 'Voda to zničí, přelož to včas jinam.' : 'Přelož to včas jinam.') : ''));
     }

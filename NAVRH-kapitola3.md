@@ -1,6 +1,6 @@
 # Návrh: kapitola 3 – Velké stavby (1949–1968)
 
-**Stav: schváleno 28. 12. 2026** (konec 1968 se zprávou o srpnu, viditelné staveniště hrází, odměna Škoda Felicia). Hotovo: hluboká údolí (0.285) a krok 1, tedy úkoly 1–3 (0.286). Navazuje na `NAVRH-kapitola2.md`; 2. kapitola končí 1. listopadu 1949.
+**Stav: schváleno 28. 12. 2026** (konec 1968 se zprávou o srpnu, viditelné staveniště hrází, odměna Škoda Felicia). Hotovo: hluboká údolí (0.285) krok 1, tedy úkoly 1–3 (0.286), a krok 2, tedy úkoly 4–7 (0.287). Změna proti návrhu: Lipno nepotřebuje prkna a Orlík chce i kámen, místo výletní lodi je projížďka vlastní loďkou (u nových přehrad není město). Navazuje na `NAVRH-kapitola2.md`; 2. kapitola končí 1. listopadu 1949.
 
 ## O čem kapitola je
 Hráč je pořád dopravce. Země staví přehrady, hutě a sídliště a všude chybí materiál. Kdo ho doveze včas, je u toho, když stavba vyroste.
@@ -38,6 +38,8 @@ Doba nebyla jen budování. Nabízím krátké věcné zprávy se zdrojem, bez h
 |---|---|
 | Lipno: přípravné práce od 1952, sypaná hráz 1956–1959, napouštění od 1958, elektrárna 1959 | [ČEZ](https://www.cez.cz/cs/o-cez/vyrobni-zdroje/obnovitelne-zdroje/voda/vodni-elektrarny/ceska-republika/lipno-58166), [Turistika](https://www.turistika.cz/mista/lipno--2), [Seznam Zprávy](https://www.seznamzpravy.cz/clanek/magazin-cestovani-ceska-atlantida-na-sumave-po-stopach-vesnice-kterou-pohrbilo-velke-dilo-socialismu-308411). Hra má rok napuštění 1960 |
 | Orlík: stavba 1954–1961, dokončen 22. prosince 1961, betonová hráz vysoká 91,5 m. Začátek se ve zdrojích liší (1954 i 1956) | [ČT24](https://ct24.ceskatelevize.cz/clanek/regiony/nejobjemnejsi-ceska-prehrada-se-vzdouva-pod-orlickym-hradem-260299), [eStav](https://www.estav.cz/cz/4483.pred-55-lety-byla-dokoncena-prehrada-orlik-nejvetsi-v-cesku), [Deník](https://www.denik.cz/cesko/orlicka-prehrada-slavi-let20110816/) |
+| Slapy se naplnily během pár dní při povodni v červenci 1954, slavnostní otevření 7. 11. 1954 | [Seznam Zprávy](https://www.seznamzpravy.cz/clanek/magazin-historie-slapy-264049) |
+| Lipno: podzemní elektrárna asi 160 m pod povrchem, první turbína 15. 6. 1959 | [Encyklopedie Českého Krumlova](https://encyklopedie.ckrumlov.cz/docs/en/region_histor_elelip.xml) |
 | Kvůli Orlíku se přesunul řetězový most v Podolsku a kostel v Červené | [Deník](https://www.denik.cz/cesko/orlicka-prehrada-slavi-let20110816/) |
 | Nová huť v Ostravě: první výkop asi 1949, první vysoká pec slavnostně zapálena 1. ledna 1952 | [CNN Prima](https://cnn.iprima.cz/reportaz-idealy-i-chlast-hut-liberty-konci-tabor-budovatelu-prvni-stavby-socialismu-stoji-443420), [Liberty](https://libertysteelgroup.com/cz/news/the-ostrava-mill-turns-70-years-old/?lang=en). Část závodu vznikla už za okupace ([Forbes](https://forbes.cz/pad-oceloveho-mesta-bylo-goringovo-i-gottwaldovo-umira-jako-liberty/)) |
 | Havířov městem v prosinci 1955 | výsledek hledání, před použitím otevřít zdroj |

@@ -1,23 +1,40 @@
 // Příběh, kapitola 3 Velké stavby (od listopadu 1949): úkoly, zprávy a co díky materiálu vyroste. Jen data a pravidla, nezná obrazovku; splnění a odměny hlídá story.js, které sem předá své pomocníky (t).
-// Zatím první část: ocel a byty. Přehrady, dráha a konec kapitoly přibudou (NAVRH-kapitola3.md, tam jsou i zdroje všech údajů).
+// Zatím první dvě části: ocel, byty a přehrady. Dráha, autobusy a konec kapitoly přibudou (NAVRH-kapitola3.md, tam jsou i zdroje všech údajů).
 // state.firm.story.up = { id úkolu: kolik dílů stavby už díky materiálu vyrostlo }, said3 = kolik zpráv už padlo.
 import { state, notify } from './state.js';
 import { INDUSTRY_LEVELS } from './config.js';
 import { dayAt } from './valka.js';
 import { fixer } from './story2.js';
+import { damOf, openWorks, worksHas, worksSum } from './staveniste.js';
+import { inValley } from './udoli.js';
+import { dayText } from './zones.js';
 
 const story = () => (state.real && state.firm && state.firm.story) || null, Y = n => state.towns.find(q => q.name === n) || null;
 const nearest = (l, p) => l.reduce((b, m) => { const d = Math.hypot(m.x - p.x, m.y - p.y); return !b || d < b.d ? { m, d } : b; }, null);
 const hutAt = () => { const o = Y('Ostrava'), q = o && nearest(state.inds.smelter || [], o); return q && q.m; };   // huť nejblíž Ostravě
 let homesAt = () => null;   // město, odkud se rozváží materiál na Havířov (sám na mapě není)
 
+// Hráze, na které se vozí materiál (staveniste.js): od kterého roku a kolik čeho.
+const DAMS = { 'Orlík': { from: 1954, need: { stone: 200, sand: 100, steel: 60 } }, 'Lipno': { from: 1956, need: { stone: 160, sand: 80 } } };
+export function openDams() { const y = state.startYear + Math.floor(state.day / 360); for (const n in DAMS) if (y >= DAMS[n].from) openWorks(n, DAMS[n].need); }
+const filled = () => (state.dams || []).filter(d => d.deep && d.st === 3), wallSpot = n => { const w = (state.walls || []).find(q => q.name === n); return w && { x: w.x + (w.ax === 'x' ? 0 : w.n >> 1), y: w.y + (w.ax === 'x' ? w.n >> 1 : 0), name: 'hráz ' + n }; };
+
 export function buildTasks(t) {
+  const dam = (id, n, q) => ({ id, icon: '🏗️', name: n, from: DAMS[n].from, can: () => { const d = damOf(n); return !!d && !!wallSpot(n) && (!!d.site || d.st < 2) && (d.st < 2 || worksSum(d)[0] >= worksSum(d)[1]); }, ask: () => { const d = damOf(n); return q.why + ' Materiál vozíš na zastávku nebo nádraží do 5 polí od hráze. Začátek napouštění: ' + dayText(d.due) + '.'; }, have: () => [...worksSum(damOf(n)), 'kusů'],
+    way: () => { const d = damOf(n), b = wallSpot(n); return b ? Object.entries(DAMS[n].need).flatMap(([c, k]) => t.bring(c, b, worksHas(d, c), k)) : []; }, place: () => wallSpot(n), ...q });
+  const lip = () => damOf('Lipno');
   const fix = fixer(t); homesAt = () => { const [x, y] = t.tileAt(49.78, 18.423), q = nearest(state.towns.filter(m => !m.castle && m.name !== 'Ostrava'), { x, y }); return q && q.m; };
   return [
     fix('hut', () => Y('Ostrava'), { bricks: 120, planks: 60 }, { icon: '🏭', name: 'Ocel pro republiku', from: 1949, until: [1952, 1, 1], pay: 6000, can: () => !!Y('Ostrava') && !!hutAt(), why: 'V Kunčicích u Ostravy se staví nová huť.', after: 'První vysokou pec v nové huti slavnostně zapálili 1. ledna 1952. Železo z ní ale poteklo až v říjnu.' }),
     { id: 'pece', icon: '⚫', name: 'Uhlí pro vysoké pece', from: 1952, pay: 5000, fresh: true, can: () => !!hutAt() && state.inds.coal.length > 0, ask: () => 'Uhlí do kterékoli hutě. Nejlíp vlakem.', have: () => [t.sent('coal', 'smelter'), 300, 'kusů'], any: true,
       way: () => { const h = hutAt(), q = h && nearest(state.inds.coal, h); return q ? t.row('Uhlí', '⚫', t.endI('coal', q.m), t.endI('smelter', h)) : []; }, after: 'Vysoká pec uhlí přímo nespálí. Nejdřív se z něj v koksovně upeče koks a teprve ten jde do pece.' },
     fix('byty', () => homesAt(), { bricks: 120, planks: 40, goods: 40 }, { icon: '🏘️', name: 'Byty pro horníky', from: 1953, until: [1955, 12, 4], pay: 6000, can: () => !!homesAt(), why: 'Mezi Ostravou a Těšínem roste nové město pro horníky.', after: 'Nové město se 4. prosince 1955 stalo městem opravdu, i s právy. Jméno vybrala soutěž: navrhovali i Gottwaldův Horníkov, vyhrál Havířov.' }),
+    dam('orlik', 'Orlík', { name: 'Hráz Orlík', until: [1960, 12, 1], pay: 12000, why: 'Na Vltavě roste obří betonová hráz.', after: 'Orlík se stavěl v letech 1954 až 1961. Hráz měří 91,5 metru. Kvůli vodě se přestěhoval i řetězový most z Podolska.' }),
+    { id: 'lodka', icon: '🚣', name: 'Loďkou po nové vodě', from: 1955, pay: 2000, can: () => filled().length > 0, ask: () => 'Projeď se loďkou po nové přehradě. Vystup na hrázi, dojdi k molu a dej 🚗.', tip: 'Počítají se pole ujetá po hluboké přehradě, třeba Slapech.', have: () => [state.firm.story.boat || 0, 40, 'polí'], place: () => { const d = filled()[0]; return d && wallSpot(d.name); },
+      after: 'Slapy se měly plnit týdny. V červenci 1954 ale přišla velká voda a přehrada byla plná za pár dní.' },
+    { id: 'udoli', icon: '🛣️', name: 'Cesta z údolí', from: 1956, pay: 3000, can: () => { const d = lip(); return !!d && !!d.deep && d.st < 2 && (inValley(d) > 0 || (state.firm.story.at || {}).udoli !== undefined); }, ask: () => 'V údolí Lipna ti stojí polí: ' + inValley(lip()) + '. Přelož je jinam, ' + dayText(lip().due) + ' sem přijde voda.', have: () => [inValley(lip()) ? 0 : 1, 1, 'údolí'], place: () => wallSpot('Lipno'),
+      after: 'Lidé z údolí se stěhovali taky. Některé vesnice pod Lipnem zůstaly pod vodou.' },
+    dam('lipno', 'Lipno', { name: 'Hráz Lipno', until: [1959, 12, 1], pay: 9000, why: 'Na Šumavě roste sypaná hráz.', after: 'Elektrárna Lipno je schovaná ve skále 160 metrů pod zemí. První turbína se roztočila v červnu 1959.' }),
   ];
 }
 // Co z materiálu vyroste: huť u Ostravy se dvakrát zvětší, v městě u Havířova přibude až dvanáct domů. part = splněná část úkolu (0–1).

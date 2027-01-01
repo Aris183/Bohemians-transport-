@@ -2,7 +2,7 @@
 // q = { x, z: střed koruny na návodní straně (m), dx, dz: směr toku, half: polovina délky, river: šířka řeky (m), lo, hi: dolní a horní hladina (m) }. Místní osy: a = po proudu, s = napříč, h = výška.
 import { InstancedMesh, Object3D, PlaneGeometry, MeshLambertMaterial, DoubleSide, DynamicDrawUsage } from '../vendor/three.min.js';
 import { state } from '../../src/state.js';
-import { damStage, BUILD, piersOf, PIER } from '../../src/hraze.js';
+import { damStage, damPart, BUILD, piersOf, PIER } from '../../src/hraze.js';
 import { M, LEV, WATER_Y, groundY, hash } from './land.js';
 import { BASE, FINE } from './buf.js';
 import { LAY } from './tex.js';
@@ -62,7 +62,7 @@ export function damSpec(w) {
 }
 // Zeď, která patří do bloku krajiny (podle svého středu).
 // Podoba hráze podle roku: peřeje, rostoucí zeď, hotová přehrada.
-export function damAt(b, w) { const q = damSpec(w), s = damStage(w); if (s > BUILD) { dam(b, q); for (const m of piersOf(w)) pier(b, m, (m.up ? w.hi : w.lo) * LEV); return; } rapids(b, w.deep ? { ...q, hi: q.lo } : q, w, s > 0); if (s) works(b, q, w, s); }
+export function damAt(b, w) { const q = damSpec(w), s = damStage(w); if (s > BUILD) { dam(b, q); for (const m of piersOf(w)) pier(b, m, (m.up ? w.hi : w.lo) * LEV); return; } rapids(b, w.deep ? { ...q, hi: q.lo } : q, w, s > 0); if (s) works(b, q, w); }
 // Dřevěné molo pro loďky: prkna na pilotách, uvazovací sloupky, žebřík a cedule.
 function pier(b, m, y) {
   const L = PIER.len * M, H = PIER.half * M, X = (m.x + 0.5 - m.dx * 0.5) * M, Z = (m.y + 0.5 - m.dy * 0.5) * M, P = (u, v) => [X + m.dx * u + m.dy * v, Z + m.dy * u - m.dx * v], B = (u0, u1, v0, v1, h0, h1, c) => { const p = P(u0, v0), r = P(u1, v1); b.box(Math.min(p[0], r[0]), Math.max(p[0], r[0]), y + h0, y + h1, Math.min(p[1], r[1]), Math.max(p[1], r[1]), c, { lay: LAY.wood }); };
@@ -93,11 +93,12 @@ function rapids(b, q, w, dug) {
   for (let s = -q.half; s < q.half; s += 4) { if (Math.abs(s + 2) < r) continue; const u = [s, s + 4].map(v => G(-0.6, v)), d = [s, s + 4].map(v => G(12.6, v)); if (Math.max(u[0] - d[0], u[1] - d[1]) < 3) continue; const o = dug ? -1.6 : 0.8 + hash(seed, s) * 1.6, c = dug ? ['#8a6f4e', '#947856', '#7f6547', '#8f7451'][Math.floor(hash(s, seed) * 4)] : ROCK[Math.floor(hash(s, seed) * 4)], mid = i => (u[i] + d[i]) / 2; b.poly([P(-0.6, s, u[0] + 0.1), P(-0.6, s + 4, u[1] + 0.1), P(7 + o, s + 4, mid(1) + E), P(7 + o, s, mid(0) + E)], N(1, 0, 1), c); b.poly([P(7 + o, s, mid(0) + E), P(7 + o, s + 4, mid(1) + E), P(12.8, s + 4, d[1] - 0.2), P(12.8, s, d[0] - 0.2)], N(1.6, 0, 0.8), c); }
 }
 // Staveniště: zeď po blocích roste od krajů, voda zatím odtéká prostředkem; bednění, jeřáby a cesta pro materiál.
-function works(b, q, w, step) {
+function works(b, q, w) {
+  const rise = 0.4 + 0.6 * Math.round(damPart(w) * 12) / 12;
   const { P } = axes(q), foot = q.lo - 3, top = q.hi + FREE, r = q.river / 2, SH = 2.5, box = (a0, a1, s0, s1, h0, h1, c, o) => { const p = P(a0, s0, 0), e = P(a1, s1, 0); b.box(Math.min(p[0], e[0]), Math.max(p[0], e[0]), h0, h1, Math.min(p[2], e[2]), Math.max(p[2], e[2]), c, o); };
   const n = Math.max(4, Math.round(q.half * 2 / 9)), W0 = q.half * 2 / n; b.sec = BASE;
   for (let i = 0; i < n; i++) {
-    const a = -q.half + i * W0, mid = Math.abs(a + W0 / 2) < Math.max(5, r * 0.4), h = mid ? foot : Math.min(top, foot + (top - foot) * ([0, 0.55, 0.7, 0.85, 1][step] + hash(i, w.x) * 0.14 - 0.05)); if (h <= foot + 0.5) continue;
+    const a = -q.half + i * W0, mid = Math.abs(a + W0 / 2) < Math.max(5, r * 0.4), h = mid ? foot : Math.min(top, foot + (top - foot) * (rise + hash(i, w.x) * 0.14 - 0.05)); if (h <= foot + 0.5) continue;
     for (let y = foot, k = 0; y < h; y += 3, k++) { const y1 = Math.min(h, y + 3), B1 = T + Math.max(0, top - 3 - y1) * 0.72; box(0, B1 + SH, a + 0.05, a + W0 - 0.05, y, y1, k % 2 ? C : LIGHT, { lay: LAY.concrete }); }
     const B1 = T + Math.max(0, top - 3 - h) * 0.72; if (h < top - 0.1) { b.sec = FINE; for (const e of [0, B1 + SH]) box(e - 0.12, e + 0.12, a + 0.2, a + W0 - 0.2, h - 0.6, h + 1.5, '#b98d58', { lay: LAY.wood }); for (let u = 1; u < W0; u += 1.3) for (const e of [1, B1 - 1]) box(e - 0.05, e + 0.05, a + u, a + u + 0.1, h, h + 0.9, '#6b4a34'); b.sec = BASE; }
   }

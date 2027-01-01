@@ -38,7 +38,12 @@ export function layCrowns() { for (const w of state.walls || []) if (damStage(w)
 export const BUILD = 4, YARD = 720;
 export function damStage(w) {
   const d = (state.dams || []).find(q => q.name === w.name); if (d && d.st >= 2) return BUILD + 1; const left = (d ? d.due : (w.year - state.startYear) * 360) - state.day;
-  return left <= 0 ? BUILD + 1 : left > YARD ? 0 : 1 + Math.min(BUILD - 1, Math.floor((1 - left / YARD) * BUILD));
+  return left <= 0 ? BUILD + 1 : left > YARD && !(d && d.site) ? 0 : 1 + Math.min(BUILD - 1, Math.floor(damPart(w) * BUILD));
+}
+// Jaká část zdi už stojí (0–1): poslední dva roky roste sama, staveniště (staveniste.js) ji postaví dřív podle dovezeného materiálu.
+export function damPart(w) {
+  const d = (state.dams || []).find(q => q.name === w.name), left = (d ? d.due : (w.year - state.startYear) * 360) - state.day, t = Math.max(0, Math.min(1, 1 - left / YARD)), s = d && d.site; if (!s) return t; if (s.full !== undefined) return 1;
+  let n = 0, of = 0; for (const c in s.need) { n += Math.min(s.need[c], s.got[c] || 0); of += s.need[c]; } return Math.max(t, n / of);
 }
 
 // ---------- kde bude zeď ----------

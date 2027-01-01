@@ -67,14 +67,14 @@ export const CARGO = {
   wood:   { name: 'dřevo',  from: 'lumber',  to: ['sawmill'], color: '#8b5a2b', top: '#a47443' },   // to je zvlášť pole: za války dřevo bere i depo (nearType v trucks.js)
   planks: { name: 'prkna',  from: 'sawmill', to: 'town',    color: '#d9b27a', top: '#ecd09a' },
   coal:   { name: 'uhlí',   from: 'coal',    to: ['power', 'smelter'],   color: '#2b2b2e', top: '#45454a' },
-  stone:  { name: 'kámen',  from: 'quarry',  to: 'brick',   color: '#8d8d8a', top: '#a9a9a4' },
-  sand:   { name: 'písek',  from: 'sandpit', to: 'brick',   color: '#d8bf86', top: '#ead9a8' },   // v cihelně nahradí kámen kus za kus
+  stone:  { name: 'kámen',  from: 'quarry',  to: ['brick'],   color: '#8d8d8a', top: '#a9a9a4' },
+  sand:   { name: 'písek',  from: 'sandpit', to: ['brick'],   color: '#d8bf86', top: '#ead9a8' },   // v cihelně nahradí kámen kus za kus
   bricks: { name: 'cihly',  from: 'brick',   to: 'town',    color: '#b5502f', top: '#c9663f' },
   grain:  { name: 'obilí',  from: 'farm',    to: ['mill', 'brewery'], color: '#d6b44a', top: '#ecd070' },
   water:  { name: 'voda',   from: 'well',    to: ['tower', 'hopyard'], color: '#3f8fd0', top: '#6fb4ea' },
   food:   { name: 'jídlo',  from: 'mill',    to: 'town',    color: '#e8dcc0', top: '#f5ecd6' },
   ore:    { name: 'ruda',   from: ['iron', 'border'], to: 'smelter', color: '#8a4a32', top: '#a8603f' },
-  steel:  { name: 'ocel',   from: 'smelter', to: 'factory', color: '#6f7f90', top: '#9aaabb' },
+  steel:  { name: 'ocel',   from: 'smelter', to: ['factory'], color: '#6f7f90', top: '#9aaabb' },
   goods:  { name: 'výrobky', from: 'factory', to: 'town',   color: '#c9a24a', top: '#e0be6a' },
   hops:   { name: 'chmel',  from: 'hopyard', to: 'brewery', color: '#7f9a3c', top: '#a3bd58' },
   beer:   { name: 'pivo',   from: 'brewery', to: 'town',    color: '#8a5a2c', top: '#c08a4a' },   // sudy
