@@ -133,7 +133,7 @@ function showFreeGame() {
   ], 'Začít hru', () => { const o = choice(); if (flat) handlers.onNew(o); else go3d('nova&' + new URLSearchParams(o), ['▶ Začít tuhle hru na 2D mapě', () => { setFlat(true); handlers.onNew(o); }]); });
 }
 // Příběh: vždy celé Československo, bez soupeřů a s lehkou obtížností. Další období se odemkne, až hráč dohraje předchozí (gamelist.js, played).
-const PERIODS = [['1', '1918 – 1938', 'První republika', 'Rozjeď firmu a pomoz postavit velké stavby.'], ['2', '1938 – 1949', 'Válka a obnova', 'Udrž města zásobená v těžkých letech.'], ['3', '1949 – 1968', 'Velké stavby', 'Huť, nová města a přehrady. Zatím první část.']];
+const PERIODS = [['1', '1918 – 1938', 'První republika', 'Rozjeď firmu a pomoz postavit velké stavby.'], ['2', '1938 – 1949', 'Válka a obnova', 'Udrž města zásobená v těžkých letech.'], ['3', '1949 – 1968', 'Velké stavby', 'Huť, nová města a přehrady.']];
 function showStory() {
   const done = played(), open = k => k === '1' || lab() || done.includes(+k - 1) || done.includes(+k);
   show('Příběh', [

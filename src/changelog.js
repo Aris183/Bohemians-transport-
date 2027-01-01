@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.288', d: '1. 1. 2027', name: 'Příběh: Velké stavby mají konec', items: [
+    '<b>Poslední tři úkoly kapitoly:</b> první vlak pod dráty, první motorová lokomotiva a autobus v deseti městech.',
+    '<b>Nová lokomotiva ČSD 140 Bobina</b> od roku 1954. Trolej a měnírnu proto postavíš už od roku 1954, dřív to šlo až od roku 1978.',
+    'Kapitola se uzavře na konci roku 1968. Odměnou je <b>otevřený kabriolet</b> do garáže.',
+  ] },
   { v: '0.287', d: '1. 1. 2027', name: 'Příběh: stavba přehrad', items: [
     '<b>Hráz roste z toho, co dovezeš.</b> Na Orlík vozíš kámen, písek a ocel, na Lipno kámen a písek. Zastávku nebo nádraží postav do 5 polí od hráze.',
     'Jakmile je dovezené všechno, začne se údolí <b>za 60 dní napouštět</b>. Když to nestihneš, hráz dostaví jiní.',

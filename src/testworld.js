@@ -4,7 +4,7 @@
 //  - tři města (Alfov, Betov, Cetov) spojená silnicí, v každém osobní zastávka; uprostřed silniční depo
 //  - železniční řetězec na západě (y 40): uhelný důl, železný důl, huť, továrna, elektrárna; na východě lesní těžba + pila, lom + cihelna
 //  - druhá trať (y 62): farma a mlýn; u každé trati železniční depo, u každého podniku nádraží
-//  - trolej (elektrické lokomotivy, od roku 1978): trať 2, úsek přes železniční most, široké nádraží, železniční tunel a svah
+//  - trolej (elektrické lokomotivy, od roku 1954): trať 2, úsek přes železniční most, široké nádraží, železniční tunel a svah
 //  - napájení (power.js): měnírny u hlavní trati, trati 2, širokého nádraží a na svahu, vedení na stožárech z elektrárny (přes koleje, řeku i do svahu); trolej v tunelu je bez proudu; hraniční rozvodna na jižním okraji prodává přebytek
 //  - nabíjení (ebus.js): silniční depo (32, 15) je připojené k elektřině přes Betov, stojí v něm elektrobus, elektrické poštovní a nákladní auto
 //  - dovoz (y 64): hraniční nádraží na východním okraji, trať přes řeku k elektrárně Dukovany; v depu (54, 65) čeká vlak s vagóny na palivo. Dukovany tu běží v každém roce, Temelín (66, 66) je do roku 2000 staveniště, které se asi za rok dostaví
@@ -241,7 +241,7 @@ export function buildTestWorld() {
     note('depo souběh S', put('depot', 69, 58)); note('depo souběh J', put('depot', 69, 61));
     [[58, 59], [61, 60]].forEach(([dy, y]) => { note('autobus souběh ' + y, buyBus(state.depots.find(d => d.x === 69 && d.y === dy))); state.trucks[state.trucks.length - 1].orders = [66, 90].map(x => ({ id: state.stations.find(s => s.x === x && s.y === y).id })); }); }
   { const d = state.depots.find(d => d.x === 51 && d.y === 34), l = [48, 62].map(x => state.stations.find(q => q.x === x && q.y === (x > 60 ? 29 : 33))); if (d && l.every(Boolean)) { note('autobus vysoký most', buyBus(d)); state.trucks[state.trucks.length - 1].orders = l.map(q => ({ id: q.id })); } }   // jezdí přes vysoký most
-  state.firm.garage = { own: ['praga_alfa', 'tatra_87', 'skoda_120', 'wikov_kapka', 'skoda_popular', 'skoda_tudor', 'tatra_603', 'skoda_1000mb', 'lodka_vesla', 'lodka_motor'] };   // garáž (garage.js) se všemi auty a loďkami
+  state.firm.garage = { own: ['praga_alfa', 'tatra_87', 'skoda_120', 'wikov_kapka', 'skoda_popular', 'skoda_tudor', 'kabriolet_59', 'tatra_603', 'skoda_1000mb', 'lodka_vesla', 'lodka_motor'] };   // garáž (garage.js) se všemi auty a loďkami
   // ---- sídlo firmy (hq.js): třetí stupeň, každý další měsíc o stupeň vyroste (hodnota firmy na to stačí) ----
   { let best = null; for (let y = 2; y < 30; y++) for (let x = 2; x < 40; x++) { const d = Math.hypot(x - 24, y - 11); if ((!best || d < best[2]) && canPlace('hq', x, y).ok) best = [x, y, d]; } note('sídlo firmy', best ? put('hq', best[0], best[1]) : 'nenašlo se místo'); if (state.firm.hq) state.firm.hq.lv = 3; state.firm.name = 'Bohemia Trans'; state.firm.logo = 3; state.firm.color = 1; }
   // ---- koupený pozemek (land.js): 3 × 2 pole u sídla firmy, město ani konkurence tam nestaví ----

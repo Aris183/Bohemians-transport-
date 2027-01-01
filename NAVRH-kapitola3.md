@@ -1,6 +1,6 @@
 # Návrh: kapitola 3 – Velké stavby (1949–1968)
 
-**Stav: schváleno 28. 12. 2026** (konec 1968 se zprávou o srpnu, viditelné staveniště hrází, odměna Škoda Felicia). Hotovo: hluboká údolí (0.285) krok 1, tedy úkoly 1–3 (0.286), a krok 2, tedy úkoly 4–7 (0.287). Změna proti návrhu: Lipno nepotřebuje prkna a Orlík chce i kámen, místo výletní lodi je projížďka vlastní loďkou (u nových přehrad není město). Navazuje na `NAVRH-kapitola2.md`; 2. kapitola končí 1. listopadu 1949.
+**Stav: schváleno 28. 12. 2026** (konec 1968 se zprávou o srpnu, viditelné staveniště hrází, odměna Škoda Felicia). Hotovo: hluboká údolí (0.285) krok 1, tedy úkoly 1–3 (0.286), krok 2, tedy úkoly 4–7 (0.287), a krok 3, tedy úkoly 8–10, zprávy, závěr a odměna (0.288). Změna proti návrhu: Lipno nepotřebuje prkna a Orlík chce i kámen, místo výletní lodi je projížďka vlastní loďkou (u nových přehrad není město). Navazuje na `NAVRH-kapitola2.md`; 2. kapitola končí 1. listopadu 1949.
 
 ## O čem kapitola je
 Hráč je pořád dopravce. Země staví přehrady, hutě a sídliště a všude chybí materiál. Kdo ho doveze včas, je u toho, když stavba vyroste.
@@ -47,8 +47,11 @@ Doba nebyla jen budování. Nabízím krátké věcné zprávy se zdrojem, bez h
 | Nová huť, upřesnění: pec slavnostně zapálena 1. 1. 1952, první železo až v říjnu 1952 | [CNN Prima](https://cnn.iprima.cz/reportaz-idealy-i-chlast-hut-liberty-konci-tabor-budovatelu-prvni-stavby-socialismu-stoji-443420), ověřeno znovu 1. 1. 2027 |
 | Havířov: městská práva 4. 12. 1955, jméno ze soutěže (mezi návrhy i Gottwaldův Horníkov), pro horníky z okolních dolů. Rok soutěže se liší (1955 i 1956), proto ve hře není | [ČT24](https://ct24.ceskatelevize.cz/domaci/1630732-havirov-ma-sedesat-let-mohl-byt-take-gottwalduv-hornikov), [Polar](https://polar.cz/zpravy/overwrite-docx/11000052018) |
 | Měnová reforma 1. 6. 1953: do 300 Kčs 5 : 1, zbytek hotovosti 50 : 1, konec lístků | [ČT24](https://ct24.ceskatelevize.cz/clanek/archiv/menova-reforma-150334), [Seznam Zprávy](https://www.seznamzpravy.cz/clanek/magazin-historie-menova-reforma-1953-277709), [ÚPN](https://www.upn.gov.sk/data/files/upn_letak_menova_reforma_SK_verzia.pdf) |
-| Elektrifikace hlavních tratí (roky a úseky) | **neověřeno**, hledání nic nedalo |
-| Srpen 1968, přesný konec páry | **zatím nehledáno** |
+| Elektrický provoz osobních vlaků Praha – Kolín od 19. 3. 1958 | [Univerzita Pardubice](https://dfjp.upce.cz/sites/default/files/public/zlso3117/lapacek_prechod_na_25kv_170524_109798.pdf) |
+| Lokomotiva E 499.0: výroba 1953–1958, 100 kusů, délka 15,74 m, 120 km/h, původní nátěr modro-krémový | [Wikipedie](https://cs.wikipedia.org/wiki/Lokomotiva_140) |
+| Vzor odměny: kabriolet 1959–1964, délka 4065 mm, šířka 1600 mm, 130 km/h | [Wikipedie](https://cs.wikipedia.org/wiki/%C5%A0koda_Felicia_(1959)) |
+| Srpen 1968: vojska vstoupila v noci na 21. 8., do konce roku 137 obětí (starší údaj 108) | [Echo24](https://www.echo24.cz/a/w9zQY/sovetska-okupace-1968--jen-do-konce-roku-zemrelo-137-lidi), [ČT24](https://ct24.ceskatelevize.cz/clanek/veda/historici-spustili-interaktivni-mapu-obeti-invaze-v-roce-1968-60850) |
+| Přesný konec páry | nehledáno, ve hře se neuvádí |
 
 Zdroje jsou z výsledků vyhledávání, celé články jsem neotevřel. Před napsáním textů do hry se každý údaj ověří znovu.
 

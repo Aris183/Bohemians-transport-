@@ -31,7 +31,7 @@ const URL0 = 'http://localhost:8765', OUT = process.argv[2];
     for (let y = 1918; y <= 2060; y++) for (const [k, f] of Object.entries(kinds)) if (y >= f && !E.VEHICLES.some(v => v.kind === k && v.from <= y && (v.to == null || v.to + E.SELLOUT >= y))) bad.push('v roce ' + y + ' není ' + k);
     const old = C.LOCOS[0], end = E.VEHICLES.find(v => v.kind === 'loco' && v.to), rd = s.depots.find(d => d.rail) || s.depots.find(d => s.bld[d.y][d.x] === C.B.RDEPOT); s.day = 5; s.startYear = 1990; const n0 = s.trucks.length, msg = plain(K.buyTrain(rd, 0, ['coal'])); ok(end && s.trucks.length === n0, 'stará lokomotiva ' + old.name + ' jde v roce 1990 koupit: ' + msg);
     // 4) elektřina od začátku, trolej až s lokomotivou; 5) zamčené stavby
-    s.startYear = 1918; ok(!I.lockedTill('pline') && !I.lockedTill('exportSub') && I.lockedTill('wire') === 1978 && I.lockedTill('subst') === 1978, 'zámky elektřiny'); ok(I.lockedTill('airport') === C.AIR_YEAR && I.lockedTill('heliport') === C.HELI.year && /neprodávají/.test(I.lockText('airport')), 'zámek letiště');
+    s.startYear = 1918; ok(!I.lockedTill('pline') && !I.lockedTill('exportSub') && I.lockedTill('wire') === 1954 && I.lockedTill('subst') === 1954, 'zámky elektřiny'); ok(I.lockedTill('airport') === C.AIR_YEAR && I.lockedTill('heliport') === C.HELI.year && /neprodávají/.test(I.lockText('airport')), 'zámek letiště');
     s.startYear = C.AIR_YEAR; ok(!I.lockedTill('airport'), 'letiště nejde ani od ' + C.AIR_YEAR); s.startYear = 1918;
     ok(W.bareRate() === 1 && Math.abs(W.fullRate() - 1.1) < 1e-9, 'proud v roce 1918'); s.startYear = 1965; ok(Math.abs(W.bareRate() - 0.7) < 1e-9 && W.fullRate() === 1, 'proud v roce 1965'); s.startYear = 1918;
     // 6) ulice města

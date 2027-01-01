@@ -11,8 +11,9 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ### Menu a nastavení
 - **Jednotné okno Nastavení a kratší pauza (0.264):** `src/settingsui.js`, `settings.css`. 
 - **Hlavní menu a Nová hra (0.265):** Příběh jen na Československu (období se odemykají dohráním), Volná hra s mapou Náhodná / Česko / Československo. 
+- **Příběh, kapitola 3, dráha, autobusy a závěr (0.288):** *hotovo* úkoly 8–10, zpráva o srpnu 1968, konec kapitoly, odměna kabriolet, nová lokomotiva ČSD 140 (model bez porovnání s fotkou). Kapitola 3 je tím celá.
 - **Příběh, kapitola 3, přehrady (0.287):** *hotovo* staveniště Orlíku a Lipna z dovezeného materiálu (`staveniste.js`, test `smoke-staveniste.js`), cesta z údolí, loďka. Místo výletní lodi je v úkolu loďka hráče: u nových přehrad není žádné město, loď by neměla koho vozit.
-- **Příběh, kapitola 3 Velké stavby, první část (0.286):** *hotovo* start z menu i navázání, ocel, uhlí a byty (`budovani.js`, test `smoke-kapitola3.js`). *Zbývá:* dráha a autobusy (8–10), závěr 1968 a odměna. Kapitola zatím nekončí.
+- **Příběh, kapitola 3 Velké stavby, první část (0.286):** *hotovo* start z menu i navázání, ocel, uhlí a byty (`budovani.js`, test `smoke-kapitola3.js`).
 - **Hluboká údolí přehrad (0.285, první krok kapitoly 3):** *hotovo* Slapy, Orlík a Lipno na nových mapách a ukázka v Testovacím světě (`udoli.js`, `valley3d.js`, test `smoke-udoli.js`). *Známé:* ostatní přehrady mají údolí mělké; staré hry se nemění; záložní 2D pohled skály nekreslí.
 - **Méně čtení (0.284):** krátká věta u nástroje a ⓘ (`lab/world3d/tips3.js`), kratší hlášení, test `smoke-popisky.js`.
 - **Výuka (0.283):** `lab/world3d/vyuka3d.js`, osm kroků k první autobusové lince, test `smoke-vyuka.js`. Další lekce (uhlí, vlak, semafory) zatím ne.
@@ -348,7 +349,7 @@ Pořadí zvolené autorem: **1) srážky, 2) elektřina, 3) lodě, 4) letadla, 5
 - *Hotovo (0.89, varianta A z `NAVRH-elektrifikace.md`):* trolej na kolejích, elektrické lokomotivy jezdí jen pod ní, nástroj od roku 1950. Zatím bez napájení: drát buď je, nebo není.
 - *Hotovo (0.95, varianta B, napájení):* měnírna u trati (1×1) a vedení na stožárech k elektrárně. Při nedostatku proudu vlaky zpomalí na polovinu a nezastaví; čekají jen vlaky pod trolejí, která k elektrárně připojená není. Změřeno (1990, trať 40 polí, 6 vagónů, 360 dní): zisk motorová 751 = 74 500 Kč, elektrická 363 = 92 700 Kč, elektrická bez uhlí v elektrárně = 48 300 Kč.
 - *Známé:* stožáry, měnírna, trolej ani semafory nejsou vidět z kabiny; vlak čekající bez proudu zabírá kolej ostatním. *Nápady:* prodej přebytečného proudu, proud pro města.
-- *Známé mezery:* první elektrická lokomotiva ve hře je až ČSD 150 (1978), mezi roky 1950 a 1978 trolej nemá co využít; chybí ověřit a přidat starší řadu 140 (E 499.0). Trolej není vidět v pohledu z kabiny.
+- *Mezera vyplněná v 0.288:* první elektrická lokomotiva je ČSD 140 (E 499.0) od roku 1954.
 
 - *Hotovo (0.113):* Dukovany a Temelín podle skutečných let a dovoz paliva vlakem (`nuclear.js`); prodej přebytku sousedům je z 0.105. *K doladění:* porovnat kresbu s fotkami, výkon a spotřebu podle hraní, datum připojení 2. bloku Temelína (zatím komerční provoz). Viz `NAVRH-jadro-dovoz-vyvoz.md`.
 
