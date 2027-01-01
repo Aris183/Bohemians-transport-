@@ -16,7 +16,7 @@ const { chromium } = require('playwright'); const URL0 = 'http://localhost:8765'
       W.start({ size: 64, seed, terrain: 'flat', towns: 'mid', industry: 'mid', water: 'mid' }); let f = null, w = null, h = null, best = -1;
       for (let y = 2; y < 46; y++) for (let x = 2; x < 46; x++) { let n = 0, g = 0; for (let j = 0; j < 15; j++) for (let i = 0; i < 14; i++) { n += free(x + i, y + j) ? 1 : 0; g += S.map[y + j][x + i] === 1 ? 1 : 0; } if (n === 210 && g > best) { best = g; f = { x, y }; } }
       for (let y = 4; y < 60; y++) for (let x = 4; x < 56; x++) { if (!w && S.map[y][x] === 2 && S.map[y][x + 1] === 2 && [1, 2, 3].every(i => free(x - i, y))) w = { x, y }; if (!h && S.house[y][x]) h = { x, y }; }
-      if (f && w && h) { S.hgt.forEach(r => r.fill(0)); SVET.world.reset(); S.paused = true; S.money = 5e5; SVET.view.fixed = true; SVET.view.quality = 'low'; W.applyQuality(); return { f, w, h, seed }; }
+      if (f && w && h) { S.hgt.forEach(r => r.fill(0)); S.fnd.forEach(r => r.fill(0)); SVET.world.reset(); S.paused = true; S.money = 5e5; SVET.view.fixed = true; SVET.view.quality = 'low'; W.applyQuality(); return { f, w, h, seed }; }
     }
     return {};
   });
