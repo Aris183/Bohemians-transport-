@@ -155,7 +155,7 @@ Hra počítá s telefonem otočeným **na šířku**. Na výšku se ukáže výz
 | **Jeden prst – klepnutí** na pole | popis pole (tráva, les a kolik zbývá dřeva, voda, silnice…) |
 | **Klepnutí na budovu** | panel s údaji o budově (sklad, výroba, auta v depu; u domu počet obyvatel a město) |
 | **Klepnutí na výmol** | panel s opravou výmolu |
-| **Klepnutí na auto** | panel auta (řádek zastávek: klepnutím tam jede hned; 📋 Trasa a příkazy, poslat na cestu nebo do depa, prodat) |
+| **Klepnutí na auto** | panel auta (řádek zastávek: klepnutím tam jede hned; 📋 Trasa, poslat na cestu nebo do depa, prodat) |
 | **Dva prsty** | posun a přiblížení mapy. Funguje vždy, i se zvoleným nástrojem. |
 
 ### Spodní stavová lišta (jako v OpenTTD)
@@ -238,10 +238,10 @@ Při stavbě zastávky vidíš **dosah** (modrá plocha u osobních, oranžová 
 ### Depo a auta
 Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **↻ Otočit** (vrata samy míří k nejbližší silnici nebo koleji); postavené depo otočíš v jeho panelu (**↻ Otočit vrata**), pokud jsou všechna vozidla uvnitř.
 1. Postav nákladní zastávku u lesní těžby (**nakládka**), druhou u pily (**vykládka**) a **depo**. Všechno spoj silnicí.
-2. Klepni na **depo**: otevře se **okno depa** (jako v OpenTTD) se seznamem vozidel, která k němu patří (obrázek, jméno, jestli je v depu nebo na cestě). Klepnutím na řádek vozidlo vybereš a pod seznamem se objeví tlačítka **Vyslat / Do depa**, **Trasa**, **Prodat** (a u vlaku **Vagón −**). Dole jsou **Nové vozidlo**, **Vyslat vše** a **Vše do depa**. **Nové vozidlo** otevře vedle druhé okno **Nová vozidla** se seznamem druhů (nákladní auta na dřevo, uhlí, kámen, cihly, prkna, poštovní auto, autobus), podrobnostmi (cena, rychlost, kapacita, provoz) a tlačítkem **Postavit**. Nákladní auto na dřevo stojí 4 000 Kč a uveze 20 ks. Koupené vozidlo se objeví jako nový řádek v depu.
+2. Klepni na **depo**: otevře se **okno depa** (jako v OpenTTD) se seznamem vozidel, která v něm právě stojí. Každé má tlačítko **Vyslat**; klepnutím na řádek vozidlo vybereš a dole se objeví **Trasa**, **Prodat** a **Klonovat**. Vedle je **Nové vozidlo**. **Nové vozidlo** otevře vedle druhé okno **Nová vozidla** se seznamem druhů (nákladní auta na dřevo, uhlí, kámen, cihly, prkna, poštovní auto, autobus), podrobnostmi (cena, rychlost, kapacita, provoz) a tlačítkem **Postavit**. Nákladní auto na dřevo stojí 4 000 Kč a uveze 20 ks. Koupené vozidlo se objeví jako nový řádek v depu.
 3. U auta stiskni **Nastavit**. V panelu auta šipkami ◀ ▶ vybereš, **odkud** (nakládka) a **kam** (vykládka) jezdí.
 4. **🟢 Poslat na cestu:** auto vyjede a samo jezdí tam a zpět.
-5. **🔴 Poslat do depa:** auto se vrátí (v depu se zároveň opraví). V depu ho můžeš **prodat**: dokud nevyjelo na trať, vrátí se **celá cena** (když sis spletl sestavu); od prvního výjezdu cena plynule klesá s časem až na 20 % po 15 letech.
+5. **🔴 Do depa:** auto se vrátí (v depu se zároveň opraví). V depu ho můžeš **prodat**: dokud nevyjelo na trať, vrátí se **celá cena** (když sis spletl sestavu); od prvního výjezdu cena plynule klesá s časem až na 20 % po 15 letech.
 6. **🔧 Do servisu:** auto zajede do depa, opraví se na 100 % a pokračuje v trase.
 
 **Panel auta** ukazuje rychlost (km/h), náklad, stav v procentech (barevný proužek), počet poruch, stáří a životnost, ujetou vzdálenost, provozní náklady (měsíční poplatek, cena za pole a kolik auto stálo tento měsíc), výdělek a provoz celkem.
@@ -340,7 +340,7 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
 ### Autobus
 1. Postav dvě **osobní zastávky** (domy do 3 polí), v různých městech nebo na dvou koncích jednoho města (viz Městská doprava níže), a **depo**. Všechno spoj silnicí.
 2. V panelu depa stiskni tlačítko **Autobus** (4 500 Kč, 30 míst). Jezdí stejně rychle jako nákladní auto a má stejné opotřebení, poruchy, servis, životnost i provozní náklady. V depu ho prodáš za 125 Kč.
-3. V panelu autobusu otevři **📋 Trasa a příkazy** a vyber zastávky (u zastávky je vidět její město). Když je trasa špatně (stejná zastávka, dvě zastávky moc blízko v jednom městě, zastávka bez domů), panel to napíše.
+3. V panelu autobusu otevři **📋 Trasa** a vyber zastávky (u zastávky je vidět její město). Když je trasa špatně (stejná zastávka, dvě zastávky moc blízko v jednom městě, zastávka bez domů), panel to napíše.
 4. Autobus jezdí tam a zpět. Na zastávce nastoupí jen lidé, kteří chtějí do města **druhé** zastávky (bez přestupů). Když není plný, počká nejvýš 2 dny na další.
 5. **Jízdné** za člověka = (3 Kč + 0,41 Kč × vzdálenost zastávek v polích) × rychlost. Když cesta od nástupu trvá nejvýš 2 dny + 1 den na každé pole vzdálenosti, platí se plná cena; pomalejší cesta (poruchy, objížďky, kopce) dostane poměrně méně, nejméně 30 %. Částka vyskočí nad autobusem (žlutě, když nebyla plná).
 6. Panel autobusu ukazuje obsazenost (cestujících n/30), kolik lidí převezl a poslední jízdu (lidí, dní, Kč, % ceny).
@@ -356,7 +356,7 @@ Depo má jedna **vrata**: vjíždí se jen jimi. Při stavbě je tlačítko **�
 Když vozidlo nemá cestu, panel napíše **proč** (chybí 2 pole silnice, různá výška, zavřený most) a **📍 Ukázat** přenese pohled na místo, kde se síť přerušila, a označí ho červeným kruhem (`routegap.js`, `lab/world3d/gapmark.js`). Novému autu navrhne hra jen zastávky, ke kterým se z depa dá po silnici dojet; trasu, kterou upravil hráč, už nikdy nedoplňuje (`firstroute.js`). Auta jezdí po silnicích, mostech, zastávkách a depech.
 
 ### Ukládání a nastavení
-- **Hodnocení městem (`rating.js`, čísla `RATING`):** −1000 až 1000, uložené u města (`t.rate`). Zlepšuje ho každá plněná potřeba města za měsíc a stromy v okolí, zhoršuje kácení a bourání domů. Od 200 (Dobré) smí hráč dům vykoupit a zbourat (cena podle druhu domu); kostel a poslední tři domy ne. Tlačítka po klepnutí na dům (`townui.js`, u každého cena a účinek): reklama (malá, střední, velká: +40 / 70 / 100 % lidí a pošty na zastávkách do 5 / 10 / 20 polí od středu na 3 / 4 / 6 měsíců, konkurenci vrátí 30 / 60 / 100 % přebraných zákazníků), dotace na domy (6 kroků růstu za 3 měsíce, +60), vysadit stromy (jen do 250), podplatit (+200, 12 % že praskne, jednou za půl roku) vyvlastnit (10× cena, hodnocení klesne 2,5× víc). Test: `tools/smoke-savefile.js`.
+- **Hodnocení městem (`rating.js`, čísla `RATING`):** −1000 až 1000, uložené u města (`t.rate`). Zlepšuje ho každá plněná potřeba města za měsíc a stromy v okolí, zhoršuje kácení a bourání domů. Od 200 (Dobré) smí hráč dům vykoupit a zbourat (cena podle druhu domu); kostel a poslední tři domy ne. Tlačítka po klepnutí na dům (`townui.js`, u každého cena a účinek): reklama (malá, střední, velká: +40 / 70 / 100 % lidí a pošty na zastávkách do 5 / 10 / 20 polí od středu na 3 / 4 / 6 měsíců, konkurenci vrátí 30 / 60 / 100 % přebraných zákazníků), dotace na domy (6 kroků růstu za 3 měsíce, +60), vysadit stromy (jen do 250), podplatit (+200, 12 % že praskne, jednou za půl roku) vyvlastnit (1,5× cena, hodnocení klesne 2,5× víc). Test: `tools/smoke-savefile.js`.
 - **Průhlednost (`seethrough.js`, 🏠 na dolní liště nebo klávesa X):** panel jako v OpenTTD. Horní řada zprůhlední druh věcí (popisky, stromy, domy, podniky, nádraží a depa, mosty, vedení), spodní řada „skrýt“ je úplně schová. Je to jen vzhled, uložené hry se to netýká.
 - **Automatické ukládání:** každý Nový rok do zvláštní pozice „Automaticky“ (v Nahrát hru nahoře), vypíná se v Nastavení. Testovací svět ani zátěžová zkouška se neukládají.
 - **Uložit hru / Nahrát hru:** 3 pozice v úložišti prohlížeče (localStorage). Uložená hra zůstává jen v tom prohlížeči a na tom zařízení. V seznamu pozic je vidět i velikost mapy; hra se nahraje ve své velikosti.
@@ -472,7 +472,11 @@ src/           veškerý kód hry (jedna plochá složka)
 | `orders.js` | Trasy: úpravy seznamu příkazů, „Jet sem teď“ (`skipTo`), nakládka a vykládka, servis v depu, společná a zkopírovaná trasa, varování `routeProblem`. Nezná obrazovku. |
 | `ordersui.js` | Okno Trasa a příkazy (seznam s ▶, tlačítka pro vybraný řádek, výběr nakládky, vykládky a vozidla ke sdílení). |
 | `clone.js` | Klonování vozidla i s trasou: model, cena, důvod zákazu a nákup. Nezná obrazovku. |
-| `depotui.js` | Okno depa (seznam vozidel, vyslání, prodej) a okno Nová vozidla (seznam druhů, podrobnosti, Postavit) podle OpenTTD; platí pro silniční i železniční depo. |
+| `notrip.js` | Prázdná trasa: vozidlo čeká, po 6 dnech jde do depa a s novou trasou se samo rozjede. |
+| `names2.js` | Jména podle nejbližšího města: `industryName(o)` pro podnik, `stopNameFor(st, town)` pro zastávku, `renameOld()` přejmenuje „Zastávka N“ v uložené hře. |
+| `wins.js`, `stopcard.js`, `src/okna.css` | Úsporná okna: ⓘ s podrobnostmi (`infoOpen`), barevné proužky hodnocení, karta „co čeká, přijímá, nabízí“. |
+| `land.js` | Koupené pozemky (`state.land`, Set čísel polí): město ani konkurence na nich nestaví. |
+| `depotui.js` | Okno depa (jen vozidla, která v něm stojí; vyslání, prodej) a okno Nová vozidla (seznam druhů, podrobnosti, Postavit) podle OpenTTD; platí pro silniční i železniční depo. |
 | `interface.js` | Horní lišta, tlačítka nástrojů a podnabídka Cesty (`MENUS`), panel náhledu stavby, panel budovy a depa, panel auta, banka, výběr mostu, nápovědy. Panely vlevo nahoře otevírá `openPanel()`. |
 | `savefile.js` | Uložená hra jako soubor `.txt`: stažení, sdílení, výběr k nahrání. Cizí soubor se značkou `<` nebo `\` se odmítne (`loadText` v `saves.js`), protože hra jména vypisuje jako HTML. |
 | `../tools/oldlocos.js` | Pomůcka testů: lokomotivy zůstanou v prodeji bez ohledu na rok. |
@@ -825,6 +829,7 @@ Nástroj **Žel. most** (nabídka Železnice) se táhne jako silniční most (p�
 
 ### Krajina: buldozer a výsadba stromů
 - **Buldozer** se táhne jako **obdélník**: zbourá všechno v označené ploše (silnice, koleje, les, mosty a tunely celé); budovy tahem ne (ty se bourají klepnutím). Pole, kde není co bourat, se přeskočí. Koleje se při bourání vykupují.
+- **🪧 Koupit pozemek** (Krajina ve 3D, `land.js`): tah obdélníkem, 200 Kč za pole v cenách 1930. Na poli nestaví město (růst, ulice) ani konkurence, hráč ano; prázdné pole se prodá nástrojem Bourat za polovinu. Ve 3D cedulka ve firemní barvě. Ukládá se jako `data.land`, bez změny VERSION.
 - **🌲 Vysadit stromy** (nabídka Krajina): táhni obdélník přes volnou trávu, na každém poli (40 Kč v cenách 1930) vyroste po 90 dnech les. Nesází se na vodu, silnice, koleje, mosty a budovy, ani tam, kde už stromy jsou. Využívá stejný mechanismus `state.regrow` jako sázení u lesní těžby (`commitPlant` v `buildings.js`).
 - **Řidší lesy:** na poli je méně stromů (nízká kvalita 1, střední 2, vysoká 3, část polí o jeden strom méně), takže je mezi nimi vidět zem.
 - **Vlaky:** zadní sloupky a střecha nádraží se kreslí za vlakem; vozidla v jednom poli se řadí podle polohy (dřív mohl vagón překrýt lokomotivu).

@@ -107,19 +107,19 @@ export const INFLATION = {   // rate = roční růst všech cen (vozidla, stavby
   high: { name: 'vysoká',  rate: 0.05 },
 };
 export const priceFactor = (day, level) => Math.pow(1 + (INFLATION[level] || INFLATION.mid).rate, Math.floor(day / 30) / 12);   // roste po měsících
-export const COST = scaled({ lift: 1200, canal: 600, lock: 8000, port: 3500, airport: 6000, airportBig: 30000, heliport: 2500, road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: vehicleById('tatra_43').cost, bus: vehicleById('tatra_24b').cost, terra: 60, plant: 40, fill: 800, dig: 600,
+export const COST = scaled({ land: 200, lift: 1200, canal: 600, lock: 8000, port: 3500, airport: 6000, airportBig: 30000, heliport: 2500, road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: vehicleById('tatra_43').cost, bus: vehicleById('tatra_24b').cost, terra: 60, plant: 40, fill: 800, dig: 600,
   railDepot: 1200, railStation: 200, tower: 1500, signal: 150, wire: 90, subst: 3000, exportSub: 22000, wind: 15000, solar: 25000, store: 20000, hq: 0, pline: 50, crash: 3000, charge: 1500, caught: 4000,    // charge = nálož, caught = pokuta za ni (sabotaz.js); nádraží = cena za pole (lokomotivy a vagóny viz LOCOS a WAGONS)
   foundation: 30, service: 100, holeRepair: 100, gateRepair: 300, autoRepair: 150, tunnel: 300, railTunnel: 450 });   // ceny staveb a vozidel (terra = 1 roh terénu; fill = zasypání 1 pole vody, dražší než dřevěný i ocelový most, aby měly mosty smysl; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
 // Ceny bourání (mosty viz BRIDGES): bourání je levnější než stavba; koleje mají zápornou cenu = výkup železa, hráč dostane peníze.
 // Hodnocení firmy městem (rating.js): začátek, hranice pro bourání domů, zisk za měsíc a potřebu, zapomínání za měsíc, strom vysázený / pokácený, okolí města v polích, kolik domů musí zůstat
-export const RATING = { start: 50, demolish: 200, need: 8, forget: 3, plant: 4, cut: 12, near: 3, minHouses: 3,
+export const RATING = { start: 50, demolish: 200, need: 8, forget: 3, plant: 1, cut: 12, near: 3, minHouses: 3,
   street: 30, streetMin: -200, streetMax: 12, streetDays: 90, mend: 720,   // městské ulice: ztráta hodnocení za pole, nejhorší hodnocení, při kterém město bourání dovolí, nejvíc polí za streetDays dní, za kolik dní město důležitou ulici obnoví
-  trees: 10, bribe: 200, bribeTop: 800, caught: 0.12, bribeWait: 180, seize: 10, seizeLoss: 2.5 };   // stromů na klepnutí; úplatek: zisk, strop, šance na prozrazení, za kolik dní znovu; vyvlastnění: kolikrát dražší než výkup a kolikrát víc zhorší hodnocení
+  trees: 10, bribe: 200, bribeTop: 800, caught: 0.12, bribeWait: 180, seize: 1.5, seizeLoss: 2.5 };   // stromů na klepnutí; úplatek: zisk, strop, šance na prozrazení, za kolik dní znovu; vyvlastnění: kolikrát dražší než výkup a kolikrát víc zhorší hodnocení
 export const TOWN_COST = scaled({ bribe: 4000, adSmall: 400, adMid: 1000, adBig: 2200, fund: 2500 });   // úplatek městu nejmenší velikosti, větší chtějí víc
 // Reklamní kampaň (townwork.js): reach = zastávky do kolika polí od středu města, more = o kolik víc lidí a pošty na ně přijde, shield = kolik zákazníků na hráčových linkách vrátí od konkurence. Cena × (velikost města + 1).
 export const ADS = [{ name: 'malá', cost: 'adSmall', reach: 5, more: 0.4, days: 90, shield: 0.3 }, { name: 'střední', cost: 'adMid', reach: 10, more: 0.7, days: 120, shield: 0.6 }, { name: 'velká', cost: 'adBig', reach: 20, more: 1, days: 180, shield: 1 }];
 export const FUND = { steps: 6, gap: 15, rate: 60 };   // dotace na domy: kolik kroků růstu navíc, po kolika dnech, zisk hodnocení
-export const DEMOLISH_COST = scaled({ street: 120, house: 1500, port: 500, airport: 800, airportBig: 3000, heliport: 300, road: 10, rail: -20, wire: -10, pline: -5, subst: 200, exportSub: 1500, wind: 1500, solar: 1800, store: 1400, station: 60, depot: 120, forest: 60, tunnel: 50, railTunnel: 75 });
+export const DEMOLISH_COST = scaled({ street: 120, house: 800, port: 500, airport: 800, airportBig: 3000, heliport: 300, road: 10, rail: -20, wire: -10, pline: -5, subst: 200, exportSub: 1500, wind: 1500, solar: 1800, store: 1400, station: 60, depot: 120, forest: 60, tunnel: 50, railTunnel: 75 });
 // Dřevo a prkna se platí za kus × FREIGHT_DIST(vzdálenost): krátká trasa vydělá málo, dlouhá víc (aby se nevyplatilo vozit přes cestu).
 export const FREIGHT_DIST = d => 0.2 + d / 30;
 // Výdělky: dřevo a prkna za kus, jízdné = (paxBase + paxTile × vzdálenost v polích) × rychlost (viz autobus níže)

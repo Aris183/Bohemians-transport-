@@ -2,6 +2,7 @@
 import { healAll } from './roadslope.js';
 import { nuclearStart } from './nuclear.js';
 import { raiseDams, floorAt, resetBase, layCrowns } from './hraze.js';
+import { nameAll } from './names2.js';
 import { damData, tileAt, dryDams, layReal, isRealKind, placeIndustries } from './cesko.js';
 import { fresh as crops } from './brewery.js';
 import { mapSide, N, NY, T, FOREST_STOCK, TERRAINS, WATER_COUNTS } from './config.js';
@@ -85,7 +86,7 @@ function raiseBanks() {
 
 // terrain = 'flat' (rovina), 'hills' (mírné kopce) nebo 'mountains' (hory), viz TERRAINS v config.js
 // towns = počet měst: 'none', 'few', 'mid' nebo 'many' (viz TOWN_COUNTS)
-export function generateWorld(...a) { makeWorld(...a); healAll(); }   // po vší úpravě výšek: ulice bez schodů
+export function generateWorld(...a) { makeWorld(...a); healAll(); nameAll(); }   // po vší úpravě výšek: ulice bez schodů; pak jména podniků
 function makeWorld(seed = Math.floor(Math.random() * 1e9), terrain = 'hills', towns = 'mid', industry = 'many', water = 'mid') {
   const { level, size } = WATER_COUNTS[water] || WATER_COUNTS.mid;
   state.seed = seed; resetBase();

@@ -2,7 +2,7 @@
 import { state } from './state.js';
 import { isPax, ordersOf, stationById, stationTown, vehName } from './trucks.js';
 import { townById } from './passengers.js';
-import { LOADS, MAX_ORDERS, SERVICES, UNLOADS, addDepot, addOrder, canService, copyFrom, cycleOrder, loadOf, mates, moveOrder, orderNote, removeOrder, routeProblem, setLoad, setService, setUnload, shareWith, skipTo, sources, stopSharing, unloadOf } from './orders.js';
+import { LOADS, MAX_ORDERS, SERVICES, UNLOADS, addDepot, addOrder, canService, clearOrders, copyFrom, cycleOrder, loadOf, mates, moveOrder, orderNote, removeOrder, routeProblem, setLoad, setService, setUnload, shareWith, skipTo, sources, stopSharing, unloadOf } from './orders.js';
 
 let api = null, V = { id: null, sel: null, sub: null, pick: false };   // V = otevřené okno: vozidlo, vybraný řádek (null = konec trasy), podokno (nabídka); pick = zastávka se právě vybírá na mapě
 export const initOrdersUI = a => { api = a; };   // { h, btn, say, page, show(k), open(k), close() } z interface.js
@@ -24,7 +24,7 @@ export function drawOrders(tp, k) {
   const list = h('div', '', 'olist'), row = (html, on, fn) => { const b = btn(html, fn, 'ord' + (on ? ' on' : '')); b.setAttribute('aria-pressed', on); list.appendChild(b); };
   o.forEach((e, n) => { const st = stationById(e.id), t = st && isPax(k) && townById(stationTown(st)), name = e.dep ? 'Do svého depa' : st ? st.name : 'žádná zastávka', now = (k.oi || 0) === n;
     row('<i>' + (now ? '▶' : '') + '</i><span><b>' + (n + 1) + '. ' + name + '</b>' + (t && !name.includes(t.name) ? ' (' + t.name + ')' : '') + '<small>' + orderNote(k, n) + '</small></span>', i === n, () => { V.sel = i === n ? null : n; redo(); }); });
-  row('<i></i><span>' + (o.length ? '— konec ' + (all.length > 1 ? 'společné trasy (' + cars(all.length) + ')' : 'trasy, jede se znovu od začátku') + ' —' : 'Trasa je prázdná. Přidej aspoň dvě zastávky.') + '</span>', i === null, () => { V.sel = null; redo(); });
+  row('<i></i><span>' + (o.length ? '— konec ' + (all.length > 1 ? 'společné trasy (' + cars(all.length) + ')' : 'trasy, jede se znovu od začátku') + ' —' : 'Prázdná trasa, vozidlo čeká') + '</span>', i === null, () => { V.sel = null; redo(); });
   tp.appendChild(list);
   // tlačítka
   const a = h('div', '', 'obar'), b = h('div', '', 'obar'), add = (r, t, fn, cls, off, label) => { const e = btn(t, fn, cls); e.disabled = !!off; if (label) e.setAttribute('aria-label', label); r.appendChild(e); };
@@ -38,10 +38,12 @@ export function drawOrders(tp, k) {
     add(b, '＋ Vložit před', sub('add'), 'ok', o.length >= MAX_ORDERS);
   } else {
     add(a, '⏭ Přeskočit na další', () => tell(skipTo(k)), '', o.length < 2); add(a, all.length > 1 ? '🔗 Společná (' + all.length + ')' : '🔗 Sdílet s…', sub(all.length > 1 ? 'mates' : 'share'));
-    add(b, '＋ Přidat na konec', sub('add'), 'ok', o.length >= MAX_ORDERS);
+    add(b, '＋ Přidat na konec', sub('add'), 'ok', o.length >= MAX_ORDERS); if (o.length) add(b, '🗑 Smazat vše', wipe, 'del', false, 'Smazat celou trasu');
   }
   tp.append(a, b);
 }
+// Smazání celé trasy: až druhé klepnutí, první tlačítko jen přejmenuje.
+function wipe(e) { const { say, show } = api, k = state.trucks.find(t => t.id === V.id), b = e && e.currentTarget; if (!k) return; if (b && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = '🗑 Opravdu smazat?'; return; } V.sel = null; say(clearOrders(k)); show(k); }
 const TITLE = { load: 'Nakládka', unload: 'Vykládka', service: 'Servis v depu', add: 'Co přidat', copy: 'Zkopírovat trasu od', share: 'Sdílet trasu s', mates: 'Společná trasa' };
 // Podokno: velké řádky s vysvětlením místo rozbalovací nabídky (na telefonu se lépe trefí).
 function drawSub(tp, k, i, at, tell) {

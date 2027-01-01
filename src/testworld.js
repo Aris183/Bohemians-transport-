@@ -24,6 +24,7 @@
 //  - tunely se vjezdem ve svahu a mostem hned za výjezdem (x 44–65, y 2 silnice, y 5 kolej)
 //  - Kunětická hora a Orlík (x 2–9, y 90–92): ukázka hradů ze skutečné mapy
 //  - jih: železniční tunel (x 12–19) a silniční tunel (x 40–47) pod kopcem, svahy podél osy (x 64–78) a kopcovitý terén (x 80–94)
+import { plotOk } from './land.js';
 import { raiseCorner } from './terraform.js';
 import { AIR, SAND, T, B, SIZE, COAL_RESERVE, FOREST_STOCK, LOCOS } from './config.js';
 import { state } from './state.js';
@@ -236,6 +237,9 @@ export function buildTestWorld() {
   state.firm.garage = { own: ['praga_alfa', 'tatra_87', 'skoda_120', 'wikov_kapka', 'skoda_popular', 'skoda_tudor', 'tatra_603', 'skoda_1000mb', 'lodka_vesla', 'lodka_motor'] };   // garáž (garage.js) se všemi auty a loďkami
   // ---- sídlo firmy (hq.js): třetí stupeň, každý další měsíc o stupeň vyroste (hodnota firmy na to stačí) ----
   { let best = null; for (let y = 2; y < 30; y++) for (let x = 2; x < 40; x++) { const d = Math.hypot(x - 24, y - 11); if ((!best || d < best[2]) && canPlace('hq', x, y).ok) best = [x, y, d]; } note('sídlo firmy', best ? put('hq', best[0], best[1]) : 'nenašlo se místo'); if (state.firm.hq) state.firm.hq.lv = 3; state.firm.name = 'Bohemia Trans'; state.firm.logo = 3; state.firm.color = 1; }
+  // ---- koupený pozemek (land.js): 3 × 2 pole u sídla firmy, město ani konkurence tam nestaví ----
+  { const q = state.firm.hq || { x: 24, y: 11 }; let best = null; for (let y = 2; y < 30; y++) for (let x = 2; x < 40; x++) { const d = Math.hypot(x - q.x, y - q.y); if (best && d >= best.d) continue; const l = []; for (let j = 0; j < 2; j++) for (let i = 0; i < 3; i++) l.push({ x: x + i, y: y + j }); if (l.every(plotOk)) best = { x, y, d }; }
+    note('koupený pozemek', best ? commitLine('land', best, { x: best.x + 2, y: best.y + 1 }) : 'nenašlo se místo'); }
   // ---- historické město s náměstím, turistická linka na Karlštejn a ukázka pražských památek (x 70–94, y 62–72); x 1–53, y 71–81 musí zůstat volné pro testy ----
   { const t = buildTown(4, 'Telč', 1, 75, 67, makeRng(7), { plan: 3, r: 4 }); const q = t && t.sq && t.sq[0]; note('město s náměstím', t ? 'postaveno, náměstí ' + (q ? q.w + ' × ' + q.h : 'chybí') : 'nevešlo se');
     if (q) { state.towns.push(t); const Y = q.y + q.h, x0 = q.x + q.w, c = placeSight('karlstejn', 91, Y - 3, 1); note('hrad', c ? 'postaven' : 'nevešel se');

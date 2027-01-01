@@ -33,8 +33,8 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   // ---- časová osa v herní smyčce: 1974 až 2004 ----
   show(await p.evaluate(async () => {
     const { setMapSize, IMPORT } = M.config, K = M.nuclear, out = {}, msgs = []; setMapSize(128); M.state.resetGame(); S.startYear = 1974; M.generation.generateWorld(3, 'hills', 'mid'); S.paused = false; S.money = 1e7;
-    const date = () => { const d = S.day % 360; return (d % 30 + 1) + '. ' + (Math.floor(d / 30) + 1) + '. ' + (S.startYear + Math.floor(S.day / 360)); }, ev = {}; let zero = true;
-    const seen = {}; for (let i = 0; i < 30 * 720; i++) { S.speedIndex = 0; S.acc = 0.95; M.gameLoop.update(); S.money = 1e7; S.pops = []; if (S.notice) { S.notice.split('<br>').filter(t => /elektrárn|hraniční|Dukovany|Temelín/.test(t)).forEach(t => msgs.push(date() + ' – ' + clean(t))); S.notice = null; }
+    const { DAY_TICKS } = await import('/src/config.js'), date = () => { const d = S.day % 360; return (d % 30 + 1) + '. ' + (Math.floor(d / 30) + 1) + '. ' + (S.startYear + Math.floor(S.day / 360)); }, ev = {}; let zero = true;
+    const seen = {}; for (let i = 0; i < 30 * 360 * DAY_TICKS; i++) { S.speedIndex = 0; S.acc = 0.95; M.gameLoop.update(); S.money = 1e7; S.pops = []; if (S.notice) { S.notice.split('<br>').filter(t => /elektrárn|hraniční|Dukovany|Temelín/.test(t)).forEach(t => msgs.push(date() + ' – ' + clean(t))); S.notice = null; }
       S.inds.nuclear.forEach(q => { const k = q.id + ' bloků ' + q.run; if (!seen[k]) seen[k] = date(); if (!q.run && K.nuclearMW(q)) zero = false; }); if (S.inds.border.length && !seen.hranice) seen.hranice = date(); }
     out['casova osa'] = [seen['dukovany bloků 0'] === '1. 1. 1975' && seen['dukovany bloků 1'] === '24. 2. 1985' && seen['dukovany bloků 4'] === '11. 6. 1987' && seen['temelin bloků 0'] === '1. 1. 1987' && seen['temelin bloků 1'] === '21. 12. 2000' && seen['temelin bloků 2'] === '18. 4. 2003' && /1984$/.test(seen.hranice), seen];
     out['zpravy'] = [msgs.filter(t => /Začala stavba/.test(t)).length === 2 && msgs.filter(t => /první proud\./.test(t)).length === 2 && msgs.some(t => /hraniční nádraží \(za hranicí/.test(t)) && msgs.some(t => /došlo palivo/.test(t)), msgs]; out['staveniste nedava proud'] = [zero];
@@ -53,7 +53,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
   await p.click('#menu button'); await p.waitForTimeout(300); await p.evaluate(() => { for (let i = 0; i < 2; i++) [...document.querySelectorAll('#menu button')].find(x => /Testovací/.test(x.textContent)).click(); }); await p.waitForTimeout(1000);
   show(await p.evaluate(async () => {
     const { B, IMPORT, EXPORT, POWER } = M.config, K = M.nuclear, T = M.trucks, W = M.power, out = {}, q = S.inds.nuclear[0], te = S.inds.nuclear[1]; S.speedIndex = 3; S.money = 1e7;
-    const run = n => { for (let i = 0; i < n; i++) { for (let j = 0; j < 20; j++) M.gameLoop.simStep(); M.production.dailyProduction(); S.day += 0.5; S.pops = []; } }, net = () => W.powerNet().termAt(q);
+    const run = n => { for (let i = 0; i < n; i++) { for (let j = 0; j < 20; j++) M.gameLoop.simStep(); M.production.dailyProduction(); S.day += 1 / M.config.DAY_TICKS; S.pops = []; } }, net = () => W.powerNet().termAt(q);
     out['testovaci svet'] = [q.id === 'dukovany' && q.run === 4 && te.id === 'temelin' && !te.run, clean(M.buildings.buildingInfo(te).lines.join(' | '))];
     run(5); out['prodej'] = [net().exports.length * EXPORT.cap === net().sale && net().supply >= 80, [net().supply, net().sale]];
     // jen jaderná v síti (bez uhelné): bez paliva síť bez proudu, vlak v depu čeká s vysvětlením, s palivem zase jede

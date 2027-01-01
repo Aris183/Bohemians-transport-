@@ -31,7 +31,7 @@ const shot = process.argv[2];
     state.exports[0].mwh = 1000; const m0 = state.money, f0 = state.fin.cur.power || 0; W.payExport(); const kc = Math.round(1000 * RATE.power); ok('vyplata', state.money - m0 === kc && state.fin.cur.power - f0 === kc && state.exports[0].mwh === 0 && state.exports[0].last.kc === kc && state.pops.some(q => q.text.replace(/ K(č|čs)?$/, '') === '+' + kc), kc);
     // skutečný běh herní smyčky přes konec měsíce
     state.fin.hist = []; state.paused = false; let g = 0; while (!state.fin.hist.length && g++ < 5000) { plant.coal = 500; L.update(); } state.exports[0].mwh = 0; const h = state.fin.hist.length; g = 0; while (state.fin.hist.length === h && g++ < 5000) { plant.coal = 500; L.update(); }
-    ok('cely mesic ve smycce', near(state.exports[0].last.mwh, 60 * 16, 20) && state.fin.hist[0].power === state.exports[0].last.kc, [state.exports[0].last, state.fin.hist[0].power]);
+    ok('cely mesic ve smycce', near(state.exports[0].last.mwh, 30 * (await import('/src/config.js')).DAY_TICKS * 16, 40) && state.fin.hist[0].power === state.exports[0].last.kc, [state.exports[0].last, state.fin.hist[0].power]);
     // strop a dvě rozvodny
     plant.lv = 3; hours(200, 500); ok('strop rozvodny', near(net().sale, EXPORT.cap) && net().supply > 40, [net().sale, net().supply]);
     const e2 = put(47, N - 2); U.commitLine('pline', e1, e2); hours(3, 500); const n2 = net(); ok('dve rozvodny se deli', n2.exports.length === 2 && near(n2.sale, 40), [n2.exports.length, n2.sale]);

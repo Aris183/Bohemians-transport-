@@ -49,6 +49,7 @@ import { signalHolds, depotBlocked, trainPoints, holdText, oneWayGate, oneWayRou
 import { powerFactor, unpowered, powerNote, waitText } from './power.js';
 import { myTrucks } from './owner.js';
 import { firmById } from './rivals.js';
+import { noTrip, tripDaily, tripEdited } from './notrip.js';
 
 // Hledá se tisíckrát za krok: pamatuje si, na kterém místě seznamu zastávka byla naposledy, a když tam už není, projde seznam znovu.
 const placeAt = new Map();
@@ -222,7 +223,7 @@ export function fireSale() {
 }
 // Zelená vlaječka: auto vyjede z depa podle své trasy.
 export function dispatchTruck(k) {
-  resolveOrders(k); const plane = flies(k), bad = isHeli(k) ? heliProblem(k) : plane && planeProblem(k), free = !plane && !isShip(k) && !hasRoute(k);   // bez trasy: letadlo a vrtulník jen vyjede na stání, ostatní jezdí volně (roamStep)
+  resolveOrders(k); if (noTrip(k)) return vehName(k) + ' nemá trasu. Přidej aspoň dvě zastávky.'; const plane = flies(k), bad = isHeli(k) ? heliProblem(k) : plane && planeProblem(k), free = !plane && !isShip(k) && !hasRoute(k);   // bez trasy: letadlo a vrtulník jen vyjede na stání, ostatní jezdí volně (roamStep)
   const wet = isShip(k) && shipReady(k); if (wet && !portStation(k.home)) return wet;
   if (free && !(isElectric(k) && unpowered(k.home.x, k.home.y)) && !roamSpots(k, k.home.x, k.home.y, 1).length) return isTrain(k) ? isElectric(k) ? 'Z depa nevede kolej s trolejí. Polož před vrata kolej a trolej.' : 'Z depa nevede kolej. Polož ji před vrata.' : 'Z depa nevede silnice. Postav ji před vrata.';
   if (k.firstOut == null) k.firstOut = state.day;   // od prvního výjezdu se vozidlu snižuje hodnota
@@ -253,6 +254,7 @@ function repairTruck(k) {
 const pop = (k, text, color) => state.pops.push({ x: k.x, y: k.y, t: 0, text, color });
 // Jednou za den: opotřebení a náhodné poruchy jedoucích aut. Dosloužilé auto se opotřebí i porouchá OLD_FACTOR× víc.
 export function dailyTrucks() {
+  tripDaily();   // vozidla se smazanou trasou uklidí do depa (notrip.js)
   const rule = wearRule();   // četnost poruch z Nastavení (upkeep.js)
   state.trucks.forEach(k => {
     if (!k.out || k.fun || flies(k) || isShip(k)) return;   // letadla a vrtulníky a lodě se neopotřebují a nerozbíjejí
@@ -300,7 +302,7 @@ export function fitAct(k, i) {
   if (!ok && (!o.act || o.via)) { o.act = from ? 'pick' : 'drop'; o.via = true; } else if (ok && o.via) { delete o.via; delete o.act; }
 }
 export function resolveOrders(k) {
-  const o = ordersOf(k), fresh = k.firstOut == null && !k.lost && !k.own, road = fresh && o.length < 2 && !isTrain(k) && !isShip(k) && !flies(k);   // trasu hra navrhne jen novému vozidlu, které hráč ještě neupravil; po zbourání zastávky ji určí hráč. road: jen zastávky, kam vede z depa silnice (firstroute.js)
+  const o = ordersOf(k), fresh = k.firstOut == null && !k.lost && !k.own && k.noTrip == null, road = fresh && o.length < 2 && !isTrain(k) && !isShip(k) && !flies(k);   // trasu hra navrhne jen novému vozidlu, které hráč ještě neupravil; po zbourání zastávky ji určí hráč. road: jen zastávky, kam vede z depa silnice (firstroute.js)
   for (let i = o.length - 1; i >= 0; i--) if (o[i].dep ? isShip(k) || flies(k) : !stationById(o[i].id)) { o.splice(i, 1); if ((k.oi || 0) > i) k.oi--; }   // zbouraná zastávka z příkazů zmizí
   if (isTrain(k)) { if (!o.length && fresh) autoRoute(k); }
   else if (road) { reachOrder(k, orderList(k, 'from'), orderList(k, 'to')).forEach(s => o.push({ id: s.id, full: false })); o.forEach((q, i) => fitAct(k, i)); }
@@ -330,7 +332,7 @@ export function suggestRoute(d, cargos) {
 export const wagonsForRoute = (loco, r) => Math.min(loco.power, r ? platformLimit(r.a, loco) : 99, r ? platformLimit(r.b, loco) : 99);
 // Trasa navržená hrou (k.auto) se mění s vagóny, dokud ji hráč neupraví a vlak poprvé nevyjede.
 function autoRoute(k) {
-  if (k.firstOut != null || k.lost || (ordersOf(k).length && !k.auto)) return;
+  if (k.firstOut != null || k.lost || k.noTrip != null || (ordersOf(k).length && !k.auto)) return;
   const r = suggestRoute(k.home, wagList(k).map(w => w.cargo));
   k.orders = r ? [{ id: r.a.id, full: false }, { id: r.b.id, full: false }] : []; k.oi = 0; k.auto = true;
 }
@@ -341,7 +343,7 @@ function routeNote(k) {
   const c = (wagList(k)[0] || {}).cargo, place = placeNames;
   return c ? ' Trasu zatím nemá: ' + (c === 'pax' || c === 'mail' ? 'potřebuje nádraží ve dvou městech' : 'potřebuje nádraží u podniků: ' + place(CARGO[c].from) + ' → ' + place(CARGO[c].to)) + ', spojená kolejí s depem.' : '';
 }
-export const edited = k => { delete k.auto; delete k.lost; k.own = true; };   // trasu upravil hráč
+export const edited = k => { delete k.auto; delete k.lost; k.own = true; tripEdited(k); };   // trasu upravil hráč
 
 // ---- zbouraná a znovu postavená zastávka ----
 const inTrip = k => new Set(ordersOf(k).filter(o => !o.dep).map(o => o.id)).size;
@@ -376,6 +378,7 @@ export function stationBack(st) {
 }
 export function truckStatus(k) {
   if (isShip(k)) return shipStatus(k);
+  if (!k.out && noTrip(k)) return '🕓 v depu, čeká na trasu';
   if (!k.out) return flies(k) ? '🔴 stojí v hangáru' : isEv(k) && parkText(k) || '🔴 stojí v depu';
   if (k.drive && k.drive.fly) return flyNote(k);
   if (isHeli(k)) { const n = heliNote(k); return n ? n + (k.load ? ' (' + k.load + ' ' + (isMail(k) ? 'ks pošty' : people(k.load)) + ')' : '') : k.returning ? '🔴 vrací se do hangáru' : heliProblem(k) || busStatus(k); }
@@ -394,6 +397,7 @@ export function truckStatus(k) {
   if ((k.queue || 0) > 0 && !k.v) return '🚦 stojí v koloně za vozidlem';
   if (k.service) return k.noRoute ? '<b>nenašlo cestu do servisu</b> – napoj depo ' + (isTrain(k) ? 'kolejí' : 'silnicí') + gapText(gapOf(k)) : k.chg ? '🔌 jede se nabít do depa' + driveNote(k) : '🔧 jede do servisu';
   if (k.returning) return k.noRoute ? '<b>nenašlo cestu do depa</b> – napoj depo ' + (isTrain(k) ? 'kolejí' : 'silnicí') + gapText(gapOf(k)) : '🔴 vrací se do depa';
+  if (noTrip(k)) return '🕓 čeká na trasu';
   if (!hasRoute(k)) return k.noPower ? waitText(k) : k.noRoute ? '<b>nemá kam jet</b> – ' + (isTrain(k) ? 'koleje nikam nevedou' : 'silnice nikam nevede') : '🧭 jezdí volně, nemá trasu';
   if (k.noPower) return waitText(k);
   if (k.noRoute && k.noWire) return '⚡ <b>čeká: na trase chybí trolej</b> – elektrifikuj koleje i nádraží (Železnice → ⚡)';
@@ -631,8 +635,8 @@ export function trainStatus(k) {
   const st = curStop(k), cargo = {};
   wagList(k).forEach(w => { if (w.load > 0) cargo[w.cargo] = (cargo[w.cargo] || 0) + w.load; });
   const what = Object.entries(cargo).map(([c, n]) => (CARGO_NAME[c] || c) + ' ' + n).join(', ') || 'prázdný';
-  if (k.at && st && fuelWaits(k, st, actOf(k))) return 'na nádraží ' + k.at + ': ☢️ <b>čeká, až bude v elektrárně místo na palivo</b> (' + what + ')';
-  return k.at ? 'na nádraží ' + k.at + ': nakládá / vykládá (' + what + ', ' + trainLoad(k) + '/' + capOf(k) + ')' : 'jede na nádraží ' + (st ? st.id : '?') + ' (' + what + ')';
+  if (k.at && st && fuelWaits(k, st, actOf(k))) return st.name + ': ☢️ <b>čeká, až bude v elektrárně místo na palivo</b> (' + what + ')';
+  return k.at ? ((stationById(k.at) || {}).name || 'na nádraží') + ': nakládá / vykládá (' + what + ', ' + trainLoad(k) + '/' + capOf(k) + ')' : 'jede → ' + (st ? st.name : '?') + ' (' + what + ')';
 }
 
 // Stopa lokomotivy (poslední polohy): vagóny jedou po ní. Neukládá se (není vyčíslitelná při načtení hry, vagóny se při jízdě srovnají).
@@ -783,6 +787,7 @@ export function shipReady(k) {
 }
 function shipStatus(k) {
   const st = curStop(k), what = isBus(k) ? (k.load || 0) + ' ' + people(k.load || 0) : cargoName(k) + ' ' + (k.load || 0) + '/' + capOf(k), here = st && k.moor === st.id && !k.path.length;
+  if (noTrip(k)) return '🕓 čeká na trasu';
   if (!k.out) return '🔴 kotví v přístavu' + (k.lost ? ' (chybí jí přístav)' : '');
   if (k.noRoute) return '<b>nemá kudy plout</b> – přístavy nespojuje voda';
   if (k.lift === 2 && !k.v) return lockBusy(k) ? '⚓ proplouvá zdymadlem' : '⚓ čeká u zdymadla';
@@ -956,7 +961,7 @@ export function stepTruck(k) {
     return;
   }
   resolveOrders(k);
-  if (!hasRoute(k)) return roamStep(k, v0);
+  if (!hasRoute(k)) { if (noTrip(k)) { k.wait = 20; return; } return roamStep(k, v0); }   // smazaná trasa: stojí a čeká (notrip.js)
   const st = curStop(k);
   if (!st) { k.wait = 20; k.noRoute = false; return; }
   const rx = Math.round(k.x), ry = Math.round(k.y), o = state.org[ry][rx];

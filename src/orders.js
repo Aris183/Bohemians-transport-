@@ -5,6 +5,7 @@ import { czk } from './currency.js';
 import { state } from './state.js';
 import { canLand } from './airtraffic.js';
 import { portLinks } from './ships.js';
+import { tripReady } from './notrip.js';
 import { busRouteProblem, curOrder, edited, fitAct, hasRoute, isBus, isHeli, isLoading, isPax, isPlane, isTrain, loadsAt, modelOf, nearType, orderList, ordersOf, placeNames, resolveOrders, stationById, stationsOf, vehName } from './trucks.js';
 
 export const MAX_ORDERS = 20;
@@ -20,7 +21,7 @@ export const sources = k => state.trucks.filter(v => v !== k && !v.co && !v.fun 
 function adopt(k, v) {
   const at = curOrder(k); k.orders = copy(ordersOf(v)); edited(k); const o = k.orders, same = at ? o.findIndex(q => q.dep ? q.dep === at.dep : q.id === at.id) : -1;
   k.oi = same >= 0 ? same : k.load > 0 && CARGO[k.cargo] && !isTrain(k) ? Math.max(0, o.findIndex((q, i) => !q.dep && !isLoading(k, i))) : 0;   // naložené vozidlo jede nejdřív vyložit
-  redirect(k); state.hudDirty = true;
+  redirect(k); tripReady(k); state.hudDirty = true;
 }
 export function copyFrom(k, v) { leave(k); adopt(k, v); return vehName(k) + ' má stejnou trasu jako ' + vehName(v) + '. Každé si ji dál mění samo.'; }
 export function shareWith(k, v) {
@@ -50,6 +51,7 @@ function edit(k, fn) {
     if (!((v.oi || 0) < v.orders.length)) v.oi = 0; if (keyOf(curOrder(v)) !== was) redirect(v);
   }
   for (const v of mates(k)) if (v !== k) v.orders = copy(k.orders);   // pojistka: seznamy zůstanou stejné
+  mates(k).forEach(tripReady);
   state.hudDirty = true; return out;
 }
 // „Jet sem teď“: vozidlo hned zamíří k příkazu i (bez i k dalšímu v pořadí). Platí jen pro toto vozidlo. Náklad zůstává na voze.
@@ -96,9 +98,11 @@ export function cycleOrder(k, i, dir) {
   edit(k, v => { v.orders[i].id = id; fitAct(v, i); });
 }
 export function removeOrder(k, i) {
-  const l = ordersOf(k); if (!l[i]) return ''; if (!l[i].dep && l.filter(o => !o.dep).length <= 2) return 'Trasa potřebuje aspoň dvě zastávky. Nejdřív přidej jinou, pak tuhle smaž.';
+  if (!ordersOf(k)[i]) return '';
   edit(k, v => { v.orders.splice(i, 1); if ((v.oi || 0) > i) v.oi--; }); return 'Příkaz odebrán.';
 }
+// Smaže celou trasu (i společnou): vozidla počkají, až ji hráč naklikne znovu (notrip.js).
+export function clearOrders(k) { if (!ordersOf(k).length) return ''; edit(k, v => { v.orders.length = 0; v.oi = 0; }); return 'Trasa je prázdná. Vozidlo počká, až přidáš zastávky.'; }
 export function moveOrder(k, i, dir) {
   const j = i + dir, n = ordersOf(k).length; if (j < 0 || j >= n) return i;
   edit(k, v => { const o = v.orders; [o[i], o[j]] = [o[j], o[i]]; if ((v.oi || 0) === i) v.oi = j; else if ((v.oi || 0) === j) v.oi = i; }); return j;   // vozidlo jede dál tam, kam jelo

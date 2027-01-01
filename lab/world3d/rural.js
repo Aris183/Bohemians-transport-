@@ -6,6 +6,8 @@ import { bendAt, bendOver } from '../../src/roadbend.js';
 import { FINE, BASE } from './buf.js';
 import { LAY } from './tex.js';
 import { M, hash, groundY } from './land.js';
+import { landSign } from '../../src/land.js';
+import { firmColor } from '../../src/hq.js';
 
 const WOOD = '#8a6d4c', POST = '#6f5438';
 // Ohrada: kůly po 4 m a dvě příčky, z obou stran jedna tenká deska.
@@ -27,6 +29,11 @@ function shrine(b, x, y, kind) {
     b.box(X - 0.35, X + 0.35, g, g + 0.8, Z - 0.35, Z + 0.35, '#a9a294', { lay: LAY.stone }); const w = hash(x, y) < 0.5 ? '#5d4630' : '#4a4d50', d = (x + y) % 2; b.box(X - 0.08, X + 0.08, g + 0.8, g + 3.1, Z - 0.08, Z + 0.08, w); if (d) b.box(X - 0.55, X + 0.55, g + 2.3, g + 2.46, Z - 0.07, Z + 0.07, w, { bottom: true }); else b.box(X - 0.07, X + 0.07, g + 2.3, g + 2.46, Z - 0.55, Z + 0.55, w, { bottom: true }); b.box(X - 0.1, X + 0.1, g + 1.75, g + 2.35, Z - 0.1, Z + 0.1, '#d8c9a4');
   }
 }
+// Koupený pozemek: kolík s cedulkou ve firemní barvě uprostřed pole.
+function plate(b, x, y) {
+  const X = (x + 0.5) * M, Z = (y + 0.5) * M, g = groundY(x + 0.5, y + 0.5); b.box(X - 0.12, X + 0.12, g - 0.2, g + 2.6, Z - 0.12, Z + 0.12, POST, { noTop: true });
+  b.box(X - 1.25, X + 1.25, g + 1.35, g + 2.75, Z - 0.2, Z - 0.1, '#f4f1e6'); b.box(X - 1.25, X + 1.25, g + 1.35, g + 2.75, Z + 0.1, Z + 0.2, '#f4f1e6'); for (const s of [-1, 1]) b.box(X - 1.08, X + 1.08, g + 1.5, g + 2.6, Z + (s < 0 ? -0.26 : 0.2), Z + (s < 0 ? -0.2 : 0.26), firmColor());
+}
 function hut(b, x, y, kind) {
   const fx = x + 0.3 + hash(x, y) * 0.4, fy = y + 0.3 + hash(y, x) * 0.4, X = fx * M, Z = fy * M, g = groundY(fx, fy);
   if (kind === 1) { for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) b.beam(X + i * 1.0, g - 0.2, Z + j * 1.0, X + i * 0.7, g + 4, Z + j * 0.7, 0.14, POST); b.box(X - 0.8, X + 0.8, g + 3.9, g + 5.6, Z - 0.8, Z + 0.8, '#7d6243', { lay: LAY.wood, bottom: true }); b.poly([[X - 0.62, g + 4.8, Z + 0.82], [X + 0.62, g + 4.8, Z + 0.82], [X + 0.62, g + 5.3, Z + 0.82], [X - 0.62, g + 5.3, Z + 0.82]], [0, 0, 1], '#1f1c18'); b.box(X - 1.05, X + 1.05, g + 5.6, g + 5.75, Z - 1.05, Z + 1.05, '#4e5a4a', { bottom: true }); b.beam(X + 0.9, g, Z + 2, X + 0.3, g + 4, Z + 0.85, 0.3, WOOD, true); }   // posed
@@ -35,6 +42,7 @@ function hut(b, x, y, kind) {
 }
 export function rural(b, x0, y0, x1, y1) {
   b.sec = FINE; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    if (state.land && landSign(x, y)) plate(b, x, y);
     if (state.road[y][x]) { const k = shrineAt(x, y); if (k && !bendAt(x, y)) shrine(b, x, y, k); continue; } if (state.bld[y][x] || arcEdge(x, y) || bendOver(x, y)) continue; const k = hutAt(x, y); if (k) { hut(b, x, y, k); continue; }
     const f = landAt(x, y); if (!f || !f.past) continue; const e = edges(x, y); if (e[0] || e[1] || e[2] || e[3]) fence(b, x, y, e);
     if (e[0] && e[2]) { const X = (x + 0.42) * M, Z = (y + 0.24) * M, g = groundY(x + 0.42, y + 0.24); b.box(X - 1.2, X + 1.2, g, g + 0.55, Z - 0.35, Z + 0.35, '#8f8a7c', { lay: LAY.stone, top: '#5d7f8c' }); }   // napajedlo

@@ -51,6 +51,7 @@ export const TOOLS = [
     { key: 'fill', name: 'Zasypat vodu', help: () => 'Táhni <b>obdélník</b> přes vodu: vznikne rovná tráva, ' + COST.fill + ' ' + czk() + ' za pole. Pod mostem to nejde.' },
     { key: 'dig', name: 'Rozšířit vodu', help: () => 'Táhni <b>obdélník</b> od břehu do země: pole se vykopou a zalijí, ' + COST.dig + ' ' + czk() + ' za pole. Vyšší břeh se stáhne k hladině, ' + COST.terra + ' ' + czk() + ' za roh.' },
     { key: 'plant', name: 'Vysadit les', help: () => 'Táhni <b>obdélník</b> přes volnou trávu, ' + COST.plant + ' ' + czk() + ' za pole. Les doroste za ' + REGROW_DAYS / DAY_TICKS + ' dní.' },
+    { key: 'land', name: 'Koupit pozemek', help: () => 'Táhni <b>obdélník</b>, ' + COST.land + ' ' + czk() + ' za pole. Nepostaví tu město ani soupeř, ty ano. Prodáš ho přes <b>Bourat</b> za polovinu.' },
     { key: 'hq', name: 'Sídlo firmy', place: true, help: () => modeHelp().hq },
   ] },
   { group: 'power', name: 'Energie', icon: 'pline', tools: [
@@ -152,7 +153,7 @@ export const LONG = 10;
 function confirm(d, plan) {
   const mode = state.mode, raze = mode === 'bulldoze', done = () => { clear(); if (S3.rig.tool === waiting) S3.rig.tool = tool; }, one = d.start.x === d.end.x && d.start.y === d.end.y ? d.end : null, i = raze ? razeInfo(plan.tiles, one) : null, no = plan.tiles.length - plan.ok, part = plan.poor ? 'Peníze stačí jen na část.' : no > 0 && !one && !raze ? 'Na ' + fields(no) + ' to nejde.' : '';
   drawPlan(plan, null); S3.rig.tool = waiting; hint('');
-  askYes(raze ? { title: 'Opravdu zbourat?', note: [i.text, i.warn, part].filter(Boolean).join('<br>'), icon: '💥', name: 'Zbourat', cost: plan.cost, info: plan.cost < 0 ? 'dostaneš za železo' : 'zaplatíš za bourání' } : { title: (mode === 'oneway' ? 'Jednosměrka' : mode === 'road' ? 'Silnice' : 'Koleje') + ' · ' + fields(plan.ok), note: part, icon: mode === 'rail' ? '🛤️' : '🛣️', name: 'Postavit', cost: plan.cost, info: 'zbude ' + kc(state.money - plan.cost) }, plan, () => commit(mode, d, plan), done);
+  askYes(raze ? { title: 'Opravdu zbourat?', note: [i.text, i.warn, part].filter(Boolean).join('<br>'), icon: '💥', name: 'Zbourat', cost: plan.cost, info: plan.cost < 0 ? i.kind === 'land' ? 'dostaneš za pozemek' : 'dostaneš za železo' : 'zaplatíš za bourání' } : { title: (mode === 'oneway' ? 'Jednosměrka' : mode === 'road' ? 'Silnice' : 'Koleje') + ' · ' + fields(plan.ok), note: part, icon: mode === 'rail' ? '🛤️' : '🛣️', name: 'Postavit', cost: plan.cost, info: 'zbude ' + kc(state.money - plan.cost) }, plan, () => commit(mode, d, plan), done);
 }
 // Výběr typu mostu: náhled zůstane, nic zatím nestojí. Během výběru jeden prst posouvá mapu.
 let hold = null;
@@ -183,7 +184,7 @@ export function buildFrame(dt) {
 // ---------- výběr nástroje ----------
 let open = null; export const groupOpen = () => open;   // otevřená skupina nástrojů
 export function openGroup(g) {
-  open = g; const sub = el('subtools'), G = TOOLS.find(t => t.group === g), two = !!G && G.tools.length > 5; sub.textContent = ''; sub.classList.toggle('two', two); document.body.classList.toggle('wide', two); document.body.classList.toggle('five', !!G && G.tools.length === 5); sub.hidden = !G; if (G) G.tools.forEach(t => { const b = button(t.key, t.name, toolIcon(t.key)); if (lockText(t.key)) { b.classList.add('lock'); b.dataset.till = lockedTill(t.key); } sub.append(b); }); marks();
+  open = g; const sub = el('subtools'), G = TOOLS.find(t => t.group === g), two = !!G && G.tools.length > 5; sub.textContent = ''; sub.classList.toggle('two', two); document.body.classList.toggle('wide', two); document.body.classList.toggle('nine', !!G && G.tools.length > 8); document.body.classList.toggle('five', !!G && G.tools.length === 5); sub.hidden = !G; if (G) G.tools.forEach(t => { const b = button(t.key, t.name, toolIcon(t.key)); if (lockText(t.key)) { b.classList.add('lock'); b.dataset.till = lockedTill(t.key); } sub.append(b); }); marks();
 }
 function marks() { for (const b of document.querySelectorAll('#tools button, #subtools button')) { const on = b.dataset.g ? b.dataset.g === open : b.dataset.k !== undefined && (b.dataset.k || null) === state.mode && !(open && !b.dataset.k); b.classList.toggle('on', on); b.classList.toggle('has', on && !!b.dataset.g && !!state.mode); b.setAttribute('aria-pressed', on); } }
 export function pickTool(key) {
