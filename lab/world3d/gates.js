@@ -14,11 +14,12 @@ export function gateOf(k) {
   const h = k.home; if (!h || k.air || k.heli || k.ship || k.boat || Math.abs(k.x - h.x) > NEAR + 6 || Math.abs(k.y - h.y) > NEAR + 6) return null; const d = depotDoor(h.x, h.y);
   return d && { x: (h.x + 0.5) * TILE_M, z: (h.y + 0.5) * TILE_M, nx: d[0], nz: d[1] };
 }
-// Vůz dlouhý len (m) je delší než hala: o kus, který by čouhal, se u vrat posune dovnitř a po cestě ven se to srovná. V bráně jede středem, ne v pruhu. b = poloha vozu (x, y, z) od místa o.
+// Vůz dlouhý len (m) je delší než hala: o kus, který by čouhal, se u vrat posune dovnitř a po cestě ven se to srovná. V bráně jede středem, ne v pruhu. b = poloha vozu (x, y, z, natočení) od místa o. Kdo jede kolem vrat napříč, toho se posun netýká (al = 0).
 export function seatInGate(g, b, o, len, lane) {
   const dx = b[o] - g.x, dz = b[o + 2] - g.z, out = dx * g.nx + dz * g.nz, side = -dx * g.nz + dz * g.nx; if (out < -8 || out > RUN || Math.abs(side) > 5) return;
   const back = Math.max(0, len / 2 - FRONT) * (1 - Math.max(0, out) / RUN) * (1 - Math.abs(side) / 5), t = Math.max(0, Math.min(1, (out - 5) / 8)), mid = lane ? side * (1 - t * t * (3 - 2 * t)) : 0;
-  b[o] += -g.nx * back + g.nz * mid; b[o + 2] += -g.nz * back - g.nx * mid;
+  const al = Math.abs(Math.cos(b[o + 3]) * g.nx + Math.sin(b[o + 3]) * g.nz);
+  b[o] += (-g.nx * back + g.nz * mid) * al; b[o + 2] += (-g.nz * back - g.nx * mid) * al;
 }
 // Kde se vůz v poloze (x, z) s natočením yaw ořízne: do o = [směr, místo]. false = je celý uvnitř, nekreslí se.
 export function gateCut(g, x, z, yaw, len, o) {
