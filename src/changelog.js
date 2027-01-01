@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.298', d: '2. 1. 2027', name: 'Práce na polích', items: [
+    'Na polích ve 3D světě se <b>pracuje podle doby a ročního období</b>: zpočátku s koňmi (pluh, žací stroj, žebřiňák), od 1928 přibývají traktory, od 1956 kombajny a od 1960 lisy na balíky.',
+    'Je to jen na ozdobu jako sypače: nic to nestojí a ničemu nepřekáží.',
+  ] },
   { v: '0.297', d: '2. 1. 2027', name: 'České vodojemy a Karlův most přes řeku', items: [
     '<b>Vodojem</b> vypadá podle roku, kdy ho postavíš: do 1924 cihlová věž, do 1964 betonová s okny, od 1965 ocelový <b>hydroglobus</b>.',
     '<b>Karlův most</b> se v nové hře staví jen přes řeku, která pod ním protéká, ne přes rybník.',
