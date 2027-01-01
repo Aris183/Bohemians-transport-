@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.293', d: '2. 1. 2027', name: 'Jednosměrky od roku 1929 a balkony (od testera)', items: [
+    'Zábradlí balkonů na <b>panelácích</b> je vidět i zevnitř a na některých stojí <b>sušáky s prádlem</b>.',
+    'Nástroj <b>Jeden směr</b> jde použít až od roku <b>1929</b>. Jednosměrky, které už máš postavené, zůstávají.',
+  ] },
   { v: '0.292', d: '2. 1. 2027', name: 'Zastávky a jednosměrky podle doby', items: [
     'Plochy u <b>zastávek</b> jsou do roku 1927 štěrkové, ve městech dlážděné; asfalt dostanou zároveň se silnicemi.',
     'Ve filtru na <b>mapě</b> přibyly <b>hrady a zámky</b> a <b>rozhledny</b> (jen na mapách, kde stojí). Po klepnutí se o nich něco dozvíš.',

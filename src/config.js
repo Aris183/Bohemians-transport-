@@ -355,6 +355,7 @@ export const shaftCost = () => priceOf(SHAFT_COST);   // cena nové šachty dnes
 // Letadlo je „autobus s křídly“ (type 'bus', air: true): stejné příkazy, cestující a výdělek, ale létá po přímce mezi letišti.
 // Rychlost modelu (eras.js) je v polích za krok; výška z je v polích (1 = 12 m). Cestovní výška a délky stoupání / klesání:
 // Od kdy se staví velké letiště: Praha-Ruzyně byla otevřena 5. 4. 1937 a do konce téhož roku dostala zpevněné dráhy a pojezdovou dráhu (NAVRH-letadla-historie.md, cs.wikipedia.org).
+export const ONEWAY_YEAR = 1929;   // jednosměrky: v Českých Budějovicích je poprvé nařídili roku 1929
 export const BIG_AIRPORT_YEAR = 1937;
 export const AIR = { cruiseZ: 3, gateZ: 1.9, approach: 6, fareBase: 8, fareTile: 2.5, upkeep: { small: 800, big: 4200, heli: 200 }, reach: { small: 4, big: 8, heli: NEAR } };   // cruiseZ = základní cestovní výška, gateZ = výška, ze které se začíná klesat na dráhu, approach = o kolik polí dřív; upkeep = měsíční údržba v „polích silnice“; reach = z jak daleka chodí cestující (OpenTTD: malé 4, velké 8, zastávka 3); fareBase a fareTile = násobek nástupní částky a sazby za pole proti autobusu (airecon.js)
 
