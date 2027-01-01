@@ -715,7 +715,7 @@ export function buyPlane(d, m = d && d.air ? planeFor(d, currentYear()) : null) 
 export function planeProblem(k) {
   const all = state.stations.filter(s => s.air), ok = all.filter(s => canLand(k, modelOf(k), s)), o = ordersOf(k).map(q => stationById(q.id)).filter(Boolean), bad = o.find(s => !ok.includes(s));
   if (bad) return modelOf(k).name + ' na <b>' + bad.name + '</b> nepřistane: velké letadlo potřebuje <b>velké letiště</b>. Změň trasu.';
-  if (ok.length < 2) return modelOf(k).big && all.length > 1 ? modelOf(k).name + ' potřebuje <b>velké letiště na obou koncích</b> trasy (na malém nepřistane). Postav druhé velké letiště, nebo kup menší letadlo v hangáru malého letiště.' : 'Letadlo potřebuje aspoň dvě letiště v různých městech.';
+  if (ok.length < 2) return modelOf(k).big && all.length > 1 ? modelOf(k).name + ' potřebuje <b>velké letiště na obou koncích</b> trasy. Postav druhé, nebo kup menší letadlo.' : 'Letadlo potřebuje aspoň dvě letiště v různých městech.';
   if (new Set(o).size < 2) return 'Letadlo potřebuje v trase aspoň dvě různá letiště – změň příkazy.';
   return null;
 }

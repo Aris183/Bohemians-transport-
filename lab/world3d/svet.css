@@ -142,3 +142,7 @@ body.rect :is(#p0, #p1, #p2, #p3) { visibility: hidden; }
 .vyuka #routeB { display: none; } .vyon { animation: vyon 1s ease-in-out infinite; position: relative; z-index: 2; } @keyframes vyon { 0%, 100% { box-shadow: 0 0 0 2px #ffd23c; } 50% { box-shadow: 0 0 0 5px #ffd23c, 0 0 18px 6px rgba(255, 210, 60, .7); } }
 body:has(#nv[style*=flex]) #slow { display: none; }   /* nezakryje tlačítko Postavit, po zavření okna se ukáže znovu */
 #ov .side .list { display: grid; grid-template-columns: 1fr 1fr; } #ov .side .list button { grid-column: span 2; } #ov .side .list button:nth-child(5), #ov .side .list button:nth-child(6) { grid-column: span 1; min-width: 0; }   /* Výuka a Nápověda vedle sebe, ať se pauza vejde i na nízký displej */
+/* Nápověda nástroje: krátká věta a ⓘ (tips3.js); u okna nákupu vlevo dole, ať nezakryje Postavit */
+#hint .i { pointer-events: auto; min-height: 44px; width: 44px; margin: -8px -12px -8px 4px; padding: 0; border: 0; background: none; color: #ffd76a; font-size: 18px; vertical-align: middle; }
+@media (orientation: landscape) { body:has(#nv[style*=flex]) #hint { left: calc(70px + env(safe-area-inset-left)); right: auto; width: 340px; max-width: none; transform: none; } .vyuka:has(#nv[style*=flex]) #hint { display: none; } }
+#hint.off .i { pointer-events: none; }

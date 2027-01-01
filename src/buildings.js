@@ -289,7 +289,7 @@ export function planTunnel(tiles, rail) {
   const A = mouthShape(a, dx, dy), Z = mouthShape(b, -dx, -dy), low = Math.min(A.z, Z.z);
   const thin = mid.find(t => occupied(t.x, t.y) && (state.road[t.y][t.x] || state.rail[t.y][t.x] || state.fnd[t.y][t.x] ? Math.min(...tileCorners(t.x, t.y)) : tileTop(t.x, t.y)) <= low);   // pod silnicí, kolejí a domem musí zbýt aspoň jedna hladina zeminy
   if (thin) return fail(nameTop(thin) + ' na trase leží <b>stejně nízko jako tunel</b>. Musí být aspoň o jednu hladinu výš.');
-  if (!mid.some(t => tileTop(t.x, t.y) > low)) return fail('Tunel má smysl jen <b>pod kopcem</b>: aspoň jedno pole nad ním musí být vyšší než vjezd i výjezd. Na rovině stačí silnice nebo kolej.');
+  if (!mid.some(t => tileTop(t.x, t.y) > low)) return fail('Tunel má smysl jen <b>pod kopcem</b>: aspoň jedno pole nad ním musí být výš než vjezd i výjezd.');
   const fits = (m, next, dx, dy) => { const n = mouthShape(next, dx, dy); return m.kind === 'slope' || (m.kind === 'flat' && n.kind === 'slope' && n.z === m.z); };
   if (!fits(A, run[1], dx, dy)) return fail('U <b>vjezdu</b> není rovný svah do kopce ve směru tunelu.' + TERRA_TIP);
   if (!fits(Z, run[run.length - 2], -dx, -dy)) return fail('U <b>výjezdu</b> není rovný svah do kopce ve směru tunelu.' + TERRA_TIP);
@@ -527,7 +527,7 @@ function placeAt(mode, x, y, loose) {   // loose = pole většího výběru (pla
   if (!st) return { ok: true, code: mode === 'railDepot' ? B.RDEPOT : mode === 'subst' ? B.SUBST : mode === 'exportSub' ? B.EXPORT : RENEW[mode] ? RENEW[mode].code : B.DEPOT, found, level, lift, fcost, cut };
   if (st.pax) return { ok: true, code: st.bay ? B.PAX : B.STOP, kind: 'pax', axis, found, level, lift, fcost, cut, join: loose ? null : listOrNull(joinsAt(x, y, true, st.bay)) };
   const { src: nearSrc, any } = freightNear(x, y, st.size), join = loose ? null : listOrNull(joinsAt(x, y, false, st.bay));
-  if (!loose && !join && !any) return { ok: false, msg: 'Nákladní zastávka musí stát nejdál <b>3 dlaždice</b> (u vylepšeného podniku až 5) od lesní těžby, uhelného dolu, lomu, pískovny, farmy, chmelnice, vinohradu nebo studny (nakládka), pily, elektrárny, cihelny, mlýna, pivovaru nebo vodojemu (vykládka), domů města (vykládka zboží pro město) či od přístavu (překládka na loď).' };
+  if (!loose && !join && !any) return { ok: false, msg: 'Nákladní zastávka musí stát nejdál <b>3 dlaždice</b> (u vylepšeného podniku až 5) od podniku, přístavu nebo domů města.' };
   return { ok: true, code: st.bay ? (nearSrc ? B.LOAD : B.UNLOAD) : B.STOP, kind: nearSrc ? 'load' : 'unload', axis, found, level, lift, fcost, cut, join };
 }
 
@@ -1214,8 +1214,8 @@ const profileOf = (tiles, ends) => railProfile(tiles, (t, axis, diag) => {
   if (diag) return !diagOk(t.x, t.y) ? null : state.rail[t.y][t.x] ? 'old' : 'new';
   if (inMap(t.x, t.y) && (state.rail[t.y][t.x] === 1 || railThere(t.x, t.y, axis))) return 'old'; return !railOk(t.x, t.y, axis) ? null : state.road[t.y][t.x] ? 'cross' : 'new';
 });
-export const STEEP = 'Kolej by tu byla <b>moc prudká</b>: na pole smí stoupat nejvýš o 1 výšku, násep smí být nejvýš o ' + FILL_MAX + ' výšky nad zemí a na hotovou kolej musí navázat ve stejné výšce. Výhybka jde jen v rovině, ve svahu jen <b>spojka mezi dvěma hotovými kolejemi těsně vedle sebe</b>. Zkus delší tah, jiné místo, nebo srovnej terén nástrojem <b>Krajina</b>.';
-export const LONG = 'Moc dlouhé stoupání: kolej smí v kuse stoupat nejvýš o <b>' + CLIMB_MAX + ' výšky</b> (dvě pole ve svahu), pak musí přijít aspoň jedno <b>rovné pole</b>. Začni tah o pár polí před svahem (pomůže si náspem), veď trať svahem <b>oklikou</b> nebo šikmo, terén <b>srovnej</b> (Krajina), nebo postav <b>tunel</b>.';
+export const STEEP = 'Kolej by tu byla <b>moc prudká</b>: na pole smí stoupat nejvýš o 1 výšku, násep smí být nejvýš o ' + FILL_MAX + ' výšky nad zemí a na hotovou kolej musí navázat ve stejné výšce. Výhybka jde jen v rovině. Zkus delší tah, jiné místo, nebo srovnej terén (Krajina).';
+export const LONG = 'Moc dlouhé stoupání: kolej smí v kuse stoupat nejvýš o <b>' + CLIMB_MAX + ' výšky</b> (dvě pole ve svahu), pak musí přijít aspoň jedno <b>rovné pole</b>. Začni tah dřív před svahem, veď trať oklikou, nebo postav <b>tunel</b>.';
 // Konkrétní důvod, proč výškově navázat nejde, a co s tím.
 const steepMsg = pr => { const r = pr.reason; return pr.long ? LONG : !r ? STEEP
   : r.kind === 'switch' ? 'Výhybka tu nejde: hotová kolej na tom místě <b>leží ve svahu</b>. Napoj se na ni až na <b>rovném poli</b>, nebo na její konec ve směru, kterým vede.'

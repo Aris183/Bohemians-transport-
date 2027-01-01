@@ -60,7 +60,7 @@ const introDone = () => { const f = afterIntro; afterIntro = null; if (f && el('
 // Spustí hru; fail(zpráva) = co ukázat, když to nejde (původní hra pak běží dál).
 export function run(o, fail) {
   el('busyT').textContent = o.slot || o.text ? 'Nahrávám hru…' : 'Vytvářím krajinu…'; el('busy').className = '';
-  setTimeout(() => { let m; try { m = start(o); } catch (e) { console.error(e); m = 'Hru se nepodařilo otevřít, soubor nebo pozice je poškozená.'; } if (m) { el('busy').className = 'off'; fail(m); return; } mine = o.slot === 'odchod'; close(); if (wantsIntro()) { state.paused = true; showIntro(); afterIntro = play; } else state.paused = false; if (o.nova && !settings.first3d) firstSteps(); else hint('Prst posouvá, dva prsty přibližují a otáčejí, oba prsty nahoru nebo dolů naklánějí. Klepni na vozidlo nebo stavbu. Stavíš ikonami vlevo.', 8); }, 30);
+  setTimeout(() => { let m; try { m = start(o); } catch (e) { console.error(e); m = 'Hru se nepodařilo otevřít, soubor nebo pozice je poškozená.'; } if (m) { el('busy').className = 'off'; fail(m); return; } mine = o.slot === 'odchod'; close(); if (wantsIntro()) { state.paused = true; showIntro(); afterIntro = play; } else state.paused = false; if (o.nova && !settings.first3d) firstSteps();  }, 30);
 }
 // Bez hry, která by šla otevřít: vysvětlení a cesta zpět.
 export const cannot = m => open('Hru nejde otevřít', m + ' Uložené hry zůstaly beze změny.', w => list(w, [['🏠 Hlavní menu', () => { location.href = HOME; }, false, true], ['📂 Uložené hry', () => { location.href = HOME + '?hry'; }]]));

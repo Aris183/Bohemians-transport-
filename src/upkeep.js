@@ -24,7 +24,7 @@ function holeNews() {
   const l = fresh.filter(t => state.hole[t.y] && state.hole[t.y][t.x]); fresh = []; if (!l.length || autoOn()) return;
   const all = countTiles(state.hole), had = all - l.length, at = l[l.length - 1], go = ' <button data-go="' + at.x + ',' + at.y + '">📍 Ukázat</button>';
   if (!had) notify('🕳️ Na silnici vznikl <b>výmol</b> a ničí auta. Klepni na něj a oprav ho.' + go);
-  else if (Math.floor(had / 10) !== Math.floor(all / 10)) notify('🕳️ Na silnicích už je <b>' + all + '</b> výmolů a auta se kvůli nim kazí. Klepni na kterýkoli a dej Opravit všechny. Ve velké firmě se vyplatí automatické opravy (🙂 Společnost).' + go);
+  else if (Math.floor(had / 10) !== Math.floor(all / 10)) notify('🕳️ Na silnicích už je <b>' + all + '</b> výmolů a auta se kvůli nim kazí. Klepni na kterýkoli a dej Opravit všechny.' + go);
 }
 
 // ---- automatické opravy ----

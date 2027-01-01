@@ -56,7 +56,7 @@ export function planTerra(start, sink, H = 0) {   // sink = pole stažená na hl
   let open = false; const sunk = [], walls = [], seen = new Set();   // stavby, u kterých se hlína hne: { x, y, f = číslo základu }
   for (const c of changes) for (let j = -1; j <= 0; j++) for (let i = -1; i <= 0; i++) {
     const x = c.x + i, y = c.y + j, k = y * N + x; if (!inMap(x, y) || seen.has(k)) continue; seen.add(k); if (doomed(x, y)) return fail('Terén tu měnit nejde: ' + zoneNote(x, y) + '.'); if (tileFree(x, y)) { open = true; continue; } if (sink && drowns({ x, y }) && get(x, y) === H && get(x + 1, y) === H && get(x + 1, y + 1) === H && get(x, y + 1) === H && !noFlood({ x, y })) { sunk.push({ x, y }); continue; } const f = wallCode(x, y, get); if (f) { walls.push({ x, y, f }); continue; }
-    if (state.rail[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && !state.bld[y][x] && new Set(tileCorners(x, y)).size > 1) return fail('Terén tu měnit nejde: vede tudy <b>šikmá kolej nebo kolej na hliněném náspu</b>. Jde to u rovné koleje a u koleje, která vede rovně do svahu.');
+    if (state.rail[y][x] && !state.bridge[y][x] && !state.tunnel[y][x] && !state.bld[y][x] && new Set(tileCorners(x, y)).size > 1) return fail('Terén tu měnit nejde: vede tudy <b>šikmá kolej nebo kolej na hliněném náspu</b>. Jde to jen u rovné koleje.');
     return fail('Terén nejde měnit pod <b>budovou, silnicí, mostem ani u vody</b>. U stavby jde stěna zasypat po její úroveň, nebo svah odkopat, dokud ji drží aspoň jeden roh (ke změně: ' + corners(changes.length) + ').');
   }
   if (!open && !sunk.length) return fail('Kolem tohoto rohu jsou <b>samé stavby</b>, takže by se nic viditelného nezměnilo. Vyber roh na kraji, kde stavba sousedí s trávou.');

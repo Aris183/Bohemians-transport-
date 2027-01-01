@@ -53,7 +53,7 @@ const tell = t => { note = t; noteEnd = performance.now() + 6000; };
 function goFree() { if (k && takeFree(k)) state.paused = false; drop(); sync(); }
 // První převzetí úplné kontroly: auto se dá zničit, hráč to jednou potvrdí.
 function ask() {
-  const was = state.paused; state.paused = true; el.ask.innerHTML = '<div><b>🕹 Úplná kontrola</b><br>Zatáčíš sám a smíš i mimo trasu a silnici. Pozor, auto se dá <b>zničit</b>: ve vodě se potopí a na kolejích ho může srazit vlak. Přijdeš o něj i o náklad. Nárazy ho poškozují.<br>Tlačítko „↩ Vrátit na trasu“ ho kdykoli předá zpátky řidiči.<div class="row"></div></div>';
+  const was = state.paused; state.paused = true; el.ask.innerHTML = '<div><b>🕹 Úplná kontrola</b><br>Zatáčíš sám, i mimo silnici. Auto jde <b>zničit</b> (voda, vlak, nárazy) a přijdeš o něj i o náklad.<br>„↩ Vrátit na trasu“ ho předá řidiči.<div class="row"></div></div>';
   const row = el.ask.querySelector('.row'), add = (t, cls, fn) => { const b = document.createElement('button'); b.textContent = t; b.className = cls; b.addEventListener('click', () => { el.ask.style.display = 'none'; state.paused = was; fn(); }); row.appendChild(b); };
   add('Rozumím, převzít', 'ok', () => { settings.freeOk = true; saveSettings(); goFree(); }); add('Zrušit', '', () => {}); el.ask.style.display = 'flex';
 }

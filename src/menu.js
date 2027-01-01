@@ -83,11 +83,11 @@ export function show2d(note) {
   show('Záložní 2D mapa', [
     ...(last ? [['▶ Pokračovat <small>' + when(last.s) + '</small>', () => { const msg = handlers.onLoad(last.i); if (msg) show2d(msg); }, false, 'full']] : []),
     ['Nová hra', () => showNewGame()], ['Nahrát hru', () => showLoad()], ['❓ Nápověda', () => openHelp()], ['Nastavení', showSettings], ['🏔️ Zpět do 3D světa', () => { setFlat(false); showMain(); warm(); }, false, 'full main'],
-  ], note || 'Stejná hra, jen nakreslená ploše. Hodí se pro telefon, kde je 3D svět pomalý nebo nejde spustit. Má vlastní uložené hry a nové věci už přibývají jen ve 3D.', true);
+  ], note || 'Stejná hra, jen nakreslená ploše. Pro telefon, kde 3D nejde. Má vlastní uložené hry, nové věci přibývají jen ve 3D.', true);
 }
 // Přechod do 3D světa. plain = [text, funkce] co nabídnout na 2D mapě, když prohlížeč neumí WebGL 2.
 function go3d(query, plain) {
-  if (!hasGL()) { show('3D svět tady nejde spustit', [...(plain ? [[...plain, false, 'main']] : []), ['🗺️ Záložní 2D mapa', () => show2d(), false, plain ? '' : 'main'], ['Zpět', () => (flat ? showPause() : showMain())]], 'Tenhle prohlížeč nebo telefon neumí 3D kreslení (WebGL 2), nebo ho má vypnuté. Pomoci může novější Chrome nebo Firefox.<br>Hrát můžeš i tak: na <b>záložní 2D mapě</b> je stejná hra, jen nakreslená ploše.'); return; }
+  if (!hasGL()) { show('3D svět tady nejde spustit', [...(plain ? [[...plain, false, 'main']] : []), ['🗺️ Záložní 2D mapa', () => show2d(), false, plain ? '' : 'main'], ['Zpět', () => (flat ? showPause() : showMain())]], 'Tenhle prohlížeč nebo telefon neumí 3D kreslení (WebGL 2), nebo ho má vypnuté. Zkus novější Chrome nebo Firefox, nebo hraj na <b>záložní 2D mapě</b>.'); return; }
   const w = h('div', '<b>Načítám 3D svět…</b><i></i>', 'load'); el('menu').replaceChildren(w); el('menu').style.display = 'flex'; const url = new URL('../lab/svet.html?' + query, import.meta.url).href; requestAnimationFrame(() => setTimeout(() => { location.href = url; }, 0));
 }
 const newGame = { map: '', size: MENU_SIZES[0], terrain: 'hills', towns: 'mid', industry: 'mid', water: 'mid', rivals: RIVAL_DEFAULT, diff: DIFF_DEFAULT };
@@ -174,7 +174,7 @@ function offerCopy(raw, name, no, plain) {
     ['🏔️ Otevřít kopii bez uložení <small>pozici vybereš až ve hře</small>', once], ...(plain ? [plain] : []), ['Zpět', no]], name + '. Kam uložit kopii?<br>' + KEEP, true);
 }
 function showFull(raw, no) {
-  show('Úložiště prohlížeče je plné', [['🏔️ Otevřít bez uložení kopie', () => { if (carry(raw)) go3d('prenos'); else showFull(raw, no); }], ['🗑 Uvolnit místo (smazat 3D pozici)', () => showDrop()], ['Zpět', no]], 'Kopie se nevešla. <b>Nic se nesmazalo ani nepřepsalo</b>, všechny uložené hry jsou, jak byly.<br>Místo uvolníš smazáním některé 3D pozice. Hru si předtím můžeš schovat do souboru: otevři ji a dej ☰ → Uložit hru → Uložit do souboru.');
+  show('Úložiště prohlížeče je plné', [['🏔️ Otevřít bez uložení kopie', () => { if (carry(raw)) go3d('prenos'); else showFull(raw, no); }], ['🗑 Uvolnit místo (smazat 3D pozici)', () => showDrop()], ['Zpět', no]], 'Kopie se nevešla. <b>Nic se nesmazalo ani nepřepsalo.</b><br>Uvolni místo smazáním některé 3D pozice. Hru předtím můžeš uložit do souboru (☰ → Uložit hru).');
 }
 // Mazat jdou jen pozice 3D světa, a to až po potvrzení.
 function showDrop(note) {
