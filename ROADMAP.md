@@ -12,6 +12,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 - **Jednotné okno Nastavení a kratší pauza (0.264):** `src/settingsui.js`, `settings.css`. 
 - **Hlavní menu a Nová hra (0.265):** Příběh jen na Československu (období se odemykají dohráním), Volná hra s mapou Náhodná / Česko / Československo. 
 - **Moderní vozidla a noviny 2026 (0.302):** Tatra Phoenix, Iveco Crossway, Vectron (`csd383.js`), Fabia, Enyaq. *Neověřeno:* modely proti fotkám, jejich roky a parametry (v ⓘ kartě označené jako odhad). Pendolino jako jednotka přibylo v 0.305 (bez naklápění skříní).
+- **Výhledy ze všech věží a vyšší skoky (0.307):** u věží bez ručního ochozu se kamera postaví na vrchol 3D modelu. *Neověřeno:* výhled z hradů s věží zatím není.
 - **Terénní auto a skutečné zdi (0.306):** Lada Niva, rychlejší jízda po trávě, pevné jsou jen zdi a kmeny z 3D tvarů (`lab/world3d/walls.js`). *Zbývá:* sklady, nádraží, depa a sídlo jsou pořád pevné jako celé pole; ploty ohrad se projíždějí. *Neověřeno:* telefon, rozměry a rychlost Nivy.
 - **Příběh, kapitoly 5 a 6 (0.301):** 1989–2003 a 2004–2026 (`svoboda.js`, `NAVRH-kapitola5-6.md`), Octavia a Bohemia Elektro. *Neověřeno:* hraní od začátku do konce, vyváženost cílů. Po roce 2000 chybí nová vozidla a noviny (plán).
 - **Příběh, kapitola 4 Sídliště a dálnice (0.300):** deset úkolů 1969–1988, zprávy, Tatra 613 (`sidliste.js`, `NAVRH-kapitola4.md`). *Neověřeno:* hraní od začátku do konce, model Tatry proti fotce.
@@ -202,6 +203,7 @@ Seřazeno od nejdůležitějších.
 - **Zastávky u cesty a depa 1×1** (hotovo): všechna depa a zastávky aut mají 1×1, zastávka vedle cesty (auto zajede a otočí se) i průjezdná; uložení VERSION 21 (starší uložené hry se nenačtou, depa měla 2×2).
 
 ## 3. Plány (zatím neimplementovat bez schválení)
+Další přání autora (2. 1. 2027): auto se na prudkém svahu nebo po velkém skoku může převrátit na bok; nabídka opravy, když nákladní auto jede kolem depa; do depa jde vjet a uvnitř je propracovanější interiér.
 Přání autora z 2. 1. 2027, v tomto pořadí:
 - **Reálné sypače:** méně vozů, jedou pomalu, tvoří kolonu a ostatní je předjíždějí; sypač jde zastavit, nastoupit a projet se s ním. Vedlejší hra: úkol odklidit sníh z cesty za peníze.
 - **Prorážení autem:** ploty zahrádek, ohrady u krav, značky, lampy; po průjezdu zůstane vidět díra.

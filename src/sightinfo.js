@@ -7,7 +7,8 @@ import { firmSquareAt } from './firmplace.js';
 import { siteList, sitePhase, SITES } from './sites.js';
 import { isCastle, sightAt, sightDef } from './sights.js';
 
-const VIEWS = ['klet', 'sneznik', 'libin', 'stepanka', 'diana', 'praded', 'kravihora', 'petrin', 'snezka', 'minaret', 'reistna'];   // odkud je ve 3D výhled (rozhledny3d.js)
+const VIEWS = ['klet', 'sneznik', 'libin', 'stepanka', 'diana', 'praded', 'kravihora', 'petrin', 'snezka', 'minaret', 'reistna', 'jested', 'cernavez', 'vysilac', 'zelena',
+  'radnice', 'radnicka', 'gotika', 'hasici', 'tyn', 'orloj', 'hradcany', 'prasna', 'mikulas', 'barbora', 'petrov', 'prazdroj', 'cbradnice', 'bilavez', 'novaradnice', 'valdicka', 'hlaska', 'truba', 'lednice', 'zelenahora', 'mikulov', 'decin', 'kromeriz', 'bazilika', 'karvina', 'mostkostel', 'klatovy', 'kotnov', 'podebrady', 'rendezvous', 'domazlice'];   // odkud je ve 3D výhled (rozhledny3d.js)
 const late = s => sightDef(s).to <= yearOf(state.day, state.startYear);   // stavba už ustoupila jiné (hotel → samoobsluha)
 const early = s => { const p = sitePhase(s.k); return p === null ? soon(s) : p < 0 && s.k !== 'hradcany'; }, soon = s => (sightDef(s).from || 0) > yearOf(state.day, state.startYear);
 const townNamed = id => (state.towns.find(t => t.id === id) || {}).name || '';
@@ -23,6 +24,6 @@ export function sightInfo(x, y) {
   if (isCastle(s)) lines.push(...castleRows(s), '<b>Turistická linka:</b> postav osobní zastávku <b>do 3 polí od ' + (q.resort ? 'střediska' : 'hradu') + '</b> (nesmí mít v dosahu domy, nebo se musí ' + (q.resort ? 'střediska' : 'hradu') + ' dotýkat), druhou ve městě a pusť mezi ně autobus. Jízdné je běžné, turisté jezdí hlavně od dubna do října.');
   else if (s.town) lines.push('<b>Město:</b> ' + townNamed(s.town));
   if (s.k === 'pec' || s.k === 'snezka') { const k = liftLine() && liftKind(yearOf(state.day, state.startYear)); lines.push(k === 'chair' || k === 'cabin' ? '<button class="ok" data-lift="' + (s.k === 'pec' ? 'nahoru' : 'dolu') + '">🚡 Svézt se ' + (s.k === 'pec' ? 'na vrchol' : 'dolů do Pece') + '</button>' : k === 'none' ? '🚡 Stará lanovka dojezdila, nová se staví do roku ' + LIFT.cabins + '.' : '🚡 Lanovku tu postaví v roce ' + LIFT.from + '.'); }
-  const now = yearOf(state.day, state.startYear), hole = q.gap && now >= q.gap[0] && now < q.gap[1]; if (hole) lines.push(q.break + '.'); else if (VIEWS.includes(s.k) && !(s.k === 'praded' && now < 1912)) lines.push('<button class="ok" data-view="' + s.id + '">👁 Rozhlédnout se</button>');
+  const now = yearOf(state.day, state.startYear), hole = q.gap && now >= q.gap[0] && now < q.gap[1]; if (hole) lines.push(q.break + '.'); else if (VIEWS.includes(s.k) && !(s.k === 'praded' && now < 1912) && !(s.k === 'vysilac' && now < 1992)) lines.push('<button class="ok" data-view="' + s.id + '">👁 Rozhlédnout se</button>');
   lines.push('<small>Památka nejde zbourat ani koupit.</small>'); return { title: q.name, lines };
 }
