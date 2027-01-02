@@ -1,6 +1,6 @@
 // Vlaky soupeřů. Každá linka je samostatná jednokolejka: depo, nádraží u podniku, trať a nádraží v cíli, jezdí po ní jediný vlak. Nic se nekříží ani nespojuje s jinou tratí, takže nepotřebuje semafory a nemá se kde ucpat.
 // l.plan = { a, b: nádraží [x, y, x, y], d: depo [x, y, face], g: pole mezi depem a nádražím, s = pole nádraží u depa, over: mosty [x, y, x, y], way: [x, y, x, y, …] pole trati od nádraží k nádraží }, l.i = kam až už trať vede. Simulace, nezná obrazovku.
-import { N, NY, T, SIZE, INDUSTRY_TYPES, COST, LOCOS, DAY_TICKS, TRAIN_RUN, nearOf, wagonsFit, priceOf } from './config.js';
+import { isRailBridge, N, NY, T, SIZE, INDUSTRY_TYPES, COST, LOCOS, DAY_TICKS, TRAIN_RUN, nearOf, wagonsFit, priceOf } from './config.js';
 import { state } from './state.js';
 import { VEHICLES } from './eras.js';
 import { bfs } from './pathfinding.js';
@@ -123,7 +123,7 @@ export function workRail(f, l, S, ka, kb) {
     if (state.money < COST.railDepot * 1.3) return 'wait'; const n = state.depots.length, o = { x: p.s[0], y: p.s[1] }; if (!state.rail[p.g[1]][p.g[0]] && layTrack([o, { x: p.g[0], y: p.g[1] }], 1) === 'bad') return 'bad';
     startGhost('railDepot', { x: p.d[0], y: p.d[1] }); state.ghost.face = p.d[2]; confirmGhost(); return state.depots.length > n ? 'ok' : 'bad';
   }
-  for (const [x, y, u, v] of p.over) if (!state.rail[y][x] || !state.rail[v][u] || !(state.bridge[(y + v) >> 1][(x + u) >> 1] > 3)) { const m = planBridge(lineTiles({ x, y }, { x: u, y: v }), true), o = m.ok && cheap(m); if (!o) return 'bad'; if (o.total > state.money) return 'wait'; buildBridge(m, o.id); return 'ok'; }
+  for (const [x, y, u, v] of p.over) if (!state.rail[y][x] || !state.rail[v][u] || !(isRailBridge(state.bridge[(y + v) >> 1][(x + u) >> 1]))) { const m = planBridge(lineTiles({ x, y }, { x: u, y: v }), true), o = m.ok && cheap(m); if (!o) return 'bad'; if (o.total > state.money) return 'wait'; buildBridge(m, o.id); return 'ok'; }
   const path = pathOf(p), z = path.length - 1, ends = [0, ...p.over.flatMap(([x, y, u, v]) => [path.findIndex(t => t.x === x && t.y === y), path.findIndex(t => t.x === u && t.y === v)]), z];   // konce úseků mezi mosty: každý se staví zvlášť, stejně jako se plánoval
   if (!(l.i >= z)) {
     let from = l.i || 0; for (let n = 1; n < ends.length - 1; n += 2) if (from >= ends[n] && from < ends[n + 1]) from = ends[n + 1];   // most už stojí

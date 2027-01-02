@@ -2,7 +2,7 @@
 // Kvůli rychlosti na telefonu se nepohyblivé věci kreslí jednou do mezipaměti (viz část "mezipaměť").
 import { rivalHqs } from './rivalbuild.js';
 import { sightDef } from './sights.js';
-import { N, NY, TW, TH, T, B, SIZE, RENEW, bldH, isAirport, HSTEP, NEAR, isRoadBld, WAGONS, WAGON_M, LOCO_M, wagonLen, vehGap, locoLen, CARGO, REGROW_DAYS, industryOfCode } from './config.js';
+import { isRailBridge, N, NY, TW, TH, T, B, SIZE, RENEW, bldH, isAirport, HSTEP, NEAR, isRoadBld, WAGONS, WAGON_M, LOCO_M, wagonLen, vehGap, locoLen, CARGO, REGROW_DAYS, industryOfCode } from './config.js';
 import { drawCar } from './trainart.js';
 import { hasPlantArt, drawPlant, plantFrame, plantsWaiting } from './factoryart.js';
 import { TREE_H, clearTrees, setTreeScale, drawTree, treeShadow, forestTrees, plantedTrees, farTrees, bushFor } from './treeart.js';
@@ -25,7 +25,7 @@ import { signalLights, consistTrail } from './traffic.js';
 import { signalPose } from './sigpose.js';
 import { signalPost } from './icons.js';
 import { isPathSignal } from './signals.js';
-import { isCrossing, crossingRailAxis, gateDown, gateBroken } from './crossing.js';
+import { isCrossing, crossingRailAxis, gateSide, gateDown, gateBroken } from './crossing.js';
 import { offRoad, headingOf, SINK_STEPS } from './drive.js';
 import { reachType, canPlace } from './buildings.js';
 import { nearOf } from './config.js';
@@ -246,7 +246,7 @@ const css = c => 'rgb(' + c.map(Math.round) + ')';
 // Zvedací most (lift.js): před lodí vyjede celá mostovka nahoru, jinak se kreslí stejně.
 function bridgeLayer(x, y, part) { const up = liftUp(x, y); if (!up) return bridgeSpan(x, y, part); ctx.save(); ctx.translate(0, -18 * up); const r = bridgeSpan(x, y, part); ctx.restore(); return r; }
 function bridgeSpan(x, y, part) {
-  const type = btype(state.bridge[y][x]), isRail = state.bridge[y][x] > 3, dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx;
+  const type = btype(state.bridge[y][x]), isRail = isRailBridge(state.bridge[y][x]), dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx;
   const r = bridgeRun(x, y, dx, dy), H = DECK_H[type] || 5, shift = bridgeBase(x, y) * HSTEP, fl = GZ(x + 0.5, y + 0.5) - shift - (state.map[y][x] === T.WATER ? 4 : 0);   // shift: výška mostu nad hladinou 0 (most přes údolí), fl: kde končí pilíře
   const flat = !!bridgeBase(x, y), Hd = flat ? 0 : H;
   const hd = t => deckHeight(type, r.i + Math.max(0, Math.min(1, t)), r.len, flat);   // výška mostovky v místě t tohoto pole
@@ -437,7 +437,7 @@ const PW = { get ctx() { return ctx; }, P, PZ, box, wallL, wallR, poly, line, el
 // Závory přejezdu: na každé straně kolejí sloupek s výstražným křížem a červenobílé břevno přes celou silnici. front = false: zadní závora (za auty a vlakem), true: přední.
 // U přejezdu přes víc kolejí vedle sebe stojí závory jen na krajích.
 function drawGates(x, y, front) {
-  const ax = crossingRailAxis(x, y), k = front ? 1 : -1, [rx, ry] = ax === 'x' ? [0, 1] : [1, 0], [tx, ty] = ax === 'x' ? [1, 0] : [0, 1];   // r = po silnici, t = podél koleje
+  const ax = crossingRailAxis(x, y), k = front ? 1 : -1, [rx, ry] = ax === 'x' ? [0, 1] : [1, 0], g = gateSide(x, y), [tx, ty] = ax === 'x' ? [g, 0] : [0, g];   // r = po silnici, t = podél koleje
   if (isCrossing(x + rx * k, y + ry * k) && crossingRailAxis(x + rx * k, y + ry * k) === ax) return;
   onGround(x, y, () => {
     const cx = x + 0.5 + rx * 0.36 * k - tx * 0.4, cy = y + 0.5 + ry * 0.36 * k - ty * 0.4, bad = gateBroken(x, y), p = bad ? 0 : gateDown(x, y), a = (1 - p) * 1.4, L = 0.8, H = 17;   // a = úhel břevna (0 = vodorovně), H = výška 1 pole v pixelech

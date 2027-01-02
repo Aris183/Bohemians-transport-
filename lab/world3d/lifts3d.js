@@ -1,7 +1,7 @@
 // Zvedací mosty ve 3D (pravidla a pohyb řídí src/lift.js): celá mostovka vyjede mezi čtyřmi sloupy svisle nahoru, protizávaží na lanech sjede dolů.
 // Věže patří do bloku krajiny (towers), zdvižná část je vlastní síť. Protizávaží, lana, závory a světla jsou společné instance pro všechny mosty.
 import { Mesh, Group, InstancedMesh, Object3D, Color, DynamicDrawUsage, SphereGeometry, MeshBasicMaterial } from '../vendor/three.min.js';
-import { N, NY } from '../../src/config.js';
+import { isRailBridge, N, NY } from '../../src/config.js';
 import { state } from '../../src/state.js';
 import { btype, isWired } from '../../src/world.js';
 import { bridgeKind, spanAt, liftOf } from '../../src/lift.js';
@@ -15,10 +15,11 @@ import { M, LEV, BED, deckY } from './land.js';
 export const RISE = 7.6;   // o kolik metrů vyjede mostovka
 const LEG = 0.445, IN = 0.035, buf = new Buf(4096), dummy = new Object3D(), col = new Color();
 const LOOK = { 1: { leg: '#6d4a2e', bar: '#7d5838', lay: LAY.wood, w: 0.62 }, 2: { leg: '#4a7298', bar: '#5c86ac', lay: LAY.plain, w: 0.62 }, 3: { leg: '#d8d3c6', bar: '#c8c3b6', lay: LAY.concrete, w: 0.95 } };
+for (const i of [4, 5]) LOOK[i] = LOOK[3];   // zvedací pole kamenného a betonového mostu má betonové věže
 // Bod mostu: t podél (v polích od začátku), s napříč (v polích od osy).
 const at = (L, t, s, h) => L.dx ? [(L.x0 + t) * M, h, (L.y0 + 0.5 + s) * M] : [(L.x0 + 0.5 + s) * M, h, (L.y0 + t) * M];
 // Výška věže: nad zdviženou mostovkou musí zbýt místo pro příhradu a trolej.
-const topOf = L => { const v = state.bridge[L.y0][L.x0], type = btype(v), wired = v > 3 && Array.from({ length: L.len }, (_, i) => isWired(L.x0 + L.dx * i, L.y0 + L.dy * i)).some(Boolean); return deckY(L.x0, L.y0, 0) + RISE + (type === 2 || wired ? 8.6 : 3.4) + 0.9; };
+const topOf = L => { const v = state.bridge[L.y0][L.x0], type = btype(v), wired = isRailBridge(v) && Array.from({ length: L.len }, (_, i) => isWired(L.x0 + L.dx * i, L.y0 + L.dy * i)).some(Boolean); return deckY(L.x0, L.y0, 0) + RISE + (type === 2 || wired ? 8.6 : 3.4) + 0.9; };
 
 // Pevná část mostu na poli (x, y): věž na každém konci. Volá ji stavba bloku krajiny (chunks.js).
 export function towers(b, x, y, kind) {

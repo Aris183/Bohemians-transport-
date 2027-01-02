@@ -2,6 +2,30 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.299', d: '2. 1. 2027', name: 'Šikmé přejezdy', items: [
+    'Přejezd jde postavit i <b>šikmo</b>: šikmá trať přes silnici a silnice přes šikmou trať.',
+    'Na doplnění chybějícího pole koleje přes silnici stačí <b>jedno klepnutí</b>.',
+  ] },
+  { v: '0.298', d: '2. 1. 2027', name: 'Práce na polích', items: [
+    'Na polích ve 3D světě se <b>pracuje podle doby a ročního období</b>: zpočátku s koňmi (pluh, žací stroj, žebřiňák), od 1928 přibývají traktory, od 1956 kombajny a od 1960 lisy na balíky.',
+    'Je to jen na ozdobu jako sypače: nic to nestojí a ničemu nepřekáží. Ukazuje se jen při <b>vysoké grafice</b> (Nastavení).',
+  ] },
+  { v: '0.297', d: '2. 1. 2027', name: 'České vodojemy a Karlův most přes řeku', items: [
+    '<b>Vodojem</b> vypadá podle roku, kdy ho postavíš: do 1924 cihlová věž, do 1964 betonová s okny, od 1965 ocelový <b>hydroglobus</b>.',
+    '<b>Karlův most</b> se v nové hře staví jen přes řeku, která pod ním protéká, ne přes rybník.',
+  ] },
+  { v: '0.296', d: '2. 1. 2027', name: 'Mosty podle doby', items: [
+    'Nový <b>kamenný most</b> s oblouky a od roku 1930 <b>betonový obloukový</b>.',
+    'Dřívější lanový most je teď <b>zavěšený</b> a staví se od roku 1987. Už postavené zůstávají.',
+    '<b>Ocelový most</b> vede nově libovolně daleko a stojí na menším počtu mohutných pilířů.',
+  ] },
+  { v: '0.295', d: '2. 1. 2027', name: 'Ramenová návěstidla', items: [
+    'Do roku 1959 stojí u trati <b>mechanická ramenová návěstidla</b>: rameno vodorovně znamená stůj, zvednuté volno. Od roku 1960 jsou světelná. Pravidla semaforů se nemění.',
+  ] },
+  { v: '0.294', d: '2. 1. 2027', name: 'Hbitější řízení a skoky', items: [
+    '<b>Osobní auta z garáže</b> teď zatáčejí mnohem ochotněji, náklaďáky a autobusy o něco.',
+    'Osobní auto v rychlosti na hraně kopce nebo za nájezdem <b>vyskočí</b>. Dopad ho nepoškodí a ve vzduchu se nedá zatáčet ani brzdit.',
+  ] },
   { v: '0.293', d: '2. 1. 2027', name: 'Rok ve Volné hře, jednosměrky a balkony', items: [
     'Ve <b>Volné hře</b> si vybereš <b>rok začátku</b> (1918 až 2020).',
     'Zábradlí balkonů na <b>panelácích</b> je vidět i zevnitř a přes některá visí ven <b>sušáky s prádlem</b>.',

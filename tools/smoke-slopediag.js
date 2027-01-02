@@ -70,7 +70,8 @@ const { chromium } = require('playwright'); const URL0 = 'http://localhost:8765'
     { let f = 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (W.isRamp(x, y)) { const q = W.tileCorners(x, y), w = W.rawCorners(x, y); f += Math.ceil(q.reduce((s, h, i) => s + h - w[i], 0) * CF.COST.foundation - 1e-6); } ok(f === r.plan.fill, 'cena náspu nesedí s tvarem ' + f + ' ' + r.plan.fill); }
     // zákazy: hotová kolej o 3 výšky výš hned vedle, voda, silnice; málo peněz
     clean((x, y) => x > 26 ? 5 : 0); for (let y = 0; y <= N; y++) for (let x = 0; x <= N; x++) S.hgt[y][x] = x >= 26 ? 4 : 0; W.heightsChanged(); r = go('stěna', pt(20, 20), pt(30, 30)); ok(r.plan.steep && /moc prudk/.test(r.plan.msg) && /moc prudk/.test(r.msg), 'stěna 4 výšky není zakázaná ' + r.msg); check('stěna');
-    clean(); S.map[24][24] = 2; r = go('voda', pt(20, 20), pt(28, 28)); ok(r.plan.ok < 9 && !r.plan.steep && !S.rail[24][24], 'šikmá kolej přes vodu'); clean(); B.commitLine('road', pt(24, 20), pt(24, 28)); r = go('silnice', pt(20, 20), pt(28, 28)); ok(!S.rail[24][24], 'šikmá kolej přes silnici');
+    clean(); S.map[24][24] = 2; r = go('voda', pt(20, 20), pt(28, 28)); ok(r.plan.ok < 9 && !r.plan.steep && !S.rail[24][24], 'šikmá kolej přes vodu'); clean(); B.commitLine('road', pt(24, 20), pt(24, 28)); r = go('silnice', pt(20, 20), pt(28, 28)); ok(S.rail[24][24] === 2 && S.road[24][24] === 1, 'šikmá kolej nepřekřížila silnici');   // šikmý přejezd
+    clean(); B.commitLine('road', pt(24, 20), pt(24, 28)); r = go('konec', pt(20, 20), pt(24, 24)); ok(!S.rail[24][24], 'šikmá kolej skončila na silnici');
     clean(x => x - 24); S.money = 400; r = go('chudý', pt(20, 20), pt(30, 30)); ok(r.plan.poor && S.money >= 0, 'chybějící peníze'); check('chudý'); S.money = 1e8;
 
     // výhybka a rovné koleje u náspu, obě pořadí

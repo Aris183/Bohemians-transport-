@@ -27,7 +27,7 @@ import { apron } from './apron.js';
 import { roadEra } from './roadera.js';
 import { builtUp } from '../../src/sidewalk.js';
 import { road, rail, bridge, portal, wire, power, gate } from './ways.js';
-import { signal } from './sigmodel.js';
+import { signal, armSignals } from './sigmodel.js';
 import { KIND, hiddenMark } from './seekind.js';
 import { seeOf } from '../../src/seethrough.js';
 import { hqKey } from '../../src/hqart.js';
@@ -99,7 +99,7 @@ export class World3 {
         if (br[x] && shutSign(x, y)) mixIn(77); if (state.deep) mixIn(deepAt(x, y)); if (hs[x]) mixIn(houseSig(x, y)); else if (m[x] === 1 && pitAt(x, y)) mixIn(oldPits() ? 79 : 78); else if (lawnAt(x, y) && !nadAt(x, y)) mixIn(8807); else if (m[x] === 0) { const q = nadAt(x, y); mixIn(q ? q.sig + q.x0 * 7 + q.y0 * 61 : gardenSig(x, y)); } if (l[x]) mixIn(curveSig(x, y)); if (br[x]) { const ax = bridgeAxis(x, y) === 'x' ? 1 : 0, q = bridgeRun(x, y, ax, 1 - ax); mixIn(q.i * 64 + q.len + ax * 5000 + (bridgeKind(x, y) === 'lift' ? 9000 : 0)); } if (state.way[y][x]) mixIn(600 + state.way[y][x]); if (state.land && landSign(x, y)) mixIn(4513 + Number('0x' + firmColor().slice(1))); if (r[x]) mixIn(shrineAt(x, y) + (pavedAt(x, y) ? 401 : 0) + (builtUp(x, y) ? 977 : 0)); else if ((b[x] === B.LOAD || b[x] === B.UNLOAD || b[x] === B.PAX) && builtUp(x, y)) mixIn(977); if (r[x] || m[x] === 0) mixIn(bendSig(x, y));
       }
     }
-    const i = c.j * this.n + c.i; mixIn(roadEra()); mixIn(sigs[i] || 0); mixIn(this.objSig[i]); mixIn(this.poleSig[i]); for (const w of damsIn(c.x0, c.y0, c.x1, c.y1)) mixIn(7001 + w.lo * 40 + w.hi + damStage(w) * 997 + Math.round(damPart(w) * 12) * 7919); return h;
+    const i = c.j * this.n + c.i; mixIn(roadEra()); mixIn(armSignals() ? 1 : 0); mixIn(sigs[i] || 0); mixIn(this.objSig[i]); mixIn(this.poleSig[i]); for (const w of damsIn(c.x0, c.y0, c.x1, c.y1)) mixIn(7001 + w.lo * 40 + w.hi + damStage(w) * 997 + Math.round(damPart(w) * 12) * 7919); return h;
   }
   // Okolí za hranicí mapy navazuje na okraj: po úpravě terénu nebo vody na kraji se postaví znovu.
   edge() { this.out.geometry.dispose(); this.out.geometry = outside(); }

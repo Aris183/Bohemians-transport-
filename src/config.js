@@ -141,12 +141,18 @@ export const RATE = {
 // Druhy mostů (číslo id se ukládá do mapy): cena za pole vody, nejdelší most (polí vody), rychlost aut na mostě (1 = plná), cena zbourání za pole
 export const BRIDGES = [
   { id: 1, name: 'Dřevěný', icon: '🪵', cost: 200, max: 4,  speed: 0.5, demolish: 50 },
-  { id: 2, name: 'Ocelový', icon: '🔩', cost: 480, max: 8,  speed: 1,   demolish: 100 },
-  { id: 3, name: 'Lanový',  icon: '🌉', cost: 1000, max: 99, speed: 1,   demolish: 200 },
+  { id: 2, name: 'Ocelový', icon: '🔩', cost: 480, max: 99,  speed: 1,   demolish: 100 },
+  { id: 3, name: 'Zavěšený', icon: '🌉', cost: 1000, max: 99, speed: 1,  demolish: 200, from: 1987 },
+  { id: 4, name: 'Kamenný', icon: '🧱', cost: 650, max: 8,  speed: 1,   demolish: 150 },
+  { id: 5, name: 'Betonový obloukový', icon: '🌁', cost: 700, max: 16, speed: 1, demolish: 150, from: 1930 },
 ].map(b => { const c = b.cost, d = b.demolish; return Object.defineProperties(b, { cost: { get: () => priceOf(c), enumerable: true }, demolish: { get: () => priceOf(d), enumerable: true } }); });
-// Číslo mostu v mřížce state.bridge: 1–3 silniční (dřevěný, ocelový, lanový), 4–6 železniční (stejné typy, o 3 víc).
-export const isRailBridge = v => v > 3;
-export const bridgeType = id => BRIDGES[((id - 1) % 3 + 3) % 3] || BRIDGES[0];
+// Číslo mostu v mřížce state.bridge: 1–3 silniční (dřevěný, ocelový, zavěšený), 4–6 železniční (stejné typy, o 3 víc). Pozdější typy mají dvojice:
+// 7 a 8 kamenný (silniční, železniční), 9 a 10 betonový obloukový. Staré uložené hry tak platí beze změny.
+export const isRailBridge = v => v > 3 && (v < 7 || v % 2 === 0);
+export const bridgeTypeId = v => v <= 3 ? v : v <= 6 ? v - 3 : 4 + ((v - 7) >> 1);   // číslo z mřížky → id typu v BRIDGES
+export const bridgeCode = (id, rail) => id <= 3 ? id + (rail ? 3 : 0) : 7 + (id - 4) * 2 + (rail ? 1 : 0);
+export const bridgeById = id => BRIDGES[id - 1] || BRIDGES[0];
+export const bridgeType = v => bridgeById(bridgeTypeId(v));
 export const START_MONEY = 25000, START_YEAR = 1918;   // počáteční peníze se s inflací neměnní; START_YEAR = rok nové hry (hra si rok začátku pamatuje v state.startYear)
 export const LOAN = { get step() { return priceOf(10000); }, get max() { return priceOf(100000); } };   // půjčka po krocích a nejvýš (roste s cenami)
 export const INTEREST = 0.02;   // úrok za měsíc (konkurence; hráč má úrok podle obtížnosti)

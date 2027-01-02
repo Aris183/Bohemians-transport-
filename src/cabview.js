@@ -6,12 +6,12 @@
 import { state } from './state.js';
 import { LAYOUT, surfaceAt } from './air.js';
 import { PADS } from './heli.js';
-import { TILE_M, T, B, SIZE, RENEW, isAirport, HSTEP, TRUCK_SPEED } from './config.js';
+import { isRailBridge, TILE_M, T, B, SIZE, RENEW, isAirport, HSTEP, TRUCK_SPEED } from './config.js';
 import { tileCorners, rampLevel, isRailPassable, isPassable, railLaneAxis, railJoined, roadJoined, stubY, laneAxis, inTunnel, bridgeAxis, bridgeRun, bridgeBase, deckHeight, btype, DOORS } from './world.js';
 import { bridgeParts, DECK } from './bridgeart.js';
 import { liftUp } from './lift.js';
 import { offRoad, headingOf, SINK_STEPS } from './drive.js';
-import { isCrossing, crossingRailAxis, gateDown, gateBroken } from './crossing.js';
+import { isCrossing, crossingRailAxis, gateSide, gateDown, gateBroken } from './crossing.js';
 import { tunnelAhead, castTunnel, CREST, faceParts } from './cabtunnel.js';
 import { mouthAt } from './portalart.js';
 import { drawModel, drawDisc, pointOf, puffs } from './cab3d.js';
@@ -65,13 +65,13 @@ function prepare() {
   mnd = new Array(n * nr); mouths = [];
   br = new Array(n * nr); hasBr = new Uint8Array(n * nr); hTop = 0;
   const inn = (x, y) => x >= 0 && y >= 0 && x < n && y < nr;
-  const dp = (x, y) => inn(x, y) && !!(state.road[y][x] || (state.bridge[y][x] && state.bridge[y][x] < 4) || state.tunnel[y][x] === 1 || state.tunnel[y][x] === 2);
+  const dp = (x, y) => inn(x, y) && !!(state.road[y][x] || (state.bridge[y][x] && !isRailBridge(state.bridge[y][x])) || state.tunnel[y][x] === 1 || state.tunnel[y][x] === 2);
   for (let y = 0; y < nr; y++) for (let x = 0; x < n; x++) {
     const c = tileCorners(x, y), i = (y * n + x) * 4; corners[i] = c[0]; corners[i + 1] = c[1]; corners[i + 2] = c[2]; corners[i + 3] = c[3]; hTop = Math.max(hTop, c[0] * LEV, c[1] * LEV, c[2] * LEV, c[3] * LEV);
     let rm = 0, dm = 0; baseTint(x, y);
     if (state.bridge[y][x]) {   // most: mostovka leží nad vodou nebo údolím
       const ax = bridgeAxis(x, y), q = bridgeRun(x, y, ax === 'x' ? 1 : 0, ax === 'x' ? 0 : 1), type = btype(state.bridge[y][x]);
-      hasBr[y * n + x] = 1; br[y * n + x] = { x, y, ax, i: q.i, len: q.len, type, rail: state.bridge[y][x] > 3, base: bridgeBase(x, y), half: 0.36 };
+      hasBr[y * n + x] = 1; br[y * n + x] = { x, y, ax, i: q.i, len: q.len, type, rail: isRailBridge(state.bridge[y][x]), base: bridgeBase(x, y), half: 0.36 };
     }
     if (state.bridge[y][x] || state.bld[y][x]) sort[y * n + x] = 2;
     const mo = state.tunnel[y][x] ? mouthAt(x, y) : null; if (mo) { const t = mo.iy * n + mo.ix; (mnd[t] = mnd[t] || []).push(mo); hasBr[t] = 1; if (mo.h[0] + mo.h[1] > 0) { const q = y * n + x; (mnd[q] = mnd[q] || []).push({ ...mo, cut: true }); hasBr[q] = 1; } mouths.push(mo); hTop = Math.max(hTop, mo.base * LEV + CREST); }
@@ -387,9 +387,9 @@ function drawBridge(m, side) {
   behindHills(m.x + 0.5, m.y + 0.5, 0.62, Math.min(dk(0), dk(1)), h + (m.type === 1 ? 0.2 : m.type === 2 ? 0.7 : 1.6), () => (side ? p.side : p.over).forEach(q => seg(at(q[0], q[1] * s, dk(q[3]) + q[2]), at(q[4], q[5] * s, dk(q[7]) + q[6]), q[8], q[9])));
 }
 // Závory přejezdu: stejné rozmístění jako v pohledu shora (drawGates v renderer.js). k = −1 / 1 strana kolejí.
-const crossSide = (x, y, k) => { const ax = crossingRailAxis(x, y), rx = ax === 'x' ? 0 : k, ry = ax === 'x' ? k : 0; return isCrossing(x + rx, y + ry) && crossingRailAxis(x + rx, y + ry) === ax ? null : { ax, px: x + 0.5 + rx * 0.36 - (ax === 'x' ? 0.4 : 0), py: y + 0.5 + ry * 0.36 - (ax === 'x' ? 0 : 0.4) }; };
+const crossSide = (x, y, k) => { const ax = crossingRailAxis(x, y), rx = ax === 'x' ? 0 : k, ry = ax === 'x' ? k : 0, g = gateSide(x, y); return isCrossing(x + rx, y + ry) && crossingRailAxis(x + rx, y + ry) === ax ? null : { ax, px: x + 0.5 + rx * 0.36 - (ax === 'x' ? 0.4 * g : 0), py: y + 0.5 + ry * 0.36 - (ax === 'x' ? 0 : 0.4 * g) }; };
 function drawGate(o) {
-  const { px, py, ax } = o.g, z = hAt(px, py) * LEV, bad = gateBroken(o.gx, o.gy), p = bad ? 0 : gateDown(o.gx, o.gy), a = (1 - p) * 1.4, L = 0.8, bz = z + 0.095, tx = ax === 'x' ? 1 : 0, ty = 1 - tx;
+  const { px, py, ax } = o.g, z = hAt(px, py) * LEV, bad = gateBroken(o.gx, o.gy), p = bad ? 0 : gateDown(o.gx, o.gy), a = (1 - p) * 1.4, L = 0.8, bz = z + 0.095, g = gateSide(o.gx, o.gy), tx = ax === 'x' ? g : 0, ty = ax === 'x' ? 0 : g;
   const at = s => [px + tx * s * Math.cos(a), py + ty * s * Math.cos(a), bz + s * Math.sin(a)], up = h => [px, py, z + h], red = [211, 48, 42], white = [244, 242, 234];
   behindHills(px + tx * 0.35, py + ty * 0.35, 0.5, z, z + 0.95, () => {
     seg(up(0), up(0.29), 0.018, [138, 143, 150]); seg(up(0), up(0.13), 0.05, [216, 216, 210]); seg(at(0), at(-0.13), 0.04, [58, 63, 70]);

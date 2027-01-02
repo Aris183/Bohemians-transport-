@@ -51,12 +51,24 @@ const heap = (a, l, r, h, col) => post(a, l, 0, h, r, col, { r1: r * 0.12, n: 9 
 const logs = (a, l, len) => [[0, 0], [1, 0], [2, 0], [0.5, 1], [1.5, 1], [1, 2]].map(([q, v]) => tube(a, a + len, l + q * 1.15, 0.6 + v * 1.0, 0.58, '#7a5a36', { end: '#dcb986', n: 8 }));
 const headframe = (a, l, h, col) => [block(a - 2.2, a + 2.2, l - 2.2, l + 2.2, 0, h, col, { ta: [a - 0.7, a + 0.7], tl: [l - 0.7, l + 0.7] }), block(a - 1.3, a + 1.3, l - 1.0, l + 1.0, h, h + 1.6, '#3c3e42')];
 // Úroveň modelu pro industryModel: chmelnice a vinohrad k ní přidají roční podobu plodin (desítky), aby se model obnovil se změnou období.
-export const plantLv = (code, m) => Math.min(3, m.lv || 1) + (code === B.HOPYARD ? hopStage() * 10 : code === B.VINEYARD ? '0abcde'.indexOf(vineStage()) * 10 : code === B.SANDPIT ? sandEra() * 10 : 0);
+// Vodojem podle roku stavby: 0 = cihlová věž (do 1924 a u vodojemů z mapy), 1 = betonová s okny (1925–1964), 2 = hydroglobus (od 1965).
+export const towerKind = y => !y || y < 1925 ? 0 : y < 1965 ? 1 : 2;
+export const plantLv = (code, m) => Math.min(3, m.lv || 1) + (code === B.HOPYARD ? hopStage() * 10 : code === B.VINEYARD ? '0abcde'.indexOf(vineStage()) * 10 : code === B.TOWER ? towerKind(m.year) * 10 : code === B.SANDPIT ? sandEra() * 10 : 0);
 export function industryModel(code, lvs) {
-  const crop = code === B.HOPYARD || code === B.VINEYARD || code === B.SANDPIT ? Math.floor(lvs / 10) : 0, lv = lvs - crop * 10;
+  const crop = code === B.HOPYARD || code === B.VINEYARD || code === B.SANDPIT || code === B.TOWER ? Math.floor(lvs / 10) : 0, lv = lvs - crop * 10;
   return once('i' + code + '_' + lvs, () => {
     const s = SIZE[code] * TILE_M, p = [], add = (...q) => q.forEach(x => Array.isArray(x) ? p.push(...x) : p.push(x)); let H = 10, stacks = [];
-    if (code === B.TOWER) { [-3, 3].forEach(a => [-3, 3].forEach(l => add(block(a - 0.3, a + 0.3, l - 0.3, l + 0.3, 0, 9, '#4a4e54', { ta: [a * 0.75 - 0.25, a * 0.75 + 0.25], tl: [l * 0.75 - 0.25, l * 0.75 + 0.25] })))); add(post(0, 0, 9, 15, 4, '#6f93b4', { n: 12 }), post(0, 0, 15, 17, 4.2, '#5a6670', { n: 12, r1: 0.4 }), post(0, 0, 0, 9, 0.35, '#5a6670')); return done(p, 8, 8, 17); }
+    if (code === B.TOWER) {
+      const ring = (h0, h1, r, col, r1 = r, top) => add(post(0, 0, h0, h1, r, col, { n: 14, r1, ...(top ? { top } : {}) }));
+      const slits = (h0, h1, r) => [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, l]) => add(block(a * r - (a ? 0.12 : 0.35), a * r + (a ? 0.12 : 0.35), l * r - (l ? 0.12 : 0.35), l * r + (l ? 0.12 : 0.35), h0, h1, '#2e3a44')));
+      if (crop === 2) {   // hydroglobus: štíhlý ocelový dřík a koule
+        ring(0, 0.5, 2.4, '#b4b4ae'); ring(0.5, 19, 0.9, '#cfd6da', 0.7); ring(19, 20.6, 0.9, '#dde4e8', 3.6); ring(20.6, 23, 3.6, '#e8eef1', 4.4); ring(23, 25.4, 4.4, '#dde4e8', 3.6); ring(25.4, 27, 3.6, '#c7d0d6', 1, '#aab4bc'); ring(27, 28, 0.35, '#8a949c'); return done(p, 8, 8, 28);
+      }
+      if (crop === 1) {   // betonová věž s okny a širší nádrží
+        ring(0, 0.8, 4, '#9a958a'); ring(0.8, 15, 3.1, '#d9d1bd', 3); for (const h of [3, 7, 11]) slits(h, h + 2.4, 3.05); ring(15, 16, 3, '#b9b19e', 4.8); ring(16, 21, 4.8, '#e2dac6'); slits(17.2, 19.8, 4.74); ring(21, 21.6, 5.1, '#b9b19e', 5.1, '#8d877a'); ring(21.6, 23, 1.4, '#cfc7b4', 1.4, '#6a665c'); return done(p, 8, 8, 23);
+      }
+      ring(0, 1.2, 4, '#8f8778'); ring(1.2, 12, 3.4, '#a5503a', 2.8); slits(3, 5, 3.22); slits(8, 10, 2.98); ring(12, 12.8, 2.8, '#d3c3a0', 4.4); ring(12.8, 17.4, 4.4, '#b35a41'); slits(14, 16, 4.34); ring(17.4, 18.1, 4.7, '#d3c3a0'); ring(18.1, 22.4, 4.9, '#49505a', 0.9); ring(22.4, 23.6, 0.9, '#d3c3a0'); ring(23.6, 25, 1.2, '#49505a', 0.1); return done(p, 8, 8, 25);   // cihlová věž se stanovou střechou
+    }
     if (code === B.WELL) { add(hall(-8, -1, -7, -1, 3.6, 2.2, '#a59a84', '#5a4430', { cols: 2 }), post(5, 4, 0, 1.4, 1.8, '#8a8a82', { n: 10, top: '#26425a' }), block(3.2, 3.5, 3.8, 4.2, 0, 4, '#6a4a30'), block(6.5, 6.8, 3.8, 4.2, 0, 4, '#6a4a30'), gable(2.8, 7.2, 2.2, 5.8, 4, 1.6, '#7a4a30', '#7a4a30', 0)); H = 6; }
     else if (code === B.COAL || code === B.IRON) { const iron = code === B.IRON, c = iron ? '#8a4a32' : '#8a5f4c'; add(hall(-14, 2, -13, -3, 7, 3, c, iron ? '#4a2a1c' : '#3a3634'), headframe(9, -7, 16, iron ? '#7a4634' : '#5b6068'), heap(-6, 9, 6.5, 5, iron ? '#8a4a32' : '#2b2b2e'), heap(5, 10, 4.5, 3.4, iron ? '#7a3f2a' : '#333337'), chimney(-12, 1.5, 17)); stacks = [[-12, 1.5, 17]]; H = 18; }
     else if (code === B.QUARRY) { add(hall(-14, -5, -13, -6, 4.5, 2, '#a8a69c', '#6a6860', { cols: 3 }), heap(6, -5, 8, 6, '#a5a398'), heap(-6, 8, 6, 4.5, '#96948a'), heap(8, 9, 5, 3.6, '#b2b0a6'), block(-1, 0, 1, 2, 0, 11, '#c08a2a'), block(-1, 10, 1.1, 1.9, 11, 11.8, '#c08a2a', { bottom: true })); H = 12; }

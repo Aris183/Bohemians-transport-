@@ -12,14 +12,17 @@ const GATE_MAX = 4800;     // po ~4 minutách čekání (vlak uvázl na přejezd
 const PEEK_STEPS = 16;     // jak dlouho se auto před přejezdem se zničenými závorami rozhlíží
 let gates = new Map();     // 'x,y' → { closed, p } (p: 0 = otevřeno, 1 = dole), jen přejezdy, kolem kterých jel vlak
 
-export const isCrossing = (x, y) => inMap(x, y) && !!state.road[y][x] && state.rail[y][x] === 1 && !state.bld[y][x] && !state.bridge[y][x] && !state.tunnel[y][x];
-// Směr koleje na přejezdu: 'x' nebo 'y' (silnice vede kolmo).
+export const isCrossing = (x, y) => inMap(x, y) && !!state.road[y][x] && !!state.rail[y][x] && !state.bld[y][x] && !state.bridge[y][x] && !state.tunnel[y][x];
+// Směr koleje na přejezdu: 'x' nebo 'y' (silnice vede kolmo). U šikmé koleje (rail 2) kolmo na silnici, aby závory stály přes silnici.
 export function crossingRailAxis(x, y) {
+  if (state.rail[y][x] === 2) { const j = (dx, dy) => roadJoined(x, y, dx, dy) ? 1 : 0; return j(-1, 0) + j(1, 0) >= j(0, -1) + j(0, 1) ? 'y' : 'x'; }
   const r = (a, b) => railJoined(x, y, a - x, b - y);
   const s = (a, b) => roadJoined(x, y, a - x, b - y);
   const nx = r(x - 1, y) + r(x + 1, y) - s(x - 1, y) - s(x + 1, y), ny = r(x, y - 1) + r(x, y + 1) - s(x, y - 1) - s(x, y + 1);
   return nx >= ny ? 'x' : 'y';
 }
+// Na které straně stojí sloupky závor: u šikmé koleje v jednom směru by obvyklé místo leželo v kolejích, proto se zrcadlí.
+export const gateSide = (x, y) => state.rail[y][x] === 2 && state.dg[y][x] === 10 ? -1 : 1;
 // Přejezd přes víc souběžných kolejí je jeden celek: všechna pole vedle sebe po směru silnice.
 export function crossingGroup(x, y) {
   const ax = crossingRailAxis(x, y), dx = ax === 'x' ? 0 : 1, dy = 1 - dx, out = [{ x, y }];
