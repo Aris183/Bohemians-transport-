@@ -15,7 +15,7 @@ export function demoTraffic() {
   state.day = 132; const money = state.money, y = currentYear();   // začíná v květnu, ať je krajina zelená
   state.money = 1e8;
   const last = () => state.trucks[state.trucks.length - 1], add = fn => { const n = state.trucks.length; fn(); return state.trucks.length > n ? last() : null; };
-  for (const [d, st, kind, wag] of TRAINS) { const home = depot(...d), s = st.map(q => rail(...q)), l = LOCOS.filter(l => l.kind === kind && l.year <= y && (!l.to || l.to >= y)).pop(); if (!home || !l || s.some(q => !q)) continue; const k = add(() => buyTrain(home, l.id, wag)); if (k) k.orders = s.map(q => ({ id: q.id })); }
+  for (const [d, st, kind, wag] of TRAINS) { const home = depot(...d), s = st.map(q => rail(...q)), l = LOCOS.filter(l => l.kind === kind && !l.unit && l.year <= y && (!l.to || l.to >= y)).pop(); if (!home || !l || s.some(q => !q)) continue; const k = add(() => buyTrain(home, l.id, wag)); if (k) k.orders = s.map(q => ({ id: q.id })); }
   const road = depot(32, 15); if (road) for (const buy of [buyBus, buyBus, buyMailTruck, buyCoalTruck, buyGoodsTruck, buyBus]) add(() => buy(road));
   for (const k of state.trucks) if (!k.out) dispatchTruck(k); for (let i = 0; i < 700; i++) simStep(); state.money = money; state.pops = [];   // ať jsou vozidla hned po otevření na trati
 }

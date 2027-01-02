@@ -153,6 +153,17 @@ function maglevWagon(cargo) {
   mark(body, 'side', 0.2, L - 0.2, 1.35, 1.6, blue); if (!mail) for (let i = 0; i < 7; i++) mark(body, 'side', 1 + i * 1.75, 2.35 + i * 1.75, 1.8, 2.55, GLASS); ['front', 'back'].forEach(e => mark(body, e, -0.6, 0.6, 1.15, 2.6, '#22303c'));
   p.push(skirt, body, roof); return finish(p, L, 2.9);
 }
+// Pendolino: čelní vůz se šikmým čelem (end = 1 přední, −1 zadní) a vložený vůz (end = 0). Bílá skříň, tmavý pás oken, modrý a červený proužek.
+export function pendoCar(end) {
+  const L = end ? LOCO_M.electric : WAGON_M, p = [], W = 1.45, white = '#eceff2', blue = '#1f3f7a';
+  const a = end < 0 ? 3.4 : 0, z = end > 0 ? L - 3.4 : L;
+  const low = block(end < 0 ? 0.9 : 0, end > 0 ? L - 0.9 : L, -W, W, 1.05, 2.3, white, { ta: [end < 0 ? 1.6 : 0, end > 0 ? L - 1.6 : L] }), up = block(end < 0 ? 1.6 : 0, end > 0 ? L - 1.6 : L, -W, W, 2.3, 3.7, white, { ta: [a, z], tl: [-W + 0.25, W - 0.25] });
+  mark(low, 'side', 0.3, L - 0.3, 1.45, 1.75, blue); mark(low, 'side', 0.3, L - 0.3, 1.8, 1.92, RED); mark(up, 'side', a + 0.2, z - 0.2, 2.55, 3.15, '#22303c');
+  if (end) { const e = end > 0 ? 'front' : 'back'; deco(up, e, 0.08, 0.92, 0.12, 0.88, '#22303c'); [-0.8, 0.8].forEach(l => mark(low, e, l - 0.25, l + 0.25, 1.3, 1.5, end > 0 ? LAMP : RED, CLEAR)); }
+  p.push(low, up, block(end < 0 ? a + 0.6 : 0.2, end > 0 ? z - 0.6 : L - 0.2, -0.9, 0.9, 3.7, 3.92, '#9aa0a6'), block(0.6, L - 0.6, -1.1, 1.1, 0.55, 1.05, '#2a2d33'));
+  if (!end) p.push(block(L / 2 - 0.9, L / 2 + 0.9, -0.5, 0.5, 3.92, 4.05, '#3a3d42'), block(L / 2 - 0.1, L / 2 + 0.1, -0.7, 0.7, 4.05, 4.85, '#55595f', { fine: true }));
+  bogies([1.9, 4.3, L - 4.3, L - 1.9], p); return finish(p, L + (end ? 0.001 : 0), 3);
+}
 function wagonModel(cargo, full) {
   const L = WAGON_M, W = 1.45, p = [], look = CARGO[cargo] || CARGO.wood;
   p.push(block(0.2, L - 0.2, -1.0, 1.0, 0.75, 1.15, '#232327')); buffers(p, L, 1); buffers(p, 0, -1); bogies([1.7, 3.5, L - 3.5, L - 1.7], p);
@@ -229,8 +240,9 @@ export function modelOfCar(k, i) {
     const ev = isEv(k) && (EV_LOOK[k.model] || EV_LOOK.tesla_semi), mail = isMail(k), hl = haul(k), f = quart(hl.load / (hl.cap || 20) + (hl.load > 0 ? 0.12 : 0)), cargo = hl.cargo || 'wood', cab = mail ? '#d9ae30' : firmPaint() ? firmPaint() : ev ? '#e9edf0' : ['#b23a2c', '#2f5f8f', '#3f7a4a', '#a8762c'][(k.id || 0) % 4];
     return once('t' + cargo + f + cab + (ev ? k.model : ''), () => truckModel(cab, cargo === 'wood' ? { log: 1 } : CARGO[cargo] || CARGO.wood, f, mail, ev));
   }
-  if (!i) { const l = locoOf(k); return once('l' + l.id, () => l.kind === 'maglev' ? maglevLoco() : l.kind === 'steam' ? steamModel(l.id) : boxLoco(l.id, l.kind === 'electric')); }
+  if (!i) { const l = locoOf(k); return once('l' + l.id, () => l.unit ? pendoCar(1) : l.kind === 'maglev' ? maglevLoco() : l.kind === 'steam' ? steamModel(l.id) : boxLoco(l.id, l.kind === 'electric')); }
   const w = effWagons(k)[i - 1] || { cargo: 'wood', load: 0 }, cap = (WAGONS.find(q => q.cargo === w.cargo) || WAGONS[0]).cap, f = ['pax', 'mail', 'water'].includes(w.cargo) ? 0 : quart((w.load || 0) / cap + (w.load > 0 ? 0.12 : 0));
+  if (locoOf(k).unit) { const tail = i === (k.wagons || []).length; return once(tail ? 'ptail' : 'pmid', () => pendoCar(tail ? -1 : 0)); }
   if (locoOf(k).kind === 'maglev') return once('m' + w.cargo, () => maglevWagon(w.cargo));
   return once('w' + w.cargo + f, () => wagonModel(w.cargo, f));
 }

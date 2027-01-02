@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.305', d: '2. 1. 2027', name: 'Pendolino', items: [
+    'Od roku <b>2005</b> jde koupit <b>Pendolino (ČD 680)</b>: rychlá elektrická jednotka jen pro cestující, s čelem na obou koncích.',
+    'Potřebuje trolej jako ostatní elektrické vlaky.',
+  ] },
   { v: '0.304', d: '2. 1. 2027', name: 'Garáž jako hala', items: [
     '<b>Garáž</b> v sídle firmy je nově <b>3D hala</b> s tvými auty a volnými stáními.',
     'Halu jde otáčet, posouvat a přibližovat; klepnutím na auto vyjedeš, přebarvíš ho nebo si o něm přečteš.',

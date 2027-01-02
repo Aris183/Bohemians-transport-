@@ -267,7 +267,7 @@ export const locoLen = loco => ((loco && loco.lenM) || LOCO_M[loco && loco.kind]
 // Kolik vagónů se vejde za lokomotivu délky locoLen na nástupiště o n polích (lokomotiva stojí středem na posledním poli, vagóny za ní).
 export const wagonsFit = (n, loco) => Math.max(0, Math.floor((n - 0.5 - locoLen(loco) / 2) / (wagonLen + vehGap)));
 // Lokomotivy (year = od kdy se dají koupit, speed = pole za krok, power = kolik vagónů utáhne, run = násobek provozních nákladů). Další přibývají s dobou.
-export const LOCOS = VEHICLES.filter(v => v.kind === 'loco').map(v => ({ id: v.legacyId, kind: v.drive, name: v.name, year: v.from, to: v.to, speed: v.speed, power: v.power, cost: v.cost, run: v.run }))   // data jsou v eras.js (id 1–6 zůstala kvůli uloženým hrám)
+export const LOCOS = VEHICLES.filter(v => v.kind === 'loco').map(v => ({ id: v.legacyId, kind: v.drive, name: v.name, year: v.from, to: v.to, speed: v.speed, power: v.power, cost: v.cost, run: v.run, unit: !!v.unit }))   // data jsou v eras.js (id 1–6 zůstala kvůli uloženým hrám)
   .map(l => { const c = l.cost; return Object.defineProperty(l, 'cost', { get: () => priceOf(c), enumerable: true }); });
 // Vagóny: druh nákladu (cargo), kapacita a cena. Jeden vlak veze jen jeden druh nákladu.
 export const WAGONS = [
