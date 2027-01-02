@@ -5,7 +5,7 @@ import { state } from './state.js';
 import { inMap } from './world.js';
 import { isTrain, vehName, lenOf } from './trucks.js';
 import { trainPoints } from './traffic.js';
-import { barrier, handOver, takeOver, canDrive, canFree, setPedals, offRoad, headingOf, seenAt, park, canPark } from './drive.js';
+import { barrier, solid, inYard, over, handOver, takeOver, canDrive, canFree, setPedals, offRoad, headingOf, seenAt, park, canPark } from './drive.js';
 import { sendHome, funStep } from './garage.js';
 import { playSound } from './wreck.js';
 import { isLock } from './locks.js';
@@ -23,7 +23,7 @@ export function placeOf(v) { const p = seenAt(v); return { x: p.x, y: p.y, c: Ma
 export function distTo(v, x, y) { const p = placeOf(v), dx = x - p.x, dy = y - p.y, u = Math.abs(dx * p.c + dy * p.s) - lenOf(v) / 2, w = Math.abs(-dx * p.s + dy * p.c) - 0.1; return Math.hypot(Math.max(0, u), Math.max(0, w)); }
 
 // Proč se nedá přejít z pole na sousední (null = dá). Lesem a prudkým svahem se pěšky projde, autem ne.
-const wall = (ax, ay, bx, by) => { const r = barrier(ax, ay, bx, by); return r === 'stromy' || r === 'prudký svah' || r === 'nástupiště' ? null : r; };
+const wall = (ax, ay, bx, by) => { const r = barrier(ax, ay, bx, by, inYard(ax, ay) ? over : solid); return r === 'stromy' || r === 'prudký svah' || r === 'nástupiště' ? null : r; };
 // Totéž i s vodou: do volné vody se dá vejít odkudkoli z břehu a pak se plave (swim), pod mosty i ven na břeh. Na most se z vody nevyleze a z mostu se do vody neskáče.
 export function foot(ax, ay, bx, by, swim) {
   if (swim) { if (!inMap(bx, by)) return 'okraj mapy'; if (isWater(bx, by)) return flow(ax, ay, bx, by); return state.bridge[by][bx] ? 'most' : state.road[by][bx] === 2 && wallAt(bx, by) ? 'hráz' : wall(ax, ay, bx, by); }

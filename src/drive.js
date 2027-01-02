@@ -64,6 +64,34 @@ const link = roadJoined;
 let pipe = 0;
 function inPipe(k, fn) { const was = pipe, t = tileOf(k); pipe = inMap(t.x, t.y) ? state.tunnel[t.y][t.x] || (k.ug ? deepAt(t.x, t.y) : 0) : 0; const v = pipe; try { return fn(k); } finally { pipe = was; if (v || k.ug) steer(k, v); } }
 const steer = (k, v) => { const t = tileOf(k); if (inMap(t.x, t.y) && v && deepAt(t.x, t.y) === v) dive(k, { x: t.x, y: t.y, u: 1 }); else if (k.ug) delete k.ug; };
+// Skutečné tvary překážek na poli (zdi, komíny, kmeny) dodává 3D svět (lab/world3d/walls.js); null = celé pole je pevné.
+// Tvar: { x0, x1, y0, y1 } obdélník, nebo { x, y, r } kruh, vše v polích mapy.
+let shapes = () => null;
+export const setSolids = fn => { shapes = fn; };
+const BODY = 0.07;   // půlka šířky auta pro náraz (pole)
+const shaped = (x, y) => !pipe && inMap(x, y) && !state.bridge[y][x] && !state.tunnel[y][x] ? shapes(x, y) : null;
+const climbs = (k, x, y) => { if (!k.off || !inMap(x, y)) return false; const c = rawCorners(x, y); return Math.max(...c) - Math.min(...c) <= 2; };
+function hard(k, x, y) {   // pevnost pole pro řízené auto: pole s tvary se neřeší jako celek, terénní auto vyjede i prudší svah
+  const r = solid(x, y); if (!r) return null;
+  if ((r === 'budova' || r === 'stromy') && shaped(x, y)) return null;
+  return r === 'prudký svah' && climbs(k, x, y) ? null : r;
+}
+// Jak hluboko je auto zaražené v tvarech překážek: { d: součet hloubek, why }.
+function jammed(k, x, y, hd) {
+  const c = Math.cos(hd), s = Math.sin(hd), h = lenOf(k) * 0.47 - BODY, tx = Math.round(x), ty = Math.round(y); let d = 0, why = null;
+  for (let j = ty - 1; j <= ty + 1; j++) for (let i = tx - 1; i <= tx + 1; i++) {
+    const list = shaped(i, j); if (!list || !list.length) continue;
+    for (const o of list) for (let n = 0; n < 5; n++) {
+      const u = h * (n / 2 - 1), px = x + c * u, py = y + s * u;
+      const in_ = o.r !== undefined ? BODY + o.r - Math.hypot(px - o.x, py - o.y) : BODY - Math.hypot(px - Math.max(o.x0, Math.min(o.x1, px)), py - Math.max(o.y0, Math.min(o.y1, py)));
+      if (in_ > 0) { d += in_; why = o.r !== undefined ? 'strom' : 'budova'; }
+    }
+  }
+  return { d, why };
+}
+// Kdo stojí uvnitř dvora podniku nebo v lese (pole, kam se dá zajet jen díky tvarům), smí se odtamtud dostat i přes sousední taková pole.
+export const inYard = (x, y) => { const r = inMap(x, y) && solid(x, y); return (r === 'budova' || r === 'stromy') && !!shaped(x, y); };
+export const over = (x, y) => inYard(x, y) ? null : solid(x, y);
 const platform = (x, y) => state.bld[y][x] === B.RSTOP;
 const onTrack = (x, y) => inMap(x, y) && (!!state.rail[y][x] || platform(x, y));   // pole, po kterém jezdí vlaky
 // Proč se na pole vůbec nedá vjet (null = dá).
@@ -78,24 +106,24 @@ export function solid(x, y) {
   const c = rawCorners(x, y); return Math.max(...c) - Math.min(...c) > 1 && !state.rail[y][x] ? 'prudký svah' : null;
 }
 // Proč se nedá přejet z pole a na sousední pole b (null = dá): na most, do tunelu a do depa jen po silnici, na nádraží jen po koleji.
-export function barrier(ax, ay, bx, by) {
+export function barrier(ax, ay, bx, by, at = solid) {
   if (!inMap(bx, by)) return 'okraj mapy';
   if (pipe) { const p = tubeAt(ax, ay) === pipe, q = tubeAt(bx, by) === pipe; if (p && q) return (pipe % 2 === 1) === (ay === by) ? null : 'stěna tunelu'; if (p !== q && deepAt(p ? ax : bx, p ? ay : by)) return 'stěna tunelu'; }
   for (const [x, y] of [[ax, ay], [bx, by]]) { const w = crownAt(x, y); if (w && (w.ax === 'x' ? ax !== bx : ay !== by)) return 'zábradlí hráze'; }
-  if (!solid(ax, ay)) for (const [x, y] of [[ax, ay], [bx, by]]) {
+  if (!at(ax, ay)) for (const [x, y] of [[ax, ay], [bx, by]]) {
     const what = state.tunnel[y][x] ? 'stěna tunelu' : state.bridge[y][x] ? 'zábradlí mostu' : state.bld[y][x] === B.DEPOT ? 'budova' : null;
     if (what && !link(ax, ay, bx - ax, by - ay)) return what; if (platform(x, y) && railLaneAxis(x, y) !== (bx === ax ? 'y' : 'x')) return 'nástupiště';
   }
-  return solid(bx, by);
+  return at(bx, by);
 }
-const between = (a, b) => {   // přejezd mezi poli, i přes roh
-  if (a.x === b.x && a.y === b.y) return null; if (a.x === b.x || a.y === b.y) return barrier(a.x, a.y, b.x, b.y);
-  const r = barrier(a.x, a.y, b.x, a.y) || barrier(b.x, a.y, b.x, b.y); return r && (barrier(a.x, a.y, a.x, b.y) || barrier(a.x, b.y, b.x, b.y)) && r;
+const between = (a, b, at) => {   // přejezd mezi poli, i přes roh
+  if (a.x === b.x && a.y === b.y) return null; if (a.x === b.x || a.y === b.y) return barrier(a.x, a.y, b.x, b.y, at);
+  const r = barrier(a.x, a.y, b.x, a.y, at) || barrier(b.x, a.y, b.x, b.y, at); return r && (barrier(a.x, a.y, a.x, b.y, at) || barrier(a.x, b.y, b.x, b.y, at)) && r;
 };
 // Kolik rohů auta je v překážce a proč (nad vodu smí roh přečnívat).
 function corners(k, x, y, hd) {
   const c = Math.cos(hd), s = Math.sin(hd), h = lenOf(k) * 0.47, w = 0.09; let n = 0, why = null;
-  for (const [u, v] of [[h, w], [h, -w], [-h, w], [-h, -w]]) { const r = solid(Math.round(x + c * u - s * v), Math.round(y + s * u + c * v)); if (r && r !== 'voda') { n++; why = r; } }
+  for (const [u, v] of [[h, w], [h, -w], [-h, w], [-h, -w]]) { const r = hard(k, Math.round(x + c * u - s * v), Math.round(y + s * u + c * v)); if (r && r !== 'voda') { n++; why = r; } }
   return { n, why };
 }
 // Kde je auto vidět a kam míří: mimo trasu přesně, na trase vpravo od osy silnice nebo velkého oblouku (roadbend.js).
@@ -215,8 +243,8 @@ function freeStep(k) {
   D.hb = hand || (D.hb && sl) ? 1 : 0;   // smyk začala ruční brzda
   const hd = wrap(D.hd + w), go = D.hd + w / 2 - (s0 + sl) / 2, x = k.x + Math.cos(go) * v, y = k.y + Math.sin(go) * v; if (Math.abs(sl) > SLIP && Math.abs(v) > top * 0.25 && (D.sk = (D.sk || 0) + 1) % 6 === 1) playSound('skid');
   const n = { x: Math.round(x), y: Math.round(y) }; if (between(t, n) === 'voda' && solid(n.x, n.y) === 'voda') { k.x = x; k.y = y; k.sink = { n: 0, hd, sp: D.sp }; delete k.drive; k.v = 0; k.wait = 0; return true; }
-  const c1 = corners(k, k.x, k.y, D.hd).n, all = bodies(k), d1 = touching(k, all, k.x, k.y, D.hd).d;
-  const test = (px, py, ph) => { const r = between(t, { x: Math.round(px), y: Math.round(py) }); if (r) return [r]; const c = corners(k, px, py, ph); if (c.n > c1) return [c.why]; const h = touching(k, all, px, py, ph); return h.v && h.d < d1 - 1e-9 ? ['vozidlo', h.v] : null; };   // od překážky i vozidla jde odjet vždy
+  const c1 = corners(k, k.x, k.y, D.hd).n, all = bodies(k), d1 = touching(k, all, k.x, k.y, D.hd).d, j1 = jammed(k, k.x, k.y, D.hd).d, at = (x, y) => hard(k, x, y);
+  const test = (px, py, ph) => { const r = between(t, { x: Math.round(px), y: Math.round(py) }, at); if (r) return [r]; const w = jammed(k, px, py, ph); if (w.d > j1 + 1e-9) return [w.why]; const c = corners(k, px, py, ph); if (c.n > c1) return [c.why]; const h = touching(k, all, px, py, ph); return h.v && h.d < d1 - 1e-9 ? ['vozidlo', h.v] : null; };   // od překážky i vozidla jde odjet vždy
   const block = test(x, y, hd), u0 = Math.abs(v) / top;
   if (block && u0 <= HIT_FREE && (v < 0 || (D.steer && !block[1]))) {   // při couvání, nebo se zatočenými koly, se pomalé auto podél překážky protáhne: kousek uhne do strany nebo se pootočí, aby se u zdi nikdy nezaseklo
     const c = Math.cos(D.hd), s = Math.sin(D.hd);
@@ -254,7 +282,7 @@ function search(k, goal, roads, overTracks) {
         path[path.length - 1] = { x: c.x - f[1] * LANE, y: c.y + f[0] * LANE }; return { path, nav, end: { x: c.x, y: c.y }, face: FACE.findIndex(d => d[0] === f[0] && d[1] === f[1]) };   // najede rovnou do svého pruhu
       }
     }
-    for (const [dx, dy] of FACE) { const x = c.x + dx, y = c.y + dy; if (inMap(x, y) && !prev.has(key(x, y)) && !barrier(c.x, c.y, x, y) && (overTracks || onTrack(c.x, c.y) || !onTrack(x, y))) { prev.set(key(x, y), c); l.push({ x, y }); } }
+    for (const [dx, dy] of FACE) { const x = c.x + dx, y = c.y + dy; if (inMap(x, y) && !prev.has(key(x, y)) && !barrier(c.x, c.y, x, y, inYard(c.x, c.y) ? over : solid) && (overTracks || onTrack(c.x, c.y) || !onTrack(x, y))) { prev.set(key(x, y), c); l.push({ x, y }); } }
   }
   return null;
 }

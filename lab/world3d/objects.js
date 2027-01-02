@@ -49,10 +49,16 @@ const borderModel = () => once('border', () => {   // hraniční nádraží: bud
 const rotorless = kind => once('rn' + kind, () => { const m = renewModel(kind, 0); return compile(kind === 'wind' ? { ...m, parts: m.parts.slice(0, 4) } : m, { kind: 'plant', lay: () => LAY.plain }); });
 export const bladeModel = () => once('blade', () => { const m = renewModel('wind', 0), t = compile({ ...m, parts: m.parts.slice(4) }, { kind: 'plant', lay: () => LAY.plain }); for (let i = 0; i < t.n; i++) t.pos[i * 3 + 1] -= 40; return t; });   // vrtule: osa otáčení v počátku
 
+// Kam se dům dívá (vchodem); stejný úhel potřebují i pevné zdi pro řízení (walls.js).
+function frontDir(x, y, o) {
+  const v = Math.floor(hash(x, y) * 97), lv = floorLevel(x, y), g = (lv >= 0 ? lv : state.hgt[y][x]) * LEV;
+  const near = DIRS.filter(([dx, dy]) => inM(x + dx, y + dy) && state.road[y + dy][x + dx]); if (lv >= 0 && near.length > 1) near.splice(0, 9, near.reduce((a, q) => frontDrop(x, y, q, g) < frontDrop(x, y, a, g) - 0.5 ? q : a));   // ve svahu vchod ze strany, kde je silnice nejvýš
+  return o.sq || (near.length ? near[v % near.length] : DIRS[v % 4]);
+}
+export const frontOf = (x, y, o) => angOf(...frontDir(x, y, o));
 function house(b, x, y) {   // podoby domů: houses3d.js
   const o = homeAt(x, y), v = Math.floor(hash(x, y) * 97), lv = floorLevel(x, y), g = (lv >= 0 ? lv : state.hgt[y][x]) * LEV;
-  const near = DIRS.filter(([dx, dy]) => inM(x + dx, y + dy) && state.road[y + dy][x + dx]); if (lv >= 0 && near.length > 1) near.splice(0, 9, near.reduce((a, q) => frontDrop(x, y, q, g) < frontDrop(x, y, a, g) - 0.5 ? q : a));   // ve svahu vchod ze strany, kde je silnice nejvýš
-  const d = o.sq || (near.length ? near[v % near.length] : DIRS[v % 4]), ang = angOf(...d), door = o.md.door * (o.mirror ? -1 : 1);
+  const d = frontDir(x, y, o), ang = angOf(...d), door = o.md.door * (o.mirror ? -1 : 1);
   b.model(o.md, (x + 0.5) * M, g, (y + 0.5) * M, ang, o.tint, o.mirror); if (lv >= 0) steps(b, x, y, d, door, g);
   // chodník k silnici a plot zahrady
   const at = (a, l, h) => [(x + 0.5) * M + a * Math.cos(ang) - l * Math.sin(ang), g + h, (y + 0.5) * M + a * Math.sin(ang) + l * Math.cos(ang)];

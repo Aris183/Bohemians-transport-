@@ -29,6 +29,7 @@ import { initLift, liftFrame } from './lanovka3d.js';
 import { initBuoys, buoysFrame } from './buoys3d.js';
 import { initJobs3, jobs3Frame } from './jobs3d.js';
 import { initGrit, gritFrame } from './sypace3d.js';
+import './walls.js';   // pevné zdi a kmeny pro řízení
 import { initWalk, walkFrame } from './walk3d.js';
 import { heroFrame } from './heroview.js';
 import { Lifts } from './lifts3d.js';
