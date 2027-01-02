@@ -15,7 +15,7 @@ const JETS = /^plane_(il62|tu134|a310|b737|a320)$/;   // proudová letadla; osta
 export function trainLoops(k, vol) {
   const o = {}; if (!k || !(k.v > 0)) return o;
   const l = locoOf(k), sp = Math.min(1.2, k.v / l.speed);
-  put(o, l.kind, vol * (0.6 + 0.4 * sp), l.kind === 'steam' ? 0.75 + 0.5 * sp : 0.85 + 0.3 * sp, k.x, k.y);
+  put(o, l.kind === 'maglev' ? 'electric' : l.kind, vol * (0.6 + 0.4 * sp), l.kind === 'steam' ? 0.75 + 0.5 * sp : 0.85 + 0.3 * sp, k.x, k.y);
   put(o, 'rails', vol * 0.6 * sp, 0.75 + 0.35 * sp, k.x, k.y);
   return o;
 }

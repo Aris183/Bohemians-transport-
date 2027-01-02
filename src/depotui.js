@@ -17,16 +17,16 @@ import { evModel, isEv, depotLines, depotPower, depotFix, batIcon } from './ebus
 import { wagonsOn } from './import.js';
 import { NO_SALE, gasNote, saleStop } from './valka.js';
 import { buyShip, shipModel, buyEv, buyPlane, buyTruck, buyPlankTruck, buyCoalTruck, buyStoneTruck, buySandTruck, buyBrickTruck, buyGrainTruck, buyFoodTruck, buyOreTruck, buySteelTruck, buyGoodsTruck, buyWaterTruck, buyHopTruck, buyBeerTruck, buyWineTruck, buyMailTruck, buyBus, buyMinibus, buyTrain, addWagon, removeWagon, sellTruck, dispatchTruck,
-  trucksOf, hasRoute, suggestRoute, wagonsForRoute, vehName, isTrain, isBus, isMail, locoOf, wagCount, maxWagons, capOf, currentYear, sellPrice, roadModel, modelPrice, locoSold } from './trucks.js';
+  trucksOf, hasRoute, suggestRoute, wagonsForRoute, vehName, isTrain, isBus, isMail, locoFits, wagonFits, locoOf, wagCount, maxWagons, capOf, currentYear, sellPrice, roadModel, modelPrice, locoSold } from './trucks.js';
 
 let api = null;                       // { h, btn, el, say, refresh, openTruck } (z interface.js)
 let selId = null, newIdx = 0, shownMoney = null;
 export const initDepotUI = a => { api = a; };
 
 const kmhOf = speed => Math.round(speed / TRUCK_SPEED * TRUCK_KMH);
-const LOCO_COL = { steam: '#2f2f33', diesel: '#2f5f8a', electric: '#8a2f2f' };
-const LOCO_ICON = { steam: '🚂', diesel: '🚆', electric: '🚄' };
-const KIND_NAME = { steam: 'parní', diesel: 'motorová (nafta)', electric: 'elektrická' };
+const LOCO_COL = { steam: '#2f2f33', diesel: '#2f5f8a', electric: '#8a2f2f', maglev: '#1c4e9c' };
+const LOCO_ICON = { steam: '🚂', diesel: '🚆', electric: '🚄', maglev: '🚅' };
+const KIND_NAME = { steam: 'parní', diesel: 'motorová (nafta)', electric: 'elektrická', maglev: 'maglev (vznáší se nad žlabem)' };
 const wagonOfCargo = c => WAGONS.find(w => w.cargo === c) || WAGONS[0];
 const cargoCol = c => c === 'mail' ? '#e0b83a' : c === 'pax' ? '#4a7fb5' : (CARGO[c] || CARGO.wood).color;
 const cargoName = c => c === 'mail' ? 'pošta' : c === 'pax' ? 'osobní' : (CARGO[c] || {}).name || c;
@@ -93,8 +93,8 @@ function listFor(depot) {
   if (!depot.rail && evTab && evSold()) return ROAD.map(r => ({ r, m: evModel(soldAs(r.id)) })).filter(q => q.m).map(({ r, m }) => ({ kind: 'road', r, m, name: '⚡ ' + r.name + ' (' + m.name + ')', icon: r.icon, price: modelPrice(m), ok: true }));
   if (!depot.rail) return ROAD.map(r => { const m = roadModel(soldAs(r.id)); return { kind: 'road', r, m, name: r.name + ' (' + m.name + ')', icon: r.icon, price: modelPrice(m), ok: true }; });   // nabízí se nejnovější model, který se v tomto roce prodává (eras.js)
   const year = currentYear();
-  return [{ head: 'Lokomotivy' }, ...LOCOS.filter(l => locoOn(l, year)).map(l => ({ kind: 'loco', l, name: l.name, icon: LOCO_ICON[l.kind], price: l.cost, ok: year >= l.year, note: year < l.year ? 'od roku ' + l.year : kmhOf(l.speed) + ' km/h' })),
-    { head: 'Vagóny' }, ...wagonsOn().map(w => ({ kind: 'wagon', w, name: w.name, icon: w.icon, price: w.cost, ok: true, note: w.cap + ' ' + (w.cargo === 'pax' ? 'míst' : 'ks') }))];
+  return [{ head: 'Lokomotivy' }, ...LOCOS.filter(l => locoOn(l, year) && locoFits(l, depot)).map(l => ({ kind: 'loco', l, name: l.name, icon: LOCO_ICON[l.kind], price: l.cost, ok: year >= l.year, note: year < l.year ? 'od roku ' + l.year : kmhOf(l.speed) + ' km/h' })),
+    { head: 'Vagóny' }, ...wagonsOn().filter(w => wagonFits(w, !!state.mag[depot.y][depot.x])).map(w => ({ kind: 'wagon', w, name: w.name, icon: w.icon, price: w.cost, ok: true, note: w.cap + ' ' + (w.cargo === 'pax' ? 'míst' : 'ks') }))];
 }
 const isItem = e => !e.head;
 // Klíč obrázku (thumbs.js) položky v okně Nová vozidla.
@@ -177,17 +177,18 @@ function renderBuilder(depot) {
     rm.disabled = chip < 0; rm.title = 'Klepni na vagón v sestavě a odeberou se (vrátí se část ceny)'; row.appendChild(rm); nv.appendChild(row);
   }
   const list = h('div', '', 'full nvlist nvs'); list.dataset.s = tab;   // každá záložka má svůj posun
-  if (tab === 'loco') LOCOS.filter(q => locoOn(q, year)).forEach(l => {   // lokomotivy, které ještě nejsou v prodeji, se vůbec neukazují
+  const sells = q => locoOn(q, year) && locoFits(q, depot), wags = wagonsOn().filter(w => wagonFits(w, !!state.mag[depot.y][depot.x]));
+  if (tab === 'loco') LOCOS.filter(sells).forEach(l => {   // lokomotivy, které ještě nejsou v prodeji, se vůbec neukazují
     const ok = true, r = h('div', '<span class="nvic">' + th('L' + l.id, LOCO_ICON[l.kind]) + '</span><span class="nvn">' + l.name + '</span><small>' + (ok ? kmhOf(l.speed) + ' km/h · ' + l.power + ' vag. · ' + l.cost + ' ' + czk() + saleNote(l) : 'od roku ' + l.year) + '</small>', 'nvrow' + (l.id === selLoco ? ' sel' : '') + (ok ? '' : ' off'));
     r.addEventListener('click', () => { selLoco = l.id; renderNew(depot); }); list.appendChild(r);
   });
-  else wagonsOn().forEach(w => {
+  else wags.forEach(w => {
     const r = h('div', '<span class="nvic">' + th('W' + w.cargo, w.icon) + '</span><span class="nvn">' + w.name + '</span><small>' + w.cap + (w.cargo === 'pax' ? ' míst' : ' ks') + ' · ' + w.cost + ' ' + czk() + '</small>', 'nvrow' + (w.id === selWag ? ' sel' : ''));
     r.addEventListener('click', () => { selWag = w.id; renderNew(depot); }); list.appendChild(r);
   });
   nv.appendChild(list);
-  if (!wagonsOn().some(q => q.id === selWag)) selWag = 'coal';
-  if (!LOCOS.some(q => q.id === selLoco && locoOn(q, year))) selLoco = LOCOS.find(q => locoOn(q, year)).id;
+  if (!wags.some(q => q.id === selWag)) selWag = state.mag[depot.y][depot.x] ? wags[0].id : 'coal';
+  if (!LOCOS.some(q => q.id === selLoco && sells(q))) selLoco = (LOCOS.find(sells) || LOCOS[0]).id;
   const l = LOCOS.find(q => q.id === selLoco), w = WAGONS.find(q => q.id === selWag), lOk = locoOn(l, year);
   if (tab === 'loco') { const hc = h('div', histCard(VEHICLES.find(v => v.legacyId === l.id)), 'full nvdet'); nv.appendChild(hc); }
   const act = h('div', '', 'full nvact'); nv.appendChild(act);

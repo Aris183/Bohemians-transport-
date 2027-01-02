@@ -91,7 +91,7 @@ function go3d(query, plain) {
   const w = h('div', '<b>Načítám 3D svět…</b><i></i>', 'load'); el('menu').replaceChildren(w); el('menu').style.display = 'flex'; const url = new URL('../lab/svet.html?' + query, import.meta.url).href; requestAnimationFrame(() => setTimeout(() => { location.href = url; }, 0));
 }
 const newGame = { map: '', size: MENU_SIZES[0], terrain: 'hills', towns: 'mid', industry: 'mid', water: 'mid', rivals: RIVAL_DEFAULT, diff: DIFF_DEFAULT, year: START_YEAR };
-const TEST_YEARS = [1918, 1930, 1950, 1970, 1990, 2005, 2020];   // roky začátku ve Volné hře a v Testovacím světě
+const TEST_YEARS = [1918, 1930, 1950, 1970, 1990, 2005, 2020, 2030];   // roky začátku ve Volné hře a v Testovacím světě
 let testYear = 0;   // 0 = hráč nevybral: ve 3D světě 1970 (jezdí všechny druhy vozidel), na 2D mapě první rok
 // Nová hra: nejdřív druh hry, jeho volby až na další obrazovce (aby seznam nebyl dlouhý).
 function showNewGame() {

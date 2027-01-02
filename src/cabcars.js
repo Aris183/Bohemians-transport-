@@ -139,6 +139,20 @@ function boxLoco(id, electric) {
   buffers(p, L, 1); buffers(p, 0, -1); bogies([1.9, 4.3, L - 4.3, L - 1.9], p);
   return finish(p, L + 0.001, 3, electric ? {} : { exhaust: [L * 0.32 - L / 2, 0, 4.45] });
 }
+// Maglev: hladký vůz bez kol a nárazníků, spodkem objímá žlab. Lokomotiva má na obou koncích protáhlý nos, vůz řadu oken (poštovní je žlutý).
+export function maglevLoco() {
+  const L = LOCO_M.maglev, p = [], W = 1.5, white = '#e9eef2', blue = '#1c4e9c';
+  const skirt = block(0.2, L - 0.2, -W - 0.12, W + 0.12, 0.35, 1.15, blue, { ta: [0.6, L - 0.6] }), body = block(0, L, -W, W, 1.15, 2.3, white, { ta: [1.6, L - 1.6], tl: [-W, W] }), top = block(1.6, L - 1.6, -W, W, 2.3, 3.4, white, { ta: [3.8, L - 3.8], tl: [-W + 0.5, W - 0.5] });
+  mark(body, 'side', 0.4, L - 0.4, 1.35, 1.6, blue); for (let i = 0; i < 6; i++) mark(body, 'side', 4 + i * 1.75, 5.35 + i * 1.75, 1.75, 2.2, GLASS_D);
+  ['front', 'back'].forEach(e => { deco(top, e, 0.12, 0.88, 0.08, 0.85, e === 'front' ? GLASS : GLASS_D); [-0.9, 0.9].forEach(l => mark(body, e, l - 0.3, l + 0.3, 1.25, 1.42, e === 'front' ? LAMP : RED, CLEAR)); });
+  p.push(skirt, body, top); return finish(p, L + 0.001, 3);
+}
+function maglevWagon(cargo) {
+  const L = WAGON_M, p = [], W = 1.5, mail = cargo === 'mail', color = mail ? '#d9ae30' : '#e9eef2', blue = '#1c4e9c';
+  const skirt = block(0.1, L - 0.1, -W - 0.12, W + 0.12, 0.35, 1.15, blue), body = block(0, L, -W, W, 1.15, 2.75, color), roof = block(0.05, L - 0.05, -W, W, 2.75, 3.4, color, { tl: [-W + 0.5, W - 0.5] });
+  mark(body, 'side', 0.2, L - 0.2, 1.35, 1.6, blue); if (!mail) for (let i = 0; i < 7; i++) mark(body, 'side', 1 + i * 1.75, 2.35 + i * 1.75, 1.8, 2.55, GLASS); ['front', 'back'].forEach(e => mark(body, e, -0.6, 0.6, 1.15, 2.6, '#22303c'));
+  p.push(skirt, body, roof); return finish(p, L, 2.9);
+}
 function wagonModel(cargo, full) {
   const L = WAGON_M, W = 1.45, p = [], look = CARGO[cargo] || CARGO.wood;
   p.push(block(0.2, L - 0.2, -1.0, 1.0, 0.75, 1.15, '#232327')); buffers(p, L, 1); buffers(p, 0, -1); bogies([1.7, 3.5, L - 3.5, L - 1.7], p);
@@ -215,8 +229,9 @@ export function modelOfCar(k, i) {
     const ev = isEv(k) && (EV_LOOK[k.model] || EV_LOOK.tesla_semi), mail = isMail(k), hl = haul(k), f = quart(hl.load / (hl.cap || 20) + (hl.load > 0 ? 0.12 : 0)), cargo = hl.cargo || 'wood', cab = mail ? '#d9ae30' : firmPaint() ? firmPaint() : ev ? '#e9edf0' : ['#b23a2c', '#2f5f8f', '#3f7a4a', '#a8762c'][(k.id || 0) % 4];
     return once('t' + cargo + f + cab + (ev ? k.model : ''), () => truckModel(cab, cargo === 'wood' ? { log: 1 } : CARGO[cargo] || CARGO.wood, f, mail, ev));
   }
-  if (!i) { const l = locoOf(k); return once('l' + l.id, () => l.kind === 'steam' ? steamModel(l.id) : boxLoco(l.id, l.kind === 'electric')); }
+  if (!i) { const l = locoOf(k); return once('l' + l.id, () => l.kind === 'maglev' ? maglevLoco() : l.kind === 'steam' ? steamModel(l.id) : boxLoco(l.id, l.kind === 'electric')); }
   const w = effWagons(k)[i - 1] || { cargo: 'wood', load: 0 }, cap = (WAGONS.find(q => q.cargo === w.cargo) || WAGONS[0]).cap, f = ['pax', 'mail', 'water'].includes(w.cargo) ? 0 : quart((w.load || 0) / cap + (w.load > 0 ? 0.12 : 0));
+  if (locoOf(k).kind === 'maglev') return once('m' + w.cargo, () => maglevWagon(w.cargo));
   return once('w' + w.cargo + f, () => wagonModel(w.cargo, f));
 }
 

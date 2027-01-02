@@ -22,7 +22,7 @@ export const locoModel = c => VEHICLES.find(v => v.id === c.model);
 // Nejvýhodnější vlak na linku dlouhou D, kde se dá denně odvézt o kusů: { model, n: vagónů, len: polí nádraží, price, profit }. Jen lokomotivy, které nepotřebují trolej.
 export function pickTrain(cargo, D, o, now) {
   const W = wagonOf(cargo), R = running(), track = priceOf(D * 1.2 / 20 * R.road), month = o * 30 * DAY_TICKS * 0.8; let best = null;
-  for (const L of LOCOS) if (L.kind !== 'electric' && locoSold(L)) {
+  for (const L of LOCOS) if (L.kind !== 'electric' && L.kind !== 'maglev' && locoSold(L)) {
     const trips = tripsOf(D * 1.1, { speed: L.speed * RAIL.eff }), most = Math.min(L.power, wagonsFit(RAIL.long, L)); if (now && now > most) continue;
     for (let n = now || 1; n <= (now || most); n++) {
       const tons = Math.min(month, n * W.cap * trips), cost = priceOf(R.truck * (TRAIN_RUN.base * L.run + TRAIN_RUN.perWagon * n) + trips * 2 * D * R.perTile * (1 + TRAIN_RUN.tileWagon * n)) + track, price = L.cost + n * W.cost, profit = Math.round(tons * priceFor(cargo, D) - cost), v = profit - price / 120;   // vlak vydrží roky, drahý se musí zaplatit

@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.303', d: '2. 1. 2027', name: 'Maglev', items: [
+    'Od roku <b>2027</b> jde stavět <b>maglev</b>: betonový žlab (Železnice → 🧲) a na něm vlak <b>„Blesk“</b> pro cestující a poštu.',
+    'Volná hra i Testovací svět jdou začít v roce <b>2030</b>.',
+    'Rozehrané hry se nahrají dál.',
+  ] },
   { v: '0.302', d: '2. 1. 2027', name: 'Moderní vozidla a noviny 2026', items: [
     'Nové: <b>Tatra Phoenix</b>, autobus <b>Iveco Crossway</b>, lokomotiva <b>Siemens Vectron</b>.',
     'Do garáže jde koupit <b>Škoda Fabia</b> a elektrická <b>Škoda Enyaq</b>.',

@@ -112,7 +112,7 @@ export const INFLATION = {   // rate = roční růst všech cen (vozidla, stavby
 };
 export const priceFactor = (day, level) => Math.pow(1 + (INFLATION[level] || INFLATION.mid).rate, Math.floor(day / 30) / 12);   // roste po měsících
 export const COST = scaled({ land: 200, lift: 1200, canal: 600, lock: 8000, port: 3500, yard: 2500, buoy: 60, airport: 6000, airportBig: 30000, heliport: 2500, road: 40, rail: 60, depot: 800, stop: 240, paxStop: 240, station: 200, paxStation: 200, truck: vehicleById('tatra_43').cost, bus: vehicleById('tatra_24b').cost, terra: 60, plant: 40, fill: 800, dig: 600,
-  railDepot: 1200, railStation: 200, tower: 1500, signal: 150, wire: 90, subst: 3000, exportSub: 22000, wind: 15000, solar: 25000, store: 20000, hq: 0, pline: 50, crash: 3000, charge: 1500, caught: 4000,    // charge = nálož, caught = pokuta za ni (sabotaz.js); nádraží = cena za pole (lokomotivy a vagóny viz LOCOS a WAGONS)
+  railDepot: 1200, railStation: 200, tower: 1500, signal: 150, wire: 90, mag: 450, subst: 3000, exportSub: 22000, wind: 15000, solar: 25000, store: 20000, hq: 0, pline: 50, crash: 3000, charge: 1500, caught: 4000,    // charge = nálož, caught = pokuta za ni (sabotaz.js); nádraží = cena za pole (lokomotivy a vagóny viz LOCOS a WAGONS)
   foundation: 30, service: 100, holeRepair: 100, gateRepair: 300, autoRepair: 150, tunnel: 300, railTunnel: 450 });   // ceny staveb a vozidel (terra = 1 roh terénu; fill = zasypání 1 pole vody, dražší než dřevěný i ocelový most, aby měly mosty smysl; service = servis auta; holeRepair = oprava výmolu; mosty viz BRIDGES)
 // Ceny bourání (mosty viz BRIDGES): bourání je levnější než stavba; koleje mají zápornou cenu = výkup železa, hráč dostane peníze.
 // Hodnocení firmy městem (rating.js): začátek, hranice pro bourání domů, zisk za měsíc a potřebu, zapomínání za měsíc, strom vysázený / pokácený, okolí města v polích, kolik domů musí zůstat
@@ -123,7 +123,7 @@ export const TOWN_COST = scaled({ bribe: 4000, adSmall: 400, adMid: 1000, adBig:
 // Reklamní kampaň (townwork.js): reach = zastávky do kolika polí od středu města, more = o kolik víc lidí a pošty na ně přijde, shield = kolik zákazníků na hráčových linkách vrátí od konkurence. Cena × (velikost města + 1).
 export const ADS = [{ name: 'malá', cost: 'adSmall', reach: 5, more: 0.4, days: 90, shield: 0.3 }, { name: 'střední', cost: 'adMid', reach: 10, more: 0.7, days: 120, shield: 0.6 }, { name: 'velká', cost: 'adBig', reach: 20, more: 1, days: 180, shield: 1 }];
 export const FUND = { steps: 6, gap: 15, rate: 60 };   // dotace na domy: kolik kroků růstu navíc, po kolika dnech, zisk hodnocení
-export const DEMOLISH_COST = scaled({ street: 120, house: 800, port: 500, yard: 400, buoy: 10, airport: 800, airportBig: 3000, heliport: 300, road: 10, rail: -20, wire: -10, pline: -5, subst: 200, exportSub: 1500, wind: 1500, solar: 1800, store: 1400, station: 60, depot: 120, forest: 60, tunnel: 50, railTunnel: 75 });
+export const DEMOLISH_COST = scaled({ street: 120, house: 800, port: 500, yard: 400, buoy: 10, airport: 800, airportBig: 3000, heliport: 300, road: 10, rail: -20, wire: -10, mag: -120, pline: -5, subst: 200, exportSub: 1500, wind: 1500, solar: 1800, store: 1400, station: 60, depot: 120, forest: 60, tunnel: 50, railTunnel: 75 });
 // Dřevo a prkna se platí za kus × FREIGHT_DIST(vzdálenost): krátká trasa vydělá málo, dlouhá víc (aby se nevyplatilo vozit přes cestu).
 export const FREIGHT_DIST = d => 0.2 + d / 30;
 // Výdělky: dřevo a prkna za kus, jízdné = (paxBase + paxTile × vzdálenost v polích) × rychlost (viz autobus níže)
@@ -160,6 +160,7 @@ export const BANKRUPT_MONTHS = 2;   // po kolika měsících v mínusu po sobě 
 export const TOWN_R_MAX = 16;     // nejvyšší poloměr, na který město vyroste (ulice se prodlužují, dokud je kde)
 export const TRUCK_CAP = vehicleById('tatra_43').cap, TRUCK_SPEED = vehicleById('tatra_43').speed;   // dnešní auto je první záznam v eras.js
 const firstOf = f => Math.min(...VEHICLES.filter(f).map(v => v.from));   // rok prvního modelu v nabídce (eras.js)
+export const MAG_YEAR = firstOf(v => v.kind === 'loco' && v.drive === 'maglev');
 export const WIRE_YEAR = firstOf(v => v.kind === 'loco' && v.drive === 'electric');   // trolej a měnírna: až je v prodeji první elektrická lokomotiva
 export const POWER_YEAR = 1918;   // vedení, prodej sousedům a proud pro města: od začátku hry (elektrizační zákon platí od roku 1919)
 export const STEAM_END = 1950;   // do té doby mají podniky vlastní parní stroje: bez proudu pracují naplno, s proudem o POWER.early rychleji. Potom bez proudu pomalu zpomalují (state.powerFrom, POWER.bareYears)
@@ -260,7 +261,7 @@ export const BUS_CAP = vehicleById('tatra_24b').cap;   // míst k sezení
 // Do kopce zpomalí tím víc, čím větší část tažné síly využívá (plný vlak o TRAIN_UPHILL_FULL). Vlaky se v první verzi nesrážejí (projedou sebou).
 export const TRAIN_UPHILL_FULL = 0.36, WAGON_CAP = { freight: 20, pax: 30 };
 // Skutečné rozměry vozidel: 1 pole = TILE_M metrů. Parní lokomotiva s tendrem má 21 m, motorová 16,5 m, elektrická 17 m, vagón 19 m, mezera 1 m.
-export const TILE_M = 12, WAGON_M = 14, COUPLE_M = 1, LOCO_M = { steam: 21.2, diesel: 16.5, electric: 17 };
+export const TILE_M = 12, WAGON_M = 14, COUPLE_M = 1, LOCO_M = { steam: 21.2, diesel: 16.5, electric: 17, maglev: 18 };
 export const wagonLen = WAGON_M / TILE_M, vehGap = COUPLE_M / TILE_M;   // v polích
 export const locoLen = loco => ((loco && loco.lenM) || LOCO_M[loco && loco.kind] || LOCO_M.steam) / TILE_M;   // lenM = skutečná délka modelu (zatím jen v grafické laboratoři)
 // Kolik vagónů se vejde za lokomotivu délky locoLen na nástupiště o n polích (lokomotiva stojí středem na posledním poli, vagóny za ní).

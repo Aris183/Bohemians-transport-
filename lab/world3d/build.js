@@ -39,6 +39,7 @@ export const TOOLS = [
     { key: 'rail', name: 'Koleje', help: () => 'Táhni jedním prstem rovně, šikmo nebo za roh (vznikne oblouk), k hotové koleji i šikmo a rovně najednou, ' + COST.rail + ' ' + czk() + ' za pole. Tah <b>přes vodu</b> nabídne most, tah z jedné koleje na druhou je spojí. Dva prsty hýbou mapou a tah zruší.' },
     { key: 'railBridge', name: 'Most', help: () => 'Táhni od <b>břehu</b> přes vodu nebo údolí na druhou stranu. Po puštění vybereš typ mostu.' },
     { key: 'railTunnel', name: 'Tunel', help: () => 'Klepni na <b>rovný svah</b> u paty kopce a výjezd se najde sám, nebo táhni přes kopec. ' + COST.railTunnel + ' ' + czk() + ' za pole, modře vidíš trasu. Podjede i silnici, kolej a dům.' },
+    { key: 'mag', name: 'Maglev', help: () => modeHelp().mag },
     { key: 'railStation', name: 'Nádraží', help: () => 'Táhni <b>po rovné koleji nebo po trávě</b> tolik polí, jak dlouhé má být nádraží. Obdélníkem vznikne víc kolejí vedle sebe, tahem <b>na dotek hotového nádraží</b> ho zvětšíš. ' + COST.railStation + ' ' + czk() + ' za pole.' },
     { key: 'railDepot', name: 'Žel. depo', place: true, help: () => 'Klepni na <b>volnou trávu vedle koleje</b>. Vlaky pak koupíš klepnutím na hotové depo.' },
     { key: 'signal', name: 'Semafor', help: signalHelp },

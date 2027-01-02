@@ -62,8 +62,8 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
       ok(await p.locator('#nw option').count() === 43 && /1960/.test(await p.textContent('#nw h1 + div')), 'archiv 1918–1960, otevře se poslední rok'); ok(await p.locator('#nw .nbar button').nth(1).isDisabled(), 'dopředu to nejde');
       await p.locator('#nw .nbar button').first().click(); ok(/1959/.test(await p.textContent('#nw h1 + div')), 'listování zpět'); await p.selectOption('#nw select', '1918'); await p.waitForTimeout(200); ok(/28\. října/.test(await p.textContent('#nw')), 'výběr roku'); ok(await p.locator('#nw .nbar button').first().isDisabled(), 'před začátek hry to nejde');
       await p.click('#nw .ok'); ok(await vis(p, 'menu'), 'po zavření archivu zůstane nabídka hry'); await p.click('#menu button:has-text("Pokračovat")');
-      // po roce 2026 nejsou události ani nové stroje: nic se neukáže a archiv končí rokem 2026
-      await newYear(p, 2030); await p.waitForTimeout(300); ok(!(await vis(p, 'nw')) && !(await vis(p, 'nt')), 'rok 2030: nic'); await p.evaluate(async () => (await import('/src/newspaper.js')).openNews()); ok(/2026/.test(await p.textContent('#nw h1 + div')), 'archiv v roce 2030 končí rokem 2026');
+      // po roce 2027 (maglev) nejsou události ani nové stroje: nic se neukáže a archiv končí rokem 2027
+      await newYear(p, 2030); await p.waitForTimeout(300); ok(!(await vis(p, 'nw')) && !(await vis(p, 'nt')), 'rok 2030: nic'); await p.evaluate(async () => (await import('/src/newspaper.js')).openNews()); ok(/2027/.test(await p.textContent('#nw h1 + div')), 'archiv v roce 2030 končí rokem 2027');
     }
     await p.close();
   }

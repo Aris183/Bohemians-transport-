@@ -14,7 +14,7 @@ import { bridgeById, SAND } from './config.js';
 import { canGrow, plotCost, plotsAround } from './sandpit.js';
 import { weatherInfo } from './weather.js';
 import { initDepotUI, cloneRow, buildDepot, closeNew, refreshNew, depotSigOf } from './depotui.js';
-import { priceOf, AIR_YEAR, POWER_YEAR, EXPORT, HELI, RENEW, BIG_AIRPORT_YEAR, ONEWAY_YEAR, isAirport, WIRE_YEAR, DAY_TICKS, econ, COST, DEMOLISH_COST, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode, INDUSTRY_TYPES } from './config.js';
+import { priceOf, AIR_YEAR, POWER_YEAR, EXPORT, HELI, RENEW, BIG_AIRPORT_YEAR, ONEWAY_YEAR, isAirport, MAG_YEAR, WIRE_YEAR, DAY_TICKS, econ, COST, DEMOLISH_COST, TRAIN_RUN, WAGON_CAP, LOCOS, WAGONS, TRUCK_SPEED, TRUCK_KMH, TRUCK_LIFE, BUS_CAP, MAIL_CAP, SERVICE_AT, RATE, HOLE_DAMAGE, B, bridgeType, INDUSTRY_LEVELS, upgradeCost, REGROW_DAYS, SHAFT_RESERVE, shaftCost, industryOfCode, INDUSTRY_TYPES } from './config.js';
 import { wagonsOn } from './import.js';
 import { state } from './state.js';
 import { stationIcon, toolIcon, signalIcon } from './icons.js';
@@ -63,7 +63,7 @@ const btn = (text, fn, cls) => { const b = h('button', text, cls); b.addEventLis
 const IDLE_TEXT = '';   // ve volném stavu se nic nepíše (hláška překážela; později třeba jako tutoriál)
 // Nástroje (klíč = state.mode) a nabídky dolní lišty. Položka 'menu:xxx' přepne na jinou nabídku.
 const TOOLS = {   // [ikona, název, malý popisek]
-  wire: ['⚡', 'Trolej', 'po trati'], subst: ['🔌', 'Měnírna', 'vedle troleje'], pline: ['🗼', 'Vedení', 'z elektrárny k odběratelům'], exportSub: ['🌍', 'Hraniční rozvodna', 'prodej proudu'], wind: ['🌬️', 'Větrná elektrárna', 'nejlépe na kopec'], solar: ['☀️', 'Solární elektrárna', '3×3 pole'], store: ['🔋', 'Úložiště', 'schová přebytek proudu'],
+  wire: ['⚡', 'Trolej', 'po trati'], mag: ['🧲', 'Maglev', 'žlab'], subst: ['🔌', 'Měnírna', 'vedle troleje'], pline: ['🗼', 'Vedení', 'z elektrárny k odběratelům'], exportSub: ['🌍', 'Hraniční rozvodna', 'prodej proudu'], wind: ['🌬️', 'Větrná elektrárna', 'nejlépe na kopec'], solar: ['☀️', 'Solární elektrárna', '3×3 pole'], store: ['🔋', 'Úložiště', 'schová přebytek proudu'],
   road: ['🛣️', 'Silnice', 'rovná čára'], rail: ['🚆', 'Koleje', 'rovně i za roh'], railDepot: ['🏭', 'Žel. depo', 'u koleje'], railStation: ['🚉', 'Nádraží', 'po koleji'], bridge: ['🌉', 'Most', 'přes vodu'], railBridge: ['🌉', 'Žel. most', 'přes vodu'], tunnel: ['⛰️', 'Tunel', 'pod kopcem'], railTunnel: ['⛰️', 'Žel. tunel', 'pod kopcem'], depot: ['🏠', 'Depo', 'u silnice'], tower: ['🚰', 'Vodojem', 've městě'], signal: ['🚦', 'Semafor', 'na rovné koleji'], bulldoze: ['🚜', 'Buldozer', 'bourání'], plant: ['🌲', 'Vysadit stromy', 'tažením plochy'],
   hq: ['🏢', 'Sídlo firmy', '2×2 pole'],
   raise: ['⬆️', 'Zvednout', 'roh pole'], lower: ['⬇️', 'Snížit', 'roh pole'], level: ['▬', 'Srovnat', 'obdélník'], fill: ['🪨', 'Zasypat vodu', 'obdélník'], dig: ['🌊', 'Rozšířit vodu', 'obdélník'],
@@ -76,7 +76,7 @@ const MENUS = {
   main: [['menu:roads', '🛣️', 'Silnice', 'cesty, mosty, zastávky'], ['menu:rails', '🚆', 'Železnice', 'koleje, nádraží, depo'], ['menu:ships', '🚢', 'Lodě', 'přístavy a lodě'], ['menu:air', '✈️', 'Letadla', 'letiště, heliport'], ['menu:infra', '⚡', 'Infrastruktura', 'elektřina a voda'], ['menu:land', '⛰️', 'Krajina', 'terén, bourání, sídlo'], ['fleet', '📊', 'Přehled', 'vozidla a finance']],
   land: ['raise', 'lower', 'level', 'fill', 'dig', 'plant', 'hq', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   roads: ['road', 'bridge', 'tunnel', 'stGoods', 'stPax', 'depot', 'bulldoze', ['menu:main', '◀', 'Zpět']],
-  rails: ['rail', 'railBridge', 'railTunnel', 'railStation', 'railDepot', 'signal', 'wire', 'bulldoze', ['menu:main', '◀', 'Zpět']],
+  rails: ['rail', 'railBridge', 'railTunnel', 'railStation', 'railDepot', 'signal', 'wire', 'mag', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   ships: ['port', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   air: ['airport', 'airportBig', 'heliport', 'bulldoze', ['menu:main', '◀', 'Zpět']],
   infra: ['wire', 'subst', 'pline', 'exportSub', 'wind', 'solar', 'store', 'tower', 'bulldoze', ['menu:main', '◀', 'Zpět']],   // trolej je i v Železnici
@@ -98,6 +98,7 @@ export const modeHelp = () => ({
   paxStop: 'Klepni na <b>rovnou silnici</b> ve městě. Cestující chodí z domů do 3 polí (modrá plocha v náhledu). Náhled pak šipkami doladíš.',
   railDepot: 'Klepni na <b>trávu</b> (1×1) vedle koleje, kde má stát železniční depo. Napoj ho kolejí. Náhled pak šipkami doladíš.',
   railStation: 'Táhni jedním prstem <b>po rovné koleji nebo po volné trávě</b> (kolej se tam položí sama): tolik polí, jak dlouhé má být nádraží (' + COST.railStation + ' ' + czk() + ' za pole, aspoň 2). Je <b>společné</b> pro zboží, cestující i poštu: co se naloží, určují vagóny vlaku a to, co je nádraží blízko (les, pila, důl, elektrárna do 3 polí; domy do 3 polí). Vlak se vejde celý: lokomotiva + vagóny = délka nádraží.',
+  mag: 'Táhni prstem <b>rovně</b> (' + COST.mag + ' ' + czk() + ' za pole a k tomu cena koleje): postaví se <b>žlab maglevu</b>. Tahem přes hotovou kolej, nádraží, depo nebo most je přestavíš. Tah po celém žlabu ho zase odstraní. Silnici úrovňově nekřižuje.',
   wire: 'Táhni prstem <b>po trati od koleje ke koleji</b> (' + COST.wire + ' ' + czk() + ' za pole): natáhne se <b>trolej</b> i přes zatáčky, mosty, tunely a celá nádraží. <b>Elektrická lokomotiva</b> jezdí jen pod trolejí, která má <b>proud z elektrárny</b>: v nabídce <b>Infrastruktura</b> postav u trati měnírnu a dotáhni k ní vedení. ' + POWER_KEY + ' Tah po trati, která už trolej má, ji odstraní.',
   subst: SUB_HELP + ' (' + COST.subst + ' ' + czk() + ') Klepni <b>ke koleji s trolejí</b>. ' + POWER_KEY,
   exportSub: EXPORT_HELP + ' (' + COST.exportSub + ' ' + czk() + ') Klepni <b>blízko okraje mapy</b>, potom ji spoj vedením s elektrárnou.',
@@ -246,7 +247,7 @@ function showToolName() { const t = el('tbh'), k = sigOpen ? 'signal' : stGroup 
 // Zapne nástroj key (null = vypne). Klepnutí na už zapnutý nástroj ho vypne (to řeší volající).
 const POWER_TOOL = { wire: 'Trolej', subst: 'Měnírnu', pline: 'Vedení', exportSub: 'Hraniční rozvodnu', wind: 'Větrnou elektrárnu', solar: 'Solární elektrárnu', store: 'Úložiště' };
 // Od kterého roku jde nástroj použít a proč (stavba bez použitelného vozidla by hráči byla k ničemu); platí pro 2D i 3D. Rok je podle nabídky v eras.js.
-const YEARS = { airport: AIR_YEAR, airportBig: BIG_AIRPORT_YEAR, heliport: HELI.year, exportSub: EXPORT.year, wire: WIRE_YEAR, subst: WIRE_YEAR, pline: POWER_YEAR, oneway: ONEWAY_YEAR };
+const YEARS = { airport: AIR_YEAR, airportBig: BIG_AIRPORT_YEAR, heliport: HELI.year, exportSub: EXPORT.year, wire: WIRE_YEAR, mag: MAG_YEAR, subst: WIRE_YEAR, pline: POWER_YEAR, oneway: ONEWAY_YEAR };
 const firstName = f => { const l = VEHICLES.filter(f).sort((a, b) => a.from - b.from)[0]; return l ? l.name : ''; };
 export const lockedTill = key => { const y = YEARS[key] || (RENEW[key] ? RENEW[key].year : 0); return currentYear() < y ? y : 0; };   // 0 = nástroj už jde použít
 const LOCK_WHY = {
@@ -254,6 +255,7 @@ const LOCK_WHY = {
   airport: () => '✈️ Letiště půjde stavět až <b>od roku ' + AIR_YEAR + '</b>. Letadla se ještě neprodávají, první bude ' + firstName(v => v.kind === 'plane') + '.',
   airportBig: () => '🛫 Velké letiště půjde stavět až <b>od roku ' + BIG_AIRPORT_YEAR + '</b> (tehdy začala létat Praha-Ruzyně).',
   heliport: () => '🚁 Heliport půjde stavět až <b>od roku ' + HELI.year + '</b>. Vrtulníky se ještě neprodávají, první bude československý ' + firstName(v => v.kind === 'heli') + '.',
+  mag: () => '🧲 Maglev půjde stavět až <b>od roku ' + MAG_YEAR + '</b>. Je to vlak budoucnosti.',
   wire: () => '⚡ Trolej půjde stavět až <b>od roku ' + WIRE_YEAR + '</b>. Elektrické lokomotivy se ještě neprodávají, první bude ' + firstName(v => v.drive === 'electric') + '.',
   subst: () => '⚡ Měnírnu půjde stavět až <b>od roku ' + WIRE_YEAR + '</b>. Napájí jen trolej a elektrické lokomotivy se ještě neprodávají.',
 };
