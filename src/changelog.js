@@ -2,6 +2,15 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.301', d: '2. 1. 2027', name: 'Příběh až do dneška', items: [
+    '<b>5. kapitola</b> Svobodná doba (1989–2003): turisté v Praze, nová hala v Boleslavi, koridory, povodeň 2002.',
+    '<b>6. kapitola</b> Dnešek a zítřek (2004–2026): Evropská unie, rychlé vlaky na Moravu, tunely pod Prahou, dálnice D1.',
+    'Odměny v garáži: <b>Škoda Octavia</b> a elektromobil <b>Bohemia Elektro</b>.',
+  ] },
+  { v: '0.300', d: '2. 1. 2027', name: 'Příběh: Sídliště a dálnice', items: [
+    'Nová <b>4. kapitola</b> příběhu (1969–1988): Jižní Město, dálnice, metro, stěhování kostela v Mostě, plynovod, Dukovany a Temelín.',
+    'Navazuje na dohranou 3. kapitolu, nebo ji spusť z menu. Odměnou je v garáži <b>Tatra 613</b>.',
+  ] },
   { v: '0.299', d: '2. 1. 2027', name: 'Šikmé přejezdy', items: [
     'Přejezd jde postavit i <b>šikmo</b>: šikmá trať přes silnici a silnice přes šikmou trať.',
     'Na doplnění chybějícího pole koleje přes silnici stačí <b>jedno klepnutí</b>.',

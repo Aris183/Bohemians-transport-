@@ -75,6 +75,32 @@ export const CAR_MODELS = {
     [1.9, 2.76, 3.6].forEach(a => t.decal(H, 'S', a - 0.007, a + 0.007, 0.32, 0.93, M.rubber, { r: 0 })); [2.62, 3.46].forEach(a => t.decal(H, 'S', a - 0.09, a + 0.06, 0.8, 0.83, M.chrome, { r: 0, k: 2 })); t.decal(H, 'S', 0.7, 4.7, 0.7, 0.725, M.chrome, { r: 0 }); t.decal(H, 'S', 3.86, 4.2, 0.78, 0.86, M.dark, { r: 0.02 });
     t.decal(H, 'F', -0.42, 0.42, 0.5, 0.74, M.chrome, { nu: 6, r: 0.08 }); t.decal(H, 'F', -0.4, 0.4, 0.52, 0.72, M.glass, { nu: 6, r: 0.08, k: 2 }); [-0.27, 0, 0.27].forEach(z => t.decal(H, 'F', z - 0.085, z + 0.085, 0.535, 0.705, M.lamp, { nu: 3, r: 0.055, k: 3 }));
     ax.forEach(a => t.arch(H, a, 0.34, 0.4, 0.23)); t.box(-0.03, 0.13, 0.33, 0.42, -0.78, 0.78, M.chrome); t.box(4.96, 5.08, 0.33, 0.42, -0.76, 0.76, M.chrome); both(s => { t.box(-0.05, 0.08, 0.3, 0.52, s * 0.42 - 0.03, s * 0.42 + 0.03, M.chrome); t.decal(H, 'B', s * 0.62 - 0.06, s * 0.62 + 0.06, 0.55, 0.72, M.red, { r: 0.03 }); }); t.decal(H, 'B', -0.26, 0.26, 0.5, 0.61, M.plate, { r: 0.01 }); return t.done(); } },
+  // Tatra 613: hranatá limuzína (Vignale), dlouhá kapota i záď, čtyři světla v černé masce, velká okna. Délka 5,03 m, ostatní odhad.
+  tatra_613: { L: 5.03, make() {
+    const L = 5.03, t = road(L), B = paint(0x2b2f38, 0.22, 0.2), W = { r: 0.34, w: 0.18, z: 0.93, rim: 'full', c: 0xc4c8ca }, o = { rf: 0.12, rb: 0.12, bow: 0.04 }, ax = [0.98, 3.96]; ax.forEach(a => t.axle({ a, ...W }));
+    const H = t.hull([{ y: 0.24, a: [0.14, 4.9], w: 0.86, ...o }, { y: 0.46, a: [0.02, 5.01], w: 0.9, ...o }, { y: 0.76, a: [0.0, 5.02], w: 0.9, ...o }, { y: 0.92, a: [0.08, 4.97], w: 0.88, ...o }, { y: 0.97, a: [1.5, 4.02], w: 0.83, ...o }, { y: 1.2, a: [1.82, 3.76], w: 0.77, ...o }, { y: 1.38, a: [2.04, 3.56], w: 0.72, ...o }, { y: 1.44, a: [2.22, 3.38], w: 0.62, ...o }], B);
+    t.window(H, 'F', -0.62, 0.62, 1.03, 1.35, { nu: 6, edge: 0.02, r: 0.03 }); t.window(H, 'B', -0.58, 0.58, 1.05, 1.34, { nu: 6, edge: 0.02, r: 0.03 }); t.window(H, 'S', 2.0, 2.72, 1.03, 1.35, { edge: 0.02, r: 0.03, lean: [0.24, 0], frame: M.chrome }); t.window(H, 'S', 2.8, 3.5, 1.03, 1.35, { edge: 0.02, r: 0.03, lean: [0, -0.14], frame: M.chrome });
+    [2.0, 2.76, 3.6].forEach(a => t.decal(H, 'S', a - 0.007, a + 0.007, 0.36, 0.92, M.rubber, { r: 0 })); t.decal(H, 'S', 0.4, 4.7, 0.62, 0.65, M.chrome, { r: 0 });
+    t.decal(H, 'F', -0.78, 0.78, 0.6, 0.82, M.dark, { nu: 6, r: 0.02 }); both(s => [0.44, 0.65].forEach(z => t.decal(H, 'F', s * z - 0.085, s * z + 0.085, 0.63, 0.8, M.lamp, { nu: 3, r: 0.05, k: 2 }))); both(s => { t.decal(H, 'B', s * 0.6 - 0.17, s * 0.6 + 0.17, 0.66, 0.84, M.red, { r: 0.02 }); }); t.mirror(1.8, 1.05, 0.9);
+    ax.forEach(a => t.arch(H, a, 0.34, 0.4, 0.23)); t.box(-0.03, 0.12, 0.38, 0.52, -0.86, 0.86, M.chrome); t.box(4.92, 5.06, 0.38, 0.52, -0.86, 0.86, M.chrome); t.decal(H, 'B', -0.26, 0.26, 0.6, 0.74, M.plate, { r: 0.01 }); return t.done(); } },
+  // Škoda Octavia (1996): klínovitá příď, maska se svislou dělicí lištou, splývavá záď (liftback). Délka 4,51 m, ostatní odhad.
+  skoda_octavia: { L: 4.51, make() {
+    const L = 4.51, t = road(L), B = paint(0x1f6f5c, 0.22, 0.2), W = { r: 0.31, w: 0.19, z: 0.86, rim: 'full', c: 0xc4c8ca }, o = { rf: 0.3, rb: 0.22, bow: 0.09 }, ax = [0.9, L - 0.95]; ax.forEach(a => t.axle({ a, ...W }));
+    const H = t.hull([{ y: 0.24, a: [0.14, L - 0.14], w: 0.78, ...o }, { y: 0.46, a: [0.02, L - 0.02], w: 0.85, ...o }, { y: 0.74, a: [0.03, L - 0.01], w: 0.86, ...o }, { y: 0.94, a: [0.35, L - 0.08], w: 0.83, ...o }, { y: 1.2, a: [1.75, 3.85], w: 0.74, ...o }, { y: 1.38, a: [2.0, 3.45], w: 0.68, ...o }, { y: 1.43, a: [2.25, 3.2], w: 0.58, ...o }], B);
+    t.window(H, 'F', -0.6, 0.6, 1.02, 1.34, { nu: 6, edge: 0.02, r: 0.06 }); t.window(H, 'B', -0.52, 0.52, 1.04, 1.32, { nu: 6, edge: 0.02, r: 0.06 });
+    t.window(H, 'S', 1.75, 2.5, 1.03, 1.36, { edge: 0.02, r: 0.08, lean: [0.28, 0] }); t.window(H, 'S', 2.58, 3.2, 1.03, 1.36, { edge: 0.02, r: 0.08, lean: [0, -0.22] });
+    [1.7, 2.54, 3.35].forEach(a => t.decal(H, 'S', a - 0.007, a + 0.007, 0.36, 0.92, M.rubber, { r: 0 }));
+    t.decal(H, 'F', -0.3, 0.3, 0.58, 0.74, M.dark, { nu: 4, r: 0.03 }); t.decal(H, 'F', -0.012, 0.012, 0.58, 0.74, M.chrome, { r: 0, k: 2 }); both(s => { t.decal(H, 'F', s * 0.54 - 0.17, s * 0.54 + 0.17, 0.62, 0.76, M.lamp, { nu: 3, r: 0.05, k: 2 }); t.decal(H, 'B', s * 0.62 - 0.14, s * 0.62 + 0.14, 0.72, 0.92, M.red, { r: 0.04 }); });
+    ax.forEach(a => t.arch(H, a, 0.31, 0.37, 0.22)); t.mirror(1.55, 1.05, 0.88); t.decal(H, 'B', -0.26, 0.26, 0.62, 0.76, M.plate, { r: 0.01 }); return t.done(); } },
+  // Bohemia Elektro (vymyšlený vůz): vyšší hladká karoserie bez masky, světelné pásy vpředu i vzadu, prosklená střecha.
+  bohemia_elektro: { L: 4.4, make() {
+    const L = 4.4, t = road(L), B = paint(0xdfe6ea, 0.22, 0.2), W = { r: 0.31, w: 0.19, z: 0.86, rim: 'full', c: 0xc4c8ca }, o = { rf: 0.3, rb: 0.22, bow: 0.09 }, ax = [0.9, L - 0.95]; ax.forEach(a => t.axle({ a, ...W }));
+    const H = t.hull([{ y: 0.24, a: [0.14, L - 0.14], w: 0.78, ...o }, { y: 0.46, a: [0.02, L - 0.02], w: 0.85, ...o }, { y: 0.74, a: [0.03, L - 0.01], w: 0.86, ...o }, { y: 0.94, a: [0.35, L - 0.08], w: 0.83, ...o }, { y: 1.24, a: [1.45, 4.05], w: 0.76, ...o }, { y: 1.46, a: [1.8, 3.7], w: 0.69, ...o }, { y: 1.53, a: [2.15, 3.35], w: 0.58, ...o }], B);
+    t.window(H, 'F', -0.62, 0.62, 1.04, 1.42, { nu: 6, edge: 0.02, r: 0.08 }); t.window(H, 'B', -0.52, 0.52, 1.1, 1.38, { nu: 6, edge: 0.02, r: 0.08 });
+    t.window(H, 'S', 1.75, 2.5, 1.03, 1.36, { edge: 0.02, r: 0.08, lean: [0.28, 0] }); t.window(H, 'S', 2.58, 3.2, 1.03, 1.36, { edge: 0.02, r: 0.08, lean: [0, -0.22] });
+    [1.7, 2.54, 3.35].forEach(a => t.decal(H, 'S', a - 0.007, a + 0.007, 0.36, 0.92, M.rubber, { r: 0 }));
+    t.decal(H, 'F', -0.74, 0.74, 0.72, 0.78, M.lamp, { nu: 8, r: 0.02, k: 2 }); t.decal(H, 'B', -0.74, 0.74, 0.82, 0.89, M.red, { nu: 8, r: 0.02 }); t.decal(H, 'F', -0.5, 0.5, 0.38, 0.52, M.dark, { nu: 5, r: 0.04 });
+    ax.forEach(a => t.arch(H, a, 0.31, 0.37, 0.22)); t.mirror(1.55, 1.05, 0.88); t.decal(H, 'B', -0.26, 0.26, 0.62, 0.76, M.plate, { r: 0.01 }); return t.done(); } },
   // Škoda 1000 MB: oblý sedan bez mřížky vpředu, kulatá světla v rozích, lapače vzduchu na zadních blatnících.
   skoda_1000mb: { L: 4.17, make() {
     const L = 4.17, t = road(L), R = paint(0xd9d0a8, 0.32), W = { r: 0.3, w: 0.15, z: 0.795, rim: 'full', c: 0xaeb3b6 }, o = { rf: [0.16, 0.2], rb: 0.14, bow: 0.07 }, ax = [0.76, 3.16]; ax.forEach(a => t.axle({ a, ...W }));
