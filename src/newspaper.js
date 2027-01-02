@@ -16,7 +16,7 @@ const NOTICE_MS = 12000;   // jak dlouho visí malé upozornění
 // Vzhled podle doby: [od roku, třída v main.css, druh tisku obrázku (newsart.js), barva inkoustu]
 const STYLES = [[1918, 'p20', 'engrave', [44, 30, 16]], [1945, 'p50', 'dots', [30, 27, 24]], [1969, 'p70', 'dots', [28, 30, 38]], [1990, 'p90', 'ink'], [2008, 'web', 'color']];
 const styleOf = year => STYLES.filter(s => year >= s[0]).pop() || STYLES[0];
-const KIND = { maglev: ['🚅', 'maglev'], truck: ['🚚', 'nákladní auto'], bus: ['🚌', 'autobus'], minibus: ['🚐', 'malý autobus'], plane: ['✈️', 'letadlo'], heli: ['🚁', 'vrtulník'], ship: ['🚢', 'nákladní loď'], shipPax: ['⛴️', 'osobní loď'], steam: ['🚂', 'parní lokomotiva'], diesel: ['🚂', 'motorová lokomotiva'], electric: ['🚆', 'elektrická lokomotiva (jen pod trolej)'] };
+const KIND = { unit: ['🚄', 'rychlá elektrická jednotka'], maglev: ['🚅', 'maglev'], truck: ['🚚', 'nákladní auto'], bus: ['🚌', 'autobus'], minibus: ['🚐', 'malý autobus'], plane: ['✈️', 'letadlo'], heli: ['🚁', 'vrtulník'], ship: ['🚢', 'nákladní loď'], shipPax: ['⛴️', 'osobní loď'], steam: ['🚂', 'parní lokomotiva'], diesel: ['🚂', 'motorová lokomotiva'], electric: ['🚆', 'elektrická lokomotiva (jen pod trolej)'] };
 
 const el = id => document.getElementById(id);
 const add = (parent, tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; parent.appendChild(e); return e; };
@@ -95,7 +95,7 @@ function paintPaper(nw, year) {
 function machines(side, models, year) {
   const box = add(side, 'div', '', 'nbox'); add(box, 'h4', 'Nové stroje v prodeji');
   models.forEach(v => {
-    const [icon, kind] = KIND[v.drive || v.kind], row = add(box, 'div'); add(row, 'span', icon, 'ico'); add(row, 'b', v.name);
+    const [icon, kind] = KIND[v.unit ? 'unit' : v.drive || v.kind], row = add(box, 'div'); add(row, 'span', icon, 'ico'); add(row, 'b', v.name);
     row.append((' – ' + (v.electric ? v.kind === 'bus' ? 'elektrický ' : 'elektrické ' : '') + kind + ', ' + Math.round(v.speed / TRUCK_SPEED * TRUCK_KMH) + ' km/h, ' + (v.kind === 'loco' ? 'utáhne ' + v.power + (v.power < 5 ? ' vagóny' : ' vagónů') : v.cap + (v.kind === 'truck' ? ' ks nákladu' : ' míst')) + (year === currentYear() ? ', ' + priceOf(v.cost) + ' ' + czk() : '')).replace(/(\d) /g, '$1\u00a0'));   // číslo a jednotka zůstanou pohromadě
   });
 }

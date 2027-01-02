@@ -63,7 +63,9 @@ export const stationsOf = (kind, rail) => state.stations.filter(s => !s.co && s.
 export const isElectric = k => isTrain(k) && locoOf(k).kind === 'electric';
 // Maglev jezdí jen z depa na žlabu a ostatní lokomotivy jen z depa na kolejích; maglev veze jen lidi a poštu.
 export const locoFits = (l, d) => (l.kind === 'maglev') === !!(d && state.mag[d.y][d.x]);
-export const wagonFits = (w, mag) => !mag || w.cargo === 'pax' || w.cargo === 'mail';
+// loco = lokomotiva, za kterou se vagón věší: maglev veze lidi a poštu, jednotka (Pendolino) jen lidi.
+export const wagonFits = (w, loco) => !loco || (loco.kind === 'maglev' ? w.cargo === 'pax' || w.cargo === 'mail' : !loco.unit || w.cargo === 'pax');
+const onlyText = l => (l.unit ? '<b>' + l.name + '</b> veze jen <b>cestující</b>.' : 'Maglev veze jen <b>cestující a poštu</b>.');
 export const isBus = k => k.type === 'bus';
 export const isTrain = k => k.type === 'train';   // lokomotiva s vagóny: k.wagons = [{ cargo, load, price, ... }] (každý vagón má svůj druh nákladu)
 export const isMail = k => !isTrain(k) && k.cargo === 'mail';   // poštovní auto nebo vlak (jezdí jako autobus mezi osobními zastávkami)
@@ -166,7 +168,7 @@ export function buyTrain(d, locoId, wagonIds) {
   const loco = LOCOS.find(l => l.id === locoId), ids = [].concat(wagonIds || []);
   if (!loco || ids.some(id => !WAGONS.find(w => w.id === id))) return 'Vyber lokomotivu a vagóny.';
   if (!locoFits(loco, d)) return loco.kind === 'maglev' ? 'Maglev koupíš jen v depu, které leží na <b>žlabu maglevu</b> (Železnice → Maglev, táhni přes depo).' : 'Tohle depo je na maglevu, obyčejné vlaky v něm nekoupíš.';
-  if (loco.kind === 'maglev' && !ids.every(id => wagonFits(WAGONS.find(w => w.id === id), true))) return 'Maglev veze jen <b>cestující a poštu</b>.';
+  if (!ids.every(id => wagonFits(WAGONS.find(w => w.id === id), loco))) return onlyText(loco);
   if (currentYear() < loco.year) return 'Lokomotiva ' + loco.name + ' se prodává až od roku ' + loco.year + '.';
   if (!locoSold(loco)) return 'Lokomotiva ' + loco.name + ' se už neprodává (naposledy v roce ' + (loco.to + SELLOUT) + '). Vyber novější.';
   if (ids.length > loco.power) return 'Lokomotiva ' + loco.name + ' utáhne nejvýš ' + loco.power + ' vagónů.';
@@ -183,7 +185,7 @@ export function buyTrain(d, locoId, wagonIds) {
 export function addWagon(k, wagonId) {
   const wag = WAGONS.find(w => w.id === wagonId); if (!wag) return 'Vyber druh vagónu.';
   if (k.out) return 'Vagóny se připojují jen v depu. Pošli vlak do depa.';
-  if (!wagonFits(wag, locoOf(k).kind === 'maglev')) return 'Maglev veze jen <b>cestující a poštu</b>.';
+  if (!wagonFits(wag, locoOf(k))) return onlyText(locoOf(k));
   if (wagCount(k) >= locoOf(k).power) return 'Lokomotiva ' + locoOf(k).name + ' utáhne nejvýš ' + locoOf(k).power + ' vagónů.';
   if (wagCount(k) >= maxWagons(k)) return 'Nástupiště na trase vlaku je krátké: vejde se jen <b>' + wagText(maxWagons(k)) + '</b>. Prodluž (postav delší) nádraží.';
   if (state.money < wag.cost) return 'Vagón stojí ' + wag.cost + ' ' + czk() + ', nemáš dost peněz.';
