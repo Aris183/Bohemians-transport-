@@ -203,9 +203,10 @@ Seřazeno od nejdůležitějších.
 - **Zastávky u cesty a depa 1×1** (hotovo): všechna depa a zastávky aut mají 1×1, zastávka vedle cesty (auto zajede a otočí se) i průjezdná; uložení VERSION 21 (starší uložené hry se nenačtou, depa měla 2×2).
 
 ## 3. Plány (zatím neimplementovat bez schválení)
-Další přání autora (2. 1. 2027): auto se na prudkém svahu nebo po velkém skoku může převrátit na bok; nabídka opravy, když nákladní auto jede kolem depa; do depa jde vjet a uvnitř je propracovanější interiér.
-Přání autora z 2. 1. 2027, v tomto pořadí:
+Další přání autora (2. 1. 2027): auto se na prudkém svahu nebo po velkém skoku může převrátit na bok; depo se dílnou a opravou po vjetí je hotové v 0.308.
+Přání autora z 2. 1. 2027, v tomto pořadí (dále: po splnění úkolu a po prvním propojení dvou míst noviny nebo záběr na místo):
 - **Reálné sypače:** méně vozů, jedou pomalu, tvoří kolonu a ostatní je předjíždějí; sypač jde zastavit, nastoupit a projet se s ním. Vedlejší hra: úkol odklidit sníh z cesty za peníze.
+- **Kombajn:** nastoupit a sklízet pole, za ním zůstane strniště (vedlejší hra jako u sypače).
 - **Prorážení autem:** ploty zahrádek, ohrady u krav, značky, lampy; po průjezdu zůstane vidět díra.
 - **Reálnější zvuky** vozidel podle druhu a doby.
 - **Šetrnost k telefonu (0.260, hotovo):** nejvýš asi 60 snímků na rychlých displejích, 30 v zastavené hře a s volbou Úspora baterie; levnější názvy zastávek a světla semaforů. *Známé:* spotřeba na skutečném telefonu nezměřena. Naprostou většinu snímku bere samotné kreslení, výpočty hry jsou malé.

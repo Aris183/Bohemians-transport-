@@ -4,7 +4,7 @@ import { czk } from './currency.js';
 import { state } from './state.js';
 import { COST, SERVICE_AT, TILE_M } from './config.js';
 import { settings, saveSettings } from './settings.js';
-import { isTrain, recallTruck } from './trucks.js';
+import { isTrain, recallTruck, inWorkshop, repairHere } from './trucks.js';
 import { mountJobs, openJobs, closeJobs, jobsFrame } from './jobui.js';
 import { canDrive, canFree, takeOver, takeFree, handOver, setPedals, driveInfo, wayBack, towHome, DEAD_AT } from './drive.js';
 
@@ -25,7 +25,8 @@ const driving = () => !!(k && k.drive && !k.drive.fly), free = () => driving() &
 export function mountDrive(r) {
   root = r; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const mk = (id, t, to = root, cls = '') => { const b = document.createElement('button'); b.id = id; b.className = cls; b.innerHTML = t; to.appendChild(b); return b; }, box = id => { const d = document.createElement('div'); d.id = id; root.appendChild(d); return d; };
-  const top = box('dvtop'); el = { top, info: box('dvinfo'), ask: box('dvask'), take: mk('dvtake', '', top), free: mk('dvfree', '🕹 Úplná kontrola', top, 'start'), home: mk('dvhome', '', top), l: mk('dvl', '◀', root, 'dv'), r: mk('dvr', '▶', root, 'dv'), brake: mk('dvbrake', '■<br>Brzda', root, 'dv'), gas: mk('dvgas', '▲<br>Plyn', root, 'dv'), hand: mk('dvhand', 'Ruční brzda', root, 'dv') };
+  const top = box('dvtop'); el = { top, info: box('dvinfo'), ask: box('dvask'), take: mk('dvtake', '', top), free: mk('dvfree', '🕹 Úplná kontrola', top, 'start'), home: mk('dvhome', '', top), fix: mk('dvfix', '', top), l: mk('dvl', '◀', root, 'dv'), r: mk('dvr', '▶', root, 'dv'), brake: mk('dvbrake', '■<br>Brzda', root, 'dv'), gas: mk('dvgas', '▲<br>Plyn', root, 'dv'), hand: mk('dvhand', 'Ruční brzda', root, 'dv') };
+  el.fix.addEventListener('click', () => { if (driving()) tell(repairHere(k)); sync(); });
   el.take.addEventListener('click', () => {
     if (!driving()) { if (k && takeOver(k)) state.paused = false; }
     else if (free() && !k.dead && !wayBack(k)) { stuck = !wayBack(k, k.home); tell('Odtud nevede cesta k další zastávce. Dojeď na silnici, nebo auto pošli do depa.'); }   // hráč řídí dál, dokud si nevybere
@@ -62,7 +63,7 @@ export function closeDrive() { closeJobs(); if (el.ask && el.ask.style.display =
 const show = (b, on) => b.classList.toggle('go', !!on);
 function sync() {
   if (!k) return; const on = driving(), fr = free(); text = '';
-  el.take.innerHTML = fr ? '↩ Vrátit na trasu' : on ? '👤 Předat řidiči' : '🎮 Řídit'; el.take.classList.toggle('start', !on); show(el.take, !k.fun && ((on && !k.dead) || (!on && canDrive(k)))); show(el.free, !k.fun && !fr && canFree(k)); show(el.home, false);
+  el.take.innerHTML = fr ? '↩ Vrátit na trasu' : on ? '👤 Předat řidiči' : '🎮 Řídit'; el.take.classList.toggle('start', !on); show(el.take, !k.fun && ((on && !k.dead) || (!on && canDrive(k)))); show(el.free, !k.fun && !fr && canFree(k)); show(el.home, false); show(el.fix, false);
   show(el.gas, on); show(el.brake, on); show(el.l, fr); show(el.r, fr); show(el.hand, fr && !k.boat);
   for (const b of looks) b.style.display = on ? 'none' : ''; el.info.style.display = on ? 'block' : 'none';
 }
@@ -93,6 +94,6 @@ export function driveFrame(ox, oy, scale) {
   }
   if (!k.boat) l.push('<span style="color:' + (q.cond >= 75 ? '#8df09a' : q.cond >= SERVICE_AT ? '#ffd35a' : '#ff9a8a') + '">Stav ' + q.cond + ' %' + (q.cond < DEAD_AT ? '' : q.cond < SERVICE_AT && !k.fun ? ', potřebuje servis' : '') + '</span>');
   const tow = !k.fun && k.dead || (lost && stuck), key = l.join('<br>') + '|' + tow + lost + ox + scale; if (key === text) return; text = key;
-  el.info.innerHTML = l.join('<br>'); el.info.style.display = l.length ? 'block' : 'none'; place(ox, oy, scale); show(el.home, tow || lost); el.home.dataset.tow = tow ? 1 : ''; el.home.innerHTML = tow ? '🛻 Odtáhnout (' + COST.service + ' ' + czk() + ')' : '🏠 Do depa'; show(el.take, !k.dead && !k.fun);
+  el.info.innerHTML = l.join('<br>'); el.info.style.display = l.length ? 'block' : 'none'; place(ox, oy, scale); show(el.home, tow || lost); const shop = inWorkshop(k), hurt = shop && ((k.cond ?? 100) < 100 || k.broken > 0); show(el.fix, shop); if (shop) { const t = !hurt ? '✔ Auto je v pořádku' : '🔧 Opravit' + (k.fun ? '' : ' (' + COST.service + ' ' + czk() + ')'); if (el.fix.innerHTML !== t) el.fix.innerHTML = t; el.fix.classList.toggle('start', !!hurt); } el.home.dataset.tow = tow ? 1 : ''; el.home.innerHTML = tow ? '🛻 Odtáhnout (' + COST.service + ' ' + czk() + ')' : '🏠 Do depa'; show(el.take, !k.dead && !k.fun);
 }
 const place = (ox, oy, scale) => Object.assign(el.info.style, { left: ox + 84 * scale + 'px', top: oy + 96 * scale + 'px', width: Math.max(230, 270 * scale) + 'px' });

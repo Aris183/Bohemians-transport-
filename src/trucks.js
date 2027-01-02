@@ -38,7 +38,7 @@ import { freeAhead } from './freeahead.js';
 import { driveStep, offRoad, newGoal, backLost, parkedOut } from './drive.js';
 import { spend } from './buildings.js';
 import { book } from './finance.js';
-import { rectDist, groundAt, stW, stH, isWired, boxOf, stationAtTile, roomFactor } from './world.js';
+import { rectDist, inMap, groundAt, stW, stH, isWired, boxOf, stationAtTile, roomFactor } from './world.js';
 import { pickStand, fullTiles, inYard, busyAt, besideFree, PER_TILE } from './stands.js';
 import { stopTiles } from './world.js';
 import { onward, uTurnWaits } from './turnaround.js';
@@ -259,6 +259,13 @@ export function sendToService(k) {
   if (!k.out || k.returning || k.sink) return ''; if (isShip(k) && !yardFor(k)) return NO_YARD;
   k.service = true; k.chg = false; k.path = k.path.slice(0, 1); k.wait = 0; k.noRoute = false; state.hudDirty = true; newGoal(k);
   return vehName(k) + (isShip(k) ? ' pluje do loděnice (' : ' jede do servisu (') + COST.service + ' ' + czk() + ').';
+}
+// Řízené vozidlo, které stojí v silničním depu, si tam nechá opravit hned (driveui.js). Auto z garáže zdarma.
+export const inWorkshop = k => !!(k && k.drive && k.drive.free && !isTrain(k) && inMap(Math.round(k.x), Math.round(k.y)) && state.bld[Math.round(k.y)][Math.round(k.x)] === B.DEPOT);
+export function repairHere(k) {
+  if (!inWorkshop(k)) return ''; if ((k.cond ?? 100) >= 100 && !(k.broken > 0)) return '🔧 Auto je v pořádku.';
+  if (!k.fun) { spend(COST.service, Math.round(k.x), Math.round(k.y), false, 'service'); k.costs = (k.costs || 0) + COST.service; }
+  k.cond = 100; k.broken = 0; state.hudDirty = true; return '🔧 Opraveno' + (k.fun ? '.' : ' za ' + COST.service + ' ' + czk() + '.');
 }
 // Servis v depu: oprava na 100 %.
 function repairTruck(k) {
