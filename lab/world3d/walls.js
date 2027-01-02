@@ -25,6 +25,11 @@ function shapesAt(x, y) {
     const a = frontOf(x, y, o), c = Math.round(Math.cos(a)), s = Math.round(Math.sin(a)), l0 = o.mirror ? -e[3] : e[2], l1 = o.mirror ? -e[2] : e[3];
     const p = [[e[0], l0], [e[1], l1]].map(([u, v]) => [x + 0.5 + (u * c - v * s) / M, y + 0.5 + (u * s + v * c) / M]);
     out.push({ x0: Math.min(p[0][0], p[1][0]) - 0.5, x1: Math.max(p[0][0], p[1][0]) - 0.5, y0: Math.min(p[0][1], p[1][1]) - 0.5, y1: Math.max(p[0][1], p[1][1]) - 0.5 });
+  } else if (b === B.DEPOT) {   // otevřená dílna: pevná je zadní stěna a boky (tvar: cabtown.js)
+    const d = state.depots.find(q => q.x === x && q.y === y && !q.rail && !q.air && !q.heli && !q.port); if (!d) return null;
+    const [c, s] = [[1, 0], [0, 1], [-1, 0], [0, -1]][d.face >= 0 ? d.face : 1];
+    for (const [a0, a1, l0, l1] of [[-5.4, -4.9, -4.4, 4.4], [-5.4, 4.6, 3.9, 4.4], [-5.4, 4.6, -4.4, -3.9]]) { const p = [[a0, l0], [a1, l1]].map(([a, l]) => [x + (a * c - l * s) / M, y + (a * s + l * c) / M]); out.push({ x0: Math.min(p[0][0], p[1][0]), x1: Math.max(p[0][0], p[1][0]), y0: Math.min(p[0][1], p[1][1]), y1: Math.max(p[0][1], p[1][1]) }); }
+    return out;
   } else if (b) {
     const key = codes.get(b), o = state.org[y][x]; if (!key || !o || b === B.SANDPIT) return null;   // ostatní stavby: celé pole
     const m = (state.inds[key] || []).find(q => q.x === o.x && q.y === o.y); if (!m) return null;
