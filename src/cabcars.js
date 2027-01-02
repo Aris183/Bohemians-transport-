@@ -125,7 +125,7 @@ function steamModel(id) {
 }
 // Skříňová lokomotiva (motorová a elektrická): čelní okna, pruhy, světla, podvozky; elektrická má sběrač, motorová mřížky a výfuk.
 function boxLoco(id, electric) {
-  const L = electric ? LOCO_M.electric : LOCO_M.diesel, p = [], [body, band, roof] = { 4: ['#3f7a4a', '#e0b83a', '#4c5048'], 5: ['#b8502a', '#ecdcae', '#4a4644'], 6: ['#2f5f9a', '#e8e4d4', '#4a4e55'], 9: ['#2f6a9a', '#f0d35a', '#50545a'], 10: ['#1f5fa8', '#eef2f5', '#8e959c'] }[id] || ['#2f5f9a', '#e8e8e8', '#4a4e55'];
+  const L = electric ? LOCO_M.electric : LOCO_M.diesel, p = [], [body, band, roof] = { 4: ['#3f7a4a', '#e0b83a', '#4c5048'], 5: ['#b8502a', '#ecdcae', '#4a4644'], 6: ['#2f5f9a', '#e8e4d4', '#4a4e55'], 9: ['#2f6a9a', '#f0d35a', '#50545a'], 10: ['#1f5fa8', '#eef2f5', '#8e959c'], 12: ['#17408a', '#eef2f5', '#8a929a'] }[id] || ['#2f5f9a', '#e8e8e8', '#4a4e55'];
   const W = 1.5, lo = block(0, L, -W, W, 1.1, 2.45, body, { ta: [0.08, L - 0.08] }), up = block(0.08, L - 0.08, -W, W, 2.45, 3.85, body, { ta: [0.7, L - 0.7], tl: [-W + 0.12, W - 0.12] });
   mark(lo, 'side', 0, L, 2.0, 2.3, band); ['front', 'back'].forEach(e => { mark(lo, e, -W, W, 2.0, 2.3, band); [-1.05, 1.05].forEach(l => { mark(lo, e, l - 0.22, l + 0.22, 1.42, 1.86, '#2a2c30', { round: true }); mark(lo, e, l - 0.17, l + 0.17, 1.47, 1.81, e === 'front' ? LAMP : RED, { round: true, ...CLEAR }); }); mark(lo, e, -0.5, 0.5, 1.45, 1.8, '#d8b43a', { fine: true });
     deco(up, e, 0.06, 0.47, 0.16, 0.78, e === 'front' ? GLASS : GLASS_D); deco(up, e, 0.53, 0.94, 0.16, 0.78, e === 'front' ? GLASS : GLASS_D); });

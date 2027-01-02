@@ -60,6 +60,8 @@ const BUSES = {
   karosa_b731: { L: 11.055, make() { return box3(11.055, { R: 0xb0261c, C: 0xece7da, y: [0.38, 1.26, 2.62, 3.1], rake: 0.1, bow: 0.06, rf: 0.1, ax: [2.29, 7.89], win: panes(1.7, 10.85, 6, 0.09), doors: [[0.45, 1.5, 2], [4.75, 6.0, 2], [9.3, 10.55, 2]], mask: true }); } },
   // Karosa B 931 (1995–2002): jako B 731, novější oblejší čelo.
   karosa_b931: { L: 11.345, make() { return box3(11.345, { R: 0xc0281e, C: 0xf0eee6, y: [0.36, 1.2, 2.62, 3.12], rake: 0.2, bow: 0.12, rf: 0.2, ax: [2.355, 7.955], win: panes(1.75, 11.1, 6, 0.07), doors: [[0.5, 1.6, 2], [4.8, 6.05, 2], [9.5, 10.75, 2]], glassDoor: true, low: 0.3 }); } },
+  // Iveco Crossway (od 2006): meziměstský vůz, šikmé čelo, dlouhá řada oken, dvoje dveře.
+  crossway: { L: 12.0, make() { return box3(12.0, { R: 0x1e5aa8, C: 0xeef1f3, y: [0.36, 1.35, 2.75, 3.2], rake: 0.3, bow: 0.16, rf: 0.3, ax: [2.55, 8.6], win: panes(1.9, 11.7, 7, 0.05), doors: [[0.55, 1.6, 1], [6.4, 7.55, 2]], glassDoor: true, low: 0.35 }); } },
   // Mercedes-Benz Citaro (od 1997): nízkopodlažní, velké zaoblené čelní sklo.
   citaro: { L: 12.135, make() {
     const t = road(12.135), W1 = paint(0xe9ecee, 0.4), B = paint(0xb7261d, 0.4), D = paint(0x3a3f45, 0.5), W = { r: 0.49, w: 0.27, rim: 'disc', c: 0xc6c9cc, n: 10 }, ax = [2.805, 8.705]; t.axle({ a: ax[0], z: 1.29, ...W }); t.axle({ a: ax[1], z: 1.29, dual: true, ...W });

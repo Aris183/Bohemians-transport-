@@ -44,6 +44,8 @@ export const VEHICLES = [
     info: { maker: 'Tatra (Kopřivnice)', country: 'Československo', made: '1972–1982', units: 113647, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Nákladní automobil s podvozkem 6×6 nebo 4×4 a nosností 12 tun, nástupce Tatry 138. Ověřovací série vznikla už v roce 1969.' } },
   { id: 'tatra_815', name: 'Tatra 815', kind: 'truck', len: 7.4, from: 1983, to: null, speed: 0.115, cap: 33, cost: 8500, art: null,
     info: { maker: 'Tatra (Kopřivnice)', country: 'Československo, později Česko', made: '1983–2025', units: null, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Těžký nákladní automobil pro silnici i těžký terén; nosnost až 35,5 tuny, provedení od 4×4 po 12×12. V první polovině 90. let ji vystřídala modernizovaná 815-2.' } },
+  { id: 'tatra_phoenix', name: 'Tatra Phoenix', kind: 'truck', len: 7.8, from: 2012, to: null, speed: 0.12, cap: 36, cost: 11000, art: null,
+    info: { maker: 'Tatra (Kopřivnice)', country: 'Česko', made: 'od 2011', units: null, verified: false, source: 'roky, nosnost a rozměry jsou odhad', text: 'Moderní řada Tatry s centrální nosnou rourou a kabinou od nizozemského DAF.' } },
   { id: 'tatra_24b', name: 'Tatra 24 (autobus)', kind: 'bus', len: 8.8, from: 1930, to: 1939, speed: 0.07, cap: 30, cost: 4500, art: null,
     info: { maker: 'Tatra (Kopřivnice)', country: 'Československo', made: '1929–1939', units: 353, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Třínápravový těžký automobil 6×4 s nosností 6 tun, vyráběný jako valník, autobus, sklápěč a v dalších provedeních; vznikl z Tatry 23. Počet kusů (asi 353, podle jiných zdrojů přes 430) platí pro všechny varianty dohromady.' } },
   { id: 'bus_k1', name: 'Autobus K1 (zástupný)', kind: 'bus', len: 7.2, from: 1918, to: 1929, speed: 0.07, cap: 30, cost: 4500, art: null,
@@ -62,6 +64,8 @@ export const VEHICLES = [
     info: { maker: 'Karosa (Vysoké Mýto)', country: 'Česko', made: '1995–2002', units: 338, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Městský autobus, nástupce klasického typu B 731. Od roku 1999 se vyráběl v upravené variantě B 931E.' } },
   { id: 'citaro', name: 'Mercedes-Benz Citaro', kind: 'bus', len: 12.1, from: 2005, to: null, speed: 0.115, cap: 50, cost: 9500, art: null,
     info: { maker: 'Mercedes-Benz (Daimler Buses)', country: 'Německo', made: 'od 1997', units: 60000, more: true, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Rodina městských a meziměstských autobusů, dříve s označením O 530. S více než 60 tisíci kusy patří k nejvyráběnějším autobusům. (Počet je „více než“.)' } },
+  { id: 'crossway', name: 'Iveco Crossway', kind: 'bus', len: 12, from: 2006, to: null, speed: 0.12, cap: 52, cost: 10200, art: null,
+    info: { maker: 'Iveco Bus (Vysoké Mýto)', country: 'Česko', made: 'od 2006', units: null, verified: false, source: 'en.wikipedia.org (rok začátku výroby), místa a rozměry odhad', text: 'Meziměstský autobus z bývalé Karosy, jeden z nejrozšířenějších v Evropě.' } },
   // Malé autobusy (kind 'minibus'): volba vedle velkých do města a na slabé linky. run a tile = násobek provozních nákladů běžného autobusu (měsíčně a za pole), len = délka v metrech.
   { id: 'lk_omnibus', name: 'Laurin & Klement', kind: 'minibus', from: 1918, to: 1923, speed: 0.07, cap: 14, cost: 2700, run: 0.55, tile: 0.5, len: 6.2, art: null,
     info: { maker: 'Laurin & Klement (Mladá Boleslav)', country: 'Rakousko-Uhersko, později Československo', made: 'od roku 1907 (konec neověřen)', units: null, verified: false, source: 'roky, počet míst i rozměry jsou odhad', text: 'Malé omnibusy z Mladé Boleslavi s otevřeným stanovištěm řidiče a plnými gumovými obručemi na kolech. Autobusy této značky zahájily v březnu 1908 první pražskou autobusovou linku.' } },
@@ -165,6 +169,8 @@ export const VEHICLES = [
     info: { maker: 'Škoda (Plzeň)', country: 'Československo', made: '1980, 1984–1990', units: 181, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Dvousystémová elektrická lokomotiva, která jezdí pod stejnosměrným i střídavým napětím. Přezdívá se jí „eso“. Nejvyšší rychlost je 120 km/h.' } },
   { id: 'loco_10', legacyId: 10, drive: 'electric', power: 16, run: 2.6, name: 'Řada 380 (Škoda 109E)', kind: 'loco', from: 2009, to: null, speed: 0.33, cap: 0, cost: 120000, art: null,
     info: { maker: 'Škoda Transportation', country: 'Česko', made: '2008–2011', units: 20, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Třísystémová elektrická lokomotiva Českých drah (tovární typ 109E1) s nejvyšší rychlostí 200 km/h; při zkouškách dosáhla 220 km/h. Vyrobeno 20 kusů.' } },
+  { id: 'loco_12', legacyId: 12, drive: 'electric', power: 18, run: 2.7, name: 'Řada 383 (Siemens Vectron)', kind: 'loco', from: 2016, to: null, speed: 0.33, cap: 0, cost: 135000, art: null,
+    info: { maker: 'Siemens', country: 'Německo', made: 'od 2010', units: null, verified: false, source: 'cs.wikipedia.org (nasazení v Česku od roku 2016), výkon a cena ve hře jsou odhad', text: 'Moderní univerzální elektrická lokomotiva, která jezdí po celé Evropě. Tahá osobní i těžké nákladní vlaky.' } },
 ];
 
 // Budovy (zatím jen data, města se jimi neřídí). from = od kdy existuje, buildFrom = od kdy se staví, legacyType = číslo typu domu v dnešní hře (HOUSE_NAMES), pop = obyvatel.

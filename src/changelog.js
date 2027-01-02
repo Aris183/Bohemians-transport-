@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.302', d: '2. 1. 2027', name: 'Moderní vozidla a noviny 2026', items: [
+    'Nové: <b>Tatra Phoenix</b>, autobus <b>Iveco Crossway</b>, lokomotiva <b>Siemens Vectron</b>.',
+    'Do garáže jde koupit <b>Škoda Fabia</b> a elektrická <b>Škoda Enyaq</b>.',
+    'Noviny mají i rok <b>2026</b>.',
+  ] },
   { v: '0.301', d: '2. 1. 2027', name: 'Příběh až do dneška', items: [
     '<b>5. kapitola</b> Svobodná doba (1989–2003): turisté v Praze, nová hala v Boleslavi, koridory, povodeň 2002.',
     '<b>6. kapitola</b> Dnešek a zítřek (2004–2026): Evropská unie, rychlé vlaky na Moravu, tunely pod Prahou, dálnice D1.',

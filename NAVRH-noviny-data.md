@@ -1,6 +1,6 @@
-# Data pro herní noviny 1918–2025
+# Data pro herní noviny 1918–2026
 
-Zdroj: vždy česká Wikipedie (cs.wikipedia.org), článek uvedený ve sloupci „zdroj“ (stránka daného roku). Texty jsou přeformulované vlastními slovy. Jistota „ověřeno“ = údaj stojí v uvedeném článku. Motivy jsou z pevného seznamu piktogramů. Jádro každé události (datum, místo, jméno, číslo) je z uvedeného článku; doplňující věty o souvislostech jsou obecné znalosti bez dalšího ověření. Hlavní tabulka má 1–2 události na rok (108 let), zbytek je v sekci Rezerva. Délka textů je zhruba 20–35 slov. Válečné roky (1939–1945) jsou záměrně věcné; roky 1949–1953 mají málo technických událostí, proto jsou tam i politické a kulturní.
+Zdroj: vždy česká Wikipedie (cs.wikipedia.org), článek uvedený ve sloupci „zdroj“ (stránka daného roku). Texty jsou přeformulované vlastními slovy. Jistota „ověřeno“ = údaj stojí v uvedeném článku. Motivy jsou z pevného seznamu piktogramů. Rok 2026 je ověřen z jiných zdrojů (viz sloupec). Jádro každé události (datum, místo, jméno, číslo) je z uvedeného článku; doplňující věty o souvislostech jsou obecné znalosti bez dalšího ověření. Hlavní tabulka má 1–2 události na rok (108 let), zbytek je v sekci Rezerva. Délka textů je zhruba 20–35 slov. Válečné roky (1939–1945) jsou záměrně věcné; roky 1949–1953 mají málo technických událostí, proto jsou tam i politické a kulturní.
 
 | rok | titulek | text | typ | zdroj (cs.wikipedia.org) | jistota | motiv |
 |---|---|---|---|---|---|---|
@@ -218,6 +218,9 @@ Zdroj: vždy česká Wikipedie (cs.wikipedia.org), článek uvedený ve sloupci 
 | 2024 | Otevřena dálnice D4 | Dne 17. prosince proběhlo otevření dálnice D4. Dálnice D4 vede z Prahy směrem na Příbram. | doprava | 2024 | ověřeno | silnice |
 | 2025 | Dokončena dálnice D1 | Dne 19. prosince byla dokončena výstavba dálnice D1 otevřením úseku Říkovice – Přerov. D1 vede z Prahy na Moravu. Stavba trvala od roku 1967, tedy téměř šedesát let. | doprava | 2025 | ověřeno | silnice |
 | 2025 | Parlamentní volby | Ve dnech 3. a 4. října se konaly volby do Poslanecké sněmovny, které vyhrálo hnutí ANO. Za premiéra byl v prosinci jmenován Andrej Babiš. | politika | 2025 | ověřeno | vlajka |
+| 2026 | Dálnice D3 k Rakousku | Dne 31. července se otevřel úsek dálnice D3 od Nažidel ke státní hranici s Rakouskem. Řidiči tak dostali rychlejší cestu z jižních Čech na jih. | doprava | md.gov.cz, ct24.ceskatelevize.cz | ověřeno | silnice |
+| 2026 | Maděrová má olympijské zlato | Dne 8. února vyhrála Zuzana Maděrová na olympiádě v Miláně a Cortině paralelní obří slalom snowboardistek. | sport | olympics.com, sport.ceskatelevize.cz | ověřeno | medaile |
+| 2026 | Lidé znovu u Měsíce | Dne 1. dubna odstartovala mise Artemis II. Čtyřčlenná posádka obletěla Měsíc, poprvé po více než padesáti letech. | věda | nasa.gov | ověřeno | raketa |
 
 ## Rezerva (další ověřené události, kdyby bylo potřeba druhé nebo náhradní)
 

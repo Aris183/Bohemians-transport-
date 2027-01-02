@@ -101,6 +101,24 @@ export const CAR_MODELS = {
     [1.7, 2.54, 3.35].forEach(a => t.decal(H, 'S', a - 0.007, a + 0.007, 0.36, 0.92, M.rubber, { r: 0 }));
     t.decal(H, 'F', -0.74, 0.74, 0.72, 0.78, M.lamp, { nu: 8, r: 0.02, k: 2 }); t.decal(H, 'B', -0.74, 0.74, 0.82, 0.89, M.red, { nu: 8, r: 0.02 }); t.decal(H, 'F', -0.5, 0.5, 0.38, 0.52, M.dark, { nu: 5, r: 0.04 });
     ax.forEach(a => t.arch(H, a, 0.31, 0.37, 0.22)); t.mirror(1.55, 1.05, 0.88); t.decal(H, 'B', -0.26, 0.26, 0.62, 0.76, M.plate, { r: 0.01 }); return t.done(); } },
+  // Škoda Fabia (1999): krátký hatchback se svislou zádí. Délka 3,96 m, ostatní odhad.
+  skoda_fabia: { L: 3.96, make() {
+    const L = 3.96, t = road(L), B = paint(0xb3271f, 0.22, 0.2), W = { r: 0.31, w: 0.19, z: 0.86, rim: 'full', c: 0xc4c8ca }, o = { rf: 0.3, rb: 0.22, bow: 0.09 }, ax = [0.9, L - 0.95]; ax.forEach(a => t.axle({ a, ...W }));
+    const H = t.hull([{ y: 0.24, a: [0.14, L - 0.14], w: 0.78, ...o }, { y: 0.46, a: [0.02, L - 0.02], w: 0.85, ...o }, { y: 0.74, a: [0.03, L - 0.01], w: 0.86, ...o }, { y: 0.94, a: [0.35, L - 0.08], w: 0.83, ...o }, { y: 1.22, a: [1.45, 3.82], w: 0.75, ...o }, { y: 1.44, a: [1.72, 3.66], w: 0.68, ...o }, { y: 1.5, a: [2.0, 3.45], w: 0.58, ...o }], B);
+    t.window(H, 'F', -0.6, 0.6, 1.02, 1.34, { nu: 6, edge: 0.02, r: 0.06 }); t.window(H, 'B', -0.52, 0.52, 1.08, 1.4, { nu: 6, edge: 0.02, r: 0.06 });
+    t.window(H, 'S', 1.5, 2.25, 1.03, 1.36, { edge: 0.02, r: 0.08, lean: [0.28, 0] }); t.window(H, 'S', 2.33, 2.95, 1.03, 1.36, { edge: 0.02, r: 0.08, lean: [0, -0.22] });
+    [1.45, 2.29, 3.05].forEach(a => t.decal(H, 'S', a - 0.007, a + 0.007, 0.36, 0.92, M.rubber, { r: 0 }));
+    t.decal(H, 'F', -0.3, 0.3, 0.58, 0.74, M.dark, { nu: 4, r: 0.03 }); t.decal(H, 'F', -0.012, 0.012, 0.58, 0.74, M.chrome, { r: 0, k: 2 }); both(s => { t.decal(H, 'F', s * 0.54 - 0.17, s * 0.54 + 0.17, 0.62, 0.76, M.lamp, { nu: 3, r: 0.05, k: 2 }); t.decal(H, 'B', s * 0.62 - 0.14, s * 0.62 + 0.14, 0.72, 0.92, M.red, { r: 0.04 }); });
+    ax.forEach(a => t.arch(H, a, 0.31, 0.37, 0.22)); t.mirror(1.55, 1.05, 0.88); t.decal(H, 'B', -0.26, 0.26, 0.62, 0.76, M.plate, { r: 0.01 }); return t.done(); } },
+  // Škoda Enyaq (2020): dlouhé elektrické SUV s výraznou maskou. Délka 4,65 m, ostatní odhad.
+  skoda_enyaq: { L: 4.65, make() {
+    const L = 4.65, t = road(L), B = paint(0x2f7d6a, 0.22, 0.2), W = { r: 0.31, w: 0.19, z: 0.86, rim: 'full', c: 0xc4c8ca }, o = { rf: 0.3, rb: 0.22, bow: 0.09 }, ax = [0.9, L - 0.95]; ax.forEach(a => t.axle({ a, ...W }));
+    const H = t.hull([{ y: 0.24, a: [0.14, L - 0.14], w: 0.78, ...o }, { y: 0.46, a: [0.02, L - 0.02], w: 0.85, ...o }, { y: 0.74, a: [0.03, L - 0.01], w: 0.86, ...o }, { y: 0.94, a: [0.35, L - 0.08], w: 0.83, ...o }, { y: 1.24, a: [1.45, 4.05], w: 0.76, ...o }, { y: 1.46, a: [1.8, 3.7], w: 0.69, ...o }, { y: 1.53, a: [2.15, 3.35], w: 0.58, ...o }], B);
+    t.window(H, 'F', -0.62, 0.62, 1.04, 1.42, { nu: 6, edge: 0.02, r: 0.08 }); t.window(H, 'B', -0.52, 0.52, 1.1, 1.38, { nu: 6, edge: 0.02, r: 0.08 });
+    t.window(H, 'S', 1.75, 2.5, 1.03, 1.36, { edge: 0.02, r: 0.08, lean: [0.28, 0] }); t.window(H, 'S', 2.58, 3.2, 1.03, 1.36, { edge: 0.02, r: 0.08, lean: [0, -0.22] });
+    [1.7, 2.54, 3.35].forEach(a => t.decal(H, 'S', a - 0.007, a + 0.007, 0.36, 0.92, M.rubber, { r: 0 }));
+    t.decal(H, 'F', -0.32, 0.32, 0.54, 0.82, M.chrome, { nu: 5, r: 0.04 }); t.decal(H, 'F', -0.28, 0.28, 0.57, 0.79, M.dark, { nu: 5, r: 0.03, k: 2 }); both(s => t.decal(H, 'F', s * 0.57 - 0.17, s * 0.57 + 0.17, 0.72, 0.8, M.lamp, { nu: 3, r: 0.03, k: 2 })); t.decal(H, 'B', -0.74, 0.74, 0.82, 0.89, M.red, { nu: 8, r: 0.02 }); t.decal(H, 'F', -0.5, 0.5, 0.38, 0.52, M.dark, { nu: 5, r: 0.04 });
+    ax.forEach(a => t.arch(H, a, 0.31, 0.37, 0.22)); t.mirror(1.55, 1.05, 0.88); t.decal(H, 'B', -0.26, 0.26, 0.62, 0.76, M.plate, { r: 0.01 }); return t.done(); } },
   // Škoda 1000 MB: oblý sedan bez mřížky vpředu, kulatá světla v rozích, lapače vzduchu na zadních blatnících.
   skoda_1000mb: { L: 4.17, make() {
     const L = 4.17, t = road(L), R = paint(0xd9d0a8, 0.32), W = { r: 0.3, w: 0.15, z: 0.795, rim: 'full', c: 0xaeb3b6 }, o = { rf: [0.16, 0.2], rb: 0.14, bow: 0.07 }, ax = [0.76, 3.16]; ax.forEach(a => t.axle({ a, ...W }));
