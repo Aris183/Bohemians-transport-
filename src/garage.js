@@ -64,7 +64,7 @@ function spotNear(x, y, hd, h) {
 }
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 function put(c, s) {
-  const k = { id: FUN_ID, fun: true, type: 'truck', cargo: 'wood', model: c.id, x: s.x, y: s.y, v: 0, face: ((Math.round(s.hd / (Math.PI / 2)) % 4) + 4) % 4, path: [], wait: 0, load: 0, orders: [], oi: 0, out: true, returning: false, home: { x: -9, y: -9 }, built: state.day, price: 0, odo: 0, driven: 0, earned: 0, costs: 0, cond: 100, broken: 0, breaks: 0, service: false }; if (c.boat) k.boat = true;
+  const k = { id: FUN_ID, fun: true, type: 'truck', cargo: 'wood', model: c.id, x: s.x, y: s.y, v: 0, face: ((Math.round(s.hd / (Math.PI / 2)) % 4) + 4) % 4, path: [], wait: 0, load: 0, orders: [], oi: 0, out: true, returning: false, home: { x: -9, y: -9 }, built: state.day, price: 0, odo: 0, driven: 0, earned: 0, costs: 0, cond: 100, broken: 0, breaks: 0, service: false }; if (c.boat) k.boat = true; if (c.off) k.off = true;
   leaveHere(k, wrap(s.hd)); state.trucks.push(k); state.hudDirty = true; return k;
 }
 // Auto stojí bez řidiče tam, kde je.

@@ -24,7 +24,16 @@ const { chromium } = require('playwright');
     const rows = []; for (let t = -0.4; t <= s - 0.6; t += 0.2) rows.push(+(m.y + t).toFixed(2));
     const yard = rows.map(y => ({ row: y, ...run(m.x - 1.2, y, 0, 600) }));
     const trees = []; for (let t = 0; t < 12; t++) trees.push(run(X + 9, Y + t * 0.5 + 0.1, 0, 600));
-    const T3 = await import('/src/trucks.js'); return { spot, m, yard, trees, half: T3.lenOf(k) * 0.47 };
+    const G = await import('/src/garage.js'), Cars = await import('/src/cars.js');
+    const terrain = id => { const c = Cars.CARS.find(q => q.id === id), q = { ...k, fun: true, model: id, off: c.off, type: 'truck' }; for (let j = 0; j < 7; j++) for (let i = 0; i < 16; i++) { state.bld[Y + j][X + i] = 0; state.org[Y + j][X + i] = null; state.map[Y + j][X + i] = C.T.GRASS; }
+      state.inds.sawmill.length = 0; state.trucks.splice(0, 99, q); Object.assign(q, { x: X + 0.5, y: Y + 3, cond: 100, v: 0, path: [], drive: { hd: 0, sp: 0, free: true, wh: 0, sv: 0, steer: 0, gas: true } }); let top = 0; for (let i = 0; i < 400 && q.drive && q.x < X + 14; i++) { D.driveStep(q); top = Math.max(top, q.v); }
+      // stupňovitý prudký svah před autem
+      for (let j = -1; j < 9; j++) for (let i = 8; i < 18; i++) state.hgt[Y + j][X + i] = state.hgt[Y][X] + (i >= 10 ? 2 : 0);
+      Object.assign(q, { x: X + 6, y: Y + 3, v: 0, drive: { hd: 0, sp: 0, free: true, wh: 0, sv: 0, steer: 0, gas: true } }); for (let i = 0; i < 600 && q.drive && q.x < X + 14; i++) D.driveStep(q); const up = q.x - X;
+      for (let j = -1; j < 9; j++) for (let i = 8; i < 18; i++) state.hgt[Y + j][X + i] = state.hgt[Y][X];
+      return { top: top / c.speed, up }; };
+    const niva = terrain('lada_niva'), skoda = terrain('skoda_120');
+    const T3 = await import('/src/trucks.js'); return { niva, skoda, spot, m, yard, trees, half: T3.lenOf(k) * 0.47 };
   });
   let bad = 0; const ok = (c, t) => { console.log((c ? 'ok  ' : 'CHYBA ') + t); if (!c) bad++; };
   ok(!r.none, 'je vozidlo, které jde řídit');
@@ -37,6 +46,7 @@ const { chromium } = require('playwright');
     ok(r.trees.some(q => q.hit === 'strom'), 'do kmene auto narazí');
     ok(r.trees.some(q => q.x > r.spot[0] + 10.2), 'mezi stromy se dá zajet do lesa');
   }
+  if (!r.none) { ok(r.niva.top > r.skoda.top * 1.15, 'Niva je na trávě rychlejší než Škoda 120 ' + r.niva.top.toFixed(2) + ' / ' + r.skoda.top.toFixed(2)); ok(r.niva.up > 11 && r.skoda.up < 10.6, 'prudký svah vyjede jen Niva ' + r.niva.up.toFixed(1) + ' / ' + r.skoda.up.toFixed(1)); }
   ok(!errors.length, 'bez chyb v konzoli ' + errors.slice(0, 3).join(' | '));
   await b.close(); process.exit(bad ? 1 : 0);
 })();

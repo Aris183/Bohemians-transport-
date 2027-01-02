@@ -11,7 +11,8 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ### Menu a nastavení
 - **Jednotné okno Nastavení a kratší pauza (0.264):** `src/settingsui.js`, `settings.css`. 
 - **Hlavní menu a Nová hra (0.265):** Příběh jen na Československu (období se odemykají dohráním), Volná hra s mapou Náhodná / Česko / Československo. 
-- **Moderní vozidla a noviny 2026 (0.302):** Tatra Phoenix, Iveco Crossway, Vectron (`csd383.js`), Fabia, Enyaq. *Neověřeno:* modely proti fotkám, jejich roky a parametry (v ⓘ kartě označené jako odhad). Pendolino jako jednotka zatím chybí.
+- **Moderní vozidla a noviny 2026 (0.302):** Tatra Phoenix, Iveco Crossway, Vectron (`csd383.js`), Fabia, Enyaq. *Neověřeno:* modely proti fotkám, jejich roky a parametry (v ⓘ kartě označené jako odhad). Pendolino jako jednotka přibylo v 0.305 (bez naklápění skříní).
+- **Terénní auto a skutečné zdi (0.306):** Lada Niva, rychlejší jízda po trávě, pevné jsou jen zdi a kmeny z 3D tvarů (`lab/world3d/walls.js`). *Zbývá:* sklady, nádraží, depa a sídlo jsou pořád pevné jako celé pole; ploty ohrad se projíždějí. *Neověřeno:* telefon, rozměry a rychlost Nivy.
 - **Příběh, kapitoly 5 a 6 (0.301):** 1989–2003 a 2004–2026 (`svoboda.js`, `NAVRH-kapitola5-6.md`), Octavia a Bohemia Elektro. *Neověřeno:* hraní od začátku do konce, vyváženost cílů. Po roce 2000 chybí nová vozidla a noviny (plán).
 - **Příběh, kapitola 4 Sídliště a dálnice (0.300):** deset úkolů 1969–1988, zprávy, Tatra 613 (`sidliste.js`, `NAVRH-kapitola4.md`). *Neověřeno:* hraní od začátku do konce, model Tatry proti fotce.
 - **Příběh, kapitola 3, dráha, autobusy a závěr (0.288):** *hotovo* úkoly 8–10, zpráva o srpnu 1968, konec kapitoly, odměna kabriolet, nová lokomotiva ČSD 140 (model bez porovnání s fotkou). Kapitola 3 je tím celá.
@@ -201,6 +202,10 @@ Seřazeno od nejdůležitějších.
 - **Zastávky u cesty a depa 1×1** (hotovo): všechna depa a zastávky aut mají 1×1, zastávka vedle cesty (auto zajede a otočí se) i průjezdná; uložení VERSION 21 (starší uložené hry se nenačtou, depa měla 2×2).
 
 ## 3. Plány (zatím neimplementovat bez schválení)
+Přání autora z 2. 1. 2027, v tomto pořadí:
+- **Reálné sypače:** méně vozů, jedou pomalu, tvoří kolonu a ostatní je předjíždějí; sypač jde zastavit, nastoupit a projet se s ním. Vedlejší hra: úkol odklidit sníh z cesty za peníze.
+- **Prorážení autem:** ploty zahrádek, ohrady u krav, značky, lampy; po průjezdu zůstane vidět díra.
+- **Reálnější zvuky** vozidel podle druhu a doby.
 - **Šetrnost k telefonu (0.260, hotovo):** nejvýš asi 60 snímků na rychlých displejích, 30 v zastavené hře a s volbou Úspora baterie; levnější názvy zastávek a světla semaforů. *Známé:* spotřeba na skutečném telefonu nezměřena. Naprostou většinu snímku bere samotné kreslení, výpočty hry jsou malé.
 - **Plynulost 3D mapy (0.140, hotovo):** modely aut se staví ve vedlejším vlákně, podrobná auta se kreslí jen zblízka, stíny jsou levnější a automatická kvalita je otestovaná (`autoq.js`, měření v `NAVRH-3d-krajina.md`). *Známé:* na skutečném telefonu nezměřeno; mapa 256 má ve vysoké kvalitě dál přes 300 tis. trojúhelníků.
 - **Ověření údajů vozidel (0.143, hotovo):** lodě, malá letadla, auta a autobusy, zdroje v `NAVRH-overeni-udaju.md`. *Hotovo (0.202):* konzoly nárazníků a hladké sklo Perunu, bez fotek (Commons odpověděly 429). *Zbývá:* porovnat s fotkou Pragu L, Tatry 24, 43, 111, 148 a 815, Pragu NDO, Škody 706 RO a RTO, Karosy B 731 a B 931 a Citaro; najít zdroj k nákladním lodím.

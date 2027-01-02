@@ -2,6 +2,12 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.306', d: '2. 1. 2027', name: 'Terénní auto a skutečné zdi', items: [
+    'Nové auto do garáže: <b>Lada Niva</b> (od 1977). V terénu skoro nezpomalí a vyjede i prudký svah.',
+    'Všechna řízená vozidla jsou <b>na trávě rychlejší</b> než dřív.',
+    'Bouráš jen do <b>skutečných zdí a kmenů stromů</b>. Po dvoře podniku a mezi stromy v lese se dá projet.',
+    'Stromy podél silnic a v zahradách jsou nově pevné, auto do nich nabourá.',
+  ] },
   { v: '0.305', d: '2. 1. 2027', name: 'Pendolino', items: [
     'Od roku <b>2005</b> jde koupit <b>Pendolino (ČD 680)</b>: rychlá elektrická jednotka jen pro cestující, s čelem na obou koncích.',
     'Potřebuje trolej jako ostatní elektrické vlaky.',

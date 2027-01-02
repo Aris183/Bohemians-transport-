@@ -43,7 +43,7 @@ function hop(k, D, top) {
   D.z = h - d + vz; D.vz = vz; D.up = Math.max(0, D.z - h);
 }
 const HEAVY = 0.25, SLIDE = 1.6, HAND = { yaw: 0.115, swing: 0.03, side: 0.45, brake: 0.3, gas: 0.6, drag: 0.35, back: 0.032 }, SLIP = 0.12;   // plný náklad ubere čtvrtinu přilnavosti; na kluzkém se příď stáčí rychleji než dráha (smyk); ruční brzda: jak rychle se auto stočí (rad/krok) a jak rychle se do toho rozhoupe, jak málo drží stranou, jak brzdí, kolik plynu pustí ve smyku jak smyk brzdí a jak rychle ho po uvolnění pneumatiky srovnají i v plné rychlosti; od kdy je to smyk
-const GRASS = 0.4, TRACK = 0.3, REVERSE = 0.35;   // rychlost v trávě, na kolejích a při couvání (část rychlosti na silnici)
+const GRASS = { work: 0.55, car: 0.65, off: 0.85 }, TRACK = 0.3, REVERSE = 0.35;   // rychlost v trávě, na kolejích a při couvání (část rychlosti na silnici)
 const SLIP_BY = [0, 0.015, -0.015, 0.03, -0.03, 0.05, -0.05], SLIP_TURN = [0, 0.03, -0.03, 0.07, -0.07];   // o kolik smí auto u překážky uhnout (pole) a pootočit se (rad) za krok
 const HIT_FREE = 0.2, HIT_MAX = 38, HIT_OTHER = 5, HIT_GATE = 7, HIT_TRAIN = 7;   // poškození (%): do 20 % rychlosti nic, v plné rychlosti HIT_MAX; druhé auto nejvýš HIT_OTHER; proražené závory; vlak při srážce
 export const DEAD_AT = 5, SINK_STEPS = 70;   // pod tímto stavem (%) je auto nepojízdné; za kolik kroků se auto potopí (20 = 1 s)
@@ -145,8 +145,9 @@ function touching(k, others, x, y, hd) {
   for (const [ox, oy, v] of others) for (const u of [-l, 0, l]) { const d = Math.hypot(ox - x - c * u, oy - y - s * u); if (d < 0.2 && d < best.d) { best.d = d; best.v = v; } }
   return best;
 }
-const ground = (x, y) => roadGrip() * terrain(x, y), terrain = (x, y) => !inMap(x, y) ? GRASS : isPassable(x, y) ? (state.bridge[y][x] ? bridgeType(state.bridge[y][x]).speed : 1) : onTrack(x, y) ? TRACK : GRASS;
-const uphill = (k, c, s) => { const t = tileOf(k); return !state.bridge[t.y][t.x] && !state.tunnel[t.y][t.x] && !pipe && groundAt(k.x + 0.5 + c * 0.2, k.y + 0.5 + s * 0.2) > groundAt(k.x + 0.5, k.y + 0.5) + 0.01 ? UPHILL_SPEED : 1; };
+const meadow = k => k.off ? GRASS.off : k.fun ? GRASS.car : GRASS.work;
+const ground = (k, x, y) => roadGrip() * terrain(k, x, y), terrain = (k, x, y) => !inMap(x, y) ? meadow(k) : isPassable(x, y) ? (state.bridge[y][x] ? bridgeType(state.bridge[y][x]).speed : 1) : onTrack(x, y) ? TRACK : meadow(k);
+const uphill = (k, c, s) => { const t = tileOf(k); return !state.bridge[t.y][t.x] && !state.tunnel[t.y][t.x] && !pipe && groundAt(k.x + 0.5 + c * 0.2, k.y + 0.5 + s * 0.2) > groundAt(k.x + 0.5, k.y + 0.5) + 0.01 ? (k.off ? 0.92 : UPHILL_SPEED) : 1; };
 function moved(k, o, from, d) {   // ujetá vzdálenost (platí se v provozu) a výmoly
   o.dst = (o.dst || 0) + d; if (o.dst >= 1) { o.dst -= 1; k.odo = (k.odo || 0) + 1; k.driven = (k.driven || 0) + 1; }
   if (k.bat !== undefined) drain(k, d, false);   // baterie ubývá i mimo trasu
@@ -226,7 +227,7 @@ function freeStep(k) {
   if (!D.brake) D.bh = 0; else if (D.sv > 0) D.bh = 1;   // couvá se až dalším sešlápnutím brzdy: brzdění do zastavení samo nepřejde do couvání
   if (serve(k, gas || (D.brake && !D.bh && !hand))) return false;
   const wet = tyreGrip(), full = haul(k), hold = wet * (1 - HEAVY * Math.min(1, full.load / full.cap));   // kolik drží pneumatiky: počasí a váha nákladu (ta zpomaluje i rozjezd a brzdění, viz motionOf)
-  k.path = []; const t = tileOf(k), sg = D.sv < 0 ? -1 : 1, F = forces(k, Math.abs(D.sv)), top = F.top, a = F.a * (0.4 + 0.6 * wet), b = F.b * (0.3 + 0.7 * wet), paved = isPassable(t.x, t.y) || onBendRoad(k.x, k.y), g = (isPassable(t.x, t.y) || !paved ? ground(t.x, t.y) : roadGrip()) * evForce(k), max = top * g * uphill(k, Math.cos(D.hd) * sg, Math.sin(D.hd) * sg);
+  k.path = []; const t = tileOf(k), sg = D.sv < 0 ? -1 : 1, F = forces(k, Math.abs(D.sv)), top = F.top, a = F.a * (0.4 + 0.6 * wet), b = F.b * (0.3 + 0.7 * wet), paved = isPassable(t.x, t.y) || onBendRoad(k.x, k.y), g = (isPassable(t.x, t.y) || !paved ? ground(k, t.x, t.y) : roadGrip()) * evForce(k), max = top * g * uphill(k, Math.cos(D.hd) * sg, Math.sin(D.hd) * sg);
   const H = handling(k), air = D.up > 0; D.wh += clamp(clamp(D.steer || 0, 1) * WHEEL / (1 + H.speed * Math.abs(D.sv) / top) - D.wh, H.step);
   let v = D.sv;
   if (air) v = D.sv; else if (hand) v = v > 0 ? Math.max(0, v - b * (D.brake ? 1.2 : HAND.brake) + (D.gas && !D.brake && Math.abs(D.sl || 0) > SLIP ? a * HAND.gas : 0)) : Math.min(0, v + b);
@@ -235,7 +236,7 @@ function freeStep(k) {
   else v = v > 0 ? Math.max(0, v - b * (paved ? 0.1 : 0.4)) : Math.min(0, v + b * 0.4);
   if (!v) { D.sv = k.v = D.sl = D.yr = D.up = D.gd = 0; delete D.gh; return true; }
   // Dráha se smí stáčet nejvýš o grip. Na suchu se příď stáčí stejně (auto drží), na kluzkém a s ruční brzdou rychleji: rozdíl je smyk D.sl, který se srovná, až pneumatiky chytí.
-  const grip = (paved ? GRIP : GRIP_OFF) * H.grip * hold / Math.abs(v), want = v * Math.tan(D.wh) / (lenOf(k) * (isBus(k) ? 0.58 : 0.55)), turned = WHEEL / (1 + H.speed * Math.abs(v) / top);
+  const grip = (paved ? GRIP : k.off ? GRIP * 0.8 : GRIP_OFF) * H.grip * hold / Math.abs(v), want = v * Math.tan(D.wh) / (lenOf(k) * (isBus(k) ? 0.58 : 0.55)), turned = WHEEL / (1 + H.speed * Math.abs(v) / top);
   // Ruční brzda utrhne záď: auto se stočí za natočenými koly mnohem rychleji, než se ohýbá dráha. D.yr = stáčení navíc, po uvolnění dozní. Delší vozidlo se stáčí líněji.
   const kick = hand && v > 0 ? D.wh / turned * HAND.yaw * Math.min(1, v / (top * 0.35)) * Math.max(0.5, Math.min(1, 0.4 / lenOf(k))) : 0; D.yr = (D.yr || 0) + clamp(kick - (D.yr || 0), HAND.swing); if (Math.abs(D.yr) < 1e-4) D.yr = 0;
   const w = air ? 0 : clamp(want, grip * (1 + (1 - wet) * SLIDE)) + D.yr;   // ve vzduchu se zatočit nedá
@@ -305,7 +306,7 @@ function backStep(k) {
     k.x = R.end.x; k.y = R.end.y; k.face = R.face; k.path = R.nav.every(p => isPassable(p.x, p.y)) ? R.nav : []; k.wait = 0; delete k.back; return true;
   }
   const want = Math.atan2(dy, dx); R.hd = wrap(R.hd + clamp(wrap(want - R.hd), 0.1)); k.face = faceOf(R.hd);
-  const lim = top * ground(t.x, t.y) * uphill(k, dx / d, dy / d) * Math.max(0.12, Math.cos(wrap(want - R.hd))) * (last ? Math.min(1, 0.3 + d) : 1); k.v = k.v > lim ? Math.max(lim, k.v - 2 * b) : Math.min(lim, (k.v || 0) + a);
+  const lim = top * ground(k, t.x, t.y) * uphill(k, dx / d, dy / d) * Math.max(0.12, Math.cos(wrap(want - R.hd))) * (last ? Math.min(1, 0.3 + d) : 1); k.v = k.v > lim ? Math.max(lim, k.v - 2 * b) : Math.min(lim, (k.v || 0) + a);
   const s = Math.min(k.v, d), x = k.x + dx / d * s, y = k.y + dy / d * s, n = { x: Math.round(x), y: Math.round(y) }, tracks = onTrack(n.x, n.y);
   if (tracks && !onTrack(t.x, t.y) && trainNear(n.x, n.y)) { k.v = 0; return true; }
   if (between(t, n)) { k.v = 0; if (!rejoin(k)) lostNote(k); return true; }   // mezitím tam něco vyrostlo nebo silnice zmizela
