@@ -15,8 +15,8 @@ import { saleStop } from './valka.js';
 // Model, za který jde vozidlo vyměnit, nebo null. Nafta se mění za naftu, elektřina za elektřinu, malý autobus za malý. Dosloužilé vozidlo jde vyměnit i za tentýž model.
 // Nová lokomotiva: aspoň tak silná a rychlá jako stará, stejný druh proudu (elektrická za elektrickou, pára i nafta za páru nebo naftu); z těch, co jsou v běžném prodeji, nejlevnější.
 function swapLoco(k) {
-  const old = locoOf(k), y = currentYear(), el = l => l.kind === 'electric';
-  return LOCOS.filter(l => y >= l.year && (l.to == null || y <= l.to) && el(l) === el(old) && l.power >= old.power && l.speed >= old.speed && (l.year > old.year || (l.id === old.id && isOld(k)))).sort((a, b) => a.cost - b.cost || b.year - a.year)[0] || null;
+  const old = locoOf(k), y = currentYear(), same = l => (l.kind === 'maglev') === (old.kind === 'maglev') && (l.kind === 'electric') === (old.kind === 'electric');
+  return LOCOS.filter(l => y >= l.year && (l.to == null || y <= l.to) && same(l) && l.power >= old.power && l.speed >= old.speed && (l.year > old.year || (l.id === old.id && isOld(k)))).sort((a, b) => a.cost - b.cost || b.year - a.year)[0] || null;
 }
 export function swapModel(k) {
   if (isTrain(k)) return swapLoco(k); if (isPlane(k) || isHeli(k) || (k.ship ? !yardFor(k) : saleStop())) return null;   // loď vymění jen loděnice

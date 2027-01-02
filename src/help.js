@@ -15,7 +15,7 @@ import { SAND } from './config.js';
 import { HIGH_LEN } from './lift.js';
 import { FILL_MAX, CLIMB_MAX } from './railslope.js';
 import { airportUpkeep, portUpkeep } from './airecon.js';
-import { yearMinutes, ADS, CITY, AIR_YEAR, STEAM_END, TOWN_COST, BEER, GROWTH_GROUPS, IRON_END, SHIP, DAY_TICKS, AIR, BIG_AIRPORT_YEAR, BRICK_HOUSE, BRIDGES, CARGO, COST, DEMOLISH_COST, EXPORT, FREIGHT_DIST, HOLE_DAMAGE, HELI, HOUSE_NAMES, IMPORT, INDUSTRY_LEVELS, INDUSTRY_TYPES, INTEREST, LOAN, LOAD_WAIT_DAYS, LOCOS, MAIL_CAP, EV, MWH_PER_COAL, NEAR, NEEDS, POWER, POWER_USE, RENEW, RATE, RATING, SNOW, SELL_FLOOR, ORDER_SERVICE, SERVICE_AT, START_YEAR, TILE_M, TRUCK_LIFE, WAGONS, WIRE_YEAR, priceOf } from './config.js';
+import { yearMinutes, ADS, CITY, AIR_YEAR, STEAM_END, TOWN_COST, BEER, GROWTH_GROUPS, IRON_END, SHIP, DAY_TICKS, AIR, BIG_AIRPORT_YEAR, BRICK_HOUSE, BRIDGES, CARGO, COST, DEMOLISH_COST, EXPORT, FREIGHT_DIST, HOLE_DAMAGE, HELI, HOUSE_NAMES, IMPORT, INDUSTRY_LEVELS, INDUSTRY_TYPES, INTEREST, LOAN, LOAD_WAIT_DAYS, LOCOS, MAIL_CAP, EV, MWH_PER_COAL, NEAR, NEEDS, POWER, POWER_USE, RENEW, RATE, RATING, SNOW, SELL_FLOOR, ORDER_SERVICE, SERVICE_AT, START_YEAR, TILE_M, TRUCK_LIFE, WAGONS, MAG_YEAR, WIRE_YEAR, priceOf } from './config.js';
 import { HQ, NAME_MAX } from './hq.js';
 import { LOGOS } from './hqart.js';
 import { ERAS, SELLOUT, VEHICLES } from './eras.js';
@@ -106,6 +106,11 @@ export const HELP = [
     ul(['<b>Koleje vedle sebe se samy nespojí</b>, můžeš jich vést těsně vedle sebe, kolik chceš. Spojují se jen podél tahu a tam, kde na sebe míří čelem. <b>Výhybka a napojení:</b> začni nebo skonči tah na hotové koleji. Prst nemusí být přesně šikmo ani rovně, kolej si k ní najde cestu sama (rovně i šikmo). Když se napojit nedá, náhled řekne proč. <b>Propojení dvou tratí:</b> táhni z jedné koleje na druhou (jsou-li těsně vedle sebe, nic nestojí). <b>Křížení:</b> táhni přes trať.', 'Koleje ze <b>starší hry</b> zůstaly propojené, jak byly. Chceš-li dvě oddělit, jednu zbourej a polož ji znovu podél té druhé.', '<b>Žel. most</b> a <b>Žel. tunel</b> se staví stejně jako silniční.', 'Nádraží musí být dost dlouhé: vagón zabere asi ' + len(15) + ' pole. Jinak vlak uveze jen tolik vagónů, kolik se vejde.', 'Když <b>zbouráš zastávku nebo nádraží</b> na trase, vozidlo bez dvou zastávek se vrátí do depa. Postav zastávku znovu na stejném místě a trasa se obnoví, nebo nastav novou.', 'Vlak do kopce zpomaluje tím víc, čím je těžší.', 'Jezdí-li na trati víc vlaků, postav <b>Semafor</b>, jinak se srazí. Viz kapitola Semafory.', 'Elektrické lokomotivy potřebují <b>Trolej</b> a proud. Viz kapitola Elektřina.', 'Za zbourané koleje dostaneš peníze (' + kc(-DEMOLISH_COST.rail) + ' za pole), i když je firma v mínusu.']) +
     table(['Lokomotiva', 'Prodej', 'Vagónů'], LOCOS.map(l => [l.name, l.year + (l.to ? '–' + l.to : ' a dál'), l.power])) +
     '<p><b>Vagóny:</b> ' + wagonsOn().map(w => w.icon + ' ' + w.name.replace(/^Vagón na /, '') + ' (' + w.cap + ')').join(', ') + '. V závorce je, kolik uvezou.</p>'; } },
+
+  { id: 'maglev', menu: 'rails', icon: '🧲', title: 'Maglev', html: () =>
+    '<p>Od roku <b>' + MAG_YEAR + '</b>. Vlak se vznáší nad betonovým žlabem a jede zhruba dvakrát rychleji než nejrychlejší lokomotiva. Žlab i vlak jsou drahé.</p>' +
+    ol(['<b>🚆 Železnice → 🧲 Maglev:</b> táhni rovně (' + kc(COST.mag) + ' za pole a k tomu cena koleje). Tahem přes hotovou kolej, nádraží, depo nebo most je přestavíš.', 'Postav <b>Nádraží</b> a <b>Železniční depo</b> jako obvykle. Co postavíš u žlabu, přidá se k maglevu samo.', 'V depu na žlabu kup <b>Maglev „Blesk“</b> a pošli ho na trasu.']) +
+    ul(['Veze jen <b>cestující a poštu</b>.', 'S obyčejnou kolejí se žlab <b>nespojí</b>. Po žlabu jezdí jen maglev.', 'Trolej ani měnírnu nepotřebuje.', '<b>Silnici úrovňově nekřižuje</b>, žádné přejezdy. Použij most nebo tunel.', 'Tah Maglevem po hotovém žlabu ho odstraní a zůstane obyčejná kolej.']) },
 
   { id: 'signals', icon: '🚦', title: 'Semafory', html: () =>
     '<p>Bez semaforů se vlaky na jedné koleji <b>srazí</b> a platíš pokutu ' + kc(COST.crash) + '. Začni blokovým semaforem, na většinu tratí stačí.</p>' +

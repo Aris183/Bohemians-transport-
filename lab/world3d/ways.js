@@ -119,11 +119,22 @@ function bank(b, p, tone, open) {
 function openEnd(x, y, q, arms) {
   const u = Math.round((q[0] / M - x - 0.5) * 2), v = Math.round((q[2] / M - y - 0.5) * 2); return !u && !v ? arms < 2 : !(u && v) && !railJoined(x, y, u, v);
 }
+// Žlab maglevu: betonové dno a po stranách dvě zídky s tmavým pásem cívek. Kopíruje čáry koleje, takže má stejné oblouky a násep.
+function trough(b, p) {
+  const along = (off, w, y0, h, rgb) => { b.sec = FINE; let a = -1; const P = p.map(q => [q[0] + q[3] * off, q[1] + y0 + (q[off < 0 ? 5 : 6] || 0) * Math.abs(off), q[2] + q[4] * off, q[3], q[4]]);
+    for (const q of P) { const i = b.n; for (const [d, up, nx, ny] of [[-w, 0, -1, 0], [-w, h, -1, 0], [-w, h, 0, 1], [w, h, 0, 1], [w, h, 1, 0], [w, 0, 1, 0]]) b.v(q[0] + q[3] * d, q[1] + up, q[2] + q[4] * d, nx * q[3], ny, nx * q[4], ...rgb, 0, 0, 0);
+      if (a >= 0) for (const j of [0, 2, 4]) { b.tri(a + j, i + j, i + j + 1); b.tri(a + j, i + j + 1, a + j + 1); b.tri(a + j, i + j + 1, i + j); b.tri(a + j, a + j + 1, i + j + 1); } a = i; } };   // obě strany ploch: směr čáry koleje není vždy stejný
+  along(0, TRACK_W * 0.84, 0, 0.24, [172, 174, 176]);
+  for (const s of [-1, 1]) { along(s * TRACK_W * 0.9, 0.2, 0, 0.85, [208, 210, 212]); along(s * (TRACK_W * 0.9 - 0.24), 0.05, 0.4, 0.22, [52, 90, 140]); }
+  along(0, 0.22, 0.24, 0.03, [96, 100, 106]);
+  b.sec = BASE;
+}
 export function rail(b, x, y) {
   if (!state.rail[y][x]) return; const cross = !!state.road[y][x] && !state.bld[y][x]; b.sec = BASE;
   const slope = (state.dg[y][x] || isRamp(x, y)) && !cross; let tone = null; if (slope) cornerColor(x, y, tone = [0, 0, 0]); const arms = slope ? trackAt(x, y).dirs.length : 0;
   for (const p of trackLines(x, y)) {
     if (slope) bank(b, p, tone, [p[0], p[p.length - 1]].map(q => openEnd(x, y, q, arms)));
+    if (state.mag[y][x]) { trough(b, p); continue; }
     if (cross) { const ends = p.length === 2 ? [[0, 0.15], [0.85, 1]] : []; for (const [s, t] of ends) { const q = f => [p[0][0] + (p[1][0] - p[0][0]) * f, p[0][1] + (p[1][1] - p[0][1]) * f, p[0][2] + (p[1][2] - p[0][2]) * f, p[0][3], p[0][4]]; b.strip([q(s), q(t)], TRACK_W, WHITE, LAY.track, s * 2); } }
     else b.strip(p, TRACK_W, WHITE, LAY.track);
     rails(b, p, cross ? -0.02 : 0);

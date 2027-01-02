@@ -171,6 +171,8 @@ export const VEHICLES = [
     info: { maker: 'Škoda Transportation', country: 'Česko', made: '2008–2011', units: 20, verified: true, source: 'cs.wikipedia.org (22. 12. 2026)', text: 'Třísystémová elektrická lokomotiva Českých drah (tovární typ 109E1) s nejvyšší rychlostí 200 km/h; při zkouškách dosáhla 220 km/h. Vyrobeno 20 kusů.' } },
   { id: 'loco_12', legacyId: 12, drive: 'electric', power: 18, run: 2.7, name: 'Řada 383 (Siemens Vectron)', kind: 'loco', from: 2016, to: null, speed: 0.33, cap: 0, cost: 135000, art: null,
     info: { maker: 'Siemens', country: 'Německo', made: 'od 2010', units: null, verified: false, source: 'cs.wikipedia.org (nasazení v Česku od roku 2016), výkon a cena ve hře jsou odhad', text: 'Moderní univerzální elektrická lokomotiva, která jezdí po celé Evropě. Tahá osobní i těžké nákladní vlaky.' } },
+  { id: 'loco_13', legacyId: 13, drive: 'maglev', power: 20, run: 4, name: 'Maglev „Blesk“', kind: 'loco', from: 2027, to: null, speed: 0.66, cap: 0, cost: 420000, art: null,
+    info: { maker: 'vymyšlený stroj', country: 'Česko', made: 'zítřek', units: null, verified: false, source: 'vymyšlený vůz budoucnosti', text: 'Vlak, který se vznáší nad žlabem. Jezdí jen po trati maglev a uveze jen cestující a poštu.' } },
 ];
 
 // Budovy (zatím jen data, města se jimi neřídí). from = od kdy existuje, buildFrom = od kdy se staví, legacyType = číslo typu domu v dnešní hře (HOUSE_NAMES), pop = obyvatel.

@@ -199,7 +199,9 @@ export function stopAxis(x, y) {
 // Šikmé koleje (45°): state.dg[y][x] je maska spojů do čtyř diagonálních sousedů (bit i = DG[i]); pole jen s šikmou kolejí má rail === 2 (s rovnými sousedy se nespojuje).
 export const DG = [[1, 1], [1, -1], [-1, -1], [-1, 1]];
 export const dgBit = (dx, dy) => DG.findIndex(d => d[0] === dx && d[1] === dy);
-export const dgLinks = (x, y) => { const m = state.dg[y][x]; return m ? DG.filter((d, i) => m & (1 << i)) : []; };
+export const dgLinks = (x, y) => { const m = state.dg[y][x]; return m ? DG.filter((d, i) => m & (1 << i) && isMag(x, y) === isMag(x + d[0], y + d[1])) : []; };
+// Maglev (mag.js): žlab je kolej s příznakem. S obyčejnou kolejí se nespojí.
+export const isMag = (x, y) => !!(state.mag[y] && state.mag[y][x]);
 export const axisRail = (x, y) => state.rail[y][x] === 1;   // kolej, která se spojuje s rovnými sousedy
 export const isRailPassable = (x, y) => state.rail[y][x] || isRailBridge(state.bridge[y][x]) || state.tunnel[y][x] > 2 || isRailBld(state.bld[y][x]) || (state.deep !== null && layer(true, x, y) > 0);
 // Trolej: state.wire[y][x] = 1 (jen na polích, po kterých jezdí vlaky). Železniční depo se bere jako elektrifikované vždy.
@@ -218,7 +220,7 @@ export function isCut(x, y, dx, dy, road) { const r = state.cut[dy < 0 ? y - 1 :
 // Spojuje se kolej na poli (x, y) rovně se sousedem (dx, dy)? Jediné místo s tímto pravidlem: ptá se hledání cest, semafory, kreslení i stavba. lane = osa pole (x, y), když ji volající už zná.
 export function railJoined(x, y, dx, dy, lane = railLaneAxis(x, y)) {
   const a = x + dx, b = y + dy;
-  if (!inMap(a, b) || !isRailPassable(a, b) || !isRailPassable(x, y) || state.rail[b][a] === 2 || state.rail[y][x] === 2 || isCut(x, y, dx, dy)) return false;
+  if (!inMap(a, b) || !isRailPassable(a, b) || !isRailPassable(x, y) || state.rail[b][a] === 2 || state.rail[y][x] === 2 || isCut(x, y, dx, dy) || isMag(x, y) !== isMag(a, b)) return false;
   if (state.rivals && state.rivals.rails && railOwner(x, y) !== railOwner(a, b)) return false;   // koleje dvou firem se nespojí (owner.js)
   const ax = dx ? 'x' : 'y'; if (lane && lane !== ax) return false;   // na most, do tunelu, na nádraží a na svah jen po jejich ose
   const other = railLaneAxis(a, b); if (other && other !== ax) return false; if (state.deep && split(true, x, y, a, b)) return false;

@@ -316,7 +316,7 @@ function trainCar(it) {
   ellipse(sp[0], sp[1] + 1 - gz, 12, 4.5, 'rgba(0,0,0,.25)');
   ctx.save(); ctx.translate(0, -gz);
   let spec;
-  if (loco) { const l = locoOf(k); spec = { kind: l.kind, id: l.id, lenM: LOCO_M[l.kind] || LOCO_M.steam, running: k.v > 0 || k.broken > 0, now }; }
+  if (loco) { const l = locoOf(k); spec = { kind: l.kind === 'maglev' ? 'electric' : l.kind, id: l.id, lenM: LOCO_M[l.kind] || LOCO_M.steam, running: k.v > 0 || k.broken > 0, now }; }
   else {
     const wg = (k.wagons || [])[it.i - 1] || { cargo: 'wood', load: 0 }, cap = (WAGONS.find(w => w.cargo === wg.cargo) || WAGONS[0]).cap;
     const look = wg.cargo === 'wood' ? Object.assign({ log: 1 }, cargoLook(wg)) : cargoLook(wg);

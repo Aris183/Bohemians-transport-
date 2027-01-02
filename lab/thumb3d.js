@@ -9,7 +9,7 @@ import { airModel } from './world3d/aircraft.js';
 import { compile } from './world3d/model.js';
 import { boatModel } from '../src/ship3d.js';
 import { bodyTest, liveryColor } from './models/livery.js';
-import { dinghyModel } from '../src/cabcars.js';
+import { dinghyModel, maglevLoco } from '../src/cabcars.js';
 import { BOATS } from '../src/cars.js';
 import { CARGO } from '../src/config.js';
 
@@ -37,7 +37,7 @@ function blades(g, spin) {
 function shape(key) {
   const [id, cargo] = key.slice(1).split('.'), look = CARGO[cargo || id] || CARGO.wood;
   switch (key[0]) {
-    case 'L': return ofGroup(LOCO_MODELS[id]().group);
+    case 'L': return LOCO_MODELS[id] ? ofGroup(LOCO_MODELS[id]().group) : ofParts(maglevLoco());
     case 'W': return ofGroup(buildWagon(id, 1, look).group);
     case 'T': return ofGroup(buildTruck(id, cargo, cargo === 'mail' ? 0 : 1, look).group);
     case 'B': return ofGroup(buildBus(id).group);

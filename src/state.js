@@ -3,7 +3,7 @@ import { START_MONEY, START_YEAR, STEAM_END } from './config.js';
 
 export const state = {
   // mapa (pole [y][x]); bld = kód budovy, org = levý horní roh budovy, bw = dřevo v lesní těžbě
-  map: [], stock: [], bld: [], org: [], bw: [], road: [], rail: [], dg: [], cut: [], way: [], wire: [], pline: [], bridge: [], tunnel: [],
+  map: [], stock: [], bld: [], org: [], bw: [], road: [], rail: [], dg: [], cut: [], way: [], mag: [], wire: [], pline: [], bridge: [], tunnel: [],
   deep: null,   // tunel pod silnicí, kolejí nebo domem: { číslo pole: hodnota jako v mřížce tunnel } (deep.js); null = žádný
   // cut = přerušené spoje kolejí: bit 1 = není spojeno s východním sousedem, bit 2 = s jižním (raillinks.js)
   fnd: [],    // základ pod stavbou na svahu: 0 = žádný, jinak výška plochy + 1 (platí jen, dokud na poli něco stojí)
