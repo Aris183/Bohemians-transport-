@@ -23,7 +23,6 @@ const { chromium } = require('playwright'); const OUT = process.argv[2], bad = [
   ok(d.all === 10 && d.in >= 9, 'deset úkolů, na mapě aspoň devět', [d.all, d.in]); ok(d.news.includes('První dálnice') && d.first.includes('jizni'), 'zprávy a první úkoly', [d.news, d.first]);
   ok(d.jizni[0] && d.jizni[1], 'materiál do Prahy splní úkol', d.jizni); ok(!d.texts.length, 'zadání jsou celá a krátká', d.texts); ok(d.save[0] === null && d.save[1], 'uložení a načtení', d.save); ok(d.end[0] && d.end[1] === 'tatra_613', 'konec kapitoly', d.end);
   await p.waitForSelector('.front'); await p.waitForTimeout(600); await shot('konec'); ok(await fits(), 'závěr se vejde');
-  const car = await p.evaluate(async () => { const { CAR_MODELS } = await import('/lab/models/cars3d.js'), T = await import('/lab/vendor/three.min.js'), g = CAR_MODELS.tatra_613.make(), q = new T.Box3().setFromObject(g.isObject3D ? g : new T.Mesh(g)); return [q.max.x - q.min.x, q.max.y, q.max.z - q.min.z].map(n => +n.toFixed(2)); }).catch(e => String(e.message).slice(0, 200));
-  console.log('Tatra 613 rozměry', JSON.stringify(car)); ok(!bad.some(q => q.startsWith('chyba:')), 'bez chyb v konzoli', bad.filter(q => q.startsWith('chyba:')));
+  ok(!bad.some(q => q.startsWith('chyba:')), 'bez chyb v konzoli', bad.filter(q => q.startsWith('chyba:')));
   await b.close(); console.log(bad.length ? 'CHYBA: ' + bad.join(' | ') : 'OK: kapitola 4'); process.exit(bad.length ? 1 : 0);
 })().catch(e => { console.log('CHYBA', e.message.slice(0, 500)); process.exit(1); });

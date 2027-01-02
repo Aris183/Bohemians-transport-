@@ -141,8 +141,8 @@ function showStory() {
   const done = played(), open = k => k === '1' || lab() || done.includes(+k - 1) || done.includes(+k);
   show('Příběh', [
     ...PERIODS.map(([k, years, name, text]) => [(open(k) ? '' : '🔒 ') + years + ' &nbsp;' + name + '<small>' + (open(k) ? text : 'Odemkne se, až dohraješ předchozí období.') + '</small>', () => go3d('nova&pribeh&' + new URLSearchParams({ kapitola: k, terrain: 'csr2', diff: 'easy', towns: 'mid', industry: 'mid', rivals: 'off' })), !open(k), k === '1' ? 'main' : '']),
-    ['‹ Zpět', () => showNewGame(), false, 'quiet'],
-  ], 'Celé Československo. Období na sebe navazují, dohrané můžeš příště přeskočit.');
+    ['‹ Zpět', () => showNewGame(), false, 'quiet full'],
+  ], 'Celé Československo. Období na sebe navazují, dohrané můžeš příště přeskočit.', true);
 }
 let stressN = 0;   // kolik vozidel v zátěžové zkoušce (0 = obyčejný Testovací svět)
 function showTestWorld() {
