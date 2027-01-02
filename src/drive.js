@@ -92,6 +92,7 @@ function jammed(k, x, y, hd) {
 // Kdo stojí uvnitř dvora podniku nebo v lese (pole, kam se dá zajet jen díky tvarům), smí se odtamtud dostat i přes sousední taková pole.
 export const inYard = (x, y) => { const r = inMap(x, y) && solid(x, y); return (r === 'budova' || r === 'stromy') && !!shaped(x, y); };
 export const over = (x, y) => inYard(x, y) ? null : solid(x, y);
+export const inWall = k => jammed(k, k.x, k.y, k.drive.hd).d;   // jak hluboko je auto ve zdi (0 = není; pro testy)
 const platform = (x, y) => state.bld[y][x] === B.RSTOP;
 const onTrack = (x, y) => inMap(x, y) && (!!state.rail[y][x] || platform(x, y));   // pole, po kterém jezdí vlaky
 // Proč se na pole vůbec nedá vjet (null = dá).
