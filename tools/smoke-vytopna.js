@@ -19,7 +19,7 @@ const { chromium } = require('playwright'); const OUT = process.env.OUT || '';
     state.bld[y][x - 1] = C.B.HOUSE; state.org[y][x - 1] = { x: x - 1, y };
     B.startGhost('railDepot', { x, y }); state.ghost.face = 0; B.confirmGhost(); const s = state.depots.find(q => q.x === x && q.y === y), short = !s && !shed();
     state.bld[y][x - 1] = 0; state.org[y][x - 1] = null; if (s) B.razeBuilding(x, y);
-    B.startGhost('railDepot', { x, y }); state.ghost.face = 0; B.confirmGhost(); SVET.rig.look(x - 1, y, 34, 2.35, 0.45, true); SVET.world.flush && SVET.world.flush(); for (let i = 0; i < 12; i++) SVET.rig.step(0.3);
+    B.startGhost('railDepot', { x, y }); state.ghost.face = 0; B.confirmGhost(); SVET.rig.look(x - 1, y, 60, 2.2, 0.5, true); SVET.world.flush && SVET.world.flush(); for (let i = 0; i < 12; i++) SVET.rig.step(0.3);
     // depo soupeře vedle trati: rovná trať a na ní odbočka
     const R = await import('/src/rivalrail.js');
     const room = (x0, y0) => { for (let j = -3; j <= 3; j++) for (let i = 0; i <= 14; i++) if (!free(x0 + i, y0 + j) || W.tileBase(x0 + i, y0 + j) !== W.tileBase(x0, y0)) return false; return true; };
