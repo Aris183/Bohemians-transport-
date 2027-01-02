@@ -625,7 +625,7 @@ const clamp = (v, s, n = N) => Math.max(0, Math.min(n - s, v));
 // Vrata nového depa: ke sousední silnici (koleji), jinak směrem +y.
 function autoFace(mode, x, y) {
   const ok = (a, c) => inMap(a, c) && (mode === 'railDepot' ? state.rail[c][a] === 1 || isRailBridge(state.bridge[c][a]) : state.road[c][a] || (state.bridge[c][a] && !isRailBridge(state.bridge[c][a])));
-  const doors = DOORS.map(([dx, dy]) => ok(x + dx, y + dy));
+  const doors = DOORS.map(([dx, dy]) => !!ok(x + dx, y + dy));
   if (mode === 'railDepot' && inMap(x, y)) {   // vlaková hala potřebuje za sebou místo: vyber stranu, kde ho má
     const room = DOORS.map((_, i) => !!shedRoom(x, y, i, topOf(x, y))), best = room.findIndex((r, i) => r && doors[i]); if (best >= 0) return best;
     if (!doors.includes(true) && room.includes(true)) return room.indexOf(true);
