@@ -147,3 +147,20 @@ body:has(#nv[style*=flex]) #slow { display: none; }   /* nezakryje tlačítko Po
 #hint .i { pointer-events: auto; min-height: 44px; width: 44px; margin: -8px -12px -8px 4px; padding: 0; border: 0; background: none; color: #ffd76a; font-size: 18px; vertical-align: middle; }
 @media (orientation: landscape) { body:has(#nv[style*=flex]) #hint { left: calc(70px + env(safe-area-inset-left)); right: auto; width: 340px; max-width: none; transform: none; } .vyuka:has(#nv[style*=flex]) #hint { display: none; } }
 #hint.off .i { pointer-events: none; }
+
+/* Garáž v sídle (garage3d.js): hala na celé obrazovce, ovládání hry je mezitím schované */
+body.ingarage > :not(#garaz3d):not(#v):not(#rotate) { visibility: hidden; }
+#garaz3d { position: fixed; inset: 0; z-index: 40; color: #f3ecd9; }
+#garaz3d[hidden] { display: none; }
+#garaz3d .garea { position: absolute; inset: 0; touch-action: none; }
+#garaz3d .gtop { position: absolute; left: 8px; right: 8px; top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; pointer-events: none; }
+#garaz3d .gtop > * { pointer-events: auto; }
+#garaz3d .gtop span, #garaz3d .gcard3 { background: rgba(22, 30, 27, .88); border-radius: 12px; padding: 8px 12px; }
+#garaz3d button { font: inherit; color: #f3ecd9; background: rgba(38, 52, 47, .95); border: 1px solid #55685f; border-radius: 10px; min-height: 40px; padding: 4px 12px; cursor: pointer; flex: 0 0 auto; width: auto; margin: 0; }
+#garaz3d button.ok { background: #2f6b45; }
+#garaz3d button.on { border-color: #ffd34d; }
+#garaz3d .gcard3 { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); width: max-content; max-width: min(640px, calc(100% - 16px)); max-height: 62%; overflow: auto; text-align: center; box-sizing: border-box; }
+#garaz3d .grow, #garaz3d .gpaint { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+#garaz3d .gpaint button { width: 40px; padding: 0; }
+#garaz3d .ginfo { max-width: 520px; margin-top: 6px; }
+#garaz3d .gmsg { color: #ffd34d; }

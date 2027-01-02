@@ -15,7 +15,7 @@ export const editingFirm = () => edit;   // při psaní názvu se panel nesmí s
 export const closeFirmEdit = () => { edit = false; err = ''; gar = who = false; };
 const emblem = (size, logo = state.firm.logo, color = firmColor()) => { const cv = paintEmblem(document.createElement('canvas'), logo, color, size); cv.className = 'flogo'; cv.style.width = cv.style.height = size + 'px'; return cv; };
 // ui = { h, btn, say, refresh, build (zapne stavbu sídla), show (ukáže sídlo na mapě; jen v okně Společnost) }
-export function showFirm(p, { h, btn, say, refresh, build, show, drive, preview }) {
+export function showFirm(p, { h, btn, say, refresh, build, show, drive, preview, hall }) {
   if (who && state.firm.hq && preview) return showHero(p, { h, btn, refresh, preview, back: () => { who = false; refresh(); } });
   if (gar && state.firm.hq && drive) return showGarage(p, { h, btn, say, refresh, drive, back: () => { gar = false; refresh(); } });
   const top = h('div', '', 'full firmh'), face = btn('', () => { if (preview && state.firm.hq) { who = true; edit = false; refresh(); } }, 'face'), box = h('div', '', 'fbox'), row1 = h('div', '', 'frow'), t = h('b', ''), pen = btn('✏️', () => { edit = !edit; err = ''; refresh(); }, 'pen' + (edit ? ' on' : ''));
@@ -31,7 +31,7 @@ export function showFirm(p, { h, btn, say, refresh, build, show, drive, preview 
   }
   const l = h('div', firmLines().join('<br>'), 'flin'); l.id = 'bl'; box.appendChild(l); const act = h('div', '', 'full fact'), add = (...a) => act.appendChild(btn(...a)); p.appendChild(act);
   if (!state.firm.hq) add('🏢 Postavit sídlo (zdarma)', build, 'ok'); act.id = state.firm.hq ? '' : 'nohq';
-  if (state.firm.hq && drive) add('🚗 Garáž (' + (ownCars().length + ownBoats().length) + ')', () => { gar = true; edit = false; refresh(); }, 'ok');
+  if (state.firm.hq && drive) add('🚗 Garáž (' + (ownCars().length + ownBoats().length) + ')', () => { edit = false; if (!hall) { gar = true; return refresh(); } hall(id => { const e = drive(id); if (e) say(e); }, () => { gar = true; refresh(); }); }, 'ok');
   if (state.firm.hq && preview) add('🧔 Můj panáček', () => { who = true; edit = false; refresh(); }, 'ok');
   if (state.firm.hq && show) add('📍 Sídlo', show);
   if (state.firm.hq) add('🏢 Přestěhovat (' + hqCost().toLocaleString('cs-CZ') + ' ' + czk() + ')', build);
