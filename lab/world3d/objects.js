@@ -84,12 +84,12 @@ function heliport(b, st) {
   b.kind = KIND.stations; heliportParts().forEach(([dx, dy, md, turn], i) => b.model(once('hp' + i, () => compile(md, { kind: 'plant' })), X(dx), g, Y(dy), turn || 0));
   const px = X(1.9), pz = Y(0.86); b.beam(px, g, pz, px, g + 5.2, pz, 0.14, '#d8dade'); for (let i = 0; i < 4; i++) b.beam(px + i * 0.6, g + 5 - i * 0.12, pz, px + (i + 1) * 0.6, g + 4.88 - i * 0.12, pz, 0.62 - i * 0.1, i % 2 ? '#f2f2ea' : '#e0562e');
 }
-const stopMd = (pax, col) => { const own = signKey(yearOf(state.day, state.startYear), col); return once('st' + pax + own, () => compile(stopModel(pax, own), { kind: 'plant', lay: f => f.n[2] > 0.9 ? LAY.concrete : LAY.plain })); }, depotMd = (rail, col) => once('dp' + rail + (col || ''), () => compile(depotModel(rail, col), { kind: 'house' }));   // col = barva firmy: hlava označníku, pruh nad vraty
+const stopMd = (pax, col) => { const own = signKey(yearOf(state.day, state.startYear), col); return once('st' + pax + own, () => compile(stopModel(pax, own), { kind: 'plant', lay: f => f.n[2] > 0.9 ? LAY.concrete : LAY.plain })); }, depotMd = (rail, col, long) => once('dp' + rail + (col || '') + (long ? 'L' : ''), () => compile(depotModel(rail, col, long), { kind: 'house' }));   // col = barva firmy: hlava označníku, pruh nad vraty
 // Zastávka u cesty míří k silnici a ostrůvek má na opačné straně. Vede-li i tam silnice nebo další pole zastávky, dostane ostrůvek první stranu, kterou se neprojíždí.
 const bayAng = (x, y) => { const arms = roadArms(x, y), has = ([p, q]) => arms.some(a => a[0] === p && a[1] === q); let d = arms[0] || [0, 1]; if (has([-d[0], -d[1]])) d = [[d[1], d[0]], [-d[1], -d[0]]].find(q => !has([-q[0], -q[1]])) || d; return Math.atan2(d[0], -d[1]); };
 // Tvar náhledu stavby (place.js): [model, natočení] pro zastávku a depo, ostatní jen zvýrazněná pole.
 export function ghostModels(g, plan) {
-  if (g.face >= 0) return [[depotMd(g.mode === 'railDepot'), Math.atan2(...[[0, 1], [1, 0], [0, -1], [-1, 0]][g.face])]];
+  if (g.face >= 0) return [[depotMd(g.mode === 'railDepot', undefined, plan.long), Math.atan2(...[[0, 1], [1, 0], [0, -1], [-1, 0]][g.face])]];
   if (g.mode === 'subst' || g.mode === 'exportSub') return [[substModel(), 0]]; if (RENEW[g.mode]) return [[rotorless(g.mode), g.mode === 'wind' ? 0.6 : 0]];
   if (!plan.kind || g.size > 1) return []; const m = stopMd(plan.kind === 'pax'), a = plan.axis === 'y' ? Q : 0; return plan.code === B.STOP ? [[m, a], [m, a + Math.PI]] : [[m, bayAng(g.x, g.y)]];
 }
@@ -125,7 +125,7 @@ export function objects(b, x0, y0, x1, y1) {   // b.kind = druh pro průhlednost
   for (const s of state.stations) if (here(s)) { if (!s.air && !s.heli && !s.rail) outlined(b, s, s.size || 1, s.sizeH); station(b, s); b.kind = KIND.stations; }
   for (const s of state.stations) if (s.more) for (const q of s.more) if (here(q)) { outlined(b, q, 1); station(b, { ...s, x: q.x, y: q.y, axis: q.axis, more: null }); b.kind = KIND.stations; }   // další pole rozšířené zastávky
   for (const d of state.depots) if (d.yard && here(d)) { b.kind = KIND.stations; outlined(b, d, 2); slip(b, d); }
-  for (const d of state.depots) if (!d.air && !d.heli && !d.port && here(d)) { const f = [[1, 0], [0, 1], [-1, 0], [0, -1]][d.face >= 0 ? d.face : 1]; b.kind = 0; stub(b, d.x, d.y, d.face, d.rail); b.kind = KIND.stations; outlined(b, d); b.model(depotMd(!!d.rail, coColor(d.co) || firmColor()), (d.x + 0.5) * M, groundY(d.x + 0.5, d.y + 0.5), (d.y + 0.5) * M, angOf(...f)); }
+  for (const d of state.depots) if (!d.air && !d.heli && !d.port && here(d)) { const f = [[1, 0], [0, 1], [-1, 0], [0, -1]][d.face >= 0 ? d.face : 1]; b.kind = 0; stub(b, d.x, d.y, d.face, d.rail); b.kind = KIND.stations; outlined(b, d); b.model(depotMd(!!d.rail, coColor(d.co) || firmColor(), d.long), (d.x + 0.5) * M, groundY(d.x + 0.5, d.y + 0.5), (d.y + 0.5) * M, angOf(...f)); }
   b.kind = KIND.power; for (const s of state.subs) if (here(s)) outlined(b, s), b.model(substModel(), (s.x + 0.5) * M, groundY(s.x + 0.5, s.y + 0.5), (s.y + 0.5) * M, 0);
   for (const s of state.exports) if (here(s)) { outlined(b, s); const d = exportOut(s.x, s.y) || [1, 0]; b.model(substModel(), (s.x + 0.5) * M, groundY(s.x + 0.5, s.y + 0.5), (s.y + 0.5) * M, angOf(...d)); }
   for (const r of state.renew) if (here(r)) { outlined(b, r); const z = SIZE[RENEW[r.kind].code] / 2; b.model(rotorless(r.kind), (r.x + z) * M, groundY(r.x + z, r.y + z), (r.y + z) * M, r.kind === 'wind' ? 0.6 : 0); }

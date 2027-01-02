@@ -87,16 +87,19 @@ function check(path, over) {
   return { ok: true, cost };
 }
 // Celý plán linky mezi konci a a b (placeOf), nebo null. Každé yield = jeden pokus: firma hledá po jednom za den, ať se hra nezasekne.
-function* hunt(a, b, len) {
+function* hunt(a, b, len) {   // nejdřív s depem v ose za nádražím, když to nejde, s depem vedle trati na odbočce
+  return (yield* huntOne(a, b, len, false)) || (yield* huntOne(a, b, len, true));
+}
+function* huntOne(a, b, len, side) {
   yield null;
-  let A = sites(a, len, 2, b), B = sites(b, len, 0, a); const avoid = new Map();
+  let A = sites(a, len, side ? 0 : 4, b), B = sites(b, len, 0, a); const avoid = new Map();
   for (let n = 0; n < RAIL.tries; n++) {
     if (n) yield null;
     const r = A.length && B.length && search(A, B, avoid); if (!r) return null; const s = r.a, [i, j] = D8[s.d], path = [{ x: s.x, y: s.y }, ...r.path.map(({ x, y }) => ({ x, y }))], mid = path.slice(1, -1); if (path.length < 12) return null;
-    const yard = [Math.min(s.box[0], s.x - i * (len + 1)), Math.min(s.box[1], s.y - j * (len + 1)), Math.max(s.box[2], s.x - i * (len + 1)), Math.max(s.box[3], s.y - j * (len + 1))];   // nádraží i s depem
+    const deep = side ? -1 : 3, yard = [Math.min(s.box[0], s.x - i * (len + deep)), Math.min(s.box[1], s.y - j * (len + deep)), Math.max(s.box[2], s.x - i * (len + deep)), Math.max(s.box[3], s.y - j * (len + deep))];   // nádraží i s depem
     if (mid.some(t => inBox(yard, t.x, t.y))) { A = A.filter(q => q !== s); continue; } if (mid.some(t => inBox(r.b.box, t.x, t.y)) || !(yard[0] > r.b.box[2] || yard[2] < r.b.box[0] || yard[1] > r.b.box[3] || yard[3] < r.b.box[1])) { B = B.filter(q => q !== r.b); continue; }   // trať by vedla přes vlastní nádraží
     const p = check(path, r.over);
-    if (p.ok) { const g = { x: s.x - i * len, y: s.y - j * len }; return { a: s.box, b: r.b.box, d: [g.x - i, g.y - j, [0, 1, 2, 3].find(k => D8[k * 2][0] === i && D8[k * 2][1] === j)], g: [g.x, g.y], s: [s.x - i * (len - 1), s.y - j * (len - 1)], way: path.flatMap(q => [q.x, q.y]), cost: p.cost + 2 * len * (COST.railStation + COST.rail) + COST.railDepot, over: r.over }; }
+    if (p.ok) { const g = { x: s.x - i * len, y: s.y - j * len }; return { a: s.box, b: r.b.box, d: side ? null : [g.x - i, g.y - j, [0, 1, 2, 3].find(k => D8[k * 2][0] === i && D8[k * 2][1] === j)], side, g: [g.x, g.y], s: [s.x - i * (len - 1), s.y - j * (len - 1)], way: path.flatMap(q => [q.x, q.y]), cost: p.cost + 2 * len * (COST.railStation + COST.rail) + COST.railDepot, over: r.over }; }
     for (let q = Math.max(1, p.stop - 3); q <= Math.min(path.length - 2, p.stop + 4); q++) { const t = path[q]; avoid.set(key(t.x, t.y), (avoid.get(key(t.x, t.y)) || 0) + 6); }
   }
   return null;
@@ -107,9 +110,27 @@ export function planRail(a, b, len) { const g = hunt(a, b, len); for (;;) { cons
 // ---- stavba ----
 const hunts = new WeakMap();   // rozdělané hledání tras; neukládá se, po načtení hry začne znovu
 const inBox = (b, x, y) => x >= b[0] && y >= b[1] && x <= b[2] && y <= b[3];
-const depotAt = p => state.depots.find(d => d.rail && d.x === p.d[0] && d.y === p.d[1] && d.co === state.asCo);
+const depotAt = p => p.d && state.depots.find(d => d.rail && d.x === p.d[0] && d.y === p.d[1] && d.co === state.asCo);
 const pathOf = p => { const l = []; for (let i = 0; i < p.way.length; i += 2) l.push({ x: p.way[i], y: p.way[i + 1] }); return l; };
-export const railDepotOf = (f, l) => (l.plan && state.depots.find(d => d.rail && d.co === f.id && d.x === l.plan.d[0] && d.y === l.plan.d[1])) || null;
+export const railDepotOf = (f, l) => (l.plan && l.plan.d && state.depots.find(d => d.rail && d.co === f.id && d.x === l.plan.d[0] && d.y === l.plan.d[1])) || null;
+// Depo vedle trati: za rovným kusem trati odbočka o dvě pole stranou a na jejím konci depo s halou. Vrací false, když se nikam nevejde.
+export function sideDepot(p) {
+  const path = pathOf(p);
+  for (let k = 1; k < path.length - 1; k++) {
+    const t = path[k], i = t.x - path[k - 1].x, j = t.y - path[k - 1].y; if (Math.abs(i) + Math.abs(j) !== 1 || path[k + 1].x !== t.x + i || path[k + 1].y !== t.y + j || !isFlat(t.x, t.y) || !state.rail[t.y][t.x] || state.road[t.y][t.x] || state.bridge[t.y][t.x]) continue;
+    const L = tileBase(t.x, t.y), ok = q => lawn(q.x, q.y) && tileBase(q.x, q.y) === L;
+    for (const [m, n] of [[-j, i], [j, -i]]) {
+      const at = (f, s) => ({ x: t.x + i * f + m * s, y: t.y + j * f + n * s }), q1 = at(1, 1), q2 = at(2, 2), q3 = at(3, 2), d = at(4, 2);
+      if (![q1, q2, q3, d, at(5, 2), at(6, 2)].every(ok) || !diagFits(q1.x, q1.y) || !diagFits(q2.x, q2.y)) continue;
+      if (state.money < (COST.railDepot + 6 * COST.rail) * 1.3) return 'wait';
+      if (layTrack([path[k - 1], t, q1, q2, q3], 4) !== 'ok') continue;
+      const face = [0, 1, 2, 3].find(f => D8[f * 2][0] === -i && D8[f * 2][1] === -j), had = state.depots.length; startGhost('railDepot', d); state.ghost.face = face; confirmGhost(); state.ghost = null; state.mode = null;
+      if (state.depots.length > had) { p.d = [d.x, d.y, face]; p.spur = [q1, q2, q3].flatMap(q => [q.x, q.y]); return true; }
+      [q3, q2, q1].forEach(q => razeRail(q.x, q.y));
+    }
+  }
+  return false;
+}
 // Dojede vlak z depa do obou nádraží?
 export function railWhole(f, l) { const p = l.plan, d = railDepotOf(f, l); return !!d && [p.a, p.b].every(b => state.stations.some(s => s.rail && s.co === f.id && s.x === b[0] && s.y === b[1]) && !!bfs(d.x, d.y, (x, y) => inBox(b, x, y), true)); }
 // Jeden den stavby, vrací totéž co work v rivalbuild.js. S = f.stops, ka a kb = klíče konců.
@@ -119,9 +140,9 @@ export function workRail(f, l, S, ka, kb) {
   }
   const p = l.plan;
   for (const [k, b] of [[ka, p.a], [kb, p.b]]) if (!stop(S[k])) { if (state.money < l.len * (COST.railStation + COST.rail) * 1.3) return 'wait'; const n = state.stations.length; commitLine('railStation', { x: b[0], y: b[1] }, { x: b[2], y: b[3] }); if (state.stations.length === n) return 'bad'; S[k] = state.stations[n].id; return 'ok'; }
-  if (!depotAt(p)) {
+  if (!p.side && !depotAt(p)) {
     if (state.money < COST.railDepot * 1.3) return 'wait'; const n = state.depots.length, o = { x: p.s[0], y: p.s[1] }; if (!state.rail[p.g[1]][p.g[0]] && layTrack([o, { x: p.g[0], y: p.g[1] }], 1) === 'bad') return 'bad';
-    startGhost('railDepot', { x: p.d[0], y: p.d[1] }); state.ghost.face = p.d[2]; confirmGhost(); return state.depots.length > n ? 'ok' : 'bad';
+    startGhost('railDepot', { x: p.d[0], y: p.d[1] }); state.ghost.face = p.d[2]; confirmGhost(); state.ghost = null; state.mode = null; if (state.depots.length === n) { p.side = true; p.d = null; } return 'ok';   // místo mezitím někdo zabral: depo půjde vedle trati
   }
   for (const [x, y, u, v] of p.over) if (!state.rail[y][x] || !state.rail[v][u] || !(isRailBridge(state.bridge[(y + v) >> 1][(x + u) >> 1]))) { const m = planBridge(lineTiles({ x, y }, { x: u, y: v }), true), o = m.ok && cheap(m); if (!o) return 'bad'; if (o.total > state.money) return 'wait'; buildBridge(m, o.id); return 'ok'; }
   const path = pathOf(p), z = path.length - 1, ends = [0, ...p.over.flatMap(([x, y, u, v]) => [path.findIndex(t => t.x === x && t.y === y), path.findIndex(t => t.x === u && t.y === v)]), z];   // konce úseků mezi mosty: každý se staví zvlášť, stejně jako se plánoval
@@ -130,12 +151,13 @@ export function workRail(f, l, S, ka, kb) {
     const n = ends.findIndex((e, i) => !(i % 2) && ends[i + 1] >= from), at = ends[n], end = ends[n + 1]; let to = Math.min(end, from + RAIL.step); const lean = i => i < end && path[i].x !== path[i - 1].x && path[i].y !== path[i - 1].y; while (lean(to)) to++;   // kus nekončí uprostřed šikmé koleje
     if (from >= z) { l.i = z; return 'ok'; } const r = to > at ? layTrack(path.slice(at, end + 1), to - at) : 'ok'; if (r === 'ok') l.i = to === end && end < z ? ends[n + 2] : to; if (r !== 'bad') return r;
   }
+  if (p.side && !depotAt(p)) { const r = sideDepot(p); return r === true ? 'ok' : r || 'bad'; }
   if (railWhole(f, l)) return 'done'; if ((l.tries = (l.tries || 0) + 1) > 2) return 'bad'; l.i = 0; return 'ok';   // něco chybí: projde trať znovu od začátku
 }
 // Zrušená linka: nádraží, depo i koleje zmizí.
 export function razeLine(f, l) {
   const p = l.plan; if (!p) return; const own = (x, y) => state.rivals.rails && state.rivals.rails[key(x, y)] === f.id; delete l.plan; delete l.i;
-  for (const b of [p.a, p.b, p.d]) if (state.bld[b[1]][b[0]] && own(b[0], b[1])) razeBuilding(b[0], b[1]);
+  for (const b of [p.a, p.b, p.d]) if (b && state.bld[b[1]][b[0]] && own(b[0], b[1])) razeBuilding(b[0], b[1]);
   const box = b => { const o = []; for (let y = b[1]; y <= b[3]; y++) for (let x = b[0]; x <= b[2]; x++) o.push({ x, y }); return o; };
-  for (const t of [...box(p.a), ...box(p.b), { x: p.g[0], y: p.g[1] }, ...pathOf(p)]) if (own(t.x, t.y)) razeRail(t.x, t.y);
+  for (const t of [...box(p.a), ...box(p.b), { x: p.g[0], y: p.g[1] }, ...pathOf(p), ...(p.spur ? pathOf({ way: p.spur }) : [])]) if (own(t.x, t.y)) razeRail(t.x, t.y);
 }

@@ -610,6 +610,7 @@ function drawBuilding0(code, ox, oy) {
   else if (code === B.BORDER) drawBorder(PW, ox, oy, state.inds.border.find(q => q.x === ox && q.y === oy));
   else if (code === B.DEPOT) drawDepot(ox, oy);
   else if (code === B.RDEPOT) drawRailDepot(ox, oy);
+  else if (code === B.SHED) box(ox + 0.1, oy + 0.1, 0.8, 0.8, 0, 12, '#9a4b36', '#4a3b36');
   else if (code === B.HELIPORT) heliportBuildings(PW, ox, oy, now);
   else if (isAirport(code)) { if (!built(code, ox, oy)) airportBuildings(PW, ox, oy, code === B.AIRPORT_L, now); }
   else if (code === B.PORT || code === B.YARD) drawPort(ox, oy);

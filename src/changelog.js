@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.310', d: '2. 1. 2027', name: 'Dlouhá výtopna', items: [
+    'Vlakové depo je dlouhá cihlová hala s komínem, vodním jeřábem a montážními jámami.',
+    'Potřebuje <b>3 volná rovná pole v řadě</b> (vrata a dvě pole za nimi). Platí to i pro soupeře, ti depo umí postavit i vedle trati na odbočku.',
+    'Stará depa v uložených hrách zůstávají krátká.',
+  ] },
   { v: '0.309', d: '2. 1. 2027', name: 'Lesy po krajích a kvalita Ultra', items: [
     'Nové stromy: <b>buk</b>, <b>jedle</b> a <b>modřín</b>.',
     'Lesy se liší podle krajiny: hory jsou smrkové, Třeboňsko a Polabí borové, jižní Morava dubová, Slovensko bukové. Na vymyšlené mapě rozhoduje výška.',

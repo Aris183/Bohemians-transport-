@@ -138,6 +138,27 @@ export const stopModel = (pax, own = '') => once('st' + pax + own, () => { const
 // Depo: hala s vraty na přední straně (vozidlo jí projíždí, zevnitř stěny nejsou vidět).
 // Silniční depo: dílna se střechou a vraty dokořán, do které jde vjet. Vzadu ponk a nářadí, uprostřed montážní jáma.
 // Stěny (míry v metrech) musí sedět s pevnými tvary v lab/world3d/walls.js.
+// Dlouhá výtopna: cihlová hala přes tři pole (vlastní a dvě za ním), vrata otevřená, uvnitř kolej a montážní jámy, u boku komín, nádrž a vodní jeřáb.
+const engineShed = col => {
+  const c = '#9a4b36', trim = '#d8c7a8', steel = '#56636b', wood = '#7a5a38', A0 = -29.4, A1 = 4.6, p = [], add = (...q) => p.push(...q);
+  add(block(A0, A0 + 0.5, -4.4, 4.4, 0, 6.4, c));
+  for (const s of [-1, 1]) {
+    const w = block(A0, A1, s > 0 ? 3.9 : -4.4, s > 0 ? 4.4 : -3.9, 0, 6.4, c), face = s > 0 ? 'right' : 'left';
+    for (let i = 0; i < 8; i++) { const u = (i + 0.5) / 8; deco(w, face, u - 0.032, u + 0.032, 0.28, 0.74, trim); deco(w, face, u - 0.026, u + 0.026, 0.31, 0.72, '#5d8aa2'); deco(w, face, u - 0.032, u + 0.032, 0.68, 0.84, trim, { round: true }); deco(w, face, u - 0.002, u + 0.002, 0.31, 0.72, trim, { fine: true }); }
+    add(w, block(4.2, A1, s > 0 ? 2.5 : -3.9, s > 0 ? 3.9 : -2.5, 0, 5.3, c));
+    for (let i = 0; i <= 6; i++) { const a = A0 + i * (A1 - A0 - 0.5) / 6; add(block(a, a + 0.5, s > 0 ? 4.4 : -4.65, s > 0 ? 4.65 : -4.4, 0, 6.1, '#864030')); }   // opěrné pilíře
+    add(block(A0 + 1, A1, s * 0.72 - 0.06, s * 0.72 + 0.06, 0, 0.14, '#6d6f73'));   // kolejnice až dozadu
+  }
+  add(block(4.2, A1, -3.9, 3.9, 5.3, 6.4, col || trim, { bottom: true }), block(A0, A1, -4.4, 4.4, 6.38, 6.42, '#8a8478', { bottom: true }));
+  add(gable(A0 - 0.1, A1 + 0.1, -4.5, 4.5, 6.4, 2.4, '#4a3b36', c), block(A0 + 4, A1 - 4, -1.1, 1.1, 8.3, 9.2, trim), gable(A0 + 3.8, A1 - 3.8, -1.2, 1.2, 9.2, 0.7, '#3d312d', trim, 0.1));   // střecha s větrací nástavbou
+  for (let a = A0 + 5; a < A1 - 5; a += 3) add(block(a, a + 1.6, -1.14, 1.14, 8.5, 9.0, '#5d8aa2'));
+  for (const [a0, a1] of [[-25, -17], [-13, -5]]) add(block(a0, a1, -0.52, 0.52, 0.02, 0.06, '#14110f'), block(a0 - 0.15, a1 + 0.15, -1.1, -0.9, 0, 0.09, '#d0a020'), block(a0 - 0.15, a1 + 0.15, 0.9, 1.1, 0, 0.09, '#d0a020'));   // dvě montážní jámy
+  for (const a of [-22, -10]) add(block(a, a + 2.6, -3.85, -3.1, 0.8, 0.95, wood), block(a, a + 0.2, -3.8, -3.2, 0, 0.8, steel), block(a + 2.4, a + 2.6, -3.8, -3.2, 0, 0.8, steel), block(a + 0.4, a + 0.9, -3.7, -3.3, 0.95, 1.25, '#2f6f9a'), block(a + 3.2, a + 4.6, 3.2, 3.85, 0, 1.8, '#b3271f'), post(a + 6, 3.4, 0, 1.0, 0.42, '#2f5f8a', { n: 10, top: '#1f4260' }));
+  add(post(-27, 5.2, 0, 11.5, 0.6, '#8a4030', { n: 10 }), post(-27, 5.2, 11.5, 11.9, 0.72, '#3d312d', { n: 10, top: '#15110f' }));   // komín
+  add(post(-15, 5.25, 0.5, 2.3, 0.75, '#7d858b', { n: 12, top: '#5a6066' }), block(-15.5, -14.5, 4.75, 5.75, 0, 0.5, '#3a3e42'));   // nádrž
+  add(post(3.4, 5.2, 0, 4.2, 0.18, '#2f3438', { n: 8 }), block(3.2, 3.6, 3.2, 5.4, 4.0, 4.25, '#2f3438', { bottom: true }), block(3.3, 3.5, 3.2, 3.45, 3.3, 4.0, '#1c1c1e', { bottom: true }));   // vodní jeřáb
+  return done(p, 59, 10.4, 11.9);
+};
 const workshop = col => {
   const c = '#a59c88', wood = '#7a5a38', steel = '#56636b', p = [], add = (...q) => p.push(...q);
   const back = block(-5.4, -4.9, -4.4, 4.4, 0, 4.4, c); [[-3.2, -2.6, '#b3271f'], [-2.3, -2.1, '#30363b'], [-1.8, -1.6, '#30363b'], [-1.3, -0.5, '#d0a020'], [0.6, 0.8, '#30363b'], [1.1, 1.3, '#c8ccd0'], [1.6, 2.6, '#2f6f9a']].forEach(([l0, l1, q]) => mark(back, 'front', l0, l1, 1.5, 2.5, q)); add(back);
@@ -150,7 +171,7 @@ const workshop = col => {
   add(post(2.2, -3.35, 0, 1.0, 0.42, '#b3271f', { n: 10, top: '#7a1a14' }), post(3.2, -3.4, 0, 1.0, 0.42, '#2f5f8a', { n: 10, top: '#1f4260' }), block(-1.6, -0.4, -3.7, -3.0, 0, 0.45, '#d06a1e'), post(-1, -3.35, 0.45, 0.9, 0.1, '#30363b'));
   return done(p, 10.2, 9, 6.6);
 };
-export const depotModel = (rail, col) => once('dp' + rail + (col || ''), () => { if (!rail) return workshop(col); const c = rail ? '#9a4b36' : '#a59c88', b = block(-5.2, 4.6, -4.4, 4.4, 0, rail ? 5.4 : 4.4, c); mark(b, 'front', -2.4, 2.4, 0, rail ? 4.7 : 3.6, '#231e1b'); if (col) mark(b, 'front', -4.4, 4.4, rail ? 4.78 : 3.68, rail ? 5.3 : 4.3, col); windows(b, 1, 4, { v: 0.4, skip: s => s === 'front' }); return done([b, gable(-5.2, 4.6, -4.4, 4.4, rail ? 5.4 : 4.4, 2.6, rail ? '#4a3b36' : '#6a5a50', c)], 10.4, 9.4, 8); });
+export const depotModel = (rail, col, long) => once('dp' + rail + (col || '') + (long ? 'L' : ''), () => { if (!rail) return workshop(col); if (long) return engineShed(col); const c = rail ? '#9a4b36' : '#a59c88', b = block(-5.2, 4.6, -4.4, 4.4, 0, rail ? 5.4 : 4.4, c); mark(b, 'front', -2.4, 2.4, 0, rail ? 4.7 : 3.6, '#231e1b'); if (col) mark(b, 'front', -4.4, 4.4, rail ? 4.78 : 3.68, rail ? 5.3 : 4.3, col); windows(b, 1, 4, { v: 0.4, skip: s => s === 'front' }); return done([b, gable(-5.2, 4.6, -4.4, 4.4, rail ? 5.4 : 4.4, 2.6, rail ? '#4a3b36' : '#6a5a50', c)], 10.4, 9.4, 8); });
 // Letiště: hangár, odbavovací budova, věž a větrný rukáv, rozmístění jako v pohledu shora (airart.js); [dx, dy, model, natočení]. Přední strana modelu (+a) míří po natočení o 90° na odbavovací plochu.
 export const airportParts = big => once('air' + big, () => {
   const Q = Math.PI / 2, T = TILE_M, hang = (w, d, h, r, col, rf) => { const W = w * T / 2, D = d * T / 2, b = block(-D, D, -W, W, 0, h, col); mark(b, 'front', -W * 0.8, W * 0.8, 0, h * 0.86, '#2b3036'); [-0.4, 0, 0.4].forEach(l => mark(b, 'front', W * l - 0.06, W * l + 0.06, 0, h * 0.86, '#5a616b')); windows(b, 1, 4, { v: 0.35, skip: s => s === 'front' });
