@@ -579,6 +579,7 @@ src/           veškerý kód hry (jedna plochá složka)
 | `cabtunnel.js` | Vnitřek tunelu v pohledu z kabiny (stěny, klenba, trubky, světla); `../tools/smoke-cab.js` udělá snímky tunelu a mostů. |
 | `wire.js` | Trolej: náhled, stavba, odstranění. |
 | `mag.js` | Maglev: náhled, stavba a odstranění žlabu. |
+| `lab/world3d/garage3d.js` | Garáž v sídle jako 3D hala; kreslí se hlavním plátnem místo světa, hra je mezitím pozastavená. |
 | `crossing.js` | Závory na železničních přejezdech. |
 | `drive.js`, `driveui.js` | Ruční řízení z kabiny: jízda a návrat na trasu; tlačítka a klávesy. |
 | `story.js` | Příběh: úkoly starého výpravčího, odměny, konec kapitoly, navázání na další. |

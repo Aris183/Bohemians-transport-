@@ -195,7 +195,7 @@ function consistStrip(ids, loco, onTap) {
   return strip;
 }
 // Co panel firmy potřebuje od rozhraní: překreslení, stavba sídla (otevře nabídku Krajina s nástrojem) a případně ukázání na mapě.
-const firmUi = (refresh, show) => ({ h, btn, say, refresh: () => { refreshHud(); refresh(); }, show, drive: page.drive, preview: page.preview, build: () => { openPanel(null); if (page.build) return page.build('hq'); menu = 'land'; buildBar(); selectTool('hq'); say(modeHelp().hq); } });
+const firmUi = (refresh, show) => ({ h, btn, say, refresh: () => { refreshHud(); refresh(); }, show, drive: page.drive, preview: page.preview, hall: page.hall, build: () => { openPanel(null); if (page.build) return page.build('hq'); menu = 'land'; buildBar(); selectTool('hq'); say(modeHelp().hq); } });
 // Karta na první pohled (stopcard.js, townui.js) k budově na poli o, nebo ''.
 function cardOf(o) {
   const st = state.stations.find(q => q.x === o.x && q.y === o.y); if (st) return stopCard(st); const b = state.bld[o.y][o.x];

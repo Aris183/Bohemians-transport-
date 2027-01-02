@@ -1,4 +1,5 @@
 // 3D svět, hlavní svět hry: spustí stejnou simulaci jako hra (src/gameLoop.js nad src/state.js) a kreslí ji celou ve 3D. Tady je jen složení scény, hlavní smyčka a kvalita; rozhraní je v ui.js.
+import { garageFrame } from './garage3d.js';
 import { initFlood, floodFrame } from './floodzone.js';
 import { initValley, valleyFrame } from './valley3d.js';
 import { WebGLRenderer, Scene, Fog, Vector3 } from '../vendor/three.min.js';
@@ -115,7 +116,7 @@ const pace = new Pace(); let eye = 0, still = 0;
 // Zastavená hra a kamera v klidu (déle než půl sekundy): obraz se skoro nemění, stačí 30 snímků.
 function resting(t) { const e = rig.gx + rig.gz * 3 + rig.gd * 7 + rig.gaz * 1000 + rig.gtilt * 5000; if (e !== eye || !state.paused || !view.ready || riding()) { eye = e; still = t; } return t - still > 500; }
 function frame(t) {
-  requestAnimationFrame(frame); if (!pace.take(t, view.eco || resting(t))) return; const gap = t - last, dt = Math.min(0.1, gap / 1000), t0 = performance.now(); last = t; if (document.hidden || !world.list.length) return; const q = QUALITY[view.quality], p = rig.cam.position;
+  requestAnimationFrame(frame); if (!pace.take(t, view.eco || resting(t))) return; const gap = t - last, dt = Math.min(0.1, gap / 1000), t0 = performance.now(); last = t; if (document.hidden || !world.list.length) return; if (garageFrame(gl)) return; const q = QUALITY[view.quality], p = rig.cam.position;
   now = t0; buildFrame(dt); rig.step(dt); placeFrame(); flow(dt); const L = lodNow(); weatherFrame(dt, rig, view.quality, L); nightFrame(dt, rig, t0, L.far, world.list); rideFrame(); cutFrame(dt, behind()); world.lod(p, L, q.shadow ? Math.min(q.shadow, rig.d + 200) : 0); world.trees(rig.cam, q); herds.frame(dt, rig.cam, q, state.paused || state.speedIndex === 3, stats.builds); people.frame(dt, rig.cam, q, stats.builds); const left = world.work(view.ready ? 7 : 40, L.far);
   if (!view.ready && left) { todo = Math.max(todo, left); const pc = Math.round(100 * (1 - left / todo)); document.getElementById('busyT').textContent = 'Stavím krajinu… ' + pc + ' %'; document.getElementById('busyP').style.width = pc + '%'; }
   if (!view.ready && !left) { view.ready = true; document.getElementById('busy').className = 'off'; if (state.stress) startProbe(); }
