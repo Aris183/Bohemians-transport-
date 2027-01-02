@@ -34,13 +34,14 @@ const GRIP = 0.0016, GRIP_OFF = 0.0008;   // přilnavost: největší dostřediv
 const SPORT = { speed: 0.7, step: 0.09, grip: 2.2 }, WORK = { speed: 1.25, step: 0.06, grip: 1.15 }, BOAT = { speed: 1.5, step: WHEEL_STEP, grip: 1 };
 const handling = k => k.boat ? BOAT : k.fun ? SPORT : WORK;
 // Skoky (jen osobní auto z garáže, které řídí hráč): svislé údaje jsou v hladinách terénu za krok. G = tíha (9,81 m/s² při 20 krocích za vteřinu a hladině 4,9 m).
-const JUMP = { g: 0.008, vz: 0.05, u: 0.45, edge: 0.012, land: 8 };
+const JUMP = { g: 0.008, vz: 0.05, high: 0.09, boost: 1.8, u: 0.4, edge: 0.012, land: 8 };
 function hop(k, D, top) {
   const h = groundAt(k.x + 0.5, k.y + 0.5), d = D.gh === undefined || Math.abs(h - D.gh) > 0.6 ? 0 : h - D.gh, was = D.gd || 0; D.gh = h; D.gd = d; if (D.land > 0) D.land--;
   if (D.up > 0) { D.vz -= JUMP.g; const z = D.z + D.vz; if (z > h) { D.z = z; D.up = z - h; return; } D.up = 0; D.land = JUMP.land; playSound('bump'); return; }
   // Odlepí se, když zem pod autem spadne prudčeji, než stačí padat: hrana kopce, konec nájezdu na most.
   const vz = Math.min(JUMP.vz, was) - JUMP.g; if (Math.abs(k.v) < top * JUMP.u || vz - d < JUMP.edge) return;
-  D.z = h - d + vz; D.vz = vz; D.up = Math.max(0, D.z - h);
+  const up = was > 0 ? Math.min(JUMP.high, was * JUMP.boost) - JUMP.g : vz;   // z hrany kopce vyletí znatelně; sjezd z roviny jen odskočí
+  D.z = h - d + up; D.vz = up; D.up = Math.max(0, D.z - h);
 }
 const HEAVY = 0.25, SLIDE = 1.6, HAND = { yaw: 0.115, swing: 0.03, side: 0.45, brake: 0.3, gas: 0.6, drag: 0.35, back: 0.032 }, SLIP = 0.12;   // plný náklad ubere čtvrtinu přilnavosti; na kluzkém se příď stáčí rychleji než dráha (smyk); ruční brzda: jak rychle se auto stočí (rad/krok) a jak rychle se do toho rozhoupe, jak málo drží stranou, jak brzdí, kolik plynu pustí ve smyku jak smyk brzdí a jak rychle ho po uvolnění pneumatiky srovnají i v plné rychlosti; od kdy je to smyk
 const GRASS = { work: 0.55, car: 0.65, off: 0.85 }, TRACK = 0.3, REVERSE = 0.35;   // rychlost v trávě, na kolejích a při couvání (část rychlosti na silnici)

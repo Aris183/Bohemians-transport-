@@ -99,7 +99,7 @@ export function sightYard(x, y) {
   const t = state.towns.find(q => q.sq && q.sq.some(s => x >= s.x && y >= s.y && x < s.x + s.w && y < s.y + s.h)); if (!t || t.sq[0].plan === 1) return null; const s = t.sq.find(q => x >= q.x && y >= q.y && x < q.x + q.w && y < q.y + q.h), Y = year();
   return Y >= 1960 && Y < 1995 && t.name !== 'Praha' && (s.w >= s.h ? y === s.y + s.h - 1 : x === s.x + s.w - 1) ? ['asphalt', '#77787a'] : ['dlazba', '#a79f8e'];
 }
-const angOf = d => Math.atan2(DOORS[d][1], DOORS[d][0]);
+export const angOf = d => Math.atan2(DOORS[d][1], DOORS[d][0]);
 export function sights(b, here) {
   b.sec = BASE; const Y = year();
   for (const s of state.sights) if (!sightDef(s).bridge && here(s)) { const m = sightModel(s, Y); if (seeOf('houses') === 2) outline(b, s, s.w, s.h); if (m) b.model(m, (s.x + s.w / 2) * M, groundY(s.x + 0.5, s.y + 0.5), (s.y + s.h / 2) * M, angOf(s.d)); }
