@@ -1,4 +1,4 @@
-// Noviny (newspaper.js, newsdata.js, newsart.js): data a obrázky pro roky 1918–2025, velikost na telefonu i počítači, volba v Nastavení, archiv, ×4.
+// Noviny (newspaper.js, newsdata.js, newsart.js): data a obrázky pro roky 1918–2026, velikost na telefonu i počítači, volba v Nastavení, archiv, ×4.
 // Použití: python3 -m http.server 8765 &, pak NODE_PATH=$(npm root -g) node tools/smoke-news.js   (SHOTDIR=/složka/ uloží snímky několika období)
 const { setting, openSet, closeSet } = require('./nast.js');
 const { chromium } = require('playwright');
@@ -7,7 +7,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
 (async () => {
   // ---- data ----
   const { NEWS } = await import('../src/newsdata.js'), { MOTIFS } = await import('../src/newsart.js');
-  for (let y = 1918; y <= 2025; y++) { const l = NEWS[y] || []; ok(l.length >= 1 && l.length <= 3, 'rok ' + y + ' má ' + l.length + ' událostí'); l.forEach(e => ok(e.length === 4 && e.every(Boolean) && MOTIFS.includes(e[3]), 'vadná událost ' + y + ': ' + e[0] + ' / ' + e[3])); }
+  for (let y = 1918; y <= 2026; y++) { const l = NEWS[y] || []; ok(l.length >= 1 && l.length <= 3, 'rok ' + y + ' má ' + l.length + ' událostí'); l.forEach(e => ok(e.length === 4 && e.every(Boolean) && MOTIFS.includes(e[3]), 'vadná událost ' + y + ': ' + e[0] + ' / ' + e[3])); }
   // ---- hra ----
   const b = await chromium.launch(), errs = [];
   const start = async (width, height, deviceScaleFactor) => {
@@ -21,10 +21,10 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
   for (const [w, h, dpr] of [[844, 390, 2.6], [1280, 720, 1]]) {
     const p = await start(w, h, dpr), tag = w + '×' + h + ' ';
     ok(!p.got.some(u => /newsdata|newsart/.test(u)), tag + 'data a obrázky se nesmějí stahovat při startu');
-    await setYear(p, 2025);
+    await setYear(p, 2026);
     const bads = await p.evaluate(async () => {
       const N = await import('/src/newspaper.js'), out = []; let scroll = 0, slow = 0;
-      for (let y = 1918; y <= 2025; y++) {
+      for (let y = 1918; y <= 2026; y++) {
         const t = performance.now(); await N.openNews(y); slow = Math.max(slow, performance.now() - t);
         const nw = document.getElementById('nw'), paper = nw.querySelector('.paper'), cv = paper.querySelector('.nmain canvas');
         for (const e of nw.querySelectorAll('.paper, .nbar, .nbar > *')) { const r = e.getBoundingClientRect(); if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) out.push(y + ': mimo okno ' + e.className); }
@@ -62,8 +62,8 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('CHYBA:', m); }
       ok(await p.locator('#nw option').count() === 43 && /1960/.test(await p.textContent('#nw h1 + div')), 'archiv 1918–1960, otevře se poslední rok'); ok(await p.locator('#nw .nbar button').nth(1).isDisabled(), 'dopředu to nejde');
       await p.locator('#nw .nbar button').first().click(); ok(/1959/.test(await p.textContent('#nw h1 + div')), 'listování zpět'); await p.selectOption('#nw select', '1918'); await p.waitForTimeout(200); ok(/28\. října/.test(await p.textContent('#nw')), 'výběr roku'); ok(await p.locator('#nw .nbar button').first().isDisabled(), 'před začátek hry to nejde');
       await p.click('#nw .ok'); ok(await vis(p, 'menu'), 'po zavření archivu zůstane nabídka hry'); await p.click('#menu button:has-text("Pokračovat")');
-      // po roce 2025 nejsou události ani nové stroje: nic se neukáže a archiv končí rokem 2025
-      await newYear(p, 2030); await p.waitForTimeout(300); ok(!(await vis(p, 'nw')) && !(await vis(p, 'nt')), 'rok 2030: nic'); await p.evaluate(async () => (await import('/src/newspaper.js')).openNews()); ok(/2025/.test(await p.textContent('#nw h1 + div')), 'archiv v roce 2030 končí rokem 2025');
+      // po roce 2026 nejsou události ani nové stroje: nic se neukáže a archiv končí rokem 2026
+      await newYear(p, 2030); await p.waitForTimeout(300); ok(!(await vis(p, 'nw')) && !(await vis(p, 'nt')), 'rok 2030: nic'); await p.evaluate(async () => (await import('/src/newspaper.js')).openNews()); ok(/2026/.test(await p.textContent('#nw h1 + div')), 'archiv v roce 2030 končí rokem 2026');
     }
     await p.close();
   }

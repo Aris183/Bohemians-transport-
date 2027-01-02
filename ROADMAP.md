@@ -11,6 +11,7 @@ Poslední aktualizace: prosinec 2026 (nabídka Cesty, tři druhy mostů s nájez
 ### Menu a nastavení
 - **Jednotné okno Nastavení a kratší pauza (0.264):** `src/settingsui.js`, `settings.css`. 
 - **Hlavní menu a Nová hra (0.265):** Příběh jen na Československu (období se odemykají dohráním), Volná hra s mapou Náhodná / Česko / Československo. 
+- **Moderní vozidla a noviny 2026 (0.302):** Tatra Phoenix, Iveco Crossway, Vectron (`csd383.js`), Fabia, Enyaq. *Neověřeno:* modely proti fotkám, jejich roky a parametry (v ⓘ kartě označené jako odhad). Pendolino jako jednotka zatím chybí.
 - **Příběh, kapitoly 5 a 6 (0.301):** 1989–2003 a 2004–2026 (`svoboda.js`, `NAVRH-kapitola5-6.md`), Octavia a Bohemia Elektro. *Neověřeno:* hraní od začátku do konce, vyváženost cílů. Po roce 2000 chybí nová vozidla a noviny (plán).
 - **Příběh, kapitola 4 Sídliště a dálnice (0.300):** deset úkolů 1969–1988, zprávy, Tatra 613 (`sidliste.js`, `NAVRH-kapitola4.md`). *Neověřeno:* hraní od začátku do konce, model Tatry proti fotce.
 - **Příběh, kapitola 3, dráha, autobusy a závěr (0.288):** *hotovo* úkoly 8–10, zpráva o srpnu 1968, konec kapitoly, odměna kabriolet, nová lokomotiva ČSD 140 (model bez porovnání s fotkou). Kapitola 3 je tím celá.

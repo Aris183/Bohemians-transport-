@@ -215,4 +215,7 @@ export const NEWS = {
     ["Otevřena dálnice D4","Dne 17. prosince proběhlo otevření dálnice D4. Dálnice D4 vede z Prahy směrem na Příbram.","doprava","silnice"]],
   2025: [["Dokončena dálnice D1","Dne 19. prosince byla dokončena výstavba dálnice D1 otevřením úseku Říkovice – Přerov. D1 vede z Prahy na Moravu. Stavba trvala od roku 1967, tedy téměř šedesát let.","doprava","silnice"],
     ["Parlamentní volby","Ve dnech 3. a 4. října se konaly volby do Poslanecké sněmovny, které vyhrálo hnutí ANO. Za premiéra byl v prosinci jmenován Andrej Babiš.","politika","vlajka"]],
+  2026: [["Dálnice D3 k Rakousku","Dne 31. července se otevřel úsek dálnice D3 od Nažidel ke státní hranici s Rakouskem. Řidiči tak dostali rychlejší cestu z jižních Čech na jih.","doprava","silnice"],
+    ["Maděrová má olympijské zlato","Dne 8. února vyhrála Zuzana Maděrová na olympiádě v Miláně a Cortině paralelní obří slalom snowboardistek.","sport","medaile"],
+    ["Lidé znovu u Měsíce","Dne 1. dubna odstartovala mise Artemis II. Čtyřčlenná posádka obletěla Měsíc, poprvé po více než padesáti letech.","věda","raketa"]],
 };
