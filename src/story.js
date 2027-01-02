@@ -30,7 +30,7 @@ export const storyOn = () => !!state.real && !!(state.firm && state.firm.story);
 // Nová hra: příběh začíná dnem vzniku republiky, 28. října 1918.
 // Kapitola 2 od začátku: 28. října 1938 (state.startYear nastaví volající ještě před vznikem mapy), velké stavby první kapitoly stojí a firma má trojnásobek peněz, protože jezdí proti silnějšímu času.
 export const PURSE = 0.7;   // příběh začíná s menší pokladnou než volná hra, nejmíň ale se START_MONEY: v první hodině se má vybírat, co postavit dřív
-export const startStory = ch => { state.day = [297, 297, 300, 0, 316, 120][ch - 1]; state.money = Math.max(START_MONEY, Math.round(state.money * PURSE / 1000) * 1000); state.firm.story = { on: true, done: [], skip: [], miss: [], best: {}, sites: {} }; if (!(ch > 1)) return; state.firm.story.ch = ch; state.money *= [1, 3, 5, 8, 10, 12][ch - 1]; for (const k of Object.keys(SITES)) state.firm.story.sites[k] = { a: 0, b: 0, done: true }; };
+export const startStory = (ch = 1) => { state.day = [297, 297, 300, 0, 316, 120][ch - 1]; state.money = Math.max(START_MONEY, Math.round(state.money * PURSE / 1000) * 1000); state.firm.story = { on: true, done: [], skip: [], miss: [], best: {}, sites: {} }; if (!(ch > 1)) return; state.firm.story.ch = ch; state.money *= [1, 3, 5, 8, 10, 12][ch - 1]; for (const k of Object.keys(SITES)) state.firm.story.sites[k] = { a: 0, b: 0, done: true }; };
 export const chapter = () => story().ch || 1;
 // Další kapitola navazuje na dokončenou předchozí, dokud na ni není pozdě (druhá do konce války, třetí do roku 1958, čtvrtá do roku 1975, pátá do 1995, šestá do 2012). Později ji jde hrát jen z menu.
 const GO_ON = { 1: 1945, 2: 1958, 3: 1975, 4: 1995, 5: 2012 };
