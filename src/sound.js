@@ -104,7 +104,7 @@ function lockSounds(dt, cx, cy, far) {
   }
   rushT += dt; if (rush > 0.03 && rushT >= 0.22) { rushT = 0; burst(0.5, 0.16 * rush, 'bandpass', 700, 0.5); }
 }
-const HORN = { steam: 'whistle', diesel: 'hornDiesel', electric: 'hornElectric' };
+const HORN = { steam: 'whistle', diesel: 'hornDiesel', electric: 'hornElectric', maglev: 'hornElectric' };
 // Volá se z hlavní smyčky každých 50 ms (dt v sekundách): události, mince, píšťaly, šum vlaku a aut podle blízkosti.
 export function soundTick(dt) {
   const q = state.sfxQ; if (q && q.length) { const names = q.splice(0), raze = names.includes('raze'); if (ctx) names.forEach(n => { if (!raze || n !== 'build') sfx(n); }); }   // bourání se platí stejně jako stavba, zní ale jinak

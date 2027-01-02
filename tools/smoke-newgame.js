@@ -9,7 +9,7 @@ const shot = process.argv[2];
   await go(/Nová hra/); ok(await p.locator('#menu button', { hasText: 'Příběh' }).isDisabled(), 'Příběh má být na 2D mapě vypnutý');
   await go(/Volná hra/); for (const r of [/^256 × 256/, /^Hory/, /^Ostrovy/]) await go(r);
   const on = await p.evaluate(() => [...document.querySelectorAll('#menu .setup .on')].map(x => x.textContent).join()); ok(on.split(',').length === 8, 'zvýrazněné volby: ' + on);
-  const rok = p.locator('#menu .setup .rok'); ok(/1918/.test(await rok.textContent()), 'rok na začátku'); for (let i = 0; i < 7; i++) await rok.click(); ok(/1918/.test(await rok.textContent()), 'rok se střídá dokola');
+  const rok = p.locator('#menu .setup .rok'); ok(/1918/.test(await rok.textContent()), 'rok na začátku'); for (let i = 0; i < 8; i++) await rok.click(); ok(/1918/.test(await rok.textContent()), 'rok se střídá dokola');
   const box = await p.locator('#menu .setup').boundingBox();  ok(box.y >= 0 && box.height <= 320, 'okno se nevejde na telefon: ' + box.height); console.log('okno', JSON.stringify(box)); if (shot) await p.screenshot({ path: shot });
   await go(/Začít/); await p.waitForTimeout(900);
   const r = await p.evaluate(async () => {

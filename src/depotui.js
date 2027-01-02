@@ -24,7 +24,7 @@ let selId = null, newIdx = 0, shownMoney = null;
 export const initDepotUI = a => { api = a; };
 
 const kmhOf = speed => Math.round(speed / TRUCK_SPEED * TRUCK_KMH);
-const LOCO_COL = { steam: '#2f2f33', diesel: '#2f5f8a', electric: '#8a2f2f' };
+const LOCO_COL = { steam: '#2f2f33', diesel: '#2f5f8a', electric: '#8a2f2f', maglev: '#1c4e9c' };
 const LOCO_ICON = { steam: '🚂', diesel: '🚆', electric: '🚄', maglev: '🚅' };
 const KIND_NAME = { steam: 'parní', diesel: 'motorová (nafta)', electric: 'elektrická', maglev: 'maglev (vznáší se nad žlabem)' };
 const wagonOfCargo = c => WAGONS.find(w => w.cargo === c) || WAGONS[0];
