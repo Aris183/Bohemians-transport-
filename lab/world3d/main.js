@@ -71,10 +71,11 @@ export const QUALITY = {
   low:    { px: 1,   fine: 85,  mid: 60,  hero: 20, life: 0,   tree: 420,  shadow: 0,    map: 0,    every: 1, car: 60 },
   medium: { px: 1.5, fine: 190, mid: 130, hero: 42, life: 150, tree: 800,  shadow: 420,  map: 1024, every: 2, car: 130 },
   high:   { px: 2,   fine: 370, mid: 170, hero: 65, life: 200, tree: 1300, shadow: 800,  map: 2048, every: 1, car: 200, work: true },
+  ultra:  { px: 2,   fine: 520, mid: 260, hero: 100, life: 260, tree: 1900, shadow: 950,  map: 2048, every: 1, car: 320, work: true, rich: true },
 };
 const weak = navigator.deviceMemory && navigator.deviceMemory <= 3;   // telefon s málo pamětí začne na nízké, automatika kvalitu případně zvedne
 export const view = { quality: weak ? 'low' : 'medium', fixed: false, fps: false, eco: false, grid: 'build', ready: false };
-try { Object.assign(view, JSON.parse(localStorage.getItem('bohemian-transport-svet-view') || '{}')); } catch (e) { /* výchozí */ } view.ready = false; if (!QUALITY[view.quality]) view.quality = 'medium'; if (view.quality === 'high') view.fixed = true;   // vysokou vybírá jen hráč
+try { Object.assign(view, JSON.parse(localStorage.getItem('bohemian-transport-svet-view') || '{}')); } catch (e) { /* výchozí */ } view.ready = false; if (!QUALITY[view.quality]) view.quality = 'medium'; if (view.quality === 'high' || view.quality === 'ultra') view.fixed = true;   // vysokou a ultra vybírá jen hráč
 export const keepView = () => { try { localStorage.setItem('bohemian-transport-svet-view', JSON.stringify({ quality: view.quality, fixed: view.fixed, fps: view.fps, eco: view.eco, grid: view.grid, map: view.map, asked: view.asked })); } catch (e) { /* zakázané úložiště */ } };
 
 const canvas = document.getElementById('v'); let gl = null, scene, rig, world, herds, people, fleet, moving, lifts, canals, locks3, falls, sandBoats, wakes, skids, sun, skyM, waterM, mat, mats = [], lostTimer = 0;
@@ -104,7 +105,7 @@ export function start(o) {
 // ---------- smyčka ----------
 export let now = 0;   // čas snímku: kamera v kabině i vozidla počítají polohu ke stejnému okamžiku
 const Qn = { fine: 0, mid: 0, tree: 0, far: 0 }, v3 = new Vector3(); let todo = 0, last = performance.now(), nFrame = 0, sumMs = 0, tF = last, shN = 0; const auto = new AutoQuality('medium');
-function lodNow() { const q = QUALITY[view.quality]; Qn.fine = q.fine; Qn.mid = q.mid; Qn.tree = q.tree; Qn.far = Math.min(7000, rig.d * 3.2 + 900); scene.fog.near = Qn.far * 0.42; scene.fog.far = Qn.far; return Qn; }
+function lodNow() { const q = QUALITY[view.quality]; world.treeDetail(!!q.rich); Qn.fine = q.fine; Qn.mid = q.mid; Qn.tree = q.tree; Qn.far = Math.min(7000, rig.d * 3.2 + 900); scene.fog.near = Qn.far * 0.42; scene.fog.far = Qn.far; return Qn; }
 export function project(x, y, z, o) { v3.set(x, y, z).project(rig.cam); o.x = (v3.x + 1) / 2 * rig.w; o.y = (1 - v3.y) / 2 * rig.h; o.z = v3.z; return o; }
 // Odsazení stínu od povrchu roste s velikostí bodu mapy stínů: zblízka pár centimetrů, aby stín navazoval i pod autem a letadlem na zemi, z dálky víc, aby se plochy nestínily samy. Hloubka je jen kolem scény, ať je přesná.
 function shadowDepth(R, map) { const c = sun.shadow.camera, dot = 2 * R / map, D = R * 1.05 + 160; c.near = Math.max(10, 1000 - D); c.far = 1000 + D; c.updateProjectionMatrix(); sun.shadow.bias = -(0.04 + dot * 0.45) / (c.far - c.near); sun.shadow.normalBias = 0.02 + dot * 0.8; }
@@ -112,7 +113,7 @@ function shadows(q) {   // slunce svítí na okolí cíle kamery; mapa stínů s
   if (!q.shadow) return; const c = sun.shadow.camera, R = Math.min(q.shadow, Math.max(70, rig.d * 0.75)); if (Math.abs(c.right - R) > R * 0.12) { c.left = c.bottom = -R; c.right = c.top = R; shadowDepth(R, q.map); }
   const s = 2 * c.right / q.map * 4, f = rig.d * 0.12, x = Math.round((rig.x - Math.cos(rig.az) * f) / s) * s, z = Math.round((rig.z - Math.sin(rig.az) * f) / s) * s; sun.target.position.set(x, 0, z); sun.position.set(x + SUN.x * 1000, SUN.y * 1000, z + SUN.z * 1000); sun.target.updateMatrixWorld(); if (shN++ % q.every === 0) gl.shadowMap.needsUpdate = true;
 }
-const device = () => { const g = gl.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return { quality: { low: 'nízká', medium: 'střední', high: 'vysoká' }[view.quality], w: gl.domElement.width, h: gl.domElement.height, gpu: x ? String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)).replace(/</g, '').slice(0, 60) : '' }; };   // do výsledku zátěžové zkoušky
+const device = () => { const g = gl.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return { quality: { low: 'nízká', medium: 'střední', high: 'vysoká', ultra: 'ultra' }[view.quality], w: gl.domElement.width, h: gl.domElement.height, gpu: x ? String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)).replace(/</g, '').slice(0, 60) : '' }; };   // do výsledku zátěžové zkoušky
 const pace = new Pace(); let eye = 0, still = 0;
 // Zastavená hra a kamera v klidu (déle než půl sekundy): obraz se skoro nemění, stačí 30 snímků.
 function resting(t) { const e = rig.gx + rig.gz * 3 + rig.gd * 7 + rig.gaz * 1000 + rig.gtilt * 5000; if (e !== eye || !state.paused || !view.ready || riding()) { eye = e; still = t; } return t - still > 500; }

@@ -2,6 +2,11 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.309', d: '2. 1. 2027', name: 'Lesy po krajích a kvalita Ultra', items: [
+    'Nové stromy: <b>buk</b>, <b>jedle</b> a <b>modřín</b>.',
+    'Lesy se liší podle krajiny: hory jsou smrkové, Třeboňsko a Polabí borové, jižní Morava dubová, Slovensko bukové. Na vymyšlené mapě rozhoduje výška.',
+    'V Nastavení → Obraz je nová kvalita <b>Ultra</b>: bohatší stromy a vidět dál. Chce silnější telefon nebo počítač.',
+  ] },
   { v: '0.308', d: '2. 1. 2027', name: 'Otevřená dílna v depu', items: [
     '<b>Silniční depo</b> je nově otevřená dílna s montážní jámou, ponkem a nářadím.',
     'Když v úplné kontrole <b>vjedeš dovnitř</b>, objeví se tlačítko <b>🔧 Opravit</b>.',

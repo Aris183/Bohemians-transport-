@@ -15,18 +15,13 @@ import { lawnAt } from '../../src/estates.js';
 import { lawnTrees } from './panels3d.js';
 import { gardenAt, gardenTrees } from './yard3d.js';
 import { M, inM, hash, noise, groundY } from './land.js';
+import { species, SPRUCE, PINE, BIRCH, OAK, LIME, POPLAR, FRUIT, BUSH } from './forest.js';
 
-const SPRUCE = 0, PINE = 1, BIRCH = 2, OAK = 3, LIME = 4, POPLAR = 5, FRUIT = 6, BUSH = 7;   // pořadí jako SPECIES v trees.js
 const SPOT = [[0.25, 0.28], [0.74, 0.68], [0.76, 0.2], [0.24, 0.78], [0.5, 0.49]], KEEP = [0, 1, 1, 2, 2, 3];   // KEEP = kolik stromů stojí na poli podle zásoby dřeva (po čtyřech kusech)
 let regrowOf = null, regrowN = -1; const young = new Map();
 function syncYoung() { if (regrowOf === state.regrow && regrowN === state.regrow.length) return; regrowOf = state.regrow; regrowN = regrowOf.length; young.clear(); regrowOf.forEach(r => young.set(r.y * N + r.x, r)); }
 export function youngStage(x, y) { syncYoung(); const r = young.size && young.get(y * N + x); return !r || state.map[y][x] !== T.GRASS || busy(x, y) ? -1 : Math.max(0, Math.min(2, 2 - Math.floor((r.t - 1) * 3 / REGROW_DAYS))); }
 const busy = (x, y) => state.bld[y][x] || state.road[y][x] || state.rail[y][x] || state.bridge[y][x] || state.tunnel[y][x];
-// Druh lesního stromu: skupiny podle šumu, ať vznikají smrčiny, bory a doubravy, ne směs všeho.
-function species(x, y, j) {
-  const h = hash(x * 7 + j, y * 3 + j), g = hash(x * 5 + j * 3, y * 9 + 1); if (h > 0.1 + 0.8 * noise(x / 6 + 9, y / 6 + 4)) return noise(x / 9 + 70, y / 9 + 20) * 0.8 + g * 0.2 > 0.56 ? PINE : SPRUCE;
-  const q = noise(x / 5 + 31, y / 5 + 60) * 0.75 + g * 0.25; return q < 0.42 ? OAK : q < 0.66 ? BIRCH : LIME;
-}
 export const ITEM = 7;   // čísel na strom: x, y, z, měřítko, natočení, odstín, druh
 export function treeSpots(out, x0, y0, x1, y1) {
   out.length = 0; const add = (fx, fy, size, kind, a, b) => out.push(fx * M, groundY(fx, fy) - 0.12, fy * M, size, a * 40, b, kind);

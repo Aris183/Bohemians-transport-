@@ -27,7 +27,7 @@ function groups() {
   const see = (k, name, note) => sw(k, name, note, () => !!v[k], x => { v[k] = x; });
   out.obraz = ['🖥️', 'Obraz', [
     env.flat ? pick('quality', 'Kvalita', '', [['low', 'Nízká'], ['medium', 'Střední'], ['high', 'Vysoká']], () => S.quality || 'medium', x => { S.quality = x; })
-      : pick('quality', 'Kvalita', '', [['auto', 'Automaticky'], ['low', 'Nízká'], ['medium', 'Střední'], ['high', 'Vysoká']], () => (v.fixed ? v.quality : 'auto'), x => { v.fixed = x !== 'auto'; v.quality = x === 'auto' ? 'medium' : x; }),
+      : pick('quality', 'Kvalita', '', [['auto', 'Automaticky'], ['low', 'Nízká'], ['medium', 'Střední'], ['high', 'Vysoká'], ['ultra', 'Ultra']], () => (v.fixed ? v.quality : 'auto'), x => { v.fixed = x !== 'auto'; v.quality = x === 'auto' ? 'medium' : x; }),
     ...(env.flat ? [] : [see('eco', 'Úspora baterie', 'méně snímků za sekundu, telefon se méně hřeje')]),
     sw('weather', 'Počasí', 'déšť a sněžení na obrazovce'), pick('season', 'Roční období', '', SEASONS.map(q => [q[0], q[2]]), seasonPick, pickSeason),
     sw('fullscreen', 'Celá obrazovka', '', () => !!S.fullscreen, setFull), sw('awake', 'Nezhasínat displej', 'dokud hra běží', undefined, x => { S.awake = x; awake.check(); }),

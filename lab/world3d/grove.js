@@ -16,6 +16,8 @@ export class Grove {
     this.group = group; const make = (g, k) => this.make(g, k < CONIFERS ? mats.con : mats.leaf, 64); this.hero = shapes.hero.map(make); this.mid = shapes.mid.map(make); this.far = shapes.far.map((g, i) => this.make(g, i ? mats.leaf : mats.con, 64)); this.all = [this.hero, this.mid, this.far]; this.key = 0; this.x = this.y = this.z = 1e9; this.fills = 0; this.count = [0, 0, 0];
     this.far.forEach((m, i) => this.shade(m)); this.cap = [0, 0]; this.fallen = [this.make(litterShape(), mats.con, 64)];
   }
+  // Vyměnit podrobné tvary (ultra kvalita).
+  reshape(hero) { this.hero.forEach((m, k) => { m.geometry.dispose(); m.geometry = hero[k]; }); this.key = null; }
   // Jiná sada materiálů { con, leaf } (průhlednost staveb).
   setMaterials(q) { for (const l of [this.hero, this.mid]) l.forEach((m, k) => { m.material = k < CONIFERS ? q.con : q.leaf; }); this.far.forEach((m, i) => { m.material = i ? q.leaf : q.con; }); }
   make(g, mat, cap) { const m = new InstancedMesh(g, mat, cap); m.instanceColor = new InstancedBufferAttribute(new Float32Array(cap * 3), 3); m.instanceMatrix.setUsage(DynamicDrawUsage); m.instanceColor.setUsage(DynamicDrawUsage); m.count = 0; m.visible = false; m.frustumCulled = false; m.matrixAutoUpdate = false; this.group.add(m); return m; }
@@ -23,7 +25,7 @@ export class Grove {
   shade(m) { m.userData.main = m.userData.all = 0; m.onBeforeShadow = () => { m.count = m.userData.all; }; m.onAfterShadow = () => { m.count = m.userData.main; }; }
   room(list, i, n) { const m = list[i]; if (n < m.instanceMatrix.count) return m; const k = list[i] = this.make(m.geometry, m.material, m.instanceMatrix.count * 2); k.instanceMatrix.array.set(m.instanceMatrix.array); k.instanceColor.array.set(m.instanceColor.array); if (list === this.far) { this.shade(k); k.userData.main = m.userData.main; } k.count = m.count; this.group.remove(m); m.dispose(); return k; }
   put(list, i, d, o, far) { const m = this.room(list, i, list[i].count); write(m, m.count++, d, o, far); }
-  drop(d, o, k) { const m = this.room(this.fallen, 0, this.fallen[0].count), n = m.count++, a = m.instanceMatrix.array, i = n * 16, w = k === BUSH ? 0.5 : k === 6 ? 0.75 : 1; m.receiveShadow = true; write(m, n, d, o, false); for (const f of [0, 2, 8, 10]) a[i + f] *= w; a[i + 5] = 1; m.instanceColor.array.set(LITTER[FALL[k]], n * 3); }
+  drop(d, o, k) { const m = this.room(this.fallen, 0, this.fallen[0].count), n = m.count++, a = m.instanceMatrix.array, i = n * 16, w = k === BUSH ? 0.5 : k === 8 ? 0.75 : 1; m.receiveShadow = true; write(m, n, d, o, false); for (const f of [0, 2, 8, 10]) a[i + f] *= w; a[i + 5] = 1; m.instanceColor.array.set(LITTER[FALL[k]], n * 3); }
   // chunks = bloky, jejichž stromy se kreslí tady; hero a mid = do kolika metrů který stupeň; shadow = stíny ano/ne
   frame(chunks, camera, hero, mid, shadow) {
     const leaves = this.fallen[0], share = litter(); leaves.visible = share > 0 && leaves.count > 0; leaves.geometry.setDrawRange(0, Math.ceil(18 * share) * 3);   // podzimní listí na zemi: jedno volání navíc, jen na podzim a jen zblízka

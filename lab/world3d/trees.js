@@ -21,9 +21,11 @@ function limb(q, a, b, r0, r1, col, n = 4, k0 = 0.85, k1 = 0.7) {
   for (let i = 0; i < n; i++) { const t = i / n * 6.2832, c = Math.cos(t), s = Math.sin(t), x = px * c + wx * s, y = wy * s, z = pz * c + wz * s; q.v(a[0] + x * r0, a[1] + y * r0, a[2] + z * r0, x, y, z, col, k0); q.v(b[0] + x * r1, b[1] + y * r1, b[2] + z * r1, x, y, z, col, k1); }
   for (let i = 0; i < n; i++) { const e = i0 + i * 2, f = i0 + (i + 1) % n * 2; q.t.push(e, f, e + 1, f, f + 1, e + 1); }
 }
+let RICH = false;   // ultra kvalita: bohatší podrobné stromy
 const rnd = s => () => (s = (s * 48271) % 2147483647) / 2147483647;
 // Olistění: volné plošky (větvičky s listím) rozprostřené po elipsoidu koruny; obrys je díky nim roztřepený. n = počet, w = velikost plošky, R = [rx, ry, rz], d = jak moc visí dolů
 function sprigs(q, x, y, z, R, n, w, col, seed, d = 0) {
+  if (RICH) { n = Math.round(n * 2.6); w *= 0.68; }   // ultra: víc menších větviček
   const r = rnd(seed * 7919 + 13); for (let i = 0; i < n; i++) {
     const v = 1 - (i + 0.5) / n * 1.8, a = i * 2.39996 + r() * 0.7, h = Math.sqrt(Math.max(0, 1 - v * v)), nx = Math.cos(a) * h, nz = Math.sin(a) * h, e = 0.86 + r() * 0.3, cx = x + nx * R[0] * e, cy = y + v * R[1] * e, cz = z + nz * R[2] * e, s = w * (0.75 + r() * 0.6), t = a + 1.5708, tx = Math.cos(t), tz = Math.sin(t), k = (0.72 + (v + 1) * 0.2) * (0.86 + r() * 0.3), up = v * 0.9 + 0.2, L = -d * s, ox = nx * s * 0.45, oz = nz * s * 0.45;
     const i0 = q.v(cx - tx * s * 0.75 - ox * 0.4, cy + s * 0.3, cz - tz * s * 0.75 - oz * 0.4, nx, up, nz, col, k * 0.96); q.v(cx + tx * s * 0.75 - ox * 0.4, cy + s * 0.2, cz + tz * s * 0.75 - oz * 0.4, nx, up, nz, col, k); q.v(cx + ox * 1.2 + tx * s * 0.2, cy - s * 0.55 + L, cz + oz * 1.2 + tz * s * 0.2, nx, up - 0.25, nz, col, k * 0.8); q.t.push(i0, i0 + 1, i0 + 2);
@@ -35,15 +37,27 @@ function tier(q, y, r, drop, rise, n, col, k0, k1, turn) {
   for (let i = 0; i < n * 2; i++) q.t.push(top, i0 + (i + 1) % (n * 2), i0 + i);
 }
 
-const SPRUCE = [52, 88, 56], PINE = [74, 106, 66], LEAF = [92, 130, 54], OAK = [84, 118, 50], LIME = [100, 140, 58], BIRCH = [120, 152, 70], POPLAR = [90, 132, 58], FRUIT = [98, 138, 60], BUSH = [86, 120, 54], BARK = [104, 84, 64], WARM = [168, 104, 66], WHITE = [226, 222, 212], GREY = [122, 112, 98];
-export const SPECIES = ['spruce', 'pine', 'birch', 'oak', 'lime', 'poplar', 'fruit', 'bush'], CONIFERS = 2;   // první dva druhy jsou jehličnany
+const FIR = [44, 78, 62], LARCH = [128, 158, 72], BEECH = [78, 122, 48], SPRUCE = [52, 88, 56], PINE = [74, 106, 66], LEAF = [92, 130, 54], OAK = [84, 118, 50], LIME = [100, 140, 58], BIRCH = [120, 152, 70], POPLAR = [90, 132, 58], FRUIT = [98, 138, 60], BUSH = [86, 120, 54], BARK = [104, 84, 64], WARM = [168, 104, 66], WHITE = [226, 222, 212], GREY = [122, 112, 98];
+export const SPECIES = ['spruce', 'pine', 'fir', 'larch', 'birch', 'oak', 'lime', 'poplar', 'fruit', 'beech', 'bush'], CONIFERS = 4;   // první čtyři druhy jsou jehličnany; pořadí platí i ve forest.js
 // Zjednodušený tvar je jen jeden pro jehličnany a jeden pro listnáče; do podoby druhu ho protáhne měřítko: [do šířky, do výšky], základ je vysoký 12,2 a 11 m.
-export const STRETCH = [[1, 1.04], [0.95, 0.92], [0.64, 1.02], [1.22, 0.98], [1.0, 1.16], [0.42, 1.55], [0.62, 0.5], [0.42, 0.2]];
+export const STRETCH = [[1, 1.04], [0.95, 0.92], [1.05, 1.1], [0.88, 1.02], [0.64, 1.02], [1.22, 0.98], [1.0, 1.16], [0.42, 1.55], [0.62, 0.5], [1.12, 1.15], [0.42, 0.2]];
 const crown = (q, list, col, near) => list.forEach(([x, y, z, r, ry, n], i) => { sprigs(q, x, y, z, near ? [r, ry, r] : [r * 0.96, ry * 0.96, r * 0.96], near ? Math.round(n * 1.7) : 9, r * (near ? 0.36 : 0.5), col, i + 3); puff(q, x, y, z, r * (near ? 0.88 : 1), ry * (near ? 0.88 : 1), col, i * 4 + 1); });
 const SHAPE = {
   spruce(q, near) {
     limb(q, [0, -0.4, 0], [0, near ? 11.6 : 3, 0], 0.3, 0.05, BARK, near ? 6 : 4); if (!near) { [[2.1, 2.7, 3.2], [4.7, 2.15, 3], [7.4, 1.5, 4.9]].forEach(([y, r, h], i) => tier(q, y, r, 0.5, h, 5, SPRUCE, 0.68 + i * 0.09, 1 + i * 0.12, i * 0.8)); return; }
-    for (let i = 0; i < 9; i++) { const t = i / 8; tier(q, 1.7 + 8.6 * Math.pow(t, 0.94), 2.75 * (1 - t) + 0.42, 0.75 * (1 - t * 0.7), 2.1 - t * 0.35, 8 - (t > 0.5 ? 2 : 0) - (t > 0.8 ? 1 : 0), SPRUCE, 0.62 + t * 0.34, 0.86 + t * 0.4, i * 0.73); }
+    const N = RICH ? 15 : 9, E = RICH ? 3 : 0; for (let i = 0; i < N; i++) { const t = i / (N - 1); tier(q, 1.7 + 8.6 * Math.pow(t, 0.94), 2.75 * (1 - t) + 0.42, 0.75 * (1 - t * 0.7), (2.1 - t * 0.35) * (RICH ? 0.75 : 1), 8 + E - (t > 0.5 ? 2 : 0) - (t > 0.8 ? 1 : 0), SPRUCE, 0.62 + t * 0.34, 0.86 + t * 0.4, i * 0.73); }
+  },
+  fir(q, near) {   // jedle: hladký šedý kmen, patra vodorovně a nahoře ploché „čapí hnízdo“
+    limb(q, [0, -0.4, 0], [0, near ? 12 : 3, 0], 0.34, 0.1, GREY, near ? 6 : 4); if (!near) { [[2.4, 2.6, 3], [5, 2.3, 2.9], [7.8, 1.9, 3], [10.6, 1.5, 1.6]].forEach(([y, r, h], i) => tier(q, y, r, 0.2, h, 5, FIR, 0.7 + i * 0.08, 1 + i * 0.09, i * 0.8)); return; }
+    const N = RICH ? 14 : 9, E = RICH ? 3 : 0; for (let i = 0; i < N; i++) { const t = i / (N - 1); tier(q, 2.4 + 8.2 * t, 2.5 * (1 - t * 0.5) + 0.2, 0.22, (1.5 - t * 0.5) * (RICH ? 0.75 : 1), (t > 0.6 ? 6 : 7) + E, FIR, 0.62 + t * 0.34, 0.88 + t * 0.36, i * 0.61); } tier(q, 11.4, 1.35, 0.1, 0.45, 6, FIR, 0.98, 1.22, 0.3);
+  },
+  larch(q, near) {   // modřín: světlý a řídký, je vidět kmen
+    limb(q, [0, -0.4, 0], [0, near ? 12 : 3, 0], 0.28, 0.04, WARM, near ? 6 : 4, 0.6, 0.75); if (!near) { [[2.8, 2.2, 3.2], [5.6, 1.75, 3], [8.4, 1.2, 3.8]].forEach(([y, r, h], i) => tier(q, y, r, 0.3, h, 4, LARCH, 0.8 + i * 0.07, 1 + i * 0.1, i * 1.1)); return; }
+    const N = RICH ? 12 : 7, E = RICH ? 3 : 0; for (let i = 0; i < N; i++) { const t = i / (N - 1); tier(q, 2.8 + 7.8 * t, 2.35 * (1 - t) + 0.4, 0.55 * (1 - t * 0.6), RICH ? 1 : 1.35, (t > 0.6 ? 5 : 6) + E, LARCH, 0.74 + t * 0.26, 0.96 + t * 0.3, i * 1.37); }
+  },
+  beech(q, near) {   // buk: vysoký hladký stříbrošedý kmen a hustá široká klenba
+    limb(q, [0, -0.4, 0], [0, near ? 4.6 : 6, 0], 0.4, 0.28, GREY, near ? 7 : 4, 0.95, 1.1); if (near) [[1.9, 8, 0.5], [-1.8, 8.2, -0.6], [0.2, 10, 0.2], [-0.3, 7.4, 1.9], [0.4, 7.6, -1.9]].forEach(e => limb(q, [0, 4.2, 0], e, 0.2, 0.06, GREY, 4, 1, 0.8));
+    crown(q, near ? [[0, 10.4, 0, 2.1, 1.8, 28], [1.9, 8.4, 0.6, 1.9, 1.7, 26], [-1.9, 8.2, -0.7, 2.0, 1.7, 26], [-0.4, 7.6, 1.9, 1.9, 1.5, 24], [0.5, 7.8, -1.9, 1.9, 1.5, 24], [0, 8.8, 0, 2.2, 1.9, 22]] : [[0, 10, 0, 2.3, 2.1], [1.2, 7.8, 0.5, 2.2, 1.8], [-1.3, 7.7, -0.6, 2.2, 1.8]], BEECH, near);
   },
   pine(q, near) {   // vysoký rezavý kmen, koruna až nahoře v plochých chomáčích
     limb(q, [0, -0.4, 0], [0.12, 4.6, 0.05], 0.32, 0.24, BARK, near ? 6 : 4, 0.75, 0.95); limb(q, [0.12, 4.6, 0.05], [-0.15, 9.4, 0.1], 0.24, 0.12, WARM, near ? 6 : 4, 0.95, 1);
@@ -74,12 +88,12 @@ const SHAPE = {
 export function litterShape() { const q = geo(), r = rnd(9973); for (let i = 0; i < 18; i++) { const a = i * 2.39996, d = 0.5 + 2.4 * Math.sqrt(i / 18), s = 0.28 + r() * 0.3, t = r() * 6.28, y = 0.07 + r() * 0.08, x = Math.cos(a) * d, z = Math.sin(a) * d, k = 0.8 + r() * 0.35, i0 = q.v(x + Math.cos(t) * s, y, z + Math.sin(t) * s, 0, 1, 0, [200, 200, 200], k); q.v(x + Math.cos(t + 2.2) * s, y, z + Math.sin(t + 2.2) * s, 0, 1, 0, [200, 200, 200], k); q.v(x + Math.cos(t + 4) * s, y, z + Math.sin(t + 4) * s, 0, 1, 0, [200, 200, 200], k); q.t.push(i0, i0 + 2, i0 + 1); } return q.done(); }
 export const LITTER = [[0.62, 0.4, 0.22], [0.95, 0.75, 0.22], [0.86, 0.6, 0.2], [0.8, 0.36, 0.16]];
 // { hero, mid } po druzích a far: [jehličnan, listnáč]
-export function treeShapes() {
-  const make = (k, near) => { const q = geo(); SHAPE[k](q, near); return q.done(); }, a = geo(), b = geo(); cone(a, 1.4, 12.2, 2.5, 5, SPRUCE, 0.74, 1.2); dome(b, 0, 6.6, 0, 3.0, 4.4, LEAF); limb(b, [0, -0.3, 0], [0, 3.4, 0], 0.3, 0.3, BARK, 3);
+export function treeShapes(rich = false) {
+  const make = (k, near) => { const q = geo(); RICH = rich && near; SHAPE[k](q, near); if (RICH && k !== 'bush') for (let i = 0; i < 5; i++) { const a = i * 2.4, c = Math.cos(a), s = Math.sin(a); limb(q, [0, 0.35, 0], [c * 0.75, -0.15, s * 0.75], 0.14, 0.03, BARK, 3, 0.7, 0.6); } RICH = false; return q.done(); }, a = geo(), b = geo(); cone(a, 1.4, 12.2, 2.5, 5, SPRUCE, 0.74, 1.2); dome(b, 0, 6.6, 0, 3.0, 4.4, LEAF); limb(b, [0, -0.3, 0], [0, 3.4, 0], 0.3, 0.3, BARK, 3);
   return { hero: SPECIES.map(k => make(k, true)), mid: SPECIES.map(k => make(k, false)), far: [a.done(), b.done()] };
 }
 // Odstín instance podle druhu a čísla 0 až 1: [r, g, b] kolem 1. Ovocné stromy a kvetoucí keře mají k modré přičtenou osmičku, podle ní je materiál v květnu obarví květem (tex.js).
-export const BLOOM = 8, TONE = [[1, 1, 1], [1.3, 1.16, 1.08], [1.3, 1.17, 1.28], [0.92, 0.91, 0.94], [1.08, 1.08, 1.06], [0.98, 1.02, 1.06], [1.06, 1.06, 1.1], [0.94, 0.93, 1]];   // TONE = barva druhu z dálky proti společnému tvaru
-export function shade(kind, h, o) { if (kind < CONIFERS) { o.r = 0.8 + h * 0.4; o.g = 0.86 + h * 0.28; o.b = 0.9 + h * 0.2; } else { const w = h * h; o.r = 0.74 + w * 0.6; o.g = 0.85 + w * 0.28; o.b = 0.8 + (1 - h) * 0.32; } if (kind === 6 || kind === 7 && h > 0.72) o.b += BLOOM; if (kind >= CONIFERS) o.r += 4 * FALL[kind]; }
+export const BLOOM = 8, TONE = [[1, 1, 1], [1.3, 1.16, 1.08], [0.9, 0.93, 1.06], [1.9, 1.6, 1.15], [1.3, 1.17, 1.28], [0.92, 0.91, 0.94], [1.08, 1.08, 1.06], [0.98, 1.02, 1.06], [1.06, 1.06, 1.1], [0.88, 0.96, 0.92], [0.94, 0.93, 1]];   // TONE = barva druhu z dálky proti společnému tvaru
+export function shade(kind, h, o) { if (kind < CONIFERS) { o.r = 0.8 + h * 0.4; o.g = 0.86 + h * 0.28; o.b = 0.9 + h * 0.2; } else { const w = h * h; o.r = 0.74 + w * 0.6; o.g = 0.85 + w * 0.28; o.b = 0.8 + (1 - h) * 0.32; } if (kind === 8 || kind === 10 && h > 0.72) o.b += BLOOM; if (kind >= CONIFERS) o.r += 4 * FALL[kind]; }
 // Podzimní barva druhu (přičtená čtyřka k červené, čte ji tex.js): 0 dub hnědne, 1 bříza a topol žloutnou, 2 lípa zlátne, 3 ovocné stromy a keře zčervenají.
-export const FALL = [0, 0, 1, 0, 2, 1, 3, 3];
+export const FALL = [0, 0, 0, 0, 1, 0, 2, 1, 3, 0, 3];

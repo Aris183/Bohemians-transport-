@@ -60,7 +60,7 @@ export const stats = { builds: 0, ms: 0, max: 0, last: 0, treeBuilds: 0 };   // 
 export class World3 {
   constructor(scene, material, con = material, leaf = material) {
     this.treeMat = { con, leaf };
-    this.group = new Group(); scene.add(this.group); this.mat = material; this.shapes = treeShapes(); this.grove = new Grove(this.group, this.shapes, this.treeMat); this.lamps = new Lamps(this.group, con); this.close = []; this.list = []; this.cursor = 0; this.queue = []; this.objSig = new Int32Array(0); this.poleSig = new Int32Array(0); this.net = null;
+    this.group = new Group(); scene.add(this.group); this.mat = material; this.shapes = treeShapes(); this.rich = false; this.grove = new Grove(this.group, this.shapes, this.treeMat); this.lamps = new Lamps(this.group, con); this.close = []; this.list = []; this.cursor = 0; this.queue = []; this.objSig = new Int32Array(0); this.poleSig = new Int32Array(0); this.net = null;
   }
   // Nová nebo nahraná hra: bloky se zahodí a postaví znovu.
   reset() {
@@ -137,6 +137,8 @@ export class World3 {
     const t0 = performance.now(); let left = 0; for (;;) { let best = null, bd = maxD; left = 0; for (const c of this.list) if ((c.dirty || c.tdirty) && c.d < maxD) { left++; const d = c.hot ? -1 : c.d; if (d < bd) { bd = d; best = c; } } if (!best || performance.now() - t0 >= ms) return left; if (best.dirty) this.build(best); if (best.tdirty) this.buildTrees(best); best.hot = false; }
   }
   // Stromy a pouliční lampy kolem kamery, po lod(). q = kvalita { hero, mid, shadow }
+  // Ultra kvalita: bohatší stromy poblíž kamery.
+  treeDetail(rich) { if (rich === this.rich) return; this.rich = rich; this.grove.reshape(treeShapes(rich).hero); }
   trees(camera, q) { const tr = seeOf('trees'); this.grove.frame(tr === 2 ? [] : this.close, camera, q.hero, q.mid, q.shadow > 0 && !tr); this.lamps.frame(this.list, camera, q.tree * 0.4, q.shadow > 0); }
   // Podrobnost podle vzdálenosti od kamery. q = kvalita { fine, tree, mid } v metrech.
   lod(cam, q, shadow) {
