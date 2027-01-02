@@ -22,7 +22,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2];
     // nabídka: elektrické modely jsou vedle naftových
     for (let y = 1918; y <= 2035; y++) for (const k of ['bus', 'truck']) { const v = Y.newestIn(y, k); if (!v || v.electric) bad.push('rok ' + y + ' nemá naftový ' + k); }
     ok('v roce 2000 se elektrobus neprodává', !E.evModel('bus') && /ještě neprodává/.test(T.buyEv(d, 'bus')) && !s.trucks.length);
-    s.startYear = 2025; ok('v roce 2025 oba modely', T.roadModel('bus').id === 'citaro' && E.evModel('bus').electric && E.evModel('truck').electric, [E.evModel('bus').name, E.evModel('truck').name]);
+    s.startYear = 2025; ok('v roce 2025 oba modely', T.roadModel('bus').id === 'crossway' && E.evModel('bus').electric && E.evModel('truck').electric, [E.evModel('bus').name, E.evModel('truck').name]);
     Y.VEHICLES.filter(v => v.electric).forEach(v => ok('údaje ' + v.id, v.info.maker && v.info.text && v.info.source && v.electric.range > 100));
 
     // depo bez proudu: varování při nákupu, jezdí dál a s prázdnou baterií se plouží, ale nestojí

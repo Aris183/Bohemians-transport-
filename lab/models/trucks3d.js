@@ -63,7 +63,7 @@ const TRUCKS = {
     t.fender({ a: 1.4, y: 0.55, r: 0.62, g0: 8, g1: 172, z0: 0.84, z1: 1.24, m: M.frame, crown: 0.02 }); t.sides(2.5, 4.1, 0.6, 1.0, 0.62, 1.12, M.frame); t.h.cylY(0.09, 1.0, 2.9, t.X(2.28), 0.95, M.frame, 10); t.mirror(0.42, 2.35, 1.2); t.tail(7.38, 0.98, 1.0); return t.done(); } },
   // Tatra Phoenix (od 2011): vysoká zaoblená trambusová kabina s velkým sklem a nárazníkem, sklápěč. Rozměry jsou odhad.
   tatra_phoenix: { L: 7.8, bed: { a: [2.85, 7.75], w: 1.24, y: 1.36, h: 1.0, side: 0xb02a1e, steel: true, boxH: 3.3 }, make(mail) {
-    const t = road(7.8), P = paint(mail ? 0xd9a62b : 0xc22a1e), W = { r: 0.55, w: 0.3, rim: 'disc', c: 0xc6c9cc, n: 10 }; t.frame(0.4, 7.6, 0.8, 1.02, 0.42);
+    const t = road(7.8), P = paint(mail ? 0xd9a62b : 0xc22a1e), W = { r: 0.55, w: 0.3, rim: 'star', c: 0xc6c9cc, n: 5 }; t.frame(0.4, 7.6, 0.8, 1.02, 0.42);
     t.axle({ a: 1.45, z: 1.22, ...W }); [5.3, 6.65].forEach(a => t.axle({ a, z: 1.23, dual: true, ...W }));
     const H = t.cab({ a: [0.1, 2.45], y: [1.0, 2.0, 3.2], w: 1.26, m: P, rake: 0.3, tuck: 0.08, rf: 0.28, rb: 0.08, bow: 0.14, dome: 0.16, win: [[0.55, 1.5, 0.08]], door: [0.45, 1.55], front: [[-0.96, 0.96]], top: 0.1 });
     t.decal(H, 'F', -0.72, 0.72, 1.3, 1.82, M.dark, { nu: 5 }); [1.42, 1.56, 1.7].forEach(y => t.decal(H, 'F', -0.66, 0.66, y, y + 0.035, M.chrome, { nu: 5, r: 0, k: 2 })); t.box(0.0, 0.32, 0.6, 1.02, -1.22, 1.22, M.dark); both(s => t.box(-0.01, 0.03, 0.72, 0.9, s * 0.66, s * 1.12, M.lamp));
