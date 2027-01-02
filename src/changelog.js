@@ -2,6 +2,10 @@
 // Při každé větší změně sem přidej nový záznam: { v: 'číslo verze', d: 'datum (nepovinné)', name: 'název', items: ['…', …] }.
 // Číslo verze = 0.číslo posledního pull requestu; datum vyplňuj u nových záznamů.
 export const CHANGELOG = [
+  { v: '0.311', d: '2. 1. 2027', name: 'Nálož na most', items: [
+    'Při sabotáži můžeš nálož nastražit i na <b>most soupeře</b>: spadne celý a soupeř si ho musí postavit znovu.',
+    'Dokud na mostě něco jede, nálož čeká. Lidem se nikdy nic nestane.',
+  ] },
   { v: '0.310', d: '2. 1. 2027', name: 'Dlouhá výtopna', items: [
     'Vlakové depo je dlouhá cihlová hala s komínem, vodním jeřábem a montážními jámami.',
     'Potřebuje <b>3 volná rovná pole v řadě</b> (vrata a dvě pole za nimi). Platí to i pro soupeře, ti depo umí postavit i vedle trati na odbočku.',

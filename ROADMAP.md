@@ -205,7 +205,7 @@ Seřazeno od nejdůležitějších.
 ## 3. Plány (zatím neimplementovat bez schválení)
 Další přání autora (2. 1. 2027): auto se na prudkém svahu nebo po velkém skoku může převrátit na bok; depo se dílnou a opravou po vjetí je hotové v 0.308.
 Známá chyba (starší): když se soupeři přeruší kolej přesně na konci mostu, neumí ji opravit a linku zruší.
-Bomba na mosty soupeře (přání z 2. 1. 2027): zatím neudělané.
+Nálož na most soupeře je od 0.311.
 Dlouhé vlakové depo (3 pole) je od 0.310. Točna se zatím dělat nebude (zdržovala by jízdy).
 Autor chce postupně přidávat detaily do celé hry (kvalita Ultra je od 0.309, zatím se liší stromy a dohled).
 Přání autora z 2. 1. 2027, v tomto pořadí (dále: po splnění úkolu a po prvním propojení dvou míst noviny nebo záběr na místo):

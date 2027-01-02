@@ -824,6 +824,12 @@ export function drownTile(t) {
 }
 // Zboří zastávku nebo depo bez placení (stavby zaniklé firmy nebo linky, rivalbuild.js).
 export function razeBuilding(x, y) { const b = state.bld[y][x], o = b && state.org[y][x]; if (b && o) raze({ x, y }, { kind: b === B.DEPOT || b === B.RDEPOT ? 'depot' : 'station', cost: 0, b, o: { ...o } }); }
+// Pole mostu, na kterém leží (x, y), od jednoho konce k druhému.
+export function bridgeRun(x, y) {
+  const id = state.bridge[y][x], dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx, on = (a, b) => inMap(a, b) && state.bridge[b][a] === id; let a = { x, y }; while (on(a.x - dx, a.y - dy)) a = { x: a.x - dx, y: a.y - dy };
+  const run = []; for (let q = a; on(q.x, q.y); q = { x: q.x + dx, y: q.y + dy }) run.push(q); return run;
+}
+export function razeBridge(x, y) { if (state.bridge[y][x]) { const run = bridgeRun(x, y); raze(run[0], { kind: 'bridge', cost: 0, b: 0, o: null, run }); } }
 export const razeRail = (x, y) => { if (isRailBridge(state.bridge[y][x])) { const id = state.bridge[y][x], dx = bridgeAxis(x, y) === 'x' ? 1 : 0, dy = 1 - dx, on = (a, b) => inMap(a, b) && state.bridge[b][a] === id; let a = { x, y }; while (on(a.x - dx, a.y - dy)) a = { x: a.x - dx, y: a.y - dy }; const run = []; for (let q = a; on(q.x, q.y); q = { x: q.x + dx, y: q.y + dy }) run.push(q); raze(a, { kind: 'bridge', cost: 0, b: 0, o: null, run }); } else if (state.rail[y][x] && !state.bld[y][x]) raze({ x, y }, { kind: 'rail', cost: 0, b: 0, o: null }); };   // kolej zrušené linky soupeře (rivalrail.js)
 function doDemolish(t, fromDrag, quiet) {
   const i = inspectDemolish(t, fromDrag);
