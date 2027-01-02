@@ -11,7 +11,7 @@ const { chromium } = require('playwright'); const OUT = process.argv[2], bad = [
       S.money = 1e7; const hq = S.firm.hq; S.firm.garage = { own: [] }; S.firm.hq = null; const early = G.buyCar('praga_alfa'); S.firm.hq = hq; for (let y = 2; y < S.map.length - 3 && !S.firm.hq; y++) for (let x = 2; x < S.map[0].length - 3 && !S.firm.hq; x++) Hq.placeHq(x, y);
       S.startYear = 1918; S.day = 0; const y18 = G.carsOnSale().map(c => c.id), late = G.buyCar('skoda_120'); S.startYear = 1980; return { early, hq: S.firm.hq, y18, late, all: G.carsOnSale().length };
     });
-    ok(!!q.early && !!q.hq, w + ': bez sídla garáž není', q.early); ok(q.y18.join() === 'praga_alfa' && !!q.late && q.all === 6, w + ': auta podle doby (1918 jen Praga Alfa, 1980 všechna)', q.y18);
+    ok(!!q.early && !!q.hq, w + ': bez sídla garáž není', q.early); ok(q.y18.join() === 'praga_alfa' && !!q.late && q.all === 7, w + ': auta podle doby (1918 jen Praga Alfa, 1980 všechna)', q.y18);
     // nákup a vyjetí v panelu sídla
     await p.evaluate(() => { I.openPanel('info', S.firm.hq); }); const tap = async t => { const l = p.locator('button', { hasText: t }).filter({ visible: true }).first(); await l.scrollIntoViewIfNeeded(); await l.tap(); }; await tap('🚗 Garáž'); await tap('☰ Seznam'); await p.waitForSelector('#garage'); await shot('panel');
     const m0 = await p.evaluate(() => S.money); await tap('🛒'); const own = await p.evaluate(() => [G.ownCars().map(c => c.id), S.money, S.fin.now ? S.fin.now.vehicles : null]); ok(own[0].length === 1 && own[1] < m0, w + ': koupené auto je v garáži a zaplacené', [own, m0 - own[1]]);
