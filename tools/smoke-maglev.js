@@ -37,7 +37,7 @@ const URL = process.argv[2] || 'http://localhost:8765/', SHOT = process.env.SHOT
       let seen = 0, offMag = 0, far = 0; for (let d = 0; d < 120; d++) { state.speedIndex = 0; state.acc = 1; L.update(); for (let s = 0; s < 19; s++) { L.simStep(); if (k.out) { seen++; const x = Math.round(k.x), y = Math.round(k.y); if (!state.mag[y][x]) offMag++; far = Math.max(far, x - X); } } state.pops = []; }
       ok('jezdi', seen > 100 && far >= 24); ok('jen_po_zlabu', offMag === 0); o.stav = txt(T.truckStatus(k)); o.vydelek = k.earned; }
     // bourání žlabu vrátí obyčejnou kolej
-    B.commitLine('rail', { x: X + 2, y: Y + 4 }, { x: X + 10, y: Y + 4 }); B.commitLine('mag', p(2, 4), p(10, 4)); ok('prestavba', state.mag[Y + 4][X + 5]); B.commitLine('mag', p(2, 4), p(10, 4)); ok('odstraneni', !state.mag[Y + 4][X + 5] && state.rail[Y + 4][X + 5]);
+    B.commitLine('rail', { x: X + 2, y: Y + 6 }, { x: X + 10, y: Y + 6 }); B.commitLine('mag', p(2, 6), p(10, 6)); ok('prestavba', state.mag[Y + 6][X + 5]); B.commitLine('mag', p(2, 6), p(10, 6)); ok('odstraneni', !state.mag[Y + 6][X + 5] && state.rail[Y + 6][X + 5]);
     B.commitLine('mag', p(2, 4), p(10, 4)); B.commitLine('bulldoze', p(5, 4), p(5, 4)); ok('zbourani', !state.mag[Y + 4][X + 5] && !state.rail[Y + 4][X + 5]);
     ok('ulozit', S.saveGame(1) !== false); const m = state.mag[Y][X + 12]; state.mag[Y][X + 12] = 0; S.loadGame(1); ok('nahrano', m === 1 && state.mag[Y][X + 12] === 1);
     o.X = X; o.Y = Y; return o;
